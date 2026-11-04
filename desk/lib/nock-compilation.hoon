@@ -79,6 +79,11 @@
 ::  ska verbosity
 ::
 =/  ska-verb  ~
+::  Widening: bake what every call site knows of a callee's subject into
+::  the callee's program (one wide bell per code bell, +wide-callee).  Off:
+::  the meet over call-site socks exhausts a 16 GB loom on the test suite
+::
+=/  widen=?  |
 ::
 ::  compiler verbosity
 ::
@@ -619,7 +624,7 @@
 ::  seat: callsite location
 ::  id:   identity of the callee
 ::
-+$  callee-entry  [seat=(unit spot) id=identity]
++$  callee-entry  [seat=(unit spot) id=identity sub=sock]
 ::  A callgraph entry:
 ::    callees: immediate callees
 ::    nomm: SKA code of that function, with direct %2's annotated
@@ -714,6 +719,7 @@
     code=(map bell code-entry)          ::  direct bell mapping
     fols=(map ^ (map bell code-entry))  ::  lookup by formula
     calls=(map bell (set bell))         ::  bell call graph
+    wides=(map bell sock)               ::  what every call site knows
   ==
 --
 ::
@@ -785,6 +791,18 @@
   ~+
   %+  knit:so  (msg [-.cape -.data]:a [-.cape -.data]:b)
   (msg [+.cape +.data]:a [+.cape +.data]:b)
+::  the union of two socks of one noun
+::
+++  uni-sock
+  |=  [a=sock b=sock]
+  ^-  sock
+  ?:  ?=(%void a)  b
+  ?:  ?=(%void b)  a
+  ?:  (all:ca cape.a)  a
+  ?:  (all:ca cape.b)  b
+  ?:  ?=(%| cape.a)  b
+  ?:  ?=(%| cape.b)  a
+  (knit:so $(a (hed:so a), b (hed:so b)) $(a (tel:so a), b (tel:so b)))
 ::  Check if a call to "id-kid" is a recursive call to one of the functions
 ::  in progress, i.e. its transitive callers (the analysis stack, latest
 ::  caller first): a function with the same formula whose code requirement is
@@ -1393,6 +1411,23 @@
   =.  jets.lon
     jets.lon(root root.regs, core core.regs, batt batt.regs, arms arms.regs)
   ::
+  ::  What every call site of a bell knows of its subject, over all the
+  ::  analyses so far: the compiler bakes it into the bell's one program
+  ::  (+wide-callee).  A recursive site is a site: an accumulator the
+  ::  function grows is unknown here, however known at the entry
+  ::
+  =?  wides.lon  widen
+    %-  ~(rep by pruned)
+    |=  [[k=identity v=datum] acc=_wides.lon]
+    %-  ~(rep in callees.v)
+    |=  [c=callee-entry acc=_acc]
+    =/  d=datum  (~(got by graph.final.lon) id.c)
+    =/  b=bell  [less-code.d fol.id.c]
+    =/  w=sock  (uni-sock less.b sub.c)
+    %+  ~(put by acc)  b
+    ?~  old=(~(get by acc) b)  w
+    (msg-sock u.old w)
+  ::
   =/  old  calls.lon
   =.  calls.lon
     %-  ~(rep by pruned)
@@ -1989,7 +2024,7 @@
       ::  Also propagate transitive attempts to get code for indirect calls
       ::
       =.  indi.gen  (uni:ca indi.gen (distribute indi.dat-there src.prod.s))
-      =.  callees.gen  (~(put in callees.gen) seat id-there)
+      =.  callees.gen  (~(put in callees.gen) seat id-there sock.prod.s)
       :_  gen
       ^-  [nomm sock-anno ?]
       :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key]]
@@ -2313,6 +2348,9 @@
 ::  in that shape and the basic blocks, with the entry block having an index 0.
 ::
 +$  straight  [need=need-ordered n-args=@ud blocks=(map @uwoo blob)]
+::  Baked need: the arguments of a function, less the immediates it loads
+::
++$  baked  [ned=need imm=(list [r=@uvre v=*])]
 ::  Inner state for the linearizer
 ::
 ::  The compiler computes the subject shape and emits code in one traversal,
@@ -2331,6 +2369,7 @@
       tags=(map @uwoo (list @uxid))  ::  region of lazy need blocks
       =cond
       cache=comp-cache               ::  compiled callees, their SCCs
+      scc-want=(set bell)            ::  SCC members called, wide
   ==
 ::
 +$  jets-comp-info  [need=need-ordered]
@@ -2343,6 +2382,7 @@
   $:  nary=(map bell straight)      ::  functions of the parts they use
       mono=(map bell straight)      ::  functions of their whole subject
       sccs=(map bell (set bell))    ::  strongly connected components
+      wide=(map bell bell)          ::  bell with baked data -> code bell
   ==
 ::  Non-control-flow ops
 ::
@@ -2586,7 +2626,7 @@
   ~%  %compile-unary  ..ride  ~
   |=  $:  func=bell
           scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_wides]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -2595,14 +2635,15 @@
   %-  road-pure  |.
   ::  Compile normally
   ::
-  =^  n-ary-map=(map bell straight)  cache  (compile-scc-in +.args)
-  =/  comp  (comp scc long-ska jets-hot n-ary-map func)
+  =^  n-ary-map=(map bell straight)  cache  (compile-scc-in args)
+  =/  code-bell=bell  (~(gut by wide.cache) func func)
+  =/  comp  (comp scc long-ska jets-hot n-ary-map code-bell func)
   ::  Compile the pessimized version
   ::
   =|  gen=line-short
   =.  cache.gen  cache
   =^  nex=next  gen
-    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~)
+    (~(run comp gen) & nomm:(~(got by code.long-ska) code-bell) [%done ~] ~)
   ::  Collapse the subject need to a single noun, finalize
   ::
   =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
@@ -2612,8 +2653,9 @@
 ::
 ++  compile-scc
   ~%  %compile-scc  ..ride  ~
-  |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+  |=  $:  func=bell
+          scc=(set bell)
+          long-ska=_[=_code =_jets =_calls =_wides]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
@@ -2621,95 +2663,124 @@
   =*  args  +<
   (road-pure |.((compile-scc-in args)))
 ::  The compilation proper, called directly for callees so that the whole
-::  recursion shares the entry's road
+::  recursion shares the entry's road.
+::
+::  The functions compiled are wide bells: a code bell of the SCC with the
+::  data its callers bake into its subject (+wide-callee), found as the
+::  call sites are compiled, starting from .func.
 ::
 ++  compile-scc-in
   ~%  %compile-scc-in  ..ride  ~
-  |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+  |=  $:  func=bell
+          scc=(set bell)
+          long-ska=_[=_code =_jets =_calls =_wides]:*long-ska
           jets-hot=jets-comp
           cache=comp-cache
       ==
   ^-  [(map bell straight) cache=comp-cache]
-  ?:  (levy ~(tap in scc) ~(has by nary.cache))
-    :_  cache
-    %-  ~(gas by *(map bell straight))
-    (turn ~(tap in scc) |=(b=bell [b (~(got by nary.cache) b)]))
+  ?^  s=(~(get by nary.cache) func)
+    [(~(put by *(map bell straight)) func u.s) cache]
   ::  Only the subject shapes in .map-local are read by the loop, so the rest
   ::  of the straight is a placeholder until the fixed point is reached, when
   ::  the whole SCC is compiled once more with .done set, this time for real
   ::
   =|  map-local=(map bell straight)
-  ::  reversed bell graph
+  ::  reversed graph of the call sites found so far
   ::
-  =/  rev=(jug bell bell)
-    %-  ~(rep in scc)
-    |=  [m=bell acc=(jug bell bell)]
-    %-  ~(rep in (~(gut by calls.long-ska) m ~))
-    |=  [c=bell acc=_acc]
-    ?.((~(has in scc) c) acc (~(put ju acc) c m))
+  =|  rev=(jug bell bell)
   ::  A function alone in its SCC that does not call itself needs no fixed
   ::  point: the final pass computes its subject shape by itself
   ::
-  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju rev) n.scc n.scc))
+  =/  done=?
+    =/  code-bell=bell  (~(gut by wide.cache) func func)
+    ?&  ?=([* ~ ~] scc)
+        !(~(has in (~(gut by calls.long-ska) code-bell ~)) code-bell)
+    ==
   ::  Fixed-point loop with a worklist
   ::
-  =/  w=worklist  scc
+  =/  w=worklist  (silt `(list bell)`~[func])
   =/  counter=@ud  0
   |-  ^+  [map-local cache]
   =*  fixpoint-compilation  $
-  =;  [w-new=worklist map-local1=_map-local cache1=_cache]
+  =;  [w-new=worklist map-local1=_map-local rev1=_rev cache1=_cache]
     ?:  done
       [map-local1 cache1(nary (~(uni by nary.cache1) map-local1))]
-    =.  w-new  (~(int in w-new) scc)
     ?:  =(~ w-new)
-      fixpoint-compilation(w scc, map-local map-local1, cache cache1, done &)
+      %=  fixpoint-compilation
+        w          ~(key by map-local1)
+        map-local  map-local1
+        rev        rev1
+        cache      cache1
+        done       &
+      ==
     %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
     %=  fixpoint-compilation
       w          w-new
       map-local  map-local1
+      rev        rev1
       cache      cache1
       counter    +(counter)
     ==
   ::
   %-  ~(rep in w)
   ~%  %compile-scc-fn  ..ride  ~
-  |=  [b=bell w-new=worklist =_map-local =_cache]
-  ^+  [w-new map-local cache]
+  |=  [b=bell w-new=worklist =_map-local =_rev =_cache]
+  ^+  [w-new map-local rev cache]
   ?>  ?=(^ less.b)
-  =/  comp  (comp scc long-ska jets-hot map-local b)
-  =/  =nomm  nomm:(~(got by code.long-ska) b)
+  =/  code-bell=bell  (~(gut by wide.cache) b b)
+  =/  comp  (comp scc long-ska jets-hot map-local code-bell b)
+  =/  =nomm  nomm:(~(got by code.long-ska) code-bell)
   ::  Until the fixed point only the input shape is needed: from the shape-only
   ::  traversal, or from the full compilation with code emission dropped.  The
   ::  final pass compiles for real, emitting code right away.
   ::
   =|  gen=line-short
   =.  cache.gen  cache
-  =^  [need-new=need-ordered laz=need-lazy ned-final=need o=@uwoo]  gen
+  ::  Baking: the leaves of the need inside what the function knows
+  ::  (.less.b, its code and what its callers bake in) are immediates
+  ::  (.imms) loaded in the prologue, not arguments: .baked is the need
+  ::  of the arguments, .ned-final the one the body's registers follow
+  ::
+  =^  [need-new=need-ordered laz=need-lazy ned-final=need bak=baked o=@uwoo]
+    gen
     !@  dedicated-shape-pass
       =.  mode.gen  ?:(done %run %drop)
       =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
       =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
         (~(collapse-shape comp gen) nex cape.less.b)
+      =/  bak=baked  (bake-need ned-final less.b)
       ::
-      [[(need-to-ordered ned-final) laz ned-final o] gen]
+      [[(need-to-ordered ned.bak) laz ned-final bak o] gen]
     ?.  done
       =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
-      [[(laze-collapse l cape.less.b) *need-lazy *need `@uwoo`0] gen]
+      =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
+      [[shape *need-lazy *need *baked `@uwoo`0] gen]
     =.  mode.gen  %run
     =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
     =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
       (~(collapse-shape comp gen) nex cape.less.b)
+    =/  bak=baked  (bake-need ned-final less.b)
     ::
-    [[(need-to-ordered ned-final) laz ned-final o] gen]
+    [[(need-to-ordered ned.bak) laz ned-final bak o] gen]
   =.  cache  cache.gen
+  ::  The SCC members called: their callers, to requeue, and the new ones,
+  ::  to compile
+  ::
+  =.  rev
+    %-  ~(rep in scc-want.gen)
+    |=  [c=bell acc=_rev]
+    (~(put ju acc) c b)
+  =.  w-new
+    %-  ~(rep in scc-want.gen)
+    |=  [c=bell acc=_w-new]
+    ?:((~(has by map-local) c) acc (~(put in acc) c))
   ::  Debug assert of +run-shape correctenss
   ::
   =>  =*  dot  .
       !@  shape-check  dot
       ?.  done  dot
       =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
-      =/  shape  (laze-collapse l cape.less.b)
+      =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
       ~|  [%shape-mismatch b shape need-new]
       ?>  =(shape need-new)
       dot
@@ -2726,7 +2797,11 @@
     ::
     ?.  done  [?~(pessimized need-new u.pessimized) 0 ~]
     =.  gen  (~(coerce-lazy comp gen) ned-final o laz cape.less.b)
-    =/  res=next-resolved  [%next [[ned-final ~] ~ ~] ~ o]
+    ::  the immediates go before the deconsing code (+add-ops prepends)
+    ::
+    =.  gen
+      (~(add-ops comp gen) o (turn imm.bak |=([r=@uvre v=*] [%imm v r])))
+    =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]
     ?~  pessimized  (~(to-straight comp gen) res)
     =^  coerced=next-resolved  gen  (~(coerce-ord comp gen) u.pessimized res)
     (~(to-straight comp gen) coerced)
@@ -2734,17 +2809,106 @@
   ::  did not converge yet, taking MSG of subject splits to avoid divergence.
   ::
   ?~  s-previous=(~(get by map-local) b)
-    :+  ?:  ?=([%none ~] need-new)  w-new
-        (~(uni in w-new) (~(get ju rev) b))
-      (~(put by map-local) b (finish ~))
+    :^    ?:  ?=([%none ~] need-new)  w-new
+          (~(uni in w-new) (~(get ju rev) b))
+        (~(put by map-local) b (finish ~))
+      rev
     cache
   =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
-  :+  ?:  =(need-pessimized need.u.s-previous)  w-new
-      (~(uni in w-new) (~(get ju rev) b))
-    %+  ~(put by map-local)  b
-    ?:  =(need-pessimized need-new)  (finish ~)
-    (finish `need-pessimized)
+  :^    ?:  =(need-pessimized need.u.s-previous)  w-new
+        (~(uni in w-new) (~(get ju rev) b))
+      %+  ~(put by map-local)  b
+      ?:  =(need-pessimized need-new)  (finish ~)
+      (finish `need-pessimized)
+    rev
   cache
+::  Baking: the leaves of a need inside what the function knows of its
+::  subject are no arguments but immediates: the need without them, and
+::  the registers to load with their values, in the prologue
+::
+++  bake-need
+  |=  [ned=need know=sock]
+  ^-  [need (list [r=@uvre v=*])]
+  =|  imm=(list [r=@uvre v=*])
+  =/  axe=@  1
+  |-  ^-  [need _imm]
+  =*  loop  $
+  =/  k=sock  (pull:so know axe)
+  ?:  ?&  ?=(^ k)
+          (all:ca cape.k)
+          (need-fits ned data.k)
+      ==
+    :-  [%none ~]
+    |-  ^+  imm
+    =*  all  $
+    ?-  -.ned
+        %none  imm
+        %this  [[r.ned data:(pull-known know axe)] imm]
+        ^      all(ned q.ned, axe (peg axe 3), imm all(ned p.ned, axe (peg axe 2)))
+        %both
+      =.  imm  [[r.ned data:(pull-known know axe)] imm]
+      all(ned t.ned, axe (peg axe 3), imm all(ned h.ned, axe (peg axe 2)))
+    ==
+  ?-    -.ned
+      %none  [ned imm]
+      %this  [ned imm]
+      ^
+    =^  l  imm  loop(ned p.ned, axe (peg axe 2))
+    =^  r  imm  loop(ned q.ned, axe (peg axe 3))
+    [(cons-need l r) imm]
+  ::
+      %both
+    =^  h  imm  loop(ned h.ned, axe (peg axe 2))
+    =^  t  imm  loop(ned t.ned, axe (peg axe 3))
+    =/  x  (cons-need h t)
+    ?^  -.x  [[%both r.ned x] imm]
+    [[%this r.ned] imm]
+  ==
+::  does a known noun have the structure a need or a shape asks of it?
+::  Where it doesn't, the caller's fetch crashes, as it should: not baked
+::
+++  need-fits
+  |=  [ned=$@(~ *) som=*]
+  ^-  ?
+  ?.  ?=([?(%none %this %both) *] ned)
+    ?@  som  |
+    ?>  ?=(^ ned)
+    &($(ned -.ned, som -.som) $(ned +.ned, som +.som))
+  ?.  ?=(%both -.ned)  &
+  ?@  som  |
+  ?>  ?=([%both * *] ned)
+  =/  rest  +.ned
+  ::  a need carries a register before the halves, a shape doesn't
+  ::
+  =/  halves  ?@(-.rest +.rest rest)
+  ?>  ?=(^ halves)
+  &($(ned -.halves, som -.som) $(ned +.halves, som +.som))
+::  a known part of a sock
+::
+++  pull-known
+  |=  [s=sock axe=@]
+  ^-  [cape=cape data=*]
+  =/  k=sock  (pull:so s axe)
+  ?>  ?=(^ k)
+  k
+::  +bake-need for a shape
+::
+++  bake-need-ord
+  |=  [ned=need-ordered know=sock]
+  ^-  need-ordered
+  =/  axe=@  1
+  |-  ^-  need-ordered
+  =/  k=sock  (pull:so know axe)
+  ?:  &(?=(^ k) (all:ca cape.k) (need-fits ned data.k))  [%none ~]
+  ?-    -.ned
+      %none  ned
+      %this  ned
+      ^      (cons-need $(ned p.ned, axe (peg axe 2)) $(ned q.ned, axe (peg axe 3)))
+      %both
+    =/  x  (cons-need $(ned h.ned, axe (peg axe 2)) $(ned t.ned, axe (peg axe 3)))
+    ?^  -.x  [%both x]
+    [%this ~]
+  ==
 ::
 ++  need-normalize
   ~%  %need-normalize  ..ride  ~
@@ -2770,10 +2934,11 @@
 ::
 ++  comp
   |=  $:  scc=(set bell)
-          long-ska=_[=_code =_jets =_calls]:*long-ska
+          long-ska=_[=_code =_jets =_calls =_wides]:*long-ska
           jets-hot=jets-comp
           map-local=(map bell straight)
           b=bell
+          w=bell
       ==
   |_  gen=line-short
   ++  run
@@ -2871,18 +3036,16 @@
         (copy nex-sub laz.nex-fol)
       =*  call-cole  call.cole.jets.long-ska
       =/  rin=(unit ring)  (~(get by call-cole) b-callee)
+      =^  w-callee=bell  gen  (wide-callee b-callee)
       ::  register-less need of the callee: jet or SCC-local best guess or recur
       ::  if calling persistently memoized function: call with the entire
       ::  subject
       ::
       =^  b-ned=need-ordered  gen
-        ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
         ::  persistent memoization: always %csm
         ::
         ?:  ?=([~ ^] key)  [this+~ gen]
-        ?:  (~(has in scc) b-callee)
-          [need:(~(gut by map-local) b-callee *straight) gen]
-        (callee-compiled b-callee)
+        (callee-need w-callee)
       ::  allocate registers
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
@@ -2892,22 +3055,22 @@
           |=  [pes=(unit @uvre) pro=@uvre]
           ^-  pole
           ?^  key
-            ?~  pes  [%cam b-callee sub-v pro u.key]
-            [%csm b-callee u.pes pro u.key]
+            ?~  pes  [%cam w-callee sub-v pro u.key]
+            [%csm w-callee u.pes pro u.key]
           ?~  rin
-            ?~  pes  [%cal b-callee sub-v pro]
-            [%csl b-callee u.pes pro]
-          ?~  pes  [%caf b-callee sub-v pro u.rin]
-          [%csf b-callee u.pes pro u.rin]
+            ?~  pes  [%cal w-callee sub-v pro]
+            [%csl w-callee u.pes pro]
+          ?~  pes  [%caf w-callee sub-v pro u.rin]
+          [%csf w-callee u.pes pro u.rin]
         ::
         =/  jump-op
           |=  pes=(unit @uvre)
           ^-  termin
           ?~  rin
-            ?~  pes  [%jmp b-callee sub-v]
-            [%jsp b-callee u.pes]
-          ?~  pes  [%jmf b-callee sub-v u.rin]
-          [%jsf b-callee u.pes u.rin]
+            ?~  pes  [%jmp w-callee sub-v]
+            [%jsp w-callee u.pes]
+          ?~  pes  [%jmf w-callee sub-v u.rin]
+          [%jsf w-callee u.pes u.rin]
         ::  Memoized calls are never TCO'd
         ::
         ?:  &(?=(~ key) ?=(%done -.goal))
@@ -2922,7 +3085,7 @@
           ?.  ?=([~ ^] key)  (emit ~ ~[(call-op ~ pro)] %hop ~ out)
           ::  persistent memoization: always %csm
           ::
-          (emit ~ ~[[%csm b-callee -.sub-v pro u.key]] %hop ~ out)
+          (emit ~ ~[[%csm w-callee -.sub-v pro u.key]] %hop ~ out)
         =^  merged   gen  re
         =^  sub-pes  gen  re
         =^  merge    gen  (emit ~[merged] [%mov merged pro]~ %hop ~ out)
@@ -3164,15 +3327,17 @@
       ?:  &(mono ?=(~ konst))  $(nomm [%11 [%mean p.nomm] q.nomm body.nomm])
       ::  The trap's function will be pushed on the stack w/ its arguments
       ::
-      =^  b-ned=need-ordered  gen
-        ?^  konst  [[%none ~] gen]
-        (callee-need b.nomm)
+      =^  [b-ned=need-ordered w-mean=bell]  gen
+        ?^  konst  [[[%none ~] b.nomm] gen]
+        =^  w-mean=bell  gen  (wide-callee b.nomm)
+        =^  ned=need-ordered  gen  (callee-need w-mean)
+        [[ned w-mean] gen]
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
       =/  sub-v=(list @uvre)  (flatten-need sub-ned)
       =/  [prol-op=pole epil-op=pole]
         ?^  konst  [[%hcp u.konst body.nomm] [%hce u.konst body.nomm]]
-        [[%hmp b.nomm sub-v body.nomm] [%hme b.nomm sub-v body.nomm]]
+        [[%hmp w-mean sub-v body.nomm] [%hme w-mean sub-v body.nomm]]
       ::
       =^  nex   gen  simple-next
       =^  epil  gen  (emit ~ ~[epil-op] %hop then.nex)
@@ -3284,7 +3449,8 @@
       ::
       =^  l-sub  gen
         ?:  drop  $(nomm p.nomm, goal [%next none])
-        =^  ned=need-ordered  gen  (callee-need b-callee)
+        =^  w-callee=bell  gen  (wide-callee b-callee)
+        =^  ned=need-ordered  gen  (callee-need w-callee)
         $(nomm p.nomm, goal [%next [[ned ~] ~ ~]])
       ::
       [(laze-copy l-sub l-fol) gen]
@@ -3357,7 +3523,8 @@
       =/  l-fol=laze  [*sure-ordered ~ [i l-fol]~]
       =^  ned=need-ordered  gen
         ?^  (mean-konst b.nomm k.nomm)  [[%none ~] gen]
-        (callee-need b.nomm)
+        =^  w-mean=bell  gen  (wide-callee b.nomm)
+        (callee-need w-mean)
       ::
       =^  l-trap  gen  $(nomm p.nomm, goal [%next [[ned ~] ~ ~]])
       [(laze-copy l-trap l-fol) gen]
@@ -3370,25 +3537,56 @@
   ::  register-less need of the callee: jet or SCC-local best guess or recur
   ::
   ++  callee-need
-    |=  b-callee=bell
+    |=  w-callee=bell
     ^-  [need-ordered _gen]
+    =/  b-callee=bell  (~(gut by wide.cache.gen) w-callee w-callee)
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
     ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
+    ::  compiled already, in this SCC (by an earlier entry into it) or not:
+    ::  its need is final, the callers compiled before rely on it
+    ::
+    ?^  s=(~(get by nary.cache.gen) w-callee)  [need.u.s gen]
     ?:  (~(has in scc) b-callee)
-      [need:(~(gut by map-local) b-callee *straight) gen]
-    (callee-compiled b-callee)
+      [need:(~(gut by map-local) w-callee *straight) gen]
+    (callee-compiled w-callee)
   ::  need of a callee outside the SCC, compiled for it: from the compiled
   ::  functions in .gen, which compiling it extends
   ::
   ++  callee-compiled
-    |=  b-callee=bell
+    |=  w-callee=bell
     ^-  [need-ordered _gen]
-    ?^  s=(~(get by nary.cache.gen) b-callee)  [need.u.s gen]
+    ?^  s=(~(get by nary.cache.gen) w-callee)  [need.u.s gen]
+    =/  b-callee=bell  (~(gut by wide.cache.gen) w-callee w-callee)
     =^  new-scc=(set bell)  sccs.cache.gen
       (scc-of b-callee calls.long-ska sccs.cache.gen)
     =^  m=(map bell straight)  cache.gen
-      (compile-scc-in new-scc long-ska jets-hot cache.gen)
-    [need:(~(got by m) b-callee) gen]
+      (compile-scc-in w-callee new-scc long-ska jets-hot cache.gen)
+    [need:(~(got by m) w-callee) gen]
+  ::  The bell a callee is called by: its code, and what this function
+  ::  knows of the callee's subject, baked into it.  The first code bell
+  ::  to produce a wide bell keeps it.  Callees in the SCC are collected
+  ::  for the fixed point.
+  ::
+  ++  wide-callee
+    |=  b-callee=bell
+    ^-  [bell _gen]
+    =/  wide=bell
+      ?.  widen  b-callee
+      :_  fol.b-callee
+      %+  uni-sock  less.b-callee
+      (~(gut by wides.long-ska) b-callee less.b-callee)
+    ::  a wide bell knows at least what its code bell does, so two code
+    ::  bells of one formula never share one
+    ::
+    =/  had=(unit bell)  (~(get by wide.cache.gen) wide)
+    ~|  %wide-collision
+    ?>  |(?=(~ had) =(b-callee u.had))
+    =?  wide.cache.gen  ?=(~ had)
+      (~(put by wide.cache.gen) wide b-callee)
+    =?    scc-want.gen
+        &((~(has in scc) b-callee) !(~(has by nary.cache.gen) wide))
+      (~(put in scc-want.gen) wide)
+    [wide gen]
   ::
   ::  The constant to push for a deferred %mean instead of its arm: the arm's
   ::  product, when it is known and the call could be omitted
@@ -6610,7 +6808,7 @@
   ?^  s=(~(get by mono.cache.state) b)  [u.s cache.state]
   =^  [=straight n-ary=(map bell straight)]  cache.state
     %-  compile-unary
-    [b scc [code jets calls]:long-ska.state jets-hot.state cache.state]
+    [b scc [code jets calls wides]:long-ska.state jets-hot.state cache.state]
   ::
   [straight cache.state(mono (~(put by mono.cache.state) b straight))]
 ::  a function compiled as one of the parts of its subject it uses, from the
@@ -6622,7 +6820,7 @@
   ?^  s=(~(get by nary.cache.state) b)  [u.s cache.state]
   =^  m=(map bell straight)  cache.state
     %-  compile-scc
-    [scc [code jets calls]:long-ska.state jets-hot.state cache.state]
+    [b scc [code jets calls wides]:long-ska.state jets-hot.state cache.state]
   ::
   [(~(got by m) b) cache.state]
 --
@@ -6700,8 +6898,11 @@
     [%ir func straight new]
   ::
       %dire
+    ::  the bell may be wide: its SCC is its code bell's
+    ::
     =^  scc=(set bell)  sccs.cache.state
-      (scc-of b.ovo calls.long-ska.state sccs.cache.state)
+      =/  code-bell=bell  (~(gut by wide.cache.state) b.ovo b.ovo)
+      (scc-of code-bell calls.long-ska.state sccs.cache.state)
     =^  =straight  cache.state
       ?:  mono.ovo  (compiled-mono b.ovo scc)
       (compiled-nary b.ovo scc)
