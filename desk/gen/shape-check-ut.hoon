@@ -15,7 +15,7 @@
 =/  formulas=(list [name=@tas fol=^])
   =>  subject
   :~  [%mint ;;(^ !=((~(mint ut %noun) %noun [%sand %ud 42])))]
-      [%mint-add ;;(^ !=((~(mint ut %noun) %noun [%cnls [%wing ~[%add]] [%sand %ud 1] [%sand %ud 2]])))]
+      [%mint-inc ;;(^ !=((~(mint ut %noun) %noun [%dtls [%sand %ud 1]])))]
       [%play ;;(^ !=((~(play ut %noun) [%sand %ud 42])))]
       [%nest ;;(^ !=((~(nest ut [%atom %ud ~]) | %noun)))]
       [%slap ;;(^ !=((slap !>(~) [%sand %ud 42])))]
