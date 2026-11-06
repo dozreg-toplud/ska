@@ -704,12 +704,11 @@
         $:  call=(map bell ring)
             back=(jug ring bell)
     ==  ==
-  ::::  finalized graph views: 
+  ::::  finalized functions, for the analysis to pick up instead of
+  ::::  analyzing them again (+analyze): by formula and code requirement
+  ::::  (+mi), as +memo-final-entry stores them
     ::
-    $=  final
-    $:  =memo
-        graph=callgraph  :: pruned
-    ==
+    =memo
   ::::  saved entries:
     ::
     code=(map bell code-entry)          ::  direct bell mapping
@@ -1199,29 +1198,46 @@
   =.  arms  $(batt -.batt)
   ?.  ?=(^ +.batt)  arms
   $(batt +.batt)
-::  Assumes finalized (fixed point).
+::  The functions the root reaches. Assumes finalized (fixed point): every
+::  callee of a function in the graph is in the graph, a function found
+::  memoized having none (+memo-final-entry).
 ::
 ++  prune-callgraph
   ~%  %prune-callgraph  ..ride  ~
-  |=  [g=callgraph root=identity dbg=(unit callgraph)]
+  |=  [g=callgraph root=identity]
   ^+  g
   =|  out=callgraph
   =/  q=(list identity)  ~[root]
-  =|  visit=(set identity)
   |-  ^+  out
   ?~  q  out
-  ?:  (~(has in visit) i.q)  $(q t.q)
-  ?~  d=(~(get by g) i.q)
-    ::  call outside of the callgraph being pruned
-    ::  sanity check: is the target present in the previous graph?
-    ::
-    ?>  |(?=(~ dbg) (~(has by u.dbg) i.q))
-    $(q t.q, visit (~(put in visit) i.q))
+  ?:  (~(has by out) i.q)  $(q t.q)
+  =/  d=datum  ~|(%ska-prune-missing-callee (~(got by g) i.q))
   %=  $
-        q  (weld t.q (turn ~(tap in callees.u.d) |=(callee-entry id)))
-      out  (~(put by out) i.q u.d)
-    visit  (~(put in visit) i.q)
+      q  (weld t.q (turn ~(tap in callees.d) |=(callee-entry id)))
+    out  (~(put by out) i.q d)
   ==
+::  A finished function as the persistent memo keeps it, for +git to find
+::  and the analysis to use in place of its own: without its callees, which
+::  are final too and memoized with it, and with the subject of its identity
+::  masked down to .indi, all that +git reads of it. The rest of the state
+::  keeps the function's bell and nomm (.code) and the bells it calls
+::  (.calls); nothing keeps the whole subject it was found with.
+::
+++  memo-final-entry
+  |=  [id=identity d=datum]
+  ^-  [identity datum]
+  [[(app:ca indi.d more.id) fol.id] d(callees ~)]
+::  The functions a poke of [bus fol] on the state would find, with their
+::  callees, for inspection: the state keeps only their bells (.code, .calls)
+::  and what +memo-final-entry memoizes. A function found memoized in the
+::  state has no callees.
+::
+++  ska-graph
+  |=  [[bus=sock fol=^] lon=long-ska]
+  ^-  callgraph
+  =/  [g=callgraph *]
+    (ska-callgraph [bus fol] memo.lon [root core batt arms ~]:jets.lon)
+  (prune-callgraph g [bus fol])
 ::  Match a bell against registered cores: look for its formula in the battery
 ::  of a core template that its subject fits. Produces the ring of the arm.
 ::
@@ -1319,10 +1335,9 @@
   =/  root-identity=identity  [bus fol]
   =/  [g=callgraph =regs]
     %-  ska-callgraph
-    [root-identity memo.final.lon [root core batt arms ~]:jets.lon]
+    [root-identity memo.lon [root core batt arms ~]:jets.lon]
   ::
-  =/  pruned=callgraph  (prune-callgraph g root-identity `graph.final.lon)
-  =.  graph.final.lon  (~(uni by graph.final.lon) pruned)
+  =/  pruned=callgraph  (prune-callgraph g root-identity)
   =/  root-datum=datum  (~(got by pruned) root-identity)
   =/  [bg=(jug bell bell) bg-rev=(jug bell bell)]
     (simple-bell-graph-and-reversed pruned)
@@ -1332,30 +1347,15 @@
     =<  $  ~%  %poke-tarjan  ..ride  ~  |.
     (flop (tarjan bg))
   ::
-  =^  just-code=(map bell nomm)  lon
+  ::  memoize the functions for later pokes, and collect their code by bell
+  ::
+  =^  just-code=(map bell nomm)  memo.lon
     =<  $  ~%  %poke-just-code  ..ride  ~  |.
-    =|  visit=(set identity)
-    =/  q=(list identity)  ~[root-identity]
-    =|  just-code=(map bell nomm)
-    |-  ^-  [_just-code long-ska]
-    ?~  q  [just-code lon]
-    ?:  (~(has in visit) i.q)  $(q t.q)
-    ?~  got=(~(get by pruned) i.q)
-      ::  call outside of the freshly produced & pruned callgraph
-      ::
-      ?>  (~(has by graph.final.lon) i.q)
-      $(q t.q, visit (~(put in visit) i.q))
-    =/  d=datum  u.got
-    =/  b=bell  [less-code.d fol.i.q]
-    =/  callees-list=(list identity)
-      ~(tap in `(set identity)`(~(run in callees.d) |=(callee-entry id)))
-    ::
-    %=  $
-      q               (weld t.q callees-list)
-      memo.final.lon  (put:mi memo.final.lon i.q d)
-      just-code       (~(put by just-code) b nomm.d)
-      visit           (~(put in visit) i.q)
-    ==
+    %-  ~(rep by pruned)
+    |=  [[id=identity d=datum] just-code=(map bell nomm) =_memo.lon]
+    :-  (~(put by just-code) [less-code.d fol.id] nomm.d)
+    =/  entry  (memo-final-entry id d)
+    (put:mi memo -.entry +.entry)
   ::
   =.  lon
     =<  $  ~%  %poke-scc-loop  ..ride  ~  |.
@@ -1415,6 +1415,10 @@
       pend  ((uni-ju pend.jets.lon) new-cores)
     ==
   ::
+  ::  the bells a new bell calls: its callees are in the pruned graph, as
+  ::  all callees are; a bell seen before keeps its callees, and a function
+  ::  found memoized, whose bell was seen before, has none to look up
+  ::
   =/  old  calls.lon
   =.  calls.lon
     %-  ~(rep by pruned)
@@ -1424,7 +1428,7 @@
     %+  ~(put by acc)  b
     %-  ~(rep in callees.v)
     |=  [c=callee-entry cs=_(~(gut by acc) b ~)]
-    =/  d=datum  (~(got by graph.final.lon) id.c)
+    =/  d=datum  (~(got by pruned) id.c)
     (~(put in cs) [less-code.d fol.id.c])
   ::
   :-  [root-bell (flop new.regs)]
@@ -1545,6 +1549,14 @@
   =/  callee-bell=bell  [less-code.u.callee-datum fol.id.callee]
   :-  (~(put ju acc) caller-bell callee-bell)
   (~(put ju acc-r) callee-bell caller-bell)
+::  callee -> callers, of a bell graph like .calls of $long-ska
+::
+++  reverse-bell-graph
+  |=  g=(jug bell bell)
+  ^-  (jug bell bell)
+  %-  ~(rep by g)
+  |=  [[m=bell cs=(set bell)] acc=(jug bell bell)]
+  (~(rep in cs) |=([c=bell acc=_acc] (~(put ju acc) c m)))
 ::  callers first
 ::
 ++  tarjan
@@ -1668,8 +1680,8 @@
     ~%  %ska-analyze  ..ride  ~
     |=  [id=identity st=ska-state]
     ^-  [low=@uxsite st=ska-state]
-    ::  analyzed in a previous poke: the callees of the memoized function are
-    ::  in the finalized graph already
+    ::  analyzed in a previous poke: the memoized function is final and has
+    ::  no callees, they are final and memoized too (+memo-final-entry)
     ::
     ?^  hit=(git:mi memo-final fol.id more.id)
       =/  d=datum  +.u.hit
@@ -6588,8 +6600,33 @@
   ==
 ::  The state of a core of any version, for +load
 ::
-+$  state-0  [%0 =long-ska jets-hot=jets-comp cache=comp-cache]
-+$  state-any  $%(state-0)
+::  Version 0 kept the pruned callgraph of every poke, keyed by identity
+::  (.graph), its memoized functions with their callees and the whole
+::  subject of their identity, and the code entries by formula too (.fols)
+::
++$  long-ska-0
+  $:  jets=_jets:*long-ska
+      final=[=memo graph=callgraph]
+      code=(map bell code-entry)
+      fols=(map ^ (map bell code-entry))
+      calls=(map bell (set bell))
+  ==
++$  state-0  [%0 long-ska=long-ska-0 jets-hot=jets-comp cache=comp-cache]
++$  state-1  [%1 =long-ska jets-hot=jets-comp cache=comp-cache]
++$  state-any  $%(state-0 state-1)
+::  the state of version 0 in the current layout
+::
+++  long-ska-0-to-1
+  |=  o=long-ska-0
+  ^-  long-ska
+  :*  jets.o
+      %-  ~(run by memo.final.o)
+      |=  i=(map sock [id=identity =datum])
+      (~(run by i) memo-final-entry)
+      code.o
+      fols.o
+      calls.o
+  ==
 ::
 ++  validate-ovum
   |=  n=*
@@ -6637,11 +6674,7 @@
 ++  hot-stale
   |=  [rings=(set ring) rung=(set bell) hot=jets-comp lon=long-ska]
   ^-  (set bell)
-  =/  rev=(jug bell bell)
-    %-  ~(rep by calls.lon)
-    |=  [[m=bell cs=(set bell)] acc=(jug bell bell)]
-    (~(rep in cs) |=([c=bell acc=_acc] (~(put ju acc) c m)))
-  ::
+  =/  rev=(jug bell bell)  (reverse-bell-graph calls.lon)
   =/  driven=(set bell)
     %-  ~(rep in rung)
     |=  [b=bell acc=(set bell)]
@@ -6665,7 +6698,7 @@
   (~(rep in s) |=([b=bell =_m] (~(del by m) b)))
 --
 ::
-=|  state=state-0
+=|  state=state-1
 |%
 ++  version  -.state
 ::  a function compiled as one of its whole subject, from the cache or made
@@ -6701,8 +6734,19 @@
 ++  load      ::  +4
   |=  old=[* * state=state-any *]
   ^+  ..load
-  ?-  -.state.old
-    %0  ..load(state state.old(nary.cache ~, mono.cache ~))
+  ?-    -.state.old
+      %0
+    %=    ..load
+        state
+      :*  %1
+          (long-ska-0-to-1 long-ska.state.old)
+          jets-hot.state.old
+          cache.state.old(nary ~, mono ~)
+      ==
+    ==
+  ::
+      %1
+    ..load(state state.old(nary.cache ~, mono.cache ~))
   ==
 ::
 ++  peek      ::  +22
