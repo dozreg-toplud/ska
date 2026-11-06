@@ -17,7 +17,7 @@
   !=
   (scow %ud 5)
 ::
-=^  func=bell  long-ska
+=^  [func=bell *]  long-ska
   ~>  %bout.[0 'poke scow']
   (ska-poke [&+subject formula] long-ska)
 =.  long-ska  (ska-cole-restore long-ska)
@@ -32,12 +32,11 @@
   ?~  l  ~
   [(dec i.l) $(l t.l)]
 ::
-=^  func=bell  long-ska
+=^  [func=bell *]  long-ska
   ~>  %bout.[0 'poke dec']
   (ska-poke [&+subject formula] long-ska)
 =.  long-ska  (ska-cole-restore long-ska)
 :-  %noun
-:*  graph+~(wyt by graph.final.long-ska)
-    code+~(wyt by code.long-ska)
-    memo+(roll (turn ~(val by memo.final.long-ska) |=(m=(map sock *) ~(wyt by m))) add)
+:*  code+~(wyt by code.long-ska)
+    memo+(roll (turn ~(val by memo.long-ska) |=(m=(map sock *) ~(wyt by m))) add)
 ==
