@@ -26,7 +26,7 @@
 ::  (0: everything), since the biggest SCC does not fit the loom of a dojo
 ::  event.
 ::
-=/  max-scc=@ud  60
+=/  max-scc=@ud  0
 ::  Functions (by mug) excluded like a big SCC: they and what reaches them
 ::  are not compiled.  A function whose compile exhausts the loom goes here.
 ::
@@ -97,7 +97,6 @@
   |=  [b=bell acc=comp-cache]
   ?:  (~(has by nary.acc) b)  acc
   =^  scc=(set bell)  sccs.acc  (scc-of b calls.long-ska sccs.acc)
-  ~>  %bout.[0 leaf+"scc {(scow %ud ~(wyt in scc))} {(scow %ux (mug scc))}"]
   +:(compile-scc scc lon ~ acc)
 ::
 =/  enc

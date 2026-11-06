@@ -2233,10 +2233,12 @@
 ::  against callees still at [%none ~]
 ::
 :: =/  callee-first-order  ~
-::  Debug: print per SCC [%fixp members rounds compilations pessimized], and
-::  the members still changing when the cap is hit
+::  Debug: print per SCC [%fixp id members rounds compilations pessimized
+::  restarted], the members still changing when the cap is hit, and with the
+::  second flag every member compile
 ::
 :: =/  fixpoint-stats  ~
+:: =/  fixpoint-stats-members  ~
 ::  the flags are wings of the subject from here on: this must follow them
 ::
 =/  print-fixp
@@ -2810,7 +2812,8 @@
   ?>  ?=(^ less.b)
   ::  Debug: the member about to be compiled, the round, s(hape) or f(inal)
   ::
-  %-  %+  print-fixp  0
+  %-  !@  fixpoint-stats-members  same
+      %+  print-fixp  0
       |.  :-  %leaf
       ;:  weld
         "[fixp-fn "  (scow %ux (mug b))
