@@ -23,7 +23,7 @@
       [%map ;;(^ !=((~(got by (~(gas by *(map @ @)) ~[[1 2] [3 4] [5 6]])) 3)))]
       [%jam-cue ;;(^ !=((cue (jam [1 [2 3] "abc" ~]))))]
       [%rush ;;(^ !=((rush 'abc,de' (more com (star alf)))))]
-      [%scan-dem ;;(^ !=((scan "4.200" dem)))]
+      [%scan-dem ;;(^ !=((scan "4200" dem)))]
       [%weld-flop ;;(^ !=((flop (weld "hello " "world"))))]
       [%mule ;;(^ !=((mule |.((add 2 3)))))]
   ==
