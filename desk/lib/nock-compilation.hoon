@@ -2798,6 +2798,12 @@
   ~%  %compile-scc-fn  ..ride  ~
   |=  [b=bell w-new=worklist =_map-local =_cache =_stats]
   ^+  [w-new map-local cache stats]
+  ::  A road per member: what a member compile allocates and does not return
+  ::  is reclaimed right away, not when the whole SCC returns.  Otherwise a
+  ::  big SCC (the rounds of its ~200 members plus their final pass) does not
+  ::  fit an 8 GB loom.
+  ::
+  %-  road-pure  |.
   =.  comps.stats  +(comps.stats)
   ?>  ?=(^ less.b)
   =/  comp  (comp scc long-ska jets-hot map-local b)
