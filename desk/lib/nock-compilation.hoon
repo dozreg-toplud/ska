@@ -79,6 +79,13 @@
 ::  ska verbosity
 ::
 =/  ska-verb  ~
+::  Functions in progress with one formula before a call with that formula
+::  is checked for homeomorphic embedding, see +recursive-call
+::
+=/  he-threshold  0
+::  Components with at least this many members get per-pass statistics
+::
+=/  big-scc  20
 ::
 ::  compiler verbosity
 ::
@@ -663,6 +670,22 @@
       arms=(jug ^ path)
       new=(list [pax=path tem=sock clue=*])
   ==
+::  A pass over a strongly connected component, for the statistics
+::
++$  pass-rec
+  $:  root=@ux        ::  mug of the formula of the root
+      pass=@ud        ::  pass number
+      members=@ud     ::  members at the start of the pass
+      reran=@ud       ::  members re-run (dirty)
+      changed=@ud     ::  members whose entry changed
+      new=@ud         ::  functions found in this pass that joined
+      culled=@ud      ::  members dropped as unreachable
+      lc=@ud          ::  re-runs that changed less-code
+      pm=@ud          ::  re-runs that changed prod/map
+      in=@ud          ::  re-runs that changed indi
+      he=@ud          ::  calls generalized by HE in this pass
+      fresh=@ud       ::  functions analyzed afresh in this pass
+  ==
 ::  Analysis state, see +ska-callgraph
 ::
 +$  ska-state
@@ -679,6 +702,21 @@
           late-runs=@ud       ::    analyses in the second and later passes
           misses=@ud          ::    child registrations without a parent
           culled=@ud          ::    members dropped from components
+          fresh=@ud           ::    functions analyzed afresh
+          hit-g=@ud           ::    calls to an identity in the graph
+          hit-done=@ud        ::    calls memoized to a finished function
+          hit-final=@ud       ::    functions memoized from a previous poke
+          rec=@ud             ::    calls merged into a function in progress
+          he=@ud              ::    calls generalized by homeomorphic embedding
+          he-lc=@ud           ::    of which: code provided, only indi refused
+          he-same=@ud         ::    of which: generalized to the embedded one
+          he-deep=@ud         ::    most functions with the formula at an HE
+          he-fols=(map @ux @ud)  :: HE generalizations by formula mug
+          same-max=@ud        ::    most functions with one formula in progress
+          chg-lc=@ud          ::    re-runs that changed less-code
+          chg-pm=@ud          ::    re-runs that changed prod/map
+          chg-in=@ud          ::    re-runs that changed indi
+          big=(list pass-rec) ::    passes over big components, latest first
   ==  ==
 ::  memoization map
 ::  formula -> less-code -> entry
@@ -795,9 +833,17 @@
 ::  Also check if id-kid's subject homeomorphically embeds the subject of one
 ::  of them, masking out the accumulating part with +msg-sock. This is done to
 ::  stop infinite chains of dynamically generated functions. Produces the
-::  identity to call instead: %merge, a function in progress (the caller
-::  patches its product for id-kid's subject, +patch-prod), or %gen, a
-::  generalized identity.
+::  identity to call instead: %rec, a function in progress (the caller
+::  patches its product for id-kid's subject, +patch-prod), or %he, a
+::  generalized identity, with the function in progress it embeds, whether
+::  that one's code requirement was satisfied (only .indi refused the merge)
+::  and how many functions with the formula were in progress.
+::
+::  The embedding is checked only once .he-threshold functions with the
+::  formula of id-kid are in progress: a shorter chain of functions with one
+::  formula is analyzed in full. This keeps termination: an infinite chain
+::  has infinitely many functions with one formula (the callable formulas
+::  are finitely many), so past the threshold HE applies to it as before.
 ::
 ::  Chains before HE firing are theoretically finite but could be V A S T (see
 ::  TREE(3) to get the sense of scale); however in testing I could not construct
@@ -807,20 +853,31 @@
 ::  recursive calls), or with +double-int as we intersect nouns on both their
 ::  values and provenances.
 ::
++$  recur
+  $%  [%rec id=identity]
+      [%he id=identity over=identity lc=? same=@]
+  ==
+::
 ++  recursive-call
   ~%  %recursive-call  ..ride  ~
   |=  [id-kid=identity stk=(list identity) g=callgraph]
-  ^-  (unit [?(%rec %he) identity])
+  ^-  (unit recur)
+  ::  functions in progress with the formula of id-kid
+  ::
+  =/  same=@  (lent (skim stk |=(id=identity =(fol.id-kid fol.id))))
+  =/  he-on=?  (gte same he-threshold)
+  |-  ^-  (unit recur)
   ?~  stk  ~
   ?.  =(fol.id-kid fol.i.stk)  $(stk t.stk)
   =/  d=datum  (git-g g i.stk)
-  ?:  ?&  (huge:so less-code.d more.id-kid)
+  =/  lc=?  (huge:so less-code.d more.id-kid)
+  ?:  ?&  lc
           %+  huge:so  (app:ca indi.d more.id-kid)
           (app:ca indi.d more.i.stk)
       ==
     `[%rec i.stk]
-  ?:  (he-sock more.id-kid more.i.stk)
-    `[%he [(msg-sock more.id-kid more.i.stk) fol.id-kid]]
+  ?:  &(he-on (he-sock more.id-kid more.i.stk))
+    `[%he [(msg-sock more.id-kid more.i.stk) fol.id-kid] i.stk lc same]
   $(stk t.stk)
 ::  Patch the product of the memoized computation with the new subject
 ::
@@ -1657,6 +1714,21 @@
               late-runs+late-runs.stats.st.res
               fast-misses+misses.stats.st.res
               culled+culled.stats.st.res
+              fresh+fresh.stats.st.res
+              hit-g+hit-g.stats.st.res
+              hit-done+hit-done.stats.st.res
+              hit-final+hit-final.stats.st.res
+              rec+rec.stats.st.res
+              he+he.stats.st.res
+              he-lc+he-lc.stats.st.res
+              he-same+he-same.stats.st.res
+              he-deep+he-deep.stats.st.res
+              he-fols+he-fols.stats.st.res
+              same-max+same-max.stats.st.res
+              chg-lc+chg-lc.stats.st.res
+              chg-pm+chg-pm.stats.st.res
+              chg-in+chg-in.stats.st.res
+              big+(flop big.stats.st.res)
           ==
       [g.st.res regs.st.res]
   |%
@@ -1673,9 +1745,13 @@
     ::
     ?^  hit=(git:mi memo-final fol.id more.id)
       =/  d=datum  +.u.hit
+      =.  hit-final.stats.st  +(hit-final.stats.st)
       :-  next.st
       st(g (~(put by g.st) id d), done (put:mi done.st id d))
     =/  index=@uxsite  next.st
+    =/  same=@  +((lent (skim stk.st |=(i=identity =(fol.id fol.i)))))
+    =?  same-max.stats.st  (gth same same-max.stats.st)  same
+    =.  fresh.stats.st  +(fresh.stats.st)
     =.  st
       %=  st
         next   +(index)
@@ -1684,7 +1760,7 @@
         g      (~(put by g.st) id *datum)
       ==
     ::
-    =^  [low=@uxsite back=? changed=?]  st  (run id index st)
+    =^  [low=@uxsite back=? changed=?]  st  (run id index | st)
     ?.  =(low index)  [low st]
     ::  .id is the root of a strongly connected component: everything above it
     ::  on the stack. If it is trivial, it is final.
@@ -1708,6 +1784,7 @@
     =*  pass-loop  $
     =/  members=(list identity)  (above id stk.st)
     =.  passes.stats.st  +(passes.stats.st)
+    =/  before  stats.st
     =^  [low=@uxsite changed=(set identity)]  st
       |-  ^-  [[@ (set identity)] ska-state]
       =*  member-loop  $
@@ -1716,7 +1793,7 @@
         member-loop(members t.members)
       =?  late-runs.stats.st  (gth pass 1)  +(late-runs.stats.st)
       =^  [low-m=@uxsite back-m=? changed-m=?]  st
-        (run i.members (~(got by order.st) i.members) st)
+        (run i.members (~(got by order.st) i.members) & st)
       ::
       ?:  (lth low-m index)  [[low-m ~] st]
       =^  [low-t=@uxsite changed-t=(set identity)]  st
@@ -1735,6 +1812,22 @@
     ::
     =/  members-now=(list identity)  (above id stk.st)
     =/  was=(set identity)  (silt members)
+    =?  big.stats.st  (gte (lent members) big-scc)
+      :_  big.stats.st
+      :*  `@ux`(mug fol.id)
+          pass
+          (lent members)
+          %+  sub  (sub runs.stats.st runs.before)
+          (sub fresh.stats.st fresh.before)
+          ~(wyt in changed)
+          (lent (skip members-now ~(has in was)))
+          (sub culled.stats.st culled.before)
+          (sub chg-lc.stats.st chg-lc.before)
+          (sub chg-pm.stats.st chg-pm.before)
+          (sub chg-in.stats.st chg-in.before)
+          (sub he.stats.st he.before)
+          (sub fresh.stats.st fresh.before)
+      ==
     =.  changed
       %-  silt
       %+  skim  members-now
@@ -1818,7 +1911,7 @@
   ::
   ++  run
     ~%  %ska-callgraph-iteration  ..ride  ~
-    |=  [id=identity index=@uxsite st=ska-state]
+    |=  [id=identity index=@uxsite again=? st=ska-state]
     ^-  [[low=@uxsite back=? changed=?] ska-state]
     =.  runs.stats.st  +(runs.stats.st)
     =/  data=datum  (git-g g.st id)
@@ -1867,6 +1960,12 @@
       ::
       =/  changed=?
         !=([less-code prod map indi]:data-new [less-code prod map indi]:data)
+      =?  chg-lc.stats.st  &(again !=(less-code.data-new less-code.data))
+        +(chg-lc.stats.st)
+      =?  chg-pm.stats.st  &(again !=([prod map]:data-new [prod map]:data))
+        +(chg-pm.stats.st)
+      =?  chg-in.stats.st  &(again !=(indi.data-new indi.data))
+        +(chg-in.stats.st)
       ::
       :-  [low back changed]
       st(g (~(put by g.st) id data-new))
@@ -1970,13 +2069,14 @@
           ::  Exact identity match. If in `order`: recursive call to a function
           ::  in progress
           ::
+          =.  hit-g.stats.st.gen  +(hit-g.stats.st.gen)
           ?~  ord=(~(get by order.st.gen) id-there)  [[id-there u.d] gen]
           :-  [id-there u.d]
           gen(low (min low.gen u.ord), back &)
         ::  finalized memo hit
         ::
         ?^  m=(git:mi done.st.gen fol-new sock.prod.s)
-          [u.m gen]
+          [u.m gen(hit-done.stats.st +(hit-done.stats.st.gen))]
         ::  a recursive call to a function in progress with a different
         ::  subject: its code requirement is satisfied, and its product is
         ::  used where the subjects agree. Or a call in a chain of growing
@@ -1984,12 +2084,23 @@
         ::
         ?^  par=(recursive-call id-there stk.st.gen g.st.gen)
           ?-    -.u.par
-              %he  resolve(id-there +.u.par)
+              %he
+            =.  stats.st.gen
+              =/  s  stats.st.gen
+              =.  he.s  +(he.s)
+              =?  he-lc.s  lc.u.par  +(he-lc.s)
+              =?  he-same.s  =(id.u.par over.u.par)  +(he-same.s)
+              =?  he-deep.s  (gth same.u.par he-deep.s)  same.u.par
+              =/  k=@ux  (mug fol.id-there)
+              s(he-fols (~(put by he-fols.s) k +((~(gut by he-fols.s) k 0))))
+            resolve(id-there id.u.par)
+          ::
               %rec
-            =/  d=datum  (git-g g.st.gen +.u.par)
+            =.  rec.stats.st.gen  +(rec.stats.st.gen)
+            =/  d=datum  (git-g g.st.gen id.u.par)
             =/  m  (patch-prod [prod map]:d sock.prod.s)
-            :-  [+.u.par d(prod sock.m, map src.m)]
-            gen(low (min low.gen (~(got by order.st.gen) +.u.par)), back &)
+            :-  [id.u.par d(prod sock.m, map src.m)]
+            gen(low (min low.gen (~(got by order.st.gen) id.u.par)), back &)
           ==
         ::  a new function: analyze it now
         ::
