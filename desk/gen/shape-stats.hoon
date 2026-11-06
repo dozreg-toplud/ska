@@ -27,6 +27,10 @@
 ::  event.
 ::
 =/  max-scc=@ud  60
+::  Functions (by mug) excluded like a big SCC: they and what reaches them
+::  are not compiled.  A function whose compile exhausts the loom goes here.
+::
+=/  skip=(set @ux)  (silt `(list @ux)`~[0x18dd.f2a5])
 ::
 :-  %say  |=  *
 :-  %txt
@@ -63,9 +67,10 @@
   |=  [b=bell acc=(map bell (set bell))]
   +:(scc-of b calls.long-ska acc)
 =/  big=(set bell)
-  ?:  =(0 max-scc)  ~
   %-  ~(rep in reach)
   |=  [b=bell acc=(set bell)]
+  ?:  (~(has in skip) (mug b))  (~(put in acc) b)
+  ?:  =(0 max-scc)  acc
   ?.  (gth ~(wyt in (~(got by sccs) b)) max-scc)  acc
   (~(put in acc) b)
 =/  tainted=(set bell)

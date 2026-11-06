@@ -8,8 +8,11 @@
 /+  hoot
 /+  hoot-fol
 ::
-:-  %say
-|=  [* mugs=(list @ux) ~]
+::  the dojo rejects a list argument for this sample, so the mugs are here
+::
+=/  mugs=(list @ux)  ~[0x18dd.f2a5]
+::
+:-  %say  |=  *
 :-  %noun
 =|  =long-ska
 =.  long-ska  +:(ska-poke [&+~ hoot-fol] long-ska)

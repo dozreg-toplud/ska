@@ -94,11 +94,6 @@
   !@  comp-verb  same
   %*($ slog pri pri, a ~[$:print])
 ::
-=/  print-fixp
-  |=  [pri=@ print=(trap tank)]
-  !@  fixpoint-stats  same
-  %*($ slog pri pri, a ~[$:print])
-::
 =/  road-pure
   |*  =(trap *)
   ^+  $:trap
@@ -2242,6 +2237,12 @@
 ::  the members still changing when the cap is hit
 ::
 :: =/  fixpoint-stats  ~
+::  the flags are wings of the subject from here on: this must follow them
+::
+=/  print-fixp
+  |=  [pri=@ print=(trap tank)]
+  !@  fixpoint-stats  same
+  %*($ slog pri pri, a ~[$:print])
 ::
 ::
 |%
@@ -2740,7 +2741,8 @@
   =/  w=worklist  scc
   =/  counter=@ud  0
   =/  strat  shape-strategy
-  =|  stats=[comps=@ud pess=@ud restarted=? changes=(map bell @ud)]
+  =/  stats=[comps=@ud pess=@ud restarted=? changes=(map bell @ud)]
+    [0 0 | ~]
   |-  ^+  [map-local cache]
   =*  fixpoint-compilation  $
   =;  [w-new=worklist map-local1=_map-local cache1=_cache stats1=_stats]
@@ -2806,6 +2808,15 @@
   %-  road-pure  |.
   =.  comps.stats  +(comps.stats)
   ?>  ?=(^ less.b)
+  ::  Debug: the member about to be compiled, the round, s(hape) or f(inal)
+  ::
+  %-  %+  print-fixp  0
+      |.  :-  %leaf
+      ;:  weld
+        "[fixp-fn "  (scow %ux (mug b))
+        " "  (scow %ud counter)
+        " "  ?:(done "f" "s")  "]"
+      ==
   =/  comp  (comp scc long-ska jets-hot map-local b)
   =/  =nomm  nomm:(~(got by code.long-ska) b)
   ::  Until the fixed point only the input shape is needed: from the shape-only
