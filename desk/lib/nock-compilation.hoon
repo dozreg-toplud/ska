@@ -695,6 +695,10 @@
       stk=(list identity)     ::  functions in progress, latest first
       next=@uxsite            ::  next DFS number
       moved=(set identity)    ::  functions whose product changed already
+      tick=@ud                ::  counts the runs
+      $=  ticks               ::  of the functions in progress: the tick of
+      %+  map  identity       ::  the last run and of the last change
+      [ran=@ud chg=@ud]       ::  of the entry
       =regs                   ::  %fast registrations so far
       $=  stats               ::  statistics for debugging
       $:  runs=@ud            ::    number of function analyses
@@ -1767,59 +1771,57 @@
     ::
     ?.  |(back !?=([* ~] (above id stk.st)))
       [next.st (pop id st)]
-    ::  Reanalyze the component until it is stable. Members are swept latest
-    ::  first, which puts callees before callers along the DFS tree. A pass may
-    ::  find a call to a function below .id on the stack: then .id was not the
-    ::  root after all, and the component stays on the stack for the real root
-    ::  to iterate.
+    ::  Reanalyze the component until it is stable. A pass sweeps the members
+    ::  callees first (+sweep), so that a change reaches the callers within
+    ::  the pass except across back edges. A pass may find a call to a
+    ::  function below .id on the stack: then .id was not the root after all,
+    ::  and the component stays on the stack for the real root to iterate.
     ::
-    ::  A member is re-run only if one of its callees changed in the previous
-    ::  pass (or in the DFS, for the first pass): the data a run reads are the
+    ::  A member is re-run only if the entry of one of its callees changed
+    ::  since the member last ran (+dirty): the data a run reads are the
     ::  entries of its callees, so a member whose callees did not change would
-    ::  produce the same entry again.
+    ::  produce the same entry again. This covers the first pass (a member
+    ::  that saw a callee in progress, with an empty entry, is dirty once the
+    ::  callee has run) and the members of a component that was found stable
+    ::  before its real root was known.
     ::
     =/  pass=@  1
-    =|  dirty=(set identity)
     |-  ^-  [@ ska-state]
     =*  pass-loop  $
-    =/  members=(list identity)  (above id stk.st)
+    =/  was=(set identity)  (silt (above id stk.st))
+    =/  members=(list identity)  (sweep id was st)
     =.  passes.stats.st  +(passes.stats.st)
     =/  before  stats.st
-    =^  [low=@uxsite changed=(set identity)]  st
-      |-  ^-  [[@ (set identity)] ska-state]
+    =^  [low=@uxsite reran=@ changed=@]  st
+      |-  ^-  [[@ @ @] ska-state]
       =*  member-loop  $
-      ?~  members  [[index ~] st]
-      ?.  |(=(1 pass) (~(has in dirty) i.members))
-        member-loop(members t.members)
+      ?~  members  [[index 0 0] st]
+      ?.  (dirty i.members st)  member-loop(members t.members)
       =?  late-runs.stats.st  (gth pass 1)  +(late-runs.stats.st)
       =^  [low-m=@uxsite back-m=? changed-m=?]  st
         (run i.members (~(got by order.st) i.members) & st)
       ::
-      ?:  (lth low-m index)  [[low-m ~] st]
-      =^  [low-t=@uxsite changed-t=(set identity)]  st
+      ?:  (lth low-m index)  [[low-m 1 ?:(changed-m 1 0)] st]
+      =^  [low-t=@uxsite reran-t=@ changed-t=@]  st
         member-loop(members t.members)
       ::
       :_  st
-      :-  (min low-m low-t)
-      ?.(changed-m changed-t (~(put in changed-t) i.members))
+      :+  (min low-m low-t)
+        +(reran-t)
+      ?:(changed-m +(changed-t) changed-t)
     ::
     ?.  =(low index)  [low st]
     ::  members that .id does not reach anymore are dropped
     ::
     =.  st  (cull id st)
-    ::  new members (found in this pass) count as changed: they were seen in
-    ::  progress, as an empty entry, by the members that called them
-    ::
     =/  members-now=(list identity)  (above id stk.st)
-    =/  was=(set identity)  (silt members)
     =?  big.stats.st  (gte (lent members) big-scc)
       :_  big.stats.st
       :*  `@ux`(mug fol.id)
           pass
           (lent members)
-          %+  sub  (sub runs.stats.st runs.before)
-          (sub fresh.stats.st fresh.before)
-          ~(wyt in changed)
+          reran
+          changed
           (lent (skip members-now ~(has in was)))
           (sub culled.stats.st culled.before)
           (sub chg-lc.stats.st chg-lc.before)
@@ -1828,23 +1830,50 @@
           (sub he.stats.st he.before)
           (sub fresh.stats.st fresh.before)
       ==
-    =.  changed
-      %-  silt
-      %+  skim  members-now
-      |=  m=identity
-      |((~(has in changed) m) !(~(has in was) m))
+    ::  stable: no member was dirty, or no entry changed and no function was
+    ::  found (a new function was seen in progress, as an empty entry, by the
+    ::  members that called it, which are dirty now)
     ::
-    ?:  =(~ changed)  [next.st (pop id st)]
-    %=    pass-loop
-        pass  +(pass)
-    ::
-        dirty
-      %-  silt
-      %+  skim  members-now
-      |=  m=identity
-      %-  ~(any in callees:(git-g g.st m))
-      |=(callee-entry (~(has in changed) id))
-    ==
+    ?:  ?|  =(0 reran)
+            &(=(0 changed) =(fresh.stats.st fresh.before))
+        ==
+      [next.st (pop id st)]
+    pass-loop(pass +(pass))
+  ::  did the entry of a callee of .m change since .m last ran? A run reads
+  ::  the entries of its callees as they are at the time, except its own: a
+  ::  recursive call to .m itself reads the entry from before the run, which
+  ::  the run then replaces, so a change in the run itself (the same tick)
+  ::  counts too.
+  ::
+  ++  dirty
+    |=  [m=identity st=ska-state]
+    ^-  ?
+    =/  ran=@ud  ran:(~(gut by ticks.st) m [ran=0 chg=0])
+    %-  ~(any in callees:(git-g g.st m))
+    |=  callee-entry
+    (gte chg:(~(gut by ticks.st) id [ran=0 chg=0]) ran)
+  ::  the members (.was) of the component of .id that .id reaches, callees
+  ::  before callers: the post-order of a depth-first search from .id over
+  ::  the current callees
+  ::
+  ++  sweep
+    |=  [id=identity was=(set identity) st=ska-state]
+    ^-  (list identity)
+    =/  kids
+      |=  i=identity
+      ^-  (list identity)
+      (turn ~(tap in callees:(git-g g.st i)) |=(callee-entry id))
+    =/  seen=(set identity)  [id ~ ~]
+    =/  stack=(list [i=identity kids=(list identity)])  [id (kids id)]~
+    =|  out=(list identity)
+    |-  ^-  (list identity)
+    ?~  stack  (flop out)
+    ?~  kids.i.stack  $(stack t.stack, out [i.i.stack out])
+    =/  k=identity  i.kids.i.stack
+    =/  rest=(list [i=identity kids=(list identity)])
+      [[i.i.stack t.kids.i.stack] t.stack]
+    ?:  |((~(has in seen) k) !(~(has in was) k))  $(stack rest)
+    $(stack [[k (kids k)] rest], seen (~(put in seen) k))
   ::  functions on the stack above and including .id, latest first
   ::
   ++  above
@@ -1885,7 +1914,11 @@
     =.  moved.st  (~(dif in moved.st) dead)
     %-  ~(rep in dead)
     |=  [i=identity =_st]
-    st(order (~(del by order.st) i), g (~(del by g.st) i))
+    %=  st
+      order  (~(del by order.st) i)
+      ticks  (~(del by ticks.st) i)
+      g      (~(del by g.st) i)
+    ==
   ::  pop a finished component off the stack, memoizing its members
   ::
   ++  pop
@@ -1896,6 +1929,7 @@
       stk.st
     ::
     =.  order.st  (~(del by order.st) top)
+    =.  ticks.st  (~(del by ticks.st) top)
     ::  a finished function: a void product becomes unknown
     ::
     =/  d=datum   (git-g g.st top)
@@ -1967,6 +2001,12 @@
       =?  chg-in.stats.st  &(again !=(indi.data-new indi.data))
         +(chg-in.stats.st)
       ::
+      =.  tick.st  +(tick.st)
+      =.  ticks.st
+        %+  ~(put by ticks.st)  id
+        :-  tick.st
+        ?:  changed  tick.st
+        chg:(~(gut by ticks.st) id [ran=0 chg=0])
       :-  [low back changed]
       st(g (~(put by g.st) id data-new))
     ::
