@@ -22,7 +22,12 @@
 /+  hoot
 /+  hoot-fol
 ::
-:-  %say  |=  *
+::  The argument: compile only the functions that reach no SCC bigger than
+::  .max-scc members (0: everything), since the biggest SCC does not fit the
+::  loom of a dojo event.
+::
+:-  %say
+|=  [* [max-scc=@ud ~] ~]
 :-  %txt
 =|  =long-ska
 =.  long-ska
@@ -50,6 +55,33 @@
     q    (weld ~(tap in (~(gut by calls.long-ska) i.q ~)) t.q)
     out  (~(put in out) i.q)
   ==
+::  the SCCs of the reached functions, and the functions reaching a big one
+::
+=/  sccs=(map bell (set bell))
+  %-  ~(rep in reach)
+  |=  [b=bell acc=(map bell (set bell))]
+  +:(scc-of b calls.long-ska acc)
+=/  big=(set bell)
+  ?:  =(0 max-scc)  ~
+  %-  ~(rep in reach)
+  |=  [b=bell acc=(set bell)]
+  ?.  (gth ~(wyt in (~(got by sccs) b)) max-scc)  acc
+  (~(put in acc) b)
+=/  tainted=(set bell)
+  =/  q=(list bell)  ~(tap in big)
+  =/  rev=(jug bell bell)
+    %-  ~(rep in reach)
+    |=  [b=bell acc=(jug bell bell)]
+    %-  ~(rep in (~(gut by calls.long-ska) b ~))
+    |=  [c=bell acc=_acc]
+    (~(put ju acc) c b)
+  =|  out=(set bell)
+  |-  ^+  out
+  ?~  q  out
+  ?:  (~(has in out) i.q)  $(q t.q)
+  $(q (weld ~(tap in (~(get ju rev) i.q)) t.q), out (~(put in out) i.q))
+=.  reach  (~(dif in reach) tainted)
+~&  [%shape-reach reach=~(wyt in reach) excluded=~(wyt in tainted) big=~(wyt in big)]
 ::  every SCC once: the cache carries the compiled functions and the SCCs
 ::
 =/  lon  [code jets calls]:long-ska
@@ -59,6 +91,7 @@
   |=  [b=bell acc=comp-cache]
   ?:  (~(has by nary.acc) b)  acc
   =^  scc=(set bell)  sccs.acc  (scc-of b calls.long-ska sccs.acc)
+  ~>  %bout.[0 leaf+"scc {(scow %ud ~(wyt in scc))} {(scow %ux (mug scc))}"]
   +:(compile-scc scc lon ~ acc)
 ::
 =/  enc
