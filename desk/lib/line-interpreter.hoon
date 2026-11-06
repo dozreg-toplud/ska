@@ -225,6 +225,7 @@
           =long-ska
           scc-map=(map bell (set bell))
           jets-hot=(map ring need-ordered)
+          cache=comp-cache            ::  functions compiled already, if any
       ==
   =*  sam  +<
   ^-  (unit *)
@@ -233,14 +234,14 @@
     =*  con  +>
     =/  lon  [code jets calls]:long-ska
     ?.  -.args
-      =>  [bell=bell scc=scc lon=lon jets-hot=jets-hot con]  ~+
-      =/  [[s=straight *] *]  (compile-unary bell scc lon jets-hot *comp-cache)
+      =>  [bell=bell scc=scc lon=lon jets-hot=jets-hot cache=cache con]  ~+
+      =/  [[s=straight *] *]  (compile-unary bell scc lon jets-hot cache)
       (optimize s)
     ::  one compilation per SCC, since this runs once per bell called
     ::
     =/  m=(map ^bell straight)
-      =>  [scc=scc lon=lon jets-hot=jets-hot con]  ~+
-      =/  [m=(map bell straight) *]  (compile-scc scc lon jets-hot *comp-cache)
+      =>  [scc=scc lon=lon jets-hot=jets-hot cache=cache con]  ~+
+      =/  [m=(map bell straight) *]  (compile-scc scc lon jets-hot cache)
       m
     =>  [bell=bell m=m con]  ~+
     (optimize (~(got by m) bell))

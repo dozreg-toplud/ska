@@ -94,6 +94,11 @@
   !@  comp-verb  same
   %*($ slog pri pri, a ~[$:print])
 ::
+=/  print-fixp
+  |=  [pri=@ print=(trap tank)]
+  !@  fixpoint-stats  same
+  %*($ slog pri pri, a ~[$:print])
+::
 =/  road-pure
   |*  =(trap *)
   ^+  $:trap
@@ -2207,6 +2212,36 @@
 ::  Debug: check the whole-tree shape collapse against the nested one
 ::
 :: =/  collapse-check  ~
+::  Shape fixed point of +compile-scc-in: how a member's new subject shape is
+::  reconciled with the one its callers were compiled against.
+::    %msg    MSG of the new and the previous shape at every change: widens at
+::            the first disagreement, converges within the cape of the subject
+::    %exact  the new shape as is, until round .fixpoint-cap: MSG from then on
+::            (the ideal when it converges; a shape growing through a
+::            recursion on dynamic data does not converge and is cut by the cap)
+::  The rest take the new shape as is except where noted, and when round
+::  .fixpoint-cap is reached without convergence restart the SCC with %msg
+::  from scratch, so an SCC gets either their own fixed point or exactly the
+::  %msg one:
+::    %exact-restart  always the new shape
+::    %embed  MSG when the previous shape is a strict subtree of the new one
+::            (the shape grew by embedding itself: a recursion feeding an
+::            accumulator or a tail), the new shape otherwise
+::    %delay  the new shape for the first .delay-k changes of the member, MSG
+::            from then on
+::
+=/  shape-strategy  `?(%msg %exact %exact-restart %embed %delay)`%msg
+=/  fixpoint-cap  50
+=/  delay-k  2
+::  Compile the members of a round callees first (DFS postorder within the
+::  SCC) instead of in set order, so that fewer first shapes are computed
+::  against callees still at [%none ~]
+::
+:: =/  callee-first-order  ~
+::  Debug: print per SCC [%fixp members rounds compilations pessimized], and
+::  the members still changing when the cap is hit
+::
+:: =/  fixpoint-stats  ~
 ::
 ::
 |%
@@ -2673,30 +2708,97 @@
   ::  point: the final pass computes its subject shape by itself
   ::
   =/  done=?  &(?=([* ~ ~] scc) !(~(has ju rev) n.scc n.scc))
-  ::  Fixed-point loop with a worklist
+  ::  DFS postorder of the members: callees before their callers but for the
+  ::  back edges
+  ::
+  =/  rank=(map bell @ud)
+    !@  callee-first-order  ~
+    =|  [vis=(set bell) out=(map bell @ud)]
+    =|  stk=(list [b=bell kids=(list bell)])
+    =/  roots=(list bell)  ~(tap in scc)
+    |-  ^+  out
+    ?~  stk
+      ?~  roots  out
+      ?:  (~(has in vis) i.roots)  $(roots t.roots)
+      %=  $
+        roots  t.roots
+        vis    (~(put in vis) i.roots)
+        stk    [[i.roots ~(tap in (~(gut by calls.long-ska) i.roots ~))] ~]
+      ==
+    ?~  kids.i.stk
+      $(stk t.stk, out (~(put by out) b.i.stk ~(wyt by out)))
+    =/  k=bell  i.kids.i.stk
+    =/  stk1=(list [b=bell kids=(list bell)])  [[b.i.stk t.kids.i.stk] t.stk]
+    ?:  |(!(~(has in scc) k) (~(has in vis) k))  $(stk stk1)
+    %=  $
+      vis  (~(put in vis) k)
+      stk  [[k ~(tap in (~(gut by calls.long-ska) k ~))] stk1]
+    ==
+  ::  Fixed-point loop with a worklist.  .stats counts the member compilations
+  ::  and, in the final pass, the members coerced to a widened shape
   ::
   =/  w=worklist  scc
   =/  counter=@ud  0
+  =/  strat  shape-strategy
+  =|  stats=[comps=@ud pess=@ud restarted=? changes=(map bell @ud)]
   |-  ^+  [map-local cache]
   =*  fixpoint-compilation  $
-  =;  [w-new=worklist map-local1=_map-local cache1=_cache]
+  =;  [w-new=worklist map-local1=_map-local cache1=_cache stats1=_stats]
     ?:  done
+      %-  %+  print-fixp  0
+          |.  :-  %leaf
+          ;:  weld
+            "[fixp "  (scow %ux (mug scc))
+            " "  (scow %ud ~(wyt in scc))
+            " "  (scow %ud counter)
+            " "  (scow %ud comps.stats1)
+            " "  (scow %ud pess.stats1)
+            " "  ?:(restarted.stats1 "1" "0")  "]"
+          ==
       [map-local1 cache1(nary (~(uni by nary.cache1) map-local1))]
     =.  w-new  (~(int in w-new) scc)
     ?:  =(~ w-new)
-      fixpoint-compilation(w scc, map-local map-local1, cache cache1, done &)
+      %=  fixpoint-compilation
+        w          scc
+        map-local  map-local1
+        cache      cache1
+        stats      stats1
+        done       &
+      ==
+    ::  No fixed point by the cap: the restarting strategies start over with
+    ::  MSG, which converges
+    ::
+    ?:  ?&  =(counter fixpoint-cap)
+            ?=(?(%exact-restart %embed %delay) strat)
+        ==
+      %-  (print-fixp 0 |.(leaf+"[fixp-restart {(scow %ux (mug scc))}]"))
+      %=  fixpoint-compilation
+        w          scc
+        map-local  ~
+        cache      cache1
+        stats      stats1(restarted &, changes ~)
+        counter    0
+        strat      %msg
+      ==
     %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
     %=  fixpoint-compilation
       w          w-new
       map-local  map-local1
       cache      cache1
+      stats      stats1
       counter    +(counter)
     ==
   ::
-  %-  ~(rep in w)
+  %-  !@  callee-first-order  ~(rep in w)
+      =/  by-rank
+        |=  [a=bell b=bell]
+        (lth (~(gut by rank) a 0) (~(gut by rank) b 0))
+      |*  step=$-([bell *] *)
+      (roll (sort ~(tap in w) by-rank) step)
   ~%  %compile-scc-fn  ..ride  ~
-  |=  [b=bell w-new=worklist =_map-local =_cache]
-  ^+  [w-new map-local cache]
+  |=  [b=bell w-new=worklist =_map-local =_cache =_stats]
+  ^+  [w-new map-local cache stats]
+  =.  comps.stats  +(comps.stats)
   ?>  ?=(^ less.b)
   =/  comp  (comp scc long-ska jets-hot map-local b)
   =/  =nomm  nomm:(~(got by code.long-ska) b)
@@ -2752,20 +2854,58 @@
     =^  coerced=next-resolved  gen  (~(coerce-ord comp gen) u.pessimized res)
     (~(to-straight comp gen) coerced)
   ::  With a compiled function candidate, requeue callers if the subject split
-  ::  did not converge yet, taking MSG of subject splits to avoid divergence.
+  ::  did not converge yet.  The new shape is reconciled with the previous one
+  ::  by .shape-strategy: taking the MSG of the two avoids divergence.
   ::
   ?~  s-previous=(~(get by map-local) b)
-    :+  ?:  ?=([%none ~] need-new)  w-new
+    :^  ?:  ?=([%none ~] need-new)  w-new
         (~(uni in w-new) (~(get ju rev) b))
       (~(put by map-local) b (finish ~))
     cache
-  =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
-  :+  ?:  =(need-pessimized need.u.s-previous)  w-new
+    stats
+  =*  need-previous  need.u.s-previous
+  =/  changes=@ud  (~(gut by changes.stats) b 0)
+  =?  changes.stats  !=(need-new need-previous)
+    (~(put by changes.stats) b +(changes))
+  =/  need-pessimized
+    ?-  strat
+        %msg
+      (msg-need-ord need-new need-previous cape.less.b)
+    ::
+        %exact
+      ?:  (lth counter fixpoint-cap)  need-new
+      (msg-need-ord need-new need-previous cape.less.b)
+    ::
+        %exact-restart
+      need-new
+    ::
+        %embed
+      ?.  (need-ord-embeds need-previous need-new)  need-new
+      (msg-need-ord need-new need-previous cape.less.b)
+    ::
+        %delay
+      ?:  (lth changes delay-k)  need-new
+      (msg-need-ord need-new need-previous cape.less.b)
+    ==
+  ::  Debug: the members still changing at the cap
+  ::
+  =>  ?.  &(=(counter fixpoint-cap) !=(need-new need-previous))  .
+      %-  %+  print-fixp  0
+          |.  :-  %leaf
+          ;:  weld
+            "[fixp-cap "  (scow %ux (mug b))
+            " "  (scow %ud (need-ord-depth need-previous))
+            " "  (scow %ud (need-ord-depth need-new))  "]"
+          ==
+      .
+  :^  ?:  =(need-pessimized need-previous)  w-new
       (~(uni in w-new) (~(get ju rev) b))
     %+  ~(put by map-local)  b
     ?:  =(need-pessimized need-new)  (finish ~)
     (finish `need-pessimized)
   cache
+  ?.  &(done !=(need-pessimized need-new))  stats
+  stats(pess +(pess.stats))
 ::
 ++  need-normalize
   ~%  %need-normalize  ..ride  ~
@@ -5080,6 +5220,29 @@
     %this  1
     ^      (add $(args -.args) $(args +.args))
     %both  +((add $(args h.args) $(args t.args)))
+  ==
+::
+::  a is a strict subtree of b: the shape b grew out of a by embedding it
+::
+++  need-ord-embeds
+  |=  [a=need-ordered b=need-ordered]
+  ^-  ?
+  ?:  ?=(?(%none %this) -.a)  |
+  |-  ^-  ?
+  ?-  -.b
+    ?(%none %this)  |
+    %both  |(=(a h.b) =(a t.b) $(b h.b) $(b t.b))
+    ^      |(=(a -.b) =(a +.b) $(b -.b) $(b +.b))
+  ==
+::
+++  need-ord-depth
+  |=  n=need-ordered
+  ^-  @ud
+  ?-  -.n
+    %none  0
+    %this  0
+    %both  +((max $(n h.n) $(n t.n)))
+    ^      +((max $(n -.n) $(n +.n)))
   ==
 ::
 ++  msg-need-ord
