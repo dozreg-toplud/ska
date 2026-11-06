@@ -80,9 +80,13 @@
 ::
 =/  ska-verb  ~
 ::  Functions in progress with one formula before a call with that formula
-::  is checked for homeomorphic embedding, see +recursive-call
+::  is checked for homeomorphic embedding, see +recursive-call. On +ride the
+::  nesting of functions with one formula (mold generators such as +list on
+::  nested item types, parser combinators such as +plug on nested parsers)
+::  reaches 21 and HE fired at nesting 9 at most; 0 is the old behavior,
+::  HE on the first embedding.
 ::
-=/  he-threshold  0
+=/  he-threshold  32
 ::  Components with at least this many members get per-pass statistics
 ::
 =/  big-scc  20
