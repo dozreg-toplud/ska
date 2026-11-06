@@ -22,12 +22,13 @@
 /+  hoot
 /+  hoot-fol
 ::
-::  The argument: compile only the functions that reach no SCC bigger than
-::  .max-scc members (0: everything), since the biggest SCC does not fit the
-::  loom of a dojo event.
+::  Compile only the functions that reach no SCC bigger than .max-scc members
+::  (0: everything), since the biggest SCC does not fit the loom of a dojo
+::  event.
 ::
-:-  %say
-|=  [* [max-scc=@ud ~] ~]
+=/  max-scc=@ud  60
+::
+:-  %say  |=  *
 :-  %txt
 =|  =long-ska
 =.  long-ska
