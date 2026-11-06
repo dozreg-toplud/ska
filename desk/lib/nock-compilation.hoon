@@ -712,17 +712,11 @@
   ::::  saved entries:
     ::
     code=(map bell code-entry)          ::  direct bell mapping
-    fols=(map ^ (map bell code-entry))  ::  lookup by formula
     calls=(map bell (set bell))         ::  bell call graph
   ==
 --
 ::
 |%
-++  put-fols
-  |=  [b=bell en=code-entry fols=(map ^ (map bell code-entry))]
-  ^+  fols
-  =/  m=(map bell code-entry)  (~(gut by fols) fol.b ~)
-  (~(put by fols) fol.b (~(put by m) b en))
 ::  Iterate over a set with a gate (a -> (unit b)) until we get a nonempty
 ::  product
 ::
@@ -1363,13 +1357,10 @@
     =*  scc-loop  $
     ?~  sccs  lon
     =/  scc  i.sccs
-    =*  local  ,[code=(map bell code-entry) fols=(map ^ (map bell code-entry))]
-    =/  loc1=local
+    =/  loc1=(map bell code-entry)
       %-  ~(rep in scc)
-      |=  [b=bell acc=_`local`[code.lon fols.lon]]
-      =/  entry  [(~(got by just-code) b) | |]
-      :-  (~(put by code.acc) b entry)
-      (put-fols b entry fols.acc)
+      |=  [b=bell acc=_code.lon]
+      (~(put by acc) b [(~(got by just-code) b) | |])
     ::  Previously there was a fixed point loop that could mark potentially
     ::  diverging computations as pure/total. While it is correct from the POV
     ::  of +mink correctness, it would make stacktraces obtained in a non-
@@ -1384,24 +1375,16 @@
     ::
     :: |-  ^-  long-ska
     :: =*  fixpoint-loop  $
-    =;  loc2=local
+    =;  loc2=(map bell code-entry)
       :: ?.  =(loc1 loc2)  fixpoint-loop(loc1 loc2)
-      =.  code.lon  code.loc2
-      =.  fols.lon  fols.loc2
+      =.  code.lon  loc2
       scc-loop(sccs t.sccs)
     ::
     %-  ~(rep in scc)
     |=  [b=bell acc=_loc1]
     ^+  acc
-    =/  [pure=? total=?]  (eval-finalized b code.acc)
-    =/  lens  |=(=code-entry code-entry(pure pure, total total))
-    =.  code.acc  (~(jab by code.acc) b lens)
-    =.  fols.acc
-      %+  ~(jab by fols.acc)  fol.b
-      |=  m=(map bell code-entry)
-      (~(jab by m) b lens)
-    ::
-    acc
+    =/  [pure=? total=?]  (eval-finalized b acc)
+    (~(jab by acc) b |=(=code-entry code-entry(pure pure, total total)))
   ::
   =/  root-bell=bell  [less-code.root-datum fol]
   =/  new-cores=(jug path sock)
@@ -6602,7 +6585,8 @@
 ::
 ::  Version 0 kept the pruned callgraph of every poke, keyed by identity
 ::  (.graph), its memoized functions with their callees and the whole
-::  subject of their identity, and the code entries by formula too (.fols)
+::  subject of their identity, and the code entries by formula too (.fols),
+::  which nothing read
 ::
 +$  long-ska-0
   $:  jets=_jets:*long-ska
@@ -6624,7 +6608,6 @@
       |=  i=(map sock [id=identity =datum])
       (~(run by i) memo-final-entry)
       code.o
-      fols.o
       calls.o
   ==
 ::

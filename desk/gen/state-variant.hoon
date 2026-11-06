@@ -6,7 +6,6 @@
 ::    %none     ~
 ::    %base     the kernel and formulas the state shares
 ::    %full     [base state]
-::    %no-fols  without fols
 ::
 /+  *nock-compilation
 /+  hoot
@@ -27,7 +26,5 @@
 =.  lon  +:(ska-poke [&+~ hoot-fol] lon)
 =.  lon  +:(ska-poke [&+subject formula] lon)
 :-  base
-?+  mode  !!
-  %full     lon
-  %no-fols  lon(fols ~)
-==
+?>  ?=(%full mode)
+lon

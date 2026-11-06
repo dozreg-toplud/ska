@@ -9,8 +9,7 @@
 ::  each in jam bytes and in distinct nouns (cells, and bytes of indirect
 ::  atoms): sizes as if structure were shared perfectly, which jam does and
 ::  the loom does only for what was built once.  Then the parts of the
-::  datums alone, some candidate reductions of the state, and the time of
-::  the state operations the pokes do.
+::  datums alone, and the time of the state operations the pokes do.
 ::
 ::  Usage: +ska!state-size, =walk | to skip the noun walks
 ::
@@ -47,11 +46,6 @@
       |=  m=memo
       ^-  @ud
       (~(rep by m) |=([[* i=(map sock *)] n=@ud] (add n ~(wyt by i))))
-    ::
-    ++  fols-entries
-      |=  f=(map ^ (map bell code-entry))
-      ^-  @ud
-      (~(rep by f) |=([[* i=(map bell *)] n=@ud] (add n ~(wyt by i))))
     ::  the memoized functions
     ::
     ++  memo-list
@@ -110,7 +104,6 @@
   :~  ["jets" |=(l=long-ska jets.l) |=(l=long-ska l(jets [~ ~ ~ ~ ~ ~ ~]))]
       ["memo" |=(l=long-ska memo.l) |=(l=long-ska l(memo ~))]
       ["code" |=(l=long-ska code.l) |=(l=long-ska l(code ~))]
-      ["fols" |=(l=long-ska fols.l) |=(l=long-ska l(fols ~))]
       ["calls" |=(l=long-ska calls.l) |=(l=long-ska l(calls ~))]
   ==
 ::
@@ -123,7 +116,7 @@
     ^-  (list tape)
     :~  "== {label}: whole state over the kernel: jam {(kb whole-jam)}, {(ks whole-size)}"
           "   counts: jets root {(scow %ud ~(wyt by root.jets.l))} core {(scow %ud ~(wyt by core.jets.l))} batt {(scow %ud ~(wyt by batt.jets.l))} arms {(scow %ud ~(wyt by arms.jets.l))} pend {(scow %ud ~(wyt by pend.jets.l))} cole {(scow %ud ~(wyt by call.cole.jets.l))}/{(scow %ud ~(wyt by back.cole.jets.l))}"
-          "   counts: memo fols {(scow %ud ~(wyt by memo.l))} entries {(scow %ud (memo-entries memo.l))}; code bells {(scow %ud ~(wyt by code.l))}; fols {(scow %ud ~(wyt by fols.l))}/{(scow %ud (fols-entries fols.l))}; calls bells {(scow %ud ~(wyt by calls.l))} edges {(scow %ud (jug-edges calls.l))}"
+          "   counts: memo fols {(scow %ud ~(wyt by memo.l))} entries {(scow %ud (memo-entries memo.l))}; code bells {(scow %ud ~(wyt by code.l))}; calls bells {(scow %ud ~(wyt by calls.l))} edges {(scow %ud (jug-edges calls.l))}"
       ==
   %+  turn  parts
   |=  [name=tape get=$-(long-ska *) del=$-(long-ska long-ska)]
@@ -154,21 +147,6 @@
   %+  turn  per
   |=  [name=tape n=*]
   "   datum part {name}: alone jam {(kb (over-jam n))}, {(ks (over-walk n))}"
-::  candidate reductions
-::
-=/  reductions
-  |=  l=long-ska
-  ^-  (list tape)
-  =/  whole-jam=@ud  (over-jam l)
-  =/  whole-size=size  (over-walk l)
-  =/  per=(list [name=tape r=long-ska])
-    :~  ["no fols" l(fols ~)]
-    ==
-  %+  turn  per
-  |=  [name=tape r=long-ska]
-  =/  j  (over-jam r)
-  =/  s  (over-walk r)
-  "   reduced state, {name}: jam {(kb j)} (-{(kb (sub whole-jam j))}), {(ks s)} (-{(scow %ud (sub cells.whole-size cells.s))} cells)"
 ::  time of the operations the pokes do on the state
 ::
 =/  timings
@@ -199,7 +177,6 @@
       (measure "after boot poke" boot)
       (measure "after ride poke" ride)
       (datum-parts ride)
-      (reductions ride)
       (timings ride)
       ~["%state-size-done"]
   ==

@@ -69,7 +69,7 @@
   ~>  %bout.[0 leaf+"fresh scow poke"]
   (poke fresh [%full subject scow])
 ::  state: [version long-ska jets-hot cache]
-::  long-ska: [jets memo code fols calls]
+::  long-ska: [jets memo code calls]
 ::
 =/  st-m  (state migrated)
 =/  st-f  (state fresh)
@@ -83,8 +83,7 @@
     same-jets+=((at lon-m 2) (at lon-f 2))
     same-memo+=((at lon-m 6) (at lon-f 6))
     same-code+=((at lon-m 14) (at lon-f 14))
-    same-fols+=((at lon-m 30) (at lon-f 30))
-    same-calls+=((at lon-m 31) (at lon-f 31))
+    same-calls+=((at lon-m 15) (at lon-f 15))
     same-jets-hot+=((at st-m 14) (at st-f 14))
     same-cache+=((at st-m 15) (at st-f 15))
     %test-load-done
