@@ -3576,6 +3576,8 @@
         %both  [(laze-must h.ned) (laze-must t.ned)]
       ==
     ::
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))
+      [[[ned-h lok-h] ~ ~] [[ned-t lok-t] ~ ~]]
     =/  forks=(list [laze-fork laze-fork])
       %+  turn  fork.laz
       |=  [y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]]
@@ -3638,6 +3640,8 @@
         $(tack [[h old] tack], ned new, axe lat)
       ==
     ::
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))
+      [[[ned-don lok-don] ~ ~] [[ned-rec lok-rec] ~ ~]]
     =/  forks=(list [laze-fork laze-fork])
       %+  turn  fork.laz
       |=  [y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]]
@@ -3675,6 +3679,7 @@
         %3  [none+~ $(axe (mas axe))]
       ==
     ::
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [sur ~ ~]
     :+  sur
       %+  turn  fork.laz
       |=  [y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]]
@@ -3771,6 +3776,7 @@
     =*  walk  $
     !.
     =.  gen  (f o sure.laz gen)
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  gen
     =.  gen
       %+  roll  fork.laz
       |=  [[y=[o=@uwoo laz=need-lazy] n=[o=@uwoo laz=need-lazy]] gen=_gen]
@@ -4258,6 +4264,7 @@
     |=  [axe=@ laz=need-lazy]
     ^-  need-lazy
     =*  from-buc  $
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [(from-sure axe sure.laz) ~ ~]
     :+  (from-sure axe sure.laz)
       %+  turn  fork.laz
       |=  [y=[@uwoo laz=need-lazy] n=[@uwoo laz=need-lazy]]
@@ -4409,6 +4416,7 @@
     |-  ^-  [[need-lazy need-lazy] _gen]
     =*  split-loop  $
     =^  [sure-don=sure sure-rec=sure]  gen  (into-sure axe sure.laz o)
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [[[sure-don ~ ~] [sure-rec ~ ~]] gen]
     =*  fork  ,(list [[@uwoo need-lazy] [@uwoo need-lazy]])
     =^  [fork-don=fork fork-rec=fork]  gen
       %^  spin-split  fork.laz  gen
@@ -4503,6 +4511,7 @@
     |-  ^-  [[need-lazy need-lazy] _gen]
     =*  split-loop  $
     =^  [sure-h=sure sure-t=sure]  gen  (split-sure sure.laz o)
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [[[sure-h ~ ~] [sure-t ~ ~]] gen]
     =*  fork  ,(list [[@uwoo need-lazy] [@uwoo need-lazy]])
     =^  [fork-h=fork fork-t=fork]  gen
       %^  spin-split  fork.laz  gen
@@ -4755,6 +4764,7 @@
         ==
       ==
     ::
+    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  gen
     =.  gen
       %+  roll  bond.laz
       |=  [[o=@uwoo laz=need-lazy] gen-acc=_gen]
@@ -4889,6 +4899,7 @@
     ++  rewrite-par
       |=  par=(list @uvre)
       ^-  [(list @uvre) _gen]
+      ?:  =(~ par)  [~ gen]
       %^  spin  par  gen
       |=  [r=@uvre =_gen]
       (rer(gen gen) r)
@@ -4896,6 +4907,7 @@
     ++  rewrite-body
       |=  bod=(list pole)
       ^-  [(list pole) _gen]
+      ?:  =(~ bod)  [~ gen]
       %^  spin  bod  gen
       |=  [op=pole =_gen]
       (rewrite-op(gen gen) op)
@@ -5085,6 +5097,7 @@
     ++  rewrite-args
       |=  j=jmp
       ^-  [jmp _gen]
+      ?:  =(~ args.j)  [j gen]
       =^  args1  gen
         %^  spin  args.j  gen
         |=  [a=(unit @uvre) gen-init=_gen]
@@ -5351,6 +5364,8 @@
   |=  laz=need-lazy
   ^-  need-inter1
   =*  lazy-to-inter  .
+  ?:  &(?=(~ fork.laz) ?=(~ bond.laz))
+    [[(need-to-ordered ned.sure.laz) lok.sure.laz] ~]
   %+  roll  bond.laz
   =/  ned-sure-new  (need-to-ordered ned.sure.laz)
   =/  fork-new=(list [need-inter1 need-inter1])
@@ -5429,6 +5444,7 @@
   |=  laz=laze
   ^-  need-inter1
   =*  laze-to-inter  .
+  ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [sure.laz ~]
   %+  roll  bond.laz
   =/  fork-new=(list [need-inter1 need-inter1])
     %+  turn  fork.laz
