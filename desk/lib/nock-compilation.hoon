@@ -2661,111 +2661,162 @@
   ::  the whole SCC is compiled once more with .done set, this time for real
   ::
   =|  map-local=(map bell straight)
-  ::  reversed bell graph
+  ::  the callees of each member in the SCC
   ::
-  =/  rev=(jug bell bell)
+  =/  kids=(jug bell bell)
     %-  ~(rep in scc)
     |=  [m=bell acc=(jug bell bell)]
-    %-  ~(rep in (~(gut by calls.long-ska) m ~))
-    |=  [c=bell acc=_acc]
-    ?.((~(has in scc) c) acc (~(put ju acc) c m))
+    (~(put by acc) m (~(int in (~(gut by calls.long-ska) m ~)) scc))
   ::  A function alone in its SCC that does not call itself needs no fixed
   ::  point: the final pass computes its subject shape by itself
   ::
-  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju rev) n.scc n.scc))
-  ::  Fixed-point loop with a worklist
+  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju kids) n.scc n.scc))
+  ::  Compile one member against the shapes in .map-local; produces whether
+  ::  its shape changed (not used in the final pass)
   ::
-  =/  w=worklist  scc
-  =/  counter=@ud  0
-  |-  ^+  [map-local cache]
-  =*  fixpoint-compilation  $
-  =;  [w-new=worklist map-local1=_map-local cache1=_cache]
-    ?:  done
-      [map-local1 cache1(nary (~(uni by nary.cache1) map-local1))]
-    =.  w-new  (~(int in w-new) scc)
-    ?:  =(~ w-new)
-      fixpoint-compilation(w scc, map-local map-local1, cache cache1, done &)
-    %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
-    %=  fixpoint-compilation
-      w          w-new
-      map-local  map-local1
-      cache      cache1
-      counter    +(counter)
-    ==
-  ::
-  %-  ~(rep in w)
-  ~%  %compile-scc-fn  ..ride  ~
-  |=  [b=bell w-new=worklist =_map-local =_cache]
-  ^+  [w-new map-local cache]
-  ?>  ?=(^ less.b)
-  =/  comp  (comp scc long-ska jets-hot map-local b)
-  =/  =nomm  nomm:(~(got by code.long-ska) b)
-  ::  Until the fixed point only the input shape is needed: from the shape-only
-  ::  traversal, or from the full compilation with code emission dropped.  The
-  ::  final pass compiles for real, emitting code right away.
-  ::
-  =|  gen=line-short
-  =.  cache.gen  cache
-  =^  [need-new=need-ordered laz=need-lazy ned-final=need o=@uwoo]  gen
-    !@  dedicated-shape-pass
-      =.  mode.gen  ?:(done %run %drop)
+  =/  member
+    ~%  %compile-scc-fn  ..ride  ~
+    |=  [b=bell done=? map-local=(map bell straight) cache=comp-cache]
+    ^-  [? (map bell straight) comp-cache]
+    ?>  ?=(^ less.b)
+    =/  comp  (comp scc long-ska jets-hot map-local b)
+    =/  =nomm  nomm:(~(got by code.long-ska) b)
+    ::  Until the fixed point only the input shape is needed: from the
+    ::  shape-only traversal, or from the full compilation with code emission
+    ::  dropped.  The final pass compiles for real, emitting code right away.
+    ::
+    =|  gen=line-short
+    =.  cache.gen  cache
+    =^  [need-new=need-ordered laz=need-lazy ned-final=need o=@uwoo]  gen
+      !@  dedicated-shape-pass
+        =.  mode.gen  ?:(done %run %drop)
+        =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
+        =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
+          (~(collapse-shape comp gen) nex cape.less.b)
+        ::
+        [[(need-to-ordered ned-final) laz ned-final o] gen]
+      ?.  done
+        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
+        [[(laze-collapse l cape.less.b) *need-lazy *need `@uwoo`0] gen]
+      =.  mode.gen  %run
       =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
       =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
         (~(collapse-shape comp gen) nex cape.less.b)
       ::
       [[(need-to-ordered ned-final) laz ned-final o] gen]
-    ?.  done
-      =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
-      [[(laze-collapse l cape.less.b) *need-lazy *need `@uwoo`0] gen]
-    =.  mode.gen  %run
-    =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
-    =^  [ned-final=need laz=need-lazy o=@uwoo]  gen
-      (~(collapse-shape comp gen) nex cape.less.b)
+    =.  cache  cache.gen
+    ::  Debug assert of +run-shape correctenss
     ::
-    [[(need-to-ordered ned-final) laz ned-final o] gen]
-  =.  cache  cache.gen
-  ::  Debug assert of +run-shape correctenss
-  ::
-  =>  =*  dot  .
-      !@  shape-check  dot
-      ?.  done  dot
-      =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
-      =/  shape  (laze-collapse l cape.less.b)
-      ~|  [%shape-mismatch b shape need-new]
-      ?>  =(shape need-new)
-      dot
-  ::
-  ::  Finalization: emit the subject deconsing code, coerce the subject to the
-  ::  pessimized shape if there is one, and renumber the registers
-  ::
-  =/  finish
-    ~%  %compile-scc-finish  ..ride  ~
-    |=  pessimized=(unit need-ordered)
-    ^-  straight
-    ::  argument count and the blocks are bunted unless fixed point of the
-    ::  subject shape was achieved
+    =>  =*  dot  .
+        !@  shape-check  dot
+        ?.  done  dot
+        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
+        =/  shape  (laze-collapse l cape.less.b)
+        ~|  [%shape-mismatch b shape need-new]
+        ?>  =(shape need-new)
+        dot
     ::
-    ?.  done  [?~(pessimized need-new u.pessimized) 0 ~]
-    =.  gen  (~(coerce-lazy comp gen) ned-final o laz cape.less.b)
-    =/  res=next-resolved  [%next [[ned-final ~] ~ ~] ~ o]
-    ?~  pessimized  (~(to-straight comp gen) res)
-    =^  coerced=next-resolved  gen  (~(coerce-ord comp gen) u.pessimized res)
-    (~(to-straight comp gen) coerced)
-  ::  With a compiled function candidate, requeue callers if the subject split
-  ::  did not converge yet, taking MSG of subject splits to avoid divergence.
-  ::
-  ?~  s-previous=(~(get by map-local) b)
-    :+  ?:  ?=([%none ~] need-new)  w-new
-        (~(uni in w-new) (~(get ju rev) b))
-      (~(put by map-local) b (finish ~))
+    ::  Finalization: emit the subject deconsing code, coerce the subject to
+    ::  the pessimized shape if there is one, and renumber the registers
+    ::
+    =/  finish
+      ~%  %compile-scc-finish  ..ride  ~
+      |=  pessimized=(unit need-ordered)
+      ^-  straight
+      ::  argument count and the blocks are bunted unless fixed point of the
+      ::  subject shape was achieved
+      ::
+      ?.  done  [?~(pessimized need-new u.pessimized) 0 ~]
+      =.  gen  (~(coerce-lazy comp gen) ned-final o laz cape.less.b)
+      =/  res=next-resolved  [%next [[ned-final ~] ~ ~] ~ o]
+      ?~  pessimized  (~(to-straight comp gen) res)
+      =^  coerced=next-resolved  gen
+        (~(coerce-ord comp gen) u.pessimized res)
+      (~(to-straight comp gen) coerced)
+    ::  The shape changed when it is new and needs something, or when the MSG
+    ::  with the previous one (taken to avoid divergence) differs from it
+    ::
+    ?~  s-previous=(~(get by map-local) b)
+      :+  !?=([%none ~] need-new)
+        (~(put by map-local) b (finish ~))
+      cache
+    =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
+    :+  !=(need-pessimized need.u.s-previous)
+      %+  ~(put by map-local)  b
+      ?:  =(need-pessimized need-new)  (finish ~)
+      (finish `need-pessimized)
     cache
-  =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
-  :+  ?:  =(need-pessimized need.u.s-previous)  w-new
-      (~(uni in w-new) (~(get ju rev) b))
-    %+  ~(put by map-local)  b
-    ?:  =(need-pessimized need-new)  (finish ~)
-    (finish `need-pessimized)
-  cache
+  ::  The final pass: every member compiled for real
+  ::
+  =/  final
+    |=  [map-local=(map bell straight) cache=comp-cache]
+    ^-  [(map bell straight) comp-cache]
+    =;  [m=(map bell straight) c=comp-cache]
+      [m c(nary (~(uni by nary.c) m))]
+    %+  roll  ~(tap in scc)
+    |=  [b=bell m=_map-local c=_cache]
+    =/  r  (member b & m c)
+    [+<.r +>.r]
+  ?:  done  (final map-local cache)
+  ::  Fixed point, with the schedule of the call graph analysis: sweeps over
+  ::  the members in DFS postorder (callees before their callers, but for the
+  ::  back edges), so that a shape reaches its callers in the same sweep
+  ::  instead of one call per round.  A member is compiled again only when a
+  ::  callee in the SCC changed its shape at or after the member's last
+  ::  compile ("at": a self-call read the shape from before the compile).  The
+  ::  loop ends with a sweep that finds nothing to do.
+  ::
+  =/  order=(list bell)
+    =|  [vis=(set bell) out=(list bell)]
+    =|  stk=(list [b=bell kids=(list bell)])
+    =/  roots=(list bell)  ~(tap in scc)
+    |-  ^+  out
+    ?~  stk
+      ?~  roots  (flop out)
+      ?:  (~(has in vis) i.roots)  $(roots t.roots)
+      %=  $
+        roots  t.roots
+        vis    (~(put in vis) i.roots)
+        stk    [[i.roots ~(tap in (~(get ju kids) i.roots))] ~]
+      ==
+    ?~  kids.i.stk
+      $(stk t.stk, out [b.i.stk out])
+    =/  k=bell  i.kids.i.stk
+    =/  stk1=(list [b=bell kids=(list bell)])  [[b.i.stk t.kids.i.stk] t.stk]
+    ?:  (~(has in vis) k)  $(stk stk1)
+    %=  $
+      vis  (~(put in vis) k)
+      stk  [[k ~(tap in (~(get ju kids) k))] stk1]
+    ==
+  ::  .tick counts member compiles; .ran is the tick of a member's last
+  ::  compile, .chg the tick of its last shape change
+  ::
+  =/  st=[any=? tick=@ud ran=(map bell @ud) chg=(map bell @ud)]  [| 0 ~ ~]
+  =/  counter=@ud  0
+  |-  ^+  [map-local cache]
+  =*  sweep-loop  $
+  =/  res
+    %+  roll  order
+    |=  [b=bell st=_st m=_map-local c=_cache]
+    =/  dirty=?
+      ?~  r=(~(get by ran.st) b)  &
+      %-  ~(any in (~(get ju kids) b))
+      |=(k=bell (gte (~(gut by chg.st) k 0) u.r))
+    ?.  dirty  [st m c]
+    =/  t=@ud  +(tick.st)
+    =/  r  (member b | m c)
+    :_  [+<.r +>.r]
+    :^  &  t
+      (~(put by ran.st) b t)
+    ?:(-.r (~(put by chg.st) b t) chg.st)
+  ?.  any.st.res  (final map-local cache)
+  %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
+  %=  sweep-loop
+    st         st.res(any |)
+    map-local  m.res
+    cache      c.res
+    counter    +(counter)
+  ==
 ::
 ++  need-normalize
   ~%  %need-normalize  ..ride  ~
