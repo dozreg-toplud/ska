@@ -3418,6 +3418,57 @@
     ?.  pure:(~(got by code.long-ska) b)  ~
     k
   ::
+  ::  +split and +into give both halves a copy of every fork and bond entry
+  ::  of the need they split, and a half keeps an entry even when it needs
+  ::  nothing there.  Under a hinted push (=+  a=X  rest, with X in a %spot)
+  ::  the head half of rest's entries ends up inside X's bond while the tail
+  ::  half stays on top, where +copy-lazy cannot merge them back, so every
+  ::  hinted push doubled the entries of the code after it.  Parsers built
+  ::  of nested ;~ under !: got lazy needs of hundreds of thousands of
+  ::  entries for a few hundred Nock nodes, and the compile time with them.
+  ::
+  ::  An entry that needs nothing gets no code (nothing to collapse into its
+  ::  block, only an empty %brz when a fork forks it) and adds nothing to
+  ::  the shape (MSG and union with none are none), so the halves drop such
+  ::  entries.  Their kids are pruned first, so emptiness is a check of one
+  ::  level.
+  ::
+  ++  lazy-empty
+    |=  l=need-lazy
+    ^-  ?
+    ?&  ?=([%none ~] ned.sure.l)
+        ?=(?(~ [%1 ~ ~]) lok.sure.l)
+        ?=(~ fork.l)
+        ?=(~ bond.l)
+    ==
+  ::
+  ++  lazy-prune
+    |=  l=need-lazy
+    ^-  need-lazy
+    :+  sure.l
+      %+  skip  fork.l
+      |=(e=lazy-fork &((lazy-empty laz.y.e) (lazy-empty laz.n.e)))
+    (skip bond.l |=(e=lazy-bond (lazy-empty laz.e)))
+  ::  +lazy-empty for shapes
+  ::
+  ++  laze-empty
+    |=  l=laze
+    ^-  ?
+    ?&  ?=([%none ~] ned.sure.l)
+        ?=(?(~ [%1 ~ ~]) lok.sure.l)
+        ?=(~ fork.l)
+        ?=(~ bond.l)
+    ==
+  ::  +lazy-prune for shapes
+  ::
+  ++  laze-prune
+    |=  l=laze
+    ^-  laze
+    :+  sure.l
+      %+  skip  fork.l
+      |=(e=laze-fork &((laze-empty laz.y.e) (laze-empty laz.n.e)))
+    (skip bond.l |=(e=laze-bond (laze-empty laz.e)))
+  ::
   ++  laze-none-equivalent
     |=  laz=laze
     ^-  ?
@@ -3487,8 +3538,8 @@
       =/  [h=laze t=laze]  (laze-split laz)
       [[o h] [o t]]
     ::
-    :-  [[ned-h lok-h] (turn forks head) (turn bonds head)]
-    [[ned-t lok-t] (turn forks tail) (turn bonds tail)]
+    :-  (laze-prune [ned-h lok-h] (turn forks head) (turn bonds head))
+    (laze-prune [ned-t lok-t] (turn forks tail) (turn bonds tail))
   ::  +into for shapes
   ::
   ++  laze-into
@@ -3549,8 +3600,8 @@
       =/  [don=laze rec=laze]  (laze-into axe laz)
       [[o don] [o rec]]
     ::
-    :-  [[ned-don lok-don] (turn forks head) (turn bonds head)]
-    [[ned-rec lok-rec] (turn forks tail) (turn bonds tail)]
+    :-  (laze-prune [ned-don lok-don] (turn forks head) (turn bonds head))
+    (laze-prune [ned-rec lok-rec] (turn forks tail) (turn bonds tail))
   ::  +from for shapes
   ::
   ++  laze-from
@@ -4336,8 +4387,8 @@
       [[[o-bond laz-don] [o-bond laz-rec]] gen]
     ::
     :_  gen
-    :-  [sure-don fork-don bond-don]
-    [sure-rec fork-rec bond-rec]
+    :-  (lazy-prune sure-don fork-don bond-don)
+    (lazy-prune sure-rec fork-rec bond-rec)
   ::
   ++  split-sure
     ~%  %comp-split-sure  ..ride  ~
@@ -4431,8 +4482,8 @@
       [[[o-bond laz-h] [o-bond laz-t]] gen]
     ::
     :_  gen
-    :-  [sure-h fork-h bond-h]
-    [sure-t fork-t bond-t]
+    :-  (lazy-prune sure-h fork-h bond-h)
+    (lazy-prune sure-t fork-t bond-t)
   ::
   ++  add-ops
     ~%  %comp-add-ops  ..ride  ~
