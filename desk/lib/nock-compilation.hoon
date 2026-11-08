@@ -4811,12 +4811,46 @@
     ::  point, so they are replaced by their definitions while renumbering
     ::
     =/  unproxy  |=(r=@uvre ?~(e=(~(get by cond.gen) r) r def.u.e))
+    =/  proxies=?  !=(~ cond.gen)
+    ::  +collapse-shape allocates the input registers last, one after the
+    ::  other, in the order +rewrite-input numbers them.  When they are such
+    ::  a run [r0, r0+n), the inputs go to 0..n-1, the registers before them
+    ::  move up by n and those after them stay: a pure renaming, no map and
+    ::  no compaction (the compiler uses most registers it allocates).  A
+    ::  coerced subject is not such a run and is renumbered through the map.
+    ::
+    =/  ins=(list @uvre)  (flatten-need ned.nex)
+    =/  r0=@uvre  ?~(ins 0v0 i.ins)
+    =/  n-in=@ud  (lent ins)
+    =/  run=?
+      =/  i=@ud  0
+      |-  ^-  ?
+      ?~  ins  &
+      ?.  =(i.ins (add r0 i))  |
+      $(ins t.ins, i +(i))
+    =/  ren
+      |=  r=@uvre
+      ^-  @uvre
+      ?:  (lth r r0)  `@uvre``@`(add r n-in)
+      ?:  (lth r (add r0 n-in))  `@uvre``@`(sub r r0)
+      r
     =/  start=blob  (~(got by blocks) then.nex)
     =.  blocks  (~(del by blocks) then.nex)
     =.  blocks  (~(put by blocks) `@`0 start)
     =|  gen=[re-gen=@uvre m=(map @uvre @uvre)]
     |^  ^-  straight
     =^  input=need-ordered  gen  (rewrite-input ned.nex)
+    ?:  &(run !proxies)
+      ::  a pure renaming: the parameters and the body of each kept block
+      ::  through +map-regs, its terminator by +chase-fin
+      ::
+      =/  rename  (map-regs ren)
+      :+  input  (count-args input)
+      %-  ~(rep by blocks)
+      |=  [[k=@uwoo b=blob] new=(map @uwoo blob)]
+      ?:  &(!=(0w0 k) (bypassable & b))  new
+      =/  b1=blob  (rename b(fin [%bom ~]))
+      (~(put by new) k b1(fin (chase-fin fin.b)))
     :+  input  (count-args input)
     =<  new
     ^-  [new=(map @uwoo blob) *]
@@ -4862,10 +4896,37 @@
       ?>  ?=(~ args.j)
       $(j t.fin.b)
     ::
+    ::  the terminator: jumps chased past the bypassed blocks, then renamed
+    ::
+    ++  chase-fin
+      |=  fin=termin
+      ^-  termin
+      =/  rj  |=(j=jmp j(args (turn args.j (lift ren))))
+      ?-  -.fin
+        %clq  fin(s (ren s.fin), z (rj (chase & z.fin)), o (rj (chase & o.fin)))
+        %eqq
+          %=  fin
+            l  (ren l.fin)
+            r  (ren r.fin)
+            z  (rj (chase & z.fin))
+            o  (rj (chase & o.fin))
+          ==
+        %brn  fin(s (ren s.fin), z (rj (chase & z.fin)), o (rj (chase & o.fin)))
+        %brz  fin(s (ren s.fin), z (rj (chase & z.fin)), o (rj (chase & o.fin)))
+        %hop  fin(t (rj (chase | t.fin)))
+        %jmp  fin(v (turn v.fin ren))
+        %jmf  fin(v (turn v.fin ren))
+        %jsp  fin(s (ren s.fin))
+        %jsf  fin(s (ren s.fin))
+        %don  fin(s (ren s.fin))
+        %bom  ?~(o.fin fin fin(o `there:(chase & [~ u.o.fin])))
+      ==
+    ::
     ++  rer
       |=  r=@uvre
       ^-  [@uvre _gen]
-      =.  r  (unproxy r)
+      =?  r  proxies  (unproxy r)
+      ?:  run  [(ren r) gen]
       ?^  r1=(~(get by m.gen) r)  [u.r1 gen]
       =^  r1  re-gen.gen  [re-gen.gen +(re-gen.gen)]
       =.  m.gen  (~(put by m.gen) r r1)
