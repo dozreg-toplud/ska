@@ -2355,7 +2355,10 @@
       cache=comp-cache               ::  compiled callees, their SCCs
   ==
 ::
-+$  jets-comp-info  [need=need-ordered]
+::  need: of the jet's driver; memo: the driver only memoizes the arm (the
+::  +ut jets), so a call is a %cam site on the callee's own need instead
+::
++$  jets-comp-info  [need=need-ordered memo=?]
 +$  jets-comp  (map ring jets-comp-info)
 ::  what compiling derives from the state: the functions compiled, dropped
 ::  when the jets change, and the SCCs found, which hold for good (+scc-of)
@@ -2977,6 +2980,18 @@
         (copy nex-sub laz.nex-fol)
       =*  call-cole  call.cole.jets.long-ska
       =/  rin=(unit ring)  (~(get by call-cole) b-callee)
+      ::  a memoizing jet: a %cam site on the callee's need, in the
+      ::  transient cache, instead of a kick of its u3w driver on a core
+      ::
+      =/  memo-jet=?
+        ?~  rin  |
+        =/  j  (~(get by jets-hot) u.rin)
+        ?~(j | memo.u.j)
+      =/  key=(unit *)
+        ?~  rin  key
+        ?.  &(memo-jet ?=(~ key))  key
+        `[%cak u.rin]
+      =?  rin  memo-jet  ~
       ::  register-less need of the callee: jet or SCC-local best guess or recur
       ::  if calling persistently memoized function: call with the entire
       ::  subject
@@ -2984,7 +2999,7 @@
       =^  b-ned=need-ordered  gen
         ::  persistent memoization: always %csm
         ::
-        ?:  ?=([~ ^] key)  [this+~ gen]
+        ?:  &(?=([~ ^] key) !?=([~ %cak *] key))  [this+~ gen]
         (callee-need b-callee)
       ::  allocate registers
       ::
@@ -2996,7 +3011,8 @@
           ^-  pole
           ?^  key
             ?~  pes
-              ?@  u.key  [%cam b-callee sub-v pro u.key]
+              ?:  |(?=(@ u.key) ?=([%cak *] u.key))
+                [%cam b-callee sub-v pro u.key]
               [%csm b-callee -.sub-v pro u.key]
             [%csm b-callee u.pes pro u.key]
           ?~  rin
@@ -3476,7 +3492,8 @@
     |=  b-callee=bell
     ^-  [need-ordered _gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
-    ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
+    =/  j=(unit jets-comp-info)  (biff rin ~(get by jets-hot))
+    ?:  &(?=(^ j) !memo.u.j)  [need.u.j gen]
     ?:  (~(has in scc) b-callee)
       [need:(~(gut by map-local) b-callee *straight) gen]
     (callee-compiled b-callee)
