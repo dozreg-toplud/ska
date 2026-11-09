@@ -2641,6 +2641,40 @@
   ^-  [(map bell straight) cache=comp-cache]
   =*  args  +<
   (road-pure |.((compile-scc-in args)))
+::  Compile every function a root reaches, callees first, through one cache:
+::  the number of functions and the size of what they compiled to
+::
+++  compile-all
+  |=  $:  root=bell
+          long-ska=_[=_code =_jets =_calls]:*long-ska
+          jets-hot=jets-comp
+      ==
+  ^-  [fns=@ud blocks=@ud ops=@ud args=@ud]
+  =/  reach=(set bell)
+    =/  q=(list bell)  ~[root]
+    =|  out=(set bell)
+    |-  ^+  out
+    ?~  q  out
+    ?:  (~(has in out) i.q)  $(q t.q)
+    %=  $
+      q    (weld ~(tap in (~(gut by calls.long-ska) i.q ~)) t.q)
+      out  (~(put in out) i.q)
+    ==
+  =/  sub=(jug bell bell)
+    %-  ~(rep in reach)
+    |=  [b=bell acc=(jug bell bell)]
+    (~(put by acc) b (~(int in (~(gut by calls.long-ska) b ~)) reach))
+  =/  cache=comp-cache
+    %+  roll  (flop (tarjan sub))
+    |=  [s=(set bell) acc=comp-cache]
+    +:(compile-scc s long-ska jets-hot acc)
+  %-  ~(rep by nary.cache)
+  |=  [[b=bell s=straight] acc=[fns=@ud blocks=@ud ops=@ud args=@ud]]
+  =.  acc  acc(fns +(fns.acc), args (add args.acc n-args.s))
+  %-  ~(rep by blocks.s)
+  |=  [[* =blob] acc=_acc]
+  acc(blocks +(blocks.acc), ops (add ops.acc (lent body.blob)))
+::
 ::  The compilation proper, called directly for callees so that the whole
 ::  recursion shares the entry's road
 ::
@@ -6755,6 +6789,7 @@
       [%jets p=(list (pair ring jets-comp-info))]
       [%dire b=bell mono=?]
       [%fast reset=? p=(list [pax=path =sock])]
+      [%bnch sub=* fol=^ all=?]
   ==
 ::  %ir carries the registrations the analysis made, parents first, with
 ::  the clues of their hints, for vere to keep and to register the cores.
@@ -6764,6 +6799,7 @@
   $@  ~
   $%  [%ir b=bell p=straight new=(list [pax=path tem=sock clue=*])]
       [%drop p=(list bell)]
+      [%bnch fns=@ud blocks=@ud ops=@ud args=@ud]
   ==
 ::  The state of a core of any version, for +load
 ::
@@ -6776,7 +6812,7 @@
   =;  out  =+(=(n out) out)
   ?@  n  !!
   ?+    -.n  !!
-      ?(%full %jets %fast)  ;;(ovum n)
+      ?(%full %jets %fast %bnch)  ;;(ovum n)
       %dire
     ?.  ?=([%dire b=* mono=?] n)  !!
     n(b (validate-bell b.n))
@@ -6949,16 +6985,22 @@
     [~ ..poke]
   ::
       %full
+    ::  The analysis and the compiler run compiled themselves: vere runs the
+    ::  formula of a %ska hint compiled, but in a poke of this core made from
+    ::  inside another one (this core compiling its own code), where it runs
+    ::  in u3n (vere's u3a_flag_ska)
+    ::
     =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+      ~>  %ska
       (ska-poke [&+sub.ovo fol.ovo] long-ska.state)
     ::  what is compiled holds, as do the SCCs: no new function joins an old
     ::  one's, and a function seen before keeps its ring until +ska-cole-settle
     ::
     =^  scc=(set bell)  sccs.cache.state
       (scc-of func calls.long-ska.state sccs.cache.state)
-    =^  =straight  cache.state  (compiled-mono func scc)
+    =^  =straight  cache.state  ~>(%ska (compiled-mono func scc))
     ::
-    =.  straight  (optimize straight)
+    =.  straight  ~>(%ska (optimize straight))
     :_  ..poke
     [%ir func straight new]
   ::
@@ -6966,11 +7008,28 @@
     =^  scc=(set bell)  sccs.cache.state
       (scc-of b.ovo calls.long-ska.state sccs.cache.state)
     =^  =straight  cache.state
+      ~>  %ska
       ?:  mono.ovo  (compiled-mono b.ovo scc)
       (compiled-nary b.ovo scc)
     ::
-    =.  straight  (optimize straight)
+    =.  straight  ~>(%ska (optimize straight))
     [[%ir b.ovo straight ~] ..poke]
+  ::
+      %bnch
+    ::  For timing: analyze [sub fol] afresh, with the jet registrations of
+    ::  this core, and if .all compile every function it reaches; keep none
+    ::  of it
+    ::
+    =|  lon=long-ska
+    =.  jets.lon  jets.long-ska.state
+    =^  [func=bell *]  lon
+      ~>  %ska
+      (ska-poke [&+sub.ovo fol.ovo] lon)
+    :_  ..poke
+    ?.  all.ovo  [%bnch ~(wyt by code.lon) 0 0 0]
+    :-  %bnch
+    ~>  %ska
+    (compile-all func [code jets calls]:lon jets-hot.state)
   ==
 ::
 ++  wish  !!  ::  +10
