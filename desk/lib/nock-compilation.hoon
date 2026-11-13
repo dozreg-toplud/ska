@@ -1811,7 +1811,7 @@
 ::
 ++  ev
   ~%  %ev  ..ride  ~
-  |_  [suk=sock reg=regs hot=(set ring) sta=?]
+  |_  [suk=sock reg=regs hot=(set ring) sta=? src=spring]
   ::  +eval: .*(suk fol), fel steps at most, the subject a core whose arm
   ::  fol is when .cor: %& the product, what it read, its registrations
   ::  and the steps it took; %| the steps it took
@@ -1885,6 +1885,11 @@
       =/  y=ev-go  $(f c.f, st +.x)
       ?@  y  y
       ?:  =(-.x -.y)  [[%k 0] +.y]
+      ::  an atom is not a cell: the ?~ of a list of rules that hold
+      ::  what can't be read
+      ::
+      =/  [sx=(unit ?) sy=(unit ?)]  [(shape -.x) (shape -.y)]
+      ?:  &(?=(^ sx) ?=(^ sy) !=(u.sx u.sy))  [[%k 1] +.y]
       =/  p  (real -.x +.y |)
       ?~  p  fel.+.y
       =/  q  (real -.y +.u.p |)
@@ -2062,9 +2067,12 @@
       `[[-.u.h -.u.t] +.u.t]
     ::
         %r
-      ::  .sta: all the sock knows is static, there is no input in it
+      ::  .sta: all the sock knows is static, there is no input in it.
+      ::  A part with no provenance in the caller (.src) was made there
+      ::  from the constants of its code: it is not the root's input
+      ::  either, and pins nothing of the caller's subject
       ::
-      ?.  |(sta cod (code a.v cal.st))  ~
+      ?.  |(sta cod (code a.v cal.st) =(~ (slot:pi src a.v)))  ~
       =/  s=sock  (pull:so suk a.v)
       ?@  s  ~
       ?.  (all:ca cape.s)  ~
@@ -2098,7 +2106,21 @@
     ?-  -.v
       %k  `[?=(^ n.v) st]
       %c  `[& st]
-      %r  ?~(z=(real v st |) ~ `[?=(^ -.u.z) +.u.z])
+        %r
+      ::  a part the caller consed is a cell, whatever it holds
+      ::
+      ?:  ?=(^ (slot:pi src a.v))  `[& st]
+      ?~(z=(real v st |) ~ `[?=(^ -.u.z) +.u.z])
+    ==
+  ::  +shape: whether v is a cell, where that is known without reading it
+  ::
+  ++  shape
+    |=  v=ev-val
+    ^-  (unit ?)
+    ?-  -.v
+      %k  `?=(^ n.v)
+      %c  `&
+      %r  ?:(?=(^ (slot:pi src a.v)) `& ~)
     ==
   ::  +edit: v with new at axis b
   ::
@@ -2310,26 +2332,10 @@
   |=  [[bus=sock fol=^] lon=long-ska hot=(set ring) eva=@ud]
   ^-  [[bell (list [pax=path tem=sock clue=*])] long-ska]
   %-  road-pure  |.
-  ::  Two passes.  The first, on all of the subject, finds what of it the
-  ::  root uses as code.  The second starts from that alone: what it knows
-  ::  of any subject is then static, computed from the root's code and the
-  ::  constants in it, never the root's input, so +ev may read all of it
-  ::
-  =^  code-0=sock  memo-1.lon
-    =/  [g=callgraph *]
-      %-  ska-callgraph
-      [[bus fol] memo-1.lon [root core batt arms ~]:jets.lon hot 0 |]
-    =/  pruned=callgraph  (prune-callgraph g [bus fol])
-    :-  less-code:(~(got by pruned) [bus fol])
-    %-  ~(rep by pruned)
-    |=  [[id=identity d=datum] m=_memo-1.lon]
-    =/  entry  (memo-final-entry id d)
-    (put:mi m -.entry +.entry)
-  ::
-  =/  root-identity=identity  [code-0 fol]
+  =/  root-identity=identity  [bus fol]
   =/  [g=callgraph =regs]
     %-  ska-callgraph
-    [root-identity memo.lon [root core batt arms ~]:jets.lon hot eva &]
+    [root-identity memo.lon [root core batt arms ~]:jets.lon hot eva |]
   ::
   =/  pruned=callgraph  (prune-callgraph g root-identity)
   =/  root-datum=datum  (~(got by pruned) root-identity)
@@ -3020,7 +3026,7 @@
       =/  ran=(unit ev-end)
         ?.  try  ~
         :-  ~
-        %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen)
+        %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen src.prod.s)
         [fol-new eva.st.gen ?=(^ (battery-of src.prod.s src.prod.f))]
       =?  tries.stats.st.gen  try  +(tries.stats.st.gen)
       =?  waste.stats.st.gen  ?=([~ %| *] ran)
