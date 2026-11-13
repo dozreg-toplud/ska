@@ -7385,6 +7385,186 @@
     $(there.j there.t.fin.nex, args.j (turn args.t.fin.nex pass))
   --
 ::
+::  Inlining: a call of a small function that does not call itself, not
+::  jetted, not memoized, is replaced by the function's blocks: its
+::  parameters are the registers of the arguments, its returns jumps to the
+::  rest of the caller's block with the product, its tail calls calls.  The
+::  passes that follow then see through the call: +alias cancels the cells
+::  the callee made for the caller to take apart (the edge of a parser
+::  rule), and folds the branches on what the caller passed.  An inlined
+::  body is inlined into in turn, .inline-deep levels down and
+::  .inline-all ops in all for one function.
+::
+++  inline-max   16     ::  ops of a function inlined
+++  inline-deep  3
+++  inline-all   160
+++  inline
+  ~%  %inline  ..ride  ~
+  |=  $:  s=straight
+          me=bell
+          nary=(map bell straight)
+          sccs=(map bell (set bell))
+      ==
+  ^-  straight
+  ::  the size of a function: its ops and its branches (it is not
+  ::  optimized yet: most of its blocks are empty hops)
+  ::
+  =/  size
+    |=  c=straight
+    ^-  @ud
+    %-  ~(rep by blocks.c)
+    |=  [[* b=blob] n=@ud]
+    (add ?:(?=(%hop -.fin.b) n +(n)) (lent body.b))
+  ::  the function to put in place of a call of .a with .n arguments
+  ::
+  =/  fit
+    |=  [a=bell n=@ud]
+    ^-  (unit straight)
+    ?:  =(a me)  ~
+    ?~  c=(~(get by nary) a)  ~
+    ?.  =(n n-args.u.c)  ~
+    ?.  =(`[a ~ ~] (~(get by sccs) a))  ~
+    ?:  %-  ~(any by blocks.u.c)
+        |=  b=blob
+        ?|  &(?=(?(%jmp %jmf) -.fin.b) =(a a.fin.b))
+            (lien body.b |=(op=pole &(?=(?(%cal %caf %cam) -.op) =(a a.op))))
+        ==
+      ~
+    ?:  (gth (size u.c) inline-max)  ~
+    c
+  ::  the next register and block not in use
+  ::
+  =/  [re=@uvre bo=@uwoo]
+    %-  ~(rep by blocks.s)
+    |=  [[o=@uwoo b=blob] re=_`@uvre`n-args.s bo=@uwoo]
+    :_  (max bo +(o))
+    =/  top  |=([r=@uvre m=@uvre] (max m +(r)))
+    =.  re  (roll par.b top(m re))
+    =.  re  (roll (get-regs fin.b) top(m re))
+    %+  roll  body.b
+    |=  [op=pole re=_re]
+    (roll (get-regs op) top(m re))
+  ::  blocks to look at, with the depth of inlining they are at
+  ::
+  =/  q=(list [o=@uwoo dep=@ud])
+    (turn ~(tap in ~(key by blocks.s)) |=(o=@uwoo [o 0]))
+  =/  left=@ud  inline-all
+  |-  ^-  straight
+  ?~  q
+    %-  %+  print-comp  0
+        |.(leaf+"[inlined {(scow %ud (sub inline-all left))} ops, {(scow %ud ~(wyt by blocks.s))} blocks]")
+    s
+  =/  [o=@uwoo dep=@ud]  i.q
+  =/  b=blob  (~(got by blocks.s) o)
+  ?:  (gte dep inline-deep)  $(q t.q)
+  ::  the first call of the block to inline: the ops before it, the callee
+  ::  with its arguments and product, the ops after it
+  ::
+  =/  hit
+    =|  pre=(list pole)
+    =/  bod=(list pole)  body.b
+    |-  ^-  (unit [pre=(list pole) c=straight v=(list @uvre) d=@uvre post=(list pole)])
+    ?~  bod  ~
+    ?:  ?=(%cal -.i.bod)
+      =/  c=(unit straight)  (fit a.i.bod (lent v.i.bod))
+      ?:  &(?=(^ c) (lte (size u.c) left))
+        `[(flop pre) u.c v.i.bod d.i.bod t.bod]
+      $(bod t.bod, pre [i.bod pre])
+    $(bod t.bod, pre [i.bod pre])
+  ::  or its tail call
+  ::
+  =/  tal=(unit [c=straight v=(list @uvre)])
+    ?^  hit  ~
+    ?.  ?=(%jmp -.fin.b)  ~
+    =/  c=(unit straight)  (fit a.fin.b (lent v.fin.b))
+    ?.  &(?=(^ c) (lte (size u.c) left))  ~
+    `[u.c v.fin.b]
+  =/  cv=(unit [c=straight v=(list @uvre)])
+    ?^  hit  `[c v]:u.hit
+    tal
+  ?~  cv  $(q t.q)
+  =/  c=straight  c.u.cv
+  =/  v=(list @uvre)  v.u.cv
+  ::  the callee's registers: its parameters are the arguments, the rest
+  ::  are new; its blocks are new
+  ::
+  =/  ren-r
+    |=  r=@uvre
+    ^-  @uvre
+    ?:  (lth r n-args.c)  (snag r v)
+    `@uvre`(add re (sub r n-args.c))
+  =/  ren-b  |=(k=@uwoo `@uwoo`(add bo k))
+  =/  [c-re=@uvre c-bo=@uwoo]
+    %-  ~(rep by blocks.c)
+    |=  [[k=@uwoo cb=blob] cre=_`@uvre`n-args.c cbo=@uwoo]
+    :_  (max cbo +(k))
+    =/  top  |=([r=@uvre m=@uvre] (max m +(r)))
+    =.  cre  (roll par.cb top(m cre))
+    =.  cre  (roll (get-regs fin.cb) top(m cre))
+    %+  roll  body.cb
+    |=  [op=pole cre=_cre]
+    (roll (get-regs op) top(m cre))
+  ::  where the callee returns to: the rest of the block, the product its
+  ::  parameter; nowhere for a tail call
+  ::
+  =/  kon=@uwoo  `@uwoo`(add bo c-bo)
+  =/  re-1=@uvre  `@uvre`(add re (sub c-re n-args.c))
+  =/  bo-1=@uwoo  +(kon)
+  =/  rename  (map-regs ren-r)
+  =/  rj  |=(j=jmp j(there (ren-b there.j)))
+  =^  re-2=@uvre  blocks.s
+    %-  ~(rep by blocks.c)
+    |=  [[k=@uwoo cb=blob] re-2=_re-1 acc=_blocks.s]
+    =/  nb=blob  (rename cb)
+    ::  a return or a tail call of the callee, when the call is not one
+    ::
+    =/  back
+      |=  [r=@uvre ops=(list pole)]
+      ^-  blob
+      nb(body (weld body.nb ops), fin [%hop ~[`r] kon])
+    =^  nb=blob  re-2
+      ?-    -.fin.nb
+          %clq  [nb(fin fin.nb(z (rj z.fin.nb), o (rj o.fin.nb))) re-2]
+          %eqq  [nb(fin fin.nb(z (rj z.fin.nb), o (rj o.fin.nb))) re-2]
+          %brn  [nb(fin fin.nb(z (rj z.fin.nb), o (rj o.fin.nb))) re-2]
+          %brz  [nb(fin fin.nb(z (rj z.fin.nb), o (rj o.fin.nb))) re-2]
+          %hop  [nb(fin fin.nb(t (rj t.fin.nb))) re-2]
+          %bom  [nb(fin [%bom (bind o.fin.nb ren-b)]) re-2]
+          %don  ?~(hit [nb re-2] [(back s.fin.nb ~) re-2])
+          %jmp
+        ?~  hit  [nb re-2]
+        [(back re-2 [%cal a.fin.nb v.fin.nb re-2]~) +(re-2)]
+      ::
+          %jmf
+        ?~  hit  [nb re-2]
+        [(back re-2 [%caf a.fin.nb v.fin.nb re-2 n.fin.nb]~) +(re-2)]
+      ::
+          %jsp
+        ?~  hit  [nb re-2]
+        [(back re-2 [%csl a.fin.nb s.fin.nb re-2]~) +(re-2)]
+      ::
+          %jsf
+        ?~  hit  [nb re-2]
+        [(back re-2 [%csf a.fin.nb s.fin.nb re-2 n.fin.nb]~) +(re-2)]
+      ==
+    [re-2 (~(put by acc) (ren-b k) nb)]
+  ::
+  =.  blocks.s
+    ?~  hit  (~(put by blocks.s) o b(fin [%hop ~ (ren-b 0w0)]))
+    =.  blocks.s
+      (~(put by blocks.s) o b(body pre.u.hit, fin [%hop ~ (ren-b 0w0)]))
+    (~(put by blocks.s) kon [~[d.u.hit] post.u.hit fin.b])
+  ::  the rest of the block and the callee's blocks are looked at too
+  ::
+  =/  new=(list [o=@uwoo dep=@ud])
+    %+  weld  ?~(hit ~ [kon dep]~)
+    (turn ~(tap in ~(key by blocks.c)) |=(k=@uwoo [(ren-b k) +(dep)]))
+  %=  $
+    q     (weld new t.q)
+    re    re-2
+    bo    bo-1
+    left  (sub left (size c))
+  ==
 ::  The optimized IR has one more branch: %lti, the step of a binary
 ::  search among the constants a register is compared with
 ::
@@ -7815,7 +7995,9 @@
       (scc-of func calls.long-ska.state sccs.cache.state)
     =^  =straight  cache.state  ~>(%ska (compiled-mono func scc))
     ::
-    =/  out=straight-out  ~>(%ska (optimize straight))
+    =/  out=straight-out
+      ~>  %ska
+      (optimize (inline straight func [nary sccs]:cache.state))
     :_  ..poke
     [%ir func out new]
   ::
@@ -7827,7 +8009,9 @@
       ?:  mono.ovo  (compiled-mono b.ovo scc)
       (compiled-nary b.ovo scc)
     ::
-    =/  out=straight-out  ~>(%ska (optimize straight))
+    =/  out=straight-out
+      ~>  %ska
+      (optimize (inline straight b.ovo [nary sccs]:cache.state))
     [[%ir b.ovo out ~] ..poke]
   ==
 ::
