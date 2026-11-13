@@ -324,6 +324,37 @@
     ?&  $(one [lope -.data.one], two [loop -.data.two])
         $(one [rope +.data.one], two [roop +.data.two])
     ==
+  ::  +huge for a small .one, a core's template (its battery and its
+  ::  parents', nothing else known): without the memo, whose key holds
+  ::  .two, the core whole, a noun equal to the one of the last lookup and
+  ::  not the same, so that a lookup compares all of it; .two is walked
+  ::  only where .one knows something
+  ::
+  ++  fits
+    ~/  %fits
+    |=  [one=sock two=sock]
+    ^-  ?
+    ?:  =(one two)  &
+    ?@  two  &
+    ?@  one  |
+    ?@  data.one
+      ?.  ?=(@ cape.one)  ~|  badone+one  !!
+      ?.  cape.one  &
+      ?&(?=(%& cape.two) =(data.one data.two))
+    ?@  data.two
+      ?>  ?=(@ cape.two)
+      ?<  ?=(%| cape.one)
+      |
+    ?:  &(?=(%& cape.one) ?=(%& cape.two))  =(data.one data.two)
+    =/  [lope=cape rope=cape]
+      ?:(?=(^ cape.one) cape.one [cape.one cape.one])
+    ::
+    =/  [loop=cape roop=cape]
+      ?:(?=(^ cape.two) cape.two [cape.two cape.two])
+    ::
+    ?&  $(one [lope -.data.one], two [loop -.data.two])
+        $(one [rope +.data.one], two [roop +.data.two])
+    ==
   ::  axis of a partial noun, never fails
   ::
   ++  pull
@@ -1302,7 +1333,7 @@
   ?~  socks
     %-  (print-ska 2 |.(>missed-path+label<))
     past-loop(past t.past)
-  ?.  (huge:so i.socks fore)  sock-loop(socks t.socks)
+  ?.  (fits:so i.socks fore)  sock-loop(socks t.socks)
   =/  template=sock
     ::  put the parent into [formula *] sock
     ::
