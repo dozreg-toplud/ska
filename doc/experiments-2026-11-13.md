@@ -283,3 +283,165 @@ ream, gate removed         1010 ms   321 ms
 ```
 
 When the positions differ the memo misses on every call, the table of `+stew` is built again, and the gate that `+stew` produces is a new noun. The call of that gate is indirect, and an indirect call must establish that its subject fits the program it is about to run. The program for this gate was compiled when the whole table was known, so its sock (the part of the subject it relies on as code) reaches into every rule of the table, and fitting a newly built table means a walk over 3782 nodes of that sock and 240 comparisons of subtrees in depth, about 60,000 cycles against about 400 for a table seen before. u3n pays nothing of the kind, and that is why the ratio falls from 4.1 to 1.6. The change measured in the last rows removes the second line of the arm, i.e. the gate around the trap together with its jet hint, for which the runtime has no driver. `+nuck` is then the gate that `+knee` produces, the core that keys the memo no longer contains the text, the memo hits on every call, and the table stays the same noun. `+ream` of hoon.hoon gains 6% under u3nc from it and 2% under u3n. The change is one line of hoon.hoon and is the user's to accept, like the one of section 3. Independently of it, about half of the 60,000 cycles is spent in the cache of section 4, which hashes the new closure and compares it with its equal before the walk that would have sufficed, and which could be skipped for a context that was never seen.
+
+## 20. Where u3nc was slower than u3n
+
+An agent measured every case it could construct in both interpreters, 934 rows in all, made of the tests of the suite, the cases of the jet table at a thousand items and 221 probes written for the purpose, each run once as an event of its own and once in a loop inside one road. Before its fixes u3nc was slower than u3n by more than 5% in 50 rows and one probe ran out of memory, and after them 11 rows remain, which belong to three causes that are described at the end of this section. Five causes were fixed, three in vere and two in the library, and each is stated here with the measurement that identified it.
+
+```
+                                       u3n       u3nc before   u3nc after
+mule and mole, 1600 other entries      8 us      184 us        7.1 us
+.*(a fol), 1000 calls                  83 us     102 us        47 us
+a gate slammed from C                  53 ns     72 ns         30 ns
+sort by a comparator from +snag        283 us    3848 us       299 us
+hmac:hmac                              4.0 us    7.8 us        2.8 us
+sort of 1000 atoms by +lth             248 us    432 us        244 us
+```
+
+The first cause was that the lookup of an entry program scanned every entry of its formula on a road whose cache was cold, and every gate slammed from C and every trap of `+mule` enters with the same formula, `[9 2 0 1]`, so the scan grew with the number of gates ever compiled. Entries are now filed by the head of their subject. The second was the key of the cache of section 4, a cell that was built, hashed and compared on every indirect call, which is now a direct atom made of two mugs. The third was in the library, where an indirect call of a jetted gate ran the Hoon of the arm, and the entry is now one jump through the ring. The fourth is the template restriction of section 8 itself, which the agent lifted only for rings that have a driver, since lifting it for all rings stops the baking of specialized combinators and costs `+nuck` 4%. The fifth is a driver that runs the C sort when the comparator has a live jet.
+
+Three causes remain. A `+roll` whose gate is data pays for a lookup at every element where the jet of u3n resolves the gate once, and it was 2.3 times slower. A table outside the loom, keyed by the nouns of the formula and of the context and valid for one departure from the home road, brings it to 1.5 times (33.2 against 22.5 microseconds per thousand), and the user chose to keep that table and not to write into programs, since a program on the home road is never on the road of the call in steady state. The same table does nothing for `+ream`, because 60% of its indirect calls have contexts that were consed during the parse. A `run:by` with a trivial gate is 7 to 27% slower, 40 ns per node against 34 for the C walk, and reverses as soon as the gate does work. A single memo hit that is the whole computation costs 161 ns against 114, because the key of u3nc is rebuilt from the argument registers, four cells that are hashed and compared, where u3n hashes a subject whose mug is cached.
+
+## 21. Explicit caches in `+ut`
+
+The branch `dozreg/hoon-memo` of the user replaces the memo jets of the compiler by caches in the compiler's own state, threaded through a door inside `+ut`, with the same eight arms cached and the same granularity. Each cached value carries the tests it depends on, so the caches are correct with respect to the set of holds in progress without help from the runtime. The agent of section 17 measured it on `+mint` of hoon.hoon with the commit applied to the present kernel, the memo jets having nothing to attach to since the hints are gone.
+
+```
+mint of hoon.hoon          u3n       u3nc
+memo jets, 1M entries      7.8 s     2.3 s
+explicit caches            13.1 s    4.3 to 4.5 s
+u3r_mug calls              13.7 M with jets, 141.9 M explicit
+u3r_sing calls             6.9 M, 50.7 M
+cells allocated            76.5 M, 120.3 M
+```
+
+The explicit scheme is 1.7 times slower under u3n and 1.9 times under u3nc, and the compiler does the same amount of compiling in both schemes, the bodies run per arm being equal within a few percent, with `+nest` running fewer under the finer rule of the branch. The difference is the container. The caches are `by` maps, which are treaps ordered by mug, the one of `+nest` holds about 327 thousand entries, and a lookup therefore walks some thirty nodes and their keys, about 1.1 microseconds against a quarter of that for a memo jet. A fast path for mugs that are already cached changed nothing, which suggests that the cost is the memory traffic of the walk and not the arithmetic. The hypothesis that u3nc would gain more from ordinary compiled code than from jets called by subject was half right, since the threaded code costs u3nc 0.2 s where it costs u3n 3.9 s, but the maps are the same C in both and dominate. The same agent is now trying drivers that mutate a uniquely owned map in place, a container keyed by the mug, cheaper sets for the tests, and a cache kept across the calls of the facade.
+
+## 22. The recursive descent parser for whole files
+
+The parser of section 18 was extended to tall form and whole files and placed in the base desk as one library, `pkg/arvo/lib/rd-vast.hoon` on the branch `dozreg/rd-parser` of the urbit repository, 3467 lines. It offers `+ream`, `+rain` and `+vice` with the interfaces of the stock arms, runs the recursive descent parser first, and calls the stock parser where that parser declines the input or finds no parse, so that a syntax error is reported by the stock parser and the library is correct on every input.
+
+```
+ream        stock u3n   stock u3nc   library u3n   library u3nc
+hoon.hoon   995 ms      320 ms       184 ms        32.7 ms
+zuse.hoon   454 ms      144 ms       87 ms         15.6 ms
+lull.hoon   250 ms      81 ms        62 ms         11.1 ms
+arvo.hoon   116 ms      41 ms        21 ms         3.7 ms
+```
+
+The four kernel files give syntax trees identical to those of the stock `+ream` in both interpreters, and on hoon.hoon the library is 5.4 times faster under u3n and 9.8 times under u3nc. The whole-file path is slower per byte than the wide slice because it splits lines, checks for comments at every character and carries the line state, which the agent did not break down further. Debug spots are a mode, as they are in `+vast`, and cost 22 to 28% when on. The library declines sail, block cords and block tapes, `#/`, and a few forms that continue past the end of a line, so six files of the base desk go to the stock parser, and it calls `nuck:so` for the rare syntaxes of atoms. It never accepted what the stock parser rejects, in 26,128 wide candidates and 5,069 mutated files.
+
+## 23. Drivers for the parser combinators
+
+The question of section 8 was asked again for every combinator that has a jet in u3n. An agent forced the match of the template for a list of labels, wrote array drivers for thirteen combinators, and measured them on `+ream` of hoon.hoon with four ways of calling a rule back from C.
+
+```
+all thirteen drivers                                      ream     against 322 ms
+the rule's entry looked up at each slam                   477 ms   +49%
+the n-ary program the compiled combinator would call,
+  resolved once per site                                  262 ms   -18%
+the same, a callee's own driver called directly           238 ms   -25%, with a fault
+```
+
+The answer depends on the callback and not on the combinator. With a lookup at each slam every driver but those of `+stew` and `+sfix` loses, `+plug` by 91%, as `+stir` did in section 8. When the site hands the driver the n-ary program of the function that the compiled instance would have called there, all thirteen together gain 18%, since the closures are no longer unpacked into registers at every level, and the counters show it as 2.54 million direct calls for 7.29, 9.1 million arguments moved for 36.4 and 12.9 million fetches for 40.7, paid with 12.5 million cells for 7.9 because the rules now exist as nouns. `+stew` gains 8 to 9% under every mechanism, its rule being data to the analysis in any case. This contradicts the expectation that section 8 suggested, which was drawn from a combinator that loops in C.
+
+The gain requires the instance to stay specialized in the analysis, so that the library knows the function each callback would call and can put it in the site. Of the ways to let a ring attach, a bell that may know more than the template and a template with holes at the axes of the rules both keep that knowledge, and compiling the instance unspecialized loses it and gives the first row of the table. The costs elsewhere are that a ringed function is excluded from baking, that the first run is 35 to 50% longer, and that one callback of `+glue` never resolves. The fastest variant bails once in the second run of the probe, for a reason that was not found, and only `+ream` was measured.
+
+## 24. The cost of the analysis under the rule of section 14
+
+Section 14 ended with an analysis that did not finish on `+ream` of hoon.hoon. An agent found the superlinear term in the test for homeomorphic embedding in `+recursive-call`, which walked every new callee against every function in progress with the same formula, and replaced most of those walks by a comparison of two 4096 bit signatures, which rejects soundly. Half of the time on the arms of `+vast` was not in the call graph at all but in baking, where `+know` evaluated the same part-known values repeatedly, and those products are now kept.
+
+```
+first run            before               after, lib only   with new jets in vere
+synthetic 16x24      160 s                14 s              14 s
+wyde:vast            388 s                205 s             106 s
+ream of hoon.hoon    none in 40 minutes   376 to 405 s      218 s
+```
+
+The analysis now finishes, and the steady state it produces is worse than that of the main library, 557 ms for `+ream` against 350 ms measured the same day. It leaves 71 thousand indirect calls per parse, fewer than the 113 thousand of the main library but costing 13 thousand cycles each, a third of the run, because their contexts are new nouns matched against large socks. The largest caller is a loop of `+stew` compiled with an unknown table. The embedding test fires on that loop when an outer table holds, by value, the table of a loop already in progress, and the generalization that follows forgets the table, so the test that keeps the analysis of `+vast` at minutes is also what leaves its dispatch generic. Lifting the threshold or the fuel did not finish within twenty minutes or exhausted an 8 GB loom, and runs with an hour and 16 GB were started at the user's request. The smaller parsers keep the gains of section 14.
+
+## 25. Inlining
+
+Section 16 left the parsers with a product that is consed again at every `;~`, because the edge is passed as an argument into an instance of `+plug` or `+pose`. Those instances are small, not recursive and specialized per site, so a direct call of such a function was replaced by its code on the subject the call made for it, `[%2 p q info]` becoming `[%7 p n]`, before the function is compiled. The needs of the inlined code then reach the caller's registers and no interface is crossed.
+
+```
+ream of hoon.hoon      no inlining   48 nodes   128 nodes
+direct calls           7.29 M        4.01 M     2.43 M
+arguments moved        34.6 M        18.8 M     12.8 M
+programs               2816          2010       1313
+time                   317 ms        312 ms     349 ms
+```
+
+Inlining functions of up to 48 nodes removes 45% of the direct calls and gains 2% on `+ream` and 3.5% on `+nuck`, and a limit of 128 nodes makes `+ream` 11% slower. A profile at 128 nodes shows the calls 27 ms cheaper and the fetches, branches, hops, moves and drops 62 ms dearer. The cause can be assumed to be that an inlined callee which ends in a branch leaves its caller testing again what the callee has just decided, through the conditional that the lazy needs materialize, where a call would have returned the answer in a register. The transformation that would remove the second test, i.e. continuing each returning path of the callee into the matching path of the caller, was not built. Nothing is inlined into a function of its whole subject, since a `%mean` trap is deferred in the n-ary functions only. The limit is 48 in the library, at a cost of about 5% of the first run.
+
+## 26. Sums in registers
+
+The reasons of section 16 pointed at sums, so a product that is an atom on some returning paths and a pair made on others was given a shape as well. It is returned as a tag register followed by the registers of the halves, and the tag is the atom itself when the product is an atom and any cell when it is a pair. Every test that the caller performs on the product, for a cell or against an atom, is therefore the same test performed on the tag, and the compiler only has to know which registers are read by tests alone.
+
+```
+|=  b=@  ^-  (unit @)
+?:  =(b 0)  ~
+?:  =(b 1)  `7
+=/  r  $(b (dec b))
+?~  r  ~
+`+(u.r)
+
+30: DEC  0! -> 0
+33: CAL  #0
+35: RTL  #1 -> 2
+38: BRZ  0!f @49
+41: DRO  2
+43: RTS  #1 1
+46: DOX  #0 1
+49: DRO  1
+51: CEL  0!
+53: INC  2! -> 1
+56: IML  #1 -> 2
+59: RTS  #1 1!
+62: DOX  #0 2
+```
+
+The excerpt is the recursive step of the function. The call returns the tag in slot 0 and the payload in slot 2, the test of `?~` is a `BRZ` on the tag, the path for `~` returns the tag and a zero, and the path for a unit checks the tag to be a cell where the source fetches `u.r`, increments the payload, and returns a literal cell as the new tag. No cell is allocated in twenty activations where twenty were. The head of the unit takes no register, since every path agrees that it is `~`.
+
+```
+                               sums off    sums on
+RD parser, wide slice          30.0 ms     30.5 ms
+  cells consed                 940 k       566 k
+  consuming fetches            856 k       504 k
+RD parser, ream of hoon.hoon   35.1 ms     35.8 ms
+nuck                           117 ms      136 ms
+  cells allocated              1.92 M      2.73 M
+```
+
+The measurement is negative. On the recursive descent parser, whose arms return an atom or a pair and whose callers test and take the result apart at once, 40% of the conses and 41% of the consuming fetches disappear and the time does not move. On the combinator parsers the time goes up by 15%, because the edge is passed on as an argument, the sum is consed at each such call, and those conses are no longer the free ones made in a cell that was just taken apart. The feature is in the library, switched off, and the full suite passes with it on.
+
+Read together with sections 16 and 25, the result suggests that in a threaded interpreter the unit of cost is the op. Returning a pair or a sum in registers trades a cons and two fetches for moves between registers, drops of the registers that a path does not use and a branch on the tag, about one op for one, and an allocation that reuses a cell was already cheap. These transformations remove work that native code would do in registers for nothing, which is not the case here, and the gains that were measured, 2 to 6% for products, came from fetches and drops and not from allocation.
+
+## 27. A fault in the threading of registers through joins
+
+The work of sections 25 and 26 met a fault of the compiler that it did not introduce and did not resolve. `+sect` passes through the join of a Nock 6 every register that a lazy block past the join reads by proxy, as an argument of the block that ends the branch in which the proxy was made. On some shapes of code a register passed in this way has no definition on the path to that block, and `+alias` then fails when it looks the argument up.
+
+```
+block 0wml:  [%imm 1 0vaf]
+             [%hop [[~ 0vgl] [~ 0vgk] [~ 0vgj] [~ 0vaf] ~ ~] 0wc2]
+block 0wok:  13 ops
+             [%hop [~ ~ ~ ~ [~ 0vhd] [~ 0vgp]] 0wc2]
+```
+
+The two blocks end the branches of one conditional and jump to its join with six arguments, all of them added by `+sect`. The registers `0vgl`, `0vgk` and `0vgj` were allocated one after another and occur nowhere else in the function. The function being compiled was the library's own `+form-of`, in the harness mode where the library compiles itself, and the failure appeared when a refinement was written as a `?:` whose branches both make a pair that is taken apart after the join. It was independent of returns in parts, of inlining and of the change described below, each of which was switched off in turn, and the same failure had appeared earlier on `+ream` with an inlining limit of 400. The source that fails is kept as `~/work/ska-scratch/rets/lib-failing-selfcompile.hoon`, and building a steel pill from it and running `U3NC_MINT` on any file with `U3NC_ONLY=nc` reproduces it in a minute. The library avoids the shape by keeping that refinement in an arm of its own.
+
+A second fault of the same family was resolved. Where a constant or an atom met a lazy need for the parts of a cell, `+mede` and `+collapse-lazy-atom` replaced the lazy block by a crash, and a later fork of the same lazy need then failed in `+insert-hop`, which expects a hop. The need now crashes inside the block (`+crash-need`, a cell check on the atom followed by definitions that nothing reads), so the block keeps its place in the control flow.
+
+## 28. State after the second half
+
+The main line is now `dozreg/nc-rets` in vere and `dozreg/x-rets` in the ska repository, which contain the branches of section 15, the returns in parts of section 16, the fixes of section 20 with the table for indirect calls, inlining at 48 nodes and sums switched off. The kernel is `dozreg/ska-stir` in urbit with the loop `+stir` and `+nuck` without its gate, both accepted by the user, and the transient memo cache holds a million entries by default. The full suite passes on the combination with its embedded pills, 282 checks with reference counts.
+
+```
+u3n / u3nc, machine shared with agents
+nuck                522 / 115 ms
+ream of hoon.hoon   938 / 309 ms
+mint of hoon.hoon   7.8 / 2.36 s
+first run of mint   56 s, against 47.5 s before sections 20, 25 and 26
+```
+
+The first run of `+mint` is 8 s longer than before the merge, of which about 3 s is inlining and about 3 s the analysis of shapes, the rest not being attributed. The side branches are `dozreg/rd-parser` in urbit (section 22), `dozreg/nc-combjets` and `dozreg/x-combjets` (section 23), `dozreg/nc-cost` and `dozreg/x-prov-cost` (section 24), and the work on explicit caches of section 21, which is in progress. Open decisions are whether the combinator drivers are worth the protocol of section 23, given that the recursive descent parser removes the combinators from the path of `+ream` altogether, and whether the fault of section 27 is to be found before the main line is used on arbitrary code.
