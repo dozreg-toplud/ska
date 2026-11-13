@@ -2808,6 +2808,22 @@
       [%this ~]
       [%none ~]
   ==
+::  Shape of a product returned in parts: ~ is a noun in one register, a
+::  cell is a pair whose halves are returned apart (+rets-scc)
+::
++$  rets  $@(~ [p=rets q=rets])
+::  What +rets-scc knows of the structure of a product:
+::    %top: nothing yet: a crash, a callee not analyzed yet
+::    %one: a noun
+::    %k:   a constant
+::    %c:   a pair made by the function or returned in parts by a callee
+::
++$  form
+  $~  %one
+  $@  ?(%top %one)
+  $%  [%k n=*]
+      [%c h=form t=form]
+  ==
 ::  Lazy data requirement, with needs of Nock 6 forks and Nock 11 crash relo-
 ::  cation boundaries.
 ::
@@ -2943,6 +2959,7 @@
   $:  nary=(map bell straight)      ::  functions of the parts they use
       mono=(map bell straight)      ::  functions of their whole subject
       sccs=(map bell (set bell))    ::  strongly connected components
+      rets=(map bell rets)          ::  shapes of the products of .nary
   ==
 ::  Non-control-flow ops
 ::
@@ -2972,6 +2989,7 @@
       [%csl a=bell s=@uvre d=@uvre]               ::  %cal but sub is in one reg
       [%csf a=bell s=@uvre d=@uvre n=ring]        ::  %caf but sub is in one reg
       [%csm a=bell s=@uvre d=@uvre k=*]           ::  %cam but sub is in one reg
+      [%rtl i=@ud d=@uvre]                        ::  part i of a call's product
   ==
 ::  Tags of the ops that cannot crash
 ::
@@ -2990,6 +3008,7 @@
       [%jsp a=bell s=@uvre]                 ::  %jmp but sub is in one reg
       [%jsf a=bell s=@uvre n=ring]          ::  %jmf but sub is in one reg
       [%don s=@uvre]                        ::  return s
+      [%dox v=(lest @uvre) n=rets]          ::  return a product n in parts v
       [%bom o=(unit @uwoo)]                 ::  boom! crash. would've gone to o
   ==
 ::  get assignment register of the op if exists and does not crash
@@ -3025,6 +3044,7 @@
     %csl  ~
     %csf  ~
     %csm  ~
+    %rtl  ~
   ==
 ++  get-regs
   |=  op=$%(pole termin)
@@ -3055,6 +3075,7 @@
     %csl  ~[s d]:op
     %csf  ~[s d]:op
     %csm  ~[s d]:op
+    %rtl  ~[d]:op
     %clq  [s.op (weld (jmp-regs z.op) (jmp-regs o.op))]
     %eqq  [l.op r.op (weld (jmp-regs z.op) (jmp-regs o.op))]
     %brn  [s.op (weld (jmp-regs z.op) (jmp-regs o.op))]
@@ -3065,6 +3086,7 @@
     %jsp  ~[s]:op
     %jsf  ~[s]:op
     %don  ~[s]:op
+    %dox  v:op
     %bom  ~
   ==
 ::
@@ -3088,6 +3110,7 @@
     %jsp  ~
     %jsf  ~
     %don  ~
+    %dox  ~
     %bom  ~
   ==
 ::  Rename every register of a block, definitions included
@@ -3128,6 +3151,7 @@
       %csl  op(s (ren s.op), d (ren d.op))
       %csf  op(s (ren s.op), d (ren d.op))
       %csm  op(s (ren s.op), d (ren d.op))
+      %rtl  op(d (ren d.op))
     ==
   =/  fin  fin.b
   ?-  -.fin
@@ -3142,6 +3166,7 @@
     %jsp  fin(s (ren s.fin))
     %jsf  fin(s (ren s.fin))
     %don  fin(s (ren s.fin))
+    %dox  fin(v [(ren i.v.fin) (turn t.v.fin ren)])
     %bom  fin
   ==
 --
@@ -3181,6 +3206,205 @@
     (~(rep in s) |=([m=bell acc=_acc] (~(put by acc) m s)))
   ::
   [(~(got by sccs) b) sccs]
+::  Products in parts.  A function whose product is, on every path that
+::  returns, a pair it makes itself (a cons, a constant, an edit, the product
+::  of a callee that returns in parts) returns the halves of the pair in
+::  registers instead of the cell, and so on into the halves: the cell is
+::  made only where a caller wants it whole.  The shape is found here, per
+::  SCC, before the functions are compiled against it: the meet of the forms
+::  of the returning paths, a fixed point from %top for the members.
+::
+::  A form never claims more than the function makes: a part of the
+::  function's own subject is %one whatever is known of it.  A form that
+::  claims less than it could costs speed only, since a call site receives
+::  the shape of its callee, not the form of the call.
+::
+::  A function with a driver returns one noun, as the driver does.  So does a
+::  memoized call (the interpreter conses for it), and a function of its
+::  whole subject (the .mono ones).
+::
+++  rets-max    4   ::  parts of a product, at most (the interpreter: 8)
+++  form-depth  4   ::  depth of the forms followed
+::
+++  form-half
+  |=  f=form
+  ^-  (unit [p=form q=form])
+  ?@  f  ~
+  ?-  -.f
+    %c  `[h.f t.f]
+    %k  ?@(n.f ~ `[[%k -.n.f] [%k +.n.f]])
+  ==
+::
+++  form-meet
+  |=  [a=form b=form d=@ud]
+  ^-  form
+  ?:  ?=(%top a)  b
+  ?:  ?=(%top b)  a
+  ?:  ?=(%one a)  %one
+  ?:  ?=(%one b)  %one
+  ?:  &(?=([%k *] a) ?=([%k *] b) =(n.a n.b))  a
+  ?:  =(0 d)  %one
+  =/  ha  (form-half a)
+  =/  hb  (form-half b)
+  ?~  ha  %one
+  ?~  hb  %one
+  :+  %c
+    $(a p.u.ha, b p.u.hb, d (dec d))
+  $(a q.u.ha, b q.u.hb, d (dec d))
+::
+++  form-slot
+  |=  [axe=@ f=form]
+  ^-  form
+  ?:  =(1 axe)  f
+  ?@  f  f
+  =/  h  (form-half f)
+  ?~  h  %top
+  ?-  (cap axe)
+    %2  $(axe (mas axe), f p.u.h)
+    %3  $(axe (mas axe), f q.u.h)
+  ==
+::
+++  form-edit
+  |=  [axe=@ don=form rec=form]
+  ^-  form
+  ?:  =(1 axe)  don
+  ?:  ?=(%top rec)  %top
+  =/  h=(unit [p=form q=form])
+    ?:  ?=(%one rec)  `[%one %one]
+    (form-half rec)
+  ?~  h  %top
+  ?-  (cap axe)
+    %2  [%c $(axe (mas axe), rec p.u.h) q.u.h]
+    %3  [%c p.u.h $(axe (mas axe), rec q.u.h)]
+  ==
+::
+++  form-cap
+  |=  [f=form d=@ud]
+  ^-  form
+  ?@  f  f
+  ?:  ?=(%k -.f)  f
+  ?:  =(0 d)  %one
+  [%c $(f h.f, d (dec d)) $(f t.f, d (dec d))]
+::
+++  form-rets
+  |=  f=form
+  ^-  rets
+  ?@  f  ~
+  ?:  ?=(%k -.f)  ~
+  [$(f h.f) $(f t.f)]
+::
+++  rets-form
+  |=  r=rets
+  ^-  form
+  ?~(r %one [%c $(r p.r) $(r q.r)])
+::
+++  rets-size
+  |=  r=rets
+  ^-  @ud
+  ?~(r 1 (add $(r p.r) $(r q.r)))
+::
+++  rets-trim
+  |=  [r=rets n=@ud]
+  ^-  rets
+  ?~  r  ~
+  ?:  (lth n 2)  ~
+  =/  h=rets  $(r p.r, n (dec n))
+  [h $(r q.r, n (sub n (rets-size h)))]
+::  form of the product of a formula on a subject of the form .sub; .loc
+::  has the forms of the SCC so far, .ext the shapes of the functions
+::  outside
+::
+++  form-of
+  ~%  %form-of  ..ride  ~
+  |=  $:  =nomm
+          sub=form
+          scc=(set bell)
+          loc=(map bell form)
+          ext=(map bell rets)
+      ==
+  ^-  form
+  |-  ^-  form
+  ?-    nomm
+      [^ *]   [%c $(nomm -.nomm) $(nomm +.nomm)]
+      [%0 *]  ?:(=(0 p.nomm) %top (form-slot p.nomm sub))
+      [%1 *]  [%k p.nomm]
+  ::
+      [%2 *]
+    ?~  info.nomm  %one
+    ?^  k.u.info.nomm  %one
+    ?:  (~(has in scc) b.u.info.nomm)  (~(gut by loc) b.u.info.nomm %top)
+    (rets-form (~(gut by ext) b.u.info.nomm ~))
+  ::
+      [%3 *]     %one
+      [%4 *]     %one
+      [%5 *]     %one
+      [%6 *]     (form-meet $(nomm q.nomm) $(nomm r.nomm) form-depth)
+      [%7 *]     $(nomm q.nomm, sub $(nomm p.nomm))
+      [%10 *]    (form-edit p.p.nomm $(nomm q.p.nomm) $(nomm q.nomm))
+      [%11 *]    $(nomm q.nomm)
+      [%12 *]    %one
+      [%mean *]  $(nomm q.nomm)
+  ==
+::  the shapes of the products of an SCC, into the cache; of its callees
+::  first
+::
+++  rets-scc
+  ~%  %rets-scc  ..ride  ~
+  |=  $:  scc=(set bell)
+          long-ska=_[=_code =_jets =_calls]:*long-ska
+          jets-hot=jets-comp
+          cache=comp-cache
+      ==
+  ^-  comp-cache
+  =*  rets-loop  $
+  =/  mem=(list bell)  ~(tap in scc)
+  ?:  (levy mem ~(has by rets.cache))  cache
+  =.  cache
+    %+  roll  mem
+    |=  [m=bell cache=_cache]
+    %-  ~(rep in (~(gut by calls.long-ska) m ~))
+    |=  [c=bell cache=_cache]
+    ?:  |((~(has in scc) c) (~(has by rets.cache) c))  cache
+    =^  s=(set bell)  sccs.cache  (scc-of c calls.long-ska sccs.cache)
+    rets-loop(scc s, cache cache)
+  ::
+  =/  hot
+    |=  b=bell
+    ^-  ?
+    ?=(^ (biff (~(get by call.cole.jets.long-ska) b) ~(get by jets-hot)))
+  ::
+  =/  loc=(map bell form)
+    %-  ~(gas by *(map bell form))
+    (murn mem |=(b=bell ?:((hot b) `[b %one] ~)))
+  ::
+  =/  fuel=@ud  32
+  |-  ^-  comp-cache
+  =/  res=[any=? loc=(map bell form)]
+    %+  roll  mem
+    |=  [m=bell any=? loc=_loc]
+    ?:  (hot m)  [any loc]
+    =/  f=form
+      %+  form-cap
+        %:  form-of
+          nomm:(~(got by code.long-ska) m)
+          %one
+          scc
+          loc
+          rets.cache
+        ==
+      form-depth
+    ?:  =(f (~(gut by loc) m %top))  [any loc]
+    [& (~(put by loc) m f)]
+  ::
+  ?:  &(any.res !=(0 fuel))  $(loc loc.res, fuel (dec fuel))
+  =?  loc.res  any.res  ~
+  %=    cache
+      rets
+    %-  ~(gas by rets.cache)
+    %+  turn  mem
+    |=  b=bell
+    [b (rets-trim (form-rets (~(gut by loc.res) b %top)) rets-max)]
+  ==
 ::
 ++  compile-unary
   ~%  %compile-unary  ..ride  ~
@@ -3235,6 +3459,7 @@
     :_  cache
     %-  ~(gas by *(map bell straight))
     (turn ~(tap in scc) |=(b=bell [b (~(got by nary.cache) b)]))
+  =.  cache  (rets-scc scc long-ska jets-hot cache)
   ::  Only the subject shapes in .map-local are read by the loop, so the rest
   ::  of the straight is a placeholder until the fixed point is reached, when
   ::  the whole SCC is compiled once more with .done set, this time for real
@@ -3540,9 +3765,8 @@
         [^ *]
       =>  =*  dot  .
           ?.  ?=(%done -.goal)  dot
-          =^  r  gen  re
-          =^  o  gen  (emit ~ ~ [%don r])
-          dot(goal [%next (lazy-from-reg r) ~ o])
+          =^  nex  gen  done-next
+          dot(goal nex)
       ::
       ?-    -.goal
           %pick
@@ -3574,8 +3798,12 @@
         [%1 *]
       ?-    -.goal
           %done
-        =^  r  gen  re
-        =^  o  gen  (emit ~ ~[imm+[p.nomm r]] don+r)
+        ?:  =(~ mine)
+          =^  r  gen  re
+          =^  o  gen  (emit ~ ~[imm+[p.nomm r]] don+r)
+          [[%next *need-lazy ~ o] gen]
+        =^  nex  gen  done-next
+        =^  o  gen  (mede then.nex p.nomm laz.nex)
         [[%next *need-lazy ~ o] gen]
       ::
           %pick
@@ -3640,6 +3868,9 @@
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
       =/  sub-v=(list @uvre)  (flatten-need sub-ned)
+      ::  the shape the callee returns its product in
+      ::
+      =/  ret=rets  (callee-rets b-callee key)
       =^  call-blocks=$@(@uwoo [opt=@uwoo pes=[sub=@uvre o=@uwoo]])  gen
         =/  call-op
           |=  [pes=(unit @uvre) pro=@uvre]
@@ -3663,24 +3894,47 @@
             [%jsp b-callee u.pes]
           ?~  pes  [%jmf b-callee sub-v u.rin]
           [%jsf b-callee u.pes u.rin]
-        ::  Memoized calls are never TCO'd
+        ::  the parts of the product after the first, into their registers
         ::
-        ?:  &(?=(~ key) ?=(%done -.goal))
+        =/  rtls
+          |=  regs=(list @uvre)
+          ^-  (list pole)
+          =/  i=@ud  1
+          |-  ^-  (list pole)
+          ?~  regs  ~
+          [[%rtl i i.regs] $(regs t.regs, i +(i))]
+        ::  Memoized calls are never TCO'd, nor is a call whose product comes
+        ::  in other parts than this function's
+        ::
+        ?:  &(?=(~ key) ?=(%done -.goal) =(ret mine))
           ?.  mono  (emit ~ ~ (jump-op ~))
           =^  sub-pes  gen  re
           =^  opt  gen  (emit ~ ~ (jump-op ~))
           =^  pes  gen  (emit ~ ~ (jump-op `sub-pes))
           [[opt sub-pes pes] gen]
         =^  nex  gen  simple-next
+        ?.  mono
+          =^  [regs=(list @uvre) out=@uwoo]  gen  (spread nex ret)
+          ?>  ?=(^ regs)
+          (emit ~ [(call-op ~ i.regs) (rtls t.regs)] %hop ~ out)
         =^  [out=@uwoo pro=@uvre]  gen  (kerf nex)
-        ?.  mono  (emit ~ ~[(call-op ~ pro)] %hop ~ out)
         =^  merged   gen  re
         =^  sub-pes  gen  re
         =^  merge    gen  (emit ~[merged] [%mov merged pro]~ %hop ~ out)
         =^  pro-opt  gen  re
         =^  pro-pes  gen  re
+        ::  a function of its whole subject takes the product whole
+        ::
+        =^  [regs=(list @uvre) cons=(list pole)]  gen  (box ret pro-opt)
+        ?>  ?=(^ regs)
         =^  opt      gen
-          (emit ~ ~[(call-op ~ pro-opt)] %hop ~[`pro-opt] merge)
+          %:  emit
+            ~
+            [(call-op ~ i.regs) (weld (rtls t.regs) cons)]
+            %hop
+            ~[`pro-opt]
+            merge
+          ==
         ::
         =^  pes      gen
           (emit ~ ~[(call-op `sub-pes pro-pes)] %hop ~[`pro-pes] merge)
@@ -3712,6 +3966,7 @@
               %pick  dot
           ::
               %done
+            ?>  =(~ mine)
             =^  r-0  gen  re
             =^  r-1  gen  re
             =^  o-0  gen  (emit ~ [%imm 0 r-0]~ %don r-0)
@@ -3732,6 +3987,7 @@
         [%4 *]
       ?-    -.goal
           %done
+        ?>  =(~ mine)
         =^  pro  gen  re
         =^  arg  gen  re
         =^  o    gen  (emit ~ [%inc arg pro]~ %don pro)
@@ -3764,6 +4020,7 @@
             %pick  (emit ~ ~ eqq+[r-p r-q [z o]:goal])
         ::
             %done
+          ?>  =(~ mine)
           =^  r-0  gen  re
           =^  r-1  gen  re
           =^  o-0  gen  (emit ~ [%imm 0 r-0]~ %don r-0)
@@ -3797,7 +4054,9 @@
         ::  lazy needs need a single register, we can collapse the lazy need
         ::  proactively with +kerf and compile against that.
         ::
-        ?:  |(&((whole q.nomm) (whole r.nomm)) (this-only laz.goal))
+        ?:  ?|  &((whole-here mono q.nomm) (whole-here mono r.nomm))
+                (this-only laz.goal)
+            ==
           =^  [out=@uwoo pro=@uvre]  gen  (kerf goal)
           $(goal [%next (lazy-from-need this+pro) ~ out])
         =^  r-cond  gen  re
@@ -3952,15 +4211,107 @@
     ::
     ++  simple-next
       ^-  [next _gen]
-      ?:  ?=(%next -.goal)  [goal gen]
-      =^  r  gen  re
-      =^  o  gen
-        %^  emit  ~  ~
-        ?:  ?=(%done -.goal)  [%don r]
-        [%brn r [z o]:goal]
+      ?-    -.goal
+          %next  [goal gen]
+          %done  done-next
       ::
-      [[%next [[this+r ~] ~ ~] ~ o] gen]
+          %pick
+        =^  r  gen  re
+        =^  o  gen  (emit ~ ~ [%brn r [z o]:goal])
+        [[%next [[this+r ~] ~ ~] ~ o] gen]
+      ==
+    ::  the shape this function returns its product in
+    ::
+    ++  mine  (rets-mine mono)
+    ::  The goal of a product that is returned: in one register, or in parts
+    ::
+    ++  done-next
+      ^-  [next _gen]
+      =/  ret=rets  mine
+      ?~  ret
+        =^  r  gen  re
+        =^  o  gen  (emit ~ ~ [%don r])
+        [[%next [[this+r ~] ~ ~] ~ o] gen]
+      =^  ned=need  gen  (rets-need ret)
+      =/  v=(list @uvre)  (flatten-need ned)
+      ?>  ?=(^ v)
+      =^  o  gen  (emit ~ ~ [%dox v ret])
+      [[%next [[ned ~] ~ ~] ~ o] gen]
     --
+  ::
+  ++  rets-mine
+    |=  mono=?
+    ^-  rets
+    ?:  mono  ~
+    ~|  %rets-missing-mine
+    (~(got by rets.cache.gen) b)
+  ::  A memoized call produces one noun
+  ::
+  ++  callee-rets
+    |=  [b-callee=bell key=(unit *)]
+    ^-  rets
+    ?^  key  ~
+    ~|  %rets-missing-callee
+    (~(got by rets.cache.gen) b-callee)
+  ::  +whole, but a call that returns in parts is not whole
+  ::
+  ++  whole-here
+    |=  [mono=? =nomm]
+    ^-  ?
+    ?:  mono  (whole nomm)
+    |-  ^-  ?
+    ?+  nomm  |
+      [%1 @]     &
+      [%2 *]     ?~(info.nomm & =(~ (callee-rets u.info.nomm)))
+      [%3 *]     &
+      [%4 *]     &
+      [%5 *]     &
+      [%12 *]    &
+      [%6 *]     &($(nomm q.nomm) $(nomm r.nomm))
+      [%7 *]     $(nomm q.nomm)
+      [%11 *]    $(nomm q.nomm)
+      [%mean *]  $(nomm q.nomm)
+    ==
+  ::  registers for the parts of a product
+  ::
+  ++  rets-need
+    |=  ret=rets
+    ^-  [need _gen]
+    ?~  ret  =^(r gen re [this+r gen])
+    =^  h  gen  $(ret p.ret)
+    =^  t  gen  $(ret q.ret)
+    [[h t] gen]
+  ::
+  ++  rets-ord
+    |=  ret=rets
+    ^-  need-ordered
+    ?~(ret [%this ~] [$(ret p.ret) $(ret q.ret)])
+  ::  Receive a product in parts: the lazy need of the product, split along
+  ::  the shape of the callee, each part collapsed to one register.
+  ::  Produces the registers of the parts and the block to go to
+  ::
+  ++  spread
+    |=  [nex=next ret=rets]
+    ^-  [[(list @uvre) @uwoo] _gen]
+    ?~  ret
+      =^  [o=@uwoo r=@uvre]  gen  (kerf nex)
+      [[~[r] o] gen]
+    =^  [hed=need-lazy tel=need-lazy o=@uwoo]  gen  (split nex)
+    =^  [rt=(list @uvre) ot=@uwoo]  gen  $(nex [%next tel ~ o], ret q.ret)
+    =^  [rh=(list @uvre) oh=@uwoo]  gen  $(nex [%next hed ~ ot], ret p.ret)
+    [[(weld rh rt) oh] gen]
+  ::  The ops consing the parts of a product of the shape .ret into .d;
+  ::  produces the registers of the parts too
+  ::
+  ++  box
+    |=  [ret=rets d=@uvre]
+    ^-  [[(list @uvre) (list pole)] _gen]
+    ?~  ret  [[~[d] ~] gen]
+    =^  h  gen  re
+    =^  t  gen  re
+    =^  [rh=(list @uvre) oh=(list pole)]  gen  $(ret p.ret, d h)
+    =^  [rt=(list @uvre) ot=(list pole)]  gen  $(ret q.ret, d t)
+    [[(weld rh rt) :(weld oh ot `(list pole)`~[[%con h t d]])] gen]
   ::
   ++  re  `[@uvre _gen]`[re-gen.gen gen(re-gen +(re-gen.gen))]
   ++  oo  `[@uwoo _gen]`[bo-gen.gen gen(bo-gen +(bo-gen.gen))]
@@ -3994,11 +4345,17 @@
     =/  this=laze  [[this+~ ~] ~ ~]
     ::  what +simple-next does to the goal
     ::
-    =/  simple=$>(%next goal-shape)  ?:(?=(%next -.goal) goal [%next this])
+    =/  done=laze  [[(rets-ord (rets-mine |)) ~] ~ ~]
+    =/  simple=$>(%next goal-shape)
+      ?-  -.goal
+        %next  goal
+        %done  [%next done]
+        %pick  [%next this]
+      ==
     ?-    nomm
         [^ *]
       ?-    -.goal
-          %done  $(goal [%next this])
+          %done  $(goal [%next done])
       ::
           %pick
         =^  l-2  gen  $(nomm +.nomm, goal [%next none])
@@ -4059,7 +4416,9 @@
           ==
         ::  the branches merge their products where +run would (+kerf)
         ::
-        ?:  |(&((whole q.nomm) (whole r.nomm)) (laze-this-only laz.goal))
+        ?:  ?|  &((whole-here | q.nomm) (whole-here | r.nomm))
+                (laze-this-only laz.goal)
+            ==
           $(goal [%next this])
         =^  [goal-0=laze goal-1=laze]  gen  (laze-branch laz.goal)
         =^  l-1  gen  $(nomm r.nomm, goal [%next goal-1])
@@ -5603,6 +5962,7 @@
         %jsp  fin(s (ren s.fin))
         %jsf  fin(s (ren s.fin))
         %don  fin(s (ren s.fin))
+        %dox  fin(v [(ren i.v.fin) (turn t.v.fin ren)])
         %bom  ?~(o.fin fin fin(o `there:(chase & [~ u.o.fin])))
       ==
     ::
@@ -5767,6 +6127,10 @@
         =^  s1  gen  (rer s.op)
         =^  d1  gen  (rer d.op)
         [op(s s1, d d1) gen]
+      ::
+          %rtl
+        =^  d1  gen  (rer d.op)
+        [op(d d1) gen]
       ==
     ::
     ++  rewrite-fin
@@ -5821,6 +6185,11 @@
           %don
         =^  s1  gen  (rer s.fin)
         [fin(s s1) gen]
+      ::
+          %dox
+        =^  v1  gen  (rewrite-par v.fin)
+        ?>  ?=(^ v1)
+        [fin(v v1) gen]
       ::
           %bom
         ?~  o.fin  [fin gen]
@@ -6944,6 +7313,10 @@
       =/  new  d.op
       =.  info-local.gen  (~(put by info-local.gen) new *info-reg)
       [[[%csm a.op s new k.op] body-new] gen]
+    ::
+        %rtl
+      =.  info-local.gen  (~(put by info-local.gen) d.op *info-reg)
+      [[op body-new] gen]
     ==
   ::
   =^  fin-new=termin  gen
@@ -7042,6 +7415,9 @@
     ::
         %don
       [fin.bob(s (rn s.fin.bob)) gen]
+    ::
+        %dox
+      [fin.bob(v [(rn i.v.fin.bob) (turn t.v.fin.bob rn)]) gen]
     ::
         %bom
       [fin.bob gen]
@@ -7751,7 +8127,7 @@
   |=  old=[* * state=state-any *]
   ^+  ..load
   ?-  -.state.old
-    %0  ..load(state state.old(nary.cache ~, mono.cache ~))
+    %0  ..load(state state.old(nary.cache ~, mono.cache ~, rets.cache ~))
   ==
 ::
 ++  peek      ::  +22
@@ -7782,6 +8158,8 @@
       jets-hot.state    hot
       nary.cache.state  (del-bells nary.cache.state stale)
       mono.cache.state  (del-bells mono.cache.state stale)
+      rets.cache.state
+        (~(rep in stale) |=([b=bell m=_rets.cache.state] (~(del by m) b)))
     ==
   ::
       %fast
@@ -7815,6 +8193,7 @@
     ::
     =?  nary.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     =?  mono.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
+    =?  rets.cache.state  !=(cole call.cole.jets.long-ska.state)  ~
     ::
     [~ ..poke]
   ::
