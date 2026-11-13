@@ -417,20 +417,31 @@ The measurement is negative. On the recursive descent parser, whose arms return 
 
 Read together with sections 16 and 25, the result suggests that in a threaded interpreter the unit of cost is the op. Returning a pair or a sum in registers trades a cons and two fetches for moves between registers, drops of the registers that a path does not use and a branch on the tag, about one op for one, and an allocation that reuses a cell was already cheap. These transformations remove work that native code would do in registers for nothing, which is not the case here, and the gains that were measured, 2 to 6% for products, came from fetches and drops and not from allocation.
 
-## 27. A fault in the threading of registers through joins
+## 27. A parameter that lost its definition
 
-The work of sections 25 and 26 met a fault of the compiler that it did not introduce and did not resolve. `+sect` passes through the join of a Nock 6 every register that a lazy block past the join reads by proxy, as an argument of the block that ends the branch in which the proxy was made. On some shapes of code a register passed in this way has no definition on the path to that block, and `+alias` then fails when it looks the argument up.
+The work of sections 25 and 26 met a fault of the compiler that it did not introduce. `+sect` passes through the join of a Nock 6 every register that a lazy block past the join reads by proxy, as an argument of the block that ends the branch in which the proxy was made, and as an argument that passes nothing, `~`, on the other branch. The parameter of the join then stands for the register past the join, and an outer join passes that parameter further out in the same way. The convention is sound, since the parameter is read only on the paths through the branch that made it, and the interpreter defines a parameter that got nothing as 0.
 
 ```
 block 0wml:  [%imm 1 0vaf]
              [%hop [[~ 0vgl] [~ 0vgk] [~ 0vgj] [~ 0vaf] ~ ~] 0wc2]
-block 0wok:  13 ops
-             [%hop [~ ~ ~ ~ [~ 0vhd] [~ 0vgp]] 0wc2]
+
+++  remove-hops
+  ...
+  ops     ?~(i.args-a ops [[%mov u.i.args-a i.args-b] ops])
 ```
 
-The two blocks end the branches of one conditional and jump to its join with six arguments, all of them added by `+sect`. The registers `0vgl`, `0vgk` and `0vgj` were allocated one after another and occur nowhere else in the function. The function being compiled was the library's own `+form-of`, in the harness mode where the library compiles itself, and the failure appeared when a refinement was written as a `?:` whose branches both make a pair that is taken apart after the join. It was independent of returns in parts, of inlining and of the change described below, each of which was switched off in turn, and the same failure had appeared earlier on `+ream` with an inlining limit of 400. The source that fails is kept as `~/work/ska-scratch/rets/lib-failing-selfcompile.hoon`, and building a steel pill from it and running `U3NC_MINT` on any file with `U3NC_ONLY=nc` reproduces it in a minute. The library avoids the shape by keeping that refinement in an arm of its own.
+The block is the end of a branch as `+alias` received it, and the registers `0vgl`, `0vgk` and `0vgj` occur nowhere else in the function. They were the parameters of an inner join. One predecessor of that join had been removed when `+alias` folded a branch on a known condition, and `+remove-hops` then merged the join into the predecessor that was left, turning each argument into a move, as the excerpt shows. For an argument that passes nothing it emitted no op, so the parameter lost its only definition, while the outer join still passed it along, and `+alias` failed when it looked the argument up. Had it not looked, the interpreter would have moved a slot that nothing had written. The fault therefore needs a lazy need across a join, which debug hints produce through their bonds, a condition that the optimizer can fold, and the surviving edge to be the one that passed nothing. The library's own code, compiled with `!:` and full of constant flags, met all three in `+form-of`, in the harness mode where the library compiles itself, and the kernel benchmarks, compiled without spots, never did.
 
-A second fault of the same family was resolved. Where a constant or an atom met a lazy need for the parts of a cell, `+mede` and `+collapse-lazy-atom` replaced the lazy block by a crash, and a later fork of the same lazy need then failed in `+insert-hop`, which expects a hop. The need now crashes inside the block (`+crash-need`, a cell check on the atom followed by definitions that nothing reads), so the block keeps its place in the control flow.
+The line and the convention of arguments that pass nothing entered the library together in 645bd00 of 2026-09-10, so the fault was present throughout. A probe that runs the `+poke` of the library held in one pill as the workload of the compiler in another (`~/work/ska-scratch/rets/bis/p-selfc.hoon`, 30 s) showed that the user's master 7cca243, `dozreg/x-static` and the earlier snapshots of this work all fail on the same code. The fix makes the parameter 0 on such an edge, which is what the interpreter does.
+
+```
+  ops     ?~  i.args-a  [[%imm 0 i.args-b] ops]
+          [[%mov u.i.args-a i.args-b] ops]
+```
+
+With the fix the master compiles the failing code and the products of the probe agree with u3n, the failing source compiles itself, and a failure seen earlier on `+ream` at an inlining limit of 400 is gone as well. The full suite passes on the master with the fix (279 checks) and on the main line (282), and the steady state is unchanged. The fix is one commit on `dozreg/fix-remove-hops`, a branch from 7cca243, and is also on the main line.
+
+A second fault of the same family was resolved earlier. Where a constant or an atom met a lazy need for the parts of a cell, `+mede` and `+collapse-lazy-atom` replaced the lazy block by a crash, and a later fork of the same lazy need then failed in `+insert-hop`, which expects a hop. The need now crashes inside the block (`+crash-need`, a cell check on the atom followed by definitions that nothing reads), so the block keeps its place in the control flow.
 
 ## 28. State after the second half
 
@@ -444,4 +455,4 @@ mint of hoon.hoon   7.8 / 2.36 s
 first run of mint   56 s, against 47.5 s before sections 20, 25 and 26
 ```
 
-The first run of `+mint` is 8 s longer than before the merge, of which about 3 s is inlining and about 3 s the analysis of shapes, the rest not being attributed. The side branches are `dozreg/rd-parser` in urbit (section 22), `dozreg/nc-combjets` and `dozreg/x-combjets` (section 23), `dozreg/nc-cost` and `dozreg/x-prov-cost` (section 24), and the work on explicit caches of section 21, which is in progress. Open decisions are whether the combinator drivers are worth the protocol of section 23, given that the recursive descent parser removes the combinators from the path of `+ream` altogether, and whether the fault of section 27 is to be found before the main line is used on arbitrary code.
+The first run of `+mint` is 8 s longer than before the merge, of which about 3 s is inlining and about 3 s the analysis of shapes, the rest not being attributed. The side branches are `dozreg/rd-parser` in urbit (section 22), `dozreg/nc-combjets` and `dozreg/x-combjets` (section 23), `dozreg/nc-cost` and `dozreg/x-prov-cost` (section 24), and the work on explicit caches of section 21, which is in progress. The open decision is whether the combinator drivers are worth the protocol of section 23, given that the recursive descent parser removes the combinators from the path of `+ream` altogether.
