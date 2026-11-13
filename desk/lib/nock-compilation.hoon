@@ -148,6 +148,10 @@
 ::    ^: provenance of a cell
 ::
 +$  spring  $~(~ *)
+::  A value of +ev: a known noun, the subject at an axis, or a cell of
+::  values
+::
++$  ev-val  $~([%k 0] $%([%k n=*] [%r a=@] [%c h=ev-val t=ev-val]))
 --
 ::  Partial noun logic.  Self-explanatory for the most part, but take note of
 ::  equality shortcircuits and ~+ memoization: this is the closest we can get
@@ -648,7 +652,11 @@
 |%
 +$  identity  [more=sock fol=^]     ::  max subject
 +$  bell      [less=sock fol=^]     ::  minimized subject
-+$  info-2    [b=bell k=(unit *)]   ::  callee, maybe memoization key
+::  callee, maybe memoization key, maybe what +ev found of the product:
+::  as a value on the callee's subject, for +know to read on what a bell
+::  knows of that subject
+::
++$  info-2    [b=bell k=(unit *) e=(unit ev-val)]
 +$  nomm
   $~  [%0 0]
   $^  [nomm nomm]
@@ -1581,6 +1589,13 @@
     =/  k=sock  sock.prod.s
     =/  d=(unit datum)  (dat b.u.info.nomm)
     =/  prod=sock-anno
+      ::  what +ev found of the product, read on what this bell knows of
+      ::  the callee's subject
+      ::
+      ?^  e.u.info.nomm
+        =/  eve  ~(. ev k *regs ~ | ~)
+        :-  (sock-of:eve u.e.u.info.nomm)
+        (compose:pi (spring-of:eve u.e.u.info.nomm) src.prod.s)
       ?~  d  dunno
       =/  p  (patch-prod [prod map]:u.d k)
       [sock.p (compose:pi src.p src.prod.s)]
@@ -1608,7 +1623,7 @@
       [[%1 u.run] [&+u.run ~]]
     =/  v=bell  (res b.u.info.nomm k)
     =.  sites.gen  [[b.u.info.nomm k src.prod.s] sites.gen]
-    [[[%2 nomm.s nomm.f `[v k.u.info.nomm]] prod] gen]
+    [[[%2 nomm.s nomm.f `[v k.u.info.nomm e.u.info.nomm]] prod] gen]
   ::
       [%3 *]
     =^  [n=^nomm p=sock-anno]  gen  loop(nomm p.nomm)
@@ -1744,7 +1759,6 @@
 ::  vere jets +eval (jets/e/ska_ev.c), an exact port: the same product,
 ::  reads, registrations and steps, so a change here goes there too.
 ::
-+$  ev-val  $~([%k 0] $%([%k n=*] [%r a=@] [%c h=ev-val t=ev-val]))
 ::  .cal: the cores of the subject whose arms the run called (+code)
 ::
 +$  ev-st   [fel=@ud rid=cape cal=(set @) fas=(list [clue=sock core=sock]) faz=(set ^)]
@@ -1754,7 +1768,7 @@
 ::
 +$  ev-end
   $%  [%& pro=* rid=cape fas=(list [sock sock]) use=@ud]
-      [%p sok=sock src=spring rid=cape fas=(list [sock sock]) use=@ud]
+      [%p val=ev-val sok=sock src=spring rid=cape fas=(list [sock sock]) use=@ud]
       [%| use=@ud]
   ==
 ::  what a native jet call costs of the fuel of a try (vere's, the
@@ -1829,7 +1843,9 @@
       ::  may not read: what is known of it, and where the rest is from
       ::
       =/  rst=ev-st  +.r
-      [%p (sock-of -.r) (spring-of -.r) rid.rst fas.rst (sub fel fel.rst)]
+      :*  %p  -.r  (sock-of -.r)  (spring-of -.r)
+          rid.rst  fas.rst  (sub fel fel.rst)
+      ==
     =/  zst=ev-st  +.u.z
     [%& -.u.z rid.zst fas.zst (sub fel fel.zst)]
   ::  +go: .*(s f)
@@ -3092,6 +3108,9 @@
       =/  part=(unit sock-anno)
         ?.  ?=([~ %p *] ran)  ~
         `[sok.u.ran (compose:pi src.u.ran src.prod.s)]
+      =/  pval=(unit ev-val)
+        ?.  ?=([~ %p *] ran)  ~
+        `val.u.ran
       =?  parts.stats.st.gen  ?=(^ part)  +(parts.stats.st.gen)
       ::  Inline leaf formulas. Allows to analyze through formulas whose
       ::  products are gates, also speeds up analysis. Should be safe to comment
@@ -3101,6 +3120,8 @@
       =/  bat=cape
         ?~  b=(battery-of src.prod.s src.prod.f)  |
         (pat:ca & u.b)
+      ::  not a call +ev knows the product of: the call keeps it (.e)
+      ::
       ?:  &(?=(~ memo-key) !defer (inlineable fol-new))
         =.  want.gen  :(uni:ca want.gen (distribute & src.prod.f) bat)
         =^  inline  gen  fol-loop(fol fol-new, sub prod.s)
@@ -3164,7 +3185,7 @@
       =.  callees.gen  (~(put in callees.gen) seat id-there)
       :_  gen
       ^-  [nomm sock-anno ?]
-      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key]]
+      :-  [%2 nomm.s nomm.f `[[less-code.dat-there fol-new] memo-key pval]]
       :_  |
       ?^  part  u.part
       :-  prod.dat-there
@@ -6603,7 +6624,7 @@
 ::  The most registers a fork splits a noun into on entry for one branch
 ::  (+msg-need-ord)
 ::
-++  split-max  32
+++  split-max  6
 ::
 ++  need-to-ordered
   ~%  %need-to-ordered  ..ride  ~
