@@ -407,13 +407,13 @@ The excerpt is the recursive step of the function. The call returns the tag in s
                                sums off    sums on
 RD parser, wide slice          30.0 ms     30.5 ms
   cells consed                 940 k       566 k
-  consuming fetches            856 k       504 k
+  fetches                      2.64 M      1.85 M
 RD parser, ream of hoon.hoon   35.1 ms     35.8 ms
 nuck                           117 ms      136 ms
   cells allocated              1.92 M      2.73 M
 ```
 
-The measurement is negative. On the recursive descent parser, whose arms return an atom or a pair and whose callers test and take the result apart at once, 40% of the conses and 41% of the consuming fetches disappear and the time does not move. On the combinator parsers the time goes up by 15%, because the edge is passed on as an argument, the sum is consed at each such call, and those conses are no longer the free ones made in a cell that was just taken apart. The feature is in the library, switched off, and the full suite passes with it on.
+The measurement is negative. On the recursive descent parser, whose arms return an atom or a pair and whose callers test and take the result apart at once, 40% of the conses and 30% of the fetches disappear and the time does not move. On the combinator parsers the time goes up by 15%, because the edge is passed on as an argument, the sum is consed at each such call, and those conses are no longer the free ones made in a cell that was just taken apart. The feature is in the library, switched off, and the full suite passes with it on.
 
 Read together with sections 16 and 25, the result suggests that in a threaded interpreter the unit of cost is the op. Returning a pair or a sum in registers trades a cons and two fetches for moves between registers, drops of the registers that a path does not use and a branch on the tag, about one op for one, and an allocation that reuses a cell was already cheap. These transformations remove work that native code would do in registers for nothing, which is not the case here, and the gains that were measured, 2 to 6% for products, came from fetches and drops and not from allocation.
 
