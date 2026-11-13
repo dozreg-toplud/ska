@@ -2998,6 +2998,7 @@
       =cond
       cache=comp-cache               ::  compiled callees, their SCCs
       tst=(set @uvre)                ::  registers that are only tested (+tst-read)
+      mine=rets                      ::  the shape the function returns in
   ==
 ::
 +$  jets-comp-info  [need=need-ordered]
@@ -3638,6 +3639,27 @@
     %2  (form-pair made $(axe (mas axe), f h.f) t.f)
     %3  (form-pair made h.f $(axe (mas axe), f t.f))
   ==
+::  What a test tells each branch of the part of the subject it tested: a
+::  cell or an atom, or the atom it was found equal to.  The atom and the
+::  equality matter to sums only
+::
+++  form-test
+  |=  [=nomm sub=form]
+  ^-  [yes=form nay=form]
+  ?.  rets-known  [sub sub]
+  ?:  &(?=([%3 %0 @] nomm) !=(0 p.p.nomm))
+    :-  (form-know p.p.nomm sub &)
+    ?.  rets-sums  sub
+    (form-jab p.p.nomm sub |=(f=form ?:(?=(?(%one [%m *]) f) %a f)))
+  ?.  rets-sums  [sub sub]
+  =/  eq=(unit [axe=@ n=@])
+    ?:  ?=([%5 [%1 @] %0 @] nomm)  `[p.q.nomm p.p.nomm]
+    ?:  ?=([%5 [%0 @] %1 @] nomm)  `[p.p.nomm p.q.nomm]
+    ~
+  ?~  eq  [sub sub]
+  ?:  =(0 axe.u.eq)  [sub sub]
+  :_  sub
+  (form-jab axe.u.eq sub |=(f=form `form`[%k n.u.eq]))
 ::  form of the product of a formula on a subject of the form .sub; .loc
 ::  has the forms of the SCC so far, .ext the shapes of the functions
 ::  outside.  The form of the subject is refined along the way by what the
@@ -3686,24 +3708,7 @@
   ::
       [%6 *]
     =/  c  $(nomm p.nomm)
-    ::  what the test tells each branch of the part of the subject it
-    ::  tested: a cell or an atom, or the atom it was found equal to
-    ::
-    =/  [yes=form nay=form]
-      ?.  rets-known  [sub.c sub.c]
-      ?:  &(?=([%3 %0 @] p.nomm) !=(0 p.p.p.nomm))
-        :-  (form-know p.p.p.nomm sub.c &)
-        %^  form-jab  p.p.p.nomm  sub.c
-        |=(f=form ?:(?=(?(%one [%m *]) f) %a f))
-      =/  eq=(unit [axe=@ n=@])
-        ?:  ?=([%5 [%1 @] %0 @] p.nomm)  `[p.q.p.nomm p.p.p.nomm]
-        ?:  ?=([%5 [%0 @] %1 @] p.nomm)  `[p.p.p.nomm p.q.p.nomm]
-        ~
-      ?~  eq  [sub.c sub.c]
-      ?:  =(0 axe.u.eq)  [sub.c sub.c]
-      :_  sub.c
-      (form-jab axe.u.eq sub.c |=(f=form `form`[%k n.u.eq]))
-    ::
+    =/  [yes=form nay=form]  (form-test p.nomm sub.c)
     =/  y  $(nomm q.nomm, sub yes)
     =/  n  $(nomm r.nomm, sub nay)
     ?:  ?=(%top pro.y)  n
@@ -3892,6 +3897,7 @@
     ::
     =|  gen=line-short
     =.  cache.gen  cache
+    =.  mine.gen   (~(got by rets.cache) b)
     ::  Baking: the leaves of the shape inside what the bell knows of the
     ::  subject are immediates loaded in the prologue, not arguments: .bak
     ::  has the shape of the arguments and the registers to load, .ned-final
@@ -4380,7 +4386,7 @@
           ==
       ::
       =^  r  gen  re
-      =.  tst.gen  (~(put in tst.gen) r)
+      =?  tst.gen  rets-sums  (~(put in tst.gen) r)
       =^  o  gen  (emit ~ ~ clq+[r [z o]:goal])
       $(nomm p.nomm, goal [%next (lazy-from-need this+r) ~ o])
     ::
@@ -4439,8 +4445,8 @@
         ==
       ::  a noun compared with an atom is only tested
       ::
-      =?  tst.gen  ?=([%1 @] p.nomm)  (~(put in tst.gen) r-q)
-      =?  tst.gen  ?=([%1 @] q.nomm)  (~(put in tst.gen) r-p)
+      =?  tst.gen  &(rets-sums ?=([%1 @] p.nomm))  (~(put in tst.gen) r-q)
+      =?  tst.gen  &(rets-sums ?=([%1 @] q.nomm))  (~(put in tst.gen) r-p)
       =^  nex-q  gen
         $(nomm q.nomm, goal [%next (lazy-from-need this+r-q) ~ o])
       ::
@@ -4705,9 +4711,7 @@
   ++  rets-mine
     |=  mono=?
     ^-  rets
-    ?:  mono  ~
-    ~|  %rets-missing-mine
-    (~(got by rets.cache.gen) b)
+    ?:(mono ~ mine.gen)
   ::  A memoized call produces one noun
   ::
   ++  callee-rets
