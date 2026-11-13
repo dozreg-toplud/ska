@@ -3208,18 +3208,24 @@
     (~(rep in s) |=([m=bell acc=_acc] (~(put by acc) m s)))
   ::
   [(~(got by sccs) b) sccs]
-::  Products in parts.  A function whose product is, on every path that
-::  returns, a pair it makes itself (a cons, a constant, an edit, the product
-::  of a callee that returns in parts) returns the halves of the pair in
-::  registers instead of the cell, and so on into the halves: the cell is
-::  made only where a caller wants it whole.  The shape is found here, per
-::  SCC, before the functions are compiled against it: the meet of the forms
-::  of the returning paths, a fixed point from %top for the members.
+::  Products in parts.  A function whose product is a pair on every path
+::  that returns, and a pair it makes itself on one of them at least (a
+::  cons, an edit, the product of a callee that returns in parts), returns
+::  the halves of the pair in registers instead of the cell, and so on into
+::  the halves: the cell is made only where a caller wants it whole.  The
+::  shape is found here, per SCC, before the functions are compiled against
+::  it: the meet of the forms of the returning paths, a fixed point from
+::  %top for the members.
 ::
-::  A form never claims more than the function makes: a part of the
-::  function's own subject is %one whatever is known of it.  A form that
-::  claims less than it could costs speed only, since a call site receives
-::  the shape of its callee, not the form of the call.
+::  On a path that does not make the pair, the product must still be known
+::  to be one, to be split without a check that could fail: a constant, or
+::  a noun the function has fetched into before (%n).  A pair that no path
+::  makes is returned whole: splitting it would only make the callers that
+::  want it cons it again (measured on +ream of hoon.hoon: a fifth more
+::  cells allocated).
+::
+::  A form that claims less than it could costs speed only, since a call
+::  site receives the shape of its callee, not the form of the call.
 ::
 ::  A function with a driver returns one noun, as the driver does.  So does a
 ::  memoized call (the interpreter conses for it), and a function of its
