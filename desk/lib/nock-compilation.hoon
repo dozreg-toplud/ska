@@ -1703,13 +1703,15 @@
   ^-  [(map bell [=nomm calls=(set bell)]) (jug bell bell)]
   =*  site  ,[b=bell k=sock src=spring]
   ::  an existing variant of a code bell fit for a subject: the one that
-  ::  knows the most.  The code bell itself if the subject does not even
-  ::  provide the code: the analysis found that call, not us
+  ::  knows the most.  The subject provides the callee's code: the caller's
+  ::  bell has what the callee's code requirement comes from in the
+  ::  caller's subject (the analysis put it there), and +know computes the
+  ::  rest again, as the analysis did
   ::
   =/  pick
     |=  [c=bell k=sock]
     ^-  (unit bell)
-    ?.  (huge:so less.c k)  `c
+    ?>  (huge:so less.c k)
     %-  ~(rep in (~(get ju vars) c))
     |=  [v=bell best=(unit bell)]
     ?.  (huge:so less.v k)  best
