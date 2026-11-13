@@ -1359,6 +1359,17 @@
   =/  [g=callgraph *]
     (ska-callgraph [bus fol] memo.lon [root core batt arms ~]:jets.lon)
   (prune-callgraph g [bus fol])
+::  EXPERIMENT (combinator jets): the labels of the registered cores whose
+::  arms get a ring also when the bell is more specific than the template; a
+::  %fun gate goes by the label of its parent
+::
+++  comb-forced  `(list @tas)`~
+++  comb-force
+  |=  pax=path
+  ^-  ?
+  ?~  pax  |
+  =/  lab=@tas  ?:(&(=(%fun i.pax) ?=(^ t.pax)) i.t.pax i.pax)
+  (lien comb-forced |=(a=@tas =(a lab)))
 ::  Match a bell against registered cores: look for its formula in the battery
 ::  of a core template that its subject fits. Produces the ring of the arm.
 ::
@@ -1392,7 +1403,14 @@
     template-loop(templates r.templates)
   ::
   =/  template=sock  n.templates
-  ?.  (huge:so less.b template)  ~
+  ::  EXPERIMENT (combinator jets): for the cores of +comb-forced, also a
+  ::  bell that knows more than the template: a combinator specialized on
+  ::  the rule in its sample
+  ::
+  ?.  ?|  (huge:so less.b template)
+          &((comb-force p.n.core) (huge:so template less.b))
+      ==
+    ~
   =/  template-fol=sock  (hed:so template)
   =/  axis=@  2
   |-  ^-  (unit @)
