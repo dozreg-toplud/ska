@@ -7,12 +7,12 @@ The work of this day aimed at making compiled Nock (u3nc) faster than the byteco
 ```
                      start of the day         end of the day
                      u3n       u3nc           u3n       u3nc      ratio
-nuck (20k literals)  525 ms    210 ms         542 ms    160 ms    3.39
-ream hoon.hoon       1010 ms   1410 ms        1021 ms   372 ms    2.75
-mint hoon.hoon       9900 ms   3930 ms        9769 ms   3208 ms   3.05
+nuck (20k literals)  530 ms    182 ms         542 ms    160 ms    3.39
+ream hoon.hoon       1005 ms   1415 ms        1021 ms   372 ms    2.75
+mint hoon.hoon       9886 ms   3845 ms        9769 ms   3208 ms   3.05
 ```
 
-The parser was slower compiled than interpreted in the morning and is 2.75 times faster in the evening. Three changes account for the difference, in the order of their size: a change of six lines in `+stir` of hoon.hoon (section 3), a cache for the entry programs of indirect calls (section 4), and a binary search in place of the linear chain of a `?-` (section 9). The first run of each benchmark, which includes the analysis and the compilation, did not change materially (3.9 s, 36 s and 44 s).
+The ratios at the start of the day were 2.91, 0.71 and 2.57. The parser was slower compiled than interpreted in the morning and is 2.75 times faster in the evening. Three changes account for the difference, in the order of their size: a change of six lines in `+stir` of hoon.hoon (section 3), a cache for the entry programs of indirect calls (section 4), and a binary search in place of the linear chain of a `?-` (section 9). The first run of each benchmark, which includes the analysis and the compilation, did not change materially (3.9 s, 36 s and 44 s).
 
 ## 2. Tooling
 
