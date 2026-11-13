@@ -315,7 +315,20 @@ u3r_sing calls             6.9 M, 50.7 M
 cells allocated            76.5 M, 120.3 M
 ```
 
-The explicit scheme is 1.7 times slower under u3n and 1.9 times under u3nc, and the compiler does the same amount of compiling in both schemes, the bodies run per arm being equal within a few percent, with `+nest` running fewer under the finer rule of the branch. The difference is the container. The caches are `by` maps, which are treaps ordered by mug, the one of `+nest` holds about 327 thousand entries, and a lookup therefore walks some thirty nodes and their keys, about 1.1 microseconds against a quarter of that for a memo jet. A fast path for mugs that are already cached changed nothing, which suggests that the cost is the memory traffic of the walk and not the arithmetic. The hypothesis that u3nc would gain more from ordinary compiled code than from jets called by subject was half right, since the threaded code costs u3nc 0.2 s where it costs u3n 3.9 s, but the maps are the same C in both and dominate. The same agent is now trying drivers that mutate a uniquely owned map in place, a container keyed by the mug, cheaper sets for the tests, and a cache kept across the calls of the facade.
+The explicit scheme is 1.7 times slower under u3n and 1.9 times under u3nc, and the compiler does the same amount of compiling in both schemes, the bodies run per arm being equal within a few percent, with `+nest` running fewer under the finer rule of the branch. The difference is the container. The caches are `by` maps, which are treaps ordered by mug, the one of `+nest` holds about 327 thousand entries, and a lookup therefore walks some thirty nodes and their keys, about 1.1 microseconds against a quarter of that for a memo jet. A fast path for mugs that are already cached changed nothing, which suggests that the cost is the memory traffic of the walk and not the arithmetic. The hypothesis that u3nc would gain more from ordinary compiled code than from jets called by subject was half right, since the threaded code costs u3nc 0.2 s where it costs u3n 3.9 s, but the maps are the same C in both and dominate. The fixes that the diagnosis suggested were then tried in turn, at the user's request.
+
+```
+mint of hoon.hoon                          u3nc      u3n
+memo jets                                  2.33 s    7.8 s
+explicit caches, as on the branch          4.42 s    13.5 s
+transferring put:by and put:in             4.31 s    13.2 s
+the cache taken out of the state first     4.09 s    13.1 s
+a trie on the bits of the mug, with jets   3.57 s    12.6 s
+uni:in by cutting                          3.05 s    11.9 s
+the facade's mint under ~+                 2.85 s    11.6 s
+```
+
+Each row adds to the one above, and the products are the same at every step. A driver that takes ownership of the map edits the nodes on the path in place where the root and each node below it are referenced once on the current road, and copies from the first shared node on. In the kernel as written only 17% of the puts arrived with such a root, because the compiled code borrows the cache while the state still holds it, and taking the cache out of the state before the put brings that to 74%. The container that paid is a binary trie on the bits of the key's mug, in which no key is compared on the way down, and it pays only with jets. With the caches cheap, the union of the sets of tests became the largest allocator, 39.6 of 106 million cells, and a union that returns every subtree it does not change as itself, which is the same noun since a treap has one shape per set, removes nine tenths of that. Memoizing the facade's call lets the runtime drop the caches with the road. The explicit scheme is then 1.23 times the memo jets under u3nc and 1.47 times under u3n, where the remainder is the interpretation of the threaded code. Four fifths of the puts still meet a node with a second holder below the root, which was located to the state tuple and not found. The work is on `agent/nc-memo-fast` in vere and `agent/hoon-memo-fast` in urbit, and the union and the put drivers are separable from the rest.
 
 ## 22. The recursive descent parser for whole files
 
