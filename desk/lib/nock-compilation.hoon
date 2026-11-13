@@ -2817,12 +2817,14 @@
 ::    %one: a noun
 ::    %k:   a constant
 ::    %c:   a pair made by the function or returned in parts by a callee
+::    %n:   a pair that exists already: a noun the function fetched into
 ::
 +$  form
   $~  %one
   $@  ?(%top %one)
   $%  [%k n=*]
       [%c h=form t=form]
+      [%n h=form t=form]
   ==
 ::  Lazy data requirement, with needs of Nock 6 forks and Nock 11 crash relo-
 ::  cation boundaries.
@@ -3227,12 +3229,18 @@
 ++  form-depth  4   ::  depth of the forms followed
 ++  rets-known  &   ::  nouns the function fetched into are pairs too
 ::
+++  form-pair
+  |=  [made=? h=form t=form]
+  ^-  form
+  ?:(made [%c h t] [%n h t])
+::
 ++  form-half
   |=  f=form
   ^-  (unit [p=form q=form])
   ?@  f  ~
   ?-  -.f
     %c  `[h.f t.f]
+    %n  `[h.f t.f]
     %k  ?@(n.f ~ `[[%k -.n.f] [%k +.n.f]])
   ==
 ::
@@ -3249,7 +3257,10 @@
   =/  hb  (form-half b)
   ?~  ha  %one
   ?~  hb  %one
-  :+  %c
+  ::  made on one path at least: worth returning in parts
+  ::
+  %^    form-pair
+      |(?=([%c *] a) ?=([%c *] b))
     $(a p.u.ha, b p.u.hb, d (dec d))
   $(a q.u.ha, b q.u.hb, d (dec d))
 ::
@@ -3285,13 +3296,13 @@
   ?@  f  f
   ?:  ?=(%k -.f)  f
   ?:  =(0 d)  %one
-  [%c $(f h.f, d (dec d)) $(f t.f, d (dec d))]
+  (form-pair ?=(%c -.f) $(f h.f, d (dec d)) $(f t.f, d (dec d)))
 ::
 ++  form-rets
   |=  f=form
   ^-  rets
   ?@  f  ~
-  ?:  ?=(%k -.f)  ~
+  ?.  ?=(%c -.f)  ~
   [$(f h.f) $(f t.f)]
 ::
 ++  rets-form
@@ -3320,12 +3331,12 @@
   ?:  ?=(%top f)  %top
   ?:  ?=([%k *] f)  f
   ?:  =(1 axe)
-    ?:(&(cel ?=(%one f)) [%c %one %one] f)
-  =/  h=[p=form q=form]
-    ?:(?=(%one f) [%one %one] [h t]:f)
+    ?:(&(cel ?=(%one f)) [%n %one %one] f)
+  =/  h=[made=? p=form q=form]
+    ?:(?=(%one f) [| %one %one] [?=(%c -.f) h.f t.f])
   ?-  (cap axe)
-    %2  [%c $(axe (mas axe), f p.h) q.h]
-    %3  [%c p.h $(axe (mas axe), f q.h)]
+    %2  (form-pair made.h $(axe (mas axe), f p.h) q.h)
+    %3  (form-pair made.h p.h $(axe (mas axe), f q.h))
   ==
 ::  form of the product of a formula on a subject of the form .sub; .loc
 ::  has the forms of the SCC so far, .ext the shapes of the functions
