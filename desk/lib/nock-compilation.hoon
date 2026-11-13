@@ -735,6 +735,8 @@
       done=memo               ::  memoization of finished functions
       order=(map identity @uxsite)  ::  DFS numbers of the functions in progress
       stk=(list identity)     ::  functions in progress, latest first
+      $=  fam                 ::  the same by formula (+fam-push)
+      (map ^ (list [id=identity sig=@]))
       next=@uxsite            ::  next DFS number
       moved=(set identity)    ::  functions whose product changed already
       tick=@ud                ::  counts the runs
@@ -846,6 +848,59 @@
   ^-  @
   ?@  c  1
   ~+((add $(c -.c) $(c +.c)))
+::  +he-sig: a set of bits for a sock, one per leaf of its cape, by the mug
+::  of the data under the leaf.  +he-sock maps every leaf of smol to an
+::  equal leaf of big (a leaf embeds only in an equal one), so smol embeds
+::  in big only if its bits are among the bits of big: a test of two atoms
+::  (+recursive-call) that spares most walks of +he-sock, which compares
+::  the socks node by node, a millisecond for the subject of a small
+::  parser and tens of them for one of +vast.  With 4096 bits, the test
+::  rejects all but a few pairs in a hundred: a subject has that many
+::  leaves, but few of them are different nouns
+::
+++  he-sig
+  ~%  %he-sig  ..ride  ~
+  |=  s=sock
+  ^-  @
+  ?@  s  0
+  (he-sig-in cape.s data.s)
+::  memoized by the node: the cape of a parser's subject can be a tree of
+::  millions of leaves that shares all but some thousands of its nodes
+::
+++  he-sig-in
+  |=  [c=cape d=*]
+  ^-  @
+  ?@  c  ?.(c 1 (bex (end [0 12] (mug d))))
+  ?@  d  1
+  ~+
+  (con $(c -.c, d -.d) $(c +.c, d +.d))
+::  The functions in progress by formula (.fam of the state), latest
+::  first, as +recursive-call wants them, each with its +he-sig once the
+::  formula has .he-threshold of them (0 before that)
+::
+++  fam-push
+  |=  [fam=(map ^ (list [id=identity sig=@])) id=identity]
+  ^+  fam
+  =/  l=(list [id=identity sig=@])  (~(gut by fam) fol.id ~)
+  =/  n=@  +((lent l))
+  %+  ~(put by fam)  fol.id
+  ?:  (lth n he-threshold)  [[id 0] l]
+  :-  [id (he-sig more.id)]
+  ?.  =(n he-threshold)  l
+  %+  turn  l
+  |=  [i=identity s=@]
+  [i ?.(=(0 s) s (he-sig more.i))]
+::
+++  fam-drop
+  |=  [fam=(map ^ (list [id=identity sig=@])) dead=(list identity)]
+  ^+  fam
+  ?~  dead  fam
+  =/  l=(list [id=identity sig=@])
+    (skip (~(gut by fam) fol.i.dead ~) |=([i=identity @] =(i i.dead)))
+  %=  $
+    dead  t.dead
+    fam   ?~(l (~(del by fam) fol.i.dead) (~(put by fam) fol.i.dead l))
+  ==
 ::  Most specific generalization of two socks. Disagreeing parts are replaced
 ::  with an unknown element |+~. Note that this has different behavior and
 ::  intent compared to +msg-ca.
@@ -880,6 +935,13 @@
 ::  has infinitely many functions with one formula (the callable formulas
 ::  are finitely many), so past the threshold HE applies to it as before.
 ::
+::  A recursive call is looked for first, among all the functions in
+::  progress with the formula (.kin, kept by formula in the state: a
+::  grammar has thousands in progress, some hundreds with one formula, the
+::  loop of +stew or the gate of a combinator), and an embedding only when
+::  none fits: a recursive call is exact where an embedding generalizes,
+::  and the embedding is the expensive test.
+::
 ::  Chains before HE firing are theoretically finite but could be V A S T (see
 ::  TREE(3) to get the sense of scale); however in testing I could not construct
 ::  an example where a chain of functions would grow faster than linearly with
@@ -890,24 +952,31 @@
 ::
 ++  recursive-call
   ~%  %recursive-call  ..ride  ~
-  |=  [id-kid=identity stk=(list identity) g=callgraph]
-  ^-  (unit [?(%rec %he) identity])
-  ::  functions in progress with the formula of id-kid
+  ::  kin: the functions in progress with the formula of id-kid
   ::
-  =/  same=@  (lent (skim stk |=(id=identity =(fol.id-kid fol.id))))
-  =/  he-on=?  (gte same he-threshold)
+  |=  [id-kid=identity kin=(list [id=identity sig=@]) g=callgraph]
+  ^-  (unit [?(%rec %he) identity])
+  =/  rec=(unit identity)
+    =/  kin  kin
+    |-  ^-  (unit identity)
+    ?~  kin  ~
+    =/  d=datum  (git-g g id.i.kin)
+    ?:  ?&  (huge:so less-code.d more.id-kid)
+            %+  huge:so  (app:ca indi.d more.id-kid)
+            (app:ca indi.d more.id.i.kin)
+        ==
+      `id.i.kin
+    $(kin t.kin)
+  ?^  rec  `[%rec u.rec]
+  ?.  (gte (lent kin) he-threshold)  ~
+  =/  sig=@  (he-sig more.id-kid)
   |-  ^-  (unit [?(%rec %he) identity])
-  ?~  stk  ~
-  ?.  =(fol.id-kid fol.i.stk)  $(stk t.stk)
-  =/  d=datum  (git-g g i.stk)
-  ?:  ?&  (huge:so less-code.d more.id-kid)
-          %+  huge:so  (app:ca indi.d more.id-kid)
-          (app:ca indi.d more.i.stk)
+  ?~  kin  ~
+  ?:  ?&  =(sig.i.kin (dis sig.i.kin sig))
+          (he-sock more.id-kid more.id.i.kin)
       ==
-    `[%rec i.stk]
-  ?:  &(he-on (he-sock more.id-kid more.i.stk))
-    `[%he [(msg-sock more.id-kid more.i.stk) fol.id-kid]]
-  $(stk t.stk)
+    `[%he [(msg-sock more.id-kid more.id.i.kin) fol.id-kid]]
+  $(kin t.kin)
 ::  Patch the product of the memoized computation with the new subject
 ::
 ++  patch-prod
@@ -2753,6 +2822,7 @@
         next   +(index)
         order  (~(put by order.st) id index)
         stk    [id stk.st]
+        fam    (fam-push fam.st id)
         g      (~(put by g.st) id *datum)
       ==
     ::
@@ -2885,6 +2955,7 @@
     ?:  =(~ dead)  st
     =.  culled.stats.st  (add culled.stats.st ~(wyt in dead))
     =.  stk.st  (skip stk.st ~(has in dead))
+    =.  fam.st  (fam-drop fam.st ~(tap in dead))
     =.  moved.st  (~(dif in moved.st) dead)
     %-  ~(rep in dead)
     |=  [i=identity =_st]
@@ -2904,6 +2975,7 @@
     ::
     =.  order.st  (~(del by order.st) top)
     =.  ticks.st  (~(del by ticks.st) top)
+    =.  fam.st    (fam-drop fam.st ~[top])
     ::  a finished function: a void product becomes unknown
     ::
     =/  d=datum   (git-g g.st top)
@@ -3152,7 +3224,7 @@
         ::  used where the subjects agree. Or a call in a chain of growing
         ::  subjects, generalized
         ::
-        ?^  par=(recursive-call id-there stk.st.gen g.st.gen)
+        ?^  par=(recursive-call id-there (~(gut by fam.st.gen) fol-new ~) g.st.gen)
           ?-    -.u.par
               %he  resolve(id-there +.u.par)
               %rec
