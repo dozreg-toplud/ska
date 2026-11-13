@@ -766,6 +766,10 @@
 ::  formula -> less-code -> entry
 ::
 +$  memo  (map ^ (map sock [id=identity =datum]))
+::  the products +know made of values +ev found: by the value, the sock
+::  of the callee's subject and its provenance
+::
++$  know-memo  (map [val=* k=sock src=spring] [=sock src=spring])
 +$  sock-anno  [=sock src=spring]
 +$  ring  [=path axe=@]
 +$  code-entry  [=nomm pure=? total=?]
@@ -1603,12 +1607,14 @@
           sub=sock
           dat=$-(bell (unit datum))
           res=$-([bell sock] bell)
+          par=know-memo
       ==
   ^-  $:  nomm=^nomm
           used=cape
           sites=(list [b=bell k=sock src=spring])
+          par=know-memo
       ==
-  =/  gen  [used=`cape`| sites=*(list [b=bell k=sock src=spring])]
+  =/  gen  [used=`cape`| sites=*(list [b=bell k=sock src=spring]) par=par]
   =/  sub=sock-anno  [sub 1]
   =/  fold=?  !?=(%off bake-mode)
   ::  closed calls are folded by the analysis now (+ev), on code only:
@@ -1621,7 +1627,7 @@
   ::
   =*  hint-free  ,?(%spot %mean %memo %fast)
   =<  =^  out=[nomm=^nomm prod=sock-anno]  gen  $
-      [nomm.out used.gen sites.gen]
+      [nomm.out used.gen sites.gen par.gen]
   |.  ^-  [[nomm=^nomm prod=sock-anno] _gen]
   =*  loop  $
   =*  dunno  *sock-anno
@@ -1657,14 +1663,25 @@
     ?~  info.nomm  [[[%2 nomm.s nomm.f ~] dunno] gen]
     =/  k=sock  sock.prod.s
     =/  d=(unit datum)  (dat b.u.info.nomm)
-    =/  prod=sock-anno
+    =^  prod=sock-anno  par.gen
       ::  what +ev found of the product, read on what this bell knows of
-      ::  the callee's subject
+      ::  the callee's subject.  Kept by the value and the subject
+      ::  (.par): the value of a table of rules has a node per cons of
+      ::  every closure in it, the same function is evaluated under
+      ::  several bakes, and a product made again is a noun equal to
+      ::  the first and not the same, which every memo lookup with it
+      ::  then compares whole
       ::
       ?^  e.u.info.nomm
+        =/  val=ev-val  u.e.u.info.nomm
+        =/  key  [val k src.prod.s]
+        ?^  hit=(~(get by par.gen) key)  [u.hit par.gen]
         =/  eve  ~(. ev k *regs ~ | ~)
-        :-  (sock-of:eve u.e.u.info.nomm)
-        (compose:pi (spring-of:eve u.e.u.info.nomm) src.prod.s)
+        =/  pro=sock-anno
+          :-  (sock-of:eve val)
+          (compose:pi (spring-of:eve val) src.prod.s)
+        [pro (~(put by par.gen) key pro)]
+      :_  par.gen
       ?~  d  dunno
       =/  p  (patch-prod [prod map]:u.d k)
       [sock.p (compose:pi src.p src.prod.s)]
@@ -2059,6 +2076,7 @@
   ::  to the subject
   ::
   ++  sock-of
+    ~/  %sock-of
     |=  v=ev-val
     ^-  sock
     ?-  -.v
@@ -2070,6 +2088,7 @@
   ::  +spring-of: where v is from in the subject
   ::
   ++  spring-of
+    ~/  %spring-of
     |=  v=ev-val
     ^-  spring
     ?-  -.v
@@ -2342,6 +2361,7 @@
           out=(map bell (set bell))  ::  callees whose variant it awaits
           inn=(map bell (map bell (list sock)))  ::  callee -> caller -> known
           evals=@ud
+          par=know-memo              ::  products of values (+know)
       ==
   ::
   =.  bak.st  (~(put by bak.st) root less.root)
@@ -2365,20 +2385,29 @@
       ?^  v=(pick c k)  u.v
       [(~(got by bak.st) c) fol.c]
     ::
+    =<  [out vars]
     %-  ~(rep by bak.st)
-    |=  [[t=bell s=sock] out=(map bell [=nomm calls=(set bell)]) =_vars]
-    =/  [=nomm * sites=(list site)]  (know nomm:(need (dat t)) s dat res)
+    |=  $:  [t=bell s=sock]
+            out=(map bell [=nomm calls=(set bell)])
+            =_vars
+            par=_par.st
+        ==
+    =/  [=nomm * sites=(list site) par=know-memo]
+      (know nomm:(need (dat t)) s dat res par)
     =/  v=bell  [s fol.t]
-    :-  (~(put by out) v [nomm (silt (turn sites |=(site (res b k))))])
-    (~(put ju vars) t v)
+    :+  (~(put by out) v [nomm (silt (turn sites |=(site (res b k))))])
+      (~(put ju vars) t v)
+    par
   ::
   =/  cur=bell  i.q
   =/  rest=(list bell)  t.q
   =.  qs  (~(del in qs) cur)
   ::  evaluate .cur under its bake
   ::
-  =/  sites=(list site)
-    sites:(know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc)
+  =^  sites=(list site)  par.st
+    =/  [* * sites=(list site) par=know-memo]
+      (know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc par.st)
+    [sites par]
   ::
   =.  evals.st  +(evals.st)
   ::  its sites: what each callee waiting for a variant of this poke learns
