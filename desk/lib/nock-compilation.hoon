@@ -1675,6 +1675,7 @@
       ?^  e.u.info.nomm
         =/  val=ev-val  u.e.u.info.nomm
         =/  key  [val k src.prod.s]
+        =+  (mug key)
         ?^  hit=(~(get by par.gen) key)  [u.hit par.gen]
         =/  eve  ~(. ev k *regs ~ | ~)
         =/  pro=sock-anno
@@ -3235,6 +3236,14 @@
       ^-  [[nomm sock-anno ?] _gen]
       =^  [id-there=identity dat-there=datum]  gen
         =/  id-there=identity  [sock.prod.s fol-new]
+        ::  the mug first: the maps and sets of the analysis are keyed by
+        ::  identities, a lookup compares the key with each node on its
+        ::  way before it orders them by mug, and two subjects of one
+        ::  formula can be equal for a hundred thousand cells that are
+        ::  not the same nouns before they differ; with the mugs in
+        ::  place the comparison of unequal keys stops at once
+        ::
+        =+  (mug id-there)
         |-  ^-  [[identity datum] _gen]
         =*  resolve  $
         ?^  d=(~(get by g.st.gen) id-there)
