@@ -3713,9 +3713,12 @@
     =/  n  $(nomm r.nomm, sub nay)
     ?:  ?=(%top pro.y)  n
     ?:  ?=(%top pro.n)  y
-    :-  (form-meet pro.y pro.n form-depth)
-    ?:  =(sub.y sub.n)  sub.y
-    (form-meet sub.y sub.n 64)
+    ::  past the branches the subject is known as it was before them: what
+    ::  both branches fetched is not looked for, a meet of two forms of the
+    ::  subject at every branch being most of the cost of this pass on the
+    ::  large arms of the compiler
+    ::
+    [(form-meet pro.y pro.n form-depth) sub.c]
   ::
       [%7 *]
     =/  a  $(nomm p.nomm)
