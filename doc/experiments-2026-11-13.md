@@ -190,3 +190,96 @@ The cost was located with synthetic grammars, which `desk/gen-syn/gen.py` genera
 Everything is on local branches and nothing is pushed. In vere, `dozreg/nc-x` (worktree `~/work/ska-scratch/wt/vere-x`) has the harness, the entry cache, the `LTI` op and the regenerated pills. In the ska repository, `dozreg/x-static` has the baking changes, `+switch-chains`, the limit of section 13, the desk's hoon.hoon and this document, `dozreg/x-inline` the inliner, `dozreg/x-p2` the two-pass prototype and `dozreg/x-prov` the rule of section 14. In urbit, `dozreg/ska-stir` has the change of `+stir`. The full suite passes on the combination with reference counts checked after every run (279 checks).
 
 Three decisions are open. The first is whether the rule of section 14 is worth the work on the cost of the analysis, for which the evidence is a gain of 10 to 35% on parsers now, a ceiling of four to ten times from section 7 that also requires the closures to stop being unpacked, and a first run that does not yet scale to `vast`. The second is whether returns in registers for sums are worth their convention given an estimate under ten percent on the compiler, with the parsers gaining more only after their closures are resolved. The third is the smaller engineering left in the interpreter, of which jump threading for the inliner is the visible item.
+
+## 16. Products returned in parts
+
+A function of the compiler's output returned one noun in one register, so a callee that ended in a cons allocated a cell that its caller, more often than not, took apart again. The experiment gives a function a return shape, i.e. a tree whose leaves are registers and whose inner nodes are pairs that are never made, and lets a direct caller receive the leaves. The shape of a function is found before the function is compiled, per strongly connected component of the call graph, as the meet over the returning paths of the form of the product on each path, where a form says at each position whether the product is a pair the function makes there (a cons, an edit, the product of a callee that itself returns in parts), a pair that exists already, a constant, or an opaque noun. In the interpreter the first leaf travels as the product did, and the others go through a small array that the callee fills with `RTS` ops before its return (`DOX`) and the caller empties with `RTL` ops right after the call, which leaves the register allocator untouched. Where the caller takes one noun, which is the case for C, for a memoized call and for a function entered with its whole subject, `DOX` conses the leaves by the shape it carries, therefore a shaped function can be called from anywhere.
+
+```
+|=  b=@  ^-  [@ @]
+?:  =(b 0)  [1 2]
+=/  r  $(b (dec b))
+[+.r (add -.r +.r)]
+
+before                         after
+ 0: BRZ  0!f @8                 0: BRZ  0!f @15
+ 3: IML  #0 -> 0                3: IMM  2 -> 0
+ 6: DON  0                      6: IMM  1 -> 1
+ 8: DEC  0! -> 0                9: RTS  #1 0!
+11: CAL  #0                    12: DOX  #0 1
+13: CEL  0                     15: DEC  0! -> 1
+15: HED  0 -> 1                18: CAL  #0
+18: TAR  0! -> 0               20: RTL  #1 -> 0
+21: ADD  1! 0 -> 1             23: ADD  1! 0 -> 1
+25: COR  0! 1! -> 1            27: RTS  #1 1!
+29: DON  1                     30: DOX  #0 0
+```
+
+On the left the recursive call returns a cell, which the caller checks, fetches from twice and reuses for its own cons, and on the right both halves arrive in registers, so that twenty activations allocate no cell where they allocated twenty. The shape of this function is a pair of two leaves because both returning paths make a pair, the constant `[1 2]` counting as one whose halves are immediates. The base case therefore loads two immediates in place of one literal, which is the price a constant pays for the agreement of all the paths.
+
+Three rules for the forms were measured, and they differ in what they accept on a path that does not make the pair. Under the first rule a path had to make it, and no function of the parsers qualified, because a rule of the parser returns on failure the edge it received from its callee, `?~ q.vex vex ...`, and that edge comes from a jet or from an indirect call. Under the second rule a noun that the function had fetched into, and that is therefore known to be a cell, counted as well, and the parser of hoon.hoon then allocated a fifth more cells, since functions that only pass a pair through split it and their callers consed it again. The third rule, which is the one kept, requires the pair to be made on one returning path at least and to be known to be a cell on the others.
+
+```
+                    main           third rule
+nuck                136-141 ms     128-131 ms
+ream of hoon.hoon   342-347 ms     334-336 ms
+mint of hoon.hoon   3112-3266 ms   3065-3158 ms
+ream: cells consed  5.99 M         5.05 M
+ream: of them new   3.67 M         3.62 M
+ream: fetches       40.3 M         36.0 M
+```
+
+The gain is six percent on `+nuck`, three on `+ream` and about two on `+mint`, measured side by side on a loaded machine, and the counters explain why it is not more. The conses that disappeared were mostly ones the interpreter already made in place, in the cell of a noun the same function had just taken apart (section 9), so the number of cells actually allocated hardly moved, and the time went down only by the fetches and drops saved less the `RTS` and `RTL` ops added. No further optimization followed from the shapes by themselves, i.e. there was no cascade, and three reasons can be named. Firstly, the product of a parser rule is a pair whose second half is a unit, which is a sum and not a product, and the unit and the pair under it are still consed and taken apart on every call. Secondly, the jets at the leaves of a parser hand over their edges as nouns. Thirdly, a branch on a returned noun is compiled before the callee's paths are known, so a caller cannot yet jump straight from the callee's path that made a `~` to its own code for `~`.
+
+A version that would cascade is therefore a larger design than this one, and its parts can be listed in the order they depend on each other. A sum needs a tag register and the registers of its cell case, the callee filling them per returning path, which the compiler can do since each path has its own return block. The caller then needs its test of the tag joined with the test the source code performs on the noun, which is jump threading over the blocks of the intermediate code, the same pass the inliner of section 11 was found to need. Finally the conversion between a noun and its parts has to be avoided at jets, which means array drivers that return parts. The work is on `dozreg/x-rets` in the ska repository and `dozreg/nc-rets` in vere, and the full suite passes on the pair.
+
+## 17. What `hc` does not do
+
+`hc` is a compiler for Hoon written in C, and on `(ride %noun hoon.hoon)` it takes 357 ms where u3nc takes 3.51 s and u3n 11.2 s, with the same type and the same formula produced by all three. The comparison was made by an agent that instrumented copies of both programs, and its files are in `~/work/ska-scratch/hc-cmp`. `hc` is not an interpreter of the Hoon compiler but a direct port of `+ut` and of the parser to C, in which a noun is a 32 bit handle, every cell is interned in one table at the moment it is consed, nothing is freed while a file is compiled, and the results of `+fond` are C structures instead of nested units.
+
+```
+                  hc        u3nc      u3n
+parse             7.0 ms    334 ms    1026 ms
+mint              343 ms    3041 ms   9867 ms
+mint: cells       13.1 M consed, 1.8 M new   96.0 M allocated
+mint: mugs        0.44 M    12.0 M
+mint: equality    by handle 8.4 M walks, 28.7 M pairs
+```
+
+The largest single difference is not in the kind of work but in a limit. The transient memoization cache of the runtime holds 50,000 entries, `+mint` of hoon.hoon makes 575,649 saves, and 86% of them are evicted and computed again. With a limit of a million entries (`U3NC_HAP` in the harness, the `hap` option of the runtime) u3nc takes 2.46 s in place of 3.2 s and u3n 8.3 s in place of 10.3 s, for about 56 MB more memory, a figure I measured again on the frozen binary after the agent reported it. With that limit the number of bodies of `+nest`'s `+dext` that actually run becomes equal to the number in `hc`, which suggests that the two compilers then perform the same recursion.
+
+The remaining factor of about seven divides into three terms, which overlap since equality and hashing happen mostly inside memo lookups. The interpretation of the arms themselves takes about 1300 ms against 195 ms for the corresponding C. The allocation, counting and freeing of 80 to 96 million cells takes 480 to 660 ms against 63 ms for 13 million interned cells that are never freed, and the surplus of cells comes from `+fond` returning nested units and tagged pairs, from sets used as loop guards, and from the tuples that key the memo tables. The lookups keyed by nouns take about 370 ns each, since a type rebuilt by `+fuse`, `+crop` or `+repo` is a new noun that must be hashed and then compared in depth with its equal in the table, against about 10 ns for a lookup keyed by handles. Hash-consing by itself is close to neutral at the present volume of allocation, since interning costs `hc` 18% of its own time, about 4.7 ns per cons, which is what the equality and the hashing it removes cost here.
+
+## 18. A recursive descent parser for wide Hoon
+
+Section 7 compared the two styles on JSON and on a subset of `+nuck`, and the comparison was repeated on a slice of the Hoon parser itself. An agent wrote a first-order parser for the wide forms, 74 arms and 1519 lines in `~/work/ska-scratch/rdh/rdw.core.hoon`, in which every arm takes a tape and returns the product with the rest of the tape, or an atom for failure. It accepts 99.6% of the 25,413 wide expressions harvested from hoon.hoon, zuse, arvo and lull that `wide:vast` accepts, declines the rest explicitly, and produces the same syntax tree on every one it accepts, in both interpreters.
+
+```
+              u3n        u3nc      u3nc over u3n
+wide:vast     1576 ms    493 ms    3.2
+RD            235 ms     30 ms     7.8
+RD faster by  6.7        16.4
+```
+
+The recursive descent parser is 6.7 times faster under u3n and 16.4 times faster under u3nc, therefore u3nc gains more from the style, as it did in section 7. The counters give the reason per expression, which is 467 direct calls against 34, 326 cells against 38, 2501 fetches against 108 and 2206 arguments moved against 44, with 19 memo lookups and 8 indirect calls that the recursive descent parser does not have at all. One qualification is that `wide:vast` maintains a position and the farthest point of failure on every step, which `+rush` then discards, and the recursive descent parser computes neither.
+
+## 19. The memo of `+nuck` and calls of new closures
+
+The same agent found that the benchmark of `+nuck` used since section 1 measures a special case. `+nuck` is a gate whose body builds its dispatch table inside a trap under a memo hint, and the key of that hint is the trap's core, which contains the gate's sample, i.e. the text and the position being parsed. The benchmark's input has 20 distinct lines among 19,999, each parsed at the same position, so every call after the first twenty finds its entry.
+
+```
+++  nuck
+  ~/  %nuck  |=  a=nail  %.  a
+  %+  knee  *coin  |.  ~>  %memo.%core
+  %-  stew
+  ...
+
+                         u3n       u3nc
+same positions           527 ms    129 ms
+distinct positions       641 ms    396 ms
+distinct, hint removed   518 ms    121 ms
+ream of hoon.hoon        1032 ms   341 ms
+ream, hint removed       1010 ms   321 ms
+```
+
+When the positions differ the memo misses on every call, the table of `+stew` is built again, and its rules are new nouns. The dispatch of `+stew` is an indirect call, and an indirect call must establish that its subject fits the program it is about to run, which for a closure that was just built means a walk over all of the closure's code, 3782 nodes of the program's sock and 240 comparisons of subtrees in depth, about 60,000 cycles against about 500 for a closure seen before. u3n pays nothing of the kind, and that is why the ratio falls from 4.1 to 1.6. Without the hint the trap builds the same table on every call just as it does on a miss, but nothing is saved and looked up, and the analysis sees the call of the table's rule through, so both interpreters gain, and `+ream` of hoon.hoon gains 6% under u3nc. The change is one line of hoon.hoon and is the user's to accept, like the one of section 3. About half of the 60,000 cycles is spent in the cache of section 4, which hashes the new closure and compares it with its equal before the walk that would have sufficed, and which could be skipped for a context that was never seen.
