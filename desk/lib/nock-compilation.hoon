@@ -2841,23 +2841,37 @@
       [%this ~]
       [%none ~]
   ==
-::  Shape of a product returned in parts: ~ is a noun in one register, a
-::  cell is a pair whose halves are returned apart (+rets-scc)
+::  Shape of a product returned in parts (+rets-scc):
+::    ~:   a noun in one register
+::    %c:  a pair whose halves are returned apart
+::    %m:  an atom or a pair: a tag register, then the halves.  The tag is
+::         the atom itself, or any cell when the product is a pair, so that
+::         a test of the product (for a cell, for an atom) is a test of the
+::         tag; the registers of the halves of an atom hold 0
+::    %k:  an atom known to the caller: no register
 ::
-+$  rets  $@(~ [p=rets q=rets])
++$  rets
+  $@  ~
+  $%  [%c p=rets q=rets]
+      [%m p=rets q=rets]
+      [%k n=@]
+  ==
 ::  What +rets-scc knows of the structure of a product:
 ::    %top: nothing yet: a crash, a callee not analyzed yet
 ::    %one: a noun
+::    %a:   an atom
 ::    %k:   a constant
 ::    %c:   a pair made by the function or returned in parts by a callee
 ::    %n:   a pair that exists already: a noun the function fetched into
+::    %m:   an atom on some paths, a pair made on others
 ::
 +$  form
   $~  %one
-  $@  ?(%top %one)
+  $@  ?(%top %one %a)
   $%  [%k n=*]
       [%c h=form t=form]
       [%n h=form t=form]
+      [%m h=form t=form]
   ==
 ::  Lazy data requirement, with needs of Nock 6 forks and Nock 11 crash relo-
 ::  cation boundaries.
@@ -2983,6 +2997,7 @@
       tags=(map @uwoo (list @uxid))  ::  region of lazy need blocks
       =cond
       cache=comp-cache               ::  compiled callees, their SCCs
+      tst=(set @uvre)                ::  registers that are only tested (+tst-read)
   ==
 ::
 +$  jets-comp-info  [need=need-ordered]
@@ -3414,11 +3429,26 @@
 ::  A form that claims less than it could costs speed only, since a call
 ::  site receives the shape of its callee, not the form of the call.
 ::
+::  Sums (.rets-sums, off: measured, they do not pay in the interpreter).
+::  A product that is an atom on some returning paths and a made pair on
+::  others is returned as a tag register and the halves (%m).  The tag is
+::  the atom itself, or any cell when the product is a pair, so a test of
+::  the product, for a cell or against an atom, is the same test of the
+::  tag: the caller gives the tag to a register that is only tested
+::  (.tst in the compiler's state), checks it for a cell where it fetches
+::  from the product, and conses the pair, on the cell side of a branch
+::  on the tag, only where the product is wanted whole.  The callee fills
+::  the registers where the returned formula shows its form (a cons, a
+::  constant) and tells any other noun apart when it has it (+fill,
+::  +unpack).  An atom that every path agrees on takes no register (%k).
+::
 ::  A function with a driver returns one noun, as the driver does.  So does a
 ::  memoized call (the interpreter conses for it), and a function of its
 ::  whole subject (the .mono ones).
 ::
-++  rets-max    4   ::  parts of a product, at most (the interpreter: 8)
+++  rets-max    6   ::  registers of a product, at most (the interpreter: 8)
+++  rets-sums   |   ::  an atom on some paths and a made pair on others: %m
+++  rets-opaque  |  ::  a noun on some paths and a made pair on others: %m
 ++  form-depth  4   ::  depth of the forms followed
 ++  rets-known  &   ::  nouns the function fetched into are pairs too
 ++  inline-off  |   ::  debug: no inlining
@@ -3428,6 +3458,12 @@
   ^-  form
   ?:(made [%c h t] [%n h t])
 ::
+++  form-atom
+  |=  f=form
+  ^-  ?
+  |(?=(%a f) &(?=([%k *] f) ?=(@ n.f)))
+::  the halves of a form, where it is a pair
+::
 ++  form-half
   |=  f=form
   ^-  (unit [p=form q=form])
@@ -3435,6 +3471,7 @@
   ?-  -.f
     %c  `[h.f t.f]
     %n  `[h.f t.f]
+    %m  `[h.f t.f]
     %k  ?@(n.f ~ `[[%k -.n.f] [%k +.n.f]])
   ==
 ::
@@ -3443,25 +3480,44 @@
   ^-  form
   ?:  ?=(%top a)  b
   ?:  ?=(%top b)  a
-  ?:  ?=(%one a)  %one
-  ?:  ?=(%one b)  %one
   ?:  =(a b)  a
+  =/  aa=?  (form-atom a)
+  =/  ab=?  (form-atom b)
+  ?:  &(aa ab)  %a
+  ::  an atom on one side: a sum, if the other side makes a pair
+  ::
+  ?:  |(aa ab)
+    =/  c=form  ?:(aa b a)
+    ?.  rets-sums  %one
+    ?:  ?=([%c *] c)  [%m h.c t.c]
+    ?:  ?=([%m *] c)  c
+    %one
+  ::  a noun on one side: a sum, to be told apart when it is returned
+  ::
+  ?:  |(?=(%one a) ?=(%one b))
+    =/  c=form  ?:(?=(%one a) b a)
+    ?.  &(rets-sums rets-opaque !=(0 d))  %one
+    ?.  ?=([?(%c %m) *] c)  %one
+    :+  %m
+      $(a %one, b h.c, d (dec d))
+    $(a %one, b t.c, d (dec d))
   ?:  =(0 d)  %one
   =/  ha  (form-half a)
   =/  hb  (form-half b)
   ?~  ha  %one
   ?~  hb  %one
+  =/  h=form  $(a p.u.ha, b p.u.hb, d (dec d))
+  =/  t=form  $(a q.u.ha, b q.u.hb, d (dec d))
+  ?:  |(?=([%m *] a) ?=([%m *] b))  [%m h t]
   ::  made on one path at least: worth returning in parts
   ::
-  %^    form-pair
-      |(?=([%c *] a) ?=([%c *] b))
-    $(a p.u.ha, b p.u.hb, d (dec d))
-  $(a q.u.ha, b q.u.hb, d (dec d))
+  (form-pair |(?=([%c *] a) ?=([%c *] b)) h t)
 ::
 ++  form-slot
   |=  [axe=@ f=form]
   ^-  form
   ?:  =(1 axe)  f
+  ?:  ?=(%a f)  %top
   ?@  f  f
   =/  h  (form-half f)
   ?~  h  %top
@@ -3474,7 +3530,7 @@
   |=  [axe=@ don=form rec=form]
   ^-  form
   ?:  =(1 axe)  don
-  ?:  ?=(%top rec)  %top
+  ?:  ?=(?(%top %a) rec)  %top
   =/  h=(unit [p=form q=form])
     ?:  ?=(%one rec)  `[%one %one]
     (form-half rec)
@@ -3490,32 +3546,64 @@
   ?@  f  f
   ?:  ?=(%k -.f)  f
   ?:  =(0 d)  %one
-  (form-pair ?=(%c -.f) $(f h.f, d (dec d)) $(f t.f, d (dec d)))
+  =/  h=form  $(f h.f, d (dec d))
+  =/  t=form  $(f t.f, d (dec d))
+  ?:  ?=(%m -.f)  [%m h t]
+  (form-pair ?=(%c -.f) h t)
+::  the shape a form is returned in: a pair or a sum that was made, a
+::  constant atom below one
 ::
 ++  form-rets
   |=  f=form
   ^-  rets
+  =/  top=?  &
+  |-  ^-  rets
   ?@  f  ~
-  ?.  ?=(%c -.f)  ~
-  [$(f h.f) $(f t.f)]
+  ?-  -.f
+    %n  ~
+    %k  ?:(|(top !rets-sums ?=(^ n.f)) ~ [%k n.f])
+    %c  [%c $(f h.f, top |) $(f t.f, top |)]
+    %m  [%m $(f h.f, top |) $(f t.f, top |)]
+  ==
 ::
 ++  rets-form
   |=  r=rets
   ^-  form
-  ?~(r %one [%c $(r p.r) $(r q.r)])
+  ?~  r  %one
+  ?-  -.r
+    %k  [%k n.r]
+    %c  [%c $(r p.r) $(r q.r)]
+    %m  [%m $(r p.r) $(r q.r)]
+  ==
+::  registers of a shape
 ::
 ++  rets-size
   |=  r=rets
   ^-  @ud
-  ?~(r 1 (add $(r p.r) $(r q.r)))
+  ?~  r  1
+  ?-  -.r
+    %k  0
+    %c  (add $(r p.r) $(r q.r))
+    %m  +((add $(r p.r) $(r q.r)))
+  ==
+::  a shape cut down to .n registers at most
 ::
 ++  rets-trim
   |=  [r=rets n=@ud]
   ^-  rets
   ?~  r  ~
-  ?:  (lth n 2)  ~
-  =/  h=rets  $(r p.r, n (dec n))
-  [h $(r q.r, n (sub n (rets-size h)))]
+  ?-    -.r
+      %k  r
+      %c
+    ?:  (lth n 2)  ~
+    =/  h=rets  $(r p.r, n (dec n))
+    [%c h $(r q.r, n (sub n (rets-size h)))]
+  ::
+      %m
+    ?:  (lth n 3)  ~
+    =/  h=rets  $(r p.r, n (sub n 2))
+    [%m h $(r q.r, n (sub n +((rets-size h))))]
+  ==
 ::  what a fetch of .axe tells of the noun fetched from: it has cells down
 ::  to the axis; .cel: the noun at the axis is a cell too
 ::
@@ -3523,14 +3611,32 @@
   |=  [axe=@ f=form cel=?]
   ^-  form
   ?:  ?=(%top f)  %top
+  ?:  ?=(%a f)  ?:(|(cel !=(1 axe)) %top %a)
   ?:  ?=([%k *] f)  f
   ?:  =(1 axe)
-    ?:(&(cel ?=(%one f)) [%n %one %one] f)
+    ?.  cel  f
+    ?:  ?=(%one f)  [%n %one %one]
+    ?:  ?=([%m *] f)  [%c h.f t.f]
+    f
   =/  h=[made=? p=form q=form]
-    ?:(?=(%one f) [| %one %one] [?=(%c -.f) h.f t.f])
+    ?:  ?=(%one f)  [| %one %one]
+    [?=(?(%c %m) -.f) h.f t.f]
   ?-  (cap axe)
     %2  (form-pair made.h $(axe (mas axe), f p.h) q.h)
     %3  (form-pair made.h p.h $(axe (mas axe), f q.h))
+  ==
+::  what a test told of the noun at .axe, which was fetched before
+::
+++  form-jab
+  |=  [axe=@ f=form fun=$-(form form)]
+  ^-  form
+  ?:  =(1 axe)  (fun f)
+  ?@  f  f
+  ?:  ?=(%k -.f)  f
+  =/  made=?  ?=(?(%c %m) -.f)
+  ?-  (cap axe)
+    %2  (form-pair made $(axe (mas axe), f h.f) t.f)
+    %3  (form-pair made h.f $(axe (mas axe), f t.f))
   ==
 ::  form of the product of a formula on a subject of the form .sub; .loc
 ::  has the forms of the SCC so far, .ext the shapes of the functions
@@ -3571,20 +3677,35 @@
     ?:  (~(has in scc) b.u.info.nomm)  (~(gut by loc) b.u.info.nomm %top)
     (rets-form (~(gut by ext) b.u.info.nomm ~))
   ::
-      [%3 *]  [%one sub:$(nomm p.nomm)]
-      [%4 *]  [%one sub:$(nomm p.nomm)]
+      [%3 *]  [%a sub:$(nomm p.nomm)]
+      [%4 *]  [%a sub:$(nomm p.nomm)]
   ::
       [%5 *]
     =/  a  $(nomm p.nomm)
-    [%one sub:$(nomm q.nomm, sub sub.a)]
+    [%a sub:$(nomm q.nomm, sub sub.a)]
   ::
       [%6 *]
     =/  c  $(nomm p.nomm)
-    =/  yes=form
-      ?.  &(rets-known ?=([%3 %0 @] p.nomm) !=(0 p.p.p.nomm))  sub.c
-      (form-know p.p.p.nomm sub.c &)
+    ::  what the test tells each branch of the part of the subject it
+    ::  tested: a cell or an atom, or the atom it was found equal to
+    ::
+    =/  [yes=form nay=form]
+      ?.  rets-known  [sub.c sub.c]
+      ?:  &(?=([%3 %0 @] p.nomm) !=(0 p.p.p.nomm))
+        :-  (form-know p.p.p.nomm sub.c &)
+        %^  form-jab  p.p.p.nomm  sub.c
+        |=(f=form ?:(?=(?(%one [%m *]) f) %a f))
+      =/  eq=(unit [axe=@ n=@])
+        ?:  ?=([%5 [%1 @] %0 @] p.nomm)  `[p.q.p.nomm p.p.p.nomm]
+        ?:  ?=([%5 [%0 @] %1 @] p.nomm)  `[p.p.p.nomm p.q.p.nomm]
+        ~
+      ?~  eq  [sub.c sub.c]
+      ?:  =(0 axe.u.eq)  [sub.c sub.c]
+      :_  sub.c
+      (form-jab axe.u.eq sub.c |=(f=form `form`[%k n.u.eq]))
+    ::
     =/  y  $(nomm q.nomm, sub yes)
-    =/  n  $(nomm r.nomm, sub sub.c)
+    =/  n  $(nomm r.nomm, sub nay)
     ?:  ?=(%top pro.y)  n
     ?:  ?=(%top pro.n)  y
     :-  (form-meet pro.y pro.n form-depth)
@@ -3677,7 +3798,9 @@
     %-  ~(gas by rets.cache)
     %+  turn  mem
     |=  b=bell
-    [b (rets-trim (form-rets (~(gut by loc.res) b %top)) rets-max)]
+    =/  r=rets
+      (rets-trim (form-rets (~(gut by loc.res) b %top)) rets-max)
+    [b ?:(=(0 (rets-size r)) ~ r)]
   ==
 ::
 ++  compile-unary
@@ -4039,6 +4162,8 @@
     ~%  %comp-run  ..ride  ~
     |=  [mono=? =nomm =goal region=(list @uxid)]
     |^  ^-  [next _gen]
+    ?:  &(?=(%done -.goal) !(rets-plain mine) !(done-through mono nomm))
+      done-sum
     ?-    nomm
         [^ *]
       =>  =*  dot  .
@@ -4199,20 +4324,16 @@
         =^  merged   gen  re
         =^  sub-pes  gen  re
         =^  merge    gen  (emit ~[merged] [%mov merged pro]~ %hop ~ out)
-        =^  pro-opt  gen  re
         =^  pro-pes  gen  re
         ::  a function of its whole subject takes the product whole
         ::
-        =^  [regs=(list @uvre) cons=(list pole)]  gen  (box ret pro-opt)
+        =^  regs=(list @uvre)  gen  (rets-regs ret)
         ?>  ?=(^ regs)
+        =^  y  gen  oo
+        =^  [ob=@uwoo pro-opt=@uvre]  gen  (whole-of ret regs y)
+        =.  gen  (emir y ~ ~ %hop ~[`pro-opt] merge)
         =^  opt      gen
-          %:  emit
-            ~
-            [(call-op ~ i.regs) (weld (rtls t.regs) cons)]
-            %hop
-            ~[`pro-opt]
-            merge
-          ==
+          (emit ~ [(call-op ~ i.regs) (rtls t.regs)] %hop ~ ob)
         ::
         =^  pes      gen
           (emit ~ ~[(call-op `sub-pes pro-pes)] %hop ~[`pro-pes] merge)
@@ -4259,6 +4380,7 @@
           ==
       ::
       =^  r  gen  re
+      =.  tst.gen  (~(put in tst.gen) r)
       =^  o  gen  (emit ~ ~ clq+[r [z o]:goal])
       $(nomm p.nomm, goal [%next (lazy-from-need this+r) ~ o])
     ::
@@ -4315,7 +4437,10 @@
           =^  [z=@uwoo o=@uwoo]  gen  (forl r.u.a o.u.a)
           (emit ~ ~ eqq+[r-p r-q ~^z ~^o])
         ==
+      ::  a noun compared with an atom is only tested
       ::
+      =?  tst.gen  ?=([%1 @] p.nomm)  (~(put in tst.gen) r-q)
+      =?  tst.gen  ?=([%1 @] q.nomm)  (~(put in tst.gen) r-p)
       =^  nex-q  gen
         $(nomm q.nomm, goal [%next (lazy-from-need this+r-q) ~ o])
       ::
@@ -4515,6 +4640,66 @@
       ?>  ?=(^ v)
       =^  o  gen  (emit ~ ~ [%dox v ret])
       [[%next [[ned ~] ~ ~] ~ o] gen]
+    ::  A product returned by a shape with sums: its registers are filled
+    ::  by the formula, as far as its form shows
+    ::
+    ++  done-sum
+      ^-  [next _gen]
+      =/  ret=rets  mine
+      =^  v=(list @uvre)  gen  (rets-regs ret)
+      ?>  ?=(^ v)
+      =^  o  gen  (emit ~ ~ [%dox v ret])
+      (fill nomm ret v [~ o])
+    ::  Code for .nom, its product into the registers .v by the shape .ret,
+    ::  then to .then.  A cons fills the halves, of a sum too, under any
+    ::  cell as the tag; a constant atom is the tag of its sum; any other
+    ::  formula is asked for the pairs of the shape and its sums whole,
+    ::  which are told apart when it is done (+unpack)
+    ::
+    ++  fill
+      |=  [nom=^nomm ret=rets v=(list @uvre) then=jmp]
+      ^-  [next _gen]
+      ?~  ret
+        ?>  ?=(^ v)
+        ^$(nomm nom, goal [%next (lazy-from-reg i.v) then])
+      ?:  ?=(%k -.ret)
+        ^$(nomm nom, goal [%next *need-lazy then])
+      ?:  ?=([%7 *] nom)
+        =^  nex  gen  $(nom q.nom)
+        ^$(nomm p.nom, goal nex)
+      =/  [vp=(list @uvre) vq=(list @uvre)]
+        =/  w=(list @uvre)  ?:(?=(%m -.ret) (slag 1 v) v)
+        =/  n=@ud  (rets-size p.ret)
+        [(scag n w) (slag n w)]
+      ::  the tag of a pair: any cell
+      ::
+      =/  tag
+        |=  then=jmp
+        ^-  [jmp _gen]
+        ?.  ?=(%m -.ret)  [then gen]
+        ?>  ?=(^ v)
+        =^  o  gen  (emit ~ [%imm [0 0] i.v]~ %hop then)
+        [[~ o] gen]
+      ::
+      ?:  ?=([^ *] nom)
+        =^  then  gen  (tag then)
+        =^  nex-2  gen  $(nom +.nom, ret q.ret, v vq, then then)
+        =^  nex-1  gen  $(nom -.nom, ret p.ret, v vp, then then.nex-2)
+        (copy nex-1 laz.nex-2)
+      ?:  ?=([%1 *] nom)
+        ?@  p.nom
+          ?:  ?=(%c -.ret)  (bomb ~)
+          ?>  ?=(^ v)
+          =^  o  gen
+            %^  emit  ~
+              [[%imm p.nom i.v] (turn t.v |=(x=@uvre `pole`[%imm 0 x]))]
+            [%hop then]
+          [[%next *need-lazy ~ o] gen]
+        =^  then  gen  (tag then)
+        =^  nex-2  gen  $(nom [%1 +.p.nom], ret q.ret, v vq, then then)
+        $(nom [%1 -.p.nom], ret p.ret, v vp, then then.nex-2)
+      =^  [ned=need o=@uwoo]  gen  (unpack ret v then)
+      ^$(nomm nom, goal [%next (lazy-from-need ned) ~ o])
     --
   ::
   ++  rets-mine
@@ -4550,23 +4735,100 @@
       [%11 *]    $(nomm q.nomm)
       [%mean *]  $(nomm q.nomm)
     ==
-  ::  registers for the parts of a product
+  ::  no sums in the shape: the product is asked for by a plain need
+  ::
+  ++  rets-plain
+    |=  ret=rets
+    ^-  ?
+    ?~  ret  &
+    ?-  -.ret
+      %k  &
+      %m  |
+      %c  &($(ret p.ret) $(ret q.ret))
+    ==
+  ::  registers for the parts of a product of a plain shape, as a need
   ::
   ++  rets-need
     |=  ret=rets
     ^-  [need _gen]
     ?~  ret  =^(r gen re [this+r gen])
-    =^  h  gen  $(ret p.ret)
-    =^  t  gen  $(ret q.ret)
-    [[h t] gen]
+    ?-    -.ret
+        %k  [[%none ~] gen]
+        %m  !!
+        %c
+      =^  h  gen  $(ret p.ret)
+      =^  t  gen  $(ret q.ret)
+      ?:  &(?=(%none -.h) ?=(%none -.t))  [[%none ~] gen]
+      [[h t] gen]
+    ==
   ::
   ++  rets-ord
     |=  ret=rets
     ^-  need-ordered
-    ?~(ret [%this ~] [$(ret p.ret) $(ret q.ret)])
+    ?~  ret  [%this ~]
+    ?-    -.ret
+        %k  [%none ~]
+        %m  !!
+        %c
+      =/  h  $(ret p.ret)
+      =/  t  $(ret q.ret)
+      ?:  &(?=(%none -.h) ?=(%none -.t))  [%none ~]
+      [h t]
+    ==
+  ::  the need of a noun that +unpack takes apart by the shape .ret: a sum
+  ::  is asked for whole
+  ::
+  ++  unpack-ord
+    |=  ret=rets
+    ^-  need-ordered
+    ?~  ret  [%this ~]
+    ?-    -.ret
+        %k  [%none ~]
+        %m  [%this ~]
+        %c
+      =/  h  $(ret p.ret)
+      =/  t  $(ret q.ret)
+      ?:  &(?=(%none -.h) ?=(%none -.t))  [%none ~]
+      [h t]
+    ==
+  ::  fresh registers for a shape, in the order of its registers
+  ::
+  ++  rets-regs
+    |=  ret=rets
+    ^-  [(list @uvre) _gen]
+    =/  n=@ud  (rets-size ret)
+    =|  out=(list @uvre)
+    |-  ^-  [(list @uvre) _gen]
+    ?:  =(0 n)  [(flop out) gen]
+    =^  r  gen  re
+    $(n (dec n), out [r out])
+  ::  a product returned by the shape of this function without ending here:
+  ::  the formula passes the goal on (+run)
+  ::
+  ++  done-through
+    |=  [mono=? =nomm]
+    ^-  ?
+    ?+    nomm  |
+        [%6 *]  &
+        [%7 *]  &
+    ::
+        [%2 *]
+      ?~  info.nomm  |
+      &(?=(~ k.u.info.nomm) =((callee-rets u.info.nomm) (rets-mine mono)))
+    ::
+        [%11 *]
+      ?@  p.nomm  !?=(hint-static p.nomm)
+      !?=(hint-dynamic p.p.nomm)
+    ==
   ::  Receive a product in parts: the lazy need of the product, split along
   ::  the shape of the callee, each part collapsed to one register.
-  ::  Produces the registers of the parts and the block to go to
+  ::  Produces the registers of the parts and the block to go to.
+  ::
+  ::  A sum arrives as a tag and the halves.  Where the product is only
+  ::  tested, the tag stands in for it; where its halves are fetched, the
+  ::  tag is checked to be a cell, as the product would be; where it is
+  ::  wanted whole, it is consed on the pair side of a branch on the tag
+  ::  (+split-need-tag).
   ::
   ++  spread
     |=  [nex=next ret=rets]
@@ -4574,22 +4836,165 @@
     ?~  ret
       =^  [o=@uwoo r=@uvre]  gen  (kerf nex)
       [[~[r] o] gen]
-    =^  [hed=need-lazy tel=need-lazy o=@uwoo]  gen  (split nex)
-    =^  [rt=(list @uvre) ot=@uwoo]  gen  $(nex [%next tel ~ o], ret q.ret)
-    =^  [rh=(list @uvre) oh=@uwoo]  gen  $(nex [%next hed ~ ot], ret p.ret)
-    [[(weld rh rt) oh] gen]
-  ::  The ops consing the parts of a product of the shape .ret into .d;
-  ::  produces the registers of the parts too
+    ?-    -.ret
+        %k
+      =^  o=@uwoo  gen  (mede then.nex n.ret laz.nex)
+      [[~ o] gen]
+    ::
+        %c
+      =^  [hed=need-lazy tel=need-lazy o=@uwoo]  gen  (split nex)
+      =^  [rt=(list @uvre) ot=@uwoo]  gen  $(nex [%next tel ~ o], ret q.ret)
+      =^  [rh=(list @uvre) oh=@uwoo]  gen  $(nex [%next hed ~ ot], ret p.ret)
+      [[(weld rh rt) oh] gen]
+    ::
+        %m
+      =^  tag  gen  re
+      =^  [hed=need-lazy tel=need-lazy o=@uwoo]  gen  (split-tag nex tag)
+      =^  [rt=(list @uvre) ot=@uwoo]  gen  $(nex [%next tel ~ o], ret q.ret)
+      =^  [rh=(list @uvre) oh=@uwoo]  gen  $(nex [%next hed ~ ot], ret p.ret)
+      [[[tag (weld rh rt)] oh] gen]
+    ==
+  ::  Blocks that cons the parts .v of a product of the shape .ret, then go
+  ::  to .then.  Produces the first block and the register of the product
   ::
-  ++  box
-    |=  [ret=rets d=@uvre]
-    ^-  [[(list @uvre) (list pole)] _gen]
-    ?~  ret  [[~[d] ~] gen]
-    =^  h  gen  re
-    =^  t  gen  re
-    =^  [rh=(list @uvre) oh=(list pole)]  gen  $(ret p.ret, d h)
-    =^  [rt=(list @uvre) ot=(list pole)]  gen  $(ret q.ret, d t)
-    [[(weld rh rt) :(weld oh ot `(list pole)`~[[%con h t d]])] gen]
+  ++  whole-of
+    |=  [ret=rets v=(list @uvre) then=@uwoo]
+    ^-  [[@uwoo @uvre] _gen]
+    ?~  ret
+      ?>  ?=(^ v)
+      [[then i.v] gen]
+    ?-    -.ret
+        %k
+      =^  d  gen  re
+      =^  o  gen  (emit ~ [%imm n.ret d]~ %hop ~ then)
+      [[o d] gen]
+    ::
+        %c
+      =/  n=@ud  (rets-size p.ret)
+      =^  d  gen  re
+      =^  x  gen  oo
+      =^  [oq=@uwoo dq=@uvre]  gen  $(ret q.ret, v (slag n v), then x)
+      =^  [op=@uwoo dp=@uvre]  gen  $(ret p.ret, v (scag n v), then oq)
+      =.  gen  (emir x ~ [%con dp dq d]~ %hop ~ then)
+      [[op d] gen]
+    ::
+        %m
+      ?>  ?=(^ v)
+      =/  n=@ud  (rets-size p.ret)
+      =^  d  gen  re
+      =^  j  gen  (emit ~[d] ~ %hop ~ then)
+      =^  a  gen  (emit ~ ~ %hop ~[`i.v] j)
+      =^  dk  gen  re
+      =^  x  gen  oo
+      =^  [oq=@uwoo dq=@uvre]  gen  $(ret q.ret, v (slag n t.v), then x)
+      =^  [op=@uwoo dp=@uvre]  gen  $(ret p.ret, v (scag n t.v), then oq)
+      =.  gen  (emir x ~ [%con dp dq dk]~ %hop ~[`dk] j)
+      =^  o  gen  (emit ~ ~ [%clq i.v [~ op] [~ a]])
+      [[o d] gen]
+    ==
+  ::  Blocks that take the noun in .r apart into the registers .v by the
+  ::  shape .ret, then go to .then.  A sum is told apart here: a cell goes
+  ::  to its halves under any cell as the tag, an atom is its own tag
+  ::
+  ++  conv
+    |=  [r=@uvre ret=rets v=(list @uvre) then=@uwoo]
+    ^-  [@uwoo _gen]
+    ?~  ret
+      ?>  ?=(^ v)
+      (emit ~ [%mov r i.v]~ %hop ~ then)
+    ?-    -.ret
+        %k  [then gen]
+        %c
+      =/  n=@ud  (rets-size p.ret)
+      =^  h  gen  re
+      =^  t  gen  re
+      =^  oq  gen  $(r t, ret q.ret, v (slag n v))
+      =^  op  gen  $(r h, ret p.ret, v (scag n v), then oq)
+      (emit ~ ~[[%cel r] [%hed r h] [%tal r t]] %hop ~ op)
+    ::
+        %m
+      ?>  ?=(^ v)
+      ::  the join takes the registers of the shape as parameters
+      ::
+      =^  j  gen  (emit v ~ %hop ~ then)
+      =^  z  gen  re
+      =^  a  gen
+        %^  emit  ~  [%imm 0 z]~
+        [%hop [`r (turn t.v |=(* `(unit @uvre)``z))] j]
+      ::
+      =^  w=(list @uvre)  gen  (rets-regs ret)
+      ?>  ?=(^ w)
+      =^  e  gen
+        (emit ~ ~ %hop (turn `(list @uvre)`w |=(x=@uvre `(unit @uvre)``x)) j)
+      ::
+      =/  n=@ud  (rets-size p.ret)
+      =^  h  gen  re
+      =^  t  gen  re
+      =^  oq  gen  $(r t, ret q.ret, v (slag n t.w), then e)
+      =^  op  gen  $(r h, ret p.ret, v (scag n t.w), then oq)
+      =^  k  gen
+        (emit ~ ~[[%imm [0 0] i.w] [%hed r h] [%tal r t]] %hop ~ op)
+      ::
+      (emit ~ ~ [%clq r [~ k] [~ a]])
+    ==
+  ::  The need of a noun whose parts go into the registers .v by the shape
+  ::  .ret, and the block that takes its sums apart (+conv) and goes to
+  ::  .then: the pairs of the shape are asked for by the need
+  ::
+  ++  unpack
+    |=  [ret=rets v=(list @uvre) then=jmp]
+    ^-  [[need @uwoo] _gen]
+    =^  end=@uwoo  gen  (emit ~ ~ %hop then)
+    |-  ^-  [[need @uwoo] _gen]
+    ?~  ret
+      ?>  ?=(^ v)
+      [[this+i.v end] gen]
+    ?-    -.ret
+        %k  [[[%none ~] end] gen]
+        %c
+      =/  n=@ud  (rets-size p.ret)
+      =^  [nq=need oq=@uwoo]  gen  $(ret q.ret, v (slag n v))
+      =^  [np=need op=@uwoo]  gen  $(ret p.ret, v (scag n v), end oq)
+      ?:  &(?=(%none -.np) ?=(%none -.nq))  [[[%none ~] op] gen]
+      [[[np nq] op] gen]
+    ::
+        %m
+      =^  r  gen  re
+      =^  o  gen  (conv r ret v end)
+      [[this+r o] gen]
+    ==
+  ::  Registers that are read as nouns are not test registers.  A register
+  ::  made for a test (Nock 3, Nock 5 with an atom) is in .tst as long as
+  ::  nothing but tests, cell checks and moves into such registers reads it:
+  ::  a sum received in parts gives such a register its tag (+spread)
+  ::
+  ++  tst-read
+    |=  [ops=(list pole) fin=(unit termin)]
+    ^+  gen
+    ?:  =(~ tst.gen)  gen
+    =/  del
+      |=  [rs=(list @uvre) tst=(set @uvre)]
+      ^-  (set @uvre)
+      ?~  rs  tst
+      $(rs t.rs, tst (~(del in tst) i.rs))
+    ::
+    =.  tst.gen
+      %+  roll  ops
+      |=  [op=pole tst=_tst.gen]
+      ?+  -.op  (del (get-regs op) tst)
+        %cel  tst
+        %equ  tst
+        %mov  ?:((~(has in tst) d.op) tst (~(del in tst) s.op))
+      ==
+    ?~  fin  gen
+    =.  tst.gen
+      ?+  -.u.fin  (del (get-regs u.fin) tst.gen)
+        %clq  (del (weld (jmp-regs z.u.fin) (jmp-regs o.u.fin)) tst.gen)
+        %eqq  (del (weld (jmp-regs z.u.fin) (jmp-regs o.u.fin)) tst.gen)
+        %brn  (del (weld (jmp-regs z.u.fin) (jmp-regs o.u.fin)) tst.gen)
+        %brz  (del (weld (jmp-regs z.u.fin) (jmp-regs o.u.fin)) tst.gen)
+      ==
+    gen
   ::
   ++  re  `[@uvre _gen]`[re-gen.gen gen(re-gen +(re-gen.gen))]
   ++  oo  `[@uwoo _gen]`[bo-gen.gen gen(bo-gen +(bo-gen.gen))]
@@ -4623,7 +5028,31 @@
     =/  this=laze  [[this+~ ~] ~ ~]
     ::  what +simple-next does to the goal
     ::
-    =/  done=laze  [[(rets-ord (rets-mine |)) ~] ~ ~]
+    ::  what +fill does to a product returned by a shape with sums
+    ::
+    =/  fill
+      |=  [nom=^nomm ret=rets]
+      ^-  [laze _gen]
+      ?~  ret  ^$(nomm nom, goal [%next this])
+      ?:  ?=(%k -.ret)  ^$(nomm nom, goal [%next none])
+      ?:  ?=([%7 *] nom)
+        =^  l  gen  $(nom q.nom)
+        ^$(nomm p.nom, goal [%next l])
+      ?:  ?=([^ *] nom)
+        =^  l-2  gen  $(nom +.nom, ret q.ret)
+        =^  l-1  gen  $(nom -.nom, ret p.ret)
+        [(laze-copy l-1 l-2) gen]
+      ?:  ?=([%1 *] nom)  [none gen]
+      ^$(nomm nom, goal [%next [[(unpack-ord ret) ~] ~ ~]])
+    ::
+    ?:  ?&  ?=(%done -.goal)
+            !(rets-plain (rets-mine |))
+            !(done-through | nomm)
+        ==
+      (fill nomm (rets-mine |))
+    =/  done=laze
+      ?.  (rets-plain (rets-mine |))  this
+      [[(rets-ord (rets-mine |)) ~] ~ ~]
     =/  simple=$>(%next goal-shape)
       ?-  -.goal
         %next  goal
@@ -5841,15 +6270,114 @@
     ~%  %comp-split  ..ride  ~
     |=  nex=next
     ^-  [[need-lazy need-lazy @uwoo] _gen]
+    (split-in nex ~)
+  ::  +split for a product that is an atom or a pair and comes as a tag and
+  ::  its halves (+spread)
+  ::
+  ++  split-tag
+    |=  [nex=next tag=@uvre]
+    ^-  [[need-lazy need-lazy @uwoo] _gen]
+    (split-in nex `tag)
+  ::  the tag of a sum as read in block .o: lazy blocks read it by proxy
+  ::
+  ++  tag-in
+    |=  [o=@uwoo tag=@uvre top=?]
+    ^-  [@uvre _gen]
+    ?:  top  [tag gen]
+    (proxy tag o)
+  ::  In block .o, before what it holds now: .r is the pair of .h and .t if
+  ::  .src is a cell, else .src.  The ops of the block read .r (they were
+  ::  added before, so they run after), so they move to a block past the
+  ::  join; .o stays a hop that takes the ops added from now on, which
+  ::  make .h and .t, and +insert-hop may still splice into it
+  ::
+  ++  join-after
+    |=  [o=@uwoo src=@uvre h=@uvre t=@uvre r=@uvre]
+    ^+  gen
+    ?:  dropping  gen
+    =/  bob=blob  (~(got by blocks.gen) o)
+    =^  rest  gen  (emit ~ body.bob fin.bob)
+    =^  j  gen  (emit ~[r] ~ %hop ~ rest)
+    =^  rk  gen  re
+    =^  k  gen  (emit ~ [%con h t rk]~ %hop ~[`rk] j)
+    =^  a  gen  (emit ~ ~ %hop ~[`src] j)
+    =^  x  gen  (emit ~ ~ [%clq src [~ k] [~ a]])
+    =.  gen  (emir o par.bob ~ [%hop ~ x])
+    ?.  (~(has by tags.gen) o)  gen
+    (copy-tag o ~[rest j k a x])
+  ::
+  ++  split-sure-tag
+    |=  [sur=sure o=@uwoo tag=@uvre top=?]
+    ^-  [[sure sure] _gen]
+    ::  .deep: something is fetched from the noun, so it must be a cell
+    ::
+    =/  [lok-h=(set @) lok-t=(set @) deep=?]
+      %-  ~(rep in lok.sur)
+      |=  [axe=@ lok-h=(set @) lok-t=(set @) deep=_`?`|]
+      ?<  =(0 axe)
+      ?:  =(1 axe)  [lok-h lok-t deep]
+      ?:  ?=(?(%2 %3) axe)  [lok-h lok-t &]
+      ?-  (cap axe)
+        %2  [(~(put in lok-h) (mas axe)) lok-t &]
+        %3  [lok-h (~(put in lok-t) (mas axe)) &]
+      ==
+    =^  [ned-h=need ned-t=need]  gen  (split-need-tag ned.sur o tag top deep)
+    [[[ned-h lok-h] [ned-t lok-t]] gen]
+  ::
+  ++  split-need-tag
+    |=  [ned=need o=@uwoo tag=@uvre top=? cel=?]
+    ^-  [[need need] _gen]
+    ?-    -.ned
+        ^
+      =^  src  gen  (tag-in o tag top)
+      =.  gen  (add-ops o [%cel src]~)
+      [[p.ned q.ned] gen]
+    ::
+        %none
+      ?.  cel  [[ned ned] gen]
+      =^  src  gen  (tag-in o tag top)
+      =.  gen  (add-ops o [%cel src]~)
+      [[ned ned] gen]
+    ::
+        %this
+      =^  src  gen  (tag-in o tag top)
+      ?:  (~(has in tst.gen) r.ned)
+        =.  gen
+          %+  add-ops  o
+          ?:(cel ~[[%cel src] [%mov src r.ned]] [%mov src r.ned]~)
+        [[[%none ~] [%none ~]] gen]
+      =^  h  gen  re
+      =^  t  gen  re
+      =.  gen  (join-after o src h t r.ned)
+      =?  gen  cel  (add-ops o [%cel src]~)
+      [[this+h this+t] gen]
+    ::
+        %both
+      =^  src  gen  (tag-in o tag top)
+      ?:  (~(has in tst.gen) r.ned)
+        =.  gen  (add-ops o ~[[%cel src] [%mov src r.ned]])
+        [[h.ned t.ned] gen]
+      =^  hed  gen  (must h.ned)
+      =^  tel  gen  (must t.ned)
+      =.  gen  (add-ops o ~[[%cel src] [%con p.hed p.tel r.ned]])
+      [[q.hed q.tel] gen]
+    ==
+  ::
+  ++  split-in
+    |=  [nex=next tag=(unit @uvre)]
+    ^-  [[need-lazy need-lazy @uwoo] _gen]
     ::  emit an empty basic block
     ::
     =^  o=@uwoo  gen  (emit ~ ~ %hop then.nex)
     =;  [[ned-h=need-lazy ned-t=need-lazy] gen=_gen]
       [[ned-h ned-t o] gen]
+    =/  top=@uwoo  o
     =/  laz=need-lazy  laz.nex
     |-  ^-  [[need-lazy need-lazy] _gen]
     =*  split-loop  $
-    =^  [sure-h=sure sure-t=sure]  gen  (split-sure sure.laz o)
+    =^  [sure-h=sure sure-t=sure]  gen
+      ?~  tag  (split-sure sure.laz o)
+      (split-sure-tag sure.laz o u.tag =(o top))
     ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [[[sure-h ~ ~] [sure-t ~ ~]] gen]
     =*  fork  ,(list [[@uwoo need-lazy] [@uwoo need-lazy]])
     =^  [fork-h=fork fork-t=fork]  gen
@@ -5889,6 +6417,7 @@
     |=  [o=@uwoo ops=(list pole)]
     ^+  gen
     ?:  dropping  gen
+    =.  gen  (tst-read ops ~)
     =/  =blob  (~(got by blocks.gen) o)
     =.  body.blob  (weld ops body.blob)
     gen(blocks (~(put by blocks.gen) o blob))
@@ -5898,6 +6427,7 @@
     |=  [o=@uwoo =blob]
     ^+  gen
     ?:  dropping  gen
+    =.  gen  (tst-read body.blob `fin.blob)
     gen(blocks (~(put by blocks.gen) o blob))
   ::
   ++  bomb
