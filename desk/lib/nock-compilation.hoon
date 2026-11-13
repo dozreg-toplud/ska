@@ -2109,8 +2109,31 @@
         %r
       ::  a part the caller consed is a cell, whatever it holds
       ::
-      ?:  ?=(^ (slot:pi src a.v))  `[& st]
+      ?:  (built a.v)  `[& st]
       ?~(z=(real v st |) ~ `[?=(^ -.u.z) +.u.z])
+    ==
+  ::  +built: the subject at axis a is a cell in every run of the caller:
+  ::  its provenance is that of a cell, and under it the sock knows a part
+  ::  with no provenance, a constant of the caller's code.  The provenance
+  ::  alone does not say it: the merge of a cons with a part of the
+  ::  caller's subject (+double-int) has the provenance of a cell too, but
+  ::  knows nothing that is not from that subject.
+  ::
+  ++  built
+    |=  a=@
+    ^-  ?
+    =/  p=spring  (slot:pi src a)
+    ?.  ?=(^ p)  |
+    =/  s=sock  (pull:so suk a)
+    =/  c=cape  ?@(s | cape.s)
+    =/  q=spring  p
+    |-  ^-  ?
+    ?:  ?=(%| c)  |
+    ?~  q  &
+    ?@  q  |
+    ~+
+    ?|  $(q -.q, c ?@(c c -.c))
+        $(q +.q, c ?@(c c +.c))
     ==
   ::  +shape: whether v is a cell, where that is known without reading it
   ::
@@ -2120,7 +2143,7 @@
     ?-  -.v
       %k  `?=(^ n.v)
       %c  `&
-      %r  ?:(?=(^ (slot:pi src a.v)) `& ~)
+      %r  ?:((built a.v) `& ~)
     ==
   ::  +edit: v with new at axis b
   ::
