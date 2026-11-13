@@ -3225,6 +3225,7 @@
 ::
 ++  rets-max    4   ::  parts of a product, at most (the interpreter: 8)
 ++  form-depth  4   ::  depth of the forms followed
+++  rets-known  &   ::  nouns the function fetched into are pairs too
 ::
 ++  form-half
   |=  f=form
@@ -3242,7 +3243,7 @@
   ?:  ?=(%top b)  a
   ?:  ?=(%one a)  %one
   ?:  ?=(%one b)  %one
-  ?:  &(?=([%k *] a) ?=([%k *] b) =(n.a n.b))  a
+  ?:  =(a b)  a
   ?:  =(0 d)  %one
   =/  ha  (form-half a)
   =/  hb  (form-half b)
@@ -3310,9 +3311,27 @@
   ?:  (lth n 2)  ~
   =/  h=rets  $(r p.r, n (dec n))
   [h $(r q.r, n (sub n (rets-size h)))]
+::  what a fetch of .axe tells of the noun fetched from: it has cells down
+::  to the axis; .cel: the noun at the axis is a cell too
+::
+++  form-know
+  |=  [axe=@ f=form cel=?]
+  ^-  form
+  ?:  ?=(%top f)  %top
+  ?:  ?=([%k *] f)  f
+  ?:  =(1 axe)
+    ?:(&(cel ?=(%one f)) [%c %one %one] f)
+  =/  h=[p=form q=form]
+    ?:(?=(%one f) [%one %one] [h t]:f)
+  ?-  (cap axe)
+    %2  [%c $(axe (mas axe), f p.h) q.h]
+    %3  [%c p.h $(axe (mas axe), f q.h)]
+  ==
 ::  form of the product of a formula on a subject of the form .sub; .loc
 ::  has the forms of the SCC so far, .ext the shapes of the functions
-::  outside
+::  outside.  The form of the subject is refined along the way by what the
+::  formula fetches from it (.rets-known): a noun that was fetched into is
+::  a cell where it is returned later.
 ::
 ++  form-of
   ~%  %form-of  ..ride  ~
@@ -3323,27 +3342,71 @@
           ext=(map bell rets)
       ==
   ^-  form
-  |-  ^-  form
+  =<  pro
+  |-  ^-  [pro=form sub=form]
   ?-    nomm
-      [^ *]   [%c $(nomm -.nomm) $(nomm +.nomm)]
-      [%0 *]  ?:(=(0 p.nomm) %top (form-slot p.nomm sub))
-      [%1 *]  [%k p.nomm]
+      [^ *]
+    =/  a  $(nomm -.nomm)
+    =/  b  $(nomm +.nomm, sub sub.a)
+    [[%c pro.a pro.b] sub.b]
+  ::
+      [%0 *]
+    ?:  =(0 p.nomm)  [%top %top]
+    =?  sub  rets-known  (form-know p.nomm sub |)
+    [(form-slot p.nomm sub) sub]
+  ::
+      [%1 *]  [[%k p.nomm] sub]
   ::
       [%2 *]
+    =/  a  $(nomm p.nomm)
+    =/  b  $(nomm q.nomm, sub sub.a)
+    :_  sub.b
     ?~  info.nomm  %one
     ?^  k.u.info.nomm  %one
     ?:  (~(has in scc) b.u.info.nomm)  (~(gut by loc) b.u.info.nomm %top)
     (rets-form (~(gut by ext) b.u.info.nomm ~))
   ::
-      [%3 *]     %one
-      [%4 *]     %one
-      [%5 *]     %one
-      [%6 *]     (form-meet $(nomm q.nomm) $(nomm r.nomm) form-depth)
-      [%7 *]     $(nomm q.nomm, sub $(nomm p.nomm))
-      [%10 *]    (form-edit p.p.nomm $(nomm q.p.nomm) $(nomm q.nomm))
-      [%11 *]    $(nomm q.nomm)
-      [%12 *]    %one
-      [%mean *]  $(nomm q.nomm)
+      [%3 *]  [%one sub:$(nomm p.nomm)]
+      [%4 *]  [%one sub:$(nomm p.nomm)]
+  ::
+      [%5 *]
+    =/  a  $(nomm p.nomm)
+    [%one sub:$(nomm q.nomm, sub sub.a)]
+  ::
+      [%6 *]
+    =/  c  $(nomm p.nomm)
+    =/  yes=form
+      ?.  &(rets-known ?=([%3 %0 @] p.nomm) !=(0 p.p.p.nomm))  sub.c
+      (form-know p.p.p.nomm sub.c &)
+    =/  y  $(nomm q.nomm, sub yes)
+    =/  n  $(nomm r.nomm, sub sub.c)
+    ?:  ?=(%top pro.y)  n
+    ?:  ?=(%top pro.n)  y
+    :-  (form-meet pro.y pro.n form-depth)
+    ?:  =(sub.y sub.n)  sub.y
+    (form-meet sub.y sub.n 64)
+  ::
+      [%7 *]
+    =/  a  $(nomm p.nomm)
+    [pro:$(nomm q.nomm, sub pro.a) sub.a]
+  ::
+      [%10 *]
+    =/  a  $(nomm q.p.nomm)
+    =/  b  $(nomm q.nomm, sub sub.a)
+    [(form-edit p.p.nomm pro.a pro.b) sub.b]
+  ::
+      [%11 *]
+    ?@  p.nomm  $(nomm q.nomm)
+    =/  a  $(nomm q.p.nomm)
+    $(nomm q.nomm, sub sub.a)
+  ::
+      [%12 *]
+    =/  a  $(nomm p.nomm)
+    [%one sub:$(nomm q.nomm, sub sub.a)]
+  ::
+      [%mean *]
+    =/  a  $(nomm p.nomm)
+    $(nomm q.nomm, sub sub.a)
   ==
 ::  the shapes of the products of an SCC, into the cache; of its callees
 ::  first
@@ -3381,7 +3444,7 @@
   |-  ^-  comp-cache
   =/  res=[any=? loc=(map bell form)]
     %+  roll  mem
-    |=  [m=bell any=? loc=_loc]
+    |=  [m=bell any=_`?`| loc=_loc]
     ?:  (hot m)  [any loc]
     =/  f=form
       %+  form-cap
