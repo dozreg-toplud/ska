@@ -274,12 +274,12 @@ The same agent found that the benchmark of `+nuck` used since section 1 measures
   %-  stew
   ...
 
-                         u3n       u3nc
-same positions           527 ms    129 ms
-distinct positions       641 ms    396 ms
-distinct, hint removed   518 ms    121 ms
-ream of hoon.hoon        1032 ms   341 ms
-ream, hint removed       1010 ms   321 ms
+                           u3n       u3nc
+same positions             527 ms    129 ms
+distinct positions         641 ms    396 ms
+distinct, gate removed     518 ms    121 ms
+ream of hoon.hoon          1032 ms   341 ms
+ream, gate removed         1010 ms   321 ms
 ```
 
-When the positions differ the memo misses on every call, the table of `+stew` is built again, and its rules are new nouns. The dispatch of `+stew` is an indirect call, and an indirect call must establish that its subject fits the program it is about to run, which for a closure that was just built means a walk over all of the closure's code, 3782 nodes of the program's sock and 240 comparisons of subtrees in depth, about 60,000 cycles against about 500 for a closure seen before. u3n pays nothing of the kind, and that is why the ratio falls from 4.1 to 1.6. Without the hint the trap builds the same table on every call just as it does on a miss, but nothing is saved and looked up, and the analysis sees the call of the table's rule through, so both interpreters gain, and `+ream` of hoon.hoon gains 6% under u3nc. The change is one line of hoon.hoon and is the user's to accept, like the one of section 3. About half of the 60,000 cycles is spent in the cache of section 4, which hashes the new closure and compares it with its equal before the walk that would have sufficed, and which could be skipped for a context that was never seen.
+When the positions differ the memo misses on every call, the table of `+stew` is built again, and the gate that `+stew` produces is a new noun. The call of that gate is indirect, and an indirect call must establish that its subject fits the program it is about to run. The program for this gate was compiled when the whole table was known, so its sock (the part of the subject it relies on as code) reaches into every rule of the table, and fitting a newly built table means a walk over 3782 nodes of that sock and 240 comparisons of subtrees in depth, about 60,000 cycles against about 400 for a table seen before. u3n pays nothing of the kind, and that is why the ratio falls from 4.1 to 1.6. The change measured in the last rows removes the second line of the arm, i.e. the gate around the trap together with its jet hint, for which the runtime has no driver. `+nuck` is then the gate that `+knee` produces, the core that keys the memo no longer contains the text, the memo hits on every call, and the table stays the same noun. `+ream` of hoon.hoon gains 6% under u3nc from it and 2% under u3n. The change is one line of hoon.hoon and is the user's to accept, like the one of section 3. Independently of it, about half of the 60,000 cycles is spent in the cache of section 4, which hashes the new closure and compares it with its equal before the walk that would have sufficed, and which could be skipped for a context that was never seen.
