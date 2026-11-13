@@ -1727,15 +1727,22 @@
   ^-  [(map bell [=nomm calls=(set bell)]) (jug bell bell)]
   =*  site  ,[b=bell k=sock src=spring]
   ::  an existing variant of a code bell fit for a subject: the one that
-  ::  knows the most.  The subject provides the callee's code: the caller's
+  ::  knows the most.
+  ::
+  ::  The subject of a site mostly provides the callee's code: the caller's
   ::  bell has what the callee's code requirement comes from in the
   ::  caller's subject (the analysis put it there), and +know computes the
-  ::  rest again, as the analysis did
+  ::  rest again.  Not always: a caller that computes a gate and then slams
+  ::  it has the gate's code from the analysis of that computation, and
+  ::  +know may find the gate unknown (+cram:vast has such a site).  The
+  ::  sock of the site is then short of the callee's own requirement, no
+  ::  variant is picked, and the site, knowing little, leaves little in the
+  ::  callee's bake, which it then calls like any other site
   ::
   =/  pick
     |=  [c=bell k=sock]
     ^-  (unit bell)
-    ?>  (huge:so less.c k)
+    ?.  (huge:so less.c k)  ~
     %-  ~(rep in (~(get ju vars) c))
     |=  [v=bell best=(unit bell)]
     ?.  (huge:so less.v k)  best
