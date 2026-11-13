@@ -7,12 +7,12 @@ The work of this day aimed at making compiled Nock (u3nc) faster than the byteco
 ```
                      start of the day         end of the day
                      u3n       u3nc           u3n       u3nc      ratio
-nuck (20k literals)  530 ms    182 ms         547 ms    165 ms    3.31
-ream hoon.hoon       1005 ms   1415 ms        1025 ms   383 ms    2.67
-mint hoon.hoon       9886 ms   3845 ms        9762 ms   3002 ms   3.25
+nuck (20k literals)  530 ms    182 ms         544 ms    132 ms    4.13
+ream hoon.hoon       1005 ms   1415 ms        1026 ms   332 ms    3.09
+mint hoon.hoon       9886 ms   3845 ms        9839 ms   2985 ms   3.30
 ```
 
-The ratios at the start of the day were 2.91, 0.71 and 2.57. The parser was slower compiled than interpreted in the morning and is 2.67 times faster in the evening. The two parser benchmarks vary by about 3% between builds of the interpreter that execute the same number of instructions, which is attributed to the placement of its opcode functions, so differences of that size between rows of this document are not meaningful. Three changes account for the difference, in the order of their size: a change of six lines in `+stir` of hoon.hoon (section 3), a cache for the entry programs of indirect calls (section 4), and a binary search in place of the linear chain of a `?-` (section 9). The first run of each benchmark, which includes the analysis and the compilation, did not change materially (3.9 s, 36 s and 44 s).
+The ratios at the start of the day were 2.91, 0.71 and 2.57. The parser was slower compiled than interpreted in the morning and is three times faster in the evening. The two parser benchmarks vary by about 3% between builds of the interpreter that execute the same number of instructions, which is attributed to the placement of its opcode functions, so differences of that size between rows of this document are not meaningful. Four changes account for the difference, in the order of their size: a change of six lines in `+stir` of hoon.hoon (section 3), a cache for the entry programs of indirect calls (section 4), a binary search in place of the linear chain of a `?-` (section 9), and a lower limit on the registers a fork splits a noun into (section 13). The first run of each benchmark, which includes the analysis and the compilation, did not change materially (3.9 s, 36 s and 44 s).
 
 ## 2. Tooling
 
@@ -155,8 +155,38 @@ ream u3nc 40 runs 74.3G    610M      27.2M      353k        0.9M
 
 Almost nothing is filled from DRAM, at most 0.2% of the time, and the refills from L2 and L3 together are about a tenth of the time of `mint` in u3nc. These workloads fit the 32 MB of L3 of one chip half, so a processor with a larger L3 would not run them faster, and what limits the interpreter is the predictability of its dispatch more than the locality of its data. A ship with a loom of several gigabytes may behave differently and can be measured with the same counters.
 
-## 13. State and open points
+## 13. The registers a fork splits a noun into
 
-Everything is on local branches and nothing is pushed. In vere, `dozreg/nc-x` (worktree `~/work/ska-scratch/wt/vere-x`) has the harness, the entry cache, the `LTI` op and the regenerated pills. In the ska repository, `dozreg/x-static` has the baking changes, `+switch-chains`, the desk's hoon.hoon and this document, `dozreg/x-inline` the inliner and `dozreg/x-p2` the two-pass prototype. In urbit, `dozreg/ska-stir` has the change of `+stir`. The full suite passes on the combination with reference counts checked after every run (279 checks).
+When only one branch of a fork takes a noun apart, the compiler hoists the split to the entry of the function unless it would make more than `+split-max` registers, in which case the noun is passed whole and the branch that reads it splits its one register. The limit was 32. A parser passes the rules it does not select down a chain of forks, e.g. the nodes of a `+stew` table or the alternatives of a `+pose`, so with a high limit every function of the chain takes the parts of all the rules still ahead as arguments and moves them at each call. The limit was swept on the three benchmarks, each run alone on a pinned core.
 
-Three decisions are open. The first is whether the static second pass of section 6 is worth finishing, for which the evidence is a ceiling of four to ten times on parsers from section 7 and a prototype that needs its evaluator made incremental. The second is whether returns in registers for sums are worth their convention given an estimate under ten percent on the compiler, with the parsers gaining more only after their closures are resolved. The third is the smaller engineering left in the interpreter, of which jump threading for the inliner is the visible item.
+```
+split-max    mint       ream      nuck
+32           3052 ms    380 ms    161 ms
+12           2976 ms    358 ms    151 ms
+6            3061 ms    334 ms    133 ms
+4            3314 ms    335 ms    134 ms
+```
+
+The parsers gain steadily as the limit goes down and the compiler is indifferent until 4, where it loses 8%, which is attributed to loops that then fetch on every iteration what they kept in registers before. The limit is 6 now. The two workloads pull in opposite directions because the limit does not distinguish a noun that is forwarded once from one that a loop reads repeatedly, and a rule that made that distinction would serve both better than any single number.
+
+## 14. Reading what the caller made of constants
+
+The two-pass prototype of section 6 is superseded by a rule that needs no second pass, on the branch `dozreg/x-prov`. The evaluator receives the provenance, in the caller's subject, of the subject of the call it tries. A part that is known and has no provenance was built by the caller from constants of its own code, so it cannot be the input of the root and reading it pins nothing, therefore the evaluator may read it. The claim rests on an invariant of the analysis that was checked case by case, namely that every producer of a known value without provenance is a literal, a cons of such values, the product of a callee with that property, or a fold that read only code and such values. Two further extensions were needed. A run may end in a product that is known in part, which the call keeps as a value, and the test of a list for emptiness does not read the list when the caller consed it over a constant, since such a noun is a cell in every run.
+
+```
+                    u3n        u3nc, main lib   u3nc, with the rule   indirect calls
+nuck                541 ms     132 ms           90 ms                 18k -> 0
+rope:vast           206 ms     48.5 ms          34.5 ms               -> 0
+synthetic, 16x6     315 us     107 us           87 us                 -> 0
+synthetic, 16x12    610 us     222 us           201 us                -> 0
+```
+
+With the rule the dispatch of `+stew` is direct in `nuck:so`, in every synthetic grammar written in the style of `vast` (a door with a sample, traps under `%memo.%core`, `+knee` recursion), and in the arms of `vast` that were tried, where `rood`, `gash` and `rump` end with no indirect call and `scat`, `long` and `wyde` with a handful. The gain in running time is between 10% and 35% over the main library, which is the size expected from section 7, the closures still being unpacked at each call. The cost is the first run. The analysis of `nuck` takes 11.5 s instead of 3.4 s, an arm of `vast` that reaches `wide` takes three to six minutes, and `ream` as a whole did not finish in forty minutes.
+
+The cost was located with synthetic grammars, which `desk/gen-syn/gen.py` generates for a number of rules and a number of alternatives per table, so that a case that shows the behaviour runs in tens of seconds. The time is mildly superlinear in the number of rules and strongly superlinear in the width of the tables, 11.5 s, 36 s and 179 s for 6, 12 and 24 alternatives with 16 rules, and it is spent in the analysis proper, which runs each of the 910 functions of the middle case 2.8 times at 16 ms a run, and not in the evaluator. For `vast` the profile is dominated by the release of memory under deep structural comparisons of map keys. The evaluator's own repetition was measured and reduced. Of the fresh runs on `wide:vast` 90% gave a product that an earlier run had given, because its memoization is keyed by the whole subject, and a memo that records what a run asked of its subject and replays the questions on a new subject halves the fresh runs. Memoizing the cons of socks, tried as the same idea one level down, changed nothing measurable.
+
+## 15. State and open points
+
+Everything is on local branches and nothing is pushed. In vere, `dozreg/nc-x` (worktree `~/work/ska-scratch/wt/vere-x`) has the harness, the entry cache, the `LTI` op and the regenerated pills. In the ska repository, `dozreg/x-static` has the baking changes, `+switch-chains`, the limit of section 13, the desk's hoon.hoon and this document, `dozreg/x-inline` the inliner, `dozreg/x-p2` the two-pass prototype and `dozreg/x-prov` the rule of section 14. In urbit, `dozreg/ska-stir` has the change of `+stir`. The full suite passes on the combination with reference counts checked after every run (279 checks).
+
+Three decisions are open. The first is whether the rule of section 14 is worth the work on the cost of the analysis, for which the evidence is a gain of 10 to 35% on parsers now, a ceiling of four to ten times from section 7 that also requires the closures to stop being unpacked, and a first run that does not yet scale to `vast`. The second is whether returns in registers for sums are worth their convention given an estimate under ten percent on the compiler, with the parsers gaining more only after their closures are resolved. The third is the smaller engineering left in the interpreter, of which jump threading for the inliner is the visible item.
