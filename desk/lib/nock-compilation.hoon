@@ -93,6 +93,15 @@
 ::  HE on the first embedding.
 ::
 =/  he-threshold  32
+::  Capture experiment, termination.  .he-chain: with 0 the embedding
+::  test is as it was, the first embedding found among .he-threshold
+::  functions in progress generalizes.  With n it generalizes only at the
+::  end of a chain of n functions in progress, each embedded in the next
+::  (+he-dep).  .he-cap: functions in progress with one formula past which
+::  a call is generalized whatever it embeds.  See +recursive-call
+::
+=/  he-chain  0
+=/  he-cap  4.096
 ::
 ::  compiler verbosity
 ::
@@ -780,7 +789,7 @@
       order=(map identity @uxsite)  ::  DFS numbers of the functions in progress
       stk=(list identity)     ::  functions in progress, latest first
       $=  fam                 ::  the same by formula (+fam-push)
-      (map ^ (list [id=identity sig=@]))
+      (map ^ (list [id=identity sig=@ dep=@ud]))
       next=@uxsite            ::  next DFS number
       moved=(set identity)    ::  functions whose product changed already
       tick=@ud                ::  counts the runs
@@ -794,6 +803,8 @@
                               ::  folds: vere sends 0 for the core
                               ::  compiling itself
       faz=(set ^)             ::  batteries folds registered, once each
+      caps=(set @)            ::  the calls captured, by the mug of the
+                              ::  subject and the formula (.cap-max)
       $=  stats               ::  statistics for debugging
       $:  runs=@ud            ::    number of function analyses
           passes=@ud          ::    number of passes over components
@@ -927,24 +938,39 @@
 ::  formula has .he-threshold of them (0 before that)
 ::
 ++  fam-push
-  |=  [fam=(map ^ (list [id=identity sig=@])) id=identity]
+  |=  [fam=(map ^ (list [id=identity sig=@ dep=@ud])) id=identity]
   ^+  fam
-  =/  l=(list [id=identity sig=@])  (~(gut by fam) fol.id ~)
+  =/  l=(list [id=identity sig=@ dep=@ud])  (~(gut by fam) fol.id ~)
   =/  n=@  +((lent l))
   %+  ~(put by fam)  fol.id
-  ?:  (lth n he-threshold)  [[id 0] l]
-  :-  [id (he-sig more.id)]
-  ?.  =(n he-threshold)  l
-  %+  turn  l
-  |=  [i=identity s=@]
-  [i ?.(=(0 s) s (he-sig more.i))]
+  ?:  (lth n he-threshold)  [[id 0 0] l]
+  =.  l
+    ?.  =(n he-threshold)  l
+    %+  turn  l
+    |=  [i=identity s=@ d=@ud]
+    [i ?.(=(0 s) s (he-sig more.i)) d]
+  =/  sig=@  (he-sig more.id)
+  [[id sig ?:(=(0 he-chain) 0 (he-dep more.id sig l))] l]
+::  +he-dep: the length of a chain of functions in progress, each embedded
+::  in the next, that ends in the subject .s: one more than that of the
+::  latest function in progress that .s embeds, 1 if it embeds none
+::
+++  he-dep
+  |=  [s=sock sig=@ l=(list [id=identity sig=@ dep=@ud])]
+  ^-  @ud
+  ?~  l  1
+  ?:  ?&  =(sig.i.l (dis sig.i.l sig))
+          (he-sock s more.id.i.l)
+      ==
+    +((max 1 dep.i.l))
+  $(l t.l)
 ::
 ++  fam-drop
-  |=  [fam=(map ^ (list [id=identity sig=@])) dead=(list identity)]
+  |=  [fam=(map ^ (list [id=identity sig=@ dep=@ud])) dead=(list identity)]
   ^+  fam
   ?~  dead  fam
-  =/  l=(list [id=identity sig=@])
-    (skip (~(gut by fam) fol.i.dead ~) |=([i=identity @] =(i i.dead)))
+  =/  l=(list [id=identity sig=@ dep=@ud])
+    (skip (~(gut by fam) fol.i.dead ~) |=([i=identity @ @] =(i i.dead)))
   %=  $
     dead  t.dead
     fam   ?~(l (~(del by fam) fol.i.dead) (~(put by fam) fol.i.dead l))
@@ -1002,13 +1028,18 @@
   ~%  %recursive-call  ..ride  ~
   ::  kin: the functions in progress with the formula of id-kid
   ::
-  |=  [id-kid=identity kin=(list [id=identity sig=@]) g=callgraph]
+  |=  [id-kid=identity kin=(list [id=identity sig=@ dep=@ud]) g=callgraph]
   ^-  (unit [?(%rec %he) identity])
   =/  rec=(unit identity)
     =/  kin  kin
     |-  ^-  (unit identity)
     ?~  kin  ~
     =/  d=datum  (git-g g id.i.kin)
+    ::  +pins-not first: a function in progress that requires a part whole
+    ::  down its tails which the callee does not have is passed over on
+    ::  two noun comparisons, where +huge:so is two gate calls
+    ::
+    ?:  (pins-not less-code.d more.id-kid)  $(kin t.kin)
     ?:  ?&  (huge:so less-code.d more.id-kid)
             %+  huge:so  (app:ca indi.d more.id-kid)
             (app:ca indi.d more.id.i.kin)
@@ -1016,15 +1047,47 @@
       `id.i.kin
     $(kin t.kin)
   ?^  rec  `[%rec u.rec]
-  ?.  (gte (lent kin) he-threshold)  ~
+  =/  len=@  (lent kin)
+  ?.  (gte len he-threshold)  ~
+  ::  the backstop: so many functions in progress with one formula that the
+  ::  callee is generalized with the latest of them whatever it embeds.  A
+  ::  generalization knows a part of what the latest knows, and a subject
+  ::  has finitely many such parts, so the functions in progress with a
+  ::  formula are at most .he-cap and the size of one subject more
+  ::
+  ?:  &((gte len he-cap) ?=(^ kin))
+    `[%he [(msg-sock more.id-kid more.id.i.kin) fol.id-kid]]
   =/  sig=@  (he-sig more.id-kid)
   |-  ^-  (unit [?(%rec %he) identity])
   ?~  kin  ~
   ?:  ?&  =(sig.i.kin (dis sig.i.kin sig))
           (he-sock more.id-kid more.id.i.kin)
       ==
+    ::  .he-chain: the callee embeds a function in progress, but the chain
+    ::  of embeddings that ends in it is short: it is analyzed in full.
+    ::  A subject is a finite tree over finitely many leaves (the parts of
+    ::  the root's subject, the literals of its code, the parts of the
+    ::  captured tables, .cap-max of them at most), and embedding is a
+    ::  well-quasi-order on such trees: an unbounded nest of functions with
+    ::  one formula has a chain of any length, so it reaches this one
+    ::
+    ?:  (lth +((max 1 dep.i.kin)) he-chain)  ~
     `[%he [(msg-sock more.id-kid more.id.i.kin) fol.id-kid]]
   $(kin t.kin)
+::  +pins-not: a cheap refusal of (huge:so one two): down the tails of
+::  .one, the first part it knows whole is not that part of .two
+::
+++  pins-not
+  |=  [one=sock two=sock]
+  ^-  ?
+  ?@  one  |
+  ?@  two  |
+  =/  [c=cape d=* f=*]  [cape.one data.one data.two]
+  |-  ^-  ?
+  ?:  ?=(%& c)  !=(d f)
+  ?@  c  |
+  ?.  &(?=(^ d) ?=(^ f))  |
+  $(c +.c, d +.d, f +.f)
 ::  Patch the product of the memoized computation with the new subject
 ::
 ++  patch-prod
@@ -1922,6 +1985,10 @@
 ::
 ++  cap-memo  |
 ++  cap-fuel  2.000.000.000
+::  .cap-max: captured calls in a poke at most: the tables are finitely
+::  many, so are the parts of them an identity can name
+::
+++  cap-max  256
 ::  .cap-part: also a memoized call whose subject is known in part.  The
 ::  run fails where it must read an unknown part and carries the ones it
 ::  only moves, so its product is a template: constant where the run
@@ -2598,10 +2665,16 @@
   =/  sccs=(list (set bell))
     ?:  =(~ new-code)  ~
     =<  $  ~%  %poke-tarjan  ..ride  ~  |.
+    ::  the callees of a bell that are new too: by a lookup of each, not
+    ::  by an intersection with the set of the new bells, which was built
+    ::  again for every bell (ten thousand bells: a minute)
+    ::
     =/  bg=(jug bell bell)
       %-  ~(rep by new-code)
       |=  [[b=bell v=[=nomm calls=(set bell)]] acc=(jug bell bell)]
-      (~(put by acc) b (~(int in calls.v) ~(key by new-code)))
+      %+  ~(put by acc)  b
+      %-  silt
+      (skim ~(tap in calls.v) |=(c=bell (~(has by new-code) c)))
     (flop (tarjan bg))
   ::
   =.  lon
@@ -3252,6 +3325,9 @@
           ?&  ?=(^ memo-key)
               !?=(%| cape.sock.prod.s)
               |(cap-part (all:ca cape.sock.prod.s))
+              ?|  (lth ~(wyt in caps.st.gen) cap-max)
+                  (~(has in caps.st.gen) (mug [data.sock.prod.s fol-new]))
+              ==
           ==
         &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
       =/  ran=(unit ev-end)
@@ -3266,6 +3342,8 @@
         :-  ~
         %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen src.prod.s)
         [fol-new eva.st.gen ?=(^ (battery-of src.prod.s src.prod.f))]
+      =?  caps.st.gen  &(sta.st.gen ?=([~ ?(%& %p) *] ran))
+        (~(put in caps.st.gen) (mug [data.sock.prod.s fol-new]))
       =?  tries.stats.st.gen  try  +(tries.stats.st.gen)
       =?  waste.stats.st.gen  ?=([~ %| *] ran)
         (add waste.stats.st.gen use.u.ran)
