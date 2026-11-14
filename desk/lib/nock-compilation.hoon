@@ -1896,6 +1896,25 @@
 ::  steps a try may take
 ::
 ++  ev-fuel  200.000
+::  capture experiment.  .cap-memo: the root of a probe, a gate slammed
+::  ([9 2 0 1]), is analyzed with its sample unknown (the input of the
+::  probe), and with no try of +ev but at the memoized calls (%memo, the
+::  ~+ of a rule's trap) whose subject it knows whole.  Such a call is
+::  one whose product a first run has in its memo cache, by the formula
+::  and the subject: here +ev runs it, reading all of its subject (.sta),
+::  with .cap-fuel steps, and the product is a constant.  The bell pins
+::  what the run read of the subject (.rid), the whole of what the product
+::  holds of it, so the constant is that of any subject the bell fits.
+::  Other pokes get no capture
+::
+++  cap-memo  |
+++  cap-fuel  2.000.000.000
+::  .cap-part: also a memoized call whose subject is known in part.  The
+::  run fails where it must read an unknown part and carries the ones it
+::  only moves, so its product is a template: constant where the run
+::  computed, the subject where it carried (the %p end of +ev)
+::
+++  cap-part  |
 ::  first-order jets: no gate in their samples, so a native call can't run
 ::  anything unfueled, and none that crash on what their types admit but
 ::  the arithmetic +ev-safe checks.  By the first element of the path, or
@@ -2498,13 +2517,13 @@
   ==
 ::
 ++  ska-poke
-  |=  [[bus=sock fol=^] lon=long-ska hot=(set ring) eva=@ud]
+  |=  [[bus=sock fol=^] lon=long-ska hot=(set ring) eva=@ud sta=?]
   ^-  [[bell (list [pax=path tem=sock clue=*])] long-ska]
   %-  road-pure  |.
   =/  root-identity=identity  [bus fol]
   =/  [g=callgraph =regs]
     %-  ska-callgraph
-    [root-identity memo.lon [root core batt arms ~]:jets.lon hot eva |]
+    [root-identity memo.lon [root core batt arms ~]:jets.lon hot eva sta]
   ::
   =/  pruned=callgraph  (prune-callgraph g root-identity)
   =/  root-datum=datum  (~(got by pruned) root-identity)
@@ -3194,7 +3213,16 @@
       ::  subject and the formula are still computed where that could
       ::  crash.
       ::
-      =/  try=?  &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
+      ::  capture (.sta of a poke): only a memoized call, on a subject
+      ::  known whole
+      ::
+      =/  try=?
+        ?:  sta.st.gen
+          ?&  ?=(^ memo-key)
+              !?=(%| cape.sock.prod.s)
+              |(cap-part (all:ca cape.sock.prod.s))
+          ==
+        &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
       =/  ran=(unit ev-end)
         ?.  try  ~
         :-  ~
@@ -8565,8 +8593,12 @@
     ::
     =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
       ~>  %ska
+      =/  cap=?  &(cap-memo =([9 2 0 1] fol.ovo) ?=([* * *] sub.ovo))
+      =/  bus=sock  ?.(cap &+sub.ovo (app:ca [& | &] &+sub.ovo))
       %-  ska-poke
-      [[&+sub.ovo fol.ovo] long-ska.state ~(key by jets-hot.state) ev-fuel]
+      :*  [bus fol.ovo]  long-ska.state  ~(key by jets-hot.state)
+          ?:(cap cap-fuel ev-fuel)  cap
+      ==
     ::  what is compiled holds, as do the SCCs: no new function joins an old
     ::  one's, and a function seen before keeps its ring until +ska-cole-settle
     ::
