@@ -596,6 +596,19 @@
   ?:  &(?=(%& hed) ?=(%& tel))  &
   ?:  &(?=(%| hed) ?=(%| tel))  |
   [hed tel]
+::  +whole-up: .want with every part of .bus that the sock knows whole,
+::  as a leaf of its cape, wanted whole if any of it is wanted
+::
+++  whole-up
+  |=  [want=cape bus=sock]
+  ^-  cape
+  ?@  bus  want
+  =/  cap=cape  cape.bus
+  |-  ^-  cape
+  ?@  want  want
+  ?:  ?=(%& cap)  &
+  ?@  cap  want
+  (con:ca $(want -.want, cap -.cap) $(want +.want, cap +.cap))
 ::  doubly intersect a sock and a provenance
 ::
 ++  double-int
@@ -1915,6 +1928,14 @@
 ::  computed, the subject where it carried (the %p end of +ev)
 ::
 ++  cap-part  |
+::  .cap-whole: in a capture poke the bell wants whole every part of the
+::  subject known whole that holds code it wants (+whole-up)
+::
+++  cap-whole  |
+::  .cap-real: a captured call is run for real (.*, jets on, +mole), not
+::  by +ev: no fuel, and nothing known of what it read or registered
+::
+++  cap-real  |
 ::  first-order jets: no gate in their samples, so a native call can't run
 ::  anything unfueled, and none that crash on what their types admit but
 ::  the arithmetic +ev-safe checks.  By the first element of the path, or
@@ -2395,7 +2416,11 @@
   =/  pick
     |=  [c=bell k=sock]
     ^-  (unit bell)
-    ?>  (huge:so less.c k)
+    ::  not an assertion: +know does not always reproduce what the
+    ::  analysis knew at a site (x-static 5f2adb8), and under .cap-whole a
+    ::  bell wants whole parts that +know may know in part
+    ::
+    ?.  (huge:so less.c k)  ~
     %-  ~(rep in (~(get ju vars) c))
     |=  [v=bell best=(unit bell)]
     ?.  (huge:so less.v k)  best
@@ -3092,6 +3117,12 @@
     =;  ,fol-result
       ::  construct datum
       ::
+      ::  capture, .cap-whole: a part of the subject known whole that holds
+      ::  code the function wants is wanted whole.  A captured table is such
+      ::  a part: the bell then names the table, a leaf of its cape, and
+      ::  does not trace the code used inside it rule by rule
+      ::
+      =?  want  &(cap-whole sta.st)  (whole-up want bus)
       =/  less-code  (app:ca (core-chains (core-atoms want bus) bus regs.st) bus)
       =/  data-new=datum  [callees nomm less-code indi pro area]
       ::  If we got two different non-void products we will compute their MSG to
@@ -3225,6 +3256,13 @@
         &(!=(0 eva.st.gen) ?!(|(defer ?=(%| cape.sock.prod.s))))
       =/  ran=(unit ev-end)
         ?.  try  ~
+        ::  capture, .cap-real: the product of a real run of the call, the
+        ::  whole of its subject read and no registration kept
+        ::
+        ?:  &(cap-real sta.st.gen (all:ca cape.sock.prod.s))
+          =/  r=(unit)  (run-closed data.sock.prod.s fol-new)
+          ?~  r  `[%| 0]
+          `[%& u.r & ~ 0]
         :-  ~
         %-  ~(eval ev sock.prod.s regs.st.gen hot.st.gen sta.st.gen src.prod.s)
         [fol-new eva.st.gen ?=(^ (battery-of src.prod.s src.prod.f))]
