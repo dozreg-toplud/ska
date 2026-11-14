@@ -7706,8 +7706,11 @@
 ::  limit the fork takes its product in one register (+kerf), as it does a
 ::  product that is whole on both sides, and the need is met from that
 ::  register after the join: the code is then linear in the forks.
+::  The limit is high enough to leave ordinary code alone: at 32 the
+::  compiler itself (+mint:ut on hoon.hoon) ran 28% slower, at 128 9.5%,
+::  at 512 as without a limit.
 ::
-++  lazy-max  32
+++  lazy-max  512
 ::
 ++  lazy-big
   |=  laz=need-lazy
