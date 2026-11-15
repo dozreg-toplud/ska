@@ -7326,8 +7326,15 @@
     ::  read none of it) is passed whole instead, as structs are by
     ::  reference, and the branch that reads it splits its one register.
     ::
-    ?:  (gth (need-ord-regs res split-max) split-max)  this+~
-    res
+    ?.  (gth (need-ord-regs res split-max) split-max)  res
+    ::  too wide.  If part of the width comes from cells the bell knows only
+    ::  the shape of (+cons:so), the split without them is tried: taking
+    ::  the whole noun here would be worse than not knowing those shapes,
+    ::  when a split of fewer registers was to be had
+    ::
+    =/  weak=cape  (cut-bare less)
+    ?:  =(weak less)  this+~
+    (msg a b weak)
   ::
   ?:  ?=(%both -.a)
     ?:  ?=(%both -.b)
@@ -7337,6 +7344,17 @@
     [%both (msg p.a h.b (hed:ca less)) (msg q.a t.b (tel:ca less))]
   %-  cons-need  ::  XX
   [(msg p.a p.b (hed:ca less)) (msg q.a q.b (tel:ca less))]
+::  a cape without the shapes that hold no known leaf: [| |] is |
+::
+++  cut-bare
+  |=  c=cape
+  ^-  cape
+  ?@  c  c
+  ~+
+  =/  l  $(c -.c)
+  =/  r  $(c +.c)
+  ?:  &(?=(%| l) ?=(%| r))  |
+  [l r]
 ::  a cape with no known leaf: the shape of a noun and nothing of its data
 ::
 ++  bare-cape
