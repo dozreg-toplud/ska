@@ -3900,7 +3900,7 @@
       ::
       =^  nex-arg=next  gen
         =/  nex-arg=next  [%next (lazy-from-need sub-ned) ~ call-block]
-        ?.  |((hinted p.nomm) (hinted q.nomm))  [nex-arg gen]
+        ?.  |((hinted p.nomm code.long-ska) (hinted q.nomm code.long-ska))  [nex-arg gen]
         (past-if nex-arg p.nomm region)
       ::
       =^  nex-fol=next  gen
@@ -4291,7 +4291,7 @@
           ?:  ?=([~ ^] k.u.info.nomm)  [this+~ gen]
           (callee-need b-callee)
         =^  l-arg=laze  gen
-          ?.  |((hinted p.nomm) (hinted q.nomm))  [[[ned ~] ~ ~] gen]
+          ?.  |((hinted p.nomm code.long-ska) (hinted q.nomm code.long-ska))  [[[ned ~] ~ ~] gen]
           (laze-past-if [[ned ~] ~ ~] p.nomm)
         $(nomm p.nomm, goal [%next l-arg])
       ::
@@ -4991,10 +4991,11 @@
     ==
   ::
   ::  +past: the need of what runs after .nom is bound past it, when .nom
-  ::  has a hint that keeps a trace frame (+hinted): a noun must not be
-  ::  taken apart for the code that follows, and crash, before a crash that
-  ::  the plain interpreter comes to first, under the hint.  The bonds of
-  ::  the need are where they belong already.
+  ::  has a hint that keeps a trace frame or a call that may crash
+  ::  (+hinted): a noun must not be taken apart for the code that follows,
+  ::  and crash, before a crash that the plain interpreter comes to first,
+  ::  with other frames.  The bonds of the need are where they belong
+  ::  already.
   ::
   ++  past
     |=  [nex=next nom=nomm region=(list @uxid)]
@@ -5004,7 +5005,7 @@
             ?=(~ fork.laz.nex)
         ==
       [nex gen]
-    ?.  (hinted nom)  [nex gen]
+    ?.  (hinted nom code.long-ska)  [nex gen]
     =^  o  gen  (emit ~ ~ %hop then.nex)
     =.  gen  (set-tag o region)
     :_  gen
@@ -5019,7 +5020,7 @@
             ?=(~ fork.laz)
         ==
       [laz gen]
-    ?.  (hinted nom)  [laz gen]
+    ?.  (hinted nom code.long-ska)  [laz gen]
     =^  i  gen  id
     [[*sure-ordered ~ [[i [sure.laz fork.laz ~]] bond.laz]] gen]
   ::  +past-fork: +past for the need of the branches of a fork (+sect), when
@@ -5028,7 +5029,7 @@
   ++  past-fork
     |=  [laz=need-lazy nom=nomm]
     ^-  need-lazy
-    ?.  (hinted nom)  laz
+    ?.  (hinted nom code.long-ska)  laz
     :+  sure.laz
       %+  turn  fork.laz
       |=  e=lazy-fork
@@ -5040,7 +5041,7 @@
   ++  laze-past-fork
     |=  [laz=laze nom=nomm]
     ^-  laze
-    ?.  (hinted nom)  laz
+    ?.  (hinted nom code.long-ska)  laz
     :+  sure.laz
       %+  turn  fork.laz
       |=  e=laze-fork
@@ -6853,11 +6854,13 @@
   |=  [* i=laze]
   [(laze-to-inter i) *need-inter1]
 ::
-::  +hinted: the formula has a hint that keeps a trace frame
+::  +hinted: the formula has a hint that keeps a trace frame, or a call
+::  that may crash: the callee may have such hints, and a jet reports a
+::  crash with frames of its own
 ::
 ++  hinted
   ~%  %hinted  ..ride  ~
-  |=  =nomm
+  |=  [=nomm cod=_code:*long-ska]
   ^-  ?
   ?-  nomm
     [%0 *]     |
@@ -6865,17 +6868,23 @@
     [%3 *]     $(nomm p.nomm)
     [%4 *]     $(nomm p.nomm)
     [%mean *]  &
+    [%12 *]    &
   ::
-      ?([^ *] [%2 *] [%5 *] [%6 *] [%7 *] [%10 *] [%11 *] [%12 *])
+      ?([^ *] [%2 *] [%5 *] [%6 *] [%7 *] [%10 *] [%11 *])
     ~+
     ?-  nomm
       [^ *]    |($(nomm -.nomm) $(nomm +.nomm))
-      [%2 *]   |($(nomm p.nomm) $(nomm q.nomm))
       [%5 *]   |($(nomm p.nomm) $(nomm q.nomm))
       [%6 *]   |($(nomm p.nomm) $(nomm q.nomm) $(nomm r.nomm))
       [%7 *]   |($(nomm p.nomm) $(nomm q.nomm))
       [%10 *]  |($(nomm q.p.nomm) $(nomm q.nomm))
-      [%12 *]  |($(nomm p.nomm) $(nomm q.nomm))
+    ::
+        [%2 *]
+      ?~  info.nomm  &
+      ?|  !pure:(~(got by cod) b.u.info.nomm)
+          $(nomm p.nomm)
+          $(nomm q.nomm)
+      ==
     ::
         [%11 *]
       ?@  p.nomm  $(nomm q.nomm)
