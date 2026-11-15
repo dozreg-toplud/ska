@@ -89,6 +89,10 @@
 ::  every caller conses (a cell of unknown parts, +cons:so)
 ::
 =/  cell-fold=?  &
+::  Sweeps over the baked functions for the cells of their products
+::  (+bake-graph); 0: a call's product is as the analysis has it
+::
+=/  product-sweeps=@ud  8
 ::  Functions in progress with one formula before a call with that formula
 ::  is checked for homeomorphic embedding, see +recursive-call. On +ride the
 ::  nesting of functions with one formula (mold generators such as +list on
@@ -1056,6 +1060,28 @@
     $(pro [(hed:so sock.pro) (hed:pi src.pro)])
   $(pro [(tel:so sock.pro) (tel:pi src.pro)])
 ::
+::  the cells of a sock and nothing of its data
+::
+++  bone
+  |=  s=sock
+  ^-  sock
+  ?@  s  *sock
+  ?@  cape.s  *sock
+  ~+
+  (cons:so $(s (hed:so s)) $(s (tel:so s)))
+::  +patch-prod for a product whose cells are known as such (+cons:so)
+::
+++  patch-keep
+  |=  [pro=[=sock src=spring] new=sock]
+  ^-  [=sock src=spring]
+  ?:  =(~ src.pro)  pro
+  ?:  ?=(%void sock.pro)  pro
+  ?@  src.pro  [(pull:so new src.pro) src.pro]
+  ~+
+  =/  h  $(pro [(hed:so sock.pro) (hed:pi src.pro)])
+  =/  t  $(pro [(tel:so sock.pro) (tel:pi src.pro)])
+  [(cons:so sock.h sock.t) [src.h src.t]]
+::
 ++  knit-anno
   |=  [h=[=sock src=spring] t=[=sock src=spring]]
   ^-  [=sock src=spring]
@@ -1737,6 +1763,7 @@
   ^-  $:  nomm=^nomm
           used=cape
           sites=(list [b=bell k=sock src=spring])
+          prod=sock-anno
       ==
   =/  gen  [used=`cape`| sites=*(list [b=bell k=sock src=spring])]
   =/  sub=sock-anno  [sub 1]
@@ -1757,7 +1784,7 @@
     ==
   ::
   =<  =^  out=[nomm=^nomm prod=sock-anno]  gen  $
-      [nomm.out used.gen sites.gen]
+      [nomm.out used.gen sites.gen prod.out]
   |.  ^-  [[nomm=^nomm prod=sock-anno] _gen]
   =*  loop  $
   =*  dunno  *sock-anno
@@ -1799,7 +1826,7 @@
     =.  sites.gen  [[b.u.info.nomm k src.prod.s] sites.gen]
     =/  prod=sock-anno
       ?~  d=(dat b.u.info.nomm)  dunno
-      =/  p  (patch-prod [prod map]:u.d k)
+      =/  p  (patch-keep [prod map]:u.d k)
       [sock.p (compose:pi src.p src.prod.s)]
     [[[%2 nomm.s nomm.f `[v k.u.info.nomm]] prod] gen]
   ::
@@ -1992,9 +2019,65 @@
   =.  fix.st  (~(put in fix.st) root)
   =/  q=(list bell)  ~[root]
   =/  qs=(set bell)  [root ~ ~]
+  =/  round=@ud  0
   |-  ^-  [[(map bell [=nomm calls=(set bell)]) (map bell cape)] (jug bell bell)]
   =*  work  $
   ?~  q
+    ::  The bakes have settled with the products of calls as the analysis
+    ::  has them.  Once more with the cells of those products (+cons:so):
+    ::  what a function conses on every path that returns is a cell for
+    ::  the callees its callers give it to.  The products are a fixed point
+    ::  from void under the settled bakes, as the analysis finds its own (a
+    ::  recursive call returns nothing until a path without one has said
+    ::  what); only the fixed point holds, so without one in
+    ::  .product-sweeps the bakes stay.  A bake of the second round knows
+    ::  no less than the one the product was found under
+    ::
+    ?:  &(=(0 round) !=(0 product-sweeps))
+      =/  dat-pro
+        |=  pro=(map bell sock-anno)
+        |=  b=bell
+        ^-  (unit datum)
+        ?~  d=(dat b)  ~
+        ?~  p=(~(get by pro) b)  d
+        ?:  ?=(%void prod.u.d)  d
+        ?:  ?=(%void sock.u.p)  `u.d(prod %void)
+        `u.d(prod (uni-sock prod.u.d (bone sock.u.p)))
+      ::
+      =/  pro=(map bell sock-anno)
+        (~(run by bak.st) |=(* `sock-anno`[%void ~]))
+      ::
+      =.  pro
+        =/  n=@ud  product-sweeps
+        |-  ^+  pro
+        ?:  =(0 n)  ~
+        =/  new=_pro
+          %-  ~(rep by bak.st)
+          |=  [[t=bell s=sock] acc=_pro]
+          ::  the cells alone are kept: the provenance of a product that
+          ::  holds its own recursion grows with every sweep
+          ::
+          =/  p=sock-anno  prod:(know nomm:(need (dat t)) s (dat-pro pro) idc)
+          (~(put by acc) t ?:(?=(%void sock.p) [%void ~] [(bone sock.p) ~]))
+        ?:  =(new pro)  pro
+        $(pro new, n (dec n))
+      ::
+      ?:  =(~ pro)  work(round 1)
+      %=  work
+        q      ~[root]
+        qs     [root ~ ~]
+        dat    (dat-pro pro)
+        round  1
+          st
+        %=  st
+          bak  (~(put by *(map bell sock)) root less.root)
+          fix  (~(put in *(set bell)) root)
+          out  ~
+          inn  ~
+          hel  ~
+          inh  ~
+        ==
+      ==
     =;  ov=[(map bell [=nomm calls=(set bell)]) (jug bell bell)]
       :_  +.ov
       :-  -.ov
@@ -2014,10 +2097,9 @@
       ^-  bell
       ?^  v=(pick c k)  u.v
       [(~(got by bak.st) c) fol.c]
-    ::
     %-  ~(rep by bak.st)
     |=  [[t=bell s=sock] out=(map bell [=nomm calls=(set bell)]) =_vars]
-    =/  [=nomm * sites=(list site)]  (know nomm:(need (dat t)) s dat res)
+    =/  [=nomm * sites=(list site) *]  (know nomm:(need (dat t)) s dat res)
     =/  v=bell  [s fol.t]
     :-  (~(put by out) v [nomm (silt (turn sites |=(site (res b k))))])
     (~(put ju vars) t v)
@@ -3703,6 +3785,17 @@
 ++  rets-known  &   ::  nouns the function fetched into are pairs too
 ++  inline-off  |   ::  debug: no inlining
 ::
+::  the form of a subject from the cape of its bell: its cells are pairs
+::  that exist (%n), so a path that returns one of them as it got it does
+::  not make the product a noun for every path
+::
+++  form-cape
+  |=  [c=cape d=@ud]
+  ^-  form
+  ?:  |(?=(@ c) =(0 d))  %one
+  ~+
+  [%n $(c -.c, d (dec d)) $(c +.c, d (dec d))]
+::
 ++  form-pair
   |=  [made=? h=form t=form]
   ^-  form
@@ -4039,7 +4132,9 @@
       %+  form-cap
         %:  form-of
           (~(got by inl.cache) m)
-          %one
+          ::  what the bell knows to be a cell is a pair that exists
+          ::
+          ?@(less.m %one (form-cape cape.less.m form-depth))
           scc
           loc
           rets.cache
