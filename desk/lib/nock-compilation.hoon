@@ -3096,7 +3096,12 @@
       req=(list [src=@uvre ned=need])
   ==
 ::
-+$  jets-comp-info  [need=need-ordered]
+::  .memo: the driver is a memo around the arm's own code and nothing else:
+::  the callee keeps the shape of its own arguments (.need is not used), and
+::  is called memoized (%cam, the ring for a key: the driver says which
+::  parts of the arguments the key is made of), with no core made for it
+::
++$  jets-comp-info  [need=need-ordered memo=?]
 +$  jets-comp  (map ring jets-comp-info)
 ::  what compiling derives from the state: the functions compiled, dropped
 ::  when the jets change, and the SCCs found, which hold for good (+scc-of)
@@ -4448,6 +4453,14 @@
         (copy nex-sub laz.nex-fol)
       =*  call-cole  call.cole.jets.long-ska
       =/  rin=(unit ring)  (~(get by call-cole) b-callee)
+      ::  a memo driver (.memo): the call is memoized by the parts of the
+      ::  callee's own arguments that the driver names (%cam with the ring
+      ::  for a key), in the transient cache; where the subject is in one
+      ::  register already, through the driver as before
+      ::
+      =/  mem=?
+        ?~  j=(biff rin ~(get by jets-hot))  |
+        memo.u.j
       ::  register-less need of the callee: jet or SCC-local best guess or recur
       ::  if calling persistently memoized function: call with the entire
       ::  subject
@@ -4468,7 +4481,7 @@
       ::  whole to its driver, which bails or punts in its own way
       ::
       =/  b-sur=need-ordered
-        ?^  (biff rin ~(get by jets-hot))  [%none ~]
+        ?:  &(!mem ?=(^ (biff rin ~(get by jets-hot))))  [%none ~]
         (callee-sure b-callee)
       ::
       =/  sof=?
@@ -4491,6 +4504,10 @@
               ?@  u.key  [%cam b-callee sub-v pro u.key]
               [%csm b-callee -.sub-v pro u.key]
             [%csm b-callee u.pes pro u.key]
+          ?:  mem
+            ?>  ?=(^ rin)
+            ?~  pes  [%cam b-callee sub-v pro %ring u.rin]
+            [%csf b-callee u.pes pro u.rin]
           ?~  rin
             ?~  pes  [%cal b-callee sub-v pro]
             [%csl b-callee u.pes pro]
@@ -4517,7 +4534,7 @@
         ::  Memoized calls are never TCO'd, nor is a call whose product comes
         ::  in other parts than this function's
         ::
-        ?:  &(?=(~ key) ?=(%done -.goal) =(ret mine))
+        ?:  &(?=(~ key) !mem ?=(%done -.goal) =(ret mine))
           ?.  mono
             =^  o  gen  (emit ~ ~ (jump-op ~))
             =?  gen  sof
@@ -5530,7 +5547,8 @@
     |=  b-callee=bell
     ^-  [need-ordered _gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
-    ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
+    =/  j=(unit jets-comp-info)  (biff rin ~(get by jets-hot))
+    ?:  &(?=(^ j) !memo.u.j)  [need.u.j gen]
     ?.  (~(has in scc) b-callee)  (callee-compiled b-callee)
     ::  a member of the SCC that has no shape yet is taken to read what it
     ::  may read (.top)
@@ -6379,7 +6397,12 @@
         %^  emir  plain.s  ~
         :_  [%hop (turn opt some) merge]
         ^-  (list pole)
-        :-  ?~(rin.s [%cal b.s sub-v i.opt] [%caf b.s sub-v i.opt u.rin.s])
+        :-  ?~  rin.s  [%cal b.s sub-v i.opt]
+            ::  a memo driver (.memo): as where the call is not soft
+            ::
+            ?:  ?~(j=(~(get by jets-hot) u.rin.s) | memo.u.j)
+              [%cam b.s sub-v i.opt %ring u.rin.s]
+            [%caf b.s sub-v i.opt u.rin.s]
         =/  i=@ud  1
         =/  regs=(list @uvre)  t.opt
         |-  ^-  (list pole)
