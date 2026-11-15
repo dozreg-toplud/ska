@@ -88,6 +88,10 @@
 ::     `off`: no baking
 ::
 =/  bake-mode  bake=~
+::  Baking folds a cell test and an equality with an atom on a part that
+::  every caller conses (a cell of unknown parts, +cons:so)
+::
+=/  cell-fold=?  &
 ::  Homeomorphic embedding (+recursive-call) is not checked until `he-threshold`
 ::  functions with the same formula are on the stack. Tuned by running Hoon
 ::  compiler, which needed `he-threshold` of at least 9 to analyze complex molds
@@ -476,6 +480,19 @@
     ?@  s  |
     ?^  cape.s  &
     &(cape.s ?=(^ data.s))
+  ::  is the axis there: are the nouns on the way to it cells?
+  ::
+  ++  have
+    |=  [s=sock axe=@]
+    ^-  ?
+    ?:  =(0 axe)  |
+    |-  ^-  ?
+    ?:  =(1 axe)  &
+    ?.  (cell s)  |
+    ?-  (cap axe)
+      %2  $(s (hed s), axe (mas axe))
+      %3  $(s (tel s), axe (mas axe))
+    ==
   ::  +purr that keeps a cell where both are cells
   ::
   ++  meet
@@ -1774,6 +1791,17 @@
   ::  %memo, and %fast, which the analysis registered already
   ::
   =*  hint-free  ,?(hint-safe %fast %memo)
+  ::  a computation that a fold of its product's shape may drop: safe, or a
+  ::  read of a part that is there, or a cons of such
+  ::
+  =/  calm
+    |=  [n=^nomm s=sock]
+    ^-  ?
+    ?+  n  (safe-nomm n)
+      [p=^ q=^]  &($(n p.n) $(n q.n))
+      [%0 *]     (have:so s p.n)
+    ==
+  ::
   =<  =^  out=[nomm=^nomm prod=sock-anno]  gen  $
       [nomm.out sites.gen]
   ::
@@ -1821,6 +1849,10 @@
   ::
       [%3 *]
     =^  [n=^nomm p=sock-anno]  gen  loop(nomm p.nomm)
+    ::  a cell of unknown parts is a cell
+    ::
+    ?:  &(fold cell-fold (cell:so sock.p) (calm n sock.sub))
+      [[[%1 0] [&+0 ~]] gen]
     ?.  &(fold ?=(^ sock.p) (all:ca cape.sock.p) (safe-nomm n))
       [[[%3 n] dunno] gen]
     =/  pro=@  .?(data.sock.p)
@@ -1843,6 +1875,18 @@
       [%5 *]
     =^  p  gen  loop(nomm p.nomm)
     =^  q  gen  loop(nomm q.nomm)
+    ::  a known atom is not a cell, whatever the cell's parts
+    ::
+    =/  atom  |=(s=sock &(?=(^ s) ?=(%& cape.s) ?=(@ data.s)))
+    ?:  ?&  fold
+            cell-fold
+            ?|  &((atom sock.prod.p) (cell:so sock.prod.q))
+                &((atom sock.prod.q) (cell:so sock.prod.p))
+            ==
+            (calm nomm.p sock.sub)
+            (calm nomm.q sock.sub)
+        ==
+      [[[%1 1] [&+1 ~]] gen]
     ?.  ?&  fold
             ?=(^ sock.prod.p)
             (all:ca cape.sock.prod.p)
