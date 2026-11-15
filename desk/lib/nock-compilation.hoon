@@ -3373,7 +3373,7 @@
   ::  Compile normally
   ::
   =^  n-ary-map=(map bell straight)  cache  (compile-scc-in +.args)
-  =/  comp  (comp scc long-ska jets-hot n-ary-map func)
+  =/  comp  (comp scc long-ska jets-hot n-ary-map ~ func)
   ::  Compile the pessimized version
   ::
   =|  gen=line-short
@@ -3436,10 +3436,16 @@
   ::
   =/  member
     ~%  %compile-scc-fn  ..ride  ~
-    |=  [b=bell done=? map-local=(map bell straight) cache=comp-cache]
+    |=  $:  b=bell
+            mode=scc-mode
+            map-local=(map bell straight)
+            top=(map bell need-ordered)
+            cache=comp-cache
+        ==
     ^-  [? (map bell straight) comp-cache]
+    =/  done=?  ?=(%done mode)
     ?>  ?=(^ less.b)
-    =/  comp  (comp scc long-ska jets-hot map-local b)
+    =/  comp  (comp scc long-ska jets-hot map-local top b)
     =^  =nomm  cache  (inlined b long-ska jets-hot cache)
     ::  Until the fixed point only the input shape is needed: from the
     ::  shape-only traversal, or from the full compilation with code emission
@@ -3463,8 +3469,18 @@
         ::
         [[(need-to-ordered ned.bak) laz ned-final bak o] gen]
       ?.  done
-        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~])
-        =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
+        ::  a member with a hint that stops crash relocation is not
+        ::  assumed to read anything, and assumes nothing of its callees
+        ::
+        =/  hin=?  (hinted nomm)
+        ?:  &(hin ?=(%may mode))
+          [[[%none ~] *need-lazy *need *baked `@uwoo`0] gen]
+        =^  l=laze  gen  (~(run-shape comp gen) nomm [%done ~] hin)
+        =/  shape
+          %+  bake-need-ord
+            ?:  ?=(%must mode)  (laze-collapse l cape.less.b)
+            (laze-may l cape.less.b)
+          less.b
         [[shape *need-lazy *need *baked `@uwoo`0] gen]
       =.  mode.gen  %run
       =^  nex  gen  (~(run comp gen) | nomm [%done ~] ~)
@@ -3479,7 +3495,7 @@
     =>  =*  dot  .
         !@  shape-check  dot
         ?.  done  dot
-        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~])
+        =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~] |)
         =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
         ~|  [%shape-mismatch b shape need-new]
         ?>  =(shape need-new)
@@ -3509,8 +3525,13 @@
     ::  The shape changed when it is new and needs something, or when the MSG
     ::  with the previous one (taken to avoid divergence) differs from it
     ::
+    ::  A first shape is a change for the callers that were compiled with
+    ::  another: nothing, or what the member may read (+callee-need)
+    ::
     ?~  s-previous=(~(get by map-local) b)
-      :+  !?=([%none ~] need-new)
+      :+  ?|  !?=([%none ~] need-new)
+              !?=([%none ~] (~(gut by top) b [%none ~]))
+          ==
         (~(put by map-local) b (finish ~))
       cache
     =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
@@ -3528,7 +3549,7 @@
       [m c(nary (~(uni by nary.c) m))]
     %+  roll  ~(tap in scc)
     |=  [b=bell m=_map-local c=_cache]
-    =/  r  (member b & m c)
+    =/  r  (member b %done m ~ c)
     [+<.r +>.r]
   ?:  done  (final map-local cache)
   ::  Fixed point, with the schedule of the call graph analysis: sweeps over
@@ -3561,9 +3582,32 @@
       vis  (~(put in vis) k)
       stk  [[k ~(tap in (~(get ju kids) k))] stk1]
     ==
+  ::  A callee in the SCC that has no shape yet is not taken to read
+  ::  nothing, as it once was: a member compiled before its callee then took
+  ::  what its other branch read for conditional and the noun above it
+  ::  whole, its callers kept that noun whole for it, and a loop that
+  ::  changed one field of the noun consed it back every turn: the first
+  ::  guess held itself up.  Such a callee is taken to read on every path
+  ::  what it may read on any (.top): one sweep before the loop unites, for
+  ::  each member, the needs of both branches of its forks (+laze-may), with
+  ::  those of the callees the sweep has been to.  The loop then makes whole
+  ::  what a member reads on some paths only, as before.
+  ::
+  ::  A member with a hint that stops crash relocation (+hinted) is not in
+  ::  .top, and takes a callee without a shape to read nothing, as before:
+  ::  a read that is only assumed is not moved across such a hint.
+  ::
   ::  .tick counts member compiles; .ran is the tick of a member's last
   ::  compile, .chg the tick of its last shape change
   ::
+  =/  may=[m=(map bell straight) c=comp-cache]
+    !@  dedicated-shape-pass  [~ cache]
+    %+  roll  order
+    |=  [b=bell m=(map bell straight) c=_cache]
+    =/  r  (member b %may m ~ c)
+    [+<.r +>.r]
+  =/  top=(map bell need-ordered)  (~(run by m.may) |=(s=straight need.s))
+  =.  cache  c.may
   =/  st=[any=? tick=@ud ran=(map bell @ud) chg=(map bell @ud)]  [| 0 ~ ~]
   =/  counter=@ud  0
   |-  ^+  [map-local cache]
@@ -3577,7 +3621,7 @@
       |=(k=bell (gte (~(gut by chg.st) k 0) u.r))
     ?.  dirty  [st m c]
     =/  t=@ud  +(tick.st)
-    =/  r  (member b | m c)
+    =/  r  (member b %must m top c)
     :_  [+<.r +>.r]
     :^  &  t
       (~(put by ran.st) b t)
@@ -3710,6 +3754,7 @@
           long-ska=_[=_code =_jets =_calls]:*long-ska
           jets-hot=jets-comp
           map-local=(map bell straight)
+          top=(map bell need-ordered)
           b=bell
       ==
   |_  gen=line-short
@@ -3816,7 +3861,7 @@
         ::  persistent memoization: always %csm
         ::
         ?:  ?=([~ ^] key)  [this+~ gen]
-        (callee-need b-callee)
+        (callee-need b-callee |)
       ::  allocate registers
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
@@ -4128,7 +4173,7 @@
       ::
       =^  b-ned=need-ordered  gen
         ?^  konst  [[%none ~] gen]
-        (callee-need b.nomm)
+        (callee-need b.nomm |)
       ::
       =^  sub-ned=need  gen  (need-ord-alloc-regs b-ned)
       =/  sub-v=(list @uvre)  (flatten-need sub-ned)
@@ -4198,9 +4243,11 @@
   ::  Shape-only compilation: the traversal of +run reduced to what decides
   ::  the lazy need of the subject.  No code, no registers, no blocks.
   ::
+  ::  .hin: a callee without a shape reads nothing (+callee-need)
+  ::
   ++  run-shape
     ~%  %comp-run-shape  ..ride  ~
-    |=  [=nomm goal=goal-shape]
+    |=  [=nomm goal=goal-shape hin=?]
     ^-  [laze _gen]
     =/  none=laze  *laze
     =/  this=laze  [[this+~ ~] ~ ~]
@@ -4249,7 +4296,7 @@
         ?:  drop  $(nomm p.nomm, goal [%next none])
         =^  ned=need-ordered  gen
           ?:  ?=([~ ^] k.u.info.nomm)  [this+~ gen]
-          (callee-need b-callee)
+          (callee-need b-callee hin)
         $(nomm p.nomm, goal [%next [[ned ~] ~ ~]])
       ::
       [(laze-copy l-sub l-fol) gen]
@@ -4340,7 +4387,7 @@
       =/  l-fol=laze  [*sure-ordered ~ [i l-fol]~]
       =^  ned=need-ordered  gen
         ?^  (mean-konst b.nomm k.nomm)  [[%none ~] gen]
-        (callee-need b.nomm)
+        (callee-need b.nomm hin)
       ::
       =^  l-trap  gen  $(nomm p.nomm, goal [%next [[ned ~] ~ ~]])
       [(laze-copy l-trap l-fol) gen]
@@ -4352,14 +4399,20 @@
     ==
   ::  register-less need of the callee: jet or SCC-local best guess or recur
   ::
+  ::  A member of the SCC that has no shape yet is taken to read what it may
+  ::  read (.top); nothing, by a caller with a hint that stops crash
+  ::  relocation (.hin)
+  ::
   ++  callee-need
-    |=  b-callee=bell
+    |=  [b-callee=bell hin=?]
     ^-  [need-ordered _gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b-callee)
     ?^  j=(biff rin ~(get by jets-hot))  [need.u.j gen]
-    ?:  (~(has in scc) b-callee)
-      [need:(~(gut by map-local) b-callee *straight) gen]
-    (callee-compiled b-callee)
+    ?.  (~(has in scc) b-callee)  (callee-compiled b-callee)
+    :_  gen
+    ?^  s=(~(get by map-local) b-callee)  need.u.s
+    ?:  hin  [%none ~]
+    (~(gut by top) b-callee [%none ~])
   ::  need of a callee outside the SCC, compiled for it: from the compiled
   ::  functions in .gen, which compiling it extends
   ::
@@ -6629,6 +6682,10 @@
       fork=(list [y=[o=@uxid laz=$] n=[o=@uxid laz=$]])
       bond=(list [o=@uxid laz=$])
   ==
+::  What a pass over a member of an SCC computes: what it may read
+::  (%may), its shape (%must), its code (%done)
+::
++$  scc-mode  ?(%may %must %done)
 +$  laze-fork  [y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]]
 +$  laze-bond  [o=@uxid laz=laze]
 +$  goal-shape  $%([%pick ~] [%done ~] [%next laz=laze])
@@ -6745,6 +6802,47 @@
   :_  (weld fork.i fork)
   :-  (uni-need-ord ned.sure.i ned.sur)
   (~(uni in lok.sur) lok.sure.i)
+::
+::  +laze-may: the shape of all that some path reads of the subject: the
+::  needs of both branches of every fork united, where +laze-collapse takes
+::  their MSG
+::
+++  laze-may
+  ~%  %laze-may  ..ride  ~
+  |=  [laz=laze less=cape]
+  ^-  need-ordered
+  =/  intr=need-inter2  (inter1-to-inter2 (laze-to-inter1 laz) less)
+  |-  ^-  need-ordered
+  %+  roll  fork.intr
+  |=  [[y=need-inter2 n=need-inter2] acc=_sure.intr]
+  (uni-need-ord (uni-need-ord acc ^$(intr y)) ^$(intr n))
+::  +hinted: the formula has a hint that stops crash relocation
+::
+++  hinted
+  ~%  %hinted  ..ride  ~
+  |=  =nomm
+  ^-  ?
+  ?-  nomm
+    [^ *]      |($(nomm -.nomm) $(nomm +.nomm))
+    [%0 *]     |
+    [%1 *]     |
+    [%2 *]     |($(nomm p.nomm) $(nomm q.nomm))
+    [%3 *]     $(nomm p.nomm)
+    [%4 *]     $(nomm p.nomm)
+    [%5 *]     |($(nomm p.nomm) $(nomm q.nomm))
+    [%6 *]     |($(nomm p.nomm) $(nomm q.nomm) $(nomm r.nomm))
+    [%7 *]     |($(nomm p.nomm) $(nomm q.nomm))
+    [%10 *]    |($(nomm q.p.nomm) $(nomm q.nomm))
+    [%12 *]    |($(nomm p.nomm) $(nomm q.nomm))
+    [%mean *]  &
+  ::
+      [%11 *]
+    ?@  p.nomm  $(nomm q.nomm)
+    ?|  ?=(hint-dynamic-stop p.p.nomm)
+        $(nomm q.p.nomm)
+        $(nomm q.nomm)
+    ==
+  ==
 ::
 ++  laze-collapse
   ~%  %laze-collapse  ..ride  ~
