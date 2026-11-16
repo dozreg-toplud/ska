@@ -9296,9 +9296,18 @@
     ?.  =(s.u.t2 s.u.t)  ~
     $(p miss.u.t)
   ::
+  ::  the constant of each register that an %imm defines; the IR is in SSA
+  ::  form, so a register has no other definition
+  ::
+  =/  konst=(map @uvre *)
+    %-  ~(rep by blocks)
+    |=  [[o=@uwoo b=blob] acc=(map @uvre *)]
+    %+  roll  body.b
+    |=  [op=pole acc=_acc]
+    ?.  ?=(%imm -.op)  acc
+    (~(put by acc) d.op n.op)
   ::  the plain test that the block .p ends with, if it does: of the
-  ::  register .d against the constant .c, put in .r by the block, to .hit
-  ::  or .miss
+  ::  register .d against the constant .c in .r, to .hit or .miss
   ::
   =*  plain  ,[d=@uvre c=@ hit=@uwoo miss=@uwoo r=@uvre]
   =/  plain-of
@@ -9306,25 +9315,18 @@
     ^-  (unit plain)
     =/  b=blob  (~(got by blocks) p)
     ?.  ?=([%eqq * * [~ *] [~ *]] fin.b)  ~
-    =/  m=(unit [n=* d=@uvre])
-      =/  bod=(list pole)  body.b
-      |-  ^-  (unit [n=* d=@uvre])
-      ?~  bod  ~
-      ?:  ?&  ?=([%imm *] i.bod)
-              |(=(d.i.bod l.fin.b) =(d.i.bod r.fin.b))
-          ==
-        `[n d]:i.bod
-      $(bod t.bod)
+    =/  kl=(unit *)  (~(get by konst) l.fin.b)
+    =/  kr=(unit *)  (~(get by konst) r.fin.b)
+    =/  m=(unit [d=@uvre r=@uvre c=*])
+      ?^  kl  ?^(kr ~ `[r.fin.b l.fin.b u.kl])
+      ?~(kr ~ `[l.fin.b r.fin.b u.kr])
     ?~  m  ~
-    =/  c=*  n.u.m
+    =/  c=*  c.u.m
     ?.  ?=(@ c)  ~
     ?.  (lth c (bex 31))  ~
-    ?:  =(l.fin.b r.fin.b)  ~
-    ?.  =(2 (~(gut by uses) d.u.m 0))  ~
-    =/  d=@uvre  ?:(=(d.u.m l.fin.b) r.fin.b l.fin.b)
-    `[d c there.z.fin.b there.o.fin.b d.u.m]
+    `[d.u.m c there.z.fin.b there.o.fin.b r.u.m]
   ::  the plain tests chained from the one of .p, with their blocks: the
-  ::  miss of each is a block with nothing but the constant and the test of
+  ::  miss of each is a block with nothing but constants and the test of
   ::  the next, of the same register, reached from that test only
   ::
   =/  plains-of
@@ -9335,7 +9337,7 @@
     :-  [p u.t]
     =/  nb=blob  (~(got by blocks) miss.u.t)
     ?.  ?=(~ par.nb)  ~
-    ?.  ?=([[%imm *] ~] body.nb)  ~
+    ?.  (levy body.nb |=(op=pole ?=(%imm -.op)))  ~
     ?.  =(~[p] (~(get ja rev) miss.u.t))  ~
     =/  t2=(unit plain)  (plain-of miss.u.t)
     ?~  t2  ~
@@ -9354,13 +9356,15 @@
     $(ces t.ces, saw (~(put in saw) c.i.ces), acc [i.ces acc])
   ::  the tree of a binary search over the cases .cas of the register .d,
   ::  .mis where no case leads: the body and the end of its root; the other
-  ::  nodes are put in .out under the labels .ids
+  ::  nodes are put in .out under the labels .ids.  A leaf defines its
+  ::  constant if it is one of .own
   ::
   =/  tree
     |=  $:  cas=(list case)
             d=@uvre
             mis=@uwoo
             ids=(list @uwoo)
+            own=(set @uvre)
             out=(map @uwoo blob-out)
         ==
     ^-  $:  body=(list pole)
@@ -9370,7 +9374,7 @@
         ==
     ?>  ?=(^ cas)
     ?:  ?=(~ t.cas)
-      :*  ~[[%imm c.i.cas r.i.cas]]
+      :*  ?.((~(has in own) r.i.cas) ~ ~[[%imm c.i.cas r.i.cas]])
           [%eqq d r.i.cas [~ hit.i.cas] [~ mis]]
           ids
           out
@@ -9413,7 +9417,8 @@
     =.  out  (roll ids |=([o=@uwoo acc=_out] (~(del by acc) o)))
     =/  cas=(list case)
       (cases (turn `(list test)`cs |=(t=test [c hit r]:t)))
-    =/  node  (tree cas d mis ids out)
+    =/  own=(set @uvre)  (silt (turn `(list test)`cs |=(t=test r.t)))
+    =/  node  (tree cas d mis ids own out)
     =.  out  out.node
     =.  out  (~(put by out) top [~ [[%hed s d] body.node] fin.node])
     =/  b=blob  (~(got by blocks) i.topo)
@@ -9432,6 +9437,29 @@
   =.  out  (roll old |=([o=@uwoo acc=_out] (~(del by acc) o)))
   =/  cas=(list case)
     (cases (turn `(list [p=@uwoo t=plain])`ps |=([* t=plain] [c hit r]:t)))
+  ::  a constant that a block of the chain defines and that only tests of
+  ::  the chain read is defined in its leaf, if any; the other constants of
+  ::  the blocks of the chain are defined in the first, which dominates them
+  ::
+  =/  reads=(map @uvre @ud)
+    %+  roll  `(list [p=@uwoo t=plain])`ps
+    |=  [[* t=plain] acc=(map @uvre @ud)]
+    (~(put by acc) r.t +((~(gut by acc) r.t 0)))
+  =/  rest=(list pole)
+    %-  zing
+    %+  turn  `(list [p=@uwoo t=plain])`t.ps
+    |=([p=@uwoo *] body:(~(got by blocks) p))
+  =/  imms=(list pole)
+    =/  b=blob  (~(got by blocks) p.i.ps)
+    (skim (weld body.b rest) |=(op=pole ?=(%imm -.op)))
+  =/  own=(set @uvre)
+    %-  silt
+    %+  murn  imms
+    |=  op=pole
+    ?>  ?=(%imm -.op)
+    ?~  n=(~(get by reads) d.op)  ~
+    ?.  =(+(u.n) (~(gut by uses) d.op 0))  ~
+    `d.op
   ::  a tree of k leaves has 2k-1 nodes, and the root has a block
   ::
   =/  ned=@ud  (sub (mul 2 (lent cas)) 2)
@@ -9440,12 +9468,12 @@
     |-  ^-  [(list @uwoo) @uwoo]
     ?:  (gte (lent ids) ned)  [ids nex]
     $(ids [nex ids], nex `@uwoo`+(nex))
-  =/  node  (tree cas d mis ids out)
+  =/  node  (tree cas d mis ids own out)
   =.  out  out.node
   =/  b=blob  (~(got by blocks) i.topo)
   =/  bod=(list pole)
-    %+  skip  body.b
-    |=(op=pole &(?=([%imm *] op) =(d.op r.t.i.ps)))
+    =/  ken  |=(op=pole &(?=(%imm -.op) (~(has in own) d.op)))
+    (weld (skip body.b ken) (skip rest ken))
   =.  out  (~(put by out) i.topo [par.b (weld bod body.node) fin.node])
   $(topo t.topo)
 ::
