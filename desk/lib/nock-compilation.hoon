@@ -9195,28 +9195,23 @@
 +$  blob-out  [par=(list @uvre) body=(list pole) fin=termin-out]
 +$  straight-out
   [need=need-ordered n-args=@ud blocks=(map @uwoo blob-out)]
-::  A ?- over a head-tagged union compiles to a chain of tests of the head
-::  of one register .s against constants, each test in blocks of its own:
+::  A ?- or a ?+ over atoms (a tag, a character) compiles to a chain of
+::  tests of one register .d against constants, each ending a block:
 ::
-::    P:  [%clq s Y N]
-::    Y:  [%hed s d]  [%imm c r]  [%eqq d r hit N]
-::    N:  the next test, or what follows the last
-::
-::  which is a linear search: +open:ap has eighty cases.  A chain of four
-::  tests or more, of direct atoms, becomes a binary search: the cell test
-::  and the head once, %lti by the sorted constants, and one %eqq against
-::  the constant found.  The first of equal constants wins, as in the
-::  chain; the blocks of the chain are those of the tree.
-::
-::  A ?- or a ?+ over atoms (a tag already fetched, a character) compiles
-::  to a chain of plain tests of one register .d, each ending a block:
-::
-::    P:  ..  [%imm c r]  [%eqq d r hit N]
+::    P:  ..  [%eqq d r hit N]
 ::    N:  [%imm c' r']  [%eqq d r' hit' N']
 ::
-::  and becomes a binary search the same way.  %lti takes any noun: a cell
-::  or an indirect atom is above every direct atom, and the %eqq at the
-::  leaf then misses.
+::  where .r is a constant, from an %imm here or anywhere before (+alias
+::  gives a constant one register), and a block of the chain but the first
+::  has nothing but constants.  A ?- over a head-tagged union is such a
+::  chain of the head once +alias is done: the miss of its first cell test
+::  goes past the others.  This is a linear search: +open:ap has eighty
+::  cases.  A chain of four tests or more, of direct atoms, becomes a binary
+::  search: %lti by the sorted constants, and one %eqq against the constant
+::  found.  The first of equal constants wins, as in the chain; the blocks
+::  of the chain are those of the tree.  %lti takes any noun: a cell or an
+::  indirect atom is above every direct atom, and the %eqq at the leaf then
+::  misses.
 ::
 ++  switch-chains
   ~%  %switch-chains  ..ride  ~
@@ -9237,65 +9232,6 @@
     %+  roll  body.b
     |=  [op=pole acc=_acc]
     (roll (get-regs op) put(acc acc))
-  ::  the test that the block .p ends with, if it does: of the head .d of
-  ::  .s against the constant .c in .r, to .hit or .miss, in the block .y
-  ::
-  =*  test  ,[s=@uvre c=@ hit=@uwoo miss=@uwoo y=@uwoo d=@uvre r=@uvre]
-  =/  test-of
-    |=  p=@uwoo
-    ^-  (unit test)
-    =/  b=blob  (~(got by blocks) p)
-    ?.  ?=([%clq * [~ *] [~ *]] fin.b)  ~
-    =/  y=@uwoo  there.z.fin.b
-    =/  n=@uwoo  there.o.fin.b
-    ?.  =(~[p] (~(get ja rev) y))  ~
-    =/  yb=blob  (~(got by blocks) y)
-    ?.  ?=(~ par.yb)  ~
-    ?.  ?=([%eqq * * [~ *] [~ *]] fin.yb)  ~
-    ?.  =(n there.o.fin.yb)  ~
-    =/  bod=(list pole)  body.yb
-    ?.  ?=([* * ~] bod)  ~
-    =/  h=(unit [s=@uvre d=@uvre])
-      ?:  ?=([%hed *] i.bod)    `[s d]:i.bod
-      ?:  ?=([%hed *] i.t.bod)  `[s d]:i.t.bod
-      ~
-    =/  m=(unit [n=* d=@uvre])
-      ?:  ?=([%imm *] i.bod)    `[n d]:i.bod
-      ?:  ?=([%imm *] i.t.bod)  `[n d]:i.t.bod
-      ~
-    ?~  h  ~
-    ?~  m  ~
-    ?.  =(s.u.h s.fin.b)  ~
-    =/  c=*  n.u.m
-    ?.  ?=(@ c)  ~
-    ?.  (lth c (bex 31))  ~
-    ?.  ?|  =([l r]:fin.yb [d.u.h d.u.m])
-            =([l r]:fin.yb [d.u.m d.u.h])
-        ==
-      ~
-    ?.  ?&  =(2 (~(gut by uses) d.u.h 0))
-            =(2 (~(gut by uses) d.u.m 0))
-        ==
-      ~
-    `[s.fin.b c there.z.fin.yb n y d.u.h d.u.m]
-  ::  the tests chained from the one of .p: the miss of each is a block
-  ::  with nothing but the next test, of the same register, reached from
-  ::  that test only
-  ::
-  =/  chain-of
-    |=  p=@uwoo
-    ^-  (list test)
-    =/  t=(unit test)  (test-of p)
-    ?~  t  ~
-    :-  u.t
-    =/  nb=blob  (~(got by blocks) miss.u.t)
-    ?.  &(?=(~ par.nb) ?=(~ body.nb))  ~
-    ?.  =((sy (~(get ja rev) miss.u.t)) (sy ~[p y.u.t]))  ~
-    =/  t2=(unit test)  (test-of miss.u.t)
-    ?~  t2  ~
-    ?.  =(s.u.t2 s.u.t)  ~
-    $(p miss.u.t)
-  ::
   ::  the constant of each register that an %imm defines; the IR is in SSA
   ::  form, so a register has no other definition
   ::
@@ -9401,29 +9337,6 @@
   |-  ^-  (map @uwoo blob-out)
   ?~  topo  out
   ?:  (~(has in done) i.topo)  $(topo t.topo)
-  =/  cs=(list test)  (chain-of i.topo)
-  ?:  (gte (lent cs) 4)
-    ?>  ?=(^ cs)
-    =/  s=@uvre  s.i.cs
-    =/  d=@uvre  d.i.cs
-    =/  top=@uwoo  y.i.cs
-    =/  mis=@uwoo  miss:(rear `(list test)`cs)
-    ::  the blocks of the chain but its first two: those of the tree
-    ::
-    =/  ids=(list @uwoo)
-      %+  weld  (turn t.cs |=(t=test y.t))
-      (turn (snip `(list test)`cs) |=(t=test miss.t))
-    =.  done  (~(gas in done) ids)
-    =.  out  (roll ids |=([o=@uwoo acc=_out] (~(del by acc) o)))
-    =/  cas=(list case)
-      (cases (turn `(list test)`cs |=(t=test [c hit r]:t)))
-    =/  own=(set @uvre)  (silt (turn `(list test)`cs |=(t=test r.t)))
-    =/  node  (tree cas d mis ids own out)
-    =.  out  out.node
-    =.  out  (~(put by out) top [~ [[%hed s d] body.node] fin.node])
-    =/  b=blob  (~(got by blocks) i.topo)
-    =.  out  (~(put by out) i.topo b(fin [%clq s [~ top] [~ mis]]))
-    $(topo t.topo)
   ::  a chain of plain tests: the root of the tree ends the first block,
   ::  the other nodes take the blocks of the chain and new ones
   ::
