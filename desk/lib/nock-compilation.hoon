@@ -9633,6 +9633,7 @@
 ::
 +$  info-reg
   $:  is-cell=$~(| ?)
+      is-atom=$~(| ?)
       is-loob=$~(| ?)
       hed-of=(set @uvre)
       tel-of=(set @uvre)
@@ -9643,8 +9644,9 @@
   ==
 ::  Removes %mov's and other unnecessary instructions by symbolicly executing
 ::  IR, keeping track of noun aliasing and cellness. Also removes branches
-::  if the noun is known to be a cell in %clq, or if the register is compared
-::  to itself in %eqq, or if the noun is known in %brn
+::  if the noun is known to be a cell or an atom in %clq, or if the register
+::  is compared to itself in %eqq, or if the noun is known in %brn.  An edge
+::  of %clq skips the empty blocks whose own %clq it decides.
 ::
 ++  alias
   ~%  %alias  ..ride  ~
@@ -9732,7 +9734,9 @@
         (~(jab by info) s.fin.pre-b lens)
       ~|  %clq-successor-lost
       ?>  =(pre-o o)
-      info
+      ?:  =(pre-z o)  info
+      =/  lens  |=(info-reg +<(is-atom &))
+      (~(jab by info) s.fin.pre-b lens)
     info
   ::
   =/  imms=(jug * @uvre)
@@ -9980,9 +9984,8 @@
       ?>  =(~ args.o.fin.bob)
       =/  cond-new  (rn s.fin.bob)
       =/  info-cond  (~(got by info-local.gen) cond-new)
-      ?:  |(is-cell.info-cond ?=([~ ^] has-imm.info-cond))
+      ?:  (known-cell info-cond)
         :-  [%hop ~ there.z.fin.bob]
-      =.  folded.gen  &
         =.  folded.gen  &
         ::  if the branching instruction points to a block twice then we can't
         ::  delete the edge from the reversed graph since it still points to it
@@ -9990,12 +9993,22 @@
         ::
         ?:  =(there.o.fin.bob there.z.fin.bob)  gen
         gen(rev (~(del ju rev.gen) there.o.fin.bob o))
-      ?:  |(is-loob.info-cond ?=([~ @] has-imm.info-cond))
+      ?:  (known-atom info-cond)
         :-  [%hop ~ there.o.fin.bob]
         =.  folded.gen  &
         ?:  =(there.o.fin.bob there.z.fin.bob)  gen
         gen(rev (~(del ju rev.gen) there.z.fin.bob o))
-      [fin.bob(s cond-new) gen]
+      =/  z=jmp
+        %+  thread  z.fin.bob
+        (~(jab by info-local.gen) cond-new |=(info-reg +<(is-cell &)))
+      =/  n=jmp
+        %+  thread  o.fin.bob
+        (~(jab by info-local.gen) cond-new |=(info-reg +<(is-atom &)))
+      =/  fin-new=termin  [%clq cond-new z n]
+      ?:  =(fin-new fin.bob(s cond-new))  [fin-new gen]
+      :-  fin-new
+      =.  folded.gen  &
+      gen(rev (re-edge o fin.bob fin-new))
     ::
         %eqq
       ?>  =(~ args.z.fin.bob)
@@ -10076,7 +10089,23 @@
         %bom
       [fin.bob gen]
     ==
+  ::  A block left empty here, whose %clq the %clq of a predecessor decides
+  ::  on its edge: in the next round that edge skips the block
   ::
+  =?  folded.gen
+      ?&  ?=(~ par-new)
+          ?=(~ body-new)
+          ?=(%clq -.fin-new)
+          %+  lien  pre
+          |=  p=@uwoo
+          =/  fin-p  fin:(~(got by new.gen) p)
+          ?.  ?=(%clq -.fin-p)  |
+          ?:  =(there.z.fin-p there.o.fin-p)  |
+          ?:  =(s.fin-p s.fin-new)  &
+          ?~  i=(~(get by (~(got by info.gen) p)) s.fin-new)  |
+          |((known-cell u.i) (known-atom u.i))
+      ==
+    &
   =.  new.gen  (~(put by new.gen) o [par-new body-new fin-new])
   =.  info.gen  (~(put by info.gen) o info-local.gen)
   =.  imms.gen  (~(put by imms.gen) o imms-local.gen)
@@ -10135,10 +10164,36 @@
       (~(uni by $(b l.b, r.a ~)) $(a r.a))
     (~(uni by $(b r.b, l.a ~)) $(a l.a))
   ::
+  ++  known-cell  |=(i=info-reg |(is-cell.i ?=([~ ^] has-imm.i)))
+  ++  known-atom  |=(i=info-reg |(is-atom.i is-loob.i ?=([~ @] has-imm.i)))
+  ::  The jump .j past the empty blocks whose %clq the facts .inf on the
+  ::  edge decide
+  ::
+  ++  thread
+    |=  [j=jmp inf=(map @uvre info-reg)]
+    ^-  jmp
+    =/  b=blob  (~(got by blocks) there.j)
+    ?.  &(=(~ par.b) =(~ body.b) ?=(%clq -.fin.b))  j
+    ?~  i=(~(get by inf) (rn s.fin.b))  j
+    ?:  (known-cell u.i)  $(j z.fin.b)
+    ?:  (known-atom u.i)  $(j o.fin.b)
+    j
+  ::  The reversed CFG once the edges of the block .o are those of .new
+  ::  instead of those of .old
+  ::
+  ++  re-edge
+    |=  [o=@uwoo old=termin new=termin]
+    ^+  rev.gen
+    =/  to  |=(t=termin (silt (turn (get-jmps t) |=(j=jmp there.j))))
+    =/  gone=(set @uwoo)  (~(dif in (to old)) (to new))
+    =.  rev.gen  (~(rep in gone) |=([t=@uwoo r=_rev.gen] (~(del ju r) t o)))
+    (~(rep in (to new)) |=([t=@uwoo r=_rev.gen] (~(put ju r) t o)))
+  ::
   ++  join-reg
     |=  [a=info-reg b=info-reg]
     ^-  info-reg
     :*  &(is-cell.a is-cell.b)
+        &((known-atom a) (known-atom b))
         ?&  |(is-loob.a ?=([~ ?] has-imm.a))
             |(is-loob.b ?=([~ ?] has-imm.b))
         ==
@@ -10765,7 +10820,9 @@
   =.  blocks.s  (remove-dead-code blocks.s (flop topo))
   ::  Another round is needed only if +alias folded a branch or dropped a
   ::  block, or if the structure can be cleaned up further after the op
-  ::  eliminations.  Op eliminations alone never make +alias more precise.
+  ::  eliminations.  Op eliminations alone never make +alias more precise,
+  ::  but for a block they leave empty for an edge to skip, which +alias
+  ::  counts as a fold.
   ::
   =^  c-hops=?  blocks.s  (remove-hops blocks.s rev topo)
   =^  c-branch=?  blocks.s  (remove-useless-branching blocks.s)
