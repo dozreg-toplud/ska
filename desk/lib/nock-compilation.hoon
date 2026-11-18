@@ -7417,7 +7417,10 @@
     =/  l  (msg none+~ h-double -.less)
     =/  r  (msg none+~ t-double +.less)
     =/  res=need-ordered
-      ?:  |(?=(%this -.single) ?=(%both -.double))  [%both l r]
+      ::  the noun is used whole on some path: it is taken whole, and a
+      ::  branch that reads a part of it fetches it
+      ::
+      ?:  |(?=(%this -.single) ?=(%both -.double))  this+~
       %-  cons-need  ::  XX
       [l r]
     ::  Only one branch takes the noun apart, so a split here is paid on
