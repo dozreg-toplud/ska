@@ -7503,15 +7503,14 @@
     =/  l  (msg none+~ h-double -.less)
     =/  r  (msg none+~ t-double +.less)
     =/  res=need-ordered
-      ?:  |(?=(%this -.single) ?=(%both -.double))
-        ::  the noun is used whole on some path.  Where the bell knows no
-        ::  more of it than that it is a cell (+cons:so), its parts stay in
-        ::  it: the callers have to make the noun anyway, and a path that
-        ::  changes one part of it would cons the others again from their
-        ::  registers
-        ::
-        ?:  (bare-cape less)  this+~
-        [%both l r]
+      ::  the noun is used whole on some path: it is taken whole, and a
+      ::  branch that reads a part of it fetches it.  Taking its parts too
+      ::  (%both) would make every caller pass the noun and its parts, and a
+      ::  caller that changes one part of it, a loop calling itself, would
+      ::  cons the noun again from its registers for the whole and have
+      ::  nothing to reuse
+      ::
+      ?:  |(?=(%this -.single) ?=(%both -.double))  this+~
       %-  cons-need  ::  XX
       [l r]
     ::  Only one branch takes the noun apart, so a split here is paid on
@@ -7532,14 +7531,6 @@
     [%both (msg p.a h.b (hed:ca less)) (msg q.a t.b (tel:ca less))]
   %-  cons-need  ::  XX
   [(msg p.a p.b (hed:ca less)) (msg q.a q.b (tel:ca less))]
-::  a cape with no known leaf: the shape of a noun and nothing of its data
-::
-++  bare-cape
-  |=  c=cape
-  ^-  ?
-  ?@  c  !c
-  ~+
-  &($(c -.c) $(c +.c))
 ::
 ::  Registers of a shape, counted until there are more than .max
 ::
