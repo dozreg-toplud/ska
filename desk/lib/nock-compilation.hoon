@@ -3569,6 +3569,11 @@
         (sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)
       ::
       [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]
+    ::  A noun that the body takes whole and in parts too (%both) is taken
+    ::  whole: the caller passes one register, and the body splits it on
+    ::  entry (+finish)
+    ::
+    =.  need-new  (unboth need-new)
     =.  cache  cache.gen
     =/  was=(unit need-ordered)  (~(get by sure.cache) b)
     =/  sur=need-ordered  ?:(&(keep ?=(^ was)) u.was sur)
@@ -3580,7 +3585,8 @@
         !@  shape-check  dot
         ?.  done  dot
         =/  l=laze  -:(~(run-shape comp gen) nomm [%done ~] ~)
-        =/  shape  (bake-need-ord (laze-collapse l cape.less.b) less.b)
+        =/  shape
+          (unboth (bake-need-ord (laze-collapse l cape.less.b) less.b))
         ~|  [%shape-mismatch b shape need-new]
         ?>  =(shape need-new)
         dot
@@ -3603,6 +3609,9 @@
       =.  gen
         (~(add-ops comp gen) o (turn imm.bak |=([r=@uvre v=*] [%imm v r])))
       =/  res=next-resolved  [%next [[ned.bak ~] ~ ~] ~ o]
+      =?  pessimized
+          &(?=(~ pessimized) !=(need-new (need-to-ordered ned.bak)))
+        `need-new
       ?~  pessimized  (~(to-straight comp gen) res)
       =^  coerced=next-resolved  gen
         (~(coerce-soft comp gen) u.pessimized res)
@@ -3620,7 +3629,8 @@
           ==
         (~(put by map-local) b (finish ~))
       cache
-    =/  need-pessimized  (msg-need-ord need-new need.u.s-previous cape.less.b)
+    =/  need-pessimized
+      (unboth (msg-need-ord need-new need.u.s-previous cape.less.b))
     ::  Debug assert: the final pass finds the shape of the sweeps
     ::
     =>  =*  dot  .
@@ -7461,6 +7471,17 @@
     %this  [%this ~]
     ^      [(this -.ned) (this +.ned)]
     %both  [%both (this h.ned) (this t.ned)]
+  ==
+::  A shape with every noun taken whole and in parts (%both) taken whole
+::
+++  unboth
+  |=  n=need-ordered
+  ^-  need-ordered
+  ?-  -.n
+    %none  n
+    %this  n
+    %both  [%this ~]
+    ^      (cons-need $(n -.n) $(n +.n))
   ==
 ::
 ++  cons-need
