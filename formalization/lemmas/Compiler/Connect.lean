@@ -75,14 +75,16 @@ theorem pull_slam {ctx battery bunt sam out : Noun} {axis : Nat}
       nock (C battery (C sam ctx)) battery = some out := by
   constructor
   · rintro ⟨gate, hp, b, u, c, rfl, hs⟩
-    rw [Ska.Pull, ← nock_eq_some_iff, hpull, Option.some.injEq] at hp
+    have hp := Eval.deterministic hp (eval_of_nock hpull)
     simp only [Noun.cell.injEq] at hp
     obtain ⟨rfl, -, rfl⟩ := hp
+    -- Route (a) stops here: `hs` is an `Eval` run of the gate, which may slam
+    -- a scry gate whose Nock has a hint with a cell tag; `nock` is `EvalA`.
     rw [← nock_eq_some_iff] at hs
     simpa [nock_exec] using hs
   · intro h
-    refine ⟨_, (nock_eq_some_iff).1 hpull, battery, bunt, ctx, rfl, ?_⟩
-    rw [← nock_eq_some_iff]
+    refine ⟨_, eval_of_nock hpull, battery, bunt, ctx, rfl, ?_⟩
+    apply eval_of_nock
     simpa [nock_exec] using h
 
 theorem slot_core (ob cr : Noun) {e : Noun} : Slot Ska.axEval (C ob (icore cr)) e ↔ e = icore cr := by

@@ -528,14 +528,25 @@ theorem ska_poke_iff_evalH (sam y : Noun) :
   constructor
   · rintro ⟨⟨p, hp⟩, hy⟩
     have he := evalH_of_mink_nil hp
-    rw [← sp_trap_kick, nock_eq_some_iff] at hy
-    cases Eval.deterministic he.toEval hy
+    cases Eval.deterministic he.toEval (eval_of_nock (by rw [sp_trap_kick]; exact hy))
     exact he
   · intro he
     obtain ⟨n, hn⟩ := mink_of_evalH rpLib (A 0) he
     refine ⟨⟨y, n, hn []⟩, ?_⟩
-    rw [← sp_trap_kick, nock_eq_some_iff]
-    exact he.toEval
+    rw [← sp_trap_kick]
+    exact nock_of_evalA he.toEvalA
+
+/-- With `nock` the executor of `EvalA` (a dynamic hint with a cell tag
+crashes), every return of the trap is an `EvalH` run. -/
+theorem sp_trap_evalH (sam y : Noun) (h : nock (spTrap sam) spX = some y) : EvalH (spTrap sam) rpK y := by
+  rw [← sp_trap_kick] at h
+  exact SkaModel.EvalA.toEvalH (evalA_of_nock h)
+
+/-- **The gate `+ska-poke`** returns `y` exactly when its trap does.  No
+hypothesis: `nock` is Nock with atom hint tags, as `+mink` is. -/
+theorem ska_poke_iff (sam y : Noun) :
+    nock (C spBat (C sam ana)) spBat = some y ↔ nock (spTrap sam) spX = some y :=
+  ska_poke_iff_trap sam (sp_trap_evalH sam) y
 
 end Compiler
 end Formalization
