@@ -37,9 +37,10 @@ normalize trap, `hed:so`, the test, `index-arms`, and in the branch on `pax` (`r
   `RegCore` and track F's `RegsGood` (four jugs of sets, the elements of `root` and `batt`
   cells, those of `core` tidy sock cells); `RegsOK.regCore`, `registerTemplateP_regsOK`,
   `fastRegO_regsOK`: kept on every `p` the mold keeps (its paths are not empty since the
-  Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`), given the
-  open fact `IdxSets` on the cut part `+index-arms`; `normTidy` (the normalize trap answers a
-  tidy sock cell, `rtNormBat_tidy` by induction on the cape) is proved.
+  Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`);
+  `normTidy` (the normalize trap answers a tidy sock cell, `rtNormBat_tidy` by induction on the
+  cape) and `idxSets` (`+index-arms` keeps `arms` a jug of sets: the gate `idxBat_sets`, its trap
+  `idxTrap_sets` by induction on `batt`) are proved.
 -/
 
 namespace Formalization
@@ -50,6 +51,8 @@ open Nock Pill Hoon SkaModel SkaModel.PokeM FinMap
 -- BEGIN gen rtcut
 /-- the arm `+register-template`: its gate, 369 cells. -/
 def rtArm : Noun := armtab.«s8/register-template».arm
+/-- the arm `+index-arms`: its gate, 109 cells. -/
+def idxArm : Noun := armtab.«s8/index-arms».arm
 /-- the battery of the gate, 355 cells: axis `29` of `rtArm`. -/
 def rtBat : Noun := (slot? 29 rtArm).getD (A 0)
 /-- the normalize trap on `tem`, 107 cells: axis `469` of `rtBat`. -/
@@ -70,8 +73,13 @@ def rtAllT : Noun := (slot? 58 rtTail).getD (A 0)
 def rtRoot : Noun := (slot? 949 rtTail).getD (A 0)
 /-- `(~(put ju batt.reg) data.batt pax)`, 23 cells: axis `125` of `rtTail`. -/
 def rtBatt : Noun := (slot? 125 rtTail).getD (A 0)
+/-- the battery of the gate, 100 cells: axis `29` of `idxArm`. -/
+def idxBat : Noun := (slot? 29 idxArm).getD (A 0)
+/-- the battery of the trap, 67 cells: axis `125` of `idxBat`. -/
+def idxTrap : Noun := (slot? 125 idxBat).getD (A 0)
 
 theorem rtArm_eq : rtArm = (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 1) (A 0)) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))) (C (C (A 1) rtBat) (C (A 0) (A 1))))) := by kernel_rfl
+theorem idxArm_eq : idxArm = (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) idxBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem rtBat_eq : rtBat = (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) rtNorm) (C (A 0) (A 1)))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 478))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 55)) (C (A 8) (C rtHed (C (A 6) (C rtTest (C (C (A 7) (C (C (A 10) (C (C (A 1919) (C (C (C (A 0) (A 28)) (C (C (A 0) (A 58)) (C (A 0) (A 118)))) (C (A 0) (A 1919)))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 478) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 990))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 122)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 1918) rtIdx) (C (A 0) (A 1)))) rtTail)))))) (C (A 0) (A 0)))))))))))) (C (A 0) (A 0))))) := by kernel_rfl
 theorem rtNorm_eq : rtNorm = (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) rtNormBat) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) := by kernel_rfl
 theorem rtHed_eq : rtHed = (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 11) (C (A 0) (A 31)))) (C (A 9) (C (A 175) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) := by kernel_rfl
@@ -82,7 +90,10 @@ theorem rtNormBat_eq : rtNormBat = (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A
 theorem rtAllT_eq : rtAllT = (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 63)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 244))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtRoot_eq : rtRoot = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 494))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 245)) (C (A 0) (A 60)))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtBatt_eq : rtBatt = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 1982))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 0) (A 60)))) (C (A 0) (A 2)))))))) := by kernel_rfl
+theorem idxBat_eq : idxBat = (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 27)) (C (A 8) (C (C (A 1) idxTrap) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))) := by kernel_rfl
+theorem idxTrap_eq : idxTrap = (C (A 7) (C (C (A 10) (C (C (A 59) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 123))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 122)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 28))) (C (C (A 3) (C (A 0) (A 56))) (C (A 1) (A 1))))) (C (C (A 7) (C (C (A 10) (C (C (A 59) (C (A 9) (C (A 2) (C (A 10) (C (C (A 28) (C (A 0) (A 56))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))) (C (A 6) (C (C (A 3) (C (A 0) (A 57))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 28) (C (A 0) (A 57))) (C (A 0) (A 1)))))) (C (A 0) (A 59))))))) (C (A 0) (A 59))))))) := by kernel_rfl
 theorem ana_rtArm : slot? armtab.«s8/register-template».cax ana = some rtArm := by kernel_rfl
+theorem ana_idxArm : slot? armtab.«s8/index-arms».cax ana = some idxArm := by kernel_rfl
 -- END gen rtcut
 
 /-- `+register-template` read back is its battery on `[sam ana]`. -/
@@ -381,10 +392,79 @@ theorem normTidy : NormTidy := by
   · exact rtNormBat_tidy _ c d t h
 
 
-/-- **Open (P): `+index-arms` keeps `arms` a jug of sets** (a loop of `has:ju` and `put:ju`). -/
+/-- **`+index-arms` keeps `arms` a jug of sets** (a loop of `has:ju` and `put:ju`): proved,
+`idxSets`. -/
 def IdxSets : Prop :=
   ∀ bt B pax t clue r1 co r3 ar nw ix, JugSets ar →
     nock (C bt (C B (C (C pax (C t (C clue (C r1 (C co (C r3 (C ar nw))))))) ana))) rtIdx = some ix → JugSets ix
+
+set_option maxHeartbeats 2000000 in
+/-- The trap of `+index-arms` keeps `arms` a jug of sets: it puts `batt` to `pax`, then recurs
+on the head of `batt` where that is a cell, then on the tail where that is a cell (induction
+on `batt`; the recursive calls stay folded). -/
+theorem idxTrap_sets (G pax : Noun) (batt : Noun) : ∀ (ar ix : Noun), JugSets ar →
+    nock (C idxTrap (C G (C (C batt (C pax ar)) ana))) idxTrap = some ix → JugSets ix := by
+  induction batt with
+  | atom a =>
+    intro ar ix hA h
+    obtain ⟨ar1, e⟩ := juPutF_sets_some (b := A a) (c := pax) hA
+    have hput := ju_put_gate layer2 juIn_layer2 (A a) pax ar ar1 e
+    conv at h => lhs; arg 2; rw [idxTrap_eq]
+    simp [nock_exec, ju.arm_at, ju_arm, ju.put.arm_at, ju_put_arm, hput] at h
+    subst h
+    exact jugSets_put hA e
+  | cell x z ihx ihz =>
+    intro ar ix hA h
+    obtain ⟨ar1, e⟩ := juPutF_sets_some (b := C x z) (c := pax) hA
+    have hput := ju_put_gate layer2 juIn_layer2 (C x z) pax ar ar1 e
+    have h1 := jugSets_put hA e
+    conv at h => lhs; arg 2; rw [idxTrap_eq]
+    cases x with
+    | atom a =>
+      simp [nock_exec, ju.arm_at, ju_arm, ju.put.arm_at, ju_put_arm, hput] at h
+      subst h
+      exact h1
+    | cell x1 x2 =>
+      cases e2 : nock (C idxTrap (C G (C (C (C x1 x2) (C pax ar1)) ana))) idxTrap with
+      | none => simp [nock_exec, ju.arm_at, ju_arm, ju.put.arm_at, ju_put_arm, hput, e2] at h
+      | some ar2 =>
+        have h2 := ihx ar1 ar2 h1 e2
+        cases z with
+        | atom b =>
+          simp [nock_exec, ju.arm_at, ju_arm, ju.put.arm_at, ju_put_arm, hput, e2] at h
+          subst h
+          exact h2
+        | cell z1 z2 =>
+          simp [nock_exec, ju.arm_at, ju_arm, ju.put.arm_at, ju_put_arm, hput, e2] at h
+          exact ihz ar2 ix h2 h
+
+set_option maxHeartbeats 2000000 in
+/-- The gate of `+index-arms` keeps `arms` a jug of sets: `arms` itself where `has:ju` says
+yes, else the trap. -/
+theorem idxBat_sets {batt pax ar ix : Noun} (hA : JugSets ar)
+    (h : nock (C idxBat (C (C batt (C pax ar)) ana)) idxBat = some ix) : JugSets ix := by
+  obtain ⟨b, hb⟩ := juHasF_sets_some (b := batt) (c := pax) hA
+  have hhas := ju_has_gate layer2 juIn_layer2 batt pax ar b hb
+  rw [idxBat_eq] at h
+  cases b with
+  | true =>
+    simp [nock_exec, ju.arm_at, ju_arm, ju.has.arm_at, ju_has_arm, hhas, loob] at h
+    subst h
+    exact hA
+  | false =>
+    simp [nock_exec, ju.arm_at, ju_arm, ju.has.arm_at, ju_has_arm, hhas, loob] at h
+    exact idxTrap_sets _ pax batt ar ix hA h
+
+/-- **`IdxSets`**: `+index-arms` keeps `arms` a jug of sets (it crashes where `batt` is an
+atom). -/
+theorem idxSets : IdxSets := by
+  intro bt B pax t clue r1 co r3 ar nw ix hA h
+  cases bt with
+  | atom a => rw [rtIdx_eq] at h; simp [nock_exec] at h
+  | cell bc bd =>
+    rw [rtIdx_eq] at h
+    simp [nock_exec, ana_idxArm, idxArm_eq] at h
+    exact idxBat_sets hA h
 
 theorem regCore_co {r1 co r3 ar nw : Noun} (h : RegCore (C r1 (C co (C r3 (C ar nw))))) : JugSets co := by
   obtain ⟨_, _, _, _, _, e, hs, -⟩ := h
@@ -392,16 +472,16 @@ theorem regCore_co {r1 co r3 ar nw : Noun} (h : RegCore (C r1 (C co (C r3 (C ar 
   obtain ⟨-, rfl, -⟩ := e
   exact hs
 
-/-- **`+register-template` keeps `RegsOK`** at a path that is not empty, given the open fact
-`IdxSets` on its part `+index-arms`. -/
-theorem registerTemplateP_regsOK (hI : IdxSets) {pax tem clue reg out : Noun} (hp : PathN pax)
+/-- **`+register-template` keeps `RegsOK`** at a path that is not empty (its part
+`+index-arms` by `idxSets`). -/
+theorem registerTemplateP_regsOK {pax tem clue reg out : Noun} (hp : PathN pax)
     (hne : CellN pax) (hr : RegsOK reg) (h : registerTemplateP pax tem clue reg = some out) : RegsOK out := by
   obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩ := hr
   rw [registerTemplateP_bat] at h
   rcases rtBat_out _ _ _ _ _ _ _ _ _ _ hS h with rfl | ⟨t, co', bt, ix, hn, hc, hi, ht⟩
   · exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩
   · have hT' := jugElems_put hS hT (normTidy _ _ _ _ _ _ hn) hc
-    have hA' := hI _ _ _ _ _ _ _ _ _ _ _ hA hi
+    have hA' := idxSets _ _ _ _ _ _ _ _ _ _ _ hA hi
     have hSK := pathKeys_put hS hK hp hc
     obtain ⟨c, d, rfl, -⟩ := normTidy _ _ _ _ _ _ hn
     rcases rtTail_out (r1 := root) (co := co') (r3 := batt) (ar := ix) (nw := C (C pax (C (C c.toNoun d) clue)) nw) _
@@ -420,10 +500,10 @@ theorem registerTemplateP_regsOK (hI : IdxSets) {pax tem clue reg out : Noun} (h
       exact ⟨_, _, _, _, _, rfl, hR, hSK.1, jugSets_put hB e, hA', hSK.2, hRc, jugElems_put hB hBc hne e, hT'⟩
 
 /-- **The regs after the roll of `%fast` keep `RegsOK`** on every `p` the mold keeps (its paths
-are not empty), given the open fact `IdxSets` on `+register-template`'s part `+index-arms`. -/
-theorem fastRegO_regsOK (hI : IdxSets) {j p out : Noun} {rs : Bool} (hp : FastListN p)
+are not empty). -/
+theorem fastRegO_regsOK {j p out : Noun} {rs : Bool} (hp : FastListN p)
     (hj : rs = false → RegsOK (regOfP j)) (h : fastRegO j rs p = some out) : RegsOK out :=
-  fastRegO_keeps RegsOK FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regsOK hI hq.1.listOf hq.1.cell hr e)
+  fastRegO_keeps RegsOK FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regsOK hq.1.listOf hq.1.cell hr e)
     regsOK_bunt hp hj h
 
 end Compiler

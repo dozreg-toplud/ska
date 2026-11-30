@@ -1949,6 +1949,15 @@ abbrev «s6/comp/$/soft-try».bax : Nat := 3497463
 abbrev «s6/comp/$/soft-try».cax : Nat := 5594615
 
 theorem «s6/comp/$/soft-try».arm_at : slot? «s6/comp/$/soft-try».bax «s6/comp/$».bat = some «s6/comp/$/soft-try».arm := by kernel_rfl
+def «s8/index-arms».arm : Noun := ((slot? 30 nh2a4d8d219b60).getD (A 0))
+
+/-- `s8/index-arms`: its axis in the battery of its core. -/
+abbrev «s8/index-arms».bax : Nat := 222
+
+/-- `s8/index-arms`: its axis in its core (the `[9 cax ..]` of a caller); axis 524126 of `core`. -/
+abbrev «s8/index-arms».cax : Nat := 350
+
+theorem «s8/index-arms».arm_at : slot? «s8/index-arms».bax «s8».bat = some «s8/index-arms».arm := by kernel_rfl
 
 def «s6/comp/$/laze-branch».arm : Noun := ((slot? 54 comp.h547da6abdc16).getD (A 0))
 

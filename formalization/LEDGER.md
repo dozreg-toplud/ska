@@ -1454,11 +1454,11 @@ section 10a (`gap16`).
   the model's cache is kept or has `nary mono inl sure` emptied).
   The equation is no longer only a choice: `pokeOther_fast` (`Compiler/PokeLinkFast.lean`) proves
   the `%fast` case of `PokeOther13` from it, `PGood9` (since P5 its field `regsOK`, `RegsOK (regOfP
-  st.jets)`, gives `RegCore` at the reached states) and P's open `CmShape` (`+cole-match` a crash, `~` or
-  `[~ ring]`),
+  st.jets)`, gives `RegCore` at the reached states) and `CmShape` (`+cole-match` a crash, `~` or
+  `[~ ring]`; proved by P6, `cmShape`, `Compiler/PokeLinkColeMatch.lean`),
   and `pokeOther13_of_fast` (`Glue/PokeOtherFast.lean`) gives `PokeOther13` from its `%dire`
   and `%jets` cases alone (`PokeDireJets`, P, open); `pokeModel_of_fast` gives the leaf
-  `PokeLeaves17.model` from its `%full` part (K), `PGood9` at the reached cores, `CmShape` and
+  `PokeLeaves17.model` from its `%full` part (K), `PGood9` at the reached cores and
   `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
   (`difJu_run`, `Compiler/PokeLinkDifJu.lean`, `+int:by` as `JIR` of `join-info`); since P4 the
   pill's `+register-template` keeps `RegCore` (`registerTemplateP_core`, `fastRegO_regCore`,
@@ -1486,7 +1486,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P);
-  `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states, `CmShape` and
+  `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states and
   `PokeDireJets` (P)).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).

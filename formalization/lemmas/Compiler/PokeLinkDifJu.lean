@@ -1,4 +1,4 @@
-import lemmas.Compiler.PokeLinkRegTem
+import lemmas.Compiler.PokeLinkColeMatch
 import lemmas.Compiler.OptLinkAlJInfo
 
 /-!
@@ -33,8 +33,8 @@ The cut (`tools/gen/fastcut.py`): `djBatB` the gate on `b`, `djRep` the `+rep:by
   and `difJuO_sets`: it answers a jug of sets.  `difJuP_sets`: what `%fast` asks of
   `+dif-ju` holds where the rolled core and the old core are jugs of sets.
 * `pokeOther_fast`, the `%fast` case of `PokeOther13` (here since `difJuP_sets`): it asks
-  `RegCore` of the reached states' regs (`PokeLinkRegTem.lean`) and the `+cole-match` shape
-  `CmShape` (open).
+  `RegCore` of the reached states' regs (`PokeLinkRegTem.lean`); the `+cole-match` shape is
+  `cmShape` (`PokeLinkColeMatch.lean`).
 -/
 
 namespace Formalization
@@ -286,11 +286,10 @@ theorem difJuP_sets {a b d : Noun} (ha : JugSets a) (hb : JugSets b) (h : difJuP
 /-- **The `%fast` case of `PokeOther13`**, for every `Ar` whose `fastPoke` is the model:
 on every reached core (all `PGood9`) whose state's regs have `RegCore` (the rolled `core` is then
 a jug of sets with path keys, `fastRegO_regCore`, and the pill's `+dif-ju` answers a jug of sets,
-`difJuP_sets`), where `+cole-match` has its shape (`CmShape`), the pill's `%fast` is the lifted
+`difJuP_sets`; `+cole-match` has its shape by `cmShape`), the pill's `%fast` is the lifted
 model. -/
 theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
-    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hM : CmShape) :
+    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr) :
     ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
   intro cr hc rs p
@@ -308,7 +307,7 @@ theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun
     exact ⟨hs, hk⟩
   rw [pokeN_fast flagsOf st rs p hg.hot hj hpd (fun _ hf ro co ba ar nw d hr hd =>
     difJuP_sets (hco hf ro co ba ar nw hr).1 hr2 hd)
-    (fun _ hf ro co ba ar nw hr x _ sek => hM x sek co ar (hco hf ro co ba ar nw hr).1 (hco hf ro co ba ar nw hr).2),
+    (fun _ hf ro co ba ar nw hr x _ sek => cmShape x sek co ar (hco hf ro co ba ar nw hr).1 (hco hf ro co ba ar nw hr).2),
     liftPoke_enc_fl]
   simp only [pokeS, hF, Option.map_map]
   rfl

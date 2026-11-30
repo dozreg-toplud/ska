@@ -7,11 +7,11 @@ import lemmas.Compiler.PokeLinkDifJu
 `pokeOther13_of_fast`: the leaf `PokeOther13` (P) from its `%dire` and `%jets` cases alone
 (`PokeDireJets`, open), for every `Ar` whose `fastPoke` is the model `fastPokeP` (the route's
 `Route14.fastPoke`), at the reached states of P's `PGood9` (whose regs have `RegCore`: the
-field `regsOK` of `PGood7`), and the `+cole-match` shape `CmShape` (open): the `%fast` case is
+field `regsOK` of `PGood7`; the `+cole-match` shape is `cmShape`): the `%fast` case is
 `pokeOther_fast` (`PokeLinkDifJu.lean`), the pill's branch linked by Hoon path.
 
 `pokeModel_of_fast`: the poke leaf `PokeLeaves17.model` (`Assembly.PokeModel` of the pill's
-poke) from its `%full` part (K), the route, `PGood9` at the reached cores, `CmShape` and
+poke) from its `%full` part (K), the route, `PGood9` at the reached cores and
 `PokeDireJets`, through `pokeOther13_of_fast` and `pokeModel_of_fullOther`.
 -/
 
@@ -31,11 +31,11 @@ def PokeDireJets (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : P
 theorem pokeOther13_of_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
     {Cls : Straight (TreapMap mugF) → Prop} (hF : Ar.fastPoke = fastPokeP)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hM : CmShape) (hN : PokeDireJets Ar) : PokeOther13 Ar := by
+    (hN : PokeDireJets Ar) : PokeOther13 Ar := by
   intro cr hc ov hh hf
   by_cases e : ∃ rs p, ov = Ovum.fast rs p
   · obtain ⟨rs, p, rfl⟩ := e
-    exact pokeOther_fast hF hG hM cr hc rs p
+    exact pokeOther_fast hF hG cr hc rs p
   · exact hN cr hc ov hh hf fun rs p h => e ⟨rs, p, h⟩
 
 end Compiler
@@ -46,15 +46,15 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon
 
 /-- **The poke leaf `PokeLeaves17.model` with `%fast` proved**: from its `%full` part (K), the
-route (its `fastPoke`), `PGood9` at the reached cores, `CmShape` and `PokeDireJets` (P,
+route (its `fastPoke`), `PGood9` at the reached cores and `PokeDireJets` (P,
 open). -/
 theorem pokeModel_of_fast {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hF : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr)
-    (hM : CmShape) (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
-  pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hM hN)
+    (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
+  pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hN)
 
 end Glue
 end SkaModel
