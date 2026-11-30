@@ -1924,6 +1924,16 @@ abbrev «s6/inlined».cax : Nat := 24030
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
+def «s8/index-arms».arm : Noun := ((slot? 30 nh2a4d8d219b60).getD (A 0))
+
+/-- `s8/index-arms`: its axis in the battery of its core. -/
+abbrev «s8/index-arms».bax : Nat := 222
+
+/-- `s8/index-arms`: its axis in its core (the `[9 cax ..]` of a caller); axis 524126 of `core`. -/
+abbrev «s8/index-arms».cax : Nat := 350
+
+theorem «s8/index-arms».arm_at : slot? «s8/index-arms».bax «s8».bat = some «s8/index-arms».arm := by kernel_rfl
+
 def «s6/comp/$/laze-branch».arm : Noun := ((slot? 54 comp.h547da6abdc16).getD (A 0))
 
 /-- `s6/comp/$/laze-branch`: its axis in the battery of its core. -/

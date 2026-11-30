@@ -25,6 +25,16 @@ between `-- BEGIN gen rtcut` and `-- END gen rtcut`.
     ?>  (all:ca cape.tem)                     rtAllT
     reg(root (~(put ju root.reg) data.tem pax))
                                               rtRoot
+
+    ++  index-arms                            idxArm, its battery idxBat
+      |=  [batt=^ pax=path arms=(jug ^ path)]
+      ?:  (~(has ju arms) batt pax)  arms
+      |-                                      idxTrap
+      =.  arms  (~(put ju arms) batt pax)
+      ?.  ?=([^ *] batt)  arms
+      =.  arms  $(batt -.batt)
+      ?.  ?=(^ +.batt)  arms
+      $(batt +.batt)
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -67,6 +77,22 @@ cut('rtTail', B['rtTail'], (6, '*', (6, 'rtAllT', (10, (2, 'rtRoot'), 0, '*'), 0
     [('rtAllT', '`(all:ca cape.tem)`'), ('rtRoot', '`(~(put ju root.reg) data.tem pax)`'),
      ('rtBatt', '`(~(put ju batt.reg) data.batt pax)`')], 'rtTail')
 
+# `+index-arms` (called by `rtIdx`): its gate tests `(~(has ju arms) batt pax)`, else builds and
+# runs the trap `|-`, whose battery `idxTrap` puts `batt` to `pax`, then recurs on `-.batt`
+# where `batt` is a cell with a cell head, and on `+.batt` where that is a cell
+ia = arm('s8/index-arms')
+grab(B['rtIdx'], (8, (9, cax('s8/index-arms'), 0, '*'), 9, 2, 10, (6, '*'), 0, 2), 'rtIdx')
+roots.append(('idxArm', 'armtab.«s8/index-arms».arm', ia, 'the arm `+index-arms`: its gate'))
+I = cut('idxArm', ia, (8, (1, '*'), (1, 'idxBat'), 0, 1), [('idxBat', 'the battery of the gate')], 'idxArm')
+I = cut('idxBat', I['idxBat'], (6, (8, (8, (9, '*', 0, '*'), 9, '*', 10, (6, 0, '*'), 0, 2), 9, 2, 10, (6, (0, '*'), 0, '*'), 0, 2),
+                                (0, '*'), 8, (1, 'idxTrap'), 9, 2, 0, 1),
+        [('idxTrap', 'the battery of the trap')], 'idxBat')
+grab(I['idxTrap'], (7, (10, (('*'), slam(((0, '*'), 0, '*'))), 0, 1),
+                    6, (6, (3, 0, '*'), (3, 0, '*'), 1, 1),
+                    (7, (10, ('*', 9, 2, 10, ('*', 0, '*'), 0, 1), 0, 1), 6, (3, 0, '*'), (9, 2, 10, ('*', 0, '*'), 0, 1), 0, '*'),
+                    0, '*'), 'idxTrap')
+
 text = cut_text(roots, parts)
 text += 'theorem ana_rtArm : slot? %s ana = some rtArm := by kernel_rfl\n' % lax('s8/register-template')
+text += 'theorem ana_idxArm : slot? %s ana = some idxArm := by kernel_rfl\n' % lax('s8/index-arms')
 sys.stdout.write(text)
