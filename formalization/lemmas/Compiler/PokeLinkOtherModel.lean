@@ -181,13 +181,21 @@ def callOf : Noun → Noun
   | Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell ca _))))) => ca
   | _ => A 0
 
+/-- The regs after the roll of `%fast` on the jets noun `j`: `*regs` on `reset`, else
+`[root core batt arms ~]` of `j`, rolled over the items of `p`. -/
+noncomputable def fastRegO (j : Noun) (rs : Bool) (p : Noun) : Option Noun :=
+  match j with
+  | Noun.cell r1 (Noun.cell r2 (Noun.cell r3 (Noun.cell ar (Noun.cell _ _)))) =>
+    fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C ar (A 0))))) ((nounList? p).getD [])
+  | _ => none
+
 open Classical in
 /-- **The jets noun after `%fast`** (`reset` = `rs`, the list `p`). -/
 noncomputable def fastJetsP (st : PSt) (rs : Bool) (p : Noun) : Option Noun :=
   if FastListN p then
     match st.jets with
-    | Noun.cell r1 (Noun.cell r2 (Noun.cell r3 (Noun.cell ar (Noun.cell pd cole)))) =>
-      (fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C ar (A 0))))) ((nounList? p).getD [])).bind fun
+    | Noun.cell _ (Noun.cell r2 (Noun.cell _ (Noun.cell _ (Noun.cell pd cole)))) =>
+      (fastRegO st.jets rs p).bind fun
         | Noun.cell ro (Noun.cell co (Noun.cell ba (Noun.cell ar' _))) =>
           if rs then
             if st.hot = A 0 then

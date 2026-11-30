@@ -34,17 +34,16 @@ theorem mold_jets_nil : slamAt vcore 685 (C (A Tag.jets) (A 0)) = some (C (A Tag
   rw [slamAt_mold]
   exact nock_of_evalFuel (fuel := 400) (by kernel_rfl)
 
-/-- `+validate-ovum` on a `%jets` is the mold, on every context. -/
-theorem vovum_jets (c tl : Noun) :
-    nock (C vovumBat (C (C (A Tag.jets) tl) c)) vovumBat = slamAt c 685 (C (A Tag.jets) tl) := by
-  nock_open vovumBat
-  simp [nock_exec, Tag.jets, slamAt]
+/-- `+validate-ovum` on a `%jets` or a `%fast` is the mold, on every context. -/
+theorem vovum_jets (c tl : Noun) {t : Nat} (ht : t = Tag.jets ∨ t = Tag.fast) :
+    nock (C vovumBat (C (C (A t) tl) c)) vovumBat = slamAt c 685 (C (A t) tl) := by
+  rcases ht with rfl | rfl <;> nock_open vovumBat <;> simp [nock_exec, Tag.jets, Tag.fast, slamAt]
 
 /-- The validation push of the inner `+poke` on `[%jets ~]` returns it. -/
 theorem ipokeB_jets_nil {cr : Noun} (h15 : slot? 15 cr = some vcore) :
     nock (C ipokeBat (C (C (A Tag.jets) (A 0)) cr)) ipokeB = some (C (A Tag.jets) (A 0)) := by
   unfold ipokeB
-  simp only [nock_exec, h15, vcore_ovum, gateArm_run, vovum_jets, mold_jets_nil]
+  simp only [nock_exec, h15, vcore_ovum, gateArm_run, vovum_jets _ _ (Or.inl rfl), mold_jets_nil]
 
 /-- The dispatch sends a `%jets` to the `%jets` branch. -/
 theorem ipokeR_jets (tl ib ovo cr : Noun) :

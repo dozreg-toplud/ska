@@ -409,5 +409,272 @@ theorem fsTail_run (ca0 reg r2 ovo ib b2 b6 ro co ba ar pd ca bk lr hN na mo sc 
   · subst h; simp [nock_exec, fsTest_eq, fsS, fcr, fsCache, eqCode]
   · simp [nock_exec, fsTest_eq, fsS, fcr, fsCache, eqCode, h]
 
+/-! ## `long-ska` after the roll: `+dif-ju` and `+uni-ju`, or `+ska-cole-restore` -/
+
+theorem djArm_run : nock ana djArm = some (C djBatA (C (A 0) ana)) := by
+  rw [djArm_eq]; simp [nock_exec]
+
+theorem djBatA_run (x c : Noun) : nock (C djBatA (C x c)) djBatA = some (C djBatB (C x (C djBatA (C x c)))) := by
+  conv => lhs; arg 2; rw [djBatA_eq]
+  simp [nock_exec]
+
+/-- **`difJuP` is the gate on `b` of the gate on `a`.** -/
+theorem difJuP_eq (a b : Noun) : difJuP a b = nock (C djBatB (C b (C djBatA (C a ana)))) djBatB := by
+  unfold difJuP difJuCall
+  simp [nock_exec, ana_djArm, djArm_run, djBatA_run]
+
+set_option maxHeartbeats 4000000 in
+/-- **No `reset`**: `pend := ((uni-ju pend) ((dif-ju core.reg) old))`, where `pend` and the
+product of `+dif-ju` are jugs of sets. -/
+theorem fsLon_false (ca0 p ib b2 b6 ro co ba ar nw pd cole lr hN cc r2 : Noun) (hpd : JugSets pd)
+    (hd : ∀ d, difJuP co r2 = some d → JugSets d) :
+    nock (C ca0 (C (C ro (C co (C ba (C ar nw)))) (C r2 (fsS (C (A Tag.fast) (C (flag false) p)) ib b2 b6
+      (C (C ro (C co (C ba (C ar (C pd cole))))) lr) hN cc)))) fsLon =
+      (difJuP co r2).bind fun d => (uniJuO pd d).map fun pd' => C (C ro (C co (C ba (C ar (C pd' cole))))) lr := by
+  have hdj := difJuP_eq co r2
+  rw [fsLon_eq, fsElse_eq, fsPend_eq, fsUj_eq, fsDif_eq]
+  cases e : difJuP co r2 with
+  | none =>
+    rw [e] at hdj
+    simp [nock_exec, fsS, fcr, flag, ana_ujArm, ujArm_run, ujBatA_run, ana_djArm, djArm_run, djBatA_run,
+      ← hdj]
+  | some d =>
+    rw [e] at hdj
+    have hu := uniJu_run pd d hpd (hd d e)
+    cases h : uniJuO pd d with
+    | none =>
+      rw [h] at hu
+      simp [nock_exec, fsS, fcr, flag, ana_ujArm, ujArm_run, ujBatA_run, ana_djArm, djArm_run,
+        djBatA_run, ← hdj, hu, h]
+    | some pd' =>
+      rw [h] at hu
+      simp [nock_exec, fsS, fcr, flag, ana_ujArm, ujArm_run, ujBatA_run, ana_djArm, djArm_run,
+        djBatA_run, ← hdj, hu, h]
+
+set_option maxHeartbeats 2000000 in
+/-- **The gate of `+ska-cole-restore`** on `[lon hot]`: `cole := [~ ~]`, `pend := ~`, then the
+gate of `+ska-cole-update` on `~(key by code.lon)`. -/
+theorem crsBat_run (j1 co j3 ar pd cole mN cN caN vN sN hot nb : Noun)
+    (hkey : nock (C by.battery (C cN layer2)) by.key.arm = some nb) :
+    nock (C crsBat (C (C (C (C j1 (C co (C j3 (C ar (C pd cole))))) (C mN (C cN (C caN (C vN sN))))) hot) ana))
+      crsBat = nock (couG j1 co j3 ar (C (A 0) (C (A 0) (A 0))) mN cN caN vN sN nb hot) couBat := by
+  conv => lhs; arg 2; rw [crsBat_eq]
+  simp [nock_exec, ana_l2, by.arm_at, by_arm, by.key.arm_at, hkey, ana_couArm, couArm_eq, couG]
+
+set_option maxHeartbeats 4000000 in
+/-- **`reset`, at `jets-hot = ~`**: `+ska-cole-restore`, the `+rep:in` of `coleStepO` over the
+keys of `code` from `[~ ~]`, `pend := ~`; where `code` and `seek` are maps and `+cole-match`
+answers a crash, `~` or `[~ ring]` at the keys of `code`. -/
+theorem fsLon_true (ca0 p ib b2 b6 ro co ba ar nw pd cole mN cN caN vN sN hN cc r2 : Noun) (hh : hN = A 0)
+    (hc : IsMap mugF cN) (hs : IsMap mugF sN)
+    (hR : ∀ x, (∃ v, Get cN x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0))) :
+    ∃ nb, IsSet mugF nb ∧ (∀ k, Has nb k ↔ ∃ v, Get cN k v) ∧
+      nock (C ca0 (C (C ro (C co (C ba (C ar nw)))) (C r2 (fsS (C (A Tag.fast) (C (flag true) p)) ib b2 b6
+        (C (C ro (C co (C ba (C ar (C pd cole))))) (C mN (C cN (C caN (C vN sN))))) hN cc)))) fsLon =
+        (repO (coleStepO sN co ar (A 0)) nb (C (A 0) (A 0))).map fun cole' =>
+          C (C ro (C co (C ba (C ar (C (A 0) cole'))))) (C mN (C cN (C caN (C vN sN)))) := by
+  subst hh
+  obtain ⟨nb, hev, hset, hhas⟩ := key_by (mug := mugF) layer2 ⟨in.arm_at, gorIn_morIn_layer2⟩ cN hc
+  have hkey := nock_eq_some_iff.2 hev
+  obtain ⟨nh, hevh, hseth, hhash⟩ := key_by (mug := mugF) layer2 ⟨in.arm_at, gorIn_morIn_layer2⟩ (A 0) IsMap.nil
+  have hkeyh := nock_eq_some_iff.2 hevh
+  have hnh : nh = A 0 := isSet_ext hseth isSet_nil (fun k => by
+    rw [hhash]; exact ⟨fun ⟨v, hv⟩ => absurd hv Get_atom, fun h => absurd h not_has_atom⟩)
+  subst hnh
+  have hgate := couBat_run ro co ba ar (A 0) (C (A 0) (A 0)) mN cN caN vN sN nb (A 0) hs hset
+    (fun x hx => hR x ((hhas x).1 (((mem_preorder_tapList nb x).trans (mem_tapList_set hset x)).1 hx)))
+    ⟨A 0, A 0, rfl, IsMap.nil, jugSets_nil⟩
+  have hr := crsBat_run ro co ba ar pd cole mN cN caN vN sN (A 0) nb hkey
+  refine ⟨nb, hset, hhas, ?_⟩
+  rw [hgate] at hr
+  rw [fsLon_eq, fsRest_eq]
+  simp [nock_exec, fsS, fcr, flag, ana_crsArm, crsArm_eq, by.arm_at, by_arm, by.key.arm_at, hkeyh, hr]
+
+/-- The jets edit fails where the roll's product is not `[root core batt arms new]`. -/
+theorem fsU_none (reg r2 ovo ib b2 b6 lon hN cc : Noun)
+    (h : ∀ ro co ba ar nw, reg ≠ C ro (C co (C ba (C ar nw)))) :
+    nock (C reg (C r2 (fsS ovo ib b2 b6 lon hN cc))) fsU = none := by
+  rw [fsU_eq]
+  rcases reg with _ | ⟨ro, _ | ⟨co, _ | ⟨ba, _ | ⟨ar, nw⟩⟩⟩⟩
+  · simp [nock_exec, fsEdit_eq]
+  · simp [nock_exec, fsEdit_eq]
+  · simp [nock_exec, fsEdit_eq]
+  · simp [nock_exec, fsEdit_eq]
+  · exact absurd rfl (h ro co ba ar nw)
+
+/-- **The branch up to `long-ska`**: the roll, then (on regs of five parts) the jets edit,
+`fsLon`, and the four `=?`. -/
+theorem fsB_whole (rs : Bool) (p ib b2 b6 r1 r2 r3 r4 pd ca bk lr hN cc : Noun) (l : List Noun)
+    (hp : p = listN l) :
+    nock (fsS (C (A Tag.fast) (C (flag rs) p)) ib b2 b6 (C (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) lr) hN cc)
+      fsB =
+      (fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C r4 (A 0))))) l).bind fun
+        | Noun.cell ro (Noun.cell co (Noun.cell ba (Noun.cell ar nw))) =>
+          (nock (C ca (C (C ro (C co (C ba (C ar nw)))) (C r2 (fsS (C (A Tag.fast) (C (flag rs) p)) ib b2 b6
+            (C (C ro (C co (C ba (C ar (C pd (C ca bk)))))) lr) hN cc)))) fsLon).bind fun lon' =>
+            nock (C ca (C (C ro (C co (C ba (C ar nw)))) (C r2 (fsS (C (A Tag.fast) (C (flag rs) p)) ib b2 b6
+              lon' hN cc)))) fsTail
+        | _ => none := by
+  rw [fsB_run, fsT_run rs p ib b2 b6 _ hN cc _ r2 l hp]
+  cases fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C r4 (A 0))))) l with
+  | none => rfl
+  | some reg =>
+    simp only [Option.bind_some]
+    by_cases hr : ∃ ro co ba ar nw, reg = C ro (C co (C ba (C ar nw)))
+    · obtain ⟨ro, co, ba, ar, nw, rfl⟩ := hr
+      rw [fsU_run, fsV_run]
+    · rw [fsU_none _ _ _ _ _ _ _ _ _ (fun ro co ba ar nw e => hr ⟨ro, co, ba, ar, nw, e⟩)]
+      rcases reg with _ | ⟨ro, _ | ⟨co, _ | ⟨ba, _ | ⟨ar, nw⟩⟩⟩⟩ <;> try rfl
+      exact absurd ⟨ro, co, ba, ar, nw, rfl⟩ hr
+
+/-! ## On encoded states -/
+
+open Classical in
+/-- The validation push of the inner `+poke` on a `%fast` with a flag: the ovum where `p`
+is a `FastListN`, a crash elsewhere. -/
+theorem ipokeB_fast {cr : Noun} (h15 : slot? 15 cr = some vcore) (r : Bool) (p : Noun) :
+    nock (C ipokeBat (C (C (A Tag.fast) (C (flag r) p)) cr)) ipokeB =
+      if FastListN p then some (C (A Tag.fast) (C (flag r) p)) else none := by
+  unfold ipokeB
+  simp only [nock_exec, h15, vcore_ovum, gateArm_run, vovum_jets _ _ (Or.inr rfl), slamAt_mold, omBat_fast]
+
+/-- The dispatch sends a `%fast` to the `%fast` branch. -/
+theorem ipokeR_fast (tl ib ovo cr : Noun) :
+    nock (C (C (A Tag.fast) tl) (C ib (C ovo cr))) ipokeR = nock (C (C (A Tag.fast) tl) (C ib (C ovo cr))) bFast := by
+  rw [ipokeR_eq]
+  simp [nock_exec, pick_eqCode, Tag.fast, Tag.jets]
+
+/-- The members of `~(key by code)` are those of the model's key set. -/
+theorem has_keySetN (fl : Flags) (code : FinMap Bell (VarEntry FinMap)) (kn : Noun) :
+    Has (FinMap.setNoun (keySet code)) kn ↔ ∃ v, Get (codeNoun fl code) kn v := by
+  rw [has_setNoun]
+  unfold codeNoun
+  simp only [FinMap.get_toNoun]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    have h1 : Treap.has (keySet code) k = true := by
+      simp only [Treap.has]; rw [show Treap.get (keySet code) k = (keySet code).1 k from rfl, hk]; rfl
+    obtain ⟨v, hv⟩ := (has_keySet code k).1 h1
+    exact ⟨C v.nomm.toNoun (fl code k), k, C v.nomm.toNoun (fl code k),
+      by simp [FinMap.mapK, show code.1 k = some v from hv], rfl, rfl⟩
+  · rintro ⟨_, k, v, hk, rfl, -⟩
+    refine ⟨k, ?_, rfl⟩
+    obtain ⟨v', hv'⟩ : ∃ v', code.1 k = some v' := by
+      cases e : code.1 k with
+      | none => simp [FinMap.mapK, e] at hk
+      | some v' => exact ⟨v', rfl⟩
+    have h1 := (has_keySet code k).2 ⟨v', hv'⟩
+    simp only [Treap.has] at h1
+    revert h1
+    show ((keySet code).1 k).isSome = true → (keySet code).1 k = some ()
+    cases (keySet code).1 k <;> simp
+
+/-- The cache noun after the model's `%fast`. -/
+theorem cacheNoun_fast (ca ca' : Noun) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    cacheNoun (fastCacheP ca ca' c) = fsCache ca ca' (cacheNoun c) := by
+  unfold fastCacheP fsCache cacheNoun
+  by_cases h : ca = ca'
+  · simp [h]
+  · simp only [h, if_false]
+    have e : ∀ {ν : Type} (f : ν → Noun), (Treap.empty : FinMap Bell ν).toNoun f = A 0 :=
+      fun f => FinMap.toNoun_empty f
+    simp [e]
+
+/-- The core of the new state. -/
+theorem enc_fast (fl : Flags) (st : PSt) (j : Noun) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    enc fl { st with jets := j, cache := c } = fcr corB2 corB6 (longNoun fl j st.long) st.hot (cacheNoun c) := rfl
+
+/-- A list the mold keeps ends in `~`. -/
+theorem listOf_list {Q : Noun → Prop} : ∀ {n : Noun}, ListOf Q n → ∃ l, nounList? n = some l
+  | Noun.atom a, h => by simp only [ListOf] at h; subst h; exact ⟨[], rfl⟩
+  | Noun.cell x t, h => by
+    obtain ⟨l, hl⟩ := listOf_list (Q := Q) (n := t) h.2
+    exact ⟨x :: l, by simp [nounList?, hl]⟩
+
+set_option maxHeartbeats 8000000 in
+/-- **The pill's `%fast` on an encoded state is the model's `fastPokeP`**, where `jets-hot =
+~`, the jets noun has its six parts with `cole` a pair and `pend` a jug of sets, and (the
+open facts about two gates, on the core and arms the roll makes) without `reset` the pill's
+`+dif-ju` answers a jug of sets, with `reset` `+cole-match` answers a crash, `~` or `[~ ring]`
+at the keys of `code`. -/
+theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot = A 0)
+    {r1 r2 r3 r4 pd ca bk : Noun} (hj : st.jets = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (hpd : JugSets pd)
+    (hD : rs = false → ∀ ro co ba ar nw d, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+      difJuP co r2 = some d → JugSets d)
+    (hM : rs = true → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+      ∀ x, (∃ v, Get (codeNoun fl st.long.code) x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0))) :
+    pokeN (enc fl st) (Ovum.fast rs p).toNoun =
+      (fastPokeP st rs p).map fun q => C (A 0) (enc fl { st with jets := q.1, cache := q.2 }) := by
+  have hov : (Ovum.fast rs p).toNoun = C (A Tag.fast) (C (flag rs) p) := rfl
+  rw [hov, pokeN_eq (enc_slot2 fl st), nock_eight ipokeBat_eq, ipokeB_fast (enc_slot15 fl st)]
+  unfold fastPokeP fastJetsP
+  rcases Classical.em (¬ FastListN p) with hf | hf
+  · simp [hf]
+  have hf : FastListN p := Classical.not_not.1 hf
+  obtain ⟨l, hl⟩ := listOf_list hf
+  have hp := listN_of_nounList p l hl
+  have hreg : fastRegO st.jets rs p = fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C r4 (A 0))))) l := by
+    simp [fastRegO, hj, hl]
+  obtain ⟨na, mo, sc, il, su, hcc⟩ : ∃ na mo sc il su, cacheNoun st.cache = C na (C mo (C sc (C il su))) :=
+    ⟨_, _, _, _, _, rfl⟩
+  have hS : C (C (A Tag.fast) (C (flag rs) p)) (C ipokeBat (C (C (A Tag.fast) (C (flag rs) p)) (enc fl st))) =
+      fsS (C (A Tag.fast) (C (flag rs) p)) ipokeBat corB2 corB6
+        (C (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (C (memoNoun st.long.memo) (C (codeNoun fl st.long.code)
+          (C (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (C (st.long.vars.toNoun FinMap.setNoun)
+            (seekNoun st.long)))))) st.hot (C na (C mo (C sc (C il su)))) := by
+    rw [← hcc]; simp [fsS, fcr, enc, stNoun, longNoun, hj, seekNoun]
+  rw [if_pos hf, Option.bind_some, ipokeR_fast, bFast_fsB, hS, fsB_whole rs p _ _ _ r1 r2 r3 r4 pd ca bk _ _ _ l hp,
+    if_pos hf]
+  simp only [hreg]
+  simp only [hj]
+  have hfin : ∀ j : Noun, (∃ ro co ba ar pd' ca' bk', j = C ro (C co (C ba (C ar (C pd' (C ca' bk')))))) →
+      enc fl { st with jets := j, cache := fastCacheP (callOf (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk))))))) (callOf j) st.cache } =
+        fcr corB2 corB6 (longNoun fl j st.long) st.hot (fsCache ca (callOf j) (C na (C mo (C sc (C il su))))) := by
+    intro j _
+    rw [enc_fast, cacheNoun_fast, hcc]
+    rfl
+  cases e : fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C r4 (A 0))))) l with
+  | none => rfl
+  | some reg =>
+    simp only [Option.bind_some]
+    rcases reg with _ | ⟨ro, _ | ⟨co, _ | ⟨ba, _ | ⟨ar, nw⟩⟩⟩⟩
+    · rfl
+    · rfl
+    · rfl
+    · rfl
+    dsimp only
+    have hr : fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) := by rw [hreg, e]
+    cases rs with
+    | false =>
+      rw [fsLon_false _ _ _ _ _ ro co ba ar nw pd (C ca bk) _ _ _ r2 hpd (hD rfl ro co ba ar nw · hr)]
+      simp only [Bool.false_eq_true, if_false]
+      cases ed : difJuP co r2 with
+      | none => rfl
+      | some d =>
+        simp only [Option.bind_some]
+        cases eu : uniJuO pd d with
+        | none => rfl
+        | some pd' =>
+          simp only [Option.map_some, Option.bind_some]
+          rw [fsTail_run, hfin _ ⟨_, _, _, _, _, _, _, rfl⟩]
+          simp [callOf, longNoun, seekNoun]
+    | true =>
+      obtain ⟨nb, hset, hhas, hL⟩ := fsLon_true ca p ipokeBat corB2 corB6 ro co ba ar nw pd (C ca bk)
+        (memoNoun st.long.memo) (codeNoun fl st.long.code) (st.long.code.toNoun fun e => FinMap.setNoun e.calls)
+        (st.long.vars.toNoun FinMap.setNoun) (seekNoun st.long) st.hot (C na (C mo (C sc (C il su)))) r2 hh
+        (by unfold codeNoun; exact FinMap.isMap_toNoun _ _) (by unfold seekNoun; exact FinMap.isMap_toNoun _ _)
+        (hM rfl ro co ba ar nw hr)
+      have hnb : nb = FinMap.setNoun (keySet st.long.code) :=
+        isSet_ext hset (isSet_setNoun _) (fun k => (hhas k).trans (has_keySetN fl st.long.code k).symm)
+      rw [hL, hnb, if_pos rfl, if_pos hh]
+      cases er : repO (coleStepO (seekNoun st.long) co ar (A 0)) (FinMap.setNoun (keySet st.long.code)) (C (A 0) (A 0)) with
+      | none => rfl
+      | some cole' =>
+        obtain ⟨ca', bk', rfl, -, -⟩ := repO_keeps (coleStepO (seekNoun st.long) co ar (A 0)) CoPair
+          (fun _ _ _ h e => coleStepO_pair h e) _ _ _ ⟨A 0, A 0, rfl, IsMap.nil, jugSets_nil⟩ er
+        simp only [Option.map_some, Option.bind_some]
+        rw [fsTail_run, hfin _ ⟨_, _, _, _, _, _, _, rfl⟩]
+        simp [callOf, longNoun, seekNoun]
+
 end Compiler
 end Formalization
