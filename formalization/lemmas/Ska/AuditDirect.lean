@@ -1,24 +1,5 @@
-import lemmas.Ska.CompDirect
-import lemmas.Ska.CompDirectMTop
-import lemmas.Ska.CompDirectMGo
-import lemmas.Ska.CompDirectMTailEx
-import lemmas.Ska.CompDirectMTailP
-import lemmas.Ska.CompDirectMMerge
-import lemmas.Ska.CompDirectMCal
-import lemmas.Ska.CompDirectMCalFour
-import lemmas.Ska.CompDirectMTreeEx
-import lemmas.Ska.CompDirectMCloseEx
-import lemmas.Ska.CompNaryTop
-import lemmas.Ska.CompNaryTopEx
-import lemmas.Ska.CompNaryTopClose
-import lemmas.Ska.CompNaryTopDirect
-import lemmas.Ska.CompNaryTopSelf
-import lemmas.Ska.CompNaryTopCalEx
-import lemmas.Ska.CompNaryTopCal
-import lemmas.Ska.CompNaryTopDN
-import lemmas.Ska.CompNaryTopRec
-import lemmas.Ska.CompNaryTopRecEx
-import lemmas.Ska.CompNaryTopSixRClose
+import lemmas.Ska.CompTenLS
+import lemmas.Ska.CompNaryTopSixEx
 
 /-! The axioms of the theorems of track J (direct calls, `Ska/CompDirect.lean`,
 README Gaps 18).  `lake build` prints them; each should be `propext`,
@@ -145,18 +126,3 @@ open Formalization.SkaModel.Comp
 #print axioms closed_selfWalk
 #print axioms tableOK_pairWalk
 #print axioms closed_pairWalk
-#print axioms finishLFC_contractGBW
-#print axioms six_doneGBWN
-#print axioms six_doneGBWM
-#print axioms finishLUCM_contractGBW
-#print axioms doneE_sevenC
-#print axioms doneEM_sevenC
-#print axioms doneEM_tailP
-#print axioms tableOK_walkL
-#print axioms mink_walkL
-#print axioms closed_walkL
-#print axioms tableOK_R
-#print axioms mink_R
-#print axioms closed_R
-#print axioms closed_R_real
-#print axioms closed_dt

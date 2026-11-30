@@ -1,19 +1,5 @@
-import lemmas.Compiler.CompMonoLinkMiss
-import lemmas.Compiler.CompRunTNClass
-import lemmas.Compiler.CompSccOfAny
-import lemmas.Compiler.CompSccOfAnyK
-import lemmas.Compiler.CompSccOfHeightEnv
-import lemmas.Compiler.CompMonoLinkDec
-import lemmas.Compiler.CompSccOfRank
-import lemmas.Compiler.CompMonoLinkStr
-import lemmas.Compiler.CompMonoLinkTop5
-import lemmas.Compiler.CompMonoLinkSccs
-import lemmas.Compiler.CompSccOfSoftSim
-import lemmas.Compiler.CompRunSoftRes
-import lemmas.Compiler.CompMonoLinkTop6
 import lemmas.Compiler.CompSccOfSweepMiss
-import lemmas.Compiler.CompMonoLinkRing
-import lemmas.Compiler.CompRunSoftChain2
+import lemmas.Ska.SccLoopSoft2
 import lemmas.Compiler.CompRingNeed
 import lemmas.Ska.CompRingCheck
 
@@ -69,9 +55,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.sccLoopData_of_S
 #print axioms Formalization.Compiler.calleeH_of_S
 #print axioms Formalization.Compiler.cu_gate_dir_sccH
-#print axioms Formalization.Compiler.envIt_low
-#print axioms Formalization.Compiler.envLim_agree
-#print axioms Formalization.Compiler.envFrom_envIt
 #print axioms Formalization.Compiler.calleeCompiled_oneKA
 #print axioms Formalization.Compiler.FinMap.uniBy_toNoun
 #print axioms Formalization.Compiler.cacheDec_put
@@ -127,12 +110,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.good5_full_stepU
 #print axioms Formalization.Compiler.pokeReachGood5U
 #print axioms Formalization.Compiler.pokeModel_fullReachP5U
-#print axioms Formalization.SkaModel.Comp.callLS_simB
-#print axioms Formalization.SkaModel.Comp.runLCS_simD
-#print axioms Formalization.Compiler.sofOff_of_dirTN
-#print axioms Formalization.Compiler.memRunS_dir
-#print axioms Formalization.Compiler.res_softFree
-#print axioms Formalization.Compiler.softChainG_ginv
 #print axioms Formalization.Compiler.pokeModel_fullReachP9U
 #print axioms Formalization.Compiler.pokeModel_fullReachP6U
 #print axioms Formalization.Compiler.pokeModel_fullReachP6K
@@ -151,12 +128,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.codeKeys_of_closed
 #print axioms Formalization.Compiler.flagsLoob_flagsOf
 #print axioms Formalization.Compiler.codeNoHot_of_noRing
-#print axioms Formalization.Compiler.runLCS2_lift
-#print axioms Formalization.Compiler.crxts_softFree2
-#print axioms Formalization.Compiler.runLCS2_softTail_eq
-#print axioms Formalization.Compiler.comp_run_n7TS2
-#print axioms Formalization.Compiler.comp_run_softChain2
-#print axioms Formalization.Compiler.medeAllAt_empty
 #print axioms Formalization.SkaModel.Comp.callLR_eq
 #print axioms Formalization.SkaModel.Comp.callDMR_eq
 #print axioms Formalization.SkaModel.Comp.callLMR_eq

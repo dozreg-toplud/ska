@@ -1,24 +1,4 @@
-import lemmas.Compiler.CompRunDirect
-import lemmas.Compiler.CompRunDirectC
-import lemmas.Compiler.CompRunDirectP
-import lemmas.Compiler.CompRunDirectS
-import lemmas.Compiler.CompRunDirectMono
-import lemmas.Compiler.CompRunDirectMonoL
-import lemmas.Compiler.CompRunDirectMonoB
-import lemmas.Compiler.CompRunDirectMonoP
-import lemmas.Compiler.CompRunDirectMonoC
-import lemmas.Compiler.CompRunRClass
-import lemmas.Compiler.CompUnaryDir
-import lemmas.Compiler.CompUnaryDirT
-import lemmas.Compiler.CompSofPush
-import lemmas.Compiler.CompSofArms
-import lemmas.Compiler.CompCalleeComp
-import lemmas.Compiler.CompSofCode
-import lemmas.Compiler.CompCalleeCompOne
-import lemmas.Compiler.CompSccOfOneGate
 import lemmas.Compiler.CompSccOfAny
-import lemmas.Compiler.CompRunSoftDefs
-import lemmas.Compiler.CompRunSoftCall
 import lemmas.Compiler.CompRunSoftChain
 
 /-! The axioms of the link of the direct call of `%2` (README Gaps 19). -/
@@ -131,9 +111,6 @@ open Formalization.Compiler
 #print axioms partLM_of_partL
 #print axioms comp_run_n2_directML
 #print axioms res_n2_directML
-#print axioms partL_six
-#print axioms comp_run_n2_direct_six
-#print axioms res_n2_direct_six
 
 /-! The run link at `mono` `&` with direct calls inside (`CompRunR*.lean`). -/
 

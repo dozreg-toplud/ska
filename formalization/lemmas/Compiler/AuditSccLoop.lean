@@ -1,32 +1,6 @@
 import lemmas.Ska.SccLoopCheck
-import lemmas.Ska.SccLoopCycle
-import lemmas.Ska.SccLoopTotal
-import lemmas.Compiler.CompSccLoopGate
-import lemmas.Compiler.CompSccLoopUse
-import lemmas.Compiler.CompSccLoopClose
-import lemmas.Compiler.CompSccLoopPrint
-import lemmas.Compiler.CompSccLoopMemDone
-import lemmas.Compiler.CompSccLoopMemShape
-import lemmas.Ska.SccLoopReal
-import lemmas.Compiler.CompSccLoopMemStep
-import lemmas.Compiler.CompSccLoopSoft
-import lemmas.Ska.SccLoopSoftCheck
-import lemmas.Ska.SccLoopSoftFinCheck
-import lemmas.Compiler.CompSccLoopSoftDone
-import lemmas.Compiler.CompSccLoopStrDec
-import lemmas.Compiler.CompSccLoopSoftEmit
-import lemmas.Compiler.CompSccLoopSoftEmitAll
-import lemmas.Compiler.CompSccLoopSoftMemDone
 import lemmas.Ska.SccLoopSoftReqCheck
-import lemmas.Compiler.CompSccLoopSoftLoop
-import lemmas.Compiler.CompSccLoopSoftReq
-import lemmas.Ska.SccLoopShapeCheck
 import lemmas.Ska.SccLoopSoftShapeCheck
-import lemmas.Ska.SccLoopSoft2Eq
-import lemmas.Ska.SccLoopSoft2Shape
-import lemmas.Ska.SccLoopSoftTry
-import lemmas.Compiler.CompSccLoopSweepA
-import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccLoopSoft2Loop
 import lemmas.Compiler.CompSccLoopSoftTryAnd
 import lemmas.Compiler.CompSccLoopSoftTryFlag
@@ -229,14 +203,6 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.SkaModel.SccLoop.ranked_SS
 #print axioms Formalization.Compiler.memGate_congr
 #print axioms Formalization.Compiler.csi_gate_ranked_soft
-#print axioms Formalization.SkaModel.Comp.se_coerceLazyLS
-#print axioms Formalization.SkaModel.Comp.sr_sureLoopS
-#print axioms Formalization.Compiler.hreq_of_empty
-#print axioms Formalization.Compiler.hreq_of_bunt
-#print axioms Formalization.Compiler.hreq_of_SR
-#print axioms Formalization.SkaModel.Comp.crashNeedS_lifts
-#print axioms Formalization.SkaModel.Comp.medeLS_lifts
-#print axioms Formalization.SkaModel.Comp.collapseLazyAtomLS_lifts
 #print axioms Formalization.SkaModel.SccLoop.cfgRealSS2_eq
 #print axioms Formalization.Compiler.memShapeBranch_iffA
 #print axioms Formalization.Compiler.needRead_memberT

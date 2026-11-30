@@ -1,139 +1,4 @@
-import lemmas.Ska.CompFinal
-import lemmas.Ska.CompLazyFinal
-import lemmas.Ska.CompSix
-import lemmas.Ska.CompFinishF
-import lemmas.Ska.CompCopyFresh
-import lemmas.Ska.CompNestFinalP
-import lemmas.Ska.CompSixNext
-import lemmas.Ska.CompSixNextCond
-import lemmas.Ska.CompSixNextOK
-import lemmas.Ska.CompSevenN
-import lemmas.Ska.CompFragM
-import lemmas.Ska.CompFragX
-import lemmas.Ska.CompUnproxy
-import lemmas.Ska.CompUnproxyEntry
-import lemmas.Ska.CompUnproxyRegs
-import lemmas.Ska.CompUnproxyFill
-import lemmas.Ska.CompUnproxyTop
-import lemmas.Ska.CompUnproxyBelow
-import lemmas.Ska.CompBelowX
-import lemmas.Ska.CompEntryGoal
-import lemmas.Ska.CompLazyGoal
-import lemmas.Ska.CompFromRun
-import lemmas.Ska.CompEntryRun
-import lemmas.Ska.CompSevenOne
-import lemmas.Ska.ExecPath
-import lemmas.Ska.CompFootRun
-import lemmas.Ska.CompFrame
-import lemmas.Ska.CompFootCons
-import lemmas.Ska.CompFootTen
-import lemmas.Ska.CompFootX
-import lemmas.Ska.CompLeafKeep
-import lemmas.Ska.CompLeafRel
-import lemmas.Ska.CompRelSix
-import lemmas.Ska.CompRelCopy
-import lemmas.Ska.CompRelBinary
-import lemmas.Ska.CompRelUnary
-import lemmas.Ska.CompRelCons
-import lemmas.Ska.CompRelTen
-import lemmas.Ska.CompRelX
-import lemmas.Ska.CompEntryRel
-import lemmas.Ska.CompWalkU
-import lemmas.Ska.CompCollapseGate
-import lemmas.Ska.CompCollapseRun
-import lemmas.Ska.CompCollapsePre
-import lemmas.Ska.CompCollapseThree
-import lemmas.Ska.CompAboveRun
-import lemmas.Ska.CompAboveX
-import lemmas.Ska.CompSevenSame
-import lemmas.Ska.CompThreeNone
-import lemmas.Ska.CompFragU
-import lemmas.Ska.CompConsNV
-import lemmas.Ska.CompConsV
-import lemmas.Ska.CompSectSkip
-import lemmas.Ska.CompTagKeep
-import lemmas.Ska.CompDropKeep
-import lemmas.Ska.CompTagX
-import lemmas.Ska.CompTagU
-import lemmas.Ska.CompSixNextV
-import lemmas.Ska.CompFragUJGen
-import lemmas.Ska.CompSevenV
-import lemmas.Ska.CompFiveV
-import lemmas.Ska.CompFourV
-import lemmas.Ska.CompTenV
-import lemmas.Ska.CompFragUJ
-import lemmas.Ska.CompRunLCEq
-import lemmas.Ska.CompCallSem
-import lemmas.Ska.CompCallStep
-import lemmas.Ska.CompWholeTop
-import lemmas.Ska.CompHypOf
-import lemmas.Ska.CompIndirect
-import lemmas.Ska.CompIndirectFwd
-import lemmas.Ska.CompIndirectBwd
-import lemmas.Ska.CompIndirectWrap
-import lemmas.Ska.CompIndirectGen
-import lemmas.Ska.CompIndirectWrapTop
-import lemmas.Ska.CompHypOfCall
-import lemmas.Ska.CompIndirectNext
-import lemmas.Ska.CompIndirectOut
-import lemmas.Ska.CompConsCallTop
-import lemmas.Ska.CompIndirectOutB
-import lemmas.Ska.CompConsCallB
-import lemmas.Ska.CompConsCallWrap
-import lemmas.Ska.CompHypOfCons
-import lemmas.Ska.CompConsCallTopB
-import lemmas.Ska.CompHypOfUOKC
-import lemmas.Ska.CompRunOKLCSeven
-import lemmas.Ska.CompCallC
-import lemmas.Ska.CompHypOfFragD
-import lemmas.Ska.CompHypOfFragF
-import lemmas.Ska.CompNCInd
 import lemmas.Ska.CompNCExamples
-import lemmas.Ska.CompRunOKLB
-import lemmas.Ska.CompSimBodyLift
-import lemmas.Ska.CompLBDone
-import lemmas.Ska.CompLBFour
-import lemmas.Ska.CompNCBond
-import lemmas.Ska.CompFrontS
-import lemmas.Ska.CompFlatCopy
-import lemmas.Ska.CompPairLS
-import lemmas.Ska.CompConsLS
-import lemmas.Ska.CompConsLSRun
-import lemmas.Ska.CompPastLS
-import lemmas.Ska.CompConsLSCall
-import lemmas.Ska.CompIndirectLS
-import lemmas.Ska.CompCallTreeTop
-import lemmas.Ska.CompSevenLS
-import lemmas.Ska.CompFourLS
-import lemmas.Ska.CompConsLSF
-import lemmas.Ska.CompThreeLS
-import lemmas.Ska.CompFourTop
-import lemmas.Ska.CompFiveLS
-import lemmas.Ska.CompOneLS
-import lemmas.Ska.CompPairLSX
-import lemmas.Ska.CompLOKSXUnary
-import lemmas.Ska.CompPairLSXCheck
-import lemmas.Ska.CompSixLSPick
-import lemmas.Ska.CompSixLSClass
-import lemmas.Ska.CompSixLSRCall
-import lemmas.Ska.CompSixNxWrap
-import lemmas.Ska.CompSixNxGoal
-import lemmas.Ska.CompSixNxTop
-import lemmas.Ska.CompSixNxClass
-import lemmas.Ska.CompGen
-import lemmas.Ska.CompGenSeven
-import lemmas.Ska.CompGenTop
-import lemmas.Ska.CompGenLeaf
-import lemmas.Ska.CompGenSixD
-import lemmas.Ska.CompGenSevenD
-import lemmas.Ska.CompGenExQ
-import lemmas.Ska.CompGenSevenN
-import lemmas.Ska.CompGenConsD
-import lemmas.Ska.CompGenConsE
-import lemmas.Ska.CompGenConsK
-import lemmas.Ska.CompGenClassF
-import lemmas.Ska.CompGenClassG
-import lemmas.Ska.CompGenClassM
 import lemmas.Ska.CompGenClassP
 import lemmas.Glue.GlueConsFragC
 
@@ -582,10 +447,6 @@ open Formalization.SkaModel.Comp
 #print axioms finishLF_bellContract74S
 #print axioms finishLF_bellContract73S
 #print axioms finishLF_bellContract_slotTarget
-#print axioms pureEval_const_of_noneEq
-#print axioms runOKU_seven3F
-#print axioms finishLF_bellContract73F
-#print axioms finishLF_bellContract_threeNone
 #print axioms RunOKV.toU
 #print axioms RunOKP.toV
 #print axioms okV_fragX
@@ -1225,29 +1086,6 @@ open Formalization.SkaModel.Comp
 #print axioms jNewLS_consH
 #print axioms lokS_callTreeA
 #print axioms fourConsSeven_contract
-#print axioms frontS_pairX
-#print axioms FrontsS.toFrontG
-#print axioms pairLSX_fronts
-#print axioms pairLSX_core
-#print axioms pairLSX_sem
-#print axioms pairLSX_semB
-#print axioms pairLSX_ok
-#print axioms AtGoalRegs.p2
-#print axioms LOKS.toX
-#print axioms apartS_n0
-#print axioms apartS_n1
-#print axioms lokSX_n0
-#print axioms lokSX_n1
-#print axioms apartS_seven
-#print axioms lokSX_seven
-#print axioms apartS_four
-#print axioms lokSX_four
-#print axioms apartS_three
-#print axioms lokSX_three
-#print axioms apartS_indirect
-#print axioms lokSX_indirectF
-#print axioms apartS_five
-#print axioms lokSX_five
 #print axioms runLC_pick_next
 #print axioms runOKGB_pick
 #print axioms lokS_pick
@@ -1290,24 +1128,11 @@ open Formalization.SkaModel.Comp
 #print axioms doneE_of_uok
 #print axioms doneE_seven
 #print axioms sixD_of_doneE
-#print axioms doneE_of
-#print axioms six_doneGBN
-#print axioms finishLFC_contractGBN
-#print axioms pickD_three3
-#print axioms sixD_slot3
-#print axioms doneE_yesR
-#print axioms sixDN_nommR
-#print axioms finishLFC_contractR
-#print axioms finishLUC_contractR
-#print axioms doneE_tailN
-#print axioms finishLFC_contractRT
 #print axioms Unwraps.walkEq
 #print axioms RunOKLS.toT
 #print axioms LOKS.toT
 #print axioms LOKT.toE
 #print axioms entries_nil_flat
-#print axioms LOKS1.toS
-#print axioms lokS1_seven
 #print axioms sixNextSimpleC_apart
 #print axioms runLC_six_nextE
 #print axioms sect_specS
@@ -1352,16 +1177,6 @@ open Formalization.SkaModel.Comp
 #print axioms sixN_callTreeA
 #print axioms sixIndBr_runTE
 #print axioms fourSixIndBr_contract
-#print axioms CallTreeA.noSix
-#print axioms pickE_pure
-#print axioms pickE_pickTree
-#print axioms runLC_n3_pickT
-#print axioms pickE_three
-#print axioms sixTest_pickF
-#print axioms sixTest_sixCount
-#print axioms six1N_runTE
-#print axioms finishLUC_contractSix1
-#print axioms threeSixCalls_contract
 #print axioms filter_fst_single
 #print axioms suresAt_single
 #print axioms suresAt_nil

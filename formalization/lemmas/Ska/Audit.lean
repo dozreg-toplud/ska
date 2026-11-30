@@ -1,57 +1,13 @@
-import lemmas.Ska.Statements
-import lemmas.Ska.KnowMeets
-import lemmas.Ska.LessProvides
-import lemmas.Ska.SiteCover
-import lemmas.Ska.SitesMeetFalse
 import lemmas.Ska.VariantCollision
-import lemmas.Ska.AnaInv
 import lemmas.Ska.StaleWitness
-import lemmas.Ska.CapeFacts
-import lemmas.Ska.ContractExamples
 import lemmas.Ska.BugWitness
-import lemmas.Ska.NommSem
-import lemmas.Ska.NommAgree
-import lemmas.Ska.FolLoopSound
-import lemmas.Ska.CallGraph
-import lemmas.Ska.Prov
-import lemmas.Ska.ProvFacts
-import lemmas.Ska.WantMono
-import lemmas.Ska.AppPath
-import lemmas.Ska.Stat
-import lemmas.Ska.AppMask
-import lemmas.Ska.FolLoopRel
-import lemmas.Ska.Converge
-import lemmas.Ska.ConvergeProd
-import lemmas.Ska.CompSim
-import lemmas.Ska.ConvergeGraph
 import lemmas.Ska.CompSimOps
-import lemmas.Ska.Bridge
-import lemmas.Ska.MemoPoke
-import lemmas.Ska.SockNorm
-import lemmas.Ska.ConvAna
-import lemmas.Ska.PokeConv
-import lemmas.Ska.FolNorm
-import lemmas.Ska.Bake
-import lemmas.Ska.Know
-import lemmas.Ska.KnowSound
-import lemmas.Ska.BakeGraph
-import lemmas.Ska.PokeBake
-import lemmas.Ska.PokeModel
-import lemmas.Ska.PokeAna
-import lemmas.Ska.PokeHalt
-import lemmas.Ska.PokeJets
 import lemmas.Ska.BakeMeasure
-import lemmas.Ska.SitesMeet
 import lemmas.Ska.KnowMonoFalse
-import lemmas.Ska.SitesMeetNF
-import lemmas.Ska.AnaFuel
 import lemmas.Ska.AnaEnds
 import lemmas.Ska.PassLoop
-import lemmas.Ska.HeTurn
 import lemmas.Ska.HeBound
 import lemmas.Ska.FolWeight
-import lemmas.Ska.DirectCall
-import lemmas.Ska.GraphClose
 
 /-! The axioms of the main theorems of `lemmas/Ska`.  `lake build` prints
 them; each should be `propext`, `Classical.choice` and `Quot.sound` at most. -/
@@ -327,9 +283,6 @@ open Formalization.SkaModel
 #print axioms Bake.finalPass_some
 #print axioms PokeM.finalEnds_always
 #print axioms PokeM.fullAnswers_of_loops
-#print axioms Jets.reverseGraph_has
-#print axioms Jets.hotStale_closed
-#print axioms Jets.delBells_get
 #print axioms Bake.normSockH_canon
 #print axioms Bake.kap_sub
 #print axioms Bake.kapS_lt
@@ -425,7 +378,6 @@ open Formalization.SkaModel
 #print axioms Ana.folStep_congr
 #print axioms Ana.folLoopR_stable
 #print axioms Ana.folLoopR_at_weight
-#print axioms Ana.callStep_res_cape
 #print axioms Ana.closed_put_new
 #print axioms Ana.closed_put_callees
 #print axioms Ana.inG_frame

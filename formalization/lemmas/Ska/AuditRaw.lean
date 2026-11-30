@@ -1,31 +1,6 @@
-import lemmas.Ska.RawInvTop
-import lemmas.Ska.RawInvCheck
-import lemmas.Ska.RawInvSix
-import lemmas.Ska.RawInvTopX
-import lemmas.Ska.RawInvFragX
-import lemmas.Ska.RawInvIHX
-import lemmas.Ska.RawInvIHXBin
-import lemmas.Ska.RawInvIHXSix
-import lemmas.Ska.RawInvFinishX
-import lemmas.Ska.RawInvEApart
-import lemmas.Ska.RawInvWholeX
-import lemmas.Ska.RawInvStX
-import lemmas.Ska.RawInvATX
-import lemmas.Ska.RawInvCAT
-import lemmas.Ska.RawInvCLSpec
-import lemmas.Ska.RawInvCLIJ
-import lemmas.Ska.RawInvCLCollapse
-import lemmas.Ska.RawInvCLRun
-import lemmas.Ska.RawInvCLPast
-import lemmas.Ska.RawInvCLFrameRun
-import lemmas.Ska.RawInvCLCopyIL
-import lemmas.Ska.RawInvCLRunL
 import lemmas.Ska.RawInvCLLeaves
-import lemmas.Ska.RawInvCLSAKerf
-import lemmas.Ska.RawInvCLKIMid
 import lemmas.Ska.RawInvCLKIMidU
 import lemmas.Ska.RawInvCLKIMidW
-import lemmas.Ska.RawInvCLSARunD
 import lemmas.Ska.RawInvCLCallDM
 
 /-!
@@ -68,10 +43,6 @@ open Formalization SkaModel Raw
 #print axioms live_cut
 #print axioms liveAv_region
 #print axioms raw_coerce
-#print axioms optIn_finishLF6
-#print axioms optIn_finishLF_frag6
-#print axioms rawDInv_finishLF_frag6
-#print axioms optimize_keeps_finishLF_frag6
 #print axioms live_prep
 #print axioms live_entry_of_prep
 #print axioms liveK_prep
@@ -250,7 +221,6 @@ open Formalization SkaModel Raw
 #print axioms splitSpecL
 #print axioms intoSpecL
 #print axioms liveRun_plain
-#print axioms kerfSAB
 #print axioms sarRun_plainOf
 #print axioms sar_sab
 #print axioms scsp_split

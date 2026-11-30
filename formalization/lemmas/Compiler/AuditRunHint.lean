@@ -1,5 +1,3 @@
-import lemmas.Compiler.CompRunHintEx
-import lemmas.Compiler.CompRunHintCallEx
 import lemmas.Compiler.CompRunHintMeanEx
 
 /-! The axioms of the link of the hint cases of `+run` (README Gaps 25). -/

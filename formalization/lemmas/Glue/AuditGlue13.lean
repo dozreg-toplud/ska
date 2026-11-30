@@ -2,15 +2,9 @@ import lemmas.Glue.Assemble13
 import lemmas.Glue.NskProxy
 import lemmas.Compiler.CompSccLoopSoftLoop
 import lemmas.Compiler.CompRunShapeTen
-import lemmas.Ska.TarjanSound
-import lemmas.Compiler.CompTarjanLeaf
-import lemmas.Compiler.CompInlinedL4
-import lemmas.Ska.CompGenTop
 import lemmas.Ska.CompGenConsK
 import lemmas.Ska.CompHintTenEx
 import lemmas.Ska.PassGrow
-import lemmas.Compiler.OptLinkTotalAvail
-import lemmas.Ska.RawInvCLSABase
 import lemmas.Ska.AnnotSDet
 
 /-!
@@ -66,7 +60,6 @@ namespace Formalization
 #check @Compiler.rs_cls8
 #check @Compiler.rs_done8
 #check @Compiler.sccsLeafAt_of_tarjan
-#check @Compiler.inl_pill_gate
 #check @Compiler.optimize_total_finishLFX
 #check @SkaModel.AnnotSF.InvBSR
 #check @SkaModel.AnnotSF.inlAnnot_of_inv

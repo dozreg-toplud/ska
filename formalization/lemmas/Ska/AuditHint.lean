@@ -1,23 +1,3 @@
-import lemmas.Ska.CompHintTop
-import lemmas.Ska.CompHintCheck
-import lemmas.Ska.CompHintTreeEx
-import lemmas.Ska.CompHintMean
-import lemmas.Ska.CompHintTreeUEx
-import lemmas.Ska.CompHintNest
-import lemmas.Ska.CompHintKeepEx
-import lemmas.Ska.CompHintFrameEx
-import lemmas.Ska.CompHintSpotEx
-import lemmas.Ska.CompHintSpotCheck
-import lemmas.Ska.CompHintRegEx
-import lemmas.Ska.CompHintRegKeepEx
-import lemmas.Ska.CompHintSurEx
-import lemmas.Ska.CompHintSevenCheck
-import lemmas.Ska.CompHintTen
-import lemmas.Ska.CompHintTenEx
-import lemmas.Ska.CompHintSixRegCheck
-import lemmas.Ska.CompHintSurOps
-import lemmas.Ska.CompHintClsGlue
-import lemmas.Ska.CompHintClsTally
 import lemmas.Ska.CompHintWGlue
 import lemmas.Ska.CompHintWTally
 
@@ -57,8 +37,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms finishLUCH_bellContractCallTreeH
 #print axioms contract_exCons
 #print axioms contract_exSeven
-#print axioms MeanOK.meac
-#print axioms MeanOK.meaf
 #print axioms pastL_unhinted
 #print axioms KindU.of_minkEq
 #print axioms totalC_cons
