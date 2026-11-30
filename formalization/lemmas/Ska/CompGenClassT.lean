@@ -133,7 +133,16 @@ theorem contract_frag0_of6 (lib : Lib) (env : CallEnv) (N : Needs) (h6 : Closed0
     {f : Noun} {nm : Nomm} (hf : Frag0 f nm) (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ ax, 2 ≤ ax ∧ nm = Nomm.n0 ax))
     {c : Straight Map} (h : finishLUC (S := S) (Map := Map) env nm = some c) :
     c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
-  contract_frag0_of lib env N (closed0_cons lib N env) (closed0_n7 lib N env) h6 hf hs h
+  have hs' : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨
+      (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax) := by
+    rcases hs with hs | ⟨ax, hax, e⟩
+    · exact Or.inl hs
+    · exact Or.inr (Or.inr ⟨ax, by omega, e⟩)
+  have H := finishLUC_contractGD (P := fun _ => True) lib N
+    (fun hr => (doneGS_of_nextGC0 (S := S) (Map := Map) hs'
+      (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env) h6 hf (fun _ => True)) (by simp [gen0]) rfl
+      upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) h
+  ⟨H.1, fun s => H.2 s trivial⟩
 
 end Comp
 end SkaModel

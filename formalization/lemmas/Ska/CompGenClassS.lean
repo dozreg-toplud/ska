@@ -20,7 +20,8 @@ at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 `%6` under the `q` of a `%7` only when `p` is `[0 axe]` (`FragX.sevenFrom`).
 The closures of the cons, `%7` and `%6` are exact `Prop`s here
 (`Closed0Cons`, `Closed0N7`, `Closed0N6`); `nextGC0_all_of`, the induction,
-and `contract_frag0_of`, the contract at a cons or `[0 a]` root.
+and `doneGS_of_nextGC0` (a cons or `[0 a]` under `%done`); the contract is
+`contract_frag0_of6` (`CompGenClassT.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -132,24 +133,6 @@ theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
   rw [runLC_done_next env sup hs region g0] at hr
   obtain ⟨Q, R, gu, Res, -, -⟩ := H (cm2_premDon (S := S) b0 d0 hu hcl hcb) (entries_ofSure _) hr
   exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa⟩
-
-/-- **THE UNARY CONTRACT ON `Frag0` at a cons or `[0 a]` root, from the
-closures.** -/
-theorem contract_frag0_of (lib : Lib) (env : CallEnv) (N : Needs)
-    (hc : Closed0Cons S Map lib N env) (h7 : Closed0N7 S Map lib N env) (h6 : Closed0N6 S Map lib N env)
-    {f : Noun} {nm : Nomm} (hf : Frag0 f nm) (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ ax, 2 ≤ ax ∧ nm = Nomm.n0 ax))
-    {c : Straight Map} (h : finishLUC (S := S) (Map := Map) env nm = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
-  have hs' : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨
-      (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax) := by
-    rcases hs with hs | ⟨ax, hax, e⟩
-    · exact Or.inl hs
-    · exact Or.inr (Or.inr ⟨ax, by omega, e⟩)
-  have H := finishLUC_contractGD (P := fun _ => True) lib N
-    (fun hr => (doneGS_of_nextGC0 (S := S) (Map := Map) hs'
-      (nextGC0_all_of hc h7 h6 hf (fun _ => True)) (by simp [gen0]) rfl
-      upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) h
-  ⟨H.1, fun s => H.2 s trivial⟩
 
 end Comp
 end SkaModel
