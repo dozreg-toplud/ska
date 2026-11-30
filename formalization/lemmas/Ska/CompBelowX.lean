@@ -462,11 +462,11 @@ theorem keeps_emitted {g : Gen Map} {b : Blob} (hd : g.drop = false) (hb : BlobI
 
 theorem keeps_tagged (g : Gen Map) (o : Nat) (region : List Nat) : Keeps g (g.tagged o region) := by
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
-  intro o' b l u hb
+  intro o' b l hb
   rw [tagged_blocks] at hb
   rw [tagged_bo] at u
   rw [tagged_re]
-  exact hl o' b l u hb
+  exact hl o' b l hb
 
 theorem keeps_sixGenL {g2 : Gen Map} {t0 t1 : Jmp} {region : List Nat} (hd : g2.drop = false)
     (h0 : JmpIn (· < g2.re) t0) (h1 : JmpIn (· < g2.re) t1) :
@@ -510,9 +510,9 @@ theorem keepX_sixEnd {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1 nex : NextL S} {y n
 
 theorem keeps_same {g g' : Gen Map} (h : SameBlocks g g') : Keeps g g' := by
   obtain ⟨hre, hbo, _, hdr, _, _, hbl⟩ := h
-  refine ⟨fun lo hl o b l u hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
+  refine ⟨fun lo hl o b l hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
   rw [hbl] at hb; rw [hbo] at u; rw [hre]
-  exact hl o b l u hb
+  exact hl o b l hb
 
 theorem jmpIn_flatten {P : Nat → Prop} {ned : Need} {o : Nat} (h : ∀ x, NMem ned x → P x) :
     JmpIn P ⟨(flattenNeed ned).map some, o⟩ := fun x hx => by

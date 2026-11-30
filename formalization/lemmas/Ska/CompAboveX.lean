@@ -426,10 +426,10 @@ theorem keepsA_emitted {P : Nat → Prop} {g : Gen Map} {b : Blob} (hd : g.drop 
 
 theorem keepsA_tagged (P : Nat → Prop) (g : Gen Map) (o : Nat) (region : List Nat) : KeepsA P g (g.tagged o region) := by
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
-  intro o' b l u hb
+  intro o' b l hb
   rw [tagged_blocks] at hb
   rw [tagged_bo] at u
-  exact hl o' b l u hb
+  exact hl o' b l hb
 
 theorem keepsA_sixGenL {P : Nat → Prop} {g2 : Gen Map} {t0 t1 : Jmp} {region : List Nat} (hd : g2.drop = false)
     (h0 : JmpIn P t0) (h1 : JmpIn P t1) : KeepsA P g2 (sixGenL g2 t0 t1 region) :=
@@ -468,9 +468,9 @@ theorem keepXA_sixEnd {P : Nat → Prop} {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1
 
 theorem keepsA_same {P : Nat → Prop} {g g' : Gen Map} (h : SameBlocks g g') : KeepsA P g g' := by
   obtain ⟨hre, hbo, _, hdr, _, _, hbl⟩ := h
-  refine ⟨fun lo hl o b l u hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
+  refine ⟨fun lo hl o b l hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
   rw [hbl] at hb; rw [hbo] at u
-  exact hl o b l u hb
+  exact hl o b l hb
 
 /-- **`%6` for `%done` or `%pick`.** -/
 theorem keepXA_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepXA S Map c) (iha : KeepXA S Map a)
