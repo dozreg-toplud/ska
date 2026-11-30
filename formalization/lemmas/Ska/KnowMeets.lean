@@ -891,7 +891,7 @@ theorem poke_datFacts {lib : Lib} {env : Env R} {jet : H → J → (Bell → Opt
     DatInhab (anaEnv jet fold frozen s f L j hot dats memo' rd reg') ∧
     LessInhab (anaEnv jet fold frozen s f L j hot dats memo' rd reg') ∧
     NoAx0Dat (anaEnv jet fold frozen s f L j hot dats memo' rd reg') := by
-  obtain ⟨code, hpi⟩ := hI.ghost
+  obtain ⟨code, hpi, -⟩ := hI.ghost
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
   have hds := Ana.skaPoke_dat env hpi (wf_root s) (normSock_yes s) hroot hs
   have hmd := (Ana.skaPoke_sound env hpi (wf_root s) (normSock_yes s) hroot hs).1.dat

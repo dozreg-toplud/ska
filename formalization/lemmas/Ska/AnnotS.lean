@@ -152,7 +152,7 @@ theorem annot_sff_returns {lib : Lib} {code : Bell → Option Nomm} {P : Noun �
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1.2) (sffOn_of_safeNomm hs.1.2) x gul hx
     obtain ⟨g, mg⟩ := i2 hs.2 ho x gul hx
     exact ⟨g, mink_ctag_iff.mpr (mink_mk_n11d _ mc mg)⟩
-  | mean _ _ i1 i2 =>
+  | mean _ _ _ i1 i2 =>
     intro hs ho x gul hx
     simp only [safeFolFol, Bool.and_eq_true] at hs
     obtain ⟨c, mc⟩ := i1 (safeFolFol_of_safeNomm hs.1) (sffOn_of_safeNomm hs.1) x gul hx
@@ -380,7 +380,7 @@ theorem witLong_real : realOf (witLong (M := M)).code = witCode := by
     · simp [e1, e2]
 
 theorem witLong_invB (lib : Lib) : InvB lib (witLong (M := M)) where
-  ghost := ⟨_, PokeInv.init lib⟩
+  ghost := ⟨_, PokeInv.init lib, fun _ _ h => by cases h⟩
   lessKeys := fun _ _ _ _ h _ => by simp [witLong, Treap.get_empty] at h
   codeOK := by rw [witLong_real]; exact witCode_codeOK lib
   vars := fun c v h => by simp [witLong, Treap.has, Treap.gut, Treap.get_empty] at h

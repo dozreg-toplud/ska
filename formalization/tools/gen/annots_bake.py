@@ -40,7 +40,7 @@ sk = rep(sk, '    (hinv : InvB lib L) (hw',
 sk = rep(sk, '    InvB lib L\' ∧ ∃ nb, realOf L\'.code rb = some nb := by\n',
          '    InvB lib L\' ∧ (∃ code, PokeInvK lib L\'.memo code) ∧ Glue.CodeOKS lib (realOf L\'.code) ∧\n'
          '      ∃ nb, realOf L\'.code rb = some nb := by\n')
-sk = rep(sk, '  obtain ⟨code, hpi⟩ := hinv.ghost\n',
+sk = rep(sk, '  obtain ⟨code, hpi, hcm⟩ := hinv.ghost\n',
          '  have hB := skaPokeB_sound env hinv hw hnr hnvr h\n  obtain ⟨code, hpi⟩ := hpk\n')
 sk = rep(sk, '  obtain ⟨hpi\', -⟩ := skaPoke_sound env hpi hw hnr hnvr hsk\n'
              '  have hds := skaPoke_dats env hpi hw hnr hnvr hsk\n',

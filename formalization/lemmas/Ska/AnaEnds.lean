@@ -346,7 +346,7 @@ normal products) and `MemoNoCallees`, the final graph holds the root and is
 closed under callees (`skaCallgraph_closed`, `GraphClose.lean`). -/
 theorem graphClosed (lib : Lib) (env : Env R) (regOf : J → R) : GraphClosed (M := M) lib env regOf := by
   intro s f L j n g reg' hI hm h
-  obtain ⟨code, hp⟩ := hI.ghost
+  obtain ⟨code, hp, -⟩ := hI.ghost
   obtain ⟨hr, hc⟩ := skaCallgraph_closed env L.memo hp.wf hp.memoNorm hm (wf_root s) (normSock_yes s)
     (fun e => Sock.noConfusion e) h
   exact ⟨hr, fun i d hd c hcm => hc i d hd c (inCallees_of_calleeIds hcm)⟩

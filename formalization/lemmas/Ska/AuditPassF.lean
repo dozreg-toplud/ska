@@ -269,3 +269,9 @@ out. -/
 #print axioms PokeM.poke_rootDat
 #print axioms Ana.exists_memoG
 #print axioms Formalization.Compiler.fastOK_pill
+#print axioms PokeM.poke_calls
+#print axioms PokeM.pokeBakeOK_of
+#print axioms PokeM.annot_siteBells
+#print axioms Bake.codeMemo_poke
+#print axioms Annot.n2_code
+#print axioms meanArm_call
