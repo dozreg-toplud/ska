@@ -62,52 +62,19 @@ theorem apartS_three (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Nou
     ApartS (S := S) (Map := Map) env (Nomm.n3 p) := by
   intro sup L th region g0 g1 nex hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
   have hc : sixCount p ≤ 255 := by simpa only [sixCount] using hcount
-  rw [runLC_n3_next] at hr
   by_cases en : noneEquivalentL L = true
-  · rw [if_pos en] at hr
+  · rw [runLC_n3_next, if_pos en] at hr
     exact Ap hc b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
-  rw [if_neg en] at hr
-  obtain ⟨a, gA, hc2, h⟩ := bind_some hr
-  rcases a with _ | ⟨r, o⟩
-  · cases h
-  have CP := collapsePre_spec (r := r) (there := o) hc2 rfl d0 hcb (fun x hx => (hsl x hx).1)
-    (fun x hx => (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
-    (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
-    (fun e he x hx => ((hed e he).2 x hx).1)
-  obtain ⟨⟨z, o'⟩, g3, h3, h⟩ := bind_some h
+  obtain ⟨r, o, gA, z, o', g3, gE, -, h3, -, CP, hth', c3, d2, hreE, hboE, hcnE, hdE, E3E, GAE, hbE, h⟩ :=
+    three_pre d0 hcb (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
+      (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
+      (fun e he x hx => ((hed e he).2 x hx).1) b0 h1 h2 en hr
   have c1 := CP.le
   have c2 := CP.bo1
-  have hth' : 1 ≤ o ∧ o < gA.bo := by
-    rcases CP.shape with ⟨e, eb, -⟩ | ⟨e, eb, -⟩ <;> (rw [e]; omega)
   obtain ⟨E23, r3, b3, -⟩ := forl_ok h3 CP.rlt
-  have Fd := forl_down h3 hth'.1 hth'.2 (by omega)
-  have c3 : g3.cond = gA.cond := (kc_forl r o).keep gA _ g3 h3
-  have d2 : gA.drop = false := CP.drop.trans d0
-  have d3 : g3.drop = false := E23.2.2.1.trans d2
-  simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
-  obtain ⟨g4, hg4⟩ : ∃ g4 : Gen Map, g4 = { g3 with re := g3.re + 1 } := ⟨_, rfl⟩
-  obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.clq g3.re (jmp0 z) (jmp0 o')⟩ := ⟨_, rfl⟩
-  obtain ⟨gE, hgE⟩ : ∃ gE : Gen Map, gE = g4.emitted blk := ⟨_, rfl⟩
-  have hbo4 : g4.bo = g3.bo := by rw [hg4]
-  have hre4 : g4.re = g3.re + 1 := by rw [hg4]
-  have hcn4 : g4.cond = g3.cond := by rw [hg4]
-  have hdr4 : g4.drop = false := by rw [hg4]; exact d3
-  rw [← hg4, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g3.bo + 1 := by rw [hgE, emitted_bo, hbo4]
-  have hreE : gE.re = g3.re + 1 := by rw [hgE, emitted_re, hre4]
-  have hcnE : gE.cond = g3.cond := by rw [hgE, ← hcn4]; rfl
-  have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr4
-  have hbE : HoonMap.get gE.blocks g3.bo = some blk := by rw [hgE, ← hbo4]; exact emitted_get g4 blk hdr4
-  have G3E : Grow g3 gE := by
-    have g34 : Grow g3 g4 := by rw [hg4]; exact grow_re g3
-    have g4E : Grow g4 gE := by
-      rw [hgE]; refine grow_emit ?_
-      rw [hblk, hbo4]; exact jumpsBelow_two rfl Fd.2.1 Fd.2.2
-    exact g34.trans g4E
   have GUA : GrowU g0 gA := CP.grow.toU hu
   have huA : UpBelow gA := GUA.up hu
-  have GU : GrowU gA gE := (Fd.1.trans G3E).toU huA
-  have E3E : Ext g3 gE := by rw [hgE, hg4]; exact (ext_re _).trans (ext_emit _ _)
+  have GU : GrowU gA gE := GAE.toU huA
   have cbA : CondBelow gA := CP.pfor.1.below hcb
   have cbE : CondBelow gE := fun x hx => by rw [hcnE, c3] at hx; have := cbA x hx; omega
   have eR : entries (ofSure (lazyReg g3.re : Sure S)) = [] := entries_ofSure _
