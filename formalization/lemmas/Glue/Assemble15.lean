@@ -25,7 +25,7 @@ from `Route14`, `PokeLeaves14` (as `gap14`), `CompLeaves15` (`CompLeaves14` at `
   `UnaryEnvIs14`, carried to `finishLUCH` by `dirOk_noHint` (K's record asks `DirOk` of the key:
   no hint) and `finishLUCH_eq`.
 * **`gap15_plainH`**: the class `FM15` = (`FragX` ∪ `PlainCalls` ∪ `PlainCallsDM`, hint-free)
-  ∪ C's `Frag0B` (`Frag0` at a cons or `[0 a]` root, raw contract `rawMonoH_frag0B`, no premise)
+  ∪ C's `Frag0B` (`Frag0`, no `%6` on its `%done` spine, raw contract `rawMonoH_frag0B`, no premise)
   ∪ J's `HintClsB` (hinted nomms, `hcV`); the n-ary class `FN15` = `FragXN` ∪ `PlainCallsN`.
   Its class leaves are the record `ClassLeaves15`: H's totality on `PlainCalls` and
   `PlainCallsDM`, D's `KdmMonoSpec`, the guard `GuardMonoC` on `NoSixM` (from `StraightA`, or

@@ -34,9 +34,10 @@ of the test's result (`+past-fork` of a pure test is the identity).
 * **`closed0_n6_ent`**: `%6` at an entry-free goal is in `NextGC0`, with the
   test in `GenFrag` and the branches in `NextGC0`: when the fork is small
   the result is `+copy` of the test with the fork, when it is big
-  `runOKGen_shut` of that same run.  `closed0_n6 : Closed0N6`, and
-  **`contract_frag0_of6`**: the contract on `Frag0` at a cons or `[0 a]`
-  root, no premise.
+  `runOKGen_shut` of that same run.  `closed0_n6 : Closed0N6`,
+  `doneGS_frag0` (`Frag0` under `%done` when its `%done` spine has no `%6`,
+  `SixAtDone`), and **`contract_frag0_of6`**: the contract on `Frag0` at
+  every root but a `%6` (or a `[7 p q]` whose `q` is one), no premise.
 -/
 
 set_option linter.unusedSectionVars false
@@ -1268,20 +1269,37 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
 theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib N env :=
   fun hc _ _ Ha Hb => closed0_n6_ent lib N env hc Ha Hb
 
-/-- **The contract on `Frag0` at a cons or `[0 a]` root, no premise**: the
-closures of the cons, of `[7 p q]` (`CompGenClassT.lean`) and of `%6`. -/
+/-- **A `%6` on the `%done` spine**: the root, or the `q` of a `[7 p q]` root,
+recursively, is a `%6` (`+comp` runs those under `%done`). -/
+def SixAtDone : Nomm → Prop
+  | Nomm.n6 _ _ _ => True
+  | Nomm.n7 _ q => SixAtDone q
+  | _ => False
+
+/-- **`Frag0` under `%done`** when no `%6` is on its `%done` spine: a cons or
+`[0 a]` from `NextGC0` at `[don re]`, `[1 k]` (`cm2_done_n1`), `[7 p q]`
+(`cm2_done_n7`: `q` under `%done`, `p` in `NextGCS`). -/
+theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : Frag0 f nm)
+    (hs : ¬ SixAtDone nm) : ∀ P, DoneGS S Map lib N env P f nm := by
+  revert hs
+  induction hf with
+  | n0 ha => exact fun _ P => cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
+  | n1 k => exact fun _ P => cm2_done_n1 lib N env P k
+  | cons hp hq _ _ =>
+    exact fun _ P => doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩)
+      (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env) (closed0_n6 lib N env) (Frag0.cons hp hq) P)
+  | n7 hp _ ihq => exact fun hs => cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) (ihq hs)
+  | n6 _ _ _ _ _ => exact fun hs => absurd trivial hs
+
+/-- **The contract on `Frag0` with no `%6` on its `%done` spine, no
+premise**: `doneGS_frag0` (the closures of the cons, of `[7 p q]`
+(`CompGenClassT.lean`) and of `%6`). -/
 theorem contract_frag0_of6 (lib : Lib) (env : CallEnv) (N : Needs)
-    {f : Noun} {nm : Nomm} (hf : Frag0 f nm) (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ ax, 2 ≤ ax ∧ nm = Nomm.n0 ax))
+    {f : Noun} {nm : Nomm} (hf : Frag0 f nm) (hs : ¬ SixAtDone nm)
     {c : Straight Map} (h : finishLUC (S := S) (Map := Map) env nm = some c) :
     c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
-  have hs' : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨
-      (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax) := by
-    rcases hs with hs | ⟨ax, hax, e⟩
-    · exact Or.inl hs
-    · exact Or.inr (Or.inr ⟨ax, by omega, e⟩)
   have H := finishLUC_contractGD (P := fun _ => True) lib N
-    (fun hr => (doneGS_of_nextGC0 (S := S) (Map := Map) hs'
-      (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env) (closed0_n6 lib N env) hf (fun _ => True)) (by simp [gen0]) rfl
+    (fun hr => (doneGS_frag0 (S := S) (Map := Map) lib N env hf hs (fun _ => True) (by simp [gen0]) rfl
       upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) h
   ⟨H.1, fun s => H.2 s trivial⟩
 

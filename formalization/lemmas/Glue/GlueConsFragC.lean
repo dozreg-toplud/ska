@@ -22,7 +22,7 @@ turned into the glue's raw whole-subject contract `RawMonoD`:
 * `rawMonoD_ofOwn`: the step shared by both, for any class read at the
   bell's formula (`F bl.fol nm`) on `noDirect` nomms.
 * `Frag0B`, `rawMonoD_frag0B`, `rawMonoH_frag0B`: the class `Frag0` at the
-  bell's formula, at a cons or `[0 a]` root (`Frag0At`), with no premise, from
+  bell's formula, no `%6` on its `%done` spine (`Frag0At`), with no premise, from
   `contract_frag0_of6` (`CompGenSix0.lean`).  Unlike `ConsFrag` it is not
   inside `FragX` (`[7 p q]` with a `%6` in `q`, and no bound on the `%6`
   count), so it widens the class `FM15` of `gap17_plainH` (`Assemble15.lean`).
@@ -150,11 +150,11 @@ theorem frag0_pure {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.pure = true
 theorem noDirect_of_frag0 {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.noDirect = true :=
   Nomm.noDirect_of_noCall nm (Nomm.noCall_of_pure nm (frag0_pure h))
 
-/-- **`Frag0` at the roots of `contract_frag0_of6`**: a cons or `[0 a]` with `a ≥ 2`. -/
-def Frag0At (f : Noun) (nm : Nomm) : Prop :=
-  Comp.Frag0 f nm ∧ ((∃ p q, nm = Nomm.cons p q) ∨ (∃ ax, 2 ≤ ax ∧ nm = Nomm.n0 ax))
+/-- **`Frag0` at the roots of `contract_frag0_of6`**: no `%6` on the `%done` spine (the root,
+and the `q` of a `[7 p q]` root, recursively). -/
+def Frag0At (f : Noun) (nm : Nomm) : Prop := Comp.Frag0 f nm ∧ ¬ Comp.SixAtDone nm
 
-/-- **The class `Frag0` at the bell's formula**, at a cons or `[0 a]` root. -/
+/-- **The class `Frag0` at the bell's formula**, no `%6` on the `%done` spine. -/
 def Frag0B : MonoClass := fun _ _ bl nm => Frag0At bl.fol nm
 
 /-- **The raw contract on `Frag0B`, no premise** (`contract_frag0_of6`). -/
