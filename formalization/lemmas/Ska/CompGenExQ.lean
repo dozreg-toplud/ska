@@ -199,7 +199,7 @@ theorem nextGG_n0 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) {a
   obtain ⟨rfl, rfl⟩ := e
   have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf G hnc hec id, GrowU.refl _, fun _ _ => not_repointG_refl⟩
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) G hnc hec id, GrowU.refl _, fun _ _ => not_repointG_refl⟩
 
 /-- **`[1 k]` is in the class.** -/
 theorem nextGG_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k : Noun) :

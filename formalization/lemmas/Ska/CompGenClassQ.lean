@@ -142,9 +142,9 @@ theorem NextGXU.state {L : Lazy S} {th : Jmp} {g0 g1 : Gen Map} (H : PremG (Map 
 /-! ## The fragment -/
 
 /-- **The fragment with `%6`**: `GenFrag` with `[6 c a b]`, the test
-`%6`-free, the branches any. -/
+`%6`-free, the branches any, and `[0 1]`. -/
 inductive GenFrag6 : Noun → Nomm → Prop
-  | n0 {a : Nat} : 2 ≤ a → GenFrag6 (slot a) (Nomm.n0 a)
+  | n0 {a : Nat} : 1 ≤ a → GenFrag6 (slot a) (Nomm.n0 a)
   | n1 (k : Noun) : GenFrag6 (quote k) (Nomm.n1 k)
   | n3 {f : Noun} {p : Nomm} : GenFrag6 f p → GenFrag6 (C (A 3) f) (Nomm.n3 p)
   | n4 {f : Noun} {p : Nomm} : GenFrag6 f p → GenFrag6 (C (A 4) f) (Nomm.n4 p)
@@ -156,7 +156,7 @@ inductive GenFrag6 : Noun → Nomm → Prop
 
 theorem GenFrag.to6 {f : Noun} {nm : Nomm} (h : GenFrag f nm) : GenFrag6 f nm := by
   induction h with
-  | n0 ha => exact GenFrag6.n0 ha
+  | n0 ha => exact GenFrag6.n0 (by omega)
   | n1 k => exact GenFrag6.n1 k
   | n3 _ ih => exact GenFrag6.n3 ih
   | n4 _ ih => exact GenFrag6.n4 ih
@@ -213,7 +213,7 @@ def ClosedXN6 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
 end Ifaces
 
 /-- **`[0 a]` in `NextGXU`.** -/
-theorem closedX_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 2 ≤ a) :
+theorem closedX_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) :
     ∀ P, NextGXU (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a) :=
   fun P => NextGCS.toGXU (closedS_n0 lib N env ha P)
 
