@@ -208,9 +208,9 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
     have hlt' : ∀ x, NMem tn x → x < g.re := fun x hx => hlt x (Or.inr hx)
     have hd2 : g2.drop = false := by rw [d2, d1]; exact hd
     simp only [emitted_bo]
-    have hcl : HoonMap.get c.blocks (g2.bo + 1) =
+    have hcl : HoonMap.get c.blocks (g2.bo + 2) =
         some ⟨[], [], Termin.clq r (jmp0 g2.bo) (jmp0 fail)⟩ := by
-      rw [hc (g2.bo + 1) (by omega) (by simp only [emitted_bo]; omega)]
+      rw [hc (g2.bo + 2) (by omega) (by simp only [emitted_bo]; omega)]
       exact emitted_get_self _ _ (by simp only [emitted_drop, hd2])
     have hsp : HoonMap.get c.blocks g2.bo =
         some ⟨[], [Pole.hed r (g.re + 1), Pole.tal r g.re], Termin.hop (jmp0 oh)⟩ := by
@@ -229,7 +229,7 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
       rw [goJ_jmp0 _ _ _ _ hcl, execBlob_clq, hv]
       rfl
     | cell vh vt =>
-      have e1 : goJ lib O c gul st regs t (jmp0 (g2.bo + 1)) =
+      have e1 : goJ lib O c gul st regs t (jmp0 (g2.bo + 2)) =
           goJ lib O c gul st (store g.re vt (store (g.re + 1) vh regs)) t (jmp0 oh) := by
         rw [goJ_jmp0 _ _ _ _ hcl, execBlob_clq, hv]
         show goJ lib O c gul st regs t (jmp0 g2.bo) = _
@@ -285,9 +285,9 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
     have hrnl : rn < g.re := hlt rn (Or.inl rfl)
     have hd2 : g2.drop = false := by rw [d2, d1]; exact hd
     simp only [emitted_bo]
-    have hcl : HoonMap.get c.blocks (g2.bo + 1) =
+    have hcl : HoonMap.get c.blocks (g2.bo + 2) =
         some ⟨[], [], Termin.clq r (jmp0 g2.bo) (jmp0 fail)⟩ := by
-      rw [hc (g2.bo + 1) (by omega) (by simp only [emitted_bo]; omega)]
+      rw [hc (g2.bo + 2) (by omega) (by simp only [emitted_bo]; omega)]
       exact emitted_get_self _ _ (by simp only [emitted_drop, hd2])
     have hsp : HoonMap.get c.blocks g2.bo =
         some ⟨[], [Pole.hed r (g.re + 1), Pole.tal r g.re, Pole.mov r rn], Termin.hop (jmp0 oh)⟩ := by
@@ -309,7 +309,7 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
       have hr2 : SkaModel.read r (store g.re vt (store (g.re + 1) vh regs)) = some (C vh vt) := by
         rw [read_store_ne (by omega), read_store_ne (by omega)]; exact hv
       obtain ⟨regsM, hm⟩ := move_of_read hr2 rn
-      have e1 : goJ lib O c gul st regs t (jmp0 (g2.bo + 1)) =
+      have e1 : goJ lib O c gul st regs t (jmp0 (g2.bo + 2)) =
           goJ lib O c gul st regsM t (jmp0 oh) := by
         rw [goJ_jmp0 _ _ _ _ hcl, execBlob_clq, hv]
         show goJ lib O c gul st regs t (jmp0 g2.bo) = _

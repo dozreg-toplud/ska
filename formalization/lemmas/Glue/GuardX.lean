@@ -299,9 +299,9 @@ theorem rkx_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : RKX S Map c) (iha :
   have Rb := kb hI.2 (goalIn_gjx hg' hg _) (by omega) hb1
   obtain ⟨I2, j0⟩ := (iha goal region hg (by omega)).k _ _ _ I1 hb2
   have Ra := ka I1.2 (goalIn_gjx hg' hg _) (by omega) hb2
-  obtain ⟨I3, jc⟩ := (ihc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) region ⟨rfl, rfl⟩ (by omega)).k _ _ _
+  obtain ⟨I3, jc⟩ := (ihc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) region ⟨rfl, rfl⟩ (by omega)).k _ _ _
     (inv_sixGenL I2 j0 j1 region) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -319,12 +319,12 @@ theorem rkx_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : RKX S Map c) (iha :
   obtain ⟨s0, s1, x1, x0, xc, lz, yes, nuh, gF, gR, gQ, gS, gC, hFk, hR, hQ, hS, hC, hrest⟩ :=
     sixNextSimple_apart hcp h
   obtain ⟨_, _, _, _, d0, d1, j01, hreg, hle, hbo, hdrop, hcond, _, hb0, hb1, hb2, hold⟩ := forkSure_spec hFk hI.2
-  obtain ⟨IF, -⟩ := (kp_forkSure _ _ _ _).k _ _ _ (show Inv ({ g0 with bo := g0.bo + 1 + 1 } : Comp.Gen Map) from hI) hFk
-  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 1))) :=
+  obtain ⟨IF, -⟩ := (kp_forkSure _ _ _ _).k _ _ _ (show Inv ({ g0 with bo := g0.bo + 2 + 2 } : Comp.Gen Map) from hI) hFk
+  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  obtain ⟨IR, jR⟩ := (ihb (CGoal.next s1 (jmp0 (g0.bo + 1))) (gF.id :: region) (jok_jmp0 _) (by omega)).k
+  obtain ⟨IR, jR⟩ := (ihb (CGoal.next s1 (jmp0 (g0.bo + 2))) (gF.id :: region) (jok_jmp0 _) (by omega)).k
     { gF with id := gF.id + 1 } _ _ IF hR
-  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) IF.2 gb
+  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) IF.2 gb
     (by omega) hR
   have lR : gF.re ≤ gR.re := Rb.keeps.le
   have ga' : GoalIn gR.re (CGoal.next s0 (jmp0 g0.bo)) :=
@@ -336,8 +336,8 @@ theorem rkx_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : RKX S Map c) (iha :
   obtain ⟨ey, en, _, _, el, hsb⟩ := sect_spec IQ.2 (Ra.cnd.trans cR) hS
   have IS : Inv gS := inv_same hsb (inv_sixGenL IQ jQ jR _)
   subst ey en el
-  obtain ⟨IC, jC⟩ := (ihc (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) region ⟨rfl, rfl⟩ (by omega)).k _ _ _ IS hC
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  obtain ⟨IC, jC⟩ := (ihc (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2))) region ⟨rfl, rfl⟩ (by omega)).k _ _ _ IS hC
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

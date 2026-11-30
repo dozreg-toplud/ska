@@ -160,7 +160,7 @@ theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS 
       ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a := by
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)
   obtain ⟨Pc, PPC, OC, AC⟩ := CR
-  have bo1 : g1.bo = g3.bo + 1 := PPC.bo
+  have bo1 : g1.bo = g3.bo + 2 := PPC.bo
   have re1 : g3.re ≤ g1.re := PPC.re
   have cd1 : g1.cond = g3.cond := PPC.cond
   have dr1 : g1.drop = g3.drop := PPC.drop

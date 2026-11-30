@@ -94,7 +94,7 @@ theorem callN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed :
     simp only [Gen.emitted, d2]
   -- the block of the code, unproxied
   have blocks : ∀ (cf : Map (Nat × List Nat)), (∀ x, x < g2.re → HoonMap.get cf x = HoonMap.get g2.cond x) →
-      ∀ (c : Straight Map), (∀ o, g2.bo ≤ o → o < g2.bo + 1 →
+      ∀ (c : Straight Map), (∀ o, g2.bo ≤ o → o < g2.bo + 2 →
         HoonMap.get c.blocks o = (HoonMap.get (g2.emitted
           ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩).blocks o).map (unproxyBlob cf)) →
       HoonMap.get c.blocks g2.bo = some ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩ := by

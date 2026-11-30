@@ -237,7 +237,7 @@ theorem lab_pastL {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm} {reg
   obtain ⟨-, rfl⟩ := hb
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  have hbo : ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region).bo = g.bo + 1 := by
+  have hbo : ((g.emitted ⟨[], [], Termin.hop th⟩).tagged g.bo region).bo = g.bo + 2 := by
     simp [Gen.emitted]
   obtain ⟨hb, hf, hB, hF⟩ := (labUniq_mk s f b).mp hl
   have hE : ∀ e, e ∈ bondEntries b ∨ e ∈ forkEntries f → e.1 < g.bo := fun e he =>

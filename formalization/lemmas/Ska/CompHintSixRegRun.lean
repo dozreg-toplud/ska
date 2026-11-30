@@ -57,7 +57,7 @@ theorem runLCH_six_nextE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono
 
 /-- **`+fork-sure` of `lazy-from-reg rg`** is `lazy-from-reg` of two registers. -/
 theorem forkSure_lazyReg {rg o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
-    (h : forkSure (lazyReg rg) o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g'))
+    (h : forkSure (lazyReg rg) o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g'))
     (hd : g.drop = false) : ∃ r0 r1, s0 = lazyReg r0 ∧ s1 = lazyReg r1 := by
   obtain ⟨l0, l1, c0, c1, -⟩ := forkSure_spec h hd
   rcases s0 with ⟨n0, k0⟩
@@ -88,19 +88,19 @@ theorem runLCH_six_reg {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : 
     (h : runLCH env snd true sup (Nomm.n6 c a b) (CGoalL.next (ofSure (lazyReg rg)) th) region g0 =
       some (nex, g9)) :
     ∃ (r0 r1 : Nat) (x1 x0 xc : NextL S) (lz : Lazy S) (yes nuh : Nat) (gF gR gQ gS gC : Gen Map),
-      forkSure (S := S) (lazyReg rg) th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 2 } =
+      forkSure (S := S) (lazyReg rg) th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 4 } =
         some ((lazyReg r0, lazyReg r1), gF) ∧
-      runLCH env snd true sup b (CGoalL.next (ofSure (lazyReg r1)) (jmp0 (g0.bo + 1))) (gF.id :: region)
+      runLCH env snd true sup b (CGoalL.next (ofSure (lazyReg r1)) (jmp0 (g0.bo + 2))) (gF.id :: region)
         { gF with id := gF.id + 1 } = some (x1, gR) ∧
       runLCH env snd true sup a (CGoalL.next (ofSure (lazyReg r0)) (jmp0 g0.bo)) (gF.id :: region) gR =
         some (x0, gQ) ∧
-      sect x0 x1 g0.bo (g0.bo + 1) (gF.id :: region) gF.cond gR.cond gQ = some ((lz, yes, nuh), gS) ∧
+      sect x0 x1 g0.bo (g0.bo + 2) (gF.id :: region) gF.cond gR.cond gQ = some ((lz, yes, nuh), gS) ∧
       runLC env sup c (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region gS = some (xc, gC) ∧
       (lazyBig lz = false → copyL xc lz gC = some (nex, g9)) := by
   rw [runLCH_six_nextE env snd true sup c a b (entries_ofSure _) th region] at h
   obtain ⟨s0, s1, x1, x0, xc, lz, lw, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hw, hC, hk⟩ :=
     sixNextSimpleC_apart h
-  have hF' : forkSure (lazyReg rg) th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 2 } = some ((s0, s1), gF) := hF
+  have hF' : forkSure (lazyReg rg) th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 4 } = some ((s0, s1), gF) := hF
   obtain ⟨r0, r1, rfl, rfl⟩ := forkSure_lazyReg hF' d0
   have e := pastFork_some_false hcf hw
   subst e

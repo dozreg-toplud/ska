@@ -180,9 +180,9 @@ theorem comp_run_n3CRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : O
       (cfEmitG ⟨[], [Pole.imm (A 0) g.re], Termin.don g.re⟩ { g with re := g.re + 1 + 1 }) = gC at he1
     have hre2 := comp_re' ctx x gC
     have he2 := cf_emit (x := x) hc { gC with re := gC.re + 1 }
-      ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 1))⟩
+      ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 2))⟩
     rw [cr_blob_clq0] at he2
-    have hr := hp (lazyReg gC.re) (jmp0 gC.bo) (cfEmitG ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 1))⟩
+    have hr := hp (lazyReg gC.re) (jmp0 gC.bo) (cfEmitG ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 2))⟩
       { gC with re := gC.re + 1 }) (cri_reg_emit _ _ _ _ _ (by omega)
         (by rw [← hgC, cf_emitG_drop, cf_emitG_drop]; exact hd)) x mono sup hx hX
     rw [cr_goal_reg] at hr
@@ -192,7 +192,7 @@ theorem comp_run_n3CRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : O
     simp only [compCore, cf_emitG_bo] at hre0 hre1 hre2 he1 ⊢
     have hm : runLCM (S := CSet) (Map := TreapMap mugF) env false msup (Nomm.n3 p) (CGoal.toL CGoal.done) region g
         = runLCM env false msup p (CGoal.toL (CGoal.next (lazyReg gC.re) (jmp0 gC.bo))) region
-            (cfEmitG ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 1))⟩ { gC with re := gC.re + 1 }) := by
+            (cfEmitG ⟨[], [], Termin.clq gC.re (jmp0 g.bo) (jmp0 (g.bo + 2))⟩ { gC with re := gC.re + 1 }) := by
       rw [← hgC]
       simp [runLCM, CGoal.toL, doneBlocks, re, bind, StateT.bind, pure, StateT.pure, cf_emit_g, cf_emitG_bo,
         cf_emitG_re]
@@ -240,16 +240,16 @@ theorem comp_run_n3CRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : O
             (cfEmitG (flB1 r o) { g1 with re := g1.re + 1 + 1 })) = g2 at hfl
           have hre := comp_re' ctx x g2
           have he := cf_emit (x := x) hc { g2 with re := g2.re + 1 }
-            ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+            ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
           rw [cr_blob_clq0] at he
-          have hr := hp (lazyReg g2.re) (jmp0 g2.bo) (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+          have hr := hp (lazyReg g2.re) (jmp0 g2.bo) (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
             { g2 with re := g2.re + 1 }) (cri_reg_emit _ _ _ _ _ (by omega)
               (by rw [← hg2, cf_emitG_drop, cf_emitG_drop, cf_emitG_drop]; exact (cri_cla hd ecl).2)) x mono sup hx hX
           rw [cr_goal_reg] at hr
           simp only [crSubj, compCore, cf_emitG_bo, Option.map_some] at hr hre hfl
           have hm : runLCM (S := CSet) (Map := TreapMap mugF) env false msup (Nomm.n3 p) (CGoal.toL (CGoal.next laz ⟨args, there⟩))
               region g = runLCM env false msup p (CGoal.toL (CGoal.next (lazyReg g2.re) (jmp0 g2.bo))) region
-                (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+                (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
                   { g2 with re := g2.re + 1 }) := by
             rw [← hg2]
             simp [runLCM, CGoal.toL, Lazy.noneEquivalentL_ofSure, hne', ecl, fl_forl_eq, re, bind, StateT.bind,
@@ -431,9 +431,9 @@ theorem comp_run_n3_nextRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup
           (cfEmitG (flB1 r o) { g1 with re := g1.re + 1 + 1 })) = g2 at hfl
         have hre := comp_re' ctx x g2
         have he := cf_emit (x := x) hc { g2 with re := g2.re + 1 }
-          ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+          ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
         rw [cr_blob_clq0] at he
-        have hr := hp (lazyReg g2.re) (jmp0 g2.bo) (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+        have hr := hp (lazyReg g2.re) (jmp0 g2.bo) (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
           { g2 with re := g2.re + 1 }) (cri_reg_emit _ _ _ _ _ (by omega)
             (by rw [← hg2, cf_emitG_drop, cf_emitG_drop, cf_emitG_drop]; exact d1)) x mono sup hx hX
         rw [cr_goal_reg] at hr
@@ -441,7 +441,7 @@ theorem comp_run_n3_nextRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup
         have hm : runLCM (S := CSet) (Map := TreapMap mugF) env false msup (Nomm.n3 p)
             (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) region g
             = runLCM env false msup p (CGoal.toL (CGoal.next (lazyReg g2.re) (jmp0 g2.bo))) region
-              (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+              (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
                 { g2 with re := g2.re + 1 }) := by
           rw [← hg2]
           simp [runLCM, CGoal.toL, hne', ecl, fl_forl_eq, re, bind, StateT.bind,

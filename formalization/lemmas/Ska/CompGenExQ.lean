@@ -46,18 +46,18 @@ theorem six_leaves_shape (env : CallEnv) {sup : Option Nomm} {fc : Noun} {c a b 
   obtain ⟨s0, hs0⟩ := exists_ofSure_of_entries e0
   obtain ⟨s1, hs1⟩ := exists_ofSure_of_entries e1
   obtain ⟨sc, hsc⟩ := exists_ofSure_of_entries ec
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 2, l1))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]
     rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp only [e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
     · simp only [entries_wrap, e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
   have hcp := hrest hbig
-  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 (by rw [hsc]; simp [ofSure])] at hcp
+  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 2) g3 (by rw [hsc]; simp [ofSure])] at hcp
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp
   simp only [Prod.mk.injEq] at e4
   obtain ⟨rfl, rfl⟩ := e4
-  refine ⟨⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩, g2.bo, g2.bo + 1, s0, s1, l0, l1, ?_, ?_⟩
+  refine ⟨⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩, g2.bo, g2.bo + 2, s0, s1, l0, l1, ?_, ?_⟩
   · rw [hsc]; rfl
   · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact Or.inl ⟨hs0, hs1⟩
@@ -122,7 +122,7 @@ theorem clean_six_leaves (lib : Lib) (N : Needs) (env : CallEnv) {sup : Option N
     (jumpsBelow_hop lo1 (by omega))).toU u2
   have uG : UpBelow (sixGenL g2 x0.th x1.th region) := GU.up u2
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
-  have Dc := pickTree_pick lib (N := N) env hc (fun _ => True) (z := jmp0 g2.bo) (o := jmp0 (g2.bo + 1))
+  have Dc := pickTree_pick lib (N := N) env hc (fun _ => True) (z := jmp0 g2.bo) (o := jmp0 (g2.bo + 2))
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩ ⟨rfl, rfl⟩
     (by simp only [sixGenL_bo]; omega) dG uG (cl2.growU GU)
@@ -131,14 +131,14 @@ theorem clean_six_leaves (lib : Lib) (N : Needs) (env : CallEnv) {sup : Option N
   have e0 : entries x0.laz = [] := noEnt_of_noEntF (S := S) (Map := Map) env ha (goal := CGoal.done) trivial h2
   have ec : entries xc.laz = [] := pickTree_noEnt (S := S) (Map := Map) env hc hcn h3
   obtain ⟨sc, hsc⟩ := exists_ofSure_of_entries ec
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 2, l1))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]
     rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp only [e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
     · simp only [entries_wrap, e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
   have hcp := hrest hbig
-  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 (by rw [hsc]; simp [ofSure])] at hcp
+  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 2) g3 (by rw [hsc]; simp [ofSure])] at hcp
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp
   simp only [Prod.mk.injEq] at e4
   obtain ⟨rfl, rfl⟩ := e4

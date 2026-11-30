@@ -198,7 +198,7 @@ theorem perm10 (a b c d e f g h i j : List Nat) :
 section
 variable (rc : Nat)
 
-theorem fk_oo (g : Gen (TreapMap mugF)) : (oo : CM (TreapMap mugF) Nat) g = some (g.bo, { g with bo := g.bo + 1 }) := rfl
+theorem fk_oo (g : Gen (TreapMap mugF)) : (oo : CM (TreapMap mugF) Nat) g = some (g.bo, { g with bo := g.bo + 2 }) := rfl
 
 /-- One `+oo` in a chain of binds. -/
 macro "fk_oo_step" h:ident e:ident : tactic => `(tactic|
@@ -304,7 +304,7 @@ theorem fkf_spec : ∀ (fk : List (Lazy.ForkE CSet)) (g g' : Gen (TreapMap mugF)
         (N.app (R.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega))
         (perm6 _ _ _ _ _ _).symm
     · simp only [flabs]
-      have H4 : FR g.bo (g.bo + 4) ([g.bo] ++ ([g.bo + 1] ++ ([g.bo + 2] ++ [g.bo + 3]))) := by
+      have H4 : FR g.bo (g.bo + 8) ([g.bo] ++ ([g.bo + 2] ++ ([g.bo + 4] ++ [g.bo + 6]))) := by
         refine ⟨by simp [List.nodup_cons], fun z hz => ?_⟩
         simp only [List.singleton_append, List.mem_cons, List.not_mem_nil, or_false] at hz
         rcases hz with rfl | rfl | rfl | rfl <;> omega
@@ -312,7 +312,7 @@ theorem fkf_spec : ∀ (fk : List (Lazy.ForkE CSet)) (g g' : Gen (TreapMap mugF)
         (NL.app (RL.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega))
         (by omega) (by omega)).mono
         (Nat.le_refl _) (Nat.le_refl _))
-        (perm10 [g.bo] [g.bo + 2] _ _ _ [g.bo + 1] [g.bo + 3] _ _ _).symm
+        (perm10 [g.bo] [g.bo + 4] _ _ _ [g.bo + 2] [g.bo + 6] _ _ _).symm
 
 theorem fkb_spec : ∀ (bd : List (Nat × Lazy CSet)) (g g' : Gen (TreapMap mugF)) (b0 b1 : List (Nat × Lazy CSet)),
     WalkPB (fun _ s => CrLok s) bd → forkBonds rc bd g = some ((b0, b1), g') →
@@ -360,14 +360,14 @@ theorem fkb_spec : ∀ (bd : List (Nat × Lazy CSet)) (g g' : Gen (TreapMap mugF
         (by omega) (by omega))
         (perm4 _ _ _ _).symm
     · simp only [blabs]
-      have H2 : FR g.bo (g.bo + 2) ([g.bo] ++ [g.bo + 1]) := by
+      have H2 : FR g.bo (g.bo + 4) ([g.bo] ++ [g.bo + 2]) := by
         refine ⟨by simp [List.nodup_cons], fun z hz => ?_⟩
         simp only [List.singleton_append, List.mem_cons, List.not_mem_nil, or_false] at hz
         rcases hz with rfl | rfl <;> omega
       exact FR.perm ((H2.app ((LL.mono (by omega) (Nat.le_refl _)).app
         (RL.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega)).mono
         (Nat.le_refl _) (Nat.le_refl _))
-        (perm6 [g.bo] _ _ [g.bo + 1] _ _).symm
+        (perm6 [g.bo] _ _ [g.bo + 2] _ _).symm
 end
 
 end
@@ -449,7 +449,7 @@ takes, with no argument, and their lazy needs have fresh registers and
 labels, apart, with the looks kept. -/
 theorem forkL_spec {laz : Lazy CSet} {th : Jmp} {rc : Nat} {g g' : Gen (TreapMap mugF)} {n0 n1 : NextL CSet}
     (hl : LAll CrLok laz) (h : forkL ⟨laz, th⟩ rc g = some ((n0, n1), g')) :
-    n0.th = jmp0 g.bo ∧ n1.th = jmp0 (g.bo + 1) ∧ FR g.re g'.re (lregs n0.laz ++ lregs n1.laz) ∧
+    n0.th = jmp0 g.bo ∧ n1.th = jmp0 (g.bo + 2) ∧ FR g.re g'.re (lregs n0.laz ++ lregs n1.laz) ∧
       FR g.bo g'.bo (llabs n0.laz ++ llabs n1.laz) ∧ LAll CrLok n0.laz ∧ LAll CrLok n1.laz := by
   unfold forkL at h
   obtain ⟨a1, gA, eA, h⟩ := bind_some h

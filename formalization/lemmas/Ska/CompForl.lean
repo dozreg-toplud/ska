@@ -41,7 +41,7 @@ end
 in a fresh register), the second `1`, and both go on to `o`. -/
 theorem forl_ok {r o : Nat} {g g' : Gen Map} {z o' : Nat}
     (h : (forl r o : CM Map (Nat × Nat)) g = some ((z, o'), g')) (hr : r < g.re) :
-    Ext g g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 3 ∧
+    Ext g g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 6 ∧
     (g.drop = false → ∀ (c : Straight Map), Agree c g g' → ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (st : σ)
       regs t gul,
       goJ lib O c gul st regs t (jmp0 z) = goJ lib O c gul st (store r (A 0) (store g.re (A 0) regs)) t (jmp0 o) ∧
@@ -62,14 +62,14 @@ theorem forl_ok {r o : Nat} {g g' : Gen Map} {z o' : Nat}
     rw [hc g.bo (Nat.le_refl _) (by simp only [Gen.emitted]; omega),
       E2.2.2.2 g.bo (by simp only [Gen.emitted]; omega), E1.2.2.2 g.bo (by simp only [Gen.emitted]; omega)]
     exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  have hb0 : HoonMap.get c.blocks (g.bo + 1) =
+  have hb0 : HoonMap.get c.blocks (g.bo + 2) =
       some ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩ := by
-    rw [hc (g.bo + 1) (by omega) (by simp only [Gen.emitted]; omega),
-      E2.2.2.2 (g.bo + 1) (by simp only [Gen.emitted]; omega)]
+    rw [hc (g.bo + 2) (by omega) (by simp only [Gen.emitted]; omega),
+      E2.2.2.2 (g.bo + 2) (by simp only [Gen.emitted]; omega)]
     exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  have hb1 : HoonMap.get c.blocks (g.bo + 1 + 1) =
+  have hb1 : HoonMap.get c.blocks (g.bo + 2 + 2) =
       some ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩ := by
-    rw [hc (g.bo + 1 + 1) (by omega) (by simp only [Gen.emitted]; omega)]
+    rw [hc (g.bo + 2 + 2) (by omega) (by simp only [Gen.emitted]; omega)]
     exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
   simp only [emitted_bo]
   constructor

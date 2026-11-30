@@ -40,7 +40,7 @@ allocates, so every register they mention satisfies `P` when `r` and every
 register from the start's `re` on do. -/
 theorem forl_above {r o : Nat} {P : Nat → Prop} {g g' : Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g'))
     (hd : g.drop = false) (hr : P r) (hm : ∀ y, g.re ≤ y → y < g.re + 2 → P y) :
-    g'.re = g.re + 2 ∧ g'.bo = g.bo + 3 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧
+    g'.re = g.re + 2 ∧ g'.bo = g.bo + 6 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧
     (∀ o', o' < g.bo → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') ∧
     ∀ o' b, g.bo ≤ o' → o' < g'.bo → HoonMap.get g'.blocks o' = some b → BlobIn P b := by
   simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
@@ -50,12 +50,12 @@ theorem forl_above {r o : Nat} {P : Nat → Prop} {g g' : Gen Map} {x : Nat × N
   · simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put]
     rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]
   · simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put] at hb u
-    by_cases e2 : o' = g.bo + 1 + 1
+    by_cases e2 : o' = g.bo + 2 + 2
     · rw [if_pos e2] at hb; cases hb
       refine ⟨fun x hx => absurd hx List.not_mem_nil, regsIn_one (fun x hx => ?_), jmpIn_one (hm _ (by omega) (by omega))⟩
       simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact hm _ (by omega) (by omega)
     rw [if_neg e2] at hb
-    by_cases e1 : o' = g.bo + 1
+    by_cases e1 : o' = g.bo + 2
     · rw [if_pos e1] at hb; cases hb
       refine ⟨fun x hx => absurd hx List.not_mem_nil, regsIn_one (fun x hx => ?_), jmpIn_one (hm _ (by omega) (by omega))⟩
       simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact hm _ (by omega) (by omega)
@@ -217,7 +217,7 @@ theorem aboveX_n3 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
   have hbl4 : g4.blocks = g3.blocks := by rw [hg4]
   have hdr4 : g4.drop = false := by rw [hg4]; exact dr3.trans dA
   rw [← hg4, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g3.bo + 1 := by rw [hgE, emitted_bo, hbo4]
+  have hboE : gE.bo = g3.bo + 2 := by rw [hgE, emitted_bo, hbo4]
   have hreE : gE.re = g3.re + 1 := by rw [hgE, emitted_re, hre4]
   have hcnE : gE.cond = gA.cond := by rw [hgE, ← cn3, ← hcn4]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr4
@@ -319,7 +319,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   have hbl4 : g4.blocks = g3.blocks := by rw [hg4]
   have hdr4 : g4.drop = false := by rw [hg4]; exact dr3.trans dA
   rw [← hg4, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g3.bo + 1 := by rw [hgE, emitted_bo, hbo4]
+  have hboE : gE.bo = g3.bo + 2 := by rw [hgE, emitted_bo, hbo4]
   have hreE : gE.re = g3.re + 1 := by rw [hgE, emitted_re, hre4]
   have hcnE : gE.cond = gA.cond := by rw [hgE, ← cn3, ← hcn4]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr4

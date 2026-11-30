@@ -57,7 +57,7 @@ theorem RunOKGBT.bound {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {s
   have lt1 : ∀ e ∈ entries nex.laz, e.1 < g1.bo := fun e he => (R.labs e he).2.1
   have re1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).re = g1.re := by
     simp [Gen.emitted]
-  have bo1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).bo = g1.bo + 1 := by
+  have bo1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).bo = g1.bo + 2 := by
     simp [Gen.emitted]
   have cd1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).cond = g1.cond := by
     rw [tagged_cond]; rfl
@@ -313,7 +313,7 @@ theorem runLCH_n11d_kept_next {env : CallEnv} {tag : Nat} (hs : hintDynamic tag 
     ∃ nq gc nh gh, runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg rg)) (jmp0 g0.bo)) region
         (genN g0 tag body th) = some (nq, gc) ∧
       nq.th.args = [] ∧
-      runLCH env snd true sup h (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (gc.bo + 1))) region
+      runLCH env snd true sup h (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (gc.bo + 2))) region
         (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
           ⟨[], [Pole.hdp tag g0.re body], Termin.hop (jmp0 gc.bo)⟩) = some (nh, gh) ∧
       copyL nh (mk Sure.bunt [] [(gc.bo, nq.laz)]) gh = some (nex, g1) := by
@@ -392,7 +392,7 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
   -- the state after `toke` and the epilogue
   have dA : (genN g0 tag body th).drop = false := d0
   have reA : (genN g0 tag body th).re = g0.re + 1 := rfl
-  have boA : (genN g0 tag body th).bo = g0.bo + 1 := rfl
+  have boA : (genN g0 tag body th).bo = g0.bo + 2 := rfl
   have bA : ∀ k, HoonMap.get (genN g0 tag body th).blocks k =
       if k = g0.bo then some ⟨[], [Pole.hde tag g0.re body], Termin.hop th⟩ else HoonMap.get g0.blocks k := by
     intro k; simp only [genN, Gen.emitted, d0, Bool.false_eq_true, ↓reduceIte, HoonMap.get_put]
@@ -412,14 +412,14 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
   have dc : gc.drop = false := RQ.ext.2.2.1.trans dA
   have uc : UpBelow gc := RQ.grow.up uA
   have RG := RQ.bound (fun x hx => by simp only [lazyReg, NMem] at hx; rw [reA]; omega) hqa dc uc region
-  have nql : ∀ e ∈ entries nq.laz, g0.bo + 1 ≤ e.1 ∧ e.1 < gc.bo := fun e he =>
+  have nql : ∀ e ∈ entries nq.laz, g0.bo + 2 ≤ e.1 ∧ e.1 < gc.bo := fun e he =>
     ⟨by have := (RQ.labs e he).1; rw [boA] at this; exact this, (RQ.labs e he).2.1⟩
-  have boD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 1 := by
+  have boD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 2 := by
     simp only [tagged_bo, Gen.emitted]
   have dD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).drop = false := by
     simp only [tagged_drop, Gen.emitted]; exact dc
   have rcA : g0.re + 1 ≤ gc.re := by have := RG.ext.1; simp only [reA, tagged_re, Gen.emitted] at this; exact this
-  have bcA : g0.bo + 1 ≤ gc.bo := by have := RQ.ext.2.1; rw [boA] at this; exact this
+  have bcA : g0.bo + 2 ≤ gc.bo := by have := RQ.ext.2.1; rw [boA] at this; exact this
   -- the prologue
   have GE : GrowU ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region)
       (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
@@ -433,7 +433,7 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
   have ctD : HoonMap.get ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).cond g0.re = Option.none := by
     rw [RG.cfr.get_lt (by rw [reA]; omega)]; exact ctoke
   -- the clue
-  obtain ⟨⟨Qh, RSh⟩, -, -, hflh, -⟩ := Hh.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (gc.bo + 1))
+  obtain ⟨⟨Qh, RSh⟩, -, -, hflh, -⟩ := Hh.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (gc.bo + 2))
     (region := region) (Or.inr (e0 _)) hch (by simp only [Gen.emitted, boD]; omega) (by simp only [emitted_drop]; exact dD)
     uE clE cbE (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted, tagged_bo]; omega) rfl
     (by rw [e0]; simp) trivial
@@ -452,7 +452,7 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
       if k = gh.bo then some ⟨[], [], Termin.hop nh.th⟩ else HoonMap.get gh.blocks k := by
     intro k; rw [k1 k]; simp [Gen.emitted, dh, HoonMap.get_put]
   have hargs : nh.th.args = [] := nextArgs_nil RGh.ent rfl
-  have boh : gc.bo + 2 ≤ gh.bo := by have := RGh.ext.2.1; simp only [Gen.emitted, tagged_bo] at this; omega
+  have boh : gc.bo + 4 ≤ gh.bo := by have := RGh.ext.2.1; simp only [Gen.emitted, tagged_bo] at this; omega
   have reh : gc.re ≤ gh.re := by have := RGh.ext.1; simp only [Gen.emitted, tagged_re] at this; omega
   have E1 : Ext gh g1 := ⟨by omega, by omega, by rw [d1, dh], fun o ho => by rw [hb1, if_neg (by omega)]⟩
   have EE1 : Ext (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
@@ -472,7 +472,7 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
   have hmem : ∀ e, e ∈ entries (mk ⟨nh.laz.sure.ned, HoonSet.uni nh.laz.sure.lok HoonSet.empty⟩ [] [(gc.bo, nq.laz)] :
       Lazy S) → e ∈ entries (mk Sure.bunt [] [(gc.bo, nq.laz)] : Lazy S) := fun e he => by
     rw [hent]; rw [hent'] at he; exact he
-  have hnot : ∀ o, o ≠ gc.bo → (o < g0.bo + 1 ∨ gc.bo ≤ o) →
+  have hnot : ∀ o, o ≠ gc.bo → (o < g0.bo + 2 ∨ gc.bo ≤ o) →
       o ∉ (entries (mk ⟨nh.laz.sure.ned, HoonSet.uni nh.laz.sure.lok HoonSet.empty⟩ []
         [(gc.bo, nq.laz)] : Lazy S)).map Prod.fst := fun o ho hlt hm => by
     rw [hent', List.map_cons, List.mem_cons] at hm
@@ -486,11 +486,11 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
       AgreeUB lib O c gul st t cf ned g0 g1
         (mk ⟨nh.laz.sure.ned, HoonSet.uni nh.laz.sure.lok HoonSet.empty⟩ [] [(gc.bo, nq.laz)]) s0 s →
       HoonMap.get c.blocks gh.bo = some ⟨[], [], Termin.hop nh.th⟩ ∧
-      FrameOK c tag g0.re body (gc.bo + 1) gc.bo g0.bo th := by
+      FrameOK c tag g0.re body (gc.bo + 2) gc.bo g0.bo th := by
     intro cf hcf c ned σ O gul st t s0 s ag
     have ct : HoonMap.get cf g0.re = Option.none := by
       rw [hcf _ (by omega), CFA1.get_lt (by rw [reA]; omega)]; exact ctoke
-    have bE : HoonMap.get g1.blocks (gc.bo + 1) =
+    have bE : HoonMap.get g1.blocks (gc.bo + 2) =
         some ⟨[], [Pole.hdp tag g0.re body], Termin.hop (jmp0 gc.bo)⟩ := by
       rw [EE1.2.2.2 _ (by simp only [Gen.emitted, tagged_bo]; omega), ← boD]; exact hk_emitted_self dD _
     refine ⟨?_, ⟨hst, ?_, ?_⟩⟩
@@ -528,7 +528,7 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
   have hkc : ∀ (ned : Need) (regs regs1 : Map (Option Noun)), (∀ x, NMem ned x → g1.re ≤ x) →
       (∀ x, ((x < (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
         ⟨[], [Pole.hdp tag g0.re body], Termin.hop (jmp0 gc.bo)⟩).re ∨ NMem ned x) ∧
-        ¬ GMem (CGoal.next (lazyReg g0.re : Sure S) (jmp0 (gc.bo + 1))) x) →
+        ¬ GMem (CGoal.next (lazyReg g0.re : Sure S) (jmp0 (gc.bo + 2))) x) →
         SkaModel.read x regs1 = SkaModel.read x regs) →
       ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ GMem (CGoal.next (lazyReg rg : Sure S) th) x) →
         SkaModel.read x regs1 = SkaModel.read x regs := fun ned regs regs1 hned hk1 x ⟨a, b⟩ =>

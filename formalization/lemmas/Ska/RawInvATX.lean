@@ -463,19 +463,19 @@ theorem gfresh_ga {goal : CGoal S} {g g' : Comp.Gen Map} (hf : GFresh g goal) (h
 theorem ga_sixGenL {g2 : Comp.Gen Map} {t0 t1 : Jmp} (region : List Nat) (hd : g2.drop = false)
     (f0 : Fresh g2 t0) (l0 : t0.there < g2.bo) (f1 : Fresh g2 t1) (l1 : t1.there < g2.bo) :
     GA g2 (sixGenL g2 t0 t1 region) ∧ Fresh (sixGenL g2 t0 t1 region) (jmp0 g2.bo) ∧
-      Fresh (sixGenL g2 t0 t1 region) (jmp0 (g2.bo + 1)) := by
+      Fresh (sixGenL g2 t0 t1 region) (jmp0 (g2.bo + 2)) := by
   have A1 := ga_emitF (b := ⟨[], [], Termin.hop t0⟩) hd (fresh_one f0 l0)
   have hd1 : (g2.emitted ⟨[], [], Termin.hop t0⟩).drop = false := hd
   have A2 := ga_emitF (b := ⟨[], [], Termin.hop t1⟩) hd1 (fresh_one (fresh_ga f1 l1 A1) (Nat.lt_of_lt_of_le l1 A1.bo))
   have T := (ga_tagged ((g2.emitted ⟨[], [], Termin.hop t0⟩).emitted ⟨[], [], Termin.hop t1⟩) g2.bo region).trans
-    (ga_tagged _ (g2.bo + 1) region)
+    (ga_tagged _ (g2.bo + 2) region)
   refine ⟨A1.trans (A2.trans T), ?_, ?_⟩
-  · exact fresh_ga (fresh_emitted hd rfl rfl) (show g2.bo < g2.bo + 1 by omega) (A2.trans T)
-  · exact fresh_ga (fresh_emitted hd1 rfl rfl) (show g2.bo + 1 < g2.bo + 1 + 1 by omega) T
+  · exact fresh_ga (fresh_emitted hd rfl rfl) (show g2.bo < g2.bo + 2 by omega) (A2.trans T)
+  · exact fresh_ga (fresh_emitted hd1 rfl rfl) (show g2.bo + 2 < g2.bo + 2 + 2 by omega) T
 
 theorem forkSure_out {sur : Sure S} {o : Nat} {g g' : Comp.Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
-    ∀ k, g.bo + 3 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
+    (h : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g')) (hd : g.drop = false) :
+    ∀ k, g.bo + 6 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   unfold forkSure at h
   obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -489,26 +489,26 @@ theorem forkSure_out {sur : Sure S} {o : Nat} {g g' : Comp.Gen Map} {s0 s1 : Sur
     Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   intro k hk
-  simp [HoonMap.get_put, show k ≠ g.bo by omega, show k ≠ g.bo + 1 by omega, show k ≠ g.bo + 2 by omega]
+  simp [HoonMap.get_put, show k ≠ g.bo by omega, show k ≠ g.bo + 2 by omega, show k ≠ g.bo + 4 by omega]
 
 /-- **`+fork-sure`**: the fork blocks pass the registers of `s0`, `s1` to
 the join, whose parameters are those of `sur` (as many, by `NCopy.length`),
 and the join hops to the goal's `Fresh` block. -/
 theorem ga_forkSure {sur : Sure S} {th : Jmp} {g gF : Comp.Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur th.there g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), gF))
+    (h : forkSure sur th.there g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), gF))
     (hd : g.drop = false) (hf : Fresh g th) (hh : th.there < g.bo) :
-    GA g gF ∧ Fresh gF (jmp0 g.bo) ∧ Fresh gF (jmp0 (g.bo + 1)) := by
+    GA g gF ∧ Fresh gF (jmp0 g.bo) ∧ Fresh gF (jmp0 (g.bo + 2)) := by
   obtain ⟨_, _, c0, c1, _, _, _, _, _, hbo, hdrop, _, _, hb0, hb1, hb2, hold⟩ := forkSure_spec h hd
   have hout := forkSure_out h hd
   have batF : ∀ (s : Sure S), NCopy sur.ned s.ned →
-      BAT gF.blocks ⟨[], [], Termin.hop ⟨(flattenNeed s.ned).map some, g.bo + 2⟩⟩ := fun s c => by
+      BAT gF.blocks ⟨[], [], Termin.hop ⟨(flattenNeed s.ned).map some, g.bo + 4⟩⟩ := fun s c => by
     refine ⟨fun j hj b2 hbx => ?_, fun ht => by simp [Compiler.twoWay] at ht⟩
     simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
     subst hj
-    have e : HoonMap.get gF.blocks (g.bo + 2) = some b2 := hbx
+    have e : HoonMap.get gF.blocks (g.bo + 4) = some b2 := hbx
     rw [hb2] at e; cases e
     simp only [List.length_map]; exact c.length
-  have jl : ∀ (s : Sure S), ∀ j ∈ finJumps (Termin.hop ⟨(flattenNeed s.ned).map some, g.bo + 2⟩), j.there < gF.bo :=
+  have jl : ∀ (s : Sure S), ∀ j ∈ finJumps (Termin.hop ⟨(flattenNeed s.ned).map some, g.bo + 4⟩), j.there < gF.bo :=
     fun s j hj => by
       simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
       subst hj; simp only; omega
@@ -518,10 +518,10 @@ theorem ga_forkSure {sur : Sure S} {th : Jmp} {g gF : Comp.Gen Map} {s0 s1 : Sur
   by_cases e0 : k = g.bo
   · subst e0; rw [hb0] at hb; cases hb
     exact ⟨batF s0 c0, jl s0⟩
-  by_cases e1 : k = g.bo + 1
+  by_cases e1 : k = g.bo + 2
   · subst e1; rw [hb1] at hb; cases hb
     exact ⟨batF s1 c1, jl s1⟩
-  have e2 : k = g.bo + 2 := by omega
+  have e2 : k = g.bo + 4 := by omega
   subst e2; rw [hb2] at hb; cases hb
   refine ⟨⟨fun j hj b2 hb2' => ?_, fun ht => by simp [Compiler.twoWay] at ht⟩, fun j hj => ?_⟩
   · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
@@ -550,15 +550,15 @@ theorem atx_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : ATX S Map c) (iha :
   have d2 := A.ga.drop.trans d1
   have G := ga_sixGenL (region := region) d2 A.fresh A.hi (fresh_ga B.fresh B.hi A.ga)
     (Nat.lt_of_lt_of_le B.hi A.ga.bo)
-  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) :=
+  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) :=
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := G.1.drop.trans d2
   have b2 : 1 ≤ g2.bo := Nat.le_trans h1 (Nat.le_trans B.ga.bo A.ga.bo)
-  have C := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) dG (by simp only [sixGenL_bo]; omega)
+  have C := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) dG (by simp only [sixGenL_bo]; omega)
     ⟨⟨show 1 ≤ g2.bo by omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
-      ⟨show 1 ≤ g2.bo + 1 by omega, by simp only [jmp0, sixGenL_bo]; omega⟩⟩ ⟨G.2.1, G.2.2⟩ gc (by omega) h3
-  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) dG gc (by omega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+      ⟨show 1 ≤ g2.bo + 2 by omega, by simp only [jmp0, sixGenL_bo]; omega⟩⟩ ⟨G.2.1, G.2.2⟩ gc (by omega) h3
+  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) dG gc (by omega) h3
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -591,11 +591,11 @@ theorem atx_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : ATX S Map c) (iha :
   have AF := ga_forkSure (th := th) hFk hd hF hj.2
   have dF : gF.drop = false := AF.1.drop.trans hd
   have AI := ga_id gF (gF.id + 1)
-  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 1))) :=
+  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  have B := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF
-    (show 1 ≤ gF.bo by omega) ⟨show 1 ≤ g0.bo + 1 by omega, show g0.bo + 1 < gF.bo by omega⟩ AF.2.2 gb (by omega) hR
-  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb
+  have B := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF
+    (show 1 ≤ gF.bo by omega) ⟨show 1 ≤ g0.bo + 2 by omega, show g0.bo + 2 < gF.bo by omega⟩ AF.2.2 gb (by omega) hR
+  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb
     (by omega) hR
   have d1' : gR.drop = false := B.ga.drop.trans dF
   have lR : gF.re ≤ gR.re := Rb.keeps.le
@@ -612,20 +612,20 @@ theorem atx_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : ATX S Map c) (iha :
   have G := ga_sixGenL (region := gF.id :: region) d2 A.fresh A.hi (fresh_ga B.fresh B.hi A.ga)
     (Nat.lt_of_lt_of_le B.hi A.ga.bo)
   have GS := G.1.trans (ga_same hsb)
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   have reS : gS.re = gQ.re := by rw [hsb.1]; simp
   subst ey en el
   have dS : gS.drop = false := GS.drop.trans d2
-  have gc : GoalIn gS.re (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) := ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
+  have gc : GoalIn gS.re (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2)) : CGoal S) := ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
   have bQ : gR.bo ≤ gQ.bo := A.ga.bo
-  have C := ihc (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) dS (by omega)
-    ⟨⟨show 1 ≤ gQ.bo by omega, show gQ.bo < gS.bo by omega⟩, ⟨show 1 ≤ gQ.bo + 1 by omega,
-      show gQ.bo + 1 < gS.bo by omega⟩⟩
+  have C := ihc (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2))) dS (by omega)
+    ⟨⟨show 1 ≤ gQ.bo by omega, show gQ.bo < gS.bo by omega⟩, ⟨show 1 ≤ gQ.bo + 2 by omega,
+      show gQ.bo + 2 < gS.bo by omega⟩⟩
     ⟨fresh_ga G.2.1 (show gQ.bo < (sixGenL gQ x0.th x1.th (gF.id :: region)).bo by simp) (ga_same hsb),
-      fresh_ga G.2.2 (show gQ.bo + 1 < (sixGenL gQ x0.th x1.th (gF.id :: region)).bo by simp) (ga_same hsb)⟩
+      fresh_ga G.2.2 (show gQ.bo + 2 < (sixGenL gQ x0.th x1.th (gF.id :: region)).bo by simp) (ga_same hsb)⟩
     gc (by omega) hC
-  have Rc := kc (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) dS gc (by omega) hC
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have Rc := kc (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2))) dS gc (by omega) hC
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

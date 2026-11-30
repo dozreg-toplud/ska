@@ -276,7 +276,7 @@ theorem past_pure (cod : Bell → Option Bool) (nex : Next S) {nom : Nomm} (h : 
 
 /-- The state after `(emit b)`. -/
 def Gen.emitted (g : Gen Map) (b : Blob) : Gen Map :=
-  { g with bo := g.bo + 1, blocks := (if g.drop then g.blocks else HoonMap.put g.blocks g.bo b) }
+  { g with bo := g.bo + 2, blocks := (if g.drop then g.blocks else HoonMap.put g.blocks g.bo b) }
 
 theorem emit_apply (b : Blob) (g : Gen Map) : (emit b : CM Map Nat) g =
     some (g.bo, g.emitted b) := by

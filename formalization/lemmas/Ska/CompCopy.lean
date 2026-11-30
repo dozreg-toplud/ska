@@ -545,7 +545,7 @@ theorem looks_uni (a b : S) (s : Noun) : Looks (HoonSet.uni a b) s ↔ Looks a s
 need it returns, and goes on to the code of the first. -/
 theorem copy_ok {first : Next S} {second : Sure S} {g g' : Gen Map} {nex : Next S}
     (h : copy first second g = some (nex, g')) :
-    Ext g g' ∧ nex.th = jmp0 g.bo ∧ g'.bo = g.bo + 1 ∧
+    Ext g g' ∧ nex.th = jmp0 g.bo ∧ g'.bo = g.bo + 2 ∧
     (∀ y, NMem nex.laz.ned y → NMem first.laz.ned y ∨ NMem second.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (CopyPre first.laz.ned second.ned g.re →
       Distinct nex.laz.ned ∧ (∀ s, FitsS nex.laz s ↔ FitsS first.laz s ∧ FitsS second s) ∧
@@ -574,7 +574,7 @@ theorem copy_ok {first : Next S} {second : Sure S} {g g' : Gen Map} {nex : Next 
   have e02 : Ext (g.emitted ⟨[], [], Termin.hop first.th⟩) g2 := by
     rw [O.gen]; exact ext_reg_le O.le
   have E := ext_addOps_after h3 (E0.trans e02) (Nat.le_refl _)
-  have bo3 : g3.bo = g.bo + 1 := by
+  have bo3 : g3.bo = g.bo + 2 := by
     by_cases hd : g2.drop = false
     · rw [(front_addOps h3 hd).bo, O.gen]; rfl
     · simp only [Bool.not_eq_false] at hd

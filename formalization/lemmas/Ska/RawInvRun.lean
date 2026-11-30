@@ -362,7 +362,7 @@ theorem raw_n3 {p : Nomm} (ihp : RawIHPK S Map X ρ lo K p) : RawIHPK S Map X ρ
     obtain ⟨S3, rfl, q3, b3, o3⟩ := sip_re S2 h3
     obtain ⟨oc, g4, h4, hr⟩ := bind_some hr
     obtain ⟨S1, L1⟩ := raw_tail ihp S3 (emitOK_clq (show g2.re < g3.re by omega) rfl rfl
-      (show (jmp0 g0.bo).there < g3.bo by simp [jmp0]; omega) (show (jmp0 (g0.bo + 1)).there < g3.bo by simp [jmp0]; omega))
+      (show (jmp0 g0.bo).there < g3.bo by simp [jmp0]; omega) (show (jmp0 (g0.bo + 2)).there < g3.bo by simp [jmp0]; omega))
       (show g2.re < g3.re by omega) (fun d => by rw [b3] at d; have := S2.defd_lt d; omega)
       (by simp [blockDefs, defsOf]) h4 hr
     refine ⟨S1, fun y hy => ?_⟩

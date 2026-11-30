@@ -294,7 +294,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have hj : GJ g0.bo (CGoal.next sur th : CGoal S) := ⟨hj1, hj2⟩
   have hok : GoalOK g0 (CGoal.next sur th : CGoal S) := ⟨hsd, fun r hr => (hsl r hr).1⟩
   have hkg : ∀ r, NMem sur.ned r → HoonMap.get g0.cond r = Option.none := fun r hr => (hsl r hr).2
-  have hF' : forkSure sur th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 2 } = some ((u0, u1), gF) := hF
+  have hF' : forkSure sur th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 4 } = some ((u0, u1), gF) := hF
   obtain ⟨l0, l1, cp0, cp1, du0, du1, j01, r01, reF, boF, drF, cnF, idF, bk0, bk1, bk2, keepF⟩ :=
     forkSure_spec hF' d0
   simp only [sixCount] at hcount
@@ -309,7 +309,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have nkF : ∀ r, g0.re ≤ r → HoonMap.get gF.cond r = Option.none := fun r hr => by
     rw [cnF]; exact condBelow_none hcb0 hr
   -- the no branch
-  obtain ⟨Rb, sb, flb, Tb⟩ := Hb (sur := u1) (th := jmp0 (g0.bo + 1)) (region := gF.id :: region)
+  obtain ⟨Rb, sb, flb, Tb⟩ := Hb (sur := u1) (th := jmp0 (g0.bo + 2)) (region := gF.id :: region)
     (g0 := { gF with id := gF.id + 1 }) (by omega) (by simp; omega) dF uF clF cbF (by simp [jmp0])
     (by simp [jmp0]; omega) rfl du1 (fun r hr => ⟨(r01 r (Or.inr hr)).2, nkF r (r01 r (Or.inr hr)).1⟩)
     (cp1.clean hcl) hR
@@ -331,7 +331,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   -- `+sect`
   obtain ⟨rfl, rfl, a0, a1, rfl, SB⟩ := sect_specS dQ Tb Ta hS
   have dS : gS.drop = false := SB.2.2.2.1.trans (by simp [dQ])
-  have boS : gS.bo = gQ.bo + 2 := SB.2.1.trans (sixGenL_bo _ _ _ _)
+  have boS : gS.bo = gQ.bo + 4 := SB.2.1.trans (sixGenL_bo _ _ _ _)
   have reS : gS.re = gQ.re := SB.1.trans (sixGenL_re _ _ _ _)
   have cS : gS.cond = gQ.cond := SB.2.2.2.2.2.1.trans (sixGenL_cond _ _ _ _)
   have blkS := SB.2.2.2.2.2.2
@@ -344,18 +344,18 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have cbS : CondBelow gS := fun k hk => by
     rw [cS] at hk; rw [reS]; exact Ra.cfr.below cbR k hk
   -- the test
-  obtain ⟨Rc, sc⟩ := Hc (region := region) (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) rfl rfl
+  obtain ⟨Rc, sc⟩ := Hc (region := region) (jmp0 gQ.bo) (jmp0 (gQ.bo + 2)) rfl rfl
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
       by simp only [jmp0]; omega⟩ (by omega) dS uS clS cbS hC
   have flc := Fc hC
   have uC : UpBelow gC := Rc.grow.up uS
   have dC : gC.drop = false := Rc.ext.2.2.1.trans dS
-  have bSC : gQ.bo + 2 ≤ gC.bo := by have := Rc.ext.2.1; omega
+  have bSC : gQ.bo + 4 ≤ gC.bo := by have := Rc.ext.2.1; omega
   have rSC : gQ.re ≤ gC.re := by have := Rc.ext.1; omega
   -- `+copy`
   obtain ⟨nexU, hcpy, eth, unw⟩ := hrest (pastFork_six_big hw (by omega)) flc.1 rfl
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ gQ.bo := fun e he => by rw [flc.1] at he; cases he
-  rw [copyL_six_apart xc x0.laz x1.laz gQ.bo (gQ.bo + 1) gC hap] at hcpy
+  rw [copyL_six_apart xc x0.laz x1.laz gQ.bo (gQ.bo + 2) gC hap] at hcpy
   obtain ⟨⟨u, g9'⟩, hadd, e9⟩ := Option.map_eq_some_iff.mp hcpy
   simp only [Prod.mk.injEq] at e9
   obtain ⟨rfl, rfl⟩ := e9
@@ -386,31 +386,31 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     (A9 k).trans (get_emitted_ne hk)
   have h9o : HoonMap.get g9'.blocks gC.bo = some ⟨[], [], Termin.hop xc.th⟩ :=
     (A9 gC.bo).trans (emitted_get gC _ dC)
-  have hGC : ∀ k, k < gQ.bo + 2 → HoonMap.get gC.blocks k =
+  have hGC : ∀ k, k < gQ.bo + 4 → HoonMap.get gC.blocks k =
       HoonMap.get (sixGenL gQ x0.th x1.th (gF.id :: region)).blocks k := fun k hk =>
     (Rc.ext.2.2.2 k (by omega)).trans (blkS k)
   have h9y : HoonMap.get g9'.blocks gQ.bo = some ⟨[], [], Termin.hop x0.th⟩ := by
     rw [h9k _ (by omega), hGC _ (by omega)]; exact sixGenL_get_y _ _ _ dQ
-  have h9n : HoonMap.get g9'.blocks (gQ.bo + 1) = some ⟨[], [], Termin.hop x1.th⟩ := by
+  have h9n : HoonMap.get g9'.blocks (gQ.bo + 2) = some ⟨[], [], Termin.hop x1.th⟩ := by
     rw [h9k _ (by omega), hGC _ (by omega)]; exact sixGenL_get_n _ _ _ dQ
   have h9Q : ∀ k, k < gQ.bo → HoonMap.get g9'.blocks k = HoonMap.get gQ.blocks k := EQ9.2.2.2
   have h9R : ∀ k, k < gR.bo → HoonMap.get g9'.blocks k = HoonMap.get gR.blocks k := ER9.2.2.2
   have h9F : ∀ k, k < gF.bo → HoonMap.get g9'.blocks k = HoonMap.get gF.blocks k := EF9.2.2.2
   -- the labels
-  have lc : ∀ e ∈ entries xc.laz, gQ.bo + 2 ≤ e.1 ∧ e.1 < gC.bo := fun e he => by
+  have lc : ∀ e ∈ entries xc.laz, gQ.bo + 4 ≤ e.1 ∧ e.1 < gC.bo := fun e he => by
     have := Rc.labs e he; omega
   have la : ∀ e ∈ entries x0.laz, gR.bo ≤ e.1 ∧ e.1 < gQ.bo := fun e he =>
     ⟨(Ra.labs e he).1, (Ra.labs e he).2.1⟩
   have lb : ∀ e ∈ entries x1.laz, gF.bo ≤ e.1 ∧ e.1 < gR.bo := fun e he =>
     ⟨(Rb.labs e he).1, (Rb.labs e he).2.1⟩
-  have lc' := labels_bound (P := fun o => gQ.bo + 2 ≤ o ∧ o < gC.bo) lc
+  have lc' := labels_bound (P := fun o => gQ.bo + 4 ≤ o ∧ o < gC.bo) lc
   have la' := labels_bound (P := fun o => gR.bo ≤ o ∧ o < gQ.bo) la
   have lb' := labels_bound (P := fun o => gF.bo ≤ o ∧ o < gR.bo) lb
   have en := entries_copy_six xc.laz (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-    gQ.bo (gQ.bo + 1) x0.laz x1.laz
+    gQ.bo (gQ.bo + 2) x0.laz x1.laz
   have memE : ∀ e, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) ↔
-      e ∈ entries xc.laz ∨ e = (gQ.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (gQ.bo + 1, x1.laz) ∨
+      (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) xc.laz.bond) ↔
+      e ∈ entries xc.laz ∨ e = (gQ.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (gQ.bo + 2, x1.laz) ∨
         e ∈ entries x1.laz := by
     intro e; rw [en]; simp only [List.mem_append, List.mem_cons]
     constructor
@@ -427,9 +427,9 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       · exact Or.inr (Or.inr (Or.inl h))
       · exact Or.inr (Or.inr (Or.inr h))
   have labAll : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond),
-      (gQ.bo + 2 ≤ e.1 ∧ e.1 < gC.bo ∧ e ∈ entries xc.laz) ∨ e.1 = gQ.bo ∨
-      (gR.bo ≤ e.1 ∧ e.1 < gQ.bo ∧ e ∈ entries x0.laz) ∨ e.1 = gQ.bo + 1 ∨
+      (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) xc.laz.bond),
+      (gQ.bo + 4 ≤ e.1 ∧ e.1 < gC.bo ∧ e ∈ entries xc.laz) ∨ e.1 = gQ.bo ∨
+      (gR.bo ≤ e.1 ∧ e.1 < gQ.bo ∧ e ∈ entries x0.laz) ∨ e.1 = gQ.bo + 2 ∨
       (gF.bo ≤ e.1 ∧ e.1 < gR.bo ∧ e ∈ entries x1.laz) := by
     intro e he
     rcases (memE e).mp he with h | h | h | h | h
@@ -456,23 +456,23 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       (∀ k, k < g9'.re → HoonMap.get cf k = HoonMap.get g9'.cond k) →
       (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned g0 g9'
         (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) s0 s) →
+          (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) xc.laz.bond) s0 s) →
       HoonMap.get cc.blocks gC.bo = some ⟨[], [], Termin.hop xc.th⟩ ∧
       (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned gS gC xc.laz s0 s) ∧
       (∀ st' : σ, ∃ A, HoonMap.get cc.blocks gQ.bo = some ⟨[], A, Termin.hop x0.th⟩ ∧
         FillSem lib O cc gul st' t ned g9'.re x0.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned gR gQ x0.laz s0 s) ∧
-      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks (gQ.bo + 1) = some ⟨[], A, Termin.hop x1.th⟩ ∧
+      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks (gQ.bo + 2) = some ⟨[], A, Termin.hop x1.th⟩ ∧
         FillSem lib O cc gul st' t ned g9'.re x1.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned { gF with id := gF.id + 1 } gR x1.laz s0 s) ∧
-      HoonMap.get cc.blocks g0.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed u0.ned).map some, g0.bo + 2⟩⟩ ∧
-      HoonMap.get cc.blocks (g0.bo + 1) = some ⟨[], [], Termin.hop ⟨(flattenNeed u1.ned).map some, g0.bo + 2⟩⟩ ∧
-      HoonMap.get cc.blocks (g0.bo + 2) = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩ := by
+      HoonMap.get cc.blocks g0.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed u0.ned).map some, g0.bo + 4⟩⟩ ∧
+      HoonMap.get cc.blocks (g0.bo + 2) = some ⟨[], [], Termin.hop ⟨(flattenNeed u1.ned).map some, g0.bo + 4⟩⟩ ∧
+      HoonMap.get cc.blocks (g0.bo + 4) = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩ := by
     intro cf cc ned σ O gul t s0 s st hcf ag
     have hcfB : ∀ (gB : Gen Map), CondFresh gB g9' → ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k :=
       fun gB cfB k hk => (hcf k (Nat.lt_of_lt_of_le hk cfB.1)).trans (cfB.get_lt hk)
     have notLab : ∀ o, g0.bo ≤ o → o < g9'.bo → (gC.bo ≤ o ∨ o < gF.bo ∨
-        (gQ.bo + 2 ≤ o ∧ o < gC.bo ∧ o ∉ (entries xc.laz).map Prod.fst) ∨
+        (gQ.bo + 4 ≤ o ∧ o < gC.bo ∧ o ∉ (entries xc.laz).map Prod.fst) ∨
         (gR.bo ≤ o ∧ o < gQ.bo ∧ o ∉ (entries x0.laz).map Prod.fst) ∨
         (o < gR.bo ∧ o ∉ (entries x1.laz).map Prod.fst)) →
         HoonMap.get cc.blocks o = (HoonMap.get g9'.blocks o).map (unproxyBlob cf) := by
@@ -502,7 +502,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         · exact y (List.mem_map_of_mem x3')
     have fork : ∀ (o : Nat) (x : NextL S) (st' : σ), (o, x.laz) ∈ entries
         (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) →
+          (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) xc.laz.bond) →
         HoonMap.get g9'.blocks o = some ⟨[], [], Termin.hop x.th⟩ → x.th.args = [] →
         ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
           FillSem lib O cc gul st' t ned g9'.re x.laz.sure A s0 s := by
@@ -520,7 +520,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     refine ⟨?_, fun st' => ⟨fun o h0 h1 hnl => ?_, fun e he => ?_⟩,
       fun st' => fork gQ.bo x0 st' ((memE _).mpr (Or.inr (Or.inl rfl))) h9y a0,
       fun st' => ⟨fun o h0 h1 hnl => ?_, fun e he => ?_⟩,
-      fun st' => fork (gQ.bo + 1) x1 st' ((memE _).mpr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) h9n a1,
+      fun st' => fork (gQ.bo + 2) x1 st' ((memE _).mpr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) h9n a1,
       fun st' => ⟨fun o h0 h1 hnl => ?_, fun e he => ?_⟩, ?_, ?_, ?_⟩
     · rw [notLab gC.bo (by omega) (by omega) (Or.inl (Nat.le_refl _)), h9o]
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_nil _ hxca]
@@ -686,7 +686,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     have e0 : goJ lib O cc gul st regs t (jmp0 gC.bo) = goJ lib O cc gul st regs t xc.th := by
       rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
     have kc : ∀ (regs' : Map (Option Noun)), (∀ x, ((x < gS.re ∨ NMem ned x) ∧
-        ¬ GMem (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) x) →
+        ¬ GMem (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2)) : CGoal S) x) →
         SkaModel.read x regs' = SkaModel.read x regs) → ∀ x, ((x < g0.re ∨ NMem ned x) ∧
         ¬ GMem (CGoal.next sur th : CGoal S) x) → SkaModel.read x regs' = SkaModel.read x regs :=
       fun regs' k2 x hx => k2 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun e => e⟩
@@ -724,7 +724,7 @@ theorem six_nextGB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     have e0 : goJ lib O cc gul st regs t (jmp0 gC.bo) = goJ lib O cc gul st regs t xc.th := by
       rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
     have kc : ∀ (regs' : Map (Option Noun)), (∀ x, ((x < gS.re ∨ NMem ned x) ∧
-        ¬ GMem (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) x) →
+        ¬ GMem (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 2)) : CGoal S) x) →
         SkaModel.read x regs' = SkaModel.read x regs) → ∀ x, ((x < g0.re ∨ NMem ned x) ∧
         ¬ GMem (CGoal.next sur th : CGoal S) x) → SkaModel.read x regs' = SkaModel.read x regs :=
       fun regs' k2 x hx => k2 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun e => e⟩

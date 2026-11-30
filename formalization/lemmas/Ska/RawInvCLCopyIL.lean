@@ -772,7 +772,7 @@ theorem copyL_il {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S} 
       | none => rfl
       | some v => have := (hI.cond y v ec).1; omega
   have hcond : g2.cond = g.cond := M.cond
-  have hbo : g2.bo = g.bo + 1 := M.bo
+  have hbo : g2.bo = g.bo + 2 := M.bo
   refine ⟨A', fun k b hb => ?_, fun k v hk => ?_, by rw [hbo]; exact hI.kvan.mono (Nat.le_succ _), ?_⟩
   · -- registers below `re`
     obtain ⟨b0, hb0, rfl⟩ := get_prep M.prep hb

@@ -156,7 +156,7 @@ theorem indirect_runSB (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) 
   obtain ⟨rfl, rfl⟩ := h5
   rw [runLC_eq env p (Nomm.noCall_of_pure p pp)] at h6
   have nk : ∀ x, g0.re ≤ x → HoonMap.get g0.cond x = Option.none := fun x hx => condBelow_none hcb hx
-  have Rm := indirect_mid (a := g2.re) (b := g2.re + 1) (o := g0.bo + 1) lib up uq (by omega)
+  have Rm := indirect_mid (a := g2.re) (b := g2.re + 1) (o := g0.bo + 2) lib up uq (by omega)
     (by omega) (by omega) (by omega) (by omega) hcount d3 u3 (hcl.growU G3) cb3
     (by rw [cn3]; exact nk _ (by omega)) (by rw [cn3]; exact nk _ (by omega)) h4 h6 h7
   have cf3 : ∀ k, k < g3.re → HoonMap.get g'.cond k = HoonMap.get g0.cond k := fun k hk => by
@@ -171,9 +171,9 @@ theorem indirect_runSB (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) 
   have nlab : ∀ k, k < g3.bo → k ∉ (entries nex.laz).map Prod.fst := fun k hk hm => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
     have := (Rm.labs e he).1; omega
-  have hbo : HoonMap.get c.blocks (g0.bo + 1) =
+  have hbo : HoonMap.get c.blocks (g0.bo + 2) =
       some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := by
-    rw [(ag st).1 (g0.bo + 1) (by omega) (by have := Rm.ext.2.1; omega) (nlab _ (by omega)),
+    rw [(ag st).1 (g0.bo + 2) (by omega) (by have := Rm.ext.2.1; omega) (nlab _ (by omega)),
       Rm.ext.2.2.2 _ (by omega), k3o]
     simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_cons, renPole, renFin,
       renJmp_nil _ (show (jmp0 g0.bo).args = [] from rfl)]

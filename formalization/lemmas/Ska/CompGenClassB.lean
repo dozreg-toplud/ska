@@ -67,7 +67,7 @@ structure ConsGAt (L : Lazy S) (th : Jmp) (p q : Nomm) (env : CallEnv) (sup : Op
   eo : HoonMap.get (g0.emitted ⟨[], [], Termin.hop th⟩).blocks g0.bo = some ⟨[], [], Termin.hop th⟩
   sp : SplitOKD (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
     ((g0.bo, tel) :: entries tel)
-  boS : gS.bo = g0.bo + 1
+  boS : gS.bo = g0.bo + 2
   dS : gS.drop = false
   reS : g0.re ≤ gS.re
   condS : gS.cond = g0.cond

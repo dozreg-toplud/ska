@@ -115,7 +115,7 @@ theorem sixNext_tagNV (lib : Lib) {c a b : Nomm} (hcp : c.pure = true)
   rw [runL_n6_next, sixNextL_ofSure] at h
   obtain ⟨u0, u1, x1, x0, xc, lz, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hC, hrest⟩ :=
     sixNextSimple_apart hcp h
-  have hF' : forkSure sur th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 2 } = some ((u0, u1), gF) := hF
+  have hF' : forkSure sur th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 4 } = some ((u0, u1), gF) := hF
   obtain ⟨l0, l1, cp0, cp1, du0, du1, j01, r01, reF, boF, drF, cnF, idF, bk0, bk1, bk2, keepF⟩ :=
     forkSure_spec hF' d0
   simp only [sixCount] at hcount
@@ -130,11 +130,11 @@ theorem sixNext_tagNV (lib : Lib) {c a b : Nomm} (hcp : c.pure = true)
   have nkF : ∀ r, g0.re ≤ r → HoonMap.get gF.cond r = Option.none := fun r hr => by
     rw [cnF]; exact condBelow_none hcb0 hr
   -- the no branch
-  have Rb := ihb (sur := u1) (th := jmp0 (g0.bo + 1)) (region := gF.id :: region)
+  have Rb := ihb (sur := u1) (th := jmp0 (g0.bo + 2)) (region := gF.id :: region)
     (g0 := { gF with id := gF.id + 1 }) ⟨by simp [jmp0], by simp [jmp0]; omega⟩ rfl
     ⟨du1, fun r hr => (r01 r (Or.inr hr)).2⟩ (cp1.clean hcl) (by omega) (by simp; omega) dF uF clF cbF
     (fun r hr => nkF r (r01 r (Or.inr hr)).1) hR
-  have Tb := tgb (sur := u1) (th := jmp0 (g0.bo + 1)) (region := gF.id :: region)
+  have Tb := tgb (sur := u1) (th := jmp0 (g0.bo + 2)) (region := gF.id :: region)
     (g0 := { gF with id := gF.id + 1 }) ⟨by simp [jmp0], by simp [jmp0]; omega⟩ rfl
     ⟨du1, fun r hr => (r01 r (Or.inr hr)).2⟩ (cp1.clean hcl) (by omega) (by simp; omega) dF uF clF cbF
     (fun r hr => nkF r (r01 r (Or.inr hr)).1) hR
@@ -163,7 +163,7 @@ theorem sixNext_tagNV (lib : Lib) {c a b : Nomm} (hcp : c.pure = true)
   -- `+sect`
   obtain ⟨rfl, rfl, a0, a1, rfl, SB⟩ := sect_specV dQ (sect_h0 Ta) (sect_h1 (cb := gF.cond) Tb) hS
   have dS : gS.drop = false := SB.2.2.2.1.trans (by simp [dQ])
-  have boS : gS.bo = gQ.bo + 2 := SB.2.1.trans (sixGenL_bo _ _ _ _)
+  have boS : gS.bo = gQ.bo + 4 := SB.2.1.trans (sixGenL_bo _ _ _ _)
   have reS : gS.re = gQ.re := SB.1.trans (sixGenL_re _ _ _ _)
   have cS : gS.cond = gQ.cond := SB.2.2.2.2.2.1.trans (sixGenL_cond _ _ _ _)
   have blkS := SB.2.2.2.2.2.2
@@ -176,10 +176,10 @@ theorem sixNext_tagNV (lib : Lib) {c a b : Nomm} (hcp : c.pure = true)
   have cbS : CondBelow gS := fun k hk => by
     rw [cS] at hk; rw [reS]; exact Ra.cfr.below cbR k hk
   -- the test
-  have Tc := tgc (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) rfl rfl (region := region)
+  have Tc := tgc (jmp0 gQ.bo) (jmp0 (gQ.bo + 2)) rfl rfl (region := region)
     trivial ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
       by simp only [jmp0]; omega⟩ (by omega) (by omega) dS uS clS cbS hC
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -216,13 +216,13 @@ theorem sixP_tagV (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = tr
   have GU : GrowU g2 (sixGenL g2 x0.th x1.th region) := (grow_sixGenL region (jumpsBelow_hop Ra.lo Ra.hi)
     (jumpsBelow_hop Rb.lo (by have := Rb.hi; omega))).toU u2
   have uG : UpBelow (sixGenL g2 x0.th x1.th region) := GU.up u2
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
   -- the test
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
-  have Tc := tgc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl trivial
+  have Tc := tgc (jmp0 g2.bo) (jmp0 (g2.bo + 2)) rfl rfl trivial
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩ (by omega)
     (by simp only [sixGenL_bo]; omega) dG uG (cl2.growU GU)

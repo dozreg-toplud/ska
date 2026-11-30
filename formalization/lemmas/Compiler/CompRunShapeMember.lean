@@ -85,7 +85,7 @@ def MemShapeBranchA (jet : Bell → Bool) (xcod : Bell → Option Nomm) (mode : 
 
 /-- The rest of the bunt `gen` with the cache `CA1` (its `id-gen` is `0` and `sofs` `~`). -/
 def memY (CA1 : Noun) : RsRest :=
-  ⟨A 0, A 1, cgModeNoun false, HoonMap.toNoun Blob.toNoun (HoonMap.empty : TreapMap mugF _),
+  ⟨A 0, A 2, cgModeNoun false, HoonMap.toNoun Blob.toNoun (HoonMap.empty : TreapMap mugF _),
     HoonMap.toNoun (listNoun A) (HoonMap.empty : TreapMap mugF _),
     HoonMap.toNoun condValNoun (HoonMap.empty : TreapMap mugF _), CA1, A 0⟩
 

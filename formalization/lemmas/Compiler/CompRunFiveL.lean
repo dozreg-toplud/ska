@@ -193,11 +193,11 @@ theorem cr5_br_next (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft
       simp only [cf_emitG_bo, Option.map_some] at hfl
       generalize hg2 : cfEmitG (flB3 (g1.re + 1) g1.bo) (cfEmitG (flB2 g1.re g1.bo)
         (cfEmitG (flB1 r o) { g1 with re := g1.re + 1 + 1 })) = g2 at hfl
-      have he := cf_emit (x := x) hc g2 ⟨[], [], Termin.eqq rp rq (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
+      have he := cf_emit (x := x) hc g2 ⟨[], [], Termin.eqq rp rq (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩
       rw [cr_blob_eqq0] at he
       simp only [compCore] at hfl
       have hm : cr5BrML rp rq (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) g = some (g2.bo,
-          cfEmitG ⟨[], [], Termin.eqq rp rq (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩ g2) := by
+          cfEmitG ⟨[], [], Termin.eqq rp rq (jmp0 (g1.bo + 2)) (jmp0 (g1.bo + 2 + 2))⟩ g2) := by
         rw [← hg2]
         simp [cr5BrML, ecl, fl_forl_eq, bind, StateT.bind, pure, StateT.pure, cf_emit_g, cf_emitG_bo]
       rw [hm]

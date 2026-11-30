@@ -113,7 +113,7 @@ of the call (`MinkC2`), from the state before. -/
 theorem nokLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC2 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
     {g2 g3 g' : Gen Map} {nex : NextL S} {out pro : Nat} {Q : Wit}
     (hpro : pro < g2.re) (hpk : HoonMap.get g2.cond pro = Option.none) (cb2 : CondBelow g2)
-    (r3 : g3.re = g2.re + 2) (b3 : g3.bo = g2.bo + 1) (cn3 : g3.cond = g2.cond) (E3 : Ext g2 g3) (G3 : GrowU g2 g3)
+    (r3 : g3.re = g2.re + 2) (b3 : g3.bo = g2.bo + 2) (cn3 : g3.cond = g2.cond) (E3 : Ext g2 g3) (G3 : GrowU g2 g3)
     (k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.nok g2.re (g2.re + 1) pro], Termin.hop (jmp0 out)⟩)
     (R : RunOKLB (Map := Map) lib N P (C fb fc) (ofSure (pairReg g2.re)) (jmp0 g2.bo) Q false g3 g' nex) :
     RunOKLB (Map := Map) lib N P f (ofSure (lazyReg pro)) (jmp0 out) noWit false g2 g' nex := by
@@ -430,7 +430,7 @@ theorem lokS_indirect_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {
   generalize hg3 : ({ { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }.emitted
       ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ : Gen Map) = g3 at G3 eb3 k4
   have r3 : g3.re = g2.re + 2 := by rw [← hg3]; simp [Gen.emitted]
-  have b3 : g3.bo = g2.bo + 1 := by rw [← hg3]; simp [Gen.emitted]
+  have b3 : g3.bo = g2.bo + 2 := by rw [← hg3]; simp [Gen.emitted]
   have d3 : g3.drop = false := by rw [← hg3]; simp [Gen.emitted, d2]
   have cn3 : g3.cond = g2.cond := by rw [← hg3]; simp [Gen.emitted]
   have k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := by

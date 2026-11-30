@@ -132,7 +132,7 @@ theorem copyL_bondFront {th : Jmp} {o' : Nat} {R second : Lazy S} {g g' : Gen Ma
     (h : copyL ⟨mk Sure.bunt [] [(o', R)], th⟩ second g = some (nex, g')) :
     nex = ⟨mk ⟨second.sure.ned, HoonSet.uni HoonSet.empty second.sure.lok⟩ second.fork ((o', R) :: second.bond),
       jmp0 g.bo⟩ ∧
-      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
+      g'.re = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop th⟩).blocks k := by
   unfold copyL at h
   obtain ⟨oc, ge, he, h⟩ := bind_some h
@@ -220,7 +220,7 @@ theorem surGBT_tenKept' {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
       (growU_tagged _ _ _)
   have re3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region).re = g2.re := by
     simp [Gen.emitted]
-  have bo3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region).bo = g2.bo + 1 := by
+  have bo3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region).bo = g2.bo + 2 := by
     simp [Gen.emitted]
   have cd3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region).cond = g2.cond := by
     rw [tagged_cond]; rfl

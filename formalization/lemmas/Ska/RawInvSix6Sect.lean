@@ -202,7 +202,7 @@ theorem k6s_core {nex0 nex1 : NextL S} {o0end o1end : Nat} {g0 g1 : Comp.Gen Map
     (hp0 : HasPar nex0.th.there [] g0) (hp1 : HasPar nex1.th.there [] g0)
     (he0 : o0end < g0.bo) (he1 : o1end < g0.bo) (a0 : nex0.th.args = []) (a1 : nex1.th.args = [])
     (hbA : ∀ k, HoonMap.get blA k =
-      if k = g0.bo + 1 then some (⟨[], [], Termin.hop nex1.th⟩ : Blob)
+      if k = g0.bo + 2 then some (⟨[], [], Termin.hop nex1.th⟩ : Blob)
       else if k = g0.bo then some ⟨[], [], Termin.hop nex0.th⟩ else HoonMap.get g0.blocks k)
     (hb0 : HoonMap.get g0.blocks o0end = some b0) (hf0 : b0.fin = Termin.hop t0)
     (hb1 : HoonMap.get g0.blocks o1end = some b1) (hf1 : b1.fin = Termin.hop t1)
@@ -220,14 +220,14 @@ theorem k6s_core {nex0 nex1 : NextL S} {o0end o1end : Nat} {g0 g1 : Comp.Gen Map
       ({ par := P, body := bt.body, fin := bt.fin } : Blob))
       o0end ({ par := b0.par, body := b0.body, fin := Termin.hop { args := A0, there := t0.there } } : Blob)) o1end
       ({ par := d1.par, body := d1.body, fin := Termin.hop { args := A1, there := s1.there } } : Blob))
-    (hbo : g1.bo = g0.bo + 2) (hdr : g1.drop = false) :
+    (hbo : g1.bo = g0.bo + 4) (hdr : g1.drop = false) :
     ATS6 g1 ∧
     HoonMap.get g1.blocks g0.bo = some ⟨[], [], Termin.hop nex0.th⟩ ∧
-    HoonMap.get g1.blocks (g0.bo + 1) = some ⟨[], [], Termin.hop nex1.th⟩ ∧
+    HoonMap.get g1.blocks (g0.bo + 2) = some ⟨[], [], Termin.hop nex1.th⟩ ∧
     (∀ k b, HoonMap.get g0.blocks k = some b →
       ∃ b', HoonMap.get g1.blocks k = some b' ∧ b'.body = b.body ∧ k6sT b' = k6sT b) ∧
     (∀ y z, JEdge g1.blocks y z ↔
-      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 1 ∧ y = nex1.th.there)) := by
+      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 2 ∧ y = nex1.th.there)) := by
   unfold ATS6
   rw [hB, hbo]
   generalize hc' : ({ par := P, body := bt.body, fin := bt.fin } : Blob) = c' at hd1 ⊢
@@ -345,7 +345,7 @@ theorem k6s_core {nex0 nex1 : NextL S} {o0end o1end : Nat} {g0 g1 : Comp.Gen Map
               · exact k01.2 e'
             obtain ⟨b2', hb2', hp'⟩ := hpar _ _ hb2j hne
             exact ⟨b2', hb2', by rw [hl, hp']⟩
-  have hbnd : ∀ k b, HoonMap.get (HoonMap.put M2 o1end e1) k = some b → k < g0.bo + 2 ∧ 1 ≤ k := by
+  have hbnd : ∀ k b, HoonMap.get (HoonMap.put M2 o1end e1) k = some b → k < g0.bo + 4 ∧ 1 ≤ k := by
     intro k b hk
     have hm := hT k
     rw [hk, Option.map_some] at hm
@@ -361,12 +361,12 @@ theorem k6s_core {nex0 nex1 : NextL S} {o0end o1end : Nat} {g0 g1 : Comp.Gen Map
     cases e : HoonMap.get g0.blocks g0.bo with
     | none => rfl
     | some b => exact absurd (hlt _ _ e) (Nat.lt_irrefl _)
-  have n1 : HoonMap.get g0.blocks (g0.bo + 1) = Option.none := by
-    cases e : HoonMap.get g0.blocks (g0.bo + 1) with
+  have n1 : HoonMap.get g0.blocks (g0.bo + 2) = Option.none := by
+    cases e : HoonMap.get g0.blocks (g0.bo + 2) with
     | none => rfl
     | some b => have := hlt _ _ e; omega
   have hJA : ∀ y z, JEdge blA y z ↔
-      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 1 ∧ y = nex1.th.there) := by
+      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 2 ∧ y = nex1.th.there) := by
     intro y z
     constructor
     · rintro ⟨b, hb, j, hj, rfl⟩
@@ -440,15 +440,15 @@ theorem k6s_sect {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat}
       t0.there ≠ nex0.th.there ∧ t0.there ≠ nex1.th.there ∧
       ∀ k b, HoonMap.get g0.blocks k = some b → ∀ j ∈ finJumps b.fin, j.there = t0.there → k = o0end ∨ k = o1end)
     (h : (sect nex0 nex1 o0end o1end rb cB cW : CM Map (Lazy S × Nat × Nat)) g0 = some (x, g1)) :
-    ATS6 g1 ∧ g1.bo = g0.bo + 2 ∧
-    x = (mk Sure.bunt [((g0.bo, nex0.laz), (g0.bo + 1, nex1.laz))] [], g0.bo, g0.bo + 1) ∧
+    ATS6 g1 ∧ g1.bo = g0.bo + 4 ∧
+    x = (mk Sure.bunt [((g0.bo, nex0.laz), (g0.bo + 2, nex1.laz))] [], g0.bo, g0.bo + 2) ∧
     HoonMap.get g1.blocks g0.bo = some ⟨[], [], Termin.hop nex0.th⟩ ∧
-    HoonMap.get g1.blocks (g0.bo + 1) = some ⟨[], [], Termin.hop nex1.th⟩ ∧
+    HoonMap.get g1.blocks (g0.bo + 2) = some ⟨[], [], Termin.hop nex1.th⟩ ∧
     nex0.th.args = [] ∧ nex1.th.args = [] ∧
     (∀ k b, HoonMap.get g0.blocks k = some b →
       ∃ b', HoonMap.get g1.blocks k = some b' ∧ b'.body = b.body ∧ k6sT b' = k6sT b) ∧
     (∀ y z, JEdge g1.blocks y z ↔
-      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 1 ∧ y = nex1.th.there)) := by
+      JEdge g0.blocks y z ∨ (z = g0.bo ∧ y = nex0.th.there) ∨ (z = g0.bo + 2 ∧ y = nex1.th.there)) := by
   obtain ⟨hd, hbo1, hblk, hacyc⟩ := hA
   cases rb with
   | nil => simp [sect] at h
@@ -471,9 +471,9 @@ theorem k6s_sect {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat}
   obtain ⟨sc1, sc2, sc3⟩ := k6s_setTag hc
   obtain ⟨sd1, sd2, sd3⟩ := k6s_setTag hgd
   have hdd : gd.drop = false := by rw [sd3, sc3]; exact hd
-  have hbo2 : gd.bo = g0.bo + 2 := by rw [sd2, sc2]; rfl
+  have hbo2 : gd.bo = g0.bo + 4 := by rw [sd2, sc2]; rfl
   have hbA : ∀ k, HoonMap.get gd.blocks k =
-      if k = g0.bo + 1 then some (⟨[], [], Termin.hop nex1.th⟩ : Blob)
+      if k = g0.bo + 2 then some (⟨[], [], Termin.hop nex1.th⟩ : Blob)
       else if k = g0.bo then some ⟨[], [], Termin.hop nex0.th⟩ else HoonMap.get g0.blocks k := by
     intro k
     rw [sd1, sc1]

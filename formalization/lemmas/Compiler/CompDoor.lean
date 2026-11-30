@@ -82,11 +82,20 @@ theorem comp_re (g : Gen (TreapMap mugF)) :
   nock_open comp.re.arm
   simp [nock_exec, genNoun, re]
 
-/-- `+oo`: a fresh block label. -/
-theorem comp_oo (g : Gen (TreapMap mugF)) :
+variable {ctx} in
+/-- Layer 1 of the library, the context of layer 2, at axis `524287` of `ctx`. -/
+theorem compIn_layer1 (hc : CompIn ctx) : slot? 524287 ctx = some layer1 := by
+  have h1 : slot? 262143 ctx = slot? 1 layer2 := hc
+  rw [show 524287 = 2 * 262143 + 1 from rfl, slot?_sub_right (by omega) (by omega) h1]
+  exact layer2_layer1
+
+variable {ctx} in
+/-- `+oo`: a fresh block label, `(add 2 bo-gen.gen)` next (`+add` of layer 1). -/
+theorem comp_oo (hc : CompIn ctx) (g : Gen (TreapMap mugF)) :
     nock (compCore g x ctx) comp.oo.arm = (oo g).map fun p => C (A p.1) (genNoun p.2 x) := by
+  have hadd := add_gate layer1 decIn_layer1 2 g.bo
   nock_open comp.oo.arm
-  simp [nock_exec, genNoun, oo]
+  simp [nock_exec, genNoun, oo, compIn_layer1 hc, add.arm_at, add_arm, hadd, Nat.add_comm]
 
 /-- `+id`: a fresh region identifier. -/
 theorem comp_id (g : Gen (TreapMap mugF)) :
@@ -171,8 +180,8 @@ theorem comp_emit_arm (d : Noun) : nock d comp.emit.arm =
 
 /-- What the model's `emit` computes. -/
 theorem cd_emit_eq (g : Gen (TreapMap mugF)) (b : Blob) :
-    emit b g = some (g.bo, if g.drop then { g with bo := g.bo + 1 }
-      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b }) := by
+    emit b g = some (g.bo, if g.drop then { g with bo := g.bo + 2 }
+      else { g with bo := g.bo + 2, blocks := HoonMap.put g.blocks g.bo b }) := by
   cases h : g.drop <;>
     simp [emit, oo, emir, bind, StateT.bind, pure, StateT.pure, h]
 
@@ -183,7 +192,7 @@ theorem comp_emit (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (b : Blob) :
       = (emit b g).map fun p => C (A p.1) (genNoun p.2 x) := by
   nock_open comp.emit.battery
   rw [cd_emit_eq]
-  cases h : g.drop <;> simp [nock_exec, comp_oo ctx x, oo, comp_emir_arm, comp_emir x hc, emir, h]
+  cases h : g.drop <;> simp [nock_exec, comp_oo x hc, oo, comp_emir_arm, comp_emir x hc, emir, h]
 
 variable {ctx} in
 /-- `+bomb`: a block that crashes, under a fresh label, and the next with the

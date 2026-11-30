@@ -46,7 +46,7 @@ there)` from the state before, with products atoms (`atomWit`). -/
 theorem incLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb)
     {g2 g3 g' : Gen Map} {nex : NextL S} {th' pro : Nat} {Q : Wit} {x : Bool}
     (hpro : pro < g2.re) (hpk : HoonMap.get g2.cond pro = Option.none) (cb2 : CondBelow g2)
-    (r3 : g3.re = g2.re + 1) (b3 : g3.bo = g2.bo + 1) (cn3 : g3.cond = g2.cond) (E3 : Ext g2 g3)
+    (r3 : g3.re = g2.re + 1) (b3 : g3.bo = g2.bo + 2) (cn3 : g3.cond = g2.cond) (E3 : Ext g2 g3)
     (G3 : GrowU g2 g3)
     (k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.inc g2.re pro], Termin.hop (jmp0 th')⟩)
     (R : RunOKLB (Map := Map) lib N P fb (ofSure (lazyReg g2.re)) (jmp0 g2.bo) Q x g3 g' nex) :
@@ -448,7 +448,7 @@ theorem lokS_four_run (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : No
   have hcn3 : g3.cond = g2.cond := by rw [hg3]
   have hdr3 : g3.drop = false := by rw [hg3]; exact CP.drop.trans d0
   rw [← hg3, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE, emitted_bo, hbo3]
+  have hboE : gE.bo = g2.bo + 2 := by rw [hgE, emitted_bo, hbo3]
   have hreE : gE.re = g2.re + 1 := by rw [hgE, emitted_re, hre3]
   have hcnE : gE.cond = g2.cond := by rw [hgE, ← hcn3]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr3

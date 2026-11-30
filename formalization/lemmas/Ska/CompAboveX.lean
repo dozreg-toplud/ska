@@ -442,7 +442,7 @@ lazy blocks `y` and `n` into the need of the test. -/
 theorem keepXA_sixEnd {P : Nat → Prop} {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1 nex : NextL S} {y n : Nat} {sc sa sb : Nat}
     (hd : g0.drop = false) (Rb : KeepR g0 g1 x1 sb) (Ra : KeepR g1 g2 x0 sa) (kG : Keeps g2 g3)
     (Rc : KeepR g3 g4 xc sc) (Ab : KeepRA P g0 g1 x1) (Aa : KeepRA P g1 g2 x0) (aG : KeepsA P g2 g3)
-    (Ac : KeepRA P g3 g4 xc) (hm : Ple P g0.re) (hy : g2.bo ≤ y) (hn : y + 1 = n) (hn3 : n + 1 = g3.bo)
+    (Ac : KeepRA P g3 g4 xc) (hm : Ple P g0.re) (hy : g2.bo ≤ y) (hn : y + 2 = n) (hn3 : n + 2 = g3.bo)
     (h : copyL xc (mk (Sure.bunt : Sure S) [((y, x0.laz), (n, x1.laz))] []) g4 = some (nex, g5)) :
     KeepRA P g0 g5 nex := by
   have b1 := Rb.keeps.bo; have b2 := Ra.keeps.bo; have b3 := kG.bo; have b4 := Rc.keeps.bo
@@ -490,12 +490,12 @@ theorem keepXA_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepXA S Map c) 
   obtain ⟨kG, cG⟩ := keeps_sixGenL (region := region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
   have aG := keepsA_sixGenL (P := P) (region := region) d2 Aa.out.2 Ab.out.2
-  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2)
+  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2)
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by pomega) h3
-  have Ac := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2)
+  have Ac := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2)
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
     (ple_trans hm (Nat.le_trans Rb.keeps.le (Nat.le_trans Ra.keeps.le kG.le))) (by pomega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; pomega
@@ -523,10 +523,10 @@ theorem keepXA_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepXA S Map c) 
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => Nat.lt_of_lt_of_le (hgi.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · pomega
@@ -538,19 +538,19 @@ theorem keepXA_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepXA S Map c) 
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => ple_get hm (hreg x (Or.inl hx)).1)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => ple_get hm (hreg x (Or.inr hx)).1)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => hg.1 x ((mem_flatten _ x).mp hx), RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · pomega
   have kI : Keeps gF { gF with id := gF.id + 1 } := ⟨fun _ hl => hl, Nat.le_refl _, rfl, Nat.le_refl _⟩
   have aI : KeepsA P gF { gF with id := gF.id + 1 } := ⟨fun _ hl => hl, Nat.le_refl _, rfl, Nat.le_refl _⟩
   have dF := kF.dropF hd
-  have Rb0 := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF
+  have Rb0 := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩ (by pomega) hR
-  have Ab0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF
+  have Ab0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
     ⟨fun x hx => ple_get hm (hreg x (Or.inr hx)).1, jmpIn_jmp0 _ _⟩ (ple_trans hm hle) (by pomega) hR
   have Rb := Rb0.pre (kF.trans kI) hcond (Nat.le_refl _)
@@ -578,12 +578,12 @@ theorem keepXA_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepXA S Map c) 
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (ple_trans hm (Nat.le_trans Rb.keeps.le (Nat.le_trans Ka.keeps.le kS.le)))
     (by pomega) hC
   subst el
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ka.size; have := Rb.size; simp only [lazyMax]; pomega
   subst ey en
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   exact keepXA_sixEnd hd Rb Ka kS Rc Ab Ra aS Ac hm (by pomega) (by pomega) (by pomega) (hrest hbig)
 
 /-! ## The induction -/

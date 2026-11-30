@@ -105,7 +105,7 @@ theorem k6p_re {g g' : Comp.Gen Map} {r : Nat} (h : ATS6 g) (hr : (re : CM Map N
   exact k6p_same h rfl (Nat.le_refl _) rfl
 
 theorem k6p_oo {g g' : Comp.Gen Map} {o : Nat} (h : ATS6 g) (hr : (oo : CM Map Nat) g = some (o, g')) :
-    ATS6 g' ∧ o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.blocks = g.blocks ∧ g'.re = g.re ∧ g'.cond = g.cond := by
+    ATS6 g' ∧ o = g.bo ∧ g'.bo = g.bo + 2 ∧ g'.blocks = g.blocks ∧ g'.re = g.re ∧ g'.cond = g.cond := by
   simp only [oo, Option.some.injEq, Prod.mk.injEq] at hr
   obtain ⟨rfl, rfl⟩ := hr
   exact ⟨k6p_same h rfl (Nat.le_succ _) rfl, rfl, rfl, rfl, rfl, rfl⟩
@@ -191,8 +191,8 @@ theorem k6p_emir {g g' : Comp.Gen Map} (h : ATS6 g) {o : Nat} {b : Blob} (ho : o
 theorem k6p_emitted {g : Comp.Gen Map} {b : Blob} (h : ATS6 g) (hb : BATC g.blocks b) :
     ATS6 (g.emitted b) := by
   have hd : g.drop = false := h.1
-  have h0 : ATS6 ({ g with bo := g.bo + 1 } : Comp.Gen Map) := k6p_same h rfl (Nat.le_succ _) rfl
-  exact k6p_put (g := { g with bo := g.bo + 1 }) h0 (o := g.bo) (Nat.lt_succ_self _) h.2.1
+  have h0 : ATS6 ({ g with bo := g.bo + 2 } : Comp.Gen Map) := k6p_same h rfl (Nat.le_succ _) rfl
+  exact k6p_put (g := { g with bo := g.bo + 2 }) h0 (o := g.bo) (Nat.lt_succ_self _) h.2.1
     (k6p_free h (Nat.le_refl _)) hb (by simp [Gen.emitted, hd]) rfl rfl
 
 /-- **`+emit` of a block meeting `BATC`.** -/
@@ -322,7 +322,7 @@ theorem k6p_forkSure {sur : Sure S} {o o0 o1 : Nat} {g0 g1 : Comp.Gen Map} {x : 
     x.1.lok = sur.lok ∧ x.2.lok = sur.lok ∧ NCopy sur.ned x.1.ned ∧ NCopy sur.ned x.2.ned ∧
     Distinct x.1.ned ∧ Distinct x.2.ned ∧ (∀ y, NMem x.1.ned y → ¬ NMem x.2.ned y) ∧
     (∀ y, NMem x.1.ned y ∨ NMem x.2.ned y → g0.re ≤ y ∧ y < g1.re) ∧
-    g0.re ≤ g1.re ∧ g1.bo = g0.bo + 1 ∧ g1.drop = g0.drop ∧ g1.cond = g0.cond ∧ g1.tags = g0.tags := by
+    g0.re ≤ g1.re ∧ g1.bo = g0.bo + 2 ∧ g1.drop = g0.drop ∧ g1.cond = g0.cond ∧ g1.tags = g0.tags := by
   have hd : g0.drop = false := hA.1
   unfold forkSure at h
   obtain ⟨⟨m0, m1⟩, gK, hK, h⟩ := bind_some h

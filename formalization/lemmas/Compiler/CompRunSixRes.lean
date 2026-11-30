@@ -48,7 +48,7 @@ theorem six_tail_res {g g' : Gen (TreapMap mugF)} {nexCond : NextL CSet} {lazy :
     obtain ⟨er, lr⟩ := kern_reg e3
     obtain ⟨-, b3, d3⟩ := (km_kern (S := CSet) (Map := TreapMap mugF) _ _).keep _ _ _ e3
     simp only [emitted_re] at er lr
-    have hb1 : (g.emitted ⟨[], [], Termin.hop nexCond.th⟩).bo = g.bo + 1 := by
+    have hb1 : (g.emitted ⟨[], [], Termin.hop nexCond.th⟩).bo = g.bo + 2 := by
       rcases g with ⟨re, bo, id, drop, blocks, tags, cond⟩; cases drop <;> rfl
     have dr1 : (g.emitted ⟨[], [], Termin.hop nexCond.th⟩).drop = false := by rw [emitted_drop]; exact hd
     have hc3 : LInv g3.re g3.bo nexCond.laz := linv_mono hc (by omega) (by omega)
@@ -135,7 +135,7 @@ theorem res_n6_dp {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : 
   generalize hG : stG (g2.emitted ⟨[], [], Termin.hop nex0.th⟩).bo region
     (stG g2.bo region ((g2.emitted ⟨[], [], Termin.hop nex0.th⟩).emitted ⟨[], [], Termin.hop nex1.th⟩)) = G at h
   have rG : G.re = g2.re := by rw [← hG, stG_re, stG_re]; rfl
-  have bG : G.bo = g2.bo + 2 := by rw [← hG, stG_bo, stG_bo]; rfl
+  have bG : G.bo = g2.bo + 4 := by rw [← hG, stG_bo, stG_bo]; rfl
   have dG : G.drop = false := by rw [← hG, stG_drop, stG_drop]; exact d2
   unfold sixPM at h
   obtain ⟨lazy, g7, e7, h⟩ := bind_some h

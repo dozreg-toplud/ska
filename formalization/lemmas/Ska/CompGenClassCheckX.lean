@@ -56,7 +56,7 @@ def upTo (g : Gen FM) (u : Nat) : Option Nat :=
 
 /-- `UpBelow`: every block that hops up hops below `bo`. -/
 def upBelowB (g : Gen FM) : Bool :=
-  (List.range (g.bo + 4)).all fun u => match upTo g u with | some t => decide (t < g.bo) | Option.none => true
+  (List.range (g.bo + 8)).all fun u => match upTo g u with | some t => decide (t < g.bo) | Option.none => true
 
 def isHopB : Termin → Bool
   | Termin.hop _ => true
@@ -70,7 +70,7 @@ def jumpsUB (g : Gen FM) (k : Nat) (fin : Termin) : Bool :=
 
 /-- `GrowU.new`'s hops-up half: every block new in `g1` meets `JumpsU`. -/
 def jnewB (g0 g1 : Gen FM) : Bool :=
-  (List.range (g1.bo + 4)).all fun k => match blk g0 k, blk g1 k with
+  (List.range (g1.bo + 8)).all fun k => match blk g0 k, blk g1 k with
     | Option.none, some b => jumpsUB g1 k b.fin
     | _, _ => true
 

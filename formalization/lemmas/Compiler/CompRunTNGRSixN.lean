@@ -81,7 +81,7 @@ theorem res_n6_nfRNG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region
   simp only [Option.some.injEq, Prod.mk.injEq] at eI
   obtain ⟨rfl, rfl⟩ := eI
   have dI : (idG g3).drop = false := d3.trans hd
-  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) :=
+  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) :=
     ginv_ofSure (fun y hy => hl0 y (lk1 ▸ hy)) (fun y hy => (fr y (Or.inr hy)).2) D1 dI
   have gi0 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)) :=
     ginv_ofSure (fun y hy => hl0 y (lk0 ▸ hy)) (fun y hy => (fr y (Or.inl hy)).2) D0 dI
@@ -102,7 +102,7 @@ theorem res_n6_nfRNG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region
   unfold sixLynNRNG at h
   obtain ⟨⟨lz, yes, nuh⟩, g4, e3, h⟩ := bind_some h
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).keep _ _ _ e3
+  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 2) (g3.id :: region) c0 c1).keep _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : g4.drop = false := k4d.trans d2

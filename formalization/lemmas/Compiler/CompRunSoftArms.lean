@@ -97,9 +97,9 @@ theorem comp_soft_bond (hc : CompIn ctx) (gs : GenSf (TreapMap mugF)) (x : GenRe
   have he2 := cf_emit (x := x) hc (cfEmitG ⟨[], [], Termin.hop ⟨args, there⟩⟩ g)
     ⟨[], [], Termin.hop (jmp0 g.bo)⟩
   have he3 := cf_emit (x := x) hc (cfEmitG ⟨[], [], Termin.hop (jmp0 g.bo)⟩
-    (cfEmitG ⟨[], [], Termin.hop ⟨args, there⟩⟩ g)) ⟨[], [], Termin.hop (jmp0 (g.bo + 1))⟩
-  have hst := comp_set_tag x hc (cfEmitG ⟨[], [], Termin.hop (jmp0 (g.bo + 1))⟩
-    (cfEmitG ⟨[], [], Termin.hop (jmp0 g.bo)⟩ (cfEmitG ⟨[], [], Termin.hop ⟨args, there⟩⟩ g))) (g.bo + 1) region
+    (cfEmitG ⟨[], [], Termin.hop ⟨args, there⟩⟩ g)) ⟨[], [], Termin.hop (jmp0 (g.bo + 2))⟩
+  have hst := comp_set_tag x hc (cfEmitG ⟨[], [], Termin.hop (jmp0 (g.bo + 2))⟩
+    (cfEmitG ⟨[], [], Termin.hop (jmp0 g.bo)⟩ (cfEmitG ⟨[], [], Termin.hop ⟨args, there⟩⟩ g))) (g.bo + 2) region
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Jmp.toNoun, jmp0] at he1 he2 he3
   have hD2 := comp_emit_at
   have hD3 := comp_set_tag_at
@@ -124,8 +124,8 @@ theorem comp_soft_bond (hc : CompIn ctx) (gs : GenSf (TreapMap mugF)) (x : GenRe
     rw [e] at hget
     have hgot := got_gate layer2 hgc (A there) _ _ hget
     have hdel := del_gate layer2 gorIn_morIn_layer2 (A there) _ _ (delF_hoonMap SoftCall.toNoun sm there)
-    have hput := put_gate layer2 gorIn_morIn_layer2 (A (g.bo + 1)) _ _ _
-      (putF_hoonMap SoftCall.toNoun (HoonMap.del sm there) (g.bo + 1) { c with head := g.bo + 1 + 1, last := g.bo })
+    have hput := put_gate layer2 gorIn_morIn_layer2 (A (g.bo + 2)) _ _ _
+      (putF_hoonMap SoftCall.toNoun (HoonMap.del sm there) (g.bo + 2) { c with head := g.bo + 2 + 2, last := g.bo })
     simp only [SoftCall.toNoun] at hput hgot
     cases hd : g.drop <;>
     simp only [genNoun, softMapNoun, cfEmitG, hd, ↓reduceIte, Bool.false_eq_true, setTag, Option.map, jmp0]

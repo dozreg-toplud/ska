@@ -152,7 +152,7 @@ theorem kmb_emit {K : Nat → Nat → Prop} {g g' : Comp.Gen Map} {b : Blob} {o 
     o = g.bo ∧ IL K (CGoalL.done : CGoalL S) g' ∧ HoonMap.get g'.blocks g.bo = some b ∧ KP g g' ∧
     (∀ k, k ≠ g.bo → HoonMap.get (unpM g') k = HoonMap.get (unpM g) k) ∧
     HoonMap.get (unpM g') g.bo = some b ∧
-    g'.re = g.re ∧ g'.cond = g.cond ∧ g'.bo = g.bo + 1 ∧
+    g'.re = g.re ∧ g'.cond = g.cond ∧ g'.bo = g.bo + 2 ∧
     (∀ r, Defd g'.blocks r ↔ Defd g.blocks r ∨ r ∈ blockDefs b) := by
   rw [emit_apply] at h
   simp only [Option.some.injEq, Prod.mk.injEq] at h

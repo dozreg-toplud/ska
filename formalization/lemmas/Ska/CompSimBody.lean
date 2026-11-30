@@ -110,7 +110,7 @@ theorem oo' : SimM (oo : CM Map Nat) := by
   constructor
   intro bd g g' x g1 hs h
   cases h
-  refine ⟨{ g' with bo := g'.bo + 1 }, by simp only [oo, hs.bo], ?_⟩
+  refine ⟨{ g' with bo := g'.bo + 2 }, by simp only [oo, hs.bo], ?_⟩
   exact ⟨hs.re, by simp [hs.bo], hs.id, hs.drop, hs.tags, hs.cond, hs.blocks,
     fun o ho => hs.above o (by simp at ho; omega)⟩
 

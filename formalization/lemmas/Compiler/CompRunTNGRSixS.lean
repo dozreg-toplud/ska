@@ -104,7 +104,7 @@ theorem res_n6_dpRNG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region
   generalize hG : stG (g2.emitted ⟨[], [], Termin.hop nex0.th⟩).bo region
     (stG g2.bo region ((g2.emitted ⟨[], [], Termin.hop nex0.th⟩).emitted ⟨[], [], Termin.hop nex1.th⟩)) = G at h
   have rG : G.re = g2.re := by rw [← hG, stG_re, stG_re]; rfl
-  have bG : G.bo = g2.bo + 2 := by rw [← hG, stG_bo, stG_bo]; rfl
+  have bG : G.bo = g2.bo + 4 := by rw [← hG, stG_bo, stG_bo]; rfl
   have dG : G.drop = false := by rw [← hG, stG_drop, stG_drop]; exact d2
   unfold sixPMRNG at h
   obtain ⟨lazy, g7, e7, h⟩ := bind_some h

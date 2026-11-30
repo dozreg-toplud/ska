@@ -103,7 +103,7 @@ theorem live_immDon {bl : Map Blob} {k : Nat} {r : Nat} {n : Noun}
 
 theorem raw_doneBlocks {g g' : Comp.Gen Map} {o0 o1 : Nat} (h : SIP X ρ lo g)
     (hd : (doneBlocks : CM Map (Nat × Nat)) g = some ((o0, o1), g')) :
-    SIP X ρ lo g' ∧ g.re ≤ g'.re ∧ o0 = g.bo ∧ o1 = g.bo + 1 ∧ g'.bo = g.bo + 2 ∧
+    SIP X ρ lo g' ∧ g.re ≤ g'.re ∧ o0 = g.bo ∧ o1 = g.bo + 2 ∧ g'.bo = g.bo + 4 ∧
       (∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) ∧
       (∀ r, ¬ LiveK g'.blocks K o0 r) ∧ (∀ r, ¬ LiveK g'.blocks K o1 r) ∧
       (∀ r, Defd g'.blocks r → Defd g.blocks r ∨ (g.re ≤ r ∧ r < g'.re)) := by
@@ -124,7 +124,7 @@ theorem raw_doneBlocks {g g' : Comp.Gen Map} {o0 o1 : Nat} (h : SIP X ρ lo g)
   obtain ⟨S4, rfl, e4, q4, bo4⟩ := sip_emit S3 (emitOK_immDon S3 (by omega) nd2) h4
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hd
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hd
-  have l3 : g3.bo = g.bo + 1 := by omega
+  have l3 : g3.bo = g.bo + 2 := by omega
   refine ⟨S4, by omega, by omega, by omega, by omega, fun x hx => ?_, fun r => liveK_immDon (n := A 0) (r := g.re) ?_,
     fun r => liveK_immDon (n := A 1) (r := g1.re) ?_, fun r d => ?_⟩
   · rw [e4, get_put_ne (by omega), e3, get_put_ne (by omega), b2, b1]
@@ -213,7 +213,7 @@ theorem raw_simpleNext {goal : CGoal S} {g g' : Comp.Gen Map} {nex : Next S} (h 
 branches put `0` and `1` into fresh registers and pass them. -/
 theorem raw_forl {r o : Nat} {g g' : Comp.Gen Map} {z o' : Nat} (h : SIP X ρ lo g) (hr : r < g.re) (hn : ¬ Defd g.blocks r)
     (ho : o < g.bo) (hf : forl r o g = some ((z, o'), g')) :
-    SIP X ρ lo g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 3 ∧ z = g.bo + 1 ∧ o' = g.bo + 2 ∧
+    SIP X ρ lo g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 6 ∧ z = g.bo + 2 ∧ o' = g.bo + 4 ∧
       (∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) ∧
       (∀ x, LiveK g'.blocks K z x → x ≠ r ∧ LiveK g.blocks K o x) ∧ (∀ x, LiveK g'.blocks K o' x → x ≠ r ∧ LiveK g.blocks K o x) ∧
       (∀ x, Defd g'.blocks x → Defd g.blocks x ∨ x = r ∨ (g.re ≤ x ∧ x < g.re + 2)) := by

@@ -480,7 +480,7 @@ theorem keeps_sixGenL {g2 : Gen Map} {t0 t1 : Jmp} {region : List Nat} (hd : g2.
 lazy blocks `y` and `n` into the need of the test. -/
 theorem keepX_sixEnd {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1 nex : NextL S} {y n : Nat} {sc sa sb : Nat}
     (hd : g0.drop = false) (Rb : KeepR g0 g1 x1 sb) (Ra : KeepR g1 g2 x0 sa) (kG : Keeps g2 g3) (cG : g3.cond = g2.cond)
-    (Rc : KeepR g3 g4 xc sc) (hy : g2.bo ≤ y) (hn : y + 1 = n) (hn3 : n + 1 = g3.bo)
+    (Rc : KeepR g3 g4 xc sc) (hy : g2.bo ≤ y) (hn : y + 2 = n) (hn3 : n + 2 = g3.bo)
     (h : copyL xc (mk (Sure.bunt : Sure S) [((y, x0.laz), (n, x1.laz))] []) g4 = some (nex, g5)) :
     KeepR g0 g5 nex (sc + sa + sb + 1) := by
   have l3 : g2.re ≤ g4.re := Nat.le_trans kG.le Rc.keeps.le
@@ -536,9 +536,9 @@ theorem keepX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepX S Map c) (i
   have d2 := Ra.keeps.dropF d1
   obtain ⟨kG, cG⟩ := keeps_sixGenL (region := region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
-  have Rc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2)
+  have Rc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2)
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by omega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -566,16 +566,16 @@ theorem keepX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepX S Map c) (i
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · omega
   have kI : Keeps gF { gF with id := gF.id + 1 } := ⟨fun _ hl => hl, Nat.le_refl _, rfl, Nat.le_refl _⟩
   have dF := kF.dropF hd
-  have Rb0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF
+  have Rb0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩ (by omega) hR
   have Rb := Rb0.pre (kF.trans kI) hcond (Nat.le_refl _)
   have d1 := Rb.keeps.dropF hd
@@ -590,11 +590,11 @@ theorem keepX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepX S Map c) (i
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
   have kS := kG.trans (keeps_same hsb)
   have cS : gS.cond = gQ.cond := hsb.2.2.2.2.2.1.trans cG
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   have Rc := ihc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
     (by omega) hC
   subst el
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

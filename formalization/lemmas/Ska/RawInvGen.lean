@@ -135,7 +135,7 @@ structure EmitOK (g : Comp.Gen Map) (b : Blob) : Prop where
 
 theorem si_emit {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (h : SI g) (E : EmitOK g b)
     (he : (emit b : CM Map Nat) g = some (o, g')) :
-    SI g' ∧ o = g.bo ∧ g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 := by
+    SI g' ∧ o = g.bo ∧ g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.re = g.re ∧ g'.bo = g.bo + 2 := by
   rw [emit_apply] at he
   simp only [Option.some.injEq, Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he

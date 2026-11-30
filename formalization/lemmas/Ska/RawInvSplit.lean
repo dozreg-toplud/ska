@@ -156,7 +156,7 @@ theorem raw_split {laz : Sure S} {th : Jmp} {g g' : Comp.Gen Map} {x : Sure S ×
     (h : SIP X ρ lo g) (dn : Distinct laz.ned) (hn : NB g.re laz.ned) (ha : th.args = []) (hj : th.there < g.bo)
     (hf : ∀ y, NMem laz.ned y → ¬ Defd g.blocks y)
     (hs : Comp.split ⟨laz, th⟩ g = some (x, g')) :
-    SIP X ρ lo g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 1 ∧ g.re ≤ g'.re ∧
+    SIP X ρ lo g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 2 ∧ g.re ≤ g'.re ∧
       (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧
       (∀ y, LiveK g'.blocks K g.bo y → NMem x.1.ned y ∨ NMem x.2.1.ned y ∨
         (LiveK g.blocks K th.there y ∧ ¬ NMem laz.ned y)) ∧
@@ -694,7 +694,7 @@ theorem raw_copy [HoonMapKeys Map] {first : Next S} {second : Sure S} {g g' : Co
     (dab : Distinct (Need.pair first.laz.ned second.ned)) (n1 : NB g.re first.laz.ned) (n2 : NB g.re second.ned)
     (hf : ∀ y, NMem first.laz.ned y ∨ NMem second.ned y → ¬ Defd g.blocks y)
     (hc : copy first second g = some (nex, g')) :
-    SIP X ρ lo g' ∧ nex.th = jmp0 g.bo ∧ g'.bo = g.bo + 1 ∧ g.re ≤ g'.re ∧
+    SIP X ρ lo g' ∧ nex.th = jmp0 g.bo ∧ g'.bo = g.bo + 2 ∧ g.re ≤ g'.re ∧
       (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧
       (∀ y, LiveK g'.blocks K g.bo y → NMem nex.laz.ned y ∨
         (LiveK g.blocks K first.th.there y ∧ ¬ NMem first.laz.ned y ∧ ¬ NMem second.ned y)) ∧

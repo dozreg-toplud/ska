@@ -494,7 +494,7 @@ the split block write only registers of the goal's need outside both
 theorem split_okK {laz : Sure S} {th : Jmp} {g g' : Gen Map} {hed tel : Sure S} {o : Nat}
     (h : Comp.split ⟨laz, th⟩ g = some ((hed, tel, o), g')) (hd : g.drop = false) (dn : Distinct laz.ned)
     (lo : ∀ y, NMem laz.ned y → y < g.re) :
-    o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 1 ∧
+    o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 2 ∧
     (∀ y, NMem hed.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ y, NMem tel.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (Distinct hed.ned ∧ Distinct tel.ned ∧ (∀ y, NMem hed.ned y → ¬ NMem tel.ned y)) ∧
@@ -520,7 +520,7 @@ theorem split_okK {laz : Sure S} {th : Jmp} {g g' : Gen Map} {hed tel : Sure S} 
   simp only [Option.some.injEq, Prod.mk.injEq] at h4
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
   obtain ⟨eb, ed, er, eo, M1, M2, D, SB⟩ := splitNeed_spec h3
-  replace eb : g2.bo = g.bo + 1 := eb
+  replace eb : g2.bo = g.bo + 2 := eb
   have hn : NB (g.emitted ⟨[], [], Termin.hop th⟩).re laz.ned := fun r hr => by
     simp only [emitted_re]; exact lo r hr
   have W := wr_splitNeedS dn hn h3

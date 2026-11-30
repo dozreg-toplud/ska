@@ -34,12 +34,12 @@ region `[region-id region]`, then a continuation `K` from `cr6S2` on. -/
 theorem cr6s_s01T (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSet) (th : Jmp) (region : List Nat)
     (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
     (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
-    (hK : ∀ s0 s1 g3, forkSure s th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
+    (hK : ∀ s0 s1 g3, forkSure s th.there g.bo (g.bo + 2) (ooG (ooG g)) = some ((s0, s1), g3) →
       ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
-          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
+          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))).toNoun) (C (A 0)
           (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next (Lazy.mk s [] []) th).toNoun (listNoun A region) sup
             (compCore (idG g3) x ctx))))) cr6S2
-        = (K s0 s1 g.bo (g.bo + 1) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x')) :
+        = (K s0 s1 g.bo (g.bo + 2) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x')) :
     ∃ x', Y x x' ∧ nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next (Lazy.mk s [] []) th).toNoun
         (listNoun A region) sup (compCore g x ctx))) cr6S0
       = ((do
@@ -51,7 +51,7 @@ theorem cr6s_s01T (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSe
           fun p => C p.1.goal.toNoun (genNoun p.2 x') := by
   have hY0 : Y x x := hYk.refl x
   obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
+  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 2)
   have hD1 := comp_oo_at
   have hD2 := fks_at
   have hD3 := comp_id_at
@@ -61,7 +61,7 @@ theorem cr6s_s01T (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (s : Sure CSe
   simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo]
   rw [next_mk_noun] at hK ⊢
   simp only at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
+  cases ef : forkSure s there g.bo (g.bo + 2) (ooG (ooG g)) with
   | none =>
     rw [ef] at hfs
     simp only [Option.bind_none, Option.map_none]
@@ -90,12 +90,12 @@ then a continuation `K` from `cr6S2` on. -/
 theorem cr6s_s01_gT (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
     (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
     (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
-    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
+    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 2) (ooG (ooG g)) = some ((s0, s1), g3) →
       ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
-          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
+          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))).toNoun) (C (A 0)
           (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
             (compCore (idG g3) x ctx))))) cr6S2
-        = (K s0 s1 g.bo (g.bo + 1) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x')) :
+        = (K s0 s1 g.bo (g.bo + 2) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x')) :
     ∃ x', Y x x' ∧ nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
         (listNoun A region) sup (compCore g x ctx))) cr6S0
       = ((do
@@ -108,7 +108,7 @@ theorem cr6s_s01_gT (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy
   have hY0 : Y x x := hYk.refl x
   obtain ⟨s, fk, bd⟩ := laz
   obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
+  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 2)
   have hD1 := comp_oo_at
   have hD2 := fks_at
   have hD3 := comp_id_at
@@ -120,7 +120,7 @@ theorem cr6s_s01_gT (hYk : YOk X Y) (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy
   simp only [Lazy.sure] at hK ⊢
   generalize listN (fk.map forkE) = FK at hK ⊢
   generalize listN (bd.map bondE) = BD at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
+  cases ef : forkSure s there g.bo (g.bo + 2) (ooG (ooG g)) with
   | none =>
     rw [ef] at hfs
     simp only [Option.bind_none, Option.map_none]

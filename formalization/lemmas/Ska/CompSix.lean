@@ -67,7 +67,7 @@ theorem ite_app {α β : Type} (c : Prop) [Decidable c] (f g : α → β) (x : �
 /-- The two lazy blocks and the state after them. -/
 def sixGen (g2 : Gen Map) (n0 n1 : Next S) : Gen Map :=
   (((g2.emitted ⟨[], [], Termin.hop n0.th⟩).emitted ⟨[], [], Termin.hop n1.th⟩).tagged g2.bo []).tagged
-    (g2.bo + 1) []
+    (g2.bo + 2) []
 
 /-- `+copy` of the test's `next` with the fork of the two branches. -/
 theorem copyL_six (nc : Next S) (L0 L1 : Sure S) (y n : Nat) (g : Gen Map) :
@@ -91,10 +91,10 @@ theorem runL_six_done {c a b : Nomm} (hc : ∀ z o, Frag c (CGoal.pick z o : CGo
     ∃ (n1 n0 nc : Next S) (g1 g2 g3 : Gen Map),
       run b CGoal.done g0 = some (n1, g1) ∧ run a CGoal.done g1 = some (n0, g2) ∧
       n0.th.args = [] ∧ n1.th.args = [] ∧
-      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (sixGen g2 n0 n1) = some (nc, g3) ∧
+      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (sixGen g2 n0 n1) = some (nc, g3) ∧
       addOps g3.bo [] (g3.emitted ⟨[], [], Termin.hop nc.th⟩) = some ((), g4) ∧
       nex = ⟨mk ⟨nc.laz.ned, HoonSet.uni nc.laz.lok HoonSet.empty⟩
-        [((g2.bo, ofSure n0.laz), (g2.bo + 1, ofSure n1.laz))] [], jmp0 g3.bo⟩ := by
+        [((g2.bo, ofSure n0.laz), (g2.bo + 2, ofSure n1.laz))] [], jmp0 g3.bo⟩ := by
   simp only [runL] at h
   obtain ⟨nex1, g1x, h1, h⟩ := bind_some h
   rw [show (CGoalL.done : CGoalL S) = CGoal.toL CGoal.done from rfl, runL_frag hb] at h1
@@ -173,12 +173,12 @@ theorem finishL_six_parts {c a b : Nomm} (hc : ∀ z o, Frag c (CGoal.pick z o :
     ∃ (n1 n0 nc : Next S) (g1 g2 g3 g4 g5 g6 g7 g8 g9 : Gen Map) (nedF : Need),
       run b CGoal.done gen0 = some (n1, g1) ∧ run a CGoal.done g1 = some (n0, g2) ∧
       n0.th.args = [] ∧ n1.th.args = [] ∧
-      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (sixGen g2 n0 n1) = some (nc, g3) ∧
+      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (sixGen g2 n0 n1) = some (nc, g3) ∧
       addOps g3.bo [] (g3.emitted ⟨[], [], Termin.hop nc.th⟩) = some ((), g4) ∧
       needOrdAllocRegs ord g4 = some (nedF, g5) ∧
       coerceLazy nedF g3.bo ⟨nc.laz.ned, HoonSet.uni nc.laz.lok HoonSet.empty⟩ less g5 = some ((), g6) ∧
       coerceLazy nedF g2.bo n0.laz less g6 = some ((), g7) ∧
-      coerceLazy nedF (g2.bo + 1) n1.laz less g7 = some ((), g8) ∧
+      coerceLazy nedF (g2.bo + 2) n1.laz less g7 = some ((), g8) ∧
       addOps g3.bo [] g8 = some ((), g9) ∧
       toStraight g9.blocks nedF g3.bo = some c' := by
   unfold finishL at h
@@ -204,7 +204,7 @@ theorem get_emitted_ne {g : Gen Map} {b : Blob} {k : Nat} (h : k ≠ g.bo) :
     HoonMap.get (g.emitted b).blocks k = HoonMap.get g.blocks k := by
   simp only [Gen.emitted]; split <;> simp [HoonMap.get_put, h]
 
-@[simp] theorem sixGen_bo (g2 : Gen Map) (n0 n1 : Next S) : (sixGen g2 n0 n1).bo = g2.bo + 2 := by
+@[simp] theorem sixGen_bo (g2 : Gen Map) (n0 n1 : Next S) : (sixGen g2 n0 n1).bo = g2.bo + 4 := by
   simp [sixGen, emitted_bo]
 @[simp] theorem sixGen_re (g2 : Gen Map) (n0 n1 : Next S) : (sixGen g2 n0 n1).re = g2.re := by
   simp [sixGen, emitted_re]
@@ -236,11 +236,11 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
   have d2 : g2.drop = false := Da.grow.drop.trans d1
   have b12 : g1.bo ≤ g2.bo := Da.grow.bo
   have dG : (sixGen g2 n0 n1).drop = false := by simp [d2]
-  have Dc := run_down (S := S) (Map := Map) c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (sixGen g2 n0 n1) g3 nc
+  have Dc := run_down (S := S) (Map := Map) c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (sixGen g2 n0 n1) g3 nc
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGen_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGen_bo]; omega⟩ (by simp only [sixGen_bo]; omega) dG hrc
   have d3 : g3.drop = false := Dc.grow.drop.trans dG
-  have bG3 : g2.bo + 2 ≤ g3.bo := by have := Dc.grow.bo; simpa using this
+  have bG3 : g2.bo + 4 ≤ g3.bo := by have := Dc.grow.bo; simpa using this
   -- the states after the run
   obtain ⟨A4, r4, bo4, dr4⟩ := addOps_nil hadd
   simp only [emitted_re, emitted_bo, emitted_drop] at r4 bo4 dr4
@@ -269,18 +269,18 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
     (fun r hr hl => by have := la r hl; have := mem5' r hr; omega)
   have d7 : g7.drop = false := F7.drop.trans d6
   have l7 := F7.le
-  obtain ⟨An, F8, Sn⟩ := coerceSpec nedF (g2.bo + 1) n1.laz less g7 g8 h8 d7 dist5 Rb.dist
+  obtain ⟨An, F8, Sn⟩ := coerceSpec nedF (g2.bo + 2) n1.laz less g7 g8 h8 d7 dist5 Rb.dist
     (fun r hr => by have := lb r hr; omega) (fun r hr => by have := (mem5' r hr).2; omega)
     (fun r hr hl => by have := lb r hl; have := mem5' r hr; omega)
   have d8 : g8.drop = false := F8.drop.trans d7
   have F9 := front_addOps h9 d8
   -- the blocks
-  have hG3 : ∀ k, k < g2.bo + 2 → HoonMap.get g3.blocks k = HoonMap.get (sixGen g2 n0 n1).blocks k :=
+  have hG3 : ∀ k, k < g2.bo + 4 → HoonMap.get g3.blocks k = HoonMap.get (sixGen g2 n0 n1).blocks k :=
     fun k hk => Rc.ext.2.2.2 k (by simpa using hk)
   have hGy : HoonMap.get (sixGen g2 n0 n1).blocks g2.bo = some ⟨[], [], Termin.hop n0.th⟩ := by
     simp only [sixGen, tagged_blocks]
     rw [get_emitted_ne (by simp [emitted_bo])]; exact emitted_get g2 _ d2
-  have hGn : HoonMap.get (sixGen g2 n0 n1).blocks (g2.bo + 1) = some ⟨[], [], Termin.hop n1.th⟩ := by
+  have hGn : HoonMap.get (sixGen g2 n0 n1).blocks (g2.bo + 2) = some ⟨[], [], Termin.hop n1.th⟩ := by
     simp only [sixGen, tagged_blocks]
     exact emitted_get (g2.emitted _) _ (by simp [emitted_drop, d2])
   have h4k : ∀ k, k ≠ g3.bo → HoonMap.get g4.blocks k = HoonMap.get g3.blocks k := fun k hk =>
@@ -290,9 +290,9 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
   have h4y : HoonMap.get ({ g4 with re := k5 } : Gen Map).blocks g2.bo = some ⟨[], [], Termin.hop n0.th⟩ := by
     show HoonMap.get g4.blocks g2.bo = _
     rw [h4k _ (by omega), hG3 _ (by omega), hGy]
-  have h4n : HoonMap.get ({ g4 with re := k5 } : Gen Map).blocks (g2.bo + 1) =
+  have h4n : HoonMap.get ({ g4 with re := k5 } : Gen Map).blocks (g2.bo + 2) =
       some ⟨[], [], Termin.hop n1.th⟩ := by
-    show HoonMap.get g4.blocks (g2.bo + 1) = _
+    show HoonMap.get g4.blocks (g2.bo + 2) = _
     rw [h4k _ (by omega), hG3 _ (by omega), hGn]
   have h6o := F6.blk _ _ h4o
   have h7y := F7.blk _ _ ((F6.other _ (by omega)).trans h4y)
@@ -300,7 +300,7 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
   have h9o := F9.blk _ _ ((F8.other _ (by omega)).trans ((F7.other _ (by omega)).trans h6o))
   have h9y : HoonMap.get g9.blocks g2.bo = some ⟨[], Ay ++ [], Termin.hop n0.th⟩ :=
     (F9.other _ (by omega)).trans ((F8.other _ (by omega)).trans h7y)
-  have h9n : HoonMap.get g9.blocks (g2.bo + 1) = some ⟨[], An ++ [], Termin.hop n1.th⟩ :=
+  have h9n : HoonMap.get g9.blocks (g2.bo + 2) = some ⟨[], An ++ [], Termin.hop n1.th⟩ :=
     (F9.other _ (by omega)).trans h8n
   have h9k : ∀ k, k < g2.bo → HoonMap.get g9.blocks k = HoonMap.get g2.blocks k := fun k hk => by
     rw [F9.other _ (by omega), F8.other _ (by omega), F7.other _ (by omega), F6.other _ (by omega)]
@@ -361,8 +361,8 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
   have hy : ∀ R2, HoldsN nedF R2 s → goJ lib O cF gul st R2 t (jmp0 g2.bo) = some (toneOf t (pureEval a s), st) :=
     lazyBlk g2.bo Ay n0.laz n0.th a g1 g2 h9y Ra agA d1 (fun R2 hR2 hP' => Sy lib σ O cF gul st t R2 s hR2 hP')
   have hn : ∀ R2, HoldsN nedF R2 s →
-      goJ lib O cF gul st R2 t (jmp0 (g2.bo + 1)) = some (toneOf t (pureEval b s), st) :=
-    lazyBlk (g2.bo + 1) An n1.laz n1.th b gen0 g1 h9n Rb agB rfl
+      goJ lib O cF gul st R2 t (jmp0 (g2.bo + 2)) = some (toneOf t (pureEval b s), st) :=
+    lazyBlk (g2.bo + 2) An n1.laz n1.th b gen0 g1 h9n Rb agB rfl
       (fun R2 hR2 hP' => Sn lib σ O cF gul st t R2 s hR2 hP')
   obtain ⟨SoF, SoC⟩ := So lib σ O cF gul st t R s hR hP
   rw [show Ao = Ao ++ [] by simp]
@@ -371,7 +371,7 @@ theorem finishL_six_compDone (lib : Lib) {c a b : Nomm}
     rw [hr1, execBlob_hop]
     have Hc := Rc.sem dG cF agC σ O st s R1 t gul ⟨hh1.1, (looks_uni_empty _ _).mp hh1.2⟩
     have hR1 : HoldsN nedF R1 s := HoldsN.agree nedF (fun x hx => kr1 x hx) hR
-    have keepF : ∀ R2, (∀ r, Keep (sixGen g2 n0 n1) g3 (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) r →
+    have keepF : ∀ R2, (∀ r, Keep (sixGen g2 n0 n1) g3 (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) r →
         SkaModel.read r R2 = SkaModel.read r R1) → HoldsN nedF R2 s :=
       fun R2 k2 => HoldsN.agree nedF (fun x hx => k2 x ⟨Or.inr (mem5' x hx).1, fun e => e⟩) hR1
     rw [pureTone, pe]

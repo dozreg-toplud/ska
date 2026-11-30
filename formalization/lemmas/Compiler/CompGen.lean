@@ -93,7 +93,7 @@ theorem re_noun (g : Gen Map) (x : GenRest) :
 
 /-- `+oo` on the noun: an edit at axis `6`. -/
 theorem oo_noun (g : Gen Map) (x : GenRest) :
-    (edit? 6 (A (g.bo + 1)) (genNoun g x)).map (C (A g.bo)) =
+    (edit? 6 (A (g.bo + 2)) (genNoun g x)).map (C (A g.bo)) =
       (oo g).map fun p => C (A p.1) (genNoun p.2 x) := by
   simp only [genNoun, oo, nock_exec, Option.map_some]
 

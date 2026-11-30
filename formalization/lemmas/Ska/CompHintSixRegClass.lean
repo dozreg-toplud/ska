@@ -60,7 +60,7 @@ theorem surGBT_six (lib : Lib) {N : Needs} {env : CallEnv} {snd : Nomm → NeedO
     (Hb : SixNH (S := S) (Map := Map) snd lib N env P Ab fb b kb) (hk : 5 + ka + kb ≤ lazyMax)
     (h6 : sixCount (Nomm.n6 c a b) ≤ 255)
     (hA : ∀ {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}, Ap sur → g.drop = false →
-      forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g') → Aa s0 ∧ Ab s1) :
+      forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g') → Aa s0 ∧ Ab s1) :
     SurGBT (S := S) (Map := Map) snd lib N env P Ap (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
   intro sup sur th region g0 g1 nex hAp b0 d0 hu hcl hcb th1 th2 hta hsd hcs hsl hr
   exact six_nextGBT lib env Hc hch hcd hcfk Ha Hb hk h6 b0 d0 hu hcl hcb th1 th2 hta hsd hsl hcs

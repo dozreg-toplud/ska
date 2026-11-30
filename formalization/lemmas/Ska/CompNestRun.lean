@@ -31,7 +31,7 @@ theorem ext_sixGenL (g2 : Gen Map) th0 th1 region : Ext g2 (sixGenL g2 th0 th1 r
   ((ext_emit _ _).trans (ext_emit _ _)).trans ((ext_tagged _ _ _).trans (ext_tagged _ _ _))
 
 theorem grow_sixGenL {g2 : Gen Map} {th0 th1 : Jmp} (region : List Nat) (h0 : JumpsBelow (Termin.hop th0) g2.bo)
-    (h1 : JumpsBelow (Termin.hop th1) (g2.bo + 1)) : Grow g2 (sixGenL g2 th0 th1 region) :=
+    (h1 : JumpsBelow (Termin.hop th1) (g2.bo + 2)) : Grow g2 (sixGenL g2 th0 th1 region) :=
   ((grow_emit h0).trans (grow_emit (by simpa [emitted_bo] using h1))).trans
     ((grow_tagged _ _ _).trans (grow_tagged _ _ _))
 
@@ -41,7 +41,7 @@ theorem sixGenL_get_y {g2 : Gen Map} (th0 th1 : Jmp) (region : List Nat) (hd : g
   rw [get_emitted_ne (by simp [emitted_bo])]; exact emitted_get g2 _ hd
 
 theorem sixGenL_get_n {g2 : Gen Map} (th0 th1 : Jmp) (region : List Nat) (hd : g2.drop = false) :
-    HoonMap.get (sixGenL g2 th0 th1 region).blocks (g2.bo + 1) = some ⟨[], [], Termin.hop th1⟩ := by
+    HoonMap.get (sixGenL g2 th0 th1 region).blocks (g2.bo + 2) = some ⟨[], [], Termin.hop th1⟩ := by
   simp only [sixGenL, tagged_blocks]
   exact emitted_get (g2.emitted _) _ (by simp [emitted_drop, hd])
 

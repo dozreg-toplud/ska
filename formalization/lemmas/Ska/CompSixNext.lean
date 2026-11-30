@@ -32,11 +32,11 @@ theorem sixNextSimple_apart {rp rq rr : CGoalL S → List Nat → CM Map (NextL 
     (hp : p.pure = true) {laz : Lazy S} {th : Jmp} {region : List Nat} {g0 g9 : Gen Map} {nex : NextL S}
     (h : sixNextSimple rp rq rr p laz th region g0 = some (nex, g9)) :
     ∃ (s0 s1 : Sure S) (x1 x0 xc : NextL S) (lz : Lazy S) (yes nuh : Nat) (gF gR gQ gS gC : Gen Map),
-      forkSure laz.sure th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 1 + 1 } = some ((s0, s1), gF) ∧
-      rr (CGoalL.next (ofSure s1) (jmp0 (g0.bo + 1))) (gF.id :: region) { gF with id := gF.id + 1 } =
+      forkSure laz.sure th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 2 + 2 } = some ((s0, s1), gF) ∧
+      rr (CGoalL.next (ofSure s1) (jmp0 (g0.bo + 2))) (gF.id :: region) { gF with id := gF.id + 1 } =
         some (x1, gR) ∧
       rq (CGoalL.next (ofSure s0) (jmp0 g0.bo)) (gF.id :: region) gR = some (x0, gQ) ∧
-      sect x0 x1 g0.bo (g0.bo + 1) (gF.id :: region) gF.cond gR.cond gQ = some ((lz, yes, nuh), gS) ∧
+      sect x0 x1 g0.bo (g0.bo + 2) (gF.id :: region) gF.cond gR.cond gQ = some ((lz, yes, nuh), gS) ∧
       rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region gS = some (xc, gC) ∧
       (lazyBig lz = false → copyL xc lz gC = some (nex, g9)) := by
   simp only [sixNextSimple] at h

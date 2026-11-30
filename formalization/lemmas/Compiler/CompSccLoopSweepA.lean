@@ -46,7 +46,7 @@ theorem lazeReal_eqA (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) :
 
 /-- The `gen` part of `memY CA1` at the run state `st`. -/
 def memYG (st : RSt CSet) : Gen (TreapMap mugF) :=
-  ⟨0, 1, st.idg, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩
+  ⟨0, 2, st.idg, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩
 
 /-- The rest part of `memY CA1` at the run state `st`. -/
 noncomputable def memYX (st : RSt CSet) (CA1 : Noun) : GenRest := ⟨CA1, A 0, HoonSet.toNoun st.sofs⟩

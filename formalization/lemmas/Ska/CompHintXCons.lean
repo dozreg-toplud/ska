@@ -61,7 +61,7 @@ theorem splitLok_emptyX : splitLok (HoonSet.empty : S) = some (HoonSet.empty, Ho
 theorem splitL_lazyReg {rg : Nat} {th : Jmp} {g g' : Gen Map} {hed tel : Lazy S} {o : Nat} (hd : g.drop = false)
     (h : splitL (⟨ofSure (lazyReg rg), th⟩ : NextL S) g = some ((hed, tel, o), g')) :
     o = g.bo ∧ hed = ofSure (lazyReg g.re) ∧ tel = ofSure (lazyReg (g.re + 1)) ∧ g'.re = g.re + 2 ∧
-      g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧ g'.tags = g.tags ∧
+      g'.bo = g.bo + 2 ∧ g'.drop = false ∧ g'.cond = g.cond ∧ g'.tags = g.tags ∧
       HoonMap.get g'.blocks g.bo = some ⟨[], [Pole.con g.re (g.re + 1) rg], Termin.hop th⟩ ∧
       ∀ k, k ≠ g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   unfold splitL at h
@@ -115,7 +115,7 @@ theorem runLCH_consA_next {env : CallEnv} {p q : Nomm} (hq : hinted env.cod q �
     (d0 : g0.drop = false)
     (hr : runLCH env snd true sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg rg)) th) region g0 = some (nex, g1)) :
     ∃ gA nq gq nq' gq' np gp,
-      gA.re = g0.re + 2 ∧ gA.bo = g0.bo + 1 ∧ gA.drop = false ∧ gA.cond = g0.cond ∧ gA.tags = g0.tags ∧
+      gA.re = g0.re + 2 ∧ gA.bo = g0.bo + 2 ∧ gA.drop = false ∧ gA.cond = g0.cond ∧ gA.tags = g0.tags ∧
       HoonMap.get gA.blocks g0.bo = some ⟨[], [Pole.con g0.re (g0.re + 1) rg], Termin.hop th⟩ ∧
       (∀ k, k ≠ g0.bo → HoonMap.get gA.blocks k = HoonMap.get g0.blocks k) ∧
       runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region gA = some (nq, gq) ∧
@@ -164,7 +164,7 @@ theorem runLCH_consB_next {env : CallEnv} {p q : Nomm} (hp : hinted env.cod p �
     (d0 : g0.drop = false)
     (hr : runLCH env snd true sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg rg)) th) region g0 = some (nex, g1)) :
     ∃ gA nexh gb nq gq np gp,
-      gA.re = g0.re + 2 ∧ gA.bo = g0.bo + 1 ∧ gA.drop = false ∧ gA.cond = g0.cond ∧ gA.tags = g0.tags ∧
+      gA.re = g0.re + 2 ∧ gA.bo = g0.bo + 2 ∧ gA.drop = false ∧ gA.cond = g0.cond ∧ gA.tags = g0.tags ∧
       HoonMap.get gA.blocks g0.bo = some ⟨[], [Pole.con g0.re (g0.re + 1) rg], Termin.hop th⟩ ∧
       (∀ k, k ≠ g0.bo → HoonMap.get gA.blocks k = HoonMap.get g0.blocks k) ∧
       pastL env.cod ⟨ofSure (lazyReg g0.re), jmp0 g0.bo⟩ q region gA = some (nexh, gb) ∧

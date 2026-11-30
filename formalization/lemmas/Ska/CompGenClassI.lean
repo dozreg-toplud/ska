@@ -90,7 +90,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       ((g3.bo, nq.laz) :: entries nq.laz) :=
     cc_copyPreAt_re (emitted_re _ _).symm (copyPreG Fq Fp Pq Pp Rq Rp HA)
   obtain ⟨PC, PPC, OC, AC⟩ := CopyOKL.runAt CO
-  have bo1 : g1.bo = g3.bo + 1 := PPC.bo
+  have bo1 : g1.bo = g3.bo + 2 := PPC.bo
   have re1 : g3.re ≤ g1.re := PPC.re
   have cd1 : g1.cond = g3.cond := PPC.cond
   have boS := CA.boS

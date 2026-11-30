@@ -113,7 +113,7 @@ theorem runOKE_n1K (lib : Lib) {k : Noun} {laz : Lazy S} {th : Jmp} {region : Li
   have W := walkLazy_ok (medeP_mono k) (medeGate_ok k) g0.bo laz gE g3 hW dE
     (by simp only [List.map_cons, List.nodup_cons]; exact ⟨nlab, hnd⟩)
   have reE : gE.re = g0.re := by rw [hgE]; rfl
-  have boE : gE.bo = g0.bo + 1 := by rw [hgE]; rfl
+  have boE : gE.bo = g0.bo + 2 := by rw [hgE]; rfl
   -- the block of `+mede`
   obtain ⟨Ao, hAo, PAo⟩ := W.at_ (g0.bo, laz) List.mem_cons_self
   have bo3 : HoonMap.get g3.blocks g0.bo = some ⟨[], Ao ++ [], Termin.hop th⟩ := hAo [] _ bE
@@ -125,7 +125,7 @@ theorem runOKE_n1K (lib : Lib) {k : Noun} {laz : Lazy S} {th : Jmp} {region : Li
     fun e he => by
       obtain ⟨A, hA, hPA⟩ := W.at_ e (List.mem_cons_of_mem _ he)
       exact ⟨A, fun B fin hb => hA B fin (by rw [oE _ (by have := (hlab e he).1; omega)]; exact hb), reE ▸ hPA⟩
-  have bo3' : g3.bo = g0.bo + 1 := W.bo.trans boE
+  have bo3' : g3.bo = g0.bo + 2 := W.bo.trans boE
   have hgrow : Grow g0 g3 := by
     refine ⟨by omega, W.drop.trans (dE.trans d0.symm), fun kk b hk hb => ?_, fun kk b' hb' => ?_⟩
     · by_cases hm : kk ∈ (entries laz).map Prod.fst

@@ -240,7 +240,7 @@ register twice, share none, and are made of registers taken from the
 counter. -/
 theorem forkSure_inv {sur s0 s1 : Sure CSet} {o o0 o1 : Nat} {g g' : Gen (TreapMap mugF)}
     (h : forkSure sur o o0 o1 g = some ((s0, s1), g')) :
-    g.re ≤ g'.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ s0.lok = sur.lok ∧ s1.lok = sur.lok ∧
+    g.re ≤ g'.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = g.drop ∧ s0.lok = sur.lok ∧ s1.lok = sur.lok ∧
       Distinct s0.ned ∧ Distinct s1.ned ∧ (∀ y, NMem s0.ned y → ¬ NMem s1.ned y) ∧
       (∀ y, NMem s0.ned y ∨ NMem s1.ned y → g.re ≤ y ∧ y < g'.re) := by
   unfold forkSure at h

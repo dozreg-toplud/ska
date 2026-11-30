@@ -43,7 +43,7 @@ theorem runLCH_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {
     (h : runLCH env snd true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ sub gA out pro g2 o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
       kerf (⟨L, th⟩ : NextL S) gA = some ((out, pro), g2) ∧
-      monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
+      monoTryLoop (g2.bo + 4) sub (g2.re + 1) (g2.bo + 2) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
   simp only [runLCH, callLM, callDM, hring, hned, hq, hpure, if_true] at h
@@ -70,7 +70,7 @@ theorem runLCH_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
     (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
     (h : runLCH env snd true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
     ∃ sub gA o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
-      monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+      monoTryLoop (gA.bo + 2) sub gA.re gA.bo
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧

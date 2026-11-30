@@ -356,9 +356,9 @@ theorem comp_run_n6_fR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
   simp only at e0 e1'
   subst e0 e1'
   exact cr6f_midR env msup p q r (g3.id :: region) (NextL.goal ⟨l0, jmp0 (reG g).bo⟩)
-    (NextL.goal ⟨l1, jmp0 ((reG g).bo + 1)⟩) x hx (idG g3) mono (CGoalL.next laz th).toNoun (listNoun A region)
+    (NextL.goal ⟨l1, jmp0 ((reG g).bo + 2)⟩) x hx (idG g3) mono (CGoalL.next laz th).toNoun (listNoun A region)
     sup (A 0) g3.id g.re
-    (fun cb cbw nex0 nex1 => sixLynFR env msup p region (g3.id :: region) g.re (reG g).bo ((reG g).bo + 1)
+    (fun cb cbw nex0 nex1 => sixLynFR env msup p region (g3.id :: region) g.re (reG g).bo ((reG g).bo + 2)
       cb cbw nex0 nex1)
     ((R g3.id).link _ _ gi1')
     (fun nex1 g1 e1 => (Q g3.id).link _ g1 (by

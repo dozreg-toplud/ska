@@ -209,7 +209,7 @@ theorem raw_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Comp.Gen Map} {o
     (h : SIP X ρ lo g) (dn : Distinct laz.ned) (hn : NB g.re laz.ned) (ha : th.args = []) (hj : th.there < g.bo)
     (hf : ∀ y, NMem laz.ned y → ¬ Defd g.blocks y)
     (hm : mede th som laz g = some (o, g')) :
-    SIP X ρ lo g' ∧ o = g.bo ∧ g'.bo = g.bo + 1 ∧ g.re ≤ g'.re ∧
+    SIP X ρ lo g' ∧ o = g.bo ∧ g'.bo = g.bo + 2 ∧ g.re ≤ g'.re ∧
       (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧
       (∀ y, LiveK g'.blocks K o y → LiveK g.blocks K th.there y ∧ ¬ NMem laz.ned y) ∧
       (∀ y, Defd g'.blocks y → Defd g.blocks y ∨ NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) := by

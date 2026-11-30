@@ -318,9 +318,9 @@ theorem forl_tail {g2 g3 g4 g5 : Comp.Gen Map} {r o r0 r1 : Nat} (hd2 : g2.drop 
     GA g2 g5 ∧ Fresh g5 (jmp0 g3.bo) ∧ Fresh g5 (jmp0 g4.bo) ∧ g3.bo < g5.bo ∧ g4.bo < g5.bo := by
   have hd3 : g3.drop = false := by rw [e3]; exact hd2
   have hd4 : g4.drop = false := by rw [e4]; exact hd3
-  have b3 : g3.bo = g2.bo + 1 := by rw [e3]; rfl
-  have b4 : g4.bo = g3.bo + 1 := by rw [e4]; rfl
-  have b5 : g5.bo = g4.bo + 1 := by rw [e5]; rfl
+  have b3 : g3.bo = g2.bo + 2 := by rw [e3]; rfl
+  have b4 : g4.bo = g3.bo + 2 := by rw [e4]; rfl
+  have b5 : g5.bo = g4.bo + 2 := by rw [e5]; rfl
   have A1 : GA g2 g3 := by rw [e3]; exact ga_emitF hd2 (fresh_one (j := jmp0 o) hf hh)
   have barg : HoonMap.get g3.blocks g2.bo = some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
     rw [e3]; exact emitted_get g2 _ hd2
@@ -358,8 +358,8 @@ theorem done_tail {g2 g3 g4 : Comp.Gen Map} {b1 b2 : Blob} (hd2 : g2.drop = fals
     (e4 : g4 = g3.emitted b2) :
     GA g2 g4 ∧ Fresh g4 (jmp0 g2.bo) ∧ Fresh g4 (jmp0 g3.bo) ∧ g2.bo < g4.bo ∧ g3.bo < g4.bo := by
   have hd3 : g3.drop = false := by rw [e3]; exact hd2
-  have b3 : g3.bo = g2.bo + 1 := by rw [e3]; rfl
-  have b4 : g4.bo = g3.bo + 1 := by rw [e4]; rfl
+  have b3 : g3.bo = g2.bo + 2 := by rw [e3]; rfl
+  have b4 : g4.bo = g3.bo + 2 := by rw [e4]; rfl
   have A1 : GA g2 g3 := by rw [e3]; exact ga_emitN hd2 h1
   have A2 : GA g3 g4 := by rw [e4]; exact ga_emitN hd3 h2
   refine ⟨A1.trans A2, ?_, by rw [e4]; exact fresh_emitted hd3 hp2 rfl, by omega, by omega⟩

@@ -330,7 +330,7 @@ theorem runOKP_n3_semR (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map)
   obtain ⟨D, er, eb, rfl, rfl, DB⟩ := doneBlocks_ok h2
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
   have d2 : g2.drop = false := D.2.2.1.trans d0
-  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 1))⟩) :=
+  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 2))⟩) :=
     B.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl B.2.1 B.2.2)))
   have Rp := hp ⟨by simp only [jmp0]; omega, by simp only [jmp0, emitted_bo]; omega⟩ rfl
     (by exact ⟨trivial, fun r hr => by simp [lazyReg, NMem] at hr; subst hr; simp [emitted_re]⟩) (by exact trivial)

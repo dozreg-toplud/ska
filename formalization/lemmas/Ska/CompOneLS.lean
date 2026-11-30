@@ -226,7 +226,7 @@ theorem runOKL_n1 (lib : Lib) {k : Noun} {L : Lazy S} {th : Jmp} {region : List 
   have W := walkLazy_ok (medePR_mono k) (medeGateR_ok k) g0.bo L gE g3 hW dE
     (by simp only [List.map_cons, List.nodup_cons]; exact ⟨nlab, hnd⟩)
   have reE : gE.re = g0.re := by rw [hgE]; rfl
-  have boE : gE.bo = g0.bo + 1 := by rw [hgE]; rfl
+  have boE : gE.bo = g0.bo + 2 := by rw [hgE]; rfl
   have kE : gE.cond = g0.cond := by rw [hgE]; rfl
   have c3 : g3.cond = g0.cond := W.cnd.trans kE
   have le3 : g0.re ≤ g3.re := reE ▸ W.le
@@ -254,7 +254,7 @@ theorem runOKL_n1 (lib : Lib) {k : Noun} {L : Lazy S} {th : Jmp} {region : List 
     fun e he => by
       obtain ⟨A, hA, hPA⟩ := W.at_ e (List.mem_cons_of_mem _ he)
       exact ⟨A, fun B fin hb => hA B fin (by rw [oE _ (by have := (hlab e he).1; omega)]; exact hb), hPA⟩
-  have bo3' : g3.bo = g0.bo + 1 := W.bo.trans boE
+  have bo3' : g3.bo = g0.bo + 2 := W.bo.trans boE
   have hgrow : Grow g0 g3 := by
     refine ⟨by omega, W.drop.trans (dE.trans d0.symm), fun kk b hk hb => ?_, fun kk b' hb' => ?_⟩
     · by_cases hm : kk ∈ (entries L).map Prod.fst

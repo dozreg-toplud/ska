@@ -457,7 +457,7 @@ theorem tagStep_sixGenL {R R' : List Nat} (hR : Sfx R R') (g2 : Gen Map) (t0 t1 
 
 theorem tags_sixGenL_y {g2 : Gen Map} (t0 t1 : Jmp) (R' : List Nat) (hd : g2.drop = false) :
     HoonMap.get (sixGenL g2 t0 t1 R').tags g2.bo = some R' ∧
-      HoonMap.get (sixGenL g2 t0 t1 R').tags (g2.bo + 1) = some R' := by
+      HoonMap.get (sixGenL g2 t0 t1 R').tags (g2.bo + 2) = some R' := by
   unfold sixGenL
   rw [tags_tagged, tags_tagged, tagged_drop, tags_tagged, tags_tagged, tagged_drop]
   have d : ((g2.emitted ⟨[], [], Termin.hop t0⟩).emitted ⟨[], [], Termin.hop t1⟩).drop = g2.drop := rfl
@@ -471,7 +471,7 @@ theorem tagX_sixEnd {R R' : List Nat} (hR : ∀ t, Sfx R' t → Sfx R t) {g0 g1 
     (Rb : KeepR g0 g1 x1 sb) (Ra : KeepR g1 g2 x0 sa) (kG : Keeps g2 g3) (Rc : KeepR g3 g4 xc sc)
     (Tb : TagR R' g0 g1 x1) (Ta : TagR R' g1 g2 x0) (tG : TagStep R g2 g3) (Tc : TagR R g3 g4 xc)
     (ty : HoonMap.get g3.tags y = some R') (tn : HoonMap.get g3.tags n = some R')
-    (hy : g2.bo ≤ y) (hn : y + 1 = n) (hn3 : n + 1 = g3.bo)
+    (hy : g2.bo ≤ y) (hn : y + 2 = n) (hn3 : n + 2 = g3.bo)
     (h : copyL xc (mk (Sure.bunt : Sure S) [((y, x0.laz), (n, x1.laz))] []) g4 = some (nex, g5)) :
     TagR R g0 g5 nex := by
   have b1 := Rb.keeps.bo; have b2 := Ra.keeps.bo; have b3 := kG.bo; have b4 := Rc.keeps.bo
@@ -514,11 +514,11 @@ theorem tagX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : TagX S Map c) (iha
   have d2 := Ra.keeps.dropF d1
   obtain ⟨kG, cG⟩ := keeps_sixGenL (region := region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
-  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2)
+  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2)
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by omega) h3
-  have Tc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2)
+  have Tc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2)
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by omega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -549,19 +549,19 @@ theorem tagX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : TagX S Map c) (iha
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · omega
   have kI : Keeps gF { gF with id := gF.id + 1 } := ⟨fun _ hl => hl, Nat.le_refl _, rfl, Nat.le_refl _⟩
   have dF := kF.dropF hd
-  have hgb : GoalIn ({ gF with id := gF.id + 1 } : Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 1))) :=
+  have hgb : GoalIn ({ gF with id := gF.id + 1 } : Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  have Rb0 := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF hgb (by omega) hR
-  have Tb0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF hgb (by omega) hR
+  have Rb0 := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF hgb (by omega) hR
+  have Tb0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF hgb (by omega) hR
   have Rb := Rb0.pre (kF.trans kI) hcond (Nat.le_refl _)
   have Tb : TagR (gF.id :: region) g0 gR x1 := Tb0.pre (kF.trans kI) tF
   have d1 := Rb.keeps.dropF hd
@@ -579,13 +579,13 @@ theorem tagX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : TagX S Map c) (iha
   have kS := kG.trans (keeps_same hsb)
   have tS : gS.tags = (sixGenL gQ x0.th x1.th (gF.id :: region)).tags := hsb.2.2.2.2.1
   have cS : gS.cond = gQ.cond := hsb.2.2.2.2.2.1.trans cG
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   have Rc := kc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
     (by omega) hC
   have Tc := ihc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
     (by omega) hC
   subst el
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

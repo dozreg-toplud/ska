@@ -90,14 +90,14 @@ structure ConsSt (L : Lazy S) (th : Jmp) (a b : Nat) (g0 g1 : Gen Map) (nex : Ne
     SplitOKD (g0.emitted ⟨[], [], Termin.hop th⟩) gS ((g0.bo, L) :: entries L) ((g0.bo, hed) :: entries hed)
       ((g0.bo, tel) :: entries tel) ∧
     Raw.LabUniq hed' ∧ Raw.LabUniq tel' ∧
-    nex.th = jmp0 gS.bo ∧ gS.bo = g0.bo + 1 ∧
+    nex.th = jmp0 gS.bo ∧ gS.bo = g0.bo + 2 ∧
     HoonMap.get (gS.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).blocks gS.bo =
       some ⟨[], [], Termin.hop (jmp0 g0.bo)⟩ ∧ gS.drop = false ∧
     CopyOKL (gS.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩) g1 ((gS.bo, hed') :: entries hed')
       ((gS.bo, tel') :: entries tel') ((gS.bo, nex.laz) :: entries nex.laz)
   grow : GrowU g0 g1
   norep : ∀ k ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 k
-  bo : g1.bo = g0.bo + 2
+  bo : g1.bo = g0.bo + 4
   re : g0.re ≤ g1.re
   drop : g1.drop = g0.drop
   cond : g1.cond = g0.cond
@@ -122,7 +122,7 @@ theorem consSt_of_run (env : CallEnv) (sup : Option Nomm) {a b : Nat} (ha : 2 �
   have WC := copyLazyL_okL gS.bo hed' tel' _ g1 nex.laz hc dS luh' lut'
   have WC0 := WC
   obtain ⟨PC, PPC, -, -⟩ := WC0
-  have boS : gS.bo = g0.bo + 1 := PPS.bo
+  have boS : gS.bo = g0.bo + 2 := PPS.bo
   have eC := emitted_get gS ⟨[], [], Termin.hop (jmp0 g0.bo)⟩ dS
   -- growth
   have GE : GrowU g0 (g0.emitted ⟨[], [], Termin.hop th⟩) := growU_emit (jumpsBelow_hop G.jmp.1 G.jmp.2) hu

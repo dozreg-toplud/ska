@@ -128,7 +128,7 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
     simp only [emitted_bo, emitted_re] at h2 ua
     have uh : ∀ x, NMem hn x → u x = x := fun x hx => un x (Or.inl hx)
     have ut : ∀ x, NMem tn x → u x = x := fun x hx => un x (Or.inr hx)
-    by_cases e1 : k = g2.bo + 1
+    by_cases e1 : k = g2.bo + 2
     · subst e1
       rw [emitted_get_at _ _ (by simp only [emitted_drop, hd2]) (by simp only [emitted_bo])]
       simp [renBlob, renFin, renJmp, jmp0, ur]
@@ -175,7 +175,7 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
     simp only [emitted_bo, emitted_re] at h2 ua
     have uh : ∀ x, NMem hn x → u x = x := fun x hx => un x (Or.inr (Or.inl hx))
     have ut : ∀ x, NMem tn x → u x = x := fun x hx => un x (Or.inr (Or.inr hx))
-    by_cases e1 : k = g2.bo + 1
+    by_cases e1 : k = g2.bo + 2
     · subst e1
       rw [emitted_get_at _ _ (by simp only [emitted_drop, hd2]) (by simp only [emitted_bo])]
       simp [renBlob, renFin, renJmp, jmp0, ur]
@@ -197,7 +197,7 @@ variable {S : Type} [HoonSet S] [HoonMapKeys Map]
 
 /-- **The run of the tail call under `%done`, with `mono` `&`**: the
 callee's registers `sub`, the register `sub-pes` (`gA.re`), the blocks
-`[jmp b subV]` (at `gA.bo`) and `[jsp b sub-pes]` (at `gA.bo + 1`), the
+`[jmp b subV]` (at `gA.bo`) and `[jsp b sub-pes]` (at `gA.bo + 2`), the
 tree from `sub-pes`, and `+copy` of `[0 1]`'s result into the tree. -/
 theorem runLCM_tail {env : CallEnv} {sup : Option Nomm} {k : Noun} {b : Bell} {bNed : NeedOrd}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
@@ -205,7 +205,7 @@ theorem runLCM_tail {env : CallEnv} {sup : Option Nomm} {k : Noun} {b : Bell} {b
     (h : runLCM env true sup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) CGoalL.done region g0 =
       some (nex, g1)) :
     ∃ sub gA o' gT, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
-      monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+      monoTryLoop (gA.bo + 2) sub gA.re gA.bo
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
       copyL ⟨ofSure (lazyReg gA.re), jmp0 o'⟩ (ofSure Sure.bunt) gT = some (nex, g1) := by
@@ -226,7 +226,7 @@ and the result is the register. -/
 theorem copyL_reg_bunt {r o : Nat} {g g' : Gen Map} {nex : NextL S} (hd : g.drop = false)
     (h : copyL ⟨ofSure (lazyReg r), jmp0 o⟩ (ofSure Sure.bunt) g = some (nex, g')) :
     nex = ⟨mk ⟨Need.this r, HoonSet.uni HoonSet.empty HoonSet.empty⟩ [] [], jmp0 g.bo⟩ ∧
-      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
+      g'.re = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop (jmp0 o)⟩).blocks k := by
   unfold copyL at h
   obtain ⟨oc, ge, he, h⟩ := bind_some h
@@ -325,14 +325,14 @@ theorem tail_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {k
   have qre : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).re = kA + 1 := rfl
   have qbo : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
-      ⟨[], [], Termin.jsp b kA⟩).bo = g0.bo + 2 := rfl
+      ⟨[], [], Termin.jsp b kA⟩).bo = g0.bo + 4 := rfl
   have qdr : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).drop = false := d0
   have qcn : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).cond = g0.cond := rfl
   have qb : ∀ x, HoonMap.get ((({ g0 with re := kA + 1 } : Gen Map).emitted
       ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted ⟨[], [], Termin.jsp b kA⟩).blocks x =
-      if x = g0.bo + 1 then some ⟨[], [], Termin.jsp b kA⟩ else
+      if x = g0.bo + 2 then some ⟨[], [], Termin.jsp b kA⟩ else
       if x = g0.bo then some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ else HoonMap.get g0.blocks x := by
     intro x; simp [Gen.emitted, d0, HoonMap.get_put]
   have GQ : Grow g0 ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
@@ -359,7 +359,7 @@ theorem tail_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {k
         HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
       HoonMap.get c.blocks gT.bo = some ⟨[], [], Termin.hop (jmp0 o')⟩ ∧
       HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ ∧
-      HoonMap.get c.blocks (g0.bo + 1) = some ⟨[], [], Termin.jsp b kA⟩ ∧
+      HoonMap.get c.blocks (g0.bo + 2) = some ⟨[], [], Termin.jsp b kA⟩ ∧
       ∀ x, gQ.bo ≤ x → x < gT.bo → HoonMap.get c.blocks x = HoonMap.get gT.blocks x := by
     intro cf hcf c ag
     have hu' : ∀ x, g0.re ≤ x → x < g1.re → unproxy cf x = x := fun x h1 h2 =>

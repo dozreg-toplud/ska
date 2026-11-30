@@ -73,8 +73,8 @@ theorem runOKN_frag (lib : Lib) {sur : Sure S} {th : Jmp} {nm : Nomm} (hf : Frag
 
 /-- `+fork-sure` changes no block above the join. -/
 theorem forkSure_other {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
-    ∀ k, g.bo + 3 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
+    (h : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g')) (hd : g.drop = false) :
+    ∀ k, g.bo + 6 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   unfold forkSure at h
   obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -88,23 +88,23 @@ theorem forkSure_other {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S
     Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   intro k' hk'
-  simp [HoonMap.get_put, show k' ≠ g.bo + 1 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 2 by omega]
+  simp [HoonMap.get_put, show k' ≠ g.bo + 2 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 4 by omega]
 
 /-- **`+fork-sure` grows the state with hops up**: the fork blocks hop up to
 the join, which hops down to the goal's block. -/
 theorem growU_forkSure {sur : Sure S} {th : Jmp} {g gF : Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur th.there g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), gF))
+    (h : forkSure sur th.there g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), gF))
     (hd : g.drop = false) (h1 : 1 ≤ th.there) (h2 : th.there < g.bo) (hu : UpBelow g) : GrowU g gF := by
   obtain ⟨-, -, -, -, -, -, -, -, -, boF, drF, -, -, bk0, bk1, bk2, keepF⟩ := forkSure_spec h hd
   have oth := forkSure_other h hd
-  have notUp : ∀ t, ¬ UpAt gF.blocks (g.bo + 2) t := by
+  have notUp : ∀ t, ¬ UpAt gF.blocks (g.bo + 4) t := by
     rintro t ⟨b, j, hb, hf, ht, hlt⟩
     rw [bk2] at hb; cases hb; simp only [Termin.hop.injEq] at hf; subst hf; simp only [jmp0] at ht; omega
   refine growU_of (by omega) drF (fun k hk => ?_) (fun k b' hk1 hk2 hb => ?_)
   · rcases hk with hk | hk
     · exact keepF k hk
     · exact oth k (by omega)
-  · have : k = g.bo ∨ k = g.bo + 1 ∨ k = g.bo + 2 := by omega
+  · have : k = g.bo ∨ k = g.bo + 2 ∨ k = g.bo + 4 := by omega
     rcases this with rfl | rfl | rfl
     · rw [bk0] at hb; cases hb
       intro j hj; simp only [finJumps, List.mem_singleton] at hj; subst hj
@@ -126,8 +126,8 @@ next labels, tagged, and the blocks otherwise as they were. -/
 theorem sect_spec {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cnd : Map (Nat × List Nat)}
     {g g' : Gen Map} {lz : Lazy S} {yes nuh : Nat} (hd : g.drop = false) (hc : g.cond = cnd)
     (h : sect nex0 nex1 o0 o1 rb cnd cnd g = some ((lz, yes, nuh), g')) :
-    yes = g.bo ∧ nuh = g.bo + 1 ∧ nex0.th.args = [] ∧ nex1.th.args = [] ∧
-    lz = mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [] ∧
+    yes = g.bo ∧ nuh = g.bo + 2 ∧ nex0.th.args = [] ∧ nex1.th.args = [] ∧
+    lz = mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 2, nex1.laz))] [] ∧
     SameBlocks (sixGenL g nex0.th nex1.th rb) g' := by
   unfold sect at h
   split at h

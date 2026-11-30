@@ -501,8 +501,8 @@ theorem comp_into (hc : CompIn ctx) (hl : CompLib ctx) (g : Gen (TreapMap mugF))
   have he := comp_emit x hc g ⟨[], [], Termin.hop th⟩
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
   rw [cd_emit_eq] at he
-  generalize hg1 : (if g.drop = true then { g with bo := g.bo + 1 }
-      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop th⟩ })
+  generalize hg1 : (if g.drop = true then { g with bo := g.bo + 2 }
+      else { g with bo := g.bo + 2, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop th⟩ })
       = g1 at he
   have hlp := fun L B N => cit_loop (x := x) hc hl g1 laz g.bo L B N axe ha h0
   simp only [Next.goal, CGoal.toNoun]

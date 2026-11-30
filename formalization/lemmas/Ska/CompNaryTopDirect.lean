@@ -73,7 +73,7 @@ theorem jmpN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed : 
   have ofs : (ofSure (⟨sub, HoonSet.empty⟩ : Sure S)).sure = ⟨sub, HoonSet.empty⟩ := by simp [ofSure, sure_mk]
   -- the block of the code, unproxied
   have blocks : ∀ (cf : Map (Nat × List Nat)), (∀ x, x < kA → HoonMap.get cf x = HoonMap.get g0.cond x) →
-      ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g0.bo + 1 →
+      ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g0.bo + 2 →
         HoonMap.get c.blocks o = (HoonMap.get (({ g0 with re := kA } : Gen Map).emitted
           ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).blocks o).map (unproxyBlob cf)) →
       HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ := by

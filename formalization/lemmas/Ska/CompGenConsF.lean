@@ -62,7 +62,7 @@ structure ConsAt (L : Lazy S) (th : Jmp) (a b : Nat) (g0 g1 : Gen Map) (nex : Ne
   luh : Raw.LabUniq hed'
   lut : Raw.LabUniq tel'
   eth : nex.th = jmp0 gS.bo
-  boS : gS.bo = g0.bo + 1
+  boS : gS.bo = g0.bo + 2
   eC : HoonMap.get (gS.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).blocks gS.bo =
     some ⟨[], [], Termin.hop (jmp0 g0.bo)⟩
   dS : gS.drop = false
@@ -76,7 +76,7 @@ structure ConsAt (L : Lazy S) (th : Jmp) (a b : Nat) (g0 g1 : Gen Map) (nex : Ne
   labN : ∀ e ∈ entries nex.laz, e.1 ∈ (entries L).map Prod.fst
   grow : GrowU g0 g1
   norep : ∀ k ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 k
-  bo : g1.bo = g0.bo + 2
+  bo : g1.bo = g0.bo + 4
   reS : g0.re ≤ gS.re
   reC : gS.re ≤ g1.re
   drop : g1.drop = g0.drop

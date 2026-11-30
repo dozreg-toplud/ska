@@ -214,7 +214,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   have hbl3 : g3.blocks = g2.blocks := by rw [hg3]
   have hdr3 : g3.drop = false := by rw [hg3]; exact P.drop.trans d0
   rw [← hg3, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE, emitted_bo, hbo3]
+  have hboE : gE.bo = g2.bo + 2 := by rw [hgE, emitted_bo, hbo3]
   have hreE : gE.re = g2.re + 1 := by rw [hgE, emitted_re, hre3]
   have hcnE : gE.cond = g2.cond := by rw [hgE, ← hcn3]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr3
@@ -604,7 +604,7 @@ theorem aboveX_n1 {k : Noun} : AboveX S Map (Nomm.n1 k) := by
     rw [this] at hb0
     exact (Option.some.inj hb0).symm
   subst hb0'
-  have hbo : gB.bo = g.bo + 1 := by rw [hkk]; rfl
+  have hbo : gB.bo = g.bo + 2 := by rw [hkk]; rfl
   have eo : o = g.bo := by
     have u' : o < gB.bo := u
     omega
@@ -661,7 +661,7 @@ theorem aboveX_n4 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
   have hcn3 : g3.cond = g2.cond := by rw [hg3]
   have hdr3 : g3.drop = false := by rw [hg3]; exact P.drop.trans d0
   rw [← hg3, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE, emitted_bo, hbo3]
+  have hboE : gE.bo = g2.bo + 2 := by rw [hgE, emitted_bo, hbo3]
   have hreE : gE.re = g2.re + 1 := by rw [hgE, emitted_re, hre3]
   have hcnE : gE.cond = g2.cond := by rw [hgE, ← hcn3]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr3

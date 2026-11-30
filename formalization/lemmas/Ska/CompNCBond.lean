@@ -193,7 +193,7 @@ theorem four_runBond (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} 
   obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [Pole.inc g2.re r], Termin.hop (jmp0 th.there)⟩ := ⟨_, rfl⟩
   obtain ⟨gE, hgE⟩ : ∃ gE : Gen Map, gE = ({ g2 with re := g2.re + 1 } : Gen Map).emitted blk := ⟨_, rfl⟩
   rw [← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE]; rfl
+  have hboE : gE.bo = g2.bo + 2 := by rw [hgE]; rfl
   have hreE : gE.re = g2.re + 1 := by rw [hgE]; rfl
   have hcnE : gE.cond = g2.cond := by rw [hgE]; rfl
   have hdE : gE.drop = false := by rw [hgE]; exact d2

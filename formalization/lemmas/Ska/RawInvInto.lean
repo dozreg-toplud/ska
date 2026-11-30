@@ -233,7 +233,7 @@ theorem raw_into {laz : Sure S} {th : Jmp} {axe : Nat} {g g' : Comp.Gen Map} {do
     (h : SIP X ρ lo g) (dn : Distinct laz.ned) (hn : NB g.re laz.ned) (ha : th.args = []) (hj : th.there < g.bo)
     (hf : ∀ y, NMem laz.ned y → ¬ Defd g.blocks y)
     (hs : into ⟨laz, th⟩ axe g = some ((don, rec, o), g')) :
-    SIP X ρ lo g' ∧ o = g.bo ∧ g'.bo = g.bo + 1 ∧ g.re ≤ g'.re ∧
+    SIP X ρ lo g' ∧ o = g.bo ∧ g'.bo = g.bo + 2 ∧ g.re ≤ g'.re ∧
       (∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧
       (∀ y, LiveK g'.blocks K g.bo y → NMem don.ned y ∨ NMem rec.ned y ∨
         (LiveK g.blocks K th.there y ∧ ¬ NMem laz.ned y)) ∧

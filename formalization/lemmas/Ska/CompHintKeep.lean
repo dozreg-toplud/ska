@@ -316,11 +316,11 @@ variable {snd : Nomm → NeedOrd → Bool}
 theorem runLCH_n11s_kept_done {env : CallEnv} {tag : Nat} (hs : hintStatic tag = true) {q : Nomm} {body : Noun}
     (hsnd : snd q NeedOrd.this = true) {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hr : runLCH env snd true sup (Nomm.n11s tag q body) CGoalL.done region g0 = some (nex, g1)) :
-    ∃ nq gc, runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (g0.bo + 1))) region
+    ∃ nq gc, runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (g0.bo + 2))) region
         (({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩).emitted
           ⟨[], [Pole.hse tag body], Termin.hop (jmp0 g0.bo)⟩) = some (nq, gc) ∧
       nq.th.args = [] ∧
-      nex = ⟨mk Sure.bunt [] [(gc.bo, nq.laz)], jmp0 (gc.bo + 1)⟩ ∧
+      nex = ⟨mk Sure.bunt [] [(gc.bo, nq.laz)], jmp0 (gc.bo + 2)⟩ ∧
       g1 = ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
         ⟨[], [Pole.hsp tag body], Termin.hop (jmp0 gc.bo)⟩ := by
   simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
@@ -393,7 +393,7 @@ theorem n11sKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
     growU_emit (fun j hj => by
       simp only [finJumps, List.mem_singleton] at hj; subst hj; simp only [jmp0, Gen.emitted]; omega) ua
   have G12 := G1.trans G2
-  obtain ⟨⟨Q, RS⟩, hne, -, hfl, hec⟩ := H.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (g0.bo + 1))
+  obtain ⟨⟨Q, RS⟩, hne, -, hfl, hec⟩ := H.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (g0.bo + 2))
     (region := region) (Or.inr e0) hcount
     (by simp only [Gen.emitted]; omega) (by simp only [Gen.emitted]; exact d0) (G12.up hu)
     (Clear.growU (g := ({ g0 with re := g0.re + 1 } : Gen Map)) hcl G12)
@@ -420,7 +420,7 @@ theorem n11sKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
   have dd : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).drop = false := by
     simp only [tagged_drop, Gen.emitted]; exact dc
   have RF := RG.quietFront (p := Pole.hsp tag body) trivial rfl dd (RG.grow.up (G12.up hu))
-  have ebo : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 1 := by
+  have ebo : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 2 := by
     simp only [tagged_bo, Gen.emitted]
   rw [ebo] at RF
   have RQ := RF.quietGoal (p := Pole.hse tag body) trivial ua da b0 (by simp only [jmp0, Gen.emitted]; omega) rfl

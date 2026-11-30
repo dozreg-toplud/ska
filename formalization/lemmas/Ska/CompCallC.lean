@@ -228,11 +228,11 @@ theorem indirectC_runS (lib : Lib) {p q : Nomm} {env : CallEnv} {P : Noun → Pr
   have cl3 : Clear g3 := hcl.growU G3
   have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := ⟨by omega, by omega⟩
   -- the formula part
-  have Rq := Uq.run (sup := sup) (goal := CGoal.next (lazyReg (g2.re + 1)) (jmp0 (g0.bo + 1))) (region := region)
+  have Rq := Uq.run (sup := sup) (goal := CGoal.next (lazyReg (g2.re + 1)) (jmp0 (g0.bo + 2))) (region := region)
     trivial rfl ⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩
     ⟨trivial, fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; omega⟩ trivial hc.2 (by omega) d3 u3
     cl3 cb3 (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; rw [cn3]; exact nk _ (by omega)) h4
-  have cq := Uq.clean (goal := CGoal.next (lazyReg (g2.re + 1)) (jmp0 (g0.bo + 1))) trivial trivial h4
+  have cq := Uq.clean (goal := CGoal.next (lazyReg (g2.re + 1)) (jmp0 (g0.bo + 2))) trivial trivial h4
   obtain ⟨T, hhd, cq', -⟩ := tailGC_of_past Up Rq cq
     (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; omega) (Rq.ext.2.2.1.trans d3) (Rq.grow.up u3) h5
   -- the subject part
@@ -249,7 +249,7 @@ theorem indirectC_runS (lib : Lib) {p q : Nomm} {env : CallEnv} {P : Noun → Pr
   have hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g3.bo → (HoonMap.get g3.blocks k).map (unproxyBlob cf) = HoonMap.get g3.blocks k := by
     intro cf hcf k h0 h1'
-    rcases (show k = g0.bo ∨ k = g0.bo + 1 by omega) with rfl | rfl
+    rcases (show k = g0.bo ∨ k = g0.bo + 2 by omega) with rfl | rfl
     · rw [k3out, hblk, if_pos rfl]
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_nil _ hth,
         renOps_fix (fun x hx => unproxy_none (by
@@ -274,9 +274,9 @@ theorem indirectC_runS (lib : Lib) {p q : Nomm} {env : CallEnv} {P : Noun → Pr
         cases HoonMap.get g2.blocks g0.bo <;> simp [hid])
       (fun x _ => HoonMap.get_empty x)
       (fun x hx => ⟨hx.2, hx.1.imp id (fun h => by omega)⟩)
-  have hbN : ∀ (c : Straight Map), Agree c g0 g3 → HoonMap.get c.blocks (g0.bo + 1) =
+  have hbN : ∀ (c : Straight Map), Agree c g0 g3 → HoonMap.get c.blocks (g0.bo + 2) =
       some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := fun c agc => by
-    rw [agc (g0.bo + 1) (by omega) (by omega)]; exact k3o
+    rw [agc (g0.bo + 2) (by omega) (by omega)]; exact k3o
   have hKp : ∀ z, Keep g0 g3 (CGoal.next sur th) z → z ≠ g0.re := fun z hz e => by
     subst e; rcases hz.1 with a | a <;> omega
   have nfit : ∀ (x y : Noun), ¬ (¬ FitsS (lazyReg g2.re : Sure S) x ∨ ¬ FitsS (lazyReg (g2.re + 1) : Sure S) y) :=

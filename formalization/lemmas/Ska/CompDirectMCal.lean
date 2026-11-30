@@ -88,18 +88,18 @@ theorem treeN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
     (hpro0 : g0.re ≤ pro) (hpro : pro < g2.re) (hout : 1 ≤ out) (hout2 : out < g2.bo)
     (d2 : g2.drop = false) (hu : UpBelow g2) (hcb : CondBelow g2)
     (hcs : ∀ x, NMem sub x → HoonMap.get g2.cond x = Option.none) (hcp : HoonMap.get g2.cond pro = Option.none)
-    (ht : monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT)) :
+    (ht : monoTryLoop (g2.bo + 4) sub (g2.re + 1) (g2.bo + 2) (callBlocksGen g2 b sub pro out) = some (o', gT)) :
     RunOKGB lib N P (tailFol b.fol) (CGoal.next (lazyReg pro : Sure S) (jmp0 out)) ({ g2 with re := g0.re } : Gen Map)
-      gT ⟨ofSure (lazyReg (g2.re + 1)), jmp0 o'⟩ ∧ g2.re + 4 ≤ gT.re ∧ gT.cond = g2.cond ∧ g2.bo + 3 ≤ gT.bo := by
+      gT ⟨ofSure (lazyReg (g2.re + 1)), jmp0 o'⟩ ∧ g2.re + 4 ≤ gT.re ∧ gT.cond = g2.cond ∧ g2.bo + 6 ≤ gT.bo := by
   obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
   simp only at la ma hA2
   have qre : (callBlocksGen g2 b sub pro out).re = g2.re + 4 := rfl
-  have qbo : (callBlocksGen g2 b sub pro out).bo = g2.bo + 3 := rfl
+  have qbo : (callBlocksGen g2 b sub pro out).bo = g2.bo + 6 := rfl
   have qdr : (callBlocksGen g2 b sub pro out).drop = false := d2
   have qcn : (callBlocksGen g2 b sub pro out).cond = g2.cond := rfl
   have qb : ∀ x, HoonMap.get (callBlocksGen g2 b sub pro out).blocks x =
-      if x = g2.bo + 2 then some ⟨[], [Pole.csl b (g2.re + 1) (g2.re + 3)], Termin.hop ⟨[some (g2.re + 3)], g2.bo⟩⟩ else
-      if x = g2.bo + 1 then some ⟨[], [Pole.cal b (flattenNeed sub) (g2.re + 2)], Termin.hop ⟨[some (g2.re + 2)], g2.bo⟩⟩
+      if x = g2.bo + 4 then some ⟨[], [Pole.csl b (g2.re + 1) (g2.re + 3)], Termin.hop ⟨[some (g2.re + 3)], g2.bo⟩⟩ else
+      if x = g2.bo + 2 then some ⟨[], [Pole.cal b (flattenNeed sub) (g2.re + 2)], Termin.hop ⟨[some (g2.re + 2)], g2.bo⟩⟩
       else if x = g2.bo then some ⟨[g2.re], [Pole.mov g2.re pro], Termin.hop (jmp0 out)⟩ else
       HoonMap.get g2.blocks x := by
     intro x; simp [callBlocksGen, Gen.emitted, d2, HoonMap.get_put]
@@ -127,9 +127,9 @@ theorem treeN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
       ∀ (c : Straight Map), (∀ o, g2.bo ≤ o → o < gT.bo →
         HoonMap.get c.blocks o = (HoonMap.get gT.blocks o).map (unproxyBlob cf)) →
       HoonMap.get c.blocks g2.bo = some ⟨[g2.re], [Pole.mov g2.re pro], Termin.hop (jmp0 out)⟩ ∧
-      HoonMap.get c.blocks (g2.bo + 1) =
-        some ⟨[], [Pole.cal b (flattenNeed sub) (g2.re + 2)], Termin.hop ⟨[some (g2.re + 2)], g2.bo⟩⟩ ∧
       HoonMap.get c.blocks (g2.bo + 2) =
+        some ⟨[], [Pole.cal b (flattenNeed sub) (g2.re + 2)], Termin.hop ⟨[some (g2.re + 2)], g2.bo⟩⟩ ∧
+      HoonMap.get c.blocks (g2.bo + 4) =
         some ⟨[], [Pole.csl b (g2.re + 1) (g2.re + 3)], Termin.hop ⟨[some (g2.re + 3)], g2.bo⟩⟩ ∧
       ∀ x, gQ.bo ≤ x → x < gT.bo → HoonMap.get c.blocks x = HoonMap.get gT.blocks x := by
     intro cf hcf c ag
@@ -177,7 +177,7 @@ theorem treeN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
     obtain ⟨Bm, Bo, Bp, Bt⟩ := blocks cf hcf c (fun o h1 h2 => (ag st).1 o h1 h2 (by rw [e0]; simp))
     have hv : SkaModel.read (g2.re + 1) regs = some s := hh.1
     obtain ⟨regs', keep, res⟩ := monoTry_goW (lib := lib) (O := O) (c := c) (gul := gul) (st := st)
-      sub (g2.re + 1) (g2.bo + 1) gQ gT o' ht qdr Bt (nDist_of_distinct dA)
+      sub (g2.re + 1) (g2.bo + 2) gQ gT o' ht qdr Bt (nDist_of_distinct dA)
       (fun x hx => by have := (ma x hx).2; omega) (by omega) (fun hx => by have := (ma _ hx).2; omega) regs t s hv
     obtain ⟨j, hj, hm'⟩ := minkF_tail hm
     rcases res with ⟨fit, hold, e2⟩ | ⟨nfit, e2⟩
@@ -194,7 +194,7 @@ theorem treeN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
     obtain ⟨Bm, Bo, Bp, Bt⟩ := blocks cf hcf c (fun o h1 h2 => (ag st).1 o h1 h2 (by rw [e0]; simp))
     have hv : SkaModel.read (g2.re + 1) regs = some s := hh.1
     obtain ⟨regs', keep, res'⟩ := monoTry_goW (lib := lib) (O := O) (c := c) (gul := gul) (st := st)
-      sub (g2.re + 1) (g2.bo + 1) gQ gT o' ht qdr Bt (nDist_of_distinct dA)
+      sub (g2.re + 1) (g2.bo + 2) gQ gT o' ht qdr Bt (nDist_of_distinct dA)
       (fun x hx => by have := (ma x hx).2; omega) (by omega) (fun hx => by have := (ma _ hx).2; omega) regs t s hv
     rcases res' with ⟨fit, hold, e2⟩ | ⟨nfit, e2⟩
     · rw [e2] at hres
@@ -224,7 +224,7 @@ theorem runLCM_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {
     (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ sub gA out pro g2 o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
       kerf (⟨L, th⟩ : NextL S) gA = some ((out, pro), g2) ∧
-      monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
+      monoTryLoop (g2.bo + 4) sub (g2.re + 1) (g2.bo + 2) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
       runLCM env true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
   simp only [runLCM, callLM, callDM, hring, hned, hq, hpure, if_true] at h

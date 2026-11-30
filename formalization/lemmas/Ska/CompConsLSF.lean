@@ -629,7 +629,7 @@ theorem lokS_indirect_runF (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} 
   generalize hg3 : ({ { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }.emitted
       ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ : Gen Map) = g3 at G3 eb3 k4
   have r3 : g3.re = g2.re + 2 := by rw [← hg3]; simp [Gen.emitted]
-  have b3 : g3.bo = g2.bo + 1 := by rw [← hg3]; simp [Gen.emitted]
+  have b3 : g3.bo = g2.bo + 2 := by rw [← hg3]; simp [Gen.emitted]
   have d3 : g3.drop = false := by rw [← hg3]; simp [Gen.emitted, d2]
   have cn3 : g3.cond = g2.cond := by rw [← hg3]; simp [Gen.emitted]
   have k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := by

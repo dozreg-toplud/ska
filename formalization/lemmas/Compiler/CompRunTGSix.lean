@@ -385,14 +385,14 @@ theorem comp_run_n6_nfRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
   refine cr6s_s01T hYk hc p q r s th region x g mono sup (sixNfKRG env msup p q r region) (fun s0 s1 g3 ef => ?_)
   obtain ⟨-, -, d3, lk0, lk1, D0, D1, -, fr⟩ := forkSure_inv ef
   have dI : (idG g3).drop = false := d3.trans hd
-  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) :=
+  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) :=
     ginv_ofSure (fun y hy => hl0 y (lk1 ▸ hy)) (fun y hy => (fr y (Or.inr hy)).2) D1 dI
   have gi0 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)) :=
     ginv_ofSure (fun y hy => hl0 y (lk0 ▸ hy)) (fun y hy => (fr y (Or.inl hy)).2) D0 dI
   exact xt_trans hYk hY0 (cr6s_midRTG hYk (ctx := ctx) env msup p q r (g3.id :: region) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo))
-    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) x hx (idG g3) mono
+    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) x hx (idG g3) mono
     (CGoalL.next (Lazy.mk s [] []) th).toNoun (listNoun A region) sup (A 0)
-    (fun cb cbw nex0 nex1 => sixLynNRG env msup p region (g3.id :: region) g.bo (g.bo + 1) cb cbw nex0 nex1)
+    (fun cb cbw nex0 nex1 => sixLynNRG env msup p region (g3.id :: region) g.bo (g.bo + 2) cb cbw nex0 nex1)
     ((R g3.id).link _ _ gi1)
     (fun nex1 g1 e1 => (Q g3.id).link _ g1 (by
       obtain ⟨l1, b1, gi1', -⟩ := (R g3.id).res _ _ g1 nex1 gi1 e1
@@ -403,7 +403,7 @@ theorem comp_run_n6_nfRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
       obtain ⟨l2, -, gi2, -⟩ := (Q g3.id).res _ g1 g2 nex0 hi0 e2
       exact cr6s_lyn_nRTG hYk h7 hcode env msup p q r region (g3.id :: region) P.pf
         (fun yes nuh g' hd' => P.link _ g' ⟨hd', jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩) P.res x hx g2 (ginv_drop gi2)
-        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 1)
+        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 2)
         (idG g3).cond g1.cond mono (C (Lazy.mk s [] []).toNoun th.toNoun) sup (A 0)))
 
 /-- **Phase K** (`cr6K0`, `cr6K1`): `+kerf` of the goal (`comp_kerf_all`),
@@ -755,9 +755,9 @@ theorem comp_run_n6_fRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : 
   simp only at e0 e1'
   subst e0 e1'
   exact xt_trans hYk hY0 (cr6f_midRTG hYk env msup p q r (g3.id :: region) (NextL.goal ⟨l0, jmp0 (reG g).bo⟩)
-    (NextL.goal ⟨l1, jmp0 ((reG g).bo + 1)⟩) x hx (idG g3) mono (CGoalL.next laz th).toNoun (listNoun A region)
+    (NextL.goal ⟨l1, jmp0 ((reG g).bo + 2)⟩) x hx (idG g3) mono (CGoalL.next laz th).toNoun (listNoun A region)
     sup (A 0) g3.id g.re
-    (fun cb cbw nex0 nex1 => sixLynFRG env msup p region (g3.id :: region) g.re (reG g).bo ((reG g).bo + 1)
+    (fun cb cbw nex0 nex1 => sixLynFRG env msup p region (g3.id :: region) g.re (reG g).bo ((reG g).bo + 2)
       cb cbw nex0 nex1)
     ((R g3.id).link _ _ gi1')
     (fun nex1 g1 e1 => (Q g3.id).link _ g1 (by
@@ -833,14 +833,14 @@ theorem comp_run_n6_neRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
   refine cr6s_s01_gT hYk hc p q r laz th region x g mono sup (sixNfKRG env msup p q r region) (fun s0 s1 g3 ef => ?_)
   obtain ⟨-, -, d3, lk0, lk1, D0, D1, -, fr⟩ := forkSure_inv ef
   have dI : (idG g3).drop = false := d3.trans hd
-  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) :=
+  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) :=
     ginv_ofSure (fun y hy => hl0 y (lk1 ▸ hy)) (fun y hy => (fr y (Or.inr hy)).2) D1 dI
   have gi0 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)) :=
     ginv_ofSure (fun y hy => hl0 y (lk0 ▸ hy)) (fun y hy => (fr y (Or.inl hy)).2) D0 dI
   exact xt_trans hYk hY0 (cr6s_midRTG hYk (ctx := ctx) env msup p q r (g3.id :: region) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo))
-    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) x hx (idG g3) mono
+    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) x hx (idG g3) mono
     (CGoalL.next laz th).toNoun (listNoun A region) sup (A 0)
-    (fun cb cbw nex0 nex1 => sixLynNRG env msup p region (g3.id :: region) g.bo (g.bo + 1) cb cbw nex0 nex1)
+    (fun cb cbw nex0 nex1 => sixLynNRG env msup p region (g3.id :: region) g.bo (g.bo + 2) cb cbw nex0 nex1)
     ((R g3.id).link _ _ gi1)
     (fun nex1 g1 e1 => (Q g3.id).link _ g1 (by
       obtain ⟨l1, b1, gi1', -⟩ := (R g3.id).res _ _ g1 nex1 gi1 e1
@@ -851,7 +851,7 @@ theorem comp_run_n6_neRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
       obtain ⟨l2, -, gi2, -⟩ := (Q g3.id).res _ g1 g2 nex0 hi0 e2
       exact cr6s_lyn_nRTG hYk h7 hcode env msup p q r region (g3.id :: region) P.pf
         (fun yes nuh g' hd' => P.link _ g' ⟨hd', jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩) P.res x hx g2 (ginv_drop gi2)
-        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 1)
+        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 2)
         (idG g3).cond g1.cond mono (C laz.toNoun th.toNoun) sup (A 0)))
 
 /-- **The case `%6` under a `%next` goal whose `+leap` is `~`**: phase S

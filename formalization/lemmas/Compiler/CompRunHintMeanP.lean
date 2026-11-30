@@ -85,7 +85,7 @@ theorem cm_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (
   obtain ⟨l0, b0, ⟨i0, d0, j0⟩, s0⟩ := simpleNextL_res hi e0
   obtain ⟨r1, b1, d1, i1, j1, m1⟩ := pastIfL_inv i0 j0 e1
   have rr : (cfEmitG (cmEpil n body nex1.th) g2).re = g2.re := cf_emitG_re _ _
-  have bb : (cfEmitG (cmEpil n body nex1.th) g2).bo = g2.bo + 1 := cf_emitG_bo _ _
+  have bb : (cfEmitG (cmEpil n body nex1.th) g2).bo = g2.bo + 2 := cf_emitG_bo _ _
   have dd : (cfEmitG (cmEpil n body nex1.th) g2).drop = g2.drop := cf_emitG_drop _ _
   have iq : GInv (cfEmitG (cmEpil n body nex1.th) g2) (CGoalL.next nex1.laz (jmp0 g2.bo)) :=
     ⟨linv_mono i1 (by omega) (by omega), by rw [dd, d1, d0], jmpIn_jmp0 _ _⟩

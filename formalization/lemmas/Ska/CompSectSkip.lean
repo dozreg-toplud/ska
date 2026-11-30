@@ -101,8 +101,8 @@ theorem sect_specV {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : 
     (h0 : ∀ rid rest, rb = rid :: rest → ∀ k df tag, HoonMap.get (difM g.cond cw) k = some (df, tag) → rid ∈ tag)
     (h1 : ∀ rid rest, rb = rid :: rest → ∀ k df tag, HoonMap.get (difM cw cb) k = some (df, tag) → rid ∈ tag)
     (h : sect nex0 nex1 o0 o1 rb cb cw g = some ((lz, yes, nuh), g')) :
-    yes = g.bo ∧ nuh = g.bo + 1 ∧ nex0.th.args = [] ∧ nex1.th.args = [] ∧
-    lz = mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [] ∧
+    yes = g.bo ∧ nuh = g.bo + 2 ∧ nex0.th.args = [] ∧ nex1.th.args = [] ∧
+    lz = mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 2, nex1.laz))] [] ∧
     SameBlocks (sixGenL g nex0.th nex1.th rb) g' := by
   unfold sect at h
   split at h

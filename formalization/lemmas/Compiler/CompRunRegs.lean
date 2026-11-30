@@ -379,7 +379,7 @@ theorem past_regs {cod : Bell → Option Bool} {nex nex' : NextL CSet} {nom : No
       obtain ⟨-, rfl⟩ := e2
       have hb : (if (g.emitted ⟨[], [], Termin.hop th⟩).drop = true then g.emitted ⟨[], [], Termin.hop th⟩ else
           { g.emitted ⟨[], [], Termin.hop th⟩ with
-            tags := HoonMap.put (g.emitted ⟨[], [], Termin.hop th⟩).tags g.bo region }).bo = g.bo + 1 := by
+            tags := HoonMap.put (g.emitted ⟨[], [], Termin.hop th⟩).tags g.bo region }).bo = g.bo + 2 := by
         split <;> simp [emitted_bo]
       have hr : (if (g.emitted ⟨[], [], Termin.hop th⟩).drop = true then g.emitted ⟨[], [], Termin.hop th⟩ else
           { g.emitted ⟨[], [], Termin.hop th⟩ with

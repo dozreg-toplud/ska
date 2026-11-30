@@ -51,7 +51,7 @@ theorem tz_ec_gate {ctx : Noun} (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x :
   have hbx := bex_gate layer2 hbex.2 30
   have hcn := con_gate layer2 hlog (2 ^ 30) g.bo
   have hoo := comp_oo ctx x g
-  have he := comp_emir x hc { g with bo := g.bo + 1 } (2 ^ 30 ||| g.bo) b
+  have he := comp_emir x hc { g with bo := g.bo + 2 } (2 ^ 30 ||| g.bo) b
   have hor : g.bo ||| 2 ^ 30 = 2 ^ 30 ||| g.bo := Nat.or_comm _ _
   nock_open tzEcBat
   simp only [compCore] at hoo he

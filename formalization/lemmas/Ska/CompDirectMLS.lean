@@ -353,7 +353,7 @@ theorem lokS_four_runM (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : N
   have hcn3 : g3.cond = g2.cond := by rw [hg3]
   have hdr3 : g3.drop = false := by rw [hg3]; exact CP.drop.trans d0
   rw [← hg3, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE, emitted_bo, hbo3]
+  have hboE : gE.bo = g2.bo + 2 := by rw [hgE, emitted_bo, hbo3]
   have hreE : gE.re = g2.re + 1 := by rw [hgE, emitted_re, hre3]
   have hcnE : gE.cond = g2.cond := by rw [hgE, ← hcn3]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr3
@@ -477,7 +477,7 @@ theorem lokS_indirect_runFM (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm}
   generalize hg3 : ({ { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }.emitted
       ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ : Gen Map) = g3 at G3 eb3 k4
   have r3 : g3.re = g2.re + 2 := by rw [← hg3]; simp [Gen.emitted]
-  have b3 : g3.bo = g2.bo + 1 := by rw [← hg3]; simp [Gen.emitted]
+  have b3 : g3.bo = g2.bo + 2 := by rw [← hg3]; simp [Gen.emitted]
   have d3 : g3.drop = false := by rw [← hg3]; simp [Gen.emitted, d2]
   have cn3 : g3.cond = g2.cond := by rw [← hg3]; simp [Gen.emitted]
   have k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := by
@@ -823,7 +823,7 @@ theorem lokS_three_runM (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : 
   have hcn4 : g4.cond = g3.cond := by rw [hg4]
   have hdr4 : g4.drop = false := by rw [hg4]; exact d3
   rw [← hg4, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g3.bo + 1 := by rw [hgE, emitted_bo, hbo4]
+  have hboE : gE.bo = g3.bo + 2 := by rw [hgE, emitted_bo, hbo4]
   have hreE : gE.re = g3.re + 1 := by rw [hgE, emitted_re, hre4]
   have hcnE : gE.cond = g3.cond := by rw [hgE, ← hcn4]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr4
@@ -1135,7 +1135,7 @@ theorem lokS_five_runM (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
       ⟨_, rfl⟩
     rw [← hblk, b0'] at k4
     have reE : (g0'.emitted blk).re = g0.re + 2 := by rw [emitted_re, r0']
-    have boE : (g0'.emitted blk).bo = g0.bo + 1 := by rw [emitted_bo, b0']
+    have boE : (g0'.emitted blk).bo = g0.bo + 2 := by rw [emitted_bo, b0']
     have cnE : (g0'.emitted blk).cond = g0.cond := by rw [← c0']; rfl
     have dE : (g0'.emitted blk).drop = false := by rw [emitted_drop]; exact d0'
     have kE : HoonMap.get (g0'.emitted blk).blocks g0.bo = some blk := by rw [← b0']; exact emitted_get g0' blk d0'
@@ -1176,7 +1176,7 @@ theorem lokS_five_runM (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
     have d2 : gA.drop = false := CP.drop.trans d0
     have d3 : g3.drop = false := E23.2.2.1.trans d2
     have reE : (g3.emitted blk).re = g3.re := by rw [emitted_re]
-    have boE : (g3.emitted blk).bo = g3.bo + 1 := by rw [emitted_bo]
+    have boE : (g3.emitted blk).bo = g3.bo + 2 := by rw [emitted_bo]
     have cnE : (g3.emitted blk).cond = g3.cond := rfl
     have dE : (g3.emitted blk).drop = false := by rw [emitted_drop]; exact d3
     have kE : HoonMap.get (g3.emitted blk).blocks g3.bo = some blk := emitted_get g3 blk d3
@@ -1318,11 +1318,11 @@ theorem five_doneBM (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : No
   obtain ⟨rfl, rfl⟩ := hE
   have c2 : g2.cond = g0.cond := by rw [kc_doneBlocks.keep g0' _ g2 h2, c0']
   have d2 : g2.drop = false := D.2.2.1.trans d0'
-  obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 g0'.bo) (jmp0 (g0'.bo + 1))⟩ :=
+  obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 g0'.bo) (jmp0 (g0'.bo + 2))⟩ :=
     ⟨_, rfl⟩
   rw [← hblk] at k4
   have reE : (g2.emitted blk).re = g2.re := by rw [emitted_re]
-  have boE : (g2.emitted blk).bo = g2.bo + 1 := by rw [emitted_bo]
+  have boE : (g2.emitted blk).bo = g2.bo + 2 := by rw [emitted_bo]
   have cnE : (g2.emitted blk).cond = g0.cond := by rw [← c2]; rfl
   have dE : (g2.emitted blk).drop = false := by rw [emitted_drop]; exact d2
   have G : Grow g0 (g2.emitted blk) :=
@@ -1454,7 +1454,7 @@ theorem three_doneBM (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Nou
   obtain ⟨D, er, eb, rfl, rfl, DB⟩ := doneBlocks_ok h2
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
   have d2 : g2.drop = false := D.2.2.1.trans d0
-  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 1))⟩) :=
+  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 2))⟩) :=
     B.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl B.2.1 B.2.2)))
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := Sp.run (L := ofSure (lazyReg _)) (th := jmp0 _) (Or.inr (e0 _)) hcount

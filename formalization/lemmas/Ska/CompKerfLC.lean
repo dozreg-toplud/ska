@@ -131,7 +131,7 @@ theorem indirectC_inner (lib : Lib) {p q : Nomm} {env : CallEnv} {P : Noun → P
   generalize hg3 : ({ { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }.emitted
       ⟨[], [Pole.nok g2.re (g2.re + 1) pro], Termin.hop (jmp0 out)⟩ : Gen Map) = g3 at G3 eb3 h4
   have r3 : g3.re = g2.re + 2 := by rw [← hg3]; simp [Gen.emitted]
-  have b3 : g3.bo = g2.bo + 1 := by rw [← hg3]; simp [Gen.emitted]
+  have b3 : g3.bo = g2.bo + 2 := by rw [← hg3]; simp [Gen.emitted]
   have d3 : g3.drop = false := by rw [← hg3]; simp [Gen.emitted, d2]
   have cn3 : g3.cond = g2.cond := by rw [← hg3]; simp [Gen.emitted]
   have k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.nok g2.re (g2.re + 1) pro], Termin.hop (jmp0 out)⟩ := by
@@ -202,7 +202,7 @@ theorem kerf_specL {L : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {out pro : Nat}
     (hu : UpBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hnd : ((entries L).map Prod.fst).Nodup) :
-    out = g0.bo ∧ pro = g0.re ∧ g2.bo = g0.bo + 1 ∧ g2.drop = g0.drop ∧ g0.re + 1 ≤ g2.re ∧
+    out = g0.bo ∧ pro = g0.re ∧ g2.bo = g0.bo + 2 ∧ g2.drop = g0.drop ∧ g0.re + 1 ≤ g2.re ∧
     ProxyFor g0.re g0 g2 ∧ GrowU g0 g2 ∧
     (∃ A, HoonMap.get g2.blocks g0.bo = some ⟨[], A, Termin.hop th⟩ ∧
       KernPW (Map := Map) g0.re g2.cond (g0.re + 1) g2.re g0.bo L.sure A) ∧

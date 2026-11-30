@@ -72,7 +72,7 @@ theorem spotS4_bondShapeW {env : CallEnv} {tag a : Nat} (hs : hintDynamic tag = 
     (hA : HoonSet.small d.lok = true ∧ snd (Nomm.n0 a) (needToOrd d.ned) = true) (d0 : g0.drop = false)
     (hr : runLCH (S := S) (Map := Map) env snd true sup (s4ShapeW tag a k4 B) (CGoalL.next (ofSure d) th) region g0 =
       some (nex, g1)) :
-    ∀ e ∈ nex.laz.bond, e.1 = g0.bo + 1 := by
+    ∀ e ∈ nex.laz.bond, e.1 = g0.bo + 2 := by
   obtain ⟨nq, gc, nh, gh, h3, hqa, h6, h7⟩ := runLCH_n11d_kept_sur hs hA hr
   obtain ⟨rfl, -⟩ := runLCH_n0_ax ha (entries_ofSure _) h3
   have dc : (genN g0 tag B th).drop = false := d0

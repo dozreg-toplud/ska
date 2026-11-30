@@ -419,7 +419,7 @@ again), the goal `[%done ~]`, the region `~` and `sup` `~`.  With the flag
 driver meets `CrInv`. -/
 
 /-- The model state of the bunt of `line-short`. -/
-def genEntry : Gen (TreapMap mugF) := ⟨0, 1, 0, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩
+def genEntry : Gen (TreapMap mugF) := ⟨0, 2, 0, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩
 
 theorem cri_entry : CrInv genEntry CGoal.done := ⟨trivial, rfl, trivial, trivial⟩
 

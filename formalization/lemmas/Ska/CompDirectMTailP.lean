@@ -57,7 +57,7 @@ theorem copyL_bunt {first : NextL S} {g g' : Gen Map} {nex : NextL S} (hd : g.dr
     (h : copyL first (ofSure Sure.bunt) g = some (nex, g')) :
     nex = ⟨mk ⟨first.laz.sure.ned, HoonSet.uni first.laz.sure.lok HoonSet.empty⟩ first.laz.fork first.laz.bond,
       jmp0 g.bo⟩ ∧
-      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
+      g'.re = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop first.th⟩).blocks k := by
   unfold copyL at h
   obtain ⟨oc, ge, he, h⟩ := bind_some h
@@ -278,7 +278,7 @@ theorem treeX_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
     {g0 gA gT : Gen Map} {sub : Need} {o' : Nat}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0)
     (ha : needOrdAllocRegs bNed g0 = some (sub, gA))
-    (ht : monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+    (ht : monoTryLoop (gA.bo + 2) sub gA.re gA.bo
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT)) :
     RunOKGB lib N P (tailFol b.fol) (CGoal.done : CGoal S) g0 gT ⟨ofSure (lazyReg gA.re), jmp0 o'⟩ ∧
@@ -288,14 +288,14 @@ theorem treeX_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
   have qre : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).re = kA + 1 := rfl
   have qbo : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
-      ⟨[], [], Termin.jsp b kA⟩).bo = g0.bo + 2 := rfl
+      ⟨[], [], Termin.jsp b kA⟩).bo = g0.bo + 4 := rfl
   have qdr : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).drop = false := d0
   have qcn : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
       ⟨[], [], Termin.jsp b kA⟩).cond = g0.cond := rfl
   have qb : ∀ x, HoonMap.get ((({ g0 with re := kA + 1 } : Gen Map).emitted
       ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted ⟨[], [], Termin.jsp b kA⟩).blocks x =
-      if x = g0.bo + 1 then some ⟨[], [], Termin.jsp b kA⟩ else
+      if x = g0.bo + 2 then some ⟨[], [], Termin.jsp b kA⟩ else
       if x = g0.bo then some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ else HoonMap.get g0.blocks x := by
     intro x; simp [Gen.emitted, d0, HoonMap.get_put]
   have GQ : Grow g0 ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
@@ -322,7 +322,7 @@ theorem treeX_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
       ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < gT.bo →
         HoonMap.get c.blocks o = (HoonMap.get gT.blocks o).map (unproxyBlob cf)) →
       HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ ∧
-      HoonMap.get c.blocks (g0.bo + 1) = some ⟨[], [], Termin.jsp b kA⟩ ∧
+      HoonMap.get c.blocks (g0.bo + 2) = some ⟨[], [], Termin.jsp b kA⟩ ∧
       ∀ x, gQ.bo ≤ x → x < gT.bo → HoonMap.get c.blocks x = HoonMap.get gT.blocks x := by
     intro cf hcf c ag
     have hu' : ∀ x, g0.re ≤ x → x < gT.re → unproxy cf x = x := fun x h1 h2 =>
@@ -401,7 +401,7 @@ theorem runLCM_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
     (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
     (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
     ∃ sub gA o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
-      monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+      monoTryLoop (gA.bo + 2) sub gA.re gA.bo
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
       runLCM env true sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧

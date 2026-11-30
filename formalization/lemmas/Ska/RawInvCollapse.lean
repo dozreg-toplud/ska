@@ -270,7 +270,7 @@ theorem raw_collapse [HoonMapKeys Map] {laz : Sure S} {th : Jmp} {g g' : Comp.Ge
       r < g2.re ∧ (NMem laz.ned r ∨ (g.re ≤ r ∧ r < g2.re)) ∧ ¬ Defd g2.blocks r ∧
       (∀ y, Defd g2.blocks y ↔ Defd g.blocks y) ∧
       ((there = th.there ∧ g2.blocks = g.blocks ∧ g2.bo = g.bo ∧ ∀ y, NMem laz.ned y → y = r) ∨
-       (there = g1.bo ∧ g2.bo = g1.bo + 1 ∧ HoonMap.get g2.blocks there = some ⟨[], [], Termin.bom Option.none⟩)) := by
+       (there = g1.bo ∧ g2.bo = g1.bo + 2 ∧ HoonMap.get g2.blocks there = some ⟨[], [], Termin.bom Option.none⟩)) := by
     cases ns with
     | this r0 =>
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2

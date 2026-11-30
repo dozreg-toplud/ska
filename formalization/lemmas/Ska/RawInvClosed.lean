@@ -66,7 +66,7 @@ theorem quiet_of_re {g g' : Comp.Gen Map} {r : Nat} (h : (re : CM Map Nat) g = s
 
 theorem cs_emit {lo : Nat} {T : Nat → Prop} {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (h : CS lo T g)
     (hj : ∀ j ∈ getJmps b.fin, lo ≤ j.there ∨ T j.there) (he : (emit b : CM Map Nat) g = some (o, g')) :
-    CS lo T g' ∧ o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re := by
+    CS lo T g' ∧ o = g.bo ∧ g'.bo = g.bo + 2 ∧ g'.re = g.re := by
   rw [emit_apply] at he
   simp only [Option.some.injEq, Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
@@ -105,7 +105,7 @@ theorem none_ok {lo : Nat} {T : Nat → Prop} {f : Termin} (h : getJmps f = []) 
 
 theorem cs_split {lo : Nat} {T : Nat → Prop} {nex : Next S} {g g' : Comp.Gen Map} {x : Sure S × Sure S × Nat}
     (h : CS lo T g) (ht : lo ≤ nex.th.there ∨ T nex.th.there) (hs : Comp.split nex g = some (x, g')) :
-    CS lo T g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 1 := by
+    CS lo T g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 2 := by
   simp only [Comp.split] at hs
   obtain ⟨o, g1, h1, hs⟩ := bind_some hs
   obtain ⟨C1, rfl, b1, -⟩ := cs_emit h (hop_ok ht) h1
@@ -121,7 +121,7 @@ theorem cs_split {lo : Nat} {T : Nat → Prop} {nex : Next S} {g g' : Comp.Gen M
 
 theorem cs_into {lo : Nat} {T : Nat → Prop} {nex : Next S} {axe : Nat} {g g' : Comp.Gen Map}
     {x : Sure S × Sure S × Nat} (h : CS lo T g) (ht : lo ≤ nex.th.there ∨ T nex.th.there)
-    (hs : into nex axe g = some (x, g')) : CS lo T g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 1 := by
+    (hs : into nex axe g = some (x, g')) : CS lo T g' ∧ x.2.2 = g.bo ∧ g'.bo = g.bo + 2 := by
   simp only [into] at hs
   obtain ⟨o, g1, h1, hs⟩ := bind_some hs
   obtain ⟨C1, rfl, b1, -⟩ := cs_emit h (hop_ok ht) h1

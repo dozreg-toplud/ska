@@ -154,11 +154,11 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
     have := (G.lab e he).2.1; omega
   have W' := medeWalk_okL k hW dE
   have reE : gE.re = g0.re := by rw [hgE]; rfl
-  have boE : gE.bo = g0.bo + 1 := by rw [hgE]; rfl
+  have boE : gE.bo = g0.bo + 2 := by rw [hgE]; rfl
   have kE : gE.cond = g0.cond := by rw [hgE]; rfl
   have c3 : g3.cond = g0.cond := W'.cnd.trans kE
   have le3 : g0.re ≤ g3.re := reE ▸ W'.le
-  have bo3' : g3.bo = g0.bo + 1 := W'.bo.trans boE
+  have bo3' : g3.bo = g0.bo + 2 := W'.bo.trans boE
   have hj := G.jmp
   have hb0 := G.bo
   -- no register of the ops is a key of a `cond` that agrees with the final one

@@ -247,7 +247,7 @@ theorem copyL_bond1 {first : NextL S} {o : Nat} {L : Lazy S} {g g' : Gen Map} {n
     (hf : first.laz.fork = []) (hb : first.laz.bond = [])
     (h : copyL first (mk Sure.bunt [] [(o, L)]) g = some (nex, g')) :
     nex = ⟨mk ⟨first.laz.sure.ned, HoonSet.uni first.laz.sure.lok HoonSet.empty⟩ [] [(o, L)], jmp0 g.bo⟩ ∧
-      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
+      g'.re = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop first.th⟩).blocks k := by
   unfold copyL at h
   obtain ⟨oc, ge, he, h⟩ := bind_some h
@@ -435,10 +435,10 @@ def genA (g0 : Gen Map) (tag : Nat) (body : Noun) : Gen Map :=
 theorem runLCH_n11d_kept_done {env : CallEnv} {tag : Nat} (hs : hintDynamic tag = true) {h q : Nomm} {body : Noun}
     (hsnd : snd q NeedOrd.this = true) {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hr : runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 = some (nex, g1)) :
-    ∃ nq gc nh gh, runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (g0.bo + 1))) region
+    ∃ nq gc nh gh, runLCH env snd true sup q (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 (g0.bo + 2))) region
         (genA g0 tag body) = some (nq, gc) ∧
       nq.th.args = [] ∧
-      runLCH env snd true sup h (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 (gc.bo + 1))) region
+      runLCH env snd true sup h (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 (gc.bo + 2))) region
         (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
           ⟨[], [Pole.hdp tag (g0.re + 1) body], Termin.hop (jmp0 gc.bo)⟩) = some (nh, gh) ∧
       copyL nh (mk Sure.bunt [] [(gc.bo, nq.laz)]) gh = some (nex, g1) := by
@@ -516,9 +516,9 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
   -- the state after `don`, `toke` and the epilogue
   have dA : (genA g0 tag body).drop = false := d0
   have reA : (genA g0 tag body).re = g0.re + 2 := rfl
-  have boA : (genA g0 tag body).bo = g0.bo + 2 := rfl
+  have boA : (genA g0 tag body).bo = g0.bo + 4 := rfl
   have bA : ∀ k, HoonMap.get (genA g0 tag body).blocks k =
-      if k = g0.bo + 1 then some ⟨[], [Pole.hde tag (g0.re + 1) body], Termin.hop (jmp0 g0.bo)⟩
+      if k = g0.bo + 2 then some ⟨[], [Pole.hde tag (g0.re + 1) body], Termin.hop (jmp0 g0.bo)⟩
       else if k = g0.bo then some ⟨[], [], Termin.don g0.re⟩ else HoonMap.get g0.blocks k := by
     intro k; simp only [genA, Gen.emitted, d0, Bool.false_eq_true, ↓reduceIte, HoonMap.get_put]
   have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map) ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
@@ -538,7 +538,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
     rw [bA, if_neg (by omega), if_neg (by omega)]⟩
   have ctoke : HoonMap.get g0.cond (g0.re + 1) = Option.none := condBelow_none hcb (by omega)
   -- the formula, its bond
-  obtain ⟨⟨Q, RS⟩, -, -, hfl, -⟩ := Hq.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (g0.bo + 1))
+  obtain ⟨⟨Q, RS⟩, -, -, hfl, -⟩ := Hq.run (sup := sup) (L := ofSure (lazyReg g0.re)) (th := jmp0 (g0.bo + 2))
     (region := region) (Or.inr (e0 _)) hcq (by rw [boA]; omega) dA uA clA cbA
     (by simp only [jmp0]; omega) (by simp only [jmp0]; rw [boA]; omega) rfl (by rw [e0]; simp) trivial
     (fun x hx => by
@@ -559,12 +559,12 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
   rw [eL] at RP
   have RG := RP.toRunOKLB.toGB (fun r hr => by
     simp only [lazyReg, NMem] at hr; subst hr; rw [reA]; omega)
-  have boD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 1 := by
+  have boD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).bo = gc.bo + 2 := by
     simp only [tagged_bo, Gen.emitted]
   have dD : ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).drop = false := by
     simp only [tagged_drop, Gen.emitted]; exact dc
   have rcA : g0.re + 2 ≤ gc.re := by have := RG.ext.1; simp only [reA, tagged_re, Gen.emitted] at this; exact this
-  have bcA : g0.bo + 2 ≤ gc.bo := by have := RS.bo; rw [boA] at this; exact this
+  have bcA : g0.bo + 4 ≤ gc.bo := by have := RS.bo; rw [boA] at this; exact this
   -- the prologue
   have GE : GrowU ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region)
       (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
@@ -578,7 +578,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
   have ctD : HoonMap.get ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).cond (g0.re + 1) = Option.none := by
     rw [RG.cfr.get_lt (by rw [reA]; omega)]; exact ctoke
   -- the clue
-  obtain ⟨⟨Qh, RSh⟩, -, -, hflh, -⟩ := Hh.run (sup := sup) (L := ofSure (lazyReg (g0.re + 1))) (th := jmp0 (gc.bo + 1))
+  obtain ⟨⟨Qh, RSh⟩, -, -, hflh, -⟩ := Hh.run (sup := sup) (L := ofSure (lazyReg (g0.re + 1))) (th := jmp0 (gc.bo + 2))
     (region := region) (Or.inr (e0 _)) hch (by simp only [Gen.emitted, boD]; omega) (by simp only [emitted_drop]; exact dD)
     uE clE cbE (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted, tagged_bo]; omega) rfl
     (by rw [e0]; simp) trivial
@@ -597,7 +597,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
       if k = gh.bo then some ⟨[], [], Termin.hop nh.th⟩ else HoonMap.get gh.blocks k := by
     intro k; rw [k1 k]; simp [Gen.emitted, dh, HoonMap.get_put]
   have hargs : nh.th.args = [] := nextArgs_nil RGh.ent rfl
-  have boh : gc.bo + 2 ≤ gh.bo := by have := RGh.ext.2.1; simp only [Gen.emitted, tagged_bo] at this; omega
+  have boh : gc.bo + 4 ≤ gh.bo := by have := RGh.ext.2.1; simp only [Gen.emitted, tagged_bo] at this; omega
   have reh : gc.re ≤ gh.re := by have := RGh.ext.1; simp only [Gen.emitted, tagged_re] at this; omega
   have E1 : Ext gh g1 := ⟨by omega, by omega, by rw [d1, dh], fun o ho => by rw [hb1, if_neg (by omega)]⟩
   have EE1 : Ext (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
@@ -624,7 +624,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
       AgreeUB lib O c gul st t cf ned g0 g1
         (mk ⟨nh.laz.sure.ned, HoonSet.uni nh.laz.sure.lok HoonSet.empty⟩ [] [(gc.bo, nq.laz)]) s0 s →
       HoonMap.get c.blocks gh.bo = some ⟨[], [], Termin.hop nh.th⟩ ∧
-      FrameOK c tag (g0.re + 1) body (gc.bo + 1) gc.bo (g0.bo + 1) (jmp0 g0.bo) ∧
+      FrameOK c tag (g0.re + 1) body (gc.bo + 2) gc.bo (g0.bo + 2) (jmp0 g0.bo) ∧
       HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.don g0.re⟩ := by
     intro cf hcf c ned σ O gul st t s0 s ag
     have hnot : ∀ o, o ≠ gc.bo → o ∉ (entries (mk ⟨nh.laz.sure.ned, HoonSet.uni nh.laz.sure.lok HoonSet.empty⟩ []
@@ -633,7 +633,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
       rw [hcf _ (by omega), CFA1.get_lt (by rw [reA]; omega)]; exact ctoke
     have cr : HoonMap.get cf g0.re = Option.none := by
       rw [hcf _ (by omega), CFA1.get_lt (by rw [reA]; omega)]; exact condBelow_none hcb (Nat.le_refl _)
-    have bE : HoonMap.get g1.blocks (gc.bo + 1) =
+    have bE : HoonMap.get g1.blocks (gc.bo + 2) =
         some ⟨[], [Pole.hdp tag (g0.re + 1) body], Termin.hop (jmp0 gc.bo)⟩ := by
       rw [EE1.2.2.2 _ (by simp only [Gen.emitted, tagged_bo]; omega), ← boD]; exact hk_emitted_self dD _
     refine ⟨?_, ⟨hst, ?_, ?_⟩, ?_⟩

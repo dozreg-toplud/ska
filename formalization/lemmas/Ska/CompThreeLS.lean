@@ -41,11 +41,11 @@ theorem forl_fix {r o : Nat} {g g' : Gen Map} {z o' : Nat}
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   intro k hk1 hk2
   simp only [emitted_bo] at hk2
-  have : k = g.bo ∨ k = g.bo + 1 ∨ k = g.bo + 2 := by omega
-  have a1 : g.bo ≠ g.bo + 1 := by omega
-  have a2 : g.bo ≠ g.bo + 1 + 1 := by omega
-  have a3 : g.bo + 1 ≠ g.bo + 1 + 1 := by omega
-  have a4 : g.bo + 2 = g.bo + 1 + 1 := rfl
+  have : k = g.bo ∨ k = g.bo + 2 ∨ k = g.bo + 4 := by omega
+  have a1 : g.bo ≠ g.bo + 2 := by omega
+  have a2 : g.bo ≠ g.bo + 2 + 2 := by omega
+  have a3 : g.bo + 2 ≠ g.bo + 2 + 2 := by omega
+  have a4 : g.bo + 4 = g.bo + 2 + 2 := rfl
   rcases this with rfl | rfl | rfl <;>
     simp [Gen.emitted, hd, HoonMap.get_put, unproxyBlob, renBlob, renPole, renFin, renJmp, jmp0,
       unproxy_none h0, unproxy_none h1, unproxy_none h2, a1, a2, a3, a1.symm, a2.symm, a3.symm, a4]
@@ -59,7 +59,7 @@ theorem clqLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     {g2 g3 gE g' : Gen Map} {nex : NextL S} {r there z o' : Nat} {Q : Wit} {x : Bool}
     (hr : r < g2.re) (hrk : HoonMap.get g2.cond r = Option.none) (cb2 : CondBelow g2) (d2 : g2.drop = false)
     (hF : (forl r there : CM Map (Nat × Nat)) g2 = some ((z, o'), g3)) (c3 : g3.cond = g2.cond)
-    (rE : gE.re = g3.re + 1) (bE : gE.bo = g3.bo + 1) (cE : gE.cond = g3.cond) (E3 : Ext g3 gE)
+    (rE : gE.re = g3.re + 1) (bE : gE.bo = g3.bo + 2) (cE : gE.cond = g3.cond) (E3 : Ext g3 gE)
     (G : GrowU g2 gE) (hth : 1 ≤ there ∧ there < g2.bo)
     (kc : HoonMap.get gE.blocks g3.bo = some ⟨[], [], Termin.clq g3.re (jmp0 z) (jmp0 o')⟩)
     (R : RunOKLB (Map := Map) lib N P fb (ofSure (lazyReg g3.re)) (jmp0 g3.bo) Q x gE g' nex) :
@@ -371,7 +371,7 @@ theorem lokS_three_run (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : N
   have hcn4 : g4.cond = g3.cond := by rw [hg4]
   have hdr4 : g4.drop = false := by rw [hg4]; exact d3
   rw [← hg4, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g3.bo + 1 := by rw [hgE, emitted_bo, hbo4]
+  have hboE : gE.bo = g3.bo + 2 := by rw [hgE, emitted_bo, hbo4]
   have hreE : gE.re = g3.re + 1 := by rw [hgE, emitted_re, hre4]
   have hcnE : gE.cond = g3.cond := by rw [hgE, ← hcn4]; rfl
   have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr4

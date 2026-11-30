@@ -214,7 +214,7 @@ block `out` is `[A; hop th]` with `A` the ops of `+kern-need`, which mention
 from `pro`. -/
 theorem kerf_ofSure {sur : Sure S} {th : Jmp} {g g' : Gen Map} {out pro : Nat}
     (h : kerf (⟨ofSure sur, th⟩ : NextL S) g = some ((out, pro), g')) (hd : g.drop = false) :
-    out = g.bo ∧ pro = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧ g'.tags = g.tags ∧
+    out = g.bo ∧ pro = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧ g'.tags = g.tags ∧
     g.re + 1 ≤ g'.re ∧ ∃ A : List Pole,
       (∀ k, HoonMap.get g'.blocks k = if k = g.bo then some ⟨[], A, Termin.hop th⟩ else HoonMap.get g.blocks k) ∧
       (∀ p ∈ A, KOp p) ∧ RegsIn (fun x => x = g.re ∨ NMem sur.ned x ∨ (g.re + 1 ≤ x ∧ x < g'.re)) A ∧
@@ -387,9 +387,9 @@ theorem indirect_prefixN {sur : Sure S} {th : Jmp} {g0 g1 g2 g3 : Gen Map} {nex0
         { { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 } = some (o, g3))
     (hd : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0) (b0 : 1 ≤ g0.bo)
     (hj : GJ g0.bo (CGoal.next sur th)) :
-    g1 = g0 ∧ nex0 = ⟨ofSure sur, th⟩ ∧ out = g0.bo ∧ pro = g0.re ∧ o = g0.bo + 1 ∧ g0.re + 1 ≤ g2.re ∧
-    g3.re = g2.re + 2 ∧ g3.bo = g0.bo + 2 ∧ g3.drop = false ∧ g3.cond = g0.cond ∧
-    HoonMap.get g3.blocks (g0.bo + 1) = some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ ∧
+    g1 = g0 ∧ nex0 = ⟨ofSure sur, th⟩ ∧ out = g0.bo ∧ pro = g0.re ∧ o = g0.bo + 2 ∧ g0.re + 1 ≤ g2.re ∧
+    g3.re = g2.re + 2 ∧ g3.bo = g0.bo + 4 ∧ g3.drop = false ∧ g3.cond = g0.cond ∧
+    HoonMap.get g3.blocks (g0.bo + 2) = some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ ∧
     HoonMap.get g3.blocks g0.bo = HoonMap.get g2.blocks g0.bo ∧ (∀ k, k < g0.bo →
       HoonMap.get g3.blocks k = HoonMap.get g0.blocks k) ∧
     kerf (⟨ofSure sur, th⟩ : NextL S) g0 = some ((out, pro), g2) ∧
@@ -404,7 +404,7 @@ theorem indirect_prefixN {sur : Sure S} {th : Jmp} {g0 g1 g2 g3 : Gen Map} {nex0
   have d2 : g2.drop = false := dr2.trans hd
   have eb3 : ∀ k, HoonMap.get ({ { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }.emitted
       ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩).blocks k =
-      if k = g0.bo + 1 then some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ else
+      if k = g0.bo + 2 then some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ else
       if k = g0.bo then some ⟨[], Ak, Termin.hop th⟩ else HoonMap.get g0.blocks k := fun k => by
     simp only [Gen.emitted, d2, Bool.false_eq_true, ↓reduceIte, HoonMap.get_put, bo2, hblk]
   have thl : th.there < g0.bo := hj.2
@@ -419,7 +419,7 @@ theorem indirect_prefixN {sur : Sure S} {th : Jmp} {g0 g1 g2 g3 : Gen Map} {nex0
       fun k b' hb' => ?_⟩
     · exact ⟨b, by rw [eb3, if_neg (by omega), if_neg (by omega)]; exact hb, rfl, rfl⟩
     · rw [eb3] at hb'
-      by_cases e1 : k = g0.bo + 1
+      by_cases e1 : k = g0.bo + 2
       · rw [if_pos e1] at hb'; cases hb'
         refine Or.inr ⟨by omega, by simp only [Gen.emitted]; omega, fun j hj' => ?_⟩
         simp only [finJumps, List.mem_singleton] at hj'; subst hj'
@@ -524,7 +524,7 @@ theorem indirect_runS (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) l
   obtain ⟨rfl, rfl⟩ := h5
   rw [runLC_eq env p (Nomm.noCall_of_pure p pp)] at h6
   have nk : ∀ x, g0.re ≤ x → HoonMap.get g0.cond x = Option.none := fun x hx => condBelow_none hcb hx
-  have Rm := indirect_mid (a := g2.re) (b := g2.re + 1) (o := g0.bo + 1) lib up uq (by omega)
+  have Rm := indirect_mid (a := g2.re) (b := g2.re + 1) (o := g0.bo + 2) lib up uq (by omega)
     (by omega) (by omega) (by omega) (by omega) hcount d3 u3 (hcl.growU G3) cb3
     (by rw [cn3]; exact nk _ (by omega)) (by rw [cn3]; exact nk _ (by omega)) h4 h6 h7
   have E3 : Ext g0 g3 := ⟨by omega, by omega, by rw [d3, d0], k3lo⟩
@@ -541,7 +541,7 @@ theorem indirect_runS (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) l
     · exact Or.inl fr
     · simp only [GoalJ] at e
       rw [e]
-      exact Or.inl ⟨_, by rw [Rm.ext.2.2.2 _ (by show g0.bo + 1 < g3.bo; omega)]; exact k3o, rfl, rfl⟩
+      exact Or.inl ⟨_, by rw [Rm.ext.2.2.2 _ (by show g0.bo + 2 < g3.bo; omega)]; exact k3o, rfl, rfl⟩
   · rcases Rm.regs r hr with e | ⟨a, b⟩
     · simp only [pairSure, NMem] at e
       exact Or.inr ⟨by omega, by have := Rm.ext.1; omega⟩
@@ -566,9 +566,9 @@ theorem indirect_runS (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) l
   have nlab : ∀ k, k < g3.bo → k ∉ (entries nex.laz).map Prod.fst := fun k hk hm => by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
     have := (Rm.labs e he).1; omega
-  have hbo : HoonMap.get c.blocks (g0.bo + 1) =
+  have hbo : HoonMap.get c.blocks (g0.bo + 2) =
       some ⟨[], [Pole.nok g2.re (g2.re + 1) g0.re], Termin.hop (jmp0 g0.bo)⟩ := by
-    rw [(ag st).1 (g0.bo + 1) (by omega) (by have := Rm.ext.2.1; omega) (nlab _ (by omega)),
+    rw [(ag st).1 (g0.bo + 2) (by omega) (by have := Rm.ext.2.1; omega) (nlab _ (by omega)),
       Rm.ext.2.2.2 _ (by omega), k3o]
     simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_cons, renPole, renFin,
       renJmp_nil _ (show (jmp0 g0.bo).args = [] from rfl)]

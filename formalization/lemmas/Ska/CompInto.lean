@@ -575,7 +575,7 @@ shape and the looks of `laz` exactly when the donor and the recipient have
 theirs; a recipient with its looks has the edited axis. -/
 theorem into_ok {laz : Sure S} {th : Jmp} {axe : Nat} {g g' : Gen Map} {don rec : Sure S} {o : Nat}
     (h : into ⟨laz, th⟩ axe g = some ((don, rec, o), g')) :
-    1 ≤ axe ∧ o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 1 ∧
+    1 ≤ axe ∧ o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 2 ∧
     (∀ y, NMem don.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ y, NMem rec.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ x t, FitsS rec t → (edit? axe x t).isSome) ∧
@@ -603,7 +603,7 @@ theorem into_ok {laz : Sure S} {th : Jmp} {axe : Nat} {g g' : Gen Map} {don rec 
   obtain ⟨a1, ops, g3, I, q1, q2, q3, q4, Fr⟩ := intoNeed_rec h3
   simp only at I
   have E0 := ext_emit g ⟨[], [], Termin.hop th⟩
-  have b3 : g3.bo = g.bo + 1 := by rw [I.gen]; rfl
+  have b3 : g3.bo = g.bo + 2 := by rw [I.gen]; rfl
   have d3 : g3.drop = g.drop := by rw [I.gen]; rfl
   have k3 : g3.blocks = (g.emitted ⟨[], [], Termin.hop th⟩).blocks := by rw [I.gen]
   have r3 : g.re ≤ g3.re := I.le
@@ -646,7 +646,7 @@ after the block keeps every register outside the write set of `into_wr`,
 the donor's and the recipient's needs included. -/
 theorem into_okK {laz : Sure S} {th : Jmp} {axe : Nat} {g g' : Gen Map} {don rec : Sure S} {o : Nat}
     (h : into ⟨laz, th⟩ axe g = some ((don, rec, o), g')) :
-    1 ≤ axe ∧ o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 1 ∧
+    1 ≤ axe ∧ o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 2 ∧
     (∀ y, NMem don.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ y, NMem rec.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ x t, FitsS rec t → (edit? axe x t).isSome) ∧
@@ -675,7 +675,7 @@ theorem into_okK {laz : Sure S} {th : Jmp} {axe : Nat} {g g' : Gen Map} {don rec
   obtain ⟨a1, ops, g3, I, q1, q2, q3, q4, Fr⟩ := intoNeed_rec h3
   simp only at I
   have E0 := ext_emit g ⟨[], [], Termin.hop th⟩
-  have b3 : g3.bo = g.bo + 1 := by rw [I.gen]; rfl
+  have b3 : g3.bo = g.bo + 2 := by rw [I.gen]; rfl
   have d3 : g3.drop = g.drop := by rw [I.gen]; rfl
   have k3 : g3.blocks = (g.emitted ⟨[], [], Termin.hop th⟩).blocks := by rw [I.gen]
   have r3 : g.re ≤ g3.re := I.le

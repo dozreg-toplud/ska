@@ -518,7 +518,7 @@ theorem comp_fork_all (h7 : slot? 7 ctx = some compK) (x : GenRest) (g : Gen (Tr
     nock (C fkBatS (C (C (CGoalL.next laz th).toNoun (A rc)) (compCore g x ctx))) fkBatS
       = (forkL ⟨laz, th⟩ rc g).map fun p => C (C p.1.1.goal.toNoun p.1.2.goal.toNoun) (genNoun p.2 x) :=
   comp_fork_head x g laz th rc
-    (cfk_all h7 x (CGoalL.next laz th).toNoun rc laz th.there g.bo (g.bo + 1) (ooG (ooG g)))
+    (cfk_all h7 x (CGoalL.next laz th).toNoun rc laz th.there g.bo (g.bo + 2) (ooG (ooG g)))
 
 end Compiler
 end Formalization

@@ -98,12 +98,12 @@ then a continuation `K` from `cr6S2` on. -/
 theorem cr6s_s01_g (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
     (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
     (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
-    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
+    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 2) (ooG (ooG g)) = some ((s0, s1), g3) →
       nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
-          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
+          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))).toNoun) (C (A 0)
           (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
             (compCore (idG g3) x ctx))))) cr6S2
-        = (K s0 s1 g.bo (g.bo + 1) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
+        = (K s0 s1 g.bo (g.bo + 2) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
     nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
         (listNoun A region) sup (compCore g x ctx))) cr6S0
       = ((do
@@ -115,7 +115,7 @@ theorem cr6s_s01_g (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
           fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
   obtain ⟨s, fk, bd⟩ := laz
   obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
+  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 2)
   have hD1 := comp_oo_at
   have hD2 := fks_at
   have hD3 := comp_id_at
@@ -127,7 +127,7 @@ theorem cr6s_s01_g (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
   simp only [Lazy.sure] at hK ⊢
   generalize listN (fk.map forkE) = FK at hK ⊢
   generalize listN (bd.map bondE) = BD at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
+  cases ef : forkSure s there g.bo (g.bo + 2) (ooG (ooG g)) with
   | none =>
     rw [ef] at hfs
     simp only [Option.bind_none, Option.map_none]
@@ -206,14 +206,14 @@ theorem comp_run_n6_ne (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
   refine cr6s_s01_g hc p q r laz th region x g mono sup (sixNfK env msup p q r region) (fun s0 s1 g3 ef => ?_)
   obtain ⟨-, -, d3, lk0, lk1, D0, D1, -, fr⟩ := forkSure_inv ef
   have dI : (idG g3).drop = false := d3.trans hd
-  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) :=
+  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) :=
     ginv_ofSure (fun y hy => hl0 y (lk1 ▸ hy)) (fun y hy => (fr y (Or.inr hy)).2) D1 dI
   have gi0 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)) :=
     ginv_ofSure (fun y hy => hl0 y (lk0 ▸ hy)) (fun y hy => (fr y (Or.inl hy)).2) D0 dI
   exact cr6s_mid (ctx := ctx) env msup p q r (g3.id :: region) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo))
-    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) x hx (idG g3) mono
+    (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) x hx (idG g3) mono
     (CGoalL.next laz th).toNoun (listNoun A region) sup (A 0)
-    (fun cb cbw nex0 nex1 => sixLynN env msup p region (g3.id :: region) g.bo (g.bo + 1) cb cbw nex0 nex1)
+    (fun cb cbw nex0 nex1 => sixLynN env msup p region (g3.id :: region) g.bo (g.bo + 2) cb cbw nex0 nex1)
     ((R g3.id).link _ _ gi1)
     (fun nex1 g1 e1 => (Q g3.id).link _ g1 (by
       obtain ⟨l1, b1, gi1', -⟩ := (R g3.id).res _ _ g1 nex1 gi1 e1
@@ -224,7 +224,7 @@ theorem comp_run_n6_ne (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
       obtain ⟨l2, -, gi2, -⟩ := (Q g3.id).res _ g1 g2 nex0 hi0 e2
       exact cr6s_lyn_n h7 hcode env msup p q r region (g3.id :: region) P.cod P.hin
         (fun yes nuh g' hd' => P.link _ g' ⟨hd', jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩) P.res x hx g2 (ginv_drop gi2)
-        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 1)
+        nex0 nex1 gi2.1.1 (lnb_mono l2 0 gi1'.1.1) (Lazy.ofSure s0) (Lazy.ofSure s1) g.bo (g.bo + 2)
         (idG g3).cond g1.cond mono (C laz.toNoun th.toNoun) sup (A 0))
 
 /-- **What `%6` returns in phase S on such a goal**: `GRes` (by `res_n6_nf`

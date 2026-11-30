@@ -20,7 +20,7 @@ set_option linter.unusedSimpArgs false
 /-- The `%hop` block and `+set-tag`. -/
 theorem hop_tag_keep {th : Jmp} {region : List Nat} {g g1 g2 : Gen (TreapMap mugF)} {o : Nat} {u : Unit}
     (e1 : emit ⟨[], [], Termin.hop th⟩ g = some (o, g1)) (e2 : setTag o region g1 = some (u, g2)) :
-    o = g.bo ∧ g2.re = g.re ∧ g2.bo = g.bo + 1 ∧ g2.drop = g.drop := by
+    o = g.bo ∧ g2.re = g.re ∧ g2.bo = g.bo + 2 ∧ g2.drop = g.drop := by
   rw [cf_emit_g] at e1
   simp only [Option.some.injEq, Prod.mk.injEq] at e1
   obtain ⟨rfl, rfl⟩ := e1
@@ -30,7 +30,7 @@ theorem hop_tag_keep {th : Jmp} {region : List Nat} {g g1 g2 : Gen (TreapMap mug
 
 theorem lazyBound_eq {nex nex' : NextL CSet} {region : List Nat} {g g' : Gen (TreapMap mugF)}
     (h : lazyBound nex region g = some (nex', g')) :
-    nex' = ⟨Lazy.mk Sure.bunt [] [(g.bo, nex.laz)], jmp0 g.bo⟩ ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 ∧
+    nex' = ⟨Lazy.mk Sure.bunt [] [(g.bo, nex.laz)], jmp0 g.bo⟩ ∧ g'.re = g.re ∧ g'.bo = g.bo + 2 ∧
       g'.drop = g.drop := by
   simp only [lazyBound] at h
   obtain ⟨o, g1, e1, h⟩ := bind_some h
@@ -46,7 +46,7 @@ theorem pastIfL_eq {snd : Nomm → NeedOrd → Bool} {nex nex' : NextL CSet} {no
     {g g' : Gen (TreapMap mugF)} (h : pastIfL snd nex nom region g = some (nex', g')) :
     (nex' = nex ∧ g' = g) ∨
     (nex' = ⟨Lazy.mk Sure.bunt nex.laz.fork ((g.bo, Lazy.mk nex.laz.sure [] []) :: nex.laz.bond), jmp0 g.bo⟩ ∧
-      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop) := by
+      g'.re = g.re ∧ g'.bo = g.bo + 2 ∧ g'.drop = g.drop) := by
   simp only [pastIfL] at h
   split at h
   · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h

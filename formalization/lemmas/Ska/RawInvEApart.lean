@@ -459,12 +459,12 @@ theorem eapX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : EApX S Map c) (iha
   have d2 := Ra.keeps.dropF d1
   obtain ⟨kG, cG⟩ := keeps_sixGenL (region := region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
-  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) :=
+  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) :=
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
-  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2) gc (by omega) h3
-  have Fc := fc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2) gc trivial (by omega) h3
-  have Nc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2) gc trivial (by omega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2) gc (by omega) h3
+  have Fc := fc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2) gc trivial (by omega) h3
+  have Nc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2) gc trivial (by omega) h3
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -512,21 +512,21 @@ theorem eapX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : EApX S Map c) (iha
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · omega
   have dF := kF.dropF hd
-  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 1))) :=
+  have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb
+  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb
     (by omega) hR
-  have Fb := fb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
+  have Fb := fb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
     (by omega) hR
-  have Nb := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
+  have Nb := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
     (by omega) hR
   have d1' := Rb.keeps.dropF dF
   have lR : gF.re ≤ gR.re := Rb.keeps.le
@@ -542,14 +542,14 @@ theorem eapX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : EApX S Map c) (iha
   obtain ⟨kG, _⟩ := keeps_sixGenL (region := gF.id :: region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
   have kS := kG.trans (keeps_same hsb)
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   have reS : gS.re = gQ.re := by rw [hsb.1]; simp
   have gc : GoalIn gS.re (CGoal.pick (jmp0 yes) (jmp0 nuh) : CGoal S) := ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
   have Rc := kc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) gc (by omega) hC
   have Fc := fc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) gc trivial (by omega) hC
   have Nc := ihc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) gc trivial (by omega) hC
   subst el
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

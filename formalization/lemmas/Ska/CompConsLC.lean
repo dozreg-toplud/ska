@@ -304,17 +304,17 @@ theorem consLC_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop}
       ⟨Dt, fun y hy => by have := lt2' _ Mt y hy; simp [Gen.emitted]; omega⟩ CS.2 (by omega)
       (by simp [Gen.emitted]) (by simp [Gen.emitted, d2]) (Gb.up u2) (cl2.growU Gb) cbb
       (fun y hy => by rw [tagged_cond]; exact nk2 _ Mt y hy) h3
-    have fr' : g2.bo + 1 ≤ nex2.th.there := by simpa [Gen.emitted] using fr
-    have bo3 : g2.bo + 1 ≤ g3.bo := by simpa [Gen.emitted] using Rq.ext.2.1
+    have fr' : g2.bo + 2 ≤ nex2.th.there := by simpa [Gen.emitted] using fr
+    have bo3 : g2.bo + 2 ≤ g3.bo := by simpa [Gen.emitted] using Rq.ext.2.1
     have re3 : g2.re ≤ g3.re := by simpa [Gen.emitted] using Rq.ext.1
     obtain ⟨T, hhd, cq', hth2⟩ := tailGC_of_past Up Rq cq
       (fun y hy => by have := lt2' _ Mt y hy; simp [Gen.emitted]; omega) (Rq.ext.2.2.1.trans (by simp [Gen.emitted, d2]))
       (Rq.grow.up (Gb.up u2)) hp2
-    have tb : g2.bo + 1 ≤ nex2'.th.there := by
+    have tb : g2.bo + 2 ≤ nex2'.th.there := by
       rcases hth2 with e | e
       · rw [e]; exact fr'
       · omega
-    have tbo : (((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region)).bo = g2.bo + 1 := by
+    have tbo : (((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region)).bo = g2.bo + 2 := by
       simp [Gen.emitted]
     have bo3' := T.ext.2.1
     obtain ⟨Q, RL⟩ := (Bp hd).run (region := region) (jb := jmp0 g0.bo) (by omega) (by omega)

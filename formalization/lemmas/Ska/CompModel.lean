@@ -158,7 +158,7 @@ def lazyReg (r : Nat) : Sure S := ⟨Need.this r, HoonSet.empty⟩
 /-! ## The state
 
     +$  line-short
-      $:  re-gen=@uvre  bo-gen=_`@uwoo`1  id-gen=@uxid  mode=?(%drop %run)
+      $:  re-gen=@uvre  bo-gen=_`@uwoo`2  id-gen=@uxid  mode=?(%drop %run)
           blocks=(map @uwoo blob)  tags=...  =cond  cache=...  soft=...  sofs=...
       ==
 -/
@@ -183,8 +183,9 @@ abbrev CM (Map : Type → Type) := StateT (Gen Map) Option
 /-- `+re`: a fresh register. -/
 def re : CM Map Nat := fun g => some (g.re, { g with re := g.re + 1 })
 
-/-- `+oo`: a fresh block label. -/
-def oo : CM Map Nat := fun g => some (g.bo, { g with bo := g.bo + 1 })
+/-- `+oo`: a fresh block label; labels count by two, so the odd one after a
+fresh label is free for `+emit-cold`. -/
+def oo : CM Map Nat := fun g => some (g.bo, { g with bo := g.bo + 2 })
 
 /-- `+id`: a fresh region identifier (named so as not to hide `id`). -/
 def freshId : CM Map Nat := fun g => some (g.id, { g with id := g.id + 1 })

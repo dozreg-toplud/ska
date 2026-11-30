@@ -787,11 +787,11 @@ theorem footX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
   have d2 := Ra.keeps.dropF d1
   obtain ⟨kG, cG⟩ := keeps_sixGenL (region := region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
-  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) :=
+  have gc : GoalIn (sixGenL g2 x0.th x1.th region).re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) :=
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
-  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2) gc (by omega) h3
-  have Fc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (kG.dropF d2) gc trivial (by omega) h3
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have Rc := kc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2) gc (by omega) h3
+  have Fc := ihc (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (kG.dropF d2) gc trivial (by omega) h3
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -835,10 +835,10 @@ theorem footX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
     · exact e.elim
     · exact Or.inr e
   -- the five kinds of entries
-  have K : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) (xc.laz.bond ++ [])),
-      e ∈ entries xc.laz ∨ e = (g2.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (g2.bo + 1, x1.laz) ∨ e ∈ entries x1.laz :=
+  have K : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) (xc.laz.bond ++ [])),
+      e ∈ entries xc.laz ∨ e = (g2.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (g2.bo + 2, x1.laz) ∨ e ∈ entries x1.laz :=
     fun e he => by
-      have := (entries_side_perm n.laz xc.laz (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] [])).mem_iff.mp
+      have := (entries_side_perm n.laz xc.laz (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] [])).mem_iff.mp
         (by simpa only [fork_mk, bond_mk] using he)
       rw [entries_six] at this
       simp only [List.mem_append, List.mem_cons] at this
@@ -849,7 +849,7 @@ theorem footX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
       · exact Or.inr (Or.inr (Or.inr (Or.inl e1)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr e1)))
   -- every register of an entry lies in one of the three ranges, with its kind
-  have R : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) (xc.laz.bond ++ [])),
+  have R : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) (xc.laz.bond ++ [])),
       ∀ y, NMem e.2.sure.ned y → (e ∈ entries xc.laz ∧ g2.re ≤ y ∧ y < g3.re) ∨
         ((NMem x0.laz.sure.ned y ∨ ∃ e' ∈ entries x0.laz, NMem e'.2.sure.ned y) ∧ g1.re ≤ y ∧ y < g2.re) ∨
         ((NMem x1.laz.sure.ned y ∨ ∃ e' ∈ entries x1.laz, NMem e'.2.sure.ned y) ∧ g0.re ≤ y ∧ y < g1.re) :=
@@ -957,7 +957,7 @@ theorem footX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
 /-- **`+fork-sure` writes the parameters of the join**, which are the
 registers of the sure need forked; the two fork blocks write nothing. -/
 theorem wroteIn_forkSure {Q : Nat → Prop} {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false)
+    (h : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g')) (hd : g.drop = false)
     (hq : ∀ x, NMem sur.ned x → Q x) : WroteIn Q g g' := by
   obtain ⟨-, -, -, -, -, -, -, -, -, -, -, -, -, hb0, hb1, hb2, hold⟩ := forkSure_spec h hd
   have oth := forkSure_other h hd
@@ -966,9 +966,9 @@ theorem wroteIn_forkSure {Q : Nat → Prop} {sur : Sure S} {o : Nat} {g g' : Gen
   · rw [hold k h0] at hb; exact WroteIn.refl Q g k b' hb
   by_cases e0 : k = g.bo
   · rw [e0, hb0] at hb; cases hb; exact Or.inr (blobWr_fin _ _)
-  by_cases e1 : k = g.bo + 1
+  by_cases e1 : k = g.bo + 2
   · rw [e1, hb1] at hb; cases hb; exact Or.inr (blobWr_fin _ _)
-  by_cases e2 : k = g.bo + 2
+  by_cases e2 : k = g.bo + 4
   · rw [e2, hb2] at hb; cases hb
     exact Or.inr ⟨fun x hx => hq x ((mem_flatten _ x).mp hx), opsWr_nil Q⟩
   · rw [oth k (by omega)] at hb; exact WroteIn.refl Q g k b' hb
@@ -1002,19 +1002,19 @@ theorem footX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
     by_cases e0 : o = g0.bo
     · rw [e0, hb0] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 1
+    by_cases e1 : o = g0.bo + 2
     · rw [e1, hb1] at hb'; cases hb'
       exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 2
+    by_cases e2 : o = g0.bo + 4
     · rw [e2, hb2] at hb'; cases hb'
       exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     · omega
   have dF := kF.dropF hd
-  have gb : GoalIn ({ gF with id := gF.id + 1 } : Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 1))) :=
+  have gb : GoalIn ({ gF with id := gF.id + 1 } : Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb
+  have Rb := kb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb
     (by omega) hR
-  have Fb := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
+  have Fb := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF gb d1
     (by omega) hR
   have d1' := Rb.keeps.dropF dF
   have lR : gF.re ≤ gR.re := Rb.keeps.le
@@ -1029,13 +1029,13 @@ theorem footX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
   obtain ⟨kG, _⟩ := keeps_sixGenL (region := gF.id :: region) d2 Ra.out.2
     (Rb.out.2.mono fun _ e => Nat.lt_of_lt_of_le e Ra.keeps.le)
   have kS := kG.trans (keeps_same hsb)
-  have bS : gS.bo = gQ.bo + 2 := by rw [hsb.2.1]; simp
+  have bS : gS.bo = gQ.bo + 4 := by rw [hsb.2.1]; simp
   have reS : gS.re = gQ.re := by rw [hsb.1]; simp
   have gc : GoalIn gS.re (CGoal.pick (jmp0 yes) (jmp0 nuh) : CGoal S) := ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
   have Rc := kc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) gc (by omega) hC
   have Fc := ihc (goal := CGoal.pick (jmp0 yes) (jmp0 nuh)) (kS.dropF d2) gc trivial (by omega) hC
   subst el
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
@@ -1073,12 +1073,12 @@ theorem footX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
     · exact e.elim
     · exact Or.inr e
   -- the five kinds of entries
-  have K : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) (xc.laz.bond ++ [])),
-      e ∈ entries xc.laz ∨ e = (gQ.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (gQ.bo + 1, x1.laz) ∨
+  have K : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) (xc.laz.bond ++ [])),
+      e ∈ entries xc.laz ∨ e = (gQ.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (gQ.bo + 2, x1.laz) ∨
         e ∈ entries x1.laz :=
     fun e he => by
       have := (entries_side_perm n.laz xc.laz
-        (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] [])).mem_iff.mp
+        (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] [])).mem_iff.mp
         (by simpa only [fork_mk, bond_mk] using he)
       rw [entries_six] at this
       simp only [List.mem_append, List.mem_cons] at this
@@ -1089,7 +1089,7 @@ theorem footX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
       · exact Or.inr (Or.inr (Or.inr (Or.inl e1)))
       · exact Or.inr (Or.inr (Or.inr (Or.inr e1)))
   -- every register of an entry lies in one of the three ranges, with its kind
-  have R : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) (xc.laz.bond ++ [])),
+  have R : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) (xc.laz.bond ++ [])),
       ∀ y, NMem e.2.sure.ned y → (e ∈ entries xc.laz ∧ gS.re ≤ y ∧ y < gC.re) ∨
         ((NMem x0.laz.sure.ned y ∨ ∃ e' ∈ entries x0.laz, NMem e'.2.sure.ned y) ∧
           (gR.re ≤ y ∨ NMem s0.ned y) ∧ y < gQ.re) ∨
@@ -1103,7 +1103,7 @@ theorem footX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : FootX S Map c) (i
       · subst k; exact Or.inr (Or.inr ⟨Or.inl hy, rb y hy⟩)
       · exact Or.inr (Or.inr ⟨Or.inr ⟨e, k, hy⟩, rbe e k y hy⟩)
   -- every register of an entry is at or above `g0.re`, and those of the branches' below `gS.re`
-  have R0 : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) (xc.laz.bond ++ [])),
+  have R0 : ∀ e ∈ entries (mk n.laz (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))]) (xc.laz.bond ++ [])),
       ∀ y, NMem e.2.sure.ned y → g0.re ≤ y := fun e he y hy => by
     rcases R e he y hy with ⟨_, r, _⟩ | ⟨_, r | r, _⟩ | ⟨_, r | r, _⟩
     · omega

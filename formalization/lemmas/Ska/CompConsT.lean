@@ -739,7 +739,7 @@ theorem entNew_indirect (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map)
   rw [runLC_eq env p (Nomm.noCall_of_pure p up.pure)] at h6
   have nk : ∀ x, g0.re ≤ x → HoonMap.get g3.cond x = Option.none := fun x hx => by
     rw [cn3]; exact condBelow_none hcb hx
-  have Rq := uq.next (sur := lazyReg (g2.re + 1)) (th := jmp0 (g0.bo + 1)) ⟨by simp only [jmp0]; omega,
+  have Rq := uq.next (sur := lazyReg (g2.re + 1)) (th := jmp0 (g0.bo + 2)) ⟨by simp only [jmp0]; omega,
       by simp only [jmp0]; omega⟩ rfl
     ⟨trivial, fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; omega⟩ trivial (by omega) (by omega) d3 u3
     (hcl0.growU G3) cb3 (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; exact nk _ (by omega)) h4
@@ -918,10 +918,10 @@ theorem consT_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop} 
         have := cb2 k hk
         simp [Gen.emitted]; omega)
       (fun y hy => by rw [tagged_cond]; exact nk2 _ Mt y hy) h3
-    have fr' : g2.bo + 1 ≤ nex2.th.there := by simpa [Gen.emitted] using fr
+    have fr' : g2.bo + 2 ≤ nex2.th.there := by simpa [Gen.emitted] using fr
     have d3 : g3.drop = false := Rq.ext.2.2.1.trans (by simp [Gen.emitted, d2])
     have u3 : UpBelow g3 := Rq.grow.up (Gb.up u2)
-    have bo3 : g2.bo + 1 ≤ g3.bo := by simpa [Gen.emitted] using Rq.ext.2.1
+    have bo3 : g2.bo + 2 ≤ g3.bo := by simpa [Gen.emitted] using Rq.ext.2.1
     have re3 : g2.re ≤ g3.re := by simpa [Gen.emitted] using Rq.ext.1
     have cp := Bp.clean h4
     obtain ⟨D, W, RL⟩ := Bp.run (region := region) (jb := jmp0 g0.bo) (by omega) (by omega) d3 u3

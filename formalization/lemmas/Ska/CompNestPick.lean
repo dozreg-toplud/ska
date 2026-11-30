@@ -98,10 +98,10 @@ theorem sixBody_apart {c a b : Nomm} (hcp : c.pure = true) {goal : CGoalL S} {re
     ∃ (x1 x0 xc : NextL S) (g1 g2 g3 : Gen Map),
       runL b goal region g0 = some (x1, g1) ∧ runL a goal region g1 = some (x0, g2) ∧
       x0.th.args = [] ∧ x1.th.args = [] ∧
-      runL c (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) region (sixGenL g2 x0.th x1.th region) =
+      runL c (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) region (sixGenL g2 x0.th x1.th region) =
         some (xc, g3) ∧
-      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false →
-        copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) g3 = some (nex, g4)) := by
+      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false →
+        copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) g3 = some (nex, g4)) := by
   simp only [sixBody] at h
   obtain ⟨x1, g1, h1, h⟩ := bind_some h
   obtain ⟨x0, g2, h2, h⟩ := bind_some h
@@ -341,24 +341,24 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
   have GU : GrowU g2 (sixGenL g2 x0.th x1.th region) := (grow_sixGenL region (jumpsBelow_hop Ra.lo Ra.hi)
     (jumpsBelow_hop Rb.lo (by have := Rb.hi; omega))).toU u2
   have uG : UpBelow (sixGenL g2 x0.th x1.th region) := GU.up u2
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega
   -- the test
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
-  have Rc := ihc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl trivial
+  have Rc := ihc (jmp0 g2.bo) (jmp0 (g2.bo + 2)) rfl rfl trivial
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩ (by omega)
     (by simp only [sixGenL_bo]; omega) dG uG h3
   have u3 : UpBelow g3 := Rc.grow.up uG
   have d3 : g3.drop = false := Rc.ext.2.2.1.trans dG
-  have bG3 : g2.bo + 2 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
+  have bG3 : g2.bo + 4 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ g2.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)
     have := (Rc.labs _ hm).1; simp only [sixGenL_bo] at this; omega
   have hcp := hrest hbig
-  rw [copyL_six_apart xc x0.laz x1.laz g2.bo (g2.bo + 1) g3 hap] at hcp
+  rw [copyL_six_apart xc x0.laz x1.laz g2.bo (g2.bo + 2) g3 hap] at hcp
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp
   simp only [Prod.mk.injEq] at e4
   obtain ⟨rfl, rfl⟩ := e4
@@ -377,29 +377,29 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
     (A4 k).trans (get_emitted_ne hk)
   have h4o : HoonMap.get g4'.blocks g3.bo = some ⟨[], [], Termin.hop xc.th⟩ :=
     (A4 g3.bo).trans (emitted_get g3 _ d3)
-  have hG3 : ∀ k, k < g2.bo + 2 → HoonMap.get g3.blocks k =
+  have hG3 : ∀ k, k < g2.bo + 4 → HoonMap.get g3.blocks k =
       HoonMap.get (sixGenL g2 x0.th x1.th region).blocks k := fun k hk => Rc.ext.2.2.2 k (by simpa using hk)
   have h4y : HoonMap.get g4'.blocks g2.bo = some ⟨[], [], Termin.hop x0.th⟩ := by
     rw [h4k _ (by omega), hG3 _ (by omega)]; exact sixGenL_get_y _ _ _ d2
-  have h4n : HoonMap.get g4'.blocks (g2.bo + 1) = some ⟨[], [], Termin.hop x1.th⟩ := by
+  have h4n : HoonMap.get g4'.blocks (g2.bo + 2) = some ⟨[], [], Termin.hop x1.th⟩ := by
     rw [h4k _ (by omega), hG3 _ (by omega)]; exact sixGenL_get_n _ _ _ d2
   have h42 : ∀ k, k < g2.bo → HoonMap.get g4'.blocks k = HoonMap.get g2.blocks k := E24.2.2.2
   have h41 : ∀ k, k < g1.bo → HoonMap.get g4'.blocks k = HoonMap.get g1.blocks k := E14.2.2.2
   -- the labels
-  have lc : ∀ e ∈ entries xc.laz, g2.bo + 2 ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
+  have lc : ∀ e ∈ entries xc.laz, g2.bo + 4 ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
     have := Rc.labs e he; have := Rc.hi; simp only [sixGenL_bo] at *; omega
   have la : ∀ e ∈ entries x0.laz, g1.bo ≤ e.1 ∧ e.1 < g2.bo := fun e he =>
     ⟨(Ra.labs e he).1, Nat.lt_trans (Ra.labs e he).2.1 Ra.hi⟩
   have lb : ∀ e ∈ entries x1.laz, g0.bo ≤ e.1 ∧ e.1 < g1.bo := fun e he =>
     ⟨(Rb.labs e he).1, Nat.lt_trans (Rb.labs e he).2.1 Rb.hi⟩
-  have lc' := labels_bound (P := fun o => g2.bo + 2 ≤ o ∧ o < g3.bo) lc
+  have lc' := labels_bound (P := fun o => g2.bo + 4 ≤ o ∧ o < g3.bo) lc
   have la' := labels_bound (P := fun o => g1.bo ≤ o ∧ o < g2.bo) la
   have lb' := labels_bound (P := fun o => g0.bo ≤ o ∧ o < g1.bo) lb
   have en := entries_copy_six xc.laz (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-    g2.bo (g2.bo + 1) x0.laz x1.laz
+    g2.bo (g2.bo + 2) x0.laz x1.laz
   have memE : ∀ e, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) xc.laz.bond) ↔
-      e ∈ entries xc.laz ∨ e = (g2.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (g2.bo + 1, x1.laz) ∨
+      (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) xc.laz.bond) ↔
+      e ∈ entries xc.laz ∨ e = (g2.bo, x0.laz) ∨ e ∈ entries x0.laz ∨ e = (g2.bo + 2, x1.laz) ∨
         e ∈ entries x1.laz := by
     intro e; rw [en]; simp only [List.mem_append, List.mem_cons]
     constructor
@@ -416,9 +416,9 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
       · exact Or.inr (Or.inr (Or.inl h))
       · exact Or.inr (Or.inr (Or.inr h))
   have labAll : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) xc.laz.bond),
-      (g2.bo + 2 ≤ e.1 ∧ e.1 < g3.bo ∧ e ∈ entries xc.laz) ∨ e.1 = g2.bo ∨
-      (g1.bo ≤ e.1 ∧ e.1 < g2.bo ∧ e ∈ entries x0.laz) ∨ e.1 = g2.bo + 1 ∨
+      (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) xc.laz.bond),
+      (g2.bo + 4 ≤ e.1 ∧ e.1 < g3.bo ∧ e ∈ entries xc.laz) ∨ e.1 = g2.bo ∨
+      (g1.bo ≤ e.1 ∧ e.1 < g2.bo ∧ e ∈ entries x0.laz) ∨ e.1 = g2.bo + 2 ∨
       (g0.bo ≤ e.1 ∧ e.1 < g1.bo ∧ e ∈ entries x1.laz) := by
     intro e he
     rcases (memE e).mp he with h | h | h | h | h
@@ -491,7 +491,7 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
   · -- sem
     intro cc ned σ O st t gul s0 s ag hned regs hh hn
     have notLab : ∀ o, g0.bo ≤ o → o < g4'.bo → (g3.bo ≤ o ∨
-        (g2.bo + 2 ≤ o ∧ o < g3.bo ∧ o ∉ (entries xc.laz).map Prod.fst) ∨
+        (g2.bo + 4 ≤ o ∧ o < g3.bo ∧ o ∉ (entries xc.laz).map Prod.fst) ∨
         (g1.bo ≤ o ∧ o < g2.bo ∧ o ∉ (entries x0.laz).map Prod.fst) ∨
         (o < g1.bo ∧ o ∉ (entries x1.laz).map Prod.fst)) →
         HoonMap.get cc.blocks o = HoonMap.get g4'.blocks o := by
@@ -538,7 +538,7 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
     -- a lazy block
     have lazyBlk : ∀ (o : Nat) (x : NextL S) (nm' : Nomm) (gA gB : Gen Map),
         (o, x.laz) ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) xc.laz.bond) →
+          (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) xc.laz.bond) →
         HoonMap.get g4'.blocks o = some ⟨[], [], Termin.hop x.th⟩ → RunOKP (Map := Map) lib nm' goal gA gB x →
         AgreeP lib O cc gul st t ned gA gB x.laz s0 s → gB.re ≤ g4'.re → g0.re ≤ gA.re →
         ∀ R2, HoldsN ned R2 s0 →
@@ -585,7 +585,7 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
             (HoldsN.agree ned (fun x hx => k2 x (Or.inr hx)) hn))
       · obtain ⟨R2, k2, e2⟩ := Hc
         exact goalSem_pre (kk R2 k2) (e0.trans e2) goal _
-          (lazyBlk (g2.bo + 1) x1 b g0 g1 ((memE _).mpr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) h4n Rb agB
+          (lazyBlk (g2.bo + 2) x1 b g0 g1 ((memE _).mpr (Or.inr (Or.inr (Or.inr (Or.inl rfl))))) h4n Rb agB
             (by omega) (Nat.le_refl _) R2 (HoldsN.agree ned (fun x hx => k2 x (Or.inr hx)) hn))
       · exact goalSem_none goal (e0.trans Hc)
       · exact goalSem_none goal (e0.trans Hc)

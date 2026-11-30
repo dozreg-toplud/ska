@@ -26,8 +26,8 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 
 /-- The state after `+emit` of `b`. -/
 def cfEmitG (b : Blob) (g : Gen (TreapMap mugF)) : Gen (TreapMap mugF) :=
-  if g.drop then { g with bo := g.bo + 1 }
-  else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b }
+  if g.drop then { g with bo := g.bo + 2 }
+  else { g with bo := g.bo + 2, blocks := HoonMap.put g.blocks g.bo b }
 
 theorem cf_emit_g (b : Blob) (g : Gen (TreapMap mugF)) : emit b g = some (g.bo, cfEmitG b g) :=
   cd_emit_eq g b
@@ -35,7 +35,7 @@ theorem cf_emit_g (b : Blob) (g : Gen (TreapMap mugF)) : emit b g = some (g.bo, 
 theorem cf_emitG_re (b : Blob) (g : Gen (TreapMap mugF)) : (cfEmitG b g).re = g.re := by
   unfold cfEmitG; split <;> rfl
 
-theorem cf_emitG_bo (b : Blob) (g : Gen (TreapMap mugF)) : (cfEmitG b g).bo = g.bo + 1 := by
+theorem cf_emitG_bo (b : Blob) (g : Gen (TreapMap mugF)) : (cfEmitG b g).bo = g.bo + 2 := by
   unfold cfEmitG; split <;> rfl
 
 variable {ctx : Noun} (x : GenRest)

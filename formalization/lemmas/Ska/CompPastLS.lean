@@ -50,7 +50,7 @@ theorem RunOKLS.past {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L :
     · exact a.2
   have re1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).re = g1.re := by
     simp [Gen.emitted]
-  have bo1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).bo = g1.bo + 1 := by
+  have bo1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).bo = g1.bo + 2 := by
     simp [Gen.emitted]
   have cd1 : ((g1.emitted ⟨[], [], Termin.hop nex.th⟩).tagged g1.bo region).cond = g1.cond := by
     rw [tagged_cond]; rfl

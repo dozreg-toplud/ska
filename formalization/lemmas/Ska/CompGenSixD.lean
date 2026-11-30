@@ -295,7 +295,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     (jumpsBelow_hop lo1 (by omega))).toU u2
   have uG : UpBelow (sixGenL g2 x0.th x1.th region) := GU.up u2
   have w0 : WrapL g2.bo x0.laz l0 := hl01.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
-  have w1 : WrapL (g2.bo + 1) x1.laz l1 := hl01.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+  have w1 : WrapL (g2.bo + 2) x1.laz l1 := hl01.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
   have e0l : (entries l0).length ≤ ka + 1 := by
     rcases hl01 with ⟨rfl, -⟩ | ⟨rfl, -⟩
     · omega
@@ -304,25 +304,25 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     rcases hl01 with ⟨-, rfl⟩ | ⟨-, rfl⟩
     · omega
     · rw [entries_wrap]; simp only [List.length_cons]; omega
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 2, l1))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     omega
   -- the test
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
-  obtain ⟨Rc, sc⟩ := Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl
+  obtain ⟨Rc, sc⟩ := Hc (jmp0 g2.bo) (jmp0 (g2.bo + 2)) rfl rfl
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩
     (by simp only [sixGenL_bo]; omega) dG uG (cl2.growU GU)
     (fun k hk => by simp only [sixGenL_cond, sixGenL_re] at hk ⊢; exact cb2 k hk) h3
   have u3 : UpBelow g3 := Rc.grow.up uG
   have d3 : g3.drop = false := Rc.ext.2.2.1.trans dG
-  have bG3 : g2.bo + 2 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
+  have bG3 : g2.bo + 4 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ g2.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)
     have := (Rc.labs _ hm).1; simp only [sixGenL_bo] at this; omega
   have hcp' := hrest hbig
-  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 hap] at hcp'
+  rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 2) g3 hap] at hcp'
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp'
   simp only [Prod.mk.injEq] at e4
   obtain ⟨rfl, rfl⟩ := e4
@@ -341,11 +341,11 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     (A4 k).trans (get_emitted_ne hk)
   have h4o : HoonMap.get g4'.blocks g3.bo = some ⟨[], [], Termin.hop xc.th⟩ :=
     (A4 g3.bo).trans (emitted_get g3 _ d3)
-  have hG3 : ∀ k, k < g2.bo + 2 → HoonMap.get g3.blocks k =
+  have hG3 : ∀ k, k < g2.bo + 4 → HoonMap.get g3.blocks k =
       HoonMap.get (sixGenL g2 x0.th x1.th region).blocks k := fun k hk => Rc.ext.2.2.2 k (by simpa using hk)
   have h4y : HoonMap.get g4'.blocks g2.bo = some ⟨[], [], Termin.hop x0.th⟩ := by
     rw [h4k _ (by omega), hG3 _ (by omega)]; exact sixGenL_get_y _ _ _ d2
-  have h4n : HoonMap.get g4'.blocks (g2.bo + 1) = some ⟨[], [], Termin.hop x1.th⟩ := by
+  have h4n : HoonMap.get g4'.blocks (g2.bo + 2) = some ⟨[], [], Termin.hop x1.th⟩ := by
     rw [h4k _ (by omega), hG3 _ (by omega)]; exact sixGenL_get_n _ _ _ d2
   have h42 : ∀ k, k < g2.bo → HoonMap.get g4'.blocks k = HoonMap.get g2.blocks k := E24.2.2.2
   have h41 : ∀ k, k < g1.bo → HoonMap.get g4'.blocks k = HoonMap.get g1.blocks k := E14.2.2.2
@@ -353,7 +353,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have raR : ∀ r, NMem x0.laz.sure.ned r → g1.re ≤ r ∧ r < g2.re := fun r hr => (Ra.regs r hr).resolve_left (fun e => e)
   have rbR : ∀ r, NMem x1.laz.sure.ned r → g0.re ≤ r ∧ r < g1.re := fun r hr => (Rb.regs r hr).resolve_left (fun e => e)
   -- the labels
-  have lc : ∀ e ∈ entries xc.laz, g2.bo + 2 ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
+  have lc : ∀ e ∈ entries xc.laz, g2.bo + 4 ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
     have := Rc.labs e he; simp only [sixGenL_bo] at this; exact ⟨this.1, this.2.1⟩
   have la : ∀ e ∈ entries x0.laz, g1.bo ≤ e.1 ∧ e.1 < g2.bo := fun e he =>
     ⟨(Ra.labs e he).1, (Ra.labs e he).2.1⟩
@@ -366,16 +366,16 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     · exact Or.inl h
     · exact Or.inl rfl
     · exact Or.inr (la e h)
-  have hd1 : ∀ e ∈ (g2.bo + 1, l1) :: entries l1, e.1 = g2.bo + 1 ∨ (g0.bo ≤ e.1 ∧ e.1 < g1.bo) := fun e he => by
+  have hd1 : ∀ e ∈ (g2.bo + 2, l1) :: entries l1, e.1 = g2.bo + 2 ∨ (g0.bo ≤ e.1 ∧ e.1 < g1.bo) := fun e he => by
     rcases c1 e he with ⟨h, _⟩ | rfl | h
     · exact Or.inl h
     · exact Or.inl rfl
     · exact Or.inr (lb e h)
   have en := entries_copy_six xc.laz (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-    g2.bo (g2.bo + 1) l0 l1
+    g2.bo (g2.bo + 2) l0 l1
   have memK : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond),
-      e ∈ entries xc.laz ∨ e ∈ (g2.bo, l0) :: entries l0 ∨ e ∈ (g2.bo + 1, l1) :: entries l1 := by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond),
+      e ∈ entries xc.laz ∨ e ∈ (g2.bo, l0) :: entries l0 ∨ e ∈ (g2.bo + 2, l1) :: entries l1 := by
     intro e he
     rw [en] at he
     rcases List.mem_append.mp he with h | h
@@ -384,53 +384,53 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
   have inC : ∀ e ∈ entries xc.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) := fun e he => by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) := fun e he => by
     rw [en]; exact List.mem_append_left _ he
   have in0 : ∀ e ∈ (g2.bo, l0) :: entries l0, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) := fun e he => by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) := fun e he => by
     rw [en]; exact List.mem_append_right _ (List.mem_append_left _ he)
-  have in1 : ∀ e ∈ (g2.bo + 1, l1) :: entries l1, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) := fun e he => by
+  have in1 : ∀ e ∈ (g2.bo + 2, l1) :: entries l1, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) := fun e he => by
     rw [en]; exact List.mem_append_right _ (List.mem_append_right _ he)
   have labW : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond), g0.bo ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond), g0.bo ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
     rcases memK e he with h | h | h
     · have := lc e h; omega
     · rcases hd0 e h with h' | h' <;> omega
     · rcases hd1 e h with h' | h' <;> omega
   have hsW : ∀ o, suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o =
-      atL (entries xc.laz) o ++ (atL ((g2.bo, l0) :: entries l0) o ++ atL ((g2.bo + 1, l1) :: entries l1) o) :=
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o =
+      atL (entries xc.laz) o ++ (atL ((g2.bo, l0) :: entries l0) o ++ atL ((g2.bo + 2, l1) :: entries l1) o) :=
     fun o => by
       show atL _ o = _
       rw [en, atL_append, atL_append]
-  have sC : ∀ o, g2.bo + 2 ≤ o → o < g3.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o = suresAt xc.laz o := fun o h0 h1 => by
+  have sC : ∀ o, g2.bo + 4 ≤ o → o < g3.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o = suresAt xc.laz o := fun o h0 h1 => by
     rw [hsW, atL_none (es := (g2.bo, l0) :: entries l0) (fun e he => by rcases hd0 e he with h | h <;> omega),
-      atL_none (es := (g2.bo + 1, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+      atL_none (es := (g2.bo + 2, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
     simp only [List.append_nil]; rfl
   have sA : ∀ o, g1.bo ≤ o → o < g2.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o = suresAt x0.laz o := fun o h0 h1 => by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o = suresAt x0.laz o := fun o h0 h1 => by
     rw [hsW, atL_none (es := entries xc.laz) (fun e he => by have := lc e he; omega), w0.atL_ne (by omega),
-      atL_none (es := (g2.bo + 1, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+      atL_none (es := (g2.bo + 2, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
     simp only [List.append_nil, List.nil_append]; rfl
   have sB : ∀ o, g0.bo ≤ o → o < g1.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o = suresAt x1.laz o := fun o h0 h1 => by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o = suresAt x1.laz o := fun o h0 h1 => by
     rw [hsW, atL_none (es := entries xc.laz) (fun e he => by have := lc e he; omega),
       atL_none (es := (g2.bo, l0) :: entries l0) (fun e he => by rcases hd0 e he with h | h <;> omega), w1.atL_ne (by omega)]
     simp only [List.nil_append]; rfl
   have sY : suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) g2.bo = [x0.laz.sure] ∨
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) g2.bo = [x0.laz.sure] ∨
       suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) g2.bo = [Sure.bunt, x0.laz.sure] := by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) g2.bo = [Sure.bunt, x0.laz.sure] := by
     rw [hsW, atL_none (es := entries xc.laz) (fun e he => by have := lc e he; omega),
-      atL_none (es := (g2.bo + 1, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+      atL_none (es := (g2.bo + 2, l1) :: entries l1) (fun e he => by rcases hd1 e he with h | h <;> omega)]
     simp only [List.append_nil, List.nil_append]
     exact w0.atL_self (fun e he => by have := la e he; omega)
   have sN : suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) (g2.bo + 1) = [x1.laz.sure] ∨
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) (g2.bo + 2) = [x1.laz.sure] ∨
       suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) (g2.bo + 1) = [Sure.bunt, x1.laz.sure] := by
+      (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) (g2.bo + 2) = [Sure.bunt, x1.laz.sure] := by
     rw [hsW, atL_none (es := entries xc.laz) (fun e he => by have := lc e he; omega),
       atL_none (es := (g2.bo, l0) :: entries l0) (fun e he => by rcases hd0 e he with h | h <;> omega)]
     simp only [List.nil_append]
@@ -450,24 +450,24 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       (gul : Noun) (t : Trace) (s0 s : Noun) (st : σ),
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g0 g4'
         (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) s0 s) →
+          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) s0 s) →
       HoonMap.get cc.blocks g3.bo = some ⟨[], [], Termin.hop xc.th⟩ ∧
       (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz s0 s) ∧
       (∀ st' : σ, ∃ A, HoonMap.get cc.blocks g2.bo = some ⟨[], A, Termin.hop x0.th⟩ ∧
         FillSem lib O cc gul st' t ned g4'.re x0.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g1 g2 x0.laz s0 s) ∧
-      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks (g2.bo + 1) = some ⟨[], A, Termin.hop x1.th⟩ ∧
+      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks (g2.bo + 2) = some ⟨[], A, Termin.hop x1.th⟩ ∧
         FillSem lib O cc gul st' t ned g4'.re x1.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g0 g1 x1.laz s0 s) := by
     intro cf cc ned σ O gul t s0 s st ag
     have fork : ∀ (o : Nat) (x : NextL S) (st' : σ),
         o ∈ (entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond)).map Prod.fst → g0.bo ≤ o →
+          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond)).map Prod.fst → g0.bo ≤ o →
         HoonMap.get g4'.blocks o = some ⟨[], [], Termin.hop x.th⟩ → x.th.args = [] →
         (suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o = [x.laz.sure] ∨
+          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o = [x.laz.sure] ∨
          suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) o = [Sure.bunt, x.laz.sure]) →
+          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond) o = [Sure.bunt, x.laz.sure]) →
         ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
           FillSem lib O cc gul st' t ned g4'.re x.laz.sure A s0 s := by
       intro o x st' hm hlo hb hxa hsu
@@ -481,10 +481,10 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     refine ⟨?_, fun st' => ?_, fun st' => fork g2.bo x0 st' (List.mem_map_of_mem (in0 _ List.mem_cons_self))
         (by omega) h4y hx0a sY,
       fun st' => ?_,
-      fun st' => fork (g2.bo + 1) x1 st' (List.mem_map_of_mem (in1 _ List.mem_cons_self)) (by omega) h4n hx1a sN,
+      fun st' => fork (g2.bo + 2) x1 st' (List.mem_map_of_mem (in1 _ List.mem_cons_self)) (by omega) h4n hx1a sN,
       fun st' => ?_⟩
     · have hn : g3.bo ∉ (entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond)).map Prod.fst := fun hm => by
+          (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 2, l1))]) xc.laz.bond)).map Prod.fst := fun hm => by
         obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
         have := (labW e he).2; omega
       rw [(ag st).1 g3.bo (by omega) (by omega) hn, h4o]

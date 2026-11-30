@@ -120,7 +120,7 @@ theorem sure_no_zero {ned0 ned : Need} {xs : List Nat} {g g' : Gen Map} (L : Sur
 theorem collapse_bom {lok : S} {r : Nat} {gX g' : Gen Map} {a : Option (Nat × Nat)}
     (h0 : ∀ x ∈ HoonSet.toList lok, x ≠ 0)
     (h : collapseTail lok r gX.bo (gX.emitted ⟨[], [], Termin.bom Option.none⟩) = some (a, g')) :
-    a = some (r, gX.bo) ∧ Ext gX g' ∧ g'.bo = gX.bo + 1 ∧
+    a = some (r, gX.bo) ∧ Ext gX g' ∧ g'.bo = gX.bo + 2 ∧
     (gX.drop = false → ∀ (c : Straight Map), HoonMap.get c.blocks gX.bo = HoonMap.get g'.blocks gX.bo →
       ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (st : σ) regs t gul n, SkaModel.read r regs = some (A n) →
         goJ lib O c gul st regs t (jmp0 gX.bo) = some (Tone.two t, st)) := by

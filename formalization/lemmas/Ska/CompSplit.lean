@@ -305,7 +305,7 @@ theorem splitNeed_spec {ned : Need} {o : Nat} {g g' : Gen Map} {x : Need × Need
 /-- **`+split`.** -/
 theorem split_ok {laz : Sure S} {th : Jmp} {g g' : Gen Map} {hed tel : Sure S} {o : Nat}
     (h : Comp.split ⟨laz, th⟩ g = some ((hed, tel, o), g')) :
-    o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 1 ∧
+    o = g.bo ∧ Ext g g' ∧ g'.bo = g.bo + 2 ∧
     (∀ y, NMem hed.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (∀ y, NMem tel.ned y → NMem laz.ned y ∨ (g.re ≤ y ∧ y < g'.re)) ∧
     (Distinct laz.ned → (∀ y, NMem laz.ned y → y < g.re) →
@@ -329,7 +329,7 @@ theorem split_ok {laz : Sure S} {th : Jmp} {g g' : Gen Map} {hed tel : Sure S} {
   simp only [Option.some.injEq, Prod.mk.injEq] at h4
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
   obtain ⟨eb, ed, er, eo, M1, M2, D, SB⟩ := splitNeed_spec h3
-  replace eb : g2.bo = g.bo + 1 := eb
+  replace eb : g2.bo = g.bo + 2 := eb
   replace er : g.re ≤ g2.re := er
   replace ed : g2.drop = g.drop := ed
   have E0 := ext_emit g ⟨[], [], Termin.hop th⟩

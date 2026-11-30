@@ -16,7 +16,7 @@ and `rin` are not modelled: `none`), line by line:
 * `+soft-cons` (line 5674): the callee's subject in `rub`, from `tops` (`+malt`: the last entry
   wins), the registers of the need, and the sock's data where the need is `%none`;
 * the subject-version call `pes` (`%jsp` for `%tail`; for `%call` the merge block, `%cal` into
-  `plain`, `%csl`), `fail` (`+emit-cold`: label `(con (bex 30) o)`);
+  `plain`, `%csl`), `fail` (`+emit-cold`: the odd label `+(o)` after a fresh `o`);
 * `+soft-free` (line 5490; fuel `100000`, `none` when out): on `&` the tries by
   `+mono-try-call` in front of the bond's last hop, on `|` the flag path (`softFlag`, the arm
   `flag` of line 5361 with `+soft-try` line 5517). -/
@@ -200,7 +200,7 @@ def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List
 /-- **`+emit-cold`** (line 5481). -/
 def emitCold (b : Blob) : CM Map Nat := do
   let o ← oo
-  let c := o ||| 2 ^ 30
+  let c := o + 1
   emir c b
   pure c
 

@@ -24,7 +24,7 @@ variable {ctx : Noun}
 theorem cdG4_re (tag : Nat) (body : Noun) (th : Jmp) (g2 : Gen (TreapMap mugF)) :
     (cdG4 tag body th g2).re = g2.re + 1 := by simp [cdG4, cf_emitG_re]
 theorem cdG4_bo (tag : Nat) (body : Noun) (th : Jmp) (g2 : Gen (TreapMap mugF)) :
-    (cdG4 tag body th g2).bo = g2.bo + 1 := by simp [cdG4, cf_emitG_bo]
+    (cdG4 tag body th g2).bo = g2.bo + 2 := by simp [cdG4, cf_emitG_bo]
 theorem cdG4_drop (tag : Nat) (body : Noun) (th : Jmp) (g2 : Gen (TreapMap mugF)) :
     (cdG4 tag body th g2).drop = g2.drop := by simp [cdG4, cf_emitG_drop]
 

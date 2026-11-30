@@ -539,7 +539,7 @@ theorem consGH_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop}
       (fun s => fitsS_bunt s) trivial cp hcp hu d0 hnot hfix hblk
     refine ⟨RunOKNC.toGCN F B (fun s hs hf => necC_consH hfh Mq MqB hnot1 hs (Rp.nec s hs (fit s hf))), ?_⟩
     rw [copyL_th hcp]
-    have : g3.bo + 1 ≤ g4.bo := by simpa [Gen.emitted] using Rp.ext.2.1
+    have : g3.bo + 2 ≤ g4.bo := by simpa [Gen.emitted] using Rp.ext.2.1
     have := Rq.ext.2.1; have := E2.2.1
     simp only [jmp0]; omega
 

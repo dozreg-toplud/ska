@@ -76,9 +76,9 @@ arguments, the trap `fork-loop` on `[laz.nex there.then.nex o-0 o-1]`
 (given its link), the state put back, and the two goals `[%next laz-i ~
 o-i]`: the model's `forkL`. -/
 theorem comp_fork_head (x : GenRest) (g : Gen (TreapMap mugF)) (laz : Lazy CSet) (th : Jmp) (rc : Nat)
-    (hT : nock (fkTS th.there laz.toNoun (g.bo + 1) g.bo (C (CGoalL.next laz th).toNoun (A rc))
+    (hT : nock (fkTS th.there laz.toNoun (g.bo + 2) g.bo (C (CGoalL.next laz th).toNoun (A rc))
         (compCore (ooG (ooG g)) x ctx)) fkLoop
-      = (forkLoop rc laz th.there g.bo (g.bo + 1) (ooG (ooG g))).map
+      = (forkLoop rc laz th.there g.bo (g.bo + 2) (ooG (ooG g))).map
           fun p => C (C p.1.1.toNoun p.1.2.toNoun) (genNoun p.2 x)) :
     nock (C fkBatS (C (C (CGoalL.next laz th).toNoun (A rc)) (compCore g x ctx))) fkBatS
       = (forkL ⟨laz, th⟩ rc g).map fun p => C (C p.1.1.goal.toNoun p.1.2.goal.toNoun) (genNoun p.2 x) := by
@@ -98,7 +98,7 @@ theorem comp_fork_head (x : GenRest) (g : Gen (TreapMap mugF)) (laz : Lazy CSet)
   | nil =>
     simp only [ne_eq, not_true_eq_false, if_false]
     simp only [listNoun] at hT ⊢
-    cases e : forkLoop rc laz there g.bo (g.bo + 1) (ooG (ooG g)) with
+    cases e : forkLoop rc laz there g.bo (g.bo + 2) (ooG (ooG g)) with
     | none =>
       rw [e] at hT
       conv => { lhs; arg 2; unfold fkBatS }

@@ -74,19 +74,19 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
   obtain ⟨Sn, -, en, qn, bn'⟩ := si_emit Sy Enuh (emit_apply _ _)
   generalize hgs : sixGen g2 n0 n1 = gs at hrc
   have gsE : gs.blocks = (((g2.emitted ⟨[], [], Termin.hop n0.th⟩).emitted ⟨[], [], Termin.hop n1.th⟩)).blocks ∧
-      gs.bo = g2.bo + 2 ∧ gs.re = g2.re ∧ gs.drop = false := by
+      gs.bo = g2.bo + 4 ∧ gs.re = g2.re ∧ gs.drop = false := by
     rw [← hgs]; unfold sixGen
     obtain ⟨t1, t2, t3, t4⟩ := tagged_eq (((g2.emitted ⟨[], [], Termin.hop n0.th⟩).emitted
-      ⟨[], [], Termin.hop n1.th⟩).tagged g2.bo []) (g2.bo + 1) []
+      ⟨[], [], Termin.hop n1.th⟩).tagged g2.bo []) (g2.bo + 2) []
     obtain ⟨u1, u2, u3, u4⟩ := tagged_eq ((g2.emitted ⟨[], [], Termin.hop n0.th⟩).emitted
       ⟨[], [], Termin.hop n1.th⟩) g2.bo []
     refine ⟨by rw [t1, u1], by rw [t2, u2, bn', by'], by rw [t3, u3, qn, qy], by rw [t4, u4]; exact Sn.drop⟩
   obtain ⟨gsb, gsbo, gsre, gsd⟩ := gsE
   have Sgs : SI gs := si_of_eq Sn gsb (by rw [gsbo, bn', by']) (by rw [gsre, qn, qy]) (by rw [gsd]; exact Sn.drop.symm)
-  have gsget : ∀ k, HoonMap.get gs.blocks k = if k = g2.bo + 1 then some ⟨[], [], Termin.hop n1.th⟩ else
+  have gsget : ∀ k, HoonMap.get gs.blocks k = if k = g2.bo + 2 then some ⟨[], [], Termin.hop n1.th⟩ else
       if k = g2.bo then some ⟨[], [], Termin.hop n0.th⟩ else HoonMap.get g2.blocks k := fun k => by
     rw [gsb, en, by', ey]
-    by_cases e1 : k = g2.bo + 1
+    by_cases e1 : k = g2.bo + 2
     · subst e1; simp [get_put_self]
     · rw [get_put_ne e1, if_neg e1]
       by_cases e2 : k = g2.bo
@@ -96,7 +96,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
     refine ⟨by rw [gsbo]; omega, by rw [gsd]; exact S2.drop.symm, fun k b hk hb => ?_, fun k b' hb' => ?_⟩
     · exact ⟨b, by rw [gsget, if_neg (by omega), if_neg (by omega)]; exact hb, rfl, rfl⟩
     · rw [gsget] at hb'
-      by_cases e1 : k = g2.bo + 1
+      by_cases e1 : k = g2.bo + 2
       · rw [if_pos e1] at hb'; cases hb'
         exact Or.inr ⟨by omega, by rw [gsbo]; omega, fun j hj => by
           simp [finJumps] at hj; subst hj; exact ⟨lob1, by have := G2.bo; omega⟩⟩
@@ -107,16 +107,16 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
             simp [finJumps] at hj; subst hj; exact ⟨loa2, by omega⟩⟩
         · rw [if_neg e2] at hb'; exact Or.inl ⟨b', hb', rfl, rfl⟩
   -- `c`
-  have hgc : GoalIn gs.re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) :=
+  have hgc : GoalIn gs.re (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) :=
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
-  have hjc : GJ gs.bo (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) := by
+  have hjc : GJ gs.bo (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) := by
     simp only [GJ, jmp0]; have := S2.bo1; omega
-  have nfc : ∀ r, Defd gs.blocks r → ¬ GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) r :=
+  have nfc : ∀ r, Defd gs.blocks r → ¬ GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S) r :=
     fun r _ e => e
   obtain ⟨S3, L3⟩ := run_raw c _ gs g3 nc Sgs hgc trivial hjc ⟨rfl, rfl⟩ nfc hrc
   obtain ⟨l3, bo3, nb3, d3, s3, dd3, ab3, loc3, hic3⟩ := sub_facts (si_sip Sgs) hgc trivial hjc ⟨rfl, rfl⟩ hrc
   obtain ⟨CL3, ent3⟩ := run_closed c _ gs g3 nc gsd Sgs.bo1 hjc (fun k hk => Sgs.none hk) hrc
-  have AB3 := run_above (P := (gs.re ≤ ·)) (goal := (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S)) gsd
+  have AB3 := run_above (P := (gs.re ≤ ·)) (goal := (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S)) gsd
     ⟨fun x hx => by simp [jmp0] at hx, fun x hx => by simp [jmp0] at hx⟩ (ple_le (Nat.le_refl _)) hrc
   have G3 := (run_down c _ gs g3 nc hjc Sgs.bo1 gsd hrc).grow
   -- the entry hop
@@ -141,9 +141,9 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
     nc (hc _ _) trivial trivial hrc).ext
   have gy3 : HoonMap.get g3.blocks g2.bo = some ⟨[], [], Termin.hop n0.th⟩ := by
     rw [Xc.2.2.2 _ (by omega), gsget, if_neg (by omega), if_pos rfl]
-  have gn3 : HoonMap.get g3.blocks (g2.bo + 1) = some ⟨[], [], Termin.hop n1.th⟩ := by
+  have gn3 : HoonMap.get g3.blocks (g2.bo + 2) = some ⟨[], [], Termin.hop n1.th⟩ := by
     rw [Xc.2.2.2 _ (by omega), gsget, if_pos rfl]
-  have lo3 : g2.bo + 2 ≤ g3.bo := by have := G3.bo; omega
+  have lo3 : g2.bo + 4 ≤ g3.bo := by have := G3.bo; omega
   -- definitions so far
   have ddgs : ∀ y, Defd gs.blocks y → Defd g2.blocks y := fun y d => by
     obtain ⟨k, bk, hk, hm⟩ := defd_iff.mp d
@@ -218,7 +218,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
       · exact Or.inl d
       · exact Or.inr (Or.inl d)
     · exact Or.inr (Or.inr d)
-  have hbN : HoonMap.get gC.blocks (g2.bo + 1) = some ⟨[], [], Termin.hop n1.th⟩ := by
+  have hbN : HoonMap.get gC.blocks (g2.bo + 2) = some ⟨[], [], Termin.hop n1.th⟩ := by
     rw [getC, if_neg (by omega), getA, if_neg (by omega), b5, get4, get_put_ne (by omega), gn3]
   obtain ⟨SD, boD, lD, AN, getD, rfD, cvD, dfD⟩ := raw_coerce (laz := n1.laz) SC hbN
     (fun y hy => by have := (mF' y hy).2; omega) d1 (fun y hy => by have := nb1 y hy; omega)
@@ -250,12 +250,12 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
   -- the final blocks
   have get7 : ∀ k, HoonMap.get g7.blocks k = if k = g3.bo then some (pre AE ⟨[], [], Termin.hop nc.th⟩) else
       if k = g2.bo then some (pre AY ⟨[], [], Termin.hop n0.th⟩) else
-      if k = g2.bo + 1 then some (pre AN ⟨[], [], Termin.hop n1.th⟩) else HoonMap.get g3.blocks k := fun k => by
+      if k = g2.bo + 2 then some (pre AN ⟨[], [], Termin.hop n1.th⟩) else HoonMap.get g3.blocks k := fun k => by
     rw [e7]
     by_cases e1 : k = g3.bo
     · subst e1; simp [get_put_self, pre_nil]
     · rw [get_put_ne e1, if_neg e1, getD]
-      by_cases e3 : k = g2.bo + 1
+      by_cases e3 : k = g2.bo + 2
       · rw [if_pos e3, if_neg (by omega), if_pos e3]
       · rw [if_neg e3, getC]
         by_cases e2 : k = g2.bo
@@ -272,7 +272,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
     · rw [if_pos e2] at hk; cases hk
       exact ⟨⟨[], [], Termin.hop n0.th⟩, by rw [get4, get_put_ne e1, e2, gy3], rfl⟩
     rw [if_neg e2] at hk
-    by_cases e3 : k = g2.bo + 1
+    by_cases e3 : k = g2.bo + 2
     · rw [if_pos e3] at hk; cases hk
       exact ⟨⟨[], [], Termin.hop n1.th⟩, by rw [get4, get_put_ne e1, e3, gn3], rfl⟩
     rw [if_neg e3] at hk
@@ -294,7 +294,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
       have l2' := (live_frame (S2.below g2.bo) below2 hia2).mp hl'
       exact absurd (cvC y ((L2 y l2').elim id (fun e => e.elim)))
         (fun e => hn (mem_blockDefs_pre.mpr (Or.inr e)))
-  have liveN : ∀ y, Live g7.blocks (g2.bo + 1) y → NMem nedF y := fun y hl => by
+  have liveN : ∀ y, Live g7.blocks (g2.bo + 2) y → NMem nedF y := fun y hl => by
     obtain ⟨bb, hb, hr⟩ := live_iff.mp hl
     rw [get7, if_neg (by omega), if_neg (by omega), if_pos rfl] at hb; cases hb
     rcases hr with ⟨-, hr⟩ | ⟨j, hj, hl', hn⟩
@@ -314,9 +314,9 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
       · simp [pre, finRegs, jmpRegs_nil ab3] at hr
     simp [pre, getJmps] at hj; subst hj
     have hnA : y ∉ defsOf AE := fun e => hn (mem_blockDefs_pre.mpr (Or.inr e))
-    rcases live_cut (fun z => z = g2.bo ∨ z = g2.bo + 1) hl' with hv | ⟨z, hz | hz, hz'⟩
+    rcases live_cut (fun z => z = g2.bo ∨ z = g2.bo + 2) hl' with hv | ⟨z, hz | hz, hz'⟩
     · exfalso
-      have hv3 : LiveAv g3.blocks (fun z => z = g2.bo ∨ z = g2.bo + 1) nc.th.there y :=
+      have hv3 : LiveAv g3.blocks (fun z => z = g2.bo ∨ z = g2.bo + 2) nc.th.there y :=
         liveAv_frame (S3.below g3.bo) (fun x hx hz => by
           rw [get7, if_neg (by omega), if_neg (fun e => hz (Or.inl e)), if_neg (fun e => hz (Or.inr e))]) hv hic3
       have hent : gs.bo ≤ nc.th.there := by

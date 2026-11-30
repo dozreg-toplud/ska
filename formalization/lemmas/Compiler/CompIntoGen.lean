@@ -261,8 +261,8 @@ theorem comp_into_all (h7 : slot? 7 ctx = some compK) (x : GenRest) (g : Gen (Tr
   have he := comp_emit x hc g ⟨[], [], Termin.hop th⟩
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
   rw [cd_emit_eq] at he
-  generalize hg1 : (if g.drop = true then { g with bo := g.bo + 1 }
-      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop th⟩ })
+  generalize hg1 : (if g.drop = true then { g with bo := g.bo + 2 }
+      else { g with bo := g.bo + 2, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop th⟩ })
       = g1 at he
   have hlp := cit_all h7 x intBat (C (A 0x7478656e) (C laz.toNoun th.toNoun)) axe ha laz g.bo g1
     (by rw [walkP_lok0 g.bo 0]; exact h0)

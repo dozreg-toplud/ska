@@ -225,14 +225,14 @@ theorem sip_re {g g' : Comp.Gen Map} {r : Nat} (h : SIP X ρ lo g) (hr : (re : C
 
 theorem sip_emit {g g' : Comp.Gen Map} {b : Blob} {o : Nat} (h : SIP X ρ lo g) (E : EmitOK g b)
     (he : (emit b : CM Map Nat) g = some (o, g')) :
-    SIP X ρ lo g' ∧ o = g.bo ∧ g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 := by
+    SIP X ρ lo g' ∧ o = g.bo ∧ g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.re = g.re ∧ g'.bo = g.bo + 2 := by
   rw [emit_apply] at he
   simp only [Option.some.injEq, Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
   have hb : (g.emitted b).blocks = HoonMap.put g.blocks g.bo b := by simp [Gen.emitted, h.drop]
   have hl := h.none (Nat.le_refl g.bo)
   have hlo := h.lob
-  have hbo : (g.emitted b).bo = g.bo + 1 := by simp [Gen.emitted]
+  have hbo : (g.emitted b).bo = g.bo + 2 := by simp [Gen.emitted]
   refine ⟨⟨by simp [Gen.emitted, h.drop], by simp [Gen.emitted], ?_, ?_, ?_, ?_, ?_, ?_, by omega, h.rk, h.rlo, ?_⟩,
     rfl, hb, rfl, rfl⟩ <;> try rw [hb]
   · intro k b' hk

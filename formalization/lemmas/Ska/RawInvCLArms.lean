@@ -511,7 +511,7 @@ theorem doneBlocks_spec {K : Nat → Nat → Prop} {g0 g1 : Comp.Gen Map} {o0 o1
     obtain ⟨b, hb, hp, ha⟩ := (I1.goal : GoalL _ (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 g0.bo))).1
     refine ⟨b, ?_, hp, ha⟩
     rw [em_get hd1]
-    have : (jmp0 g0.bo).there ≠ g0.bo + 1 := by simp [jmp0]
+    have : (jmp0 g0.bo).there ≠ g0.bo + 2 := by simp [jmp0]
     simp only [emitted_bo, this, if_false]
     exact hb
   refine ⟨il_regoal I2 ⟨F0, (I2.goal : GoalL _ (CGoalL.next (ofSure (Sure.bunt : Sure S)) _)).1⟩
@@ -533,7 +533,7 @@ theorem doneBlocks_spec {K : Nat → Nat → Prop} {g0 g1 : Comp.Gen Map} {o0 o1
     exact unpM_emitted_self (g := { g0 with re := g0.re + 1 + 1 }) hd _
   have hd1' : ∀ y, ¬ LiveK (unpM ((({ g0 with re := g0.re + 1 + 1 } : Comp.Gen Map).emitted
       ⟨[], [Pole.imm (A 0) g0.re], Termin.don g0.re⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g0.re + 1)], Termin.don (g0.re + 1)⟩)) K (jmp0 (g0.bo + 1)).there y := by
+      ⟨[], [Pole.imm (A 1) (g0.re + 1)], Termin.don (g0.re + 1)⟩)) K (jmp0 (g0.bo + 2)).there y := by
     intro y
     exact liveK_dead (unpM_emitted_self hd1 _) (hd2 g0 1 (g0.re + 1) (hI.cond_ge (Nat.le_succ _))) rfl y
   rcases hl with hl | hl

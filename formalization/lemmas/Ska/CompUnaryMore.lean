@@ -30,7 +30,7 @@ theorem goJ_imm_don {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {
 /-- **The blocks of `%done` for a loobean.** -/
 theorem doneBlocks_ok {g g' : Gen Map} {o0 o1 : Nat}
     (h : (doneBlocks : CM Map (Nat × Nat)) g = some ((o0, o1), g')) :
-    Ext g g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 2 ∧ o0 = g.bo ∧ o1 = g.bo + 1 ∧
+    Ext g g' ∧ g'.re = g.re + 2 ∧ g'.bo = g.bo + 4 ∧ o0 = g.bo ∧ o1 = g.bo + 2 ∧
       ∀ (c : Straight Map), g.drop = false → Agree c g g' → ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (st : σ) regs t gul,
         goJ lib O c gul st regs t (jmp0 o0) = some (Tone.zero (A 0), st) ∧
         goJ lib O c gul st regs t (jmp0 o1) = some (Tone.zero (A 1), st) := by
@@ -45,8 +45,8 @@ theorem doneBlocks_ok {g g' : Gen Map} {o0 o1 : Nat}
   have hb0 : HoonMap.get c.blocks g.bo = some ⟨[], [Pole.imm (A 0) g.re], Termin.don g.re⟩ := by
     rw [hc g.bo (Nat.le_refl _) (by simp only [Gen.emitted]; omega), e2.2.2.2 g.bo (by simp only [Gen.emitted]; omega)]
     exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  have hb1 : HoonMap.get c.blocks (g.bo + 1) = some ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.don (g.re + 1)⟩ := by
-    rw [hc (g.bo + 1) (by omega) (by simp only [Gen.emitted]; omega)]
+  have hb1 : HoonMap.get c.blocks (g.bo + 2) = some ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.don (g.re + 1)⟩ := by
+    rw [hc (g.bo + 2) (by omega) (by simp only [Gen.emitted]; omega)]
     exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
   exact ⟨goJ_imm_don hb0 regs t, goJ_imm_don hb1 regs t⟩
 

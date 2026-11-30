@@ -355,7 +355,7 @@ structure CollPre (laz : Lazy S) (th : Jmp) (g0 g2 : Gen Map) (r there : Nat) : 
     HoonMap.get g2.blocks e.1 = some ⟨[], A ++ B, fin⟩) ∧ CollP (S := S) r g2.cond g0.re g2.re e.1 e.2.sure A
   shape : (there = th.there ∧ g2.bo = g0.bo ∧ (∀ v, FitsS laz.sure (A v)) ∧
       ∀ (R : Map (Option Noun)) v, SkaModel.read r R = some (A v) → HoldsS laz.sure R (A v)) ∨
-    (there = g0.bo ∧ g2.bo = g0.bo + 1 ∧ (∀ v, ¬ FitsS laz.sure (A v)) ∧
+    (there = g0.bo ∧ g2.bo = g0.bo + 2 ∧ (∀ v, ¬ FitsS laz.sure (A v)) ∧
       ∃ F, HoonMap.get g2.blocks g0.bo = some ⟨[], F, Termin.bom Option.none⟩ ∧
         CollP (S := S) r g2.cond g0.re g2.re g0.bo ⟨Need.this r, laz.sure.lok⟩ F)
 
@@ -405,7 +405,7 @@ theorem collPre_bom {laz : Lazy S} {th : Jmp} {g0 gW : Gen Map} {r k : Nat}
     ⟨_, rfl⟩
   rw [← hgM] at hW
   have dM : gM.drop = false := by rw [hgM]; exact d0
-  have boM : gM.bo = g0.bo + 1 := by rw [hgM]; rfl
+  have boM : gM.bo = g0.bo + 2 := by rw [hgM]; rfl
   have reM : gM.re = k := by rw [hgM]; rfl
   have cnM : gM.cond = g0.cond := by rw [hgM]; rfl
   have bM : HoonMap.get gM.blocks g0.bo = some ⟨[], [], Termin.bom Option.none⟩ := by

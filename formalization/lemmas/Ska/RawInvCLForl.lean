@@ -218,7 +218,7 @@ theorem forlSpecL : ForlSpecL S Map := by
   intro y hl
   rcases hl with hl | hl
   · refine hI01 0 g1.re (Or.inl rfl) _ y ?_ hl
-    show HoonMap.get _ (g1.bo + 1) = _
+    show HoonMap.get _ (g1.bo + 2) = _
     rw [unpM_emitted_lt hd2 _ (by simp [emitted_bo])]
     exact unpM_emitted_self hd1 _
   · refine hI01 1 (g1.re + 1) (Or.inr rfl) _ y ?_ hl

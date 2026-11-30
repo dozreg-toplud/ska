@@ -546,7 +546,7 @@ theorem res_n6_dpRG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region 
   generalize hG : stG (g2.emitted ⟨[], [], Termin.hop nex0.th⟩).bo region
     (stG g2.bo region ((g2.emitted ⟨[], [], Termin.hop nex0.th⟩).emitted ⟨[], [], Termin.hop nex1.th⟩)) = G at h
   have rG : G.re = g2.re := by rw [← hG, stG_re, stG_re]; rfl
-  have bG : G.bo = g2.bo + 2 := by rw [← hG, stG_bo, stG_bo]; rfl
+  have bG : G.bo = g2.bo + 4 := by rw [← hG, stG_bo, stG_bo]; rfl
   have dG : G.drop = false := by rw [← hG, stG_drop, stG_drop]; exact d2
   unfold sixPMRG at h
   obtain ⟨lazy, g7, e7, h⟩ := bind_some h
@@ -663,7 +663,7 @@ theorem res_n6_nfRG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region 
   simp only [Option.some.injEq, Prod.mk.injEq] at eI
   obtain ⟨rfl, rfl⟩ := eI
   have dI : (idG g3).drop = false := d3.trans hd
-  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))) :=
+  have gi1 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 2))) :=
     ginv_ofSure (fun y hy => hl0 y (lk1 ▸ hy)) (fun y hy => (fr y (Or.inr hy)).2) D1 dI
   have gi0 : GInv (idG g3) (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)) :=
     ginv_ofSure (fun y hy => hl0 y (lk0 ▸ hy)) (fun y hy => (fr y (Or.inl hy)).2) D0 dI
@@ -684,7 +684,7 @@ theorem res_n6_nfRG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region 
   unfold sixLynNRG at h
   obtain ⟨⟨lz, yes, nuh⟩, g4, e3, h⟩ := bind_some h
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).keep _ _ _ e3
+  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 2) (g3.id :: region) c0 c1).keep _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : g4.drop = false := k4d.trans d2

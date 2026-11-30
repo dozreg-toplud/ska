@@ -130,23 +130,23 @@ theorem rawX_sixTail {c : Nomm} (xc' : FragX (S := S) c) (ihc : RawIHX S Map X c
     (h : SIP X (upRk g2.blocks) g2.bo g2) (t0 : x0.th.there < g2.bo) (t1 : x1.th.there < g2.bo)
     (a0 : x0.th.args = []) (a1 : x1.th.args = [])
     (hS : SameBlocks (sixGenL g2 x0.th x1.th rb) gS) (SS : SIP X (upRk gS.blocks) gS.bo gS)
-    (hc : runL c (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) region gS = some (xc, g3))
-    (h5 : copyL xc (mk Sure.bunt [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) g3 = some (nex, g4)) :
+    (hc : runL c (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) region gS = some (xc, g3))
+    (h5 : copyL xc (mk Sure.bunt [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) g3 = some (nex, g4)) :
     SIP X (upRk g4.blocks) g4.bo g4 ∧ nex.th.args = [] ∧ 1 ≤ nex.th.there ∧ nex.th.there < g4.bo ∧
       ∀ r, LiveK g4.blocks (fun a b => K a b ∨ lazK nex.th.there nex.laz a b) nex.th.there r →
         LiveK g2.blocks (fun a b => K a b ∨ lazK x0.th.there x0.laz a b) x0.th.there r ∨
         LiveK g2.blocks (fun a b => K a b ∨ lazK x1.th.there x1.laz a b) x1.th.there r := by
-  have bS : gS.bo = g2.bo + 2 := by rw [hS.2.1]; simp
+  have bS : gS.bo = g2.bo + 4 := by rw [hS.2.1]; simp
   have hb1 := h.bo1
-  have hKc : KVan (fun a b => a < gS.bo ∧ (K a b ∨ lazK g2.bo x0.laz a b ∨ lazK (g2.bo + 1) x1.laz a b)) gS.bo :=
+  have hKc : KVan (fun a b => a < gS.bo ∧ (K a b ∨ lazK g2.bo x0.laz a b ∨ lazK (g2.bo + 2) x1.laz a b)) gS.bo :=
     ⟨fun k r hk e => by have := e.1; omega⟩
-  obtain ⟨S3, a3, lo3, hi3, L3⟩ := ihc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) region gS g3 xc _ hKc SS
+  obtain ⟨S3, a3, lo3, hi3, L3⟩ := ihc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) region gS g3 xc _ hKc SS
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ trivial
     ⟨⟨by simp [jmp0]; omega, by simp [jmp0]; omega⟩, ⟨by simp [jmp0], by simp [jmp0]; omega⟩⟩ ⟨rfl, rfl⟩
     (fun _ _ e => e) hcc trivial hc
-  have Rc := runX_keeps xc' (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) SS.drop
+  have Rc := runX_keeps xc' (goal := CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) SS.drop
     ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ hcc hc
-  rw [copyL_six_apart xc x0.laz x1.laz g2.bo (g2.bo + 1) g3 (fun e he => by
+  rw [copyL_six_apart xc x0.laz x1.laz g2.bo (g2.bo + 2) g3 (fun e he => by
     have := (Rc.labs _ (fork_in_entries he)).1; omega)] at h5
   obtain ⟨⟨u, g5⟩, h6, e6⟩ := Option.map_eq_some_iff.mp h5
   simp only [Prod.mk.injEq] at e6
@@ -166,16 +166,16 @@ theorem rawX_sixTail {c : Nomm} (xc' : FragX (S := S) c) (ihc : RawIHX S Map X c
   obtain ⟨hl1, nk⟩ := liveK_hop (by rw [e4]; exact get_put_self) (by simp [pre]) (by simp [pre]) a3 hl
   have n1 : ¬ NMem xc.laz.sure.ned r := fun e => nk (Or.inr (lazK_root e))
   have side : ∀ {a o1 o2 : Nat}, (lazK o1 xc.laz a r ∨
-      lazK o2 (mk Sure.bunt [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] [] : Lazy S) a r) →
+      lazK o2 (mk Sure.bunt [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] [] : Lazy S) a r) →
       lazK g3.bo (mk ⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩
-        (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))]) xc.laz.bond) a r := by
+        (xc.laz.fork ++ [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))]) xc.laz.bond) a r := by
     intro a o1 o2 e
     have := lazK_side (o := g3.bo) (s := ⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩)
       n1 (fun e => by simp only [sure_mk, Sure.bunt, NMem] at e) e
     simpa only [fork_mk, bond_mk, List.append_nil] using this
   have hl2 := (liveK_frameP (S3.below g3.bo) fr hi3).mp hl1
   have hl3 := hl2.monoB (K' := fun a b => (a < gS.bo ∧ (K a b ∨ lazK g2.bo x0.laz a b ∨
-      lazK (g2.bo + 1) x1.laz a b)) ∨ lazK xc.th.there xc.laz a b) fun a bb _ e => by
+      lazK (g2.bo + 2) x1.laz a b)) ∨ lazK xc.th.there xc.laz a b) fun a bb _ e => by
     rcases e with ⟨-, e | e | e⟩ | e
     · exact Or.inl e
     · exact Or.inr (side (o1 := 0) (o2 := 0) (Or.inr (lazK_six0 e)))
@@ -197,7 +197,7 @@ theorem rawX_sixTail {c : Nomm} (xc' : FragX (S := S) c) (ihc : RawIHX S Map X c
       · exact absurd m nn
       · exact ⟨by omega, Or.inr (Or.inl (lazK_ent he' m'))⟩
   · simp only [jmp0] at e
-    have gn : HoonMap.get gS.blocks (g2.bo + 1) = some ⟨[], [], Termin.hop x1.th⟩ := by
+    have gn : HoonMap.get gS.blocks (g2.bo + 2) = some ⟨[], [], Termin.hop x1.th⟩ := by
       rw [hS.2.2.2.2.2.2]; exact sixGenL_get_n _ _ _ h.drop
     obtain ⟨e1, nk1⟩ := liveK_hop gn rfl rfl a1 e
     have nn : ¬ NMem x1.laz.sure.ned r := fun m => nk1 ⟨by omega, Or.inr (Or.inr (lazK_root m))⟩
@@ -237,7 +237,7 @@ theorem rawX_sixP {c a b : Nomm} (xc' : FragX (S := S) c) (xa : FragX (S := S) a
   have R2 := runX_keeps xa S1.drop (hg.mono R1.keeps.le) (by omega) h2
   have F2 := runX_frameP xa hn S1 (hj.mono b1) ha (by omega) h2
   have b2 := R2.keeps.bo
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := R2.size; have := R1.size; simp only [lazyMax]; omega
@@ -317,37 +317,37 @@ old `re`. -/
 theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} {g0 gF : Comp.Gen Map}
     {s0 s1 : Sure S} (h : SIP X (upRk g0.blocks) g0.bo g0) (hn : NB g0.re sur.ned) (hd : Distinct sur.ned)
     (hf : ∀ y, Defd g0.blocks y → ¬ NMem sur.ned y) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
-    (hF : forkSure sur th.there g0.bo (g0.bo + 1) { g0 with bo := g0.bo + 2 } = some ((s0, s1), gF)) :
+    (hF : forkSure sur th.there g0.bo (g0.bo + 2) { g0 with bo := g0.bo + 4 } = some ((s0, s1), gF)) :
     SIP X (upRk gF.blocks) gF.bo gF ∧ ∀ r, Defd gF.blocks r → r < g0.re := by
   obtain ⟨-, -, -, -, -, -, -, hreg, hle, hbo, hdrop, -, -, hb0, hb1, hb2, hold⟩ := forkSure_spec hF h.drop
   have oth := forkSure_other hF h.drop
-  have hnone : ∀ k, g0.bo + 3 ≤ k → HoonMap.get gF.blocks k = Option.none := fun k hk => by
+  have hnone : ∀ k, g0.bo + 6 ≤ k → HoonMap.get gF.blocks k = Option.none := fun k hk => by
     rw [oth k hk]; exact h.none (by omega)
   have cs : ∀ k b, HoonMap.get gF.blocks k = some b → (k < g0.bo ∧ HoonMap.get g0.blocks k = some b) ∨
-      (k = g0.bo ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g0.bo + 2⟩⟩) ∨
-      (k = g0.bo + 1 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g0.bo + 2⟩⟩) ∨
-      (k = g0.bo + 2 ∧ b = ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩) := by
+      (k = g0.bo ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g0.bo + 4⟩⟩) ∨
+      (k = g0.bo + 2 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g0.bo + 4⟩⟩) ∨
+      (k = g0.bo + 4 ∧ b = ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩) := by
     intro k b hb
     by_cases k0 : k < g0.bo
     · exact Or.inl ⟨k0, by rw [← hold k k0]; exact hb⟩
     by_cases e0 : k = g0.bo
     · subst e0; rw [hb0] at hb; exact Or.inr (Or.inl ⟨rfl, (Option.some.inj hb).symm⟩)
-    by_cases e1 : k = g0.bo + 1
+    by_cases e1 : k = g0.bo + 2
     · subst e1; rw [hb1] at hb; exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hb).symm⟩))
-    by_cases e2 : k = g0.bo + 2
+    by_cases e2 : k = g0.bo + 4
     · subst e2; rw [hb2] at hb; exact Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj hb).symm⟩))
     rw [hnone k (by omega)] at hb; cases hb
   have hlo := h.lob
-  have bF : gF.bo = g0.bo + 3 := hbo
+  have bF : gF.bo = g0.bo + 6 := hbo
   have rOld : ∀ k, k < g0.bo → upRk gF.blocks k = upRk g0.blocks k := fun k hk =>
     upRk_congr (by rw [hold k hk])
-  have r0 : upRk gF.blocks g0.bo = 3 * (g0.bo + 2) + 1 := by
-    unfold upRk; rw [hb0]; simp [show g0.bo < g0.bo + 2 by omega]
-  have r1 : upRk gF.blocks (g0.bo + 1) = 3 * (g0.bo + 2) + 1 := by
-    unfold upRk; rw [hb1]; simp [show g0.bo + 1 < g0.bo + 2 by omega]
-  have r2 : upRk gF.blocks (g0.bo + 2) = 3 * (g0.bo + 2) := by
-    unfold upRk; rw [hb2]; simp [jmp0, show ¬ (g0.bo + 2 < th.there) by omega]
-  have rHi : ∀ k, g0.bo + 3 ≤ k → upRk gF.blocks k = 3 * k := fun k hk => by unfold upRk; rw [hnone k hk]
+  have r0 : upRk gF.blocks g0.bo = 3 * (g0.bo + 4) + 1 := by
+    unfold upRk; rw [hb0]; simp [show g0.bo < g0.bo + 4 by omega]
+  have r1 : upRk gF.blocks (g0.bo + 2) = 3 * (g0.bo + 4) + 1 := by
+    unfold upRk; rw [hb1]; simp [show g0.bo + 2 < g0.bo + 4 by omega]
+  have r2 : upRk gF.blocks (g0.bo + 4) = 3 * (g0.bo + 4) := by
+    unfold upRk; rw [hb2]; simp [jmp0, show ¬ (g0.bo + 4 < th.there) by omega]
+  have rHi : ∀ k, g0.bo + 6 ≤ k → upRk gF.blocks k = 3 * k := fun k hk => by unfold upRk; rw [hnone k hk]
   have D : ∀ r, Defd gF.blocks r → r < g0.re := fun r d => by
     obtain ⟨k, bb, hb, m⟩ := defd_iff.mp d
     rcases cs k bb hb with ⟨-, hb'⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩
@@ -397,7 +397,7 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
     · simp [getJmps] at hj; subst hj; simp only [jmp0]; rw [r2, rOld _ h2]; have := h.rlo _ h2; omega
   · by_cases k0 : x < g0.bo
     · rw [rOld x k0]; have := h.rlo x k0; omega
-    · have : x = g0.bo ∨ x = g0.bo + 1 ∨ x = g0.bo + 2 := by omega
+    · have : x = g0.bo ∨ x = g0.bo + 2 ∨ x = g0.bo + 4 := by omega
       rcases this with rfl | rfl | rfl
       · rw [r0]; omega
       · rw [r1]; omega
@@ -435,19 +435,19 @@ theorem rawX_sixN {X : Map Blob → Prop} [XSix X] {c a b : Nomm} (xc' : FragX (
       ({ gF with id := gF.id + 1 } : Comp.Gen Map).bo { gF with id := gF.id + 1 } :=
     ⟨SF.drop, SF.bo1, SF.lab, SF.regs, SF.nd, SF.cr, SF.tr, SF.jr, SF.lob, SF.rk, SF.rlo, SF.x⟩
   have b0 := h.bo1
-  have bF : gF.bo = g0.bo + 3 := hbo
+  have bF : gF.bo = g0.bo + 6 := hbo
   have cl1 : Clean s1.ned := c1.clean hcl
   have cl0 : Clean s0.ned := c0.clean hcl
   -- the branch `b`
-  have gb : GoalIn gF.re (CGoal.next s1 (jmp0 (g0.bo + 1)) : CGoal S) :=
+  have gb : GoalIn gF.re (CGoal.next s1 (jmp0 (g0.bo + 2)) : CGoal S) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩
-  have jb : GJ gF.bo (CGoal.next s1 (jmp0 (g0.bo + 1)) : CGoal S) := ⟨by simp [jmp0], by simp [jmp0]; omega⟩
-  obtain ⟨SR, -, -, hiR, LR⟩ := ihb (CGoal.next s1 (jmp0 (g0.bo + 1))) (gF.id :: region) ({ gF with id := gF.id + 1 } : Comp.Gen Map) gR x1 K
+  have jb : GJ gF.bo (CGoal.next s1 (jmp0 (g0.bo + 2)) : CGoal S) := ⟨by simp [jmp0], by simp [jmp0]; omega⟩
+  obtain ⟨SR, -, -, hiR, LR⟩ := ihb (CGoal.next s1 (jmp0 (g0.bo + 2))) (gF.id :: region) ({ gF with id := gF.id + 1 } : Comp.Gen Map) gR x1 K
     (hK.mono (show g0.bo ≤ gF.bo by omega)) SF' gb d1 jb rfl
     (fun r d m => by have := dF r d; have := (hreg r (Or.inr m)).1; omega) (by omega) cl1 hR
-  have Rb := runX_keeps xb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) SF'.drop gb (by omega) hR
+  have Rb := runX_keeps xb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) SF'.drop gb (by omega) hR
   have Fb := runX_frameN xb SF' jb rfl d1 gb.1 cl1 (by omega) hR
-  have Ftb := runX_foot xb (goal := CGoal.next s1 (jmp0 (g0.bo + 1))) SF'.drop gb d1 (by omega) hR
+  have Ftb := runX_foot xb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) SF'.drop gb d1 (by omega) hR
   have lR : gF.re ≤ gR.re := Rb.keeps.le
   have bR : gF.bo ≤ gR.bo := Rb.keeps.bo
   -- the branch `a`
@@ -469,7 +469,7 @@ theorem rawX_sixN {X : Map Blob → Prop} [XSix X] {c a b : Nomm} (xc' : FragX (
   obtain ⟨ey, en, a0, a1, el, hsb⟩ := sect_spec SQ.drop (Ra.cnd.trans cR) hS
   subst ey en el
   have bQ : gR.bo ≤ gQ.bo := Ra.keeps.bo
-  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) = false := by
+  have hbig : lazyBig (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 2, x1.laz))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
     have := Ra.size; have := Rb.size; simp only [lazyMax]; omega

@@ -115,9 +115,9 @@ theorem lazyBig_entries {l : Lazy S} (h : 1 + (entries l).length ≤ lazyMax) : 
 /-- The two lazy blocks of a `%6` and the state after them. -/
 def sixGenL (g2 : Gen Map) (th0 th1 : Jmp) (region : List Nat) : Gen Map :=
   (((g2.emitted ⟨[], [], Termin.hop th0⟩).emitted ⟨[], [], Termin.hop th1⟩).tagged g2.bo region).tagged
-    (g2.bo + 1) region
+    (g2.bo + 2) region
 
-@[simp] theorem sixGenL_bo (g2 : Gen Map) th0 th1 region : (sixGenL g2 th0 th1 region).bo = g2.bo + 2 := by
+@[simp] theorem sixGenL_bo (g2 : Gen Map) th0 th1 region : (sixGenL g2 th0 th1 region).bo = g2.bo + 4 := by
   simp [sixGenL, emitted_bo]
 @[simp] theorem sixGenL_re (g2 : Gen Map) th0 th1 region : (sixGenL g2 th0 th1 region).re = g2.re := by
   simp [sixGenL, emitted_re]
@@ -149,11 +149,11 @@ theorem runL_six_doneL {c a b : Nomm} (hc : ∀ z o, Frag c (CGoal.pick z o : CG
       runL b (CGoalL.done : CGoalL S) region g0 = some (x1, g1) ∧
       runL a (CGoalL.done : CGoalL S) region g1 = some (x0, g2) ∧
       x0.th.args = [] ∧ x1.th.args = [] ∧
-      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (sixGenL g2 x0.th x1.th region) = some (nc, g3) ∧
-      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false →
+      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2))) (sixGenL g2 x0.th x1.th region) = some (nc, g3) ∧
+      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] []) = false →
         addOps g3.bo [] (g3.emitted ⟨[], [], Termin.hop nc.th⟩) = some ((), g4) ∧
         nex = ⟨mk ⟨nc.laz.ned, HoonSet.uni nc.laz.lok HoonSet.empty⟩
-          [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] [], jmp0 g3.bo⟩) := by
+          [((g2.bo, x0.laz), (g2.bo + 2, x1.laz))] [], jmp0 g3.bo⟩) := by
   simp only [runL] at h
   obtain ⟨x1, g1, h1, h⟩ := bind_some h
   obtain ⟨x0, g2, h2, h⟩ := bind_some h

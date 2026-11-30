@@ -212,14 +212,14 @@ theorem mem_flatten : ∀ (n : Need) (x : Nat), x ∈ flattenNeed n ↔ NMem n x
 /-- **`+fork-sure` with three fresh labels**: `o0` and `o1` taken before,
 the join at the next label. -/
 theorem forkSure_spec {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
+    (h : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g')) (hd : g.drop = false) :
     s0.lok = sur.lok ∧ s1.lok = sur.lok ∧ NCopy sur.ned s0.ned ∧ NCopy sur.ned s1.ned ∧
     Distinct s0.ned ∧ Distinct s1.ned ∧ (∀ x, NMem s0.ned x → ¬ NMem s1.ned x) ∧
     (∀ x, NMem s0.ned x ∨ NMem s1.ned x → g.re ≤ x ∧ x < g'.re) ∧
-    g.re ≤ g'.re ∧ g'.bo = g.bo + 3 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧ g'.id = g.id ∧
-    HoonMap.get g'.blocks g.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g.bo + 2⟩⟩ ∧
-    HoonMap.get g'.blocks (g.bo + 1) = some ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g.bo + 2⟩⟩ ∧
-    HoonMap.get g'.blocks (g.bo + 2) = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ ∧
+    g.re ≤ g'.re ∧ g'.bo = g.bo + 6 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧ g'.id = g.id ∧
+    HoonMap.get g'.blocks g.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g.bo + 4⟩⟩ ∧
+    HoonMap.get g'.blocks (g.bo + 2) = some ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g.bo + 4⟩⟩ ∧
+    HoonMap.get g'.blocks (g.bo + 4) = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ ∧
     ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   unfold forkSure at h
   obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
@@ -238,7 +238,7 @@ theorem forkSure_spec {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
   · simp [HoonMap.get_put]
   · simp [HoonMap.get_put]
   · simp [HoonMap.get_put]
-  · simp [HoonMap.get_put, show k' ≠ g.bo + 1 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 2 by omega]
+  · simp [HoonMap.get_put, show k' ≠ g.bo + 2 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 4 by omega]
 
 /-! ## The join -/
 

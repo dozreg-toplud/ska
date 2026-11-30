@@ -289,13 +289,13 @@ theorem call_tagCS {env : CallEnv} {sup : Option Nomm} {q : Nomm} {b : Bell} {bN
   rw [copyL_th hc]; rfl
 
 /-- **`S4 = [spot [0 13]]` under `%next (ofSure d) th`**: one entry, its
-label the block after the epilogue (`g0.bo + 1`). -/
+label the block after the epilogue (`g0.bo + 2`). -/
 theorem spotS4_bond {env : CallEnv} (k4 : Noun) {sup : Option Nomm} {d : Sure S} {th : Jmp} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S}
     (hA : HoonSet.small d.lok = true ∧ snd (Nomm.n0 13) (needToOrd d.ned) = true) (d0 : g0.drop = false)
     (hr : runLCH (S := S) (Map := Map) env snd true sup (spotS4 k4) (CGoalL.next (ofSure d) th) region g0 =
       some (nex, g1)) :
-    ∀ e ∈ nex.laz.bond, e.1 = g0.bo + 1 := by
+    ∀ e ∈ nex.laz.bond, e.1 = g0.bo + 2 := by
   obtain ⟨nq, gc, nh, gh, h3, hqa, h6, h7⟩ := runLCH_n11d_kept_sur spot_dynamic hA hr
   obtain ⟨rfl, -⟩ := runLCH_n0_ax (by decide) (entries_ofSure _) h3
   have dc : (genN g0 tagSpot (C (A 0) (A 13)) th).drop = false := d0
