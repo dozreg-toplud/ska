@@ -9,8 +9,11 @@ Proved here: `rendRestTonFree` (`RendRestTonFree`) and `evalMookSame`
 return of the cord alone (`skipMsgTonFree_of`), the tone half being
 `skip_msg_ton`.
 
-Open: `SkipMsgReturns` (the cord of `+skip` returns: `+sub`, `+scow %ud`
-through the `co` core, `+crip` through `+rap`) and `SoftTankUnit`.
+`SkipMsgReturns` from `ScowUdTape` (`skipMsgReturns_of`, by `skip_msg_some`):
+`+sub`, the interpolation loop and `+crip` return.
+
+Open: `ScowUdTape` (`+scow %ud` of layer 4 returns a tape on every atom,
+through the `co` core) and `SoftTankUnit`.
 -/
 
 namespace Formalization
@@ -32,6 +35,20 @@ def SkipMsgReturns : Prop := ∀ yel, 1024 < yel → (skipN yel).isSome
 /-- Leaf F3 from the return of the cord. -/
 theorem skipMsgTonFree_of (h : SkipMsgReturns) : SkipMsgTonFree :=
   fun yel ton hy => ⟨skip_msg_ton layer4 ton (A 0) yel, h yel hy⟩
+
+/-- **The open half of leaf F3**: `+scow %ud` of the pill returns a tape on
+every atom. -/
+def ScowUdTape : Prop :=
+  ∀ m : Nat, ∃ l, nock (C scow.battery (C (C (A 0x6475) (A m)) layer4)) scow.battery = some (tape l)
+
+theorem crip_at : slot? armtab.«s13/crip».cax layer4 = some armtab.«s13/crip».arm := by kernel_rfl
+
+theorem rap_at : slot? armtab.«s15/rap».cax layer2 = some armtab.«s15/rap».arm := by kernel_rfl
+
+theorem skipMsgReturns_of (h : ScowUdTape) : SkipMsgReturns := by
+  obtain ⟨_, hsub, _⟩ := Hoon.arith_layer1
+  exact fun yel hy => skip_msg_some layer4 layer2 layer1 (A 0) crip_at scow.arm_at mook.layer2.arm_at
+    layer2_layer1 hsub rap_at mugNeeds_layer2.2.2.2 h yel hy
 
 end Glue
 end SkaModel
