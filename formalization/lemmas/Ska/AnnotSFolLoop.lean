@@ -497,7 +497,9 @@ theorem rgoodK_op11d (IH : GoRGood lib code bus W go) (IHK : GoRGoodK lib code b
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      exact ⟨AnnotK.mean Kh.annot Kf.annot, fun d he hW' => Kf.detK d he hW',
+      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
+      exact ⟨AnnotK.mean Kh.annot Kf.annot
+        ((IHK _ _ _ _ _ _ _ _ hco (hW.of_le (hM _ _ _ _ _ _ _ _ hf1))).annot.toAnnot.n2_code hn), fun d he hW' => Kf.detK d he hW',
         fun hs P => Kf.safK (hsaf hs) P, fun hv hpv => Or.inr (Kf.kc hv hpv)⟩
 
 /-! ## A hint whose tag is a cell, analysed as under `%$` -/

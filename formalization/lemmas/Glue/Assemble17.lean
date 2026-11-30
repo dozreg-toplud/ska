@@ -23,12 +23,16 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   (`RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
   (`Route14.jetRoot`, `Route14.jetsPoke`, and `Route14.fastPoke`, from which `fastSub_of` gives
   `FastSub`), `good9`, and the record's `optRing` (H), `ring` (K);
-* the bake leaf: `PokeBakeOK` (two facts about each poke's datums, `BakeEnvOK`: `calls` and
-  `tp`, F; the variants' `VarsTidy` is `InvB.varsTidy`), from which `bakeDrops_of_ok` (`BakeTotal.lean`) proves the strict measure
-  `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the model's worklist `bakeLoop`, which
-  has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and P's `BakeLinkAt` run it
-  (see LEDGER section 10);
-* `HaltLeaves16` at `I17`: `cg` (`CgHalts`, no width: F's `passLoop_returns_wc`), `root`;
+* the bake leaf NO LONGER A HYPOTHESIS: `PokeBakeOK` (two facts about each poke's datums,
+  `BakeEnvOK`: `calls` and `tp`) is F's `pokeBakeOK` (`poke_calls`, `poke_bakeTP`; the
+  variants' `VarsTidy` is Q's `InvB.varsTidy`), from which `bakeDrops_of_ok` (`BakeTotal.lean`)
+  proves the strict measure `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the model's
+  worklist `bakeLoop`, which has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and
+  P's `BakeLinkAt` run it (see LEDGER section 10);
+* `HaltLeaves16` at `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
+  (`RegFastRet RegsGood`: the gate returns; that it keeps `RegsGood` is `regFast_keeps`, from P's
+  `idxSets`), and `root`; the registrations' `RegsGood (regOfP st.jets)` at `I17` is P's
+  `PGood7.regsOK` (`regsGood_of_ok`), so no longer a leaf;
 * the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`
   (`Glue/LibPillFormat.lean`; its last leaf `SoftTankUnit` by `Hoon.soft_tank`).
 
@@ -70,21 +74,21 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I17)
-    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) :
+    (hH : HaltLeaves16 Ar D I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
   gap_of_leaves Ar D hR hP.model (reachOn17 hR hP) invStart17 (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hC
-    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (bake16_of_drops (bakeDrops_of_ok hB)) formatLeaves13
+    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK)
+    (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
+    formatLeaves13
 
 /-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I17)
-    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) : Ska.Full :=
-  Assembly.full_of (gap17 Ar D hR hP hC hS hK hH hB) Assembly.cueLink
+    (hH : HaltLeaves16 Ar D I17) : Ska.Full :=
+  Assembly.full_of (gap17 Ar D hR hP hC hS hK hH) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
 contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15` at it). -/
@@ -92,11 +96,10 @@ theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) true)
-    (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX) (hH : HaltLeaves16 Ar D env I17)
-    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) :
+    (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX) (hH : HaltLeaves16 Ar D I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
-  gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH hB
+  gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
 
 end Glue
 end SkaModel

@@ -246,8 +246,9 @@ structure ClassLeaves13 (S : Type) [Comp.HoonSet S] (lib : Lib) (FM : MonoClass)
 structure HaltLeaves13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
     (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool) (fold frozen : Bool) (bf : BEnv FinMap → Nat)
     (regOf : Noun → Noun) : Prop where
-  /-- F: the call graph's pass loop ends. -/
-  cg : CgHalts (M := FinMap) libP env regOf
+  /-- F: the call graph's pass loop ends (at every jets noun: false, `tools/hoon/cgfalse.hoon`;
+  `gap17` asks it at the reached states only, `HaltLeaves16`). -/
+  cg : CgHalts (M := FinMap) libP env regOf (fun _ => True)
   /-- no owner: the worklist of `+bake-graph` ends within `bf`. -/
   bake : BakeEnds libP env jet fold frozen (anaFuel env regOf) bf regOf
   /-- no owner: the root bell has a whole-subject form. -/
@@ -307,7 +308,7 @@ theorem gap13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : Com
           hR.optimize hR.sccOf hR.compileUnary (fuelOK_anaFuel env regOf) hR.regs hP.spLeaves hP.gate
           hP.jetsOfGood hP.jetsOfCole hP.unaryKeeps hP.cacheKeeps hP.sccsIs hP.otherKeeps) hP.other
       contract := hG.1
-      halting := halting_of_cgMP Ar hCH hR.skaPoke hH.cg hH.bake hH.root flagsOf
+      halting := halting_of_cgMP Ar hCH hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam

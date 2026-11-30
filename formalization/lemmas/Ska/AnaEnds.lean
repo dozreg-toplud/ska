@@ -134,8 +134,11 @@ one formula were on the stack (the three pokes of `he2.hoon`, exactly
 
 ## 3. The pieces
 
-* `CgHalts`: `+ska-callgraph` returns at some fuel.  Not proved.  It holds
-  when items 1, 2, 3 and 5 of section 1 hold and nothing crashes.
+* `CgHalts`: `+ska-callgraph` returns at some fuel, at a jets noun `j` with
+  `JG j`.  Proved at `JG := RG ∘ regOf` (`cgHalts_of_rg`, `PokeLeavesF.lean`,
+  from `KruskalBT` and `FastOK env RG`).  It is false with no condition on
+  `j` (`tools/hoon/cgfalse.hoon`: registrations that are not maps crash
+  `+register-fast`), so a poke asks `JG` of the jets noun of its state.
 * `GraphClosed`: the graph it returns holds the root and is closed under
   callees.  Proved (`graphClosed`), by the argument of `+cull` (a popped
   component calls no frame below it, a culled member is called only by
@@ -306,9 +309,10 @@ open Ana Bake
 variable {M : Type → Type → Type} [Treap M] {J R : Type}
 
 /-- **`+ska-callgraph` returns at some fuel** on every root identity of a
-poke from a state with `InvB` whose memo has no callees.  Not proved. -/
-def CgHalts (lib : Lib) (env : Env R) (regOf : J → R) : Prop :=
-  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo →
+poke from a state with `InvB` whose memo has no callees, at a jets noun in
+`JG`.  Proved at `JG := RG ∘ regOf`: `cgHalts_of_rg` (`PokeLeavesF.lean`). -/
+def CgHalts (lib : Lib) (env : Env R) (regOf : J → R) (JG : J → Prop) : Prop :=
+  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo → JG j →
     ∃ n g reg', skaCallgraph env n (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (g, reg')
 
 /-- **The final graph holds the root and is closed under callees.**  Proved:
@@ -319,14 +323,15 @@ def GraphClosed (lib : Lib) (env : Env R) (regOf : J → R) : Prop :=
     Treap.get g (Sock.mk Cape.yes s, f) ≠ none ∧
     ∀ i d, Treap.get g i = some d → ∀ c ∈ calleeIds d, Treap.get g c ≠ none
 
-/-- **The analysis part of `+ska-poke` returns at some fuel.** -/
-def AnaHalts (lib : Lib) (env : Env R) (regOf : J → R) : Prop :=
-  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo →
+/-- **The analysis part of `+ska-poke` returns at some fuel**, at a jets noun in `JG`. -/
+def AnaHalts (lib : Lib) (env : Env R) (regOf : J → R) (JG : J → Prop) : Prop :=
+  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo → JG j →
     ∃ n r, skaPoke env n (Sock.mk Cape.yes s, f) L.memo (regOf j) = some r
 
-/-- `AnaEnds` with the memo's lack of callees as a hypothesis. -/
-def AnaEndsN (lib : Lib) (env : Env R) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
-  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo →
+/-- `AnaEnds` with the memo's lack of callees and `JG` of the jets noun as hypotheses. -/
+def AnaEndsN (lib : Lib) (env : Env R) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R)
+    (JG : J → Prop) : Prop :=
+  ∀ s f (L : LongB M) j, InvB lib L → MemoNoCallees L.memo → JG j →
     ∃ r, skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some r
 
 theorem inCallees_of_calleeIds {d : FDatum M} {c : Ident} (h : c ∈ calleeIds d) : InCallees d.callees c := by
@@ -341,17 +346,17 @@ normal products) and `MemoNoCallees`, the final graph holds the root and is
 closed under callees (`skaCallgraph_closed`, `GraphClose.lean`). -/
 theorem graphClosed (lib : Lib) (env : Env R) (regOf : J → R) : GraphClosed (M := M) lib env regOf := by
   intro s f L j n g reg' hI hm h
-  obtain ⟨code, hp⟩ := hI.ghost
+  obtain ⟨code, hp, -⟩ := hI.ghost
   obtain ⟨hr, hc⟩ := skaCallgraph_closed env L.memo hp.wf hp.memoNorm hm (wf_root s) (normSock_yes s)
     (fun e => Sock.noConfusion e) h
   exact ⟨hr, fun i d hd c hcm => hc i d hd c (inCallees_of_calleeIds hcm)⟩
 
 /-- **`AnaHalts` from the two pieces.** -/
-theorem anaHalts_of {lib : Lib} {env : Env R} {regOf : J → R}
-    (hc : CgHalts (M := M) lib env regOf) (hg : GraphClosed (M := M) lib env regOf) :
-    AnaHalts (M := M) lib env regOf := by
-  intro s f L j hI hm
-  obtain ⟨n, g, reg', h1⟩ := hc s f L j hI hm
+theorem anaHalts_of {lib : Lib} {env : Env R} {regOf : J → R} {JG : J → Prop}
+    (hc : CgHalts (M := M) lib env regOf JG) (hg : GraphClosed (M := M) lib env regOf) :
+    AnaHalts (M := M) lib env regOf JG := by
+  intro s f L j hI hm hj
+  obtain ⟨n, g, reg', h1⟩ := hc s f L j hI hm hj
   obtain ⟨hr, hcl⟩ := hg s f L j n g reg' hI hm h1
   obtain ⟨pruned, h2⟩ := pruneCallgraph_ends hr hcl
   have hroot := (pruneCallgraph_spec h2).2.1
@@ -364,8 +369,8 @@ theorem anaHalts_of {lib : Lib} {env : Env R} {regOf : J → R}
   simp only [skaPoke, h1', h2', hrd, Option.bind_some, Option.map_some]
 
 /-- **`AnaHalts` from `CgHalts` alone.** -/
-theorem anaHalts_of_cgHalts {lib : Lib} {env : Env R} {regOf : J → R}
-    (hc : CgHalts (M := M) lib env regOf) : AnaHalts (M := M) lib env regOf :=
+theorem anaHalts_of_cgHalts {lib : Lib} {env : Env R} {regOf : J → R} {JG : J → Prop}
+    (hc : CgHalts (M := M) lib env regOf JG) : AnaHalts (M := M) lib env regOf JG :=
   anaHalts_of hc (graphClosed lib env regOf)
 
 /-- A fuel at which the analysis returns, when there is one. -/
@@ -375,28 +380,30 @@ noncomputable def anaFuel (env : Env R) (regOf : J → R) (s f : Noun) (L : Long
     Classical.choose h else 0
 
 /-- **The analysis returns at `anaFuel`.** -/
-theorem anaEndsN_of_halts {lib : Lib} {env : Env R} {regOf : J → R} (h : AnaHalts (M := M) lib env regOf) :
-    AnaEndsN (M := M) lib env (anaFuel env regOf) regOf := by
-  intro s f L j hI hm
-  have hx := h s f L j hI hm
+theorem anaEndsN_of_halts {lib : Lib} {env : Env R} {regOf : J → R} {JG : J → Prop}
+    (h : AnaHalts (M := M) lib env regOf JG) : AnaEndsN (M := M) lib env (anaFuel env regOf) regOf JG := by
+  intro s f L j hI hm hj
+  have hx := h s f L j hI hm hj
   unfold anaFuel
   rw [dif_pos hx]
   exact Classical.choose_spec hx
 
 /-- **More fuel does no harm.** -/
-theorem anaEndsN_mono {lib : Lib} {env : Env R} {regOf : J → R} {fuel fuel' : Noun → Noun → LongB M → J → Nat}
-    (h : AnaEndsN lib env fuel regOf) (hle : ∀ s f L j, fuel s f L j ≤ fuel' s f L j) :
-    AnaEndsN lib env fuel' regOf := by
-  intro s f L j hI hm
-  obtain ⟨r, hr⟩ := h s f L j hI hm
+theorem anaEndsN_mono {lib : Lib} {env : Env R} {regOf : J → R} {JG : J → Prop}
+    {fuel fuel' : Noun → Noun → LongB M → J → Nat}
+    (h : AnaEndsN lib env fuel regOf JG) (hle : ∀ s f L j, fuel s f L j ≤ fuel' s f L j) :
+    AnaEndsN lib env fuel' regOf JG := by
+  intro s f L j hI hm hj
+  obtain ⟨r, hr⟩ := h s f L j hI hm hj
   exact ⟨r, skaPoke_fuel_le env (hle s f L j) _ _ _ _ hr⟩
 
 /-- **`AnaEnds` of `PokeHalt.lean`** from `AnaEndsN`, for an invariant
-under which the memo has no callees. -/
-theorem anaEnds_of_N {lib : Lib} {env : Env R} {regOf : J → R} {fuel : Noun → Noun → LongB M → J → Nat}
-    (h : AnaEndsN lib env fuel regOf) (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo) :
-    AnaEnds lib env fuel regOf :=
-  fun s f L j hI => h s f L j hI (hm L hI)
+under which the memo has no callees, when every jets noun is in `JG`. -/
+theorem anaEnds_of_N {lib : Lib} {env : Env R} {regOf : J → R} {JG : J → Prop}
+    {fuel : Noun → Noun → LongB M → J → Nat}
+    (h : AnaEndsN lib env fuel regOf JG) (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo)
+    (hj : ∀ j, JG j) : AnaEnds lib env fuel regOf :=
+  fun s f L j hI => h s f L j hI (hm L hI) (hj j)
 
 end PokeM
 

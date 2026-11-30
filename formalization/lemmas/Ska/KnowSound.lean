@@ -278,7 +278,7 @@ theorem annot_safe_total {lib : Lib} {code : Bell → Option Nomm} :
     obtain ⟨c, h1⟩ := ih1 hs.1.2 x gul hx
     obtain ⟨y, h2⟩ := ih2 hs.2 x gul hx
     exact ⟨y, mink_ctag_iff.mpr (mink_mk_n11d _ h1 h2)⟩
-  | mean _ _ ih1 ih2 =>
+  | mean _ _ _ ih1 ih2 =>
     intro hs x gul hx
     simp only [safeNomm, Bool.and_eq_true] at hs
     obtain ⟨c, h1⟩ := ih1 hs.1 x gul hx
@@ -1104,7 +1104,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       intro x hx gul t m y hm
       obtain ⟨m', t', hm'⟩ := hsem x hx gul t m y hm
       exact K2.2 x hx gul t' m' y hm'
-  | mean hA1 hA2 ih1 ih2 =>
+  | mean hA1 hA2 _hmb ih1 ih2 =>
     rename_i P h0 f0 p q b k
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -1113,7 +1113,8 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
       (List.suffix_cons _ _).trans ((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf)
     have K1 := ih1 sub st pp hp hp2 Q hQ
     have K2 := ih2 sub _ qq hq hsuf Q hQ
-    refine ⟨Annot.mean K1.1 K2.1, ?_⟩
+    refine ⟨Annot.mean K1.1 K2.1
+      (hres b _ v (((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf).subset List.mem_cons_self) hv).2.1, ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp only [nommStep] at hm'

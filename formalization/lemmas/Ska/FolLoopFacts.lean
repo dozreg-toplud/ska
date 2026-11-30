@@ -56,7 +56,7 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n11s _ ih => intro Q hQ; exact Annot.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact Annot.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact Annot.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ ih1 ih2 => intro Q hQ; exact Annot.mean (ih1 hQ) (ih2 hQ)
+  | mean _ _ hb ih1 ih2 => intro Q hQ; exact Annot.mean (ih1 hQ) (ih2 hQ) hb
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Annot.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact Annot.bare hb
   | memo hh _ ih =>

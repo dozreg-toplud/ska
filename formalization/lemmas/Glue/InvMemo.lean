@@ -133,12 +133,12 @@ theorem gap_of_compM {lib : Lib} {ref : Ref M Map J H} {env : Env R}
 /-- `anaArm_some` with `AnaEndsN` and the memo's lack of callees. -/
 theorem anaArm_someN {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R}
-    (jetsOf : J → R → J) (newOf : R → Noun)
-    (ha : AnaEndsN lib env fuel regOf) (hb : BakeEnds lib env jet fold frozen fuel bf regOf)
+    {JG : J → Prop} (jetsOf : J → R → J) (newOf : R → Noun)
+    (ha : AnaEndsN lib env fuel regOf JG) (hb : BakeEnds lib env jet fold frozen fuel bf regOf)
     (hf : FinalEnds lib env jet fold frozen fuel regOf) {s f : Noun} {L : LongB M} {j : J} (hot : H)
-    (hI : InvB lib L) (hm : MemoNoCallees L.memo) :
+    (hI : InvB lib L) (hm : MemoNoCallees L.memo) (hj : JG j) :
     ∃ r, anaArm env jet fold frozen fuel bf regOf jetsOf newOf s f L j hot = some r := by
-  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := ha s f L j hI hm
+  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := ha s f L j hI hm hj
   obtain ⟨stb, h2⟩ := hb s f L j hot pr dats memo' rd reg' hI h1
   obtain ⟨out, h3⟩ := hf s f L j hot pr dats memo' rd reg' hI h1 _ stb h2
   simp only [anaEnv] at h2 h3
@@ -150,15 +150,16 @@ theorem anaArm_someN {lib : Lib} {env : Env R} {jet : H → J → (Bell → Opti
 `AnaEndsN` at the memo the invariant carries). -/
 theorem fullAnswers_of_cgM {lib : Lib} {ref : Ref M Map J H} {env : Env R}
     {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {bf : BEnv M → Nat}
-    {regOf : J → R} {jetsOf : J → R → J} {newOf : R → Noun}
+    {regOf : J → R} {jetsOf : J → R → J} {newOf : R → Noun} {JG : J → Prop}
     (hC : CompHyp A lib ref)
     (hA : A.skaPoke = anaArm env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := M) lib env regOf)
+    (hcg : CgHalts (M := M) lib env regOf JG) (hJ : ∀ st : CSt M Map J H CR, InvSM lib ref st → JG st.jets)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) :
     FullAnswers (pokeS A) (InvSM lib ref) := by
   intro st s f1 f2 hI
   obtain ⟨r, hk⟩ := anaArm_someN jetsOf newOf (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hb
-    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1 hI.2 (s := s) (f := C f1 f2) (j := st.jets)
+    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1 hI.2 (hJ st hI) (s := s) (f := C f1 f2)
+    (j := st.jets)
   rw [← hA] at hk
   have hAna := anaHyp_of_arm A (lib := lib) hA
   obtain ⟨hB, -, -⟩ := hAna.ana s (C f1 f2) st.long st.jets st.hot r hk hI.1.1

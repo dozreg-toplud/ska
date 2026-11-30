@@ -22,11 +22,20 @@ from the base `S = [battery [[clue prod reg] ana]]` (shape `sub []`), with:
    axis `1123630016355293` of the gate's battery) and `sock-loop` (`rfL2`, at
    axis `4602388546991284221`): on a core of the shape that the gate builds
    for the loop (`rfPre1`, `rfPre2`, with `gen` as `[%.n reg]`, that is
-   `[1 reg]`, at its axis), every run returns `[0 *]` or `[1 *]`.
+   `[1 reg]`, at its axis), every run returns `[0 reg]`, `[1 reg]`, or
+   `[0 x]`, `[1 x]` with `x` a return of `+register-template` (`pr 0`);
+4. one ASSUMED summary (`rfRtSumm`, F6 2026-11-30): a call of the battery of
+   `+register-template` (`rfRtBat`; the run follows the arm `rfRtArm` that
+   builds the gate) on the sample `[[* *] * * reg]` with `reg` the base's
+   registrations returns `pr 0`, a noun with the property `P 0` of the
+   caller's choice; the caller proves it (`SummHolds`).
 
-The kernel checks the two summaries (`rf_summ_ok`) and the run of the gate
-(`rf_main_ok`: 287 shapes, each `[0 *]` or `[1 *]`), and `absNockS_sound`
-turns them into `registerFastShape`.  With it `RegisterFastIs` holds for
+The kernel checks the two loop summaries (`rf_summ_ok`) and the run of the
+gate (`rf_main_ok`), and `absNockS_sound` turns them into `registerFast_out`:
+every return of the gate is `[miss reg]` or `[miss x]` with `P 0 x`, for
+every `P` whose `0` holds of the returns of `+register-template` there.  At
+`P := True` it is `registerFastShape`; at `P 0 := RegsGood` it gives
+`regFast_keeps` (`RegisterFastOK.lean`).  With it `RegisterFastIs` holds for
 every `Env Noun` whose `registerFast` is the pill's decoded run
 (`registerFastIs_pill`), and the analysis part of `+ska-poke` is linked with
 no hypothesis on `+register-fast` (`ska_poke_ana_iff_pill`).
@@ -50,8 +59,18 @@ def rfSameF : Noun := C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 0) (A 6))) (C
 /-- The battery of the gate `print-ska`. -/
 def rfPsBat : Noun := C (A 9) (C (A 97710) (C (A 0) (A 255)))
 
+/-- The battery of a gate formula `[8 [1 sam] [1 bat] 0 1]` (how `|=` compiles). -/
+def gateBat : Noun → Noun
+  | .cell (.atom 8) (.cell _ (.cell (.cell (.atom 1) b) _)) => b
+  | _ => .atom 0
+
+/-- The arm `+register-template` of `ana` (it builds the gate), and the
+battery of that gate. -/
+def rfRtArm : Noun := armtab.«s8/register-template».arm
+def rfRtBat : Noun := gateBat rfRtArm
+
 /-- The formulas whose calls the run follows. -/
-def rfFol (g : Noun) : Bool := g == C (A 0) (A 6) || g == rfSameF || g == rfPsBat
+def rfFol (g : Noun) : Bool := g == C (A 0) (A 6) || g == rfSameF || g == rfPsBat || g == rfRtArm
 
 /-- The batteries of `past-loop` and `sock-loop`. -/
 def rfL1 : Noun := (slot? 1123630016355293 register_fast.battery).getD (A 0)
@@ -71,18 +90,43 @@ def rfPre1 : Ab :=
 `past-loop`. -/
 def rfPre2 : Ab := .cell (.lit rfL2) (.cell .unk (.cell (.cell .unk .unk) rfPre1))
 
-/-- What every run of the gate and of the two loops returns. -/
-def rfPost : List Ab := [.cell (.lit (A 0)) .unk, .cell (.lit (A 1)) .unk]
+/-- The path of `reg` in the base `[battery [[clue prod reg] ana]]`. -/
+def rfReg : List Bool := [true, false, true, true]
 
-def rfSm : List Summ := [⟨rfPre1, .lit rfL1, rfPost⟩, ⟨rfPre2, .lit rfL2, rfPost⟩]
+/-- What every run of the gate and of the two loops returns: `[miss reg]`, or
+`[miss x]` with `x` a return of `+register-template` (`pr 0`). -/
+def rfPost : List Ab :=
+  [.cell (.lit (A 0)) (.sub rfReg), .cell (.lit (A 1)) (.sub rfReg),
+    .cell (.lit (A 0)) (.pr 0), .cell (.lit (A 1)) (.pr 0)]
+
+/-- The core of a call of `+register-template`: its battery, the sample
+`[pax tem clue reg]` with a cell `pax` and the base's `reg`, and `ana`. -/
+def rfRtPre : Ab :=
+  .cell (.lit rfRtBat) (.cell (.cell (.cell .unk .unk) (.cell .unk (.cell .unk (.sub rfReg)))) (.sub [true, true]))
+
+/-- **The assumed entry**: such a call returns a noun with `P 0`. -/
+def rfRtSumm : Summ := ⟨rfRtPre, .lit rfRtBat, [.pr 0]⟩
+
+/-- The checked entries, one for each loop. -/
+def rfLoops : List Summ := [⟨rfPre1, .lit rfL1, rfPost⟩, ⟨rfPre2, .lit rfL2, rfPost⟩]
+
+def rfSm : List Summ := rfLoops ++ [rfRtSumm]
 
 def rfOK (r : Ab) : Bool := rfPost.any fun p => le r p
 
-theorem rf_summ_ok : rfSm.all (summOK rfK rfFol rfSm 1000) = true := by kernel_rfl
+theorem rf_summ_ok : rfLoops.all (summOK rfK rfFol rfSm 1000) = true := by kernel_rfl
 
 theorem rf_main_ok :
     (absNockS rfK rfFol rfSm 1000 (.sub []) register_fast.battery).all rfOK = true := by
   kernel_rfl
+
+/-- The summaries hold where the assumed one does. -/
+theorem rf_summs {P : Nat → Noun → Prop} {S : Noun} (hrt : SummHolds P S rfRtSumm) :
+    SummsOK P S rfK rfFol rfSm 1000 := by
+  intro e he
+  rcases List.mem_append.1 he with h | h
+  · exact Or.inl (List.all_eq_true.1 rf_summ_ok e h)
+  · rw [List.mem_singleton.1 h]; exact Or.inr hrt
 
 theorem rfK_ok (s : Noun) : KOK (C register_fast.battery (C s ana)) rfK := by
   intro q n hq
@@ -90,24 +134,35 @@ theorem rfK_ok (s : Noun) : KOK (C register_fast.battery (C s ana)) rfK := by
   | false :: rest, hq => simpa [rfK, slotAtPath] using hq
   | true :: true :: rest, hq => simpa [rfK, slotAtPath] using hq
 
-/-- **`RegisterFastShape`**: every return of the pill's `+register-fast` is
-`[miss regs]` with a flag `miss`. -/
-theorem registerFastShape : RegisterFastShape := by
-  intro h f r x hx
+/-- **Every return of the pill's `+register-fast` is `[miss reg]` or
+`[miss x]` with `P 0 x`**, where every return of `+register-template` on
+`reg` at a cell path has `P 0` (`hrt`). -/
+theorem registerFast_out {P : Nat → Noun → Prop} {h f : Sock} {r x : Noun}
+    (hrt : SummHolds P (C register_fast.battery (C (C h.toNoun (C f.toNoun r)) ana)) rfRtSumm)
+    (hx : regFastRun h f r = some x) :
+    ∃ b : Bool, x = C (flag b) r ∨ ∃ y, x = C (flag b) y ∧ P 0 y := by
   have he := nock_eq_some_iff.1 hx
-  obtain ⟨s, hs, gs⟩ := absNockS_sound (rfK_ok (C h.toNoun (C f.toNoun r))) rf_summ_ok he 1000 (.sub [])
+  obtain ⟨s, hs, gs⟩ := absNockS_sound (rfK_ok (C h.toNoun (C f.toNoun r))) (rf_summs hrt) he 1000 (.sub [])
     (by simp [Ab.Gam, slotAtPath])
   have hok := List.all_eq_true.1 rf_main_ok s hs
   obtain ⟨p, hp, lp⟩ := List.any_eq_true.1 hok
   have gp := le_sound lp gs
   simp only [rfPost, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · obtain ⟨a, b, rfl, ga, -⟩ := gp
-    simp only [Ab.Gam] at ga; subst ga
-    exact ⟨true, b, rfl⟩
-  · obtain ⟨a, b, rfl, ga, -⟩ := gp
-    simp only [Ab.Gam] at ga; subst ga
-    exact ⟨false, b, rfl⟩
+  rcases hp with rfl | rfl | rfl | rfl <;> obtain ⟨a, y, rfl, ga, gy⟩ := gp <;>
+    simp only [Ab.Gam, rfReg, slotAtPath, Option.some.injEq] at ga gy <;> subst ga
+  · exact ⟨true, Or.inl (by subst gy; rfl)⟩
+  · exact ⟨false, Or.inl (by subst gy; rfl)⟩
+  · exact ⟨true, Or.inr ⟨y, rfl, gy⟩⟩
+  · exact ⟨false, Or.inr ⟨y, rfl, gy⟩⟩
+
+/-- **`RegisterFastShape`**: every return of the pill's `+register-fast` is
+`[miss regs]` with a flag `miss` (`registerFast_out` at `P := True`). -/
+theorem registerFastShape : RegisterFastShape := by
+  intro h f r x hx
+  obtain ⟨b, e | ⟨y, e, -⟩⟩ := registerFast_out (P := fun _ _ => True)
+    (fun _ _ _ _ _ _ => ⟨.pr 0, List.mem_singleton_self _, trivial⟩) hx
+  · exact ⟨b, r, e⟩
+  · exact ⟨b, y, e⟩
 
 /-- `RegisterFastIs` for every `Env Noun` whose `registerFast` is the pill's
 decoded run, with no hypothesis left. -/

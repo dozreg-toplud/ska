@@ -557,7 +557,9 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) {tag : Nat
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      refine ⟨Annot.mean Gh.annot Gf.annot, hprod, hsaf, ?_, ?_⟩
+      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
+      refine ⟨Annot.mean Gh.annot Gf.annot
+        ((IH _ _ _ _ _ _ _ _ hco (hW.of_le (hM _ _ _ _ _ _ _ _ hf1))).annot.n2_code hn), hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
         exact hsafe x gul hx hn.1 hn.2

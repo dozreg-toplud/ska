@@ -10,22 +10,25 @@ import lemmas.Ska.AnaEnds
   `skaPoke_tpni`, its bell's code requirement its own by `skaPoke_dat`) or a
   memo entry (tidy by `MemoTP` of the new memo, stored under its code
   requirement by `LessKeys`).
-* **`poke_rootDat`**: the first half of the field `calls`: the root has a
+* **`poke_rootDat`**, **`poke_calls`**: the field `calls`: the root has a
   datum (`pokeMemo_spec`: the root's entry of the pruned graph is a datum of
-  the poke).  The second half (every `%2` info and `%mean` trap of a datum's
-  nomm has a datum) is open.
+  the poke), and so does every `%2` info and `%mean` trap of a datum's nomm
+  (`annot_siteBells`: `Annot.direct` and, since 2026-11-30, `Annot.mean` give
+  the bell a nomm in the ghost table; `CodeMemo` of `InvB.ghost` puts every
+  bell of the ghost table in the memo).
+* **`pokeBakeOK`**: `PokeBakeOK` (`calls` and `tp`) with no hypothesis.
 * **`cgHalts_of`**: `+ska-callgraph` returns on the root `[&+s f]` of a poke
   from an `InvB` state at registrations in `RG`, from `KruskalBT` and
   `FastOK env RG`.  The memo invariants are `InvB`'s (`MemoWF`, `MemoNorm` of
   the ghost `PokeInv`, `InvB.tp`, `InvB.ni`); the bound `NGood As B` of the
   regions is chosen for the memo's products and the root (`exists_memoG`).
-* **`cgHalts_of_rg`**: `CgHalts` as stated, when every jets noun gives
-  registrations in `RG`.  That last hypothesis is false of `regOfP` and the
-  pill's `+register-fast` (`RegsGood`, `tools/hoon/cgfalse.hoon`): from the
-  registrations `[5 0 0 0 0]` (`regOfP [5 0 0 0 0]`) `+ska-callgraph`
+* **`cgHalts_of_rg`**: `CgHalts` at the jets nouns whose registrations are in
+  `RG` (`JG := RG ∘ regOf`).  With no condition on the jets noun it would be
+  false of `regOfP` and the pill's `+register-fast` (`tools/hoon/cgfalse.hoon`):
+  from the registrations `[5 0 0 0 0]` (`regOfP [5 0 0 0 0]`) `+ska-callgraph`
   crashes on `[11 [%fast 1 %bar [0 3] 0] 1 [[0 6] [1 42] 99]]` (the gate reads
-  `root` as a map), so `CgHalts` itself is false at `Route14`'s `env`: a poke
-  starts from the registrations of a reached state, which it must ask.
+  `root` as a map).  So a poke asks `RG` of the registrations of its state:
+  `HaltLeaves16.regs` at the reached states (`Glue/Assemble16.lean`).
 -/
 
 namespace Formalization
@@ -122,7 +125,7 @@ theorem poke_bakeTP {lib : Lib} {env : Env R} {jet : H → J → (Bell → Optio
     (hI : InvB lib L) (hs : skaPoke env n (Sock.mk Cape.yes s, f) L.memo reg = some (pr, dats, memo', rd, reg')) :
     ∀ b d, (anaEnv jet fold frozen s f L j hot dats memo' rd reg').dat b = some d →
       Tidy b.less ∧ AnnoTP ⟨d.prod, d.map⟩ := by
-  obtain ⟨code, hpi⟩ := hI.ghost
+  obtain ⟨code, hpi, -⟩ := hI.ghost
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
   obtain ⟨htp, -, hdt⟩ := skaPoke_tpni env hpi.wf hI.tp hI.ni (wf_root s) (tidy_root s) hroot hs
   have hds := Ana.skaPoke_dat env hpi (wf_root s) (normSock_yes s) hroot hs
@@ -166,23 +169,103 @@ theorem poke_rootDat {env : Env R} {jet : H → J → (Bell → Option Datum) �
     = some d0.core
   simp only [pokeDat, hd0]
 
+/-! ## The field `calls` of `BakeEnvOK` -/
+
+theorem sites_app {X : Bell → Prop} {l1 l2 : List Bell} (h1 : ∀ c ∈ l1, X c) (h2 : ∀ c ∈ l2, X c) :
+    ∀ c ∈ l1 ++ l2, X c := fun c hc => (List.mem_append.mp hc).elim (h1 c) (h2 c)
+
+theorem sites_one {X : Bell → Prop} {b : Bell} (h : X b) : ∀ c ∈ [b], X c :=
+  fun _ hc => (List.mem_singleton.mp hc) ▸ h
+
+/-- **Every bell a nomm calls has a nomm in the table**: a `%2` info by
+`Annot.direct`, a `%mean` trap by `Annot.mean`. -/
+theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {n : Nomm}
+    (h : Annot lib code P f n) : ∀ c ∈ siteBells n, ∃ nb, code c = some nb := by
+  induction h with
+  | cons _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n0 => intro c hc; simp [siteBells] at hc
+  | n1 => intro c hc; simp [siteBells] at hc
+  | indirect _ _ ih1 ih2 =>
+    simp only [siteBells, Option.map, Option.toList, List.append_nil]; exact sites_app ih1 ih2
+  | direct _ _ hc _ _ ih1 ih2 =>
+    simp only [siteBells, Option.map, Option.toList]; exact sites_app (sites_app ih1 ih2) (sites_one ⟨_, hc⟩)
+  | inline _ _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n3 _ ih => exact ih
+  | n4 _ ih => exact ih
+  | n5 _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n6 _ _ _ ih1 ih2 ih3 => exact sites_app (sites_app ih1 ih2) ih3
+  | n7 _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n8 _ _ ih1 ih2 => simp only [siteBells, List.append_nil]; exact sites_app ih1 ih2
+  | n9 _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n10 _ _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n11s _ ih => exact ih
+  | n11d _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | n11c _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | mean _ _ hb ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
+  | n12 _ _ ih1 ih2 => exact sites_app ih1 ih2
+  | bare _ => intro c hc; simp [siteBells] at hc
+  | memo _ _ ih => exact ih
+  | crash _ => intro c hc; simp [siteBells] at hc
+  | fold _ => intro c hc; simp [siteBells] at hc
+  | six0 _ _ ih => exact ih
+  | six1 _ _ ih => exact ih
+  | n8g _ _ _ ih1 ih2 ih3 => exact sites_app (sites_app ih1 ih2) ih3
+  | n8l _ _ ih => simp only [siteBells, List.nil_append]; exact ih
+  | bareLit _ _ => intro c hc; simp [siteBells] at hc
+
+/-- **The field `calls` of `BakeEnvOK`** of every poke from an `InvB` state:
+the root has a datum (`poke_rootDat`), and every bell a datum's nomm calls has
+one: it has a nomm in the ghost table after the poke (`annot_siteBells` on
+`pokeDat_ok`), so a memo entry (`CodeMemo`, `codeMemo_poke`), and `dat` reads
+the poke's datums, then the memo. -/
+theorem poke_calls {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {s f : Noun} {L : LongB M} {j : J} {hot : H} {n : Nat} {reg : R}
+    {pr : Callgraph M} {dats : M Bell (FDatum M)} {memo' : Memo M} {rd : FDatum M} {reg' : R}
+    (hI : InvB lib L) (hs : skaPoke env n (Sock.mk Cape.yes s, f) L.memo reg = some (pr, dats, memo', rd, reg')) :
+    (∃ d, (anaEnv jet fold frozen s f L j hot dats memo' rd reg').dat
+      (anaEnv jet fold frozen s f L j hot dats memo' rd reg').root = some d) ∧
+    ∀ b d, (anaEnv jet fold frozen s f L j hot dats memo' rd reg').dat b = some d → ∀ c ∈ siteBells d.nomm,
+      ∃ d', (anaEnv jet fold frozen s f L j hot dats memo' rd reg').dat c = some d' := by
+  refine ⟨poke_rootDat hs, ?_⟩
+  obtain ⟨code, hpi, hcm⟩ := hI.ghost
+  have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
+  obtain ⟨hpi', -⟩ := skaPoke_sound env hpi (wf_root s) (normSock_yes s) hroot hs
+  obtain ⟨-, hA⟩ := pokeDat_ok hpi' (skaPoke_lessKeys hI.lessKeys hs)
+    (skaPoke_dats env hpi (wf_root s) (normSock_yes s) hroot hs)
+  have hcm' := codeMemo_poke hcm hs
+  intro b d hb c hc
+  change pokeDat dats memo' b = some d at hb
+  change ∃ d', pokeDat dats memo' c = some d'
+  obtain ⟨nb, hnb⟩ := annot_siteBells (hA b d hb) c hc
+  obtain ⟨e, he⟩ := Option.isSome_iff_exists.mp (hcm' c nb hnb)
+  unfold pokeDat
+  split
+  · exact ⟨_, rfl⟩
+  · exact ⟨e.2.core, by rw [he]; rfl⟩
+
+/-- **`PokeBakeOK` holds**: `calls` is `poke_calls`, `tp` is `poke_bakeTP`
+(the variants' `VarsTidy` is `InvB.varsTidy`, Q's). -/
+theorem pokeBakeOK {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R} :
+    PokeBakeOK lib env jet fold frozen fuel regOf :=
+  fun _ _ _ _ _ _ _ _ _ _ hI hp => ⟨poke_calls hI hp, poke_bakeTP hI hp⟩
+
 /-- **`+ska-callgraph` returns on the root of a poke** from an `InvB` state at
 registrations in `RG`, from `KruskalBT` and `FastOK env RG`. -/
 theorem cgHalts_of (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Compiler.heSock)
     {RG : R → Prop} (hfast : FastOK env RG) (s f : Noun) (L : LongB M) (reg : R) (hI : InvB lib L)
     (hrg : RG reg) : ∃ n g reg', skaCallgraph env n (Sock.mk Cape.yes s, f) L.memo reg = some (g, reg') := by
-  obtain ⟨code, hpi⟩ := hI.ghost
+  obtain ⟨code, hpi, -⟩ := hI.ghost
   obtain ⟨As, B, hmG, hk⟩ := exists_memoG L.memo s f
   obtain ⟨n, ⟨g, reg'⟩, h⟩ := skaCallgraph_returns hK env hpi.wf hI.tp hpi.memoNorm hI.ni hhe hmG hfast
     (Sock.mk Cape.yes s, f) reg hrg hk (wf_root s) (normSock_yes s) (tidy_root s)
   exact ⟨n, g, reg', h⟩
 
-/-- **`CgHalts` when every jets noun gives registrations in `RG`** (false of
-`regOfP` with the pill's `+register-fast`: see the head of this file). -/
+/-- **`CgHalts` at the jets nouns whose registrations are in `RG`.** -/
 theorem cgHalts_of_rg (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Compiler.heSock)
-    {RG : R → Prop} (hfast : FastOK env RG) {regOf : J → R} (hrg : ∀ j, RG (regOf j)) :
-    CgHalts (M := M) lib env regOf :=
-  fun s f L j hI _ => cgHalts_of hK env hhe hfast s f L (regOf j) hI (hrg j)
+    {RG : R → Prop} (hfast : FastOK env RG) (regOf : J → R) :
+    CgHalts (M := M) lib env regOf (fun j => RG (regOf j)) :=
+  fun s f L j hI _ hj => cgHalts_of hK env hhe hfast s f L (regOf j) hI hj
 
 end PokeM
 

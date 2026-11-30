@@ -1430,9 +1430,9 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 ## 10. THE HYPOTHESES OF `gap17`, one open leaf each (seventeenth pass)
 
-`gap17 Ar D hR hP hC hS hK hH hB : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
+`gap17 Ar D hR hP hC hS hK hH : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
-hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
+: Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
 2026-11-30: `FM15 CSet libP HintClsBX`, raw contract `rawMonoH_hintClsX`, no premise; 43 of the 57
 real hinted arms, `CompHintXTally.lean`).  Base
 4ed140db.  The cache, the reference (`refR D`, K's ring model) and the contract side are as
@@ -1534,18 +1534,27 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8, a `%6` on its `%done` spine since C9: `cm2_done_n6`), now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
-`HaltLeaves16 Ar D env I17`:
-- `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
-  `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
+`HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
+`cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
+predicate `JG`, asked at the states of the invariant):
+- `kruskal` (F, no proof planned): `KruskalBT`.
+- `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
+  `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
+  `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
+  RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
+- `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
+- `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
+  (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
+  `gap_of_leaves` takes it as `hJ`, which `gap16` still asks.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (F since Q3 2026-11-30; was
-`BakeDrops`, now PROVED from it: `bakeDrops_of_ok`, `Ska/BakeTotal.lean`): per poke from `InvB`,
-`BakeEnvOK E` of the poke's `+bake-graph` environment, two facts of the analysis:
-- `calls` (F): the root has a datum, and so does every `%2` info and `%mean` trap of a datum's
-  nomm (`siteBells`);
-- `tp` (F): every bell with a datum has a `Tidy` code requirement, and its datum a `Tidy` product
-  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo).
+`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP`: PROVED 2026-11-30 (F6,
+`pokeBakeOK`, `Ska/PokeLeavesF.lean`; `BakeDrops` is `bakeDrops_of_ok` of it, `Ska/BakeTotal.lean`):
+`gap17`, `full17`, `gap17_plainH` take NO bake hypothesis (neither `hB` nor F5's `hV`).  Per poke
+from `InvB`, `BakeEnvOK E` of the poke's `+bake-graph` environment, two facts of the analysis:
+- `calls` (F5): `poke_calls` (`InvB.ghost` carries `CodeMemo`; `Annot.mean` asks a nomm for the
+  trap bell; `annot_siteBells`);
+- `tp` (F5): `poke_bakeTP`.
 The third fact, `vars`, is PROVED (Q3): `InvB.varsTidy` (`VarsTidy`: a variant of a code bell with
 a tidy code requirement is tidy; `+pick:so` is asked only at such bells), kept by `skaPokeB_sound`
 with no hypothesis (`bakes_norm`: a bake is the code requirement or a `+norm-sock`).

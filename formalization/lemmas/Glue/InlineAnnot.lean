@@ -97,7 +97,7 @@ inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
       AnnotS lib code P (n3 (A 11) (C (A tag) h) f) (Nomm.n11d tag p q f)
   | n11c {P x y h f p q} : AnnotS lib code P h p → AnnotS lib code P f q →
       AnnotS lib code P (n3 (A 11) (C (C x y) h) f) (Nomm.n11d 0 p q f)
-  | mean {P h f p q b k} : AnnotS lib code P h p → AnnotS lib code P f q →
+  | mean {P h f p q b k} : AnnotS lib code P h p → AnnotS lib code P f q → (∃ nb, code b = some nb) →
       AnnotS lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : AnnotS lib code P b p → AnnotS lib code P c q →
       AnnotS lib code P (n3 (A 12) b c) (Nomm.n12 p q)
@@ -145,7 +145,7 @@ theorem AnnotS.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n11s _ i => exact Annot.n11s i
   | n11d _ _ i1 i2 => exact Annot.n11d i1 i2
   | n11c _ _ i1 i2 => exact Annot.n11c i1 i2
-  | mean _ _ i1 i2 => exact Annot.mean i1 i2
+  | mean _ _ hb i1 i2 => exact Annot.mean i1 i2 hb
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
   | bare hb => exact Annot.bare hb
   | memo hh _ i => exact Annot.memo hh i
@@ -270,11 +270,11 @@ theorem inlWalk_annot (hgo : GoOK lib code go) {P f nm} (h : AnnotS lib code P f
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.n11c (i1 ha) (i2 hd)
-  | mean _ _ i1 i2 =>
+  | mean _ _ hb i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
-    exact Annot.mean (i1 ha) (i2 hd)
+    exact Annot.mean (i1 ha) (i2 hd) hb
   | n12 _ _ i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at e

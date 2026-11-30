@@ -269,3 +269,16 @@ out. -/
 #print axioms PokeM.poke_rootDat
 #print axioms Ana.exists_memoG
 #print axioms Formalization.Compiler.fastOK_pill
+#print axioms PokeM.poke_calls
+#print axioms PokeM.pokeBakeOK
+#print axioms PokeM.annot_siteBells
+#print axioms Bake.codeMemo_poke
+#print axioms Annot.n2_code
+#print axioms meanArm_call
+#print axioms Formalization.Compiler.registerFast_out
+#print axioms Formalization.Compiler.registerFastShape
+#print axioms Formalization.Compiler.regsGood_of_ok
+#print axioms Formalization.Compiler.registerTemplateP_regsGood
+#print axioms Formalization.Compiler.rfRt_holds
+#print axioms Formalization.Compiler.regFast_keeps
+#print axioms Formalization.FrameCall.absNockS_sound

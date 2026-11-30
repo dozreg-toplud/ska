@@ -197,7 +197,9 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   `[11 [%$ h] f]`. -/
   | n11c {P x y h f p q} : Annot lib code P h p → Annot lib code P f q →
       Annot lib code P (n3 (A 11) (C (C x y) h) f) (Nomm.n11d 0 p q f)
-  | mean {P h f p q b k} : Annot lib code P h p → Annot lib code P f q →
+  /-- A `%mean` whose trap's arm is known: `b` is the bell of the direct call
+  of that arm (`?>  ?=([%2 * * ^] nomm.call)` of `fol-loop`), so it has a nomm. -/
+  | mean {P h f p q b k} : Annot lib code P h p → Annot lib code P f q → (∃ nb, code b = some nb) →
       Annot lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 12) b c) (Nomm.n12 p q)
@@ -239,6 +241,19 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
 /-- Every nomm of the table stands for its bell's formula on the bell's sock. -/
 def CodeOK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
   ∀ bl nb, code bl = some nb → Annot lib code (Fits bl.less) bl.fol nb
+
+/-- **The bell of a direct call has a nomm**: a nomm `[%2 p q `[bl k]]` that
+satisfies `Annot` calls a bell of the table. -/
+theorem Annot.n2_code {lib : Lib} {code : Bell → Option Nomm} :
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun},
+      n = Nomm.n2 p q (some (bl, k)) → ∃ nb, code bl = some nb := by
+  intro P f n h
+  induction h with
+  | direct _ _ hc _ _ _ _ => intro p q bl k e; cases e; exact ⟨_, hc⟩
+  | memo _ _ ih => exact ih
+  | six0 _ _ ih => exact ih
+  | six1 _ _ ih => exact ih
+  | _ => intro p q bl k e; cases e
 
 end SkaModel
 end Formalization

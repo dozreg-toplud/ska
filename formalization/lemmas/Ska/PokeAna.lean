@@ -133,7 +133,7 @@ theorem anaHyp_of_bakes (A : Arms M Map J H CR) {lib : Lib} {env : Env R}
     have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
     have h1 := skaPokeB_sound env hinv (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     refine ⟨h1.1, ?_⟩
-    obtain ⟨code, hpi⟩ := hinv.ghost
+    obtain ⟨code, hpi, -⟩ := hinv.ghost
     unfold skaPokeB at hk
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hk
     obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, -, he⟩ := hk
