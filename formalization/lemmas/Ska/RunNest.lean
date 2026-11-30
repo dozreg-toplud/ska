@@ -38,7 +38,7 @@ from `KruskalBT`.
   every `S`.  **`passLoop_returns_top`**: the pass loop of one component
   returns with no `RunHalts` hypothesis.  **`skaCallgraph_returns`**:
   `+ska-callgraph` returns on a good root (the `CgHalts` of one root, with the
-  memo invariants and the named facts).
+  memo invariants and the named fact `FolLocal`).
 -/
 
 namespace Formalization
@@ -555,8 +555,8 @@ theorem clInv_init {G : Noun → Prop} (reg : R) : ClInv G (SkaState.init reg : 
   simp [SkaState.init, gCore, Treap.get_empty] at h
 
 /-- **`+ska-callgraph` returns on a good root** from `KruskalBT`, the memo
-invariants and the named fact `FolLocal`: `analyze_halts_of` at the empty stack, with the runs above it
-from `runHalts_nest`. -/
+invariants and the named fact `FolLocal`: `analyze_halts_of` at the empty
+stack, with the runs above it from `runHalts_nest`. -/
 theorem skaCallgraph_returns (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
     (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
     {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
