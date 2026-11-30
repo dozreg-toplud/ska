@@ -13,7 +13,7 @@ import nouns
 from nouns import slot, norm, lean, eqn
 
 door = nouns.get('comp.door')
-kbat = nouns.get('nh5592f9d7750f')
+kbat = nouns.get('armtab.«s6».bat')
 
 
 def sl(a, n):

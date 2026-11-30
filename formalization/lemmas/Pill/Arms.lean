@@ -256,6 +256,18 @@ def «s0».bat : Noun := nhf4dc1baad7ea
 
 theorem «s0».bat_at : slot? 2 core = some «s0».bat := by kernel_rfl
 
+def «s1».bat : Noun := interp.battery
+
+theorem «s1».bat_at : slot? 6 core = some «s1».bat := by kernel_rfl
+
+def «s10».bat : Noun := nh21c1e9562e1c
+
+theorem «s10».bat_at : slot? 16382 core = some «s10».bat := by kernel_rfl
+
+def «s11».bat : Noun := nhdb12f55d4086
+
+theorem «s11».bat_at : slot? 32766 core = some «s11».bat := by kernel_rfl
+
 def «s12».bat : Noun := nhf89fa8b2b9a0
 
 theorem «s12».bat_at : slot? 2097150 core = some «s12».bat := by kernel_rfl
@@ -263,6 +275,10 @@ theorem «s12».bat_at : slot? 2097150 core = some «s12».bat := by kernel_rfl
 def «s13».bat : Noun := nh1f9e73ce8d57
 
 theorem «s13».bat_at : slot? 4194302 core = some «s13».bat := by kernel_rfl
+
+def «s14».bat : Noun := nhb3158c4ea777
+
+theorem «s14».bat_at : slot? 8388606 core = some «s14».bat := by kernel_rfl
 
 def «s15».bat : Noun := layer2.battery
 
@@ -276,9 +292,21 @@ def «s16».bat : Noun := layer1.battery
 
 theorem «s16».bat_at : slot? 33554430 core = some «s16».bat := by kernel_rfl
 
+def «s17».bat : Noun := by.hdcffa01abc8b
+
+theorem «s17».bat_at : slot? 67108862 core = some «s17».bat := by kernel_rfl
+
+def «s2».bat : Noun := nh3e9d9c51bd39
+
+theorem «s2».bat_at : slot? 14 core = some «s2».bat := by kernel_rfl
+
 def «s3».bat : Noun := nh75c29c7c2043
 
 theorem «s3».bat_at : slot? 30 core = some «s3».bat := by kernel_rfl
+
+def «s4».bat : Noun := nh7090d42ef079
+
+theorem «s4».bat_at : slot? 126 core = some «s4».bat := by kernel_rfl
 
 def «s5».bat : Noun := nh0494996e5568
 
@@ -297,6 +325,10 @@ theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
 def «s8».bat : Noun := nh359c44ddddb0
 
 theorem «s8».bat_at : slot? 4094 core = some «s8».bat := by kernel_rfl
+
+def «s9».bat : Noun := nh72c5f660ba7f
+
+theorem «s9».bat_at : slot? 8190 core = some «s9».bat := by kernel_rfl
 
 def «s0/wish».arm : Noun := nhaa4a86a8d398
 
