@@ -250,4 +250,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms sixTopD_leaf
 #print axioms pickD_sixTopLeaf
 #print axioms sixTopD_of_next
-#print axioms Glue.rawMonoH_inFragHW
+#print axioms Glue.rawMonoH_inFragHX
+#print axioms Comp.hcX_sound
+#print axioms Comp.hintClsX_contract_less

@@ -1432,8 +1432,9 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 `gap17 Ar D hR hP hC hS hK hH hB hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
-hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's WIDER hinted class
-`HintClsBW`: `FM15 CSet libP HintClsBW`, raw contract `rawMonoH_hintClsW`, no premise).  Base
+hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
+2026-11-30: `FM15 CSet libP HintClsBX`, raw contract `rawMonoH_hintClsX`, no premise; 43 of the 57
+real hinted arms, `CompHintXTally.lean`).  Base
 4ed140db.  The cache, the reference (`refR D`, K's ring model) and the contract side are as
 section 10a (`gap16`).
 - ONE ASSEMBLY, NO COPY: `gap_of_leaves` (`Assemble16.lean`) over the reached states `I`, `Rd`
@@ -1493,8 +1494,8 @@ THE HYPOTHESES (record, field, owner, one line each):
 - `sndFrame` (Q): `SndFrame Ar`: the new table's `+sound` answers as the old on old hinted nomms.
 
 `ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
-HintClsBW`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
-`hint : HintLeaves CSet libP HintClsBW` (`optIn` D, `entry` G / D, `total` H).
+HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
+`hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
