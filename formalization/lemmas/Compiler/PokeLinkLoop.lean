@@ -46,11 +46,49 @@ def SccsLeafAt (nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) : Prop :=
       (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr))) srSccs = some q ∧
     TarjanSpecN nc q
 
+/-- **The leaf of the SCC loop** (push 9): on the noun of a list `Ls` of SCC
+sets, when the model's loop from `F` over `Ls` returns `G`, the pill's loop
+writes the new table with `G`'s flags. -/
+def LoopRunAt (code nc baked : FinMap Bell (VarEntry FinMap)) (vr : Noun) (F : FlagTab) : Prop :=
+  ∀ (Ls : List (FinMap Bell Unit)) (G : FlagTab),
+    sccLoop (nmOf (addCode code nc)) F (Ls.map fun S => (FinMap.rap S).map Prod.fst) = some G →
+    nock (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
+        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r codeN vr)))) srLoop =
+      some (C (listNoun FinMap.setNoun Ls) (C (nc.toNoun varEntryNoun) (C (baked.toNoun varEntryNoun)
+        (srSp root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r
+          (codeNoun (tabFlags G) (addCode code nc)) vr))))
+
 end Leaves
 
 /-- The model's loop returns on every `TarjanSpec` list of the new code. -/
 def LoopTotal (code nc : FinMap Bell (VarEntry FinMap)) (F : FlagTab) : Prop :=
   ∀ L, TarjanSpec nc L → ∃ G, sccLoop (nmOf (addCode code nc)) F L = some G
+
+/-- **`LoopLinkAt` at `flagsOf`** from the two leaves, on a closed old table
+with a solution `F`. -/
+theorem loopLinkAt_flagsOf (root : Ident) (r1 r2 r3 r4 jRest callsN varsN seekN hotN : Noun)
+    (gr : Callgraph FinMap × Noun)
+    (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
+    {code : FinMap Bell (VarEntry FinMap)} {E : BEnv FinMap} {n : Nat}
+    {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)} {F : FlagTab} (vr : Noun)
+    (hc : CodeClosed code) (hv : VarsKeys E.vars code) (hi : InfoCalls code) (hbg : bakeGraph E n = some bg)
+    (hF : FlagSol code F)
+    (hS : SccsLeafAt root r1 r2 r3 r4 jRest (codeNoun flagsOf code) callsN varsN seekN hotN gr r
+      (newCode code bg.1) bg.1 vr)
+    (hR : LoopRunAt root r1 r2 r3 r4 jRest (codeNoun flagsOf code) callsN varsN seekN hotN gr r
+      code (newCode code bg.1) bg.1 vr F)
+    (hT : LoopTotal code (newCode code bg.1) F) :
+    LoopLinkAt root r1 r2 r3 r4 jRest (codeNoun flagsOf code) callsN varsN seekN hotN gr r
+      flagsOf code (newCode code bg.1) bg.1 vr := by
+  obtain ⟨q, hq, Ls, rfl, hspec⟩ := hS
+  obtain ⟨G, hG⟩ := hT _ hspec
+  refine ⟨_, hq, ?_⟩
+  rw [hR Ls G hG]
+  have hfl := (flagsOf_poke hc hv hi hbg hspec hF hG).1
+  have e : codeNoun (tabFlags G) (addCode code (newCode code bg.1)) =
+      codeNoun flagsOf (addCode code (newCode code bg.1)) :=
+    codeNoun_congr fun b _ => (hfl b).symm
+  rw [e]
 
 /-- `flagsOf code` is `tabFlags F` on a closed table with the solution `F`:
 the old code noun of the leaves is `codeNoun (tabFlags F) code`. -/

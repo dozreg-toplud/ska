@@ -380,6 +380,58 @@ inductive HeadQ : Nomm → Prop
   | b {q : Nomm} : FragB (S := S) q → HeadQ q
   | ind {b c : Nomm} : FragU (S := S) b → FragU (S := S) c → bareLitQ c = false → HeadQ (Nomm.n2 b c Option.none)
 
+theorem lokc_headP {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {p : Nomm}
+    (h : HeadP (S := S) p) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f p) :
+    LOKC (S := S) (Map := Map) lib env P f p := by
+  cases h with
+  | n0 ha => exact lokc_n0A hok env ha hA
+  | ind hb hc hbl => exact lokc_indA hok env hb hc hbl hA rfl
+
+theorem headP_shape {p : Nomm} (h : HeadP (S := S) p) : (∀ a b, p ≠ Nomm.cons a b) ∧ ∀ k, p ≠ Nomm.n1 k := by
+  cases h <;> exact ⟨(fun _ _ e => by cases e), (fun _ e => by cases e)⟩
+
+theorem bondOKC_headQ {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {q : Nomm}
+    (h : HeadQ (S := S) q) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f q) :
+    BondOKC (S := S) (Map := Map) lib env P f q := by
+  cases h with
+  | b hq =>
+    exact bondOKC_of_bondOK (runU_uok lib (fragB_fragU hq))
+      (fun s hs gul tm r => mink_pure hok (fragU_pure (fragB_fragU hq)) hA hs gul tm r) (bondOK_of_fragB lib hq)
+  | ind hb hc hbl => exact bondOKC_indA hok env hb hc hbl hA rfl
+
+theorem uokc_headQ {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {q : Nomm}
+    (h : HeadQ (S := S) q) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f q) :
+    UOKC (S := S) (Map := Map) lib env P f q := by
+  cases h with
+  | b hq => exact uokcU hok env (fragB_fragU hq) hA
+  | ind hb hc hbl => exact (uokc_indDA env (uokcU hok env hb) (uokcU hok env hc) hbl hA rfl).1
+
+theorem hinted_head7 (cod : Bell → Option Bool) {p q : Nomm} (hp : HeadP (S := S) p) (hq : HeadQ (S := S) q) :
+    hinted cod (Nomm.n7 p q) = some true ∨ (Nomm.n7 p q).pure = true := by
+  cases hp with
+  | n0 _ =>
+    cases hq with
+    | b hq' => exact Or.inr (by simp only [Nomm.pure, fragU_pure (fragB_fragU hq'), Bool.and_self])
+    | ind _ _ _ => exact Or.inl (by simp only [hinted]; rfl)
+  | ind _ _ _ => exact Or.inl (by simp only [hinted]; rfl)
+
+/-- **The head `[7 p q]` meets `UOKC` on every `Annot`**: call-free, by
+`FragU` (`hu`); calling, by `uokc_sevenLA`. -/
+theorem uokc_head7 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {p q : Nomm}
+    (hp : HeadP (S := S) p) (hq : HeadQ (S := S) q) (hu : (Nomm.n7 p q).pure = true → FragU (S := S) (Nomm.n7 p q))
+    {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f (Nomm.n7 p q)) :
+    UOKC (S := S) (Map := Map) lib env P f (Nomm.n7 p q) := by
+  rcases hinted_head7 env.cod hp hq with hh | hpu
+  · exact (uokc_sevenLA (Xq := True) env (fun h => lokc_headP hok env hp h) (fun h => ⟨uokc_headQ hok env hq h, trivial⟩)
+      (headP_shape hp) hh hA rfl).1
+  · exact uokcU hok env (hu hpu) hA
+
+/-- **The head `[7 p q]` meets `BondOKC` on every `Annot`.** -/
+theorem bondOKC_head7 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {p q : Nomm}
+    (hp : HeadP (S := S) p) (hq : HeadQ (S := S) q) {P : Noun → Prop} {f : Noun}
+    (hA : Annot lib code P f (Nomm.n7 p q)) : BondOKC (S := S) (Map := Map) lib env P f (Nomm.n7 p q) :=
+  bondOKC_sevenA env (fun h => lokc_headP hok env hp h) (fun h => bondOKC_headQ hok env hq h) (headP_shape hp) hA rfl
+
 end Comp
 end SkaModel
 end Formalization

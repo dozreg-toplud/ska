@@ -34,6 +34,12 @@ noncomputable def mfeBunt : Noun := (slot? 2725 ana).getD (A 0)
 theorem mfe_at : slot? 340 ana = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))) := by
   kernel_rfl
 
+theorem mfe_arm_run (ctx : Noun) (h : slot? 340 ctx = slot? 340 ana) :
+    nock ctx (C (A 9) (C (A 340) (C (A 0) (A 1)))) = some (C mfeBat (C mfeBunt ctx)) := by
+  rw [nock_op9, nock_op0]
+  simp only [slot?_one, Option.bind_some, h, mfe_at]
+  simp only [nock_exec]
+
 theorem ana_lib7 : slot? 7 ana = some lib := knit_anno.lib.arm_at
 
 /-- **`+memo-final-entry`** on `[id d]`, in a context with `lib` at axis `7`,
@@ -333,6 +339,11 @@ theorem spX_eq : spX = spXF := by kernel_rfl
 with `lon = [jets [memo lonRest]]` and `jets = [r1 [r2 [r3 [r4 jRest]]]]`. -/
 noncomputable def spT0 (K : Noun) (root : Ident) (r1 r2 r3 r4 jRest memoN lonRest hotN : Noun) : Noun :=
   C spX (C spBat (C (C (identNoun root) (C (C (C r1 (C r2 (C r3 (C r4 jRest)))) (C memoN lonRest)) hotN)) K))
+
+theorem nock_cons_triv (s : Noun) (a b : Nat) :
+    nock s (C (C (A 0) (A a)) (C (A 0) (A b))) =
+      (slot? a s).bind fun x => (slot? b s).bind fun y => some (C x y) := by
+  simp only [nock_exec]
 
 set_option maxHeartbeats 2000000 in
 /-- **The analysis part of the trap**, with the analysis core `K` a variable:

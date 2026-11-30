@@ -221,5 +221,23 @@ theorem sofArms_code {env : CallEnv} {CODE : Noun} (ht : SfTable (nommOf CODE)) 
   | _, Nomm.n12 _ _, h, _, _ => by simp [DirOk] at h
   | _, Nomm.mean _ _ _ _ _, h, _, _ => by simp [DirOk] at h
 
+/-- **The gate of `+compile-unary` on `DirOk` with direct calls, item (f)
+discharged** (README Gaps 19): `cu_gate_dir_arms` with `SofArms` from
+`sofArms_code`.  On the arms it takes, in place of `harm`, facts of the
+code table: every callee of `n` has an entry whose head is a nomm and a
+sock that is not `%void` (`SofBell`), and the table of `CODE` is closed for
+`+sound-far` (`SfTable`, e.g. by `sfTable_of` from `Bake.NoAx0`). -/
+theorem cu_gate_dir_code (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
+    (hcl : slot? 190 LSR = some COLE) (hcr : CodeNoRing CODE COLE n)
+    (hn : DirOk n = true) (he : EnvFrom env CODE COLE)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
+    (hneed : CsiNeeds env SCC NM CA n) (hsure : CsiSures env CA n)
+    (htab : SfTable (nommOf CODE)) (hbell : ∀ b ∈ dirBells n, SofBell CODE b) :
+    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
+      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA :=
+  cu_gate_dir_arms FUNC SCC CODE LSR JH CACHE NM CA V COLE env n hgot hv hcl hcr hn he hcsi hneed hsure
+    (sofArms_code htab Option.none n hn hbell (fun _ e => by cases e))
+
 end Compiler
 end Formalization

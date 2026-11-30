@@ -376,6 +376,19 @@ theorem isReg_sound {q : Nomm} (h : snd q NeedOrd.this = true) :
   rintro sur ⟨r, rfl⟩
   exact ⟨small_empty, h⟩
 
+/-- **`ShapeH IsReg S2 4`**: `S2 = [spot [4 S3]]`,
+`S3 = [spot [7 [10 6 S4 [0 1]] [2 [0 1] [1 F] b]]]`, `S4 = [spot [0 13]]`:
+the bonds of `S2`, `S3`, the parked recipient of the `%10` and `S4`. -/
+theorem shapeH_spotS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k2 k3 k4 F B2 B3 : Noun) {b : Bell}
+    {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hpure : env.pure b = false)
+    (hsnd : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true)
+    (h4 : snd (Nomm.n4 (spotS3 k3 k4 F b B3)) NeedOrd.this = true)
+    (h13 : snd (Nomm.n0 13) NeedOrd.this = true) :
+    ShapeH (S := S) (Map := Map) snd env IsReg (spotS2 k2 k3 k4 F b B2 B3) 4 :=
+  shapeH_n11dKept spot_dynamic k2 B2
+    (shapeH_four (shapeH_n11dKept spot_dynamic k3 B3 (shapeH_s3body k4 F hring hned hpure h13) (isReg_sound hsnd)))
+    (isReg_sound h4)
+
 end Shape
 
 /-! ## `spotArm`'s `%6` and `S1` with `ShapeH` -/
@@ -388,6 +401,52 @@ theorem sixNH_of_shape {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs}
     SixNH (S := S) (Map := Map) snd lib N env P Ap f nm k :=
   fun _ b0 d0 hu hcl hcb h1 h2 hta hsd hsl hcs hA hr =>
     ⟨H hA b0 d0 hu hcl hcb h1 h2 hta hsd hcs hsl hr, (K hA d0 hta hr).2.2, (K hA d0 hta hr).1.cond⟩
+
+/-- **`spotArm`'s `%6` in `RegGBT`** from its branch in `RegGBT` with
+`ShapeH` (the text of `regGBT_spotSix`). -/
+theorem regGBT_spotSixW (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (P : Noun → Prop)
+    {fs2 : Noun} {s2 : Nomm} (H2 : RegGBT (S := S) (Map := Map) snd lib N env P fs2 s2)
+    (K2 : ShapeH (S := S) (Map := Map) snd env IsReg s2 4) (h6 : sixCount (spotSix s2) ≤ 255) :
+    RegGBT (S := S) (Map := Map) snd lib N env P (spotSixF fs2) (spotSix s2) :=
+  regGBT_six lib (pickD_spotTest lib env P) rfl rfl rfl
+    (sixNH_of_sixN rfl rfl (sixN_of_uok lib env (uok_x lib (FragX.frag (nm := Nomm.n1 (A 0)) fun _ => trivial))
+      (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 (A 0)).annot P) hs gul tm r) rfl))
+    (sixNH_of_shape (RegGBT.toSur H2) K2) (by decide) h6
+
+/-- **`spotArm` at the top (position 1)** from its branch in `RegGBT` with
+`ShapeH` (the text of `contract_spotS1`). -/
+theorem contract_spotS1W (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (k1 B1 : Noun)
+    {fs2 : Noun} {s2 : Nomm} (H2 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) fs2 s2)
+    (K2 : ShapeH (S := S) (Map := Map) snd env IsReg s2 4)
+    (h6 : sixCount (spotSix s2) ≤ 255) (hsnd : snd (spotSix s2) NeedOrd.this = true) {c : Straight Map}
+    (hc : finishLUCH (S := S) env snd (Nomm.n11d tagSpot (Nomm.n1 k1) (spotSix s2) B1) = some c) :
+    c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF fs2)) [s] c ∧
+      ContractBwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF fs2)) [s] c := by
+  have H := finishLUCH_contractN11dKeptR (S := S) (Map := Map) (snd := snd) lib (N := N) (P := fun _ => True)
+    (regGBT_spotSixW lib env snd N _ H2 K2 h6) hsnd (clueLOKS_n1 lib env _ k1) (by simp [sixCount])
+    (noBondH_n1 k1) spot_dynamic spot_stop B1 hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- **`spotArm` at the top with its own `S2`**: only `S2`'s `RegGBT` is left
+as a premise (`shapeH_spotS2` discharges the shape). -/
+theorem contract_spotS1S2 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs)
+    (k1 k2 k3 k4 F B1 B2 B3 : Noun) {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none)
+    (hned : env.need b = some bNed) (hpure : env.pure b = false)
+    (hsnd7 : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true)
+    (h4 : snd (Nomm.n4 (spotS3 k3 k4 F b B3)) NeedOrd.this = true)
+    (h13 : snd (Nomm.n0 13) NeedOrd.this = true)
+    (H2 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS2F k2 k3 k4 F)
+      (spotS2 k2 k3 k4 F b B2 B3))
+    (h6 : sixCount (spotSix (spotS2 k2 k3 k4 F b B2 B3)) ≤ 255)
+    (hsnd : snd (spotSix (spotS2 k2 k3 k4 F b B2 B3)) NeedOrd.this = true) {c : Straight Map}
+    (hc : finishLUCH (S := S) env snd
+      (Nomm.n11d tagSpot (Nomm.n1 k1) (spotSix (spotS2 k2 k3 k4 F b B2 B3)) B1) = some c) :
+    c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 F))) [s] c ∧
+      ContractBwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 F))) [s] c :=
+  contract_spotS1W lib env snd N k1 B1 H2
+    (shapeH_spotS2 (S := S) (Map := Map) env snd k2 k3 k4 F B2 B3 hring hned hpure hsnd7 h4 h13) h6 hsnd hc
 
 end Comp
 end SkaModel

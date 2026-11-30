@@ -82,6 +82,26 @@ def SemGR (lib : Lib) (nm : Nomm) (goal : CGoal S) (g0 g1 : Gen Map) (nex : Next
 abbrev SemNR (lib : Lib) (nm : Nomm) (sur : Sure S) (th : Jmp) (g0 g1 : Gen Map) (nex : NextL S) : Prop :=
   SemGR (Map := Map) lib nm (CGoal.next sur th) g0 g1 nex
 
+/-- The strict `sem` (input registers from the end of the run on) follows. -/
+theorem SemPR.strict {lib : Lib} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : SemPR (Map := Map) lib nm goal g0 g1 nex) :
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun),
+    AgreeP lib O c gul st t ned g0 g1 nex.laz s0 s → (∀ r, NMem ned r → g1.re ≤ r) →
+    ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    GoalSem lib O c gul st (fun r => r < g0.re ∨ NMem ned r) regs t nex.th goal (pureEval nm s) :=
+  fun c ned σ O st t gul s0 s ag hn => h c ned σ O st t gul s0 s ag fun r hr => Or.inl (hn r hr)
+
+/-- The strict `sem` of `RunOKG` follows. -/
+theorem SemGR.strict {lib : Lib} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : SemGR (Map := Map) lib nm goal g0 g1 nex) :
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun),
+    AgreeP lib O c gul st t ned g0 g1 nex.laz s0 s → (∀ r, NMem ned r → g1.re ≤ r) →
+    ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    GoalSem lib O c gul st (fun r => (r < g0.re ∨ NMem ned r) ∧ ¬ GMem goal r) regs t nex.th goal (pureEval nm s) :=
+  fun c ned σ O st t gul s0 s ag hn regs hh hN =>
+    goalSem_mono (fun _ hr => hr.1.elim (fun e => Or.inl ⟨e, hr.2⟩) Or.inr) goal _
+      (h c ned σ O st t gul s0 s ag (fun r hr => Or.inl (hn r hr)) regs hh hN)
+
 theorem jmpIn_nil {P : Nat → Prop} {j : Jmp} (h : j.args = []) : JmpIn P j := fun x hx => by
   rw [h] at hx; cases hx
 

@@ -24,6 +24,8 @@ def GoNorm (go : FolGo) : Prop :=
   ∀ fol sub mk bc df gen out gen', NormSock sub.sock → go fol sub mk bc df gen = some (out, gen') →
     NormSock out.prod.sock
 
+theorem normSock_dunnoA : NormSock Anno.dunno.sock := normSock_dunno
+
 theorem callStep_norm {tab : Tab} {go : FolGo} (htab : TabNorm tab) (IH : GoNorm go)
     {mk : Option Noun} {bc df : Bool} {s f out : FolOut} {gen gen' : Gen}
     (hs : NormSock s.prod.sock) (h : callStep tab go mk bc df s f gen = some (out, gen')) :

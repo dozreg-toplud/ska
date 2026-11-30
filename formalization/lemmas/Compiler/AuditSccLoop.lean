@@ -1,6 +1,32 @@
-import lemmas.Ska.SccLoopData
+import lemmas.Ska.SccLoopCheck
+import lemmas.Ska.SccLoopCycle
+import lemmas.Ska.SccLoopTotal
+import lemmas.Compiler.CompSccLoopGate
+import lemmas.Compiler.CompSccLoopUse
+import lemmas.Compiler.CompSccLoopClose
+import lemmas.Compiler.CompSccLoopPrint
+import lemmas.Compiler.CompSccLoopMemDone
+import lemmas.Compiler.CompSccLoopMemShape
+import lemmas.Ska.SccLoopReal
+import lemmas.Compiler.CompSccLoopMemStep
+import lemmas.Compiler.CompSccLoopSoft
+import lemmas.Ska.SccLoopSoftCheck
 import lemmas.Ska.SccLoopSoftFinCheck
+import lemmas.Compiler.CompSccLoopSoftDone
+import lemmas.Compiler.CompSccLoopStrDec
+import lemmas.Compiler.CompSccLoopSoftEmit
+import lemmas.Compiler.CompSccLoopSoftEmitAll
+import lemmas.Compiler.CompSccLoopSoftMemDone
+import lemmas.Ska.SccLoopSoftReqCheck
+import lemmas.Compiler.CompSccLoopSoftLoop
+import lemmas.Compiler.CompSccLoopSoftReq
+import lemmas.Ska.SccLoopShapeCheck
 import lemmas.Ska.SccLoopSoftShapeCheck
+import lemmas.Ska.SccLoopSoft2Eq
+import lemmas.Ska.SccLoopSoft2Shape
+import lemmas.Ska.SccLoopSoftTry
+import lemmas.Compiler.CompSccLoopSweepA
+import lemmas.Compiler.CompSccLoopSoftMemDone2
 import lemmas.Compiler.CompSccLoopSoft2Loop
 import lemmas.Compiler.CompSccLoopSoftTryAnd
 import lemmas.Compiler.CompSccLoopSoftTryFlag
@@ -12,11 +38,29 @@ import lemmas.Compiler.CompSccLoopSoftCutAll
 
 open Formalization.SkaModel.SccLoop
 
+#print axioms member_view
+#print axioms sweepStep_inv
 #print axioms foldl_noany
+#print axioms loop_end
+#print axioms loop_inv
+#print axioms loop_reads
+#print axioms loop_left
+#print axioms final_member
+#print axioms final_keeps
+#print axioms cyc_hyp
+#print axioms cyc_never
+#print axioms Formalization.SkaModel.Comp.msgOrd_abs
+#print axioms Formalization.SkaModel.Comp.msgOrd_abs'
+#print axioms Formalization.SkaModel.Comp.msgOrd_comm
+#print axioms Formalization.SkaModel.Comp.msgNone_idem
+#print axioms Formalization.SkaModel.Comp.msgOrd_none_self
+#print axioms Formalization.SkaModel.Comp.msgOrd_cycle
+#print axioms Formalization.SkaModel.Comp.msgOrd_not_assoc
 #print axioms loop_total
 #print axioms compileSccIn_total
 #print axioms quiet_clean
 #print axioms sweepStep_psi
+#print axioms cyc_not_ranked
 #print axioms Formalization.Compiler.csiFix_cut
 #print axioms Formalization.Compiler.csf_fix
 #print axioms Formalization.Compiler.csf_trap
@@ -44,8 +88,13 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.csf_fix_loop
 #print axioms Formalization.Compiler.csi_to_fix
 #print axioms Formalization.Compiler.csi_gate_loop
+#print axioms Formalization.Compiler.hcsi_of_loop
+#print axioms Formalization.Compiler.csiNeeds_of_loop
+#print axioms Formalization.Compiler.csiSures_of_loop
+#print axioms Formalization.Compiler.sureHolds_uni
 #print axioms Formalization.SkaModel.SccLoop.dfsF_total
 #print axioms Formalization.SkaModel.SccLoop.dfsOrder_sub
+#print axioms Formalization.SkaModel.SccLoop.dfsOrder_cover
 #print axioms Formalization.Compiler.ord_trap
 #print axioms Formalization.Compiler.csf_order
 #print axioms Formalization.Compiler.rep_gate_kinv
@@ -59,11 +108,16 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.kids_facts
 #print axioms Formalization.Compiler.csi_gate_loop_d
 #print axioms Formalization.Compiler.csi_gate_ranked
+#print axioms Formalization.Compiler.csiNeeds_of_loopR
 #print axioms Formalization.Compiler.ccc_csi_open
 #print axioms Formalization.Compiler.cccMiss_of_loop
 
 -- Gaps 21.14 (the print, the member gate on `%done` for a real SCC)
 #print axioms Formalization.Compiler.printId_pill
+#print axioms Formalization.Compiler.csi_gate_loop_np
+#print axioms Formalization.Compiler.csi_gate_loop_d_np
+#print axioms Formalization.Compiler.csi_gate_ranked_np
+#print axioms Formalization.Compiler.hcsi_of_loop_np
 #print axioms Formalization.Compiler.mem_to_finish_R
 #print axioms Formalization.Compiler.mem_prod_newM
 #print axioms Formalization.Compiler.mem_prod_oldM
@@ -84,9 +138,24 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.mem_done_step
 #print axioms Formalization.Compiler.memGate_done_real
 #print axioms Formalization.Compiler.sure_miss_of_agree
+#print axioms Formalization.Compiler.memGate_done_K
 #print axioms Formalization.SkaModel.Comp.simS_bind
+#print axioms Formalization.SkaModel.Comp.kernS_sim
+#print axioms Formalization.SkaModel.Comp.lazyShutS_sim
+#print axioms Formalization.SkaModel.Comp.kerfS_sim
+#print axioms Formalization.SkaModel.Comp.sixNextLCS_sim
+#print axioms Formalization.SkaModel.Comp.callLS_sim
+#print axioms Formalization.SkaModel.Comp.runLCS_sim
+#print axioms Formalization.SkaModel.Comp.runLCS_eq
+#print axioms Formalization.SkaModel.SccLoop.memDoneMS_eq
 #print axioms Formalization.SkaModel.SccLoop.compRealS_done
+#print axioms Formalization.SkaModel.SccLoop.compRealS_eq
+#print axioms Formalization.SkaModel.SccLoop.cfgRealS_eq
+#print axioms Formalization.SkaModel.SccLoop.doneRetS_iff
+#print axioms Formalization.Compiler.crxts_of_xt
 #print axioms Formalization.Compiler.sdArm_eq
+#print axioms Formalization.Compiler.sd_trap
+#print axioms Formalization.Compiler.sd_tree
 #print axioms Formalization.Compiler.mlStr_put
 #print axioms Formalization.Compiler.loopRS_reset
 #print axioms Formalization.Compiler.loopRS_put
@@ -97,6 +166,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.csi_gate_loop_dStr
 #print axioms Formalization.Compiler.csi_gate_rankedStr
 #print axioms Formalization.Compiler.csi_gate_ranked_dec
+#print axioms Formalization.Compiler.uni_decode
 #print axioms Formalization.Compiler.se_at
 #print axioms Formalization.Compiler.se_slam
 #print axioms Formalization.Compiler.se_nil
@@ -116,6 +186,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.softCuts_tops
 #print axioms Formalization.Compiler.se_pre
 #print axioms Formalization.Compiler.se_emit
+#print axioms Formalization.Compiler.se_emit_hE
 #print axioms Formalization.Compiler.sask_gate
 #print axioms Formalization.Compiler.czS_loop
 #print axioms Formalization.Compiler.czS_all
@@ -125,7 +196,9 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.finishLFCS_tail
 #print axioms Formalization.Compiler.fin_gate_ts_BS
 #print axioms Formalization.Compiler.fin_gate_finishLFCS_B
+#print axioms Formalization.Compiler.fin_gate_ts_BSC
 #print axioms Formalization.Compiler.fin_gate_finishLFCS_BC
+#print axioms Formalization.SkaModel.SccLoop.SoftReqCheck.reqTNB_spec
 #print axioms Formalization.Compiler.memDoneMS_eqP
 #print axioms Formalization.Compiler.finishLFCS_need
 #print axioms Formalization.Compiler.mem_gate_done_RS
@@ -135,6 +208,7 @@ open Formalization.SkaModel.SccLoop
 
 -- the `%must` / `%may` steps (Gaps 21.18), merged from `AuditSccLoopShape.lean` now that the `liftS` clash is gone
 #print axioms Formalization.SkaModel.SccLoop.compReal_sweep
+#print axioms Formalization.SkaModel.SccLoop.lazeReal_eq
 #print axioms Formalization.Compiler.mem_entryX
 #print axioms Formalization.Compiler.mem_afterX
 #print axioms Formalization.Compiler.fin_placeholder
@@ -148,11 +222,21 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.memGate_sweep_real
 #print axioms Formalization.Compiler.memGate_may_K
 #print axioms Formalization.Compiler.memGate_must_K
+#print axioms Formalization.Compiler.csi_gate_ranked_shape
 -- one model with soft members, the loop with soft members, `hreq` (Gaps 21.19)
 #print axioms Formalization.SkaModel.SccLoop.member_cfg_congr
 #print axioms Formalization.SkaModel.SccLoop.cfgRealSS_member_sweep
+#print axioms Formalization.SkaModel.SccLoop.ranked_SS
 #print axioms Formalization.Compiler.memGate_congr
 #print axioms Formalization.Compiler.csi_gate_ranked_soft
+#print axioms Formalization.SkaModel.Comp.se_coerceLazyLS
+#print axioms Formalization.SkaModel.Comp.sr_sureLoopS
+#print axioms Formalization.Compiler.hreq_of_empty
+#print axioms Formalization.Compiler.hreq_of_bunt
+#print axioms Formalization.Compiler.hreq_of_SR
+#print axioms Formalization.SkaModel.Comp.crashNeedS_lifts
+#print axioms Formalization.SkaModel.Comp.medeLS_lifts
+#print axioms Formalization.SkaModel.Comp.collapseLazyAtomLS_lifts
 #print axioms Formalization.SkaModel.SccLoop.cfgRealSS2_eq
 #print axioms Formalization.Compiler.memShapeBranch_iffA
 #print axioms Formalization.Compiler.needRead_memberT

@@ -181,5 +181,43 @@ theorem scRet_of_fixRet (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha :
   rw [ei, Option.bind_some]
   exact inter2Collapse_some cape fuel intr fix ef
 
+/-- **The top on `SixOk` with the `ord` of `+shape-collapse`, the fuel of
+`fixLoop` the one hypothesis on it** (`cu_gate_scc_one_six_sc` with
+`FixRet`). -/
+theorem cu_gate_scc_one_six_fix (fuel : Nat) (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
+    (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
+    (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
+    (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
+    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hfix : FixRet env nm cape fuel)
+    (hbake : NoBakeOneO env nm (fun nex => scOrd fuel nex cape) cape DATA)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hax' : Bake.NoAx0 n)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
+    nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
+        (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
+      = (runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))).bind fun p =>
+          (finishLFC (S := CSet) (Map := TreapMap mugF) env nm (scOrd fuel p.1 cape) cape (fun n => (n, []))).bind fun st =>
+            (putF mugF (C (C cape.toNoun DATA) FOL) st.toNoun NARY).bind fun NARYU =>
+              (putF mugF (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun SURE).bind fun SURE' =>
+                (finishLUC (S := CSet) (Map := TreapMap mugF) env n).map fun st' =>
+                  C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
+                    (cacheN NARYU MONO SCCS INL' SURE') :=
+  cu_gate_scc_one_six_sc fuel cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm INL'
+    hinl env hn hax (scRet_of_fixRet env hn hax cape fuel hfix) hbake FUNC V n hn' hax' hgot hv
+
+/-- **The top on the bare `%6`** (`sixBare`) with `FixRet` the one
+hypothesis on `+shape-collapse` (the model's loop stops within `fuel`
+rounds; on this nomm three rounds, by the `#guard`s of
+`CompSccSixSc.lean`). -/
+example (fuel : Nat) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
+    (hnary : getF mugF (C (C Cape.no.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
+    (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C Cape.no.toNoun DATA) FOL) CALLS) (INL' : Noun)
+    (hinl : InlOK (C (C Cape.no.toNoun DATA) FOL) CODE INL sixBare INL') (env : CallEnv)
+    (hfix : FixRet env sixBare Cape.no fuel)
+    (FUNC V : Noun) (hgot : getF mugF FUNC CODE = some (C (A 0) V))
+    (hv : slot? 2 V = some sixBare.toNoun) :=
+  cu_gate_scc_one_six_fix fuel Cape.no DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls _
+    INL' hinl env rfl (by simp [sixBare, Bake.NoAx0]) hfix (noBakeOneO_no env _ _ DATA) FUNC V sixBare rfl
+    (by simp [sixBare, Bake.NoAx0]) hgot hv
+
 end Compiler
 end Formalization

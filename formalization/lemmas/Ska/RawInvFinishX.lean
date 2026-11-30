@@ -1,5 +1,7 @@
 import lemmas.Ska.RawInvXup
 import lemmas.Ska.RawInvCoerceP
+import lemmas.Ska.RawInvTopX
+import lemmas.Ska.RawInvTop
 
 /-!
 # Raw `+comp` output on `FragX`: the final pass
@@ -229,6 +231,17 @@ theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount n
     (fun r hr d => (I3.2.2.1 r hr).2 (by
       obtain ⟨o, b, hb, m⟩ := defd_iff.mp d
       exact defd_iff.mpr ⟨o, b, by rw [← get4]; exact hb, m⟩)) hT
+
+/-- **`+optimize` keeps the n-ary code of `FragX`**, given `LazOK` of the
+top run's result. -/
+theorem optimize_keeps_finishLFX_of (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat}
+    {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+    (hlz : ∀ nex g1, runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
+      LazOK g1.blocks nex.th.there nex.laz)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' s' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c')
+    (ho : optimizeF fuel ⟨aliasM (Ana.pickR M), trimTraceHints, switchChains sfuel⟩ c' = some s') : Opt.Keeps c' s' :=
+  optimize_keeps_optIn M (optIn_finishLFX_of hf hc hlz hbake h) ho
 
 end Raw
 end SkaModel

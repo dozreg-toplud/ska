@@ -189,6 +189,31 @@ theorem monoLinkAt_of (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (
 
 /-! ## The content: the straight is the model's -/
 
+/-- **The straight of `compileUnaryP` is `finishLUCM env n`**: whenever the gate returns
+`[[st NM] CA']` with `st` the model's straight (the conclusion of `cu_gate_dir_scc` on the encoded
+sample), the result read back holds that straight (`straight_toNoun_inj`). -/
+theorem compileUnaryP_gate (fl : Flags) (b : Bell) (sc : FinMap Bell Unit) (L : LongB FinMap) (j h : Noun)
+    (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) (env : CallEnv) (n : Nomm) (NM CA' : Noun)
+    (hg : cuG (cuSam b.toNoun (FinMap.setNoun sc) (codeNoun fl L.code) (C j (callsNoun L)) h (cacheNoun c))
+      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA')
+    (r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun))
+    (hr : compileUnaryP fl b sc L j h c = some r) :
+    finishLUCM (S := CSet) (Map := TreapMap mugF) env n = some r.1.1 := by
+  unfold compileUnaryP at hr
+  split at hr
+  · rename_i hx
+    cases hr
+    have hs := Classical.choose_spec hx
+    generalize Classical.choose hx = r0 at hs ⊢
+    rw [hg] at hs
+    cases e : finishLUCM (S := CSet) (Map := TreapMap mugF) env n with
+    | none => rw [e] at hs; cases hs
+    | some st =>
+      rw [e] at hs
+      simp only [Option.map_some, Option.some.injEq, cuResNoun, Noun.cell.injEq] at hs
+      rw [straight_toNoun_inj hs.1.1]
+  · cases hr
+
 /-! ## What `PGood` must also carry -/
 
 /-- **The clauses track P's `PGood` must add for `cu_gate_dir_scc`** (README Gaps 19 (g)), at the

@@ -42,6 +42,11 @@ set_option linter.unusedVariables false
 /-- The optimizer's core: its battery on `compK`. -/
 def optC : Noun := C armtab.«s5».bat compK
 
+/-- `optC` is at axis `31` of `cor`. -/
+theorem optC_at : slot? 31 cor = some optC := by kernel_rfl
+
+theorem optC_compK : slot? 3 optC = some compK := rfl
+
 theorem optC_types : slot? 7 optC = some compTypes := rfl
 
 theorem optC_layer2 : slot? 0x1ffff optC = some layer2 := by
@@ -260,6 +265,12 @@ theorem blobDec_toNoun (b : Blob) : blobDec b.toNoun = b := by
 end OptDec
 
 open OptDec
+
+theorem jmp_toNoun_inj {a b : Jmp} : a.toNoun = b.toNoun ↔ a = b :=
+  ⟨fun h => by rw [← jmpDec_toNoun a, h, jmpDec_toNoun], fun h => h ▸ rfl⟩
+
+theorem pole_toNoun_inj {a b : Pole} : a.toNoun = b.toNoun ↔ a = b :=
+  ⟨fun h => by rw [← poleDec_toNoun a, h, poleDec_toNoun], fun h => h ▸ rfl⟩
 
 theorem termin_toNoun_inj {a b : Termin} : a.toNoun = b.toNoun ↔ a = b :=
   ⟨fun h => by rw [← terminDec_toNoun a, h, terminDec_toNoun], fun h => h ▸ rfl⟩

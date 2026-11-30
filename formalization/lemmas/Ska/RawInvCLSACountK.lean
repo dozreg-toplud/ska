@@ -42,6 +42,12 @@ theorem sckf_fr1 (a y : Nat) : ([a] : List Nat).count y = fr a (a + 1) y := by
     have : ¬ (a ≤ y ∧ y < a + 1) := fun h' => h (by omega)
     simp [h, this]
 
+theorem sckf_ifc {c : Prop} [Decidable c] (p : Pole) (x : Nat) (hp : aliasDst p = some x) (l : List Pole) (y : Nat) :
+    (defsOf (if c then p :: l else l)).count y ≤ (defsOf l).count y + ([x] : List Nat).count y := by
+  split
+  · rw [defsOf_cons, hp, Option.toList_some, List.count_append]; omega
+  · omega
+
 theorem sckf_both {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)} {lh lt : List Nat}
     (Kh : ∀ x acc g g' ops, kh x acc g = some (ops, g') → sckfK (Map := Map) lh acc ops g g')
     (Kt : ∀ x acc g g' ops, kt x acc g = some (ops, g') → sckfK (Map := Map) lt acc ops g g')

@@ -144,6 +144,13 @@ theorem alias_keepsB {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ 
   subst hc
   exact alias_keeps_of c hpick hD hT hg
 
+/-- **`KeepsB` for `+alias` with the choice of the Hoon** (`pickR`, the first
+key of `rap` of the `+silt` of the list, on any treap of the analysis). -/
+theorem alias_keepsB_pickR (M : Type → Type → Type) [Ana.Treap M] {nargs : Nat} {bl : Map Blob} (hD : DInvS bl)
+    {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev) {f : Bool} {bl' : Map Blob}
+    (h : aliasM (Ana.pickR M) nargs bl rev topo = some (f, bl')) : KeepsB bl bl' :=
+  alias_keepsB (fun l hl => Ana.pickR_mem l hl) hD hT h
+
 end Opt
 end SkaModel
 end Formalization

@@ -53,6 +53,11 @@ theorem wf_yes (d : Noun) : WellFormed (Sock.mk Cape.yes d) := by
   intro ρ c1 c2 k he
   rcases sockAt_yes ρ d with ⟨d', e⟩ | e <;> rw [e] at he <;> cases he
 
+theorem wf_no (d : Noun) : WellFormed (Sock.mk Cape.no d) := by
+  intro ρ c1 c2 k he
+  obtain ⟨d', e⟩ := sockAt_no d ρ
+  rw [e] at he; cases he
+
 /-! ## Parts and knits -/
 
 theorem wf_hed {S : Sock} (h : WellFormed S) : WellFormed (So.hed S) := h.part [false]
@@ -483,6 +488,23 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h ⊢
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨wf_dunno, rfl, rfl⟩
+
+/-- **`fol-loop` on a well-formed subject sock**, with a table whose answers
+at well-formed subject socks have well-formed products: every product is
+well formed, and the run reads the table only at well-formed subject socks:
+it returns the same with the table cut down to them (`tabOnWF`), which fails
+at every other sock, so a read anywhere else would have failed the run. -/
+theorem folLoop_wf {tab : Tab} (htab : TabWF tab) : ∀ n, GoWF (folLoopF tab n) (folLoopF (tabOnWF tab) n)
+  | 0 => fun _ _ _ _ _ _ _ _ _ h => by cases h
+  | n + 1 => folStep_wf htab (folLoop_wf htab n) (fun _ _ _ _ _ _ _ _ hs h => (folLoop_wf htab n _ _ _ _ _ _ _ _ hs h).2)
+
+/-- **The run of an entry**: from a well-formed subject sock `bus`, the
+product is well formed and the table is read only at well-formed subject
+socks. -/
+theorem folLoopTop_wf {tab : Tab} (htab : TabWF tab) {n : Nat} {bus : Sock} {fol : Noun}
+    {out : FolOut} {gen' : Gen} (hb : WellFormed bus) (h : folLoopTop tab n bus fol = some (out, gen')) :
+    WellFormed out.prod.sock ∧ folLoopTop (tabOnWF tab) n bus fol = some (out, gen') :=
+  folLoop_wf htab n _ _ _ _ _ _ _ _ hb h
 
 end SkaModel
 end Formalization

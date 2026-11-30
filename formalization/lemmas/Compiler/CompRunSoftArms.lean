@@ -50,6 +50,12 @@ def snSample (o pro out : Nat) (KIN B RIN NED SUR : Noun) : Noun :=
 def snEntry (o pro out : Nat) (KIN B RIN NED SUR : Noun) : Noun :=
   C KIN (C B (C RIN (C NED (C SUR (C (A o) (C (A o) (C (A o) (C (A pro) (C (A out) (C (A 0) (A 0)))))))))))
 
+/-- The nouns of the model's fields make the noun of the model's entry. -/
+theorem snEntry_eq (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
+    snEntry o pro out (A (if kin = 1 then 1818845556 else if kin = 0 then 1819042147 else 1851876717))
+      b.toNoun (match rin with | none => A 0 | some r => C (A 0) r) ned.toNoun sur.toNoun
+      = SoftCall.toNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, []⟩ := rfl
+
 variable {ctx} in
 /-- **`+soft-new` is `softNew`**: on a rest whose `soft` is `softMapNoun gs.soft`, the gate of
 `+soft-new` gives the noun of the model's `Gen` (unchanged) with `soft` the noun of its map. -/

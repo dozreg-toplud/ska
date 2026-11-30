@@ -322,6 +322,19 @@ theorem uniOrd_none_left (b : NeedOrd) : uniOrd NeedOrd.none b = b := by
 theorem sureStepS_eq (less : Cape) : sureStepS less = sureOfStep less := by
   funext new axe; rfl
 
+/-- **On a lazy need with no fork and no bond, `+shape-collapse` is
+`+sure-of` of its sure part.** -/
+theorem shapeCol_ofSure (fuel : Nat) (s : Sure S) (less : Cape) :
+    shapeCol (fuel + 1) (Lazy.ofSure s) less = sureOfS (needToOrd s.ned) s.lok less := by
+  simp only [shapeCol, Lazy.ofSure, l2i, l2iForks, l2iBonds, i12, i12Forks]
+  generalize sureOfS (needToOrd s.ned) s.lok less = x
+  cases x with
+  | none => rfl
+  | some r =>
+    simp only [Option.bind_some, Option.map_some, inter2Collapse, fixLoop, fixRound, fixKids, rollMsg,
+      List.foldl_nil, uniOrd_none_left]
+    simp [orig, origLoop]
+
 end Comp
 end SkaModel
 end Formalization

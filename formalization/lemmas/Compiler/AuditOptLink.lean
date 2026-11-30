@@ -30,9 +30,11 @@ open Formalization Compiler
 #print axioms blob_toNoun_inj
 #print axioms termin_toNoun_inj
 #print axioms gj_gate
+#print axioms gj_gate_lti
 #print axioms jr_gate
 #print axioms gr_gate_pole
 #print axioms gr_gate_fin
+#print axioms gr_gate_lti
 #print axioms gs_gate
 #print axioms rub_sw
 #print axioms rub_step
@@ -56,6 +58,7 @@ open Formalization Compiler
 #print axioms rh_trap
 #print axioms rh_step
 #print axioms rh_gate
+#print axioms pole_bunt
 #print axioms rj_gate
 #print axioms saw_del
 #print axioms rem_subt
@@ -137,10 +140,14 @@ open Formalization Compiler
 #print axioms noLti_trim
 #print axioms tr_gate
 #print axioms trimLink
+#print axioms oo_gate_trim
 #print axioms opt_gate_trim
 #print axioms bbTopo_some
 #print axioms removeHops_some
 #print axioms removeEmptyMiddle_some
+#print axioms bb_gate_total
+#print axioms rh_gate_total
+#print axioms rem_gate_total
 #print axioms swBody_eq
 #print axioms sw_uses
 #print axioms sw_test
@@ -189,6 +196,7 @@ open Formalization Compiler
 #print axioms al_pre_perm
 #print axioms al_bob
 #print axioms jug_delJu
+#print axioms jmp_bunt_at
 #print axioms al_unt
 #print axioms al_unreach
 #print axioms info_got
@@ -205,4 +213,6 @@ open Formalization Compiler
 #print axioms al_jclq
 #print axioms al_jnref
 #print axioms al_info
+#print axioms alWalk_start
 #print axioms al_start
+#print axioms al_walk_start

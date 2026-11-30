@@ -619,6 +619,52 @@ inductive FragM : Nomm → Prop
   | three {p : Nomm} : FragM p → FragM (Nomm.n3 p)
   | seven {p q : Nomm} : (∀ goal : CGoal S, Frag q goal) → FragM p → FragM (Nomm.n7 p q)
 
+theorem fragM_pure {nm : Nomm} (h : FragM (S := S) nm) : nm.pure = true := by
+  induction h with
+  | frag hf => exact (frag_pure_noSix _ _ (hf CGoal.done)).1
+  | six _ _ _ ihc iha ihb => simp only [Nomm.pure, ihc, iha, ihb, Bool.and_self]
+  | four _ ih => simpa only [Nomm.pure] using ih
+  | three _ ih => simpa only [Nomm.pure] using ih
+  | seven hq _ ih => simp only [Nomm.pure, ih, (frag_pure_noSix _ _ (hq CGoal.done)).1, Bool.and_self]
+
+/-- **`runL` meets the relations on `FragM`**: `RunOKP` for `%done`,
+`RunOKN` for every fork-free goal `%next` whose jump has no arguments, and
+`RunOKP` for every `%pick` whose jumps have no arguments, when the nomm has
+at most 255 `%6`. -/
+theorem runM_ok (lib : Lib) {nm : Nomm} (hf : FragM (S := S) nm) :
+    OKP (Map := Map) lib (CGoal.done : CGoal S) nm ∧ NextOK (S := S) (Map := Map) lib nm ∧
+    ∀ z o : Jmp, z.args = [] → o.args = [] → OKP (Map := Map) lib (CGoal.pick z o : CGoal S) nm := by
+  induction hf with
+  | frag hf =>
+    exact ⟨fun hg hj _ b0 d0 hu h => runOKP_frag lib (hf _) hg hj b0 d0 hu h,
+      fun hj _ hok hcl _ b0 d0 hu h => runOKN_frag lib (hf _) hj b0 d0 hu hok hcl h,
+      fun _ _ _ _ _ _ _ _ hg hj _ b0 d0 hu h => runOKP_frag lib (hf _) hg hj b0 d0 hu h⟩
+  | @six c a b hc _ _ ihc iha ihb =>
+    have hcp := fragM_pure hc
+    exact ⟨sixP_ok lib hcp ihc.2.2 iha.1 ihb.1,
+      fun hj hth hok hcl hcount b0 d0 hu h => sixNext_okN lib hcp
+        (fun z o hz ho => ihc.2.2 z o hz ho trivial) iha.2.1 ihb.2.1 hj hth hok hcl hcount b0 d0 hu h,
+      fun z o hz ho => sixP_ok lib hcp ihc.2.2 (iha.2.2 z o hz ho) (ihb.2.2 z o hz ho)⟩
+  | four _ ih =>
+    exact ⟨fun _ _ hcount b0 d0 hu h => runOKP_n4 lib ih.2.1 (by simpa only [sixCount] using hcount) b0 d0 hu h,
+      fun hj _ _ _ hcount b0 d0 hu h => runOKN_n4 lib ih.2.1 hj (by simpa only [sixCount] using hcount) b0 d0 hu h,
+      fun _ _ _ _ _ _ _ _ _ hj hcount b0 d0 hu h =>
+        runOKP_n4p lib ih.2.1 hj (by simpa only [sixCount] using hcount) b0 d0 hu h⟩
+  | three _ ih =>
+    exact ⟨fun _ _ hcount b0 d0 hu h => runOKP_n3 lib ih.2.1 (by simpa only [sixCount] using hcount) b0 d0 hu h,
+      fun hj hth hok hcl hcount b0 d0 hu h =>
+        runOKN_n3 lib ih.2.1 hj hth hok hcl (by simpa only [sixCount] using hcount) b0 d0 hu h,
+      fun _ _ _ _ _ _ _ _ _ hj hcount b0 d0 hu h =>
+        runOKP_n3p lib ih.2.1 hj (by simpa only [sixCount] using hcount) b0 d0 hu h⟩
+  | seven hq _ ih =>
+    exact ⟨fun _ _ hcount b0 d0 hu h => runOKP_n7 lib (hq _) ih.2.1 (by simp only [sixCount] at hcount; omega)
+        b0 d0 hu h,
+      fun hj hth hok hcl hcount b0 d0 hu h => runOKN_n7 lib (hq _) ih.2.1 hj hth hok hcl
+        (by simp only [sixCount] at hcount; omega) b0 d0 hu h,
+      fun z o hz ho _ _ _ _ hg hj hcount b0 d0 hu h => runOKP_n7g lib hg (hq _) ih.2.1
+        (fun j e => by simp only [GoalJ] at e; rcases e with rfl | rfl <;> assumption) hj
+        (by simp only [sixCount] at hcount; omega) b0 d0 hu h⟩
+
 /-- The example of the header: `[4 [6 [0 2] [3 [6 [0 6] [1 1] [0 7]]] [4 [0 3]]]]`
 is in `FragM`. -/
 example : FragM (S := S) (Nomm.n4 (Nomm.n6 (Nomm.n0 2) (Nomm.n3 (Nomm.n6 (Nomm.n0 6) (Nomm.n1 (A 1)) (Nomm.n0 7)))
@@ -633,7 +679,65 @@ example : FragM (S := S) (Nomm.n6 (Nomm.n4 (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) 
   FragM.six (FragM.four (FragM.six (FragM.frag fun _ => trivial) (FragM.frag fun _ => trivial)
     (FragM.frag fun _ => trivial))) (FragM.frag fun _ => trivial) (FragM.frag fun _ => trivial)
 
+/-- **The final pass meets the contract on `FragM`**, when the nomm has at
+most 255 `%6`, nothing is baked and the bell's cape has no `[| |]`. -/
+theorem finishLF_bellContractM {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
+    (hf : FragM (S := S) nm) (hcount : sixCount nm ≤ 255) {cape : Cape} {data : Noun}
+    (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) nm ord cape bake = some c') (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractR hok hp hA
+    (fun h1 => (runM_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h1) hbl hn hbake h N
+
+/-- **The compiled code of a nomm of `FragM` crashes exactly when the nomm
+does**, on every subject that has the axes the cape says it has. -/
+theorem crash_iffM (lib : Lib) {nm : Nomm} (hf : FragM (S := S) nm) (hcount : sixCount nm ≤ 255)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' : Straight Map} (h : finishLF (S := S) nm ord less bake = some c') {σ : Type} (O : Oracle σ) (st : σ)
+    (s : Noun) (args : List Noun) (t : Trace) (gul : Noun) (hP : CapeAxes less s)
+    (hsp : SkaModel.split c'.need s = some args) :
+    (execEntry lib O st c' args t gul = some (Tone.two t, st) ↔ pureEval nm s = none) ∧
+    ∀ v, execEntry lib O st c' args t gul = some (Tone.zero v, st) ↔ pureEval nm s = some v :=
+  crash_iffR lib (fun h1 => (runM_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h1)
+    hbake h O st s args t gul hP hsp
+
 /-! ## `FragM` contains `FragT` -/
+
+/-- `Frag` does not depend on the goal. -/
+theorem frag_any : ∀ {nm : Nomm} {goal : CGoal S} (goal' : CGoal S), Frag nm goal → Frag nm goal'
+  | Nomm.n0 _, _, _, _ => trivial
+  | Nomm.n1 _, _, _, _ => trivial
+  | Nomm.n7 _ _, _, goal', h => ⟨frag_any goal' h.1, h.2⟩
+  | Nomm.n4 _, goal, goal', h => by cases goal <;> cases goal' <;> exact h
+  | Nomm.n3 _, goal, goal', h => by cases goal <;> cases goal' <;> exact h
+  | Nomm.n5 _ _, _, _, h => h
+  | Nomm.cons _ _, _, _, h => h
+  | Nomm.n10 _ _ _, _, _, h => h
+  | Nomm.n2 _ _ _, _, _, h => h.elim
+  | Nomm.n6 _ _ _, _, _, h => h.elim
+  | Nomm.n11s _ _ _, _, _, h => h.elim
+  | Nomm.n11d _ _ _ _, _, _, h => h.elim
+  | Nomm.n12 _ _, _, _, h => h.elim
+  | Nomm.mean _ _ _ _ _, _, _, h => h.elim
+
+theorem fragM_of_fragP {goal : CGoal S} {nm : Nomm} (h : FragP goal nm) : FragM (S := S) nm := by
+  induction h with
+  | frag hf => exact FragM.frag fun g => frag_any g hf
+  | six _ _ _ ihc iha ihb => exact FragM.six (ihc (jmp0 0) (jmp0 0)) iha ihb
+
+theorem fragM_of_fragN {nm : Nomm} (h : FragN (S := S) nm) : FragM (S := S) nm := by
+  induction h with
+  | frag hf => exact FragM.frag fun g => frag_any g (hf Sure.bunt (jmp0 0))
+  | six hc _ _ iha ihb => exact FragM.six (fragM_of_fragP (hc (jmp0 0) (jmp0 0))) iha ihb
+
+/-- **`FragM` contains `FragT`.** -/
+theorem fragM_of_fragT {nm : Nomm} (h : FragT (S := S) nm) : FragM (S := S) nm := by
+  cases h with
+  | nest h => exact fragM_of_fragP h
+  | seven hq hp => exact FragM.seven (fun g => frag_any g hq) (fragM_of_fragN hp)
+  | four hp => exact FragM.four (fragM_of_fragN hp)
+  | three hp => exact FragM.three (fragM_of_fragN hp)
 
 end Comp
 end SkaModel

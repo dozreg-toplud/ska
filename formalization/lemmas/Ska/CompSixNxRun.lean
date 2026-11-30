@@ -186,12 +186,75 @@ theorem sixN_of_uok (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   exact u.tagN (sur := sur) (th := th) (region := region) ⟨h1, h2⟩ hta ⟨hsd, fun r hr => (hsl r hr).1⟩ hcs
     hcount b0 d0 hu hcl hcb (fun r hr => (hsl r hr).2) hr
 
+/-- **The tag clause with the premises a branch of phase S gets** (the
+goal's registers below the start, the goal's jump without arguments). -/
+abbrev TagLSP (env : CallEnv) (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    entries L = [] → sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    th.args = [] → (∀ x, NMem L.sure.ned x → x < g0.re) →
+    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → CondTag region g0.cond g1.cond
+
+theorem TagLS.toP {env : CallEnv} {nm : Nomm} (h : TagLS (S := S) (Map := Map) env nm) :
+    TagLSP (S := S) (Map := Map) env nm :=
+  fun hE hc b0 d0 hu hcl hcb _ _ hr => h hE hc b0 d0 hu hcl hcb hr
+
+/-- **A bound on the entries of the runs at goals with no entry.** -/
+abbrev EntLS (env : CallEnv) (nm : Nomm) (k : Nat) : Prop :=
+  ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    entries L = [] → runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → (entries nex.laz).length ≤ k
+
+/-- **A branch that may call**: `LOKSE`, the tag clause and a bound give
+`SixN`. -/
+theorem sixN_of_lokSE {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    {k : Nat} (H : LOKSE (S := S) (Map := Map) x lib N env P f nm) (T : TagLSP (S := S) (Map := Map) env nm)
+    (K : EntLS (S := S) (Map := Map) env nm k) : SixN (S := S) (Map := Map) lib N env P f nm k := by
+  intro sup sur th region g0 g1 nex hcount b0 d0 hu hcl hcb h1 h2 hta hsd hsl hcs hr
+  have e0 : entries (ofSure sur : Lazy S) = [] := entries_ofSure sur
+  obtain ⟨⟨Q, R⟩, -, hfl, -⟩ := H.run e0 hcount b0 d0 hu hcl hcb h1 h2 hta hsd hsl hcs hr
+  exact ⟨R.toRunOKLB.toGB (fun r hr => (hsl r hr).1), K e0 hr, hfl,
+    T e0 hcount b0 d0 hu hcl hcb hta (fun r hr => (hsl r hr).1) hr⟩
+
 /-- **The test's result under `%pick` is flat.** -/
 abbrev PickF (env : CallEnv) (nm : Nomm) : Prop :=
   ∀ {sup : Option Nomm} {z o : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
     runLC env sup nm (CGoalL.pick z o : CGoalL S) region g0 = some (nex, g1) → Flat nex.laz
 
+/-- **A call-free test without `%6`** meets `PickF` (the text of
+`noEnt_pure` at `%pick`). -/
+theorem pickF_pure (env : CallEnv) {nm : Nomm} (hp : nm.pure = true) (h6 : noSix nm = true) :
+    PickF (S := S) (Map := Map) env nm := by
+  intro sup z o region g0 g1 nex h
+  rw [show (CGoalL.pick z o : CGoalL S) = CGoal.toL (CGoal.pick z o) from rfl,
+    runLC_eq env nm (Nomm.noCall_of_pure nm hp), runL_toL nm hp h6 _ region, map_apply] at h
+  obtain ⟨⟨n, g'⟩, _, e⟩ := Option.map_eq_some_iff.mp h
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  exact flat_ofSure _
+
 /-! ## Two small pieces -/
+
+/-- **`RunOKGB` under `%next sur th` is `RunOKLS` under `ofSure sur`**
+(the text of `RunOKGC.toLC` with bodies; the goal has no entry). -/
+theorem RunOKGB.toLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {sur : Sure S} {th : Jmp}
+    {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKGB (Map := Map) lib N P f (CGoal.next sur th) g0 g1 nex) :
+    RunOKLS (Map := Map) lib N P f (ofSure sur) th noWit false g0 g1 nex := by
+  have e0 : entries (ofSure sur) = [] := entries_ofSure sur
+  refine ⟨⟨R.ext.1, R.ext.2.1, R.ext.2.2.1, fun o ho _ => R.ext.2.2.2 o ho, R.grow, R.cfr, R.lo, R.hi,
+    R.ent, R.regs, R.dist, fun e he => ⟨(R.eregs e he).1, fun r hr => ?_⟩,
+    fun e he => ⟨Or.inr ⟨(R.labs e he).1, (R.labs e he).2.1⟩, (R.labs e he).2.2⟩, R.nodup,
+    fun s v d w r hq hr => ?_, R.nec, R.ncond, R.econd, fun e he => absurd he (by simp [e0]), ?_, ?_⟩,
+    fun e he => absurd he (by simp [e0])⟩
+  · obtain ⟨h1 | h1, h2⟩ := (R.eregs e he).2 r hr
+    · exact Or.inr (Or.inl h1)
+    · exact Or.inr (Or.inr ⟨h1, h2⟩)
+  · simp only [noWit] at hq; subst hq; exact hr.elim
+  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    exact goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI
+      htr hs hm (fun st' => ⟨(ag st').1, fun e he => (ag st').2 e he (R.labs e he).1⟩) hned regs hh hn)
+  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
+      (fun st' => ⟨(ag st').1, fun e he => (ag st').2 e he (R.labs e he).1⟩) hned regs hh hn res hres
+    exact ⟨r, hm, goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) G⟩
 
 /-- **`+past-fork` of the fork of phase S is small** when the branches'
 entries are few (the wrapping adds two entries per side). -/

@@ -963,8 +963,98 @@ theorem hintCls_contract (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd →
 
 /-! ## Re-derived by membership -/
 
+theorem spot_dynamic' : hintDynamic 1953460339 = true := by decide
+theorem spot_stop' : stopTag 1953460339 = true := by decide
+
 section
 variable {snd : Nomm → NeedOrd → Bool}
+
+/-- `contract_d10` by membership (`hintCls_contract`). -/
+theorem contract_d10C (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsq : snd exD10Q NeedOrd.this = true) (hsi : snd exD10I NeedOrd.this = true)
+    (hc : finishLUCH (S := S) env snd exD10 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD10F [s] c ∧ ContractBwd lib N s exD10F [s] c := by
+  have H := hintCls_contract lib env snd N (fun _ => True) (f := exD10F) ?_ ?_ ?_ hc
+  · exact ⟨H.1, fun s => H.2 s trivial⟩
+  · simp only [exD10I, exD10Q, exD10QF, exD10IF, tagSpot] at hsq hsi
+    simp [hcV, hcLeaf, hvLeaf, hvKeptD, hcNB, hinted0, hinted, orB, tagSpot, spot_dynamic', spot_stop',
+      exD10, exD10F, exD10I, exD10IF, exD10Q, exD10QF, hsq, hsi]
+  · exact ⟨fun b hb => by simp [callBells, exD10, exD10I, exD10Q] at hb,
+      fun b hb => by simp [meanBells, exD10, exD10I, exD10Q] at hb⟩
+  · simp [FitH, exD10, exD10F, exD10I, exD10IF, exD10Q, exD10QF]
+
+/-- `contract_d13` by membership (the `d13` rule, `hcTopKF`). -/
+theorem contract_d13C (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) (NeedOrd.pair NeedOrd.this NeedOrd.none) = true)
+    (hc : finishLUCH (S := S) env snd exD13 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD13F [s] c ∧ ContractBwd lib N s exD13F [s] c := by
+  have H := hintCls_contract lib env snd N (fun _ => True) (f := exD13F) ?_ ?_ ?_ hc
+  · exact ⟨H.1, fun s => H.2 s trivial⟩
+  · simp [hcV, hcLeaf, hvLeaf, hvKeptD, hv7G, hcNB, hinted0, hinted, orB, hcTopKF, tagSpot, spot_dynamic', spot_stop',
+      exD13, exD13F, exD13K, exD13KF, hsnd]
+  · exact ⟨fun b hb => by simp [callBells, exD13, exD13K] at hb, fun b hb => by simp [meanBells, exD13, exD13K] at hb⟩
+  · simp [FitH, exD13, exD13F, exD13K, exD13KF]
+
+/-- `contract_d18` by membership (the `%6`). -/
+theorem contract_d18C (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd exD18Q NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD18 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD18F [s] c ∧ ContractBwd lib N s exD18F [s] c := by
+  have H := hintCls_contract lib env snd N (fun _ => True) (f := exD18F) ?_ ?_ ?_ hc
+  · exact ⟨H.1, fun s => H.2 s trivial⟩
+  · simp only [exD18Q] at hsnd
+    simp [hcV, hcLeaf, hvLeaf, hvKeptD, hcNB, hinted0, hinted, orB, hcTest, hcBranch, tagSpot, spot_dynamic',
+      spot_stop', sixCount, lazyMax, exD18, exD18F, exD18Q, exD18QF, hsnd]
+  · exact ⟨fun b hb => by simp [callBells, exD18, exD18Q] at hb, fun b hb => by simp [meanBells, exD18, exD18Q] at hb⟩
+  · simp [FitH, exD18, exD18F, exD18Q, exD18QF]
+
+/-- `contract_d20` by membership (the `%10`). -/
+theorem contract_d20C (lib : Lib) (env : CallEnv) (N : Needs) {c : Straight Map}
+    (hsq : snd exD10Q NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD20 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD20F [s] c ∧ ContractBwd lib N s exD20F [s] c := by
+  have H := hintCls_contract lib env snd N (fun _ => True) (f := exD20F) ?_ ?_ ?_ hc
+  · exact ⟨H.1, fun s => H.2 s trivial⟩
+  · simp only [exD10Q] at hsq
+    simp [hcV, hcLeaf, hvLeaf, hvKeptD, hcNB, hinted0, hinted, orB, tagSpot, spot_dynamic', spot_stop',
+      exD20, exD20F, exD19K, exD19KF, exD10Q, exD10QF, hsq]
+  · exact ⟨fun b hb => by simp [callBells, exD20, exD19K, exD10Q] at hb,
+      fun b hb => by simp [meanBells, exD20, exD19K, exD10Q] at hb⟩
+  · simp [FitH, exD20, exD20F, exD19K, exD19KF, exD10Q, exD10QF]
+
+/-- **`contract_spotArm` by membership**: the statement of `contract_spotArm`
+(`CompHintTenEx.lean`) with the recursion's formula `F` the callee's
+`b.fol` (so `hF` is gone); the rest of its hypotheses discharge `top`,
+`HintTab` (`callBells` is `[b]`) and `FitH` (it is `hAp`). -/
+theorem contract_spotArmC (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs)
+    (k1 k2 k3 k4 B1 B2 B3 : Noun)
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false)
+    (hAp : ∀ x gul y, Img lib (fun _ => True) (spotS3TenF k4) x → Mink lib gul [] x (slot 1) (Tone.zero y) →
+      SkaModel.Fits b.less y)
+    (hsnd7 : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call b.fol b)) NeedOrd.this = true)
+    (h4 : snd (Nomm.n4 (spotS3 k3 k4 b.fol b B3)) NeedOrd.this = true)
+    (h13 : snd (Nomm.n0 13) NeedOrd.this = true)
+    (h6 : sixCount (spotSix (spotS2 k2 k3 k4 b.fol b B2 B3)) ≤ 255)
+    (hsnd : snd (spotSix (spotS2 k2 k3 k4 b.fol b B2 B3)) NeedOrd.this = true) {c : Straight Map}
+    (hc : finishLUCH (S := S) env snd
+      (Nomm.n11d tagSpot (Nomm.n1 k1) (spotSix (spotS2 k2 k3 k4 b.fol b B2 B3)) B1) = some c) :
+    c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 b.fol))) [s] c ∧
+      ContractBwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 b.fol))) [s] c := by
+  have H := hintCls_contract lib env snd N (fun _ => True)
+    (f := n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 b.fol))) ?_ ?_ ?_ hc
+  · exact ⟨H.1, fun s => H.2 s trivial⟩
+  · simp only [spotSix, spotS2, spotS3, spotS3Ten, spotS3Call, spotS4, spotTest, tagSpot] at hsnd7 h4 hsnd
+    simp [hcV, hcLeaf, hvLeaf, hvKeptD, hv7G, hcNB, hinted0, hinted, orB, hcTest, hcBranch, isS3Body, tagSpot,
+      spot_dynamic', spot_stop', sixCount, safeFolFol, lazyMax, spotSix, spotSixF, spotS2, spotS2F, spotS3, spotS3F,
+      spotS3Ten, spotS3TenF, spotS3Call, spotS3CallF, spotS4, spotS4F, spotTest, spotTestF, hsnd7, h4, h13, hsnd]
+  · refine ⟨fun b' hb' => ?_, fun b' hb' => ?_⟩
+    · simp [callBells, spotSix, spotS2, spotS3, spotS3Ten, spotS3Call, spotS4, spotTest] at hb'
+      subst hb'
+      exact ⟨hring, ⟨bNed, hned, hNf⟩, ⟨ndT, hNt⟩, hpure⟩
+    · simp [meanBells, spotSix, spotS2, spotS3, spotS3Ten, spotS3Call, spotS4, spotTest] at hb'
+  · simp only [FitH, spotSix, spotSixF, spotS2, spotS2F, spotS3, spotS3F, spotS3Ten, spotS3TenF, spotS3Call,
+      spotS3CallF, spotS4, spotS4F, spotTest, spotTestF, true_and, and_true]
+    exact ⟨hAp, fun a ha => by cases ha⟩
 
 end
 

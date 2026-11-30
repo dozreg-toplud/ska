@@ -200,6 +200,19 @@ theorem lco_gate (laz : Laze CSet) (less : Cape) (fuel : Nat) (r : NeedOrd)
     generalize compK = KC at hla hl hia hi hca hc ⊢
     simp [nock_exec, hla, lzt_arm, hl, hia, i2_arm, hi, hca, ic_arm, hc]
 
+/-- **`+laze-collapse` crashes** when `+inter1-to-inter2` does in the model. -/
+theorem lco_gate_none (laz : Laze CSet) (less : Cape) (e : i12 less (lazeToI1 laz) = Option.none) :
+    nock (C lcoBody (C (C laz.toNoun less.toNoun) compK)) lcoBody = Option.none := by
+  have hla := lzt_at
+  have hl := lzt_gate laz
+  have hia := i2_at
+  have hi := i12_gate less (lazeToI1 laz)
+  rw [e] at hi
+  unfold lcoBody
+  generalize I1.toNounC (lazeToI1 laz) = L at hl hi
+  generalize compK = KC at hla hl hia hi ⊢
+  simp [nock_exec, hla, lzt_arm, hl, hia, i2_arm, hi]
+
 /-- **The call `(laze-collapse l cape.less.b)` of `member`** (`msMust`): on a subject with `K` at
 axis `8191`, `l` at axis `2` and the cape at axis `2032`, the model's product whenever it returns
 at some fuel. -/
@@ -208,6 +221,17 @@ theorem lco_call (S : Noun) (laz : Laze CSet) (less : Cape) (fuel : Nat) (r : Ne
     (hl : slot? 2 S = some laz.toNoun) (hc : slot? 2032 S = some less.toNoun) :
     nock S msMust = some r.toNoun := by
   have hg := lco_gate laz less fuel r h
+  have ha := lco_at
+  unfold msMust
+  generalize compK = KC at hg ha hk
+  simp [nock_exec, hk, ha, lco_arm, hl, hc]
+  exact hg
+
+/-- **The call crashes** when `+inter1-to-inter2` does in the model. -/
+theorem lco_call_none (S : Noun) (laz : Laze CSet) (less : Cape) (e : i12 less (lazeToI1 laz) = Option.none)
+    (hk : slot? 8191 S = some compK) (hl : slot? 2 S = some laz.toNoun) (hc : slot? 2032 S = some less.toNoun) :
+    nock S msMust = Option.none := by
+  have hg := lco_gate_none laz less e
   have ha := lco_at
   unfold msMust
   generalize compK = KC at hg ha hk

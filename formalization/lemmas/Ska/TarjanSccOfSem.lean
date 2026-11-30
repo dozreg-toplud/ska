@@ -336,5 +336,13 @@ theorem scoReach_fresh {B CA SC : Noun} (hO : ScoOK CA SC) (hB : getF mugF B SC 
   · exact (getF_nil_iff hO.sc).1 hB
   · exact hy.2
 
+/-- **On a miss, every old pair stays.** -/
+theorem scoMiss_keeps {B CA SC : Noun} (hO : ScoOK CA SC) (hB : getF mugF B SC = some (A 0)) {n : Nat}
+    {S SC' : Noun} (h : scoMiss B CA SC n = some (C S SC')) : ∀ k v, Get SC k v → Get SC' k v := by
+  obtain ⟨S1, SC1, e, -, -, hg⟩ := scoMiss_spec hO h
+  cases e
+  intro k v hv
+  exact (hg k v).2 (Or.inl ⟨fun hr => scoReach_fresh hO hB hr v hv, hv⟩)
+
 end Tarjan
 end Formalization

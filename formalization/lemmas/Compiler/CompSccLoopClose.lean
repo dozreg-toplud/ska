@@ -75,6 +75,12 @@ def MlExact (ml : Noun → Option NeedOrd) (ML : Noun) : Prop :=
 theorem mlExact_none : MlExact (fun _ => none) (A 0) :=
   ⟨IsMap.nil, fun k v h => absurd h (by simp [get_nil]), fun k n h => by simp at h⟩
 
+theorem mlNeeds_of_exact {ml : Noun → Option NeedOrd} {ML : Noun} (h : MlExact ml ML) :
+    MlNeeds ml ML := by
+  intro b n hb
+  obtain ⟨t, hg⟩ := h.2.2 b n hb
+  exact ⟨_, getF_some h.1 hg, by simp [nock_exec]⟩
+
 /-- The outside callees `outC b` of every member with an entry have entries in `nary.cache`
 (the head of the cache) whose needs are `nout`. -/
 def OutsHeld (outC : Noun → List Noun) (nout : Noun → NeedOrd) (ml : Noun → Option NeedOrd)
@@ -279,6 +285,43 @@ theorem getF_get_map {M k u : Noun} (hm : IsMap mugF M) (h : getF mugF k M = som
     simp only [Option.some.injEq, Noun.cell.injEq] at h
     rw [← h.2]; exact hg
   · rw [getF_none hm fun v hg => hx ⟨v, hg⟩] at h; cases h
+
+/-- **`CsiNeeds`, both disjuncts, from `LoopR`**: a callee in the SCC has the entry of `M` whose
+need is the model's final `ml` (`MlExact`); a callee outside has the entry of `nary.cache` of
+the last member run's cache (`OutsHeld` at some member `b0` that has an entry, among whose
+outside callees it is), which `+uni:by` keeps since `M` has no entry outside the SCC (`hout`,
+from `compileSccIn_ml_out`). -/
+theorem csiNeeds_of_loopR (env : CallEnv) (n : Nomm) (SCC M NR REST NARYU : Noun)
+    (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
+    (ml sure : Noun → Option NeedOrd) (scc : List Noun) (hs : IsSet mugF SCC) (hcs : scc = tapList SCC)
+    (hR : LoopR bs outC nout Q ml sure M (C NR REST)) (hnr : IsMap mugF NR) (hum : IsMap mugF NARYU)
+    (hus : UniSpec NR M NARYU) (hout : ∀ k, k ∉ scc → ml k = none)
+    (b0 : Noun) (hb0 : (ml b0).isSome)
+    (hin : ∀ b ∈ dirBells n, b.toNoun ∈ scc → ∃ nb, env.need b = some nb ∧ ml b.toNoun = some nb)
+    (hex : ∀ b ∈ dirBells n, b.toNoun ∉ scc → b.toNoun ∈ outC b0 ∧ env.need b = some (nout b.toNoun)) :
+    CsiNeeds env SCC M (C NARYU REST) n := by
+  intro b hb
+  obtain ⟨t, ht, htk⟩ := hasInF_spec mugF SCC b.toNoun hs
+  by_cases hm : b.toNoun ∈ scc
+  · obtain ⟨nb, he, hml⟩ := hin b hb hm
+    obtain ⟨u, hg, hu⟩ := mlNeeds_of_exact hR.1 _ _ hml
+    have htt : t = true := htk.2 ((mem_tapList_set hs _).1 (hcs ▸ hm))
+    exact ⟨nb, he, Or.inl ⟨by rw [ht, htt], u, hg, hu⟩⟩
+  · obtain ⟨hk, he⟩ := hex b hb hm
+    obtain ⟨NR', u, h2, hg, hu⟩ := hR.2.2.1 b0 hb0 _ hk
+    have e : NR' = NR := by simpa [nock_exec] using h2.symm
+    subst e
+    have htf : t = false := by
+      cases t
+      · rfl
+      · exact absurd (hcs ▸ (mem_tapList_set hs _).2 (htk.1 rfl)) hm
+    have hnk : ¬ KIn M b.toNoun := by
+      rintro ⟨v, hv⟩
+      obtain ⟨n', t', hn', -⟩ := hR.1.2.1 _ _ hv
+      rw [hout _ hm] at hn'; cases hn'
+    have hgu : Get NARYU b.toNoun u := (hus _ _).2 (Or.inr ⟨getF_get_map hnr hg, hnk⟩)
+    exact ⟨nout b.toNoun, he, Or.inr ⟨by rw [ht, htf], NARYU, u, by simp [nock_exec],
+      getF_some hum hgu, hu⟩⟩
 
 /-- `+compile-scc-in` called from `+callee-compiled` on a miss (`cccCsiF`) is the gate on
 `[new-scc long-ska jets-hot cache]` (the same statement as track K's `ccc_csi_eq`). -/

@@ -50,6 +50,32 @@ theorem keys_difM_self {ν : Type} (m : Map ν) : HoonMapKeys.keys (difM m m) = 
 
 /-! ## `+sect` without new proxies -/
 
+theorem kc_jabBlock (o : Nat) (f : Blob → Option Blob) : KC (jabBlock o f : CM Map Unit) := by
+  constructor
+  intro g x g' h
+  unfold jabBlock at h
+  obtain ⟨b, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b', _, e⟩ := Option.map_eq_some_iff.mp h
+  cases e; rfl
+
+/-- **The threading of `+sect` keeps `cond`** when the branches made no
+proxy: both `made` maps are empty. -/
+theorem sectThread_self {rid o0 o1 : Nat} {c : Map (Nat × List Nat)} {g g' : Gen Map} {u : Unit}
+    (hc : g.cond = c) (h : sectThread rid o0 o1 c c g = some (u, g')) : g'.cond = g.cond := by
+  subst hc
+  unfold sectThread at h
+  simp only [keys_difM_self, List.foldlM_nil] at h
+  obtain ⟨b0, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨b1, _, h⟩ := Option.bind_eq_some_iff.mp h
+  split at h
+  · split at h
+    · cases h
+    · obtain ⟨bt, _, h⟩ := Option.bind_eq_some_iff.mp h
+      refine (?_ : KC _).keep _ _ _ h
+      exact KC.bind' (KC.pure' _) fun _ => KC.bind' (KC.pure' _) fun _ =>
+        KC.bind' (kc_jabBlock _ _) fun _ => KC.bind' (kc_jabBlock _ _) fun _ => kc_jabBlock _ _
+  · cases h
+
 /-- The end of `+sect`: the two checks of the arguments and the result. -/
 theorem sect_tail {α : Type} {a b : Prop} [Decidable a] [Decidable b] {v : α} {g g' : Gen Map} {x : α}
     (h : (if a then (fun _ => Option.none : CM Map α) else if b then (fun _ => Option.none : CM Map α)
@@ -100,6 +126,17 @@ theorem sect_apart {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : 
       obtain ⟨rfl, rfl, rfl⟩ := e
       exact ⟨rfl, fun h' => absurd h' hd, fun _ => h6⟩
 
+/-- **`+sect` keeps `cond`** when `cond` did not change since before the
+branches. -/
+theorem sect_cond {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {c : Map (Nat × List Nat)}
+    {g g' : Gen Map} {x : Lazy S × Nat × Nat} (hc : g.cond = c)
+    (h : sect nex0 nex1 o0 o1 rb c c g = some (x, g')) : g'.cond = g.cond := by
+  obtain ⟨lz, yes, nuh⟩ := x
+  obtain ⟨rid, g4, _, c4, _, hdrop, hthr⟩ := sect_apart h
+  cases hd : g4.drop
+  · rw [sectThread_self (c4.trans hc) (hthr hd), c4]
+  · rw [hdrop hd, c4]
+
 /-- **The fork `+sect` returns** is that of the branches' needs, at the two
 blocks it emits. -/
 theorem sect_lazy {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : Map (Nat × List Nat)}
@@ -109,6 +146,32 @@ theorem sect_lazy {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : M
   (sect_apart h).choose_spec.choose_spec.2.2.1
 
 /-! ## `+fork-sure` and `+copy` -/
+
+theorem kc_forkNeedGo : ∀ (ned : Need), KC (forkNeedGo ned : CM Map (Need × Need))
+  | Need.none => by simp only [forkNeedGo]; exact KC.pure' _
+  | Need.this _ => by simp only [forkNeedGo]; kc
+  | Need.pair p q => by
+    simp only [forkNeedGo]
+    refine KC.bind' (kc_forkNeedGo p) fun a => ?_
+    rcases a with ⟨h0, h1⟩
+    exact KC.bind' (kc_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KC.pure' _
+  | Need.both _ p q => by
+    simp only [forkNeedGo]
+    refine KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' (kc_forkNeedGo p) fun a => ?_
+    rcases a with ⟨h0, h1⟩
+    exact KC.bind' (kc_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KC.pure' _
+
+theorem kc_forkNeed (ned : Need) (o o0 o1 : Nat) : KC (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
+  unfold forkNeed
+  refine KC.bind' (kc_forkNeedGo ned) fun a => ?_
+  rcases a with ⟨n0, n1⟩
+  kc
+
+theorem kc_forkSure (sur : Sure S) (o o0 o1 : Nat) : KC (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
+  unfold forkSure
+  refine KC.bind' (kc_forkNeed _ _ _ _) fun a => ?_
+  rcases a with ⟨n0, n1⟩
+  exact KC.pure' _
 
 mutual
 /-- **`+copy-lazy` keeps `cond`.** -/
@@ -157,6 +220,39 @@ theorem kc_copyL (first : NextL S) (second : Lazy S) : KC (copyL first second : 
   exact KC.bind' (KC.emit' _) fun _ => KC.bind' (kc_copyLazyL _ _ _) fun _ => KC.pure' _
 
 /-! ## The case `%6` -/
+
+/-- **`%6` under a fork-free `%next` keeps `cond`**, when the test is pure,
+the runs of the branches on fork-free `%next` goals and of the test on
+`%pick` goals keep it, and the branches return needs with at most `N` lazy
+blocks each, where `2 * N + 3 ≤ lazyMax` (so `+lazy-shut` does not fire). -/
+theorem sixNextSimple_cond {rp rq rr : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
+    (hp : p.pure = true) {N : Nat} (hN : 2 * N + 3 ≤ lazyMax)
+    (hrp : ∀ z o region, KC (rp (CGoalL.pick z o) region))
+    (hrq : ∀ (s : Sure S) th region g x g', rq (CGoalL.next (ofSure s) th) region g = some (x, g') →
+      g'.cond = g.cond ∧ (entries x.laz).length ≤ N)
+    (hrr : ∀ (s : Sure S) th region g x g', rr (CGoalL.next (ofSure s) th) region g = some (x, g') →
+      g'.cond = g.cond ∧ (entries x.laz).length ≤ N)
+    {laz : Lazy S} {th : Jmp} {region : List Nat} {g0 g9 : Gen Map} {nex : NextL S}
+    (h : sixNextSimple rp rq rr p laz th region g0 = some (nex, g9)) : g9.cond = g0.cond := by
+  obtain ⟨s0, s1, x1, x0, xc, lz, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hC, hrest⟩ :=
+    sixNextSimple_apart hp h
+  have cF : gF.cond = g0.cond := by have := (kc_forkSure _ _ _ _).keep _ _ _ hF; exact this
+  obtain ⟨cR, nR⟩ := hrr _ _ _ _ _ _ hR
+  obtain ⟨cQ, nQ⟩ := hrq _ _ _ _ _ _ hQ
+  have cRF : gR.cond = gF.cond := cR
+  have cQF : gQ.cond = gF.cond := cQ.trans cRF
+  have cS : gS.cond = gQ.cond := by
+    rw [cRF] at hS
+    exact sect_cond cQF hS
+  have cC : gC.cond = gS.cond := (hrp _ _ _).keep _ _ _ hC
+  have hbig : lazyBig lz = false := by
+    have e := sect_lazy hS
+    rw [e]
+    apply lazyBig_entries
+    rw [entries_six]; simp only [List.length_append, List.length_cons]
+    omega
+  have c9 : g9.cond = gC.cond := (kc_copyL _ _).keep _ _ _ (hrest hbig)
+  rw [c9, cC, cS, cQF, cF]
 
 end Comp
 end SkaModel

@@ -114,6 +114,18 @@ inductive Live (bl : Map Blob) : Nat → Nat → Prop
   | next {k : Nat} {b : Blob} {j : Jmp} {r : Nat} : HoonMap.get bl k = some b → j ∈ getJmps b.fin →
       Live bl j.there r → r ∉ blockDefs b → Live bl k r
 
+theorem live_iff {bl : Map Blob} {k r : Nat} :
+    Live bl k r ↔ ∃ b, HoonMap.get bl k = some b ∧
+      (BlockRF b r ∨ ∃ j ∈ getJmps b.fin, Live bl j.there r ∧ r ∉ blockDefs b) := by
+  constructor
+  · intro h
+    cases h with
+    | here hb hr => exact ⟨_, hb, Or.inl hr⟩
+    | next hb hj hl hd => exact ⟨_, hb, Or.inr ⟨_, hj, hl, hd⟩⟩
+  · rintro ⟨b, hb, hr | ⟨j, hj, hl, hd⟩⟩
+    · exact Live.here hb hr
+    · exact Live.next hb hj hl hd
+
 theorem opsRF_append {A B : List Pole} {r : Nat} :
     OpsRF (A ++ B) r ↔ OpsRF A r ∨ (r ∉ defsOf A ∧ OpsRF B r) := by
   induction A with
@@ -201,6 +213,31 @@ theorem trimBr_of_noTr {bl : Map Blob} (h : NoTr bl) : TrimBr bl (fun _ => []) :
 /-- Every block below `L` jumps to labels below its own. -/
 def DownBelow (bl : Map Blob) (L : Nat) : Prop :=
   ∀ x b, x < L → HoonMap.get bl x = some b → ∀ j ∈ getJmps b.fin, j.there < x
+
+theorem live_frame_to {bl bl' : Map Blob} {L : Nat} (hd : DownBelow bl L)
+    (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (h : Live bl' k r) (hk : k < L) :
+    Live bl k r := by
+  induction h with
+  | @here k b r hb hr => rw [he k hk] at hb; exact Live.here hb hr
+  | @next k b j r hb hj _ hd' ih =>
+    rw [he k hk] at hb
+    exact Live.next hb hj (ih (Nat.lt_trans (hd k b hk hb j hj) hk)) hd'
+
+theorem live_frame_of {bl bl' : Map Blob} {L : Nat} (hd : DownBelow bl L)
+    (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (h : Live bl k r) (hk : k < L) :
+    Live bl' k r := by
+  induction h with
+  | @here k b r hb hr => rw [← he k hk] at hb; exact Live.here hb hr
+  | @next k b j r hb hj _ hd' ih =>
+    have hlt := hd k b hk hb j hj
+    rw [← he k hk] at hb
+    exact Live.next hb hj (ih (Nat.lt_trans hlt hk)) hd'
+
+/-- **Liveness below `L` sees only the blocks below `L`.** -/
+theorem live_frame {bl bl' : Map Blob} {L : Nat} (hd : DownBelow bl L)
+    (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (hk : k < L) :
+    Live bl' k r ↔ Live bl k r :=
+  ⟨fun h => live_frame_to hd he h hk, fun h => live_frame_of hd he h hk⟩
 
 end Raw
 end SkaModel

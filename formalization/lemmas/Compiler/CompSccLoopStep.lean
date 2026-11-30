@@ -36,6 +36,9 @@ core. -/
 def csSwG (p : LoopP) (CNT ST0 ML0 CA0 b ST ML CA : Noun) : Noun :=
   C csfSwGate (C (C b (C ST (C ML CA))) (p.core CNT ST0 ML0 CA0))
 
+theorem tickOpt_cases (o : Option Nat) : tickOpt o = A 0 ∨ ∃ v, tickOpt o = C (A 0) v := by
+  cases o <;> simp [tickOpt]
+
 /-- **The test of `+any:in` in `dirty`**: `(gte (~(gut by chg.st) k 0) u.r)`. -/
 theorem sw_any_body (p : LoopP) (CNT ST0 ML0 CA0 b ML CA ANY TK RAN CHG : Noun) (r : Nat)
     (f : Noun → Option Nat) (hchg : TickMap f CHG) (k : Noun) :
@@ -152,6 +155,12 @@ theorem sw_st (p : LoopP) (CNT ST0 ML0 CA0 b ML CA D ML' CA' ANY TK RAN CHG : No
     simp [nock_exec, csfSwSt, hL, by.arm_at, by_arm, by.put.arm_at, put_arm, hg1, loob]
   · refine ⟨RAN', CHG1, ?_, hran', by simpa using hchg1⟩
     simp [nock_exec, csfSwSt, hL, by.arm_at, by_arm, by.put.arm_at, put_arm, hg1, hg2, loob]
+
+theorem member_ran (c : Cfg Noun N) (top : Noun → N) (b : Noun) (m : Mode) (keep : Bool)
+    (st : St Noun N) : (member c top b m keep st).2.ran = st.ran := rfl
+
+theorem member_chg (c : Cfg Noun N) (top : Noun → N) (b : Noun) (m : Mode) (keep : Bool)
+    (st : St Noun N) : (member c top b m keep st).2.chg = st.chg := rfl
 
 /-- **One sweep step**: the gate on `[b st m c]` and the trap core returns the nouns of
 `sweepStep c top st b`. -/

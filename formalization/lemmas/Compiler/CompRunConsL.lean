@@ -35,12 +35,46 @@ variable {ctx : Noun}
 
 /-! ## No direct call -/
 
+theorem plainOk_noDirect : ∀ (n : Nomm), PlainOk n = true → NoDirect n
+  | Nomm.cons p q, h => by
+    simp only [PlainOk, Bool.and_eq_true] at h; exact ⟨plainOk_noDirect p h.1, plainOk_noDirect q h.2⟩
+  | Nomm.n0 _, _ => trivial
+  | Nomm.n1 _, _ => trivial
+  | Nomm.n2 p q Option.none, h => by
+    simp only [PlainOk, Bool.and_eq_true] at h; exact ⟨plainOk_noDirect p h.1, plainOk_noDirect q h.2⟩
+  | Nomm.n3 p, h => by simp only [PlainOk] at h; exact plainOk_noDirect p h
+  | Nomm.n4 p, h => by simp only [PlainOk] at h; exact plainOk_noDirect p h
+  | Nomm.n5 p q, h => by
+    simp only [PlainOk, Bool.and_eq_true] at h; exact ⟨plainOk_noDirect p h.1, plainOk_noDirect q h.2⟩
+  | Nomm.n7 p q, h => by
+    simp only [PlainOk, Bool.and_eq_true] at h; exact ⟨plainOk_noDirect p h.1, plainOk_noDirect q h.2⟩
+  | Nomm.n10 a v q, h => by
+    simp only [PlainOk, Bool.and_eq_true] at h; exact ⟨plainOk_noDirect v h.1.2, plainOk_noDirect q h.2⟩
+  | Nomm.n2 _ _ (some _), h => by simp [PlainOk] at h
+  | Nomm.n6 _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n11s _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n11d _ _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n12 _ _, h => by simp [PlainOk] at h
+  | Nomm.mean _ _ _ _ _, h => by simp [PlainOk] at h
+
+/-- **`+hinted` of a nomm of the plain class** reads no code table and does
+not crash. -/
+theorem hinted_plain (cod : Bell → Option Bool) {n : Nomm} (h : PlainOk n = true) :
+    hinted cod n = hinted noCode n ∧ hinted noCode n ≠ Option.none := by
+  have hn := plainOk_noDirect n h
+  rw [hinted_noDirect cod n hn, hinted_noDirect noCode n hn]
+  exact ⟨rfl, by simp⟩
+
 /-- **`+hinted` of a nomm with no direct call** reads no code table and does
 not crash. -/
 theorem hinted_nd (cod : Bell → Option Bool) {n : Nomm} (hn : NoDirect n) :
     hinted cod n = hinted noCode n ∧ hinted noCode n ≠ Option.none := by
   rw [hinted_noDirect cod n hn, hinted_noDirect noCode n hn]
   exact ⟨rfl, by simp⟩
+
+theorem pastL_plain {cod : Bell → Option Bool} {n : Nomm} (h : PlainOk n = true) (nex : NextL CSet)
+    (region : List Nat) : (pastL cod nex n region : CM (TreapMap mugF) (NextL CSet)) = pastL noCode nex n region :=
+  pastL_cod (hinted_plain cod h).1 nex region
 
 theorem cr_next_nounL (n : NextL CSet) : n.goal.toNoun = C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun) := rfl
 

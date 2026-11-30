@@ -228,6 +228,28 @@ theorem runOKV_n10D (lib : Lib) {a : Nat} {v q : Nomm} (hv : OKNV (S := S) (Map 
   show goJ lib O c gul st regs t (jmp0 _) = some (toneOf t (some x), st)
   rw [goJ_jmp0 _ _ _ _ hb, execBlob_don', hx]; rfl
 
+/-- **The tag clause of `%10` for `%done`.** -/
+theorem ten_tagD (lib : Lib) {a : Nat} {v q : Nomm} (hv : OKNV (S := S) (Map := Map) lib v)
+    (hq : OKNV (S := S) (Map := Map) lib q) (tv : TagNV (S := S) (Map := Map) v)
+    (tq : TagNV (S := S) (Map := Map) q) (cv : CleanN S Map v) (cq : CleanN S Map q)
+    (hvp : v.pure = true) (hqp : q.pure = true) :
+    TagV (Map := Map) (CGoal.done : CGoal S) (Nomm.n10 a v q) := by
+  intro region g0 g1 nex _ _ hcount b0 d0 hu hcl0 hcb h
+  rw [runL_n10_body] at h
+  obtain ⟨next, gs, hs, h⟩ := bind_some h
+  simp only [CGoal.toL, simpleNextL, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply,
+    Option.some.injEq, Prod.mk.injEq] at hs
+  obtain ⟨rfl, rfl⟩ := hs
+  have G : Grow g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
+    (grow_re g0).trans (grow_emit (fun j hj => by simp [finJumps] at hj))
+  have Tn := n10NV_tagBody lib hv hq tv tq cv hvp hqp (sur := lazyReg g0.re) (th := jmp0 g0.bo)
+    ⟨b0, by simp [jmp0, emitted_bo]⟩ rfl ⟨trivial, fun r hr => by
+      simp only [lazyReg, NMem] at hr; simp [hr, emitted_re]⟩ trivial hcount (by simp [emitted_bo])
+    (by simpa [emitted_drop] using d0) ((G.toU hu).up hu) (hcl0.growU (G.toU hu))
+    (CondFresh.below (condFresh_of_eq (g0 := g0) (Nat.le_succ _) rfl) hcb)
+    (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; exact condBelow_none hcb (Nat.le_refl _)) h
+  exact Tn
+
 /-- **`%10` for `%pick` with `OKNV` operands.** -/
 theorem runOKV_n10P (lib : Lib) {a : Nat} {v q : Nomm} (hv : OKNV (S := S) (Map := Map) lib v)
     (hq : OKNV (S := S) (Map := Map) lib q) (cv : CleanN S Map v) (cq : CleanN S Map q)

@@ -248,6 +248,13 @@ def bakeOf (fixed : Bool) (lessc : Sock) (ks : List Sock) : Option Sock :=
   | k :: ks => (normSockH (uniSock lessc (meet k ks))).bind fun both =>
       (So.huge lessc both).map fun h => if h then both else lessc
 
+/-- A new bake against the old one: kept if it is a loss (`huge:so bake
+old`), intersected with the old one otherwise. -/
+def rebake (bake : Sock) (old : Option Sock) : Option Sock :=
+  match old with
+  | none => some bake
+  | some o => (So.huge bake o).bind fun h => if h then some bake else normSockH (So.purr bake o)
+
 /-- **A site's subject fits the bake of its callee**: a subject that fits
 the callee's code requirement and what one of the sites knows fits the bake. -/
 theorem bakeOf_fits {fixed : Bool} {lessc s k : Sock} {ks : List Sock} {x : Noun} (hl : Fits lessc x)
@@ -267,12 +274,42 @@ theorem bakeOf_fits {fixed : Bool} {lessc s k : Sock} {ks : List Sock} {x : Noun
         · exact Or.inr ⟨k, hm, hk⟩
       · exact hl
 
+theorem rebake_fits {bake s : Sock} {old : Option Sock} {x : Noun} (hb : Fits bake x)
+    (h : rebake bake old = some s) : Fits s x := by
+  unfold rebake at h
+  split at h
+  · cases h; exact hb
+  · simp only [Option.bind_eq_some_iff] at h
+    obtain ⟨b, _, h⟩ := h
+    split at h
+    · cases h; exact hb
+    · exact normSockH_fits (purr_fits_left _ _ _ hb) h
+
 /-- **A variant that `+pick` finds fits the site's subject.** -/
 theorem pick_fits {lessv k : Sock} {x : Noun} (hh : So.huge lessv k = some true) (hk : Fits k x) :
     Fits lessv x :=
   huge_sound hh hk
 
 /-! ## A bake need not imply the code requirement -/
+
+/-- **`+uni-sock` drops the first sock where the second is fully known**:
+`less.c` knows the head `5`, the meet knows the whole subject `[6 7]`, and
+their union is `[6 7]`. -/
+theorem uniSock_drops_less :
+    uniSock (Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 5) (A 0))) (Sock.mk Cape.yes (C (A 6) (A 7))) =
+      Sock.mk Cape.yes (C (A 6) (A 7)) := by
+  rw [uniSock.eq_def]
+  rw [if_neg (by simp)]
+  dsimp only
+  rw [if_neg (by simp [Ca.all])]
+  rw [if_pos (by rfl)]
+
+/-- The subject `[6 7]` fits that bake and not that code requirement. -/
+theorem uniSock_drops_less_fits :
+    Fits (Sock.mk Cape.yes (C (A 6) (A 7))) (C (A 6) (A 7)) ∧
+      ¬ Fits (Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 5) (A 0))) (C (A 6) (A 7)) := by
+  refine ⟨rfl, ?_⟩
+  simp [Fits, FitsCape, Cape.isNo]
 
 end Bake
 

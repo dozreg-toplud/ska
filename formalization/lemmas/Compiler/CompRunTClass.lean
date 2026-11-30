@@ -74,6 +74,59 @@ def CallOkT (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest
     ∃ nb, env.need b = some nb ∧ ∀ x, x.NoSoft → E x → ∃ x' sur SOF, Y x x' ∧
       CallNounMT msup ctx p q b nb sur x x' (A 0) SOF ∧ CallNounM msup ctx p q b nb sur x' (A 0) SOF
 
+/-- A call with `CallOk` (a hit at every rest with `E`) has `CallOkT` for
+every reflexive `Y`. -/
+theorem callOkT_of {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    (hY : ∀ x, Y x x) {msup : Option Nomm} {p q : Nomm} {b : Bell} (h : CallOk env cod ctx E msup p q b) :
+    CallOkT env cod ctx E Y msup p q b := by
+  obtain ⟨h1, h2, h3, nb, h4, h5⟩ := h
+  refine ⟨h1, h2, h3, nb, h4, fun x _ hE => ?_⟩
+  obtain ⟨sur, SOF, hn⟩ := h5 x hE
+  exact ⟨x, sur, SOF, hY x, callNounMT_of_m hn, hn⟩
+
+/-- **The direct call under `mono` `&`, threaded at its own need step**:
+dropped (no need step: the old link) or not (`comp_run_n2_callMonoT` at the
+rest `x'` the step leaves), the parts `p`, `q` linked at every rest with
+`E` (`PartLM`). -/
+theorem comp_run_n2_directXT {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {msup : Option Nomm}
+    (hYk : YOk (XM E msup) Y) (h7 : slot? 7 ctx = some compK) {cod : Noun}
+    (hcode : slot? 52 ctx = some cod) (env : CallEnv) (p q : Nomm) {region : List Nat}
+    (hpn : PastAt ctx env.cod p)
+    (P : PartLM env msup ctx E p region) (Q : PartLM env msup ctx E q region) (b : Bell) (hcd : CodePure cod env b)
+    (nb : NeedOrd) (hE : ∀ x, x.NoSoft → E x → ∃ x' sur SOF, Y x x' ∧
+      CallNounMT msup ctx p q b nb sur x x' (A 0) SOF ∧ CallNounM msup ctx p q b nb sur x' (A 0) SOF)
+    (hri : env.ring b = Option.none) (hnb : env.need b = some nb)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtXT (runLCM env true msup) ctx (XM E msup) Y (Nomm.n2 p q (some (b, Option.none))) goal region g := by
+  cases hdr : crdDrop (env.pure b) goal with
+  | false =>
+    rintro x mono sup hx ⟨hEx, rfl, rfl⟩
+    obtain ⟨x', sur, SOF, hy, hT, hn⟩ := hE x hx hEx
+    have hx' := hYk.soft hx hy
+    have hE' : E x' := (hYk.pres (show XM E msup x (A 0) (unitNoun Nomm.toNoun msup) from ⟨hEx, rfl, rfl⟩) hy).1
+    obtain ⟨hq, hp, hcp⟩ := crd_hpqM env msup p q P Q b nb goal g hinv x' hx' hE'
+    exact ⟨x', hy, comp_run_n2_callMonoT h7 hcode env msup p q hpn b hcd nb sur SOF goal region g hinv hdr hri hnb
+      x x' hx' hT hn hq hp hcp⟩
+  | true =>
+    refine crxt_of_x hYk.refl (crx_iff_mm.2 ?_)
+    cases goal with
+    | done => simp [crdDrop] at hdr
+    | pick z o => simp [crdDrop] at hdr
+    | next laz th =>
+      simp only [crdDrop, Bool.and_eq_true] at hdr
+      obtain ⟨hpu, hne⟩ := hdr
+      have hd : g.drop = false := hinv.2.1
+      have hj : JmpIn (· < g.re) th := hinv.2.2
+      intro x hx hEx
+      exact comp_run_n2_dropMono h7 hcode env msup p q hpn b Option.none hcd laz th region g hpu hne x _ _
+        (Q.link _ g (ginv_bunt_j hd hj) x hx hEx)
+        (fun nexF g2 nexF' g3 e e3 =>
+          P.link _ _ (tail_pgoal (ginv_bunt_j hd hj) (linv_bunt _ _) (crd_fq_resR Q.res hd hj e) e3).1 x hx hEx)
+        (fun nexF g2 nexF' g3 nexS g4 e e3 e4 => by
+          have R2 := crd_fq_resR Q.res hd hj e
+          exact (tail_copyH (ginv_bunt_j hd hj) (linv_bunt _ _) (by simp [lregs_bunt]) R2 e3
+            (P.res _ _ _ _ (tail_pgoal (ginv_bunt_j hd hj) (linv_bunt _ _) R2 e3).1 e4)).1)
+
 /-- **`CallOkT` of every direct call**, each at the `msup` its run gets,
 the subject and formula of a direct call included (a call there may miss
 too: the tail of the call is threaded, `comp_run_n2_directXTT`). -/
@@ -91,6 +144,25 @@ def DirCallsT (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRe
   | ms, Nomm.n7 p q => DirCallsT env cod ctx E Y ms p ∧ DirCallsT env cod ctx E Y (some p) q
   | ms, Nomm.n10 _ v q => DirCallsT env cod ctx E Y ms v ∧ DirCallsT env cod ctx E Y ms q
   | _, _ => True
+
+/-- **The old `DirCalls` is `DirCallsT` with no miss**, for every reflexive `Y`. -/
+theorem dirCallsT_of {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    (hY : ∀ x, Y x x) : ∀ (ms : Option Nomm) (n : Nomm), DirCalls env cod ctx E ms n → DirCallsT env cod ctx E Y ms n
+  | ms, Nomm.cons p q, h => ⟨dirCallsT_of hY ms p h.1, dirCallsT_of hY ms q h.2⟩
+  | _, Nomm.n0 _, _ => trivial
+  | _, Nomm.n1 _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, h => ⟨dirCallsT_of hY ms p h.1, dirCallsT_of hY ms q h.2⟩
+  | ms, Nomm.n2 p q (some (_, _)), h => ⟨callOkT_of hY h.1, dirCallsT_of hY ms p h.2.1, dirCallsT_of hY ms q h.2.2⟩
+  | ms, Nomm.n3 p, h => dirCallsT_of hY ms p h
+  | ms, Nomm.n4 p, h => dirCallsT_of hY ms p h
+  | ms, Nomm.n5 p q, h => ⟨dirCallsT_of hY ms p h.1, dirCallsT_of hY ms q h.2⟩
+  | ms, Nomm.n6 p q r, h => ⟨dirCallsT_of hY ms p h.1, dirCallsT_of hY ms q h.2.1, dirCallsT_of hY ms r h.2.2⟩
+  | ms, Nomm.n7 p q, h => ⟨dirCallsT_of hY ms p h.1, dirCallsT_of hY (some p) q h.2⟩
+  | ms, Nomm.n10 _ v q, h => ⟨dirCallsT_of hY ms v h.1, dirCallsT_of hY ms q h.2⟩
+  | _, Nomm.n11s _ _ _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _ => trivial
+  | _, Nomm.n12 _ _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _ => trivial
 
 theorem callCode_of_dirT {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} :
     ∀ (n : Nomm), DirOk n = true → ∀ (ms : Option Nomm), DirCallsT env cod ctx E Y ms n → CallCode cod env n
@@ -242,6 +314,23 @@ theorem res_dirT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
     (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
     (hd : DirCallsT env cod ctx E Y msup n) : ResForR (runLCM env true msup) n region :=
   (comp_run_dirT h7 hcode env E Y hY n hn msup region hd).res
+
+/-- **Equality is a `YOk`**: the case with no miss. -/
+theorem yOk_eq (X : GenRest → Noun → Noun → Prop) : YOk X (· = ·) :=
+  ⟨fun _ => rfl, fun h1 h2 => h1.trans h2, fun hx h => h ▸ hx, fun hX h => h ▸ hX⟩
+
+/-- **A miss in the subject of a direct call is covered** (the shape): for
+`[2 [2 p0 q0 b1] q b]`, `DirCallsT` asks `CallOkT` of the inner call `b1`,
+whose need step may miss and compile `b1`'s SCC (`CallNounMT` from `x` to
+some `x'`), and `comp_run_dirT` links the outer call with that miss inside
+the run of its subject. -/
+theorem dirCallsT_nested {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    {ms : Option Nomm} {p0 q0 q : Nomm} {b b1 : Bell} {k k1 : Option Noun}
+    (h : CallOkT env cod ctx E Y ms (Nomm.n2 p0 q0 (some (b1, k1))) q b) (h1 : CallOkT env cod ctx E Y ms p0 q0 b1)
+    (hp0 : DirCallsT env cod ctx E Y ms p0) (hq0 : DirCallsT env cod ctx E Y ms q0)
+    (hq : DirCallsT env cod ctx E Y ms q) :
+    DirCallsT env cod ctx E Y ms (Nomm.n2 (Nomm.n2 p0 q0 (some (b1, k1))) q (some (b, k))) :=
+  ⟨h, ⟨h1, hp0, hq0⟩, hq⟩
 
 end Compiler
 end Formalization

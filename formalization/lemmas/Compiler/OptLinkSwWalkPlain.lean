@@ -267,6 +267,13 @@ theorem wp_skg (r : Nat) (op : Pole) (X : Noun) (hX : slot? 0xff9f X = some (A r
       Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp, Tag.hce, Tag.spy, Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl,
       Tag.csf, Tag.csm]
 
+theorem filter_immTo (r : Nat) (body : List Pole) :
+    body.filter (fun op => match op with | Pole.imm _ dd => !(dd = r) | _ => true)
+      = body.filter (fun op => !immTo r op) := by
+  apply List.filter_congr
+  intro op _
+  cases op <;> simp [immTo]
+
 theorem wp_node (bl : TreapMap mugF Blob) (T0 REV USES : Noun) (o : Nat) (rest : List Nat)
     (p0 : Nat × Opt.SPlain) (pl : List (Nat × Opt.SPlain)) (CS : Noun) (cas : List Opt.SCase) (ned : Nat)
     (ids : List Nat) (out1 : TreapMap mugF Blob) (DONE : Noun) (nex fuel : Nat) (nb : List Pole) (nf : Termin)

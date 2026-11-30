@@ -157,6 +157,16 @@ theorem callNounM_of_r (h7 : slot? 7 ctx = some compK) {env : CallEnv} {msup : O
     CallNounM msup ctx p q b nb (env.sure b).toNoun x (A 0) SOF :=
   ⟨h.cole, h.hot, cne_read h7 b nb x h.cole h.hot h.need, csu_gate (comp_ctx_pill ctx h7).1 env b x h.sure, h.sof⟩
 
+/-- `CallOk` from the code entry, no ring, `env.need b = some nb`, and
+`CallNounMR` for every rest with `E`. -/
+theorem callOk_of_r (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
+    {msup : Option Nomm} {p q : Nomm} {b : Bell} (hcd : CodePure cod env b) (hc : env.cod b = some (env.pure b))
+    (hri : env.ring b = Option.none) {nb : NeedOrd} (hnb : env.need b = some nb)
+    (hE : ∀ x, E x → ∃ SOF, CallNounMR env msup ctx p q b nb x SOF) : CallOk env cod ctx E msup p q b :=
+  ⟨hcd, hc, hri, nb, hnb, fun x hx => by
+    obtain ⟨SOF, h⟩ := hE x hx
+    exact ⟨_, SOF, callNounM_of_r h7 h⟩⟩
+
 /-- **`CallOk` of every direct call**, each at the `msup` its run gets. -/
 def DirCalls (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
@@ -341,6 +351,12 @@ theorem comp_run_dirMM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     (hd : DirCalls env cod ctx E msup n) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtMM env msup ctx E n goal region g :=
   (partLM_of_partR (comp_run_dir h7 hcode env E n hn msup region hd)).link goal g hi
+
+/-- What a run of the class returns. -/
+theorem res_dir (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
+    (hd : DirCalls env cod ctx E msup n) : ResForR (runLCM env true msup) n region :=
+  (comp_run_dir h7 hcode env E n hn msup region hd).res
 
 /-- **An example**: a cons whose head is a direct call, `[[2 [0 1] [1 k] [~ b
 ~]] [0 1]]`, on every goal with `GInv`, given the call's `CallOk`. -/

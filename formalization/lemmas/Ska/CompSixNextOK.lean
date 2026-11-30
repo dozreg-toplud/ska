@@ -409,6 +409,23 @@ inductive FragN : Nomm → Prop
   | six {c a b : Nomm} : (∀ z o, FragP (S := S) (CGoal.pick z o) c) → FragN a → FragN b →
       FragN (Nomm.n6 c a b)
 
+/-- **`runL` meets `RunOKN` on `FragN`**, for a fork-free goal `%next` whose
+jump has no arguments, when the nomm has at most 255 `%6`. -/
+theorem runN_ok (lib : Lib) {nm : Nomm} (hf : FragN (S := S) nm) :
+    ∀ {sur : Sure S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    GJ g0.bo (CGoal.next sur th) → th.args = [] → GoalOK g0 (CGoal.next sur th) → Clean sur.ned →
+    sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 →
+    runL nm (CGoalL.next (ofSure sur) th) region g0 = some (nex, g1) → RunOKN (Map := Map) lib nm sur th g0 g1 nex := by
+  induction hf with
+  | frag hf =>
+    intro sur th region g0 g1 nex hj _ hok hcl _ b0 d0 hu h
+    exact runOKN_frag lib (hf sur th) hj b0 d0 hu hok hcl h
+  | six hc _ _ iha ihb =>
+    intro sur th region g0 g1 nex hj hth hok hcl hcount b0 d0 hu h
+    exact sixNext_okN lib (fragP_pure (hc (jmp0 0) (jmp0 0)))
+      (fun z o _ _ => runP_ok lib (hc z o) trivial) iha ihb
+      hj hth hok hcl hcount b0 d0 hu h
+
 end Comp
 end SkaModel
 end Formalization

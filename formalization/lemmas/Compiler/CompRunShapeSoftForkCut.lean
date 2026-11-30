@@ -43,6 +43,8 @@ def lsfGate : Noun :=
 def lsfArm : Noun :=
   (C (A 8) (C (C (A 1) lsfBunt) (C (C (A 1) lsfGate) (C (A 0) (A 1)))))
 
+theorem lsf_at : slot? 3538942 comp.door = some lsfArm := by kernel_rfl
+
 theorem lsf_at' (y : Noun) : slot? 0x55fffe (C comp.door y) = some lsfArm := by kernel_rfl
 
 end Compiler

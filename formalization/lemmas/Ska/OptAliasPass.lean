@@ -31,6 +31,11 @@ theorem rfrom_idx [MapKeys Map] {bl : Map Blob} {T : List Nat} (ht : TopoOK bl T
     obtain ⟨hz, hle⟩ := ih hjT
     exact ⟨hz, by omega⟩
 
+theorem rfrom_reach {bl : Map Blob} {x z : Nat} (h : RFrom bl x z) : Reach bl x → Reach bl z := by
+  induction h with
+  | refl => exact id
+  | step hb hj _ ih => exact fun hx => ih (Reach.jump hx hb hj)
+
 /-- A path of a map whose jumps go to targets of `bl` is a path of `bl`. -/
 theorem rfrom_sub {bl bl' : Map Blob} (hs : TargetsSub bl bl') {x z : Nat} (h : RFrom bl' x z) : RFrom bl x z := by
   induction h with

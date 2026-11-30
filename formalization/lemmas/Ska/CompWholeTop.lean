@@ -183,6 +183,14 @@ theorem toStraightF_nargs {cond : Map (Nat × List Nat)} {blocks : Map Blob} {ne
   · obtain ⟨new, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
   · obtain ⟨new, _, rfl⟩ := Option.map_eq_some_iff.mp h; rfl
 
+/-- The whole-subject code has one argument. -/
+theorem finishLU_nargs {nm : Nomm} {c' : Straight Map} (h : finishLU (S := S) (Map := Map) nm = some c')
+    (hn : c'.need = NeedOrd.this) : c'.nargs = 1 := by
+  unfold finishLU at h
+  obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨_, _, h⟩ := Option.bind_eq_some_iff.mp h
+  rw [toStraightF_nargs h, hn]; rfl
+
 /-- **The whole-subject code meets the contract of its bell with the subject
 whole as the one argument** (`mono` `&`), for any nomm whose run for
 `%done` from `gen0` meets `RunOKV`.  No hypothesis on the cape: the code
@@ -215,6 +223,20 @@ theorem finishLU_bellContractFU {lib : Lib} {code : Bell → Option Nomm} (hok :
   finishLU_bellContractV hok (runU_uok (Map := Map) lib hf).pure hA
     (fun h1 => (runU_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 clear_gen0
       condBelow_gen0 h1) h N
+
+/-- **What `%full` must answer, on `FragU`** (the clause `full_code` of
+`Sound`, for the bell `bl` of the formula): one argument, the input need
+`this`, and both halves of the contract on the subject whole, for every
+subject that fits the bell. -/
+theorem finishLU_fullCode {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell} {nm : Nomm} (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
+    (hf : FragU (S := S) nm) (hcount : sixCount nm ≤ 255) {c' : Straight Map}
+    (h : finishLU (S := S) nm = some c') (N : Needs) :
+    c'.nargs = 1 ∧ c'.need = NeedOrd.this ∧ ∀ s, SkaModel.Fits bl.less s →
+      ContractFwd lib N s bl.fol [s] c' ∧ ContractBwd lib N s bl.fol [s] c' := by
+  have hn := (finishLU_compDone lib (fun h1 => (runU_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl
+    upBelow_gen0 clear_gen0 condBelow_gen0 h1) h).1
+  exact ⟨finishLU_nargs h hn, hn, fun s hs => finishLU_bellContractFU hok hA hf hcount h N s hs [s] rfl⟩
 
 end Comp
 end SkaModel

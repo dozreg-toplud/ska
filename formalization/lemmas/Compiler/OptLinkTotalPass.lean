@@ -1,5 +1,4 @@
-import lemmas.Compiler.OptLinkTotalOnce
-import lemmas.Compiler.OptLinkAlWalkGate
+import lemmas.Compiler.OptLinkTotalGate
 import lemmas.Ska.OptAliasPlainDriver
 
 /-!
@@ -392,9 +391,41 @@ def AliasRet (pick : List Nat → Nat) (ρ : Nat → Nat) (L : List Nat) : Prop 
 def SwitchRet (sfuel : Nat) (ρ : Nat → Nat) (L : List Nat) : Prop :=
   ∀ bl : Map Blob, StInv ρ L bl → Opt.DInvR bl → (Opt.switchChains sfuel bl).isSome
 
+/-- **`PassTotal` at `DInvR`** for the model of `+alias` (any `pick` that
+picks a member), the real `+trim-trace-hints` and the model of
+`+switch-chains`, given `AliasRet` and `SwitchRet`. -/
+theorem passTotal_of {P : Opt.Passes Map} {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    (ha : P.alias = Opt.aliasM pick) (ht : P.trim = Opt.trimTraceHints) {sfuel : Nat}
+    (hsw : P.switch = Opt.switchChains sfuel) {ρ : Nat → Nat} {L : List Nat}
+    (hA : AliasRet (Map := Map) pick ρ L) (hS : SwitchRet (Map := Map) sfuel ρ L) : PassTotal P ρ L Opt.DInvR where
+  drv := fun _ => Opt.driverHypR_of hpick ha ht hsw
+  alias := fun n bl topo rev hI hJ hT => by
+    obtain ⟨⟨f, bl'⟩, e⟩ := Option.isSome_iff_exists.1 (hA n bl topo rev hI hJ hT)
+    obtain ⟨I', l', s'⟩ := aliasM_step hI hT e
+    exact ⟨f, bl', by rw [ha]; exact e, I', l', s'⟩
+  trim := fun bl topo rev hI hJ hT => by
+    obtain ⟨bl', e, I', l'⟩ := trim_step (rev := rev) hI hT.1.1
+    exact ⟨bl', by rw [ht]; exact e, I', l'⟩
+  switch := fun bl hI hJ => by rw [hsw]; exact hS bl hI hJ
+
 end
 
 /-! ## The total link -/
+
+open Pill Hoon in
+/-- **The link of `+optimize` where `+alias` and `+switch-chains` return**:
+for the passes of the Hoon, on blocks with `StInv ρ L` and `DInvR`, given
+`AliasRet` and `SwitchRet` (the only conditions left on the model), there are
+a fuel and `s'` with `optimizeF fuel P s = some s'`, and the pill's
+`+optimize` returns the noun of `s'`. -/
+theorem opt_gate_total (sfuel : Nat) {ρ : Nat → Nat} {L : List Nat}
+    (hA : AliasRet (Map := TreapMap mugF) (Ana.pickR FinMap) ρ L) (hS : SwitchRet (Map := TreapMap mugF) sfuel ρ L)
+    (s : Straight (TreapMap mugF)) (hI : StInv ρ L s.blocks) (hJ : Opt.DInvR s.blocks) :
+    ∃ fuel s', Opt.optimizeF fuel ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ s =
+      some s' ∧ nock (C optBody (C s.toNoun optC)) optBody = some s'.toNoun :=
+  opt_gate_total_of ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ rfl
+    (fun _ _ _ => rfl) sfuel (fun _ => rfl)
+    (passTotal_of (fun l hl => Ana.pickR_mem l hl) rfl rfl rfl hA hS) s hI hJ (noLti_of_opt hJ.2.2.1)
 
 end Compiler
 end Formalization

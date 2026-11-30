@@ -77,6 +77,9 @@ theorem optR_trans {α : Type} {R : α → α → Prop} (hR : ∀ a b c, R a b �
   | none, none, some _, _, h => h.elim
   | some _, some _, none, _, h => h.elim
 
+theorem optR_equiv {α : Type} {R : α → α → Prop} (hE : Equivalence R) : Equivalence (OptR R) :=
+  ⟨optR_refl hE.refl, optR_symm (R := R) (fun _ _ => hE.symm), optR_trans (R := R) (fun _ _ _ => hE.trans)⟩
+
 /-! ## The meet of two units -/
 
 /-- `?:(=(a b) a ~)`. -/
@@ -142,6 +145,14 @@ theorem loobImm_congr {a b : InfoReg} (h : a.hasImm = b.hasImm) : a.loobImm = b.
   unfold InfoReg.loobImm; rw [h]
 
 theorem InfoEq.loobImm {a b : InfoReg} (h : InfoEq a b) : a.loobImm = b.loobImm := loobImm_congr h.hasImm
+
+/-- `isLoob` is fixed where `hasImm` is not a loobean. -/
+theorem InfoEq.isLoob {a b : InfoReg} (h : InfoEq a b) (hl : a.loobImm = false) : a.isLoob = b.isLoob := by
+  have e := h.loob
+  have hb : b.loobImm = false := h.loobImm ▸ hl
+  unfold InfoReg.loobC at e
+  rw [hl, hb] at e
+  simpa using e
 
 theorem joinReg_isCell (a b : InfoReg) : (joinReg a b).isCell = (a.isCell && b.isCell) := rfl
 theorem joinReg_hasHed (a b : InfoReg) : (joinReg a b).hasHed = meetO a.hasHed b.hasHed := rfl
@@ -221,6 +232,12 @@ theorem joinRegE_eq (a b : InfoReg) : InfoEq (joinRegE a b) (joinReg a b) := by
 theorem joinRegE_congr {a a' b b' : InfoReg} (ha : InfoEq a a') (hb : InfoEq b b') :
     InfoEq (joinRegE a b) (joinRegE a' b') :=
   (joinRegE_eq a b).trans ((joinReg_congr ha hb).trans (joinRegE_eq a' b').symm)
+
+/-- `joinReg` of the same facts with the lists in another order is not equal:
+`InfoEq` is the most that holds. -/
+theorem joinReg_not_comm :
+    joinReg { hedOf := [1, 2] } { hedOf := [2, 1] } ≠ joinReg { hedOf := [2, 1] } { hedOf := [1, 2] } := by
+  decide
 
 /-! ## Maps of facts and immediates -/
 
@@ -532,6 +549,22 @@ theorem perm_of_nodup {l l' : List Nat} (h : l.Nodup) (h' : l'.Nodup) (hm : ∀ 
     l.Perm l' := (List.perm_ext_iff_of_nodup h h').mpr hm
 
 /-! ## Equality fails: a witness -/
+
+/-- The facts of the witness: two predecessors whose `hedOf` of register `0`
+hold the same members in two orders. -/
+def wInfo : Nat → Option AInfo
+  | 1 => some fun r => if r = 0 then some { hedOf := [1, 2] } else none
+  | 2 => some fun r => if r = 0 then some { hedOf := [2, 1] } else none
+  | _ => none
+
+/-- **`aliasStart` is not a function of the members of `pre`**: the two orders
+of `[1, 2]` give `hedOf` of register `0` in two orders (`InfoEq`, not equal). -/
+theorem aliasStart_order (new : Map Blob) :
+    let g : AGen Map := { new := new, old := id, info := wInfo, imms := fun _ => none, rev := fun _ => [],
+                          folded := false }
+    (aliasStart g 5 [1, 2]).map (· 0) = some (some { hedOf := [1, 2] }) ∧
+    (aliasStart g 5 [2, 1]).map (· 0) = some (some { hedOf := [2, 1] }) := by
+  simp [aliasStart, wInfo, joinInfoA, joinRegE, joinReg, InfoReg.loobImm]
 
 end Opt
 end SkaModel

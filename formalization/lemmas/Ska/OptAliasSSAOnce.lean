@@ -543,6 +543,12 @@ theorem hopsOnce_proved {fuel : Nat} : HopsOnce Map fuel :=
   fun _ _ _ _ _ hd hi hs hh =>
     hk_once (hops_blocks hi.1.1 hi.1.2.1 hh) hi hd.1.2.1 hd.1.1.1 hs.1
 
+/-- **`+optimize` keeps the code** on blocks with `DInvS`, given the field
+`alias` (`DriverRestSSA`) alone. -/
+theorem optimize_keeps_ssaD {fuel sfuel : Nat} {P : Passes Map} (H : DriverRestSSA fuel sfuel P)
+    {s s' : Straight Map} (hb : DInvS s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps_ssaO H hopsOnce_proved hb h
+
 end Opt
 end SkaModel
 end Formalization

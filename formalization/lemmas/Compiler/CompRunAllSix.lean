@@ -1,3 +1,4 @@
+import lemmas.Compiler.CompRunAllL
 import lemmas.Compiler.CompRunSixAll
 
 /-!
@@ -72,6 +73,30 @@ theorem sixOk_noDirect : ∀ (n : Nomm), SixOk n = true → NoDirect n
   | Nomm.n11d _ _ _ _, h => by simp [SixOk] at h
   | Nomm.n12 _ _, h => by simp [SixOk] at h
   | Nomm.mean _ _ _ _ _, h => by simp [SixOk] at h
+
+/-- The plain class is in the class with `%6`. -/
+theorem sixOk_of_plainOk : ∀ (n : Nomm), PlainOk n = true → SixOk n = true
+  | Nomm.cons p q, h => by
+    simp only [PlainOk, SixOk, Bool.and_eq_true] at h ⊢; exact ⟨sixOk_of_plainOk p h.1, sixOk_of_plainOk q h.2⟩
+  | Nomm.n0 _, _ => rfl
+  | Nomm.n1 _, _ => rfl
+  | Nomm.n2 p q Option.none, h => by
+    simp only [PlainOk, SixOk, Bool.and_eq_true] at h ⊢; exact ⟨sixOk_of_plainOk p h.1, sixOk_of_plainOk q h.2⟩
+  | Nomm.n3 p, h => by simp only [PlainOk, SixOk] at h ⊢; exact sixOk_of_plainOk p h
+  | Nomm.n4 p, h => by simp only [PlainOk, SixOk] at h ⊢; exact sixOk_of_plainOk p h
+  | Nomm.n5 p q, h => by
+    simp only [PlainOk, SixOk, Bool.and_eq_true] at h ⊢; exact ⟨sixOk_of_plainOk p h.1, sixOk_of_plainOk q h.2⟩
+  | Nomm.n7 p q, h => by
+    simp only [PlainOk, SixOk, Bool.and_eq_true] at h ⊢; exact ⟨sixOk_of_plainOk p h.1, sixOk_of_plainOk q h.2⟩
+  | Nomm.n10 a v q, h => by
+    simp only [PlainOk, SixOk, Bool.and_eq_true] at h ⊢
+    exact ⟨⟨h.1.1, sixOk_of_plainOk v h.1.2⟩, sixOk_of_plainOk q h.2⟩
+  | Nomm.n2 _ _ (some _), h => by simp [PlainOk] at h
+  | Nomm.n6 _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n11s _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n11d _ _ _ _, h => by simp [PlainOk] at h
+  | Nomm.n12 _ _, h => by simp [PlainOk] at h
+  | Nomm.mean _ _ _ _ _, h => by simp [PlainOk] at h
 
 /-- **What the runs of the class with `%6` return**, for nomms with
 `Bake.NoAx0`. -/

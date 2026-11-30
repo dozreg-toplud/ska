@@ -111,5 +111,8 @@ theorem tjAfter_eq : tjAfter = (C (A 7) (C (C (A 10) (C (C (A 125) (C (A 0) (A 5
 theorem tjPopBr_eq : tjPopBr = (C (A 7) (C (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) tjPopBat) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) (C (A 10) (C (C (A 31) (C (C (A 0) (A 2)) (C (A 0) (A 63)))) (C (A 0) (A 3)))))) := by kernel_rfl
 theorem tjPopBat_eq : tjPopBat = (C (A 7) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 4078)))) (C (C (A 0) (A 0)) (C (A 0) (A 4078))))))) (C (A 7) (C (C (A 10) (C (C (A 8174) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 10) (C (C (A 0x3fde) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 94) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fde))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 84) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2040)) (C (A 0) (A 2)))) (C (C (C (A 0) (A 14)) (C (A 0) (A 1021))) (C (A 9) (C (A 2) (C (A 0) (A 3))))))))))))))))))))) := by kernel_rfl
 
+/-- The hoon core of `+tarjan`'s context. -/
+theorem ana_layer2' : slot? 8191 ana = some layer2 := ana_layer2
+
 end Compiler
 end Formalization

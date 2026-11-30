@@ -131,6 +131,50 @@ def spotS2 (k2 k3 k4 F : Noun) (b : Bell) (B2 B3 : Noun) : Nomm :=
   Nomm.n11d tagSpot (Nomm.n1 k2) (Nomm.n4 (spotS3 k3 k4 F b B3)) B2
 def spotS2F (k2 k3 k4 F : Noun) : Noun := n3 (A 11) (C (A tagSpot) (quote k2)) (n2 (A 4) (spotS3F k3 k4 F))
 
+/-- **Position 5 of `spotArm`, `S3`, is in `RegGBT`**, from the `%10` in
+`SurGBT RegLike` and the callee's table entry: `regFT_direct` (`p = [0
+1]`, `q = [1 F]` with `F = b.fol`), `directZ_shape`, `regGBT_sevenS`,
+`regGBT_n11dKept`.  What it assumes of the callee: it is not in the ring
+and not pure, its need `bNed` is the analysis's (`N b false`), its formula
+is `F`, and the products of the `%10` fit its `less` (`hAp`). -/
+theorem regGBT_spotArm5 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (k3 k4 F B3 : Noun)
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false) (hF : F = b.fol)
+    (hAp : ∀ x gul y, Img lib (fun _ => True) (spotS3TenF k4) x → Mink lib gul [] x (slot 1) (Tone.zero y) →
+      SkaModel.Fits b.less y)
+    (Hten : SurGBT (S := S) (Map := Map) snd lib N env (fun _ => True) RegLike (spotS3TenF k4) (spotS3Ten k4))
+    (hsnd : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true) :
+    RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS3F k3 k4 F) (spotS3 k3 k4 F b B3) := by
+  have Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib (fun _ => True) (spotS3TenF k4)) (spotS3CallF F)
+      (spotS3Call F b) :=
+    regFT_direct lib env hring hned hNf hNt hpure (clueLOKS_n0 lib env _ 1) rfl hAp
+      (fun _ h => by rw [← hF]; exact quote_hq1 h) (fun _ => by rw [← hF]; exact quote_hq2)
+      (by simp [sixCount])
+  have H7 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (n3 (A 7) (spotS3TenF k4) (spotS3CallF F))
+      (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) :=
+    regGBT_sevenS lib Hten Hq (fun h => directZ_shape hring hned rfl hpure h)
+  have R : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS3F k3 k4 F) (spotS3 k3 k4 F b B3) :=
+    regGBT_n11dKept H7 hsnd (clueLOKS_n1 lib env _ k3) (by simp [sixCount]) (noBondH_n1 k3) spot_dynamic spot_stop B3
+  exact @R
+
+/-- **Positions 5 and 4 of `spotArm`**: `S3` and `S2 = [spot [4 S3]]` in
+`RegGBT` from the same premises (`regGBT_four`, `regGBT_n11dKept`). -/
+theorem regGBT_spotArm45 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs)
+    (k2 k3 k4 F B2 B3 : Noun)
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false) (hF : F = b.fol)
+    (hAp : ∀ x gul y, Img lib (fun _ => True) (spotS3TenF k4) x → Mink lib gul [] x (slot 1) (Tone.zero y) →
+      SkaModel.Fits b.less y)
+    (Hten : SurGBT (S := S) (Map := Map) snd lib N env (fun _ => True) RegLike (spotS3TenF k4) (spotS3Ten k4))
+    (hsnd : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true)
+    (h4 : snd (Nomm.n4 (spotS3 k3 k4 F b B3)) NeedOrd.this = true) :
+    RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS3F k3 k4 F) (spotS3 k3 k4 F b B3) ∧
+      RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS2F k2 k3 k4 F) (spotS2 k2 k3 k4 F b B2 B3) := by
+  have R5 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS3F k3 k4 F) (spotS3 k3 k4 F b B3) :=
+    regGBT_spotArm5 (S := S) (Map := Map) lib env snd N k3 k4 F B3 hring hned hNf hNt hpure hF hAp Hten hsnd
+  exact ⟨R5, regGBT_n11dKept (regGBT_four R5 (minkC4_four lib _ (spotS3F k3 k4 F))) h4 (clueLOKS_n1 lib env _ k2)
+    (by simp [sixCount]) (noBondH_n1 k2) spot_dynamic spot_stop B2⟩
+
 end
 
 -- the sub-formulas are `spotArm`'s (its text, `Compiler/CompRunHintCallEx.lean`, with `spotK l c l' c'`

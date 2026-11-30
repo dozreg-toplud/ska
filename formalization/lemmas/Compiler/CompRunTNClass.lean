@@ -253,6 +253,13 @@ theorem comp_run_dirXTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : sl
     CompRunAtXT (runLCM env false msup) ctx (XN E msup) Y n goal region g :=
   (comp_run_dirTN h7 hcode env E Y hY n hn msup region hd).link goal g hi
 
+/-- What a run of the class returns (threaded hypotheses). -/
+theorem res_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y)
+    (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
+    (hd : DirCallsTN env cod ctx E Y msup n) : ResForR (runLCM env false msup) n region :=
+  (comp_run_dirTN h7 hcode env E Y hY n hn msup region hd).res
+
 
 /-! ## The per-call facts at `mono` `|` -/
 

@@ -20,9 +20,14 @@ open Formalization.SkaModel.Opt Formalization.Compiler
 #print axioms paramInfo_perm
 #print axioms aliasPars_perm
 #print axioms aliasPars_edges_perm
+#print axioms aliasStart_order
 #print axioms afin_brz
+#print axioms brzInv_walk
 #print axioms brzInv_loob
+#print axioms revNodup_walk
+#print axioms aliasM_inv
 #print axioms aliasM_noLti
+#print axioms pickR_ext
 #print axioms sawRel_root
 #print axioms infoRel_of_infoEq
 #print axioms tapList_set_nodup

@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompClaGen
 import lemmas.Compiler.CompIntoGen
 import lemmas.Compiler.CompFromGen
+import lemmas.Compiler.CompCopyGen
 import lemmas.Compiler.CompRunAll
 
 /-!
@@ -389,10 +390,25 @@ def CrInvL (g : Gen (TreapMap mugF)) : CGoalL CSet → Prop
   | CGoalL.pick z o => g.drop = false ∧ JmpIn (· < g.re) z ∧ JmpIn (· < g.re) o
   | CGoalL.done => g.drop = false
 
+/-- On a fork-free goal, `CrInv` gives `CrInvL`. -/
+theorem crInvL_of_crInv {g : Gen (TreapMap mugF)} {gl : CGoal CSet} (h : CrInv g gl) :
+    CrInvL g (CGoal.toL gl) := by
+  obtain ⟨hl, hd, hi, hD⟩ := h
+  cases gl with
+  | next laz th => exact ⟨⟨⟨hl, hi.1⟩, trivial, trivial⟩, hd, hi.2, hD⟩
+  | pick z o => exact ⟨hd, hi.1, hi.2⟩
+  | done => exact hd
+
 /-- What `+split`, `+into` and `+from` take of a goal with the invariant. -/
 theorem crInvL_lok {g : Gen (TreapMap mugF)} {laz : Lazy CSet} {th : Jmp} (h : CrInvL g (CGoalL.next laz th))
     (o : Nat) : WalkP lok0 o laz :=
   (walkP_lok0_lall o laz).2 (lall_mono (fun _ hs => hs.1) h.1)
+
+/-- What `+mede`, `+kern` and `+collapse-lazy-atom` take of a goal with the
+invariant, with an empty `soft`. -/
+theorem crInvL_mdP {g : Gen (TreapMap mugF)} {laz : Lazy CSet} {th : Jmp} (h : CrInvL g (CGoalL.next laz th))
+    {x : GenRest} (hx : x.NoSoft) (o : Nat) : WalkP (mdP x) o laz :=
+  walk_mdP hx o (lall_mono (fun _ hs => hs.1) h.1)
 
 /-- **`+split` keeps the invariant**: both halves of a goal with the
 invariant have their looks and registers below the counter it returns, and

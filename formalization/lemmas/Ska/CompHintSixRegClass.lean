@@ -97,6 +97,28 @@ open HintNest HintKeep HintSpot HintSeven
 #guard sndH exD18Q NeedOrd.this
 end HintSix
 
+/-- `[6 [0 3] [1 1] [1 2]]` in `RegGBT`: the test `[0 3]` (`SixTest.pure`), the branches `sixN_of_uok` through `sixNH_of_sixN`. -/
+theorem regGBT_d18Q (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (P : Noun → Prop) :
+    RegGBT (S := S) (Map := Map) snd lib N env P exD18QF exD18Q :=
+  regGBT_six lib (sixTest_pickD lib env P (SixTest.pure (fragX_n0 (by decide)) (CallTreeA.n0 3) rfl))
+    rfl rfl rfl
+    (sixNH_of_sixN rfl rfl (sixN_of_uok lib env (uok_x lib (FragX.frag (nm := Nomm.n1 (A 1)) fun _ => trivial))
+      (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 (A 1)).annot P) hs gul tm r) rfl))
+    (sixNH_of_sixN rfl rfl (sixN_of_uok lib env (uok_x lib (FragX.frag (nm := Nomm.n1 (A 2)) fun _ => trivial))
+      (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 (A 2)).annot P) hs gul tm r) rfl))
+    (by decide) (by decide)
+
+/-- **The contract at the top of the dumped `d18`**, `[11 [%spot [0 2]] [6
+[0 3] [1 1] [1 2]]]`: a spot over a `%6` (`finishLUCH_contractN11dKeptR`
+over `regGBT_d18Q`), for any `snd` with `+sound` of `%this` of the `%6`. -/
+theorem contract_d18 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd exD18Q NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD18 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD18F [s] c ∧ ContractBwd lib N s exD18F [s] c := by
+  have H := finishLUCH_contractN11dKeptR (S := S) (Map := Map) (snd := snd) lib (N := N) (P := fun _ => True)
+    (regGBT_d18Q lib env snd N _) hsnd (clueLOKS_n0 lib env _ 2) (by decide) (noBondH_n0 2) spot_dynamic
+    spot_stop _ hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
 /-! ## `spotArm`'s `%6`: the test, and the `%6` from `S2` -/
 
 /-- `spotArm`'s test `?@`: `[6 [3 [0 6]] [1 1] [1 0]]` (a `%6` itself). -/
@@ -111,6 +133,45 @@ open HintNest HintKeep HintSpot HintSeven HintTen
 #guard spotTest.toNoun == testT.toNoun
 #guard (spotSix s2c).toNoun == six2.toNoun
 end HintSix
+
+/-- **Position 2 of `spotArm`, the test `?@`, is in `PickD`** (a call-free
+`%6`: `FragX.six`, `pickD_of_uok`, its formula its pure value). -/
+theorem pickD_spotTest (lib : Lib) {N : Needs} (env : CallEnv) (P : Noun → Prop) :
+    PickD (S := S) (Map := Map) lib N env P spotTestF spotTest 2 :=
+  pickD_of_uok lib env (uok_x lib (FragX.six (FragX.three (fragX_n0 (by decide)))
+      (FragX.frag (nm := Nomm.n1 (A 1)) fun _ => trivial) (FragX.frag (nm := Nomm.n1 (A 0)) fun _ => trivial)))
+    (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl (Annot.n6 (Annot.n3 Annot.n0) Annot.n1 Annot.n1) hs gul tm r)
+    (by decide)
+
+/-- **`spotArm`'s `%6` (positions 2 and 3) is in `RegGBT`** from its branch
+`s2` (there `S2`) in `RegGBT` with at most four entries and the tag clause
+(`regGBT_six`, `pickD_spotTest`; the yes branch `[1 0]` by `sixN_of_uok`). -/
+theorem regGBT_spotSix (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (P : Noun → Prop)
+    {fs2 : Noun} {s2 : Nomm} (H2 : RegGBT (S := S) (Map := Map) snd lib N env P fs2 s2)
+    (K2 : EntH (S := S) (Map := Map) snd env IsReg s2 4) (T2 : TagH (S := S) (Map := Map) snd env IsReg s2)
+    (h6 : sixCount (spotSix s2) ≤ 255) :
+    RegGBT (S := S) (Map := Map) snd lib N env P (spotSixF fs2) (spotSix s2) :=
+  regGBT_six lib (pickD_spotTest lib env P) rfl rfl rfl
+    (sixNH_of_sixN rfl rfl (sixN_of_uok lib env (uok_x lib (FragX.frag (nm := Nomm.n1 (A 0)) fun _ => trivial))
+      (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 (A 0)).annot P) hs gul tm r) rfl))
+    (sixNH_of (RegGBT.toSur H2) K2 T2) (by decide) h6
+
+/-- **`spotArm` at the top (position 1, `S1` over the `%6`)**, both halves of
+the contract, from its branch `s2` (there `S2`) in `RegGBT` with `EntH` and
+`TagH` (`regGBT_spotSix`, `finishLUCH_contractN11dKeptR`), for any `snd`
+with `+sound` of `%this` of the `%6`. -/
+theorem contract_spotS1 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (k1 B1 : Noun)
+    {fs2 : Noun} {s2 : Nomm} (H2 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) fs2 s2)
+    (K2 : EntH (S := S) (Map := Map) snd env IsReg s2 4) (T2 : TagH (S := S) (Map := Map) snd env IsReg s2)
+    (h6 : sixCount (spotSix s2) ≤ 255) (hsnd : snd (spotSix s2) NeedOrd.this = true) {c : Straight Map}
+    (hc : finishLUCH (S := S) env snd (Nomm.n11d tagSpot (Nomm.n1 k1) (spotSix s2) B1) = some c) :
+    c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF fs2)) [s] c ∧
+      ContractBwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF fs2)) [s] c := by
+  have H := finishLUCH_contractN11dKeptR (S := S) (Map := Map) (snd := snd) lib (N := N) (P := fun _ => True)
+    (regGBT_spotSix lib env snd N _ H2 K2 T2 h6) hsnd (clueLOKS_n1 lib env _ k1) (by simp [sixCount])
+    (noBondH_n1 k1) spot_dynamic spot_stop B1 hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 end Comp
 end SkaModel

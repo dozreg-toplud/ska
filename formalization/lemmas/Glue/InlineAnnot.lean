@@ -157,6 +157,9 @@ theorem AnnotS.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n8l hb _ i => exact Annot.n8l hb i
   | bareLit hb hd => exact Annot.bareLit hb hd
 
+theorem CodeOKS.toCodeOK {lib : Lib} {code : Bell → Option Nomm} (h : CodeOKS lib code) :
+    CodeOK lib code := fun bl nb hb => (h bl nb hb).toAnnot
+
 section walk
 variable {lib : Lib} {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool}
   {go : Bell → Option Nomm}
@@ -340,6 +343,14 @@ call with no memo key and a `+safe-fol-fol` formula part, that part returns
 on every subject). -/
 def InvBS (M : Type → Type → Type) [Treap M] (lib : Lib) : Prop :=
   ∀ long : LongB M, InvB lib long → CodeOKS lib (realOf long.code)
+
+/-- **`inlAnnot` from the two halves.** -/
+theorem inlAnnot_of {lib : Lib} {D : CompData M Map J H} (hP : InlPill lib D) (hS : InvBS M lib) :
+    ∀ long jets hot b nm, InvB lib long → D.inl long jets hot b = some nm →
+      Annot lib (realOf long.code) (Fits b.less) b.fol nm := by
+  intro long jets hot b nm hI hinl
+  obtain ⟨fuel, calls, hotf, single, h⟩ := hP long jets hot b nm hI hinl
+  exact inlinedM_annot (hS long hI) calls hotf single fuel b nm h
 
 end Glue
 end SkaModel

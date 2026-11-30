@@ -545,6 +545,45 @@ theorem slot_of_axeInNeed : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned : Need) (s :
 
 /-! ## `+coerce-lazy` -/
 
+/-- **`CoerceSpec` holds.** -/
+theorem coerceSpec : CoerceSpec S Map := by
+  intro ned o laz less g g' h hd dn dl ll ln nd
+  simp only [coerceLazy] at h
+  obtain ⟨lok, g1, h1, h⟩ := bind_some h
+  obtain ⟨l, hl, e⟩ := Option.map_eq_some_iff.mp h1
+  simp only [Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  rw [coerceLok_eq] at hl
+  obtain ⟨C1, C2, _⟩ := coerceFold_spec less ned _ _ _ hl
+  obtain ⟨tgt, g2, h2, h3⟩ := bind_some h
+  have L := sureRequireLook_spec h2
+  obtain ⟨k, rfl⟩ := L.gen
+  obtain ⟨A, F, sem⟩ := sureLoop_spec ned tgt _ g' () h3 hd
+  have F' := (front_reg (o := o) g L.le).trans F
+  simp only [List.append_nil] at F'
+  refine ⟨A, F', ?_⟩
+  have dt : Distinct tgt := L.dist dl ll
+  have lt : ∀ x, NMem tgt x → x < k := fun x hx =>
+    (L.mem x hx).elim (fun h => Nat.lt_of_lt_of_le (ll x h) L.le) (fun h => h.2)
+  have SS := sem dt lt (fun x hx => Nat.lt_of_lt_of_le (ln x hx) L.le)
+    (fun x hx ht => (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega))
+  intro lib σ O c gul st t R s hs hca
+  have S1 := SS lib σ O c gul st t R s hs
+  have sub : ∀ y ∈ HoonSet.toList l, y ∈ HoonSet.toList laz.lok := fun y hy =>
+    (C1 y hy).elim (fun h => absurd h (HoonSet.mem_empty y)) id
+  refine ⟨fun hf => ?_, fun hf => S1.2 fun ft => hf ?_⟩
+  · have ft : Comp.Fits tgt s := (L.fits s).mpr ⟨hf.1, fun x hx => hf.2 x (sub x hx)⟩
+    obtain ⟨R', hr, hh, fr⟩ := S1.1 ft
+    refine ⟨R', hr, ⟨L.holds R' s hh, hf.2⟩, fun x hx => fr x (Nat.lt_of_lt_of_le (ln x hx) L.le) fun ht => ?_⟩
+    exact (L.mem x ht).elim (fun h => nd x hx h) (fun h => by have := ln x hx; simp at h; omega)
+  · have F2 := (L.fits s).mp ft
+    refine ⟨F2.1, fun y hy => ?_⟩
+    obtain ⟨hy0, hy⟩ := C2 y hy
+    rcases hy with hc | hn | hm
+    · exact hca y (by omega) hc
+    · exact slot_of_axeInNeed y (by omega) ned s (fits_of_holds ned hs) hn
+    · exact F2.2 y hm
+
 end Comp
 end SkaModel
 end Formalization

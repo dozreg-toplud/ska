@@ -686,6 +686,22 @@ theorem runAT_fragX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 2
 section Top
 variable [MapKeys Map]
 
+/-- **The facts of `StInv` and the liveness at `0` of the n-ary code of
+`FragX`**, with no hypothesis on the run (`RunAT` by `runAT_fragX`). -/
+theorem stIn_finishLFX_at {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') :
+    Compiler.Closed c'.blocks ∧ Compiler.ArityOK c'.blocks ∧ (HoonMap.get c'.blocks 0).isSome ∧
+      Compiler.TwoNA c'.blocks ∧ ∀ r', Live c'.blocks 0 r' → r' < c'.nargs :=
+  stIn_finishLFX_of hf hc (runAT_fragX hf hc) hbake h
+
+/-- **The same for the whole-subject code of `FragX`.** -/
+theorem stIn_finishLUX_at {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+    {c' : Straight Map} (h : finishLU (S := S) (Map := Map) nm = some c') :
+    Compiler.Closed c'.blocks ∧ Compiler.ArityOK c'.blocks ∧ (HoonMap.get c'.blocks 0).isSome ∧
+      Compiler.TwoNA c'.blocks ∧ ∀ r', Live c'.blocks 0 r' → r' < c'.nargs :=
+  stIn_finishLUX hf hc (runAT_fragX hf hc) h
+
 /-- **What `+optimize`'s totality asks of the n-ary code of `FragX`**, with
 no hypothesis on the run. -/
 theorem optInput_finishLFX_at {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)

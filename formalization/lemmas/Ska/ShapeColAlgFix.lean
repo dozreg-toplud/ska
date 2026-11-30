@@ -30,6 +30,8 @@ open Nock Compiler
 /-- A shape the loop keeps: normal, depth at most `D`. -/
 def OkD (D : Nat) (s : NeedOrd) : Prop := ordNormal s = true ∧ ordDepth s ≤ D
 
+theorem okD_none (D : Nat) : OkD D NeedOrd.none := ⟨rfl, Nat.zero_le _⟩
+
 /-! ## Trees -/
 
 mutual
@@ -198,9 +200,37 @@ end
 
 /-! ## The loop -/
 
+/-- **`fixLoop` returns** on a tree of `OkD D` sures once the fuel is past
+the room left under the weight bound. -/
+theorem fixLoop_some_of (less : Cape) (D : Nat) : ∀ (fuel : Nat) (t : I2), I2.All (OkD D) t →
+    I2.size t * wB D < I2.weight t + fuel → (fixLoop less fuel t).isSome
+  | 0, t, h, hb => by
+    have := weight_bound D t h
+    omega
+  | k + 1, t, h, hb => by
+    rw [fixLoop]
+    split
+    · rfl
+    · rename_i hne
+      obtain ⟨h1, h2, h3⟩ := fixRound_ok less D t NeedOrd.none (okD_none D) h
+      have hw := weight_le _ _ h2
+      have hlt : I2.weight t < I2.weight (fixRound less t NeedOrd.none) := by
+        by_cases e : I2.weight (fixRound less t NeedOrd.none) ≤ I2.weight t
+        · exact absurd (by rw [← hw.2 e]) hne
+        · omega
+      apply fixLoop_some_of less D k _ h1
+      rw [h3]
+      omega
+
 /-- The fuel: the size of the tree times the most weight of a shape at its
 depth, plus one. -/
 def fixFuel (t : I2) : Nat := I2.size t * wB (I2.depth t) + 1
+
+/-- **The fuel bound of `+inter2-collapse`**: on a tree whose sures are all
+normal, the model's loop returns within `fixFuel t` rounds. -/
+theorem fixRet_bound (less : Cape) (t : I2) (h : I2.All (fun s => ordNormal s = true) t) :
+    (fixLoop less (fixFuel t) t).isSome :=
+  fixLoop_some_of less (I2.depth t) (fixFuel t) t (I2.all_okD t _ h (Nat.le_refl _)) (by unfold fixFuel; omega)
 
 /-! ## The trees of the final pass are normal when its needs are -/
 
@@ -283,6 +313,12 @@ def I1.AllNF : List (I1 S × I1 S) → Prop
   | [] => True
   | (y, n) :: r => I1.AllN y ∧ I1.AllN n ∧ I1.AllNF r
 end
+
+theorem I1.allNF_append : ∀ (a b : List (I1 S × I1 S)), I1.AllNF a → I1.AllNF b → I1.AllNF (a ++ b)
+  | [], _, _, hb => hb
+  | (y, n) :: r, b, ha, hb => by
+    rw [List.cons_append, I1.AllNF]; rw [I1.AllNF] at ha
+    exact ⟨ha.1, ha.2.1, I1.allNF_append r b ha.2.2 hb⟩
 
 mutual
 /-- **`+inter1-to-inter2` of a normal `need-inter1` is normal.** -/

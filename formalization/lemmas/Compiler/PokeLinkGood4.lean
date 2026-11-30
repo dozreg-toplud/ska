@@ -39,6 +39,13 @@ theorem good4_empty (Cls : Straight (TreapMap mugF) → Prop) : PGood4 Cls empty
   flags := ⟨fun _ => none, flagSol_none _ (fun b => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty]),
     fun c e h => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty] at h⟩
 
+/-- A poke that keeps `long` keeps the clauses of the flags. -/
+theorem good4_long {Cls : Straight (TreapMap mugF) → Prop} {st st' : PSt} (h : PGood4 Cls st)
+    (h3 : PGood3 Cls st') (hl : st'.long = st.long) : PGood4 Cls st' where
+  good3 := h3
+  info := hl ▸ h.info
+  flags := hl ▸ h.flags
+
 /-- **`%full` on the table**: the new table has `InfoCalls`, and the
 loop's flags are a total solution of it. -/
 theorem flags_poke {code : FinMap Bell (VarEntry FinMap)} {E : BEnv FinMap} {n : Nat}

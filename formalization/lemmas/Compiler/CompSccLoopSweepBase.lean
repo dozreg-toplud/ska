@@ -28,6 +28,9 @@ open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop
 def memS0X (DN MODE B KEEP ML TOP CACHE CTX : Noun) : Noun :=
   C DN (C memBody (C (memSam B MODE KEEP ML TOP CACHE) CTX))
 
+theorem memS0X_done (B KEEP ML TOP CACHE CTX : Noun) :
+    memS0X (A 0) (A 0x656e6f64) B KEEP ML TOP CACHE CTX = memS0 B KEEP ML TOP CACHE CTX := rfl
+
 /-- The noun of `%must`. -/
 abbrev mustN : Noun := A 0x7473756d
 /-- The noun of `%may`. -/

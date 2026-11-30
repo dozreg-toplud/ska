@@ -32,6 +32,12 @@ def softNoun (o : Nat) (c : SoftCall) : Noun :=
 def softList (m : FM SoftCall) : List Noun :=
   ((m.ks.eraseDups.mergeSort).filterMap fun k => (m.f k).map (softNoun k))
 
+/-- The dumped soft map, sorted by block. -/
+def softDump (r : DoneRec) : List Noun :=
+  let ns := r.soft.map nounOfStr
+  let key : Noun → Nat := fun n => match n with | Noun.cell (Noun.atom o) _ => o | _ => 0
+  ns.mergeSort fun a b => key a ≤ key b
+
 /-- The callees of the dumped soft entries. -/
 def softBells (r : DoneRec) : List Noun :=
   r.soft.filterMap fun s => match nounOfStr s with
@@ -41,5 +47,35 @@ def softBells (r : DoneRec) : List Noun :=
 /-- `sof` from the dump: true at the callees of the soft entries. -/
 def sofOf (r : DoneRec) (e : CallEnv) : CallEnv :=
   { e with sof := fun _ _ _ b _ => (softBells r).contains b.toNoun }
+
+/-- `memDoneMS` over `LS`, `FM`, with `sureOfS`, returning the run, `ned-final` and the soft map. -/
+def memDoneLSS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (data : Noun)
+    (fuel : Nat) : Option (NextL LS × NeedOrd × Need × Out NeedOrd × FM SoftCall) :=
+  (runLCS (S := LS) (Map := FM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+    fun (nex, g1) =>
+    if nex.th.args ≠ [] then Option.none else
+    (shapeCol fuel nex.laz cape).bind fun ord =>
+      (needOrdAllocRegs ord g1.g).bind fun (nedF, _) =>
+        (sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape).map fun sur =>
+          (nex, ord, nedF, ⟨needToOrd (bakeNeed nedF (Sock.mk cape data)).1, sur⟩, g1.soft)
+
+/-- **The whole `%done` compile with soft calls.** -/
+def runOkS (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    match memDoneLSS (sofOf r (envOf d.mem d.out)) snd d.nm d.cape d.data 64 with
+    | none => false
+    | some (nex, ord, nedF, o, sm) =>
+      lazyN nex.laz == lazyN d.laz && nex.th.there == r.o && ord == d.ord && nedF == d.nedF &&
+        o.nn == d.nn && o.sur == d.sur && softList sm == softDump r
+
+#guard (recs.filter (! ·.nosoft)).length = 6
+#guard recs.all fun r => r.nosoft == r.soft.isEmpty
+-- every soft compile has one soft call, a tail call
+#guard (recs.filter (! ·.nosoft)).all fun r => r.soft.length == 1
+-- The whole `memDoneMS` on all 65, with the soft map.
+#guard recs.all (runOkS fun _ _ => true)
+#guard recs.all (runOkS fun _ _ => false)
 
 end Formalization.SkaModel.SccLoop.SoftCheck

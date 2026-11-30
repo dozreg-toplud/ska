@@ -527,6 +527,17 @@ theorem tagHyp_of {bl : Map Blob} {topo : List Nat} {n o : Nat} {t0 : STest} {tl
     rw [rk_zero ht] at this
     omega
 
+/-- **One tagged chain replaced keeps the code**, from what the driver has:
+`switchTag` applied (with the blocks before as both `bl` and `out`) to a
+chain that `chainOf` returns at a member `o` of `topo`, on
+`rev = revCfg c.blocks topo` with `TopoOK c.blocks topo`. -/
+theorem tag_keeps (c : Straight Map) {topo : List Nat} {out' : Map Blob} {fuel n o : Nat} {t0 : STest}
+    {tl : List STest} {done done' : List Nat} (ht : TopoOK c.blocks topo) (ho : o ∈ topo)
+    (hch : chainOf c.blocks (revCfg c.blocks topo) n o = some (t0 :: tl))
+    (h : switchTag c.blocks c.blocks fuel o (t0 :: tl) done = some (out', done')) :
+    Keeps c (withBlocks c out') :=
+  tag_keeps_of c h (tagHyp_of ht ho hch)
+
 end Opt
 end SkaModel
 end Formalization

@@ -294,6 +294,17 @@ theorem sixP_semR (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = tr
       · exact goalSem_none goal (e0.trans Hc)
       · exact goalSem_none goal (e0.trans Hc)
 
+/-- **The relaxed `sem` on `FragP`** for `%done` and `%pick`, when the nomm
+has at most 255 `%6`. -/
+theorem runP_semR (lib : Lib) {goal : CGoal S} {nm : Nomm} (hf : FragP goal nm) : OKPR (Map := Map) lib goal nm := by
+  induction hf with
+  | frag hf =>
+    intro region g0 g1 nex hg hj hl _ b0 d0 _ hc h
+    exact runOKP_frag_semR lib hf hg hj hl b0 d0 hc h
+  | @six goal c a b hc ha hb ihc iha ihb =>
+    exact sixP_semR lib (fragP_pure (hc (jmp0 0) (jmp0 0))) (fun z o _ _ => runP_ok lib (hc z o))
+      (runP_ok lib ha) (runP_ok lib hb) (fun z o _ _ => ihc z o) iha ihb
+
 /-! ## Fork-free `%next` -/
 
 /-- **What the induction proves for a fork-free `%next`**: the relaxed `sem`. -/
@@ -676,6 +687,19 @@ theorem sixNext_semR (lib : Lib) {c a b : Nomm} (hcp : c.pure = true)
       · exact goalSem_none _ (e0.trans Hc)
       · exact goalSem_none _ (e0.trans Hc)
 
+
+/-- **The relaxed `sem` on `FragN`** for a fork-free goal `%next` whose jump
+has no arguments, when the nomm has at most 255 `%6`. -/
+theorem runN_semR (lib : Lib) {nm : Nomm} (hf : FragN (S := S) nm) : OKNR (S := S) (Map := Map) lib nm := by
+  induction hf with
+  | frag hf =>
+    intro sur th region g0 g1 nex hj hth hok hcl _ b0 d0 _ hc h
+    exact runOKN_frag_semR lib (hf sur th) hj hth b0 d0 hc hok hcl h
+  | @six c a b hc ha hb iha ihb =>
+    intro sur th region g0 g1 nex hj hth hok hcl hcount b0 d0 hu hc0 h
+    exact sixNext_semR lib (fragP_pure (hc (jmp0 0) (jmp0 0)))
+      (fun z o _ _ => runP_ok lib (hc z o) trivial) (runN_ok lib ha) (runN_ok lib hb)
+      (fun z o _ _ => runP_semR lib (hc z o)) iha ihb hj hth hok hcl hcount b0 d0 hu hc0 h
 
 end Comp
 end SkaModel

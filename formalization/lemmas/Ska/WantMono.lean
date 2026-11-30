@@ -124,5 +124,10 @@ theorem folStep_mono {tab : Tab} {go : FolGo} (IH : GoMono go) : GoMono (folStep
     obtain ⟨⟨p, g1⟩, h1, ⟨q, g2⟩, h2, _, rfl⟩ := h
     exact (IH _ _ _ _ _ _ _ _ h1).trans (IH _ _ _ _ _ _ _ _ h2)
 
+/-- **`want` only grows along a run of `fol-loop`.** -/
+theorem folLoopF_want_mono (tab : Tab) : ∀ n, GoMono (folLoopF tab n)
+  | 0 => fun _ _ _ _ _ _ _ _ h => by cases h
+  | n + 1 => folStep_mono (folLoopF_want_mono tab n)
+
 end SkaModel
 end Formalization

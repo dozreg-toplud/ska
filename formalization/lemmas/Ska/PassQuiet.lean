@@ -1,5 +1,4 @@
-import lemmas.Ska.PassFreeze
-import lemmas.Ska.ConvAna
+import lemmas.Ska.PassMoves
 
 /-!
 # Quiet passes (track F, Gaps 16)
@@ -385,6 +384,12 @@ passes included (`FinPushes` over `PassNextQ`). -/
 def FinPushesQ (env : Env R) (memoF : Memo M) (id : Ident) (index : Nat) (x : Nat × SkaState M R) : Prop :=
   ∀ f : Nat → Nat × SkaState M R, (∀ k, PassNextQ env memoF id index x (f (k + 1)) (f k)) →
     ∃ B, ∀ k, (f k).2.next ≤ B
+
+/-- A bound on `next` over the reached states gives `FinPushesQ`. -/
+theorem finPushesQ_of_bound {env : Env R} {memoF : Memo M} {id : Ident} {index B : Nat}
+    {x : Nat × SkaState M R} (hB : ∀ y, PassReachQ env memoF id index x y → y.2.next ≤ B) :
+    FinPushesQ env memoF id index x :=
+  fun f hf => ⟨B, fun k => hB _ (hf k).1⟩
 
 theorem passNextQ_acc (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {id : Ident} {index : Nat} {rest : List Ident}

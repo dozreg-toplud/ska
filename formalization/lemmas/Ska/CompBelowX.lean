@@ -634,6 +634,14 @@ theorem runX_below {nm : Nomm} (hf : FragX (S := S) nm) {goal : CGoal S} {region
     (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) : BelowIn g0.bo g1 :=
   (runX_keeps hf hd hg hc h).keeps.bel _ (belowIn_start g0)
 
+/-- **The run of the top for `%done` from `gen0` on `FragX` meets `RunOKU`
+and fact (i5)**, so `RunOKU.semW` and `RunOKU.semF` apply to it. -/
+theorem runX_okU (lib : Lib) {nm : Nomm} (hf : FragX (S := S) nm) (hcount : sixCount nm ≤ 255) {region : List Nat}
+    {g1 : Gen Map} {nex : NextL S} (h : runL nm (CGoal.toL (CGoal.done : CGoal S)) region (gen0 : Gen Map) = some (nex, g1)) :
+    RunOKU lib nm CGoal.done gen0 g1 nex ∧ BelowIn (gen0 : Gen Map).bo g1 :=
+  ⟨((runX_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h).toU gen0_cond_none,
+    runX_below (goal := CGoal.done) hf rfl trivial hcount h⟩
+
 end Comp
 end SkaModel
 end Formalization

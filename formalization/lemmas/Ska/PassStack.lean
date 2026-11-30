@@ -1,5 +1,5 @@
 import lemmas.Ska.PassIdents
-import lemmas.Ska.HeTurn
+import lemmas.Ska.HeBound
 
 /-!
 # No infinite sequence of pushes that stay on the stack (track F, Gaps 16)
@@ -79,6 +79,15 @@ theorem recursiveCall_none {he : Sock → Sock → Bool} {th : Nat} {kid : Sock 
     ∀ j ∈ stk, j.2 = kid.2 → he kid.1 j.1 = false :=
   fun j hj hf => recLoop_none h j hj hf (decide_eq_true hth)
 
+/-- **When `resolve` analyses afresh**: a miss in the graph, a miss of
+`+git:mi` in `done`, and `+recursive-call` answering `~`. -/
+theorem resolveStep_new {env : Env R} {res : ResGo M R} {an : AnaGo M R} {orig idT : Ident}
+    {gen : GenS M R} (hg : Treap.get gen.st.g idT = none) (hm : gitMi gen.st.done orig.2 idT.1 = some none)
+    (hr : recursiveCall env.he env.threshold idT gen.st.stk (gCore gen.st.g) = some none) :
+    resolveStep env res an orig idT gen =
+      (an idT gen.st).map fun r => ((idT, gitG r.2.g idT), { gen with st := r.2, low := min gen.low r.1 }) := by
+  simp only [resolveStep, hg, hm, hr]
+
 /-- **The guard of a push**: an identity that `resolve` analyses afresh, with
 `he-threshold` frames of its formula on the stack, embeds none of them. -/
 theorem push_guard {env : Env R} {idT : Ident} {gen : GenS M R}
@@ -110,6 +119,34 @@ theorem count_ge_of_seq {w : Nat → Ident} {s : Nat → Nat} (hs : ∀ n, s n <
   refine hl.length_le_of_subset fun x hx' => ?_
   obtain ⟨k, hk, rfl⟩ := hx x hx'
   exact List.mem_filter.mpr ⟨hS k hk, by simp [hF k]⟩
+
+/-- **No infinite sequence of pushes that stay on the stack**, from Kruskal's
+theorem.  `w n` is the `n`-th pushed identity and `S n` the stack at its push;
+the identities are distinct, their formulas are among `Fs`, every earlier one
+is on the stack at a later push, and each push has the guard of `push_guard`
+(past `th` frames of its formula, `he` of its subject over theirs is false).
+`hemb` is the tree view: an embedding of the trees of an earlier and a later
+identity gives `he` of the later subject over the earlier one. -/
+theorem noStackSeq_of_kruskal {L : Type} (hK : KruskalBT) (ls : List L) (hls : ∀ a : L, a ∈ ls)
+    (he : Sock → Sock → Bool) (th : Nat) (sub : Ident → BT L)
+    (hemb : ∀ a b : Ident, BTEmb (sub a) (sub b) → he b.1 a.1 = true) (Fs : List Noun) :
+    ¬ ∃ (w : Nat → Ident) (S : Nat → List Ident),
+      (∀ n, (w n).2 ∈ Fs) ∧ (∀ i j, i < j → w i ≠ w j) ∧ (∀ i j, i < j → w i ∈ S j) ∧
+      (∀ j, th ≤ ((S j).filter (fun i => i.2 = (w j).2)).length →
+        ∀ x ∈ S j, x.2 = (w j).2 → he (w j).1 x.1 = false) := by
+  rintro ⟨w, S, hFs, hinj, hstk, hguard⟩
+  obtain ⟨F, hF⟩ := pigeon_inf Fs (fun n => (w n).2) hFs
+  obtain ⟨s, hs, hsF⟩ := subseq_of_inf hF
+  obtain ⟨i, j, hij, hb⟩ := hK L ls hls (fun n => sub (w (s (th + n))))
+  have hlt : s (th + i) < s (th + j) := strictMono_le hs (by omega)
+  have hcount : th ≤ ((S (s (th + j))).filter (fun x => x.2 = (w (s (th + j))).2)).length := by
+    rw [hsF (th + j)]
+    exact Nat.le_trans (Nat.le_add_right th j)
+      (count_ge_of_seq hs hinj hsF _ (th + j) fun k hk => hstk _ _ (strictMono_le hs hk))
+  have hfalse := hguard (s (th + j)) hcount (w (s (th + i))) (hstk _ _ hlt)
+    (by rw [hsF (th + i), hsF (th + j)])
+  rw [hemb _ _ hb] at hfalse
+  cases hfalse
 
 /-! ## The tree view of a sock under which an embedding gives `+he-sock` -/
 

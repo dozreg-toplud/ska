@@ -60,6 +60,11 @@ theorem minkC7_seven (lib : Lib) (P : Noun → Prop) (b c : Noun) : MinkC7 lib P
     · exact ⟨n', Nat.le_of_lt hn, _, hb, Or.inr ⟨u, rfl, n', Nat.le_of_lt hn, hc⟩⟩
   bwd := fun {s gul tm rb} _ hb => mink_sevenC_bwd hb
 
+/-- `MinkC7` on fewer subjects. -/
+theorem MinkC7.mono {lib : Lib} {P P' : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+    (h : ∀ s, P' s → P s) : MinkC7 lib P' f fb fc :=
+  ⟨fun hs hm => M.fwd (h _ hs) hm, fun hs hb => M.bwd (h _ hs) hb⟩
+
 /-! ## The composition for any goal -/
 
 section

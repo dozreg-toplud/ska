@@ -72,6 +72,10 @@ def bbTrap : Noun :=
 def bbBody : Noun :=
   (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 7) (C (C (A 8) (C (C (A 1) bbTrap) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 2))))))))))
 
+/-- Its sample bunt. -/
+def bbBunt : Noun :=
+  (A 0)
+
 /-- Its `%fast` hint. -/
 def bbHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6f706f742d6262) (C (C (A 0) (A 0xffff)) (A 0))))) (C (A 0) (A 1))))

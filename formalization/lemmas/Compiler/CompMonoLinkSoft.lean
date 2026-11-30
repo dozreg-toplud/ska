@@ -89,6 +89,13 @@ structure UnaryGateAtS (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
 
+/-- The record without soft members is one with them admitted. -/
+theorem unaryGateAtS_of_Str {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
+    {env : CallEnv} {inl : Noun → Option Nomm} {n : Nomm} {ht : Noun → Nat} {D : Bell → Prop}
+    (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D :=
+  ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.top, H.sccs, H.dir, H.envFrom, H.noRing, H.ana, H.sccsGood,
+    H.jug, H.heights, fun b' hD => calleeHSDS_of_Str (H.table b' hD), H.callees⟩
+
 /-- **`UnaryImageAt` from the gate with soft members admitted** (`cu_gate_dir_sccDS`,
 `nmDec_of_top`, `cacheNoun_of_dec`). -/
 theorem unaryImageAt_of_gateDS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
@@ -103,6 +110,17 @@ theorem unaryImageAt_of_gateDS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap B
     ⟨CA', ⟨hR, hD⟩, hg⟩ (nmDec_of_top H.csi H.top) fun CA'' h => ?_
   rw [H.sccs] at h
   exact cacheNoun_of_dec h.2 h.1.1
+
+/-- **`MonoLinkGood3` from the gate with soft members admitted**, `UnaryGateAtS` at every
+`PGood3` state, bell and SCC. -/
+theorem monoLinkGood3_of_gateS (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (Cls : Straight (TreapMap mugF) → Prop) (hA : Ar.compileUnary = compileUnaryP fl)
+    (hG : ∀ st b sc, PGood3 Cls st → ∃ (NM CA V COLE SC0 : Noun) (env : CallEnv) (inl : Noun → Option Nomm) (n : Nomm)
+      (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D) :
+    MonoLinkGood3 fl Ar Cls := by
+  intro st b sc hg
+  obtain ⟨NM, CA, V, COLE, SC0, env, inl, n, ht, D, H⟩ := hG st b sc hg
+  exact monoLinkAt_of fl Ar hA st b sc (unaryImageAt_of_gateDS H) (monoMissAt_of fl st b sc)
 
 end Compiler
 end Formalization

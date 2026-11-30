@@ -43,6 +43,8 @@ def lazyPrune (l : Lazy S) : Lazy S :=
   mk l.sure (l.fork.filter fun e => !(lazyEmpty e.1.2 && lazyEmpty e.2.2))
     (l.bond.filter fun e => !(lazyEmpty e.2))
 
+theorem lazyPrune_ofSure (s : Sure S) : lazyPrune (ofSure s) = ofSure s := rfl
+
 mutual
 /-- `+none-equivalent`. -/
 def noneEquivalentL : Lazy S → Bool
@@ -86,6 +88,10 @@ def lazySize (l : Lazy S) : Nat := lazySizeGo 0 l
 
 /-- `+lazy-big`. -/
 def lazyBig (l : Lazy S) : Bool := decide (lazySize l > lazyMax)
+
+/-- A fork-free need is not big. -/
+theorem lazyBig_ofSure (s : Sure S) : lazyBig (ofSure s) = false := by
+  simp [lazyBig, lazySize, ofSure, lazySizeGo, sizeForks, sizeBonds, lazyMax]
 
 mutual
 /-- `+soft-less`, with `(~(has by soft.gen) o)` as `soft o`. -/

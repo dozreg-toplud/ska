@@ -125,5 +125,17 @@ theorem unaryImageAt_of_gateD {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Be
   rw [H.sccs] at h
   exact cacheNoun_of_dec h.2 h.1.1
 
+/-- **`MonoLinkGood3` from the gate** (README Gaps 19 (g)): track P's hypothesis, from `Ar`
+reading `+compile-unary` back (`hA`) and the gate's data `UnaryGateAt` at every `PGood3` state,
+bell and SCC. -/
+theorem monoLinkGood3_of_gate (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (Cls : Straight (TreapMap mugF) → Prop) (hA : Ar.compileUnary = compileUnaryP fl)
+    (hG : ∀ st b sc, PGood3 Cls st → ∃ (NM CA V COLE SC0 : Noun) (env : CallEnv) (inl : Noun → Option Nomm) (n : Nomm)
+      (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt fl st b sc NM CA V COLE SC0 env inl n ht D) :
+    MonoLinkGood3 fl Ar Cls := by
+  intro st b sc hg
+  obtain ⟨NM, CA, V, COLE, SC0, env, inl, n, ht, D, H⟩ := hG st b sc hg
+  exact monoLinkAt_of fl Ar hA st b sc (unaryImageAt_of_gateD H) (monoMissAt_of fl st b sc)
+
 end Compiler
 end Formalization

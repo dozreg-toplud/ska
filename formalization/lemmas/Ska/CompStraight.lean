@@ -80,6 +80,12 @@ theorem evalPassLoop_ren (hi : Inj ren) : ∀ (args : List (Option Nat)) (par : 
         | none => simp [ORel]
         | some u => simpa using evalPassLoop_ren hi args par (h.put hi p u)
 
+theorem contains_map (hi : Inj ren) (par : List Nat) (r : Nat) :
+    (par.map ren).contains (ren r) = par.contains r := by
+  rw [Bool.eq_iff_iff]
+  simp only [List.contains_iff_mem, List.mem_map]
+  exact ⟨fun ⟨x, hx, e⟩ => hi _ _ e ▸ hx, fun h => ⟨r, h, rfl⟩⟩
+
 theorem evalPass_ren (hi : Inj ren) (args : List (Option Nat)) (par : List Nat) {R R' : Map (Option Noun)}
     (h : RenRel ren R R') :
     ORel ren (evalPass args par R) (evalPass (args.map (Option.map ren)) (par.map ren) R') := by

@@ -263,6 +263,37 @@ theorem kernLoop_raw : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp
 
 /-! ## `+sure-loop` -/
 
+/-- What `+sure-loop` leaves in front of block `o`. -/
+def SureR (ned tgt : Need) (g g' : Comp.Gen Map) (o : Nat) (b : Blob) : Prop :=
+  SI g' ∧ g'.bo = g.bo ∧ g.re ≤ g'.re ∧ ∃ A,
+    (∀ k, HoonMap.get g'.blocks k = if k = o then some (pre A b) else HoonMap.get g.blocks k) ∧
+    (∀ y, OpsRF A y → NMem ned y) ∧ (∀ y, NMem tgt y → y ∈ defsOf A) ∧
+    (∀ y ∈ defsOf A, NMem tgt y ∨ (g.re ≤ y ∧ y < g'.re))
+
+theorem sureR_nil {ned tgt : Need} {g : Comp.Gen Map} {o : Nat} {b : Blob} (h : SI g)
+    (hb : HoonMap.get g.blocks o = some b) (ht : ∀ y, ¬ NMem tgt y) : SureR ned tgt g g o b := by
+  refine ⟨h, rfl, Nat.le_refl _, [], fun k => ?_, fun y hy => hy.elim, fun y hy => absurd hy (ht y),
+    fun y hy => by simp [defsOf] at hy⟩
+  by_cases e : k = o
+  · subst e; simp [hb, pre_nil]
+  · simp [e]
+
+/-- One move into `d` from `r`. -/
+theorem sureR_mov {r d : Nat} {ned : Need} {g g' : Comp.Gen Map} {o : Nat} {b : Blob} {u : Unit} (h : SI g)
+    (hb : HoonMap.get g.blocks o = some b) (hr : r < g.re) (hd : d < g.re) (hnd : ¬ Defd g.blocks d)
+    (hrn : NMem ned r) (ha : addOps o [Pole.mov r d] g = some (u, g')) :
+    SI g' ∧ g'.bo = g.bo ∧ g.re ≤ g'.re ∧
+      (∀ k, HoonMap.get g'.blocks k = if k = o then some (pre [Pole.mov r d] b) else HoonMap.get g.blocks k) := by
+  have P : OpsOK g [Pole.mov r d] :=
+    ⟨regsIn_one (fun y hy => by simp [Comp.poleRegs] at hy; omega), by simp [defsOf_mov],
+      fun y hy => by simp [defsOf_mov] at hy; subst hy; exact hnd, fun op hop => by simp at hop; subst hop; rfl⟩
+  obtain ⟨S', b', hb', e', q', o'⟩ := si_addOps h P ha
+  rw [hb] at hb'; cases hb'
+  refine ⟨S', o', by omega, fun k => ?_⟩
+  rw [e']; by_cases e : k = o
+  · subst e; simp [get_put_self]
+  · simp [get_put_ne e, e]
+
 theorem defd_of_ifget {g g1 : Comp.Gen Map} {o : Nat} {b : Blob} {A : List Pole}
     (hb : HoonMap.get g.blocks o = some b)
     (hg : ∀ k, HoonMap.get g1.blocks k = if k = o then some (pre A b) else HoonMap.get g.blocks k) {y : Nat} :
@@ -273,6 +304,206 @@ theorem defd_of_ifget {g g1 : Comp.Gen Map} {o : Nat} {b : Blob} {A : List Pole}
     · simp [e, get_put_ne e]
   rw [← defd_prepend hb]
   simp only [defd_iff, e]
+
+/-- **Two loops one after the other at the same block.** -/
+theorem sureR_seq {n2 t2 ned tgt : Need} {g g1 g2 : Comp.Gen Map} {o : Nat} {b : Blob} {A1 : List Pole}
+    (l1 : g.re ≤ g1.re) (bo1 : g1.bo = g.bo)
+    (get1 : ∀ k, HoonMap.get g1.blocks k = if k = o then some (pre A1 b) else HoonMap.get g.blocks k)
+    (rf1 : ∀ y, OpsRF A1 y → NMem ned y) (df1 : ∀ y ∈ defsOf A1, NMem tgt y ∨ (g.re ≤ y ∧ y < g1.re))
+    (R2 : SureR n2 t2 g1 g2 o (pre A1 b)) (s2 : ∀ y, NMem n2 y → NMem ned y) (u2 : ∀ y, NMem t2 y → NMem tgt y)
+    (cov : ∀ y, NMem tgt y → y ∈ defsOf A1 ∨ NMem t2 y) : SureR ned tgt g g2 o b := by
+  obtain ⟨S2, bo2, l2, A2, get2, rf2, cv2, df2⟩ := R2
+  refine ⟨S2, by omega, by omega, A2 ++ A1, fun k => ?_, fun y hy => ?_, fun y hy => ?_, fun y hy => ?_⟩
+  · rw [get2, get1]; by_cases e : k = o
+    · subst e; simp [pre_pre]
+    · simp [e]
+  · rcases opsRF_append.mp hy with e | ⟨-, e⟩
+    · exact s2 y (rf2 y e)
+    · exact rf1 y e
+  · rw [defsOf_append, List.mem_append]
+    rcases cov y hy with e | e
+    · exact Or.inr e
+    · exact Or.inl (cv2 y e)
+  · rw [defsOf_append, List.mem_append] at hy
+    rcases hy with e | e
+    · rcases df2 y e with e' | e'
+      · exact Or.inl (u2 y e')
+      · exact Or.inr ⟨by omega, e'.2⟩
+    · rcases df1 y e with e' | e'
+      · exact Or.inl e'
+      · exact Or.inr ⟨e'.1, by omega⟩
+
+/-- **`+sure-loop`.** -/
+theorem raw_sureLoop {o : Nat} : ∀ (ned tgt : Need) (g g' : Comp.Gen Map) (b : Blob) (u : Unit),
+    SI g → HoonMap.get g.blocks o = some b → Distinct tgt → NB g.re tgt → NB g.re ned →
+    (∀ y, NMem ned y → ¬ NMem tgt y) → (∀ y, NMem tgt y → ¬ Defd g.blocks y) →
+    sureLoop o ned tgt g = some (u, g') → SureR ned tgt g g' o b := by
+  intro ned
+  induction ned with
+  | none =>
+    intro tgt g g' b u h hb _ _ _ _ _ hs
+    simp only [sureLoop] at hs
+    by_cases e : tgt = Need.none
+    · rw [if_pos e] at hs
+      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨-, rfl⟩ := hs
+      subst e; exact sureR_nil h hb (fun y hy => hy)
+    · rw [if_neg e] at hs; cases hs
+  | this r =>
+    intro tgt g g' b u h hb dt nt nn ap hf hs
+    simp only [sureLoop] at hs
+    obtain ⟨ops, g1, h1, hs⟩ := bind_some hs
+    obtain ⟨B, eB, K⟩ := kernLoop_raw tgt r [] g g1 ops h1 (nn r rfl) (fun e => ap r rfl e) nt dt
+    simp only [List.append_nil] at eB
+    rw [eB] at hs
+    have S1 : SI g1 := by rw [K.gen]; exact si_reg h K.le
+    have b1 : g1.blocks = g.blocks := by rw [K.gen]
+    have P : OpsOK g1 B := ⟨K.regs, K.nd, fun y hy d => by
+        rw [b1] at d
+        rcases K.defs y hy with e | e
+        · exact hf y e d
+        · have := h.defd_lt d; omega, K.tr⟩
+    obtain ⟨S2, b', hb', e2, q2, o2⟩ := si_addOps S1 P hs
+    rw [b1, hb] at hb'; cases hb'
+    refine ⟨S2, by rw [o2, K.gen], by have := K.le; omega, B, fun k => ?_, fun y hy => ?_, K.cov,
+      fun y hy => ?_⟩
+    · rw [e2, b1]; by_cases e : k = o
+      · subst e; simp [get_put_self]
+      · simp [e, get_put_ne e]
+    · rw [K.rf y hy]; rfl
+    · rcases K.defs y hy with e | e
+      · exact Or.inl e
+      · exact Or.inr ⟨e.1, by omega⟩
+  | pair p q ihp ihq =>
+    intro tgt g g' b u h hb dt nt nn ap hf hs
+    cases tgt with
+    | none =>
+      simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨-, rfl⟩ := hs
+      exact sureR_nil h hb (fun y hy => hy)
+    | pair tp tq =>
+      simp only [sureLoop] at hs
+      obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
+      obtain ⟨dp, dq, apq⟩ := dt
+      obtain ⟨S1, bo1, l1, A1, get1, rf1, cv1, df1⟩ := ihp tp g g1 b u1 h hb dp (fun y hy => nt y (Or.inl hy))
+        (fun y hy => nn y (Or.inl hy)) (fun y hy e => ap y (Or.inl hy) (Or.inl e)) (fun y hy => hf y (Or.inl hy)) h1
+      have hb1 : HoonMap.get g1.blocks o = some (pre A1 b) := by rw [get1, if_pos rfl]
+      have R2 := ihq tq g1 g' (pre A1 b) u S1 hb1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
+        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr hy)) l1) (fun y hy e => ap y (Or.inr hy) (Or.inr e))
+        (fun y hy d => by
+          rcases (defd_of_ifget hb get1).mp d with d | d
+          · exact hf y (Or.inr hy) d
+          · rcases df1 y d with e | e
+            · exact apq y e hy
+            · have := nt y (Or.inr hy); omega) hs
+      exact sureR_seq l1 bo1 get1 (fun y hy => Or.inl (rf1 y hy))
+        (fun y hy => (df1 y hy).imp Or.inl id) R2 (fun y hy => Or.inr hy) (fun y hy => Or.inr hy)
+        (fun y hy => hy.elim (fun e => Or.inl (cv1 y e)) Or.inr)
+    | this d => simp [sureLoop, crashM] at hs
+    | both d th tt => simp [sureLoop, crashM] at hs
+  | both r hh tt ihh iht =>
+    intro tgt g g' b u h hb dt nt nn ap hf hs
+    have hr := nn r (Or.inl rfl)
+    cases tgt with
+    | none =>
+      simp only [sureLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
+      obtain ⟨-, rfl⟩ := hs
+      exact sureR_nil h hb (fun y hy => hy)
+    | this d =>
+      simp only [sureLoop] at hs
+      by_cases e : r = d
+      · rw [if_pos e] at hs; cases hs
+      rw [if_neg e] at hs
+      obtain ⟨S1, bo1, l1, get1⟩ := sureR_mov (ned := Need.both r hh tt) h hb hr (nt d rfl) (hf d rfl) (Or.inl rfl) hs
+      refine ⟨S1, bo1, l1, [Pole.mov r d], get1, fun y hy => ?_, fun y hy => ?_, fun y hy => ?_⟩
+      · rcases opsRF_mov_cons hy with e' | ⟨-, e'⟩
+        · rw [e']; exact Or.inl rfl
+        · exact e'.elim
+      · simp only [NMem] at hy; simp [defsOf_mov, hy]
+      · simp [defsOf_mov] at hy; exact Or.inl hy
+    | pair tp tq =>
+      simp only [sureLoop] at hs
+      obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
+      obtain ⟨dp, dq, apq⟩ := dt
+      obtain ⟨S1, bo1, l1, A1, get1, rf1, cv1, df1⟩ := ihh tp g g1 b u1 h hb dp (fun y hy => nt y (Or.inl hy))
+        (fun y hy => nn y (Or.inr (Or.inl hy))) (fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e))
+        (fun y hy => hf y (Or.inl hy)) h1
+      have hb1 : HoonMap.get g1.blocks o = some (pre A1 b) := by rw [get1, if_pos rfl]
+      have R2 := iht tq g1 g' (pre A1 b) u S1 hb1 dq (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr hy)) l1)
+        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inr hy))) l1)
+        (fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e))
+        (fun y hy d => by
+          rcases (defd_of_ifget hb get1).mp d with d | d
+          · exact hf y (Or.inr hy) d
+          · rcases df1 y d with e | e
+            · exact apq y e hy
+            · have := nt y (Or.inr hy); omega) hs
+      exact sureR_seq l1 bo1 get1 (fun y hy => Or.inr (Or.inl (rf1 y hy)))
+        (fun y hy => (df1 y hy).imp Or.inl id) R2 (fun y hy => Or.inr (Or.inr hy)) (fun y hy => Or.inr hy)
+        (fun y hy => hy.elim (fun e => Or.inl (cv1 y e)) Or.inr)
+    | both d th tt' =>
+      simp only [sureLoop] at hs
+      by_cases e : r = d
+      · rw [if_pos e] at hs; cases hs
+      rw [if_neg e] at hs
+      obtain ⟨u0, g0, h0, hs⟩ := bind_some hs
+      obtain ⟨dth, dtt, aptt, ndh, ndt⟩ := dt
+      have hd := nt d (Or.inl rfl)
+      obtain ⟨S0, bo0, l0, get0⟩ := sureR_mov (ned := Need.both r hh tt) h hb hr hd (hf d (Or.inl rfl))
+        (Or.inl rfl) h0
+      have hb0 : HoonMap.get g0.blocks o = some (pre [Pole.mov r d] b) := by rw [get0, if_pos rfl]
+      have dd0 : ∀ y, Defd g0.blocks y → Defd g.blocks y ∨ y = d := fun y dy => by
+        rcases (defd_of_ifget hb get0).mp dy with e | e
+        · exact Or.inl e
+        · simp [defsOf_mov] at e; exact Or.inr e
+      obtain ⟨u1, g1, h1, hs⟩ := bind_some hs
+      obtain ⟨S1, bo1, l1, A1, get1, rf1, cv1, df1⟩ := ihh th g0 g1 _ u1 S0 hb0 dth
+        (fun y hy => Nat.lt_of_lt_of_le (nt y (Or.inr (Or.inl hy))) l0)
+        (fun y hy => Nat.lt_of_lt_of_le (nn y (Or.inr (Or.inl hy))) l0)
+        (fun y hy e' => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e')))
+        (fun y hy dy => by
+          rcases dd0 y dy with dy | rfl
+          · exact hf y (Or.inr (Or.inl hy)) dy
+          · exact ndh hy) h1
+      have hb1 : HoonMap.get g1.blocks o = some (pre A1 (pre [Pole.mov r d] b)) := by rw [get1, if_pos rfl]
+      obtain ⟨S2, bo2, l2, A2, get2, rf2, cv2, df2⟩ := iht tt' g1 g' _ u S1 hb1 dtt
+        (fun y hy => by have := nt y (Or.inr (Or.inr hy)); omega)
+        (fun y hy => by have := nn y (Or.inr (Or.inr hy)); omega)
+        (fun y hy e' => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e')))
+        (fun y hy dy => by
+          rcases (defd_of_ifget hb0 get1).mp dy with dy | dy
+          · rcases dd0 y dy with dy | rfl
+            · exact hf y (Or.inr (Or.inr hy)) dy
+            · exact ndt hy
+          · rcases df1 y dy with e' | e'
+            · exact aptt y e' hy
+            · have := nt y (Or.inr (Or.inr hy)); omega) hs
+      refine ⟨S2, by omega, by omega, A2 ++ A1 ++ [Pole.mov r d], fun k => ?_, fun y hy => ?_, fun y hy => ?_,
+        fun y hy => ?_⟩
+      · rw [get2, get1, get0]; by_cases e' : k = o
+        · subst e'; simp [pre_pre]
+        · simp [e']
+      · rcases opsRF_append.mp hy with e' | ⟨-, e'⟩
+        · rcases opsRF_append.mp e' with e' | ⟨-, e'⟩
+          · exact Or.inr (Or.inr (rf2 y e'))
+          · exact Or.inr (Or.inl (rf1 y e'))
+        · rcases opsRF_mov_cons e' with e' | ⟨-, e'⟩
+          · rw [e']; exact Or.inl rfl
+          · exact e'.elim
+      · simp only [defsOf_append, List.mem_append]
+        rcases hy with e' | e' | e'
+        · right; simp [defsOf_mov, e']
+        · exact Or.inl (Or.inr (cv1 y e'))
+        · exact Or.inl (Or.inl (cv2 y e'))
+      · simp only [defsOf_append, List.mem_append] at hy
+        rcases hy with (e' | e') | e'
+        · rcases df2 y e' with e'' | e''
+          · exact Or.inl (Or.inr (Or.inr e''))
+          · exact Or.inr ⟨by omega, e''.2⟩
+        · rcases df1 y e' with e'' | e''
+          · exact Or.inl (Or.inr (Or.inl e''))
+          · exact Or.inr ⟨by omega, by omega⟩
+        · simp [defsOf_mov] at e'; exact Or.inl (Or.inl e')
 
 end Raw
 end SkaModel

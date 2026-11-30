@@ -42,6 +42,9 @@ theorem ripF_pos (k b : Nat) (hk : 0 < k) (hb : 0 < b) :
     ripF k b = (b % 2 ^ k) :: ripF k (b / 2 ^ k) := by
   rw [ripF, dif_neg (by omega)]
 
+/-- What `+rip` reads from its context: `+end` and `+rsh`. -/
+abbrev RipIn (c : Noun) : Prop := slot? rip.axis c = some rip.arm ∧ EndIn c ∧ RshIn c
+
 @[nock_exec] theorem rip_arm (c : Noun) :
     nock c rip.arm = some (C rip.battery (C (C (A 0) (A 0)) c)) := by
   nock_open rip.arm; simp only [nock_exec]

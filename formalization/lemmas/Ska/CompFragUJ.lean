@@ -220,6 +220,10 @@ theorem runU_ok (lib : Lib) {nm : Nomm} (hf : FragU (S := S) nm) :
     ∀ z o : Jmp, z.args = [] → o.args = [] → OKV (Map := Map) lib (CGoal.pick z o : CGoal S) nm :=
   ⟨(runU_uok lib hf).done, (runU_uok lib hf).pick⟩
 
+/-- **Every run of `FragU` under a fork-free `%next` meets `RunOKNV`.** -/
+theorem runU_okNV (lib : Lib) {nm : Nomm} (hf : FragU (S := S) nm) : OKNV (S := S) (Map := Map) lib nm :=
+  (runU_uok lib hf).next
+
 /-- **The final pass meets the contract on `FragU`**, when the nomm has at
 most 255 `%6`, nothing is baked and the bell's cape has no `[| |]`. -/
 theorem finishLF_bellContractFU {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
@@ -231,6 +235,29 @@ theorem finishLF_bellContractFU {lib : Lib} {code : Bell → Option Nomm} (hok :
   finishLF_bellContractU hok hp hA (fun h1 => ((runU_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl
     upBelow_gen0 clear_gen0 condBelow_gen0 h1).toU) hbl hn hbake h N
 
+/-- **A proxy run inside a branch of a `%6`**:
+`[6 [0 1] [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [1 0]]` meets the contract
+with no hypothesis beyond the usual ones.  Its raw blocks (subject unknown):
+the outer test `brn v7` (with `v7` the subject), the yes branch's
+`[0 3]` filled at `0w9`, the increment `inc v6 v4` at `0w8`, the inner test
+`brn v4` at `0w6`, and the lazy block `0w4` of the inner `[0 1]` gets
+`mov v4 v3`, reading the register the increment of the same branch wrote. -/
+theorem finishLF_bellContract_sixProxy {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.n6 (Nomm.n0 1) (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0))))
+        (Nomm.n1 (A 0))))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n6 (Nomm.n0 1) (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+      (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n1 (A 0))) ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractFU hok rfl hA
+    (FragU.six (FragU.x (FragX.frag fun _ => trivial))
+      (FragU.seven4 (FragX.frag fun _ => trivial)
+        (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
+      (FragU.x (FragX.frag fun _ => trivial)))
+    (by decide) hbl hn hbake h N
+
 /-- **A `[7 [4 p] q]` in the test of a `%6`**, which runs for `%pick`:
 `[6 [7 [4 [0 3]] [6 [0 1] [1 0] [1 1]]] [1 5] [1 6]]` is in `FragU`. -/
 example : FragU (S := S) (Nomm.n6 (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
@@ -238,6 +265,30 @@ example : FragU (S := S) (Nomm.n6 (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
   FragU.six (FragU.seven4 (FragX.frag fun _ => trivial)
       (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
     (FragU.x (FragX.frag fun _ => trivial)) (FragU.x (FragX.frag fun _ => trivial))
+
+/-- **A cons whose head makes proxies**:
+`[[7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [0 1]]` meets the contract with no
+hypothesis beyond the usual ones (not covered before `FragU.cons`).  Under
+`%done` the cons runs for the register of its `%don` block, the tail `[0 1]`
+for the tail register of `+split` and the head under `%next` of the head
+register, whose increment reads the subject's tail through proxies in the
+lazy blocks of the inner `%6`. -/
+theorem finishLF_bellContract_consProxy {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.cons (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0))))
+        (Nomm.n0 1)))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.cons (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+      (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n0 1)) ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractFU hok rfl hA
+    (FragU.cons
+      (FragU.seven4 (FragX.frag fun _ => trivial)
+        (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
+      (FragU.x (FragX.frag fun _ => trivial)))
+    (by decide) hbl hn hbake h N
 
 /-- **A cons inside a cons, both heads making proxies**:
 `[[7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [7 [4 [0 2]] [6 [0 1] [0 1] [1 0]]] [0 1]]`
@@ -250,6 +301,32 @@ example : FragU (S := S) (Nomm.cons (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nom
       (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
       (FragU.x (FragX.frag fun _ => trivial)))
 
+/-- **A proxy run in a branch of a `%6` that runs under `%next`**:
+`[7 [6 [0 2] [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [1 0]] [4 [0 1]]]` meets the
+contract with no hypothesis beyond the usual ones (not covered before
+`FragU.seven`).  The increment `[4 [0 1]]` runs first for `%done`, and the
+outer `%6` under the fork-free `%next` of its operand register, so its yes
+branch, `[7 [4 [0 3]] …]`, makes proxies that `+sect` must skip. -/
+theorem finishLF_bellContract_sixNextProxy {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.n7 (Nomm.n6 (Nomm.n0 2) (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+        (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n1 (A 0))) (Nomm.n4 (Nomm.n0 1))))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n7 (Nomm.n6 (Nomm.n0 2) (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+        (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n1 (A 0))) (Nomm.n4 (Nomm.n0 1)))
+      ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractFU hok rfl hA
+    (FragU.seven
+      (FragU.six (FragU.x (FragX.frag fun _ => trivial))
+        (FragU.seven4 (FragX.frag fun _ => trivial)
+          (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
+        (FragU.x (FragX.frag fun _ => trivial)))
+      (fun g => by cases g <;> exact fun _ _ => trivial))
+    (by decide) hbl hn hbake h N
+
 /-- **A `%5` whose operand makes proxies**:
 `[5 [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [1 1]]` is in `FragU`. -/
 example : FragU (S := S) (Nomm.n5 (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0))))
@@ -257,6 +334,23 @@ example : FragU (S := S) (Nomm.n5 (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.
   FragU.five (FragU.seven4 (FragX.frag fun _ => trivial)
       (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
     (FragU.x (FragX.frag fun _ => trivial))
+
+/-- **An increment of a run that makes proxies**:
+`[4 [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]]]` meets the contract with no
+hypothesis beyond the usual ones (not covered before `FragU.four`). -/
+theorem finishLF_bellContract_fourProxy {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.n4 (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0))))))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n4 (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+      (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0))))) ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractFU hok rfl hA
+    (FragU.four (FragU.seven4 (FragX.frag fun _ => trivial)
+      (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial))))
+    (by decide) hbl hn hbake h N
 
 /-- **A cell test of a `%5` whose operand makes proxies, in the test of a
 `%6`**: `[6 [3 [5 [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]] [1 1]]] [0 2] [0 3]]` is
@@ -267,6 +361,24 @@ example : FragU (S := S) (Nomm.n6 (Nomm.n3 (Nomm.n5 (Nomm.n7 (Nomm.n4 (Nomm.n0 3
       (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
       (FragU.x (FragX.frag fun _ => trivial))))
     (FragU.x (FragX.frag fun _ => trivial)) (FragU.x (FragX.frag fun _ => trivial))
+
+/-- **An edit whose donor makes proxies**:
+`[10 [2 [7 [4 [0 3]] [6 [0 1] [0 1] [1 0]]]] [0 1]]` meets the contract with
+no hypothesis beyond the usual ones (not covered before `FragU.ten`). -/
+theorem finishLF_bellContract_tenProxy {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.n10 2 (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n0 1)))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n10 2 (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+      (Nomm.n6 (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 (A 0)))) (Nomm.n0 1)) ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractFU hok rfl hA
+    (FragU.ten (FragU.seven4 (FragX.frag fun _ => trivial)
+      (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)))
+      (FragU.x (FragX.frag fun _ => trivial)))
+    (by decide) hbl hn hbake h N
 
 end Comp
 end SkaModel

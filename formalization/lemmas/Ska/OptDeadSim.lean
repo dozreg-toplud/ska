@@ -730,6 +730,10 @@ theorem dead_keeps (c : Straight Map) {topo : List Nat} {bl' : Map Blob} (ht : T
       obtain ⟨R1', hR1', -⟩ := (execPole_agr lib O gul y.st p' y.t hag hS).fwd hr1
       rw [ht', hst', hR1']; rfl
 
+/-- **The preservation statement of `+remove-dead-code` holds.** -/
+theorem deadKeeps : DeadKeeps (Map := Map) :=
+  fun c _ _ ht h => dead_keeps c ht h
+
 end Opt
 end SkaModel
 end Formalization

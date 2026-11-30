@@ -421,7 +421,120 @@ theorem runLCM_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
 
 /-! ## The run meets `DoneOK` -/
 
+/-- **The direct call `[2 p q b]` under `%done` meets `DoneOK`** (so
+`RunOKGB`), from any state of a compile: `p` meets `LOKS false` and has no
+direct call, `q` is skipped and returns the callee's formula (and nothing
+else) on every subject, the products of `p` fit the bell (`Annot.direct`),
+and the needs are those of `tail_done`. -/
+theorem tailP_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex := by
+  obtain ⟨sub, gA, o', gT, nexS, g5, ha, ht, hp, hc⟩ := runLCM_tailP hring hned hq hr
+  rw [runLCM_true env hpd] at hp
+  have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
+  obtain ⟨Rq, l1, l2⟩ := treeX_run (S := S) lib (P := Img lib P fb) hNf hNt hfit b0 d0 hu hcb ha ht
+  have e3 : entries (ofSure (lazyReg gA.re : Sure S)) = [] := entries_ofSure _
+  have dT : gT.drop = false := Rq.ext.2.2.1.trans d0
+  obtain ⟨⟨Qh, Rp⟩, hne, -, hfl, hec⟩ := Sp.run (sup := sup) (region := region)
+    (L := ofSure (lazyReg gA.re)) (th := jmp0 o') hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
+    (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi rfl (by rw [e3]; simp) trivial
+    (fun x hx => by
+      simp only [ofSure, sure_mk, lazyReg, NMem] at hx; subst hx
+      exact ⟨l2, Rq.ncond _ (by simp [ofSure, lazyReg, NMem])⟩)
+    (fun e he => by rw [e3] at he; cases he) (by rw [e3]; simp) (fun e he => by rw [e3] at he; cases he)
+    (flat_ofSure _) trivial (fun e he => by rw [e3] at he; cases he) hp
+  have cS := Sp.clean (L := ofSure (lazyReg gA.re)) trivial hp
+  have d5 : g5.drop = false := Rp.drop.trans dT
+  have Rp' := Rp.toRunOKLB.copyBunt (Rq.grow.up hu) d5 rfl (fun e he => by rw [e3] at he; cases he) hc
+  have R := runOKGB_sevenL (minkC7_direct lib P fb fq b.fol hq1 hq2) Rq Rp' (fun r hr => hr.elim)
+  have labS : ∀ e ∈ entries nexS.laz, e.1 < g5.bo := fun e he => by
+    rcases (Rp.labs e he).1 with h | h
+    · rw [e3] at h; cases h
+    · exact h.2
+  obtain ⟨rfl, -, -, -, -, -⟩ := copyL_bunt d5 hc
+  rcases nexS with ⟨⟨s1, f1, b1⟩, th1⟩
+  exact ⟨R, fun hm => by
+    obtain ⟨e, he, ee⟩ := List.mem_map.mp hm
+    have := labS e he; simp only [jmp0] at ee; omega, ⟨hfl.1, hfl.2⟩, cS, hec⟩
+
 /-! ## The top -/
+
+/-- **The direct call `[2 p q b]` at the top meets both halves of the
+contract** on the real whole-subject code (`finishLUCM`), with `p` meeting
+`LOKS false` (track C's class) and `q` skipped and returning the callee's
+formula; no hypothesis about the run. -/
+theorem finishLUCM_contractTailP (lib : Lib) {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {N : Needs} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {c : Straight Map} (hc : finishLUCM (S := S) env (Nomm.n2 p q (some (b, Option.none))) = some c) :
+    c.need = NeedOrd.this ∧
+      ∀ s, P s → ContractFwd lib N s (n3 (A 2) fb fq) [s] c ∧ ContractBwd lib N s (n3 (A 2) fb fq) [s] c :=
+  finishLUCM_contractGB lib N (fun hr => (tailP_done lib hring hned hNf hNt Sp hpd hcount hq hAp hq1 hq2
+    (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).run) hc
+
+/-- **The bell contract of the direct call `[2 p [1 k] b]` with `p` in
+`CallTreeA` at index `true`** (which holds `CallTree7`, `CallTree` and
+`TopTree`): the code `finishLUCM` makes for a bell `bl` whose formula is
+`[2 fb [1 k]]` meets `BellContract`, given the two facts `Annot.direct`
+gives on the subjects that fit `bl`. -/
+theorem finishLUCM_bellContractTailP {lib : Lib} {bl b : Bell} {fb k : Noun} {p : Nomm}
+    (hpA : CallTreeA true fb p) (hf : bl.fol = n3 (A 2) fb (C (A 1) k))
+    {env : CallEnv} {N : Needs} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none)
+    (hned : env.need b = some bNed) (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (hAp : ∀ x gul y, SkaModel.Fits bl.less x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hAq : ∀ x gul g, SkaModel.Fits bl.less x → Mink lib gul [] x (C (A 1) k) (Tone.zero g) → g = b.fol)
+    {cd : Straight Map} (hc : finishLUCM (S := S) env (Nomm.n2 p (Nomm.n1 k) (some (b, Option.none))) = some cd) :
+    cd.need = NeedOrd.this ∧ BellContract lib N bl true cd := by
+  have hk : ∀ s, SkaModel.Fits bl.less s → k = b.fol := fun s hs => hAq s s k hs quote_hq2
+  have H := finishLUCM_contractTailP (S := S) lib (P := SkaModel.Fits bl.less) (fq := C (A 1) k) hring hned hNf
+    hNt ((lokS_callTreeA (S := S) (Map := Map) lib (N := N) env hpA (SkaModel.Fits bl.less)).2 rfl).1
+    hpA.noDirect (by rw [hpA.sixCount]; omega) rfl hAp
+    (fun {s gul n tm rc} hs h => by rw [quote_hq1 h, hk s hs])
+    (fun {s gul tm} hs => by rw [← hk s hs]; exact quote_hq2) hc
+  refine ⟨H.1, fun s hs args hargs => ?_⟩
+  simp only [if_true, Option.some.injEq] at hargs
+  subst hargs
+  rw [hf]
+  exact H.2 s hs
+
+/-- **Instance: `p` a cons.**  The direct call `[2 [[0 a] [0 a']] [1 k] b]`
+at the top: the whole-subject code meets both halves of the contract for
+`[2 [[0 a] [0 a']] [1 k]]`, with the hypotheses only on the needs and the
+facts of `Annot.direct`. -/
+theorem consTail_contract (lib : Lib) {env : CallEnv} {P : Noun → Prop} {a a' : Nat} {k : Noun} {b : Bell}
+    {N : Needs} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x (C (slot a) (slot a')) (Tone.zero y) → SkaModel.Fits b.less y)
+    (hAq : ∀ x gul g, P x → Mink lib gul [] x (C (A 1) k) (Tone.zero g) → g = b.fol)
+    {c : Straight Map}
+    (hc : finishLUCM (S := S) env (Nomm.n2 (Nomm.cons (Nomm.n0 a) (Nomm.n0 a')) (Nomm.n1 k) (some (b, Option.none))) =
+      some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s →
+      ContractFwd lib N s (n3 (A 2) (C (slot a) (slot a')) (C (A 1) k)) [s] c ∧
+      ContractBwd lib N s (n3 (A 2) (C (slot a) (slot a')) (C (A 1) k)) [s] c := by
+  have hpA : CallTree7 (C (slot a) (slot a')) (Nomm.cons (Nomm.n0 a) (Nomm.n0 a')) :=
+    CallTree7.cons (CallTree7.n0 a) (CallTree7.n0 a')
+  have hk : ∀ s, P s → k = b.fol := fun s hs => hAq s s k hs quote_hq2
+  exact finishLUCM_contractTailP (S := S) lib (fq := C (A 1) k) hring hned hNf hNt
+    ((lokS_callTree7 (S := S) (Map := Map) lib (N := N) env hpA P).1) hpA.noDirect (by rw [hpA.sixCount]; omega)
+    rfl hAp (fun {s gul n tm rc} hs h => by rw [quote_hq1 h, hk s hs])
+    (fun {s gul tm} hs => by rw [← hk s hs]; exact quote_hq2) hc
 
 end Comp
 end SkaModel

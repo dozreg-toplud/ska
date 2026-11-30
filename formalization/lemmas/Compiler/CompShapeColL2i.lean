@@ -237,5 +237,19 @@ theorem sc_gate (laz : Lazy CSet) (less : Cape) (fuel : Nat) (r : NeedOrd)
     generalize compK = KC at hla hl hia hi hca hc ⊢
     simp [nock_exec, hla, l2i_arm, hl, hia, i2_arm, hi, hca, ic_arm, hc]
 
+/-- **`+shape-collapse` crashes** when `+inter1-to-inter2` does in the model. -/
+theorem sc_gate_none (laz : Lazy CSet) (less : Cape) (e : i12 less (l2i laz) = Option.none) :
+    nock (C scBody (C (C laz.toNoun less.toNoun) compK)) scBody = Option.none := by
+  have hla := l2i_at
+  have hl := l2i_gate laz
+  have hia := i2_at
+  have hi := i12_gate less (l2i laz)
+  rw [e] at hi
+  rw [scBody_eq]
+  conv => { lhs; arg 2; unfold scBodyN }
+  generalize I1.toNounC (l2i laz) = L at hl hi
+  generalize compK = KC at hla hl hia hi ⊢
+  simp [nock_exec, hla, l2i_arm, hl, hia, i2_arm, hi]
+
 end Compiler
 end Formalization

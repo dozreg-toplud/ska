@@ -441,6 +441,20 @@ theorem fullAnswers_lift (henc : ∀ a b, enc a = enc b → a = b) {Inv : σ →
 
 end Lift
 
+/-- **The shapes of `Gap.contract`, `Gap.invKept` and `Gap.invStart`** for
+the model of `+poke` on nouns, from `CompHyp` and `AnaHyp`, for any
+injective encoding of the state (`invStart` holds of the encoding of the
+bunt state; that the pill's core holds that noun is for the pill track). -/
+theorem gap_of {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (hA : AnaHyp A lib)
+    (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
+    Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+      liftInv enc (InvS lib ref) t') ∧
+    ∀ jets hot rest, liftInv enc (InvS lib ref)
+      (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=
+  ⟨sound_lift henc (pokeS_sound A hC hA), invKept_lift henc (pokeS_invKept A hC hA),
+    fun jets hot rest => ⟨_, rfl, invS_init lib ref jets hot rest⟩⟩
+
 end PokeM
 
 end SkaModel

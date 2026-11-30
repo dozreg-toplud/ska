@@ -313,6 +313,17 @@ theorem gap13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : Com
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }
 
+/-- **`Full` from the named leaves.** -/
+theorem full13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
+    {FM : MonoClass} {FN : NaryClass} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → Noun} {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hR : Route13 Ar env jet fold frozen bf regOf jetsOf newOf)
+    (hP : PokeLeaves13 Ar env jet fold frozen bf jetsOf newOf)
+    (hC : CompLeaves13 S Ar libP ref D FM FN) (hK : ClassLeaves13 S libP FM FN)
+    (hH : HaltLeaves13 Ar ref env jet fold frozen bf regOf) (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
+  Assembly.full_of (gap13 Ar ref D hR hP hC hK hH hF) hQ
+
 /-! ## The classes -/
 
 /-- The intersection of two classes. -/
@@ -384,6 +395,49 @@ def PlainCallsM (S : Type) [Comp.HoonSet S] (lib : Lib) : MonoClass := andM (Mon
 
 /-- The n-ary half. -/
 def PlainCallsN (S : Type) [Comp.HoonSet S] (lib : Lib) : NaryClass := andN (NaryCalls S lib) PlainNC
+
+/-- **On `PlainCalls`: the model facts from D's `KIMid` and H's totality.** -/
+theorem classLeaves_plain (lib : Lib) (hD : ∀ env, KIMid S (TreapMap mugF) env)
+    (hTM : OptTotalMono S (PlainCallsM S lib)) (hTN : OptTotalNary S (PlainCallsN S lib)) :
+    ClassLeaves13 S lib (PlainCallsM S lib) (PlainCallsN S lib) where
+  rawMono := fun code bl nm env s N hok hA hf hc hs =>
+    rawMonoD_calls lib code bl nm env s N hok hA hf.1 hc hs
+  rawNary := fun code bl nm env ord cape data bake s N hok hA hbl hn hf hc hs =>
+    rawNaryD_calls lib code bl nm env ord cape data bake s N hok hA hbl hn hf.1 hc hs
+  optInMono := fun env N bl nm s hf hs => optInMono_plain env N bl nm s hf.2 hs
+  optInNary := fun env N bl cape bake nm ord s hf hs => optInNary_plain env N bl cape bake nm ord s hf.2 hs
+  entryMono := fun env N bl nm s hf hs => entryMono_plainK lib hD env N bl nm s hf.2 hs
+  entryNary := fun env N bl cape bake nm ord s hf hs => entryNary_plain lib hD env N bl cape bake nm ord s hf.2 hs
+  totalMono := hTM
+  totalNary := hTN
+
+/-- **The assembly on `FragX`**: no class leaf; `CompLeaves13` on `FragX`. -/
+theorem gap13_fragX (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
+    (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → Noun} {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hR : Route13 Ar env jet fold frozen bf regOf jetsOf newOf)
+    (hP : PokeLeaves13 Ar env jet fold frozen bf jetsOf newOf)
+    (hC : CompLeaves13 S Ar libP ref D (liftMC (FragXM S)) (liftNC (FragXN S)))
+    (hH : HaltLeaves13 Ar ref env jet fold frozen bf regOf) (hF : FormatLeaves13) :
+    Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar)) (liftInv (enc flagsOf) (InvSM libP ref)) :=
+  gap13 Ar ref D hR hP hC (classLeaves_fragX libP) hH hF
+
+/-- **The assembly on `FragX ∪ PlainCalls`**: the class leaves are D's
+`KIMid` and H's totality on `PlainCalls`. -/
+theorem gap13_fragXPlain (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
+    (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → Noun} {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hR : Route13 Ar env jet fold frozen bf regOf jetsOf newOf)
+    (hP : PokeLeaves13 Ar env jet fold frozen bf jetsOf newOf)
+    (hC : CompLeaves13 S Ar libP ref D (orM (liftMC (FragXM S)) (PlainCallsM S libP))
+      (orN (liftNC (FragXN S)) (PlainCallsN S libP)))
+    (hD : ∀ env, KIMid S (TreapMap mugF) env)
+    (hTM : OptTotalMono S (PlainCallsM S libP)) (hTN : OptTotalNary S (PlainCallsN S libP))
+    (hH : HaltLeaves13 Ar ref env jet fold frozen bf regOf) (hF : FormatLeaves13) :
+    Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar)) (liftInv (enc flagsOf) (InvSM libP ref)) :=
+  gap13 Ar ref D hR hP hC (classLeaves_or (classLeaves_fragX libP) (classLeaves_plain libP hD hTM hTN)) hH hF
 
 end Glue
 end SkaModel

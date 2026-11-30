@@ -1,3 +1,21 @@
+import lemmas.Ska.PassMeasureK
+import lemmas.Ska.PassMeasureS
+import lemmas.Ska.PassMeasureE
+import lemmas.Ska.PassMeasureP
+import lemmas.Ska.PassMeasureW
+import lemmas.Ska.PassMeasureF
+import lemmas.Ska.PassMeasureB
+import lemmas.Ska.PassStab
+import lemmas.Ska.PassStabM
+import lemmas.Ska.PassFreeze
+import lemmas.Ska.PassMoves
+import lemmas.Ska.PassIdents
+import lemmas.Ska.PassQuiet
+import lemmas.Ska.PassGrow
+import lemmas.Ska.PassStack
+import lemmas.Ska.PassDepth
+import lemmas.Ska.PassClosure
+import lemmas.Ska.PassClosureA
 import lemmas.Ska.PassWidth
 
 /-! The axioms of the theorems of track F (`Ska/PassMeasure.lean`,
@@ -11,9 +29,11 @@ open Formalization.SkaModel
 #print axioms capeLe_refl
 #print axioms capeLe_no_inv
 #print axioms capeLe_uni_right
+#print axioms uni_denorm_example
 #print axioms doubleInt_dunno_old
 #print axioms msgAnno_dunno_old
 #print axioms mergeProd_dunno_old
+#print axioms runDatum_dunno_prod
 #print axioms genZ_k
 #print axioms app_mono
 #print axioms app_idem
@@ -21,11 +41,13 @@ open Formalization.SkaModel
 #print axioms mergeProd_genZ
 #print axioms runDatum_prod_step
 #print axioms runDatum_less_step
+#print axioms less_untidy_example
 #print axioms doubleInt_map
 #print axioms msgAnno_map
 #print axioms runDatum_map_step
 #print axioms capeLe_msgCa
 #print axioms runDatum_indi_seek
+#print axioms runDatum_measure
 #print axioms tidy_pull
 #print axioms tidy_darn
 #print axioms tidy_msgSock
@@ -36,6 +58,8 @@ open Formalization.SkaModel
 #print axioms folTopR_tp
 #print axioms runDatum_tp
 #print axioms GStepT.tp
+#print axioms graphTP_stepsT
+#print axioms runDatum_measure_graph
 #print axioms msgCa_lex
 #print axioms runDatum_seek_lex
 #print axioms lack_idem
@@ -43,6 +67,7 @@ open Formalization.SkaModel
 #print axioms Ana.bridge_stepQ
 #print axioms Ana.run_folTopRQ
 #print axioms Ana.allPT
+#print axioms Ana.skaCallgraph_tp
 #print axioms Ana.run_entry
 #print axioms lack_mono
 #print axioms normCape_msgCa_right
@@ -52,6 +77,7 @@ open Formalization.SkaModel
 #print axioms mergeProd_old_void
 #print axioms runW_runDatum
 #print axioms runDatum_entry_step
+#print axioms entry_finite
 #print axioms Ana.run_entry_step
 
 open Formalization.Nock
@@ -97,26 +123,50 @@ out. -/
 #print axioms Ana.cull_winv
 #print axioms Ana.allPW
 #print axioms Ana.run_winv
+#print axioms Ana.passOn_wf_W
+#print axioms Ana.skaCallgraph_w
 
 -- the fuel of the pass loop (`Ska/PassMeasureF.lean`)
 #print axioms Ana.acc_of_no_chain
 #print axioms Ana.passOn_mono
+#print axioms Ana.passNext_acc
+#print axioms Ana.passLoop_returns
 
 -- the bound on `next` restated: finitely many pushes per chain (`Ska/PassMeasureB.lean`)
+#print axioms Ana.finPushes_of_bound
+#print axioms Ana.passOn_wf_fin
+#print axioms Ana.passNext_acc_fin
+#print axioms Ana.passLoop_returns_fin
 
 -- what holds whatever the measure, and the fuel of `+sweep` and `+cull` (`Ska/PassStab.lean`)
 #print axioms Ana.valE_run_ext
 #print axioms Ana.memberLoop_old
 #print axioms Ana.passOn_old
+#print axioms Ana.chain_root_mem
+#print axioms Ana.chain_present_const
+#print axioms Ana.chain_root_const
 #print axioms Ana.liveLoop_ends
 #print axioms Ana.sweepLoop_ends
 #print axioms Ana.sweep_ends
 #print axioms Ana.cull_ends
 -- the candidates (`Ska/PassStabM.lean`)
+#print axioms Ana.svLt_of_olt
+#print axioms Ana.stabLt_of_A
 -- the freezing argument (`Ska/PassFreeze.lean`)
 #print axioms Ana.memberLoop_clean
+#print axioms Ana.passOn_dirty
+#print axioms Ana.cull_keeps_kid
+#print axioms Ana.cull_reach
 -- C on the model (`Ska/PassMoves.lean`)
+#print axioms Ana.sweep_nodup
+#print axioms Ana.resolve_new
+#print axioms Ana.run_new
+#print axioms Ana.memberLoop_new
 -- (i) from finite branching, Kruskal and König (`Ska/PassIdents.lean`)
+#print axioms Ana.konig
+#print axioms Ana.finIdents_of_tree
+#print axioms Ana.noPath_of_kruskal
+#print axioms Ana.finIdents_of_kruskal
 #print axioms Ana.pstart_mem
 #print axioms Ana.passLoop_of_quiet
 #print axioms Ana.passQuiet_step
@@ -134,9 +184,14 @@ out. -/
 #print axioms Ana.allG
 #print axioms Ana.passGoOn_grow
 #print axioms Ana.passLoop_returns_g
+#print axioms Ana.finIdentsG_of_tree
+#print axioms Ana.finIdentsG_of_kruskal
+#print axioms Ana.passLoop_returns_k
 #print axioms Ana.recLoop_none
 #print axioms Ana.recursiveCall_none
+#print axioms Ana.resolveStep_new
 #print axioms Ana.push_guard
+#print axioms Ana.noStackSeq_of_kruskal
 #print axioms Ana.heSock_of_btEmb
 #print axioms Ana.btEmb_of_map
 #print axioms Ana.noStackSeq_heSock

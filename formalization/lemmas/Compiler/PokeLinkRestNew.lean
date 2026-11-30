@@ -138,6 +138,46 @@ variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
 
+set_option maxHeartbeats 1000000 in
+/-- **`DatLinkAt`**: the gate `dat` slammed on a bell `b` is the unit of
+`pokeDatF`: `(~(get by dats) b)`, else `(~(get by (gut:mi memo.lon fol.b)) less.b)`
+with its datum. -/
+theorem datLinkAt : DatLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r := by
+  intro b
+  have hg1 : nock (C by.get.battery (C (C b.less.toNoun b.fol) (C by.battery (C (Treap.toNoun FDatum.toNoun r.2.1)
+      layer2)))) by.get.battery = some (unitNoun FDatum.toNoun (FinMap.get r.2.1 b)) :=
+    get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (TKey.enc b)
+      (FinMap.toNoun FDatum.toNoun r.2.1) _ (FinMap.getF_toNoun FDatum.toNoun r.2.1 b)
+  have hgut := mi_gut_pill r.2.2.1 b.fol
+  have hg2 : nock (C by.get.battery (C b.less.toNoun (C by.battery (C (innerNoun (gutMi r.2.2.1 b.fol))
+      layer2)))) by.get.battery = some (unitNoun entryNoun (FinMap.get (gutMi r.2.2.1 b.fol) b.less)) :=
+    get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (TKey.enc b.less)
+      (innerNoun (gutMi r.2.2.1 b.fol)) _ (FinMap.getF_toNoun entryNoun (gutMi r.2.2.1 b.fol) b.less)
+  unfold pokeDatF
+  cases e1 : Treap.get r.2.1 b with
+  | some d =>
+    have e1' : FinMap.get r.2.1 b = some d := e1
+    simp only [e1', unitNoun] at hg1
+    unfold srDatBat
+    simp [srS0, spAfter, spT0, nock_exec, ana_l2, by.arm_at, by_arm, by.get.arm_at, get_arm, hg1, unitNoun,
+      Bell.toNoun]
+  | none =>
+    have e1' : FinMap.get r.2.1 b = none := e1
+    simp only [e1', unitNoun] at hg1
+    cases e2 : Treap.get (gutMi r.2.2.1 b.fol) b.less with
+    | some w =>
+      have e2' : FinMap.get (gutMi r.2.2.1 b.fol) b.less = some w := e2
+      simp only [e2', unitNoun, entryNoun] at hg2
+      unfold srDatBat
+      simp [srS0, spAfter, spT0, nock_exec, ana_l2, by.arm_at, by_arm, by.get.arm_at, get_arm, hg1, hg2,
+        mi.arm_at, mi_arm, mi.gut.arm_at, mi_gut_arm, hgut, unitNoun, Bell.toNoun]
+    | none =>
+      have e2' : FinMap.get (gutMi r.2.2.1 b.fol) b.less = none := e2
+      simp only [e2', unitNoun] at hg2
+      unfold srDatBat
+      simp [srS0, spAfter, spT0, nock_exec, ana_l2, by.arm_at, by_arm, by.get.arm_at, get_arm, hg1, hg2,
+        mi.arm_at, mi_arm, mi.gut.arm_at, mi_gut_arm, hgut, unitNoun, Bell.toNoun]
+
 end Dat
 
 end Compiler

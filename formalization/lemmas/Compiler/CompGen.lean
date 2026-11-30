@@ -58,8 +58,20 @@ def genNoun (g : Gen Map) (x : GenRest) : Noun :=
     (C (HoonMap.toNoun Blob.toNoun g.blocks) (C (HoonMap.toNoun (listNoun A) g.tags)
       (C (HoonMap.toNoun condValNoun g.cond) (C x.cache (C x.soft x.sofs))))))))
 
+theorem genNoun_re (g : Gen Map) (x : GenRest) : slot? 2 (genNoun g x) = some (A g.re) := by
+  simp only [genNoun, nock_exec]
+theorem genNoun_bo (g : Gen Map) (x : GenRest) : slot? 6 (genNoun g x) = some (A g.bo) := by
+  simp only [genNoun, nock_exec]
+theorem genNoun_id (g : Gen Map) (x : GenRest) : slot? 14 (genNoun g x) = some (A g.id) := by
+  simp only [genNoun, nock_exec]
+theorem genNoun_mode (g : Gen Map) (x : GenRest) :
+    slot? 30 (genNoun g x) = some (cgModeNoun g.drop) := by
+  simp only [genNoun, nock_exec]
 theorem genNoun_blocks (g : Gen Map) (x : GenRest) :
     slot? 62 (genNoun g x) = some (HoonMap.toNoun Blob.toNoun g.blocks) := by
+  simp only [genNoun, nock_exec]
+theorem genNoun_tags (g : Gen Map) (x : GenRest) :
+    slot? 126 (genNoun g x) = some (HoonMap.toNoun (listNoun A) g.tags) := by
   simp only [genNoun, nock_exec]
 
 theorem genNoun_soft (g : Gen Map) (x : GenRest) : slot? 1022 (genNoun g x) = some x.soft := by
@@ -72,6 +84,24 @@ when `soft` is `~` (`getF` of `~` is `~`), or a map without the key
 (`getF_none`). -/
 def GenRest.SoftOut (x : GenRest) (o : Nat) : Prop :=
   Hoon.getF Hoon.mugF (A o) x.soft = some (A 0)
+
+/-- `+re` on the noun: `[re-gen.gen gen(re-gen +(re-gen.gen))]`. -/
+theorem re_noun (g : Gen Map) (x : GenRest) :
+    (edit? 2 (A (g.re + 1)) (genNoun g x)).map (C (A g.re)) =
+      (re g).map fun p => C (A p.1) (genNoun p.2 x) := by
+  simp only [genNoun, re, nock_exec, Option.map_some]
+
+/-- `+oo` on the noun: an edit at axis `6`. -/
+theorem oo_noun (g : Gen Map) (x : GenRest) :
+    (edit? 6 (A (g.bo + 1)) (genNoun g x)).map (C (A g.bo)) =
+      (oo g).map fun p => C (A p.1) (genNoun p.2 x) := by
+  simp only [genNoun, oo, nock_exec, Option.map_some]
+
+/-- `+id` on the noun: an edit at axis `14`. -/
+theorem id_noun (g : Gen Map) (x : GenRest) :
+    (edit? 14 (A (g.id + 1)) (genNoun g x)).map (C (A g.id)) =
+      (freshId g).map fun p => C (A p.1) (genNoun p.2 x) := by
+  simp only [genNoun, freshId, nock_exec, Option.map_some]
 
 end Compiler
 end Formalization

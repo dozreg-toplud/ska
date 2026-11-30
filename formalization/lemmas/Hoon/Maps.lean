@@ -137,6 +137,32 @@ theorem has_gate {mug : Noun → Nat} (ctx : Noun) (hc : SomeIn ctx ∧ GorIn mu
 
 /-! ## On a map -/
 
+/-- `+get:by` on a map: the unit of the value under the key `k`, or `~`. -/
+theorem get_by {mug : Noun → Nat} (ctx : Noun) (hc : SomeIn ctx ∧ GorIn mug ctx)
+    (a k : Noun) (h : IsMap mug a) :
+    (∀ v, Get a k v →
+      Eval (C by.get.battery (C k (C by.battery (C a ctx)))) by.get.battery (C (A 0) v)) ∧
+    ((∀ v, ¬ Get a k v) →
+      Eval (C by.get.battery (C k (C by.battery (C a ctx)))) by.get.battery (A 0)) :=
+  ⟨fun _ hg => eval_of_nock (get_gate ctx hc k a _ (getF_some h hg)),
+   fun hg => eval_of_nock (get_gate ctx hc k a _ (getF_none h hg))⟩
+
+/-- `+has:by` on a map: whether the map holds the key `k`. -/
+theorem has_by {mug : Noun → Nat} (ctx : Noun) (hc : SomeIn ctx ∧ GorIn mug ctx)
+    (a k : Noun) (h : IsMap mug a) :
+    ∃ f : Bool,
+      Eval (C by.has.battery (C k (C by.battery (C a ctx)))) by.has.battery (loob f) ∧
+      (f = true ↔ ∃ v, Get a k v) := by
+  by_cases hk : ∃ v, Get a k v
+  · obtain ⟨v, hv⟩ := hk
+    refine ⟨true, eval_of_nock ?_, by simp; exact ⟨v, hv⟩⟩
+    rw [has_gate ctx hc k a _ (getF_some h hv)]
+    simp
+  · have hn : ∀ v, ¬ Get a k v := fun v hv => hk ⟨v, hv⟩
+    refine ⟨false, eval_of_nock ?_, by simp; exact hn⟩
+    rw [has_gate ctx hc k a _ (getF_none h hn)]
+    simp
+
 /-! ## `+got:by` and `+gut:by`
 
 ```hoon
@@ -183,6 +209,33 @@ theorem gut_gate {mug : Noun → Nat} (ctx : Noun) (hc : FallIn ctx ∧ SomeIn c
   · simp only [nock_exec, hc.1, get_arm, get_gate ctx hc.2 b a _ h, fall_arm, fall_gate_nil,
       if_true]
   · simp [nock_exec, hc.1, get_arm, get_gate ctx hc.2 b a _ h, fall_arm, fall_gate_some]
+
+/-- `+got:by` on a map: the value under the key `k`, and a crash when the map
+does not hold `k`. -/
+theorem got_by {mug : Noun → Nat} (ctx : Noun) (hc : NeedIn ctx ∧ SomeIn ctx ∧ GorIn mug ctx)
+    (a k : Noun) (h : IsMap mug a) :
+    (∀ v, Get a k v →
+      Eval (C by.got.battery (C k (C by.battery (C a ctx)))) by.got.battery v) ∧
+    ((∀ v, ¬ Get a k v) →
+      ∀ p, ¬ Eval (C by.got.battery (C k (C by.battery (C a ctx)))) by.got.battery p) := by
+  refine ⟨fun v hg => eval_of_nock (got_gate ctx hc k a v (getF_some h hg)), ?_⟩
+  intro hn p he
+  have := nock_of_eval he
+  rw [got_gate_nil ctx hc k a (getF_none h hn)] at this
+  cases this
+
+/-- `+gut:by` on a map: the value under the key `k`, or the default `c`. -/
+theorem gut_by {mug : Noun → Nat} (ctx : Noun) (hc : FallIn ctx ∧ SomeIn ctx ∧ GorIn mug ctx)
+    (a k c : Noun) (h : IsMap mug a) :
+    (∀ v, Get a k v →
+      Eval (C by.gut.battery (C (C k c) (C by.battery (C a ctx)))) by.gut.battery v) ∧
+    ((∀ v, ¬ Get a k v) →
+      Eval (C by.gut.battery (C (C k c) (C by.battery (C a ctx)))) by.gut.battery c) := by
+  refine ⟨fun v hg => eval_of_nock ?_, fun hn => eval_of_nock ?_⟩
+  · rw [gut_gate ctx hc k c a _ (getF_some h hg) (Or.inr ⟨v, rfl⟩)]
+    simp
+  · rw [gut_gate ctx hc k c a _ (getF_none h hn) (Or.inl rfl)]
+    simp
 
 end Hoon
 end Formalization

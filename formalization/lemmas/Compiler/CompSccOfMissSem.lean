@@ -1,6 +1,6 @@
 import lemmas.Compiler.CompSccOfMissImg
 import lemmas.Compiler.CompSccOfMissIs
-import lemmas.Compiler.CompInlinedL2
+import lemmas.Compiler.CompInlinedL5
 
 /-!
 # `+scc-of` writes whole SCCs: track P's `SccOfIs`, restated truthfully (track Q)
@@ -63,6 +63,19 @@ theorem sccOfIsK_of {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} 
   intro b L sc q hC hs hg hb0 h
   rw [hA] at h
   exact (sccOfP_is hC hs hg hb0 h).1
+
+/-- **`SingleScc` from `+scc-of`**: a `single` that answers `true` on a key
+only where `+scc-of`'s set is a singleton. -/
+theorem singleScc_of_sccOf {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {single : Bell → Bool}
+    (hC : CodeClosed L.code) (hs : SccsIs L.code sc) (hg : SccsGoodM sc)
+    (hsg : ∀ c, single c = true → (∃ e, FinMap.get L.code c = some e) →
+      ∃ q, sccOfP c L sc = some q ∧ ∀ d, FinMap.get q.1 d = some () → d = c) :
+    SingleScc L.code single := by
+  intro c hc hk d hd
+  obtain ⟨q, hq, h1⟩ := hsg c hc hk
+  apply h1 d
+  rw [(sccOfP_is hC hs hg hk hq).2]
+  exact sccSet_get.2 hd
 
 end Compiler
 end Formalization

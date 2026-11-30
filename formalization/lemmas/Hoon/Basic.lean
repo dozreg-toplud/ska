@@ -86,6 +86,12 @@ theorem appendN_listN (l l' : List Noun) : appendN l (listN l') = listN (l ++ l'
   | nil => rfl
   | cons x xs ih => simp [ih]
 
+/-- An atom is the noun of a list only for the empty list. -/
+theorem listN_eq_atom {l : List Noun} {n : Nat} (h : listN l = A n) : l = [] ∧ n = 0 := by
+  cases l with
+  | nil => simp at h; exact ⟨rfl, h.symm⟩
+  | cons x xs => simp at h
+
 end Hoon
 end Formalization
 

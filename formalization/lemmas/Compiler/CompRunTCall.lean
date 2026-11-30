@@ -36,6 +36,12 @@ def RunAtRT (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL
   ∃ x', Y x x' ∧ nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup (compCore g x ctx)) crDol
     = (R n goal region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x')
 
+theorem runAtRT_of {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) {x : GenRest} {mono sup : Noun} {n : Nomm}
+    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
+    (h : RunAtR R ctx x mono sup n goal region g) : RunAtRT R ctx Y x mono sup n goal region g :=
+  ⟨x, hr x, h⟩
+
 /-- The first push of the tail, threaded (`crd_cnfR`): `q` is skipped under
 `+safe-fol-fol` (rest kept) or run (rest moved). -/
 theorem crd_cnfRT (h7 : slot? 7 ctx = some compK) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))

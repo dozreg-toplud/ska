@@ -1,4 +1,5 @@
 import lemmas.Compiler.PokeLinkTop5
+import lemmas.Compiler.PokeLinkCole
 import lemmas.Compiler.CompSccOfMissSem
 
 /-!
@@ -209,6 +210,52 @@ end Keep
 section Noun
 
 variable {κ ν : Type} [DecidableEq κ] [TKey κ]
+
+/-- `+get:by` on the noun of a map. -/
+theorem getF_toNoun_iff (f : ν → Noun) (m : FinMap κ ν) (k S : Noun) :
+    getF mugF k (m.toNoun f) = some (C (A 0) S) ↔ ∃ b x, m.1 b = some x ∧ k = TKey.enc b ∧ S = f x := by
+  constructor
+  · intro h
+    by_cases hg : ∃ v, Get (m.toNoun f) k v
+    · obtain ⟨v, hv⟩ := hg
+      rw [getF_some (isMap_toNoun f m) hv] at h
+      simp only [Option.some.injEq, Noun.cell.injEq, true_and] at h
+      subst h
+      exact (get_toNoun f m k v).1 hv
+    · rw [getF_none (isMap_toNoun f m) (fun v hv => hg ⟨v, hv⟩)] at h
+      cases h
+  · intro h
+    exact getF_some (isMap_toNoun f m) ((get_toNoun f m k S).2 h)
+
+/-- **`ColeCoh` of the jets noun whose `call` and `back` are the nouns of a
+coherent `ColeM`** (a ring is a noun, `back` a jug: a map to sets). -/
+theorem coleCoh_toNoun (c : ColeM Bell Noun) (h : ColeCohM c) (r1 r2 r3 r4 pd : Noun) :
+    ColeCoh (C r1 (C r2 (C r3 (C r4 (C pd (C (c.call.toNoun fun x => x) (c.back.toNoun FinMap.setNoun))))))) := by
+  intro a1 a2 a3 a4 apd ca bk he cn r
+  simp only [Noun.cell.injEq] at he
+  obtain ⟨-, -, -, -, -, rfl, rfl⟩ := he
+  rw [getF_toNoun_iff]
+  constructor
+  · rintro ⟨b, x, hb, rfl, hx⟩
+    rw [show r = x from hx]
+    obtain ⟨S, hS, hSb⟩ := (h b x).1 hb
+    exact ⟨_, (getF_toNoun_iff _ _ _ _).2 ⟨x, S, hS, rfl, rfl⟩, (has_setNoun S _).2 ⟨b, hSb, rfl⟩⟩
+  · rintro ⟨Sn, hS, hh⟩
+    obtain ⟨r', S, hS', hr', rfl⟩ := (getF_toNoun_iff _ _ _ _).1 hS
+    rw [show r = r' from hr']
+    obtain ⟨b, hb, rfl⟩ := (has_setNoun S _).1 hh
+    exact ⟨b, r', (h b r').2 ⟨S, hS', hb⟩, rfl, rfl⟩
+
+/-- **`ColeDom` of the jets noun whose `call` is the noun of a map with keys
+in `code`.** -/
+theorem coleDom_toNoun (call : FinMap Bell Noun) (code : FinMap Bell (VarEntry FinMap))
+    (h : ∀ b r, call.get b = some r → FinMap.get code b ≠ none) (r1 r2 r3 r4 pd bk : Noun) :
+    ColeDom (C r1 (C r2 (C r3 (C r4 (C pd (C (call.toNoun fun x => x) bk)))))) code := by
+  intro a1 a2 a3 a4 apd ca bk' he cn r hc
+  simp only [Noun.cell.injEq] at he
+  obtain ⟨-, -, -, -, -, rfl, rfl⟩ := he
+  obtain ⟨b, x, hb, rfl, -⟩ := (getF_toNoun_iff _ _ _ _).1 hc
+  exact ⟨b, rfl, h b x hb⟩
 
 end Noun
 

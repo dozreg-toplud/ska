@@ -126,6 +126,70 @@ def sixGenL (g2 : Gen Map) (th0 th1 : Jmp) (region : List Nat) : Gen Map :=
 theorem sixGenL_cond (g2 : Gen Map) th0 th1 region : (sixGenL g2 th0 th1 region).cond = g2.cond := by
   simp [sixGenL, tagged_cond, emitted_cond]
 
+/-- `+copy` of the test's `next` with the fork of the two branches. -/
+theorem copyL_sixL (nc : Next S) (l0 l1 : Lazy S) (y n : Nat) (g : Gen Map) :
+    (copyL (Next.toL nc) (mk Sure.bunt [((y, l0), (n, l1))] []) g : Option (NextL S × Gen Map)) =
+      (addOps g.bo [] (g.emitted ⟨[], [], Termin.hop nc.th⟩)).map fun p =>
+        (⟨mk ⟨nc.laz.ned, HoonSet.uni nc.laz.lok HoonSet.empty⟩ [((y, l0), (n, l1))] [], jmp0 g.bo⟩, p.2) := by
+  unfold copyL
+  rw [bind_apply, emit_apply, Option.bind_some]
+  simp only [Next.toL_laz, Next.toL_th, ofSure, copyLazyL, sure_mk, fork_mk, bond_mk, Sure.bunt]
+  rw [bind_apply, bind_apply, copyNeed_none, Option.bind_some, bind_apply]
+  simp only [List.isEmpty_cons, List.isEmpty_nil, Bool.false_eq_true, if_false, if_true]
+  cases addOps g.bo [] (g.emitted ⟨[], [], Termin.hop nc.th⟩) with
+  | none => rfl
+  | some p => rfl
+
+/-- **The model of `[6 c a b]` under `%done`, taken apart**, with branches
+of any shape, when the fork is not big. -/
+theorem runL_six_doneL {c a b : Nomm} (hc : ∀ z o, Frag c (CGoal.pick z o : CGoal S)) {region : List Nat}
+    {g0 g4 : Gen Map} {nex : NextL S}
+    (h : runL (Nomm.n6 c a b) (CGoalL.done : CGoalL S) region g0 = some (nex, g4)) :
+    ∃ (x1 x0 : NextL S) (nc : Next S) (g1 g2 g3 : Gen Map),
+      runL b (CGoalL.done : CGoalL S) region g0 = some (x1, g1) ∧
+      runL a (CGoalL.done : CGoalL S) region g1 = some (x0, g2) ∧
+      x0.th.args = [] ∧ x1.th.args = [] ∧
+      run c (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) (sixGenL g2 x0.th x1.th region) = some (nc, g3) ∧
+      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false →
+        addOps g3.bo [] (g3.emitted ⟨[], [], Termin.hop nc.th⟩) = some ((), g4) ∧
+        nex = ⟨mk ⟨nc.laz.ned, HoonSet.uni nc.laz.lok HoonSet.empty⟩
+          [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] [], jmp0 g3.bo⟩) := by
+  simp only [runL] at h
+  obtain ⟨x1, g1, h1, h⟩ := bind_some h
+  obtain ⟨x0, g2, h2, h⟩ := bind_some h
+  simp only [bind_apply, emit_apply, setTag_apply, Option.bind_some] at h
+  by_cases a0' : x0.th.args ≠ []
+  · simp [a0'] at h
+  have a0 : x0.th.args = [] := by simpa using a0'
+  by_cases a1' : x1.th.args ≠ []
+  · simp [a0, a1'] at h
+  have a1 : x1.th.args = [] := by simpa using a1'
+  simp only [a0, a1, ne_eq, not_true_eq_false, if_false] at h
+  rw [show liftO (pastFork noCode (mk (Sure.bunt : Sure S)
+      [((g2.bo, x0.laz), ((g2.emitted ⟨[], [], Termin.hop x0.th⟩).bo, x1.laz))] []) c) =
+      (pure (mk (Sure.bunt : Sure S)
+      [((g2.bo, x0.laz), ((g2.emitted ⟨[], [], Termin.hop x0.th⟩).bo, x1.laz))] []) : CM Map (Lazy S)) by
+    rw [pastFork_pure _ _ (frag_pure_noSix c _ (hc (jmp0 0) (jmp0 0))).1]; rfl] at h
+  obtain ⟨lz, gl, hl, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hl
+  obtain ⟨rfl, rfl⟩ := hl
+  obtain ⟨nexC, g3x, h3, h⟩ := bind_some h
+  rw [show (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.emitted ⟨[], [], Termin.hop x0.th⟩).bo) : CGoalL S) =
+    CGoal.toL (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.emitted ⟨[], [], Termin.hop x0.th⟩).bo)) from rfl,
+    runL_frag (hc _ _)] at h3
+  obtain ⟨⟨nc, g3⟩, h3', e3⟩ := Option.map_eq_some_iff.mp h3
+  simp only [Prod.mk.injEq] at e3
+  obtain ⟨rfl, rfl⟩ := e3
+  refine ⟨x1, x0, nc, g1, g2, g3, h1, h2, a0, a1, h3', fun hbig => ?_⟩
+  have hcond : (!(lazyBig (softLess noSoft (mk (Sure.bunt : Sure S)
+      [((g2.bo, x0.laz), ((g2.emitted ⟨[], [], Termin.hop x0.th⟩).bo, x1.laz))] [])))) = true := by
+    rw [softLess_noSoft]; simp only [emitted_bo]; rw [hbig]; rfl
+  rw [if_pos hcond, copyL_sixL] at h
+  obtain ⟨⟨u, g4'⟩, h4, h⟩ := Option.map_eq_some_iff.mp h
+  simp only [Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨h4, rfl⟩
+
 end Comp
 end SkaModel
 end Formalization

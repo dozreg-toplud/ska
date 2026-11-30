@@ -154,6 +154,11 @@ theorem needOrdEdit_some : ∀ (axe : Nat), 1 ≤ axe → ∀ ned, ∃ e, needOr
         obtain ⟨e2, he2⟩ := ih (mas axe) hm hm1 q
         split <;> simp [he1, he2]
 
+/-- `+need-ord-edit` at axis `0` on a cell need or a `%both` crashes. -/
+theorem needOrdEdit_zero {ned : NeedOrd} (h : ned ≠ NeedOrd.none ∧ ned ≠ NeedOrd.this) :
+    needOrdEdit 0 ned = Option.none := by
+  rw [needOrdEdit.eq_def]; cases ned <;> simp_all
+
 /-- No `%10` with axis `0` in a nomm (the class of `+sound-far`'s totality;
 `Bake.NoAx0` restricted to what `+sound-far` walks is weaker). -/
 def SfNoAx0 : Nomm → Prop

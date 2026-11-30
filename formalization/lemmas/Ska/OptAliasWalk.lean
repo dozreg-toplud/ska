@@ -71,6 +71,9 @@ theorem awr_del_gone {rev : Nat → List Nat} {k o : Nat} (h : ∀ o', (rev o').
   simp only [if_true]
   exact (h k).not_mem_erase
 
+theorem awr_del_keep {rev : Nat → List Nat} {k o o' : Nat} (_h : ∀ o', (rev o').Nodup)
+    (hm : o ∉ rev o') : o ∉ delJu rev k o o' := fun h' => hm (awr_del_sub h')
+
 /-- The edges of a dropped block: deleted, and only they. -/
 theorem awr_drop (o : Nat) : ∀ (js : List Jmp) (rev : Nat → List Nat), (∀ o', (rev o').Nodup) →
     let r := js.foldl (fun acc j => delJu acc j.there o) rev

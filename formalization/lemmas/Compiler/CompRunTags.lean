@@ -1,4 +1,4 @@
-import lemmas.Compiler.CompRunTenL
+import lemmas.Compiler.CompRunAllL
 
 /-!
 # The tags of the fork and bond blocks

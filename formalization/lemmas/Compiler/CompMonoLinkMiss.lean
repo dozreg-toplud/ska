@@ -140,5 +140,14 @@ theorem unaryImageAt_of_gate (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bel
     simp only [Option.map_some, Option.some.injEq] at ho
     exact ⟨((s, m), c), ho.symm⟩
 
+/-- **`MonoLinkGood` (track P's hypothesis) from the image of `+compile-unary`**: the 125 cells of
+`+compiled-mono` are linked (`monoLinkAt_of`, `monoMissAt_of`), so what is left is that `Ar` reads
+`+compile-unary` back (`hA`, by the choice of `Ar`) and that the gate's product decodes at every
+`PGood` state (`UnaryImageAt`, from `unaryImageAt_of_gate` and `cu_gate_dir_scc`). -/
+theorem monoLinkGood_of_image (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (Cls : Straight (TreapMap mugF) → Prop) (hA : Ar.compileUnary = compileUnaryP fl)
+    (hU : ∀ st b sc, PGood Cls st → UnaryImageAt fl st b sc) : MonoLinkGood fl Ar Cls :=
+  fun st b sc hg => monoLinkAt_of fl Ar hA st b sc (hU st b sc hg) (monoMissAt_of fl st b sc)
+
 end Compiler
 end Formalization

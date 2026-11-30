@@ -260,11 +260,89 @@ theorem l2i_gate_sure (NED : Need) (LOK : Noun) :
 
 /-! ## `+inter2-fix-round` on no fork -/
 
+/-- `+roll` over `~` is its first accumulator. -/
+theorem roll_gate_nil (c bp e acc bc : Noun) :
+    nock (C roll.battery (C (C (A 0) (C bp (C (C e acc) bc))) c)) roll.battery = some acc := by
+  have h := roll_gate_M c bp e acc bc (fun _ _ => Option.none) [] (by intro x hx; cases hx)
+  simpa [listN] using h
+
+/-- **One round of `+inter2-fix-round` on `[X ~]`** is `[X ~]`: `parent`
+becomes `(uni-need-ord [%none ~] X)`, which is `X`, and the `+turn` and the
+`+roll` over no fork leave it. -/
+theorem fr_gate_nofork (X : NeedOrd) (LESS : Noun) :
+    nock (C frBody (C (C (C X.toNoun (A 0)) LESS) compK)) frBody = some (C X.toNoun (A 0)) := by
+  have hL := compK_layer2
+  have hua := uno_at
+  have hu := uno_none compK X
+  have hb := fr_bunt2_at
+  have hr := roll_gate_nil layer2
+  have ht := fin_turn_nil
+  conv => { lhs; arg 2; unfold frBody }
+  rw [show NeedOrd.none.toNoun = C (A 0x656e6f6e) (A 0) from rfl] at hu
+  generalize compK = KC at hL hua hu hb ⊢
+  simp [nock_exec, frTrap, frUni, frTurn, frRoll, frRBunt, hL, hua, uno_arm, hu, turn.arm_at, turn_arm, ht,
+    roll.arm_at, roll_arm, hr, hb, NeedOrd.toNoun]
+
 /-! ## `+inter2-orig` on no fork -/
+
+/-- **`+inter2-orig` on an `intr` with no fork** returns `sure.intr`. -/
+theorem oi_gate_nofork (X F1 F2 LESS : Noun) :
+    nock (C oiBody (C (C (C X (A 0)) (C (C F1 F2) LESS)) compK)) oiBody = some X := by
+  conv => { lhs; arg 2; unfold oiBody }
+  generalize compK = KC
+  simp [nock_exec, oiTrap]
 
 /-! ## `+inter2-collapse` on no fork -/
 
+/-- **`+inter2-collapse` on `[X ~]`** is `X`: the fixed point loop stops after
+one round, and `+inter2-orig` returns the sure shape. -/
+theorem ic_gate_nofork (X : NeedOrd) (LESS : Noun) :
+    nock (C icBody (C (C (C X.toNoun (A 0)) LESS) compK)) icBody = some X.toNoun := by
+  have hfa := fr_at
+  have hf := fr_gate_nofork X LESS
+  have hoa := oi_at
+  have ho := oi_gate_nofork X.toNoun X.toNoun (A 0) LESS
+  conv => { lhs; arg 2; unfold icBody }
+  generalize compK = KC at hfa hf hoa ho ⊢
+  simp [nock_exec, icTrap, hfa, fr_arm, hf, hoa, oi_arm, ho, eqCode_self]
+
 /-! ## `+shape-collapse` on a fork-free lazy need -/
+
+/-- **`+shape-collapse` on `[[ned lok] ~ ~]` and `less`** is `sureOf
+(needToOrd ned) lok less`, the shape `+sure-of` gives; it crashes exactly
+when that is `none` (an axis `0` in `lok`). -/
+theorem sc_gate_sure (NED : Need) (lok : CSet) (less : Cape) :
+    nock (C scBody (C (C (C (C NED.toNoun (HoonSet.toNoun lok)) (C (A 0) (A 0))) less.toNoun) compK)) scBody
+      = (sureOf (needToOrd NED) lok less).map NeedOrd.toNoun := by
+  have hla := l2i_at
+  have hl := l2i_gate_sure NED (HoonSet.toNoun lok)
+  have hia := i2_at
+  have hi := i2_gate (needToOrd NED) lok less
+  have hca := ic_at
+  rw [scBody_eq]
+  conv => { lhs; arg 2; unfold scBodyN }
+  cases e : sureOf (needToOrd NED) lok less with
+  | none =>
+    rw [e] at hi
+    generalize compK = KC at hla hl hia hi hca ⊢
+    simp [nock_exec, hla, l2i_arm, hl, hia, i2_arm, hi]
+  | some r =>
+    rw [e] at hi
+    have hc := ic_gate_nofork r less.toNoun
+    simp only [Option.map_some] at hi ⊢
+    generalize compK = KC at hla hl hia hi hca hc ⊢
+    simp [nock_exec, hla, l2i_arm, hl, hia, i2_arm, hi, hca, ic_arm, hc]
+
+/-- **`hsc` of `mem_gate` from the model**: on a run whose `laz` is
+fork-free with sure part `s`, `+shape-collapse` returns the shape `sur` that
+`+sure-of` gives. -/
+theorem hsc_of_sure (nex : NextL CSet) (s : Sure CSet) (hlaz : nex.laz = Lazy.ofSure s) (cape : Cape)
+    (sur : NeedOrd) (hsur : sureOf (needToOrd s.ned) s.lok cape = some sur) :
+    nock (C scBody (C (C nex.laz.toNoun cape.toNoun) compK)) scBody = some sur.toNoun := by
+  have h := sc_gate_sure s.ned s.lok cape
+  rw [hsur, Option.map_some] at h
+  rw [hlaz, Lazy.toNoun_ofSure]
+  exact h
 
 end Compiler
 end Formalization

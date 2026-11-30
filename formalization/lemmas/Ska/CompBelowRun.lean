@@ -59,6 +59,9 @@ def GoalIn (n : Nat) : CGoal S → Prop
 /-- The registers of a `next` are below `n`. -/
 def NextIn (n : Nat) (nex : Next S) : Prop := NB n nex.laz.ned ∧ JmpIn (· < n) nex.th
 
+theorem NextIn.mono {n m : Nat} {nex : Next S} (h : NextIn n nex) (hm : n ≤ m) : NextIn m nex :=
+  ⟨h.1.mono hm, h.2.mono fun _ hx => Nat.lt_of_lt_of_le hx hm⟩
+
 theorem GoalIn.mono {n m : Nat} {goal : CGoal S} (h : GoalIn n goal) (hm : n ≤ m) : GoalIn m goal := by
   have k : ∀ x, x < n → x < m := fun _ hx => Nat.lt_of_lt_of_le hx hm
   cases goal with
@@ -757,6 +760,8 @@ theorem unary_keeps {p : Nomm} (ihp : KeepIH S Map p) {b : Blob} {arg : Nat} {g 
 theorem blobIn_one {P : Nat → Prop} {p : Pole} {f : Termin} (hp : ∀ x ∈ poleRegs p, P x) (hf : FinIn P f) :
     BlobIn P ⟨[], [p], f⟩ :=
   ⟨fun _ hx => absurd hx (List.not_mem_nil), regsIn_one hp, hf⟩
+
+theorem poleRegs_lt {n : Nat} {p : Pole} (h : ∀ x ∈ poleRegs p, x < n) : ∀ x ∈ poleRegs p, x < n := h
 
 /-- **Every run of `run` keeps (i5) and returns a `next` below its end**,
 from a state that does not drop and for a goal whose registers are below

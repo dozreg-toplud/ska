@@ -632,6 +632,9 @@ def eraseN : Nomm → Nomm
   | Nomm.n12 p q => Nomm.n12 (eraseN p) (eraseN q)
   | Nomm.mean p _ q body k => Nomm.mean (eraseN p) ⟨Sock.void, A 0⟩ (eraseN q) body k
 
+theorem lit_erase {a b : Nomm} (h : (eraseN a) = (eraseN b)) : lit a = lit b := by
+  cases a <;> cases b <;> simp_all [eraseN, lit]
+
 theorem safeNomm_eraseN : ∀ a : Nomm, safeNomm (eraseN a) = safeNomm a := by
   intro a
   induction a with

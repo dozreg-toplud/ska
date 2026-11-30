@@ -173,9 +173,52 @@ theorem distribute_gate (lib : Noun) (hc : CaPatUniOf lib) : ∀ (s : Noun) (c :
       simp [nock_exec, distribute, hne, Cape.toNoun, hf, hk, huni, ca_uni_arm, h1, h2,
         ca_uni_gate k hcon]
 
+/-- What `prune` of `+pi` reads from its context, the core of `+pi`: `pat` and
+`uni` of `+ca` through the library core. -/
+abbrev PiPruneIn (c : Noun) : Prop := Hoon.Below CaPatUniOf c
+
 @[nock_exec] theorem pi_prune_arm (c : Noun) :
     nock c pi.prune.arm = some (C pi.prune.battery (C (C (A 0) (A 1)) c)) := by
   nock_open pi.prune.arm; simp only [nock_exec]
+
+/-- Slamming `prune` of `+pi` on a provenance and a cape: `+distribute` with
+the arguments swapped. -/
+theorem pi_prune_gate (c : Noun) (hc : PiPruneIn c) : ∀ (pin : Noun) (cap : Cape),
+    nock (C pi.prune.battery (C (C pin cap.toNoun) c)) pi.prune.battery
+      = some (distribute cap pin).toNoun := by
+  obtain ⟨bat, lib, rfl, f, k, hf, hk, hpat, huni, hax, hcon⟩ := hc.elim
+  intro pin
+  induction pin with
+  | atom a =>
+    intro cap
+    nock_open pi.prune.battery
+    rcases cap with _ | _ | ⟨p, q⟩
+    · rcases a with _ | a
+      · simp [nock_exec, distribute, Cape.toNoun]
+      · have hp := ca_pat_gate k hax Cape.yes (a + 1)
+        simp only [Cape.toNoun] at hp
+        simp [nock_exec, distribute, Cape.toNoun, hf, hk, hpat, ca_pat_arm, hp, Ca.pat]
+    · rcases a with _ | a <;> simp [nock_exec, distribute, Cape.toNoun]
+    · rcases a with _ | a
+      · simp [nock_exec, distribute, Cape.toNoun]
+      · have hp := ca_pat_gate k hax (Cape.cell p q) (a + 1)
+        simp only [Cape.toNoun] at hp
+        simp [nock_exec, distribute, Cape.toNoun, hf, hk, hpat, ca_pat_arm, hp, Ca.pat]
+  | cell sh st ih it =>
+    intro cap
+    nock_open pi.prune.battery
+    rcases cap with _ | _ | ⟨p, q⟩
+    · have h1 := ih Cape.yes
+      have h2 := it Cape.yes
+      simp only [Cape.toNoun] at h1 h2
+      simp [nock_exec, distribute, Cape.toNoun, hf, hk, huni, ca_uni_arm, h1, h2,
+        ca_uni_gate k hcon]
+    · simp [nock_exec, distribute, Cape.toNoun]
+    · have hne : ¬ (Cape.cell p q = Cape.no) := by simp
+      have h1 := ih p
+      have h2 := it q
+      simp [nock_exec, distribute, hne, Cape.toNoun, hf, hk, huni, ca_uni_arm, h1, h2,
+        ca_uni_gate k hcon]
 
 /-! ## `+double-int` -/
 
@@ -307,6 +350,11 @@ theorem pi_edit_pill (rec : Noun) (ax : Nat) (hax : 1 ≤ ax) (don : Noun) :
       = some (Pi.edit rec ax don) :=
   pi_edit_gate _ ⟨pi.cons.arm_at lib, pi.hed.arm_at lib, pi.tel.arm_at lib,
     Hoon.Below.cell ⟨axisOf_lib, pegOf_lib⟩⟩ rec ax hax don
+
+theorem pi_prune_pill (pin : Noun) (cap : Cape) :
+    nock (C pi.prune.battery (C (C pin cap.toNoun) (C pi.battery lib))) pi.prune.battery
+      = some (distribute cap pin).toNoun :=
+  pi_prune_gate _ (Hoon.Below.cell caPatUniOf_lib) pin cap
 
 theorem distribute_pill (c : Cape) (s : Noun) :
     nock (C distribute.battery (C (C c.toNoun s) lib)) distribute.battery

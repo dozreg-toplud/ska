@@ -37,6 +37,16 @@ structure DriverRestS (fuel sfuel : Nat) (P : Passes Map) : Prop where
   trim : P.trim = trimTraceHints
   switch : P.switch = switchChains sfuel
 
+theorem driverRestT_of {fuel sfuel : Nat} {P : Passes Map} (H : DriverRestS fuel sfuel P) : DriverRestT fuel P :=
+  ⟨H.alias, H.trim, fun bl bl' hb h => by rw [H.switch] at h; exact switch_fieldT sfuel hb h⟩
+
+/-- **`+optimize` keeps the code** on blocks with `DInvT`, with the real
+`+trim-trace-hints` and the model of `+switch-chains`, given that `+alias`
+keeps the code and the invariants (`DriverRestS.alias`). -/
+theorem optimize_keeps_restS {fuel sfuel : Nat} {P : Passes Map} (H : DriverRestS fuel sfuel P)
+    {s s' : Straight Map} (hb : DInvT s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps_restT (driverRestT_of H) hb h
+
 end Opt
 end SkaModel
 end Formalization

@@ -45,6 +45,9 @@ theorem cm_mov {R : Nat → Prop} {s d : Nat} {ops : List Pole} (hs : R s) :
 theorem cm_dst {s d : Nat} {ops : List Pole} : d ∈ defsOf (Pole.mov s d :: ops) := by
   rw [defsOf_cons]; simp [aliasDst]
 
+theorem cm_defs_cons {op : Pole} {ops : List Pole} {y : Nat} (h : y ∈ defsOf ops) : y ∈ defsOf (op :: ops) := by
+  rw [defsOf_cons]; exact List.mem_append_right _ h
+
 theorem copyNeed_defs_mono {a b : Need} {ops : List Pole} {g g' : Comp.Gen Map} {x : Need × List Pole}
     (h : copyNeed a b ops g = some (x, g')) {y : Nat} (hy : y ∈ defsOf ops) : y ∈ defsOf x.2 := by
   obtain ⟨A, hA, -⟩ := copyNeed_spec _ _ _ _ _ _ h
@@ -259,6 +262,9 @@ def LK (L : List (Nat × Lazy S)) (k y : Nat) : Prop := ∃ e ∈ L, e.1 = k ∧
 
 theorem LK.mono {L L' : List (Nat × Lazy S)} (h : ∀ e ∈ L, e ∈ L') {k y : Nat} (hl : LK L k y) : LK L' k y :=
   let ⟨e, he, h1, h2⟩ := hl; ⟨e, h e he, h1, h2⟩
+
+theorem lazK_iff_LK {o : Nat} {laz : Lazy S} {x r : Nat} : lazK o laz x r ↔ LK ((o, laz) :: entries laz) x r :=
+  Iff.rfl
 
 theorem fe_append : ∀ (f1 f2 : List (ForkE S)), forkEntries (f1 ++ f2) = forkEntries f1 ++ forkEntries f2
   | [], _ => rfl

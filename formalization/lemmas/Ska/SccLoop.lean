@@ -164,6 +164,40 @@ def compileSccIn (c : Cfg B N) (done : Bool) (fuel : Nat) (st0 : St B N) : Optio
 
 /-! ## The views -/
 
+theorem member_view_ne (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
+    (st : St B N) {k : B} (hk : k ≠ b) :
+    viewN top (member c top b m keep st).2 k = viewN top st k ∧
+    viewS c (member c top b m keep st).2 k = viewS c st k := by
+  simp only [member, viewN, viewS]
+  split <;> simp [upd_ne _ _ hk]
+
+theorem member_view_same (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
+    (st : St B N) (h : (member c top b m keep st).1 = false) :
+    viewN top (member c top b m keep st).2 b = viewN top st b ∧
+    viewS c (member c top b m keep st).2 b = viewS c st b := by
+  revert h
+  simp only [member, viewN, viewS]
+  split
+  · next hml =>
+    intro h
+    simp only [Bool.or_eq_false_iff, bne_eq_false_iff_eq] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    simp [hml, h1, h2, h3]
+  · next prev hml =>
+    intro h
+    simp only [Bool.or_eq_false_iff, bne_eq_false_iff_eq] at h
+    obtain ⟨h1, h2⟩ := h
+    simp [hml, h1, h2]
+
+theorem member_view (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
+    (st : St B N) (k : B) (h : k ≠ b ∨ (member c top b m keep st).1 = false) :
+    viewN top (member c top b m keep st).2 k = viewN top st k ∧
+    viewS c (member c top b m keep st).2 k = viewS c st k := by
+  by_cases hk : k = b
+  · subst hk
+    exact member_view_same c top k m keep st (h.resolve_left (fun x => x rfl))
+  · exact member_view_ne c top b m keep st hk
+
 @[simp] theorem member_ran (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
     (st : St B N) : (member c top b m keep st).2.ran = st.ran := by
   simp only [member]
@@ -180,6 +214,11 @@ def compileSccIn (c : Cfg B N) (done : Bool) (fuel : Nat) (st0 : St B N) : Optio
     (st : St B N) : (member c top b m keep st).2.any = st.any := by
   simp only [member]
 
+theorem member_rd (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
+    (st : St B N) : (member c top b m keep st).2.rd =
+      upd st.rd b (some (viewN top st, viewS c st, c.comp b m (viewN top st) (viewS c st))) := by
+  simp only [member]
+
 theorem member_ml_some (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bool)
     (st : St B N) : ((member c top b m keep st).2.ml b).isSome ∧
       ((member c top b m keep st).2.sure b).isSome := by
@@ -192,6 +231,77 @@ theorem member_ml_ne (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (keep : Bo
   simp only [member]; split <;> simp [upd_ne _ _ hk]
 
 /-! ## Property (a): how the loop ends -/
+
+/-- The invariant of the loop: a member that ran read, at its last compile, the views that
+each kid still has, unless that kid changed at or after that compile; the members that ran
+have an entry and an entry of `sure.cache`; the ticks are at most `tick`. -/
+def Inv (c : Cfg B N) (top : B → N) (st : St B N) : Prop :=
+  ∀ b r, st.ran b = some r → r ≤ st.tick ∧ (st.ml b).isSome ∧ (st.sure b).isSome ∧
+    ∃ vn vs o, st.rd b = some (vn, vs, o) ∧ o = c.comp b Mode.must vn vs ∧
+      ∀ k ∈ c.kids b, (st.chg k).getD 0 < r → vn k = viewN top st k ∧ vs k = viewS c st k
+
+theorem sweepStep_inv (c : Cfg B N) (top : B → N) (st : St B N) (b : B)
+    (h : Inv c top st) : Inv c top (sweepStep c top st b) := by
+  unfold sweepStep
+  split
+  · next hd =>
+    intro x r hx
+    simp only at hx ⊢
+    obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st = (ch, st') := ⟨_, _, rfl⟩
+    have hm1 := member_ml_some c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    have hrd1 := member_rd c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    have hran := member_ran c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    have hchg := member_chg c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    have hv' := member_view c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    have hmn : ∀ y, y ≠ b → st'.ml y = st.ml y ∧ st'.sure y = st.sure y ∧ st'.rd y = st.rd y := by
+      intro y hy
+      have := member_ml_ne c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hy
+      rw [hm] at this; exact this
+    rw [hm] at hm1 hrd1 hran hchg hv' hx ⊢
+    simp only at hm1 hrd1 hran hchg hv' hx ⊢
+    by_cases hxb : x = b
+    · subst hxb
+      simp only [upd_same, Option.some.injEq] at hx
+      subst hx
+      refine ⟨Nat.le_refl _, hm1.1, hm1.2, ?_⟩
+      refine ⟨viewN top st, viewS c st, _, by rw [hrd1]; simp, rfl, ?_⟩
+      intro k hk hlt
+      by_cases hkx : k = x
+      · subst hkx
+        cases ch with
+        | true => simp at hlt
+        | false => exact ⟨(hv' k (Or.inr rfl)).1.symm, (hv' k (Or.inr rfl)).2.symm⟩
+      · exact ⟨(hv' k (Or.inl hkx)).1.symm, (hv' k (Or.inl hkx)).2.symm⟩
+    · rw [upd_ne _ _ hxb, hran] at hx
+      have hm := hmn x hxb
+      obtain ⟨hle, hml, hsu, vn, vs, o, hrd, ho, hv⟩ := h x r hx
+      refine ⟨Nat.le_succ_of_le hle, ?_, ?_, vn, vs, o, ?_, ho, ?_⟩
+      · rw [hm.1]; exact hml
+      · rw [hm.2.1]; exact hsu
+      · rw [hm.2.2]; exact hrd
+      intro k hk hlt
+      by_cases hkb : k = b
+      · subst hkb
+        cases ch with
+        | true =>
+          simp only [ite_true, upd_same, Option.getD_some] at hlt
+          omega
+        | false =>
+          simp only [Bool.false_eq_true, ite_false] at hlt
+          rw [hchg] at hlt
+          show vn k = viewN top st' k ∧ vs k = viewS c st' k
+          rw [(hv' k (Or.inr rfl)).1, (hv' k (Or.inr rfl)).2]; exact hv k hk hlt
+      · have hlt' : (st.chg k).getD 0 < r := by
+          cases ch <;> simp_all [upd_ne _ _ hkb]
+        show vn k = viewN top st' k ∧ vs k = viewS c st' k
+        rw [(hv' k (Or.inl hkb)).1, (hv' k (Or.inl hkb)).2]; exact hv k hk hlt'
+  · exact h
+
+theorem sweep_inv_foldl (c : Cfg B N) (top : B → N) (l : List B) (st : St B N)
+    (h : Inv c top st) : Inv c top (l.foldl (sweepStep c top) st) := by
+  induction l generalizing st with
+  | nil => exact h
+  | cons b l ih => exact ih _ (sweepStep_inv c top st b h)
 
 /-- A sweep step keeps `any` once set. -/
 theorem sweepStep_any (c : Cfg B N) (top : B → N) (st : St B N) (b : B) (h : st.any = true) :
@@ -235,6 +345,56 @@ theorem dirty_false (c : Cfg B N) (st : St B N) (b : B) (h : dirty c st b = fals
     have := List.any_eq_false.mp h k hk
     simp at this; omega
 
+/-- **Property (a).**  The loop ends (on fuel enough) with a sweep that compiles nothing:
+`any` is false, and every member ran after the last change of each of its kids (a self call
+included: `chg b < ran b`, so its last compile did not change it). -/
+theorem loop_end (c : Cfg B N) (top : B → N) (n : Nat) (st s : St B N) (h0 : st.any = false)
+    (h : loop c top n st = some s) :
+    s.any = false ∧ ∀ b ∈ c.order, ∃ r, s.ran b = some r ∧ ∀ k ∈ c.kids b, (s.chg k).getD 0 < r := by
+  induction n generalizing st with
+  | zero => simp [loop] at h
+  | succ n ih =>
+    simp only [loop] at h
+    split at h
+    · exact ih _ rfl h
+    · next hany =>
+      simp only [Option.some.injEq] at h
+      subst h
+      simp only [Bool.not_eq_true] at hany
+      obtain ⟨heq, hd⟩ := foldl_noany c top c.order st h0 hany
+      refine ⟨hany, fun b hb => ?_⟩
+      have := dirty_false c st b (hd b hb)
+      simp only [sweep, heq]; exact this
+
+theorem loop_inv (c : Cfg B N) (top : B → N) (n : Nat) (st s : St B N) (hi : Inv c top st)
+    (h : loop c top n st = some s) : Inv c top s := by
+  induction n generalizing st with
+  | zero => simp [loop] at h
+  | succ n ih =>
+    simp only [loop] at h
+    have hs := sweep_inv_foldl c top c.order st hi
+    split at h
+    · refine ih _ ?_ h; exact hs
+    · simp only [Option.some.injEq] at h; subst h; exact hs
+
+/-- **Property (a), what the callers read.**  At the end of the loop, the last compile of every
+member read exactly the views that its kids have at the end, and its output is the compile on
+those views.  So no member's need or `sur` changed after a caller read it. -/
+theorem loop_reads (c : Cfg B N) (top : B → N) (n : Nat) (st s : St B N) (h0 : st.any = false)
+    (hi : Inv c top st) (h : loop c top n st = some s) :
+    ∀ b ∈ c.order, (s.ml b).isSome ∧ (s.sure b).isSome ∧ ∃ vn vs, s.rd b = some (vn, vs,
+      c.comp b Mode.must vn vs) ∧ ∀ k ∈ c.kids b, vn k = viewN top s k ∧ vs k = viewS c s k := by
+  intro b hb
+  obtain ⟨-, hend⟩ := loop_end c top n st s h0 h
+  obtain ⟨r, hr, hk⟩ := hend b hb
+  obtain ⟨-, hml, hsu, vn, vs, o, hrd, ho, hv⟩ := loop_inv c top n st s hi h b r hr
+  subst ho
+  exact ⟨hml, hsu, vn, vs, hrd, fun k hkk => hv k hkk (hk k hkk)⟩
+
+theorem inv_empty (c : Cfg B N) (top : B → N) (st : St B N) (h : ∀ b, st.ran b = none) :
+    Inv c top st := by
+  intro b r hr; rw [h b] at hr; cases hr
+
 /-! ## Properties (b) and (c): the final pass -/
 
 /-- The hypotheses on the member compile and on `+msg-need-ord` that (b) needs.
@@ -251,6 +411,147 @@ structure Hyp (c : Cfg B N) : Prop where
   shape : ∀ b vn vs, (c.comp b Mode.done vn vs).nn = (c.comp b Mode.must vn vs).nn
   msgSelf : ∀ b n, c.msg b n n = n
   msgAbs : ∀ b n p, c.msg b n (c.msg b n p) = c.msg b n p
+
+/-- What the last compile of a member left: the entry is `need-new` or its `+msg-need-ord` with
+an older need. -/
+def Left (c : Cfg B N) (s : St B N) (b : B) : Prop :=
+  ∃ vn vs, s.rd b = some (vn, vs, c.comp b Mode.must vn vs) ∧
+    (s.ml b = some (c.comp b Mode.must vn vs).nn ∨
+      ∃ p, s.ml b = some (c.msg b (c.comp b Mode.must vn vs).nn p))
+
+theorem member_left (c : Cfg B N) (top : B → N) (b : B) (keep : Bool) (st : St B N) :
+    Left c (member c top b Mode.must keep st).2 b := by
+  refine ⟨viewN top st, viewS c st, by rw [member_rd]; simp, ?_⟩
+  simp only [member]
+  split
+  · left; simp
+  · next p _ => right; exact ⟨p, by simp⟩
+
+theorem sweepStep_left (c : Cfg B N) (top : B → N) (st : St B N) (b x : B)
+    (h : (st.ran x).isSome → Left c st x) :
+    ((sweepStep c top st b).ran x).isSome → Left c (sweepStep c top st b) x := by
+  unfold sweepStep
+  split
+  · intro hx
+    by_cases hxb : x = b
+    · subst hxb
+      obtain ⟨vn, vs, h1, h2⟩ := member_left c top x (decide (4 * c.scc.length < st.tick + 1)) st
+      exact ⟨vn, vs, h1, h2⟩
+    · simp only [upd_ne _ _ hxb, member_ran] at hx
+      obtain ⟨vn, vs, h1, h2⟩ := h hx
+      have hm := member_ml_ne c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hxb
+      refine ⟨vn, vs, ?_, ?_⟩
+      · simp only; rw [hm.2.2]; exact h1
+      · simp only; rw [hm.1]; exact h2
+  · exact h
+
+theorem loop_left (c : Cfg B N) (top : B → N) (n : Nat) (st s : St B N) (x : B)
+    (hi : (st.ran x).isSome → Left c st x) (h : loop c top n st = some s) :
+    (s.ran x).isSome → Left c s x := by
+  have hf : ∀ (l : List B) (st : St B N), ((st.ran x).isSome → Left c st x) →
+      ((l.foldl (sweepStep c top) st).ran x).isSome → Left c (l.foldl (sweepStep c top) st) x := by
+    intro l
+    induction l with
+    | nil => intro st h; exact h
+    | cons b l ih => intro st h; exact ih _ (sweepStep_left c top st b x h)
+  induction n generalizing st with
+  | zero => simp [loop] at h
+  | succ n ih =>
+    simp only [loop] at h
+    have hs := hf c.order st hi
+    split at h
+    · refine ih _ ?_ h; exact hs
+    · simp only [Option.some.injEq] at h; subst h; exact hs
+
+/-- The final pass on a state `s` the loop left: a member `b` compiled on a state `st` with the
+entries and `sure.cache` of `s` changes nothing (`chg` false), finds `need-new` of its last
+sweep (`nn`) and `need-pessimized = prev` (the entry it finds), and leaves the entries and
+`sure.cache` as they were. -/
+theorem final_member (c : Cfg B N) (hy : Hyp c) (top : B → N) (s st : St B N) (b : B)
+    (hml : ∀ k, st.ml k = s.ml k) (hsu : ∀ k, st.sure k = s.sure k)
+    (hkid : ∀ k ∈ c.kids b, (s.ml k).isSome)
+    (hb : (s.sure b).isSome)
+    (hL : Left c s b) (hreads : ∀ vn vs o, s.rd b = some (vn, vs, o) →
+      ∀ k ∈ c.kids b, vn k = viewN top s k ∧ vs k = viewS c s k) :
+    let r := member c (fun _ => c.none) b Mode.done true st
+    r.1 = false ∧ (∀ k, r.2.ml k = s.ml k) ∧ (∀ k, r.2.sure k = s.sure k) ∧
+      ∃ vn vs, s.rd b = some (vn, vs, c.comp b Mode.must vn vs) ∧
+        (c.comp b Mode.done (viewN (fun _ => c.none) st) (viewS c st)).nn =
+          (c.comp b Mode.must vn vs).nn ∧
+        st.ml b = some (c.msg b (c.comp b Mode.must vn vs).nn ((st.ml b).getD c.none)) := by
+  obtain ⟨vn, vs, hrd, hent⟩ := hL
+  have hv := hreads vn vs _ hrd
+  -- the views of the kids in the final pass are those of the last compile
+  have hsame : ∀ k ∈ c.kids b, viewN (fun _ => c.none) st k = vn k ∧ viewS c st k = vs k := by
+    intro k hk
+    obtain ⟨h1, h2⟩ := hv k hk
+    obtain ⟨y, hy'⟩ := Option.isSome_iff_exists.mp (hkid k hk)
+    refine ⟨?_, ?_⟩
+    · rw [h1]; simp [viewN, hml k, hy']
+    · rw [h2]; simp [viewS, hsu k]
+  have hcomp : c.comp b Mode.done (viewN (fun _ => c.none) st) (viewS c st) =
+      c.comp b Mode.done vn vs := hy.kidsOnly b Mode.done _ _ _ _ hsame
+  have hnn : (c.comp b Mode.done (viewN (fun _ => c.none) st) (viewS c st)).nn =
+      (c.comp b Mode.must vn vs).nn := by rw [hcomp, hy.shape]
+  obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp hb
+  -- the entry is a fixed point of `msg` with `need-new`
+  have hfix : ∃ e, s.ml b = some e ∧ c.msg b (c.comp b Mode.must vn vs).nn e = e := by
+    rcases hent with h | ⟨p, h⟩
+    · exact ⟨_, h, hy.msgSelf _ _⟩
+    · exact ⟨_, h, hy.msgAbs _ _ _⟩
+  obtain ⟨e, he, hmsg⟩ := hfix
+  have hstml : st.ml b = some e := by rw [hml b, he]
+  refine ⟨?_, ?_, ?_, vn, vs, hrd, hnn, ?_⟩
+  · simp only [member, hstml, hnn, hmsg, hsu b, hw]; simp
+  · intro k
+    by_cases hk : k = b
+    · subst hk; simp only [member, hstml, hnn, hmsg]; simp [he]
+    · rw [(member_ml_ne c _ b _ _ st hk).1, hml k]
+  · intro k
+    by_cases hk : k = b
+    · subst hk; simp only [member, hsu k, hw]; simp
+    · rw [(member_ml_ne c _ b _ _ st hk).2.1, hsu k]
+  · simp [hstml, hmsg]
+
+/-- **Properties (b) and (c).**  After the loop, the final pass (`final &`) leaves every entry
+and every entry of `sure.cache` as the loop left them, whatever the order of its `+roll`, and
+every compile in it changes nothing.  So the need of the entry the final pass puts for a member
+is the need its callers read in the final pass and in the last sweep.  On each member,
+`final_member` gives `need-new` of the last sweep and `need-pessimized = prev`. -/
+theorem final_keeps (c : Cfg B N) (hy : Hyp c) (top : B → N) (n : Nat) (st s : St B N)
+    (h0 : st.any = false) (hi : Inv c top st)
+    (hleft : ∀ x, (st.ran x).isSome → Left c st x)
+    (hscc : ∀ b ∈ c.scc, b ∈ c.order) (hkids : ∀ b, ∀ k ∈ c.kids b, k ∈ c.order)
+    (h : loop c top n st = some s) :
+    (∀ k, (final c true s).ml k = s.ml k) ∧ (∀ k, (final c true s).sure k = s.sure k) := by
+  have hreads := loop_reads c top n st s h0 hi h
+  obtain ⟨-, hend⟩ := loop_end c top n st s h0 h
+  have hL : ∀ b ∈ c.order, Left c s b := by
+    intro b hb
+    obtain ⟨r, hr, -⟩ := hend b hb
+    exact loop_left c top n st s b (hleft b) h (by simp [hr])
+  suffices H : ∀ (l : List B) (st' : St B N), (∀ b ∈ l, b ∈ c.order) →
+      (∀ k, st'.ml k = s.ml k) → (∀ k, st'.sure k = s.sure k) →
+      (∀ k, (l.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) st').ml k
+        = s.ml k) ∧
+      (∀ k, (l.foldl (fun st b => (member c (fun _ => c.none) b Mode.done true st).2) st').sure k
+        = s.sure k) by
+    exact H c.scc s hscc (fun _ => rfl) (fun _ => rfl)
+  intro l
+  induction l with
+  | nil => intro st' _ h1 h2; exact ⟨h1, h2⟩
+  | cons b l ih =>
+    intro st' hl h1 h2
+    have hb := hl b (List.mem_cons_self ..)
+    obtain ⟨-, hsu, vn, vs, hrd, hv⟩ := hreads b hb
+    have hm := final_member c hy top s st' b h1 h2 (fun k hk => (hreads k (hkids b k hk)).1)
+      hsu (hL b hb) (by
+        intro vn' vs' o hrd'
+        rw [hrd] at hrd'
+        simp only [Option.some.injEq, Prod.mk.injEq] at hrd'
+        obtain ⟨rfl, rfl, -⟩ := hrd'
+        exact hv)
+    exact ih _ (fun x hx => hl x (List.mem_cons_of_mem _ hx)) hm.2.1 hm.2.2.1
 
 /-! ## The dumps of the real compiler (`tools/hoon/sccloop.py`) -/
 

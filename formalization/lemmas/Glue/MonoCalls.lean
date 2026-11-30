@@ -130,6 +130,10 @@ theorem noDirect_NCG {nm : Nomm} (h : NCG S nm) : nm.noDirect = true := by
   obtain ⟨⟨_, hn⟩, _⟩ := h
   exact hn.noDirect
 
+/-- **`FragUFG` has no direct call** (`fragUFG_subNC`). -/
+theorem noDirect_fragUFG {nm : Nomm} (h : FragUFG S nm) : nm.noDirect = true :=
+  noDirect_NCG (fragUFG_subNC h)
+
 /-- `RawMonoD` on `NCG` (so on `FragUFG` and the classes inside it). -/
 theorem rawMonoD_NCG (lib : Lib) : RawMonoD S Map lib (liftMC (NCG S)) :=
   rawMonoD_of (rawMono_NCG lib) fun _ h => noDirect_NCG h
@@ -346,6 +350,33 @@ theorem compHyp_of_piecesM {M' : Type → Type → Type} [Treap M'] {lib : Lib} 
   jets := P.jets
   fast := P.fast
 
+/-- **`CompRestO` on a class of `noDirect` nomms is `CompRestM`** on the
+lifted classes (`finishLUCM_eq`): the old route is a special case. -/
+theorem compRestM_of_O {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
+    {D : CompData M Map J H} {FM : Nomm → Prop}
+    {FN : Cape → (Comp.Need → Comp.Need × List (Nat × Noun)) → Nomm → Prop}
+    (P : CompRestO S M' A lib ref D FM FN) (hd : ∀ nm, FM nm → nm.noDirect = true) :
+    CompRestM S M' A lib ref D (liftMC FM) (liftNC FN) where
+  refMono := fun long jets hot b s hI hr => by
+    obtain ⟨nm, hnm, hs⟩ := P.refMono long jets hot b s hI hr
+    refine ⟨nm, hnm, ?_⟩
+    rw [Comp.finishLUCM_eq _ (hd nm (P.inFragM long jets hot b nm hI hnm (by rw [hr]; rfl)))]
+    exact hs
+  refNary := P.refNary
+  inFragM := P.inFragM
+  inFragN := P.inFragN
+  rawEntry := P.rawEntry
+  optRef := P.optRef
+  inlAnnot := P.inlAnnot
+  callee := P.callee
+  unary := P.unary
+  scc := P.scc
+  answers := P.answers
+  stable := P.stable
+  jetRoot := P.jetRoot
+  jets := P.jets
+  fast := P.fast
+
 /-! ## The optimizer leaves as statements about the model, per class -/
 
 /-- **Leaf (track D): the raw whole-subject blocks of the class meet `OptIn`.** -/
@@ -382,6 +413,16 @@ theorem optInNary_fragX : OptInNary S Map (liftNC (FragXN S)) := by
   intro env N bl cape bake nm ord s hf hs
   rw [Comp.finishLFC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
   exact Raw.optIn_finishLFX hf.1 hf.2.1 hf.2.2 hs
+
+/-- **`CompHyp` on the classes with calls**: from `CompRestM` and the two
+`OptIn` leaves of track D; the raw contracts are `rawMonoD_calls`,
+`rawNaryD_calls`. -/
+theorem compHyp_of_calls {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
+    {D : CompData M Map J H} (P : CompRestM S M' A lib ref D (MonoCalls S lib) (NaryCalls S lib))
+    (hm : OptInMono S Map (MonoCalls S lib)) (hn : OptInNary S Map (NaryCalls S lib)) : CompHyp A lib ref :=
+  compHyp_of_piecesM A
+    { toCompRestM := P, rawOptIn := rawOptIn_of A P.toRefSideM hm hn, rawMono := rawMonoD_calls lib,
+      rawNary := rawNaryD_calls lib }
 
 /-! ## `rawEntry` as a statement about the model, per class -/
 
@@ -429,6 +470,17 @@ here since its `unitNoun_id_inj` became `unitNoun_id_injP` (M15 closed). -/
 
 section
 open Compiler Pill Hoon
+
+/-- **`OptRef` on `FragX` without `hinj`**: `optRef_fragX` with
+`straight_toNoun_inj`; one hypothesis left,
+`hpill` (`A.optimize` is what the pill's `+optimize` returns on each
+reference form). -/
+theorem optRef_fragX' {A : Arms M (TreapMap mugF) J H CR} {lib : Lib} {ref : Ref M (TreapMap mugF) J H}
+    {D : CompData M (TreapMap mugF) J H} (P : RefSide S lib ref D (FragXM S) (FragXN S))
+    (hpill : ∀ long jets hot b m s, InvB lib long → ref long jets hot b m = some s →
+      nock (C optBody (C s.toNoun optC)) optBody = some (A.optimize s).toNoun) :
+    OptRef FinMap A lib ref :=
+  optRef_fragX P hpill (fun _ _ h => straight_toNoun_inj h)
 
 /-- **Leaf (the input side of track H's totality, track D's classes): the
 pill's `+optimize` returns on the raw whole-subject code of the class, with

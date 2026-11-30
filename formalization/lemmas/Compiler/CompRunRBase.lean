@@ -52,6 +52,12 @@ theorem crx_iff_mm {E : GenRest → Prop} {env : CallEnv} {msup : Option Nomm} {
   · rintro h x mono sup hx ⟨hE, rfl, rfl⟩
     exact h x hx hE
 
+/-- Every link against `R` is one with a rest predicate. -/
+theorem crx_of_r {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {n : Nomm} {goal : CGoalL CSet} {region : List Nat}
+    {g : Gen (TreapMap mugF)} (h : CompRunAtR R ctx n goal region g) : CompRunAtX R ctx X n goal region g :=
+  fun x mono sup hx _ => h x mono sup hx
+
 /-- With no direct call the link against `runLC` is one against `runLCM env true`. -/
 theorem crx_of_runLC {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {n : Nomm}
     (hn : n.noDirect = true) {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
@@ -68,6 +74,16 @@ structure PartR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest �
     CompRunAtX (runLCM env true msup) ctx X n goal region g
   res : ResForR (runLCM env true msup) n region
   past : PastAt ctx env.cod n
+
+/-- **`PartL` gives `PartR`** for every `X`. -/
+theorem partR_of_partL (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    {X : GenRest → Noun → Noun → Prop} {env : CallEnv} {msup : Option Nomm} {n : Nomm} {region : List Nat}
+    (P : PartL env msup ctx n region) : PartR env msup ctx X n region := by
+  have hm := runLCM_true (S := CSet) (Map := TreapMap mugF) env (noDirect_of_nd n P.nd) msup
+  refine ⟨fun goal g hi => crx_of_runLC (noDirect_of_nd n P.nd) (P.link goal g hi), fun goal g g' nex hi h => ?_,
+    pastAt_nd h7 hcode env.cod P.nd⟩
+  rw [hm] at h
+  exact P.res goal g g' nex hi h
 
 /-- `PartR` at `XM E msup` gives `PartLM`. -/
 theorem partLM_of_partR {E : GenRest → Prop} {env : CallEnv} {msup : Option Nomm} {n : Nomm} {region : List Nat}

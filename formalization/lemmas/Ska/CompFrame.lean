@@ -108,6 +108,13 @@ theorem afterCall_frame {st st' : σ} {regs R : Map (Option Noun)} {t t' : Trace
     simp only [afterCall, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.2.1]
 
+theorem call_frame {st' : σ} {regs R : Map (Option Noun)} {t t' : Trace} {d : Nat} {ton : Tone}
+    {x : Option (Tone × σ)}
+    (h : x.bind (fun (p : Tone × σ) => afterCall p.2 regs t d p.1) = some (ton, R, t', st')) :
+    ∀ r, r ≠ d → HoonMap.get R r = HoonMap.get regs r := by
+  obtain ⟨⟨ton0, st0⟩, _, h2⟩ := Option.bind_eq_some_iff.mp h
+  exact afterCall_frame h2
+
 /-- **A local op changes only its destination.** -/
 theorem localPole_frame (lib : Lib) (gul : Noun) {p : Pole} {regs R : Map (Option Noun)} {t t' : Trace}
     {ton : Tone} (h : localPole lib gul p regs t = some (ton, R, t')) :
@@ -270,7 +277,98 @@ theorem stepWr_sub {Q : Nat → Prop} {x : Cfg σ Map} (hx : BlobWr Q x.b) : ∀
       exact hx.2 p (by rw [hb]; exact List.mem_cons_self) r hr
     · exact absurd hr List.not_mem_nil
 
+/-- Every jump the terminator can take goes to a label of `L`. -/
+def TakenIn (L : Nat → Prop) (f : Termin) : Prop :=
+  ∀ (regs : Map (Option Noun)) (j : Jmp), taken regs f = some j → L j.there
+
+/-- What a path keeps of a configuration: what is left of its block writes
+only `Q` and jumps only into `L`. -/
+def CfgIn (Q L : Nat → Prop) (x : Cfg σ Map) : Prop := BlobWr Q x.b ∧ TakenIn (Map := Map) L x.b.fin
+
+/-- Every block of the program at a label of `L` writes only `Q` and jumps
+only into `L`. -/
+def ProgIn (Q L : Nat → Prop) (c : Straight Map) : Prop :=
+  ∀ o b, L o → HoonMap.get c.blocks o = some b → BlobWr Q b ∧ TakenIn (Map := Map) L b.fin
+
+theorem step_cfgIn {Q L : Nat → Prop} (hc : ProgIn Q L c) {x y : Cfg σ Map} {e : List (Nat × Nat)}
+    (h : Step lib O c gul x e y) (hx : CfgIn Q L x) : CfgIn Q L y ∧ ∀ a ∈ e, L a.2 := by
+  cases h with
+  | pass =>
+    exact ⟨⟨⟨fun _ hr => absurd hr List.not_mem_nil, hx.1.2⟩, hx.2⟩, fun a ha => absurd ha List.not_mem_nil⟩
+  | op hp hq hb =>
+    refine ⟨⟨⟨fun r hr => hx.1.1 r hr, fun p hp' => hx.1.2 p (by rw [hb]; exact List.mem_cons_of_mem _ hp')⟩, hx.2⟩,
+      fun a ha => absurd ha List.not_mem_nil⟩
+  | @jump j b' hp hq hb ht hb' =>
+    have hl : L j.there := hx.2 _ _ ht
+    refine ⟨hc _ _ hl hb', fun a ha => ?_⟩
+    simp only [List.mem_singleton] at ha
+    rw [ha]; exact hl
+
+/-- **The frame lemma on paths**: if every block at a label of `L` writes only
+registers of `Q` and jumps only into `L`, and so does what is left of the block
+of `x`, then along every path from `x` the registers outside `Q` keep their
+values (a value stays that value, poison stays poison), every label the path
+enters is in `L`, and the end still writes only `Q` and jumps into `L`. -/
+theorem steps_frame {Q L : Nat → Prop} (hc : ProgIn Q L c) {x y : Cfg σ Map} {es : List (Nat × Nat)}
+    (h : Steps lib O c gul x es y) (hx : CfgIn Q L x) :
+    (∀ r, ¬ Q r → HoonMap.get y.regs r = HoonMap.get x.regs r) ∧ CfgIn Q L y ∧ ∀ a ∈ es, L a.2 := by
+  induction h with
+  | refl => exact ⟨fun _ _ => rfl, hx, fun a ha => absurd ha List.not_mem_nil⟩
+  | @step x z y e es s _ ih =>
+    obtain ⟨hz, ez⟩ := step_cfgIn hc s hx
+    obtain ⟨fy, hy, ey⟩ := ih hz
+    refine ⟨fun r hr => (fy r hr).trans (step_frame s r fun hw => hr (stepWr_sub hx.1 r hw)), hy, fun a ha => ?_⟩
+    rcases List.mem_append.mp ha with ha | ha
+    · exact ez a ha
+    · exact ey a ha
+
+/-- The frame lemma with `read`. -/
+theorem steps_frame_read {Q L : Nat → Prop} (hc : ProgIn Q L c) {x y : Cfg σ Map} {es : List (Nat × Nat)}
+    (h : Steps lib O c gul x es y) (hx : CfgIn Q L x) :
+    ∀ r, ¬ Q r → SkaModel.read r y.regs = SkaModel.read r x.regs := by
+  intro r hr
+  simp only [SkaModel.read, (steps_frame hc h hx).1 r hr]
+
+/-- **The whole program**: if every block writes only `Q`, every path keeps
+the registers outside `Q`. -/
+theorem steps_frame_all {Q : Nat → Prop} (hc : ∀ o b, HoonMap.get c.blocks o = some b → BlobWr Q b)
+    {x y : Cfg σ Map} {es : List (Nat × Nat)} (h : Steps lib O c gul x es y) (hx : BlobWr Q x.b) :
+    ∀ r, ¬ Q r → HoonMap.get y.regs r = HoonMap.get x.regs r :=
+  (steps_frame (L := fun _ => True) (fun o b _ hb => ⟨hc o b hb, fun _ _ _ => trivial⟩) h
+    ⟨hx, fun _ _ _ => trivial⟩).1
+
 /-! ## Runs -/
+
+/-- **A run that returns follows a path that keeps the registers outside
+`Q`**, through `run_iff_path`. -/
+theorem run_frame {Q L : Nat → Prop} (hc : ProgIn Q L c) {x : Cfg σ Map} (hx : CfgIn Q L x) {r : Tone × σ}
+    (h : Path.run lib O c gul x = some r) :
+    ∃ es y, Steps lib O c gul x es y ∧ endOf lib O gul y = some r ∧
+      (∀ k, ¬ Q k → HoonMap.get y.regs k = HoonMap.get x.regs k) ∧ (∀ a ∈ es, L a.2) := by
+  obtain ⟨es, y, hs, he⟩ := (run_iff_path x r).mp h
+  obtain ⟨f, _, l⟩ := steps_frame hc hs hx
+  exact ⟨es, y, hs, he, f, l⟩
+
+/-- **The same from the entry**, through `execEntry_iff_path`: the block `0`
+must write only `Q` and jump into `L`. -/
+theorem execEntry_frame {Q L : Nat → Prop} (hc : ProgIn Q L c) (h0 : L 0) {st : σ} {vals : List Noun} {t : Trace}
+    {r : Tone × σ} (h : execEntry lib O st c vals t gul = some r) :
+    ∃ es y, FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y ∧ endOf lib O gul y = some r ∧
+      (∀ k, ¬ Q k → HoonMap.get y.regs k = HoonMap.get (regsOf vals : Map (Option Noun)) k) ∧ (∀ a ∈ es, L a.2) := by
+  obtain ⟨es, y, ⟨b0, hb0, hs⟩, he⟩ := (execEntry_iff_path st vals t r).mp h
+  obtain ⟨f, _, l⟩ := steps_frame hc hs (hc 0 b0 h0 hb0)
+  exact ⟨es, y, ⟨b0, hb0, hs⟩, he, f, l⟩
+
+/-- **A real read outside `Q` reads the start's value**: on a path of a run
+that returns, a register outside `Q` that the path reads for real held a value
+at the start, the value read.  So a register outside `Q` poisoned at the start
+is never read for real. -/
+theorem steps_reads_frame {Q L : Nat → Prop} (hc : ProgIn Q L c) {x z : Cfg σ Map} {es : List (Nat × Nat)}
+    {r : Tone × σ} (hs : Steps lib O c gul x es z) (hx : CfgIn Q L x) (hr : Path.run lib O c gul x = some r)
+    {k : Nat} (hq : ¬ Q k) (hk : ReadsAt gul z k) :
+    ∃ v, SkaModel.read k x.regs = some v ∧ SkaModel.read k z.regs = some v := by
+  obtain ⟨v, hv⟩ := steps_reads hs hr hk
+  exact ⟨v, by rw [← steps_frame_read hc hs hx k hq]; exact hv, hv⟩
 
 end Frame
 

@@ -19,6 +19,10 @@ open Nock Pill
 def tsmParG : Noun :=
   (C (A 8) (C (C (A 9) (C (A 20) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 31)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2))))))))
 
+/-- The formula of the bunt of the sample of `tsmParG`. -/
+def tsmParBuntF : Noun :=
+  (C (C (A 1) (A 0)) (C (A 0) (A 30)))
+
 /-- The body of the gate `rewrite-par` (battery axis `250` of `tsCoreBat`). -/
 def tsmParBody : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 30))) (C (A 8) (C (C (A 9) (C (A 0x5f7bffb) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 0) (A 62)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (A 1) (A 0)) (C (A 0) (A 30))) (C (C (A 1) tsmParG) (C (A 0) (A 1)))))))))) (C (A 0) (A 2)))))))))))

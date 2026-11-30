@@ -115,6 +115,11 @@ theorem olt_le_trans {a b c : Option M8} (h1 : OLt a b) (h2 : OLe b c) : OLt a c
   · exact h1
   · exact oLt_trans _ _ _ h1 h2
 
+theorem ole_none (a : Option M8) : OLe none a := by
+  cases a with
+  | none => exact Or.inl rfl
+  | some _ => exact Or.inr trivial
+
 theorem olt_ne_none {a b : Option M8} (h : OLt a b) : b ≠ none := by
   intro e; subst e; cases a <;> exact h
 
@@ -231,6 +236,18 @@ theorem valE_mem {st : SkaState M R} {i : Ident} (h : valE st i ≠ none) : i �
 def SubSt (st' st : SkaState M R) : Prop :=
   (∀ i ∈ st'.stk, i ∈ st.stk) ∧ ∀ i ∈ st'.stk, ∀ d, gCore st'.g i = some d → gCore st.g i = some d
 
+theorem SubSt.trans {a b c : SkaState M R} (h1 : SubSt a b) (h2 : SubSt b c) : SubSt a c :=
+  ⟨fun i hi => h2.1 i (h1.1 i hi), fun i hi d hd => h2.2 i (h1.1 i hi) d (h1.2 i hi d hd)⟩
+
+theorem valE_sub {st st' : SkaState M R} (h : SubSt st' st) (i : Ident) : OLe (valE st' i) (valE st i) := by
+  unfold valE
+  by_cases hi : i ∈ st'.stk
+  · rw [if_pos hi, if_pos (h.1 i hi)]
+    cases e : gCore st'.g i with
+    | none => exact ole_none _
+    | some d => rw [h.2 i hi d e]; exact Or.inl rfl
+  · rw [if_neg hi]; exact ole_none _
+
 theorem cullFold_sub (l : List (Ident × Unit)) (st : SkaState M R) : SubSt (l.foldl cullStep st) st := by
   obtain ⟨a1, _, _, a4, _⟩ := cullFold_ok l st
   refine ⟨fun i hi => a1 ▸ hi, fun i _ d hd => ?_⟩
@@ -239,6 +256,24 @@ theorem cullFold_sub (l : List (Ident × Unit)) (st : SkaState M R) : SubSt (l.f
   split at hd
   · simp at hd
   · exact hd
+
+/-- **`+cull` drops members and keeps the others' entries.** -/
+theorem cull_sub {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n id st = some st') :
+    SubSt st' st := by
+  rw [cull_eq] at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨ab, _, live, _, hst⟩ := h
+  split at hst
+  · subst hst; exact ⟨fun i h => h, fun i _ d h => h⟩
+  · subst hst
+    exact SubSt.trans (cullFold_sub _ _) ⟨fun i hi => (List.mem_filter.mp hi).1, fun i _ d h => h⟩
+
+theorem cull_above {n : Nat} {id : Ident} {st st' : SkaState M R} (h : cull n id st = some st') :
+    ∃ ab, above id st.stk = some ab := by
+  rw [cull_eq] at h
+  simp only [Option.bind_eq_some_iff] at h
+  obtain ⟨ab, hab, _⟩ := h
+  exact ⟨ab, hab⟩
 
 /-- A run of `m` on the same stack: the others stay, `m` stays or falls. -/
 theorem valE_run {st st' : SkaState M R} {m : Ident} {old new : Datum} (hs : st'.stk = st.stk)

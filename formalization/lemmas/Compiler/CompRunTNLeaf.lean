@@ -1,5 +1,7 @@
+import lemmas.Compiler.CompRunTBase
 import lemmas.Compiler.CompRunTNBase
-import lemmas.Compiler.CompRunRNRes
+import lemmas.Compiler.CompRunRLeaf
+import lemmas.Compiler.CompRunRNLeaf
 import lemmas.Compiler.CompRunTLeaf
 
 /-!

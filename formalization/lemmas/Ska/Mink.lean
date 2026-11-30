@@ -425,6 +425,14 @@ theorem mink_of_evalH (lib : Lib) (gul : Noun) {s f p : Noun} (h : EvalH s f p) 
     rw [minkF_succ_eq]
     simp only [minkStep, h1, tbind_zero]
 
+/-- A dynamic hint whose tag is a cell: Nock reduces
+`[11 [[1 0] 1 0] 1 42]` to `42`, and so does `+mink`. -/
+theorem eval_cell_tag (lib : Lib) (gul : Noun) (s : Noun) (t : Trace) (n : Nat) :
+    Eval s (n3 (A 11) (C (C (A 1) (A 0)) (C (A 1) (A 0))) (C (A 1) (A 42))) (A 42) ∧
+      minkF lib gul (n + 2) t s (n3 (A 11) (C (C (A 1) (A 0)) (C (A 1) (A 0))) (C (A 1) (A 42))) =
+        some (Tone.zero (A 42)) :=
+  ⟨Eval.op11_cell Eval.op1 Eval.op1 (Eval.op0 (Slot.right Slot.one)), rfl⟩
+
 /-! ## `+mink` with no scry gate is `EvalH` -/
 
 theorem tbind_zero_split {x : Option Tone} {k : Noun → Option Tone} {p : Noun}
@@ -516,11 +524,20 @@ theorem evalH_of_minkF_nil (lib : Lib) :
     rw [minkF_succ_eq] at h
     exact evalH_step_nil lib (minkF lib (A 0) n) (evalH_of_minkF_nil lib n) t s f p h
 
+theorem evalH_of_mink_nil {lib : Lib} {s f p : Noun} (h : Mink lib (A 0) [] s f (Tone.zero p)) :
+    EvalH s f p := by
+  obtain ⟨n, hn⟩ := h
+  exact evalH_of_minkF_nil lib n [] s f p hn
+
 /-- `evalH_of_minkF_nil` with `Eval`: what `+mink` with no scry gate returns
 as `[%0 p]`, Nock computes. -/
 theorem eval_of_minkF_nil (lib : Lib) (n : Nat) (t : Trace) (s f p : Noun)
     (h : minkF lib (A 0) n t s f = some (Tone.zero p)) : Eval s f p :=
   (evalH_of_minkF_nil lib n t s f p h).toEval
+
+theorem eval_of_mink_nil {lib : Lib} {s f p : Noun} (h : Mink lib (A 0) [] s f (Tone.zero p)) :
+    Eval s f p :=
+  (evalH_of_mink_nil h).toEval
 
 /-! ## `+mook` and `+mock`
 

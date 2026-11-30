@@ -552,10 +552,73 @@ theorem doneAllT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
     DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 11) (C (A tag) fh) fq) (Nomm.n11d tag h q body) :=
   fun b0 d0 hu hcl hcb hr => n11dKept_doneOK Hq hcq hnq hsnd Hh hch hnh hs hst body b0 d0 hu hcl hcb hr
 
+/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`** (the `%7` case of
+`callTreeHU_done`, `runOKGBT_sevenL`): `p` a member of `CallTreeHU`,
+`q` anything whose run under `%done` gives `DoneOKT` (a kept spot,
+another sequence). -/
+theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    (hp : CallTreeHU lib env N P true b p) (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q) :
+    DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 7) b c) (Nomm.n7 p q) := by
+  intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
+  rw [runLCH_n7] at hr
+  obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
+  have D := Hq b0 d0 hu hcl hcb h1
+  have Rq := D.run
+  have Lp := ((lokSHU_callTreeHU (S := S) (Map := Map) (snd := snd) lib (N := N) env hp).2 rfl).1
+  have hj : nx.th.args = [] := by
+    rcases Rq.ent with ⟨_, _, _, ha⟩ | e
+    · exact ha
+    · exact e.elim
+  obtain ⟨⟨Q, RS⟩, hne, -, hfl, hec⟩ := Lp.run (sup := sup) (L := nx.laz) (th := nx.th) (region := region)
+    (by rw [hp.sixCount]; omega) (by have := Rq.ext.2.1; omega) (Rq.ext.2.2.1.trans d0) (Rq.grow.up hu)
+    (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi hj D.nent Rq.dist
+    (fun x hx => ⟨by
+      rcases Rq.regs x hx with e | e
+      · exact e.elim
+      · exact e.2, Rq.ncond x hx⟩)
+    (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
+    (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
+    D.flat D.clean D.eclean h2
+  exact ⟨runOKGBT_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
+    Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **The contract at the top of anything with `DoneAllT`**, traces included. -/
+theorem finishLUCH_contractDoneAllT (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : DoneAllT (S := S) (Map := Map) lib N env snd P f nm) {c : Straight Map}
+    (hc : finishLUCH (S := S) env snd nm = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
+  finishLUCH_contractGBT lib N (fun hr => (H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).run) hc
+
 end Seq
 
 section NoBond
 variable {snd : Nomm → NeedOrd → Bool} {env : CallEnv}
+
+/-- **`NoBondH` of the indirect call**: the parts with `NoBondH`, the
+subject not hinted (`+past` of the formula's need over it is the need). -/
+theorem noBondH_n2_none {p q : Nomm} (hp : NoBondH (S := S) (Map := Map) snd env p)
+    (hq : NoBondH (S := S) (Map := Map) snd env q) (hh : hinted env.cod p ≠ some true) :
+    NoBondH (S := S) (Map := Map) snd env (Nomm.n2 p q Option.none) := by
+  intro sup sur th region g0 g1 nex hr
+  obtain ⟨nex0, ga, out, pro, gb, o, gc, nexF, gd, nexF', ge, nexS, gf, -, -, -, hF, hP, hS, hC⟩ :=
+    runLCH_n2_none hr
+  obtain ⟨fF, bF⟩ := hq hF
+  have eP : nexF' = nexF := by
+    unfold pastL at hP
+    split at hP
+    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
+      exact hP.1.symm
+    · cases eh : hinted env.cod p with
+      | none => simp [eh] at hP
+      | some b =>
+        cases b with
+        | true => exact absurd eh hh
+        | false =>
+          simp only [eh, pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
+          exact hP.1.symm
+  subst eP
+  obtain ⟨fS, bS⟩ := hp hS
+  exact copyL_noBond fS bS fF bF hC
 
 end NoBond
 

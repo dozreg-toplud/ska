@@ -264,6 +264,16 @@ theorem delF_spec {mug : Noun → Nat} (b : Noun) {a : Noun} (h : IsMap mug a) :
             · exact Or.inr (Or.inl h)
             · exact Or.inr (Or.inr ⟨ne, h⟩)
 
+/-- `+del:by` on a map ends, keeps the invariant, and holds the pairs of `a`
+under the other keys. -/
+theorem del_by {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn mug ctx)
+    (a k : Noun) (h : IsMap mug a) :
+    ∃ out,
+      Eval (C by.del.battery (C k (C by.battery (C a ctx)))) by.del.battery out ∧
+      IsMap mug out ∧ ∀ k' v', Get out k' v' ↔ k' ≠ k ∧ Get a k' v' := by
+  obtain ⟨out, hd, hm, hg⟩ := delF_spec k h
+  exact ⟨out, eval_of_nock (del_gate ctx hc k a out hd), hm, hg⟩
+
 end Hoon
 end Formalization
 

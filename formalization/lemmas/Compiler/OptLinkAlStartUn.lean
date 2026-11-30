@@ -130,6 +130,15 @@ noncomputable def jmpBunt : Noun := (evalFuel 2000 jmpGate jmpGateBat).getD (A 0
 theorem jmp_bunt : nock jmpGate jmpGateBat = some jmpBunt :=
   nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
 
+/-- `*jmp` from a subject with `compTypes` at axis `255`. -/
+theorem jmp_bunt_at (d : Noun) (h : slot? 255 d = some compTypes) :
+    nock d (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+      = some jmpBunt := by
+  have h1 := jmp_mold_at
+  have h2 := jmp_gate
+  generalize compTypes = CT at h h1 h2
+  simp [nock_exec, h, h1, h2, jmp_gate_bat, jmp_bunt]
+
 /-! ## The test and the branch -/
 
 /-- **The test** `&(=(~ pre) !=(0w0 o))`. -/

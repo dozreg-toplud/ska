@@ -63,5 +63,52 @@ theorem sweepMiss_keeps {env : CallEnv} {RR : GenRest → Prop} {P : Noun → Pr
   rw [hk2 b hb]
   exact hall b hb
 
+/-- **`MemSweepCallK` with the miss of `+callee-compiled` inside `+run-shape`**: the cache the
+branch leaves is `CA1`, or one with `QK` and `sure` (the old second case), or `CA2` with
+`SweepMissK` from `CA1`. -/
+def MemSweepCallKM (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
+    (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (inl : Noun → Option Nomm) (P : Noun → Prop)
+    (S : Noun) (x : GenRest) (mode : Mode) (top : Noun → NeedOrd) (TOP : Noun)
+    (st : St Noun NeedOrd) (keep : Bool) (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun) : Prop :=
+  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat), b = C (C cape.toNoun DATA) FOL ∧
+    r.info b = ⟨nm, cape, DATA, fuel⟩ ∧ ∃ CA1,
+    nock (C inlBody (C (C b (C (C CODE LSR) (C JH CACHE))) compK)) inlBody = some (C nm.toNoun CA1) ∧
+    InlKeep inl CACHE CA1 ∧
+    ∃ (col sur : NeedOrd) (G2 : Noun),
+      MemShapeBranch xs mode (envView r.env r.scc (viewN top st) (viewS (cfgRealShape r xs order kids) st))
+        cape DATA FOL nm fuel keep SCC (C CODE LSR) JH ML TOP CA1 (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)
+        col sur G2 ∧
+    (slot? 510 G2 = some CA1 ∨
+      (∃ C1 C2 C3 C4 SURE, slot? 510 G2 = some (cacheN C1 C2 C3 C4 SURE) ∧ QK envK RR P S x (cacheN C1 C2 C3 C4 SURE) ∧
+        SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE)) ∨
+      ∃ CA2, slot? 510 G2 = some CA2 ∧ SweepMissK envK RR P S x CA1 CA2)
+
+/-- **`MemSweepCall` from `MemSweepCallKM` at `RKD`** (`memSweepCall_of_KD` with the miss case:
+`eMD_start` gives `QK` and `sure` at `CA1`, `sweepMiss_keeps` carries them to `CA2`). -/
+theorem memSweepCall_of_KDM {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
+    {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
+    {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
+    (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S x) st.ml st.sure ML CACHE)
+    (h : MemSweepCallKM r xs order kids nout env (RKD SC0 MO0 inl Pf) inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
+      CODE LSR JH CACHE0 b ML CACHE) :
+    MemSweepCall r xs order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S x mode top TOP st keep DN KIDS ML0 CB
+      SCC CODE LSR JH CACHE0 b ML CACHE := by
+  obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn, hc⟩ := h
+  rcases hc with hc | hc | ⟨CA2, hG, hM⟩
+  · exact memSweepCall_of_KD hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
+      Or.inl hc⟩
+  · exact memSweepCall_of_KD hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
+      Or.inr hc⟩
+  · have hsh : SureHolds (tapList S) st.sure CACHE := by rw [← hrs]; exact hR.1.2.1
+    obtain ⟨hA1, -, hQ1, hS1⟩ := eMD_start hPS hR.1.2.2.2 hsh hik
+    obtain ⟨hQ2, hS2⟩ := sweepMiss_keeps hQ1 hS1 hM
+    obtain ⟨-, C1, C2, C3, C4, SU, hc2, -⟩ := hQ2.1
+    change CA2 = cacheN C1 C2 C3 C4 SU at hc2
+    subst hc2
+    refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, col, sur, G2, hbrn, ?_⟩
+    exact ⟨C1, C2, C3, C4, SU, hG, hQ2, by rw [hrs]; exact hS2, fun b' _ k hk => by simp at hk⟩
+
 end Compiler
 end Formalization

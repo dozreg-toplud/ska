@@ -1,5 +1,5 @@
 import lemmas.Ska.SccLoop
-import lemmas.Ska.SccLoopMsg
+import lemmas.Ska.SccLoopCycle
 
 /-! # The loop of `+compile-scc-in` ends under `Ranked` (README Gaps 21.8.5)
 
@@ -364,5 +364,16 @@ theorem compileSccIn_total {c : Cfg B N} (r : Ranked c) (done : Bool) (st0 : St 
         rw [this, sum_map_const, h2]; omega
       rw [e _ (fun _ => rfl) rfl]; exact hn
   · simp
+
+/-- The configuration of `cyc_never` is not `Ranked`: its entries would need
+`rk this < rk bTT < rk bBig < rk this`. -/
+theorem cyc_not_ranked (r : Ranked cyc) : False := by
+  have h1 : r.rk 0 NeedOrd.this < r.rk 0 bTT :=
+    r.up 0 (fun _ => NeedOrd.this) (fun _ => NeedOrd.none) (by decide)
+  have h2 : r.rk 0 bTT < r.rk 0 bBig :=
+    r.up 0 (fun _ => bTT) (fun _ => NeedOrd.none) (by decide)
+  have h3 : r.rk 0 bBig < r.rk 0 NeedOrd.this :=
+    r.up 0 (fun _ => bBig) (fun _ => NeedOrd.none) (by decide)
+  omega
 
 end Formalization.SkaModel.SccLoop

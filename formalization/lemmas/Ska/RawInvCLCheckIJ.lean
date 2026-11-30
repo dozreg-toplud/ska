@@ -136,6 +136,152 @@ it.  (Its entry labels lie below `bo` already by `iB`: every entry has a
 block, every block lies below `bo`.) -/
 def labB (goal : CGoalL LS) (nex : NextL LS) : Bool := !goalLabB goal || labUniqB 30 nex.laz
 
+/-- A sub-run with its checks: `none` when one fails. -/
+def wrapC (K : List (Nat × List Nat)) (X : Comp.Gen FM → Bool) (rp : CGoalL LS → List Nat → CM FM (NextL LS)) :
+    CGoalL LS → List Nat → CM FM (NextL LS) := fun goal region g0 =>
+  if !(iB K goal g0 && X g0) then Option.none else
+  match rp goal region g0 with
+  | some (nex, g1) =>
+    if iB K nex.goal g1 && liveCB K goal g0 g1 nex && prepB goal g0 g1 && condGrowB g0 g1 && defsB goal g0 g1 &&
+      gregB goal g0 nex && labB goal nex && g0.re ≤ g1.re then some (nex, g1)
+    else Option.none
+  | Option.none => Option.none
+
+/-- `runLC` on the arms of `PlainN`, every recursive call checked. -/
+def runLCk (K : List (Nat × List Nat)) (X : Comp.Gen FM → Bool) (env : CallEnv) : Option Nomm → Nomm → CGoalL LS → List Nat →
+    CM FM (NextL LS)
+  | sup, Nomm.cons p q, goal, region => do
+      let goal ← (match goal with
+        | CGoalL.done => do
+            let r ← re
+            let o ← emit ⟨[], [], Termin.don r⟩
+            pure (CGoalL.next (ofSure (lazyReg r)) (jmp0 o))
+        | g => pure g : CM FM (CGoalL LS))
+      match goal with
+      | CGoalL.pick _ _ => do
+          let o ← emit ⟨[], [], Termin.bom Option.none⟩
+          let nex2 ← wrapC K X (runLCk K X env sup q) (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← pastL env.cod nex2 p region
+          let nex1 ← wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          copyL nex1 nex2.laz
+      | CGoalL.next laz th => do
+          let (hed, tel, o) ← splitL ⟨laz, th⟩
+          let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
+          let nex2 ← wrapC K X (runLCk K X env sup q) (CGoalL.next tel nexh.th) region
+          let nex2 ← pastL env.cod nex2 p region
+          let nex1 ← wrapC K X (runLCk K X env sup p) (CGoalL.next nexh.laz nex2.th) region
+          copyL nex1 nex2.laz
+      | CGoalL.done => fun _ => Option.none
+  | _, Nomm.n0 ax, goal, _ =>
+      if ax = 0 then bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none)
+      else do
+        let nex ← simpleNextL goal
+        if ax = 1 then pure nex else
+        match fromL ax nex.laz with
+        | some laz => pure ⟨laz, nex.th⟩
+        | Option.none => fun _ => Option.none
+  | _, Nomm.n1 k, goal, _ =>
+      match goal with
+      | CGoalL.done => do
+          let r ← re
+          let o ← emit ⟨[], [Pole.imm k r], Termin.don r⟩
+          pure ⟨ofSure Sure.bunt, jmp0 o⟩
+      | CGoalL.pick z o =>
+          if k = A 0 then pure ⟨ofSure Sure.bunt, z⟩
+          else if k = A 1 then pure ⟨ofSure Sure.bunt, o⟩
+          else bombL Option.none
+      | CGoalL.next laz th => do
+          let o ← medeL th k laz
+          pure ⟨ofSure Sure.bunt, jmp0 o⟩
+  | sup, Nomm.n3 p, goal, region =>
+      match goal with
+      | CGoalL.next laz th =>
+          if noneEquivalentL laz then wrapC K X (runLCk K X env sup p) (CGoalL.next laz th) region else do
+            let a ← collapseLazyAtomL ⟨laz, th⟩
+            match a with
+            | Option.none => fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← forl r o
+                let r' ← re
+                let oc ← emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩
+                wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+      | CGoalL.pick z o => do
+          let r ← re
+          let oc ← emit ⟨[], [], Termin.clq r z o⟩
+          wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+      | CGoalL.done => do
+          let (o0, o1) ← doneBlocks
+          let r ← re
+          let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
+          wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+  | sup, Nomm.n4 p, goal, region =>
+      match goal with
+      | CGoalL.done => do
+          let pro ← re
+          let arg ← re
+          let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
+          wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+      | CGoalL.pick z o => do
+          let pro ← re
+          let arg ← re
+          let o' ← emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩
+          wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+      | CGoalL.next laz th => do
+          let a ← collapseLazyAtomL ⟨laz, th⟩
+          let (pro, th') ← (match a with
+            | some x => pure x
+            | Option.none => do
+                let r ← re
+                if th.args = [] then pure (r, th.there) else fun _ => Option.none : CM FM (Nat × Nat))
+          let arg ← re
+          let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
+          wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+  | sup, Nomm.n5 p q, goal, region => do
+      let rp ← re
+      let rq ← re
+      let o ← (match goal with
+        | CGoalL.pick z o => emit ⟨[], [], Termin.eqq rp rq z o⟩
+        | CGoalL.done => do
+            let (o0, o1) ← doneBlocks
+            emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩
+        | CGoalL.next laz th => do
+            let a ← collapseLazyAtomL ⟨laz, th⟩
+            match a with
+            | Option.none =>
+                if th.args = [] then emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩
+                else fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← forl r o
+                emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩ : CM FM Nat)
+      let nexq ← wrapC K X (runLCk K X env sup q) (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← pastL env.cod nexq p region
+      let nexp ← wrapC K X (runLCk K X env sup p) (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      copyL nexp nexq.laz
+  | sup, Nomm.n7 p q, goal, region => do
+      let nex ← wrapC K X (runLCk K X env (some p) q) goal region
+      wrapC K X (runLCk K X env sup p) nex.goal region
+  | sup, Nomm.n10 a v q, goal, region => do
+      let next ← simpleNextL goal
+      let (don, rec, o) ← intoL next a
+      let nexR ← pastL env.cod ⟨rec, jmp0 o⟩ v region
+      let nexDon ← wrapC K X (runLCk K X env sup v) (CGoalL.next don nexR.th) region
+      let nexDon ← pastL env.cod nexDon q region
+      let nexRec ← wrapC K X (runLCk K X env sup q) (CGoalL.next nexR.laz nexDon.th) region
+      copyL nexRec nexDon.laz
+  | sup, Nomm.n2 p q Option.none, goal, region =>
+      callL env (wrapC K X (runLCk K X env sup p)) (wrapC K X (runLCk K X env sup q)) p q Option.none sup goal region
+  | _, _, _, _ => fun _ => Option.none
+
+/-- The top run checked: same success as `runLC` iff every check passed. -/
+def checkIJ (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp.Gen FM) (nm : Nomm) : Bool :=
+  (wrapC K (fun _ => true) (runLCk K (fun _ => true) envR Option.none nm) goal [] g0).isSome ==
+    (runCG goal g0 nm).isSome
+
+/-- The same with the extra precondition `X` at every sub-run (a mutation:
+it must fail where some sub-run starts outside `X`). -/
+def checkIJX (X : Comp.Gen FM → Bool) (goal : CGoalL LS) (g0 : Comp.Gen FM) (nm : Nomm) : Bool :=
+  (wrapC [] X (runLCk [] X envR Option.none nm) goal [] g0).isSome == (runCG goal g0 nm).isSome
+
 def plainCX : List Nomm := enumCX.filter isPlain
 
 /-! ## The precondition at the four top states -/
@@ -145,12 +291,27 @@ def plainCX : List Nomm := enumCX.filter isPlain
 
 /-! ## Every sub-run of every run of `PlainN` meets the pair (about 45 s) -/
 
+def badIJ (K : List (Nat × List Nat)) (goal : CGoalL LS) (g0 : Comp.Gen FM) : Nat :=
+  (plainCX.filter fun nm => !checkIJ K goal g0 nm).length
+
 #guard plainCX.length == 2856
+#guard (badIJ [] CGoalL.done gen0, badIJ [] goalY gY, badIJ [] goalP gP, badIJ [] goalB gB) == (0, 0, 0, 0)
+#guard (badIJ [(1, [1])] goalY gY, badIJ [(1, [0])] goalB gB, badIJ [(1, [1]), (2, [0])] goalP gP) == (0, 0, 0)
 #guard (plainCX.filter fun nm => (runCG goalB gB nm).isSome).length == 2856
 
 /-! ## The wrapper bites at sub-runs: asking an empty `cond` at every sub-run
 fails on the 2,832 runs under the bond goal that read a proxy in an old
 block, and on 290 under `%done` (a sub-run after the `+kern` of a call). -/
+
+#guard ((plainCX.filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) goalB gB nm).length,
+  (plainCX.filter fun nm => !checkIJX (fun g => (condKeys g).isEmpty) CGoalL.done gen0 nm).length) == (2832, 290)
+
+/-! ## `labB` is not vacuous and needs its hypothesis: under the four goals
+496, 496, 344 and 1,056 top results have a node with two bonds or two forks;
+from a goal with two bonds at one label (`goalDup`, which meets `iB`), 832 of
+the 2,856 top results have two bonds at one label (the goal's, passed on).
+The stronger "all entry labels of the tree distinct" holds on every top
+result under `%done`, `%next` and the bond goal. -/
 
 def multiB : Nat → Lazy LS → Bool
   | 0, _ => false

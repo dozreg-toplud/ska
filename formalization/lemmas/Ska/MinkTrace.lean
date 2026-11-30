@@ -24,6 +24,9 @@ def Tone.app (t : Trace) : Tone → Tone
 @[simp] theorem Tone.app_one (t : Trace) (p : Noun) : (Tone.one p).app t = Tone.one p := rfl
 @[simp] theorem Tone.app_two (t tr : Trace) : (Tone.two tr).app t = Tone.two (tr ++ t) := rfl
 
+theorem Tone.app_app (t u : Trace) (x : Tone) : (x.app u).app t = x.app (u ++ t) := by
+  cases x <;> simp [Tone.app]
+
 theorem tbind_map_app (t : Trace) (x : Option Tone) (k : Noun → Option Tone) :
     tbind (x.map (Tone.app t)) (fun p => (k p).map (Tone.app t)) = (tbind x k).map (Tone.app t) := by
   match x with

@@ -177,5 +177,19 @@ theorem se_emit (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : Ge
           | _ => rfl
         · simp only [h1, if_false, Option.map_none]
 
+/-- **`hE` of `sd_tree`** for a soft map whose calls all have requirements `%none` / `%this`:
+`F g e` is `softEmitT` of the call the noun `e = [o s]` is. -/
+theorem se_emit_hE (ctx : Noun) (hc : CompIn ctx) (x : GenRest) (L : List (Nat × SoftCall))
+    (hL : tapList x.soft = L.map fun p => C (A p.1) (Compiler.SoftCall.toNoun p.2))
+    (hreq : ∀ p ∈ L, ReqTN p.2.req)
+    (F : Gen (TreapMap mugF) → Noun → Option (Gen (TreapMap mugF)))
+    (hF : ∀ g p, p ∈ L → F g (C (A p.1) (Compiler.SoftCall.toNoun p.2)) = (softEmitT p.2 g).map (·.2)) :
+    ∀ g e, e ∈ tapList x.soft → nock (compCore g x ctx) (seCall e) = (F g e).map (genNoun · x) := by
+  intro g e he
+  rw [hL] at he
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 he
+  rw [se_emit ctx hc g x p.1 p.2 (hreq p hp), hF g p hp]
+  cases softEmitT p.2 g <;> rfl
+
 end Compiler
 end Formalization

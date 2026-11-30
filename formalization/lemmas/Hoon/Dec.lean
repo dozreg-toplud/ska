@@ -56,10 +56,37 @@ theorem dec_loop (c : Noun) (n : Nat) : ∀ (k b : Nat), b + k + 1 = n →
   nock_open dec.battery
   simp only [nock_exec, Noun.atom.injEq, hne, ↓reduceIte, dec_loop c n (n - 1) 0 (by omega)]
 
+/-- `(dec 0)` crashes. -/
+theorem dec_gate_zero (c : Noun) : nock (C dec.battery (C (A 0) c)) dec.battery = none := by
+  nock_open dec.battery
+  simp only [nock_exec, ↓reduceIte]
+
 /-- The arm `dec` builds the gate, with a bunted sample. -/
 @[nock_exec] theorem dec_arm (c : Noun) : nock c dec.arm = some (C dec.battery (C (A 0) c)) := by
   nock_open dec.arm
   simp only [nock_exec]
+
+/-- `(dec n)` as a caller compiles it: pull the arm out of the context, replace
+the sample, and kick. -/
+theorem dec_call (c : Noun) (hc : DecIn c) (n : Nat) (h : 0 < n) :
+    nock (C (A n) c)
+        (C (A 8) (C (C (A 9) (C (A dec.axis) (C (A 0) (A 3))))
+          (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2))))))))
+      = some (A (n - 1)) := by
+  simp only [nock_exec, hc, dec_arm, dec_gate c n h]
+
+/-- The same statement about the relation of the Nock specification. -/
+theorem dec_gate_eval (c : Noun) (n : Nat) (h : 0 < n) :
+    Eval (C dec.battery (C (A n) c)) dec.battery (A (n - 1)) :=
+  eval_of_nock (dec_gate c n h)
+
+/-- No derivation of the specification evaluates `(dec 0)`. -/
+theorem dec_gate_zero_eval (c : Noun) (p : Noun) :
+    ¬ Eval (C dec.battery (C (A 0) c)) dec.battery p := by
+  intro h
+  have := nock_of_eval h
+  rw [dec_gate_zero] at this
+  cases this
 
 end Hoon
 end Formalization

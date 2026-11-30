@@ -100,11 +100,28 @@ theorem defUniq_of {bl : Map Blob} (hn : BlkNodup bl) (hx : Cross bl) : DefUniq 
 theorem parNodup_of {bl : Map Blob} (hn : BlkNodup bl) : ParNodup bl :=
   fun o b hb => (List.nodup_append.mp (hn o b hb)).1
 
+theorem parNodup_of_par1 {bl : Map Blob} (h : Par1 bl) : ParNodup bl := by
+  intro o b hb
+  have := h o b hb
+  match b.par, this with
+  | [], _ => exact List.nodup_nil
+  | [x], _ => simp
+  | _ :: _ :: _, h2 => simp at h2
+
+theorem passOK_of {bl : Map Blob} (h : ArgsAbove bl) : PassOK bl :=
+  fun o b j b2 hb hj hb2 r hr hp => Nat.lt_irrefl r (h j.there b2 o b j r r hb2 hb hj hr (Nat.le_refl _) hp)
+
 /-- Blocks that jump down reach only labels at or below their own. -/
 theorem rFrom_le {bl : Map Blob} (hd : JDown bl) {x z : Nat} (h : RFrom bl x z) : z ≤ x := by
   induction h with
   | refl => exact Nat.le_refl _
   | step hb hj _ ih => exact Nat.le_trans ih (Nat.le_of_lt (hd _ _ hb _ hj))
+
+theorem downPar_of_args {bl : Map Blob} (h : ArgsAbove bl) (hd : JDown bl) : DownPar bl :=
+  fun y b j hb hj r hr z bz hz hbz hp => Nat.lt_irrefl r (h z bz y b j r r hbz hb hj hr (rFrom_le hd hz) hp)
+
+/-- `JDown` gives a rank. -/
+theorem acyclic_of_jdown {bl : Map Blob} (h : JDown bl) : Acyclic bl := ⟨id, fun o b j hb hj => h o b hb j hj⟩
 
 /-! ## A new block -/
 
@@ -300,6 +317,18 @@ end Prepend
 
 /-! ## Liveness through the two steps -/
 
+/-- Liveness at a block whose jumps go below `L`, in a map that agrees with
+`bl` below `L`. -/
+theorem live_unfold {bl bl' : Map Blob} {k L : Nat} {b : Blob} (hk : HoonMap.get bl' k = some b)
+    (hd : DownBelow bl L) (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x)
+    (hj : ∀ j ∈ getJmps b.fin, j.there < L) {r : Nat} (h : Live bl' k r) :
+    BlockRF b r ∨ ∃ j ∈ getJmps b.fin, Live bl j.there r ∧ r ∉ blockDefs b := by
+  obtain ⟨b', hb', hr⟩ := live_iff.mp h
+  rw [hk] at hb'; cases hb'
+  rcases hr with hr | ⟨j, hjm, hl, hn⟩
+  · exact Or.inl hr
+  · exact Or.inr ⟨j, hjm, (live_frame hd he (hj j hjm)).mp hl, hn⟩
+
 theorem opsRF_mem {A : List Pole} {r : Nat} (h : OpsRF A r) : ∃ op ∈ A, r ∈ aliasReads op := by
   induction A with
   | nil => exact h.elim
@@ -307,6 +336,25 @@ theorem opsRF_mem {A : List Pole} {r : Nat} (h : OpsRF A r) : ∃ op ∈ A, r �
     rcases h with h | ⟨_, h⟩
     · exact ⟨op, List.mem_cons_self, h⟩
     · obtain ⟨q, hq, hr⟩ := ih h; exact ⟨q, List.mem_cons_of_mem _ hq, hr⟩
+
+/-- **Liveness at a block with ops in front**, when its jumps go below it. -/
+theorem live_prepend {bl : Map Blob} {o : Nat} {b : Blob} {A : List Pole} (hb : HoonMap.get bl o = some b)
+    (hd : DownBelow bl o) (hjb : ∀ j ∈ getJmps b.fin, j.there < o) {r : Nat}
+    (h : Live (HoonMap.put bl o (pre A b)) o r) :
+    (r ∉ b.par ∧ OpsRF A r) ∨ (r ∉ defsOf A ∧ Live bl o r) := by
+  have he : ∀ x, x < o → HoonMap.get (HoonMap.put bl o (pre A b)) x = HoonMap.get bl x :=
+    fun x hx => get_put_ne (Nat.ne_of_lt hx)
+  rcases live_unfold (b := pre A b) get_put_self hd he hjb h with ⟨hp, hr⟩ | ⟨j, hj, hl, hn⟩
+  · simp only [pre] at hp hr
+    rcases hr with hr | ⟨hn, hf⟩
+    · rcases opsRF_append.mp hr with hr | ⟨hnA, hr⟩
+      · exact Or.inl ⟨hp, hr⟩
+      · exact Or.inr ⟨hnA, Live.here hb ⟨hp, Or.inl hr⟩⟩
+    · rw [defsOf_append, List.mem_append, not_or] at hn
+      exact Or.inr ⟨hn.1, Live.here hb ⟨hp, Or.inr ⟨hn.2, hf⟩⟩⟩
+  · have hn' : r ∉ blockDefs b ∧ r ∉ defsOf A := ⟨fun e => hn (mem_blockDefs_pre.mpr (Or.inl e)),
+      fun e => hn (mem_blockDefs_pre.mpr (Or.inr e))⟩
+    exact Or.inr ⟨hn'.2, Live.next hb hj hl hn'.1⟩
 
 end Raw
 end SkaModel

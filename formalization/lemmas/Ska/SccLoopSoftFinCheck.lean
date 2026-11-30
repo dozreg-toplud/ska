@@ -33,6 +33,53 @@ def blockDump (r : DoneRec) : List Noun :=
   let key : Noun → Nat := fun n => match n with | Noun.cell (Noun.atom o) _ => o | _ => 0
   (r.zblocks.map nounOfStr).mergeSort fun a b => key a ≤ key b
 
+/-- The run and `+coerce-lazy` of `finishLFCS`, returning the soft map after it. -/
+def coerceSoft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd)
+    (less : Cape) : Option (FM SoftCall) :=
+  (runLCS (S := LS) (Map := FM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+    fun (nex, g1) =>
+    (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
+      (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) => g3.soft
+
+def finOf (r : DoneRec) (d : Dec) : Option (Straight FM) :=
+  finishLFCS (S := LS) (Map := FM) (sofOf r (envOf d.mem d.out)) (fun _ _ => true) tapFM d.nm d.ord
+    d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data))
+
+/-- **The straight of `(finish ~)`**: need, argument count and blocks. -/
+def finOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    match finOf r d with
+    | none => false
+    | some st => st.need.toNoun == nounOfStr r.zneed && st.nargs == r.znargs &&
+        blockList st.blocks == blockDump r
+
+/-- The soft map after `+coerce-lazy`. -/
+def csoftOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    match coerceSoft (sofOf r (envOf d.mem d.out)) (fun _ _ => true) d.nm d.ord d.cape with
+    | none => false
+    | some sm => softList sm == (r.csoft.map nounOfStr).mergeSort fun a b =>
+        (match a with | Noun.cell (Noun.atom o) _ => o | _ => 0) ≤
+        (match b with | Noun.cell (Noun.atom o) _ => o | _ => 0)
+
+/-- Without a soft call, `finishLFCS` is `finishLFC`. -/
+def sameOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    match finOf r d, finishLFC (S := LS) (Map := FM) (sofOf r (envOf d.mem d.out)) d.nm d.ord d.cape
+        (fun ned => bakeNeed ned (Sock.mk d.cape d.data)) with
+    | some a, some b => a.need == b.need && a.nargs == b.nargs && blockList a.blocks == blockList b.blocks
+    | _, _ => false
+
 -- every soft compile has 3 requirements after `+coerce-lazy`, all `%this` or `%none`
+#guard (recs.filter (! ·.nosoft)).all fun r => r.csoft.length == 1
+#guard recs.all csoftOk
+#guard recs.all finOk
+#guard (recs.filter (·.nosoft)).all sameOk
 
 end Formalization.SkaModel.SccLoop.SoftFinCheck

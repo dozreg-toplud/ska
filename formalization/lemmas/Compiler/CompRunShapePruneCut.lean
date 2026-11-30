@@ -32,5 +32,7 @@ def lprArm : Noun :=
 
 theorem lpr_at : slot? 13790 comp.door = some lprArm := by kernel_rfl
 
+theorem lpr_at' (y : Noun) : slot? 0x55de (C comp.door y) = some lprArm := by kernel_rfl
+
 end Compiler
 end Formalization

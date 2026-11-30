@@ -171,6 +171,15 @@ theorem trimLink (P : Opt.Passes (TreapMap mugF))
   rw [hP] at h
   exact ⟨noLti_trim h hl, by rw [trimBody_eq]; exact tr_gate bl topo rev bt h⟩
 
+/-- **`+optimize-once`** with the model's `+trim-trace-hints`: only `+alias`
+is a hypothesis. -/
+theorem oo_gate_trim (P : Opt.Passes (TreapMap mugF)) (hA : AliasLink P)
+    (hP : ∀ bl topo rev, P.trim bl topo rev = Opt.trimTraceHints bl topo rev) (fuel : Nat)
+    (s : Straight (TreapMap mugF)) (hl : NoLti s.blocks) (r : Bool × Straight (TreapMap mugF))
+    (h : Opt.optimizeOnce fuel P s = some r) :
+    nock (C ooBody (C s.toNoun optC)) ooBody = some (C (flag r.1) r.2.toNoun) :=
+  oo_gate P hA (trimLink P hP) fuel s hl r h
+
 /-- **`+optimize`** with the model's `+trim-trace-hints`: `+alias` and
 `+switch-chains` are the hypotheses. -/
 theorem opt_gate_trim (P : Opt.Passes (TreapMap mugF)) (hA : AliasLink P)

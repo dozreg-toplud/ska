@@ -274,7 +274,65 @@ theorem alias_onceB (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : 
     simp only [Option.some.injEq, Prod.mk.injEq] at hba2
     rw [← hl1, ← hl2, hba2.1]
 
+/-- **`+alias` keeps `FillFresh`**: the op before of a dead fill after is a
+definition that counts (were it a dead fill, the register would have none
+before, yet a definition that counts after is one before), so a definition
+that counts after is that same op, which is a dead fill after. -/
+theorem alias_fillFresh (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl)
+    (hT : TopoInvR bl topo rev) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) (hF : FillFresh bl) :
+    FillFresh gF.new := by
+  have hS : AliasSSAB bl := hD.2.1
+  have hGs := alias_targetsSub hT h
+  intro r o i _ hdf s hs
+  obtain ⟨b', hb', -, ⟨n, hn⟩, -, -⟩ := id hdf
+  obtain ⟨b, st0, rb, rf, hb, hrb, hbe, hrf, -⟩ := alias_blk hT h hb'
+  have hR : Reach bl o := aliasWalk_reach hT.1.1 hT.2 h o (by rw [hb']; rfl)
+  have hn' : rb.1[i]? = some (Pole.imm n r) := by rw [hbe] at hn; exact hn
+  obtain ⟨k, op, sta, outa, outb, st1, st', hk, hba, hl, hop, -, -⟩ := abody_split hrb hn'
+  have hd : aliasDst op = some r := by rw [← aliasDst_rename sta.old op, ← aop_rename hop]; rfl
+  -- the parameter case and the op case of `s`, as a definition that counts before
+  have hpar : ∀ o', LiveDef gF.new r (o', none) → LiveDef bl r (o', none) := by
+    intro o' hl
+    obtain ⟨hR', ⟨b2, hb2, hm⟩, -⟩ := hl
+    obtain ⟨b3, st3, rb3, rf3, hb3, -, hbe3, -, -⟩ := alias_blk hT h hb2
+    rw [hbe3] at hm
+    exact awi_par_live (reach_sub hGs hR') hb3 hm
+  have hop' : ∀ o' i', LiveDef gF.new r (o', some i') → ∃ k', LiveDef bl r (o', some k') := by
+    intro o' i' hl
+    obtain ⟨-, ⟨b2, -, hb2, -, -⟩, -⟩ := id hl
+    obtain ⟨b3, st3, rb3, rf3, hb3, hrb3, hbe3, hrf3, -⟩ := alias_blk hT h hb2
+    obtain ⟨k', -, -, -, -, hk'⟩ := alias_live_op hpick hD hT h hF hb2 hb3 hrb3 hbe3 hrf3 hl
+    exact ⟨k', hk'⟩
+  by_cases hdf0 : DeadFill bl r o k
+  · obtain ⟨o', _ | i'⟩ := s
+    · exact hF r o k hR hdf0 _ (hpar o' hs)
+    · obtain ⟨k', hk'⟩ := hop' o' i' hs
+      exact hF r o k hR hdf0 _ hk'
+  · have hl0 : LiveDef bl r (o, some k) := ⟨hR, ⟨b, op, hb, hk, hd⟩, fun i0 hi0 => by cases hi0; exact hdf0⟩
+    obtain ⟨o', _ | i'⟩ := s
+    · have := hS.1 r _ _ hl0 (hpar o' hs)
+      simp at this
+    · obtain ⟨k', hk'⟩ := hop' o' i' hs
+      have e := hS.1 r _ _ hl0 hk'
+      simp only [Prod.mk.injEq] at e
+      rw [← e.1] at hs
+      obtain ⟨k2, outa2, sta2, hba2, hl2, hk2⟩ := alias_live_op hpick hD hT h hF hb' hb hrb hbe hrf hs
+      have e2 := hS.1 r _ _ hl0 hk2
+      simp only [Prod.mk.injEq, Option.some.injEq, true_and] at e2
+      rw [← e2, hba] at hba2
+      simp only [Option.some.injEq, Prod.mk.injEq] at hba2
+      have hii : i' = i := by rw [← hl2, ← hl, hba2.1]
+      rw [hii] at hs
+      exact hs.2.2 i rfl hdf
+
 /-! ## What is left of the field -/
+
+/-- **`PassOK`, `DownPar`, `TrimBr` and `DefFirst` of the result**, the true
+part of `AliasRestSSAB`, under `DInvS`, `TopoInvR` and `hpick` alone. -/
+theorem alias_restB (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+    (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
+    PassOK gF.new ∧ DownPar gF.new ∧ (∃ K, TrimBr gF.new K) ∧ DefFirst gF.new :=
+  ⟨alias_passOK hpick hD hT h, alias_downPar hpick hD hT h, alias_trimBr hpick hD hT h, alias_defFirst hpick hD hT h⟩
 
 /-- **The conclusion of `AliasRestSSAB`** on inputs where no register with a
 dead fill in a reachable block has a definition that counts. -/
@@ -292,6 +350,28 @@ header). -/
 def AliasOnceB (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
   ∀ n (bl : Map Blob) topo rev (g : AGen Map), DInvS bl → TopoInvR bl topo rev →
     aliasWalk pick n bl topo (aliasInit rev) = some g → DefOnceB g.new
+
+theorem aliasRestSSAB_of_once {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    (H : AliasOnceB Map pick) : AliasRestSSAB Map pick := by
+  intro n bl topo rev g hD hT h
+  obtain ⟨h1, h2, h3, h4⟩ := alias_restB hpick hD hT h
+  exact ⟨h1, h2, h3, H n bl topo rev g hD hT h, h4⟩
+
+/-- **`+optimize` with the model of `+alias` keeps the code** on blocks with
+`DInvS`, given `hpick` and `AliasOnceB` (`DefOnceB` of the result of every
+call of the model). -/
+theorem optimize_keeps_aliasO {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
+    (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (H : AliasOnceB Map pick)
+    (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints) (hs : P.switch = switchChains sfuel)
+    {s s' : Straight Map} (hb : DInvS s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps_alias hpick (aliasRestSSAB_of_once hpick H) ha ht hs hb h
+
+/-- `optimize_keeps_aliasO` with the choice of the Hoon (`pickR`). -/
+theorem optimize_keeps_aliasO_pickR (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat} {P : Passes Map}
+    (H : AliasOnceB Map (Ana.pickR M)) (ha : P.alias = aliasM (Ana.pickR M)) (ht : P.trim = trimTraceHints)
+    (hs : P.switch = switchChains sfuel) {s s' : Straight Map} (hb : DInvS s.blocks)
+    (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps_aliasO (fun l hl => Ana.pickR_mem l hl) H ha ht hs hb h
 
 end Opt
 end SkaModel

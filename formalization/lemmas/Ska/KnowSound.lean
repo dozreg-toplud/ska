@@ -480,6 +480,8 @@ theorem safe_known (hc : CodeOK lib code) {P Q : Noun → Prop} {b : Noun} {p : 
   have := known_fits hkn (hk.2 x hx gul [] m y hm)
   subst this; exact hy
 
+theorem fits_dunno' (y : Noun) : Fits Anno.dunno.sock y := fits_dunno y
+
 theorem fits_litAnno {v y : Noun} (h : y = v) : Fits (litAnno v).sock y := h
 
 theorem wut_eq (d : Noun) : wut d = A (if isCellN d = true then 0 else 1) := by
@@ -1242,6 +1244,14 @@ theorem know_annot (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm 
   obtain ⟨rfl, rfl⟩ := e
   exact (knowGo_sound (stF := r.2) hc hdat hres hA ⟨s, A 1⟩ [] r hr (List.suffix_refl _) _
     (fun x hx => hx)).1
+
+/-- With a bake that implies the code requirement, the variant's nomm stands
+for the formula on every subject of the bake. -/
+theorem know_annot_of_implies (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm : Nomm}
+    (hA : Annot lib code (Fits c.less) c.fol nm) {s : Sock} {n' : Nomm} {sites : List Site}
+    (h : know fold nm s dat res = some (n', sites)) (hres : ResOK code' res sites)
+    (himp : ∀ x, Fits s x → Fits c.less x) : Annot lib code' (Fits s) c.fol n' :=
+  (know_annot hc hdat hA h hres).mono fun x hx => ⟨himp x hx, hx⟩
 
 /-- `DatOK` from the provenance invariant of the datums' products on their
 code requirements (what `MemoEntryOK.prov` and `ProdRel` give). -/

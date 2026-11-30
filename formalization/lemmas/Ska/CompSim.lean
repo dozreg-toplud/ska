@@ -340,6 +340,26 @@ theorem toneRel_pureTone {lib : Lib} {N : Needs} {ti tm : Trace} (htr : Forall2 
   | some p => exact ToneRel.zero p
   | none => exact ToneRel.two htr
 
+/-- **The simulation relation gives the contract.**  If the pure nomm `nm`
+stands for the bell's formula on the bell's sock (`hA`, with a code table
+`code` satisfying `CodeOK`, which a pure nomm never reads), and the code `c`
+satisfies `CompDone` for `nm`, then `c` satisfies both halves of the
+contract of the bell, against any needs `N`. -/
+theorem bellContract_of_compDone {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {b : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (Fits b.less) b.fol nm)
+    {mono : Bool} {c : Straight Map} (hc : CompDone lib c nm mono) (N : Needs) :
+    BellContract lib N b mono c := by
+  intro s hs args hargs
+  refine ⟨?_, ?_⟩
+  · intro σ Inv ν O n gul ti tm r _ _ _ hm st _ htr
+    have e := (mink_pure hok hp hA hs gul tm r).mp ⟨n, hm⟩
+    subst e
+    exact ⟨pureTone ti nm s, st, hc σ O st s args ti gul hargs, toneRel_pureTone htr nm s⟩
+  · intro σ Inv ν O gul ti tm _ _ _ st ton st' _ htr hrun
+    rw [hc σ O st s args ti gul hargs] at hrun
+    cases hrun
+    exact ⟨pureTone tm nm s, (mink_pure hok hp hA hs gul tm _).mpr rfl, toneRel_pureTone htr nm s⟩
+
 /-- The empty code table satisfies `CodeOK`. -/
 theorem codeOK_none (lib : Lib) : CodeOK lib (fun _ => none) := fun _ _ h => by cases h
 
@@ -401,6 +421,51 @@ def CompRel (lib : Lib) (c : Straight Map) (nm : Nomm) (g : Goal) (b : Blob) (nd
   ∀ (σ : Type) (O : Oracle σ) (st : σ) (s : Noun) (regs : Map (Option Noun)) (t : Trace) (gul : Noun),
     Holds nd regs s → GoalRel lib c keep O st regs t gul b g (pureEval nm s)
 
+/-- **`CompDone` from the relation at the entry block**: block `0` is `b`,
+the registers the interpreter enters with hold the subject as `nd` asks,
+and `b` satisfies the relation for `%done`. -/
+theorem compDone_of_compRel {lib : Lib} {c : Straight Map} {nm : Nomm} {b : Blob} {nd : RNeed}
+    {keep : Nat → Prop} {mono : Bool} (hb : HoonMap.get c.blocks 0 = some b)
+    (hhold : ∀ s args, (if mono then some [s] else split c.need s) = some args →
+      Holds nd (regsOf (Map := Map) args) s)
+    (hr : CompRel lib c nm Goal.done b nd keep) : CompDone lib c nm mono := by
+  intro σ O st s args t gul hargs
+  have := hr σ O st s (regsOf args) t gul (hhold s args hargs)
+  simp only [GoalRel] at this
+  simp only [execEntry, hb, Option.bind_some]
+  exact this
+
+theorem execBlob_don {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ}
+    {regs : Map (Option Noun)} {t : Trace} (r : Nat) :
+    execBlob lib O c gul st regs t ⟨[], [], Termin.don r⟩ [] =
+      (SkaModel.read r regs).bind fun v => some (Tone.zero v, st) := by
+  rw [execBlob]; simp
+
+theorem execBlob_bom {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ}
+    {regs : Map (Option Noun)} {t : Trace} (o : Option Nat) :
+    execBlob lib O c gul st regs t ⟨[], [], Termin.bom o⟩ [] = some (Tone.two t, st) := by
+  rw [execBlob]; simp
+
+/-- **`%done` from `%next`**, as `+comp` makes it for a cell of formulas: a
+fresh register `r`, a block `[%don r]`, and the goal `%next` that puts the
+product in `r` and goes on in that block. -/
+theorem compRel_done_of_next {lib : Lib} {c : Straight Map} {nm : Nomm} {b : Blob} {nd : RNeed}
+    {keep : Nat → Prop} {r k : Nat} (hk : HoonMap.get c.blocks k = some ⟨[], [], Termin.don r⟩)
+    (h : CompRel lib c nm (Goal.next (RNeed.this r) k) b nd keep) :
+    CompRel lib c nm Goal.done b nd keep := by
+  intro σ O st s regs t gul hs
+  have H := h σ O st s regs t gul hs
+  simp only [GoalRel]
+  revert H
+  cases pureEval nm s with
+  | none => intro H; exact H
+  | some p =>
+    intro ⟨regs', bk, hbk, hh, _, he⟩
+    rw [hk] at hbk; cases hbk
+    rw [he, execBlob_don]
+    simp only [Holds] at hh
+    simp [hh, toneOf]
+
 /-! ## Composition: `%7` through `%next`, `%6` through `%pick`
 
 `+comp` compiles `[7 p q]` for a goal by compiling `q` for the goal, then
@@ -416,11 +481,103 @@ def RNeed.Mem : RNeed → Nat → Prop
   | RNeed.pair p q, x => p.Mem x ∨ q.Mem x
   | RNeed.both r p q, x => x = r ∨ p.Mem x ∨ q.Mem x
 
+/-- Registers that agree on a need's registers hold what it holds. -/
+theorem Holds.agree : ∀ (nd : RNeed) {regs regs' : Map (Option Noun)} {n : Noun},
+    (∀ x, nd.Mem x → SkaModel.read x regs' = SkaModel.read x regs) → Holds nd regs n → Holds nd regs' n
+  | RNeed.none, _, _, _, _, h => h
+  | RNeed.this r, _, _, _, ha, h => by
+    simp only [Holds] at h ⊢; rw [ha r (by simp [RNeed.Mem])]; exact h
+  | RNeed.pair p q, _, _, Noun.cell a b, ha, h =>
+    ⟨Holds.agree p (fun x hx => ha x (Or.inl hx)) h.1, Holds.agree q (fun x hx => ha x (Or.inr hx)) h.2⟩
+  | RNeed.pair _ _, _, _, Noun.atom _, _, h => by simp [Holds] at h
+  | RNeed.both r p q, _, _, Noun.cell a b, ha, h =>
+    ⟨by rw [ha r (Or.inl rfl)]; exact h.1, Holds.agree p (fun x hx => ha x (Or.inr (Or.inl hx))) h.2.1,
+      Holds.agree q (fun x hx => ha x (Or.inr (Or.inr hx))) h.2.2⟩
+  | RNeed.both _ _ _, _, _, Noun.atom _, _, h => by simp [Holds] at h
+
 section
 variable {lib : Lib} {c : Straight Map} {K : Nat → Prop} {σ : Type} {O : Oracle σ} {st : σ}
   {t : Trace} {gul : Noun}
 
+/-- A block that crashes does what every goal asks where there is no value. -/
+theorem goalRel_crash {regs : Map (Option Noun)} {b : Blob} (g : Goal)
+    (h : execBlob lib O c gul st regs t b [] = some (Tone.two t, st)) :
+    GoalRel lib c K O st regs t gul b g none := by
+  cases g <;> simp only [GoalRel, toneOf] <;> exact h
+
+/-- What a block does for a goal, a block that runs as it does does too. -/
+theorem GoalRel.transfer {regs regs' : Map (Option Noun)} {b b' : Blob} {g : Goal} {v : Option Noun}
+    (he : execBlob lib O c gul st regs t b [] = execBlob lib O c gul st regs' t b' [])
+    (hk : ∀ r, K r → SkaModel.read r regs' = SkaModel.read r regs)
+    (h : GoalRel lib c K O st regs' t gul b' g v) : GoalRel lib c K O st regs t gul b g v := by
+  cases g with
+  | done => simp only [GoalRel] at h ⊢; rw [he]; exact h
+  | next nd k =>
+    cases v with
+    | none => simp only [GoalRel] at h ⊢; rw [he]; exact h
+    | some p =>
+      obtain ⟨r2, bk, hbk, hh, hk2, he2⟩ := h
+      exact ⟨r2, bk, hbk, hh, fun r hr => (hk2 r hr).trans (hk r hr), he.trans he2⟩
+  | pick z o =>
+    rcases v with _ | ⟨⟨_ | _ | k⟩ | ⟨a, b⟩⟩
+    · simp only [GoalRel] at h ⊢; rw [he]; exact h
+    · obtain ⟨r2, bk, hbk, hk2, he2⟩ := h
+      exact ⟨r2, bk, hbk, fun r hr => (hk2 r hr).trans (hk r hr), he.trans he2⟩
+    · obtain ⟨r2, bk, hbk, hk2, he2⟩ := h
+      exact ⟨r2, bk, hbk, fun r hr => (hk2 r hr).trans (hk r hr), he.trans he2⟩
+    · simp only [GoalRel] at h ⊢; rw [he]; exact h
+    · simp only [GoalRel] at h ⊢; rw [he]; exact h
+
 end
+
+/-- **`[7 p q]`**: `p` for the goal `%next` into the need and block of `q`,
+`q` for the goal. -/
+theorem compRel_n7 {lib : Lib} {c : Straight Map} {p q : Nomm} {g : Goal} {bp bq : Blob}
+    {nd ndq : RNeed} {K Kp : Nat → Prop} {kq : Nat} (hkq : HoonMap.get c.blocks kq = some bq)
+    (hp : CompRel lib c p (Goal.next ndq kq) bp nd Kp) (hq : CompRel lib c q g bq ndq K)
+    (hK : ∀ r, K r → Kp r) : CompRel lib c (Nomm.n7 p q) g bp nd K := by
+  intro σ O st s regs t gul hs
+  have Hp := hp σ O st s regs t gul hs
+  simp only [pureEval]
+  cases e : pureEval p s with
+  | none =>
+    rw [e] at Hp
+    exact goalRel_crash g Hp
+  | some s' =>
+    rw [e] at Hp
+    obtain ⟨regs', bk, hbk, hh, hk, he⟩ := Hp
+    rw [hkq] at hbk; cases hbk
+    exact GoalRel.transfer he (fun r hr => hk r (hK r hr)) (hq σ O st s' regs' t gul hh)
+
+/-- **`[6 p q r]`**: `p` for the goal `%pick` into the blocks of `q` and
+`r`, both for the goal, with the subject's registers kept by `p`. -/
+theorem compRel_n6 {lib : Lib} {c : Straight Map} {p q r : Nomm} {g : Goal} {bp bq br : Blob}
+    {nd : RNeed} {K Kp : Nat → Prop} {kq kr : Nat} (hkq : HoonMap.get c.blocks kq = some bq)
+    (hkr : HoonMap.get c.blocks kr = some br)
+    (hp : CompRel lib c p (Goal.pick kq kr) bp nd Kp) (hq : CompRel lib c q g bq nd K)
+    (hr : CompRel lib c r g br nd K) (hK : ∀ x, K x → Kp x) (hnd : ∀ x, nd.Mem x → Kp x) :
+    CompRel lib c (Nomm.n6 p q r) g bp nd K := by
+  intro σ O st s regs t gul hs
+  have Hp := hp σ O st s regs t gul hs
+  simp only [pureEval]
+  cases e : pureEval p s with
+  | none =>
+    rw [e] at Hp
+    exact goalRel_crash g Hp
+  | some v =>
+    rw [e] at Hp
+    simp only [Option.bind_some]
+    rcases v with ⟨_ | _ | k⟩ | ⟨a, b⟩
+    · obtain ⟨regs', bz, hbz, hk, he⟩ := Hp
+      rw [hkq] at hbz; cases hbz
+      exact GoalRel.transfer he (fun x hx => hk x (hK x hx))
+        (hq σ O st s regs' t gul (Holds.agree nd (fun x hx => hk x (hnd x hx)) hs))
+    · obtain ⟨regs', bo, hbo, hk, he⟩ := Hp
+      rw [hkr] at hbo; cases hbo
+      exact GoalRel.transfer he (fun x hx => hk x (hK x hx))
+        (hr σ O st s regs' t gul (Holds.agree nd (fun x hx => hk x (hnd x hx)) hs))
+    · simp only [GoalRel] at Hp; exact goalRel_crash g Hp
+    · simp only [GoalRel] at Hp; exact goalRel_crash g Hp
 
 /-! ## The leaves of `+comp` with the goal `%done`
 
@@ -428,6 +585,73 @@ From the cases `[%0 *]` and `[%1 *]` of `run`: `[%1 k]` emits a block
 `(emit ~ ~[imm+[k r]] don+r)` with a fresh register `r` and needs nothing of
 the subject; `[%0 1]` is `simple-next`, a block `[%don r]` with the need
 `this+r`; `[%0 0]` is `bomb`, a block `[%bom ~]` that needs nothing. -/
+
+theorem compRel_const (lib : Lib) (c : Straight Map) (k : Noun) (r : Nat) (nd : RNeed)
+    (keep : Nat → Prop) :
+    CompRel lib c (Nomm.n1 k) Goal.done ⟨[], [Pole.imm k r], Termin.don r⟩ nd keep := by
+  intro σ O st s regs t gul _
+  simp only [GoalRel, pureEval, toneOf]
+  rw [execBlob_body]
+  simp only [execPole_imm, Option.bind_some]
+  rw [execBlob_don]
+  simp [store, SkaModel.read, HoonMap.get_put]
+
+theorem compRel_slot1 (lib : Lib) (c : Straight Map) (r : Nat) (keep : Nat → Prop) :
+    CompRel lib c (Nomm.n0 1) Goal.done ⟨[], [], Termin.don r⟩ (RNeed.this r) keep := by
+  intro σ O st s regs t gul hs
+  simp only [Holds] at hs
+  simp only [GoalRel, pureEval, slot?_one, toneOf]
+  rw [execBlob_don, hs]; rfl
+
+theorem compRel_bomb (lib : Lib) (c : Straight Map) (nd : RNeed) (keep : Nat → Prop) :
+    CompRel lib c (Nomm.n0 0) Goal.done ⟨[], [], Termin.bom none⟩ nd keep := by
+  intro σ O st s regs t gul _
+  simp only [GoalRel]
+  rw [execBlob_bom]
+  have : slot? 0 s = none := slot?_zero s
+  simp [pureEval, this, toneOf]
+
+/-- A function of one block that needs nothing of its subject. -/
+def noArgBlock (b : Blob) : Straight Map := ⟨NeedOrd.none, 0, HoonMap.put HoonMap.empty 0 b⟩
+
+theorem holds_none (s : Noun) (args : List Noun) : Holds (Map := Map) RNeed.none (regsOf args) s :=
+  trivial
+
+/-- **The code of `[1 k]`**: as a function by need, or by subject, the
+block that `+comp` emits satisfies the contract of every bell whose formula
+is `[1 k]`. -/
+theorem const_contract (lib : Lib) (N : Needs) (k : Noun) (r : Nat) (b : Bell) (hf : b.fol = quote k)
+    (mono : Bool) :
+    BellContract lib N b mono (noArgBlock (Map := Map) ⟨[], [Pole.imm k r], Termin.don r⟩) := by
+  refine bellContract_of_compDone (codeOK_none lib) (nm := Nomm.n1 k) rfl
+    (by rw [hf]; exact Annot.n1) ?_ N
+  exact compDone_of_compRel (nd := RNeed.none) (keep := fun _ => False)
+    (by simp [noArgBlock, HoonMap.get_put]) (fun s args _ => holds_none s args)
+    (compRel_const lib _ k r RNeed.none _)
+
+/-- **The code of `[0 1]`**: the block `[%don 0]` with the whole subject in
+register `0` satisfies the contract of every bell whose formula is `[0 1]`. -/
+theorem slot1_contract (lib : Lib) (N : Needs) (b : Bell) (hf : b.fol = slot 1) (mono : Bool) :
+    BellContract lib N b mono (oneBlock (Map := Map) ⟨[], [], Termin.don 0⟩) := by
+  refine bellContract_of_compDone (codeOK_none lib) (nm := Nomm.n0 1) rfl
+    (by rw [hf]; exact Annot.n0) ?_ N
+  refine compDone_of_compRel (nd := RNeed.this 0) (keep := fun _ => False)
+    (by simp [oneBlock, HoonMap.get_put]) ?_ (compRel_slot1 lib _ 0 _)
+  intro s args h
+  have e : args = [s] := by
+    cases mono <;> simp [oneBlock, split] at h <;> exact h.symm
+  subst e
+  simp [Holds, regsOf, regsFrom, SkaModel.read, HoonMap.get_put]
+
+/-- **The code of `[0 0]`**: the block `[%bom ~]` satisfies the contract of
+every bell whose formula is `[0 0]`. -/
+theorem bomb_contract (lib : Lib) (N : Needs) (b : Bell) (hf : b.fol = slot 0) (mono : Bool) :
+    BellContract lib N b mono (noArgBlock (Map := Map) ⟨[], [], Termin.bom none⟩) := by
+  refine bellContract_of_compDone (codeOK_none lib) (nm := Nomm.n0 0) rfl
+    (by rw [hf]; exact Annot.n0) ?_ N
+  exact compDone_of_compRel (nd := RNeed.none) (keep := fun _ => False)
+    (by simp [noArgBlock, HoonMap.get_put]) (fun s args _ => holds_none s args)
+    (compRel_bomb lib _ RNeed.none _)
 
 
 end

@@ -256,6 +256,9 @@ theorem aedit_sound {axis : Nat} {v a : Ab} {r x out : Noun} (hx : a.Gam S x) (h
   | none => rw [e] at he; cases he
   | some p => rw [e] at he; exact aeditPath_sound p hx hv he
 
+theorem mem_unk {k : Nat} {a : Ab} {f : Noun} (h : absNock (k + 1) a f = [.unk]) :
+    ∃ r ∈ absNock (k + 1) a f, r.Gam S x := ⟨.unk, by rw [h]; simp, trivial⟩
+
 /-- **Soundness.**  What Nock computes from a subject of shape `a`, one of the
 shapes of `absNock` describes. -/
 theorem absNock_sound {s f x : Noun} (h : Eval s f x) :

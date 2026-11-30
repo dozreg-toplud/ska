@@ -71,6 +71,47 @@ theorem gas_gate {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn
   nock_open by.gas.battery
   simp only [nock_exec, gas_loop ctx hc l a out h]
 
+/-- The value of the last pair of the list with key `k`. -/
+def lastVal (k : Noun) : List (Noun × Noun) → Option Noun
+  | [] => none
+  | (k', v) :: rest =>
+    match lastVal k rest with
+    | some w => some w
+    | none => if k' = k then some v else none
+
+theorem gasF_spec {mug : Noun → Nat} : ∀ (l : List (Noun × Noun)) (a : Noun), IsMap mug a →
+    ∃ out, gasF mug a l = some out ∧ IsMap mug out ∧
+      ∀ k v, Get out k v ↔ lastVal k l = some v ∨ (lastVal k l = none ∧ Get a k v) := by
+  intro l
+  induction l with
+  | nil => intro a h; exact ⟨a, rfl, h, fun k v => by simp [lastVal]⟩
+  | cons x rest ih =>
+    intro a h
+    obtain ⟨k0, v0⟩ := x
+    obtain ⟨a', hp, hm', hg'⟩ := putF_spec mug a k0 v0 h
+    obtain ⟨out, ho, hm, hg⟩ := ih a' hm'
+    refine ⟨out, by simp [gasF, hp, ho], hm, fun k v => ?_⟩
+    rw [hg, hg']
+    simp only [lastVal]
+    cases hl : lastVal k rest with
+    | some w => simp
+    | none =>
+      by_cases e : k0 = k
+      · subst e; simp [eq_comm]
+      · simp [e, Ne.symm e]
+
+/-- `+gas:by` on a map: the result is a map, and each key holds its last value
+in the list, or its old value if the list does not mention it. -/
+theorem gas_by {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn mug ctx)
+    (a : Noun) (l : List (Noun × Noun)) (h : IsMap mug a) :
+    ∃ out,
+      Eval (C by.gas.battery (C (listN (l.map pairNoun)) (C by.battery (C a ctx))))
+        by.gas.battery out ∧
+      IsMap mug out ∧
+      ∀ k v, Get out k v ↔ lastVal k l = some v ∨ (lastVal k l = none ∧ Get a k v) := by
+  obtain ⟨out, hg, hm, hget⟩ := gasF_spec l a h
+  exact ⟨out, eval_of_nock (gas_gate ctx hc l a out hg), hm, hget⟩
+
 end Hoon
 end Formalization
 

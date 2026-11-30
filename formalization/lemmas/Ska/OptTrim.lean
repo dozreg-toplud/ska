@@ -178,6 +178,14 @@ def trimRun [MapKeys Map] (bl : Map Blob) (uns : Uns) (opened : List TKey) : Map
 def trimTraceHints [MapKeys Map] (bl : Map Blob) (topo : List Nat) (rev : Map (List Nat)) : Option (Map Blob) :=
   (trimWalk bl rev topo HoonMap.empty fun _ => false).map fun uns => trimRun bl uns (trimOpened bl)
 
+/-- **The preservation statement of `+trim-trace-hints`** without a
+bracketing: `Keeps`, on a `topo` with `TopoOK` and its `+rev-cfg`.  False of
+any walk of this shape on code that is not bracketed (the header); the
+statement to prove is `TrimKeepsBr`. -/
+def TrimKeeps [MapKeys Map] : Prop :=
+  ∀ (c : Straight Map) topo bl', TopoOK c.blocks topo →
+    trimTraceHints c.blocks topo (revCfg c.blocks topo) = some bl' → Keeps c (withBlocks c bl')
+
 /-! ## Bracketed trace hints -/
 
 /-- The action of an op on the stack of the frames this function pushed,
@@ -213,6 +221,13 @@ jump target. -/
 def TrimBr (bl : Map Blob) (K : Nat → List (Option TKey)) : Prop :=
   K 0 = [] ∧ ∀ o b, Reach bl o → HoonMap.get bl o = some b →
     ∃ g, brBody (K o) b.body = some g ∧ ∀ j ∈ getJmps b.fin, K j.there = g
+
+/-- The preservation statement of `+trim-trace-hints` under `TrimBr`
+(proved: `trimKeepsBr`, `OptTrimSim.lean`; `TrimKeeps` without a bracketing
+is false, see the header). -/
+def TrimKeepsBr [MapKeys Map] : Prop :=
+  ∀ (c : Straight Map) topo bl' K, TopoOK c.blocks topo → TrimBr c.blocks K →
+    trimTraceHints c.blocks topo (revCfg c.blocks topo) = some bl' → Keeps c (withBlocks c bl')
 
 /-- The frames of key `k` on a stack. -/
 def frameCount (k : TKey) : List (Option TKey) → Nat

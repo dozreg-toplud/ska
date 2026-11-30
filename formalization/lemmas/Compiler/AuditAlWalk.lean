@@ -16,4 +16,5 @@ open Formalization Compiler
 #print axioms al_body_link
 #print axioms al_link_of
 #print axioms al_link
+#print axioms opt_gate_alias_of
 #print axioms opt_gate_alias

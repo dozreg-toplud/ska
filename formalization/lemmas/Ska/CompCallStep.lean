@@ -213,6 +213,24 @@ end
 section
 variable {S : Type} [HoonSet S]
 
+/-- **The run relation of a nomm with calls, indexed by `+mink`'s fuel**
+(stated, the replacement of `SemC`): as `SemC`, but the hypothesis on the
+nomm is that it stands for the formula `f` on the subjects of `P`
+(`Annot`), `s` is one of them, and `+mink` returns `r` on `[s f]` with fuel
+`n`, the bound of `OracleFwd`; a direct call inside then runs its callee's
+formula with less fuel (`callStep_fwd`, `tailStep_fwd`). -/
+def SemCM (lib : Lib) (env : CallEnv) (N : Needs) (code : Bell → Option Nomm) (P : Noun → Prop) (f : Noun)
+    (nm : Nomm) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) : Prop :=
+  CalleeNeeds env N → CodeOK lib code → Annot lib code P f nm →
+  ∀ (c : Straight Map) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat) (gul : Noun)
+    (ti tm : Trace) (s s0 : Noun) (r : Tone) (cf : Map (Nat × List Nat)) (ned : Need),
+    (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
+    P s → minkF lib gul n tm s f = some r →
+    (∀ st, AgreeU lib O c gul st ti cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    ∀ st, Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
+    ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    GoalSemCM lib O c gul Inv ν (fun x => x < g0.re ∨ NMem ned x) st regs ti tm nex.th goal r
+
 end
 
 end Comp

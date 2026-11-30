@@ -511,6 +511,60 @@ theorem passLoop_returns_g (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
 
 /-! ## 5. `FinIdentsG` from the push tree -/
 
+/-- **`FinIdentsG` from a push tree**: if every identity of the graph at
+every pass of the chain was in the graph at a base state `stb` or is reached
+from `root` by `P`-steps, `P` branches finitely and has no infinite path from
+`root`, the identities of the graph lie in one finite list (the keys of the
+graph of `stb`, then what `root` reaches). -/
+theorem finIdentsG_of_tree (stb : SkaState M R) (f : Nat → Nat × SkaState M R) (P : Ident → Ident → Prop)
+    (root : Ident) (hfb : FinBranch P) (hreach : ∀ k i, GIn (f k).2 i → GIn stb i ∨ PReach P root i)
+    (hpath : ¬ ∃ p : Nat → Ident, p 0 = root ∧ ∀ n, P (p n) (p (n + 1))) : FinIdentsG f := by
+  by_cases hc : Covered P root
+  · obtain ⟨I, hI⟩ := hc
+    refine ⟨(Treap.tap stb.g).map (·.1) ++ I, fun k i hi => ?_⟩
+    rcases hreach k i hi with h | h
+    · apply List.mem_append_left
+      cases e : Treap.get stb.g i with
+      | none => exact absurd e h
+      | some d => exact List.mem_map.mpr ⟨(i, d), (Treap.mem_tap _ _ _).mpr e, rfl⟩
+    · exact List.mem_append_right _ (hI i h)
+  · exact absurd (konig P hfb root hc) hpath
+
+/-- **`FinIdentsG` from Kruskal**: `finIdents_of_kruskal` for the identities
+of the graph, over the same ingredients (a push relation `P` that branches
+finitely, formulas among finitely many, the `%he` guard past some point of a
+path, `KruskalBT`), with every identity of the graph in the graph of `stb` or
+reached from `root`. -/
+theorem finIdentsG_of_kruskal {L : Type} (hK : KruskalBT) (ls : List L) (hls : ∀ a : L, a ∈ ls)
+    (stb : SkaState M R) (f : Nat → Nat × SkaState M R) (P : Ident → Ident → Prop) (root : Ident)
+    (sub : Ident → BT L) (hfb : FinBranch P)
+    (hreach : ∀ k i, GIn (f k).2 i → GIn stb i ∨ PReach P root i)
+    (hforms : ∃ Fs : List Nock.Noun, ∀ x, PReach P root x → x.2 ∈ Fs)
+    (hguard : ∀ p : Nat → Ident, p 0 = root → (∀ n, P (p n) (p (n + 1))) →
+      ∃ N, ∀ i j, N ≤ i → i < j → (p i).2 = (p j).2 → ¬ BTEmb (sub (p i)) (sub (p j))) :
+    FinIdentsG f :=
+  finIdentsG_of_tree stb f P root hfb hreach
+    (noPath_of_kruskal hK ls hls P (fun x => x.2) sub root hforms hguard)
+
+/-- **The pass loop of one component returns from `KruskalBT`**, `RunHalts`
+and a push tree: a relation `P` that branches finitely (`FinBranch`), whose
+formulas from `root` are among finitely many and obey the `%he` guard of
+`+recursive-call` past some point of each path, and that reaches from `root`
+every identity that enters the graph in the passes from `x`. -/
+theorem passLoop_returns_k {L : Type} (hK : KruskalBT) (ls : List L) (hls : ∀ a : L, a ∈ ls)
+    (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
+    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF) (id : Ident) (index : Nat)
+    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2)
+    (P : Ident → Ident → Prop) (root : Ident) (sub : Ident → BT L) (hfb : FinBranch P)
+    (hreach : ∀ y i, PassReachQ env memoF id index x y → GIn y.2 i → GIn x.2 i ∨ PReach P root i)
+    (hforms : ∃ Fs : List Nock.Noun, ∀ x, PReach P root x → x.2 ∈ Fs)
+    (hguard : ∀ p : Nat → Ident, p 0 = root → (∀ n, P (p n) (p (n + 1))) →
+      ∃ N, ∀ i j, N ≤ i → i < j → (p i).2 = (p j).2 → ¬ BTEmb (sub (p i)) (sub (p j))) :
+    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
+  passLoop_returns_g env hmF hmT hmN hmI hrun id index rest x hc fun f hf =>
+    finIdentsG_of_kruskal hK ls hls x.2 f P root sub hfb (fun k i hi => hreach (f k) i (hf k).1 hi)
+      hforms hguard
+
 end Ana
 end SkaModel
 end Formalization

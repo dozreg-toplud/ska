@@ -1,6 +1,4 @@
-import lemmas.Ska.RawInvCLTopU
-import lemmas.Ska.RawInvCLSplitSpec
-import lemmas.Ska.RawInvCLIntoSpec
+import lemmas.Ska.RawInvCLSABase
 
 /-!
 # Distinct sure needs through `+split` and `+into` (for track G's `KIMid`)
@@ -289,6 +287,38 @@ end
 
 /-! ## The clauses of `KIMid` -/
 
+/-- **`+split` keeps distinct sure needs below `re`** (`KIMid.split`). -/
+theorem kim_split : ∀ (nex : NextL S) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S × Nat),
+    kimLz (kimDN g.re) nex.laz → splitL nex g = some (x, g') →
+    kimLz (kimDN g'.re) x.1 ∧ kimLz (kimDN g'.re) x.2.1 := by
+  intro nex g g' x hl h
+  unfold splitL at h
+  obtain ⟨o, ge, he, h⟩ := bind_some h
+  rw [emit_apply] at he
+  simp only [Option.some.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl⟩ := he
+  obtain ⟨⟨hh, tt⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq] at h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+  obtain ⟨-, H, T⟩ := kim_splitLoop nex.laz g.bo (g.emitted _) _ _ hl h2
+  exact ⟨H, T⟩
+
+/-- **`+into` keeps distinct sure needs below `re`** (`KIMid.into`). -/
+theorem kim_into : ∀ (nex : NextL S) (axe : Nat) (g g' : Comp.Gen Map) (x : Lazy S × Lazy S × Nat),
+    kimLz (kimDN g.re) nex.laz → intoL nex axe g = some (x, g') →
+    kimLz (kimDN g'.re) x.1 ∧ kimLz (kimDN g'.re) x.2.1 := by
+  intro nex axe g g' x hl h
+  unfold intoL at h
+  obtain ⟨o, ge, he, h⟩ := bind_some h
+  rw [emit_apply] at he
+  simp only [Option.some.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl⟩ := he
+  obtain ⟨⟨dd, rr⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq] at h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+  obtain ⟨-, H, T⟩ := kim_intoLoopL axe nex.laz g.bo (g.emitted _) _ _ hl h2
+  exact ⟨H, T⟩
+
 
 /-! ## From the entries, and the clause `run` under `IL` -/
 
@@ -328,6 +358,33 @@ theorem kim_ofB {Q : Sure S → Prop} : ∀ (b : List (Nat × Lazy S)), (∀ e �
     · exact hl
     · exact hr e he
 end
+
+/-- **The goal part of `IL` gives `kimLz (kimDN re)` of the goal's lazy.** -/
+theorem kim_of_goalL {laz : Lazy S} {th : Jmp} {g : Comp.Gen Map} (h : GoalL g (CGoalL.next laz th)) :
+    kimLz (kimDN g.re) laz := by
+  obtain ⟨-, -, hent⟩ := h
+  have hr := hent _ List.mem_cons_self
+  exact kim_ofE laz ⟨hr.2.1, fun r hm => (hr.2.2 r hm).1⟩ (fun e he =>
+    have he' := hent e (List.mem_cons_of_mem _ he)
+    ⟨he'.2.1, fun r hm => (he'.2.2 r hm).1⟩)
+
+/-- **The clause `run` on `PlainN` from the precondition of the liveness
+induction** (`IL` and `LG` of the goal; at the top, `il_gen0` and `trivial`):
+the result's lazy has distinct sure needs below `re`.  From `liveRun_plain`
+(the `JL` half). -/
+theorem kim_run_plainIL (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm)
+    (K : Nat → Nat → Prop) (goal : CGoalL S) (region : List Nat) (g g' : Comp.Gen Map) (x : NextL S),
+    IL K goal g → LG goal g → runLC env sup nm goal region g = some (x, g') → kimLz (kimDN g'.re) x.laz :=
+  fun nm hp sup K goal region g g' x hI hL h =>
+    kim_of_goalL ((liveRun_plain env nm hp sup K goal region g g' x hI hL h).1.goal : GoalL g' x.goal)
+
+/-- The same at `runLCM env true` (`PlainN` has no direct call). -/
+theorem kim_runM_plainIL (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm)
+    (K : Nat → Nat → Prop) (goal : CGoalL S) (region : List Nat) (g g' : Comp.Gen Map) (x : NextL S),
+    IL K goal g → LG goal g → runLCM env true sup nm goal region g = some (x, g') → kimLz (kimDN g'.re) x.laz :=
+  fun nm hp sup K goal region g g' x hI hL h => by
+    rw [runLCM_true env (plainN_noDirect nm hp) sup goal region] at h
+    exact kim_run_plainIL env nm hp sup K goal region g g' x hI hL h
 
 end Raw
 end SkaModel

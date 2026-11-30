@@ -91,6 +91,9 @@ def optLoop (fuel : Nat) (P : Passes Map) : Nat → Straight Map → Option (Str
 def optimizeF (fuel : Nat) (P : Passes Map) (s : Straight Map) : Option (Straight Map) :=
   (optLoop fuel P fuel s).bind fun s' => (P.switch s'.blocks).map (withBlocks s')
 
+/-- **Termination of `+optimize`**, as a hypothesis: some fuel suffices. -/
+def OptHalts (P : Passes Map) (s : Straight Map) : Prop := ∃ fuel, (optimizeF fuel P s).isSome
+
 /-- A pass on blocks keeps every function with those blocks. -/
 def KeepsB (bl bl' : Map Blob) : Prop := ∀ c : Straight Map, c.blocks = bl → Keeps c (withBlocks c bl')
 
@@ -121,6 +124,9 @@ structure DriverHyp (fuel : Nat) (P : Passes Map) (BInv : Map Blob → Prop)
 
 theorem KeepsB.trans {bl bl1 bl2 : Map Blob} (h1 : KeepsB bl bl1) (h2 : KeepsB bl1 bl2) : KeepsB bl bl2 :=
   fun c hc => keeps_trans (h1 c hc) (h2 (withBlocks c bl1) rfl)
+
+theorem KeepsB.refl (bl : Map Blob) : KeepsB bl bl := by
+  intro c hc; subst hc; exact keeps_refl c
 
 variable {fuel : Nat} {P : Passes Map} {BInv : Map Blob → Prop}
   {TInv : Map Blob → List Nat → Map (List Nat) → Prop}

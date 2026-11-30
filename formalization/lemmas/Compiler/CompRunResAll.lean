@@ -488,5 +488,9 @@ theorem res_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
   | Nomm.n12 _ _, h, _, _ => by simp [PlainOk] at h
   | Nomm.mean _ _ _ _ _, h, _, _ => by simp [PlainOk] at h
 
+/-- **`RunResL` holds.** -/
+theorem runResL : RunResL := fun env n hn msup goal region g g' nex hi h =>
+  res_all env n hn msup region goal g g' nex hi h
+
 end Compiler
 end Formalization

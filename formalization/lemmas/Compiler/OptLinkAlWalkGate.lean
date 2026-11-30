@@ -75,6 +75,15 @@ theorem al_link_of (P : Opt.Passes (TreapMap mugF)) (hP : P.alias = Opt.aliasM (
   rw [hP] at h
   exact ⟨noLti_of_opt (Opt.aliasM_noLti (noLti_opt hl) h), al_gate h9 h12 h13 nargs bl hl rev topo ra h⟩
 
+/-- **`+optimize`** linked with `AliasLink` discharged by `al_link`. -/
+theorem opt_gate_alias_of (P : Opt.Passes (TreapMap mugF)) (hP : P.alias = Opt.aliasM (Ana.pickR FinMap))
+    (h9 : AlStartLink) (h12 : AlParsLink) (h13 : AlBodyLink)
+    (hPt : ∀ bl topo rev, P.trim bl topo rev = Opt.trimTraceHints bl topo rev) (sfuel : Nat)
+    (hPs : ∀ bl, P.switch bl = Opt.switchChains sfuel bl)
+    (fuel : Nat) (s s' : Straight (TreapMap mugF)) (hl : NoLti s.blocks) (h : Opt.optimizeF fuel P s = some s') :
+    nock (C optBody (C s.toNoun optC)) optBody = some s'.toNoun :=
+  opt_gate_sw P (al_link_of P hP h9 h12 h13) hPt sfuel hPs fuel s s' hl h
+
 /-- **`AliasLink`** for the passes whose `+alias` is `aliasM (Ana.pickR
 FinMap)`, with no hypothesis left: phases 9 and 10 by `al_start`, 12 by
 `al_pars`, 13 by `al_body_gen` (`al_start_link`, `al_pars_link`,

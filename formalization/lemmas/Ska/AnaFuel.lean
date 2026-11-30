@@ -319,9 +319,19 @@ theorem fuel_chain {α : Type} {f : Nat → Option α} (h : ∀ n, OLe (f n) (f 
   | refl => exact OLe.refl _
   | step _ ih => exact ih.trans (h _)
 
+theorem folLoop_fuel_le {n m : Nat} (h : n ≤ m) (fol : Noun) (sub : Anno) (seat mk : Option Noun)
+    (bc df : Bool) (gen : GenS M R) :
+    OLe (folLoop env memoF n fol sub seat mk bc df gen) (folLoop env memoF m fol sub seat mk bc df gen) :=
+  fuel_chain (f := fun k => folLoop env memoF k fol sub seat mk bc df gen)
+    (fun k => (fuelStep env memoF k).fol _ _ _ _ _ _ _) h
+
 theorem resolve_fuel_le {n m : Nat} (h : n ≤ m) (orig i : Ident) (gen : GenS M R) :
     OLe (resolve env memoF n orig i gen) (resolve env memoF m orig i gen) :=
   fuel_chain (f := fun k => resolve env memoF k orig i gen) (fun k => (fuelStep env memoF k).res _ _ _) h
+
+theorem resolveR_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (gen : GenS M R) :
+    OLe (resolveR env memoF n i gen) (resolveR env memoF m i gen) :=
+  resolve_fuel_le env memoF h i i gen
 
 theorem analyze_fuel_le {n m : Nat} (h : n ≤ m) (i : Ident) (st : SkaState M R) :
     OLe (analyze env memoF n i st) (analyze env memoF m i st) :=

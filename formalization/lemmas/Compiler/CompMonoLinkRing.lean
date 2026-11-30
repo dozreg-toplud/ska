@@ -48,10 +48,22 @@ set_option linter.unusedVariables false
 def CodeRingFree (COLE : Noun) (n : Nomm) : Prop :=
   ∀ b ∈ dirBells n, getF mugF b.toNoun COLE = some (A 0)
 
+/-- **What `+callee-need` reads** (lines 4605 to 4609, and the `sur` of `+run` line 3971 and of
+`+run-shape` line 4465): no direct callee's ring has a `jets-hot` entry (`JH` the noun of
+`jets-hot`).  The restriction under which the callee is compiled and its own need is used. -/
+def CodeNoHot (CODE COLE JH : Noun) (n : Nomm) : Prop :=
+  ∀ b ∈ dirBells n, (∃ c, codeOf CODE b = some c) ∧
+    ∀ r, getF mugF b.toNoun COLE = some (C (A 0) r) → getF mugF r JH = some (A 0)
+
 /-- The two halves give `CodeNoRing`. -/
 theorem codeNoRing_of {CODE COLE : Noun} {n : Nomm} (hk : ∀ b ∈ dirBells n, ∃ c, codeOf CODE b = some c)
     (hr : CodeRingFree COLE n) : CodeNoRing CODE COLE n :=
   fun b hb => ⟨hk b hb, hr b hb⟩
+
+/-- `CodeNoRing` is the stronger: with no ring there is no hot driver. -/
+theorem codeNoHot_of_noRing {CODE COLE JH : Noun} {n : Nomm} (h : CodeNoRing CODE COLE n) :
+    CodeNoHot CODE COLE JH n :=
+  fun b hb => ⟨(h b hb).1, fun r hr => by rw [(h b hb).2] at hr; cases hr⟩
 
 /-! ## The first half from the state -/
 
@@ -109,6 +121,25 @@ theorem dirBells_sub_infos : ∀ (n : Nomm) (b : Bell), b ∈ dirBells n → b �
 `[nomm flags]`.  P: for `flagsOf` it is `flagsLoob_flagsOf`. -/
 def FlagsLoob (fl : Flags) (code : FinMap Bell (VarEntry FinMap)) : Prop :=
   ∀ b e, FinMap.get code b = some e → ∃ c, (slot? 2 (fl code b)).bind unLoob = some c
+
+/-- `FlagsLoob` of a flags function that gives `flagNoun` of a pair at every key. -/
+theorem flagsLoob_of_noun {fl : Flags} {code : FinMap Bell (VarEntry FinMap)}
+    (h : ∀ b e, FinMap.get code b = some e → ∃ p, fl code b = flagNoun p) : FlagsLoob fl code := by
+  intro b e hb
+  obtain ⟨⟨p1, p2⟩, hp⟩ := h b e hb
+  refine ⟨p1, ?_⟩
+  rw [hp]
+  cases p1 <;> simp [flagNoun, nock_exec, unLoob]
+
+/-- **`FlagsLoob flagsOf T`** when the SCC loop has a solution on `T` and every solution gives
+every key flags. -/
+theorem flagsLoob_flagsOf {T : FinMap Bell (VarEntry FinMap)} (hex : ∃ F, FlagSol T F)
+    (hall : ∀ G, FlagSol T G → ∀ b e, FinMap.get T b = some e → ∃ p, G b = some p) : FlagsLoob flagsOf T := by
+  apply flagsLoob_of_noun
+  intro b e hb
+  have hs := Classical.epsilon_spec (p := FlagSol T) hex
+  obtain ⟨p, hp⟩ := hall _ hs b e hb
+  exact ⟨p, by simp only [flagsOf, hp]⟩
 
 /-- **The first half of `CodeNoRing` from the state**: in a closed table whose flags start with a
 loobean, every direct callee of an entry has a code entry with its `pure`. -/

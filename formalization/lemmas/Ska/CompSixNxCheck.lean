@@ -146,6 +146,22 @@ def tallyReal (nms : List Nomm) : Nat × Nat × Nat :=
 
 /-! ## The semantic clause through the interpreter -/
 
+/-- `sem` of `CompSixLSCheck.lean` with `finishLUCU`. -/
+def semU (nms : List Nomm) : Nat × Nat × Nat × Nat :=
+  nms.foldl (fun (a, b, c, d) nm =>
+    match (finishLUCU (S := LS) envR nm : Option (Straight FM)) with
+    | some cd =>
+      let ok := (subjects.filter fun s =>
+        (execEntry libT oracleR () cd [s] [] (A 0)).map Prod.fst == minkF libT (A 0) 500 [] s (fol nm)).length
+      (a + 1, b + 1, c + subjects.length, d + ok)
+    | Option.none => (a + 1, b, c, d)) (0, 0, 0, 0)
+
+#guard semU all6 == (5145, 5145, 123480, 123480)
+
+/-! ## The tag clause of the branches (`TagLS`, `CompSixNxS.lean`) -/
+
+/-- Under a goal with no entry, in region `[7]`: every key the run adds to
+`cond` has a tag with the region as a suffix (`CondTag`). -/
 def tagOne (nm : Nomm) (s : Sure LS) (th : Jmp) (g0 : Gen FM) : Option Bool :=
   (runLC envR Option.none nm (CGoalL.next (ofSure s) th) [7] g0).map fun (_, g1) =>
     (HoonMapKeys.keys g1.cond).all fun k => match HoonMap.get g1.cond k with

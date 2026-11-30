@@ -60,6 +60,10 @@ theorem afn_taken_congr {R R' : Nat → Option Noun} {fin : Termin} (h : ∀ x �
     | (rw [h])
     | (rw [h.1, h.2])
 
+/-- A two-way end folded to a hop to `go`. -/
+theorem afn_fold_fin (rev : Nat → List Nat) (o go cut : Nat) :
+    (aliasFold rev o go cut).1 = Termin.hop { args := [], there := go } := rfl
+
 /-- A fold keeps the edge to the side it goes to. -/
 theorem afn_fold_rev {rev : Nat → List Nat} {o go cut : Nat} (h : o ∈ rev go) :
     o ∈ (aliasFold rev o go cut).2.1 go := by

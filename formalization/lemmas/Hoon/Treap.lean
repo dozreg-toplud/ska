@@ -126,6 +126,11 @@ the keys collide. -/
 def korF (f : Noun → Nat) (a b : Noun) : Bool :=
   if f a = f b then dorF a b else decide (f a < f b)
 
+theorem gorF_eq_korF (mug : Noun → Nat) : gorF mug = korF mug := rfl
+
+theorem morF_eq_korF (mug : Noun → Nat) :
+    morF mug = korF (fun a => mug (A (mug a))) := rfl
+
 theorem korF_refl (f : Noun → Nat) (a : Noun) : korF f a a = true := by
   unfold korF
   rw [if_pos rfl]
@@ -183,6 +188,9 @@ theorem korF_total (f : Noun → Nat) (a b : Noun) :
     omega
 
 /-! ## `+gor` and `+mor` are total orders -/
+
+theorem gorF_refl (mug : Noun → Nat) (a : Noun) : gorF mug a a = true :=
+  korF_refl mug a
 
 theorem gorF_antisymm (mug : Noun → Nat) {a b : Noun}
     (h1 : gorF mug a b = true) (h2 : gorF mug b a = true) : a = b :=

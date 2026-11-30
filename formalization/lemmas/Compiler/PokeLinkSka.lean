@@ -132,6 +132,47 @@ theorem skaLinkAt_of (env : Env Noun) (hhe : env.he = heSock) (hth : env.thresho
     rw [h2]
     simp [enc_edit58]
 
+/-- `SkaLink` gives the equation at every state. -/
+theorem skaLinkAt_of_link (h : SkaLink fl Ar skaP) (st : PSt) (s f : Noun) : SkaLinkAt fl Ar st s f := h st s f
+
+/-- **`pokeN_fullAt` with the equation of `+ska-poke` at the state only.** -/
+theorem pokeN_fullAt2 {Cls : Straight (TreapMap mugF) → Prop}
+    (hC : SccLink fl Ar sccP) (hM : MonoLink fl Ar monoP) (hO : OptLinkOn Cls Ar optP) (st : PSt) (s f₁ f₂ : Noun)
+    (hS : SkaLinkAt fl Ar st s (C f₁ f₂))
+    (hJ : ∀ r, Ar.skaPoke s (C f₁ f₂) st.long st.jets st.hot = some r →
+      jrP (enc fl { st with long := r.2.1, jets := r.2.2.1 }) r.1.toNoun =
+        some ((Ar.jetRoot r.2.2.1 st.hot r.1).map Straight.toNoun))
+    (hIn : OptInAt Ar Cls st s (C f₁ f₂)) :
+    pokeN (enc fl st) (Ovum.full s (C f₁ f₂)).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) (enc fl st) (Ovum.full s (C f₁ f₂))).map fun r => C r.1.toNoun r.2 := by
+  rw [fullBranchIs fl st s f₁ f₂, liftPoke_enc_fl]
+  unfold pillFull
+  rw [hS]
+  simp only [pokeS]
+  cases e1 : Ar.skaPoke s (C f₁ f₂) st.long st.jets st.hot with
+  | none => rfl
+  | some r =>
+    simp only [Option.map_some, Option.bind_some]
+    rw [hJ r e1]
+    simp only [Option.bind_some]
+    cases e2 : Ar.jetRoot r.2.2.1 st.hot r.1 with
+    | some out => simp [Prod.toNoun]
+    | none =>
+      simp only [Option.map_none]
+      unfold compileStep
+      rw [hC]
+      cases e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs with
+      | none => rfl
+      | some q =>
+        simp only [Option.map_some, Option.bind_some, if_true]
+        rw [hM]
+        cases e4 : compiledMono Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 with
+        | none => rfl
+        | some p =>
+          simp only [Option.map_some, Option.bind_some]
+          rw [hO p.1 (hIn r q p e1 e2 e3 e4)]
+          simp [Prod.toNoun]
+
 end At
 
 end Compiler

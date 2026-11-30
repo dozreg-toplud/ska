@@ -828,5 +828,11 @@ theorem crd_callM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52
       (fun s o g2 nexF g3 nexF' g4 h h3 h4 => hp subNed g1 s o g2 nexF g3 nexF' g4 e h h3 h4)
       (fun s o g2 nexF g3 nexF' g4 nexS g5 h h3 h4 h5 => hcp subNed g1 s o g2 nexF g3 nexF' g4 nexS g5 e h h3 h4 h5)
 
+/-- `callLM env true` on a direct call is `callDM`. -/
+theorem callLM_true_direct (env : CallEnv) (rp rq : CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
+    (p q : Nomm) (b : Bell) (key : Option Noun) (sup : Option Nomm) (goal : CGoalL CSet) (region : List Nat) :
+    (callLM env true rp rq p q (some (b, key)) sup goal region : CM (TreapMap mugF) (NextL CSet))
+      = callDM env rp rq p q b key goal region := rfl
+
 end Compiler
 end Formalization

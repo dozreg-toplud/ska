@@ -164,6 +164,123 @@ theorem runLC_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {b
   obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨sub, gA, out, pro, g2, nexS, g5, ha, hk, hp, hc⟩
 
+/-- **The n-ary direct call `[2 p q b]` under a flat lazy goal** (the `%cal`
+form), from a state as `LOKS.run` asks: `RunOKLS` with the witness `kernWit
+re` of `+kerf`, the jump a new block at none of the result's entries, the
+result flat with clean entries.  `p` meets `LOKS false`, `q` is skipped and
+returns the callee's formula (and nothing else) on the subjects, the
+products of `p` fit the bell, the need read is `N b false`, the call is not
+soft and not dropped, and every noun that fits the bell splits by its need
+(`SplitsLess`). -/
+theorem callLBN_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hpure : (env.pure b && noneEquivalentL L) = false)
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
+    (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
+    (ht : th.there ∉ (entries L).map Prod.fst) (hsd : Distinct L.sure.ned)
+    (hsl : ∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
+    (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩)
+    (hnd : ((entries L).map Prod.fst).Nodup)
+    (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
+      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
+    (hfl : Flat L) (hcs : Clean L.sure.ned) (hce : ∀ e ∈ entries L, Clean e.2.sure.ned)
+    (hr : runLC env sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (∃ Q, RunOKLS (Map := Map) lib N P (n3 (A 2) fb fq) L th Q false g0 g1 nex) ∧
+      nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
+      (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
+  obtain ⟨sub, gA, out, pro, g2, nexS, g5, ha, hk, hp, hc⟩ := runLC_cal hring hned (hsof _) hq hpure hr
+  have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
+  obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
+  simp only at la ma
+  have hcbk : CondBelow ({ g0 with re := kA } : Gen Map) := fun x hx => by
+    have := hcb x hx; show x < kA; omega
+  have hlab' : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩ :=
+    fun e he => ⟨(hlab e he).1, by obtain ⟨B, th', h⟩ := (hlab e he).2; exact ⟨B, _, h⟩⟩
+  obtain ⟨eo, ep, b2, dr2, l2, PF, G2, -, -, -, c0, -⟩ := kerf_specL hk d0 hcbk hu h1 h2 hlab' hnd
+  simp only at eo ep b2 dr2 l2 c0
+  subst out pro
+  have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
+  have G2' : GrowU g0 g2 := ⟨G2.bo, G2.drop, G2.keep, G2.new⟩
+  have hu2 : UpBelow g2 := G2'.up hu
+  have hcb2 : CondBelow g2 := PF.1.below hcbk
+  have d2 : g2.drop = false := dr2.trans d0
+  have hcs2 : ∀ x, NMem sub x → HoonMap.get g2.cond x = Option.none := fun x hx => by
+    rw [PF.1.get_lt (show x < kA from (ma x hx).2)]; exact condBelow_none hcb (ma x hx).1
+  have Rq := callN_run (S := S) lib (P := Img lib P fb) hNf hfit (fun s hs => hspl s (hfit s hs)) ha
+    (by simp only; omega) la (by omega) b0 (by omega) (by omega) d2 hu2 hcs2 c0
+  generalize hg3 : g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) kA], Termin.hop (jmp0 g0.bo)⟩ = g3 at Rq hp
+  have ofs : (ofSure (⟨sub, HoonSet.empty⟩ : Sure S)).sure = ⟨sub, HoonSet.empty⟩ := by simp [ofSure, sure_mk]
+  have e3 : entries (ofSure ⟨sub, HoonSet.empty⟩ : Lazy S) = [] := entries_ofSure _
+  have dT : g3.drop = false := Rq.ext.2.2.1.trans d2
+  have GqU : GrowU g2 g3 := ⟨Rq.grow.bo, Rq.grow.drop, Rq.grow.keep, Rq.grow.new⟩
+  have huT : UpBelow g3 := GqU.up hu2
+  have hclT : Clear g3 := Clear.growU (Clear.growU hcl0 G2') GqU
+  have r3 : g3.re = g2.re := by rw [← hg3]; rfl
+  have c3 : g3.cond = g2.cond := by rw [← hg3]; simp only [Gen.emitted, d2]
+  have hcbT : CondBelow g3 := fun x hx => by rw [c3] at hx; have := hcb2 x hx; omega
+  obtain ⟨⟨Qh, Rp⟩, hne, -, hfl', hec⟩ := Sp.run (sup := sup) (region := region)
+    (L := ofSure ⟨sub, HoonSet.empty⟩) (th := jmp0 g2.bo) hcount (by have := Rq.hi; simp only [jmp0] at this; omega) dT huT
+    hclT hcbT Rq.lo Rq.hi rfl (by rw [e3]; simp) (by rw [ofs]; exact dA)
+    (fun x hx => by
+      rw [ofs] at hx
+      exact ⟨by have := (ma x hx).2; omega, Rq.ncond _ (by rw [ofs]; exact hx)⟩)
+    (fun e he => by rw [e3] at he; cases he) (by rw [e3]; simp) (fun e he => by rw [e3] at he; cases he)
+    (flat_ofSure _) (by rw [ofs]; exact cl) (fun e he => by rw [e3] at he; cases he) hp
+  have d5 : g5.drop = false := Rp.drop.trans dT
+  have Rp' := Rp.toRunOKLB.copyBunt huT d5 rfl (fun e he => by rw [e3] at he; cases he) hc
+  have R7 := runOKGB_sevenLW (minkC7_direct lib P fb fq b.fol hq1 hq2) Rq Rp' (fun r hr => by
+    simp only [GMem, lazyReg, NMem] at hr; subst hr; omega)
+  have r1 := Rp'.re
+  have K := kerfLBM hk la d0 hcb hu hta h1 h2 hsd hsl hlab' hnd hed (by omega)
+    ((condFresh_of_eq (by omega) c3).trans Rp'.cfr) R7
+  have labS : ∀ e ∈ entries nexS.laz, e.1 < g5.bo := fun e he => by
+    rcases (Rp.labs e he).1 with h | h
+    · rw [e3] at h; cases h
+    · exact h.2
+  have b5 := Rp.bo
+  obtain ⟨rfl, -, -, -, -, -⟩ := copyL_bunt d5 hc
+  rcases nexS with ⟨⟨s1, f1, b1⟩, th1⟩
+  exact ⟨⟨_, K⟩, fun hm => by
+    obtain ⟨e, he, ee⟩ := List.mem_map.mp hm
+    have := labS e he; simp only [jmp0] at ee; omega, by simp only [jmp0]; have := Rq.ext.2.1; simp only at this; omega,
+    ⟨hfl'.1, hfl'.2⟩, hec⟩
+
+/-- **The n-ary direct call `[2 p q b]` meets `LOKS false`** (`callLBN_run`),
+for a callee that is not pure (so the call is never dropped), `p` meeting
+`LOKS false`, `q` skipped and returning the callee's formula, the products of
+`p` fitting the bell, the need read `N b false`, no soft call, and
+`SplitsLess`. -/
+theorem lokS_directN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
+    (hpure : env.pure b = false)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
+    LOKS (S := S) (Map := Map) false lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) := by
+  refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun {sup L th region g0 g1 nex} hcount b0 d0 hu hcl0 hcb h1
+    h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr => ?_⟩
+  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+    obtain ⟨sub, gA, out, pro, g2, nexS, g5, ha, -, hp, hc'⟩ := runLC_cal hring hned (hsof _) hq hp' hr
+    exact clean_copyL hc' (Sp.clean (L := ofSure ⟨sub, HoonSet.empty⟩)
+      (by simp only [ofSure, sure_mk]; exact needOrdAllocRegs_clean bNed g0 gA sub ha) hp) trivial
+  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+    have hc6 : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
+    obtain ⟨A, B, C', D, E⟩ := callLBN_run lib env hring hned hsof hNf hspl Sp hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
+      hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
+    exact ⟨A, B, Or.inr C', D, E⟩
+
 end Comp
 end SkaModel
 end Formalization

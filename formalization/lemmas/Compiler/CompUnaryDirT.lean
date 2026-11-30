@@ -132,5 +132,18 @@ theorem cu_gate_dirExt (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEn
   have hx := ext_cuRest he
   refine ⟨x'.cache, hx ▸ he, hx ▸ hEE hE0, h⟩
 
+/-- **The old gate is the case with no miss**: `cu_gate_dir` from
+`cu_gate_dirT` at `Y = (· = ·)` (`dirCallsT_of`). -/
+theorem cu_gate_dir_of_T (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm) (hn : DirOk n = true)
+    (hd : DirCalls env CODE (cuCtx FUNC SCC CODE LSR JH NM) (· = cuRest CA) Option.none n)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
+    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
+      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA := by
+  obtain ⟨x', hy, h⟩ := cu_gate_dirT FUNC SCC CODE LSR JH CACHE NM CA V env n hn (· = cuRest CA) (· = ·)
+    (fun _ => yOk_eq _) rfl (dirCallsT_of (fun _ => rfl) Option.none n hd) hcsi hgot hv
+  subst hy
+  exact h
+
 end Compiler
 end Formalization

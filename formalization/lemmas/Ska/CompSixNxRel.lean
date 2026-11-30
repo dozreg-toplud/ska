@@ -54,10 +54,55 @@ theorem forall2_refl {α : Type} {R : α → α → Prop} (h : ∀ a, R a a) : �
 theorem unwraps_refl (l : Lazy S) : Unwraps l l :=
   ⟨rfl, rfl, forall2_refl (fun _ => ⟨Or.inl rfl, Or.inl rfl⟩) _⟩
 
+theorem wrapSide_walk {f : Nat → Sure S → CM Map Unit} (hf : ∀ (o : Nat) (g : Gen Map), f o Sure.bunt g = some ((), g))
+    {e e' : Nat × Lazy S} (h : WrapSide e e') : e.1 = e'.1 ∧ walkLazy f e.1 e.2 = walkLazy f e'.1 e'.2 := by
+  rcases h with rfl | ⟨h1, h2⟩
+  · exact ⟨rfl, rfl⟩
+  · refine ⟨h1, ?_⟩
+    rw [h2, h1]
+    exact walkLazy_wrap hf e'.1 e'.2
+
+theorem walkForks_unwraps {f : Nat → Sure S → CM Map Unit} (hf : ∀ (o : Nat) (g : Gen Map), f o Sure.bunt g = some ((), g))
+    {F F' : List (ForkE S)}
+    (h : Forall2 (fun (e e' : ForkE S) => WrapSide e.1 e'.1 ∧ WrapSide e.2 e'.2) F F') :
+    walkForks f F = walkForks f F' := by
+  induction h with
+  | nil => rfl
+  | @cons a b as bs hab _ ih =>
+    obtain ⟨⟨oy, y⟩, ⟨on, n⟩⟩ := a
+    obtain ⟨⟨oy', y'⟩, ⟨on', n'⟩⟩ := b
+    obtain ⟨e1, w1⟩ := wrapSide_walk hf hab.1
+    obtain ⟨e2, w2⟩ := wrapSide_walk hf hab.2
+    simp only at e1 e2 w1 w2
+    simp only [walkForks, w1, w2, ih]
+
+theorem forall2_isEmpty {α β : Type} {R : α → β → Prop} {l : List α} {l' : List β} (h : Forall2 R l l') :
+    l.isEmpty = l'.isEmpty := by
+  cases h <;> rfl
+
+/-- **`+kern`'s walks see the real need as the unwrapped one.** -/
+theorem Unwraps.walkEq {l u : Lazy S} (h : Unwraps l u) : WalkEq (Map := Map) l u := by
+  intro f hf o
+  rcases l with ⟨s, F, B⟩
+  rcases u with ⟨s', F', B'⟩
+  obtain ⟨hs, hb, hF⟩ := h
+  simp only [sure_mk, bond_mk, fork_mk] at hs hb hF
+  subst hs hb
+  simp only [walkLazy, forall2_isEmpty hF, walkForks_unwraps hf hF]
+
 /-! ## The shape -/
 
 /-- **A one-level tree**: every fork's two needs flat, every bond flat. -/
 def Tree1 (u : Lazy S) : Prop := (∀ e ∈ u.fork, Flat e.1.2 ∧ Flat e.2.2) ∧ FlatB u.bond
+
+theorem flat_tree1 {l : Lazy S} (h : Flat l) : Tree1 l := by
+  refine ⟨fun e he => ?_, h.2⟩
+  rw [h.1] at he
+  cases he
+
+/-- **The labels of the entries that ask something are distinct.** -/
+def AskNodup (l : Lazy S) : Prop :=
+  (((entries l).filter fun e => !noneEquivalent e.2.sure).map Prod.fst).Nodup
 
 /-! ## The relation and the hypothesis -/
 
@@ -68,6 +113,11 @@ def RunOKLT (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) 
     (g0 g1 : Gen Map) (nex : NextL S) : Prop :=
   ∃ nexU : NextL S, nexU.th = nex.th ∧ Unwraps nex.laz nexU.laz ∧ Tree1 nexU.laz ∧
     RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nexU
+
+theorem RunOKLS.toT {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
+    {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (h : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
+    (hf : Flat nex.laz) : RunOKLT (Map := Map) lib N P f L th Q x g0 g1 nex :=
+  ⟨nex, rfl, unwraps_refl _, flat_tree1 hf, h⟩
 
 /-- **`LOKS` for runs whose result may be forked**: the premises of
 `LOKS.run`, and its conclusions with `RunOKLT` in place of `RunOKLS` and no
@@ -110,6 +160,20 @@ theorem entries_nil_flat {L : Lazy S} (h : entries L = []) : Flat L := by
     cases B with
     | nil => exact flat_ofSure s
     | cons e B => cases e; simp [entries, bondEntries] at h
+
+/-- **Every `LOKS` member meets `LOKT`.** -/
+theorem LOKS.toT {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKS (S := S) (Map := Map) x lib N env P f nm) : LOKT (S := S) (Map := Map) x lib N env P f nm := by
+  refine ⟨H.clean, fun c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 c15 c16 c17 c18 hr => ?_⟩
+  obtain ⟨⟨Q, R⟩, j1, j2, hf, hc⟩ := H.run c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 c13 c14 c15 c16 c17 c18 hr
+  exact ⟨⟨Q, R.toT hf⟩, j1, j2, hc⟩
+
+/-- **Every `LOKT` member meets `LOKTE`.** -/
+theorem LOKT.toE {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKT (S := S) (Map := Map) x lib N env P f nm) : LOKTE (S := S) (Map := Map) x lib N env P f nm := by
+  refine ⟨fun _ c hr => H.clean c hr, fun he c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 c12 hr => ?_⟩
+  exact H.run c1 c2 c3 c4 c5 c6 c7 c8 c9 (by rw [he]; simp) c10 c11 (by rw [he]; simp) (by rw [he]; simp)
+    (by rw [he]; simp) (entries_nil_flat he) c12 (by rw [he]; simp) hr
 
 end Comp
 end SkaModel

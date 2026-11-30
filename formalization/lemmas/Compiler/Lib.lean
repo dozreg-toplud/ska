@@ -31,6 +31,37 @@ abbrev DifIn (c : Noun) : Prop := Hoon.Below CaOf c
     nock c ca.dif.arm = some (C ca.dif.battery (C (C (A 1) (A 1)) c)) := by
   unfold ca.dif.arm; simp only [nock_exec]
 
+theorem ca_dif_gate (ctx : Noun) (hc : DifIn ctx) : ∀ (a b : Cape),
+    nock (C ca.dif.battery (C (C a.toNoun b.toNoun) ctx)) ca.dif.battery
+      = (Ca.dif a b).map Cape.toNoun := by
+  obtain ⟨bat, lib, rfl, f, k, hf, hk, hcon⟩ := hc.elim
+  intro a
+  induction a with
+  | yes =>
+    intro b
+    nock_open ca.dif.battery
+    cases b <;> simp [nock_exec, Cape.toNoun, Ca.dif]
+  | no =>
+    intro b
+    nock_open ca.dif.battery
+    cases b <;> simp [nock_exec, Cape.toNoun, Ca.dif]
+  | cell ah aT ih it =>
+    intro b
+    cases b with
+    | yes => nock_open ca.dif.battery; simp [nock_exec, Cape.toNoun, Ca.dif]
+    | no => nock_open ca.dif.battery; simp [nock_exec, Cape.toNoun, Ca.dif]
+    | cell bh bT =>
+      have i1 := ih bh
+      have i2 := it bT
+      by_cases e : Cape.cell ah aT = Cape.cell bh bT
+      · rw [e]; nock_open ca.dif.battery; simp [nock_exec, Ca.dif, Cape.toNoun]
+      have e' : ¬ (C ah.toNoun aT.toNoun = C bh.toNoun bT.toNoun) := fun h =>
+        e (cape_toNoun_inj (show (Cape.cell ah aT).toNoun = (Cape.cell bh bT).toNoun from h))
+      rw [Ca.dif, if_neg e]
+      nock_open ca.dif.battery
+      cases h1 : Ca.dif ah bh <;> cases h2 : Ca.dif aT bT <;> simp only [h1, h2] at i1 i2 <;>
+        simp [nock_exec, Cape.toNoun, e', hf, hk, hcon, ca_con_arm, ca_con_gate, i1, i2]
+
 /-! ## `+huge:so` -/
 
 @[nock_exec] theorem so_huge_arm (c : Noun) :
@@ -124,6 +155,11 @@ The gates `hed`, `tel`, `all`, `con` of `+ca` and `hed`, `tel`, `jibe`, `huge`
 of `+so` read nothing from their context, and their theorems hold on every
 context already. -/
 
+theorem ca_int_pill (a b : Cape) :
+    nock (C ca.int.battery (C (C a.toNoun b.toNoun) (C ca.battery lib))) ca.int.battery
+      = some (Ca.int a b).toNoun :=
+  ca_int_gate _ caIn_pill.1 a b
+
 theorem ca_uni_pill (a b : Cape) :
     nock (C ca.uni.battery (C (C a.toNoun b.toNoun) (C ca.battery lib))) ca.uni.battery
       = some (Ca.uni a b).toNoun :=
@@ -134,10 +170,30 @@ theorem ca_lack_pill (a b : Cape) :
       = some (Ca.lack a b).toNoun :=
   ca_lack_gate _ caIn_pill.1 a b
 
+theorem ca_dif_pill (a b : Cape) :
+    nock (C ca.dif.battery (C (C a.toNoun b.toNoun) (C ca.battery lib))) ca.dif.battery
+      = (Ca.dif a b).map Cape.toNoun :=
+  ca_dif_gate _ caIn_pill.2.1 a b
+
 theorem ca_app_pill (c : Cape) (s : Sock) :
     nock (C ca.app.battery (C (C c.toNoun s.toNoun) (C ca.battery lib))) ca.app.battery
       = some (Ca.app c s).toNoun :=
   ca_app_gate _ caIn_pill.2.2.1 c s
+
+theorem ca_pat_pill (c : Cape) (a : Nat) :
+    nock (C ca.pat.battery (C (C c.toNoun (A a)) (C ca.battery lib))) ca.pat.battery
+      = (Ca.pat c a).map Cape.toNoun :=
+  ca_pat_gate _ caIn_pill.2.2.2.1 c a
+
+theorem ca_lot_pill (c : Cape) (axe : Nat) :
+    nock (C ca.lot.battery (C (C c.toNoun (A axe)) (C ca.battery lib))) ca.lot.battery
+      = (Ca.lot c axe).map Cape.toNoun :=
+  ca_lot_gate _ caIn_pill.2.2.2.1 c axe
+
+theorem ca_yea_pill (c : Cape) :
+    nock (C ca.yea.battery (C c.toNoun (C ca.battery lib))) ca.yea.battery
+      = some (Hoon.listN ((Ca.yea c).map A)) :=
+  ca_yea_gate _ caIn_pill.2.2.2.2 c
 
 theorem so_knit_pill (s1 s2 : Sock) :
     nock (C so.knit.battery (C (C s1.toNoun s2.toNoun) (C so.battery lib))) so.knit.battery
@@ -169,6 +225,14 @@ theorem pegOf_lib : PegOf lib := by
 /-- The arm `+pi` of the library core builds the core of `+pi`. -/
 theorem pi_lib_arm : nock lib pi.lib.arm = some (C pi.battery lib) := by
   unfold pi.lib.arm; simp only [nock_exec]
+
+theorem pi_hed_pill (n : Noun) :
+    nock (C pi.hed.battery (C n (C pi.battery lib))) pi.hed.battery = some (Pi.hed n) :=
+  pi_hed_gate _ (Hoon.Below.cell pegOf_lib) n
+
+theorem pi_tel_pill (n : Noun) :
+    nock (C pi.tel.battery (C n (C pi.battery lib))) pi.tel.battery = some (Pi.tel n) :=
+  pi_tel_gate _ (Hoon.Below.cell pegOf_lib) n
 
 theorem pi_slot_pill (pin : Noun) (ax : Nat) (h : 1 ≤ ax) :
     nock (C pi.slot.battery (C (C pin (A ax)) (C pi.battery lib))) pi.slot.battery

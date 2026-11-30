@@ -55,6 +55,9 @@ theorem SplitOKD.nil (g : Gen Map) : SplitOKD (S := S) g g [] [] [] :=
 theorem SplitOKD.drop {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKD g g' es hs ts) :
     g'.drop = g.drop := let ⟨_, P, _⟩ := h; P.drop
 
+theorem SplitOKD.re {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKD g g' es hs ts) :
+    g.re ≤ g'.re := let ⟨_, P, _⟩ := h; P.re
+
 theorem SplitOKD.blk {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKD g g' es hs ts) {k : Nat}
     {B : List Pole} {fin : Termin} (hb : HoonMap.get g.blocks k = some ⟨[], B, fin⟩) :
     ∃ B', HoonMap.get g'.blocks k = some ⟨[], B', fin⟩ := let ⟨P, PP, _⟩ := h; ⟨_, PP.blk hb⟩

@@ -27,6 +27,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 theorem CallTree.noDirect {f : Noun} {nm : Nomm} (h : CallTree f nm) : nm.noDirect = true := by
   induction h <;> simp_all [Nomm.noDirect]
 
+theorem CallTree7.noDirect {f : Noun} {nm : Nomm} (h : CallTree7 f nm) : nm.noDirect = true := by
+  induction h <;> simp_all [Nomm.noDirect]
+
 theorem CallTreeA.noDirect {b : Bool} {f : Noun} {nm : Nomm} (h : CallTreeA b f nm) : nm.noDirect = true := by
   induction h <;> simp_all [Nomm.noDirect]
 
@@ -47,6 +50,12 @@ theorem NC.noDirect {lv : Nat} {t : Bool} {nm : Nomm} (h : NC (S := S) lv t nm) 
   | pure hf => exact noDirect_of_fragU hf
   | _ => simp_all [Nomm.noDirect]
 
+/-- **The bell contract of `CallTree7` on the real whole-subject code.** -/
+theorem finishLUCM_bellContractCallTree7 {lib : Lib} {bl : Bell} {nm : Nomm} (h : CallTree7 bl.fol nm)
+    {env : CallEnv} {cd : Straight Map} (hc : finishLUCM (S := S) env nm = some cd) (N : Needs) :
+    cd.need = NeedOrd.this ∧ BellContract lib N bl true cd :=
+  finishLUC_bellContractCallTree7 (S := S) (Map := Map) h (by rw [← finishLUCM_eq env h.noDirect]; exact hc) N
+
 /-- **The bell contract of `CallTreeA` on the real whole-subject code.** -/
 theorem finishLUCM_bellContractCallTreeA {lib : Lib} {bl : Bell} {b : Bool} {nm : Nomm} (h : CallTreeA b bl.fol nm)
     {env : CallEnv} {cd : Straight Map} (hc : finishLUCM (S := S) env nm = some cd) (N : Needs) :
@@ -58,6 +67,13 @@ theorem finishLUCM_bellContractTopTree {lib : Lib} {bl : Bell} {nm : Nomm} (h : 
     {env : CallEnv} {cd : Straight Map} (hc : finishLUCM (S := S) env nm = some cd) (N : Needs) :
     cd.need = NeedOrd.this ∧ BellContract lib N bl true cd :=
   finishLUC_bellContractTopTree (S := S) (Map := Map) h (by rw [← finishLUCM_eq env h.noDirect]; exact hc) N
+
+/-- **The contract on `NC` on the real whole-subject code.** -/
+theorem finishLUCM_contractNC {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
+    {lv : Nat} {t : Bool} {nm : Nomm} (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
+    (hf : NC (S := S) lv t nm) (hcount : sixCount nm ≤ 255) {env : CallEnv} {cd : Straight Map}
+    (h : finishLUCM (S := S) env nm = some cd) (N : Needs) : cd.need = NeedOrd.this ∧ BellContract lib N bl true cd :=
+  finishLUC_contractNC hok hA hf hcount (by rw [← finishLUCM_eq env hf.noDirect]; exact h) N
 
 end Comp
 end SkaModel

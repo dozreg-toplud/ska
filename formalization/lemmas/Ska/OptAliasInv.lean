@@ -197,6 +197,23 @@ theorem awi_old_step {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {pr
       · exact ⟨o, List.mem_append_right _ (List.mem_singleton.mpr rfl), hR, b, hb, hm⟩
       · rw [(awk_block h).1 d (fun b' e => by rw [hb] at e; cases e; exact hm)] at hd; exact back hd
 
+/-- **`OldW` along the walk.** -/
+theorem awi_old_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} :
+    ∀ (l pre : List Nat) (g g' : AGen Map), TopoOK bl (pre ++ l) → ARev bl (pre ++ l) pre g → OldW bl pre g →
+      aliasWalk pick nargs bl l g = some g' → OldW bl (pre ++ l) g'
+  | [], pre, g, g', _, _, hw, h => by
+    simp only [aliasWalk, Option.some.injEq] at h; subst h
+    simpa using hw
+  | o :: l, pre, g, g', ht, hi, hw, h => by
+    simp only [aliasWalk] at h
+    obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    have hw1 := awi_old_step ht hi hw h1
+    have hi1 := (arev_step ht hi h1).1
+    have ht' : TopoOK bl ((pre ++ [o]) ++ l) := by rw [List.append_assoc]; exact ht
+    have hi1' : ARev bl ((pre ++ [o]) ++ l) (pre ++ [o]) g1 := by rw [List.append_assoc]; exact hi1
+    have := awi_old_walk l (pre ++ [o]) g1 g' ht' hi1' hw1 h
+    rwa [List.append_assoc] at this
+
 /-- **The `self` clause for the global `old`**: at any point of the walk, a
 register of `ClR` outside `DefW bl pre` keeps its own name.  A walked op that
 renamed it is a definition that counts (so the register is in `DefW`), or a
@@ -292,6 +309,64 @@ theorem awi_frame_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} :
     intro x hx
     rw [awi_frame_walk l (pre ++ [o]) g1 g' ht' hi1' h x (fun o' ho' => hx o' (List.mem_cons_of_mem _ ho')),
       awi_frame_step ht hi h1 (hx o List.mem_cons_self)]
+
+/-- **`Done` at the end of a walked jumping block is safe from the rest of
+the walk**: no reachable block walked later writes a register of it (a
+definition that counts there would be a second one, by `DefOnceB`, and a dead
+fill there is excluded by `DoneE`). -/
+theorem awi_done_stable {bl : Map Blob} (hS : AliasSSAB bl) {pre l : List Nat} (ht : TopoOK bl (pre ++ l))
+    {q : Nat} {p : List Nat} {b : Blob} {j : Jmp} (hπ : BPath bl (q :: p)) (hb : HoonMap.get bl q = some b)
+    (hj : j ∈ getJmps b.fin) (hq : q ∈ pre) {x : Nat} (hx : DoneE bl (pre ++ l) p b x) :
+    ∀ o ∈ l, Reach bl o → ∀ b', HoonMap.get bl o = some b' → x ∉ b'.body.filterMap aliasDst := by
+  intro o ho hR b' hb' hm
+  have hdisj : ∀ a ∈ pre, a ≠ o := fun a ha e => (List.nodup_append.mp ht.1).2.2 a ha o ho e
+  have hRq : Reach bl q := ssk_bpath_reach hπ q List.mem_cons_self
+  obtain ⟨k, op, hk, he⟩ := bdef_idx hm
+  have hlive : LiveDef bl x (o, some k) := ⟨hR, ⟨b', op, hb', hk, he⟩, fun i hi hdf => by
+    cases hi; exact hx.2.2 o k hdf (List.mem_append_right _ ho)⟩
+  rcases hx.1 with (hd | hd | ⟨o', ho', b2, hb2, hd⟩) | hd
+  · exact hd (bdef_allDefs hb' (List.mem_append_right _ hm))
+  · have e := hS.1 x _ _ hlive (awi_par_live hRq hb hd); simp at e
+  · have hR' := ssk_bpath_reach hπ o' (List.mem_cons_of_mem _ ho')
+    have ho'pre := awi_path_pre ht hπ hq o' ho'
+    obtain ⟨b3, j3, hb3, hj3⟩ := bdef_jumps hπ rfl o' ho'
+    rw [hb2] at hb3; cases hb3
+    rcases List.mem_append.mp hd with hd | hd
+    · have e := hS.1 x _ _ hlive (awi_par_live hR' hb2 hd); simp at e
+    · obtain ⟨i, op', hi, he'⟩ := bdef_idx hd
+      have e := hS.1 x _ _ hlive (awi_jump_live hR' hb2 hj3 hi he')
+      simp only [Prod.mk.injEq] at e
+      exact hdisj o' ho'pre e.1.symm
+  · obtain ⟨i, op', hi, he'⟩ := bdef_idx hd
+    have e := hS.1 x _ _ hlive (awi_jump_live hRq hb hj hi he')
+    simp only [Prod.mk.injEq] at e
+    exact hdisj q hq e.1.symm
+
+/-- **The invariant at a block's end survives the rest of the walk**: `AOK`
+and `ABInv` with `DefW` and `DoneE` at the point `pre` give them at
+`pre ++ l` with the `old` of the later state. -/
+theorem awi_end_later {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} (hS : AliasSSAB bl)
+    {pre l : List Nat} {g g' : AGen Map} (ht : TopoOK bl (pre ++ l)) (hi : ARev bl (pre ++ l) pre g)
+    (hw : OldW bl pre g) (h : aliasWalk pick nargs bl l g = some g')
+    {q : Nat} {p : List Nat} {b : Blob} {j : Jmp} (hπ : BPath bl (q :: p)) (hb : HoonMap.get bl q = some b)
+    (hj : j ∈ getJmps b.fin) (hq : q ∈ pre) {lq : AInfo} {mq : AImms} {R : Nat → Option Noun}
+    (hok : AOK ⟨g.old, lq, mq⟩ R (DoneE bl pre p b))
+    (hab : ABInv ⟨g.old, lq, mq⟩ (DefW bl pre) (DoneE bl pre p b) (ClR bl)) :
+    AOK ⟨g'.old, lq, mq⟩ R (DoneE bl (pre ++ l) p b) ∧
+      ABInv ⟨g'.old, lq, mq⟩ (DefW bl (pre ++ l)) (DoneE bl (pre ++ l) p b) (ClR bl) := by
+  have hsub : ∀ x, DoneE bl (pre ++ l) p b x → DoneE bl pre p b x :=
+    fun x hx => ⟨hx.1, hx.2.1, fun o' i hd ho' => hx.2.2 o' i hd (List.mem_append_left _ ho')⟩
+  have hold : ∀ x, DoneE bl (pre ++ l) p b x → g'.old x = g.old x :=
+    fun x hx => awi_frame_walk l pre g g' ht hi h x (awi_done_stable hS ht hπ hb hj hq hx)
+  have hmono : ∀ x, DefW bl pre x → DefW bl (pre ++ l) x := fun x => DefW.mono fun o h => List.mem_append_left _ h
+  have hw' := awi_old_walk l pre g g' ht hi hw h
+  refine ⟨⟨hok.imm, hok.info, fun d hd => ?_⟩, ⟨fun n r hr => hmono r (hab.imm n r hr),
+    ⟨fun r i x hr hx => hmono x (hab.loc.1 r i x hr hx), fun r i hr => (hab.loc.2 r i hr).imp_right (hmono r)⟩,
+    fun d hd => ?_, fun d hd => hmono d (hab.done d (hsub d hd)), fun d hn hc => awi_self hS (l := []) (by simpa using ht) hw' hc hn⟩⟩
+  · show R (g'.old d) = R d
+    rw [hold d hd]; exact hok.old d (hsub d hd)
+  · show DefW bl (pre ++ l) (g'.old d)
+    rw [hold d hd]; exact hmono _ (hab.old d (hsub d hd))
 
 end
 
@@ -393,6 +468,22 @@ theorem awi_step_at {x y : Path.Cfg σ Map} {e : List (Nat × Nat)} (h : Path.St
     have hj : j ∈ getJmps B.fin := hf ▸ taken_mem ht
     exact Or.inr ⟨rfl, ⟨BPath.step hπ hB hj, b', 0, hb', rfl, (List.drop_zero).symm, Or.inl rfl⟩,
       B, j, hB, hj, rfl, hb, ht⟩
+
+theorem awi_steps_at {x y : Path.Cfg σ Map} {es : List (Nat × Nat)} (h : Path.Steps lib O c gul x es y) :
+    ∀ {p : List Nat}, ACfgAt c.blocks x p → ∃ p', ACfgAt c.blocks y p' := by
+  induction h with
+  | refl => exact fun hx => ⟨_, hx⟩
+  | step s _ ih =>
+    intro p hx
+    rcases awi_step_at s hx with ⟨-, -, hy⟩ | ⟨-, hy, -⟩
+    · exact ih hy
+    · exact ih hy
+
+/-- **A configuration reached from the entry** ends a path of blocks from `0`. -/
+theorem awi_entry_at {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map}
+    (h : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y) : ∃ p, ACfgAt c.blocks y p := by
+  obtain ⟨b0, hb0, hs⟩ := h
+  exact awi_steps_at hs ⟨BPath.start, b0, 0, hb0, rfl, (List.drop_zero).symm, Or.inl rfl⟩
 
 end
 

@@ -32,6 +32,11 @@ def tsS7P (PX B Bo S0 : Noun) (r0 : Nat) (INS : Noun) (n : Nat) (RUN : Noun) : N
 noncomputable def tsCoreStP (PX SB REN B Bo S0 : Noun) (r0 : Nat) (INS : Noun) (n : Nat) (RUN : Noun) : Noun :=
   C tsCoreBat (C (C (A 0) (A 0)) (C SB (C REN (tsS7P PX B Bo S0 r0 INS n RUN))))
 
+theorem tsS5N_eq_P (B Bo S0 : Noun) (r0 : Nat) (INS : Noun) : tsS5N B Bo S0 r0 INS = tsS5P (A 1) B Bo S0 r0 INS := rfl
+
+theorem tsCoreStN_eq_P (SB REN B Bo S0 : Noun) (r0 : Nat) (INS : Noun) (n : Nat) (RUN : Noun) :
+    tsCoreStN SB REN B Bo S0 r0 INS n RUN = tsCoreStP (A 1) SB REN B Bo S0 r0 INS n RUN := rfl
+
 /-! ## The pushes -/
 
 /-- **Pushes 1 to 5** on any need with `cond` a cell (`proxies` is `&`): `ins` is `flattenNeed ned`, `r0` its

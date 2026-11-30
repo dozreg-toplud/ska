@@ -355,11 +355,24 @@ theorem msg_anno_gate' (ctx : Noun) (hc : MsgAnnoIn ctx) (a b : Anno) :
 theorem soPullOf_lib : SoPullOf lib :=
   ⟨so.lib.arm, C so.battery lib, so.lib.arm_at, so_lib_arm, so.pull.arm_at lib, soIn_pill.2.2.1⟩
 
+theorem knitAnnoIn_ana : KnitAnnoIn ana :=
+  ⟨lib, knit_anno.lib.arm_at, soKnitOf_of_soOf soOf_lib, piConsOf_of_piOf piOf_lib⟩
+
+theorem knit_anno_pill (h t : Anno) :
+    nock (C knit_anno.battery (C (C h.toNoun t.toNoun) ana)) knit_anno.battery
+      = some (knitAnno h t).toNoun :=
+  knit_anno_gate ana knitAnnoIn_ana h t
+
 theorem patch_prod_pill (s : Sock) (src : Noun) (new : Sock) :
     nock (C patch_prod.battery (C (C (C s.toNoun src) new.toNoun) ana)) patch_prod.battery
       = some (patchProd s src new).toNoun :=
   patch_prod_gate ana ⟨knit_anno.arm_at, lib, knit_anno.lib.arm_at, soOf_lib, piOf_lib,
     soPullOf_lib⟩ new src s
+
+theorem msg_sock_pill (a b : Sock) :
+    nock (C msg_sock.battery (C (C a.toNoun b.toNoun) ana)) msg_sock.battery
+      = (msgSock a b).map Sock.toNoun :=
+  msg_sock_gate ana ⟨lib, knit_anno.lib.arm_at, soKnitOf_of_soOf soOf_lib⟩ a b
 
 theorem msg_anno_pill (a b : Anno) :
     nock (C msg_anno.battery (C (C a.toNoun b.toNoun) ana)) msg_anno.battery

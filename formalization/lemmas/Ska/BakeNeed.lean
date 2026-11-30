@@ -124,6 +124,11 @@ def bakedNoun (b : Need × List (Nat × Noun)) : Noun :=
 
 /-! ## Facts -/
 
+/-- On a sock that is not wholly known, the test of a node fails. -/
+theorem bakeTest_quiet (fits : Noun → Bool) (c : Cape) (d : Noun) (h : Ca.all c = false) :
+    bakeTest fits (Sock.mk c d) = false := by
+  simp [bakeTest, h]
+
 /-- `So.hed` and `So.tel` of a cell sock are cell socks. -/
 theorem so_hed_mk (c : Cape) (d : Noun) : ∃ c' d', So.hed (Sock.mk c d) = Sock.mk c' d' := by
   cases c <;> cases d <;> simp [So.hed, Sock.dunno]

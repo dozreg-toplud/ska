@@ -76,6 +76,88 @@ already, else by `+double-int`. -/
 def mergeProd (moved : Bool) (new old : Anno) : Anno :=
   if moved then msgAnno new old else doubleInt new old
 
+theorem msgAnno_blank' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
+    a.sock.Blank → (msgAnno a b).sock.Blank := by
+  intro k
+  induction k with
+  | zero => intro _ _ h; omega
+  | succ k ih =>
+  intro a b hk ha
+  obtain ⟨sa, ra⟩ := a
+  obtain ⟨sb, rb⟩ := b
+  obtain ⟨c, d, hs, hc⟩ := ha
+  simp only at hs
+  subst hs
+  unfold msgAnno
+  split
+  · exact ⟨c, d, rfl, hc⟩
+  · split
+    · rename_i heq
+      simp only [Anno.mk.injEq] at heq
+      cases heq.1
+    · exact ⟨c, d, rfl, hc⟩
+    · rename_i ah aT da ra' bh bT db rb' heq1 heq2
+      simp only [Anno.mk.injEq, Sock.mk.injEq] at heq1 heq2
+      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := heq1
+      obtain ⟨rfl, rfl⟩ := heq2
+      simp only [Cape.isNo, Bool.and_eq_true] at hc
+      simp only at hk
+      exact knit_blank
+        (ih _ _ (by have := msr_hed_lt (c := Cape.cell ah aT) (by simp) d
+                    have := msr_hed_lt (c := Cape.cell bh bT) (by simp) db; simp only at hk ⊢; omega)
+          (hed_blank ⟨_, _, rfl, by simp [Cape.isNo, hc.1, hc.2]⟩))
+        (ih _ _ (by have := msr_tel_lt (c := Cape.cell ah aT) (by simp) d
+                    have := msr_tel_lt (c := Cape.cell bh bT) (by simp) db; simp only at hk ⊢; omega)
+          (tel_blank ⟨_, _, rfl, by simp [Cape.isNo, hc.1, hc.2]⟩))
+    · exact dunno_blank
+
+/-- **`+msg-anno` knows no more than the new product.** -/
+theorem msgAnno_fits_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
+    ∀ n, Fits a.sock n → Fits (msgAnno a b).sock n := by
+  intro k
+  induction k with
+  | zero => intro _ _ h; omega
+  | succ k ih =>
+  intro a b hk n hf
+  obtain ⟨sa, ra⟩ := a
+  obtain ⟨sb, rb⟩ := b
+  unfold msgAnno
+  split
+  · exact hf
+  · split
+    · rename_i heq
+      simp only [Anno.mk.injEq] at heq
+      rw [heq.1] at hf; exact absurd hf id
+    · exact hf
+    · rename_i ah aT da ra' bh bT db rb' heq1 heq2
+      simp only [Anno.mk.injEq] at heq1 heq2
+      obtain ⟨rfl, rfl⟩ := heq1
+      obtain ⟨rfl, rfl⟩ := heq2
+      simp only at hk hf
+      have h1 := msr_hed_lt (c := Cape.cell ah aT) (by simp) da
+      have h2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
+      have h3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
+      have h4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
+      cases n with
+      | cell n1 n2 =>
+        exact knit_fits (ih _ _ (by simp only; omega) _ (hed_fits hf))
+          (ih _ _ (by simp only; omega) _ (tel_fits hf))
+      | atom m =>
+        obtain ⟨bh', bt'⟩ := hed_tel_blank_of_atom (k := m) hf
+        exact (knit_blank (msgAnno_blank' _ _ _ (Nat.lt_succ_self _) bh')
+          (msgAnno_blank' _ _ _ (Nat.lt_succ_self _) bt')).fits _
+    · exact fits_dunno _
+
+/-- **The product an entry keeps knows no more than the run's.**  So, at
+convergence, where the kept product is the entry's own, it holds of every
+product that the run's product holds of. -/
+theorem mergeProd_fits (moved : Bool) (new old : Anno) {n : Noun} (h : Fits new.sock n) :
+    Fits (mergeProd moved new old).sock n := by
+  unfold mergeProd
+  split
+  · exact msgAnno_fits_left' _ new old (Nat.lt_succ_self _) n h
+  · exact doubleInt_fits_left new old h
+
 /-! ## The entries of the graph and the memo -/
 
 /-- `+$datum` without `callees` and `area`. -/
@@ -115,6 +197,16 @@ def patchDatum (d : Datum) (s : Sock) : Datum :=
   let p := patchProd d.prod d.map s
   { d with prod := p.sock, map := p.src }
 
+/-- `+git:mi`, on the entries of the memo for one formula, in the order that
+`~(tap by ...)` lists them.  The outer `none` is a crash. -/
+def miGit : List Entry → Sock → Option (Option Entry)
+  | [], _ => some none
+  | e :: es, s =>
+    match hitTest e s with
+    | none => none
+    | some true => some (some { e with d := patchDatum e.d s })
+    | some false => miGit es s
+
 /-- The loop of `+recursive-call`: `true` is `%rec`, `false` is `%he`.  The
 homeomorphic embedding `+he-sock` is a parameter: it only chooses between
 two answers that are both sound. -/
@@ -139,6 +231,70 @@ def recursiveCall (he : Sock → Sock → Bool) (threshold : Nat) (kid : Sock ×
 
 /-! ## `+msg-sock` generalizes -/
 
+theorem msgSock_blank_left' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k → a.Blank →
+    msgSock a b = some m → m.Blank := by
+  intro k
+  induction k with
+  | zero => intro _ _ _ h; omega
+  | succ k ih =>
+  intro a b m hk ha hm
+  obtain ⟨c, d, rfl, hc⟩ := ha
+  unfold msgSock at hm
+  split at hm
+  · cases hm; exact ⟨c, d, rfl, hc⟩
+  · split at hm
+    · exact absurd ‹Sock.mk c d = Sock.void› (fun h => Sock.noConfusion h)
+    · cases hm; exact ⟨c, d, rfl, hc⟩
+    · rename_i ah aT ad1 ad2 bh bT bd1 bd2 heq _
+      cases heq
+      simp only [Cape.isNo, Bool.and_eq_true] at hc
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
+      obtain ⟨h, hh, t, ht, rfl⟩ := hm
+      simp only [Sock.data, nsize] at hk
+      exact knit_blank (ih _ _ _ (by simp only [Sock.data]; omega) ⟨_, _, rfl, hc.1⟩ hh)
+        (ih _ _ _ (by simp only [Sock.data]; omega) ⟨_, _, rfl, hc.2⟩ ht)
+    · cases hm
+    · cases hm; exact dunno_blank
+
+theorem msgSock_blank_left {a b m : Sock} (ha : a.Blank) (hm : msgSock a b = some m) : m.Blank :=
+  msgSock_blank_left' _ a b m (Nat.lt_succ_self _) ha hm
+
+theorem msgSock_fits_left' : ∀ (k : Nat) (a b m : Sock) (n : Noun), nsize a.data < k → Fits a n →
+    msgSock a b = some m → Fits m n := by
+  intro k
+  induction k with
+  | zero => intro _ _ _ _ h; omega
+  | succ k ih =>
+  intro a b m n hk hf hm
+  unfold msgSock at hm
+  split at hm
+  · cases hm; exact hf
+  · split at hm
+    · exact absurd hf id
+    · cases hm; exact hf
+    · rename_i ah aT ad1 ad2 bh bT bd1 bd2 _
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
+      obtain ⟨h, hh, t, ht, rfl⟩ := hm
+      simp only [Sock.data, nsize] at hk
+      cases n with
+      | cell n1 n2 =>
+        exact knit_fits (ih (Sock.mk ah ad1) _ _ _ (by simp only [Sock.data]; omega) (hed_fits hf) hh)
+          (ih (Sock.mk aT ad2) _ _ _ (by simp only [Sock.data]; omega) (tel_fits hf) ht)
+      | atom k =>
+        simp only [Fits, FitsCape] at hf
+        rcases hf with hno | ⟨_, _, _, _, _, hn, _⟩
+        · simp only [Bool.and_eq_true] at hno
+          exact (knit_blank (msgSock_blank_left ⟨_, _, rfl, hno.1⟩ hh)
+            (msgSock_blank_left ⟨_, _, rfl, hno.2⟩ ht)).fits _
+        · cases hn
+    · cases hm
+    · cases hm; exact fits_dunno _
+
+/-- **`+msg-sock` knows no more than its first argument.** -/
+theorem msgSock_fits_left (a b m : Sock) (n : Noun) (hf : Fits a n) (hm : msgSock a b = some m) :
+    Fits m n :=
+  msgSock_fits_left' _ a b m n (Nat.lt_succ_self _) hf hm
+
 /-! ## Generalization by forgetting -/
 
 /-- **`S` generalizes `T` by forgetting**: `S` is `T`, or a sock whose cape
@@ -148,6 +304,23 @@ inductive GenLe : Sock → Sock → Prop where
   | refl (T : Sock) : GenLe T T
   | no (T : Sock) (d : Noun) : GenLe T (Sock.mk Cape.no d)
   | knit {T S1 S2 : Sock} : GenLe (So.hed T) S1 → GenLe (So.tel T) S2 → GenLe T (So.knit S1 S2)
+
+/-- A generalization holds of every noun of the sock it generalizes, and is
+blank if that sock is (`GenLe.fitsOpt` of `Stat.lean` in one piece). -/
+theorem GenLe.fits_and {T S : Sock} (h : GenLe T S) : (T.Blank → S.Blank) ∧ ∀ y, Fits T y → Fits S y := by
+  induction h with
+  | refl T => exact ⟨id, fun _ h => h⟩
+  | no T d => exact ⟨fun _ => ⟨Cape.no, d, rfl, rfl⟩, fun y _ => Sock.Blank.fits ⟨Cape.no, d, rfl, rfl⟩ y⟩
+  | @knit T S1 S2 h1 h2 ih1 ih2 =>
+    refine ⟨fun hT => knit_blank (ih1.1 (hed_blank hT)) (ih2.1 (tel_blank hT)), fun y hf => ?_⟩
+    cases y with
+    | cell a b => exact knit_fits (ih1.2 a (hed_fits hf)) (ih2.2 b (tel_fits hf))
+    | atom k =>
+      cases T with
+      | void => exact absurd hf id
+      | mk c d =>
+        obtain ⟨bh, bt⟩ := hed_tel_blank_of_atom (k := k) hf
+        exact Sock.Blank.fits (knit_blank (ih1.1 bh) (ih2.1 bt)) _
 
 /-! ## What the table of a converged run is -/
 
@@ -173,9 +346,35 @@ inductive Answers (G : Entry → Prop) : Sock → Noun → TabEntry → Prop whe
   | gen {s s' m : Sock} {f : Noun} {a : TabEntry} : msgSock s s' = some m → Answers G m f a →
       Answers G s f a
 
+/-- Every subject of an entry's identity provides its code requirement:
+`app:ca want more` for an entry made by a run (`app_fits`), the code
+requirement of a memo entry from an earlier poke (`+huge:so`). -/
+def LessOK (G : Entry → Prop) : Prop := ∀ e, G e → ∀ y, Fits e.more y → Fits e.d.less y
+
 /-- The code table has a nomm for the bell of every entry. -/
 def CodeHas (code : Bell → Option Nomm) (G : Entry → Prop) : Prop :=
   ∀ e, G e → ∃ nb, code ⟨e.d.less, e.fol⟩ = some nb
+
+theorem answers_less {G : Entry → Prop} (hG : LessOK G) {s : Sock} {f : Noun} {a : TabEntry}
+    (h : Answers G s f a) : ∀ y, Fits s y → Fits a.less y := by
+  induction h with
+  | exact he => exact hG _ he
+  | hit _ ht =>
+    rename_i e s _
+    intro y hy
+    simp only [hitTest, Option.bind_eq_some_iff] at ht
+    obtain ⟨h1, hh, ht⟩ := ht
+    cases h1 with
+    | false => simp at ht
+    | true => exact huge_sound hh hy
+  | @hitGen e s s0 _ ht hg =>
+    intro y hy
+    simp only [hitTest, Option.bind_eq_some_iff] at ht
+    obtain ⟨h1, hh, ht⟩ := ht
+    cases h1 with
+    | false => simp at ht
+    | true => exact huge_sound hh (hg.fits_and.2 y hy)
+  | gen hm _ ih => exact fun y hy => ih y (msgSock_fits_left _ _ _ _ hy hm)
 
 theorem answers_code {G : Entry → Prop} {code : Bell → Option Nomm} (hc : CodeHas code G)
     {s : Sock} {f : Noun} {a : TabEntry} (h : Answers G s f a) : ∃ nb, code ⟨a.less, f⟩ = some nb := by
@@ -184,6 +383,35 @@ theorem answers_code {G : Entry → Prop} {code : Bell → Option Nomm} (hc : Co
   | hit he _ => exact hc _ he
   | hitGen he _ _ => exact hc _ he
   | gen _ _ ih => exact ih
+
+/-- **The table of a converged run is right on code requirements and code.**
+If every answer of the table comes from the final graph, the graph's code
+requirements hold of its identities' subjects, and the code table has every
+entry's bell, then the table is `TabOK`, given that it is right on products
+(`hprod`: what the fixed point must give, not proved here). -/
+theorem answers_tabOK {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {G : Entry → Prop}
+    (hG : LessOK G) (hc : CodeHas code G) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hprod : ∀ s f d, tab s f = some d →
+      ∀ y gul p, Fits s y → Mink lib gul [] y f (Tone.zero p) → Fits d.prod p) :
+    TabOK lib code tab where
+  less := fun s f a h => answers_less hG (hans s f a h)
+  code := fun s f a h => answers_code hc (hans s f a h)
+  prod := hprod
+
+/-- **An entry of a converged graph agrees with `+mink` on its identity.**
+For the last run of a function on its identity `[bus fol]`, with a table
+whose answers come from the final graph: the nomm returns exactly what
+`+mink` returns, on every subject of `bus`, given that the table is right on
+products (`hprod`) and the code table satisfies the invariant (`hcode`). -/
+theorem entry_agree {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {G : Entry → Prop}
+    (hG : LessOK G) (hc : CodeHas code G) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hprod : ∀ s f d, tab s f = some d →
+      ∀ y gul p, Fits s y → Mink lib gul [] y f (Tone.zero p) → Fits d.prod p)
+    (hcode : CodeOK lib code) {n : Nat} {bus : Sock} {fol : Noun} {out : FolOut} {gen' : Gen}
+    (h : folLoopTop tab n bus fol = some (out, gen')) {x : Noun} (hx : Fits bus x) (gul : Noun)
+    (t : Trace) (r : Tone) :
+    Mink lib gul t x fol r ↔ ∃ m, nommF lib gul code m t x out.nomm = some r :=
+  folLoop_agree (answers_tabOK hG hc hans hprod) hcode h hx gul t r
 
 /-! ## What convergence must give for `CodeOK`
 
@@ -195,6 +423,45 @@ So `CodeOK` at convergence is exactly `EntriesOK` below, and it needs the
 relative soundness of `fol-loop`, `WantSound`, which is not proved: that the
 analysis decides direct calls, inlining and memoization only on the parts of
 the subject that `want` records, through the provenance of `+pi`. -/
+
+/-- The code table holds the nomms of the graph's entries, under their bells. -/
+def CodeIs (code : Bell → Option Nomm) (G : Entry → Prop) : Prop :=
+  ∀ bl nb, code bl = some nb → ∃ e, G e ∧ bl = ⟨e.d.less, e.fol⟩ ∧ nb = e.d.nomm
+
+/-- Every entry's nomm satisfies the invariant on its code requirement. -/
+def EntriesOK (lib : Lib) (code : Bell → Option Nomm) (G : Entry → Prop) : Prop :=
+  ∀ e, G e → Annot lib code (Fits e.d.less) e.fol e.d.nomm
+
+theorem codeOK_of_entries {lib : Lib} {code : Bell → Option Nomm} {G : Entry → Prop}
+    (hc : CodeIs code G) (he : EntriesOK lib code G) : CodeOK lib code := by
+  intro bl nb h
+  obtain ⟨e, hG, rfl, rfl⟩ := hc bl nb h
+  exact he e hG
+
+/-- **Not proved: the relative soundness of `fol-loop`.**  The nomm of a run
+satisfies the invariant on every subject of its code requirement
+`app:ca want bus`, not only on the subjects of `bus`. -/
+def WantSound (lib : Lib) (code : Bell → Option Nomm) (tab : Tab) : Prop :=
+  ∀ n bus fol out gen', folLoopTop tab n bus fol = some (out, gen') →
+    Annot lib code (Fits (Ca.app gen'.want bus)) fol out.nomm
+
+/-- An entry made by a converged run: its nomm is that of the last run of
+`fol-loop` on its identity, with the table `tab`, and its code requirement
+is the run's `want` united with some cape `w` (the cape of the entry's
+previous code requirement, `+run` since 1813f09), applied to the subject
+sock.  `entry_ok_of_run` is in `Converge.lean`, which has the monotonicity
+of `+app:ca` in the cape (`fits_app_uni`). -/
+def RunEntry (tab : Tab) (e : Entry) : Prop :=
+  ∃ n out gen', folLoopTop tab n e.more e.fol = some (out, gen') ∧
+    e.d.nomm = out.nomm ∧ (∃ w, e.d.less = Ca.app (Ca.uni gen'.want w) e.more)
+
+/-- An entry made by a run fits `LessOK`. -/
+theorem lessOK_of_run {tab : Tab} {e : Entry} (hr : RunEntry tab e) :
+    ∀ y, Fits e.more y → Fits e.d.less y := by
+  obtain ⟨_, _, _, _, _, _, hl⟩ := hr
+  intro y hy
+  rw [hl]
+  exact app_fits _ _ _ hy
 
 end SkaModel
 end Formalization

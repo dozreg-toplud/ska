@@ -184,6 +184,21 @@ theorem finishLUCM_eq (env : CallEnv) {nm : Nomm} (h : nm.noDirect = true) :
   unfold finishLUCM finishLUC
   rw [runLCM_true env h]
 
+/-- **The n-ary top runs `runLCM` with `mono` `|`**: `finishLFC` is its
+text with `runLCM env false` (line 3525). -/
+theorem finishLFC_eq_M (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) :
+    finishLFC (S := S) (Map := Map) env nm ord less bake =
+      (runLCM env false Option.none nm (CGoalL.done : CGoalL S) [] gen0).bind fun (nex, g1) =>
+        if nex.th.args ≠ [] then Option.none else
+        (needOrdAllocRegs ord g1).bind fun (nedFinal, g2) =>
+          let bak := bake nedFinal
+          (coerceLazyL nedFinal less nex.th.there nex.laz g2).bind fun (_, g3) =>
+            (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3).bind fun (_, g4) =>
+              toStraightF g4.cond g4.blocks bak.1 nex.th.there := by
+  unfold finishLFC
+  rw [runLCM_false env nm]
+
 end Comp
 end SkaModel
 end Formalization

@@ -1,4 +1,5 @@
 import lemmas.Ska.CompSixNextOK
+import lemmas.Ska.CompNestFinalP
 
 /-!
 # `[7 p q]` under `%done` with `%6` in `p`
@@ -252,6 +253,40 @@ inductive FragT : Nomm → Prop
   | seven {p q : Nomm} : Frag q (CGoal.done : CGoal S) → FragN (S := S) p → FragT (Nomm.n7 p q)
   | four {p : Nomm} : FragN (S := S) p → FragT (Nomm.n4 p)
   | three {p : Nomm} : FragN (S := S) p → FragT (Nomm.n3 p)
+
+/-- **The run for `%done` from `gen0` meets `RunOKP` on `FragT`.** -/
+theorem runT_ok (lib : Lib) {nm : Nomm} (hf : FragT (S := S) nm) (hcount : sixCount nm ≤ 255)
+    {nex : NextL S} {g4 : Gen Map} (h : runL nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = some (nex, g4)) :
+    RunOKP (Map := Map) lib nm CGoal.done gen0 g4 nex := by
+  cases hf with
+  | nest hf => exact runP_ok lib hf trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h
+  | seven hq hp =>
+    exact runOKP_n7 lib hq (runN_ok lib hp) (by simp only [sixCount] at hcount; omega) (by simp [gen0]) rfl upBelow_gen0 h
+  | four hp =>
+    exact runOKP_n4 lib (runN_ok lib hp) (by simp only [sixCount] at hcount; omega) (by simp [gen0]) rfl upBelow_gen0 h
+  | three hp =>
+    exact runOKP_n3 lib (runN_ok lib hp) (by simp only [sixCount] at hcount; omega) (by simp [gen0]) rfl upBelow_gen0 h
+
+/-- **The final pass meets the contract on `FragT`**, when the nomm has at
+most 255 `%6`, nothing is baked and the bell's cape has no `[| |]`. -/
+theorem finishLF_bellContractT {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
+    (hf : FragT (S := S) nm) (hcount : sixCount nm ≤ 255) {cape : Cape} {data : Noun}
+    (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) nm ord cape bake = some c') (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContractR hok hp hA (fun h1 => runT_ok lib hf hcount h1) hbl hn hbake h N
+
+/-- **The compiled code of a nomm of `FragT` crashes exactly when the nomm
+does**, on every subject that has the axes the cape says it has. -/
+theorem crash_iffT (lib : Lib) {nm : Nomm} (hf : FragT (S := S) nm) (hcount : sixCount nm ≤ 255)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' : Straight Map} (h : finishLF (S := S) nm ord less bake = some c') {σ : Type} (O : Oracle σ) (st : σ)
+    (s : Noun) (args : List Noun) (t : Trace) (gul : Noun) (hP : CapeAxes less s)
+    (hsp : SkaModel.split c'.need s = some args) :
+    (execEntry lib O st c' args t gul = some (Tone.two t, st) ↔ pureEval nm s = none) ∧
+    ∀ v, execEntry lib O st c' args t gul = some (Tone.zero v, st) ↔ pureEval nm s = some v :=
+  crash_iffR lib (fun h1 => runT_ok lib hf hcount h1) hbake h O st s args t gul hP hsp
 
 end Comp
 end SkaModel

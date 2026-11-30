@@ -50,6 +50,8 @@ def DropT (l l' : List (Sure S)) : Prop := ∃ k : List (Sure S), (l' ++ k).Perm
 
 theorem DropT.refl (l : List (Sure S)) : DropT l l := ⟨[], by simp, fun _ h => by simp at h⟩
 
+theorem DropT.ofPerm {l l' : List (Sure S)} (h : l'.Perm l) : DropT l l' := ⟨[], by simpa using h, fun _ h => by simp at h⟩
+
 theorem DropT.append {a a' b b' : List (Sure S)} (ha : DropT a a') (hb : DropT b b') : DropT (a ++ b) (a' ++ b') := by
   obtain ⟨k1, p1, t1⟩ := ha
   obtain ⟨k2, p2, t2⟩ := hb
@@ -67,6 +69,9 @@ theorem DropT.trans {a b c : List (Sure S)} (h1 : DropT a b) (h2 : DropT b c) : 
   refine ⟨k2 ++ k1, ?_, fun s hs => (List.mem_append.mp hs).elim (t2 s) (t1 s)⟩
   rw [← List.append_assoc]
   exact (p2.append_right k1).trans p1
+
+theorem DropT.perm_left {a a' b : List (Sure S)} (h : DropT a b) (hp : a.Perm a') : DropT a' b :=
+  let ⟨k, p, t⟩ := h; ⟨k, p.trans hp, t⟩
 
 theorem DropT.perm_right {a b b' : List (Sure S)} (h : DropT a b) (hp : b.Perm b') : DropT a b' :=
   let ⟨k, p, t⟩ := h; ⟨k, (hp.symm.append_right k).trans p, t⟩
@@ -86,9 +91,15 @@ theorem atL_single (o : Nat) (l : Lazy S) (k : Nat) : atL [(o, l)] k = if o = k 
 
 theorem DropA.refl (es : List (Nat × Lazy S)) : DropA es es := fun _ => DropT.refl _
 
+theorem DropA.ofPerm {es es' : List (Nat × Lazy S)} (h : es'.Perm es) : DropA es es' :=
+  fun k => DropT.ofPerm (atL_perm h k)
+
 theorem DropA.append {a a' b b' : List (Nat × Lazy S)} (ha : DropA a a') (hb : DropA b b') :
     DropA (a ++ b) (a' ++ b') := fun k => by
   rw [atL_append, atL_append]; exact (ha k).append (hb k)
+
+theorem DropA.trans {a b c : List (Nat × Lazy S)} (h1 : DropA a b) (h2 : DropA b c) : DropA a c :=
+  fun k => (h1 k).trans (h2 k)
 
 theorem DropA.cons {o : Nat} {l l' : Lazy S} (hs : l.sure = l'.sure) {es es' : List (Nat × Lazy S)}
     (h : DropA es es') : DropA ((o, l) :: es) ((o, l') :: es') := by
@@ -228,6 +239,9 @@ theorem SplitOKL.nil (g : Gen Map) : SplitOKL (S := S) g g [] [] [] :=
 
 theorem SplitOKL.drop {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKL g g' es hs ts) :
     g'.drop = g.drop := let ⟨_, P, _⟩ := h; P.drop
+
+theorem SplitOKL.re {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKL g g' es hs ts) :
+    g.re ≤ g'.re := let ⟨_, P, _⟩ := h; P.re
 
 theorem SplitOKL.blk {g g' : Gen Map} {es hs ts : List (Nat × Lazy S)} (h : SplitOKL g g' es hs ts) {k : Nat}
     {B : List Pole} {fin : Termin} (hb : HoonMap.get g.blocks k = some ⟨[], B, fin⟩) :
@@ -416,6 +430,29 @@ theorem splitBonds_okL : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map)
     simp only [bondEntries]
     exact Wl.trans Wr
 end
+
+/-- **`+split` per label**: the fresh block `g.bo` hopping to `th`, then the
+loop on the goal's need at it (the root entry `(g.bo, L)`, the sure need). -/
+theorem splitL_okL {L : Lazy S} {th : Jmp} {g g' : Gen Map} {hed tel : Lazy S} {o : Nat}
+    (h : splitL ⟨L, th⟩ g = some ((hed, tel, o), g')) (hd : g.drop = false)
+    (hb : ∀ e ∈ entries L, e.1 < g.bo ∧ ∃ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩) :
+    o = g.bo ∧ HoonMap.get (g.emitted ⟨[], [], Termin.hop th⟩).blocks g.bo = some ⟨[], [], Termin.hop th⟩ ∧
+      SplitOKL (g.emitted ⟨[], [], Termin.hop th⟩) g' ((o, L) :: entries L) ((o, hed) :: entries hed)
+        ((o, tel) :: entries tel) := by
+  unfold splitL at h
+  obtain ⟨o', g1, h1, h⟩ := bind_some h
+  rw [emit_apply] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  obtain ⟨⟨hd', tl⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
+  have eo := emitted_get g ⟨[], [], Termin.hop th⟩ hd
+  refine ⟨rfl, eo, splitLoop_okL g.bo L _ g2 _ h2 hd (fun e he => ?_)⟩
+  rcases List.mem_cons.mp he with rfl | he
+  · exact ⟨[], _, eo⟩
+  · obtain ⟨hlt, B, fin, hb'⟩ := hb e he
+    exact ⟨B, fin, by rw [get_emitted_ne (by omega)]; exact hb'⟩
 
 /-! ## The ops at one label -/
 

@@ -206,7 +206,81 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
 
 /-! ## The direct call -/
 
+/-- The tail of the direct call, with `RunG` parts. -/
+theorem kpa_callTailG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool)
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (region : List Nat)
+    (laz : Lazy S) (th : Jmp) (hth : FL K0 b0 th.there) (hj : JOK th) (hl : LzL (FL K0 b0) laz)
+    (hd : LzS (DN r0) laz) :
+    KPA K0 b0 r0 RN (do
+      let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
+        else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
+      let nexFol ← pastL cod nexFol p region
+      let nexSub ← rp (CGoalL.next laz nexFol.th) region
+      copyL nexSub nexFol.laz : CM Map (NextL S)) := by
+  refine KPA.bind' (P := RN) ?_ fun n1 K1 bb1 r1 X1 h1 => ?_
+  · split
+    · exact KPA.pure' fun K b r X => ⟨hth.up X, hj, lzL_ofSure _ _⟩
+    · exact hq _ _ _ _ _ (gfl_next hth hj (lzL_ofSure _ _)) (lzS_bunt _)
+  refine KPA.bind' (kpa_pastL cod h1 p region) fun n2 K2 bb2 r2 X2 h2 => ?_
+  refine KPA.bind' (hp _ _ _ _ _ (gfl_next h2.1 h2.2.1 (hl.up (X1.trans X2))) (LzS.upD hd (X1.trans X2).2.1))
+    fun n3 K3 bb3 r3 X3 h3 => ?_
+  exact kpa_copyL h3 (h2.2.2.up X3)
+
+/-- **The direct call with `mono` `&` keeps `InvA`**, with `RunG` parts
+and `KerfG`. -/
+theorem kpa_callDMG (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+    {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
+    KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+  have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
+      | Option.none, Option.none, some bNed => do
+        let subNed ← needOrdAllocRegs bNed
+        let (subPes, callBlock) ← monoBlocks bl subNed goal
+        let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
+        let nexFol ← pastL env.cod nexFol p region
+        let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+        copyL nexSub nexFol.laz
+      | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
+    split
+    · refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
+      refine KPA.bind' (kpa_monoBlocksG hk bl subNed (hg.up X1) (hd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
+      rcases x with ⟨sp, cb⟩
+      exact kpa_callTailG env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _) (lzS_reg hx.2)
+    · exact KPA.fail
+  unfold callDM
+  cases goal with
+  | next laz th =>
+    by_cases hc : (env.pure bl && noneEquivalentL laz) = true
+    · simp only [hc, ↓reduceIte]
+      exact kpa_callTailG env.cod hp hq p q region _ th hg.1 hg.2.1 (lzL_ofSure _ _) (lzS_bunt _)
+    · simp only [hc, ↓reduceIte, Bool.false_eq_true]
+      exact hnone
+  | pick z o => exact hnone
+  | done => exact hnone
+
 /-! ## The indirect call -/
+
+/-- **The indirect call keeps `InvA`**, with `RunG` parts and `KerfG`. -/
+theorem kpa_callLI (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (sup : Option Nomm) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
+    {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
+    KPA K0 b0 r0 RN (callL env rp rq p q Option.none sup goal region : CM Map (NextL S)) := by
+  unfold callL
+  refine KPA.bind' (kpa_simpleNextLG hg hd) fun nex K1 b1 r1 X1 hn => ?_
+  refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2.1 hn.2.2.2) fun op K2 b2 r2 X2 hop => ?_
+  rcases op with ⟨out, pro⟩
+  refine KPA.bind' KPA.re' fun rS K3 b3 r3 X3 hS => ?_
+  refine KPA.bind' KPA.re' fun rF K4 b4 r4 X4 hF => ?_
+  refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, jok_jmp0])) ?_) fun o K5 b5 r5 X5 ho => ?_
+  · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hop.1.up X3).up X4
+  refine KPA.bind' (hq _ _ _ _ _ (gfl_next ho (jok_jmp0 _) (lzL_ofSure _ _)) (lzS_reg (lt_up hF.2 X5)))
+    fun n1 K6 b6 r6 X6 h1 => ?_
+  refine KPA.bind' (kpa_pastL env.cod h1 p region) fun n2 K7 b7 r7 X7 h2 => ?_
+  refine KPA.bind' (hp _ _ _ _ _ (gfl_next h2.1 h2.2.1 (lzL_ofSure _ _))
+    (lzS_reg (lt_up (lt_up (lt_up (lt_up hS.2 X4) X5) X6) X7))) fun n3 K8 b8 r8 X8 h3 => ?_
+  exact kpa_copyL h3 (h2.2.2.up X8)
 
 end Glue
 end SkaModel

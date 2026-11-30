@@ -62,6 +62,8 @@ open Nock
 
 theorem tidy_void : Tidy Sock.void := trivial
 
+theorem tidy_yes (d : Noun) : Tidy (Sock.mk Cape.yes d) := trivial
+
 theorem tidyC_of_not {c : Cape} (h1 : ¬ c = Cape.no) (h2 : ∀ x y, c = Cape.cell x y → False)
     (d : Noun) : TidyC c d := by
   cases c with
@@ -174,6 +176,8 @@ theorem tidy_msgSock {a b m : Sock} (ha : Tidy a) (hb : Tidy b) (hm : msgSock a 
   tidy_msgSock' _ a b m (Nat.lt_succ_self _) ha hb hm
 
 /-! ## Maps -/
+
+theorem piNorm_atom (k : Nat) : PiNorm (A k) := trivial
 
 theorem piNorm_cons {x y : Noun} (hx : PiNorm x) (hy : PiNorm y) : PiNorm (Pi.cons x y) := by
   unfold Pi.cons; split
@@ -534,6 +538,8 @@ is tidy, and every map is normal. -/
 def GraphTP (g : Graph) : Prop :=
   ∀ i d, g i = some d → Tidy i.1 ∧ Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map
 
+theorem graphTP_empty : GraphTP (fun _ => none) := fun _ _ h => by cases h
+
 theorem graphTP_put {g : Graph} {i : Sock × Noun} {d : Datum} (hg : GraphTP g) (hi : Tidy i.1)
     (hl : Tidy d.less) (hp : Tidy d.prod) (hm : PiNorm d.map) : GraphTP (g.put i d) := by
   intro j e hj
@@ -583,6 +589,31 @@ theorem GStepT.tp {g g' : Graph} (hs : GStepT g g') (hg : GraphTP g) : GraphTP g
 inductive GStepsT : Graph → Graph → Prop where
   | refl (g : Graph) : GStepsT g g
   | tail {g g' g'' : Graph} : GStepsT g g' → GStepT g' g'' → GStepsT g g''
+
+theorem graphTP_stepsT {g g' : Graph} (hs : GStepsT g g') (hg : GraphTP g) : GraphTP g' := by
+  induction hs with
+  | refl => exact hg
+  | tail _ h ih => exact h.tp ih
+
+/-- **The step of an entry on a graph built by `GStepT`**: `runDatum_measure`
+with `Tidy bus`, `NormSock old.prod` and `PiNorm old.map` from `GraphTP`.
+What is left: the old `less-code` is a mask of `bus` (true after the entry's
+first run, `runDatum`), and the old product is not `%void`. -/
+theorem runDatum_measure_graph {g : Graph} (hg : GraphTP g) {i : Sock × Noun} {old : Datum}
+    (ho : g i = some old) (moved : Bool) (out : FolOut) (gen' : Gen) {c0 : Cape}
+    (h0 : old.less = Ca.app c0 i.1) (hv : old.prod ≠ Sock.void) :
+    let d := (runDatum moved i.1 out gen' old).1
+    kS d.less ≤ kS i.1 ∧ d.prod ≠ Sock.void ∧
+    (kS old.less < kS d.less ∨
+      (d.less = old.less ∧
+        (kS d.prod < kS old.prod ∨
+          (d.prod = old.prod ∧
+            (MapLt (darkOf old.prod) d.map old.map ∨
+              (d.map = old.map ∧
+                (d.indi = old.indi ∨ d.indi = Ca.lack (msgCa (Ca.lack gen'.indi (darkOf i.1)) old.indi) (darkOf i.1)) ∧
+                (d.indi = old.indi → d.seek = old.seek ∨ (d.seek = msgCa gen'.seek old.seek ∧ CapeLe old.seek d.seek)))))))) := by
+  obtain ⟨hb, _, hp, hm⟩ := hg i old ho
+  exact runDatum_measure moved out gen' old hb h0 hv (tidy_norm hp) hm
 
 end SkaModel
 end Formalization

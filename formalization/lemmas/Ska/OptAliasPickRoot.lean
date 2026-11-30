@@ -31,6 +31,27 @@ open Nock Hoon SkaModel SkaModel.Opt
 
 attribute [local instance] SkaModel.Ana.tkeyNat
 
+/-- **The choice depends only on the members of the list**, for any treap. -/
+theorem pickR_ext {M : Type → Type → Type} [Ana.Treap M] {l l' : List Nat} (h : ∀ x, x ∈ l ↔ x ∈ l') :
+    Ana.pickR M l = Ana.pickR M l' := by
+  have e : (Ana.Treap.silt l : M Nat Unit) = Ana.Treap.silt l' :=
+    Ana.Treap.ext _ _ fun k => by
+      cases e1 : Ana.Treap.get (Ana.Treap.silt l : M Nat Unit) k with
+      | none =>
+        cases e2 : Ana.Treap.get (Ana.Treap.silt l' : M Nat Unit) k with
+        | none => rfl
+        | some u =>
+          cases u
+          have := (Ana.get_silt l' k).mp e2
+          rw [← h] at this
+          rw [(Ana.get_silt l k).mpr this] at e1; cases e1
+      | some u =>
+        cases u
+        have := (h k).mp ((Ana.get_silt l k).mp e1)
+        exact ((Ana.get_silt l' k).mpr this).symm
+  unfold Ana.pickR
+  rw [e]
+
 /-- The members of the noun of the `+silt` of a list. -/
 theorem has_silt_setNoun (l : List Nat) (kn : Noun) :
     Has (FinMap.setNoun (Ana.Treap.silt l : FinMap Nat Unit)) kn ↔ ∃ n ∈ l, kn = A n := by

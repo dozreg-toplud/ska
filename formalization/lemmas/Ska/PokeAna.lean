@@ -71,6 +71,19 @@ namespace PokeM
 
 variable {M : Type → Type → Type} [Treap M] {Map : Type → Type} [HoonMap Map] {J H CR R : Type}
 
+/-- **`+ska-poke` as `+poke` calls it**: `skaPokeB` on the root identity
+`[&+sub fol]`, with the fuel `fuel` of the analysis and `bf` of the
+worklist of `+bake-graph`, the registrations of the jets state
+(`regOf`), and the jets state and the noun of `new` made from the
+registrations it ends with (`jetsOf`, `newOf`).  `jet` is the `jetted` gate,
+which reads the hot jets and the jets state. -/
+def anaArm (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
+    (fuel : Noun → Noun → LongB M → J → Nat) (bf : BEnv M → Nat) (regOf : J → R) (jetsOf : J → R → J)
+    (newOf : R → Noun) : Noun → Noun → LongB M → J → H → Option (Bell × LongB M × J × Noun) :=
+  fun s f L j hot =>
+    (skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L (regOf j)).map fun r =>
+      (r.1, r.2.1, jetsOf j r.2.2, newOf r.2.2)
+
 /-- The `+bake-graph` environment of the poke `[&+sub fol]` from the state
 `L`, once the analysis has given `dats`, `memo'`, `rd` and `reg'`. -/
 def anaEnv (jet : H → J → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool) (s f : Noun)
@@ -78,13 +91,153 @@ def anaEnv (jet : H → J → (Bell → Option Datum) → R → Bell → Bool) (
     BEnv M :=
   pokeEnv (jet hot j (pokeDat dats memo') reg') fold frozen L.vars (Sock.mk Cape.yes s, f) dats memo' rd
 
+/-- **HImp of every poke** from a state that satisfies `InvB`: every bake
+`+bake-graph` ends with implies its code bell's code requirement. -/
+def PokeBakes (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
+    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
+  ∀ s f (L : LongB M) j hot pr dats memo' rd reg', InvB lib L →
+    skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (pr, dats, memo', rd, reg') →
+    BakesImply (anaEnv jet fold frozen s f L j hot dats memo' rd reg')
+
+/-- **`SitesMeet` of every poke** from a state that satisfies `InvB`
+(`BakeImp.lean`).  **False on the real compiler** for the poke of
+`bakeDropWitness` (`SitesMeetFalse.lean`), and so is `PokeBakes`; the
+theorems that assume either cannot be used. -/
+def PokeSites (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
+    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
+  ∀ s f (L : LongB M) j hot pr dats memo' rd reg', InvB lib L →
+    skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (pr, dats, memo', rd, reg') →
+    SitesMeet (anaEnv jet fold frozen s f L j hot dats memo' rd reg')
+
+theorem pokeBakes_of_sites {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
+    (h : PokeSites lib env jet fold frozen fuel regOf) : PokeBakes lib env jet fold frozen fuel regOf :=
+  fun s f L j hot pr dats memo' rd reg' hI hs => bakesImply_of_meet (h s f L j hot pr dats memo' rd reg' hI hs)
+
 theorem fits_yes (s : Noun) : Fits (Sock.mk Cape.yes s) s := rfl
+
+/-- **`AnaHyp` from HImp**: the model of `+ska-poke` keeps `InvB`, and its
+root bell has the poke's formula and a code requirement that the poke's
+subject fits. -/
+theorem anaHyp_of_bakes (A : Arms M Map J H CR) {lib : Lib} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hb : PokeBakes lib env jet fold frozen fuel regOf) : AnaHyp A lib where
+  ana := by
+    intro s f long jets hot r h hinv
+    rw [hA] at h
+    simp only [anaArm, Option.map_eq_some_iff] at h
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := h
+    have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
+    have h1 := skaPokeB_sound env hinv (wf_root s) (normSock_yes s) hroot hk
+    refine ⟨h1.1, ?_⟩
+    obtain ⟨code, hpi⟩ := hinv.ghost
+    unfold skaPokeB at hk
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hk
+    obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, -, he⟩ := hk
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨rfl, -, -⟩ := he
+    exact ⟨rfl, skaPoke_root_fits env hpi (wf_root s) (normSock_yes s) hroot hsk s (fits_yes s)⟩
+
+/-- **`AnaHyp` from `SitesMeet`.** -/
+theorem anaHyp_of_meet (A : Arms M Map J H CR) {lib : Lib} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hs : PokeSites lib env jet fold frozen fuel regOf) : AnaHyp A lib :=
+  anaHyp_of_bakes A hA (pokeBakes_of_sites hs)
+
+/-- **`Sound` of the model of `+poke`** from `CompHyp` and `PokeSites`. -/
+theorem pokeS_sound_of_meet (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hs : PokeSites lib env jet fold frozen fuel regOf) : Sound lib (pokeS A) (InvS lib ref) :=
+  pokeS_sound A hC (anaHyp_of_meet A hA hs)
+
+/-- **The model of `+poke` keeps its invariant** from `CompHyp` and
+`PokeSites`. -/
+theorem pokeS_invKept_of_meet (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hs : PokeSites lib env jet fold frozen fuel regOf) :
+    ∀ st ov p st', InvS lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
+  pokeS_invKept A hC (anaHyp_of_meet A hA hs)
+
+/-- **The shapes of `Gap.contract`, `Gap.invKept` and `Gap.invStart`** from
+`CompHyp` and `PokeSites` alone. -/
+theorem gap_of_meet (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hs : PokeSites lib env jet fold frozen fuel regOf)
+    (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
+    Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+      liftInv enc (InvS lib ref) t') ∧
+    ∀ jets hot rest, liftInv enc (InvS lib ref)
+      (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=
+  gap_of A hC (anaHyp_of_meet A hA hs) enc henc
 
 /-! ## With the guard of `+bake-graph`
 
 Commit 8f2162e makes every bake lie under its code bell's code requirement
 (`bakesImply`), so `PokeBakes` holds of every poke and the theorems above
 need neither it nor `PokeSites`. -/
+
+/-- **HImp of every poke** holds, by the guard. -/
+theorem pokeBakes (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
+    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) :
+    PokeBakes lib env jet fold frozen fuel regOf :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ => bakesImply _
+
+/-- **`AnaHyp` of the model of `+ska-poke`**, with no hypothesis. -/
+theorem anaHyp_of_arm (A : Arms M Map J H CR) {lib : Lib} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf) : AnaHyp A lib :=
+  anaHyp_of_bakes A hA (pokeBakes lib env jet fold frozen fuel regOf)
+
+/-- **`Sound` of the model of `+poke`** from `CompHyp` alone. -/
+theorem pokeS_sound_of_comp (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf) :
+    Sound lib (pokeS A) (InvS lib ref) :=
+  pokeS_sound A hC (anaHyp_of_arm A hA)
+
+/-- **The model of `+poke` keeps its invariant** from `CompHyp` alone. -/
+theorem pokeS_invKept_of_comp (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf) :
+    ∀ st ov p st', InvS lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
+  pokeS_invKept A hC (anaHyp_of_arm A hA)
+
+/-- **The shapes of `Gap.contract`, `Gap.invKept` and `Gap.invStart`** from
+`CompHyp` alone. -/
+theorem gap_of_comp (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
+    Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+      liftInv enc (InvS lib ref) t') ∧
+    ∀ jets hot rest, liftInv enc (InvS lib ref)
+      (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=
+  gap_of A hC (anaHyp_of_arm A hA) enc henc
 
 end PokeM
 

@@ -22,6 +22,21 @@ variable {R : Type}
 `Treap.ins`. -/
 theorem calleePutIs : CalleePutIs := fun m k => FinMap.putInF_setNoun m k
 
+/-- One level of the trap is `Ana.folStep` on every formula, given its calls to
+itself, the loop `resolve`, `+register-fast` and `ana` at axis `511` of the rest,
+for every `env` whose `softSpot` is the model `softSpotF`. -/
+theorem fol_loop_step_all' (regsNoun : R → Noun) (env : Env R) (hsoft : env.softSpot = softSpotF)
+    (res : ResGo FinMap R) (go : FolGoS FinMap R) (rest : Noun) (hgo : GoIs regsNoun rest go)
+    (hana : slot? 511 rest = some ana) (hreg : RegisterFastIs regsNoun env)
+    (hres : ResIs regsNoun rest res)
+    (fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool) (gen : GenS FinMap R) :
+    nock (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
+      = (Ana.folStep env res go fol sub seat mk bc df gen).map (folOutNoun regsNoun) := by
+  rw [nock_eq_nockW]
+  exact fol_loop_step_all nock (fun _ _ _ => rfl) regsNoun env res go rest hgo hana (softSpotIs_of env hsoft)
+    hreg (dirIsW_of nock nock (fun s => nock_eq_nockW s _) (fun _ _ _ => rfl) regsNoun res rest hana hres
+      calleePutIs) fol sub seat mk bc df gen
+
 /-- One level of the trap run by `nockW c`, for any `c` that is `nock` off the
 four formulas (`FFar`): `Ana.folStep` with the calls of the trap to itself as
 `c` makes them (`GoIsW c`) and the trap `nock-2-direct-non-inlined` as `c`

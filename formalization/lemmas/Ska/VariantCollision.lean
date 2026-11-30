@@ -65,8 +65,49 @@ open Nock Ana
 
 namespace Bake
 
+/-- The code requirement of `H`'s code bell in the second poke of
+`collide.hoon` on the real compiler: axis `4` is `[3 0]`. -/
+def collideLessH2 : Sock :=
+  Sock.mk (Cape.cell (Cape.cell Cape.yes Cape.no) Cape.no) (C (C (C (A 3) (A 0)) (A 0)) (A 0))
+
 /-- `H = [2 [0 1] [0 4]]`. -/
 def witnessH : Noun := C (A 2) (C (C (A 0) (A 1)) (C (A 0) (A 4)))
+
+/-- The second formula of `collide.hoon`, with the formula `x` of
+`(dec 40)` against the library as a parameter:
+`[7 [[1 [[3 0] 5]] x] [2 [0 1] [1 H]]]`. -/
+def collideFol2 (x : Noun) : Noun :=
+  C (A 7) (C (C (C (A 1) (C (C (A 3) (A 0)) (A 5))) x)
+    (C (A 2) (C (C (A 0) (A 1)) (C (A 1) witnessH))))
+
+/-- **The two code bells of `H` bake to one sock**: `+uni-sock` of each code
+requirement with the site's sock is the site's sock, which `+norm-sock`
+keeps, so the two variants have the key `[witnessSiteH H]`. -/
+theorem collide_same_bake :
+    normSockH (uniSock witnessLessH witnessSiteH) = some witnessSiteH ∧
+      normSockH (uniSock collideLessH2 witnessSiteH) = some witnessSiteH := by
+  constructor <;>
+  · repeat (rw [uniSock.eq_def]; simp (config := { decide := true }) [witnessLessH, witnessSiteH,
+      collideLessH2, Ca.all, So.knit, So.hed, So.tel, normSockH, normCD, C])
+
+/-- The bake of the first code bell shares no noun with its code
+requirement, so its variant's nomm is right on no subject of the key
+(`witness_no_meet`), and the live site of the second code bell runs it. -/
+theorem collide_key_dead : ¬ ∃ y, Fits witnessLessH y ∧ Fits witnessSiteH y :=
+  witness_no_meet
+
+/-- **The guard keeps the domain**: with the fallback to `less.c` when
+`huge:so less.c bake` fails, a subject that fits the code requirement and
+the unguarded bake fits the guarded bake, and every subject of the guarded
+bake fits the code requirement. -/
+theorem bakeGuard_fits {lessc bake : Sock} {h : Bool} (hh : So.huge lessc bake = some h) :
+    (∀ y, Fits lessc y → Fits bake y → Fits (if h then bake else lessc) y) ∧
+      ∀ y, Fits (if h then bake else lessc) y → Fits lessc y := by
+  cases h with
+  | true =>
+    exact ⟨fun _ _ hb => hb, fun y hy => huge_sound hh hy⟩
+  | false =>
+    exact ⟨fun _ hl _ => hl, fun _ hy => hy⟩
 
 end Bake
 

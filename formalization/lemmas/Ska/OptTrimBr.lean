@@ -427,6 +427,38 @@ structure DriverRestT (fuel : Nat) (P : Passes Map) : Prop where
   trim : P.trim = trimTraceHints
   switch : ∀ (bl : Map Blob) bl', DInvT bl → P.switch bl = some bl' → KeepsB bl bl'
 
+theorem driverHypT_of {fuel : Nat} {P : Passes Map} (H : DriverRestT fuel P) : DriverHyp fuel P DInvT TopoInv where
+  topo := fun _ _ hb h => topo_field hb.1 h
+  hops := fun _ _ _ _ _ hb hi h => by
+    obtain ⟨k, d, t⟩ := hops_fieldD hb.1 hi h
+    obtain ⟨K, hK⟩ := hb.2
+    exact ⟨k, ⟨d, K, hops_trimBr hi.1.1 hi.1.2.1 h hK⟩, t⟩
+  rub := fun _ _ _ _ _ hb h => by
+    obtain ⟨k, d, t⟩ := rub_fieldD hb.1 h
+    obtain ⟨K, hK⟩ := hb.2
+    exact ⟨k, ⟨d, K, rub_trimBr h hK⟩, t⟩
+  middle := fun _ _ _ _ _ hb h => by
+    obtain ⟨k, d, t⟩ := middle_fieldD hb.1 h
+    obtain ⟨K, hK⟩ := hb.2
+    exact ⟨k, ⟨d, K, mid_trimBr h hK⟩, t⟩
+  alias := H.alias
+  trim := fun bl topo rev bl' hb hi h => by
+    rw [H.trim] at h
+    exact trim_fieldT hb hi h
+  dead := fun bl topo rev bl' hb hi h => by
+    obtain ⟨K, hK⟩ := hb.2
+    obtain ⟨d, t⟩ := dead_inv hb.1 hi h
+    exact ⟨fun c hc => by subst hc; exact dead_keeps c hi.1 h, ⟨d, K, dead_trimBr hi.1 h hK⟩, t⟩
+  switch := H.switch
+
+/-- **`+optimize` keeps the code** on blocks with `DInvT` (`DInv` and
+bracketed trace hints), with the real `+trim-trace-hints`, given that
+`+alias` keeps the code and the invariants (`TrimBr` among them) and that
+`+switch-chains` keeps the code. -/
+theorem optimize_keeps_restT {fuel : Nat} {P : Passes Map} (H : DriverRestT fuel P) {s s' : Straight Map}
+    (hb : DInvT s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
+  optimize_keeps (driverHypT_of H) hb h
+
 end
 
 end Opt

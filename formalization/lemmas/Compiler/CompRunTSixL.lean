@@ -82,6 +82,43 @@ theorem comp_run_n6_lRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : C
   exact xt_trans hYk hY0 (cr6l_eqT hYk h7 x g mono _ _ _ sup _ bys _ (hRe x mono sup hx hX)
     (fun nex g' e => (chain_l hli hlp (hReR nex g' e)).1))
 
+/-- **Phase L, then phase S** on a rest with no fork and no bond
+(`comp_run_n6_nfRT hYk`). -/
+theorem comp_run_n6_l_nfRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRT env msup ctx X Y p region) (Q : ∀ rid, SixPartsRT env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRT env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (s : Sure CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (Lazy.mk s [] [], bys)))
+    (htw : LeapTwice laz q r) :
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  have hli := leapInv hinv.1 hq hr
+  comp_run_n6_lRT hYk h7 env msup p q r region hq hr laz th g hinv _ bys hlp htw
+    (comp_run_n6_nfRT hYk h7 hcode env msup p q r region P Q R s th g (ginv_rest hinv hli hlp))
+    (fun nex g' e => res_n6_nfR P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) s th g g' nex
+      (ginv_rest hinv hli hlp) e)
+
+/-- **Phase L, then phase K** on the rest (`comp_run_n6_kRT hYk`): its `+leap` is
+`~` by `LeapTwice`, in the Nock by `lp6_leap_none`. -/
+theorem comp_run_n6_l_kRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRT env msup ctx X Y p region) (Q : ∀ rid, SixPartsRT env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRT env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
+    (htw : LeapTwice laz q r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
+    (hkt : kerfTest q r rest = true) :
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
+  have hli := leapInv hinv.1 hq hr
+  have hi := ginv_rest hinv hli hlp
+  have hl : LAll CrLok rest := lall_mono (fun _ h => h.1) hi.1.1
+  have h2 := htw rest bys hlp
+  exact comp_run_n6_lRT hYk h7 env msup p q r region hq hr laz th g hinv rest bys hlp htw
+    (comp_run_n6_kRT hYk h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne hkt)
+    (fun nex g' e => res_n6_kR P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne
+      hkt e)
+
 /-- **Phase L** (`comp_run_n6_lRT hYk`) without `LeapTwice`. -/
 theorem comp_run_n6_l_twRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p q r : Nomm)
     (region : List Nat) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
@@ -92,6 +129,32 @@ theorem comp_run_n6_l_twRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env 
       GRes g (CGoalL.next rest th) g' nex) :
     CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
   comp_run_n6_lRT hYk h7 env msup p q r region hq hr laz th g hinv rest bys hlp (leapTwice_noAx0 hq hr) hRe hReR
+
+/-- **Phase L, then phase S** on a fork-free rest (`comp_run_n6_l_nfRT hYk`)
+without `LeapTwice`. -/
+theorem comp_run_n6_l_nf_twRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRT env msup ctx X Y p region) (Q : ∀ rid, SixPartsRT env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRT env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (s : Sure CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (Lazy.mk s [] [], bys))) :
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_l_nfRT hYk h7 hcode env msup p q r region P Q R hq hr laz th g hinv s bys hlp
+    (leapTwice_noAx0 hq hr)
+
+/-- **Phase L, then phase K** on the rest (`comp_run_n6_l_kRT hYk`) without
+`LeapTwice`. -/
+theorem comp_run_n6_l_k_twRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRT env msup ctx X Y p region) (Q : ∀ rid, SixPartsRT env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRT env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
+    (hkt : kerfTest q r rest = true) :
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_l_kRT hYk h7 hcode env msup p q r region P Q R hq hr laz th g hinv rest bys hlp
+    (leapTwice_noAx0 hq hr) hne hkt
 
 end Compiler
 end Formalization

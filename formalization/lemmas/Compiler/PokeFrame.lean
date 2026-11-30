@@ -85,6 +85,26 @@ def corTail : Noun := match cor with | Noun.cell _ t => t | Noun.atom _ => A 0
 
 theorem cor_eq : cor = C corHead corTail := by kernel_rfl
 
+/-- A battery whose `+poke` builds a gate that returns `[0 0]`. -/
+def junkBattery : Noun :=
+  C (A 0) (C (A 0) (C (A 0) (C (A 1) (C (C (A 1) (C (A 0) (A 0))) (C (A 0) (A 0))))))
+
+/-- With the pill's tail and another battery, a core has layers 2 and 4 where
+the interpreter reads them, and its poke returns `[0 0]` on every noun.  So
+the layers alone do not make `PokeIs` satisfiable: it would ask `CorIn 0`. -/
+theorem junk_layers :
+    slot? read.layer2.axis (icore (C junkBattery corTail)) = some layer2 ∧
+      slot? (read.layer2.axis / 4) (icore (C junkBattery corTail)) = some layer4 ∧
+      ∀ ovo, pokeN (C junkBattery corTail) ovo = some (C (A 0) (A 0)) := by
+  have h2 : slot? read.layer2.axis (icore cor) = some layer2 := by unfold icore; kernel_rfl
+  have h4 : slot? (read.layer2.axis / 4) (icore cor) = some layer4 := by unfold icore; kernel_rfl
+  rw [cor_eq] at h2 h4
+  simp only [read.layer2.axis, icore, Nat.reduceDiv, nock_exec] at h2 h4
+  refine ⟨?_, ?_, fun ovo => ?_⟩
+  · simpa [read.layer2.axis, icore, nock_exec] using h2
+  · simpa [read.layer2.axis, icore, nock_exec] using h4
+  · simp [pokeN, junkBattery, Ska.axPoke, nock_exec]
+
 /-! ## The frame of the pill's `+poke`
 
 The kernel runs the abstract interpreter of `Frame.lean` on the battery of

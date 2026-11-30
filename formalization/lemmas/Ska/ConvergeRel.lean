@@ -1,4 +1,4 @@
-import lemmas.Ska.RunStep
+import lemmas.Ska.ConvergeGraph
 import lemmas.Ska.FolRel
 
 /-!
@@ -25,6 +25,82 @@ def RunEntryR (P : Sock → Noun → TabEntry → Prop) (e : Entry) : Prop :=
     e.d.nomm = out.nomm ∧ (∃ w, e.d.less = Ca.app (Ca.uni gen'.want w) e.more) ∧
     (⟨e.d.prod, e.d.map⟩ : Anno) = mergeProd moved out.prod old
 
+/-- **What the final graph gives**, with runs whose answers change: every
+entry of `G` was written by a run whose every answer comes from `G`
+(`Answers G`: an entry of `G`, a hit of one patched for the call, or a
+generalization of the call's subject sock by `+msg-sock`, against any sock:
+the partner of a `%he` generalization is a function on the stack, which a
+later `+cull` can drop while the caller stays). -/
+def ConvergedGraphR (G : Entry → Prop) : Prop :=
+  ∀ e, G e → ∃ P : Sock → Noun → TabEntry → Prop, (∀ s f a, P s f a → Answers G s f a) ∧ RunEntryR P e
+
+theorem RunEntryM.toR {P : Sock → Noun → TabEntry → Prop} {tab : Tab} {e : Entry}
+    (ht : TabIn P tab) (h : RunEntryM tab e) : RunEntryR P e := by
+  obtain ⟨n, out, gen', moved, old, h1, h2, h3, h4⟩ := h
+  exact ⟨n, out, gen', moved, old, folLoopF_folR ht n _ _ _ _ _ _ _ _ h1, h2, h3, h4⟩
+
+/-- `ConvergedGraph` is the special case of runs with one table each. -/
+theorem ConvergedGraph.toR {G : Entry → Prop} (h : ConvergedGraph G) : ConvergedGraphR G := by
+  intro e he
+  obtain ⟨tab, hans, hm⟩ := h e he
+  exact ⟨_, fun s f a h => AnswersS.toAnswers h, hm.toR hans⟩
+
+theorem lessRel_of_graphR {G : Entry → Prop} (hG : ConvergedGraphR G) : LessRel G := by
+  intro e lc dl he hl y hy
+  obtain ⟨_, _, _, _, gen', _, _, _, _, ⟨w, hle⟩, _⟩ := hG e he
+  rw [hle] at hl ⊢
+  exact app_cape_fits (Ca.uni gen'.want w) e.more lc dl (some y) hl hy
+
+theorem prodRelN_of_graphR {lib : Lib} {G : Entry → Prop} (hG : ConvergedGraphR G)
+    (hwf : ∀ e, G e → WellFormed e.more) : ∀ K, ProdRelN lib G K := by
+  have hL := lessRel_of_graphR hG
+  intro K
+  induction K with
+  | zero => intro e _ y gul p _ hm; simp [minkF] at hm
+  | succ K ih =>
+    intro e he y gul p hy hm
+    obtain ⟨P, hPA, n, out, gen', moved, old, h, _, ⟨w, hl⟩, hpm⟩ := hG e he
+    rw [hl] at hy
+    have R := mergeProd_rel moved out.prod old
+      (folTopR_relProdN (fun tab ht => rtabL_of_answers hL (fun s f a h => hPA _ _ _ (ht s f a h)))
+        (fun tab ht => rtabP_of_answers ih (fun s f a h => hPA _ _ _ (ht s f a h))) (hwf e he) h
+        (fits_app_uni (hwf e he) hy) hm)
+    rw [← hpm] at R
+    exact R
+
+theorem prodRel_of_graphR {lib : Lib} {G : Entry → Prop} (hG : ConvergedGraphR G)
+    (hwf : ∀ e, G e → WellFormed e.more) : ProdRel lib G := by
+  intro e he y gul p hy hm
+  obtain ⟨n, hm⟩ := hm
+  exact prodRelN_of_graphR hG hwf n e he y gul p hy hm
+
+theorem codeOK_of_graphR {lib : Lib} {code : Bell → Option Nomm} {G : Entry → Prop}
+    (hG : ConvergedGraphR G) (hc : CodeIs code G) (hhas : CodeHas code G)
+    (hwf : ∀ e, G e → WellFormed e.more) : CodeOK lib code := by
+  have hL := lessRel_of_graphR hG
+  have hP := prodRel_of_graphR (lib := lib) hG hwf
+  refine codeOK_of_entries hc fun e he => ?_
+  obtain ⟨P, hPA, n, out, gen', _, _, h, hn, ⟨w, hl⟩, _⟩ := hG e he
+  rw [hn, hl]
+  exact (folTopR_wantSound (fun tab ht => rtab_of_answers hL hP hhas (fun s f a h => hPA _ _ _ (ht s f a h)))
+    (hwf e he) h).mono (fun x hx => fits_app_uni (hwf e he) hx)
+
+/-- **Agreement from the final graph, with runs whose answers change.** -/
+theorem agree_converged_graphR {lib : Lib} {code : Bell → Option Nomm} {G : Entry → Prop}
+    (hG : ConvergedGraphR G) (hc : CodeIs code G) (hhas : CodeHas code G)
+    (hwf : ∀ e, G e → WellFormed e.more) {e : Entry} (he : G e) {x : Noun} (hx : Fits e.d.less x)
+    (gul : Noun) (t : Trace) (r : Tone) :
+    Mink lib gul t x e.fol r ↔ ∃ m, nommF lib gul code m t x e.d.nomm = some r := by
+  have hok := codeOK_of_graphR (lib := lib) hG hc hhas hwf
+  obtain ⟨P, hPA, n, out, gen', _, _, h, hn, ⟨w, hl⟩, _⟩ := hG e he
+  have hL := lessRel_of_graphR hG
+  have hP := prodRel_of_graphR (lib := lib) hG hwf
+  rw [hl] at hx
+  rw [hn]
+  exact nomm_agree lib gul code hok
+    (folTopR_wantSound (fun tab ht => rtab_of_answers hL hP hhas (fun s f a h => hPA _ _ _ (ht s f a h)))
+      (hwf e he) h) (fits_app_uni (hwf e he) hx) t r
+
 /-! ## The writes, with runs whose answers change -/
 
 /-- `GStep` with the run of `+run` in `FolR P`, for answers `P` with
@@ -40,6 +116,21 @@ inductive GStepR : Graph → Graph → Prop where
   | cull {g : Graph} {i : Sock × Noun} : GStepR g (g.del i)
   | memo {g : Graph} {i : Sock × Noun} {d : Datum} : WellFormed i.1 → WellFormed d.prod →
       GStepR g (g.put i (patchDatum d i.1))
+
+theorem gStepR_run_of_fixed {g : Graph} {i : Sock × Noun} {tab : Tab} {n : Nat} {out : FolOut}
+    {gen' : Gen} {moved : Bool} {old : Datum} (htab : TabWF tab)
+    (h : folLoopTop tab n i.1 i.2 = some (out, gen')) (ho : g i = some old) :
+    GStepR g (g.put i (runDatum moved i.1 out gen' old).1) :=
+  GStepR.run (P := fun s f a => tab s f = some a) (fun _ ht s f a hs h' => htab s f a hs (ht s f a h'))
+    (folLoopF_folR (fun _ _ _ h => h) n _ _ _ _ _ _ _ _ h) ho
+
+theorem GStep.toR {g g' : Graph} (h : GStep g g') : GStepR g g' := by
+  cases h with
+  | start hi => exact GStepR.start hi
+  | run htab h ho => exact gStepR_run_of_fixed htab h ho
+  | pop ho => exact GStepR.pop ho
+  | cull => exact GStepR.cull
+  | memo hi hd => exact GStepR.memo hi hd
 
 /-- **Every write keeps the construction invariant.** -/
 theorem GStepR.wf {g g' : Graph} (hs : GStepR g g') (hg : GraphWF g) : GraphWF g' := by
@@ -71,6 +162,42 @@ theorem graphWF_stepsR {g g' : Graph} (hs : GStepsR g g') (hg : GraphWF g) : Gra
   induction hs with
   | refl => exact hg
   | tail _ h ih => exact h.wf ih
+
+theorem GSteps.toR {g g' : Graph} (h : GSteps g g') : GStepsR g g' := by
+  induction h with
+  | refl => exact GStepsR.refl _
+  | tail _ h ih => exact ih.tail h.toR
+
+/-- **Agreement for a poke, with runs whose answers change.**  As
+`agree_poke`, with `ConvergedGraphR` and `GStepsR`. -/
+theorem agree_pokeR {lib : Lib} {g : Graph} {G : Entry → Prop} {es : List Entry}
+    (hs : GStepsR (fun _ => none) g) (hin : ∀ e, G e → ∃ d, g (e.more, e.fol) = some d)
+    (hG : ConvergedGraphR G) (hes : ∀ e ∈ es, G e)
+    (hbell : ∀ e, G e → ∃ e' ∈ es, e'.d.less = e.d.less ∧ e'.fol = e.fol)
+    {e : Entry} (he : G e) {x : Noun} (hx : Fits e.d.less x) (gul : Noun) (t : Trace) (r : Tone) :
+    Mink lib gul t x e.fol r ↔ ∃ m, nommF lib gul (codeOf es) m t x e.d.nomm = some r := by
+  have hgw := graphWF_stepsR hs graphWF_empty
+  have hwf : ∀ e, G e → WellFormed e.more := fun e he => by
+    obtain ⟨d, hd⟩ := hin e he
+    exact (hgw _ _ hd).1
+  have hc : CodeIs (codeOf es) G := fun bl nb h => by
+    obtain ⟨e', he', hb, hn⟩ := codeOf_is es bl nb h
+    exact ⟨e', hes e' he', hb, hn⟩
+  have hhas : CodeHas (codeOf es) G := fun e he => by
+    obtain ⟨e', he', hl, hf⟩ := hbell e he
+    have := codeOf_has es e' he'
+    rw [hl, hf] at this
+    exact this
+  exact agree_converged_graphR hG hc hhas hwf he hx gul t r
+
+/-- `agree_poke` is the special case of runs with one table each. -/
+theorem agree_poke_of_fixed {lib : Lib} {g : Graph} {G : Entry → Prop} {es : List Entry}
+    (hs : GSteps (fun _ => none) g) (hin : ∀ e, G e → ∃ d, g (e.more, e.fol) = some d)
+    (hG : ConvergedGraph G) (hes : ∀ e ∈ es, G e)
+    (hbell : ∀ e, G e → ∃ e' ∈ es, e'.d.less = e.d.less ∧ e'.fol = e.fol)
+    {e : Entry} (he : G e) {x : Noun} (hx : Fits e.d.less x) (gul : Noun) (t : Trace) (r : Tone) :
+    Mink lib gul t x e.fol r ↔ ∃ m, nommF lib gul (codeOf es) m t x e.d.nomm = some r :=
+  agree_pokeR hs.toR hin hG.toR hes hbell he hx gul t r
 
 /-! ## The entry after `+pop` -/
 

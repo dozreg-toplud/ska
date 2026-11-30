@@ -157,10 +157,19 @@ def ArgsAboveR (ρ : Nat → Nat) (bl : Map Blob) : Prop :=
   ∀ z bz y b j r x, HoonMap.get bl z = some bz → HoonMap.get bl y = some b → j ∈ getJmps b.fin →
     some r ∈ j.args → ρ z ≤ ρ j.there → x ∈ bz.par → x < r
 
+theorem jdownR_id {bl : Map Blob} : JDownR id bl ↔ JDown bl := Iff.rfl
+theorem argsAboveR_id {bl : Map Blob} : ArgsAboveR id bl ↔ ArgsAbove bl := Iff.rfl
+
+theorem acyclic_of_jdownR {ρ : Nat → Nat} {bl : Map Blob} (h : JDownR ρ bl) : Acyclic bl :=
+  ⟨ρ, fun o b j hb hj => h o b hb j hj⟩
+
 theorem rFrom_leR {ρ : Nat → Nat} {bl : Map Blob} (hd : JDownR ρ bl) {x z : Nat} (h : RFrom bl x z) : ρ z ≤ ρ x := by
   induction h with
   | refl => exact Nat.le_refl _
   | step hb hj _ ih => exact Nat.le_trans ih (Nat.le_of_lt (hd _ _ hb _ hj))
+
+theorem passOK_ofR {ρ : Nat → Nat} {bl : Map Blob} (h : ArgsAboveR ρ bl) : PassOK bl :=
+  fun o b j b2 hb hj hb2 r hr hp => Nat.lt_irrefl r (h j.there b2 o b j r r hb2 hb hj hr (Nat.le_refl _) hp)
 
 theorem downPar_of_argsR {ρ : Nat → Nat} {bl : Map Blob} (h : ArgsAboveR ρ bl) (hd : JDownR ρ bl) : DownPar bl :=
   fun y b j hb hj r hr z bz hz hbz hp => Nat.lt_irrefl r (h z bz y b j r r hbz hb hj hr (rFrom_leR hd hz) hp)
@@ -181,12 +190,31 @@ theorem get_prep {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl'
   obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp h
   exact ⟨b, hb, rfl⟩
 
+theorem jdownR_prep {ρ : Nat → Nat} {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl')
+    (h : JDownR ρ bl) : JDownR ρ bl' := by
+  intro k b' hb' j hj
+  obtain ⟨b, hb, rfl⟩ := get_prep hP hb'
+  exact h k b hb j hj
+
 theorem argsAboveR_prep {ρ : Nat → Nat} {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl')
     (h : ArgsAboveR ρ bl) : ArgsAboveR ρ bl' := by
   intro z bz' y b' j r x hz hy hj hr hzj hx
   obtain ⟨bz, hz0, rfl⟩ := get_prep hP hz
   obtain ⟨b, hy0, rfl⟩ := get_prep hP hy
   exact h z bz y b j r x hz0 hy0 hj hr hzj hx
+
+theorem parNodup_prep {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl') (h : ParNodup bl) :
+    ParNodup bl' := by
+  intro k b' hb'
+  obtain ⟨b, hb, rfl⟩ := get_prep hP hb'
+  exact h k b hb
+
+/-- With `ρ := upRk`, the rank of the blocks after prologues is the rank
+before them. -/
+theorem jdownR_upRk_prep {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl')
+    (h : JDownR (Comp.upRk bl) bl) : JDownR (Comp.upRk bl') bl' := by
+  have e : Comp.upRk bl' = Comp.upRk bl := funext (upRk_prep hP)
+  rw [e]; exact jdownR_prep hP h
 
 theorem argsAboveR_upRk_prep {P : Nat → List Pole} {bl bl' : Map Blob} (hP : Prep P bl bl')
     (h : ArgsAboveR (Comp.upRk bl) bl) : ArgsAboveR (Comp.upRk bl') bl' := by

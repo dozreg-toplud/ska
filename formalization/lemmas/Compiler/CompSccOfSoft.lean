@@ -405,6 +405,11 @@ theorem member_cfgRealS_sweep (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (o
   | may => rfl
   | must => rfl
 
+/-- The `%may` sweep is the same at `cfgRealS` and `cfgReal`. -/
+theorem maySweep_cfgRealS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
+    (kids : Noun → List Noun) (st : St Noun NeedOrd) :
+    maySweep (cfgRealS r snd order kids) st = maySweep (cfgReal r order kids) st := rfl
+
 /-- **A `%may` / `%must` gate at `cfgReal` is one at `cfgRealS`** (so track I's sweep gates for
 `cfgRealShape r xs` give those of `cfgRealS { r with laze := lazeReal xs } snd`). -/
 theorem memGate_cfgRealS_of (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
@@ -415,6 +420,14 @@ theorem memGate_cfgRealS_of (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
   intro st keep b ML CA hb hR
   rw [member_cfgRealS_sweep r snd order kids top b mode hm keep st]
   exact h st keep b ML CA hb hR
+
+/-- A table without soft members is one with them admitted. -/
+theorem calleeHSDS_of_Str {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
+    CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
+  rcases H with hone | ⟨S, hsc, hnd, hdat⟩
+  · exact Or.inl hone
+  · exact Or.inr ⟨S, hsc, hnd, fun P Pf hab => Or.inl (hdat P Pf hab)⟩
 
 end Compiler
 end Formalization

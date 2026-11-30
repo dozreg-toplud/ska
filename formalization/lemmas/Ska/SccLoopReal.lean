@@ -81,6 +81,10 @@ noncomputable def cfgReal (r : RealCfg) (order : List Noun) (kids : Noun → Lis
     Cfg Noun NeedOrd :=
   ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrd a p (r.info b).cape, compReal r⟩
 
+/-- The `%done` compile returns on every view: what the link asks of the model. -/
+def DoneRet (r : RealCfg) : Prop :=
+  ∀ b ∈ r.scc, ∀ vn vs, (memDoneM (envView r.env r.scc vn vs) (r.info b)).isSome
+
 theorem compReal_done (r : RealCfg) (b : Noun) (vn vs : Noun → NeedOrd) (o : Out NeedOrd)
     (h : memDoneM (envView r.env r.scc vn vs) (r.info b) = some o) :
     compReal r b Mode.done vn vs = o := by

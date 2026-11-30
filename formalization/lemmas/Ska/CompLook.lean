@@ -40,6 +40,10 @@ theorem lookPath_step (ned : Need) {axe : Nat} (h2 : 2 ≤ axe) :
   rw [lookPath.eq_def]
   simp only [show ¬ axe ≤ 1 by omega, dif_neg, not_false_eq_true]
 
+theorem consNeed_holds {a b : Need} (h : ¬ (a = Need.none ∧ b = Need.none)) (regs : Map (Option Noun)) (n : Noun) :
+    HoldsN (consNeed a b) regs n ↔ HoldsN (Need.pair a b) regs n := by
+  simp [consNeed, h]
+
 theorem wrap_holds (here : Option Nat) {x : Need} (hx : ∃ p q, x = Need.pair p q) (regs : Map (Option Noun)) (n : Noun) :
     HoldsN (wrapN here x) regs n ↔ (∀ r, here = some r → SkaModel.read r regs = some n) ∧ HoldsN x regs n := by
   obtain ⟨p, q, rfl⟩ := hx

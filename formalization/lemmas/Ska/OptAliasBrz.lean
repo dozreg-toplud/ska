@@ -155,6 +155,15 @@ theorem brzInv_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {g 
       obtain ⟨ip, si, h1, h2, h3⟩ := hg p b' s z o' hb' hf
       exact ⟨ip, si, by simp [updA, e, h1], h2, h3⟩
 
+/-- **The walk keeps `BrzInv`.** -/
+theorem brzInv_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} :
+    ∀ (topo : List Nat) {g g' : AGen Map}, BrzInv g → aliasWalk pick nargs bl topo g = some g' → BrzInv g'
+  | [], _, _, hg, h => by cases h; exact hg
+  | o :: topo, _, _, hg, h => by
+    simp only [aliasWalk] at h
+    obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    exact brzInv_walk topo (brzInv_block hg h1) h
+
 /-- `BrzInv` of a state with no blocks yet (the start of `aliasM`). -/
 theorem brzInv_empty {g : AGen Map} (h : ∀ p, HoonMap.get g.new p = none) : BrzInv g := by
   intro p b s z o' hb
@@ -259,6 +268,15 @@ theorem revNodup_block {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {
   · obtain ⟨b, rb, rf, -, hrf, rfl⟩ := aliasBlock_walked h hw
     exact afin_revNodup hrf hg
 
+theorem revNodup_walk {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} :
+    ∀ (topo : List Nat) {g g' : AGen Map}, RevNodup g.rev → aliasWalk pick nargs bl topo g = some g' →
+      RevNodup g'.rev
+  | [], _, _, hg, h => by cases h; exact hg
+  | o :: topo, _, _, hg, h => by
+    simp only [aliasWalk] at h
+    obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
+    exact revNodup_walk topo (revNodup_block hg h1) h
+
 /-- `rev` at the start of `aliasM`. -/
 theorem revNodup_init (rev : Map (List Nat)) : RevNodup fun o => dedupN ((HoonMap.get rev o).getD []) :=
   fun _ => awr_dedup_nodup _
@@ -300,6 +318,16 @@ theorem aliasM_noLti {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {re
   refine noLti_walk hbl topo ?_ hg
   intro p b hb
   simp [HoonMap.get_empty] at hb
+
+/-- **`BrzInv` and `RevNodup` hold at every state of the walk of `aliasM`**
+reached after a prefix of `topo`. -/
+theorem aliasM_inv {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {rev : Map (List Nat)}
+    {topo : List Nat} {g : AGen Map}
+    (h : aliasWalk pick nargs bl topo
+      { new := HoonMap.empty, old := id, info := fun _ => none, imms := fun _ => none,
+        rev := fun o => dedupN ((HoonMap.get rev o).getD []), folded := false } = some g) :
+    BrzInv g ∧ RevNodup g.rev :=
+  ⟨brzInv_walk topo (brzInv_empty fun p => HoonMap.get_empty p) h, revNodup_walk topo (revNodup_init rev) h⟩
 
 end Opt
 end SkaModel

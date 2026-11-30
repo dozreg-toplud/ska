@@ -266,6 +266,18 @@ theorem converse (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {I
   rw [minkF_le lib gul (Nat.le_max_left _ _) _ _ _ _ hk₁, Option.bind_some]
   exact mookF_le lib (Nat.le_max_right _ _) _ _ hk₂
 
+/-- A dynamic hint whose tag is a cell: Nock reduces
+`[11 [[1 0] 1 0] 1 42]` to `42`, and so does the interpreter, from any state
+where the compiler's invariant holds, as `+mink` does. -/
+theorem meek_cell_tag (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
+    (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {st : σ} (s gul : Noun)
+    (hI : InvC st) :
+    let f := n3 (A 11) (C (C (A 1) (A 0)) (C (A 1) (A 0))) (C (A 1) (A 42))
+    Eval s f (A 42) ∧ ∃ st', EvalTop lib poke st s f gul (Tone.zero (A 42)) st' := by
+  intro f
+  have heval := (eval_cell_tag lib gul s [] 0).1
+  exact ⟨heval, meek lib hS hF hI heval⟩
+
 /-! ## Over the states the compiler reaches -/
 
 /-- A `%jets` poke that names a jet. -/

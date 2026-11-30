@@ -107,6 +107,30 @@ end AnaP
 
 /-! ## The shapes of the fields of `Gap` for `enc fl` -/
 
+/-- **`Gap.contract`, `Gap.invKept`, and `Gap.invStart` on the pill's `cor`**
+for `liftPoke (enc fl) (pokeS A)`, from `CompHyp` and `A.skaPoke = anaArmP …`
+(no hypothesis on `enc`: `enc_inj`, `cor_enc`). -/
+theorem gap_of_armP (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) {lib : Lib}
+    {ref : Ref FinMap (TreapMap mugF) Noun Noun} {R : Type} {env : Env R}
+    {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → R}
+    {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (fl : Flags) :
+    Sound lib (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvS lib ref)) ∧
+    (∀ t ov p t', liftInv (enc fl) (InvS lib ref) t → ¬ HotOvum ov →
+      liftPoke (enc fl) (pokeS A) t ov = some (p, t') → liftInv (enc fl) (InvS lib ref) t') ∧
+    liftInv (enc fl) (InvS lib ref) cor := by
+  obtain ⟨h1, h2, h3⟩ := gap_of A hC (anaHyp_of_armP A hA) (enc fl) (enc_inj fl)
+  refine ⟨h1, h2, ?_⟩
+  rw [cor_enc fl]
+  exact h3 jets0 (Noun.atom 0) (Noun.atom 0, Noun.atom 0)
+
+/-- **`invStart` closed** for `enc fl`: the invariant holds of the pill's `cor`. -/
+theorem invStart_cor {lib : Lib} {ref : Ref FinMap (TreapMap mugF) Noun Noun} (fl : Flags) :
+    liftInv (enc fl) (InvS lib ref) cor :=
+  ⟨emptySt, (cor_enc fl).symm, invS_init lib ref jets0 (Noun.atom 0) (Noun.atom 0, Noun.atom 0)⟩
+
 /-! ## The `%full` branch as a chain of its callees -/
 
 section Full
@@ -157,6 +181,15 @@ def FullBranchIs (ska : Noun → Noun → Noun → Option (Noun × Noun × Noun)
   ∀ (st : PSt) (s f₁ f₂ : Noun),
     pokeN (enc fl st) (Ovum.full s (C f₁ f₂)).toNoun = pillFull ska jr scc mono opt (enc fl st) s (C f₁ f₂)
 
+/-- **Leaf 1.2, the link of `+ska-poke`** on encoded states: the pill's call
+returns exactly when the model's `A.skaPoke` does, with the root bell, `new`,
+and the core with the new `long-ska`.  With `A.skaPoke = anaArmP …`, this is
+`ska_poke_ana_iff_pill` (the analysis part), the link of `spRest` (the
+baking part, open) and of `~(key by jets-hot)`, at the fuel of M9. -/
+def SkaLink (ska : Noun → Noun → Noun → Option (Noun × Noun × Noun)) : Prop :=
+  ∀ (st : PSt) s f, ska (enc fl st) s f = (A.skaPoke s f st.long st.jets st.hot).map fun r =>
+    (r.1.toNoun, r.2.2.2, enc fl { st with long := r.2.1, jets := r.2.2.1 })
+
 /-- The jetted-root test is `A.jetRoot` (it always returns). -/
 def JetRootLink (jr : Noun → Noun → Option (Option Noun)) : Prop :=
   ∀ (st : PSt) b, jr (enc fl st) b.toNoun = some ((A.jetRoot st.jets st.hot b).map Straight.toNoun)
@@ -166,9 +199,54 @@ def SccLink (scc : Noun → Noun → Option (Noun × Noun)) : Prop :=
   ∀ (st : PSt) b, scc (enc fl st) b.toNoun = (A.sccOf b st.long st.cache.sccs).map fun r =>
     (FinMap.setNoun r.1, enc fl { st with cache := { st.cache with sccs := r.2 } })
 
+/-- `+compiled-mono` is `compiledMono A` (it calls `+compile-unary`, whose
+link is `A.compileUnary`: tracks A, I, K). -/
+def MonoLink (mono : Noun → Noun → Noun → Option (Noun × Noun)) : Prop :=
+  ∀ (st : PSt) b sc, mono (enc fl st) b.toNoun (FinMap.setNoun sc) = (compiledMono A st b sc).map fun p =>
+    (p.1.toNoun, enc fl { st with cache := p.2 })
+
 /-- `+optimize` is `A.optimize` (track H, on `FragX`). -/
 def OptLink (opt : Noun → Option Noun) : Prop :=
   ∀ s : Straight (TreapMap mugF), opt s.toNoun = some (A.optimize s).toNoun
+
+/-- **`pokeModel` on `%full`, from the named links**: on every encoded state
+and every `%full` with a cell formula, the pill's inner `+poke` computes
+`liftPoke (enc fl) (pokeS A)`, as `PokeModel` asks. -/
+theorem pokeN_full_of {ska : Noun → Noun → Noun → Option (Noun × Noun × Noun)}
+    {jr : Noun → Noun → Option (Option Noun)} {scc : Noun → Noun → Option (Noun × Noun)}
+    {mono : Noun → Noun → Noun → Option (Noun × Noun)} {opt : Noun → Option Noun}
+    (hB : FullBranchIs fl ska jr scc mono opt) (hS : SkaLink fl A ska) (hJ : JetRootLink fl A jr)
+    (hC : SccLink fl A scc) (hM : MonoLink fl A mono) (hO : OptLink A opt)
+    (st : PSt) (s f₁ f₂ : Noun) :
+    pokeN (enc fl st) (Ovum.full s (C f₁ f₂)).toNoun =
+      (liftPoke (enc fl) (pokeS A) (enc fl st) (Ovum.full s (C f₁ f₂))).map fun r => C r.1.toNoun r.2 := by
+  rw [hB, liftPoke_enc_fl]
+  unfold pillFull
+  rw [hS]
+  simp only [pokeS]
+  cases e1 : A.skaPoke s (C f₁ f₂) st.long st.jets st.hot with
+  | none => rfl
+  | some r =>
+    simp only [Option.map_some, Option.bind_some]
+    rw [hJ]
+    simp only [Option.bind_some]
+    cases e2 : A.jetRoot r.2.2.1 st.hot r.1 with
+    | some out => simp [Prod.toNoun]
+    | none =>
+      simp only [Option.map_none]
+      unfold compileStep
+      rw [hC]
+      cases e3 : A.sccOf r.1 r.2.1 st.cache.sccs with
+      | none => rfl
+      | some q =>
+        simp only [Option.map_some, Option.bind_some, if_true]
+        rw [hM]
+        cases e4 : compiledMono A { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 with
+        | none => rfl
+        | some p =>
+          simp only [Option.map_some, Option.bind_some]
+          rw [hO]
+          simp [Prod.toNoun]
 
 end Full
 

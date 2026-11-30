@@ -99,6 +99,33 @@ theorem ca_all_gate (ctx : Noun) : ∀ (c : Cape),
     cases hh : Ca.all h <;> cases ht : Ca.all t <;>
       simp_all [nock_exec, Cape.toNoun, Ca.all]
 
+theorem ca_int_gate (ctx : Noun) (hc : CaConIn ctx) : ∀ (a b : Cape),
+    nock (C ca.int.battery (C (C a.toNoun b.toNoun) ctx)) ca.int.battery
+      = some (Ca.int a b).toNoun
+  | Cape.cell ah aT, Cape.cell bh bT => by
+    have ih := ca_int_gate ctx hc ah bh
+    have it := ca_int_gate ctx hc aT bT
+    nock_open ca.int.battery
+    by_cases e : Cape.cell ah aT = Cape.cell bh bT
+    · rw [e]; simp [nock_exec, Ca.int]
+    · have e' : ¬ (C ah.toNoun aT.toNoun = C bh.toNoun bT.toNoun) := by
+        intro h; apply e
+        exact cape_toNoun_inj (show (Cape.cell ah aT).toNoun = (Cape.cell bh bT).toNoun from h)
+      rw [Ca.int, if_neg e]
+      simp [nock_exec, Cape.toNoun, e', hc, ca_con_arm, ih, it]
+  | Cape.yes, Cape.yes => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.yes, Cape.no => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.yes, Cape.cell _ _ => by
+    nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.no, Cape.yes => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.no, Cape.no => by nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.no, Cape.cell _ _ => by
+    nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.cell _ _, Cape.yes => by
+    nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+  | Cape.cell _ _, Cape.no => by
+    nock_open ca.int.battery; simp [nock_exec, Cape.toNoun, Ca.int]
+
 theorem ca_uni_gate (ctx : Noun) (hc : CaConIn ctx) : ∀ (a b : Cape),
     nock (C ca.uni.battery (C (C a.toNoun b.toNoun) ctx)) ca.uni.battery
       = some (Ca.uni a b).toNoun

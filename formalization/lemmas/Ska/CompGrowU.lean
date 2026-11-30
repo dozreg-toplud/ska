@@ -1,4 +1,4 @@
-import lemmas.Ska.CompNestRun
+import lemmas.Ska.CompNestFinal
 
 /-!
 # Growing the state when blocks may hop up

@@ -195,6 +195,61 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
 section Run
 variable {S : Type} [HoonSet S] [HoonMapKeys Map]
 
+/-- **The run of the tail call under `%done`, with `mono` `&`**: the
+callee's registers `sub`, the register `sub-pes` (`gA.re`), the blocks
+`[jmp b subV]` (at `gA.bo`) and `[jsp b sub-pes]` (at `gA.bo + 1`), the
+tree from `sub-pes`, and `+copy` of `[0 1]`'s result into the tree. -/
+theorem runLCM_tail {env : CallEnv} {sup : Option Nomm} {k : Noun} {b : Bell} {bNed : NeedOrd}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (h : runLCM env true sup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) CGoalL.done region g0 =
+      some (nex, g1)) :
+    ∃ sub gA o' gT, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
+      monoTryLoop (gA.bo + 1) sub gA.re gA.bo
+        (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+          ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
+      copyL ⟨ofSure (lazyReg gA.re), jmp0 o'⟩ (ofSure Sure.bunt) gT = some (nex, g1) := by
+  simp only [runLCM, callLM, callDM, hring, hned, safeFolFol, if_true] at h
+  obtain ⟨sub, gA, ha, h⟩ := bind_some h
+  obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
+  simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some] at hm
+  obtain ⟨⟨o', gT⟩, ht, hm⟩ := Option.bind_eq_some_iff.mp hm
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hm
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hm
+  simp only [pure_apply, bind_apply, Option.bind_some] at h
+  rw [pastL_pure _ _ (by rfl)] at h
+  simp only [pure_apply, Option.bind_some, simpleNextL, if_true] at h
+  exact ⟨sub, gA, _, _, ha, ht, h⟩
+
+/-- **`+copy` of a register into a need that asks nothing**: one hop block,
+and the result is the register. -/
+theorem copyL_reg_bunt {r o : Nat} {g g' : Gen Map} {nex : NextL S} (hd : g.drop = false)
+    (h : copyL ⟨ofSure (lazyReg r), jmp0 o⟩ (ofSure Sure.bunt) g = some (nex, g')) :
+    nex = ⟨mk ⟨Need.this r, HoonSet.uni HoonSet.empty HoonSet.empty⟩ [] [], jmp0 g.bo⟩ ∧
+      g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
+      ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop (jmp0 o)⟩).blocks k := by
+  unfold copyL at h
+  obtain ⟨oc, ge, he, h⟩ := bind_some h
+  rw [emit_apply] at he
+  simp only [Option.some.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl⟩ := he
+  obtain ⟨laz, gf, hc, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  have e : (copyLazyL (S := S) (Map := Map) g.bo (ofSure (lazyReg r)) (ofSure Sure.bunt) : CM Map (Lazy S)) =
+      fun g2 => (addOps g.bo [] g2).bind fun x => some (mk ⟨Need.this r, HoonSet.uni HoonSet.empty HoonSet.empty⟩ [] [], x.2) := by
+    funext g2; rfl
+  rw [e] at hc
+  obtain ⟨⟨u, gu⟩, hu, hc⟩ := Option.bind_eq_some_iff.mp hc
+  simp only [Option.some.injEq, Prod.mk.injEq] at hc
+  obtain ⟨rfl, rfl⟩ := hc
+  obtain ⟨bk, hbk, rfl⟩ := addOps_spec hu (by simp only [emitted_drop, hd])
+  refine ⟨rfl, rfl, rfl, hd, rfl, fun k => ?_⟩
+  simp only [HoonMap.get_put, List.nil_append]
+  split
+  · rename_i e; subst e; rw [hbk]
+  · rfl
+
 end Run
 
 /-! ## `+mink` on the tail call -/
@@ -243,6 +298,146 @@ theorem Grow.congr_right {g g' g'' : Gen Map} (h : Grow g g') (hb : g''.bo = g'.
 
 section Top
 variable {S : Type} [HoonSet S] [HoonMapKeys Map]
+
+/-- **The tail call under `%done` meets `DoneOK`** (so `RunOKGB`), from any
+state of a compile: the hypotheses are on the needs (the callee's n-ary
+need `bNed`, which the compile used and `N` holds, and some need for the
+call by subject) and the facts `Annot.direct` gives (`[0 1]`'s products fit
+the bell, `[1 k]` gives its formula).  No hypothesis about the run.  The
+optimistic path is `tailStep_fwd` / `tailStep_bwd`; the pessimistic path,
+taken where the subject does not have the cells `bNed` splits, asks the
+oracle for the call by subject, which `OracleFwd` / `OracleBwd` answer for
+`N b true`. -/
+theorem tail_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {k : Noun} {b : Bell}
+    {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x (C (A 0) (A 1)) (Tone.zero y) → SkaModel.Fits b.less y)
+    (hAq : ∀ x gul g, P x → Mink lib gul [] x (C (A 1) k) (Tone.zero g) → g = b.fol)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0)
+    (hr : runLCM env true sup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) CGoalL.done region g0 =
+      some (nex, g1)) :
+    DoneOK lib N P (tailFol k) g0 g1 nex := by
+  obtain ⟨sub, gA, o', gT, ha, ht, hc⟩ := runLCM_tail hring hned hr
+  obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
+  simp only at la ma ht hc
+  -- the state after the two call blocks
+  have qre : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩).re = kA + 1 := rfl
+  have qbo : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩).bo = g0.bo + 2 := rfl
+  have qdr : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩).drop = false := d0
+  have qcn : ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩).cond = g0.cond := rfl
+  have qb : ∀ x, HoonMap.get ((({ g0 with re := kA + 1 } : Gen Map).emitted
+      ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted ⟨[], [], Termin.jsp b kA⟩).blocks x =
+      if x = g0.bo + 1 then some ⟨[], [], Termin.jsp b kA⟩ else
+      if x = g0.bo then some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ else HoonMap.get g0.blocks x := by
+    intro x; simp [Gen.emitted, d0, HoonMap.get_put]
+  have GQ : Grow g0 ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩) :=
+    (grow_reg g0 (kA + 1)).trans ((grow_emit (fun j hj => by simp [finJumps] at hj)).trans
+      (grow_emit (fun j hj => by simp [finJumps] at hj)))
+  generalize ((({ g0 with re := kA + 1 } : Gen Map).emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
+      ⟨[], [], Termin.jsp b kA⟩) = gQ at qre qbo qdr qcn qb GQ ht
+  obtain ⟨GT, CT, lo', hi', UT⟩ := monoTryLoop_ok _ _ _ _ _ _ ht qdr (by omega) (by omega) b0 (by omega)
+  obtain ⟨dT, rT, bT, kT⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
+  obtain ⟨rfl, r1, b1, d1, c1, k1⟩ := copyL_reg_bunt (by rw [dT]; exact qdr) hc
+  have e0 : entries (⟨mk ⟨Need.this kA, HoonSet.uni HoonSet.empty HoonSet.empty⟩ [] [], jmp0 gT.bo⟩ :
+      NextL S).laz = [] := entries_ofSure _
+  have g1c : g1.cond = g0.cond := by rw [c1, CT, qcn]
+  have hb1 : ∀ x, HoonMap.get g1.blocks x =
+      if x = gT.bo then some ⟨[], [], Termin.hop (jmp0 o')⟩ else HoonMap.get gT.blocks x := by
+    intro x; rw [k1 x]; simp [Gen.emitted, dT, qdr, HoonMap.get_put]
+  have hl : ∀ x, x < g0.bo → HoonMap.get g1.blocks x = HoonMap.get g0.blocks x := by
+    intro x hx
+    rw [hb1, if_neg (by omega), kT x (by omega), qb, if_neg (by omega), if_neg (by omega)]
+  -- the blocks of the code, unproxied
+  have blocks : ∀ (cf : Map (Nat × List Nat)), (∀ x, x < g1.re → HoonMap.get cf x = HoonMap.get g1.cond x) →
+      ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo →
+        HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
+      HoonMap.get c.blocks gT.bo = some ⟨[], [], Termin.hop (jmp0 o')⟩ ∧
+      HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.jmp b (flattenNeed sub)⟩ ∧
+      HoonMap.get c.blocks (g0.bo + 1) = some ⟨[], [], Termin.jsp b kA⟩ ∧
+      ∀ x, gQ.bo ≤ x → x < gT.bo → HoonMap.get c.blocks x = HoonMap.get gT.blocks x := by
+    intro cf hcf c ag
+    have hu' : ∀ x, g0.re ≤ x → x < g1.re → unproxy cf x = x := fun x h1 h2 =>
+      unproxy_none (by rw [hcf x h2, g1c]; exact condBelow_none hcb h1)
+    have hsub : ∀ x, NMem sub x → unproxy cf x = x := fun x hx =>
+      hu' x (ma x hx).1 (by have := (ma x hx).2; omega)
+    have hkA : unproxy cf kA = kA := hu' kA la (by omega)
+    refine ⟨?_, ?_, ?_, fun x h1 h2 => ?_⟩
+    · rw [ag _ (by omega) (by omega), hb1, if_pos rfl]
+      simp [unproxyBlob, renBlob, renFin, renJmp, jmp0]
+    · rw [ag _ (Nat.le_refl _) (by omega), hb1, if_neg (by omega), kT _ (by omega), qb, if_neg (by omega),
+        if_pos rfl]
+      simp only [Option.map_some, unproxyBlob, renBlob, renFin, List.map_nil]
+      rw [List.map_congr_left (g := id) (fun x hx => hsub x ((mem_flatten sub x).mp hx)), List.map_id]
+    · rw [ag _ (by omega) (by omega), hb1, if_neg (by omega), kT _ (by omega), qb, if_pos rfl]
+      simp [unproxyBlob, renBlob, renFin, hkA]
+    · rw [ag _ (by omega) (by omega), hb1, if_neg (by omega)]
+      exact UT (unproxy cf) hkA hsub (fun y a b => hu' y (by omega) (by omega)) x h1 h2
+  -- `+mink` on the call
+  have hfit : ∀ s gul, P s → SkaModel.Fits b.less s := fun s gul hs =>
+    hAp s gul s hs ⟨1, minkStep_axis1 _ _ _ _ _⟩
+  have hk : ∀ s gul, P s → k = b.fol := fun s gul hs => hAq s gul k hs ⟨1, minkStep_quote _ _ _ _ _ _⟩
+  refine ⟨⟨⟨by omega, by omega, by rw [d1, d0], hl⟩,
+    (GQ.trans (GT.trans (Grow.congr_right (grow_emit (fun j hj => by
+      simp [finJumps, jmp0] at hj; subst hj; exact ⟨lo', hi'⟩)) b1 (by rw [d1, emitted_drop, dT, qdr]) k1))).toU hu,
+    condFresh_of_eq (by omega) g1c, (by simp only [jmp0]; omega), (by simp only [jmp0]; omega),
+    Or.inl ⟨_, (by simp only [jmp0]; rw [hb1, if_pos rfl]), rfl, rfl⟩,
+    fun r hr => Or.inr (by simp only [NMem] at hr; subst hr; omega), trivial,
+    fun e he => (by rw [e0] at he; cases he), fun e he => (by rw [e0] at he; cases he), (by rw [e0]; simp),
+    fun s hs hf => absurd ⟨trivial, (looks_uni _ _ _).mpr ⟨looks_empty _, looks_empty _⟩⟩ hf,
+    fun r hr => (by simp only [NMem] at hr; subst hr; rw [g1c]; exact condBelow_none hcb la),
+    fun e he => (by rw [e0] at he; cases he), ?_, ?_⟩, (by rw [e0]; simp), ⟨rfl, fun e he => (by cases he)⟩, trivial,
+    fun e he => (by rw [e0] at he; cases he)⟩
+  · -- forward
+    intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    obtain ⟨Bh, Bo, Bp, Bt⟩ := blocks cf hcf c (fun o h1 h2 => (ag st).1 o h1 h2 (by rw [e0]; simp))
+    have hv : SkaModel.read kA regs = some s := hh.1
+    have e1 : goJ lib O c gul st regs t (jmp0 gT.bo) = goJ lib O c gul st regs t (jmp0 o') := by
+      rw [goJ_jmp0 _ _ _ _ Bh, execBlob_hop]
+    obtain ⟨regs', keep, res⟩ := monoTry_go (lib := lib) (O := O) (c := c) (gul := gul) (st := st)
+      sub kA g0.bo gQ gT o' ht qdr Bt (nDist_of_distinct dA) (fun x hx => by have := (ma x hx).2; omega)
+      (by omega) (fun hx => by have := (ma kA hx).2; omega) regs t s hv
+    obtain ⟨j, hj, hm'⟩ := minkF_tail hm
+    rw [hk s gul hs] at hm'
+    show ReturnsC lib O c gul Inv ν st regs t (jmp0 gT.bo) r
+    rcases res with ⟨fit, hold, e2⟩ | ⟨nfit, e2⟩
+    · obtain ⟨ton, st', a1, a2, a3, a4⟩ := tailStep_fwd hS hF hNf ha Bo hI (hN st hI) hold (hfit s gul hs) htr hj hm'
+      exact ⟨ton, st', a1, a2, by rw [e1, e2, a3], a4⟩
+    · have hv' : SkaModel.read kA regs' = some s := by
+        rw [keep kA (by omega) (fun hx => by have := (ma kA hx).2; omega)]; exact hv
+      have J := goJ_jsp (lib := lib) (O := O) (gul := gul) Bp st regs' t hv'
+      have hargs : argsFor (ν st) b true s = some [s] := by simp [argsFor, hN st hI b true ndT hNt]
+      obtain ⟨ton, st', hc', hrel⟩ := hF.call st b true [s] t tm gul s j r hI hj (hfit s gul hs) hargs htr hm'
+      obtain ⟨hI', hle⟩ := hS.call st b true [s] t gul ton st' hI hc'
+      exact ⟨ton, st', hI', hle, by rw [e1, e2, J, hc'], hrel⟩
+  · -- backward
+    intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    obtain ⟨Bh, Bo, Bp, Bt⟩ := blocks cf hcf c (fun o h1 h2 => (ag st).1 o h1 h2 (by rw [e0]; simp))
+    have hv : SkaModel.read kA regs = some s := hh.1
+    have e1 : goJ lib O c gul st regs t (jmp0 gT.bo) = goJ lib O c gul st regs t (jmp0 o') := by
+      rw [goJ_jmp0 _ _ _ _ Bh, execBlob_hop]
+    obtain ⟨regs', keep, res'⟩ := monoTry_go (lib := lib) (O := O) (c := c) (gul := gul) (st := st)
+      sub kA g0.bo gQ gT o' ht qdr Bt (nDist_of_distinct dA) (fun x hx => by have := (ma x hx).2; omega)
+      (by omega) (fun hx => by have := (ma kA hx).2; omega) regs t s hv
+    have hk' := hk s gul hs
+    rcases res' with ⟨fit, hold, e2⟩ | ⟨nfit, e2⟩
+    · rw [e1, e2] at hres
+      obtain ⟨r, hmk, ton, st', a1, a2, a3, a4⟩ := tailStep_bwd hS hB hNf ha Bo hI (hN st hI) hold (hfit s gul hs) htr hres
+      exact ⟨r, mink_tail_bwd (hk' ▸ hmk), ton, st', a1, a2, by rw [e1, e2, a3], a4⟩
+    · have hv' : SkaModel.read kA regs' = some s := by
+        rw [keep kA (by omega) (fun hx => by have := (ma kA hx).2; omega)]; exact hv
+      have J := goJ_jsp (lib := lib) (O := O) (gul := gul) Bp st regs' t hv'
+      have hargs : argsFor (ν st) b true s = some [s] := by simp [argsFor, hN st hI b true ndT hNt]
+      rw [e1, e2, J] at hres
+      obtain ⟨ton, st'⟩ := res
+      obtain ⟨r, hmk, hrel⟩ := hB.call st b true [s] t gul ton st' hI hres s tm (hfit s gul hs) hargs htr
+      obtain ⟨hI', hle⟩ := hS.call st b true [s] t gul ton st' hI hres
+      exact ⟨r, mink_tail_bwd (hk' ▸ hmk), ton, st', hI', hle, by rw [e1, e2, J, hres], hrel⟩
 
 /-! ## The top -/
 
@@ -310,6 +505,40 @@ theorem finishLUCM_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f
     fun σ Inv ν O gul ti tm hN hS hB st ton st' hI htr hx => ?_⟩⟩
   · exact F.2 σ O st s ti gul Inv ν n tm r hs hN hS hF hm hI htr
   · exact B.2 σ O st s ti gul Inv ν tm hs hN hS hB hI htr ton st' hx
+
+/-- **The direct tail call at the top meets both halves of the contract**
+on the real whole-subject code (`finishLUCM`), for the needs `N` that hold
+the callee's n-ary need `bNed` (the one the compile used) and some need for
+its call by subject, on the subjects of `P` where `Annot.direct`'s facts
+hold.  No hypothesis about the run. -/
+theorem finishLUCM_contractTail (lib : Lib) {env : CallEnv} {P : Noun → Prop} {k : Noun} {b : Bell}
+    {N : Needs} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x (C (A 0) (A 1)) (Tone.zero y) → SkaModel.Fits b.less y)
+    (hAq : ∀ x gul g, P x → Mink lib gul [] x (C (A 1) k) (Tone.zero g) → g = b.fol)
+    {c : Straight Map} (hc : finishLUCM (S := S) env (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s (tailFol k) [s] c ∧ ContractBwd lib N s (tailFol k) [s] c :=
+  finishLUCM_contractGB lib N (fun hr => (tail_done lib hring hned hNf hNt hAp hAq (by simp [gen0]) rfl
+    upBelow_gen0 condBelow_gen0 hr).run) hc
+
+/-- **The bell contract of the direct tail call** (`finishLUC_contractNC`'s
+form): the code `finishLUCM` makes for a bell `bl` whose formula is
+`[2 [0 1] [1 k]]` with the callee `b` meets `BellContract`, given the facts
+`Annot.direct` gives on the subjects that fit `bl`. -/
+theorem finishLUCM_bellContractTail {lib : Lib} {bl b : Bell} {k : Noun} (hf : bl.fol = tailFol k)
+    {env : CallEnv} {N : Needs} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none)
+    (hned : env.need b = some bNed) (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (hAp : ∀ x gul y, SkaModel.Fits bl.less x → Mink lib gul [] x (C (A 0) (A 1)) (Tone.zero y) →
+      SkaModel.Fits b.less y)
+    (hAq : ∀ x gul g, SkaModel.Fits bl.less x → Mink lib gul [] x (C (A 1) k) (Tone.zero g) → g = b.fol)
+    {cd : Straight Map} (hc : finishLUCM (S := S) env (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) = some cd) :
+    cd.need = NeedOrd.this ∧ BellContract lib N bl true cd := by
+  have H := finishLUCM_contractTail (S := S) lib (P := SkaModel.Fits bl.less) hring hned hNf hNt hAp hAq hc
+  refine ⟨H.1, fun s hs args hargs => ?_⟩
+  simp only [if_true, Option.some.injEq] at hargs
+  subst hargs
+  rw [hf]
+  exact H.2 s hs
 
 end Top
 

@@ -42,9 +42,18 @@ variable {ctx : Noun}
 theorem lzi_arm (d : Noun) : nock d lziArm = some (C lziGate (C lziBunt d)) := by
   unfold lziArm lziHint; simp only [nock_exec]
 
+/-- **The arm `+laze-into` on the door gives the gate `lziGate`**. -/
+theorem lzi_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x2afffd) (C (A 0) (A 1))))
+    = some (C lziGate (C lziBunt (C comp.door y))) := by
+  simp [nock_exec, lzi_at', lzi_arm]
+
 theorem lzi_compLib (h7 : slot? 7 ctx = some compK) : CompLib ctx := ⟨compK, h7, compK_gep, compK_cn⟩
 
 /-! ## The looks -/
+
+/-- The gate of the `+rep:in` of `+into-sure` is the `?<  =(0 axe)` and then `lziRep`. -/
+theorem isG0_eq : isG0 = C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 60)))) (C (C (A 0) (A 0)) lziRep)) := by
+  kernel_rfl
 
 /-- One slam of the gate of the `+rep:in` over the looks. -/
 theorem lzi_rep (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (B R G : Noun) (axe l : Nat)

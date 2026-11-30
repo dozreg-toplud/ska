@@ -95,6 +95,22 @@ def rRun (k : Nat) (nm : Nomm) (f s : Noun) : Bool :=
 -- too few levels for the loop: the table's oracle gives no answer, `+mink` does
 #guard !(rRun 2 dtNomm dtFolD (C (A 1) (C (A 2) (C (A 3) (A 4)))))
 
+/-- **`%dt` closed on `R`'s table, given the contracts of `R`'s two
+entries.**  What is left for a closed `%dt` is exactly `TableOK` of the table
+of `R-bell`: the n-ary contract of `R`'s code (`finishLFC`, with its `%6`, its
+`%10` and its direct call of itself compiled by `callL`) and the
+whole-subject one (`finishLUCM`, with the `%6`), each against any oracle.  No
+induction on the recursion is left: `table_fwd` is it. -/
+theorem dt_closed_of_table (lib : Lib) {cN cW c : Straight FM}
+    (hneed : cN.need = NeedOrd.pair NeedOrd.none NeedOrd.this)
+    (hT : TableOK lib (table2 bellR cN cW))
+    (hc : finishLUCM (S := LS) envD dtNomm = some c) (s gul p : Noun) :
+    Mink lib gul [] s dtFolD (Tone.zero p) ↔
+      ∃ k, execEntry lib (tableOracle lib (table2 bellR cN cW) k) () c [s] [] gul = some (Tone.zero p, ()) :=
+  closed_callTreeD (S := LS) lib hT
+    (callTreeD_dt (P := fun _ => True) lib (by rw [(table2_needs bellR cN cW).1, hneed])
+      (table2_needs bellR cN cW).2) hc trivial gul p
+
 end Comp
 end SkaModel
 end Formalization

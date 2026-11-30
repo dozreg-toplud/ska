@@ -333,6 +333,10 @@ theorem ks_kerf (nex : NextL S) : KSB (kerf nex : CM Map (Nat × Nat)) := by
   unfold kerf
   exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ks_kern _ _) fun _ _ => KS.pure' trivial
 
+theorem ks_lazyShut (o : Nat) (laz : Lazy S) : KSB (lazyShut o laz : CM Map (Lazy S)) := by
+  unfold lazyShut
+  exact KS.ite' _ (KS.pure' trivial) (KS.bind' (ks_kern _ _) fun _ _ => KS.pure' trivial)
+
 theorem ks_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
     KSB (pastL cod nex nom region : CM Map (NextL S)) := by
   unfold pastL; ksb
@@ -456,6 +460,11 @@ theorem splitDefEnd_plain {env : CallEnv} : SplitDefEnd S Map env := by
   intro nm hp nex g1 g2 o sub h1 h2
   have s1 := ((ks_runLC (S := S) (Map := Map) env nm hp Option.none CGoalL.done []).k _ _ _ sds_gen0 h1).1
   exact ((ks_kerf nex).k _ _ _ s1 h2).1
+
+/-- **`EntryMono` on `PlainM` from `KIMid` alone.** -/
+theorem entryMono_plainK [Opt.MapKeys Map] (lib : Lib) (hD : ∀ env, KIMid S Map env) :
+    EntryMono S Map lib PlainM :=
+  entryMono_plainE lib hD fun env => splitDefEnd_plain
 
 end Glue
 end SkaModel

@@ -311,7 +311,22 @@ empty memo, code table, variants and caches (for every choice of the flags). -/
 theorem cor_enc (fl : Flags) : cor = enc fl emptySt := by
   rw [enc, stNoun_empty]; exact cor_parts
 
+/-- `cor` is the encoding of a state of the shape `gap_of` names. -/
+theorem cor_enc_gap (fl : Flags) : ∃ jets hot rest,
+    cor = enc fl ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot,
+      ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩ :=
+  ⟨jets0, A 0, (A 0, A 0), cor_enc fl⟩
+
 /-! ## What the cores the pill reaches must be -/
+
+/-- **The image condition of `liftPoke`** (leaf 1.1, open): every core the
+pill reaches by pokes encodes a state.  Its `start` case is `cor_enc`; the
+`poke` case is what the links of `+poke` give (the pill writes only treaps
+of decodable pairs), with the flags (P1) the one part not in the model. -/
+def PokeReachEnc (fl : Flags) : Prop := ∀ cr, PokeReach cr → ∃ st, enc fl st = cr
+
+/-- The start of `PokeReachEnc`. -/
+theorem pokeReachEnc_start (fl : Flags) : ∃ st, enc fl st = cor := ⟨emptySt, (cor_enc fl).symm⟩
 
 end Compiler
 end Formalization

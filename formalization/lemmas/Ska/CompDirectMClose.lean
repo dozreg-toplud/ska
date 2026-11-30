@@ -1,4 +1,6 @@
+import lemmas.Ska.Theorems
 import lemmas.Ska.CompDirectMTree
+import lemmas.Ska.CompNestFinalP
 
 /-!
 # Closing a direct call: the interpreter on a table of code
@@ -109,6 +111,65 @@ theorem table_fwd (lib : Lib) {T : Table Map} (hT : TableOK lib T) :
       show (minkF lib gul k [] u f).map (fun r => (r, st)) = some (r, st)
       rw [hm]; rfl
 
+/-- **The fuel induction on the table, backward.** -/
+theorem table_bwd (lib : Lib) {T : Table Map} (hT : TableOK lib T) :
+    ∀ k, OracleBwd lib (fun _ : Unit => True) (fun _ => Table.needs T) (tableOracle lib T k) := by
+  intro k
+  induction k with
+  | zero => exact ⟨fun _ _ _ _ _ _ _ _ _ h => by simp [tableOracle] at h,
+                   fun _ _ _ _ _ _ _ h => by simp [tableOracle] at h⟩
+  | succ k ih =>
+    constructor
+    · intro st b m vals ti gul ton st' _ h s tm hfit hargs htr
+      obtain ⟨c, hc, hvals⟩ := table_entry hargs
+      obtain ⟨-, hbwd⟩ := hT b m c hc s hfit vals hvals
+      have h' : execEntry lib (tableOracle lib T k) () c vals ti gul = some (ton, st') := by
+        rw [← callBody_table (O := tableOracle lib T k) (st := st) hc]; exact h
+      exact hbwd Unit (fun _ => True) (fun _ => Table.needs T) (tableOracle lib T k) gul ti tm
+        (fun _ _ => Needs.le_refl _) (tableOracle_steps lib T k) ih () ton st' trivial htr h'
+    · intro st u f gul ton st' _ h
+      change (minkF lib gul k [] u f).map (fun r => (r, st)) = some (ton, st') at h
+      obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.mp h
+      cases e
+      exact ⟨ton, ⟨k, hr⟩, toneRel_mink_self lib _ hr⟩
+
+/-- **Code that meets its contract computes, on the table's oracle, what
+`+mink` computes**, when the table's entries meet theirs and include the
+needs the code was compiled against.  Forward: with `n` levels, every result
+of `+mink` with `n` fuel.  Backward: every answer, at any level. -/
+theorem table_closed (lib : Lib) {T : Table Map} (hT : TableOK lib T) {N : Needs} (hN : N ≤ Table.needs T)
+    {s f : Noun} {args : List Noun} {c : Straight Map}
+    (hF : ContractFwd lib N s f args c) (hB : ContractBwd lib N s f args c) (gul : Noun) :
+    (∀ n r, minkF lib gul n [] s f = some r →
+      ∃ ton, execEntry lib (tableOracle lib T n) () c args [] gul = some (ton, ()) ∧
+        ToneRel lib (Table.needs T) ton r) ∧
+    (∀ k ton, execEntry lib (tableOracle lib T k) () c args [] gul = some (ton, ()) →
+      ∃ r, Mink lib gul [] s f r ∧ ToneRel lib (Table.needs T) ton r) := by
+  refine ⟨fun n r hm => ?_, fun k ton h => ?_⟩
+  · obtain ⟨ton, st', hrun, hrel⟩ := hF Unit (fun _ => True) (fun _ => Table.needs T) (tableOracle lib T n) n
+      gul [] [] r (fun _ _ => hN) (tableOracle_steps lib T n) (table_fwd lib hT n) hm () trivial Forall2.nil
+    exact ⟨ton, hrun, hrel⟩
+  · exact hB Unit (fun _ => True) (fun _ => Table.needs T) (tableOracle lib T k) gul [] [] (fun _ _ => hN)
+      (tableOracle_steps lib T k) (table_bwd lib hT k) () ton () trivial Forall2.nil h
+
+/-- **`table_closed` on products**: `+mink` returns `p` exactly when the
+code, run on the table's oracle with enough levels, does. -/
+theorem table_closed_zero (lib : Lib) {T : Table Map} (hT : TableOK lib T) {N : Needs} (hN : N ≤ Table.needs T)
+    {s f : Noun} {args : List Noun} {c : Straight Map}
+    (hF : ContractFwd lib N s f args c) (hB : ContractBwd lib N s f args c) (gul p : Noun) :
+    Mink lib gul [] s f (Tone.zero p) ↔
+      ∃ k, execEntry lib (tableOracle lib T k) () c args [] gul = some (Tone.zero p, ()) := by
+  have H := table_closed lib hT hN hF hB gul
+  constructor
+  · rintro ⟨n, hm⟩
+    obtain ⟨ton, hrun, hrel⟩ := H.1 n _ hm
+    rw [hrel.zero_right] at hrun
+    exact ⟨n, hrun⟩
+  · rintro ⟨k, h⟩
+    obtain ⟨r, hr, hrel⟩ := H.2 k _ h
+    cases hrel
+    exact hr
+
 end
 
 namespace Comp
@@ -117,16 +178,115 @@ open Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+/-- **The whole-subject code of a member of `CallTreeD` is closed** by any
+table whose entries meet their contracts and whose needs are those of the
+class: on every subject of the class, `+mink` returns `p` exactly when the
+code does on the table's oracle. -/
+theorem closed_callTreeD (lib : Lib) {env : CallEnv} {T : Table Map} (hT : TableOK lib T)
+    {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env (Table.needs T) P x f nm)
+    {c : Straight Map} (hc : finishLUCM (S := S) env nm = some c) {s : Noun} (hs : P s) (gul p : Noun) :
+    Mink lib gul [] s f (Tone.zero p) ↔
+      ∃ k, execEntry lib (tableOracle lib T k) () c [s] [] gul = some (Tone.zero p, ()) :=
+  have H := (finishLUCM_contractCallTreeD (S := S) lib h hc).2 s hs
+  table_closed_zero lib hT (Needs.le_refl _) H.1 H.2 gul p
+
 /-- The table of one bell: its n-ary code `cN` and its whole-subject code
 `cW`. -/
 def table2 (bZ : Bell) (cN cW : Straight Map) : Table Map := fun b m =>
   if b = bZ then (if m then some cW else some cN) else Option.none
+
+theorem table2_needs (bZ : Bell) (cN cW : Straight Map) :
+    Table.needs (table2 bZ cN cW) bZ false = some cN.need ∧
+      Table.needs (table2 bZ cN cW) bZ true = some cW.need := by
+  simp [Table.needs, table2]
+
+/-- **The table of `[0 axe]` meets its contracts**: the n-ary entry is the
+final pass with calls (`finishLFC`, nothing baked), the whole-subject entry
+`+compile-unary` (`finishLUCM`), for a bell whose formula is `[0 axe]` and
+whose cape has no `[| |]`. -/
+theorem tableOK_slot (lib : Lib) {env : CallEnv} {bZ : Bell} {axe : Nat} (hfol : bZ.fol = slot axe)
+    {cape : Cape} {data : Noun} (hbl : bZ.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {cN cW : Straight Map}
+    (hN : finishLFC (S := S) env (Nomm.n0 axe) ord cape (fun ned => (ned, [])) = some cN)
+    (hW : finishLUCM (S := S) env (Nomm.n0 axe) = some cW) :
+    TableOK lib (table2 bZ cN cW) := by
+  intro b m c hc
+  simp only [table2] at hc
+  split at hc
+  · rename_i e
+    subst e
+    cases m with
+    | false =>
+      simp only [Bool.false_eq_true, if_false, Option.some.injEq] at hc
+      subst hc
+      exact finishLF_bellContractP (S := S) (code := fun _ => Option.none) (fun _ _ h => by simp at h) rfl
+        (by rw [hfol]; exact Annot.n0) (FragP.frag (nm := Nomm.n0 axe) trivial) (by simp [sixCount]) hbl hn (fun _ => rfl)
+        (by rw [← finishLFC_eq env (by rfl)]; exact hN) _
+    | true =>
+      simp only [if_true, Option.some.injEq] at hc
+      subst hc
+      exact (finishLUCM_bellContractCallTreeD (S := S) (x := true)
+        (by rw [hfol]; exact CallTreeD.n0 axe) hW).2
+  · simp at hc
 
 /-- The direct call `[2 [0 1] [1 b.fol] b]`. -/
 def slotCall (bZ : Bell) : Nomm := Nomm.n2 (Nomm.n0 1) (Nomm.n1 bZ.fol) (some (bZ, Option.none))
 
 /-- Its formula `[2 [0 1] [1 b.fol]]`. -/
 def slotCallFol (bZ : Bell) : Noun := n3 (A 2) (slot 1) (C (A 1) bZ.fol)
+
+/-- `[0 1]` returns the subject. -/
+theorem mink_slot1 {lib : Lib} {gul x y : Noun} (h : Mink lib gul [] x (slot 1) (Tone.zero y)) : y = x := by
+  have e := Mink.det h ⟨1, minkStep_axis1 _ _ _ _ _⟩
+  cases e; rfl
+
+/-- **The direct call is in `CallTreeD`** at the table's needs, on the
+subjects of the callee's bell, when the need `+callee-need` reads is the
+need of the n-ary entry. -/
+theorem callTreeD_slotCall (lib : Lib) {env : CallEnv} {bZ : Bell} {cN cW : Straight Map}
+    (hring : env.ring bZ = Option.none) (hneed : env.need bZ = some cN.need) (hpure : env.pure bZ = false)
+    (hcod : env.cod bZ = some false) :
+    CallTreeD lib env (Table.needs (table2 bZ cN cW)) (SkaModel.Fits bZ.less) true (slotCallFol bZ)
+      (slotCall bZ) :=
+  CallTreeD.direct (CallTreeD.n0 1) hring hneed (table2_needs bZ cN cW).1 (table2_needs bZ cN cW).2 hpure hcod (QDirect.quote _ _ _)
+    (fun x gul y hx hm => by rw [mink_slot1 hm]; exact hx)
+
+/-- **The first closed theorem with a direct call**: the whole-subject code
+of `[2 [0 1] [1 [0 axe]] b]` (a `%jmp` to the n-ary entry when the subject
+splits by its need, else a `%jsp` to the whole-subject entry), run on the
+interpreter's oracle on the table that holds `b`'s two entries, returns `p`
+exactly when `+mink` does, on every subject of `b`.  Hypotheses only on the
+needs (the need read is the n-ary entry's, no jet, not pure, hinted) and on
+the bell (its formula is `[0 axe]`, its cape has no `[| |]`). -/
+theorem closed_slotCall (lib : Lib) {env : CallEnv} {bZ : Bell} {axe : Nat} (hfol : bZ.fol = slot axe)
+    {cape : Cape} {data : Noun} (hbl : bZ.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {cN cW c : Straight Map}
+    (hN : finishLFC (S := S) env (Nomm.n0 axe) ord cape (fun ned => (ned, [])) = some cN)
+    (hW : finishLUCM (S := S) env (Nomm.n0 axe) = some cW)
+    (hring : env.ring bZ = Option.none) (hneed : env.need bZ = some cN.need) (hpure : env.pure bZ = false)
+    (hcod : env.cod bZ = some false)
+    (hc : finishLUCM (S := S) env (slotCall bZ) = some c) {s : Noun} (hs : SkaModel.Fits bZ.less s) (gul p : Noun) :
+    Mink lib gul [] s (slotCallFol bZ) (Tone.zero p) ↔
+      ∃ k, execEntry lib (tableOracle lib (table2 bZ cN cW) k) () c [s] [] gul = some (Tone.zero p, ()) :=
+  closed_callTreeD (S := S) lib (tableOK_slot (S := S) lib hfol hbl hn hN hW)
+    (callTreeD_slotCall lib hring hneed hpure hcod) hc hs gul p
+
+/-- **The same under `%4`**: `[4 [2 [0 1] [1 [0 axe]] b]]`, whose code calls
+the n-ary entry by `%cal` and the whole-subject entry by `%csl`, both hopping
+to the merge block. -/
+theorem closed_slotCallFour (lib : Lib) {env : CallEnv} {bZ : Bell} {axe : Nat} (hfol : bZ.fol = slot axe)
+    {cape : Cape} {data : Noun} (hbl : bZ.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {cN cW c : Straight Map}
+    (hN : finishLFC (S := S) env (Nomm.n0 axe) ord cape (fun ned => (ned, [])) = some cN)
+    (hW : finishLUCM (S := S) env (Nomm.n0 axe) = some cW)
+    (hring : env.ring bZ = Option.none) (hneed : env.need bZ = some cN.need) (hpure : env.pure bZ = false)
+    (hcod : env.cod bZ = some false)
+    (hc : finishLUCM (S := S) env (Nomm.n4 (slotCall bZ)) = some c) {s : Noun} (hs : SkaModel.Fits bZ.less s)
+    (gul p : Noun) :
+    Mink lib gul [] s (n2 (A 4) (slotCallFol bZ)) (Tone.zero p) ↔
+      ∃ k, execEntry lib (tableOracle lib (table2 bZ cN cW) k) () c [s] [] gul = some (Tone.zero p, ()) :=
+  closed_callTreeD (S := S) lib (tableOK_slot (S := S) lib hfol hbl hn hN hW)
+    (CallTreeD.four (callTreeD_slotCall lib hring hneed hpure hcod)) hc hs gul p
 
 end Comp
 end SkaModel

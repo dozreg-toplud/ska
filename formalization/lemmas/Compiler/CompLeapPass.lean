@@ -791,6 +791,12 @@ theorem pas_gate {K : Noun} (hK : PassIn K) : ∀ n : Nomm, Bake.NoAx0 n →
     nock_open pasBat
     simp [nock_exec, Nomm.toNoun, hK.2.2.2.2.2.1, pedArm, nv, nq, hg]
 
+/-- **`+pass`** is `passN` on every nomm with no `%10` at axis `0`. -/
+theorem pas_link {K : Noun} (hK : PassIn K) (n : Nomm) (h : Bake.NoAx0 n) :
+    nock (C pasBat (C n.toNoun K)) pasBat = (passN n).map lN := by
+  obtain ⟨l, e, _, hn⟩ := pas_gate hK n h
+  rw [hn, e]; rfl
+
 /-- **`+pass-both`** is `passBoth` on every two nomms with no `%10` at axis
 `0`, a list of parts with no axis `0`. -/
 theorem pbt_gate {K : Noun} (hK : PassIn K) (q r : Nomm) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) :

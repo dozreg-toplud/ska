@@ -25,7 +25,10 @@ open Nock Lazy
 
 theorem spot_dynamic : hintDynamic tagSpot = true := by decide
 theorem spot_stop : stopTag tagSpot = true := by decide
+theorem hunk_dynamic : hintDynamic Tag.hunk = true := by decide
+theorem hunk_stop : stopTag Tag.hunk = true := by decide
 theorem mean_dynamic : hintDynamic Tag.mean = true := by decide
+theorem mean_stop : stopTag Tag.mean = true := by decide
 
 def exK01 : Noun := C (C (A 1) (A 2)) (A 3)
 def exD01 : Nomm := Nomm.n11d tagSpot (Nomm.n1 exK01) (Nomm.n0 3) (slot 3)
@@ -50,6 +53,55 @@ def exM01F : Noun := n3 (A 11) (C (A Tag.mean) (quote exKM1)) (n2 (A 4) (slot 3)
 
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
+
+theorem callTreeHU_n0_3 {lib : Lib} {env : CallEnv} {N : Needs} :
+    CallTreeHU lib env N (fun _ => True) true (slot 3) (Nomm.n0 3) :=
+  CallTreeHU.base (CallTreeD.n0 3) rfl
+
+theorem callTreeHU_four3 {lib : Lib} {env : CallEnv} {N : Needs} :
+    CallTreeHU lib env N (fun _ => True) false (n2 (A 4) (slot 3)) (Nomm.n4 (Nomm.n0 3)) :=
+  CallTreeHU.four (CallTreeHU.base (CallTreeD.n0 3) rfl)
+
+/-- **The contract at the top of the dumped `d01`**, `[11 [%spot [1 [1 2] 3]] [0 3]]`. -/
+theorem contract_d01 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.n0 3) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD01 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD01F [s] c ∧ ContractBwd lib N s exD01F [s] c := by
+  have H := finishLUCH_contractN11dKeptHU (S := S) (N := N) lib callTreeHU_n0_3 (noBondH_n0 3) hsnd
+    (clueLOKS_n1 lib env _ exK01) (by decide) (noBondH_n1 exK01) spot_dynamic spot_stop (slot 3) hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- **The contract at the top of the dumped `d02`**, `[11 [%spot [0 2]] [4 [0 3]]]`. -/
+theorem contract_d02 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.n4 (Nomm.n0 3)) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD02 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD02F [s] c ∧ ContractBwd lib N s exD02F [s] c := by
+  have H := finishLUCH_contractN11dKeptHU (S := S) (N := N) lib callTreeHU_four3 (noBondH_n4 (noBondH_n0 3)) hsnd
+    (clueLOKS_n0 lib env _ 2) (by decide) (noBondH_n0 2) spot_dynamic spot_stop _ hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- **The contract at the top of the dumped `d08`**, `[11 [%hunk [0 2]] [4 [0 3]]]`. -/
+theorem contract_d08 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.n4 (Nomm.n0 3)) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD08 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD08F [s] c ∧ ContractBwd lib N s exD08F [s] c := by
+  have H := finishLUCH_contractN11dKeptHU (S := S) (N := N) lib callTreeHU_four3 (noBondH_n4 (noBondH_n0 3)) hsnd
+    (clueLOKS_n0 lib env _ 2) (by decide) (noBondH_n0 2) hunk_dynamic hunk_stop _ hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- **The contract at the top of the dumped `d23`**, `[11 [%spot [0 6]] [0 3]]`. -/
+theorem contract_d23 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.n0 3) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD23 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD23F [s] c ∧ ContractBwd lib N s exD23F [s] c := by
+  have H := finishLUCH_contractN11dKeptHU (S := S) (N := N) lib callTreeHU_n0_3 (noBondH_n0 3) hsnd
+    (clueLOKS_n0 lib env _ 6) (by decide) (noBondH_n0 6) spot_dynamic spot_stop (slot 3) hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- **The contract at the top of the dumped `m01`**, `[11 [%mean [1 [1 %leaf 120]]] [4 [0 3]]]`
+(a `%mean` whose clue is safe is `n11d %mean`). -/
+theorem contract_m01 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
+    (hsnd : snd (Nomm.n4 (Nomm.n0 3)) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exM01 = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exM01F [s] c ∧ ContractBwd lib N s exM01F [s] c := by
+  have H := finishLUCH_contractN11dKeptHU (S := S) (N := N) lib callTreeHU_four3 (noBondH_n4 (noBondH_n0 3)) hsnd
+    (clueLOKS_n1 lib env _ exKM1) (by decide) (noBondH_n1 exKM1) mean_dynamic mean_stop _ hc
+  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 end
 

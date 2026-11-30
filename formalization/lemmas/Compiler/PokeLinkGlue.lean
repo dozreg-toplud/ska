@@ -246,5 +246,36 @@ theorem spRestGood6_of_leaves (env : Env Noun)
 
 end Top
 
+/-- **`pokeModel` on `%full` at every reachable core, over `PGood6`, at the
+flags `flagsOf`, with `spRest` reduced to its leaves.**  Left, with owners:
+`SpLeavesGood` (P: `BakeLinkAt`, the worklist of `+bake-graph`, and
+`TailEndAt`, the jets), `FuelOK` and the shape of `regOf` (P: met by
+`anaFuel`, `fuelOK_anaFuel`, and the regs of the jets noun),
+`JetsOfGood jetsOf`, `JetsOfCole6 jetsOf` (P: `+ska-cole-update`), the gate
+`UnaryGateAt` at `PGood6` states (K; fields owed by P), `UnaryKeeps OptTotal`
+(D), `UnaryCacheKeeps`, `UnarySccsIs` (K / Q), `OtherKeeps6` (P), the four
+`env` equations. -/
+theorem pokeModel_fullReachP6L (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
+    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
+    (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hF : FuelOK env regOf fuel)
+    (hreg : ∀ r1 r2 r3 r4 jRest, regOf (C r1 (C r2 (C r3 (C r4 jRest)))) = C r1 (C r2 (C r3 (C r4 (A 0)))))
+    (hL : SpLeavesGood OptTotal env jet fold frozen bf jetsOf newOf)
+    (hG : ∀ st b sc, PGood6 OptTotal st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt flagsOf st b sc NM CA V COLE SC0 env inl n ht D)
+    (hJ : JetsOfGood jetsOf) (hJC : JetsOfCole6 jetsOf)
+    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
+    (hX : OtherKeeps6 flagsOf OptTotal) :
+    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 :=
+  pokeModel_fullReachP6 flagsOf Ar env hhe hth hsoft hrf lib hA hJA hOA hSA hUA
+    (spRestGood6_of_leaves Ar OptTotal env hA hF hreg hL) hG hJ hJC hU hCK hUS hX
+
 end Compiler
 end Formalization

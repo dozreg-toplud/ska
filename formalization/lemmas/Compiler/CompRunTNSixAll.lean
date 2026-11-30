@@ -83,6 +83,40 @@ theorem comp_run_n6_nlRTN (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
     | true => exact comp_run_n6_kRTN hYk h7 hcode env msup p q r region P Q R laz th g hinv hlp hq hr hne hkt
     | false => exact comp_run_n6_fRTN hYk h7 hcode env msup p q r region P Q R laz th g hinv hlp hq hr hne hkt
 
+/-- **Phase L, then phase F** on the rest (`comp_run_n6_fRTN hYk`; its `+leap` is
+`~` by `leapTwice_noAx0`). -/
+theorem comp_run_n6_l_fRTN (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRTN env msup ctx X Y p region) (Q : ∀ rid, SixPartsRTN env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRTN env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
+    (hkt : kerfTest q r rest = false) :
+    CompRunAtXT (runLCM env false msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
+  have hi := ginv_rest hinv (leapInv hinv.1 hq hr) hlp
+  have h2 := leapTwice_noAx0 (laz := laz) hq hr rest bys hlp
+  exact comp_run_n6_l_twRTN hYk h7 env msup p q r region hq hr laz th g hinv rest bys hlp
+    (comp_run_n6_fRTN hYk h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne hkt)
+    (fun nex g' e => res_n6_fRN P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne
+      hkt e)
+
+/-- **Phase L, then phase S** on a rest whose forks and bonds ask nothing
+(`comp_run_n6_neRTN hYk`). -/
+theorem comp_run_n6_l_neRTN (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsRTN env msup ctx X Y p region) (Q : ∀ rid, SixPartsRTN env msup ctx X Y q (rid :: region))
+    (R : ∀ rid, SixPartsRTN env msup ctx X Y r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = true) :
+    CompRunAtXT (runLCM env false msup) ctx X Y (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
+  have hi := ginv_rest hinv (leapInv hinv.1 hq hr) hlp
+  have h2 := leapTwice_noAx0 (laz := laz) hq hr rest bys hlp
+  exact comp_run_n6_l_twRTN hYk h7 env msup p q r region hq hr laz th g hinv rest bys hlp
+    (comp_run_n6_neRTN hYk h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne)
+    (fun nex g' e => res_n6_neRN P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne e)
+
 /-- **The case `%6` of `+run` under every `%next` goal with `GInv`**, given
 the parts (`SixParts`) and `Bake.NoAx0` of the branches: `+leap` crashes
 (so do the Hoon and the model), gives `~` (`comp_run_n6_nlRTN hYk`: phases S, K,

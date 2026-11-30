@@ -303,6 +303,21 @@ inductive CallTree7 : Noun → Nomm → Prop
   | ind {b c : Noun} {p q : Nomm} : CallTree7 b p → CallTree7 c q → CallTree7 (n3 (A 2) b c) (Nomm.n2 p q Option.none)
   | seven {b c : Noun} {p q : Nomm} : CallTree7 b p → CallTree7 c q → CallTree7 (n3 (A 7) b c) (Nomm.n7 p q)
 
+theorem CallTree7.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm}
+    (h : CallTree7 f nm) : ∀ P, Annot lib code P f nm := by
+  induction h with
+  | n0 axe => exact fun _ => Annot.n0
+  | cons _ _ ihp ihq => exact fun P => Annot.cons (ihp P) (ihq P)
+  | ind _ _ ihp ihq => exact fun P => Annot.indirect (ihp P) (ihq P)
+  | @seven b c p q _ _ ihp ihq => exact fun P => Annot.n7 (ihp P) (ihq (Img lib P b))
+
+theorem CallTree7.cell {f : Noun} {nm : Nomm} (h : CallTree7 f nm) : ∃ a b, f = C a b := by
+  cases h with
+  | n0 axe => exact ⟨_, _, rfl⟩
+  | cons _ _ => exact ⟨_, _, rfl⟩
+  | ind _ _ => exact ⟨_, _, rfl⟩
+  | seven _ _ => exact ⟨_, _, rfl⟩
+
 theorem CallTree7.sixCount {f : Noun} {nm : Nomm} (h : CallTree7 f nm) : sixCount nm = 0 := by
   induction h with
   | n0 axe => rfl
@@ -310,9 +325,173 @@ theorem CallTree7.sixCount {f : Noun} {nm : Nomm} (h : CallTree7 f nm) : sixCoun
   | ind _ _ ihp ihq => simp only [Comp.sixCount, ihp, ihq]
   | seven _ _ ihp ihq => simp only [Comp.sixCount, ihp, ihq]
 
+theorem CallTree7.hinted_of {f : Noun} {nm : Nomm} (h : CallTree7 f nm) (cod : Bell → Option Bool) :
+    nm.pure = false → hinted cod nm = some true := by
+  induction h with
+  | n0 axe => intro e; cases e
+  | @cons a1 a2 b p q _ _ ihp ihq =>
+    intro e
+    simp only [hinted]
+    cases ep : p.pure
+    · rw [ihp ep]; rfl
+    · rw [hinted_pure cod p ep]
+      exact ihq (by simpa only [Nomm.pure, ep, Bool.true_and] using e)
+  | ind _ _ => intro _; rfl
+  | @seven b c p q _ _ ihp ihq =>
+    intro e
+    simp only [hinted]
+    cases ep : p.pure
+    · rw [ihp ep]; rfl
+    · rw [hinted_pure cod p ep]
+      exact ihq (by simpa only [Nomm.pure, ep, Bool.true_and] using e)
+
+/-- **Each nomm of the class is call-free with `MinkEq`, or hinted.** -/
+theorem CallTree7.kind (lib : Lib) (cod : Bell → Option Bool) (P : Noun → Prop) {f : Noun} {nm : Nomm}
+    (h : CallTree7 f nm) : (nm.pure = true ∧ MinkEq lib P f nm) ∨ hinted cod nm = some true := by
+  have hok : CodeOK lib (fun _ => Option.none) := fun _ _ h => by cases h
+  cases hp : nm.pure
+  · exact Or.inr (h.hinted_of cod hp)
+  · exact Or.inl ⟨rfl, fun s hs gul tm r => mink_pure hok hp (h.annot P) hs gul tm r⟩
+
+/-- **Every nomm of `CallTree7` meets `LOKS false`** on any subjects, and a
+hinted one `JNewLS`, with only the premises of `LOKS.run` on the starting
+goal and state. -/
+theorem lokS_callTree7 (lib : Lib) {N : Needs} (env : CallEnv) {f : Noun} {nm : Nomm} (h : CallTree7 f nm) :
+    ∀ P, LOKS (S := S) (Map := Map) false lib N env P f nm ∧
+      (hinted env.cod nm = some true → JNewLS (S := S) (Map := Map) env nm) := by
+  induction h with
+  | n0 axe =>
+    intro P
+    have M := ((CallTree7.n0 axe).kind lib env.cod P).elim (fun h => h.2) (fun h => by cases h)
+    refine ⟨?_, fun h => by cases h⟩
+    rcases Nat.eq_zero_or_pos axe with rfl | ha
+    · exact lokS_n00 lib env M
+    · exact lokS_n0 lib env ha M
+  | @cons a1 a2 b p q hp hq ihp ihq =>
+    intro P
+    have Kp := hp.kind lib env.cod P
+    have Kq := hq.kind lib env.cod P
+    exact ⟨lokS_consS lib env ⟨_, _, rfl⟩ Kp Kq (ihq P).2 (ihp P).1 (ihq P).1,
+      fun _ => jNewLS_cons lib env ⟨_, _, rfl⟩ Kp Kq (ihq P).2 (ihp P).1 (ihq P).1⟩
+  | @ind b c p q hp hq ihp ihq =>
+    intro P
+    have Kp := hp.kind lib env.cod P
+    exact ⟨lokS_indirect lib env (minkC2_indirect lib P b c) hp.cell Kp (ihp P).1 (ihq P).1,
+      fun _ => jNewLS_indirect lib env (minkC2_indirect lib P b c) hp.cell Kp (ihp P).1 (ihq P).1⟩
+  | @seven b c p q hp hq ihp ihq =>
+    intro P
+    exact ⟨lokS_seven (ihq (Img lib P b)).1 (ihp P).1,
+      jNewLS_seven (ihq (Img lib P b)).1 (ihp P).1 (ihq (Img lib P b)).2 (ihp P).2⟩
+
 /-! ## The class at the top -/
 
+/-- **A nomm with `LOKS` that begins under `%done` with the block `[don
+re]`** meets `DoneOK` (`runLC_done_next`, `lokS_done`). -/
+theorem done_of_lokS {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKS (S := S) (Map := Map) x lib N env P f nm) (hcount : sixCount nm ≤ 255)
+    (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : runLC env sup nm CGoalL.done region g0 = some (nex, g1)) : DoneOK lib N P f g0 g1 nex := by
+  rw [runLC_done_next env sup hs region g0] at hr
+  exact lokS_done H hcount b0 d0 hu hcl hcb hr
+
+/-- **Every nomm of `CallTree7` under `%done` meets `DoneOK`**: `[0 axe]`
+by `callTree_done`, the cons and the indirect call by `done_of_lokS`,
+`[7 p q]` with `q`'s `DoneOK` and `p`'s `LOKS` at `q`'s result through
+`runOKGB_sevenL` (`topTree_done`'s step). -/
+theorem callTree7_done (lib : Lib) {N : Needs} (env : CallEnv) {f : Noun} {nm : Nomm} (h : CallTree7 f nm) :
+    ∀ (P : Noun → Prop) {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLC env sup nm CGoalL.done region g0 = some (nex, g1) → DoneOK (S := S) (Map := Map) lib N P f g0 g1 nex := by
+  induction h with
+  | n0 axe =>
+    intro P sup region g0 g1 nex b0 d0 hu hcl hcb hr
+    exact callTree_done lib env P (CallTree.n0 axe) b0 d0 hu hcl hcb hr
+  | @cons a1 a2 b p q hp hq _ _ =>
+    intro P sup region g0 g1 nex b0 d0 hu hcl hcb hr
+    have hc := CallTree7.cons hp hq
+    exact done_of_lokS (lokS_callTree7 lib env hc P).1 (by rw [hc.sixCount]; omega) (Or.inl ⟨_, _, rfl⟩)
+      b0 d0 hu hcl hcb hr
+  | @ind b c p q hp hq _ _ =>
+    intro P sup region g0 g1 nex b0 d0 hu hcl hcb hr
+    have hc := CallTree7.ind hp hq
+    exact done_of_lokS (lokS_callTree7 lib env hc P).1 (by rw [hc.sixCount]; omega) (Or.inr (Or.inl ⟨_, _, rfl⟩))
+      b0 d0 hu hcl hcb hr
+  | @seven b c p q hp hq _ ihq =>
+    intro P sup region g0 g1 nex b0 d0 hu hcl hcb hr
+    rw [runLC_n7] at hr
+    obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
+    have D := ihq (Img lib P b) b0 d0 hu hcl hcb h1
+    have Rq := D.run
+    have Lp := (lokS_callTree7 (S := S) (Map := Map) lib (N := N) env hp P).1
+    have hj : nx.th.args = [] := by
+      rcases Rq.ent with ⟨_, _, _, ha⟩ | e
+      · exact ha
+      · exact e.elim
+    obtain ⟨⟨Q, RS⟩, hne, -, hfl, hec⟩ := Lp.run (sup := sup) (L := nx.laz) (th := nx.th) (region := region)
+      (by rw [hp.sixCount]; omega) (by have := Rq.ext.2.1; omega) (Rq.ext.2.2.1.trans d0) (Rq.grow.up hu)
+      (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi hj D.nent Rq.dist
+      (fun x hx => ⟨by
+        rcases Rq.regs x hx with e | e
+        · exact e.elim
+        · exact e.2, Rq.ncond x hx⟩)
+      (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
+      (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
+      D.flat D.clean D.eclean h2
+    exact ⟨runOKGB_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
+      Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **The contract of `CallTree7` at the top**: the whole-subject code of
+every nomm of the class meets both halves of the contract for its formula,
+on every subject, with no hypothesis about the run. -/
+theorem finishLUC_contractCallTree7 (lib : Lib) (env : CallEnv) (P : Noun → Prop) {f : Noun} {nm : Nomm}
+    (h : CallTree7 f nm) {c : Straight Map} (hc : finishLUC (S := S) env nm = some c) (N : Needs) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
+  finishLUC_contractGB lib N (fun hr => (callTree7_done (S := S) (Map := Map) lib env h P (by simp [gen0]) rfl
+    upBelow_gen0 clear_gen0 condBelow_gen0 hr).run) hc
+
+/-- **The bell contract of `CallTree7`** (`finishLUC_contractNC`'s form). -/
+theorem finishLUC_bellContractCallTree7 {lib : Lib} {bl : Bell} {nm : Nomm} (h : CallTree7 bl.fol nm)
+    {env : CallEnv} {cd : Straight Map} (hc : finishLUC (S := S) env nm = some cd) (N : Needs) :
+    cd.need = NeedOrd.this ∧ BellContract lib N bl true cd := by
+  have H := finishLUC_contractCallTree7 (S := S) lib env (SkaModel.Fits bl.less) h hc N
+  refine ⟨H.1, fun s hs args hargs => ?_⟩
+  simp only [if_true, Option.some.injEq] at hargs
+  subst hargs
+  exact H.2 s hs
+
+/-- `TopTree` is inside `CallTree7`. -/
+theorem CallTree.to7 {f : Noun} {nm : Nomm} (h : CallTree f nm) : CallTree7 f nm := by
+  induction h with
+  | n0 axe => exact CallTree7.n0 axe
+  | cons _ _ ihp ihq => exact CallTree7.cons ihp ihq
+  | ind _ _ ihp ihq => exact CallTree7.ind ihp ihq
+
+theorem TopTree.to7 {f : Noun} {nm : Nomm} (h : TopTree f nm) : CallTree7 f nm := by
+  induction h with
+  | tree hc => exact hc.to7
+  | seven hp _ ihq => exact CallTree7.seven hp.to7 ihq
+
 /-! ## Examples -/
+
+/-- `%7` inside a cons and inside an indirect call:
+`[[7 [[0 3] [0 2]] [2 [0 2] [0 3]]] [2 [7 [0 3] [0 1]] [0 2]]]`. -/
+theorem sevenIn_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.cons
+        (Nomm.n7 (Nomm.cons (Nomm.n0 3) (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 2) (Nomm.n0 3) Option.none))
+        (Nomm.n2 (Nomm.n7 (Nomm.n0 3) (Nomm.n0 1)) (Nomm.n0 2) Option.none)) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (C (n3 (A 7) (C (slot 3) (slot 2)) (n3 (A 2) (slot 2) (slot 3)))
+        (n3 (A 2) (n3 (A 7) (slot 3) (slot 1)) (slot 2))) [s] c ∧
+      ContractBwd lib N s (C (n3 (A 7) (C (slot 3) (slot 2)) (n3 (A 2) (slot 2) (slot 3)))
+        (n3 (A 2) (n3 (A 7) (slot 3) (slot 1)) (slot 2))) [s] c :=
+  have H := finishLUC_contractCallTree7 lib env (fun _ => True)
+    (CallTree7.cons
+      (CallTree7.seven (CallTree7.cons (CallTree7.n0 3) (CallTree7.n0 2)) (CallTree7.ind (CallTree7.n0 2) (CallTree7.n0 3)))
+      (CallTree7.ind (CallTree7.seven (CallTree7.n0 3) (CallTree7.n0 1)) (CallTree7.n0 2))) hc N
+  ⟨H.1, fun s => H.2 s trivial⟩
 
 end Comp
 end SkaModel

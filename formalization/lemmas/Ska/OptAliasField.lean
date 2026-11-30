@@ -105,6 +105,21 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 set_option linter.unusedSectionVars false
 
+/-- **The field `alias` of `DriverRestS` for the model** (false as stated,
+see the header). -/
+def AliasFieldM (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
+  ∀ n (bl : Map Blob) topo rev f bl', DInvT bl → TopoInv bl topo rev → aliasM pick n bl rev topo = some (f, bl') →
+    KeepsB bl bl' ∧ DInvT bl' ∧
+      TopoInv bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
+        (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome))
+
+/-- The field for the model gives the driver's hypothesis with the model as
+the pass. -/
+theorem driverRestS_of_aliasM {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
+    (h : AliasFieldM Map pick) (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints)
+    (hs : P.switch = switchChains sfuel) : DriverRestS fuel sfuel P :=
+  ⟨by rw [ha]; exact h, ht, hs⟩
+
 /-- The register an op writes. -/
 def aliasDst : Pole → Option Nat
   | Pole.imm _ d => some d
@@ -159,6 +174,15 @@ def DefFirst (bl : Map Blob) : Prop :=
 
 /-- **Single assignment**, the hypothesis `+alias` needs beyond `DInvT`. -/
 def AliasSSA (bl : Map Blob) : Prop := DefOnce bl ∧ DefFirst bl
+
+/-- **The corrected field**: under `AliasSSA` the model keeps the code, the
+invariants, and `AliasSSA` (open). -/
+def AliasFieldSSA (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
+  ∀ n (bl : Map Blob) topo rev f bl', DInvT bl → AliasSSA bl → TopoInv bl topo rev →
+    aliasM pick n bl rev topo = some (f, bl') →
+    KeepsB bl bl' ∧ DInvT bl' ∧ AliasSSA bl' ∧
+      TopoInv bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
+        (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome))
 
 end Opt
 end SkaModel

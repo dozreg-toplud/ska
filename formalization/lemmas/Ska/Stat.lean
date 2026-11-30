@@ -66,6 +66,8 @@ theorem knit_parts {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void
         rw [con_ne_no hc]
         exact Or.inr ⟨rfl, rfl⟩
 
+theorem sockAt_dunno_eq : ∀ π, sockAt Sock.dunno π = Sock.dunno := sockAt_dunno
+
 theorem sockAt_knit_cons {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void) (b : Bool)
     (ρ : List Bool) :
     sockAt (So.knit S1 S2) (b :: ρ) = Sock.dunno ∨
@@ -173,6 +175,8 @@ theorem GenLe.fitsOpt {T S : Sock} (h : GenLe T S) : ∀ o, FitsOpt T o → Fits
 
 theorem GenLe.toPosLe {T S : Sock} (h : GenLe T S) : PosLe T S :=
   fun ρ o hf => (h.part ρ).fitsOpt o hf
+
+theorem GenLe.blank {T S : Sock} (h : GenLe T S) (hT : T.Blank) : S.Blank := h.fitsOpt none hT
 
 theorem GenLe.cellish {T S : Sock} (h : GenLe T S) : Cellish T → Cellish S := by
   induction h with
@@ -318,6 +322,15 @@ theorem statOK_cons_cellish {T S : Sock} {x z : Noun} (hc : S ≠ Sock.void → 
       cases c
       · exact hl.shape (hed_ne_void hne) ρ e
       · exact hr.shape (tel_ne_void hne) ρ e
+
+/-- The product of a cons in `fol-loop`. -/
+theorem statOK_consProd {T : Sock} {l r : FolOut} (hl : StatOK T l.prod.sock l.prod.src)
+    (hr : StatOK T r.prod.sock r.prod.src) :
+    StatOK T (consProd l r).1.sock (consProd l r).1.src := by
+  unfold consProd
+  split
+  · exact statOK_zero _ _
+  · exact statOK_knit hl hr
 
 /-- A generalization of the sock keeps the static condition. -/
 theorem StatOK.mono {T S S' : Sock} {σ : Noun} (h : StatOK T S σ) (hg : GenLe S S')

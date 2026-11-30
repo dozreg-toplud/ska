@@ -42,6 +42,66 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+/-- **What the block `out` does with a product in `pro`** for the goal
+`%next laz th`, at every state where `Inv` holds: `GoalSemCM` at
+`Tone.zero p` (go on at `th` holding `laz`'s need, or crash where `p` does
+not fit). -/
+def OutNext (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (Inv : σ → Prop)
+    (ν : σ → Needs) (K : Nat → Prop) (pro out : Nat) (laz : Sure S) (th : Jmp) : Prop :=
+  ∀ (st : σ) (regs : Map (Option Noun)) (ti tm : Trace) (p : Noun), Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
+    SkaModel.read pro regs = some p →
+    GoalSemCM lib O c gul Inv ν K st regs ti tm (jmp0 out) (CGoal.next laz th) (Tone.zero p)
+
+/-- **The indirect call at a `%next` goal, from the run's jump**: the code
+meets `GoalSemCM` for `+mink`'s tone on the formula, given the `GoalSem` of
+the run of `[p q]` into the `%nok` block `o`, that block, and `OutNext` of
+the block `out`.  The registers kept (`K`) are kept by the run of `[p q]`
+(`K'`) and are not `pro`. -/
+theorem indirect_semN {lib : Lib} {P : Noun → Prop} {f : Noun} {p q : Nomm} (M : MinkN2 lib P f p q)
+    {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {n : Nat} {gul : Noun}
+    (hS : OracleSteps Inv ν O) (hF : OracleFwd lib Inv ν O n) {c : Straight Map}
+    {a b pro o out : Nat} (hb : HoonMap.get c.blocks o = some ⟨[], [Pole.nok a b pro], Termin.hop (jmp0 out)⟩)
+    {K K' : Nat → Prop} (hK : ∀ x, K x → K' x ∧ x ≠ pro)
+    {laz : Sure S} {th : Jmp} (Hout : OutNext lib O c gul Inv ν K pro out laz th)
+    {st : σ} (hI : Inv st) {ti tm : Trace} (htr : Forall2 (FrameRel lib (ν st)) ti tm)
+    {s : Noun} (hs : P s) {r : Tone} (hm : minkF lib gul n tm s f = some r)
+    {je : Jmp} {regs : Map (Option Noun)}
+    (G : GoalSem lib O c gul st K' regs ti je (CGoal.next (pairSure a b : Sure S) (jmp0 o))
+      (pureEval (Nomm.cons p q) s)) :
+    GoalSemCM lib O c gul Inv ν K st regs ti tm je (CGoal.next laz th) r := by
+  rw [pureEval_cons] at G
+  rcases M.fwd hs hm with ⟨n', x, y, hlt, ex, ey, hm'⟩ | ⟨en, er⟩
+  · rw [ex, ey] at G
+    simp only [Option.bind_some] at G
+    obtain ⟨regs', ⟨h2, h3⟩, hk', e⟩ := G.1 ⟨⟨trivial, trivial⟩, looks_empty _⟩
+    have J := goJ_nok (lib := lib) (O := O) (gul := gul) hb st regs' ti h2 h3
+    rw [minkF_trace] at hm'
+    obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.mp hm'
+    obtain ⟨ton, st', hO, hrel⟩ := hF.nok st x y gul n' r0 hI hlt h0
+    obtain ⟨hI', hν⟩ := hS.nok st x y gul ton st' hI hO
+    rw [hO, Option.bind_some] at J
+    cases hrel with
+    | zero p' =>
+      have J' : goJ lib O c gul st regs' ti (jmp0 o) =
+          goJ lib O c gul st' (SkaModel.store pro p' regs') ti (jmp0 out) := J
+      have Ho := Hout st' (SkaModel.store pro p' regs') ti tm p' hI' (frames_mono hν htr)
+        (read_store_eq pro p' regs')
+      show GoalSemCM lib O c gul Inv ν K st regs ti tm je (CGoal.next laz th) (Tone.zero p')
+      refine ⟨fun hf => ?_, fun hf => ?_⟩
+      · obtain ⟨st'', regs'', hI'', hle, hh, hk, he⟩ := Ho.1 hf
+        refine ⟨st'', regs'', hI'', Needs.le_trans hν hle, hh, fun z hz => ?_, e.trans (J'.trans he)⟩
+        rw [hk z hz, read_store_ne (hK z hz).2, hk' z (hK z hz).1]
+      · obtain ⟨ton2, st'', hI'', hle, he, hrel2⟩ := Ho.2 hf
+        exact ⟨ton2, st'', hI'', Needs.le_trans hν hle, e.trans (J'.trans he), hrel2⟩
+    | one p' =>
+      exact ⟨Tone.one p', st', hI', hν, e.trans J, ToneRel.one p'⟩
+    | two hl =>
+      exact ⟨_, st', hI', hν, e.trans J, ToneRel.two (Forall2.append hl (frames_mono hν htr))⟩
+  · rw [en] at G
+    have G' : goJ lib O c gul st regs ti je = some (Tone.two ti, st) := G
+    rw [er]
+    exact ⟨Tone.two ti, st, hI, Needs.le_refl _, G', ToneRel.two htr⟩
+
 /-! ## Any goal -/
 
 section
@@ -101,6 +161,50 @@ def OutGoal (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : No
   ∀ (st : σ) (regs : Map (Option Noun)) (ti tm : Trace) (p : Noun), Inv st → Forall2 (FrameRel lib (ν st)) ti tm →
     SkaModel.read pro regs = some p →
     GoalSemCM lib O c gul Inv ν K st regs ti tm (jmp0 out) goal (Tone.zero p)
+
+/-- **The indirect call at any goal, from the run's jump** (`indirect_semN`
+for `%next`, the block `out` of `+kerf` meeting `OutGoal`): for `%pick` the
+block of `+simple-next` is a `brn` on the register of `+kern`, for `%done` a
+`don`. -/
+theorem indirect_semG {lib : Lib} {P : Noun → Prop} {f : Noun} {p q : Nomm} (M : MinkN2 lib P f p q)
+    {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {n : Nat} {gul : Noun}
+    (hS : OracleSteps Inv ν O) (hF : OracleFwd lib Inv ν O n) {c : Straight Map}
+    {a b pro o out : Nat} (hb : HoonMap.get c.blocks o = some ⟨[], [Pole.nok a b pro], Termin.hop (jmp0 out)⟩)
+    {K K' : Nat → Prop} (hK : ∀ x, K x → K' x ∧ x ≠ pro)
+    {goal : CGoal S} (Hout : OutGoal lib O c gul Inv ν K pro out goal)
+    {st : σ} (hI : Inv st) {ti tm : Trace} (htr : Forall2 (FrameRel lib (ν st)) ti tm)
+    {s : Noun} (hs : P s) {r : Tone} (hm : minkF lib gul n tm s f = some r)
+    {je : Jmp} {regs : Map (Option Noun)}
+    (G : GoalSem lib O c gul st K' regs ti je (CGoal.next (pairSure a b : Sure S) (jmp0 o))
+      (pureEval (Nomm.cons p q) s)) :
+    GoalSemCM lib O c gul Inv ν K st regs ti tm je goal r := by
+  rw [pureEval_cons] at G
+  rcases M.fwd hs hm with ⟨n', x, y, hlt, ex, ey, hm'⟩ | ⟨en, er⟩
+  · rw [ex, ey] at G
+    simp only [Option.bind_some] at G
+    obtain ⟨regs', ⟨h2, h3⟩, hk', e⟩ := G.1 ⟨⟨trivial, trivial⟩, looks_empty _⟩
+    have J := goJ_nok (lib := lib) (O := O) (gul := gul) hb st regs' ti h2 h3
+    rw [minkF_trace] at hm'
+    obtain ⟨r0, h0, rfl⟩ := Option.map_eq_some_iff.mp hm'
+    obtain ⟨ton, st', hO, hrel⟩ := hF.nok st x y gul n' r0 hI hlt h0
+    obtain ⟨hI', hν⟩ := hS.nok st x y gul ton st' hI hO
+    rw [hO, Option.bind_some] at J
+    cases hrel with
+    | zero p' =>
+      have J' : goJ lib O c gul st regs' ti (jmp0 o) =
+          goJ lib O c gul st' (SkaModel.store pro p' regs') ti (jmp0 out) := J
+      exact goalSemCM_step hν (fun z hz => by rw [read_store_ne (hK z hz).2, hk' z (hK z hz).1]) (e.trans J')
+        goal _ (Hout st' (SkaModel.store pro p' regs') ti tm p' hI' (frames_mono hν htr)
+          (read_store_eq pro p' regs'))
+    | one p' =>
+      exact goalSemCM_ret goal _ (fun _ h => by cases h) ⟨Tone.one p', st', hI', hν, e.trans J, ToneRel.one p'⟩
+    | two hl =>
+      exact goalSemCM_ret goal _ (fun _ h => by cases h)
+        ⟨_, st', hI', hν, e.trans J, ToneRel.two (Forall2.append hl (frames_mono hν htr))⟩
+  · rw [en] at G
+    have G' : goJ lib O c gul st regs ti je = some (Tone.two ti, st) := G
+    rw [er]
+    exact goalSemCM_ret goal _ (fun _ h => by cases h) ⟨Tone.two ti, st, hI, Needs.le_refl _, G', ToneRel.two htr⟩
 
 end Comp
 end SkaModel

@@ -126,5 +126,45 @@ theorem pokeReachGood6 (env : Env Noun) (hhe : env.he = heSock) (hth : env.thres
 
 end Links
 
+/-- **`pokeModel` on `%full` at every reachable core, over `PGood6`**, on
+track P's route (`anaArmP`, `optimizeP`, `sccOfP`, `jetRootP`, `OptTotal`,
+`compileUnaryP`).  Left, with owners: `SpRestGood6` (P: the glue of
+`spRest_of_parts`, `BakeLinkAt`, `TailEndAt`; the loop is
+`loopLinkAt_good6`, no leaf), `JetsOfGood jetsOf` and `JetsOfCole6 jetsOf`
+(P: `+ska-cole-update`), the gate `UnaryGateAt` at `PGood6` states (K, its
+fields `got`, `nomm`, `cole`, `envFrom`, `noRing`, `ana` owed by P),
+`UnaryKeeps OptTotal` (D), `UnaryCacheKeeps`, `UnarySccsIs` (K / Q),
+`OtherKeeps6` (P: `%dire`, `%jets`, `%fast`), the four `env` equations. -/
+theorem pokeModel_fullReachP6 (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
+    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
+    (hUA : Ar.compileUnary = compileUnaryP fl)
+    (hR : SpRestGood6 fl Ar OptTotal env)
+    (hG : ∀ st b sc, PGood6 OptTotal st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt fl st b sc NM CA V COLE SC0 env inl n ht D)
+    (hJ : JetsOfGood jetsOf) (hJC : JetsOfCole6 jetsOf)
+    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
+    (hX : OtherKeeps6 fl OptTotal) :
+    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
+  have hM := monoLinkGood6_of_gate fl Ar OptTotal hUA hG
+  have hI : SccImage := sccImage
+  have hSc : SccOfKeeps Ar := sccOfKeeps_of hSA
+  have hSI : SccOfIsK Ar := sccOfIsK_of hSA
+  have hTE : TarjanExists := tarjanExists
+  have hK := skaKeeps_of_armP Ar hA hJ
+  have hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none := fun s a L j h => by
+    rw [hA]; exact anaArmP_atom env jet fold frozen fuel bf regOf jetsOf newOf s a L j h
+  intro cr hc s f
+  obtain ⟨st, hg, rfl⟩ := pokeReachGood6 fl Ar OptTotal env hhe hth hsoft hrf lib hA hJA hR (sccLink_of fl hSA hI)
+    hM (optLinkOn_optimizeP hOA) hK hU hSc hCK hSI hUS hTE hJC hAt hX cr hc.2.2
+  exact pokeModel_fullGood6 fl Ar OptTotal env hhe hth hsoft hrf hA hJA hR (sccLink_of fl hSA hI) hM
+    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f
+
 end Compiler
 end Formalization

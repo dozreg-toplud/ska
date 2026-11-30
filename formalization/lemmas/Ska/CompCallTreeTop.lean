@@ -336,6 +336,45 @@ theorem finishLUC_bellContractTopTree {lib : Lib} {bl : Bell} {nm : Nomm} (h : T
 
 /-! ## Examples -/
 
+/-- `%cc2`, `[[2 [0 3] [0 2]] [2 [0 3] [0 2]]]` (calls in both halves of a
+cons): its whole-subject code meets both halves of the contract. -/
+theorem cc2_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.cons (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none)) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (C (n3 (A 2) (slot 3) (slot 2)) (n3 (A 2) (slot 3) (slot 2))) [s] c ∧
+      ContractBwd lib N s (C (n3 (A 2) (slot 3) (slot 2)) (n3 (A 2) (slot 3) (slot 2))) [s] c :=
+  have H := finishLUC_contractTopTree lib env (fun _ => True)
+    (TopTree.tree (CallTree.cons (CallTree.ind (CallTree.n0 3) (CallTree.n0 2))
+      (CallTree.ind (CallTree.n0 3) (CallTree.n0 2)))) hc N
+  ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- A cons inside an indirect call, `[2 [[0 3] [0 2]] [0 3]]` (the subject
+part is the cons): both halves of the contract. -/
+theorem consInd_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.n2 (Nomm.cons (Nomm.n0 3) (Nomm.n0 2)) (Nomm.n0 3) Option.none) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 2) (C (slot 3) (slot 2)) (slot 3)) [s] c ∧
+      ContractBwd lib N s (n3 (A 2) (C (slot 3) (slot 2)) (slot 3)) [s] c :=
+  have H := finishLUC_contractTopTree lib env (fun _ => True)
+    (TopTree.tree (CallTree.ind (CallTree.cons (CallTree.n0 3) (CallTree.n0 2)) (CallTree.n0 3))) hc N
+  ⟨H.1, fun s => H.2 s trivial⟩
+
+/-- `%bc1`, `[7 [[0 2] [0 3]] [[2 [0 2] [0 6]] [0 1]]]` (`q`'s result keeps
+`p`'s `[con v6 v7 v2]` in its bond block): both halves of the contract. -/
+theorem bc1_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.n7 (Nomm.cons (Nomm.n0 2) (Nomm.n0 3))
+        (Nomm.cons (Nomm.n2 (Nomm.n0 2) (Nomm.n0 6) Option.none) (Nomm.n0 1))) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n3 (A 7) (C (slot 2) (slot 3)) (C (n3 (A 2) (slot 2) (slot 6)) (slot 1))) [s] c ∧
+      ContractBwd lib N s (n3 (A 7) (C (slot 2) (slot 3)) (C (n3 (A 2) (slot 2) (slot 6)) (slot 1))) [s] c :=
+  have H := finishLUC_contractTopTree lib env (fun _ => True)
+    (TopTree.seven (CallTree.cons (CallTree.n0 2) (CallTree.n0 3))
+      (TopTree.tree (CallTree.cons (CallTree.ind (CallTree.n0 2) (CallTree.n0 6)) (CallTree.n0 1)))) hc N
+  ⟨H.1, fun s => H.2 s trivial⟩
+
 /-- `%bc2`, `[7 [[0 1] [0 1]] [[2 [0 2] [0 6]] [[0 2] [0 3]]]]` (the
 tail's bond merged at one label): the class membership. -/
 example : TopTree (n3 (A 7) (C (slot 1) (slot 1)) (C (n3 (A 2) (slot 2) (slot 6)) (C (slot 2) (slot 3))))

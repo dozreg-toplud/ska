@@ -24,6 +24,12 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 variable {X : Map Blob → Prop} [XOK X] {ρ : Nat → Nat} {lo : Nat}
 variable {K : Nat → Nat → Prop} [KVan K lo]
 
+theorem get_put_put {bl : Map Blob} {o x : Nat} {b b' : Blob} :
+    HoonMap.get (HoonMap.put (HoonMap.put bl o b) o b') x = HoonMap.get (HoonMap.put bl o b') x := by
+  by_cases e : x = o
+  · subst e; simp [HoonMap.get_put]
+  · simp [HoonMap.get_put, e]
+
 theorem pre_nil (b : Blob) : pre [] b = b := by cases b; rfl
 
 /-- A block with no parameter and no body is live where its end reads or
@@ -90,6 +96,10 @@ theorem liveK_immDon {bl : Map Blob} {k : Nat} {r : Nat} {n : Noun}
     · exact hr
     · exact hn hr
   · simp [getJmps] at hj
+
+theorem live_immDon {bl : Map Blob} {k : Nat} {r : Nat} {n : Noun}
+    (hk : HoonMap.get bl k = some ⟨[], [Pole.imm n r], Termin.don r⟩) {x : Nat} : ¬ Live bl k x :=
+  fun h => liveK_immDon (K := fun _ _ => False) hk (liveK_of_live h)
 
 theorem raw_doneBlocks {g g' : Comp.Gen Map} {o0 o1 : Nat} (h : SIP X ρ lo g)
     (hd : (doneBlocks : CM Map (Nat × Nat)) g = some ((o0, o1), g')) :

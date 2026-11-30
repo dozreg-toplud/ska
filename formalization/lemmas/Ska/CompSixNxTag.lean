@@ -1,4 +1,8 @@
-import lemmas.Ska.CompSixNxRun
+import lemmas.Ska.CompSixNxTop
+import lemmas.Ska.CompTagU
+import lemmas.Ska.CompWholeKern
+import lemmas.Ska.CompMedeE
+import lemmas.Ska.CompFlatCopy
 
 /-!
 # The tag clause of the calling class, and calling branches of a `%6`
@@ -793,9 +797,67 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
     obtain ⟨Sg, Ec⟩ := copyL_tagC hcp Ep (fun e hm => (Eq' e hm).cs Sf)
     exact ⟨Sa.trans (Sb.trans (Sc.trans (Sd.trans (Se.trans (Sf.trans Sg))))), Ec⟩
 
+/-- **`TagLSP` of every member of `CallTreeA`.** -/
+theorem tagLSP_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : CallTreeA b f nm) :
+    TagLSP (S := S) (Map := Map) env nm :=
+  fun hE _ _ d0 _ _ _ _ _ hr =>
+    (tagCA_callTreeA env h d0 (fun e he => by rw [hE] at he; cases he) hr).1.cond
+
 /-! ## Calling branches -/
 
+/-- **`LOKSF` gives `LOKSE false`**: a goal with no entry is flag-free. -/
+theorem LOKSF.toE {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKSF (S := S) (Map := Map) lib N env P f nm) : LOKSE (S := S) (Map := Map) false lib N env P f nm := by
+  refine ⟨fun _ hc hr => H.clean hc hr, fun {sup L th region g0 g1 nex} hE hcount b0 d0 hu hcl hcb h1 h2 hta hsd hsl
+    hcs hr => ?_⟩
+  obtain ⟨R, hne, -, hfl, hec⟩ := H.run (Or.inr hE) hcount b0 d0 hu hcl hcb h1 h2 hta (by rw [hE]; simp) hsd hsl
+    (fun e he => by rw [hE] at he; cases he) (by rw [hE]; simp) (fun e he => by rw [hE] at he; cases he)
+    (entries_nil_flat hE) hcs (fun e he => by rw [hE] at he; cases he) hr
+  exact ⟨R, hne, hfl, hec⟩
+
+/-- **`NoEnt` gives the bound `0` on the entries.** -/
+theorem entLS_of_noEnt {env : CallEnv} {nm : Nomm} (h : NoEnt (S := S) (Map := Map) env nm) :
+    EntLS (S := S) (Map := Map) env nm 0 := by
+  intro sup L th region g0 g1 nex hE hr
+  obtain ⟨s, rfl⟩ : ∃ s, L = ofSure s := ⟨_, eq_ofSure_of_entries hE⟩
+  rw [h (goal := CGoal.next s th) trivial hr]
+  simp
+
+/-- **Every member of `CallTreeA` with `NoEntF` is a branch of phase S**
+(`SixN` with the bound `0`): `LOKSE false` from `lokS_callTreeA`, the tag
+clause from `tagLSP_callTreeA`, the bound from `noEnt_of_noEntF`. -/
+theorem sixN_callTreeA (lib : Lib) {N : Needs} (env : CallEnv) (P : Noun → Prop) {b : Bool} {f : Noun}
+    {nm : Nomm} (h : CallTreeA b f nm) (hn : NoEntF nm) : SixN (S := S) (Map := Map) lib N env P f nm 0 :=
+  sixN_of_lokSE ((lokS_callTreeA (S := S) (Map := Map) lib (N := N) env h P).1.1.toE) (tagLSP_callTreeA env h)
+    (entLS_of_noEnt (noEnt_of_noEntF env hn))
+
 /-! ## The instance at the top -/
+
+/-- `[6 [3 [0 2]] [2 [0 6] [0 7]] [0 3]]`, a `%6` whose yes branch calls,
+meets `RunTE`. -/
+theorem sixIndBr_runTE (lib : Lib) {N : Needs} (env : CallEnv) (P : Noun → Prop) :
+    RunTE (S := S) (Map := Map) lib N env P (n4 (A 6) (n2 (A 3) (slot 2)) (n3 (A 2) (slot 6) (slot 7)) (slot 3))
+      (Nomm.n6 (Nomm.n3 (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 6) (Nomm.n0 7) Option.none) (Nomm.n0 3)) :=
+  six_nextT lib env (pickD_three2 lib env P) (pickF_pure env rfl rfl)
+    (sixN_callTreeA lib env P (CallTreeA.ind (CallTreeA.n0 6) (CallTreeA.n0 7))
+      (NoEntF.ind rfl rfl (NoEntF.pure rfl rfl)))
+    (sixN_of_uok lib env (uok_x lib (fragX_n0 (by decide)))
+      (fun s hs gul tm r => mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 3).annot P) hs gul tm r) rfl)
+    (by decide)
+
+/-- **`[4 [6 [3 [0 2]] [2 [0 6] [0 7]] [0 3]]]` meets both halves of the
+contract**: a `%6` with a calling branch under `%next`, the operand of
+`%4`. -/
+theorem fourSixIndBr_contract (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.n4 (Nomm.n6 (Nomm.n3 (Nomm.n0 2)) (Nomm.n2 (Nomm.n0 6) (Nomm.n0 7) Option.none) (Nomm.n0 3))) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n2 (A 4) (n4 (A 6) (n2 (A 3) (slot 2)) (n3 (A 2) (slot 6) (slot 7)) (slot 3))) [s] c ∧
+      ContractBwd lib N s (n2 (A 4) (n4 (A 6) (n2 (A 3) (slot 2)) (n3 (A 2) (slot 6) (slot 7)) (slot 3))) [s] c :=
+  have H := finishLUC_contractGBW (S := S) (Map := Map) lib (P := fun _ => True) N
+    (fun hr => four_doneT lib (sixIndBr_runTE lib env _) (minkC4_four lib _ _) (by decide) (by simp [gen0]) rfl
+      upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
+  ⟨H.1, fun s => H.2 s trivial⟩
 
 -- The whole-subject code of `fourSixIndBr_contract`'s nomm exists and
 -- agrees with `+mink` on the 24 subjects of `CompSixLSCheck.lean`.

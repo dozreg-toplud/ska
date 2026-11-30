@@ -29,11 +29,16 @@ def gepBat : Noun :=
 /-- The arm `+gep`: the gate with the sample `[0 0]`. -/
 def gepArm : Noun := C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) gepBat) (C (A 0) (A 1))))
 
+/-- `+gep` is arm `5597` of the core at axis `63` of `cor`. -/
+theorem gep_arm_at : slot? 259549 cor = some gepArm := by kernel_rfl
+
 /-- The battery of the wet gate `+cons-need` (arm `350` of the same core). -/
 def cnBat : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 24)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 0) (A 12)) (C (A 0) (A 13))))))
 
 def cnArm : Noun := C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) cnBat) (C (A 0) (A 1))))
+
+theorem cn_arm_at : slot? 16222 cor = some cnArm := by kernel_rfl
 
 /-- What the arms of this file read of the core `K` at axis `7` of the door's
 context: `+gep` at `5597` and `+cons-need` at `350`. -/
@@ -461,6 +466,56 @@ theorem comp_int_at : slot? 860 comp.door = some intArm := by kernel_rfl
 theorem comp_is_arm (d : Noun) : nock d isArm =
     some (C isBat (C (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (A 0))) d)) := by
   unfold isArm; simp only [nock_exec]
+
+variable {x} in
+/-- The loop `split-loop` of `+into` on a fork-free lazy need `[sure ~ ~]`:
+`+into-sure`, then the test `&(?=(~ fork.laz) ?=(~ bond.laz))`, which holds. -/
+theorem cit_loop (hc : CompIn ctx) (hl : CompLib ctx) (g : Gen (TreapMap mugF)) (sur : Sure CSet)
+    (o : Nat) (L B N : Noun) (axe : Nat) (ha : axe ≠ 0) (h0 : ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0) :
+    nock (C L (C (lazyNoun sur) (C (A o) (C B (C (C N (A axe)) (compCore g x ctx)))))) intL0
+      = (intoSure axe sur o g).map fun p => C (C (lazyNoun p.1.1) (lazyNoun p.1.2)) (genNoun p.2 x) := by
+  have his := comp_into_sure (x := x) hc hl g axe sur o ha h0
+  unfold intL0
+  have hD := comp_is_at
+  simp only [compCore] at his ⊢
+  generalize comp.door = D at hD his ⊢
+  cases e : intoSure axe sur o g with
+  | none =>
+    rw [e] at his
+    simp [nock_exec, lazyNoun, hD, comp_is_arm, his]
+  | some p =>
+    obtain ⟨⟨sd, sr⟩, g'⟩ := p
+    rw [e] at his
+    simp [nock_exec, lazyNoun, hD, comp_is_arm, his]
+
+variable {x} in
+/-- `+into` on a `next` whose lazy need is fork-free: `+emit` of `[~ ~ %hop
+then.nex]`, then the loop, with `axe` not `0` and no look at axis `0`.  It
+returns `[[don ~ ~] [rec ~ ~] o]`. -/
+theorem comp_into (hc : CompIn ctx) (hl : CompLib ctx) (g : Gen (TreapMap mugF)) (nex : Next CSet)
+    (axe : Nat) (ha : axe ≠ 0) (h0 : ∀ y ∈ HoonSet.toList nex.laz.lok, y ≠ 0) :
+    nock (C intBat (C (C nex.goal.toNoun (A axe)) (compCore g x ctx))) intBat
+      = (into nex axe g).map fun p =>
+          C (C (lazyNoun p.1.1) (C (lazyNoun p.1.2.1) (A p.1.2.2))) (genNoun p.2 x) := by
+  obtain ⟨laz, th⟩ := nex
+  have he := comp_emit x hc g ⟨[], [], Termin.hop th⟩
+  simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
+  rw [cd_emit_eq] at he
+  generalize hg1 : (if g.drop = true then { g with bo := g.bo + 1 }
+      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop th⟩ })
+      = g1 at he
+  have hlp := fun L B N => cit_loop (x := x) hc hl g1 laz g.bo L B N axe ha h0
+  simp only [Next.goal, CGoal.toNoun]
+  unfold intBat
+  cases e : intoSure axe laz g.bo g1 with
+  | none =>
+    rw [e] at hlp
+    simp [nock_exec, comp_emit_arm, he, hlp, into, cd_emit_eq, hg1, bind, StateT.bind, e]
+  | some p =>
+    obtain ⟨⟨sd, sr⟩, g2⟩ := p
+    rw [e] at hlp
+    simp [nock_exec, comp_emit_arm, he, hlp, into, cd_emit_eq, hg1, bind, StateT.bind, e, pure,
+      StateT.pure]
 
 end Compiler
 end Formalization

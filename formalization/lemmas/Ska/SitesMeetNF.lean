@@ -65,7 +65,55 @@ def KnowMeetsNF (E : BEnv M) : Prop :=
       ∃ out' sites', know false d.nomm cur.less E.dat idc = some (out', sites') ∧
         ∀ c k, (c, k) ∈ sites → c ≠ E.root → ∃ k', (c, k') ∈ sites' ∧ Meets k k'
 
+omit [Treap M] in
+/-- **`SitesMeet` from `LessProvidesNF` and `KnowMeetsNF`.**  The noun the
+site shares with the site without folding fits that site's sock, which is
+under the callee's code requirement. -/
+theorem sitesMeet_of_nf {E : BEnv M} (hl : LessProvidesNF E) (hm : KnowMeetsNF E) : SitesMeet E := by
+  intro cur s d out sites hb hd hk c k hck hc
+  obtain ⟨out', sites', hk', hmatch⟩ := hm cur s d out sites hb hd hk
+  obtain ⟨k', hk'm, y, hy, hy'⟩ := hmatch c k hck hc
+  exact ⟨y, hl cur d out' sites' hd hk' c k' hk'm hc y hy', hy⟩
+
 /-! ## The sock operations keep `Meets` -/
+
+/-- `+knit:so` keeps `Meets`. -/
+theorem meets_knit {a a' b b' : Sock} (ha : Meets a a') (hb : Meets b b') :
+    Meets (So.knit a b) (So.knit a' b') :=
+  let ⟨x, h1, h2⟩ := ha
+  let ⟨y, h3, h4⟩ := hb
+  ⟨C x y, knit_fits h1 h3, knit_fits h2 h4⟩
+
+/-- `+double-int` keeps `Meets` of its first sides, whatever its second
+sides are. -/
+theorem meets_doubleInt {a a' b b' : Anno} (ha : Meets a.sock a'.sock) :
+    Meets (doubleInt a b).sock (doubleInt a' b').sock :=
+  let ⟨x, h1, h2⟩ := ha
+  ⟨x, doubleInt_fits_left a b h1, doubleInt_fits_left a' b' h2⟩
+
+/-- A branch taken by a fold meets the join of both branches without the
+fold. -/
+theorem meets_doubleInt_left {a a' b' : Anno} (ha : Meets a.sock a'.sock) :
+    Meets a.sock (doubleInt a' b').sock :=
+  let ⟨x, h1, h2⟩ := ha
+  ⟨x, h1, doubleInt_fits_left a' b' h2⟩
+
+/-- `+pull:so` keeps `Meets`: the shared noun's part at the axis, or any
+noun when the shared noun has no such part (both pulls are blank then). -/
+theorem meets_pull {a a' r r' : Sock} {p : Nat} (ha : Meets a a') (hp : p ≠ 0)
+    (h1 : So.pull a p = some r) (h2 : So.pull a' p = some r') : Meets r r' := by
+  obtain ⟨y, h1y, h2y⟩ := ha
+  cases hs : slot? p y with
+  | some m => exact ⟨m, pull_fits h1y hs h1, pull_fits h2y hs h2⟩
+  | none =>
+    exact ⟨A 0, (pull_blank_of_none h1y hp hs h1).fits _, (pull_blank_of_none h2y hp hs h2).fits _⟩
+
+/-- A sock that knows less than one with a noun meets it: the run under a
+bake starts from a subject sock that meets `less.cur`. -/
+theorem meets_of_bakeOK {L s : Sock} (hb : BakeOK L s) (hL : ∃ y, Fits L y) : Meets s L := by
+  rcases hb with rfl | ⟨hsub, y, hy⟩
+  · obtain ⟨y, hy⟩ := hL; exact ⟨y, hy, hy⟩
+  · exact ⟨y, hy, hsub y hy⟩
 
 end Bake
 

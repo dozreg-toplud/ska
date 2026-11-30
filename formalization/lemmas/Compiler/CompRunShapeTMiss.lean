@@ -1,8 +1,4 @@
-import lemmas.Compiler.CompRunShapeMember
-import lemmas.Compiler.CompRunShapeTCases
-import lemmas.Compiler.CompRunShapeTSixDP
-import lemmas.Compiler.CompRunShapeTSixN
-import lemmas.Compiler.CompRunShapeTTwo
+import lemmas.Compiler.CompRunShapeMemberT
 import lemmas.Compiler.CompCalleeComp
 
 /-!

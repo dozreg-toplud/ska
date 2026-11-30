@@ -162,7 +162,114 @@ theorem nomm_cell : ∀ nm : Nomm, ∃ a b, nm.toNoun = C a b := by
 [[b long-ska jets-hot cache] K]]]]`.  The trap reads `cache` at axis `1015`. -/
 def inlR (HOT N BAT B LONG JH CA KK : Noun) : Noun := C HOT (C N (C BAT (C (C B (C LONG (C JH CA))) KK)))
 
+/-- **The trap of `+inlined` on a pure nomm** is the identity on the nomm and
+returns the cache it was given. -/
+theorem inl_trap_pure : ∀ nm : Nomm, nm.pure = true → ∀ (HOT N BAT B LONG JH CA KK : Noun),
+    nock (C inlTrap (C nm.toNoun (inlR HOT N BAT B LONG JH CA KK))) inlTrap = some (C nm.toNoun CA) := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure, Bool.and_eq_true] at hpu
+    have hp := ihp hpu.1 HOT N BAT B LONG JH CA KK
+    have hq := ihq hpu.2 HOT N BAT B LONG JH CA KK
+    obtain ⟨a, b, hab⟩ := nomm_cell p
+    rw [hab] at hp
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp hq ⊢
+    simp [nock_exec, Nomm.toNoun, hab, inlBCons, hp, hq]
+  | n0 ax =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR
+    simp [nock_exec, Nomm.toNoun]
+  | n1 k =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR
+    simp [nock_exec, Nomm.toNoun]
+  | n2 p q info => intro hpu; simp [Nomm.pure] at hpu
+  | n3 p ihp =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure] at hpu
+    have hp := ihp hpu HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp ⊢
+    simp [nock_exec, Nomm.toNoun, inlB3, hp]
+  | n4 p ihp =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure] at hpu
+    have hp := ihp hpu HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp ⊢
+    simp [nock_exec, Nomm.toNoun, inlB4, hp]
+  | n5 p q ihp ihq =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure, Bool.and_eq_true] at hpu
+    have hp := ihp hpu.1 HOT N BAT B LONG JH CA KK
+    have hq := ihq hpu.2 HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp hq ⊢
+    simp [nock_exec, Nomm.toNoun, inlB5, hp, hq]
+  | n6 p q r ihp ihq ihr =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure, Bool.and_eq_true] at hpu
+    have hp := ihp hpu.1.1 HOT N BAT B LONG JH CA KK
+    have hq := ihq hpu.1.2 HOT N BAT B LONG JH CA KK
+    have hr := ihr hpu.2 HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp hq hr ⊢
+    simp [nock_exec, Nomm.toNoun, inlB6, hp, hq, hr]
+  | n7 p q ihp ihq =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure, Bool.and_eq_true] at hpu
+    have hp := ihp hpu.1 HOT N BAT B LONG JH CA KK
+    have hq := ihq hpu.2 HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hp hq ⊢
+    simp [nock_exec, Nomm.toNoun, inlB7, hp, hq]
+  | n10 a v q ihv ihq =>
+    intro hpu HOT N BAT B LONG JH CA KK
+    simp only [Nomm.pure, Bool.and_eq_true] at hpu
+    have hv := ihv hpu.1 HOT N BAT B LONG JH CA KK
+    have hq := ihq hpu.2 HOT N BAT B LONG JH CA KK
+    conv => { lhs; arg 2; unfold inlTrap }
+    unfold inlR at hv hq ⊢
+    simp [nock_exec, Nomm.toNoun, inlB10, hv, hq]
+  | n11s _ _ _ => intro hpu; simp [Nomm.pure] at hpu
+  | n11d _ _ _ _ => intro hpu; simp [Nomm.pure] at hpu
+  | n12 _ _ => intro hpu; simp [Nomm.pure] at hpu
+  | mean _ _ _ _ _ => intro hpu; simp [Nomm.pure] at hpu
+
 /-! ## The gate -/
+
+/-- **`+inlined` on a miss in `inl.cache`, for a pure nomm**: the nomm of `b`
+in `code.long-ska` (`+got:by`, `hgot`, `hv`), walked to itself, and the cache
+whose `inl` has it put at `b` (`hput`). -/
+theorem inl_gate_miss (B CODE LSR JH C1 C2 C3 INL SURE V INL' : Noun) (nm : Nomm) (hpu : nm.pure = true)
+    (hinl : getF mugF B INL = some (A 0))
+    (hgot : getF mugF B CODE = some (C (A 0) V)) (hv : slot? 2 V = some nm.toNoun)
+    (hput : putF mugF B nm.toNoun INL = some INL') :
+    nock (C inlBody (C (C B (C (C CODE LSR) (C JH (cacheN C1 C2 C3 INL SURE)))) compK)) inlBody
+      = some (C nm.toNoun (cacheN C1 C2 C3 INL' SURE)) := by
+  have hL := compK_layer2
+  have hoff := inline_off_at
+  have hg := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ B INL (A 0) hinl
+  have hgt := got_gate (mug := mugF) layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ B CODE V hgot
+  have hp := put_gate (mug := mugF) layer2 gorIn_morIn_layer2 B nm.toNoun INL INL' hput
+  obtain ⟨v1, v2, rfl⟩ : ∃ a b, V = C a b := by
+    cases V with
+    | atom _ => simp [nock_exec] at hv
+    | cell a b => exact ⟨a, b, rfl⟩
+  simp only [nock_exec, Option.some.injEq] at hv
+  subst hv
+  have ht := fun HOT => inl_trap_pure nm hpu HOT (A 0) inlBodyN B (C CODE LSR) JH (cacheN C1 C2 C3 INL SURE) compK
+  rw [inlBody_eq]
+  conv => { lhs; arg 2; unfold inlBodyN }
+  unfold cacheN inlR at *
+  generalize compK = KC at hL hoff ht ⊢
+  simp [nock_exec, hL, inlGet, inlMiss, inlInner, inlGot, inlAfter, inlHot, by.arm_at, by_arm, by.get.arm_at,
+    get_arm, hg, by.got.arm_at, got_arm, hgt, hoff, ht, by.put.arm_at, put_arm, hp]
 
 /-- **`+inlined` on a hit in `inl.cache`**: the memoized nomm and the cache
 unchanged. -/
@@ -187,6 +294,16 @@ def InlOK (B CODE INL : Noun) (nm : Nomm) (INL' : Noun) : Prop :=
   (getF mugF B INL = some (C (A 0) nm.toNoun) ∧ INL' = INL) ∨
   (getF mugF B INL = some (A 0) ∧ (∃ V, getF mugF B CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun) ∧
     putF mugF B nm.toNoun INL = some INL')
+
+/-- **`+inlined` on a pure nomm**: under `InlOK`, the gate returns `nm` and
+the cache with `inl` replaced by `INL'`. -/
+theorem inl_gate (B CODE LSR JH C1 C2 C3 INL SURE INL' : Noun) (nm : Nomm) (hpu : nm.pure = true)
+    (hok : InlOK B CODE INL nm INL') :
+    nock (C inlBody (C (C B (C (C CODE LSR) (C JH (cacheN C1 C2 C3 INL SURE)))) compK)) inlBody
+      = some (C nm.toNoun (cacheN C1 C2 C3 INL' SURE)) := by
+  rcases hok with ⟨h, e⟩ | ⟨h, ⟨V, hg, hv⟩, hp⟩
+  · rw [e]; exact inl_gate_hit B (C CODE LSR) JH C1 C2 C3 INL SURE nm.toNoun h
+  · exact inl_gate_miss B CODE LSR JH C1 C2 C3 INL SURE V INL' nm hpu h hg hv hp
 
 end Compiler
 end Formalization

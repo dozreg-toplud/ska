@@ -42,6 +42,12 @@ theorem pull_some (s : Sock) {a : Nat} (h : a ≠ 0) : ∃ t, So.pull s a = some
   unfold So.pull
   cases s <;> simp [h]
 
+/-- `?&` of two values that return. -/
+theorem andS_some {a b : Option Bool} (ha : ∃ x, a = some x) (hb : ∃ y, b = some y) : ∃ z, andS a b = some z := by
+  obtain ⟨x, rfl⟩ := ha
+  obtain ⟨y, rfl⟩ := hb
+  cases x <;> simp [andS]
+
 /-- **`+eval-finalized`'s trap returns** on a nomm with no `%10` at axis `0`
 whose info bells all have flags. -/
 theorem efGo_some (ft : FlagTab) :

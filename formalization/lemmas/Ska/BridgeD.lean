@@ -75,6 +75,10 @@ theorem LocalStableC.app {Inv : GenS M R → Prop} (hL : LocalStableC Inv) {gs g
     (h10 : gs'.st.ticks = gs.st.ticks) (hc : gs'.callees = gs.callees) : Inv gs' :=
   hL gs gs' hi ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ hc
 
+theorem LocalStable.toC {Inv : GenS M R → Prop} (hL : LocalStable Inv) : LocalStableC Inv :=
+  fun gs gs' hi h _ => hL gs gs' hi h.1 h.2.1 h.2.2.1 h.2.2.2.1 h.2.2.2.2.1 h.2.2.2.2.2.1
+    h.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2.1 h.2.2.2.2.2.2.2.2.2
+
 /-- What the bridge needs of a subject sock: well formed, with a normal cape. -/
 def SubOK (s : Sock) : Prop := WellFormed s ∧ NormSock s
 

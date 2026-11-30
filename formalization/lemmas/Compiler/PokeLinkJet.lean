@@ -156,7 +156,74 @@ theorem jetRootLinkG_of (hA : Ar.jetRoot = jetRootP) : JetRootLinkG fl Ar jrP :=
   rw [hA]
   exact jrP_enc fl { st with long := r.2.1, jets := r.2.2.1 } r.1 hg
 
+/-- The model's `+ska-poke` returns jets with `JetsGood` on every state (with
+the old hot noun).  False for `anaArmP` with any `jetsOf` where the hot noun
+is not a map, so it is used per state below. -/
+def SkaJetsGood : Prop :=
+  ∀ (st : PSt) s f r, Ar.skaPoke s f st.long st.jets st.hot = some r → JetsGood r.2.2.1 st.hot
+
+theorem jetRootLinkR_of_good (hA : Ar.jetRoot = jetRootP) (hG : SkaJetsGood Ar) : JetRootLinkR fl Ar jrP :=
+  fun st s f r e => jetRootLinkG_of fl Ar hA st s f r e (hG st s f r e)
+
 /-! ## The composition per state -/
+
+/-- **`pokeN_full` per state**: the jet-root equation and `OptInAt` at the
+state only. -/
+theorem pokeN_fullAt {Cls : Straight (TreapMap mugF) → Prop}
+    (hS : SkaLink fl Ar skaP) (hC : SccLink fl Ar sccP)
+    (hM : MonoLink fl Ar monoP) (hO : OptLinkOn Cls Ar optP) (st : PSt) (s f₁ f₂ : Noun)
+    (hJ : ∀ r, Ar.skaPoke s (C f₁ f₂) st.long st.jets st.hot = some r →
+      jrP (enc fl { st with long := r.2.1, jets := r.2.2.1 }) r.1.toNoun =
+        some ((Ar.jetRoot r.2.2.1 st.hot r.1).map Straight.toNoun))
+    (hIn : OptInAt Ar Cls st s (C f₁ f₂)) :
+    pokeN (enc fl st) (Ovum.full s (C f₁ f₂)).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) (enc fl st) (Ovum.full s (C f₁ f₂))).map fun r => C r.1.toNoun r.2 := by
+  rw [fullBranchIs fl st s f₁ f₂, liftPoke_enc_fl]
+  unfold pillFull
+  rw [hS]
+  simp only [pokeS]
+  cases e1 : Ar.skaPoke s (C f₁ f₂) st.long st.jets st.hot with
+  | none => rfl
+  | some r =>
+    simp only [Option.map_some, Option.bind_some]
+    rw [hJ r e1]
+    simp only [Option.bind_some]
+    cases e2 : Ar.jetRoot r.2.2.1 st.hot r.1 with
+    | some out => simp [Prod.toNoun]
+    | none =>
+      simp only [Option.map_none]
+      unfold compileStep
+      rw [hC]
+      cases e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs with
+      | none => rfl
+      | some q =>
+        simp only [Option.map_some, Option.bind_some, if_true]
+        rw [hM]
+        cases e4 : compiledMono Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 with
+        | none => rfl
+        | some p =>
+          simp only [Option.map_some, Option.bind_some]
+          rw [hO p.1 (hIn r q p e1 e2 e3 e4)]
+          simp [Prod.toNoun]
+
+/-- **`pokeModel` on every `%full` at a state**, with the links of
+`+ska-poke`, `+scc-of`, `+compiled-mono` and of `+optimize` on a class, the
+jetted-root test proved (`A.jetRoot = jetRootP`), and two facts of the model
+at the state: the jets the model's `+ska-poke` returns have `JetsGood` with
+the state's hot noun, and `OptInAt`. -/
+theorem pokeModel_fullG {Cls : Straight (TreapMap mugF) → Prop} (hJA : Ar.jetRoot = jetRootP)
+    (hS : SkaLink fl Ar skaP) (hC : SccLink fl Ar sccP)
+    (hM : MonoLink fl Ar monoP) (hO : OptLinkOn Cls Ar optP)
+    (hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none) (st : PSt) (s f : Noun)
+    (hG : ∀ r, Ar.skaPoke s f st.long st.jets st.hot = some r → JetsGood r.2.2.1 st.hot)
+    (hIn : OptInAt Ar Cls st s f) :
+    pokeN (enc fl st) (Ovum.full s f).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) (enc fl st) (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
+  cases f with
+  | atom a => rw [pokeN_full_atom, liftPoke_enc_fl]; simp [pokeS, hAt]
+  | cell f₁ f₂ =>
+    exact pokeN_fullAt fl Ar hS hC hM hO st s f₁ f₂
+      (fun r e => jetRootLinkG_of fl Ar hJA st s (C f₁ f₂) r e (hG r e)) hIn
 
 end Link
 

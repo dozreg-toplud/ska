@@ -724,5 +724,93 @@ theorem all_fits : ∀ {c : Cape} {d n : Noun}, Ca.all c = true → FitsCape c d
 
 /-! ## `+jibe:so` -/
 
+/-- A cape in normal form: no cell of it knows nothing. -/
+def Cape.Normal : Cape → Prop
+  | Cape.cell h t => (Cape.cell h t).isNo = false ∧ h.Normal ∧ t.Normal
+  | _ => True
+
+theorem Normal_hed {c : Cape} (h : c.Normal) : (Ca.hed c).Normal := by
+  cases c with
+  | cell ch ct => exact h.2.1
+  | _ => trivial
+
+theorem Normal_tel {c : Cape} (h : c.Normal) : (Ca.tel c).Normal := by
+  cases c with
+  | cell ch ct => exact h.2.2
+  | _ => trivial
+
+/-- **Two socks in normal form that a noun fits agree where both know.** -/
+theorem jibeMk_of_fits : ∀ (n : Noun) (c1 c2 : Cape) (d1 d2 : Noun), c1.Normal → c2.Normal →
+    FitsCape c1 d1 n → FitsCape c2 d2 n → So.jibeMk c1 d1 c2 d2 = true := by
+  intro n
+  induction n with
+  | atom k =>
+    intro c1 c2 d1 d2 hn1 hn2 h1 h2
+    rw [So.jibeMk.eq_def]
+    split; · rfl
+    split; · rfl
+    split
+    · rename_i _ _ hy
+      obtain ⟨rfl, rfl⟩ := hy
+      simp only [FitsCape] at h1 h2
+      subst h1; subst h2; simp
+    · rename_i _ hno hy
+      exfalso
+      cases c1 with
+      | no => exact hno (Or.inl rfl)
+      | yes =>
+        cases c2 with
+        | no => exact hno (Or.inr rfl)
+        | yes => exact hy ⟨rfl, rfl⟩
+        | cell _ _ =>
+          simp only [FitsCape] at h2
+          rcases h2 with h | ⟨_, _, _, _, _, h, _⟩
+          · have := hn2.1; simp_all [Cape.isNo]
+          · cases h
+      | cell _ _ =>
+        simp only [FitsCape] at h1
+        rcases h1 with h | ⟨_, _, _, _, _, h, _⟩
+        · have := hn1.1; simp_all [Cape.isNo]
+        · cases h
+  | cell nh nt ih1 ih2 =>
+    intro c1 c2 d1 d2 hn1 hn2 h1 h2
+    rw [So.jibeMk.eq_def]
+    split; · rfl
+    split; · rfl
+    split
+    · rename_i _ _ hy
+      obtain ⟨rfl, rfl⟩ := hy
+      simp only [FitsCape] at h1 h2
+      subst h1; subst h2; simp
+    · rename_i _ hno hy
+      have hc1 : c1.isNo = false := by
+        cases c1 with
+        | yes => rfl
+        | no => exact absurd (Or.inl rfl) hno
+        | cell _ _ => exact hn1.1
+      have hc2 : c2.isNo = false := by
+        cases c2 with
+        | yes => rfl
+        | no => exact absurd (Or.inr rfl) hno
+        | cell _ _ => exact hn2.1
+      have hd : ∀ c d, c.isNo = false → FitsCape c d (C nh nt) → ∃ dh dt, d = C dh dt := by
+        intro c d hc h
+        cases c with
+        | yes => exact ⟨nh, nt, h.symm⟩
+        | no => simp [Cape.isNo] at hc
+        | cell _ _ =>
+          simp only [FitsCape] at h
+          rcases h with h | ⟨dh, dt, _, _, hd, _⟩
+          · simp_all [Cape.isNo]
+          · exact ⟨dh, dt, hd⟩
+      obtain ⟨d1h, d1t, rfl⟩ := hd c1 d1 hc1 h1
+      obtain ⟨d2h, d2t, rfl⟩ := hd c2 d2 hc2 h2
+      obtain ⟨nh1, nt1, he1, hh1, ht1⟩ := FitsCape_split hc1 h1
+      obtain ⟨nh2, nt2, he2, hh2, ht2⟩ := FitsCape_split hc2 h2
+      cases he1; cases he2
+      simp only [Bool.and_eq_true]
+      exact ⟨ih1 _ _ _ _ (Normal_hed hn1) (Normal_hed hn2) hh1 hh2,
+        ih2 _ _ _ _ (Normal_tel hn1) (Normal_tel hn2) ht1 ht2⟩
+
 end SkaModel
 end Formalization

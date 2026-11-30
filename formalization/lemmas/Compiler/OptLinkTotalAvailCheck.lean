@@ -159,6 +159,7 @@ end
 #print axioms tavU_at
 #print axioms alias_readsIn
 #print axioms aliasReadsN
+#print axioms gateTotalN
 #print axioms optimize_total_finishLFX
 #print axioms optimize_total_finishLUX
 #print axioms optimize_total_sixSix

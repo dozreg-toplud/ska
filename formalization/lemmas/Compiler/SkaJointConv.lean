@@ -240,8 +240,69 @@ theorem analyze_iff (id : Ident) (st : SkaState FinMap R) (y : Noun) :
     (fun j => (lv_below env memoF j j (Nat.le_refl j)).ana id st)
     (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).ana id st) y
 
+/-- **`+run`**: the pill's gate returns exactly what `Ana.run` returns at
+some fuel. -/
+theorem ska_run_iff (id : Ident) (index : Nat) (st : SkaState FinMap R) (x : Noun) :
+    nock (runSubj regsNoun K id index st) ska_run.battery = some x ↔
+      ∃ r m, Ana.run env memoF m id index st = some r ∧ x = runNoun regsNoun r :=
+  nock_iff_levels _ _ (runNoun regsNoun) (fun j => (lv env memoF j).run id index st)
+    (fun m => Ana.run env memoF m id index st)
+    (fun j => (lvIs regsNoun env memoF K hK hKb hmemo hhe hth hsoft hreg j).run id index st)
+    (fun j => (lv_below env memoF j j (Nat.le_refl j)).run id index st)
+    (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).run id index st) x
+
+/-- **The pass loop** of `+analyze`: it returns exactly what `Ana.passLoop`
+returns at some fuel. -/
+theorem pass_loop_iff (lbc hit gb : Noun) (id : Ident) (index pass : Nat) (st : SkaState FinMap R) (x : Noun) :
+    nock (passSubj regsNoun K lbc hit gb id index pass st) ska_analyze.loop1 = some x ↔
+      ∃ r m, Ana.passLoop env memoF m id index pass st = some r ∧ x = anaNoun regsNoun r :=
+  nock_iff_levels _ _ (anaNoun regsNoun) (fun j => (lv env memoF j).pass id index pass st)
+    (fun m => Ana.passLoop env memoF m id index pass st)
+    (fun j => (lvIs regsNoun env memoF K hK hKb hmemo hhe hth hsoft hreg j).pass lbc hit gb id index pass st)
+    (fun j => (lv_below env memoF j j (Nat.le_refl j)).pass id index pass st)
+    (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).pass id index pass st) x
+
+/-- **The member loop** of `+analyze`: it returns exactly what
+`Ana.memberLoop` returns at some fuel. -/
+theorem member_loop_iff (nb pl lbc hit gb : Noun) (id : Ident) (index pass : Nat) (ms : List Ident)
+    (st : SkaState FinMap R) (x : Noun) :
+    nock (memSubj regsNoun K nb pl lbc hit gb id index pass ms st) ska_analyze.loop0 = some x ↔
+      ∃ r m, Ana.memberLoop env memoF m index pass ms st = some r ∧ x = memNoun regsNoun r :=
+  nock_iff_levels _ _ (memNoun regsNoun) (fun j => (lv env memoF j).mem index pass ms st)
+    (fun m => Ana.memberLoop env memoF m index pass ms st)
+    (fun j => (lvIs regsNoun env memoF K hK hKb hmemo hhe hth hsoft hreg j).mem nb pl lbc hit gb id index pass ms st)
+    (fun j => (lv_below env memoF j j (Nat.le_refl j)).mem index pass ms st)
+    (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).mem index pass ms st) x
+
 variable (rest : Noun) (hana : slot? 511 rest = some ana) (hKr : slot? 31 rest = some K)
 include hana hKr
+
+/-- **`fol-loop`**: the trap returns exactly what `Ana.folLoop` returns at
+some fuel, with no hypothesis on `+analyze`. -/
+theorem fol_loop_iff_full (fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
+    (gen : GenS FinMap R) (x : Noun) :
+    nock (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery = some x ↔
+      ∃ r m, Ana.folLoop env memoF m fol sub seat mk bc df gen = some r ∧ x = folOutNoun regsNoun r :=
+  nock_iff_levels _ _ (folOutNoun regsNoun) (fun j => (lv env memoF j).fol fol sub seat mk bc df gen)
+    (fun m => Ana.folLoop env memoF m fol sub seat mk bc df gen)
+    (fun j => (lvIs regsNoun env memoF K hK hKb hmemo hhe hth hsoft hreg j).fol rest hana hKr
+      fol sub seat mk bc df gen)
+    (fun j => (lv_below env memoF j j (Nat.le_refl j)).fol fol sub seat mk bc df gen)
+    (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).fol fol sub seat mk bc df gen) x
+
+/-- **The loop `resolve`** on every identity `idT`, for the call whose site
+sock and formula are `orig = [sock.prod.s fol-new]`: it returns exactly what
+`Ana.resolve` for that `orig` returns at some fuel. -/
+theorem resolve_iff_full (fol : Noun) (sub : Anno) (seat mk : Option Noun) (bc df : Bool)
+    (gen : GenS FinMap R) (fa fb : Noun) (f s : FolOut) (idT : Ident) (y : Noun) :
+    nock (resSubj regsNoun rest fol sub seat mk bc df gen fa fb f s idT) fol_loop.resolve = some y ↔
+      ∃ r m, Ana.resolve env memoF m (s.prod.sock, C fa fb) idT gen = some r ∧ y = resOutNoun regsNoun r :=
+  nock_iff_levels _ _ (resOutNoun regsNoun) (fun j => (lv env memoF j).res (s.prod.sock, C fa fb) idT gen)
+    (fun m => Ana.resolve env memoF m (s.prod.sock, C fa fb) idT gen)
+    (fun j => (lvIs regsNoun env memoF K hK hKb hmemo hhe hth hsoft hreg j).res rest hana hKr
+      fol sub seat mk bc df gen fa fb f s idT)
+    (fun j => (lv_below env memoF j j (Nat.le_refl j)).res _ idT gen)
+    (fun m => (lv_above env memoF m (2 * m) (Nat.le_refl _)).res _ idT gen) y
 
 end
 

@@ -40,6 +40,8 @@ def lbgGate : Noun :=
 def lbgArm : Noun :=
   (C (A 8) (C (C (A 1) lbgBunt) (C (C (A 1) lbgGate) (C (A 0) (A 1)))))
 
+theorem lbg_at : slot? 441182 comp.door = some lbgArm := by kernel_rfl
+
 theorem lbg_at' (y : Noun) : slot? 0xabb5e (C comp.door y) = some lbgArm := by kernel_rfl
 
 end Compiler

@@ -301,6 +301,48 @@ theorem coerceLok_ne0 {lok : CSet} {less : Cape} {ned : Need} {s : CSet} (h : co
   rw [coerceLok_eq] at h
   exact cz_fold_ne0 less ned _ _ _ h (fun y hy => absurd hy (HoonSet.mem_empty y))
 
+/-- **The `+rep:in` over `lok`** is `coerceLok`. -/
+theorem cz_lok {ctx : Noun} (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (D G : Noun) (o : Nat)
+    (ned : Need) (s : Sure CSet) (less : Cape) :
+    nock (czOrig ned.toNoun o (lazyNoun s) less.toNoun D G ctx) czLok
+      = (coerceLok s.lok less ned).map HoonSet.toNoun := by
+  rw [coerceLok_eq]
+  have hrep := rep_gate_list A HoonSet.toNoun (fun axe acc => czStep less ned acc axe) in.battery layer2 czGate
+    (A 0) (czOrig ned.toNoun o (lazyNoun s) less.toNoun D G ctx) (HoonSet.toNoun s.lok) (cs_tree _)
+    (HoonSet.toList s.lok) (cs_preorder _) HoonSet.empty
+    (fun p _ acc => cz_gate_step hc h7 D G (lazyNoun s) o ned less p acc)
+  rw [HoonSet.toNoun_empty] at hrep
+  unfold czLok
+  simp only [czOrig, lazyNoun, Sure.toNoun] at hrep ⊢
+  generalize czBody = BD at hrep ⊢
+  generalize czGate = GT at hrep ⊢
+  simp [nock_exec, hc, in_arm, in.arm_at, in.rep.arm_at, rep_arm, hrep]
+
+/-- **`+sure-require-look` of `sure.laz` with the new `lok`.** -/
+theorem cz_srl {ctx : Noun} (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (x : GenRest)
+    (g : Gen (TreapMap mugF)) (o : Nat) (ned : Need) (s : Sure CSet) (less : Cape) :
+    nock (czOrig ned.toNoun o (lazyNoun s) less.toNoun comp.door (genNoun g x) ctx) czSrl
+      = (coerceLok s.lok less ned).bind fun lok =>
+          (sureRequireLook ⟨s.ned, lok⟩ g).map fun p => C p.1.toNoun (genNoun p.2 x) := by
+  have hl := cz_lok hc h7 comp.door (genNoun g x) o ned s less
+  have hD := comp_srl_at
+  cases e : coerceLok s.lok less ned with
+  | none =>
+    rw [e] at hl
+    unfold czSrl
+    simp only [czOrig] at hl ⊢
+    generalize czLok = LK at hl ⊢
+    generalize comp.door = Dr at hD hl ⊢
+    simp [nock_exec, hD, comp_srl_arm, hl]
+  | some lok =>
+    rw [e] at hl
+    have hsrl := comp_sure_require_look (x := x) hc (comp_ctx_pill ctx h7).2.1 g ⟨s.ned, lok⟩ (coerceLok_ne0 e)
+    unfold czSrl
+    simp only [czOrig, compCore, Sure.toNoun, lazyNoun, Option.map_some] at hl hsrl ⊢
+    generalize czLok = LK at hl ⊢
+    generalize comp.door = Dr at hD hl hsrl ⊢
+    simp [nock_exec, hD, comp_srl_arm, hl, lazyNoun, Sure.toNoun, hsrl]
+
 /-! ## The trap `sure-loop` -/
 
 /-- The subject of the trap: `[czLoop [tgt [czBody [[ned o REST] core]]]]`. -/
@@ -524,3 +566,65 @@ theorem cz_loop {ctx : Noun} (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.S
     | both d th tt => exact cz_loop_both_both hc x o REST r h t ihh iht d th tt g
 
 /-! ## The gate -/
+
+/-- **The gate of `+coerce-lazy`** on `[ned o [sure ~ ~] less]`, with `o`
+not in `soft`: `coerceLazy`. -/
+theorem cz_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (x : GenRest) (o : Nat) (hs : x.SoftOut o)
+    (ned : Need) (s : Sure CSet) (less : Cape) (g : Gen (TreapMap mugF)) :
+    nock (C czBody (C (C ned.toNoun (C (A o) (C (lazyNoun s) less.toNoun))) (compCore g x ctx))) czBody
+      = (coerceLazy ned o s less g).map fun p => genNoun p.2 x := by
+  have hc := (comp_ctx_pill ctx h7).1
+  have hsrl := cz_srl hc h7 x g o ned s less
+  unfold coerceLazy
+  simp only [bind, StateT.bind]
+  cases e : coerceLok s.lok less ned with
+  | none =>
+    rw [e] at hsrl
+    conv => { lhs; arg 2; unfold czBody czX }
+    simp only [czOrig, compCore] at hsrl ⊢
+    generalize czSrl = SR at hsrl ⊢
+    generalize czTail = TL
+    generalize czLoop = LP
+    simp [nock_exec, hsrl]
+  | some lok =>
+    rw [e] at hsrl
+    simp only [Option.bind_some] at hsrl
+    simp only [Option.map_some, Option.bind_some]
+    cases e2 : sureRequireLook ⟨s.ned, lok⟩ g with
+    | none =>
+      rw [e2] at hsrl
+      conv => { lhs; arg 2; unfold czBody czX }
+      simp only [czOrig, compCore] at hsrl ⊢
+      generalize czSrl = SR at hsrl ⊢
+      generalize czTail = TL
+      generalize czLoop = LP
+      simp [nock_exec, hsrl]
+    | some r =>
+      obtain ⟨tgt, g1⟩ := r
+      rw [e2] at hsrl
+      have hl := cz_loop hc x o hs (C (lazyNoun s) less.toNoun) ned tgt g1
+      simp only [czLS, compCore] at hl
+      conv => { lhs; arg 2; unfold czBody czX }
+      simp only [czOrig, compCore, Option.bind_some, Option.map_some] at hsrl ⊢
+      generalize czSrl = SR at hsrl ⊢
+      cases e3 : sureLoop o ned tgt g1 with
+      | none =>
+        rw [e3] at hl
+        unfold czTail
+        generalize czLoop = LP at hl ⊢
+        simp [nock_exec, hsrl, hl]
+      | some r3 =>
+        obtain ⟨u3, g3⟩ := r3
+        rw [e3] at hl
+        simp only [lazyNoun, Option.map_some] at hsrl hl ⊢
+        unfold czTail
+        generalize czLoop = LP at hl ⊢
+        simp [nock_exec, hsrl, hl]
+
+/-- `+coerce-lazy` on a fork-free lazy need is `coerceLazyL` there. -/
+theorem cz_gate_L {ctx : Noun} (h7 : slot? 7 ctx = some compK) (x : GenRest) (o : Nat) (hs : x.SoftOut o)
+    (ned : Need) (s : Sure CSet) (less : Cape) (g : Gen (TreapMap mugF)) :
+    nock (C czBody (C (C ned.toNoun (C (A o) (C (Lazy.ofSure s).toNoun less.toNoun))) (compCore g x ctx))) czBody
+      = (coerceLazyL ned less o (Lazy.ofSure s) g).map fun p => genNoun p.2 x := by
+  rw [Lazy.toNoun_ofSure, coerceLazyL_ofSure]
+  exact cz_gate h7 x o hs ned s less g

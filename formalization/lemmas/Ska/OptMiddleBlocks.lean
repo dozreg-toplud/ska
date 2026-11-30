@@ -127,6 +127,13 @@ theorem mid_parNodup [MapKeys Map] {fuel : Nat} {bl bl' : Map Blob} {ch : Bool}
   obtain ⟨b, f', hb, -, rfl⟩ := (mid_blocks h).back hm
   exact hnd o b hb
 
+/-- **`+remove-empty-middle` keeps the check of `+eval-pass`** exactly when
+its hypothesis (the one of `MiddleKeeps`) holds: that hypothesis is `PassOK`
+of the result. -/
+theorem mid_passOK {bl' : Map Blob}
+    (hyp : ∀ o b' j b2, HoonMap.get bl' o = some b' → j ∈ getJmps b'.fin → HoonMap.get bl' j.there = some b2 →
+      ∀ r, some r ∈ j.args → r ∉ b2.par) : PassOK bl' := hyp
+
 /-- **`+remove-useless-branching` keeps distinct parameters.** -/
 theorem rub_parNodup [MapKeys Map] {bl bl' : Map Blob} {ch : Bool} (h : removeUselessBranching bl = some (ch, bl'))
     (hnd : ParNodup bl) : ParNodup bl' := by

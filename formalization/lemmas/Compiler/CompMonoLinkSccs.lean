@@ -70,6 +70,20 @@ def UnarySccsIs5 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) (Cl
   ∀ (st : PSt) b scc r, PGood5 Cls st → Ar.compileUnary b scc st.long st.jets st.hot st.cache = some r →
     SccsIs st.long.code r.2.sccs ∧ SccsGoodM r.2.sccs
 
+/-- **`UnarySccsIs5` from the gate's record at every `PGood5` state** (`cu_sccs_of_gateS`; `SccsIs`
+and `SccsGoodM` of the state's `sccs` from `PGood5`). -/
+theorem unarySccsIs5_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
+    {Cls : Straight (TreapMap mugF) → Prop} (hUA : Ar.compileUnary = compileUnaryP fl)
+    (hGR : ∀ st b sc, PGood5 Cls st → ∃ (NM CA V COLE : Noun) (envK : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (D : Bell → Prop), GateRest5Sw fl st b sc NM CA V COLE envK inl n D) :
+    UnarySccsIs5 Ar Cls := by
+  intro st b scc r hg hr
+  rw [hUA] at hr
+  obtain ⟨NM, CA, V, COLE, envK, inl, n, D, H⟩ := hGR st b scc hg
+  obtain ⟨ht, H'⟩ := unaryGateAtS_of_good5 hg (gateRest5_of_Sw hg H)
+  rw [cu_sccs_of_gateS H' hr]
+  exact ⟨hg.sccsIs, hg.good4.good3.good2.cache.sccs⟩
+
 section Keep
 
 variable {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
@@ -139,7 +153,75 @@ variable {R : Type} {envR : Env R}
   {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → R}
   {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
 
+/-- **Every core the pill reaches is an encoded `PGood5` state**, with `UnarySccsIs5` (track P's
+`pokeReachGood5`, the step by `good5_full_stepU`). -/
+theorem pokeReachGood5U (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf)
+    (hJA : Ar.jetRoot = jetRootP) (hR : SpRestGood5 fl Ar Cls env) (hC : SccLink fl Ar sccP)
+    (hM : MonoLinkGood5 fl Ar Cls) (hO : OptLinkOn Cls Ar optP) (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls)
+    (hSc : SccOfKeeps Ar) (hCK : UnaryCacheKeeps Ar Cls) (hSI : SccOfIs Ar) (hUS : UnarySccsIs5 Ar Cls)
+    (hTE : TarjanExists) (hJC : ∀ hot j reg L L', ColeCoh j → ColeCoh (jetsOf hot j reg L L'))
+    (hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none) (hX : OtherKeeps5 fl Cls) :
+    ∀ cr, PokeReach cr → ∃ st, PGood5 Cls st ∧ enc fl st = cr := by
+  intro cr h
+  induction h with
+  | start => exact ⟨emptySt, good5_empty Cls lib, (cor_enc fl).symm⟩
+  | @poke c ovo p c' _ hp hh ih =>
+    obtain ⟨st, hg, rfl⟩ := ih
+    by_cases e : ∃ s f, ovo = (Ovum.full s f).toNoun
+    · obtain ⟨s, f, rfl⟩ := e
+      rw [pokeModel_fullGood5 fl Ar Cls env hhe hth hsoft hrf hA hJA hR hC hM hO hK hU hSc hSI hTE hJC hAt st hg s f,
+        liftPoke_enc_fl] at hp
+      cases e' : pokeS Ar st (Ovum.full s f) with
+      | none => rw [e'] at hp; cases hp
+      | some q =>
+        rw [e'] at hp
+        simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
+        exact ⟨q.2, good5_full_stepU hA hK hU hSc hCK hSI hUS hTE hJC st s f q.1 q.2 hg e', hp.2⟩
+    · exact hX st ovo p c' hg hp hh fun s f h => e ⟨s, f, h⟩
+
 end Links
+
+/-- **`pokeModel` on `%full` at every reachable core, with no member gate and no `UnarySccsIs`
+as a hypothesis**: `pokeModel_fullReachP5Sw` with `UnarySccsIs` replaced by
+`unarySccsIs5_of_gate` (from `hGR` itself). -/
+theorem pokeModel_fullReachP5U (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
+    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
+    (hUA : Ar.compileUnary = compileUnaryP fl)
+    (hR : SpRestGood5 fl Ar OptTotal env) (hI : SccImage) (hSc : SccOfKeeps Ar) (hSI : SccOfIs Ar)
+    (hTE : TarjanExists)
+    (hGR : ∀ st b sc, PGood5 OptTotal st → ∃ (NM CA V COLE : Noun) (envK : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (D : Bell → Prop), GateRest5Sw fl st b sc NM CA V COLE envK inl n D)
+    (hJ : JetsOfGood jetsOf) (hJC : ∀ hot j reg L L', ColeCoh j → ColeCoh (jetsOf hot j reg L L'))
+    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal)
+    (hX : OtherKeeps5 fl OptTotal) :
+    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
+  have hGR' : ∀ st b sc, PGood5 OptTotal st → ∃ (NM CA V COLE : Noun) (envK : Comp.CallEnv)
+      (inl : Noun → Option Nomm) (n : Nomm) (D : Bell → Prop), GateRest5 fl st b sc NM CA V COLE envK inl n D :=
+    fun st b sc hg => by
+      obtain ⟨NM, CA, V, COLE, envK, inl, n, D, H⟩ := hGR st b sc hg
+      exact ⟨NM, CA, V, COLE, envK, inl, n, D, gateRest5_of_Sw hg H⟩
+  have hM := monoLinkGood5_of_gateS fl Ar OptTotal hUA fun st b sc hg => by
+    obtain ⟨NM, CA, V, COLE, envK, inl, n, D, H⟩ := hGR' st b sc hg
+    obtain ⟨ht, H'⟩ := unaryGateAtS_of_good5 hg H
+    exact ⟨NM, CA, V, COLE, _, envK, inl, n, ht, D, H'⟩
+  have hUS := unarySccsIs5_of_gate hUA hGR
+  have hK := skaKeeps_of_armP Ar hA hJ
+  have hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none := fun s a L j h => by
+    rw [hA]; exact anaArmP_atom env jet fold frozen fuel bf regOf jetsOf newOf s a L j h
+  intro cr hc s f
+  obtain ⟨st, hg, rfl⟩ := pokeReachGood5U fl Ar OptTotal env hhe hth hsoft hrf lib hA hJA hR (sccLink_of fl hSA hI)
+    hM (optLinkOn_optimizeP hOA) hK hU hSc hCK hSI hUS hTE hJC hAt hX cr hc.2.2
+  exact pokeModel_fullGood5 fl Ar OptTotal env hhe hth hsoft hrf hA hJA hR (sccLink_of fl hSA hI) hM
+    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f
 
 end Compiler
 end Formalization

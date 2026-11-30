@@ -203,6 +203,10 @@ def Bell.ofNoun? : Noun → Option Bell
       pure ⟨Sock.mk c' d, C f g⟩
   | _ => Option.none
 
+theorem Bell.ofNoun?_toNoun (c : Cape) (d f g : Noun) :
+    Bell.ofNoun? (Bell.toNoun ⟨Sock.mk c d, C f g⟩) = some ⟨Sock.mk c d, C f g⟩ := by
+  simp [Bell.toNoun, Sock.toNoun, Bell.ofNoun?, Cape.ofNoun?_toNoun]
+
 /-- `ring`: `[=path axe=@]`, a path of knots and an axis. -/
 structure Ring where
   path : List Nat

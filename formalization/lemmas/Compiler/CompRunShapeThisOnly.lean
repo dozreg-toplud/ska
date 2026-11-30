@@ -156,6 +156,16 @@ theorem lto_bonds : ∀ (bd : List (Nat × Laze CSet)), ∀ e ∈ bd, ∀ L : No
     · exact lto_bonds rest e he'
 end
 
+/-- **The call from the door core**: the arm at core axis `0x2bfa` of `[comp.door [G ctx]]`,
+slammed on `laz`, is `thisOnlyS laz` (the shape of the call in `rs6Kerf`). -/
+theorem lto_call (laz : Laze CSet) :
+    nock (C comp.door (C G ctx))
+      (C (A 8) (C (C (A 9) (C (A 0x2bfa) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 10)
+        (C (C (A 6) (C (A 1) laz.toNoun)) (C (A 0) (A 2))))))))
+      = some (loob (thisOnlyS laz)) := by
+  have h := lto_all hc G laz
+  simp [nock_exec, lto_at', lto_arm, h]
+
 end
 
 end Compiler

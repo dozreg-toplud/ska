@@ -83,10 +83,31 @@ theorem needOrdAllocRegs_spec : ∀ (ord : NeedOrd) (g g' : Gen Map) (ned : Need
 
 /-! ## The hypotheses -/
 
+/-- **Assumed of `run`, not yet proved**: for `%done` from the initial
+state, every block goes down and the entry block has no parameters. -/
+def RunDown (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] (nm : Nomm) : Prop :=
+  ∀ (nex : Next S) (g1 : Gen Map), run nm CGoal.done gen0 = some (nex, g1) →
+    Down g1.blocks ∧ ∃ B fin, HoonMap.get g1.blocks nex.th.there = some ⟨[], B, fin⟩
+
 /-- The subjects on which `+axe-in-less-cape` is right: those that have
 every axis the cape says they have. -/
 def CapeAxes (less : Cape) (s : Noun) : Prop :=
   ∀ axe, 1 ≤ axe → axeInCape axe less = true → (slot? axe s).isSome
+
+/-- **Assumed of `+coerce-lazy`, not yet proved**: from registers that hold
+the subject as the input need asks, the ops it puts in front of block `o`
+reach registers that hold it as the lazy need asks, or crash with the trace
+the block was entered with, and they crash only on a subject that has not
+the lazy need's shape and looks.  They keep the input registers. -/
+def CoerceSpec (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] : Prop :=
+  ∀ (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) (g g' : Gen Map),
+    coerceLazy ned o laz less g = some ((), g') → g.drop = false → Distinct ned → Distinct laz.ned →
+    (∀ r, NMem laz.ned r → r < g.re) → (∀ r, NMem ned r → r < g.re) → (∀ r, NMem ned r → ¬ NMem laz.ned r) →
+    ∃ A, Front o g g' A ∧ ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t (R : Map (Option Noun)) s,
+      HoldsN ned R s → CapeAxes less s →
+      (FitsS laz s → ∃ R', Runs lib O c gul st t A R R' ∧ HoldsS laz R' s ∧
+        ∀ x, NMem ned x → SkaModel.read x R' = SkaModel.read x R) ∧
+      (¬ FitsS laz s → Crashes lib O c gul st t A R)
 
 /-! ## The final pass -/
 
@@ -94,6 +115,78 @@ def CapeAxes (less : Cape) (s : Noun) : Prop :=
 def CompDoneOn (lib : Lib) (c : Straight Map) (nm : Nomm) (P : Noun → Prop) : Prop :=
   ∀ (σ : Type) (O : Oracle σ) (st : σ) (s : Noun) (args : List Noun) (t : Trace) (gul : Noun),
     P s → SkaModel.split c.need s = some args → execEntry lib O st c args t gul = some (pureTone t nm s, st)
+
+theorem down_front {o : Nat} {g g' : Gen Map} {A B : List Pole} {fin : Termin} (hd : Down g.blocks)
+    (hb : HoonMap.get g.blocks o = some ⟨[], B, fin⟩) (hf : Front o g g' A) : Down g'.blocks := by
+  intro k b hk
+  by_cases e : k = o
+  · subst e; rw [hf.blk B fin hb] at hk; cases hk; exact hd _ ⟨[], B, fin⟩ hb
+  · rw [hf.other k e] at hk; exact hd k b hk
+
+/-- **The final pass meets the relation at the entry.** -/
+theorem finish_compDone [HoonMapKeys Map] (lib : Lib) {nm : Nomm} (hf : Frag nm (CGoal.done : CGoal S))
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} {c' : Straight Map}
+    (hbake : ∀ ned, bake ned = (ned, [])) (hdown : RunDown S Map nm) (hco : CoerceSpec S Map)
+    (h : finish (S := S) nm ord less bake = some c') : CompDoneOn lib c' nm (CapeAxes less) := by
+  unfold finish at h
+  obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
+  simp only at h
+  split at h
+  · cases h
+  rename_i hargs
+  simp only [ne_eq, Decidable.not_not] at hargs
+  obtain ⟨⟨nedF, g2⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
+  simp only [hbake, List.map_nil] at h
+  obtain ⟨⟨u3, g3⟩, h3, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨u4, g4⟩, h4, h5⟩ := Option.bind_eq_some_iff.mp h
+  have hr := run_ok lib nm CGoal.done gen0 g1 nex hf trivial trivial h1
+  have hd1 : g1.drop = false := hr.ext.2.2.1
+  obtain ⟨⟨k2, rfl⟩, l2, dist2, mem2⟩ := needOrdAllocRegs_spec ord g1 _ nedF h2
+  obtain ⟨hdn, B, fin, hB⟩ := hdown nex g1 h1
+  have hlaz : ∀ r, NMem nex.laz.ned r → r < g1.re := fun r hr' => by
+    rcases hr.regs r hr' with hg | hg
+    · exact hg.elim
+    · exact hg.2
+  obtain ⟨A, hfr, hsem⟩ := hco nedF nex.th.there nex.laz less _ g3 h3 hd1 dist2 hr.dist
+    (fun r hr' => Nat.lt_of_lt_of_le (hlaz r hr') l2) (fun r hr' => (mem2 r hr').2)
+    (fun r hr' hl => by have := (mem2 r hr').1; have := hlaz r hl; simp at *; omega)
+  have hfr4 := hfr.trans (front_addOps h4 (by rw [hfr.drop]; exact hd1))
+  simp only [List.nil_append] at hfr4
+  have hB2 : HoonMap.get ({ g1 with re := k2 } : Gen Map).blocks nex.th.there = some ⟨[], B, fin⟩ := hB
+  have hd4 := down_front (g := { g1 with re := k2 }) hdn hB2 hfr4
+  have hB4 := hfr4.blk B fin hB2
+  let c1 : Straight Map := ⟨NeedOrd.none, 0, HoonMap.put g4.blocks nex.th.there ⟨[], B, fin⟩⟩
+  have hc1o : HoonMap.get c1.blocks nex.th.there = some ⟨[], B, fin⟩ := by simp [c1, HoonMap.get_put]
+  have hag : ∀ k, k ≠ nex.th.there → HoonMap.get c1.blocks k = HoonMap.get g4.blocks k := fun k hk => by
+    simp [c1, HoonMap.get_put, hk]
+  have hd1' : Down c1.blocks := by
+    intro k b hk
+    by_cases e : k = nex.th.there
+    · subst e; rw [hc1o] at hk; cases hk; exact hdn _ _ hB
+    · rw [hag k e] at hk; exact hd4 k b hk
+  obtain ⟨hneed, start, hst, hent⟩ := toStraight_entry h5 hd4 hd1' hag
+  rw [hB4] at hst; cases hst
+  intro σ O st s args t gul hP hsp
+  obtain ⟨R, hR, he⟩ := hent lib O st s args t gul hsp
+  rw [he]
+  have hagree : Agree c1 gen0 g1 := fun k _ hk => by
+    by_cases e : k = nex.th.there
+    · subst e; rw [hc1o, hB]
+    · rw [hag k e, hfr4.other k e]
+  have hj : nex.th = jmp0 nex.th.there := by
+    rcases hth : nex.th with ⟨args', there⟩; rw [hth] at hargs; simp at hargs; subst hargs; rfl
+  obtain ⟨hfit, hcr⟩ := hsem lib σ O c1 gul st t R s hR hP
+  by_cases hfs : FitsS nex.laz s
+  · obtain ⟨R', hruns, hhold, _⟩ := hfit hfs
+    rw [hruns]
+    have := hr.sem (by rfl) c1 hagree σ O st s R' t gul hhold
+    simp only [GoalSem] at this
+    rw [hj, goJ_jmp0 _ _ _ _ hc1o] at this
+    exact this
+  · rw [show A ++ B = A ++ B from rfl, hcr hfs]
+    rcases hr.nec s hfs with hn | ⟨p, _, hg⟩
+    · simp [pureTone, hn, toneOf]
+    · exact hg.elim
 
 /-! ## The contract -/
 
@@ -150,6 +243,21 @@ theorem bellContract_of_compDoneOn {lib : Lib} {code : Bell → Option Nomm} (ho
     rw [hc σ O st s args ti gul hs hargs'] at hrun
     cases hrun
     exact ⟨pureTone tm nm s, (mink_pure hok hp hA hs gul tm _).mpr rfl, toneRel_pureTone htr nm s⟩
+
+/-- **The final pass meets the contract** of its bell, on the fragment,
+for every shape `ord` for which it does not crash, when nothing is baked,
+under `RunDown` and `CoerceSpec`. -/
+theorem finish_bellContract [HoonMapKeys Map] {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {b : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (SkaModel.Fits b.less) b.fol nm)
+    (hf : Frag nm (CGoal.done : CGoal S)) {cape : Cape} {data : Noun} (hb : b.less = Sock.mk cape data)
+    (hn : CapeNorm cape) {ord : NeedOrd} {bake : Need → Need × List (Nat × Noun)}
+    (hbake : ∀ ned, bake ned = (ned, [])) (hdown : RunDown S Map nm) (hco : CoerceSpec S Map)
+    {c' : Straight Map} (h : finish (S := S) nm ord cape bake = some c') (N : Needs) :
+    BellContract lib N b false c' := by
+  have hc := finish_compDone lib hf hbake hdown hco h
+  refine bellContract_of_compDoneOn hok hp hA (fun σ O st s args t gul hs hsp => ?_) N
+  rw [hb] at hs
+  exact hc σ O st s args t gul (fun axe h1 ha => capeAxes_of_fits axe h1 cape data s hn hs ha) hsp
 
 end Comp
 end SkaModel

@@ -223,11 +223,19 @@ theorem not_dInvR_v : ¬ DInvR vBlocks := fun h => not_defOnceR_v h.2.2.2
 def xhBlocks : LM Blob :=
   ⟨[(0, ⟨[], [Pole.imm (A 5) 1], Termin.hop ⟨[], 1⟩⟩), (1, ⟨[], [], Termin.bom none⟩)]⟩
 
+theorem ex_hops : (removeHops 10 xhBlocks (revCfg xhBlocks [0, 1]) [0, 1]).map
+    (fun r => (HoonMap.get r.2 0, HoonMap.get r.2 1)) =
+    some (some ⟨[], [Pole.imm (A 5) 1], Termin.bom none⟩, none) := by decide
+
 /-- `+alias` turns the `%brn` on the known immediate `5` into `[%bom ~]` and
 drops blocks `1` and `2`; `[%imm 7 2]` is then a dead fill. -/
 def xaBlocks : LM Blob :=
   ⟨[(0, ⟨[], [Pole.imm (A 5) 1, Pole.imm (A 7) 2], Termin.brn 1 ⟨[], 1⟩ ⟨[], 2⟩⟩),
     (1, ⟨[], [], Termin.don 2⟩), (2, ⟨[], [], Termin.don 2⟩)]⟩
+
+theorem ex_alias : (aliasM (fun l => l.headD 0) 1 xaBlocks (revCfg xaBlocks [0, 1, 2]) [0, 1, 2]).map
+    (fun r => (HoonMap.get r.2 0, HoonMap.get r.2 1, HoonMap.get r.2 2)) =
+    some (some ⟨[], [Pole.imm (A 5) 1, Pole.imm (A 7) 2], Termin.bom none⟩, none, none) := by decide
 
 end Opt
 end SkaModel

@@ -117,6 +117,12 @@ theorem isNo_of_all : ∀ {c : Cape} {d : Noun}, (∀ x, FitsCape c d x) → c.i
     · exact hno
     · cases hn
 
+/-- A sock that every noun fits is blank. -/
+theorem blank_of_all {s : Sock} (h : ∀ x, Fits s x) : s.Blank := by
+  cases s with
+  | void => exact absurd (h (A 0)) id
+  | mk c d => exact ⟨c, d, rfl, isNo_of_all h⟩
+
 /-- The nouns of a cons of two socks: every noun, if both know nothing, else
 the cells of their nouns. -/
 theorem knit_fits_inv {u v : Sock} {x : Noun} (h : Fits (So.knit u v) x) :
@@ -225,6 +231,64 @@ theorem knit_sub {u v L : Sock} {y1 y2 : Noun} (hy : Fits L (C y1 y2)) (hu : Sub
   · exact fits_join_of_cell hy (hu x1 h1) (hv x2 h2)
 
 /-! ## `+uni-sock` -/
+
+/-- **`+uni-sock` keeps the first sock when the two share a noun**: every
+noun of the union fits the first sock. -/
+theorem uniSock_left : ∀ (k : Nat) (a b : Sock), So.depth a + So.depth b < k → ∀ x0, Fits a x0 → Fits b x0 →
+    Sub (uniSock a b) a := by
+  intro k
+  induction k with
+  | zero => intro _ _ h; omega
+  | succ k ih =>
+  intro a b hk x0 ha hb x hx
+  rw [uniSock.eq_def] at hx
+  by_cases hab : a = b
+  · rw [if_pos hab] at hx; exact hx
+  rw [if_neg hab] at hx
+  cases a with
+  | void => exact absurd ha id
+  | mk ca da =>
+  cases b with
+  | void => exact hx
+  | mk cb db =>
+  dsimp only at hx
+  by_cases e1 : Ca.all ca = true
+  · rw [if_pos e1] at hx; exact hx
+  rw [if_neg e1] at hx
+  by_cases e2 : Ca.all cb = true
+  · rw [if_pos e2] at hx
+    have h1 : x = db := all_fits e2 hx
+    have h2 : x0 = db := all_fits e2 hb
+    rw [h1, ← h2]; exact ha
+  rw [if_neg e2] at hx
+  by_cases e3 : ca = Cape.no
+  · subst e3; trivial
+  rw [if_neg e3] at hx
+  by_cases e4 : cb = Cape.no
+  · rw [if_pos e4] at hx; exact hx
+  rw [if_neg e4] at hx
+  cases ca with
+  | yes => exact hx
+  | no => exact absurd rfl e3
+  | cell ah aT =>
+  cases cb with
+  | yes => exact hx
+  | no => exact absurd rfl e4
+  | cell bh bT =>
+  dsimp only at hx
+  have d1 := So.depth_hed_lt (ch := ah) (ct := aT) (d := da)
+  have d2 := So.depth_hed_lt (ch := bh) (ct := bT) (d := db)
+  have d3 := So.depth_tel_lt (ch := ah) (ct := aT) (d := da)
+  have d4 := So.depth_tel_lt (ch := bh) (ct := bT) (d := db)
+  by_cases hno : (ah.isNo && aT.isNo) = true
+  · exact Or.inl hno
+  have ha' := ha
+  simp only [Fits, FitsCape] at ha'
+  rcases ha' with h | ⟨dah, dat, x01, x02, rfl, rfl, _, _⟩
+  · exact absurd h hno
+  have hu := ih _ _ (by omega) x01 (hed_fits ha) (hed_fits hb)
+  have hv := ih _ _ (by omega) x02 (tel_fits ha) (tel_fits hb)
+  exact knit_sub ha hu hv x hx
 
 /-! ## `+purr:so` -/
 
@@ -776,6 +840,13 @@ theorem bakes_ok (E : BEnv M) {n : Nat} {st : BSt M}
   bakeLoop_pred E (I := fun _ _ => True) (Or.inl rfl)
     (fun _ _ _ _ _ _ _ _ _ _ _ => trivial)
     (fun _ _ _ _ _ _ _ _ _ _ hb ho hre => rebakeG_ok (bakeOf_ok hb) ho hre) h
+
+/-- **HImp from the sites**, now a corollary of `bakes_ok` (the hypothesis
+`SitesMeet` is not used). -/
+theorem bakes_ok_of_meet {E : BEnv M} (_hm : SitesMeet E) {n : Nat} {st : BSt M}
+    (h : bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
+    ∀ c s, Treap.get st.bak c = some s → BakeOK c.less s :=
+  bakes_ok E h
 
 end Loop
 

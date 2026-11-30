@@ -215,6 +215,87 @@ section
 variable (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
 include hc h7 hcode
 
+/-- **The case `[6 p q r]` under `%done` and `%pick`**: the runs of `r` and `q` on the goal,
+`+laze-sect`, `+laze-past-fork` over `p`, `this` if `+laze-big`, the run of `p` under `%pick`,
+`+laze-copy` (`sixBranch`). -/
+theorem rs_n6DP (env : ShapeEnv) (p q r : Nomm) (sup : Option Nomm) (goal : GoalS CSet)
+    (hnn : goal = GoalS.done ∨ goal = GoalS.pick) (st : RSt CSet) (hcp : CallCode cod (shapeCE env) p)
+    (hr : ∀ st1, RsAt ctx env r sup goal st1)
+    (hq : ∀ st1, RsAt ctx env q sup goal st1)
+    (hp : ∀ st1, RsAt ctx env p sup GoalS.pick st1) :
+    RsAt ctx env (Nomm.n6 p q r) sup goal st := by
+  intro y
+  obtain ⟨tag, htag, hne⟩ := rs6_goal goal hnn
+  have hne' : ¬ (0x7478656e = tag) := fun h => hne h.symm
+  rw [rs6_model env sup p q r goal hnn]
+  simp only [Nomm.toNoun]
+  rw [rs_push, rs_disp_n6, rsK6_eq, htag]
+  unfold rs6Arm
+  have hr' := hr st y
+  simp only [rsCoreG, rsDoor, htag] at hr'
+  cases e1 : runShape env sup r goal st with
+  | none => rw [e1] at hr'; six_simp [hr', e1]
+  | some r1 =>
+    obtain ⟨l1, st1⟩ := r1
+    rw [e1] at hr'
+    have hq' := hq st1 y
+    simp only [rsCoreG, rsDoor, htag] at hq'
+    cases e2 : runShape env sup q goal st1 with
+    | none => rw [e2] at hq'; six_simp [hr', e1, hq', e2]
+    | some r2 =>
+      obtain ⟨l0, st2⟩ := r2
+      rw [e2] at hq'
+      have hs := lzs_gate (ctx := ctx) st2 y l0 l1
+      simp only [rsDoor] at hs
+      cases e3 : lazeSect l0 l1 st2 with
+      | none => rw [e3] at hs; six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3]
+      | some r3 =>
+        obtain ⟨lz, st3⟩ := r3
+        rw [e3] at hs
+        have hpf := lpf_gate hc h7 hcode env p hcp (rsGenNoun st3 y) lz
+        cases e4 : lazePastFork env lz p with
+        | none =>
+          rw [e4] at hpf
+          six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4]
+        | some lz' =>
+          rw [e4] at hpf
+          have hbg := lbg_gate hc h7 st3 y lz'
+          simp only [rsDoor] at hbg
+          have hp' := hp st3 y
+          simp only [rsCoreG, rsDoor, GoalS.toNoun] at hp'
+          cases e5 : runShape env sup p GoalS.pick st3 with
+          | none =>
+            rw [e5] at hp'
+            by_cases hb : lazeBig (sofsHas st3.sofs) lz' = true <;>
+            · six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4,
+                lbg_at', lbg_arm, hbg, hb, loob, hp', e5]
+          | some r5 =>
+            obtain ⟨lc, st4⟩ := r5
+            rw [e5] at hp'
+            by_cases hb : lazeBig (sofsHas st3.sofs) lz' = true
+            · have hlc := lc_all hc h7 (rsGenNoun st4 y) lc thisL
+              rw [thisL_noun] at hlc
+              cases e6 : lazeCopy lc thisL with
+              | none =>
+                rw [e6] at hlc
+                six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4,
+                  lbg_at', lbg_arm, hbg, hb, loob, hp', e5, lc_at', lc_arm, hlc, e6]
+              | some l =>
+                rw [e6] at hlc
+                six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4,
+                  lbg_at', lbg_arm, hbg, hb, loob, hp', e5, lc_at', lc_arm, hlc, e6]
+            · simp only [Bool.not_eq_true] at hb
+              have hlc := lc_all hc h7 (rsGenNoun st4 y) lc lz'
+              cases e6 : lazeCopy lc lz' with
+              | none =>
+                rw [e6] at hlc
+                six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4,
+                  lbg_at', lbg_arm, hbg, hb, loob, hp', e5, lc_at', lc_arm, hlc, e6]
+              | some l =>
+                rw [e6] at hlc
+                six_simp [hr', e1, hq', e2, lzs_at', lzs_arm, hs, e3, lpf_at', lpf_arm, hpf, e4,
+                  lbg_at', lbg_arm, hbg, hb, loob, hp', e5, lc_at', lc_arm, hlc, e6]
+
 end
 
 /-! ## `LzNZ` is kept -/

@@ -42,6 +42,11 @@ variable {ctx : Noun}
 theorem lbr_arm (d : Noun) : nock d lbrArm = some (C lbrGate (C lbrBunt d)) := by
   unfold lbrArm; simp [nock_exec]
 
+/-- The arm `+laze-branch` on the door gives the gate `lbrGate`. -/
+theorem lbr_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x15576) (C (A 0) (A 1))))
+    = some (C lbrGate (C lbrBunt (C comp.door y))) := by
+  simp [nock_exec, lbr_at', lbr_arm]
+
 /-! ## The bunt of `laze` -/
 
 /-- The bunt of `laze` from `K`: the mold at arm `0x575ee` of `K`, slammed on its own sample. -/
@@ -354,6 +359,14 @@ theorem lbr_bonds : ∀ (bd : List (Nat × Laze CSet)), ∀ e ∈ bd,
 end
 
 end
+
+/-- **`+laze-branch` is `lazeBranch`** at the door of `+run-shape`, on every `laze` (forks and
+bonds to any depth), from every state and rest of `gen`, under `CompIn ctx` and `K` at axis `7`
+of `ctx`: the two halves and the new `gen` (only `id-gen` moves). -/
+theorem lbr_all (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (laz : Laze CSet) (st : RSt CSet) (y : RsRest) :
+    nock (C lbrGate (C laz.toNoun (rsDoor st y ctx))) lbrGate
+      = (lazeBranch laz st).map fun p => C (C p.1.1.toNoun p.1.2.toNoun) (rsGenNoun p.2 y) :=
+  lbr_allN hc h7 y laz st
 
 /-! ## Both halves keep `LzNZ` -/
 

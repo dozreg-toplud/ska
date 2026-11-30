@@ -93,6 +93,45 @@ theorem tagged_cond (g : Gen Map) (o : Nat) (region : List Nat) : (g.tagged o re
 
 theorem emitted_cond (g : Gen Map) (b : Blob) : (g.emitted b).cond = g.cond := rfl
 
+/-- **On `Frag6` the run makes no proxy register.** -/
+theorem runL_cond_frag6 {nm : Nomm} (hf : Frag6 (S := S) nm) {g0 : Gen Map} {nex : NextL S} {g1 : Gen Map}
+    (h : runL nm (CGoalL.done : CGoalL S) [] g0 = some (nex, g1)) : g1.cond = g0.cond := by
+  rcases hf with hf | ⟨c, a, b, rfl, hc, ha, hb⟩
+  · rw [show (CGoalL.done : CGoalL S) = CGoal.toL CGoal.done from rfl, runL_frag hf] at h
+    obtain ⟨⟨n, g⟩, hr, e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    rw [← e.2]
+    exact (kc_run nm CGoal.done).keep g0 n g hr
+  · obtain ⟨n1, n0, nc, g1', g2, g3, hrb, hra, _, _, hrc, hadd, _⟩ := runL_six_done hc ha hb h
+    rw [(KC.addOps' _ _).keep _ _ _ hadd, emitted_cond, (kc_run c _).keep _ _ _ hrc]
+    simp only [sixGen, tagged_cond, emitted_cond]
+    rw [(kc_run a _).keep _ _ _ hra, (kc_run b _).keep _ _ _ hrb]
+
+/-- **The final pass with the whole of `+to-straight` meets the contract on
+`Frag6`**, under the hypotheses of `finishL_bellContract6`. -/
+theorem finishLF_bellContract6 {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
+    (hf : Frag6 (S := S) nm) {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data)
+    (hn : CapeNorm cape) {ord : NeedOrd} {bake : Need → Need × List (Nat × Noun)}
+    (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) nm ord cape bake = some c') (N : Needs) : BellContract lib N bl false c' := by
+  rw [finishLF_eq hbake (fun _ _ h1 => runL_cond_frag6 hf h1)] at h
+  exact finishL_bellContract6 hok hp hA hf hbl hn hbake h N
+
+/-- **The compiled `[6 c a b]` crashes exactly when the nomm does**, with
+the whole of `+to-straight`. -/
+theorem six_crash_iffF (lib : Lib) {c a b : Nomm}
+    (hc : ∀ z o, Frag c (CGoal.pick z o : CGoal S)) (ha : Frag a (CGoal.done : CGoal S))
+    (hb : Frag b (CGoal.done : CGoal S)) {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n6 c a b) ord less bake = some c') {σ : Type} (O : Oracle σ) (st : σ)
+    (s : Noun) (args : List Noun) (t : Trace) (gul : Noun) (hP : CapeAxes less s)
+    (hsp : SkaModel.split c'.need s = some args) :
+    (execEntry lib O st c' args t gul = some (Tone.two t, st) ↔ pureEval (Nomm.n6 c a b) s = none) ∧
+    ∀ v, execEntry lib O st c' args t gul = some (Tone.zero v, st) ↔ pureEval (Nomm.n6 c a b) s = some v := by
+  rw [finishLF_eq hbake (fun _ _ h1 => runL_cond_frag6 (Or.inr ⟨c, a, b, rfl, hc, ha, hb⟩) h1)] at h
+  exact six_crash_iff lib hc ha hb hbake h O st s args t gul hP hsp
+
 end Comp
 end SkaModel
 end Formalization

@@ -116,5 +116,8 @@ def rsGate : Noun :=
 def rsArm : Noun :=
   C (A 7) (C (C (A 8) (C (C (A 1) rsBunt) (C (C (A 1) rsGate) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x65706168732d6e75722d706d6f63) (C (C (A 0) (A 0x7ffff)) (A 0))))) (C (A 0) (A 1)))))
 
+/-- **`+run-shape` is arm `27630` of the door's battery.** -/
+theorem rs_arm_at : slot? 27630 comp.door = some rsArm := by kernel_rfl
+
 end Compiler
 end Formalization

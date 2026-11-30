@@ -51,5 +51,26 @@ theorem softMapNoun_empty : softMapNoun (HoonMap.empty : TreapMap mugF SoftCall)
 theorem noSoft_of_nil {x : GenRest} (h : x.soft = A 0) : x.NoSoft := by
   intro o; unfold GenRest.SoftOut; rw [h]; rfl
 
+/-- **Without soft calls, the threaded link of `runLC` is the one of `runLCS`.** -/
+theorem crxts_of_xt (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (hsof : ∀ m p q b n, env.sof m p q b n = false) (sup : Option Nomm) {ctx : Noun}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
+    {region : List Nat} {g : Gen (TreapMap mugF)} (hYs : ∀ x x', Y x x' → x'.soft = A 0)
+    (h : CompRunAtXT (runLC env sup) ctx X Y n goal region g) :
+    CompRunAtXTS (runLCS env snd sup) ctx X Y n goal region (GenSf.ofGen g) := by
+  intro x mono sup' hx hX
+  have hx0 : x.soft = A 0 := by rw [hx]; exact softMapNoun_empty
+  obtain ⟨x', hY', he⟩ := h x mono sup' (noSoft_of_nil hx0) hX
+  refine ⟨x', hY', ?_⟩
+  have hx' : { x' with soft := A 0 } = x' := by
+    have h0 := hYs _ _ hY'
+    cases x'; simp only at h0 ⊢; rw [h0]
+  show nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup' (compCore g x ctx)) crDol = _
+  rw [he, runLCS_eq env snd hsof n sup goal region g]
+  cases runLC env sup n goal region g with
+  | none => rfl
+  | some p =>
+    simp only [Option.map_some, embS, GenSf.ofGen, softMapNoun_empty, hx']
+
 end Compiler
 end Formalization

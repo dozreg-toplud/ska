@@ -68,5 +68,31 @@ theorem gateRest5_of_Sw {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags} {
   exact ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, topDec_of_Sh H.top, H.dir, H.envFrom, H.noRing, H.ana,
     fun ht hR hS b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD), H.callees⟩
 
+/-- **`pokeModel` on `%full` at every reachable core, with no member gate as a hypothesis**:
+`pokeModel_fullReachP5S` with `GateRest5Sw` in place of `GateRest5`. -/
+theorem pokeModel_fullReachP5Sw (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
+    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
+    (hUA : Ar.compileUnary = compileUnaryP fl)
+    (hR : SpRestGood5 fl Ar OptTotal env) (hI : SccImage) (hSc : SccOfKeeps Ar) (hSI : SccOfIs Ar)
+    (hTE : TarjanExists)
+    (hGR : ∀ st b sc, PGood5 OptTotal st → ∃ (NM CA V COLE : Noun) (envK : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (D : Bell → Prop), GateRest5Sw fl st b sc NM CA V COLE envK inl n D)
+    (hJ : JetsOfGood jetsOf) (hJC : ∀ hot j reg L L', ColeCoh j → ColeCoh (jetsOf hot j reg L L'))
+    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
+    (hX : OtherKeeps5 fl OptTotal) :
+    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+      (liftPoke (enc fl) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 :=
+  pokeModel_fullReachP5S fl Ar env hhe hth hsoft hrf lib hA hJA hOA hSA hUA hR hI hSc hSI hTE
+    (fun st b sc hg => by
+      obtain ⟨NM, CA, V, COLE, envK, inl, n, D, H⟩ := hGR st b sc hg
+      exact ⟨NM, CA, V, COLE, envK, inl, n, D, gateRest5_of_Sw hg H⟩)
+    hJ hJC hU hCK hUS hX
+
 end Compiler
 end Formalization

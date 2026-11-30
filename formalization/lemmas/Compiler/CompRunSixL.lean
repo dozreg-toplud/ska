@@ -331,5 +331,42 @@ theorem res_n6_l {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : L
 
 /-! ## The re-entry: phase S on a fork-free rest, phase K -/
 
+/-- **Phase L, then phase S** on a rest with no fork and no bond
+(`comp_run_n6_nf`). -/
+theorem comp_run_n6_l_nf (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
+    (R : ∀ rid, SixParts env msup ctx r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (s : Sure CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (Lazy.mk s [] [], bys)))
+    (htw : LeapTwice laz q r) :
+    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  have hli := leapInv hinv.1 hq hr
+  comp_run_n6_l h7 env msup p q r region hq hr laz th g hinv _ bys hlp htw
+    (comp_run_n6_nf h7 hcode env msup p q r region P Q R s th g (ginv_rest hinv hli hlp))
+    (fun nex g' e => res_n6_nf P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) s th g g' nex
+      (ginv_rest hinv hli hlp) e)
+
+/-- **Phase L, then phase K** on the rest (`comp_run_n6_k`): its `+leap` is
+`~` by `LeapTwice`, in the Nock by `lp6_leap_none`. -/
+theorem comp_run_n6_l_k (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixParts env msup ctx p region) (Q : ∀ rid, SixParts env msup ctx q (rid :: region))
+    (R : ∀ rid, SixParts env msup ctx r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
+    (htw : LeapTwice laz q r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
+    (hkt : kerfTest q r rest = true) :
+    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
+  have hli := leapInv hinv.1 hq hr
+  have hi := ginv_rest hinv hli hlp
+  have hl : LAll CrLok rest := lall_mono (fun _ h => h.1) hi.1.1
+  have h2 := htw rest bys hlp
+  exact comp_run_n6_l h7 env msup p q r region hq hr laz th g hinv rest bys hlp htw
+    (comp_run_n6_k h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne hkt)
+    (fun nex g' e => res_n6_k P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne
+      hkt e)
+
 end Compiler
 end Formalization

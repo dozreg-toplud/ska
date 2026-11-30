@@ -30,6 +30,8 @@ def lpfGate : Noun :=
 def lpfArm : Noun :=
   (C (A 8) (C (C (A 1) lpfBunt) (C (C (A 1) lpfGate) (C (A 0) (A 1)))))
 
+theorem lpf_at : slot? 218494 comp.door = some lpfArm := by kernel_rfl
+
 theorem lpf_at' (y : Noun) : slot? 0x5557e (C comp.door y) = some lpfArm := by kernel_rfl
 
 end Compiler

@@ -123,5 +123,10 @@ end
 
 end
 
+/-- **The arm `+laze-none-equivalent` on the door gives the gate `lneGate`**. -/
+theorem lne_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x15575) (C (A 0) (A 1))))
+    = some (C lneGate (C lneBunt (C comp.door y))) := by
+  simp [nock_exec, lne_at', lneArm]
+
 end Compiler
 end Formalization

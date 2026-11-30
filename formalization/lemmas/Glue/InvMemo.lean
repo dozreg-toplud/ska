@@ -62,6 +62,118 @@ theorem compileStep_long {st : CSt M Map J H CR} {b : Bell} {m : Bool} {x : Stra
   obtain ⟨p, -, rfl⟩ := Option.map_eq_some_iff.mp h
   rfl
 
+/-- **The analysis arm keeps `MemoNoCallees`** (`memoNoCallees_skaPoke`). -/
+theorem anaArm_memo {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun} {s f : Noun} {L : LongB M} {j : J} {hot : H} {r : Bell × LongB M × J × Noun}
+    (hm : MemoNoCallees L.memo) (h : anaArm env jet fold frozen fuel bf regOf jetsOf newOf s f L j hot = some r) :
+    MemoNoCallees r.2.1.memo := by
+  unfold anaArm skaPokeB at h
+  obtain ⟨r1, h1, rfl⟩ := Option.map_eq_some_iff.mp h
+  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h2, h3⟩ := Option.bind_eq_some_iff.mp h1
+  obtain ⟨bg, -, rfl⟩ := Option.map_eq_some_iff.mp h3
+  exact memoNoCallees_skaPoke hm h2
+
+/-- **Every poke of the model keeps `MemoNoCallees`.** -/
+theorem pokeS_memo {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun} (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf) :
+    ∀ (st : CSt M Map J H CR) ov p st', MemoNoCallees st.long.memo → pokeS A st ov = some (p, st') →
+      MemoNoCallees st'.long.memo := by
+  intro st ov p st' hm h
+  cases ov with
+  | full s f =>
+    simp only [pokeS] at h
+    obtain ⟨r, hr, h⟩ := Option.bind_eq_some_iff.mp h
+    rw [hA] at hr
+    have hm' : MemoNoCallees r.2.1.memo := anaArm_memo hm hr
+    split at h
+    · cases h; exact hm'
+    · obtain ⟨q, hq, he⟩ := Option.map_eq_some_iff.mp h
+      cases he
+      rw [compileStep_long A hq]
+      exact hm'
+  | dire b m =>
+    simp only [pokeS] at h
+    obtain ⟨q, hq, he⟩ := Option.map_eq_some_iff.mp h
+    cases he
+    rw [compileStep_long A hq]
+    exact hm
+  | jets q =>
+    simp only [pokeS] at h
+    obtain ⟨r, -, he⟩ := Option.map_eq_some_iff.mp h
+    cases he
+    exact hm
+  | fast rs q =>
+    simp only [pokeS] at h
+    obtain ⟨r, -, he⟩ := Option.map_eq_some_iff.mp h
+    cases he
+    exact hm
+
+/-- **The shapes of `Gap.contract`, `Gap.invKept`, `Gap.invStart` on
+`InvSM`**: `gap_of_comp` with the memo's lack of callees in the invariant. -/
+theorem gap_of_compM {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
+    {newOf : R → Noun}
+    (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
+    (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
+    Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvSM lib ref)) ∧
+    (∀ t ov p t', liftInv enc (InvSM lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+      liftInv enc (InvSM lib ref) t') ∧
+    ∀ jets hot rest, liftInv enc (InvSM lib ref)
+      (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) := by
+  have hS : Sound lib (pokeS A) (InvSM lib ref) :=
+    sound_and (pokeS_sound A hC (anaHyp_of_arm A hA)) (pokeS_memo A hA)
+  have hK : ∀ st ov p st', InvSM lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') →
+      InvSM lib ref st' := fun st ov p st' hI hh hp =>
+    ⟨pokeS_invKept A hC (anaHyp_of_arm A hA) st ov p st' hI.1 hh hp, pokeS_memo A hA st ov p st' hI.2 hp⟩
+  exact ⟨sound_lift henc hS, invKept_lift henc hK, fun jets hot rest => ⟨_, rfl, invSM_init lib ref jets hot rest⟩⟩
+
+/-- `anaArm_some` with `AnaEndsN` and the memo's lack of callees. -/
+theorem anaArm_someN {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R}
+    (jetsOf : J → R → J) (newOf : R → Noun)
+    (ha : AnaEndsN lib env fuel regOf) (hb : BakeEnds lib env jet fold frozen fuel bf regOf)
+    (hf : FinalEnds lib env jet fold frozen fuel regOf) {s f : Noun} {L : LongB M} {j : J} (hot : H)
+    (hI : InvB lib L) (hm : MemoNoCallees L.memo) :
+    ∃ r, anaArm env jet fold frozen fuel bf regOf jetsOf newOf s f L j hot = some r := by
+  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := ha s f L j hI hm
+  obtain ⟨stb, h2⟩ := hb s f L j hot pr dats memo' rd reg' hI h1
+  obtain ⟨out, h3⟩ := hf s f L j hot pr dats memo' rd reg' hI h1 _ stb h2
+  simp only [anaEnv] at h2 h3
+  simp only [anaArm, skaPokeB, h1, Option.bind_some, bakeGraph, h2, h3, Option.map_some]
+  exact ⟨_, rfl⟩
+
+/-- **`FullAnswers` on `InvSM`** with the analysis fuel `anaFuel`, from
+`CgHalts`, `BakeEnds` and `RootAnswers` (the proof of `fullAnswers_of`, with
+`AnaEndsN` at the memo the invariant carries). -/
+theorem fullAnswers_of_cgM {lib : Lib} {ref : Ref M Map J H} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {bf : BEnv M → Nat}
+    {regOf : J → R} {jetsOf : J → R → J} {newOf : R → Noun}
+    (hC : CompHyp A lib ref)
+    (hA : A.skaPoke = anaArm env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
+    (hcg : CgHalts (M := M) lib env regOf)
+    (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) :
+    FullAnswers (pokeS A) (InvSM lib ref) := by
+  intro st s f1 f2 hI
+  obtain ⟨r, hk⟩ := anaArm_someN jetsOf newOf (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hb
+    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1 hI.2 (s := s) (f := C f1 f2) (j := st.jets)
+  rw [← hA] at hk
+  have hAna := anaHyp_of_arm A (lib := lib) hA
+  obtain ⟨hB, -, -⟩ := hAna.ana s (C f1 f2) st.long st.jets st.hot r hk hI.1.1
+  have hok1 : CacheOK ref r.2.1 r.2.2.1 st.hot st.cache :=
+    ⟨fun b x hx => hC.stable s (C f1 f2) _ _ _ r b true x hk hI.1.1 (hI.1.2.1 b x hx),
+     fun b x hx => hC.stable s (C f1 f2) _ _ _ r b false x hk hI.1.1 (hI.1.2.2 b x hx)⟩
+  have hI1 : InvS lib ref ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M Map J H CR) := ⟨hB, hok1⟩
+  simp only [pokeS, hk, Option.bind_some]
+  split
+  · exact ⟨_, rfl⟩
+  · rename_i hj
+    obtain ⟨x, hx⟩ := hr st s (C f1 f2) r hI.1 hk hj
+    obtain ⟨p, hp⟩ := Option.isSome_iff_exists.mp (hC.answers _ r.1 true x hI1 hx)
+    exact ⟨_, by rw [hp]; rfl⟩
+
 end Glue
 end SkaModel
 end Formalization

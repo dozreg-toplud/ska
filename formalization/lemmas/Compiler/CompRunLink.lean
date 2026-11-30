@@ -135,6 +135,8 @@ def CompRunAt (ctx : Noun) (n : Nomm) (goal : CGoalL CSet) (region : List Nat)
 
 /-! ## `+simple-next` -/
 
+theorem cr_re_at : slot? 3538943 comp.door = some comp.re.arm := comp_re_at
+
 variable {ctx : Noun}
 
 /-- **`+simple-next`** is `simpleNextL`: the goal itself when it is `%next`,
@@ -311,6 +313,35 @@ theorem cr_disp_n7 (t mono goal region sup D : Noun) :
       = nock (crSubj mono (C (A 7) t) goal region sup D) crK7 := by
   nock_open crDol
   simp [nock_exec, crSubj, crTc, crT]
+
+/-- **The case `%7` of `+run`**: `q` with the goal, then `p` with the goal
+that `q` returns, given both recursive calls (the first with `sup` set to
+`` `p ``, which the model does not read). -/
+theorem comp_run_n7 (p q : Nomm) (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
+    (hq : CompRunAt ctx q goal region g)
+    (hp : ∀ nex g1, runL q goal region g = some (nex, g1) → CompRunAt ctx p nex.goal region g1) :
+    CompRunAt ctx (Nomm.n7 p q) goal region g := by
+  intro x mono sup hx
+  have h1 := hq x mono (C (A 0) p.toNoun) hx
+  simp only [crSubj, compCore] at h1
+  simp only [Nomm.toNoun]
+  rw [cr_disp_n7]
+  cases e : runL q goal region g with
+  | none =>
+    rw [e] at h1
+    simp only [compCore]
+    generalize comp.door = Dr at h1 ⊢
+    nock_open crK7
+    simp [nock_exec, crSubj, cr_bat_dol, h1, runL, e, bind, StateT.bind]
+  | some r =>
+    obtain ⟨nex, g1⟩ := r
+    rw [e] at h1
+    have h2 := hp nex g1 e x mono sup hx
+    simp only [crSubj, compCore] at h2 h1
+    simp only [compCore]
+    generalize comp.door = Dr at h1 h2 ⊢
+    nock_open crK7
+    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runL, e, bind, StateT.bind]
 
 /-! ## The case `%1` -/
 

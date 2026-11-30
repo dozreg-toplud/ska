@@ -383,6 +383,21 @@ theorem anaEndsN_of_halts {lib : Lib} {env : Env R} {regOf : J → R} (h : AnaHa
   rw [dif_pos hx]
   exact Classical.choose_spec hx
 
+/-- **More fuel does no harm.** -/
+theorem anaEndsN_mono {lib : Lib} {env : Env R} {regOf : J → R} {fuel fuel' : Noun → Noun → LongB M → J → Nat}
+    (h : AnaEndsN lib env fuel regOf) (hle : ∀ s f L j, fuel s f L j ≤ fuel' s f L j) :
+    AnaEndsN lib env fuel' regOf := by
+  intro s f L j hI hm
+  obtain ⟨r, hr⟩ := h s f L j hI hm
+  exact ⟨r, skaPoke_fuel_le env (hle s f L j) _ _ _ _ hr⟩
+
+/-- **`AnaEnds` of `PokeHalt.lean`** from `AnaEndsN`, for an invariant
+under which the memo has no callees. -/
+theorem anaEnds_of_N {lib : Lib} {env : Env R} {regOf : J → R} {fuel : Noun → Noun → LongB M → J → Nat}
+    (h : AnaEndsN lib env fuel regOf) (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo) :
+    AnaEnds lib env fuel regOf :=
+  fun s f L j hI => h s f L j hI (hm L hI)
+
 end PokeM
 
 end SkaModel

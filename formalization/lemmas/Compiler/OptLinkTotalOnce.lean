@@ -156,6 +156,90 @@ structure PassTotal (P : Opt.Passes Map) (ρ : Nat → Nat) (L : List Nat) (J : 
 
 variable {P : Opt.Passes Map} {ρ : Nat → Nat} {L : List Nat} {J : Map Blob → Prop}
 
+/-- **`+optimize-once` returns**, past a bound on the fuel, keeps `StInv`
+and `J`, does not raise the measure and lowers it when it reports a change. -/
+theorem optimizeOnce_total (H : PassTotal P ρ L J) (s : Straight Map) (hI : StInv ρ L s.blocks) (hJ : J s.blocks) :
+    ∃ F r, ∀ fuel, F ≤ fuel → Opt.optimizeOnce fuel P s = some r ∧ StInv ρ L r.2.blocks ∧ J r.2.blocks ∧
+      LexLe (mu ρ L r.2.blocks) (mu ρ L s.blocks) ∧ (r.1 = true → LexLt (mu ρ L r.2.blocks) (mu ρ L s.blocks)) ∧
+      r.2 = Opt.withBlocks s r.2.blocks := by
+  obtain ⟨F0, topo0, hF0⟩ := bbTopo_stable hI.acyclic hI.closed hI.zero
+  have t0 := Opt.topoInv_revCfg (Opt.bbTopo_ok hI.acyclic (hF0 F0 (Nat.le_refl _)))
+  obtain ⟨Fl, ⟨tp, rv, bs⟩, hFl⟩ := structLoop_total ρ L s.blocks topo0 _ hI t0
+  obtain ⟨el, Il, tl, ll⟩ := hFl (F0 + Fl) (F0 + Fl) (by omega) (by omega)
+  obtain ⟨-, Jl, tRl⟩ := Opt.structLoop_keeps (H.drv (F0 + Fl)) (F0 + Fl) s.blocks topo0 _ _ hJ
+    ((H.drv (F0 + Fl)).topo _ _ hJ (hF0 _ (by omega))) el
+  obtain ⟨fa, ba, ea, Ia, la, sa⟩ := H.alias s.nargs bs tp rv Il Jl tRl
+  obtain ⟨-, Ja, tRa⟩ := (H.drv 0).alias _ _ _ _ _ _ Jl tRl ea
+  obtain ⟨bt, et, It, lt⟩ := H.trim ba (topoF ba tp) _ Ia Ja tRa
+  obtain ⟨-, Jt, tRt⟩ := (H.drv 0).trim _ _ _ _ Ja tRa et
+  obtain ⟨bd, ed⟩ := Option.isSome_iff_exists.1
+    (dead_isSome (bl := bt) (revTopo := (topoF ba tp).reverse) fun o ho => tRt.1.1.2.2.1 o (List.mem_reverse.mp ho))
+  obtain ⟨Id, td, ld⟩ := dead_step It tRt.1 ed
+  obtain ⟨-, Jd, tRd⟩ := (H.drv 0).dead _ _ _ _ Jt tRt ed
+  obtain ⟨Fh, ⟨c1, b1⟩, hFh⟩ := removeHops_stable td Id.acyclic Id.arity
+  obtain ⟨I1, l1, s1⟩ := hops_inv_step Id td (hFh Fh (Nat.le_refl _))
+  obtain ⟨⟨c2, b2⟩, h2⟩ := Option.isSome_iff_exists.1 (rub_isSome I1.closed I1.two)
+  obtain ⟨I2, l2, s2⟩ := rub_inv_step I1 h2
+  obtain ⟨Fm, ⟨c3, b3⟩, hFm⟩ := removeEmptyMiddle_stable I2.acyclic I2.closed I2.arity
+  obtain ⟨I3, l3, s3⟩ := mid_inv_step I2 (hFm Fm (Nat.le_refl _))
+  obtain ⟨-, J1, -⟩ := (H.drv Fh).hops _ _ _ _ _ Jd tRd (hFh Fh (Nat.le_refl _))
+  obtain ⟨-, J2, -⟩ := (H.drv 0).rub _ [] HoonMap.empty _ _ J1 h2
+  obtain ⟨-, J3, -⟩ := (H.drv Fm).middle _ [] HoonMap.empty _ _ J2 (hFm Fm (Nat.le_refl _))
+  have lpost : LexLe (mu ρ L b3) (mu ρ L ba) := lexLe_trans l3 (lexLe_trans l2 (lexLe_trans l1 (lexLe_trans ld lt)))
+  refine ⟨F0 + Fl + Fh + Fm, (fa || c1 || c2 || c3, Opt.withBlocks s b3), fun fuel hf => ?_⟩
+  obtain ⟨el', -⟩ := hFl fuel fuel (by omega) (by omega)
+  refine ⟨?_, I3, J3, lexLe_trans lpost (lexLe_trans la ll), fun hc => ?_, rfl⟩
+  · simp only [Opt.optimizeOnce, hF0 fuel (by omega), Option.bind_some, el', ea]
+    simp only [topoF] at et ed hFh
+    simp only [et, Option.bind_some, ed, hFh fuel (by omega), h2, hFm fuel (by omega), Option.map_some]
+  · simp only [Bool.or_eq_true] at hc
+    rcases hc with ((h | h) | h) | h
+    · exact lexLt_of_lt_le (lexLt_of_le_lt lpost (sa h)) ll
+    · exact lexLt_of_lt_le (lexLt_of_le_lt (lexLe_trans l3 l2) (lexLt_of_lt_le (s1 h)
+        (lexLe_trans ld (lexLe_trans lt la)))) ll
+    · exact lexLt_of_lt_le (lexLt_of_le_lt l3 (lexLt_of_lt_le (s2 h)
+        (lexLe_trans l1 (lexLe_trans ld (lexLe_trans lt la))))) ll
+    · exact lexLt_of_lt_le (lexLt_of_lt_le (s3 h)
+        (lexLe_trans l2 (lexLe_trans l1 (lexLe_trans ld (lexLe_trans lt la))))) ll
+
+/-- **The loop of `+optimize` returns**, past a bound on the fuel and the
+count. -/
+theorem optLoop_total (H : PassTotal P ρ L J) : ∀ (s : Straight Map), StInv ρ L s.blocks → J s.blocks →
+    ∃ F r, ∀ fuel n, F ≤ fuel → F ≤ n → Opt.optLoop fuel P n s = some r ∧ StInv ρ L r.blocks ∧ J r.blocks := by
+  suffices K : ∀ x (s : Straight Map), mu ρ L s.blocks = x → StInv ρ L s.blocks → J s.blocks →
+      ∃ F r, ∀ fuel n, F ≤ fuel → F ≤ n → Opt.optLoop fuel P n s = some r ∧ StInv ρ L r.blocks ∧ J r.blocks from
+    fun s => K _ s rfl
+  refine lex_induction _ fun x ih s hx hI hJ => ?_
+  obtain ⟨F1, ⟨c, s1⟩, hF1⟩ := optimizeOnce_total H s hI hJ
+  obtain ⟨e1, I1, J1, -, lt1, -⟩ := hF1 F1 (Nat.le_refl _)
+  cases c with
+  | false =>
+    refine ⟨F1 + 1, s1, fun fuel n hf hn => ⟨?_, I1, J1⟩⟩
+    obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, Bool.false_eq_true, if_false]
+  | true =>
+    obtain ⟨F2, r, hF2⟩ := ih _ (hx ▸ lt1 rfl) s1 rfl I1 J1
+    refine ⟨F1 + F2 + 1, r, fun fuel n hf hn => ?_⟩
+    obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
+    obtain ⟨e2, I2, J2⟩ := hF2 fuel n' (by omega) (by omega)
+    refine ⟨?_, I2, J2⟩
+    simp only [Opt.optLoop, (hF1 fuel (by omega)).1, Option.bind_some, if_true, e2]
+
+/-- **`+optimize` returns** on blocks with `StInv` and `J`, given
+`PassTotal`, with a result that does not depend on the fuel past a bound. -/
+theorem optimizeF_total (H : PassTotal P ρ L J) (s : Straight Map) (hI : StInv ρ L s.blocks) (hJ : J s.blocks) :
+    ∃ F s', ∀ fuel, F ≤ fuel → Opt.optimizeF fuel P s = some s' := by
+  obtain ⟨F, r, hF⟩ := optLoop_total H s hI hJ
+  obtain ⟨-, Ir, Jr⟩ := hF F F (Nat.le_refl _) (Nat.le_refl _)
+  obtain ⟨bs, hbs⟩ := Option.isSome_iff_exists.1 (H.switch r.blocks Ir Jr)
+  refine ⟨F, Opt.withBlocks r bs, fun fuel hf => ?_⟩
+  simp only [Opt.optimizeF, (hF fuel fuel hf hf).1, Option.bind_some, hbs, Option.map_some]
+
+theorem optHalts_of (H : PassTotal P ρ L J) (s : Straight Map) (hI : StInv ρ L s.blocks) (hJ : J s.blocks) :
+    Opt.OptHalts P s := by
+  obtain ⟨F, s', hF⟩ := optimizeF_total H s hI hJ
+  exact ⟨F, by rw [hF F (Nat.le_refl _)]; rfl⟩
+
 end
 
 end Compiler

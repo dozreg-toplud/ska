@@ -79,6 +79,11 @@ theorem ext_noSoft {x y : GenRest} (hx : x.NoSoft) (h : Ext x y) : y.NoSoft := b
   rw [h.1]
   exact this
 
+/-- `Ext` with a rest predicate closed under it is a `YOk`. -/
+theorem yOk_ext {X : GenRest → Noun → Noun → Prop}
+    (hX : ∀ {x y : GenRest} {mono sup : Noun}, X x mono sup → Ext x y → X y mono sup) : YOk X Ext :=
+  ⟨ext_refl, ext_trans, ext_noSoft, hX⟩
+
 /-- At `XM E msup`, `YOk` asks that `E` be closed under `Y`. -/
 theorem yOk_xm {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} (msup : Option Nomm)
     (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
@@ -131,6 +136,17 @@ structure PartRT (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest 
     CompRunAtXT (runLCM env true msup) ctx X Y n goal region g
   res : ResForR (runLCM env true msup) n region
   past : PastAt ctx env.cod n
+
+/-- **A part with no miss is a threaded part** for every reflexive `Y`. -/
+theorem partRT_of_r {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop}
+    {Y : GenRest → GenRest → Prop} (hY : ∀ x, Y x x) {n : Nomm} {region : List Nat}
+    (P : PartR env msup ctx X n region) : PartRT env msup ctx X Y n region :=
+  ⟨fun goal g hi => crxt_of_x hY (P.link goal g hi), P.res, P.past⟩
+
+/-- A threaded part at `Y = (· = ·)` is a part. -/
+theorem partR_of_rt_eq {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {n : Nomm}
+    {region : List Nat} (P : PartRT env msup ctx X (· = ·) n region) : PartR env msup ctx X n region :=
+  ⟨fun goal g hi => crx_of_xt_eq (P.link goal g hi), P.res, P.past⟩
 
 end Compiler
 end Formalization

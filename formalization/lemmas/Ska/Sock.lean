@@ -128,6 +128,15 @@ def tel : Cape → Cape
   | Cape.cell _ t => t
   | c => c
 
+/-- The loop of `+yea:ca`, at the axis `axe`. -/
+def yeaAt : Cape → Nat → List Nat
+  | Cape.no, _ => []
+  | Cape.yes, axe => [axe]
+  | Cape.cell h t, axe => yeaAt h (axe * 2) ++ yeaAt t (axe * 2 + 1)
+
+/-- `+yea:ca`: the list of known axes. -/
+def yea (c : Cape) : List Nat := yeaAt c 1
+
 /-- `+int:ca`: intersection. -/
 def int (a b : Cape) : Cape :=
   if a = b then a else
@@ -242,6 +251,22 @@ def huge (one two : Sock) : Option Bool :=
   | _, Sock.void => some true
   | Sock.void, _ => some false
   | Sock.mk c1 d1, Sock.mk c2 d2 => hugeMk c1 d1 c2 d2
+
+/-- `+jibe:so` once neither sock is `%void`. -/
+def jibeMk (c1 : Cape) (d1 : Noun) (c2 : Cape) (d2 : Noun) : Bool :=
+  if (c1 = c2 ∧ d1 = d2) then true else
+  if c1 = Cape.no ∨ c2 = Cape.no then true else
+  if c1 = Cape.yes ∧ c2 = Cape.yes then decide (d1 = d2) else
+  match d1, d2 with
+  | Noun.cell d1h d1t, Noun.cell d2h d2t =>
+    jibeMk (Ca.hed c1) d1h (Ca.hed c2) d2h && jibeMk (Ca.tel c1) d1t (Ca.tel c2) d2t
+  | _, _ => false
+
+/-- `+jibe:so`: do two socks agree wherever both know? -/
+def jibe (one two : Sock) : Bool :=
+  match one, two with
+  | Sock.mk c1 d1, Sock.mk c2 d2 => jibeMk c1 d1 c2 d2
+  | _, _ => false
 
 /-- The loop of `+pull:so`. -/
 def pullLoop (c : Cape) (d : Noun) (axe : Nat) : Sock :=

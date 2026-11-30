@@ -1,3 +1,4 @@
+import lemmas.Ska.CompNestFinal
 import lemmas.Ska.CompCopyFresh
 import lemmas.Ska.CompGrowU
 
@@ -56,6 +57,13 @@ inductive FragP : CGoal S → Nomm → Prop
   | frag {goal : CGoal S} {nm : Nomm} : Frag nm goal → FragP goal nm
   | six {goal : CGoal S} {c a b : Nomm} : (∀ z o, FragP (CGoal.pick z o) c) → FragP goal a → FragP goal b →
       FragP goal (Nomm.n6 c a b)
+
+theorem fragP_pure {goal : CGoal S} {nm : Nomm} (h : FragP goal nm) : nm.pure = true := by
+  induction h with
+  | frag hf => exact (frag_pure_noSix _ _ hf).1
+  | six _ _ _ ihc iha ihb =>
+    simp only [Nomm.pure, Bool.and_eq_true]
+    exact ⟨⟨ihc (jmp0 0) (jmp0 0), iha⟩, ihb⟩
 
 /-! ## The case `%6` for `%done` and `%pick` -/
 
@@ -250,6 +258,11 @@ theorem fillSem_runK {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} 
     rw [this, execBlob_hop]
   · have := (F R hR).2 f [] (Termin.hop th)
     rwa [List.append_nil] at this
+
+theorem FillSem.mono' {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ}
+    {t : Trace} {ned : Need} {lo lo' : Nat} {L : Sure S} {A : List Pole} {s : Noun}
+    (h : FillSem lib O c gul st t ned lo L A s0 s) (hl : lo' ≤ lo) : FillSem lib O c gul st t ned lo' L A s0 s :=
+  FillSem.mono h hl
 
 theorem entries_eq (l : Lazy S) : entries l = bondEntries l.bond ++ forkEntries l.fork := by
   cases l; rfl
@@ -576,6 +589,17 @@ theorem sixP_ok (lib : Lib) {goal : CGoal S} {c a b : Nomm} (hcp : c.pure = true
             (by omega) (Nat.le_refl _) R2 (HoldsN.agree ned (fun x hx => k2 x (Or.inr hx)) hn))
       · exact goalSem_none goal (e0.trans Hc)
       · exact goalSem_none goal (e0.trans Hc)
+
+/-- **`runL` meets `RunOKP` on `FragP`** for `%done` and `%pick`, when the
+nomm has at most 255 `%6`. -/
+theorem runP_ok (lib : Lib) {goal : CGoal S} {nm : Nomm} (hf : FragP goal nm) :
+    ∀ {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}, NotNext goal → GJ g0.bo goal →
+    sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 →
+    runL nm (CGoal.toL goal) region g0 = some (nex, g1) → RunOKP (Map := Map) lib nm goal g0 g1 nex := by
+  induction hf with
+  | frag hf => intro region g0 g1 nex hg hj _ b0 d0 hu h; exact runOKP_frag lib hf hg hj b0 d0 hu h
+  | @six goal c a b hc _ _ ihc iha ihb =>
+    exact sixP_ok lib (fragP_pure (hc (jmp0 0) (jmp0 0))) (fun z o _ _ => ihc z o) iha ihb
 
 end Comp
 end SkaModel

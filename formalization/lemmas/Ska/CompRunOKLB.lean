@@ -241,6 +241,13 @@ theorem AgreeLB.toL (h : AgreeLB lib O c gul st t cond ned g0 g1 laz s0 s)
   obtain ⟨rfl, rfl⟩ := h1
   exact ⟨A, th', h1', by simpa using h2, h3⟩
 
+/-- **`AgreeL` is `AgreeLB` with empty bodies.** -/
+theorem AgreeL.toB (h : AgreeL lib O c gul st t cond ned g0 g1 laz s0 s) :
+    AgreeLB lib O c gul st t cond ned g0 g1 laz s0 s := by
+  refine ⟨h.1, fun e he l => ?_⟩
+  obtain ⟨A, th, h1, h2, h3⟩ := h.2 e he l
+  exact ⟨A, [], th, h1, by simpa using h2, h3⟩
+
 end Agree
 
 /-- **A front of `RunOKLC` is a front of `RunOKLB`** for any `E` below
@@ -263,6 +270,18 @@ theorem FrontLB.up {Q : Wit} {E : Need} {lo0 lo : Nat} {L' : Sure S} {F : List P
   rcases hz with (hz | hz) | hz
   · exact Or.inl (Or.inl hz)
   · exact Or.inr (hE z hz)
+  · exact Or.inr hz
+
+/-- **A front with `E = none` is a front of `RunOKLC`.** -/
+theorem FrontLB.toLC {Q : Wit} {lo0 lo : Nat} {L' : Sure S} {F : List Pole} {L : Sure S}
+    (h : FrontLB (Map := Map) Q Need.none lo0 lo L' F L) : FrontLC (Map := Map) Q lo0 lo L' F L := by
+  intro lib σ O c gul st t ned A s0 s v d w hn hq hf R hR
+  have H := h lib σ O c gul st t ned A s0 s v d w hn hq hf R ⟨hR, trivial⟩
+  refine ⟨fun fit => ?_, H.2⟩
+  obtain ⟨R', r, hh, k⟩ := H.1 fit
+  refine ⟨R', r, hh, fun z hz hnz => k z ?_ hnz⟩
+  rcases hz with hz | hz
+  · exact Or.inl (Or.inl hz)
   · exact Or.inr hz
 
 theorem gsE_false (L : Lazy S) : gsE false L = Need.none := rfl
@@ -312,6 +331,53 @@ theorem RunOKLB.up {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : L
   obtain ⟨F, hb, hf⟩ := R.front e he
   exact ⟨F, hb, fun cf hcf => (hf cf hcf).imp
     (fun ⟨L', hm, fl⟩ => ⟨L', hm, fl.up (gsE_lt hL)⟩) (fun ⟨hn, fl⟩ => ⟨hn, fl.up (gsE_lt hL)⟩)⟩
+
+/-- **The needs that answer nothing**: below every table of needs, so
+`RunOKLB` at them assumes nothing of the oracle's needs. -/
+def Needs.none : Needs := fun _ _ => Option.none
+
+theorem Needs.none_le (N : Needs) : Needs.none ≤ N := fun _ _ _ h => by cases h
+
+/-- **`RunOKLB` with `x = false` and empty bodies, at the needs that
+answer nothing, is `RunOKLC`.** -/
+theorem RunOKLB.toLC {lib : Lib} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit} {g0 g1 : Gen Map}
+    {nex : NextL S} (R : RunOKLB (Map := Map) lib Needs.none P f L th Q false g0 g1 nex)
+    (he : ∀ e ∈ entries nex.laz, (e.1 ∈ (entries L).map Prod.fst ∨ (g0.bo ≤ e.1 ∧ e.1 < nex.th.there)) ∧
+      ∃ th, HoonMap.get g1.blocks e.1 = some ⟨[], [], Termin.hop th⟩) :
+    RunOKLC (Map := Map) lib P f L th Q g0 g1 nex := by
+  have hl : ∀ e ∈ entries nex.laz, g0.bo ≤ e.1 → ∃ th, HoonMap.get g1.blocks e.1 = some ⟨[], [], Termin.hop th⟩ :=
+    fun e h _ => (he e h).2
+  refine ⟨R.re, R.bo, R.drop, R.keep, R.grow, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs,
+    he, R.nodup, R.dreg, R.nec, R.ncond, R.econd, fun e h => ?_, ?_, ?_⟩
+  · obtain ⟨F, hb, hf⟩ := R.front e h
+    exact ⟨F, hb, fun cf hcf => (hf cf hcf).imp
+      (fun ⟨L', hm, fl⟩ => ⟨L', hm, FrontLB.toLC fl⟩) (fun ⟨hn, fl⟩ => ⟨hn, FrontLB.toLC fl⟩)⟩
+  · intro cf hcf c ned σ Inv ν O n gul hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    exact R.sem cf hcf c ned σ Inv ν O n gul (fun _ _ => Needs.none_le _) hS hF st t tm s0 s r hI htr hs hm
+      (fun st' => (ag st').toB) hned
+      regs hh hn
+  · intro cf hcf c ned σ Inv ν O gul hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    exact R.semB cf hcf c ned σ Inv ν O gul (fun _ _ => Needs.none_le _) hS hB st t tm s0 s hI htr hs
+      (fun st' => (ag st').toB) hned regs
+      hh hn res hres
+
+/-- **Through `WrapRel`** (the memo hint, the folded `%6`). -/
+theorem RunOKLB.wrap {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} (W : WrapRel lib P f f') {L : Lazy S} {th : Jmp}
+    {Q : Wit} {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLB (Map := Map) lib N P f L th Q x g0 g1 nex) :
+    RunOKLB lib N P f' L th Q x g0 g1 nex := by
+  refine ⟨R.re, R.bo, R.drop, R.keep, R.grow, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs, R.labs, R.nodup,
+    R.dreg, fun s hs hf => ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩, R.ncond, R.econd, R.front, ?_, ?_⟩
+  · obtain ⟨n', _, hm'⟩ := W.fwd hs hm
+    exact (R.nec s hs hf).1 gul n' tm r hm'
+  · obtain ⟨r, hm, hb⟩ := (R.nec s hs hf).2 gul tm
+    exact ⟨r, W.bwd hs hm, hb⟩
+  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    obtain ⟨n', hle, hm'⟩ := W.fwd hs hm
+    exact R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hle) st t tm s0 s r hI htr hs hm' ag hned
+      regs hh hn
+  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    exact ⟨r, W.bwd hs hm, G⟩
 
 end Comp
 end SkaModel

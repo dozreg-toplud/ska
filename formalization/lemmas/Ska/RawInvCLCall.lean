@@ -416,6 +416,53 @@ theorem liveC_simpleNextL {K : Nat → Nat → Prop} {goal : CGoalL S} {g0 g1 : 
   | done => exact liveC_simpleNextL_done hI.ats.1 (hI.cond_ge (Nat.le_refl _)) h
   | pick z o => exact liveC_simpleNextL_pick hI h
 
+/-- **The arm `%2` (the indirect call), both halves**, from `LR` of its
+parts. -/
+theorem liveRun_n2 (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
+    (ihp : LR S Map env sup p) (ihq : LR S Map env sup q) : LR S Map env sup (Nomm.n2 p q Option.none) := by
+  intro K goal region g0 g1 nex hI h
+  simp only [runLC, callL] at h
+  obtain ⟨ns, ga, ha, h⟩ := bind_some h
+  obtain ⟨⟨out, pro⟩, gb, hb, h⟩ := bind_some h
+  obtain ⟨rSub, gc, hc, h⟩ := bind_some h
+  obtain ⟨erS, cr, cbl, ccd, cbo, cdr⟩ := re_state hc
+  obtain ⟨rFol, gd, hd, h⟩ := bind_some h
+  obtain ⟨erF, dr, dbl, dcd, dbo, ddr⟩ := re_state hd
+  obtain ⟨o, ge, he, h⟩ := bind_some h
+  obtain ⟨nq, gf, h1, h⟩ := bind_some h
+  obtain ⟨nq', gg, h2, h⟩ := bind_some h
+  obtain ⟨np, gh, h3, h4⟩ := bind_some h
+  subst erS erF
+  have Ia : IL K ns.goal ga := il_simpleNextL hI ha
+  have La : LiveC K goal g0 ga ns := liveC_simpleNextL hI ha
+  obtain ⟨Ib, Lb⟩ := kerfSpecL K ns ga gb out pro Ia hb
+  have Id : IL K (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 out)) gd :=
+    il_re_up Ib (by omega) (dbl.trans cbl) (dcd.trans ccd) (dbo.trans cbo) (ddr.trans cdr)
+  have hU : unpM gd = unpM gb := by simp only [unpM, dbl, cbl, dcd, ccd]
+  have hpro : pro < gb.re := (Ib.entry_regs (o := out) _ List.mem_cons_self pro rfl).1
+  have hpl : gb.re < gd.re := by omega
+  have hql : gc.re < gd.re := by omega
+  have hne : gb.re ≠ gc.re := by omega
+  have hdp : ¬ Defd gd.blocks gb.re := by
+    rw [dbl, cbl]; intro hd'; have := defd_lt Ib.regs hd'; omega
+  have hdq : ¬ Defd gd.blocks gc.re := by
+    rw [dbl, cbl]; intro hd'; have := defd_lt Ib.regs hd'; omega
+  have hkp : HoonMap.get gd.cond gb.re = Option.none := by rw [dcd, ccd]; exact Ib.cond_ge (Nat.le_refl _)
+  have hkq : HoonMap.get gd.cond gc.re = Option.none := by rw [dcd, ccd]; exact Ib.cond_ge (by omega)
+  obtain ⟨O1, O2, O3, O4, O5⟩ := oph_nok Id hpl hql hne (by omega) (by omega) hdp hdq hkp hkq he
+  obtain ⟨J, L⟩ := five_tail env sup hp hq ihp ihq O1 O3 O4 O5 hne h1 h2 h3 h4
+  refine ⟨J, fun r hl => ?_⟩
+  obtain ⟨hr, hg⟩ := L r hl
+  have h5 := O2 r hr hg
+  rw [hU] at h5
+  exact La r (Lb r h5)
+
+/-- `ArmsL` with the field `n2` filled. -/
+theorem armsL_n2 (env : CallEnv) :
+    ∀ sup p q, PlainN p → PlainN q → LR S Map env sup p → LR S Map env sup q →
+      LR S Map env sup (Nomm.n2 p q Option.none) :=
+  fun sup _ _ hp hq ihp ihq => liveRun_n2 env sup hp hq ihp ihq
+
 end Raw
 end SkaModel
 end Formalization

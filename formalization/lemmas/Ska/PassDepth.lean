@@ -69,6 +69,10 @@ theorem stkGood_sub {he : Sock → Sock → Bool} {th : Nat} {S S' : List Ident}
   | cons a _ ih => exact fun h => ih h.2.2
   | cons_cons a hs ih => exact fun h => ⟨fun hm => h.1 (hs.subset hm), pGuard_sub hs h.2.1, ih h.2.2⟩
 
+theorem stkGood_append {he : Sock → Sock → Bool} {th : Nat} {A T : List Ident}
+    (h : StkGood he th (A ++ T)) : StkGood he th T :=
+  stkGood_sub (List.sublist_append_right A T) h
+
 theorem stkGood_filter {he : Sock → Sock → Bool} {th : Nat} {S : List Ident} (p : Ident → Bool)
     (h : StkGood he th S) : StkGood he th (S.filter p) :=
   stkGood_sub (List.filter_sublist) h
@@ -98,6 +102,9 @@ theorem sfx_append {α : Type} {A T : List α} {p : Nat} (hp : p ≤ T.length) :
   have e : (A ++ T).length - p = A.length + (T.length - p) := by
     simp only [List.length_append]; omega
   rw [e, List.drop_length_add_append]
+
+theorem sfx_length {α : Type} {l : List α} {p : Nat} (hp : p ≤ l.length) : (sfx l p).length = p := by
+  unfold sfx; rw [List.length_drop]; omega
 
 theorem sfx_succ {α : Type} {l : List α} {p : Nat} (hp : p + 1 ≤ l.length) :
     ∃ x, sfx l (p + 1) = x :: sfx l p := by

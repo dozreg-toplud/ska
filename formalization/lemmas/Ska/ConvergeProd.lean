@@ -123,6 +123,64 @@ theorem mergeProd_rel {y p : Noun} {T : Sock} (moved : Bool) (new old : Anno)
 
 /-! ## The condition the Hoon reaches -/
 
+/-- **An entry as `+run` leaves it**: its nomm and code requirement are those
+of the last run of `fol-loop` on its identity with the final table, and its
+product (`prod`, `map`) is the merge (`pm` in `+run`) of the run's product
+with some earlier product `old`, by `+msg-anno` or `+double-int` as `moved`
+says.  Convergence would give `old` = the entry's own product, but the
+proofs need no fixed point: both merges keep the invariants of the run's
+product.  This matters, because the Hoon does not always reach the fixed
+point: a member of a component whose product changed in its last run is not
+run again when none of its callees changed since (`+dirty`), and then its
+product is `merge(out, old)` with an older `old`.  It also covers the entry
+after `+pop`, which turns a `%void` product into `|+~`: a run whose product
+is `%void` merges to `old` whatever `old` is.  It is weaker than
+`RunEntryP`, which asks that the stored product be the run's. -/
+def RunEntryM (tab : Tab) (e : Entry) : Prop :=
+  ∃ n out gen' moved old, folLoopTop tab n e.more e.fol = some (out, gen') ∧
+    e.d.nomm = out.nomm ∧ (∃ w, e.d.less = Ca.app (Ca.uni gen'.want w) e.more) ∧
+    (⟨e.d.prod, e.d.map⟩ : Anno) = mergeProd moved out.prod old
+
+/-- **The merges have no common fixed point**, which is why `RunEntryM` asks
+for none.  With the run's product `out = [&+[1 2] [2 3]]` and the old
+product `[&+[1 2] [2 0]]`, `+double-int` stores `D = [[& |]+[1 0] [2 0]]`,
+a change, so the entry joins `moved`; a further run with the same callees
+would store `+msg-anno` of `out` and `D`, which is `|+~`, another change.
+If no callee of the entry changed since it ran, `+dirty` does not run it
+again, and the graph is final with `D`, which is not `msg-anno(out, D)`. -/
+theorem merge_no_fixed_point :
+    doubleInt ⟨Sock.mk Cape.yes (C (A 1) (A 2)), C (A 2) (A 3)⟩
+      ⟨Sock.mk Cape.yes (C (A 1) (A 2)), C (A 2) (A 0)⟩ =
+      ⟨Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 1) (A 0)), C (A 2) (A 0)⟩ ∧
+    msgAnno ⟨Sock.mk Cape.yes (C (A 1) (A 2)), C (A 2) (A 3)⟩
+      ⟨Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 1) (A 0)), C (A 2) (A 0)⟩ = Anno.dunno := by
+  constructor
+  · rw [doubleInt_mk (by decide)]
+    simp only [So.hed, So.tel, Pi.hed, Pi.tel]
+    rw [doubleInt_self, doubleInt_mk (by decide)]
+    decide
+  · unfold msgAnno
+    simp
+
+theorem RunEntryM.run {tab : Tab} {e : Entry} (h : RunEntryM tab e) : RunEntry tab e :=
+  let ⟨n, out, gen', _, _, h1, h2, h3, _⟩ := h
+  ⟨n, out, gen', h1, h2, h3⟩
+
+theorem msgAnno_self (a : Anno) : msgAnno a a = a := by
+  unfold msgAnno; simp
+
+theorem mergeProd_self (moved : Bool) (a : Anno) : mergeProd moved a a = a := by
+  unfold mergeProd; split
+  · exact msgAnno_self a
+  · exact doubleInt_self a
+
+/-- `RunEntryP` is the special case where the stored product is the run's. -/
+theorem RunEntryP.toM {tab : Tab} {e : Entry} (h : RunEntryP tab e) : RunEntryM tab e := by
+  obtain ⟨n, out, gen', h1, h2, h3, hp, hm⟩ := h
+  refine ⟨n, out, gen', false, out.prod, h1, h2, h3, ?_⟩
+  have : (⟨e.d.prod, e.d.map⟩ : Anno) = out.prod := by rw [hp, hm]
+  rw [this, mergeProd_self]
+
 /-! ## The fuel induction -/
 
 /-- `ProdRel` for the runs of `+mink` with fuel `K`. -/
@@ -176,6 +234,59 @@ theorem rtabL_of_answers {tab : Tab} {G : Entry → Prop} (hL : LessRel G)
 theorem rtabP_of_answers {lib : Lib} {tab : Tab} {G : Entry → Prop} {K : Nat} (hP : ProdRelN lib G K)
     (hans : ∀ s f a, tab s f = some a → Answers G s f a) : RTabP lib tab K :=
   fun s f d h hs y gul p hy hm => answers_relN hP (hans s f d h) hs y gul p hy hm
+
+/-- **`ProdRelN K` for every fuel `K`**, by induction on `K`. -/
+theorem prodRelN_of_converged {lib : Lib} {tab : Tab} {G : Entry → Prop}
+    (hr : ∀ e, G e → RunEntryM tab e) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hwf : ∀ e, G e → WellFormed e.more) : ∀ K, ProdRelN lib G K := by
+  have hL : RTabL tab := rtabL_of_answers (lessRel_of_run fun e he => (hr e he).run) hans
+  intro K
+  induction K with
+  | zero => intro e _ y gul p _ hm; simp [minkF] at hm
+  | succ K ih =>
+    intro e he y gul p hy hm
+    obtain ⟨n, out, gen', moved, old, h, _, ⟨w, hl⟩, hpm⟩ := hr e he
+    rw [hl] at hy
+    have R := mergeProd_rel moved out.prod old
+      (folLoop_relProdN hL (rtabP_of_answers ih hans) (hwf e he) h (fits_app_uni (hwf e he) hy) hm)
+    rw [← hpm] at R
+    exact R
+
+/-- **`ProdRel` at convergence.**  Every entry is made by the last run of
+`fol-loop` on its identity with the final table and its product is the
+merge of the run's with an older one (`hr`), every answer of the table comes from the graph (`hans`), and
+every entry's subject sock is well formed (`hwf`). -/
+theorem prodRel_of_converged {lib : Lib} {tab : Tab} {G : Entry → Prop}
+    (hr : ∀ e, G e → RunEntryM tab e) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hwf : ∀ e, G e → WellFormed e.more) : ProdRel lib G := by
+  intro e he y gul p hy hm
+  obtain ⟨n, hm⟩ := hm
+  exact prodRelN_of_converged hr hans hwf n e he y gul p hy hm
+
+/-- **A converged call graph gives `CodeOK`**, with no assumption on
+products: every entry is made by the last run of `fol-loop` on its identity
+with the final table, with a product merged from the run's (`hr`, which holds
+the termination of the runs), every answer of the table comes from the graph
+(`hans`), the code table holds exactly the entries' nomms under their bells
+(`hc`, `hhas`), and every entry's subject sock is well formed (`hwf`). -/
+theorem codeOK_at_convergence {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {G : Entry → Prop}
+    (hr : ∀ e, G e → RunEntryM tab e) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hc : CodeIs code G) (hhas : CodeHas code G) (hwf : ∀ e, G e → WellFormed e.more) :
+    CodeOK lib code :=
+  codeOK_of_converged (fun e he => (hr e he).run) hans hc hhas hwf (prodRel_of_converged hr hans hwf)
+
+/-- **The analysis output of every entry of a converged graph agrees with
+`+mink` on every subject of its code requirement**, under the assumptions
+of `codeOK_at_convergence` only: convergence (`hr`, `hans`, `hc`, `hhas`),
+with the termination of the runs inside `hr`, and well-formed subject socks
+(`hwf`). -/
+theorem agree_at_convergence {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {G : Entry → Prop}
+    (hr : ∀ e, G e → RunEntryM tab e) (hans : ∀ s f a, tab s f = some a → Answers G s f a)
+    (hc : CodeIs code G) (hhas : CodeHas code G) (hwf : ∀ e, G e → WellFormed e.more)
+    {e : Entry} (he : G e) {x : Noun} (hx : Fits e.d.less x) (gul : Noun) (t : Trace) (r : Tone) :
+    Mink lib gul t x e.fol r ↔ ∃ m, nommF lib gul code m t x e.d.nomm = some r :=
+  converged_agree (fun e he => (hr e he).run) hans hc hhas hwf (prodRel_of_converged hr hans hwf)
+    he hx gul t r
 
 end SkaModel
 end Formalization

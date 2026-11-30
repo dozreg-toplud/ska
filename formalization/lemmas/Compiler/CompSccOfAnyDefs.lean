@@ -1,4 +1,4 @@
-import lemmas.Compiler.CompSccOfOne
+import lemmas.Compiler.CompSccOfOneGate
 
 /-!
 # The invariants of the gate with callees of any SCC: the definitions (README Gaps 19 (g))

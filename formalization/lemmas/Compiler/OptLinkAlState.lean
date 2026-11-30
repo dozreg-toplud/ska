@@ -75,6 +75,11 @@ def GenRelL (g : Opt.AGen (TreapMap mugF)) (loc : Opt.AInfo) (imml : Opt.AImms) 
     OldRel OLD g.old ∧ InfoStoreRel INFO g.info ∧ ImmsStoreRel IMMS g.imms ∧ JugRel REV g.rev ∧
     InfoMapRel LOC loc ∧ ImmsRel IMML imml
 
+theorem GenRelL.genRel {g : Opt.AGen (TreapMap mugF)} {loc : Opt.AInfo} {imml : Opt.AImms} {N : Noun}
+    (h : GenRelL g loc imml N) : GenRel g N := by
+  obtain ⟨OLD, INFO, IMMS, LOC, IMML, REV, e, h1, h2, h3, h4, -, -⟩ := h
+  exact ⟨OLD, INFO, IMMS, LOC, IMML, REV, e, h1, h2, h3, h4⟩
+
 theorem infoStoreRel_nil : InfoStoreRel (A 0) (fun _ => none) :=
   ⟨IsMap.nil, fun _ _ h => absurd h Get_atom, fun _ _ h => by cases h⟩
 

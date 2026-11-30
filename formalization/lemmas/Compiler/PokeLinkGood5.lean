@@ -149,6 +149,10 @@ def UnarySccsIs : Prop :=
 `+tarjan` returns one, `SccsLeafAt` of track Q). -/
 def TarjanExists : Prop := ∀ nc : FinMap Bell (VarEntry FinMap), ∃ L, TarjanSpec nc L
 
+/-- **`+ska-cole-update` keeps `ColeCoh`** (P, with `JetsOfGood`). -/
+def JetsOfCole (jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun) : Prop :=
+  ∀ hot j reg L L', ColeCoh j → ColeCoh (jetsOf hot j reg L L')
+
 variable {Ar Cls}
 
 /-- What `anaArmP` returns: the bake and the grown table. -/

@@ -406,6 +406,10 @@ theorem runMoved_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : Ge
   · rw [ins_of_has hm]
     split <;> split <;> rfl
 
+theorem ite_moved (c : Prop) [Decidable c] (st : SkaState FinMap R) (m : FinMap Ident Unit) :
+    (if c then { st with moved := m } else st) = { st with moved := if c then m else st.moved } := by
+  split <;> rfl
+
 /-- **The model's datum construction is the Hoon's, piece by piece.** -/
 theorem runEnd_eq (id : Ident) (data : FDatum FinMap) (out : FolOut) (gen : GenS FinMap R) :
     runEnd id data out gen = ((gen.low, gen.back, chgOf (runDn id data out gen) data.core),
@@ -490,6 +494,15 @@ theorem run_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f →
     simp only [runSt0, SkaState.toNoun, Stats.toNoun, Anno.toNoun] at h hgg hd hg
     simp (disch := ffar_disch) [nock_exec, hcf, hK, h, hgg, hd, runFolF, git_g.arm_at, git_g_arm,
       SkaState.toNoun, Stats.toNoun, Ana.runStep, runSt0, hg]
+
+/-- `run_stepW` for `nock`: the gate's battery with `fol-loop` given by `GoIs`. -/
+theorem run_step (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident) (index : Nat)
+    (st : SkaState FinMap R) (go : FolGoS FinMap R)
+    (hgo : GoIs regsNoun (runTrapRest regsNoun K id index st) go) :
+    nock (runSubj regsNoun K id index st) ska_run.battery
+      = (Ana.runStep go id index st).map (runNoun regsNoun) := by
+  rw [nock_eq_nockW]
+  exact run_stepW nock (fun _ _ _ => rfl) regsNoun K hK id index st go hgo
 
 /-- The layout facts of `FolLoopConv.lean` for the rest of the trap's
 subject that the battery of `+run` builds. -/

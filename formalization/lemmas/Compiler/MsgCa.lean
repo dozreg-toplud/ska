@@ -56,6 +56,9 @@ def msgCaBat : Noun := C (A 7) (C (C (A 0) (A 1)) msgCaBody)
 /-- The arm `+msg-ca` of `ana`: the gate with the sample `[| |]`. -/
 def msgCaArm : Noun := C (A 8) (C (C (A 1) (C (A 1) (A 1))) (C (C (A 1) msgCaBat) (C (A 0) (A 1))))
 
+/-- The body is the pill's: the noun at axis `12023` of `ana`. -/
+theorem msg_ca_body_at : slot? 12023 ana = some msgCaBody := by kernel_rfl
+
 /-- The arm is the pill's: arm `187` of `ana`, whose battery is at axis
 `3005` of `ana`. -/
 theorem msg_ca_arm_at : slot? 187 ana = some msgCaArm := by kernel_rfl

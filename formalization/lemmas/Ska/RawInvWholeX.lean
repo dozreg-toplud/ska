@@ -288,8 +288,41 @@ theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm �
     subst hy
     exact ns7 (dd8 _ d)
 
+/-- **`+optimize` keeps the whole-subject code of `FragX`.** -/
+theorem optimize_keeps_finishLUX (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat}
+    {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255) {c' s' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) nm = some c')
+    (ho : optimizeF fuel ⟨aliasM (Ana.pickR M), trimTraceHints, switchChains sfuel⟩ c' = some s') :
+    Opt.Keeps c' s' :=
+  optimize_keeps_optIn M (optIn_finishLUX hf hc h) ho
+
 /-! ## Two instances (`#guard exLU` of `RawInvCheckX.lean`: `finishLU`
 succeeds on both, through proxies, and its output passes `okOut`) -/
+
+/-- `[[6 [0 2] [0 3] [0 1]] [0 1]]`, a `%6` under a cons. -/
+theorem optIn_finishLUX_consSix {c' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) (Nomm.cons (Nomm.n6 (Nomm.n0 2) (Nomm.n0 3) (Nomm.n0 1)) (Nomm.n0 1)) = some c') :
+    OptIn c'.blocks :=
+  optIn_finishLUX fragX_consSix (by decide) h
+
+theorem optimize_keeps_consSixU (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat} {c' s' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) (Nomm.cons (Nomm.n6 (Nomm.n0 2) (Nomm.n0 3) (Nomm.n0 1)) (Nomm.n0 1)) = some c')
+    (ho : optimizeF fuel ⟨aliasM (Ana.pickR M), trimTraceHints, switchChains sfuel⟩ c' = some s') :
+    Opt.Keeps c' s' :=
+  optimize_keeps_finishLUX M fragX_consSix (by decide) h ho
+
+/-- `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`, a `%6` in a branch of a `%6`. -/
+theorem optIn_finishLUX_sixSix {c' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) (Nomm.n6 (Nomm.n0 2) (Nomm.n6 (Nomm.n0 6) (Nomm.n0 3) (Nomm.n0 1))
+      (Nomm.n1 (A 0))) = some c') : OptIn c'.blocks :=
+  optIn_finishLUX fragX_sixSix (by decide) h
+
+theorem optimize_keeps_sixSixU (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat} {c' s' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) (Nomm.n6 (Nomm.n0 2) (Nomm.n6 (Nomm.n0 6) (Nomm.n0 3) (Nomm.n0 1))
+      (Nomm.n1 (A 0))) = some c')
+    (ho : optimizeF fuel ⟨aliasM (Ana.pickR M), trimTraceHints, switchChains sfuel⟩ c' = some s') :
+    Opt.Keeps c' s' :=
+  optimize_keeps_finishLUX M fragX_sixSix (by decide) h ho
 
 end Raw
 end SkaModel

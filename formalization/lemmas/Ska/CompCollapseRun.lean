@@ -28,6 +28,73 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
+/-- **`+collapse-lazy-atom` when the sure need is `this d`**: it returns
+`(d, th.there)`, keeps every block outside the goal's entries (`th.there`
+included), and walks the entries with `CollP d` for the `cond` it ends
+with, which grew only by proxies for `d`. -/
+theorem collapseL_this {laz : Lazy S} {th : Jmp} {d : Nat} {g0 g2 : Gen Map} {a : Option (Nat × Nat)}
+    (h : collapseLazyAtomL ⟨laz, th⟩ g0 = some (a, g2))
+    (hs : laz.sure.ned = Need.this d) (hl : ∀ x ∈ HoonSet.toList laz.sure.lok, x = 1)
+    (d0 : g0.drop = false)
+    (hn : (th.there :: (entries laz).map Prod.fst).Nodup) :
+    th.args = [] ∧ a = some (d, th.there) ∧ WalkOKD (ProxyFor d) (CollP (S := S) (Map := Map) d) g0 g2 (entries laz) := by
+  unfold collapseLazyAtomL at h
+  dsimp only at h
+  by_cases ea : th.args ≠ []
+  · rw [if_pos ea] at h; cases h
+  rw [if_neg ea] at h
+  have ea' : th.args = [] := by simpa using ea
+  rcases laz with ⟨s, fk, bd⟩
+  simp only [sure_mk] at hs hl
+  have hne : noneEquivalentL (mk s fk bd) = false := by
+    simp [noneEquivalentL, hs]
+  rw [if_neg (by simp [hne])] at h
+  obtain ⟨nedS, g1, h1, h⟩ := bind_some h
+  have L := sureRequireLook_spec h1
+  have eS : nedS = Need.this d := (L.same hl).trans hs
+  subst eS
+  obtain ⟨k1, hk1⟩ := L.gen
+  have d1 : g1.drop = false := by rw [hk1]; exact d0
+  simp only [sure_mk, fork_mk, bond_mk, bind_apply, pure_apply, Option.bind_some, get_apply, d1,
+    Bool.false_eq_true, if_false] at h
+  obtain ⟨⟨u, gW⟩, hW, hP⟩ := Option.bind_eq_some_iff.mp h
+  simp only [Option.some.injEq, Prod.mk.injEq] at hP
+  obtain ⟨rfl, rfl⟩ := hP
+  refine ⟨ea', rfl, ?_⟩
+  -- the walk: nothing at `th.there`, then the forks and the bonds
+  unfold walkLazy at hW
+  obtain ⟨u1, gA, hA, hr⟩ := bind_some hW
+  obtain ⟨k2, hk2, hgA⟩ := collapseGate_self hl hA
+  have W0 : WalkOKD (ProxyFor d) (CollP (S := S) (Map := Map) d) g0 gA [] := by
+    have := WalkOKD.of_re (P := CollP (S := S) (Map := Map) d) (r := d) g0 k2 (Nat.le_trans L.le hk2)
+    rw [hgA, hk1]; exact this
+  have dA : gA.drop = false := by rw [hgA]; exact d1
+  have ct : ∀ a b c : Gen Map, ProxyFor d a b → ProxyFor d b c → ProxyFor d a c := fun _ _ _ x y => ProxyFor.trans x y
+  have cb : ∀ a b : Gen Map, ProxyFor d a b → ∀ k, k < a.re → HoonMap.get b.cond k = HoonMap.get a.cond k :=
+    fun _ _ x _ hk => ProxyFor.get_lt x hk
+  have hn' := (List.nodup_cons.mp hn).2
+  simp only [entries, List.map_append] at hn' ⊢
+  split at hr
+  · rename_i hfb
+    simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
+    obtain ⟨rfl, rfl⟩ := hfb
+    have h' : some ((), _) = some ((), gW) := hr
+    cases h'
+    simpa [bondEntries, forkEntries] using W0
+  · obtain ⟨u2, gB, h2, h3⟩ := bind_some hr
+    have WF := walkForks_okD (ProxyFor.refl d) ct cb (collP_mono d) (collapseGate_ok d th.there) fk _ gB h2 dA
+      (List.nodup_append.mp hn').2.1
+    have WB := walkBonds_okD (ProxyFor.refl d) ct cb (collP_mono d) (collapseGate_ok d th.there) bd gB gW h3
+      (WF.drop.trans dA) (List.nodup_append.mp hn').1
+    have W := (W0.trans ct cb (collP_mono d) WF (fun x hx => absurd hx List.not_mem_nil)).trans ct cb
+      (collP_mono d) WB (by
+        intro x hx hm
+        simp only [List.nil_append] at hx
+        exact nodup_disj hn' x hm hx)
+    exact W.congr fun e => by
+      simp only [List.nil_append, List.mem_append]
+      exact Or.comm
+
 section Run
 variable [HoonMapKeys Map]
 
@@ -102,6 +169,10 @@ structure CollRunU (lib : Lib) (nm : Nomm) (laz : Lazy S) (th : Jmp) (d : Nat) (
     GoalSem lib O c gul st (KeepI (CGoal.next laz.sure th) g0 ned) regs t nex.th
       (CGoal.next (⟨Need.this d, HoonSet.empty⟩ : Sure S) th) (pureEval nm s)
   dlt : d < g1.re
+
+theorem fitsS_this_one {d : Nat} {lok : S} (hl : ∀ x ∈ HoonSet.toList lok, x = 1) (n : Noun) :
+    FitsS (⟨Need.this d, lok⟩ : Sure S) n :=
+  ⟨trivial, fun x hx => by rw [hl x hx]; simp⟩
 
 /-- **`[4 p]` for a goal `%next laz th` with entries, for every shape of the
 goal's sure need.**  `p` is any nomm whose runs for a fork-free goal meet
@@ -366,6 +437,122 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     · exact hfit R v hR
     · exact absurd (hf v) (hnf v)
 
+/-- **`[7 [4 p] q]` for `%done` from `gen0` meets `RunOKU`**, for every `q`
+in `FragX`.  When every atom fits the sure need of `q`'s result, `q`'s
+relaxed `sem` is taken at the widened input need `pair ned (this d)` holding
+`[s0 v]`, with `d` the register the increment writes, which `InR` admits
+since `d` is in the sure need of `q`'s result or allocated after `q`'s run,
+and the lazy blocks of `q` are filled by the ops of the walk unproxied by
+the final `cond` (`collP_fillSem`).  When no atom fits it, the code crashes
+and so does `q` on the atom (`nec`). -/
+theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map) lib p)
+    (sp : OKNR (S := S) (Map := Map) lib p) (kp : KeepX S Map p) (ap : AboveX S Map p)
+    (hq : FragX (S := S) q) (hcount : sixCount (Nomm.n7 (Nomm.n4 p) q) ≤ 255) {region : List Nat}
+    {g2 : Gen Map} {nex : NextL S}
+    (h : runL (Nomm.n7 (Nomm.n4 p) q) (CGoalL.done : CGoalL S) region (gen0 : Gen Map) = some (nex, g2)) :
+    RunOKU (Map := Map) lib (Nomm.n7 (Nomm.n4 p) q) CGoal.done gen0 g2 nex := by
+  have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
+  have p7 : ∀ s, pureEval (Nomm.n7 (Nomm.n4 p) q) s = (pureEval (Nomm.n4 p) s).bind (pureEval q) := fun _ => rfl
+  rw [runL_n7] at h
+  obtain ⟨nx, g1, h1, h2⟩ := bind_some h
+  have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 (by simp [gen0]) rfl upBelow_gen0 h1
+  have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 (by simp [gen0]) rfl
+    upBelow_gen0 clear_gen0 h1)
+  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl trivial hc.2 h1
+  have cq : ∀ k, HoonMap.get g1.cond k = Option.none := fun k => by rw [Rq.cnd]; exact gen0_cond_none k
+  obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
+  have qlo := Rq.lo
+  have qhi := Rq.hi
+  obtain ⟨d, CR⟩ := collRun_n4 lib hp sp kp ap h2 hc.1 (by omega) (q3.trans rfl) (Rq.grow.up upBelow_gen0)
+    (clear_gen0.growU Rq.grow) Rq.lo Rq.hi (fun x hx => (Rq.regs x hx).2) (fun x _ => cq x)
+    (fun k hk => by simp [cq k] at hk)
+    (List.nodup_cons.mpr ⟨fun hm => by
+      obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
+      have := (Rq.labs e he).2.1; omega, Rq.nodup⟩)
+    (fun e he => by obtain ⟨a, b, th, hb⟩ := Rq.labs e he; exact ⟨by omega, [], _, hb⟩)
+    (fun e he x hx => ((Rq.eregs e he).2 x hx).2)
+  have Cre := CR.re
+  have Cbo := CR.bo
+  refine ⟨⟨by omega, by omega, CR.drop.trans q3, fun o ho => (CR.keep o (by omega) (fun hm => ?_)).trans (q4 o ho)⟩,
+    Rq.grow.trans CR.grow, (condFresh_of_eq q1 Rq.cnd).trans CR.pfor.1, CR.lo, CR.hi, Or.inl CR.ent,
+    fun r hr => ⟨by have := (CR.regs r hr).1; omega, (CR.regs r hr).2⟩, CR.dist,
+    fun e he => ⟨(CR.eregs e he).1, fun r hr => ⟨by have := ((CR.eregs e he).2 r hr).1; omega,
+      ((CR.eregs e he).2 r hr).2⟩⟩,
+    fun e he => ⟨by have := (CR.labs e he).1; omega, (CR.labs e he).2⟩, CR.nodup,
+    by have := CR.size; simp only [sixCount] at this ⊢; omega,
+    fun s hs' => by rw [p7, CR.nec s hs']; rfl, CR.ncond, CR.econd, ?_⟩
+  · obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
+    have := (Rq.labs e he).1; omega
+  intro c ned σ O st t gul s0 s ag hned regs hh hn
+  have agC : AgreeU lib O c gul st t g2.cond ned g1 g2 nex.laz s0 s :=
+    ⟨fun o l u hnl => ag.1 o (by omega) u hnl, ag.2⟩
+  have Sp := CR.sem g2.cond (fun _ _ => rfl) c ned σ O st t gul s0 s agC (fun r hr => Or.inl (hned r hr)) regs hh hn
+  have u1 : ∀ x, x < g1.re → unproxy g2.cond x = id x := fun x hx =>
+    unproxy_none (by rw [ProxyFor.get_lt CR.pfor hx]; exact cq x)
+  show GoalSem lib O c gul st _ regs t nex.th CGoal.done (pureEval (Nomm.n7 (Nomm.n4 p) q) s)
+  cases ev : pureEval (Nomm.n4 p) s with
+  | none =>
+    rw [ev] at Sp
+    have e7 : pureEval (Nomm.n7 (Nomm.n4 p) q) s = none := by rw [p7, ev]; rfl
+    rw [e7]; exact goalSem_none _ Sp
+  | some v =>
+    rw [ev] at Sp
+    have e7 : pureEval (Nomm.n7 (Nomm.n4 p) q) s = pureEval q v := by rw [p7, ev]; rfl
+    rw [e7]
+    obtain ⟨m, rfl⟩ : ∃ m, v = A m := by
+      rw [pureEval_n4] at ev
+      cases ep : pureEval p s with
+      | none => rw [ep] at ev; cases ev
+      | some x =>
+        rw [ep] at ev
+        cases x with
+        | atom n => simp [incF] at ev; exact ⟨n + 1, ev.symm⟩
+        | cell _ _ => simp [incF] at ev
+    by_cases fit : FitsS nx.laz.sure (A m)
+    · have hfa : ∀ v, FitsS nx.laz.sure (A v) := CR.dich.elim id (fun hn' => absurd fit (hn' m))
+      have SpT := CR.semT hfa g2.cond (fun _ _ => rfl) c ned σ O st t gul s0 s agC
+        (fun r hr => Or.inl (hned r hr)) regs hh hn
+      rw [ev] at SpT
+      obtain ⟨R, hR, kR, eR⟩ := SpT.1 ⟨trivial, looks_empty _⟩
+      have hR' : SkaModel.read d R = some (A m) := hR
+      have agQ : AgreeP lib O c gul st t (Need.pair ned (Need.this d)) gen0 g1 nx.laz (C s0 (A m)) (A m) := by
+        refine ⟨fun o l u hnl => ?_, fun e he => ?_⟩
+        · have hn2 : o ∉ (entries nex.laz).map Prod.fst := fun hm => by
+            obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
+          rw [ag.1 o l (by omega) hn2, CR.keep o u hnl]
+          cases hg : HoonMap.get g1.blocks o with
+          | none => rfl
+          | some b => simp only [Option.map_some, unproxyBlob, renBlob_congr u1 (Bq o b l u hg), renBlob_id]
+        · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
+          obtain ⟨F, hF, hP⟩ := CR.front e he
+          have hb2 := hF [] (Termin.hop th) hb
+          rw [List.append_nil] at hb2
+          have hn2 : e.1 ∉ (entries nex.laz).map Prod.fst := fun hm => by
+            obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
+          refine ⟨F.map (renPole (unproxy g2.cond)), th, hb, ?_, ?_⟩
+          · rw [ag.1 e.1 l (by omega) hn2, hb2]
+            have hj := (Bq e.1 _ l (by omega) hb).2.2
+            simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_congr u1 hj, renJmp_id]
+          · exact collP_fillSem hP CR.dkey
+              (fun x hx => by rw [ProxyFor.get_lt CR.pfor ((Rq.eregs e he).2 x hx).2]; exact cq x)
+              (fun k hk => rfl) lib O c gul st t ned g1.re s0 m
+      have inQ : ∀ r, NMem (Need.pair ned (Need.this d)) r → InR (CGoal.done : CGoal S) gen0 g1 nx.laz.sure.ned r := by
+        intro r hr
+        rcases hr with hr | hr
+        · exact Or.inl (by have := hned r hr; omega)
+        · have hr' : r = d := hr
+          rw [hr']
+          rcases CR.dreg with e | e
+          · exact Or.inr (Or.inr e)
+          · exact Or.inl e
+      have hnR : HoldsN (Need.pair ned (Need.this d)) R (C s0 (A m)) :=
+        ⟨HoldsN.agree ned (fun r hr => kR r (Or.inr hr)) hn, hR'⟩
+      have Sq' := Sq c _ σ O st t gul _ _ agQ inQ R (CR.dhold hfa R m hR') hnR
+      exact eR.trans Sq'
+    · have cr := Sp.2 fit
+      rw [Rq.nec (A m) fit]
+      exact goalSem_crash _ cr
+
 /-- **`[0 axe]` meets `AboveX`** for `axe` at least `2`: for a goal `%next`
 it emits no block. -/
 theorem aboveX_n0 {axe : Nat} (ha : 2 ≤ axe) : AboveX S Map (Nomm.n0 axe) := by
@@ -375,6 +562,64 @@ theorem aboveX_n0 {axe : Nat} (ha : 2 ≤ axe) : AboveX S Map (Nomm.n0 axe) := b
   simp only [Prod.mk.injEq] at e
   obtain ⟨-, rfl⟩ := e
   omega
+
+/-- **`[1 k]` meets `AboveX`**: `+mede` emits one block, `[imm k a]` with a
+hop to the goal's jump, which has no arguments. -/
+theorem aboveX_n1 {k : Noun} : AboveX S Map (Nomm.n1 k) := by
+  intro a th region g g' nex h _ ea _ _ d0 _ _ _ _ o b l u hb
+  have e1 : (runL (Nomm.n1 k) (CGoalL.next (ofSure (lazyReg a : Sure S)) th) region : CM Map (NextL S)) = (do
+      let o ← medeL th k (ofSure (lazyReg a : Sure S))
+      pure ⟨ofSure Sure.bunt, jmp0 o⟩) := by
+    conv => lhs; unfold runL
+  rw [e1] at h
+  obtain ⟨o', g1, h1, h2⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+  obtain ⟨-, rfl⟩ := h2
+  unfold medeL at h1
+  obtain ⟨o1, gE, hE, h1⟩ := bind_some h1
+  rw [emit_apply] at hE
+  simp only [Option.some.injEq, Prod.mk.injEq] at hE
+  obtain ⟨rfl, rfl⟩ := hE
+  have dE : (g.emitted ⟨[], [], Termin.hop th⟩).drop = false := d0
+  simp only [bind_apply, get_apply, Option.bind_some, dE, Bool.false_eq_true, if_false] at h1
+  obtain ⟨⟨u1, gW⟩, hW, h3⟩ := Option.bind_eq_some_iff.mp h1
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h3
+  obtain ⟨-, rfl⟩ := h3
+  unfold walkLazy at hW
+  obtain ⟨u2, gA, hA, hr⟩ := bind_some hW
+  have hr' : some ((), gA) = some (u1, gW) := hr
+  simp only [Option.some.injEq, Prod.mk.injEq] at hr'
+  obtain ⟨-, rfl⟩ := hr'
+  obtain ⟨ned, gB, hB, hC⟩ := bind_some hA
+  have L := sureRequireLook_spec hB
+  have en : ned = Need.this a := L.same (fun x hx => absurd hx (HoonSet.mem_empty x))
+  subst en
+  obtain ⟨kk, hkk⟩ := L.gen
+  have dB : gB.drop = false := by rw [hkk]; exact d0
+  have hC' : addOps g.bo [Pole.imm k a] gB = some (u2, gA) := by unfold medeLoop at hC; exact hC
+  obtain ⟨b0, hb0, rfl⟩ := addOps_spec hC' dB
+  have hb0' : b0 = ⟨[], [], Termin.hop th⟩ := by
+    rw [hkk] at hb0
+    have := emitted_get g ⟨[], [], Termin.hop th⟩ d0
+    rw [this] at hb0
+    exact (Option.some.inj hb0).symm
+  subst hb0'
+  have hbo : gB.bo = g.bo + 1 := by rw [hkk]; rfl
+  have eo : o = g.bo := by
+    have u' : o < gB.bo := u
+    omega
+  subst eo
+  simp only [HoonMap.get_put, if_true, Option.some.injEq] at hb
+  subst hb
+  refine ⟨fun x hx => absurd hx (List.not_mem_nil), ?_, ?_⟩
+  · intro q hq x hx
+    simp only [List.cons_append, List.nil_append, List.mem_cons, List.mem_nil_iff, or_false] at hq
+    subst hq
+    simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
+    omega
+  · intro x hx
+    rw [ea] at hx
+    exact absurd hx (List.not_mem_nil)
 
 /-- **`[4 p]` meets `AboveX` when `p` does**: the collapse of the goal
 `this a` emits no block (every atom fits `this a`), the increment block
@@ -453,6 +698,22 @@ theorem aboveX_n4 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
     · simp only [FinIn, JmpIn, jmp0]; intro y hy; simp at hy
   · exact (Ap o b (by omega) u hb).mono fun y hy => by omega
 
+/-- **The final pass meets the contract on `[7 [4 p] q]`**, with `p` and `q`
+in `FragX`, `p` meeting `AboveX` (every `[0 axe]` with `2 ≤ axe` does,
+`aboveX_n0`), at most 255 `%6`, when nothing is baked and the bell's cape has
+no `[| |]`.  The first theorem of the top whose runs make proxies. -/
+theorem finishLF_bellContract74U {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
+    {bl : Bell} {p q : Nomm} (hp : (Nomm.n7 (Nomm.n4 p) q).pure = true)
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol (Nomm.n7 (Nomm.n4 p) q))
+    (hfp : FragX (S := S) p) (ap : AboveX S Map p) (hfq : FragX (S := S) q)
+    (hcount : sixCount (Nomm.n7 (Nomm.n4 p) q) ≤ 255)
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n7 (Nomm.n4 p) q) ord cape bake = some c') (N : Needs) :
+    BellContract lib N bl false c' :=
+  finishLF_bellContractU hok hp hA (fun h1 => runOKU_seven4 lib (runX_ok lib hfp).2.1 (runX_semR lib hfp).2.1
+    (runX_keeps hfp) ap hfq hcount h1) hbl hn hbake h N
+
 /-- The target `[7 [4 [0 3]] [6 [5 [0 1] [1 6]] [0 1] [1 5]]]` meets every
 hypothesis of `finishLF_bellContract74U` on the formula: `[0 3]` and the
 `%6` are in `FragX`, `[0 3]` meets `AboveX`, one `%6`. -/
@@ -464,6 +725,21 @@ example : FragX (S := S) (Nomm.n0 3) ∧ AboveX S Map (Nomm.n0 3) ∧
     FragX.six (FragX.five (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)) (FragX.frag fun _ => trivial)
       (FragX.frag fun _ => trivial),
     by decide⟩
+
+/-- **The target `[7 [4 [0 3]] [6 [5 [0 1] [1 6]] [0 1] [1 5]]]` meets the
+contract** with no hypothesis beyond the usual ones (the code table, the
+annotation, nothing baked, a cape with no `[| |]`). -/
+theorem finishLF_bellContract_target {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
+    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol
+      (Nomm.n7 (Nomm.n4 (Nomm.n0 3)) (Nomm.n6 (Nomm.n5 (Nomm.n0 1) (Nomm.n1 (A 6))) (Nomm.n0 1) (Nomm.n1 (A 5)))))
+    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
+    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
+    (h : finishLF (S := S) (Nomm.n7 (Nomm.n4 (Nomm.n0 3))
+      (Nomm.n6 (Nomm.n5 (Nomm.n0 1) (Nomm.n1 (A 6))) (Nomm.n0 1) (Nomm.n1 (A 5)))) ord cape bake = some c')
+    (N : Needs) : BellContract lib N bl false c' :=
+  finishLF_bellContract74U hok rfl hA (FragX.frag fun _ => trivial) (aboveX_n0 (by decide))
+    (FragX.six (FragX.five (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial)) (FragX.frag fun _ => trivial)
+      (FragX.frag fun _ => trivial)) (by decide) hbl hn hbake h N
 
 /-- A second covered formula, `[7 [4 [4 [0 6]]] [6 [0 1] [0 1] [1 0]]]`: its
 `p` is a chain of two `%4` over `[0 6]` (`aboveX_n4`). -/

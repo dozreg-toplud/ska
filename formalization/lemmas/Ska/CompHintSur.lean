@@ -617,6 +617,20 @@ theorem surSeven_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop
       · exact e.2, Rq.ncond x hx⟩) h2'
   exact runOKGBT_sevenG (minkC7_seven lib P b c) Rq hne Rp (fun r hr => hr.elim)
 
+/-- **The contract at the top of `[7 p q]` with `p` in `SurGBT Ap`**, traces
+included. -/
+theorem finishLUCH_contractSurSeven (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {b c : Noun}
+    {p q : Nomm} {Ap : Sure S → Prop} (Hp : SurGBT (S := S) (Map := Map) snd lib N env P Ap b p)
+    (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q)
+    (hq : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nx : NextL S},
+      runLCH (S := S) (Map := Map) env snd true sup q CGoalL.done region g0 = some (nx, g1) →
+      entries nx.laz = [] ∧ Ap nx.laz.sure)
+    {cc : Straight Map} (hc : finishLUCH (S := S) env snd (Nomm.n7 p q) = some cc) :
+    cc.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s (n3 (A 7) b c) [s] cc ∧
+      ContractBwd lib N s (n3 (A 7) b c) [s] cc :=
+  finishLUCH_contractGBT lib N
+    (fun hr => surSeven_done lib Hp Hq hq (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
+
 end Seq
 
 end Comp

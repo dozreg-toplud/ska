@@ -33,6 +33,11 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
+/-- **The jump of a run is a block the run made**, under every lazy goal. -/
+def JNewL (env : CallEnv) (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    runLC (Map := Map) env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → g0.bo ≤ nex.th.there
+
 /-- **The jump of a run is a block the run made**, under every flat lazy goal
 with clean entries from a state as `LOKS.run` asks (`JNewL` with the
 premises of `LOKS.run`; what the cons reads of a hinted tail). -/
@@ -47,6 +52,10 @@ def JNewLS (env : CallEnv) (nm : Nomm) : Prop :=
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
     Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
     runLC (Map := Map) env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → g0.bo ≤ nex.th.there
+
+theorem JNewL.toS {env : CallEnv} {nm : Nomm} (h : JNewL (S := S) (Map := Map) env nm) :
+    JNewLS (S := S) (Map := Map) env nm :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hr => h hr
 
 theorem lokS_cons_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
     (hfh : ∃ x y, fh = C x y)
@@ -543,6 +552,17 @@ theorem lokS_consS (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
   obtain ⟨rfl, rfl⟩ := hcp
   exact clean_copyLazyL h8 cp cq'
 
+
+/-- **The cons whose parts may call meets `LOKS`**, with `JNewL` of a hinted
+tail (`lokS_consS`). -/
+theorem lokS_cons (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
+    (hfh : ∃ x y, fh = C x y)
+    (Kp : (p.pure = true ∧ MinkEq lib P fh p) ∨ hinted env.cod p = some true)
+    (Kq : (q.pure = true ∧ MinkEq lib P ft q) ∨ hinted env.cod q = some true)
+    (Jq : hinted env.cod q = some true → JNewL (S := S) (Map := Map) env q)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fh p) (Sq : LOKS (S := S) (Map := Map) false lib N env P ft q) :
+    LOKS (S := S) (Map := Map) false lib N env P (C fh ft) (Nomm.cons p q) :=
+  lokS_consS lib env hfh Kp Kq (fun hq => JNewL.toS (Jq hq)) Sp Sq
 
 /-- **The jump of the cons is a block it made** (`lokS_cons_run`), under
 every flat lazy goal from a state as `LOKS.run` asks. -/

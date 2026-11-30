@@ -143,7 +143,126 @@ def CompOne (env envb : CallEnv) (cape : Cape) (DATA : Noun) (nm : Nomm) (fuel :
     (fun n => bakeNeed n (Sock.mk cape DATA)) = some st ∧
   env.need b = some st.need ∧ env.sure b = sccSur p.1 cape
 
+/-- **The agreement facts from the final cache**: an entry of `nary.cache`
+and of `sure.cache` at a rest `y` persists along `Ext` to the final rest
+`z`, where `AgreeE env` makes it `env`'s.  So an `env` that agrees with the
+final cache agrees with the entries every miss put. -/
+theorem compOne_of_final {env : CallEnv} {y z : GenRest} (he : Ext y z) (hA : AgreeE env z) {b : Bell}
+    {NR SU st sur : Noun} (hNR : slot? 2 y.cache = some NR) (hSU : slot? 31 y.cache = some SU)
+    (hn : getF mugF b.toNoun NR = some (C (A 0) st)) (hs : getF mugF b.toNoun SU = some (C (A 0) sur)) :
+    (∃ nb, env.need b = some nb ∧ slot? 2 st = some nb.toNoun) ∧ sur = (env.sure b).toNoun := by
+  obtain ⟨-, -, h2, h31⟩ := he
+  obtain ⟨N', hN', hsN⟩ := h2 NR hNR
+  obtain ⟨S', hS', hsS⟩ := h31 SU hSU
+  obtain ⟨-, NRz, MOz, SCz, INLz, SUz, hc, -, -, hag, hsa⟩ := hA
+  have e2 : N' = NRz := by rw [hc] at hN'; simpa [cacheN, nock_exec] using hN'.symm
+  have e31 : S' = SUz := by rw [hc] at hS'; simpa [cacheN, nock_exec] using hS'.symm
+  subst e2 e31
+  exact ⟨(hag b st (hsN _ _ hn)).1, (hsa b sur (hsS _ _ hs)).1⟩
+
 /-! ## `CalleeCompiled` on one bell -/
+
+/-- **`CalleeCompiled` for a one-bell callee** `b = [[cape DATA] FOL]` with no
+self call, whose code entry holds the nomm `nm` in `SixOk` (no direct call),
+at every rest with `AgreeE` and `RInl SC0 inl` where `sccs` holds `[b ~ ~]`
+for `b` and `inl` gives `nm`.  Track A's hypotheses of the callee's run:
+`NoAx0`, `FixRet` (the loop of `+inter2-collapse` stops within `fuel`) and
+`BakeRunO` (the residual of `+bake-need` is a run); the agreement facts
+`CompOne`.  The context: `K` at `7`, `long-ska` `[CODE JETS CALLS]` at `26`
+(so `calls` at `107`), `jets-hot` at `54`. -/
+theorem calleeCompiled_one {ctx CODE JETS CALLS JH SC0 : Noun} (h7 : slot? 7 ctx = some compK)
+    (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
+    (h107 : slot? 107 ctx = some CALLS) (env envb : CallEnv) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat)
+    (p : NextL CSet × Gen (TreapMap mugF)) (st : Straight (TreapMap mugF)) (inl : Noun → Option Nomm)
+    (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL))))
+    (hinl : inl (C (C cape.toNoun DATA) FOL) = some nm)
+    (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
+    (hcode : ∃ V, getF mugF (C (C cape.toNoun DATA) FOL) CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun)
+    (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hfix : FixRet envb nm cape fuel)
+    (hbake : BakeRunO envb nm (fun nex => scOrd fuel nex cape) cape DATA)
+    (hone : CompOne env envb cape DATA nm fuel p st ⟨Sock.mk cape DATA, FOL⟩) :
+    CalleeCompiled env (RInl SC0 inl) ctx ⟨Sock.mk cape DATA, FOL⟩ st.need := by
+  intro x NR MO SC RS hA hR hcx h0
+  obtain ⟨xc, xs, xf⟩ := x
+  simp only at hcx h0 ⊢
+  subst hcx
+  obtain ⟨hns, NR1, MO1, SC1, INL, SU, hc1, hnr, hsu, hag, hsa⟩ := hA
+  obtain ⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩ := hR
+  simp only [cacheN, Noun.cell.injEq] at hc1
+  obtain ⟨e1, e2, e3, e4⟩ := hc1
+  subst NR1 MO1 SC1 RS
+  simp only [cacheN, Noun.cell.injEq] at hc2
+  obtain ⟨e5, e6, e7, e8, e9⟩ := hc2
+  subst NR2 MO2 INL2 SU2 SC
+  have hBb : (⟨Sock.mk cape DATA, FOL⟩ : Bell).toNoun = (C (C cape.toNoun DATA) FOL) := rfl
+  -- `b` is absent from `sure.cache` too
+  have hsu0 : getF mugF (C (C cape.toNoun DATA) FOL) SU = some (A 0) := by
+    rcases getF_cases (k := (C (C cape.toNoun DATA) FOL)) hsu with h | ⟨v, hv⟩
+    · exact h
+    · obtain ⟨-, u, hu⟩ := hsa ⟨Sock.mk cape DATA, FOL⟩ v hv
+      exact absurd (hu.symm.trans h0) (by simp)
+  -- `+inlined`
+  obtain ⟨INL', hiok, hil', hin'⟩ : ∃ INL', InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL' ∧ IsMap mugF INL' ∧
+      ∀ k nm', inl k = some nm' → getF mugF k INL' = some (A 0) ∨ getF mugF k INL' = some (C (A 0) nm'.toNoun) := by
+    rcases hin (C (C cape.toNoun DATA) FOL) nm hinl with hi0 | hi1
+    · obtain ⟨INL', hp, hmo, -⟩ := putF_spec mugF INL (C (C cape.toNoun DATA) FOL) nm.toNoun hil
+      refine ⟨INL', Or.inr ⟨hi0, hcode, hp⟩, hmo, fun k nm' hk => ?_⟩
+      by_cases e : k = (C (C cape.toNoun DATA) FOL)
+      · subst e
+        rw [hinl] at hk
+        cases hk
+        exact Or.inr (getF_put_self hil hp).2
+      · rw [getF_put_other hil hp e]
+        exact hin k nm' hk
+    · exact ⟨INL, Or.inl ⟨hi1, rfl⟩, hil, hin⟩
+  -- track A's chain
+  obtain ⟨hrun, hfin, hneed, hsure⟩ := hone
+  have hcsi := csi_gate_scc_one_f_six_B (fun _ => True) tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NR MO SC0 INL SU
+    h0 hnr hsu hcalls nm INL' hiok envb hn hax (fun nex => scOrd fuel nex cape)
+    (scAt_of_scRet envb nm cape fuel (scRet_of_fixRet envb hn hax cape fuel hfix)) (fun _ _ _ => trivial) hbake
+  obtain ⟨NRU, hpn, hmn, -⟩ := putF_spec mugF NR (C (C cape.toNoun DATA) FOL) st.toNoun hnr
+  obtain ⟨SUU, hps, hms, -⟩ := putF_spec mugF SU (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun hsu
+  rw [hrun] at hcsi
+  simp only [Option.bind_some, hfin, hpn, hps, Option.map_some] at hcsi
+  have hst : slot? 2 st.toNoun = some st.need.toNoun := by simp [Straight.toNoun, nock_exec]
+  have hmiss := cccMiss_hit_one h7 hl hj h107 ⟨Sock.mk cape DATA, FOL⟩ st.need (RS := C INL SU) (SO := xs) (SS := xf)
+    hsc hcsi hst
+  refine ⟨cacheN NRU MO SC0 INL' SUU, hmiss, ext_one hnr hsu h0 hsu0 hpn hps, ?_, ?_, ?_⟩
+  · -- `AgreeE` at the new cache
+    refine ⟨fun o => hns o, NRU, MO, SC0, INL', SUU, rfl, hmn, hms, fun b' u hu => ?_, fun b' v hv => ?_⟩
+    · rcases getF_put_cases hnr hpn hu with ⟨e, rfl⟩ | ⟨-, hu'⟩
+      · have eb : b' = ⟨Sock.mk cape DATA, FOL⟩ := by
+          obtain ⟨l, f⟩ := b'
+          cases l <;> simp [Bell.toNoun, Sock.toNoun] at e
+          · obtain ⟨⟨h1, h2⟩, h3⟩ := e
+            subst h2 h3
+            have := congrArg Cape.ofNoun? h1
+            simp [Cape.ofNoun?_toNoun] at this
+            subst this
+            rfl
+        subst eb
+        exact ⟨⟨st.need, hneed, hst⟩, _, (getF_put_self hsu hps).2⟩
+      · obtain ⟨h1, v, hv⟩ := hag b' u hu'
+        exact ⟨h1, v, mapSub_put hsu hsu0 hps _ _ hv⟩
+    · rcases getF_put_cases hsu hps hv with ⟨e, rfl⟩ | ⟨-, hv'⟩
+      · have eb : b' = ⟨Sock.mk cape DATA, FOL⟩ := by
+          obtain ⟨l, f⟩ := b'
+          cases l <;> simp [Bell.toNoun, Sock.toNoun] at e
+          · obtain ⟨⟨h1, h2⟩, h3⟩ := e
+            subst h2 h3
+            have := congrArg Cape.ofNoun? h1
+            simp [Cape.ofNoun?_toNoun] at this
+            subst this
+            rfl
+        subst eb
+        exact ⟨by rw [hsure], _, (getF_put_self hnr hpn).2⟩
+      · obtain ⟨h1, u, hu⟩ := hsa b' v hv'
+        exact ⟨h1, u, mapSub_put hnr h0 hpn _ _ hu⟩
+  · exact ⟨NRU, MO, INL', SUU, rfl, hil', hin'⟩
+  · refine ⟨NRU, st.toNoun, ?_, ?_⟩
+    · show slot? 2 (cacheN NRU MO SC0 INL' SUU) = some NRU
+      simp [cacheN, nock_exec]
+    · exact (getF_put_self hnr hpn).2
 
 end Compiler
 end Formalization

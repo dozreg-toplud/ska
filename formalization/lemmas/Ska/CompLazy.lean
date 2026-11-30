@@ -58,6 +58,8 @@ def ofSure (s : Sure S) : Lazy S := mk s [] []
 /-- No fork and no bond. -/
 def forkFree (l : Lazy S) : Prop := l.fork = [] ∧ l.bond = []
 
+theorem forkFree_ofSure (s : Sure S) : forkFree (ofSure s) := ⟨rfl, rfl⟩
+
 theorem eq_ofSure {l : Lazy S} (h : forkFree l) : l = ofSure l.sure := by
   cases l with
   | mk s f b => simp only [forkFree, fork_mk, bond_mk] at h; simp [ofSure, h]

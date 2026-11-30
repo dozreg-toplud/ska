@@ -1021,6 +1021,11 @@ theorem trim_keeps (c : Straight Map) {topo : List Nat} {rev : Map (List Nat)} {
   have h0 : (HoonMap.get c.blocks 0).isSome := ht.2.2.1 0 (List.mem_of_mem_head? ht.2.1)
   exact trim_keeps_of c TB (trimWalk_safe TB ht hrev hu) h0 (trimRun_get c.blocks uns (trimOpened c.blocks))
 
+/-- **The preservation statement of `+trim-trace-hints` under `TrimBr`
+holds.** -/
+theorem trimKeepsBr : TrimKeepsBr (Map := Map) :=
+  fun c _ _ _ ht TB h => trim_keeps c ht (fun _ _ _ ho hb hj => revCfg_mem ho hb hj) TB h
+
 end
 
 end Opt

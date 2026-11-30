@@ -245,6 +245,19 @@ theorem sockHas_axisIn {s : Sock} {a : Nat} (h : sockHas s a = true) : AxisIn (F
 
 /-! ## What the analysis knows at a direct call -/
 
+/-- **The analysis's fact at a direct call** (`rgood_op2`, the branch that
+makes the call direct): the formula part `c` (result `out`, nomm `q`) has a
+product sock `&` with the formula, and `W` covers its provenance (the
+analysis put `distribute & src.prod.f` in `want`).  Then, if `q` passes
+`+safe-fol-fol`, `c` returns on every noun the run reaches: the conjunct
+`AnnotS.direct` adds to `Annot.direct`. -/
+theorem rgood_direct_ret {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape}
+    {c : Noun} {sub : Anno} {out : FolOut} {fa fb : Noun} (Gf : RGood lib code bus W c sub out)
+    (hfp : out.prod.sock = Sock.mk Cape.yes (C fa fb))
+    (hWf : ∀ q, (distribute Cape.yes out.prod.src).Has q → W.Has q) :
+    safeFolFol out.nomm = true → ∀ x gul, RSub bus W sub x → ∃ g, Mink lib gul [] x c (Tone.zero g) :=
+  fun hq x gul hx => ⟨_, Gf.sff hq _ hfp hWf x gul hx⟩
+
 /-! ## The finding: `CodeOK` does not give `CodeOKS` -/
 
 /-- `[0 0 1 0]`, whose axis `7` is `[1 0]`. -/
@@ -388,6 +401,15 @@ theorem invBS_false (M : Type → Type → Type) [Treap M] (lib : Lib) : ¬ Glue
   have := h (witLong (M := M)) (witLong_invB lib)
   rw [witLong_real] at this
   exact witCode_not_codeOKS lib this
+
+/-- **The leaf, restated truthfully** (not proved): an invariant `I` of the
+states the pokes reach (`Step`, for the real compiler a `skaPokeB` poke on
+the hypotheses of `skaPokeB_sound`), inside `InvB`, true of the empty state,
+kept by every step, and giving `CodeOKS`.  The first open case is `keep`:
+the copy of the analysis's `Annot` proofs with `AnnotS` (README Gaps 27). -/
+def InvBSR (M : Type → Type → Type) [Treap M] (lib : Lib) (Step : LongB M → LongB M → Prop) : Prop :=
+  ∃ I : LongB M → Prop, (∀ L, I L → InvB lib L) ∧ I ⟨Treap.empty, Treap.empty, Treap.empty⟩ ∧
+    (∀ L L', I L → Step L L' → I L') ∧ ∀ L, I L → Glue.CodeOKS lib (realOf L.code)
 
 /-- `inlAnnot` on the states of the invariant, from `InlPill` and `InvBSR`. -/
 theorem inlAnnot_of_inv {lib : Lib} {Map : Type → Type} [HoonMap Map] {J H : Type}

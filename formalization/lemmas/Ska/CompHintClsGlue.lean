@@ -70,6 +70,26 @@ bell's subjects. -/
 def HintClsB (snd : Nomm → NeedOrd → Bool) (lib : Lib) : MonoClass := fun env N bl nm =>
   (Comp.hcV snd bl.fol nm).top = true ∧ Comp.HintTab env N nm ∧ Comp.FitH lib (SkaModel.Fits bl.less) bl.fol nm
 
+/-- **The hinted analogue of the class of `inFragM`**: the unhinted classes
+of the glue (`MonoCalls`) on hint-free nomms, or the class of hinted nomms. -/
+def InFragH (S : Type) [Comp.HoonSet S] (snd : Nomm → NeedOrd → Bool) (lib : Lib) : MonoClass :=
+  orM (noHintM (MonoCalls S lib)) (HintClsB snd lib)
+
+theorem inFragH_iff {snd : Nomm → NeedOrd → Bool} {lib : Lib} {env : Comp.CallEnv} {N : Needs} {bl : Bell}
+    {nm : Nomm} :
+    InFragH S snd lib env N bl nm ↔
+      (MonoCalls S lib env N bl nm ∧ nm.noHint = true) ∨
+        ((Comp.hcV snd bl.fol nm).top = true ∧ Comp.HintTab env N nm ∧
+          Comp.FitH lib (SkaModel.Fits bl.less) bl.fol nm) :=
+  Iff.rfl
+
+/-- **Membership from the Bool check**: a nomm the check `hcV` takes at the
+bell's formula is in `InFragH`, under the two named hypotheses. -/
+theorem inFragH_of_hcV {snd : Nomm → NeedOrd → Bool} {lib : Lib} {env : Comp.CallEnv} {N : Needs} {bl : Bell}
+    {nm : Nomm} (hm : (Comp.hcV snd bl.fol nm).top = true) (ht : Comp.HintTab env N nm)
+    (hfit : Comp.FitH lib (SkaModel.Fits bl.less) bl.fol nm) : InFragH S snd lib env N bl nm :=
+  Or.inr ⟨hm, ht, hfit⟩
+
 /-- **The conclusion of `hintCls_contract`** (`CompHintClsSound.lean`) as a
 predicate: every member of the check, under `HintTab` and `FitH` at `P`, has
 both halves of the contract at the top on the subjects of `P`. -/
@@ -92,9 +112,23 @@ theorem rawMonoH_hintCls {lib : Lib} {snd : Nomm → NeedOrd → Bool} (H : Hint
   subst hargs
   exact C.2 x hx
 
+/-- **The raw whole-subject contract at `finishLUCH` on `InFragH`**: the
+unhinted classes through `rawMonoD_calls`, the hinted one through
+`rawMonoH_hintCls`. -/
+theorem rawMonoH_inFragH [Opt.MapKeys Map] {lib : Lib} {snd : Nomm → NeedOrd → Bool} (H : HintContract S Map lib snd) :
+    RawMonoH S Map lib snd (InFragH S snd lib) :=
+  rawMonoH_or (rawMonoH_of_D snd (rawMonoD_calls lib)) (rawMonoH_hintCls H)
+
 /-- **`HintContract` holds** (`hintCls_contract`). -/
 theorem hintContract_holds (lib : Lib) (snd : Nomm → NeedOrd → Bool) : HintContract S Map lib snd :=
   fun env N P _ _ _ hm ht hfit hc => Comp.hintCls_contract lib env snd N P hm ht hfit hc
+
+/-- **The hinted class at the glue's form**, unconditionally: `RawMonoH` of
+`InFragH` (the unhinted `MonoCalls` with `noHint`, or `hcV`'s `top` with
+`HintTab` and `FitH` at the bell's own subjects). -/
+theorem rawMonoH_inFragH' [Opt.MapKeys Map] (lib : Lib) (snd : Nomm → NeedOrd → Bool) :
+    RawMonoH S Map lib snd (InFragH S snd lib) :=
+  rawMonoH_inFragH (hintContract_holds lib snd)
 
 end Glue
 end SkaModel

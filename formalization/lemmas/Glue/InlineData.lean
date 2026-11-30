@@ -126,7 +126,153 @@ def i28 : Noun × Noun :=
   ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
    (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))))) (A 0)))))))
 
+def c0 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (A 0)))))),
+   true, false)
+
+def c1 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1))))))) (C (A 9) (C (A 4) (C (A 0) (A 1))))))),
+   (C (A 7) (C (C (C (A 1) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1))))))) (C (A 0) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (A 0)))))))))),
+   true, false)
+
+def c2 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))))),
+   (C (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0))))))),
+   true, false)
+
+def c3 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))),
+   (C (A 7) (C (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 0) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (A 0)))))))))),
+   true, false)
+
+def c4 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))),
+   (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 7) (C (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0)))))))) (C (A 1) (A 0))))),
+   false, false)
+
+def c5 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))),
+   (C (C (A 7) (C (C (A 0) (A 1)) (C (A 4) (C (A 0) (A 1))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1))))))))))))))))))))))))))))))))))))))))))),
+   true, false)
+
+def c6 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))),
+   (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 7) (C (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (A 0)))))))) (C (A 1) (A 1))))),
+   false, false)
+
+def c7 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))))),
+   (C (C (A 7) (C (C (A 0) (A 1)) (C (A 4) (C (A 0) (A 1))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1))))))))))))))))))))))))))))))))))))))))))))))))))))),
+   true, false)
+
+def c8 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 11) (C (C (A 1869440365) (C (A 1) (A 0))) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (C (A 0) (A 0))))))),
+   true, false)
+
+def c9 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (A 0))) (C (A 9) (C (A 2) (C (A 0) (A 1))))),
+   (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (A 0))) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))))),
+   true, false)
+
+def c10 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))),
+   (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 7) (C (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (A 0)))))))) (C (A 0) (A 3))))),
+   true, true)
+
+def c11 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 6) (C (C (A 3) (C (A 0) (A 1))) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))))) (C (A 0) (A 1))))))),
+   (C (A 6) (C (C (A 3) (C (A 0) (A 1))) (C (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))) (C (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))) (A 0)))))) (C (A 0) (A 1)))))),
+   true, false)
+
+def c12 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 8) (C (C (A 1) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1))))))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 8) (C (C (A 1) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1))))))) (C (A 9) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1))))))) (C (A 9) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))),
+   true, false)
+
+def c13 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 0) (A 3)))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))) (A 0)))))),
+   true, false)
+
+def c14 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1))))))))) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))),
+   (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1))))))))) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (A 0))))))))))),
+   true, true)
+
+def c15 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))),
+   true, false)
+
+def c16 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))) (C (A 0) (C (C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))) (A 0)))))),
+   true, false)
+
+def c17 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))),
+   (C (A 7) (C (C (A 0) (A 1)) (C (A 4) (C (A 0) (A 1))))),
+   true, false)
+
+def c18 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (C (A 0) (A 0)) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 9) (C (A 4) (C (A 0) (A 1))))),
+   (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 4) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 1)))))) (A 0))) (C (A 6) (C (C (A 3) (C (A 0) (A 3))) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 3) (C (A 0) (A 7))) (C (A 0) (A 1)))))) (C (A 1) (A 0)))))) (A 0)))))))),
+   true, false)
+
+def c19 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))),
+   true, false)
+
+def c20 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))),
+   (C (A 7) (C (C (C (A 1) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (A 0))) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))))))),
+   true, false)
+
+def c21 : Noun × Noun × Bool × Bool :=
+  ((C (C (C (A 0) (A 1)) (C (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (A 0))) (C (A 2) (C (C (A 0) (A 3)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))),
+   (C (A 7) (C (C (A 0) (A 3)) (C (A 4) (C (A 0) (A 1))))),
+   true, false)
+
+def c22 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 5) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))),
+   (C (A 5) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 0) (A 1)) (C (A 4) (C (A 0) (A 1))))))),
+   true, false)
+
+def c23 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 11) (C (A 1953460339) (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))) (A 0)))))),
+   true, false)
+
+def c24 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 5) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 5) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (A 5) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1))))))))) (A 0)))))),
+   true, false)
+
+def c25 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))),
+   (C (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))) (A 0)))))) (C (A 0) (A 1))),
+   true, false)
+
+def c26 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 4) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))))))),
+   (C (A 4) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))) (C (A 0) (C (C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (A 1)))) (A 0))))))),
+   true, false)
+
+def c27 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))),
+   (C (A 7) (C (C (C (A 1) (A 0)) (C (A 0) (A 1))) (C (A 7) (C (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (C (A 0) (A 1))) (C (A 7) (C (C (A 0) (A 1)) (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (C (A 0) (C (C (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1))))))))) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 30)) (C (A 4) (C (A 0) (A 6))))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))) (A 0)))))))))))),
+   true, false)
+
+def c28 : Noun × Noun × Bool × Bool :=
+  ((C (C (A 1) (A 0)) (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1))))))))))))))))))))))))))))))))))))))))))))))))))))))))),
+   (C (A 2) (C (C (A 0) (A 1)) (C (C (A 1) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))))) (C (A 0) (C (C (C (A 1) (A 0)) (C (C (A 2) (C (C (A 0) (A 1)) (C (A 1) (C (A 4) (C (A 0) (A 1)))))) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 4) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))))) (A 0)))))),
+   true, false)
+
 def inl : List (Noun × Noun) := [i0, i1, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12, i13, i14, i15, i16, i17, i18, i19, i20, i21, i22, i23, i24, i25, i26, i27, i28]
+def cod : List (Noun × Noun × Bool × Bool) := [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c24, c25, c26, c27, c28]
 
 end InlineData
 end SkaModel

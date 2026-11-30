@@ -161,6 +161,24 @@ theorem sub_gate (c : Noun) (hc : DecIn c) : ∀ (b a : Nat), b ≤ a →
     congr 2
     omega
 
+/-- `(sub a b)` crashes when `a < b`. -/
+theorem sub_gate_lt (c : Noun) (hc : DecIn c) : ∀ (a b : Nat), a < b →
+    nock (C sub.battery (C (C (A a) (A b)) c)) sub.battery = none := by
+  intro a
+  induction a with
+  | zero =>
+    intro b h
+    have h1 : ¬ (0 = b) := by omega
+    nock_open sub.battery
+    simp only [nock_exec, Noun.atom.injEq, h1, ↓reduceIte, hc, dec_arm, dec_gate_zero]
+  | succ a ih =>
+    intro b h
+    have h1 : ¬ (0 = b) := by omega
+    nock_open sub.battery
+    simp only [nock_exec, Noun.atom.injEq, h1, ↓reduceIte, hc, dec_arm,
+      dec_gate c (a + 1) (by omega), dec_gate c b (by omega), Nat.add_sub_cancel,
+      ih (b - 1) (by omega)]
+
 /-! ## `+mul` -/
 
 theorem mul_loop (c : Noun) (hc : AddIn c) (b : Nat) : ∀ (a k : Nat),
@@ -317,6 +335,12 @@ theorem dvr_gate (c : Noun) (hc : LthIn c ∧ SubIn c) (a b : Nat) (hb : 0 < b) 
   nock_open dvr.battery
   simp only [nock_exec, Noun.atom.injEq, h1, ↓reduceIte, dvr_loop c hc b hb a 0, Nat.zero_add]
 
+/-- `(dvr a 0)` crashes. -/
+theorem dvr_gate_zero (c : Noun) (a : Nat) :
+    nock (C dvr.battery (C (C (A a) (A 0)) c)) dvr.battery = none := by
+  nock_open dvr.battery
+  simp only [nock_exec, ↓reduceIte]
+
 /-- Slamming the `+div` gate on `a` and a positive `b`. -/
 theorem div_gate (c : Noun) (hc : DvrIn c) (a b : Nat) (hb : 0 < b) :
     nock (C div.battery (C (C (A a) (A b)) c)) div.battery = some (A (a / b)) := by
@@ -328,6 +352,18 @@ theorem mod_gate (c : Noun) (hc : DvrIn c) (a b : Nat) (hb : 0 < b) :
     nock (C mod.battery (C (C (A a) (A b)) c)) mod.battery = some (A (a % b)) := by
   nock_open mod.battery
   simp only [nock_exec, hc, dvr_arm, dvr_gate c hc.2 a b hb]
+
+/-- `(div a 0)` crashes. -/
+theorem div_gate_zero (c : Noun) (hc : DvrIn c) (a : Nat) :
+    nock (C div.battery (C (C (A a) (A 0)) c)) div.battery = none := by
+  nock_open div.battery
+  simp only [nock_exec, hc, dvr_arm, dvr_gate_zero]
+
+/-- `(mod a 0)` crashes. -/
+theorem mod_gate_zero (c : Noun) (hc : DvrIn c) (a : Nat) :
+    nock (C mod.battery (C (C (A a) (A 0)) c)) mod.battery = none := by
+  nock_open mod.battery
+  simp only [nock_exec, hc, dvr_arm, dvr_gate_zero]
 
 end Hoon
 end Formalization

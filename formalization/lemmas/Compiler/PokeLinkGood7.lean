@@ -238,6 +238,17 @@ theorem good7_full_step (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf r
   rw [← hj] at hb hp
   exact ⟨h6, hb, hp⟩
 
+/-- **`PGood7` at the state `+compiled-mono` runs on.** -/
+theorem good7_mid (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
+    (hK : SkaKeeps Ar) (hO : SccOfKeeps Ar) (hSI : SccOfIsK Ar) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
+    (hJS : JetsOfSets jetsOf)
+    (st : PSt) (s f : Noun) (hg : PGood7 Cls st) (r : Bell × LongB FinMap × Noun × Noun)
+    (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r)
+    (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs = some q) :
+    PGood7 Cls { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } := by
+  obtain ⟨hb, hp⟩ := sets_poke hA hJS st s f hg r e1
+  exact ⟨good6_mid hA hK hO hSI hTE hJC st s f hg.good6 r e1 q e3, hb, hp⟩
+
 end Keep
 
 /-! ## The top over `PGood7` -/
@@ -351,6 +362,13 @@ theorem pokeModel_fullReachG7 (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Nou
 
 /-! ## The leaves on `PGood7` states, the tail where the regs are maps -/
 
+/-- **The analysis keeps the regs' maps** (analysis owner; `+register-fast`
+writes `root`, `core`, `batt`, `arms` with `put:by` and `put:ju`; checked
+`%rmap` at the 16 `%full` pokes of `jetsmodel.hoon`). -/
+def AnaRegsMaps (env : Env Noun) : Prop :=
+  ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
+    RegsMaps reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2
+
 /-- The leaves of `spRest` at a state, the jets leaf asked only where the
 regs the analysis returns are maps. -/
 def SpLeavesAt7 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
@@ -388,6 +406,51 @@ theorem regsMaps_start {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg 
   simp only [Noun.cell.injEq] at hx
   obtain ⟨rfl, rfl, rfl, rfl, -⟩ := hx
   exact ⟨_, _, _, _, A 0, rfl, h1, h2, h3, h4⟩
+
+/-- **`SpRestGood7` at `flagsOf` from the leaves.** -/
+theorem spRestGood7_of_leaves (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (Cls : Straight (TreapMap mugF) → Prop) (env : Env Noun)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
+    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf) (hF : FuelOK env regOf fuel)
+    (hreg : ∀ r1 r2 r3 r4 jRest, regOf (C r1 (C r2 (C r3 (C r4 jRest)))) = C r1 (C r2 (C r3 (C r4 (A 0)))))
+    (hRM : AnaRegsMaps env)
+    (hL : SpLeavesGood7 Cls env jet fold frozen bf jetsOf newOf) : SpRestGood7 flagsOf Ar Cls env :=
+  fun st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk =>
+    spRestAt_of_leaves Ar Cls env hA hF hreg st hg.good6 s f₁ f₂ r1 r2 r3 r4 jRest key hj
+      fun n gr r hcg hsp =>
+        ⟨(hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).1,
+          (hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).2
+            (hRM _ _ _ _ r (regsMaps_start hg.good6 hj) hsp)⟩
+
+/-- **`pokeModel` on `%full` at every reachable core, over `PGood7`, at the
+model's jets** (`jetsOfP`, `newOfP`), the fuel `anaFuel env regOfP`, the
+regs `regOfP`, the flags `flagsOf`.  `JetsOfGood`, `JetsOfCole6`,
+`JetsOfSets` of `jetsOfP` proved.  Left, with owners: `SpLeavesGood7` (P:
+`BakeLinkAt`, and `TailEndAt` at `PGood7` states where the regs are maps),
+`AnaRegsMaps` (the analysis keeps the regs' maps: analysis owner), the gate
+at `PGood6` states (K), `UnaryKeeps OptTotal` (D), `UnaryCacheKeeps`,
+`UnarySccsIs` (K / Q), `OtherKeeps7` (P: `%dire`, `%jets`, `%fast`), the
+four `env` equations. -/
+theorem pokeModel_fullReachP10 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
+    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
+    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    {bf : BEnv FinMap → Nat}
+    (hA : Ar.skaPoke = anaArmP env jet fold frozen (anaFuel env regOfP) bf regOfP jetsOfP newOfP)
+    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
+    (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hL : SpLeavesGood7 OptTotal env jet fold frozen bf jetsOfP newOfP) (hRM : AnaRegsMaps env)
+    (hG : ∀ st b sc, PGood6 OptTotal st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm)
+      (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt flagsOf st b sc NM CA V COLE SC0 env inl n ht D)
+    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
+    (hX : OtherKeeps7 flagsOf OptTotal) :
+    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 :=
+  pokeModel_fullReachG7 flagsOf Ar env hhe hth hsoft hrf lib hA hJA hOA hSA hUA
+    (spRestGood7_of_leaves Ar OptTotal env hA (fuelOK_anaFuel env regOfP) regOfP_shape hRM hL) hG
+    jetsOfGood_P jetsOfCole6_P jetsOfSets_P hU hCK hUS hX
 
 end Compiler
 end Formalization

@@ -171,6 +171,26 @@ def envOf (mem out : List Ent) : CallEnv :=
     (fun k => ((look mem k).map (·.need)).getD NeedOrd.none)
     (fun k => ((look mem k).map (·.sure)).getD NeedOrd.none)
 
+/-- `memDoneM` over `LS`, `FM`, with `sureOfS`, returning the run and `ned-final` too. -/
+def memDoneLS (env : CallEnv) (nm : Nomm) (cape : Cape) (data : Noun) (fuel : Nat) :
+    Option (NextL LS × NeedOrd × Need × Out NeedOrd) :=
+  (runLC (S := LS) (Map := FM) env Option.none nm CGoalL.done [] gen0).bind fun (nex, g1) =>
+    if nex.th.args ≠ [] then Option.none else
+    (shapeCol fuel nex.laz cape).bind fun ord =>
+      (needOrdAllocRegs ord g1).bind fun (nedF, _) =>
+        (sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape).map fun sur =>
+          (nex, ord, nedF, ⟨needToOrd (bakeNeed nedF (Sock.mk cape data)).1, sur⟩)
+
+/-- The least register of a need (`ned-final` is allocated from it). -/
+def minReg : Need → Option Nat
+  | Need.none => none
+  | Need.this r => some r
+  | Need.pair p q => match minReg p, minReg q with
+    | some a, some b => some (min a b) | some a, none => some a | none, b => b
+  | Need.both r p q => match minReg p, minReg q with
+    | some a, some b => some (min r (min a b)) | some a, none => some (min r a) | none, some b => some (min r b)
+    | none, none => some r
+
 structure Dec where
   cape : Cape
   data : Noun
@@ -204,6 +224,46 @@ def decode (r : DoneRec) : Option Dec :=
     some ⟨capeOf c, d, nm, laz, ord, nedF, nn, sur, mem, out, prev, np⟩
   | _, _ => none
 
+/-- The decoders invert the nouns of the nomm and of `laz` (so the checks read the dumps). -/
+def decOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d => d.nm.toNoun == nounOfStr r.nomm &&
+      d.ord.toNoun == nounOfStr r.ord && d.nedF.toNoun == nounOfStr r.nedf
+
+/-- **The chain after the run**, from the dumped `laz` and `ned-final`. -/
+def postOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    shapeCol 64 d.laz d.cape == some d.ord &&
+    ((minReg d.nedF).map fun r0 =>
+      ((needOrdAllocRegs (Map := FM) d.ord ⟨r0, 1, 0, false, HoonMap.empty, HoonMap.empty, HoonMap.empty⟩).map
+        (·.1)) == some d.nedF).getD (d.ord == NeedOrd.none) &&
+    needToOrd d.nedF == d.ord &&
+    needToOrd (bakeNeed d.nedF (Sock.mk d.cape d.data)).1 == d.nn &&
+    sureOfS (needToOrd d.laz.sure.ned) d.laz.sure.lok d.cape == some d.sur &&
+    (match d.prev with
+      | none => d.np == d.nn
+      | some p => msgOrd d.nn p d.cape == d.np)
+
+/-- **The whole `%done` compile**: `runLC` with `envView` gives the dumped `laz` and `o`, and
+the chain the dumped `ord`, `ned-final`, `need-new` and `sur`. -/
+def runOk (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d =>
+    match memDoneLS (envOf d.mem d.out) d.nm d.cape d.data 64 with
+    | none => false
+    | some (nex, ord, nedF, o) =>
+      lazyN nex.laz == lazyN d.laz && nex.th.there == r.o && ord == d.ord && nedF == d.nedF &&
+        o.nn == d.nn && o.sur == d.sur
+
+/-- What the run of the model gives on a compile (for the report of a difference). -/
+def runOut (r : DoneRec) : Option (Noun × Nat × NeedOrd × NeedOrd) :=
+  (decode r).bind fun d => (memDoneLS (envOf d.mem d.out) d.nm d.cape d.data 64).map fun (nex, ord, _, o) =>
+    (lazyN nex.laz, nex.th.there, ord, o.nn)
+
 /-! ## The checks
 
 65 `%done` compiles: 37 of lone bells (the loop is skipped or the SCC is one bell), 28 of
@@ -211,5 +271,29 @@ members of SCCs of two to four bells; 41 find an entry `prev` (every compile aft
 and on none of them is `need-pessimized` other than `need-new` (so `finish` always gets `~`
 here: the `+coerce-soft` branch is not taken by the corpus); 6 make a soft call (`soft.gen` not
 empty after the run: `%swap` twice, `%fld` three times, `%rot3` once). -/
+
+#guard recs.length = 65
+#guard recs.all decOk
+-- The chain after the run, on every compile.
+#guard recs.all postOk
+-- On an entry, `need-pessimized` is `need-new` on every `%done` compile.
+#guard recs.all fun r => match decode r with | some d => d.np == d.nn | none => false
+-- The whole `memDoneM` (`runLC` with `envView`, then the chain), on the 59 compiles with no soft call.
+#guard (recs.filter (·.nosoft)).length = 59
+#guard (recs.filter (·.nosoft)).all runOk
+-- Of them, 28 are members of SCCs of two bells or more, each with an entry.
+#guard ((recs.filter (·.nosoft)).filter fun r => r.mem.length > 1 &&
+    match decode r with | some d => d.prev.isSome | none => false).length = 28
+-- The 6 soft compiles: with `sof` true at every call the model returns nothing (the soft call is
+-- not modelled), and with `sof` false it differs from the compiler.
+#guard (recs.filter (! ·.nosoft)).all fun r => (decode r).any fun d =>
+    let e := envOf d.mem d.out
+    (memDoneLS { e with sof := fun _ _ _ _ _ => true } d.nm d.cape d.data 64).isNone && !runOk r
+-- The views matter: with every member read as `this` (need and sure), the 28 members' runs differ.
+#guard ((recs.filter fun r => r.nosoft && r.mem.length > 1).filter fun r => (decode r).any fun d =>
+    let mem := d.mem.map fun e => { e with need := NeedOrd.this, sure := NeedOrd.this }
+    match memDoneLS (envOf mem d.out) d.nm d.cape d.data 64 with
+    | none => true
+    | some (nex, _, _, o) => !(lazyN nex.laz == lazyN d.laz && o.nn == d.nn && o.sur == d.sur)).length = 28
 
 end Formalization.SkaModel.SccLoop.RealCheck

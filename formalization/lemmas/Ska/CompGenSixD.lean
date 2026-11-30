@@ -131,6 +131,11 @@ theorem WrapL.cases {y : Nat} {x l : Lazy S} (h : WrapL y x l) :
       · exact Or.inr (Or.inl h)
       · exact Or.inr (Or.inr h)
 
+theorem WrapL.mem_self {y : Nat} {x l : Lazy S} (h : WrapL y x l) : (y, x) ∈ (y, l) :: entries l := by
+  rcases h with h | h <;> subst l
+  · exact List.mem_cons_self
+  · rw [entries_wrap]; exact List.mem_cons_of_mem _ List.mem_cons_self
+
 theorem WrapL.atL_ne {y : Nat} {x l : Lazy S} (h : WrapL y x l) {o : Nat} (ho : y ≠ o) :
     atL ((y, l) :: entries l) o = atL (entries x) o := by
   rcases h with h | h <;> subst l
@@ -172,6 +177,10 @@ abbrev SixDG (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : No
     1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
     runLC env sup nm (CGoalL.done : CGoalL S) region g0 = some (nex, g1) →
     RunOKGD lib N P f (CGoal.done : CGoal S) g0 g1 nex ∧ (entries nex.laz).length ≤ k
+
+theorem SixD.toG {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} {k : Nat}
+    (H : SixD (S := S) (Map := Map) lib N env P f nm k) : SixDG (S := S) (Map := Map) lib N env P f nm k :=
+  fun b0 d0 hu hcl hcb hr => ⟨(H b0 d0 hu hcl hcb hr).1.toGD, (H b0 d0 hu hcl hcb hr).2⟩
 
 theorem WrapL.mem_of {y : Nat} {x l : Lazy S} (h : WrapL y x l) {e : Nat × Lazy S} (he : e ∈ entries x) :
     e ∈ (y, l) :: entries l := by
@@ -666,6 +675,34 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
 
 /-! ## The example's `q` and the contract -/
 
+/-- **The `q` of the example** `[7 [[0 2] [0 3]] [6 [2 [0 3] [0 2]] [0 2] [0 2]]]`:
+a `%6` with a calling test and the branches `[0 2]` meets `SixDG` (its
+result's labels repeat). -/
+theorem sixDG_callTest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) :
+    SixDG (S := S) (Map := Map) lib N env P (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2))
+      (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2)) (0 + 0 + 0 + 4) :=
+  six_doneGD lib env (sixTest_pickD lib env P sixTest_ind)
+    (SixD.toG (sixD_of_callTreeA lib env (CallTreeA.n0 2) (NoEntF.pure rfl rfl) P))
+    (SixD.toG (sixD_of_callTreeA lib env (CallTreeA.n0 2) (NoEntF.pure rfl rfl) P)) (by decide)
+
+/-- **The contract from `SixDG`** (through `finishLUC_contractGD`). -/
+theorem finishLUC_contractSixDG (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    {k : Nat} (H : SixDG (S := S) (Map := Map) lib N env P f nm k) {c : Straight Map}
+    (hc : finishLUC (S := S) env nm = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
+  finishLUC_contractGD lib N (fun hr => (H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) hc
+
+
+/-- **The contract of the example's `q` alone**, `[6 [2 [0 3] [0 2]] [0 2] [0 2]]`,
+through the new relation (`RunOKGD` of the real result, labels repeated). -/
+theorem sixCallTest22_contractG (lib : Lib) (env : CallEnv) {c : Straight Map}
+    (hc : finishLUC (S := S) (Map := Map) env
+      (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2)) = some c)
+    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
+      ContractFwd lib N s (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2)) [s] c ∧
+      ContractBwd lib N s (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2)) [s] c :=
+  have H := finishLUC_contractSixDG lib env (sixDG_callTest (S := S) (Map := Map) lib N env (fun _ => True)) hc
+  ⟨H.1, fun s => H.2 s trivial⟩
 
 end Comp
 end SkaModel

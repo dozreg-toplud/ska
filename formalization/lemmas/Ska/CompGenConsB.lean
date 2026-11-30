@@ -116,6 +116,10 @@ theorem CopyOKL.nil (g : Gen Map) : CopyOKL (S := S) g g [] [] [] :=
 theorem CopyOKL.drop {g g' : Gen Map} {fs ss rs : List (Nat × Lazy S)} (h : CopyOKL g g' fs ss rs) :
     g'.drop = g.drop := let ⟨_, P, _⟩ := h; P.drop
 
+theorem CopyOKL.blk {g g' : Gen Map} {fs ss rs : List (Nat × Lazy S)} (h : CopyOKL g g' fs ss rs) {k : Nat}
+    {B : List Pole} {fin : Termin} (hb : HoonMap.get g.blocks k = some ⟨[], B, fin⟩) :
+    ∃ B', HoonMap.get g'.blocks k = some ⟨[], B', fin⟩ := let ⟨P, PP, _⟩ := h; ⟨_, PP.blk hb⟩
+
 theorem CopyOKL.trans {g g1 g2 : Gen Map} {fs1 ss1 rs1 fs2 ss2 rs2 : List (Nat × Lazy S)}
     (a : CopyOKL g g1 fs1 ss1 rs1) (b : CopyOKL g1 g2 fs2 ss2 rs2) :
     CopyOKL g g2 (fs1 ++ fs2) (ss1 ++ ss2) (rs1 ++ rs2) := by

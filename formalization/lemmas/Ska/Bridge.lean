@@ -633,6 +633,8 @@ theorem folLoop_goOK {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     exact bridge_step env hP hL (hres n (Nat.lt_succ_self n))
       (folLoop_goOK env memoF hP hL n (fun k hk => hres k (Nat.lt_succ_of_lt hk))) hi hs h
 
+theorem genInit_at (index : Nat) (st : SkaState M R) : (genInit index st).at 0 = Gen.init := rfl
+
 /-- **The run of `+run` on `id` is a run with answers in `P`.** -/
 theorem run_folTopR {Inv : GenS M R → Prop} (env : Env R) (memoF : Memo M)
     (hP : ∀ tab, TabIn P tab → TabWF tab) (hL : LocalStable Inv) {n index : Nat}

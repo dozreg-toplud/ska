@@ -109,6 +109,13 @@ theorem read_store_other {r r' : Nat} (h : r' ≠ r) (v : Noun) (regs : Map (Opt
     read r' (store r v regs) = read r' regs := by
   simp [read, store, HoonMap.get_put, h]
 
+theorem read_poison_self (p : Nat) (regs : Map (Option Noun)) : read p (poison p regs) = none := by
+  simp [read, poison, HoonMap.get_put]
+
+theorem read_poison_other {r p : Nat} (h : r ≠ p) (regs : Map (Option Noun)) :
+    read r (poison p regs) = read r regs := by
+  simp [read, poison, HoonMap.get_put, h]
+
 /-- A move of a value is a store of it. -/
 theorem move_of_read {s d : Nat} {regs : Map (Option Noun)} {v : Noun} (h : read s regs = some v) :
     move s d regs = some (store d v regs) := by
@@ -126,6 +133,11 @@ theorem read_move {s d : Nat} {regs regs' : Map (Option Noun)} (h : move s d reg
     by_cases hr : r = d
     · subst hr; simp [read, HoonMap.get_put, e]
     · simp [read, HoonMap.get_put, hr]
+
+/-- A move crashes only on a register that is not there. -/
+theorem move_isSome {s d : Nat} {regs : Map (Option Noun)} :
+    (move s d regs).isSome = (HoonMap.get regs s).isSome := by
+  simp [move]
 
 /-- `pop`: `+.trace`, a crash on an empty trace. -/
 def popTrace : Trace → Option Trace

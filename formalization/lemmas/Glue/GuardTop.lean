@@ -83,6 +83,13 @@ theorem guardNaryX_of (h : GuardFinalF S Map) : GuardNaryX S Map := by
 section
 variable (A : Arms M Map J H CR)
 
+/-- **`CompHyp` when every nomm compiled is in `FragX`**, with the run-level
+part of `rawEntry` proved: from `CompRestOE` and the two final passes. -/
+theorem compHyp_of_fragX'' {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
+    {D : CompData M Map J H} (P : CompRestOE S M' A lib ref D (FragXM S) (FragXN S))
+    (hu : GuardFinalU S Map) (hn : GuardFinalF S Map) : CompHyp A lib ref :=
+  compHyp_of_fragX' A P (guardMonoX_of hu) (guardNaryX_of hn)
+
 end
 
 end Glue
