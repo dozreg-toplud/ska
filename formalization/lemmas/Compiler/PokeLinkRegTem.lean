@@ -198,11 +198,6 @@ theorem rtBatt_run {bt B pax t clue r1 co r3 ix nw out : Noun} (hb : JugSets r3)
 
 /-! ## The invariant of the registrations -/
 
-/-- The keys of a map are paths. -/
-def PathKeys (a : Noun) : Prop := ∀ k v, Get a k v → PathN k
-
-theorem pathKeys_nil : PathKeys (A 0) := fun _ _ h => absurd h Get_atom
-
 /-- **The registrations' `core` is a jug of sets whose keys are paths**, on the regs noun
 `[root core batt arms new]`.  (The predicate `RG` of `FastKeep` / `FastOK` at the regs noun:
 `+register-fast` registers through `+register-template`.) -/
@@ -296,17 +291,6 @@ theorem fastRegO_regCore {j p out : Noun} {rs : Bool} (hp : FastListN p) (hj : r
 
 /-! ## The registrations as `+register-fast` needs them (track F's `RegsGood`) -/
 
-/-- Every element of every set of the jug `a` has `P`. -/
-def JugElems (P : Noun → Prop) (a : Noun) : Prop := ∀ k s x v, Get a k s → Get (toMap s) x v → P x
-
-/-- A cell (a path that is not empty). -/
-def CellN (x : Noun) : Prop := ∃ y z, x = C y z
-
-/-- A tidy sock that is a cell. -/
-def TidyCell (x : Noun) : Prop := ∃ (c : Cape) (d : Noun), x = C c.toNoun d ∧ TidyC c d
-
-theorem jugElems_nil (P : Noun → Prop) : JugElems P (A 0) := fun _ _ _ _ h => absurd h Get_atom
-
 /-- `put:ju` of an element with `P` keeps `JugElems P`. -/
 theorem jugElems_put {P : Noun → Prop} {a b c out : Noun} (h : JugSets a) (hP : JugElems P a) (hc : P c)
     (e : juPutF mugF b c a = some out) : JugElems P out := by
@@ -320,19 +304,11 @@ theorem jugElems_put {P : Noun → Prop} {a b c out : Noun} (h : JugSets a) (hP 
     · exact hP _ _ _ _ hs' hx'
   · exact hP _ _ _ _ hk' hx
 
-/-- **The registrations as `+register-fast` needs them**: `RegCore`, and the four maps jugs of
-sets, the elements of `root` and `batt` cells (paths that are not empty), those of `core` tidy
-sock cells.  It is track F's `RegsGood` (`Compiler/RegisterFastOK.lean` on F's branch) with path
-keys in `core`: `RegsOK r → RegsGood r` is one lemma (`JugCells` is `JugElems CellN`, the
-condition on `core` is `JugElems TidyCell`).  The mold of `%fast` rejects the empty path
-since the Hoon's 8a6925ef (it kept it before, `tools/hoon/fastempty.hoon`, F). -/
-def RegsOK (r : Noun) : Prop :=
-  RegCore r ∧ ∃ root core batt arms new, r = C root (C core (C batt (C arms new))) ∧
-    JugSets root ∧ JugSets batt ∧ JugSets arms ∧ JugElems CellN root ∧ JugElems CellN batt ∧ JugElems TidyCell core
+theorem regsOK_bunt : RegsOK regsBunt := regsOK_nil
 
-theorem regsOK_bunt : RegsOK regsBunt :=
-  ⟨regCore_bunt, _, _, _, _, _, rfl, jugSets_nil, jugSets_nil, jugSets_nil, jugElems_nil _, jugElems_nil _,
-    jugElems_nil _⟩
+/-- `RegsOK` has `RegCore`. -/
+theorem RegsOK.regCore {r : Noun} : RegsOK r → RegCore r
+  | ⟨ro, co, ba, ar, nw, e, _, hco, _, _, hk, _⟩ => ⟨ro, co, ba, ar, nw, e, hco, hk⟩
 
 /-- **Open (P): the normalize trap of `+register-template` answers a tidy sock cell** (it
 crashes on a cape that is not one, and builds `[| ~]`, the sock itself at `&`, or a cell of
@@ -355,14 +331,13 @@ theorem regCore_co {r1 co r3 ar nw : Noun} (h : RegCore (C r1 (C co (C r3 (C ar 
 facts on its parts. -/
 theorem registerTemplateP_regsOK (hN : NormTidy) (hI : IdxSets) {pax tem clue reg out : Noun} (hp : PathN pax)
     (hne : CellN pax) (hr : RegsOK reg) (h : registerTemplateP pax tem clue reg = some out) : RegsOK out := by
-  refine ⟨registerTemplateP_regCore hp hr.1 h, ?_⟩
-  obtain ⟨hc0, root, co, batt, ar, nw, rfl, hR, hB, hA, hRc, hBc, hT⟩ := hr
-  have hS := regCore_co hc0
+  obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩ := hr
   rw [registerTemplateP_bat] at h
   rcases rtBat_out _ _ _ _ _ _ _ _ _ _ hS h with rfl | ⟨t, co', bt, ix, hn, hc, hi, ht⟩
-  · exact ⟨_, _, _, _, _, rfl, hR, hB, hA, hRc, hBc, hT⟩
+  · exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩
   · have hT' := jugElems_put hS hT (hN _ _ _ _ _ _ hn) hc
     have hA' := hI _ _ _ _ _ _ _ _ _ _ _ hA hi
+    have hSK := pathKeys_put hS hK hp hc
     obtain ⟨c, d, rfl, -⟩ := hN _ _ _ _ _ _ hn
     rcases rtTail_out (r1 := root) (co := co') (r3 := batt) (ar := ix) (nw := C (C pax (C (C c.toNoun d) clue)) nw) _
       (by simp [nock_exec]) ht with ⟨r1', hr1, rfl, x, hx, hw⟩ | ⟨r3', hr3, rfl⟩
@@ -375,9 +350,9 @@ theorem registerTemplateP_regsOK (hN : NormTidy) (hI : IdxSets) {pax tem clue re
         cases pax with
         | atom a => simp [nock_exec] at hw
         | cell y z => exact ⟨y, z, rfl⟩
-      exact ⟨_, _, _, _, _, rfl, jugSets_put hR e, hB, hA', jugElems_put hR hRc hpx e, hBc, hT'⟩
+      exact ⟨_, _, _, _, _, rfl, jugSets_put hR e, hSK.1, hB, hA', hSK.2, jugElems_put hR hRc hpx e, hBc, hT'⟩
     · obtain ⟨bc, bd, rfl, e⟩ := rtBatt_run hB hr3
-      exact ⟨_, _, _, _, _, rfl, hR, jugSets_put hB e, hA', hRc, jugElems_put hB hBc hne e, hT'⟩
+      exact ⟨_, _, _, _, _, rfl, hR, hSK.1, jugSets_put hB e, hA', hSK.2, hRc, jugElems_put hB hBc hne e, hT'⟩
 
 /-- **The regs after the roll of `%fast` keep `RegsOK`** on every `p` the mold keeps (its paths
 are not empty), given the two open facts on `+register-template`'s parts. -/

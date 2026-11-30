@@ -136,32 +136,6 @@ def CapeN : Noun → Prop
   | Noun.atom a => a = 0 ∨ a = 1
   | Noun.cell h t => CapeN h ∧ CapeN t
 
-/-- A list ending in `~` whose items have `Q`: what the mold `(list item)` keeps when the
-mold `item` keeps `Q`. -/
-def ListOf (Q : Noun → Prop) : Noun → Prop
-  | Noun.atom a => a = 0
-  | Noun.cell h t => Q h ∧ ListOf Q t
-
-/-- An atom: what the mold `knot` (`@ta`) keeps. -/
-def AtomN : Noun → Prop
-  | Noun.atom _ => True
-  | Noun.cell _ _ => False
-
-/-- A list with at least one item, ending in `~`, whose items have `Q`: what the mold
-`(lest item)` (`[i=item t=(list item)]`) keeps when the mold `item` keeps `Q`. -/
-def LestOf (Q : Noun → Prop) : Noun → Prop
-  | Noun.atom _ => False
-  | Noun.cell h t => Q h ∧ ListOf Q t
-
-theorem LestOf.listOf {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ListOf Q n
-  | Noun.cell _ _, h => h
-
-theorem LestOf.cell {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ∃ i t, n = C i t
-  | Noun.cell i t, _ => ⟨i, t, rfl⟩
-
-/-- A `path` the mold keeps: a list of atoms. -/
-def PathN : Noun → Prop := ListOf AtomN
-
 /-- A `sock` the mold keeps (`$@(%void [=cape data=*])`): `%void`, or a cape and any
 data. -/
 def SockN : Noun → Prop

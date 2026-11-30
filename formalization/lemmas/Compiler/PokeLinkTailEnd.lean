@@ -8,7 +8,7 @@ import lemmas.Compiler.PokeLinkTailJets
 (`srCores_run`, `srJetsF_run`), so the leaf is `SrEndAt`: `srEnd`, on the
 subject with the model's `new-cores` and edited jets pushed, returns the
 product.  They need, of the regs the analysis returns, the maps
-(`RegsMaps`) and `new` a list of `[p s *]` (`NewOK`): `AnaRegsGood`, the
+(`RegsOK`) and `new` a list of `[p s *]` (`NewOK`): `AnaRegsGood`, the
 analysis keeps both (analysis owner; checked `%rmap` and `%jmod`, which
 computes `new-cores`, at the 16 `%full` pokes of `jetsmodel.hoon`).
 
@@ -72,11 +72,11 @@ def NewOK (reg : Noun) : Prop :=
 and pushes `[path sock clue]` onto `new`; checked `%rmap`, `%jmod`). -/
 def AnaRegsGood (env : Env Noun) : Prop :=
   ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
-    RegsMaps reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2 ∧ NewOK r.2.2.2.2
+    RegsOK reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsOK r.2.2.2.2 ∧ NewOK r.2.2.2.2
 
 theorem anaRegsMaps_of_good {env : Env Noun} (h : AnaRegsGood env) :
     ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
-      RegsMaps reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2 :=
+      RegsOK reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsOK r.2.2.2.2 :=
   fun n root memo reg r h1 h2 h3 => (h n root memo reg r h1 h2 h3).1
 
 section Parts
@@ -135,7 +135,7 @@ def SpLeavesAt8 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum
         (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
         (st.long.code.toNoun fun e => e.seek.toNoun) key gr r
         (spE jet fold frozen st (Sock.mk Cape.yes s, f) r) (bf (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)) ∧
-    ∀ ro co ba ar nw pd cole nco pd', r.2.2.2.2 = C ro (C co (C ba (C ar nw))) → RegsMaps r.2.2.2.2 →
+    ∀ ro co ba ar nw pd cole nco pd', r.2.2.2.2 = C ro (C co (C ba (C ar nw))) → RegsOK r.2.2.2.2 →
       jRest = C pd cole → newCoresO nw = some nco → uniJuO pd nco = some pd' →
       ∀ bg, bakeGraph (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)
         (bf (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)) = some bg →
@@ -166,7 +166,7 @@ theorem spLeavesGood7_of_8 {Cls : Straight (TreapMap mugF) → Prop} {env : Env 
   obtain ⟨hB, hT⟩ := hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp
   refine ⟨hB, fun hm bg hbg => ?_⟩
   have hnew0 : NewOK (C r1 (C r2 (C r3 (C r4 (A 0))))) := ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩
-  obtain ⟨-, ro, co, ba, ar, nw, hreg, nco, hnco⟩ := hRG _ _ _ _ r (regsMaps_start hg.good6 hj) hnew0 hsp
+  obtain ⟨-, ro, co, ba, ar, nw, hreg, nco, hnco⟩ := hRG _ _ _ _ r (regsOK_start hg hj) hnew0 hsp
   obtain ⟨x1, x2, x3, x4, pd, ca, bk, hx, -, -, -, -, hpdm, -, -⟩ := hg.good6.good5.good4.good3.good2.good.maps
   rw [hj] at hx
   simp only [Noun.cell.injEq] at hx
@@ -192,7 +192,7 @@ theorem spRestGood7_of_leaves8 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun
       fun n gr r hcg hsp =>
         ⟨(spLeavesGood7_of_8 hRG hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).1,
           (spLeavesGood7_of_8 hRG hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).2
-            (hRG _ _ _ _ r (regsMaps_start hg.good6 hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
+            (hRG _ _ _ _ r (regsOK_start hg hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, over `PGood7`, at the
 model's jets, with the jets leaf reduced to `srEnd`** (`SpLeavesGood8`).

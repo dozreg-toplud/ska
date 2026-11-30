@@ -121,7 +121,7 @@ theorem spLeavesAt7_of_8At {Cls : Straight (TreapMap mugF) → Prop} {env : Env 
   obtain ⟨hB, hT⟩ := hL n gr r hcg hsp
   refine ⟨hB, fun hm bg hbg => ?_⟩
   have hnew0 : NewOK (C r1 (C r2 (C r3 (C r4 (A 0))))) := ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩
-  obtain ⟨-, ro, co, ba, ar, nw, hreg, nco, hnco⟩ := hRG _ _ _ _ r (regsMaps_start hg.good6 hj) hnew0 hsp
+  obtain ⟨-, ro, co, ba, ar, nw, hreg, nco, hnco⟩ := hRG _ _ _ _ r (regsOK_start hg hj) hnew0 hsp
   obtain ⟨x1, x2, x3, x4, pd, ca, bk, hx, -, -, -, -, hpdm, -, -⟩ := hg.good6.good5.good4.good3.good2.good.maps
   rw [hj] at hx
   simp only [Noun.cell.injEq] at hx
@@ -148,7 +148,7 @@ theorem spRestGood9_of_leaves9 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun
     spRestAt_of_leaves Ar Cls env hA hF hreg st hg.good6 s f₁ f₂ r1 r2 r3 r4 jRest key hj
       fun n gr r hcg hsp =>
         ⟨(H n gr r hcg hsp).1,
-          (H n gr r hcg hsp).2 (hRG _ _ _ _ r (regsMaps_start hg.good6 hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
+          (H n gr r hcg hsp).2 (hRG _ _ _ _ r (regsOK_start hg hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, and `PGood9` at every
 reached state, with the leaves asked only where `jets-hot = ~`**
