@@ -514,12 +514,17 @@ theorem passLoop_returns_q (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
 
 /-! ## 6. The parts of a pass return -/
 
-/-- **Each run of `+run` returns**: from a state with the convergence
-invariant, a run of a stack member at its DFS number returns at some fuel
-(the named hypothesis on the recursion: `fol-loop` and the `+analyze` of the
-callees inside the run). -/
-def RunHalts (env : Env R) (memoF : Memo M) : Prop :=
-  ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → m ∈ st.stk →
+/-- **Each run of `+run` returns** at the states `Q`: `Q` does not read the
+counters, every run of a member from a state in `Q` (with the convergence
+invariant) ends in `Q`, and a run of a stack member at its DFS number from a
+state in `Q` returns at some fuel (`fol-loop` and the `+analyze` of the
+callees inside the run).  `Q` holds the invariants the nesting needs
+(`Ska/RunNest.lean`: a good stack above a base, `ClInv`, `TInv`, `WInv`). -/
+structure RunHalts (env : Env R) (memoF : Memo M) (Q : SkaState M R → Prop) : Prop where
+  stats : ∀ (st : SkaState M R) s, Q st → Q { st with stats := s }
+  keeps : ∀ n m o (st : SkaState M R) (F : Entry → Prop) r, CInv memoF st F → Q st →
+    Treap.get st.order m = some o → run env memoF n m o st = some r → Q r.2
+  halts : ∀ m o (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → Q st → m ∈ st.stk →
     Treap.get st.order m = some o → ∃ n r, run env memoF n m o st = some r
 
 theorem popGo_some {id : Ident} : ∀ (l : List Ident) (st : SkaState M R), id ∈ l →
@@ -535,26 +540,27 @@ theorem popGo_some {id : Ident} : ∀ (l : List Ident) (st : SkaState M R), id �
 /-- **The member loop returns** over members on the stack, from a state with
 the convergence invariant, when each run does. -/
 theorem memberLoop_returns (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hrun : RunHalts env memoF) (index pass : Nat) :
-    ∀ (ms : List Ident) (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → (∀ m ∈ ms, m ∈ st.stk) →
+    {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) (index pass : Nat) :
+    ∀ (ms : List Ident) (st : SkaState M R) (F : Entry → Prop), CInv memoF st F → Q st → (∀ m ∈ ms, m ∈ st.stk) →
       ∃ n r, memberLoop env memoF n index pass ms st = some r
-  | [], st, _, _, _ => ⟨1, _, by rw [memberLoop_succ]; rfl⟩
-  | m :: ms, st, F, hc, hms => by
+  | [], st, _, _, _, _ => ⟨1, _, by rw [memberLoop_succ]; rfl⟩
+  | m :: ms, st, F, hc, hQ, hms => by
     cases hd : dirty m st with
     | false =>
-      obtain ⟨n, r, h⟩ := memberLoop_returns env hmF hmN hrun index pass ms st F hc
+      obtain ⟨n, r, h⟩ := memberLoop_returns env hmF hmN hrun index pass ms st F hc hQ
         (fun x hx => hms x (List.mem_cons_of_mem _ hx))
       exact ⟨n + 1, r, by rw [memberLoop_succ]; simp only [memberStep, hd, if_true]; exact h⟩
     | true =>
-      have key : ∀ st1 : SkaState M R, CInv memoF st1 F → st1.stk = st.stk → ∃ n r,
+      have key : ∀ st1 : SkaState M R, CInv memoF st1 F → Q st1 → st1.stk = st.stk → ∃ n r,
           ((Treap.get st1.order m).bind fun o => (run env memoF n m o st1).bind fun r =>
             if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
             (memberLoop env memoF n index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2))
             = some r := by
-        intro st1 hc1 hs1
+        intro st1 hc1 hQ1 hs1
         have hm : m ∈ st1.stk := by rw [hs1]; exact hms m List.mem_cons_self
         obtain ⟨o, ho⟩ := (hc1.s.ord_stk m).mpr hm
-        obtain ⟨n0, ⟨r0, st2⟩, hr⟩ := hrun m o st1 F hc1 hm ho
+        obtain ⟨n0, ⟨r0, st2⟩, hr⟩ := hrun.halts m o st1 F hc1 hQ1 hm ho
+        have hQ2 : Q st2 := hrun.keeps n0 m o st1 F (r0, st2) hc1 hQ1 ho hr
         obtain ⟨⟨F2, _, c2, _⟩, _, k2, _⟩ :=
           (allP2 env memoF hmF hmN n0 n0 (Nat.le_refl n0)).2.2.1 m o st1 r0 st2 F hc1 hm ho hr
         rw [ho]
@@ -562,7 +568,7 @@ theorem memberLoop_returns (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
         by_cases hl : r0.1 < index
         · refine ⟨n0, ((r0.1, r0.2.2), st2), ?_⟩
           rw [hr]; simp only [Option.bind_some, hl, if_true]
-        · obtain ⟨n1, r1, h1⟩ := memberLoop_returns env hmF hmN hrun index pass ms st2 F2 c2 (fun x hx => by
+        · obtain ⟨n1, r1, h1⟩ := memberLoop_returns env hmF hmN hrun index pass ms st2 F2 c2 hQ2 (fun x hx => by
             obtain ⟨l, el⟩ := k2.1
             rw [el, hs1]; exact List.mem_append_right _ (hms x (List.mem_cons_of_mem _ hx)))
           refine ⟨max n0 n1, ((min r0.1 r1.1.1, r0.2.2 || r1.1.2), r1.2), ?_⟩
@@ -572,19 +578,83 @@ theorem memberLoop_returns (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
           rfl
       by_cases hp : pass > 1
       · obtain ⟨n, r, h⟩ := key ({ st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } })
-          (hc.congr rfl rfl rfl rfl rfl rfl rfl) rfl
+          (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) rfl
         exact ⟨n + 1, r, by
           rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, if_false, hp, if_true]; exact h⟩
-      · obtain ⟨n, r, h⟩ := key st hc rfl
+      · obtain ⟨n, r, h⟩ := key st hc hQ rfl
         exact ⟨n + 1, r, by
           rw [memberLoop_succ]; simp only [memberStep, hd, Bool.true_eq_false, if_false, hp]; exact h⟩
+
+/-- **The member loop keeps `Q`** when every run of a member does. -/
+theorem memberLoop_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) (index pass : Nat) :
+    ∀ (n : Nat) (ms : List Ident) (st : SkaState M R) (F : Entry → Prop) r, CInv memoF st F → Q st →
+      memberLoop env memoF n index pass ms st = some r → Q r.2
+  | 0, _, _, _, _, _, _, h => by rw [memberLoop_zero] at h; cases h
+  | n + 1, [], st, _, r, _, hQ, h => by
+    rw [memberLoop_succ] at h
+    simp only [memberStep, Option.some.injEq] at h
+    subst h; exact hQ
+  | n + 1, m :: ms, st, F, r, hc, hQ, h => by
+    rw [memberLoop_succ] at h
+    have key : ∀ st1 : SkaState M R, CInv memoF st1 F → Q st1 → st1.order = st.order →
+        ((Treap.get st.order m).bind fun o => (run env memoF n m o st1).bind fun r =>
+          if r.1.1 < index then some ((r.1.1, r.1.2.2), r.2) else
+          (memberLoop env memoF n index pass ms r.2).map fun t => ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2))
+          = some r → Q r.2 := by
+      intro st1 hc1 hQ1 ho1 e
+      simp only [Option.bind_eq_some_iff] at e
+      obtain ⟨o, ho, ⟨r0, st2⟩, hr, e⟩ := e
+      rw [← ho1] at ho
+      have hm : m ∈ st1.stk := (hc1.s.ord_stk m).mp ⟨o, ho⟩
+      have hQ2 : Q st2 := hrun.keeps n m o st1 F (r0, st2) hc1 hQ1 ho hr
+      obtain ⟨⟨F2, _, c2, _⟩, _⟩ :=
+        (allP2 env memoF hmF hmN n n (Nat.le_refl n)).2.2.1 m o st1 r0 st2 F hc1 hm ho hr
+      split at e
+      · cases e; exact hQ2
+      · simp only [Option.map_eq_some_iff] at e
+        obtain ⟨t, ht, e⟩ := e
+        subst e
+        exact memberLoop_keeps env hmF hmN hrun index pass n ms st2 F2 t c2 hQ2 ht
+    cases hd : dirty m st with
+    | false =>
+      simp only [memberStep, hd, if_true] at h
+      exact memberLoop_keeps env hmF hmN hrun index pass n ms st F r hc hQ h
+    | true =>
+      by_cases hp : pass > 1
+      · simp only [memberStep, hd, Bool.true_eq_false, if_false, hp, if_true] at h
+        exact key ({ st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } } : SkaState M R)
+          (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) rfl h
+      · simp only [memberStep, hd, Bool.true_eq_false, if_false, hp] at h
+        exact key st hc hQ rfl h
+
+/-- **A pass that goes on keeps `Q`** when every run of a member does. -/
+theorem passGoOn_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
+    {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) {n : Nat} {id : Ident} {index pass : Nat}
+    {st st' : SkaState M R} {F : Entry → Prop} (hc : CInv memoF st F) (hQ : Q st)
+    (h : PassGoOn env memoF n id index pass st st') : Q st' := by
+  rcases h with ⟨_, members, r, _, _, h3, _⟩ | ⟨_, members, r, _, _, h3, _⟩ <;>
+  exact memberLoop_keeps env hmF hmN hrun index pass n members
+    ({ st with stats := { st.stats with passes := st.stats.passes + 1 } } : SkaState M R) F (r, st')
+    (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) h3
+
+/-- **`Q` holds at every state the passes reach** from a state in `Q`. -/
+theorem passReachQ_keeps (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
+    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
+    {id : Ident} {index : Nat} {rest : List Ident} {x y : Nat × SkaState M R}
+    (h : PassReachQ env memoF id index x y) (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) : Q y.2 := by
+  induction h with
+  | refl => exact hQ
+  | step hr hp ih =>
+    obtain ⟨F, _, c, _⟩ := (passReachQ_inv env hmF hmT hmN hmI hr hc).2.2.2
+    exact passGoOn_keeps env hmF hmN hrun c ih hp
 
 /-- **Every pass stops or goes on at some fuel**, from a state with `PStart`,
 when each run of `+run` returns: `+sweep`, the member loop, the end sweep,
 `+cull` and `+pop` all return. -/
 theorem passStep_parts (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN : MemoNorm memoF)
-    (hrun : RunHalts env memoF) {id : Ident} {index pass : Nat} {rest : List Ident} {st : SkaState M R}
-    (hP : PStart memoF id index rest st) : ∃ m,
+    {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) {id : Ident} {index pass : Nat} {rest : List Ident}
+    {st : SkaState M R} (hP : PStart memoF id index rest st) (hQ : Q st) : ∃ m,
       (∃ r, passStep m (memberLoop env memoF m) (fun _ _ _ _ => none) id index pass st = some r) ∨
       ∃ st', PassGoOn env memoF m id index pass st st' := by
   have hP0 := hP
@@ -599,7 +669,7 @@ theorem passStep_parts (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN 
     · rw [hs']; simp
     · rw [hs']; exact mem_split_of ((Treap.has_silt _ _).mp h)
   obtain ⟨n1, ⟨r, st2⟩, hml⟩ := memberLoop_returns env hmF hmN hrun index pass members ({ st with stats := { st.stats with passes := st.stats.passes + 1 } } : SkaState M R) F
-    (hc.congr rfl rfl rfl rfl rfl rfl rfl) hmem
+    (hc.congr rfl rfl rfl rfl rfl rfl rfl) (hrun.stats _ _ hQ) hmem
   let N0 := max (sweepFuel id (Treap.silt ab) st + 1) n1
   have hsw0 : sweep N0 id (Treap.silt ab) st = some members :=
     fuel_chain (f := fun k => sweep k id (Treap.silt ab) st) (fun k => sweep_fuel k id _ st)
@@ -653,12 +723,13 @@ theorem passStep_parts (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmN 
 `ChainInv`, when each run of `+run` returns and the stack is bounded along
 every chain of its passes. -/
 theorem passLoop_returns_runs (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF) (id : Ident) (index : Nat)
-    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2)
-    (hB : FinStackQ env memoF id index x) :
+    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
+    (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2)
+    (hQ : Q x.2) (hB : FinStackQ env memoF id index x) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
   passLoop_returns_q env hmF hmT hmN hmI id index rest x hc hB fun y hy =>
     passStep_parts env hmF hmN hrun (passReachQ_inv env hmF hmT hmN hmI hy hc).2.2.2
+      (passReachQ_keeps env hmF hmT hmN hmI hrun hy hc hQ)
 
 /-! ## 7. `FinPushesQ` from the growth of the graph -/
 

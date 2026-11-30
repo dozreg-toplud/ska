@@ -307,12 +307,12 @@ and good stacks with `OkId` members along its chains: no push tree, no
 (`FinStackQ`, from `passChain_stack_fin`), since a pass with no change and
 no new member lowers the dirty members (`passQuiet_step`). -/
 theorem passLoop_returns_w (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
     (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) {th : Nat} {Fs : List Noun} {Ls : List Sock}
+    (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) {th : Nat} {Fs : List Noun} {Ls : List Sock}
     (hstk : ChainStk env memoF id index x th Fs Ls) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r := by
-  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc (fun f hf => ?_)
+  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc hQ (fun f hf => ?_)
   obtain ⟨I, hI⟩ := passChain_stack_fin hK env hmF hmT hmN hmI hc hstk f hf
   refine ⟨I.length, fun k => ?_⟩
   exact (passReachQ_inv env hmF hmT hmN hmI (hf k).1 hc).1.nodup.length_le_of_subset fun i hs => hI k i hs
@@ -609,12 +609,12 @@ theorem chainStk_of (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : M
 a good stack at its entry and `OkId` members along its chains (the closure
 invariant). -/
 theorem passLoop_returns_ws (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
     (hhe : env.he = Compiler.heSock) (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) {Fs : List Noun} {Ls : List Sock}
+    (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) (hsg : SG env x.2) {Fs : List Noun} {Ls : List Sock}
     (hok : ∀ y, PassReachQ env memoF id index x y → ∀ i ∈ y.2.stk, OkId Fs Ls i) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_w hK env hmF hmT hmN hmI hrun id index rest x hc
+  passLoop_returns_w hK env hmF hmT hmN hmI hrun id index rest x hc hQ
     (chainStk_of env hmF hmT hmN hmI hc hhe hsg hok)
 
 end Ana

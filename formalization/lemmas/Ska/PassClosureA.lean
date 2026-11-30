@@ -484,12 +484,12 @@ a good stack at its entry, and the arm invariant
 `ClInv (NGood As B)` at its entry with a persistent memo of good products:
 `passLoop_returns_ws` with `hok` discharged. -/
 theorem passLoop_returns_wc (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
     (hhe : env.he = Compiler.heSock) {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
     (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) :
+    (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_ws hK env hmF hmT hmN hmI hrun hhe id index rest x hc hsg
+  passLoop_returns_ws hK env hmF hmT hmN hmI hrun hhe id index rest x hc hQ hsg
     (hok_of_clInv env hmF hmT hmN hmI hmG hc hx)
 
 end Ana
