@@ -36,20 +36,20 @@ variable (S Map)
 /-- **The plumbing of the cons's sure part**: `ConsSemPre` of the cons taken
 apart, from the parts' class facts. -/
 def ConsSemPreOf (lib : Lib) : Prop :=
-  ∀ {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+  ∀ {spl : Bool} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
-    ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
-    FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowU gS g2 →
+    ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
+    FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq → GrowU gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowU g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
-    ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq np nex
+    ConsSemPre (Map := Map) lib L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
 
 /-- **The cons's state-level fronts from the parts'.** -/
 def FrontsSGConsOf : Prop :=
   ∀ {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
-    ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
+    ConsGAt true L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
     FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowU gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrontsSG (Map := Map) Qq gS g2 tel nq →

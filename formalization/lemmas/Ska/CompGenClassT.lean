@@ -46,12 +46,19 @@ theorem genFrag6_minkEq {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) (lib : Lib) (
 theorem genFrag6_cell {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) : ∃ a b, f = C a b := by
   cases h <;> exact ⟨_, _, rfl⟩
 
-/-- **The cons at entry-free goals, no premise.** -/
-theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map lib N env := by
-  intro fp fq p q hp hq Hp Hq P sup region g0 g1 L th nex G hL h
-  have hpp := genFrag6_pure hp.to6
-  have hqp := genFrag6_pure hq.to6
-  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hpp hqp G h
+/-- **A cons taken apart at an entry-free goal, its parts in `NextGC0`**:
+the halves split (`true`: the cons) or given (`false`: the pair of `[5 p
+q]`), the parts' `NextGC0` at the halves, the copy (`resG_copy`,
+`frameG_consG`, `consSemPre_of`, `semCoreG_consG`). -/
+theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {fp fq : Noun} {p q : Nomm}
+    (hp : Frag0 fp p) (hq : Frag0 fq q)
+    (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q)
+    (P : Noun → Prop) {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
+    {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
+    (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
+    (hL : entries L = []) :
+    ∃ Q : Wit, RunOKGen lib N P (C fp fq) L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+      ResG (Map := Map) L g0 g1 nex.laz ∧ TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
   have eT : entries tel = [] := by
     cases e : entries tel with
     | nil => rfl
@@ -64,16 +71,17 @@ theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map
     | cons x xs =>
       have := CA.labH x (by rw [e]; exact List.mem_cons_self ..)
       rw [hL] at this; cases this
-  obtain ⟨S1, -, -⟩ := splitL_tagC (R := region) CA.hs (fun e he => absurd he (by simp [hL]))
+  have S1 : TagCS region g0 gS := by
+    cases spl with
+    | true => exact (splitL_tagC (R := region) CA.split.hs (fun e he => absurd he (by simp [hL]))).1
+    | false => obtain ⟨rfl, -⟩ := CA.given; exact TagCS.refl _ _
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Resq, Tq, Eq⟩ := Hq P Pq eT CA.rq
   have Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a := by rw [eT]; simp
-  have FSq : FrontsSG (Map := Map) Qq gS g2 tel nq := fun a ha => by rw [eT] at ha; simp at ha
   have Pp := premG_hed CA G Rq.toFrameG Gq
   obtain ⟨Qp, Rp, Gp, Resp, Tp, Ep⟩ := Hp P Pp eH CA.rp
   obtain ⟨Sc, Ec⟩ := copyL_tagC CA.cp Ep (fun e hm => (Eq e hm).cs Tp)
   have Np : ∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a := by rw [eH]; simp
-  have FSp : FrontsSG (Map := Map) Qp g2 g3 hed np := fun a ha => by rw [eH] at ha; simp at ha
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
   have CO := CA.copyOK d3 Resp.lu Resq.lu
   have HA := halvesApart_split CA G
@@ -91,6 +99,34 @@ theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map
     S1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
   intro a ha
   rw [hL] at ha; simp at ha
+
+/-- **The cons at entry-free goals, no premise.** -/
+theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map lib N env := by
+  intro fp fq p q hp hq Hp Hq P sup region g0 g1 L th nex G hL h
+  obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ :=
+    consGAt_of_run env sup (genFrag6_pure hp.to6) (genFrag6_pure hq.to6) G h
+  exact runOKGen_consG0 lib N env hp hq Hp Hq P CA G hL
+
+/-- **The pair of `[5 p q]` at its goal `[this a this a+1]`, no premise**:
+the cons with given halves (`consGAt_given`, `runOKGen_consG0`): `q` under
+`%next (lazy-from-reg a+1) th`, `+past` (nothing, `p` is pure), `p` under
+`%next (lazy-from-reg a) nq.th`, `+copy`. -/
+theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nomm}
+    (hp : Frag0 fp p) (hq : Frag0 fq q)
+    (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q)
+    (P : Noun → Prop) {sup : Option Nomm} {region : List Nat} {g0 g2 g5 g6 g1 : Gen Map} {a : Nat} {th : Jmp}
+    {nexF nexF' nexS nex : NextL S} (G : PremG (Map := Map) (ofSure (pairReg a : Sure S)) th g0)
+    (k4 : runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) th) region g0 = some (nexF, g2))
+    (k5 : pastL env.cod nexF p region g2 = some (nexF', g5))
+    (k6 : runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6))
+    (k7 : copyL nexS nexF'.laz g6 = some (nex, g1)) :
+    ∃ Q : Wit, RunOKGen lib N P (C fp fq) (ofSure (pairReg a)) th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+      ResG (Map := Map) (ofSure (pairReg a)) g0 g1 nex.laz ∧ TagCS region g0 g1 ∧
+      ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
+  rw [pastL_pure _ _ (genFrag6_pure hp.to6), pure_apply] at k5
+  simp only [Option.some.injEq, Prod.mk.injEq] at k5
+  obtain ⟨rfl, rfl⟩ := k5
+  exact runOKGen_consG0 lib N env hp hq Hp Hq P (consGAt_given G.drop k4 k6 k7) G (entries_ofSure _)
 
 /-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextGCS`
 at `q`'s result. -/
