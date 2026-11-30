@@ -67,6 +67,13 @@ theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA
     simpa using this
   | n7 _ _ ihp ihq => exact CallTreeA.seven ihp ihq
 
+/-- **The tests of `%6` that `%pick` takes** (`doneGS_pickFrag`): a `GenFrag`
+test, or a `%6` of such tests (whose branches run under the same `%pick`). -/
+inductive PickFrag : Noun → Nomm → Prop
+  | gen {f : Noun} {nm : Nomm} : GenFrag f nm → PickFrag f nm
+  | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → PickFrag fa a → PickFrag fb b →
+      PickFrag (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+
 /-- **The fragment beyond `FragX`.** -/
 inductive Frag0 : Noun → Nomm → Prop
   | n0 {a : Nat} : 1 ≤ a → Frag0 (slot a) (Nomm.n0 a)
