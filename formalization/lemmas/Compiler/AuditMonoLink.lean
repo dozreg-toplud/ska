@@ -16,6 +16,7 @@ import lemmas.Compiler.CompMonoLinkRing
 import lemmas.Compiler.CompRunSoftChain2
 import lemmas.Compiler.CompRingNeed
 import lemmas.Ska.CompRingCheck
+import lemmas.Glue.UnaryGate8
 
 /-! The axioms of the link of `+compiled-mono` and of the run at `mono` `|` (README Gaps 19 (g)).
 `CompSccOfAny`, `PokeLinkGood` and track I's `CompSccLoop*` import together since the renames of
@@ -180,3 +181,13 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.cne_readR
 #print axioms Formalization.Compiler.coleAt_of_empty
 #print axioms Formalization.Compiler.ringOf_cole
+#print axioms Formalization.Compiler.cu_gate_dirEG
+#print axioms Formalization.Compiler.cu_gate_dirE_csiG
+#print axioms Formalization.Compiler.codeRingAt_of_noRing
+#print axioms Formalization.Compiler.finishLUCMR_of_noRing
+#print axioms Formalization.Compiler.cu_gate_dir_sccDS
+#print axioms Formalization.Compiler.gateRest5Sw_of_8
+#print axioms Formalization.Compiler.unaryFinish_of_rest5
+#print axioms Formalization.SkaModel.Glue.codeRingAt_of_good
+#print axioms Formalization.SkaModel.Glue.unaryOut_of_gate8
+#print axioms Formalization.SkaModel.Glue.unaryOutR_of_gate8

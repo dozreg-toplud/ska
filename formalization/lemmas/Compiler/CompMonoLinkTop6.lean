@@ -77,10 +77,13 @@ end Defs
 
 /-! ## The record at `PGood6` -/
 
-/-- **`GateRest5Sw` without the state facts `got`, `nomm`, `cole`**: asked at a key `b` with
-entry `e` (its nomm `e.nomm`, its code noun `[e.nomm flags]`), its SCC `sccSet code b`, and the
-`COLE` of the state's jets.  Each field with its owner, as in `GateRest5Sw`. -/
-structure GateRest6Sw (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
+/-- **The record of `+compile-unary` at a key, with no field on rings** (K, README Gaps 19 (h)):
+`GateRest5Sw` without the state facts `got`, `nomm`, `cole` and without `noRing`, asked at a key
+`b` with entry `e` (its nomm `e.nomm`, its code noun `[e.nomm flags]`), its SCC `sccSet code b`,
+and the `COLE` of the state's jets.  The direct callees' rings are state facts (`CodeRingAt`:
+`codeRingAt_of_good`), and the gate is then `finishLUCMR` (`gateRest5Sw_of_8`, `cu_gate_dirEG`).
+Each field with its owner, as in `GateRest5Sw`. -/
+structure GateRest8 (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
     (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop where
   /-- the poke's `+compile-scc-in` on `b`'s SCC inside `+compile-unary` (I) -/
   csi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
@@ -94,8 +97,7 @@ structure GateRest6Sw (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (
     st.hot (cacheNoun st.cache)
   /-- the class of `b`'s nomm (K) -/
   dir : DirOk e.nomm = true
-  /-- the code table (no ring: K's link covers callees without a `call.cole` entry; `ana`: P) -/
-  noRing : CodeNoRing (codeNoun fl st.long.code) COLE e.nomm
+  /-- the code table (P) -/
   ana : CodeAna (codeNoun fl st.long.code)
   /-- the table of callees (A, I, K) -/
   table : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
@@ -107,6 +109,25 @@ structure GateRest6Sw (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (
       st.hot NM)
     (cuRest CA) b'
 
+/-- **`GateRest8` with no ring at the direct callees** (`noRing`: the old record, before the gate
+through rings). -/
+structure GateRest6Sw (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
+    (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop
+    extends GateRest8 fl st b e NM CA COLE env inl D where
+  noRing : CodeNoRing (codeNoun fl st.long.code) COLE e.nomm
+
+/-- **`GateRest5Sw` from `GateRest8`**, the state facts and the direct callees' rings. -/
+theorem gateRest5Sw_of_8 {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
+    {need : Bell → Option SkaModel.NeedOrd} {sure : Bell → SkaModel.NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → SkaModel.NeedOrd → Bool}
+    {inl : Noun → Option Nomm} {D : Bell → Prop} (he : FinMap.get st.long.code b = some e)
+    (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (hr : CodeRingAt (envOf (codeNoun fl st.long.code) COLE need sure sof) (codeNoun fl st.long.code) COLE st.hot e.nomm)
+    (H : GateRest8 fl st b e NM CA COLE (envOf (codeNoun fl st.long.code) COLE need sure sof) inl D) :
+    GateRest5Sw fl st b (sccSet st.long.code b) NM CA (C e.nomm.toNoun (fl st.long.code b)) COLE
+      (envOf (codeNoun fl st.long.code) COLE need sure sof) inl e.nomm D :=
+  ⟨(gateGot_of_key fl st b e he).1, (gateGot_of_key fl st b e he).2, hcole, H.csi, H.agree, H.rest, H.dec, H.top,
+    H.dir, envOf_from _ _ need sure sof, hr, H.ana, H.table, H.callees⟩
+
 /-- **`GateRest5Sw` from `GateRest6Sw`** and the state facts. -/
 theorem gateRest5Sw_of_6 {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
     {need : Bell → Option SkaModel.NeedOrd} {sure : Bell → SkaModel.NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → SkaModel.NeedOrd → Bool}
@@ -115,8 +136,7 @@ theorem gateRest5Sw_of_6 {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap
     (H : GateRest6Sw fl st b e NM CA COLE (envOf (codeNoun fl st.long.code) COLE need sure sof) inl D) :
     GateRest5Sw fl st b (sccSet st.long.code b) NM CA (C e.nomm.toNoun (fl st.long.code b)) COLE
       (envOf (codeNoun fl st.long.code) COLE need sure sof) inl e.nomm D :=
-  ⟨(gateGot_of_key fl st b e he).1, (gateGot_of_key fl st b e he).2, hcole, H.csi, H.agree, H.rest, H.dec, H.top,
-    H.dir, envOf_from _ _ need sure sof, H.noRing, H.ana, H.table, H.callees⟩
+  gateRest5Sw_of_8 he hcole (codeRingAt_of_noRing (envOf_from _ _ need sure sof) H.noRing) H.toGateRest8
 
 /-- The record asked at every `PGood6` state, key, entry and `COLE`. -/
 def GateRest6All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
@@ -165,7 +185,7 @@ theorem cu_cache_of_gateS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell U
     AgreeE env (cuRest (cacheNoun r.2)) ∧ RK SC0 inl (cuRest (cacheNoun r.2)) := by
   obtain ⟨CA', -, hA, hR, -, hg⟩ := cu_gate_dir_sccDS b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code)
     st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA V COLE SC0 (st.cache.mono.toNoun Straight.toNoun)
-    env inl n ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.noRing H.ana H.sccsGood H.jug
+    env inl n ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.ring H.ana H.sccsGood H.jug
     H.heights H.table H.callees
   unfold compileUnaryP at hr
   split at hr

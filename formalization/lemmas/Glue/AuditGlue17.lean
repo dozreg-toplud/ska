@@ -16,3 +16,5 @@ open Formalization SkaModel Glue
 #print axioms Glue.gap17
 #print axioms Glue.full17
 #print axioms Glue.gap17_plainH
+#print axioms Assembly.cueCorrect
+#print axioms Assembly.loads

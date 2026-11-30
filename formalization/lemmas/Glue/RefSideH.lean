@@ -122,7 +122,7 @@ theorem classLeavesH_or {lib : Lib} {FM GM : MonoClassH} {FN GN : NaryClass} (h 
 def NoNary : NaryClass := fun _ _ _ _ _ _ => False
 
 /-- **The three model facts of a hinted class `HC` of J** (J's `HintClsB`, or the wider
-`HintClsBW`; named leaves: `OptIn` (D), the entry (G, D), the totality of the pill's
+`HintClsBX`; named leaves: `OptIn` (D), the entry (G, D), the totality of the pill's
 `+optimize` (H), each at `finishLUCH`). -/
 structure HintLeaves (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass) :
     Prop where
@@ -131,8 +131,8 @@ structure HintLeaves (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → Nee
   total : ∀ snd, OptTotalMonoH S snd (HC snd lib)
 
 /-- **A hinted class of J as a `ClassLeavesH` class**: the raw contract is J's theorem for that
-class (`rawMonoH_hintCls` with `hintContract_holds` for `HintClsB`, `rawMonoH_hintClsW` for
-`HintClsBW`), the n-ary side empty. -/
+class (`rawMonoH_hintCls` with `hintContract_holds` for `HintClsB`, `rawMonoH_hintClsX` for
+`HintClsBX`), the n-ary side empty. -/
 theorem classLeavesH_hint {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass}
     (hR : ∀ snd, RawMonoH S (TreapMap mugF) lib snd (HC snd lib)) (h : HintLeaves S lib HC) :
     ClassLeavesH S lib (fun snd => HC snd lib) NoNary where
