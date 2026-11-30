@@ -102,8 +102,8 @@ PATCH = [
     ('comp_run_dirTN', 'obtain ⟨⟨hcd, -, hri, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd',
      'obtain ⟨⟨hcd, -, hro, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd', 1),
     ('comp_run_dirTN', 'comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd nb hE hri hnb hsof goal g hi',
-     'comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro nb hE rfl hnb hsof goal g hi', 1),
-    ('comp_run_dirTN', 'res_n2_directNR P.res Q.res hri hnb hsof', 'res_n2_directNR P.res Q.res hnb hsof', 1),
+     'comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro Option.none nb hE rfl hnb hsof goal g hi', 1),
+    ('comp_run_dirTN', 'res_n2_directNR P.res Q.res hri hnb hsof', 'res_n2_directNR P.res Q.res Option.none hnb hsof', 1),
 ]
 PATCHED = {}
 for n, a, b, k in PATCH:

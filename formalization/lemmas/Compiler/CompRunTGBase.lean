@@ -1152,7 +1152,7 @@ theorem res_n2_callMonoG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {regi
     {g g' : Gen (TreapMap mugF)} {nex : NextL CSet} (hi : GInv g goal)
     (h : runLCMR env true msup (Nomm.n2 p q (some (b, Option.none))) goal region g = some (nex, g')) :
     GRes g goal g' nex := by
-  rw [crd_model_n2MR env msup p q b nb goal region hdr hnb] at h
+  rw [crd_model_n2MR env msup p q b Option.none nb goal region hdr hnb] at h
   obtain ⟨subNed, g1, e, h⟩ := bind_some h
   unfold crdCallMMR at h
   obtain ⟨⟨s, o⟩, g2, eb, h⟩ := bind_some h

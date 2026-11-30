@@ -139,7 +139,7 @@ PATCHES = {
     "res_n2_callMono": [
         ("(hdr : crdDrop (env.pure b) goal = false) (hri : env.ring b = Option.none) (hnb : env.need b = some nb)",
          "(hdr : crdDrop (env.pure b) goal = false) (hnb : env.need b = some nb)"),
-        ("crd_model_n2MR env msup p q b nb goal region hdr hri hnb", "crd_model_n2MR env msup p q b nb goal region hdr hnb"),
+        ("crd_model_n2MR env msup p q b nb goal region hdr hri hnb", "crd_model_n2MR env msup p q b Option.none nb goal region hdr hnb"),
     ],
     "res_n2_directMono": [
         ("{b : Bell} {nb : NeedOrd} (hri : env.ring b = Option.none)\n", "{b : Bell} {nb : NeedOrd}\n"),
@@ -148,7 +148,7 @@ PATCHES = {
     "comp_run_dirT": [
         ("obtain ⟨⟨hcd, -, hri, nb, hnb, hE⟩, hdp, hdq⟩ := hd", "obtain ⟨⟨hcd, -, hro, nb, hnb, hE⟩, hdp, hdq⟩ := hd"),
         ("comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd nb hE hri hnb goal g hi",
-         "comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro nb hE hnb goal g hi"),
+         "comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro Option.none nb hE hnb goal g hi"),
         ("res_n2_directMonoG P.res Q.res hri hnb", "res_n2_directMonoG P.res Q.res hnb"),
     ],
 }

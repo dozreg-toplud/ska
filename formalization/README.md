@@ -6352,6 +6352,24 @@ import only its theorems.  So:
     general).  `RunShapeAgree` tally `[105, 0, 380, 0, 0, 146]` (26 more `same`, no `diff`).
     Open: `DirOk` widened to memo-keyed calls (the contract classes), and the pill link of the
     key (`+compile-unary` with `%cam` / `%csm`), then `UnaryOutH`.
+    **2026-11-30 (K6): the pill link of the memo-key branch of `+run` is proved, IN PLACE** (no
+    second link): `crdN p q b K` takes the key noun (default `A 0`); `KeyNeed` (step `2`, `b-ned`:
+    `this+~` on a cell key with the rest kept, else `+callee-need`) is the need field of
+    `CallNounMTG .. rin key` (default `key = ~`); `crd_head6MTG` (steps `0` to `6`) at any key;
+    step `7` through `crdBlockMR b rin key` (`mono` `|`) and `crdBlockMMR b rin key` (`mono` `&`,
+    `ringlinkm.py`): the test `&(?=(~ key) ?=(%done -.goal))` fails on a key whatever the goal,
+    `call-op`'s `?^ key` gives `%cam` / `%csm b -.sub-v` (`CellKeyArgs`, moved next to `memoNeed`
+    in `Ska/CompCall.lean`) / `%csm b pes` (`crd_blk_nextR`, `crd7_nmR`, `crNM_5F`, `crNM_6F`,
+    `crd_blkMR_next`, one lemma each over the ring and the key); then `crd_callNTG`,
+    `crd_model_n2NR`, **`comp_run_n2_callNTTG`**, **`comp_run_n2_directNTTG`**,
+    `res_n2_directNR` (`mono` `|`) and `crd_callMTG`, `crd_model_n2MR`,
+    **`comp_run_n2_callMonoTTG`**, **`comp_run_n2_directXTTG`** (`mono` `&`) against `runLCMR` at
+    the nomm `n2 p q (some (b, key))`, `b-ned` by `memoNeed key (env.need b) = some nb`, `sof`
+    asked only with no key (`(key.isNone && env.sof ..) = false`).  The ring classes
+    (`CompRunTGClass`, `CompRunTNGClass`, `CompRunTGBase`) call them at `key = ~`.  Open:
+    `DirOk` widened in place (every class over `DirOk` needs the memo case: `CallOk` /
+    `CallNounM` at a key for the plain classes, whose link is at `~` only), then `GateRest8All`
+    at hint-free keys and `UnaryOutH` at hinted keys.
 20. **`+to-straight` with proxies: the map path** (track I, 2026-11-27,
     `Compiler/CompStraightMap*.lean`, nouns cut by `tools/gen/tsmap.py`).
     The map first.

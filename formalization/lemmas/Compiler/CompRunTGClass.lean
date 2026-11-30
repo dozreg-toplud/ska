@@ -167,7 +167,7 @@ theorem comp_run_dirTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     obtain ⟨⟨hcd, -, hro, nb, hnb, hE⟩, hdp, hdq⟩ := hd
     have P := comp_run_dirTG h7 hcode env E Y hY p h.1 msup region hdp
     have Q := comp_run_dirTG h7 hcode env E Y hY q h.2 msup region hdq
-    exact ⟨fun goal g hi => comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro nb hE hnb goal g hi,
+    exact ⟨fun goal g hi => comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro Option.none nb hE hnb goal g hi,
       res_n2_directMonoG P.res Q.res hnb, pastAt_code h7 hcode env hc⟩
   | Nomm.n2 _ _ (some (_, some _)), h, _, _, _ => by simp [DirOk] at h
   | Nomm.n3 p, h, msup, region, hd => by
