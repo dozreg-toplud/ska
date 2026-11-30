@@ -464,7 +464,6 @@ theorem keeps_tagged (g : Gen Map) (o : Nat) (region : List Nat) : Keeps g (g.ta
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
   intro o' b l hb
   rw [tagged_blocks] at hb
-  rw [tagged_bo] at u
   rw [tagged_re]
   exact hl o' b l hb
 

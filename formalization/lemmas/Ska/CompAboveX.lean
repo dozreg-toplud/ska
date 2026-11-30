@@ -428,7 +428,6 @@ theorem keepsA_tagged (P : Nat → Prop) (g : Gen Map) (o : Nat) (region : List 
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
   intro o' b l hb
   rw [tagged_blocks] at hb
-  rw [tagged_bo] at u
   exact hl o' b l hb
 
 theorem keepsA_sixGenL {P : Nat → Prop} {g2 : Gen Map} {t0 t1 : Jmp} {region : List Nat} (hd : g2.drop = false)
