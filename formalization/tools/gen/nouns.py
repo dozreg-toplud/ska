@@ -233,3 +233,56 @@ def expect(n, shape, what=''):
     if n is None or not ok(n, shape):
         raise AssertionError('%s: not of the expected shape %r (the arm changed?)' % (what, shape))
     return n
+
+
+def grab(n, shape, what=''):
+    """match noun `n` against `shape` and return the named parts with their
+    axes in `n`: {name: (noun, axis)}.  `shape`: '*' any noun, an int that
+    atom, a str a part (the same name twice must be the same noun), a tuple
+    a right-nested list of cells (`(8, 'b', 0, 1)` is `[8 b 0 1]`)."""
+    got = {}
+    def go(x, s, ax):
+        if isinstance(s, tuple) and len(s) == 1:
+            s = s[0]
+        if s == '*':
+            return True
+        if isinstance(s, str):
+            if s in got:
+                return eqn(got[s][0], x)
+            got[s] = (x, ax)
+            return True
+        x = norm(x)
+        if isinstance(s, int):
+            return x[0] == 'A' and x[1] == s
+        return x[0] == 'C' and go(x[1], s[0], 2 * ax) and go(x[2], s[1:], 2 * ax + 1)
+    if n is None or not go(n, shape, 1):
+        raise AssertionError('%s: not of the expected shape (the arm changed?)' % what)
+    return got
+
+
+def cells(n):
+    """the number of cells of a noun"""
+    n = norm(n)
+    return 0 if n[0] == 'A' else 1 + cells(n[1]) + cells(n[2])
+
+
+def cut_text(roots, parts):
+    """Lean text of a cut (as cucut.py writes it): `roots` [(name, lean_expr,
+    noun, doc)] defined as the Lean expression, `parts` [(name, parent, axis,
+    noun, doc)] each `(slot? axis parent).getD (A 0)`; then `name_eq` for
+    every root and part, its noun written down to the parts cut out of it,
+    by `kernel_rfl` (not for a root whose tuple has a fifth entry `False`)."""
+    N = {r[0]: r[2] for r in roots if len(r) < 5 or r[4]}
+    N.update({p[0]: p[3] for p in parts})
+    par = {p[0]: p[1] for p in parts}
+    lines = []
+    for nm, ex, n, doc, *_ in roots:
+        lines.append('/-- %s, %d cells. -/\ndef %s : Noun := %s' % (doc, cells(n), nm, ex))
+    for nm, pa, ax, n, doc in parts:
+        lines.append('/-- %s, %d cells: axis `%d` of `%s`. -/\ndef %s : Noun := (slot? %d %s).getD (A 0)'
+                     % (doc, cells(n), ax, pa, nm, ax, pa))
+    lines.append('')
+    for nm in N:
+        kids = [(k, N[k]) for k in N if par.get(k) == nm]
+        lines.append('theorem %s_eq : %s = %s := by kernel_rfl' % (nm, nm, lean(N[nm], kids)))
+    return '\n'.join(lines) + '\n'

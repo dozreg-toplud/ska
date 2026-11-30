@@ -48,7 +48,12 @@ theorem builder_run (s c : Noun) :
 theorem list_arm_run : nock layer1 listArm = some listB := by
   unfold listArm; simp [nock_exec]
 
-theorem mold_run : ∀ n, nock (C moldBat (C n listB)) moldBat = (nounList? n).map (listNoun id)
+/-- **The mold `(list item)`** for an item gate `[gb [gs gc]]` whose run on a
+noun `h` is `f h` (the default item `*`: `f = some`): the list of the items'
+products, a crash on any item or on a list that does not end in `~`. -/
+theorem mold_run (gb gs gc : Noun) (f : Noun → Option Noun) (hf : ∀ h, nock (C gb (C h gc)) gb = f h) :
+    ∀ n, nock (C moldBat (C n (C builderBat (C (C gb (C gs gc)) layer1)))) moldBat =
+      (nounList? n).bind fun l => (l.mapM f).map (listNoun id)
   | Noun.atom a => by
     nock_open moldBat
     by_cases h : a = 0
@@ -56,15 +61,24 @@ theorem mold_run : ∀ n, nock (C moldBat (C n listB)) moldBat = (nounList? n).m
     · have h' : ¬ (0 = a) := fun e => h e.symm
       simp [nock_exec, nounList?, h, h']
   | Noun.cell h t => by
-    have ih := mold_run t
+    have ih := mold_run gb gs gc f hf t
     nock_open moldBat
-    simp only [nock_exec, item_run, layer1_list, list_arm_run, builder_run, Option.bind_some]
+    simp only [nock_exec, hf, layer1_list, list_arm_run, builder_run, Option.bind_some]
     rw [ih]
-    cases e : nounList? t <;> simp [nounList?, listNoun, e]
+    cases e : nounList? t with
+    | none => cases hfh : f h <;> simp [nounList?, e, hfh]
+    | some l => cases hfh : f h <;> cases hm : l.mapM f <;> simp [nounList?, listNoun, e, hfh, hm, List.mapM_cons]
+
+theorem mapM_some : ∀ l : List Noun, l.mapM some = some l
+  | [] => rfl
+  | x :: xs => by simp [List.mapM_cons, mapM_some xs]
 
 theorem listMoldIs : ListMoldIs := by
   intro n
-  have := mold_run n
+  have := mold_run itemBat (A 0) layer1 some (fun h => item_run h layer1) n
+  simp only [mapM_some, Option.map_some] at this
+  rw [show ((nounList? n).bind fun l => some (listNoun id l)) = (nounList? n).map (listNoun id) by
+    cases nounList? n <;> rfl] at this
   simp [listMoldF, nock_exec, layer1_list, list_arm_run, builder_run, this]
 
 end Compiler

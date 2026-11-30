@@ -13,6 +13,7 @@ csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	le
 cucut	python3 tools/gen/cucut.py lemmas/Compiler/PokeLinkColeUpd.lean	lemmas/Compiler/PokeLinkColeUpd.lean	
 direct	python3 tools/gen/direct.py $OUT		kc.lean=>lemmas/Compiler/CompRunDirectKN.lean,kd.lean=>lemmas/Compiler/CompRunDirectN.lean
 efcut	python3 tools/gen/efcut.py lemmas/Compiler/PokeLinkEvalCut.lean	lemmas/Compiler/PokeLinkEvalCut.lean	
+fastcut	python3 tools/gen/fastcut.py		-=>lemmas/Compiler/PokeLinkFast.lean
 fivev	python3 tools/gen/fivev.py	lemmas/Ska/CompFiveV.lean	
 forkgate	python3 tools/gen/forkgate.py lemmas/Compiler/CompForkGateN.lean	lemmas/Compiler/CompForkGateN.lean	
 fourv	python3 tools/gen/fourv.py	lemmas/Ska/CompFourV.lean	

@@ -136,18 +136,34 @@ def CapeN : Noun → Prop
   | Noun.atom a => a = 0 ∨ a = 1
   | Noun.cell h t => CapeN h ∧ CapeN t
 
-/-- A `path` the mold keeps: a list of atoms. -/
-def PathN : Noun → Prop
+/-- A list ending in `~` whose items have `Q`: what the mold `(list item)` keeps when the
+mold `item` keeps `Q`. -/
+def ListOf (Q : Noun → Prop) : Noun → Prop
   | Noun.atom a => a = 0
-  | Noun.cell (Noun.atom _) t => PathN t
-  | Noun.cell (Noun.cell _ _) _ => False
+  | Noun.cell h t => Q h ∧ ListOf Q t
 
-/-- `p` of `%fast` the mold `(list [pax=path =sock])` keeps. -/
-def FastListN : Noun → Prop
-  | Noun.atom a => a = 0
-  | Noun.cell (Noun.cell pax (Noun.cell cp _)) t => PathN pax ∧ CapeN cp ∧ FastListN t
-  | Noun.cell (Noun.atom _) _ => False
-  | Noun.cell (Noun.cell _ (Noun.atom _)) _ => False
+/-- An atom: what the mold `knot` (`@ta`) keeps. -/
+def AtomN : Noun → Prop
+  | Noun.atom _ => True
+  | Noun.cell _ _ => False
+
+/-- A `path` the mold keeps: a list of atoms. -/
+def PathN : Noun → Prop := ListOf AtomN
+
+/-- A `sock` the mold keeps (`$@(%void [=cape data=*])`): `%void`, or a cape and any
+data. -/
+def SockN : Noun → Prop
+  | Noun.atom a => a = Tag.void
+  | Noun.cell cp _ => CapeN cp
+
+/-- An item `[pax=path =sock]` the mold keeps. -/
+def FastItemN : Noun → Prop
+  | Noun.cell pax sk => PathN pax ∧ SockN sk
+  | Noun.atom _ => False
+
+/-- `p` of `%fast` the mold `(list [pax=path =sock])` keeps (`tools/hoon/fastmold.hoon`; the
+sock `%void` is kept, `tools/hoon/fastvoid.hoon`). -/
+def FastListN : Noun → Prop := ListOf FastItemN
 
 /-- `*regs`: `[~ ~ ~ ~ ~]`. -/
 def regsBunt : Noun := C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))
