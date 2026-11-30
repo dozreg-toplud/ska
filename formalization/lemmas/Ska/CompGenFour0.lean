@@ -1,14 +1,17 @@
 import lemmas.Ska.CompGenSix0
 
 /-!
-# `[4 p]` at an entry-free goal, in `NextGC0`, and the contract on `Frag0`
+# `[4 p]` and `[3 p]` at an entry-free goal and under `%done`, and the contract on `Frag0`
 
 README Gaps 12.39, item 12 (g).  Under `%next L th` with no entry the `%4`
 case of `run` is `+collapse-lazy-atom` (`CollPre`), the block `[inc arg d]
 hop th'` and the run of `p` under `%next (lazy-from-reg arg) (jmp0 o)`, a goal
 with no entry, so `NextGC0` of `p` applies.  The steps are `four_pre`
-(`CompFourLS.lean`), the semantics `incConv`, `collConv`, `incNec`,
-`NecC.anyGoal` (shared with the old relations' `incLB`, `collLS`).
+(`CompFourLS.lean`), the semantics `incConv`, `collConv`, `toneNec`,
+`NecC.anyGoal` (shared with the old relations' `incLB`, `collLS`).  The `%3`
+case is the same with `+forl` and the block `[clq arg z o']` (`three_pre`,
+`clqConv`, `CompThreeLS.lean`), or the operand at the goal itself when the
+goal asks nothing (`wutConv`).
 
 * `AgreeG.mono`.
 * **`incG`**: the `RunOKGen` form of `incLB`.  `incLB` cannot be its
@@ -21,10 +24,16 @@ with no entry, so `NextGC0` of `p` applies.  The steps are `four_pre`
   each entry, `CollPre.at_`), which `collG` does not cover.
 * **`closed0_n4 : Closed0N4`**: `[4 p]` at an entry-free goal, `p` in
   `NextGC0`.
-* `OpenAtDone`, `doneGS_frag0`, **`contract_frag0_of6`** (moved here from
-  `CompGenSix0.lean`, since the induction now needs `closed0_n4`): the
-  contract on `Frag0` at every root whose `%done` spine (the root, or the
-  `q` of a `[7 p q]` root, recursively) is not a `%6` or a `%4`.
+* `RunOKGen.wutNone`, **`clqG`** (the `RunOKGen` forms of `RunOKLS.wutNone`
+  at an entry-free goal and of `clqLB`, sharing `wutConv`, `clqConv`,
+  `toneNec`), **`closed0_n3 : Closed0N3`**.
+* **`unaryGD_ok`**: the `RunOKGen` -> `RunOKGD` form of `unaryGTB_ok`
+  (sharing `unaryConv`, `CompFourTop.lean`); **`cm2_done_n4`**,
+  **`cm2_done_n3`**: `[4 p]`, `[3 p]` under `%done` from `four_done_pre`,
+  `three_done_pre` (shared with `four_doneB`, `three_doneB`).
+* `OpenAtDone`, `doneGS_frag0`, **`contract_frag0_of6`**: the contract on
+  `Frag0` at every root whose `%done` spine (the root, or the `q` of a `[7 p
+  q]` root, recursively) is not a `%6`.
 -/
 
 set_option linter.unusedSectionVars false
