@@ -103,8 +103,10 @@ structure GateRest8 (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   table : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
     ∀ b', D b' → CalleeHSDSw env (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
       (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot inl ht D b'
-  /-- each callee readable at the start or outside, in `D`, with a need (P/I) -/
-  callees : ∀ b' ∈ dirBells e.nomm, AnyCalleeH env (FinMap.setNoun (sccSet st.long.code b)) D
+  /-- each callee whose need the call reads (`keyBells`: called at a key that is not a cell)
+  readable at the start or outside, in `D`, with a need (P/I); a callee called only at a cell key
+  is not compiled by the call (`tools/hoon/memomiss.hoon`, `memoscc.hoon` `%sd`) -/
+  callees : ∀ b' ∈ keyBells e.nomm, AnyCalleeH env (FinMap.setNoun (sccSet st.long.code b)) D
     (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long))
       st.hot NM)
     (cuRest CA) b'

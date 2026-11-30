@@ -18,11 +18,13 @@ and the gate is `finishLUCMR env n` (`Ska/CompRingRunEq.lean`), through the run 
   `RinAt` of `env.ring b` (in place of "no ring"), the push of `sof`; by `callNounMTG_of`.
 * `RingAtG COLE JH b`: the entry of `b` in `call.cole` is the unit `ringOf COLE b`, a ring is
   a `RingNoun` with no `jets-hot` entry (P: `reach_ringVals`, `reach_hotEmpty`); `ringAtG_none`
-  (a `~` entry); `BellEG` (with `env.ring b = ringOf COLE b`), `bellEG_of_E` (the old `BellE` is
-  the case `~`), `envOf_ring`; `CodeRingAt` (the replacement of `CodeNoRing`: code entry,
+  (a `~` entry), `envOf_ring`; `CodeRingAt` (the replacement of `CodeNoRing`: code entry,
   `RingAtG`, the ring equation at each direct callee).
-* **`dirCallsTG_of_E`**, **`cu_gate_dirEG`**, **`cu_gate_dirE_csiG`**: the gate with the
-  per-call facts down to the cache, against `finishLUCMR env n`, rings included.
+* **`dirCallsTG_of_E`**, **`cu_gate_keyEG`**, **`cu_gate_dirE_csiG`**: the gate with the
+  per-call facts down to the cache, against `finishLUCMR env n`, rings included; the need and
+  `CallAt` are asked only of the callees whose need the call reads (`keyBells`: at a key that is
+  not a cell).  `cu_gate_dirEG` is its instance at every direct callee (`keyBells_sub`), for the
+  gates of the SCC files.
 * `codeRingAt_of_noRing`, `ringFreeN_of_dirBells`, **`finishLUCMR_of_noRing`**: the old
   hypotheses (`EnvFrom`, `CodeNoRing`) feed the gate and give back `finishLUCM`; so every consumer
   of `cu_gate_dirE` goes through `cu_gate_dirEG` (`cu_gate_dir_sccDS` and the records `GateRest5`,
@@ -303,21 +305,10 @@ theorem envOf_ring (CODE COLE : Noun) (need : Bell → Option NeedOrd) (sure : B
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) :
     (envOf CODE COLE need sure sof).ring b = ringOf COLE b := rfl
 
-/-- What a callee of `n` takes in the gate through rings: a code entry, the ring facts, the
-environment's ring is the one of `call.cole`, its need, and `CallAt` at the start. -/
-def BellEG (env : CallEnv) (R : GenRest → Prop) (CODE COLE JH ctx : Noun) (x0 : GenRest) (b : Bell) : Prop :=
-  (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b ∧
-    ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb
-
 /-- A `~` entry of `call.cole` has no ring, in `ringOf` and in an environment `EnvFrom` it. -/
 theorem ring_eq_of_none {env : CallEnv} {CODE COLE : Noun} (he : EnvFrom env CODE COLE) {b : Bell}
     (h : getF mugF b.toNoun COLE = some (A 0)) : env.ring b = ringOf COLE b := by
   rw [he.ring b h]; simp [ringOf, h]
-
-/-- **The old `BellE` (no ring) is `BellEG`.** -/
-theorem bellEG_of_E {env : CallEnv} {R : GenRest → Prop} {CODE COLE JH ctx : Noun} {x0 : GenRest} {b : Bell}
-    (he : EnvFrom env CODE COLE) (h : BellE env R CODE COLE ctx x0 b) : BellEG env R CODE COLE JH ctx x0 b :=
-  ⟨h.1, ringAtG_none h.2.1, ring_eq_of_none he h.2.1, h.2.2⟩
 
 /-- **The ring facts of the direct callees of `n`** (in place of `CodeNoRing`): each has a code
 entry, its `call.cole` entry is `~` or a ring with no hot driver (`RingAtG`), and the
@@ -326,77 +317,111 @@ def CodeRingAt (env : CallEnv) (CODE COLE JH : Noun) (n : Nomm) : Prop :=
   ∀ b ∈ dirBells n, (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b
 
 /-- **`DirCallsTG` at `EnvE` from the callees' facts through rings** and the push of `sof` at
-every rest (`dirCallsT_of_E`). -/
+every rest (`dirCallsT_of_E`): `CodeRingAt` of every direct callee, the need and `CallAt` of a
+callee whose need the call reads (`keyBells`). -/
 theorem dirCallsTG_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE JH : Noun}
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE)
     (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true →
-      (∀ b ∈ dirBells n, BellEG env R CODE COLE JH ctx x0 b) →
+      CodeRingAt env CODE COLE JH n →
+      (∀ b ∈ keyBells n, ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb) →
       (∀ x, SofAllG env ctx x ms n) → DirCallsTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
-  | ms, Nomm.cons p q, hn, hb, hs => by
+  | ms, Nomm.cons p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n0 _, _, _, _ => trivial
-  | _, Nomm.n1 _, _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hn, hb, hs => by
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n0 _, _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hs => by
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAllG] at hs
-    obtain ⟨⟨c, hc⟩, hrg, hre, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
+    simp only [CodeRingAt, dirBells, List.mem_cons, List.mem_append] at hb
+    simp only [keyBells, List.mem_append] at hk; simp only [SofAllG] at hs
+    obtain ⟨⟨c, hc⟩, hrg, hre⟩ := hb b0 (Or.inl rfl)
     obtain ⟨hcd, hcod⟩ := codePure_of he hc
     have hra := rinAt_of_ringAtG hcl hjh hrg
     rw [← hre] at hra
     have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
-    exact ⟨callOkTG_of_E h7 hcd hcod hro hra (fun e x => (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩),
-      dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | ms, Nomm.n3 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
-  | ms, Nomm.n4 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
-  | ms, Nomm.n5 p q, hn, hb, hs => by
+    have hcall : CallOkTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms p q b0 k := by
+      by_cases hkc : ∃ c d, k = some (C c d)
+      · obtain ⟨c, d, rfl⟩ := hkc
+        exact callOkTG_of_E (nb := NeedOrd.this) h7 hcd hcod hro hra (fun e => by cases e)
+          (fun h => absurd rfl (h c d))
+      · have hk' : ∀ c d, k ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+        obtain ⟨nb, hnb, hca⟩ := hk b0 (Or.inl (by rw [keyHead_of_ne hk']; exact List.mem_singleton_self _))
+        exact callOkTG_of_E h7 hcd hcod hro hra (fun e x => (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩)
+    exact ⟨hcall,
+      dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
+        (fun b h => hk b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h)))
+        (fun b h => hk b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
+  | ms, Nomm.n3 p, hn, hb, hk, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hk hs
+  | ms, Nomm.n4 p, hn, hb, hk, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hk hs
+  | ms, Nomm.n5 p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n6 p q r, hn, hb, hs => by
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n6 p q r, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
-      dirCallsTG_of_E h7 he hcl hjh ms r hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
-  | ms, Nomm.n7 p q, hn, hb, hs => by
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
+        (fun b h => hk b (Or.inl (Or.inl h))) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h)))
+        (fun b h => hk b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
+      dirCallsTG_of_E h7 he hcl hjh ms r hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2.2⟩
+  | ms, Nomm.n7 p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh (some p) q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n10 _ v q, hn, hb, hs => by
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh (some p) q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms v hn.1.2 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n11s _ _ _, _, _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _, _, _ => trivial
-  | _, Nomm.n12 _ _, _, _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _, _, _ => trivial
+    simp only [CodeRingAt, dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAllG] at hs
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms v hn.1.2 (fun b h => hb b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n11s _ _ _, _, _, _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _, _, _, _ => trivial
+  | _, Nomm.n12 _ _, _, _, _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _, _, _, _ => trivial
 
 /-! ## The gate through rings -/
 
 /-- **The gate of `+compile-unary` on `DirOk` through rings, the per-call facts discharged from
 the cache** (`cu_gate_dirE` with `finishLUCMR`).  In place of `CodeNoRing`: `CodeRingAt`, every
 direct callee has a code entry, the ring facts (its entry is `~` or a ring with no hot driver),
-and the environment reads its ring from `call.cole` (`envOf_ring`). -/
-theorem cu_gate_dirEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (R : GenRest → Prop) (n : Nomm)
+and the environment reads its ring from `call.cole` (`envOf_ring`).  The need and `CallAt` are
+asked only of the callees whose need the call reads (`keyBells`); a callee called only at a cell
+key is not compiled by the call (`tools/hoon/memomiss.hoon`, `memoscc.hoon` `%sd`). -/
+theorem cu_gate_keyEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (R : GenRest → Prop) (n : Nomm)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
     (hcl : slot? 190 LSR = some COLE)
     (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
     (hE0 : AgreeE env (cuRest CA)) (hR0 : R (cuRest CA))
     (hn : DirOk n = true)
     (he : EnvFrom env CODE COLE) (hcr : CodeRingAt env CODE COLE JH n) (hana : CodeAna CODE)
-    (hcall : ∀ b ∈ dirBells n, ∃ nb, env.need b = some nb ∧
+    (hcall : ∀ b ∈ keyBells n, ∃ nb, env.need b = some nb ∧
       CallAt env R (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) b nb) :
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ R (cuRest CA') ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
@@ -410,12 +435,28 @@ theorem cu_gate_dirEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Ca
   have hsof : ∀ x, SofAllG env (cuCtx FUNC SCC CODE LSR JH NM) x Option.none n := fun x =>
     sofAllG_of_arms rfl (by simp [cuCtx, nock_exec]) he x Option.none n hn (fun b hb => (hcr b hb).1) harm
   have hd := dirCallsTG_of_E h7 he (cuCtx_cole hcl) (cuCtx_hot FUNC SCC CODE LSR JH NM) Option.none n hn
-    (fun b hb => by
-      obtain ⟨nb, hnb, hca⟩ := hcall b hb
-      exact ⟨(hcr b hb).1, (hcr b hb).2.1, (hcr b hb).2.2, nb, hnb, hca⟩) hsof
+    hcr hcall hsof
   obtain ⟨CA', hx, hE, h⟩ := cu_gate_dirExtG FUNC SCC CODE LSR JH CACHE NM CA V env n hn (EnvE env R (cuRest CA))
     ⟨hE0, ext_refl _, hR0⟩ hd hcsi hgot hv
   exact ⟨CA', hx, hE.1, hE.2.2, h⟩
+
+/-- **`cu_gate_keyEG` with the need and `CallAt` of every direct callee** (`keyBells_sub`): the
+form the gates of the SCC files (`CompSccOfAny`, `CompSccOfAnyK`, `CompSccOfHeightS`,
+`CompSccOfOneGate`) call. -/
+theorem cu_gate_dirEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (R : GenRest → Prop) (n : Nomm)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
+    (hcl : slot? 190 LSR = some COLE)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
+    (hE0 : AgreeE env (cuRest CA)) (hR0 : R (cuRest CA))
+    (hn : DirOk n = true)
+    (he : EnvFrom env CODE COLE) (hcr : CodeRingAt env CODE COLE JH n) (hana : CodeAna CODE)
+    (hcall : ∀ b ∈ dirBells n, ∃ nb, env.need b = some nb ∧
+      CallAt env R (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) b nb) :
+    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ R (cuRest CA') ∧
+      nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
+        = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' :=
+  cu_gate_keyEG FUNC SCC CODE LSR JH CACHE NM CA V COLE env R n hgot hv hcl hcsi hE0 hR0 hn he hcr hana
+    fun b hb => hcall b (keyBells_sub n hb)
 
 /-- **The gate through rings with every callee readable at the start** (`cu_gate_dirE_csi`:
 `CsiNeeds`, `CsiSures`). -/
