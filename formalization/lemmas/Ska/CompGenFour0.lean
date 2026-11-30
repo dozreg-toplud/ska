@@ -512,6 +512,140 @@ theorem closed0_n3 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N3 S Map lib
   · simp only [ofSure, sure_mk, lazyReg, NMem] at h; exact Or.inr (Or.inr ⟨by omega, by omega⟩)
   · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
 
+/-! ## `[5 p q]` at an entry-free goal -/
+
+/-- **`[5 p q]` at an entry-free goal, no premise** (`lokS_five_run` for the
+new relation): the registers `r-p = g0.re`, `r-q = g0.re + 1`; at a goal
+that asks nothing the block `[equ r-p r-q] hop th` (`equG`), else the
+collapse (`CollPre.lower` from after the registers), `+forl`, the block
+`[eqq r-p r-q z o']` (`eqqG` from the state `gL` after the collapse with
+the registers of `g0`), `collG`; the pair `[p q]` under `%next [this r-p
+this r-q]` is the cons with given halves (`pairG0`). -/
+theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib N env := by
+  intro fp fq p q hp hq Hp Hq P sup region g0 g1 L th nex H hL hr
+  have M : MinkC5 lib P (n3 (A 5) fp fq) fp fq := minkC5_five lib P fp fq
+  have hfb := genFrag6_cell hp.to6
+  have hb0 := H.bo
+  have hj := H.goal.jmp
+  have hta := H.ta
+  obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runLC_n5_split hr
+  obtain ⟨g0', hg0'⟩ : ∃ g : Gen Map, g = { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := ⟨_, rfl⟩
+  have Sa : TagCS region g0 g0' := by
+    rw [hg0']
+    exact (TagCS.of_k KT.re' KC.re' KD.re' (re_apply g0)).trans (TagCS.of_k KT.re' KC.re' KD.re' (re_apply _))
+  rw [← hg0'] at hE
+  have r0' : g0'.re = g0.re + 2 := by rw [hg0']
+  have b0' : g0'.bo = g0.bo := by rw [hg0']
+  have c0' : g0'.cond = g0.cond := by rw [hg0']
+  have d0' : g0'.drop = false := by rw [hg0']; exact H.drop
+  have bl0' : g0'.blocks = g0.blocks := by rw [hg0']
+  have cb0' : CondBelow g0' := fun k hk => by rw [c0'] at hk; have := H.cb k hk; omega
+  have nk0 : ∀ x, g0.re ≤ x → HoonMap.get g0.cond x = Option.none := fun x hx => condBelow_none H.cb hx
+  have dP : Distinct (pairReg g0.re : Sure S).ned := by simp [pairReg, Distinct, NMem]
+  have cP : Clean (pairReg g0.re : Sure S).ned := by simp [pairReg, Clean]
+  obtain ⟨a, gA, hc2, hE⟩ := bind_some hE
+  by_cases en : noneEquivalentL L = true
+  · -- the goal asks nothing: the block `[equ r-p r-q] hop th`
+    rw [collapseL_noneEq hta en, pure_apply] at hc2
+    simp only [Option.some.injEq, Prod.mk.injEq] at hc2
+    obtain ⟨rfl, rfl⟩ := hc2
+    simp only [if_pos hta, emit_apply, Option.some.injEq, Prod.mk.injEq] at hE
+    obtain ⟨rfl, rfl⟩ := hE
+    obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [Pole.equ g0.re (g0.re + 1)], Termin.hop (jmp0 th.there)⟩ :=
+      ⟨_, rfl⟩
+    rw [← hblk, b0'] at k4
+    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply blk g0')
+    have reE : (g0'.emitted blk).re = g0.re + 2 := by rw [emitted_re, r0']
+    have boE : (g0'.emitted blk).bo = g0.bo + 1 := by rw [emitted_bo, b0']
+    have cnE : (g0'.emitted blk).cond = g0.cond := by rw [← c0']; rfl
+    have dE : (g0'.emitted blk).drop = false := by rw [emitted_drop]; exact d0'
+    have kE : HoonMap.get (g0'.emitted blk).blocks g0.bo = some blk := by rw [← b0']; exact emitted_get g0' blk d0'
+    have E0 : Ext g0 g0' := by rw [hg0']; exact (ext_re _).trans (ext_re _)
+    have EE : Ext g0 (g0'.emitted blk) := E0.trans (ext_emit _ _)
+    have G0 : Grow g0 (g0'.emitted blk) := by
+      have g00 : Grow g0 g0' := by rw [hg0']; exact (grow_re _).trans (grow_re _)
+      exact g00.trans (grow_emit (by rw [hblk, b0']; exact jumpsBelow_hop (j := jmp0 th.there) hj.1 hj.2))
+    have GU : GrowU g0 (g0'.emitted blk) := G0.toU H.up
+    have cbE : CondBelow (g0'.emitted blk) := fun k hk => by rw [cnE] at hk; have := H.cb k hk; omega
+    have Pp : PremG (Map := Map) (ofSure (pairReg g0.re : Sure S)) (jmp0 g0.bo) (g0'.emitted blk) :=
+      premG_ofSure (by omega) (by omega) (by omega) dP
+        (fun x hx => by
+          simp only [pairReg, NMem] at hx
+          refine ⟨by omega, ?_⟩
+          rw [cnE]; exact nk0 _ (by omega))
+        cP dE (GU.up H.up) (H.clr.growU GU) cbE
+    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+    have RS := equG (x := false) (y := false) M hfb en hL hta H.cb reE boE cnE EE GU gup (by rw [kE, hblk]) Rp
+    have hre1 := Rp.re
+    refine ⟨_, RS, GU.trans gup, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+      Sa.trans (Sd.trans Tp), Ep⟩
+    rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
+    · rw [entries_ofSure] at h0; cases h0
+    · simp only [ofSure, sure_mk, pairReg, NMem] at h; exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+    · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
+  · -- the collapse, `+forl`, the block `[eqq r-p r-q z o']`
+    have en' : noneEquivalentL L = false := by simpa using en
+    rcases a with _ | ⟨r, o0⟩
+    · exact absurd (collapseL_isSome hc2 en') (by simp)
+    have CP0 := collapsePre_spec (r := r) (there := o0) hc2 rfl d0' cb0'
+      (fun x hx => by have := H.goal.sregs x hx; omega) (fun x hx => by rw [c0']; exact H.nc x hx)
+      (by rw [hL]; simp) (fun e he => by rw [hL] at he; cases he) (fun e he => by rw [hL] at he; cases he)
+    have CP : CollPre L th g0 gA r o0 := CollPre.lower (k := g0.re + 1 + 1) (by omega) (by subst hg0'; exact CP0)
+    have Sb := TagCS.of_st (R := region) (collapseL_tag hc2 (fun e he => by rw [hL] at he; cases he))
+    have c1 := CP0.le
+    have c2 := CP.bo1
+    obtain ⟨⟨z, o'⟩, g3, h3, hE⟩ := bind_some hE
+    have Sc := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) h3
+    simp only [emit_apply, Option.some.injEq, Prod.mk.injEq] at hE
+    obtain ⟨rfl, rfl⟩ := hE
+    obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩ := ⟨_, rfl⟩
+    rw [← hblk] at k4
+    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply blk g3)
+    have hth' : 1 ≤ o0 ∧ o0 < gA.bo := by
+      rcases CP.shape with ⟨e, eb, -⟩ | ⟨e, eb, -⟩ <;> (rw [e]; omega)
+    obtain ⟨E23, r3, b3, -⟩ := forl_ok h3 CP.rlt
+    have Fd := forl_down h3 hth'.1 hth'.2 (by omega)
+    have c3 : g3.cond = gA.cond := (kc_forl r o0).keep gA _ g3 h3
+    have d2 : gA.drop = false := CP.drop.trans H.drop
+    have d3 : g3.drop = false := E23.2.2.1.trans d2
+    have reE : (g3.emitted blk).re = g3.re := by rw [emitted_re]
+    have boE : (g3.emitted blk).bo = g3.bo + 1 := by rw [emitted_bo]
+    have cnE : (g3.emitted blk).cond = g3.cond := rfl
+    have dE : (g3.emitted blk).drop = false := by rw [emitted_drop]; exact d3
+    have kE : HoonMap.get (g3.emitted blk).blocks g3.bo = some blk := emitted_get g3 blk d3
+    have G3E : Grow g3 (g3.emitted blk) := grow_emit (by rw [hblk]; exact jumpsBelow_two rfl Fd.2.1 Fd.2.2)
+    have GUA : GrowU g0 gA := CP.grow.toU H.up
+    have huA : UpBelow gA := GUA.up H.up
+    have GU : GrowU gA (g3.emitted blk) := (Fd.1.trans G3E).toU huA
+    have E3E : Ext g3 (g3.emitted blk) := ext_emit _ _
+    have cbA : CondBelow gA := CP.pfor.1.below H.cb
+    have cbE : CondBelow (g3.emitted blk) := fun x hx => by rw [cnE, c3] at hx; have := cbA x hx; omega
+    have hak : ∀ k, k < g0.re + 2 → HoonMap.get gA.cond k = HoonMap.get g0.cond k := fun k hk => by
+      rw [CP0.pfor.1.get_lt (by omega), c0']
+    have Pp : PremG (Map := Map) (ofSure (pairReg g0.re : Sure S)) (jmp0 g3.bo) (g3.emitted blk) :=
+      premG_ofSure (by omega) (by omega) (by omega) dP
+        (fun x hx => by
+          simp only [pairReg, NMem] at hx
+          refine ⟨by omega, ?_⟩
+          rw [cnE, c3, hak _ (by omega)]; exact nk0 _ (by omega))
+        cP dE (GU.up huA) ((H.clr.growU GUA).growU GU) cbE
+    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+    obtain ⟨gL, hgL⟩ : ∃ g : Gen Map, g = { gA with re := g0.re } := ⟨_, rfl⟩
+    have RA := eqqG (y := false) M hfb (g2 := gA) (g3 := g3) (gE := g3.emitted blk) (gL := gL) CP.rlt CP.rkey cbA d2
+      (by omega) (by rw [hak _ (by omega)]; exact nk0 _ (Nat.le_refl _))
+      (by rw [hak _ (by omega)]; exact nk0 _ (by omega))
+      (by rw [hgL]; exact Nat.le_refl _) (by rw [hgL]) (by rw [hgL]) (by rw [hgL]) (by rw [hgL]) h3 c3 reE boE cnE
+      E3E GU gup (by rw [kE, hblk]) Rp
+    have hre1 := Rp.re
+    have RS := collG (x := false) CP hL H.up (GU.trans gup) (by rw [hgL]) (by rw [hgL]) (by rw [hgL])
+      (by rw [hgL]; exact Nat.le_refl _) (by omega) ((condFresh_of_eq (by omega) (cnE.trans c3)).trans Rp.cfr) RA
+    refine ⟨_, RS, GUA.trans (GU.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+      Sa.trans (Sb.trans (Sc.trans (Sd.trans Tp))), Ep⟩
+    rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
+    · rw [entries_ofSure] at h0; cases h0
+    · simp only [ofSure, sure_mk, pairReg, NMem] at h; exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+    · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
+
 /-! ## `[4 p]` and `[3 p]` under `%done` -/
 
 /-- **A unary block behind the operand's `RunOKGen` run is `RunOKGD`** (the
@@ -618,10 +752,11 @@ theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nom
 /-! ## The contract on `Frag0` -/
 
 /-- **A nomm on the `%done` spine with no `%done` lemma yet**: the root, or
-the `q` of a `[7 p q]` root, recursively, is a `%6` (`+comp` runs it under
-`%done`). -/
+the `q` of a `[7 p q]` root, recursively, is a `%6` or a `%5` (`+comp` runs
+it under `%done`). -/
 def OpenAtDone : Nomm → Prop
   | Nomm.n6 _ _ _ => True
+  | Nomm.n5 _ _ => True
   | Nomm.n7 _ q => OpenAtDone q
   | _ => False
 
@@ -638,13 +773,14 @@ theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
   | cons hp hq _ _ =>
     exact fun _ P => doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩)
       (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env) (closed0_n6 lib N env)
-        (closed0_n4 lib N env) (closed0_n3 lib N env) (Frag0.cons hp hq) P)
+        (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) (Frag0.cons hp hq) P)
   | n7 hp _ ihq => exact fun hs => cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) (ihq hs)
   | n6 _ _ _ _ _ => exact fun hs => absurd trivial hs
+  | n5 _ _ _ _ => exact fun hs => absurd trivial hs
   | n4 hp _ => exact fun _ => cm2_done_n4 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
-      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) hp)
+      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) hp)
   | n3 hp _ => exact fun _ => cm2_done_n3 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
-      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) hp)
+      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) hp)
 
 /-- **The contract on `Frag0` whose `%done` spine is not open, no
 premise**: `doneGS_frag0` (the closures of the cons, of `[7 p q]`
