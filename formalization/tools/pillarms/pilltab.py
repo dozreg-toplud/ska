@@ -4,7 +4,7 @@
 
 `load_pill(path)`: cue a steel pill and run its formula on its trap (the
 SKA core, `core` of lemmas/Pill).  `load_table(path)`: the JSON of
-tools/armtab/armtab.json (written by armtab.py from tools/hoon/armtab.hoon).
+tools/pillarms/armtab.json (written by armtab.py from tools/pillarms/armtab.hoon).
 `locate(table, core)`: for every core path its battery and for every arm path
 its formula, as noun ids of tools/nouns.py (hash-consed: two pills cued in one
 process share their equal subtrees, so equality is `==` of ids).
@@ -301,7 +301,7 @@ def hand_names(root=FORM):
     fs = glob.glob(root + '/lemmas/**/*.lean', recursive=True) + \
         glob.glob(root + '/tools/**/*.py', recursive=True)
     for f in fs:
-        if '/lemmas/Pill/' in f or '/tools/armtab/' in f:
+        if '/lemmas/Pill/' in f or '/tools/pillarms/' in f:
             continue
         for m in HASHNAME.finditer(open(f).read()):
             out.setdefault(m.group(0), set()).add(os.path.relpath(f, root))

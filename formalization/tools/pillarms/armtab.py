@@ -2,13 +2,14 @@
 """The arm table and the names of the pill's nouns by Hoon path (track T,
 README Gaps 32).
 
-    armtab.py table [--lib LIB.hoon] [--out armtab.json] [--rows ROWS.tsv]
+    armtab.py table [--pill P] [--out armtab.json] [--rows ROWS.tsv]
     armtab.py names [--pill P] [--lean DIR] [--table T] [--out names.json]
-    armtab.py all          both, for this worktree's library and pill
+    armtab.py all          both, for this worktree's pill
 
-`table` runs tools/hoon/armtab.hoon on hoon.hoon and the library (the copy
-runhoon-here.sh of tools/hoon/runhoon.sh, about 15 s; `--lib` another
-library, as RUNHOON_LIB) and writes the JSON:
+`table` runs tools/pillarms/armtab.hoon on the TYPE THAT THE PILL HOLDS
+(runpill.sh: the kernel is the pill's own hoon.hoon, and the type is `p.gun`
+of the trap's +swat, axis 12 of the trap; about 2 s, no compile of the
+library) and writes the JSON:
 
     cores: path -> {abs, kind, hoon}     abs: axis in the core of the pill
                                          (`core` of lemmas/Pill), or null for
@@ -46,13 +47,10 @@ ALIAS = {
 }
 
 
-def run_table(lib=None, rows_out=None):
-    env = dict(os.environ)
-    if lib:
-        env['RUNHOON_LIB'] = os.path.abspath(lib)
-    out = subprocess.run([os.path.join(HERE, 'runhoon-here.sh'),
-                          os.path.join(T.FORM, 'tools', 'hoon', 'armtab.hoon'), '900'],
-                         env=env, capture_output=True, text=True).stdout
+def run_table(pill, rows_out=None):
+    out = subprocess.run([os.path.join(HERE, 'runpill.sh'), pill,
+                          os.path.join(HERE, 'armtab.hoon'), '900'],
+                         capture_output=True, text=True).stdout
     lines = out.split('\n')
     try:
         b = lines.index("'armtab-begin'")
@@ -108,14 +106,14 @@ def main():
     def opt(k, d=None):
         return a[a.index(k) + 1] if k in a else d
     tpath = opt('--table', os.path.join(HERE, 'armtab.json'))
+    pill = opt('--pill', os.path.join(T.FORM, 'pill', 'steel.pill'))
     if cmd in ('table', 'all'):
-        tab = run_table(opt('--lib'), opt('--rows'))
+        tab = run_table(pill, opt('--rows'))
         out = opt('--out', tpath) if cmd == 'table' else tpath
         json.dump(tab, open(out, 'w'), indent=0, sort_keys=True)
         print('table: %d cores, %d arms -> %s' % (len(tab['cores']), len(tab['arms']), out))
     if cmd in ('names', 'all'):
         tab = T.load_table(tpath)
-        pill = opt('--pill', os.path.join(T.FORM, 'pill', 'steel.pill'))
         lean = opt('--lean', os.path.join(T.FORM, 'lemmas', 'Pill'))
         res = run_names(tab, pill, lean)
         out = opt('--out', os.path.join(HERE, 'names.json')) if cmd == 'names' else \

@@ -18,7 +18,7 @@
 ::    one with +ride down), each battery once (by mug of its chapters).
 ::
 ::  Rows, one ~& cord each, tab-separated, between 'armtab-begin' and
-::  'armtab-end' (the harness evaluates twice: tools/armtab/armtab.py keeps
+::  'armtab-end' (the harness evaluates twice: tools/pillarms/armtab.py keeps
 ::  the first block):
 ::
 ::    C  path  abs  kind  hoon   a core: abs its axis in the core (- if it
@@ -26,7 +26,7 @@
 ::    A  path  bax  cax  abs  kind   an arm: bax its axis in the battery,
 ::                               cax in the core, abs in the subject or -
 ::
-=/  top=type  -:!>(.)
+=/  top=type  typ
 |^
 ~&  'armtab-begin'
 =/  r  (spine top 1 0 | ~)
