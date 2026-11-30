@@ -7,13 +7,16 @@ import lemmas.Compiler.OptLinkSwTree
   =/  out=(map @uwoo blob-out)  blocks
   =|  done=(set @uwoo)
   =/  nex=@uwoo
-    %+  roll  ~(tap in ~(key by blocks))
-    |=([o=@uwoo m=@uwoo] ?:((gte o m) `@uwoo`+(o) m))
+    =/  m=@uwoo
+      %+  roll  ~(tap in ~(key by blocks))
+      |=([o=@uwoo m=@uwoo] ?:((gte o m) `@uwoo`+(o) m))
+    (add m (end 0 m))
 ```
 
 * `nexF`: the fold of `nex` is one more than the largest member, so it is the
   same on two lists with the same members (`nexF_le`, `nexF_congr`).
-* `sw_nex`: **`nex` is `nexOf`**: the `+roll` runs over `~(tap in ~(key by
+* `sw_nex`: **`nex` is `nexOf`**: `m` (`swNexRoll`), then `(add m (end 0 m))` (`swNexAdd`), the
+  first even label from `m`; the `+roll` runs over `~(tap in ~(key by
   blocks))`, whose members are the keys of the model's treap, in another
   order than `rap`.
 * The walk changes `topo` in its subject, which the gate cores pushed before
@@ -57,7 +60,6 @@ theorem nexF_congr (l1 l2 : List Nat) (h : ∀ x, x ∈ l1 ↔ x ∈ l2) (m : Na
     have := (nexF_le l1 m (l1.foldl nexStep m)).1 (Nat.le_refl _)
     exact ⟨this.1, fun o ho => this.2 o ((h o).2 ho)⟩
 
-theorem nexOf_eq (bl : TreapMap mugF Blob) : Opt.nexOf bl = (Opt.MapKeys.keys bl).foldl nexStep 0 := rfl
 
 /-! ## `nex` -/
 
@@ -110,14 +112,30 @@ theorem sw_nex (bl : TreapMap mugF Blob) (TOPO REV USES : Noun) :
       · simp [nock_exec, swNexG, hL1, gte.arm_at, gte_arm, hg, e, nexStep, loob])
   rw [foldlM_some] at hroll
   simp only [Option.map_some] at hroll
-  rw [nexOf_eq, ← nexF_congr ks _ hkm]
-  rw [hks] at htap
+  have hm : nock (C (A 0) (C (HoonMap.toNoun Blob.toNoun bl) (swS9 (HoonMap.toNoun Blob.toNoun bl) TOPO REV USES)))
+      swNexRoll = some (A ((Opt.MapKeys.keys bl).foldl nexStep 0)) := by
+    rw [← nexF_congr ks _ hkm]
+    rw [hks] at htap
+    have hL := optC_layer2
+    unfold swS9 swS8 swS7 swS6 swS5 swS4 swS3 swG at *
+    generalize optC = OC at hL hroll
+    generalize HoonMap.toNoun Blob.toNoun bl = BL at hkey htap hroll
+    simp [nock_exec, swNexRoll, hL, roll.arm_at, roll_arm, in.arm_at, in_arm, in.tap.arm_at, htap, by.arm_at,
+      by_arm, by.key.arm_at, hkey, hroll]
+  -- `(add m (end 0 m))`: `+add` of layer 1, `+end` of layer 2
+  obtain ⟨_, _, hmu, _, _, _, _, _, _, _, _, hmd⟩ := arith_layer1
+  have hend : EndIn layer2 := ⟨end.arm_at, ⟨bex.arm_at, hmu⟩, hmd⟩
+  have hadd := add_gate layer1 decIn_layer1
+  have hen := fun b => end_gate layer2 hend (A 0) 0 1 b (BiteIs.atom 0)
   have hL := optC_layer2
+  have hL1 := optC_layer1
+  rw [show Opt.nexOf bl = (Opt.MapKeys.keys bl).foldl nexStep 0 + (Opt.MapKeys.keys bl).foldl nexStep 0 % 2
+    from rfl]
+  generalize (Opt.MapKeys.keys bl).foldl nexStep 0 = m at hm
   unfold swS9 swS8 swS7 swS6 swS5 swS4 swS3 swG at *
-  generalize optC = OC at hL hroll
-  generalize HoonMap.toNoun Blob.toNoun bl = BL at hkey htap hroll
-  simp [nock_exec, swNex, hL, roll.arm_at, roll_arm, in.arm_at, in_arm, in.tap.arm_at, htap, by.arm_at, by_arm,
-    by.key.arm_at, hkey, hroll]
+  generalize optC = OC at hL hL1 hm
+  generalize HoonMap.toNoun Blob.toNoun bl = BL at hm
+  simp [nock_exec, swNex, hm, swNexAdd, hL, hL1, add.arm_at, add_arm, hadd, end.arm_at, end_arm, hen]
 
 /-! ## The subjects of the walk -/
 

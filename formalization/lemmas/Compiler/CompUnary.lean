@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompRunAll
 import lemmas.Compiler.CompCtx
+import lemmas.Pill.Cuts
 
 /-!
 # `+compile-unary`: the entry state of its run
@@ -19,9 +20,9 @@ as `[8 [1 cuBunt] [7 [10 [766 [0 4079]] [0 1]] REST]]`: the bunt of
 (axis `4079` of the subject after the push) at axis `766`, which is
 `cache` (axis `510`) of the state at axis `2`.  The constant is
 
-    [0 1 0 %run ~ ~ ~ [~ ~ ~ ~ ~] ~ ~]
+    [0 2 0 %run ~ ~ ~ [~ ~ ~ ~ ~] ~ ~]
 
-(`re-gen` `0`, `bo-gen` `1`, `id-gen` `0`, `mode` `%run`, empty `blocks`,
+(`re-gen` `0`, `bo-gen` `2`, `id-gen` `0`, `mode` `%run`, empty `blocks`,
 `tags`, `cond`, the bunt of `comp-cache`, empty `soft` and `sofs`).  With
 `cache` set it is `genNoun genEntry ⟨cache, ~, ~⟩` (`cu_entry_noun`), whose
 `soft` is empty (`cu_entry_nosoft`), so `comp_run_entry` applies to the
@@ -33,10 +34,8 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
-/-- The bunt of `line-short` in the Nock of `+compile-unary`. -/
-def cuBunt : Noun :=
-  C (A 0) (C (A 1) (C (A 0) (C (A 0x6e7572) (C (A 0) (C (A 0) (C (A 0)
-    (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (C (A 0) (A 0)))))))))
+-- `cuBunt`, the bunt of `line-short` in the Nock of `+compile-unary`, is the cut
+-- `cuBunt` of `tools/pillarms/cuts.tsv` (`lemmas/Pill/Cuts.lean`).
 
 /-- The `%fast` cord of arm `2810` of `K` is `%compile-unary`. -/
 theorem cu_fast_at : slot? 359798 compK = some (A 0x7972616e752d656c69706d6f63) := by

@@ -77,7 +77,12 @@ def ct_arm(ax):
 
 def opt_arm(ax):
     """bunt, body and hint of an arm of optC"""
-    a = norm(slot(ax, optc))
+    return opt_arm_of(slot(ax, optc))
+
+
+def opt_arm_of(a):
+    """bunt, body and hint of the formula of an arm of optC"""
+    a = norm(a)
     s, g, hint = seq(a, 3)
     assert s == ('A', 7)
     bunt, body = ct_arm_of(g)
@@ -603,7 +608,7 @@ elif WHICH == 'trim':
              ('trBody', body, 'The gate body of `+trim-trace-hints`.'),
              ('trBunt', bunt, 'Its sample bunt.'), ('trHint', hint, 'Its `%fast` hint.')]
 elif WHICH == 'switch':
-    bunt, body, hint = opt_arm(182)
+    bunt, body, hint = opt_arm_of(arm('s5/switch-chains'))
     def dig(n, axes):
         for ax in axes:
             n = norm(slot(ax, n))
@@ -673,8 +678,11 @@ elif WHICH == 'switch':
     trleaf = dig(trb, [14, 14])
     trsplit = dig(trb, [14, 15])
     trrec = dig(trsplit, [7, 7, 7, 14, 14])
-    # nex: [8 ROLL [9 2 [10 [6 [KEYS [7 [0 3] [8 [1 0 0] [[1 G] [0 1]]]]]] [0 2]]]]
-    nexg = dig(nex, [7, 7, 13, 3, 7, 7, 2, 3])
+    # nex: [8 ROLL ADD]: `m` by the roll, then `(add m (end 0 m))` on [m subject]
+    # ROLL: [8 ROLLGATE [9 2 [10 [6 [KEYS [7 [0 3] [8 [1 0 0] [[1 G] [0 1]]]]]] [0 2]]]]
+    e8, nexroll, nexadd = seq(nex, 3)
+    assert e8 == ('A', 8), e8
+    nexg = dig(nexroll, [7, 7, 13, 3, 7, 7, 2, 3])
     # walk: [6 [5 [1 0] [0 0x3ffe]] [0 30] [6 HAS SKIP [8 CS [6 GTE4 [6 [3 [0 2]] TAG [0 0]] PLAIN]]]]
     whas = dig(walk, [15, 6])
     wcs = dig(walk, [15, 15, 6])
@@ -733,7 +741,9 @@ elif WHICH == 'switch':
              ('swTRB', trb, 'The body of the gate `tree`.'),
              ('swTRBunt', trbunt, 'Its sample bunt.'),
              ('swNexG', nexg, 'The gate of the `+roll` of `nex`.'),
-             ('swNex', nex, '`nex`: the first label that no block has.'),
+             ('swNexRoll', nexroll, '`m` of `nex`: the first label that no block has (the `+roll`).'),
+             ('swNexAdd', nexadd, '`(add m (end 0 m))` of `nex`, on `[m subject]`: the first even label from `m`.'),
+             ('swNex', nex, '`nex`: the first even label above every block\'s.'),
              ('swWHas', whas, '`(~(has in done) i.topo)`.'),
              ('swWCs', wcs, '`(chain-of i.topo)`.'),
              ('swWGte', wgte, '`(gte (lent cs) 4)`.'),

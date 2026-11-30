@@ -251,15 +251,18 @@ def stree (d mis : Nat) : Nat → List SCase → List Nat → Map Blob →
       ([], Termin.lti h.c d ⟨[], lid⟩ ⟨[], rid⟩, rids, HoonMap.put rout rid ⟨[], rb, rf⟩)
     | _, _ => none
 
-/-- `nex`: the first label no block has (the `+roll` over the keys). -/
+/-- `nex`: the first EVEN label above every block's: the `+roll` over the
+keys gives `m`, the first label no block has, then `(add m (end 0 m))`
+(odd labels are cold, `+emit-cold`). -/
 def nexOf [MapKeys Map] (bl : Map Blob) : Nat :=
-  (MapKeys.keys bl).foldl (fun m o => if o ≥ m then o + 1 else m) 0
+  let m := (MapKeys.keys bl).foldl (fun m o => if o ≥ m then o + 1 else m) 0
+  m + m % 2
 
 /-- The labels of the plain case: the first `ned` of `old`, then new ones
-from `nex` put in front, with the next `nex`. -/
+from `nex` by two (`(add 2 nex)`) put in front, with the next `nex`. -/
 def freshIds : Nat → List Nat → Nat → Nat → List Nat × Nat
   | 0, ids, _, nex => (ids, nex)
-  | f + 1, ids, ned, nex => if ids.length ≥ ned then (ids, nex) else freshIds f (nex :: ids) ned (nex + 1)
+  | f + 1, ids, ned, nex => if ids.length ≥ ned then (ids, nex) else freshIds f (nex :: ids) ned (nex + 2)
 
 /-- The tagged chain `cs` (four tests or more) at the block `o`. -/
 def switchTag (bl out : Map Blob) (fuel : Nat) (o : Nat) (cs : List STest) (done : List Nat) :

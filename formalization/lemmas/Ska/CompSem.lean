@@ -288,7 +288,7 @@ theorem ext_re (g : Gen Map) : Ext g { g with re := g.re + 1 } :=
 
 theorem ext_emit (g : Gen Map) (b : Blob) :
     Ext g (g.emitted b) :=
-  ⟨Nat.le_refl _, Nat.le_succ _, rfl, fun o ho => by
+  ⟨Nat.le_refl _, Nat.le_add_right _ _, rfl, fun o ho => by
     simp only [Gen.emitted]; cases g.drop <;> simp [HoonMap.get_put, Nat.ne_of_lt ho]⟩
 
 /-! ## Executing blocks -/

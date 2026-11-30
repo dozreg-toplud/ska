@@ -72,7 +72,7 @@ theorem grow_reg (g : Gen Map) (k : Nat) : Grow g { g with re := k } :=
 theorem grow_re (g : Gen Map) : Grow g { g with re := g.re + 1 } := grow_reg g _
 
 theorem grow_emit {g : Gen Map} {b : Blob} (h : JumpsBelow b.fin g.bo) : Grow g (g.emitted b) where
-  bo := Nat.le_succ _
+  bo := Nat.le_add_right _ _
   drop := rfl
   keep := fun k b0 hk hb => ⟨b0, by
     simp only [Gen.emitted]; cases g.drop <;> simp [HoonMap.get_put, Nat.ne_of_lt hk, hb], rfl, rfl⟩

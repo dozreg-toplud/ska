@@ -180,16 +180,20 @@ theorem wp_idt (BL T0 TOPO REV USES OUTN DONE CS : Noun) (p0 : Nat × Opt.SPlain
       generalize optC = OC at hL hL1
       conv => lhs; arg 2; unfold swWPIdT
       simp [nock_exec, hL, hL1, lent.arm_at, lent_arm, hlen, gte.arm_at, gte_arm, hg, hc, loob, Opt.freshIds]
-    · have ih' := ih (nex :: ids) (nex + 1) (by simp; omega)
-      have hf : Opt.freshIds (f + 1) ids ned nex = Opt.freshIds f (nex :: ids) ned (nex + 1) := by
+    · have ih' := ih (nex :: ids) (nex + 2) (by simp; omega)
+      have hf : Opt.freshIds (f + 1) ids ned nex = Opt.freshIds f (nex :: ids) ned (nex + 2) := by
         simp only [Opt.freshIds]; rw [if_neg (by omega)]
+      -- `(add 2 nex)`: `+add` of layer 1
+      have hadd := add_gate layer1 decIn_layer1 2 nex
+      rw [Nat.add_comm 2 nex] at hadd
       rw [hf]
       unfold wpS1 swWk swSp swK9 swK8 swK7 swK6 swK5 swK4 swS8 swS7 swS6 swS5 swS4 swS3 swG at *
       simp only [listNoun] at ih'
       generalize optC = OC at hL hL1 ih'
-      generalize Opt.freshIds f (nex :: ids) ned (nex + 1) = R at ih' ⊢
+      generalize Opt.freshIds f (nex :: ids) ned (nex + 2) = R at ih' ⊢
       conv => lhs; arg 2; unfold swWPIdT
-      simp [nock_exec, hL, hL1, lent.arm_at, lent_arm, hlen, gte.arm_at, gte_arm, hg, hc, loob, ih', listNoun]
+      simp [nock_exec, hL, hL1, lent.arm_at, lent_arm, hlen, gte.arm_at, gte_arm, hg, hc, loob, ih', listNoun,
+        add.arm_at, add_arm, hadd]
 
 theorem wp_ids (BL T0 TOPO REV USES OUTN DONE CS : Noun) (p0 : Nat × Opt.SPlain) (pl : List (Nat × Opt.SPlain))
     (ned nex : Nat) (CASN : Noun) :

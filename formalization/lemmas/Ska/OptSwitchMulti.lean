@@ -624,7 +624,7 @@ theorem nexFold_spec : ∀ (l : List Nat) (m : Nat),
 
 /-- **`nex` is above every label of the blocks.** -/
 theorem nexOf_gt (bl : Map Blob) {k : Nat} (hk : (HoonMap.get bl k).isSome) : k < nexOf bl :=
-  (nexFold_spec _ 0).2 k ((MapKeys.mem_keys bl k).mpr hk)
+  Nat.lt_of_lt_of_le ((nexFold_spec _ 0).2 k ((MapKeys.mem_keys bl k).mpr hk)) (Nat.le_add_right _ _)
 
 /-- **The labels `freshIds` adds are distinct and new**: they lie from `nex`
 up to the next `nex`. -/

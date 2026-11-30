@@ -1,11 +1,12 @@
 import lemmas.Compiler.CompSccLoopSoftTryS
 import lemmas.Compiler.CompCopyLink
 import lemmas.Compiler.OptLinkSwTest
+import lemmas.Pill.Cuts
 
 /-! # The pushes `pes` and `fail` of the try path of `+soft-emit` (README Gaps 21.22)
 
 On the subject after `+soft-cons` (`tzSubj`: `[kon rub]`, `tom`, `flag`, `lat`, `tpS0`):
-* `tz_ec_gate`: `+emit-cold` (line 5481, battery slot `16374` of `comp.door`) is `emitCold`;
+* `tz_ec_gate`: `+emit-cold` (line 5487, the arm `s6/comp/$/emit-cold` of the door) is `emitCold`;
 * `tz_mean`: `?:  ?=(%mean kin.s)` goes on to `tpYN0` when `kin` is not `%mean`;
 * `tz_pes`: `=^  pes  gen` (`tpYN0` to `tpYN3`, line 5433) is `softPesM`;
 * `tz_fail`: `=^  fail  gen  (emit-cold ~ kon %hop ~ pes)` (`tpYN4` to `tpYN7`).
@@ -27,14 +28,11 @@ set_option linter.unusedVariables false
 /-- The bunt of the sample of `+emit-cold` (a `blob`). -/
 def tzEcBunt : Noun := (C (A 0) (C (A 0) (C (A 0x6d6f62) (A 0))))
 
-/-- The battery of the gate `+emit-cold`. -/
-def tzEcBat : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5460) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 756) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2676) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 30))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))))))))))))))
+-- The battery of the gate `+emit-cold` and the arm are the cuts `tzEcBat` and `tzEcArm` of
+-- `tools/pillarms/cuts.tsv` (`lemmas/Pill/Cuts.lean`).
 
-/-- The arm `+emit-cold`. -/
-def tzEcArm : Noun := C (A 8) (C (C (A 1) tzEcBunt) (C (C (A 1) tzEcBat) (C (A 0) (A 1))))
-
-theorem tz_ec_at : slot? 16374 comp.door = some tzEcArm := by kernel_rfl
+/-- The arm `+emit-cold` in the battery of the door. -/
+theorem tz_ec_at : slot? armtab.«s6/comp/$/emit-cold».bax comp.door = some tzEcArm := by kernel_rfl
 
 theorem tz_oo_at : slot? 3412 comp.door = some comp.oo.arm := comp_oo_at
 
@@ -42,27 +40,17 @@ theorem tz_oo_at : slot? 3412 comp.door = some comp.oo.arm := comp_oo_at
 theorem tz_ec_gate {ctx : Noun} (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (b : Blob) :
     nock (C tzEcBat (C b.toNoun (compCore g x ctx))) tzEcBat
       = (emitCold b g).map fun p => C (A p.1) (genNoun p.2 x) := by
-  obtain ⟨ha, hs, hm, _, _, _, _, _, _, _, hdv, hmd⟩ := arith_layer1
-  have hbex : BexIn layer2 := ⟨bex.arm_at, hm⟩
-  have hrsh : RshIn layer2 := ⟨rsh.arm_at, hbex, hdv⟩
-  have hlsh : LshIn layer2 := ⟨lsh.arm_at, hbex⟩
-  have hend : EndIn layer2 := ⟨end.arm_at, hbex, hmd⟩
-  have hlog : LogicNeeds layer2 := ⟨hrsh, hlsh, hend, ha⟩
-  have hbx := bex_gate layer2 hbex.2 30
-  have hcn := con_gate layer2 hlog (2 ^ 30) g.bo
-  have hoo := comp_oo ctx x g
-  have he := comp_emir x hc { g with bo := g.bo + 2 } (2 ^ 30 ||| g.bo) b
-  have hor : g.bo ||| 2 ^ 30 = 2 ^ 30 ||| g.bo := Nat.or_comm _ _
+  have hoo := comp_oo x hc g
+  have he := comp_emir x hc { g with bo := g.bo + 2 } (g.bo + 1) b
   nock_open tzEcBat
   simp only [compCore] at hoo he
-  simp [nock_exec, oo, hoo, hc, con_arm, con.arm_at, hcn, bex_arm, bex.arm_at, hbx, comp_emir_arm, he,
-    emitCold, bind, StateT.bind, pure, StateT.pure, hor]
-  generalize (emir (1073741824 ||| g.bo) b _ : Option (Unit × Gen (TreapMap mugF))) = E
+  simp [nock_exec, oo, hoo, hc, comp_emir_arm, he, emitCold, bind, StateT.bind, pure, StateT.pure]
+  generalize (emir (g.bo + 1) b _ : Option (Unit × Gen (TreapMap mugF))) = E
   cases E <;> rfl
 
 /-- The arm `+emit-cold` builds its gate. -/
 theorem tz_ec_arm (d : Noun) : nock d tzEcArm = some (C tzEcBat (C tzEcBunt d)) := by
-  unfold tzEcArm; simp only [nock_exec]
+  unfold tzEcArm tzEcBunt; simp only [nock_exec]
 
 /-- The subject after `+soft-cons`: `[[kon rub] tom flag lat tpS0]`. -/
 abbrev tzS (kon : List Pole) (rub : Nat) (TOM FLAG LAT HD TR OPS CUT AXS : Noun) (o : Nat) (s : SoftCall)
@@ -85,7 +73,7 @@ theorem tz_pes_tail {ctx : Noun} (hc : CompIn ctx) (kon : List Pole) (rub : Nat)
     nock (tzS kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx) tpYN0
       = (emitCold ⟨[], [], Termin.jsp s.b rub⟩ g).bind fun p =>
           nock (C (A p.1) (tzS kon rub TOM FLAG LAT HD TR OPS CUT AXS o s p.2 x ctx)) tpYN4 := by
-  have hD := tz_ec_at
+  have hD := tz_ec_at; simp only [armtab.«s6/comp/$/emit-cold».bax] at hD
   have hE := tz_ec_gate hc g x ⟨[], [], Termin.jsp s.b rub⟩
   conv => { lhs; arg 2; unfold tpYN0 tpYN1 tpYN2 tpYN3 tpYNH1 tpYNH2 }
   simp only [Blob.toNoun, Termin.toNoun, listNoun, List.foldr, Tag.jsp] at hE
@@ -109,7 +97,7 @@ theorem tz_fail {ctx : Noun} (hc : CompIn ctx) (kon : List Pole) (rub PES : Nat)
     nock (C (A PES) (tzS kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx)) tpYN4
       = (emitCold ⟨[], kon, Termin.hop (jmp0 PES)⟩ g).bind fun p =>
           nock (C (A p.1) (C (A PES) (tzS kon rub TOM FLAG LAT HD TR OPS CUT AXS o s p.2 x ctx))) tpYN8 := by
-  have hD := tz_ec_at
+  have hD := tz_ec_at; simp only [armtab.«s6/comp/$/emit-cold».bax] at hD
   have hE := tz_ec_gate hc g x ⟨[], kon, Termin.hop (jmp0 PES)⟩
   conv => { lhs; arg 2; unfold tpYN4 tpYN5 tpYN6 tpYN7 tpYNH5 tpYNH6 }
   cases he : emitCold ⟨[], kon, Termin.hop (jmp0 PES)⟩ g with
@@ -332,7 +320,7 @@ theorem tz_k18 (hr : s.rin = none) (SV : Noun) (m r1 r2 r3 : Nat) (g : Gen (Trea
     nock (C SV (tzC kon rub TOM FLAG LAT HD TR OPS CUT AXS o s x (ctx := ctx) [m, r3, r2, r1] g)) tzK18
       = (emitCold ⟨[], [Pole.csl s.b rub r2], Termin.hop ⟨[some r2], m⟩⟩ g).map fun p =>
           C (A p.1) (genNoun p.2 x) := by
-  have hD := tz_ec_at
+  have hD := tz_ec_at; simp only [armtab.«s6/comp/$/emit-cold».bax] at hD
   have hE := tz_ec_gate hc g x ⟨[], [Pole.csl s.b rub r2], Termin.hop ⟨[some r2], m⟩⟩
   conv => { lhs; arg 2; unfold tzK18 tzK19 }
   simp only [Blob.toNoun, Termin.toNoun, Pole.toNoun, listNoun, List.foldr, Tag.hop, Tag.csl, Jmp.toNoun,

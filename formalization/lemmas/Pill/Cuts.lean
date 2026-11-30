@@ -162,4 +162,34 @@ theorem cr11TD_at : slot? 7696581394398 Pill.armtab.«s6/comp/$/run/$».arm = so
 
 end Compiler
 
+namespace Compiler
+
+/-- `arm` of `s6/comp/$/emit-cold/$` (`tools/pillarms/cuts.tsv`). -/
+def tzEcBat : Noun :=
+  C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5460) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 4) (C (A 0) (A 2))) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 62)))) (C (A 0) (A 2))))))))))))))))))
+
+theorem tzEcBat_at : slot? 1 Pill.armtab.«s6/comp/$/emit-cold/$».arm = some tzEcBat := by kernel_rfl
+
+end Compiler
+
+namespace Compiler
+
+/-- `arm` of `s6/comp/$/emit-cold` (`tools/pillarms/cuts.tsv`). -/
+def tzEcArm : Noun :=
+  C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (A 0x6d6f62) (A 0))))) (C (C (A 1) tzEcBat) (C (A 0) (A 1))))
+
+theorem tzEcArm_at : slot? 1 Pill.armtab.«s6/comp/$/emit-cold».arm = some tzEcArm := by kernel_rfl
+
+end Compiler
+
+namespace Compiler
+
+/-- `core 0` of `s6/compile-unary/$/^0/$` (`tools/pillarms/cuts.tsv`). -/
+def cuBunt : Noun :=
+  C (A 0) (C (A 2) (C (A 0) (C (A 0x6e7572) (C (A 0) (C (A 0) (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) (C (A 0) (A 0)))))))))
+
+theorem cuBunt_at : slot? 16381 Pill.armtab.«s6/compile-unary/$/^0/$».arm = some cuBunt := by kernel_rfl
+
+end Compiler
+
 end Formalization

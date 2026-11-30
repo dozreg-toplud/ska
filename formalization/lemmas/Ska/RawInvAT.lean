@@ -113,7 +113,7 @@ theorem em_get {g : Comp.Gen Map} {b : Blob} (hd : g.drop = false) (k : Nat) :
 all below the new label. -/
 theorem ga_emit {g : Comp.Gen Map} {b : Blob} (hd : g.drop = false) (hB : BAT g.blocks b)
     (hj : ∀ j ∈ finJumps b.fin, j.there < g.bo) : GA g (g.emitted b) where
-  bo := Nat.le_succ _
+  bo := Nat.le_add_right _ _
   drop := rfl
   keep := fun k x hk hx => ⟨x, by rw [em_get hd, if_neg (Nat.ne_of_lt hk)]; exact hx, rfl, rfl⟩
   old := fun k x hk hx => by

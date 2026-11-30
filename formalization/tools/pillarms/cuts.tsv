@@ -3,3 +3,6 @@
 hdBat	Formalization.Compiler	s6/hinted	core 0
 hdArm	Formalization.Compiler	s6/hinted	arm
 cr11TD	Formalization.Compiler	s6/comp/$/run/$	tags bout,xray,spin,jinx,live,hunk,hand,lose,mean,spot,slog
+tzEcBat	Formalization.Compiler	s6/comp/$/emit-cold/$	arm
+tzEcArm	Formalization.Compiler	s6/comp/$/emit-cold	arm
+cuBunt	Formalization.Compiler	s6/compile-unary/$/^0/$	core 0

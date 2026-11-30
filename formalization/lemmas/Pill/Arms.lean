@@ -318,11 +318,15 @@ theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
+def «s6/comp/$/emit-cold».bat : Noun := ((slot? 8045 comp.h47651f7afadf).getD (A 0))
+
 def «s6/comp/$/run».bat : Noun := ((slot? 4077 comp.h47651f7afadf).getD (A 0))
 
 def «s6/comp/$/run/$/^0».bat : Noun := comp.hf7f5f666043c
 
 def «s6/comp/$/to-straight/$/^3».bat : Noun := comp.h34fe57155c46
+
+def «s6/compile-unary/$/^0».bat : Noun := ((slot? 5619677 nh7af67cc16495).getD (A 0))
 
 def «s7».bat : Noun := nhe54006f3698a
 
@@ -2217,6 +2221,36 @@ abbrev «s6/comp/$/run/$».bax : Nat := 1
 abbrev «s6/comp/$/run/$».cax : Nat := 2
 
 theorem «s6/comp/$/run/$».arm_at : slot? «s6/comp/$/run/$».bax «s6/comp/$/run».bat = some «s6/comp/$/run/$».arm := by kernel_rfl
+
+def «s6/comp/$/emit-cold/$».arm : Noun := ((slot? 8045 comp.h47651f7afadf).getD (A 0))
+
+/-- `s6/comp/$/emit-cold/$`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/emit-cold/$».bax : Nat := 1
+
+/-- `s6/comp/$/emit-cold/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/emit-cold/$».cax : Nat := 2
+
+theorem «s6/comp/$/emit-cold/$».arm_at : slot? «s6/comp/$/emit-cold/$».bax «s6/comp/$/emit-cold».bat = some «s6/comp/$/emit-cold/$».arm := by kernel_rfl
+
+def «s6/comp/$/emit-cold».arm : Noun := ((slot? 502 comp.h47651f7afadf).getD (A 0))
+
+/-- `s6/comp/$/emit-cold`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/emit-cold».bax : Nat := 16374
+
+/-- `s6/comp/$/emit-cold`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/emit-cold».cax : Nat := 24566
+
+theorem «s6/comp/$/emit-cold».arm_at : slot? «s6/comp/$/emit-cold».bax «s6/comp/$».bat = some «s6/comp/$/emit-cold».arm := by kernel_rfl
+
+def «s6/compile-unary/$/^0/$».arm : Noun := ((slot? 5619677 nh7af67cc16495).getD (A 0))
+
+/-- `s6/compile-unary/$/^0/$`: its axis in the battery of its core. -/
+abbrev «s6/compile-unary/$/^0/$».bax : Nat := 1
+
+/-- `s6/compile-unary/$/^0/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/compile-unary/$/^0/$».cax : Nat := 2
+
+theorem «s6/compile-unary/$/^0/$».arm_at : slot? «s6/compile-unary/$/^0/$».bax «s6/compile-unary/$/^0».bat = some «s6/compile-unary/$/^0/$».arm := by kernel_rfl
 
 end armtab
 end Pill

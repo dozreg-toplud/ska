@@ -28,6 +28,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen optlink:switch
 /-- The body of the gate `put` of `uses`: `(~(put by acc) r +((~(gut by acc) r 0)))`. -/
 def swPutB : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (A 4) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 2))))))))
@@ -172,9 +173,17 @@ def swTRBunt : Noun :=
 def swNexG : Noun :=
   (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))) (C (C (A 4) (C (A 0) (A 12))) (C (A 0) (A 13)))))
 
-/-- `nex`: the first label that no block has. -/
-def swNex : Noun :=
+/-- `m` of `nex`: the first label that no block has (the `+roll`). -/
+def swNexRoll : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 186) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffffff)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffe))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) swNexG) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
+
+/-- `(add m (end 0 m))` of `nex`, on `[m subject]`: the first even label from `m`. -/
+def swNexAdd : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x29d7) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))
+
+/-- `nex`: the first even label above every block's. -/
+def swNex : Noun :=
+  (C (A 8) (C swNexRoll swNexAdd))
 
 /-- `(~(has in done) i.topo)`. -/
 def swWHas : Noun :=
@@ -234,7 +243,7 @@ def swWPNed : Noun :=
 
 /-- The trap of `ids` of a plain chain: new labels from `nex`. -/
 def swWPIdT : Noun :=
-  (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x3ffffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x2fbd5) (C (A 0) (A 0x1ffffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 0) (A 30)))) (C (A 0) (A 2)))))))) (C (C (C (A 0) (A 6)) (C (A 0) (A 4094))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 4094) (C (A 4) (C (A 0) (A 4094)))) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4094)) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))))
+  (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x3ffffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x2fbd5) (C (A 0) (A 0x1ffffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 0) (A 30)))) (C (A 0) (A 2)))))))) (C (C (C (A 0) (A 6)) (C (A 0) (A 4094))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 4094) (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 0x3ffffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 8190)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4094)) (C (A 0) (A 6)))) (C (A 0) (A 1)))))))))))
 
 /-- The test of the `+skip` of a plain chain: an `%imm` into the register of the first test. -/
 def swWPSkG : Noun :=
@@ -267,6 +276,7 @@ def swWalk : Noun :=
 /-- The gate body of `+switch-chains`. -/
 def swBodyCut : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 2942) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 732) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 42) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 8) (C swUses (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swTOB) (C (A 0) (A 1))))) (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swCHB) (C (A 0) (A 1))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swPOB) (C (A 0) (A 1))))) (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swPSB) (C (A 0) (A 1))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swCSB) (C (A 0) (A 1))))) (C (A 8) (C (C (A 8) (C (C (A 1) swTRBunt) (C (C (A 1) swTRB) (C (A 0) (A 1))))) (C (A 8) (C (C (A 0) (A 4094)) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C swNex (C (A 8) (C (C (A 1) swWalk) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))))))))))))))))))))))))
+-- END gen optlink:switch
 
 /-- The arm `+switch-chains`, cut. -/
 def swArmCut : Noun := C (A 7) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) swBodyCut) (C (A 0) (A 1))))) optSwHint)
