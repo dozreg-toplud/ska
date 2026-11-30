@@ -1504,11 +1504,17 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`BakeDrops libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the strict measure of the
-model's worklist (`bake16_of_drops` by `bakeEnds_of_drops`, no tie hypothesis: "not a tie" is
-proved, `touchStep_noTie`).  Per poke, `BakeDropsAt E`: a finite `U` holding every bell whose bake
-changes, whose old bake has a noun (c), and a set `Rs` of states from the start that every step
-returns into (b, no crash).
+`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q, since 2026-11-30; was
+`BakeDrops`, now PROVED from it: `bakeDrops_of_ok`, `Ska/BakeTotal.lean`): per poke from `InvB`,
+`BakeEnvOK E` of the poke's `+bake-graph` environment, three facts:
+- `calls` (F): the root has a datum, and so does every `%2` info and `%mean` trap of a datum's
+  nomm (`siteBells`);
+- `tp` (F): every bell with a datum has a `Tidy` code requirement, and its datum a `Tidy` product
+  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo);
+- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell.
+The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, `touchStep_noTie`,
+`touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
+(`StepInv`; `NoAx0Dat` by `poke_datFacts`).
 
 `FormatLeaves13` (no owner): four pill facts on `+mook`.
 

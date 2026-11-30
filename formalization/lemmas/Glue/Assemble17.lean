@@ -1,6 +1,7 @@
 import lemmas.Hoon.CueLink
 import lemmas.Glue.Wire17
 import lemmas.Glue.LeafStable
+import lemmas.Ska.BakeTotal
 
 /-!
 # The assembly, seventeenth pass (track G): the leaves across the pokes derived
@@ -21,9 +22,11 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   (`RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
   (`Route14.jetRoot`, `Route14.jetsPoke`, and `Route14.fastPoke`, from which `fastSub_of` gives
   `FastSub`), `good9`, and the record's `optRing` (H), `ring` (K);
-* the bake leaf: Q's strict measure `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the
-  model's worklist `bakeLoop`, which has the pill's normal floor (`bakeOf`), as the route's
-  `anaArmP` and P's `BakeLinkAt` run it (see LEDGER section 10);
+* the bake leaf: Q's `PokeBakeOK` (three facts about each poke's datums and variants,
+  `BakeEnvOK`), from which `bakeDrops_of_ok` (`BakeTotal.lean`) proves the strict measure
+  `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the model's worklist `bakeLoop`, which
+  has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and P's `BakeLinkAt` run it
+  (see LEDGER section 10);
 * `HaltLeaves16` at `I17`: `cg` (`CgHalts`, no width: F's `passLoop_returns_wc`), `root`.
 
 `gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,
@@ -65,11 +68,11 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 Ar D env I17)
-    (hB : BakeDrops (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13) :
+    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
   gap_of_leaves Ar D hR hP.model (reachOn17 hR hP) invStart17 (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hC
-    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (bake16_of_drops hB) hF
+    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (bake16_of_drops (bakeDrops_of_ok hB)) hF
 
 /-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
@@ -77,7 +80,7 @@ theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 Ar D env I17)
-    (hB : BakeDrops (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13)
+    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13)
     : Ska.Full :=
   Assembly.full_of (gap17 Ar D hR hP hC hS hK hH hB hF) Assembly.cueLink
 
@@ -88,7 +91,7 @@ theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) true)
     (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX) (hH : HaltLeaves16 Ar D env I17)
-    (hB : BakeDrops (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13) :
+    (hB : PokeBakeOK (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
   gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH hB hF
