@@ -87,5 +87,123 @@ theorem jetsPokeP_nil (fl : Flags) (st : PSt) (hh : st.hot = A 0) :
       (settleO (codeNoun fl st.long.code) (seekNoun st.long) (A 0) st.jets).map fun r => ([], r.2, A 0, st.cache) := by
   simp [jetsPokeP, hh]
 
+/-! ## `%fast`
+
+The `%fast` branch of `+poke` (Hoon lines about 9637 to 9668), on the jets noun
+`[root core batt arms pend [call back]]`:
+
+* `validate-ovum` runs the mold `(list [pax=path =sock])` on `p` (`;;` is the mold's
+  `factory`, no fixpoint test); on this type the mold is the identity or crashes (`?`
+  crashes off `&`/`|`, an atom mold on a cell, `~` on another atom): `FastListN` is where
+  it is the identity;
+* `reg` is `*regs` on `reset`, else `[root core batt arms ~]` of the jets; `+roll` of
+  `p` with `+register-template pax tem ~` (`fastRollO`, the pill's gate read back:
+  `registerTemplateP`, as `coleMatchP` reads `+cole-match`);
+* the jets get `root core batt arms` of `reg`; on `reset`, `+ska-cole-restore`
+  (`cole := [~ ~]`, `pend := ~`, then `+ska-cole-update` over all of `code`: the step
+  `coleStepO` of `jetsOfO`), at `jets-hot = ~` only (every reached state, `reach_hotEmpty`);
+  else `pend := ((uni-ju pend) ((dif-ju core.reg) old))` (`uniJuO`, and the pill's wet
+  gate `+dif-ju` read back: `difJuP`);
+* `nary mono inl sure` of the cache all become `~` when `call.cole` changed, else the
+  cache is kept (`fastCacheP`); `sccs` is kept.
+
+Checked on the real compiler before this model (`tools/hoon/hotempty.hoon`, `%fmod`, 6
+pokes).  `fastPokeP_sub`: every form cached after the poke was cached before. -/
+
+/-- The call of a dry gate of `ana` at core axis `cax` on `[sam ana]`: the gate with its
+sample replaced, its arm `$` run. -/
+def gateSlamCall (cax : Nat) : Noun :=
+  C (A 8) (C (C (A 9) (C (A cax) (C (A 0) (A 3))))
+    (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))
+
+/-- `+register-template pax tem clue reg` read back: the pill's gate slammed. -/
+noncomputable def registerTemplateP (pax tem clue reg : Noun) : Option Noun :=
+  nock (C (C pax (C tem (C clue reg))) ana) (gateSlamCall armtab.«s8/register-template».cax)
+
+/-- The call `((dif-ju a) b)` of the wet gate of `ana` on `[[a b] ana]`: the outer gate
+slammed on `a`, the gate it makes slammed on `b`. -/
+def difJuCall : Noun :=
+  C (A 8) (C (C (A 9) (C (A armtab.«s8/dif-ju».cax) (C (A 0) (A 3))))
+    (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2))))))
+      (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))))
+
+/-- `((dif-ju a) b)` read back: what of the jug `a` is not in `b`. -/
+noncomputable def difJuP (a b : Noun) : Option Noun :=
+  nock (C (C a b) ana) difJuCall
+
+/-- A `cape` the mold keeps: `&`, `|`, or a cell of two. -/
+def CapeN : Noun → Prop
+  | Noun.atom a => a = 0 ∨ a = 1
+  | Noun.cell h t => CapeN h ∧ CapeN t
+
+/-- A `path` the mold keeps: a list of atoms. -/
+def PathN : Noun → Prop
+  | Noun.atom a => a = 0
+  | Noun.cell (Noun.atom _) t => PathN t
+  | Noun.cell (Noun.cell _ _) _ => False
+
+/-- `p` of `%fast` the mold `(list [pax=path =sock])` keeps. -/
+def FastListN : Noun → Prop
+  | Noun.atom a => a = 0
+  | Noun.cell (Noun.cell pax (Noun.cell cp _)) t => PathN pax ∧ CapeN cp ∧ FastListN t
+  | Noun.cell (Noun.atom _) _ => False
+  | Noun.cell (Noun.cell _ (Noun.atom _)) _ => False
+
+/-- `*regs`: `[~ ~ ~ ~ ~]`. -/
+def regsBunt : Noun := C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))
+
+/-- The `+roll` of `p` with `+register-template pax tem ~`, from `reg`. -/
+noncomputable def fastRollO : Noun → List Noun → Option Noun
+  | reg, [] => some reg
+  | reg, it :: t =>
+    match it with
+    | Noun.cell pax tem => (registerTemplateP pax tem (A 0) reg).bind fun reg' => fastRollO reg' t
+    | Noun.atom _ => none
+
+/-- `call` of the jets noun `[root core batt arms pend [call back]]`. -/
+def callOf : Noun → Noun
+  | Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell ca _))))) => ca
+  | _ => A 0
+
+open Classical in
+/-- **The jets noun after `%fast`** (`reset` = `rs`, the list `p`). -/
+noncomputable def fastJetsP (st : PSt) (rs : Bool) (p : Noun) : Option Noun :=
+  if FastListN p then
+    match st.jets with
+    | Noun.cell r1 (Noun.cell r2 (Noun.cell r3 (Noun.cell ar (Noun.cell pd cole)))) =>
+      (fastRollO (if rs then regsBunt else C r1 (C r2 (C r3 (C ar (A 0))))) ((nounList? p).getD [])).bind fun
+        | Noun.cell ro (Noun.cell co (Noun.cell ba (Noun.cell ar' _))) =>
+          if rs then
+            if st.hot = A 0 then
+              (repO (coleStepO (seekNoun st.long) co ar' (A 0)) (FinMap.setNoun (keySet st.long.code))
+                (C (A 0) (A 0))).map fun cole' => C ro (C co (C ba (C ar' (C (A 0) cole'))))
+            else none
+          else (difJuP co r2).bind fun d => (uniJuO pd d).map fun pd' => C ro (C co (C ba (C ar' (C pd' cole))))
+        | _ => none
+    | _ => none
+  else none
+
+open Classical in
+/-- The cache after `%fast`: kept, or `nary mono inl sure` emptied when `call` changed. -/
+noncomputable def fastCacheP (ca ca' : Noun) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    Cache FinMap (TreapMap mugF) (Noun × Noun) :=
+  if ca = ca' then c else { c with nary := Treap.empty, mono := Treap.empty, rest := (A 0, A 0) }
+
+/-- **The model of the `%fast` branch** (the route's choice for `Ar.fastPoke`). -/
+noncomputable def fastPokeP (st : PSt) (rs : Bool) (p : Noun) :
+    Option (Noun × Cache FinMap (TreapMap mugF) (Noun × Noun)) :=
+  (fastJetsP st rs p).map fun j => (j, fastCacheP (callOf st.jets) (callOf j) st.cache)
+
+/-- **`%fast` caches nothing new**: every `mono` and `nary` form after it was cached before. -/
+theorem fastPokeP_sub (st : PSt) (rs : Bool) (p : Noun) (r : Noun × Cache FinMap (TreapMap mugF) (Noun × Noun))
+    (h : fastPokeP st rs p = some r) :
+    (∀ b s, Treap.get r.2.mono b = some s → Treap.get st.cache.mono b = some s) ∧
+      ∀ b s, Treap.get r.2.nary b = some s → Treap.get st.cache.nary b = some s := by
+  obtain ⟨j, -, rfl⟩ := Option.map_eq_some_iff.1 h
+  simp only [fastCacheP]
+  split
+  · exact ⟨fun _ _ h => h, fun _ _ h => h⟩
+  · simp [Treap.get_empty]
+
 end Compiler
 end Formalization

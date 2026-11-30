@@ -22,7 +22,8 @@ Each theorem fills one field of `CompLeaves16` (`Glue/Assemble16.lean`), at the 
   the rings, which `noRing` erases); **`StableDR`**: `+ska-poke` keeps them at the old bells.
 * the leaves on the arms: **`FastSub`** (owner P, `%fast`: every cached form after the poke was
   cached before: the four maps are kept, or all emptied when `call.cole` changed, Hoon lines
-  9637 to 9668); `%jets` is the route's model `jetsPokeP` (P), which keeps the cache.
+  9637 to 9668), a theorem from the route's model `fastPokeP` (P): `fastSub_of`; `%jets` is
+  the route's model `jetsPokeP` (P), which keeps the cache.
 * **`SndFrame`** (owner Q): `+sound` of the new table answers as the old one on the old hinted
   nomms.
 * `fast16_of`, `jets16_of` (from `RingBlindD`), `stable16_of` (from `StableDR`, `SndFrame`, and
@@ -159,6 +160,12 @@ def FastSub (Ar : ArmsP) : Prop :=
   ∀ (st : PSt) rs p r, Ar.fastPoke st rs p = some r →
     (∀ b s, Treap.get r.2.mono b = some s → Treap.get st.cache.mono b = some s) ∧
       ∀ b s, Treap.get r.2.nary b = some s → Treap.get st.cache.nary b = some s
+
+/-- **`FastSub` from the route's model of `%fast`** (P's `fastPokeP_sub`). -/
+theorem fastSub_of {Ar : ArmsP} (h : Ar.fastPoke = fastPokeP) : FastSub Ar := by
+  intro st rs p r e
+  rw [h] at e
+  exact fastPokeP_sub st rs p r e
 
 /-- **The field `fast` of `CompLeaves16`.** -/
 theorem fast16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
