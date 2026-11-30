@@ -5414,7 +5414,7 @@
       =^  rum  gen  re
       =^  join=@uwoo  gen  (emit ~[rum] ~ %hop ~ out.s)
       =^  fail=@uwoo  gen
-        %^  emit-cold  ~
+        %^  emit  ~
           (snoc kon `pole`[%hdp %mean rub body])
         [%hop ~[`rub] join]
       ::
@@ -5426,14 +5426,14 @@
       ?>  ?=([~ * %hop *] epi)
       =^  epa=@uwoo  gen  (emit epi)
       =^  epb=@uwoo  gen
-        (emit-cold ~ `(list pole)`[%hde %mean rum body]~ fin.epi)
+        (emit ~ `(list pole)`[%hde %mean rum body]~ fin.epi)
       ::
       (emir epil ~ ~ %brz f ~^epa ~^epb)
     ::  the call of the subject version
     ::
     =^  pes=@uwoo  gen
       ?:  ?=(%tail kin.s)
-        %^  emit-cold  ~  ~
+        %^  emit  ~  ~
         ?~(rin.s [%jsp b.s rub] [%jsf b.s rub u.rin.s])
       =^  pro-opt  gen  re
       =^  pro-pes  gen  re
@@ -5447,13 +5447,13 @@
         :_  ~
         ?~(rin.s [%cal b.s sub-v pro-opt] [%caf b.s sub-v pro-opt u.rin.s])
       ::
-      %^  emit-cold  ~
+      %^  emit  ~
         ^-  (list pole)
         :_  ~
         ?~(rin.s [%csl b.s rub pro-pes] [%csf b.s rub pro-pes u.rin.s])
       [%hop ~[`pro-pes] merge]
     ::
-    =^  fail=@uwoo  gen  (emit-cold ~ kon %hop ~ pes)
+    =^  fail=@uwoo  gen  (emit ~ kon %hop ~ pes)
     ::  the registers that the tries define
     ::
     =/  def=(set @uvre)
@@ -5475,16 +5475,6 @@
     ::
     =.  gen  (emir head.s ~ ops fin.hed)
     (emir last.s ~ ~ %hop ~ first)
-  ::  +emit-cold: +emit for a block that runs when a try has failed: the
-  ::  runtime lays the blocks with this bit in their label last, out of the
-  ::  way of the code that falls through
-  ::
-  ++  emit-cold
-    |=  =blob
-    ^-  [@uwoo _gen]
-    =^  o  gen  oo
-    =/  c=@uwoo  (con (bex 30) o)
-    [c (emir c blob)]
   ::  +soft-free: no block from .o on, before .las, reads a register in
   ::  .def: the block of a bond and what a fork spliced into it
   ::
