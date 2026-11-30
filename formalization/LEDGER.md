@@ -1430,7 +1430,7 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 ## 10. THE HYPOTHESES OF `gap17`, one open leaf each (seventeenth pass)
 
-`gap17 Ar D hR hP hC hS hK hH hB hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
+`gap17 Ar D hR hP hC hS hK hH hB : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
 hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
 2026-11-30: `FM15 CSet libP HintClsBX`, raw contract `rawMonoH_hintClsX`, no premise; 43 of the 57
@@ -1540,13 +1540,15 @@ The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, 
 `touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
 (`StepInv`; `NoAx0Dat` by `poke_datFacts`).
 
-`FormatLeaves13` (no owner): four pill facts on `+mook`.
+`FormatLeaves13`: PROVED 2026-11-30 (track M, `formatLeaves13`, `Glue/LibPillFormat.lean`; its last
+leaf `SoftTankUnit` by `Hoon.soft_tank`, `lemmas/Hoon/SoftTank.lean`, with `minkR` of
+`Ska/MinkExec.lean`): `gap17`, `full17` no longer take it (`hF` is gone).
 
 `Assembly.CueLink`: PROVED 2026-11-30 (track U, `Assembly.cueLink`, `lemmas/Hoon/CueLink.lean`): the pill's
 `+cue` on an atom is `cue` of `core/Cue.lean`, crashes included.  `full17` no longer takes it.
 
-NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M),
-`FormatLeaves13` (4 x S-M).  G owns `RingBlindD` and `StableDR` (they wait on a concrete `D`).
+NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M).  G owns
+`RingBlindD` and `StableDR` (they wait on a concrete `D`).
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 

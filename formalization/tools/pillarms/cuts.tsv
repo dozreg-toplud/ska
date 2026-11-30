@@ -30,3 +30,24 @@ neArm	Formalization.Hoon	s13/ne	arm
 powTrap	Formalization.Hoon	s15/pow/$/^0/$	arm
 powBat	Formalization.Hoon	s15/pow/$	arm
 powGateArm	Formalization.Hoon	s15/pow	arm
+listMold	Formalization.Hoon	s16/list/$	core 0
+listGate	Formalization.Hoon	s16/list/$	arm
+listArm	Formalization.Hoon	s16/list	arm
+qualMold	Formalization.Hoon	s16/qual/$	core 0
+qualGate	Formalization.Hoon	s16/qual/$	arm
+qualArm	Formalization.Hoon	s16/qual	arm
+trelMold	Formalization.Hoon	s16/trel/$	core 0
+trelGate	Formalization.Hoon	s16/trel/$	arm
+trelArm	Formalization.Hoon	s16/trel	arm
+cordBat	Formalization.Hoon	s15/cord/$	arm
+cordArm	Formalization.Hoon	s15/cord	arm
+tapeBat	Formalization.Hoon	s15/tape/$	arm
+tapeArm	Formalization.Hoon	s15/tape	arm
+moleArm	Formalization.Hoon	s13/mole	arm
+trapBunt	Formalization.Hoon	s13/vi/mure	axis 13
+mureBat	Formalization.Hoon	s13/vi/mure	core 0
+viMureArm	Formalization.Hoon	s13/vi/mure	arm
+moleBat	Formalization.Hoon	s13/vi/mole	core 0
+viMoleArm	Formalization.Hoon	s13/vi/mole	arm
+tankBat	Formalization.Hoon	s15/tank/$	arm
+softGate	Formalization.Hoon	s13/soft/$	core 0
