@@ -17,7 +17,7 @@ Each theorem fills one field of `CompLeaves16` (`Glue/Assemble16.lean`), at the 
   same at every bell.
 * the leaves on `D` (owner G, who picks `D`): `PiecesEq` (the ring-erased env, `inl`, `ord`,
   `bake` of `D` agree at a bell between two states); **`RingBlindD`**: at `jets-hot = ~` they do
-  not depend on the jets noun (the Hoon: `+inlined` and the compile read `call.cole` only
+  not depend on the jets noun (at the bells of an `InvK` table) (the Hoon: `+inlined` and the compile read `call.cole` only
   through `(biff (~(get by cole) c) ~(get by jets-hot))`, `~` at `jets-hot = ~`, and through
   the rings, which `noRing` erases); **`StableDR`**: `+ska-poke` keeps them at the old bells.
 * the leaves on the arms: **`FastSub`** (owner P, `%fast`: every cached form after the poke was
@@ -64,10 +64,24 @@ structure PiecesEq (D : CompData FinMap (TreapMap mugF) Noun Noun) (L : LongB Fi
   ord : D.ord L j h b = D.ord L' j' h' b
   bake : D.bake L j h b = D.bake L' j' h' b
 
+/-- `refR` answers only at bells of the table. -/
+theorem refR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  cases e : realOf L.code b with
+  | some nb => exact ⟨nb, rfl⟩
+  | none =>
+    exfalso
+    cases m with
+    | true => simp [refR, refDHR, e] at hx
+    | false =>
+      simp only [refR, refDHR, Bool.false_eq_true, if_false] at hx
+      split at hx <;> simp_all
+
 /-- **Leaf (G, on `D`): at `jets-hot = ~` the ring-erased pieces of `D` do not depend on the jets
 noun.** -/
 def RingBlindD (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ (L : LongB FinMap) (j j' : Noun) (b : Bell), PiecesEq D L j (A 0) L j' (A 0) b
+  ∀ (L : LongB FinMap) (j j' : Noun) (b : Bell) (nb : Nomm), InvK libP L → realOf L.code b = some nb →
+    PiecesEq D L j (A 0) L j' (A 0) b
 
 /-- **`ref0` agrees where the table's nomm, `D`'s pieces and `+sound` (on hinted nomms) do.** -/
 theorem ref0_eq_of {D : CompData FinMap (TreapMap mugF) Noun Noun} {L L' : LongB FinMap} {j h j' h' : Noun}
@@ -117,22 +131,25 @@ theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Nou
 agrees at every bell. -/
 theorem cacheOKR_move {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
     (hL : RingLeaves CSet libP D snP Tr14) {L : LongB FinMap} {j h j' h' : Noun} (hK : InvK libP L)
-    (he : ∀ b m, ref0 D L j h b m = ref0 D L j' h' b m) {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (he : ∀ b m x, refR D L j h b m = some x → ref0 D L j h b m = ref0 D L j' h' b m)
+    {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hsub : (∀ b s, Treap.get c'.mono b = some s → Treap.get c.mono b = some s) ∧
       ∀ b s, Treap.get c'.nary b = some s → Treap.get c.nary b = some s)
     (hc : CacheOKR Ar (refR D) L j h c) : CacheOKR Ar (refR D) L j' h' c' := by
   have mv : ∀ b m s, (∃ x, refR D L j h b m = some x ∧ SameO Ar s x) →
       ∃ x', refR D L j' h' b m = some x' ∧ SameO Ar s x' := by
     intro b m s ⟨x, hx, hsx⟩
-    obtain ⟨x', hx', hxx⟩ := refR_sameO_of_ref0 hO hL hK hK (he b m) hx
+    obtain ⟨x', hx', hxx⟩ := refR_sameO_of_ref0 hO hL hK hK (he b m x hx) hx
     exact ⟨x', hx', sameO_trans hsx hxx⟩
   exact ⟨fun b s hs => mv b true s (hc.1 b s (hsub.1 b s hs)),
     fun b s hs => mv b false s (hc.2 b s (hsub.2 b s hs))⟩
 
-/-- At `jets-hot = ~`, `ref0` does not depend on the jets noun. -/
-theorem ref0_jets {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D) (L : LongB FinMap)
-    (j j' : Noun) (b : Bell) (m : Bool) : ref0 D L j (A 0) b m = ref0 D L j' (A 0) b m :=
-  ref0_eq_of rfl (hB L j j' b) (fun _ _ _ _ => rfl) m
+/-- At `jets-hot = ~`, `ref0` does not depend on the jets noun where `refR` answers. -/
+theorem ref0_jets {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D) {L : LongB FinMap}
+    (hK : InvK libP L) (j j' : Noun) (b : Bell) (m : Bool) (x : Straight (TreapMap mugF))
+    (hx : refR D L j (A 0) b m = some x) : ref0 D L j (A 0) b m = ref0 D L j' (A 0) b m :=
+  have ⟨nb, hnb⟩ := refR_realOf hx
+  ref0_eq_of rfl (hB L j j' b nb hK hnb) (fun _ _ _ _ => rfl) m
 
 /-! ## `fast` and `jets` -/
 
@@ -152,7 +169,7 @@ theorem fast16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {
   intro st rs p r hi h hc
   have hh := reach_hotEmpty Cls hG st hi.1
   rw [hh] at hc ⊢
-  exact cacheOKR_move hO hL hi.2 (ref0_jets hB st.long st.jets r.1) (hF st rs p r h) hc
+  exact cacheOKR_move hO hL hi.2 (ref0_jets hB hi.2 st.jets r.1) (hF st rs p r h) hc
 
 /-- **The field `jets` of `CompLeaves16`**, on the route's model of `%jets` (`jetsPokeP`: the
 cache kept, `jets-hot := ~`, the settled jets noun). -/
@@ -167,7 +184,7 @@ theorem jets16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {
   split at h
   · obtain ⟨q, -, rfl⟩ := Option.map_eq_some_iff.1 h
     rw [hh] at hc
-    exact cacheOKR_move hO hL hi.2 (ref0_jets hB st.long st.jets q.2)
+    exact cacheOKR_move hO hL hi.2 (ref0_jets hB hi.2 st.jets q.2)
       ⟨fun _ _ hs => hs, fun _ _ hs => hs⟩ hc
   · exact absurd h (by simp)
 
@@ -203,19 +220,6 @@ def SndFrame (Ar : ArmsP) : Prop :=
   ∀ (st : PSt) s f r b nm (env : Comp.CallEnv), I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
     realOf st.long.code b = some nm → nm.noHint = false →
       Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP r.2.1) nm = Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP st.long) nm
-
-/-- `refR` answers only at bells of the table. -/
-theorem refR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
-    {m : Bool} {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
-  cases e : realOf L.code b with
-  | some nb => exact ⟨nb, rfl⟩
-  | none =>
-    exfalso
-    cases m with
-    | true => simp [refR, refDHR, e] at hx
-    | false =>
-      simp only [refR, refDHR, Bool.false_eq_true, if_false] at hx
-      split at hx <;> simp_all
 
 /-- **The field `stable` of `CompLeaves16`.** -/
 theorem stable16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
