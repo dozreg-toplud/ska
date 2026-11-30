@@ -676,5 +676,35 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
         rw [fsTail_run, hfin _ ⟨_, _, _, _, _, _, _, rfl⟩]
         simp [callOf, longNoun, seekNoun]
 
+/-! ## The `%fast` case of `PokeOther13` -/
+
+/-- **Open (P): the two gate facts the link of `%fast` asks**, on the core and arms that the
+roll makes from a state's jets noun: without `reset`, the pill's `+dif-ju` of that core and
+`old` answers a jug of sets; with `reset`, `+cole-match` answers a crash, `~` or `[~ ring]`
+at the keys of `code`. -/
+def FastGates (fl : Flags) (st : PSt) : Prop :=
+  ∀ (rs : Bool) p r1 r2 r3 r4 pd ca bk, st.jets = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk))))) →
+    ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+      (rs = false → ∀ d, difJuP co r2 = some d → JugSets d) ∧
+      (rs = true → ∀ x, (∃ v, Get (codeNoun fl st.long.code) x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0)))
+
+/-- **The `%fast` case of `PokeOther13`**, for every `Ar` whose `fastPoke` is the model:
+on every reached core (all `PGood9`) whose state has the two gate facts, the pill's `%fast`
+is the lifted model. -/
+theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
+    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
+    (hO : ∀ st : PSt, PokeReach (enc flagsOf st) → FastGates flagsOf st) :
+    ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
+      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
+  intro cr hc rs p
+  obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
+  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, -, -, -, hpm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.maps
+  have hpd : JugSets pd := ⟨hpm, hg.good8.good7.pendSets r1 r2 r3 r4 pd ca bk hj⟩
+  have hgt := hO st hc.2.2 rs p r1 r2 r3 r4 pd ca bk hj
+  rw [pokeN_fast flagsOf st rs p hg.hot hj hpd (fun h ro co ba ar nw d hr => (hgt ro co ba ar nw hr).1 h d)
+    (fun h ro co ba ar nw hr => (hgt ro co ba ar nw hr).2 h), liftPoke_enc_fl]
+  simp only [pokeS, hF, Option.map_map]
+  rfl
+
 end Compiler
 end Formalization
