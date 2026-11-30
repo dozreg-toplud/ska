@@ -1508,8 +1508,8 @@ of the model's worklist (`bake17_of_dropsT`); see KNOWN FALSE for the switch to 
 
 `FormatLeaves13` (no owner): four pill facts on `+mook`.
 
-`Assembly.CueLink` (U, a hypothesis of `full17` beside the `Gap`): the pill's `+cue` is
-`core/Cue.lean`'s `cue`, both ways.
+`Assembly.CueLink`: PROVED 2026-11-30 (track U, `Assembly.cueLink`, `lemmas/Hoon/CueLink.lean`): the pill's
+`+cue` on an atom is `cue` of `core/Cue.lean`, crashes included.  `full17` no longer takes it.
 
 NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M),
 `FormatLeaves13` (4 x S-M).  G owns `RingBlindD` and `StableDR` (they wait on a concrete `D`).

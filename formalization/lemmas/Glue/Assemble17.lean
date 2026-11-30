@@ -1,3 +1,4 @@
+import lemmas.Hoon.CueLink
 import lemmas.Glue.Wire17
 import lemmas.Glue.LeafStable
 
@@ -70,15 +71,15 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
   gap_of_leaves Ar D hR hP.model (reachOn17 hR hP) invStart17 (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hC
     (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (bake17_of_dropsT hB) hF
 
-/-- **`Full` from the named leaves** (`gap17` and the user's `CueLink`). -/
+/-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
     (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 Ar D env I17)
     (hB : BakeDropsT (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13)
-    (hQ : Assembly.CueLink) : Ska.Full :=
-  Assembly.full_of (gap17 Ar D hR hP hC hS hK hH hB hF) hQ
+    : Ska.Full :=
+  Assembly.full_of (gap17 Ar D hR hP hC hS hK hH hB hF) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's wider hinted class** (`HintClsBW`: its raw
 contract is J's `rawMonoH_hintClsW`, no premise; the class leaves `ClassLeaves15` at it). -/

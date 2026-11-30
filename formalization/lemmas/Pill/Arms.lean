@@ -366,16 +366,6 @@ abbrev «s12/mean».cax : Nat := 2558
 
 theorem «s12/mean».arm_at : slot? «s12/mean».bax «s12».bat = some «s12/mean».arm := by kernel_rfl
 
-def «s13/crip».arm : Noun := nhd61d23200910
-
-/-- `s13/crip`: its axis in the battery of its core. -/
-abbrev «s13/crip».bax : Nat := 24030
-
-/-- `s13/crip`: its axis in its core (the `[9 cax ..]` of a caller); axis 68719451614 of `core`. -/
-abbrev «s13/crip».cax : Nat := 40414
-
-theorem «s13/crip».arm_at : slot? «s13/crip».bax «s13».bat = some «s13/crip».arm := by kernel_rfl
-
 def «s13/vi».arm : Noun := ((slot? 510 nh46c71e55b8d1).getD (A 0))
 
 /-- `s13/vi`: its axis in the battery of its core. -/
@@ -445,16 +435,6 @@ abbrev «s15/molt».bax : Nat := 510
 abbrev «s15/molt».cax : Nat := 766
 
 theorem «s15/molt».arm_at : slot? «s15/molt».bax «s15».bat = some «s15/molt».arm := by kernel_rfl
-
-def «s15/rap».arm : Noun := ((slot? 4 nh0ca71478d866).getD (A 0))
-
-/-- `s15/rap`: its axis in the battery of its core. -/
-abbrev «s15/rap».bax : Nat := 100
-
-/-- `s15/rap`: its axis in its core (the `[9 cax ..]` of a caller); axis 1073741732 of `core`. -/
-abbrev «s15/rap».cax : Nat := 164
-
-theorem «s15/rap».arm_at : slot? «s15/rap».bax «s15».bat = some «s15/rap».arm := by kernel_rfl
 
 def «s15/silt».arm : Noun := silt.arm
 
@@ -2215,6 +2195,26 @@ abbrev «s6/count-args».bax : Nat := 31678
 abbrev «s6/count-args».cax : Nat := 48062
 
 theorem «s6/count-args».arm_at : slot? «s6/count-args».bax «s6».bat = some «s6/count-args».arm := by kernel_rfl
+
+def «s15/rap».arm : Noun := ((slot? 4 nh0ca71478d866).getD (A 0))
+
+/-- `s15/rap`: its axis in the battery of its core. -/
+abbrev «s15/rap».bax : Nat := 100
+
+/-- `s15/rap`: its axis in its core (the `[9 cax ..]` of a caller); axis 1073741732 of `core`. -/
+abbrev «s15/rap».cax : Nat := 164
+
+theorem «s15/rap».arm_at : slot? «s15/rap».bax «s15».bat = some «s15/rap».arm := by kernel_rfl
+
+def «s13/crip».arm : Noun := nhd61d23200910
+
+/-- `s13/crip`: its axis in the battery of its core. -/
+abbrev «s13/crip».bax : Nat := 24030
+
+/-- `s13/crip`: its axis in its core (the `[9 cax ..]` of a caller); axis 68719451614 of `core`. -/
+abbrev «s13/crip».cax : Nat := 40414
+
+theorem «s13/crip».arm_at : slot? «s13/crip».bax «s13».bat = some «s13/crip».arm := by kernel_rfl
 
 def «s8/msg-ca».arm : Noun := msg_ca.arm
 
