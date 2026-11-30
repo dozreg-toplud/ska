@@ -60,7 +60,7 @@ theorem monoTryLoop_mono {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen
     · rw [emit_apply] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, Nat.le_refl _, Nat.le_succ _, fun k hk => emitted_get_ne g _ (by omega)⟩
+      exact ⟨rfl, Nat.le_refl _, Nat.le_add_right _ _, fun k hk => emitted_get_ne g _ (by omega)⟩
   | pair hn tn ihh iht =>
     intro r o g g' o' h
     simp only [monoTryLoop] at h

@@ -321,8 +321,8 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
     SIP X (upRk gF.blocks) gF.bo gF ∧ ∀ r, Defd gF.blocks r → r < g0.re := by
   obtain ⟨-, -, -, -, -, -, -, hreg, hle, hbo, hdrop, -, -, hb0, hb1, hb2, hold⟩ := forkSure_spec hF h.drop
   have oth := forkSure_other hF h.drop
-  have hnone : ∀ k, g0.bo + 6 ≤ k → HoonMap.get gF.blocks k = Option.none := fun k hk => by
-    rw [oth k (by omega) (by omega) (by omega)]; exact h.none (by omega)
+  have hnone : ∀ k, g0.bo ≤ k → k ≠ g0.bo → k ≠ g0.bo + 2 → k ≠ g0.bo + 4 → HoonMap.get gF.blocks k = Option.none :=
+    fun k hk e0 e2 e4 => by rw [oth k e0 e2 e4]; exact h.none hk
   have cs : ∀ k b, HoonMap.get gF.blocks k = some b → (k < g0.bo ∧ HoonMap.get g0.blocks k = some b) ∨
       (k = g0.bo ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g0.bo + 4⟩⟩) ∨
       (k = g0.bo + 2 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g0.bo + 4⟩⟩) ∨
@@ -336,7 +336,7 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
     · subst e1; rw [hb1] at hb; exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hb).symm⟩))
     by_cases e2 : k = g0.bo + 4
     · subst e2; rw [hb2] at hb; exact Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj hb).symm⟩))
-    rw [hnone k (by omega)] at hb; cases hb
+    rw [hnone k (by omega) e0 e1 e2] at hb; cases hb
   have hlo := h.lob
   have bF : gF.bo = g0.bo + 6 := hbo
   have rOld : ∀ k, k < g0.bo → upRk gF.blocks k = upRk g0.blocks k := fun k hk =>
@@ -347,7 +347,8 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
     unfold upRk; rw [hb1]; simp [show g0.bo + 2 < g0.bo + 4 by omega]
   have r2 : upRk gF.blocks (g0.bo + 4) = 3 * (g0.bo + 4) := by
     unfold upRk; rw [hb2]; simp [jmp0, show ¬ (g0.bo + 4 < th.there) by omega]
-  have rHi : ∀ k, g0.bo + 6 ≤ k → upRk gF.blocks k = 3 * k := fun k hk => by unfold upRk; rw [hnone k hk]
+  have rHi : ∀ k, g0.bo ≤ k → k ≠ g0.bo → k ≠ g0.bo + 2 → k ≠ g0.bo + 4 → upRk gF.blocks k = 3 * k :=
+    fun k hk e0 e2 e4 => by unfold upRk; rw [hnone k hk e0 e2 e4]
   have D : ∀ r, Defd gF.blocks r → r < g0.re := fun r d => by
     obtain ⟨k, bb, hb, m⟩ := defd_iff.mp d
     rcases cs k bb hb with ⟨-, hb'⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩
@@ -358,7 +359,7 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
       exact hn r ((mem_flatten _ r).mp m)
   refine ⟨⟨by rw [hdrop]; exact h.drop, by omega, fun k b hb => ?_, fun k b hb => ?_, fun o b hb => ?_,
     fun o o' b b' r e1 e2 ne m1 => ?_, fun k b hb => ?_, fun k b hb j hj => ?_, Nat.le_refl _,
-    fun k hk => rHi k (by omega), fun x hx => ?_, ?_⟩, D⟩
+    fun k hk => rHi k (by omega) (by omega) (by omega) (by omega), fun x hx => ?_, ?_⟩, D⟩
   · rcases cs k b hb with ⟨k0, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ | ⟨rfl, -⟩ <;> omega
   · rcases cs k b hb with ⟨-, hb'⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩
     · exact (h.regs k b hb').mono fun x hx => Nat.lt_of_lt_of_le hx hle
@@ -397,11 +398,13 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
     · simp [getJmps] at hj; subst hj; simp only [jmp0]; rw [r2, rOld _ h2]; have := h.rlo _ h2; omega
   · by_cases k0 : x < g0.bo
     · rw [rOld x k0]; have := h.rlo x k0; omega
-    · have : x = g0.bo ∨ x = g0.bo + 2 ∨ x = g0.bo + 4 := by omega
-      rcases this with rfl | rfl | rfl
-      · rw [r0]; omega
-      · rw [r1]; omega
-      · rw [r2]; omega
+    · by_cases e0 : x = g0.bo
+      · subst e0; rw [r0]; omega
+      by_cases e2 : x = g0.bo + 2
+      · subst e2; rw [r1]; omega
+      by_cases e4 : x = g0.bo + 4
+      · subst e4; rw [r2]; omega
+      rw [rHi x (by omega) e0 e2 e4]; omega
   · exact XSix.fork (l := g0.bo) (t := th.there) (R := g0.re) (ned := sur.ned) h.x h.lab (fun k b hb j hj => h.jlt hb hj) h.regs h1 h2
       (fun x hx => hn x ((mem_flatten _ x).mp hx)) (fun x hx => (hreg x (Or.inl ((mem_flatten _ x).mp hx))).1)
       (fun x hx => (hreg x (Or.inr ((mem_flatten _ x).mp hx))).1) (flatten_nodup hd) hold hb0 hb1 hb2 hnone
