@@ -510,7 +510,7 @@ theorem keepX_sixEnd {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1 nex : NextL S} {y n
 theorem keeps_same {g g' : Gen Map} (h : SameBlocks g g') : Keeps g g' := by
   obtain ⟨hre, hbo, _, hdr, _, _, hbl⟩ := h
   refine ⟨fun lo hl o b l hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
-  rw [hbl] at hb; rw [hbo] at u; rw [hre]
+  rw [hbl] at hb; rw [hre]
   exact hl o b l hb
 
 theorem jmpIn_flatten {P : Nat → Prop} {ned : Need} {o : Nat} (h : ∀ x, NMem ned x → P x) :

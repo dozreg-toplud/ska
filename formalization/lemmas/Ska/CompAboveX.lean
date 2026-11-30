@@ -468,7 +468,7 @@ theorem keepXA_sixEnd {P : Nat → Prop} {g0 g1 g2 g3 g4 g5 : Gen Map} {xc x0 x1
 theorem keepsA_same {P : Nat → Prop} {g g' : Gen Map} (h : SameBlocks g g') : KeepsA P g g' := by
   obtain ⟨hre, hbo, _, hdr, _, _, hbl⟩ := h
   refine ⟨fun lo hl o b l hb => ?_, Nat.le_of_eq hre.symm, hdr, Nat.le_of_eq hbo.symm⟩
-  rw [hbl] at hb; rw [hbo] at u
+  rw [hbl] at hb
   exact hl o b l hb
 
 /-- **`%6` for `%done` or `%pick`.** -/
