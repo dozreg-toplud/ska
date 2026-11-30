@@ -1768,6 +1768,16 @@ abbrev «s8/eval-finalized».cax : Nat := 22494
 
 theorem «s8/eval-finalized».arm_at : slot? «s8/eval-finalized».bax «s8».bat = some «s8/eval-finalized».arm := by kernel_rfl
 
+def «s6/msg-need-ord-kept».arm : Noun := ((slot? 2 nhde78c87689ba).getD (A 0))
+
+/-- `s6/msg-need-ord-kept`: its axis in the battery of its core. -/
+abbrev «s6/msg-need-ord-kept».bax : Nat := 113398
+
+/-- `s6/msg-need-ord-kept`: its axis in its core (the `[9 cax ..]` of a caller); axis 33471222 of `core`. -/
+abbrev «s6/msg-need-ord-kept».cax : Nat := 178934
+
+theorem «s6/msg-need-ord-kept».arm_at : slot? «s6/msg-need-ord-kept».bax «s6».bat = some «s6/msg-need-ord-kept».arm := by kernel_rfl
+
 def «s6/inter1-to-inter2».arm : Noun := ((slot? 3 nh932d297d6cac).getD (A 0))
 
 /-- `s6/inter1-to-inter2`: its axis in the battery of its core. -/

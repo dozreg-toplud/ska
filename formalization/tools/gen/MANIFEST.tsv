@@ -23,6 +23,7 @@ hintsurops	python3 tools/gen/hintsurops.py	lemmas/Ska/CompHintSurOps.lean
 indirectwrap	python3 tools/gen/indirectwrap.py	lemmas/Ska/CompIndirectGen.lean	
 inlined	python3 tools/gen/inlined.py $OUT		inlbody.lean=>lemmas/Compiler/CompInlined.lean
 inlinedsize	python3 tools/gen/inlinedsize.py $OUT		nsize.lean=>lemmas/Compiler/CompInlinedL.lean
+keptneed	python3 tools/gen/keptneed.py $OUT		keptneed.lean=>lemmas/Compiler/CompMemOld.lean
 leap	python3 tools/gen/leap.py lemmas/Compiler/CompLeapN.lean	lemmas/Compiler/CompLeapN.lean	
 lokh	python3 tools/gen/lokh.py	lemmas/Ska/CompHintLS.lean,lemmas/Ska/CompHintLSCons.lean,lemmas/Ska/CompHintLSDirect.lean	
 lokhu	python3 tools/gen/lokhu.py	lemmas/Ska/CompHintLSU.lean	

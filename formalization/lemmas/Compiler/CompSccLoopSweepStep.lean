@@ -105,7 +105,7 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
     simp only [hinfo] at h
     exact h
   have hnone0 : (cfgRealShape r xs order kids).none = NeedOrd.none := rfl
-  have hmsg' : ∀ nn prev, (cfgRealShape r xs order kids).msg B nn prev = msgOrd nn prev cape := by
+  have hmsg' : ∀ nn prev, (cfgRealShape r xs order kids).msg B nn prev = msgOrdKept nn prev cape := by
     intro nn prev; simp [cfgRealShape, cfgReal, hinfo]
   have hbrn2 := hbrn.2
   generalize hNN : bakeNeedOrd col (Sock.mk cape DATA) = nn at *
@@ -150,14 +150,14 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
   | some prev =>
     obtain ⟨t, ht⟩ := hml.2.2 B prev hm
     have hprev : getF mugF B ML = some (C (A 0) (C prev.toNoun t)) := getF_some hml.1 ht
-    have hmsg := msg_gate_K nn prev cape
-    unfold msgS at hmsg
-    obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrd nn prev cape).toNoun (C (A 0) (A 0))) hml.1
+    have hmsg := kept_gate_K nn prev cape
+    unfold keptS at hmsg
+    obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrdKept nn prev cape).toNoun (C (A 0) (A 0))) hml.1
     refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩
     · rw [hg.2 prev.toNoun t _ hprev hmsg, hp, Option.map_some, memChgO_loob]
       simp [member, hnone0, hcomp, hm, hmsg']
     · have e1 : (member (cfgRealShape r xs order kids) top B mode keep st).2.ml
-          = upd st.ml B (some (msgOrd nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg']
+          = upd st.ml B (some (msgOrdKept nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg']
       rw [e1, e2]
       exact loopRS_put hR ⟨_, placeholder_straight _⟩ hp ⟨csMlExact_put hml hp, hSH', hout' _, hQ'⟩
 
