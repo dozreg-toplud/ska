@@ -641,6 +641,7 @@ def softGate : Noun :=
 theorem softGate_at : slot? 29 Pill.armtab.«s13/soft/$».arm = some softGate := by kernel_rfl
 
 end Hoon
+
 namespace Compiler
 
 /-- `core 0` of `s4/ovum` (`tools/pillarms/cuts.tsv`). -/
