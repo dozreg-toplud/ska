@@ -1508,19 +1508,24 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `Frag0B`, `Frag0` with no `%6` on its `%done` spine, now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
-`HaltLeaves16 Ar D env I17`:
-- `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
-  `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
+`HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
+`cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
+predicate `JG`, asked at the states of the invariant):
+- `kruskal` (F, no proof planned): `KruskalBT`.
+- `fast` (F): `RegFastOK RegsGood` (the pill's `+register-fast` keeps `RegsGood` and returns on
+  tidy socks; `fastOK_pill` with `Route14.registerFast`).
+- `regs` (P): `RegsGood (regOfP st.jets)` at the reached states, ONE hypothesis; false on this
+  pill (`tools/hoon/fastempty.hoon`, an empty `%fast` path), true after the user's `(lest knot)`
+  fix of the `%fast` ovum (P5's `RegsOK` implies it).
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q, since 2026-11-30; was
-`BakeDrops`, now PROVED from it: `bakeDrops_of_ok`, `Ska/BakeTotal.lean`): per poke from `InvB`,
+`VarsTidy libP` (Q; since 2026-11-30 (F5) in place of `PokeBakeOK`, which is `pokeBakeOK_of`,
+`Ska/PokeLeavesF.lean`; `BakeDrops` is `bakeDrops_of_ok` of it): per poke from `InvB`,
 `BakeEnvOK E` of the poke's `+bake-graph` environment, three facts:
-- `calls` (F): the root has a datum, and so does every `%2` info and `%mean` trap of a datum's
-  nomm (`siteBells`);
-- `tp` (F): every bell with a datum has a `Tidy` code requirement, and its datum a `Tidy` product
-  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo);
-- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell.
+- `calls` (F): PROVED, `poke_calls` (`InvB.ghost` carries `CodeMemo`; `Annot.mean` asks a nomm
+  for the trap bell; `annot_siteBells`);
+- `tp` (F): PROVED, `poke_bakeTP`;
+- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell: the leaf `VarsTidy`.
 The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, `touchStep_noTie`,
 `touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
 (`StepInv`; `NoAx0Dat` by `poke_datFacts`).
