@@ -1,0 +1,239 @@
+import lemmas.Glue.Assemble16
+import lemmas.Compiler.CompJetRoot
+import lemmas.Compiler.PokeLinkOtherModel
+
+/-!
+# The leaves `jetRoot`, `fast`, `jets`, `stable` of `CompLeaves16` (track A)
+
+Each theorem fills one field of `CompLeaves16` (`Glue/Assemble16.lean`), at the reached states
+`I14`, from the leaves that remain, all small named `Prop`s:
+
+* `jetRoot16_of`: from the route (`Ar.jetRoot = jetRootP`) and P's `PGood9` at every reached
+  state (`jets-hot = ~`): the branch is dead (`jetRoot_none_reach`).  No new leaf.
+* the one transfer lemma, `refR_sameO_of_ref0`: where the no-ring reference `ref0` of two states
+  agrees at a bell, the ring reference `refR` of the first gives that of the second up to
+  `SameO` (K's `refDHR_rel` on both sides, H's `OptRing` on the uniform forms of K's `uniR`);
+  `cacheOKR_move`: the cache invariant carries to a sub-cache at a state whose `ref0` is the
+  same at every bell.
+* the leaves on `D` (owner G, who picks `D`): `PiecesEq` (the ring-erased env, `inl`, `ord`,
+  `bake` of `D` agree at a bell between two states); **`RingBlindD`**: at `jets-hot = ~` they do
+  not depend on the jets noun (the Hoon: `+inlined` and the compile read `call.cole` only
+  through `(biff (~(get by cole) c) ~(get by jets-hot))`, `~` at `jets-hot = ~`, and through
+  the rings, which `noRing` erases); **`StableDR`**: `+ska-poke` keeps them at the old bells.
+* the leaves on the arms: **`FastSub`** (owner P, `%fast`: every cached form after the poke was
+  cached before: the four maps are kept, or all emptied when `call.cole` changed, Hoon lines
+  9637 to 9668); `%jets` is the route's model `jetsPokeP` (P), which keeps the cache.
+* **`SndFrame`** (owner Q): `+sound` of the new table answers as the old one on the old hinted
+  nomms.
+* `fast16_of`, `jets16_of` (from `RingBlindD`), `stable16_of` (from `StableDR`, `SndFrame`, and
+  the code table that `+ska-poke` only extends: `anaArmP_realOf_old`).
+
+Checked on the real compiler (`tools/hoon/stable.hoon`, 50 pokes): `stable` exact on 1,394
+pairs, `jets` up to rings only (cached `%jmp`, fresh `%jmf`), `fast` kept or emptied.
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
+
+/-! ## `jetRoot` -/
+
+/-- **The field `jetRoot` of `CompLeaves16`**: dead at reached states (`jets-hot = ~`). -/
+theorem jetRoot16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+    (hJ : Ar.jetRoot = jetRootP) (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) :
+    ∀ (st : PSt) s f r out, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+      InvB libP st.long → Ar.jetRoot r.2.2.1 st.hot r.1 = some out →
+      out.nargs = 1 ∧ out.need = NeedOrd.this ∧
+        ContractFwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
+        ContractBwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out := by
+  intro st s f r out hi _ _ h
+  rw [jetRoot_none_reach hJ hG hi.1 r.2.2.1 r.1] at h
+  simp at h
+
+/-! ## The transfer up to rings -/
+
+/-- **The ring-erased pieces of `D` at a bell agree between two states.** -/
+structure PiecesEq (D : CompData FinMap (TreapMap mugF) Noun Noun) (L : LongB FinMap) (j h : Noun)
+    (L' : LongB FinMap) (j' h' : Noun) (b : Bell) : Prop where
+  env : ∀ m, (D.env L j h b m).noRing = (D.env L' j' h' b m).noRing
+  inl : D.inl L j h b = D.inl L' j' h' b
+  ord : D.ord L j h b = D.ord L' j' h' b
+  bake : D.bake L j h b = D.bake L' j' h' b
+
+/-- **Leaf (G, on `D`): at `jets-hot = ~` the ring-erased pieces of `D` do not depend on the jets
+noun.** -/
+def RingBlindD (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
+  ∀ (L : LongB FinMap) (j j' : Noun) (b : Bell), PiecesEq D L j (A 0) L j' (A 0) b
+
+/-- **`ref0` agrees where the table's nomm, `D`'s pieces and `+sound` (on hinted nomms) do.** -/
+theorem ref0_eq_of {D : CompData FinMap (TreapMap mugF) Noun Noun} {L L' : LongB FinMap} {j h j' h' : Noun}
+    {b : Bell} (hr : realOf L'.code b = realOf L.code b) (hP : PiecesEq D L j h L' j' h' b)
+    (hS : ∀ nm env, realOf L.code b = some nm → nm.noHint = false →
+      Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP L') nm = Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP L) nm)
+    (m : Bool) : ref0 D L j h b m = ref0 D L' j' h' b m := by
+  cases m with
+  | true =>
+    simp only [ref0, refDH, if_true, noRingD, hr, hP.env true]
+    cases e : realOf L.code b with
+    | none => simp
+    | some nm =>
+      simp only [Option.bind_some]
+      by_cases hh : nm.noHint = true
+      · exact (Comp.finishLUCH_eq _ _ hh).trans (Comp.finishLUCH_eq _ _ hh).symm
+      · exact (hS nm _ e (by simpa using hh)).symm
+  | false =>
+    obtain ⟨less, fol⟩ := b
+    cases less with
+    | mk cape data =>
+      simp only [ref0, refDH, refD, Bool.false_eq_true, if_false, noRingD, hr, hP.env false, hP.inl, hP.ord, hP.bake]
+    | _ => simp only [ref0, refDH, refD, Bool.false_eq_true, if_false]
+
+/-- **The transfer**: where `ref0` agrees, `refR` of the first state gives that of the second up
+to `SameO` (both related to `ref0` by K's `RingRel`, then H's `OptRing`). -/
+theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
+    (hL : RingLeaves CSet libP D snP Tr14) {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvK libP L)
+    (hK' : InvK libP L') {b : Bell} {m : Bool} (he : ref0 D L j h b m = ref0 D L' j' h' b m)
+    {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) :
+    ∃ x', refR D L' j' h' b m = some x' ∧ SameO Ar x x' := by
+  obtain ⟨s0, e0, hs⟩ := ringRel_some (refDHR_rel hL hK.1 hK b m) hx
+  have e0' : refDH CSet (noRingD D) snP L' j' h' b m = some s0 := he.symm.trans e0
+  have h1 := refDHR_rel (S := CSet) hL hK'.1 hK' (jets := j') (hot := h') b m
+  cases e1 : refDHR CSet D snP L' j' h' b m with
+  | none =>
+    rw [e1, e0'] at h1
+    exact absurd h1 (by simp [Comp.RingRel])
+  | some x' =>
+    obtain ⟨s1, e1', hs'⟩ := ringRel_some h1 e1
+    rw [e0'] at e1'
+    cases e1'
+    exact ⟨x', e1, hO _ _ (hL.uniR _ _ _ _ _ _ hK.1 hK hx) (hL.uniR _ _ _ _ _ _ hK'.1 hK' e1)
+      (ringSameN_trans hs (ringSameN_symm hs'))⟩
+
+/-- **The cache invariant carries to a sub-cache** at a state of the same table whose `ref0`
+agrees at every bell. -/
+theorem cacheOKR_move {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
+    (hL : RingLeaves CSet libP D snP Tr14) {L : LongB FinMap} {j h j' h' : Noun} (hK : InvK libP L)
+    (he : ∀ b m, ref0 D L j h b m = ref0 D L j' h' b m) {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hsub : (∀ b s, Treap.get c'.mono b = some s → Treap.get c.mono b = some s) ∧
+      ∀ b s, Treap.get c'.nary b = some s → Treap.get c.nary b = some s)
+    (hc : CacheOKR Ar (refR D) L j h c) : CacheOKR Ar (refR D) L j' h' c' := by
+  have mv : ∀ b m s, (∃ x, refR D L j h b m = some x ∧ SameO Ar s x) →
+      ∃ x', refR D L j' h' b m = some x' ∧ SameO Ar s x' := by
+    intro b m s ⟨x, hx, hsx⟩
+    obtain ⟨x', hx', hxx⟩ := refR_sameO_of_ref0 hO hL hK hK (he b m) hx
+    exact ⟨x', hx', sameO_trans hsx hxx⟩
+  exact ⟨fun b s hs => mv b true s (hc.1 b s (hsub.1 b s hs)),
+    fun b s hs => mv b false s (hc.2 b s (hsub.2 b s hs))⟩
+
+/-- At `jets-hot = ~`, `ref0` does not depend on the jets noun. -/
+theorem ref0_jets {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D) (L : LongB FinMap)
+    (j j' : Noun) (b : Bell) (m : Bool) : ref0 D L j (A 0) b m = ref0 D L j' (A 0) b m :=
+  ref0_eq_of rfl (hB L j j' b) (fun _ _ _ _ => rfl) m
+
+/-! ## `fast` and `jets` -/
+
+/-- **Leaf (P, `%fast`): every cached form after the poke was cached before** (Hoon: `nary`,
+`mono`, `inl`, `sure` are kept, or all set to `~` when `call.cole` changed). -/
+def FastSub (Ar : ArmsP) : Prop :=
+  ∀ (st : PSt) rs p r, Ar.fastPoke st rs p = some r →
+    (∀ b s, Treap.get r.2.mono b = some s → Treap.get st.cache.mono b = some s) ∧
+      ∀ b s, Treap.get r.2.nary b = some s → Treap.get st.cache.nary b = some s
+
+/-- **The field `fast` of `CompLeaves16`.** -/
+theorem fast16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hF : FastSub Ar) (hB : RingBlindD D)
+    (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) :
+    ∀ st rs p r, I14 st → Ar.fastPoke st rs p = some r →
+      CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.1 st.hot r.2 := by
+  intro st rs p r hi h hc
+  have hh := reach_hotEmpty Cls hG st hi.1
+  rw [hh] at hc ⊢
+  exact cacheOKR_move hO hL hi.2 (ref0_jets hB st.long st.jets r.1) (hF st rs p r h) hc
+
+/-- **The field `jets` of `CompLeaves16`**, on the route's model of `%jets` (`jetsPokeP`: the
+cache kept, `jets-hot := ~`, the settled jets noun). -/
+theorem jets16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hJ : Ar.jetsPoke = jetsPokeP flagsOf)
+    (hB : RingBlindD D) (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) :
+    ∀ st p r, I14 st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+      CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.2.1 r.2.2.1 r.2.2.2 := by
+  intro st p r hi _ h hc
+  have hh := reach_hotEmpty Cls hG st hi.1
+  rw [hJ, jetsPokeP] at h
+  split at h
+  · obtain ⟨q, -, rfl⟩ := Option.map_eq_some_iff.1 h
+    rw [hh] at hc
+    exact cacheOKR_move hO hL hi.2 (ref0_jets hB st.long st.jets q.2)
+      ⟨fun _ _ hs => hs, fun _ _ hs => hs⟩ hc
+  · exact absurd h (by simp)
+
+/-! ## `stable` -/
+
+/-- **`+ska-poke` only adds to the code table** (P's `anaArmP`, Q's `addCode_get`). -/
+theorem anaArmP_realOf_old {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {s f j h : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) {b : Bell} {nb : Nomm}
+    (hb : realOf L.code b = some nb) : realOf r.2.1.code b = some nb := by
+  cases f with
+  | atom _ => simp [anaArmP] at e
+  | cell f1 f2 =>
+    simp only [anaArmP, Option.map_eq_some_iff] at e
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
+    unfold skaPokeB at hk
+    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
+    obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
+    cases e
+    simp only
+    rw [realOf_add, hb]
+
+/-- **Leaf (G, on `D`): `+ska-poke` keeps the ring-erased pieces of `D` at the old bells.** -/
+def StableDR (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
+  ∀ (st : PSt) s f r b nb, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → realOf st.long.code b = some nb →
+    PiecesEq D st.long st.jets st.hot r.2.1 r.2.2.1 st.hot b
+
+/-- **Leaf (Q): `+sound` of the table after `+ska-poke` answers as before on the old hinted
+nomms** (the frame of `snP`: the poke only adds entries). -/
+def SndFrame (Ar : ArmsP) : Prop :=
+  ∀ (st : PSt) s f r b nm (env : Comp.CallEnv), I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+    realOf st.long.code b = some nm → nm.noHint = false →
+      Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP r.2.1) nm = Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP st.long) nm
+
+/-- `refR` answers only at bells of the table. -/
+theorem refR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  cases e : realOf L.code b with
+  | some nb => exact ⟨nb, rfl⟩
+  | none =>
+    exfalso
+    cases m with
+    | true => simp [refR, refDHR, e] at hx
+    | false =>
+      simp only [refR, refDHR, Bool.false_eq_true, if_false] at hx
+      split at hx <;> simp_all
+
+/-- **The field `stable` of `CompLeaves16`.** -/
+theorem stable16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar) (hO : OptRing Ar)
+    (hL : RingLeaves CSet libP D snP Tr14) :
+    ∀ (st : PSt) s f r b m x, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+      InvB libP st.long → refR D st.long st.jets st.hot b m = some x →
+        ∃ x', refR D r.2.1 r.2.2.1 st.hot b m = some x' ∧ SameO Ar x x' := by
+  intro st s f r b m x hi hp _ hx
+  obtain ⟨nb, hnb⟩ := refR_realOf hx
+  have hp' := hp
+  rw [hR.skaPoke] at hp'
+  have hr : realOf r.2.1.code b = realOf st.long.code b := by rw [anaArmP_realOf_old hp' hnb, hnb]
+  have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr
+    (hD st s f r b nb hi hp hnb) (fun nm env e hh => hS st s f r b nm env hi hp e hh) m
+  exact refR_sameO_of_ref0 hO hL hi.2 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hp) he hx
+
+end Glue
+end SkaModel
+end Formalization
