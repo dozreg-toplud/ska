@@ -154,7 +154,7 @@ theorem kpa_simpleNextLG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoal
 theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (subNed : Need)
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) :
     KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
-      (monoBlocks bl subNed goal : CM Map (Nat × Nat)) := by
+      (monoBlocks bl Option.none subNed goal : CM Map (Nat × Nat)) := by
   have hdone : KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
       (do
         let subPes ← re
@@ -198,7 +198,7 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
     have hspl : sp < r9 := lt_up (lt_up (lt_up (lt_up (lt_up hsp.2 X5) X6) X7) X8) X9
     refine KPA.bind' (KPA.mtc hspl (hopt.up X9) hpes) fun o K10 b10 r10 X10 ho => ?_
     exact KPA.pure' fun K b r X => ⟨ho.up X, lt_up (lt_up hspl X10) X⟩
-  unfold monoBlocks
+  unfold monoBlocks callOp
   cases goal with
   | done => exact hdone
   | next laz th => exact hrest _ hg hd
@@ -233,18 +233,11 @@ theorem kpa_callDMG (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Lis
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
     KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
   have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
-      | Option.none, Option.none, some bNed => do
-        let subNed ← needOrdAllocRegs bNed
-        let (subPes, callBlock) ← monoBlocks bl subNed goal
-        let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-        let nexFol ← pastL env.cod nexFol p region
-        let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-        copyL nexSub nexFol.laz
+      | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
       | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
     split
-    · refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
+    · unfold callPathDM
+      refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
       refine KPA.bind' (kpa_monoBlocksG hk bl subNed (hg.up X1) (hd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
       rcases x with ⟨sp, cb⟩
       exact kpa_callTailG env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _) (lzS_reg hx.2)

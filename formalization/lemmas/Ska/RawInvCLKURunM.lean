@@ -82,8 +82,8 @@ theorem kum_lg_up {goal : CGoalL S} {g g' : Comp.Gen Map} (h : LG goal g) (k : g
 /-- **The call blocks**: the goal's tree is consumed by `+kerf`, the result
 is the fresh register `sub-pes`. -/
 theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (subNed : Need) (goal : CGoalL S) :
-    kurT (Map := Map) (LG goal) (sarG goal) (monoBlocks b subNed goal) (fun _ _ => True) (fun x => [x.1]) := by
-  unfold monoBlocks
+    kurT (Map := Map) (LG goal) (sarG goal) (monoBlocks b Option.none subNed goal) (fun _ _ => True) (fun x => [x.1]) := by
+  unfold monoBlocks callOp
   cases goal
   case done =>
     refine kur_bind (kumK (ku_re _)) fun subPes => ?_

@@ -835,7 +835,7 @@ parts. -/
 theorem kxl_liveRun_n2L (env : CallEnv) [KxlFL S Map env] (sup : Option Nomm) {p q : Nomm} (hp : PlainD p) (hq : PlainD q)
     (ihp : kxlLRLF S Map env sup p) (ihq : kxlLRLF S Map env sup q) : kxlLRLF S Map env sup (Nomm.n2 p q Option.none) := by
   intro K goal region g0 g1 nex hI hG h
-  simp only [runLCM, callLM, callL] at h
+  simp only [runLCM, callLM, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨ns, ga, ha, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, gb, hb, h⟩ := bind_some h
   obtain ⟨rSub, gc, hc, h⟩ := bind_some h
@@ -1292,7 +1292,7 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
   cases goal with
   | next laz th =>
     by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callL, hd, if_true] at h
+    · simp only [callL, hd, if_true, callPathL, callBlockL, callOp] at h
       obtain ⟨nq, ga, h1, h⟩ := bind_some h
       obtain ⟨nq', gb, h2, h⟩ := bind_some h
       obtain ⟨np, gc, h3, h4⟩ := bind_some h
@@ -1302,7 +1302,7 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
       obtain ⟨J, L⟩ := kxl_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
       refine ⟨J, fun r hl => ?_⟩
       exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
-    · simp only [callL, hd, Bool.false_eq_true, if_false] at h
+    · simp only [callL, hd, Bool.false_eq_true, if_false, callPathL, callBlockL, callOp] at h
       cases key with
       | some k => simp only at h <;> cases h
       | none =>
@@ -1322,7 +1322,7 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
               obtain ⟨O1, O2, O4⟩ := kxl_cb_kerf Ia Na h2
               exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
   | pick z o =>
-    simp only [callL] at h
+    simp only [callL, callPathL, callBlockL, callOp] at h
     cases key with
     | some k => simp only at h <;> cases h
     | none =>
@@ -1342,7 +1342,7 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
             obtain ⟨O1, O2, O4⟩ := kxl_cb_kerf Ia Na h2
             exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
   | done =>
-    simp only [callL] at h
+    simp only [callL, callPathL, callBlockL, callOp] at h
     cases key with
     | some k => simp only at h <;> cases h
     | none =>

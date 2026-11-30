@@ -464,7 +464,7 @@ parts. -/
 theorem liveRun_n2L (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
     (ihp : LRL S Map env sup p) (ihq : LRL S Map env sup q) : LRL S Map env sup (Nomm.n2 p q Option.none) := by
   intro K goal region g0 g1 nex hI hG h
-  simp only [runLC, callL] at h
+  simp only [runLC, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨ns, ga, ha, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, gb, hb, h⟩ := bind_some h
   obtain ⟨rSub, gc, hc, h⟩ := bind_some h

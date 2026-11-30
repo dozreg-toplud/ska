@@ -6316,6 +6316,25 @@ import only its theorems.  So:
     `finishLUCM env.noRing` does not; `CompMemoCheck.lean`).  Next: the memo case in `callL` /
     `callDM` (about 35 proofs of the raw-invariant library dismiss `key = some`), the pill link of
     the key (`CompRunDirectRing*`: the key pushed as `A 0`), then `DirOk` widened in place.
+    **2026-11-30 (K4): the plain models are keyed, the memo alternative is not yet switched on.**
+    `Ska/CompCall.lean` now has `memoNeed` (moved), `callOp b key pes` (`call-op` with no ring),
+    `callBlockL b key` (the call block: `%jmp` under `%done` with no key, else `callOp` after
+    `+kerf`), `callPathL env .. b key bNed` (the direct call past `b-ned`); `callL` runs
+    `callPathL .. ~` in its direct branch; `monoBlocks b key` and `callPathDM .. key` likewise
+    (`Ska/CompDirectM.lean`).  The one case split of the direct branch is proved once:
+    `callL_direct`, `callDM_direct` (a run that is not dropped is a run of `callPathL` /
+    `callPathDM` at its key), with `HT.ofRuns` / `HC.ofRuns` to lift it to the program logics.
+    The frame, label and single-assignment families are stated over the keyed path:
+    `kxf_df_calBlock`, `kxf_frame_calPath`, `kxf_htl_calBlock`, `kxf_htl_calPath`,
+    `kdl_frame_monoBlocks`, `kdl_ht_monoBlocks`, `kdl_frame_dmPath`, `kdl_htl_dmPath`,
+    `kxs_callBlockRest`, `kxs_calPath`, `ksd_monoBody`, `ksd_monoBlocks`, `ksd_monoPath`
+    (any key), and their `callB` / `callDM` lemmas go through `callL_direct` / `callDM_direct`.
+    Switching on the memo alternative (`| some k, _, need => match memoNeed (some k) need with
+    | some bNed => callPathL .. (some k) bNed ..`) was tried: the families above take it; still
+    to do then: `kxl_cb_kerf` (LiveN: its reads need `flattenNeed subNed ≠ []` on a cell key,
+    which `memoNeed` gives), `kdm_liveRun_callDM_of`, `kum_callDM`, `kur_callL`, the GuardCalls
+    `kpa_*`, the soft model `callLS` (its memo branch and `callLS_sim`, `callLS_simB`), and the
+    tally of `RunShapeAgree.lean` (21 `lcNone` memo calls then run).
 20. **`+to-straight` with proxies: the map path** (track I, 2026-11-27,
     `Compiler/CompStraightMap*.lean`, nouns cut by `tools/gen/tsmap.py`).
     The map first.

@@ -354,59 +354,50 @@ theorem kxf_frameRun_n10 (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : No
 
 /-! ## The direct call with `mono` `|` -/
 
-/-- **The `%cal` call block after `+simple-next` and `+kerf`** writes only
-fresh registers and the goal's. -/
-theorem kxf_df_calBlock {Q : Nat → Prop} {b : Bell} {v : List Nat} {goal : CGoalL S} {g g' : Comp.Gen Map}
-    {cb : Nat} (hQ : ∀ y, g.re ≤ y → Q y) (hG : ∀ y, GRegL goal y → Q y)
-    (h : (do
-        let nex ← simpleNextL goal
-        let (out, pro) ← kerf nex
-        emit ⟨[], [Pole.cal b v pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) g = some (cb, g')) : DF Q g g' := by
-  obtain ⟨nex0, g1, h1, h⟩ := bind_some h
-  obtain ⟨⟨out, pro⟩, g2, h2, h3⟩ := bind_some h
-  obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
-  obtain ⟨d2, hpro⟩ := frame_kerf h2
-  have r1 : g.re ≤ g1.re := d1.1
-  have hL : ∀ y, LReg nex0.laz y → Q y := fun y hy => by
-    rcases gr1 y (gregL_goal.mpr hy) with e | e
-    · exact hG y e
-    · exact hQ y e
-  have hP : Q pro := by
-    rcases hpro with e | e
-    · exact hQ pro (by omega)
-    · exact hL pro e
-  obtain ⟨d3, -, -⟩ := df_emit (Q := Q) (kdl_bw1 (p := Pole.cal b v pro) rfl hP _) h3
-  refine (d1.mono fun _ e => e.elim).trans ((d2.mono fun y hy => ?_).trans d3)
-  rcases hy with e | e
-  · exact hQ y (by omega)
-  · exact hL y e
+/-- **The call block** (`callBlockL`: a `%jmp`, or `callOp` after `+simple-next` and `+kerf`)
+writes only fresh registers and the goal's. -/
+theorem kxf_df_calBlock {Q : Nat → Prop} {b : Bell} {key : Option Noun} {v : List Nat} {goal : CGoalL S}
+    {g g' : Comp.Gen Map} {cb : Nat} (hQ : ∀ y, g.re ≤ y → Q y) (hG : ∀ y, GRegL goal y → Q y)
+    (h : callBlockL b key v goal g = some (cb, g')) : DF Q g g' := by
+  have hk : ∀ {goal' : CGoalL S}, (∀ y, GRegL goal' y → Q y) → (do
+      let nex ← simpleNextL goal'
+      let (out, pro) ← kerf nex
+      emit ⟨[], [callOp b key Option.none v pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) g = some (cb, g') →
+      DF Q g g' := fun {goal'} hG h => by
+    obtain ⟨nex0, g1, h1, h⟩ := bind_some h
+    obtain ⟨⟨out, pro⟩, g2, h2, h3⟩ := bind_some h
+    obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
+    obtain ⟨d2, hpro⟩ := frame_kerf h2
+    have r1 : g.re ≤ g1.re := d1.1
+    have hL : ∀ y, LReg nex0.laz y → Q y := fun y hy => by
+      rcases gr1 y (gregL_goal.mpr hy) with e | e
+      · exact hG y e
+      · exact hQ y e
+    have hP : Q pro := by
+      rcases hpro with e | e
+      · exact hQ pro (by omega)
+      · exact hL pro e
+    obtain ⟨d3, -, -⟩ := df_emit (Q := Q) (kdl_bw1 (poleWr_callOp b key Option.none v pro) hP _) h3
+    refine (d1.mono fun _ e => e.elim).trans ((d2.mono fun y hy => ?_).trans d3)
+    rcases hy with e | e
+    · exact hQ y (by omega)
+    · exact hL y e
+  rcases key with _ | k <;> cases goal
+  all_goals first
+    | exact (df_emit (blobWr_nil _ _) h).1
+    | exact hk hG h
 
-/-- **The `%cal` path of a direct call** (`callL`, no memo key, no ring,
-`sof` false). -/
+/-- **The path of a direct call** (`callPathL`, any memo key). -/
 theorem kxf_frame_calPath (env : CallEnv) {p q : Nomm} {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : FrameRun rp) (hq : FrameRun rq) (b : Bell) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat)
-    {g0 g' : Comp.Gen Map} {nex : NextL S}
-    (h : (needOrdAllocRegs bNed >>= fun subNed =>
-        (match goal with
-          | CGoalL.done => emit ⟨[], [], Termin.jmp b (flattenNeed subNed)⟩
-          | g => do
-              let nex ← simpleNextL g
-              let (out, pro) ← kerf nex
-              emit ⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) >>= fun cb =>
-        (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 cb⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 cb)) region : CM Map (NextL S)) >>= fun nexFol =>
-        pastL env.cod nexFol p region >>= fun nexFol =>
-        rp (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) nexFol.th) region >>= fun nexSub =>
-        copyL nexSub nexFol.laz : CM Map (NextL S)) g0 = some (nex, g')) : FrX goal g0 g' nex := by
+    (hp : FrameRun rp) (hq : FrameRun rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S)
+    (region : List Nat) {g0 g' : Comp.Gen Map} {nex : NextL S}
+    (h : callPathL env rp rq p q b key bNed goal region g0 = some (nex, g')) : FrX goal g0 g' nex := by
+  unfold callPathL at h
   obtain ⟨subNed, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨k, e1⟩, le1, -, hN⟩ := needOrdAllocRegs_spec bNed g0 g1 subNed h1
   have d1 : DF (FG g0 goal) g0 g1 := df_gen (by rw [e1]) le1
   obtain ⟨cb, g2, h2, h⟩ := bind_some h
-  have d2 : DF (FG g0 goal) g1 g2 := by
-    cases goal with
-    | done => exact (df_emit (blobWr_nil _ _) h2).1
-    | next laz th => exact kxf_df_calBlock (fun y hy => Or.inl (by omega)) (fun y hy => Or.inr hy) h2
-    | pick z o => exact kxf_df_calBlock (fun y hy => Or.inl (by omega)) (fun y hy => Or.inr hy) h2
+  have d2 : DF (FG g0 goal) g1 g2 := kxf_df_calBlock (fun y hy => Or.inl (by omega)) (fun y hy => Or.inr hy) h2
   have r2 : g1.re ≤ g2.re := d2.1
   obtain ⟨nq, g3, h3, h⟩ := bind_some h
   obtain ⟨nq', g4, h4, h⟩ := bind_some h
@@ -424,64 +415,18 @@ theorem kxf_frame_callB (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     (key : Option Noun) :
     FrameRun (fun goal region => (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))) := by
   intro goal region g0 g' nex h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callL, hd, if_true] at h
-      obtain ⟨nq, g1, h1, h⟩ := bind_some h
-      obtain ⟨nq', g2, h2, h⟩ := bind_some h
-      obtain ⟨np, g3, h3, h4⟩ := bind_some h
-      have h1' : kdlFol q rq (CGoalL.next (ofSure Sure.bunt) th) region g0 = some (nq, g1) := h1
-      obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
-        (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
-      exact frX_of dC lC
-    · simp only [callL, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            cases hs : env.sof (made p sup) p q b bNed with
-            | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-            | false =>
-              simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-              exact kxf_frame_calPath env hp hq b bNed (CGoalL.next laz th) region h
-  | pick z o =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          cases hs : env.sof (made p sup) p q b bNed with
-          | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-          | false =>
-            simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-            exact kxf_frame_calPath env hp hq b bNed (CGoalL.pick z o) region h
-  | done =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          cases hs : env.sof (made p sup) p q b bNed with
-          | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-          | false =>
-            simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-            exact kxf_frame_calPath env hp hq b bNed CGoalL.done region h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callL, hd, if_true] at h
+    obtain ⟨nq, g1, h1, h⟩ := bind_some h
+    obtain ⟨nq', g2, h2, h⟩ := bind_some h
+    obtain ⟨np, g3, h3, h4⟩ := bind_some h
+    have h1' : kdlFol q rq (CGoalL.next (ofSure Sure.bunt) th) region g0 = some (nq, g1) := h1
+    obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
+      (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
+    exact frX_of dC lC
+  · obtain ⟨bNed, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact kxf_frame_calPath env hp hq b key bNed goal region h
 
 /-! ## The induction -/
 
@@ -519,42 +464,37 @@ theorem frameRunF_plainD (env : CallEnv) :
 
 /-! ## Labels and `Fresh` -/
 
-/-- **The `%cal` path with labels.** -/
+/-- **The call block with labels** (`callBlockL`, any memo key). -/
+theorem kxf_htl_calBlock (b : Bell) (key : Option Noun) (v : List Nat) (goal : CGoalL S) :
+    HT (GFL (Map := Map) goal) (callBlockL b key v goal : CM Map Nat) (fun cb g => Fresh g (jmp0 cb)) := by
+  have hk : ∀ g' : CGoalL S, HT (GFL (Map := Map) g') (do
+      let nex ← simpleNextL g'
+      let (out, pro) ← kerf nex
+      emit ⟨[], [callOp b key Option.none v pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
+      (fun cb g => Fresh g (jmp0 cb)) := fun g' => by
+    refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
+    rcases a with ⟨out, pro⟩
+    exact HT.conseq (ht_emitJ rfl (js_hop fun g h => h) (stab_fresh _)) (fun _ h => h) (fun _ _ h => h.2)
+  rcases key with _ | k <;> cases goal
+  all_goals first
+    | exact HT.conseq (ht_emitJ (P := fun _ => True) rfl (js_nil rfl) stab_true) (fun _ _ => trivial)
+        (fun _ _ h => h.2)
+    | exact hk _
+
+/-- **The path of a direct call with labels** (`callPathL`, any memo key). -/
 theorem kxf_htl_calPath (L : LabSteps S Map) (env : CallEnv) {p q : Nomm}
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (bNed : NeedOrd) (goal : CGoalL S)
-    (region : List Nat) :
-    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g)
-      (needOrdAllocRegs bNed >>= fun subNed =>
-        (match goal with
-          | CGoalL.done => emit ⟨[], [], Termin.jmp b (flattenNeed subNed)⟩
-          | g => do
-              let nex ← simpleNextL g
-              let (out, pro) ← kerf nex
-              emit ⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) >>= fun cb =>
-        (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 cb⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 cb)) region : CM Map (NextL S)) >>= fun nexFol =>
-        pastL env.cod nexFol p region >>= fun nexFol =>
-        rp (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) nexFol.th) region >>= fun nexSub =>
-        copyL nexSub nexFol.laz : CM Map (NextL S))
+    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
+    (goal : CGoalL S) (region : List Nat) :
+    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callPathL env rp rq p q b key bNed goal region)
       (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
+  unfold callPathL
   refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
   refine HT.bind' (HT.quiet (kdl_qm_needOrd bNed) (stab_gfl goal)) fun subNed => ?_
-  refine HT.bind' (R := fun (cb : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 cb)) ?_ fun cb => ?_
-  · cases goal with
-    | done =>
-      exact HT.conseq (ht_emitJ (P := fun _ => True) rfl (js_nil rfl) stab_true) (fun _ _ => trivial)
-        (fun _ _ h => h.2)
-    | next laz th =>
-      refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
-      rcases a with ⟨out, pro⟩
-      exact HT.conseq (ht_emitJ rfl (js_hop fun g h => h) (stab_fresh _)) (fun _ h => h) (fun _ _ h => h.2)
-    | pick z o =>
-      refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
-      rcases a with ⟨out, pro⟩
-      exact HT.conseq (ht_emitJ rfl (js_hop fun g h => h) (stab_fresh _)) (fun _ h => h) (fun _ _ h => h.2)
-  · exact HT.weak (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt)
-      (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 cb) region) fun g h => ⟨h, ll_ofSure _ _, ll_ofSure _ _⟩
+  refine HT.bind' (R := fun (cb : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 cb))
+    (kxf_htl_calBlock b key _ goal) fun cb => ?_
+  exact HT.weak (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt)
+    (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 cb) region) fun g h => ⟨h, ll_ofSure _ _, ll_ofSure _ _⟩
 
 /-- **The direct call with `mono` `|` with labels.** -/
 theorem kxf_htl_callB (L : LabSteps S Map) (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
@@ -565,59 +505,13 @@ theorem kxf_htl_callB (L : LabSteps S Map) (env : CallEnv) (sup : Option Nomm) {
       (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
   constructor
   intro g0 nex g' A hP h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callL, hd, if_true] at h
-      exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
-        region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
-    · simp only [callL, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            cases hs : env.sof (made p sup) p q b bNed with
-            | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-            | false =>
-              simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-              exact (kxf_htl_calPath L env hp hq b bNed (CGoalL.next laz th) region).run g0 nex g' A hP h
-  | pick z o =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          cases hs : env.sof (made p sup) p q b bNed with
-          | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-          | false =>
-            simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-            exact (kxf_htl_calPath L env hp hq b bNed (CGoalL.pick z o) region).run g0 nex g' A hP h
-  | done =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          cases hs : env.sof (made p sup) p q b bNed with
-          | true => simp only [hr, hn, hs, if_true] at h <;> cases h
-          | false =>
-            simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h
-            exact (kxf_htl_calPath L env hp hq b bNed CGoalL.done region).run g0 nex g' A hP h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callL, hd, if_true] at h
+    exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
+      region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
+  · obtain ⟨bNed, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact (kxf_htl_calPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
 
 theorem kxf_labRun (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRL (Map := Map) (runLCM (S := S) env false sup nm)

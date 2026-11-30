@@ -46,7 +46,7 @@ theorem runLCH_n2_none {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {goal : 
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg g2.re)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g') := by
-  simp only [runLCH, callLM, callL] at h
+  simp only [runLCH, callLM, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨rSub, ga, ha, h⟩ := bind_some h
@@ -123,7 +123,7 @@ theorem runLCH_done_next (env : CallEnv) (sup : Option Nomm) {nm : Nomm}
   rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
   · rw [runLCH_cons_done]
     simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
-  · simp only [runLCH, callLM, callL, bind_apply]
+  · simp only [runLCH, callLM, callL, bind_apply, callPathL, callBlockL, callOp]
     rw [simpleNextL_done]
     simp only [Option.bind_some, simpleNextL, pure_apply]
   · have e : ax ≠ 0 := by omega

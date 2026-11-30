@@ -200,11 +200,11 @@ leave live. -/
 theorem kmb_done (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} {subNed : Need} {g1 g2 : Comp.Gen Map}
     {x : Nat × Nat} (hI : IL K (CGoalL.done : CGoalL S) g1) (hD : Distinct subNed)
     (hN : ∀ y, NMem subNed y → y < g1.re ∧ ¬ Defd g1.blocks y ∧ HoonMap.get g1.cond y = Option.none)
-    (h : (monoBlocks b subNed (CGoalL.done : CGoalL S) : CM Map (Nat × Nat)) g1 = some (x, g2)) :
+    (h : (monoBlocks b Option.none subNed (CGoalL.done : CGoalL S) : CM Map (Nat × Nat)) g1 = some (x, g2)) :
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) g2 ∧
     (∀ r, r ≠ x.1 → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) r → False) ∧
     x.1 < g2.re ∧ ¬ Defd g2.blocks x.1 ∧ HoonMap.get g2.cond x.1 = Option.none := by
-  simp only [monoBlocks] at h
+  simp only [monoBlocks, callOp] at h
   obtain ⟨sp, gc, hc, h⟩ := bind_some h
   obtain ⟨esp, rc, bc, cc, oc, dc⟩ := re_state hc
   have Ic : IL K (CGoalL.done : CGoalL S) gc := il_re_up hI (by omega) bc cc oc dc
@@ -276,10 +276,10 @@ def kmbRest (b : Bell) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :
   pure (subPes, o)
 
 theorem kmb_rest_next (b : Bell) (subNed : Need) (laz : Lazy S) (th : Jmp) :
-    (monoBlocks b subNed (CGoalL.next laz th) : CM Map (Nat × Nat)) = kmbRest b subNed (CGoalL.next laz th) := rfl
+    (monoBlocks b Option.none subNed (CGoalL.next laz th) : CM Map (Nat × Nat)) = kmbRest b subNed (CGoalL.next laz th) := rfl
 
 theorem kmb_rest_pick (b : Bell) (subNed : Need) (z o : Jmp) :
-    (monoBlocks b subNed (CGoalL.pick z o : CGoalL S) : CM Map (Nat × Nat)) =
+    (monoBlocks b Option.none subNed (CGoalL.pick z o : CGoalL S) : CM Map (Nat × Nat)) =
       kmbRest b subNed (CGoalL.pick z o : CGoalL S) := rfl
 
 /-- **The call blocks under a goal other than `%done`**: the result, and a

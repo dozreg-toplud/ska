@@ -304,7 +304,7 @@ jumps, the block `+mono-try-call` returns is `FL`.  Under `%done` no
 `+kerf` runs; under another goal `+kerf` of `+simple-next`'s result is
 `KerfA`. -/
 theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) :
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl subNed goal : CM Map (Nat × Nat)) := by
+    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl Option.none subNed goal : CM Map (Nat × Nat)) := by
   have hdone : KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2)
       (do
         let subPes ← re
@@ -317,7 +317,7 @@ theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : N
     refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps])) (by simp [getJmps])) fun pes K3 b3 r3 X3 hpes => ?_
     refine KPA.bind' (KPA.mtc (lt_up (lt_up hsp.2 X2) X3) (hopt.up X3) hpes) fun o K4 b4 r4 X4 ho => ?_
     exact KPA.pure' fun K b r X => ho.up X
-  unfold monoBlocks
+  unfold monoBlocks callOp
   cases goal with
   | done => exact hdone
   | next laz th =>

@@ -197,11 +197,58 @@ def made (nom : Nomm) (sup : Option Nomm) : Nomm :=
 
 /-! ## The case `%2` -/
 
+/-- **`b-ned`** (lines 3956 to 3960): `this` on a cell memo key (persistent memoization: the
+subject whole), else `+callee-need`. -/
+def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
+  match key with
+  | some (Noun.cell _ _) => some NeedOrd.this
+  | _ => need
+
+@[simp] theorem memoNeed_none (need : Option NeedOrd) : memoNeed Option.none need = need := rfl
+
+/-- **`call-op`** of `[pes pro]` with no ring: with a memo key `k`, `%cam b sub-v pro k` on an
+atom key, `%csm b -.sub-v pro k` on a cell key (whose `b-ned` is `this`: `sub-v` is one register;
+the Hoon crashes on `-.~`, which no call reaches), `%csm b pes pro k` with `pes`; with none,
+`%cal` / `%csl`.  The interpreter runs `%cam` as `%cal` and `%csm` as `%csl`. -/
+def callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) : Pole :=
+  match key, pes with
+  | some (Noun.atom a), Option.none => Pole.cam b subV pro (Noun.atom a)
+  | some (Noun.cell h t), Option.none => Pole.csm b (subV.headD 0) pro (Noun.cell h t)
+  | some k, some s => Pole.csm b s pro k
+  | Option.none, Option.none => Pole.cal b subV pro
+  | Option.none, some s => Pole.csl b s pro
+
+/-- **The call block of a direct call with `mono` `|`** (lines 4004 to 4016, no ring): a tail
+`%jmp` under `%done` with no memo key, else `callOp` into the block of `+kerf` (a memo call is
+never a tail call). -/
+def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S) : CM Map Nat :=
+  match key, goal with
+  | Option.none, CGoalL.done => emit ⟨[], [], Termin.jmp b subV⟩
+  | _, g => do
+      let nex ← simpleNextL g
+      let (out, pro) ← kerf nex
+      emit ⟨[], [callOp b key Option.none subV pro], Termin.hop (jmp0 out)⟩
+
+/-- **The direct call past `b-ned`** with `mono` `|`: the registers of `b-ned`, the call block,
+then the formula, `+past`, the subject and `+copy` (lines 3975 to 4020). -/
+def callPathL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) := do
+  let subNed ← needOrdAllocRegs bNed
+  let callBlock ← callBlockL b key (flattenNeed subNed) goal
+  let nexArg : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
+  let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+    else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
+  let nexFol ← pastL env.cod nexFol p region
+  let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+  copyL nexSub nexFol.laz
+
 /-- **The case `%2` of `run`** for `mono` `|`, with the runs of the subject
 `p` and of the formula `q` as parameters (`rp`, `rq`): the indirect call,
 the dropped call, and the direct call with no memo key, no ring and `sof`
-false (a tail call under `%done`, else a `%cal` into the block of `+kerf`).
-`none` on the other direct calls (not modelled). -/
+false (`callPathL` at key `~`: a tail call under `%done`, else a `%cal` into the
+block of `+kerf`).  `none` on the other direct calls.  NOT YET: the memo-keyed
+call, which is `callPathL` at its key with `b-ned` by `memoNeed` and no `sof`
+(`callLR`); `callPathL`, `callBlockL` and `callOp` already take the key. -/
 def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
@@ -230,22 +277,31 @@ def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (
       | Option.none =>
           match key, env.ring b, env.need b with
           | Option.none, Option.none, some bNed =>
-            if env.sof (made p sup) p q b bNed then fun _ => Option.none else do
-            let subNed ← needOrdAllocRegs bNed
-            let subV := flattenNeed subNed
-            let callBlock ← (match goal with
-              | CGoalL.done => emit ⟨[], [], Termin.jmp b subV⟩
-              | g => do
-                  let nex ← simpleNextL g
-                  let (out, pro) ← kerf nex
-                  emit ⟨[], [Pole.cal b subV pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
-            let nexArg : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
-            let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-              else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-            let nexFol ← pastL env.cod nexFol p region
-            let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-            copyL nexSub nexFol.laz
+            if env.sof (made p sup) p q b bNed then fun _ => Option.none else
+            callPathL env rp rq p q b Option.none bNed goal region
           | _, _, _ => fun _ => Option.none
+
+/-- **A direct call that is not dropped runs `callPathL`**, at its key and some need: the one
+case split of `callL`'s direct branch (no ring with no key, `sof`, a missing need: no run). -/
+theorem callL_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm}
+    {b : Bell} {key : Option Noun} {sup : Option Nomm} {goal : CGoalL S} {region : List Nat}
+    {g0 : Gen Map} {r : NextL S × Gen Map}
+    (hnd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false)
+    (h : callL env rp rq p q (some (b, key)) sup goal region g0 = some r) :
+    ∃ bNed, callPathL env rp rq p q b key bNed goal region g0 = some r := by
+  cases goal <;> simp only [callL] at h
+  all_goals (try simp only [hnd _ _ rfl, Bool.false_eq_true, if_false] at h)
+  all_goals
+    rcases key with _ | k
+    · cases hr : env.ring b
+      · cases hn : env.need b
+        · simp only [hr, hn] at h; cases h
+        · rename_i bNed
+          cases hs : env.sof (made p sup) p q b bNed
+          · simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h; exact ⟨_, h⟩
+          · simp only [hr, hn, hs, if_true] at h; cases h
+      · simp only [hr] at h; cases h
+    · simp only at h <;> cases h
 
 /-! ## Checks against the raw blocks
 

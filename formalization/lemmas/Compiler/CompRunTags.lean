@@ -185,7 +185,7 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
     simp only [PlainOk, Bool.and_eq_true] at h
     have ihp := km_runLC env p h.1
     have ihq := km_runLC env q h.2
-    simp only [runLC, callL]
+    simp only [runLC, callL, callPathL, callBlockL, callOp]
     refine KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>

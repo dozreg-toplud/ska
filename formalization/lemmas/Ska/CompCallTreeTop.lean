@@ -176,7 +176,7 @@ theorem runLC_done_next (env : CallEnv) (sup : Option Nomm) {nm : Nomm}
   rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
   · rw [runLC_cons_done]
     simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
-  · simp only [runLC, callL, bind_apply]
+  · simp only [runLC, callL, bind_apply, callPathL, callBlockL, callOp]
     rw [simpleNextL_done]
     simp only [Option.bind_some, simpleNextL, pure_apply]
   · have e : ax ≠ 0 := by omega

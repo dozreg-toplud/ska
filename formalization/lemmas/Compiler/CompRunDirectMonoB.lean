@@ -59,16 +59,16 @@ def crdBlkN (p : (Nat × Nat × Nat) × Gen (TreapMap mugF)) (x : GenRest) : Nou
 
 /-- **`monoBlocks`** is the blocks of step `7` then `+mono-try-call`. -/
 theorem monoBlocks_eq (b : Bell) (subNed : Need) (goal : CGoalL CSet) :
-    (monoBlocks b subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
+    (monoBlocks b Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
       let (opt, subPes, pes) ← crdBlockMM b (flattenNeed subNed) goal
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o)) := by
   funext g
   cases goal with
   | done =>
-    simp only [monoBlocks, crdBlockMM, bind_apply, re_apply, cf_emit_g, Option.bind_some, pure_apply]
+    simp only [monoBlocks, crdBlockMM, bind_apply, re_apply, cf_emit_g, Option.bind_some, pure_apply, callOp]
   | next laz th =>
-    simp only [monoBlocks, crdBlockMM, bind_apply]
+    simp only [monoBlocks, crdBlockMM, bind_apply, callOp]
     cases e1 : simpleNextL (S := CSet) (Map := TreapMap mugF) (CGoalL.next laz th) g with
     | none => rfl
     | some r =>
@@ -77,7 +77,7 @@ theorem monoBlocks_eq (b : Bell) (subNed : Need) (goal : CGoalL CSet) :
       | none => rfl
       | some r2 => simp only [Option.bind_some, re_apply, cf_emit_g, pure_apply]
   | pick z o =>
-    simp only [monoBlocks, crdBlockMM, bind_apply]
+    simp only [monoBlocks, crdBlockMM, bind_apply, callOp]
     cases e1 : simpleNextL (S := CSet) (Map := TreapMap mugF) (CGoalL.pick z o) g with
     | none => rfl
     | some r =>
@@ -645,7 +645,7 @@ past `+need-ord-alloc-regs`): `monoBlocks`, then the tail with `nex-arg`
 noncomputable def crdCallMM (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
     (cd : Bell → Option Bool) (p q : Nomm)
     (b : Bell) (subNed : Need) (goal : CGoalL CSet) (region : List Nat) : CM (TreapMap mugF) (NextL CSet) := do
-  let (subPes, o) ← monoBlocks b subNed goal
+  let (subPes, o) ← monoBlocks b Option.none subNed goal
   crdTailMR R cd p q ⟨Lazy.ofSure (lazyReg subPes), jmp0 o⟩ region
 
 /-- **Steps `7` to `14` under `mono` `&`**: the blocks (given, `hblk`),
@@ -658,12 +658,12 @@ theorem crd_from7M (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
     (hblk : nock (crdS6m SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 PV
       (crSubj (A 0) (crdN p q b) goal.toNoun (listNoun A region) sup (compCore g x ctx))) crDKc7
       = (crdBlockMM b (flattenNeed subNed) goal g).map fun p => crdBlkN p x)
-    (hq : ∀ s o g1, monoBlocks b subNed goal g = some ((s, o), g1) →
+    (hq : ∀ s o g1, monoBlocks b Option.none subNed goal g = some ((s, o), g1) →
       RunAtR R ctx x (A 0) sup q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g1)
-    (hp : ∀ s o g1 nexF g2 nexF' g3, monoBlocks b subNed goal g = some ((s, o), g1) →
+    (hp : ∀ s o g1 nexF g2 nexF' g3, monoBlocks b Option.none subNed goal g = some ((s, o), g1) →
       crdFqR R q (jmp0 o) region g1 = some (nexF, g2) → pastL cd nexF p region g2 = some (nexF', g3) →
       RunAtR R ctx x (A 0) sup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g3)
-    (hcp : ∀ s o g1 nexF g2 nexF' g3 nexS g4, monoBlocks b subNed goal g = some ((s, o), g1) →
+    (hcp : ∀ s o g1 nexF g2 nexF' g3 nexS g4, monoBlocks b Option.none subNed goal g = some ((s, o), g1) →
       crdFqR R q (jmp0 o) region g1 = some (nexF, g2) → pastL cd nexF p region g2 = some (nexF', g3) →
       R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g3 = some (nexS, g4) →
       CopyH g4.re nexS.laz nexF'.laz) :
@@ -683,7 +683,7 @@ theorem crd_from7M (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
     | none => rfl
     | some r' =>
       obtain ⟨o, g2⟩ := r'
-      have hmb : monoBlocks b subNed goal g = some ((s, o), g2) := by
+      have hmb : monoBlocks b Option.none subNed goal g = some ((s, o), g2) := by
         rw [monoBlocks_eq]; simp [bind_apply, eb, em, pure_apply, Functor.map, StateT.map]
       simp only [Option.bind_some, pure_apply]
       have ht := crd_ctailR h7 hcode R cd p q hpn region x (A 0) (C (A 0) (C b.toNoun (A 0))) sup goal.toNoun
@@ -766,15 +766,15 @@ theorem crd_model_callM (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat �
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [callDM, hdr, hri, hnb, Bool.false_eq_true, if_false]
+    simp only [callDM, hdr, hri, hnb, Bool.false_eq_true, if_false, callPathDM]
     unfold crdCallMM crdTailMR crdFqR
     rfl
   | done =>
-    simp only [callDM, hri, hnb]
+    simp only [callDM, hri, hnb, callPathDM]
     unfold crdCallMM crdTailMR crdFqR
     rfl
   | pick z o =>
-    simp only [callDM, hri, hnb]
+    simp only [callDM, hri, hnb, callPathDM]
     unfold crdCallMM crdTailMR crdFqR
     rfl
 
@@ -790,14 +790,14 @@ theorem crd_callM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52
     (hn : CallNounM msup ctx p q b nb sur x (A 0) SOF) (PV : Noun) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hinv : ∀ subNed g1, needOrdAllocRegs nb g = some (subNed, g1) → GInv g1 goal)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtR R ctx x (A 0) (unitNoun Nomm.toNoun msup) q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       RunAtR R ctx x (A 0) (unitNoun Nomm.toNoun msup) p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
       CopyH g5.re nexS.laz nexF'.laz) :

@@ -209,7 +209,7 @@ goal may leave live; `sub-pes` is below `re`, undefined and no key. -/
 def KdmMonoSpec (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
   ∀ (K : Nat → Nat → Prop) (goal : CGoalL S) (bNed : NeedOrd) (b : Bell) (g0 g1 g2 : Comp.Gen Map)
     (subNed : Need) (x : Nat × Nat),
-    IL K goal g0 → needOrdAllocRegs bNed g0 = some (subNed, g1) → monoBlocks b subNed goal g1 = some (x, g2) →
+    IL K goal g0 → needOrdAllocRegs bNed g0 = some (subNed, g1) → monoBlocks b Option.none subNed goal g1 = some (x, g2) →
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) g2 ∧
     (∀ r, r ≠ x.1 → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) r →
       GLiveKL (unpM g0) K goal r) ∧
@@ -220,7 +220,7 @@ theorem kdm_dmPath (hM : KdmMonoSpec S Map) (env : CallEnv) (sup : Option Nomm) 
     (hp : PlainD p) (hq : PlainD q) (ihp : kdlLRLM S Map env sup p) (ihq : kdlLRLM S Map env sup q)
     (b : Bell) (bNed : NeedOrd) {K : Nat → Nat → Prop} (goal : CGoalL S) (region : List Nat)
     {g0 g' : Comp.Gen Map} {nex : NextL S} (hI : IL K goal g0)
-    (h : (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b subNed goal >>= fun x =>
+    (h : (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b Option.none subNed goal >>= fun x =>
         (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 x.2⟩
           else runLCM env true sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 x.2)) region : CM Map (NextL S))
           >>= fun nexFol =>
@@ -254,7 +254,7 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
   cases goal with
   | next laz th =>
     by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callDM, hd, if_true] at h
+    · simp only [callDM, hd, if_true, callPathDM] at h
       obtain ⟨nq, ga, h1, h⟩ := bind_some h
       obtain ⟨nq', gb, h2, h⟩ := bind_some h
       obtain ⟨np, gc, h3, h4⟩ := bind_some h
@@ -264,7 +264,7 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
       obtain ⟨J, L⟩ := kdm_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
       refine ⟨J, fun r hl => ?_⟩
       exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
-    · simp only [callDM, hd, Bool.false_eq_true, if_false] at h
+    · simp only [callDM, hd, Bool.false_eq_true, if_false, callPathDM] at h
       cases key with
       | some k => simp only at h <;> cases h
       | none =>
@@ -277,7 +277,7 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
             simp only [hr, hn] at h
             exact kdm_dmPath hM env sup hp hq ihp ihq b bNed _ region hI h
   | pick z o =>
-    simp only [callDM] at h
+    simp only [callDM, callPathDM] at h
     cases key with
     | some k => simp only at h <;> cases h
     | none =>
@@ -290,7 +290,7 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
           simp only [hr, hn] at h
           exact kdm_dmPath hM env sup hp hq ihp ihq b bNed _ region hI h
   | done =>
-    simp only [callDM] at h
+    simp only [callDM, callPathDM] at h
     cases key with
     | some k => simp only at h <;> cases h
     | none =>

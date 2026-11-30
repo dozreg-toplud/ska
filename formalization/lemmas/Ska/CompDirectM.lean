@@ -87,18 +87,19 @@ def monoTryLoop (fail : Nat) : Need → Nat → Nat → CM Map Nat
 def monoTryCall (ned : Need) (opt sub pes : Nat) : CM Map Nat :=
   monoTryLoop pes ned sub opt
 
-/-- **The call blocks with `mono` `&`** (lines 4002 to 4038): the register
-`sub-pes` and the block that `+mono-try-call` returns. -/
-def monoBlocks (b : Bell) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :=
+/-- **The call blocks with `mono` `&`** (lines 4002 to 4038, no ring): the register
+`sub-pes` and the block that `+mono-try-call` returns; the tail blocks under `%done` with no memo
+key only, else `callOp` of `key` into the merge block. -/
+def monoBlocks (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :=
   let subV := flattenNeed subNed
-  match goal with
-  | CGoalL.done => do
+  match key, goal with
+  | Option.none, CGoalL.done => do
       let subPes ← re
       let opt ← emit ⟨[], [], Termin.jmp b subV⟩
       let pes ← emit ⟨[], [], Termin.jsp b subPes⟩
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o)
-  | g => do
+  | _, g => do
       let nex ← simpleNextL g
       let (out, pro) ← kerf nex
       let merged ← re
@@ -106,16 +107,29 @@ def monoBlocks (b : Bell) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat
       let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
       let proOpt ← re
       let proPes ← re
-      let opt ← emit ⟨[], [Pole.cal b subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      let pes ← emit ⟨[], [Pole.csl b subPes proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      let opt ← emit ⟨[], [callOp b key Option.none subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+      let pes ← emit ⟨[], [callOp b key (some subPes) subV proPes], Termin.hop ⟨[some proPes], merge⟩⟩
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o)
 
+/-- **The direct call with `mono` `&` past `b-ned`**: `monoBlocks` and the rest as in
+`callPathL` with the need `this sub-pes`. -/
+def callPathDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) := do
+  let subNed ← needOrdAllocRegs bNed
+  let (subPes, callBlock) ← monoBlocks b key subNed goal
+  let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
+  let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+    else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
+  let nexFol ← pastL env.cod nexFol p region
+  let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+  copyL nexSub nexFol.laz
+
 /-- **The direct call with `mono` `&`**, with the runs of the subject `p`
-and the formula `q` as parameters: the drop of `callL`, else, for no memo
-key and no ring, `monoBlocks` and the rest as in `callL` with the need
-`this sub-pes`.  `none` on the cases not modelled (a memo key, a ring, no
-need). -/
+and the formula `q` as parameters: the drop of `callL`, else `callPathDM` at
+key `~` for no memo key and no ring.  `none` on the cases not modelled (a memo
+key, a ring, no need).  NOT YET: the memo key (`callPathDM` at it, `b-ned` by
+`memoNeed`, as `callDMR`); `callPathDM` and `monoBlocks` already take it. -/
 def callDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     (b : Bell) (key : Option Noun) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) :=
   let drop : Option Jmp := match goal with
@@ -130,16 +144,27 @@ def callDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
       copyL nexSub nexFol.laz
   | Option.none =>
       match key, env.ring b, env.need b with
-      | Option.none, Option.none, some bNed => do
-        let subNed ← needOrdAllocRegs bNed
-        let (subPes, callBlock) ← monoBlocks b subNed goal
-        let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-        let nexFol ← pastL env.cod nexFol p region
-        let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-        copyL nexSub nexFol.laz
+      | Option.none, Option.none, some bNed => callPathDM env rp rq p q b Option.none bNed goal region
       | _, _, _ => fun _ => Option.none
+
+/-- **A direct call with `mono` `&` that is not dropped runs `callPathDM`**, at its key and
+some need: the one case split of `callDM` past the drop. -/
+theorem callDM_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p q : Nomm}
+    {b : Bell} {key : Option Noun} {goal : CGoalL S} {region : List Nat}
+    {g0 : Gen Map} {r : NextL S × Gen Map}
+    (hnd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false)
+    (h : callDM env rp rq p q b key goal region g0 = some r) :
+    ∃ bNed, callPathDM env rp rq p q b key bNed goal region g0 = some r := by
+  cases goal <;> simp only [callDM] at h
+  all_goals (try simp only [hnd _ _ rfl, Bool.false_eq_true, if_false] at h)
+  all_goals
+    rcases key with _ | k
+    · cases hr : env.ring b
+      · cases hn : env.need b
+        · simp only [hr, hn] at h; cases h
+        · simp only [hr, hn] at h; exact ⟨_, h⟩
+      · simp only [hr] at h; cases h
+    · simp only at h <;> cases h
 
 /-- **The case `%2` of `run` with `mono`**: a direct call with `mono` `&`
 is `callDM`; everything else (`mono` `|`, an indirect call) is `callL`. -/
