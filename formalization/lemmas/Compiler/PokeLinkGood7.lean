@@ -15,11 +15,14 @@ Two of the guards of `jetsOfP` as facts of the reachable states:
   with `uniR_det`: the loop of `+uni:in` is a function);
 * `PGood7`, `good7_empty`, **`good7_full_step`**, `good7_mid`.
 
-The third guard, `RegsMaps` of the regs the analysis returns, is not a state
-fact: it is `AnaRegsMaps` (the analysis keeps the four maps of the regs it
-is given: `+register-fast` writes them with `put:by` and `put:ju`; checked
-`%rmap` at the 16 `%full` pokes), and the jets leaf is asked only where it
-holds (`SpLeavesAt7`).
+The third guard, `RegsOK` of the regs the analysis returns (widened in place
+from the four maps, `RegsMaps`, to the registrations as `+register-fast`
+needs them), is not a state fact: it is `AnaRegsMaps` (the analysis keeps
+`RegsOK` of the regs it is given: `+register-fast` writes them with `put:by`
+and `put:ju`; the maps checked `%rmap` at the 16 `%full` pokes), and the jets
+leaf is asked only where it holds (`SpLeavesAt7`).  `RegsOK` of the state's
+own regs (`regOfP st.jets`) is a field of `PGood7`: `jetsOfP` takes the
+analysis' regs only where they have it (`jetsOfSets_P`).
 
 The top over `PGood7`: `SpRestGood7`, `OtherKeeps7`, `pokeModel_fullGood7`,
 `pokeReachGood7`, `pokeModel_fullReachG7`, `SpLeavesGood7`,
@@ -34,11 +37,6 @@ namespace Compiler
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeF SkaModel.PokeM FinMap
 
 /-! ## Jugs of sets -/
-
-/-- A map whose every value is a set. -/
-def JugSets (a : Noun) : Prop := IsMap mugF a ∧ ∀ k v, Get a k v → IsSet mugF v
-
-theorem jugSets_nil : JugSets (A 0) := ⟨IsMap.nil, fun _ _ h => absurd h Get_atom⟩
 
 theorem jugSets_put {a b c out : Noun} (h : JugSets a) (e : juPutF mugF b c a = some out) : JugSets out := by
   obtain ⟨E, hE, -, hm, hg⟩ := juPutF_spec h.1 h.2 e
@@ -133,21 +131,21 @@ theorem coleStepO_back {seekN core arms hot b c out : Noun} (h : ColeBack c)
 def PendSets (j : Noun) : Prop :=
   ∀ r1 r2 r3 r4 pd ca bk, j = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk))))) → ∀ k v, Get pd k v → IsSet mugF v
 
-/-- The step of the jets keeps `BackSets` and `PendSets`. -/
+/-- The step of the jets keeps `BackSets`, `PendSets` and `RegsOK` of its regs. -/
 def JetsOfSets {R : Type} (jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun) : Prop :=
-  ∀ hot j reg (L L' : LongB FinMap), BackSets j → PendSets j →
-    BackSets (jetsOf hot j reg L L') ∧ PendSets (jetsOf hot j reg L L')
+  ∀ hot j reg (L L' : LongB FinMap), BackSets j → PendSets j → RegsOK (regOfP j) →
+    BackSets (jetsOf hot j reg L L') ∧ PendSets (jetsOf hot j reg L L') ∧ RegsOK (regOfP (jetsOf hot j reg L L'))
 
-/-- **`jetsOfP` keeps `back` and `pend` jugs of sets.** -/
+/-- **`jetsOfP` keeps `back` and `pend` jugs of sets, and `RegsOK` of the regs.** -/
 theorem jetsOfSets_P : JetsOfSets jetsOfP := by
-  intro hot j reg L L' hb hp
+  intro hot j reg L L' hb hp hr
   unfold jetsOfP
   split
   · rename_i hG
-    obtain ⟨⟨ro, co, ba, ar, nw, rfl, -, -, -, -⟩, hm, -⟩ := hG
+    obtain ⟨⟨ro, co, ba, ar, nw, rfl, hR⟩, hm, -⟩ := hG
     obtain ⟨r1, r2, r3, r4, pd, ca, bk, rfl, -, -, -, -, hpd, -, hbk⟩ := hm
     cases e : jetsOfO hot (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (C ro (C co (C ba (C ar nw)))) L L' with
-    | none => exact ⟨hb, hp⟩
+    | none => exact ⟨hb, hp, hr⟩
     | some j' =>
       simp only [Option.getD_some]
       simp only [jetsOfO] at e
@@ -165,20 +163,22 @@ theorem jetsOfSets_P : JetsOfSets jetsOfP := by
             exact ⟨k, v, rfl, hN.2 k v hk⟩) hP0 hpd'
       obtain ⟨ca', bk', rfl, hB1⟩ :=
         repO_keeps _ ColeBack (fun _ _ _ h e => coleStepO_back h e) _ _ _ hB0 hc'
-      refine ⟨fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_, fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_⟩
+      refine ⟨fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_, fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_,
+        ⟨ro, co, ba, ar, A 0, rfl, hR⟩⟩
       · simp only [Noun.cell.injEq] at hx
         obtain ⟨-, -, -, -, -, -, rfl⟩ := hx
         exact hB1.2 k v hk
       · simp only [Noun.cell.injEq] at hx
         obtain ⟨-, -, -, -, rfl, -, -⟩ := hx
         exact hP1.2 k v hk
-  · exact ⟨hb, hp⟩
+  · exact ⟨hb, hp, hr⟩
 
-/-- **The invariant**: `PGood6`, `back` and `pend` jugs of sets. -/
+/-- **The invariant**: `PGood6`, `back` and `pend` jugs of sets, the regs `RegsOK`. -/
 structure PGood7 (Cls : Straight (TreapMap mugF) → Prop) (st : PSt) : Prop where
   good6 : PGood6 Cls st
   backSets : BackSets st.jets
   pendSets : PendSets st.jets
+  regsOK : RegsOK (regOfP st.jets)
 
 theorem good7_empty (Cls : Straight (TreapMap mugF) → Prop) (lib : Lib) : PGood7 Cls emptySt where
   good6 := good6_empty Cls lib
@@ -190,6 +190,7 @@ theorem good7_empty (Cls : Straight (TreapMap mugF) → Prop) (lib : Lib) : PGoo
     simp only [emptySt, jets0, Noun.cell.injEq] at h
     obtain ⟨-, -, -, -, rfl, -, -⟩ := h
     exact absurd hk Get_atom
+  regsOK := regsOK_nil
 
 section Keep
 
@@ -219,11 +220,12 @@ variable {R : Type} {env : Env R}
 
 theorem sets_poke (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
     (hJS : JetsOfSets jetsOf) (st : PSt) (s f : Noun) (hg : PGood7 Cls st) (r : Bell × LongB FinMap × Noun × Noun)
-    (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r) : BackSets r.2.2.1 ∧ PendSets r.2.2.1 := by
+    (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r) :
+    BackSets r.2.2.1 ∧ PendSets r.2.2.1 ∧ RegsOK (regOfP r.2.2.1) := by
   rw [hA] at e1
   obtain ⟨E, n, bg, reg', -, -, -, hjets⟩ := anaArmP_bake e1
   rw [hjets]
-  exact hJS _ _ _ _ _ hg.backSets hg.pendSets
+  exact hJS _ _ _ _ _ hg.backSets hg.pendSets hg.regsOK
 
 /-- **The model's `%full` keeps `PGood7`.** -/
 theorem good7_full_step (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
@@ -234,9 +236,9 @@ theorem good7_full_step (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf r
     (hg : PGood7 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) : PGood7 Cls st' := by
   have h6 := good6_full_step hA hK hU hO hC hSI hUS hTE hJC st s f pr st' hg.good6 h
   obtain ⟨r, e1, hj⟩ := pokeS_full_jets h
-  obtain ⟨hb, hp⟩ := sets_poke hA hJS st s f hg r e1
-  rw [← hj] at hb hp
-  exact ⟨h6, hb, hp⟩
+  obtain ⟨hb, hp, hr⟩ := sets_poke hA hJS st s f hg r e1
+  rw [← hj] at hb hp hr
+  exact ⟨h6, hb, hp, hr⟩
 
 /-- **`PGood7` at the state `+compiled-mono` runs on.** -/
 theorem good7_mid (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
@@ -246,8 +248,8 @@ theorem good7_mid (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf j
     (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r)
     (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs = some q) :
     PGood7 Cls { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } := by
-  obtain ⟨hb, hp⟩ := sets_poke hA hJS st s f hg r e1
-  exact ⟨good6_mid hA hK hO hSI hTE hJC st s f hg.good6 r e1 q e3, hb, hp⟩
+  obtain ⟨hb, hp, hr⟩ := sets_poke hA hJS st s f hg r e1
+  exact ⟨good6_mid hA hK hO hSI hTE hJC st s f hg.good6 r e1 q e3, hb, hp, hr⟩
 
 end Keep
 
@@ -362,12 +364,13 @@ theorem pokeModel_fullReachG7 (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Nou
 
 /-! ## The leaves on `PGood7` states, the tail where the regs are maps -/
 
-/-- **The analysis keeps the regs' maps** (analysis owner; `+register-fast`
-writes `root`, `core`, `batt`, `arms` with `put:by` and `put:ju`; checked
-`%rmap` at the 16 `%full` pokes of `jetsmodel.hoon`). -/
+/-- **The analysis keeps `RegsOK` of the regs** (analysis owner; `+register-fast`
+writes `root`, `core`, `batt`, `arms` with `put:by` and `put:ju`, through
+`+register-template` with the paths `[label i.past]`; the maps checked `%rmap` at
+the 16 `%full` pokes of `jetsmodel.hoon`). -/
 def AnaRegsMaps (env : Env Noun) : Prop :=
   ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
-    RegsMaps reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2
+    RegsOK reg → Ana.skaPoke env n root memo reg = some r → RegsOK r.2.2.2.2
 
 /-- The leaves of `spRest` at a state, the jets leaf asked only where the
 regs the analysis returns are maps. -/
@@ -381,7 +384,7 @@ def SpLeavesAt7 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum
         (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
         (st.long.code.toNoun fun e => e.seek.toNoun) key gr r
         (spE jet fold frozen st (Sock.mk Cape.yes s, f) r) (bf (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)) ∧
-    (RegsMaps r.2.2.2.2 → ∀ bg, bakeGraph (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)
+    (RegsOK r.2.2.2.2 → ∀ bg, bakeGraph (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)
         (bf (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)) = some bg →
       TailEndAt (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest (codeNoun flagsOf st.long.code)
         (st.long.vars.toNoun FinMap.setNoun) key gr r flagsOf st.long.code (newCode st.long.code bg.1)
@@ -397,15 +400,13 @@ def SpLeavesGood7 (Cls : Straight (TreapMap mugF) → Prop) (env : Env Noun)
     keyRaw (enc flagsOf st) = some key →
     SpLeavesAt7 env jet fold frozen bf jetsOf newOf st s (C f₁ f₂) r1 r2 r3 r4 jRest key
 
-/-- The regs the poke starts from are maps at a `PGood6` state. -/
-theorem regsMaps_start {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood6 Cls st)
+/-- The regs the poke starts from have `RegsOK` at a `PGood7` state (the field `regsOK`; was
+`regsMaps_start`, the four maps from `PGood6`). -/
+theorem regsOK_start {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood7 Cls st)
     {r1 r2 r3 r4 jRest : Noun} (hj : st.jets = C r1 (C r2 (C r3 (C r4 jRest)))) :
-    RegsMaps (C r1 (C r2 (C r3 (C r4 (A 0))))) := by
-  obtain ⟨x1, x2, x3, x4, pd, ca, bk, hx, h1, h2, h3, h4, -⟩ := hg.good5.good4.good3.good2.good.maps
-  rw [hj] at hx
-  simp only [Noun.cell.injEq] at hx
-  obtain ⟨rfl, rfl, rfl, rfl, -⟩ := hx
-  exact ⟨_, _, _, _, A 0, rfl, h1, h2, h3, h4⟩
+    RegsOK (C r1 (C r2 (C r3 (C r4 (A 0))))) := by
+  have h := hg.regsOK
+  rwa [hj, regOfP_shape] at h
 
 /-- **`SpRestGood7` at `flagsOf` from the leaves.** -/
 theorem spRestGood7_of_leaves (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
@@ -422,7 +423,7 @@ theorem spRestGood7_of_leaves (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun 
       fun n gr r hcg hsp =>
         ⟨(hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).1,
           (hL st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk n gr r hcg hsp).2
-            (hRM _ _ _ _ r (regsMaps_start hg.good6 hj) hsp)⟩
+            (hRM _ _ _ _ r (regsOK_start hg hj) hsp)⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, over `PGood7`, at the
 model's jets** (`jetsOfP`, `newOfP`), the fuel `anaFuel env regOfP`, the

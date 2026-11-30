@@ -1,7 +1,10 @@
 """The cut of the `%fast` branch of the pill's `+poke` (`s2/poke/$`), of the
 arms it calls that no file has cut yet (`+ska-cole-restore`, `+dif-ju`), and
-of the mold `ovum` on a `%fast` (`s4/ovum` with `s16/list`, `s15/path`,
-`s15/knot`, `s11/sock`, `s11/cape`), track P, lemmas/Compiler/PokeLinkFast.lean.
+of the mold `ovum` on a `%fast` (`s4/ovum` with `s16/list`, `s16/lest`,
+`s15/path`, `s15/knot`, `s11/sock`, `s11/cape`), track P,
+lemmas/Compiler/PokeLinkFast.lean.  The item mold is `[pax=(lest knot) =sock]`
+(the Hoon since 8a6925ef: a `%fast` path is not empty); the roll's step gate
+still has the sample `[[pax=path tem=sock] =_reg]`, whose bunt slams `path`.
 Every part is found by matching the arm against its shape (`grab`), so a
 moved or changed arm fails here.  Prints the Lean text that goes between
 `-- BEGIN gen fastcut` and `-- END gen fastcut`.
@@ -115,10 +118,25 @@ O = cut('omBat', OB, (8, (6, '*', 'omFull', 6, '*', 'omJets', 6, '*', 'omDire', 
 F = cut('omFast', O['omFast'], ((6, (5, (0, 12), 1, FAST), (1, FAST), 0, 0), 'omReset', 8,
                                 (7, (0, 7), 8, (9, cax('s16/list'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), 8, (1, '*'), (1, 'omPair'), 0, 1), 0, 2),
                                 9, 2, 10, (6, 0, '*'), 0, 2),
-        [('omReset', 'the mold `?` on `reset`'), ('omPair', 'the battery of the item mold `[pax=path =sock]`')], 'omFast')
-PG = grab(F['omPair'], (8, ((8, (7, (0, 7), 9, cax('s15/path'), 0, '*'), 9, 2, 10, (6, 0, 28), 0, 2),
+        [('omReset', 'the mold `?` on `reset`'), ('omPair', 'the battery of the item mold `[pax=(lest knot) =sock]`')],
+        'omFast')
+# the item mold: `(lest knot)` built from layer 1's `+lest` and layer 2's `+knot`, slammed on the head;
+# the mold `sock` on the tail
+PG = grab(F['omPair'], (8, ((8, (7, (0, 7), 8, (9, cax('s16/lest'), 0, 'l1Ax'), 9, 2, 10,
+                             (6, 7, (0, 3), 9, cax('s15/knot'), 0, 'l2Ax'), 0, 2), 9, 2, 10, (6, 0, 28), 0, 2),
                        8, (7, (0, 7), 9, cax('s11/sock'), 0, 'sockAx'), 9, 2, 10, (6, 0, 29), 0, 2),
                    8, (5, (0, 14), 0, 2), 0, 6), 'omPair')
+# +lest: the default item gate, then the builder; the builder's bunt `[i t]`, the mold on a cell:
+# the item mold on `i`, `(list item)` (from layer 1's `+list`) on `t`
+le = root('lestArm', 's16/lest', 'the arm `+lest` of layer 1: the mold builder')
+LA = cut('lestArm', le, (8, (8, (1, 0), (1, '*'), 0, 1), (1, 'lestBld'), 0, 1),
+         [('lestBld', 'the battery of the builder `+lest`')], 'lestArm')
+LB = cut('lestBld', LA['lestBld'], (8, ((0, 26), 7, (8, (9, cax('s16/list'), 0, 7), 9, 2, 10, (6, 0, 14), 0, 2), 0, 6),
+                                     (1, 'lestMold'), 0, 1),
+         [('lestMold', 'the battery of the mold `(lest item)`')], 'lestBld')
+grab(LB['lestMold'], (8, ((8, (0, 30), 9, 2, 10, (6, 0, 28), 0, 2),
+                          8, (7, (0, 7), 8, (9, cax('s16/list'), 0, 7), 9, 2, 10, (6, 0, 14), 0, 2), 9, 2, 10, (6, 0, 29), 0, 2),
+                      8, (5, (0, 14), 0, 2), 0, 6), 'lestMold')
 pa = root('pathArm', 's15/path', 'the arm `+path` of layer 2: the mold')
 PB = gate('pathArm', pa, 'pathBat', 'the battery of the mold `path`', 0)
 grab(PB, (8, (8, (7, (0, 7), 8, (9, cax('s16/list'), 0, 3), 9, 2, 10, (6, 7, (0, 3), 9, cax('s15/knot'), 0, 1), 0, 2),
@@ -154,9 +172,13 @@ assert eqn(slot(cax('s11/sock'), slot(sax, lib)), sa), 'the core of +sock'
 text += ('\n/-- the core of the molds `sock` and `cape`: axis `%d` of `corLib`. -/\n'
          'def vS11 : Noun := (slot? %d corLib).getD (A 0)\n\n' % (sax, sax))
 text += 'theorem corLib_vS11 : slot? %d corLib = some vS11 := by kernel_rfl\n' % sax
-text += 'theorem corLib_layer1 : slot? %d corLib = some layer1 := by kernel_rfl\n' % spine(('R', 'layer1'), 'layer1')
+l1 = spine(('R', 'layer1'), 'layer1')
+assert PG['l1Ax'][0][1] == l1, 'the item mold reads layer 1 at the spine'
+assert eqn(slot(PG['l2Ax'][0][1], lib), ('R', 'layer2')), 'the item mold reads layer 2'
+text += 'theorem corLib_layer1 : slot? %d corLib = some layer1 := by kernel_rfl\n' % l1
 for nm, core, path in [('ana_crsArm', 'ana', 's8/ska-cole-restore'), ('ana_djArm', 'ana', 's8/dif-ju'),
-                       ('vcore_omArm', 'vcore', 's4/ovum'), ('layer2_pathArm', 'layer2', 's15/path'),
+                       ('vcore_omArm', 'vcore', 's4/ovum'), ('layer1_lestArm', 'layer1', 's16/lest'),
+                       ('layer2_pathArm', 'layer2', 's15/path'),
                        ('layer2_knotArm', 'layer2', 's15/knot'), ('vS11_sockArm', 'vS11', 's11/sock'),
                        ('vS11_capeArm', 'vS11', 's11/cape')]:
     text += 'theorem %s : slot? %s %s = some %s := by kernel_rfl\n' % (nm, lax(path), core, nm.split('_')[1])

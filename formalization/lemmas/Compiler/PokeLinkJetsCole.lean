@@ -194,7 +194,7 @@ theorem jetsOfCole6_P : JetsOfCole6 jetsOfP := by
   unfold jetsOfP
   split
   · rename_i hG
-    obtain ⟨⟨ro, co, ba, ar, nw, rfl, -, -, -, -⟩, ⟨r1, r2, r3, r4, pd, ca, bk, rfl, -, -, -, -, -, hca, hbk⟩, hbs⟩ := hG
+    obtain ⟨⟨ro, co, ba, ar, nw, rfl, -⟩, ⟨r1, r2, r3, r4, pd, ca, bk, rfl, -, -, -, -, -, hca, hbk⟩, hbs⟩ := hG
     cases e : jetsOfO hot (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (C ro (C co (C ba (C ar nw)))) L L' with
     | none => simpa only [Option.getD_none] using fallback
     | some j' =>

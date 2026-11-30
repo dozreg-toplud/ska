@@ -51,3 +51,4 @@ moleBat	Formalization.Hoon	s13/vi/mole	core 0
 viMoleArm	Formalization.Hoon	s13/vi/mole	arm
 tankBat	Formalization.Hoon	s15/tank/$	arm
 softGate	Formalization.Hoon	s13/soft/$	core 0
+ovumBat	Formalization.Compiler	s4/ovum	core 0

@@ -16,19 +16,19 @@ namespace Cue
 
 open Nock CueRel
 
-theorem d3048907 : Dec pill KV 3048907 s3048907 3070600 13964 14016 := by cue_dec
-theorem d3076839 : Dec pill KV 3076839 s3076839 3102017 14107 14201 := by cue_dec
-theorem d3137089 : Dec pill KV 3137089 s3137089 3146378 14322 14342 := by cue_dec
-theorem d3113917 : Dec pill KV 3113917 s3113917 3146399 14227 14342 := by cue_dec
-theorem d3038940 : Dec pill KV 3038940 s3038940 3146462 13915 14342 := by cue_dec
-theorem d3150617 : Dec pill KV 3150617 s3150617 3172654 14372 14448 := by cue_dec
-theorem d3030584 : Dec pill KV 3030584 s3030584 3186238 13875 14471 := by cue_dec
-theorem d3220827 : Dec pill KV 3220827 s3220827 3243112 14643 14745 := by cue_dec
-theorem d3197531 : Dec pill KV 3197531 s3197531 3245047 14521 14754 := by cue_dec
-theorem d3262903 : Dec pill KV 3262903 s3262903 3288307 14811 14832 := by cue_dec
-theorem d3291670 : Dec pill KV 3291670 s3291670 3312020 14838 14857 := by cue_dec
-theorem d3194307 : Dec pill KV 3194307 s3194307 3312064 14498 14857 := by cue_dec
-theorem d3023426 : Dec pill KV 3023426 k14874 3318797 13835 14875 := by cue_dec
+theorem d3048907 : Dec pill KV 3048907 s3048907 3070600 13965 14017 := by cue_dec
+theorem d3076839 : Dec pill KV 3076839 s3076839 3102017 14108 14202 := by cue_dec
+theorem d3137089 : Dec pill KV 3137089 s3137089 3146378 14323 14343 := by cue_dec
+theorem d3113917 : Dec pill KV 3113917 s3113917 3146399 14228 14343 := by cue_dec
+theorem d3038940 : Dec pill KV 3038940 s3038940 3146462 13916 14343 := by cue_dec
+theorem d3150617 : Dec pill KV 3150617 s3150617 3172654 14373 14449 := by cue_dec
+theorem d3030584 : Dec pill KV 3030584 s3030584 3186238 13876 14472 := by cue_dec
+theorem d3220827 : Dec pill KV 3220827 s3220827 3243112 14644 14746 := by cue_dec
+theorem d3197531 : Dec pill KV 3197531 s3197531 3245047 14522 14755 := by cue_dec
+theorem d3262903 : Dec pill KV 3262903 s3262903 3288307 14812 14833 := by cue_dec
+theorem d3291670 : Dec pill KV 3291670 s3291670 3312020 14839 14858 := by cue_dec
+theorem d3194307 : Dec pill KV 3194307 s3194307 3312064 14499 14858 := by cue_dec
+theorem d3023426 : Dec pill KV 3023426 k14875 3318797 13836 14876 := by cue_dec
 
 end Cue
 end Pill
