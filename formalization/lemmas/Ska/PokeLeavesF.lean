@@ -16,7 +16,7 @@ import lemmas.Ska.AnaEnds
   (`annot_siteBells`: `Annot.direct` and, since 2026-11-30, `Annot.mean` give
   the bell a nomm in the ghost table; `CodeMemo` of `InvB.ghost` puts every
   bell of the ghost table in the memo).
-* **`pokeBakeOK_of`**: `PokeBakeOK` from `VarsTidy` (the field `vars`, Q's).
+* **`pokeBakeOK`**: `PokeBakeOK` (`calls` and `tp`) with no hypothesis.
 * **`cgHalts_of`**: `+ska-callgraph` returns on the root `[&+s f]` of a poke
   from an `InvB` state at registrations in `RG`, from `KruskalBT` and
   `FastOK env RG`.  The memo invariants are `InvB`'s (`MemoWF`, `MemoNorm` of
@@ -243,18 +243,12 @@ theorem poke_calls {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option
   · exact ⟨_, rfl⟩
   · exact ⟨e.2.core, by rw [he]; rfl⟩
 
-/-- **What is left of `PokeBakeOK`**: the field `vars` of `BakeEnvOK` (every
-variant `vars` lists has a tidy bell) at every `InvB` state.  Owner: Q (an
-`InvB` field kept by the final pass of `+bake-graph`). -/
-def VarsTidy (lib : Lib) : Prop :=
-  ∀ L : LongB M, InvB lib L → ∀ c v, Treap.has (Treap.gut L.vars c Treap.empty) v = true → Tidy v.less
-
-/-- **`PokeBakeOK` from `VarsTidy`**: `calls` is `poke_calls`, `tp` is
-`poke_bakeTP`. -/
-theorem pokeBakeOK_of {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (hv : VarsTidy (M := M) lib) : PokeBakeOK lib env jet fold frozen fuel regOf :=
-  fun _ _ L _ _ _ _ _ _ _ hI hp => ⟨poke_calls hI hp, poke_bakeTP hI hp, hv L hI⟩
+/-- **`PokeBakeOK` holds**: `calls` is `poke_calls`, `tp` is `poke_bakeTP`
+(the variants' `VarsTidy` is `InvB.varsTidy`, Q's). -/
+theorem pokeBakeOK {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R} :
+    PokeBakeOK lib env jet fold frozen fuel regOf :=
+  fun _ _ _ _ _ _ _ _ _ _ hI hp => ⟨poke_calls hI hp, poke_bakeTP hI hp⟩
 
 /-- **`+ska-callgraph` returns on the root of a poke** from an `InvB` state at
 registrations in `RG`, from `KruskalBT` and `FastOK env RG`. -/

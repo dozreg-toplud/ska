@@ -65,53 +65,19 @@ theorem four_doneT (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun 
     (h : runLC env sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
     ∃ nexU : NextL S, nexU.th = nex.th ∧ WalkEq (Map := Map) nex.laz nexU.laz ∧
       RunOKGB lib N P f (CGoal.done : CGoal S) g0 g1 nexU := by
-  have e4 : (runLC env sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
-      let pro ← re
-      let arg ← re
-      let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
-      runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-    conv => lhs; unfold runLC
-  rw [e4] at h
-  simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
+  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
-  have GU := ((grow_reg g0 (g0.re + 1 + 1)).trans (grow_emit (g := { g0 with re := g0.re + 1 + 1 })
-    (b := ⟨[], [Pole.inc (g0.re + 1) g0.re], Termin.don g0.re⟩) (jumpsBelow_nil rfl _))).toU hu
   obtain ⟨Qp, nexU, eth, unw, -, Rp⟩ := Sp (sur := lazyReg _) (th := jmp0 _) hcount
-    (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d0) (GU.up hu) (hcl0.growU GU)
-    (CondFresh.below (condFresh_of_eq (g0 := g0) (by romega) rfl) hcb)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl trivial
+    (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
+    (by simp only [jmp0]; omega) (by simp only [jmp0]; omega) rfl trivial
     (fun r hr => by
       simp only [lazyReg, ofSure, NMem] at hr; subst hr
-      exact ⟨by simp [emitted_re], condBelow_none hcb (by romega)⟩)
+      exact ⟨by omega, by rw [hc]; exact condBelow_none hcb (by omega)⟩)
     trivial h
   have RG := Rp.toRunOKLB.toGB (fun r hr => by
-    simp only [lazyReg, NMem] at hr; subst hr; simp [emitted_re])
+    simp only [lazyReg, NMem] at hr; subst hr; omega)
   refine ⟨nexU, eth, unw.walkEq, ?_⟩
-  refine unaryGB_ok M ((ext_re _).trans ((ext_re _).trans (ext_emit _ _)))
-    (((grow_reg g0 _).trans (grow_emit (jumpsBelow_nil rfl _))).toU hu) rfl
-    ⟨Nat.le_succ _, by simp [emitted_re]⟩ (by simp [emitted_bo]) (fresh_emitted (by simpa using d0) rfl rfl) RG
-    (fix_of_keeps (gs := g0) rfl ((keepsA_reg _ g0 _ (by romega)).trans (keepsA_emitted d0 (blobIn_one
-      (fun x hx => by
-        simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-        rcases hx with rfl | rfl
-        <;> exact condBelow_none hcb (by romega)) (condBelow_none hcb (by romega)))))
-      ((keeps_reg g0 _ (by romega)).trans (keeps_emitted d0 (blobIn_one
-      (fun x hx => by
-        simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-        rcases hx with rfl | rfl
-        <;> romega) (by simp only [FinIn]; romega)))))
-    ?_
-  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
-  have hb := emitted_get' (by simpa using d0) (hc _ (by simp) (by simp [emitted_bo]))
-  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-  cases x with
-  | atom n =>
-    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, runs_inc hx] at hj
-    refine ⟨Tone.zero (A (n + 1)), st, hI, Needs.le_refl _, ?_, ToneRel.zero _⟩
-    rw [hj]; simp [execBlob_don', read_store_eq]
-  | cell u v =>
-    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, crashes_inc hx] at hj
-    exact ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩
+  exact unaryGB_ok M E GU hc ⟨Nat.le_succ _, by omega⟩ (by omega) hfr RG hfix hblk
 
 /-- (Generated from `three_doneB`.) **`[3 p]` under `%done` with an operand of `RunTE`**. -/
 theorem three_doneT (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
@@ -121,53 +87,19 @@ theorem three_doneT (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun
     (h : runLC env sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
     ∃ nexU : NextL S, nexU.th = nex.th ∧ WalkEq (Map := Map) nex.laz nexU.laz ∧
       RunOKGB lib N P f (CGoal.done : CGoal S) g0 g1 nexU := by
-  have e3 : (runLC env sup (Nomm.n3 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
-      let (o0, o1) ← doneBlocks
-      let r ← re
-      let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
-      runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-    conv => lhs; unfold runLC
-  rw [e3] at h
-  obtain ⟨⟨o0, o1⟩, g2, h2, h⟩ := bind_some h
-  have B := doneBlocks_down h2 b0
-  obtain ⟨D, er, eb, rfl, rfl, DB⟩ := doneBlocks_ok h2
-  simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
-  have d2 : g2.drop = false := D.2.2.1.trans d0
-  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 1))⟩) :=
-    B.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl B.2.1 B.2.2)))
+  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre b0 d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨Qp, nexU, eth, unw, -, Rp⟩ := Sp (sur := lazyReg _) (th := jmp0 _) hcount
-    (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d2) ((G.toU hu).up hu)
-    (hcl0.growU (G.toU hu))
-    (CondFresh.below (condFresh_of_eq (g0 := g0) (Nat.le_trans D.1 (Nat.le_succ _))
-      ((kc_doneBlocks.keep g0 _ g2 h2))) hcb)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl trivial
+    (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
+    (by simp only [jmp0]; omega) (by simp only [jmp0]; omega) rfl trivial
     (fun r hr => by
       simp only [lazyReg, ofSure, NMem] at hr; subst hr
-      refine ⟨by simp [emitted_re], ?_⟩
-      show HoonMap.get g2.cond _ = _
-      rw [kc_doneBlocks.keep g0 _ g2 h2]; exact condBelow_none hcb D.1)
+      exact ⟨ha.2, by rw [hc]; exact condBelow_none hcb ha.1⟩)
     trivial h
   have RG := Rp.toRunOKLB.toGB (fun r hr => by
-    simp only [lazyReg, NMem] at hr; subst hr; simp [emitted_re])
+    simp only [lazyReg, NMem] at hr; subst hr; exact ha.2)
   refine ⟨nexU, eth, unw.walkEq, ?_⟩
-  refine unaryGTB_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd (D.trans ((ext_re _).trans (ext_emit _ _)))
-    (G.toU hu) (kc_doneBlocks.keep g0 _ g2 h2)
-    ⟨by omega, by simp [emitted_re]⟩ (by simp [emitted_bo]) (fresh_emitted (by simpa using d2) rfl rfl) RG
-    (fix_of_keeps (gs := g0) rfl ((keepsA_doneBlocks d0 (fun r hr => condBelow_none hcb hr) h2).trans
-      ((keepsA_reg _ g2 _ (Nat.le_succ _)).trans (keepsA_emitted d2
-        (blobIn_fin ⟨condBelow_none hcb D.1, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩))))
-      ((keeps_doneBlocks d0 h2).trans ((keeps_reg g2 _ (Nat.le_succ _)).trans (keeps_emitted d2
-        (blobIn_fin ⟨Nat.lt_succ_self _, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))))
-    ?_
-  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
-  have hb := emitted_get' (by simpa using d2) (hc _ (by show g0.bo ≤ g2.bo; omega) (by simp [emitted_bo]))
-  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-  rw [execBlob_clq, hx, Option.bind_some] at hj
-  have DB' := DB c d0 (hc.left D ((ext_re _).trans (ext_emit _ _))) lib σ O st regs t gul
-  cases x with
-  | atom n => exact ⟨Tone.zero (A 1), st, hI, Needs.le_refl _, hj.trans DB'.2, ToneRel.zero _⟩
-  | cell u v => exact ⟨Tone.zero (A 0), st, hI, Needs.le_refl _, hj.trans DB'.1, ToneRel.zero _⟩
+  exact unaryGTB_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd E GU hc ha ho hfr RG hfix hblk
 
 /-! ## The top -/
 

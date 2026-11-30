@@ -43,43 +43,43 @@ theorem kxs_callBlockDone (b : Bell) (subNed : Need) :
     (fun y => by simp [blockDefs, sarG])) (fun _ h => h) (fun _ _ h => h.2) (fun _ => Nat.le_refl _)
     (fun _ _ => Nat.le_refl _)
 
-/-- **The call block otherwise**: `+simple-next`, `+kerf`, `[cal b sub-v pro]`
-hopping to `out` (it defines `pro`). -/
-theorem kxs_callBlockRest (St : SarSteps S Map) (b : Bell) (subNed : Need) (goal : CGoalL S) :
+/-- **The call block otherwise**: `+simple-next`, `+kerf`, `callOp` (`%cal`, or the memo
+`%cam` / `%csm`) hopping to `out` (it defines `pro`). -/
+theorem kxs_callBlockRest (St : SarSteps S Map) (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
     HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal ++ flattenNeed subNed) (do
       let nex ← simpleNextL goal
       let (out, pro) ← kerf nex
-      emit ⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
+      emit ⟨[], [callOp b key Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
       (fun x g => Fresh g (jmp0 x)) (fun _ => flattenNeed subNed) := by
-  refine HC.bind' (HC.weak (HC.frame (hcl_simpleNextL goal) stab_true (flattenNeed subNed))
-    fun g h => ⟨h, trivial⟩) fun nex => ?_
-  refine HC.bind' (HC.frame (HC.ofC (HT.weak (ht_kerf nex) fun _ h => h.1) (fun _ h => fresh_args h.1)
-    (St.kerf nex)) stab_true (flattenNeed subNed)) fun a => ?_
-  rcases a with ⟨out, pro⟩
-  exact HC.conseq (hc_emit (P := fun g => Fresh g (jmp0 out) ∧ True) (ro := flattenNeed subNed) rfl
-    (js_hop fun g h => h.1) (stab_and (stab_fresh _) stab_true) (by simp [trOp])
-    (cnt_app_le (by simp [blockDefs, aliasDst])))
-    (fun _ h => h) (fun _ _ h => h.2) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
+  rcases key with _ | (a | ⟨h, t⟩) <;> simp only [callOp]
+  all_goals
+    refine HC.bind' (HC.weak (HC.frame (hcl_simpleNextL goal) stab_true (flattenNeed subNed))
+      fun g h => ⟨h, trivial⟩) fun nex => ?_
+    refine HC.bind' (HC.frame (HC.ofC (HT.weak (ht_kerf nex) fun _ h => h.1) (fun _ h => fresh_args h.1)
+      (St.kerf nex)) stab_true (flattenNeed subNed)) fun a => ?_
+    rcases a with ⟨out, pro⟩
+    exact HC.conseq (hc_emit (P := fun g => Fresh g (jmp0 out) ∧ True) (ro := flattenNeed subNed) rfl
+      (js_hop fun g h => h.1) (stab_and (stab_fresh _) stab_true) (by simp [trOp])
+      (cnt_app_le (by simp [blockDefs, aliasDst])))
+      (fun _ h => h) (fun _ _ h => h.2) (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
 
 /-! ## The direct branch -/
 
 /-- **The direct branch of `callL` past the `sof` test**, for any call block
 `m` that defines nothing of the callee's need. -/
 theorem kxs_calPath (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (p q : Nomm) (bNed : NeedOrd) (hp : HRS (Map := Map) rp) (hq : HRS (Map := Map) rq)
-    (goal : CGoalL S) (region : List Nat) (m : Need → CM Map Nat)
-    (hm : ∀ subNed, HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal ++ flattenNeed subNed) (m subNed)
-      (fun x g => Fresh g (jmp0 x)) (fun _ => flattenNeed subNed)) :
-    HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal) (do
-      let subNed ← needOrdAllocRegs bNed
-      let callBlock ← m subNed
-      let nexArg : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
-      let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-        else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-      let nexFol ← pastL env.cod nexFol p region
-      let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-      copyL nexSub nexFol.laz : CM Map (NextL S)) (fun nex g => Fresh g nex.th ∧ LG nex.goal g)
-      (fun nex => sarR nex.laz) := by
+    (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd) (hp : HRS (Map := Map) rp)
+    (hq : HRS (Map := Map) rq) (goal : CGoalL S) (region : List Nat) :
+    HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal) (callPathL env rp rq p q b key bNed goal region)
+      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) (fun nex => sarR nex.laz) := by
+  have hm : ∀ subNed, HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal ++ flattenNeed subNed)
+      (callBlockL b key (flattenNeed subNed) goal) (fun x g => Fresh g (jmp0 x)) (fun _ => flattenNeed subNed) := by
+    intro subNed
+    rcases key with _ | k <;> cases goal
+    all_goals first
+      | exact kxs_callBlockDone b subNed
+      | exact kxs_callBlockRest St b _ subNed _
+  unfold callPathL
   refine HC.bind' (ksd_needOrd (stab_and (stab_gfl goal) (stab_lg goal)) bNed (sarG goal)) fun subNed => ?_
   refine HC.bind' (hm subNed) fun callBlock => ?_
   exact HC.conseq (ksd_bin St env.cod p hp (ksd_fol hq q (jmp0 callBlock) region)
@@ -95,58 +95,21 @@ theorem kxs_callL (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal)
       (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))
       (fun nex g => Fresh g nex.th ∧ LG nex.goal g) (fun nex => sarR nex.laz) := by
-  cases goal with
-  | next laz th =>
+  have hdir : ∀ (goal : CGoalL S), (∀ laz th, goal = CGoalL.next laz th →
+      (env.pure b && noneEquivalentL laz) = false) →
+      HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal)
+        (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))
+        (fun nex g => Fresh g nex.th ∧ LG nex.goal g) (fun nex => sarR nex.laz) := fun goal hnd =>
+    HC.ofRuns (fun g x g' h => (callL_direct hnd h).imp fun _ h => h.2) fun bNed => kxs_calPath St env p q b key bNed hp hq goal region
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
     unfold callL
     dsimp only
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [hd, if_true]
-      exact HC.conseq (ksd_bin St env.cod p hp (ksd_fol hq q th region) (ofSure Sure.bunt) region)
-        (fun g h => ⟨h.1, ll_ofSure _ _⟩) (fun _ _ h => h)
-        (fun y => by simp [sarR_ofSure, Sure.bunt, flattenNeed]) (fun _ _ => Nat.le_refl _)
-    · simp only [hd, Bool.false_eq_true, if_false]
-      cases key with
-      | some k => exact HC.fail
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr]; exact HC.fail
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn]; exact HC.fail
-          | some bNed =>
-            simp only [hr, hn]
-            refine HC.ite' _ HC.fail ?_
-            exact kxs_calPath St env p q bNed hp hq _ region _ (fun subNed => kxs_callBlockRest St b subNed _)
-  | pick z o =>
-    unfold callL
-    dsimp only
-    cases key with
-    | some k => exact HC.fail
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr]; exact HC.fail
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn]; exact HC.fail
-        | some bNed =>
-          simp only [hr, hn]
-          refine HC.ite' _ HC.fail ?_
-          exact kxs_calPath St env p q bNed hp hq _ region _ (fun subNed => kxs_callBlockRest St b subNed _)
-  | done =>
-    unfold callL
-    dsimp only
-    cases key with
-    | some k => exact HC.fail
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr]; exact HC.fail
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn]; exact HC.fail
-        | some bNed =>
-          simp only [hr, hn]
-          refine HC.ite' _ HC.fail ?_
-          exact kxs_calPath St env p q bNed hp hq _ region _ (fun subNed => kxs_callBlockDone b subNed)
+    simp only [hd, if_true]
+    exact HC.conseq (ksd_bin St env.cod p hp (ksd_fol hq q th region) (ofSure Sure.bunt) region)
+      (fun g h => ⟨h.1, ll_ofSure _ _⟩) (fun _ _ h => h)
+      (fun y => by simp [sarR_ofSure, Sure.bunt, flattenNeed]) (fun _ _ => Nat.le_refl _)
+  · exact hdir goal fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩
 
 /-! ## The induction -/
 

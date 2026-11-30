@@ -160,15 +160,15 @@ theorem crd_model_n2N (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bel
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [runLCM, callLM_false, callL, hdr, hri, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [runLCM, callLM_false, callL, hdr, hri, hnb, hsof, Bool.false_eq_true, if_false, callPathL, callBlockL, callOp]
     unfold crdCallMN crdTailMR crdFqR crdArg crdBlockM
     rfl
   | done =>
-    simp only [runLCM, callLM_false, callL, hri, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [runLCM, callLM_false, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, callPathL, callBlockL, callOp]
     unfold crdCallMN crdTailMR crdFqR crdArg crdBlockM
     rfl
   | pick z o =>
-    simp only [runLCM, callLM_false, callL, hri, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [runLCM, callLM_false, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, callPathL, callBlockL, callOp]
     unfold crdCallMN crdTailMR crdFqR crdArg crdBlockM
     rfl
 
@@ -179,7 +179,7 @@ theorem crd_model_dropN (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : B
     (runLCM env false msup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
         : CM (TreapMap mugF) (NextL CSet))
       = crdTailMR (runLCM env false msup) env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
-  simp only [runLCM, callLM_false, callL, hpu, hne, Bool.and_self, if_true]
+  simp only [runLCM, callLM_false, callL, hpu, hne, Bool.and_self, if_true, callPathL, callBlockL, callOp]
   unfold crdTailMR crdFqR
   rfl
 

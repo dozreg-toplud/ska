@@ -38,8 +38,8 @@ theorem apartS_four (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Noun
 src3 = open(D + 'CompThreeLS.lean').read()
 i3 = src3.index('theorem lokS_three_run ')
 j3 = src3.index(':= by\n', i3) + len(':= by\n')
-b1 = src3.index('  · rw [if_pos en] at hr\n', j3)
-b2 = src3.index('  rw [if_neg en] at hr\n', b1)
+b1 = src3.index('  · rw [runLC_n3_next, if_pos en] at hr\n', j3)
+b2 = src3.index('  obtain ⟨r, o, gA, z, o\', g3, gE,', b1)
 end3 = '(flat_ofSure _) trivial (fun e he => by rw [eR] at he; cases he) h\n'
 e3 = src3.index(end3, b2) + len(end3)
 three_thm = '''/-- **`[3 p]` meets `ApartS`**: where the goal asks nothing the operand runs
@@ -47,7 +47,7 @@ under the goal itself (its `ApartS`), and else under a goal with no entry. -/
 theorem apartS_three (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Noun → Prop} {fb : Noun}
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Ap : ApartS (S := S) (Map := Map) env p) :
     ApartS (S := S) (Map := Map) env (Nomm.n3 p) := by
-''' + INTRO + src3[j3:b1] + '''  · rw [if_pos en] at hr
+''' + INTRO + src3[j3:b1] + '''  · rw [runLC_n3_next, if_pos en] at hr
     exact Ap hc b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
 ''' + src3[b2:e3] + NEW
 

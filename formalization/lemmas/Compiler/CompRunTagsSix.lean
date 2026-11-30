@@ -115,7 +115,7 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := km_runLC6 env p h.1
     have ihq := km_runLC6 env q h.2
-    simp only [runLC, callL]
+    simp only [runLC, callL, callPathL, callBlockL, callOp]
     refine KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>

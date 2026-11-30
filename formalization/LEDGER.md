@@ -1430,9 +1430,9 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 ## 10. THE HYPOTHESES OF `gap17`, one open leaf each (seventeenth pass)
 
-`gap17 Ar D hR hP hC hS hK hH hB hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
+`gap17 Ar D hR hP hC hS hK hH : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
-hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
+: Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
 2026-11-30: `FM15 CSet libP HintClsBX`, raw contract `rawMonoH_hintClsX`, no premise; 43 of the 57
 real hinted arms, `CompHintXTally.lean`).  Base
 4ed140db.  The cache, the reference (`refR D`, K's ring model) and the contract side are as
@@ -1452,6 +1452,17 @@ section 10a (`gap16`).
 - And one for `%fast` (2026-11-30, P): `Route14.fastPoke : Ar.fastPoke = fastPokeP`; the leaf
   `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
   the model's cache is kept or has `nary mono inl sure` emptied).
+  The equation is no longer only a choice: `pokeOther_fast` (`Compiler/PokeLinkFast.lean`) proves
+  the `%fast` case of `PokeOther13` from it, `PGood9`, `RegCore` at the reached states (P, open as a
+  field of the chain) and P's open `CmShape` (`+cole-match` a crash, `~` or `[~ ring]`),
+  and `pokeOther13_of_fast` (`Glue/PokeOtherFast.lean`) gives `PokeOther13` from its `%dire`
+  and `%jets` cases alone (`PokeDireJets`, P, open); `pokeModel_of_fast` gives the leaf
+  `PokeLeaves17.model` from its `%full` part (K), `PGood9` and `RegCore` at the reached cores,
+  `CmShape` and `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
+  (`difJu_run`, `Compiler/PokeLinkDifJu.lean`, `+int:by` as `JIR` of `join-info`); since P4 the
+  pill's `+register-template` keeps `RegCore` (`registerTemplateP_core`, `fastRegO_regCore`,
+  `Compiler/PokeLinkRegTem.lean`), so `FastGates` is gone.  The model's mold was wrong at the sock `%void` (kept by the pill,
+  `tools/hoon/fastvoid.hoon`); `FastListN` is now `ListOf FastItemN` with `SockN`.
 
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
 P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
@@ -1469,7 +1480,9 @@ THE HYPOTHESES (record, field, owner, one line each):
 
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
-  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P)).
+  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P);
+  `PokeOther13` by `pokeModel_of_fast` from `RegCore` at reached states, `CmShape` and
+  `PokeDireJets` (P)).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
 
@@ -1505,7 +1518,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
 `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
 2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
-`Frag0B`, `Frag0` with no `%6` on its `%done` spine, now a member of `FM15` with raw contract
+`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6) with no `%6` on its `%done` spine (`%5` there since C7), now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
 `HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
@@ -1519,24 +1532,29 @@ predicate `JG`, asked at the states of the invariant):
   fix of the `%fast` ovum (P5's `RegsOK` implies it).
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`VarsTidy libP` (Q; since 2026-11-30 (F5) in place of `PokeBakeOK`, which is `pokeBakeOK_of`,
-`Ska/PokeLeavesF.lean`; `BakeDrops` is `bakeDrops_of_ok` of it): per poke from `InvB`,
-`BakeEnvOK E` of the poke's `+bake-graph` environment, three facts:
-- `calls` (F): PROVED, `poke_calls` (`InvB.ghost` carries `CodeMemo`; `Annot.mean` asks a nomm
-  for the trap bell; `annot_siteBells`);
-- `tp` (F): PROVED, `poke_bakeTP`;
-- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell: the leaf `VarsTidy`.
+`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP`: PROVED 2026-11-30 (F6,
+`pokeBakeOK`, `Ska/PokeLeavesF.lean`; `BakeDrops` is `bakeDrops_of_ok` of it, `Ska/BakeTotal.lean`):
+`gap17`, `full17`, `gap17_plainH` take NO bake hypothesis (neither `hB` nor F5's `hV`).  Per poke
+from `InvB`, `BakeEnvOK E` of the poke's `+bake-graph` environment, two facts of the analysis:
+- `calls` (F5): `poke_calls` (`InvB.ghost` carries `CodeMemo`; `Annot.mean` asks a nomm for the
+  trap bell; `annot_siteBells`);
+- `tp` (F5): `poke_bakeTP`.
+The third fact, `vars`, is PROVED (Q3): `InvB.varsTidy` (`VarsTidy`: a variant of a code bell with
+a tidy code requirement is tidy; `+pick:so` is asked only at such bells), kept by `skaPokeB_sound`
+with no hypothesis (`bakes_norm`: a bake is the code requirement or a `+norm-sock`).
 The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, `touchStep_noTie`,
 `touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
 (`StepInv`; `NoAx0Dat` by `poke_datFacts`).
 
-`FormatLeaves13` (no owner): four pill facts on `+mook`.
+`FormatLeaves13`: PROVED 2026-11-30 (track M, `formatLeaves13`, `Glue/LibPillFormat.lean`; its last
+leaf `SoftTankUnit` by `Hoon.soft_tank`, `lemmas/Hoon/SoftTank.lean`, with `minkR` of
+`Ska/MinkExec.lean`): `gap17`, `full17` no longer take it (`hF` is gone).
 
 `Assembly.CueLink`: PROVED 2026-11-30 (track U, `Assembly.cueLink`, `lemmas/Hoon/CueLink.lean`): the pill's
 `+cue` on an atom is `cue` of `core/Cue.lean`, crashes included.  `full17` no longer takes it.
 
-NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M),
-`FormatLeaves13` (4 x S-M).  G owns `RingBlindD` and `StableDR` (they wait on a concrete `D`).
+NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M).  G owns
+`RingBlindD` and `StableDR` (they wait on a concrete `D`).
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 

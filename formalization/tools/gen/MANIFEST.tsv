@@ -13,6 +13,7 @@ csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	le
 cucut	python3 tools/gen/cucut.py lemmas/Compiler/PokeLinkColeUpd.lean	lemmas/Compiler/PokeLinkColeUpd.lean	
 direct	python3 tools/gen/direct.py $OUT		kc.lean=>lemmas/Compiler/CompRunDirectKN.lean,kd.lean=>lemmas/Compiler/CompRunDirectN.lean
 efcut	python3 tools/gen/efcut.py lemmas/Compiler/PokeLinkEvalCut.lean	lemmas/Compiler/PokeLinkEvalCut.lean	
+fastcut	python3 tools/gen/fastcut.py		-=>lemmas/Compiler/PokeLinkFast.lean
 fivev	python3 tools/gen/fivev.py	lemmas/Ska/CompFiveV.lean	
 forkgate	python3 tools/gen/forkgate.py lemmas/Compiler/CompForkGateN.lean	lemmas/Compiler/CompForkGateN.lean	
 fourv	python3 tools/gen/fourv.py	lemmas/Ska/CompFourV.lean	
@@ -41,6 +42,7 @@ pairlsx_x	python3 tools/gen/pairlsx_x.py	lemmas/Ska/CompPairLSXCore.lean,lemmas/
 ringchaint	python3 tools/gen/ringchaint.py	lemmas/Compiler/CompRunTGBase.lean,lemmas/Compiler/CompRunTGCase.lean,lemmas/Compiler/CompRunTGClass.lean,lemmas/Compiler/CompRunTGSix.lean	
 ringchaintn	python3 tools/gen/ringchaintn.py	lemmas/Compiler/CompRunTNGClass.lean,lemmas/Compiler/CompRunTNGCons.lean,lemmas/Compiler/CompRunTNGFive.lean,lemmas/Compiler/CompRunTNGLeaf.lean,lemmas/Compiler/CompRunTNGRBase.lean,lemmas/Compiler/CompRunTNGRCons.lean,lemmas/Compiler/CompRunTNGRFive.lean,lemmas/Compiler/CompRunTNGRRes.lean,lemmas/Compiler/CompRunTNGRSixAll.lean,lemmas/Compiler/CompRunTNGRSixF.lean,lemmas/Compiler/CompRunTNGRSixL.lean,lemmas/Compiler/CompRunTNGRSixN.lean,lemmas/Compiler/CompRunTNGRSixS.lean,lemmas/Compiler/CompRunTNGRTen.lean,lemmas/Compiler/CompRunTNGSixAll.lean,lemmas/Compiler/CompRunTNGSixF.lean,lemmas/Compiler/CompRunTNGSixL.lean,lemmas/Compiler/CompRunTNGSixN.lean,lemmas/Compiler/CompRunTNGSixS.lean,lemmas/Compiler/CompRunTNGTen.lean	
 ringlinkm	python3 tools/gen/ringlinkm.py  > lemmas/Compiler/CompRunDirectRingM.lean	lemmas/Compiler/CompRunDirectRingM.lean	
+rtcut	python3 tools/gen/rtcut.py		-=>lemmas/Compiler/PokeLinkRegTem.lean
 runhint12	python3 tools/gen/runhint12.py $OUT		k12.lean=>lemmas/Compiler/CompRunHint12.lean
 runhintdir	python3 tools/gen/runhintdir.py	lemmas/Compiler/CompRunHintDir.lean	
 runhintm	python3 tools/gen/runhintm.py $OUT		kmean.lean=>lemmas/Compiler/CompRunHintMean.lean

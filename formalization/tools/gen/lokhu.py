@@ -83,7 +83,7 @@ for n, t in named:
 if '--counts' in sys.argv:
     print(counts, sorted(marked))
     sys.exit(0)
-EXPECT = {'kind': 26, 'past': 17, 'total': 8, 'names': 40}
+EXPECT = {'kind': 26, 'past': 17, 'total': 8, 'names': 44}
 assert counts == EXPECT, ('counts changed', counts, EXPECT)
 head = '''import lemmas.Ska.CompHintKind
 

@@ -42,7 +42,7 @@ theorem runLC_n2_none {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {goal : C
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLC env sup p (CGoalL.next (ofSure (lazyReg g2.re)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g') := by
-  simp only [runLC, callL] at h
+  simp only [runLC, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨rSub, ga, ha, h⟩ := bind_some h

@@ -721,10 +721,10 @@ def agNomms : List Nomm := [
   (Nomm.n3 (Nomm.n10 6 (Nomm.n6 (Nomm.n0 13) (Nomm.n1 (A 3)) (Nomm.n1 (A 0))) (Nomm.n4 (Nomm.n0 15))))
 ]
 
-/-! The tally of 2026-11-27: 354 `same`, no `rsNone`, `col` or `diff`; 146 with hints; 131
-`lcNone` (with the soft test off, 91 of them run: soft calls; of the 40 left, 19 hold a `[0 0]`
-and 21 a direct call with a known product `k`, which `callL` does not model). -/
-#guard tally agNomms = [131, 0, 354, 0, 0, 146]
+/-! The tally of 2026-11-30 (track K5: `callL` models the memo-keyed direct call): 380 `same`, no
+`rsNone`, `col` or `diff`; 146 with hints; 105 `lcNone`.  On 2026-11-27, before the memo key
+was modelled, it was 354 `same` and 131 `lcNone`: 26 nomms with a memo-keyed call moved to `same`. -/
+#guard tally agNomms = [105, 0, 380, 0, 0, 146]
 
 end RunShapeCheck
 end Comp

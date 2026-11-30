@@ -43,7 +43,7 @@ theorem runLC_pick_next (env : CallEnv) (sup : Option Nomm) {nm : Nomm}
       runLC env sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
         ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.brn g0.re z o⟩) := by
   rcases h with ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
-  · simp only [runLC, callL, bind_apply]
+  · simp only [runLC, callL, bind_apply, callPathL, callBlockL, callOp]
     rw [simpleNextL_pick]
     simp only [Option.bind_some, simpleNextL, pure_apply]
   · have e : ax ≠ 0 := by omega

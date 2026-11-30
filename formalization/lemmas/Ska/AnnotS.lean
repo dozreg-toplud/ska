@@ -393,6 +393,7 @@ theorem witLong_invB (lib : Lib) : InvB lib (witLong (M := M)) where
       · rename_i e; subst e; exact trivial
       · cases h
   varsSub := fun c v h => by simp [witLong, Treap.has, Treap.gut, Treap.get_empty] at h
+  varsTidy := fun c v h => by simp [witLong, Treap.has, Treap.gut, Treap.get_empty] at h
   tp := fun _ _ _ _ h _ => by simp [witLong, Treap.get_empty] at h
   ni := fun _ _ _ _ h _ => by simp [witLong, Treap.get_empty] at h
 

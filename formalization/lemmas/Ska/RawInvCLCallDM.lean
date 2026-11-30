@@ -203,13 +203,14 @@ theorem kdm_tailB (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainD 
 /-! ## The call blocks -/
 
 /-- **What `+need-ord-alloc-regs` and the call blocks leave** (the `OPh`
-of the direct call): the goal "nothing at the entry block `x.2`" holds
+of the direct call), at any memo key: the goal "nothing at the entry block `x.2`" holds
 `IL`; a register other than `sub-pes` (`x.1`) live there is one the outer
 goal may leave live; `sub-pes` is below `re`, undefined and no key. -/
 def KdmMonoSpec (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
-  ∀ (K : Nat → Nat → Prop) (goal : CGoalL S) (bNed : NeedOrd) (b : Bell) (g0 g1 g2 : Comp.Gen Map)
+  ∀ (K : Nat → Nat → Prop) (goal : CGoalL S) (bNed : NeedOrd) (b : Bell) (key : Option Noun) (g0 g1 g2 : Comp.Gen Map)
     (subNed : Need) (x : Nat × Nat),
-    IL K goal g0 → needOrdAllocRegs bNed g0 = some (subNed, g1) → monoBlocks b subNed goal g1 = some (x, g2) →
+    IL K goal g0 → needOrdAllocRegs bNed g0 = some (subNed, g1) → CellKeyArgs key (flattenNeed subNed) →
+    monoBlocks b key subNed goal g1 = some (x, g2) →
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) g2 ∧
     (∀ r, r ≠ x.1 → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) r →
       GLiveKL (unpM g0) K goal r) ∧
@@ -218,9 +219,10 @@ def KdmMonoSpec (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Hoon
 /-- **The `monoBlocks` path of a direct call**, from `KdmMonoSpec`. -/
 theorem kdm_dmPath (hM : KdmMonoSpec S Map) (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     (hp : PlainD p) (hq : PlainD q) (ihp : kdlLRLM S Map env sup p) (ihq : kdlLRLM S Map env sup q)
-    (b : Bell) (bNed : NeedOrd) {K : Nat → Nat → Prop} (goal : CGoalL S) (region : List Nat)
+    (b : Bell) (key : Option Noun) (bNed : NeedOrd) {need : Option NeedOrd} (hm : memoNeed key need = some bNed)
+    {K : Nat → Nat → Prop} (goal : CGoalL S) (region : List Nat)
     {g0 g' : Comp.Gen Map} {nex : NextL S} (hI : IL K goal g0)
-    (h : (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b subNed goal >>= fun x =>
+    (h : (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b key subNed goal >>= fun x =>
         (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 x.2⟩
           else runLCM env true sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 x.2)) region : CM Map (NextL S))
           >>= fun nexFol =>
@@ -230,7 +232,7 @@ theorem kdm_dmPath (hM : KdmMonoSpec S Map) (env : CallEnv) (sup : Option Nomm) 
     JL K nex g' ∧ LiveC K goal g0 g' nex := by
   obtain ⟨subNed, ga, h1, h⟩ := bind_some h
   obtain ⟨⟨sp, cb⟩, gb, h2, h⟩ := bind_some h
-  obtain ⟨O1, O2, O3, O4, O5⟩ := hM K goal bNed b g0 ga gb subNed (sp, cb) hI h1 h2
+  obtain ⟨O1, O2, O3, O4, O5⟩ := hM K goal bNed b key g0 ga gb subNed (sp, cb) hI h1 (cellKeyArgs_of hm h1) h2
   obtain ⟨nq, gc, h3, h⟩ := bind_some h
   obtain ⟨nq', gd, h4, h⟩ := bind_some h
   obtain ⟨np, ge, h5, h6⟩ := bind_some h
@@ -251,57 +253,20 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
       kdlLRLM S Map env sup (Nomm.n2 p q (some (b, key))) := by
   intro sup p q b key hp hq ihp ihq K goal region g0 g1 nex hI hG h
   simp only [runLCM, callLM] at h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callDM, hd, if_true] at h
-      obtain ⟨nq, ga, h1, h⟩ := bind_some h
-      obtain ⟨nq', gb, h2, h⟩ := bind_some h
-      obtain ⟨np, gc, h3, h4⟩ := bind_some h
-      have h1' : kdlFol q (runLCM (S := S) (Map := Map) env true sup q) (CGoalL.next (ofSure Sure.bunt) th) region g0 =
-          some (nq, ga) := h1
-      have hn : noneEquivalentL laz = true := ((Bool.and_eq_true _ _).mp hd).2
-      obtain ⟨J, L⟩ := kdm_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
-      refine ⟨J, fun r hl => ?_⟩
-      exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
-    · simp only [callDM, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            simp only [hr, hn] at h
-            exact kdm_dmPath hM env sup hp hq ihp ihq b bNed _ region hI h
-  | pick z o =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact kdm_dmPath hM env sup hp hq ihp ihq b bNed _ region hI h
-  | done =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact kdm_dmPath hM env sup hp hq ihp ihq b bNed _ region hI h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callDM, hd, if_true] at h
+    obtain ⟨nq, ga, h1, h⟩ := bind_some h
+    obtain ⟨nq', gb, h2, h⟩ := bind_some h
+    obtain ⟨np, gc, h3, h4⟩ := bind_some h
+    have h1' : kdlFol q (runLCM (S := S) (Map := Map) env true sup q) (CGoalL.next (ofSure Sure.bunt) th) region g0 =
+        some (nq, ga) := h1
+    have hn : noneEquivalentL laz = true := ((Bool.and_eq_true _ _).mp hd).2
+    obtain ⟨J, L⟩ := kdm_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
+    refine ⟨J, fun r hl => ?_⟩
+    exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
+  · obtain ⟨bNed, hm, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact kdm_dmPath hM env sup hp hq ihp ihq b key bNed hm _ region hI h
 
 /-- **The liveness of every run on `PlainD`** (direct calls included), from
 the spec of the call blocks alone. -/

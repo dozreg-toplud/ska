@@ -584,7 +584,7 @@ t = rep(t, [("theorem crd_from7MT ", "theorem crd_from7MTR ", 1),
             ("crdS6m SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 PV",
              "crdS6mR SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 RIN PV", 2),
             ("crdBlockMM b", "crdBlockMMR b rin", 2),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 4),
+            ("monoBlocks b Option.none subNed goal", "monoBlocksR b rin Option.none subNed goal", 4),
             ("crdCallMM R cd p q b subNed", "crdCallMMR R cd p q b rin subNed", 1),
             ("rw [crd_7to9M h7 x hx SOF V5 V2 PV subNed p q b (listNoun A region)",
              "rw [crd_7to9MR h7 x hx SOF V5 V2 RIN PV subNed p q b rin (listNoun A region)", 1),
@@ -606,7 +606,7 @@ w(t + "\n")
 t = decl(MONOP, "km_monoBlocks")
 t = rep(t, [("theorem km_monoBlocks ", "theorem km_monoBlocksR ", 1),
             ("(b : Bell) (subNed : Need)", "(b : Bell) (rin : Option Noun) (subNed : Need)", 1),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
+            ("monoBlocks b Option.none subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
             ("rw [monoBlocks_eq]", "rw [monoBlocksR_eq]", 1),
             ("km_crdBlockMM _ _ _", "km_crdBlockMMR _ _ _ _", 1)])
 w(t + "\n")
@@ -620,14 +620,14 @@ w(t + "\n")
 t = decl(MONOP, "monoBlocks_sub")
 t = rep(t, [("theorem monoBlocks_sub ", "theorem monoBlocksR_sub ", 1),
             ("{b : Bell} {subNed", "{b : Bell} {rin : Option Noun} {subNed", 1),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
+            ("monoBlocks b Option.none subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
             ("rw [monoBlocks_eq]", "rw [monoBlocksR_eq]", 1),
             ("crdBlockMM_sub e1", "crdBlockMMR_sub e1", 1)])
 w(t + "\n")
 t = decl(MONOP, "crd_goalsM")
 t = rep(t, [("theorem crd_goalsM ", "theorem crd_goalsMR ", 1),
             ("{nb : NeedOrd} {b : Bell}", "{nb : NeedOrd} {b : Bell} {rin : Option Noun}", 1),
-            ("monoBlocks b subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 1),
+            ("monoBlocks b Option.none subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 1),
             ("km_monoBlocks _ _ _", "km_monoBlocksR _ _ _ _", 1),
             ("monoBlocks_sub eb", "monoBlocksR_sub eb", 1)])
 w(t + "\n")
@@ -647,7 +647,7 @@ t = rep(t, [("theorem crd_hpqMT ", "theorem crd_hpqMTR ", 1),
             ("PartRT env", "PartRTR env", 2),
             ("region) (b : Bell)", "region) (b : Bell) (rin : Option Noun)", 1),
             ("runLCM env true msup", "runLCMR env true msup", 5),
-            ("monoBlocks b subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 3),
+            ("monoBlocks b Option.none subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 3),
             ("crd_goalsM hinv", "crd_goalsMR hinv", 3)])
 w(t + "\n")
 t = decl(MONOP, "crd_model_dropM")

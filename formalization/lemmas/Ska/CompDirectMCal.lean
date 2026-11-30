@@ -227,10 +227,10 @@ theorem runLCM_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {
       monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
       runLCM env true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLCM, callLM, callDM, hring, hned, hq, hpure, if_true] at h
+  simp only [runLCM, callLM, callDM, hring, hned, hq, hpure, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
-  simp only [monoBlocks, monoTryCall, simpleNextL, bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some] at hm
+  simp only [monoBlocks, monoTryCall, simpleNextL, bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some, callOp] at hm
   obtain ⟨⟨⟨out, pro⟩, g2⟩, hk, hm⟩ := Option.bind_eq_some_iff.mp hm
   simp only [bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some] at hm
   obtain ⟨⟨o', gT⟩, ht, hm⟩ := Option.bind_eq_some_iff.mp hm

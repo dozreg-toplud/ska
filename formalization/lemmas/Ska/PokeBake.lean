@@ -1,5 +1,7 @@
 import lemmas.Ska.BakeImp
 import lemmas.Ska.PokeConv
+import lemmas.Ska.BakeMeasure
+import lemmas.Ska.PassMeasureK
 import lemmas.Ska.PokeTP
 
 /-!
@@ -23,7 +25,9 @@ The invariant `InvB` holds of it before the first poke and after every poke
 under their code requirements (`LessKeys`, which makes `dat` give a datum of
 the bell asked for), every bell of the real table has a nomm that satisfies
 `Annot` on its bell (`CodeOK`), and every variant `vars.lon` lists has its
-code bell's formula and an entry in the table (`VarsOK`).  So every bell of
+code bell's formula and an entry in the table (`VarsOK`), and is tidy when
+its code bell's code requirement is (`VarsTidy`, which `+pick:so` needs to
+return; a bake is the code requirement or a `+norm-sock`).  So every bell of
 the real table agrees with `+mink` on every subject that fits it
 (`InvB.agree`).
 
@@ -115,6 +119,13 @@ code requirement (so `dat` of the bake answers on it). -/
 def CodeMemo (memo : Memo M) (code : Bell → Option Nomm) : Prop :=
   ∀ bl nb, code bl = some nb → (Treap.get (gutMi memo bl.fol) bl.less).isSome = true
 
+/-- Every variant that `vars` lists for a code bell with a tidy code
+requirement has a tidy bell: a bake is the code requirement (fixed, or the
+root) or a `+norm-sock` (`bakes_norm`), and `+norm-sock` makes tidy socks.
+`+pick:so` needs it to return (`pick_some`, `BakeTotal.lean`). -/
+def VarsTidy (vars : M Bell (M Bell Unit)) : Prop :=
+  ∀ c v, Treap.has (Treap.gut vars c Treap.empty) v = true → Tidy c.less → Tidy v.less
+
 /-- **The invariant across pokes** of the memo, the code table and `vars`.
 The ghost table of the earlier pokes (`PokeInv`) has its bells in the memo
 (`CodeMemo`, kept by `codeMemo_poke`). -/
@@ -129,6 +140,9 @@ structure InvB (lib : Lib) (L : LongB M) : Prop where
   /-- Every variant `vars` lists for a code bell has a bake under that code
   bell's code requirement (the guard of commit 8f2162e). -/
   varsSub : ∀ c v, Treap.has (Treap.gut L.vars c Treap.empty) v = true → Sub v.less c.less
+  /-- Every variant of a code bell with a tidy code requirement has a tidy
+  bell (`bakes_norm`). -/
+  varsTidy : VarsTidy L.vars
   /-- The memo's code requirements, products and subject socks are tidy and
   its maps normal (`skaPoke_tpni`): the analysis and the bake read them. -/
   tp : MemoTP L.memo
@@ -142,6 +156,7 @@ theorem InvB.init (lib : Lib) : InvB lib (⟨Treap.empty, Treap.empty, Treap.emp
   vars := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   bellNorm := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   varsSub := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
+  varsTidy := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   tp := MemoTP.empty
   ni := fun _ _ _ _ h _ => by simp [Treap.get_empty] at h
 
@@ -501,24 +516,43 @@ theorem normSockH_norm {s s' : Sock} (h : normSockH s = some s') : NormSock s' :
     obtain ⟨p, hp, rfl⟩ := h
     exact normCD_norm hp
 
-/-- **Every bake at the end of the worklist is its code requirement or
-normal.** -/
+theorem tidyC_of_canonCD : ∀ {c : Cape} {d : Noun}, CanonCD c d → TidyC c d := by
+  intro c
+  induction c with
+  | no => intro d h; exact h
+  | yes => intro d _; trivial
+  | cell h t ih1 ih2 =>
+    intro d hc
+    obtain ⟨dh, dt, rfl, h1, h2, hn, _⟩ := hc
+    exact ⟨hn, ih1 h1, ih2 h2⟩
+
+theorem tidy_of_canon {s : Sock} (h : Canon s) : Tidy s := by
+  cases s with
+  | void => trivial
+  | mk c d => exact tidyC_of_canonCD h
+
+/-- `+norm-sock` makes a tidy sock. -/
+theorem tidy_normSockH {s s' : Sock} (h : normSockH s = some s') : Tidy s' :=
+  tidy_of_canon (normSockH_canon h)
+
+/-- **Every bake at the end of the worklist is its code requirement or made
+by `+norm-sock`** (so normal, `normSockH_norm`, and tidy, `tidy_normSockH`). -/
 theorem bakes_norm {E : BEnv M} {n : Nat} {st : BSt M}
     (h : bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
-    ∀ c s, Treap.get st.bak c = some s → s = c.less ∨ NormSock s :=
+    ∀ c s, Treap.get st.bak c = some s → s = c.less ∨ ∃ s0, normSockH s0 = some s :=
   bakeLoop_pred E (I := fun _ _ => True) (Or.inl rfl) (fun _ _ _ _ _ _ _ _ _ _ _ => trivial)
     (fun c fixed ks bake old g bake' g' _ _ hb ho hre => by
-      have hq : bake = c.less ∨ NormSock bake := by
+      have hq : bake = c.less ∨ ∃ s0, normSockH s0 = some bake := by
         unfold bakeOf at hb
         split at hb
         · cases hb; exact Or.inl rfl
         · split at hb
-          · exact Or.inr (normSockH_norm hb)
+          · exact Or.inr ⟨_, hb⟩
           · simp only [Option.bind_eq_some_iff] at hb
             obtain ⟨both, hb', _, _, hb⟩ := hb
             split at hb
-            · cases hb; exact Or.inr (normSockH_norm hb')
-            · exact Or.inr (normSockH_norm hb)
+            · cases hb; exact Or.inr ⟨_, hb'⟩
+            · exact Or.inr ⟨_, hb⟩
       unfold rebakeG at hre
       split at hre
       · cases hre; exact hq
@@ -528,7 +562,7 @@ theorem bakes_norm {E : BEnv M} {n : Nat} {st : BSt M}
         · cases hre; exact hq
         · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hre
           obtain ⟨s', hs', rfl, -⟩ := hre
-          exact Or.inr (normSockH_norm hs')) h
+          exact Or.inr ⟨_, hs'⟩) h
 
 /-- **HImp of every `+bake-graph`**, by the guard of commit 8f2162e
 (`bakes_ok`). -/
@@ -641,7 +675,7 @@ theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) 
         exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
   have hnorm := bakes_norm hloop
   obtain ⟨htp', hni', -⟩ := skaPoke_tpni env hpi.wf hinv.tp hinv.ni hw htd hnvr hsk
-  refine ⟨⟨⟨_, hpi', codeMemo_poke hcm hsk⟩, hlk', ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
+  refine ⟨⟨⟨_, hpi', codeMemo_poke hcm hsk⟩, hlk', ?_, ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
   · show CodeOK lib (realOf (addCode L.code (newCode L.code baked)))
     rw [hc']; exact hcodeOK
   · show VarsOK vars' (realOf (addCode L.code (newCode L.code baked)))
@@ -666,12 +700,22 @@ theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) 
           rw [he]
           rw [hEdat] at hd
           exact pokeDat_norm hpi' hlk' hd
-        · exact he
+        · obtain ⟨_, hs0⟩ := he
+          exact normSockH_norm hs0
   · intro c v hv
     rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
     · rw [hEvars] at h0
       exact hinv.varsSub c v h0
     · exact (bakes_ok E hloop e.1 e.2 ((Treap.mem_rap _ _ _).mp hel)).sub
+  · intro c v hv hc
+    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
+    · rw [hEvars] at h0
+      exact hinv.varsTidy c v h0 hc
+    · rcases hnorm e.1 e.2 ((Treap.mem_rap _ _ _).mp hel) with he | he
+      · show Tidy e.2
+        rw [he]; exact hc
+      · obtain ⟨_, hs0⟩ := he
+        exact tidy_normSockH hs0
   · exact hbake E.root E.root.less hI.root
 
 /-! ## The variant key -/

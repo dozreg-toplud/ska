@@ -200,6 +200,15 @@ theorem emit' {P : Comp.Gen Map → Prop} {b : Blob} (hb : ∀ g, P g → BATC g
   obtain ⟨A1, K1, hg⟩ := ats_emit A (hb g p)
   exact ⟨A1, K1, hP g _ K1 p, b, hg, rfl⟩
 
+/-- **A program whose every run is a run of one of a family** has what the whole family has
+(the one case split of a model, proved once on runs). -/
+theorem ofRuns {α ι : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
+    {m' : ι → CM Map α} (hr : ∀ g x g', m g = some (x, g') → ∃ i, m' i g = some (x, g'))
+    (h : ∀ i, HT P (m' i) Q) : HT P m Q :=
+  ⟨fun g x g' A hP e => by
+    obtain ⟨i, e'⟩ := hr g x g' e
+    exact (h i).run g x g' A hP e'⟩
+
 end HT
 
 /-- An `+emit` of a block with no parameter whose jumps are `Fresh`: the

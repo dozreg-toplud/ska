@@ -198,7 +198,7 @@ def callDMK (M : Nat) (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map 
       match key, env.ring b, env.need b with
       | Option.none, Option.none, some bNed => do
         let subNed ← needOrdAllocRegs bNed
-        let (subPes, callBlock) ← monoBlocks b subNed goal
+        let (subPes, callBlock) ← monoBlocks b Option.none subNed goal
         let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
           else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))

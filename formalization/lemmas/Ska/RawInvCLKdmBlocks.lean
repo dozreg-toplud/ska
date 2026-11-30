@@ -200,11 +200,11 @@ leave live. -/
 theorem kmb_done (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} {subNed : Need} {g1 g2 : Comp.Gen Map}
     {x : Nat × Nat} (hI : IL K (CGoalL.done : CGoalL S) g1) (hD : Distinct subNed)
     (hN : ∀ y, NMem subNed y → y < g1.re ∧ ¬ Defd g1.blocks y ∧ HoonMap.get g1.cond y = Option.none)
-    (h : (monoBlocks b subNed (CGoalL.done : CGoalL S) : CM Map (Nat × Nat)) g1 = some (x, g2)) :
+    (h : (monoBlocks b Option.none subNed (CGoalL.done : CGoalL S) : CM Map (Nat × Nat)) g1 = some (x, g2)) :
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) g2 ∧
     (∀ r, r ≠ x.1 → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) r → False) ∧
     x.1 < g2.re ∧ ¬ Defd g2.blocks x.1 ∧ HoonMap.get g2.cond x.1 = Option.none := by
-  simp only [monoBlocks] at h
+  simp only [monoBlocks, callOp] at h
   obtain ⟨sp, gc, hc, h⟩ := bind_some h
   obtain ⟨esp, rc, bc, cc, oc, dc⟩ := re_state hc
   have Ic : IL K (CGoalL.done : CGoalL S) gc := il_re_up hI (by omega) bc cc oc dc
@@ -260,9 +260,9 @@ theorem kmb_done (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
 
 /-! ## Under `%next` and `%pick` -/
 
-/-- **The call blocks under a goal other than `%done`** (the second branch
+/-- **The call blocks under a goal other than `%done`, or with a memo key** (the second branch
 of `monoBlocks`). -/
-def kmbRest (b : Bell) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) := do
+def kmbRest (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) := do
   let nex ← simpleNextL goal
   let (out, pro) ← kerf nex
   let merged ← re
@@ -270,26 +270,26 @@ def kmbRest (b : Bell) (subNed : Need) (goal : CGoalL S) : CM Map (Nat × Nat) :
   let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
   let proOpt ← re
   let proPes ← re
-  let opt ← emit ⟨[], [Pole.cal b (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-  let pes ← emit ⟨[], [Pole.csl b subPes proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+  let opt ← emit ⟨[], [callOp b key Option.none (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+  let pes ← emit ⟨[], [callOp b key (some subPes) (flattenNeed subNed) proPes], Termin.hop ⟨[some proPes], merge⟩⟩
   let o ← monoTryCall subNed opt subPes pes
   pure (subPes, o)
 
-theorem kmb_rest_next (b : Bell) (subNed : Need) (laz : Lazy S) (th : Jmp) :
-    (monoBlocks b subNed (CGoalL.next laz th) : CM Map (Nat × Nat)) = kmbRest b subNed (CGoalL.next laz th) := rfl
-
-theorem kmb_rest_pick (b : Bell) (subNed : Need) (z o : Jmp) :
-    (monoBlocks b subNed (CGoalL.pick z o : CGoalL S) : CM Map (Nat × Nat)) =
-      kmbRest b subNed (CGoalL.pick z o : CGoalL S) := rfl
+/-- `monoBlocks` is `kmbRest` but for no key under `%done`. -/
+theorem kmb_rest_eq (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S)
+    (h : ¬ (key = Option.none ∧ goal = CGoalL.done)) :
+    (monoBlocks b key subNed goal : CM Map (Nat × Nat)) = kmbRest b key subNed goal := by
+  rcases key with _ | k <;> cases goal <;> first | rfl | exact absurd ⟨rfl, rfl⟩ h
 
 /-- **The call blocks under a goal other than `%done`**: the result, and a
 register other than `sub-pes` live at its entry is one the goal may leave
 live. -/
-theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} {subNed : Need} {goal : CGoalL S}
-    {g1 g2 : Comp.Gen Map} {x : Nat × Nat} (hI : IL K goal g1) (hD : Distinct subNed)
+theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} {key : Option Noun} {subNed : Need}
+    {goal : CGoalL S} {g1 g2 : Comp.Gen Map} {x : Nat × Nat} (hI : IL K goal g1) (hD : Distinct subNed)
     (hN : ∀ y, NMem subNed y → y < g1.re ∧ ¬ Defd g1.blocks y ∧ HoonMap.get g1.cond y = Option.none ∧
       ¬ GRegL goal y)
-    (h : (kmbRest b subNed goal : CM Map (Nat × Nat)) g1 = some (x, g2)) :
+    (hv : CellKeyArgs key (flattenNeed subNed))
+    (h : (kmbRest b key subNed goal : CM Map (Nat × Nat)) g1 = some (x, g2)) :
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) g2 ∧
     (∀ r, r ≠ x.1 → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 x.2)) r →
       GLiveKL (unpM g1) K goal r) ∧
@@ -388,8 +388,7 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
       refine ⟨fun y hy => by simp at hy, fun p hp y hy => ?_, fun y hy => ?_⟩
       · simp only [List.mem_singleton] at hp
         subst hp
-        simp only [Comp.poleRegs, List.mem_cons] at hy
-        rcases hy with rfl | hy
+        rcases poleRegs_callOp_none hv y hy with rfl | hy
         · rw [hcg]; exact ⟨by omega, hkg _ (by omega)⟩
         · have hy' := kmb_mem_flatten _ _ hy
           rw [hcg]; exact ⟨by have := (hN y hy').1; omega, (hNb y hy').2.1⟩
@@ -397,7 +396,7 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
         subst hy; rw [hcg]; exact ⟨by omega, hkg _ (by omega)⟩)
     (by
       intro r hr
-      simp only [blockDefs, List.filterMap, aliasDst, List.mem_append, List.mem_singleton,
+      simp only [blockDefs, List.filterMap, aliasDst_callOp, List.mem_append, List.mem_singleton,
         List.mem_cons, List.not_mem_nil, or_false, List.nil_append] at hr
       subst hr; rw [hcg]; exact hkg _ (by omega)) hh
   subst eopt
@@ -410,7 +409,8 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
       refine ⟨fun y hy => by simp at hy, fun p hp y hy => ?_, fun y hy => ?_⟩
       · simp only [List.mem_singleton] at hp
         subst hp
-        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+        rw [(poleRegs_callOp_some _ _ _ _ _).1] at hy
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hy
         rcases hy with rfl | rfl
         · rw [hch]; exact ⟨by omega, hkg _ (by omega)⟩
         · rw [hch]; exact ⟨by omega, hkg _ (by omega)⟩
@@ -418,7 +418,7 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
         subst hy; rw [hch]; exact ⟨by omega, hkg _ (by omega)⟩)
     (by
       intro r hr
-      simp only [blockDefs, List.filterMap, aliasDst, List.mem_append, List.mem_singleton,
+      simp only [blockDefs, List.filterMap, aliasDst_callOp, List.mem_append, List.mem_singleton,
         List.mem_cons, List.not_mem_nil, or_false, List.nil_append] at hr
       subst hr; rw [hch]; exact hkg _ (by omega)) hi
   subst epes
@@ -443,10 +443,10 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
           rcases hy with hy | hy
           · exact Or.inr (Or.inl hy)
           · exact Or.inr (Or.inr (Or.inl hy))
-      · simp only [blockDefs, List.filterMap, aliasDst, List.mem_append, List.mem_singleton,
+      · simp only [blockDefs, List.filterMap, aliasDst_callOp, List.mem_append, List.mem_singleton,
           List.mem_cons, List.not_mem_nil, or_false, List.nil_append] at hy
         exact Or.inr (Or.inr (Or.inr (Or.inl hy)))
-    · simp only [blockDefs, List.filterMap, aliasDst, List.mem_append, List.mem_singleton,
+    · simp only [blockDefs, List.filterMap, aliasDst_callOp, List.mem_append, List.mem_singleton,
         List.mem_cons, List.not_mem_nil, or_false, List.nil_append] at hy
       exact Or.inr (Or.inr (Or.inr (Or.inr hy)))
   -- the unproxied blocks
@@ -458,7 +458,7 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
   have hUm : HoonMap.get (unpM gi) gd.bo = some ⟨[mg], [Pole.mov mg pro], Termin.hop (jmp0 out)⟩ := by
     rw [Ui _ (by omega), Uh _ (by omega), hUge, Se]
   have hUo : HoonMap.get (unpM gi) gg.bo =
-      some ⟨[], [Pole.cal b (flattenNeed subNed) po], Termin.hop ⟨[some po], gd.bo⟩⟩ := by
+      some ⟨[], [callOp b key Option.none (flattenNeed subNed) po], Termin.hop ⟨[some po], gd.bo⟩⟩ := by
     rw [Ui _ (by omega), Sh]
   -- liveness at `out`, `merge`, `opt`, `pes`
   have Lout : ∀ y, y ≠ pro → LiveK (unpM gi) K out y → GLiveKL (unpM g1) K goal y := by
@@ -483,9 +483,8 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
     intro y hl
     rcases kmb_live_at hUo hl with ⟨-, hr⟩ | ⟨j, hj, hl', -⟩
     · rcases hr with hr | ⟨hd, hr⟩
-      · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs] at hr
-        exact Or.inl (kmb_mem_flatten _ _ hr)
-      · simp [finRegs, jmpRegs, defsOf, aliasDst] at hr hd
+      · exact Or.inl (kmb_mem_flatten _ _ (opsRF_callOp_none hv hr))
+      · simp [finRegs, jmpRegs, defsOf, aliasDst_callOp] at hr hd
         exact absurd hr hd
     · simp only [getJmps, List.mem_singleton] at hj
       subst hj
@@ -495,9 +494,8 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
     intro y hl
     rcases kmb_live_at Si hl with ⟨-, hr⟩ | ⟨j, hj, hl', -⟩
     · rcases hr with hr | ⟨hd, hr⟩
-      · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hsp'] at hr
-        exact Or.inl hr
-      · simp [finRegs, jmpRegs, defsOf, aliasDst] at hr hd
+      · exact Or.inl (opsRF_callOp_some hsp' hr)
+      · simp [finRegs, jmpRegs, defsOf, aliasDst_callOp] at hr hd
         exact absurd hr hd
     · simp only [getJmps, List.mem_singleton] at hj
       subst hj
@@ -525,7 +523,7 @@ theorem kmb_rest (hL : KmlLoopSpec S Map) {K : Nat → Nat → Prop} {b : Bell} 
 
 /-- **`KdmMonoSpec` from the spec of the loop of `+mono-try-call`.** -/
 theorem kmb_monoSpec_of (hL : KmlLoopSpec S Map) : KdmMonoSpec S Map := by
-  intro K goal bNed b g0 g1 g2 subNed x hI h1 h2
+  intro K goal bNed b key g0 g1 g2 subNed x hI h1 hv h2
   obtain ⟨⟨k, rfl⟩, hle, hD, hm⟩ := needOrdAllocRegs_spec bNed g0 _ subNed h1
   have I1 : IL K goal { g0 with re := k } := il_re_up hI hle rfl rfl rfl rfl
   have hN : ∀ y, NMem subNed y → y < ({ g0 with re := k } : Comp.Gen Map).re ∧
@@ -537,17 +535,12 @@ theorem kmb_monoSpec_of (hL : KmlLoopSpec S Map) : KdmMonoSpec S Map := by
     · have := defd_lt hI.regs hd; omega
     · have := (hI.greg_lt hg).1; omega
   have hU : unpM ({ g0 with re := k } : Comp.Gen Map) = unpM g0 := kmb_unpM_eq rfl rfl
-  cases goal with
-  | done =>
+  by_cases hd : key = Option.none ∧ goal = CGoalL.done
+  · obtain ⟨rfl, rfl⟩ := hd
     obtain ⟨O1, O2, O3⟩ := kmb_done hL I1 hD (fun y hy => ⟨(hN y hy).1, (hN y hy).2.1, (hN y hy).2.2.1⟩) h2
     exact ⟨O1, fun r hr hl => (O2 r hr hl).elim, O3⟩
-  | next laz th =>
-    rw [kmb_rest_next] at h2
-    obtain ⟨O1, O2, O3⟩ := kmb_rest hL I1 hD hN h2
-    exact ⟨O1, fun r hr hl => hU ▸ O2 r hr hl, O3⟩
-  | pick z o =>
-    rw [kmb_rest_pick] at h2
-    obtain ⟨O1, O2, O3⟩ := kmb_rest hL I1 hD hN h2
+  · rw [kmb_rest_eq b key subNed goal hd] at h2
+    obtain ⟨O1, O2, O3⟩ := kmb_rest hL I1 hD hN hv h2
     exact ⟨O1, fun r hr hl => hU ▸ O2 r hr hl, O3⟩
 
 end Raw

@@ -268,6 +268,11 @@ theorem blockOK_one (fin : Termin) (par : List Nat) (p : Pole) (hp : splitReg p 
     (hj : ∀ j ∈ getJmps fin, JOK j) : BlockOK ⟨par, [p], fin⟩ :=
   ⟨hj, guardedBody_of_noSplit (noSplit_cons hp noSplit_nil)⟩
 
+/-- `call-op` takes no register apart. -/
+theorem splitReg_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : List Nat) (pro : Nat) :
+    splitReg (callOp b key pes v pro) = Option.none := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
+
 /-- **`+simple-next`** under a goal with `FL` jumps: the result jump is `FL`
 and passes no `~`. -/
 theorem kpa_simpleNextL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal) :
@@ -303,8 +308,9 @@ def KerfA (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [Opt.MapKey
 jumps, the block `+mono-try-call` returns is `FL`.  Under `%done` no
 `+kerf` runs; under another goal `+kerf` of `+simple-next`'s result is
 `KerfA`. -/
-theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) :
-    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl subNed goal : CM Map (Nat × Nat)) := by
+theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
+    (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) :
+    KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (monoBlocks bl key subNed goal : CM Map (Nat × Nat)) := by
   have hdone : KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2)
       (do
         let subPes ← re
@@ -317,45 +323,44 @@ theorem kpa_monoBlocks (hk : KerfA S Map) {K0 : Nat → Nat → Prop} {b0 r0 : N
     refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps])) (by simp [getJmps])) fun pes K3 b3 r3 X3 hpes => ?_
     refine KPA.bind' (KPA.mtc (lt_up (lt_up hsp.2 X2) X3) (hopt.up X3) hpes) fun o K4 b4 r4 X4 ho => ?_
     exact KPA.pure' fun K b r X => ho.up X
+  have hrest : ∀ g : CGoalL S, GFL K0 b0 g →
+      KPA K0 b0 r0 (fun K bo _ (x : Nat × Nat) => FL K bo x.2) (do
+        let nex ← simpleNextL g
+        let (out, pro) ← kerf nex
+        let merged ← re
+        let subPes ← re
+        let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
+        let proOpt ← re
+        let proPes ← re
+        let opt ← emit ⟨[], [callOp bl key Option.none (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+        let pes ← emit ⟨[], [callOp bl key (some subPes) (flattenNeed subNed) proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+        let o ← monoTryCall subNed opt subPes pes
+        pure (subPes, o) : CM Map (Nat × Nat)) := by
+    intro g hg
+    refine KPA.bind' (kpa_simpleNextL hg) fun nex K1 b1 r1 X1 hn => ?_
+    refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2) fun op K2 b2 r2 X2 hop => ?_
+    rcases op with ⟨out, pro⟩
+    refine KPA.bind' KPA.re' fun merged K3 b3 r3 X3 hm => ?_
+    refine KPA.bind' KPA.re' fun sp K4 b4 r4 X4 hsp => ?_
+    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, jok_jmp0])) ?_)
+      fun merge K5 b5 r5 X5 hmerge => ?_
+    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hop.up X3).up X4
+    refine KPA.bind' KPA.re' fun po K6 b6 r6 X6 _ => ?_
+    refine KPA.bind' KPA.re' fun pp K7 b7 r7 X7 _ => ?_
+    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ (splitReg_callOp _ _ _ _ _) (by simp [getJmps, JOK])) ?_)
+      fun opt K8 b8 r8 X8 hopt => ?_
+    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hmerge.up X6).up X7
+    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ (splitReg_callOp _ _ _ _ _) (by simp [getJmps, JOK])) ?_)
+      fun pes K9 b9 r9 X9 hpes => ?_
+    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact ((hmerge.up X6).up X7).up X8
+    refine KPA.bind' (KPA.mtc (lt_up (lt_up (lt_up (lt_up (lt_up hsp.2 X5) X6) X7) X8) X9) (hopt.up X9) hpes)
+      fun o K10 b10 r10 X10 ho => ?_
+    exact KPA.pure' fun K b r X => ho.up X
   unfold monoBlocks
-  cases goal with
-  | done => exact hdone
-  | next laz th =>
-    refine KPA.bind' (kpa_simpleNextL hg) fun nex K1 b1 r1 X1 hn => ?_
-    refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2) fun op K2 b2 r2 X2 hop => ?_
-    rcases op with ⟨out, pro⟩
-    refine KPA.bind' KPA.re' fun merged K3 b3 r3 X3 hm => ?_
-    refine KPA.bind' KPA.re' fun sp K4 b4 r4 X4 hsp => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, jok_jmp0])) ?_)
-      fun merge K5 b5 r5 X5 hmerge => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hop.up X3).up X4
-    refine KPA.bind' KPA.re' fun po K6 b6 r6 X6 _ => ?_
-    refine KPA.bind' KPA.re' fun pp K7 b7 r7 X7 _ => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun opt K8 b8 r8 X8 hopt => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hmerge.up X6).up X7
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun pes K9 b9 r9 X9 hpes => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact ((hmerge.up X6).up X7).up X8
-    refine KPA.bind' (KPA.mtc (lt_up (lt_up (lt_up (lt_up (lt_up hsp.2 X5) X6) X7) X8) X9) (hopt.up X9) hpes)
-      fun o K10 b10 r10 X10 ho => ?_
-    exact KPA.pure' fun K b r X => ho.up X
-  | pick z o =>
-    refine KPA.bind' (kpa_simpleNextL hg) fun nex K1 b1 r1 X1 hn => ?_
-    refine KPA.bind' (hk K1 b1 r1 nex hn.1 hn.2.1 hn.2.2) fun op K2 b2 r2 X2 hop => ?_
-    rcases op with ⟨out, pro⟩
-    refine KPA.bind' KPA.re' fun merged K3 b3 r3 X3 hm => ?_
-    refine KPA.bind' KPA.re' fun sp K4 b4 r4 X4 hsp => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, jok_jmp0])) ?_)
-      fun merge K5 b5 r5 X5 hmerge => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hop.up X3).up X4
-    refine KPA.bind' KPA.re' fun po K6 b6 r6 X6 _ => ?_
-    refine KPA.bind' KPA.re' fun pp K7 b7 r7 X7 _ => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun opt K8 b8 r8 X8 hopt => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hmerge.up X6).up X7
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun pes K9 b9 r9 X9 hpes => ?_
-    · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact ((hmerge.up X6).up X7).up X8
-    refine KPA.bind' (KPA.mtc (lt_up (lt_up (lt_up (lt_up (lt_up hsp.2 X5) X6) X7) X8) X9) (hopt.up X9) hpes)
-      fun o K10 b10 r10 X10 ho => ?_
-    exact KPA.pure' fun K b r X => ho.up X
+  rcases key with _ | k <;> cases goal
+  rotate_left
+  · exact hdone
+  all_goals exact hrest _ hg
 
 end Glue
 end SkaModel
