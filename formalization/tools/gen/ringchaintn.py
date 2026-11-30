@@ -44,7 +44,7 @@ def tgt(s):
 GOALS = ['comp_run_dirTN', 'comp_run_dirXTN', 'res_dirTN']
 # names replaced by existing / hand-written ones, never copied
 EXT = {'PartRTN': 'PartRTNR', 'CallOkTN': 'CallOkTNG', 'comp_run_n2_directNTT': 'comp_run_n2_directNTTG',
-       'res_n2_directN': 'res_n2_directNR'}
+       'res_n2_directN': 'res_n2_directNR', 'ringFreeN_of_dirCallsTN': 'ringFreeN_of_dirCallsTN'}
 # declarations copied although not tainted (they name a replaced name)
 FORCE = {'DirCallsTN', 'callCode_of_dirTN'}
 
@@ -99,11 +99,14 @@ PATCH = [
     ('runLCM_n2_noneN', 'simp only [runLCMR, callLM_none, callL, callPathL, callBlockL, callOp] at h', 'simp only [runLCMR, callLMR, callLR] at h', 1),
     ('crx_of_runLCN', 'rw [runLCM_false env n msup]', 'rw [runLCMR_false_ndNG env hn msup]', 1),
     ('resR_of_resN', 'rw [runLCM_false env n msup] at e', 'rw [runLCMR_false_ndNG env hn msup] at e', 1),
+    ('comp_run_dirTN', '    have hrf := ringFreeN_of_dirCallsTN msup _ hd\n', '', 1),
     ('comp_run_dirTN', 'obtain ⟨⟨hcd, -, hri, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd',
      'obtain ⟨⟨hcd, -, hro, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd', 1),
-    ('comp_run_dirTN', 'comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd nb hE hri hnb hsof goal g hi',
-     'comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro Option.none nb hE rfl hnb hsof goal g hi', 1),
-    ('comp_run_dirTN', 'res_n2_directNR P.res Q.res hri hnb hsof', 'res_n2_directNR P.res Q.res Option.none hnb hsof', 1),
+    ('comp_run_dirTN', '''    exact partRTN_n2_key (hY msup) h7 hcode env hrf P Q hcd hnb hsof (fun x hx hEx => by
+      obtain ⟨x', sur, hy, hT, -⟩ := hE x hx hEx
+      exact ⟨x', sur, hy, hT⟩) (pastAt_code h7 hcode env hc)''',
+     '''    exact ⟨fun goal g hi => comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro key nb hE rfl
+        hnb hsof goal g hi, res_n2_directNR P.res Q.res key hnb hsof, pastAt_code h7 hcode env hc⟩''', 1),
 ]
 PATCHED = {}
 for n, a, b, k in PATCH:
@@ -161,18 +164,19 @@ theorem runLCMR_false_ndNG {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap
 CLASS = r'''
 /-! ## The direct call through a ring -/
 
-/-- **What one direct call takes, threaded, through its ring** (`CallOkTN` with `env.ring b = none`
-replaced by `RinOkN (env.ring b)`, the entry `env.ring b` read by `CallNounMTG`). -/
+/-- **What one direct call at the memo key `key` takes, threaded, through its ring** (`CallOkTN`
+with `env.ring b = none` replaced by `RinOkN (env.ring b)`, the entry `env.ring b` read by
+`CallNounMTG` at the key). -/
 def CallOkTNG (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) : Prop :=
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun := Option.none) : Prop :=
   CodePure cod env b ∧ env.cod b = some (env.pure b) ∧ RinOkN (env.ring b) ∧
-    ∃ nb, env.need b = some nb ∧ env.sof (made p msup) p q b nb = false ∧ ∀ x, x.NoSoft → E x → ∃ x' sur, Y x x' ∧
-      CallNounMTG msup ctx p q b nb sur x x' (A 1) (A 1) (env.ring b)
+    ∃ nb, memoNeed key (env.need b) = some nb ∧ (key.isNone && env.sof (made p msup) p q b nb) = false ∧
+      ∀ x, x.NoSoft → E x → ∃ x' sur, Y x x' ∧ CallNounMTG msup ctx p q b nb sur x x' (A 1) (A 1) (env.ring b) key
 
 /-- The old `CallOkTN` (no ring) is a `CallOkTNG`. -/
 theorem callOkTNG_of_TN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
-    {msup : Option Nomm} {p q : Nomm} {b : Bell} (h : CallOkTN env cod ctx E Y msup p q b) :
-    CallOkTNG env cod ctx E Y msup p q b := by
+    {msup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun} (h : CallOkTN env cod ctx E Y msup p q b key) :
+    CallOkTNG env cod ctx E Y msup p q b key := by
   obtain ⟨h1, h2, h3, nb, h4, h5, h6⟩ := h
   refine ⟨h1, h2, by rw [h3]; trivial, nb, h4, h5, fun x hx hE => ?_⟩
   obtain ⟨x', sur, hy, hT, -⟩ := h6 x hx hE

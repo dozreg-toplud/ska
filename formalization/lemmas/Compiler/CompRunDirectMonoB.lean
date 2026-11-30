@@ -701,16 +701,25 @@ theorem crd_from7M (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
 noun `mono` and the value `SOF` of the push of `sof` (`CallNounM`, the
 fields of `CallNoun` with `sof` returning `SOF` at `mono`). -/
 
-/-- `CallNoun` at the noun `mono`, the push of `sof` returning `SOF`. -/
+/-- **`b-ned` at the memo key `key`** (step `2`, lines 3956 to 3960): on a cell key (persistent
+memoization) the noun `this+~` and the rest `x` kept (`x' = x`); else `+callee-need` of `b`, which
+takes the rest from `x` to `x'`. -/
+def KeyNeed (ctx : Noun) (key : Option Noun) (b : Bell) (nb : NeedOrd) (x x' : GenRest) : Prop :=
+  match key with
+  | some (Noun.cell _ _) => nb = NeedOrd.this ∧ x' = x
+  | _ => ∀ g : Gen (TreapMap mugF),
+      nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat = some (C nb.toNoun (genNoun g x'))
+
+/-- `CallNoun` at the noun `mono` and the memo key `key` (default `~`), the push of `sof`
+returning `SOF`: `b-ned` by the key (`KeyNeed`), the subject of `sof` holding the key. -/
 structure CallNounM (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) (nb : NeedOrd) (sur : Noun)
-    (x : GenRest) (mono SOF : Noun) : Prop where
+    (x : GenRest) (mono SOF : Noun) (key : Option Noun := Option.none) : Prop where
   cole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)
   hot : ∃ jh, slot? 54 ctx = some jh
-  need : ∀ g : Gen (TreapMap mugF),
-    nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat = some (C nb.toNoun (genNoun g x))
+  need : KeyNeed ctx key b nb x x
   sure : ∀ g : Gen (TreapMap mugF), nock (C csuBat (C b.toNoun (compCore g x ctx))) csuBat = some sur
   sof : ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
-    nock (C sur (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj mono (crdN p q b) goalN regionN
+    nock (C sur (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj mono (crdN p q b (unitNoun id key)) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some SOF
 
 theorem crd_head6M (h7 : slot? 7 ctx = some compK) (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd)
@@ -746,6 +755,7 @@ theorem crd_head6M (h7 : slot? 7 ctx = some compK) (msup : Option Nomm) (p q : N
     have hfn := comp_flatten_need hc (genNoun g1 x) subNed
     have hsu := hn.sure g1
     have hsof := hn.sof g1 (listNoun A (flattenNeed subNed)) subNed.toNoun PV goalN (listNoun A region)
+    rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl] at hsof
     simp only [crSubj, compCore] at hsu hsof
     generalize comp.door = Dr at hne hnoar hD1 hD2 hD3 hD4 hfn hsu hsof ⊢
     unfold crDKr0 crDKr1 crDKc1 crDKr2 crDKc2 crDKr3 crDKc3 crDKr4 crDKc4 crDKr5 crDKc5 crDKr6

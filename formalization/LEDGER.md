@@ -1504,9 +1504,12 @@ THE HYPOTHESES (record, field, owner, one line each):
   (checked, `Ska/CompMemoCheck.lean`): `ring.eraseU` / `eraseF` (`RingEraseU` / `RingEraseF`) are no
   longer refuted at memo-keyed nomms (all 10 memo roots pass; in general still to prove).  Since K6
   the pill link of the memo-key branch of `+run` is proved (`comp_run_n2_directNTTG` /
-  `comp_run_n2_directXTTG` at any key, `Compiler/CompRunDirectRing{,N,M}.lean`); open: `DirOk`
-  widens in place (the contract classes), then `GateRest8All` / `UnaryOutH` return to hint-free /
-  hinted keys.
+  `comp_run_n2_directXTTG` at any key, `Compiler/CompRunDirectRing{,N,M}.lean`).  Since K7 the
+  contract classes admit it: `CallOk*` / `CallNounM*` take the key, `DirOk n memo` holds the memo
+  call at `memo = &`, the class inductions hold at every `memo` (`partRT_n2_key` /
+  `partRTN_n2_key`, `Compiler/CompRunKeyPlain.lean`); open: the users at `memo = &` (first
+  `callOkT_of_E` at a cell key), then `GateRest8All` / `UnaryOutH` return to hint-free / hinted
+  keys.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
