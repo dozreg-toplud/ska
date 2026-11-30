@@ -21,8 +21,8 @@ Each item is a small lemma; `Assemble17.lean` puts them together.
   `dir : DirOk` are false on the real compiler (ring code; hinted keys), and P's chain is over
   `MonoLinkGood6` (every `sc`) where K's is over `MonoLinkGood6K` (keys).  So `good9` stays K's
   leaf: P's proof of `pokeModel_fullReachP14` with K's `GateRest8` link forms.
-* **J's wider hinted class** (`CompHintWGlue.lean`): `HintLeaves S lib HintClsBW` and
-  `classLeavesH_hint (rawMonoH_hintClsW lib)` (RefSideH, parametrized by the hinted class; the
+* **J's hinted class** (`CompHintWGlue.lean`, `hcX` since 2026-11-30): `HintLeaves S lib HintClsBX` and
+  `classLeavesH_hint (rawMonoH_hintClsX lib)` (RefSideH, parametrized by the hinted class; the
   copies `HintLeavesW`, `classLeavesH_hintW` are gone).
 * **C's `ConsFragB`** (`GlueConsFragC.lean`): `consFragB_fragX`: it lies in `FragX`, so it adds
   nothing to the class (recorded only).

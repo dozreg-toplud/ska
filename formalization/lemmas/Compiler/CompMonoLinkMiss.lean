@@ -119,12 +119,11 @@ theorem monoMissAt_of (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
 
 /-- **`UnaryImageAt` from the gate** (the conclusion of `cu_gate_dir_scc` on the encoded sample,
 `cuG` being its `nock (C cuGB (C SAM compK)) cuGB`): the product `[[st NM] CA']` is the noun of a
-model result when `NM` is the noun of a map of straights (track I's `M`) and every `CA'` the gate
+model result (of any model `o`: `finishLUCM`, `finishLUCMR`) when `NM` is the noun of a map of straights (track I's `M`) and every `CA'` the gate
 may return (`P`) is the noun of a cache. -/
-theorem unaryImageAt_of_gate (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit) (env : CallEnv) (n : Nomm)
-    (NM : Noun) (P : Noun → Prop)
-    (hg : ∃ CA', P CA' ∧ cuG (monoSam fl st b.toNoun (FinMap.setNoun sc))
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun s => C (C s.toNoun NM) CA')
+theorem unaryImageAt_of_gate (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
+    (o : Option (Straight (TreapMap mugF))) (NM : Noun) (P : Noun → Prop)
+    (hg : ∃ CA', P CA' ∧ cuG (monoSam fl st b.toNoun (FinMap.setNoun sc)) = o.map fun s => C (C s.toNoun NM) CA')
     (hNM : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun)
     (hCA : ∀ CA', P CA' → ∃ c : Cache FinMap (TreapMap mugF) (Noun × Noun), CA' = cacheNoun c) :
     UnaryImageAt fl st b sc := by
@@ -133,7 +132,7 @@ theorem unaryImageAt_of_gate (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bel
   rw [hg] at ho
   obtain ⟨m, rfl⟩ := hNM
   obtain ⟨c, rfl⟩ := hCA CA' hP
-  cases e : finishLUCM (S := CSet) (Map := TreapMap mugF) env n with
+  cases e : o with
   | none => rw [e] at ho; cases ho
   | some s =>
     rw [e] at ho

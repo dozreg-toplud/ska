@@ -164,33 +164,17 @@ theorem codeKeys_of_closed {fl : Flags} {code : FinMap Bell (VarEntry FinMap)} (
 `codeKeys_of_closed`).  `ringFree` is the model's fragment (no `call.cole` entry at a direct
 callee): a scope hypothesis until `callL` models `%caf` / `%jmf`, then `CodeNoHot`. -/
 structure GateRest7Sw (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
-    (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop where
-  csi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
-    (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA)
-  agree : AgreeE env (cuRest CA)
-  rest : RK (sccsNoun st.cache.sccs) inl (cuRest CA)
-  dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
-  top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
-    st.hot (cacheNoun st.cache)
-  dir : DirOk e.nomm = true
+    (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop
+    extends GateRest8 fl st b e NM CA COLE env inl D where
   /-- the model's fragment: no direct callee has a ring (scope; see the header) -/
   ringFree : CodeRingFree COLE e.nomm
-  ana : CodeAna (codeNoun fl st.long.code)
-  table : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
-    ∀ b', D b' → CalleeHSDSw env (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
-      (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot inl ht D b'
-  callees : ∀ b' ∈ dirBells e.nomm, AnyCalleeH env (FinMap.setNoun (sccSet st.long.code b)) D
-    (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long))
-      st.hot NM)
-    (cuRest CA) b'
 
 /-- **`GateRest6Sw` from `GateRest7Sw`**, the closed table and `FlagsLoob`. -/
 theorem gateRest6Sw_of_7 {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
     {env : Comp.CallEnv} {inl : Noun → Option Nomm} {D : Bell → Prop}
     (hc : CodeClosed st.long.code) (hfl : FlagsLoob fl st.long.code) (he : FinMap.get st.long.code b = some e)
     (H : GateRest7Sw fl st b e NM CA COLE env inl D) : GateRest6Sw fl st b e NM CA COLE env inl D :=
-  ⟨H.csi, H.agree, H.rest, H.dec, H.top, H.dir, codeNoRing_of (codeKeys_of_closed hc hfl he) H.ringFree,
-    H.ana, H.table, H.callees⟩
+  ⟨H.toGateRest8, codeNoRing_of (codeKeys_of_closed hc hfl he) H.ringFree⟩
 
 /-- The record `GateRest7Sw` asked at every `PGood6` state, key, entry and `COLE`. -/
 def GateRest7All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=

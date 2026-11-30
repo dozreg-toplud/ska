@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompSccOfDecH
 import lemmas.Compiler.CompMonoLinkMiss
 import lemmas.Compiler.PokeLinkGood3
+import lemmas.Compiler.CompUnaryDirG
 
 /-!
 # `MonoLinkGood3` from the gate, the unary image decoded (README Gaps 19 (g))
@@ -43,8 +44,9 @@ theorem cu_gate_dir_sccD (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirE FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
-    (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he hcr hana fun b hb => by
+  rw [← finishLUCMR_of_noRing he hcr]
+  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
+    (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he (codeRingAt_of_noRing he hcr) hana fun b hb => by
     rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
     · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
     · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
@@ -119,7 +121,7 @@ theorem unaryImageAt_of_gateD {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Be
     (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA V COLE SC0 (st.cache.mono.toNoun Straight.toNoun) env inl n
     ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.noRing H.ana H.sccsGood H.jug H.heights
     H.table H.callees
-  refine unaryImageAt_of_gate fl st b sc env n NM
+  refine unaryImageAt_of_gate fl st b sc _ NM
     (fun CA'' => RK SC0 inl (cuRest CA'') ∧ CacheDec (st.cache.mono.toNoun Straight.toNoun) CA'')
     ⟨CA', ⟨hR, hD⟩, hg⟩ H.nmDec fun CA'' h => ?_
   rw [H.sccs] at h
