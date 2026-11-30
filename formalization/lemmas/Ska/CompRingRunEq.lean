@@ -5,7 +5,7 @@ import lemmas.Ska.CompDirectMEq
 # `runLCMR` is `runLCM` where no direct callee has a ring (track K, README Gaps 19 (h))
 
 * `RingFreeN env nm`: every direct callee of `nm` (in the cases `runLCM` recurses into) has
-  `env.ring b = none`.
+  `env.ring b = none`, and no direct call has a memo key (`InfoNoRing`: `runLCM` models neither).
 * **`runLCMR_eq`**: under `RingFreeN`, `runLCMR env mono` is `runLCM env mono`, for every
   `sup`, goal and region.  The cases are the same text but for `%2`, where `callLMR_eq`.
   This is the TRANSFER lemma: every theorem about `runLCM` / `runLC` / `finishLUCM` /
@@ -27,7 +27,8 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **No direct callee of the nomm has a ring** (in the cases `runLCM` recurses into). -/
+/-- **No direct callee of the nomm has a ring, and no direct call a memo key** (in the cases
+`runLCM` recurses into). -/
 def RingFreeN (env : CallEnv) : Nomm → Prop
   | Nomm.cons p q => RingFreeN env p ∧ RingFreeN env q
   | Nomm.n2 p q info => InfoNoRing env info ∧ RingFreeN env p ∧ RingFreeN env q
@@ -39,26 +40,29 @@ def RingFreeN (env : CallEnv) : Nomm → Prop
   | Nomm.n10 _ v q => RingFreeN env v ∧ RingFreeN env q
   | _ => True
 
-/-- An environment with no ring at all makes every nomm ring-free. -/
-theorem ringFreeN_of_none {env : CallEnv} (h : ∀ b, env.ring b = Option.none) : ∀ nm, RingFreeN env nm := by
+/-- **`RingFreeN` moves to an environment with no ring at all** (what it asks there is only that
+no direct call has a memo key: a memo-keyed call is not ring-free at any environment). -/
+theorem ringFreeN_of_none {env : CallEnv} (h : ∀ b, env.ring b = Option.none) {env' : CallEnv} :
+    ∀ nm, RingFreeN env' nm → RingFreeN env nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq => exact ⟨ihp, ihq⟩
-  | n2 p q info ihp ihq => exact ⟨fun b _ _ => h b, ihp, ihq⟩
+  | cons p q ihp ihq => exact fun hr => ⟨ihp hr.1, ihq hr.2⟩
+  | n2 p q info ihp ihq => exact fun hr => ⟨fun b k e => ⟨h b, (hr.1 b k e).2⟩, ihp hr.2.1, ihq hr.2.2⟩
   | n3 p ihp => exact ihp
   | n4 p ihp => exact ihp
-  | n5 p q ihp ihq => exact ⟨ihp, ihq⟩
-  | n6 p q r ihp ihq ihr => exact ⟨ihp, ihq, ihr⟩
-  | n7 p q ihp ihq => exact ⟨ihp, ihq⟩
-  | n10 a v q ihv ihq => exact ⟨ihv, ihq⟩
-  | n0 _ => trivial
-  | n1 _ => trivial
-  | n11s _ _ _ _ => trivial
-  | n11d _ _ _ _ _ _ => trivial
-  | n12 _ _ _ _ => trivial
-  | mean _ _ _ _ _ _ _ => trivial
+  | n5 p q ihp ihq => exact fun hr => ⟨ihp hr.1, ihq hr.2⟩
+  | n6 p q r ihp ihq ihr => exact fun hr => ⟨ihp hr.1, ihq hr.2.1, ihr hr.2.2⟩
+  | n7 p q ihp ihq => exact fun hr => ⟨ihp hr.1, ihq hr.2⟩
+  | n10 a v q ihv ihq => exact fun hr => ⟨ihv hr.1, ihq hr.2⟩
+  | n0 _ => exact fun _ => trivial
+  | n1 _ => exact fun _ => trivial
+  | n11s _ _ _ _ => exact fun _ => trivial
+  | n11d _ _ _ _ _ _ => exact fun _ => trivial
+  | n12 _ _ _ _ => exact fun _ => trivial
+  | mean _ _ _ _ _ _ _ => exact fun _ => trivial
 
-/-- **THE TRANSFER LEMMA: where no direct callee has a ring, `runLCMR` is `runLCM`**, for every
+/-- **THE TRANSFER LEMMA: where no direct callee has a ring and no direct call a memo key,
+`runLCMR` is `runLCM`**, for every
 environment, `mono`, `sup`, goal and region. -/
 theorem runLCMR_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : Nomm), RingFreeN env nm →
     ∀ (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),

@@ -1481,9 +1481,10 @@ THE HYPOTHESES (record, field, owner, one line each):
   `UnaryEnvIsR D true` (K, I), `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
   **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
   leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
-  `%cam` / `%csm` there and the model gives `none` (`finishLUCMR_memo_none`,
-  `tools/hoon/dirokdump.hoon`).  It needs the memo-key case in the call model (`callDM`,
-  `callDMR`, `callL`, `callLR`) and its pill link; then `DirOk` widens in place.
+  `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
+  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
+  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
+  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.

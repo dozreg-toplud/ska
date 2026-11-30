@@ -25,12 +25,12 @@ asked at every HINT-FREE key (`noHint`); that is FALSE at a reached state.  `+fo
 `[11 [%memo h] f]` with `h` safe and known (every `~+`: its hint is `[1 0]`) into the direct call
 `[%2 [%0 1] [%1 f] [~ b [~ k]]]` with a memo key, and no `%11` stays: a hint-free nomm that is
 not `DirOk`.  After `[%full 5 [11 [%memo 1 0] [4 0 1]]]` (any `%full` admits it, `jets-hot` stays
-`~`) the root's nomm is that call, `+compile-unary` returns a straight with `%cam` / `%csm`, and
-the model gives `none` (**`finishLUCMR_memo_none`**: `callDMR` has no memo-key case, only the
-dropped call).  So the hint-free half of `UnaryOutR` is false there too, until the call model
-gets the memo-key case of `+run` (`call-op` `?^ key`: `%cam` on an atom key, `%csm` on a cell key
-whose `b-ned` is `this`; no tail call; `sof` false); `DirOk` can be widened in place only then.
-No key had a `%10` at axis `0` (`ten0dump.hoon`).
+`~`) the root's nomm is that call and `+compile-unary` returns a straight with `%cam` / `%csm`.
+The call model has the memo-key case of `+run` since 2026-11-30 (`callDMR`, `callLR`, `callOpR`,
+`monoBlocksR` in `Ska/CompRingCall.lean`: `call-op` `?^ key`, `%cam` on an atom key, `%csm` on a
+cell key whose `b-ned` is `this`; no tail call; `sof` false), checked against the real compiler
+in `Ska/CompMemoCheck.lean`; the record is asked at `DirOk` keys until the memo-keyed call has
+its pill link, then `DirOk` widens in place.  No key had a `%10` at axis `0` (`ten0dump.hoon`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -68,18 +68,9 @@ theorem codeRingAt_of_good {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags
     simp [Comp.RingNoun, Comp.ringOfNoun_toNoun]
   · exact ringAtG_none (getF_none hca fun v hv => hx ⟨v, hv⟩)
 
-/-- **The model has no memo-keyed call**: a direct call with a memo key, not dropped (the goal
-of the top is `%done`), is `none` under every `env` (`callDMR`'s `| _, _ => none`), where the pill
-emits `%cam` / `%csm` (`tools/hoon/dirokdump.hoon`). -/
-theorem finishLUCMR_memo_none (env : Comp.CallEnv) (p q : Nomm) (b : Bell) (k : Noun) :
-    Comp.finishLUCMR (S := CSet) (Map := TreapMap mugF) env (Nomm.n2 p q (some (b, some k))) = none := by
-  unfold Comp.finishLUCMR
-  simp only [Comp.runLCMR, Comp.callLMR, Comp.callDMR]
-  cases env.need b <;> rfl
-
 /-- **The record `GateRest8` asked at every key of a `PGood6` state with `jets-hot = ~` whose
 nomm is `DirOk`** (K), at the `COLE` of the state's jets and an `env` of the samples.  Not at
-every hint-free key: a memo-keyed call is hint-free and not `DirOk` (`finishLUCMR_memo_none`). -/
+every hint-free key: a memo-keyed call is hint-free and not `DirOk` (no pill link yet). -/
 def GateRest8All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
   ∀ st b e COLE, PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e → DirOk e.nomm = true →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
@@ -121,8 +112,8 @@ theorem unaryOut_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fl
 
 /-- **`UnaryOutR` at the keys whose nomm is not `DirOk`** (K, open): the hinted keys (the hinted
 twin of the record: `finishLUCH` with the rings dropped) and the hint-free keys with a memo-keyed
-call, where it is FALSE until the call model has the memo-key case (`finishLUCMR_memo_none`,
-`tools/hoon/dirokdump.hoon`). -/
+call (`tools/hoon/dirokdump.hoon`; the model has their case, `Ska/CompMemoCheck.lean`, their pill
+link is open). -/
 def UnaryOutH (Ar : ArmsP) (hz : Bool) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) →
     FinMap.get st.long.code b = some e → DirOk e.nomm = false →
