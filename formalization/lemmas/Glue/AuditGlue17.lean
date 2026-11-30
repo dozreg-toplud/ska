@@ -23,3 +23,6 @@ open Formalization SkaModel Glue
 #print axioms Glue.HintLeaves.or
 #print axioms Comp.doneGS_frag0
 #print axioms Comp.contract_frag0_of6
+#print axioms Comp.incG
+#print axioms Comp.collG
+#print axioms Comp.closed0_n4
