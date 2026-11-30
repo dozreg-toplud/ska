@@ -187,8 +187,10 @@ COUNTS = {
     'lokS_cons_runH': {'env': 4, 'names': 7},
     'lokS_consH': {'env': 3, 'names': 10},
     'jNewLS_consH': {'names': 6},
-    'four_doneB': {'env': 3, 'unfold': 1, 'names': 4},
-    'three_doneB': {'env': 3, 'unfold': 1, 'names': 3},
+    'four_done_pre': {'env': 4, 'unfold': 1, 'names': 2},
+    'four_doneB': {'env': 1, 'names': 6},
+    'three_done_pre': {'env': 4, 'unfold': 1, 'names': 2},
+    'three_doneB': {'env': 1, 'names': 6},
     'lokS_doneF': {'env': 1, 'names': 4},
     'done_of_lokSF': {'env': 1, 'names': 6},
 }

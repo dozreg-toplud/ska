@@ -352,15 +352,116 @@ theorem closed0_n3 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N3 S Map lib
   · simp only [ofSure, sure_mk, lazyReg, NMem] at h; exact Or.inr (Or.inr ⟨by omega, by omega⟩)
   · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
 
+/-! ## `[4 p]` and `[3 p]` under `%done` -/
+
+/-- **A unary block behind the operand's `RunOKGen` run is `RunOKGD`** (the
+`RunOKGen` form of `unaryGTB_ok`, sharing its `sem` `unaryConv`): the
+operand's `RunOKGen` (any flag, labels possibly repeated, with `GrowU`)
+under `%next (lazy-from-reg a) (jmp0 o)` from the state `g'` after the
+blocks of the parent, those blocks fixed by unproxying (`hfix`) and the
+block at `o` turning the operand's product into `T` of it for the goal
+(`hblk`), give `RunOKGD` of the whole for the goal. -/
+theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T : Trace → Tone → Tone}
+    (hT : ∀ tm r, (∀ p, r ≠ Tone.zero p) → T tm r = r)
+    (fw : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, P s → minkF lib gul n tm s f = some r →
+      ∃ n', n' ≤ n ∧ ∃ rb, minkF lib gul n' tm s fb = some rb ∧ r = T tm rb)
+    (bw : ∀ {s gul : Noun} {tm : Trace} {rb : Tone}, P s → Mink lib gul tm s fb rb → Mink lib gul tm s f (T tm rb))
+    {goal : CGoal S} {g0 g' g1 : Gen Map} {a o : Nat} {nexp : NextL S} {Q : Wit} {x : Bool}
+    (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond) (ha : g0.re ≤ a ∧ a < g'.re)
+    (ho : o < g'.bo) (hfr : Fresh g' (jmp0 o))
+    (hp : RunOKGen lib N P fb (ofSure (lazyReg a)) (jmp0 o) Q x g' g1 nexp) (Gu : GrowU g' g1)
+    (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+      ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
+    (hblk : ∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+      (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
+      Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some x →
+      GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal (T tm (Tone.zero x))) :
+    RunOKGD lib N P f goal g0 g1 nexp := by
+  have e0 : entries (ofSure (lazyReg a : Sure S)) = [] := entries_ofSure _
+  have l1 := hp.re
+  have b1 := hp.bo
+  have r0 := hpre.1
+  have b0 := hpre.2.1
+  have hkb : ∀ o', o' < g'.bo → HoonMap.get g1.blocks o' = HoonMap.get g'.blocks o' :=
+    fun o' h => hp.keep o' h (by rw [e0]; simp)
+  have lab' : ∀ e ∈ entries nexp.laz, g'.bo ≤ e.1 := fun e he =>
+    (hp.labs e he).1.elim (fun h => by rw [e0] at h; cases h) (fun h => h.1)
+  refine ⟨hpre.trans ⟨l1, b1, hp.drop, hkb⟩, hgr.trans Gu, (condFresh_of_eq hpre.1 hcnd).trans hp.cfr, hp.lo,
+    hp.hi, ?_, fun r hr => ?_, hp.dist, fun e he => ⟨(hp.eregs e he).1, fun r hr => ?_⟩,
+    fun e he => ⟨by have := lab' e he; omega,
+      (hp.labs e he).1.elim (fun h => by rw [e0] at h; cases h) (fun h => h.2), (hp.labs e he).2⟩,
+    hp.labDisj,
+    fun s hs hf => toneNec (T := T) (fun tm => hT tm _ (fun _ e => by cases e)) fw bw hs (fitsS_lazyReg _)
+      (hp.nec s hs hf),
+    hp.ncond, hp.econd, ?_, ?_⟩
+  · rcases hp.ent with fr | e
+    · exact Or.inl fr
+    · simp only [GoalJ] at e
+      rw [e]; exact Or.inl (hfr.growU ho Gu)
+  · rcases hp.regs r hr with h | h
+    · simp only [ofSure, sure_mk, lazyReg, NMem] at h; subst h; exact Or.inr ⟨ha.1, by omega⟩
+    · exact Or.inr ⟨by omega, h.2⟩
+  · rcases (hp.eregs e he).2 r hr with ⟨e0', h0, _⟩ | h | h
+    · rw [e0] at h0; cases h0
+    · simp only [ofSure, sure_mk, lazyReg, NMem] at h; subst h; exact ⟨Or.inr ha.1, by omega⟩
+    · exact ⟨Or.inr (by omega), h.2⟩
+  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
+    exact unaryConv hT hcnd ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned htr
+      (goalSemCMD_toCM (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
+        (fun st' t' => (ag st' t').mono b0) hned regs hh hn))
+  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
+      (fun st' t' => (ag st' t').mono b0) hned regs hh hn res hres
+    exact ⟨_, bw hs hmb, unaryConv hT hcnd ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned htr
+      (goalSemCMD_toCM G)⟩
+
+/-- **`[4 p]` under `%done`, the operand in `NextGC0`**: `four_done_pre`,
+the operand's `NextGC0` under `%next (lazy-from-reg arg) (jmp0 o)`
+(`premG_ofSure`), `unaryGD_ok` with `incTone`. -/
+theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm}
+    (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb p) :
+    ∀ P, DoneGS S Map lib N env P (C (A 4) fb) (Nomm.n4 p) := by
+  intro P sup region g0 g2 nex b0 d0 hu hcl hcb hr
+  have M : MinkC4 lib P (C (A 4) fb) fb := minkC4_four lib P fb
+  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (lib := lib) d0 hu hcb hr
+  have Pp : PremG (Map := Map) (ofSure (lazyReg (g0.re + 1) : Sure S)) (jmp0 g0.bo) g' :=
+    premG_ofSure (by omega) (by omega) (by omega) trivial
+      (fun x hx => by
+        simp only [lazyReg, NMem] at hx; subst hx
+        exact ⟨by omega, by rw [hc]; exact condBelow_none hcb (by omega)⟩)
+      trivial hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
+  obtain ⟨Qp, Rp, gup, Resp, -, -⟩ := Hp P Pp (entries_ofSure _) h
+  exact ⟨unaryGD_ok (T := incTone) (fun tm r hr => by cases r with
+      | zero q => exact absurd rfl (hr q) | one q => rfl | two t => rfl) M.fwd M.bwd
+    E GU hc ⟨Nat.le_succ _, by omega⟩ (by omega) hfr Rp gup hfix hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
+
+/-- **`[3 p]` under `%done`, the operand in `NextGC0`**: `three_done_pre`,
+the operand's `NextGC0` under `%next (lazy-from-reg r) (jmp0 o)`,
+`unaryGD_ok` with `wutTone`. -/
+theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm}
+    (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb p) :
+    ∀ P, DoneGS S Map lib N env P (C (A 3) fb) (Nomm.n3 p) := by
+  intro P sup region g0 g2 nex b0 d0 hu hcl hcb hr
+  have M : MinkC3 lib P (C (A 3) fb) fb := minkC3_three lib P fb
+  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (lib := lib) b0 d0 hu hcb hr
+  have Pp : PremG (Map := Map) (ofSure (lazyReg a : Sure S)) (jmp0 o) g' :=
+    premG_ofSure (by omega) (by omega) ho trivial
+      (fun x hx => by
+        simp only [lazyReg, NMem] at hx; subst hx
+        exact ⟨ha.2, by rw [hc]; exact condBelow_none hcb ha.1⟩)
+      trivial hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
+  obtain ⟨Qp, Rp, gup, Resp, -, -⟩ := Hp P Pp (entries_ofSure _) h
+  exact ⟨unaryGD_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd E GU hc ha ho hfr Rp gup hfix hblk,
+    Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
+
 /-! ## The contract on `Frag0` -/
 
 /-- **A nomm on the `%done` spine with no `%done` lemma yet**: the root, or
-the `q` of a `[7 p q]` root, recursively, is a `%6` or a `%4` (`+comp` runs
-those under `%done`). -/
+the `q` of a `[7 p q]` root, recursively, is a `%6` (`+comp` runs it under
+`%done`). -/
 def OpenAtDone : Nomm → Prop
   | Nomm.n6 _ _ _ => True
-  | Nomm.n4 _ => True
-  | Nomm.n3 _ => True
   | Nomm.n7 _ q => OpenAtDone q
   | _ => False
 
@@ -380,8 +481,10 @@ theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
         (closed0_n4 lib N env) (closed0_n3 lib N env) (Frag0.cons hp hq) P)
   | n7 hp _ ihq => exact fun hs => cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) (ihq hs)
   | n6 _ _ _ _ _ => exact fun hs => absurd trivial hs
-  | n4 _ _ => exact fun hs => absurd trivial hs
-  | n3 _ _ => exact fun hs => absurd trivial hs
+  | n4 hp _ => exact fun _ => cm2_done_n4 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
+      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) hp)
+  | n3 hp _ => exact fun _ => cm2_done_n3 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
+      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) hp)
 
 /-- **The contract on `Frag0` whose `%done` spine is not open, no
 premise**: `doneGS_frag0` (the closures of the cons, of `[7 p q]`
