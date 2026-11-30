@@ -169,14 +169,15 @@ theorem cm2_premDon {g0 : Gen Map} (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu
 section Done
 variable (S Map)
 
-/-- **The class under `%done`**: from a state as a compile has it, a run
-under `%done` meets `RunOKGD`, and its result `LabUniq`, `Clean` needs and
-`SureApart` (what a later part's `PremG` reads). -/
-def DoneGS (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S},
-    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLC env sup nm (CGoalL.done : CGoalL S) region g0 = some (nex, g2) →
-    RunOKGD (Map := Map) lib N P f (CGoal.done : CGoal S) g0 g2 nex ∧ Raw.LabUniq nex.laz ∧
+/-- **The class under `%done`** (`pk` false), or **under `%pick` as a test**
+(`pk` true; the goals of `SixGoal`): from a state as a compile has it, a run
+meets `RunOKGD`, and its result `LabUniq`, `Clean` needs and `SureApart`
+(what a later part's `PremG` reads, and what a `%6` reads of its test). -/
+def DoneGS (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) (pk : Bool) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S} (goal : CGoal S),
+    SixGoal pk g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLC env sup nm goal.toL region g0 = some (nex, g2) →
+    RunOKGD (Map := Map) lib N P f goal g0 g2 nex ∧ Raw.LabUniq nex.laz ∧
       Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧ SureApart nex.laz
 
 end Done
@@ -185,16 +186,20 @@ end Done
 at the goal into `[don re]`. -/
 theorem cm2_done_of_next {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGCS (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm := by
-  intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
+    (H : NextGCS (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false := by
+  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  obtain rfl := hg.done
+  simp only [CGoal.toL] at hr
   rw [runLC_done_next env sup hs region g0] at hr
   obtain ⟨Q, R, gu, nr, Res, FS⟩ := H (cm2_premDon b0 d0 hu hcl hcb) hr
   exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa⟩
 
 /-- **`[1 k]` under `%done`** (the old tower's `UOKC`). -/
 theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k : Noun) :
-    DoneGS S Map lib N env P (quote k) (Nomm.n1 k) := by
-  intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
+    DoneGS S Map lib N env P (quote k) (Nomm.n1 k) false := by
+  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  obtain rfl := hg.done
+  simp only [CGoal.toL] at hr
   have M1 : MinkEq lib P (quote k) (Nomm.n1 k) := genFrag_minkEq (GenFrag.n1 k) lib P
   have U := uokc_of_uok (S := S) (Map := Map) lib env
     (uok_x lib (FragX.frag (S := S) (nm := Nomm.n1 k) fun _ => trivial)) M1
@@ -214,12 +219,13 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
 /-- **`[7 p q]` under `%done`**: `q` under `%done`, `p` in `NextGCS` at
 `q`'s result. -/
 theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm}
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Hq : ∀ P, DoneGS S Map lib N env P fc q) :
-    ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) := by
-  intro P sup region g0 g2 nex b0 d0 hu hcl hcb hr
+    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Hq : ∀ P, DoneGS S Map lib N env P fc q false) :
+    ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) false := by
+  intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  obtain rfl := hg.done
   rw [runLC_n7] at hr
   obtain ⟨nx, g1, h1, h2⟩ := bind_some hr
-  obtain ⟨Rq, lu, cl, ecl, sa⟩ := Hq (Img lib P fb) b0 d0 hu hcl hcb h1
+  obtain ⟨Rq, lu, cl, ecl, sa⟩ := Hq (Img lib P fb) CGoal.done rfl b0 d0 hu hcl hcb h1
   simp only [NextL.goal] at h2
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
@@ -235,7 +241,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q 
 
 /-- **Every nomm of `ConsFrag` is in the class under `%done`**, at every `P`. -/
 theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :
-    ∀ P, DoneGS S Map lib N env P f nm := by
+    ∀ P, DoneGS S Map lib N env P f nm false := by
   induction hf with
   | n0 ha => intro P; exact cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
   | n1 k => intro P; exact cm2_done_n1 lib N env P k
@@ -252,7 +258,7 @@ theorem contract_consFrag (lib : Lib) (env : CallEnv) (N : Needs) {f : Noun} {nm
     {c : Straight Map} (h : finishLUC (S := S) (Map := Map) env nm = some c) :
     c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
   have H := finishLUC_contractGD (P := fun _ => True) lib N
-    (fun hr => (doneGS_consFrag (S := S) (Map := Map) lib N env hf (fun _ => True) (by simp [gen0]) rfl
+    (fun hr => (doneGS_consFrag (S := S) (Map := Map) lib N env hf (fun _ => True) CGoal.done rfl (by simp [gen0]) rfl
       upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) h
   ⟨H.1, fun s => H.2 s trivial⟩
 

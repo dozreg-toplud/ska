@@ -170,33 +170,93 @@ theorem pairwise_apart {l1 l2 : List (Nat × Lazy S)}
 
 /-! ## The relation -/
 
-/-- **`SixDW` on the real result**: every run under `%done` returns a result
-that meets `RunOKGD` (labels possibly repeated).  (No count of entries since
-`six_doneGD` covers the big fork: a count fed only its own premise.) -/
-abbrev SixDG (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLC env sup nm (CGoalL.done : CGoalL S) region g0 = some (nex, g1) →
-    RunOKGD lib N P f (CGoal.done : CGoal S) g0 g1 nex
+/-- **The goals of the `| _` branch of `runLC`'s `%6`** at a state whose
+labels start at `bo`: `%done` (`pk` false), or `%pick z o` with jumps without
+arguments below `bo` (`pk` true, a test).  A `%6` under one of them runs its
+branches under the same goal and its test under `%pick`. -/
+def SixGoal (pk : Bool) (bo : Nat) : CGoal S → Prop
+  | CGoal.done => pk = false
+  | CGoal.pick z o => pk = true ∧ z.args = [] ∧ o.args = [] ∧ GJ bo (CGoal.pick z o : CGoal S)
+  | CGoal.next _ _ => False
 
-/-- **At most `k` entries** in the result of every run of `nm` under `%done`. -/
-abbrev DoneCount (env : CallEnv) (nm : Nomm) (k : Nat) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLC env sup nm (CGoalL.done : CGoalL S) region g0 = some (nex, g1) → (entries nex.laz).length ≤ k
+theorem SixGoal.mono {pk : Bool} {a b : Nat} {goal : CGoal S} (h : SixGoal pk a goal) (hab : a ≤ b) :
+    SixGoal pk b goal := by
+  cases goal with
+  | done => exact h
+  | pick z o => exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.mono hab⟩
+  | next _ _ => exact h.elim
 
-/-- **A clean sure need** in the result of every run of a test under `%pick`. -/
+theorem SixGoal.noMem {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) (r : Nat) :
+    ¬ GMem goal r := by
+  cases goal with
+  | done => exact fun e => e
+  | pick _ _ => exact fun e => e
+  | next _ _ => exact h.elim
+
+theorem SixGoal.notNext {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) : NotNext goal := by
+  cases goal with
+  | done => trivial
+  | pick _ _ => trivial
+  | next _ _ => exact h.elim
+
+/-- The `CGoalL` of a goal of `SixGoal`, as `runLC_six_done_apartW` takes it. -/
+theorem SixGoal.toL {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) :
+    goal.toL = CGoalL.done ∨ ∃ z o, goal.toL = CGoalL.pick z o := by
+  cases goal with
+  | done => exact Or.inl rfl
+  | pick z o => exact Or.inr ⟨z, o, rfl⟩
+  | next _ _ => exact h.elim
+
+theorem SixGoal.done {bo : Nat} {goal : CGoal S} (h : SixGoal false bo goal) : goal = CGoal.done := by
+  cases goal with
+  | done => rfl
+  | pick _ _ => exact absurd h.1 (by decide)
+  | next _ _ => exact h.elim
+
+/-- **`SixDW` on the real result**: every run under a goal of `SixGoal pk`
+(`%done`, or `%pick` for a test) returns a result that meets `RunOKGD`
+(labels possibly repeated).  (No count of entries since `six_doneGD` covers
+the big fork: a count fed only its own premise.) -/
+abbrev SixDG (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) (pk : Bool) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S),
+    SixGoal pk g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLC env sup nm goal.toL region g0 = some (nex, g1) →
+    RunOKGD lib N P f goal g0 g1 nex
+
+/-- **At most `k` entries** in the result of every run of `nm` under a goal
+of `SixGoal pk`. -/
+abbrev DoneCount (env : CallEnv) (nm : Nomm) (pk : Bool) (k : Nat) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S),
+    SixGoal pk g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLC env sup nm goal.toL region g0 = some (nex, g1) → (entries nex.laz).length ≤ k
+
+/-- **A clean sure need** in the result of every run of a test under `%pick`
+(from a state as `SixDG` has it). -/
 abbrev PickClean (env : CallEnv) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (z o : Jmp),
-    runLC env sup nm (CGoalL.pick z o) region g0 = some (nex, g1) → Clean (nex.laz : Lazy S).sure.ned
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S),
+    SixGoal true g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLC env sup nm goal.toL region g0 = some (nex, g1) → Clean (nex.laz : Lazy S).sure.ned
 
 theorem SixD.toG {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} {k : Nat}
-    (H : SixD (S := S) (Map := Map) lib N env P f nm k) : SixDG (S := S) (Map := Map) lib N env P f nm :=
-  fun b0 d0 hu hcl hcb hr => (H b0 d0 hu hcl hcb hr).1.toGD
+    (H : SixD (S := S) (Map := Map) lib N env P f nm k) : SixDG (S := S) (Map := Map) lib N env P f nm false :=
+  fun goal hg b0 d0 hu hcl hcb hr => by
+    obtain rfl := hg.done
+    exact (H b0 d0 hu hcl hcb hr).1.toGD
 
 theorem SixD.count {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} {k : Nat}
-    (H : SixD (S := S) (Map := Map) lib N env P f nm k) : DoneCount (S := S) (Map := Map) env nm k :=
-  fun b0 d0 hu hcl hcb hr => (H b0 d0 hu hcl hcb hr).2
+    (H : SixD (S := S) (Map := Map) lib N env P f nm k) : DoneCount (S := S) (Map := Map) env nm false k :=
+  fun goal hg b0 d0 hu hcl hcb hr => by
+    obtain rfl := hg.done
+    exact (H b0 d0 hu hcl hcb hr).2
+
+/-- **A test of `PickD` meets `SixDG` at `%pick`** (`RunOKGB.toGD`). -/
+theorem PickD.toG {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} {k : Nat}
+    (H : PickD (S := S) (Map := Map) lib N env P f nm k) : SixDG (S := S) (Map := Map) lib N env P f nm true := by
+  intro sup region g0 g1 nex goal hg b0 d0 hu hcl hcb hr
+  cases goal with
+  | pick z o => exact (H z o hg.2.1 hg.2.2.1 hg.2.2.2 b0 d0 hu hcl hcb hr).1.toGD
+  | done => exact absurd (show true = false from hg) (by decide)
+  | next _ _ => exact hg.elim
 
 theorem WrapL.mem_of {y : Nat} {x l : Lazy S} (h : WrapL y x l) {e : Nat × Lazy S} (he : e ∈ entries x) :
     e ∈ (y, l) :: entries l := by
@@ -572,9 +632,10 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
 
 /-! ## A lazy block of the fork -/
 
-/-- **A lazy block of the fork, forward** (`sixBlk_fwd` with `RunOKGD`). -/
-theorem sixBlk_fwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} {x : NextL S}
-    (Rx : RunOKGD lib N P f (CGoal.done : CGoal S) gA gB x)
+/-- **A lazy block of the fork, forward** (`sixBlk_fwd` with `RunOKGD`), at
+a goal that is no `%next`: the fill, then the branch at its goal. -/
+theorem sixBlk_fwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} {gA gB : Gen Map}
+    {x : NextL S} (hg : NotNext goal) (Rx : RunOKGD lib N P f goal gA gB x)
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {n : Nat} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hF : OracleFwd lib Inv ν O n) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
@@ -585,29 +646,36 @@ theorem sixBlk_fwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA g
     (ag : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gA gB x.laz s0 s)
     {st : σ} {tm : Trace} (hI : Inv st) (htr : Forall2 (FrameRel lib (ν st)) t tm)
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {r : Tone} (hm : minkF lib gul n tm s f = some r) :
-    ReturnsC lib O cc gul Inv ν st R2 t (jmp0 o) r := by
+    GoalSemCM lib O cc gul Inv ν (fun x => (x < gA.re ∨ NMem ned x) ∧ ¬ GMem goal x) st R2 t tm (jmp0 o) goal r := by
   obtain ⟨A, hcb, hFl⟩ := hblk st
   have e0 : goJ lib O cc gul st R2 t (jmp0 o) = execBlob lib O cc gul st R2 t ⟨[], A, Termin.hop x.th⟩ [] :=
     goJ_jmp0 _ _ _ _ hcb
+  have gm : ∀ y, ¬ GMem goal y := fun y => by cases goal <;> first | exact fun e => e | exact hg.elim
   have dj : ∀ y, NMem ned y → ¬ NMem x.laz.sure.ned y := fun y hy hy' => by
-    have := hned y hy; have := ((Rx.regs y hy').resolve_left (fun e => e)).2; omega
+    have := hned y hy; have := ((Rx.regs y hy').resolve_left (gm y)).2; omega
   by_cases fi : FitsS x.laz.sure s
   · obtain ⟨R3, hh3, k3, e3⟩ := (fillSem_runK hFl hR2 x.th).1 fi
     have hn3 : HoldsN ned R3 s0 := HoldsN.agree ned (fun y hy => k3 y (Or.inl hy) (dj y hy)) hR2
-    exact returnsC_step (Needs.le_refl _) (e0.trans e3)
+    exact goalSemCM_step (Needs.le_refl _)
+      (fun y hy => k3 y (hy.1.elim (fun h => Or.inr (by have := Rx.ext.1; omega)) Or.inl)
+        (fun h => hy.1.elim (fun h' => by have := ((Rx.regs y h).resolve_left (gm y)).1; omega)
+          (fun hn => dj y hn h)))
+      (e0.trans e3) goal r
       (Rx.sem cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag
         (fun y hy => Nat.le_trans hlo (hned y hy)) R3 hh3 hn3)
   · have hb := (Rx.nec s hs fi).1 gul n tm r hm
     have e2 : r = Tone.two tm := by
       rcases hb with e | ⟨p, _, hp⟩
       · exact e
-      · exact hp.elim
+      · cases goal <;> first | exact hp.elim | exact hg.elim
     subst e2
-    exact ⟨Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi), ToneRel.two htr⟩
+    exact goalSemCM_ret goal _ (fun p e => by cases e)
+      ⟨Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi), ToneRel.two htr⟩
 
-/-- **A lazy block of the fork, backward** (`sixBlk_bwd` with `RunOKGD`). -/
-theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} {x : NextL S}
-    (Rx : RunOKGD lib N P f (CGoal.done : CGoal S) gA gB x)
+/-- **A lazy block of the fork, backward** (`sixBlk_bwd` with `RunOKGD`), at
+a goal that is no `%next`. -/
+theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} {gA gB : Gen Map}
+    {x : NextL S} (hg : NotNext goal) (Rx : RunOKGD lib N P f goal gA gB x)
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hB : OracleBwd lib Inv ν O) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
@@ -619,26 +687,32 @@ theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA g
     {st : σ} {tm : Trace} (hI : Inv st) (htr : Forall2 (FrameRel lib (ν st)) t tm)
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {res : Tone × σ}
     (hres : goJ lib O cc gul st R2 t (jmp0 o) = some res) :
-    ∃ r, Mink lib gul tm s f r ∧ ReturnsC lib O cc gul Inv ν st R2 t (jmp0 o) r := by
+    ∃ r, Mink lib gul tm s f r ∧
+      GoalSemCM lib O cc gul Inv ν (fun x => (x < gA.re ∨ NMem ned x) ∧ ¬ GMem goal x) st R2 t tm (jmp0 o) goal r := by
   obtain ⟨A, hcb, hFl⟩ := hblk st
   have e0 : goJ lib O cc gul st R2 t (jmp0 o) = execBlob lib O cc gul st R2 t ⟨[], A, Termin.hop x.th⟩ [] :=
     goJ_jmp0 _ _ _ _ hcb
+  have gm : ∀ y, ¬ GMem goal y := fun y => by cases goal <;> first | exact fun e => e | exact hg.elim
   have dj : ∀ y, NMem ned y → ¬ NMem x.laz.sure.ned y := fun y hy hy' => by
-    have := hned y hy; have := ((Rx.regs y hy').resolve_left (fun e => e)).2; omega
+    have := hned y hy; have := ((Rx.regs y hy').resolve_left (gm y)).2; omega
   by_cases fi : FitsS x.laz.sure s
   · obtain ⟨R3, hh3, k3, e3⟩ := (fillSem_runK hFl hR2 x.th).1 fi
     have hn3 : HoldsN ned R3 s0 := HoldsN.agree ned (fun y hy => k3 y (Or.inl hy) (dj y hy)) hR2
     obtain ⟨r, hr, G⟩ := Rx.semB cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag
       (fun y hy => Nat.le_trans hlo (hned y hy)) R3 hh3 hn3 res ((e0.trans e3).symm.trans hres)
-    exact ⟨r, hr, returnsC_step (Needs.le_refl _) (e0.trans e3) G⟩
+    exact ⟨r, hr, goalSemCM_step (Needs.le_refl _)
+      (fun y hy => k3 y (hy.1.elim (fun h => Or.inr (by have := Rx.ext.1; omega)) Or.inl)
+        (fun h => hy.1.elim (fun h' => by have := ((Rx.regs y h).resolve_left (gm y)).1; omega)
+          (fun hn => dj y hn h)))
+      (e0.trans e3) goal r G⟩
   · obtain ⟨r, hr, hb⟩ := (Rx.nec s hs fi).2 gul tm
     have e2 : r = Tone.two tm := by
       rcases hb with e | ⟨p, _, hp⟩
       · exact e
-      · exact hp.elim
+      · cases goal <;> first | exact hp.elim | exact hg.elim
     subst e2
-    exact ⟨_, hr, Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi),
-      ToneRel.two htr⟩
+    exact ⟨_, hr, goalSemCM_ret goal _ (fun p e => by cases e)
+      ⟨Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi), ToneRel.two htr⟩⟩
 
 /-! ## `[6 c a b]` under `%done` with any test, on the real result -/
 
@@ -653,21 +727,22 @@ past `+lazy-max`, `+lazy-shut` runs `+kern` on it behind the test and `+copy`
 adds its register (`shutEnd_of`): this asks the test's sure need clean
 (`PickClean`), unless the branches' counts keep the fork small. -/
 theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fc fa fb : Noun} {c a b : Nomm}
-    {kc : Nat} (Hc : PickD (S := S) (Map := Map) lib N env P fc c kc)
-    (Ha : SixDG (S := S) (Map := Map) lib N env P fa a) (Hb : SixDG (S := S) (Map := Map) lib N env P fb b)
-    (hcs : PickClean (S := S) (Map := Map) env c ∨ ∃ ka kb, DoneCount (S := S) (Map := Map) env a ka ∧
-      DoneCount (S := S) (Map := Map) env b kb ∧ ka + kb + 5 ≤ lazyMax) :
-    SixDG (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
-  intro sup region g0 g4 nex b0 d0 hu hcl0 hcb0 h
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup h
-  have Rb := Hb b0 d0 hu hcl0 hcb0 h1
+    {pk : Bool} (Hc : SixDG (S := S) (Map := Map) lib N env P fc c true)
+    (Ha : SixDG (S := S) (Map := Map) lib N env P fa a pk) (Hb : SixDG (S := S) (Map := Map) lib N env P fb b pk)
+    (hcs : PickClean (S := S) (Map := Map) env c ∨ ∃ ka kb, DoneCount (S := S) (Map := Map) env a pk ka ∧
+      DoneCount (S := S) (Map := Map) env b pk kb ∧ ka + kb + 5 ≤ lazyMax) :
+    SixDG (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) pk := by
+  intro sup region g0 g4 nex goal hg b0 d0 hu hcl0 hcb0 h
+  have gm : ∀ r, ¬ GMem goal r := hg.noMem
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup hg.toL h
+  have Rb := Hb goal hg b0 d0 hu hcl0 hcb0 h1
   have u1 : UpBelow g1 := Rb.grow.up hu
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
   have b01 : g0.bo ≤ g1.bo := Rb.ext.2.1
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 b01
   have cl1 : Clear g1 := hcl0.growU Rb.grow
   have cb1 : CondBelow g1 := Rb.cfr.below hcb0
-  have Ra := Ha b1 d1 u1 cl1 cb1 h2
+  have Ra := Ha goal (hg.mono b01) b1 d1 u1 cl1 cb1 h2
   have lo0 : 1 ≤ x0.th.there := Ra.lo
   have hi0 : x0.th.there < g2.bo := Ra.hi
   have lo1 : 1 ≤ x1.th.there := Rb.lo
@@ -686,10 +761,11 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
   have cbG : CondBelow (sixGenL g2 x0.th x1.th region) := fun k hk => by
     simp only [sixGenL_cond, sixGenL_re] at hk ⊢; exact cb2 k hk
-  obtain ⟨Rc, -⟩ := Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl
-    ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
+  have hgc : SixGoal true (sixGenL g2 x0.th x1.th region).bo (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) :=
+    ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩
-    (by simp only [sixGenL_bo]; omega) dG uG (cl2.growU GU) cbG h3
+  have bG : 1 ≤ (sixGenL g2 x0.th x1.th region).bo := by simp only [sixGenL_bo]; omega
+  have Rc := Hc _ hgc bG dG uG (cl2.growU GU) cbG h3
   have u3 : UpBelow g3 := Rc.grow.up uG
   have d3 : g3.drop = false := Rc.ext.2.2.1.trans dG
   have bG3 : g2.bo + 2 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
@@ -732,8 +808,8 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have h42 : ∀ k, k < g2.bo → HoonMap.get g4'.blocks k = HoonMap.get g2.blocks k := E24.2.2.2
   have h41 : ∀ k, k < g1.bo → HoonMap.get g4'.blocks k = HoonMap.get g1.blocks k := E14.2.2.2
   -- the registers of the parts
-  have raR : ∀ r, NMem x0.laz.sure.ned r → g1.re ≤ r ∧ r < g2.re := fun r hr => (Ra.regs r hr).resolve_left (fun e => e)
-  have rbR : ∀ r, NMem x1.laz.sure.ned r → g0.re ≤ r ∧ r < g1.re := fun r hr => (Rb.regs r hr).resolve_left (fun e => e)
+  have raR : ∀ r, NMem x0.laz.sure.ned r → g1.re ≤ r ∧ r < g2.re := fun r hr => (Ra.regs r hr).resolve_left (gm r)
+  have rbR : ∀ r, NMem x1.laz.sure.ned r → g0.re ≤ r ∧ r < g1.re := fun r hr => (Rb.regs r hr).resolve_left (gm r)
   -- the labels
   have lc : ∀ e ∈ entries xc.laz, g2.bo + 2 ≤ e.1 ∧ e.1 < g3.bo := fun e he => by
     have := Rc.labs e he; simp only [sixGenL_bo] at this; exact ⟨this.1, this.2.1⟩
@@ -834,7 +910,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
           (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) s0 s) →
       HoonMap.get cc.blocks g3.bo = some ⟨[], [], Termin.hop xc.th⟩ ∧
-      (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz s0 s) ∧
+      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz s0 s) ∧
       (∀ st' : σ, ∃ A, HoonMap.get cc.blocks g2.bo = some ⟨[], A, Termin.hop x0.th⟩ ∧
         FillSem lib O cc gul st' t ned g4'.re x0.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g1 g2 x0.laz s0 s) ∧
@@ -871,15 +947,14 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         have := (labW e he).2; omega
       rw [(ag st).1 g3.bo (by omega) (by omega) hn, h4o]
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_nil _ hxca]
-    · refine AgreeG.toUB (AgreeG.part (ag st') (by simp only [sixGenL_bo]; omega) (by omega) (by omega)
+    · exact AgreeG.part (ag st') (by simp only [sixGenL_bo]; omega) (by omega) (by omega)
         (fun o h0 h1 => h4k o (by omega)) (fun e he => (lc e he).2) (fun e he => inC e he)
-        (fun o h0 h1 => sC o (by simpa using h0) h1)) Rc.nodup
-        (fun e he => by simp only [sixGenL_bo]; exact (lc e he).1)
+        (fun o h0 h1 => sC o (by simpa using h0) h1)
     · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h42 o h1) (fun e he => (la e he).2) (fun e he => in0 e (w0.mem_of he)) sA
     · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h41 o h1) (fun e he => (lb e he).2) (fun e he => in1 e (w1.mem_of he)) sB
-  have RS : RunOKGD lib N P (n4 (A 6) fc fa fb) (CGoal.done : CGoal S) g0 g4'
+  have RS : RunOKGD lib N P (n4 (A 6) fc fa fb) goal g0 g4'
       ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond, jmp0 g3.bo⟩ := by
     refine ⟨E04, ?_, Rb.cfr.trans cf14, by simp only [jmp0]; omega, by simp only [jmp0]; omega,
       Or.inl ⟨⟨[], [], Termin.hop xc.th⟩, h4o, rfl, rfl⟩, fun r hr => ?_, Rc.dist, ?_, ?_, ?_, fun s hs hfs => ?_,
@@ -903,14 +978,14 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         · exact ⟨Ra.dist, fun r hr => ⟨Or.inr (by have := raR r hr; omega), by have := raR r hr; omega⟩⟩
         · refine ⟨(Ra.eregs e h).1, fun r hr => ?_⟩
           have := (Ra.eregs e h).2 r hr
-          have h1' := this.1.resolve_left (fun e => e)
+          have h1' := this.1.resolve_left (gm r)
           exact ⟨Or.inr (by omega), by omega⟩
       · rcases c1 e h with ⟨_, hb⟩ | rfl | h
         · rw [hb]; exact ⟨trivial, fun r hr => by simp [Sure.bunt, NMem] at hr⟩
         · exact ⟨Rb.dist, fun r hr => ⟨Or.inr (by have := rbR r hr; omega), by have := rbR r hr; omega⟩⟩
         · refine ⟨(Rb.eregs e h).1, fun r hr => ?_⟩
           have := (Rb.eregs e h).2 r hr
-          have h1' := this.1.resolve_left (fun e => e)
+          have h1' := this.1.resolve_left (gm r)
           exact ⟨Or.inr (by omega), by omega⟩
     · -- labs
       intro e he
@@ -933,7 +1008,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     · -- labDisj
       unfold LabDisj
       rw [en]
-      refine pairwise_apart (labDisj_of_nodup Rc.nodup)
+      refine pairwise_apart Rc.labDisj
         (pairwise_apart (w0.pairwise Ra.labDisj (fun e he => by have := la e he; omega))
           (w1.pairwise Rb.labDisj (fun e he => by have := lb e he; omega))
           (fun e he e' he' => by rcases hd0 e he with h | h <;> rcases hd1 e' he' with h' | h' <;> omega))
@@ -978,7 +1053,9 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         · rw [cf14.get_lt ((Rb.eregs e h).2 r hr).2]; exact Rb.econd e h r hr
     · -- forward
       intro cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-      obtain ⟨hc3, agC, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
+      obtain ⟨hc3, -, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz
+          s0 s := fun st' t' => (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.1 st'
       have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned g1 g2 x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.2.2.1 st'
       have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned g0 g1 x1.laz s0 s := fun st' t' =>
@@ -994,28 +1071,35 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         hI htr hs hb agC (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn
       have e0 : goJ lib O cc gul st regs t (jmp0 g3.bo) = goJ lib O cc gul st regs t xc.th := by
         rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
-      show ReturnsC lib O cc gul Inv ν st regs t (jmp0 g3.bo) r
+      have kW : ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) →
+          (x < (sixGenL g2 x0.th x1.th region).re ∨ NMem ned x) ∧ ¬ GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) x :=
+        fun x hx => ⟨hx.1.imp (fun h => by simp only [sixGenL_re]; omega) id, fun e => e⟩
       rcases hcase with ⟨hnz, hrr⟩ | ⟨rfl, ha⟩ | ⟨rfl, hb'⟩ | ⟨p, rfl, h0, h1, rfl⟩
       · rw [hrr]
         cases rb with
           | zero q => exact absurd rfl (hnz q)
-          | one q => exact returnsC_step (Needs.le_refl _) e0 Gc
-          | two q => exact returnsC_step (Needs.le_refl _) e0 Gc
+          | one q => exact goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 Gc)
+          | two q => exact goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 Gc)
       · obtain ⟨G0, -, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
-        exact returnsC_step hν (e0.trans e2) (sixBlk_fwdG Ra hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf2
-          (by omega) hned hs yesB agA hI' (frames_mono hν htr)
-          (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ha)
+        exact goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r
+          (goalSemCM_monoK (fun x hx => ⟨hx.1.imp (fun h => by omega) id, hx.2⟩) goal r
+            (sixBlk_fwdG hg.notNext Ra hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf2
+              (by omega) hned hs yesB agA hI' (frames_mono hν htr)
+              (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ha))
       · obtain ⟨-, G1, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
-        exact returnsC_step hν (e0.trans e2) (sixBlk_fwdG Rb hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf1
-          (by omega) hned hs nuhB agB hI' (frames_mono hν htr)
-          (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) hb')
+        exact goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r
+          (sixBlk_fwdG hg.notNext Rb hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf1
+            (by omega) hned hs nuhB agB hI' (frames_mono hν htr)
+            (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) hb')
       · obtain ⟨-, -, G2⟩ := Gc
-        exact returnsC_step (Needs.le_refl _) e0 (G2 h0 h1)
+        exact goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 (G2 h0 h1))
     · -- backward
       intro cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-      obtain ⟨hc3, agC, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
+      obtain ⟨hc3, -, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz
+          s0 s := fun st' t' => (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.1 st'
       have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned g1 g2 x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.2.2.1 st'
       have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned g0 g1 x1.laz s0 s := fun st' t' =>
@@ -1032,27 +1116,35 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn res
         (e0.symm.trans hres)
       have MB := mink_sixC_bwd (fc := fa) (fd := fb) hmb
-      show ∃ r, Mink lib gul tm s (n4 (A 6) fc fa fb) r ∧ ReturnsC lib O cc gul Inv ν st regs t (jmp0 g3.bo) r
+      have kW : ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) →
+          (x < (sixGenL g2 x0.th x1.th region).re ∨ NMem ned x) ∧ ¬ GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) x :=
+        fun x hx => ⟨hx.1.imp (fun h => by simp only [sixGenL_re]; omega) id, fun e => e⟩
       cases rb with
       | zero p =>
         by_cases h0 : p = A 0
         · subst h0
           obtain ⟨G0, -, -⟩ := Gc
           obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
-          obtain ⟨r, hr, G⟩ := sixBlk_bwdG Ra hN hS hB hcf2 (by omega) hned hs yesB agA hI' (frames_mono hν htr)
-            (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ((e0.trans e2).symm.trans hres)
-          exact ⟨r, MB.2.1 r rfl hr, returnsC_step hν (e0.trans e2) G⟩
+          obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Ra hN hS hB hcf2 (by omega) hned hs yesB agA hI'
+            (frames_mono hν htr) (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn)
+            ((e0.trans e2).symm.trans hres)
+          exact ⟨r, MB.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r
+            (goalSemCM_monoK (fun x hx => ⟨hx.1.imp (fun h => by omega) id, hx.2⟩) goal r G)⟩
         · by_cases h1 : p = A 1
           · subst h1
             obtain ⟨-, G1, -⟩ := Gc
             obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
-            obtain ⟨r, hr, G⟩ := sixBlk_bwdG Rb hN hS hB hcf1 (by omega) hned hs nuhB agB hI' (frames_mono hν htr)
-              (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ((e0.trans e2).symm.trans hres)
-            exact ⟨r, MB.2.2.1 r rfl hr, returnsC_step hν (e0.trans e2) G⟩
+            obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Rb hN hS hB hcf1 (by omega) hned hs nuhB agB hI'
+              (frames_mono hν htr) (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn)
+              ((e0.trans e2).symm.trans hres)
+            exact ⟨r, MB.2.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r G⟩
           · obtain ⟨-, -, G2⟩ := Gc
-            exact ⟨_, MB.2.2.2 p rfl h0 h1, returnsC_step (Needs.le_refl _) e0 (G2 h0 h1)⟩
-      | one q => exact ⟨_, MB.1 (fun _ e => by cases e), returnsC_step (Needs.le_refl _) e0 Gc⟩
-      | two q => exact ⟨_, MB.1 (fun _ e => by cases e), returnsC_step (Needs.le_refl _) e0 Gc⟩
+            exact ⟨_, MB.2.2.2 p rfl h0 h1,
+              goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 (G2 h0 h1))⟩
+      | one q => exact ⟨_, MB.1 (fun _ e => by cases e),
+          goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 Gc)⟩
+      | two q => exact ⟨_, MB.1 (fun _ e => by cases e),
+          goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 Gc)⟩
   -- the end: the fork small (`+copy` of the test with it) or past `+lazy-max`
   cases hbg : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])
   · have e := (sixTail_small hrest hbg).symm.trans hcpV
@@ -1062,10 +1154,10 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   · -- `+lazy-shut` runs `+kern` on the fork behind the test, `+copy` adds its register
     have hcl : Clean xc.laz.sure.ned := by
       rcases hcs with hcs | ⟨ka, kb, ca, cb, hk⟩
-      · exact hcs _ _ h3
+      · exact hcs _ hgc bG dG uG (cl2.growU GU) cbG h3
       · exfalso
-        have sa := ca b1 d1 u1 cl1 cb1 h2
-        have sb := cb b0 d0 hu hcl0 hcb0 h1
+        have sa := ca goal (hg.mono b01) b1 d1 u1 cl1 cb1 h2
+        have sb := cb goal hg b0 d0 hu hcl0 hcb0 h1
         have e0l : (entries l0).length ≤ ka + 1 := by
           rcases hl01 with ⟨rfl, -⟩ | ⟨rfl, -⟩
           · omega
@@ -1136,7 +1228,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       obtain ⟨l0', l1', B, th, hB⟩ := RS.labs e (Wl e he)
       exact ⟨l0', by rw [E.bo]; omega, B, th, by rw [E.blk e.1 l1' (nL e he)]; exact hB⟩
     · -- labDisj
-      unfold LabDisj; rw [E.ent]; exact labDisj_of_nodup Rc.nodup
+      unfold LabDisj; rw [E.ent]; exact Rc.labDisj
     · -- econd
       rw [E.cond r (by have := ((RS.eregs e (Wl e he)).2 r hr).2; omega)]
       exact RS.econd e (Wl e he) r hr
@@ -1163,18 +1255,18 @@ a `%6` with a calling test and the branches `[0 2]` meets `SixDG` (its
 result's labels repeat). -/
 theorem sixDG_callTest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) :
     SixDG (S := S) (Map := Map) lib N env P (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2))
-      (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2)) :=
+      (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2)) false :=
   have H : SixD (S := S) (Map := Map) lib N env P (slot 2) (Nomm.n0 2) 0 :=
     sixD_of_callTreeA lib env (CallTreeA.n0 2) (NoEntF.pure rfl rfl) P
-  six_doneGD lib env (sixTest_pickD lib env P sixTest_ind) (SixD.toG H) (SixD.toG H)
+  six_doneGD lib env (PickD.toG (sixTest_pickD lib env P sixTest_ind)) (SixD.toG H) (SixD.toG H)
     (Or.inr ⟨0, 0, SixD.count H, SixD.count H, by decide⟩)
 
 /-- **The contract from `SixDG`** (through `finishLUC_contractGD`). -/
 theorem finishLUC_contractSixDG (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : SixDG (S := S) (Map := Map) lib N env P f nm) {c : Straight Map}
+    (H : SixDG (S := S) (Map := Map) lib N env P f nm false) {c : Straight Map}
     (hc : finishLUC (S := S) env nm = some c) :
     c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
-  finishLUC_contractGD lib N (fun hr => H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
+  finishLUC_contractGD lib N (fun hr => H CGoal.done rfl (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
 
 
 /-- **The contract of the example's `q` alone**, `[6 [2 [0 3] [0 2]] [0 2] [0 2]]`,
