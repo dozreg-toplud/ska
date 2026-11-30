@@ -496,21 +496,6 @@ theorem poleRegs_callOp_some (b : Bell) (key : Option Noun) (s : Nat) (v : List 
     Comp.poleRegs (callOp b key (some s) v pro) = [s, pro] ∧ Opt.poleRegs (callOp b key (some s) v pro) = [s, pro] := by
   rcases key with _ | (a | ⟨h, t⟩) <;> exact ⟨rfl, rfl⟩
 
-/-- A cell key's `%csm` reads the first register of the callee's need: `v` is not empty there
-(`b-ned` is `this`, `memoNeed`). -/
-def CellKeyArgs (key : Option Noun) (v : List Nat) : Prop := ∀ h t, key = some (Noun.cell h t) → v ≠ []
-
-theorem cellKeyArgs_of {key : Option Noun} {need : Option NeedOrd} {bNed : NeedOrd} {g g' : Comp.Gen Map}
-    {subNed : Need} (hm : memoNeed key need = some bNed) (h : needOrdAllocRegs bNed g = some (subNed, g')) :
-    CellKeyArgs key (flattenNeed subNed) := by
-  rintro kh kt rfl
-  simp only [memoNeed, Option.some.injEq] at hm
-  subst hm
-  simp only [needOrdAllocRegs, bind_apply, re_apply, pure_apply, Option.bind_some, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨rfl, -⟩ := h
-  simp [flattenNeed]
-
 /-- Without `pes`, `callOp` holds its product and the callee's need's registers. -/
 theorem poleRegs_callOp_none {b : Bell} {key : Option Noun} {v : List Nat} {pro : Nat} (hv : CellKeyArgs key v) :
     ∀ x ∈ Comp.poleRegs (callOp b key Option.none v pro), x = pro ∨ x ∈ v := by

@@ -1495,9 +1495,13 @@ THE HYPOTHESES (record, field, owner, one line each):
   **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
   leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
   `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
-  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
-  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
-  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
+  `callDMR` / `callLR`, and since K5 the plain `callDM` / `callL` / `callLS`, have the memo-key case
+  (checked, `Ska/CompMemoCheck.lean`): `ring.eraseU` / `eraseF` (`RingEraseU` / `RingEraseF`) are no
+  longer refuted at memo-keyed nomms (all 10 memo roots pass; in general still to prove).  Since K6
+  the pill link of the memo-key branch of `+run` is proved (`comp_run_n2_directNTTG` /
+  `comp_run_n2_directXTTG` at any key, `Compiler/CompRunDirectRing{,N,M}.lean`); open: `DirOk`
+  widens in place (the contract classes), then `GateRest8All` / `UnaryOutH` return to hint-free /
+  hinted keys.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
