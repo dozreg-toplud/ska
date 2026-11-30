@@ -1453,14 +1453,15 @@ section 10a (`gap16`).
   `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
   the model's cache is kept or has `nary mono inl sure` emptied).
   The equation is no longer only a choice: `pokeOther_fast` (`Compiler/PokeLinkFast.lean`) proves
-  the `%fast` case of `PokeOther13` from it, `PGood9` and P's open `FastGates` (the pill's
-  `+dif-ju` answers a jug of sets on the rolled core, `+cole-match` a crash, `~` or `[~ ring]`),
+  the `%fast` case of `PokeOther13` from it, `PGood9`, `RegCore` at the reached states (P, open as a
+  field of the chain) and P's open `CmShape` (`+cole-match` a crash, `~` or `[~ ring]`),
   and `pokeOther13_of_fast` (`Glue/PokeOtherFast.lean`) gives `PokeOther13` from its `%dire`
   and `%jets` cases alone (`PokeDireJets`, P, open); `pokeModel_of_fast` gives the leaf
-  `PokeLeaves17.model` from its `%full` part (K), `PGood9` at the reached cores, `FastGates` and
-  `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
-  (`difJu_run`, `Compiler/PokeLinkDifJu.lean`, `+int:by` as `JIR` of `join-info`), so
-  `FastGates` asks, without `reset`, only that the rolled `core` and `old` are jugs of sets.  The model's mold was wrong at the sock `%void` (kept by the pill,
+  `PokeLeaves17.model` from its `%full` part (K), `PGood9` and `RegCore` at the reached cores,
+  `CmShape` and `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
+  (`difJu_run`, `Compiler/PokeLinkDifJu.lean`, `+int:by` as `JIR` of `join-info`); since P4 the
+  pill's `+register-template` keeps `RegCore` (`registerTemplateP_core`, `fastRegO_regCore`,
+  `Compiler/PokeLinkRegTem.lean`), so `FastGates` is gone.  The model's mold was wrong at the sock `%void` (kept by the pill,
   `tools/hoon/fastvoid.hoon`); `FastListN` is now `ListOf FastItemN` with `SockN`.
 
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
@@ -1480,7 +1481,8 @@ THE HYPOTHESES (record, field, owner, one line each):
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P);
-  `PokeOther13` by `pokeModel_of_fast` from `FastGates` and `PokeDireJets` (P)).
+  `PokeOther13` by `pokeModel_of_fast` from `RegCore` at reached states, `CmShape` and
+  `PokeDireJets` (P)).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
 
