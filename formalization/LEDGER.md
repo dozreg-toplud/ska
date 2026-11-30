@@ -1497,7 +1497,10 @@ THE HYPOTHESES (record, field, owner, one line each):
 
 `ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
-`hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H).
+`hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
+2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
+`Frag0B`, `Frag0` at a cons or `[0 a]` root, now a member of `FM15` with raw contract
+`rawMonoH_frag0B`, no premise).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
