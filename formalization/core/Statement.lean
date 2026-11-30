@@ -30,21 +30,21 @@ def SlamAt (inner_axis arm_axis : Nat) (core sam out : Noun) : Prop :=
     Nock core (T3 9 (A arm_axis) (T2 0 (A inner_axis))) gate ∧
     Slam gate sam out
 
-def steel : Nat := 0x6c65657473   -- %steel
-def full : Nat := 0x6c6c7566      -- %full
-def jets : Nat := 0x7374656a      -- %jets
+def steel : Nat := 0x6c65657473     -- %steel
+def full : Nat := 0x6c6c7566        -- %full
+def jets : Nat := 0x7374656a        -- %jets
 
-def axPoke  : Nat := 23            -- poke            [9 23 0 1]
-def axInner : Nat := 7            -- ..^poke          [0 7]
-def axEval  : Nat := 3             -- ..eval-top
-def axTop   : Nat := 22             -- eval-top       [9 22 0 3]
-def axMook  : Nat := 191           -- eval-mook       [9 191 0 3]
-def axQua   : Nat := 2097151       -- %qua, ..mock
-def axMock  : Nat := 1406          -- mock            [9 1.406 0 2.097.151]
-def axTwo   : Nat := 8388607       -- %two, ..cue
-def axCue   : Nat := 48814         -- cue             [9 48.814 0 8.388.607]
+def axPoke  : Nat := 23             -- poke             [9 23 0 1]
+def axInner : Nat := 7              -- ..^poke          [0 7]
+def axEval  : Nat := 3              -- ..eval-top
+def axTop   : Nat := 22             -- eval-top         [9 22 0 3]
+def axMook  : Nat := 191            -- eval-mook        [9 191 0 3]
+def axQua   : Nat := 2097151        -- %qua, ..mock
+def axMock  : Nat := 1406           -- mock             [9 1.406 0 2.097.151]
+def axTwo   : Nat := 8388607        -- %two, ..cue
+def axCue   : Nat := 48814          -- cue              [9 48.814 0 8.388.607]
 
-def folLife : Noun := (T3 2 (T2 0 (A 3)) (T2 0 (A 2)))  -- [2 [0 3] [0 2]]
+def folLife : Noun := (T3 2 (T2 0 (A 3)) (T2 0 (A 2)))  -- [2 [0 3] 0 2]
 
 /-! ## Pill, arms of the core -/
 

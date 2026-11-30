@@ -108,11 +108,11 @@ theorem mem_gate_done_RS (cape : Cape) (DATA FOL : Noun) (keep : Bool)
       getF mugF (C (C cape.toNoun DATA) FOL) ML = some (C (A 0) (C prev.toNoun REST)) →
       nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (A 0x656e6f64) (loob keep) ML (A 0) CACHE)
           (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
-        = (if (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
+        = (if (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
               = (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun then
             (finishLFCS (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
               (fun n => bakeNeed n (Sock.mk cape DATA))).map Straight.toNoun
-          else nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+          else nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
             (memFCR keep WAS sur.toNoun
               (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
               (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
@@ -121,7 +121,7 @@ theorem mem_gate_done_RS (cape : Cape) (DATA FOL : Noun) (keep : Bool)
               (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody).bind
           fun ST => (putF mugF (C (C cape.toNoun DATA) FOL) ST ML).map fun ML' =>
             C (memChgO (memMovedN keep WAS sur.toNoun)
-                (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun prev.toNoun)
+                (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun prev.toNoun)
               (C ML' (cacheN C1 C2 C3 C4 SURE'))) := by
   have hto := mem_to_finish_R cape DATA FOL keep ML (A 0) CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm CA1 hinl
     nex g1.g x1 hrunN C1 C2 C3 C4 SURE hx1 ord hsc hargs nedF g2 hnoar sur hsur WAS SURE' hwas hw hput
@@ -143,12 +143,12 @@ theorem mem_gate_done_RS (cape : Cape) (DATA FOL : Noun) (keep : Bool)
     try unfold memFCR memFCB at hf
     rw [hf, Option.bind_map]
     rfl
-  · have hmsg := msg_gate_K (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape
-    unfold msgS at hmsg
+  · have hmsg := kept_gate_K (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape
+    unfold keptS at hmsg
     rw [hto]
     unfold memFCR memFCB
-    rw [mem_prod_oldM (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg)]
-    by_cases hnp : (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
+    rw [← memS0X_done, mem_prod_old (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg), memS0X_done]
+    by_cases hnp : (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
         = (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
     · rw [if_pos hnp, if_pos hnp]
       try unfold memFCR memFCB at hf
@@ -193,15 +193,15 @@ theorem mem_done_stepS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : 
         TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s)
     (hcs : ∀ (prev : NeedOrd) (SURE' : Noun), st.ml (C (C cape.toNoun DATA) FOL) = some prev →
-      msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
-      ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+      msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+      ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
             (memFCR keep (wasN (st.sure (C (C cape.toNoun DATA) FOL))) sur.toNoun
               (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
               (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
               nex.th.there (genNoun g2 x1) nm.toNoun
               (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)) (C (C cape.toNoun DATA) FOL) ML
               (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody
-        = some (C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)) :
+        = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)) :
     ∃ ML' CA', nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (A 0x656e6f64) (loob keep) ML (A 0) CACHE)
         (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
         = some (C (loob (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none)
@@ -267,33 +267,33 @@ theorem mem_done_stepS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : 
     obtain ⟨t, ht⟩ := hR.1.2.2 B prev hm
     have hprev : getF mugF B ML = some (C (A 0) (C prev.toNoun t)) := getF_some hml ht
     have hg2 := hg.2 prev t hprev
-    have hmsg : (cfgRealS r snd order kids).msg B nn prev = msgOrd nn prev cape := by simp [cfgRealS, hinfo]
-    by_cases hnp : msgOrd nn prev cape = nn
+    have hmsg : (cfgRealS r snd order kids).msg B nn prev = msgOrdKept nn prev cape := by simp [cfgRealS, hinfo]
+    by_cases hnp : msgOrdKept nn prev cape = nn
     · rw [if_pos (by rw [hnp]), hs] at hg2
       obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B s.toNoun hml
-      have hp' : putF mugF B (C (msgOrd nn prev cape).toNoun (C (A s.nargs) (HoonMap.toNoun Blob.toNoun s.blocks))) ML
+      have hp' : putF mugF B (C (msgOrdKept nn prev cape).toNoun (C (A s.nargs) (HoonMap.toNoun Blob.toNoun s.blocks))) ML
           = some ML' := by rw [hnp, ← hsn]; exact hp
       refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩
       · rw [hg2]
         simp only [Option.map_some, Option.bind_some, hp, memChgO_loob]
         simp [member, hnone0, hcomp, hm, hmsg]
       · have e1 : (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) B Mode.done keep st).2.ml
-            = upd st.ml B (some (msgOrd nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg]
+            = upd st.ml B (some (msgOrdKept nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg]
         have e2 : (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) B Mode.done keep st).2.sure
             = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by simp [member, hnone0, hcomp, hm]
         rw [e1, e2]
         exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩
-    · have hne : (msgOrd nn prev cape).toNoun ≠ nn.toNoun := fun h => hnp (needOrd_toNoun_inj h)
+    · have hne : (msgOrdKept nn prev cape).toNoun ≠ nn.toNoun := fun h => hnp (needOrd_toNoun_inj h)
       rw [if_neg hne] at hg2
       obtain ⟨t', ⟨s', hs'⟩, ht'⟩ := hcs prev SURE' hm hnp
       rw [ht'] at hg2
-      obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrd nn prev cape).toNoun t') hml
+      obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrdKept nn prev cape).toNoun t') hml
       refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩
       · rw [hg2]
         simp only [Option.bind_some, hp, Option.map_some, memChgO_loob]
         simp [member, hnone0, hcomp, hm, hmsg]
       · have e1 : (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) B Mode.done keep st).2.ml
-            = upd st.ml B (some (msgOrd nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg]
+            = upd st.ml B (some (msgOrdKept nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg]
         have e2 : (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) B Mode.done keep st).2.sure
             = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by simp [member, hnone0, hcomp, hm]
         rw [e1, e2]
@@ -325,15 +325,15 @@ def MemDoneCallS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List N
       (∃ s, finishLFCS (S := CSet) (Map := TreapMap mugF) (envDoneS r snd order kids st) snd TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
       ∀ (x1 : GenRest) (C1 C2 C3 C4 SURE' : Noun) (prev : NeedOrd), st.ml b = some prev →
-        msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
-        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+        msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
               (memFCR keep (wasN (st.sure b)) sur.toNoun
                 (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
                 (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
                 nex.th.there (genNoun g2 x1) nm.toNoun
                 (memDCtx SCC (C CODE LSR) JH ML (A 0) b) b ML
                 (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody
-          = some (C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
+          = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
 
 theorem memGate_done_realS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
     (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest)

@@ -146,7 +146,7 @@ def oiHint : Noun :=
 
 /-- The fixed point loop of `+inter2-collapse`. -/
 def icTrap : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xaebdf) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2))) (C (A 0) (A 3)))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x15d7bf) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2))) (C (A 0) (A 3)))))))))))
 
 /-- The gate body of `+inter2-collapse`. -/
 def icBody : Noun :=

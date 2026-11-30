@@ -25,10 +25,10 @@ def lbrBunt : Noun :=
   (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))
 
 def lbrLb1 : Noun :=
-  (C (A 7) (C (C (A 9) (C (A 0x575ee) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+  (C (A 7) (C (C (A 9) (C (A 0xaebde) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 def lbrLb2 : Noun :=
-  (C (A 7) (C (C (A 9) (C (A 0x575ee) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+  (C (A 7) (C (C (A 9) (C (A 0xaebde) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 def lbrBF2 : Noun :=
   (C (C (C (A 1) (A 0)) lbrLb2) (C (A 0) (A 62)))
