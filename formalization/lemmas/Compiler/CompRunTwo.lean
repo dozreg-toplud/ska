@@ -244,6 +244,7 @@ pill).  `cr2Ind` pushes the `next` of `+simple-next` and goes on with
 `|^` core with `nomm` and `goal` edited), `cr2T2`: `+past` (door arm `7166`),
 `cr2T3`: the run of `p` and `+copy` (door arm `220590`). -/
 
+-- BEGIN gen runtwo:k2
 def cr2T3 : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5) (C (A 10) (C (C (A 118) (C (C (A 1) (A 0x7478656e)) (C (C (A 8) (C (C (A 9) (C (A 94) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 62)))))) (C (A 0) (A 2)))))))) (C (A 0) (A 11))))) (C (A 10) (C (C (A 58) (C (A 0) (A 0x7fea))) (C (A 0) (A 255)))))))))) (C (A 7) (C (C (A 10) (C (C (A 0x3ffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 0x55dae) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 58)))) (C (A 0) (A 2))))))))))))))))
 
@@ -263,6 +264,7 @@ def cr2Dir : Noun := (slot? 68709908471 comp.door).getD (A 0)
 
 def cr2Head : Noun :=
   C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 471)))) (C cr2Ind cr2Dir))
+-- END gen runtwo:k2
 
 theorem cr2_eq : crK2 = cr2Head := by kernel_rfl
 

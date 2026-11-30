@@ -112,7 +112,7 @@ theorem sco_roll {CTX : Noun} (hL : slot? 65535 CTX = some layer2) (h15 : slot? 
     (g := fun acc S => nock (C smGBat (C (C S acc) (C SUB (scoM0 B CA SC CTX)))) smGBat) Ss
     (fun a S r hm hr => sco_gstep hL hB SUB (A 0) sccBat (C B (C CA SC)) E1 S a (hS S hm) r hr) SC r h
   have hr := hg.trans hf
-  have hana : slot? 2815 ana = some tjArm := by kernel_rfl
+  have hana : slot? armtab.«s8/tarjan».cax ana = some tjArm := by kernel_rfl
   simp only [scoM0] at hr
   have hcons : nock (C SUB (C (A 0) (C sccBat (C (C B (C CA SC)) CTX)))) (C smB1 (C (A 0) (A 123)))
       = some (C E1 SC) := sco_autocons ⟨_, _, smB1_eq⟩ hb1 (by simp [nock_exec])

@@ -52,7 +52,7 @@ def thoBunt : Noun :=
 
 def thoArm : Noun := C (A 8) (C (C (A 1) thoBunt) (C (C (A 1) thoBat) (C (A 0) (A 1))))
 
-theorem tho_at : slot? 178934 compK = some thoArm := by kernel_rfl
+theorem tho_at : slot? armtab.«s6/this-only».cax compK = some thoArm := by kernel_rfl
 
 theorem tho_arm (d : Noun) : nock d thoArm = some (C thoBat (C thoBunt d)) := by
   unfold thoArm; simp only [nock_exec]

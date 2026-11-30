@@ -41,6 +41,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen member:member
 /-- The branch of the shape passes (`?.  done`), not run on the final pass. -/
 def memShape : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 0xabee) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0x656e6f64) (A 0))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7473756d)) (C (A 0) (A 1018)))) (C (C (A 8) (C (C (A 9) (C (A 0x15d7a) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2eeeb) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2))))))))))) (C (A 8) (C (C (A 9) (C (A 1398) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))))) (C (C (C (A 0) (A 2)) (C (C (A 1) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x2bae) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 8176)))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 14)))))))))))))
@@ -148,14 +149,16 @@ def memBunt : Noun :=
 /-- Its `%fast` hint. -/
 def memHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6e662d6363732d656c69706d6f63) (C (C (A 0) (A 0xfffff)) (A 0))))) (C (A 0) (A 1))))
+-- END gen member:member
 
 
 /-- The arm `member` in `+compile-scc-in`. -/
 def memArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) memBunt) (C (C (A 1) memBody) (C (A 0) (A 1))))) memHint)
 
 /-- `member` in `K`, inside the arm `+compile-scc-in` (arm `2732`). -/
-theorem mem_at : slot? 358182910 compK = some memArm := by kernel_rfl
+theorem mem_at : slot? 225278 armtab.«s6/compile-scc-in».arm = some memArm := by kernel_rfl
 
+-- BEGIN gen member:inlined
 /-- The sample bunt of `+inlined`. -/
 def inlBunt : Noun :=
   (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (A 0))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))
@@ -163,14 +166,15 @@ def inlBunt : Noun :=
 /-- Its `%fast` hint. -/
 def inlHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x64656e696c6e69) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))
+-- END gen member:inlined
 
 
 /-- The arm `+inlined` of `K` (arm `0x5dde`), not linked. -/
-noncomputable def inlArm : Noun := (slot? 0x5dde compK).getD (A 0)
+noncomputable def inlArm : Noun := (slot? armtab.«s6/inlined».cax compK).getD (A 0)
 /-- Its gate body. -/
 noncomputable def inlBody : Noun := (slot? 109 inlArm).getD (A 0)
 
-theorem inl_at : slot? 0x5dde compK
+theorem inl_at : slot? armtab.«s6/inlined».cax compK
     = some (C (A 7) (C (C (A 8) (C (C (A 1) inlBunt) (C (C (A 1) inlBody) (C (A 0) (A 1))))) inlHint)) := by
   kernel_rfl
 

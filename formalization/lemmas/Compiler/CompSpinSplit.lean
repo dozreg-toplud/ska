@@ -38,7 +38,7 @@ def ssBat : Noun :=
 def ssArm : Noun :=
   (C (A 8) (C (C (C (A 7) (C (C (A 7) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) (C (C (A 1) (C (A 0) (A 0))) (C (A 0) (A 13)))) (C (A 0) (A 1))))))) (C (C (A 1) ssBat) (C (A 0) (A 1)))))
 
-theorem compK_ss : slot? 372 compK = some ssArm := by kernel_rfl
+theorem compK_ss : slot? armtab.«s6/spin-split».cax compK = some ssArm := by kernel_rfl
 
 /-- The gate the arm builds on `K`, computed by the kernel. -/
 noncomputable def ssGate : Noun := (evalFuel 2000 compK ssArm).getD (A 0)

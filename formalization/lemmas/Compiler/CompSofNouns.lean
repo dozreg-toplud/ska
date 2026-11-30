@@ -33,7 +33,7 @@ def sfBat : Noun :=
 def sfArm : Noun :=
   (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0) (A 0))))) (C (C (A 1) sfBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x7261662d646e756f73) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))))
 
-theorem compK_sf : slot? 5467 compK = some sfArm := by kernel_rfl
+theorem compK_sf : slot? armtab.«s6/sound-far».cax compK = some sfArm := by kernel_rfl
 
 /-- The gate battery of `+need-soft` (arm `5466` of `K`) (134 cells). -/
 def nsBat : Noun :=
@@ -43,7 +43,7 @@ def nsBat : Noun :=
 def nsArm : Noun :=
   (C (A 8) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 1) (A 0))))) (C (C (A 1) nsBat) (C (A 0) (A 1)))))
 
-theorem compK_ns : slot? 5466 compK = some nsArm := by kernel_rfl
+theorem compK_ns : slot? armtab.«s6/need-soft».cax compK = some nsArm := by kernel_rfl
 
 /-- The gate battery of `+need-ord-edit` (arm `5596` of `K`) (155 cells). -/
 def noeBat : Noun :=
@@ -53,7 +53,7 @@ def noeBat : Noun :=
 def noeArm : Noun :=
   (C (A 8) (C (C (A 1) (C (A 0) (C (A 0x656e6f6e) (A 0)))) (C (C (A 1) noeBat) (C (A 0) (A 1)))))
 
-theorem compK_noe : slot? 5596 compK = some noeArm := by kernel_rfl
+theorem compK_noe : slot? armtab.«s6/need-ord-edit».cax compK = some noeArm := by kernel_rfl
 
 /-- The gate battery of `+cell-sure` (arm `48047` of `K`) (40 cells). -/
 def csBat : Noun :=
@@ -63,7 +63,7 @@ def csBat : Noun :=
 def csArm : Noun :=
   (C (A 8) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (C (A 1) (A 0)))) (C (C (A 1) csBat) (C (A 0) (A 1)))))
 
-theorem compK_cs : slot? 48047 compK = some csArm := by kernel_rfl
+theorem compK_cs : slot? armtab.«s6/cell-sure».cax compK = some csArm := by kernel_rfl
 
 end Compiler
 end Formalization

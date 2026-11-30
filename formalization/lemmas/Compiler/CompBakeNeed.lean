@@ -122,7 +122,7 @@ def bnLoop : Noun :=
 def bnBody : Noun :=
   (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 1) bnLoop) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))
 
-theorem bn_at : slot? 384468 compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (C (A 1) (A 0))))
+theorem bn_at : slot? armtab.«s6/bake-need».cax compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (C (A 1) (A 0))))
     (C (C (A 1) bnBody) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6465656e2d656b6162)
     (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 

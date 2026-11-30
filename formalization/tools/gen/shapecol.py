@@ -12,6 +12,7 @@ of the bodies that the proofs keep folded."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nouns import *
+_arm_of = arm
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 K = ('C', ('R', 'armtab.«s6».bat'), ('C', ('R', 'armtab.«s7».bat'), ('C', ('A', 0), ('R', 'ana'))))
@@ -41,8 +42,8 @@ def emit(f, defs):
         subs.insert(0, (name, n))
 
 
-def gate(ax):
-    arm = slot(ax, K)
+def gate(path):
+    arm = _arm_of(path)
     _, core, hint = seq(arm, 3)
     _, bunt, b = seq(core, 3)
     assert norm(bunt)[1] == ('A', 1)
@@ -52,7 +53,7 @@ def gate(ax):
 
 defs = []
 # +uni-need-ord
-uBunt, uBody, uHint = gate(2794)
+uBunt, uBody, uHint = gate('s6/uni-need-ord')
 _, _, _, u1 = seq(uBody, 4)          # [6 T [0 12] U1]
 _, _, _, unoRest = seq(u1, 4)        # [6 T [0 13] REST]
 defs += [
@@ -62,7 +63,7 @@ defs += [
     ('unoHint', uHint, 'Its `%fast` hint.'),
 ]
 # +lazy-to-inter1
-lBunt, lBody, lHint = gate(6006)
+lBunt, lBody, lHint = gate('s6/lazy-to-inter1')
 _, _, l1 = seq(lBody, 3)             # [7 [0 1] L1]
 _, _, l2iYes, l2iNo = seq(l1, 4)
 defs += [
@@ -73,7 +74,7 @@ defs += [
     ('l2iHint', lHint, 'Its `%fast` hint.'),
 ]
 # +inter2-fix-round
-fBunt, fBody, fHint = gate(0xaebdf)
+fBunt, fBody, fHint = gate('s6/inter2-fix-round')
 _, _, f1 = seq(fBody, 3)             # [8 [1 none] F1]
 _, trapq, _ = seq(f1, 3)             # [8 [1 TRAP] [9 2 0 1]]
 frTrap = norm(norm(trapq)[2])
@@ -102,7 +103,7 @@ defs += [
     ('frHint', fHint, 'Its `%fast` hint.'),
 ]
 # +inter2-orig
-oBunt, oBody, oHint = gate(1367)
+oBunt, oBody, oHint = gate('s6/inter2-orig')
 o = seq(oBody, 3)[2]                 # [7 [0 1] O]
 o = seq(o, 3)[2]                     # [8 [0 24] O]
 o = seq(o, 3)[2]                     # [8 [0 57] O]
@@ -119,7 +120,7 @@ defs += [
     ('oiHint', oHint, 'Its `%fast` hint.'),
 ]
 # +inter2-collapse
-cBunt, cBody, cHint = gate(1406)
+cBunt, cBody, cHint = gate('s6/inter2-collapse')
 _, _, c1 = seq(cBody, 3)             # [8 [0 12] C1]
 _, c10, _ = seq(c1, 3)               # [7 [10 [2 FIX] 0 1] ORIG]
 _, c10a, _ = seq(c10, 3)             # [10 [2 FIX] [0 1]]
@@ -133,7 +134,7 @@ defs += [
     ('icHint', cHint, 'Its `%fast` hint.'),
 ]
 # +shape-collapse
-sBunt, sBody, sHint = gate(682)
+sBunt, sBody, sHint = gate('s6/shape-collapse')
 defs += [
     ('scBodyN', sBody, 'The gate body of `+shape-collapse`.'),
 ]

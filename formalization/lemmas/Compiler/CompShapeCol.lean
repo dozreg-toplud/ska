@@ -47,6 +47,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen shapecol:shapecol
 /-- The branches of `+uni-need-ord` after `?:  ?=(%none -.a)  b`. -/
 def unoRest : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 26)))) (C (C (A 0) (A 12)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 24)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 26)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 13))) (C (A 0) (A 0)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 26)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 24)))) (C (C (A 0) (A 12)) (C (A 11) (C (C (A 0x73736f74) (C (A 3) (C (A 0) (A 24)))) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 12)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 24))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 11) (C (C (A 0x6f6d656d) (C (A 1) (A 0))) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 26)))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 25)) (C (A 0) (A 27)))) (C (A 0) (A 1)))))))))) (C (A 0) (A 2)))))))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 24)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 24)))) (C (C (A 7) (C (C (A 0) (A 12)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))) (C (A 11) (C (C (A 0x73736f74) (C (A 3) (C (A 0) (A 24)))) (C (A 0) (A 12))))))) (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 58)))) (C (C (A 7) (C (C (A 0) (A 29)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))) (C (A 11) (C (C (A 0x73736f74) (C (A 3) (C (A 0) (A 58)))) (C (A 0) (A 29))))))) (C (A 8) (C (C (A 11) (C (C (A 0x6f6d656d) (C (A 1) (A 0))) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 4)))) (C (A 0) (A 7)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 0) (A 5)))) (C (A 0) (A 7)))))))))) (C (A 0) (A 2)))))))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 1) (C (A 0x73696874) (A 0))) (C (C (A 1) (A 0x68746f62)) (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 0) (A 2)) (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7)))))))))))))))))) (C (A 0) (A 0)))))))))))))))))
@@ -162,6 +163,7 @@ def icHint : Noun :=
 /-- The gate body of `+shape-collapse`. -/
 def scBodyN : Noun :=
   (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbbbb) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6006) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))))) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))
+-- END gen shapecol:shapecol
 
 /-! ## The arms in the pill -/
 
@@ -172,20 +174,20 @@ def oiArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) oiBunt) (C (C (A 1) oiBody) 
 def icArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) icBunt) (C (C (A 1) icBody) (C (A 0) (A 1))))) icHint)
 
 /-- `+uni-need-ord` is arm `2794` of `K`. -/
-theorem uno_at : slot? 2794 compK = some unoArm := by kernel_rfl
+theorem uno_at : slot? armtab.«s6/uni-need-ord».cax compK = some unoArm := by kernel_rfl
 /-- `+lazy-to-inter1` is arm `6006` of `K`. -/
-theorem l2i_at : slot? 6006 compK = some l2iArm := by kernel_rfl
+theorem l2i_at : slot? armtab.«s6/lazy-to-inter1».cax compK = some l2iArm := by kernel_rfl
 /-- `+inter2-fix-round` is arm `0xaebdf` of `K`. -/
-theorem fr_at : slot? 0xaebdf compK = some frArm := by kernel_rfl
+theorem fr_at : slot? armtab.«s6/inter2-fix-round».cax compK = some frArm := by kernel_rfl
 /-- `+inter2-orig` is arm `1367` of `K`. -/
-theorem oi_at : slot? 1367 compK = some oiArm := by kernel_rfl
+theorem oi_at : slot? armtab.«s6/inter2-orig».cax compK = some oiArm := by kernel_rfl
 /-- `+inter2-collapse` is arm `1406` of `K`. -/
-theorem ic_at : slot? 1406 compK = some icArm := by kernel_rfl
+theorem ic_at : slot? armtab.«s6/inter2-collapse».cax compK = some icArm := by kernel_rfl
 
 /-- The slot `scBody` of `CompSccIn.lean` is `scBodyN`. -/
 theorem scBody_eq : scBody = scBodyN := by
   have h1 := sc_at
-  have h2 : slot? 682 compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0))
+  have h2 : slot? armtab.«s6/shape-collapse».cax compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0))
       (C (A 0) (A 0))) (A 1))) (C (C (A 1) scBodyN) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1)
       (C (A 0x657370616c6c6f632d6570616873) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1)))))) := by
     kernel_rfl

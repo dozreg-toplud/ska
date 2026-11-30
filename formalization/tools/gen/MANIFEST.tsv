@@ -1,0 +1,123 @@
+# The generators of tools/gen and the Lean files they write (tools/gen/manifest.py runs it;
+# tools/pillarms/regen.sh runs it last).  Columns: generator, command (from formalization/;
+# `$OUT` a fresh scratch directory, `> FILE` the standard output into FILE), files the command
+# writes itself, splices `SRC=>TARGET` (SRC a file of $OUT or `-` the standard output; its
+# text replaces the lines between `-- BEGIN gen NAME` and `-- END gen NAME` of TARGET, NAME
+# `GEN:SRC` without the extension, or GEN for the standard output).
+apartsx	python3 tools/gen/apartsx.py	lemmas/Ska/CompLOKSXUnary.lean	
+bakeany	python3 tools/gen/bakeany.py	lemmas/Compiler/CompShapeColBake.lean	
+conscall	python3 tools/gen/conscall.py		-=>lemmas/Ska/CompConsCall.lean
+conscallb	python3 tools/gen/conscallb.py		-=>lemmas/Ska/CompConsCallB.lean
+csifix	python3 tools/gen/csifix.py  > lemmas/Compiler/CompSccLoopNouns.lean	lemmas/Compiler/CompSccLoopNouns.lean	
+csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	lemmas/Compiler/CompSccLoopParts.lean	
+cucut	python3 tools/gen/cucut.py lemmas/Compiler/PokeLinkColeUpd.lean	lemmas/Compiler/PokeLinkColeUpd.lean	
+direct	python3 tools/gen/direct.py $OUT		kc.lean=>lemmas/Compiler/CompRunDirectKN.lean,kd.lean=>lemmas/Compiler/CompRunDirectN.lean
+efcut	python3 tools/gen/efcut.py lemmas/Compiler/PokeLinkEvalCut.lean	lemmas/Compiler/PokeLinkEvalCut.lean	
+fivev	python3 tools/gen/fivev.py	lemmas/Ska/CompFiveV.lean	
+forkgate	python3 tools/gen/forkgate.py lemmas/Compiler/CompForkGateN.lean	lemmas/Compiler/CompForkGateN.lean	
+fourv	python3 tools/gen/fourv.py	lemmas/Ska/CompFourV.lean	
+fraguj	python3 tools/gen/fraguj.py	lemmas/Ska/CompFragUJGen.lean	
+hintsix	python3 tools/gen/hintsix.py	lemmas/Ska/CompHintSixReg.lean	
+hintsur	python3 tools/gen/hintsur.py	lemmas/Ska/CompHintSur.lean	
+hintsurops	python3 tools/gen/hintsurops.py	lemmas/Ska/CompHintSurOps.lean	
+indirectwrap	python3 tools/gen/indirectwrap.py	lemmas/Ska/CompIndirectGen.lean	
+inlined	python3 tools/gen/inlined.py $OUT		inlbody.lean=>lemmas/Compiler/CompInlined.lean
+inlinedsize	python3 tools/gen/inlinedsize.py $OUT		nsize.lean=>lemmas/Compiler/CompInlinedL.lean
+leap	python3 tools/gen/leap.py lemmas/Compiler/CompLeapN.lean	lemmas/Compiler/CompLeapN.lean	
+lokh	python3 tools/gen/lokh.py	lemmas/Ska/CompHintLS.lean,lemmas/Ska/CompHintLSCons.lean,lemmas/Ska/CompHintLSDirect.lean	
+lokhu	python3 tools/gen/lokhu.py	lemmas/Ska/CompHintLSU.lean	
+loks1	python3 tools/gen/loks1.py	lemmas/Ska/CompSixNxGoal.lean	
+loksm	python3 tools/gen/loksm.py	lemmas/Ska/CompDirectMLS.lean,lemmas/Ska/CompDirectMLSCons.lean,lemmas/Ska/CompNaryTopDN.lean,lemmas/Ska/CompNaryTopSixE.lean,lemmas/Ska/CompNaryTopSixM.lean,lemmas/Ska/CompNaryTopSixN.lean	
+loopcut	python3 tools/gen/loopcut.py lemmas/Compiler/PokeLinkLoopCut.lean	lemmas/Compiler/PokeLinkLoopCut.lean	
+member	python3 tools/gen/member.py $OUT		csi.lean=>lemmas/Compiler/CompSccGate.lean,inlined.lean=>lemmas/Compiler/CompMember.lean,member.lean=>lemmas/Compiler/CompMember.lean,sureof.lean=>lemmas/Compiler/CompSureOf.lean
+memshape	python3 tools/gen/memshape.py $OUT		memshape.lean=>lemmas/Compiler/CompSccLoopMemShape.lean
+mlstr	python3 tools/gen/mlstr.py  > lemmas/Compiler/CompSccLoopStrGen.lean	lemmas/Compiler/CompSccLoopStrGen.lean	
+mrops	python3 tools/gen/mrops.py	lemmas/Compiler/CompMapRegs.lean	
+msgneed	python3 tools/gen/msgneed.py $OUT		msgneed.lean=>lemmas/Compiler/CompMemOld.lean
+pairlsx_fronts	python3 tools/gen/pairlsx_fronts.py	lemmas/Ska/CompPairLSXFronts.lean	
+pairlsx_ok	python3 tools/gen/pairlsx_ok.py	lemmas/Ska/CompPairLSX.lean	
+pairlsx_x	python3 tools/gen/pairlsx_x.py	lemmas/Ska/CompPairLSXCore.lean,lemmas/Ska/CompPairLSXSem.lean	
+ringchaint	python3 tools/gen/ringchaint.py	lemmas/Compiler/CompRunTGBase.lean,lemmas/Compiler/CompRunTGCase.lean,lemmas/Compiler/CompRunTGClass.lean,lemmas/Compiler/CompRunTGSix.lean	
+ringchaintn	python3 tools/gen/ringchaintn.py	lemmas/Compiler/CompRunTNGClass.lean,lemmas/Compiler/CompRunTNGCons.lean,lemmas/Compiler/CompRunTNGFive.lean,lemmas/Compiler/CompRunTNGLeaf.lean,lemmas/Compiler/CompRunTNGRBase.lean,lemmas/Compiler/CompRunTNGRCons.lean,lemmas/Compiler/CompRunTNGRFive.lean,lemmas/Compiler/CompRunTNGRRes.lean,lemmas/Compiler/CompRunTNGRSixAll.lean,lemmas/Compiler/CompRunTNGRSixF.lean,lemmas/Compiler/CompRunTNGRSixL.lean,lemmas/Compiler/CompRunTNGRSixN.lean,lemmas/Compiler/CompRunTNGRSixS.lean,lemmas/Compiler/CompRunTNGRTen.lean,lemmas/Compiler/CompRunTNGSixAll.lean,lemmas/Compiler/CompRunTNGSixF.lean,lemmas/Compiler/CompRunTNGSixL.lean,lemmas/Compiler/CompRunTNGSixN.lean,lemmas/Compiler/CompRunTNGSixS.lean,lemmas/Compiler/CompRunTNGTen.lean	
+ringlinkm	python3 tools/gen/ringlinkm.py  > lemmas/Compiler/CompRunDirectRingM.lean	lemmas/Compiler/CompRunDirectRingM.lean	
+runhint12	python3 tools/gen/runhint12.py $OUT		k12.lean=>lemmas/Compiler/CompRunHint12.lean
+runhintdir	python3 tools/gen/runhintdir.py	lemmas/Compiler/CompRunHintDir.lean	
+runhintm	python3 tools/gen/runhintm.py $OUT		kmean.lean=>lemmas/Compiler/CompRunHintMean.lean
+runhintmclass	python3 tools/gen/runhintmclass.py	lemmas/Compiler/CompRunHintMeanClass.lean	
+runhintr	python3 tools/gen/runhintr.py	lemmas/Compiler/CompRunHintCons.lean,lemmas/Compiler/CompRunHintFive.lean,lemmas/Compiler/CompRunHintLeaf.lean,lemmas/Compiler/CompRunHintRes.lean,lemmas/Compiler/CompRunHintSixAll.lean,lemmas/Compiler/CompRunHintSixF.lean,lemmas/Compiler/CompRunHintSixL.lean,lemmas/Compiler/CompRunHintSixN.lean,lemmas/Compiler/CompRunHintSixS.lean,lemmas/Compiler/CompRunHintTen.lean	
+runlc	python3 tools/gen/runlc.py	lemmas/Ska/CompRunLC.lean	
+runlch	python3 tools/gen/runlch.py	lemmas/Ska/CompRunLCH.lean	
+runlcm	python3 tools/gen/runlcm.py	lemmas/Ska/CompRunLCM.lean	
+runlcmr	python3 tools/gen/runlcmr.py	lemmas/Ska/CompRingRun.lean	
+runn	python3 tools/gen/runn.py	lemmas/Compiler/CompRunRNCons.lean,lemmas/Compiler/CompRunRNFive.lean,lemmas/Compiler/CompRunRNLeaf.lean,lemmas/Compiler/CompRunRNRes.lean,lemmas/Compiler/CompRunRNSixAll.lean,lemmas/Compiler/CompRunRNSixF.lean,lemmas/Compiler/CompRunRNSixL.lean,lemmas/Compiler/CompRunRNSixN.lean,lemmas/Compiler/CompRunRNSixS.lean,lemmas/Compiler/CompRunRNTen.lean,lemmas/Compiler/CompRunTNBase.lean,lemmas/Compiler/CompRunTNCons.lean,lemmas/Compiler/CompRunTNFive.lean,lemmas/Compiler/CompRunTNLeaf.lean,lemmas/Compiler/CompRunTNSixAll.lean,lemmas/Compiler/CompRunTNSixF.lean,lemmas/Compiler/CompRunTNSixL.lean,lemmas/Compiler/CompRunTNSixN.lean,lemmas/Compiler/CompRunTNSixS.lean,lemmas/Compiler/CompRunTNTen.lean	
+runr	python3 tools/gen/runr.py	lemmas/Compiler/CompRunRCons.lean,lemmas/Compiler/CompRunRFive.lean,lemmas/Compiler/CompRunRLeaf.lean,lemmas/Compiler/CompRunRPast.lean,lemmas/Compiler/CompRunRRes.lean,lemmas/Compiler/CompRunRSixAll.lean,lemmas/Compiler/CompRunRSixF.lean,lemmas/Compiler/CompRunRSixL.lean,lemmas/Compiler/CompRunRSixN.lean,lemmas/Compiler/CompRunRSixS.lean,lemmas/Compiler/CompRunRTen.lean	
+runshapebno	python3 tools/gen/runshapebno.py	lemmas/Compiler/CompRunShapeBnoCut.lean	
+runshapecoll	python3 tools/gen/runshapecoll.py $OUT		runshapemay.lean=>lemmas/Compiler/CompRunShapeMayCut.lean,runshapecoll.lean=>lemmas/Compiler/CompRunShapeCollCut.lean
+runshapecut	python3 tools/gen/runshapecut.py lemmas/Compiler/CompRunShapeCut.lean	lemmas/Compiler/CompRunShapeCut.lean	
+runshapee	python3 tools/gen/runshapee.py	lemmas/Compiler/CompRunShapeECases.lean	
+runshapeloopt	python3 tools/gen/runshapeloopt.py	lemmas/Compiler/CompSccLoopSoft2T.lean	
+runshapesixn	python3 tools/gen/runshapesixn.py	lemmas/Compiler/CompRunShapeSixNCut.lean	
+runshapet	python3 tools/gen/runshapet.py	lemmas/Compiler/CompRunShapeAllM.lean,lemmas/Compiler/CompRunShapeAllT.lean,lemmas/Compiler/CompRunShapeMemberM.lean,lemmas/Compiler/CompRunShapeMemberT.lean	
+runsix	python3 tools/gen/runsix.py lemmas/Compiler/CompRunSixN.lean	lemmas/Compiler/CompRunSixN.lean	
+runt	python3 tools/gen/runt.py	lemmas/Compiler/CompRunTCons.lean,lemmas/Compiler/CompRunTFive.lean,lemmas/Compiler/CompRunTLeaf.lean,lemmas/Compiler/CompRunTSixAll.lean,lemmas/Compiler/CompRunTSixF.lean,lemmas/Compiler/CompRunTSixL.lean,lemmas/Compiler/CompRunTSixN.lean,lemmas/Compiler/CompRunTSixS.lean,lemmas/Compiler/CompRunTTen.lean	
+runtwo	python3 tools/gen/runtwo.py $OUT		k2.lean=>lemmas/Compiler/CompRunTwo.lean
+sccdec	python3 tools/gen/sccdec.py	lemmas/Compiler/CompSccOfDec.lean,lemmas/Compiler/CompSccOfDecH.lean	
+sccofmiss	python3 tools/gen/sccofmiss.py tools/gen lean		-=>lemmas/Compiler/CompSccOfMissCut.lean
+sccstr	python3 tools/gen/sccstr.py	lemmas/Compiler/CompSccOfStr.lean	
+sect	python3 tools/gen/sect.py lemmas/Compiler/CompSectN.lean	lemmas/Compiler/CompSectN.lean	
+sevenv	python3 tools/gen/sevenv.py	lemmas/Ska/CompSevenV.lean	
+shapecol	python3 tools/gen/shapecol.py $OUT		shapecol.lean=>lemmas/Compiler/CompShapeCol.lean
+shapecoll2i	python3 tools/gen/shapecoll2i.py $OUT		shapecoll2i.lean=>lemmas/Compiler/CompShapeColL2i.lean
+shapecolmsg	python3 tools/gen/shapecolmsg.py $OUT		shapecolmsg.lean=>lemmas/Compiler/CompShapeColMsg.lean
+simoff	python3 tools/gen/simoff.py	lemmas/Compiler/CompSofOff.lean	
+sixnxs	python3 tools/gen/sixnxs.py	lemmas/Ska/CompSixNxS.lean	
+sixnxt	python3 tools/gen/sixnxt.py	lemmas/Ska/CompSixNxTop.lean	
+sixnxu	python3 tools/gen/sixnxu.py	lemmas/Ska/CompSixNxRunU.lean	
+sixr	python3 tools/gen/sixr.py	lemmas/Ska/CompSixLSR.lean	
+sofcheck	python3 tools/gen/sofcheck.py hoon > tools/hoon/sofcheck.hoon	tools/hoon/sofcheck.hoon	
+sofpush	python3 tools/gen/sofpush.py	lemmas/Compiler/CompSofNouns.lean	
+softarms	python3 tools/gen/softarms.py		-=>lemmas/Compiler/CompRunSoftArms.lean
+softask	python3 tools/gen/softask.py		-=>lemmas/Compiler/CompSccLoopSoftCoerce.lean
+softcons	python3 tools/gen/softcons.py lemmas/Compiler/CompSccLoopSoftTryCons.lean	lemmas/Compiler/CompSccLoopSoftTryCons.lean	
+softcutall	python3 tools/gen/softcutall.py		-=>lemmas/Compiler/CompSccLoopSoftCutAll.lean
+softemit	python3 tools/gen/softemit.py $OUT		softemit.lean=>lemmas/Compiler/CompSccLoopSoftEmitCut.lean
+softmede	python3 tools/gen/softmede.py	lemmas/Compiler/CompRunSoftMede.lean	
+softmem	python3 tools/gen/softmem.py  > lemmas/Compiler/CompSccLoopSoftMemDone.lean	lemmas/Compiler/CompSccLoopSoftMemDone.lean	
+softmem2	python3 tools/gen/softmem2.py  > lemmas/Compiler/CompSccLoopSoftMemDone2.lean	lemmas/Compiler/CompSccLoopSoftMemDone2.lean	
+softq	python3 tools/gen/softq.py	lemmas/Compiler/CompRunSoftQ.lean	
+softtrycut	python3 tools/gen/softtrycut.py  > lemmas/Compiler/CompSccLoopSoftTryCut.lean	lemmas/Compiler/CompSccLoopSoftTryCut.lean	
+split	python3 tools/gen/split.py $OUT		kc.lean=>lemmas/Compiler/CompRunCases.lean,k10.lean=>lemmas/Compiler/CompRunCases.lean,k5.lean=>lemmas/Compiler/CompRunCases.lean
+sprestcut	python3 tools/gen/sprestcut.py lemmas/Compiler/PokeLinkRestCut.lean	lemmas/Compiler/PokeLinkRestCut.lean	
+tailq	python3 tools/gen/tailq.py	lemmas/Compiler/CompRunTCallQ.lean	
+tarjancheck	python3 tools/gen/tarjancheck.py lean tools/hoon/tarjandump.txt	lemmas/Ska/TarjanData.lean	
+tenv	python3 tools/gen/tenv.py	lemmas/Ska/CompTenV.lean	
+topall	python3 tools/gen/topall.py		-=>lemmas/Ska/CompConsCallTop.lean
+tsmap	python3 tools/gen/tsmap.py lemmas/Compiler/CompStraightMapNouns.lean	lemmas/Compiler/CompStraightMapNouns.lean	
+tsmops	python3 tools/gen/tsmops.py	lemmas/Compiler/CompStraightMapOps.lean	
+tsmpre	python3 tools/gen/tsmpre.py	lemmas/Compiler/CompStraightMapPre.lean	
+tsmsix	python3 tools/gen/tsmsix.py	lemmas/Compiler/CompStraightMapSix.lean	
+tsrops	python3 tools/gen/tsrops.py	lemmas/Compiler/CompStraightRunOps.lean	
+ujcut	python3 tools/gen/ujcut.py lemmas/Compiler/PokeLinkTailJets.lean	lemmas/Compiler/PokeLinkTailJets.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeBranchCut.lean lbr s6/comp/$/laze-branch - Bunt=53 Gate=109 S1=1758 R1=1759 BF1=57638782 G1=230555133 S2=450558 R2=450559 BF2=14763917182 G2=59055668733 Fin=7208959 Lb1=461110257 Lb2=59055668729 F5=3960907041819590655 F6=1013992202705815207935 F7=259582003892688693231615	lemmas/Compiler/CompRunShapeBranchCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeCopyCut.lean lc s6/comp/$/laze-copy - Bunt=53 Gate=109 Hint=30 Sure=218 FX=438 BX=439 MF=7365181181 MB=7381958397 SF=30167850024701 SB=30236569501437	lemmas/Compiler/CompRunShapeCopyCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeElevenCut.lean rs11 s6/comp/$/run-shape@60473139527678 - Atom=6 St=14 Sts=58 Sy=118 Sn=119 Dy=15 Dt=62 Dd=126 Dn=127	lemmas/Compiler/CompRunShapeElevenCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeEmptyCut.lean lem s6/comp/$/laze-empty - Bunt=13 Gate=29	lemmas/Compiler/CompRunShapeEmptyCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeFromCut.lean lf s6/comp/$/laze-from - Bunt=53 Gate=109 Hint=30 Sur=3518 Body=3519 Peg=29518462845 Loop=1801693 GF=1845477117 GB=1845493501 Rl=3603327	lemmas/Compiler/CompRunShapeFromCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeIntoCut.lean lzi s6/comp/$/laze-into - Bunt=53 Gate=109 Hint=30 Lok=3518 Rep=115302269 Fin=14075 Ned=14078 Trap=14416893 RG=3779302227709 Test=56318 Leaf=112638 R=112639 GF=7381958397 GB=29527883517 Pr=1802239	lemmas/Compiler/CompRunShapeIntoCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeLeapCut.lean llp s6/comp/$/laze-leap - Bunt=13 Gate=29 G1=503046013 G2=125812477 G3=503299837 Sur=1918 R2=1919 Pr=30719	lemmas/Compiler/CompRunShapeLeapCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeLeapsCut.lean lls s6/comp/$/laze-leaps - Bunt=13 Gate=29 L1=122877	lemmas/Compiler/CompRunShapeLeapsCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeMeanCut.lean rsm s6/comp/$/run-shape@483785116221438 - Ned=2147483646 Arg=549755813886 End=549755813887	lemmas/Compiler/CompRunShapeMeanCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeMeanKCut.lean rmk s6/comp/$/mean-konst - Bunt=13 Gate=29	lemmas/Compiler/CompRunShapeMeanKCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeMustCut.lean lmu s6/comp/$/laze-must - Bunt=13 Gate=29	lemmas/Compiler/CompRunShapeMustCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeNoneCut.lean lne s6/comp/$/laze-none-equivalent - Bunt=13 Gate=29 GF=502710013 GB=4021731069	lemmas/Compiler/CompRunShapeNoneCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapePastCut.lean lzp s6/comp/$/laze-past - Bunt=13 Gate=29 Test=118 Hi=958 Id=1918	lemmas/Compiler/CompRunShapePastCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapePastIfCut.lean lpi s6/comp/$/laze-past-if - Bunt=13 Gate=29 Test=118 Small=474 Snd=3802 No=239	lemmas/Compiler/CompRunShapePastIfCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapePruneCut.lean lpr s6/comp/$/laze-prune - Bunt=13 Gate=29 GF=1949437 GB=1965821	lemmas/Compiler/CompRunShapePruneCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSixBigCut.lean lbg s6/comp/$/laze-big - Bunt=13 Gate=29 Trap=3829 FT=31375277 BT=3921917 Has=125501374	lemmas/Compiler/CompRunShapeSixBigCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSixCaseCut.lean rs6 s6/comp/$/run-shape@118111600638 - Lep=6 Leap=63 Tk=250 Kerf=502 Gb=2014 Rest=2015	lemmas/Compiler/CompRunShapeSixCaseCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSixFkCut.lean lpf s6/comp/$/laze-past-fork - Bunt=13 Gate=29 G=15646461	lemmas/Compiler/CompRunShapeSixFkCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSixSectCut.lean lzs s6/comp/$/laze-sect - Bunt=13 Gate=29	lemmas/Compiler/CompRunShapeSixSectCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSoftForkCut.lean lsf s6/comp/$/laze-soft-fork - Bunt=13 Gate=29 GB=1949437 GF=15711997 Has=31191002 Snd=62382006	lemmas/Compiler/CompRunShapeSoftForkCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSplitCut.lean lsp s6/comp/$/laze-split - Bunt=53 Gate=109 Hint=30 Lok=438 Rep=3596157 Ned=1758 Test=7038 Leaf=14078 R=14079 GF=922730237 GB=3690970877 Pr=225279	lemmas/Compiler/CompRunShapeSplitCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeThisOnlyCut.lean lto s6/comp/$/laze-this-only - Bunt=13 Gate=29 GF=502710013 GB=4021731069	lemmas/Compiler/CompRunShapeThisOnlyCut.lean	
+runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeTwoCut.lean rsd s6/comp/$/run-shape@28835838 - I=14 D=15 Pu=254 Dr=1022 Fol=16382 Pa=4194302 Sub=1073741822 ND=34359738335 Ned=549755813374 Sur=35184372056062 St=140737488224254 Sy=281474976448510 Sn=281474976448511 End=4294967295	lemmas/Compiler/CompRunShapeTwoCut.lean	

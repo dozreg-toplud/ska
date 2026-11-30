@@ -107,7 +107,7 @@ theorem inl_b2 {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go
   have hL := compK_layer2
   have hL1 := inlK_layer1
   have hana := compK_ana
-  have hsa : slot? 767 ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
+  have hsa : slot? armtab.«s8/safe-fol-fol».cax ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
   have hsf := safe_fol_fol_pill q
   have hhot := E.hot c
   have ha := sccCore_arm

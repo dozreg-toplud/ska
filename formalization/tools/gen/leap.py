@@ -3,13 +3,13 @@ Lean definitions.
 
     tools/capped.sh -m 3G python3 tools/gen/leap.py OUTFILE
 
-The arms: `+need-from` (door `14`, prefix `ndf`), `+need-cut` (door
-`16375`, `ndc`), `+pass-bomb` (K `715742`, `pbo`), `+pass` (K `340`,
-`pas`), `+pass-then` (K `86`, `pth`), `+pass-edit` (K `48046`, `ped`),
-`+pass-both` (K `94`, `pbt`), `+lazy-leap` (door `442366`, `lzl`), `+leap`
-(door `441179`, `lpx`; the same nouns as `lp6Arm`, cut further).  A door
-arm `d` is `slot? d comp.door` (it is called as `[9 d' ..]`, `d'` being `d`
-with a `0` put after its leading bit); a K arm `k` is `slot? k compK`.
+The arms, by Hoon path (tools/pillarms/armtab.json, `nouns.arm`): `+need-from`
+(door `s6/comp/$/need-from`, prefix `ndf`), `+need-cut` (`ndc`), `+pass-bomb`
+(K `s6/pass-bomb`, `pbo`), `+pass` (`pas`), `+pass-then` (`pth`), `+pass-edit`
+(`ped`), `+pass-both` (`pbt`), `+lazy-leap` (door, `lzl`), `+leap` (door,
+`lpx`; the same nouns as `lp6Arm`, cut further).  A door arm is `slot?
+armtab.«P».bax comp.door` (its battery axis; it is called as `[9 cax ..]`);
+a K arm is `slot? armtab.«P».cax compK`.
 
 Each arm is the gate `[8 [1 BUNT] [1 BAT] 0 1]`: `<p>Bunt`, `<p>Bat`,
 `<p>Arm` and the kernel fact `<p>_at`.  Inside `BAT` every gate built in
@@ -20,15 +20,14 @@ equality, so `<p>Bat` unfolds to the pill's noun.  Writes OUTFILE between
 `-- BEGIN leap` and `-- END leap`."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nouns import slot, norm
+from nouns import slot, norm, arm as arm_of, lax
 OUT = sys.argv[1]
 
-K = ('C', ('R', 'armtab.«s6».bat'), ('C', ('R', 'armtab.«s7».bat'), ('C', ('A', 0), ('R', 'ana'))))
-DOOR = ('R', 'comp.door')
-ARMS = [('need-from', 'door', 14, 'ndf'), ('need-cut', 'door', 16375, 'ndc'),
-        ('pass-bomb', 'K', 715742, 'pbo'), ('pass', 'K', 340, 'pas'), ('pass-then', 'K', 86, 'pth'),
-        ('pass-edit', 'K', 48046, 'ped'), ('pass-both', 'K', 94, 'pbt'),
-        ('lazy-leap', 'door', 442366, 'lzl'), ('leap', 'door', 441179, 'lpx')]
+ARMS = [('need-from', 'door', 's6/comp/$/need-from', 'ndf'), ('need-cut', 'door', 's6/comp/$/need-cut', 'ndc'),
+        ('pass-bomb', 'K', 's6/pass-bomb', 'pbo'), ('pass', 'K', 's6/pass', 'pas'),
+        ('pass-then', 'K', 's6/pass-then', 'pth'), ('pass-edit', 'K', 's6/pass-edit', 'ped'),
+        ('pass-both', 'K', 's6/pass-both', 'pbt'),
+        ('lazy-leap', 'door', 's6/comp/$/lazy-leap', 'lzl'), ('leap', 'door', 's6/comp/$/leap', 'lpx')]
 
 # Parts of a battery named by their axis in it, innermost first: in
 # `lzlBat` = [7 [0 1] 8 cut 8 Sur R2], `Sur` is the `?~ cut` (axis 126),
@@ -86,9 +85,9 @@ def emit(nm, n, doc):
     out.append('/-- %s -/\ndef %s : Noun :=\n  %s' % (doc, nm, show(n, True)))
     names[n] = nm
 
-for hoon, where, ax, p in ARMS:
-    base = DOOR if where == 'door' else K
-    arm = full(slot(ax, base))
+for hoon, where, path, p in ARMS:
+    arm = full(arm_of(path))
+    ax = lax(path, 'bax' if where == 'door' else 'cax')
     g = gate_of(arm)
     assert g is not None, hoon
     bunt, bat = g
@@ -108,12 +107,12 @@ for hoon, where, ax, p in ARMS:
     walk(bat)
     for nm, sax, doc in EXTRA.get(p, []):
         emit(p + nm, full(slot(sax, bat)), doc)
-    emit('%sBat' % p, bat, 'The battery of `+%s` (%s arm `%d`).' % (hoon, where, ax))
+    emit('%sBat' % p, bat, 'The battery of `+%s` (%s arm `%s`).' % (hoon, where, ax))
     out.append('def %sBunt : Noun :=\n  %s' % (p, show(bunt, True)))
     out.append('def %sArm : Noun := C (A 8) (C (C (A 1) %sBunt) (C (C (A 1) %sBat) (C (A 0) (A 1))))'
                % (p, p, p))
     lname = 'comp.door' if where == 'door' else 'compK'
-    out.append('theorem %s_at : slot? %d %s = some %sArm := by kernel_rfl' % (p, ax, lname, p))
+    out.append('theorem %s_at : slot? %s %s = some %sArm := by kernel_rfl' % (p, ax, lname, p))
     out.append('theorem %s_arm (d : Noun) : nock d %sArm = some (C %sBat (C %sBunt d)) := by\n'
                '  unfold %sArm; simp only [nock_exec]' % (p, p, p, p, p))
 

@@ -94,6 +94,7 @@ noncomputable def sureOf (ned : NeedOrd) (lok : CSet) (less : Cape) : Option Nee
 
 /-! ## The nouns -/
 
+-- BEGIN gen member:sureof
 /-- The trap of the gate of the `+rep:in`: the look at `axe` made sure in `new`. -/
 def i2Trap : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 28)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 58)))) (C (C (A 1) (C (A 0x73696874) (A 0))) (C (A 0) (A 29))))) (C (A 8) (C (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 58)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 58))))))) (C (C (A 7) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 0) (A 1)) (C (A 0) (A 1))))) (C (A 6) (C (C (A 3) (C (A 0) (A 58))) (C (C (A 0) (A 29)) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 58))))) (C (A 7) (C (C (A 0) (A 29)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))))))))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 0) (A 4)))) (C (A 0) (A 3)))))) (C (A 0) (A 5))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 4)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 0) (A 5)))) (C (A 0) (A 3)))))))))))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 506)))) (C (C (A 1) (A 0)) (C (A 3) (C (A 0) (A 506)))))) (C (C (A 0) (A 2)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (C (A 0x73696874) (A 0))) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 2))))))))))))))))))
@@ -129,19 +130,20 @@ def soBody : Noun :=
 /-- Its sample bunt. -/
 def soBunt : Noun :=
   (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (A 1))
+-- END gen member:sureof
 
 
 /-- The arm `+inter1-to-inter2`. -/
 def i2Arm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) i2Bunt) (C (C (A 1) i2Body) (C (A 0) (A 1))))) i2Hint)
 
 /-- `+inter1-to-inter2` is arm `0xbbbb` of `K`. -/
-theorem i2_at : slot? 0xbbbb compK = some i2Arm := by kernel_rfl
+theorem i2_at : slot? armtab.«s6/inter1-to-inter2».cax compK = some i2Arm := by kernel_rfl
 
 /-- The arm `+sure-of`. -/
 def soArm : Noun := C (A 8) (C (C (A 1) soBunt) (C (C (A 1) soBody) (C (A 0) (A 1))))
 
 /-- `+sure-of` is arm `0x2bae` of `K`. -/
-theorem so_at : slot? 0x2bae compK = some soArm := by kernel_rfl
+theorem so_at : slot? armtab.«s6/sure-of».cax compK = some soArm := by kernel_rfl
 
 theorem i2_arm (d : Noun) : nock d i2Arm = some (C i2Body (C i2Bunt d)) := by
   unfold i2Arm i2Hint; generalize i2Body = B; generalize i2Bunt = U; simp [nock_exec]

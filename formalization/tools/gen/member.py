@@ -3,9 +3,10 @@
 
     tools/capped.sh -m 3G python3 tools/gen/member.py OUTDIR
 
-writes `OUTDIR/sureof.lean` (arm `0x2bae` of `K`, `+sure-of`, and arm
-`0xbbbb`, `+inter1-to-inter2`) and `OUTDIR/member.lean` (the gate at axis
-`358182910` of `K`).  Each part is named inside the larger ones (by
+writes `OUTDIR/sureof.lean` (`s6/sure-of` and `s6/inter1-to-inter2`) and
+`OUTDIR/member.lean` (the gate at axis `225278` of the arm
+`s6/compile-scc-in`), with `inlined.lean` and `csi.lean`.  Arms by Hoon path
+(`nouns.arm`).  Each part is named inside the larger ones (by
 structural equality), so that the arm in the pill is a `kernel_rfl` fact
 about the definitions.  The parts are found by walking the Nock: `seq(n, k)`
 takes a right-nested list of `k` elements."""
@@ -13,7 +14,6 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nouns import *
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
-K = ('C', ('R', 'armtab.«s6».bat'), ('C', ('R', 'armtab.«s7».bat'), ('C', ('A', 0), ('R', 'ana'))))
 
 
 def seq(n, k):
@@ -41,7 +41,7 @@ def emit(f, defs):
 
 
 # +inter1-to-inter2 and +sure-of
-i2arm = slot(0xbbbb, K)
+i2arm = arm('s6/inter1-to-inter2')
 _, i2core, i2hint = seq(i2arm, 3)
 _, i2bunt, i2b = seq(i2core, 3)
 i2body = norm(norm(i2b[1])[2])
@@ -59,7 +59,7 @@ gs = seq(i2gate, 4)                         # [6 T Y N]
 gs2 = seq(gs[3], 4)                         # [6 AIC [0 13] [8 [1 TRAP] [9 2 0 1]]]
 _, trapc, _ = seq(gs2[3], 3)
 i2trap = norm(norm(trapc)[2])
-soarm = slot(0x2bae, K)
+soarm = arm('s6/sure-of')
 _, sobunt, sob = seq(soarm, 3)
 sobody = norm(norm(sob[1])[2])
 
@@ -77,7 +77,7 @@ with open(os.path.join(OUT, 'sureof.lean'), 'w') as f:
     ])
 
 # member
-marm = slot(358182910, K)
+marm = expect(armat('s6/compile-scc-in', 225278), (7, ((8, '*'), '*')), 'member')
 _, mcore, mhint = seq(marm, 3)
 _, mbunt, mb = seq(mcore, 3)
 mbody = norm(norm(mb[1])[2])
@@ -152,7 +152,7 @@ with open(os.path.join(OUT, 'member.lean'), 'w') as f:
         ('memHint', mhint, 'Its `%fast` hint.'),
     ])
 # +inlined: the bunt and the hint of its arm (the body stays a slot of the pill)
-iarm = slot(0x5dde, K)
+iarm = arm('s6/inlined')
 _, icore, ihint = seq(iarm, 3)
 _, ibunt, _ = seq(icore, 3)
 with open(os.path.join(OUT, 'inlined.lean'), 'w') as f:
@@ -160,8 +160,8 @@ with open(os.path.join(OUT, 'inlined.lean'), 'w') as f:
         ('inlBunt', norm(ibunt)[2], 'The sample bunt of `+inlined`.'),
         ('inlHint', ihint, 'Its `%fast` hint.'),
     ])
-# +compile-scc-in (arm 2732 of K)
-carm = slot(2732, K)
+# +compile-scc-in
+carm = arm('s6/compile-scc-in')
 _, ccore, chint = seq(carm, 3)
 _, cbunt, cb = seq(ccore, 3)
 cbody = norm(norm(cb[1])[2])

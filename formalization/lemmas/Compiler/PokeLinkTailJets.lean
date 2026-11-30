@@ -21,8 +21,8 @@ namespace Compiler
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM
 
 -- BEGIN ujcut
-/-- the arm `+uni-ju`: the wet gate on `a`, 134 cells: axis `1404` of `ana`. -/
-def ujArm : Noun := (slot? 1404 ana).getD (A 0)
+/-- the arm `+uni-ju`: the wet gate on `a`, 134 cells: the arm `s8/uni-ju` of `ana`. -/
+def ujArm : Noun := (slot? armtab.«s8/uni-ju».cax ana).getD (A 0)
 /-- the battery of the gate on `a`: the wet gate on `b`, 128 cells: axis `29` of `ujArm`. -/
 def ujBatA : Noun := (slot? 29 ujArm).getD (A 0)
 /-- the battery of the gate on `b`, 122 cells: axis `29` of `ujBatA`. -/
@@ -41,8 +41,8 @@ theorem ujRep_eq : ujRep = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0)
 theorem ujSam_eq : ujSam = (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 0) (A 24)) (C (A 0) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 0) (A 25)) (C (A 0) (A 0)))))) (C (A 0) (A 30))) := by kernel_rfl
 theorem ujStep_eq : ujStep = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 56)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 174) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 57))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 
-/-- `+uni-ju` is the arm `1404` of `ana`. -/
-theorem ana_ujArm : slot? 1404 ana = some ujArm := by kernel_rfl
+/-- `+uni-ju` is the arm `s8/uni-ju` of `ana`. -/
+theorem ana_ujArm : slot? armtab.«s8/uni-ju».cax ana = some ujArm := by kernel_rfl
 -- END ujcut
 
 /-! ## `+rep:by` with a step that may crash -/

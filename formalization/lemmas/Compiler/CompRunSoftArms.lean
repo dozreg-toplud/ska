@@ -22,6 +22,7 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 
 set_option linter.unusedSimpArgs false
 
+-- BEGIN gen softarms
 def snBat : Noun :=
   (C (A 10) (C (C (A 1022) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7dfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 26)) (C (C (A 0) (A 54)) (C (C (A 0) (A 110)) (C (C (A 0) (A 222)) (C (C (A 0) (A 446)) (C (C (A 0) (A 12)) (C (C (A 0) (A 12)) (C (C (A 0) (A 12)) (C (C (A 0) (A 894)) (C (C (A 0) (A 1790)) (C (C (A 0) (A 1791)) (C (A 1) (A 0))))))))))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 30))))
 
@@ -33,6 +34,7 @@ def sbBat : Noun :=
 
 def sbArm : Noun :=
   (C (A 8) (C (C (A 1) (C (C (A 0x7478656e) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0) (A 0)))) (A 0))) (C (C (A 1) sbBat) (C (A 0) (A 1)))))
+-- END gen softarms
 
 
 /-- `+soft-new` is at door axis `254`. -/

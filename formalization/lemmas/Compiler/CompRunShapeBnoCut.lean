@@ -59,7 +59,7 @@ def bnoArm : Noun :=
   (C (A 7) (C (C (A 8) (C (C (A 1) bnoBunt) (C (C (A 1) bnoBody) (C (A 0) (A 1))))) bnoHint))
 
 /-- **`+bake-need-ord` is arm `1398` of `K`.** -/
-theorem bno_at : slot? 1398 compK = some bnoArm := by kernel_rfl
+theorem bno_at : slot? armtab.«s6/bake-need-ord».cax compK = some bnoArm := by kernel_rfl
 
 end Compiler
 end Formalization

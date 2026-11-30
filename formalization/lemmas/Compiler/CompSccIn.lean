@@ -126,7 +126,7 @@ def sdArm : Noun :=
 theorem sd_at : slot? 54644 comp.door = some sdArm := by kernel_rfl
 
 /-- `+need-to-ordered` in `K`. -/
-theorem nta_at : slot? 44732 compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0x656e6f6e) (A 0)))
+theorem nta_at : slot? armtab.«s6/need-to-ordered».cax compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0x656e6f6e) (A 0)))
     (C (C (A 1) ntaBody) (C (A 0) (A 1))))) ntaHint)) := by kernel_rfl
 
 /-- `+need-ord-alloc-regs` in the door. -/
@@ -310,11 +310,11 @@ theorem cs_at : slot? 1014 comp.door = some (C (A 7) (C (C (A 8) (C (C (A 1) (C 
     (C (C (A 1) csBody) (C (A 0) (A 1))))) csHint)) := by kernel_rfl
 
 /-- The arm `+shape-collapse` of `K` (arm `682`), no model. -/
-noncomputable def scArm : Noun := (slot? 682 compK).getD (A 0)
+noncomputable def scArm : Noun := (slot? armtab.«s6/shape-collapse».cax compK).getD (A 0)
 /-- Its gate body. -/
 noncomputable def scBody : Noun := (slot? 109 scArm).getD (A 0)
 
-theorem sc_at : slot? 682 compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0))
+theorem sc_at : slot? armtab.«s6/shape-collapse».cax compK = some (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0))
     (C (A 0) (A 0))) (A 1))) (C (C (A 1) scBody) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1)
     (C (A 0x657370616c6c6f632d6570616873) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1)))))) := by
   kernel_rfl

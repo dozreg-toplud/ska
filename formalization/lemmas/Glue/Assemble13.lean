@@ -321,8 +321,8 @@ theorem full13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : Co
     (hR : Route13 Ar env jet fold frozen bf regOf jetsOf newOf)
     (hP : PokeLeaves13 Ar env jet fold frozen bf jetsOf newOf)
     (hC : CompLeaves13 S Ar libP ref D FM FN) (hK : ClassLeaves13 S libP FM FN)
-    (hH : HaltLeaves13 Ar ref env jet fold frozen bf regOf) (hF : FormatLeaves13) : Ska.Full :=
-  Assembly.full_of (gap13 Ar ref D hR hP hC hK hH hF)
+    (hH : HaltLeaves13 Ar ref env jet fold frozen bf regOf) (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
+  Assembly.full_of (gap13 Ar ref D hR hP hC hK hH hF) hQ
 
 /-! ## The classes -/
 
