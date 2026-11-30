@@ -121,7 +121,13 @@ def ResLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) : Prop :=
 /-- **A run returns when its `resolve` calls do** (named, not proved): `+run`
 and `fol-loop` with `resolve` as an oracle: the termination of `fol-loop`
 (its weight and one level of inlining, `FolWeight.lean`) and its crashes (a
-`%void` `less-code` of a callee, `%mean`, `registerFast`). -/
+`%void` `less-code` of a callee, `%mean`, `registerFast`).  **False as
+stated** for a run that meets a `%fast` hint whose clue is known and whose
+parent formula is `[0 0]` or `[0 1]`: `+fast-parent` gives that axis and
+`+register-fast` takes `(cap axis)`, which crashes on `0` and `1`
+(`tools/hoon/fastcap.hoon`, the real compiler crashes; the model's
+`registerFast` is the pill's run, so it is `none` there too).  A true form
+needs the code analysed to have no such hint. -/
 def FolLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) : Prop :=
   ∀ S : List Ident,
     (∀ orig (gen : GenS M R), GQ env memoF G S gen → ResPre G orig →

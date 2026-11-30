@@ -5214,8 +5214,15 @@ import only its theorems.  So:
     proved: the analysis of `[2 [0 1] [0 2]]` with `defer` set and
     `bare-call` clear is a direct call; `bare-call` is set only on `[0 1]`
     and `[1 x]`), and
-    `registerFast` (`+register-fast` returning; a real crash of the Hoon on
-    a bad `%fast` hint would be a finding).  **`passLoop_returns_top`**: the
+    `registerFast`, which **does crash on the real compiler**: a `%fast` hint
+    whose clue is known with the parent formula `[0 0]` or `[0 1]`
+    (`+fast-parent` gives ``` ``p ``` for `[%0 p=@]` with any `p`, and the
+    child branch of `+register-fast` takes `(cap axis)`, which crashes on `0`
+    and `1`): `tools/hoon/fastcap.hoon`, the poke
+    `[%full 0 [11 [%fast 1 %foo [0 1] 0] 1 42]]` crashes, with `[0 3]` and
+    `[0 2]` it returns.  So `FolLocal`, hence `RunHalts` at every state and
+    `CgHalts`, are false as stated; a true form restricts the code analysed
+    to have no such hint (the Hoon is not changed here).  **`passLoop_returns_top`**: the
     pass loop of one component returns from `KruskalBT`, `FolLocal`, the memo
     invariants (`MemoWF`, `MemoTP`, `MemoNorm`, `MemoNI`, `MemoG (NGood As
     B)`), `env.he = heSock`, and at its entry `ChainInv`, a good stack and
