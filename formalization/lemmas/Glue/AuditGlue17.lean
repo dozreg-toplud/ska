@@ -31,3 +31,6 @@ open Formalization SkaModel Glue
 #print axioms Comp.unaryGD_ok
 #print axioms Comp.cm2_done_n4
 #print axioms Comp.cm2_done_n3
+#print axioms Comp.cm2_done_n5
+#print axioms Comp.runOKGD_done_of_gen
+#print axioms Comp.five_doneB
