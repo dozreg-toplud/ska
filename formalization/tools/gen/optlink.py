@@ -4,7 +4,7 @@ as Lean definitions, cut into named parts.
     tools/capped.sh -m 3G python3 tools/gen/optlink.py WHICH [OUTDIR]
 
 writes `OUTDIR/<WHICH>.lean` (default `.`).  The optimizer is the core `optC`
-at axis `31` of `cor` (battery `nh0494996e5568`, payload `compK`); the
+at axis `31` of `cor` (battery `armtab.«s5».bat`, payload `compK`); the
 helpers are arms of `compTypes` (axis `3` of `compK`).  An arm of `optC` is
 `[7 [8 [1 bunt] [1 body] [0 1]] hint]`, an arm of `compTypes` is
 `[8 [1 bunt] [1 body] [0 1]]`.  WHICH is one of:
@@ -34,7 +34,7 @@ WHICH = sys.argv[1]
 OUT = sys.argv[2] if len(sys.argv) > 2 else '.'
 cor = ('R', 'cor')
 optc = slot(31, cor)
-ctypes = ('C', ('R', 'nh15c74912d225'), ('C', ('A', 0), ('R', 'ana')))
+ctypes = ('C', ('R', 'armtab.«s7».bat'), ('C', ('A', 0), ('R', 'ana')))
 
 
 def seq(n, k):

@@ -1,0 +1,5 @@
+# The nouns cut out of arms (tools/pillarms/cuts.py writes lemmas/Pill/Cuts.lean from them).
+# name	namespace	path (an arm of armtab.json)	how (arm | axis N | core K | tags T1,T2,.. [K])
+hdBat	Formalization.Compiler	s6/hinted	core 0
+hdArm	Formalization.Compiler	s6/hinted	arm
+cr11TD	Formalization.Compiler	s6/comp/$/run/$	tags bout,xray,spin,jinx,live,hunk,hand,lose,mean,spot,slog

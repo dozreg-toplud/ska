@@ -76,7 +76,7 @@ defs = [
     'def cr11Rec : Noun :=\n  ' + show(REC),
     'def cr11Kept : Noun := (slot? %d comp.door).getD (A 0)' % AKEPT,
     'def cr11St : Noun := C (A 6) (C cr11TS (C cr11Kept cr11Rec))',
-    'def cr11TD : Noun :=\n  ' + show(TD),
+    '/-! `cr11TD` (TD here) is cut from the pill by tools/pillarms/cuts.tsv (lemmas/Pill/Cuts.lean). -/',
     'def cr11DKept : Noun := (slot? %d comp.door).getD (A 0)' % ADKEPT,
     'def cr11NDyn : Noun := (slot? %d comp.door).getD (A 0)' % ANDYN,
     'def cr11Dy : Noun := C (A 6) (C cr11TD (C cr11DKept cr11NDyn))',

@@ -13,6 +13,15 @@ for f in glob.glob(ROOT + '/Nouns/*.lean') + glob.glob(ROOT + '/Arm/*.lean'):
         m = pat.match(line)
         if m:
             defs[m.group(1)] = m.group(2)
+# the nouns by Hoon path of lemmas/Pill/Arms.lean (tools/pillarms): `armtab.«s6».bat`,
+# `armtab.«s6/hinted».arm`, ...; a body is a lemmas/Pill name or `((slot? AX NAME).getD (A 0))`
+_pathpat = re.compile(r'^def («[^»]+»\.(?:bat|arm)) : Noun := (.*)$')
+_slotpat = re.compile(r'^\(\(slot\? (\d+) ([A-Za-z0-9_.]+)\)\.getD \(A 0\)\)$')
+if os.path.exists(ROOT + '/Arms.lean'):
+    for line in open(ROOT + '/Arms.lean'):
+        m = _pathpat.match(line)
+        if m:
+            defs['armtab.' + m.group(1)] = m.group(2)
 tokre = re.compile(r'\(|\)|[A-Za-z_][A-Za-z0-9_.]*|0x[0-9a-fA-F]+|[0-9]+')
 parsed = {}
 
@@ -41,7 +50,8 @@ def parse(text):
 
 def get(name):
     if name not in parsed:
-        parsed[name] = parse(defs[name])
+        m = _slotpat.match(defs[name])
+        parsed[name] = slot(int(m.group(1)), ('R', m.group(2))) if m else parse(defs[name])
     return parsed[name]
 
 def norm(n):

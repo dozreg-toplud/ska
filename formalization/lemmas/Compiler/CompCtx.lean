@@ -1,14 +1,15 @@
 import lemmas.Compiler.CompMedeLink
 import lemmas.Compiler.GitG
+import lemmas.Pill.Arms
 
 /-!
 # The context of the door of `+comp` in the pill
 
 The door's context `ctx` is the core of the gate `+comp`: `[battery [sample
 K]]`, with `K` the core in which `+comp` is defined, at axis `63` of `cor`
-(battery at `126`).  `K` is `[nh5592f9d7750f compTypes]`, and its payload
+(battery at `126`).  `K` is `[armtab.«s6».bat compTypes]`, and its payload
 `compTypes` (axis `15` of `ctx`) is the core of the types of the library
-(battery `nh15c74912d225`) on `[0 ana]`.
+(battery `armtab.«s7».bat`) on `[0 ana]`.
 
 Every context whose axis `7` is `compK` meets `CompIn`, `CompLib` and
 `CompMolds` (`comp_ctx_pill`).  The two mold runs of `CompMolds` (the bunts of
@@ -23,10 +24,10 @@ namespace Compiler
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
 /-- The payload of `K`: the core of the library's types on `[0 ana]`. -/
-def compTypes : Noun := C nh15c74912d225 (C (A 0) ana)
+def compTypes : Noun := C armtab.«s7».bat (C (A 0) ana)
 
 /-- The core `K` in which the gate `+comp` is defined. -/
-def compK : Noun := C nh5592f9d7750f compTypes
+def compK : Noun := C armtab.«s6».bat compTypes
 
 theorem compK_layer2 : slot? 65535 compK = some layer2 := by
   have h : slot? 15 compK = slot? 1 ana := rfl

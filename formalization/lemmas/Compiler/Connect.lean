@@ -33,7 +33,7 @@ The hypotheses that remain:
 
 The axes of `core/Statement.lean` agree with the generated ones: `axEval` is
 `3` (`core_interp`), `axInner` is `7`, `axTop` is `eval_top.axis`, `axMook`
-is `eval_mook.axis`, `axHoon` is the axis of layer 4 (`core_layer4`) and
+is `eval_mook.axis`, `axQua` is the axis of layer 4 (`core_layer4`) and
 `axMock` is `mock.axis` (`axes_agree`).
 -/
 
@@ -42,8 +42,8 @@ namespace Compiler
 
 open Nock Pill SkaModel Hoon
 
-theorem core_layer4 : slot? Ska.axHoon core = some layer4 := by
-  unfold Ska.axHoon; kernel_rfl
+theorem core_layer4 : slot? Ska.axQua core = some layer4 := by
+  unfold Ska.axQua; kernel_rfl
 
 /-- The pill's core is an outer battery over the interpreter core of its
 compiler's core `cor`, which keeps layers 2 and 4. -/
@@ -205,12 +205,12 @@ theorem run_iff (ob cr : Noun) (hc : CorIn cr) (s f gul toon core'' : Noun) :
 end
 
 
-/-- `Mock` of `core/Statement.lean` on a core whose layer 4 sits at `axHoon`
+/-- `Mock` of `core/Statement.lean` on a core whose layer 4 sits at `axQua`
 (the pill's core does, `core_layer4`) is the model's `Mock`. -/
 theorem mock_iff (lib : Lib) (hslam : SlamIsNock lib) (hleaf : RendLeafIs lib)
     (hhand : HandIs lib mugF layer4) (hrest : RendRestIs lib layer4)
     (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4) (core : Noun)
-    (h4 : slot? Ska.axHoon core = some layer4) (s f gul toon : Noun) :
+    (h4 : slot? Ska.axQua core = some layer4) (s f gul toon : Noun) :
     Ska.Mock core s f gul toon ↔ ∃ t, toon = t.toNoun ∧ SkaModel.Mock lib s f gul t := by
   have harm : nock layer4 mock.arm =
       some (C mock.battery (C (C (C (A 0) (A 0)) (A 0)) layer4)) := by

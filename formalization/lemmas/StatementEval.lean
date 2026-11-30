@@ -52,7 +52,7 @@ theorem mook_iff_slot {core ton toon core' : Noun} :
 
 theorem mock_iff_slot {core s f gul toon : Noun} :
     Mock core s f gul toon ↔
-      ∃ hoon gate, Nock.Slot axHoon core hoon ∧ Pull hoon axMock gate ∧ Slam gate (C (C s f) gul) toon := by
+      ∃ hoon gate, Nock.Slot axQua core hoon ∧ Pull hoon axMock gate ∧ Slam gate (C (C s f) gul) toon := by
   simp only [Mock, Slot, fas_iff_slot]
 
 /-- `NockEquivalence`, with `Eval` for `Nock`. -/

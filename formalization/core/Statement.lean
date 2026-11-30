@@ -26,13 +26,15 @@ def steel : Nat := 0x6c65657473   -- %steel
 def full : Nat := 0x6c6c7566      -- %full
 def jets : Nat := 0x7374656a      -- %jets
 
-def axPoke : Nat := 23            -- poke        [9 23 0 1]
-def axInner : Nat := 7            -- ..^poke     [0 7]
-def axEval : Nat := 3             -- ..eval-top
-def axTop : Nat := 22             -- eval-top    [9 22 0 3]
-def axMook : Nat := 191           -- eval-mook   [9 191 0 3]
-def axHoon : Nat := 2097151       -- %qua, ..mock
-def axMock : Nat := 1406          -- mock        [9 1.406 0 2.097.151]
+def axPoke  : Nat := 23            -- poke            [9 23 0 1]
+def axInner : Nat := 7            -- ..^poke          [0 7]
+def axEval  : Nat := 3             -- ..eval-top
+def axTop   : Nat := 22             -- eval-top       [9 22 0 3]
+def axMook  : Nat := 191           -- eval-mook       [9 191 0 3]
+def axQua   : Nat := 2097151       -- %qua, ..mock
+def axMock  : Nat := 1406          -- mock            [9 1.406 0 2.097.151]
+def axTwo   : Nat := 8388607       -- %two, ..cue
+def axCue   : Nat := 48814         -- cue             [9 48.814 0 8.388.607]
 
 def folLife : Noun := (T3 2 (T2 0 (A 3)) (T2 0 (A 2)))  -- [2 [0 3] [0 2]]
 
@@ -70,9 +72,16 @@ def Run (core s f gul toon core'' : Noun) : Prop :=
 /-- `(mock [s f] gul)` returns `toon`, by the hoon.hoon inside `core`. -/
 def Mock (core s f gul toon : Noun) : Prop :=
   ∃ hoon gate,
-    Slot (A axHoon) core hoon ∧
+    Slot (A axQua) core hoon ∧
     Pull hoon axMock gate ∧
     Slam gate (C (C s f) gul) toon
+
+/-- `(cue jammed)` returns `cued`, by the hoon.hoon inside `core`. -/
+def CueHoon (core jammed cued : Noun) : Prop :=
+  ∃ hoon gate,
+    Slot (A axTwo) core hoon ∧
+    Pull hoon axCue gate ∧
+    Slam gate jammed cued
 
 /-! ## The history of a core -/
 
@@ -107,6 +116,13 @@ inductive Reach (core₀ : Noun) : Noun → Prop where
 def Loads : Prop :=
   ∃ core, FromPill core ∧ ∀ core', FromPill core' -> core' = core
 
+/-- +cue implementation that we used to deserialize the pill matches the
+implementation in the core built from that pill
+-/
+def CueCorrect : Prop :=
+  ∀ core jammed cued,
+    FromPill core → (cue jammed = some cued ↔ CueHoon core (A jammed) cued)
+
 /-- SKA interpreter computes a result without a crash iff Nock does the same.
 From Nock to SKA interpreter: any scry gate, as Nock didn't scry
 From SKA interpreter to Nock: only if scry gate is `~`, as Nock can't scry
@@ -130,7 +146,7 @@ def Halts : Prop :=
     ∃ prod core', Poke core (T3 full s (C f₁ f₂)) prod core'
 
 def Full : Prop :=
-  Loads ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
+  Loads ∧ CueCorrect ∧ NockEquivalence ∧ MockEquivalence ∧ Halts
 
 end Ska
 end Formalization
