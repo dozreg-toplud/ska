@@ -1,4 +1,5 @@
 import lemmas.Glue.LibPill
+import lemmas.Glue.Assemble13
 import lemmas.Compiler.MookTon
 
 /-!
@@ -11,6 +12,8 @@ return of the cord alone (`skipMsgTonFree_of`), the tone half being
 
 `SkipMsgReturns` from `ScowUdTape` (`skipMsgReturns_of`, by `skip_msg_some`):
 `+sub`, the interpolation loop and `+crip` return.
+
+`formatLeaves13_of`: `FormatLeaves13` from the two open leaves.
 
 Open: `ScowUdTape` (`+scow %ud` of layer 4 returns a tape on every atom,
 through the `co` core) and `SoftTankUnit`.
@@ -49,6 +52,10 @@ theorem skipMsgReturns_of (h : ScowUdTape) : SkipMsgReturns := by
   obtain ⟨_, hsub, _⟩ := Hoon.arith_layer1
   exact fun yel hy => skip_msg_some layer4 layer2 layer1 (A 0) crip_at scow.arm_at mook.layer2.arm_at
     layer2_layer1 hsub rap_at mugNeeds_layer2.2.2.2 h yel hy
+
+/-- **`FormatLeaves13` from its two open leaves.** -/
+theorem formatLeaves13_of (h2 : SoftTankUnit) (h3 : ScowUdTape) : FormatLeaves13 :=
+  ⟨rendRestTonFree, h2, skipMsgTonFree_of (skipMsgReturns_of h3), evalMookSame⟩
 
 end Glue
 end SkaModel
