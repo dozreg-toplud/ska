@@ -42,3 +42,9 @@ open Formalization SkaModel Glue
 #print axioms Comp.runOKGen_shut
 #print axioms Comp.six_done_res
 #print axioms Comp.cm2_done_n6
+#print axioms Comp.doneGS_pickFrag
+#print axioms Comp.doneGS_genFrag_pick
+#print axioms Comp.PickD.toG
+#print axioms Comp.sixBlk_fwdG
+#print axioms Comp.sixBlk_bwdG
+#print axioms Comp.runLC_six_done_apartW

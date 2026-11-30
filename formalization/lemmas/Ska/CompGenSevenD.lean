@@ -259,14 +259,14 @@ theorem runLC_n0_next_from (env : CallEnv) (sup : Option Nomm) {axe : Nat} (ha :
 /-- **`[7 [0 axe] q]` under `%done`, `q` of `SixDG`** (a `%6`, any test, whose
 result may repeat its labels): `RunOKGD` of the real result. -/
 theorem seven0_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fq : Noun} {q : Nomm}
-    {axe : Nat} (ha : 2 ≤ axe) (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P (slot axe)) fq q)
+    {axe : Nat} (ha : 2 ≤ axe) (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P (slot axe)) fq q false)
     {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
     (h : runLC env sup (Nomm.n7 (Nomm.n0 axe) q) (CGoalL.done : CGoalL S) region g0 = some (nex, g2)) :
     RunOKGD lib N P (n3 (A 7) (slot axe) fq) (CGoal.done : CGoal S) g0 g2 nex := by
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-  have Rq := Hq b0 d0 hu hcl hcb h1
+  have Rq := Hq CGoal.done rfl b0 d0 hu hcl hcb h1
   simp only [NextL.goal] at h2
   rw [runLC_n0_next_from env sup ha] at h2
   obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h2

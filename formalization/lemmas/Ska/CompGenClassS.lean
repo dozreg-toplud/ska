@@ -67,6 +67,13 @@ theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA
     simpa using this
   | n7 _ _ ihp ihq => exact CallTreeA.seven ihp ihq
 
+/-- **The tests of `%6` that `%pick` takes** (`doneGS_pickFrag`): a `GenFrag`
+test, or a `%6` of such tests (whose branches run under the same `%pick`). -/
+inductive PickFrag : Noun → Nomm → Prop
+  | gen {f : Noun} {nm : Nomm} : GenFrag f nm → PickFrag f nm
+  | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → PickFrag fa a → PickFrag fb b →
+      PickFrag (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+
 /-- **The fragment beyond `FragX`.** -/
 inductive Frag0 : Noun → Nomm → Prop
   | n0 {a : Nat} : 1 ≤ a → Frag0 (slot a) (Nomm.n0 a)
@@ -157,8 +164,10 @@ theorem nextGC0_all_of {lib : Lib} {N : Needs} {env : CallEnv}
 /-- **A cons or `[0 a]` under `%done`** from `NextGC0` at `[don re]`. -/
 theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm := by
-  intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
+    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false := by
+  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  obtain rfl := hg.done
+  simp only [CGoal.toL] at hr
   rw [runLC_done_next env sup hs region g0] at hr
   obtain ⟨Q, R, gu, Res, -, -⟩ := H (cm2_premDon (S := S) b0 d0 hu hcl hcb) (entries_ofSure _) hr
   exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa⟩

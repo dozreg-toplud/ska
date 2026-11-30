@@ -245,8 +245,10 @@ theorem nextGXU_all_of {lib : Lib} {N : Needs} {env : CallEnv}
 entry, so the run grows as `GrowU`). -/
 theorem doneGS_of_nextGXU {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGXU (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm := by
-  intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
+    (H : NextGXU (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false := by
+  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  obtain rfl := hg.done
+  simp only [CGoal.toL] at hr
   rw [runLC_done_next env sup hs region g0] at hr
   have PG := cm2_premDon (S := S) b0 d0 hu hcl hcb
   obtain ⟨Q, x, R, gg, J, Res, FS⟩ := H PG hr
@@ -271,7 +273,7 @@ theorem contract_genFrag6_of (lib : Lib) (env : CallEnv) (N : Needs)
     · exact Or.inr (Or.inr ⟨ax, by omega, e⟩)
   have H := finishLUC_contractGD (P := fun _ => True) lib N
     (fun hr => (doneGS_of_nextGXU (S := S) (Map := Map) hs'
-      (nextGXU_all_of h3 h4 h5 hc h7 h6 hf (fun _ => True)) (by simp [gen0]) rfl
+      (nextGXU_all_of h3 h4 h5 hc h7 h6 hf (fun _ => True)) CGoal.done rfl (by simp [gen0]) rfl
       upBelow_gen0 clear_gen0 condBelow_gen0 hr).1) h
   ⟨H.1, fun s => H.2 s trivial⟩
 
