@@ -1163,7 +1163,7 @@
   ::  child core registration
   ::
   =/  axis=@  u.u.parent
-  ?.  =(3 (cap axis))
+  ?.  &((gth axis 1) =(3 (cap axis)))
     %-  (print-ska 3 |.(>fast-weird-axis+[label axis]<))
     gen
   =/  batt  (pull:so prod 2)
