@@ -15,7 +15,7 @@ tag clause), the test (call-free, `%6`-free: `GenFrag`) runs under
 `%pick yes nuh` and `+copy` puts the plain fork `[[yes x0] [nuh x1]]` in front
 of the test's result (`+past-fork` of a pure test is the identity).
 
-* `genFrag_frag`, `genFrag_sixCount`, `TagCS.mono`, `premG_ofSure`.
+* `genFrag_frag`, `genFrag_sixCount`, `genFrag_noSix`, `TagCS.mono`, `premG_ofSure`.
 * `sixBrG_fwd`, `sixBrG_bwd`: a lazy block of the fork, with a branch in
   `RunOKGen` under `%next (ofSure u) ob`, goes on through the fork block and
   the join to the goal (`sixBlkN_fwd`, `sixBlkN_bwd` of `CompSixNxRun.lean`
@@ -71,6 +71,16 @@ theorem genFrag_sixCount {f : Noun} {nm : Nomm} (h : GenFrag f nm) : sixCount nm
   | n5 _ _ ihp ihq => simp only [sixCount, ihp, ihq]
   | cons _ _ ihp ihq => simp only [sixCount, ihp, ihq]
   | n7 _ _ ihp ihq => simp only [sixCount, ihp, ihq]
+
+theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = true := by
+  induction h with
+  | n0 _ => rfl
+  | n1 _ => rfl
+  | n3 _ ih => simp only [noSix, ih]
+  | n4 _ ih => simp only [noSix, ih]
+  | n5 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | cons _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
 
 theorem TagCS.mono {R R' : List Nat} (hR : ∀ t, Sfx R' t → Sfx R t) {g0 g1 : Gen Map} (h : TagCS R' g0 g1) :
     TagCS R g0 g1 :=
