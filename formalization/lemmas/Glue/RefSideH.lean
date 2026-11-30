@@ -121,19 +121,22 @@ theorem classLeavesH_or {lib : Lib} {FM GM : MonoClassH} {FN GN : NaryClass} (h 
 /-- The empty n-ary class. -/
 def NoNary : NaryClass := fun _ _ _ _ _ _ => False
 
-/-- **The three model facts of J's hinted class** (named leaves: `OptIn`
-(D), the entry (G, D), the totality of the pill's `+optimize` (H), each at
-`finishLUCH`). -/
-structure HintLeaves (S : Type) [Comp.HoonSet S] (lib : Lib) : Prop where
-  optIn : ∀ snd, OptInMonoH S (TreapMap mugF) snd (HintClsB snd lib)
-  entry : ∀ snd, EntryMonoH S (TreapMap mugF) lib snd (HintClsB snd lib)
-  total : ∀ snd, OptTotalMonoH S snd (HintClsB snd lib)
+/-- **The three model facts of a hinted class `HC` of J** (J's `HintClsB`, or the wider
+`HintClsBW`; named leaves: `OptIn` (D), the entry (G, D), the totality of the pill's
+`+optimize` (H), each at `finishLUCH`). -/
+structure HintLeaves (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass) :
+    Prop where
+  optIn : ∀ snd, OptInMonoH S (TreapMap mugF) snd (HC snd lib)
+  entry : ∀ snd, EntryMonoH S (TreapMap mugF) lib snd (HC snd lib)
+  total : ∀ snd, OptTotalMonoH S snd (HC snd lib)
 
-/-- **J's hinted class as a `ClassLeavesH` class**: the raw contract is J's
-theorem (`rawMonoH_hintCls`, `hintContract_holds`), the n-ary side empty. -/
-theorem classLeavesH_hint {lib : Lib} (h : HintLeaves S lib) :
-    ClassLeavesH S lib (fun snd => HintClsB snd lib) NoNary where
-  rawMono := fun snd => rawMonoH_hintCls (hintContract_holds lib snd)
+/-- **A hinted class of J as a `ClassLeavesH` class**: the raw contract is J's theorem for that
+class (`rawMonoH_hintCls` with `hintContract_holds` for `HintClsB`, `rawMonoH_hintClsW` for
+`HintClsBW`), the n-ary side empty. -/
+theorem classLeavesH_hint {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass}
+    (hR : ∀ snd, RawMonoH S (TreapMap mugF) lib snd (HC snd lib)) (h : HintLeaves S lib HC) :
+    ClassLeavesH S lib (fun snd => HC snd lib) NoNary where
+  rawMono := hR
   rawNary := fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ hf => hf.elim
   optInMono := h.optIn
   optInNary := fun _ _ _ _ _ _ _ _ hf => hf.elim

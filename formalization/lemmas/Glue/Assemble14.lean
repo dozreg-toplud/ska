@@ -1,6 +1,7 @@
 import lemmas.Glue.PiecesOn
 import lemmas.Compiler.CompMonoLinkTop6
 import lemmas.Ska.AnnotSInv
+import lemmas.Compiler.PokeLinkOtherModel
 
 /-!
 # The assembly, fourteenth pass (track G): `Full` over REACHED states (misfit 4 bridged)
@@ -54,6 +55,8 @@ structure Route14 (Ar : ArmsP) (env : Env Noun) (jet : Noun → Noun → (Bell �
   optimize : Ar.optimize = optimizeP
   sccOf : Ar.sccOf = sccOfP
   compileUnary : Ar.compileUnary = compileUnaryP flagsOf
+  /-- P's model of `%jets` (`jetsPokeP`; used from `gap17` on, by track A's `jets16_of`). -/
+  jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf
 
 /-- **The leaves of `pokeModel`** (the hypotheses of K's `pokeModel_fullReachP9U`, and P's
 other pokes). -/
