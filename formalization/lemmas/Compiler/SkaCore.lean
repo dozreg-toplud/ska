@@ -33,21 +33,9 @@ variable {R : Type}
 
 /-! ## Their place in the pill -/
 
-/-- `K_bat` is the pill's: the noun at axis `2799357` of `ana`. -/
-theorem kc_bat_at : slot? 2799357 ana = some ska_cg.k_bat := by kernel_rfl
-
 theorem kc_analyze_at : slot? 60 ska_cg.k_bat = some ska_analyze.arm := by kernel_rfl
 
 theorem kc_run_at : slot? 63 ska_cg.k_bat = some ska_run.arm := by kernel_rfl
-
-/-- The layout facts of `FolLoopConv.lean` for the rest of the trap's subject
-that `+run` builds in the core `K`. -/
-theorem runRest_kc (bus data runBat idn stK cgBat cgS : Noun) :
-    slot? 511 (runRest bus data runBat idn ska_cg.k_bat stK cgBat cgS) = some ana ∧
-    slot? 31 (runRest bus data runBat idn ska_cg.k_bat stK cgBat cgS)
-      = some (C ska_cg.k_bat (C stK (C cgBat (C cgS ana)))) ∧
-    slot? 92 (C ska_cg.k_bat (C stK (C cgBat (C cgS ana)))) = some ska_analyze.arm :=
-  ⟨runRest_ana .., runRest_K .., runRest_Ka kc_analyze_at _⟩
 
 /-! ## `+above` -/
 

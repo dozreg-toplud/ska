@@ -37,29 +37,6 @@ structure SixPartsRH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : O
   res : ResForR (runLCH env snd true msup) n region
   pf : PastForkAtH ctx env.cod n
 
-/-- **`+past-fork`** on every lazy need: `pastFork env.cod` (copy of `comp_past_fork`), for every nomm on
-which `+hinted` returns (`hinted env.cod nom ≠ none`, every callee with its code entry) and every state noun. -/
-theorem comp_past_forkRH (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (G : Noun) (laz : Lazy CSet) (nom : Nomm) (env : CallEnv) (hcc : CallCode cod env nom)
-    (hnom : hinted env.cod nom ≠ Option.none) :
-    nock (C pfBat (C (C laz.toNoun nom.toNoun) (C comp.door (C G ctx)))) pfBat
-      = (Lazy.pastFork env.cod laz nom).map Lazy.toNoun := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  rcases e : hinted env.cod nom with _ | b
-  · exact absurd e hnom
-  have hh := hd_gateR cod env nom b hcc e
-  obtain ⟨s, fk, bd⟩ := laz
-  have ht := turn_gate_mapT forkE forkE layer2 homoIn_layer2 pfG (C (C (A 0) lzBunt) (C (A 0) lzBunt))
-    (C pfBat (C (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE)))) nom.toNoun)
-      (C comp.door (C G ctx)))) (fun e => some (pfE e)) fk
-    (fun e _ => by rw [pf_g]; rfl)
-  rw [lazy_toNoun_mk]
-  conv => { lhs; arg 2; rw [pf_bat_eq] }
-  cases b
-  · simp [nock_exec, Lazy.pastFork, e, h7, hcode, compK_hd, hd_arm, hh, loob, lazy_toNoun_mk]
-  · simp [nock_exec, Lazy.pastFork, e, h7, hcode, compK_hd, hd_arm, hh, loob, lazy_toNoun_mk, hc, turn.arm_at,
-      turn_arm, ht, mapM_some_map, pfE]
-
 /-- Phase S from `+past-fork` on, in the model. -/
 noncomputable def sixPMRH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p : Nomm) (region : List Nat) (lazy : Lazy CSet)
     (yes nuh : Nat) : CM (TreapMap mugF) (NextL CSet) := do

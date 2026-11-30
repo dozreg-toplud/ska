@@ -45,9 +45,6 @@ theorem sdBody_of_sdx {body : List Pole} (h : SDx [] body) : SDBody body := by
   · simp at h
   · exact h
 
-theorem sdx_of_sdBody (X : List Nat) {body : List Pole} (h : SDBody body) : SDx X body :=
-  fun i p s hp hs => Or.inr (h i p s hp hs)
-
 theorem sdx_nil (X : List Nat) : SDx X [] := fun i p s h => by simp at h
 
 theorem sdx_mono {X Y : List Nat} (hXY : ∀ x ∈ X, x ∈ Y) {body : List Pole} (h : SDx X body) : SDx Y body := by
@@ -140,12 +137,6 @@ theorem bind' {α β : Type} {P : α → Prop} {Q : β → Prop} {m : CM Map α}
   obtain ⟨a, g1, h1, h2⟩ := bind_some e
   obtain ⟨b1, pa⟩ := hm.k g a g1 hb h1
   exact (hf a pa).k g1 x g' b1 h2
-
-theorem mono {α : Type} {P Q : α → Prop} {m : CM Map α} (h : KS P m) (hpq : ∀ a, P a → Q a) : KS Q m := by
-  constructor
-  intro g x g' hb e
-  obtain ⟨b1, p⟩ := h.k g x g' hb e
-  exact ⟨b1, hpq x p⟩
 
 theorem fail {α : Type} {P : α → Prop} : KS P (fun _ => Option.none : CM Map α) := by
   constructor; intro g x g' _ h; cases h

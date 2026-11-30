@@ -91,13 +91,6 @@ theorem runLC_six_nextE (env : CallEnv) (sup : Option Nomm) (c a b : Nomm) {L : 
   simp only [runLC]
   exact sixNextLC_fork_free env.cod _ _ _ c a b 2 L.sure th region
 
-/-- **The tag clause of a run under a goal with no entry**: every key it adds
-to `cond` has a tag with its region as a suffix. -/
-abbrev TagLS (env : CallEnv) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    entries L = [] → sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → CondTag region g0.cond g1.cond
-
 /-- **`+sect` of phase S threads nothing** when both branches meet the tag
 clause from the states the run gives them (`sect_specV`). -/
 theorem sect_specS {nex0 nex1 : NextL S} {o0 o1 rid : Nat} {region : List Nat} {cb cw : Map (Nat × List Nat)}

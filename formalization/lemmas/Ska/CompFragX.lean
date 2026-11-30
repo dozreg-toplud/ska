@@ -187,14 +187,6 @@ theorem fragX_pure {nm : Nomm} (h : FragX (S := S) nm) : nm.pure = true := by
   | ten _ _ ihv ihq => simp only [Nomm.pure, ihv, ihq, Bool.and_self]
   | sevenFrom _ _ ih => simp only [Nomm.pure, ih, Bool.and_self]
 
-theorem fragX_of_fragM {nm : Nomm} (h : FragM (S := S) nm) : FragX (S := S) nm := by
-  induction h with
-  | frag hf => exact FragX.frag hf
-  | six _ _ _ ihc iha ihb => exact FragX.six ihc iha ihb
-  | four _ ih => exact FragX.four ih
-  | three _ ih => exact FragX.three ih
-  | seven hq _ ih => exact FragX.seven hq ih
-
 /-- The body of cons for `%next` keeps clean needs. -/
 theorem clean_consBody {p q : Nomm} (cp : CleanA S Map p) (cq : CleanA S Map q) (hpp : p.pure = true)
     (hqp : q.pure = true) {sur : Sure S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
@@ -510,29 +502,6 @@ example : FragX (S := S) (Nomm.n10 2 (Nomm.n6 (Nomm.n0 6) (Nomm.n0 7) (Nomm.n1 (
 example : FragX (S := S) (Nomm.n7 (Nomm.n0 6) (Nomm.n6 (Nomm.n0 2) (Nomm.n0 3) (Nomm.n0 1))) :=
   FragX.sevenFrom (by decide)
     (FragX.six (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial) (FragX.frag fun _ => trivial))
-
-/-- **The final pass meets the contract on `FragX`**, when the nomm has at
-most 255 `%6`, nothing is baked and the bell's cape has no `[| |]`. -/
-theorem finishLF_bellContractX {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {bl : Bell} {nm : Nomm} (hp : nm.pure = true) (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)
-    (hf : FragX (S := S) nm) (hcount : sixCount nm ≤ 255) {cape : Cape} {data : Noun}
-    (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
-    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
-    (h : finishLF (S := S) nm ord cape bake = some c') (N : Needs) : BellContract lib N bl false c' :=
-  finishLF_bellContractR hok hp hA
-    (fun h1 => (runX_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h1) hbl hn hbake h N
-
-/-- **The compiled code of a nomm of `FragX` crashes exactly when the nomm
-does.** -/
-theorem crash_iffX (lib : Lib) {nm : Nomm} (hf : FragX (S := S) nm) (hcount : sixCount nm ≤ 255)
-    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
-    {c' : Straight Map} (h : finishLF (S := S) nm ord less bake = some c') {σ : Type} (O : Oracle σ) (st : σ)
-    (s : Noun) (args : List Noun) (t : Trace) (gul : Noun) (hP : CapeAxes less s)
-    (hsp : SkaModel.split c'.need s = some args) :
-    (execEntry lib O st c' args t gul = some (Tone.two t, st) ↔ pureEval nm s = none) ∧
-    ∀ v, execEntry lib O st c' args t gul = some (Tone.zero v, st) ↔ pureEval nm s = some v :=
-  crash_iffR lib (fun h1 => (runX_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h1)
-    hbake h O st s args t gul hP hsp
 
 end Comp
 end SkaModel

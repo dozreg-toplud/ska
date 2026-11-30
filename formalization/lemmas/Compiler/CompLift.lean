@@ -1,4 +1,4 @@
-import lemmas.Compiler.CompStraightStep
+import lemmas.Compiler.CompChaseFin
 
 /-!
 # `+bind` and `+lift` of `layer2`, and the gate `rj` of `+chase-fin`
@@ -122,78 +122,7 @@ theorem lf_rj (ren : Nat → Nat) (CORE : Noun)
   have ht := lf_turn RB RS RC ren hren args
   simp [nock_exec, cfRjBody, Jmp.toNoun, renJmp, hL, h30, turn.arm_at, turn_arm, lf_lift_at, lf_lift_slam, ht]
 
-/-- **The gate `ren-jmp` of `+map-regs`** (`mrRjBody`) on its subject
-`[mrRjBody [j [I [b [MB [ren T]]]]]]`, with `layer2` at `32767` of the
-types core `T`: `renJmp ren`. -/
-theorem lf_mr_rj (I B MB RB RS RC T : Noun) (ren : Nat → Nat)
-    (hren : ∀ r, nock (C RB (C (A r) RC)) RB = some (A (ren r)))
-    (hT : slot? 32767 T = some layer2) (j : Jmp) :
-    nock (C mrRjBody (C (Jmp.toNoun j) (C I (C B (C MB (C (C RB (C RS RC)) T)))))) mrRjBody
-      = some (Jmp.toNoun (renJmp ren j)) := by
-  obtain ⟨args, there⟩ := j
-  have ht := lf_turn RB RS RC ren hren args
-  simp [nock_exec, mrRjBody, Jmp.toNoun, renJmp, hT, turn.arm_at, turn_arm, lf_lift_at, lf_lift_slam, ht]
-
-/-- **`TsRjAt`**: the gate `rj` in every core of the renaming branch. -/
-theorem lf_ts_rj {ctx : Noun} (hc : CompIn ctx) : TsRjAt ctx := by
-  intro SB Bo BN D G o sub bs
-  apply lf_rj
-  · simp [tsSt, tsCoreSt, tsS7, tsS5, tsS0, nock_exec, hc]
-  · exact ⟨tsRenBat, A 0, tsS7 BN BN (tsS0 D G ctx o sub) sub,
-      by simp [tsSt, tsCoreSt, tsRenG, nock_exec], fun r => ts_ren hc BN BN D G o sub r⟩
-
-/-- **The end of `+compile-unary` from its entry state**, with no hypothesis
-on `+to-straight`: `+run`, `+kerf` and `+to-straight` give `finishLU n`. -/
-theorem cu_finish_all {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun}
-    (hcode : slot? 52 ctx = some cod)
-    (n : Nomm) (hpu : n.pure = true) (h6 : noSix n = true) (ht : tenOk n = true)
-    (cache mono sup : Noun) :
-    ((nock (crSubj mono n.toNoun (CGoal.toL (CGoal.done : CGoal CSet)).toNoun (listNoun A []) sup
-        (compCore genEntry (cuRest cache) ctx)) crDol).bind (fun R =>
-      (slot? 2 R).bind fun N => (slot? 3 R).bind fun G =>
-        nock (C kerfBat (C N (C comp.door (C G ctx)))) kerfBat)).bind (fun K =>
-      (slot? 4 K).bind fun O => (slot? 5 K).bind fun SUB => (slot? 3 K).bind fun G2 =>
-        nock (C tsBat (C (tsSample O SUB) (C comp.door (C G2 ctx)))) tsBat)
-      = (finishLU (S := CSet) (Map := TreapMap mugF) n).map Straight.toNoun :=
-  cu_finish_rj h7 hcode n hpu h6 ht cache mono sup (lf_ts_rj (comp_ctx_pill ctx h7).1)
-
 /-! ## `(map-regs ren)` on every block -/
-
-/-- The terminator after `(map-regs ren)`: `renFin`, except that `%lti`
-(not in the type `fin` of the input IR) falls into the last case `%bom` and
-is kept. -/
-def mrFin (ren : Nat → Nat) : Termin → Termin
-  | Termin.lti n s z o => Termin.lti n s z o
-  | f => renFin ren f
-
-/-- **`(map-regs ren)` on any block** (`mrInner`, the gate `ren-jmp` by
-`lf_mr_rj`): the parameters, the body and the terminator renamed, by
-`mrFin`. -/
-theorem mr_inner (X MB RB RS RC T : Noun) (ren : Nat → Nat)
-    (hren : ∀ r, nock (C RB (C (A r) RC)) RB = some (A (ren r)))
-    (hT : slot? 32767 T = some layer2) (par : List Nat) (body : List Pole) (fin : Termin) :
-    nock (C X (C (Blob.toNoun ⟨par, body, fin⟩) (C MB (C (C RB (C RS RC)) T)))) mrInner
-      = some (Blob.toNoun ⟨par.map ren, body.map (renPole ren), mrFin ren fin⟩) := by
-  have hp := mr_turn_ren RB RS RC ren hren par
-  have hb := fun RJ bN => mr_turn_ops RJ X bN MB RB RS RC T ren hren hT body
-  have hrj := fun B j => lf_mr_rj X B MB RB RS RC T ren hren hT j
-  have hv := fun v => mr_turn_ren RB RS RC ren hren v
-  have hren' : ∀ r, nock (Noun.cell RB (Noun.cell (A r) RC)) RB = some (A (ren r)) := hren
-  rw [mr_inner_eq]
-  cases fin <;>
-    simp [nock_exec, Blob.toNoun, Termin.toNoun, unitNoun, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop,
-      Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti, hT, turn.arm_at, hp, hb, hrj, hv, hren, hren',
-      mrFinSw, mrFin, renFin]
-
-/-- On a block whose terminator is not `%lti`, `(map-regs ren)` is
-`renBlob ren`. -/
-theorem mr_inner_ren (X MB RB RS RC T : Noun) (ren : Nat → Nat)
-    (hren : ∀ r, nock (C RB (C (A r) RC)) RB = some (A (ren r)))
-    (hT : slot? 32767 T = some layer2) (b : Blob) (hl : ∀ n s z o, b.fin ≠ Termin.lti n s z o) :
-    nock (C X (C (Blob.toNoun b) (C MB (C (C RB (C RS RC)) T)))) mrInner = some (Blob.toNoun (renBlob ren b)) := by
-  obtain ⟨par, body, fin⟩ := b
-  rw [mr_inner X MB RB RS RC T ren hren hT par body fin]
-  cases fin <;> first | rfl | exact absurd rfl (hl _ _ _ _)
 
 end Compiler
 end Formalization

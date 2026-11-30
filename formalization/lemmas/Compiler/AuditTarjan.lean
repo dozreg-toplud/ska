@@ -33,7 +33,6 @@ open Formalization.Tarjan Formalization.Compiler
 #print axioms scoMiss_total
 #print axioms scoMiss_spec
 #print axioms scoReach_fresh
-#print axioms scoMiss_keeps
 #print axioms sccG_miss_eq
 #print axioms sccsNoun_rbSccs
 #print axioms sccImageMiss
@@ -46,9 +45,5 @@ open Formalization.Tarjan Formalization.Compiler
 #print axioms reach_sco
 #print axioms scoScc_iff
 #print axioms scoScc_set
-#print axioms scoReach_blocked
-#print axioms sccOfIs_needs_key
-#print axioms sccOfIs_needs_good
 #print axioms sccOfP_is
 #print axioms sccOfIsK_of
-#print axioms singleScc_of_sccOf

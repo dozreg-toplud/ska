@@ -27,76 +27,6 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 
 set_option linter.unusedSectionVars false
 
-/-- **The trap of `+compile-unary` on `DirOk`**: if `+compile-scc-in` returns
-`[NM CA]`, `code` holds the nomm `n` at `func` and every direct call of `n`
-meets `CallOk` at the rest `cuRest CA`, the trap returns `[[straight NM] CA]`
-with `straight` the noun of `finishLUCM env n`, and crashes when that is
-`none`. -/
-theorem cu_trap_dir (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm) (hn : DirOk n = true)
-    (hd : DirCalls env CODE (cuCtx FUNC SCC CODE LSR JH NM) (· = cuRest CA) Option.none n)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
-    nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuTrap
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA := by
-  have h7 : slot? 7 (cuCtx FUNC SCC CODE LSR JH NM) = some compK := rfl
-  have hcode : slot? 52 (cuCtx FUNC SCC CODE LSR JH NM) = some CODE := by simp [cuCtx, nock_exec]
-  obtain ⟨hc, hl, hm⟩ := comp_ctx_pill _ h7
-  have hrun := comp_run_dirMM h7 hcode env (· = cuRest CA) n hn Option.none [] hd (CGoal.toL CGoal.done) genEntry
-    (show genEntry.drop = false from rfl) (cuRest CA) (cu_entry_nosoft CA) rfl
-  simp only [RunAtR, unitNoun] at hrun
-  have hres := res_dir h7 hcode env (· = cuRest CA) n hn Option.none [] hd
-  rw [cu_trap_entry FUNC SCC CODE LSR JH CACHE NM CA hcsi,
-    cu_trap_run FUNC SCC CODE LSR JH CACHE NM CA V n hgot hv, hrun]
-  have hf : finishLUCM (S := CSet) (Map := TreapMap mugF) env n
-      = ((runLCM env true Option.none n (CGoal.toL (CGoal.done : CGoal CSet)) [] genEntry).bind
-          fun p => kerf p.1 p.2).bind
-          fun q => toStraightF q.2.cond q.2.blocks (Need.this q.1.2) q.1.1 := by
-    rw [Option.bind_assoc]; rfl
-  rw [hf]
-  cases e : runLCM (S := CSet) (Map := TreapMap mugF) env true Option.none n (CGoal.toL (CGoal.done : CGoal CSet)) []
-      genEntry with
-  | none => simp
-  | some p =>
-    obtain ⟨nex, g1⟩ := p
-    obtain ⟨-, -, hG, -⟩ := hres CGoalL.done genEntry g1 nex rfl e
-    simp only [NextL.goal, GInv] at hG
-    have hlok : LAll CrLok nex.laz := lall_mono (fun s h => h.1) hG.1.1
-    have hk := comp_kerf_all hc hl hm (cuRest CA) g1 nex (walk_mdP (cu_entry_nosoft CA) g1.bo hlok)
-    simp only [compCore] at hk
-    simp only [Option.bind_some, Option.map_some, NextL.goal, CGoalL.toNoun]
-    rw [cu_trap_kerf, hk]
-    cases e2 : kerf nex g1 with
-    | none => simp
-    | some q =>
-      obtain ⟨⟨o, sub⟩, g2⟩ := q
-      have h : nock (C tsBat (C (tsSampleN (A o) (C (A 0x73696874) (A sub)))
-            (C comp.door (C (genNoun g2 (cuRest CA)) (cuCtx FUNC SCC CODE LSR JH NM))))) tsBat
-          = (toStraightF g2.cond g2.blocks (Need.this sub) o).map Straight.toNoun :=
-        ts_at_all h7 g2 (cuRest CA) o (Need.this sub) (by simp [flattenNeed, isRun])
-      simp only [Option.map_some, Option.bind_some]
-      unfold cuS4
-      rw [cu_trap_end, tsSample_eq, h, cu_gen_cache]
-      cases toStraightF g2.cond g2.blocks (Need.this sub) o <;> rfl
-
-/-- **The gate of `+compile-unary` on `DirOk`** (plan item 0 of README Gaps
-19): `finishLUCM env n`, the whole-subject code with the direct calls
-through `+mono-try-call`, given `DirCalls` at the rest `cuRest CA`. -/
-theorem cu_gate_dir (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm) (hn : DirOk n = true)
-    (hd : DirCalls env CODE (cuCtx FUNC SCC CODE LSR JH NM) (· = cuRest CA) Option.none n)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
-    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA := by
-  rw [cu_gate_rp, ← cu_trap_dir FUNC SCC CODE LSR JH CACHE NM CA V env n hn hd hcsi hgot hv]
-  apply Option.ext
-  intro y
-  rw [cu_rp_iff]
-  have hk : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) rpK
-      = nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuTrap := by
-    unfold cuTC
-    simp [rpK, nock_exec]
-  rw [hk]
-
 /-! ## The environment from the samples (plan items (a), (b), (c)) -/
 
 /-- A loobean read back. -/
@@ -175,81 +105,6 @@ def SofRet (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : B
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 0) (crdN p q b) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some SOF
 
-/-- **What one direct call still takes**, at the rest `x`: the callee has a
-code entry in `code.long-ska` (`codeOf`, a fact of the analysis), no ring in
-`call.cole`, and its need `nb` (`env.need b`), read by `+callee-need` in a
-read-only case (`NeedRead`), `sure.cache` (`SureNoun`), the push of `sof`
-returns (`SofRet`). -/
-def CallS (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) (msup : Option Nomm) (p q : Nomm) (b : Bell) :
-    Prop :=
-  (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0) ∧
-    ∃ nb, env.need b = some nb ∧ NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRet env msup ctx p q b nb x
-
-/-- **`CallOk` from `CallS`** in a context with `call.cole` the noun `COLE`
-and `jets-hot` present, for an environment of the samples. -/
-theorem callOk_of_s {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE : Noun}
-    (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE) (hhot : ∃ jh, slot? 54 ctx = some jh)
-    {x0 : GenRest} {msup : Option Nomm} {p q : Nomm} {b : Bell} (h : CallS env CODE COLE ctx x0 msup p q b) :
-    CallOk env CODE ctx (· = x0) msup p q b := by
-  obtain ⟨⟨c, hc⟩, hri, nb, hnb, hnr, hsu, SOF, hsof⟩ := h
-  obtain ⟨hcd, hcod⟩ := codePure_of he hc
-  exact callOk_of_r h7 hcd hcod (he.ring b hri) hnb fun x hx => by
-    subst hx
-    exact ⟨SOF, ⟨⟨COLE, hcl, hri⟩, hhot, hnr, hsu, hsof⟩⟩
-
-/-- **`CallS` of every direct call**, each at the `msup` its run gets. -/
-def DirCallsS (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) : Option Nomm → Nomm → Prop
-  | ms, Nomm.cons p q => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
-  | ms, Nomm.n2 p q Option.none => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      CallS env CODE COLE ctx x ms p q b ∧ DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
-  | ms, Nomm.n3 p => DirCallsS env CODE COLE ctx x ms p
-  | ms, Nomm.n4 p => DirCallsS env CODE COLE ctx x ms p
-  | ms, Nomm.n5 p q => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
-  | ms, Nomm.n6 p q r =>
-      DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q ∧ DirCallsS env CODE COLE ctx x ms r
-  | ms, Nomm.n7 p q => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x (some p) q
-  | ms, Nomm.n10 _ v q => DirCallsS env CODE COLE ctx x ms v ∧ DirCallsS env CODE COLE ctx x ms q
-  | _, _ => True
-
-theorem dirCalls_of_s {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE : Noun}
-    (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE) (hhot : ∃ jh, slot? 54 ctx = some jh)
-    {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm), DirCallsS env CODE COLE ctx x0 ms n →
-      DirCalls env CODE ctx (· = x0) ms n
-  | ms, Nomm.cons p q, h => ⟨dirCalls_of_s h7 he hcl hhot ms p h.1, dirCalls_of_s h7 he hcl hhot ms q h.2⟩
-  | _, Nomm.n0 _, _ => trivial
-  | _, Nomm.n1 _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, h => ⟨dirCalls_of_s h7 he hcl hhot ms p h.1, dirCalls_of_s h7 he hcl hhot ms q h.2⟩
-  | ms, Nomm.n2 p q (some (b, _)), h =>
-    ⟨callOk_of_s h7 he hcl hhot h.1, dirCalls_of_s h7 he hcl hhot ms p h.2.1, dirCalls_of_s h7 he hcl hhot ms q h.2.2⟩
-  | ms, Nomm.n3 p, h => dirCalls_of_s h7 he hcl hhot ms p h
-  | ms, Nomm.n4 p, h => dirCalls_of_s h7 he hcl hhot ms p h
-  | ms, Nomm.n5 p q, h => ⟨dirCalls_of_s h7 he hcl hhot ms p h.1, dirCalls_of_s h7 he hcl hhot ms q h.2⟩
-  | ms, Nomm.n6 p q r, h =>
-    ⟨dirCalls_of_s h7 he hcl hhot ms p h.1, dirCalls_of_s h7 he hcl hhot ms q h.2.1,
-      dirCalls_of_s h7 he hcl hhot ms r h.2.2⟩
-  | ms, Nomm.n7 p q, h => ⟨dirCalls_of_s h7 he hcl hhot ms p h.1, dirCalls_of_s h7 he hcl hhot (some p) q h.2⟩
-  | ms, Nomm.n10 _ v q, h => ⟨dirCalls_of_s h7 he hcl hhot ms v h.1, dirCalls_of_s h7 he hcl hhot ms q h.2⟩
-  | _, Nomm.n11s _ _ _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _ => trivial
-  | _, Nomm.n12 _ _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _ => trivial
-
-/-- **The gate of `+compile-unary` on `DirOk`, with the environment of the
-samples** (plan items 0, (a), (b), (c) of README Gaps 19): `env` has `cod`,
-`pure` of `code.long-ska` and `ring` of `call.cole` (`EnvFrom`; `envOf`), and
-every direct call has `CallS` at the rest `cuRest CA`: a code entry, no ring,
-`NeedRead`, `SureNoun`, `SofRet`. -/
-theorem cu_gate_dir_s (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
-    (hn : DirOk n = true) (he : EnvFrom env CODE COLE) (hcl : slot? 190 LSR = some COLE)
-    (hd : DirCallsS env CODE COLE (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) Option.none n)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
-    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA :=
-  cu_gate_dir FUNC SCC CODE LSR JH CACHE NM CA V env n hn
-    (dirCalls_of_s rfl he (cuCtx_cole hcl) ⟨JH, cuCtx_hot FUNC SCC CODE LSR JH NM⟩ Option.none n hd) hcsi hgot hv
-
 /-! ## The per-callee facts and what `+compile-scc-in` must give (plan items (d), (e)) -/
 
 /-- The callees of the direct calls of `n`. -/
@@ -279,51 +134,6 @@ def SofAll (env : CallEnv) (ctx : Noun) (x : GenRest) : Option Nomm → Nomm →
   | ms, Nomm.n7 p q => SofAll env ctx x ms p ∧ SofAll env ctx x (some p) q
   | ms, Nomm.n10 _ v q => SofAll env ctx x ms v ∧ SofAll env ctx x ms q
   | _, _ => True
-
-/-- What a callee takes, whatever call it is at: a code entry, no ring, its
-need read by `+callee-need`, `sure.cache`. -/
-def BellFacts (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) (b : Bell) : Prop :=
-  (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0) ∧
-    ∃ nb, env.need b = some nb ∧ NeedRead ctx x b nb ∧ SureNoun env b x
-
-theorem dirCallsS_of {env : CallEnv} {CODE COLE ctx : Noun} {x : GenRest} :
-    ∀ (ms : Option Nomm) (n : Nomm), (∀ b ∈ dirBells n, BellFacts env CODE COLE ctx x b) → SofAll env ctx x ms n →
-      DirCallsS env CODE COLE ctx x ms n
-  | ms, Nomm.cons p q, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms p (fun b h => hb b (Or.inl h)) hs.1, dirCallsS_of ms q (fun b h => hb b (Or.inr h)) hs.2⟩
-  | _, Nomm.n0 _, _, _ => trivial
-  | _, Nomm.n1 _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms p (fun b h => hb b (Or.inl h)) hs.1, dirCallsS_of ms q (fun b h => hb b (Or.inr h)) hs.2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hb, hs => by
-    simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAll] at hs
-    obtain ⟨hc, hr, nb, hnb, hn, hsu⟩ := hb b0 (Or.inl rfl)
-    exact ⟨⟨hc, hr, nb, hnb, hn, hsu, hs.1 nb hnb⟩,
-      dirCallsS_of ms p (fun b h => hb b (Or.inr (Or.inl h))) hs.2.1,
-      dirCallsS_of ms q (fun b h => hb b (Or.inr (Or.inr h))) hs.2.2⟩
-  | ms, Nomm.n3 p, hb, hs => dirCallsS_of ms p hb hs
-  | ms, Nomm.n4 p, hb, hs => dirCallsS_of ms p hb hs
-  | ms, Nomm.n5 p q, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms p (fun b h => hb b (Or.inl h)) hs.1, dirCallsS_of ms q (fun b h => hb b (Or.inr h)) hs.2⟩
-  | ms, Nomm.n6 p q r, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms p (fun b h => hb b (Or.inl (Or.inl h))) hs.1,
-      dirCallsS_of ms q (fun b h => hb b (Or.inl (Or.inr h))) hs.2.1,
-      dirCallsS_of ms r (fun b h => hb b (Or.inr h)) hs.2.2⟩
-  | ms, Nomm.n7 p q, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms p (fun b h => hb b (Or.inl h)) hs.1,
-      dirCallsS_of (some p) q (fun b h => hb b (Or.inr h)) hs.2⟩
-  | ms, Nomm.n10 _ v q, hb, hs => by
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsS_of ms v (fun b h => hb b (Or.inl h)) hs.1, dirCallsS_of ms q (fun b h => hb b (Or.inr h)) hs.2⟩
-  | _, Nomm.n11s _ _ _, _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _, _ => trivial
-  | _, Nomm.n12 _ _, _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _, _ => trivial
 
 /-- (d) **What `+callee-need` reads of `+compile-scc-in`'s product `[NM
 CA]`** for the callee `b` with need `nb` (the read-only cases of `NeedRead`
@@ -362,27 +172,6 @@ def CsiSures (env : CallEnv) (CA : Noun) (n : Nomm) : Prop :=
 `code.long-ska` and no ring in `call.cole`. -/
 def CodeNoRing (CODE COLE : Noun) (n : Nomm) : Prop :=
   ∀ b ∈ dirBells n, (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0)
-
-/-- **The gate of `+compile-unary` on `DirOk` with direct calls** (README
-Gaps 19): `finishLUCM env n`, for `env` of the samples (`EnvFrom`), given
-on the state nouns the code entry of `func` (`hgot`, `hv`), `call.cole`
-(`hcl`) and `CodeNoRing`; on the class `DirOk`; from `+compile-scc-in`'s
-product `[NM CA]` (`hcsi`) the named `CsiNeeds` and `CsiSures`; and that the
-push of `sof` returns at every call (`SofAll`, item (f)). -/
-theorem cu_gate_dir_csi (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
-    (hcl : slot? 190 LSR = some COLE) (hcr : CodeNoRing CODE COLE n)
-    (hn : DirOk n = true) (he : EnvFrom env CODE COLE)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hneed : CsiNeeds env SCC NM CA n) (hsure : CsiSures env CA n)
-    (hsof : SofAll env (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) Option.none n) :
-    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA :=
-  cu_gate_dir_s FUNC SCC CODE LSR JH CACHE NM CA V COLE env n hn he hcl
-    (dirCallsS_of Option.none n (fun b hb => by
-      obtain ⟨hc, hr⟩ := hcr b hb
-      obtain ⟨nb, hnb, hs⟩ := hneed b hb
-      exact ⟨hc, hr, nb, hnb, needRead_of_scc hs, hsure b hb⟩) hsof) hcsi hgot hv
 
 end Compiler
 end Formalization

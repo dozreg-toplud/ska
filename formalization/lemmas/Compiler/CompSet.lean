@@ -86,8 +86,6 @@ noncomputable instance csHoonSet : HoonSet CSet where
 
 theorem cs_toList (m : CSet) : HoonSet.toList m = m.rap.map Prod.fst := rfl
 theorem cs_toNoun (m : CSet) : HoonSet.toNoun m = m.setNoun := rfl
-theorem cs_put (m : CSet) (x : Nat) : HoonSet.put m x = m.put x () := rfl
-theorem cs_empty : (HoonSet.empty : CSet) = FinMap.empty := rfl
 
 theorem cs_mem (m : CSet) (x : Nat) : x ∈ HoonSet.toList m ↔ m.1 x = some () := CSet.mem_keys m x
 

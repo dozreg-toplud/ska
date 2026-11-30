@@ -1,5 +1,4 @@
 import lemmas.Compiler.CompRunSoftQ
-import lemmas.Compiler.CompRunSoftMede
 import lemmas.Compiler.CompRunSoftDefs
 
 /-! # Soft-free parts after a soft call: the model is a lift, the link a `Q` link (README Gaps 19 (g))
@@ -45,9 +44,6 @@ def SoftFree : Nomm → Bool
   | Nomm.n7 p q => SoftFree p && SoftFree q
   | Nomm.n10 a v q => (a != 0) && SoftFree v && SoftFree q
   | _ => false
-
-theorem runLC_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL CSet) (region : List Nat) :
-    (runLC env sup (Nomm.n1 k) goal region : CM (TreapMap mugF) (NextL CSet)) = runL (Nomm.n1 k) goal region := rfl
 
 /-- **The model on a soft-free nomm is a lift**: `runLCS` is `runLCM env |` on the `Gen` part, the
 soft map kept. -/

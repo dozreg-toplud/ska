@@ -42,11 +42,6 @@ namespace Compiler
 
 open Nock Pill SkaModel Hoon
 
-theorem axes_agree :
-    Ska.axTop = eval_top.axis ∧ Ska.axMook = eval_mook.axis ∧ Ska.axMock = mock.axis ∧
-      Ska.axEval = 3 ∧ Ska.axInner = 7 ∧ Ska.axPoke = 23 := by
-  decide
-
 theorem core_layer4 : slot? Ska.axHoon core = some layer4 := by
   unfold Ska.axHoon; kernel_rfl
 

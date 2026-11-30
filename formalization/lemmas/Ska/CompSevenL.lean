@@ -316,45 +316,6 @@ theorem LOKC.wrap {lib : Lib} {env : CallEnv} {P : Noun → Prop} {f f' : Noun} 
     obtain ⟨⟨Q, R⟩, j⟩ := B.run hc b0 d0 hu hcl hcb h1 h2 ha hsd hsl hlab hnd hed h
     exact ⟨⟨Q, R.wrap W⟩, j⟩⟩
 
-/-- **The indirect call with call-free parts meets `LOKC` on every
-`Annot`** (`lokc_indirectC`, the wrappers by `LOKC.wrap`). -/
-theorem lokc_indA {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {b c : Nomm}
-    (hb : FragU (S := S) b) (hc : FragU (S := S) c) (hbl : bareLitQ c = false)
-    {P : Noun → Prop} {f : Noun} {nm : Nomm} (hA : Annot lib code P f nm) :
-    nm = Nomm.n2 b c Option.none → LOKC (S := S) (Map := Map) lib env P f nm := by
-  induction hA with
-  | indirect hb' hc' _ _ =>
-    intro e
-    cases e
-    exact lokc_indirectC lib env (uokcU hok env hb hb') (uokcU hok env hc hc') (minkC2_indirect lib _ _ _)
-  | bare hf => intro e; cases e; simp [bareLitQ, hf] at hbl
-  | bareLit hf _ => intro e; cases e; simp [bareLitQ, hf] at hbl
-  | memo hm _ ih' => intro e; exact LOKC.wrap (wrapRel_memo hm) (ih' e)
-  | six0 hb' _ ih' => intro e; exact LOKC.wrap (wrapRel_six hb' (Or.inl ⟨rfl, rfl⟩)) (ih' e)
-  | six1 hb' _ ih' => intro e; exact LOKC.wrap (wrapRel_six hb' (Or.inr ⟨rfl, rfl⟩)) (ih' e)
-  | cons => intro e; cases e
-  | n0 => intro e; cases e
-  | n1 => intro e; cases e
-  | direct => intro e; cases e
-  | inline => intro e; cases e
-  | n3 => intro e; cases e
-  | n4 => intro e; cases e
-  | n5 => intro e; cases e
-  | n6 => intro e; cases e
-  | n7 => intro e; cases e
-  | n8 => intro e; cases e
-  | n9 => intro e; cases e
-  | n10 => intro e; cases e
-  | n11s => intro e; cases e
-  | n11d => intro e; cases e
-  | n11c => intro e; cases e
-  | mean => intro e; cases e
-  | n12 => intro e; cases e
-  | crash => intro e; cases e
-  | fold => intro e; cases e
-  | n8g => intro e; cases e
-  | n8l => intro e; cases e
-
 /-! ## `UOKC` of `[7 p q]` with `p` under `q`'s lazy result -/
 
 /-- **The pieces of the run of `[7 p q]`** with `q`'s run under the goal

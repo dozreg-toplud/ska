@@ -34,8 +34,6 @@ def lneGate : Noun :=
 def lneArm : Noun :=
   (C (A 8) (C (C (A 1) lneBunt) (C (C (A 1) lneGate) (C (A 0) (A 1)))))
 
-theorem lne_at : slot? 54645 comp.door = some lneArm := by kernel_rfl
-
 theorem lne_at' (y : Noun) : slot? 0x15575 (C comp.door y) = some lneArm := by kernel_rfl
 
 end Compiler

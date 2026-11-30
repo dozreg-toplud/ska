@@ -220,11 +220,6 @@ noncomputable def lzpN (x : Laze CSet × Laze CSet) : Noun := C x.1.toNoun x.2.t
 theorem lsp_arm (d : Noun) : nock d lspArm = some (C lspGate (C lspBunt d)) := by
   unfold lspArm lspHint; simp only [nock_exec]
 
-/-- **The arm `+laze-split` on the door gives the gate `lspGate`**. -/
-theorem lsp_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0xabfe) (C (A 0) (A 1))))
-    = some (C lspGate (C lspBunt (C comp.door y))) := by
-  simp [nock_exec, lsp_at', lsp_arm]
-
 theorem lspRep_eq : lspRep = ssRepBat := by unfold lspRep ssRepBat; rfl
 
 /-- **The `+rep:in` over the looks** (`lspLok`), on looks that are not `0`. -/
@@ -607,11 +602,6 @@ theorem lsB_some : ∀ (bd : List (Nat × Laze CSet)), LzNZB bd → ∃ bs, bd.m
     obtain ⟨rs, e3⟩ := lsB_some rest hr
     simp [List.mapM_cons, lsB, e1, e3]
 end
-
-/-- Under `LzNZ` the split does not crash. -/
-theorem lazeSplit_some (l : Laze CSet) (h : LzNZ l) : lazeSplit l ≠ none := by
-  obtain ⟨a, b, e⟩ := lazeSplit_ex l h
-  rw [e]; exact Option.some_ne_none _
 
 end Compiler
 end Formalization

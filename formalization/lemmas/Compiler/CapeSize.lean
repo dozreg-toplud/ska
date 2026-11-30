@@ -63,10 +63,6 @@ theorem cape_size_gate (ctx : Noun) (hc : CapeSizeIn ctx) : ∀ n : Noun,
     nock_open cape_size.battery
     simp [nock_exec, leafCount, hl, ha, add_arm, iha, ihb, add_gate l hd]
 
-theorem cape_size_cape (ctx : Noun) (hc : CapeSizeIn ctx) (c : Cape) :
-    nock (C cape_size.battery (C c.toNoun ctx)) cape_size.battery = some (A (capeSize c)) := by
-  rw [cape_size_gate ctx hc, capeSize_eq]
-
 /-! ## On the pill's analysis core -/
 
 /-- A run of tail steps: from `slot? k s = slot? r v`, the same `n` tail
@@ -107,12 +103,6 @@ theorem ana_layer1 : slot? capeSize.layer1.axis ana = some layer1 := by
     show 2 ^ 11 * (1 + 1) - 1 = 4095 from rfl] at this
   rw [this]
   exact ca.lib.layer1.arm_at
-
-theorem capeSizeIn_ana : CapeSizeIn ana := ⟨layer1, ana_layer1, arith_layer1.1⟩
-
-theorem cape_size_pill (n : Noun) :
-    nock (C cape_size.battery (C n ana)) cape_size.battery = some (A (leafCount n)) :=
-  cape_size_gate ana capeSizeIn_ana n
 
 end Compiler
 end Formalization

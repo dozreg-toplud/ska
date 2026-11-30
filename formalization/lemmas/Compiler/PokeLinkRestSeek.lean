@@ -45,18 +45,8 @@ variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
 
-/-- The subject of pushes 12 and 13: `[new-cores [sccs [new-code [baked spine]]]]`. -/
-noncomputable def srT12 (nco q ncN bkN g0 rN : Noun) : Noun :=
-  C nco (C q (C ncN (C bkN (srS3x g0 (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r) rN))))
-
 /-- `srS0` as a skeleton: what the tail reads of it is the library. -/
 noncomputable def srSk (a b c d e f : Noun) : Noun := C a (C b (C c (C d (C e (C spX (C spBat (C f ana)))))))
-
-theorem srS0_sk : srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r =
-    srSk (Treap.toNoun FDatum.toNoun r.2.1) r.2.2.2.1.toNoun (Treap.toNoun FDatum.toNoun r.1)
-      (C (Treap.toNoun FDatum.toNoun gr.1) gr.2) (identNoun root)
-      (C (identNoun root) (C (C (C r1 (C r2 (C r3 (C r4 jRest)))) (C (memoNoun r.2.2.1) (C codeN (C callsN (C varsN seekN)))))
-        hotN)) := rfl
 
 /-- The value of the bunt, on the pill. -/
 noncomputable def srTailBuntV : Noun :=

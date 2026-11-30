@@ -46,8 +46,6 @@ theorem extS_refl (x : GenRest) : ExtS x x := ⟨rfl, cacheSub_refl 2 x, cacheSu
 theorem extS_trans {x y z : GenRest} (h1 : ExtS x y) (h2 : ExtS y z) : ExtS x z :=
   ⟨h2.1.trans h1.1, cacheSub_trans h1.2.1 h2.2.1, cacheSub_trans h1.2.2 h2.2.2⟩
 
-theorem extS_of_ext {x y : GenRest} (h : Ext x y) : ExtS x y := ⟨h.2.1, h.2.2.1, h.2.2.2⟩
-
 /-- `ExtS` does not see the soft field of its second rest. -/
 theorem extS_soft {x y : GenRest} (s : Noun) (h : ExtS x y) : ExtS x { y with soft := s } := by
   obtain ⟨h1, h2, h3⟩ := h
@@ -65,13 +63,6 @@ structure YOkS (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest
   softY : ∀ {x y : GenRest} (s : Noun), Y x y → Y x { y with soft := s }
   softX : ∀ {x : GenRest} {mono sup : Noun} (s : Noun), X x mono sup → X { x with soft := s } mono sup
 
-/-- `ExtS` with any `X` blind to `soft` and kept along `ExtS`. -/
-theorem yOkS_ext {X : GenRest → Noun → Noun → Prop}
-    (hp : ∀ {x y : GenRest} {mono sup : Noun}, X x mono sup → ExtS x y → X y mono sup)
-    (hs : ∀ {x : GenRest} {mono sup : Noun} (s : Noun), X x mono sup → X { x with soft := s } mono sup) :
-    YOkS X ExtS :=
-  ⟨extS_refl, extS_trans, hp, fun s h => extS_soft s h, hs⟩
-
 /-- **The cache clauses of `AgreeIP`** (the soft clause `x.NoSoft` left out). -/
 def AgreeIPC (env : CallEnv) (P : Noun → Prop) (x : GenRest) : Prop :=
   ∃ NR MO SC INL SU, x.cache = cacheN NR MO SC INL SU ∧ IsMap mugF NR ∧ IsMap mugF SU ∧
@@ -79,13 +70,6 @@ def AgreeIPC (env : CallEnv) (P : Noun → Prop) (x : GenRest) : Prop :=
       (∃ nb, env.need b = some nb ∧ slot? 2 u = some nb.toNoun) ∧ ∃ v, getF mugF b.toNoun SU = some (C (A 0) v)) ∧
     (∀ (b : Bell) v, getF mugF b.toNoun SU = some (C (A 0) v) → ¬ P b.toNoun →
       v = (env.sure b).toNoun ∧ ∃ u, getF mugF b.toNoun NR = some (C (A 0) u))
-
-theorem agreeIP_iff (env : CallEnv) (P : Noun → Prop) (x : GenRest) :
-    AgreeIP env P x ↔ x.NoSoft ∧ AgreeIPC env P x := Iff.rfl
-
-/-- `AgreeIPC` does not read `soft`. -/
-theorem agreeIPC_soft {env : CallEnv} {P : Noun → Prop} {x : GenRest} (s : Noun) (h : AgreeIPC env P x) :
-    AgreeIPC env P { x with soft := s } := h
 
 /-- **The case `%7` of `+run` with soft calls**: `q` with `sup` set to `p` from the rest `x`
 (whose soft map is the model's), giving `x1` and the model's map `gs1.soft`, then `p` from

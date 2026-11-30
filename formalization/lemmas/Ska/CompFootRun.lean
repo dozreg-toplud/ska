@@ -177,9 +177,6 @@ theorem wroteIn_addOps {Q : Nat → Prop} {g g' : Gen Map} {o : Nat} {ops : List
 /-- The registers of `ned` and those allocated from `g` to `g'`. -/
 def NewOr (ned : Need) (g g' : Gen Map) (x : Nat) : Prop := NMem ned x ∨ (g.re ≤ x ∧ x < g'.re)
 
-theorem newOr_mono {ned : Need} {g g' g2 : Gen Map} (hl : g'.re ≤ g2.re) {x : Nat} (h : NewOr ned g g' x) :
-    NewOr ned g g2 x := h.imp id fun e => ⟨e.1, Nat.lt_of_lt_of_le e.2 hl⟩
-
 theorem wr_must {ned n : Need} {r : Nat} {g g' : Gen Map} (Q : Nat → Prop) (h : must ned g = some ((r, n), g')) :
     WroteIn Q g g' := wroteIn_of_gen (must_spec h).1
 

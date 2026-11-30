@@ -104,29 +104,6 @@ theorem Get_toNoun_iff {mug : Noun → Nat} (f : ν → Noun) (t : Tr ν) (h : I
     rw [getF_toNoun, hk]
     rfl
 
-/-- A treap is determined by its nouns under every layout of the values. -/
-theorem toNoun_inj : ∀ {a b : Tr ν}, (∀ f : ν → Noun, a.toNoun f = b.toNoun f) → a = b
-  | nil, nil, _ => rfl
-  | nil, node _ _ _ _, h => by have := h (fun _ => A 0); simp [toNoun] at this
-  | node _ _ _ _, nil, h => by have := h (fun _ => A 0); simp [toNoun] at this
-  | node k v l r, node k' v' l' r', h => by
-    classical
-    have h0 := h (fun _ => A 0)
-    simp only [toNoun, Noun.cell.injEq, Noun.atom.injEq] at h0
-    obtain ⟨⟨rfl, -⟩, -, -⟩ := h0
-    have hv := h (fun x => if x = v then A 0 else A 1)
-    simp only [toNoun, Noun.cell.injEq] at hv
-    have ev : v' = v := by
-      by_cases e : v' = v
-      · exact e
-      · rw [if_neg e] at hv; simp at hv
-    subst ev
-    have hl : ∀ f : ν → Noun, l.toNoun f = l'.toNoun f := fun f => by
-      have := h f; simp only [toNoun, Noun.cell.injEq] at this; exact this.2.1
-    have hr : ∀ f : ν → Noun, r.toNoun f = r'.toNoun f := fun f => by
-      have := h f; simp only [toNoun, Noun.cell.injEq] at this; exact this.2.2
-    rw [toNoun_inj hl, toNoun_inj hr]
-
 /-- A pair `(k, v)` is in a list of pairs whose nouns under every layout are
 the pairs of the noun of `t` exactly when `t` looks `k` up to `v`. -/
 theorem mem_of_nouns {mug : Noun → Nat} (t : Tr ν) (h : ∀ f : ν → Noun, IsMap mug (t.toNoun f))
@@ -160,17 +137,6 @@ namespace TreapMap
 
 variable {mug : Noun → Nat} {ν : Type}
 
-/-- Two treaps with the same lookups are equal. -/
-theorem ext (a b : TreapMap mug ν) (h : ∀ k, get a k = get b k) : a = b := by
-  apply Subtype.ext
-  apply Tr.toNoun_inj
-  intro f
-  apply isMap_ext (a.2 f) (b.2 f)
-  intro x w
-  rw [Tr.Get_toNoun_iff f a.1 (a.2 f), Tr.Get_toNoun_iff f b.1 (b.2 f)]
-  simp only [get] at h
-  simp only [h]
-
 /-- The pairs in the order of `~(tap by ...)`. -/
 def tap (m : TreapMap mug ν) : List (Nat × ν) := m.1.tapL
 
@@ -186,10 +152,6 @@ theorem tapList_toNoun (f : ν → Noun) (m : TreapMap mug ν) :
 theorem preorder_toNoun (f : ν → Noun) (m : TreapMap mug ν) :
     preorder (toNoun f m) = (rap m).map (Tr.pairNoun f) :=
   Tr.preorder_toNoun f m.1
-
-theorem mem_tap (m : TreapMap mug ν) (k : Nat) (v : ν) : (k, v) ∈ tap m ↔ get m k = some v :=
-  Tr.mem_of_nouns m.1 m.2 m.1.tapL (fun f x => by
-    rw [← Tr.tapList_toNoun]; exact mem_tapList (m.2 f) x) k v
 
 theorem mem_rap (m : TreapMap mug ν) (k : Nat) (v : ν) : (k, v) ∈ rap m ↔ get m k = some v :=
   Tr.mem_of_nouns m.1 m.2 m.1.pre (fun f x => by

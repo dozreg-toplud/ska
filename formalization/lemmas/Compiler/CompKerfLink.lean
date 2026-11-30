@@ -128,104 +128,11 @@ theorem comp_kern_arm (d : Noun) : nock d kernArm =
     some (C kernBat (C (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) d)) := by
   unfold kernArm; simp only [nock_exec]
 
-/-- The model's `kern` on a fork-free lazy need, written out. -/
-theorem kern_ofSure (o : Nat) (s : Sure CSet) (g : Gen (TreapMap mugF)) :
-    kern o (Lazy.ofSure s) g = if g.drop then some (g.re, { g with re := g.re + 1 }) else
-      ((do
-          let ned ← sureRequireLook s
-          if ned = Need.none then pure () else do
-          let ops ← kernNeed g.re ned
-          addOps o ops : CM (TreapMap mugF) Unit) { g with re := g.re + 1 }).map fun p => (g.re, p.2) := by
-  cases hd : g.drop
-  · simp only [kern, Lazy.ofSure, Lazy.walkLazy, re, bind, StateT.bind, get, getThe, MonadStateOf.get,
-      StateT.get, pure, StateT.pure, Option.bind_some, hd, Bool.false_eq_true, if_false, Lazy.noSoft,
-      List.isEmpty_nil, Bool.and_self, if_true]
-    cases e1 : sureRequireLook s { g with re := g.re + 1 } with
-    | none => simp only [hd] at e1; simp [e1]
-    | some p =>
-      obtain ⟨ned, g2⟩ := p
-      simp only [hd] at e1
-      by_cases hn : ned = Need.none
-      · simp [e1, hn, StateT.pure, StateT.bind]
-      · cases e2 : kernNeed g.re ned g2 with
-        | none => simp [e1, hn, e2, StateT.pure, StateT.bind]
-        | some q =>
-          obtain ⟨ops, g3⟩ := q
-          cases e3 : addOps o ops g3 with
-          | none => simp [e1, hn, e2, e3, StateT.pure, StateT.bind]
-          | some u => simp [e1, hn, e2, e3, StateT.pure, StateT.bind]
-  · simp [kern, re, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, hd]
-
-/-- **`+kern` on `lazyNoun s`** is `kern o (ofSure s)`, where `o` is not a
-key of `soft` and no looked-at axis of `s` is `0`. -/
-theorem comp_kern (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
-    (g : Gen (TreapMap mugF)) (o : Nat) (s : Sure CSet) (hs : x.SoftOut o)
-    (h0 : ∀ y ∈ HoonSet.toList s.lok, y ≠ 0) :
-    nock (C kernBat (C (C (A o) (lazyNoun s)) (compCore g x ctx))) kernBat
-      = (kern o (Lazy.ofSure s) g).map fun p => C (A p.1) (genNoun p.2 x) := by
-  have hm' := hm
-  obtain ⟨_, ⟨Q, a2, M2, m2, v2, hQ, ha2, hM2, hm2, hv2⟩⟩ := hm'
-  have hre := comp_re' ctx x g
-  obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun { g with re := g.re + 1 } x)
-  have hgate := kern_gate hc hl x (genNoun { g with re := g.re + 1 } x) (lazyNoun s) o g.re s
-    { g with re := g.re + 1 } hs h0
-  have hD := comp_re_at
-  have hD1 := comp_drop_at
-  have hD3 := comp_wl_at
-  rw [kern_ofSure]
-  simp only [compCore] at hwa hre ⊢
-  generalize comp.door = Dr at hD hD1 hD3 hwa hgate hre ⊢
-  generalize ((do
-          let ned ← sureRequireLook s
-          if ned = Need.none then pure () else do
-          let ops ← kernNeed g.re ned
-          addOps o ops : CM (TreapMap mugF) Unit) { g with re := g.re + 1 }) = OUT at hgate ⊢
-  cases hdr : g.drop
-  · have hw := comp_walk_lazy (ctx := ctx) Dr kernGB (C (A 0) (C v2 (genNoun { g with re := g.re + 1 } x)))
-      (C (A g.re) (C kernBat (C (C (A o) (lazyNoun s)) (C Dr (C (genNoun { g with re := g.re + 1 } x) ctx)))))
-      (genNoun { g with re := g.re + 1 } x) o s _ hgate
-    simp only [hdr] at hwa hre hw
-    nock_open kernBat
-    cases OUT with
-    | none =>
-      simp [nock_exec, hD, hre, hD1, dropArm, cgModeNoun, hdr, hD3, hwa, hw, hQ, ha2, hM2, hm2, hv2]
-    | some u =>
-      simp [nock_exec, hD, hre, hD1, dropArm, cgModeNoun, hdr, hD3, hwa, hw, hQ, ha2, hM2, hm2, hv2]
-  · nock_open kernBat
-    simp [nock_exec, hD, hre, hD1, dropArm, cgModeNoun, hdr]
-
 /-- The arm `kerf` builds its gate. -/
 theorem comp_kerf_arm (d : Noun) : nock d kerfArm =
     some (C kerfBat (C (C (A 0x7478656e) (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))
       (C (A 0) (A 0)))) d)) := by
   unfold kerfArm; simp only [nock_exec]
-
-/-- **`+kerf` on a fork-free `next`** is `kerf`, where the new block is not a
-key of `soft` and no looked-at axis is `0`. -/
-theorem comp_kerf (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
-    (g : Gen (TreapMap mugF)) (n : Next CSet) (hs : x.SoftOut g.bo)
-    (h0 : ∀ y ∈ HoonSet.toList n.laz.lok, y ≠ 0) :
-    nock (C kerfBat (C (C (A 0x7478656e) (C (lazyNoun n.laz) n.th.toNoun)) (compCore g x ctx))) kerfBat
-      = (kerf (Next.toL n) g).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun p.2 x) := by
-  have he := cf_emit (x := x) hc g ⟨[], [], Termin.hop n.th⟩
-  simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
-  have hk := comp_kern hc hl hm x (cfEmitG ⟨[], [], Termin.hop n.th⟩ g) g.bo n.laz hs h0
-  have hD1 := comp_emit_at
-  have hD2 := comp_kern_at
-  simp only [compCore] at hk ⊢
-  generalize comp.door = Dr at hD1 hD2 he hk ⊢
-  cases e : kern g.bo (Lazy.ofSure n.laz) (cfEmitG ⟨[], [], Termin.hop n.th⟩ g) with
-  | none =>
-    rw [e] at hk
-    nock_open kerfBat
-    simp [nock_exec, hD1, comp_emit_arm, he, hD2, comp_kern_arm, hk, kerf, cf_emit_g, bind,
-      StateT.bind, e, Next.toL]
-  | some p =>
-    obtain ⟨r, g2⟩ := p
-    rw [e] at hk
-    nock_open kerfBat
-    simp [nock_exec, hD1, comp_emit_arm, he, hD2, comp_kern_arm, hk, kerf, cf_emit_g, bind,
-      StateT.bind, e, Next.toL, pure, StateT.pure]
 
 end Compiler
 end Formalization

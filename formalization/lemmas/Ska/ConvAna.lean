@@ -559,23 +559,6 @@ theorem memoHit_hitEntry {lib : Lib} {code : Bell → Option Nomm} {memo : Memo 
   have hf : i.2 = e.fol := hkey _ _ _ _ hget hk
   exact ⟨entOf i d0, hm, hok _ hm, hnv, ht, hf.symm, by rw [hd, hcore]; rfl⟩
 
-/-- **Convergence as `ConvergedGraphM`**: the frozen entries of the final
-graph, with the memo hits as `HitEntry`s of the persistent memo. -/
-theorem skaCallgraph_convergedM {lib : Lib} {code : Bell → Option Nomm} (env : Env R) (memoF : Memo M)
-    (hmF : MemoWF memoF) (hmN : MemoNorm memoF) (hkey : MemoKeys memoF)
-    (hok : ∀ m, MemEnt memoF m → MemoEntryOK lib code m)
-    {n : Nat} {root : Ident} {reg reg' : R} {g : Callgraph M} (hw : WellFormed root.1)
-    (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void) (h : skaCallgraph env n root memoF reg = some (g, reg')) :
-    ∃ G : Entry → Prop, ConvergedGraphM lib code (MemEnt memoF) G ∧
-      (∀ i d, Treap.get g i = some d → G (entOf i d)) ∧
-      (∀ e, G e → ∃ d, Treap.get g (e.more, e.fol) = some d) ∧ GStepsR (fun _ => none) (gCore g) := by
-  obtain ⟨F, hok', hcov, hsub, _, hs, hnv, _⟩ := skaCallgraph_frozen env memoF hmF hmN hw hnr hnvr h
-  refine ⟨F, fun e he => ?_, hcov, fun e he => (hsub e he).imp fun _ h => h.1, hs⟩
-  rcases hok' e he with ⟨P, hP, hr⟩ | hm
-  · exact Or.inl ⟨P, fun s f a hp => answers_mono (fun _ h => h.1) (hP s f a hp), hr⟩
-  · obtain ⟨d, hd, _⟩ := hsub e he
-    exact Or.inr (memoHit_hitEntry hkey hok (hnv _ d hd) hm)
-
 end Ana
 end SkaModel
 end Formalization

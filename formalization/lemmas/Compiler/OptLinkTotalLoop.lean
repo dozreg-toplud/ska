@@ -82,20 +82,6 @@ theorem structLoop_total (ρ : Nat → Nat) (L : List Nat) : ∀ (bl : Map Blob)
     simp only [Opt.structLoop, hF1 fuel (by omega), Option.bind_some, h2, hF3 fuel (by omega), hc',
       Bool.not_true, Bool.false_eq_true, if_false, hF4 fuel (by omega), e5]
 
-/-- **The entry of the structural loop returns**: `+bb-topo`, `+rev-cfg` and
-the loop, with the same fuel for the count, as `+optimize-once` runs them. -/
-theorem structEntry_total (ρ : Nat → Nat) (L : List Nat) (bl : Map Blob) (hI : StInv ρ L bl) :
-    ∃ F r, ∀ fuel, F ≤ fuel →
-      ((Opt.bbTopo fuel bl).bind fun topo0 => Opt.structLoop fuel fuel bl topo0 (Opt.revCfg bl topo0)) = some r ∧
-      LoopOK ρ L bl r := by
-  obtain ⟨F0, topo0, hF0⟩ := bbTopo_stable hI.acyclic hI.closed hI.zero
-  have t0 := Opt.topoInv_revCfg (Opt.bbTopo_ok hI.acyclic (hF0 F0 (Nat.le_refl _)))
-  obtain ⟨F, r, hF⟩ := structLoop_total ρ L bl topo0 _ hI t0
-  refine ⟨F0 + F, r, fun fuel hf => ?_⟩
-  obtain ⟨e, ok⟩ := hF fuel fuel (by omega) (by omega)
-  rw [hF0 fuel (by omega), Option.bind_some]
-  exact ⟨e, ok⟩
-
 end
 
 end Compiler

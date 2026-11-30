@@ -215,12 +215,6 @@ theorem guardNaryX : GuardNaryX S Map := guardNaryX_of guardFinalF
 section
 variable (A : Arms M Map J H CR)
 
-/-- **`CompHyp` when every nomm compiled is in `FragX`**, with no guard
-leaf left: from `CompRestOE` alone. -/
-theorem compHyp_of_fragX₃ {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
-    {D : CompData M Map J H} (P : CompRestOE S M' A lib ref D (FragXM S) (FragXN S)) : CompHyp A lib ref :=
-  compHyp_of_fragX'' A P guardFinalU guardFinalF
-
 end
 
 /-- **One concrete `FragX` formula with a `%6`**: `[6 [0 2] [6 [0 6] [0 3]

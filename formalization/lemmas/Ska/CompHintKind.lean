@@ -46,12 +46,6 @@ theorem KindU.of_kind {lib : Lib} {cod : Bell → Option Bool} {P : Noun → Pro
     (h : (nm.pure = true ∧ MinkEq lib P f nm) ∨ hinted cod nm = some true) : KindU lib cod P f nm :=
   h.elim (fun ⟨hp, M⟩ => Or.inl ⟨hinted_pure cod nm hp, totalC_of_minkEq M⟩) Or.inr
 
-/-- `MinkEq` against any nomm `e` (the nomm with the hints not kept erased)
-gives the first branch. -/
-theorem KindU.of_minkEq {lib : Lib} {cod : Bell → Option Bool} {P : Noun → Prop} {f : Noun} {nm e : Nomm}
-    (hh : hinted cod nm = some false) (M : MinkEq lib P f e) : KindU lib cod P f nm :=
-  Or.inl ⟨hh, totalC_of_minkEq M⟩
-
 /-! ## `+lazy-bound` -/
 
 /-- **`+lazy-bound` step by step**: a new block `[hop th]` tagged with the

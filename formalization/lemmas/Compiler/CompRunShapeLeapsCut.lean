@@ -31,8 +31,6 @@ def llsGate : Noun :=
 def llsArm : Noun :=
   (C (A 8) (C (C (A 1) llsBunt) (C (C (A 1) llsGate) (C (A 0) (A 1)))))
 
-theorem lls_at : slot? 3414 comp.door = some llsArm := by kernel_rfl
-
 theorem lls_at' (y : Noun) : slot? 0x1556 (C comp.door y) = some llsArm := by kernel_rfl
 
 end Compiler

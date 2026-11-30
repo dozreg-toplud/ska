@@ -96,10 +96,6 @@ def GoIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : No
     c (folSubj regsNoun rest fol sub seat mk bc df gen) fol_loop.battery
       = (go fol sub seat mk bc df gen).map (folOutNoun regsNoun)
 
-/-- The calls of the trap to itself compute `go`. -/
-abbrev GoIs (regsNoun : R → Noun) (rest : Noun) (go : FolGoS FinMap R) : Prop :=
-  GoIsW nock regsNoun rest go
-
 /-- `[%3 p=^]`: a cell test. -/
 theorem fol_loop_op3 (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f → c s f = nock s f)
     (regsNoun : R → Noun) (env : Env R) (res : ResGo FinMap R)
@@ -1042,9 +1038,6 @@ theorem fol_loop_op11d_spot (c : Noun → Noun → Option Noun) (hcf : ∀ s f, 
 
 theorem nomm_toNoun_ne_two (n : Nomm) : (A 2 = n.toNoun) = False := by
   cases n <;> simp [Nomm.toNoun]
-
-theorem wut_nomm (n : Nomm) : wut n.toNoun = A 0 := by
-  cases n <;> rfl
 
 set_option maxHeartbeats 2000000 in
 set_option linter.unusedSimpArgs false in

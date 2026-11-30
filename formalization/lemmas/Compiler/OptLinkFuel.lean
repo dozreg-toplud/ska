@@ -313,36 +313,5 @@ end
 
 /-! ## The links with no condition on the model -/
 
-/-- **`+bb-topo`** on an acyclic closed CFG with a block `0` and no `%lti`:
-the gate returns the model's `topo` at the fuel found by `bbTopo_some`. -/
-theorem bb_gate_total (bl : TreapMap mugF Blob) (hl : NoLti bl) (ha : Opt.Acyclic bl) (hc : Closed bl)
-    (h0 : (HoonMap.get bl 0).isSome) :
-    ∃ fuel t, Opt.bbTopo fuel bl = some t ∧
-      nock (C bbBody (C (HoonMap.toNoun Blob.toNoun bl) optC)) bbBody = some (listNoun A t) := by
-  obtain ⟨F, hF⟩ := bbTopo_some ha hc h0
-  obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (hF F (Nat.le_refl _))
-  exact ⟨F, t, ht, bb_gate bl hl F t ht⟩
-
-/-- **`+remove-hops`** on an acyclic CFG with `TopoInv` and jumps of the
-arity of their targets. -/
-theorem rh_gate_total (bl : TreapMap mugF Blob) (rev : TreapMap mugF (List Nat)) (topo : List Nat)
-    (hi : Opt.TopoInv bl topo rev) (ha : Opt.Acyclic bl) (har : ArityOK bl) :
-    ∃ fuel r, Opt.removeHops fuel bl rev topo = some r ∧
-      nock (C rhBody (C (C (HoonMap.toNoun Blob.toNoun bl) (C (jarN rev) (listNoun A topo))) optC)) rhBody
-        = some (C (flag r.1) (HoonMap.toNoun Blob.toNoun r.2)) := by
-  obtain ⟨F, hF⟩ := removeHops_some hi ha har
-  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hF F (Nat.le_refl _))
-  exact ⟨F, r, hr, rh_gate bl rev topo F r hr⟩
-
-/-- **`+remove-empty-middle`** on an acyclic closed CFG with no `%lti` whose
-jumps have the arity of their targets. -/
-theorem rem_gate_total (bl : TreapMap mugF Blob) (hl : NoLti bl) (ha : Opt.Acyclic bl) (hc : Closed bl)
-    (har : ArityOK bl) :
-    ∃ fuel r, Opt.removeEmptyMiddle fuel bl = some r ∧
-      nock (C remBody (C (HoonMap.toNoun Blob.toNoun bl) optC)) remBody = some (remN r) := by
-  obtain ⟨F, hF⟩ := removeEmptyMiddle_some ha hc har
-  obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 (hF F (Nat.le_refl _))
-  exact ⟨F, r, hr, rem_gate bl hl F r hr⟩
-
 end Compiler
 end Formalization

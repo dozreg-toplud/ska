@@ -117,38 +117,6 @@ structure BlocksOKA (bl : Map Blob) (K : Nat → Nat → Prop) : Prop where
       ∀ l, j < l → l < i → ∀ q, b.body[l]? = some q → aliasDst q ≠ some s) ∨
     (K o s ∧ NoWriteBefore b.body i s)
 
-theorem noPoison_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA bl K) : NoPoison bl :=
-  fun o b j _ hb hj => h.noNone o b hb j hj
-
-theorem celAnn_of_blocksOKA {bl : Map Blob} {K : Nat → Nat → Prop} (h : BlocksOKA bl K) : CelAnn bl K where
-  par := h.par
-  zero := h.zero
-  edge := fun o b j s _ hb hj hk => h.edge o b j s hb hj hk
-  split := fun o b i p s _ hb hp hs => h.split o b hb i p s hp hs
-
-/-- **`BlocksOK` is the all-blocks form with no annotation.** -/
-theorem blocksOKA_of_blocksOK {bl : Map Blob} (h : BlocksOK bl) : BlocksOKA bl (fun _ _ => False) where
-  noNone := fun o b hb => (h o b hb).1
-  par := fun _ _ _ _ hk => hk.elim
-  zero := fun _ hk => hk
-  edge := fun _ _ _ _ _ _ hk => hk.elim
-  split := fun o b hb i p s hp hs => Or.inl ((h o b hb).2 i p s hp hs)
-
-/-- `CelGuard` is an annotation with `K` empty. -/
-theorem celAnn_of_celGuard {bl : Map Blob} (h : CelGuard bl) : CelAnn bl (fun _ _ => False) where
-  par := fun _ _ _ _ hk => hk.elim
-  zero := fun _ hk => hk
-  edge := fun _ _ _ _ _ _ _ hk => hk.elim
-  split := fun o b i p s ho hb hp hs => Or.inl (h o b i p s ho hb hp hs)
-
-/-- **On `FragX` the new guard leaf is the old one.** -/
-theorem guardMonoC_fragX : GuardMonoC S Map (liftMC (FragXM S)) := by
-  intro env N bl nm s hf hs
-  rw [Comp.finishLUCM_eq _ (Comp.noDirect_of_fragX hf.1),
-    Comp.finishLUC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-  obtain ⟨hP, hG⟩ := guardMonoX nm s hf.1 hf.2 hs
-  exact ⟨hP, _, celAnn_of_celGuard hG⟩
-
 end Glue
 end SkaModel
 end Formalization

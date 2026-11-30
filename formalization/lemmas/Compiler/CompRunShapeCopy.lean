@@ -134,11 +134,6 @@ theorem lc_any {α : Type} (key : α → Nat) (k : Nat) :
 theorem lc_arm (d : Noun) : nock d lcArm = some (C lcGate (C lcBunt d)) := by
   unfold lcArm lcHint; simp only [nock_exec]
 
-/-- **The arm `+laze-copy` on the door gives the gate `lcGate`**. -/
-theorem lc_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0xabb6) (C (A 0) (A 1))))
-    = some (C lcGate (C lcBunt (C comp.door y))) := by
-  simp [nock_exec, lc_at', lc_arm]
-
 /-- The gate is the cons of its three parts. -/
 theorem lc_gate_cons (S : Noun) : nock S lcGate
     = (nock S lcSure).bind fun a => (nock S lcFX).bind fun b => (nock S lcBX).bind fun c => some (C a (C b c)) := by

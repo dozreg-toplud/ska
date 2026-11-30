@@ -417,10 +417,6 @@ theorem qm_kern (o : Nat) (laz : Lazy S) : QM (kern o laz : CM Map Nat) := by
   refine QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun src => QM.ite' _ QM.fail ?_
   exact QM.bind' (qm_kernLoop _ _ _) fun _ => QM.addOps' _ _
 
-theorem qm_lazyShut (o : Nat) (laz : Lazy S) : QM (lazyShut o laz : CM Map (Lazy S)) := by
-  unfold lazyShut
-  exact QM.ite' _ (QM.pure' _) (QM.bind' (qm_kern _ _) fun _ => QM.pure' _)
-
 
 end Comp
 end SkaModel

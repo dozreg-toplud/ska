@@ -274,10 +274,6 @@ def alRevInit : Noun :=
 def alRnB : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 14)))) (C (A 0) (A 2))))))))
 
-/-- Its sample bunt. -/
-def alRnBunt : Noun :=
-  (A 0)
-
 /-- The body of `join-reg`. -/
 def alJRegB : Noun :=
   (C alJRegF1 (C alJRegF2 (C alJRegF3 (C alJRegF4 (C alJRegF5 (C alJRegF6 (C alJRegF7 alJRegF8)))))))
@@ -333,10 +329,6 @@ def alPIEdit : Noun :=
 /-- The body of `param-info`. -/
 def alPInfoB : Noun :=
   (C (A 8) (C alPIMurn (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (C (A 1) (C (A 1) (C (A 0) (C (A 0) (C (A 0) (C (A 0) alJImmsBunt))))))) (C (A 8) (C alPIRoll (C (A 6) (C alPILen (C (C (A 0) (A 2)) alPIEdit))))))))))
-
-/-- Its sample bunt. -/
-def alPInfoBunt : Noun :=
-  (A 0)
 
 /-- `pre`: `~(tap in (~(get ju rev.gen) o))`. -/
 def alPre : Noun :=

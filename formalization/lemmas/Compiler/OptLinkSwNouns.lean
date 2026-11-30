@@ -306,10 +306,6 @@ def swS8 (BL TOPO REV USES : Noun) : Noun := C (C swCSB (C (A 0) (swS7 BL TOPO R
 /-- After `tree`. -/
 def swS9 (BL TOPO REV USES : Noun) : Noun := C (C swTRB (C swTRBunt (swS8 BL TOPO REV USES))) (swS8 BL TOPO REV USES)
 
-/-- The core of the walk: `[swWalk [nex [done [out after-tree]]]]`. -/
-def swW (BL TOPO REV USES OUT DONE NEX : Noun) : Noun :=
-  C swWalk (C NEX (C DONE (C OUT (swS9 BL TOPO REV USES))))
-
 /-! ## The nouns of the model's values -/
 
 open SkaModel.Opt in

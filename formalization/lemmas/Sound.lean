@@ -26,8 +26,6 @@ theorem axisPathFuel_succ (fuel axis : Nat) (h : 2 ≤ axis) :
     simp only [axisPathFuel]
     cases axisPathFuel fuel ((axis + 2) / 2) <;> rfl
 
-theorem axisPathFuel_one (fuel : Nat) : axisPathFuel (fuel + 1) 1 = some [] := rfl
-
 theorem axisPathFuel_zero (fuel : Nat) : axisPathFuel fuel 0 = none := by
   cases fuel <;> rfl
 
@@ -302,13 +300,6 @@ theorem edit?_complete {axis replacement subject out}
 theorem edit?_iff {axis replacement subject out} :
     edit? axis replacement subject = some out ↔ Edit axis replacement subject out :=
   ⟨edit?_sound axis, edit?_complete⟩
-
-theorem Edit.deterministic {axis replacement subject out out'}
-    (h : Edit axis replacement subject out) (h' : Edit axis replacement subject out') :
-    out = out' := by
-  have := edit?_complete h
-  rw [edit?_complete h'] at this
-  exact (Option.some.inj this).symm
 
 /-! ## The fuelled evaluator -/
 

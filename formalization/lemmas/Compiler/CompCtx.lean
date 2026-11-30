@@ -28,9 +28,6 @@ def compTypes : Noun := C nh15c74912d225 (C (A 0) ana)
 /-- The core `K` in which the gate `+comp` is defined. -/
 def compK : Noun := C nh5592f9d7750f compTypes
 
-/-- `K` is at axis `63` of `cor`. -/
-theorem compK_at : slot? 63 cor = some compK := by kernel_rfl
-
 theorem compK_layer2 : slot? 65535 compK = some layer2 := by
   have h : slot? 15 compK = slot? 1 ana := rfl
   have := slot_spine (by omega) (by omega) h 12
@@ -56,10 +53,6 @@ noncomputable def ctNlBunt : Noun := (evalFuel 2000 ctNlGate ctNlBat).getD (A 0)
 theorem ct_nl_bunt : nock ctNlGate ctNlBat = some ctNlBunt :=
   nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
 
-/-- The bunt of `need-lazy` is `[[[%none ~] ~] ~ ~]`. -/
-theorem ct_nl_bunt_eq : ctNlBunt = C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)) := by
-  kernel_rfl
-
 noncomputable def ctSuArm : Noun := (slot? 4 compTypes).getD (A 0)
 theorem ct_su_at : slot? 4 compTypes = some ctSuArm := by kernel_rfl
 noncomputable def ctSuGate : Noun := (evalFuel 2000 compTypes ctSuArm).getD (A 0)
@@ -70,10 +63,6 @@ theorem ct_su_bat : slot? 2 ctSuGate = some ctSuBat := by kernel_rfl
 noncomputable def ctSuBunt : Noun := (evalFuel 2000 ctSuGate ctSuBat).getD (A 0)
 theorem ct_su_bunt : nock ctSuGate ctSuBat = some ctSuBunt :=
   nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
-
-/-- The bunt of `sure` is `[[%none ~] ~]`. -/
-theorem ct_su_bunt_eq : ctSuBunt = C (C (A 0x656e6f6e) (A 0)) (A 0) := by
-  kernel_rfl
 
 /-! ## The context -/
 
@@ -98,11 +87,6 @@ theorem comp_ctx_pill (ctx : Noun) (h7 : slot? 7 ctx = some compK) :
       ct_nl_bat, ct_nl_bunt⟩
   · exact ⟨compTypes, ctSuArm, ctSuGate, ctSuBat, ctSuBunt, h15, ct_su_at, ct_su_gate,
       ct_su_bat, ct_su_bunt⟩
-
-/-- The same, stated through `cor`. -/
-theorem comp_ctx_cor (ctx : Noun) (h7 : slot? 7 ctx = slot? 63 cor) :
-    CompIn ctx ∧ CompLib ctx ∧ CompMolds ctx :=
-  comp_ctx_pill ctx (h7.trans compK_at)
 
 end Compiler
 end Formalization

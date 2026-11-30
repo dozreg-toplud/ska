@@ -1,4 +1,4 @@
-import lemmas.Ska.CompSimOps
+import lemmas.Ska.CompSim
 import lemmas.Ska.SockFacts
 import lemmas.Hoon.Axis
 import lemmas.Hoon.Bits

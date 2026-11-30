@@ -132,13 +132,6 @@ def finishLFCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (or
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3).bind fun (_, g4) =>
           toStraightF g4.cond g4.blocks bak.1 nex.th.there
 
-theorem finishLFCH_eq (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {nm : Nomm} (h : nm.noHint = true)
-    (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
-    finishLFCH (S := S) (Map := Map) env snd nm ord less bake = finishLFC (S := S) env nm ord less bake := by
-  rw [finishLFC_eq_M]
-  unfold finishLFCH
-  rw [runLCH_eq env snd false nm h]
-
 end Comp
 end SkaModel
 end Formalization

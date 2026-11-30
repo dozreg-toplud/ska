@@ -159,10 +159,6 @@ theorem rear_gate (c : Noun) : ∀ (l : List Noun) (h : l ≠ []),
     nock_open rear.battery
     simp [nock_exec, ih]
 
-/-- `(rear ~)` crashes. -/
-theorem rear_gate_nil (c : Noun) : nock (C rear.battery (C (A 0) c)) rear.battery = none := by
-  nock_open rear.battery; simp [nock_exec]
-
 /-- Slamming the `+snip` gate on a list: the list without its last element. -/
 theorem snip_gate (c : Noun) : ∀ (l : List Noun),
     nock (C snip.battery (C (listN l) c)) snip.battery = some (listN l.dropLast)

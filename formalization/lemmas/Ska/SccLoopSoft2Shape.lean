@@ -76,10 +76,4 @@ theorem cfgRealSS2_comp_sweep (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd
   | must => rfl
   | may => rfl
 
-/-- On `%done` the compile of `cfgRealSS2` is `memDoneMS2`. -/
-theorem cfgRealSS2_comp_done (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
-    (kids : Noun → List Noun) (b : Noun) (vn vs : Noun → NeedOrd) :
-    (cfgRealSS2 r x snd order kids).comp b Mode.done vn vs
-      = (memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩ := rfl
-
 end Formalization.SkaModel.SccLoop

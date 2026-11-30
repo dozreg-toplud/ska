@@ -279,11 +279,6 @@ def RootAnswersOn (lib : Lib) (A : Arms M Map J H CR) (ref : Ref M Map J H) (I :
   ∀ (st : CSt M Map J H CR) s f r, I st → InvS lib ref st → A.skaPoke s f st.long st.jets st.hot = some r →
     A.jetRoot r.2.2.1 st.hot r.1 = none → ∃ x, ref r.2.1 r.2.2.1 st.hot r.1 true = some x
 
-/-- **`RootAnswers` gives `RootAnswersOn`.** -/
-theorem rootAnswersOn_of {lib : Lib} {ref : Ref M Map J H} (I : CSt M Map J H CR → Prop)
-    (h : RootAnswers lib A ref) : RootAnswersOn lib A ref I :=
-  fun st s f r _ hS hk hj => h st s f r hS hk hj
-
 end Gen
 
 section P

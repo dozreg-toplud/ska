@@ -27,8 +27,6 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 variable {X : Map Blob → Prop} [XOK X] {ρ : Nat → Nat} {lo : Nat}
 variable {K : Nat → Nat → Prop} [KVan K lo]
 
-theorem tr_con {a c d : Nat} : trOp (Pole.con a c d) = false := rfl
-
 /-- **The ops of the walk of `+into-need`.** -/
 theorem intoRec_raw : ∀ (axe : Nat) (ned : Need) (g g' : Comp.Gen Map) (d r : Need) (ops : List Pole),
     1 ≤ axe → intoRec axe ned g = some ((d, r, ops), g') → Distinct ned → NB g.re ned →
@@ -426,22 +424,6 @@ theorem run_rawPK : ∀ nm : Nomm, RawIHPK S Map X ρ lo K nm := by
   | n11d => intro goal g0 g1 nex _ _ _ _ _ _ h; simp only [run] at h; cases h
   | n12 => intro goal g0 g1 nex _ _ _ _ _ _ h; simp only [run] at h; cases h
   | mean => intro goal g0 g1 nex _ _ _ _ _ _ h; simp only [run] at h; cases h
-
-/-- **`RawIHP` holds of every nomm**: `run_rawPK` with no kills. -/
-theorem run_rawP : ∀ nm : Nomm, RawIHP S Map X ρ lo nm := by
-  intro nm goal g0 g1 nex h hg hD hj ha hf hr
-  obtain ⟨S1, L1⟩ := run_rawPK (K := fun _ _ => False) nm goal g0 g1 nex h hg hD hj ha hf hr
-  exact ⟨S1, fun r hl => (L1 r (liveK_of_live hl)).imp id gLiveK_none.mp⟩
-
-/-- **`RawIH` holds of every nomm**: on the nomms where `run` returns (the
-first fragment), every run keeps the invariant and leaves live at its entry
-only its result's need and what its goal's continuation needs beyond the
-goal.  `run_rawP` with `X := Xstd`, `ρ := (3 * ·)`, `lo := 0`. -/
-theorem run_raw : ∀ nm : Nomm, RawIH S Map nm := by
-  intro nm goal g0 g1 nex h hg hD hj ha hf hr
-  obtain ⟨S1, L1⟩ := run_rawP (X := Xstd) (ρ := fun k => 3 * k) (lo := 0) nm goal g0 g1 nex (si_sip h)
-    hg hD hj ha hf hr
-  exact ⟨sip_si S1, L1⟩
 
 end Raw
 end SkaModel

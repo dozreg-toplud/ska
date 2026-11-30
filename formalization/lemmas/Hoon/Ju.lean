@@ -260,16 +260,6 @@ theorem ju_gas_loop {mug : Noun → Nat} (ctx : Noun) (hc : JuIn mug ctx) :
 
 /-! ## On jugs -/
 
-/-- `+get:ju` on a map: the set under the key, or `~`. -/
-theorem ju_get {mug : Noun → Nat} (ctx : Noun) (hc : JuIn mug ctx) (a b : Noun)
-    (h : IsMap mug a) :
-    (∀ s, Get a b s →
-      Eval (C ju.get.battery (C b (C ju.battery (C a ctx)))) ju.get.battery s) ∧
-    ((∀ s, ¬ Get a b s) →
-      Eval (C ju.get.battery (C b (C ju.battery (C a ctx)))) ju.get.battery (A 0)) :=
-  ⟨fun s hs => eval_of_nock (by rw [ju_get_gate ctx hc ju.battery b a _ (getF_some h hs)]; rfl),
-   fun hn => eval_of_nock (by rw [ju_get_gate ctx hc ju.battery b a _ (getF_none h hn)]; rfl)⟩
-
 open Classical in
 theorem juGetF_some {mug : Noun → Nat} {a b : Noun} (h : IsMap mug a) :
     juGetF mug b a = some (if hx : ∃ s, Get a b s then hx.choose else A 0) := by

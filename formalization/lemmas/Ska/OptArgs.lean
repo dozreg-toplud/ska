@@ -202,18 +202,6 @@ theorem hops_keeps_of {fuel : Nat} (c : Straight Map) {rev : Map (List Nat)} {to
       hops_localOK_of c HH hn h0 h lib σ O gul st vals t hok ha hl⟩
 
 
-/-- **`+remove-hops` keeps the code**, on a `topo` with `TopoOK`, its
-`+rev-cfg`, distinct parameters and jumps that pass the check of
-`+eval-pass`. -/
-theorem hops_keeps {fuel : Nat} (c : Straight Map) {topo : List Nat} {ch : Bool} {bl' : Map Blob}
-    (ht : TopoOK c.blocks topo) (hnd : ParNodup c.blocks) (hpc : PassOK c.blocks)
-    (h : removeHops fuel c.blocks (revCfg c.blocks topo) topo = some (ch, bl')) : Keeps c (withBlocks c bl') :=
-  hops_keeps_of c ⟨ht.2.2.2.1, fun _ _ _ ho hb hj => revCfg_mem ho hb hj, hnd, hpc⟩ ht.1 ht.2.1 h
-
-/-- **The preservation statement of `+remove-hops` holds.** -/
-theorem hopsKeeps (fuel : Nat) : HopsKeeps (Map := Map) fuel :=
-  fun c _ _ _ ht hnd hpc h => hops_keeps c ht hnd hpc h
-
 /-- **`+remove-empty-middle` keeps `LocalOK`**: an op of the code after is
 the op of the code before at the same place, on registers that agree on
 those it mentions (`MidI`). -/

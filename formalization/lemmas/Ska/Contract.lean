@@ -185,13 +185,6 @@ theorem FrameRel.mono {lib : Lib} {N N' : Needs} (hN : N ≤ N') {fi fm : Frame}
   | meaf hv hf hfol hn hs => exact FrameRel.meaf hv hf hfol (hN _ _ _ hn) hs
   | meac hm => exact FrameRel.meac hm
 
-theorem ToneRel.mono {lib : Lib} {N N' : Needs} (hN : N ≤ N') {ti tm : Tone}
-    (h : ToneRel lib N ti tm) : ToneRel lib N' ti tm := by
-  cases h with
-  | zero p => exact ToneRel.zero p
-  | one p => exact ToneRel.one p
-  | two hl => exact ToneRel.two (hl.imp fun _ _ => FrameRel.mono hN)
-
 theorem ToneRel.zero_right {lib : Lib} {N : Needs} {ti : Tone} {p : Noun}
     (h : ToneRel lib N ti (Tone.zero p)) : ti = Tone.zero p := by
   cases h; rfl

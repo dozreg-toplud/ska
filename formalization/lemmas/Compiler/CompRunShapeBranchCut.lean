@@ -72,8 +72,6 @@ def lbrGate : Noun :=
 def lbrArm : Noun :=
   (C (A 7) (C (C (A 8) (C (C (A 1) lbrBunt) (C (C (A 1) lbrGate) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x68636e6172622d657a616c2d706d6f63) (C (C (A 0) (A 0x7ffff)) (A 0))))) (C (A 0) (A 1))))))
 
-theorem lbr_at : slot? 54646 comp.door = some lbrArm := by kernel_rfl
-
 theorem lbr_at' (y : Noun) : slot? 0x15576 (C comp.door y) = some lbrArm := by kernel_rfl
 
 end Compiler

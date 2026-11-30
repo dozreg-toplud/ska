@@ -1,7 +1,5 @@
-import lemmas.Compiler.CompCopyGen
+import lemmas.Compiler.CompPruneLink
 import lemmas.Hoon.ListsSort
-import lemmas.Hoon.SetFolds
-import lemmas.Hoon.GasBy
 
 /-!
 # The library arms of the merge of `+copy-lazy`

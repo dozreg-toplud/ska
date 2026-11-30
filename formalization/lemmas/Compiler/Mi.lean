@@ -105,11 +105,6 @@ theorem mi_put_gate (x : Noun) (hc : MiIn x) (m : Memo FinMap) (i : Ident) (d : 
 
 theorem miIn_ana : MiIn ana := ⟨gitGIn_ana, layer2, ana_layer2, gorIn_morIn_layer2.2⟩
 
-theorem mi_gut_pill (m : Memo FinMap) (f : Noun) :
-    nock (C mi.gut.battery (C (C (memoNoun m) f) (C mi.battery ana))) mi.gut.battery
-      = some (innerNoun (gutMi m f)) :=
-  mi_gut_gate ana gitGIn_ana m f
-
 theorem mi_put_pill (m : Memo FinMap) (i : Ident) (d : FDatum FinMap) :
     nock (C mi.put.battery (C (C (memoNoun m) (C (identNoun i) d.toNoun)) (C mi.battery ana)))
         mi.put.battery

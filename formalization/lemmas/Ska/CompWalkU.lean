@@ -187,14 +187,6 @@ theorem proxy_proxyFor {r o p : Nat} {g g' : Gen Map} (h : proxy r o g = some (p
     · subst e; exact ⟨tag, by simp [HoonMap.get_put]⟩
     · exact absurd (by simp [HoonMap.get_put, e]) hk
 
-/-- **The walk of `+collapse-lazy-atom` with any gate that makes proxies for
-`r` only.** -/
-theorem walkLazy_okP {r : Nat} {P : Nat → Nat → Nat → Sure S → List Pole → Prop} (pm : PMono P)
-    {f : Nat → Sure S → CM Map Unit} (hf : GateOKC (ProxyFor r) P f) (o : Nat) (l : Lazy S) (g g' : Gen Map)
-    (h : walkLazy f o l g = some ((), g')) (hd : g.drop = false) (hn : (((o, l) :: entries l).map Prod.fst).Nodup) :
-    WalkOKC (ProxyFor r) P g g' ((o, l) :: entries l) :=
-  walkLazy_okC (ProxyFor.refl r) (fun _ _ _ a b => ProxyFor.trans a b) pm hf o l g g' h hd hn
-
 end Comp
 end SkaModel
 end Formalization

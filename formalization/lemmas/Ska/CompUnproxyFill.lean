@@ -118,14 +118,6 @@ theorem sureLoop_regs (P : Nat → Prop) {o : Nat} : ∀ (ned tgt : Need) (g g' 
       · rw [hx]; exact hn r (Or.inl rfl)
       · rw [hx]; exact ht d (Or.inl rfl)
 
-/-- **The ops in front of a block that exists are unique.** -/
-theorem Front.uniq {o : Nat} {g g' : Gen Map} {A A' : List Pole} (F : Front o g g' A) (F' : Front o g g' A')
-    {B : List Pole} {fin : Termin} (hb : HoonMap.get g.blocks o = some ⟨[], B, fin⟩) : A = A' := by
-  have h1 := F.blk B fin hb
-  rw [F'.blk B fin hb] at h1
-  simp only [Option.some.injEq, Blob.mk.injEq, true_and] at h1
-  exact (List.append_cancel_right h1.1).symm
-
 /-- **The ops of one coercion mention only registers of the input need, of
 the lazy need and fresh registers.** -/
 theorem coerceLazy_regs {ned : Need} {o : Nat} {laz : Sure S} {less : Cape} {g g' : Gen Map}

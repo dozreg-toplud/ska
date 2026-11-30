@@ -137,12 +137,6 @@ def shU : Cape → Cape → Cape
   | _, Cape.cell c d => Cape.cell c d
   | _, _ => Cape.no
 
-theorem within_leaf {c : Cape} (h : ∀ a b, c ≠ Cape.cell a b) (B : Cape) : Within c B := by
-  cases c with
-  | cell a b => exact absurd rfl (h a b)
-  | no => cases B <;> trivial
-  | yes => cases B <;> trivial
-
 theorem within_no (B : Cape) : Within Cape.no B := by cases B <;> trivial
 
 theorem within_yes (B : Cape) : Within Cape.yes B := by cases B <;> trivial

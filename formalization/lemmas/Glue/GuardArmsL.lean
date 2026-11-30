@@ -36,10 +36,6 @@ theorem KP.map' {α β : Type} {P : α → Prop} {m : CM Map α} (f : α → β)
   obtain ⟨b1, px⟩ := h.k g x g1 hb h1
   exact ⟨b1, x, px, rfl⟩
 
-theorem jok_mapSome (l : List Nat) : JOK ⟨l.map some, 0⟩ := by simp [JOK]
-
-theorem jok_mapSome' (l : List Nat) (t : Nat) : JOK ⟨l.map some, t⟩ := by simp [JOK]
-
 mutual
 theorem kp_copyLazyL (o : Nat) : ∀ (a b : Lazy S), KB (copyLazyL o a b : CM Map (Lazy S))
   | mk s1 f1 b1, second => by

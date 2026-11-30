@@ -45,10 +45,6 @@ abbrev NextGCS (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : 
       (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       FrontsSG (Map := Map) Q g0 g1 L nex
 
-theorem NextGCS.toGC {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (h : NextGCS (S := S) (Map := Map) lib N env P f nm) : NextGC (S := S) (Map := Map) lib N env P f nm :=
-  fun H hr => let ⟨Q, R, g, n, r, _⟩ := h H hr; ⟨Q, R, g, n, r⟩
-
 /-- The empty front between empty conjunctions. -/
 theorem cf_frontSG_nil (Q : Wit) (E : Need) (lo0 lo : Nat) :
     FrontSG (S := S) (Map := Map) Q E lo0 lo [] [] [] :=

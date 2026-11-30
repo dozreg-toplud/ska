@@ -75,9 +75,5 @@ theorem csfFix_eq : csfFix =
 theorem csfTrap_eq : csfTrap =
     (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C csfSwRoll (C (A 6) (C (C (A 0) (A 8)) (C csfRec csfFin))))))) := rfl
 
-/-- The DFS: the bunt of `[vis out]`, `stk` empty, `roots`, then its trap. -/
-theorem csfOrder_eq : csfOrder =
-    (C (A 8) (C (C (A 1) csfOrdBunt) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C csfOrdRoots (C (A 8) (C (C (A 1) csfOrdTrap) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))) := rfl
-
 end Compiler
 end Formalization

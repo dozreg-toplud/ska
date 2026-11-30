@@ -177,16 +177,6 @@ inductive JNewQ : Nomm → Prop
   | n0 {axe : Nat} : JNewQ (Nomm.n0 axe)
   | n1 {k : Noun} : JNewQ (Nomm.n1 k)
 
-theorem jNew_of_jNewQ (env : CallEnv) {nm : Nomm} (h : JNewQ nm) : JNew (S := S) (Map := Map) env nm := by
-  cases h with
-  | n0 => exact jNew_n0 env _
-  | n1 => exact jNew_n1 env _
-
-theorem fragU_of_jNewQ {nm : Nomm} (h : JNewQ nm) : FragU (S := S) nm := by
-  cases h with
-  | n0 => exact FragU.x (FragX.frag fun _ => trivial)
-  | n1 => exact FragU.x (FragX.frag fun _ => trivial)
-
 end Comp
 end SkaModel
 end Formalization

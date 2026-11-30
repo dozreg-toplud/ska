@@ -57,19 +57,6 @@ theorem int_in_arm (a ctx : Noun) :
   nock_open in.int.arm
   simp [nock_exec]
 
-theorem int_loop_nil (B ctx : Noun) :
-    nock (C in.int.loop (C in.int.battery (C B (C in.battery (C (A 0) ctx))))) in.int.loop = some (A 0) := by
-  nock_open in.int.loop
-  by_cases h : B = A 0
-  · subst h; simp [nock_exec]
-  · simp [nock_exec, eqCode, Ne.symm h]
-
-/-- **`+int:in` with the door's set empty** is `~`. -/
-theorem int_in_nil (B ctx : Noun) :
-    nock (C in.int.battery (C B (C in.battery (C (A 0) ctx)))) in.int.battery = some (A 0) := by
-  nock_open in.int.battery
-  simp only [nock_exec, int_loop_nil]
-
 theorem rep_loop_nil (B ctx bp e bc acc : Noun) :
     nock (C by.rep.loop (C by.rep.battery (C (C bp (C (C e acc) bc)) (C B (C (A 0) ctx))))) by.rep.loop
       = some acc := by

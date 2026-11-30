@@ -62,14 +62,6 @@ theorem liveC_emitG {K : Nat → Nat → Prop} {goal : CGoalL S} {g0 : Comp.Gen 
     exact (liveK_frameP hI.downU (fun x hx => (unpM_emitted_ne (g := { g0 with re := R }) hd _
       (Nat.ne_of_lt hx)).trans rfl) hlt).mp (hl.mono fun _ _ hk => Or.inl hk)
 
-/-- **A local step, then a sub-run for its result.** -/
-theorem liveRun_then {rp : CGoalL S → List Nat → CM Map (NextL S)}
-    (ih : LiveRun (Map := Map) IL JL rp) {K : Nat → Nat → Prop} {goal : CGoalL S} {g0 g1 g2 : Comp.Gen Map}
-    {nex1 nex : NextL S} {region : List Nat} (hJ : IL K nex1.goal g1) (hL : LiveC K goal g0 g1 nex1)
-    (h : rp nex1.goal region g1 = some (nex, g2)) : JL K nex g2 ∧ LiveC K goal g0 g2 nex := by
-  obtain ⟨J, L⟩ := ih K nex1.goal region g1 g2 nex hJ h
-  exact ⟨J, hL.trans L⟩
-
 /-- No key of `cond` at or above `re` under `IL`. -/
 theorem IL.cond_ge {K : Nat → Nat → Prop} {goal : CGoalL S} {g : Comp.Gen Map} (h : IL K goal g) {x : Nat}
     (hx : g.re ≤ x) : HoonMap.get g.cond x = Option.none := by
@@ -78,103 +70,6 @@ theorem IL.cond_ge {K : Nat → Nat → Prop} {goal : CGoalL S} {g : Comp.Gen Ma
   | some v => have := (h.cond _ v e).1; omega
 
 /-! ## `%4` under `%done` and `%pick` -/
-
-/-- **`%4` under `%done`, both halves.** -/
-theorem liveRun_n4_done (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) {K : Nat → Nat → Prop} {region : List Nat}
-    {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.done : CGoalL S) g0)
-    (h : runLC env sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region g0 = some (nex, g1)) :
-    JL K nex g1 ∧ LiveC K CGoalL.done g0 g1 nex := by
-  have hd : g0.drop = false := hI.ats.1
-  simp only [runLC] at h
-  obtain ⟨pro, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨arg, gb, hb, h⟩ := bind_some h
-  rw [re_apply] at hb
-  simp only [Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, rfl⟩ := hb
-  obtain ⟨o, gc, hc, h⟩ := bind_some h
-  rw [emit_apply] at hc
-  simp only [Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  have u0 : unproxy g0.cond g0.re = g0.re := unproxy_none (hI.cond_ge (Nat.le_refl _))
-  have u1 : unproxy g0.cond (g0.re + 1) = g0.re + 1 := unproxy_none (hI.cond_ge (Nat.le_succ _))
-  refine liveRun_then (nex1 := ⟨ofSure (lazyReg (g0.re + 1)), jmp0 g0.bo⟩) ih ?_ ?_ h
-  · exact il_emitGoal (R := g0.re + 1 + 1) hI (by omega) rfl
-      (batc_fresh fun j hj => by simp [finJumps] at hj)
-      ⟨fun x hx => by simp at hx, by
-        intro q hq x hx
-        simp only [List.mem_singleton] at hq
-        subst hq
-        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-        omega, show g0.re < g0.re + 1 + 1 by omega⟩
-      (fun r hr => by simp [blockDefs, aliasDst] at hr; omega)
-      (fun r hr => by
-        have e : r = g0.re + 1 := hr
-        subst e; exact ⟨Nat.le_succ _, by omega, by simp [blockDefs, aliasDst]⟩) trivial
-  · refine liveC_emitG hI _ _ _ (fun r hr hn => hn ?_) (fun j hj => by simp [renBlob, renFin, getJmps] at hj)
-    obtain ⟨-, hr | ⟨hnd, hr⟩⟩ := hr
-    · have e : r = g0.re + 1 := by
-        simpa [renBlob, renPole, OpsRF, aliasReads, aliasDst, Opt.poleRegs, u0, u1] using hr
-      exact e
-    · exact (hnd (by simpa [renBlob, renPole, renFin, finRegs, defsOf, aliasDst, u0, u1] using hr)).elim
-
-/-- **`%4` under `%pick`, both halves.** -/
-theorem liveRun_n4_pick (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) {K : Nat → Nat → Prop} {z o : Jmp}
-    {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.pick z o : CGoalL S) g0)
-    (h : runLC env sup (Nomm.n4 p) (CGoalL.pick z o : CGoalL S) region g0 = some (nex, g1)) :
-    JL K nex g1 ∧ LiveC K (CGoalL.pick z o) g0 g1 nex := by
-  have hd : g0.drop = false := hI.ats.1
-  obtain ⟨hz, ho⟩ := (hI.goal : GoalL g0 (CGoalL.pick z o))
-  obtain ⟨bz, hbz, -, az⟩ := hz
-  obtain ⟨bo', hbo, -, ao⟩ := ho
-  simp only [runLC] at h
-  obtain ⟨pro, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨arg, gb, hb, h⟩ := bind_some h
-  rw [re_apply] at hb
-  simp only [Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, rfl⟩ := hb
-  obtain ⟨o', gc, hc, h⟩ := bind_some h
-  rw [emit_apply] at hc
-  simp only [Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  have u0 : unproxy g0.cond g0.re = g0.re := unproxy_none (hI.cond_ge (Nat.le_refl _))
-  have u1 : unproxy g0.cond (g0.re + 1) = g0.re + 1 := unproxy_none (hI.cond_ge (Nat.le_succ _))
-  refine liveRun_then (nex1 := ⟨ofSure (lazyReg (g0.re + 1)), jmp0 g0.bo⟩) ih ?_ ?_ h
-  · exact il_emitGoal (R := g0.re + 1 + 1) hI (by omega) rfl
-      (batc_fresh fun j hj => by
-        simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact hI.goal.1
-        · exact hI.goal.2)
-      ⟨fun x hx => by simp at hx, by
-        intro q hq x hx
-        simp only [List.mem_singleton] at hq
-        subst hq
-        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-        omega, ⟨show g0.re < g0.re + 1 + 1 by omega, jmpIn_nil az, jmpIn_nil ao⟩⟩
-      (fun r hr => by simp [blockDefs, aliasDst] at hr; omega)
-      (fun r hr => by
-        have e : r = g0.re + 1 := hr
-        subst e; exact ⟨Nat.le_succ _, by omega, by simp [blockDefs, aliasDst]⟩) trivial
-  · refine liveC_emitG hI _ _ _ (fun r hr hn => (hn ?_).elim) (fun j hj => ?_)
-    · obtain ⟨-, hr | ⟨hnd, hr⟩⟩ := hr
-      · have e : r = g0.re + 1 := by
-          simpa [renBlob, renPole, OpsRF, aliasReads, aliasDst, Opt.poleRegs, u0, u1] using hr
-        exact e
-      · exact (hnd (by simpa [renBlob, renPole, renFin, finRegs, jmpRegs, renJmp_nil _ az, renJmp_nil _ ao,
-          defsOf, aliasDst, u0, u1, az, ao] using hr)).elim
-    · simp only [renBlob, renFin, getJmps, renJmp_nil _ az, renJmp_nil _ ao, List.mem_cons, List.not_mem_nil,
-        or_false] at hj
-      rcases hj with rfl | rfl
-      · exact ⟨hI.lab hbz, fun r hl _ _ => Or.inl hl⟩
-      · exact ⟨hI.lab hbo, fun r hl _ _ => Or.inr hl⟩
 
 /-! ## `%4` under `%next` -/
 
@@ -285,164 +180,12 @@ theorem il_live_none {K : Nat → Nat → Prop} {laz : Lazy S} {th : Jmp} {g0 : 
     exact ⟨Nat.lt_succ_self _, fun hdr => by have := defd_lt hI.regs hdr; omega⟩
   · exact hl.mono fun x z hk => hk.imp id fun hz => (lazK_none hn hz).elim
 
-/-- **The tail of `%4` under `%next`**: the `%inc` block into `pro`, hopping
-to `there`, then the operand for its argument. -/
-theorem liveRun_n4_tail (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) {K : Nat → Nat → Prop} {region : List Nat}
-    {pro there : Nat} {g1 g2 : Comp.Gen Map} {nex : NextL S}
-    (hI : IL K (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 there)) g1)
-    (h : (do
-      let arg ← re
-      let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 there)⟩
-      runLC env sup p (CGoalL.next (ofSure (lazyReg (S := S) arg)) (jmp0 o)) region : CM Map (NextL S)) g1 =
-        some (nex, g2)) :
-    JL K nex g2 ∧ LiveC K (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 there)) g1 g2 nex := by
-  have hd : g1.drop = false := hI.ats.1
-  obtain ⟨arg, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨o, gc, hc, h⟩ := bind_some h
-  rw [emit_apply] at hc
-  simp only [Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  obtain ⟨hF, -, hE⟩ := (hI.goal : GoalL g1 (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 there)))
-  obtain ⟨bt, hbt, -, -⟩ := hF
-  have hpro : pro < g1.re ∧ ¬ Defd g1.blocks pro :=
-    (hE _ (List.mem_cons_self ..)).2.2 pro (show pro = pro from rfl)
-  have hkey : HoonMap.get g1.cond pro = Option.none := by
-    cases e : HoonMap.get g1.cond pro with
-    | none => rfl
-    | some v => exact ((hI.cond _ v e).2.2.1 (gregL_ofSure.mpr rfl)).elim
-  have upro : unproxy g1.cond pro = pro := unproxy_none hkey
-  have u1 : unproxy g1.cond g1.re = g1.re := unproxy_none (hI.cond_ge (Nat.le_refl _))
-  refine liveRun_then (nex1 := ⟨ofSure (lazyReg (S := S) g1.re), jmp0 g1.bo⟩) ih ?_ ?_ h
-  · exact il_emitGoal' (R := g1.re + 1) hI (by omega) rfl (batc_fresh fun j hj => by
-        simp only [finJumps, List.mem_singleton] at hj
-        subst hj; exact hI.goal.1)
-      ⟨fun x hx => by simp at hx, by
-        intro q hq x hx
-        simp only [List.mem_singleton] at hq
-        subst hq
-        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-        omega, fun x hx => by simp [jmp0] at hx⟩
-      (fun r hr => by
-        simp [blockDefs, aliasDst] at hr
-        subst hr; exact hkey)
-      (fun r hr => by
-        have e : r = g1.re := hr
-        subst e; refine ⟨Nat.le_refl _, by omega, ?_⟩
-        simp only [blockDefs, aliasDst, List.nil_append, List.filterMap_cons, List.filterMap_nil,
-          List.mem_singleton]
-        omega) trivial
-  · refine liveC_emitG hI _ _ _ (fun r hr hn => (hn ?_).elim) (fun j hj => ?_)
-    · obtain ⟨-, hr | ⟨hnd, hr⟩⟩ := hr
-      · have hne : g1.re ≠ pro := by omega
-        have e : r = g1.re := by
-          simpa [renBlob, renPole, OpsRF, aliasReads, aliasDst, Opt.poleRegs, u1, upro, List.erase_cons, hne]
-            using hr
-        exact e
-      · simp [renBlob, renFin, finRegs, jmpRegs, jmp0, renJmp] at hr
-    · simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj
-      subst hj
-      refine ⟨hI.lab hbt, fun r hl hnd _ => ?_⟩
-      have hr : r ≠ pro := fun e => hnd (by
-        subst e; simp [renBlob, renPole, blockDefs, aliasDst, upro])
-      exact hl.mono_r fun x hk => hk.elim id fun hz => (hr ((lazK_ofSure.mp hz).2)).elim
-
-/-- **`%4` under `%next`, both halves**, from the spec of `+collapse-lazy-atom`. -/
-theorem liveRun_n4_next (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hC : CollapseSpecL S Map)
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) {K : Nat → Nat → Prop} {laz : Lazy S} {th : Jmp}
-    {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.next laz th) g0)
-    (h : runLC env sup (Nomm.n4 p) (CGoalL.next laz th) region g0 = some (nex, g1)) :
-    JL K nex g1 ∧ LiveC K (CGoalL.next laz th) g0 g1 nex := by
-  simp only [runLC] at h
-  obtain ⟨a, ga, ha, h⟩ := bind_some h
-  obtain ⟨⟨pro, there⟩, gb, hb, h⟩ := bind_some h
-  have T : IL K (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 there)) gb ∧
-      LiveC K (CGoalL.next laz th) g0 gb ⟨ofSure (lazyReg (S := S) pro), jmp0 there⟩ := by
-    cases a with
-    | some x =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hb
-      obtain ⟨rfl, rfl⟩ := hb
-      exact hC K laz th g0 ga pro there hI ha
-    | none =>
-      obtain ⟨hn, hargs, rfl⟩ := collapseL_none ha
-      obtain ⟨r, gc, hc, hb⟩ := bind_some hb
-      rw [re_apply] at hc
-      simp only [Option.some.injEq, Prod.mk.injEq] at hc
-      obtain ⟨rfl, rfl⟩ := hc
-      simp only [hargs, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at hb
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hb
-      exact il_live_none hI hn hargs
-  obtain ⟨J, L⟩ := liveRun_n4_tail env sup ih T.1 h
-  exact ⟨J, T.2.trans L⟩
-
-/-- **`%4` under every goal, both halves**, from the spec of
-`+collapse-lazy-atom`. -/
-theorem liveRun_n4 (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hC : CollapseSpecL S Map)
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) :
-    LiveRun (Map := Map) IL JL (runLC (S := S) env sup (Nomm.n4 p)) := by
-  intro K goal region g0 g1 nex hI h
-  cases goal with
-  | done => exact liveRun_n4_done env sup ih hI h
-  | pick z o => exact liveRun_n4_pick env sup ih hI h
-  | next laz th => exact liveRun_n4_next env sup hC ih hI h
-
 /-! ## `%3` -/
 
 /-- **`IL` under another goal** that asks no register. -/
 theorem il_regoal {K : Nat → Nat → Prop} {goal goal' : CGoalL S} {g : Comp.Gen Map} (hI : IL K goal g)
     (hg : GoalL g goal') (hr : ∀ k, ¬ GRegL goal' k) : IL K goal' g :=
   ⟨hI.ats, hI.regs, fun k v hk => let ⟨a, b, _, d, e⟩ := hI.cond k v hk; ⟨a, b, hr k, d, e⟩, hI.kvan, hg⟩
-
-/-- **The `%clq` block for a `%pick` goal**, then the operand for its
-register: `%3` under `%pick`, and the tail of `%3` under `%done` and
-`%next`. -/
-theorem liveRun_clq (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) {K : Nat → Nat → Prop} {z o : Jmp}
-    {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.pick z o : CGoalL S) g0)
-    (h : (do
-      let r ← re
-      let oc ← emit ⟨[], [], Termin.clq r z o⟩
-      runLC env sup p (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 oc)) region : CM Map (NextL S)) g0 =
-        some (nex, g1)) :
-    JL K nex g1 ∧ LiveC K (CGoalL.pick z o) g0 g1 nex := by
-  have hd : g0.drop = false := hI.ats.1
-  obtain ⟨hz, ho⟩ := (hI.goal : GoalL g0 (CGoalL.pick z o))
-  obtain ⟨bz, hbz, -, az⟩ := hz
-  obtain ⟨bo', hbo, -, ao⟩ := ho
-  obtain ⟨r, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨o', gc, hc, h⟩ := bind_some h
-  rw [emit_apply] at hc
-  simp only [Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  have u0 : unproxy g0.cond g0.re = g0.re := unproxy_none (hI.cond_ge (Nat.le_refl _))
-  refine liveRun_then (nex1 := ⟨ofSure (lazyReg (S := S) g0.re), jmp0 g0.bo⟩) ih ?_ ?_ h
-  · exact il_emitGoal (R := g0.re + 1) hI (by omega) rfl
-      (batc_fresh fun j hj => by
-        simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact hI.goal.1
-        · exact hI.goal.2)
-      ⟨fun x hx => by simp at hx, RegsIn.nil _, ⟨show g0.re < g0.re + 1 by omega, jmpIn_nil az, jmpIn_nil ao⟩⟩
-      (fun r hr => by simp [blockDefs] at hr)
-      (fun r hr => by
-        have e : r = g0.re := hr
-        subst e; exact ⟨Nat.le_refl _, by omega, by simp [blockDefs]⟩) trivial
-  · refine liveC_emitG hI _ _ _ (fun r hr hn => (hn ?_).elim) (fun j hj => ?_)
-    · obtain ⟨-, hr | ⟨-, hr⟩⟩ := hr
-      · simp [renBlob, OpsRF] at hr
-      · exact (show r = g0.re by
-          simpa [renBlob, renFin, finRegs, jmpRegs, renJmp_nil _ az, renJmp_nil _ ao, u0, az, ao] using hr)
-    · simp only [renBlob, renFin, getJmps, renJmp_nil _ az, renJmp_nil _ ao, List.mem_cons, List.not_mem_nil,
-        or_false] at hj
-      rcases hj with rfl | rfl
-      · exact ⟨hI.lab hbz, fun r hl _ _ => Or.inl hl⟩
-      · exact ⟨hI.lab hbo, fun r hl _ _ => Or.inr hl⟩
 
 /-- A fresh block that reads nothing first and does not jump: nothing is
 live at it. -/
@@ -550,38 +293,6 @@ def ForlSpecL (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMa
     IL K (CGoalL.pick (jmp0 z) (jmp0 o) : CGoalL S) g2 ∧
       ∀ y, GLiveKL (unpM g2) K (CGoalL.pick (jmp0 z) (jmp0 o) : CGoalL S) y →
         GLiveKL (unpM g1) K (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 there)) y
-
-/-- **`%3` under every goal, both halves**, from the specs of
-`+collapse-lazy-atom` and `+forl`. -/
-theorem liveRun_n3 (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hC : CollapseSpecL S Map)
-    (hF : ForlSpecL S Map) (ih : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) :
-    LiveRun (Map := Map) IL JL (runLC (S := S) env sup (Nomm.n3 p)) := by
-  intro K goal region g0 g1 nex hI h
-  cases goal with
-  | pick z o =>
-    simp only [runLC] at h
-    exact liveRun_clq env sup ih hI h
-  | done =>
-    simp only [runLC] at h
-    obtain ⟨⟨o0, o1⟩, ga, ha, h⟩ := bind_some h
-    obtain ⟨I, D⟩ := doneBlocks_spec hI ha
-    obtain ⟨J, L⟩ := liveRun_clq env sup ih I h
-    exact ⟨J, fun r hl => (D r (L r hl)).elim⟩
-  | next laz th =>
-    simp only [runLC] at h
-    by_cases hn : noneEquivalentL laz = true
-    · rw [if_pos hn] at h; exact ih K _ region g0 g1 nex hI h
-    · rw [if_neg hn] at h
-      obtain ⟨a, ga, ha, h⟩ := bind_some h
-      cases a with
-      | none => cases h
-      | some x =>
-        obtain ⟨r, there⟩ := x
-        obtain ⟨I1, L1⟩ := hC K laz th g0 ga r there hI ha
-        obtain ⟨⟨z, o'⟩, gb, hb, h⟩ := bind_some h
-        obtain ⟨I2, L2⟩ := hF K r there ga gb z o' I1 hb
-        obtain ⟨J, L⟩ := liveRun_clq env sup ih I2 h
-        exact ⟨J, fun y hl => L1 y (L2 y (L y hl))⟩
 
 end Raw
 end SkaModel

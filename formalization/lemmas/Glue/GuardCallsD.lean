@@ -242,65 +242,8 @@ theorem kpa_needOrd {K0 : Nat → Nat → Prop} {b0 r0 : Nat} :
 
 /-! ## The direct call -/
 
-/-- **A run keeps `InvA` and returns `RN`** for every goal meeting `GFL`. -/
-def RunA (run : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
-  ∀ (K0 : Nat → Nat → Prop) b0 r0 (goal : CGoalL S) region, GFL K0 b0 goal → KPA K0 b0 r0 RN (run goal region)
-
 theorem gfl_next {K : Nat → Nat → Prop} {b : Nat} {laz : Lazy S} {th : Jmp} (h1 : FL K b th.there) (h2 : JOK th)
     (h3 : LzL (FL K b) laz) : GFL K b (CGoalL.next laz th) := ⟨h1, h2, h3⟩
-
-/-- The tail of the direct call: the formula part, `+past`, the subject part,
-`+copy`. -/
-theorem kpa_callTail {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (cod : Bell → Option Bool)
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunA rp) (hq : RunA rq) (p q : Nomm) (region : List Nat)
-    (laz : Lazy S) (th : Jmp) (hth : FL K0 b0 th.there) (hj : JOK th) (hl : LzL (FL K0 b0) laz) :
-    KPA K0 b0 r0 RN (do
-      let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
-        else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
-      let nexFol ← pastL cod nexFol p region
-      let nexSub ← rp (CGoalL.next laz nexFol.th) region
-      copyL nexSub nexFol.laz : CM Map (NextL S)) := by
-  refine KPA.bind' (P := RN) ?_ fun n1 K1 bb1 r1 X1 h1 => ?_
-  · split
-    · exact KPA.pure' fun K b r X => ⟨hth.up X, hj, lzL_ofSure _ _⟩
-    · exact hq _ _ _ _ _ (gfl_next hth hj (lzL_ofSure _ _))
-  refine KPA.bind' (kpa_pastL cod h1 p region) fun n2 K2 bb2 r2 X2 h2 => ?_
-  refine KPA.bind' (hp _ _ _ _ _ (gfl_next h2.1 h2.2.1 (hl.up (X1.trans X2)))) fun n3 K3 bb3 r3 X3 h3 => ?_
-  exact kpa_copyL h3 (h2.2.2.up X3)
-
-/-- **The direct call with `mono` `&` keeps `InvA`**, given its two parts'
-runs and `+kerf`. -/
-theorem kpa_callDM (hk : KerfA S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : RunA rp) (hq : RunA rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
-    {goal : CGoalL S} (hg : GFL K0 b0 goal) (region : List Nat) :
-    KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
-  have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
-      | Option.none, Option.none, some bNed => do
-        let subNed ← needOrdAllocRegs bNed
-        let (subPes, callBlock) ← monoBlocks bl subNed goal
-        let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-        let nexFol ← pastL env.cod nexFol p region
-        let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-        copyL nexSub nexFol.laz
-      | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
-    split
-    · refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
-      refine KPA.bind' (kpa_monoBlocks hk bl subNed (hg.up X1)) fun x K2 bb2 r2 X2 hx => ?_
-      rcases x with ⟨sp, cb⟩
-      exact kpa_callTail env.cod hp hq p q region _ (jmp0 cb) hx (jok_jmp0 _) (lzL_ofSure _ _)
-    · exact KPA.fail
-  unfold callDM
-  cases goal with
-  | next laz th =>
-    by_cases hc : (env.pure bl && noneEquivalentL laz) = true
-    · simp only [hc, ↓reduceIte]
-      exact kpa_callTail env.cod hp hq p q region _ th hg.1 hg.2.1 (lzL_ofSure _ _)
-    · simp only [hc, ↓reduceIte, Bool.false_eq_true]
-      exact hnone
-  | pick z o => exact hnone
-  | done => exact hnone
 
 /-! ## The top of a run -/
 
@@ -311,15 +254,6 @@ theorem invA_gen0 : InvA (fun _ _ => False) (gen0 : Comp.Gen Map) where
   drop := rfl
   below := fun o b hb => by simp [gen0, HoonMap.get_empty] at hb
   kin := fun _ _ hk => hk.elim
-
-/-- **What `RunA` gives of the top run** (`finishLUCM` runs `runLCM env true`
-under `%done` from `gen0`): an annotation `K` with `InvA K` at its end and a
-result jump at an `FL` label. -/
-theorem runA_top {run : CGoalL S → List Nat → CM Map (NextL S)} (h : RunA run) {nex : NextL S}
-    {g1 : Comp.Gen Map} (e : run CGoalL.done [] gen0 = some (nex, g1)) : ∃ K, InvA K g1 ∧ RN K g1.bo g1.re nex := by
-  obtain ⟨K', hI, -, hR⟩ := (h (fun _ _ => False) 1 0 CGoalL.done [] trivial).k _ gen0 nex g1 invA_gen0
-    (by simp [gen0]) (XB.refl _ _ _) e
-  exact ⟨K', hI, hR⟩
 
 end Glue
 end SkaModel

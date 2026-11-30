@@ -74,11 +74,6 @@ def AnaRegsGood (env : Env Noun) : Prop :=
   ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
     RegsMaps reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2 ∧ NewOK r.2.2.2.2
 
-theorem anaRegsMaps_of_good {env : Env Noun} (h : AnaRegsGood env) :
-    ∀ n root memo reg (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun),
-      RegsMaps reg → NewOK reg → Ana.skaPoke env n root memo reg = some r → RegsMaps r.2.2.2.2 :=
-  fun n root memo reg r h1 h2 h3 => (h n root memo reg r h1 h2 h3).1
-
 section Parts
 
 variable (root : Ident) (r1 r2 r3 r4 jRest codeN varsN hotN : Noun)

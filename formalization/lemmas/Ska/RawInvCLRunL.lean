@@ -560,10 +560,6 @@ every split and into of `PlainN`, not proved). -/
 theorem armsLL_of (env : CallEnv) (hS : SplitSpecL S Map) (hI : IntoSpecL S Map) : ArmsLL S Map env :=
   ⟨fun sup _ _ hp hq ihp ihq => liveRun_consL env sup hp hq ihp ihq hS, armsL_n10L hI env⟩
 
-theorem liveRun_plain_of_specs (env : CallEnv) (hS : SplitSpecL S Map) (hI : IntoSpecL S Map) :
-    ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm), LRL S Map env sup nm :=
-  liveRun_plainOfL env (armsLL_of env hS hI)
-
 end Raw
 end SkaModel
 end Formalization

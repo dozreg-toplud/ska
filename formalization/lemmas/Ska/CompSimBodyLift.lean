@@ -50,10 +50,6 @@ theorem simB_get' {g g' : Gen Map} (h : SimB bd g g') (k : Nat) :
     obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp hb
     exact ⟨b', hb', e.symm⟩
 
-theorem simB_none {g g' : Gen Map} (h : SimB bd g g') (k : Nat) :
-    HoonMap.get g.blocks k = Option.none ↔ HoonMap.get g'.blocks k = Option.none := by
-  rw [h.blocks k]; simp
-
 theorem simB_upAt {g g' : Gen Map} (h : SimB bd g g') (u t : Nat) : UpAt g.blocks u t ↔ UpAt g'.blocks u t := by
   constructor
   · rintro ⟨b, j, hb, hf, ht, hl⟩
@@ -61,19 +57,6 @@ theorem simB_upAt {g g' : Gen Map} (h : SimB bd g g') (u t : Nat) : UpAt g.block
     exact ⟨b', j, hb', hf, ht, hl⟩
   · rintro ⟨b', j, hb', hf, ht, hl⟩
     exact ⟨addBody (bd u) b', j, simB_get h u b' hb', hf, ht, hl⟩
-
-theorem SimB.upBelow {g g' : Gen Map} (h : SimB bd g g') : UpBelow g ↔ UpBelow g' := by
-  constructor
-  · intro H u t hu; rw [← h.bo]; exact H u t ((simB_upAt h u t).mpr hu)
-  · intro H u t hu; rw [h.bo]; exact H u t ((simB_upAt h u t).mp hu)
-
-theorem SimB.clear {g g' : Gen Map} (h : SimB bd g g') : Clear g ↔ Clear g' := by
-  constructor
-  · intro H k hk; exact (simB_none h k).mp (H k (h.bo ▸ hk))
-  · intro H k hk; exact (simB_none h k).mpr (H k (h.bo.symm ▸ hk))
-
-theorem SimB.condBelow {g g' : Gen Map} (h : SimB bd g g') : CondBelow g ↔ CondBelow g' := by
-  unfold CondBelow; rw [h.cond, h.re]
 
 theorem SimB.condFresh {g0 g0' g1 g1' : Gen Map} (h0 : SimB bd g0 g0') (h1 : SimB bd g1 g1')
     (h : CondFresh g0' g1') : CondFresh g0 g1 := by
@@ -261,49 +244,12 @@ structure LOKB (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → 
     runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
     (∃ Q, RunOKLB (Map := Map) lib N P f L th Q x g0 g1 nex) ∧ nex.th.there ∉ (entries nex.laz).map Prod.fst
 
-/-- **`LOKC` of a nomm of `PlainN` gives `LOKB false`**: strip the goal
-entries' bodies (`simB_strip`), run from the stripped state
-(`simM_runLC`), take `LOKC` there, lift (`RunOKLC.toB`) and move the
-relation back (`RunOKLB.ofSim`). -/
-theorem LOKC.toB {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (hp : PlainN nm)
-    (h : LOKC (S := S) (Map := Map) lib env P f nm) : LOKB (S := S) (Map := Map) false lib N env P f nm := by
-  refine ⟨h.clean, fun {sup L th region g0 g1 nex} hc b0 d0 hu hcl hcb h1 h2 ha ht hsd hsl hlab hnd hed hr => ?_⟩
-  let X := (entries L).map Prod.fst
-  have hX : ∀ o ∈ X, o < g0.bo := fun o ho => by
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
-    exact (hlab e he).1
-  have s0 := simB_strip (Map := Map) hX
-  obtain ⟨g1', hr', s1⟩ := (simM_runLC env nm hp sup (CGoalL.next L th) region).sim _ _ _ _ _ s0 hr
-  have L0 := h.run (g0 := stripG X g0) (g1 := g1') hc b0 d0 (s0.upBelow.mp hu) (s0.clear.mp hcl) (s0.condBelow.mp hcb) h1 h2 ha hsd hsl
-    (fun e he => by
-      obtain ⟨hlt, B, th', hb⟩ := hlab e he
-      exact ⟨hlt, th', stripG_get_mem (List.mem_map_of_mem he) hb⟩) hnd hed hr'
-  obtain ⟨⟨Q, R⟩, j⟩ := L0
-  have RB := RunOKLB.ofSim (N := N) s0 s1 (fun o ho => stripBd_out ho) R.toB
-  refine ⟨⟨Q, RB⟩, fun hm => ?_⟩
-  obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
-  rcases (R.labs e he).1 with h | h
-  · obtain ⟨e0, he0, e2⟩ := List.mem_map.mp h
-    have := (hlab e0 he0).1
-    rcases j with j | j
-    · exact ht (by rw [← j, ← e1, ← e2]; exact List.mem_map_of_mem he0)
-    · have : g0.bo ≤ e0.1 := by rw [e2, e1]; exact j
-      omega
-  · omega
-
 /-- **The weakening of `x`.** -/
 theorem LOKB.up {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (h : LOKB (S := S) (Map := Map) false lib N env P f nm) (x : Bool) : LOKB (S := S) (Map := Map) x lib N env P f nm :=
   ⟨h.clean, fun hc b0 d0 hu hcl hcb h1 h2 ha ht hsd hsl hlab hnd hed hr => by
     obtain ⟨⟨Q, R⟩, j⟩ := h.run hc b0 d0 hu hcl hcb h1 h2 ha ht hsd hsl hlab hnd hed hr
     exact ⟨⟨Q, R.up (fun r hr => (hsl r hr).1) x⟩, j⟩⟩
-
-theorem LOKB.wrap {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f f' : Noun} {nm : Nomm}
-    (W : WrapRel lib P f f') (B : LOKB (S := S) (Map := Map) x lib N env P f nm) :
-    LOKB (S := S) (Map := Map) x lib N env P f' nm :=
-  ⟨B.clean, fun hc b0 d0 hu hcl hcb h1 h2 ha ht hsd hsl hlab hnd hed h => by
-    obtain ⟨⟨Q, R⟩, j⟩ := B.run hc b0 d0 hu hcl hcb h1 h2 ha ht hsd hsl hlab hnd hed h
-    exact ⟨⟨Q, R.wrap W⟩, j⟩⟩
 
 end Comp
 end SkaModel

@@ -169,11 +169,5 @@ theorem lzp_gate (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
         Laze.forksNoun, Laze.bondsNoun, SureO.toNoun, SureO.bunt, NeedOrd.toNoun, Tag.none,
         HoonSet.toNoun_empty, Laze.sure, Laze.fork, Laze.bond]
 
-/-- **The arm `+laze-past` on the door gives the gate `lzpGate`** (the call `[9 0x154 0 63]` of the
-cases of `+run-shape`). -/
-theorem lzp_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x154) (C (A 0) (A 1))))
-    = some (C lzpGate (C lzpBunt (C comp.door y))) := by
-  simp [nock_exec, lzp_at', lzpArm]
-
 end Compiler
 end Formalization

@@ -60,11 +60,6 @@ def ResIsW (c : Noun → Noun → Option Noun) (regsNoun : R → Noun) (rest : N
         fol_loop.resolve
       = (res (s.prod.sock, C fa fb) gen).map (resOutNoun regsNoun)
 
-/-- The loop `resolve`, entered from the trap with `id-there` `[sock.prod.s fol-new]`,
-computes `res`. -/
-abbrev ResIs (regsNoun : R → Noun) (rest : Noun) (res : ResGo FinMap R) : Prop :=
-  ResIsW nock regsNoun rest res
-
 /-- `+put:in` on the noun of a set of callee entries. -/
 def CalleePutIs : Prop :=
   ∀ (m : FinMap CalleeEntry Unit) (k : CalleeEntry),

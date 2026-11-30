@@ -78,58 +78,6 @@ theorem surGBT_tenSpot (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Pro
     (fun hR hi => ⟨trivial, ⟨(into_regLike_sound ha hR hi).1, by rw [(into_regLike_sound ha hR hi).2]; exact hsq⟩,
       fun _ _ _ _ p _ => into_regLike_fit ha hR hi p⟩)
 
-/-- **The `%10` of `S3`, `[10 6 S4 [0 1]]`, in `SurGBT RegLike`** (the
-premise `Hten` of `regGBT_spotArm5`). -/
-theorem surGBT_spotS3Ten (lib : Lib) {N : Needs} (env : CallEnv) (k4 : Noun)
-    (h13 : snd (Nomm.n0 13) NeedOrd.this = true) :
-    SurGBT (S := S) (Map := Map) snd lib N env (fun _ => True) RegLike (spotS3TenF k4) (spotS3Ten k4) :=
-  surGBT_tenSpot lib (clueLOKS_n0 lib env _ 13) (by simp [sixCount]) h13 k4 (C (A 0) (A 13)) (by decide)
-
-/-- **Positions 5 and 4 of `spotArm` with no hinted premise**: `S3` and
-`S2 = [spot [4 S3]]` in `RegGBT` (`regGBT_spotArm45` with
-`surGBT_spotS3Ten`), from the callee's table entry and `+sound` of `%this`
-of the `%7`, of the `%4` and of `[0 13]`. -/
-theorem regGBT_spotArm45F (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs)
-    (k2 k3 k4 F B2 B3 : Noun)
-    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false) (hF : F = b.fol)
-    (hAp : ∀ x gul y, Img lib (fun _ => True) (spotS3TenF k4) x → Mink lib gul [] x (slot 1) (Tone.zero y) →
-      SkaModel.Fits b.less y)
-    (hsnd : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true)
-    (h4 : snd (Nomm.n4 (spotS3 k3 k4 F b B3)) NeedOrd.this = true)
-    (h13 : snd (Nomm.n0 13) NeedOrd.this = true) :
-    RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS3F k3 k4 F) (spotS3 k3 k4 F b B3) ∧
-      RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS2F k2 k3 k4 F) (spotS2 k2 k3 k4 F b B2 B3) :=
-  regGBT_spotArm45 (S := S) (Map := Map) lib env snd N k2 k3 k4 F B2 B3 hring hned hNf hNt hpure hF hAp
-    (surGBT_spotS3Ten lib env k4 h13) hsnd h4
-
-/-- **`spotArm` at the top, every position**: `S1` over the `%6` whose
-test is `?@` and whose `no` branch is `S2` (`contract_spotS1S2`, `S2` from
-`regGBT_spotArm45F`), both halves of the contract, traces included.  What
-it assumes: the callee's table entry (`hring`, `hned`, `hNf`, `hNt`,
-`hpure`, `hF`, the products of the `%10` fitting `b.less`), `+sound` of
-`%this` of the `%7`, the `%4`, `[0 13]` and the `%6`, and the count of
-`%6`s. -/
-theorem contract_spotArm (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs)
-    (k1 k2 k3 k4 F B1 B2 B3 : Noun)
-    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false) (hF : F = b.fol)
-    (hAp : ∀ x gul y, Img lib (fun _ => True) (spotS3TenF k4) x → Mink lib gul [] x (slot 1) (Tone.zero y) →
-      SkaModel.Fits b.less y)
-    (hsnd7 : snd (Nomm.n7 (spotS3Ten k4) (spotS3Call F b)) NeedOrd.this = true)
-    (h4 : snd (Nomm.n4 (spotS3 k3 k4 F b B3)) NeedOrd.this = true)
-    (h13 : snd (Nomm.n0 13) NeedOrd.this = true)
-    (h6 : sixCount (spotSix (spotS2 k2 k3 k4 F b B2 B3)) ≤ 255)
-    (hsnd : snd (spotSix (spotS2 k2 k3 k4 F b B2 B3)) NeedOrd.this = true) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd
-      (Nomm.n11d tagSpot (Nomm.n1 k1) (spotSix (spotS2 k2 k3 k4 F b B2 B3)) B1) = some c) :
-    c.need = NeedOrd.this ∧ ∀ s,
-      ContractFwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 F))) [s] c ∧
-      ContractBwd lib N s (n3 (A 11) (C (A tagSpot) (quote k1)) (spotSixF (spotS2F k2 k3 k4 F))) [s] c :=
-  contract_spotS1S2 lib env snd N k1 k2 k3 k4 F B1 B2 B3 hring hned hpure hsnd7 h4 h13
-    (regGBT_spotArm45F (S := S) (Map := Map) lib env snd N k2 k3 k4 F B2 B3 hring hned hNf hNt hpure hF hAp hsnd7
-      h4 h13).2 h6 hsnd hc
-
 /-! ## `%10` under `%done`, `d20` -/
 
 /-- `+run` of `[10 [a v] q]` under `%done` is the block `[don re]`, then
@@ -201,22 +149,6 @@ end HintTenEx
 
 section
 variable {snd : Nomm → NeedOrd → Bool}
-
-/-- **The contract at the top of the dumped `d20`**, `[10 2 [11 [%spot [1
-0]] [4 [0 3]]] [0 1]]`: a `%10` whose value is a kept spot
-(`surGBT_tenSpot`, `ten_doneS`), for any `snd` with `+sound` of `%this` of
-`[4 [0 3]]`. -/
-theorem contract_d20 (lib : Lib) (env : CallEnv) (N : Needs) {c : Straight Map}
-    (hsq : snd exD10Q NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD20 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD20F [s] c ∧ ContractBwd lib N s exD20F [s] c := by
-  have hq : CallTreeHU lib env N (fun _ => True) false exD10QF exD10Q :=
-    CallTreeHU.four (b1 := true) (CallTreeHU.base (CallTreeD.n0 3) rfl)
-  have T : SurGBT (S := S) (Map := Map) snd lib N env (fun _ => True) RegLike exD20F exD20 :=
-    surGBT_tenSpot lib (lokSHU_callTreeHU (S := S) (Map := Map) (snd := snd) lib env hq).1.1 (by decide) hsq (A 0)
-      exD10QF (by decide)
-  have H := finishLUCH_contractGBT (S := S) (snd := snd) lib N (fun hr => ten_doneS T
-    (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 end
 

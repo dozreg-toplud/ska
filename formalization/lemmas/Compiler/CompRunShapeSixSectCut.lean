@@ -26,8 +26,6 @@ def lzsGate : Noun :=
 def lzsArm : Noun :=
   (C (A 8) (C (C (A 1) lzsBunt) (C (C (A 1) lzsGate) (C (A 0) (A 1)))))
 
-theorem lzs_at : slot? 506 comp.door = some lzsArm := by kernel_rfl
-
 theorem lzs_at' (y : Noun) : slot? 0x2fa (C comp.door y) = some lzsArm := by kernel_rfl
 
 end Compiler

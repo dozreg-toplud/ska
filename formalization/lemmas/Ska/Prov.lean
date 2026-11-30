@@ -225,13 +225,5 @@ theorem patchProd_sound {new : Sock} {y : Noun} (hy : Fits new y) :
         (patchProd_blank hy h _ (hed_ne_void hR.nonvoid) (hx false) (hc false))
         (patchProd_blank hy t _ (tel_ne_void hR.nonvoid) (hx true) (hc true))).fits _
 
-/-- **A memo or `%rec` hit is right on products**, given that the entry's
-product satisfies the provenance invariant on every subject of the hit's
-subject sock (`hR`, the product half of the relative soundness, not proved). -/
-theorem hit_prod {lib : Lib} {e : Entry} {s : Sock}
-    (hR : ∀ y gul p, Fits s y → Mink lib gul [] y e.fol (Tone.zero p) → ProvR y e.d.prod e.d.map p) :
-    ∀ y gul p, Fits s y → Mink lib gul [] y e.fol (Tone.zero p) → Fits (patchDatum e.d s).tab.prod p :=
-  fun y gul p hy hm => patchProd_sound hy _ _ _ (hR y gul p hy hm)
-
 end SkaModel
 end Formalization

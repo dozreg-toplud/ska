@@ -1,5 +1,5 @@
 import lemmas.Ska.CompDirectMLSCons
-import lemmas.Ska.CompDirectMCalFour
+import lemmas.Ska.CompDirectMCheck
 
 /-!
 # The class with the direct call: `CallTreeD`

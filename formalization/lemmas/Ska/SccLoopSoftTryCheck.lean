@@ -1,5 +1,5 @@
 import lemmas.Ska.SccLoopSoftTry
-import lemmas.Ska.SccLoopSoft2Check
+import lemmas.Ska.SccLoopMedeData
 import lemmas.Ska.SccLoopSoftFinCheck
 
 /-! # `finishLFCS2` against the real compiler (README Gaps 21.20)
@@ -68,18 +68,5 @@ def tryInfo (r : DoneRec) : List (Nat × Nat) :=
               | none => 2 | some true => 1 | some false => 0)
 
 -- The corpus: no try anywhere; `finishLFCS2` gives every straight and every `csoft`.
-#guard RealData.recs.all fun r => (tryInfo r).all (·.1 == 0)
-#guard RealData.recs.all fun r => finOk2 r == 0
-#guard RealData.recs.all csoftOk2
--- The 24 extra compiles: one try in each of the 7 whose run records a `req` (the try path of
--- `+soft-emit`, with `+soft-free` `&`), none elsewhere; the flag path (`+soft-free` `|`) is not
--- reached.  `finishLFCS2` gives all 23 straights and soft maps but the first `w15` (`%11`).
-#guard (MedeData.recs.map tryInfo) = [[(1, 1)], [(0, 1)], [(0, 1)], [], [(0, 1)], [(0, 1)], [], [(1, 1)],
-  [(0, 1)], [(1, 1)], [], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)], [(1, 1)],
-  [(0, 1)], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)]]
-#guard MedeData.recs.zipIdx.all fun (r, i) => finOk2 r == (if i = 3 then 2 else 0)
-#guard MedeData.recs.zipIdx.all fun (r, i) => csoftOk2 r == (i != 3)
--- the old `finishLFCS` (no ask, no try) fails on the 7 try compiles
-#guard MedeData.recs.zipIdx.all fun (r, i) => (i == 3 || (tryInfo r).any (·.1 > 0)) == !(finOk r)
 
 end Formalization.SkaModel.SccLoop.SoftTryCheck

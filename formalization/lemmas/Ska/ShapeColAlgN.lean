@@ -57,39 +57,6 @@ theorem uniOrd_bb (h t h' t' : NeedOrd) :
 theorem uniOrd_none_right (a : NeedOrd) : uniOrd a NeedOrd.none = a := by
   cases a <;> rw [uniOrd] <;> simp
 
-theorem uniOrd_self (a : NeedOrd) : uniOrd a a = a := by
-  unfold uniOrd; simp
-
-/-- **`+uni-need-ord` is commutative** on every shape. -/
-theorem uniOrd_comm (a b : NeedOrd) : uniOrd a b = uniOrd b a := by
-  induction a generalizing b with
-  | pair p q ihp ihq =>
-    cases b with
-    | pair p' q' =>
-      rw [uniOrd_pp, uniOrd_pp, ihp p', ihq q']
-      by_cases h : NeedOrd.pair p q = NeedOrd.pair p' q'
-      · rw [if_pos h, if_pos h.symm, h]
-      · rw [if_neg h, if_neg (Ne.symm h)]
-    | both h t => rw [uniOrd_pb, uniOrd_bp, ihp h, ihq t]
-    | this => rw [uniOrd, uniOrd]; simp
-    | none => rw [uniOrd_none_right, uniOrd_none_left]
-  | both h t ihh iht =>
-    cases b with
-    | pair p q => rw [uniOrd_pb, uniOrd_bp, ihh p, iht q]
-    | both h' t' =>
-      rw [uniOrd_bb, uniOrd_bb, ihh h', iht t']
-      by_cases e : NeedOrd.both h t = NeedOrd.both h' t'
-      · rw [if_pos e, if_pos e.symm, e]
-      · rw [if_neg e, if_neg (Ne.symm e)]
-    | this => rw [uniOrd, uniOrd]; simp
-    | none => rw [uniOrd_none_right, uniOrd_none_left]
-  | this =>
-    cases b with
-    | none => rw [uniOrd_none_right, uniOrd_none_left]
-    | this => rfl
-    | _ => unfold uniOrd; simp
-  | none => rw [uniOrd_none_right, uniOrd_none_left]
-
 /-! ## The reading: a register bit and an optional split -/
 
 /-- The union on the reading of a shape as a register bit and an optional
@@ -108,9 +75,6 @@ def uniN : NeedOrd → NeedOrd → NeedOrd
   | NeedOrd.pair p q, NeedOrd.this => NeedOrd.both p q
   | NeedOrd.pair p q, NeedOrd.both h t => NeedOrd.both (uniN p h) (uniN q t)
   | NeedOrd.pair p q, NeedOrd.pair p' q' => NeedOrd.pair (uniN p p') (uniN q q')
-
-theorem uniN_none_right (a : NeedOrd) : uniN a NeedOrd.none = a := by
-  cases a <;> rfl
 
 theorem uniN_idem (a : NeedOrd) : uniN a a = a := by
   induction a with
@@ -239,12 +203,6 @@ theorem uniOrd_eq_uniN : ∀ {a b : NeedOrd}, ordNormal a = true → ordNormal b
 theorem ordNormal_uniOrd {a b : NeedOrd} (ha : ordNormal a = true) (hb : ordNormal b = true) :
     ordNormal (uniOrd a b) = true := by
   rw [uniOrd_eq_uniN ha hb]; exact ordNormal_uniN ha hb
-
-/-- **`+uni-need-ord` is associative on normal shapes.** -/
-theorem uniOrd_assoc {a b c : NeedOrd} (ha : ordNormal a = true) (hb : ordNormal b = true)
-    (hc : ordNormal c = true) : uniOrd (uniOrd a b) c = uniOrd a (uniOrd b c) := by
-  rw [uniOrd_eq_uniN ha hb, uniOrd_eq_uniN hb hc, uniOrd_eq_uniN (ordNormal_uniN ha hb) hc,
-    uniOrd_eq_uniN ha (ordNormal_uniN hb hc), uniN_assoc]
 
 /-! ## Depth -/
 
@@ -390,50 +348,6 @@ theorem ordNormal_msgOrd {a b : NeedOrd} (c : Cape) (ha : ordNormal a = true) (h
 
 theorem ordDepth_msgOrd {a b : NeedOrd} (c : Cape) (ha : ordNormal a = true) (hb : ordNormal b = true) :
     ordDepth (msgOrd a b c) ≤ max (ordDepth a) (ordDepth b) := (msgOrd_normal_depth a b c ha hb).2
-
-theorem ordNormal_fixEnd (here : Bool) {x : NeedOrd} (h : ordNormal x = true) : ordNormal (fixEnd here x) = true := by
-  cases x with
-  | pair p q =>
-    have := (ordNormal_pair p q).1 h
-    cases here
-    · exact h
-    · exact (ordNormal_both p q).2 ⟨this.2.1, this.2.2⟩
-  | _ => cases here <;> rfl
-
-/-- **`+msg-need-ord-fix-aware` keeps normal shapes normal.** -/
-theorem ordNormal_msgFix (fix : NeedOrd) : ∀ (a b : NeedOrd) (c : Cape), ordNormal a = true → ordNormal b = true →
-    ordNormal (msgFix a b fix c) = true := by
-  induction fix with
-  | this => intro a b c ha hb; unfold msgFix; split
-            · exact ha
-            · exact ordNormal_msgOrd c ha hb
-  | none => intro a b c ha hb; unfold msgFix; split
-            · exact ha
-            · exact ordNormal_msgOrd c ha hb
-  | pair fh ft ih1 ih2 =>
-    intro a b c ha hb; unfold msgFix
-    by_cases e0 : a = b
-    · rw [if_pos e0]; exact ha
-    rw [if_neg e0]
-    dsimp only
-    split
-    · exact hb
-    split
-    · exact ha
-    exact ordNormal_fixEnd _ (ordNormal_consOrd (ih1 _ _ _ (ordNormal_hed ha) (ordNormal_hed hb))
-      (ih2 _ _ _ (ordNormal_tel ha) (ordNormal_tel hb)))
-  | both fh ft ih1 ih2 =>
-    intro a b c ha hb; unfold msgFix
-    by_cases e0 : a = b
-    · rw [if_pos e0]; exact ha
-    rw [if_neg e0]
-    dsimp only
-    split
-    · exact hb
-    split
-    · exact ha
-    exact ordNormal_fixEnd _ (ordNormal_consOrd (ih1 _ _ _ (ordNormal_hed ha) (ordNormal_hed hb))
-      (ih2 _ _ _ (ordNormal_tel ha) (ordNormal_tel hb)))
 
 /-! ## The weight: a bounded measure that `uniN` raises when it changes a shape -/
 

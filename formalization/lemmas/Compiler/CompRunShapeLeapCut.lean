@@ -51,7 +51,5 @@ def llpArm : Noun :=
 
 theorem llp_at : slot? 427 comp.door = some llpArm := by kernel_rfl
 
-theorem llp_at' (y : Noun) : slot? 0x2ab (C comp.door y) = some llpArm := by kernel_rfl
-
 end Compiler
 end Formalization

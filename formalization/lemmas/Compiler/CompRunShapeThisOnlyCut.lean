@@ -35,8 +35,6 @@ def ltoGate : Noun :=
 def ltoArm : Noun :=
   (C (A 8) (C (C (A 1) ltoBunt) (C (C (A 1) ltoGate) (C (A 0) (A 1)))))
 
-theorem lto_at : slot? 7162 comp.door = some ltoArm := by kernel_rfl
-
 theorem lto_at' (y : Noun) : slot? 0x2bfa (C comp.door y) = some ltoArm := by kernel_rfl
 
 end Compiler

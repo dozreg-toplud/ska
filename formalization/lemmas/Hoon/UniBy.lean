@@ -119,8 +119,6 @@ theorem uni_by_gate {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ Mo
 /-- The map `a` holds the key `k`. -/
 def KIn (a k : Noun) : Prop := ∃ v, Get a k v
 
-theorem kin_of_get {a k v : Noun} (h : Get a k v) : KIn a k := ⟨v, h⟩
-
 theorem kin_nil {k : Noun} : ¬ KIn (A 0) k := fun ⟨_, h⟩ => Get_atom h
 
 theorem kin_node {p q l r k : Noun} : KIn (C (C p q) (C l r)) k ↔ k = p ∨ KIn l k ∨ KIn r k := by

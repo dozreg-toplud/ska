@@ -280,12 +280,6 @@ theorem knowGo_detK {fold : Bool} {dat : Bell → Option Datum} {res : Bell → 
     (hd : DetK P nm) (h : knowGo fold dat res nm sub st = some r) : DetK P r.1.1 ∨ KC r.1.1 :=
   detK_go h hd
 
-/-- `DetK ∨ KC` is kept. -/
-theorem knowGo_detKC {P : Noun → Prop} {nm : Nomm} {sub : Anno} {st : List Site}
-    {r : (Nomm × Anno) × List Site} (hd : DetK P nm ∨ KC nm)
-    (h : knowGo fold dat res nm sub st = some r) : DetK P r.1.1 ∨ KC r.1.1 :=
-  hd.elim (fun d => knowGo_detK d h) (fun k => Or.inr (knowGo_kc k h))
-
 /-- At a folded formula part that passes `+safe-fol-fol`: `DetK`. -/
 theorem knowGo_detK_safe {P : Noun → Prop} {nm : Nomm} {sub : Anno} {st : List Site}
     {r : (Nomm × Anno) × List Site} (hd : DetK P nm)
@@ -1134,14 +1128,6 @@ theorem know_annotK (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm
   obtain ⟨rfl, rfl⟩ := e
   exact (knowGo_soundK (stF := r.2) hc hdat hres hA ⟨s, A 1⟩ [] r hr (List.suffix_refl _) _
     (fun x hx => hx)).1
-
-/-- With a bake that implies the code requirement, the variant's nomm stands
-for the formula on every subject of the bake. -/
-theorem know_annot_of_impliesK (hc : CodeOK lib code) (hdat : DatOK lib dat) {c : Bell} {nm : Nomm}
-    (hA : AnnotK lib code (Fits c.less) c.fol nm) {s : Sock} {n' : Nomm} {sites : List Site}
-    (h : know fold nm s dat res = some (n', sites)) (hres : ResOK code' res sites)
-    (himp : ∀ x, Fits s x → Fits c.less x) : Glue.AnnotS lib code' (Fits s) c.fol n' :=
-  (know_annotK hc hdat hA h hres).mono fun x hx => ⟨himp x hx, hx⟩
 
 -- END annots_know.py
 

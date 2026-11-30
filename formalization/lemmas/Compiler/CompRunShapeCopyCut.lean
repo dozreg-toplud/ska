@@ -55,8 +55,6 @@ def lcGate : Noun :=
 def lcArm : Noun :=
   (C (A 7) (C (C (A 8) (C (C (A 1) lcBunt) (C (C (A 1) lcGate) (C (A 0) (A 1))))) (C (A 11) (C lcHint (C (A 0) (A 1))))))
 
-theorem lc_at : slot? 27574 comp.door = some lcArm := by kernel_rfl
-
 theorem lc_at' (y : Noun) : slot? 0xabb6 (C comp.door y) = some lcArm := by kernel_rfl
 
 end Compiler

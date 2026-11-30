@@ -228,46 +228,6 @@ theorem qsort_perm (p : Noun → Noun → Bool) (l : List Noun) : (qsort p l).Pe
 
 /-! ## `+spin` -/
 
-/-- `+spin` with the gate `g`, from the state `s`: the products and the last
-state. -/
-def spinF (g : Noun → Noun → Noun × Noun) : List Noun → Noun → List Noun × Noun
-  | [], s => ([], s)
-  | x :: xs, s => ((g x s).1 :: (spinF g xs (g x s).2).1, (spinF g xs (g x s).2).2)
-
-theorem spin_loop (ctx : Noun) (hc : SpinIn ctx) (cp cs cc : Noun)
-    (g : Noun → Noun → Noun × Noun) : ∀ (l : List Noun),
-    (∀ x ∈ l, ∀ s, nock (C cp (C (C x s) cc)) cp = some (C (g x s).1 (g x s).2)) →
-    ∀ (acc : List Noun) (s : Noun),
-    nock (C spin.loop (C (listN acc) (C spin.battery
-        (C (C (listN l) (C s (C cp (C cs cc)))) ctx)))) spin.loop
-      = some (C (listN (acc.reverse ++ (spinF g l s).1)) (spinF g l s).2) := by
-  obtain ⟨hflop, hhomo⟩ := hc
-  intro l
-  induction l with
-  | nil =>
-    intro _ acc s
-    nock_open spin.loop
-    simp [nock_exec, hflop, flop_gate ctx hhomo, spinF]
-  | cons x xs ih =>
-    intro hf acc s
-    have hx := hf x (by simp) s
-    have hxs := ih (fun y hy => hf y (by simp [hy])) ((g x s).1 :: acc) (g x s).2
-    simp only [listN_cons] at hxs
-    nock_open spin.loop
-    simp [nock_exec, hx, hxs, spinF]
-
-/-- Slamming the `+spin` gate on a list, a state and a gate that maps each
-element `x` and state `s` to the cell `g x s`. -/
-theorem spin_gate (ctx : Noun) (hc : SpinIn ctx) (cp cs cc : Noun)
-    (g : Noun → Noun → Noun × Noun) (l : List Noun) (s : Noun)
-    (hf : ∀ x ∈ l, ∀ s, nock (C cp (C (C x s) cc)) cp = some (C (g x s).1 (g x s).2)) :
-    nock (C spin.battery (C (C (listN l) (C s (C cp (C cs cc)))) ctx)) spin.battery
-      = some (C (listN (spinF g l s).1) (spinF g l s).2) := by
-  nock_open spin.battery
-  have h := spin_loop ctx hc cp cs cc g l hf [] s
-  simp only [listN_nil, List.reverse_nil, List.nil_append] at h
-  simp only [nock_exec, h]
-
 end Hoon
 end Formalization
 

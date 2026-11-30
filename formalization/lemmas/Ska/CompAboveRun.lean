@@ -1101,12 +1101,6 @@ theorem run_above {P : Nat → Prop} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen M
     (hg : GoalA P goal) (hm : Ple P g0.re) (h : run nm goal g0 = some (nex, g1)) : AboveIn P g0.bo g1 :=
   (run_keepsA P nm goal g0 g1 nex hd hg hm h).1.ab _ (aboveIn_start P g0)
 
-/-- **The first version of `run_above`**, with the bound `m ≤ ·`. -/
-theorem run_above_le {m : Nat} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S}
-    (hd : g0.drop = false) (hg : GoalA (m ≤ ·) goal) (hm : m ≤ g0.re) (h : run nm goal g0 = some (nex, g1)) :
-    AboveIn (m ≤ ·) g0.bo g1 :=
-  run_above hd hg (ple_le hm) h
-
 end Comp
 end SkaModel
 end Formalization

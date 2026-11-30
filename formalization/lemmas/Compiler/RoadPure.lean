@@ -417,22 +417,6 @@ theorem ska_poke_gate_iff (sam y : Noun) :
     show slot? 2 (C rpBat (C (spTrap sam) rpCtx)) = some rpBat from rfl, Option.bind_some,
     rp_run_iff (spTrap sam) rpCtx rpL5 y rp_l4 rp_l5 rp_mean_at, sp_trap_kick]
 
-/-- **The gate `+ska-poke`** returns `y` exactly when the run of its trap is
-an `EvalH` run to `y`, that is, a Nock run.  No hypothesis. -/
-theorem ska_poke_iff_evalH (sam y : Noun) :
-    nock (C spBat (C sam ana)) spBat = some y ↔ EvalH (spTrap sam) rpK y := by
-  rw [ska_poke_gate_iff]
-  constructor
-  · rintro ⟨⟨p, hp⟩, hy⟩
-    have he := evalH_of_mink_nil hp
-    cases Eval.deterministic he.toEval (eval_of_nock (by rw [sp_trap_kick]; exact hy))
-    exact he
-  · intro he
-    obtain ⟨n, hn⟩ := mink_of_evalH rpLib (A 0) he
-    refine ⟨⟨y, n, hn []⟩, ?_⟩
-    rw [← sp_trap_kick]
-    exact nock_of_eval he.toEval
-
 /-- `nock` is `Eval`, which is `EvalH`, so every return of the trap is an
 `EvalH` run. -/
 theorem sp_trap_evalH (sam y : Noun) (h : nock (spTrap sam) spX = some y) : EvalH (spTrap sam) rpK y := by

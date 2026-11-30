@@ -70,12 +70,6 @@ theorem noSplit_cons {p : Pole} {A : List Pole} (h0 : splitReg p = Option.none) 
   · exact h0
   · exact h q hq
 
-theorem noSplit_append {A B : List Pole} (hA : NoSplit A) (hB : NoSplit B) : NoSplit (A ++ B) := by
-  intro q hq
-  rcases List.mem_append.mp hq with hq | hq
-  · exact hA q hq
-  · exact hB q hq
-
 /-! ## Jumps with no `~` -/
 
 /-- No `~` among a jump's arguments. -/
@@ -118,12 +112,6 @@ theorem bind' {α β : Type} {P : α → Prop} {Q : β → Prop} {m : CM Map α}
   obtain ⟨a, g1, h1, h2⟩ := bind_some e
   obtain ⟨b1, pa⟩ := hm.k g a g1 hb h1
   exact (hf a pa).k g1 x g' b1 h2
-
-theorem mono {α : Type} {P Q : α → Prop} {m : CM Map α} (h : KP P m) (hpq : ∀ a, P a → Q a) : KP Q m := by
-  constructor
-  intro g x g' hb e
-  obtain ⟨b1, p⟩ := h.k g x g' hb e
-  exact ⟨b1, hpq x p⟩
 
 theorem fail {α : Type} {P : α → Prop} : KP P (fun _ => Option.none : CM Map α) := by
   constructor; intro g x g' _ h; cases h
@@ -220,9 +208,6 @@ theorem emit' {b : Blob} (h : BlockOK b) : KB (emit b : CM Map Nat) := by
   rw [emit_apply] at e
   cases e
   exact ⟨⟨blocksOK_emitted hb.1 h, hb.2⟩, trivial⟩
-
-/-- `+emit`, with the label it returns. -/
-theorem emitL {b : Blob} (h : BlockOK b) : KB (emit b : CM Map Nat) := emit' h
 
 theorem insertHop' (a o1 o2 : Nat) : KB (insertHop a o1 o2 : CM Map Unit) := by
   constructor

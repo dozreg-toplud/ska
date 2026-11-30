@@ -235,11 +235,6 @@ theorem ast_imms {g : AGen Map} {pre : List Nat} {m mq : AImms} {q : Nat}
       · rw [hmq] at hm0; cases hm0; exact Or.inl hR
       · exact Or.inr ⟨q, hq, mq, hmq, hR⟩)
 
-/-- At the entry block there are no immediates. -/
-theorem ast_imms_nil {g : AGen Map} {m : AImms} (h : aliasStartImms g [] = some m) : ImmsOK R m := by
-  simp only [aliasStartImms, Option.some.injEq] at h
-  subst h; intro n r hr; cases hr
-
 /-- At the entry block the facts are empty. -/
 theorem ast_entry (nargs : Nat) : FactsOK R (entryInfo nargs) := by
   intro r i v hr _

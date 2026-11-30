@@ -13,7 +13,6 @@ open Formalization.Compiler
 #print axioms pth_gate
 #print axioms ped_gate
 #print axioms pas_gate
-#print axioms pas_link
 #print axioms pbt_gate
 #print axioms lzl_g1
 #print axioms lzl_lok
@@ -34,8 +33,6 @@ open Formalization.Compiler
 #print axioms copyAll_chain
 #print axioms comp_run_n6_l
 #print axioms res_n6_l
-#print axioms comp_run_n6_l_nf
-#print axioms comp_run_n6_l_k
 #print axioms lzl_inv
 #print axioms leapLoop_inv
 #print axioms leapInv
@@ -47,8 +44,5 @@ open Formalization.Compiler
 #print axioms Formalization.SkaModel.Comp.leapLoop_none
 #print axioms Formalization.SkaModel.Comp.leap_twice
 #print axioms leapTwice_noAx0
-#print axioms sixNextLC_fuel_tw
 #print axioms comp_run_n6_l_tw
 #print axioms res_n6_l_tw
-#print axioms comp_run_n6_l_nf_tw
-#print axioms comp_run_n6_l_k_tw

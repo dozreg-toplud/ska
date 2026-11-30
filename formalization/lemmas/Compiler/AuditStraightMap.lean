@@ -24,9 +24,4 @@ open Formalization.Compiler
 #print axioms tsmp_core
 #print axioms tsmp_at
 #print axioms ts_at_all
-#print axioms ts_at_this
-#print axioms ts_at_proved
 #print axioms tsMapAt_holds
-#print axioms cu_gate_scc_one_six_ts
-#print axioms cu_gate_scc_one_six_fol_ts
-#print axioms cu_gate_six_ts

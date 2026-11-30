@@ -131,16 +131,6 @@ theorem kC_zero : ∀ (c : Cape) (d : Noun), kC c d = 0 → Sock.mk c d = Sock.d
   | Cape.cell _ _, Noun.atom _, h => by simp [kC] at h
   | Cape.cell _ _, Noun.cell _ _, h => by simp [kC] at h
 
-/-- A sock whose head and tail are unknown forgets to itself or to `[| ~]`. -/
-theorem genZ_flat {T S : Sock} (h : GenZ T S) (h1 : So.hed T = Sock.dunno) (h2 : So.tel T = Sock.dunno) :
-    S = T ∨ S = Sock.dunno := by
-  cases h with
-  | refl => exact Or.inl rfl
-  | dunno => exact Or.inr rfl
-  | knit g1 g2 =>
-    right
-    rw [genZ_dunno_inv g1 h1, genZ_dunno_inv g2 h2]; exact knit_dunno_dunno
-
 /-- **Along `GenZ` the weight falls, strictly unless the socks are equal**, for
 a normal `T` that is not `%void`. -/
 theorem genZ_k {T S : Sock} (h : GenZ T S) : NormSock T → T ≠ Sock.void → S = T ∨ kS S < kS T := by
@@ -242,8 +232,6 @@ def Tidy : Sock → Prop
   | Sock.mk c d => TidyC c d
 
 theorem tidy_dunno : Tidy Sock.dunno := rfl
-
-theorem tidy_root (sub : Noun) : Tidy (Sock.mk Cape.yes sub) := trivial
 
 theorem tidy_hed {s : Sock} (h : Tidy s) : Tidy (So.hed s) := by
   cases s with
@@ -569,17 +557,6 @@ theorem runDatum_less_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : Ge
     · rw [e]; exact Nat.le_refl _
     · exact Nat.le_of_lt e
 
-/-- Without `Tidy` the step is false: on `[[& |] [1 7]]` the mask `[& |]`
-keeps the `7`, the mask `[& &]` (the old cape united with a `want` of
-`[& &]`) drops it, with the same cape, and a `want` of `|` brings it back. -/
-theorem less_untidy_example :
-    let bus := Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 1) (A 7))
-    Ca.app (Cape.cell Cape.yes Cape.no) bus = bus ∧
-    Ca.app (Ca.uni (Cape.cell Cape.yes Cape.yes) (Cape.cell Cape.yes Cape.no)) bus =
-      Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 1) (A 0)) ∧
-    Ca.app (Ca.uni Cape.no (darkOf (Sock.mk (Cape.cell Cape.yes Cape.no) (C (A 1) (A 0))))) bus = bus := by
-  decide
-
 /-! ## The map, for a product that does not change -/
 
 /-- A map with no `[~ ~]`, which `+cons:pi` never makes. -/
@@ -816,42 +793,6 @@ theorem runDatum_indi_seek (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Ge
     by_cases hs : gen'.seek = old.seek
     · left; simp [hs]
     · right; simp; rw [if_neg hs]; exact ⟨fun h => absurd h hs, capeLe_msgCa _ _⟩
-
-/-- **The step of an entry** (`+run` on an entry after its first run, on a
-tidy `bus`): `less-code` stays at most `kS bus`, and the entry moves in the
-lexicographic order of track F: `less-code` rises in `kS`, else the product
-falls in `kS`, else the map falls in `MapLt` over the product's cape, else
-`indi` stays or is merged with the old one, and with `indi` the same `seek`
-stays or rises in `CapeLe`.  The invariants it needs are kept: `less-code`
-is a mask of `bus` (by construction), the product is not `%void` and is
-normal (`runDatum_prod_step`, `runDatum_norm`).  Not here: that the map stays
-`PiNorm`, and the bound of the `indi` and `seek` merges. -/
-theorem runDatum_measure (moved : Bool) {bus : Sock} (out : FolOut) (gen' : Gen) (old : Datum)
-    (hb : Tidy bus) {c0 : Cape} (h0 : old.less = Ca.app c0 bus)
-    (hv : old.prod ≠ Sock.void) (hn : NormSock old.prod) (hp : PiNorm old.map) :
-    let d := (runDatum moved bus out gen' old).1
-    kS d.less ≤ kS bus ∧ d.prod ≠ Sock.void ∧
-    (kS old.less < kS d.less ∨
-      (d.less = old.less ∧
-        (kS d.prod < kS old.prod ∨
-          (d.prod = old.prod ∧
-            (MapLt (darkOf old.prod) d.map old.map ∨
-              (d.map = old.map ∧
-                (d.indi = old.indi ∨ d.indi = Ca.lack (msgCa (Ca.lack gen'.indi (darkOf bus)) old.indi) (darkOf bus)) ∧
-                (d.indi = old.indi → d.seek = old.seek ∨ (d.seek = msgCa gen'.seek old.seek ∧ CapeLe old.seek d.seek)))))))) := by
-  intro d
-  obtain ⟨hl, hlb⟩ := runDatum_less_step moved out gen' old hb h0
-  obtain ⟨hpr, hpv⟩ := runDatum_prod_step moved bus out gen' old hv hn
-  refine ⟨hlb, hpv, ?_⟩
-  rcases hl with hl | hl
-  · right; refine ⟨hl, ?_⟩
-    rcases hpr with hpr | hpr
-    · right; refine ⟨hpr, ?_⟩
-      rcases runDatum_map_step moved bus out gen' old hv hp hpr with hm | hm
-      · right; exact ⟨hm, runDatum_indi_seek moved bus out gen' old hl hpr hm⟩
-      · left; exact hm
-    · left; exact hpr
-  · left; exact hl
 
 end SkaModel
 end Formalization

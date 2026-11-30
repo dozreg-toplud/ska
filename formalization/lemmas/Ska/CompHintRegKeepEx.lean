@@ -24,11 +24,6 @@ open Nock Lazy
 
 def tagXray : Nat := HintTag.xray
 def tagSlog : Nat := HintTag.slog
-theorem xray_static : hintStatic tagXray = true := by decide
-theorem xray_dynamic : hintDynamic tagXray = true := by decide
-theorem xray_quiet : stopTag tagXray = false := by decide
-theorem slog_dynamic : hintDynamic tagSlog = true := by decide
-theorem slog_quiet : stopTag tagSlog = false := by decide
 
 def exS05K : Nomm := Nomm.n11s tagXray (Nomm.n0 3) (slot 3)
 def exS05KF : Noun := n3 (A 11) (A tagXray) (slot 3)
@@ -56,40 +51,6 @@ def exD09F : Noun := n3 (A 11) (C (A tagXray) (slot 2)) (n2 (A 4) (slot 3))
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The contract at the top of the dumped `s05`**, `[4 [11 %xray [0 3]]]`:
-a kept static hint under the `%next` goal of a `%4`. -/
-theorem contract_s05 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hsq : snd (Nomm.n0 3) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exS05 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exS05F [s] c ∧ ContractBwd lib N s exS05F [s] c := by
-  have RQ : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (slot 3) (Nomm.n0 3) :=
-    RegGBT.of_loksf (clueLOKS_n0 lib env _ 3) (by decide)
-  have RK : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) exS05KF exS05K :=
-    regGBT_n11sKept RQ hsq xray_static (slot 3)
-  have H := finishLUCH_contractGBT (S := S) (snd := snd) lib N (fun hr => four_doneR lib RK
-    (minkC4_four lib _ exS05KF) (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
-/-- **The contract at the top of the dumped `d03`**, `[11 [%slog [1 0 %foo]] [0 3]]`. -/
-theorem contract_d03 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hsq : snd (Nomm.n0 3) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD03 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD03F [s] c ∧ ContractBwd lib N s exD03F [s] c := by
-  have RQ : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (slot 3) (Nomm.n0 3) :=
-    RegGBT.of_loksf (clueLOKS_n0 lib env _ 3) (by decide)
-  have H := finishLUCH_contractN11dQuietR (S := S) (N := N) lib RQ hsq (clueLOKS_n1 lib env _ exKFoo) (by decide)
-    (noBondH_n1 exKFoo) slog_dynamic slog_quiet (slot 3) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
-/-- **The contract at the top of the dumped `d09`**, `[11 [%xray [0 2]] [4 [0 3]]]`
-(the formula in `RegGBT` through `regGBT_four`). -/
-theorem contract_d09 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hsq : snd (Nomm.n4 (Nomm.n0 3)) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exD09 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD09F [s] c ∧ ContractBwd lib N s exD09F [s] c := by
-  have RQ : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (n2 (A 4) (slot 3)) (Nomm.n4 (Nomm.n0 3)) :=
-    regGBT_four (RegGBT.of_loksf (clueLOKS_n0 lib env _ 3) (by decide)) (minkC4_four lib _ (slot 3))
-  have H := finishLUCH_contractN11dQuietR (S := S) (N := N) lib RQ hsq (clueLOKS_n0 lib env _ 2) (by decide)
-    (noBondH_n0 2) xray_dynamic xray_quiet (n2 (A 4) (slot 3)) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
 /-! ## `spotArm`, position 4 with `S3` replaced by `S4` -/
 
 /-- `S4` of `spotArm` (`CompRunHintCallEx.lean`), its clue `k4` (there
@@ -100,34 +61,6 @@ def spotS4F (k4 : Noun) : Noun := n3 (A 11) (C (A tagSpot) (quote k4)) (slot 13)
 `k2` (there `spotK 108 36 108 47`), the kept formula `B` any. -/
 def spotS2' (k2 k4 B : Noun) : Nomm := Nomm.n11d tagSpot (Nomm.n1 k2) (Nomm.n4 (spotS4 k4)) B
 def spotS2'F (k2 k4 : Noun) : Noun := n3 (A 11) (C (A tagSpot) (quote k2)) (n2 (A 4) (spotS4F k4))
-
-/-- **`S4` and `[spot [4 S4]]` are in `RegGBT`** (`regGBT_n11dKept`,
-`regGBT_four`, `regGBT_n11dKept`): position 4 of `spotArm` is proved for
-any operand of the `%4` in `RegGBT`, here `S4`. -/
-theorem regGBT_spotArm4 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (k2 k4 B : Noun)
-    (h13 : snd (Nomm.n0 13) NeedOrd.this = true) (h4 : snd (Nomm.n4 (spotS4 k4)) NeedOrd.this = true) :
-    RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS4F k4) (spotS4 k4) ∧
-      RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS2'F k2 k4) (spotS2' k2 k4 B) := by
-  have R13 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (slot 13) (Nomm.n0 13) :=
-    RegGBT.of_loksf (clueLOKS_n0 lib env _ 13) (by decide)
-  have R4 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS4F k4) (spotS4 k4) :=
-    regGBT_n11dKept R13 h13 (clueLOKS_n1 lib env _ k4) (by simp [sixCount]) (noBondH_n1 k4) spot_dynamic spot_stop _
-  exact ⟨R4, regGBT_n11dKept (regGBT_four R4 (minkC4_four lib _ (spotS4F k4))) h4 (clueLOKS_n1 lib env _ k2)
-    (by simp [sixCount]) (noBondH_n1 k2) spot_dynamic spot_stop B⟩
-
-/-- **The contract at the top of `[spot [4 S4]]`**, both halves, traces
-included. -/
-theorem contract_spotArm4 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) (k2 k4 B : Noun)
-    (h13 : snd (Nomm.n0 13) NeedOrd.this = true) (h4 : snd (Nomm.n4 (spotS4 k4)) NeedOrd.this = true)
-    (h2 : snd (spotS2' k2 k4 B) NeedOrd.this = true) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd (spotS2' k2 k4 B) = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s (spotS2'F k2 k4) [s] c ∧
-      ContractBwd lib N s (spotS2'F k2 k4) [s] c := by
-  have R4 : RegGBT (S := S) (Map := Map) snd lib N env (fun _ => True) (spotS4F k4) (spotS4 k4) :=
-    (regGBT_spotArm4 (S := S) (Map := Map) lib env snd N k2 k4 B h13 h4).1
-  have H := finishLUCH_contractN11dKeptR (S := S) (N := N) lib (regGBT_four R4 (minkC4_four lib _ (spotS4F k4))) h4
-    (clueLOKS_n1 lib env _ k2) (by simp [sixCount]) (noBondH_n1 k2) spot_dynamic spot_stop B hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 end
 

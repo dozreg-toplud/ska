@@ -463,11 +463,6 @@ theorem bakes_norm {E : BEnv M} {n : Nat} {st : BSt M}
 theorem bakesImply (E : BEnv M) : BakesImply E :=
   fun _ _ h c s hs => (bakes_ok E h c s hs).sub
 
-/-- **HImp from the sites** (`BakeImp.lean`), now a corollary of
-`bakesImply`. -/
-theorem bakesImply_of_meet {E : BEnv M} (_hm : SitesMeet E) : BakesImply E :=
-  bakesImply E
-
 /-- The code bells `dat` has a datum for have normal capes. -/
 theorem pokeDat_norm {lib : Lib} {code : Bell → Option Nomm} {dats : M Bell (FDatum M)} {memo : Memo M}
     (hinv : PokeInv lib memo (extendCode code dats)) (hlk : LessKeys memo) {t : Bell} {d : Datum}

@@ -86,22 +86,6 @@ theorem normSockH_canon {s s' : Sock} (h : normSockH s = some s') : Canon s' := 
     obtain ⟨p, hp, rfl⟩ := h
     exact normCD_canon hp
 
-/-- `+norm-sock` leaves a normal sock as it is. -/
-theorem normCD_of_canon : ∀ {c : Cape} {d : Noun}, CanonCD c d → normCD c d = some (c, d)
-  | Cape.no, _, h => by simp only [CanonCD] at h; subst h; rfl
-  | Cape.yes, _, _ => rfl
-  | Cape.cell h t, _, ⟨dh, dt, rfl, ch, ct, hnn, hyy⟩ => by
-    simp only [normCD, normCD_of_canon ch, normCD_of_canon ct, Option.bind_some, Option.map_some]
-    rw [if_neg hnn, if_neg]
-    rintro ⟨hy | hy, e⟩
-    · exact hyy ⟨hy, e ▸ hy⟩
-    · exact hnn ⟨hy, e ▸ hy⟩
-
-theorem normSockH_of_canon {s : Sock} (h : Canon s) : normSockH s = some s := by
-  cases s with
-  | void => rfl
-  | mk c d => simp only [normSockH, normCD_of_canon (c := c) (d := d) h, Option.map_some]
-
 /-! ## The nouns of a normal sock -/
 
 /-- A normal cape that knows nothing is `|`. -/
@@ -283,16 +267,6 @@ theorem kapS_lt {a b : Sock} (ha : Canon a) (hb : Canon b) (va : a ≠ Sock.void
     obtain ⟨rfl, rfl⟩ := e
     exact hne rfl
 
-theorem kapS_le {a b : Sock} (ha : Canon a) (hb : Canon b) (va : a ≠ Sock.void) (vb : b ≠ Sock.void)
-    (hs : Sub a b) : kapS b ≤ kapS a := by
-  cases a with
-  | void => exact absurd rfl va
-  | mk ca da =>
-  cases b with
-  | void => exact absurd rfl vb
-  | mk cb db =>
-  exact (kap_sub cb ha hb hs).1
-
 /-- **Normal socks are canonical**: two normal socks with the same nouns are
 equal. -/
 theorem canon_ext {a b : Sock} (ha : Canon a) (hb : Canon b) (hab : Sub a b) (hba : Sub b a) : a = b := by
@@ -312,57 +286,9 @@ theorem canon_ext {a b : Sock} (ha : Canon a) (hb : Canon b) (hab : Sub a b) (hb
 
 /-! ## The bakes of the worklist -/
 
-/-- **A bake is `less.c` or normal**: what `bakeOf` gives, and what a rebake
-of it gives. -/
-theorem bakeOf_canon {fixed : Bool} {lessc s : Sock} {ks : List Sock} (h : bakeOf fixed lessc ks = some s) :
-    s = lessc ∨ Canon s := by
-  unfold bakeOf at h
-  split at h
-  · cases h; exact Or.inl rfl
-  · split at h
-    · cases h; exact Or.inl rfl
-    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-      obtain ⟨both, hb, hv, _, rfl⟩ := h
-      split
-      · exact Or.inr (normSockH_canon hb)
-      · exact Or.inl rfl
-
-theorem rebakeG_canon {lessc bake s : Sock} {old : Option Sock} {g g' : Nat} (hb : bake = lessc ∨ Canon bake)
-    (h : rebakeG bake old g = some (s, g')) : s = lessc ∨ Canon s := by
-  unfold rebakeG at h
-  split at h
-  · cases h; exact hb
-  · simp only [Option.bind_eq_some_iff] at h
-    obtain ⟨hv, _, h⟩ := h
-    split at h
-    · cases h; exact hb
-    · simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
-      obtain ⟨s', hs', rfl, -⟩ := h
-      exact Or.inr (normSockH_canon hs')
-
-/-- **A change without a loss goes to or from `less.c`**: when two bakes
-that are each `less.c` or normal have the same nouns and differ, one of
-them is `less.c`.  So the only changes of a bake that `kapS` may miss are the
-changes between `less.c` and the normal sock with its nouns. -/
-theorem noLoss_lessc {lessc o s : Sock} (hs : s = lessc ∨ Canon s) (ho : o = lessc ∨ Canon o)
-    (h1 : Sub o s) (h2 : Sub s o) (hne : s ≠ o) : s = lessc ∨ o = lessc := by
-  rcases hs with hs | hs
-  · exact Or.inl hs
-  rcases ho with ho | ho
-  · exact Or.inr ho
-  exact absurd (canon_ext hs ho h2 h1) hne
-
 section Loop
 
 variable {M : Type → Type → Type} [Treap M]
-
-/-- **Every bake at the end of the worklist is its code requirement or
-normal.** -/
-theorem bakes_canon (E : BEnv M) {n : Nat} {st : BSt M}
-    (h : bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
-    ∀ c s, Treap.get st.bak c = some s → s = c.less ∨ Canon s :=
-  bakeLoop_pred E (I := fun _ _ => True) (Or.inl rfl) (fun _ _ _ _ _ _ _ _ _ _ _ => trivial)
-    (fun _ _ _ _ _ _ _ _ _ _ hb _ hre => rebakeG_canon (bakeOf_canon hb) hre) h
 
 end Loop
 

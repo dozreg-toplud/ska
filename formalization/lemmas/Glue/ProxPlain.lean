@@ -236,32 +236,6 @@ theorem proxEndN_of {env : CallEnv} (hS : SplitDefEnd S Map env) : ProxEndN S Ma
     obtain ⟨j, -, q, hq, hx⟩ := hS nm hp nex g1 g2 o sub h1 h2 k b hb i p s hi hs
     exact dq k b hb q (List.mem_of_getElem? hq) s hx
 
-/-- **`GuardMonoC` on `PlainM`** from `KIMid` and `ProxEndN`. -/
-theorem guardMonoC_plainE (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEndN S Map env) :
-    GuardMonoC S Map PlainM := by
-  intro env N bl nm c hf hs
-  have hn : NoSixC nm := noSix_of_plain nm hf
-  unfold finishLUCM at hs
-  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, hfo⟩ := top_kerfA (hD env) hn h1 h2
-  have P := hP env nm hf nex g1 g2 o sub h1 h2
-  dsimp only at hs
-  rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
-  simp only [flattenNeed, List.headD, List.length] at hs
-  obtain ⟨start, hst, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp hs
-  have P0 := proxOKN_start P hst
-  have B1 := blocksOKA_npN (blocksOKA_start hI.ok hfo.2 hst) P0
-  have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
-
-/-- **`EntryMono` on `PlainM`** from `KIMid` and the body-local leaf
-`SplitDefEnd` (track D's `optInMono_plain`, `readsInMono_plain`). -/
-theorem entryMono_plainE (lib : Lib) (hD : ∀ env, KIMid S Map env) (hS : ∀ env, SplitDefEnd S Map env) :
-    EntryMono S Map lib PlainM :=
-  entryMono_of lib optInMono_plain readsInMono_plain (guardMonoC_plainE hD fun env => proxEndN_of (hS env))
-
 end Glue
 end SkaModel
 end Formalization

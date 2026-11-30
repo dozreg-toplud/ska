@@ -143,40 +143,6 @@ def FrL (goal : CGoalL S) (g0 g1 : Comp.Gen Map) : Prop :=
   g0.re ≤ g1.re ∧ (∀ k v, HoonMap.get g1.cond k = some v → HoonMap.get g0.cond k = some v ∨ g0.re ≤ k) ∧
     ∀ y, Defd g1.blocks y → Defd g0.blocks y ∨ g0.re ≤ y ∨ GRegL goal y
 
-/-- `+past` keeps the frame. -/
-theorem pastL_frame {cod : Bell → Option Bool} {nex nex' : NextL S} {nom : Nomm} {region : List Nat}
-    {g g' : Comp.Gen Map} (hd : g.drop = false) (hfree : HoonMap.get g.blocks g.bo = Option.none)
-    (h : pastL cod nex nom region g = some (nex', g')) : FrL nex.goal g g' := by
-  have hrefl : FrL (S := S) nex.goal g g := ⟨Nat.le_refl _, fun k v hk => Or.inl hk, fun y hy => Or.inl hy⟩
-  unfold pastL at h
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact hrefl
-  rcases hh : hinted cod nom with _ | ⟨_ | _⟩
-  · rw [hh] at h; cases h
-  · rw [hh] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact hrefl
-  rw [hh] at h
-  dsimp only at h
-  obtain ⟨o, ga, ha, h⟩ := bind_some h
-  rw [emit_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨u, gb, hb, h⟩ := bind_some h
-  simp only [setTag, Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨-, rfl⟩ := hb
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨-, rfl⟩ := h
-  have hd1 : (g.emitted ⟨[], [], Termin.hop nex.th⟩).drop = false := hd
-  rw [if_neg (by rw [hd1]; exact Bool.false_ne_true)]
-  refine ⟨Nat.le_refl _, fun k v hk => Or.inl hk, fun y hy => Or.inl ?_⟩
-  have e := (defd_put (b := (⟨[], [], Termin.hop nex.th⟩ : Blob)) hfree (r := y)).mp
-    (by simpa [Gen.emitted, hd] using hy)
-  rcases e with e | e
-  · exact e
-  · simp [blockDefs] at e
-
 /-- **The goal "`r` at `j`" after a run with the frame**: a register below
 the run's start, defined by no block, no key and no register of the run's
 goal, can be asked at a fresh jump after it. -/

@@ -122,16 +122,6 @@ def SpRestGood5 (env : Env Noun) : Prop :=
 /-- `MonoLinkGood` on `PGood5` states. -/
 def MonoLinkGood5 : Prop := ∀ (st : PSt) b sc, PGood5 Cls st → MonoLinkAt fl Ar st b sc
 
-/-- **`MonoLinkGood5` from track K's gate**, asked on `PGood5` states only
-(`monoLinkGood3_of_gate` restated). -/
-theorem monoLinkGood5_of_gate (hA : Ar.compileUnary = compileUnaryP fl)
-    (hG : ∀ st b sc, PGood5 Cls st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm) (n : Nomm)
-      (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt fl st b sc NM CA V COLE SC0 env inl n ht D) :
-    MonoLinkGood5 fl Ar Cls := by
-  intro st b sc hg
-  obtain ⟨NM, CA, V, COLE, SC0, env, inl, n, ht, D, H⟩ := hG st b sc hg
-  exact monoLinkAt_of fl Ar hA st b sc (unaryImageAt_of_gateD H) (monoMissAt_of fl st b sc)
-
 /-- **The pokes other than `%full` keep `PGood5`** (pill: `%dire`, `%jets`,
 `%fast`; checked by `invdump2.hoon`). -/
 def OtherKeeps5 : Prop :=
@@ -195,44 +185,6 @@ theorem pokeReachGood5 (env : Env Noun) (hhe : env.he = heSock) (hth : env.thres
     · exact hX st ovo p c' hg hp hh fun s f h => e ⟨s, f, h⟩
 
 end Links
-
-/-- **`pokeModel` on `%full` at every reachable core, over `PGood5`**, on
-track P's route (`anaArmP`, `optimizeP`, `sccOfP`, `jetRootP`, `OptTotal`,
-`compileUnaryP`), with `MonoLinkGood` from track K's gate.  Left, with
-owners: `SpRestGood5` (P: `spRest`, whose loop part is `loopLinkAt_good5`
-from `EvalFinAt` (P) and `SccsLeafAt` (Q)), `SccImage` (P), `SccOfKeeps`,
-`SccOfIs` (P: `+scc-of`), `TarjanExists` (P), `JetsOfGood jetsOf` and the
-`ColeCoh` step (P: `+ska-cole-update`), the gate `UnaryGateAt` at `PGood5`
-states (K, with its fields owed by P, I, A, C, J), `UnaryKeeps OptTotal` (D),
-`UnaryCacheKeeps`, `UnarySccsIs` (K), `OtherKeeps5` (P: `%dire`, `%jets`,
-`%fast`), the four `env` equations. -/
-theorem pokeModel_fullReachP5 (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
-    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
-    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → Noun}
-    {jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun} {newOf : Noun → Noun}
-    (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
-    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
-    (hUA : Ar.compileUnary = compileUnaryP fl)
-    (hR : SpRestGood5 fl Ar OptTotal env) (hI : SccImage) (hSc : SccOfKeeps Ar) (hSI : SccOfIs Ar)
-    (hTE : TarjanExists)
-    (hG : ∀ st b sc, PGood5 OptTotal st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm)
-      (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt fl st b sc NM CA V COLE SC0 env inl n ht D)
-    (hJ : JetsOfGood jetsOf) (hJC : ∀ hot j reg L L', ColeCoh j → ColeCoh (jetsOf hot j reg L L'))
-    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
-    (hX : OtherKeeps5 fl OptTotal) :
-    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
-      (liftPoke (enc fl) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
-  have hM := monoLinkGood5_of_gate fl Ar OptTotal hUA hG
-  have hK := skaKeeps_of_armP Ar hA hJ
-  have hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none := fun s a L j h => by
-    rw [hA]; exact anaArmP_atom env jet fold frozen fuel bf regOf jetsOf newOf s a L j h
-  intro cr hc s f
-  obtain ⟨st, hg, rfl⟩ := pokeReachGood5 fl Ar OptTotal env hhe hth hsoft hrf lib hA hJA hR (sccLink_of fl hSA hI)
-    hM (optLinkOn_optimizeP hOA) hK hU hSc hCK hSI hUS hTE hJC hAt hX cr hc.2.2
-  exact pokeModel_fullGood5 fl Ar OptTotal env hhe hth hsoft hrf hA hJA hR (sccLink_of fl hSA hI) hM
-    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f
 
 end Compiler
 end Formalization

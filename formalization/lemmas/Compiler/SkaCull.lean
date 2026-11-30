@@ -226,22 +226,6 @@ def identBunt : Noun := C (C (A 1) (A 0)) (C (A 0) (A 0))
 does not take it apart. -/
 def buntF : Noun := C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
-theorem nock_buntF_cons (s d : Noun) :
-    nock s (C buntF d) = (nock s buntF).bind fun x => (nock s d).bind fun y => some (C x y) := by
-  unfold buntF; rw [nock_cell]
-
-theorem mold_bunt_ana :
-    nock ana (C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 3)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
-      = some identBunt :=
-  nock_of_evalFuel (fuel := 300) (by kernel_rfl)
-
-theorem mold_bunt (X : Noun) (h : slot? 2047 X = slot? 3 ana) : nock X buntF = some identBunt := by
-  have e := mold_bunt_ana
-  unfold buntF
-  rw [nock_op7, nock_op9, nock_op0, h]
-  rw [nock_op7, nock_op9, nock_op0] at e
-  exact e
-
 /-! ## The gate of `+rep` -/
 
 /-- What the gate of `+rep` in `+cull` does to the state for one member. -/
@@ -299,8 +283,6 @@ theorem rep_gate_on {σ : Type} (toN : σ → Noun) (gf : Noun → σ → σ) (B
 
 /-! ## The battery of `+cull` -/
 
-theorem kc_above_at : slot? 14 ska_cg.k_bat = some ska_cg.above.arm := by kernel_rfl
-
 theorem slot_K22 {K : Noun} (h : slot? 2 K = some ska_cg.k_bat) : slot? 22 K = some ska_cg.above.arm := by
   cases K with
   | atom n => simp [nock_exec] at h
@@ -327,10 +309,6 @@ theorem K_tail63 {K : Noun} (h : slot? 31 K = some ana) : slot? 63 K = slot? 3 a
 noncomputable def anaTail : Noun := (slot? 3 ana).getD (A 0)
 
 theorem ana_tail : slot? 3 ana = some anaTail := by kernel_rfl
-
-theorem mold_bunt' (T X : Noun) (hT : slot? 3 ana = some T) (h : slot? 2047 X = some T) :
-    nock X buntF = some identBunt :=
-  mold_bunt X (by rw [h, hT])
 
 theorem decode_ident (i : Ident) : (FinMap.decode? (identNoun i) : Option Ident) = some i :=
   FinMap.decode?_enc i
@@ -395,134 +373,6 @@ noncomputable def cullEnd (st : SkaState FinMap R) (members live : FinMap Ident 
 theorem cull_eq (n : Nat) (id : Ident) (st : SkaState FinMap R) :
     Ana.cull n id st = (Ana.above id st.stk).bind fun ab =>
       (liveLoop st (Treap.silt ab) n [id] Treap.empty).map (cullEnd st (Treap.silt ab)) := rfl
-
-set_option maxHeartbeats 4000000 in
-/-- The battery of `+cull` after `+above` returned `ab`, given what the loop
-`live` returns. -/
-theorem cull_run (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
-    (hKb : slot? 2 K = some ska_cg.k_bat) (id : Ident) (st : SkaState FinMap R) (ab : List Ident)
-    (hab : Ana.above id st.stk = some ab) (o : Option (FinMap Ident Unit))
-    (hl : nock (liveSubj regsNoun K id st (Treap.silt ab) [id] Treap.empty) ska_cg.cull.loop
-      = o.map Treap.setNoun) :
-    nock (cullS0 regsNoun K id st) ska_cg.cull.battery
-      = (o.map (cullEnd st (Treap.silt ab))).map (SkaState.toNoun regsNoun) := by
-  have hl1 := K_layer1 hK
-  have hl2 := K_layer2 hK
-  have hK22 := slot_K22 hKb
-  have hK63 : slot? 63 K = some anaTail := by rw [K_tail63 hK, ana_tail]
-  have hbunt := mold_bunt' anaTail
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  obtain ⟨runs, passes, lateRuns, misses, culled⟩ := stats
-  simp only at hab
-  have habv := above_gate K id stk
-  rw [hab] at habv
-  have hsilt : nock (C siltBattery (C (listNoun identNoun ab) layer2)) siltBattery
-      = some (Treap.setNoun (Treap.silt ab : FinMap Ident Unit)) := by
-    rw [listNoun_map_listN]; exact silt_gate _ _ (silt_setNoun ab)
-  simp only [liveSubj, listNoun] at hl
-  rw [show Treap.setNoun (Treap.empty : FinMap Ident Unit) = A 0 from FinMap.setNoun_empty] at hl
-  simp only [SkaState.toNoun, Stats.toNoun, Option.map_some] at hl habv
-  generalize hM : (Treap.silt ab : FinMap Ident Unit) = members at hsilt hl
-  cases o with
-  | none =>
-    simp only [Option.map_none] at hl ⊢
-    unfold cullS0
-    nock_open ska_cg.cull.battery
-    simp [nock_exec, SkaState.toNoun, Stats.toNoun, hK22, habv, hl2, silt_arm_at, hsilt, hl]
-  | some live =>
-    have hdead := dif_in_gate layer2 gorIn_morIn_layer2 _ _ _ (dif_setNoun members live)
-    simp only [Option.map_some, cullEnd]
-    generalize hD : Treap.dif members live = dead at hdead
-    by_cases hd : Treap.tap dead = []
-    · have h0 := (setNoun_nil_iff dead).2 hd
-      rw [h0] at hdead
-      simp only [hd, if_true]
-      unfold cullS0
-      nock_open ska_cg.cull.battery
-      simp [nock_exec, SkaState.toNoun, Stats.toNoun, hK22, habv, hl2, silt_arm_at, hsilt, hl, in_arm,
-        in.arm_at, in.dif.arm_at, dif_in_arm, hdead]
-    · have h0 : ¬ Treap.setNoun dead = A 0 := fun e => hd ((setNoun_nil_iff dead).1 e)
-      have h0' : ¬ A 0 = Treap.setNoun dead := fun e => h0 e.symm
-      simp only [hd, if_false]
-      have hwyt := wyt_loop layer2 (arith_layer1.1 : Below AddIn layer2) in.battery (Treap.setNoun dead)
-        (Tree.of_isSet (FinMap.isSet_setNoun dead))
-      rw [wyt_setNoun] at hwyt
-      have hadd := add_gate layer1 arith_layer1.1.2 culled (Treap.wyt dead)
-      have hskip := cull_skip dead stk
-      have hmov := dif_in_gate layer2 gorIn_morIn_layer2 _ _ _ (dif_setNoun moved dead)
-      have hrep := cull_rep regsNoun dead
-        { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i), next := next,
-          moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs,
-          stats := { runs := runs, passes := passes, lateRuns := lateRuns, misses := misses,
-                     culled := culled + Treap.wyt dead } }
-        (C (Treap.setNoun dead) (C (Treap.setNoun live) (C (Treap.setNoun members) (C ska_cg.cull.battery
-          (C (C (identNoun id) (SkaState.toNoun regsNoun
-            { g := g, done := done, order := order, stk := stk.filter (fun i => !Treap.has dead i), next := next,
-              moved := Treap.dif moved dead, tick := tick, ticks := ticks, regs := regs,
-              stats := { runs := runs, passes := passes, lateRuns := lateRuns, misses := misses,
-                         culled := culled + Treap.wyt dead } })) K)))))
-        (by simp [nock_exec, hl2])
-      simp only [SkaState.toNoun, Stats.toNoun] at hrep
-      unfold cullS0
-      nock_open ska_cg.cull.battery
-      rw [show (C (A 7) (C (C (A 9) (C (A 186) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
-        = buntF from rfl]
-      simp [nock_exec, SkaState.toNoun, Stats.toNoun, hK22, habv, hl2, hl1, silt_arm_at, hsilt, hl, in_arm,
-        in.arm_at, in.dif.arm_at, dif_in_arm, hdead, h0', in.wyt.arm_at, wyt_arm, hwyt, add.arm_at,
-        add_arm, hadd, skip.arm_at, skip_arm, hskip, has_in_arm, in.has.arm_at, hmov, in.rep.arm_at, rep_arm,
-        nock_buntF_cons, hbunt, ana_tail, hK63, hrep]
-
-/-- The battery of `+cull` crashes when `id` is not on the stack. -/
-theorem cull_run_none (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
-    (hKb : slot? 2 K = some ska_cg.k_bat) (id : Ident) (st : SkaState FinMap R)
-    (hab : Ana.above id st.stk = none) :
-    nock (cullS0 regsNoun K id st) ska_cg.cull.battery = none := by
-  have hl2 := K_layer2 hK
-  have hK22 := slot_K22 hKb
-  have habv := above_gate K id st.stk
-  rw [hab] at habv
-  obtain ⟨g, done, order, stk, next, moved, tick, ticks, regs, stats⟩ := st
-  simp only [Option.map_none] at habv
-  unfold cullS0
-  nock_open ska_cg.cull.battery
-  simp [nock_exec, SkaState.toNoun, hK22, habv, hl2, silt_arm_at]
-
-/-- `+cull` (arm `10` of `K`): the gate returns exactly what `Ana.cull`
-returns at some fuel, on every state, in every context `K` with `ana` at axis
-`31` and the battery `K_bat`. -/
-theorem cull_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana)
-    (hKb : slot? 2 K = some ska_cg.k_bat) (id : Ident) (st : SkaState FinMap R) (x : Noun) :
-    nock (cullS0 regsNoun K id st) ska_cg.cull.battery = some x ↔
-      ∃ n r, Ana.cull n id st = some r ∧ x = r.toNoun regsNoun := by
-  constructor
-  · intro h
-    cases hab : Ana.above id st.stk with
-    | none => rw [cull_run_none regsNoun K hK hKb id st hab] at h; cases h
-    | some ab =>
-      cases hL : nock (liveSubj regsNoun K id st (Treap.silt ab) [id] Treap.empty) ska_cg.cull.loop with
-      | none =>
-        rw [cull_run regsNoun K hK hKb id st ab hab none hL] at h; cases h
-      | some y =>
-        obtain ⟨n, live, hn, rfl⟩ := (live_loop_iff regsNoun K hK id st _ [id] Treap.empty y).1 hL
-        rw [cull_run regsNoun K hK hKb id st ab hab (some live) hL] at h
-        refine ⟨n, cullEnd st (Treap.silt ab) live, ?_, ?_⟩
-        · rw [cull_eq, hab]; simp [hn]
-        · simp only [Option.map_some, Option.some.injEq] at h; exact h.symm
-  · rintro ⟨n, r, hr, rfl⟩
-    rw [cull_eq] at hr
-    cases hab : Ana.above id st.stk with
-    | none => rw [hab] at hr; cases hr
-    | some ab =>
-      rw [hab] at hr
-      simp only [Option.bind_some] at hr
-      cases hn : liveLoop st (Treap.silt ab) n [id] Treap.empty with
-      | none => rw [hn] at hr; cases hr
-      | some live =>
-        rw [hn] at hr
-        simp only [Option.map_some, Option.some.injEq] at hr
-        have hL := (live_loop_iff regsNoun K hK id st _ [id] Treap.empty _).2 ⟨n, live, hn, rfl⟩
-        rw [cull_run regsNoun K hK hKb id st ab hab (some live) hL]
-        simp only [Option.map_some, hr]
 
 end Compiler
 end Formalization

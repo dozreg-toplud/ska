@@ -256,44 +256,6 @@ theorem runLC_n0_next_from (env : CallEnv) (sup : Option Nomm) {axe : Nat} (ha :
     Option.bind_some]
   cases fromL axe L <;> rfl
 
-/-- **`[7 [0 axe] q]` under `%done`, `q` of `SixDG`** (a `%6`, any test, whose
-result may repeat its labels): `RunOKGD` of the real result. -/
-theorem seven0_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fq : Noun} {q : Nomm} {k : Nat}
-    {axe : Nat} (ha : 2 ≤ axe) (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P (slot axe)) fq q k)
-    {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S}
-    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.n7 (Nomm.n0 axe) q) (CGoalL.done : CGoalL S) region g0 = some (nex, g2)) :
-    RunOKGD lib N P (n3 (A 7) (slot axe) fq) (CGoal.done : CGoal S) g0 g2 nex := by
-  rw [runLC_n7] at h
-  obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-  have Rq := (Hq b0 d0 hu hcl hcb h1).1
-  simp only [NextL.goal] at h2
-  rw [runLC_n0_next_from env sup ha] at h2
-  obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h2
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
-    mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
-  have Rp := runOKGen_n0_at (N := N) Rq b0 (fun r hr => hr.elim) M0 hf id
-  exact runOKGD_sevenG (minkC7_seven lib P (slot axe) fq) Rq Rp (GrowU.refl _)
-    (fun _ _ => not_repointG_refl) (fun r hr => hr.elim)
-
-/-- **The contract of `[7 [0 axe] [6 [2 [0 3] [0 2]] [0 2] [0 2]]]`**, the
-first through `[7 p q]` in the new relation: the `%6` with a calling test
-leaves a result with repeated labels and entry blocks with bodies, which
-`[0 axe]` moves under the axis. -/
-theorem seven0Six_contract (lib : Lib) (env : CallEnv) {axe : Nat} (ha : 2 ≤ axe) {c : Straight Map}
-    (hc : finishLUC (S := S) (Map := Map) env
-      (Nomm.n7 (Nomm.n0 axe) (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2))) =
-        some c)
-    (N : Needs) : c.need = NeedOrd.this ∧ ∀ s,
-      ContractFwd lib N s (n3 (A 7) (slot axe) (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2))) [s] c ∧
-      ContractBwd lib N s (n3 (A 7) (slot axe) (n4 (A 6) (n3 (A 2) (slot 3) (slot 2)) (slot 2) (slot 2))) [s] c :=
-  have H := finishLUC_contractGD (P := fun _ => True) lib N
-    (fun hr => seven0_doneGD (S := S) (Map := Map) (N := N) lib env ha (sixDG_callTest lib N env _) (by simp [gen0]) rfl upBelow_gen0 clear_gen0
-      condBelow_gen0 hr) hc
-  ⟨H.1, fun s => H.2 s trivial⟩
-
 end Comp
 end SkaModel
 end Formalization

@@ -94,12 +94,6 @@ theorem gj_gate (T : Noun) (t : Termin) (h : finPlain t = true) :
     simp [nock_exec, gjBody, Termin.toNoun, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf,
       Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Opt.getJmps, listNoun]
 
-/-- `+get-jmps` on `%lti` is `~`. -/
-theorem gj_gate_lti (T : Noun) (n s : Nat) (z o : Jmp) :
-    nock (C gjBody (C (Termin.lti n s z o).toNoun T)) gjBody = some (A 0) := by
-  simp [nock_exec, gjBody, Termin.toNoun, Tag.clq, Tag.eqq, Tag.brn, Tag.brz, Tag.hop, Tag.jmp, Tag.jmf,
-    Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti]
-
 /-! ## `+jmp-regs` -/
 
 theorem unitVal_unitNoun (u : Option Nat) : unitVal (unitNoun A u) = u.map A := by
@@ -160,14 +154,6 @@ theorem gr_gate_fin (t : Termin) (h : finPlain t = true) :
       Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
       Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Opt.finRegs, listNoun, hL, hj, hz, hw,
       weld.arm_at, weld_arm, listNoun_map_listN]
-
-/-- `+get-regs` on `%lti` is `~`. -/
-theorem gr_gate_lti (T : Noun) (n s : Nat) (z o : Jmp) :
-    nock (C grBody (C (Termin.lti n s z o).toNoun T)) grBody = some (A 0) := by
-  simp [nock_exec, grBody, Termin.toNoun, Tag.imm, Tag.mov, Tag.inc, Tag.con, Tag.hed, Tag.tal, Tag.cel,
-    Tag.lob, Tag.equ, Tag.hsp, Tag.hse, Tag.hdp, Tag.hde, Tag.hmp, Tag.hme, Tag.hcp, Tag.hce, Tag.spy,
-    Tag.nok, Tag.cal, Tag.caf, Tag.cam, Tag.csl, Tag.csf, Tag.csm, Tag.clq, Tag.eqq, Tag.brn, Tag.brz,
-    Tag.hop, Tag.jmp, Tag.jmf, Tag.jsp, Tag.jsf, Tag.don, Tag.bom, Tag.lti]
 
 /-! ## `+get-reg-safe-assignment` -/
 

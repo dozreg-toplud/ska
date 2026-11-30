@@ -506,13 +506,6 @@ theorem liveRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
     obtain ⟨rfl, rfl⟩ := h
     exact il_medeL hI ha
 
-/-- **`%7`, both halves**, from its parts. -/
-theorem liveRun_n7 (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hq : LiveRun (Map := Map) IL JL (runLC (S := S) env (some p) q))
-    (hp : LiveRun (Map := Map) IL JL (runLC (S := S) env sup p)) :
-    LiveRun (Map := Map) IL JL (runLC (S := S) env sup (Nomm.n7 p q)) :=
-  liveRun_seven env sup hq hp fun _ _ _ h => jl_il h
-
 end Raw
 end SkaModel
 end Formalization

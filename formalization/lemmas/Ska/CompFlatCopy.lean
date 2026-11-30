@@ -244,11 +244,6 @@ theorem MergeBs.spec {idx : Map (Nat × Lazy S)} {b r : List (Nat × Lazy S)} {g
 theorem index_nil_none (k : Nat) : HoonMap.get (index (Map := Map) (fun e : Nat × Lazy S => e.1) []) k = Option.none := by
   simp [index, HoonMap.get_empty]
 
-theorem mergeBs_keepAll {idx : Map (Nat × Lazy S)} (hidx : ∀ k, HoonMap.get idx k = Option.none) :
-    ∀ (b : List (Nat × Lazy S)) (g : Gen Map), MergeBs idx b b g g
-  | [], g => MergeBs.nil g
-  | (o, l) :: rest, g => MergeBs.keep (hidx o) (mergeBs_keepAll hidx rest g)
-
 /-- The bonds of `+copy-lazy` are always the merge followed by the second's
 other bonds (the two shortcuts of the Hoon agree with it). -/
 theorem copyBonds_uni (b1 b2 : List (Nat × Lazy S)) :

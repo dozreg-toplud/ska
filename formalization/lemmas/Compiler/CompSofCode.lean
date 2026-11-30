@@ -84,23 +84,5 @@ theorem entry_of_codeOf {CODE : Noun} {b : Bell} {c : Bool} (h : codeOf CODE b =
     exact ⟨V, e⟩
   · cases h
 
-/-- **The gate of `+compile-unary` on `DirOk` with direct calls, from the
-facts of the analysis** (README Gaps 19): `cu_gate_dir_code` with
-`CodeAna CODE` for `SfTable (nommOf CODE)` and the `SofBell` of every callee
-(each callee has an entry by `CodeNoRing`). -/
-theorem cu_gate_dir_ana (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
-    (hcl : slot? 190 LSR = some COLE) (hcr : CodeNoRing CODE COLE n)
-    (hn : DirOk n = true) (he : EnvFrom env CODE COLE)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hneed : CsiNeeds env SCC NM CA n) (hsure : CsiSures env CA n) (hana : CodeAna CODE) :
-    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA :=
-  cu_gate_dir_code FUNC SCC CODE LSR JH CACHE NM CA V COLE env n hgot hv hcl hcr hn he hcsi hneed hsure
-    (sfTable_code hana) (fun b mem => by
-      obtain ⟨c, hc⟩ := (hcr b mem).1
-      obtain ⟨V', hg⟩ := entry_of_codeOf hc
-      exact sofBell_code hana hg)
-
 end Compiler
 end Formalization

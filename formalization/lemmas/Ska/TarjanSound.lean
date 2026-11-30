@@ -117,11 +117,6 @@ theorem isSome_of_ne {o : Option Nat} (h : o ≠ none) : o.isSome = true := by
   | none => exact absurd rfl h
   | some _ => rfl
 
-theorem ne_of_isSome {o : Option Nat} (h : o.isSome = true) : o ≠ none := by
-  cases o with
-  | none => cases h
-  | some _ => intro h'; cases h'
-
 /-- **The kids fold keeps the invariants**, for any result. -/
 theorem kidsLoop_ok2 {G : Gr V} {U : List V} {n : Nat} {rec : V → List V → St V → Option (Nat × St V)}
     (hU : ∀ u w, w ∈ kidsOf G u → w ∈ U) (hrec : ConnOK G U n rec) (hrec2 : ConnOK2 G U n rec)

@@ -381,19 +381,6 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
         · subst e; exact R2
         · exact ⟨fun f => absurd f nf, fun _ => R2⟩
 
-/-- **`[7 p q]` under `%next L th` when `q` re-points none of the goal's
-entries** (no `%6` of `q` in phase F). -/
-theorem runOKGen_sevenG' {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Noun} {L : Lazy S} {th : Jmp}
-    {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
-    (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
-    (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
-    (hnq : ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a)
-    (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
-    (hlab : ∀ e ∈ entries L, e.1 < g0.bo) :
-    RunOKGen lib N P (n3 (A 7) fb fc) L th (sevenWit Qp Qq) x g0 g2 nex :=
-  runOKGen_sevenG Rq Rp hgu hnr hL hlab (fun a ha hr _ => absurd hr (hnq a ha))
-
 /-! ## A goal entry that `q` re-pointed -/
 
 /-- **The entry semantics of an empty conjunction moves** to another input

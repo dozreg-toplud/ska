@@ -466,31 +466,6 @@ theorem RunOKGC.toLC {lib : Lib} {P : Noun → Prop} {f : Noun} {sur : Sure S} {
       (fun st' => (ag st').toU fun e he => (R.labs e he).1) hned regs hh hn res hres
     exact ⟨r, hm, goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) G⟩
 
-/-- **A goal without entries, back**: `RunOKLC` under `ofSure sur` gives
-`RunOKGC` under `%next sur th` when the registers of `sur` were allocated
-before the run. -/
-theorem RunOKLC.toGC {lib : Lib} {P : Noun → Prop} {f : Noun} {sur : Sure S} {th : Jmp} {Q : Wit}
-    {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLC (Map := Map) lib P f (ofSure sur) th Q g0 g1 nex)
-    (hlt : ∀ r, NMem sur.ned r → r < g0.re) : RunOKGC lib P f (CGoal.next sur th) g0 g1 nex := by
-  have e0 : entries (ofSure sur) = [] := entries_ofSure sur
-  refine ⟨⟨R.re, R.bo, R.drop, fun o ho => R.keep o ho (by rw [e0]; simp)⟩, R.grow, R.cfr, R.lo, R.hi, R.ent,
-    R.regs, R.dist, fun e he => ⟨(R.eregs e he).1, fun r hr => ?_⟩, fun e he => ?_, R.nodup, R.nec, R.ncond,
-    R.econd, ?_, ?_⟩
-  · rcases (R.eregs e he).2 r hr with ⟨e0', h0, _⟩ | h | h
-    · rw [e0] at h0; cases h0
-    · have := hlt r h; have := R.re; exact ⟨Or.inl h, by omega⟩
-    · exact ⟨Or.inr h.1, h.2⟩
-  · obtain ⟨h1 | h1, th', hb⟩ := R.labs e he
-    · rw [e0] at h1; cases h1
-    · exact ⟨h1.1, h1.2, th', hb⟩
-  · intro cf hcf c ned σ Inv ν O n gul hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact goalSemCMD_toCM (R.sem cf hcf c ned σ Inv ν O n gul hS hF st t tm s0 s r hI htr hs hm
-      (fun st' => (ag st').toL) hned regs hh hn)
-  · intro cf hcf c ned σ Inv ν O gul hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hS hB st t tm s0 s hI htr hs
-      (fun st' => (ag st').toL) hned regs hh hn res hres
-    exact ⟨r, hm, goalSemCMD_toCM G⟩
-
 end Comp
 end SkaModel
 end Formalization

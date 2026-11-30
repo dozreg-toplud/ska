@@ -45,18 +45,6 @@ def SureNoun (env : CallEnv) (b : Bell) (x : GenRest) : Prop :=
     (getF mugF b.toNoun S = some (C (A 0) (env.sure b).toNoun) ∨
       (getF mugF b.toNoun S = some (A 0) ∧ env.sure b = NeedOrd.none))
 
-/-- `SureNoun` on a map noun: the entry of `b`, if any, is `env.sure b`, and
-`env.sure b` is `[%none ~]` when there is none. -/
-theorem sureNoun_of_map {env : CallEnv} {b : Bell} {x : GenRest} {S : Noun} (hS : slot? 31 x.cache = some S)
-    (hm : IsMap mugF S) (hv : ∀ v, Get S b.toNoun v → v = (env.sure b).toNoun)
-    (hn : (∀ v, ¬ Get S b.toNoun v) → env.sure b = NeedOrd.none) : SureNoun env b x := by
-  refine ⟨S, hS, ?_⟩
-  by_cases h : ∃ v, Get S b.toNoun v
-  · obtain ⟨v, hg⟩ := h
-    exact Or.inl (by rw [getF_some hm hg, hv v hg])
-  · have h' : ∀ v, ¬ Get S b.toNoun v := fun v hg => h ⟨v, hg⟩
-    exact Or.inr ⟨getF_none hm h', hn h'⟩
-
 /-- **`+callee-sure`** (door arm `4060`): `(~(gut by sure.cache.gen) b
 [%none ~])` is `env.sure b`. -/
 theorem csu_gate (hc : CompIn ctx) (env : CallEnv) (b : Bell) (x : GenRest) (hs : SureNoun env b x)
@@ -201,22 +189,6 @@ structure CallNounR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nom
   sof : ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 1) (crdN p q b) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 1)
-
-theorem callNoun_of_r (h7 : slot? 7 ctx = some compK) {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {b : Bell}
-    {nb : NeedOrd} {x : GenRest} (h : CallNounR env msup ctx p q b nb x) :
-    CallNoun msup ctx p q b nb (env.sure b).toNoun x :=
-  ⟨h.cole, h.hot, cne_read h7 b nb x h.cole h.hot h.need, csu_gate (comp_ctx_pill ctx h7).1 env b x h.sure, h.sof⟩
-
-/-- **The call as `CompRunAtM` with `CallNounR`** (README Gaps 19):
-`comp_run_n2_callM` with `+callee-need` and `+callee-sure` linked. -/
-theorem comp_run_n2_callR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) {region : List Nat} (P : PartL env msup ctx p region)
-    (Q : PartL env msup ctx q region) (b : Bell) (hcd : CodePure cod env b) (nb : NeedOrd) (goal : CGoalL CSet)
-    (g : Gen (TreapMap mugF)) (hinv : GInv g goal) (hdr : crdDrop (env.pure b) goal = false)
-    (hri : env.ring b = Option.none) (hnb : env.need b = some nb) (hsof : env.sof (made p msup) p q b nb = false) :
-    CompRunAtM env msup ctx (CallNounR env msup ctx p q b nb) (Nomm.n2 p q (some (b, Option.none))) goal region g :=
-  fun x hx hr => comp_run_n2_callM h7 hcode env msup p q P Q b hcd nb goal g hinv hdr hri hnb hsof x hx
-    ⟨_, callNoun_of_r h7 hr⟩
 
 end Compiler
 end Formalization

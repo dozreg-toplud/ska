@@ -32,8 +32,6 @@ def slotO (o : Option Noun) (π : List Bool) : Option Noun := o.bind (slotAtPath
 theorem slotO_nil (o : Option Noun) : slotO o [] = o := by
   cases o <;> simp [slotO, slotAtPath]
 
-theorem slotO_some (p : Noun) (π : List Bool) : slotO (some p) π = slotAtPath p π := rfl
-
 theorem slotAtPath_app : ∀ (n : Noun) (π ρ : List Bool),
     slotAtPath n (π ++ ρ) = slotO (slotAtPath n π) ρ
   | n, [], ρ => by simp [slotAtPath, slotO]
@@ -764,14 +762,6 @@ theorem provO_darn {y : Noun} {one two s : Sock} {rec don : Noun} {ax : Nat} {n 
 /-- `T` knows no more than `S` at every position: every part, maybe absent,
 that fits `T` there fits `S` there. -/
 def PosLe (T S : Sock) : Prop := ∀ ρ o, FitsOpt (sockAt T ρ) o → FitsOpt (sockAt S ρ) o
-
-theorem PosLe.refl (S : Sock) : PosLe S S := fun _ _ h => h
-
-theorem PosLe.trans {R S T : Sock} (h1 : PosLe R S) (h2 : PosLe S T) : PosLe R T :=
-  fun ρ o h => h2 ρ o (h1 ρ o h)
-
-theorem PosLe.part {T S : Sock} (h : PosLe T S) (π : List Bool) : PosLe (sockAt T π) (sockAt S π) :=
-  fun ρ o hf => by rw [← sockAt_app] at hf ⊢; exact h (π ++ ρ) o hf
 
 /-- A weaker sock keeps the invariant. -/
 theorem ProvO.mono_sock {y : Noun} {T S : Sock} {σ : Noun} {o : Option Noun} (h : ProvO y T σ o)

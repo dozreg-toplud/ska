@@ -38,8 +38,6 @@ def lpiGate : Noun :=
 def lpiArm : Noun :=
   (C (A 8) (C (C (A 1) lpiBunt) (C (C (A 1) lpiGate) (C (A 0) (A 1)))))
 
-theorem lpi_at : slot? 894 comp.door = some lpiArm := by kernel_rfl
-
 theorem lpi_at' (y : Noun) : slot? 0x57e (C comp.door y) = some lpiArm := by kernel_rfl
 
 end Compiler

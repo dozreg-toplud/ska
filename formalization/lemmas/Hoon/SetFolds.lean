@@ -112,74 +112,7 @@ theorem gasInF_spec {mug : Noun → Nat} : ∀ (l : List Noun) (a : Noun), IsSet
       · exact Or.inl h
       · exact Or.inr (Or.inr h)
 
-/-- `+gas:in` on a set: the keys of the set and those of the list. -/
-theorem gas_in {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn mug ctx) (a : Noun)
-    (l : List Noun) (h : IsSet mug a) :
-    ∃ out,
-      Eval (C in.gas.loop (C in.gas.battery (C (listN l) (C in.battery (C a ctx))))) in.gas.loop
-        out ∧
-      IsSet mug out ∧ ∀ k, Has out k ↔ k ∈ l ∨ Has a k := by
-  obtain ⟨out, ho, hs, hh⟩ := gasInF_spec l a h
-  exact ⟨out, eval_of_nock (gas_in_loop ctx hc l a out ho), hs, hh⟩
-
 /-! ## `+any:in` -/
-
-/-- `+any:in` with the test `g` on the keys. -/
-def anyInF (g : Noun → Bool) : Noun → Option Bool
-  | Noun.atom 0 => some false
-  | Noun.cell n (Noun.cell l r) =>
-    if g n then some true
-    else
-      match anyInF g l with
-      | some true => some true
-      | some false => anyInF g r
-      | none => none
-  | _ => none
-
-theorem any_in_loop (B ctx fp fs fc : Noun) (g : Noun → Bool)
-    (hg : ∀ x, nock (C fp (C x fc)) fp = some (loob (g x))) :
-    ∀ (a : Noun) (t : Bool), anyInF g a = some t →
-      nock (C in.any.loop (C in.any.battery (C (C fp (C fs fc)) (C B (C a ctx))))) in.any.loop
-        = some (loob t) := by
-  intro a
-  fun_induction anyInF g a
-  all_goals intro t h
-  all_goals first
-    | (simp at h; done)
-    | skip
-  all_goals first
-    | (cases h
-       nock_open in.any.loop
-       simp [nock_exec, *]
-       done)
-    | (nock_open in.any.loop
-       cases t <;> simp [nock_exec, *])
-
-theorem anyInF_spec (g : Noun → Bool) {a : Noun} (h : Tree a) :
-    ∃ t, anyInF g a = some t ∧ (t = true ↔ ∃ k, k ∈ preorder a ∧ g k = true) := by
-  induction h with
-  | nil => exact ⟨false, rfl, by simp [preorder]⟩
-  | @node n l r _ _ ihl ihr =>
-    obtain ⟨tl, hl', htl⟩ := ihl
-    obtain ⟨tr, hr', htr⟩ := ihr
-    by_cases hq : g n = true
-    · exact ⟨true, by simp [anyInF, hq], by simp [preorder]; exact Or.inl hq⟩
-    · have hq' : g n = false := by simpa using hq
-      cases tl with
-      | true =>
-        refine ⟨true, by simp [anyInF, hq', hl'], ?_⟩
-        obtain ⟨k, hk, hv⟩ := htl.1 rfl
-        simp [preorder]; exact Or.inr ⟨k, Or.inl hk, hv⟩
-      | false =>
-        refine ⟨tr, by simp [anyInF, hq', hl', hr'], ?_⟩
-        rw [htr]
-        simp only [preorder, List.mem_cons, List.mem_append]
-        constructor
-        · rintro ⟨k, hk, hv⟩; exact ⟨k, Or.inr (Or.inr hk), hv⟩
-        · rintro ⟨k, (rfl | hk | hk), hv⟩
-          · exact absurd hv hq
-          · exact absurd (htl.2 ⟨k, hk, hv⟩) (by simp)
-          · exact ⟨k, hk, hv⟩
 
 /-! ## `+run:in` -/
 
@@ -194,27 +127,6 @@ def runInF (mug : Noun → Nat) (f : Noun → Noun) : Noun → Noun → Option N
       | none => none
     | none => none
   | _, _ => none
-
-theorem run_in_loop {mug : Noun → Nat} (ctx : Noun) (hc : InIn mug ctx) (fp fs fc : Noun)
-    (f : Noun → Noun) (hf : ∀ x, nock (C fp (C x fc)) fp = some (f x)) :
-    ∀ (a c out : Noun), runInF mug f a c = some out →
-      nock (C in.run.loop (C c (C in.run.battery (C (C fp (C fs fc)) (C in.battery (C a ctx))))))
-        in.run.loop = some out := by
-  intro a c
-  obtain ⟨hin, hgo, hmo⟩ := hc
-  have hput := put_in_gate (mug := mug) ctx ⟨hgo, hmo⟩
-  fun_induction runInF mug f a c
-  all_goals intro out h
-  all_goals first
-    | (simp at h; done)
-    | skip
-  all_goals first
-    | (cases h
-       nock_open in.run.loop
-       simp [nock_exec, *]
-       done)
-    | (nock_open in.run.loop
-       simp [nock_exec, in_arm, put_in_arm, *])
 
 theorem runInF_spec {mug : Noun → Nat} (f : Noun → Noun) {a : Noun} (h : Tree a) :
     ∀ c, IsSet mug c →

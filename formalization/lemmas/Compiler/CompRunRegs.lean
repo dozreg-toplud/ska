@@ -39,9 +39,6 @@ theorem fr_le_one (a b x : Nat) : fr a b x ≤ 1 := by unfold fr; split <;> omeg
 theorem fr_add {a b c x : Nat} (hab : a ≤ b) (hbc : b ≤ c) : fr a b x + fr b c x = fr a c x := by
   unfold fr; split <;> split <;> split <;> omega
 
-theorem fr_mono {a b a' b' x : Nat} (ha : a' ≤ a) (hb : b ≤ b') : fr a b x ≤ fr a' b' x := by
-  unfold fr; split <;> split <;> omega
-
 theorem fr_lt {a b x : Nat} (h : x < a) : fr a b x = 0 := by unfold fr; split <;> omega
 
 theorem fr_pos {a b x : Nat} (h : 0 < fr a b x) : a ≤ x ∧ x < b := by unfold fr at h; split at h <;> omega
@@ -79,15 +76,6 @@ theorem mem_of_sub {I O : List Nat} {a b : Nat} (h : Sub I a b O) {x : Nat} (hx 
   · exact Or.inl hI
   · rw [List.count_eq_zero.2 hI] at h1; exact Or.inr (fr_pos (by omega))
 
-theorem sub_app {I1 I2 O1 O2 : List Nat} {a b c : Nat} (h1 : Sub I1 a b O1) (h2 : Sub I2 b c O2)
-    (hab : a ≤ b) (hbc : b ≤ c) : Sub (I1 ++ I2) a c (O1 ++ O2) := by
-  intro x
-  have := h1 x; have := h2 x; have := fr_add (x := x) hab hbc
-  simp only [List.count_append]; omega
-
-theorem sub_widen {I O : List Nat} {a b a' b' : Nat} (h : Sub I a b O) (ha : a' ≤ a) (hb : b ≤ b') :
-    Sub I a' b' O := fun x => by have := h x; have := fr_mono (x := x) ha hb; omega
-
 theorem sub_refl (I : List Nat) (a b : Nat) : Sub I a b I := fun x => by omega
 
 theorem sub_nil (I : List Nat) (a b : Nat) : Sub I a b [] := fun x => by simp
@@ -101,10 +89,6 @@ theorem sub_congr {I I' O O' : List Nat} {a b : Nat} (h : Sub I a b O) (hO : ∀
 
 section
 variable {S : Type} [HoonSet S]
-
-theorem lregs_mk (s : Sure S) (f : List (Lazy.ForkE S)) (b : List (Nat × Lazy S)) :
-    lregs (Lazy.mk s f b) = flattenNeed s.ned ++ (fregs f ++ bregs b) := by
-  simp only [lregs]
 
 theorem lregs_ofSure (s : Sure S) : lregs (Lazy.ofSure s) = flattenNeed s.ned := by
   simp [Lazy.ofSure, lregs, fregs, bregs]
@@ -153,10 +137,6 @@ theorem bregs_filter_split (p : Nat × Lazy S → Bool) (x : Nat) : ∀ b : List
     cases hp : p (o, l) <;> simp [bregs, List.count_append] <;> omega
 
 /-! ## Keys and labels of the parts -/
-
-theorem llabs_mk (s : Sure S) (f : List (Lazy.ForkE S)) (b : List (Nat × Lazy S)) :
-    llabs (Lazy.mk s f b) = flabs f ++ blabs b := by
-  simp only [llabs]
 
 theorem llabs_ofSure (s : Sure S) : llabs (Lazy.ofSure s) = [] := by
   simp [Lazy.ofSure, llabs, flabs, blabs]
@@ -223,16 +203,6 @@ theorem flabs_append : ∀ (a b : List (Lazy.ForkE S)), flabs (a ++ b) = flabs a
 theorem blabs_append : ∀ (a b : List (Nat × Lazy S)), blabs (a ++ b) = blabs a ++ blabs b
   | [], b => by simp [blabs]
   | (o, l) :: rest, b => by simp [blabs, blabs_append rest b]
-
-/-- The keys of a fork list are among its labels. -/
-theorem fkey_flabs : ∀ (f : List (Lazy.ForkE S)), ∀ k ∈ f.map (fun e => e.1.1), k ∈ flabs f
-  | [], k, h => by simp at h
-  | ((oy, y), (on, n)) :: rest, k, h => by
-    simp only [List.map_cons, List.mem_cons] at h
-    simp only [flabs, List.mem_cons, List.mem_append]
-    rcases h with h | h
-    · exact Or.inl h
-    · exact Or.inr (Or.inr (Or.inr (Or.inr (fkey_flabs rest k h))))
 
 theorem bkey_blabs : ∀ (b : List (Nat × Lazy S)), ∀ k ∈ b.map (fun e => e.1), k ∈ blabs b
   | [], k, h => by simp at h

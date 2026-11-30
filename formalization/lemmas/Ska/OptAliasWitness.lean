@@ -297,47 +297,6 @@ theorem w_get0 : HoonMap.get wBlocks 0 = some W0 := rfl
 theorem w_get3 : HoonMap.get wBlocks 3 = some W3 := rfl
 theorem w_get4 : HoonMap.get wBlocks 4 = some W4 := rfl
 
-/-- The jumps of `wBlocks`, with the label of their block. -/
-theorem w_jmps {o : Nat} {b : Blob} {j : Jmp} (h : HoonMap.get wBlocks o = some b) (hj : j ∈ getJmps b.fin) :
-    (o = 0 ∧ (j = ⟨[], 1⟩ ∨ j = ⟨[], 2⟩)) ∨ ((o = 1 ∨ o = 2) ∧ j = ⟨[none], 3⟩) ∨
-      (o = 3 ∧ (j = ⟨[], 5⟩ ∨ j = ⟨[], 4⟩)) := by
-  rcases w_get h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    simp [W0, W1, W2, W3, W4, W5, getJmps] at hj
-  · exact Or.inl ⟨rfl, hj⟩
-  · exact Or.inr (Or.inl ⟨Or.inl rfl, hj⟩)
-  · exact Or.inr (Or.inl ⟨Or.inr rfl, hj⟩)
-  · exact Or.inr (Or.inr ⟨rfl, hj⟩)
-
-/-- The paths of `wBlocks`: every path to `3`, `4`, `5` runs through `0`. -/
-theorem w_bpath : ∀ {L : List Nat}, BPath wBlocks L → ∀ {o p}, L = o :: p →
-    (o = 0 ∧ p = []) ∨ ((o = 1 ∨ o = 2) ∧ p = [0]) ∨ ((o = 3 ∨ o = 4 ∨ o = 5) ∧ 0 ∈ p)
-  | _, BPath.start, o, p, e => by cases e; exact Or.inl ⟨rfl, rfl⟩
-  | _, BPath.step hp hb hj, o, p, e => by
-    cases e
-    rcases w_jmps hb hj with ⟨rfl, rfl | rfl⟩ | ⟨ho, rfl⟩ | ⟨rfl, rfl | rfl⟩
-    · rcases w_bpath hp rfl with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · exact Or.inr (Or.inl ⟨Or.inl rfl, rfl⟩)
-      · omega
-      · omega
-    · rcases w_bpath hp rfl with ⟨-, rfl⟩ | ⟨h, -⟩ | ⟨h, -⟩
-      · exact Or.inr (Or.inl ⟨Or.inr rfl, rfl⟩)
-      · omega
-      · omega
-    · rcases w_bpath hp rfl with ⟨h, -⟩ | ⟨-, rfl⟩ | ⟨h, -⟩
-      · omega
-      · exact Or.inr (Or.inr ⟨Or.inl rfl, by simp⟩)
-      · omega
-    · rcases w_bpath hp rfl with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h0⟩
-      · omega
-      · omega
-      · exact Or.inr (Or.inr ⟨Or.inr (Or.inr rfl), List.mem_cons_of_mem _ h0⟩)
-    · rcases w_bpath hp rfl with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, h0⟩
-      · omega
-      · omega
-      · exact Or.inr (Or.inr ⟨Or.inr (Or.inl rfl), List.mem_cons_of_mem _ h0⟩)
-
-theorem w_allDefs : allDefs wBlocks = [2, 3, 4, 5, 6, 7, 2] := by decide
-
 theorem w_read2 {o j : Nat} {b : Blob} (hb : HoonMap.get wBlocks o = some b) (hr : ReadAt b j 2) :
     o = 4 ∧ j = 0 := by
   rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
@@ -354,83 +313,6 @@ theorem w_fill : DeadFill wBlocks 2 4 1 :=
     simp only [W4, List.drop_succ_cons, List.drop_zero, List.mem_singleton] at hop
     exact ⟨A 0, 2, hop⟩,
    fun o' b' j _ hb' hr => by obtain ⟨rfl, rfl⟩ := w_read2 hb' hr; exact ⟨rfl, by omega⟩⟩
-
-/-- The definitions that count in `wBlocks`: one per register. -/
-theorem w_live {r : Nat} {s : Nat × Option Nat} (h : LiveDef wBlocks r s) :
-    (r = 2 ∧ s = (0, some 0)) ∨ (r = 3 ∧ s = (0, some 1)) ∨ (r = 4 ∧ s = (0, some 2)) ∨
-      (r = 5 ∧ s = (1, some 0)) ∨ (r = 6 ∧ s = (2, some 0)) ∨ (r = 7 ∧ s = (3, none)) := by
-  obtain ⟨-, hd, hnf⟩ := h
-  obtain ⟨o, _ | i⟩ := s
-  · obtain ⟨b, hb, hm⟩ := hd
-    rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      simp [W0, W1, W2, W3, W4, W5] at hm
-    subst hm; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))
-  · obtain ⟨b, op, hb, hop, hdst⟩ := hd
-    rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases i with _ | _ | _ | i <;> simp [W0] at hop <;> subst hop <;> simp [aliasDst] at hdst <;> subst hdst
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
-      · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))
-    · rcases i with _ | i <;> simp [W1] at hop <;> subst hop <;> simp [aliasDst] at hdst
-      subst hdst; exact Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩)))
-    · rcases i with _ | i <;> simp [W2] at hop <;> subst hop <;> simp [aliasDst] at hdst
-      subst hdst; exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
-    · simp [W3] at hop
-    · rcases i with _ | _ | i <;> simp [W4] at hop <;> subst hop <;> simp [aliasDst] at hdst
-      subst hdst
-      exact absurd w_fill (hnf 1 rfl)
-    · simp [W5] at hop
-
-/-- **`wBlocks` have `DInvS`.** -/
-theorem w_dinvS : DInvS wBlocks := by
-  refine ⟨⟨⟨⟨fun o b hb => ?_, fun o b j b2 hb hj _ r hr => ?_⟩,
-    ⟨fun o => if o = 0 then 3 else if o = 1 ∨ o = 2 then 2 else if o = 3 then 1 else 0, fun o b j hb hj => ?_⟩,
-    fun y b j hb hj r hr => ?_⟩, ⟨fun _ => [], rfl, fun o b _ hb => ?_⟩⟩, ⟨fun r s s' hs hs' => ?_, ?_⟩, ?_⟩
-  · rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      simp [W0, W1, W2, W3, W4, W5]
-  · rcases w_jmps hb hj with ⟨-, rfl | rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl | rfl⟩ <;> simp at hr
-  · rcases w_jmps hb hj with ⟨rfl, rfl | rfl⟩ | ⟨rfl | rfl, rfl⟩ | ⟨rfl, rfl | rfl⟩ <;> decide
-  · rcases w_jmps hb hj with ⟨-, rfl | rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl | rfl⟩ <;> simp at hr
-  · rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      exact ⟨[], rfl, fun _ _ => rfl⟩
-  · rcases w_live hs with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      rcases w_live hs' with ⟨e, rfl⟩ | ⟨e, rfl⟩ | ⟨e, rfl⟩ | ⟨e, rfl⟩ | ⟨e, rfl⟩ | ⟨e, rfl⟩ <;>
-      first | rfl | cases e
-  · intro o p b hπ hb i r hr hall
-    rw [w_allDefs] at hall
-    have h0 : ∀ q : List Nat, 0 ∈ q → r ∈ blockDefs W0 →
-        r ∈ b.par ∨ r ∈ (b.body.take i).filterMap aliasDst ∨
-          ∃ o' ∈ q, ∃ b', HoonMap.get wBlocks o' = some b' ∧ r ∈ blockDefs b' :=
-      fun q hq hd => Or.inr (Or.inr ⟨0, hq, W0, w_get0, hd⟩)
-    rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · rcases i with _ | _ | _ | _ | i <;>
-        simp [W0, aliasReads, aliasDst, poleRegs, finRegs, jmpRegs] at hr <;> subst hr <;> simp at hall
-      right; left; decide
-    · rcases i with _ | _ | i <;> simp [W1, aliasReads, aliasDst, poleRegs, finRegs, jmpRegs] at hr
-    · rcases i with _ | _ | i <;> simp [W2, aliasReads, aliasDst, poleRegs, finRegs, jmpRegs] at hr
-    · rcases i with _ | i <;> simp [W3, aliasReads, aliasDst, poleRegs, finRegs, jmpRegs] at hr
-      subst hr; simp at hall
-    · rcases w_bpath hπ rfl with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, hp0⟩
-      · omega
-      · omega
-      · rcases i with _ | _ | _ | i <;> simp [W4, aliasReads, aliasDst, poleRegs, finRegs] at hr
-        subst hr; exact h0 p hp0 (by simp [blockDefs, W0, aliasDst])
-    · rcases w_bpath hπ rfl with ⟨h, -⟩ | ⟨h, -⟩ | ⟨-, hp0⟩
-      · omega
-      · omega
-      · rcases i with _ | i <;> simp [W5, aliasReads, aliasDst, poleRegs, finRegs] at hr
-        subst hr; exact h0 p hp0 (by simp [blockDefs, W0, aliasDst])
-  · intro o b hb n s z o' e
-    rcases w_get hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-      simp [W0, W1, W2, W3, W4, W5] at e
-
-def wPasses : Passes LM := ⟨aliasM (fun l => l.headD 0), trimTraceHints, switchChains 20⟩
-
-/-- **The model of `+optimize` on `wBlocks`**: block `5` returns register `7`
-(the `0` that `+remove-hops` moved into the parameter of block `3`) where
-the code before returns register `3` (`s + 1`). -/
-theorem w_opt : (optimizeF 20 wPasses ⟨NeedOrd.none, 2, wBlocks⟩).map (fun s => HoonMap.get s.blocks 5) =
-    some (some ⟨[], [], Termin.don 7⟩) := by decide
 
 
 end Opt

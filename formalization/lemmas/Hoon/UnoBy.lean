@@ -208,17 +208,6 @@ theorem look_get {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) : ∀ k v, lo
             have g2 := (hR k v ((ihr k v).1 h)).2.1
             exact (hL k w ((ihl k w).1 e1)).1 (gorF_antisymm mug g1 g2)
 
-theorem look_none {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) (k : Noun) : look a k = none ↔ ¬ KIn a k := by
-  constructor
-  · rintro e ⟨v, hv⟩
-    rw [← look_get h] at hv
-    rw [e] at hv
-    cases hv
-  · intro hk
-    cases e : look a k with
-    | none => rfl
-    | some v => exact absurd ⟨v, (look_get h k v).1 e⟩ hk
-
 /-- `look` of a key with no value under the ordering facts of a node. -/
 theorem look_ord {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) {k : Noun} {P : Prop}
     (hP : ∀ v, Get a k v → P) : look a k ≠ none → P := by

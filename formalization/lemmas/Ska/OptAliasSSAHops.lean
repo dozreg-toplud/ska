@@ -277,14 +277,6 @@ theorem hopsSSA_of {fuel : Nat} (h : HopsOnce Map fuel) : HopsSSA Map fuel :=
   fun bl topo rev ch bl' hd hi hs hh =>
     ⟨h bl topo rev ch bl' hd hi hs hh, ssk_hops_first (hops_blocks hi.1.1 hi.1.2.1 hh) hs.2⟩
 
-/-- **`+optimize` keeps the code** on blocks with `DInvS`, given the field
-`alias` (`DriverRestSSA`) and that `+remove-hops` gives `DefOnceB`
-(`HopsOnce`). -/
-theorem optimize_keeps_ssaO {fuel sfuel : Nat} {P : Passes Map} (H : DriverRestSSA fuel sfuel P)
-    (hh : HopsOnce Map fuel) {s s' : Straight Map} (hb : DInvS s.blocks) (h : optimizeF fuel P s = some s') :
-    Keeps s s' :=
-  optimize_keeps_ssaH H (hopsSSA_of hh) hb h
-
 end Opt
 end SkaModel
 end Formalization

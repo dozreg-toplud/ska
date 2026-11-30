@@ -129,51 +129,6 @@ below `g.re`.**  Fact (i5) of a run from `g0` to `g1` is `BelowIn g0.bo g1`. -/
 def BelowIn (lo : Nat) (g : Gen Map) : Prop :=
   ∀ o b, lo ≤ o → o < g.bo → HoonMap.get g.blocks o = some b → BlobIn (· < g.re) b
 
-/-- **On blocks that meet (i5), `AgreeU` does not depend on `cond` above the
-run's end.** -/
-theorem agreeU_transfer {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-    {cond cond' : Map (Nat × List Nat)} {ned : Need} {g0 g1 : Gen Map} {laz : Lazy S} {s0 s : Noun}
-    (hb : BelowIn g0.bo g1) (hc : ∀ k, k < g1.re → HoonMap.get cond k = HoonMap.get cond' k)
-    (hl : ∀ e ∈ entries laz, g0.bo ≤ e.1 ∧ e.1 < g1.bo)
-    (ag : AgreeU lib O c gul st t cond ned g0 g1 laz s0 s) : AgreeU lib O c gul st t cond' ned g0 g1 laz s0 s := by
-  obtain ⟨ag1, ag2⟩ := ag
-  have hu := unproxy_agree hc
-  refine ⟨fun o l u hn => ?_, fun e he => ?_⟩
-  · rw [ag1 o l u hn]
-    cases hg : HoonMap.get g1.blocks o with
-    | none => rfl
-    | some b =>
-      simp only [Option.map_some, unproxyBlob]
-      rw [renBlob_congr hu (hb o b l u hg)]
-  · obtain ⟨A, th, h1, h2, h3⟩ := ag2 e he
-    refine ⟨A, th, h1, ?_, h3⟩
-    rw [h2]
-    have hf := (hb e.1 _ (hl e he).1 (hl e he).2 h1).2.2
-    simp only [FinIn] at hf
-    rw [renJmp_congr hu hf]
-
-/-- **The `sem` of `RunOKU` at a later `cond`** that agrees with the run's own
-below `g1.re`, given fact (i5) of the run. -/
-theorem RunOKU.semW {lib : Lib} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
-    (R : RunOKU lib nm goal g0 g1 nex) (hb : BelowIn g0.bo g1) {cond : Map (Nat × List Nat)}
-    (hc : ∀ k, k < g1.re → HoonMap.get cond k = HoonMap.get g1.cond k)
-    (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun)
-    (ag : AgreeU lib O c gul st t cond ned g0 g1 nex.laz s0 s) (hn : ∀ r, NMem ned r → g1.re ≤ r)
-    (regs : Map (Option Noun)) (hs : HoldsS nex.laz.sure regs s) (h0 : HoldsN ned regs s0) :
-    GoalSem lib O c gul st (fun r => r < g0.re ∨ NMem ned r) regs t nex.th goal (pureEval nm s) :=
-  R.sem c ned σ O st t gul s0 s
-    (agreeU_transfer hb hc (fun e he => ⟨(R.labs e he).1, Nat.lt_trans (R.labs e he).2.1 R.hi⟩) ag) hn regs hs h0
-
-/-- **The `sem` of `RunOKU` at the `cond` of any later state** that `cond`
-reached by fresh proxies only (`CondFresh`), given fact (i5) of the run. -/
-theorem RunOKU.semF {lib : Lib} {nm : Nomm} {goal : CGoal S} {g0 g1 g2 : Gen Map} {nex : NextL S}
-    (R : RunOKU lib nm goal g0 g1 nex) (hb : BelowIn g0.bo g1) (hf : CondFresh g1 g2)
-    (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun)
-    (ag : AgreeU lib O c gul st t g2.cond ned g0 g1 nex.laz s0 s) (hn : ∀ r, NMem ned r → g1.re ≤ r)
-    (regs : Map (Option Noun)) (hs : HoldsS nex.laz.sure regs s) (h0 : HoldsN ned regs s0) :
-    GoalSem lib O c gul st (fun r => r < g0.re ∨ NMem ned r) regs t nex.th goal (pureEval nm s) :=
-  R.semW hb (fun _ hk => hf.get_lt hk) c ned σ O st t gul s0 s ag hn regs hs h0
-
 /-! ## The steps of the induction for (i5) -/
 
 /-- At the start of a run nothing is allocated from its `bo` on. -/
@@ -242,16 +197,6 @@ theorem belowIn_proxy {lo r o p : Nat} {g g' : Gen Map} (h : BelowIn lo g) (hp :
       obtain ⟨_, _, ht⟩ := Option.map_eq_some_iff.mp hp
       simp only [Prod.mk.injEq] at ht; rw [← ht.2]
   exact h.mono (Nat.le_refl _) (Nat.le_of_eq hbo) (by rw [hre]; exact Nat.le_succ _) fun o' _ _ => by rw [hbl]
-
-/-- **A sub-run that keeps the old blocks (`Ext`) and meets (i5) itself keeps
-(i5) of the whole.** -/
-theorem BelowIn.ext {lo : Nat} {g1 g2 : Gen Map} (a : BelowIn lo g1) (e : Ext g1 g2) (b : BelowIn g1.bo g2) :
-    BelowIn lo g2 := by
-  intro o bl l u h
-  by_cases ho : o < g1.bo
-  · rw [e.2.2.2 o ho] at h
-    exact (a o bl l ho h).mono fun x hx => Nat.lt_of_lt_of_le hx e.1
-  · exact b o bl (Nat.le_of_not_lt ho) u h
 
 /-- **Ops `A` put in front of one old block keep (i5)**, when the block is
 below `lo` or the ops' registers are below the end. -/

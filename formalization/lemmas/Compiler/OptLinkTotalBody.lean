@@ -64,11 +64,6 @@ theorem kgrow_upd (m : Opt.AInfo) (d : Nat) (v : Opt.InfoReg) : KGrow m (Opt.upd
   · subst e; simp [Opt.updA]
   · rw [updA_ne _ _ e]; exact h
 
-theorem jabA_eq {m m' : Opt.AInfo} {k : Nat} {g : Opt.InfoReg → Opt.InfoReg} (h : Opt.jabA m k g = some m') :
-    ∃ v, m k = some v ∧ m' = Opt.updA m k (some (g v)) := by
-  simp only [Opt.jabA, Option.map_eq_some_iff] at h
-  obtain ⟨v, hv, rfl⟩ := h; exact ⟨v, hv, rfl⟩
-
 theorem jabA_of {m : Opt.AInfo} {k : Nat} {v : Opt.InfoReg} (g : Opt.InfoReg → Opt.InfoReg) (h : m k = some v) :
     Opt.jabA m k g = some (Opt.updA m k (some (g v))) := by
   simp [Opt.jabA, h]

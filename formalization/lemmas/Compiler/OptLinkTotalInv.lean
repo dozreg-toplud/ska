@@ -201,15 +201,6 @@ theorem mu_lt2 {ρ : Nat → Nat} {L : List Nat} {bl bl' : Map Blob}
     (hlt : twoCnt (HoonMap.get bl' x) < twoCnt (HoonMap.get bl x)) : LexLt (mu ρ L bl') (mu ρ L bl) :=
   Or.inr ⟨sumL_congr h1, Or.inl (sumL_lt h x hx hlt)⟩
 
-theorem mu_le3 {ρ : Nat → Nat} {L : List Nat} {bl bl' : Map Blob}
-    (h1 : ∀ o ∈ L, presN (HoonMap.get bl' o) = presN (HoonMap.get bl o))
-    (h2 : ∀ o ∈ L, twoCnt (HoonMap.get bl' o) = twoCnt (HoonMap.get bl o))
-    (h : ∀ o ∈ L, rkN ρ (HoonMap.get bl' o) ≤ rkN ρ (HoonMap.get bl o)) :
-    LexLe (mu ρ L bl') (mu ρ L bl) := by
-  rcases Nat.lt_or_eq_of_le (sumL_le h) with hlt | heq
-  · exact Or.inl (Or.inr ⟨sumL_congr h1, Or.inr ⟨sumL_congr h2, hlt⟩⟩)
-  · exact Or.inr (by simp only [mu, sumL_congr h1, sumL_congr h2, heq])
-
 theorem mu_lt3 {ρ : Nat → Nat} {L : List Nat} {bl bl' : Map Blob}
     (h1 : ∀ o ∈ L, presN (HoonMap.get bl' o) = presN (HoonMap.get bl o))
     (h2 : ∀ o ∈ L, twoCnt (HoonMap.get bl' o) = twoCnt (HoonMap.get bl o))

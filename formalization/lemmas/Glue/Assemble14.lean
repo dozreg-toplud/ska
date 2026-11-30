@@ -389,24 +389,6 @@ theorem gap14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }
 
-/-- **`Full` from the named leaves, over the reached states.** -/
-theorem full14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClass} {FN : NaryClass}
-    {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves14 Ar D FM FN) (hK : ClassLeaves13 CSet libP FM FN)
-    (hH : HaltLeaves14 Ar D env jet fold frozen bf) (hF : FormatLeaves13) : Ska.Full :=
-  Assembly.full_of (gap14 Ar D hR hP hC hK hH hF)
-
-/-- **The assembly on `FragX`**: no class leaf. -/
-theorem gap14_fragX (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves14 Ar D (liftMC (FragXM CSet)) (liftNC (FragXN CSet)))
-    (hH : HaltLeaves14 Ar D env jet fold frozen bf) (hF : FormatLeaves13) :
-    Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar)) (liftInv (enc flagsOf) (InvSMI libP (refD CSet D) I14)) :=
-  gap14 Ar D hR hP hC (classLeaves_fragX libP) hH hF
-
 end Glue
 end SkaModel
 end Formalization

@@ -199,16 +199,5 @@ theorem eval_pass_gate (c : Noun) (hc : EvalPassIn c) (args : List (Option Nat))
   · rw [if_neg ha]; simp only [Bool.not_eq_true] at ha; rw [ha] at hlv
     simp [nock_exec, hl2, hlevy, levy_arm, hlv]
 
-/-- The pill's interpreter core holds what `+eval-pass` reads. -/
-theorem evalPassIn_interp : EvalPassIn interp :=
-  ⟨move.arm_at, moveIn_interp, layer2, read.layer2.arm_at, levy.arm_at, lien.arm_at⟩
-
-/-- `+eval-pass` of the pill computes `evalPass`. -/
-theorem eval_pass_pill (args : List (Option Nat)) (par : List Nat) (regs : TreapMap mugF (Option Noun)) :
-    nock (C eval_pass.battery (C (C (argsN args) (C (parN par) (HoonMap.toNoun (unitNoun id) regs))) interp))
-        eval_pass.battery
-      = (evalPass args par regs).map (HoonMap.toNoun (unitNoun id)) :=
-  eval_pass_gate interp evalPassIn_interp args par regs
-
 end Compiler
 end Formalization

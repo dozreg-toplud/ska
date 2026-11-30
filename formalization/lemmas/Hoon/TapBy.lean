@@ -104,15 +104,6 @@ theorem mem_tapList {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) (x : Noun)
       · exact Or.inr (Or.inr ⟨k, v, rfl, hg⟩)
       · exact Or.inl ⟨k, v, rfl, hg⟩
 
-/-- `~(tap by a)` on a map: a list whose elements are exactly the pairs
-`[k v]` of the map. -/
-theorem tap_by {mug : Noun → Nat} (ctx : Noun) (a : Noun) (h : IsMap mug a) :
-    Eval (C by.battery (C a ctx)) by.tap.arm (listN (tapList a)) ∧
-      ∀ x, x ∈ tapList a ↔ ∃ k v, x = C k v ∧ Get a k v := by
-  refine ⟨eval_of_nock ?_, mem_tapList h⟩
-  rw [tap_arm, tap_loop, show A 0 = listN [] from rfl, tapF_list (Tree.of_isMap h),
-    List.append_nil]
-
 end Hoon
 end Formalization
 

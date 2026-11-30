@@ -96,11 +96,6 @@ theorem lpi_gate (nom : Nomm) (hsf : SfClosed env.cod 3 nom) (st : RSt CSet) (y 
 
 end
 
-/-- The arm on the door gives the gate `lpiGate` (the call `[9 0x57e 0 63]` of the cases). -/
-theorem lpi_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x57e) (C (A 0) (A 1))))
-    = some (C lpiGate (C lpiBunt (C comp.door y))) := by
-  simp [nock_exec, lpi_at', lpiArm]
-
 /-- **`+laze-past-if` keeps `LzNZ`.** -/
 theorem lazePastIf_nz (env : ShapeEnv) (laz : Laze CSet) (nom : Nomm) (st : RSt CSet) (r : Laze CSet)
     (st1 : RSt CSet) (hl : LzNZ laz) (e : lazePastIf env laz nom st = some (r, st1)) : LzNZ r := by

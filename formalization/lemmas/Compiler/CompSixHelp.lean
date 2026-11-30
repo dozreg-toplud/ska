@@ -1,5 +1,5 @@
 import lemmas.Compiler.CompRunSixN
-import lemmas.Compiler.CompRunAllL
+import lemmas.Compiler.CompRunTenL
 
 /-!
 # The small helpers of the case `%6`: `+past-fork`, `+soft-less`,

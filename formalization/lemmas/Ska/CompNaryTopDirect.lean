@@ -1,5 +1,5 @@
-import lemmas.Ska.CompNaryTopClose
-import lemmas.Ska.CompDirectMTailP
+import lemmas.Ska.CompNaryTop
+import lemmas.Ska.CompNaryTopEx
 
 /-!
 # The n-ary direct call under `%done`
@@ -133,75 +133,6 @@ theorem runLC_tailN {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} 
   simp only [pure_apply, Option.bind_some] at h
   obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨sub, gA, nexS, g5, ha, hp, hc⟩
-
-/-- **The n-ary direct call `[2 p q b]` under `%done` meets `DoneOK`**, from
-any state of a compile: `p` meets `LOKS false` (any member of track C's
-class, indirect calls included), `q` is skipped and returns the callee's
-formula on every subject, the products of `p` fit the bell, the need read is
-`N b false`, the call is not soft, and every noun that fits the bell splits
-by its need (`SplitsLess`). -/
-theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
-    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
-    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
-    (hq : safeFolFol q = true)
-    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
-    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
-      rc = Tone.zero b.fol)
-    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
-    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
-    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (hr : runLC env sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
-    DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex := by
-  obtain ⟨sub, gA, nexS, g5, ha, hp, hc⟩ := runLC_tailN hring hned (hsof _) hq hr
-  have hfit : ∀ s, Img lib P fb s → SkaModel.Fits b.less s := fun s ⟨x, gul, hx, hm⟩ => hAp x gul s hx hm
-  have Rq := jmpN_run (S := S) lib (P := Img lib P fb) hNf hfit (fun s hs => hspl s (hfit s hs)) b0 d0 hu hcb ha
-  have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
-  obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
-  simp only at la ma hp Rq
-  have ofs : (ofSure (⟨sub, HoonSet.empty⟩ : Sure S)).sure = ⟨sub, HoonSet.empty⟩ := by simp [ofSure, sure_mk]
-  have e3 : entries (ofSure ⟨sub, HoonSet.empty⟩ : Lazy S) = [] := entries_ofSure _
-  have dT := Rq.ext.2.2.1.trans d0
-  obtain ⟨⟨Qh, Rp⟩, hne, -, hfl, hec⟩ := Sp.run (sup := sup) (region := region)
-    (L := ofSure ⟨sub, HoonSet.empty⟩) (th := jmp0 g0.bo) hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
-    (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi rfl (by rw [e3]; simp) (by rw [ofs]; exact dA)
-    (fun x hx => by
-      rw [ofs] at hx
-      exact ⟨by have := (ma x hx).2; simp only [Gen.emitted]; omega, Rq.ncond _ (by rw [ofs]; exact hx)⟩)
-    (fun e he => by rw [e3] at he; cases he) (by rw [e3]; simp) (fun e he => by rw [e3] at he; cases he)
-    (flat_ofSure _) (by rw [ofs]; exact cl) (fun e he => by rw [e3] at he; cases he) hp
-  have cS := Sp.clean (L := ofSure ⟨sub, HoonSet.empty⟩) (by rw [ofs]; exact cl) hp
-  have d5 : g5.drop = false := Rp.drop.trans dT
-  have Rp' := Rp.toRunOKLB.copyBunt (Rq.grow.up hu) d5 rfl (fun e he => by rw [e3] at he; cases he) hc
-  have R := runOKGB_sevenL (minkC7_direct lib P fb fq b.fol hq1 hq2) Rq Rp' (fun r hr => hr.elim)
-  have labS : ∀ e ∈ entries nexS.laz, e.1 < g5.bo := fun e he => by
-    rcases (Rp.labs e he).1 with h | h
-    · rw [e3] at h; cases h
-    · exact h.2
-  obtain ⟨rfl, -, -, -, -, -⟩ := copyL_bunt d5 hc
-  rcases nexS with ⟨⟨s1, f1, b1⟩, th1⟩
-  exact ⟨R, fun hm => by
-    obtain ⟨e, he, ee⟩ := List.mem_map.mp hm
-    have := labS e he; simp only [jmp0] at ee; omega, ⟨hfl.1, hfl.2⟩, cS, hec⟩
-
-/-- **The n-ary contract of a direct call at the top**: the n-ary code
-(`finishLFC`) of `[2 p q b]` with `p` in track C's class, on every subject of
-`P` with the cape's axes, entered with its split. -/
-theorem finishLFC_contractTailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
-    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed) (hspl : SplitsLess b bNed)
-    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
-    (hq : safeFolFol q = true)
-    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
-    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
-      rc = Tone.zero b.fol)
-    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
-    {ord : NeedOrd} {less : Cape} {c : Straight Map}
-    (h : finishLFC (S := S) env (Nomm.n2 p q (some (b, Option.none))) ord less (fun ned => (ned, [])) = some c) :
-    ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
-      ContractFwd lib N s (n3 (A 2) fb fq) args c ∧ ContractBwd lib N s (n3 (A 2) fb fq) args c :=
-  finishLFC_contractGB lib N (fun hr => tailN_done lib hring hned hsof hNf hspl Sp hcount hq hAp hq1 hq2
-    (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) (fun _ => rfl) h
 
 end
 

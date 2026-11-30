@@ -280,18 +280,6 @@ theorem finishLFC_bellContractGB {lib : Lib} {env : CallEnv} {bl : Bell} {nm : N
   rw [← hbl] at hs
   exact finishLFC_contractGB lib N hR hbake h s hs hca args hargs
 
-/-- **The n-ary contract of `CallTreeA`**: the n-ary code of every nomm of
-track C's class meets both halves of the contract for its formula, on every
-subject with the cape's axes, entered with its split. -/
-theorem finishLFC_contractCallTreeA (lib : Lib) (env : CallEnv) (P : Noun → Prop) {b : Bool} {f : Noun} {nm : Nomm}
-    (h : CallTreeA b f nm) {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)}
-    (hbake : ∀ ned, bake ned = (ned, [])) {c : Straight Map}
-    (hc : finishLFC (S := S) (Map := Map) env nm ord less bake = some c) (N : Needs) :
-    ∀ s, P s → CapeAxes less s → ∀ args, SkaModel.split c.need s = some args →
-      ContractFwd lib N s f args c ∧ ContractBwd lib N s f args c :=
-  finishLFC_contractGB lib N (fun hr => callTreeA_done (S := S) (Map := Map) lib env h P (by simp [gen0]) rfl
-    upBelow_gen0 clear_gen0 condBelow_gen0 hr) hbake hc
-
 /-- **The n-ary bell contract of `CallTreeA`** (`x = false`), when nothing is
 baked and the bell's cape has no `[| |]`. -/
 theorem finishLFC_bellContractCallTreeA {lib : Lib} {bl : Bell} {b : Bool} {nm : Nomm} (h : CallTreeA b bl.fol nm)

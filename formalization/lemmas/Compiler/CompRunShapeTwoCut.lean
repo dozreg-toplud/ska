@@ -71,7 +71,5 @@ def rsdArm : Noun :=
 
 theorem rsd_at : slot? 463566536702 comp.door = some rsdArm := by kernel_rfl
 
-theorem rsd_at' (y : Noun) : slot? 0xabeeb7fffe (C comp.door y) = some rsdArm := by kernel_rfl
-
 end Compiler
 end Formalization

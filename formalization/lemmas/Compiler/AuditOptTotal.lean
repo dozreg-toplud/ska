@@ -21,13 +21,7 @@ open Formalization Compiler SkaModel
 #print axioms hops_drop
 #print axioms hops_inv_step
 #print axioms structLoop_total
-#print axioms structEntry_total
 #print axioms dead_step
-#print axioms optimizeOnce_total
-#print axioms optLoop_total
-#print axioms optimizeF_total
-#print axioms optHalts_of
-#print axioms opt_gate_total_of
 #print axioms mu_le_pw
 #print axioms mu_lt_pw2
 #print axioms afin_facts
@@ -38,8 +32,6 @@ open Formalization Compiler SkaModel
 #print axioms stInv_shape
 #print axioms trim_step
 #print axioms stInv_of
-#print axioms passTotal_of
-#print axioms opt_gate_total
 
 namespace AuditOptTotal
 open Opt
@@ -274,7 +266,6 @@ end AuditOptTotal
 #print axioms chainOf_some
 #print axioms plainsOf_some
 #print axioms not_aliasRet
-#print axioms aliasOp_some
 #print axioms aliasFin_some
 #print axioms aliasOp_inv
 #print axioms aliasBody_inv

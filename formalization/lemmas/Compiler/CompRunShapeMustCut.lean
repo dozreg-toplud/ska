@@ -24,8 +24,6 @@ def lmuGate : Noun :=
 def lmuArm : Noun :=
   (C (A 8) (C (C (A 1) lmuBunt) (C (C (A 1) lmuGate) (C (A 0) (A 1)))))
 
-theorem lmu_at : slot? 109294 comp.door = some lmuArm := by kernel_rfl
-
 theorem lmu_at' (y : Noun) : slot? 0x2aaee (C comp.door y) = some lmuArm := by kernel_rfl
 
 end Compiler

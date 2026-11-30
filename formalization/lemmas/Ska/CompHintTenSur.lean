@@ -434,20 +434,6 @@ theorem surGBT_tenKept' {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
       ⟨hh.1, ((looks_uni _ _ _).mp hh.2).2⟩ hn res hres
     exact ⟨_, mink_ten_bwd (by omega) hmv, fin cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs hn rv Gv⟩
 
-/-- **`surGBT_tenKept'` in the form the track brief stated** (the shape
-premise `hvf` on the value's result is not needed: `+copy` puts the forks
-and bonds side by side whatever they are). -/
-theorem surGBT_tenKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fv : Noun} {a : Nat} {v : Nomm}
-    {Ap Ad : Sure S → Prop} (ha : 2 ≤ a) (hv : hinted env.cod v = some true)
-    (Hv : SurGBT (S := S) (Map := Map) snd lib N env P Ad fv v)
-    (hAd : ∀ {sur : Sure S} {th : Jmp} {g g' : Gen Map} {d r : Sure S} {o : Nat}, Ap sur →
-      into (⟨sur, th⟩ : Next S) a g = some ((d, r, o), g') → Ad d)
-    (hvf : ∀ {sup : Option Nomm} {d : Sure S} {th : Jmp} {region : List Nat} {g g' : Gen Map} {nex : NextL S},
-      Ad d → runLCH (S := S) (Map := Map) env snd true sup v (CGoalL.next (ofSure d) th) region g = some (nex, g') →
-      nex.laz.fork = []) :
-    SurGBT (S := S) (Map := Map) snd lib N env P Ap (n3 (A 10) (C (A a) fv) (slot 1)) (Nomm.n10 a v (Nomm.n0 1)) :=
-  surGBT_tenKept' ha hv Hv hAd
-
 end Ten
 
 end Comp

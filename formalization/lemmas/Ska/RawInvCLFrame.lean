@@ -183,26 +183,11 @@ theorem frX_sub {goal goal' : CGoalL S} {g0 g1 g2 : Comp.Gen Map} {nex : NextL S
     · exact hg y h
     · exact Or.inr (Nat.le_trans r1 h)
 
-/-- **A run, then a local step** whose footprint is fresh or the goal's. -/
-theorem frX_post {goal : CGoalL S} {g0 g1 g2 : Comp.Gen Map} {nex nex' : NextL S} {Q : Nat → Prop}
-    (h1 : FrX goal g0 g1 nex) (h2 : DF Q g1 g2) (hQ : ∀ y, Q y → FG g0 goal y)
-    (hg : ∀ y, GRegL nex'.goal y → GRegL goal y ∨ g0.re ≤ y) : FrX goal g0 g2 nex' :=
-  ⟨(frL_iff.mp h1.1).trans (h2.mono hQ), hg⟩
-
-theorem frX_refl {goal : CGoalL S} {g0 g1 : Comp.Gen Map} {nex : NextL S} (h1 : DF (FG g0 goal) g0 g1)
-    (hg : ∀ y, GRegL nex.goal y → GRegL goal y ∨ g0.re ≤ y) : FrX goal g0 g1 nex := ⟨h1, hg⟩
-
 /-- The goal "a fresh register at `j`" has fresh registers only. -/
 theorem greg_lazyReg {goal : CGoalL S} {g0 : Comp.Gen Map} {r : Nat} {j : Jmp} (hr : g0.re ≤ r) :
     ∀ y, GRegL (CGoalL.next (ofSure (lazyReg (S := S) r)) j) y → GRegL goal y ∨ g0.re ≤ y := fun y hy => by
   have e : y = r := gregL_ofSure.mp hy
   subst e; exact Or.inr hr
-
-/-- The goal "no need at `j`" has no register. -/
-theorem greg_bunt {goal : CGoalL S} {g0 : Comp.Gen Map} {j : Jmp} :
-    ∀ y, GRegL (CGoalL.next (ofSure (Sure.bunt : Sure S)) j) y → GRegL goal y ∨ g0.re ≤ y := fun y hy => by
-  have := gregL_ofSure.mp hy
-  exact absurd this (by simp [Sure.bunt, NMem])
 
 
 /-! ## Registers of a lazy tree -/

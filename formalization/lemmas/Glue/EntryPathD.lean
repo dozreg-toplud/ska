@@ -55,18 +55,6 @@ structure CelAnn (bl : Map Blob) (K : Nat → Nat → Prop) : Prop where
       ∀ l, j < l → l < i → ∀ q, b.body[l]? = some q → aliasDst q ≠ some s) ∨
     (K o s ∧ NoWriteBefore b.body i s)
 
-/-- **`CelGuardP` is an annotation**: `K o s` = `EntryCell bl o s` and `s`
-is no parameter of `o`. -/
-theorem celAnn_of_P {bl : Map Blob} (h : CelGuardP bl) :
-    CelAnn bl (fun o s => EntryCell bl o s ∧ ∀ b, HoonMap.get bl o = some b → s ∉ b.par) where
-  par := fun o b s hb hk => hk.2 b hb
-  zero := fun s hk => hk.1.1 rfl
-  edge := fun o b j s ho hb hj hk => Or.inl (hk.1.2 o b j ho hb hj rfl)
-  split := fun o b i p s ho hb hp hs => by
-    rcases h o b i p s ho hb hp hs with h1 | ⟨he, hn, hw⟩
-    · exact Or.inl h1
-    · exact Or.inr ⟨⟨he, fun b' hb' => by rw [hb] at hb'; cases hb'; exact hn⟩, hw⟩
-
 /-- The cell facts of the annotation at a configuration. -/
 def CellK (bl : Map Blob) (K : Nat → Nat → Prop) (y : Cfg σ Map) : Prop :=
   ∀ b s, HoonMap.get bl y.lab = some b → K y.lab s →
@@ -199,12 +187,6 @@ theorem entryOK_ofK {c : Straight Map} {K : Nat → Nat → Prop} (hD : DefFirst
       obtain ⟨x, z, hxz⟩ := splitK_cell (lib := lib) (O := O) (gul := gul) hK (inv es y hy) hp hq hbo rfl
       simp [execPole, localPole, hxz]
     | _ => simp [safeAssign] at hsa
-
-/-- `entryOK_ofP` again, through the annotation. -/
-theorem entryOK_ofP' {c : Straight Map} (hD : DefFirst c.blocks) (hR : Compiler.ReadsIn c.nargs c.blocks)
-    (hP : NoPoison c.blocks) (hG : CelGuardP c.blocks) {vals : List Noun} (hn : c.nargs ≤ vals.length)
-    (lib : Lib) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace) : EntryOK lib O c gul st vals t :=
-  entryOK_ofK hD hR hP (celAnn_of_P hG) hn lib O gul st t
 
 end
 

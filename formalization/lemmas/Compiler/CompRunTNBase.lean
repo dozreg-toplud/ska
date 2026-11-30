@@ -27,16 +27,5 @@ structure PartRTN (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest
   res : ResForR (runLCM env false msup) n region
   past : PastAt ctx env.cod n
 
-/-- **A part with no miss is a threaded part** for every reflexive `Y`. -/
-theorem partRT_of_rN {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop}
-    {Y : GenRest → GenRest → Prop} (hY : ∀ x, Y x x) {n : Nomm} {region : List Nat}
-    (P : PartRN env msup ctx X n region) : PartRTN env msup ctx X Y n region :=
-  ⟨fun goal g hi => crxt_of_x hY (P.link goal g hi), P.res, P.past⟩
-
-/-- A threaded part at `Y = (· = ·)` is a part. -/
-theorem partR_of_rt_eqN {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {n : Nomm}
-    {region : List Nat} (P : PartRTN env msup ctx X (· = ·) n region) : PartRN env msup ctx X n region :=
-  ⟨fun goal g hi => crx_of_xt_eq (P.link goal g hi), P.res, P.past⟩
-
 end Compiler
 end Formalization

@@ -200,50 +200,9 @@ theorem AnnotK.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | bareLit hb hd => exact AnnotK.bareLit hb hd
 
 
-/-- **`AnnotK` gives `AnnotS`**: at a direct call with no memo key, a formula
-part that passes `+safe-fol-fol` returns (`ret_of_detK`). -/
-theorem AnnotK.toAnnotS {lib : Lib} {code : Bell → Option Nomm} {P f nm}
-    (h : AnnotK lib code P f nm) : Glue.AnnotS lib code P f nm := by
-  induction h with
-  | cons _ _ i1 i2 => exact Glue.AnnotS.cons i1 i2
-  | n0 => exact Glue.AnnotS.n0
-  | n1 => exact Glue.AnnotS.n1
-  | indirect _ _ i1 i2 => exact Glue.AnnotS.indirect i1 i2
-  | direct _ _ hc hy hg hd i1 i2 =>
-    exact Glue.AnnotS.direct i1 i2 hc hy hg (fun hk hs => ret_of_detK i2.toAnnot hs (hd hk))
-  | inline _ ht _ i1 i2 => exact Glue.AnnotS.inline i1 ht i2
-  | n3 _ i => exact Glue.AnnotS.n3 i
-  | n4 _ i => exact Glue.AnnotS.n4 i
-  | n5 _ _ i1 i2 => exact Glue.AnnotS.n5 i1 i2
-  | n6 _ _ _ i1 i2 i3 => exact Glue.AnnotS.n6 i1 i2 i3
-  | n7 _ _ i1 i2 => exact Glue.AnnotS.n7 i1 i2
-  | n8 _ _ i1 i2 => exact Glue.AnnotS.n8 i1 i2
-  | n9 _ _ i1 i2 => exact Glue.AnnotS.n9 i1 i2
-  | n10 ha _ _ i1 i2 => exact Glue.AnnotS.n10 ha i1 i2
-  | n11s _ i => exact Glue.AnnotS.n11s i
-  | n11d _ _ i1 i2 => exact Glue.AnnotS.n11d i1 i2
-  | n11c _ _ i1 i2 => exact Glue.AnnotS.n11c i1 i2
-  | mean _ _ i1 i2 => exact Glue.AnnotS.mean i1 i2
-  | n12 _ _ i1 i2 => exact Glue.AnnotS.n12 i1 i2
-  | bare hb => exact Glue.AnnotS.bare hb
-  | memo hh _ i => exact Glue.AnnotS.memo hh i
-  | crash hc => exact Glue.AnnotS.crash hc
-  | fold hf => exact Glue.AnnotS.fold hf
-  | six0 hb _ i => exact Glue.AnnotS.six0 hb i
-  | six1 hb _ i => exact Glue.AnnotS.six1 hb i
-  | n8g _ _ _ i1 i2 i3 => exact Glue.AnnotS.n8g i1 i2 i3
-  | n8l hb _ i => exact Glue.AnnotS.n8l hb i
-  | bareLit hb hd => exact Glue.AnnotS.bareLit hb hd
-
 /-- The table invariant with `AnnotK`. -/
 def CodeOKK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
   ∀ bl nb, code bl = some nb → AnnotK lib code (Fits bl.less) bl.fol nb
-
-theorem CodeOKK.toCodeOKS {lib : Lib} {code : Bell → Option Nomm} (h : CodeOKK lib code) :
-    Glue.CodeOKS lib code := fun bl nb hb => (h bl nb hb).toAnnotS
-
-theorem CodeOKK.toCodeOK {lib : Lib} {code : Bell → Option Nomm} (h : CodeOKK lib code) :
-    CodeOK lib code := fun bl nb hb => (h bl nb hb).toAnnot
 
 /-! ## `KC` and `DetK` -/
 

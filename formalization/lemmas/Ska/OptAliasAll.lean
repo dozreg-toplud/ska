@@ -794,58 +794,6 @@ theorem awa_init {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.block
     intro _ _ _ _ _ _ _ _ _ _ _ hy
     exact absurd hy List.not_mem_nil
 
-/-- **`AWInv` along the walk.** -/
-theorem awa_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) : ∀ (l pre : List Nat) (g g' : AGen Map), TopoOK c.blocks (pre ++ l) →
-      AWInv lib O c gul (pre ++ l) pre g → aliasWalk pick nargs c.blocks l g = some g' →
-      AWInv lib O c gul (pre ++ l) (pre ++ l) g'
-  | [], pre, g, g', _, hI, h => by
-    simp only [aliasWalk, Option.some.injEq] at h; subst h
-    simpa using hI
-  | o :: l, pre, g, g', ht, hI, h => by
-    simp only [aliasWalk] at h
-    obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
-    have hI1 := awa_step hpick hD ht hI h1
-    have ht' : TopoOK c.blocks ((pre ++ [o]) ++ l) := by rw [List.append_assoc]; exact ht
-    have hI1' : AWInv lib O c gul ((pre ++ [o]) ++ l) (pre ++ [o]) g1 := by rw [List.append_assoc]; exact hI1
-    have := awa_walk hpick hD l (pre ++ [o]) g1 g' ht' hI1' h
-    rwa [List.append_assoc] at this
-
-/-- **`EndOK` after the whole walk**: at every configuration of an execution
-from the entry that stands at the end of a jumping block. -/
-theorem alias_walk_endOK {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
-    {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
-    {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob} {j : Jmp}
-    (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
-    (hp : y.params = []) (hq : y.b.par = []) (hbody : y.b.body = [])
-    (hb : HoonMap.get c.blocks y.lab = some b) (hj : j ∈ getJmps b.fin) :
-    EndOK c.blocks topo g y.lab (epath es) b (fun x => read x y.regs) := by
-  have hW := awa_walk (lib := lib) (O := O) (gul := gul) hpick hD topo [] _ g (by simpa using hT.1.1)
-    (by simpa using awa_init (lib := lib) (O := O) (gul := gul) hT) h
-  simp only [List.nil_append] at hW
-  have hy : y.lab ∈ topo := hT.1.1.2.2.2.1 _ (ssk_bpath_reach (awa_entry_at hfe).1 _ List.mem_cons_self)
-  exact hW.ends st vals t es y b j hfe hp hq hbody hy hb hj
-
-/-- **The walk invariant of `+alias` over executions**: under `DInvS` and
-`TopoInvR`, at every configuration of an execution from the entry of the code
-before that stands at the end of the body of a jumping block `q` (its
-parameters passed), `AOK` and `ABInv` hold with the final `old` and the facts
-and immediates stored for `q`, with `Done` the registers of `DoneE` along the
-path the execution took. -/
-theorem alias_walk_inv {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
-    {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
-    {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob} {j : Jmp}
-    (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
-    (hp : y.params = []) (hq : y.b.par = []) (hbody : y.b.body = [])
-    (hb : HoonMap.get c.blocks y.lab = some b) (hj : j ∈ getJmps b.fin) :
-    ∃ lq mq, g.info y.lab = some lq ∧ g.imms y.lab = some mq ∧
-      AOK ⟨g.old, lq, mq⟩ (fun x => read x y.regs) (DoneE c.blocks topo (epath es) b) ∧
-      ABInv ⟨g.old, lq, mq⟩ (DefW c.blocks topo) (DoneE c.blocks topo (epath es) b) (ClR c.blocks) := by
-  obtain ⟨lq, mq, -, hlq, hmq, -, -, hok, hab, -⟩ := alias_walk_endOK hpick hD hT h hfe hp hq hbody hb hj
-  exact ⟨lq, mq, hlq, hmq, hok, hab⟩
-
 end
 
 /-! ## Inside a body: the corollary the simulation reads -/
@@ -899,105 +847,12 @@ theorem awa_read_done {bl : Map Blob} (hS : AliasSSAB bl) {o : Nat} {p pre : Lis
     · exact hdone (Or.inr (Or.inr h))
   · exact hdone (Or.inl hx')
 
-/-- **The walk state at every place of a body, over executions**: under
-`DInvS` and `TopoInvR`, at every configuration of an execution from the entry
-of the code before that passed the parameters of its block `o` and runs its
-body from place `k`, the block after is `o`'s parameters, the ops `aliasBody`
-keeps from a start state `st0` (`outa` for the first `k` ops, reaching the
-state `sta`, then `outb`) and the end `aliasFin` makes at the state `st'`,
-whose facts and immediates are stored for `o`; and if no op before `k` is a
-dead fill, the facts and immediates of `sta` hold on the values, and every
-register the next op reads, or the end when the body is done, reads through
-the `old` of `sta` the value it holds. -/
-theorem alias_walk_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
-    {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
-    {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob}
-    (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
-    (hp : y.params = []) (hq : y.b.par = []) (hb : HoonMap.get c.blocks y.lab = some b) :
-    ∃ (k : Nat) (st0 sta st' : ABody) (outa outb : List Pole) (rf : Termin × (Nat → List Nat) × Bool)
-      (rv : Nat → List Nat) (f : Bool),
-      y.b.body = b.body.drop k ∧
-      HoonMap.get g.new y.lab = some { par := b.par, body := outa ++ outb, fin := rf.1 } ∧
-      g.info y.lab = some st'.loc ∧ g.imms y.lab = some st'.imml ∧
-      aliasBody pick (b.body.take k) st0 = some (outa, sta) ∧ aliasBody pick (b.body.drop k) sta = some (outb, st') ∧
-      aliasFin st'.old st'.loc rv f y.lab b.fin = some rf ∧
-      ((∀ i r, i < k → ¬ DeadFill c.blocks r y.lab i) →
-        FactsOK (fun x => read x y.regs) sta.loc ∧ ImmsOK (fun x => read x y.regs) sta.imml ∧
-        (∀ op, b.body[k]? = some op → ∀ x ∈ aliasReads op, read (sta.old x) y.regs = read x y.regs) ∧
-        (b.body.length ≤ k → ∀ x ∈ finRegs b.fin, read (sta.old x) y.regs = read x y.regs)) := by
-  have hS : AliasSSAB c.blocks := hD.2.1
-  have hA : Acyclic c.blocks := hD.1.1.2.1
-  have hTo := hT.1.1
-  have hoT : y.lab ∈ topo := hTo.2.2.2.1 _ (ssk_bpath_reach (awa_entry_at hfe).1 _ List.mem_cons_self)
-  obtain ⟨pre, l, rfl⟩ := List.append_of_mem hoT
-  rw [awa_walk_append] at h
-  obtain ⟨g1, h1, h⟩ := Option.bind_eq_some_iff.mp h
-  simp only [aliasWalk] at h
-  obtain ⟨g2, h2, h3⟩ := Option.bind_eq_some_iff.mp h
-  have hI : AWInv lib O c gul (pre ++ y.lab :: l) pre g1 := by
-    have := awa_walk_part (lib := lib) (O := O) (gul := gul) hpick hD pre [] (y.lab :: l) _ g1 (by simpa using hTo)
-      (by simpa using awa_init (lib := lib) (O := O) (gul := gul) hT) h1
-    simpa using this
-  have hopre : y.lab ∉ pre := fun h' => (List.nodup_append.mp hTo.1).2.2 _ h' _ List.mem_cons_self rfl
-  have hol : y.lab ∉ l := fun h' => ((List.nodup_append.mp hTo.1).2.1 |> List.nodup_cons.mp).1 h'
-  obtain ⟨loc0, imms, rb, rf, k, Rp, hπ, e6, e7, e8, hok, hab, hdrop, hrun, -⟩ :=
-    awa_start hD hTo hI h2 hfe hp hq rfl hb
-  obtain ⟨n1, n2, n3⟩ := (awk_walk l g2 g h3).2 _ hol
-  rw [← List.take_append_drop k b.body, aliasBody_append] at e6
-  obtain ⟨⟨outa, sta⟩, ha, e6⟩ := Option.bind_eq_some_iff.mp e6
-  obtain ⟨⟨outb, st'⟩, hb2, e6⟩ := Option.map_eq_some_iff.mp e6
-  subst e6
-  subst e8
-  refine ⟨k, _, sta, st', outa, outb, rf, g1.rev, g1.folded, hdrop, ?_, ?_, ?_, ha, hb2, e7, fun hnd => ?_⟩
-  · rw [n3]; simp only [HoonMap.get_put, if_true]
-  · rw [n1]; exact as_upd_self _ _ _
-  · rw [n2]; exact as_upd_self _ _ _
-  · have hBO := awi_bodyOK hS hA hπ hb hnd hopre (awi_doneS_body hopre)
-    obtain ⟨hok1, -⟩ := as_body hpick _ _ Rp _ _ outa sta _ ha hok hab hBO hrun
-    refine ⟨hok1.info, hok1.imm, fun op hk x hx => hok1.old x (awa_read_done hS hπ hb hopre
-      (Or.inl (by rw [List.head?_drop, hk]; exact hx))), fun hk x hx => ?_⟩
-    have e := awa_read_done (k := b.body.length) hS hπ hb hopre (x := x) (Or.inr ⟨rfl, hx⟩)
-    rw [List.take_length, ← List.take_of_length_le hk] at e
-    exact hok1.old x e
-
 end
 
 /-! ## Ends that leave the function, over executions -/
 
 section
 variable [MapKeys Map] {σ : Type} {lib : Lib} {O : Oracle σ} {c : Straight Map} {gul : Noun}
-
-/-- **An end that leaves the function returns the same after**, at every
-configuration of an execution from the entry that stands at the end of a
-block with its parameters passed, on the values of the code before (given
-that the test of a `%brn` holds a value). -/
-theorem alias_walk_end {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
-    {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
-    {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob}
-    (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
-    (hp : y.params = []) (hq : y.b.par = []) (hbody : y.b.body = []) (hb : HoonMap.get c.blocks y.lab = some b)
-    (hval : ∀ s z o', b.fin = Termin.brn s z o' → (read s y.regs).isSome) :
-    ∃ pb, HoonMap.get g.new y.lab = some pb ∧ pb.par = b.par ∧
-      endR O gul (fun x => read x y.regs) y.st y.t pb.fin = endR O gul (fun x => read x y.regs) y.st y.t b.fin := by
-  obtain ⟨k, st0, sta, st', outa, outb, rf, rv, f, hdrop, hnew, -, -, -, hb2, e7, hfacts⟩ :=
-    alias_walk_at hpick hD hT h hfe hp hq hb
-  refine ⟨_, hnew, rfl, ?_⟩
-  have hk : b.body.length ≤ k := List.drop_eq_nil_iff.mp (hdrop.symm.trans hbody)
-  rw [List.drop_eq_nil_iff.mpr hk] at hb2
-  simp only [aliasBody, Option.some.injEq, Prod.mk.injEq] at hb2
-  obtain ⟨-, rfl⟩ := hb2
-  by_cases hbom : ∃ u, b.fin = Termin.bom u
-  · obtain ⟨u, hu⟩ := hbom
-    rw [hu] at e7 ⊢
-    simp only [aliasFin, Option.some.injEq] at e7
-    subst e7; rfl
-  · have hnd : ∀ i r, i < k → ¬ DeadFill c.blocks r y.lab i := fun i r _ hdf => by
-      obtain ⟨b3, hb3, hu, -⟩ := hdf
-      rw [hb] at hb3; cases hb3; exact hbom hu
-    obtain ⟨hf, -, -, hend⟩ := hfacts hnd
-    exact afn_end O gul y.st y.t e7 hf (fun x hx => hend hk x (awk_finReads_sub hx)) (hD.2.2 _ b hb) hval
 
 end
 

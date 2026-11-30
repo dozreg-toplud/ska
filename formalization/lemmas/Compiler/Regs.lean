@@ -120,45 +120,5 @@ The register maps are the treaps of `TreapMap mugF` (`TreapMap.lean`) with
 units as values, whose noun `HoonMap.toNoun (unitNoun id) regs` is the map
 the Hoon holds. -/
 
-theorem regsIn_interp : RegsIn mugF interp :=
-  ⟨layer2, read.layer2.arm_at, by.arm_at, need.arm_at, someIn_layer2, gorIn_morIn_layer2.1,
-    gorIn_morIn_layer2.2⟩
-
-theorem moveIn_interp : MoveIn mugF interp := regsIn_interp
-
-/-- `+read` computes `read` of `Interp.lean`, a crash when the register is
-not there or is poisoned. -/
-theorem read_pill (r : Nat) (regs : TreapMap mugF (Option Noun)) :
-    nock (C read.battery (C (C (A r) (HoonMap.toNoun (unitNoun id) regs)) interp)) read.battery
-      = SkaModel.read r regs := by
-  have h := getF_hoonMap (unitNoun id) regs r
-  unfold SkaModel.read
-  cases e : HoonMap.get regs r with
-  | none => rw [e] at h; exact read_gate_nil _ regsIn_interp r _ h
-  | some u =>
-    rw [e] at h
-    cases u with
-    | none => exact read_gate_poison _ regsIn_interp r _ 0 h
-    | some v => exact read_gate _ regsIn_interp r _ (A 0) v h
-
-/-- `+store` computes `store` of `Interp.lean`. -/
-theorem store_pill (r : Nat) (v : Noun) (regs : TreapMap mugF (Option Noun)) :
-    nock (C store.battery (C (C (A r) (C v (HoonMap.toNoun (unitNoun id) regs))) interp))
-      store.battery = some (HoonMap.toNoun (unitNoun id) (SkaModel.store r v regs)) :=
-  store_gate _ regsIn_interp r v _ _ (putF_hoonMap (unitNoun id) regs r (some v))
-
-/-- `+move` computes `move` of `Interp.lean`. -/
-theorem move_pill (s d : Nat) (regs : TreapMap mugF (Option Noun)) :
-    nock (C move.battery (C (C (A s) (C (A d) (HoonMap.toNoun (unitNoun id) regs))) interp))
-      move.battery = (SkaModel.move s d regs).map (HoonMap.toNoun (unitNoun id)) := by
-  have h := getF_hoonMap (unitNoun id) regs s
-  unfold SkaModel.move
-  cases e : HoonMap.get regs s with
-  | none => rw [e] at h; simpa using move_gate_nil _ moveIn_interp s d _ h
-  | some u =>
-    rw [e] at h
-    simpa using move_gate _ moveIn_interp s d _ (unitNoun id u) _ h
-      (putF_hoonMap (unitNoun id) regs d u)
-
 end Compiler
 end Formalization

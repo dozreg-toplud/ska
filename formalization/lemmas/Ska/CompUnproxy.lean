@@ -144,11 +144,6 @@ theorem CondFresh.get_lt {g0 g1 : Gen Map} (h : CondFresh g0 g1) {k : Nat} (hk :
   · exact e
   · omega
 
-/-- **Below `g0.re`, unproxying by the grown `cond` is unproxying by the old one.** -/
-theorem unproxy_condFresh {g0 g1 : Gen Map} (h : CondFresh g0 g1) {r : Nat} (hr : r < g0.re) :
-    unproxy g1.cond r = unproxy g0.cond r := by
-  simp only [unproxy, h.get_lt hr]
-
 /-- **`+proxy` makes one fresh entry**: the new register `p = g.re`, read as
 `r` once unproxied (when the run does not drop). -/
 theorem proxy_condFresh {r o p : Nat} {g g' : Gen Map} (h : proxy r o g = some (p, g')) :
@@ -202,9 +197,6 @@ bound on the labels, so that it holds of the blocks of `+to-straight` with the
 start block at label `0`, `rankDown_start`). -/
 def RankDown (ρ : Nat → Nat) (bs : Map Blob) : Prop :=
   ∀ k b, HoonMap.get bs k = some b → ∀ j ∈ finJumps b.fin, ρ j.there < ρ k
-
-theorem DownRk.rankDown {ρ : Nat → Nat} {bs : Map Blob} (h : DownRk ρ bs) : RankDown ρ bs :=
-  fun k b hb j hj => ((h k b hb).2 j hj).2
 
 /-- **The blocks of `+to-straight`, with the start block at `0`, go down** in
 the rank that gives `0` the rank of the start block's old label. -/

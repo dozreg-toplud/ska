@@ -197,12 +197,5 @@ theorem pokeModel_fullReachP12 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun
   rw [enc_inj flagsOf _ _ he] at hg
   exact hg
 
-/-- **`InvK` at every reached state**, in the form track G uses: the state
-whose encoding is a reached core satisfies `InvK lib` of its `long`. -/
-theorem reach_invK (Cls : Straight (TreapMap mugF) → Prop)
-    (h : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood8 Cls st) (lib : Lib) :
-    ∀ st : PSt, PokeReach (enc flagsOf st) → PGood6 Cls st ∧ InvK lib st.long :=
-  fun st hst => ⟨(h st hst).good7.good6, (h st hst).invK lib⟩
-
 end Compiler
 end Formalization

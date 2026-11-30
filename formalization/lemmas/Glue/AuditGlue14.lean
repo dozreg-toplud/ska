@@ -6,8 +6,6 @@ import lemmas.Glue.NskProxy
 open Formalization
 
 #print axioms SkaModel.Glue.gap14
-#print axioms SkaModel.Glue.full14
-#print axioms SkaModel.Glue.gap14_fragX
 #print axioms SkaModel.Glue.pokeS_soundOn
 #print axioms SkaModel.Glue.pokeS_invKeptOn
 #print axioms SkaModel.Glue.gap_of_armPMOn

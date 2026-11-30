@@ -165,16 +165,6 @@ theorem RunOKGD.goalOut {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {
   · have := hgm r h; omega
   · exact h.2
 
-/-- **`[0 axe]` at the result of any `RunOKGD` run**: the `p` of
-`[7 [0 axe] q]` meets `RunOKGen` at `q`'s result, entries with bodies,
-forks, bonds and repeated labels included. -/
-theorem runOKGen_n0_at {lib : Lib} {N N' : Needs} {P P' : Noun → Prop} {f f' : Noun} {goal : CGoal S} {g0 g1 : Gen Map}
-    {nx : NextL S} (R : RunOKGD (Map := Map) lib N' P' f' goal g0 g1 nx) (b0 : 1 ≤ g0.bo)
-    (hgm : ∀ r, GMem goal r → r < g0.re) {axe : Nat} (M : MinkEq lib P f (Nomm.n0 axe)) {L' : Lazy S}
-    (hf : fromL axe nx.laz = some L') (W : Noun → Noun) :
-    RunOKGen lib N P f nx.laz nx.th (pureWit (Nomm.n0 axe) (fun _ => Need.none) W) false g1 g1 ⟨L', nx.th⟩ :=
-  runOKGen_n0 lib M hf (R.goalOut b0 hgm) R.ncond R.econd W
-
 end Comp
 end SkaModel
 end Formalization

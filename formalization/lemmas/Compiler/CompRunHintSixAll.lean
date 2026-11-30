@@ -142,40 +142,6 @@ theorem res_n6_nlRH {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region 
     | true => exact res_n6_kRH ihp ihq ihr laz th g g' nex hi hlp hne hkt h
     | false => exact res_n6_fRH ihp ihq ihr laz th g g' nex hi hlp hne hkt h
 
-/-- **Phase L, then phase F** on the rest (`comp_run_n6_fRH`; its `+leap` is
-`~` by `leapTwice_noAx0`). -/
-theorem comp_run_n6_l_fRH (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixPartsRH env snd msup ctx X p region) (Q : ∀ rid, SixPartsRH env snd msup ctx X q (rid :: region))
-    (R : ∀ rid, SixPartsRH env snd msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = false)
-    (hkt : kerfTest q r rest = false) :
-    CompRunAtX (runLCH env snd true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
-  have hi := ginv_rest hinv (leapInv hinv.1 hq hr) hlp
-  have h2 := leapTwice_noAx0 (laz := laz) hq hr rest bys hlp
-  exact comp_run_n6_l_twRH h7 env msup p q r region hq hr laz th g hinv rest bys hlp
-    (comp_run_n6_fRH h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne hkt)
-    (fun nex g' e => res_n6_fRH P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne
-      hkt e)
-
-/-- **Phase L, then phase S** on a rest whose forks and bonds ask nothing
-(`comp_run_n6_neRH`). -/
-theorem comp_run_n6_l_neRH (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixPartsRH env snd msup ctx X p region) (Q : ∀ rid, SixPartsRH env snd msup ctx X q (rid :: region))
-    (R : ∀ rid, SixPartsRH env snd msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
-    (rest : Lazy CSet) (bys : List (Lazy CSet)) (hlp : leap laz q r = some (some (rest, bys)))
-    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt rest.fork rest.bond) = true) :
-    CompRunAtX (runLCH env snd true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g := by
-  have hi := ginv_rest hinv (leapInv hinv.1 hq hr) hlp
-  have h2 := leapTwice_noAx0 (laz := laz) hq hr rest bys hlp
-  exact comp_run_n6_l_twRH h7 env msup p q r region hq hr laz th g hinv rest bys hlp
-    (comp_run_n6_neRH h7 hcode env msup p q r region P Q R rest th g hi h2 hq hr hne)
-    (fun nex g' e => res_n6_neRH P.res (fun rid => (Q rid).res) (fun rid => (R rid).res) rest th g g' nex hi h2 hne e)
-
 /-- The model of `%6` when `+leap` crashes. -/
 theorem runLC_n6_crashRH (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
     (region : List Nat) (hlp : leap laz q r = Option.none) (g : Gen (TreapMap mugF)) :

@@ -239,17 +239,5 @@ theorem heSockIn_ana : HeSockIn ana :=
   ⟨⟨layer1, ana_layer1, arith_layer1.1, arith_layer1.2.2.2.1⟩, cape_size.arm_at,
     knit_anno.lib.arm_at⟩
 
-theorem he_sock_pill (big smol : Sock) :
-    nock (C he_sock.battery (C (C big.toNoun smol.toNoun) ana)) he_sock.battery
-      = some (loob (heSock big smol)) :=
-  he_sock_gate ana heSockIn_ana big smol
-
-/-- The parameters of the analysis model of `Ska/Analysis.lean` with
-`+he-sock` given by its model and `he-threshold` by its value: what is left
-are `+soft-spot` and `+register-fast`. -/
-def heEnv {R : Type} (softSpot : Noun → Option Noun)
-    (registerFast : Sock → Sock → R → Option (Bool × R)) : Env R :=
-  ⟨heSock, softSpot, registerFast, 32⟩
-
 end Compiler
 end Formalization

@@ -474,25 +474,6 @@ structure DriverRest (fuel : Nat) (P : Passes Map) : Prop where
     KeepsB bl bl' ∧ DInv bl' ∧ TopoInv bl' topo rev
   switch : ∀ (bl : Map Blob) bl', DInv bl → P.switch bl = some bl' → KeepsB bl bl'
 
-theorem driverHyp_of {fuel : Nat} {P : Passes Map} (H : DriverRest fuel P) : DriverHyp fuel P DInv TopoInv where
-  topo := fun _ _ hb h => topo_field hb h
-  hops := fun _ _ _ _ _ hb hi h => hops_fieldD hb hi h
-  rub := fun _ _ _ _ _ hb h => rub_fieldD hb h
-  middle := fun _ _ _ _ _ hb h => middle_fieldD hb h
-  alias := H.alias
-  trim := H.trim
-  dead := fun bl topo rev bl' hb hi h =>
-    ⟨fun c hc => by subst hc; exact dead_keeps c hi.1 h, dead_inv hb hi h⟩
-  switch := H.switch
-
-/-- **`+optimize` keeps the code** on blocks with `DInv` (distinct
-parameters, the check of `+eval-pass`, an acyclic CFG, no jump passing a
-parameter of a block below its target), given what is still assumed
-(`DriverRest`). -/
-theorem optimize_keeps_rest {fuel : Nat} {P : Passes Map} (H : DriverRest fuel P) {s s' : Straight Map}
-    (hb : DInv s.blocks) (h : optimizeF fuel P s = some s') : Keeps s s' :=
-  optimize_keeps (driverHyp_of H) hb h
-
 end
 
 end Opt

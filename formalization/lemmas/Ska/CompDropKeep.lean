@@ -99,11 +99,6 @@ macro "kd" : tactic => `(tactic| repeat kd_step)
 
 /-! ## The arms -/
 
-theorem kd_simpleNext (goal : CGoal S) : KD (simpleNext goal : CM Map (Next S)) := by
-  unfold simpleNext; kd
-
-theorem kd_bomb (miss : Option Nat) : KD (bomb miss : CM Map (Next S)) := by unfold bomb; kd
-
 theorem kd_must (ned : Need) : KD (must ned : CM Map (Nat × Need)) := by unfold must; kd
 
 theorem kd_splitNeed (ned : Need) (o : Nat) : KD (splitNeed ned o : CM Map (Need × Need)) := by
@@ -123,10 +118,6 @@ theorem kd_splitSure (sur : Sure S) (o : Nat) : KD (splitSure sur o : CM Map (Su
   have k := (kd_splitNeed _ _).keep g _ g1 h1
   simp only [Prod.mk.injEq] at e
   rw [← e.2]; exact k
-
-theorem kd_split (nex : Next S) : KD (split nex : CM Map (Sure S × Sure S × Nat)) := by
-  unfold split
-  exact KD.bind' (KD.emit' _) fun _ => KD.bind' (kd_splitSure _ _) fun _ => by kd
 
 theorem kd_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
     KD (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
@@ -186,11 +177,6 @@ theorem kd_copyNeed : ∀ (a b : Need) (ops : List Pole), KD (copyNeed a b ops :
     rw [copyNeed]
     exact KD.bind' (kd_copyNeed pl h _) fun _ => KD.bind' (kd_copyNeed ql t _) fun _ => by kd
 
-theorem kd_copy (first : Next S) (second : Sure S) : KD (copy first second : CM Map (Next S)) := by
-  unfold copy copyLazy
-  exact KD.bind' (KD.emit' _) fun _ =>
-    KD.bind' (KD.bind' (kd_copyNeed _ _ _) fun _ => by kd) fun _ => by kd
-
 theorem kd_lookPath : ∀ (axe : Nat) (ned : Need), KD (lookPath ned axe : CM Map Need) := by
   intro axe
   induction axe using Nat.strongRecOn with
@@ -223,125 +209,9 @@ theorem kd_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), KD (medeLoop o so
     rw [medeLoop]
     exact KD.bind' (KD.addOps' _ _) fun _ => KD.bind' (kd_medeLoop o a h) fun _ => kd_medeLoop o b t
 
-theorem kd_mede (th : Jmp) (som : Noun) (laz : Sure S) : KD (mede th som laz : CM Map Nat) := by
-  unfold mede
-  exact KD.bind' (KD.emit' _) fun _ => KD.bind' KD.get' fun _ => KD.ite' _ (KD.pure' _)
-    (KD.bind' (kd_sureRequireLook _) fun _ => KD.bind' (kd_medeLoop _ _ _) fun _ => KD.pure' _)
-
-theorem kd_collapseLazyAtom (nex : Next S) : KD (collapseLazyAtom nex : CM Map (Option (Nat × Nat))) := by
-  unfold collapseLazyAtom
-  refine KD.ite' _ KD.fail (KD.ite' _ (KD.pure' _) (KD.bind' (kd_sureRequireLook _) fun ned => ?_))
-  refine KD.bind' (by split <;> kd) fun p => ?_
-  refine KD.bind' KD.get' fun _ => KD.ite' _ (KD.pure' _) (KD.bind' (kd_sureRequireLook _) fun ned' => ?_)
-  split
-  · kd
-  · kd
-  all_goals exact KD.bind' (kd_crashNeed _ _ _) fun _ => KD.pure' _
-
 theorem kd_forl (r o : Nat) : KD (forl r o : CM Map (Nat × Nat)) := by unfold forl; kd
 
-theorem kd_doneBlocks : KD (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; kd
-
-theorem kd_past (cod : Bell → Option Bool) (nex : Next S) (nom : Nomm) : KD (past cod nex nom : CM Map (Next S)) := by
-  unfold past; kd
-
-/-- **`run` keeps `drop`**, on every nomm and goal. -/
-theorem kd_run : ∀ (nm : Nomm) (goal : CGoal S), KD (run nm goal : CM Map (Next S)) := by
-  intro nm
-  induction nm with
-  | cons p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KD.bind' (by cases goal <;> kd) fun goal => ?_
-    cases goal
-    · exact KD.bind' (KD.emit' _) fun _ => KD.bind' (ihq _) fun _ => KD.bind' (kd_past _ _ _) fun _ =>
-        KD.bind' (ihp _) fun _ => kd_copy _ _
-    · exact KD.fail
-    · exact KD.bind' (kd_split _) fun _ => KD.bind' (kd_past _ _ _) fun _ => KD.bind' (ihq _) fun _ =>
-        KD.bind' (kd_past _ _ _) fun _ => KD.bind' (ihp _) fun _ => kd_copy _ _
-  | n0 ax =>
-    intro goal
-    unfold run
-    refine KD.ite' _ (kd_bomb _) (KD.bind' (kd_simpleNext _) fun _ => KD.ite' _ (KD.pure' _) ?_)
-    split <;> kd
-  | n1 k =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KD.ite' _ (KD.pure' _) (KD.ite' _ (KD.pure' _) (kd_bomb _))
-    · kd
-    · exact KD.bind' (kd_mede _ _ _) fun _ => KD.pure' _
-  | n3 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-    · exact KD.bind' kd_doneBlocks fun _ => KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-    · refine KD.ite' _ (ih _) (KD.bind' (kd_collapseLazyAtom _) fun a => ?_)
-      cases a
-      · exact KD.fail
-      · exact KD.bind' (kd_forl _ _) fun _ => KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-  | n4 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KD.bind' KD.re' fun _ => KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-    · exact KD.bind' KD.re' fun _ => KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-    · refine KD.bind' (kd_collapseLazyAtom _) fun a => KD.bind' (by cases a <;> kd) fun _ => ?_
-      exact KD.bind' KD.re' fun _ => KD.bind' (KD.emit' _) fun _ => ih _
-  | n5 p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KD.bind' KD.re' fun _ => KD.bind' KD.re' fun _ => KD.bind' ?_ fun _ =>
-      KD.bind' (ihq _) fun _ => KD.bind' (kd_past _ _ _) fun _ => KD.bind' (ihp _) fun _ => kd_copy _ _
-    cases goal
-    · kd
-    · exact KD.bind' kd_doneBlocks fun _ => KD.emit' _
-    · refine KD.bind' (kd_collapseLazyAtom _) fun a => ?_
-      cases a
-      · kd
-      · exact KD.bind' (kd_forl _ _) fun _ => KD.emit' _
-  | n7 p q ihp ihq =>
-    intro goal
-    unfold run
-    exact KD.bind' (ihq _) fun _ => ihp _
-  | n10 a v q ihv ihq =>
-    intro goal
-    unfold run
-    exact KD.bind' (kd_simpleNext _) fun _ => KD.bind' (kd_into _ _) fun _ => KD.bind' (kd_past _ _ _) fun _ =>
-      KD.bind' (ihv _) fun _ => KD.bind' (kd_past _ _ _) fun _ => KD.bind' (ihq _) fun _ => kd_copy _ _
-  | _ =>
-    intro goal
-    unfold run
-    exact KD.fail
-
 /-! ## `+fork-sure` and `+copy` -/
-
-theorem kd_forkNeedGo : ∀ (ned : Need), KD (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by simp only [forkNeedGo]; exact KD.pure' _
-  | Need.this _ => by simp only [forkNeedGo]; kd
-  | Need.pair p q => by
-    simp only [forkNeedGo]
-    refine KD.bind' (kd_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KD.bind' (kd_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KD.pure' _
-  | Need.both _ p q => by
-    simp only [forkNeedGo]
-    refine KD.bind' KD.re' fun _ => KD.bind' KD.re' fun _ => KD.bind' (kd_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KD.bind' (kd_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KD.pure' _
-
-theorem kd_forkNeed (ned : Need) (o o0 o1 : Nat) : KD (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  unfold forkNeed
-  refine KD.bind' (kd_forkNeedGo ned) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  kd
-
-theorem kd_forkSure (sur : Sure S) (o o0 o1 : Nat) : KD (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  refine KD.bind' (kd_forkNeed _ _ _ _) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  exact KD.pure' _
 
 mutual
 /-- **`+copy-lazy` keeps `drop`.** -/

@@ -154,12 +154,6 @@ inductive PickTree : Noun → Nomm → Prop
   | n0 {axe : Nat} : 1 ≤ axe → PickTree (slot axe) (Nomm.n0 axe)
   | seven {b c : Noun} {p q : Nomm} : CallTreeA true b p → PickTree c q → PickTree (n3 (A 7) b c) (Nomm.n7 p q)
 
-theorem PickTree.sixCount {f : Noun} {nm : Nomm} (h : PickTree f nm) : sixCount nm = 0 := by
-  induction h with
-  | ind hp hq => exact (CallTreeA.ind hp hq).sixCount
-  | n0 _ => rfl
-  | seven hp _ ihq => simp only [Comp.sixCount, hp.sixCount, ihq]
-
 /-- **Every test of `PickTree` under `%pick z o` meets `PickOK`**: for `[7
 p q]`, `q`'s `PickOK` (on the products of `p`) gives every premise of
 `LOKS.run` for `p` at `q`'s result (the jump of `q` is a fresh block or `z`

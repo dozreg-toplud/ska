@@ -1,6 +1,5 @@
-import lemmas.Ska.RawInvGenP
-import lemmas.Ska.RawInvKern
-import lemmas.Ska.RawInvCut
+import lemmas.Ska.RawInvClosed
+import lemmas.Ska.CompAboveRun
 
 /-!
 # Raw `+comp` output: `+sure-loop` and `+coerce-lazy` from a state with `SIP`

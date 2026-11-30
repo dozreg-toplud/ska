@@ -218,22 +218,5 @@ theorem eval_pole_spy (ctx cor : Noun) (hcor : slot? 3 ctx = some cor) (hc : Eva
 
 /-! ## On the pill's interpreter core, with its own `cor` -/
 
-theorem evalPoleIn_interp : EvalPoleIn interp :=
-  ⟨move.arm_at, read.arm_at, store.arm_at, moveIn_interp⟩
-
-/-- Every local op of `+eval-pole`, on the pill's interpreter core. -/
-theorem eval_pole_local_pill (lib : Lib) (hslam : SlamIsNock lib) (scry : Noun) (pole : Pole)
-    (hp : PlainLocal pole ∨ (∃ a v f, pole = Pole.hmp a v f) ∨ (∃ e p d, pole = Pole.spy e p d))
-    (regs : TreapMap mugF (Option Noun)) (trace : Trace) :
-    nock (C eval_pole.battery (C (C pole.toNoun
-        (C (C (HoonMap.toNoun (unitNoun id) regs) (listNoun Frame.toNoun trace)) scry)) interp))
-        eval_pole.battery
-      = (localPole lib scry pole regs trace).map (poleOut cor) := by
-  rcases hp with hp | ⟨a, v, f, rfl⟩ | ⟨e, p, d, rfl⟩
-  · exact eval_pole_local interp cor interp_cor evalPoleIn_interp lib scry pole hp regs trace
-  · exact eval_pole_hmp interp cor interp_cor evalPoleIn_interp layer2 read.layer2.arm_at
-      turn.arm_at homoIn_layer2 lib scry a v f regs trace
-  · exact eval_pole_spy interp cor interp_cor evalPoleIn_interp lib hslam scry e p d regs trace
-
 end Compiler
 end Formalization

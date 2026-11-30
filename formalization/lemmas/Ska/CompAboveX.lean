@@ -624,49 +624,12 @@ theorem runX_above {nm : Nomm} (hf : FragX (S := S) nm) {P : Nat → Prop} {goal
     AboveIn P g0.bo g1 :=
   (runX_keepsA hf hd hgi hg hm hc h).keeps.ab _ (aboveIn_start P g0)
 
-/-- **The first version of `runX_above`**, with the bound `m ≤ ·`. -/
-theorem runX_above_le {nm : Nomm} (hf : FragX (S := S) nm) {m : Nat} {goal : CGoal S} {region : List Nat}
-    {g0 g1 : Gen Map} {nex : NextL S} (hd : g0.drop = false) (hgi : GoalIn g0.re goal) (hg : GoalA (m ≤ ·) goal)
-    (hm : m ≤ g0.re) (hc : sixCount nm ≤ 255) (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) :
-    AboveIn (m ≤ ·) g0.bo g1 :=
-  runX_above hf hd hgi hg (ple_le hm) hc h
-
 /-- **Every nomm of `FragX` meets `AboveX`.** -/
 theorem aboveX_of_fragX {p : Nomm} (hf : FragX (S := S) p) : AboveX S Map p := by
   intro a th region g g' nex h ha ea _ _ d0 _ _ _ hcount o b l u hb
   have hj : ∀ (P : Nat → Prop), JmpIn P th := fun _ x hx => by rw [ea] at hx; exact absurd hx List.not_mem_nil
   exact runX_above hf (goal := CGoal.next (lazyReg a : Sure S) th) d0 ⟨nb_this ha, hj _⟩
     ⟨na_this (Nat.le_refl a), hj _⟩ (ple_le (Nat.le_of_lt ha)) hcount h o b l u hb
-
-/-- **The final pass meets the contract on `[7 [4 p] q]`** with `p` and `q`
-in `FragX`, at most 255 `%6`, when nothing is baked and the bell's cape has
-no `[| |]`: `finishLF_bellContract74U` with `AboveX p` from `FragX p`. -/
-theorem finishLF_bellContract74X {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {bl : Bell} {p q : Nomm} (hp : (Nomm.n7 (Nomm.n4 p) q).pure = true)
-    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol (Nomm.n7 (Nomm.n4 p) q))
-    (hfp : FragX (S := S) p) (hfq : FragX (S := S) q)
-    (hcount : sixCount (Nomm.n7 (Nomm.n4 p) q) ≤ 255)
-    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
-    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
-    (h : finishLF (S := S) (Nomm.n7 (Nomm.n4 p) q) ord cape bake = some c') (N : Needs) :
-    BellContract lib N bl false c' :=
-  finishLF_bellContract74U hok hp hA hfp (aboveX_of_fragX hfp) hfq hcount hbl hn hbake h N
-
-/-- **The final pass meets the contract on `[7 [3 p] q]`** with `p` and `q`
-in `FragX`, given `hq3`: `finishLF_bellContract73U` with `AboveX p` from
-`FragX p`. -/
-theorem finishLF_bellContract73X {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {bl : Bell} {p q : Nomm} (hp : (Nomm.n7 (Nomm.n3 p) q).pure = true)
-    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol (Nomm.n7 (Nomm.n3 p) q))
-    (hfp : FragX (S := S) p) (hfq : FragX (S := S) q)
-    (hq3 : ∀ {nx : NextL S} {g1 : Gen Map}, runL q (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = some (nx, g1) →
-      noneEquivalentL nx.laz = false)
-    (hcount : sixCount (Nomm.n7 (Nomm.n3 p) q) ≤ 255)
-    {cape : Cape} {data : Noun} (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
-    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
-    (h : finishLF (S := S) (Nomm.n7 (Nomm.n3 p) q) ord cape bake = some c') (N : Needs) :
-    BellContract lib N bl false c' :=
-  finishLF_bellContract73U hok hp hA hfp (aboveX_of_fragX hfp) hfq hq3 hcount hbl hn hbake h N
 
 /-- `[7 [4 [5 [0 2] [0 3]]] [0 1]]`, not covered before (`AboveX` of `%5`),
 meets every hypothesis of `finishLF_bellContract74X` on the formula. -/

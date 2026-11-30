@@ -435,10 +435,6 @@ theorem aliasReadsN {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [
 
 end
 
-open Comp Raw Pill Hoon in
-/-- **`GateTotalN`** (track D's `RawInvStX.lean`), with no hypothesis. -/
-theorem gateTotalN : GateTotalN := gateTotalN_of (aliasReadsN fun l hl => Ana.pickR_mem l hl)
-
 section
 open Comp Raw Pill Hoon
 variable {S : Type} [HoonSet S]
