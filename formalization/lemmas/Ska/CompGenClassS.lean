@@ -15,7 +15,7 @@ at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 `NextGCS`.
 
 `Frag0`: `[0 a]`, `[1 k]`, the cons, `[7 p q]` with `p` of `ConsFrag`,
-`[6 c a b]` with the test of `GenFrag` (`%6`-free), `[4 p]`.  It is NOT in `FragX`:
+`[6 c a b]` with the test of `GenFrag` (`%6`-free), `[4 p]`, `[3 p]`.  It is NOT in `FragX`:
 `[[7 [1 0] [6 [1 0] [1 1] [1 2]]] [1 0]]` is in `Frag0`, and `FragX` has a
 `%6` under the `q` of a `%7` only when `p` is `[0 axe]` (`FragX.sevenFrom`).
 The closures of the cons, `%7` and `%6` are exact `Prop`s here
@@ -76,6 +76,7 @@ inductive Frag0 : Noun → Nomm → Prop
   | n6 {fc fa fb : Noun} {c a b : Nomm} : GenFrag fc c → Frag0 fa a → Frag0 fb b →
       Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
   | n4 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 4) f) (Nomm.n4 p)
+  | n3 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 3) f) (Nomm.n3 p)
 
 theorem Frag0.to6 {f : Noun} {nm : Nomm} (h : Frag0 f nm) : GenFrag6 f nm := by
   induction h with
@@ -85,6 +86,7 @@ theorem Frag0.to6 {f : Noun} {nm : Nomm} (h : Frag0 f nm) : GenFrag6 f nm := by
   | n7 hp _ ihq => exact GenFrag6.n7 hp.toGen.to6 ihq
   | n6 hc _ _ iha ihb => exact GenFrag6.n6 hc iha ihb
   | n4 _ ih => exact GenFrag6.n4 ih
+  | n3 _ ih => exact GenFrag6.n3 ih
 
 theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
   induction h with
@@ -119,12 +121,18 @@ def Closed0N4 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
   ∀ {f : Noun} {p : Nomm}, Frag0 f p → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P f p) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C (A 4) f) (Nomm.n4 p)
 
+/-- **`[3 p]` under `%next` at an entry-free goal**, the operand in the
+class (`closed0_n3`, `CompGenFour0.lean`). -/
+def Closed0N3 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
+  ∀ {f : Noun} {p : Nomm}, Frag0 f p → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P f p) →
+    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C (A 3) f) (Nomm.n3 p)
+
 end Ifaces
 
 /-- **The one induction at entry-free goals, from the closures.** -/
 theorem nextGC0_all_of {lib : Lib} {N : Needs} {env : CallEnv}
     (hc : Closed0Cons S Map lib N env) (h7 : Closed0N7 S Map lib N env) (h6 : Closed0N6 S Map lib N env)
-    (h4 : Closed0N4 S Map lib N env) {f : Noun} {nm : Nomm} (hf : Frag0 f nm) :
+    (h4 : Closed0N4 S Map lib N env) (h3 : Closed0N3 S Map lib N env) {f : Noun} {nm : Nomm} (hf : Frag0 f nm) :
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P f nm := by
   induction hf with
   | n0 ha => exact fun P => NextGCS.to0 (closedS_n0 lib N env ha P) (tagCA_callTreeA env (CallTreeA.n0 _))
@@ -133,6 +141,7 @@ theorem nextGC0_all_of {lib : Lib} {N : Needs} {env : CallEnv}
   | n7 hp hq ihq => exact h7 hp hq (nextGCS_consFrag lib N env hp) ihq
   | n6 hc' ha hb iha ihb => exact h6 hc' ha hb iha ihb
   | n4 hp ihp => exact h4 hp ihp
+  | n3 hp ihp => exact h3 hp ihp
 
 /-- **A cons or `[0 a]` under `%done`** from `NextGC0` at `[don re]`. -/
 theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
