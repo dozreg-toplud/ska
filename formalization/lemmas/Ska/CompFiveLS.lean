@@ -580,7 +580,7 @@ theorem pairRun_ok (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
     (fun e he => by simp [ofSure] at he) (fun e he => by simp [ofSure] at he) (by simp [ofSure]) (by simp [ofSure])
     (Ext.refl g3) (GrowU.refl g3) rfl rfl
     (Or.inl ⟨rfl, rfl, Or.inl (fun x => fitsS_lazyReg _ x)⟩) fq'.2.2.2
-    Rq' Rp fq'.1 fp fq'.2.1 cpE fq'.2.2.1 (Sp.clean (L := ofSure (lazyReg a)) trivial k6) hcp hM u3 d3
+    Rq' Rp fq'.1 fp fq'.2.1 cpE fq'.2.2.1 (Sp.clean (L := ofSure (lazyReg a)) trivial k6) hcp hM u3 cl3 d3
     (fun cf _ k h0 h1' => absurd h1' (by omega))
     (fun _ _ _ x y r hn hr => absurd hn (nfit x y)) (fun _ _ x y hn => absurd hn (nfit x y))
     (fun c hc σ Inv ν O n gul hS hF st' regs t tm x y n' r _ hI htr fx fy hx hy hr => by

@@ -72,12 +72,13 @@ G = rep(G, "  exact binaryN_ok (pureEval_n5 p q) hg E2 (G2.toU hu) c2\n",
         "      (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) d0 gak\n"
         "      (condBelow_none hcb (show g0.re ≤ g0.re by omega)) (condBelow_none hcb (show g0.re ≤ g0.re + 1 by omega))\n"
         "      (fun r hr => condBelow_none hcb (Nat.le_trans (show g0.re ≤ g0.re + 1 + 1 by omega) hr)) h2).ab _\n"
-        "      (aboveIn_start _ _)\n"
+        "      (aboveIn_start _ hcl0)\n"
         "  have BS : BelowIn g0.bo g2 :=\n"
         "    (keeps_n5Pre (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) d0 (gin.mono (show g0.re ≤ g0.re + 1 + 1 by omega))\n"
         "      (show g0.re < g0.re + 1 + 1 by omega) (show g0.re + 1 < g0.re + 1 + 1 by omega) h2).bel _\n"
-        "      (belowIn_start { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 })\n"
+        "      (belowIn_start (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) hcl0)\n"
         "  exact binaryGV_ok (pureEval_n5 p q) hg E2 (G2.toU hu) c2 hcb\n")
+G = rep(G, " hc hu d0 (Nat.le_of_eq (sixCount_n5 p q).symm)\n", " hc hu hcl0 d0 (Nat.le_of_eq (sixCount_n5 p q).symm)\n")
 G = rep(G, "    (fun x y hn => absurd (hn.elim (fun a => a (fitsS_lazyReg _ x)) (fun a => a (fitsS_lazyReg _ y))) id)\n",
         "    (fun x y hn => absurd (hn.elim (fun a => a (fitsS_lazyReg _ x)) (fun a => a (fitsS_lazyReg _ y))) id)\n"
         "    (fun cf hcf k h0 h1 => by\n"
@@ -88,7 +89,7 @@ G = rep(G, "    (fun x y hn => absurd (hn.elim (fun a => a (fitsS_lazyReg _ x)) 
         "      | none => rfl\n"
         "      | some b =>\n"
         "        simp only [Option.map_some]\n"
-        "        rw [unproxyBlob, renBlob_congr u0 (BS k b h0 h1 hgb), renBlob_congr u1 (AS k b h0 h1 hgb),\n"
+        "        rw [unproxyBlob, renBlob_congr u0 (BS k b h0 hgb), renBlob_congr u1 (AS k b h0 hgb),\n"
         "          renBlob_id])\n")
 
 # the tag clause: the opening, `Tq`, `Tp` and the chain

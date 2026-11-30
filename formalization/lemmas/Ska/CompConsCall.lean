@@ -316,7 +316,7 @@ theorem consNC_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} {
     (hqt : ∀ s, FitsS nexq.laz.sure s)
     (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
     (hc : copyL nexp nexq.laz g2 = some (nex, g3))
-    (hu : UpBelow g0) (d0 : g0.drop = false)
+    (hu : UpBelow g0) (hcl0 : Clear g0) (d0 : g0.drop = false)
     (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → ¬ FitsS sur (C x y))
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
@@ -379,6 +379,7 @@ theorem consNC_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} {
   have d2 : g2.drop = false := hp.ext.2.2.1.trans (hq.ext.2.2.1.trans (hpre.2.2.1.trans d0))
   have Dc := copy_down (goal := CGoal.next sur th) hcp hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
   have u2 : UpBelow g2 := (hgr.trans (hq.grow.trans hp.grow)).up hu
+  have cl2 : Clear g2 := hcl0.growU (hgr.trans (hq.grow.trans hp.grow))
   have Eq3 : Ext g1 g3 := hp.ext.trans EC
   have E'3 : Ext g' g3 := hq.ext.trans Eq3
   have bo01 := hpre.2.1
@@ -392,10 +393,10 @@ theorem consNC_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} {
   have thp : nexp.th.args = [] := nextArgs_nil hp.ent thq
   have AC : AboveIn (fun r => HoonMap.get g2.cond r = Option.none) g2.bo g3 :=
     (keepsA_copy (P := fun r => HoonMap.get g2.cond r = Option.none) (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨hp.ncond, jmpIn_nil thp⟩ nkq (fun r hr => condBelow_none cb2 hr) hcp).1.ab _
-      (aboveIn_start _ g2)
+      (aboveIn_start _ cl2)
   have BC : BelowIn g2.bo g3 :=
     (keeps_copy (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨fun r hr => lowP r hr, jmpIn_nil thp⟩ (fun r hr => by have := lowQ r hr; omega) hcp).1.bel _
-      (belowIn_start g2)
+      (belowIn_start cl2)
   have fixC : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k) →
       ∀ k, g2.bo ≤ k → k < g3.bo → (HoonMap.get g3.blocks k).map (unproxyBlob cf) = HoonMap.get g3.blocks k := by
     intro cf hcf k h0 h1
@@ -727,7 +728,7 @@ theorem consCH_runN (lib : Lib) {b c d : Nomm} (ub : UOK (S := S) (Map := Map) l
       (nextArgs_nil Rq.ent rfl) ⟨Dh, fun y hy => Nat.lt_of_lt_of_le (lt2' _ Mh y hy) Rq.ext.1⟩
       (by have := Rq.lo; have := Rq.hi; omega) d3 u3 (cl2.growU Rq.grow) (Rq.cfr.below cb2) hkp h4
     exact consNC_ok hfh Mq hok E2 G2U c2 hcb Mh Mt Dht (TailNV.ofRun Rq E2.1) Rp
-      (fun s => fitsS_trivial en es s) (by rw [en]; trivial) (indirect_clean ub uc h4) hcp hu d0 hnot hfix hblk
+      (fun s => fitsS_trivial en es s) (by rw [en]; trivial) (indirect_clean ub uc h4) hcp hu hcl0 d0 hnot hfix hblk
   · -- the tail's need parked behind the block of `+past`
     subst nex2' g3'
     have T := tailNV_past Rq E2.1 (lt2' _ Mt) d3 u3 region
@@ -745,7 +746,7 @@ theorem consCH_runN (lib : Lib) {b c d : Nomm} (ub : UOK (S := S) (Map := Map) l
         simp [Gen.emitted]; omega)
       (fun y hy => by rw [tagged_cond]; exact hkp y hy) h4
     exact consNC_ok hfh Mq hok E2 G2U c2 hcb Mh Mt Dht T Rp (fun s => fitsS_bunt s) trivial
-      (indirect_clean ub uc h4) hcp hu d0 hnot hfix hblk
+      (indirect_clean ub uc h4) hcp hu hcl0 d0 hnot hfix hblk
 
 end Comp
 end SkaModel

@@ -218,7 +218,7 @@ theorem binaryGV_ok {lib : Lib} {nm p q : Nomm} {goal : CGoal S} {g0 g' g1 g2 g3
     (hp : RunOKNV (Map := Map) lib p lp nexq.th g1 g2 nexp)
     (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
     (hc : copyL nexp nexq.laz g2 = some (nex, g3))
-    (hu : UpBelow g0) (d0 : g0.drop = false) (hsz : sixCount p + sixCount q ≤ sixCount nm)
+    (hu : UpBelow g0) (hcl0 : Clear g0) (d0 : g0.drop = false) (hsz : sixCount p + sixCount q ≤ sixCount nm)
     (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → f x y = none ∨ ∃ v, f x y = some v ∧ GNot goal v)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
@@ -283,6 +283,7 @@ theorem binaryGV_ok {lib : Lib} {nm p q : Nomm} {goal : CGoal S} {g0 g' g1 g2 g3
   have d2 : g2.drop = false := hp.ext.2.2.1.trans (hq.ext.2.2.1.trans (hpre.2.2.1.trans d0))
   have Dc := copy_down (goal := goal) hcp hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
   have u2 : UpBelow g2 := (hgr.trans (hq.grow.trans hp.grow)).up hu
+  have cl2 : Clear g2 := hcl0.growU (hgr.trans (hq.grow.trans hp.grow))
   have Eq3 : Ext g1 g3 := hp.ext.trans EC
   have E'3 : Ext g' g3 := hq.ext.trans Eq3
   have bo01 := hpre.2.1
@@ -296,10 +297,10 @@ theorem binaryGV_ok {lib : Lib} {nm p q : Nomm} {goal : CGoal S} {g0 g' g1 g2 g3
   have thp : nexp.th.args = [] := nextArgs_nil hp.ent thq
   have AC : AboveIn (fun r => HoonMap.get g2.cond r = Option.none) g2.bo g3 :=
     (keepsA_copy (P := fun r => HoonMap.get g2.cond r = Option.none) (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨hp.ncond, jmpIn_nil thp⟩ nkq (fun r hr => condBelow_none cb2 hr) hcp).1.ab _
-      (aboveIn_start _ g2)
+      (aboveIn_start _ cl2)
   have BC : BelowIn g2.bo g3 :=
     (keeps_copy (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨fun r hr => lowP r hr, jmpIn_nil thp⟩ (fun r hr => by have := lowQ r hr; omega) hcp).1.bel _
-      (belowIn_start g2)
+      (belowIn_start cl2)
   have fixC : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k) →
       ∀ k, g2.bo ≤ k → k < g3.bo → (HoonMap.get g3.blocks k).map (unproxyBlob cf) = HoonMap.get g3.blocks k := by
     intro cf hcf k h0 h1
@@ -550,7 +551,7 @@ theorem runOKV_consP (lib : Lib) {p q : Nomm} (hp : OKNV (S := S) (Map := Map) l
   refine RunOKGV.toV (goal := CGoal.pick z o) trivial (binaryGV_ok (goal := CGoal.pick z o) (pureEval_cons p q)
     trivial (ext_emit _ _) GU rfl hcb
     (fun r hr => by exact hr.elim) (fun r hr => by exact hr.elim) (fun r hr => by exact hr.elim) Rq Rp
-    (cq (sur := Sure.bunt) trivial h3) (cp (sur := Sure.bunt) trivial h4) h hu d0 (by simp only [sixCount]; omega)
+    (cq (sur := Sure.bunt) trivial h3) (cp (sur := Sure.bunt) trivial h4) h hu hcl0 d0 (by simp only [sixCount]; omega)
     (fun x y hn => absurd (hn.elim (fun a => a (fitsS_bunt x)) (fun a => a (fitsS_bunt y))) id) ?_ ?_)
   · intro cf _ k h0 h1
     simp only [emitted_bo] at h1

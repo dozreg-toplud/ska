@@ -167,7 +167,7 @@ theorem consNT_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {p : Nomm} {sur
     (hp : RunOKL (Map := Map) lib p Lh nexq.th D W g1 g2 nexp)
     (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
     (hc : copyL nexp nexq.laz g2 = some (nex, g3))
-    (hu : UpBelow g0) (d0 : g0.drop = false)
+    (hu : UpBelow g0) (hcl0 : Clear g0) (d0 : g0.drop = false)
     (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → ¬ FitsS sur (C x y))
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
@@ -252,6 +252,7 @@ theorem consNT_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {p : Nomm} {sur
   have Dc := copy_down (goal := CGoal.next sur th) hcp hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
   have G2 : GrowU g0 g2 := hgr.trans (hgbU.trans (hq.grow.trans hp.grow))
   have u2 : UpBelow g2 := G2.up hu
+  have cl2 : Clear g2 := hcl0.growU G2
   have hp3 : Ext g2 g3 := EC
   have CF2 : CondFresh g0 g2 :=
     ((condFresh_of_eq hpre.1 hcnd).trans (condFresh_of_eq hgb.1 hgbc)).trans (hq.cfr.trans hp.cfr)
@@ -262,10 +263,10 @@ theorem consNT_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {p : Nomm} {sur
   have thp : nexp.th.args = [] := nextArgs_nil hp.ent thq
   have AC : AboveIn (fun r => HoonMap.get g2.cond r = Option.none) g2.bo g3 :=
     (keepsA_copy (P := fun r => HoonMap.get g2.cond r = Option.none) (first := ⟨nexp.laz.sure, nexp.th⟩) d2
-      ⟨hp.ncond, jmpIn_nil thp⟩ nkq (fun r hr => condBelow_none cb2 hr) hcp).1.ab _ (aboveIn_start _ g2)
+      ⟨hp.ncond, jmpIn_nil thp⟩ nkq (fun r hr => condBelow_none cb2 hr) hcp).1.ab _ (aboveIn_start _ cl2)
   have BC : BelowIn g2.bo g3 :=
     (keeps_copy (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨fun r hr => (mp r hr).2, jmpIn_nil thp⟩
-      (fun r hr => by have := lowQ r hr; omega) hcp).1.bel _ (belowIn_start g2)
+      (fun r hr => by have := lowQ r hr; omega) hcp).1.bel _ (belowIn_start cl2)
   have fixC : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k) →
       ∀ k, g2.bo ≤ k → k < g3.bo → (HoonMap.get g3.blocks k).map (unproxyBlob cf) = HoonMap.get g3.blocks k := by
     intro cf hcf k h0 h1
@@ -886,7 +887,7 @@ theorem consT_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop} 
     have cp := up.clean (goal := CGoal.next hed nex2.th) CS.1 h4
     refine ⟨consNT_ok (Lh := ofSure hed) hfh Mp hok E2 G2U c2 hcb Mh Mt Dht (Ext.refl g2) (GrowU.refl g2) rfl rfl
       en (fun v => fitsS_trivial en es v) (Or.inl ⟨rfl, entries_ofSure hed, fun x => fitsS_trivial en es x, en⟩)
-      Rq (Rp.toL (fun _ => A 0)) cq cp hcp hu d0 hnot hfix hblk, ?_⟩
+      Rq (Rp.toL (fun _ => A 0)) cq cp hcp hu hcl0 d0 hnot hfix hblk, ?_⟩
     rw [copyL_th hcp]
     have := Rp.ext.2.1; have := Rq.ext.2.1; have := E2.2.1
     simp only [jmp0]; omega
@@ -938,7 +939,7 @@ theorem consT_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop} 
       Eb Gb (by rw [tagged_cond]; rfl)
       (by simp [Gen.emitted]) rfl (fun v => fitsS_bunt v)
       (Or.inr ⟨rfl, entries_bond1 g2.bo hed, by simp [Gen.emitted], by rw [hbk, if_pos rfl]⟩)
-      Rq RL cq cp hcp hu d0 hnot hfix hblk, ?_⟩
+      Rq RL cq cp hcp hu hcl0 d0 hnot hfix hblk, ?_⟩
     rw [copyL_th hcp]
     have := RL.bo; have := E2.2.1
     simp only [jmp0]; omega

@@ -279,7 +279,7 @@ theorem consLC_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop}
       (T.cfr.below cb2) (fun y hy => by rw [T.cfr.get_lt (lt2' _ Mh y hy)]; exact nk2 _ Mh y hy) h4
     have cp := Up.clean (goal := CGoal.next hed nex2'.th) trivial CS.1 h4
     exact pairLC_ok Mf Mb hok E2 G2U c2 hcb Mh Mt Dht (Ext.refl g2) (GrowU.refl g2) rfl rfl
-      (Or.inl ⟨rfl, rfl, hfl⟩) hhd T (RunOKGC.toLC Rp) cq' cp hcp hu d0 hfix hnotF hnotB hA hAB
+      (Or.inl ⟨rfl, rfl, hfl⟩) hhd T (RunOKGC.toLC Rp) cq' cp hcp hu hcl0 d0 hfix hnotF hnotB hA hAB
   · -- the head's need parked in a bond behind the tail
     subst x1; subst g2'
     have hbk : ∀ k, HoonMap.get ((g2.emitted ⟨[], [], Termin.hop (jmp0 g0.bo)⟩).tagged g2.bo region).blocks k =
@@ -327,7 +327,7 @@ theorem consLC_runN (lib : Lib) {p d : Nomm} {env : CallEnv} {P : Noun → Prop}
     have cp := (Bp hd).clean h4
     exact pairLC_ok (Lh := mk (Sure.bunt : Sure S) [] [(g2.bo, ofSure hed)]) Mf Mb hok E2 G2U c2 hcb Mh Mt Dht
       Eb Gb (by rw [tagged_cond]; rfl) (by simp [Gen.emitted])
-      (Or.inr ⟨rfl, rfl, by simp [Gen.emitted], by rw [hbk, if_pos rfl]⟩) hhd T RL cq' cp hcp hu d0 hfix
+      (Or.inr ⟨rfl, rfl, by simp [Gen.emitted], by rw [hbk, if_pos rfl]⟩) hhd T RL cq' cp hcp hu hcl0 d0 hfix
       hnotF hnotB hA hAB
 
 /-- **The sure need of the cons's run under `%next` is clean** (`+copy` of

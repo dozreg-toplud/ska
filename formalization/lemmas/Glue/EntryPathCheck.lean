@@ -225,13 +225,13 @@ the old `CelGuard` holds on every reachable block. -/
 /-! ## The optimizer's witness: a `%tal` moved away from its `%cel`
 
 `[2 [6 [0 2] [0 3] [0 1]] [0 1]]` (no direct call): optimized, block 0 is
-`[cel 0, hed 0 10] brn 10 7 8` and block 7 `[tal 0 13] hop 6`. -/
+`[cel 0, hed 0 10] brn 10 14 16` and block 14 `[tal 0 13] hop 12`. -/
 def witO : Nomm := Raw.ic (Nomm.n6 (Nomm.n0 2) (Nomm.n0 3) (Nomm.n0 1)) (Nomm.n0 1)
 
 #guard match (finishLUC (S := LS) (Map := FM) envR witO).bind optF with
   | some c => noPoisonBl c.blocks && !celGuardPB c.blocks && !celGuardRB c.blocks && celAnnB c.blocks &&
-      c.blocks.f 7 == some ⟨[], [Pole.tal 0 13], Termin.hop ⟨[some 13], 6⟩⟩ &&
-      c.blocks.f 0 == some ⟨[], [Pole.cel 0, Pole.hed 0 10], Termin.brn 10 (jmp0 7) (jmp0 8)⟩
+      c.blocks.f 14 == some ⟨[], [Pole.tal 0 13], Termin.hop ⟨[some 13], 12⟩⟩ &&
+      c.blocks.f 0 == some ⟨[], [Pole.cel 0, Pole.hed 0 10], Termin.brn 10 (jmp0 14) (jmp0 16)⟩
   | Option.none => false
 /- Its raw code meets the old guard. -/
 #guard match finishLUC (S := LS) (Map := FM) envR witO with

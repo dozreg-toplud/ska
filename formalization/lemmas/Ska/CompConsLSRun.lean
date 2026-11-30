@@ -383,7 +383,7 @@ theorem lokS_consP_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
     hok E2 G2U c2 hcb Mh Mt Dht PBP PBo fH fT SPL hhl htl hhn htn (Ext.refl g'') (GrowU.refl g'') rfl rfl
     (Or.inl ⟨rfl, rfl, Or.inr (totalC_of_minkEq Mq)⟩) (Or.inr (totalC_of_minkEq Mp))
     Rq Rp fq fp cqE cpE (Sq.clean (L := mk sT [] (bt.filter fun e => !(lazyEmpty e.2))) CS.2 h3)
-    (Sp.clean (L := mk sH [] (bh.filter fun e => !(lazyEmpty e.2))) CS.1 h4) hc hM hu d0 hfix
+    (Sp.clean (L := mk sH [] (bh.filter fun e => !(lazyEmpty e.2))) CS.1 h4) hc hM hu hcl0 d0 hfix
     (fun _ _ _ x y r hn hr => Or.inr ⟨C x y, hr, hnot x y hn⟩)
     (fun _ _ x y hn => ⟨_, rfl, Or.inr ⟨C x y, rfl, hnot x y hn⟩⟩)
     (fun c hc σ Inv ν O n gul hS hF st' regs t tm x y n' r _ hI htr fx fy hx hy hr => by

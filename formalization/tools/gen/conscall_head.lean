@@ -23,7 +23,7 @@ theorem consNC_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} {
     (hqt : ∀ s, FitsS nexq.laz.sure s)
     (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
     (hc : copyL nexp nexq.laz g2 = some (nex, g3))
-    (hu : UpBelow g0) (d0 : g0.drop = false)
+    (hu : UpBelow g0) (hcl0 : Clear g0) (d0 : g0.drop = false)
     (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → ¬ FitsS sur (C x y))
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)

@@ -73,16 +73,16 @@ theorem runOKGV_n5 (lib : Lib) {p q : Nomm} (hp : OKNV (S := S) (Map := Map) lib
       (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) d0 gak
       (condBelow_none hcb (show g0.re ≤ g0.re by omega)) (condBelow_none hcb (show g0.re ≤ g0.re + 1 by omega))
       (fun r hr => condBelow_none hcb (Nat.le_trans (show g0.re ≤ g0.re + 1 + 1 by omega) hr)) h2).ab _
-      (aboveIn_start _ _)
+      (aboveIn_start _ hcl0)
   have BS : BelowIn g0.bo g2 :=
     (keeps_n5Pre (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) d0 (gin.mono (show g0.re ≤ g0.re + 1 + 1 by omega))
       (show g0.re < g0.re + 1 + 1 by omega) (show g0.re + 1 < g0.re + 1 + 1 by omega) h2).bel _
-      (belowIn_start { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 })
+      (belowIn_start (g := { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 }) hcl0)
   exact binaryGV_ok (pureEval_n5 p q) hg E2 (G2.toU hu) c2 hcb
     (fun r hr => by simp only [lazyReg, NMem] at hr; exact Or.inr ⟨by omega, by omega⟩)
     (fun r hr => by simp only [lazyReg, NMem] at hr; exact Or.inr ⟨by omega, by omega⟩)
     (fun r h1 h2 => by simp only [lazyReg, NMem] at h1 h2; omega) Rq Rp
-    (cq (sur := lazyReg _) trivial h3) (cp (sur := lazyReg _) trivial h4) hc hu d0 (Nat.le_of_eq (sixCount_n5 p q).symm)
+    (cq (sur := lazyReg _) trivial h3) (cp (sur := lazyReg _) trivial h4) hc hu hcl0 d0 (Nat.le_of_eq (sixCount_n5 p q).symm)
     (fun x y hn => absurd (hn.elim (fun a => a (fitsS_lazyReg _ x)) (fun a => a (fitsS_lazyReg _ y))) id)
     (fun cf hcf k h0 h1 => by
       have u0 : ∀ x, x < g2.re → unproxy cf x = unproxy g0.cond x := unproxy_agree (fun k hk => hcf k hk)
@@ -92,7 +92,7 @@ theorem runOKGV_n5 (lib : Lib) {p q : Nomm} (hp : OKNV (S := S) (Map := Map) lib
       | none => rfl
       | some b =>
         simp only [Option.map_some]
-        rw [unproxyBlob, renBlob_congr u0 (BS k b h0 h1 hgb), renBlob_congr u1 (AS k b h0 h1 hgb),
+        rw [unproxyBlob, renBlob_congr u0 (BS k b h0 hgb), renBlob_congr u1 (AS k b h0 hgb),
           renBlob_id])
     (fun c hc σ O st regs t gul x y _ _ hx hy => B c hc d0 σ O st regs t gul x y hx hy)
 

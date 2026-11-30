@@ -91,7 +91,7 @@ B = rep(B, "  refine (binaryN_ok (pureEval_n10 (by omega) v q) hok E2 (ID.1.toU 
            "    Rv Rq (cv CI.1 h3) (cq CI.2 h4) hcp hu d0 (by simp only [sixCount]; omega)\n"
            "    (fun x y hn => ?_) (fun c hc σ O st regs t gul x y fx fy hx hy => ?_)).toN\n",
         "  refine binaryNV_ok (pureEval_n10 (by omega) v q) hok E2 (ID.1.toU hu) c2 hcb Mr Md (fun r hr hd => Ddr r hd hr)\n"
-        "    Rv Rq (cv CI.1 h3) (cq CI.2 h4) hcp hu d0 (by simp only [sixCount]; omega)\n"
+        "    Rv Rq (cv CI.1 h3) (cq CI.2 h4) hcp hu hcl0 d0 (by simp only [sixCount]; omega)\n"
         "    (fun x y hn => ?_)\n"
         "    (fix_of_keeps (gs := g0) rfl\n"
         "      (keepsA_into (P := " + P0 + ") (nex := ⟨sur, th⟩) d0 ⟨hkg, jmpIn_nil hth⟩\n"

@@ -89,7 +89,7 @@ theorem n10NV_body (lib : Lib) {a : Nat} {v q : Nomm} (hv : OKNV (S := S) (Map :
     (by have := Rv.lo; have := Rv.hi; omega) (Rv.ext.2.2.1.trans d2) (Rv.grow.up u2) (cl2.growU Rv.grow)
     (Rv.cfr.below cb2) (fun y hy => by rw [Rv.cfr.get_lt (lt2 _ Mr y hy)]; exact nk2 _ Mr y hy) h4
   refine binaryNV_ok (pureEval_n10 (by omega) v q) hok E2 (ID.1.toU hu) c2 hcb Mr Md (fun r hr hd => Ddr r hd hr)
-    Rv Rq (cv CI.1 h3) (cq CI.2 h4) hcp hu d0 (by simp only [sixCount]; omega)
+    Rv Rq (cv CI.1 h3) (cq CI.2 h4) hcp hu hcl0 d0 (by simp only [sixCount]; omega)
     (fun x y hn => ?_)
     (fix_of_keeps (gs := g0) rfl
       (keepsA_into (P := (fun r => HoonMap.get g0.cond r = Option.none)) (nex := ⟨sur, th⟩) d0 ⟨hkg, jmpIn_nil hth⟩

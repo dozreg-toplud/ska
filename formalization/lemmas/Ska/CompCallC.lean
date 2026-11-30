@@ -288,7 +288,7 @@ theorem indirectC_runS (lib : Lib) {p q : Nomm} {env : CallEnv} {P : Noun → Pr
     (fun r hr => by simp only [lazyReg, NMem] at hr; subst hr; exact Or.inr ⟨by omega, by omega⟩)
     (fun r h1' h2' => by simp only [lazyReg, NMem] at h1' h2'; omega)
     (Ext.refl g3) (GrowU.refl g3) rfl rfl
-    (Or.inl ⟨rfl, rfl, Or.inl (fun x => fitsS_lazyReg _ x)⟩) hhd T (RunOKGC.toLC Rp) cq' cp h7 hu d0 hfix
+    (Or.inl ⟨rfl, rfl, Or.inl (fun x => fitsS_lazyReg _ x)⟩) hhd T (RunOKGC.toLC Rp) cq' cp h7 hu hcl0 d0 hfix
     (fun _ _ _ x y _ hn _ => absurd hn (nfit x y)) (fun _ _ x y hn => absurd hn (nfit x y))
     (fun c agc σ Inv ν O n gul hS hF st regs t tm x y n' r hn' hI htr _ _ hx hy hfin =>
       nokStep_fwd hS hF (hbN c agc) hKp (Hout c agc σ Inv ν O gul) hI htr hx hy hn' hfin)

@@ -146,7 +146,7 @@ theorem sip_gen0X : SIP (Xup (Map := Map)) (upRk (gen0 : Comp.Gen Map).blocks) (
   have e : ∀ k, HoonMap.get (gen0 : Comp.Gen Map).blocks k = Option.none := fun k => by
     simp [gen0, HoonMap.get_empty]
   have r : ∀ k, upRk (gen0 : Comp.Gen Map).blocks k = 3 * k := fun k => by unfold upRk; rw [e k]
-  have b1 : (gen0 : Comp.Gen Map).bo = 1 := by simp [gen0]
+  have b1 : (gen0 : Comp.Gen Map).bo = 2 := by simp [gen0]
   refine ⟨rfl, by omega, fun k b hb => ?_, fun k b hb => ?_, fun k b hb => ?_, fun k k' b b' r' hb => ?_,
     fun k b hb => ?_, fun k b hb => ?_, Nat.le_refl _, fun k _ => r k, fun x hx => ?_,
     ⟨fun z bz y b j r' x hz => ?_, fun k b hb => ?_, fun y b j r' hy => ?_⟩⟩

@@ -91,7 +91,7 @@ theorem pairLS_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fh ft : Noun} {
     -- the copy
     (hc : copy ⟨nexp.laz.sure, nexp.th⟩ nexq.laz.sure g2 = some (n, g3'))
     (hM : MergeBs (index (Map := Map) (fun e : Nat × Lazy S => e.1) nexq.laz.bond) nexp.laz.bond r g3' g3)
-    (hu : UpBelow g0) (d0 : g0.drop = false)
+    (hu : UpBelow g0) (hcl0 : Clear g0) (d0 : g0.drop = false)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
     (hnotF : ∀ gul n' tm x y r, (¬ FitsS hed.sure x ∨ ¬ FitsS tel.sure y) → Fin gul n' tm x y r →
@@ -228,6 +228,7 @@ theorem pairLS_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fh ft : Noun} {
   have Dc := copy_down (goal := CGoal.next L.sure th) hc hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
   have G2 : GrowU g0 g2 := hgr.trans (hB.growU.trans (hgbU.trans (hq.grow.trans hp.grow)))
   have u2 : UpBelow g2 := G2.up hu
+  have cl2 : Clear g2 := hcl0.growU G2
   have CF2 : CondFresh g0 g2 :=
     ((condFresh_of_eq hpre.1 hcnd).trans (hB.condFresh.trans (condFresh_of_eq (by omega) hgbc))).trans
       (hq.cfr.trans hp.cfr)
@@ -528,11 +529,11 @@ theorem pairLS_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fh ft : Noun} {
       ⟨hp.ncond, jmpIn_nil (nextArgs_nil hp.ent (nextArgs_nil hq.ent (by
         rcases hjt with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rfl)))⟩
       (fun r h => by show HoonMap.get g2.cond r = Option.none; rw [hp.cfr.get_lt (lowQ r h)]; exact hq.ncond r h)
-      (fun r hr => condBelow_none cb2 hr) hc).1.ab _ (aboveIn_start _ g2)
+      (fun r hr => condBelow_none cb2 hr) hc).1.ab _ (aboveIn_start _ cl2)
   have BC : BelowIn g2.bo g3' :=
     (keeps_copy (first := ⟨nexp.laz.sure, nexp.th⟩) d2 ⟨fun r hr => lowP r hr, jmpIn_nil (nextArgs_nil hp.ent
       (nextArgs_nil hq.ent (by rcases hjt with ⟨rfl, _⟩ | ⟨rfl, _⟩ <;> rfl)))⟩
-      (fun r hr => by have := lowQ r hr; omega) hc).1.bel _ (belowIn_start g2)
+      (fun r hr => by have := lowQ r hr; omega) hc).1.bel _ (belowIn_start cl2)
   have fixC : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k) →
       ∀ k, g2.bo ≤ k → k < g3.bo → (HoonMap.get g3.blocks k).map (unproxyBlob cf) = HoonMap.get g3.blocks k := by
     intro cf hcf k h0 h1

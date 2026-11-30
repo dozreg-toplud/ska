@@ -2166,4 +2166,3 @@ foo
 [%run %c05 [[1 2] 3] mink=[2 0] ir=[2 0] mink-g=[2 0] ir-g=[2 0]]
 [%run %c05 [0 1] mink=[2 0] ir=[2 0] mink-g=[2 0] ir-g=[2 0]]
 [%run %c05 [[0 1] 0] mink=[2 0] ir=[2 0] mink-g=[2 0] ir-g=[2 0]]
-done 0

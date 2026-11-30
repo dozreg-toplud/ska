@@ -71,7 +71,7 @@ theorem indirect_mid (lib : Lib) {p q : Nomm} (up : UOK (S := S) (Map := Map) li
     (fun r hr => Or.inl (Or.inl hr)) (fun r hr => Or.inl (Or.inr hr))
     (fun r h1 h2 => hab (by simp only [lazyReg, NMem] at h1 h2; rw [← h1, ← h2]))
     Rq Rp (CleanA.toN uq.clean (show Clean (lazyReg (S := S) b).ned from trivial) hq)
-    (CleanA.toN up.clean (show Clean (lazyReg (S := S) a).ned from trivial) hp) hc hu d0
+    (CleanA.toN up.clean (show Clean (lazyReg (S := S) a).ned from trivial) hp) hc hu hcl d0
     (by simp only [sixCount]; omega)
     (fun x y hn => absurd hn (by
       intro h; rcases h with h | h
