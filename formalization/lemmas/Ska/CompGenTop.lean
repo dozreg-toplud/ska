@@ -16,7 +16,8 @@ one label being apart (`LabDisj`).
 * `WalkOKL` with `nil`, `ofD`, `trans` (no disjointness), `perm`;
   `walkLazy_okL`, `walkForks_okL`, `walkBonds_okL`; `kern_specL` (`kern_spec`
   without `Nodup`).
-* `FillSemL.perm`, `fillSemL_list`, `labDisj_at`, `kernFill`.
+* `FillSemL.perm`, `fillSemL_list`, `labDisj_at`, `kern_walk`, `ProxyFor.unproxy_range`, `kernFill`
+  (one piece, from any input need that holds `r`), `kernFillL` (the pieces at one label).
 * `RunOKGD`: the `%done` relation with `LabDisj` for `nodup` and `AgreeG`
   (per label, every state and trace) for `AgreeUB`; `RunOKGB.toGD` (the old
   one feeds it); `TopSG`, `finishTop_genG`, `finishLUC_contractGD`: the
@@ -175,12 +176,10 @@ end
 
 end Walk
 
-/-- **`+kern` per label** (`kern_spec` without `Nodup`): at every label the
-ops in front are one piece per entry there, each doing what `KernP r` says. -/
-theorem kern_specL {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
-    (h : kern o laz g = some (r, g')) (hd : g.drop = false) (hI : CondBelow g) :
-    r = g.re ∧ WalkOKL (ProxyFor r) (KernP (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
-      ((o, laz) :: entries laz) := by
+/-- **`+kern` is its walk**, from the state with the register `r` taken. -/
+theorem kern_walk {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
+    (h : kern o laz g = some (r, g')) (hd : g.drop = false) :
+    r = g.re ∧ walkLazy (kernGate g.re o) o laz { g with re := g.re + 1 } = some ((), g') := by
   rw [kern_eq] at h
   obtain ⟨r', g1, h1, h⟩ := bind_some h
   rw [re_apply] at h1
@@ -196,11 +195,33 @@ theorem kern_specL {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
   obtain ⟨e, rfl⟩ := h4
   subst e
+  exact ⟨rfl, h3⟩
+
+/-- **`+kern` per label** (`kern_spec` without `Nodup`, with the ops'
+registers of `KernPW`): at every label the ops in front are one piece per
+entry there, each doing what `KernPW r` says. -/
+theorem kern_specL {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
+    (h : kern o laz g = some (r, g')) (hd : g.drop = false) (hI : CondBelow g) :
+    r = g.re ∧ WalkOKL (ProxyFor r) (KernPW (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
+      ((o, laz) :: entries laz) := by
+  obtain ⟨rfl, h3⟩ := kern_walk h hd
   have hI1 : CondBelow ({ g with re := g.re + 1 } : Gen Map) := fun k hk => by
     have := hI k hk; simp only; omega
   exact ⟨rfl, walkLazy_okL (ProxyFor.refl g.re) (fun _ _ _ a b => ProxyFor.trans a b)
-    (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernP_mono g.re)
-    (kernGate_ok g.re o) o laz _ g3 h3 hd hI1⟩
+    (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernPW_mono g.re)
+    (kernGate_okW g.re o) o laz _ g' h3 hd hI1⟩
+
+/-- **The registers of a `+kern` walk unproxy to themselves or to `r`.** -/
+theorem ProxyFor.unproxy_range {r : Nat} {g g' : Gen Map} (h : ProxyFor r g g') (hb : CondBelow g)
+    {cf : Map (Nat × List Nat)} (hcf : ∀ x, x < g'.re → HoonMap.get cf x = HoonMap.get g'.cond x) :
+    ∀ x, g.re ≤ x → x < g'.re → unproxy cf x = x ∨ unproxy cf x = r := by
+  intro x h0 h1
+  unfold unproxy
+  rw [hcf x h1]
+  by_cases e : HoonMap.get g'.cond x = HoonMap.get g.cond x
+  · left; rw [e, condBelow_none hb h0]
+  · obtain ⟨tag, ht⟩ := h.2 x e
+    right; rw [ht]
 
 /-! ## Fills of the pieces at one label -/
 
@@ -249,29 +270,69 @@ theorem mem_suresAt {laz : Lazy S} {o : Nat} {L : Sure S} (h : L ∈ suresAt laz
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp h
   exact ⟨e, (List.mem_filter.mp he).1, of_decide_eq_true (List.mem_filter.mp he).2, rfl⟩
 
-/-- **One piece of `+kern` fills its need** from the register `g1.re`
-holding the subject (the inner step of `finishTop_genB`). -/
+/-- **One piece of `+kern` fills its need** from the register `r` that the
+input need `ned` holds as the subject `s`, keeping `ned`'s registers (`r`
+itself or above the walk's range): the inner step of `finishTop_genG`, and
+of `+lazy-shut` in the middle of a run (`ned` then pairs the parent's input
+need with `r`). -/
 theorem kernFill {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-    {g1 g4 : Gen Map} {sur : Sure S} {o : Nat} {A : List Pole} {s : Noun}
-    (P : KernP (Map := Map) g1.re g4.cond (g1.re + 1) g4.re o sur A)
-    (ag4 : ∀ k, k < g1.re + 1 → HoonMap.get g4.cond k = HoonMap.get g1.cond k)
-    (u4r : HoonMap.get g4.cond g1.re = Option.none)
-    (hd : Distinct sur.ned) (hr : ∀ x, NMem sur.ned x → x < g1.re)
-    (hc : ∀ x, NMem sur.ned x → HoonMap.get g1.cond x = Option.none) :
-    FillSem lib O c gul st t (Need.this g1.re) g1.re sur (A.map (renPole (unproxy g4.cond))) s s := by
-  obtain ⟨lo0, hi0, l0, _, src, _, _, sem⟩ := P
-  have l0' : g1.re + 1 ≤ lo0 := l0
-  have KS := sem (by omega) hd hr (unproxy g4.cond) (unproxy_none u4r)
-    (fun x hx => unproxy_none (by rw [ag4 x (by have := hr x hx; omega)]; exact hc x hx))
-    (fun _ _ => rfl)
+    {r lo hi o : Nat} {cond cf : Map (Nat × List Nat)} {sur : Sure S} {A : List Pole}
+    (P : KernPW (Map := Map) r cond lo hi o sur A) (hrlo : r < lo) (hd : Distinct sur.ned)
+    (hlt : ∀ x, NMem sur.ned x → x < r) (hcr : HoonMap.get cf r = Option.none)
+    (hcs : ∀ x, NMem sur.ned x → HoonMap.get cf x = Option.none)
+    (hag : ∀ x, x < hi → HoonMap.get cf x = HoonMap.get cond x)
+    (hrange : ∀ x, lo ≤ x → x < hi → unproxy cf x = x ∨ unproxy cf x = r)
+    {ned : Need} {s0 s : Noun} (hN : ∀ R : Map (Option Noun), HoldsN ned R s0 → SkaModel.read r R = some s)
+    (hK : ∀ x, NMem ned x → x = r ∨ hi ≤ x) :
+    FillSem lib O c gul st t ned r sur (A.map (renPole (unproxy cf))) s0 s := by
   intro R hR
-  obtain ⟨S1, S2⟩ := KS lib σ O c gul st t R s hR
+  obtain ⟨S1, S2⟩ := kernPW_fill P hrlo hd hlt hcr hcs hag hrange lib σ O c gul st t R s (hN R hR)
   refine ⟨fun f => ?_, S2⟩
   obtain ⟨R', a, b, k⟩ := S1 f
-  exact ⟨R', a, b, fun x hx hn => k x (by
-    rcases hx with hx | hx
-    · simp only [NMem] at hx; omega
-    · omega) hn⟩
+  refine ⟨R', a, b, fun x hx hn => k x ?_ hn⟩
+  rcases hx with hx | hx
+  · rcases hK x hx with e | e
+    · left; omega
+    · by_cases ex : x = r
+      · left; omega
+      · exact Or.inr ⟨e, ex⟩
+  · left; omega
+
+/-- **The pieces of `+kern` at one label fill the needs there**
+(`kernFill` on each piece, `fillSemL_list`, the needs apart by `LabDisj`). -/
+theorem kernFillL {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+    {r lo hi : Nat} {cond cf : Map (Nat × List Nat)} {laz : Lazy S} {k : Nat} {As : List (Sure S × List Pole)}
+    (pA : (As.map Prod.fst).Perm (suresAt laz k)) (qA : ∀ p ∈ As, KernPW (Map := Map) r cond lo hi k p.1 p.2)
+    (hLD : LabDisj laz) (he : ∀ e ∈ entries laz, Distinct e.2.sure.ned ∧
+      ∀ x, NMem e.2.sure.ned x → x < r ∧ HoonMap.get cf x = Option.none)
+    (hrlo : r < lo) (hrh : r ≤ hi) (hcr : HoonMap.get cf r = Option.none)
+    (hag : ∀ x, x < hi → HoonMap.get cf x = HoonMap.get cond x)
+    (hrange : ∀ x, lo ≤ x → x < hi → unproxy cf x = x ∨ unproxy cf x = r)
+    {ned : Need} {s0 s : Noun} (hN : ∀ R : Map (Option Noun), HoldsN ned R s0 → SkaModel.read r R = some s)
+    (hK : ∀ x, NMem ned x → x = r ∨ hi ≤ x) :
+    FillSemL lib O c gul st t ned r (suresAt laz k) (((As.map Prod.snd).flatten).map (renPole (unproxy cf)))
+      s0 s := by
+  have memE : ∀ p ∈ As, ∃ e ∈ entries laz, e.1 = k ∧ e.2.sure = p.1 := fun p hp =>
+    mem_suresAt (pA.mem_iff.mp (List.mem_map.mpr ⟨p, hp, rfl⟩))
+  let As' : List (Sure S × List Pole) := As.map fun p => (p.1, p.2.map (renPole (unproxy cf)))
+  have e1 : As'.map Prod.fst = As.map Prod.fst := by simp [As']
+  have e2 : (As'.map Prod.snd).flatten = ((As.map Prod.snd).flatten).map (renPole (unproxy cf)) := by
+    simp only [As', List.map_flatten, List.map_map]; rfl
+  have F := fillSemL_list (lib := lib) (O := O) (c := c) (gul := gul) (st := st) (t := t)
+    (ned := ned) (lo := r) (s0 := s0) (s := s) As'
+    (fun q hq => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+      obtain ⟨e, hm, -, hes⟩ := memE p hp
+      exact kernFill (qA p hp) hrlo (hes ▸ (he e hm).1) (fun x hx => ((he e hm).2 x (hes ▸ hx)).1) hcr
+        (fun x hx => ((he e hm).2 x (hes ▸ hx)).2) hag hrange hN hK)
+    (fun q hq x hx => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+      obtain ⟨e, hm, -, hes⟩ := memE p hp
+      exact ((he e hm).2 x (hes ▸ hx)).1)
+    (fun x hx => by rcases hK x hx with e | e <;> omega)
+    (by rw [e1]; exact (pA.pairwise_iff (fun h r a b => h r b a)).mpr (labDisj_at hLD k))
+  rw [e1, e2] at F
+  exact F.perm pA
 
 /-! ## The relation under `%done` -/
 
@@ -420,7 +481,7 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
       HoonMap.get g1.blocks k = some ⟨[], B, Termin.hop th⟩ ∧
       HoonMap.get g4.blocks k = some ⟨[], (As.map Prod.snd).flatten ++ B, Termin.hop th⟩ ∧
       (As.map Prod.fst).Perm (suresAt nex.laz k) ∧
-      ∀ p ∈ As, KernP g1.re g4.cond (g1.re + 1) g4.re k p.1 p.2 := by
+      ∀ p ∈ As, KernPW (Map := Map) g1.re g4.cond (g1.re + 1) g4.re k p.1 p.2 := by
     intro k hk
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp hk
     obtain ⟨_, _, B, th, hth⟩ := R.labs e he
@@ -462,6 +523,9 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
   have ag4 : ∀ k, k < g1.re + 1 → HoonMap.get g4.cond k = HoonMap.get g1.cond k := fun k hk => W.cnd.1.get_lt hk
   have u4r : HoonMap.get g4.cond g1.re = Option.none := by
     rw [ag4 _ (Nat.lt_succ_self _)]; exact condBelow_none cb1 (Nat.le_refl _)
+  have cbe1 : CondBelow ({ g1.emitted ⟨[], [], Termin.hop nex.th⟩ with
+      re := (g1.emitted ⟨[], [], Termin.hop nex.th⟩).re + 1 } : Gen Map) := fun k hk => by
+    have := cbe k hk; simp only [Gen.emitted] at this ⊢; omega
   have regs1 : ∀ x, NMem nex.laz.sure.ned x → x < g1.re := fun x hx => (R.regs x hx).2
   have hj : nex.th.args = [] := R.args
   have hrj : renJmp (unproxy g4.cond) nex.th = nex.th := by
@@ -474,30 +538,13 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
     · obtain ⟨As, B, th, h1', h4', pA, qA⟩ := hE k hk
       refine ⟨((As.map Prod.snd).flatten).map (renPole (unproxy g4.cond)), B, th, h1', ?_, ?_⟩
       · rw [hag, h4']; simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, List.map_append]
-      · have memE : ∀ p ∈ As, ∃ e ∈ entries nex.laz, e.1 = k ∧ e.2.sure = p.1 := fun p hp =>
-          mem_suresAt (pA.mem_iff.mp (List.mem_map.mpr ⟨p, hp, rfl⟩))
-        let As' : List (Sure S × List Pole) := As.map fun p => (p.1, p.2.map (renPole (unproxy g4.cond)))
-        have e1 : As'.map Prod.fst = As.map Prod.fst := by simp [As']
-        have e2 : (As'.map Prod.snd).flatten = ((As.map Prod.snd).flatten).map (renPole (unproxy g4.cond)) := by
-          simp only [As', List.map_flatten, List.map_map]; rfl
-        have F := fillSemL_list (lib := lib) (O := O) (c := c1) (gul := gul) (st := st') (t := t')
-          (ned := Need.this g1.re) (lo := g1.re) (s0 := s) (s := s) As'
-          (fun q hq => by
-            obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
-            obtain ⟨e, he, -, hes⟩ := memE p hp
-            refine kernFill (qA p hp) ag4 u4r (hes ▸ (R.eregs e he).1) (fun x hx => ?_) (fun x hx => ?_)
-            · exact ((R.eregs e he).2 x (hes ▸ hx)).2
-            · exact R.econd e he x (hes ▸ hx))
-          (fun q hq x hx => by
-            obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
-            obtain ⟨e, he, -, hes⟩ := memE p hp
-            exact ((R.eregs e he).2 x (hes ▸ hx)).2)
-          (fun x hx => by simp only [NMem] at hx; omega)
-          (by rw [e1]; exact (pA.pairwise_iff (fun h r a b => h r b a)).mpr (labDisj_at R.labDisj k))
-        rw [e1, e2] at F
-        exact F.perm pA
+      · exact kernFillL pA qA R.labDisj
+          (fun e he => ⟨(R.eregs e he).1, fun x hx => ⟨((R.eregs e he).2 x hx).2,
+            by rw [ag4 x (by have := ((R.eregs e he).2 x hx).2; omega)]; exact R.econd e he x hx⟩⟩)
+          (Nat.lt_succ_self _) (Nat.le_trans (Nat.le_succ _) W.le) u4r (fun _ _ => rfl)
+          (W.cnd.unproxy_range cbe1 (fun _ _ => rfl)) (fun _ h => h) (fun _ h => Or.inl h)
   -- the ops at the hop block, then the run
-  obtain ⟨lo0, hi0, l0, _, src, _, _, sem⟩ := P0
+  obtain ⟨lo0, hi0, l0, _, src, _, _, sem⟩ := P0.1
   have l0' : g1.re + 1 ≤ lo0 := l0
   have KS := sem (by omega) R.dist regs1 (unproxy g4.cond) (unproxy_none u4r)
     (fun x hx => unproxy_none (by rw [ag4 x (by have := regs1 x hx; omega)]; exact R.ncond x hx))
