@@ -361,15 +361,16 @@ end RunQ
 
 /-! ## 2. The tidy invariant of the state -/
 
-/-- The memo's entries have a tidy `less-code` and product and a normal map. -/
+/-- The memo's entries have a tidy `less-code` and product, a normal map, and
+a tidy subject sock (the key's identity, which `+hit-test` reads). -/
 def MemoTP (m : Memo M) : Prop :=
   ∀ f ms s e, Treap.get m f = some ms → Treap.get ms s = some e →
-    Tidy e.2.less ∧ Tidy e.2.prod ∧ PiNorm e.2.map
+    Tidy e.2.less ∧ Tidy e.2.prod ∧ PiNorm e.2.map ∧ Tidy e.1.1
 
 theorem MemoTP.empty : MemoTP (Treap.empty : Memo M) := by
   intro f ms s e h; rw [Treap.get_empty] at h; cases h
 
-theorem MemoTP.putMi {m : Memo M} (hm : MemoTP m) {i : Ident} {d : FDatum M}
+theorem MemoTP.putMi {m : Memo M} (hm : MemoTP m) {i : Ident} {d : FDatum M} (hi : Tidy i.1)
     (hd : Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map) : MemoTP (putMi m i d) := by
   intro f ms s e h1 h2
   unfold Ana.putMi at h1
@@ -378,7 +379,7 @@ theorem MemoTP.putMi {m : Memo M} (hm : MemoTP m) {i : Ident} {d : FDatum M}
   · cases h1
     rw [Treap.get_put] at h2
     split at h2
-    · cases h2; exact hd
+    · cases h2; exact ⟨hd.1, hd.2.1, hd.2.2, hi⟩
     · unfold gutMi Treap.gut at h2
       rename_i hf _
       subst hf
@@ -399,7 +400,7 @@ theorem gitMi_tp {m : Memo M} (hm : MemoTP m) {f : Noun} {s : Sock} {hit : Ident
       unfold gutMi Treap.gut
       cases e : Treap.get m f <;> simp
     rcases hg' with hg' | hg'
-    · exact hm f _ k _ hg' hk'
+    · obtain ⟨a, b, c, _⟩ := hm f _ k _ hg' hk'; exact ⟨a, b, c⟩
     · rw [hg', Treap.get_empty] at hk'; cases hk'
   have hp := annoTP_patchProd hs d0.map d0.prod ⟨hd0.2.1, hd0.2.2⟩
   exact ⟨hd0.1, hp.1, hp.2⟩
@@ -442,7 +443,7 @@ theorem hit_tp {memoF : Memo M} (hmT : MemoTP memoF) {st : SkaState M R} (ht : T
     TInv { st with g := Treap.put st.g id hit.2, done := putMi st.done id hit.2 } := by
   obtain ⟨hl, hp, hm⟩ := gitMi_tp hmT htd h
   exact ⟨by show GraphTP (gCore (Treap.put st.g id hit.2)); rw [gCore_put]; exact graphTP_put ht.g_tp htd hl hp hm,
-    ht.done_tp.putMi ⟨hl, hp, hm⟩⟩
+    ht.done_tp.putMi htd ⟨hl, hp, hm⟩⟩
 
 theorem push_tp {st : SkaState M R} (ht : TInv st) {id : Ident} (htd : Tidy id.1) (index : Nat) :
     TInv { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
@@ -499,7 +500,7 @@ theorem popGo_tp {id : Ident} : ∀ (l : List Ident) (st st' : SkaState M R),
                 g := Treap.put st.g top d', done := putMi st.done top d' }
     have t2 : TInv st2 :=
       ⟨by show GraphTP (gCore (Treap.put st.g top d')); rw [gCore_put]
-          exact graphTP_put ht.g_tp h1 hd'.1 hd'.2.1 hd'.2.2, ht.done_tp.putMi hd'⟩
+          exact graphTP_put ht.g_tp h1 hd'.1 hd'.2.1 hd'.2.2, ht.done_tp.putMi h1 hd'⟩
     have hl2 : ∀ j ∈ rest, ∃ d, Treap.get st2.g j = some d := by
       intro j hj
       show ∃ d, Treap.get (Treap.put st.g top d') j = some d

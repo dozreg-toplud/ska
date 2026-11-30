@@ -345,6 +345,28 @@ theorem cullPass_C {n : Nat} {pass : PassGo M R} (hpass : PassC G pass) {id : Id
   obtain ⟨st1, hc1, h⟩ := h
   exact hpass _ _ _ _ _ _ (cull_C hc hc1) h
 
+/-- **A push of a good identity keeps `ClInv`.** -/
+theorem push_C {st : SkaState M R} (hc : ClInv G st) {id : Ident} (hk : KeyG G id) (index : Nat) :
+    ClInv G { st with next := index + 1, order := Treap.put st.order id index, stk := id :: st.stk,
+                      g := Treap.put st.g id FDatum.bunt } := by
+  refine ⟨?_, hc.done_g, fun i o hi => ?_, fun i hi => ?_, fun i d hi => ?_⟩
+  · show ∀ i d, gCore (Treap.put st.g id FDatum.bunt) i = some d → SockG G d.prod
+    rw [gCore_put]
+    exact gprod_put hc.g_prod (d := FDatum.bunt.core) trivial
+  · have hi' : Treap.get (Treap.put st.order id index) i = some o := hi
+    rw [Treap.get_put] at hi'
+    split at hi'
+    · rename_i h; rw [h]; exact hk
+    · exact hc.ord_key i o hi'
+  · rcases List.mem_cons.mp hi with rfl | hi
+    · exact hk
+    · exact hc.stk_key i hi
+  · have hi' : Treap.get (Treap.put st.g id FDatum.bunt) i = some d := hi
+    rw [Treap.get_put] at hi'
+    split at hi'
+    · rename_i h; rw [h]; exact hk
+    · exact hc.g_key i d hi'
+
 theorem analyzeStep_C (hG : SubC G) {n : Nat} {memoF : Memo M} (hmG : MemoG G memoF) {run : RunGo M R}
     {pass : PassGo M R} (hrun : RunC G run) (hpass : PassC G pass) : AnaC G (analyzeStep n memoF run pass) := by
   intro id st low st' hc hk e
@@ -366,27 +388,7 @@ theorem analyzeStep_C (hG : SubC G) {n : Nat} {memoF : Memo M} (hmG : MemoG G me
       · exact hc.g_key i d hi'
   · simp only [Option.bind_eq_some_iff] at e
     obtain ⟨⟨r1, st2⟩, hr, e⟩ := e
-    let stp : SkaState M R := { st with next := st.next + 1, order := Treap.put st.order id st.next,
-                                         stk := id :: st.stk, g := Treap.put st.g id FDatum.bunt }
-    have cp : ClInv G stp := by
-      refine ⟨?_, hc.done_g, fun i o hi => ?_, fun i hi => ?_, fun i d hi => ?_⟩
-      · show ∀ i d, gCore (Treap.put st.g id FDatum.bunt) i = some d → SockG G d.prod
-        rw [gCore_put]
-        exact gprod_put hc.g_prod (d := FDatum.bunt.core) trivial
-      · have hi' : Treap.get (Treap.put st.order id st.next) i = some o := hi
-        rw [Treap.get_put] at hi'
-        split at hi'
-        · rename_i h; rw [h]; exact hk
-        · exact hc.ord_key i o hi'
-      · rcases List.mem_cons.mp hi with rfl | hi
-        · exact hk
-        · exact hc.stk_key i hi
-      · have hi' : Treap.get (Treap.put st.g id FDatum.bunt) i = some d := hi
-        rw [Treap.get_put] at hi'
-        split at hi'
-        · rename_i h; rw [h]; exact hk
-        · exact hc.g_key i d hi'
-    have c2 : ClInv G st2 := hrun _ _ _ _ _ cp hk hr
+    have c2 : ClInv G st2 := hrun _ _ _ _ _ (push_C hc hk st.next) hk hr
     simp only at e
     split at e
     · simp only [Option.some.injEq, Prod.mk.injEq] at e
@@ -484,12 +486,12 @@ a good stack at its entry, and the arm invariant
 `ClInv (NGood As B)` at its entry with a persistent memo of good products:
 `passLoop_returns_ws` with `hok` discharged. -/
 theorem passLoop_returns_wc (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q)
     (hhe : env.he = Compiler.heSock) {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
     (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) :
+    (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_ws hK env hmF hmT hmN hmI hrun hhe id index rest x hc hsg
+  passLoop_returns_ws hK env hmF hmT hmN hmI hrun hhe id index rest x hc hQ hsg
     (hok_of_clInv env hmF hmT hmN hmI hmG hc hx)
 
 end Ana
