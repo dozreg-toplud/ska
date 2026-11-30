@@ -133,7 +133,7 @@ theorem invK_ana14 {Ar : ArmsP} {R : Type} {env : Env R} {jet : Noun → Noun �
     obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := h
     obtain ⟨hB, hpk, hS⟩ := hK
     have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
-    obtain ⟨h1, h2, h3, -⟩ := skaPokeB_soundK (folTopK lib) env hB hpk hS (wf_root s) (normSock_yes s) hroot hk
+    obtain ⟨h1, h2, h3, -⟩ := skaPokeB_soundK (folTopK lib) env hB hpk hS (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     exact ⟨h1, h2, h3⟩
 
 /-- **Every poke keeps `InvK`** (only `%full` changes the table). -/

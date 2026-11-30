@@ -43,10 +43,11 @@ theorem skaPokeB_soundK {lib : Lib} (hK : FolTopK lib) (env : Env R) {jet : (Bel
     {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
     (hinv : InvB lib L) (hpk : ∃ code, PokeInvK lib L.memo code)
     (hS : Glue.CodeOKS lib (realOf L.code)) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
+    (htd : Tidy root.1)
     (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
     InvB lib L' ∧ (∃ code, PokeInvK lib L'.memo code) ∧ Glue.CodeOKS lib (realOf L'.code) ∧
       ∃ nb, realOf L'.code rb = some nb := by
-  have hB := skaPokeB_sound env hinv hw hnr hnvr h
+  have hB := skaPokeB_sound env hinv hw hnr hnvr htd h
   obtain ⟨code, hpi⟩ := hpk
   unfold skaPokeB at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h

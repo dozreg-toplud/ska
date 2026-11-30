@@ -82,7 +82,7 @@ theorem invK_armP (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf j
     obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := h
     have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
     obtain ⟨h1, h2, h3, -⟩ :=
-      skaPokeB_soundK (folTopK lib) env hI.1 hI.2.1 hI.2.2 (wf_root s) (normSock_yes s) hroot hk
+      skaPokeB_soundK (folTopK lib) env hI.1 hI.2.1 hI.2.2 (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     exact ⟨h1, h2, h3⟩
 
 /-- **The model's `%full` keeps `PGood8`.** -/

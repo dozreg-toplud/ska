@@ -18,6 +18,8 @@ import lemmas.Ska.PassClosure
 import lemmas.Ska.PassClosureA
 import lemmas.Ska.PassWidth
 import lemmas.Ska.FolHalts
+import lemmas.Ska.PokeLeavesF
+import lemmas.Compiler.RegisterFastOK
 
 /-! The axioms of the theorems of track F (`Ska/PassMeasure.lean`,
 `Ska/PassMeasureK.lean`, `Ska/PassMeasureT.lean`, `Ska/PassMeasureS.lean`, `Ska/PassMeasureA.lean`,
@@ -260,3 +262,10 @@ out. -/
 #print axioms Ana.folLoop_safe
 #print axioms Ana.folTot_all
 #print axioms Ana.allRG
+#print axioms Ana.skaPoke_tpni
+#print axioms PokeM.poke_bakeTP
+#print axioms PokeM.cgHalts_of
+#print axioms PokeM.cgHalts_of_rg
+#print axioms PokeM.poke_rootDat
+#print axioms Ana.exists_memoG
+#print axioms Formalization.Compiler.fastOK_pill
