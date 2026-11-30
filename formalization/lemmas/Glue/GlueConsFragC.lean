@@ -5,7 +5,7 @@ import lemmas.Ska.CompGenFour0
 # Glue: the unary contract of track C's one induction, in the glue's form
 
 README Gaps 12.39, item 12.  `ContractConsFrag`: the unary contract under
-`%done` (`finishLUC`) of every nomm of `ConsFrag` (`[0 a]` with `a ≥ 2`,
+`%done` (`finishLUC`) of every nomm of `ConsFrag` (`[0 a]` with `a ≥ 1`,
 `[1 k]`, the cons, `[7 p q]`) at ITS OWN formula, on every subject: the form
 `finishLUC_contractGD` gives (track C, `CompGenClassM.lean`).  Here it is
 turned into the glue's raw whole-subject contract `RawMonoD`:

@@ -141,19 +141,19 @@ theorem cne_step (h7 : slot? 7 ctx = some compK) (b : Bell) (nb : NeedOrd) (x x'
 to `x'`: `CallNounM` with `need` returning `genNoun g x'`, and `sure`, `sof`
 read at `x'` (they run after the need push). -/
 structure CallNounMT (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) (nb : NeedOrd) (sur : Noun)
-    (x x' : GenRest) (mono SOF : Noun) : Prop where
+    (x x' : GenRest) (mono SOF : Noun) (key : Option Noun := Option.none) : Prop where
   cole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)
   hot : ∃ jh, slot? 54 ctx = some jh
-  need : ∀ g : Gen (TreapMap mugF),
-    nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat = some (C nb.toNoun (genNoun g x'))
+  need : KeyNeed ctx key b nb x x'
   sure : ∀ g : Gen (TreapMap mugF), nock (C csuBat (C b.toNoun (compCore g x' ctx))) csuBat = some sur
   sof : ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
-    nock (C sur (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj mono (crdN p q b) goalN regionN
+    nock (C sur (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj mono (crdN p q b (unitNoun id key)) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x' ctx)))))))) crDKc6 = some SOF
 
 /-- With the rest unchanged it is `CallNounM`. -/
 theorem callNounMT_of_m {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {sur : Noun} {x : GenRest}
-    {mono SOF : Noun} (h : CallNounM msup ctx p q b nb sur x mono SOF) : CallNounMT msup ctx p q b nb sur x x mono SOF :=
+    {mono SOF : Noun} {key : Option Noun} (h : CallNounM msup ctx p q b nb sur x mono SOF key) :
+    CallNounMT msup ctx p q b nb sur x x mono SOF key :=
   ⟨h.cole, h.hot, h.need, h.sure, h.sof⟩
 
 /-- **Steps `0` to `6` with the rest threaded**: `crd_head6M` where the need
@@ -191,6 +191,7 @@ theorem crd_head6MT (h7 : slot? 7 ctx = some compK) (msup : Option Nomm) (p q : 
     have hfn := comp_flatten_need hc (genNoun g1 x') subNed
     have hsu := hn.sure g1
     have hsof := hn.sof g1 (listNoun A (flattenNeed subNed)) subNed.toNoun PV goalN (listNoun A region)
+    rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl] at hsof
     simp only [crSubj, compCore] at hsu hsof
     generalize comp.door = Dr at hne hnoar hD1 hD2 hD3 hD4 hfn hsu hsof ⊢
     unfold crDKr0 crDKr1 crDKc1 crDKr2 crDKc2 crDKr3 crDKc3 crDKr4 crDKc4 crDKr5 crDKc5 crDKr6

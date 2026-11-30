@@ -167,10 +167,70 @@ noncomputable def jetsOfO (hot j reg : Noun) (L L' : LongB FinMap) : Option Noun
         fun cole' => C ro (C co (C ba (C ar (C pd' cole'))))
   | _, _ => none
 
-/-- The regs' four maps are maps. -/
-def RegsMaps (reg : Noun) : Prop :=
-  ∃ ro co ba ar nw, reg = C ro (C co (C ba (C ar nw))) ∧ IsMap mugF ro ∧ IsMap mugF co ∧ IsMap mugF ba ∧
-    IsMap mugF ar
+/-! ## The registrations' invariant: the guard of `jetsOfP` -/
+
+/-- A list ending in `~` whose items have `Q`: what the mold `(list item)` keeps when the
+mold `item` keeps `Q`. -/
+def ListOf (Q : Noun → Prop) : Noun → Prop
+  | Noun.atom a => a = 0
+  | Noun.cell h t => Q h ∧ ListOf Q t
+
+/-- An atom: what the mold `knot` (`@ta`) keeps. -/
+def AtomN : Noun → Prop
+  | Noun.atom _ => True
+  | Noun.cell _ _ => False
+
+/-- A list with at least one item, ending in `~`, whose items have `Q`: what the mold
+`(lest item)` (`[i=item t=(list item)]`) keeps when the mold `item` keeps `Q`. -/
+def LestOf (Q : Noun → Prop) : Noun → Prop
+  | Noun.atom _ => False
+  | Noun.cell h t => Q h ∧ ListOf Q t
+
+theorem LestOf.listOf {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ListOf Q n
+  | Noun.cell _ _, h => h
+
+theorem LestOf.cell {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ∃ i t, n = C i t
+  | Noun.cell i t, _ => ⟨i, t, rfl⟩
+
+/-- A `path` the mold keeps: a list of atoms. -/
+def PathN : Noun → Prop := ListOf AtomN
+
+/-- A map whose every value is a set. -/
+def JugSets (a : Noun) : Prop := IsMap mugF a ∧ ∀ k v, Get a k v → IsSet mugF v
+
+theorem jugSets_nil : JugSets (A 0) := ⟨IsMap.nil, fun _ _ h => absurd h Get_atom⟩
+
+/-- The keys of a map are paths. -/
+def PathKeys (a : Noun) : Prop := ∀ k v, Get a k v → PathN k
+
+theorem pathKeys_nil : PathKeys (A 0) := fun _ _ h => absurd h Get_atom
+
+/-- Every element of every set of the jug `a` has `P`. -/
+def JugElems (P : Noun → Prop) (a : Noun) : Prop := ∀ k s x v, Get a k s → Get (toMap s) x v → P x
+
+/-- A cell (a path that is not empty). -/
+def CellN (x : Noun) : Prop := ∃ y z, x = C y z
+
+/-- A tidy sock that is a cell. -/
+def TidyCell (x : Noun) : Prop := ∃ (c : Cape) (d : Noun), x = C c.toNoun d ∧ TidyC c d
+
+theorem jugElems_nil (P : Noun → Prop) : JugElems P (A 0) := fun _ _ _ _ h => absurd h Get_atom
+
+/-- **The registrations as `+register-fast` needs them** (the guard of `jetsOfP`, widened in
+place from the four maps `RegsMaps`): on the regs noun `[root core batt arms new]`, the four
+maps are jugs of sets, the keys of `core` paths (`RegCore`), the elements of `root` and `batt`
+cells (paths that are not empty), those of `core` tidy sock cells.  It is track F's `RegsGood`
+(`Compiler/RegisterFastOK.lean` on F's branch) with path keys in `core`: `JugCells` is
+`JugElems CellN`, the condition on `core` is `JugElems TidyCell`.  A field of `PGood7` at
+`regOfP` of the jets. -/
+def RegsOK (reg : Noun) : Prop :=
+  ∃ ro co ba ar nw, reg = C ro (C co (C ba (C ar nw))) ∧ JugSets ro ∧ JugSets co ∧ JugSets ba ∧ JugSets ar ∧
+    PathKeys co ∧ JugElems CellN ro ∧ JugElems CellN ba ∧ JugElems TidyCell co
+
+/-- The empty regs `[~ ~ ~ ~ ~]` have `RegsOK`. -/
+theorem regsOK_nil : RegsOK (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) :=
+  ⟨_, _, _, _, _, rfl, jugSets_nil, jugSets_nil, jugSets_nil, jugSets_nil, pathKeys_nil, jugElems_nil _,
+    jugElems_nil _, jugElems_nil _⟩
 
 /-- `back.cole` is a jug of sets. -/
 def BackSets (j : Noun) : Prop :=
@@ -179,7 +239,7 @@ def BackSets (j : Noun) : Prop :=
 open Classical in
 /-- **The model of the jets after `+ska-poke`.** -/
 noncomputable def jetsOfP (hot j reg : Noun) (L L' : LongB FinMap) : Noun :=
-  if RegsMaps reg ∧ JetsMaps j ∧ BackSets j then (jetsOfO hot j reg L L').getD j else j
+  if RegsOK reg ∧ JetsMaps j ∧ BackSets j then (jetsOfO hot j reg L L').getD j else j
 
 /-- **The poke's list**: `(flop new.regs)`. -/
 def newOfP : Noun → Noun
@@ -234,7 +294,7 @@ theorem jetsOfGood_P : JetsOfGood jetsOfP := by
   unfold jetsOfP
   split
   · rename_i hG
-    obtain ⟨⟨ro, co, ba, ar, nw, rfl, hro, hco, hba, har⟩, -, -⟩ := hG
+    obtain ⟨⟨ro, co, ba, ar, nw, rfl, ⟨hro, -⟩, ⟨hco, -⟩, ⟨hba, -⟩, ⟨har, -⟩, -⟩, -, -⟩ := hG
     obtain ⟨r1, r2, r3, r4, pd, ca, bk, rfl, h1, h2, h3, h4, hpd, hca, hbk⟩ := hm
     cases e : jetsOfO hot (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (C ro (C co (C ba (C ar nw)))) L L' with
     | none => exact ⟨⟨r1, r2, r3, r4, pd, ca, bk, rfl, h1, h2, h3, h4, hpd, hca, hbk⟩, hg⟩

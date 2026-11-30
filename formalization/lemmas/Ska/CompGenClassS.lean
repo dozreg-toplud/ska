@@ -69,7 +69,7 @@ theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA
 
 /-- **The fragment beyond `FragX`.** -/
 inductive Frag0 : Noun → Nomm → Prop
-  | n0 {a : Nat} : 2 ≤ a → Frag0 (slot a) (Nomm.n0 a)
+  | n0 {a : Nat} : 1 ≤ a → Frag0 (slot a) (Nomm.n0 a)
   | n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k)
   | cons {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (C fp fq) (Nomm.cons p q)
   | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → Frag0 fc q → Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
@@ -92,7 +92,7 @@ theorem Frag0.to6 {f : Noun} {nm : Nomm} (h : Frag0 f nm) : GenFrag6 f nm := by
 
 theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
   induction h with
-  | n0 ha => exact Frag0.n0 ha
+  | n0 ha => exact Frag0.n0 (by omega)
   | n1 k => exact Frag0.n1 k
   | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
   | n7 hp _ _ ihq => exact Frag0.n7 hp ihq

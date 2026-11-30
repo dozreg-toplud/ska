@@ -206,6 +206,21 @@ def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
 
 @[simp] theorem memoNeed_none (need : Option NeedOrd) : memoNeed Option.none need = need := rfl
 
+/-- A cell key's `%csm` reads the first register of the callee's need: `v` is not empty there
+(`b-ned` is `this`, `memoNeed`). -/
+def CellKeyArgs (key : Option Noun) (v : List Nat) : Prop := ∀ h t, key = some (Noun.cell h t) → v ≠ []
+
+theorem cellKeyArgs_of {key : Option Noun} {need : Option NeedOrd} {bNed : NeedOrd} {g g' : Gen Map}
+    {subNed : Need} (hm : memoNeed key need = some bNed) (h : needOrdAllocRegs bNed g = some (subNed, g')) :
+    CellKeyArgs key (flattenNeed subNed) := by
+  rintro kh kt rfl
+  simp only [memoNeed, Option.some.injEq] at hm
+  subst hm
+  simp only [needOrdAllocRegs, bind_apply, re_apply, pure_apply, Option.bind_some, Option.some.injEq,
+    Prod.mk.injEq] at h
+  obtain ⟨rfl, -⟩ := h
+  simp [flattenNeed]
+
 /-- **`call-op`** of `[pes pro]` with no ring: with a memo key `k`, `%cam b sub-v pro k` on an
 atom key, `%csm b -.sub-v pro k` on a cell key (whose `b-ned` is `this`: `sub-v` is one register;
 the Hoon crashes on `-.~`, which no call reaches), `%csm b pes pro k` with `pes`; with none,

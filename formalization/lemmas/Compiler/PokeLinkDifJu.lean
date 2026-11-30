@@ -290,14 +290,14 @@ a jug of sets with path keys, `fastRegO_regCore`, and the pill's `+dif-ju` answe
 model. -/
 theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
     (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hC : ∀ st : PSt, PokeReach (enc flagsOf st) → RegCore (regOfP st.jets)) (hM : CmShape) :
+    (hM : CmShape) :
     ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
   intro cr hc rs p
   obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
   obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, -, -, -, hpm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.maps
   have hpd : JugSets pd := ⟨hpm, hg.good8.good7.pendSets r1 r2 r3 r4 pd ca bk hj⟩
-  have hR := hC st hc.2.2
+  have hR := hg.good8.good7.regsOK.regCore
   have hr2 : JugSets r2 := (regCore_regOfP (by rw [hj] at hR; exact hR)).1
   have hco : FastListN p → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       JugSets co ∧ PathKeys co := by

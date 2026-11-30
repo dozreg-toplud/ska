@@ -10,7 +10,7 @@ between `-- BEGIN gen rtcut` and `-- END gen rtcut`.
 
     |=  [pax=path tem=sock clue=* reg=regs]   rtArm, its battery rtBat
     ?>  ?=(^ tem)
-    =.  tem  (the normalize trap)             rtNorm
+    =.  tem  (the normalize trap)             rtNorm (its battery rtNormBat)
     ?:  (~(has ju core.reg) pax tem)  reg
     =/  batt=sock  (hed:so tem)               rtHed
     ?>  &(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))
@@ -57,6 +57,12 @@ B = cut('rtBat', G['rtBat'],
         [('rtNorm', 'the normalize trap on `tem`'), ('rtHed', '`(hed:so tem)`'),
          ('rtTest', '`&(?=(^ batt) (all:ca cape.batt) ?=(^ data.batt))`'),
          ('rtIdx', '`(index-arms data.batt pax arms.reg)`'), ('rtTail', 'the branch on `?=([* ~] pax)`')], 'rtBat')
+# the normalize trap: `=>  [s=tem ..sock]` then the trap `|-` built and run; its battery tests `cape.s`
+# (`|`, `&`), then under `~+` recurs on the two halves and joins them
+N = cut('rtNorm', B['rtNorm'], (7, ((0, '*'), 0, '*'), 8, (1, 'rtNormBat'), 9, 2, 0, 1),
+        [('rtNormBat', 'the battery of the normalize trap')], 'rtNorm')
+grab(N['rtNormBat'], (6, (5, (1, 1), 0, 12), (1, 1, 0), 6, (5, (1, 0), 0, 12), (0, 6), 11, ('*', 1, 0),
+                      8, (9, 2, 10, (6, (0, 24), 0, 26), 0, 1), 8, (9, 2, 10, (6, (0, 57), 0, 59), 0, 3), '*'), 'rtNormBat')
 cut('rtTail', B['rtTail'], (6, '*', (6, 'rtAllT', (10, (2, 'rtRoot'), 0, '*'), 0, 0), 10, (14, 'rtBatt'), 0, '*'),
     [('rtAllT', '`(all:ca cape.tem)`'), ('rtRoot', '`(~(put ju root.reg) data.tem pax)`'),
      ('rtBatt', '`(~(put ju batt.reg) data.batt pax)`')], 'rtTail')

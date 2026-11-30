@@ -38,7 +38,7 @@ HAND = {
     "crdCallMM": "crdCallMMR",
 }
 # names never copied (they do not depend on the run model, or are replaced by a patch)
-SKIP = {"dirCallsT_of", "dirCallsT_nested", "callOkT_of", "comp_run_n2_directXT", "yOk_eq"}
+SKIP = {"dirCallsT_of", "dirCallsT_nested", "callOkT_of", "comp_run_n2_directXT", "yOk_eq", "ringFreeN_of_dirCallsT"}
 
 HEAD_RE = re.compile(r"^(/--|/-!|theorem |def |noncomputable |structure |abbrev |lemma |section|end |end$|variable |"
                      r"open |set_option |namespace |@\[|instance |private )")
@@ -135,21 +135,15 @@ def patch(t, a, b, n=1):
 
 
 PATCHES = {
-    # the copies of the call's results: the ring model (`crd_model_n2MR` takes no `hri`)
-    "res_n2_callMono": [
-        ("(hdr : crdDrop (env.pure b) goal = false) (hri : env.ring b = Option.none) (hnb : env.need b = some nb)",
-         "(hdr : crdDrop (env.pure b) goal = false) (hnb : env.need b = some nb)"),
-        ("crd_model_n2MR env msup p q b nb goal region hdr hri hnb", "crd_model_n2MR env msup p q b nb goal region hdr hnb"),
-    ],
-    "res_n2_directMono": [
-        ("{b : Bell} {nb : NeedOrd} (hri : env.ring b = Option.none)\n", "{b : Bell} {nb : NeedOrd}\n"),
-        ("res_n2_callMonoG ihp ihq hdr hri hnb hi h", "res_n2_callMonoG ihp ihq hdr hnb hi h"),
-    ],
+    # the call at any key: the ring link itself (the plain class moves it to `runLCM`)
     "comp_run_dirT": [
+        ("    have hrf := ringFreeN_of_dirCallsT msup _ hd\n", ""),
         ("obtain ⟨⟨hcd, -, hri, nb, hnb, hE⟩, hdp, hdq⟩ := hd", "obtain ⟨⟨hcd, -, hro, nb, hnb, hE⟩, hdp, hdq⟩ := hd"),
-        ("comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd nb hE hri hnb goal g hi",
-         "comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro nb hE hnb goal g hi"),
-        ("res_n2_directMonoG P.res Q.res hri hnb", "res_n2_directMonoG P.res Q.res hnb"),
+        ("""    exact partRT_n2_key (hY msup) h7 hcode env hrf P Q hcd hnb (fun x hx hEx => by
+      obtain ⟨x', sur, SOF, hy, hT, -⟩ := hE x hx hEx
+      exact ⟨x', sur, SOF, hy, hT⟩) (pastAt_code h7 hcode env hc)""",
+         """    exact ⟨fun goal g hi => comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro key nb hE hnb
+        goal g hi, res_n2_directMR P.res Q.res hnb, pastAt_code h7 hcode env hc⟩"""),
     ],
 }
 
@@ -218,19 +212,19 @@ end
 CLASS_HAND = r'''
 /-! ## Hand-written: the call through a ring -/
 
-/-- **What one direct call takes, threaded, ring or not**: `CallOkT` with the callee's ring
-`env.ring b` (a ring noun, `RinOk`) in place of "no ring", and the call's nouns `CallNounMTG` at
-that ring (no hot driver: `RinAt`). -/
+/-- **What one direct call at the memo key `key` takes, threaded, ring or not**: `CallOkT` with
+the callee's ring `env.ring b` (a ring noun, `RinOk`) in place of "no ring", and the call's nouns
+`CallNounMTG` at that ring (no hot driver: `RinAt`) and that key. -/
 def CallOkTG (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) : Prop :=
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun := Option.none) : Prop :=
   CodePure cod env b ∧ env.cod b = some (env.pure b) ∧ RinOk (env.ring b) ∧
-    ∃ nb, env.need b = some nb ∧ ∀ x, x.NoSoft → E x → ∃ x' sur SOF, Y x x' ∧
-      CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF (env.ring b)
+    ∃ nb, memoNeed key (env.need b) = some nb ∧ ∀ x, x.NoSoft → E x → ∃ x' sur SOF, Y x x' ∧
+      CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF (env.ring b) key
 
 /-- The old `CallOkT` (no ring) is `CallOkTG`. -/
 theorem callOkTG_of_T {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
-    {msup : Option Nomm} {p q : Nomm} {b : Bell} (h : CallOkT env cod ctx E Y msup p q b) :
-    CallOkTG env cod ctx E Y msup p q b := by
+    {msup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun} (h : CallOkT env cod ctx E Y msup p q b key) :
+    CallOkTG env cod ctx E Y msup p q b key := by
   obtain ⟨h1, h2, h3, nb, h4, h5⟩ := h
   refine ⟨h1, h2, by rw [h3]; trivial, nb, h4, fun x hx hE => ?_⟩
   obtain ⟨x', sur, SOF, hy, hT, -⟩ := h5 x hx hE

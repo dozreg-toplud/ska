@@ -1453,15 +1453,20 @@ section 10a (`gap16`).
   `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
   the model's cache is kept or has `nary mono inl sure` emptied).
   The equation is no longer only a choice: `pokeOther_fast` (`Compiler/PokeLinkFast.lean`) proves
-  the `%fast` case of `PokeOther13` from it, `PGood9`, `RegCore` at the reached states (P, open as a
-  field of the chain) and P's open `CmShape` (`+cole-match` a crash, `~` or `[~ ring]`),
+  the `%fast` case of `PokeOther13` from it, `PGood9` (since P5 its field `regsOK`, `RegsOK (regOfP
+  st.jets)`, gives `RegCore` at the reached states) and P's open `CmShape` (`+cole-match` a crash, `~` or
+  `[~ ring]`),
   and `pokeOther13_of_fast` (`Glue/PokeOtherFast.lean`) gives `PokeOther13` from its `%dire`
   and `%jets` cases alone (`PokeDireJets`, P, open); `pokeModel_of_fast` gives the leaf
-  `PokeLeaves17.model` from its `%full` part (K), `PGood9` and `RegCore` at the reached cores,
-  `CmShape` and `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
+  `PokeLeaves17.model` from its `%full` part (K), `PGood9` at the reached cores, `CmShape` and
+  `PokeDireJets`.  Since P3 the pill's `+dif-ju` is the model `difJuO` on jugs of sets
   (`difJu_run`, `Compiler/PokeLinkDifJu.lean`, `+int:by` as `JIR` of `join-info`); since P4 the
   pill's `+register-template` keeps `RegCore` (`registerTemplateP_core`, `fastRegO_regCore`,
-  `Compiler/PokeLinkRegTem.lean`), so `FastGates` is gone.  The model's mold was wrong at the sock `%void` (kept by the pill,
+  `Compiler/PokeLinkRegTem.lean`), so `FastGates` is gone.  Since P5 (pill 8a6925ef: the `%fast` path is
+  `(lest knot)`, the user's fix of F's `fastempty.hoon`) the mold rejects the empty path, the named
+  hypothesis `FastItemNE` is gone, and `RegsOK` (F's `RegsGood` with path keys) is the guard of `jetsOfP`
+  (`RegsMaps` widened in place: the open `AnaRegsMaps`/`AnaRegsGood` ask the analysis to keep it) and a
+  field of `PGood7`.  The model's mold was wrong at the sock `%void` (kept by the pill,
   `tools/hoon/fastvoid.hoon`); `FastListN` is now `ListOf FastItemN` with `SockN`.
 
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
@@ -1481,7 +1486,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P);
-  `PokeOther13` by `pokeModel_of_fast` from `RegCore` at reached states, `CmShape` and
+  `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states, `CmShape` and
   `PokeDireJets` (P)).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
@@ -1495,9 +1500,16 @@ THE HYPOTHESES (record, field, owner, one line each):
   **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
   leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
   `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
-  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
-  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
-  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
+  `callDMR` / `callLR`, and since K5 the plain `callDM` / `callL` / `callLS`, have the memo-key case
+  (checked, `Ska/CompMemoCheck.lean`): `ring.eraseU` / `eraseF` (`RingEraseU` / `RingEraseF`) are no
+  longer refuted at memo-keyed nomms (all 10 memo roots pass; in general still to prove).  Since K6
+  the pill link of the memo-key branch of `+run` is proved (`comp_run_n2_directNTTG` /
+  `comp_run_n2_directXTTG` at any key, `Compiler/CompRunDirectRing{,N,M}.lean`).  Since K7 the
+  contract classes admit it: `CallOk*` / `CallNounM*` take the key, `DirOk n memo` holds the memo
+  call at `memo = &`, the class inductions hold at every `memo` (`partRT_n2_key` /
+  `partRTN_n2_key`, `Compiler/CompRunKeyPlain.lean`); open: the users at `memo = &` (first
+  `callOkT_of_E` at a cell key), then `GateRest8All` / `UnaryOutH` return to hint-free / hinted
+  keys.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
@@ -1518,7 +1530,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
 `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
 2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
-`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6) with no `%6` on its `%done` spine (`%5` there since C7), now a member of `FM15` with raw contract
+`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8) with no `%6` on its `%done` spine (`%5` there since C7), now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
 `HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
@@ -1527,14 +1539,12 @@ predicate `JG`, asked at the states of the invariant):
 - `kruskal` (F, no proof planned): `KruskalBT`.
 - `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
   `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
-  `Compiler/RegisterFastOK.lean`, from the two fields below), and `RegFastOK RegsGood` is
-  `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
-- `normTidy` (P, new 2026-11-30): `NormTidy`, the normalize trap of `+register-template` answers a
-  tidy sock cell.
+  `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
+  RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
 - `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
-- `regs` (P): `RegsGood (regOfP st.jets)` at the reached states, ONE hypothesis; false on this
-  pill (`tools/hoon/fastempty.hoon`, an empty `%fast` path), true after the user's `(lest knot)`
-  fix of the `%fast` ovum (P5's `RegsOK` implies it).
+- `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
+  (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
+  `gap_of_leaves` takes it as `hJ`, which `gap16` still asks.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
 `PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP`: PROVED 2026-11-30 (F6,

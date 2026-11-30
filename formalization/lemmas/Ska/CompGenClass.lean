@@ -13,7 +13,7 @@ apart from the entries' needs, a jump without arguments), with `x = false`,
 goal entry AT ITS LABEL, the goal's sure ones or fresh (`EregsAt`).  Every
 clause is checked at every sub-run of famA to famD (`CompGenClassCheck.lean`).
 
-`GenFrag f nm`: the nomms built of `[0 a]` (`a ≥ 2`), `[1 k]`, `[3 p]`,
+`GenFrag f nm`: the nomms built of `[0 a]` (`a ≥ 1`), `[1 k]`, `[3 p]`,
 `[4 p]`, `[5 p q]`, the cons and `[7 p q]`, with their formulas.  `%6` is not
 in it: under `%next` it re-points goal entries (phase F) and its runs are not
 `GrowU` (`c:growU`, `c:frontA` of `CompGenCheck.lean` fail on 41,330 runs of
@@ -97,10 +97,10 @@ def consWit (Qp Qq : Wit) : Wit :=
   fun s v d w => ∃ vp vq dp wp dq wq, Qp s vp dp wp ∧ Qq s vq dq wq ∧ v = C vp vq ∧ d = Need.pair dp dq ∧
     w = C wp wq
 
-/-- **The fragment of the induction**, with the formulas: `[0 a]` (`a ≥ 2`),
+/-- **The fragment of the induction**, with the formulas: `[0 a]` (`a ≥ 1`),
 `[1 k]`, `[3 p]`, `[4 p]`, `[5 p q]`, the cons, `[7 p q]`. -/
 inductive GenFrag : Noun → Nomm → Prop
-  | n0 {a : Nat} : 2 ≤ a → GenFrag (slot a) (Nomm.n0 a)
+  | n0 {a : Nat} : 1 ≤ a → GenFrag (slot a) (Nomm.n0 a)
   | n1 (k : Noun) : GenFrag (quote k) (Nomm.n1 k)
   | n3 {f : Noun} {p : Nomm} : GenFrag f p → GenFrag (C (A 3) f) (Nomm.n3 p)
   | n4 {f : Noun} {p : Nomm} : GenFrag f p → GenFrag (C (A 4) f) (Nomm.n4 p)
@@ -113,7 +113,7 @@ variable (S Map)
 
 /-- `[0 a]` is in the class at every `P`. -/
 def ClosedN0 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {a : Nat}, 2 ≤ a → ∀ P, NextGC (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a)
+  ∀ {a : Nat}, 1 ≤ a → ∀ P, NextGC (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a)
 
 def ClosedN1 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
   ∀ (k : Noun) P, NextGC (S := S) (Map := Map) lib N env P (quote k) (Nomm.n1 k)

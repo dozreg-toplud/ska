@@ -16,8 +16,8 @@ keeps `RG`) and `RegFastRet RG` (the gate returns on tidy socks).
 registrations `[root core batt arms new]`: the four maps are jugs of sets
 (`JugSets`), every path that `root` or `batt` lists is a cell (`JugElems
 CellN`: not empty), and every sock that `core` lists is a tidy cell
-(`JugElems TidyCell`).  Track P's invariant `RegsOK` is `RegCore` (path keys
-in `core`) and the same facts (`regsGood_of_ok`).  `tools/hoon/fastok.hoon`
+(`JugElems TidyCell`).  Track P's invariant `RegsOK` is the same facts and
+path keys in `core` (`regsGood_of_ok`).  `tools/hoon/fastok.hoon`
 (2026-11-30, `runhoon.sh`): from the empty registrations, 35 runs of the gate
 on tidy socks (root, child and grandchild registrations, partly known
 products, hinted parents, every rejected clue and product) all return, and
@@ -35,9 +35,9 @@ makes `RegsGood (regOfP st.jets)` an invariant of the reached states on that
 pill (`HaltLeaves16.regs`).
 
 * **`registerTemplateP_regsGood`**: `+register-template` at a path that is a
-  cell keeps `RegsGood`, given P's two open facts on its parts (`NormTidy`,
-  `IdxSets`).
-* **`regFast_keeps`**: `RegFastKeep RegsGood` from `NormTidy` and `IdxSets`:
+  cell keeps `RegsGood`, given P's open fact `IdxSets` on `+index-arms` (P's
+  `normTidy` gives the normalized sock).
+* **`regFast_keeps`**: `RegFastKeep RegsGood` from `IdxSets`:
   by `registerFast_out` (`RegisterFastShape.lean`, the kernel's abstract run
   of the gate with the call of `+register-template` summarized by the
   assumed entry `rfRtSumm`), every return of the gate is `[miss reg]` or
@@ -62,24 +62,26 @@ def RegsGood (r : Noun) : Prop :=
     JugSets root ∧ JugSets core ∧ JugSets batt ∧ JugSets arms ∧
     JugElems CellN root ∧ JugElems CellN batt ∧ JugElems TidyCell core
 
-/-- Track P's `RegsOK` is `RegCore` and `RegsGood`. -/
+/-- Track P's `RegsOK` is `RegsGood` with path keys in `core`. -/
 theorem regsGood_of_ok {r : Noun} (h : RegsOK r) : RegsGood r := by
-  obtain ⟨hc, root, co, batt, ar, nw, rfl, hR, hB, hA, hRc, hBc, hT⟩ := h
-  exact ⟨_, _, _, _, _, rfl, hR, regCore_co hc, hB, hA, hRc, hBc, hT⟩
+  obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, -, hRc, hBc, hT⟩ := h
+  exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hRc, hBc, hT⟩
 
 /-- **`+register-template` keeps `RegsGood`** at a path that is a cell, given
-the two open facts on its parts (P's `NormTidy`, `IdxSets`). -/
-theorem registerTemplateP_regsGood (hN : NormTidy) (hI : IdxSets) {pax tem clue reg out : Noun}
+P's open fact `IdxSets` on its part `+index-arms` (`NormTidy` is P's `normTidy`).
+It is P's `registerTemplateP_regsOK` without the path keys of `core`, so with
+no `PathN pax`. -/
+theorem registerTemplateP_regsGood (hI : IdxSets) {pax tem clue reg out : Noun}
     (hne : CellN pax) (hr : RegsGood reg) (h : registerTemplateP pax tem clue reg = some out) :
     RegsGood out := by
   obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, hRc, hBc, hT⟩ := hr
   rw [registerTemplateP_bat] at h
   rcases rtBat_out _ _ _ _ _ _ _ _ _ _ hS h with rfl | ⟨t, co', bt, ix, hn, hc, hi, ht⟩
   · exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hRc, hBc, hT⟩
-  · have hT' := jugElems_put hS hT (hN _ _ _ _ _ _ hn) hc
+  · have hT' := jugElems_put hS hT (normTidy _ _ _ _ _ _ hn) hc
     have hS' := jugSets_put hS hc
     have hA' := hI _ _ _ _ _ _ _ _ _ _ _ hA hi
-    obtain ⟨c, d, rfl, -⟩ := hN _ _ _ _ _ _ hn
+    obtain ⟨c, d, rfl, -⟩ := normTidy _ _ _ _ _ _ hn
     rcases rtTail_out (r1 := root) (co := co') (r3 := batt) (ar := ix)
       (nw := C (C pax (C (C c.toNoun d) clue)) nw) _ (by simp [nock_exec]) ht with
       ⟨r1', hr1, rfl, -⟩ | ⟨r3', hr3, rfl⟩
@@ -108,7 +110,7 @@ theorem rfRtBat_eq : rfRtBat = rtBat := by kernel_rfl
 
 /-- **The assumed entry of the run holds for `RegsGood`**: a return of
 `+register-template` on the registrations `reg` of the base at a cell path. -/
-theorem rfRt_holds (hN : NormTidy) (hI : IdxSets) {h f : Sock} {r : Noun} (hr : RegsGood r) :
+theorem rfRt_holds (hI : IdxSets) {h f : Sock} {r : Noun} (hr : RegsGood r) :
     SummHolds (fun _ n => RegsGood n) (C register_fast.battery (C (C h.toNoun (C f.toNoun r)) ana))
       rfRtSumm := by
   intro s g x hs hg hev
@@ -119,22 +121,22 @@ theorem rfRt_holds (hN : NormTidy) (hI : IdxSets) {h f : Sock} {r : Noun} (hr : 
   refine ⟨.pr 0, List.mem_singleton_self _, ?_⟩
   have e := nock_eq_some_iff.2 hev
   rw [rfRtBat_eq, ← registerTemplateP_bat] at e
-  exact registerTemplateP_regsGood hN hI ⟨a, b, rfl⟩ hr e
+  exact registerTemplateP_regsGood hI ⟨a, b, rfl⟩ hr e
 
-/-- **`+register-fast` keeps `RegsGood`**, given P's two open facts on the
-parts of `+register-template`. -/
-theorem regFast_keeps (hN : NormTidy) (hI : IdxSets) : RegFastKeep RegsGood := by
+/-- **`+register-fast` keeps `RegsGood`**, given P's open fact `IdxSets` on
+`+index-arms`. -/
+theorem regFast_keeps (hI : IdxSets) : RegFastKeep RegsGood := by
   intro h f r b r' hr e
-  obtain ⟨b', hx⟩ := registerFast_out (rfRt_holds hN hI hr) e
+  obtain ⟨b', hx⟩ := registerFast_out (rfRt_holds hI hr) e
   rcases hx with e' | ⟨y, e', hy⟩
   · simp only [Noun.cell.injEq] at e'
     rw [e'.2]; exact hr
   · simp only [Noun.cell.injEq] at e'
     rw [e'.2]; exact hy
 
-/-- `RegFastOK RegsGood` from its open half `RegFastRet` and P's two facts. -/
-theorem regFastOK_of (hN : NormTidy) (hI : IdxSets) (hR : RegFastRet RegsGood) : RegFastOK RegsGood :=
-  ⟨regFast_keeps hN hI, hR⟩
+/-- `RegFastOK RegsGood` from its open half `RegFastRet` and P's `IdxSets`. -/
+theorem regFastOK_of (hI : IdxSets) (hR : RegFastRet RegsGood) : RegFastOK RegsGood :=
+  ⟨regFast_keeps hI, hR⟩
 
 theorem registerFastP_some {h f : Sock} {r : Noun} {p : Bool × Noun} (e : registerFastP h f r = some p) :
     regFastRun h f r = some (C (flag p.1) p.2) := by

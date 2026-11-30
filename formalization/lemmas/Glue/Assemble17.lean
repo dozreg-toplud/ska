@@ -31,7 +31,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   P's `BakeLinkAt` run it (see LEDGER section 10);
 * `HaltLeaves16` at `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
   (`RegFastRet RegsGood`: the gate returns; that it keeps `RegsGood` is `regFast_keeps`, from P's
-  `normTidy`, `idxSets`), `regs` (P: `RegsGood (regOfP st.jets)` at reached states), and `root`;
+  `idxSets`), and `root`; the registrations' `RegsGood (regOfP st.jets)` at `I17` is P's
+  `PGood7.regsOK` (`regsGood_of_ok`), so no longer a leaf;
 * the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`
   (`Glue/LibPillFormat.lean`; its last leaf `SoftTankUnit` by `Hoon.soft_tank`).
 
@@ -77,7 +78,8 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
   gap_of_leaves Ar D hR hP.model (reachOn17 hR hP) invStart17 (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hC
-    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
+    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK)
+    (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 
 /-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/

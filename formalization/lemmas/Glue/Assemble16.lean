@@ -288,16 +288,10 @@ structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   /-- F (no proof planned): Kruskal's tree theorem for the pass loop's binary trees. -/
   kruskal : KruskalBT
   /-- F: the pill's `+register-fast` returns on tidy socks at `RegsGood` (that it keeps
-  `RegsGood` is `regFast_keeps`, from `normTidy` and `idxSets`). -/
+  `RegsGood` is `regFast_keeps`, from `idxSets`). -/
   fast : RegFastRet RegsGood
-  /-- P: the normalize trap of `+register-template` answers a tidy sock cell. -/
-  normTidy : NormTidy
   /-- P: `+index-arms` keeps `arms` a jug of sets. -/
   idxSets : IdxSets
-  /-- P: the registrations of the reached states are as `+register-fast` reads them (false on
-  this pill, `tools/hoon/fastempty.hoon`: an empty `%fast` path; true once the ovum types the
-  path `(lest knot)`, the user's fix, with P's invariant `RegsOK`). -/
-  regs : ∀ st, I st → RegsGood (regOfP st.jets)
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
   root : RootAnswersOnR Ar libP (refR D) I
 
@@ -309,7 +303,7 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hM : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)))
     (hRO : ReachOn Ar I Rd) (h0 : I emptySt) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
     (hC : CompLeaves16 Ar D FM FN I Rd hz) (hS : PokeStateR Ar D I) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D I)
+    (hH : HaltLeaves16 Ar D I) (hJ : ∀ st, I st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
@@ -320,8 +314,8 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
     { pokeModel := hM
       contract := hG.1
       halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
-        (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill (regFastOK_of hH.normTidy hH.idxSets hH.fast) env hR.registerFast) regOfP)
-        hH.regs hB hH.root flagsOf
+        (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill (regFastOK_of hH.idxSets hH.fast) env hR.registerFast) regOfP)
+        hJ hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam
@@ -334,23 +328,23 @@ theorem gap16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D I14)
+    (hH : HaltLeaves16 Ar D I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
   gap_of_leaves Ar D hR hP.model (reachOn16 hR hP) invStart14
-    (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩) hC hS hK hH hB hF
+    (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩) hC hS hK hH hJ hB hF
 
 /-- **`Full` from the named leaves** (`gap16`). -/
 theorem full16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D I14)
+    (hH : HaltLeaves16 Ar D I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
-  Assembly.full_of (gap16 Ar D hR hP hC hS hK hH hB hF) hQ
+  Assembly.full_of (gap16 Ar D hR hP hC hS hK hH hJ hB hF) hQ
 
 /-- **The assembly on `gap15`'s classes** (hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM`
 and J's hinted class; the class leaves `ClassLeaves15`, unchanged). -/
@@ -359,11 +353,12 @@ theorem gap16_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar) false)
     (hS : PokeStateR Ar D I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar D I14)
+    (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
-  gap16 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL) hH hB hF
+  gap16 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL) hH hJ hB hF
 
 /-- **The bake leaf from Q's strict drops** (`bakeEnds_of_drops`: the model's bake has the
 pill's normal floor, so "not a tie" is proved). -/
