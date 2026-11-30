@@ -6294,8 +6294,10 @@ import only its theorems.  So:
     `pokeModel_fullReachP9W`, `RingEraseU` / `RingEraseF`.  **2026-11-30 (K2): `DirOk` is NOT true
     at every reached hint-free key** (`tools/hoon/dirokdump.hoon`): every `~+` with a constant hint
     becomes the memo-keyed direct call `[%2 [%0 1] [%1 f] [~ b [~ k]]]` with no `%11` left, and
-    `+compile-unary` emits `%cam` / `%csm` there, where the call model gives `none`
-    (`finishLUCMR_memo_none`).  So `GateRest8All` is now asked at the `DirOk` keys, `UnaryOutH` is
+    `+compile-unary` emits `%cam` / `%csm` there (and the key's `nary.cache` entry `%cam`), where
+    the call model gives `none` (`finishLUCMR_memo_none`; `callL` / `callLR` likewise, so a leaf
+    that equates the n-ary compile of every reached key with `finishLFC` / `finishLFCR` is false
+    there too).  So `GateRest8All` is now asked at the `DirOk` keys, `UnaryOutH` is
     `UnaryOutR` at the other keys (hinted, or with a memo-keyed call), and the hint-free half of
     `UnaryOutR` (the leaf `unaryAt` of `gap17`) is FALSE at a reached state until `callDM` /
     `callDMR` / `callL` / `callLR` get the memo-key case of `+run` (`call-op`'s `?^ key`: `%cam` on

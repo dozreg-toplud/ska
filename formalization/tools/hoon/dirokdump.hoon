@@ -11,7 +11,9 @@
 ::  every hint-free entry that breaks DirOk (line [%bad ..]).  At the end,
 ::  per such key, +compile-unary on the final state and whether its straight
 ::  holds %cam / %csm (the memo call ops the models callDM / callDMR lack).
-::  Also per poke: the hinted entries with a memo-keyed call (%hinted-memo).
+::  Also per poke: the hinted entries with a memo-keyed call (%hinted-memo);
+::  at the end, whether the key's nary.cache entry (the n-ary compile, mono
+::  |) holds %cam / %csm (%none: no entry).
 =/  fk=*
   !=
   =>  ~
@@ -193,7 +195,10 @@
   =/  r  (mule |.((compile-unary b -.sc [code jets calls]:long-ska.state jets-hot.state cache.state)))
   ?:  ?=(%| -.r)  ~&  [%cu fol.b %crashed]  $(bl t.bl)
   =/  st=*  -<.p.r
-  ~&  [%cu fol.b %ok %cam (hasop %cam st) %csm (hasop %csm st) %hot jets-hot.state]
+  =/  ny  (~(get by nary.cache.state) b)
+  =/  nyc=?(%none ?)  ?~(ny %none (hasop %cam `*`u.ny))
+  =/  nys=?(%none ?)  ?~(ny %none (hasop %csm `*`u.ny))
+  ~&  [%cu fol.b %ok %cam (hasop %cam st) %csm (hasop %csm st) %hot jets-hot.state %nary-cam nyc %nary-csm nys]
   $(bl t.bl)
 =/  c  i.cmds
 =/  ovo=*
