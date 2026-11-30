@@ -37,8 +37,9 @@ normalize trap, `hed:so`, the test, `index-arms`, and in the branch on `pax` (`r
   `RegCore` and track F's `RegsGood` (four jugs of sets, the elements of `root` and `batt`
   cells, those of `core` tidy sock cells); `RegsOK.regCore`, `registerTemplateP_regsOK`,
   `fastRegO_regsOK`: kept on every `p` the mold keeps (its paths are not empty since the
-  Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`), given two
-  open facts on the cut parts, `NormTidy` and `IdxSets`.
+  Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`), given the
+  open fact `IdxSets` on the cut part `+index-arms`; `normTidy` (the normalize trap answers a
+  tidy sock cell, `rtNormBat_tidy` by induction on the cape) is proved.
 -/
 
 namespace Formalization
@@ -61,6 +62,8 @@ def rtTest : Noun := (slot? 7678 rtBat).getD (A 0)
 def rtIdx : Noun := (slot? 7863797 rtBat).getD (A 0)
 /-- the branch on `?=([* ~] pax)`, 88 cells: axis `982975` of `rtBat`. -/
 def rtTail : Noun := (slot? 982975 rtBat).getD (A 0)
+/-- the battery of the normalize trap, 96 cells: axis `61` of `rtNorm`. -/
+def rtNormBat : Noun := (slot? 61 rtNorm).getD (A 0)
 /-- `(all:ca cape.tem)`, 17 cells: axis `58` of `rtTail`. -/
 def rtAllT : Noun := (slot? 58 rtTail).getD (A 0)
 /-- `(~(put ju root.reg) data.tem pax)`, 23 cells: axis `949` of `rtTail`. -/
@@ -70,11 +73,12 @@ def rtBatt : Noun := (slot? 125 rtTail).getD (A 0)
 
 theorem rtArm_eq : rtArm = (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 1) (A 0)) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))) (C (C (A 1) rtBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem rtBat_eq : rtBat = (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C (C (A 7) (C (C (A 10) (C (C (A 26) rtNorm) (C (A 0) (A 1)))) (C (A 6) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 47) (C (A 10) (C (C (A 6) (C (A 0) (A 478))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 55)) (C (A 8) (C rtHed (C (A 6) (C rtTest (C (C (A 7) (C (C (A 10) (C (C (A 1919) (C (C (C (A 0) (A 28)) (C (C (A 0) (A 58)) (C (A 0) (A 118)))) (C (A 0) (A 1919)))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 478) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 990))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 122)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 1918) rtIdx) (C (A 0) (A 1)))) rtTail)))))) (C (A 0) (A 0)))))))))))) (C (A 0) (A 0))))) := by kernel_rfl
-theorem rtNorm_eq : rtNorm = (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 11) (C (C (A 0x6f6d656d) (C (A 1) (A 0))) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 26)))) (C (A 0) (A 1)))))) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 57)) (C (A 0) (A 59)))) (C (A 0) (A 3)))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 12)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 0) (A 12)) (C (C (A 0) (A 12)) (C (A 0) (A 4)))))) (C (C (A 0) (A 13)) (C (A 0) (A 5)))))))))))))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) := by kernel_rfl
+theorem rtNorm_eq : rtNorm = (C (A 7) (C (C (C (A 0) (A 26)) (C (A 0) (A 63))) (C (A 8) (C (C (A 1) rtNormBat) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) := by kernel_rfl
 theorem rtHed_eq : rtHed = (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 11) (C (A 0) (A 31)))) (C (A 9) (C (A 175) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtTest_eq : rtTest = (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 6) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 63)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 5))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) := by kernel_rfl
 theorem rtIdx_eq : rtIdx = (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (C (A 0) (A 60)) (C (A 0) (A 3966))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtTail_eq : rtTail = (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 28))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 57)))) (C (A 1) (A 1))))) (C (C (A 6) (C rtAllT (C (C (A 10) (C (C (A 2) rtRoot) (C (A 0) (A 119)))) (C (A 0) (A 0))))) (C (A 10) (C (C (A 14) rtBatt) (C (A 0) (A 119))))))) := by kernel_rfl
+theorem rtNormBat_eq : rtNormBat = (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 1) (A 0))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 11) (C (C (A 0x6f6d656d) (C (A 1) (A 0))) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 26)))) (C (A 0) (A 1)))))) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 57)) (C (A 0) (A 59)))) (C (A 0) (A 3)))))) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 12)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 6) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 0) (A 4)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 0) (A 12)) (C (C (A 0) (A 12)) (C (A 0) (A 4)))))) (C (C (A 0) (A 13)) (C (A 0) (A 5))))))))))))))))))) := by kernel_rfl
 theorem rtAllT_eq : rtAllT = (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 63)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 244))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtRoot_eq : rtRoot = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 494))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 245)) (C (A 0) (A 60)))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem rtBatt_eq : rtBatt = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 1982))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 0) (A 60)))) (C (A 0) (A 2)))))))) := by kernel_rfl
@@ -311,11 +315,71 @@ theorem regsOK_bunt : RegsOK regsBunt := regsOK_nil
 theorem RegsOK.regCore {r : Noun} : RegsOK r → RegCore r
   | ⟨ro, co, ba, ar, nw, e, _, hco, _, _, hk, _⟩ => ⟨ro, co, ba, ar, nw, e, hco, hk⟩
 
-/-- **Open (P): the normalize trap of `+register-template` answers a tidy sock cell** (it
-crashes on a cape that is not one, and builds `[| ~]`, the sock itself at `&`, or a cell of
-its two normalized halves). -/
+/-- **The normalize trap of `+register-template` answers a tidy sock cell** (it crashes on a
+cape that is not one, and builds `[| ~]`, the sock itself at `&`, or a cell of its two
+normalized halves): proved, `normTidy`. -/
 def NormTidy : Prop :=
   ∀ B pax tem clue reg t, nock (C B (C (C pax (C tem (C clue reg))) ana)) rtNorm = some t → TidyCell t
+
+/-- The normalize trap's battery on a sample `[c d]` whose cape `c` is a noun: what it answers
+is a tidy sock cell (induction on `c`; the two recursive calls are on the halves). -/
+theorem rtNormBat_tidy (X : Noun) : ∀ (c d t : Noun),
+    nock (C rtNormBat (C (C c d) X)) rtNormBat = some t → TidyCell t
+  | Noun.atom a, d, t, h => by
+    conv at h => lhs; arg 2; rw [rtNormBat_eq]
+    rcases (by omega : a = 0 ∨ a = 1 ∨ 2 ≤ a) with rfl | rfl | ha
+    · simp [nock_exec] at h
+      subst h
+      exact ⟨Cape.yes, d, rfl, trivial⟩
+    · simp [nock_exec] at h
+      subst h
+      exact ⟨Cape.no, A 0, rfl, rfl⟩
+    · have h1 : ¬ (1 = a) := by omega
+      have h0 : ¬ (0 = a) := by omega
+      simp [nock_exec, h0, h1] at h
+  | Noun.cell c1 c2, d, t, h => by
+    conv at h => lhs; arg 2; rw [rtNormBat_eq]
+    cases d with
+    | atom b => simp [nock_exec] at h
+    | cell d1 d2 =>
+      have ih1 := rtNormBat_tidy X c1 d1
+      have ih2 := rtNormBat_tidy X c2 d2
+      simp [nock_exec] at h
+      cases e1 : nock (C rtNormBat (C (C c1 d1) X)) rtNormBat with
+      | none => simp [e1] at h
+      | some l =>
+        obtain ⟨cl, dl, rfl, hl⟩ := ih1 l e1
+        cases e2 : nock (C rtNormBat (C (C c2 d2) X)) rtNormBat with
+        | none => simp [e1, e2] at h
+        | some r =>
+          obtain ⟨cr, dr, rfl, hr⟩ := ih2 r e2
+          simp only [e1, e2, Option.bind_some] at h
+          have tc : ∀ l r x y, ¬ (l = Cape.no ∧ r = Cape.no) → TidyC l x → TidyC r y →
+              TidyCell (C (Cape.cell l r).toNoun (C x y)) := fun l r x y h0 hx hy =>
+            ⟨Cape.cell l r, C x y, rfl, by simp only [TidyC]; exact ⟨h0, hx, hy⟩⟩
+          rcases cl with _ | _ | ⟨a1, a2⟩ <;> rcases cr with _ | _ | ⟨b1, b2⟩ <;>
+            simp [nock_exec, Cape.toNoun] at h <;> subst h
+          · exact ⟨Cape.yes, _, rfl, trivial⟩
+          · exact tc Cape.yes Cape.no _ _ (by simp) hl hr
+          · exact tc Cape.yes (Cape.cell b1 b2) _ _ (by simp) hl hr
+          · exact tc Cape.no Cape.yes _ _ (by simp) hl hr
+          · exact ⟨Cape.no, A 0, rfl, rfl⟩
+          · exact tc Cape.no (Cape.cell b1 b2) _ _ (by simp) hl hr
+          · exact tc (Cape.cell a1 a2) Cape.yes _ _ (by simp) hl hr
+          · exact tc (Cape.cell a1 a2) Cape.no _ _ (by simp) hl hr
+          · exact tc (Cape.cell a1 a2) (Cape.cell b1 b2) _ _ (by simp) hl hr
+
+/-- **`NormTidy`**: the normalize trap of `+register-template` answers a tidy sock cell (it
+crashes on an atom `tem`). -/
+theorem normTidy : NormTidy := by
+  intro B pax tem clue reg t h
+  rw [rtNorm_eq] at h
+  simp only [nock_exec] at h
+  rcases tem with a | ⟨c, d⟩
+  · conv at h => lhs; arg 2; rw [rtNormBat_eq]
+    simp [nock_exec] at h
+  · exact rtNormBat_tidy _ c d t h
+
 
 /-- **Open (P): `+index-arms` keeps `arms` a jug of sets** (a loop of `has:ju` and `put:ju`). -/
 def IdxSets : Prop :=
@@ -328,18 +392,18 @@ theorem regCore_co {r1 co r3 ar nw : Noun} (h : RegCore (C r1 (C co (C r3 (C ar 
   obtain ⟨-, rfl, -⟩ := e
   exact hs
 
-/-- **`+register-template` keeps `RegsOK`** at a path that is not empty, given the two open
-facts on its parts. -/
-theorem registerTemplateP_regsOK (hN : NormTidy) (hI : IdxSets) {pax tem clue reg out : Noun} (hp : PathN pax)
+/-- **`+register-template` keeps `RegsOK`** at a path that is not empty, given the open fact
+`IdxSets` on its part `+index-arms`. -/
+theorem registerTemplateP_regsOK (hI : IdxSets) {pax tem clue reg out : Noun} (hp : PathN pax)
     (hne : CellN pax) (hr : RegsOK reg) (h : registerTemplateP pax tem clue reg = some out) : RegsOK out := by
   obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩ := hr
   rw [registerTemplateP_bat] at h
   rcases rtBat_out _ _ _ _ _ _ _ _ _ _ hS h with rfl | ⟨t, co', bt, ix, hn, hc, hi, ht⟩
   · exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hK, hRc, hBc, hT⟩
-  · have hT' := jugElems_put hS hT (hN _ _ _ _ _ _ hn) hc
+  · have hT' := jugElems_put hS hT (normTidy _ _ _ _ _ _ hn) hc
     have hA' := hI _ _ _ _ _ _ _ _ _ _ _ hA hi
     have hSK := pathKeys_put hS hK hp hc
-    obtain ⟨c, d, rfl, -⟩ := hN _ _ _ _ _ _ hn
+    obtain ⟨c, d, rfl, -⟩ := normTidy _ _ _ _ _ _ hn
     rcases rtTail_out (r1 := root) (co := co') (r3 := batt) (ar := ix) (nw := C (C pax (C (C c.toNoun d) clue)) nw) _
       (by simp [nock_exec]) ht with ⟨r1', hr1, rfl, x, hx, hw⟩ | ⟨r3', hr3, rfl⟩
     · obtain ⟨root', e⟩ := juPutF_sets_some (b := d) (c := pax) hR
@@ -356,10 +420,10 @@ theorem registerTemplateP_regsOK (hN : NormTidy) (hI : IdxSets) {pax tem clue re
       exact ⟨_, _, _, _, _, rfl, hR, hSK.1, jugSets_put hB e, hA', hSK.2, hRc, jugElems_put hB hBc hne e, hT'⟩
 
 /-- **The regs after the roll of `%fast` keep `RegsOK`** on every `p` the mold keeps (its paths
-are not empty), given the two open facts on `+register-template`'s parts. -/
-theorem fastRegO_regsOK (hN : NormTidy) (hI : IdxSets) {j p out : Noun} {rs : Bool} (hp : FastListN p)
+are not empty), given the open fact `IdxSets` on `+register-template`'s part `+index-arms`. -/
+theorem fastRegO_regsOK (hI : IdxSets) {j p out : Noun} {rs : Bool} (hp : FastListN p)
     (hj : rs = false → RegsOK (regOfP j)) (h : fastRegO j rs p = some out) : RegsOK out :=
-  fastRegO_keeps RegsOK FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regsOK hN hI hq.1.listOf hq.1.cell hr e)
+  fastRegO_keeps RegsOK FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regsOK hI hq.1.listOf hq.1.cell hr e)
     regsOK_bunt hp hj h
 
 end Compiler
