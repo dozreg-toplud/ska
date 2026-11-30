@@ -3,3 +3,9 @@
 hdBat	Formalization.Compiler	s6/hinted	core 0
 hdArm	Formalization.Compiler	s6/hinted	arm
 cr11TD	Formalization.Compiler	s6/comp/$/run/$	tags bout,xray,spin,jinx,live,hunk,hand,lose,mean,spot,slog
+cueTrap	Formalization.Hoon	s15/cue/$/^0/$	arm
+cueBat	Formalization.Hoon	s15/cue/$	arm
+cueGateArm	Formalization.Hoon	s15/cue	arm
+rubTrap	Formalization.Hoon	s15/rub/$/^0/$	arm
+rubBat	Formalization.Hoon	s15/rub/$	arm
+rubGateArm	Formalization.Hoon	s15/rub	arm

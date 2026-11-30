@@ -162,4 +162,64 @@ theorem cr11TD_at : slot? 7696581394398 Pill.armtab.«s6/comp/$/run/$».arm = so
 
 end Compiler
 
+namespace Hoon
+
+/-- `arm` of `s15/cue/$/^0/$` (`tools/pillarms/cuts.tsv`). -/
+def cueTrap : Noun :=
+  C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 668) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 14)) (C (A 1) (A 1))))) (C (A 0) (A 126))))) (C (A 0) (A 2)))))))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xbeaf) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 4) (C (A 0) (A 14))))) (C (A 0) (A 126)))) (C (A 0) (A 2)))))))) (C (C (A 4) (C (A 0) (A 4))) (C (C (A 0) (A 5)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 127)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 62)) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 30)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 668) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 4) (C (A 0) (A 30))) (C (A 1) (A 1))))) (C (A 0) (A 254))))) (C (A 0) (A 2)))))))))) (C (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (A 0) (A 2))) (C (A 0) (A 3)))))) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 14) (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 12)) (C (A 0) (A 14)))) (C (A 0) (A 2))))))))) (C (A 10) (C (C (A 6) (C (A 0) (A 11))) (C (A 0) (A 7)))))))) (C (A 8) (C (C (C (A 0) (A 26)) (C (A 0) (A 10))) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 1023)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 510)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xbeaf) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 254)))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 12)))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 1502) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 255)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 30)))))))))))))
+
+theorem cueTrap_at : slot? 1 Pill.armtab.«s15/cue/$/^0/$».arm = some cueTrap := by kernel_rfl
+
+end Hoon
+
+namespace Hoon
+
+/-- `arm` of `s15/cue/$` (`tools/pillarms/cuts.tsv`). -/
+def cueBat : Noun :=
+  C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) (A 0)) (C (A 7) (C (C (A 8) (C (C (A 1) cueTrap) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) (C (A 0) (A 6)))))))
+
+theorem cueBat_at : slot? 1 Pill.armtab.«s15/cue/$».arm = some cueBat := by kernel_rfl
+
+end Hoon
+
+namespace Hoon
+
+/-- `arm` of `s15/cue` (`tools/pillarms/cuts.tsv`). -/
+def cueGateArm : Noun :=
+  C (A 7) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) cueBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x657563) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))
+
+theorem cueGateArm_at : slot? 1 Pill.armtab.«s15/cue».arm = some cueGateArm := by kernel_rfl
+
+end Hoon
+
+namespace Hoon
+
+/-- `arm` of `s15/rub/$/^0/$` (`tools/pillarms/cuts.tsv`). -/
+def rubTrap : Noun :=
+  C (A 6) (C (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 668) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 1) (A 1))))) (C (A 0) (A 125))))) (C (A 0) (A 2)))))))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 4) (C (A 0) (A 12)))) (C (A 0) (A 1)))))) (C (A 0) (A 12)))))))
+
+theorem rubTrap_at : slot? 1 Pill.armtab.«s15/rub/$/^0/$».arm = some rubTrap := by kernel_rfl
+
+end Hoon
+
+namespace Hoon
+
+/-- `arm` of `s15/rub/$` (`tools/pillarms/cuts.tsv`). -/
+def rubBat : Noun :=
+  C (A 8) (C (C (A 8) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x29d6) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 1) rubTrap) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (C (A 1) (A 0))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 60)) (C (A 7) (C (C (A 0) (A 3)) (C (A 4) (C (A 0) (A 2))))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2676) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2398) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 668) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (A 8) (C (C (A 9) (C (A 2398) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))))) (C (A 0) (A 125))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 0) (A 30)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 668) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 36) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2398) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 2))))) (C (A 0) (A 253))))) (C (A 0) (A 2)))))))))))))))))
+
+theorem rubBat_at : slot? 1 Pill.armtab.«s15/rub/$».arm = some rubBat := by kernel_rfl
+
+end Hoon
+
+namespace Hoon
+
+/-- `arm` of `s15/rub` (`tools/pillarms/cuts.tsv`). -/
+def rubGateArm : Noun :=
+  C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) rubBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x627572) (C (C (A 0) (A 7)) (A 0))))) (C (A 0) (A 1)))))
+
+theorem rubGateArm_at : slot? 1 Pill.armtab.«s15/rub».arm = some rubGateArm := by kernel_rfl
+
+end Hoon
+
 end Formalization
