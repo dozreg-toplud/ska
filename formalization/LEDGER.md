@@ -48,7 +48,7 @@ merged in (3db60b97).  Its names are checked in `lemmas/Glue/AuditGlue14.lean`
 (axioms of `gap14` and its parts); the names of other tracks it cites
 (`InvK`, `inlAnnot_of_invK`, `pokeModel_fullReachP9U`, `GateRest6All`,
 `kimid_false`, `pokeModel_fullReachP11`) were FOUND in this tree.  The
-assembly is now `gap16` (section 10); sections 10a, 10b and 10c keep the lists of `gap15`, `gap14` and `gap13`.
+assembly is now `gap17` (section 10); sections 10a, 10b, 10c and 10d keep the lists of `gap16`, `gap15`, `gap14` and `gap13`.
 
 ## THE ASSEMBLY (thirteenth pass): where `Full` stands, in ONE theorem
 
@@ -1428,14 +1428,97 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
     `+crash-need`, the `+mede` difference); classes with soft calls can now
     be stated on `runLCS2`.  Not yet a class of `ClassLeaves13`.
 
-## 10. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass)
+## 10. THE HYPOTHESES OF `gap17`, one open leaf each (seventeenth pass)
 
-STATUS 2026-11-28 (seventeenth pass, cut short): `gap16` is still the LATEST PROVED assembly and its
-list below stands.  `gap17` was not finished; its wiring lemmas are in `Glue/Wire17.lean` (`I17` / `Rd17` on
-P's `PGood9`, `PokeLeaves17`, `reachOn17`, `UnaryAtR9` and its parts where `jets-hot = ~`, `bake17_of_dropsT`
-from Q's `BakeDropsT`, `HintLeavesW` / `classLeavesH_hintW` on J's `HintClsBW`, `consFragB_fragX`).  P's
-`pokeModel_fullReachP14` is NOT usable as stated: its `hG` is the old `UnaryGateAt` (`noRing : CodeNoRing`,
-`dir : DirOk`: false at ring code and hinted keys), so `PokeLeaves17.good9` stays K's leaf.
+`gap17 Ar D hR hP hC hS hK hH hB hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
+(liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
+hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's WIDER hinted class
+`HintClsBW`: `FM15 CSet libP HintClsBW`, raw contract `rawMonoH_hintClsW`, no premise).  Base
+4ed140db.  The cache, the reference (`refR D`, K's ring model) and the contract side are as
+section 10a (`gap16`).
+- ONE ASSEMBLY, NO COPY: `gap_of_leaves` (`Assemble16.lean`) over the reached states `I`, `Rd`
+  and a Bool `hz` (`true`: the `+compile-unary` leaves are asked only where `jets-hot = ~`).
+  `gap16` is it at `I14`, `Rd14`, `false`; `gap17` at `I17 := I14 ∧ PGood9`, `Rd17 := Rd14 ∧
+  jets-hot = ~`, `true`.  The records `CompLeaves16`, `HaltLeaves16`, `UnaryAtR`, `UnaryOutR`,
+  `UnaryEnvIsR`, `UnaryCacheOKR` take these parameters (the copies `UnaryAtR9` and the rest are
+  gone); `HintLeaves`, `FM15`, `ClassLeaves15` take the hinted class (`HintLeavesW` is gone).
+- THE FOUR LEAVES ACROSS THE POKES ARE THEOREMS: `PokeStateR` (`stable`, `jetRoot`, `jets`,
+  `fast`, the old fields of `CompLeaves16`) is derived by `pokeState17` from track A's
+  `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of` (`Glue/LeafStable.lean`).  `jetRoot`
+  needs no leaf (dead at `jets-hot = ~`).
+- The route has one more equation: `Route14.jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf` (P's
+  model of `%jets`, a choice).
+
+KNOWN FALSE OF THE REAL COMPILER: `PokeLeaves17.model`, through P's `BakeLinkAt` (inside K's
+`spLeaves`), which says the pill's `+bake-graph` is the model's `bakeLoop` (`bakeOf` with the raw
+floor `less.c`).  Since 59ea2b06 the pill has the NORMAL floor (`?~  ks  (norm-sock less.c)` and
+`?.  (huge:so less.c both)  (norm-sock less.c)`, `desk/lib/nock-compilation.hoon` 1804, 1810),
+which is Q's `bakeOfN` / `bakeLoopN`, and on Q's tie driver the fixed library's `code` holds one
+variant fewer from `%p3` on (Q's 2026-11-28 comparison, `tools/hoon/bakehalt-same.hoon`; not
+rerun here).  So the route's `anaArmP` is not the pill's `+ska-poke` at those reached states.
+The cure (P, Q): the model's `bakeGraph` over `bakeLoopG bakeOfN` (`Ska/BakeHaltNorm.lean` has
+the loop), `BakeLinkAt` against it; then the bake leaf is Q's `BakeDropsNP` by
+`bakeEndsN_of_drops` (no tie hypothesis), not `BakeDropsT`.  Truth risks otherwise as 10a
+(`OptRing` only on straights with uniform rings).
+
+THE HYPOTHESES (record, field, owner, one line each):
+
+`Route14 Ar env jet fold frozen bakeFuel` (CHOICES): P's arms at `regOfP`, `jetsOfP`, `newOfP`,
+`anaFuel`, `bakeFuel`, and `jetsPoke` (new).
+
+`PokeLeaves17` (K):
+- `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
+  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P)).
+  KNOWN FALSE as stated above (the bake floor).
+- `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
+  fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
+
+`CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
+- `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
+  what `GateRest8` must give, where `jets-hot = ~`), `UnaryEnvIsR D true` (K, I),
+  `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
+- `direGood` (P): `DireGood6 Ar`.
+- `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
+- `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
+- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP FM FN Tr14`.
+- `optPill` (P): the pill's `+optimize` on `ref0`'s forms.
+- `inlPill` (no owner): `+inlined` is `inlinedM`.
+- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (ref0 D) ..)`.
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).
+- `optRing` (H): `OptRing Ar`.
+
+`StableLeaves Ar D` (the small leaves of A's four theorems):
+- `fastSub` (P): `FastSub Ar`: `%fast` caches nothing new (no model `fastPokeP` yet).
+- `ringBlind` (G, on `D`): `RingBlindD D`: at `jets-hot = ~` and the bells of an `InvK` table,
+  `D`'s ring-erased env, `inl`, `ord`, `bake` do not depend on the jets noun.
+- `stableD` (G, on `D`): `StableDR Ar D`: `+ska-poke` keeps them at the old bells.
+- `sndFrame` (Q): `SndFrame Ar`: the new table's `+sound` answers as the old on old hinted nomms.
+
+`ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
+HintClsBW`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
+`hint : HintLeaves CSet libP HintClsBW` (`optIn` D, `entry` G / D, `total` H).
+
+`HaltLeaves16 Ar D env I17`:
+- `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
+  `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
+- `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
+
+`BakeDropsT libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the tie-tolerant measure
+of the model's worklist (`bake17_of_dropsT`); see KNOWN FALSE for the switch to `BakeDropsNP`.
+
+`FormatLeaves13` (no owner): four pill facts on `+mook`.
+
+`Assembly.CueLink` (U, a hypothesis of `full17` beside the `Gap`): the pill's `+cue` is
+`core/Cue.lean`'s `cue`, both ways.
+
+NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M),
+`FormatLeaves13` (4 x S-M).  G owns `RingBlindD` and `StableDR` (they wait on a concrete `D`).
+
+## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
+
+Since 2026-11-30 `gap16` is `gap_of_leaves` at `I14`, `Rd14`, `hz = false`: its arguments are now
+`hR hP hC hS hK hH hB hF` (`hS : PokeStateR Ar D I14` holds the four fields `stable`, `jetRoot`, `jets`,
+`fast` listed below under `CompLeaves16`; `hB` the bake leaf of `HaltLeaves16` below).
 
 `gap16 Ar D hR hP hC hK hH hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14))` (`Glue/Assemble16.lean`),
@@ -1469,7 +1552,8 @@ unchanged).  Reached states `I14`, `Rd14`, `Tr14` as `gap14`.  Base fdb08081.
   gives the bake leaf from Q's `BakeDrops` (`bakeEnds_of_drops`); Q's tie-tolerant
   `bakeEnds_of_dropsT` (BakeHaltTie, not in this base) gives it the same way.
 
-KNOWN FALSE OF THE REAL COMPILER: none known.  (Truth risks: `stable` if a new bell changes an
+KNOWN FALSE OF THE REAL COMPILER: none known on 2026-11-28; since 59ea2b06 (the normal bake
+floor) `PokeLeaves16.model` is false as `PokeLeaves17.model` is (section 10).  (Truth risks: `stable` if a new bell changes an
 old callee's need.  `OptRing` is asked only of straights with UNIFORM rings (`RingUniform`: one
 ring function gives the ring of every call op and end, as one compile at one `call.cole`
 emits); on a straight that mixes `%jmp b` and `%jmf b`, `+alias` could merge blocks equal only
@@ -1519,7 +1603,7 @@ The hypotheses with owners (record, field, owner, one line each):
 - `optRing` (H): `OptRing Ar`: `+optimize` keeps `RingSameN` on straights with uniform rings.
   `UnaryOutR`'s hinted half also gives `RingUniform` of both sides.
 
-`ClassLeavesH CSet libP FM FN` (unchanged; `gap16_plainH`: `ClassLeaves15`, as section 10a).
+`ClassLeavesH CSet libP FM FN` (unchanged; `gap16_plainH`: `ClassLeaves15`, as section 10b).
 
 `HaltLeaves16`: `cg` (F: `passLoop_returns_wc`, the width open), `bake` (Q:
 `bakeEnds_of_dropsT` at `bakeFuel`), `root` (no owner, `RootAnswersOnR`).  `FormatLeaves13` (no
@@ -1551,11 +1635,11 @@ GONE: 9 (`CodeNoRing`; no record field in `gap16`), 11 (`CacheOK` by equality), 
 Not used yet: P's `pokeModel_fullReachP12`, P's `PGood9` exports (they feed K's `GateRest8`,
 not `gap16` directly).
 
-Toward `SDWEndC`: as in 10b.
+Toward `SDWEndC`: as in 10c.
 
 QUESTIONS TO THE AUTHOR (open): (a) `WidthFin` (F); (b) `split-max` (S).
 
-## 10a. THE HYPOTHESES OF `gap15`, one open leaf each (fifteenth pass, superseded by 10)
+## 10b. THE HYPOTHESES OF `gap15`, one open leaf each (fifteenth pass, superseded by 10)
 
 `gap15 Ar D hR hP hC hK hH hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMI libP (refDH CSet D snP) I14))` (`Glue/Assemble15.lean`),
@@ -1692,11 +1776,11 @@ MISFITS still open (11 first: it is the coordinator's priority):
 Not used yet: P's `pokeModel_fullReachP12` (`PGood8 := PGood7 ∧ InvK` at reached states):
 moving there needs K's record at `PGood7`/`PGood8`.
 
-Toward `SDWEndC` (the `guard` leaf's body-local route): as in 10b.
+Toward `SDWEndC` (the `guard` leaf's body-local route): as in 10c.
 
 QUESTIONS TO THE AUTHOR (open): (a) `WidthFin` (F); (b) `split-max` (S).
 
-## 10b. THE HYPOTHESES OF `gap14`, one open leaf each (fourteenth pass, superseded by 10)
+## 10c. THE HYPOTHESES OF `gap14`, one open leaf each (fourteenth pass, superseded by 10)
 
 `gap14 Ar D hR hP hC hK hH hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMI libP (refD CSet D) I14))` (`Glue/Assemble14.lean`), and
@@ -1801,7 +1885,7 @@ QUESTIONS TO THE AUTHOR (open): (a) the WIDTH of the analysis (track F's `WidthF
 number of branches of the pass loop bounded?); (b) `split-max` in the sweep loop (track S: the
 cut fires on real code; S recommends a `sticky` variant; no decision yet).
 
-## 10c. THE HYPOTHESES OF `gap13`, one open leaf each (thirteenth pass, superseded by 10)
+## 10d. THE HYPOTHESES OF `gap13`, one open leaf each (thirteenth pass, superseded by 10)
 
 This section is the list of the fields of the five records of `gap13`
 (`Glue/Assemble13.lean`), on the class `FragX ∪ PlainCalls`
