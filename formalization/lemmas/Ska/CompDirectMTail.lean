@@ -209,10 +209,10 @@ theorem runLCM_tail {env : CallEnv} {sup : Option Nomm} {k : Noun} {b : Bell} {b
         (({ gA with re := gA.re + 1 }.emitted ⟨[], [], Termin.jmp b (flattenNeed sub)⟩).emitted
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
       copyL ⟨ofSure (lazyReg gA.re), jmp0 o'⟩ (ofSure Sure.bunt) gT = some (nex, g1) := by
-  simp only [runLCM, callLM, callDM, hring, hned, safeFolFol, if_true] at h
+  simp only [runLCM, callLM, callDM, hring, hned, safeFolFol, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
-  simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some] at hm
+  simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some, callOp] at hm
   obtain ⟨⟨o', gT⟩, ht, hm⟩ := Option.bind_eq_some_iff.mp hm
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hm
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hm

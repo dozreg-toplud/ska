@@ -835,7 +835,7 @@ parts. -/
 theorem kxl_liveRun_n2L (env : CallEnv) [KxlFL S Map env] (sup : Option Nomm) {p q : Nomm} (hp : PlainD p) (hq : PlainD q)
     (ihp : kxlLRLF S Map env sup p) (ihq : kxlLRLF S Map env sup q) : kxlLRLF S Map env sup (Nomm.n2 p q Option.none) := by
   intro K goal region g0 g1 nex hI hG h
-  simp only [runLCM, callLM, callL] at h
+  simp only [runLCM, callLM, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨ns, ga, ha, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, gb, hb, h⟩ := bind_some h
   obtain ⟨rSub, gc, hc, h⟩ := bind_some h
@@ -1122,17 +1122,19 @@ theorem kxl_tailN (env : CallEnv) [KxlFL S Map env] (sup : Option Nomm) {p q : N
 
 /-! ## The call block -/
 
-/-- **The `%cal` block after `+kerf`** (`%next`, `%pick`): the goal
-"nothing at the block" holds `IL`; a register live there that is no register
-of the callee's need is one the goal may leave live; the need's registers
-stay below `re`, undefined and no key. -/
-theorem kxl_cb_kerf {K : Nat → Nat → Prop} {goal : CGoalL S} {b : Bell} {subNed : Need} {g1 g2 : Comp.Gen Map}
-    {cb : Nat} (hI : IL K goal g1)
+/-- **The `callOp` block after `+kerf`** (`%next`, `%pick`, and `%done` with a memo key), at
+any memo key: the goal "nothing at the block" holds `IL`; a register live there that is no
+register of the callee's need is one the goal may leave live; the need's registers stay below
+`re`, undefined and no key. -/
+theorem kxl_cb_kerf {K : Nat → Nat → Prop} {goal : CGoalL S} {b : Bell} {key : Option Noun} {subNed : Need}
+    {g1 g2 : Comp.Gen Map} {cb : Nat} (hI : IL K goal g1)
     (hN : ∀ y, NMem subNed y → y < g1.re ∧ ¬ Defd g1.blocks y ∧ HoonMap.get g1.cond y = Option.none ∧ ¬ GRegL goal y)
+    (hv : CellKeyArgs key (flattenNeed subNed))
     (h : (do
         let nex ← simpleNextL goal
         let (out, pro) ← kerf nex
-        emit ⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) g1 = some (cb, g2)) :
+        emit ⟨[], [callOp b key Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : CM Map Nat) g1 =
+      some (cb, g2)) :
     IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 cb)) g2 ∧
     (∀ r, ¬ NMem subNed r → GLiveKL (unpM g2) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 cb)) r →
       GLiveKL (unpM g1) K goal r) ∧
@@ -1167,16 +1169,16 @@ theorem kxl_cb_kerf {K : Nat → Nat → Prop} {goal : CGoalL S} {b : Bell} {sub
     · exact hlr (Or.inr h')
   simp only [emit_apply, Option.some.injEq, Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
-  have hdefs : blockDefs (⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob) = [pro] := by
-    simp [blockDefs, aliasDst]
+  have hdefs : blockDefs (⟨[], [callOp b key Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob) =
+      [pro] := by
+    simp [blockDefs, aliasDst_callOp]
   have hin : BlobIn (fun r => r < gb.re ∧ HoonMap.get gb.cond r = Option.none)
-      (⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob) := by
+      (⟨[], [callOp b key Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob) := by
     refine ⟨fun x hx => by simp at hx, ?_, fun x hx => by simp [jmp0] at hx⟩
     intro q hq' x hx
     simp only [List.mem_singleton] at hq'
     subst hq'
-    simp only [Comp.poleRegs, List.mem_cons] at hx
-    rcases hx with hx | hx
+    rcases poleRegs_callOp_none hv x hx with hx | hx
     · subst hx; exact ⟨hpl, hkpro⟩
     · exact ⟨(hNb x (kmb_mem_flatten _ _ hx)).1, (hNb x (kmb_mem_flatten _ _ hx)).2.2.1⟩
   have hren := kmb_ren_self hin
@@ -1189,8 +1191,7 @@ theorem kxl_cb_kerf {K : Nat → Nat → Prop} {goal : CGoalL S} {b : Bell} {sub
     refine liveC_emitX Ib _ (Sure.bunt : Sure S) (NMem subNed) (fun y hy hn' hx => ?_) (fun j hj => ?_) r hr hl
     · rw [hren] at hy
       obtain ⟨-, hy | ⟨-, hy⟩⟩ := hy
-      · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs] at hy
-        exact (hx (kmb_mem_flatten _ _ hy)).elim
+      · exact (hx (kmb_mem_flatten _ _ (opsRF_callOp_none hv hy))).elim
       · simp [finRegs, jmpRegs, jmp0] at hy
     · rw [hren] at hj
       simp only [getJmps, List.mem_singleton] at hj
@@ -1202,7 +1203,7 @@ theorem kxl_cb_kerf {K : Nat → Nat → Prop} {goal : CGoalL S} {b : Bell} {sub
       exact hl.mono_r fun x hx => hx.elim id fun hz => (hyp (lazK_ofSure.mp hz).2).elim
   · obtain ⟨n1, n2, n3, n4⟩ := hNb y hy
     refine ⟨n1, fun hd' => ?_, n3⟩
-    have e := (defd_put (b := (⟨[], [Pole.cal b (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob))
+    have e := (defd_put (b := (⟨[], [callOp b key Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩ : Blob))
       Ib.ats.free (r := y)).mp (by simpa [Gen.emitted, hd] using hd')
     rcases e with e | e
     · exact n2 e
@@ -1289,78 +1290,34 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
       kxlLRLF S Map env sup (Nomm.n2 p q (some (b, key))) := by
   intro sup p q b key hp hq ihp ihq K goal region g0 g1 nex hI hG h
   simp only [runLCM, callLM] at h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callL, hd, if_true] at h
-      obtain ⟨nq, ga, h1, h⟩ := bind_some h
-      obtain ⟨nq', gb, h2, h⟩ := bind_some h
-      obtain ⟨np, gc, h3, h4⟩ := bind_some h
-      have h1' : kdlFol q (runLCM (S := S) (Map := Map) env false sup q) (CGoalL.next (ofSure Sure.bunt) th) region g0 =
-          some (nq, ga) := h1
-      have hn : noneEquivalentL laz = true := ((Bool.and_eq_true _ _).mp hd).2
-      obtain ⟨J, L⟩ := kxl_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
-      refine ⟨J, fun r hl => ?_⟩
-      exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
-    · simp only [callL, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            simp only [hr, hn] at h
-            by_cases hs : env.sof (made p sup) p q b bNed = true
-            · simp only [hs, if_true] at h; cases h
-            · simp only [hs, Bool.false_eq_true, if_false] at h
-              obtain ⟨subNed, ga, h1, h⟩ := bind_some h
-              obtain ⟨cb, gb, h2, h⟩ := bind_some h
-              obtain ⟨Ia, Ua, Da, Na⟩ := kxl_needOrd hI h1
-              obtain ⟨O1, O2, O4⟩ := kxl_cb_kerf Ia Na h2
-              exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
-  | pick z o =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          by_cases hs : env.sof (made p sup) p q b bNed = true
-          · simp only [hs, if_true] at h; cases h
-          · simp only [hs, Bool.false_eq_true, if_false] at h
-            obtain ⟨subNed, ga, h1, h⟩ := bind_some h
-            obtain ⟨cb, gb, h2, h⟩ := bind_some h
-            obtain ⟨Ia, Ua, Da, Na⟩ := kxl_needOrd hI h1
-            obtain ⟨O1, O2, O4⟩ := kxl_cb_kerf Ia Na h2
-            exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
-  | done =>
-    simp only [callL] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          by_cases hs : env.sof (made p sup) p q b bNed = true
-          · simp only [hs, if_true] at h; cases h
-          · simp only [hs, Bool.false_eq_true, if_false] at h
-            obtain ⟨subNed, ga, h1, h⟩ := bind_some h
-            obtain ⟨cb, gb, h2, h⟩ := bind_some h
-            obtain ⟨Ia, Ua, Da, Na⟩ := kxl_needOrd hI h1
-            obtain ⟨O1, O2, O4⟩ := kxl_cb_done Ia (fun y hy => ⟨(Na y hy).1, (Na y hy).2.1, (Na y hy).2.2.1⟩) h2
-            exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callL, hd, if_true] at h
+    obtain ⟨nq, ga, h1, h⟩ := bind_some h
+    obtain ⟨nq', gb, h2, h⟩ := bind_some h
+    obtain ⟨np, gc, h3, h4⟩ := bind_some h
+    have h1' : kdlFol q (runLCM (S := S) (Map := Map) env false sup q) (CGoalL.next (ofSure Sure.bunt) th) region g0 =
+        some (nq, ga) := h1
+    have hn : noneEquivalentL laz = true := ((Bool.and_eq_true _ _).mp hd).2
+    obtain ⟨J, L⟩ := kxl_tailB env sup hp hq ihp ihq (kdm_il_bunt hI) h1' h2 h3 h4
+    refine ⟨J, fun r hl => ?_⟩
+    exact (L r hl).mono fun x y hxy => hxy.elim Or.inl fun hz => absurd hz (lazK_none hn)
+  · obtain ⟨bNed, hm, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    simp only [callPathL] at h
+    obtain ⟨subNed, ga, h1, h⟩ := bind_some h
+    obtain ⟨cb, gb, h2, h⟩ := bind_some h
+    obtain ⟨Ia, Ua, Da, Na⟩ := kxl_needOrd hI h1
+    have hv := cellKeyArgs_of hm h1
+    have hO : IL K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 cb)) gb ∧
+        (∀ r, ¬ NMem subNed r → GLiveKL (unpM gb) K (CGoalL.next (ofSure (Sure.bunt : Sure S)) (jmp0 cb)) r →
+          GLiveKL (unpM ga) K goal r) ∧
+        ∀ y, NMem subNed y → y < gb.re ∧ ¬ Defd gb.blocks y ∧ HoonMap.get gb.cond y = Option.none := by
+      rcases key with _ | k <;> cases goal
+      rotate_left
+      · exact kxl_cb_done Ia (fun y hy => ⟨(Na y hy).1, (Na y hy).2.1, (Na y hy).2.2.1⟩) h2
+      all_goals exact kxl_cb_kerf Ia Na hv h2
+    obtain ⟨O1, O2, O4⟩ := hO
+    exact kxl_calRest env sup hp hq ihp ihq _ region O1 (fun r hr hl => Ua ▸ O2 r hr hl) Da O4 h
 
 /-! ## The targets -/
 

@@ -150,7 +150,7 @@ theorem runLC_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {b
       runLC env sup p (CGoalL.next (ofSure ⟨sub, HoonSet.empty⟩) (jmp0 g2.bo)) region
         (g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩) = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLC, callL, hring, hned, hsof, hq, hpure, Bool.false_eq_true, if_false, if_true] at h
+  simp only [runLC, callL, hring, hned, hsof, hq, hpure, Bool.false_eq_true, if_false, if_true, callPathL, callBlockL, callOp] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨o, g3, hc, h⟩ := bind_some h
   simp only [simpleNextL, bind_apply, pure_apply, Option.bind_some] at hc

@@ -46,10 +46,10 @@ theorem runLCH_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {
       monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLCH, callLM, callDM, hring, hned, hq, hpure, if_true] at h
+  simp only [runLCH, callLM, callDM, hring, hned, hq, hpure, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
-  simp only [monoBlocks, monoTryCall, simpleNextL, bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some] at hm
+  simp only [monoBlocks, monoTryCall, simpleNextL, bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some, callOp] at hm
   obtain ⟨⟨⟨out, pro⟩, g2⟩, hk, hm⟩ := Option.bind_eq_some_iff.mp hm
   simp only [bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some] at hm
   obtain ⟨⟨o', gT⟩, ht, hm⟩ := Option.bind_eq_some_iff.mp hm
@@ -75,10 +75,10 @@ theorem runLCH_tailP {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
           ⟨[], [], Termin.jsp b gA.re⟩) = some (o', gT) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg gA.re)) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLCH, callLM, callDM, hring, hned, hq, if_true] at h
+  simp only [runLCH, callLM, callDM, hring, hned, hq, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
-  simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some] at hm
+  simp only [monoBlocks, monoTryCall, bind_apply, re_apply, emit_apply, Option.bind_some, callOp] at hm
   obtain ⟨⟨o', gT⟩, ht, hm⟩ := Option.bind_eq_some_iff.mp hm
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hm
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hm

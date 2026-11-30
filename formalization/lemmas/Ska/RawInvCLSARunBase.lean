@@ -327,6 +327,15 @@ structure HC {α : Type} (P : Comp.Gen Map → Prop) (ri : List Nat) (m : CM Map
   sc : ∀ g x g', ATS g → P g → SarSt g → m g = some (x, g') → SarSt g' ∧ g.re ≤ g'.re ∧
     ∀ y, sarDc g'.blocks y + (ro x).count y ≤ sarDc g.blocks y + ri.count y + fr g.re g'.re y
 
+/-- **A program whose every run is a run of one of a family** has what the whole family has. -/
+theorem HC.ofRuns {α ι : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α}
+    {Q : α → Comp.Gen Map → Prop} {ro : α → List Nat} {m' : ι → CM Map α}
+    (hr : ∀ g x g', m g = some (x, g') → ∃ i, m' i g = some (x, g')) (h : ∀ i, HC P ri (m' i) Q ro) :
+    HC P ri m Q ro :=
+  ⟨HT.ofRuns hr fun i => (h i).ht, fun g x g' A hP hS e => by
+    obtain ⟨i, e'⟩ := hr g x g' e
+    exact (h i).sc g x g' A hP hS e'⟩
+
 theorem HC.of {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : CM Map α} {Q : α → Comp.Gen Map → Prop}
     {ro : α → List Nat} (h : HT P m Q) (s : SCR (Map := Map) ri m ro) : HC P ri m Q ro :=
   ⟨h, fun g x g' _ _ hs e => s g x g' hs e⟩
