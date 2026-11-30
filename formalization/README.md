@@ -8060,7 +8060,8 @@ import only its theorems.  So:
        hypotheses on `finish` of a pessimized shape.  The check files `SccLoopRealCheck` and
        `SccLoopShapeCheck` still compare with `msgOrd`: their dumps were taken on the old compiler.
        Open: a `loop_total` from `kept_pot` (the join restricted to entries of potential at most the
-       first sweep's); `msgAbs` of `Hyp` for `msgOrdKept`.
+       first sweep's); `msgAbs` of `Hyp` for `msgOrdKept`, which `keptabs.py` (scratch of 2026-11-28) finds
+       true on the 16,900 canonical triples with at most two inner nodes and capes of depth two.
 
 31. **`BakeEnds`: the worklist of `+bake-graph` ends** (track Q, 2026-11-28, `Ska/BakeHalt.lean`,
     `Ska/BakeHaltTie.lean`, `Ska/BakeHaltNorm.lean`, `tools/gen/bakehalt_lib.py`, `tools/hoon/bakehalt-lib.hoon`,
