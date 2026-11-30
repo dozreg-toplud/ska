@@ -1493,6 +1493,14 @@ THE HYPOTHESES (record, field, owner, one line each):
   `DirOk` holds the memo call, its users build `CallOkT` at any key (`callOkT_of_E`; a cell key
   reads only `sure.cache`, `tools/hoon/memomiss.hoon`), `GateRest8All` is at hint-free keys and
   `UnaryOutH` at hinted keys.  Open: the SCC member compile at a memo key (`DirCallsP`).
+  Since K9 (2026-12-01, `tools/hoon/memoscc.hoon`): `GateRest8.callees` asks `AnyCalleeH` only of
+  `keyBells` (callees called at a key that is not a cell: a callee called only at a cell key is
+  not compiled, no `nary` / `sure` entry, though its SCC is in `sccs.cache`); `table` is not
+  refuted at a callee SCC whose member has a memo-keyed call (the compiler compiles it whole,
+  `%cam` / `%csm`): its strict branch is false there (`DirCallsP` asks key `~`), its soft branch
+  (`MemRunS`'s `DirOk` case, `DirCallsTN` keyed) admits it, unproved at a key (track I).
+  `HintOk` holds the memo call; `HintOkC` / `HintOkM` not yet (the hinted direct call
+  `CompRunHintDir.lean` is keyless).
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
