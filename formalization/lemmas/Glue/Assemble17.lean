@@ -22,8 +22,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   (`RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
   (`Route14.jetRoot`, `Route14.jetsPoke`, and `Route14.fastPoke`, from which `fastSub_of` gives
   `FastSub`), `good9`, and the record's `optRing` (H), `ring` (K);
-* the bake leaf: Q's `PokeBakeOK` (three facts about each poke's datums and variants,
-  `BakeEnvOK`), from which `bakeDrops_of_ok` (`BakeTotal.lean`) proves the strict measure
+* the bake leaf: `PokeBakeOK` (two facts about each poke's datums, `BakeEnvOK`: `calls` and
+  `tp`, F; the variants' `VarsTidy` is `InvB.varsTidy`), from which `bakeDrops_of_ok` (`BakeTotal.lean`) proves the strict measure
   `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the model's worklist `bakeLoop`, which
   has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and P's `BakeLinkAt` run it
   (see LEDGER section 10);
