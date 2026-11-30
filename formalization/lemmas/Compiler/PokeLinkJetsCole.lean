@@ -17,7 +17,9 @@ new table that the old one lacks) keeps `ColeCoh` and `ColeDom`, on nouns:
   `+cole-put` of a new bell with its ring keeps it: a bell with another ring
   would be old, `coleCohM_put_bad`);
 * `repO_keeps_on` (a fold over the nodes of a tree with a property of the
-  nodes), `newKeys_nodes`;
+  nodes), `newKeys_nodes`, `coleInv_fold` (the fold keeps `ColeInv`); `keySet_nodes`: the
+  keys of `code` are the new keys over `emptySt.long`, so the `reset` of `%fast` (a fold
+  over `~(key by code)` from an empty `cole`) is the same fold;
 * **`jetsOfCole6_P`**: `JetsOfCole6 jetsOfP`;
 * **`pokeModel_fullReachP9`**: the top at `jetsOfP`, `newOfP` with no
   hypothesis on them left but the leaf `SpLeavesGood`.
@@ -185,6 +187,41 @@ theorem newKeys_nodes (L L' : LongB FinMap) : ∀ n ∈ preorder (FinMap.setNoun
     exact ⟨b, rfl, hc.1, hc.2⟩
   · cases h
 
+/-- The nodes of the set noun of `~(key by code)` are new keys over a table with no keys (the
+fold of the `reset` of `%fast` starts from an empty `cole`). -/
+theorem keySet_nodes (L' : LongB FinMap) :
+    ∀ n ∈ preorder (FinMap.setNoun (keySet L'.code)), NewKeyN emptySt.long L' n := by
+  intro n hn
+  rw [FinMap.preorder_setNoun'] at hn
+  obtain ⟨⟨b, u⟩, hm, rfl⟩ := List.mem_map.1 hn
+  have h1 : Treap.has (keySet L'.code) b = true := by
+    simp only [Treap.has]
+    rw [show Treap.get (keySet L'.code) b = (keySet L'.code).1 b from rfl, (FinMap.mem_rap _ _ _).1 hm]
+    rfl
+  obtain ⟨v, hv⟩ := (has_keySet L'.code b).1 h1
+  exact ⟨b, rfl, rfl, fun h => by
+    rw [show FinMap.get L'.code b = Treap.get L'.code b from rfl, hv] at h
+    cases h⟩
+
+/-- **The fold of `+ska-cole-update`'s gate over a tree of new keys keeps `ColeInv`**, at the
+ring map `ringOfO` of its `seek`, `core`, `arms` and `hot`. -/
+theorem coleInv_fold {L L' : LongB FinMap} {seekN core arms hot : Noun} (t c c' : Noun)
+    (ht : ∀ n ∈ preorder t, NewKeyN L L' n) (h0 : ColeInv L L' (ringOfO seekN core arms hot) c)
+    (e : repO (coleStepO seekN core arms hot) t c = some c') : ColeInv L L' (ringOfO seekN core arms hot) c' :=
+  repO_keeps_on _ (ColeInv L L' (ringOfO seekN core arms hot)) (NewKeyN L L') (fun _ _ _ hq h e => by
+    rcases coleStepO_cases e with rfl | ⟨r, hr, hp⟩
+    · exact h
+    · exact coleInv_put hq hr h hp) t c c' ht h0 e
+
+/-- `ColeCoh` of a jets noun whose `call` and `back` are maps with `CohN`. -/
+theorem coleCoh_of {r1 r2 r3 r4 pd ca bk : Noun} (hca : IsMap mugF ca) (hbk : IsMap mugF bk) (h : CohN ca bk) :
+    ColeCoh (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) := by
+  intro a1 a2 a3 a4 apd aca abk he c r
+  simp only [Noun.cell.injEq] at he
+  obtain ⟨-, -, -, -, -, rfl, rfl⟩ := he
+  rw [getF_iff_get hca, h c r]
+  simp only [getF_iff_get hbk]
+
 /-- **`jetsOfP` keeps `ColeCoh` and `ColeDom`.** -/
 theorem jetsOfCole6_P : JetsOfCole6 jetsOfP := by
   intro hot j reg L L' hcoh hdom hkeep
@@ -209,18 +246,9 @@ theorem jetsOfCole6_P : JetsOfCole6 jetsOfP := by
           simp only [getF_iff_get hbk]
         · obtain ⟨b, hb, hold⟩ := hdom r1 r2 r3 r4 pd ca bk rfl k r ((getF_iff_get hca).2 hg)
           exact Or.inl ⟨b, hb, hold⟩
-      have hI := repO_keeps_on _ (ColeInv L L' (ringOfO (L'.code.toNoun fun e => e.seek.toNoun) co ar hot))
-        (NewKeyN L L') (fun n acc out hq h e => by
-          rcases coleStepO_cases e with rfl | ⟨r, hr, hp⟩
-          · exact h
-          · exact coleInv_put hq hr h hp) _ _ _ (newKeys_nodes L L') h0 hc'
+      have hI := coleInv_fold _ _ _ (newKeys_nodes L L') h0 hc'
       obtain ⟨ca', bk', rfl, hca', hbk', -, hcoh', hdom'⟩ := hI
-      constructor
-      · intro a1 a2 a3 a4 apd aca abk he c r
-        simp only [Noun.cell.injEq] at he
-        obtain ⟨-, -, -, -, -, rfl, rfl⟩ := he
-        rw [getF_iff_get hca', hcoh' c r]
-        simp only [getF_iff_get hbk']
+      refine ⟨coleCoh_of hca' hbk' hcoh', ?_⟩
       · intro a1 a2 a3 a4 apd aca abk he c r hc
         simp only [Noun.cell.injEq] at he
         obtain ⟨-, -, -, -, -, rfl, rfl⟩ := he
