@@ -18,9 +18,16 @@ and the gate is `finishLUCMR env n` (`Ska/CompRingRunEq.lean`), through the run 
   `RinAt` of `env.ring b` (in place of "no ring"), the push of `sof`; by `callNounMTG_of`.
 * `RingAtG COLE JH b`: the entry of `b` in `call.cole` is the unit `ringOf COLE b`, a ring is
   a `RingNoun` with no `jets-hot` entry (P: `reach_ringVals`, `reach_hotEmpty`); `ringAtG_none`
-  (a `~` entry); `BellEG`, `bellEG_of_E` (the old `BellE` is the case `~`), `envOf_ring`.
+  (a `~` entry); `BellEG` (with `env.ring b = ringOf COLE b`), `bellEG_of_E` (the old `BellE` is
+  the case `~`), `envOf_ring`; `CodeRingAt` (the replacement of `CodeNoRing`: code entry,
+  `RingAtG`, the ring equation at each direct callee).
 * **`dirCallsTG_of_E`**, **`cu_gate_dirEG`**, **`cu_gate_dirE_csiG`**: the gate with the
   per-call facts down to the cache, against `finishLUCMR env n`, rings included.
+* `codeRingAt_of_noRing`, `ringFreeN_of_dirBells`, **`finishLUCMR_of_noRing`**: the old
+  hypotheses (`EnvFrom`, `CodeNoRing`) feed the gate and give back `finishLUCM`; so every consumer
+  of `cu_gate_dirE` goes through `cu_gate_dirEG` (`cu_gate_dir_sccDS` and the records `GateRest5`,
+  `GateRest5Sw`, `UnaryGateAtS` take `CodeRingAt` and give `finishLUCMR`; the older gates keep
+  their statements through the bridge).
 -/
 
 namespace Formalization

@@ -117,8 +117,9 @@ theorem pokeModel_fullReachP6G (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun
 
 /-- **What K's record gives that the assembly does not use** (the misfit of
 `CompHyp.unary` / `refMono`): at a `PGood5` state, the pill's
-`+compile-unary` IS the model's `finishLUCM` (at `S := CSet`) on the code
-table's nomm `n` of `b` (`DirOk n`), under the record's `env`.  P's
+`+compile-unary` IS the model's `finishLUCMR` (at `S := CSet`, rings included;
+`finishLUCM` under `CodeNoRing`, `finishLUCMR_of_noRing`) on the code table's nomm `n` of `b`
+(`DirOk n`), under the record's `env`.  P's
 `MonoLinkAt` reads only that the product decodes (`UnaryImageAt`);
 `CompHyp.unary` and `RefSideM.refMono` ask this equality on EVERY `InvB`
 table and cache, not on reachable states, so it cannot be plugged in. -/
