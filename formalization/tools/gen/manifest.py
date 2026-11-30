@@ -10,7 +10,8 @@ $OUT, or `-` the standard output) between the lines `-- BEGIN gen NAME` and
 `-- END gen NAME` of TARGET.  Prints, per row, `same` or the files that
 changed.  A file whose text did not change keeps its old mtime, so lake does
 not rebuild it.  A command that fails restores the files of its row and is
-reported as FAIL (the exit code is then 1).
+reported as FAIL (the exit code is then 1).  When a pass rewrote a file, the whole
+manifest runs again (a generator may read another one's output), at most four passes.
 
 `--each`: every command through heavy.sh 3G (otherwise the caller caps the
 whole run: `heavy.sh 4G python3 tools/gen/manifest.py`, as regen.sh does).
@@ -64,6 +65,7 @@ def main():
     os.chdir(FORM)
     bad = 0
     nrow = 0
+    nnew = 0
     for gen, cmd, outs, sps in rows():
         if only and gen not in only:
             continue
@@ -107,10 +109,18 @@ def main():
                 os.utime(f, ns=(o[1].st_atime_ns, o[1].st_mtime_ns))
             else:
                 changed.append(f)
+        nnew += 1 if changed else 0
         print('%-5s %-14s %s' % ('same' if not changed else 'NEW', gen,
                                  ' '.join(changed) if changed else cmd[len('python3 tools/gen/'):][:90]),
               flush=True)
-    print('manifest: %d rows, %d failed' % (nrow, bad))
+    print('manifest: %d rows, %d failed' % (nrow, bad), flush=True)
+    # a generator may read another generator's output (lokh reads what loksm writes): run
+    # again until nothing changes, at most four passes
+    npass = int(os.environ.get('MANIFEST_PASS', '1'))
+    if nnew and npass < 4:
+        print('manifest: %d rows changed, pass %d' % (nnew, npass + 1), flush=True)
+        os.environ['MANIFEST_PASS'] = str(npass + 1)
+        os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
     sys.exit(1 if bad else 0)
 
 

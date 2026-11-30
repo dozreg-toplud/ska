@@ -62,7 +62,7 @@ def sub(rx, rp, text, key, counts):
     return text
 
 COUNTS = [
-    {'gen': 37, 'env': 53, 'unfold': 9, 'simp': 4, 'uses': 55, 'defs': 3, 'names': 170},
+    {'gen': 38, 'env': 55, 'unfold': 9, 'simp': 4, 'uses': 55, 'defs': 3, 'names': 173},
     {'gen': 9, 'env': 22, 'unfold': 0, 'simp': 0, 'uses': 33, 'defs': 0, 'names': 70},
 ]
 outs = []

@@ -159,6 +159,7 @@ COUNTS = {
     'JNewLSF': {'env': 1, 'names': 2},
     'JNewLS.toF': {'names': 3},
     'runLC_n4_next': {'env': 2, 'unfold': 1, 'names': 1},
+    'four_pre': {'env': 2, 'names': 3},
     'lokS_four_run': {'env': 1, 'names': 6},
     'lokS_four': {'names': 7},
     'jNewLS_four': {'names': 4},
