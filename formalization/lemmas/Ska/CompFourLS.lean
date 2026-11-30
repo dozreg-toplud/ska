@@ -213,14 +213,14 @@ there)` with an atom product is a result under `%next L th` with the witness
 `fourWit L r`. -/
 theorem collConv {lib : Lib} {L : Lazy S} {th : Jmp} {g0 g2 g1 : Gen Map} {r there : Nat} {laz : Lazy S}
     (CP : CollPre L th g0 g2 r there) (Re : Ext g2 g1) (cfr : CondFresh g2 g1)
-    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1)
+    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1) {kr : Nat} (hkr : g0.re ≤ kr)
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
     {c : Straight Map} (hA : ∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf))
     {ned : Need} (hned : ∀ x, NMem ned x → g1.re ≤ x)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} (htr : Forall2 (FrameRel lib (ν st)) t tm) {th0 : Jmp} {rt : Tone}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < g2.re ∨ NMem ned x) ∧
+    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < kr ∨ NMem ned x) ∧
           ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x)
         st regs t tm th0 (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) rt) :
     GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm th0
@@ -364,13 +364,13 @@ theorem collLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy 
     · exact Or.inr ⟨by omega, h.2⟩
   · exact (R.nec s hs hf).anyGoal
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm ag hned regs hh hn
-    exact collConv CP Re R.cfr lab' hcf (ag st).1 hned htr
+    exact collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm (agR cf c ned σ O gul t s0 s ag) hned
         regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rt, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (agR cf c ned σ O gul t s0 s ag)
       hned regs hh hn res hres
-    exact ⟨rt, hm, collConv CP Re R.cfr lab' hcf (ag st).1 hned htr G⟩
+    exact ⟨rt, hm, collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr G⟩
 
 /-! ## Goals where the flag does not matter -/
 

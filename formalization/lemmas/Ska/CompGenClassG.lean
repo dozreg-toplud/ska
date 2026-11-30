@@ -91,8 +91,8 @@ theorem cs_returns_move {st st1 : σ} {regs regs1 : Map (Option Noun)} {t : Trac
   exact ⟨ton, st', hI', Needs.le_trans hle hle', by rw [hj]; exact hg, hrel⟩
 
 /-- **The cons's run, composed** (see the header). -/
-theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {je jp jq th : Jmp} {os : Nat}
-    {p q : Nomm} {s s0 : Noun} {ned : Need} {Lsure Hsure Tsure Qsure : Sure S} {Ps : List Pole}
+theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {je jp jq jo th : Jmp}
+    {p q : Nomm} {s s0 : Noun} {ned : Need} {Lsure Hsure Tsure Qsure : Sure S}
     {Qp Qq : Wit} {loS lo2 : Nat} {K : Nat → Prop}
     (hj : goJ lib O c gul st regs t je = goJ lib O c gul st regs1 t jp)
     (hQ1 : HoldsS Qsure regs1 s) (hn1 : HoldsN ned regs1 s0)
@@ -103,11 +103,10 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
       Qp s x dp wp → HoldsS Qsure regs2 s → HoldsN (Need.pair ned dp) regs2 (C s0 wp) →
       goJ lib O c gul st regs1 t jp = goJ lib O c gul st1 regs2 t jq →
       GoalSemCMD lib O c gul Inv ν (fun x => (x < loS ∨ NMem (Need.pair ned dp) x) ∧ ¬ NMem Tsure.ned x) st1 regs2
-        t tm jq Tsure (jmp0 os) (Qq s) (toneOf tm (pureEval q s)))
-    (hbs : HoonMap.get c.blocks os = some ⟨[], Ps, Termin.hop th⟩)
+        t tm jq Tsure jo (Qq s) (toneOf tm (pureEval q s)))
     (Sfit : ∀ x y, FitsS Lsure (C x y) ↔ FitsS Hsure x ∧ FitsS Tsure y)
     (Srun : ∀ (st' : σ) (R : Map (Option Noun)) (x y : Noun), HoldsN Hsure.ned R x → HoldsN Tsure.ned R y →
-      ∃ R', Runs lib O c gul st' t Ps R R' ∧ HoldsN Lsure.ned R' (C x y) ∧
+      ∃ R', goJ lib O c gul st' R t jo = goJ lib O c gul st' R' t th ∧ HoldsN Lsure.ned R' (C x y) ∧
         ∀ z, ¬ NMem Lsure.ned z → SkaModel.read z R' = SkaModel.read z R)
     (hQK : ∀ x, NMem Qsure.ned x → x < lo2 ∧ ¬ NMem Hsure.ned x)
     (hHK : ∀ x, NMem Hsure.ned x → x < loS ∧ ¬ NMem Tsure.ned x)
@@ -143,7 +142,7 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
       | some y =>
         rw [hq] at HQ'
         have HQ'' : GoalSemCMD lib O c gul Inv ν (fun x => (x < loS ∨ NMem (Need.pair ned dp) x) ∧
-            ¬ NMem Tsure.ned x) st1 regs2 t tm jq Tsure (jmp0 os) (Qq s) (Tone.zero y) := HQ'
+            ¬ NMem Tsure.ned x) st1 regs2 t tm jq Tsure jo (Qq s) (Tone.zero y) := HQ'
         have e : toneOf tm (pureEval (Nomm.cons p q) s) = Tone.zero (C x y) := by simp [pureEval, hp, hq, toneOf]
         rw [e]
         refine ⟨fun fL => ?_, fun nfL => ?_⟩
@@ -153,16 +152,14 @@ theorem cs_goal_cons {st : σ} {regs regs1 : Map (Option Noun)} {t tm : Trace} {
             HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inl (hHK z hz).1, (hHK z hz).2⟩) hH2
           have hDp3 : HoldsN dp regs3 wp :=
             HoldsN.agree _ (fun z hz => hk3 z ⟨Or.inr (Or.inr hz), (hdp _ _ _ z hq1 hz).1⟩) hD2
-          obtain ⟨R4, r4, hL4, k4⟩ := Srun st2 regs3 x y hH3 hT3
+          obtain ⟨R4, e4, hL4, k4⟩ := Srun st2 regs3 x y hH3 hT3
           refine ⟨st2, R4, Need.pair dp dq, C wp wq, hI2, Needs.le_trans hle1 hle2,
             ⟨x, y, dp, wp, dq, wq, hq1, hq2, rfl, rfl, rfl⟩, hL4,
             ⟨HoldsN.agree _ (fun z hz => k4 z (hdp _ _ _ z hq1 hz).2) hDp3,
              HoldsN.agree _ (fun z hz => k4 z (hdq _ _ _ z hq2 hz)) hD3⟩, fun z hz => ?_, ?_⟩
           · obtain ⟨h1, h2, h3, h4⟩ := hK z hz
             rw [k4 z h4, hk3 z ⟨h2.imp id Or.inl, h3⟩, hk2 z h1, hk1 z hz]
-          · have e4 := r4 [] (Termin.hop th)
-            simp only [List.append_nil] at e4
-            rw [hj, hj2, hj3, goJ_jmp0 regs3 t os _ hbs, e4, execBlob_hop]
+          · rw [hj, hj2, hj3, e4]
         · have nfy : ¬ FitsS Tsure y := fun fy => nfL ((Sfit x y).mpr ⟨fx, fy⟩)
           exact cs_returns_move (HQ''.2 nfy) hle1 (hj.trans hj2)
     · have R1 := HP'.2 fx
@@ -228,7 +225,7 @@ parts' sure needs and hops to `np.th`), the split's root block (it builds
 `L.sure` from the halves and hops to `th`), the parts' agreement from the
 whole's (`q`'s at the input need `pair ned dp`, so `p`'s witness survives
 `q`), and where the registers lie. -/
-structure ConsSemPre (lib : Lib) (L : Lazy S) (th : Jmp) (hed tel : Lazy S) (g0 gS g2 g3 g1 : Gen Map)
+structure ConsSemPre (lib : Lib) (L : Lazy S) (th jq : Jmp) (hed tel : Lazy S) (g0 gS g2 g3 g1 : Gen Map)
     (nq np nex : NextL S) : Prop where
   copy : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries nex.laz).map Prod.fst →
@@ -241,11 +238,10 @@ structure ConsSemPre (lib : Lib) (L : Lazy S) (th : Jmp) (hed tel : Lazy S) (g0 
   split : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map), (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries nex.laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf)) →
-    ∃ Ps, HoonMap.get c.blocks g0.bo = some ⟨[], Ps, Termin.hop th⟩ ∧
-      ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st' : σ) (t : Trace) (R : Map (Option Noun)) (x y : Noun),
-        HoldsN hed.sure.ned R x → HoldsN tel.sure.ned R y →
-        ∃ R', Runs lib O c gul st' t Ps R R' ∧ HoldsN L.sure.ned R' (C x y) ∧
-          ∀ z, ¬ NMem L.sure.ned z → SkaModel.read z R' = SkaModel.read z R
+    ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st' : σ) (t : Trace) (R : Map (Option Noun)) (x y : Noun),
+      HoldsN hed.sure.ned R x → HoldsN tel.sure.ned R y →
+      ∃ R', goJ lib O c gul st' R t jq = goJ lib O c gul st' R' t th ∧ HoldsN L.sure.ned R' (C x y) ∧
+        ∀ z, ¬ NMem L.sure.ned z → SkaModel.read z R' = SkaModel.read z R
   sfit : ∀ x y, FitsS L.sure (C x y) ↔ FitsS hed.sure x ∧ FitsS tel.sure y
   cfit : ∀ z, FitsS nex.laz.sure z ↔ FitsS np.laz.sure z ∧ FitsS nq.laz.sure z
   agP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
@@ -275,7 +271,7 @@ structure ConsSemPre (lib : Lib) (L : Lazy S) (th : Jmp) (hed tel : Lazy S) (g0 
     NMem L.sure.ned x
 
 section Asm
-variable {lib : Lib} {N : Needs} {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} {L hed tel : Lazy S} {th : Jmp}
+variable {lib : Lib} {N : Needs} {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} {L hed tel : Lazy S} {th jq : Jmp}
   {g0 gS g2 g3 g1 : Gen Map} {nq np nex : NextL S} {Qp Qq : Wit}
 
 theorem cs_hc {cf : Map (Nat × List Nat)} {g : Gen Map} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
@@ -284,7 +280,7 @@ theorem cs_hc {cf : Map (Nat × List Nat)} {g : Gen Map} (hcf : ∀ k, k < g1.re
   rw [hcf k (by omega), hc k hk]
 
 /-- The registers the whole keeps are kept by every step. -/
-theorem cs_keep (X : ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
+theorem cs_keep (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) {ned : Need}
     (hned : ∀ x, NMem ned x → g1.re ≤ x) (x : Nat) (hx : (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) :
     ¬ NMem np.laz.sure.ned x ∧ ¬ NMem nq.laz.sure.ned x ∧ ¬ NMem hed.sure.ned x ∧ ¬ NMem tel.sure.ned x := by
   have h : (NMem np.laz.sure.ned x ∨ NMem nq.laz.sure.ned x ∨ NMem hed.sure.ned x ∨ NMem tel.sure.ned x) →
@@ -297,10 +293,10 @@ theorem cs_keep (X : ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq 
 
 /-- **`SemG` of the general cons.** -/
 theorem semG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
-    (Sp : SemG lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemG lib N P fq tel (jmp0 g0.bo) Qq gS g2 nq)
+    (Sp : SemG lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemG lib N P fq tel jq Qq gS g2 nq)
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
-    (X : ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
     SemG lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
   rw [(cs_minkEq_cons hfh Mp Mq s hs gul tm r).mp ⟨n, hm⟩]
@@ -315,9 +311,9 @@ theorem semG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : Mi
   have HP := Sp cf (cs_hc hcf re1 X.c3) c ned σ Inv ν O n' gul hN hS hF' st t tm s0 s rh hI htr hs eh
     (X.agP cf hcf c ned σ O gul s0 s hned ag) (fun z hz => by have := hned z hz; omega) regs1 hP1 hn1
   rw [erh] at HP
-  obtain ⟨Ps, hbs, Srun⟩ := X.split cf hcf c (ag st t).1
+  have Srun := X.split cf hcf c (ag st t).1
   refine cs_goal_cons (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ hbs X.sfit
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ X.sfit
     (fun st' => Srun σ O gul st' t) X.qk X.hk (fun z hz m => by have := (X.hk z m).1; have := hned z hz; omega)
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
       fun m => by have := X.llo z m; have := (dp3 s v d w z hq hz).1; omega⟩)
@@ -342,10 +338,10 @@ theorem semG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : Mi
 
 /-- **`SemGW` of the general cons.** -/
 theorem semGW_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
-    (Sp : SemGW lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemGW lib N P fq tel (jmp0 g0.bo) Qq gS g2 nq)
+    (Sp : SemGW lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemGW lib N P fq tel jq Qq gS g2 nq)
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
-    (X : ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
     SemGW lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
   refine ⟨_, (cs_minkEq_cons hfh Mp Mq s hs gul tm _).mpr rfl, ?_⟩
@@ -358,9 +354,9 @@ theorem semGW_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : M
     (X.agP cf hcf c ned σ O gul s0 s hned ag) (fun z hz => by have := hned z hz; omega) regs1 hP1 hn1 res
     (by rw [← hj]; exact hres)
   rw [(Mp s hs gul tm rh).mp mh] at HP
-  obtain ⟨Ps, hbs, Srun⟩ := X.split cf hcf c (ag st t).1
+  have Srun := X.split cf hcf c (ag st t).1
   refine cs_goal_cons (loS := gS.re) (lo2 := g2.re) hj hQ1 hn1
-    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ hbs X.sfit
+    (fun z hz => hk1 z (cs_keep X hned z hz).1 (cs_keep X hned z hz).2.1) HP ?_ X.sfit
     (fun st' => Srun σ O gul st' t) X.qk X.hk (fun z hz m => by have := (X.hk z m).1; have := hned z hz; omega)
     (fun v d w z hq hz => ⟨fun m => by have := X.tlo z m; have := (dp3 s v d w z hq hz).1; omega,
       fun m => by have := X.llo z m; have := (dp3 s v d w z hq hz).1; omega⟩)
@@ -382,9 +378,9 @@ theorem semGW_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : M
 /-- **The sure part of the general cons**: `SemG`, `SemGW` and `nec` from the
 parts' `RunOKGen` and `ConsSemPre`. -/
 theorem semCoreG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
-    {xq xp : Bool} (Rq : RunOKGen (Map := Map) lib N P fq tel (jmp0 g0.bo) Qq xq gS g2 nq)
+    {xq xp : Bool} (Rq : RunOKGen (Map := Map) lib N P fq tel jq Qq xq gS g2 nq)
     (Rp : RunOKGen (Map := Map) lib N P fp hed nq.th Qp xp g2 g3 np)
-    (X : ConsSemPre (Map := Map) lib L th hed tel g0 gS g2 g3 g1 nq np nex) :
+    (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
     SemG lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex ∧
     SemGW lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex ∧
     ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib (C fp fq) (CGoal.next L.sure th) s :=
