@@ -22,6 +22,14 @@ def Slam (gate sam out : Noun) : Prop :=
     gate = C battery (C bunt context) ∧
     Pull (C battery (C sam context)) 2 out
 
+/-- `out` is the product of slamming `gate` with sample `sam`, where `gate`
+comes from `.*(core [%9 arm_axis %0 inner_axis])`
+-/
+def SlamAt (inner_axis arm_axis : Nat) (core sam out : Noun) : Prop :=
+  ∃ gate,
+    Nock core (T3 9 (A arm_axis) (T2 0 (A inner_axis))) gate ∧
+    Slam gate sam out
+
 def steel : Nat := 0x6c65657473   -- %steel
 def full : Nat := 0x6c6c7566      -- %full
 def jets : Nat := 0x7374656a      -- %jets
@@ -46,23 +54,19 @@ def FromPill (core : Noun) : Prop :=
 
 /-- `(poke ovo)` on `core` returns `[prod core']`. -/
 def Poke (core ovo prod core' : Noun) : Prop :=
-  ∃ gate, Pull core axPoke gate ∧ Slam gate ovo (C prod core')
+  SlamAt 1 axPoke core ovo (C prod core')
 
 /-- `(eval-top [s f] gul)` in `core` returns the tone `ton` and leaves
 `core'`: the arm returns the inner core, which goes back in at `axInner`. -/
 def Top (core s f gul ton core' : Noun) : Prop :=
-  ∃ eval gate inner,
-    Slot (A axEval) core eval ∧
-    Pull eval axTop gate ∧
-    Slam gate (C (C s f) gul) (C ton inner) ∧
+  ∃ inner,
+    SlamAt axEval axTop core (C (C s f) gul) (C ton inner) ∧
     Edit (A axInner) inner core core'
 
 /-- `(eval-mook ton)` in `core` returns the toon `toon` and leaves `core'`. -/
 def Mook (core ton toon core' : Noun) : Prop :=
-  ∃ eval gate inner,
-    Slot (A axEval) core eval ∧
-    Pull eval axMook gate ∧
-    Slam gate ton (C toon inner) ∧
+  ∃ inner,
+    SlamAt axEval axMook core ton (C toon inner) ∧
     Edit (A axInner) inner core core'
 
 /-- The interpreter, rendered: `+eval-top`, then `+eval-mook` of its tone. -/
@@ -71,17 +75,11 @@ def Run (core s f gul toon core'' : Noun) : Prop :=
 
 /-- `(mock [s f] gul)` returns `toon`, by the hoon.hoon inside `core`. -/
 def Mock (core s f gul toon : Noun) : Prop :=
-  ∃ hoon gate,
-    Slot (A axQua) core hoon ∧
-    Pull hoon axMock gate ∧
-    Slam gate (C (C s f) gul) toon
+  SlamAt axQua axMock core (C (C s f) gul) toon
 
 /-- `(cue jammed)` returns `cued`, by the hoon.hoon inside `core`. -/
 def CueHoon (core jammed cued : Noun) : Prop :=
-  ∃ hoon gate,
-    Slot (A axTwo) core hoon ∧
-    Pull hoon axCue gate ∧
-    Slam gate jammed cued
+  SlamAt axTwo axCue core jammed cued
 
 /-! ## The history of a core -/
 
