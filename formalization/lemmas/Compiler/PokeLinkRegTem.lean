@@ -33,8 +33,9 @@ normalize trap, `hed:so`, the test, `index-arms`, and in the branch on `pax` (`r
   `registerTemplateP_regCore` and `fastRegO_regCore`: the step and the roll of `%fast` keep it
   where every `pax` is a path (`fastRollO_keeps`, `fastRegO_keeps`: the roll keeps what the
   step keeps).
-* `RegsOK`: `RegCore` and track F's `RegsGood` (four jugs of sets, the elements of `root` and
-  `batt` cells, those of `core` tidy sock cells); `registerTemplateP_regsOK`,
+* `RegsOK` (defined in `PokeLinkJetsP.lean`, the guard of `jetsOfP` and a field of `PGood7`):
+  `RegCore` and track F's `RegsGood` (four jugs of sets, the elements of `root` and `batt`
+  cells, those of `core` tidy sock cells); `RegsOK.regCore`, `registerTemplateP_regsOK`,
   `fastRegO_regsOK`: kept on every `p` the mold keeps (its paths are not empty since the
   Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`), given two
   open facts on the cut parts, `NormTidy` and `IdxSets`.
