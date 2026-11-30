@@ -172,9 +172,9 @@ theorem comp_run_hint (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     exact ⟨fun goal g hi => comp_run_consLRH h7 hcode env msup p q P Q goal g hi, res_consRH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n0 ax, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n0 ax) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n0 ax) rfl msup region trivial)
   | Nomm.n1 k, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n1 k) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n1 k) rfl msup region trivial)
   | Nomm.n2 p q Option.none, h, msup, region, hd, hs => by
     have hc := callCode_of_hint (ctx := ctx) _ h msup hd
     simp only [HintOk, Bool.and_eq_true] at h; simp only [HintCalls] at hd

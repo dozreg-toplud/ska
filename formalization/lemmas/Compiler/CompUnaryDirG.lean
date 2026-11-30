@@ -308,20 +308,23 @@ def CodeRingAt (env : CallEnv) (CODE COLE JH : Noun) (n : Nomm) : Prop :=
 every rest (`dirCallsT_of_E`). -/
 theorem dirCallsTG_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE JH : Noun}
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE)
-    (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm),
+    (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true →
       (∀ b ∈ dirBells n, BellEG env R CODE COLE JH ctx x0 b) →
       (∀ x, SofAllG env ctx x ms n) → DirCallsTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
-  | ms, Nomm.cons p q, hb, hs => by
+  | ms, Nomm.cons p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n0 _, _, _ => trivial
-  | _, Nomm.n1 _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hb, hs => by
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n0 _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hb, hs => by
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n2 p q (some (b0, Option.none)), hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAllG] at hs
     obtain ⟨⟨c, hc⟩, hrg, hre, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
     obtain ⟨hcd, hcod⟩ := codePure_of he hc
@@ -329,31 +332,36 @@ theorem dirCallsTG_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
     rw [← hre] at hra
     have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
     exact ⟨callOkTG_of_E h7 hcd hcod hro hnb hra (fun x => (hs x).1 nb hnb) hca,
-      dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | ms, Nomm.n3 p, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hb hs
-  | ms, Nomm.n4 p, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hb hs
-  | ms, Nomm.n5 p q, hb, hs => by
+      dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
+  | _, Nomm.n2 _ _ (some (_, some _)), hn, _, _ => by simp [DirOk] at hn
+  | ms, Nomm.n3 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
+  | ms, Nomm.n4 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
+  | ms, Nomm.n5 p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n6 p q r, hb, hs => by
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n6 p q r, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
-      dirCallsTG_of_E h7 he hcl hjh ms r (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
-  | ms, Nomm.n7 p q, hb, hs => by
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
+      dirCallsTG_of_E h7 he hcl hjh ms r hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
+  | ms, Nomm.n7 p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh (some p) q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n10 _ v q, hb, hs => by
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh (some p) q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
-    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms v (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsTG_of_E h7 he hcl hjh ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n11s _ _ _, _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _, _ => trivial
-  | _, Nomm.n12 _ _, _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _, _ => trivial
+    exact ⟨dirCallsTG_of_E h7 he hcl hjh ms v hn.1.2 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n11s _ _ _, _, _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _, _, _ => trivial
+  | _, Nomm.n12 _ _, _, _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _, _, _ => trivial
 
 /-! ## The gate through rings -/
 
@@ -381,7 +389,7 @@ theorem cu_gate_dirEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Ca
       exact sofBell_code hana hg) (fun _ e => by cases e)
   have hsof : ∀ x, SofAllG env (cuCtx FUNC SCC CODE LSR JH NM) x Option.none n := fun x =>
     sofAllG_of_arms rfl (by simp [cuCtx, nock_exec]) he x Option.none n hn (fun b hb => (hcr b hb).1) harm
-  have hd := dirCallsTG_of_E h7 he (cuCtx_cole hcl) (cuCtx_hot FUNC SCC CODE LSR JH NM) Option.none n
+  have hd := dirCallsTG_of_E h7 he (cuCtx_cole hcl) (cuCtx_hot FUNC SCC CODE LSR JH NM) Option.none n hn
     (fun b hb => by
       obtain ⟨nb, hnb, hca⟩ := hcall b hb
       exact ⟨(hcr b hb).1, (hcr b hb).2.1, (hcr b hb).2.2, nb, hnb, hca⟩) hsof
