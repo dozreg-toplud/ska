@@ -25,8 +25,9 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   `anaArmP` and P's `BakeLinkAt` run it (see LEDGER section 10);
 * `HaltLeaves16` at `I17`: `cg` (`CgHalts`, no width: F's `passLoop_returns_wc`), `root`.
 
-`gap17_plainH` is the instance on `gap15`'s classes with J's WIDER hinted class `HintClsBW`
-(`FM15 CSet libP HintClsBW`, raw contract `rawMonoH_hintClsW`, no premise).
+`gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,
+the battery read from the bell's `less`; `FM15 CSet libP HintClsBX`, raw contract
+`rawMonoH_hintClsX`, no premise).
 -/
 
 set_option linter.unusedSectionVars false
@@ -81,17 +82,17 @@ theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     : Ska.Full :=
   Assembly.full_of (gap17 Ar D hR hP hC hS hK hH hB hF) Assembly.cueLink
 
-/-- **The assembly on `gap15`'s classes with J's wider hinted class** (`HintClsBW`: its raw
-contract is J's `rawMonoH_hintClsW`, no premise; the class leaves `ClassLeaves15` at it). -/
+/-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
+contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15` at it). -/
 theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
-    (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsBW) (FN15 CSet libP) I17 (Rd17 Ar) true)
-    (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBW) (hH : HaltLeaves16 Ar D env I17)
+    (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) true)
+    (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX) (hH : HaltLeaves16 Ar D env I17)
     (hB : BakeDrops (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
-  gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsW libP snd) hL) hH hB hF
+  gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH hB hF
 
 end Glue
 end SkaModel
