@@ -267,6 +267,150 @@ theorem anaEntry_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT 
     run_winv env memoF hmF hmT hmI n id st.next (pushSt st id) r1 st2 c1.s ht1 (push_w hw htd hnv st.next) hid1 hr
   exact ⟨c3.s, cull_tp ht2 hcu, cull_winv hw2 hcu, F2, l3, c3, el3, hidx3, hrest3, hrb3, hcl3⟩
 
+/-! ## The crashes of `+hit-test`, `+msg-sock` and `+recursive-call` on tidy socks -/
+
+theorem tidyC_cell {c : Cape} {x y : Noun} (h : TidyC c (Noun.cell x y)) :
+    TidyC (Ca.hed c) x ∧ TidyC (Ca.tel c) y ∧ c ≠ Cape.no := by
+  cases c with
+  | no => exact absurd h (fun e => by cases e)
+  | yes => exact ⟨trivial, trivial, by simp⟩
+  | cell l r => exact ⟨h.2.1, h.2.2, by simp⟩
+
+/-- **`+huge:so` does not crash on tidy socks.** -/
+theorem hugeMk_tidy : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 → TidyC c2 d2 →
+    ∃ b, So.hugeMk c1 d1 c2 d2 = some b := by
+  intro d1
+  induction d1 with
+  | atom a =>
+    intro c1 c2 d2 h1 _
+    unfold So.hugeMk
+    by_cases e : c1 = c2 ∧ Noun.atom a = d2
+    · rw [if_pos e]; exact ⟨_, rfl⟩
+    · rw [if_neg e]
+      cases c1 with
+      | cell _ _ => exact absurd h1 id
+      | no => exact ⟨_, rfl⟩
+      | yes => exact ⟨_, rfl⟩
+  | cell x y ihx ihy =>
+    intro c1 c2 d2 h1 h2
+    obtain ⟨hx, hy, hn1⟩ := tidyC_cell h1
+    unfold So.hugeMk
+    by_cases e : c1 = c2 ∧ Noun.cell x y = d2
+    · rw [if_pos e]; exact ⟨_, rfl⟩
+    · rw [if_neg e]
+      cases d2 with
+      | atom b =>
+        cases c2 with
+        | cell _ _ => exact absurd h2 id
+        | no => exact ⟨false, by simp only [hn1, if_false]⟩
+        | yes => exact ⟨false, by simp only [hn1, if_false]⟩
+      | cell u v =>
+        obtain ⟨hu, hv, _⟩ := tidyC_cell h2
+        obtain ⟨l, hl⟩ := ihx _ _ _ hx hu
+        dsimp only
+        rw [hl, Option.bind_some]
+        cases l
+        · exact ⟨_, rfl⟩
+        · exact ihy _ _ _ hy hv
+
+theorem huge_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ x, So.huge a b = some x := by
+  cases a with
+  | void => cases b <;> exact ⟨_, rfl⟩
+  | mk c1 d1 =>
+    cases b with
+    | void => exact ⟨_, rfl⟩
+    | mk c2 d2 => exact hugeMk_tidy d1 c1 c2 d2 ha hb
+
+/-- **`+hit-test` does not crash** when the entry's code requirement, its
+subject sock and the tested sock are tidy. -/
+theorem hitTest_tidy {e : Entry} {s : Sock} (hl : Tidy e.d.less) (hs : Tidy s) (hm : Tidy e.more) :
+    ∃ x, hitTest e s = some x := by
+  unfold hitTest
+  obtain ⟨h1, e1⟩ := huge_tidy hl hs
+  rw [e1, Option.bind_some]
+  cases h1
+  · exact ⟨_, rfl⟩
+  · exact huge_tidy (tidy_app _ hs) (tidy_app _ hm)
+
+/-- **`+msg-sock` does not crash on tidy socks.** -/
+theorem msgSock_tidy' : ∀ (k : Nat) (a b : Sock), nsize a.data < k → Tidy a → Tidy b →
+    ∃ m, msgSock a b = some m := by
+  intro k
+  induction k with
+  | zero => intro _ _ h; omega
+  | succ k ih =>
+  intro a b hk ha hb
+  cases a with
+  | void => unfold msgSock; split <;> exact ⟨_, rfl⟩
+  | mk ca da =>
+  cases b with
+  | void => unfold msgSock; split <;> exact ⟨_, rfl⟩
+  | mk cb db =>
+  cases ca with
+  | cell ah aT =>
+    cases cb with
+    | cell bh bT =>
+      cases da with
+      | atom _ => exact absurd ha id
+      | cell ad1 ad2 =>
+      cases db with
+      | atom _ => exact absurd hb id
+      | cell bd1 bd2 =>
+        simp only [Sock.data, nsize] at hk
+        obtain ⟨h, hh⟩ := ih (Sock.mk ah ad1) (Sock.mk bh bd1) (by simp only [Sock.data]; omega) ha.2.1 hb.2.1
+        obtain ⟨t, ht⟩ := ih (Sock.mk aT ad2) (Sock.mk bT bd2) (by simp only [Sock.data]; omega) ha.2.2 hb.2.2
+        unfold msgSock
+        split
+        · exact ⟨_, rfl⟩
+        · simp only [hh, ht, Option.bind_some, Option.map_some]; exact ⟨_, rfl⟩
+    | no => unfold msgSock; split <;> exact ⟨_, rfl⟩
+    | yes => unfold msgSock; split <;> exact ⟨_, rfl⟩
+  | no => cases cb <;> cases da <;> cases db <;> (unfold msgSock; split <;> exact ⟨_, rfl⟩)
+  | yes => cases cb <;> cases da <;> cases db <;> (unfold msgSock; split <;> exact ⟨_, rfl⟩)
+
+theorem msgSock_tidy {a b : Sock} (ha : Tidy a) (hb : Tidy b) : ∃ m, msgSock a b = some m :=
+  msgSock_tidy' _ a b (Nat.lt_succ_self _) ha hb
+
+/-- **The loop of `+recursive-call` does not crash** at a tidy identity, over
+frames with tidy subject socks and code requirements. -/
+theorem recLoop_tidy {he : Sock → Sock → Bool} {heOn : Bool} {g : Sock × Noun → Option Datum}
+    {kid : Sock × Noun} (hk : Tidy kid.1) :
+    ∀ (stk : List (Sock × Noun)), (∀ i ∈ stk, Tidy i.1 ∧ Tidy (SkaModel.gitG g i).less) →
+      ∃ r, recLoop he heOn g kid stk = some r
+  | [], _ => ⟨_, rfl⟩
+  | i :: stk, h => by
+    have ih : ∃ r, recLoop he heOn g kid stk = some r :=
+      recLoop_tidy hk stk (fun j hj => h j (List.mem_cons_of_mem _ hj))
+    obtain ⟨hi1, hi2⟩ := h i List.mem_cons_self
+    unfold recLoop
+    split
+    · exact ih
+    · obtain ⟨x, hx⟩ := hitTest_tidy (e := ⟨i.1, i.2, SkaModel.gitG g i⟩) hi2 hk hi1
+      rw [hx]
+      cases x with
+      | true => exact ⟨_, rfl⟩
+      | false =>
+        dsimp only
+        split
+        · obtain ⟨m, hm⟩ := msgSock_tidy hk hi1
+          rw [hm]; exact ⟨_, rfl⟩
+        · exact ih
+
+/-- **`RecOK` holds** at every state with `SInv` and `TInv`: the frames are
+in the graph, whose identities and code requirements are tidy. -/
+theorem recOK_of (env : Env R) {st : SkaState M R} (hs : SInv st) (ht : TInv st) : RecOK env st := by
+  intro idT htd _ _ h
+  obtain ⟨r, hr⟩ := recLoop_tidy (he := env.he)
+    (heOn := decide (env.threshold ≤ (st.stk.filter (fun i => i.2 = idT.2)).length))
+    (g := gCore st.g) htd st.stk (fun i hi => by
+      obtain ⟨d, hd⟩ := hs.mem_g hi
+      have hg : gCore st.g i = some d.core := by simp [gCore, hd]
+      refine ⟨(ht.mem hd).1, ?_⟩
+      simp only [SkaModel.gitG, hg, Option.getD_some]
+      exact (ht.mem hd).2.1)
+  unfold recursiveCall at h
+  rw [hr] at h; cases h
+
 /-! ## 3. `+analyze` from the runs above -/
 
 /-- **`+analyze` returns from the runs above its stack**: every `+analyze`
