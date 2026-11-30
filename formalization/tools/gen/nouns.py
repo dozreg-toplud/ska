@@ -2,8 +2,20 @@
 lemmas/Pill (Nouns/*.lean, Arm/*.lean): ('A', n), ('C', h, t), ('R', name).
 `slot`, `show`, `lean` (a noun as a Lean literal), `arms` (the arms of a
 battery with their axes), `contains_atom`, `cord`.  Import it from a script
-in this directory and run it under tools/capped.sh."""
-import re, sys, glob, os
+in this directory and run it under heavy.sh.
+
+Arms by Hoon path (tools/pillarms/armtab.json and names.json, README Gaps 32):
+`arm(P)` the formula of the arm P (`'s6/pass-bomb'`, `'s6/comp/$/leap'`),
+`bat(Q)` the battery of the core Q (`'s6'`), `bax(P)` / `cax(P)` the arm's
+axis in its battery / in its core, `armat(P, AX)` the noun at axis AX of the
+arm's formula, `lax(P, 'cax')` the Lean name of that axis
+(`armtab.«s6/pass-bomb».cax`, an abbrev of lemmas/Pill/Arms.lean).  A
+generator that names its arms this way follows the pill at a switch; the
+paths it uses get their abbrevs because armlean.py reads them from the
+scripts.  `expect(n, shape, what)` asserts the shape of a noun found at an
+axis inside an arm (`'*'` any noun, an int that atom, a pair a cell), so
+that a moved axis fails loudly instead of writing a wrong noun."""
+import re, sys, glob, os, json
 sys.setrecursionlimit(1000000)
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'lemmas', 'Pill')
 defs = {}
@@ -132,3 +144,92 @@ def eqn(a, b):
     if a[0] != b[0]: return False
     if a[0] == 'A': return a[1] == b[1]
     return eqn(a[1], b[1]) and eqn(a[2], b[2])
+
+
+# ---- arms by Hoon path
+_PA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pillarms')
+_tabs = []
+
+
+def _tab():
+    if not _tabs:
+        _tabs.append(json.load(open(os.path.join(_PA, 'armtab.json'))))
+        _tabs.append(json.load(open(os.path.join(_PA, 'names.json'))))
+    return _tabs
+
+
+def _unalias(path):
+    t = _tab()[0]
+    h, _, r = path.partition('/')
+    if h in t.get('alias', {}):
+        return t['alias'][h] + ('/' + r if r else '')
+    return path
+
+
+def _named(e, kind, path):
+    if e.get(kind):
+        return ('R', e[kind][0])
+    if 'in' not in e:
+        raise KeyError('%s: no %s located in the pill' % (path, kind))
+    nm, ax = e['in']
+    n = slot(ax, ('R', nm))
+    if n is None:
+        raise KeyError('%s: axis %d of %s is not there' % (path, ax, nm))
+    return n
+
+
+def arm(path):
+    """the formula of the arm at Hoon path `path`"""
+    p = _unalias(path)
+    return _named(_tab()[1]['arms'][p], 'arm', p)
+
+
+def bat(path):
+    """the battery of the core at Hoon path `path`"""
+    p = _unalias(path)
+    return _named(_tab()[1]['cores'][p], 'battery', p)
+
+
+def bax(path):
+    """the arm's axis in its battery"""
+    return _tab()[0]['arms'][_unalias(path)]['bax']
+
+
+def cax(path):
+    """the arm's axis in its core (the `[9 cax ..]` of a caller)"""
+    return _tab()[0]['arms'][_unalias(path)]['cax']
+
+
+def armat(path, ax=1):
+    """the noun at axis `ax` of the formula of the arm `path`"""
+    n = slot(ax, arm(path))
+    if n is None:
+        raise KeyError('%s: no axis %d in the arm' % (path, ax))
+    return n
+
+
+def lax(path, kind='cax'):
+    """the Lean name of the arm's axis: `armtab.«P».cax` or `.bax`"""
+    assert kind in ('bax', 'cax')
+    return 'armtab.«%s».%s' % (_unalias(path), kind)
+
+
+def peg(a, b):
+    """the axis `b` inside the axis `a`"""
+    n = b.bit_length() - 1
+    return (a << n) | (b - (1 << n))
+
+
+def expect(n, shape, what=''):
+    """assert that noun `n` has `shape`: '*' any, an int that atom, a tuple
+    (head, tail) a cell; returns n"""
+    def ok(x, s):
+        if s == '*':
+            return True
+        x = norm(x)
+        if isinstance(s, int):
+            return x[0] == 'A' and x[1] == s
+        return x[0] == 'C' and ok(x[1], s[0]) and ok(x[2], s[1])
+    if n is None or not ok(n, shape):
+        raise AssertionError('%s: not of the expected shape %r (the arm changed?)' % (what, shape))
+    return n

@@ -172,7 +172,7 @@ theorem rs_n11dE (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm) (goa
     have hq' := hq st y hy
     simp only [rsCoreG, rsDoor] at hq'
     have ha := whl_ana h7
-    have hsa : slot? 5494 ana = some safe_nomm.arm := safe_nomm.arm_at
+    have hsa : slot? armtab.«s8/safe-nomm».cax ana = some safe_nomm.arm := safe_nomm.arm_at
     have hsn := safe_nomm_pill h
     cases e1 : runShape env sup q goal st with
     | none =>

@@ -366,7 +366,7 @@ theorem crd_nfR (h7 : slot? 7 ctx = some compK) (R : Nomm → CGoalL CSet → Li
       (listNoun A region) sup (compCore g x ctx))) crDNf
       = (crdFqR R q th region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
   have h63 := crd_ctx63 h7
-  have hsa : slot? 767 ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
+  have hsa : slot? armtab.«s8/safe-fol-fol».cax ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
   have hsf := safe_fol_fol_pill q
   have hq1 := hq
   unfold RunAtR at hq1

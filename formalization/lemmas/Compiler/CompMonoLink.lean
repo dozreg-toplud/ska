@@ -81,7 +81,7 @@ def cuHint : Noun :=
   C (A 1953718630) (C (A 1) (C (A 9622006742771974117872848695139) (C (C (A 0) (A 32767)) (A 0))))
 
 /-- **The arm `2810` of `K`** (`+compile-unary`), a kernel fact. -/
-theorem cuArm_at : slot? 2810 compK = some (C (A 7) (C (C (A 8) (C (C (A 1) cuArmBunt) (C (C (A 1) cuGB) (C (A 0) (A 1)))))
+theorem cuArm_at : slot? armtab.«s6/compile-unary».cax compK = some (C (A 7) (C (C (A 8) (C (C (A 1) cuArmBunt) (C (C (A 1) cuGB) (C (A 0) (A 1)))))
     (C (A 11) (C cuHint (C (A 0) (A 1)))))) := by kernel_rfl
 
 theorem corLib_compK : slot? 7 corLib = some compK := by rw [corLib_sccCore, sccCore_compK]

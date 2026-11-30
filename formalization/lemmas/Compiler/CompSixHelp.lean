@@ -213,13 +213,13 @@ def lszBunt : Noun :=
 def lszArm : Noun := C (A 8) (C (C (A 1) lszBunt) (C (C (A 1) lszBat) (C (A 0) (A 1))))
 
 /-- **The cut of `+lazy-size`** (`K` arm `348`) is the pill's. -/
-theorem lsz_at : slot? 348 compK = some lszArm := by kernel_rfl
+theorem lsz_at : slot? armtab.«s6/lazy-size».cax compK = some lszArm := by kernel_rfl
 
 theorem lsz_arm (d : Noun) : nock d lszArm = some (C lszBat (C lszBunt d)) := by
   unfold lszArm; simp only [nock_exec]
 
 /-- `lazy-max` is arm `343` of `K`: the constant `512`. -/
-theorem lmax_at : slot? 343 compK = some (C (A 1) (A 512)) := by kernel_rfl
+theorem lmax_at : slot? armtab.«s6/lazy-max».cax compK = some (C (A 1) (A 512)) := by kernel_rfl
 
 theorem compK_layer1 : slot? 131071 compK = some layer1 := by
   have h := slot_bit 65535 (by decide) 1 (by decide) compK
@@ -290,7 +290,7 @@ def lgBunt : Noun :=
 
 def lgArm : Noun := C (A 8) (C (C (A 1) lgBunt) (C (C (A 1) lgBat) (C (A 0) (A 1))))
 
-theorem lg_at : slot? 11199 compK = some lgArm := by kernel_rfl
+theorem lg_at : slot? armtab.«s6/lazy-big».cax compK = some lgArm := by kernel_rfl
 
 theorem lg_arm (d : Noun) : nock d lgArm = some (C lgBat (C lgBunt d)) := by
   unfold lgArm; simp only [nock_exec]

@@ -208,15 +208,15 @@ theorem memDoneCall_ofDStr (r : RealCfg) (order : List Noun) (kids : Noun → Li
     (hfin : ∃ s, finishLFC (S := CSet) (Map := TreapMap mugF) (envDone r order kids st) nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s)
     (hcs : ∀ (x1 : GenRest) (C1 C2 C3 C4 SURE' : Noun) (prev : NeedOrd), st.ml b = some prev →
-        msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
-        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+        msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
               (memFCR keep (wasN (st.sure b)) sur.toNoun
                 (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
                 (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
                 nex.th.there (genNoun g2 x1) nm.toNoun
                 (memDCtx SCC (C CODE LSR) JH ML (A 0) b) b ML
                 (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody
-          = some (C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)) :
+          = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)) :
     MemDoneCallStr r order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB SCC CODE LSR JH
       CACHE0 b ML CACHE := by
   have hE0 : EMD env SC0 MO0 inl P Pf S st xs (cuRest CA1) := eMD_start hPS hR.2.2.2 (hrs ▸ hR.2.1) hik
@@ -261,15 +261,15 @@ def MemDoneRestDStr (r : RealCfg) (order : List Noun) (kids : Noun → List Noun
       (∃ s, finishLFC (S := CSet) (Map := TreapMap mugF) (envDone r order kids st) nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
       ∀ (x1 : GenRest) (C1 C2 C3 C4 SURE' : Noun) (prev : NeedOrd), st.ml b = some prev →
-        msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
-        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+        msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
               (memFCR keep (wasN (st.sure b)) sur.toNoun
                 (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
                 (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
                 nex.th.there (genNoun g2 x1) nm.toNoun
                 (memDCtx SCC (C CODE LSR) JH ML (A 0) b) b ML
                 (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody
-          = some (C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
+          = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
 
 theorem memDoneCall_of_restDStr {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd}
     {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest}
@@ -445,15 +445,15 @@ def MemDoneRestSDStr (r : RealCfg) (order : List Noun) (kids : Noun → List Nou
       (∃ s, finishLFC (S := CSet) (Map := TreapMap mugF) (envDone r order kids st) nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
       ∀ (x1 : GenRest) (C1 C2 C3 C4 SURE' : Noun) (prev : NeedOrd), st.ml b = some prev →
-        msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
-        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+        msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape ≠ needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1 →
+        ∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t = s.toNoun) ∧ nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
               (memFCR keep (wasN (st.sure b)) sur.toNoun
                 (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
                 (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
                 nex.th.there (genNoun g2 x1) nm.toNoun
                 (memDCtx SCC (C CODE LSR) JH ML (A 0) b) b ML
                 (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody
-          = some (C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
+          = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
 
 theorem memDoneRest_of_SDStr {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {env : CallEnv} {SC0 MO0 : Noun}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest} {st : St Noun NeedOrd} {keep : Bool}

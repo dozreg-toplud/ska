@@ -120,7 +120,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.hcsi_of_loop_np
 #print axioms Formalization.Compiler.mem_to_finish_R
 #print axioms Formalization.Compiler.mem_prod_newM
-#print axioms Formalization.Compiler.mem_prod_oldM
+#print axioms Formalization.Compiler.kept_gate_K
 #print axioms Formalization.Compiler.mem_gate_done_R
 #print axioms Formalization.SkaModel.SccLoop.compReal_done
 #print axioms Formalization.SkaModel.SccLoop.toStraightF_need
@@ -213,7 +213,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.mem_afterX
 #print axioms Formalization.Compiler.fin_placeholder
 #print axioms Formalization.Compiler.mem_prod_newX
-#print axioms Formalization.Compiler.mem_prod_oldX
+#print axioms Formalization.Compiler.mem_prod_old
 #print axioms Formalization.Compiler.mem_gate_sweep_R
 #print axioms Formalization.Compiler.memChgTN_loob
 #print axioms Formalization.Compiler.topH_nil

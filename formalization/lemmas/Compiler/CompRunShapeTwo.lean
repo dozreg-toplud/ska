@@ -329,7 +329,7 @@ theorem rsd_fol (h7 : slot? 7 ctx = some compK) (env : ShapeEnv) (sup : Option N
       GN (supNoun sup) (rsDoor st y ctx)))) rsdFol
       = (rsdFolM env sup q st).map fun r => C r.1.toNoun (rsGenNoun r.2 y) := by
   have h63 := crd_ctx63 h7
-  have hsa : slot? 767 ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
+  have hsa : slot? armtab.«s8/safe-fol-fol».cax ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
   have hsf := safe_fol_fol_pill q
   simp only [rsCoreG, rsDoor, GoalS.toNoun, noneL_noun] at hq
   unfold rsdFol rsdFolM

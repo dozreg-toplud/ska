@@ -71,7 +71,7 @@ DEC = 'CompSccOfDec.lean'
 DECH = 'CompSccOfDecH.lean'
 
 HCS_OLD = '∃ t, nock (C finBody'
-HCS_NEW = ('∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev '
+HCS_NEW = ('∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev '
            'cape).toNoun t = s.toNoun) ∧ nock (C finBody')
 F_HCS = [(HCS_OLD, HCS_NEW, 1)]
 

@@ -26,7 +26,7 @@ set_option linter.unusedSimpArgs false
 
 /-! ## Where the arm is -/
 
-theorem prune_cg_at : slot? 22007 ana = some prune_cg.arm := by kernel_rfl
+theorem prune_cg_at : slot? armtab.«s8/prune-callgraph».cax ana = some prune_cg.arm := by kernel_rfl
 
 /-- Layer 2 in `ana`. -/
 theorem ana_l2 : slot? 8191 ana = some layer2 := ana_layer2

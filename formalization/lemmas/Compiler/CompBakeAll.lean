@@ -21,7 +21,7 @@ set_option linter.unusedVariables false
 /-- `imm` of `$baked` as a noun. -/
 def immNoun (imm : List (Nat × Noun)) : Noun := listNoun (fun p : Nat × Noun => C (A p.1) p.2) imm
 
-theorem ks_at : slot? 1500 compK = some (C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) (C (A 6) (C (C (A 3)
+theorem ks_at : slot? armtab.«s6/known-sock».cax compK = some (C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) (C (A 6) (C (C (A 3)
     (C (A 0) (A 6))) (C (C (A 0) (A 6)) (C (A 0) (A 0)))))) (C (A 0) (A 1))))) := by
   kernel_rfl
 

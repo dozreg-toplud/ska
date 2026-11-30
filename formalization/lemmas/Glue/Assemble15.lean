@@ -247,8 +247,8 @@ theorem full15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
     (hC : CompLeaves15 Ar D FM FN) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) : Ska.Full :=
-  Assembly.full_of (gap15 Ar D hR hP hC hK hH hF)
+    (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
+  Assembly.full_of (gap15 Ar D hR hP hC hK hH hF) hQ
 
 /-! ## The classes: no `KIMid`, direct calls, hints -/
 

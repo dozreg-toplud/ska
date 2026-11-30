@@ -233,7 +233,10 @@ needs the harness `~/work/ska-scratch/nocw/nct` and `samx5.hoon` beside it.
                     nothing leaves `g` inside a loop, B a pass that goes on with a change and no push lowers one run
                     and raises none, C a quiet pass that goes on (no change, no push) keeps the five fields, and the
                     dirty members at the next start are within those at its start minus the reached ones, D the
-                    triple falls.  2026-11-27, on takecycle, takemin, the 346 cores of `passfix-cores.py`, repush,
+                    triple falls, E the same as C for a pass that goes on by a push with no change and keeps the
+                    members (2026-11-30, `passmeasure.py OUT 1`, the 15 drivers and `passmeasure-lib.hoon`, 2,701
+                    loops: 122 such passes, 92 with the same members and no member dirty after, 30 grew the stack,
+                    no violation; `passQuiet_step` of `lemmas/Ska/PassQuiet.lean`).  2026-11-27, on takecycle, takemin, the 346 cores of `passfix-cores.py`, repush,
                     `passmeasure-lib.hoon`, takesame and the 15 `ck-*` drivers (2,612 cases, 11,537 pass starts, 5,241
                     passes that go on: 1,990 with a push, 3,251 with a change that lowers a run): no violation, NO quiet
                     pass that goes on (the clean test never fired), although 1,553 starts had an unreached dirty member

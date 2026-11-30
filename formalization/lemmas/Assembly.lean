@@ -107,8 +107,7 @@ theorem opoke_pull (cr : Noun) :
 theorem poke_iff (cr ovo prod core' : Noun) :
     Ska.Poke (C ob (icore cr)) ovo prod core' ↔
       ∃ cr', pokeN cr ovo = some (C prod cr') ∧ core' = C ob (icore cr') := by
-  unfold Ska.Poke
-  rw [pull_slam (opoke_pull cr), opoke_run]
+  rw [Ska.poke_def, pull_slam (opoke_pull cr), opoke_run]
   constructor
   · intro h
     rw [Option.bind_eq_some_iff] at h
@@ -251,6 +250,15 @@ theorem fromPill_eq (hcue : CueRoot) {core₀ : Noun} (h : Ska.FromPill core₀)
 theorem loads (hcue : CueRoot) : Ska.Loads :=
   ⟨core, fromPill_core hcue, fun _ h => fromPill_eq hcue h⟩
 
+/-- **The leaf of `CueCorrect`**: the `+cue` of the pill's hoon.hoon (layer 2 of `core`), run
+as Nock on an atom, returns exactly what `cue` of `core/Cue.lean` returns.  Open: `+cue` and
+`+rub` have no pill link yet. -/
+def CueLink : Prop :=
+  ∀ jammed cued, cue jammed = some cued ↔ Ska.CueHoon core (A jammed) cued
+
+theorem cueCorrect_of (hcue : CueRoot) (h : CueLink) : Ska.CueCorrect := fun _ jammed cued hc => by
+  rw [fromPill_eq hcue hc]; exact h jammed cued
+
 theorem corIn_cor : CorIn cor := by
   obtain ⟨_, _, h⟩ := core_shape
   exact h
@@ -268,7 +276,7 @@ leaves on some tone. -/
 theorem mook_other (hmo : MookOther) {cr : Noun} (hc : CorIn cr) {ton toon core' : Noun}
     (h : Ska.Mook (C ob (icore cr)) ton toon core') :
     ∃ (t : Tone) (z : Noun), Ska.Mook (C ob (icore cr)) t.toNoun z core' := by
-  obtain ⟨e, gate, inner, he, hpg, hsl, hed⟩ := h
+  obtain ⟨e, gate, inner, he, hpg, hsl, hed⟩ := Ska.mook_def.1 h
   rw [Ska.Slot, fas_core] at he
   subst he
   have h1 := (pull_slam (mook_pull cr)).1 ⟨gate, hpg, hsl⟩
@@ -276,7 +284,7 @@ theorem mook_other (hmo : MookOther) {cr : Noun} (hc : CorIn cr) {ton toon core'
   simp only [Noun.cell.injEq] at e1
   obtain ⟨rfl, rfl⟩ := e1
   obtain ⟨gate', hpg', hsl'⟩ := (pull_slam (mook_pull cr)).2 h2
-  exact ⟨t, z, icore cr, gate', inner, (fas_core ob cr).2 rfl, hpg', hsl', hed⟩
+  exact ⟨t, z, Ska.mook_def.2 ⟨icore cr, gate', inner, (fas_core ob cr).2 rfl, hpg', hsl', hed⟩⟩
 
 /-! ## What the pill's core can become -/
 
@@ -424,10 +432,10 @@ theorem halts_of (g : Gap lib pk InvC) : Ska.Halts := by
   rw [hr1, Option.map_some] at e
   exact ⟨r.1.toNoun, C ob (icore r.2), (poke_iff cr _ _ _).2 ⟨r.2, e, rfl⟩⟩
 
-/-- **The assembly.**  The four statements of `core/Statement.lean`, from the
-hypotheses of `Gap`. -/
-theorem full_of (g : Gap lib pk InvC) : Ska.Full :=
-  ⟨loads cueRoot, meek_of g, mockEquivalence_of g, halts_of g⟩
+/-- **The assembly.**  The five statements of `core/Statement.lean`, from the
+hypotheses of `Gap` and the leaf `CueLink` of `CueCorrect`. -/
+theorem full_of (g : Gap lib pk InvC) (hq : CueLink) : Ska.Full :=
+  ⟨loads cueRoot, cueCorrect_of cueRoot hq, meek_of g, mockEquivalence_of g, halts_of g⟩
 
 end
 

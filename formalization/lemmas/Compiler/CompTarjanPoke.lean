@@ -119,7 +119,7 @@ theorem tp_skim_arm_eq : skim.arm
 @[nock_exec] theorem tp_skim_arm (d : Noun) : nock d skim.arm = some (C skim.battery (C tpSkimBunt d)) := by
   rw [tp_skim_arm_eq]; unfold tpSkimHint; generalize skim.battery = B; generalize tpSkimBunt = U; simp [nock_exec]
 
-theorem tp_tjArm_at : slot? 2815 ana = some tjArm := by kernel_rfl
+theorem tp_tjArm_at : slot? armtab.«s8/tarjan».cax ana = some tjArm := by kernel_rfl
 
 /-! ## The gates, on an abstract subject -/
 

@@ -1477,6 +1477,11 @@ after erasure, so the universal form would be suspect.  The Hoon's passes treat
 `%caf`/`%csf`/`%jmf`/`%jsf` as `%cal`/`%csl`/`%jmp`/`%jsp`, lines 7160 to 7234, 8619 to 8742.)
 
 NO OWNER (size S < M < L):
+- `Assembly.CueLink` (M; NEW 2026-11-30, the leaf of the user's `CueCorrect`, a hypothesis of
+  `full_of` and of `full13`..`full16` beside the `Gap`): the pill's `+cue` (arm `cue` of layer 2,
+  `axTwo` / `axCue`) on an atom returns what `cue` of `core/Cue.lean` returns, both ways.
+  `+cue` and `+rub` have no pill link; `cut`, `met`, `by`, `need` have.  The Hoon-to-Lean
+  direction needs: Lean's fuel `a.log2 + 2` always suffices (a cell tag needs a one bit).
 - `CompLeaves16.stable` (M): `refR` after `+ska-poke` agrees UP TO RINGS on old bells (the
   ring of an old callee may change in `+ska-cole-update`; `SameO` absorbs it).
 - `CompLeaves16.jets` (M): `%jets ~` keeps `CacheOKR (refR ..)`: K's finding is exactly the

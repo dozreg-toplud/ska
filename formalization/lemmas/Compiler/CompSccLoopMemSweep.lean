@@ -8,8 +8,9 @@ branch `memShape` (its product the hypothesis `hbr`, `MemShapeBranch`), the `sur
 are as on `%done`, and `finish` returns the placeholder `[np 0 ~]` (`fin_placeholder`).
 
 * `mem_entryX`, `mem_resX`, `mem_afterX`, `fin_placeholder`;
-* `mem_prod_newX` (no entry of `b`, `top` any map: `chg` is `memChgTN`), `mem_prod_oldX` (an
-  entry: `need-pessimized` by `+msg-need-ord`, `chg` is `memChgO`);
+* `mem_prod_newX` (no entry of `b`, `top` any map: `chg` is `memChgTN`); with an entry the
+  product is `mem_prod_old` (`CompMemOld.lean`, `need-pessimized` by `+msg-need-ord-kept`, `chg`
+  is `memChgO`) with the placeholder;
 * **`mem_gate_sweep_R`**: the gate on `%must` / `%may` from the branch's product. -/
 
 namespace Formalization
@@ -140,46 +141,11 @@ theorem mem_prod_newX (MOVED SUR' WAS NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G
   simp [nock_exec, hL, by.arm_at, by_arm, by.get.arm_at, get_arm, hg0, by.gut.arm_at, gut_arm, hgut,
     by.put.arm_at, put_arm, hpg, hp, e, memChgTN, nock_ite, *]
 
-/-- **The product off `%done` with an entry `[PREV REST]` of `b`**: `need-pessimized` the product
-`NP` of `+msg-need-ord` (`hmsg`), `[chg (~(put by map-local) b [NP 0 ~]) cache]`, `chg` `memChgO`. -/
-theorem mem_prod_oldX (MOVED SUR' WAS NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G2 NM DCTX CAPE DATA FOL KEEP MODE
-    ML TOP CA DN KIDS ML0 CB SCC LONG JH CACHE0 PREV REST NP : Noun) (hmv : MOVED = A 0 ∨ MOVED = A 1)
-    (hml : IsMap mugF ML) (hprev : getF mugF (C (C CAPE DATA) FOL) ML = some (C (A 0) (C PREV REST)))
-    (hmsg : nock (C msgBody (C (C NN (C PREV CAPE)) compK)) msgBody = some NP) :
-    nock (C (C finBody (C (A 0) (finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-          (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))))
-        (finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-          (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0)))))
-        memProd
-      = (putF mugF (C (C CAPE DATA) FOL) (C NP (C (A 0) (A 0))) ML).map fun ML' =>
-            C (memChgO MOVED NP PREV) (C ML' CA) := by
-  have hL := compK_layer2
-  have hma := msg_at
-  have hg := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (C (C CAPE DATA) FOL) ML _ hprev
-  have hpl := fin_placeholder MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2 NM DCTX MODE (C (C CAPE DATA) FOL) KEEP ML TOP CA
-    (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0)
-  generalize hF : finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-    (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))) = FC at hpl
-  have hFC := hF
-  unfold finCtx memS3 memS0X memSam memCtx at hFC
-  obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML (C (C CAPE DATA) FOL) (C NP (C (A 0) (A 0))) hml
-  have hpg := put_gate (mug := mugF) layer2 gorIn_morIn_layer2 (C (C CAPE DATA) FOL) _ ML ML' hp
-  obtain ⟨e0, e1⟩ := hpl
-  have e1' := e1 NP
-  subst hFC
-  unfold memProd memSprev memOld
-  generalize compK = KC at hL hma hmsg e0 e1' ⊢
-  generalize finBody = FB at e0 e1' ⊢
-  rcases hmv with rfl | rfl <;> by_cases hn : NP = NN <;> by_cases hp' : NP = PREV <;>
-  (try subst hn) <;> (try subst hp') <;>
-  simp [nock_exec, hL, by.arm_at, by_arm, by.get.arm_at, get_arm, hg, hma, msg_arm, hmsg, e0, e1', eqCode,
-    memChgO, nock_ite, by.put.arm_at, put_arm, hpg, hp, *]
-
 /-- **The gate `member` on `%must` / `%may`** (`top` any map, `map-local` any map), from the
 branch's product `hbr` (`[[SH bunts 0 SUR] G2]`, `G2` with the cache `[C1 C2 C3 C4 SURE]`) and the
 `sure.cache` steps (`hwas`, `hput`): with no entry of `b` the gate puts `[SH 0 ~]` and returns
 `memChgTN` (`top`'s `+gut:by` at `b` is `fallNone TGU`); with an entry `[PREV REST]` it puts
-`[NP 0 ~]`, `NP` the `+msg-need-ord` of `[SH PREV cape]`, and returns `memChgO`. -/
+`[NP 0 ~]`, `NP` the `+msg-need-ord-kept` of `[SH PREV cape]`, and returns `memChgO`. -/
 theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape) (DATA FOL : Noun) (keep : Bool)
     (ML TOP CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 : Noun) (nm : Nomm) (CA1 : Noun)
     (hinl : nock (C inlBody (C (C (C (C cape.toNoun DATA) FOL) (C (C CODE LSR) (C JH CACHE))) compK)) inlBody
@@ -199,7 +165,7 @@ theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape
         = (putF mugF (C (C cape.toNoun DATA) FOL) (C SH (C (A 0) (A 0))) ML).map fun ML' =>
             C (memChgTN (memMovedN keep WAS SUR) SH (fallNone TGU)) (C ML' (cacheN C1 C2 C3 C4 SURE'))) ∧
     (∀ PREV REST NP, getF mugF (C (C cape.toNoun DATA) FOL) ML = some (C (A 0) (C PREV REST)) →
-      nock (C msgBody (C (C SH (C PREV cape.toNoun)) compK)) msgBody = some NP →
+      nock (C keptBody (C (C SH (C PREV cape.toNoun)) compK)) keptBody = some NP →
       nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (modeN mode) (loob keep) ML TOP CACHE)
           (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
         = (putF mugF (C (C cape.toNoun DATA) FOL) (C NP (C (A 0) (A 0))) ML).map fun ML' =>
@@ -229,9 +195,15 @@ theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape
   · rw [hto]
     exact mem_prod_newX _ _ _ _ _ _ _ _ 0 _ _ _ _ _ _ _ _ _ ML TOP _ DN KIDS ML0 CB SCC _ JH CACHE0 TGU hmv hsh hml hnone
       htop htg htc
-  · rw [hto]
-    exact mem_prod_oldX _ _ _ _ _ _ _ _ 0 _ _ _ _ _ _ _ _ _ ML TOP _ DN KIDS ML0 CB SCC _ JH CACHE0 PREV REST NP hmv hml
-      hprev hmsg
+  · rw [hto, mem_prod_old (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg)]
+    obtain ⟨e0, e1⟩ := fin_placeholder (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS SH
+      (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0)) (A 0)
+      0 SUR G2 nm.toNoun (memDCtx SCC (C CODE LSR) JH ML TOP (C (C cape.toNoun DATA) FOL)) (modeN mode)
+      (C (C cape.toNoun DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')
+      (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)
+    by_cases hn : NP = SH
+    · subst hn; rw [if_pos rfl, e0]; rfl
+    · rw [if_neg hn, e1 NP]; rfl
 
 end Compiler
 end Formalization

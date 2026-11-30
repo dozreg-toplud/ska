@@ -27,6 +27,7 @@ writes `OUTDIR/runshapecoll.lean` and `OUTDIR/runshapemay.lean`."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nouns import *
+_arm_of = arm
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else '.'
 K = ('C', ('R', 'armtab.«s6».bat'), ('C', ('R', 'armtab.«s7».bat'), ('C', ('A', 0), ('R', 'ana'))))
@@ -43,8 +44,8 @@ def seq(n, k):
     return out
 
 
-def gate(ax):
-    arm = slot(ax, K)
+def gate(path):
+    arm = _arm_of(path)
     _, core, hint = seq(arm, 3)
     _, bunt, b = seq(core, 3)
     assert norm(bunt)[1] == ('A', 1)
@@ -61,7 +62,7 @@ def emit(f, defs):
 
 defs = []
 # +laze-to-inter1
-tBunt, tBody, tHint = gate(5598)
+tBunt, tBody, tHint = gate('s6/laze-to-inter1')
 _, _, t1 = seq(tBody, 3)             # [7 [0 1] T1]
 _, _, tYes, tNo = seq(t1, 4)         # [6 TEST YES NO]
 assert show(tYes, names=False) == '[[0 12] 1 0]', show(tYes, names=False)
@@ -100,7 +101,7 @@ defs += [
     ('lztHint', tHint, 'Its `%fast` hint.'),
 ]
 # +laze-collapse
-cBunt, cBody, cHint = gate(0x15d7a)
+cBunt, cBody, cHint = gate('s6/laze-collapse')
 defs += [
     ('lcoBody', cBody, 'The gate body of `+laze-collapse`.'),
     ('lcoBunt', cBunt, 'Its sample bunt.'),
@@ -112,7 +113,7 @@ print(show(turn, names=False))
 print(show(tb, names=False)); print(show(tg, names=False)); print(show(lzb, names=False))
 
 # +laze-may
-mBunt, mBody, mHint = gate(0x2eeeb)
+mBunt, mBody, mHint = gate('s6/laze-may')
 _, mIntr, m1 = seq(mBody, 3)         # [8 INTR M1]
 _, mtq, m9 = seq(m1, 3)              # [8 [1 TRAP] [9 2 0 1]]
 assert show(m9, names=False) == '[9 2 0 1]', show(m9, names=False)

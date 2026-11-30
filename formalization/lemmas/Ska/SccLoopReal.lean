@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoop
 import lemmas.Ska.ShapeCol
+import lemmas.Ska.ShapeColKept
 import lemmas.Ska.BakeNeed
 
 /-! # The member compile of a real SCC: `compReal` (README Gaps 21.14)
@@ -75,11 +76,11 @@ noncomputable def compReal (r : RealCfg) (b : Noun) (mode : Mode) (vn vs : Noun 
     | _ => sweepM r mode env (r.info b)
   o.getD ⟨NeedOrd.none, NeedOrd.none⟩
 
-/-- **The model of a real SCC**: `Cfg` with `comp = compReal r` and `msg` the `msgOrd` of the
-member's cape. -/
+/-- **The model of a real SCC**: `Cfg` with `comp = compReal r` and `msg` the join of `member`
+under the member's cape: `msgOrdKept` (`+msg-need-ord-kept`, since 2a5b618). -/
 noncomputable def cfgReal (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) :
     Cfg Noun NeedOrd :=
-  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrd a p (r.info b).cape, compReal r⟩
+  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, compReal r⟩
 
 /-- The `%done` compile returns on every view: what the link asks of the model. -/
 def DoneRet (r : RealCfg) : Prop :=

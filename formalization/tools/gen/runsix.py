@@ -1,5 +1,5 @@
-"""Cut the body of the case `%6` of `+run` (door axis 35179473141758) into
-named parts.
+"""Cut the body of the case `%6` of `+run` (axis 29460791294 of the arm
+`s6/comp/$/run`, by Hoon path; door axis 35179473141758) into named parts.
 
     tools/capped.sh -m 3G python3 tools/gen/runsix.py OUTFILE
 
@@ -16,7 +16,7 @@ definitions to OUTFILE between `-- BEGIN runsix` and `-- END runsix` (the
 file must hold both lines) and prints the chains."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nouns import slot, norm
+from nouns import slot, norm, armat
 OUT = sys.argv[1]
 
 def full(n):
@@ -70,8 +70,8 @@ def step(n):
         return ('=.', sl(6, n), sl(7, n))
     return None
 
-AK6 = 35179473141758
-K6 = full(slot(AK6, ('R', 'comp.door')))
+# the case %6 of `+run`: axis 29460791294 of the arm `s6/comp/$/run` (door axis 35179473141758)
+K6 = full(armat('s6/comp/$/run', 29460791294))
 assert isA(sl(2, K6), 8)
 LEP = sl(6, K6)
 REST = sl(7, K6)

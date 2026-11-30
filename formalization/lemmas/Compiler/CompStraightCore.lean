@@ -187,14 +187,14 @@ theorem mr_slam (REN : Noun) :
   simp [nock_exec]
 
 /-- The arm `+count-args` of `K` (arm `0xbbbe`). -/
-noncomputable def caArm : Noun := (slot? 0xbbbe compK).getD (A 0)
+noncomputable def caArm : Noun := (slot? armtab.«s6/count-args».cax compK).getD (A 0)
 /-- The cases `^` and `%both` of `+count-args`. -/
 noncomputable def caRest : Noun := (slot? 1919 caArm).getD (A 0)
 
 noncomputable def caBody : Noun :=
   C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 12)))) (C (C (A 1) (A 1)) caRest)))))
 
-theorem ca_at : slot? 0xbbbe compK = some (C (A 8) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 1) caBody) (C (A 0) (A 1))))) := by
+theorem ca_at : slot? armtab.«s6/count-args».cax compK = some (C (A 8) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 1) caBody) (C (A 0) (A 1))))) := by
   kernel_rfl
 
 /-- The types core sits at axis `15` of the context. -/

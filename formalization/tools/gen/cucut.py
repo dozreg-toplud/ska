@@ -45,7 +45,7 @@ def at(n, path):
         n = n[1] if c == 'h' else n[2]
     return n
 ana = ('R', 'ana')
-ROOTS = {'couArm': (2746, 150), 'cputArm': (2814, 60)}
+ROOTS = {'couArm': ('s8/ska-cole-update', 150), 'cputArm': ('s8/cole-put', 60)}
 PARTS = [
     ('couArm', None, None, 'the arm `+ska-cole-update`: the gate with its `%fast` hint'),
     ('couBat', 'couArm', 'thttht', 'the battery of the gate'),
@@ -61,7 +61,7 @@ PARTS = [
 ]
 N = {}
 for nm, (a, c) in ROOTS.items():
-    N[nm] = full(slot(a, ana))
+    N[nm] = full(arm(a))
     assert cells(N[nm]) == c, (nm, cells(N[nm]))
 for nm, par, path, doc in PARTS:
     if par is not None:
@@ -73,7 +73,7 @@ for nm, par, path, doc in PARTS:
 lines = []
 for nm, par, path, doc in PARTS:
     if par is None:
-        a = ROOTS[nm][0]
+        a = lax(ROOTS[nm][0])
         lines.append(f'/-- {doc}, {cells(N[nm])} cells: axis `{a}` of `ana`. -/\n'
                      f'def {nm} : Noun := (slot? {a} ana).getD (A 0)')
     else:
@@ -85,7 +85,7 @@ for nm, par, path, doc in PARTS:
     lines.append(f'theorem {nm}_eq : {nm} = {txt_of[nm]} := by kernel_rfl')
 lines.append('')
 for nm, (a, c) in ROOTS.items():
-    lines.append(f'theorem ana_{nm} : slot? {a} ana = some {nm} := by kernel_rfl')
+    lines.append(f'theorem ana_{nm} : slot? {lax(a)} ana = some {nm} := by kernel_rfl')
 text = '\n'.join(lines) + '\n'
 src = open(OUT).read()
 b = src.index('-- BEGIN cucut\n') + len('-- BEGIN cucut\n')

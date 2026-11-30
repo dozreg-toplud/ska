@@ -14,6 +14,7 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
+-- BEGIN gen softemit:softemit
 /-- The push of the bunt of `[o=@uwoo s=soft-call]`. -/
 def seBunt : Noun :=
   (C (A 1) (C (A 0) (C (A 0x6e61656d) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))))))))
@@ -80,6 +81,7 @@ def seArm : Noun :=
 
 /-- `+soft-emit` in the pill (battery axis 13660 of the door). -/
 theorem se_at : slot? 13660 comp.door = some seArm := by kernel_rfl
+-- END gen softemit:softemit
 
 end Compiler
 end Formalization

@@ -70,6 +70,7 @@ theorem mink_consC_crash {lib : Lib} {fh ft : Noun} (hfh : ∃ a b, fh = C a b) 
   rw [minkF_succ_eq]; simp only [minkStep]; rw [e1]; rfl
 
 -- BEGIN consNC_bwd
+-- BEGIN gen conscallb
 /-- **A cons whose head calls, under a fork-free `%next`, backward**: the
 hypotheses of `consNC_ok` with the head's `SemNCB` (`hpB`) and the tail's
 `+mink` run (`MqB`): if the code returns, the copy block passes it to the
@@ -306,6 +307,7 @@ theorem consNC_bwd {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} 
       rcases hq' with ⟨_, rfl⟩ | ⟨y, _, rfl⟩
       · exact Rc
       · exact ⟨fun hf => absurd hf (hnot x y (Or.inl fx)), fun _ => Rc⟩
+-- END gen conscallb
 -- END consNC_bwd
 
 /-- **The cons `[[2 b c] d]` under a fork-free `%next sur th` meets

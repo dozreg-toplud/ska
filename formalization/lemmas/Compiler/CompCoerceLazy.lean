@@ -44,10 +44,10 @@ def ainTrap : Noun :=
 def ainBody : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (C (A 0) (A 0)) (C (A 8) (C (C (A 1) ainTrap) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
 
-theorem aic_at : slot? 95 compK
+theorem aic_at : slot? armtab.«s6/axe-in-less-cape».cax compK
     = some (C (A 8) (C (C (A 1) (C (A 0) (A 1))) (C (C (A 1) aicBody) (C (A 0) (A 1))))) := by kernel_rfl
 
-theorem ain_at : slot? 0x5dd4 compK
+theorem ain_at : slot? armtab.«s6/axe-in-need».cax compK
     = some (C (A 8) (C (C (A 1) (C (A 0) (C (A 0x656e6f6e) (A 0)))) (C (C (A 1) ainBody) (C (A 0) (A 1))))) := by
   kernel_rfl
 

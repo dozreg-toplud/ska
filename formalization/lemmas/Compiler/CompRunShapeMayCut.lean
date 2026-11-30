@@ -12,6 +12,7 @@ namespace Compiler
 
 open Nock
 
+-- BEGIN gen runshapecoll:runshapemay
 /-- The bunt of `need-inter2` in the sample of the gate of the `+roll` (arm `0x575f` of `K`, at axis `31`). -/
 def lmyB : Noun :=
   (C (A 7) (C (C (A 9) (C (A 0x575f) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
@@ -35,12 +36,13 @@ def lmyBunt : Noun :=
 /-- Its `%fast` hint. -/
 def lmyHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x79616d2d657a616c) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))
+-- END gen runshapecoll:runshapemay
 
 /-- The arm `+laze-may`. -/
 def lmyArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) lmyBunt) (C (C (A 1) lmyBody) (C (A 0) (A 1))))) lmyHint)
 
 /-- `+laze-may` is arm `0x2eeeb` of `K`. -/
-theorem lmy_at : slot? 0x2eeeb compK = some lmyArm := by kernel_rfl
+theorem lmy_at : slot? Pill.armtab.«s6/laze-may».cax compK = some lmyArm := by kernel_rfl
 
 theorem lmy_arm (d : Noun) : nock d lmyArm = some (C lmyBody (C lmyBunt d)) := by
   unfold lmyArm lmyHint; generalize lmyBody = B; generalize lmyBunt = U; simp [nock_exec]

@@ -61,7 +61,7 @@ theorem msg_ca_body_at : slot? 12023 ana = some msgCaBody := by kernel_rfl
 
 /-- The arm is the pill's: arm `187` of `ana`, whose battery is at axis
 `3005` of `ana`. -/
-theorem msg_ca_arm_at : slot? 187 ana = some msgCaArm := by kernel_rfl
+theorem msg_ca_arm_at : slot? armtab.«s8/msg-ca».cax ana = some msgCaArm := by kernel_rfl
 
 @[nock_exec] theorem msg_ca_arm (c : Noun) :
     nock c msgCaArm = some (C msgCaBat (C (C (A 1) (A 1)) c)) := by

@@ -141,7 +141,7 @@ theorem rs_n11dT (env : ShapeEnv) (hR : RlPre Rl) (hcn : CodeNomms env.cod cod) 
     obtain ⟨y1, hR1, hy1, hq'⟩ := hq st y hy
     simp only [rsCoreG, rsDoor] at hq'
     have ha := whl_ana h7
-    have hsa : slot? 5494 ana = some safe_nomm.arm := safe_nomm.arm_at
+    have hsa : slot? armtab.«s8/safe-nomm».cax ana = some safe_nomm.arm := safe_nomm.arm_at
     have hsn := safe_nomm_pill h
     cases e1 : runShape env sup q goal st with
     | none =>

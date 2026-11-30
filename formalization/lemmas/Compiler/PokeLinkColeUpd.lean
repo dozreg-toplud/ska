@@ -13,8 +13,8 @@ namespace Compiler
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM
 
 -- BEGIN cucut
-/-- the arm `+ska-cole-update`: the gate with its `%fast` hint, 150 cells: axis `2746` of `ana`. -/
-def couArm : Noun := (slot? 2746 ana).getD (A 0)
+/-- the arm `+ska-cole-update`: the gate with its `%fast` hint, 150 cells: axis `armtab.«s8/ska-cole-update».cax` of `ana`. -/
+def couArm : Noun := (slot? armtab.«s8/ska-cole-update».cax ana).getD (A 0)
 /-- the battery of the gate, 121 cells: axis `109` of `couArm`. -/
 def couBat : Noun := (slot? 109 couArm).getD (A 0)
 /-- the `+rep:in` of `new-bells` with its step gate, 111 cells: axis `245` of `couBat`. -/
@@ -31,8 +31,8 @@ def couGot : Noun := (slot? 6 couStep).getD (A 0)
 def couCm : Noun := (slot? 30 couStep).getD (A 0)
 /-- the test of the match and the call of `+cole-put`, 24 cells: axis `31` of `couStep`. -/
 def couTl : Noun := (slot? 31 couStep).getD (A 0)
-/-- the arm `+cole-put`: the gate, 60 cells: axis `2814` of `ana`. -/
-def cputArm : Noun := (slot? 2814 ana).getD (A 0)
+/-- the arm `+cole-put`: the gate, 60 cells: axis `armtab.«s8/cole-put».cax` of `ana`. -/
+def cputArm : Noun := (slot? armtab.«s8/cole-put».cax ana).getD (A 0)
 /-- the battery of `+cole-put`, 47 cells: axis `29` of `cputArm`. -/
 def cputBat : Noun := (slot? 29 cputArm).getD (A 0)
 
@@ -48,8 +48,8 @@ theorem couTl_eq : couTl = (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2
 theorem cputArm_eq : cputArm = (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (A 0)) (C (A 0) (A 0))))) (C (C (A 1) cputBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem cputBat_eq : cputBat = (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 118))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 119))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 28)))) (C (A 0) (A 2))))))))) := by kernel_rfl
 
-theorem ana_couArm : slot? 2746 ana = some couArm := by kernel_rfl
-theorem ana_cputArm : slot? 2814 ana = some cputArm := by kernel_rfl
+theorem ana_couArm : slot? armtab.«s8/ska-cole-update».cax ana = some couArm := by kernel_rfl
+theorem ana_cputArm : slot? armtab.«s8/cole-put».cax ana = some cputArm := by kernel_rfl
 -- END cucut
 
 /-! ## `+cole-put` -/

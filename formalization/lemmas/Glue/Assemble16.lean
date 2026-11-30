@@ -292,8 +292,8 @@ theorem full16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D FM FN) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env jet fold frozen) (hF : FormatLeaves13) : Ska.Full :=
-  Assembly.full_of (gap16 Ar D hR hP hC hK hH hF)
+    (hH : HaltLeaves16 Ar D env jet fold frozen) (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
+  Assembly.full_of (gap16 Ar D hR hP hC hK hH hF) hQ
 
 /-- **The assembly on `gap15`'s classes** (hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM`
 and J's hinted class; the class leaves `ClassLeaves15`, unchanged). -/

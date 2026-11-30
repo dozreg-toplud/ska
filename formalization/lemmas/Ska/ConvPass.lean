@@ -646,8 +646,10 @@ theorem dirty_false_of {m : Ident} {st : SkaState M R}
 /-- What the member loop of a pass at the root `id` keeps and gives: the
 members below the root keep their answers with the bound `index`; every
 member above the root has run and reads nothing below the `low` it returns;
-and in a pass with no change and no new function, the members listed are not
-dirty at the end, and nothing else moved. -/
+and in a pass with no change and no new MEMBER (the stack is the same; the
+functions it pushed have finished and left the stack), the members listed
+are not dirty at the end, and nothing else moved: a finished callee has no
+ticks, so it makes no member dirty. -/
 def MemP2 (memoF : Memo M) (mem : MemGo M R) : Prop :=
   ∀ index pass ms st r st' (F : Entry → Prop) (ab0 rest : List Ident) (id : Ident),
     CInv memoF st F → st.stk = ab0 ++ id :: rest → Treap.get st.order id = some index →
@@ -657,7 +659,7 @@ def MemP2 (memoF : Memo M) (mem : MemGo M R) : Prop :=
     (∃ F', (∀ e, F e → F' e) ∧ CInv memoF st' F' ∧ ∀ m ∈ rest, MemOK st' F' m index) ∧
     GStepsR (gCore st.g) (gCore st'.g) ∧ Keep st.stk (· ∈ rest) st st' ∧ Frame (· ∈ rest) st st' ∧
     r.1 ≤ index ∧ (∀ x o, Treap.get st'.order x = some o → x ∉ rest → 1 ≤ ranOf st' x ∧ LowB st' x r.1) ∧
-    (r.1 = index → r.2 = false → st'.next = st.next →
+    (r.1 = index → r.2 = false → st'.stk = st.stk →
       (∀ x, Treap.get st'.order x = Treap.get st.order x) ∧ (∀ j, chgOf st' j = chgOf st j) ∧
       (∀ j ∈ st.stk, j ∉ ms → ranOf st' j = ranOf st j ∧ calleesOf st' j = calleesOf st j) ∧
       ∀ m ∈ ms, dirty m st' = false)
@@ -682,7 +684,7 @@ theorem member_tail2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hrun 
     (∃ F', (∀ e, F e → F' e) ∧ CInv memoF st' F' ∧ ∀ m ∈ rest, MemOK st' F' m index) ∧
     GStepsR (gCore st.g) (gCore st'.g) ∧ Keep st.stk (· ∈ rest) st st' ∧ Frame (· ∈ rest) st st' ∧
     r.1 ≤ index ∧ (∀ x o, Treap.get st'.order x = some o → x ∉ rest → 1 ≤ ranOf st' x ∧ LowB st' x r.1) ∧
-    (r.1 = index → r.2 = false → st'.next = st.next →
+    (r.1 = index → r.2 = false → st'.stk = st.stk →
       (∀ x, Treap.get st'.order x = Treap.get st.order x) ∧ (∀ j, chgOf st' j = chgOf st j) ∧
       (∀ j ∈ st.stk, j ∉ m :: ms → ranOf st' j = ranOf st j ∧ calleesOf st' j = calleesOf st j) ∧
       dirty m st' = false ∧ ∀ m' ∈ ms, dirty m' st' = false) := by
@@ -777,9 +779,15 @@ theorem member_tail2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hrun 
     have hchb : r1.2.2 = false ∧ t.2 = false := by simpa using hch
     obtain ⟨hch1, hch2'⟩ := hchb
     have ht1 : t.1 = index := by have := Nat.min_le_right r1.1 t.1; omega
-    have hn12 : st2.next = st.next := by
-      have a := fr2.next; have b := fr3.next; rw [h5] at a; omega
-    obtain ⟨o3, c3', rc3, d3⟩ := hstab3 ht1 hch2' (by rw [hnx, hn12])
+    have hs12 : st2.stk = st.stk := by
+      obtain ⟨l, el⟩ := hst2
+      obtain ⟨l', el'⟩ := k3.1
+      have hl := congrArg List.length (el'.symm.trans hnx)
+      rw [el] at hl
+      simp only [List.length_append] at hl
+      have hl0 : l = [] := List.eq_nil_of_length_eq_zero (by omega)
+      rw [el, hl0, List.nil_append]
+    obtain ⟨o3, c3', rc3, d3⟩ := hstab3 ht1 hch2' (by rw [hnx, hs12])
     -- the run made no new member and no change
     have hord2 : ∀ x, Treap.get st2.order x = Treap.get st.order x := by
       intro x
@@ -792,10 +800,7 @@ theorem member_tail2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hrun 
           cases hx1 : Treap.get st.order x with
           | none => rfl
           | some ox => exact absurd ((hc.s.ord_stk x).mp ⟨ox, hx1⟩) hxs
-        | some ox =>
-          have a := hnew x ox hx2 hxs
-          have b := c2.ord.1 x ox hx2
-          omega
+        | some ox => exact absurd (hs12 ▸ (c2.s.ord_stk x).mp ⟨ox, hx2⟩) hxs
     have hchg2 : ∀ j, chgOf st2 j = chgOf st j := by
       intro j
       by_cases hjs : j ∈ st.stk
@@ -882,7 +887,7 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
           (∃ F', (∀ e, F e → F' e) ∧ CInv memoF st' F' ∧ ∀ m ∈ rest, MemOK st' F' m index) ∧
           GStepsR (gCore st.g) (gCore st'.g) ∧ Keep st.stk (· ∈ rest) st st' ∧ Frame (· ∈ rest) st st' ∧
           r.1 ≤ index ∧ (∀ x o, Treap.get st'.order x = some o → x ∉ rest → 1 ≤ ranOf st' x ∧ LowB st' x r.1) ∧
-          (r.1 = index → r.2 = false → st'.next = st.next →
+          (r.1 = index → r.2 = false → st'.stk = st.stk →
             (∀ x, Treap.get st'.order x = Treap.get st.order x) ∧ (∀ j, chgOf st' j = chgOf st j) ∧
             (∀ j ∈ st.stk, j ∉ m :: ms → ranOf st' j = ranOf st j ∧ calleesOf st' j = calleesOf st j) ∧
             ∀ m' ∈ m :: ms, dirty m' st' = false) := by

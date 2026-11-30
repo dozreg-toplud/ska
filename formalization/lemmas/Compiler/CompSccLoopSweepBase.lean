@@ -9,8 +9,8 @@ Off `%done` (`mode` `%must` or `%may`, `done` `|`) the gate `member` runs the br
 `[np 0 ~]` (`placeholder_straight`).  The nouns shared by the pill side
 (`CompSccLoopMemSweep.lean`) and the model side (`CompSccLoopSweepStep.lean`):
 
-* `memS0X DN MODE ..`: the subject after the push of `done` for any mode (`memS0` is
-  `memS0X (A 0) (A 0x656e6f64)`, `memS0X_done`);
+* `memS0X DN MODE ..` (`CompMemOld.lean`): the subject after the push of `done` for any mode
+  (`memS0` is `memS0X (A 0) (A 0x656e6f64)`, `memS0X_done`);
 * `shapeResN SH SUR`: the tuple `[shape *need-lazy *need *baked 0 sur]` of the branch;
 * `memChgTN`: `chg` with no entry, `top` any map (`(~(gut by top) b [%none ~])` is `TG`);
 * **`MemShapeBranch`**: the branch's pill computation, as the ONE hypothesis on `+run-shape`,
@@ -23,13 +23,6 @@ namespace Formalization
 namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop
-
-/-- The subject after the push of `done` (`DN`), for the mode `MODE`. -/
-def memS0X (DN MODE B KEEP ML TOP CACHE CTX : Noun) : Noun :=
-  C DN (C memBody (C (memSam B MODE KEEP ML TOP CACHE) CTX))
-
-theorem memS0X_done (B KEEP ML TOP CACHE CTX : Noun) :
-    memS0X (A 0) (A 0x656e6f64) B KEEP ML TOP CACHE CTX = memS0 B KEEP ML TOP CACHE CTX := rfl
 
 /-- The noun of `%must`. -/
 abbrev mustN : Noun := A 0x7473756d

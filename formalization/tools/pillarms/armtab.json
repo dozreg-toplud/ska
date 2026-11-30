@@ -16888,9 +16888,9 @@
 "kind": "inner"
 },
 "s6/inter2-fix-round": {
-"abs": 133884895,
-"bax": 453599,
-"cax": 715743,
+"abs": 267769791,
+"bax": 907199,
+"cax": 1431487,
 "kind": "gate"
 },
 "s6/inter2-fix-round/$": {
@@ -16948,9 +16948,9 @@
 "kind": "value"
 },
 "s6/laze": {
-"abs": 66942446,
-"bax": 226798,
-"cax": 357870,
+"abs": 133884894,
+"bax": 453598,
+"cax": 715742,
 "kind": "gate"
 },
 "s6/laze-bond": {
@@ -17145,6 +17145,18 @@
 "cax": 2,
 "kind": "value"
 },
+"s6/msg-need-ord-kept": {
+"abs": 33471222,
+"bax": 113398,
+"cax": 178934,
+"kind": "gate"
+},
+"s6/msg-need-ord-kept/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
 "s6/msg-need-ord/$": {
 "abs": null,
 "bax": 1,
@@ -17326,9 +17338,9 @@
 "kind": "gate"
 },
 "s6/pass-bomb": {
-"abs": 133884894,
-"bax": 453598,
-"cax": 715742,
+"abs": 267769790,
+"bax": 907198,
+"cax": 1431486,
 "kind": "gate"
 },
 "s6/pass-bomb/$": {
@@ -17578,9 +17590,9 @@
 "kind": "value"
 },
 "s6/this-only": {
-"abs": 33471222,
-"bax": 113398,
-"cax": 178934,
+"abs": 66942446,
+"bax": 226798,
+"cax": 357870,
 "kind": "gate"
 },
 "s6/this-only/$": {
@@ -26649,6 +26661,11 @@
 "kind": "gate"
 },
 "s6/msg-need-ord-fix-aware": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s6/msg-need-ord-kept": {
 "abs": null,
 "hoon": false,
 "kind": "gate"

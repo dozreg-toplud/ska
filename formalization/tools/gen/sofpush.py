@@ -21,22 +21,23 @@ def emit(name, arm, batax, where, at, doc):
     out.append('def %sBat : Noun :=\n  %s\n' % (name, lean(bat)))
     out.append('/-- The arm %s. -/' % doc)
     out.append('def %sArm : Noun :=\n  %s\n' % (name, lean(arm, sub=[('%sBat' % name, bat)])))
-    out.append('theorem %s : slot? %d %s = some %sArm := by kernel_rfl\n' % (at, where[1], where[0], name))
+    w = where[1] if isinstance(where[1], str) else '%d' % where[1]
+    out.append('theorem %s : slot? %s %s = some %sArm := by kernel_rfl\n' % (at, w, where[0], name))
 snd = slot(13654, door)
 assert lean(slot(2, snd)) == '(A 8)'
 emit('snd', snd, 29, ('comp.door', 13654), 'comp_sound_at', '`+sound` (door arm `13654`)')
-sf = slot(core2bat(5467), Kbat)
+sf = arm('s6/sound-far')
 assert lean(slot(2, sf)) == '(A 7)'
-emit('sf', sf, 109, ('compK', 5467), 'compK_sf', '`+sound-far` (arm `5467` of `K`)')
-ns = slot(core2bat(5466), Kbat)
+emit('sf', sf, 109, ('compK', lax('s6/sound-far')), 'compK_sf', '`+sound-far` (arm `5467` of `K`)')
+ns = arm('s6/need-soft')
 assert lean(slot(2, ns)) == '(A 8)'
-emit('ns', ns, 29, ('compK', 5466), 'compK_ns', '`+need-soft` (arm `5466` of `K`)')
-noe = slot(core2bat(5596), Kbat)
+emit('ns', ns, 29, ('compK', lax('s6/need-soft')), 'compK_ns', '`+need-soft` (arm `5466` of `K`)')
+noe = arm('s6/need-ord-edit')
 assert lean(slot(2, noe)) == '(A 8)'
-emit('noe', noe, 29, ('compK', 5596), 'compK_noe', '`+need-ord-edit` (arm `5596` of `K`)')
-cs = slot(core2bat(48047), Kbat)
+emit('noe', noe, 29, ('compK', lax('s6/need-ord-edit')), 'compK_noe', '`+need-ord-edit` (arm `5596` of `K`)')
+cs = arm('s6/cell-sure')
 assert lean(slot(2, cs)) == '(A 8)'
-emit('cs', cs, 29, ('compK', 48047), 'compK_cs', '`+cell-sure` (arm `48047` of `K`)')
+emit('cs', cs, 29, ('compK', lax('s6/cell-sure')), 'compK_cs', '`+cell-sure` (arm `48047` of `K`)')
 hdr = '''import lemmas.Compiler.CompPastLink
 
 /-!

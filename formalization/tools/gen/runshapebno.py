@@ -28,7 +28,7 @@ def seq(n, k):
     return out
 
 
-arm = slot(1398, K)
+arm = globals()['arm']('s6/bake-need-ord')
 seven, core, hint = seq(arm, 3)
 assert seven == ('A', 7)
 eight, bunt, b = seq(core, 3)
@@ -115,7 +115,7 @@ open Nock Pill Hoon
         subs.insert(0, (name, n))
     f.write('/-- The arm `+bake-need-ord`. -/\ndef bnoArm : Noun :=\n  %s\n\n' % lean(arm, subs))
     f.write('/-- **`+bake-need-ord` is arm `1398` of `K`.** -/\n'
-            'theorem bno_at : slot? 1398 compK = some bnoArm := by kernel_rfl\n')
+            'theorem bno_at : slot? %s compK = some bnoArm := by kernel_rfl\n' % lax('s6/bake-need-ord'))
     f.write('\nend Compiler\nend Formalization\n')
 for name, n, _ in defs:
     print(name, cells(n))

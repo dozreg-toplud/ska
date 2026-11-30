@@ -22,7 +22,8 @@ this worktree).  Prints:
      (the noun at the same path and axis in the new pill), `=` if the noun
      did not change;
   3. the nouns written out in files outside lemmas/Pill (bodies of `def X :
-     Noun :=` made of C, A and names) that are in the old pill and not in the
+     Noun :=` made of C, A and names, and the `theorem X_eq : X = BODY` of a
+     part X defined as a `getD` slot) that are in the old pill and not in the
      new one: the files to regenerate, with the generator that the file
      names (tools/gen/*.py) and the changed path that holds the old noun.
 """
@@ -82,6 +83,9 @@ def tree_size(i, memo={}):
 DEFRE = re.compile(r'^(?:public |private |protected )*(?:noncomputable )?(?:def|abbrev) '
                    r'([A-Za-z0-9_.\']+) : Noun :=\s*(.*)$')
 GENRE = re.compile(r'tools/gen/([A-Za-z0-9_]+\.py)')
+# a part cut as a `getD` slot of its parent and its shape checked by `kernel_rfl` (efcut.py,
+# cucut.py, ujcut.py, ...): `theorem X_eq : X = BODY := by kernel_rfl` gives X's literal
+EQRE = re.compile(r'^theorem ([A-Za-z0-9_.\']+)_eq : \1 = (.*) := by kernel_rfl$')
 
 
 def hand_nouns(root, env):
@@ -105,6 +109,10 @@ def hand_nouns(root, env):
                 body.append(lines[k])
                 k += 1
             texts[m.group(1)] = ' '.join(body)
+        for ln in lines:
+            m = EQRE.match(ln)
+            if m and m.group(1) in texts and 'slot?' in texts[m.group(1)]:
+                texts[m.group(1)] = m.group(2)
         if not texts:
             continue
         loc = dict(texts)

@@ -31,10 +31,10 @@ def mfeBat : Noun :=
 /-- The bunt of the sample of `+memo-final-entry`, kept whole. -/
 noncomputable def mfeBunt : Noun := (slot? 2725 ana).getD (A 0)
 
-theorem mfe_at : slot? 340 ana = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))) := by
+theorem mfe_at : slot? armtab.«s8/memo-final-entry».cax ana = some (C (A 8) (C (C (A 1) mfeBunt) (C (C (A 1) mfeBat) (C (A 0) (A 1))))) := by
   kernel_rfl
 
-theorem mfe_arm_run (ctx : Noun) (h : slot? 340 ctx = slot? 340 ana) :
+theorem mfe_arm_run (ctx : Noun) (h : slot? 340 ctx = slot? armtab.«s8/memo-final-entry».cax ana) :
     nock ctx (C (A 9) (C (A 340) (C (A 0) (A 1)))) = some (C mfeBat (C mfeBunt ctx)) := by
   rw [nock_op9, nock_op0]
   simp only [slot?_one, Option.bind_some, h, mfe_at]
@@ -292,7 +292,7 @@ noncomputable def spBat : Noun :=
   C (A 8) (C (C (A 0) (A 254)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3))
     (C (C (A 1) spX) (C (A 0) (A 1)))))) (C (A 0) (A 2)))))))
 
-theorem sp_at : slot? 20 ana = some (C (A 8) (C (C (A 1) spBunt) (C (C (A 1) spBat) (C (A 0) (A 1))))) := by
+theorem sp_at : slot? armtab.«s8/ska-poke».cax ana = some (C (A 8) (C (C (A 1) spBunt) (C (C (A 1) spBat) (C (A 0) (A 1))))) := by
   kernel_rfl
 
 /-- The call of `+ska-callgraph`. -/

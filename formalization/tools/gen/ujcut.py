@@ -47,7 +47,7 @@ PARTS = [
     ('ujStep', 'ujRep', 'tttttht' + 'ttttht', 'the battery of the step gate'),
 ]
 N = {}
-N['ujArm'] = full(slot(1404, ana))
+N['ujArm'] = full(arm('s8/uni-ju'))
 assert cells(N['ujArm']) == 134, cells(N['ujArm'])
 for nm, par, path, doc in PARTS[1:]:
     N[nm] = at(N[par], path)
@@ -58,8 +58,8 @@ for nm, par, path, doc in PARTS:
 lines = []
 for nm, par, path, doc in PARTS:
     if par is None:
-        lines.append(f'/-- {doc}, {cells(N[nm])} cells: axis `1404` of `ana`. -/\n'
-                     f'def {nm} : Noun := (slot? 1404 ana).getD (A 0)')
+        lines.append(f'/-- {doc}, {cells(N[nm])} cells: the arm `s8/uni-ju` of `ana`. -/\n'
+                     f'def {nm} : Noun := (slot? {lax("s8/uni-ju")} ana).getD (A 0)')
     else:
         lines.append(f'/-- {doc}, {cells(N[nm])} cells: axis `{ax(path)}` of `{par}`. -/\n'
                      f'def {nm} : Noun := (slot? {ax(path)} {par}).getD (A 0)')
@@ -68,8 +68,8 @@ lines.append('')
 for nm, par, path, doc in PARTS:
     lines.append(f'theorem {nm}_eq : {nm} = {txt_of[nm]} := by kernel_rfl')
 lines.append('')
-lines.append('/-- `+uni-ju` is the arm `1404` of `ana`. -/\n'
-             'theorem ana_ujArm : slot? 1404 ana = some ujArm := by kernel_rfl')
+lines.append('/-- `+uni-ju` is the arm `s8/uni-ju` of `ana`. -/\n'
+             'theorem ana_ujArm : slot? %s ana = some ujArm := by kernel_rfl' % lax('s8/uni-ju'))
 text = '\n'.join(lines) + '\n'
 src = open(OUT).read()
 b = src.index('-- BEGIN ujcut\n') + len('-- BEGIN ujcut\n')

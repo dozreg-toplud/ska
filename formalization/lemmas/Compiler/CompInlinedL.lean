@@ -32,6 +32,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen inlinedsize:nsize
 /-- The trap of `+nomm-size`. -/
 def nszTrap : Noun :=
   (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 0x5ddc) (C (A 0) (A 31)))))))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1)))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 3) (C (A 0) (A 60))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 61))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 60))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 246))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 61))) (C (A 0) (A 1)))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 4)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 61))) (C (A 0) (A 1)))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 5)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 123))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 6)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 247))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 246))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 7)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 123))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 10)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 123))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 245))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 11)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 122))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 246))) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 246))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 245))) (C (A 0) (A 1))))))) (C (A 0) (A 1))))))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 12)) (C (A 0) (A 60)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 123))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 6) (C (C (A 3) (C (A 0) (A 30))) (C (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 60)))) (C (A 1) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 494))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))))))))))))))))))))))))))))))))))))))))))))))
@@ -39,17 +40,18 @@ def nszTrap : Noun :=
 /-- The gate body of `+nomm-size`. -/
 def nszBody : Noun :=
   (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) nszTrap) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))
+-- END gen inlinedsize:nsize
 
 /-- The arm `+nomm-size`: the gate with the bunt `[0 0]`. -/
 def nszArm : Noun := C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) nszBody) (C (A 0) (A 1))))
 
-theorem nsz_at : slot? 0x5ddd5 compK = some nszArm := by kernel_rfl
+theorem nsz_at : slot? armtab.«s6/nomm-size».cax compK = some nszArm := by kernel_rfl
 
 theorem nsz_arm (d : Noun) : nock d nszArm = some (C nszBody (C (C (A 0) (A 0)) d)) := by
   unfold nszArm; simp only [nock_exec]
 
 /-- `inline-max` is arm `0x5ddc` of `K`: the constant `48`. -/
-theorem inl_imax_at : slot? 0x5ddc compK = some (C (A 1) (A 48)) := by kernel_rfl
+theorem inl_imax_at : slot? armtab.«s6/inline-max».cax compK = some (C (A 1) (A 48)) := by kernel_rfl
 
 theorem inlK_layer1 : slot? 0x1ffff compK = some layer1 := by kernel_rfl
 

@@ -504,10 +504,11 @@ theorem passLoop_returns_g (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (
     (hI : ∀ f : Nat → Nat × SkaState M R, (∀ k, PassNextQ env memoF id index x (f (k + 1)) (f k)) →
       FinIdentsG f) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r := by
-  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc (finPushesQ_of_grow ?_ hI)
-  intro a b hab
-  obtain ⟨hr, m, _, hp⟩ := hab
-  exact passGoOn_grow env memoF ((passReachQ_inv env hmF hmT hmN hmI hr hc).1.sg) hp
+  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc (fun f hf => ?_)
+  obtain ⟨I, hI'⟩ := hI f hf
+  refine ⟨I.length, fun k => ?_⟩
+  have hi := (passReachQ_inv env hmF hmT hmN hmI (hf k).1 hc).1
+  exact hi.nodup.length_le_of_subset fun i hs => hI' k i (hi.sg i hs)
 
 /-! ## 5. `FinIdentsG` from the push tree -/
 

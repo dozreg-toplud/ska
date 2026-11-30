@@ -125,7 +125,7 @@ noncomputable def cuCgBunt : Noun := (slot? 44725 compK).getD (A 0)
 def cgBat : Noun := C (A 8) (C (C (A 1) cuBunt) (C (C (A 1) comp.door) (C (A 0) (A 1))))
 
 /-- **The arm `+comp`** of `K`, a kernel fact. -/
-theorem cu_comp_at : slot? 5590 compK
+theorem cu_comp_at : slot? armtab.«s6/comp».cax compK
     = some (C (A 8) (C (C (A 1) cuCgBunt) (C (C (A 1) cgBat) (C (A 0) (A 1))))) := by kernel_rfl
 
 /-- The slam of `+comp`: the door `[comp.door [cuBunt ctx]]`. -/

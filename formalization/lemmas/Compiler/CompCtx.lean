@@ -40,9 +40,9 @@ theorem compK_layer2 : slot? 65535 compK = some layer2 := by
   rw [this]
   exact ana_layer2
 
-theorem compK_gep : slot? 5597 compK = some gepArm := by kernel_rfl
+theorem compK_gep : slot? armtab.«s6/gep».cax compK = some gepArm := by kernel_rfl
 
-theorem compK_cn : slot? 350 compK = some cnArm := by kernel_rfl
+theorem compK_cn : slot? armtab.«s6/cons-need».cax compK = some cnArm := by kernel_rfl
 
 /-! ## The molds -/
 

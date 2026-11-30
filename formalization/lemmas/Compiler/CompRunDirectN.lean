@@ -19,6 +19,7 @@ namespace Compiler
 
 open Nock Pill Hoon
 
+-- BEGIN gen direct:kd
 def crDD3 : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0x55dae) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 58)))) (C (A 0) (A 2))))))))
 
@@ -44,6 +45,7 @@ def crDCall : Noun := (slot? 35179473137663 comp.door).getD (A 0)
 
 def crDHead : Noun :=
   C (A 7) (C (C (A 0) (A 1)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C crDPure (C (A 6) (C crDTest (C crDDrop crDCall))))))))
+-- END gen direct:kd
 
 /-- **The cut of the direct call**, checked against the pill. -/
 theorem crd_eq : cr2Dir = crDHead := by kernel_rfl

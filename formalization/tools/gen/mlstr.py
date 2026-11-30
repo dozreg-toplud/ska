@@ -39,7 +39,7 @@ md = rep(md, 'theorem mem_done_step ', 'theorem mem_done_stepStr ')
 md = rep(md, '(hR : LoopR r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE)',
          '(hR : LoopRS r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE)')
 CS_OLD = '∃ t, nock (C finBody'
-CS_NEW = ('∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev '
+CS_NEW = ('∃ t, (∃ s : Straight (TreapMap mugF), C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev '
           'cape).toNoun t = s.toNoun) ∧ nock (C finBody')
 md = rep(md, CS_OLD, CS_NEW)
 md = rep(md, '      LoopR r.scc outC nout (QK envK RR P S x)\n        (member',

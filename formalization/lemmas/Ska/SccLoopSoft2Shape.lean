@@ -35,7 +35,7 @@ noncomputable def compRealS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b 
 
 noncomputable def cfgRealS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) : Cfg Noun NeedOrd :=
-  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrd a p (r.info b).cape, compRealS2 r snd⟩
+  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, compRealS2 r snd⟩
 
 /-- **The model of a real SCC with soft members, `+crash-need` asking.** -/
 noncomputable def cfgRealSS2 (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
