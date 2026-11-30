@@ -25,7 +25,7 @@ import lemmas.Ska.AnaEnds
   from the registrations `[5 0 0 0 0]` (`regOfP [5 0 0 0 0]`) `+ska-callgraph`
   crashes on `[11 [%fast 1 %bar [0 3] 0] 1 [[0 6] [1 42] 99]]` (the gate reads
   `root` as a map).  So a poke asks `RG` of the registrations of its state:
-  `HaltLeaves16.regs`, `.paths` at the reached states (`Glue/Assemble16.lean`).
+  `HaltLeaves16.regs` at the reached states (`Glue/Assemble16.lean`).
 -/
 
 namespace Formalization

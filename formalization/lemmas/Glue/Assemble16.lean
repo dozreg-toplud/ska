@@ -289,12 +289,10 @@ structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   kruskal : KruskalBT
   /-- F: the pill's `+register-fast` keeps `RegsGood` and returns on tidy socks there. -/
   fast : RegFastOK RegsGood
-  /-- P: the registrations of the reached states are jugs as `+register-fast` reads them. -/
-  regs : ∀ st, I st → RegsJugs (regOfP st.jets)
-  /-- THE HOON (no owner): the paths of `root` and `batt` of the reached states are not
-  empty.  FALSE with the Hoon as it is (`tools/hoon/fastempty.hoon`); it goes to P's
-  invariant when the Hoon rejects or skips empty `%fast` paths. -/
-  paths : ∀ st, I st → RegsPaths (regOfP st.jets)
+  /-- P: the registrations of the reached states are as `+register-fast` reads them (false on
+  this pill, `tools/hoon/fastempty.hoon`: an empty `%fast` path; true once the ovum types the
+  path `(lest knot)`, the user's fix, with P's invariant `RegsOK`). -/
+  regs : ∀ st, I st → RegsGood (regOfP st.jets)
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
   root : RootAnswersOnR Ar libP (refR D) I
 
@@ -318,7 +316,7 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
       contract := hG.1
       halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
         (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill hH.fast env hR.registerFast) regOfP)
-        (fun st h => ⟨hH.regs st h, hH.paths st h⟩) hB hH.root flagsOf
+        hH.regs hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam

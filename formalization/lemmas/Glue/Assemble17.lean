@@ -28,7 +28,7 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and P's `BakeLinkAt` run it
   (see LEDGER section 10);
 * `HaltLeaves16` at `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
-  (`RegFastOK RegsGood`), `regs` (P), `paths` (the Hoon's empty `%fast` paths), and `root`.
+  (`RegFastOK RegsGood`), `regs` (P: `RegsGood (regOfP st.jets)` at reached states), and `root`.
 
 `gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,
 the battery read from the bell's `less`; `FM15 CSet libP HintClsBX`, raw contract
