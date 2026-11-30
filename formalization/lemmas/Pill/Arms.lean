@@ -1940,6 +1940,16 @@ abbrev «s6/inlined».cax : Nat := 24030
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
+def «s6/comp/$/soft-try».arm : Noun := ((slot? 15 comp.hb53294a723c0).getD (A 0))
+
+/-- `s6/comp/$/soft-try`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-try».bax : Nat := 3497463
+
+/-- `s6/comp/$/soft-try`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-try».cax : Nat := 5594615
+
+theorem «s6/comp/$/soft-try».arm_at : slot? «s6/comp/$/soft-try».bax «s6/comp/$».bat = some «s6/comp/$/soft-try».arm := by kernel_rfl
+
 def «s6/comp/$/laze-branch».arm : Noun := ((slot? 54 comp.h547da6abdc16).getD (A 0))
 
 /-- `s6/comp/$/laze-branch`: its axis in the battery of its core. -/
