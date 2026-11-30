@@ -87,7 +87,7 @@ theorem nextGCS_all_of {lib : Lib} {N : Needs} {env : CallEnv}
     (hc : ClosedSCons S Map lib N env) {f : Noun} {nm : Nomm} (hf : GenFrag f nm) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P f nm := by
   induction hf with
-  | n0 ha => exact closedS_n0 lib N env (by omega)
+  | n0 ha => exact closedS_n0 lib N env ha
   | n1 k => exact closedS_n1 lib N env k
   | n3 hp ih => exact h3 hp ih
   | n4 hp ih => exact h4 hp ih

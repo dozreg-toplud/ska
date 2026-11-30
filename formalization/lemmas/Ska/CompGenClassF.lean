@@ -225,17 +225,7 @@ every `P`. -/
 theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a) := by
   intro P sup region g0 g1 L th nex H h
-  obtain ⟨L', hf, rfl, rfl⟩ : ∃ L', MoveL a L L' ∧ nex = ⟨L', th⟩ ∧ g0 = g1 := by
-    by_cases h1 : a = 1
-    · subst h1
-      rw [runLC_n0_nextG] at h
-      simp only [show (1 : Nat) ≠ 0 by omega, if_false, if_true, simpleNextL, bind_apply, pure_apply,
-        Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨L, Or.inr ⟨rfl, rfl⟩, h.1.symm, h.2⟩
-    · rw [runLC_n0_next_from env sup (by omega)] at h
-      obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h
-      simp only [Prod.mk.injEq] at e
-      exact ⟨L', Or.inl hf, e.1.symm, e.2⟩
+  obtain ⟨L', hf, rfl, rfl⟩ := runLC_n0_move env sup ha h
   have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
   refine ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,

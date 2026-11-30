@@ -8,7 +8,7 @@ import lemmas.Ska.CompGenClassK
 README Gaps 12.39, item 12.  The cons is in `NextGCS` with no premise
 (`closedS_cons`: `closedS_cons_of` fed by `consSemPre_of`, `frontsSG_consG`
 and `genFrag_minkEq`).  `ConsFrag f nm`: the nomms built of `[0 a]`
-(`a ≥ 2`), `[1 k]`, the cons and `[7 p q]`, with their formulas, and
+(`a ≥ 1`), `[1 k]`, the cons and `[7 p q]`, with their formulas, and
 `nextGCS_consFrag`: every one of them is in `NextGCS` at every `P`.
 
 `[3 p]`, `[4 p]`, `[5 p q]` are NOT in `NextGCS` as stated (`x = false`,
@@ -35,10 +35,10 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 theorem closedS_cons (lib : Lib) (N : Needs) (env : CallEnv) : ClosedSCons S Map lib N env :=
   closedS_cons_gen lib N env (consSemPre_of lib) frontsSG_consG
 
-/-- **The fragment with no premise**: `[0 a]` (`a ≥ 2`), `[1 k]`, the cons,
+/-- **The fragment with no premise**: `[0 a]` (`a ≥ 1`), `[1 k]`, the cons,
 `[7 p q]`, with their formulas. -/
 inductive ConsFrag : Noun → Nomm → Prop
-  | n0 {a : Nat} : 2 ≤ a → ConsFrag (slot a) (Nomm.n0 a)
+  | n0 {a : Nat} : 1 ≤ a → ConsFrag (slot a) (Nomm.n0 a)
   | n1 (k : Noun) : ConsFrag (quote k) (Nomm.n1 k)
   | cons {fp fq : Noun} {p q : Nomm} : ConsFrag fp p → ConsFrag fq q → ConsFrag (C fp fq) (Nomm.cons p q)
   | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → ConsFrag fc q → ConsFrag (n3 (A 7) fb fc) (Nomm.n7 p q)
@@ -55,7 +55,7 @@ theorem ConsFrag.toGen {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : GenFrag f nm
 theorem nextGCS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P f nm := by
   induction hf with
-  | n0 ha => exact closedS_n0 lib N env (by omega)
+  | n0 ha => exact closedS_n0 lib N env ha
   | n1 k => exact closedS_n1 lib N env k
   | cons hp hq ihp ihq => exact closedS_cons lib N env hp.toGen hq.toGen ihp ihq
   | n7 _ _ ihp ihq => exact closedS_n7 lib N env ihp ihq

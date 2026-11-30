@@ -3,7 +3,7 @@ import lemmas.Ska.CompGenClass
 /-!
 # The class `NextGC`: the leaves and `[7 p q]`
 
-README Gaps 12.39, item 12.  `[0 a]` (`a ≥ 2`, `closedN0`) and `[1 k]`
+README Gaps 12.39, item 12.  `[0 a]` (`a ≥ 1`, `closedN0`) and `[1 k]`
 (`closedN1`) are in the class at every `P`, and `[7 p q]` with both parts in
 it is (`closedN7`: `q` at the goal, `p` at `q`'s result, `runOKGen_sevenGF`;
 no goal entry re-pointed since `GrowU` keeps every old block's `fin` and an
@@ -41,17 +41,31 @@ theorem ca_resG_fromL {axe : Nat} {L L' : Lazy S} {g : Gen Map} (hf : MoveL axe 
   · obtain ⟨e0, he0, h1, hm, -⟩ := Raw.fromEnt_back E he
     exact Or.inl ⟨e0, he0, h1, hm r hr⟩
 
-/-- **`[0 a]` is in the class** (`a ≥ 2`), at every `P`. -/
+/-- **`[0 a]` under `%next L th`** (`a ≥ 1`): no op, the goal moved
+(`MoveL`: `+from`, or the goal itself at `1`). -/
+theorem runLC_n0_move (env : CallEnv) (sup : Option Nomm) {a : Nat} (ha : 1 ≤ a) {L : Lazy S} {th : Jmp}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : runLC env sup (Nomm.n0 a) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    ∃ L', MoveL a L L' ∧ nex = ⟨L', th⟩ ∧ g0 = g1 := by
+  by_cases h1 : a = 1
+  · subst h1
+    rw [runLC_n0_nextG] at h
+    simp only [show (1 : Nat) ≠ 0 by omega, if_false, if_true, simpleNextL, bind_apply, pure_apply,
+      Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+    exact ⟨L, Or.inr ⟨rfl, rfl⟩, h.1.symm, h.2⟩
+  · rw [runLC_n0_next_from env sup (by omega)] at h
+    obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h
+    simp only [Prod.mk.injEq] at e
+    exact ⟨L', Or.inl hf, e.1.symm, e.2⟩
+
+/-- **`[0 a]` is in the class** (`a ≥ 1`), at every `P`. -/
 theorem closedN0 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN0 S Map lib N env := by
   intro a ha P sup region g0 g1 L th nex H h
-  rw [runLC_n0_next_from env sup ha] at h
-  obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨L', hf, rfl, rfl⟩ := runLC_n0_move env sup ha h
   have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
-    ca_resG_fromL (Or.inl hf) H.lu H.cl H.ecl H.sa⟩
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
+    ca_resG_fromL hf H.lu H.cl H.ecl H.sa⟩
 
 /-- **The result `ofSure s` is in the class's result side** when `s` is
 clean. -/

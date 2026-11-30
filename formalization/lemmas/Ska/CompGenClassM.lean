@@ -237,7 +237,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q 
 theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :
     ∀ P, DoneGS S Map lib N env P f nm := by
   induction hf with
-  | n0 ha => intro P; exact cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env (by omega) P)
+  | n0 ha => intro P; exact cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
   | n1 k => intro P; exact cm2_done_n1 lib N env P k
   | cons hp hq ihp ihq =>
     intro P
@@ -245,7 +245,7 @@ theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm :
   | n7 hp hq ihp ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
 
 /-- **THE UNARY CONTRACT ON `ConsFrag`, no premise**: the whole-subject code
-that `+comp`'s model makes of a nomm built of `[0 a]` (`a ≥ 2`), `[1 k]`,
+that `+comp`'s model makes of a nomm built of `[0 a]` (`a ≥ 1`), `[1 k]`,
 the cons and `[7 p q]` has the need `this` and meets both halves of the
 contract for its formula, at every subject. -/
 theorem contract_consFrag (lib : Lib) (env : CallEnv) (N : Needs) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm)

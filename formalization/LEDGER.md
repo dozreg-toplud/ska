@@ -1505,7 +1505,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
 `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
 2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
-`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6) with no `%6` on its `%done` spine (`%5` there since C7), now a member of `FM15` with raw contract
+`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8) with no `%6` on its `%done` spine (`%5` there since C7), now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
 `HaltLeaves16 Ar D env I17`:

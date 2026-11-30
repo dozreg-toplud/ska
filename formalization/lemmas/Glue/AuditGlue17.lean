@@ -34,3 +34,7 @@ open Formalization SkaModel Glue
 #print axioms Comp.cm2_done_n5
 #print axioms Comp.runOKGD_done_of_gen
 #print axioms Comp.five_doneB
+#print axioms Comp.runLC_n0_move
+#print axioms Comp.MoveL.ent
+#print axioms Comp.closedS_n0
+#print axioms Comp.contract_frag0_of6
