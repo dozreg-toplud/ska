@@ -26,6 +26,7 @@ open Formalization SkaModel Glue
 #print axioms Glue.unaryDireR_of
 #print axioms Glue.compState16
 #print axioms Glue.compHyp16
+#print axioms Glue.gap_of_leaves
 #print axioms Glue.gap16
 #print axioms Glue.full16
 #print axioms Glue.gap16_plainH

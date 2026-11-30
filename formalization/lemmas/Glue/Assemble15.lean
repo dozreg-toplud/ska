@@ -293,15 +293,17 @@ theorem classLeaves_plainDM (lib : Lib) (hM : Raw.KdmMonoSpec S (TreapMap mugF))
 
 /-- **The whole-subject class of `gap15_plainH`**: hint-free `FragX` ∪ `PlainCalls` ∪
 `PlainCallsDM`, or J's hinted class at the table's `+sound`. -/
-def FM15 (S : Type) [Comp.HoonSet S] (lib : Lib) : MonoClassH := fun snd =>
-  orM (noHintM (orM (liftMC (FragXM S)) (orM (PlainCallsM S lib) (PlainCallsDM S lib)))) (HintClsB snd lib)
+def FM15 (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass) :
+    MonoClassH := fun snd =>
+  orM (noHintM (orM (liftMC (FragXM S)) (orM (PlainCallsM S lib) (PlainCallsDM S lib)))) (HC snd lib)
 
 /-- **The n-ary class of `gap15_plainH`**: `FragXN` ∪ `PlainCallsN`. -/
 def FN15 (S : Type) [Comp.HoonSet S] (lib : Lib) : NaryClass :=
   orN (orN (liftNC (FragXN S)) (orN (PlainCallsN S lib) NoNary)) NoNary
 
 /-- **The class leaves of `gap15_plainH`**, each with its owner. -/
-structure ClassLeaves15 (S : Type) [Comp.HoonSet S] (lib : Lib) : Prop where
+structure ClassLeaves15 (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass) :
+    Prop where
   /-- H: the pill's `+optimize` returns on `PlainCalls` (mono, n-ary). -/
   totalPlainM : OptTotalMono S (PlainCallsM S lib)
   totalPlainN : OptTotalNary S (PlainCallsN S lib)
@@ -313,26 +315,28 @@ structure ClassLeaves15 (S : Type) [Comp.HoonSet S] (lib : Lib) : Prop where
   /-- H: the pill's `+optimize` returns on `PlainCallsDM`. -/
   totalPlainDM : OptTotalMono S (PlainCallsDM S lib)
   /-- D (`OptIn`), G/D (entry), H (totality): J's hinted class at `finishLUCH`. -/
-  hint : HintLeaves S lib
+  hint : HintLeaves S lib HC
 
 /-- **The class facts of `FM15`, `FN15`** from `ClassLeaves15` (no `KIMid`). -/
-theorem classLeaves15_of {lib : Lib} (h : ClassLeaves15 S lib) : ClassLeavesH S lib (FM15 S lib) (FN15 S lib) :=
+theorem classLeaves15_of {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass}
+    (hR : ∀ snd, RawMonoH S (TreapMap mugF) lib snd (HC snd lib)) (h : ClassLeaves15 S lib HC) :
+    ClassLeavesH S lib (FM15 S lib HC) (FN15 S lib) :=
   classLeavesH_or
     (classLeavesH_of13 (classLeaves_or (classLeaves_fragX lib)
       (classLeaves_or (classLeaves_plainX lib h.totalPlainM h.totalPlainN)
         (classLeaves_plainDM lib h.kdm h.guard h.totalPlainDM))))
-    (classLeavesH_hint h.hint)
+    (classLeavesH_hint hR h.hint)
 
 /-- **The assembly on hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM` and J's hinted
 class**: `gap15` with the class leaves of `ClassLeaves15` (no `KIMid`). -/
 theorem gap15_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves15 Ar D (FM15 CSet libP) (FN15 CSet libP)) (hL : ClassLeaves15 CSet libP)
+    (hC : CompLeaves15 Ar D (FM15 CSet libP HintClsB) (FN15 CSet libP)) (hL : ClassLeaves15 CSet libP HintClsB)
     (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMI libP (refDH CSet D snP) I14)) :=
-  gap15 Ar D hR hP hC (classLeaves15_of hL) hH hF
+  gap15 Ar D hR hP hC (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL) hH hF
 
 /-- **The assembly on hint-free `FragX`**: no class leaf. -/
 theorem gap15_fragX (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
