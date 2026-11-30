@@ -8050,6 +8050,17 @@ import only its theorems.  So:
        the unpatched loop can cycle on real code (the steps G -> T -> B of 2. occur, the closing step
        was not found); the climb for shapes over three inner nodes (enumerated to three, not proved);
        `Ranked` restated on a well-founded rank (the next Lean step).
+    7. *The kept join, linked* (track S, 2026-11-30, on the pill of 59ea2b0).  The decision taken
+       was `+msg-need-ord-kept` (44c50a8, line 7435), called by `member` (line 3602).  Its model
+       `msgOrdKept` is in `Ska/ShapeColKept.lean` (`kept_climbs`, `kept_pot`, `kept_cycle_stops`,
+       `kept_noncanon`, from 979544d3).  `tools/gen/keptneed.py` cuts the arm by its path into
+       `CompMemOld.lean`.  **`kept_gate_K`** (`CompShapeColKept.lean`) says the arm is `msgOrdKept`
+       for every `new`, `old`, `less`.  `mem_prod_old` is one lemma for the final pass and the sweeps.
+       The configurations `cfgReal`, `cfgRealS` and `cfgRealS2` join by `msgOrdKept`, and so do the
+       hypotheses on `finish` of a pessimized shape.  The check files `SccLoopRealCheck` and
+       `SccLoopShapeCheck` still compare with `msgOrd`: their dumps were taken on the old compiler.
+       Open: a `loop_total` from `kept_pot` (the join restricted to entries of potential at most the
+       first sweep's); `msgAbs` of `Hyp` for `msgOrdKept`.
 
 31. **`BakeEnds`: the worklist of `+bake-graph` ends** (track Q, 2026-11-28, `Ska/BakeHalt.lean`,
     `Ska/BakeHaltTie.lean`, `Ska/BakeHaltNorm.lean`, `tools/gen/bakehalt_lib.py`, `tools/hoon/bakehalt-lib.hoon`,
