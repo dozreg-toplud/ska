@@ -12,10 +12,10 @@ from what the analysis of the poke gives:
 
 * **`U`**: the bells `+know` can list as sites of a nomm are its `%2` infos
   and `%mean` traps (`siteBells`, `knowGo_tp`), and the callees a step
-  touches are sites of `cur`'s datum now or under an older bake (`RInv.out`).
+  touches are sites of `cur`'s datum now or under an older bake (`StepInv.out`).
   So `U` is the `siteBells` of the datums of the finitely many bells that
   have one (`datBells`, `pokeDat_mem`).
-* **No crash** (`RInv`): `+know` with `idc` returns on a nomm with no `%10`
+* **No crash** (`StepInv`): `+know` with `idc` returns on a nomm with no `%10`
   at axis `0` (`knowGo_nf_some`, `NoAx0Dat` of `poke_datFacts`); `+huge:so`
   and `+norm-sock` return on `Tidy` socks (`huge_tidy`, `normSockH_tidy`),
   which `+uni-sock`, `+purr:so`, the meet, the bake, the rebake (`bakeOf_some`,
@@ -565,7 +565,7 @@ structure BakeEnvOK (E : BEnv M) : Prop where
 /-- **The states a step returns from**: every queued bell has a datum and a
 bake, the state is tidy, and the callees each bell told before are bells of
 its datum's sites. -/
-structure RInv (E : BEnv M) (q : List Bell) (st : BSt M) : Prop where
+structure StepInv (E : BEnv M) (q : List Bell) (st : BSt M) : Prop where
   queue : ∀ c ∈ q, (∃ d, E.dat c = some d) ∧ ∃ s, Treap.get st.bak c = some s
   tidy : BTidy st
   out : ∀ b c, Treap.has (Treap.gut st.out b Treap.empty) c = true → ∃ d, E.dat b = some d ∧ c ∈ siteBells d.nomm
@@ -580,7 +580,7 @@ theorem bakeDropsAt_of {E : BEnv M} {D : List Bell} (hD : ∀ b d, E.dat b = som
     exact (hE.tp c d' hd').1
   refine ⟨D.flatMap (fun b => match E.dat b with
       | some d => siteBells d.nomm
-      | none => []), fun q _ st => RInv E q st, ?_, ?_⟩
+      | none => []), fun q _ st => StepInv E q st, ?_, ?_⟩
   · obtain ⟨d0, hd0⟩ := hE.calls.1
     refine ⟨fun c hc => ?_, ⟨fun c s hs => ?_, fun c b ks hb => ?_⟩, fun b c hb => ?_⟩
     · rw [List.mem_singleton.mp hc]
