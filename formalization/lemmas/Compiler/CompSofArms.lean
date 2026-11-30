@@ -187,7 +187,7 @@ theorem sofArms_code {env : CallEnv} {CODE : Noun} (ht : SfTable (nommOf CODE)) 
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_append] at hb
     exact ⟨sofArms_code ht ms p h.1 (fun b m => hb b (Or.inl m)) hm,
       sofArms_code ht ms q h.2 (fun b m => hb b (Or.inr m)) hm⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), h, hb, hm => by
+  | ms, Nomm.n2 p q (some (b0, _)), h, hb, hm => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_cons, List.mem_append] at hb
     have hbp : ∀ b ∈ dirBells p, SofBell CODE b := fun b m => hb b (Or.inr (Or.inl m))
     refine ⟨fun nb _ => ⟨?_, needSoftRet_of nb (env.sure b0) (hb b0 (Or.inl rfl)).2⟩,
@@ -195,7 +195,6 @@ theorem sofArms_code {env : CallEnv} {CODE : Noun} (ht : SfTable (nommOf CODE)) 
     rcases made_cases p ms with e | ⟨m, rfl, e⟩
     · rw [e]; exact soundFarRet_dir ht h.1 hbp nb
     · rw [e]; exact soundFarRet_dir ht (hm m rfl).1 (hm m rfl).2 nb
-  | _, Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [DirOk] at h
   | ms, Nomm.n3 p, h, hb, hm => by simp only [DirOk] at h; exact sofArms_code ht ms p h hb hm
   | ms, Nomm.n4 p, h, hb, hm => by simp only [DirOk] at h; exact sofArms_code ht ms p h hb hm
   | ms, Nomm.n5 p q, h, hb, hm => by
