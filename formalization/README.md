@@ -1482,7 +1482,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake16_of_drops` (Q's `BakeDrops`), `consFragB_fragX`. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`RingBlindD` G, `StableDR` G, `SndFrame` Q; `FastSub` is P's `fastSub_of` from `Route14.fastPoke`), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
-| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (the hinted half, open), **`unaryOutR_of_gate8`**. |
+| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), **`finishLUCMR_memo_none`** (the model has no memo-keyed call: `tools/hoon/dirokdump.hoon`), `GateRest8All` (`GateRest8` at every `DirOk` key; at every hint-free key it is false), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the keys that are not `DirOk`, open; false at a memo-keyed key until the call model has that case), **`unaryOutR_of_gate8`**. |
 | `Glue/AuditGlue17.lean` | Track G: `#print axioms` of `gap17`, `full17`, `gap17_plainH`, `pokeState17` and the `Wire17` lemmas (3500M as a single target). |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
 | `NockSmallStep.lean`, `Nomm.lean`, `DecExample.lean`, `NOMM_PROOF.md` | The earlier work: small-step semantics, a model of `nomm-1`, a toy decrement. |
@@ -6288,10 +6288,20 @@ import only its theorems.  So:
     `cu_gate_dir_sccDS`, `UnaryGateAtS`, `GateRest5`, `GateRest5Sw`; the older gates keep their
     statements by `finishLUCMR_of_noRing`); the record `GateRest8` has no ring field (`GateRest6Sw` /
     `GateRest7Sw` extend it with `noRing` / `ringFree`); **`unaryOut_of_gate8`** /
-    **`unaryOutR_of_gate8`** (`Glue/UnaryGate8.lean`): `+compile-unary` at a hint-free key of a
+    **`unaryOutR_of_gate8`** (`Glue/UnaryGate8.lean`): `+compile-unary` at a `DirOk` key of a
     `PGood6` state with `jets-hot = ~` IS `finishLUCMR` of the key's nomm, from `GateRest8All` and
-    `FlagsLoob` (the ring facts are state facts, `codeRingAt_of_good`).  Not yet: `UnaryOutH` (the
-    hinted twin), `pokeModel_fullReachP9W`, `RingEraseU` / `RingEraseF`.
+    `FlagsLoob` (the ring facts are state facts, `codeRingAt_of_good`).  Not yet: `UnaryOutH`,
+    `pokeModel_fullReachP9W`, `RingEraseU` / `RingEraseF`.  **2026-11-30 (K2): `DirOk` is NOT true
+    at every reached hint-free key** (`tools/hoon/dirokdump.hoon`): every `~+` with a constant hint
+    becomes the memo-keyed direct call `[%2 [%0 1] [%1 f] [~ b [~ k]]]` with no `%11` left, and
+    `+compile-unary` emits `%cam` / `%csm` there, where the call model gives `none`
+    (`finishLUCMR_memo_none`).  So `GateRest8All` is now asked at the `DirOk` keys, `UnaryOutH` is
+    `UnaryOutR` at the other keys (hinted, or with a memo-keyed call), and the hint-free half of
+    `UnaryOutR` (the leaf `unaryAt` of `gap17`) is FALSE at a reached state until `callDM` /
+    `callDMR` / `callL` / `callLR` get the memo-key case of `+run` (`call-op`'s `?^ key`: `%cam` on
+    an atom key, `%csm` on a cell key with `b-ned` `this`; never a tail call; `sof` false) and its
+    pill link (the `key` of `CompRunDirectRing*` generalised as `rin` was); then `DirOk` is widened
+    in place.  No `%10` at axis `0` reached (`ten0dump.hoon`).
 20. **`+to-straight` with proxies: the map path** (track I, 2026-11-27,
     `Compiler/CompStraightMap*.lean`, nouns cut by `tools/gen/tsmap.py`).
     The map first.
