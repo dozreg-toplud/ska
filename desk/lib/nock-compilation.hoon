@@ -9487,7 +9487,7 @@
   $%  [%full sub=* fol=^]
       [%jets p=(list (pair ring jets-comp-info))]
       [%dire b=bell mono=?]
-      [%fast reset=? p=(list [pax=path =sock])]
+      [%fast reset=? p=(list [pax=(lest knot) =sock])]
   ==
 ::  %ir carries the registrations the analysis made, parents first, with
 ::  the clues of their hints, for vere to keep and to register the cores.
