@@ -251,6 +251,15 @@ theorem fromPill_eq (hcue : CueRoot) {core₀ : Noun} (h : Ska.FromPill core₀)
 theorem loads (hcue : CueRoot) : Ska.Loads :=
   ⟨core, fromPill_core hcue, fun _ h => fromPill_eq hcue h⟩
 
+/-- **The leaf of `CueCorrect`**: the `+cue` of the pill's hoon.hoon (layer 2 of `core`), run
+as Nock on an atom, returns exactly what `cue` of `core/Cue.lean` returns.  Open: `+cue` and
+`+rub` have no pill link yet. -/
+def CueLink : Prop :=
+  ∀ jammed cued, cue jammed = some cued ↔ Ska.CueHoon core (A jammed) cued
+
+theorem cueCorrect_of (hcue : CueRoot) (h : CueLink) : Ska.CueCorrect := fun _ jammed cued hc => by
+  rw [fromPill_eq hcue hc]; exact h jammed cued
+
 theorem corIn_cor : CorIn cor := by
   obtain ⟨_, _, h⟩ := core_shape
   exact h
@@ -424,10 +433,10 @@ theorem halts_of (g : Gap lib pk InvC) : Ska.Halts := by
   rw [hr1, Option.map_some] at e
   exact ⟨r.1.toNoun, C ob (icore r.2), (poke_iff cr _ _ _).2 ⟨r.2, e, rfl⟩⟩
 
-/-- **The assembly.**  The four statements of `core/Statement.lean`, from the
-hypotheses of `Gap`. -/
-theorem full_of (g : Gap lib pk InvC) : Ska.Full :=
-  ⟨loads cueRoot, meek_of g, mockEquivalence_of g, halts_of g⟩
+/-- **The assembly.**  The five statements of `core/Statement.lean`, from the
+hypotheses of `Gap` and the leaf `CueLink` of `CueCorrect`. -/
+theorem full_of (g : Gap lib pk InvC) (hq : CueLink) : Ska.Full :=
+  ⟨loads cueRoot, cueCorrect_of cueRoot hq, meek_of g, mockEquivalence_of g, halts_of g⟩
 
 end
 
