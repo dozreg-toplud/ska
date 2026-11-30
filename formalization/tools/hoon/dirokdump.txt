@@ -1,0 +1,383 @@
+ska: 1657 jetted arms
+[%p 0 %j %entries 0 %hintfree 0 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 1 %f %entries 1 %hintfree 1 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 2 %j %entries 1 %hintfree 1 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 3 %f %entries 2 %hintfree 2 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 4 %f %entries 4 %hintfree 4 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 5 %f %entries 5 %hintfree 5 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 6 %f %entries 8 %hintfree 8 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 7 %a %entries 8 %hintfree 8 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 8 %j %entries 8 %hintfree 8 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 9 %j %entries 8 %hintfree 8 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 10 %f %entries 10 %hintfree 10 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 11 %f %entries 13 %hintfree 13 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 12 %d %entries 13 %hintfree 13 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 13 %d %entries 13 %hintfree 13 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 14 %f %entries 13 %hintfree 13 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 15 %j %entries 13 %hintfree 13 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 16 %f %entries 14 %hintfree 14 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 17 %f %entries 16 %hintfree 16 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 18 %a %entries 16 %hintfree 16 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 19 %d %entries 16 %hintfree 16 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 20 %j %entries 16 %hintfree 16 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 21 %f %entries 17 %hintfree 17 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 22 %f %entries 17 %hintfree 17 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 23 %f %entries 18 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 24 %j %entries 18 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 25 %d %entries 18 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 26 %f %entries 19 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 27 %a %entries 19 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 28 %d %entries 19 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 29 %j %entries 19 %hintfree 18 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 30 %f %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 31 %d %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 32 %f %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 33 %a %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 34 %a %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 35 %d %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 36 %j %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 37 %j %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 38 %f %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 39 %a %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 40 %f %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 41 %j %entries 20 %hintfree 19 %bad 0 %hinted-memo 0 %hot0 %.y]
+[%p 42 %f %entries 21 %hintfree 20 %bad 1 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  42
+  ~[
+    [ [11 [[1.869.440.365 1 0] 4 0 1]]
+      [ %2
+        p=[%0 p=1]
+        q=[%1 p=[4 0 1]]
+        info=[~ [b=[less=[cape=%.n data=0] fol=[4 [0 1]]] k=[~ 0]]]
+      ]
+    ]
+  ]
+]
+[%p 43 %f %entries 22 %hintfree 21 %bad 2 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  43
+  ~[
+    [ [4 [11 [1.869.440.365 1 0] 4 0 1]]
+      [ %4
+          p
+        [ %2
+          p=[%0 p=1]
+          q=[%1 p=[4 0 1]]
+          info=[~ [b=[less=[cape=%.n data=0] fol=[4 [0 1]]] k=[~ 0]]]
+        ]
+      ]
+    ]
+  ]
+]
+[%p 44 %f %entries 23 %hintfree 22 %bad 3 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  44
+  ~[
+    [ [[11 [1.869.440.365 1 7] 4 0 1] [0 1]]
+      [ [ %2
+          p=[%0 p=1]
+          q=[%1 p=[4 0 1]]
+          info=[~ [b=[less=[cape=%.n data=0] fol=[4 [0 1]]] k=[~ 7]]]
+        ]
+        [%0 p=1]
+      ]
+    ]
+  ]
+]
+[%p 45 %f %entries 25 %hintfree 24 %bad 4 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  45
+  ~[
+    [ [6 [[5 [0 1] 1 5] [11 [1.869.440.365 1 0] 0 1] 1 0]]
+      [ %6
+        p=[%5 p=[%0 p=1] q=[%1 p=5]]
+          q
+        [ %2
+          p=[%0 p=1]
+          q=[%1 p=[0 1]]
+          info=[~ [b=[less=[cape=%.n data=0] fol=[0 1]] k=[~ 0]]]
+        ]
+        r=[%1 p=0]
+      ]
+    ]
+  ]
+]
+[%p 46 %f %entries 27 %hintfree 26 %bad 5 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  46
+  ~[
+    [ [ 7
+        [ [1 0]
+          8
+          [1 8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+          8
+          [9 2 0 1]
+          9
+          2
+          10
+          [6 7 [0 3] 1 3]
+          0
+          2
+        ]
+      ]
+      [ %7
+        p=[%1 p=0]
+          q
+        [ %7
+          p=[%1 p=[[8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1] 0]]
+            q
+          [ %7
+              p
+            [ %1
+                p
+              [ [ [11 [1.869.440.365 1 0] [0 6] 0 6]
+                  0
+                  [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                  0
+                ]
+                [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                0
+              ]
+            ]
+              q
+            [ %7
+                p
+              [ %1
+                  p
+                [ [11 [1.869.440.365 1 0] [0 6] 0 6]
+                  3
+                  [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                  0
+                ]
+              ]
+                q
+              [ %7
+                  p
+                [ %1
+                    p
+                  [ [11 [1.869.440.365 1 0] [0 6] 0 6]
+                    3
+                    [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                    0
+                  ]
+                ]
+                  q
+                [ %2
+                    p
+                  [ %1
+                      p
+                    [ [11 [1.869.440.365 1 0] [0 6] 0 6]
+                      3
+                      [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                      0
+                    ]
+                  ]
+                  q=[%1 p=[[0 6] 0 6]]
+                    info
+                  [ ~
+                    [   b
+                      [   less
+                        [ cape=%.y
+                            data
+                          [ [11 [1.869.440.365 1 0] [0 6] 0 6]
+                            3
+                            [8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+                            0
+                          ]
+                        ]
+                        fol=[[0 6] [0 6]]
+                      ]
+                      k=[~ 0]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+[%p 47 %f %entries 31 %hintfree 30 %bad 7 %hinted-memo 0 %hot0 %.y]
+[ %bad
+  47
+  ~[
+    [ [ [8 [9 5 0 1] 9 2 10 [6 7 [0 3] 1 4] 0 2]
+        [11 [1.869.440.365 1 0] 8 [9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]
+      ]
+      [ [ %7
+            p
+          [ [ %7
+              p=[%0 p=1]
+                q
+              [ %7
+                p=[%0 p=1]
+                  q
+                [ %7
+                  p=[[%1 p=0] [%0 p=1]]
+                  q=[[%1 p=[11 [1.869.440.365 1 0] [0 6] 1 1]] [%0 p=1]]
+                ]
+              ]
+            ]
+            [%0 p=1]
+          ]
+            q
+          [ %7
+            p=[%10 p=[p=6 q=[%7 p=[%0 p=3] q=[%1 p=4]]] q=[%0 p=2]]
+              q
+            [ %7
+              p=[%0 p=1]
+                q
+              [ %2
+                p=[%0 p=1]
+                q=[%1 p=[[0 6] 1 1]]
+                  info
+                [ ~
+                  [   b
+                    [   less
+                      [ cape=[%.y [%.n [[%.n %.y] %.n]]]
+                          data
+                        [ [11 [1.869.440.365 1 0] [0 6] 1 1]
+                          0
+                          [0 8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 1 1] 0 1]
+                          0
+                        ]
+                      ]
+                      fol=[[0 6] [1 1]]
+                    ]
+                    k=[~ 0]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+        [ %2
+          p=[%0 p=1]
+          q=[%1 p=[8 [9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]]
+            info
+          [ ~
+            [   b
+              [   less
+                [ cape=[[%.n %.y] %.n]
+                  data=[[0 8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 1 1] 0 1] 0]
+                ]
+                fol=[8 [[9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]]
+              ]
+              k=[~ 0]
+            ]
+          ]
+        ]
+      ]
+    ]
+    [ [8 [[9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]]
+      [ %7
+          p
+        [ [ %7
+            p=[%0 p=1]
+              q
+            [ %7
+              p=[%0 p=1]
+                q
+              [ %7
+                p=[[%1 p=0] [%0 p=1]]
+                q=[[%1 p=[11 [1.869.440.365 1 0] [0 6] 1 1]] [%0 p=1]]
+              ]
+            ]
+          ]
+          [%0 p=1]
+        ]
+          q
+        [ %7
+          p=[%10 p=[p=6 q=[%7 p=[%0 p=3] q=[%1 p=5]]] q=[%0 p=2]]
+            q
+          [ %7
+            p=[%0 p=1]
+              q
+            [ %2
+              p=[%0 p=1]
+              q=[%1 p=[[0 6] 1 1]]
+                info
+              [ ~
+                [   b
+                  [   less
+                    [ cape=[%.y [%.n [[%.n %.y] %.n]]]
+                        data
+                      [ [11 [1.869.440.365 1 0] [0 6] 1 1]
+                        0
+                        [0 8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 1 1] 0 1]
+                        0
+                      ]
+                    ]
+                    fol=[[0 6] [1 1]]
+                  ]
+                  k=[~ 0]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+]
+[%p 48 %j %entries 31 %hintfree 30 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 49 %f %entries 32 %hintfree 30 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 50 %f %entries 33 %hintfree 31 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 51 %f %entries 34 %hintfree 32 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 52 %f %entries 35 %hintfree 33 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 53 %d %entries 35 %hintfree 33 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 54 %d %entries 35 %hintfree 33 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%p 55 %j %entries 35 %hintfree 33 %bad 7 %hinted-memo 0 %hot0 %.y]
+[%bad-keys 7]
+[ %cu
+  [6 [[5 [0 1] 1 5] [11 [1.869.440.365 1 0] 0 1] 1 0]]
+  %ok
+  %cam
+  %.y
+  %csm
+  %.y
+  %hot
+  {}
+]
+[ %cu
+  [ 7
+    [ [1 0]
+      8
+      [1 8 [1 0] [1 11 [1.869.440.365 1 0] [0 6] 0 6] 0 1]
+      8
+      [9 2 0 1]
+      9
+      2
+      10
+      [6 7 [0 3] 1 3]
+      0
+      2
+    ]
+  ]
+  %ok
+  %cam
+  %.y
+  %csm
+  %.y
+  %hot
+  {}
+]
+[ %cu
+  [ [8 [9 5 0 1] 9 2 10 [6 7 [0 3] 1 4] 0 2]
+    [11 [1.869.440.365 1 0] 8 [9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]
+  ]
+  %ok
+  %cam
+  %.y
+  %csm
+  %.y
+  %hot
+  {}
+]
+[%cu [11 [[1.869.440.365 1 0] 4 0 1]] %ok %cam %.y %csm %.y %hot {}]
+[%cu [[11 [1.869.440.365 1 7] 4 0 1] [0 1]] %ok %cam %.y %csm %.y %hot {}]
+[%cu [8 [[9 5 0 1] 9 2 10 [6 7 [0 3] 1 5] 0 2]] %ok %cam %.y %csm %.y %hot {}]
+[%cu [4 [11 [1.869.440.365 1 0] 4 0 1]] %ok %cam %.y %csm %.y %hot {}]
