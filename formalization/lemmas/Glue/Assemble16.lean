@@ -287,8 +287,13 @@ the leaves are what it asks. -/
 structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
   /-- F (no proof planned): Kruskal's tree theorem for the pass loop's binary trees. -/
   kruskal : KruskalBT
-  /-- F: the pill's `+register-fast` keeps `RegsGood` and returns on tidy socks there. -/
-  fast : RegFastOK RegsGood
+  /-- F: the pill's `+register-fast` returns on tidy socks at `RegsGood` (that it keeps
+  `RegsGood` is `regFast_keeps`, from `normTidy` and `idxSets`). -/
+  fast : RegFastRet RegsGood
+  /-- P: the normalize trap of `+register-template` answers a tidy sock cell. -/
+  normTidy : NormTidy
+  /-- P: `+index-arms` keeps `arms` a jug of sets. -/
+  idxSets : IdxSets
   /-- P: the registrations of the reached states are as `+register-fast` reads them (false on
   this pill, `tools/hoon/fastempty.hoon`: an empty `%fast` path; true once the ovum types the
   path `(lest knot)`, the user's fix, with P's invariant `RegsOK`). -/
@@ -315,7 +320,7 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
     { pokeModel := hM
       contract := hG.1
       halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
-        (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill hH.fast env hR.registerFast) regOfP)
+        (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill (regFastOK_of hH.normTidy hH.idxSets hH.fast) env hR.registerFast) regOfP)
         hH.regs hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1

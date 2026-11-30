@@ -30,7 +30,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
   worklist `bakeLoop`, which has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and
   P's `BakeLinkAt` run it (see LEDGER section 10);
 * `HaltLeaves16` at `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
-  (`RegFastOK RegsGood`), `regs` (P: `RegsGood (regOfP st.jets)` at reached states), and `root`;
+  (`RegFastRet RegsGood`: the gate returns; that it keeps `RegsGood` is `regFast_keeps`, from P's
+  `normTidy`, `idxSets`), `regs` (P: `RegsGood (regOfP st.jets)` at reached states), and `root`;
 * the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`
   (`Glue/LibPillFormat.lean`; its last leaf `SoftTankUnit` by `Hoon.soft_tank`).
 

@@ -1525,8 +1525,13 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
 predicate `JG`, asked at the states of the invariant):
 - `kruskal` (F, no proof planned): `KruskalBT`.
-- `fast` (F): `RegFastOK RegsGood` (the pill's `+register-fast` keeps `RegsGood` and returns on
-  tidy socks; `fastOK_pill` with `Route14.registerFast`).
+- `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
+  `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
+  `Compiler/RegisterFastOK.lean`, from the two fields below), and `RegFastOK RegsGood` is
+  `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
+- `normTidy` (P, new 2026-11-30): `NormTidy`, the normalize trap of `+register-template` answers a
+  tidy sock cell.
+- `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
 - `regs` (P): `RegsGood (regOfP st.jets)` at the reached states, ONE hypothesis; false on this
   pill (`tools/hoon/fastempty.hoon`, an empty `%fast` path), true after the user's `(lest knot)`
   fix of the `%fast` ovum (P5's `RegsOK` implies it).

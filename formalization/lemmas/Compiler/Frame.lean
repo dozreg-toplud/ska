@@ -12,6 +12,10 @@ the shapes of both branches.  So nothing is run but the formula itself, and
 the run always ends (it is structural on the formula, with fuel for the
 kernel).
 
+A shape may also be `pr i`: a noun with the property `P i`, for a family
+`P` that is a parameter of the meaning `Ab.Gam P S` (`absNock` treats it as
+`unk`; `FrameCall.lean` lets an assumed summary of a call return it).
+
 `absNock_sound`: whatever Nock computes from a subject that a shape
 describes, one of the shapes `absNock` returns describes.  `slotAtPath_sub`
 reads a fact off a shape: where a shape has `sub q` at a path, every noun it
@@ -30,13 +34,17 @@ inductive Ab where
   | sub (p : List Bool) : Ab
   | lit (n : Noun) : Ab
   | cell (a b : Ab) : Ab
+  /-- a noun with the property `P i` -/
+  | pr (i : Nat) : Ab
 
-/-- The nouns a shape describes, against the base subject `S`. -/
-def Ab.Gam (S : Noun) : Ab → Noun → Prop
+/-- The nouns a shape describes, against the base subject `S` and the
+properties `P`. -/
+def Ab.Gam (P : Nat → Noun → Prop) (S : Noun) : Ab → Noun → Prop
   | unk, _ => True
   | sub p, n => slotAtPath S p = some n
   | lit m, n => n = m
-  | cell a b, n => ∃ h t, n = C h t ∧ a.Gam S h ∧ b.Gam S t
+  | cell a b, n => ∃ h t, n = C h t ∧ a.Gam P S h ∧ b.Gam P S t
+  | pr i, n => P i n
 
 /-- The head (`false`) or the tail (`true`) of a shape. -/
 def achild : Bool → Ab → List Ab
@@ -47,6 +55,7 @@ def achild : Bool → Ab → List Ab
   | true, .lit (Noun.cell _ t) => [.lit t]
   | false, .cell a _ => [a]
   | true, .cell _ b => [b]
+  | _, .pr _ => [.unk]
 
 def aslotPath : List Bool → Ab → List Ab
   | [], a => [a]
@@ -64,6 +73,7 @@ def expand : Ab → List Ab
   | .lit (Noun.atom _) => []
   | .lit (Noun.cell h t) => [.cell (.lit h) (.lit t)]
   | .cell a b => [.cell a b]
+  | .pr _ => [.cell .unk .unk]
 
 def aeditPath : List Bool → Ab → Ab → List Ab
   | [], v, _ => [v]
@@ -146,10 +156,10 @@ theorem slot3_cell (h p : Noun) : slot? 3 (C h p) = some p := by
   simp [Nock.child]
 
 section
-variable {S : Noun}
+variable {S : Noun} {P : Nat → Noun → Prop}
 
-theorem achild_sound {a : Ab} {h t : Noun} (hx : a.Gam S (C h t)) :
-    ∀ d : Bool, ∃ b ∈ achild d a, b.Gam S (if d then t else h) := by
+theorem achild_sound {a : Ab} {h t : Noun} (hx : a.Gam P S (C h t)) :
+    ∀ d : Bool, ∃ b ∈ achild d a, b.Gam P S (if d then t else h) := by
   intro d
   cases a with
   | unk => exact ⟨.unk, by simp [achild], trivial⟩
@@ -171,9 +181,10 @@ theorem achild_sound {a : Ab} {h t : Noun} (hx : a.Gam S (C h t)) :
     cases d
     · exact ⟨a, by simp [achild], ha⟩
     · exact ⟨b, by simp [achild], hb⟩
+  | pr _ => exact ⟨.unk, by simp [achild], trivial⟩
 
-theorem aslotPath_sound : ∀ (p : List Bool) {a : Ab} {x y : Noun}, a.Gam S x →
-    slotAtPath x p = some y → ∃ b ∈ aslotPath p a, b.Gam S y
+theorem aslotPath_sound : ∀ (p : List Bool) {a : Ab} {x y : Noun}, a.Gam P S x →
+    slotAtPath x p = some y → ∃ b ∈ aslotPath p a, b.Gam P S y
   | [], a, x, y, hx, hy => by
     simp only [slotAtPath, Option.some.injEq] at hy
     subst hy
@@ -188,16 +199,16 @@ theorem aslotPath_sound : ∀ (p : List Bool) {a : Ab} {x y : Noun}, a.Gam S x �
       obtain ⟨b, hb, hgb⟩ := aslotPath_sound rest hg hy'
       exact ⟨b, by simp only [aslotPath, List.mem_flatMap]; exact ⟨b0, hb0, hb⟩, hgb⟩
 
-theorem aslot_sound {axis : Nat} {a : Ab} {x y : Noun} (hx : a.Gam S x)
-    (hy : slot? axis x = some y) : ∃ b ∈ aslot axis a, b.Gam S y := by
+theorem aslot_sound {axis : Nat} {a : Ab} {x y : Noun} (hx : a.Gam P S x)
+    (hy : slot? axis x = some y) : ∃ b ∈ aslot axis a, b.Gam P S y := by
   unfold slot? at hy
   unfold aslot
   cases e : axisPath axis with
   | none => rw [e] at hy; cases hy
   | some p => rw [e] at hy; exact aslotPath_sound p hx hy
 
-theorem expand_sound {a : Ab} {h t : Noun} (hx : a.Gam S (C h t)) :
-    ∃ x y, Ab.cell x y ∈ expand a ∧ x.Gam S h ∧ y.Gam S t := by
+theorem expand_sound {a : Ab} {h t : Noun} (hx : a.Gam P S (C h t)) :
+    ∃ x y, Ab.cell x y ∈ expand a ∧ x.Gam P S h ∧ y.Gam P S t := by
   cases a with
   | unk => exact ⟨.unk, .unk, by simp [expand], trivial, trivial⟩
   | sub p =>
@@ -212,9 +223,10 @@ theorem expand_sound {a : Ab} {h t : Noun} (hx : a.Gam S (C h t)) :
     simp only [Noun.cell.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
     exact ⟨a, b, by simp [expand], ha, hb⟩
+  | pr _ => exact ⟨.unk, .unk, by simp [expand], trivial, trivial⟩
 
-theorem aeditPath_sound : ∀ (p : List Bool) {v a : Ab} {r x out : Noun}, a.Gam S x →
-    v.Gam S r → editAtPath p r x = some out → ∃ o ∈ aeditPath p v a, o.Gam S out
+theorem aeditPath_sound : ∀ (p : List Bool) {v a : Ab} {r x out : Noun}, a.Gam P S x →
+    v.Gam P S r → editAtPath p r x = some out → ∃ o ∈ aeditPath p v a, o.Gam P S out
   | [], v, a, r, x, out, _, hv, he => by
     simp only [editAtPath, Option.some.injEq] at he
     subst he
@@ -248,8 +260,8 @@ theorem aeditPath_sound : ∀ (p : List Bool) {v a : Ab} {r x out : Noun}, a.Gam
           simp only [aeditPath, List.mem_flatMap]
           exact ⟨_, hm, by simp only [List.mem_map]; exact ⟨o, ho, rfl⟩⟩
 
-theorem aedit_sound {axis : Nat} {v a : Ab} {r x out : Noun} (hx : a.Gam S x) (hv : v.Gam S r)
-    (he : edit? axis r x = some out) : ∃ o ∈ aedit axis v a, o.Gam S out := by
+theorem aedit_sound {axis : Nat} {v a : Ab} {r x out : Noun} (hx : a.Gam P S x) (hv : v.Gam P S r)
+    (he : edit? axis r x = some out) : ∃ o ∈ aedit axis v a, o.Gam P S out := by
   unfold edit? at he
   unfold aedit
   cases e : axisPath axis with
@@ -257,12 +269,12 @@ theorem aedit_sound {axis : Nat} {v a : Ab} {r x out : Noun} (hx : a.Gam S x) (h
   | some p => rw [e] at he; exact aeditPath_sound p hx hv he
 
 theorem mem_unk {k : Nat} {a : Ab} {f : Noun} (h : absNock (k + 1) a f = [.unk]) :
-    ∃ r ∈ absNock (k + 1) a f, r.Gam S x := ⟨.unk, by rw [h]; simp, trivial⟩
+    ∃ r ∈ absNock (k + 1) a f, r.Gam P S x := ⟨.unk, by rw [h]; simp, trivial⟩
 
 /-- **Soundness.**  What Nock computes from a subject of shape `a`, one of the
 shapes of `absNock` describes. -/
 theorem absNock_sound {s f x : Noun} (h : Eval s f x) :
-    ∀ (fuel : Nat) (a : Ab), a.Gam S s → ∃ r ∈ absNock fuel a f, r.Gam S x := by
+    ∀ (fuel : Nat) (a : Ab), a.Gam P S s → ∃ r ∈ absNock fuel a f, r.Gam P S x := by
   induction h with
   | @cell s b c d l r _ _ ih1 ih2 =>
     intro fuel a ha
@@ -306,6 +318,7 @@ theorem absNock_sound {s f x : Noun} (h : Eval s f x) :
       | sub p => simp [hr]
       | lit m => simp only [Ab.Gam] at gt; subst gt; exact hr
       | cell _ _ => obtain ⟨_, _, e, _⟩ := gt; cases e
+      | pr _ => simp [hr]
   | @op6_one s b c d out _ _ ih1 ih2 =>
     intro fuel a ha
     cases fuel with
@@ -321,6 +334,7 @@ theorem absNock_sound {s f x : Noun} (h : Eval s f x) :
       | sub p => simp [hr]
       | lit m => simp only [Ab.Gam] at gt; subst gt; exact hr
       | cell _ _ => obtain ⟨_, _, e, _⟩ := gt; cases e
+      | pr _ => simp [hr]
   | @op7 s b c s' out _ _ ih1 ih2 =>
     intro fuel a ha
     cases fuel with
@@ -373,7 +387,7 @@ theorem absNock_sound {s f x : Noun} (h : Eval s f x) :
 /-- Where every shape has `sub q` at the path `p`, every noun they describe
 has the noun at `q` of `S` there. -/
 theorem slotAtPath_sub : ∀ (p : List Bool) {a : Ab} {x : Noun} {q : List Bool},
-    a.Gam S x → aslotPath p a = [.sub q] → slotAtPath x p = slotAtPath S q
+    a.Gam P S x → aslotPath p a = [.sub q] → slotAtPath x p = slotAtPath S q
   | [], a, x, q, hx, h => by
     simp only [aslotPath, List.cons.injEq, and_true] at h
     subst h
@@ -404,6 +418,9 @@ theorem slotAtPath_sub : ∀ (p : List Bool) {a : Ab} {x : Noun} {q : List Bool}
         simpa [slotAtPath] using slotAtPath_sub rest ha h
       · simp only [aslotPath, achild, List.flatMap_cons, List.flatMap_nil, List.append_nil] at h
         simpa [slotAtPath] using slotAtPath_sub rest hb h
+    | pr _ =>
+      simp only [aslotPath, achild, List.flatMap_cons, List.flatMap_nil, List.append_nil] at h
+      exact absurd h (aslotPath_unk rest)
 
 end
 
