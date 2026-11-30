@@ -37,9 +37,10 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-- **The blocks of `+forl r o`** mention only `r` and the two registers it
 allocates, so every register they mention satisfies `P` when `r` and every
-register from the start's `re` on do. -/
+register from the start's `re` on do.  From a `Clear` start: the odd labels
+between the three new ones hold no block. -/
 theorem forl_above {r o : Nat} {P : Nat → Prop} {g g' : Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g'))
-    (hd : g.drop = false) (hr : P r) (hm : ∀ y, g.re ≤ y → y < g.re + 2 → P y) :
+    (hd : g.drop = false) (hc : Clear g) (hr : P r) (hm : ∀ y, g.re ≤ y → y < g.re + 2 → P y) :
     g'.re = g.re + 2 ∧ g'.bo = g.bo + 6 ∧ g'.drop = g.drop ∧ g'.cond = g.cond ∧
     (∀ o', o' < g.bo → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') ∧
     ∀ o' b, g.bo ≤ o' → o' < g'.bo → HoonMap.get g'.blocks o' = some b → BlobIn P b := by
@@ -60,8 +61,9 @@ theorem forl_above {r o : Nat} {P : Nat → Prop} {g g' : Gen Map} {x : Nat × N
       refine ⟨fun x hx => absurd hx List.not_mem_nil, regsIn_one (fun x hx => ?_), jmpIn_one (hm _ (by omega) (by omega))⟩
       simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact hm _ (by omega) (by omega)
     rw [if_neg e1] at hb
-    have e0 : o' = g.bo := by omega
-    rw [if_pos e0] at hb; cases hb
+    by_cases e0 : o' ≠ g.bo
+    · rw [if_neg e0, hc o' l] at hb; cases hb
+    rw [if_pos (Classical.not_not.mp e0)] at hb; cases hb
     refine ⟨fun x hx => ?_, RegsIn.nil _, jmpIn_jmp0 _ _⟩
     simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact hr
 
@@ -151,7 +153,7 @@ variable [HoonMapKeys Map]
 
 /-- **`[0 1]` meets `AboveX`**: for a goal `%next` it emits no block. -/
 theorem aboveX_n01 : AboveX S Map (Nomm.n0 1) := by
-  intro a th region g g' nex h _ _ _ _ _ _ _ _ _ o b l u hb
+  intro a th region g g' nex h _ _ _ _ _ _ _ _ _ _ o b l u hb
   have e : (runL (Nomm.n0 1) (CGoalL.next (ofSure (lazyReg a : Sure S)) th) region : CM Map (NextL S)) =
       pure ⟨ofSure (lazyReg a : Sure S), th⟩ := by
     unfold runL; simp [simpleNextL]
@@ -167,7 +169,7 @@ fresh registers (`forl_above`), the `%clq` block mentions a fresh register,
 and the blocks of `p` lie above that register. -/
 theorem aboveX_n3 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib p) (ap : AboveX S Map p) :
     AboveX S Map (Nomm.n3 p) := by
-  intro a th region g g' nex h ha ea h1 h2 d0 hu hcb hka hcount o b l u hb
+  intro a th region g g' nex h ha ea h1 h2 d0 hu hcb hka hcount hcl o b l u hb
   have e3 : (runL (Nomm.n3 p) (CGoalL.next (ofSure (lazyReg a)) th) region : CM Map (NextL S)) =
       if noneEquivalentL (ofSure (lazyReg a : Sure S)) then runL p (CGoalL.next (ofSure (lazyReg a)) th) region
       else (do
@@ -205,7 +207,8 @@ theorem aboveX_n3 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
   have dA : gA.drop = false := P.drop.trans d0
   simp only at h
   obtain ⟨⟨z, o'⟩, g3, h3, h⟩ := bind_some h
-  obtain ⟨r3, b3, dr3, cn3, old3, F3⟩ := forl_above (P := (a ≤ ·)) h3 dA hda (fun y hy _ => by omega)
+  obtain ⟨r3, b3, dr3, cn3, old3, F3⟩ := forl_above (P := (a ≤ ·)) h3 dA (hcl.grow P.grow) hda
+    (fun y hy _ => by omega)
   have Fd := forl_down h3 (by rw [eth]; exact h1) (by rw [eth, ebo]; exact h2) (by omega)
   simp only [bind_apply, pure_apply, Option.bind_some, re_apply, emit_apply] at h
   obtain ⟨g4, hg4⟩ : ∃ g4 : Gen Map, g4 = { g3 with re := g3.re + 1 } := ⟨_, rfl⟩
@@ -244,6 +247,7 @@ theorem aboveX_n3 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
       cases e' : HoonMap.get gA.cond g3.re with
       | none => rfl
       | some _ => have := cb2 g3.re (by simp [e']); omega) (by simpa only [sixCount] using hcount)
+    (hcl.growU GU)
   by_cases hlo : o < gE.bo
   · rw [Rold o (by omega)] at hb
     by_cases eo : o = g3.bo
@@ -252,7 +256,9 @@ theorem aboveX_n3 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
       rw [hblk]
       exact blobIn_fin (f := Termin.clq g3.re (jmp0 z) (jmp0 o')) ⟨by omega, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩
     · rw [oE o eo] at hb
-      exact F3 o b (by omega) (by omega) hb
+      by_cases o3 : o < g3.bo
+      · exact F3 o b (by omega) o3 hb
+      · rw [(hcl.grow (P.grow.trans Fd.1)) o (by omega)] at hb; cases hb
   · exact (Ap o b (by omega) u hb).mono fun y hy => by omega
 
 /-- **`[3 p]` for a goal `%next laz th` with entries, when the goal's lazy
@@ -305,7 +311,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   have hth' : 1 ≤ th' ∧ th' < gA.bo := by
     rcases P.shape with ⟨e, eb, -⟩ | ⟨e, eb, -⟩ <;> (rw [e]; omega)
   obtain ⟨r3, b3, dr3, cn3, old3, F3⟩ := forl_above (P := fun x => x = d ∨ (gA.re ≤ x ∧ x < gA.re + 2)) h3 dA
-    (Or.inl rfl) (fun y hy hy' => Or.inr ⟨hy, hy'⟩)
+    (hcl0.grow P.grow) (Or.inl rfl) (fun y hy hy' => Or.inr ⟨hy, hy'⟩)
   have Fd := forl_down h3 hth'.1 hth'.2 (by omega)
   obtain ⟨E3, -, -, F⟩ := forl_ok h3 Plt
   have K3f := keeps_forl dA Plt h3
@@ -352,7 +358,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
       rw [hcnE]
       cases e' : HoonMap.get gA.cond g3.re with
       | none => rfl
-      | some _ => have := cbA g3.re (by simp [e']); omega) hcount
+      | some _ => have := cbA g3.re (by simp [e']); omega) hcount (hcl0.growU GU)
   obtain ⟨Rre, Rbo, Rdr, Rold⟩ := Rp.ext
   have hcn1 : g1.cond = gA.cond := Rp.cnd.trans hcnE
   have nk1 : ∀ x, gA.re ≤ x → HoonMap.get g1.cond x = Option.none := fun x hx => by
@@ -368,7 +374,8 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     (Rold o (by omega)).trans (oE o (by omega))
   have keep1 : ∀ o, o < g0.bo → HoonMap.get g1.blocks o = HoonMap.get gA.blocks o := fun o ho =>
     (Rold o (by omega)).trans ((oE o (by omega)).trans (old3 o (by omega)))
-  have bel1 : BelowIn gE.bo g1 := Kp.keeps.bel gE.bo (fun o _ l u _ => absurd u (by omega))
+  have bel1 : BelowIn gE.bo g1 := Kp.keeps.bel gE.bo (fun o _ l hb => by
+    rw [hbl4, (hcl0.grow (P.grow.trans Fd.1)) o (by omega)] at hb; cases hb)
   have semAll : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun),
       AgreeU lib O c gul st t cf ned g0 g1 nex.laz s0 s →
@@ -384,7 +391,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     have hu3 : ∀ x, g3.re ≤ x → unproxy g1.cond x = id x := fun x hx => hu2 x (by omega)
     have pb : ∀ o b, gE.bo ≤ o → o < g1.bo → HoonMap.get g1.blocks o = some b → unproxyBlob cf b = b :=
       fun o b l u hb => by
-        rw [unproxyBlob, renBlob_congr hu1 (bel1 o b l u hb), renBlob_congr hu3 (Ap o b l u hb), renBlob_id]
+        rw [unproxyBlob, renBlob_congr hu1 (bel1 o b l hb), renBlob_congr hu3 (Ap o b l u hb), renBlob_id]
     have agP : AgreeP lib O c gul st t ned gE g1 nex.laz s0 s := by
       refine ⟨fun o l u hnl => ?_, fun e he => ?_⟩
       · rw [ag.1 o (by omega) u hnl]
@@ -393,7 +400,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
         | some b => simp only [Option.map_some, pb o b l u hg]
       · obtain ⟨A, th'', hb1, hc1, hfs⟩ := ag.2 e he
         obtain ⟨l, lt, -⟩ := Rp.labs e he
-        have hb := bel1 e.1 _ l (by have := Rp.hi; omega) hb1
+        have hb := bel1 e.1 _ l hb1
         have ha := Ap e.1 _ l (by have := Rp.hi; omega) hb1
         refine ⟨A, th'', hb1, ?_, hfs⟩
         rw [hc1, renJmp_congr hu1 hb.2.2, renJmp_congr hu3 ha.2.2, renJmp_id]
@@ -544,7 +551,7 @@ theorem collRun_n3 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     exact nk1 r (by have := (Rp.eregs e he).2 r hr; omega)
   case below =>
     have K4 : Keeps g0 g4 := by rw [hg4]; exact P.keeps.trans (K3f.trans (keeps_reg g3 _ (Nat.le_succ _)))
-    exact Kp.keeps.bel g0.bo (K4.bel g0.bo (fun o _ l u _ => absurd u (by omega)))
+    exact Kp.keeps.bel g0.bo (K4.bel g0.bo (belowIn_start hcl0))
   case nec =>
     intro s hs'
     rw [pureEval_n3]
@@ -580,7 +587,7 @@ theorem runOKU_seven3 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
   have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 (by simp [gen0]) rfl upBelow_gen0 h1
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 (by simp [gen0]) rfl
     upBelow_gen0 clear_gen0 h1)
-  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl (fun k _ => by simp [gen0, HoonMap.get_empty]) trivial hc.2 h1
+  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl clear_gen0 trivial hc.2 h1
   have cq : ∀ k, HoonMap.get g1.cond k = Option.none := fun k => by rw [Rq.cnd]; exact gen0_cond_none k
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have qlo := Rq.lo
@@ -644,7 +651,7 @@ theorem runOKU_seven3 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
           rw [ag.1 o l (by omega) hn2, CR.keep o u hnl]
           cases hg : HoonMap.get g1.blocks o with
           | none => rfl
-          | some b => simp only [Option.map_some, unproxyBlob, renBlob_congr u1 (Bq o b l u hg), renBlob_id]
+          | some b => simp only [Option.map_some, unproxyBlob, renBlob_congr u1 (Bq o b l hg), renBlob_id]
         · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
           obtain ⟨F, hF, hP⟩ := CR.front e he
           have hb2 := hF [] (Termin.hop th) hb
@@ -653,7 +660,7 @@ theorem runOKU_seven3 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
             obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
           refine ⟨F.map (renPole (unproxy g2.cond)), th, hb, ?_, ?_⟩
           · rw [ag.1 e.1 l (by omega) hn2, hb2]
-            have hj := (Bq e.1 _ l (by omega) hb).2.2
+            have hj := (Bq e.1 _ l hb).2.2
             simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_congr u1 hj, renJmp_id]
           · exact collP_fillSem hP CR.dkey
               (fun x hx => by rw [ProxyFor.get_lt CR.pfor ((Rq.eregs e he).2 x hx).2]; exact cq x)

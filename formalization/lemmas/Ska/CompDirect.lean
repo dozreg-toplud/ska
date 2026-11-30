@@ -95,15 +95,14 @@ def dtNomm : Nomm :=
 def dtFol : Noun :=
   C (A 8) (C (C (A 1) nounR) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
-/-- The blocks at the even labels `0, 2, ..< 2 k` (`+oo` counts by two). -/
 def blocksOf (c : Straight FM) (k : Nat) : List (Nat × Option Blob) :=
-  (List.range k).map fun i => (2 * i, c.blocks.f (2 * i))
+  (List.range k).map fun i => (i, c.blocks.f i)
 
 /- `dt_model`: **the model's whole-subject code of `%dt` is the n-ary
 call**, two blocks, no `%clq`, no `%jsp` (the Hoon's has eight, header). -/
 #guard ((finishLUC (S := LS) envR dtNomm).map fun c => (c.need, c.nargs, blocksOf c 4)) ==
-  some (NeedOrd.this, 1, [(0, some ⟨[], [Pole.mov 0 1], Termin.hop (jmp0 2)⟩),
-    (2, some ⟨[], [], Termin.jmp bellR [1]⟩), (4, Option.none), (6, Option.none)])
+  some (NeedOrd.this, 1, [(0, some ⟨[], [Pole.mov 0 1], Termin.hop (jmp0 2)⟩), (1, Option.none),
+    (2, some ⟨[], [], Termin.jmp bellR [1]⟩), (3, Option.none)])
 
 /-! ## The model's code run by the interpreter model -/
 

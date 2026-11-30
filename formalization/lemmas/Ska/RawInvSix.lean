@@ -324,7 +324,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
         · exact e
         · exact absurd (by simpa [GTgt, jmp0] using e) hv3.notZ
       have hup : gs.re ≤ y := liveAv_region (R := fun x => gs.bo ≤ x ∧ x < g3.bo) (P := (gs.re ≤ ·))
-        (fun x bx hx hzx hbx => ⟨AB3 x bx hx.1 hx.2 hbx, fun j hj => by
+        (fun x bx hx hzx hbx => ⟨AB3 x bx hx.1 hbx, fun j hj => by
           rcases CL3 x bx hx.1 hbx j hj with e | e
           · exact Or.inl ⟨e, Nat.lt_trans (S3.jd.below g3.bo x bx hx.2 hbx j hj) hx.2⟩
           · exact Or.inr (by simpa [GTgt, jmp0] using e)⟩) hv3 ⟨hent, hic3⟩

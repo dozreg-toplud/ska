@@ -162,11 +162,11 @@ def exCut : Nomm := Nomm.cons (Nomm.n0 3) (Nomm.n6 (Nomm.n0 6) (Nomm.n0 2) (Nomm
 #guard ((runX exUp).map fun (_, g) => jdownB g.blocks) == some false
 #guard ((runX exPar2).map fun (_, g) => par1B g.blocks) == some false
 #guard ((runX exCut).map fun (nex, g) => liveCutB g.blocks nex) == some false
-/- In `exCut` register `1` is defined at the entry `10` and read by the
-`%con` at `2`, after the join `5`; the fork blocks `6` and `7` reach it. -/
+/- In `exCut` register `1` is defined at the entry `20` and read by the
+`%con` at `4`, after the join `10`; the fork blocks `12` and `14` reach it. -/
 #guard ((runX exCut).map fun (nex, g) =>
-  (nex.th.there, (blocksOf g.blocks).find? (·.1 == 2) |>.map fun kb => kb.2.body.flatMap aliasReads)) ==
-  some (10, some [1, 2])
+  (nex.th.there, (blocksOf g.blocks).find? (·.1 == 4) |>.map fun kb => kb.2.body.flatMap aliasReads)) ==
+  some (20, some [1, 2])
 
 
 /-! ## The prologues of `+coerce-lazy`

@@ -75,66 +75,87 @@ abbrev bkp (par : List Nat) (body : List Pole) (fin : Termin) : Option Blob := s
 abbrev hpa (r o : Nat) : Termin := Termin.hop ⟨[some r], o⟩
 
 /- `%dt`, `[8 [1 R] [9 2 [0 1]]]`: the tail call. -/
-#guard monoOutM dtNomm 10 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 6] (hp 8)), (1, bk [] (Termin.jmp bellR [1])),
-    (2, bk [] (Termin.jsp bellR 2)), (3, bk [Pole.mov 3 1] (hp 1)),
-    (4, bk [Pole.hed 2 4, Pole.tal 2 3] (hp 3)), (5, bk [] (Termin.clq 2 (jmp0 4) (jmp0 2))),
-    (6, none), (7, bk [Pole.con 5 6 2] (hp 5)), (8, bk [Pole.imm nounR 5] (hp 7)), (9, none)])
+#guard monoOutM dtNomm 18 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 6] (hp 16)), (1, none),
+    (2, bk [] (Termin.jmp bellR [1])), (3, none), (4, bk [] (Termin.jsp bellR 2)), (5, none),
+    (6, bk [Pole.mov 3 1] (hp 2)), (7, none), (8, bk [Pole.hed 2 4, Pole.tal 2 3] (hp 6)),
+    (9, none), (10, bk [] (Termin.clq 2 (jmp0 8) (jmp0 4))), (11, none), (12, none), (13, none),
+    (14, bk [Pole.con 5 6 2] (hp 10)), (15, none), (16, bk [Pole.imm nounR 5] (hp 14)), (17, none)])
 
 /- `%dn`, `[4 [8 [1 R] [9 2 [0 1]]]]`: the call under `%4`. -/
-#guard monoOutM (Nomm.n4 dtNomm) 13 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 12] (hp 11)), (1, bk [Pole.inc 2 1] (Termin.don 1)),
-    (2, bk [Pole.mov 4 2] (hp 1)), (3, bkp [5] [Pole.mov 5 4] (hp 2)),
-    (4, bk [Pole.cal bellR [3] 7] (hpa 7 3)), (5, bk [Pole.csl bellR 6 8] (hpa 8 3)),
-    (6, bk [Pole.mov 9 3] (hp 4)), (7, bk [Pole.hed 6 10, Pole.tal 6 9] (hp 6)),
-    (8, bk [] (Termin.clq 6 (jmp0 7) (jmp0 5))), (9, none), (10, bk [Pole.con 11 12 6] (hp 8)),
-    (11, bk [Pole.imm nounR 11] (hp 10)), (12, none)])
+#guard monoOutM (Nomm.n4 dtNomm) 24 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 12] (hp 22)), (1, none),
+    (2, bk [Pole.inc 2 1] (Termin.don 1)), (3, none), (4, bk [Pole.mov 4 2] (hp 2)), (5, none),
+    (6, bkp [5] [Pole.mov 5 4] (hp 4)), (7, none), (8, bk [Pole.cal bellR [3] 7] (hpa 7 6)),
+    (9, none), (10, bk [Pole.csl bellR 6 8] (hpa 8 6)), (11, none), (12, bk [Pole.mov 9 3] (hp 8)),
+    (13, none), (14, bk [Pole.hed 6 10, Pole.tal 6 9] (hp 12)), (15, none),
+    (16, bk [] (Termin.clq 6 (jmp0 14) (jmp0 10))), (17, none), (18, none), (19, none),
+    (20, bk [Pole.con 11 12 6] (hp 16)), (21, none), (22, bk [Pole.imm nounR 11] (hp 20)),
+    (23, none)])
 
 /- `%dc`, `[[8 [1 R] [9 2 [0 1]]] [0 1]]`: the call in the head of a cons. -/
-#guard monoOutM (Nomm.cons dtNomm (Nomm.n0 1)) 15 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 13)), (1, bk [] (Termin.don 1)),
-    (2, bk [Pole.con 2 3 1] (hp 1)), (3, bk [Pole.mov 0 3] (hp 2)), (4, bk [Pole.mov 5 2] (hp 3)),
-    (5, bkp [6] [Pole.mov 6 5] (hp 4)), (6, bk [Pole.cal bellR [4] 8] (hpa 8 5)),
-    (7, bk [Pole.csl bellR 7 9] (hpa 9 5)), (8, bk [Pole.mov 10 4] (hp 6)),
-    (9, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 8)), (10, bk [] (Termin.clq 7 (jmp0 9) (jmp0 7))),
-    (11, none), (12, bk [Pole.con 12 13 7] (hp 10)), (13, bk [Pole.imm nounR 12] (hp 12)), (14, none)])
+#guard monoOutM (Nomm.cons dtNomm (Nomm.n0 1)) 28 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 26)), (1, none), (2, bk [] (Termin.don 1)),
+    (3, none), (4, bk [Pole.con 2 3 1] (hp 2)), (5, none), (6, bk [Pole.mov 0 3] (hp 4)), (7, none),
+    (8, bk [Pole.mov 5 2] (hp 6)), (9, none), (10, bkp [6] [Pole.mov 6 5] (hp 8)), (11, none),
+    (12, bk [Pole.cal bellR [4] 8] (hpa 8 10)), (13, none),
+    (14, bk [Pole.csl bellR 7 9] (hpa 9 10)), (15, none), (16, bk [Pole.mov 10 4] (hp 12)),
+    (17, none), (18, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 16)), (19, none),
+    (20, bk [] (Termin.clq 7 (jmp0 18) (jmp0 14))), (21, none), (22, none), (23, none),
+    (24, bk [Pole.con 12 13 7] (hp 20)), (25, none), (26, bk [Pole.imm nounR 12] (hp 24)),
+    (27, none)])
 
 /- `%dk`, `[[0 1] [8 [1 R] [9 2 [0 1]]]]`: the call in the tail of a cons. -/
-#guard monoOutM (Nomm.cons (Nomm.n0 1) dtNomm) 15 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 13)), (1, bk [] (Termin.don 1)),
-    (2, bk [Pole.con 2 3 1] (hp 1)), (3, bk [Pole.mov 0 2] (hp 2)), (4, bk [Pole.mov 5 3] (hp 3)),
-    (5, bkp [6] [Pole.mov 6 5] (hp 4)), (6, bk [Pole.cal bellR [4] 8] (hpa 8 5)),
-    (7, bk [Pole.csl bellR 7 9] (hpa 9 5)), (8, bk [Pole.mov 10 4] (hp 6)),
-    (9, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 8)), (10, bk [] (Termin.clq 7 (jmp0 9) (jmp0 7))),
-    (11, none), (12, bk [Pole.con 12 13 7] (hp 10)), (13, bk [Pole.imm nounR 12] (hp 12)), (14, none)])
+#guard monoOutM (Nomm.cons (Nomm.n0 1) dtNomm) 28 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 26)), (1, none), (2, bk [] (Termin.don 1)),
+    (3, none), (4, bk [Pole.con 2 3 1] (hp 2)), (5, none), (6, bk [Pole.mov 0 2] (hp 4)), (7, none),
+    (8, bk [Pole.mov 5 3] (hp 6)), (9, none), (10, bkp [6] [Pole.mov 6 5] (hp 8)), (11, none),
+    (12, bk [Pole.cal bellR [4] 8] (hpa 8 10)), (13, none),
+    (14, bk [Pole.csl bellR 7 9] (hpa 9 10)), (15, none), (16, bk [Pole.mov 10 4] (hp 12)),
+    (17, none), (18, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 16)), (19, none),
+    (20, bk [] (Termin.clq 7 (jmp0 18) (jmp0 14))), (21, none), (22, none), (23, none),
+    (24, bk [Pole.con 12 13 7] (hp 20)), (25, none), (26, bk [Pole.imm nounR 12] (hp 24)),
+    (27, none)])
 
 /- `%dp`, `[6 [8 [1 R] [9 2 [0 1]]] [1 0] [1 1]]`: the call for `%pick`. -/
-#guard monoOutM (Nomm.n6 dtNomm (Nomm.n1 (A 0)) (Nomm.n1 (A 1))) 17 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 15)), (1, bk [Pole.imm (A 1) 1] (Termin.don 1)),
-    (2, bk [Pole.imm (A 0) 2] (Termin.don 2)), (3, none), (4, none),
-    (5, bk [] (Termin.brn 4 (jmp0 2) (jmp0 1))), (6, bk [Pole.mov 5 4] (hp 5)),
-    (7, bkp [6] [Pole.mov 6 5] (hp 6)), (8, bk [Pole.cal bellR [3] 8] (hpa 8 7)),
-    (9, bk [Pole.csl bellR 7 9] (hpa 9 7)), (10, bk [Pole.mov 10 3] (hp 8)),
-    (11, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 10)), (12, bk [] (Termin.clq 7 (jmp0 11) (jmp0 9))),
-    (13, none), (14, bk [Pole.con 12 13 7] (hp 12)), (15, bk [Pole.imm nounR 12] (hp 14)), (16, none)])
+#guard monoOutM (Nomm.n6 dtNomm (Nomm.n1 (A 0)) (Nomm.n1 (A 1))) 32 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 13] (hp 30)), (1, none),
+    (2, bk [Pole.imm (A 1) 1] (Termin.don 1)), (3, none), (4, bk [Pole.imm (A 0) 2] (Termin.don 2)),
+    (5, none), (6, none), (7, none), (8, none), (9, none),
+    (10, bk [] (Termin.brn 4 (jmp0 4) (jmp0 2))), (11, none), (12, bk [Pole.mov 5 4] (hp 10)),
+    (13, none), (14, bkp [6] [Pole.mov 6 5] (hp 12)), (15, none),
+    (16, bk [Pole.cal bellR [3] 8] (hpa 8 14)), (17, none),
+    (18, bk [Pole.csl bellR 7 9] (hpa 9 14)), (19, none), (20, bk [Pole.mov 10 3] (hp 16)),
+    (21, none), (22, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 20)), (23, none),
+    (24, bk [] (Termin.clq 7 (jmp0 22) (jmp0 18))), (25, none), (26, none), (27, none),
+    (28, bk [Pole.con 12 13 7] (hp 24)), (29, none), (30, bk [Pole.imm nounR 12] (hp 28)),
+    (31, none)])
 
 /- `%et`, `[8 [1 R2] [9 2 [0 1]]]`: the tail call, the need split two levels deep. -/
-#guard monoOutM etNomm 13 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 9] (hp 11)), (1, bk [] (Termin.jmp bellR2 [1, 2])),
-    (2, bk [] (Termin.jsp bellR2 3)), (3, bk [Pole.mov 6 2] (hp 1)), (4, bk [Pole.mov 7 1] (hp 3)),
-    (5, bk [Pole.hed 4 7, Pole.tal 4 6] (hp 4)), (6, bk [] (Termin.clq 4 (jmp0 5) (jmp0 2))),
-    (7, bk [Pole.hed 3 5, Pole.tal 3 4] (hp 6)), (8, bk [] (Termin.clq 3 (jmp0 7) (jmp0 2))),
-    (9, none), (10, bk [Pole.con 8 9 3] (hp 8)), (11, bk [Pole.imm nounR2 8] (hp 10)), (12, none)])
+#guard monoOutM etNomm 24 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 9] (hp 22)), (1, none),
+    (2, bk [] (Termin.jmp bellR2 [1, 2])), (3, none), (4, bk [] (Termin.jsp bellR2 3)), (5, none),
+    (6, bk [Pole.mov 6 2] (hp 2)), (7, none), (8, bk [Pole.mov 7 1] (hp 6)), (9, none),
+    (10, bk [Pole.hed 4 7, Pole.tal 4 6] (hp 8)), (11, none),
+    (12, bk [] (Termin.clq 4 (jmp0 10) (jmp0 4))), (13, none),
+    (14, bk [Pole.hed 3 5, Pole.tal 3 4] (hp 12)), (15, none),
+    (16, bk [] (Termin.clq 3 (jmp0 14) (jmp0 4))), (17, none), (18, none), (19, none),
+    (20, bk [Pole.con 8 9 3] (hp 16)), (21, none), (22, bk [Pole.imm nounR2 8] (hp 20)),
+    (23, none)])
 
 /- `%en`, `[4 [8 [1 R2] [9 2 [0 1]]]]`: under `%4`, the need split two levels deep. -/
-#guard monoOutM (Nomm.n4 etNomm) 16 ==
-  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 15] (hp 14)), (1, bk [Pole.inc 2 1] (Termin.don 1)),
-    (2, bk [Pole.mov 5 2] (hp 1)), (3, bkp [6] [Pole.mov 6 5] (hp 2)),
-    (4, bk [Pole.cal bellR2 [3, 4] 8] (hpa 8 3)), (5, bk [Pole.csl bellR2 7 9] (hpa 9 3)),
-    (6, bk [Pole.mov 12 4] (hp 4)), (7, bk [Pole.mov 13 3] (hp 6)),
-    (8, bk [Pole.hed 10 13, Pole.tal 10 12] (hp 7)), (9, bk [] (Termin.clq 10 (jmp0 8) (jmp0 5))),
-    (10, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 9)), (11, bk [] (Termin.clq 7 (jmp0 10) (jmp0 5))),
-    (12, none), (13, bk [Pole.con 14 15 7] (hp 11)), (14, bk [Pole.imm nounR2 14] (hp 13)), (15, none)])
+#guard monoOutM (Nomm.n4 etNomm) 30 ==
+  some (NeedOrd.this, 1, [(0, bk [Pole.mov 0 15] (hp 28)), (1, none),
+    (2, bk [Pole.inc 2 1] (Termin.don 1)), (3, none), (4, bk [Pole.mov 5 2] (hp 2)), (5, none),
+    (6, bkp [6] [Pole.mov 6 5] (hp 4)), (7, none), (8, bk [Pole.cal bellR2 [3, 4] 8] (hpa 8 6)),
+    (9, none), (10, bk [Pole.csl bellR2 7 9] (hpa 9 6)), (11, none),
+    (12, bk [Pole.mov 12 4] (hp 8)), (13, none), (14, bk [Pole.mov 13 3] (hp 12)), (15, none),
+    (16, bk [Pole.hed 10 13, Pole.tal 10 12] (hp 14)), (17, none),
+    (18, bk [] (Termin.clq 10 (jmp0 16) (jmp0 10))), (19, none),
+    (20, bk [Pole.hed 7 11, Pole.tal 7 10] (hp 18)), (21, none),
+    (22, bk [] (Termin.clq 7 (jmp0 20) (jmp0 10))), (23, none), (24, none), (25, none),
+    (26, bk [Pole.con 14 15 7] (hp 22)), (27, none), (28, bk [Pole.imm nounR2 14] (hp 26)),
+    (29, none)])
 
 /-! ## The code run by the interpreter model -/
 
