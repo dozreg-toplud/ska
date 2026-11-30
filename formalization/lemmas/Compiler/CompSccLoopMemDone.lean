@@ -1,5 +1,5 @@
 import lemmas.Compiler.CompSccSixBake
-import lemmas.Compiler.CompShapeColMsg
+import lemmas.Compiler.CompShapeColKept
 import lemmas.Compiler.CompStraightMapSix
 
 /-! # The gate `member` on `%done` for a member of a real SCC (README Gaps 21.14)
@@ -16,8 +16,8 @@ member of a real SCC breaks:
 2. `map-local` and `top` are `~` (`NoSelfCall` of one bell: the member's own entry is never
    read): here `map-local` is any map (`top` is `~` on the final pass), and the product is taken
    on its two branches, no entry of `b` (`mem_prod_newM`) and an entry `prev`
-   (`mem_prod_oldM`: `need-pessimized` is `msgOrd need-new prev cape` by `msg_gate_K`, and
-   `finish ~` runs when it equals `need-new`, `finish `np` otherwise);
+   (`mem_prod_old` of `CompMemOld.lean`: `need-pessimized` is `msgOrdKept need-new prev cape`
+   by `kept_gate_K`, and `finish ~` runs when it equals `need-new`, `finish `np` otherwise);
 3. `finish` is always `finish ~`: on a pessimized shape the pill runs `+coerce-soft` (no
    model), whose product is left as the noun `finish` gives on `[~ np]` (`memFCR`).
 
@@ -143,64 +143,6 @@ theorem mem_prod_newM (MOVED SUR' WAS NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G
     simp [nock_exec, hL, by.arm_at, by_arm, by.get.arm_at, get_arm, hg0, by.gut.arm_at, gut_arm, hgut,
       by.put.arm_at, put_arm, hpg, hp, e, memChgN, nock_ite, *]
 
-/-- `chg` on an entry `prev`: `|(moved !=(need-pessimized prev))`. -/
-def memChgO (MOVED NP PREV : Noun) : Noun :=
-  if MOVED = A 0 then A 0 else if NP = PREV then A 1 else A 0
-
-/-- **The product of `member` when `map-local` holds a straight `[PREV REST]` of `b`**, for any
-`PREV`: `need-pessimized` is the product `NP` of `+msg-need-ord` on `[need-new PREV cape]`
-(`hmsg`), `chg` is `memChgO`, and the gate puts at `b` the straight of `(finish ~)` when `NP`
-is `need-new`, of `(finish `NP)` otherwise. -/
-theorem mem_prod_oldM (MOVED SUR' WAS NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G2 NM DCTX CAPE DATA FOL KEEP
-    ML TOP CA DN KIDS ML0 CB SCC LONG JH CACHE0 PREV REST NP : Noun) (hmv : MOVED = A 0 ∨ MOVED = A 1)
-    (hml : IsMap mugF ML) (hprev : getF mugF (C (C CAPE DATA) FOL) ML = some (C (A 0) (C PREV REST)))
-    (hmsg : nock (C msgBody (C (C NN (C PREV CAPE)) compK)) msgBody = some NP) :
-    nock (C (C finBody (C (A 0) (finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-          (memS3 NM DCTX (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))))
-        (finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-          (memS3 NM DCTX (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0)))))
-        memProd
-      = (nock (C finBody (C (if NP = NN then A 0 else C (A 0) NP) (finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-          (memS3 NM DCTX (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))))
-          finBody).bind fun ST => (putF mugF (C (C CAPE DATA) FOL) ST ML).map fun ML' =>
-            C (memChgO MOVED NP PREV) (C ML' CA) := by
-  have hL := compK_layer2
-  have hma := msg_at
-  have hg := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (C (C CAPE DATA) FOL) ML _ hprev
-  generalize hF : finCtx MOVED SUR' WAS NN LZ NF NEDB IMM o SUR G2
-    (memS3 NM DCTX (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))) = FC
-  have hFC := hF
-  unfold finCtx memS3 memS0 memSam memCtx at hFC
-  have key : ∀ SAM, (SAM = A 0 ∧ NP = NN ∨ SAM = C (A 0) NP ∧ NP ≠ NN) →
-      nock (C (C finBody (C (A 0) FC)) FC) memProd
-        = (nock (C finBody (C SAM FC)) finBody).bind fun ST => (putF mugF (C (C CAPE DATA) FOL) ST ML).map
-            fun ML' => C (memChgO MOVED NP PREV) (C ML' CA) := by
-    intro SAM hsam
-    cases e : nock (C finBody (C SAM FC)) finBody with
-    | none =>
-      subst hFC
-      unfold memProd memSprev memOld
-      generalize compK = KC at hL hma hmsg e ⊢
-      generalize finBody = FB at e ⊢
-      rcases hsam with ⟨rfl, hn⟩ | ⟨rfl, hn⟩ <;> rcases hmv with rfl | rfl <;> by_cases hp' : NP = PREV <;>
-      (try subst hn) <;> (try subst hp') <;>
-      simp [nock_exec, hL, by.arm_at, by_arm, by.get.arm_at, get_arm, hg, hma, msg_arm, hmsg, e, eqCode,
-        memChgO, nock_ite, *]
-    | some ST =>
-      obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML (C (C CAPE DATA) FOL) ST hml
-      have hpg := put_gate (mug := mugF) layer2 gorIn_morIn_layer2 (C (C CAPE DATA) FOL) ST ML ML' hp
-      subst hFC
-      unfold memProd memSprev memOld
-      generalize compK = KC at hL hma hmsg e ⊢
-      generalize finBody = FB at e ⊢
-      rcases hsam with ⟨rfl, hn⟩ | ⟨rfl, hn⟩ <;> rcases hmv with rfl | rfl <;> by_cases hp' : NP = PREV <;>
-      (try subst hn) <;> (try subst hp') <;>
-      simp [nock_exec, hL, by.arm_at, by_arm, by.get.arm_at, get_arm, hg, hma, msg_arm, hmsg, e, eqCode,
-        memChgO, nock_ite, by.put.arm_at, put_arm, hpg, hp, *]
-  by_cases hn : NP = NN
-  · rw [if_pos hn]; exact key _ (Or.inl ⟨rfl, hn⟩)
-  · rw [if_neg hn]; exact key _ (Or.inr ⟨rfl, hn⟩)
-
 /-- **The gate `member` on `%done` for a member of a real SCC** (`top` is `~`, as in the final
 pass, `map-local` any map): with the run of `+run` the hypothesis `hrunN` (leaving the rest
 `x1`, with no soft, whose cache is `cacheN C1 C2 C3 C4 SURE`) against the model's run `hrunL`,
@@ -208,7 +150,7 @@ pass, `map-local` any map): with the run of `+run` the hypothesis `hrunN` (leavi
 (`hrun`, track A's `BakeRunO`), `+sure-of` (`hsur`) and the `sure.cache` steps (`hwas`, `hput`):
 * no entry of `b` (`getF` gives `~`): the gate puts at `b` the straight of `finishLFC env nm ord
   cape (bakeNeed · [cape data])` and returns `chg` = `memChgN`;
-* an entry `[prev REST]`: `need-pessimized` is `msgOrd need-new prev cape`; when it is
+* an entry `[prev REST]`: `need-pessimized` is `msgOrdKept need-new prev cape`; when it is
   `need-new` the straight is `finishLFC`'s, otherwise it is what `finish` gives on `[~ np]`
   (`+coerce-soft`, not linked); `chg` is `memChgO`. -/
 theorem mem_gate_done_R (cape : Cape) (DATA FOL : Noun) (keep : Bool)
@@ -245,11 +187,11 @@ theorem mem_gate_done_R (cape : Cape) (DATA FOL : Noun) (keep : Bool)
       getF mugF (C (C cape.toNoun DATA) FOL) ML = some (C (A 0) (C prev.toNoun REST)) →
       nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (A 0x656e6f64) (loob keep) ML (A 0) CACHE)
           (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
-        = (if (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
+        = (if (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
               = (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun then
             (finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord cape
               (fun n => bakeNeed n (Sock.mk cape DATA))).map Straight.toNoun
-          else nock (C finBody (C (C (A 0) (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
+          else nock (C finBody (C (C (A 0) (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun)
             (memFCR keep WAS sur.toNoun
               (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun nex.laz.toNoun nedF.toNoun
               (bakeNeed nedF (Sock.mk cape DATA)).1.toNoun (immNoun (bakeNeed nedF (Sock.mk cape DATA)).2)
@@ -258,7 +200,7 @@ theorem mem_gate_done_R (cape : Cape) (DATA FOL : Noun) (keep : Bool)
               (A 0) (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)))) finBody).bind
           fun ST => (putF mugF (C (C cape.toNoun DATA) FOL) ST ML).map fun ML' =>
             C (memChgO (memMovedN keep WAS sur.toNoun)
-                (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun prev.toNoun)
+                (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun prev.toNoun)
               (C ML' (cacheN C1 C2 C3 C4 SURE'))) := by
   have hto := mem_to_finish_R cape DATA FOL keep ML (A 0) CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm CA1 hinl
     nex g1 x1 hrunN C1 C2 C3 C4 SURE hx1 ord hsc hargs nedF g2 hnoar sur hsur WAS SURE' hwas hw hput
@@ -280,12 +222,12 @@ theorem mem_gate_done_R (cape : Cape) (DATA FOL : Noun) (keep : Bool)
     try unfold memFCR memFCB at hf
     rw [hf, Option.bind_map]
     rfl
-  · have hmsg := msg_gate_K (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape
-    unfold msgS at hmsg
+  · have hmsg := kept_gate_K (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape
+    unfold keptS at hmsg
     rw [hto]
     unfold memFCR memFCB
-    rw [mem_prod_oldM (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg)]
-    by_cases hnp : (msgOrd (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
+    rw [← memS0X_done, mem_prod_old (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg), memS0X_done]
+    by_cases hnp : (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun
         = (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
     · rw [if_pos hnp, if_pos hnp]
       try unfold memFCR memFCB at hf

@@ -76,7 +76,7 @@ md = rep(md, '(hfin : ∃ s, finishLFC (S := CSet) (Map := TreapMap mugF)\n'
          '(hfin : ∃ s, finishLFCS (S := CSet) (Map := TreapMap mugF)\n'
          '      (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st)) snd\n'
          '        TreapMap.tap nm ord cape', 1)
-md = rep(md, 'msgOrd nn prev cape := by simp [cfgReal, hinfo]', 'msgOrd nn prev cape := by simp [cfgRealS, hinfo]', 1)
+md = rep(md, 'msgOrdKept nn prev cape := by simp [cfgReal, hinfo]', 'msgOrdKept nn prev cape := by simp [cfgRealS, hinfo]', 1)
 md = rep(md, 'have ho : compReal r B Mode.done', 'have ho : compRealS r snd B Mode.done', 1)
 md = rep(md, 'compReal_done r B _ _ _ (by rw [hinfo]; exact memDoneM_eq _ nm cape DATA fuel nex g1 hrunL hargs ord hcol nedF g2 hnoar sur hsur)',
          'compRealS_done r snd B _ _ _ (by rw [hinfo]; exact memDoneMS_eqP _ snd nm cape DATA fuel nex g1 hrunL hargs ord hcol nedF g2 hnoar sur hsur)', 1)
