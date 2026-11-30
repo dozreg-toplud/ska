@@ -22,10 +22,13 @@ from what the analysis of the poke gives:
   `rebakeG_some`) and `+know`'s products and sites (`knowGo_tp`, from tidy
   datum products) keep.  Every queued bell has a datum (it is a site of a
   datum, `BakeEnvOK.calls`) and a bake (bakes are never dropped).
+* **Variants**: `+pick:so` returns on a code bell with a tidy code
+  requirement because its variants are tidy (`InvB.varsTidy`: a bake is the
+  code requirement or a `+norm-sock`, `bakes_norm`).
 
 What is left is `PokeBakeOK`: `BakeEnvOK` of the environment of every poke
-from an `InvB` state, three facts about the poke's datums and variants (see
-`BakeEnvOK` for each one's owner).
+from an `InvB` state, two facts about the poke's datums, `calls` and `tp`
+(owner: the analysis, track F).
 -/
 
 namespace Formalization
@@ -38,21 +41,6 @@ namespace Bake
 variable {M : Type → Type → Type} [Treap M]
 
 /-! ## Tidy socks through the bake -/
-
-theorem tidyC_of_canonCD : ∀ {c : Cape} {d : Noun}, CanonCD c d → TidyC c d := by
-  intro c
-  induction c with
-  | no => intro d h; exact h
-  | yes => intro d _; trivial
-  | cell h t ih1 ih2 =>
-    intro d hc
-    obtain ⟨dh, dt, rfl, h1, h2, hn, _⟩ := hc
-    exact ⟨hn, ih1 h1, ih2 h2⟩
-
-theorem tidy_of_canon {s : Sock} (h : Canon s) : Tidy s := by
-  cases s with
-  | void => trivial
-  | mk c d => exact tidyC_of_canonCD h
 
 theorem normCD_tidy : ∀ {c : Cape} {d : Noun}, TidyC c d → ∃ p, normCD c d = some p := by
   intro c
@@ -123,15 +111,15 @@ theorem bakeOf_some {lessc : Sock} {ks : List Sock} (hl : Tidy lessc) (hk : ∀ 
   · cases ks with
     | nil =>
       obtain ⟨s, hs⟩ := normSockH_tidy hl
-      exact ⟨s, by simpa [bakeOf] using hs, tidy_of_canon (normSockH_canon hs)⟩
+      exact ⟨s, by simpa [bakeOf] using hs, tidy_normSockH hs⟩
     | cons k0 ks0 =>
       obtain ⟨both, hb⟩ := normSockH_tidy (tidy_uniSock _ _ _ (Nat.lt_succ_self _) hl
         (tidy_meet ks0 k0 (hk k0 List.mem_cons_self) fun x hx => hk x (List.mem_cons_of_mem _ hx)))
-      have hbt : Tidy both := tidy_of_canon (normSockH_canon hb)
+      have hbt : Tidy both := tidy_normSockH hb
       obtain ⟨x, hx⟩ := Ana.huge_tidy hl hbt
       cases x
       · obtain ⟨s, hs⟩ := normSockH_tidy hl
-        exact ⟨s, by simp [bakeOf, hb, hx, hs], tidy_of_canon (normSockH_canon hs)⟩
+        exact ⟨s, by simp [bakeOf, hb, hx, hs], tidy_normSockH hs⟩
       · exact ⟨both, by simp [bakeOf, hb, hx], hbt⟩
   · exact ⟨lessc, by simp [bakeOf], hl⟩
 
@@ -145,7 +133,7 @@ theorem rebakeG_some {bake : Sock} {old : Option Sock} (hb : Tidy bake) (ho : �
     obtain ⟨x, hx⟩ := Ana.huge_tidy hb hot
     cases x
     · obtain ⟨s, hs⟩ := normSockH_tidy (tidy_purr _ _ hb hot)
-      exact ⟨s, g + 1, by simp [rebakeG, hx, hs], tidy_of_canon (normSockH_canon hs)⟩
+      exact ⟨s, g + 1, by simp [rebakeG, hx, hs], tidy_normSockH hs⟩
     · exact ⟨bake, g, by simp [rebakeG, hx], hb⟩
 
 theorem pickFold_some (k : Sock) (hk : Tidy k) :
@@ -191,14 +179,14 @@ theorem pick_some {vars : M Bell (M Bell Unit)} {c : Bell} {k : Sock} (hc : Tidy
 
 /-- **The `roll` over the sites returns**, and the callees of `new` are
 callees of its sites. -/
-theorem newFold_some (vars : M Bell (M Bell Unit))
-    (hvars : ∀ c v, Treap.has (Treap.gut vars c Treap.empty) v = true → Tidy v.less) :
+theorem newFold_some (vars : M Bell (M Bell Unit)) (hvars : VarsTidy vars) :
     ∀ (l : List Site) (acc : M Bell (List Sock)), (∀ s ∈ l, Tidy s.1.less ∧ Tidy s.2) →
       ∃ new, l.foldl (newStep vars) (some acc) = some new ∧
         ∀ b ks, Treap.get new b = some ks → Treap.get acc b ≠ none ∨ ∃ k, (b, k) ∈ l
   | [], acc, _ => ⟨acc, rfl, fun b ks h => Or.inl (by rw [h]; simp)⟩
   | s :: l, acc, hl => by
-    obtain ⟨p, hp⟩ := pick_some (vars := vars) (hl s List.mem_cons_self).1 (hl s List.mem_cons_self).2 (hvars s.1)
+    obtain ⟨p, hp⟩ := pick_some (vars := vars) (hl s List.mem_cons_self).1 (hl s List.mem_cons_self).2
+      (fun v hv => hvars s.1 v hv (hl s List.mem_cons_self).1)
     have hl' : ∀ x ∈ l, Tidy x.1.less ∧ Tidy x.2 := fun x hx => hl x (List.mem_cons_of_mem _ hx)
     cases p with
     | some v =>
@@ -547,7 +535,8 @@ theorem bakeStep_of {E : BEnv M} {cur : Bell} {rest : List Bell} {qs : M Bell Un
 /-! ## The worklist -/
 
 /-- **What `+bake-graph` needs of its poke's analysis**, besides `NoAx0Dat`
-(no `%10` at axis `0`, proved for every poke by `poke_datFacts`). -/
+(no `%10` at axis `0`, proved for every poke by `poke_datFacts`) and
+`VarsTidy` of its variants (`InvB.varsTidy`). -/
 structure BakeEnvOK (E : BEnv M) : Prop where
   /-- The root has a datum, and so does every bell a datum's nomm calls (a
   `%2` info or a `%mean` trap): the analysis analysed it in this poke or an
@@ -557,10 +546,6 @@ structure BakeEnvOK (E : BEnv M) : Prop where
   tidy product with a normal provenance.  Owner: the analysis (track F:
   `MemoTP`, `TInv` of `PassMeasureA.lean` carry it for the memo). -/
   tp : ∀ b d, E.dat b = some d → Tidy b.less ∧ AnnoTP ⟨d.prod, d.map⟩
-  /-- Every variant `vars` lists has a tidy bell: it is a bake of an earlier
-  poke (a normal sock, or a tidy code requirement).  Owner: `InvB` (this
-  track: one more field, kept by `+bake-graph`'s final pass). -/
-  vars : ∀ c v, Treap.has (Treap.gut E.vars c Treap.empty) v = true → Tidy v.less
 
 /-- **The states a step returns from**: every queued bell has a datum and a
 bake, the state is tidy, and the callees each bell told before are bells of
@@ -571,10 +556,10 @@ structure StepInv (E : BEnv M) (q : List Bell) (st : BSt M) : Prop where
   out : ∀ b c, Treap.has (Treap.gut st.out b Treap.empty) c = true → ∃ d, E.dat b = some d ∧ c ∈ siteBells d.nomm
 
 /-- **The measure of the worklist drops at every step**, given the facts
-`BakeEnvOK` and `NoAx0Dat` of the analysis and a finite list `D` of the bells
-with a datum. -/
+`BakeEnvOK` and `NoAx0Dat` of the analysis, `VarsTidy` of the variants and a
+finite list `D` of the bells with a datum. -/
 theorem bakeDropsAt_of {E : BEnv M} {D : List Bell} (hD : ∀ b d, E.dat b = some d → b ∈ D)
-    (hE : BakeEnvOK E) (hn : NoAx0Dat E) : BakeDropsAt E := by
+    (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn : NoAx0Dat E) : BakeDropsAt E := by
   have hless : ∀ b d, E.dat b = some d → ∀ c ∈ siteBells d.nomm, Tidy c.less := fun b d hd c hc => by
     obtain ⟨d', hd'⟩ := hE.calls.2 b d hd c hc
     exact (hE.tp c d' hd').1
@@ -600,7 +585,7 @@ theorem bakeDropsAt_of {E : BEnv M} {D : List Bell} (hD : ∀ b d, E.dat b = som
         ⟨hR.tidy.1 cur s hs, piNorm_atom 1⟩).2
     have hS' : ∀ x ∈ r.2, x.1 ∈ siteBells d.nomm ∧ Tidy x.2 := fun x hx =>
       (hS x hx).resolve_left (List.not_mem_nil)
-    obtain ⟨new, hnew, hkeys⟩ := newFold_some E.vars hE.vars r.2 Treap.empty
+    obtain ⟨new, hnew, hkeys⟩ := newFold_some E.vars hv r.2 Treap.empty
       (fun x hx => ⟨hless cur d hd x.1 (hS' x hx).1, (hS' x hx).2⟩)
     have hnewT : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k := by
       intro b ks hb k hk
@@ -677,8 +662,8 @@ namespace PokeM
 
 variable {M : Type → Type → Type} [Treap M] {J H R : Type}
 
-/-- **What is left of `BakeDrops`**: `BakeEnvOK` at the environment of every
-poke from an `InvB` state. -/
+/-- **What is left of `BakeDrops`**: `BakeEnvOK` (`calls` and `tp`) at the
+environment of every poke from an `InvB` state. -/
 def PokeBakeOK (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
     (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
   ∀ s f (L : LongB M) j hot pr dats memo' rd reg', InvB lib L →
@@ -686,13 +671,14 @@ def PokeBakeOK (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Dat
     BakeEnvOK (anaEnv jet fold frozen s f L j hot dats memo' rd reg')
 
 /-- **`BakeDrops` from `PokeBakeOK`**: `U` is the `siteBells` of the datums
-of `datBells`, `NoAx0Dat` is `poke_datFacts`. -/
+of `datBells`, `NoAx0Dat` is `poke_datFacts`, `VarsTidy` is `InvB.varsTidy`
+(the environment's `vars` are the state's). -/
 theorem bakeDrops_of_ok {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
     (h : PokeBakeOK lib env jet fold frozen fuel regOf) : BakeDrops lib env jet fold frozen fuel regOf :=
   fun s f L j hot pr dats memo' rd reg' hI hp =>
     bakeDropsAt_of (D := datBells dats memo') (fun _ _ hb => pokeDat_mem hb) (h s f L j hot pr dats memo' rd reg' hI hp)
-      (poke_datFacts (jet := jet) (fold := fold) (frozen := frozen) (j := j) (hot := hot) hI hp).2.2
+      hI.varsTidy (poke_datFacts (jet := jet) (fold := fold) (frozen := frozen) (j := j) (hot := hot) hI hp).2.2
 
 end PokeM
 
