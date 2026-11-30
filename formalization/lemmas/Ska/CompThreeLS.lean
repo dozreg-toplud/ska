@@ -172,7 +172,8 @@ theorem clqLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     fun e he => ⟨Or.inr ⟨(by have := lab' e he; omega), (R.labs e he).1.elim (fun h => (by rw [e0] at h; cases h))
       (fun h => h.2)⟩, (R.labs e he).2⟩, R.nodup,
     fun s v d w r' hq hr' => (by obtain ⟨_, rfl⟩ := hq; exact hr'.elim),
-    fun s hs hf => toneNec (T := fun _ => wutTone) (fun _ => rfl) M.fwd M.bwd hs (fitsS_lazyReg _) (R.nec s hs hf),
+    fun s hs hf => toneNec (T := fun _ => wutTone) (fun _ => rfl) M.fwd M.bwd hs
+      (fun _ q h => absurd (fitsS_lazyReg _ q) h) (R.nec s hs hf),
     R.ncond, R.econd, fun e he => (by rw [e1] at he; cases he), ?_, ?_⟩
   · rw [R.keep o (by omega) (by rw [e0]; simp), E2E.2.2.2 o ho]
   · rcases R.ent with fr | e
@@ -264,7 +265,8 @@ theorem RunOKLS.wutNone {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun
   · intro s v d w r hq hr
     obtain ⟨u, hq, -⟩ := hq
     exact R.dreg s u d w r hq hr
-  · exact fun s hs hf => toneNec (T := fun _ => wutTone) (fun _ => rfl) M.fwd M.bwd hs hfitL (R.nec s hs hf)
+  · exact fun s hs hf => toneNec (T := fun _ => wutTone) (fun _ => rfl) M.fwd M.bwd hs
+      (fun _ q h => absurd (hfitL q) h) (R.nec s hs hf)
   · intro e he
     obtain ⟨F, hb, hF⟩ := R.front e he
     obtain ⟨f1, h1⟩ := hent e he

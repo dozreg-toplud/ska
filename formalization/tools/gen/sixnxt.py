@@ -29,7 +29,7 @@ common = [
   '  refine ⟨nexU, eth, unw.walkEq, ?_⟩'),
 ]
 
-four = grab('theorem four_doneB', '/-- **The operand\'s goal semantics through a unary block**')
+four = grab('theorem four_doneB', '/-- **The operand\'s goal semantics through a block behind it**')
 for x, y in [('theorem four_doneB', 'theorem four_doneT')] + common:
     assert four.count(x) == 1, x
     four = four.replace(x, y)
