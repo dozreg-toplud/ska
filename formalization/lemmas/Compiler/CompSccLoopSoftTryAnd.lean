@@ -35,7 +35,7 @@ def taTail (fuel : Gen (TreapMap mugF) → Nat) (o : Nat) (s : SoftCall) (ops : 
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
   if s.rin.isSome then crashM else
   let pes ← softPesM s rub
-  let fail ← emitCold ⟨[], kon, Termin.hop (jmp0 pes)⟩
+  let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := softDefs tries
   let g ← get
   match softFreeF g.blocks s.last dfn (fuel g) [o] [] with
@@ -154,7 +154,7 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
           AXS o s g2 x
         simp only [tzS] at hf
         rw [hf]
-        cases hE : (emitCold ⟨[], kon, Termin.hop (jmp0 pes)⟩ g2 : Option (Nat × Gen (TreapMap mugF))) with
+        cases hE : (emit ⟨[], kon, Termin.hop (jmp0 pes)⟩ g2 : Option (Nat × Gen (TreapMap mugF))) with
         | none => simp [taTail, hL, hS, hP, hE, hr, bind, StateT.bind]
         | some q3 =>
           obtain ⟨fail, g3⟩ := q3

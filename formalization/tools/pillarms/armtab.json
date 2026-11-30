@@ -14733,18 +14733,6 @@
 "cax": 43690,
 "kind": "gate"
 },
-"s6/comp/$/emit-cold": {
-"abs": null,
-"bax": 16374,
-"cax": 24566,
-"kind": "gate"
-},
-"s6/comp/$/emit-cold/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
 "s6/comp/$/emit/$": {
 "abs": null,
 "bax": 1,
@@ -15671,8 +15659,8 @@
 },
 "s6/comp/$/need-cut": {
 "abs": null,
-"bax": 16375,
-"cax": 24567,
+"bax": 8187,
+"cax": 12283,
 "kind": "gate"
 },
 "s6/comp/$/need-cut/$": {
@@ -25281,11 +25269,6 @@
 "kind": "gate"
 },
 "s6/comp/$/emit": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
-"s6/comp/$/emit-cold": {
 "abs": null,
 "hoon": false,
 "kind": "gate"

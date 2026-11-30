@@ -1,0 +1,177 @@
+old pill ddfc6706b26be802 (794174 bytes), new pill e7f34e9939cfa6fe (793954 bytes)
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  old pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0/swot arm not located
+  old pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  old pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  old pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  old pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s6/laze/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  old pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  new pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0/swot arm not located
+  new pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  new pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  new pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  new pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s6/laze/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  new pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+
+1. Paths: 3197 arms and 1677 batteries in both pills; 4854 unchanged, 20 changed
+   OWN (the arm's formula changed, no changed path inside): 2
+     s6/comp/$/lazy-leap/$                                  401 ->     401 cells (or distinct cells past 10^7)
+     s6/comp/$/soft-emit/$                                 2113 ->    2113 cells (or distinct cells past 10^7)
+   HELD (a changed arm or battery inside): 9 arms
+     s5/get-idom
+     s5/get-idom/$
+     s5/get-idom/$/^0/$
+     s5/get-idom/$/^0/nca
+     s5/get-idom/$/^0/nca/$
+     s6/comp
+     s6/comp/$
+     s6/comp/$/lazy-leap
+     s6/comp/$/soft-emit
+   batteries changed: 9
+     s5
+     s5/get-idom
+     s5/get-idom/$/^0
+     s5/get-idom/$/^0/nca
+     s6
+     s6/comp
+     s6/comp/$
+     s6/comp/$/lazy-leap
+     s6/comp/$/soft-emit
+   only in the old pill: arm s6/comp/$/emit-cold
+   only in the old pill: arm s6/comp/$/emit-cold/$
+   only in the old pill: bat s6/comp/$/emit-cold
+
+2. Hash names of lemmas/Pill used outside it: 7
+   comp.h50f637450e98 comp.h50f637450e98 =    [lemmas/Compiler/CompDoor.lean]
+   mook.h322288a84afa mook.h322288a84afa =    [lemmas/Compiler/MookTon.lean]
+   mook.h6943fef9172a comp.h6943fef9172a     [lemmas/Compiler/MookTon.lean]
+   mook.h6dc3efe67260 by.h6dc3efe67260     [lemmas/Compiler/MookTon.lean]
+   mook.h9d5312e12a2d by.h9d5312e12a2d     [lemmas/Compiler/MookTon.lean]
+   mook.hb6eb91054c1b by.hb6eb91054c1b     [lemmas/Compiler/MookTon.lean]
+   mook.hdcffa01abc8b by.hdcffa01abc8b     [lemmas/Compiler/MookTon.lean]
+   pairs to rename (old new):
+   mook.h6943fef9172a comp.h6943fef9172a
+   mook.h6dc3efe67260 by.h6dc3efe67260
+   mook.h9d5312e12a2d by.h9d5312e12a2d
+   mook.hb6eb91054c1b by.hb6eb91054c1b
+   mook.hdcffa01abc8b by.hdcffa01abc8b
+
+3. Noun literals outside lemmas/Pill: 2150 parsed; 73 in the old pill and not in the new one, in 4 files
+   lemmas/Compiler/CompLeapN.lean  (generator: leap.py)
+     lzlArm                       413 cells, in arm s6/comp/$/lazy-leap at 1
+     lzlBat                       401 cells, in arm s6/comp/$/lazy-leap/$ at 1
+   lemmas/Compiler/CompSccLoopSoftEmitCut.lean  (generator: softemit.py)
+     seArm                       2136 cells, in arm s6/comp/$/soft-emit at 1
+     seBat                       2113 cells, in arm s6/comp/$/soft-emit/$ at 1
+     seTryPath                   1707 cells, in arm s6/comp/$/soft-emit/$ at 67108855
+   lemmas/Compiler/CompSccLoopSoftTryCut.lean  (generator: softtrycut.py)
+     tpY0                        1628 cells, in arm s6/comp/$/soft-emit/$ at 2147483390
+     tpY1                        1212 cells, in arm s6/comp/$/soft-emit/$ at 8589933563
+     tpY2                        1168 cells, in arm s6/comp/$/soft-emit/$ at 34359734255
+     tpY3                        1165 cells, in arm s6/comp/$/soft-emit/$ at 137438937023
+     tpY4                        1144 cells, in arm s6/comp/$/soft-emit/$ at 549755748095
+     tpY5                        1137 cells, in arm s6/comp/$/soft-emit/$ at 2199022992383
+     tpY6                        1132 cells, in arm s6/comp/$/soft-emit/$ at 8796091969535
+     tpYN0                        639 cells, in arm s6/comp/$/soft-emit/$ at 70368735756287
+     tpYN1                        636 cells, in arm s6/comp/$/soft-emit/$ at 281474943025151
+     tpYN2                        319 cells, in arm s6/comp/$/soft-emit/$ at 1125899772100607
+     tpYN3                        312 cells, in arm s6/comp/$/soft-emit/$ at 4503599088402431
+     tpYN4                        307 cells, in arm s6/comp/$/soft-emit/$ at 18014396353609727
+     tpYN5                        304 cells, in arm s6/comp/$/soft-emit/$ at 72057585414438911
+     tpYNH1                       315 cells, in arm s6/comp/$/soft-emit/$ at 1125899772100606
+     tpYNH5                        32 cells, in arm s6/comp/$/soft-emit/$ at 288230341657755646
+     tpYY0                        486 cells, in arm s6/comp/$/soft-emit/$ at 70368735756286
+     tpYYY0                       480 cells, in arm s6/comp/$/soft-emit/$ at 562949886050294
+     tpYYY1                       477 cells, in arm s6/comp/$/soft-emit/$ at 2251799544201179
+     tpYYY10                      397 cells, in arm s6/comp/$/soft-emit/$ at 590295739715074129919
+     tpYYY11                      337 cells, in arm s6/comp/$/soft-emit/$ at 2361182958860296519679
+     tpYYY12                      330 cells, in arm s6/comp/$/soft-emit/$ at 9444731835441186078719
+     tpYYY13                      325 cells, in arm s6/comp/$/soft-emit/$ at 37778927341764744314879
+     tpYYY14                      302 cells, in arm s6/comp/$/soft-emit/$ at 151115709367058977259519
+     tpYYY2                       474 cells, in arm s6/comp/$/soft-emit/$ at 9007198176804719
+     tpYYY3                       466 cells, in arm s6/comp/$/soft-emit/$ at 36028792707218879
+     tpYYY4                       459 cells, in arm s6/comp/$/soft-emit/$ at 144115170828875519
+     tpYYY5                       454 cells, in arm s6/comp/$/soft-emit/$ at 576460683315502079
+     tpYYY6                       451 cells, in arm s6/comp/$/soft-emit/$ at 2305842733262008319
+     tpYYY7                       412 cells, in arm s6/comp/$/soft-emit/$ at 9223370933048033279
+     tpYYY8                       405 cells, in arm s6/comp/$/soft-emit/$ at 36893483732192133119
+     tpYYY9                       400 cells, in arm s6/comp/$/soft-emit/$ at 147573934928768532479
+     tpYYYH10                      58 cells, in arm s6/comp/$/soft-emit/$ at 2361182958860296519678
+     tpYYYY0                      254 cells, in arm s6/comp/$/soft-emit/$ at 1208925674936471818076158
+     tpYYYY1                      216 cells, in arm s6/comp/$/soft-emit/$ at 4835702699745887272304635
+     tpYYYY2                      213 cells, in arm s6/comp/$/soft-emit/$ at 19342810798983549089218543
+     tpYYYY3                      194 cells, in arm s6/comp/$/soft-emit/$ at 77371243195934196356874175
+     tpYYYY4                      187 cells, in arm s6/comp/$/soft-emit/$ at 309484972783736785427496703
+     tpYYYY5                      182 cells, in arm s6/comp/$/soft-emit/$ at 1237939891134947141709986815
+     tpYYYY6                      159 cells, in arm s6/comp/$/soft-emit/$ at 4951759564539788566839947263
+     tpYYYYY0                     125 cells, in arm s6/comp/$/soft-emit/$ at 39614076516318308534719578110
+     tpYYYYY1                     122 cells, in arm s6/comp/$/soft-emit/$ at 158456306065273234138878312443
+     tpYYYYY2                     105 cells, in arm s6/comp/$/soft-emit/$ at 633825224261092936555513249775
+     tpYYYYY3                      98 cells, in arm s6/comp/$/soft-emit/$ at 2535300897044371746222052999103
+     tpYYYYY4                      93 cells, in arm s6/comp/$/soft-emit/$ at 10141203588177486984888211996415
+     tpYYYYY5                      90 cells, in arm s6/comp/$/soft-emit/$ at 40564814352709947939552847985663
+     tpYYYYYH5                     33 cells, in arm s6/comp/$/soft-emit/$ at 162259257410839791758211391942654
+   lemmas/Compiler/CompSccLoopSoftTryPes.lean  (generator: none named: by hand)
+     tzEcArm                       81 cells, in bat s6/comp/$ at 16374
+     tzEcBat                       72 cells, in bat s6/comp/$ at 261997
+     tzK0                         262 cells, in arm s6/comp/$/soft-emit/$ at 36028792707219423
+     tzK1                         259 cells, in arm s6/comp/$/soft-emit/$ at 144115170828877695
+     tzK10                        205 cells, in arm s6/comp/$/soft-emit/$ at 37778927341765314740223
+     tzK11                        198 cells, in arm s6/comp/$/soft-emit/$ at 151115709367061258960895
+     tzK12                        193 cells, in arm s6/comp/$/soft-emit/$ at 604462837468245035843583
+     tzK13                        190 cells, in arm s6/comp/$/soft-emit/$ at 2417851349872980143374335
+     tzK14                        145 cells, in arm s6/comp/$/soft-emit/$ at 9671405399491920573497343
+     tzK15                        138 cells, in arm s6/comp/$/soft-emit/$ at 38685621597967682293989375
+     tzK16                        133 cells, in arm s6/comp/$/soft-emit/$ at 154742486391870729175957503
+     tzK17                        119 cells, in arm s6/comp/$/soft-emit/$ at 618969945567482916703830015
+     tzK18                         57 cells, in arm s6/comp/$/soft-emit/$ at 2475879782269931666815320063
+     tzK2                         251 cells, in arm s6/comp/$/soft-emit/$ at 576460683315510783
+     tzK3                         244 cells, in arm s6/comp/$/soft-emit/$ at 2305842733262043135
+     tzK4                         239 cells, in arm s6/comp/$/soft-emit/$ at 9223370933048172543
+     tzK5                         236 cells, in arm s6/comp/$/soft-emit/$ at 36893483732192690175
+     tzK6                         228 cells, in arm s6/comp/$/soft-emit/$ at 147573934928770760703
+     tzK7                         221 cells, in arm s6/comp/$/soft-emit/$ at 590295739715083042815
+     tzK8                         216 cells, in arm s6/comp/$/soft-emit/$ at 2361182958860332171263
+     tzK9                         213 cells, in arm s6/comp/$/soft-emit/$ at 9444731835441328685055
+     tzKY                          43 cells, in arm s6/comp/$/soft-emit/$ at 36028792707219422
