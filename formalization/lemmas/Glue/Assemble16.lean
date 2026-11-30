@@ -1,6 +1,6 @@
 import lemmas.Glue.Assemble15
 import lemmas.Glue.RefSideR
-import lemmas.Ska.BakeHalt
+import lemmas.Ska.BakeHaltNorm
 
 /-!
 # The assembly, sixteenth pass (track G): the real compiler with rings
@@ -279,7 +279,7 @@ theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 /-! ## THE ASSEMBLY -/
 
 /-- **The leaves of `halting`** at `refDHR` and the reached states `I` (the bake leaf is a
-hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDropsT` in `gap17`). -/
+hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`). -/
 structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
     (I : PSt → Prop) : Prop where
   /-- F: the call graph's pass loop ends (F's `passLoop_returns_wc` needs no width since
@@ -350,8 +350,8 @@ theorem gap16_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
   gap16 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL) hH hB hF
 
-/-- **The bake leaf from Q's strict drops** (`bakeEnds_of_drops`; the tie-tolerant
-`bakeEnds_of_dropsT` replaces it once merged). -/
+/-- **The bake leaf from Q's strict drops** (`bakeEnds_of_drops`: the model's bake has the
+pill's normal floor, so "not a tie" is proved). -/
 theorem bake16_of_drops {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} (h : BakeDrops (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) :
     BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP :=

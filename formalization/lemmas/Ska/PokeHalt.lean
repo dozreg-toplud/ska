@@ -90,10 +90,10 @@ theorem touchStep_grows {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
     {ch ch' : List Bell} {st st' : BSt M} (h : touchStep E cur new (some (ch, st)) c = some (ch', st')) :
     Grows st st' := by
   intro x o hx
-  obtain ⟨_, hcase⟩ := touchStep_cases h
-  rcases hcase with ⟨_, hbak, _⟩ | ⟨_, fixed, bake, bake', g, g', _, hre, hcase⟩
+  obtain ⟨_, _, hcase⟩ := touchStep_cases h
+  rcases hcase with ⟨_, hbak, _⟩ | ⟨_, fixed, bake, bake', g, g', _, _, hre, hcase⟩
   · exact ⟨o, by rw [hbak]; exact hx, Sub.refl o⟩
-  · rcases hcase with ⟨_, hbak, _⟩ | ⟨hbak, _⟩
+  · rcases hcase with ⟨_, hbak, _⟩ | ⟨_, hbak, _⟩
     · exact ⟨o, by rw [hbak]; exact hx, Sub.refl o⟩
     · rw [hbak, Treap.get_put]
       split

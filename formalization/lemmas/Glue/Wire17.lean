@@ -1,6 +1,5 @@
 import lemmas.Glue.Assemble16
 import lemmas.Compiler.PokeLinkHotTop
-import lemmas.Ska.BakeHaltTie
 import lemmas.Ska.CompHintWGlue
 import lemmas.Glue.GlueConsFragC
 
@@ -22,11 +21,8 @@ Each item is a small lemma; `Assemble17.lean` puts them together.
   `dir : DirOk` are false on the real compiler (ring code; hinted keys), and P's chain is over
   `MonoLinkGood6` (every `sc`) where K's is over `MonoLinkGood6K` (keys).  So `good9` stays K's
   leaf: P's proof of `pokeModel_fullReachP14` with K's `GateRest8` link forms.
-* **The bake leaf with ties** (track Q, `BakeHaltTie.lean`): `bake17_of_dropsT` (Q's
-  `bakeEnds_of_dropsT` at `bakeFuel`); `BakeDrops`'s "no tie" is FALSE on the real compiler, so
-  the leaf is `BakeDropsT`.
-* **J's wider hinted class** (`CompHintWGlue.lean`): `HintLeaves S lib HintClsBW` and
-  `classLeavesH_hint (rawMonoH_hintClsW lib)` (RefSideH, parametrized by the hinted class; the
+* **J's hinted class** (`CompHintWGlue.lean`, `hcX` since 2026-11-30): `HintLeaves S lib HintClsBX` and
+  `classLeavesH_hint (rawMonoH_hintClsX lib)` (RefSideH, parametrized by the hinted class; the
   copies `HintLeavesW`, `classLeavesH_hintW` are gone).
 * **C's `ConsFragB`** (`GlueConsFragC.lean`): `consFragB_fragX`: it lies in `FragX`, so it adds
   nothing to the class (recorded only).
@@ -94,14 +90,6 @@ theorem reachOn17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 theorem ringVals_of_good6 {st : PSt} (hg : PGood6 OptTotal st) :
     ∃ cm, slot? 126 st.jets = some cm ∧ IsMap mugF cm ∧ ∀ k v, Get cm k v → ∃ n : Ring, v = n.toNoun :=
   hg.good5.good4.good3.good2.good.jets.1
-
-/-! ## The bake leaf with ties (Q) -/
-
-/-- **The bake leaf from Q's tie-tolerant measure** (`bakeEnds_of_dropsT` at `bakeFuel`). -/
-theorem bake17_of_dropsT {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
-    {fold frozen : Bool} (h : BakeDropsT (M := FinMap) libP env jet fold frozen (anaFuel env regOfP) regOfP) :
-    BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP :=
-  bakeEnds_of_dropsT h
 
 /-! ## C's `ConsFragB`: inside `FragX` -/
 

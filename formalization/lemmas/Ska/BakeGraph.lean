@@ -351,24 +351,28 @@ theorem gut_eq_of_get {ν μ : Type} {a b : M Bell (M ν μ)} {k : Bell} (h : Tr
     Treap.gut a k d = Treap.gut b k d := by
   unfold Treap.gut; rw [h]
 
-/-- One callee, unfolded: its `inn` updated, and when it is not the root its
-bake recomputed from it and kept (and queued) when it changed. -/
+/-- One callee, unfolded: its `inn` updated, a jetted callee fixed, and when
+it is not the root its bake recomputed from it (fixed when the bakes are
+frozen or it is fixed) and kept (and queued) when it changed. -/
 theorem touchStep_cases {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell}
     {changed0 changed1 : List Bell} {st0 st1 : BSt M}
     (h : touchStep E cur new (some (changed0, st0)) c = some (changed1, st1)) :
     st1.inn = Treap.put st0.inn c (innUpd new cur c (Treap.gut st0.inn c Treap.empty)) ∧
+    st1.fix = (if c = E.root then st0.fix else if E.jetted c then Treap.put st0.fix c () else st0.fix) ∧
     ((c = E.root ∧ st1.bak = st0.bak ∧ changed1 = changed0) ∨
      (c ≠ E.root ∧ ∃ fixed bake bake' g g',
+        fixed = (E.frozen || Treap.has (if E.jetted c then Treap.put st0.fix c () else st0.fix) c) ∧
         bakeOf fixed c.less (((Treap.tap (innUpd new cur c (Treap.gut st0.inn c Treap.empty))).map Prod.snd).flatten) = some bake ∧
         rebakeG bake (Treap.get st0.bak c) g = some (bake', g') ∧
         ((some bake' = Treap.get st0.bak c ∧ st1.bak = st0.bak ∧ changed1 = changed0) ∨
-         (st1.bak = Treap.put st0.bak c bake' ∧ changed1 = c :: changed0)))) := by
+         (some bake' ≠ Treap.get st0.bak c ∧ st1.bak = Treap.put st0.bak c bake' ∧
+           changed1 = c :: changed0)))) := by
   simp only [touchStep, Option.bind_some] at h
   by_cases hc : c = E.root
   · rw [if_pos hc] at h
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, Or.inl ⟨hc, rfl, rfl⟩⟩
+    exact ⟨rfl, by rw [if_pos hc], Or.inl ⟨hc, rfl, rfl⟩⟩
   · rw [if_neg hc] at h
     simp only [Option.bind_eq_some_iff] at h
     obtain ⟨bake, hbake, ⟨bake', grew'⟩, hre, h⟩ := h
@@ -376,11 +380,11 @@ theorem touchStep_cases {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
     · rw [if_pos hold] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, Or.inr ⟨hc, _, bake, bake', _, grew', hbake, hre, Or.inl ⟨hold, rfl, rfl⟩⟩⟩
+      exact ⟨rfl, by rw [if_neg hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inl ⟨hold, rfl, rfl⟩⟩⟩
     · rw [if_neg hold] at h
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, Or.inr ⟨hc, _, bake, bake', _, grew', hbake, hre, Or.inr ⟨rfl, rfl⟩⟩⟩
+      exact ⟨rfl, by rw [if_neg hc], Or.inr ⟨hc, _, bake, bake', _, grew', rfl, hbake, hre, Or.inr ⟨hold, rfl, rfl⟩⟩⟩
 
 /-- One callee: what changes and what its bake keeps. -/
 theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell}
@@ -392,12 +396,12 @@ theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
     (∀ b, Treap.get st1.bak b ≠ Treap.get st0.bak b → b ∈ changed1) ∧
     (∀ b ∈ changed0, b ∈ changed1) ∧
     (c = E.root → Treap.get st1.bak E.root = Treap.get st0.bak E.root) := by
-  obtain ⟨hinn, hcase⟩ := touchStep_cases h
+  obtain ⟨hinn, -, hcase⟩ := touchStep_cases h
   have hgut : Treap.gut st1.inn c Treap.empty = innUpd new cur c (Treap.gut st0.inn c Treap.empty) := by
     rw [hinn]; simp [Treap.gut, Treap.get_put]
   have hinnb : ∀ b, b ≠ c → Treap.get st1.inn b = Treap.get st0.inn b := fun b hb => by
     rw [hinn, Treap.get_put, if_neg hb]
-  rcases hcase with ⟨hc, hbak, hch⟩ | ⟨hc, fixed, bake, bake', g, g', hbake, hre, hcase⟩
+  rcases hcase with ⟨hc, hbak, hch⟩ | ⟨hc, fixed, bake, bake', g, g', -, hbake, hre, hcase⟩
   · subst hch
     refine ⟨fun b hb => ⟨hinnb b hb, by rw [hbak]⟩, hgut, fun h => absurd hc h,
       fun b hb => absurd (by rw [hbak]) hb, fun b hb => hb, fun _ => by rw [hbak]⟩
@@ -407,7 +411,7 @@ theorem touchStep_spec {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
       rw [hgut] at hks
       refine rebakeG_fits (bakeOf_fits hy hky ?_ hbake) hre
       exact List.mem_flatten.mpr ⟨ks, List.mem_map.mpr ⟨(c', ks), (Treap.mem_tap _ _ _).mpr hks, rfl⟩, hk⟩
-    rcases hcase with ⟨hold, hbak, hch⟩ | ⟨hbak, hch⟩
+    rcases hcase with ⟨hold, hbak, hch⟩ | ⟨-, hbak, hch⟩
     · subst hch
       refine ⟨fun b hb => ⟨hinnb b hb, by rw [hbak]⟩, hgut, fun _ c' ks hks k hk => ⟨bake', ?_, hfit c' ks hks k hk⟩,
         fun b hb => absurd (by rw [hbak]) hb, fun b hb => hb, fun h => absurd h hc⟩

@@ -9,7 +9,6 @@ open Formalization SkaModel Glue
 #print axioms Glue.pokeLeaves17_of_P14
 #print axioms Glue.reachOn17
 #print axioms Glue.ringVals_of_good6
-#print axioms Glue.bake17_of_dropsT
 #print axioms Glue.consFragB_fragX
 #print axioms Glue.classLeavesH_hint
 #print axioms Glue.classLeaves15_of
@@ -17,3 +16,5 @@ open Formalization SkaModel Glue
 #print axioms Glue.gap17
 #print axioms Glue.full17
 #print axioms Glue.gap17_plainH
+#print axioms Assembly.cueCorrect
+#print axioms Assembly.loads

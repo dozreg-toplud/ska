@@ -14,11 +14,13 @@ as a cap.  Every 10.000 evaluations it prints [%bh-evals n].  With --ties it
 prints every tie [%bh-tie evals fol less old new] (fol as its +mug) and every
 loss back to less.c [%bh-loss-lc evals fol less old].
 
---fix normfloor  the candidate fix of Gaps 31.7 (the coordinator's, NOT in desk/):
-  a bell that is not fixed (jetted, root) and not frozen gets the NORMAL floor
-  (norm-sock less.c) where the code takes the raw less.c (no informer, or the
-  sites contradict less.c).  The counters then count changes back to the floor.
---plain          only the fix, no instrumentation (for a pill: splitmax/lib/nf.hoon).
+--fix normfloor  the fix of Gaps 31.7, IN desk/ since 59ea2b06 (so a no-op that
+  checks it is there): a bell that is not fixed (jetted, root) and not frozen
+  gets the NORMAL floor (norm-sock less.c) where the code took the raw less.c
+  (no informer, or the sites contradict less.c).  The counters count changes
+  back to the floor.
+--unfix          the library before 59ea2b06: the raw floor less.c at those two places.
+--plain          no instrumentation (only --unfix if given).
 --count          prints after each poke of +ska-poke
   [%bh-count new-code baked raw dup] (new variants compiled, variants of the poke,
   variants whose less is not normal (norm-sock),
@@ -26,7 +28,8 @@ loss back to less.c [%bh-loss-lc evals fol less old].
 """
 import sys
 
-src = '/home/kirill/work/ska-scratch/wt/ska-formalization/desk/lib/nock-compilation.hoon'
+import os
+src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../desk/lib/nock-compilation.hoon')
 out = sys.argv[1]
 cap = None
 if '--cap' in sys.argv:
@@ -34,6 +37,8 @@ if '--cap' in sys.argv:
 ties = '--ties' in sys.argv
 fix = sys.argv[sys.argv.index('--fix') + 1] if '--fix' in sys.argv else None
 assert fix in (None, 'normfloor'), fix
+unfix = '--unfix' in sys.argv
+assert not (fix and unfix)
 plain = '--plain' in sys.argv
 count = '--count' in sys.argv
 t = open(src).read()
@@ -45,15 +50,16 @@ def rep(a, b):
     t = t.replace(a, b)
 
 
-if fix == 'normfloor':
-    rep("""      ?~  ks  less.c
-""", """      ?~  ks  (norm-sock less.c)
-""")
-    rep("""      ?.  (huge:so less.c both)  less.c
+NF0 = """      ?~  ks  (norm-sock less.c)
+"""
+NF1 = """      ?.  (huge:so less.c both)  (norm-sock less.c)
       both
-""", """      ?.  (huge:so less.c both)  (norm-sock less.c)
-      both
-""")
+"""
+if unfix:
+    rep(NF0, NF0.replace('(norm-sock less.c)', 'less.c'))
+    rep(NF1, NF1.replace('(norm-sock less.c)', 'less.c'))
+else:
+    assert t.count(NF0) == 1 and t.count(NF1) == 1, 'desk/ lacks the normal floor'
 
 if count:
     rep("""  =^  baked=(map bell [=nomm calls=(set bell) seek=cape])  vars.lon
@@ -129,6 +135,6 @@ irep("""    ?:  =(`bake old)  [changed st]
 """)
 
 
-t = t.replace('FLOOR', '(norm-sock less.c)' if fix else 'less.c')
+t = t.replace('FLOOR', 'less.c' if unfix else '(norm-sock less.c)')
 open(out, 'w').write(t)
 print('wrote', out)

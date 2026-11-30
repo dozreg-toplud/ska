@@ -312,20 +312,22 @@ theorem canon_ext {a b : Sock} (ha : Canon a) (hb : Canon b) (hab : Sub a b) (hb
 
 /-! ## The bakes of the worklist -/
 
-/-- **A bake is `less.c` or normal**: what `bakeOf` gives, and what a rebake
-of it gives. -/
+/-- **A bake is `less.c` when fixed and normal otherwise** (the normal floor):
+what `bakeOf` gives. -/
 theorem bakeOf_canon {fixed : Bool} {lessc s : Sock} {ks : List Sock} (h : bakeOf fixed lessc ks = some s) :
-    s = lessc ∨ Canon s := by
+    (fixed = true → s = lessc) ∧ (fixed = false → Canon s) := by
   unfold bakeOf at h
   split at h
-  · cases h; exact Or.inl rfl
-  · split at h
-    · cases h; exact Or.inl rfl
-    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-      obtain ⟨both, hb, hv, _, rfl⟩ := h
-      split
-      · exact Or.inr (normSockH_canon hb)
-      · exact Or.inl rfl
+  · rename_i hf; cases h; exact ⟨fun _ => rfl, fun e => absurd e (by simp [hf])⟩
+  · rename_i hf
+    refine ⟨fun e => absurd e hf, fun _ => ?_⟩
+    split at h
+    · exact normSockH_canon h
+    · simp only [Option.bind_eq_some_iff] at h
+      obtain ⟨both, hb, _, _, h⟩ := h
+      split at h
+      · cases h; exact normSockH_canon hb
+      · exact normSockH_canon h
 
 theorem rebakeG_canon {lessc bake s : Sock} {old : Option Sock} {g g' : Nat} (hb : bake = lessc ∨ Canon bake)
     (h : rebakeG bake old g = some (s, g')) : s = lessc ∨ Canon s := by
@@ -362,7 +364,10 @@ theorem bakes_canon (E : BEnv M) {n : Nat} {st : BSt M}
     (h : bakeLoop E n [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
     ∀ c s, Treap.get st.bak c = some s → s = c.less ∨ Canon s :=
   bakeLoop_pred E (I := fun _ _ => True) (Or.inl rfl) (fun _ _ _ _ _ _ _ _ _ _ _ => trivial)
-    (fun _ _ _ _ _ _ _ _ _ _ hb _ hre => rebakeG_canon (bakeOf_canon hb) hre) h
+    (fun _ fixed _ _ _ _ _ _ _ _ hb _ hre => rebakeG_canon (by
+      cases fixed
+      · exact Or.inr ((bakeOf_canon hb).2 rfl)
+      · exact Or.inl ((bakeOf_canon hb).1 rfl)) hre) h
 
 end Loop
 

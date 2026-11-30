@@ -4,7 +4,7 @@ import lemmas.Ska.CompHintClsGlue
 /-!
 # A sound check of track C's `NC` on hint-free nomms (README Gaps 24.24)
 
-The glue's hinted class (`InFragHW`, and `InFragHX` on top of it) is
+The glue's hinted class (`InFragHX`, `CompHintWGlue.lean`) is
 `MonoCalls` on hint-free nomms OR the hinted check.  `MonoCalls` holds
 `NCG` (`NC` at level `0`, `sixCount ≤ 255`: track C's class of indirect
 calls, `%7`, conses, pure fragments, `%10` among them), but it is a `Prop`;
@@ -17,7 +17,7 @@ sound check of part of it:
   call, the cons, `[7 p q]` by `sevenN`, a pure fragment), `ncChk_sound`;
 * **`ncG_of_ncChk`**: `NCG` of every member at level `0` with
   `sixCount ≤ 255`; **`monoCalls_of_ncChk`**: such a hint-free member is in
-  `noHintM (MonoCalls S lib)` at every bell, so in `InFragHW` and in any
+  `noHintM (MonoCalls S lib)` at every bell, so in `InFragHX` and in any
   class `orM (noHintM (MonoCalls S lib)) _`.
 
 `t20` (`[8 [2 [10 [6 1 0] 0 1] 0 10] 1 F]`, hint-free, an indirect call

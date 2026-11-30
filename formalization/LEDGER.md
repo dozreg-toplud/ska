@@ -1432,8 +1432,9 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 `gap17 Ar D hR hP hC hS hK hH hB hF : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
 (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17))` (`Glue/Assemble17.lean`), `full17 ..
-hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's WIDER hinted class
-`HintClsBW`: `FM15 CSet libP HintClsBW`, raw contract `rawMonoH_hintClsW`, no premise).  Base
+hQ : Ska.Full`, the instance `gap17_plainH` (`gap15`'s classes with J's hinted class `HintClsBX` of `hcX`, since
+2026-11-30: `FM15 CSet libP HintClsBX`, raw contract `rawMonoH_hintClsX`, no premise; 43 of the 57
+real hinted arms, `CompHintXTally.lean`).  Base
 4ed140db.  The cache, the reference (`refR D`, K's ring model) and the contract side are as
 section 10a (`gap16`).
 - ONE ASSEMBLY, NO COPY: `gap_of_leaves` (`Assemble16.lean`) over the reached states `I`, `Rd`
@@ -1448,34 +1449,35 @@ section 10a (`gap16`).
   needs no leaf (dead at `jets-hot = ~`).
 - The route has one more equation: `Route14.jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf` (P's
   model of `%jets`, a choice).
+- And one for `%fast` (2026-11-30, P): `Route14.fastPoke : Ar.fastPoke = fastPokeP`; the leaf
+  `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
+  the model's cache is kept or has `nary mono inl sure` emptied).
 
-KNOWN FALSE OF THE REAL COMPILER: `PokeLeaves17.model`, through P's `BakeLinkAt` (inside K's
-`spLeaves`), which says the pill's `+bake-graph` is the model's `bakeLoop` (`bakeOf` with the raw
-floor `less.c`).  Since 59ea2b06 the pill has the NORMAL floor (`?~  ks  (norm-sock less.c)` and
-`?.  (huge:so less.c both)  (norm-sock less.c)`, `desk/lib/nock-compilation.hoon` 1804, 1810),
-which is Q's `bakeOfN` / `bakeLoopN`, and on Q's tie driver the fixed library's `code` holds one
-variant fewer from `%p3` on (Q's 2026-11-28 comparison, `tools/hoon/bakehalt-same.hoon`; not
-rerun here).  So the route's `anaArmP` is not the pill's `+ska-poke` at those reached states.
-The cure (P, Q): the model's `bakeGraph` over `bakeLoopG bakeOfN` (`Ska/BakeHaltNorm.lean` has
-the loop), `BakeLinkAt` against it; then the bake leaf is Q's `BakeDropsNP` by
-`bakeEndsN_of_drops` (no tie hypothesis), not `BakeDropsT`.  Truth risks otherwise as 10a
-(`OptRing` only on straights with uniform rings).
+KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
+P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
+the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
+changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
+`BakeLinkAt` are the pill's bake; rerun on the pill's library: `bakehalt-same.hoon` all 219 runs
+`%same`, one variant fewer than the `--unfix` copy from `%p3` on, `bakehalt-tie.hoon` 0 ties,
+`sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
+uniform rings).
 
 THE HYPOTHESES (record, field, owner, one line each):
 
 `Route14 Ar env jet fold frozen bakeFuel` (CHOICES): P's arms at `regOfP`, `jetsOfP`, `newOfP`,
-`anaFuel`, `bakeFuel`, and `jetsPoke` (new).
+`anaFuel`, `bakeFuel`, `jetsPoke`, and `fastPoke` (new, P's `fastPokeP`).
 
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P)).
-  KNOWN FALSE as stated above (the bake floor).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
 
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
-  what `GateRest8` must give, where `jets-hot = ~`), `UnaryEnvIsR D true` (K, I),
+  `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: the record
+  with no ring field, at hint-free keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
+  and `UnaryOutH Ar true` (K: the hinted half, open)), `UnaryEnvIsR D true` (K, I),
   `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
@@ -1488,23 +1490,25 @@ THE HYPOTHESES (record, field, owner, one line each):
 - `optRing` (H): `OptRing Ar`.
 
 `StableLeaves Ar D` (the small leaves of A's four theorems):
-- `fastSub` (P): `FastSub Ar`: `%fast` caches nothing new (no model `fastPokeP` yet).
 - `ringBlind` (G, on `D`): `RingBlindD D`: at `jets-hot = ~` and the bells of an `InvK` table,
   `D`'s ring-erased env, `inl`, `ord`, `bake` do not depend on the jets noun.
 - `stableD` (G, on `D`): `StableDR Ar D`: `+ska-poke` keeps them at the old bells.
 - `sndFrame` (Q): `SndFrame Ar`: the new table's `+sound` answers as the old on old hinted nomms.
 
 `ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
-HintClsBW`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
-`hint : HintLeaves CSet libP HintClsBW` (`optIn` D, `entry` G / D, `total` H).
+HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
+`hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
   `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`BakeDropsT libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the tie-tolerant measure
-of the model's worklist (`bake17_of_dropsT`); see KNOWN FALSE for the switch to `BakeDropsNP`.
+`BakeDrops libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the strict measure of the
+model's worklist (`bake16_of_drops` by `bakeEnds_of_drops`, no tie hypothesis: "not a tie" is
+proved, `touchStep_noTie`).  Per poke, `BakeDropsAt E`: a finite `U` holding every bell whose bake
+changes, whose old bake has a noun (c), and a set `Rs` of states from the start that every step
+returns into (b, no crash).
 
 `FormatLeaves13` (no owner): four pill facts on `+mook`.
 

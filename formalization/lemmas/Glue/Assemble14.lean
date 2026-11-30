@@ -57,6 +57,8 @@ structure Route14 (Ar : ArmsP) (env : Env Noun) (jet : Noun → Noun → (Bell �
   compileUnary : Ar.compileUnary = compileUnaryP flagsOf
   /-- P's model of `%jets` (`jetsPokeP`; used from `gap17` on, by track A's `jets16_of`). -/
   jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf
+  /-- P's model of `%fast` (`fastPokeP`; used from `gap17` on, for `FastSub` by `fastSub_of`). -/
+  fastPoke : Ar.fastPoke = fastPokeP
 
 /-- **The leaves of `pokeModel`** (the hypotheses of K's `pokeModel_fullReachP9U`, and P's
 other pokes). -/
@@ -219,6 +221,7 @@ theorem unaryOut_of_gate {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fla
   obtain ⟨NM, CA, need, sure, sof, inl, D', H⟩ := hGR st b e COLE hg he hcole
   have H5 := gateRest5_of_Sw hg.good5 (gateRest5Sw_of_6 he hcole H)
   obtain ⟨-, CA', hn⟩ := unaryFinish_of_rest5 hg.good5 H5
+  rw [finishLUCMR_of_noRing (envOf_from _ _ need sure sof) H.noRing] at hn
   refine ⟨COLE, NM, CA, need, sure, sof, inl, D', hcole, H, ?_⟩
   rw [hUA] at hr
   unfold compileUnaryP at hr
