@@ -23,10 +23,13 @@ open Nock Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-- **The result of `+from` is in the class's result side**: the moved needs
-read the registers of the original ones at the same label. -/
-theorem ca_resG_fromL {axe : Nat} {L L' : Lazy S} {g : Gen Map} (hf : fromL axe L = some L')
+read the registers of the original ones at the same label (at axis `1` the
+goal itself, `MoveL`). -/
+theorem ca_resG_fromL {axe : Nat} {L L' : Lazy S} {g : Gen Map} (hf : MoveL axe L L')
     (lu : Raw.LabUniq L) (cl : Clean L.sure.ned) (ecl : ∀ e ∈ entries L, Clean e.2.sure.ned)
     (sa : SureApart L) : ResG (Map := Map) L g g L' := by
+  obtain hf | ⟨-, rfl⟩ := hf
+  case inr => exact ⟨lu, cl, ecl, sa, fun e he r hr => Or.inl ⟨e, he, rfl, hr⟩⟩
   have hs := fromL_sure hf
   have E := fromL_ent axe _ _ hf
   refine ⟨Raw.lu_fromL axe L L' hf lu, clean_fromSure hs cl, fun e he => ?_, fun e he r hr hs' => ?_,
@@ -47,8 +50,8 @@ theorem closedN0 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN0 S Map lib N 
   obtain ⟨rfl, rfl⟩ := e
   have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
-    ca_resG_fromL hf H.lu H.cl H.ecl H.sa⟩
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
+    ca_resG_fromL (Or.inl hf) H.lu H.cl H.ecl H.sa⟩
 
 /-- **The result `ofSure s` is in the class's result side** when `s` is
 clean. -/

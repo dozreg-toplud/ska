@@ -195,45 +195,52 @@ theorem closedS_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q :
 /-- **The front of `[0 axe]` at one label**: no op; the moved needs read
 the registers of the needs at the label. -/
 theorem cf_frontSG_n0 {axe : Nat} {ps : List (Sure S × Sure S)} {lo : Nat} (W : Noun → Noun)
-    (hp : ∀ p ∈ ps, fromSure axe p.1 = some p.2) (hlo : ∀ p ∈ ps, ∀ r, NMem p.1.ned r → r < lo) :
+    (hp : ∀ p ∈ ps, MoveS axe p.1 p.2) (hlo : ∀ p ∈ ps, ∀ r, NMem p.1.ned r → r < lo) :
     FrontSG (Map := Map) (pureWit (Nomm.n0 axe) (fun _ => Need.none) W) Need.none lo lo (ps.map Prod.snd) []
       (ps.map Prod.fst) := by
   refine ⟨fun L' hL' r hr => ?_, fun s v d w hq r hr => ?_, fun s v d w hq fit L' hL' => ?_,
     fun lib σ O c gul st t R s v d w hq hLp hd hE => ?_⟩
   · obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hL'
-    obtain ⟨_, _, _, hmem⟩ := fromSure_spec (Map := Map) (hp p hp')
+    obtain ⟨-, -, -, hmem, -⟩ := (hp p hp').spec (Map := Map)
     exact ⟨hlo p hp' r (hmem r hr), fun _ => ⟨p.1, List.mem_map.mpr ⟨p, hp', rfl⟩, hmem r hr⟩⟩
   · obtain ⟨_, rfl, _⟩ := hq
     exact hr.elim
   · obtain ⟨hv, _, _⟩ := hq
     simp only [pureEval] at hv
     obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hL'
-    obtain ⟨_, _, hfit, _⟩ := fromSure_spec (Map := Map) (hp p hp')
+    obtain ⟨-, hfit, -⟩ := (hp p hp').spec (Map := Map)
     exact hfit s v hv (fit p.1 (List.mem_map.mpr ⟨p, hp', rfl⟩))
   · obtain ⟨hv, _, _⟩ := hq
     simp only [pureEval] at hv
     have hold : ∀ L ∈ ps.map Prod.fst, HoldsS L R v := fun L hL => by
       obtain ⟨p, hp', rfl⟩ := List.mem_map.mp hL
-      obtain ⟨_, hhold, _, _⟩ := fromSure_spec (Map := Map) (hp p hp')
+      obtain ⟨hhold, -⟩ := (hp p hp').spec (Map := Map)
       obtain ⟨q, hq, hh⟩ := hhold R s (hLp p.2 (List.mem_map.mpr ⟨p, hp', rfl⟩))
       rw [hv] at hq; cases hq; exact hh
     refine ⟨fun _ => ⟨R, Runs.nil R, hold, fun _ _ _ => rfl⟩, fun ⟨L, hL, nf⟩ => ?_⟩
     exact absurd (ce_holdsS_fits (hold L hL)) nf
 
-/-- **`[0 axe]` is in `NextGCS`** (`axe ≥ 2`), at every `P`. -/
-theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 2 ≤ a) :
+/-- **`[0 axe]` is in `NextGCS`** (`axe ≥ 1`: at `1` the goal itself), at
+every `P`. -/
+theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a) := by
   intro P sup region g0 g1 L th nex H h
-  rw [runLC_n0_next_from env sup ha] at h
-  obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨L', hf, rfl, rfl⟩ : ∃ L', MoveL a L L' ∧ nex = ⟨L', th⟩ ∧ g0 = g1 := by
+    by_cases h1 : a = 1
+    · subst h1
+      rw [runLC_n0_nextG] at h
+      simp only [show (1 : Nat) ≠ 0 by omega, if_false, if_true, simpleNextL, bind_apply, pure_apply,
+        Option.bind_some, Option.some.injEq, Prod.mk.injEq] at h
+      exact ⟨L, Or.inr ⟨rfl, rfl⟩, h.1.symm, h.2⟩
+    · rw [runLC_n0_next_from env sup (by omega)] at h
+      obtain ⟨L', hf, e⟩ := Option.map_eq_some_iff.mp h
+      simp only [Prod.mk.injEq] at e
+      exact ⟨L', Or.inl hf, e.1.symm, e.2⟩
   have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
   refine ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
     ca_resG_fromL hf H.lu H.cl H.ecl H.sa, fun o ho => ⟨[], fun B fin hb => by simpa using hb, fun cf _ => ?_⟩⟩
-  have E := fromL_ent a _ _ hf
-  obtain ⟨ps, h1, h2, h3⟩ := E.pairsAt o
+  obtain ⟨ps, h1, h2, h3⟩ := hf.ent.2.1 o
   have F := cf_frontSG_n0 (Map := Map) (lo := g0.re) id h3 (fun p hp r hr => by
     have hm : p.1 ∈ atL (entries L) o := h1 ▸ List.mem_map_of_mem hp
     obtain ⟨e, he, _, e2⟩ := mem_suresAt hm
