@@ -17,7 +17,7 @@ import lemmas.Ska.PassDepth
 import lemmas.Ska.PassClosure
 import lemmas.Ska.PassClosureA
 import lemmas.Ska.PassWidth
-import lemmas.Ska.RunNest
+import lemmas.Ska.FolHalts
 
 /-! The axioms of the theorems of track F (`Ska/PassMeasure.lean`,
 `Ska/PassMeasureK.lean`, `Ska/PassMeasureT.lean`, `Ska/PassMeasureS.lean`, `Ska/PassMeasureA.lean`,
@@ -256,3 +256,7 @@ out. -/
 #print axioms Ana.runHalts_nest
 #print axioms Ana.passLoop_returns_top
 #print axioms Ana.skaCallgraph_returns
+#print axioms Ana.folLocal_holds
+#print axioms Ana.folLoop_safe
+#print axioms Ana.folTot_all
+#print axioms Ana.allRG

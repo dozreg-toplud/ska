@@ -1226,7 +1226,9 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/PassClosureF.lean` | `fol-loop` keeps good regions (track F, Gaps 16): `ResGG` (what `resolve` must answer at a call with a good formula and a good non-void subject), `GoGG`, `callStep_G`, `folStep_G` (the case split of `folStep_saf`, `Inv` carried as in `bridge_stepQ`), **`folLoop_G`**: a `FormG` formula on a subject with good regions gives a product with good regions at every fuel; `run_folG`. |
 | `Ska/PassClosureA.lean` | The arm invariant and `hok` (track F, Gaps 16): `MemoG`, `gitMi_G`, `KeyG`, **`ClInv`** (products of `g` and `done` good; keys of `order`, the stack and `g` good and not `%void`), kept by every arm at every fuel from a memo of good products (**`allCl`**, the `allS` skeleton: `resolveStep_C`, `runStep_C` through `run_folG`, `memberStep_C`, `passStep_C`, `cull_C`, `pop_C`, `analyzeStep_C`), `passGoOn_C`, `push_C`; **`hok_of_clInv`**: every stack member along the chains is `OkId`; **`gIn_okId`**: so is every identity in `g`; **`passLoop_returns_wc`**: `passLoop_returns_ws` with `hok` discharged. |
 | `Ska/PassWidth.lean` | The width is a depth bound (track F, Gaps 16): `BT.depthW`, `btsUpTo`, `mem_btsUpTo` (the trees of bounded depth over a finite list of leaves are a finite list), `btSock`, `btSock_capeBT` (a shaped sock is its tree), `sockDepth`, `okIdsUpTo`, **`mem_okIdsUpTo`** (the `OkId` identities of bounded depth are a finite list), `gIn_okId_reach` (along the passes from a loop's entry every identity in `g` is `OkId`), `DepthFin` (along every chain of passes the subject socks of the functions the loop finished have bounded depth), **`widthFin_of_depth`**, `depthFin_of_width` (the two hypotheses say the same; since 2026-11-30 the pass loop needs neither, `passLoop_returns_wc`, and `passLoop_returns_wd` is gone).  Tools: `tools/hoon/passmeasure-git.py` (the `done` answers of `+git:mi` per pass) and `tools/hoon/width-dark.hoon` (two `done` entries pass at one sock). |
-| `Ska/RunNest.lean` | The nesting of `+analyze` (track F, Gaps 16): **`QN env G S`** (a good stack grown on the base `S`, `ClInv`, `TInv`, `WInv`), `qn_keeps`; the facts `PushOK`, `GQ`, `ResPre`, `RunLocal`, `ResLocal`, **`FolLocal`** (named, not proved: `+run` and `fol-loop` with `resolve` as an oracle), `HitOK`, `RecOK`, `AnaEntry`; `runLocal_of`; **`anaEntry_holds`** (`ChainInv` at the entry of a nested pass loop); `tidyC_cell`, **`hugeMk_tidy`**, `huge_tidy`, `hitTest_tidy`, **`msgSock_tidy`**, `recLoop_tidy` (`+hit-test`, `+msg-sock`, `+recursive-call` do not crash on tidy socks), `recOK_of`, `gitLoop_tidy`, `hitOK_of`; **`resLocal_of`** (`resolve` returns when its nested `+analyze` does: `%he` by `heMeasure`, `%rec`, no crash); **`analyze_halts_of`** (an `+analyze` of `PushOK S` returns from the runs above `S`: hit, or push, run, `+pop` or `+cull` and `passLoop_returns_wc`); **`runHalts_nest`** (the induction on `goodUp_acc`, once: `RunHalts` at `QN S` for every `S`); **`passLoop_returns_top`**, `clInv_init`, **`skaCallgraph_returns`** (`+ska-callgraph` returns on a good root). |
+| `Ska/RunNest.lean` | The nesting of `+analyze` (track F, Gaps 16): **`QN env G RG S`** (a good stack grown on the base `S`, `ClInv`, `TInv`, `WInv`, registrations in `RG`), `qn_keeps` (from `FastKeep`); the facts `PushOK`, `GQ`, `ResPre`, `RunLocal`, `ResLocal`, **`FolLocal`** (`+run` and `fol-loop` with `resolve` as an oracle; proved in `FolHalts.lean`), `HitOK`, `RecOK`, `AnaEntry`; `runLocal_of`; **`anaEntry_holds`** (`ChainInv` at the entry of a nested pass loop); `tidyC_cell`, **`hugeMk_tidy`**, `huge_tidy`, `hitTest_tidy`, **`msgSock_tidy`**, `recLoop_tidy` (`+hit-test`, `+msg-sock`, `+recursive-call` do not crash on tidy socks), `recOK_of`, `gitLoop_tidy`, `hitOK_of`; **`resLocal_of`** (`resolve` returns when its nested `+analyze` does: `%he` by `heMeasure`, `%rec`, no crash); **`analyze_halts_of`** (an `+analyze` of `PushOK S` returns from the runs above `S`: hit, or push, run, `+pop` or `+cull` and `passLoop_returns_wc`); **`runHalts_nest`** (the induction on `goodUp_acc`, once: `RunHalts` at `QN S` for every `S`); `clInv_init`. |
+| `Ska/RegsKeep.lean` | The registrations (track F, Gaps 16): `KeepO` (every value of an option in a predicate), `FastKeep env RG` (every successful `+register-fast` keeps `RG`), `FolRG`, `ResRG`, `AnaRG`, `RunRG`, `PassRG`, `MemRG`; one step lemma per arm (`folStep_rg`, `callStep_rg`, `meanArm_rg`, `fastHint_rg`, `resolveStep_rg`, `analyzeStep_rg`, `runStep_rg`, `passStep_rg`, `memberStep_rg`; `cull_regs`, `popGo_regs`, `runEnd_regs`, `spotHint_st`); **`allRG`**: every arm keeps `RG` at every fuel. |
+| `Ska/FolHalts.lean` | **`FolLocal` proved** (track F, Gaps 16): `Ev` (defined from some fuel on, `ev_bind`, `ev_shift`); `AnnoOK` (well formed, tidy, normal, good regions), `CallOK` (`bare-call` only on `[0 1]`, `[1 x]`, `[2 [0 1] [1 x]]`), **`FastOK env RG`** (`FastKeep`, and `+register-fast` returns on tidy socks at registrations in `RG`), `ResOracle`, `FolSafe`; **`folLoop_safe`** (a returning `fol-loop` keeps `GQ` and `AnnoOK`: the bridge of `PassMeasureA` over `GQB` with `resOKN` from `allP2`, `allS`, `allPT`, `allPW`; `folLoop_G` for `ClInv`; `allRG`); `gitMi_less`, `cinv_less`, `AnsW.less`, **`resolve_less`** (the answer of `resolve` has a code requirement, not `%void`); `folLoop_slot`, **`twoSlot_n2`** (the `%mean` call ends in a `%2` with an answer); `FolTot`, `tot_safe`, `res_ev`, `callStep_ev`, `meanArm_tot`, **`folStep_ev`** (one level returns from its calls, every case of `folStep`), **`folTot_noInl`**, **`folTot_all`** (by `folW`, one level of inlining), **`folLocal_holds`**; the top theorems **`passLoop_returns_top`** and **`skaCallgraph_returns`** (moved from `RunNest.lean`, now with `FastOK` in place of `FolLocal`). |
 | `Ska/HeTurn.lean` | The `%he` lemma: `msgSock_he_lt` (if `heSock a b` and `a ≠ b`, then `msgSock a b` has a smaller `heMeasure`, the size of the cape plus its number of leaves `&`, than `a`) and so `msgSock_ne_of_he` (`msgSock a b ≠ some a`), from `knit_eq_cell`, `heSock_size` (`+he-sock` never grows the cape), `msgSock_cases` (the result is `|+~` or the knit of the results on the halves of two cells over cells), `msgSock_le` (the result's cape is no larger than either sock's, with no more leaves `&` than the first's) and `msgSock_left_size` (if the result is `a`, the cape of `b` is no smaller).  For example `a = [[& |] [5 ~]]` and `b = &+[5 6]` give `|+~`, measure `4` to `1`. |
 | `Ska/HeBound.lean` | The `resolve` loop makes boundedly many `%he` turns: `recLoop_he` (a `%he` answer of `+recursive-call` comes from a frame of the same formula whose subject sock `+he-sock` embeds), `recursiveCall_he_lt` (for an identity off the stack the new subject sock has a smaller `heMeasure`), `HeTurn` (a `%he` turn of the loop begun with `orig`: the memo lookup at `orig.2` and the current sock missed), `resolve_heTurn` (a turn is one unit of fuel in the same state), `heTurn_lt` (with `env.he = heSock` and `SInv`, a turn cuts `heMeasure`), and `resolve_he_bound`, `resolve_he_bound'`: from `i` the loop reaches, after `k ≤ heMeasure i.1 ≤ 2 * sockSize i.1` turns `%he`, an identity whose turn is not `%he`, and the loop at `i` with fuel `n + k` is the loop there with fuel `n`. |
 | `Ska/FolWeight.lean` | `fol-loop` within one run, with the direct calls fixed (`folLoopR env res`).  `folW`: a weight that counts `%8`, `%9`, `%11` above the `%7` and `%2` forms they become.  `NoInl`: the calls that never inline (an inlineable formula, or `[2 [0 1] x]` with `x` inlineable and `bare-call`, `memo-key` or `defer` set); `callStep_noInl` (with a flag set the inline branch is not taken), `folStep_congr` (on such a call, one level depends only on calls of smaller weight that never inline: an inlineable formula has no `%2`, no `%9`, and its `%11` forms set a flag), `folLoopR_stable`, `folLoopR_at_weight`: on such a formula the result is the same at every fuel from `folW fol` on, crashes included, whatever `res` is.  An inlined formula is inlineable, so inlining goes one level deep.  The fuel of a formula that inlines is not bounded by its weight: `[9 2 [0 1]]` (weight `8`) against `&+[g 0]` analyses the battery `g` inline. |
@@ -4698,7 +4700,7 @@ import only its theorems.  So:
 
     | loop | ends | where |
     |---|---|---|
-    | `fol-loop` within one run | proved for formulas that do not inline (one level of inlining, not bounded by the weight) | `FolWeight.lean` (`folLoopR_at_weight`) |
+    | `fol-loop` within one run | proved with `resolve` as an oracle, one level of inlining, from `FastOK` (`+register-fast`) | `FolHalts.lean` (`folLocal_holds`), `FolWeight.lean` |
     | `%he` turns of `resolve` | proved: each turn cuts `heMeasure` | `HeTurn.lean`, `HeBound.lean` |
     | the stack (finitely many identities) | argued (Kruskal over `+he-sock`), not proved | `AnaEnds.lean` header |
     | one entry | proved; `RunW` of every stack member proved | `entry_finite`, `Ana.run_entry_step`, `run_winv` |
@@ -5234,32 +5236,34 @@ import only its theorems.  So:
     splits into `resolve` (`resLocal_of`, proved: `%he` turns cut
     `heMeasure`, `%rec` finds its frame, `+git:mi` and `+recursive-call` do
     not crash on tidy socks, `MemoTP` now records the entries' subject
-    socks) and **`FolLocal`** (named, not proved): `+run` and `fol-loop` with
-    `resolve` as an oracle.  Its parts: termination by `folW` with one level
-    of inlining (`FolWeight.lean`), the invariants `GQ` carried across the
-    sub-calls of `fol-loop`, and three crash points: a `%void` `less-code` of
-    a callee (expected impossible, not proved: graph entries have a code
-    requirement with a noun, `CInv.dat`), `%mean` (expected impossible, not
-    proved: the analysis of `[2 [0 1] [0 2]]` with `defer` set and
-    `bare-call` clear is a direct call; `bare-call` is set only on `[0 1]`
-    and `[1 x]`), and
-    `registerFast`, which **does crash on the real compiler**: a `%fast` hint
-    whose clue is known with the parent formula `[0 0]` or `[0 1]`
-    (`+fast-parent` gives ``` ``p ``` for `[%0 p=@]` with any `p`, and the
-    child branch of `+register-fast` takes `(cap axis)`, which crashes on `0`
-    and `1`): `tools/hoon/fastcap.hoon`, the poke
-    `[%full 0 [11 [%fast 1 %foo [0 1] 0] 1 42]]` crashes, with `[0 3]` and
-    `[0 2]` it returns.  So `FolLocal`, hence `RunHalts` at every state and
-    `CgHalts`, are false as stated; a true form restricts the code analysed
-    to have no such hint (the Hoon is not changed here).  **`passLoop_returns_top`**: the
-    pass loop of one component returns from `KruskalBT`, `FolLocal`, the memo
-    invariants (`MemoWF`, `MemoTP`, `MemoNorm`, `MemoNI`, `MemoG (NGood As
-    B)`), `env.he = heSock`, and at its entry `ChainInv`, a good stack and
-    `ClInv`.  **`skaCallgraph_returns`**: `+ska-callgraph` returns on a root
-    with `KeyG (NGood As B)`, well formed, normal and tidy, from the same
-    hypotheses: the `CgHalts` of one root.  Left for `CgHalts` itself:
-    `FolLocal`, and the memo invariants and `As`, `B` from `InvB` (which
-    does not carry them).
+    socks) and **`FolLocal`**: `+run` and `fol-loop` with `resolve` as an
+    oracle, **proved** (2026-11-30, `Ska/FolHalts.lean`, `folLocal_holds`)
+    after the guard `?.  &((gth axis 1) =(3 (cap axis)))` of
+    `+register-fast` (f7b2096a; before it a `%fast` clue with parent `[0 0]`
+    or `[0 1]` crashed the compiler, `tools/hoon/fastcap.hoon`).  Termination
+    by `folW` with one level of inlining (`folStep_ev`, `folTot_noInl`,
+    `folTot_all`); `GQ` carried across the sub-calls by `folLoop_safe` (the
+    bridges of `PassMeasureA` and `PassClosureF` and `allRG`); no crash: the
+    answer of `resolve` has a code requirement (`resolve_less`, from
+    `CInv.dat` and memo hits at a subject that is not `%void`), the `%mean`
+    call ends in a `%2` with an answer (`twoSlot_n2`; `bare-call` is set only
+    on `[0 1]`, `[1 x]`, `[2 [0 1] [1 x]]`, `CallOK`), `+pull:so` and
+    `+darn:so` are never asked axis `0`.  What is asked of `+register-fast`
+    is one named fact, **`FastOK env RG`**: it returns on a tidy hint product
+    and a tidy formula product at registrations in a predicate `RG`, and
+    every successful run keeps `RG` (`RG` is carried in `QN`; every arm keeps
+    it, `allRG`).  Not proved: it is a fact about the pill's run of one arm
+    (the registrations of a poke are its own data, so `RG` must exclude bad
+    ones: `+huge:so` on an untidy registered sock crashes).
+    **`passLoop_returns_top`** (`FolHalts.lean`): the pass loop of one
+    component returns from `KruskalBT`, `FastOK`, the memo invariants
+    (`MemoWF`, `MemoTP`, `MemoNorm`, `MemoNI`, `MemoG (NGood As B)`),
+    `env.he = heSock`, and at its entry `ChainInv`, a good stack, `ClInv`
+    and registrations in `RG`.  **`skaCallgraph_returns`**: `+ska-callgraph`
+    returns on a root with `KeyG (NGood As B)`, well formed, normal and tidy,
+    and initial registrations in `RG`, from the same hypotheses: the
+    `CgHalts` of one root.  Left for `CgHalts` itself: `FastOK`, and the memo
+    invariants and `As`, `B` from `InvB` (which does not carry them).
 17. **The pill link of the `+leap` family** (track I, 2026-11-27,
     `Compiler/CompLeap*.lean`, cut by `tools/gen/leap.py`).  Linked, each on
     every input or on a stated invariant, compared with the Hoon part by part
