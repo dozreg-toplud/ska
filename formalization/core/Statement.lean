@@ -11,25 +11,16 @@ namespace Ska
 
 open Nock
 
-/-! ## Hoon's calling conventions, in Nock -/
+abbrev Slot : Noun -> Noun -> Noun -> Prop := Fas
+abbrev Edit : Noun -> Noun -> Noun -> Noun -> Prop := Hax
 
-/-- The arm at `axis` of the battery of `core`: `*[core 9 axis 0 1]`. -/
 def Pull (core : Noun) (axis : Nat) (arm : Noun) : Prop :=
   Nock core (T3 9 (A axis) (T2 0 (A 1))) arm
 
-/-- The gate called on a sample: `*[gate(+6 sam) 9 2 0 1]`. -/
 def Slam (gate sam out : Noun) : Prop :=
   ∃ battery bunt context,
     gate = C battery (C bunt context) ∧
-    Nock (C battery (C sam context)) (T3 9 (A 2) (T2 0 (A 1))) out
-
-/-! ## Constants of the pill
-
-The tags are cords: their letters as bytes, the first letter lowest.
-
-Each axis is read off the formula that Hoon compiles a name to against the
-library, given beside it.  They change when arms are added or renamed.
--/
+    Pull (C battery (C sam context)) 2 out
 
 def steel : Nat := 0x6c65657473   -- %steel
 def full : Nat := 0x6c6c7566      -- %full
@@ -37,19 +28,19 @@ def jets : Nat := 0x7374656a      -- %jets
 
 def axPoke : Nat := 23            -- poke        [9 23 0 1]
 def axInner : Nat := 7            -- ..^poke     [0 7]
-def axEval : Nat := 3             -- the core of the +eval- arms
+def axEval : Nat := 3             -- ..eval-top
 def axTop : Nat := 22             -- eval-top    [9 22 0 3]
 def axMook : Nat := 191           -- eval-mook   [9 191 0 3]
-def axHoon : Nat := 2097151       -- the core of hoon.hoon with +mock
+def axHoon : Nat := 2097151       -- %qua, ..mock
 def axMock : Nat := 1406          -- mock        [9 1.406 0 2.097.151]
 
-/-! ## The core and its arms -/
+def folLife : Noun := (T3 2 (T2 0 (A 3)) (T2 0 (A 2)))  -- [2 [0 3] [0 2]]
+
+/-! ## Pill, arms of the core -/
 
 /-- `core` is what the pill builds. -/
 def FromPill (core : Noun) : Prop :=
-  ∃ nok trap,
-    cue pill = some (T4 steel nok trap (A 0)) ∧
-    Nock (C trap (A 0)) nok core
+  ∃ log, cue pill = some (T2 steel log) ∧ Nock log folLife core
 
 /-- `(poke ovo)` on `core` returns `[prod core']`. -/
 def Poke (core ovo prod core' : Noun) : Prop :=
@@ -59,18 +50,18 @@ def Poke (core ovo prod core' : Noun) : Prop :=
 `core'`: the arm returns the inner core, which goes back in at `axInner`. -/
 def Top (core s f gul ton core' : Noun) : Prop :=
   ∃ eval gate inner,
-    Fas (A axEval) core eval ∧
+    Slot (A axEval) core eval ∧
     Pull eval axTop gate ∧
     Slam gate (C (C s f) gul) (C ton inner) ∧
-    Hax (A axInner) inner core core'
+    Edit (A axInner) inner core core'
 
 /-- `(eval-mook ton)` in `core` returns the toon `toon` and leaves `core'`. -/
 def Mook (core ton toon core' : Noun) : Prop :=
   ∃ eval gate inner,
-    Fas (A axEval) core eval ∧
+    Slot (A axEval) core eval ∧
     Pull eval axMook gate ∧
     Slam gate ton (C toon inner) ∧
-    Hax (A axInner) inner core core'
+    Edit (A axInner) inner core core'
 
 /-- The interpreter, rendered: `+eval-top`, then `+eval-mook` of its tone. -/
 def Run (core s f gul toon core'' : Noun) : Prop :=
@@ -79,7 +70,7 @@ def Run (core s f gul toon core'' : Noun) : Prop :=
 /-- `(mock [s f] gul)` returns `toon`, by the hoon.hoon inside `core`. -/
 def Mock (core s f gul toon : Noun) : Prop :=
   ∃ hoon gate,
-    Fas (A axHoon) core hoon ∧
+    Slot (A axHoon) core hoon ∧
     Pull hoon axMock gate ∧
     Slam gate (C (C s f) gul) toon
 
@@ -99,7 +90,7 @@ XX Maybe admit %jets pokes under condition that the given subject needs are
 sound? But what would "sound" mean?..
 -/
 inductive Reach (core₀ : Noun) : Noun → Prop where
-  | pill : Reach core₀ core₀
+  | id : Reach core₀ core₀
   | poke {core ovo prod core'} :
       Reach core₀ core → Poke core ovo prod core' → ¬ Hot ovo →
       Reach core₀ core'
@@ -112,13 +103,13 @@ inductive Reach (core₀ : Noun) : Noun → Prop where
 
 /-! ## The statements -/
 
-/-- The pill holds a core. -/
+/-- The pill holds the core. -/
 def Loads : Prop :=
-  ∃ core, FromPill core
+  ∃ core, FromPill core ∧ ∀ core', FromPill core' -> core' = core
 
 /-- SKA interpreter computes a result without a crash iff Nock does the same.
 From Nock to SKA interpreter: any scry gate, as Nock didn't scry
-From SKA interpreter to Nock: only if scry gate is ~
+From SKA interpreter to Nock: only if scry gate is `~`, as Nock can't scry
 -/
 def NockEquivalence : Prop :=
   ∀ core₀ core s f p gul,
