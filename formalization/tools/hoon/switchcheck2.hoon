@@ -273,7 +273,7 @@
   |=  [ids=(list @) ned=@ud nex=@]
   |-  ^-  [(list @) @]
   ?:  (gte (lent ids) ned)  [ids nex]
-  $(ids [nex ids], nex +(nex))
+  $(ids [nex ids], nex (add 2 nex))
 =/  m-switch
   |=  bl0=(map @uwoo blob)
   ^-  (map @ *)
@@ -283,7 +283,9 @@
   =/  out=(map @ *)  bl
   =|  done=(list @)
   =/  ks=(list @)  ~(tap in ~(key by bl))
-  =/  nex=@  (roll ks |=([o=@ m=@] ?:((gte o m) +(o) m)))
+  =/  nex=@
+    =/  m=@  (roll ks |=([o=@ m=@] ?:((gte o m) +(o) m)))
+    (add m (end 0 m))
   |-  ^-  (map @ *)
   ?~  topo  out
   ?^  (find ~[i.topo] done)  $(topo t.topo)

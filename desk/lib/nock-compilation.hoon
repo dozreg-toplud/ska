@@ -2975,7 +2975,10 @@
 ::
 +$  line-short
   $:  re-gen=@uvre
-      bo-gen=_`@uwoo`1               ::  0 is reserved for the entry point
+      ::  block labels are even: 0 is the entry point, +oo counts by two,
+      ::  and the odd label after a fresh one is its cold twin (+emit-cold)
+      ::
+      bo-gen=_`@uwoo`2
       id-gen=@uxid                   ::  branch region identifiers
       mode=?(%drop %run)
       blocks=(map @uwoo blob)
@@ -4380,7 +4383,7 @@
     --
   ::
   ++  re  `[@uvre _gen]`[re-gen.gen gen(re-gen +(re-gen.gen))]
-  ++  oo  `[@uwoo _gen]`[bo-gen.gen gen(bo-gen +(bo-gen.gen))]
+  ++  oo  `[@uwoo _gen]`[bo-gen.gen gen(bo-gen (add 2 bo-gen.gen))]
   ++  id  `[@uxid _gen]`[id-gen.gen gen(id-gen +(id-gen.gen))]
   ::  Nothing is emitted in %drop mode, see $line-short
   ::
@@ -5475,15 +5478,16 @@
     ::
     =.  gen  (emir head.s ~ ops fin.hed)
     (emir last.s ~ ~ %hop ~ first)
-  ::  +emit-cold: +emit for a block that runs when a try has failed: the
-  ::  runtime lays the blocks with this bit in their label last, out of the
-  ::  way of the code that falls through
+  ::  +emit-cold: +emit for a block that runs when a try has failed: its
+  ::  label is odd, the one after a fresh label, which nothing else gets.
+  ::  The runtime lays the blocks with odd labels last, out of the way of
+  ::  the code that falls through
   ::
   ++  emit-cold
     |=  =blob
     ^-  [@uwoo _gen]
     =^  o  gen  oo
-    =/  c=@uwoo  (con (bex 30) o)
+    =/  c=@uwoo  +(o)
     [c (emir c blob)]
   ::  +soft-free: no block from .o on, before .las, reads a register in
   ::  .def: the block of a bond and what a fork spliced into it
@@ -9369,11 +9373,14 @@
   ::
   =/  out=(map @uwoo blob-out)  blocks
   =|  done=(set @uwoo)
-  ::  the first label that no block has
+  ::  the first even label above every block's: odd labels are cold
+  ::  (+emit-cold), and the nodes of a tree are not
   ::
   =/  nex=@uwoo
-    %+  roll  ~(tap in ~(key by blocks))
-    |=([o=@uwoo m=@uwoo] ?:((gte o m) `@uwoo`+(o) m))
+    =/  m=@uwoo
+      %+  roll  ~(tap in ~(key by blocks))
+      |=([o=@uwoo m=@uwoo] ?:((gte o m) `@uwoo`+(o) m))
+    (add m (end 0 m))
   |-  ^-  (map @uwoo blob-out)
   ?~  topo  out
   ?:  (~(has in done) i.topo)  $(topo t.topo)
@@ -9419,7 +9426,7 @@
     =/  ids=(list @uwoo)  (scag ned old)
     |-  ^-  [(list @uwoo) @uwoo]
     ?:  (gte (lent ids) ned)  [ids nex]
-    $(ids [nex ids], nex `@uwoo`+(nex))
+    $(ids [nex ids], nex `@uwoo`(add 2 nex))
   =/  node  (tree cas d mis ids out)
   =.  out  out.node
   =/  b=blob  (~(got by blocks) i.topo)
