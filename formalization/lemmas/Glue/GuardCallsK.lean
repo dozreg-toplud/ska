@@ -151,10 +151,10 @@ theorem kpa_simpleNextLG {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {goal : CGoal
 
 /-- **The call blocks of the direct call keep `InvA`**, with `+kerf` under
 `KerfG`; the register `sub-pes` is below `re`. -/
-theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (subNed : Need)
-    {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) :
+theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bl : Bell) (key : Option Noun)
+    (subNed : Need) {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) :
     KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
-      (monoBlocks bl Option.none subNed goal : CM Map (Nat × Nat)) := by
+      (monoBlocks bl key subNed goal : CM Map (Nat × Nat)) := by
   have hdone : KPA K0 b0 r0 (fun K bo r (x : Nat × Nat) => FL K bo x.2 ∧ x.1 < r)
       (do
         let subPes ← re
@@ -176,8 +176,8 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
         let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
         let proOpt ← re
         let proPes ← re
-        let opt ← emit ⟨[], [Pole.cal bl (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-        let pes ← emit ⟨[], [Pole.csl bl subPes proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+        let opt ← emit ⟨[], [callOp bl key Option.none (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+        let pes ← emit ⟨[], [callOp bl key (some subPes) (flattenNeed subNed) proPes], Termin.hop ⟨[some proPes], merge⟩⟩
         let o ← monoTryCall subNed opt subPes pes
         pure (subPes, o) : CM Map (Nat × Nat)) := by
     intro g hg hd
@@ -191,18 +191,20 @@ theorem kpa_monoBlocksG (hk : KerfG S Map) {K0 : Nat → Nat → Prop} {b0 r0 : 
     · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hop.1.up X3).up X4
     refine KPA.bind' KPA.re' fun po K6 b6 r6 X6 _ => ?_
     refine KPA.bind' KPA.re' fun pp K7 b7 r7 X7 _ => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun opt K8 b8 r8 X8 hopt => ?_
+    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ (splitReg_callOp _ _ _ _ _) (by simp [getJmps, JOK])) ?_)
+      fun opt K8 b8 r8 X8 hopt => ?_
     · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact (hmerge.up X6).up X7
-    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ rfl (by simp [getJmps, JOK])) ?_) fun pes K9 b9 r9 X9 hpes => ?_
+    refine KPA.bind' (KPA.emit' (blockOK_one _ _ _ (splitReg_callOp _ _ _ _ _) (by simp [getJmps, JOK])) ?_)
+      fun pes K9 b9 r9 X9 hpes => ?_
     · intro j hj; simp only [getJmps, List.mem_singleton] at hj; subst hj; exact ((hmerge.up X6).up X7).up X8
     have hspl : sp < r9 := lt_up (lt_up (lt_up (lt_up (lt_up hsp.2 X5) X6) X7) X8) X9
     refine KPA.bind' (KPA.mtc hspl (hopt.up X9) hpes) fun o K10 b10 r10 X10 ho => ?_
     exact KPA.pure' fun K b r X => ⟨ho.up X, lt_up (lt_up hspl X10) X⟩
-  unfold monoBlocks callOp
-  cases goal with
-  | done => exact hdone
-  | next laz th => exact hrest _ hg hd
-  | pick z o => exact hrest _ hg hd
+  unfold monoBlocks
+  rcases key with _ | k <;> cases goal
+  rotate_left
+  · exact hdone
+  all_goals exact hrest _ hg hd
 
 /-! ## The direct call -/
 
@@ -232,15 +234,26 @@ theorem kpa_callDMG (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Lis
     (hp : RunG rp) (hq : RunG rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GD r0 goal) (region : List Nat) :
     KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+  have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
+      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+    intro key' bNed
+    unfold callPathDM
+    refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
+    refine KPA.bind' (kpa_monoBlocksG hk bl key' subNed (hg.up X1) (hd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
+    rcases x with ⟨sp, cb⟩
+    exact kpa_callTailG env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _) (lzS_reg hx.2)
   have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
+      | some k, _, need =>
+        match memoNeed (some k) need with
+        | some bNed => callPathDM env rp rq p q bl (some k) bNed goal region
+        | Option.none => fun _ => Option.none
       | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
     split
-    · unfold callPathDM
-      refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
-      refine KPA.bind' (kpa_monoBlocksG hk bl subNed (hg.up X1) (hd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
-      rcases x with ⟨sp, cb⟩
-      exact kpa_callTailG env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _) (lzS_reg hx.2)
+    · exact hpath _ _
+    · split
+      · exact hpath _ _
+      · exact KPA.fail
     · exact KPA.fail
   unfold callDM
   cases goal with

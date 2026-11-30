@@ -425,7 +425,7 @@ theorem kxf_frame_callB (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
       (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
     exact frX_of dC lC
-  · obtain ⟨bNed, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+  · obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
     exact kxf_frame_calPath env hp hq b key bNed goal region h
 
 /-! ## The induction -/
@@ -510,7 +510,7 @@ theorem kxf_htl_callB (L : LabSteps S Map) (env : CallEnv) (sup : Option Nomm) {
     simp only [callL, hd, if_true] at h
     exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
       region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
-  · obtain ⟨bNed, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+  · obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
     exact (kxf_htl_calPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
 
 theorem kxf_labRun (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),

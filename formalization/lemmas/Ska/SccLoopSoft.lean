@@ -198,7 +198,8 @@ def sixNextLCS [HoonMapKeys Map] (cod : Bell → Option Bool) (snd : Nomm → Ne
       else sixNextSimpleCS cod rp rq rr p laz th region
 
 /-- **The case `%2` with soft calls** (`callL` of `Ska/CompCall.lean` plus the direct call with
-`sof`): `+soft-new` at the block of the call, then `+soft-bond` when the block is soft. -/
+`sof`): `+soft-new` at the block of the call, then `+soft-bond` when the block is soft.  A
+memo-keyed call has no `sof` (`callBlockL`, no `+soft-new`). -/
 def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     CMS Map (NextL S) :=
@@ -248,6 +249,19 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
             let nexFol ← liftS (pastL env.cod nexFol p region)
             let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
             liftS (copyL nexSub nexFol.laz)
+          | some k, _, need =>
+            match memoNeed (some k) need with
+            | some bNed => do
+              let subNed ← liftS (needOrdAllocRegs bNed)
+              let callBlock ← liftS (callBlockL b (some k) (flattenNeed subNed) goal)
+              let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
+              let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
+              let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+                else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
+              let nexFol ← liftS (pastL env.cod nexFol p region)
+              let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+              liftS (copyL nexSub nexFol.laz)
+            | Option.none => fun _ => Option.none
           | _, _, _ => fun _ => Option.none
 
 /-- **`+run` at `mono` `|` with soft calls**: `runLC` with `callLS`, `kernS`, `lazyShutS` and

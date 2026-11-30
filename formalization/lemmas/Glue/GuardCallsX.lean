@@ -209,16 +209,27 @@ theorem kpa_callDMGX (hk : KerfG S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     (hp : RunGX rp) (hq : RunGX rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop}
     {b0 r0 : Nat} {goal : CGoalL S} (hg : GFL K0 b0 goal) (hd : GU r0 goal) (region : List Nat) :
     KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+  have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
+      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+    intro key' bNed
+    unfold callPathDM
+    refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
+    refine KPA.bind' (kpa_monoBlocksG hk bl key' subNed (hg.up X1) (hd.gd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
+    rcases x with ⟨sp, cb⟩
+    exact kpa_callTailGX env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _)
+      ⟨gxl_reg hx.2, Raw.labUniq_ofSure _⟩
   have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
+      | some k, _, need =>
+        match memoNeed (some k) need with
+        | some bNed => callPathDM env rp rq p q bl (some k) bNed goal region
+        | Option.none => fun _ => Option.none
       | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
     split
-    · unfold callPathDM
-      refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
-      refine KPA.bind' (kpa_monoBlocksG hk bl subNed (hg.up X1) (hd.gd.up X1.2.1)) fun x K2 bb2 r2 X2 hx => ?_
-      rcases x with ⟨sp, cb⟩
-      exact kpa_callTailGX env.cod hp hq p q region _ (jmp0 cb) hx.1 (jok_jmp0 _) (lzL_ofSure _ _)
-        ⟨gxl_reg hx.2, Raw.labUniq_ofSure _⟩
+    · exact hpath _ _
+    · split
+      · exact hpath _ _
+      · exact KPA.fail
     · exact KPA.fail
   unfold callDM
   cases goal with

@@ -244,11 +244,11 @@ def callPathL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S
 
 /-- **The case `%2` of `run`** for `mono` `|`, with the runs of the subject
 `p` and of the formula `q` as parameters (`rp`, `rq`): the indirect call,
-the dropped call, and the direct call with no memo key, no ring and `sof`
-false (`callPathL` at key `~`: a tail call under `%done`, else a `%cal` into the
-block of `+kerf`).  `none` on the other direct calls.  NOT YET: the memo-keyed
-call, which is `callPathL` at its key with `b-ned` by `memoNeed` and no `sof`
-(`callLR`); `callPathL`, `callBlockL` and `callOp` already take the key. -/
+the dropped call, the direct call with no memo key, no ring and `sof`
+false (a tail call under `%done`, else a `%cal` into the block of `+kerf`),
+and the memo-keyed direct call (`b-ned` by `memoNeed`, no `sof`, never a tail
+call, any ring: `call-op` reads the key first).  `none` on the other direct
+calls (a ring with no key, `sof`, no need). -/
 def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
@@ -279,6 +279,10 @@ def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (
           | Option.none, Option.none, some bNed =>
             if env.sof (made p sup) p q b bNed then fun _ => Option.none else
             callPathL env rp rq p q b Option.none bNed goal region
+          | some k, _, need =>
+            match memoNeed (some k) need with
+            | some bNed => callPathL env rp rq p q b (some k) bNed goal region
+            | Option.none => fun _ => Option.none
           | _, _, _ => fun _ => Option.none
 
 /-- **A direct call that is not dropped runs `callPathL`**, at its key and some need: the one
@@ -288,7 +292,7 @@ theorem callL_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (
     {g0 : Gen Map} {r : NextL S × Gen Map}
     (hnd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false)
     (h : callL env rp rq p q (some (b, key)) sup goal region g0 = some r) :
-    ∃ bNed, callPathL env rp rq p q b key bNed goal region g0 = some r := by
+    ∃ bNed, memoNeed key (env.need b) = some bNed ∧ callPathL env rp rq p q b key bNed goal region g0 = some r := by
   cases goal <;> simp only [callL] at h
   all_goals (try simp only [hnd _ _ rfl, Bool.false_eq_true, if_false] at h)
   all_goals
@@ -298,10 +302,12 @@ theorem callL_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (
         · simp only [hr, hn] at h; cases h
         · rename_i bNed
           cases hs : env.sof (made p sup) p q b bNed
-          · simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h; exact ⟨_, h⟩
+          · simp only [hr, hn, hs, Bool.false_eq_true, if_false] at h; exact ⟨_, rfl, h⟩
           · simp only [hr, hn, hs, if_true] at h; cases h
       · simp only [hr] at h; cases h
-    · simp only at h <;> cases h
+    · cases hm : memoNeed (some k) (env.need b)
+      · simp only [hm] at h; cases h
+      · simp only [hm] at h; exact ⟨_, rfl, h⟩
 
 /-! ## Checks against the raw blocks
 

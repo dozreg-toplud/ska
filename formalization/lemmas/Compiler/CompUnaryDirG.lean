@@ -431,7 +431,7 @@ theorem ringFreeN_of_dirBells {env : CallEnv} : ∀ n : Nomm, DirOk n = true →
     simp only [dirBells, List.mem_cons, List.mem_append] at h
     refine ⟨fun b k' e => ?_, ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inr (Or.inl m)),
       ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr (Or.inr m))⟩
-    cases e; exact ⟨h _ (Or.inl rfl), rfl⟩
+    cases e; exact h _ (Or.inl rfl)
   | Nomm.n2 _ _ (some (_, some _)), hd, _ => by simp [DirOk] at hd
   | Nomm.n3 p, hd, h => ringFreeN_of_dirBells p hd h
   | Nomm.n4 p, hd, h => ringFreeN_of_dirBells p hd h

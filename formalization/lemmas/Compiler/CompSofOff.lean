@@ -102,7 +102,14 @@ theorem callLS_simB (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map
                 · rw [if_neg (by simp [noSoft])]; exact simS_pure _
                 · exact hrest c sn
           · exact simS_none
-        · exact simS_none
+        · simp only []
+          rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+          · simp only [hm]; exact simS_none
+          · simp only [hm]
+            refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
+            refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
+            · rw [if_neg (by simp [noSoft])]; exact simS_pure _
+            · exact hrest c sn
     | done =>
       simp only []
       rcases key with _ | k
@@ -117,7 +124,14 @@ theorem callLS_simB (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map
               · rw [if_neg (by simp [noSoft])]; exact simS_pure _
               · exact hrest c sn
         · exact simS_none
-      · exact simS_none
+      · simp only []
+        rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+        · simp only [hm]; exact simS_none
+        · simp only [hm]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
+          refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
+          · rw [if_neg (by simp [noSoft])]; exact simS_pure _
+          · exact hrest c sn
     | pick z o =>
       simp only []
       rcases key with _ | k
@@ -133,7 +147,14 @@ theorem callLS_simB (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map
               · rw [if_neg (by simp [noSoft])]; exact simS_pure _
               · exact hrest c sn
         · exact simS_none
-      · exact simS_none
+      · simp only []
+        rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+        · simp only [hm]; exact simS_none
+        · simp only [hm]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
+          refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
+          · rw [if_neg (by simp [noSoft])]; exact simS_pure _
+          · exact hrest c sn
 
 theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     : ∀ (nm : Nomm) (sup : Option Nomm), SofOff env sup nm → ∀ (goal : CGoalL S) (region : List Nat),

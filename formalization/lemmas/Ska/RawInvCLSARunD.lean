@@ -278,11 +278,17 @@ theorem ksd_callDM (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → L
       dsimp only
       split
       · exact ksd_monoPath St env p q b _ _ hp hq _ region
+      · split
+        · exact ksd_monoPath St env p q b _ _ hp hq _ region
+        · exact HC.fail
       · exact HC.fail
   next hne =>
     dsimp only
     split
     · exact ksd_monoPath St env p q b _ _ hp hq _ region
+    · split
+      · exact ksd_monoPath St env p q b _ _ hp hq _ region
+      · exact HC.fail
     · exact HC.fail
 
 /-! ## The induction -/

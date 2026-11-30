@@ -100,7 +100,7 @@ theorem kxs_callL (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
       HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal)
         (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))
         (fun nex g => Fresh g nex.th ∧ LG nex.goal g) (fun nex => sarR nex.laz) := fun goal hnd =>
-    HC.ofRuns (fun g x g' h => callL_direct hnd h) fun bNed => kxs_calPath St env p q b key bNed hp hq goal region
+    HC.ofRuns (fun g x g' h => (callL_direct hnd h).imp fun _ h => h.2) fun bNed => kxs_calPath St env p q b key bNed hp hq goal region
   by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
   · obtain ⟨laz, th, rfl, hd⟩ := hd
     unfold callL

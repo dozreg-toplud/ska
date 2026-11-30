@@ -81,12 +81,12 @@ theorem kum_lg_up {goal : CGoalL S} {g g' : Comp.Gen Map} (h : LG goal g) (k : g
 
 /-- **The call blocks**: the goal's tree is consumed by `+kerf`, the result
 is the fresh register `sub-pes`. -/
-theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (subNed : Need) (goal : CGoalL S) :
-    kurT (Map := Map) (LG goal) (sarG goal) (monoBlocks b Option.none subNed goal) (fun _ _ => True) (fun x => [x.1]) := by
-  unfold monoBlocks callOp
-  cases goal
-  case done =>
-    refine kur_bind (kumK (ku_re _)) fun subPes => ?_
+theorem kum_monoBlocks (St : KUSteps S Map) (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
+    kurT (Map := Map) (LG goal) (sarG goal) (monoBlocks b key subNed goal) (fun _ _ => True) (fun x => [x.1]) := by
+  unfold monoBlocks
+  rcases key with _ | k <;> cases goal
+  rotate_left
+  · refine kur_bind (kumK (ku_re _)) fun subPes => ?_
     refine kur_bind (kumB (rb_emit _) _) fun opt => ?_
     refine kur_bind (kumB (rb_emit _) _) fun pes => ?_
     refine kur_bind (kumB (kum_monoTryCall _ _ _ _) _) fun o => ?_
@@ -145,6 +145,17 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     (goal : CGoalL S) (region : List Nat) :
     kurT (Map := Map) (LG goal) (sarG goal) (callDM env rp rq p q b key goal region)
       (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) := by
+  have hpath : ∀ (goal' : CGoalL S) (key' : Option Noun) (bNed : NeedOrd), kurT (Map := Map) (LG goal') (sarG goal')
+      (callPathDM env rp rq p q b key' bNed goal' region) (fun nex g => LG nex.goal g) (fun nex => sarR nex.laz) := by
+    intro goal' key' bNed
+    unfold callPathDM
+    refine kur_bind (kur_ku (ku_ofRB (kum_needOrdAllocRegs bNed) _) fun g x g' h e k => kum_lg_up h k)
+      fun subNed => ?_
+    refine kur_bind (kum_monoBlocks St b key' subNed _) fun a => ?_
+    rcases a with ⟨subPes, callBlock⟩
+    exact kur_conseq (kum_bin St env.cod p hp (kum_fol hq q (jmp0 callBlock) region)
+      (ofSure (lazyReg subPes)) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
+      (fun y => by rw [kur_sarR_reg]; simp) (fun _ _ => Nat.le_refl _)
   unfold callDM
   split
   next _ laz th =>
@@ -157,26 +168,18 @@ theorem kum_callDM (St : KUSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
     next hc =>
       dsimp only
       split
-      · rename_i bNed _ _
-        refine kur_bind (kur_ku (ku_ofRB (kum_needOrdAllocRegs bNed) _) fun g x g' h e k => kum_lg_up h k)
-          fun subNed => ?_
-        refine kur_bind (kum_monoBlocks St b subNed _) fun a => ?_
-        rcases a with ⟨subPes, callBlock⟩
-        exact kur_conseq (kum_bin St env.cod p hp (kum_fol hq q (jmp0 callBlock) region)
-          (ofSure (lazyReg subPes)) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
-          (fun y => by rw [kur_sarR_reg]; simp) (fun _ _ => Nat.le_refl _)
+      · exact hpath _ _ _
+      · split
+        · exact hpath _ _ _
+        · exact kur_fail
       · exact kur_fail
   next hne =>
     dsimp only
     split
-    · rename_i bNed _ _
-      refine kur_bind (kur_ku (ku_ofRB (kum_needOrdAllocRegs bNed) _) fun g x g' h e k => kum_lg_up h k)
-        fun subNed => ?_
-      refine kur_bind (kum_monoBlocks St b subNed _) fun a => ?_
-      rcases a with ⟨subPes, callBlock⟩
-      exact kur_conseq (kum_bin St env.cod p hp (kum_fol hq q (jmp0 callBlock) region)
-        (ofSure (lazyReg subPes)) region) (fun g _ => ⟨trivial, ll_ofSure _ _⟩) (fun _ _ h => h)
-        (fun y => by rw [kur_sarR_reg]; simp) (fun _ _ => Nat.le_refl _)
+    · exact hpath _ _ _
+    · split
+      · exact hpath _ _ _
+      · exact kur_fail
     · exact kur_fail
 
 /-! ## The induction on `runLCM` -/

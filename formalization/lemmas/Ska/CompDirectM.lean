@@ -126,10 +126,9 @@ def callPathDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL 
   copyL nexSub nexFol.laz
 
 /-- **The direct call with `mono` `&`**, with the runs of the subject `p`
-and the formula `q` as parameters: the drop of `callL`, else `callPathDM` at
-key `~` for no memo key and no ring.  `none` on the cases not modelled (a memo
-key, a ring, no need).  NOT YET: the memo key (`callPathDM` at it, `b-ned` by
-`memoNeed`, as `callDMR`); `callPathDM` and `monoBlocks` already take it. -/
+and the formula `q` as parameters: the drop of `callL`, else `callPathDM` for
+no memo key and no ring, or for a memo key (`b-ned` by `memoNeed`, any ring).
+`none` on the cases not modelled (a ring with no key, no need). -/
 def callDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     (b : Bell) (key : Option Noun) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) :=
   let drop : Option Jmp := match goal with
@@ -145,6 +144,10 @@ def callDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
   | Option.none =>
       match key, env.ring b, env.need b with
       | Option.none, Option.none, some bNed => callPathDM env rp rq p q b Option.none bNed goal region
+      | some k, _, need =>
+        match memoNeed (some k) need with
+        | some bNed => callPathDM env rp rq p q b (some k) bNed goal region
+        | Option.none => fun _ => Option.none
       | _, _, _ => fun _ => Option.none
 
 /-- **A direct call with `mono` `&` that is not dropped runs `callPathDM`**, at its key and
@@ -154,7 +157,7 @@ theorem callDM_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map 
     {g0 : Gen Map} {r : NextL S × Gen Map}
     (hnd : ∀ laz th, goal = CGoalL.next laz th → (env.pure b && noneEquivalentL laz) = false)
     (h : callDM env rp rq p q b key goal region g0 = some r) :
-    ∃ bNed, callPathDM env rp rq p q b key bNed goal region g0 = some r := by
+    ∃ bNed, memoNeed key (env.need b) = some bNed ∧ callPathDM env rp rq p q b key bNed goal region g0 = some r := by
   cases goal <;> simp only [callDM] at h
   all_goals (try simp only [hnd _ _ rfl, Bool.false_eq_true, if_false] at h)
   all_goals
@@ -162,9 +165,11 @@ theorem callDM_direct {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map 
     · cases hr : env.ring b
       · cases hn : env.need b
         · simp only [hr, hn] at h; cases h
-        · simp only [hr, hn] at h; exact ⟨_, h⟩
+        · simp only [hr, hn] at h; exact ⟨_, rfl, h⟩
       · simp only [hr] at h; cases h
-    · simp only at h <;> cases h
+    · cases hm : memoNeed (some k) (env.need b)
+      · simp only [hm] at h; cases h
+      · simp only [hm] at h; exact ⟨_, rfl, h⟩
 
 /-- **The case `%2` of `run` with `mono`**: a direct call with `mono` `&`
 is `callDM`; everything else (`mono` `|`, an indirect call) is `callL`. -/

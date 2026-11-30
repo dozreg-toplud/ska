@@ -486,6 +486,63 @@ theorem poleWr_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : Lis
     poleWr (callOp b key pes v pro) = [pro] := by
   rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
 
+/-- `callOp` defines its product. -/
+theorem aliasDst_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : List Nat) (pro : Nat) :
+    aliasDst (callOp b key pes v pro) = some pro := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
+
+/-- With `pes`, `callOp` holds `pes` and its product (`%csl`, `%csm`). -/
+theorem poleRegs_callOp_some (b : Bell) (key : Option Noun) (s : Nat) (v : List Nat) (pro : Nat) :
+    Comp.poleRegs (callOp b key (some s) v pro) = [s, pro] ∧ Opt.poleRegs (callOp b key (some s) v pro) = [s, pro] := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> exact ⟨rfl, rfl⟩
+
+/-- A cell key's `%csm` reads the first register of the callee's need: `v` is not empty there
+(`b-ned` is `this`, `memoNeed`). -/
+def CellKeyArgs (key : Option Noun) (v : List Nat) : Prop := ∀ h t, key = some (Noun.cell h t) → v ≠ []
+
+theorem cellKeyArgs_of {key : Option Noun} {need : Option NeedOrd} {bNed : NeedOrd} {g g' : Comp.Gen Map}
+    {subNed : Need} (hm : memoNeed key need = some bNed) (h : needOrdAllocRegs bNed g = some (subNed, g')) :
+    CellKeyArgs key (flattenNeed subNed) := by
+  rintro kh kt rfl
+  simp only [memoNeed, Option.some.injEq] at hm
+  subst hm
+  simp only [needOrdAllocRegs, bind_apply, re_apply, pure_apply, Option.bind_some, Option.some.injEq,
+    Prod.mk.injEq] at h
+  obtain ⟨rfl, -⟩ := h
+  simp [flattenNeed]
+
+/-- Without `pes`, `callOp` holds its product and the callee's need's registers. -/
+theorem poleRegs_callOp_none {b : Bell} {key : Option Noun} {v : List Nat} {pro : Nat} (hv : CellKeyArgs key v) :
+    ∀ x ∈ Comp.poleRegs (callOp b key Option.none v pro), x = pro ∨ x ∈ v := by
+  intro x hx
+  rcases key with _ | (a | ⟨kh, kt⟩)
+  · simpa [callOp, Comp.poleRegs] using hx
+  · simpa [callOp, Comp.poleRegs] using hx
+  · obtain ⟨c, cs, rfl⟩ := List.exists_cons_of_ne_nil (hv kh kt rfl)
+    simp only [callOp, Comp.poleRegs, List.headD_cons, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl
+    · exact Or.inr List.mem_cons_self
+    · exact Or.inl rfl
+
+/-- Without `pes`, what `callOp` reads before it writes is a register of the callee's need. -/
+theorem opsRF_callOp_none {b : Bell} {key : Option Noun} {v : List Nat} {pro y : Nat} (hv : CellKeyArgs key v)
+    (h : OpsRF [callOp b key Option.none v pro] y) : y ∈ v := by
+  simp only [OpsRF, and_false, or_false, aliasReads, aliasDst_callOp] at h
+  rcases key with _ | (a | ⟨kh, kt⟩)
+  · simpa [callOp, Opt.poleRegs] using h
+  · simpa [callOp, Opt.poleRegs] using h
+  · obtain ⟨c, cs, rfl⟩ := List.exists_cons_of_ne_nil (hv kh kt rfl)
+    simp only [callOp, Opt.poleRegs, List.headD_cons] at h
+    by_cases e : c = pro
+    · subst e; simp at h; subst h; exact List.mem_cons_self
+    · simp [List.erase_cons, e] at h; subst h; exact List.mem_cons_self
+
+/-- With `pes` not its product, what `callOp` reads before it writes is `pes`. -/
+theorem opsRF_callOp_some {b : Bell} {key : Option Noun} {v : List Nat} {s pro y : Nat} (hs : s ≠ pro)
+    (h : OpsRF [callOp b key (some s) v pro] y) : y = s := by
+  simp only [OpsRF, and_false, or_false, aliasReads, aliasDst_callOp, (poleRegs_callOp_some b key s v pro).2] at h
+  simpa [List.erase_cons, hs] using h
+
 /-- **The call blocks of a direct call write only fresh registers, the
 callee's need's and `+kerf`'s `pro`**; `sub-pes` is fresh. -/
 theorem kdl_frame_monoBlocks {Q : Nat → Prop} {b : Bell} {key : Option Noun} {subNed : Need} {goal : CGoalL S} {g g' : Comp.Gen Map}
@@ -610,7 +667,7 @@ theorem kdl_frame_callDM (env : CallEnv) {p q : Nomm} {rp rq : CGoalL S → List
     obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
       (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
     exact frX_of dC lC
-  · obtain ⟨bNed, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+  · obtain ⟨bNed, -, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
     exact kdl_frame_dmPath env hp hq b key bNed goal region h
 
 /-! ## The induction -/
@@ -759,7 +816,7 @@ theorem kdl_htl_callDM (L : LabSteps S Map) (env : CallEnv) {p q : Nomm} {rp rq 
     simp only [callDM, hd, if_true] at h
     exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
       region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
-  · obtain ⟨bNed, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+  · obtain ⟨bNed, -, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
     exact (kdl_htl_dmPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
 
 theorem kdl_labRun (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
