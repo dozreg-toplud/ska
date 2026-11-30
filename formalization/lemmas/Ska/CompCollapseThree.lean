@@ -580,7 +580,7 @@ theorem runOKU_seven3 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
   have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 (by simp [gen0]) rfl upBelow_gen0 h1
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 (by simp [gen0]) rfl
     upBelow_gen0 clear_gen0 h1)
-  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl trivial hc.2 h1
+  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl (fun k _ => by simp [gen0, HoonMap.get_empty]) trivial hc.2 h1
   have cq : ∀ k, HoonMap.get g1.cond k = Option.none := fun k => by rw [Rq.cnd]; exact gen0_cond_none k
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have qlo := Rq.lo

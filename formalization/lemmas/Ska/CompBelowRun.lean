@@ -102,7 +102,7 @@ theorem keeps_emit {g g' : Gen Map} {b : Blob} {o : Nat} (hd : g.drop = false) (
   rw [emit_apply] at e
   simp only [Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨_, rfl⟩ := e
-  exact ⟨⟨fun _ hl => belowIn_emit hl hd hb h, Nat.le_refl _, rfl, Nat.le_succ _⟩, rfl⟩
+  exact ⟨⟨fun _ hl => belowIn_emit hl hd hb h, Nat.le_refl _, rfl, Nat.le_add_right _ _⟩, rfl⟩
 
 theorem addOps_re {g g' : Gen Map} {o : Nat} {ops : List Pole} {u : Unit} (h : addOps o ops g = some (u, g')) :
     g'.re = g.re ∧ g'.drop = g.drop ∧ g'.bo = g.bo := by
@@ -1046,8 +1046,8 @@ theorem run_keeps : ∀ (nm : Nomm), KeepIH S Map nm := by
 /-- **Fact (i5) of every run of `run`** from a state that does not drop, for
 a goal whose registers are below `re`. -/
 theorem run_below {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S} (hd : g0.drop = false)
-    (hg : GoalIn g0.re goal) (h : run nm goal g0 = some (nex, g1)) : BelowIn g0.bo g1 :=
-  (run_keeps nm goal g0 g1 nex hd hg h).1.bel _ (belowIn_start g0)
+    (hc : Clear g0) (hg : GoalIn g0.re goal) (h : run nm goal g0 = some (nex, g1)) : BelowIn g0.bo g1 :=
+  (run_keeps nm goal g0 g1 nex hd hg h).1.bel _ (belowIn_start hc)
 
 end Comp
 end SkaModel

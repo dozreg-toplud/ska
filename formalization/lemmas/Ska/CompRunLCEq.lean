@@ -172,11 +172,13 @@ theorem finishLFC_eq [HoonMapKeys Map] (env : CallEnv) {nm : Nomm} (h : nm.noCal
 
 /-! ## Checks against the raw blocks of whole functions -/
 
-/-- The blocks `0 ..< n` of the code `finishLFC` makes for `nm`, the need
-`ord`, the cape `cape` and nothing baked, in the environment of the dumps. -/
+/-- The blocks at the even labels `0, 2, ..< 2 n` of the code `finishLFC` makes for `nm`,
+the need `ord`, the cape `cape` and nothing baked, in the environment of the dumps.  The
+dumps below were taken when `+oo` counted by one: the label `k` of a dump is `2 k` now
+(`+oo` counts by two from `2`; no cold block here). -/
 def wholeOut (nm : Nomm) (ord : NeedOrd) (cape : Cape) (n : Nat) : Option (List (Nat × Option Blob)) :=
   (finishLFC (S := LS) (Map := FM) envR nm ord cape (fun ned => (ned, []))).map fun c =>
-    (List.range n).map fun k => (k, c.blocks.f k)
+    (List.range n).map fun k => (2 * k, c.blocks.f (2 * k))
 
 /-- `[8 [1 R] [9 2 [0 1]]]` as the analysis leaves it:
 `[7 [[1 R] [0 1]] [7 [0 1] [2 [0 1] [1 R] [R-bell ~]]]]`. -/
@@ -196,69 +198,69 @@ abbrev hp (o : Nat) : Termin := Termin.hop (jmp0 o)
 `0w1 don v1`; `0w2 jmp R-bell [v2]`; `0w6 mov v0 v4, cel v4, tal v4 v5, mov
 v5 v2, hop 2`; `0w7 mov v0 v1, hop 1`; `0w8 clq v3 6 7`. -/
 #guard wholeOut nommR (NeedOrd.pair NeedOrd.none NeedOrd.this) (Cape.cell Cape.yes Cape.no) 10 ==
-  some [(0, bk [Pole.mov 0 3] (hp 8)), (1, bk [] (Termin.don 1)), (2, bk [] (Termin.jmp bellR [2])),
-    (3, none), (4, none), (5, none),
-    (6, bk [Pole.mov 0 4, Pole.cel 4, Pole.tal 4 5, Pole.mov 5 2] (hp 2)),
-    (7, bk [Pole.mov 0 1] (hp 1)), (8, bk [] (Termin.clq 3 (jmp0 6) (jmp0 7))), (9, none)]
+  some [(0, bk [Pole.mov 0 3] (hp 16)), (2, bk [] (Termin.don 1)), (4, bk [] (Termin.jmp bellR [2])),
+    (6, none), (8, none), (10, none),
+    (12, bk [Pole.mov 0 4, Pole.cel 4, Pole.tal 4 5, Pole.mov 5 2] (hp 4)),
+    (14, bk [Pole.mov 0 1] (hp 2)), (16, bk [] (Termin.clq 3 (jmp0 12) (jmp0 14))), (18, none)]
 
 /- The tail call `[8 [1 R] [9 2 [0 1]]]`: `0w0 mov v0 v1, hop 1`;
 `0w1 jmp R-bell [v1]`. -/
 #guard wholeOut callTop NeedOrd.this Cape.no 3 ==
-  some [(0, bk [Pole.mov 0 1] (hp 1)), (1, bk [] (Termin.jmp bellR [1])), (2, none)]
+  some [(0, bk [Pole.mov 0 1] (hp 2)), (2, bk [] (Termin.jmp bellR [1])), (4, none)]
 
 /- Under `%4`: `0w0 mov v0 v3, hop 3`; `0w1 inc v2 v1, don v1`; `0w2 mov
 v4 v2, hop 1`; `0w3 cal R-bell [v3] v4, hop 2`. -/
 #guard wholeOut (Nomm.n4 callTop) NeedOrd.this Cape.no 5 ==
-  some [(0, bk [Pole.mov 0 3] (hp 3)), (1, bk [Pole.inc 2 1] (Termin.don 1)),
-    (2, bk [Pole.mov 4 2] (hp 1)), (3, bk [Pole.cal bellR [3] 4] (hp 2)), (4, none)]
+  some [(0, bk [Pole.mov 0 3] (hp 6)), (2, bk [Pole.inc 2 1] (Termin.don 1)),
+    (4, bk [Pole.mov 4 2] (hp 2)), (6, bk [Pole.cal bellR [3] 4] (hp 4)), (8, none)]
 
 /- In the head of a cons (the tail's need is bound behind the call: `+past`
 of a call of an impure callee): `0w0 mov v0 v4, hop 5`; `0w1 don v1`; `0w2
 con v2 v3 v1, hop 1`; `0w3 mov v0 v3, hop 2`; `0w4 mov v5 v2, hop 3`; `0w5
 cal R-bell [v4] v5, hop 4`. -/
 #guard wholeOut (Nomm.cons callTop (Nomm.n0 1)) NeedOrd.this Cape.no 7 ==
-  some [(0, bk [Pole.mov 0 4] (hp 5)), (1, bk [] (Termin.don 1)), (2, bk [Pole.con 2 3 1] (hp 1)),
-    (3, bk [Pole.mov 0 3] (hp 2)), (4, bk [Pole.mov 5 2] (hp 3)), (5, bk [Pole.cal bellR [4] 5] (hp 4)),
-    (6, none)]
+  some [(0, bk [Pole.mov 0 4] (hp 10)), (2, bk [] (Termin.don 1)), (4, bk [Pole.con 2 3 1] (hp 2)),
+    (6, bk [Pole.mov 0 3] (hp 4)), (8, bk [Pole.mov 5 2] (hp 6)), (10, bk [Pole.cal bellR [4] 5] (hp 8)),
+    (12, none)]
 
 /- In a branch of a `%6`: `0w0 mov v0 v3, hop 9`; `0w1 imm 0 v1, don v1`;
 `0w2 jmp R-bell [v2]`; `0w7 mov v0 v2, hop 2`; `0w9 clq v3 7 1`. -/
 #guard wholeOut (Nomm.n6 (Nomm.n3 (Nomm.n0 1)) callTop (Nomm.n1 (A 0))) NeedOrd.this Cape.no 11 ==
-  some [(0, bk [Pole.mov 0 3] (hp 9)), (1, bk [Pole.imm (A 0) 1] (Termin.don 1)),
-    (2, bk [] (Termin.jmp bellR [2])), (3, none), (4, none), (5, none), (6, none),
-    (7, bk [Pole.mov 0 2] (hp 2)), (8, none), (9, bk [] (Termin.clq 3 (jmp0 7) (jmp0 1))), (10, none)]
+  some [(0, bk [Pole.mov 0 3] (hp 18)), (2, bk [Pole.imm (A 0) 1] (Termin.don 1)),
+    (4, bk [] (Termin.jmp bellR [2])), (6, none), (8, none), (10, none), (12, none),
+    (14, bk [Pole.mov 0 2] (hp 4)), (16, none), (18, bk [] (Termin.clq 3 (jmp0 14) (jmp0 2))), (20, none)]
 
 /- As the test of a `%6`: `0w0 mov v0 v3, hop 7`; `0w1 imm 1 v1, don v1`;
 `0w2 imm 0 v2, don v2`; `0w5 brn v4 2 1`; `0w6 mov v5 v4, hop 5`; `0w7 cal
 R-bell [v3] v5, hop 6`. -/
 #guard wholeOut (Nomm.n6 callTop (Nomm.n1 (A 0)) (Nomm.n1 (A 1))) NeedOrd.this Cape.no 9 ==
-  some [(0, bk [Pole.mov 0 3] (hp 7)), (1, bk [Pole.imm (A 1) 1] (Termin.don 1)),
-    (2, bk [Pole.imm (A 0) 2] (Termin.don 2)), (3, none), (4, none),
-    (5, bk [] (Termin.brn 4 (jmp0 2) (jmp0 1))), (6, bk [Pole.mov 5 4] (hp 5)),
-    (7, bk [Pole.cal bellR [3] 5] (hp 6)), (8, none)]
+  some [(0, bk [Pole.mov 0 3] (hp 14)), (2, bk [Pole.imm (A 1) 1] (Termin.don 1)),
+    (4, bk [Pole.imm (A 0) 2] (Termin.don 2)), (6, none), (8, none),
+    (10, bk [] (Termin.brn 4 (jmp0 4) (jmp0 2))), (12, bk [Pole.mov 5 4] (hp 10)),
+    (14, bk [Pole.cal bellR [3] 5] (hp 12)), (16, none)]
 
 /- The product unused (`R` is impure, the call is kept): `0w0 mov v0 v2,
 hop 3`; `0w1 imm 5 v1, don v1`; `0w3 cal R-bell [v2] v3, hop 1`. -/
 #guard wholeOut (Nomm.n7 callTop (Nomm.n1 (A 5))) NeedOrd.this Cape.no 5 ==
-  some [(0, bk [Pole.mov 0 2] (hp 3)), (1, bk [Pole.imm (A 5) 1] (Termin.don 1)), (2, none),
-    (3, bk [Pole.cal bellR [2] 3] (hp 1)), (4, none)]
+  some [(0, bk [Pole.mov 0 2] (hp 6)), (2, bk [Pole.imm (A 5) 1] (Termin.don 1)), (4, none),
+    (6, bk [Pole.cal bellR [2] 3] (hp 2)), (8, none)]
 
 /- Two calls in sequence, the second a tail call: `0w0 mov v0 v2, hop 7`;
 `0w1 jmp R-bell [v1]`; `0w6 mov v3 v1, hop 1`; `0w7 cal R-bell [v2] v3,
 hop 6`. -/
 #guard wholeOut (Nomm.n7 callTop callTop) NeedOrd.this Cape.no 9 ==
-  some [(0, bk [Pole.mov 0 2] (hp 7)), (1, bk [] (Termin.jmp bellR [1])), (2, none), (3, none),
-    (4, none), (5, none), (6, bk [Pole.mov 3 1] (hp 1)), (7, bk [Pole.cal bellR [2] 3] (hp 6)), (8, none)]
+  some [(0, bk [Pole.mov 0 2] (hp 14)), (2, bk [] (Termin.jmp bellR [1])), (4, none), (6, none),
+    (8, none), (10, none), (12, bk [Pole.mov 3 1] (hp 2)), (14, bk [Pole.cal bellR [2] 3] (hp 12)), (16, none)]
 
 /- Two calls in a cons, the second under `%4`: `0w0 mov v0 v7, hop d`;
 `0w1 don v1`; `0w2 con v2 v3 v1, hop 1`; `0w3 mov v8 v2, hop 2`; `0w4 inc v4
 v3, hop 3`; `0w5 mov v6 v4, hop 4`; `0w6 cal R-bell [v5] v6, hop 5`; `0wb
 mov v0 v5, hop 6`; `0wd cal R-bell [v7] v8, hop b`. -/
 #guard wholeOut (Nomm.cons callTop (Nomm.n4 callTop)) NeedOrd.this Cape.no 15 ==
-  some [(0, bk [Pole.mov 0 7] (hp 13)), (1, bk [] (Termin.don 1)), (2, bk [Pole.con 2 3 1] (hp 1)),
-    (3, bk [Pole.mov 8 2] (hp 2)), (4, bk [Pole.inc 4 3] (hp 3)), (5, bk [Pole.mov 6 4] (hp 4)),
-    (6, bk [Pole.cal bellR [5] 6] (hp 5)), (7, none), (8, none), (9, none), (10, none),
-    (11, bk [Pole.mov 0 5] (hp 6)), (12, none), (13, bk [Pole.cal bellR [7] 8] (hp 11)), (14, none)]
+  some [(0, bk [Pole.mov 0 7] (hp 26)), (2, bk [] (Termin.don 1)), (4, bk [Pole.con 2 3 1] (hp 2)),
+    (6, bk [Pole.mov 8 2] (hp 4)), (8, bk [Pole.inc 4 3] (hp 6)), (10, bk [Pole.mov 6 4] (hp 8)),
+    (12, bk [Pole.cal bellR [5] 6] (hp 10)), (14, none), (16, none), (18, none), (20, none),
+    (22, bk [Pole.mov 0 5] (hp 12)), (24, none), (26, bk [Pole.cal bellR [7] 8] (hp 22)), (28, none)]
 
 end Comp
 end SkaModel

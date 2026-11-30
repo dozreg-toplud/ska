@@ -131,9 +131,9 @@ theorem lokS_cons_runF (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
   have cb2 : CondBelow gS := cf2.below hcb
   have AS : AboveIn (fun r => HoonMap.get g0.cond r = Option.none) g0.bo gS :=
     (keepsA_split (P := fun r => HoonMap.get g0.cond r = Option.none) d0 hkg (jmpIn_nil hta)
-      (fun r hr => condBelow_none hcb hr) hsS).1.ab _ (aboveIn_start _ g0)
+      (fun r hr => condBelow_none hcb hr) hsS).1.ab _ (aboveIn_start _ hcl0)
   have BS : BelowIn g0.bo gS :=
-    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hta) hsS).1.bel _ (belowIn_start g0)
+    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hta) hsS).1.bel _ (belowIn_start hcl0)
   have hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < gS.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < gS.bo → (HoonMap.get gS.blocks k).map (unproxyBlob cf) = HoonMap.get gS.blocks k := by
     intro cf hcf k h0 h1'

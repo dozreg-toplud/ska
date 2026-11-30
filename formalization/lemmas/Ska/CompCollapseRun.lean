@@ -108,7 +108,7 @@ def AboveX (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKe
   ∀ {a : Nat} {th : Jmp} {region : List Nat} {g g' : Gen Map} {nex : NextL S},
     runL p (CGoalL.next (ofSure (lazyReg a)) th) region g = some (nex, g') → a < g.re →
     th.args = [] → 1 ≤ th.there → th.there < g.bo → g.drop = false → UpBelow g → CondBelow g →
-    HoonMap.get g.cond a = Option.none → sixCount p ≤ 255 →
+    HoonMap.get g.cond a = Option.none → sixCount p ≤ 255 → Clear g →
     ∀ o b, g.bo ≤ o → o < g'.bo → HoonMap.get g'.blocks o = some b → BlobIn (a ≤ ·) b
 
 /-- **What one run of `[4 p]` for a goal `%next laz th` with entries does**
@@ -458,7 +458,7 @@ theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
   have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 (by simp [gen0]) rfl upBelow_gen0 h1
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 (by simp [gen0]) rfl
     upBelow_gen0 clear_gen0 h1)
-  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl trivial hc.2 h1
+  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl (fun k _ => by simp [gen0, HoonMap.get_empty]) trivial hc.2 h1
   have cq : ∀ k, HoonMap.get g1.cond k = Option.none := fun k => by rw [Rq.cnd]; exact gen0_cond_none k
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have qlo := Rq.lo

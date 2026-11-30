@@ -431,9 +431,9 @@ theorem consNV_body (lib : Lib) {p q : Nomm} (hp : OKNV (S := S) (Map := Map) li
     (fun y hy => by rw [Rq.cfr.get_lt (lt2' _ Mh y hy)]; exact nk2 _ Mh y hy) h4
   have AS : AboveIn (fun r => HoonMap.get g0.cond r = Option.none) g0.bo g2 :=
     (keepsA_split (P := fun r => HoonMap.get g0.cond r = Option.none) d0 hkg (jmpIn_nil hth)
-      (fun r hr => condBelow_none hcb hr) hs2).1.ab _ (aboveIn_start _ g0)
+      (fun r hr => condBelow_none hcb hr) hs2).1.ab _ (aboveIn_start _ hcl0)
   have BS : BelowIn g0.bo g2 :=
-    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hth) hs2).1.bel _ (belowIn_start g0)
+    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hth) hs2).1.bel _ (belowIn_start hcl0)
   refine binaryNV_ok (pureEval_cons p q) hok E2 (G2.toU hu) c2 hcb Mh Mt Dht Rq Rp (cq CS.2 h3) (cp CS.1 h4) hcp hu d0
     (by simp only [sixCount]; omega) (fun x y hn => Or.inr ⟨C x y, rfl, fun hf => ?_⟩) ?_
     (fun c hc σ O st regs t gul x y fx fy hx hy => ?_)

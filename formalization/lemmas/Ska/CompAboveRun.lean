@@ -18,7 +18,7 @@ before (`P r := HoonMap.get cond r = none`).
 * `Ple P a`: every register from `a` on satisfies `P`; the tactic `pomega`
   closes `P r` and `Ple P b` from a `Ple P a` and `omega`.
 * `NA P ned`: the registers of `ned` satisfy `P`; `GoalA`, `NextA`.
-* `AboveIn P lo g`: every block of `g` at a label in `[lo, g.bo)` mentions
+* `AboveIn P lo g`: every block of `g` at a label from `lo` on mentions
   only registers that satisfy `P`.
 * `KeepsA P g g'`: every `AboveIn P lo` of `g` holds of `g'`, `re` and `bo`
   grew, `drop` stayed.  The steps `keepsA_re`, `keepsA_emit`,
@@ -108,18 +108,20 @@ def NextA (P : Nat → Prop) (nex : Next S) : Prop := NA P nex.laz.ned ∧ JmpIn
 /-- **Every block of `g` at a label in `[lo, g.bo)` mentions only registers
 that satisfy `P`.** -/
 def AboveIn (P : Nat → Prop) (lo : Nat) (g : Gen Map) : Prop :=
-  ∀ o b, lo ≤ o → o < g.bo → HoonMap.get g.blocks o = some b → BlobIn P b
+  ∀ o b, lo ≤ o → HoonMap.get g.blocks o = some b → BlobIn P b
 
-theorem aboveIn_start (P : Nat → Prop) (g : Gen Map) : AboveIn P g.bo g := fun _ _ l u _ => absurd u (Nat.not_lt.mpr l)
+/-- No upper bound in `AboveIn` (as in `BelowIn`): the start is `Clear`. -/
+theorem aboveIn_start (P : Nat → Prop) {g : Gen Map} (hc : Clear g) : AboveIn P g.bo g := fun o _ l hb => by
+  rw [hc o l] at hb; cases hb
 
 theorem aboveIn_emitted {P : Nat → Prop} {lo : Nat} {g : Gen Map} {b : Blob} (h : AboveIn P lo g) (hd : g.drop = false)
     (hb : BlobIn P b) : AboveIn P lo (g.emitted b) := by
-  intro o b' l u hb'
-  simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put] at u hb'
+  intro o b' l hb'
+  simp only [Gen.emitted, hd, Bool.false_eq_true, if_false, HoonMap.get_put] at hb'
   by_cases e : o = g.bo
   · rw [if_pos e] at hb'; cases hb'; exact hb
   · rw [if_neg e] at hb'
-    exact h o b' l (by pomega) hb'
+    exact h o b' l hb'
 
 theorem aboveIn_emit {P : Nat → Prop} {lo : Nat} {g g' : Gen Map} {b : Blob} {o : Nat} (h : AboveIn P lo g) (hd : g.drop = false)
     (hb : BlobIn P b) (he : (emit b : CM Map Nat) g = some (o, g')) : AboveIn P lo g' := by
@@ -138,15 +140,15 @@ theorem aboveIn_addOps {P : Nat → Prop} {lo o : Nat} {ops : List Pole} {g g' :
     obtain ⟨b, hb, e⟩ := Option.map_eq_some_iff.mp ha
     simp only [Prod.mk.injEq] at e
     rw [← e.2]
-    intro o' b' l u hb'
-    simp only [HoonMap.get_put] at u hb'
+    intro o' b' l hb'
+    simp only [HoonMap.get_put] at hb'
     by_cases e' : o' = o
     · rw [if_pos e'] at hb'; cases hb'
       subst e'
-      have hb0 := h o' b l u hb
+      have hb0 := h o' b l hb
       exact ⟨hb0.1, hA.append hb0.2.1, hb0.2.2⟩
     · rw [if_neg e'] at hb'
-      exact h o' b' l u hb'
+      exact h o' b' l hb'
 
 /-! ## Runs that keep the bound -/
 
@@ -182,7 +184,7 @@ theorem keepsA_emit {P : Nat → Prop} {g g' : Gen Map} {b : Blob} {o : Nat} (hd
   rw [emit_apply] at e
   simp only [Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨_, rfl⟩ := e
-  exact ⟨⟨fun _ hl => aboveIn_emit hl hd hb h, Nat.le_refl _, rfl, Nat.le_succ _⟩, rfl⟩
+  exact ⟨⟨fun _ hl => aboveIn_emit hl hd hb h, Nat.le_refl _, rfl, Nat.le_add_right _ _⟩, rfl⟩
 
 theorem keepsA_addOps {P : Nat → Prop} {g g' : Gen Map} {o : Nat} {ops : List Pole} {u : Unit} (hA : RegsIn P ops)
     (h : addOps o ops g = some (u, g')) : KeepsA P g g' ∧ g'.re = g.re := by
@@ -1098,14 +1100,15 @@ theorem run_keepsA (P : Nat → Prop) : ∀ (nm : Nomm), KeepAIH S Map P nm := b
 `P`**, from a state that does not drop, for a goal whose registers satisfy
 `P`, when every register from `re` on does. -/
 theorem run_above {P : Nat → Prop} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S} (hd : g0.drop = false)
-    (hg : GoalA P goal) (hm : Ple P g0.re) (h : run nm goal g0 = some (nex, g1)) : AboveIn P g0.bo g1 :=
-  (run_keepsA P nm goal g0 g1 nex hd hg hm h).1.ab _ (aboveIn_start P g0)
+    (hc : Clear g0) (hg : GoalA P goal) (hm : Ple P g0.re) (h : run nm goal g0 = some (nex, g1)) :
+    AboveIn P g0.bo g1 :=
+  (run_keepsA P nm goal g0 g1 nex hd hg hm h).1.ab _ (aboveIn_start P hc)
 
 /-- **The first version of `run_above`**, with the bound `m ≤ ·`. -/
 theorem run_above_le {m : Nat} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S}
-    (hd : g0.drop = false) (hg : GoalA (m ≤ ·) goal) (hm : m ≤ g0.re) (h : run nm goal g0 = some (nex, g1)) :
-    AboveIn (m ≤ ·) g0.bo g1 :=
-  run_above hd hg (ple_le hm) h
+    (hd : g0.drop = false) (hc : Clear g0) (hg : GoalA (m ≤ ·) goal) (hm : m ≤ g0.re)
+    (h : run nm goal g0 = some (nex, g1)) : AboveIn (m ≤ ·) g0.bo g1 :=
+  run_above hd hc hg (ple_le hm) h
 
 end Comp
 end SkaModel

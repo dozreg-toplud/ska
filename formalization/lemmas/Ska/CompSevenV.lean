@@ -69,8 +69,8 @@ theorem runOKV_n7g (lib : Lib) {p q : Nomm} {goal : CGoal S} (hg : NotNext goal)
     · exact condBelow_none hcb0 h'.1
   have Rp := hp (sur := n.laz) (th := n.th) (region := region) (g0 := g') (g1 := g2) (nex := nex)
     ⟨Dq.lo, Dq.hi⟩ fa hok' hcl' hcount (Nat.le_trans b0 Dq.grow.bo) dg (GQ.up hu) (hcl0.growU GQ) cbq hkq h2
-  have Bq : BelowIn g0.bo g' := run_below d0 gin hr
-  have Aq : AboveIn (g0.re ≤ ·) g0.bo g' := run_above d0 gab (ple_le (Nat.le_refl _)) hr
+  have Bq : BelowIn g0.bo g' := run_below d0 hcl0 gin hr
+  have Aq : AboveIn (g0.re ≤ ·) g0.bo g' := run_above d0 hcl0 gab (ple_le (Nat.le_refl _)) hr
   have l1 := Rq.ext.1
   have l2 := Rp.ext.1
   refine ⟨Rq.ext.trans Rp.ext, GQ.trans Rp.grow, (condFresh_of_eq Rq.ext.1 cq).trans Rp.cfr,
@@ -184,9 +184,9 @@ theorem runOKNV_n7 (lib : Lib) {p q : Nomm} {sur : Sure S} {th : Jmp} (hq : Frag
     · exact condBelow_none hcb0 h'.1
   have Rp := hp (sur := n.laz) (th := n.th) (region := region) (g0 := g') (g1 := g2) (nex := nex)
     ⟨Dq.lo, Dq.hi⟩ fa hok' hcl' hcount (Nat.le_trans b0 Dq.grow.bo) dg (GQ.up hu) (hcl0.growU GQ) cbq hkq h2
-  have Bq : BelowIn g0.bo g' := run_below (goal := CGoal.next sur th) d0 ⟨fun r hr => hok.2 r hr, jmpIn_nil hth⟩ hr
+  have Bq : BelowIn g0.bo g' := run_below (goal := CGoal.next sur th) d0 hcl0 ⟨fun r hr => hok.2 r hr, jmpIn_nil hth⟩ hr
   have Aq : AboveIn (fun r => HoonMap.get g0.cond r = Option.none) g0.bo g' :=
-    run_above (goal := CGoal.next sur th) d0 ⟨hkg, jmpIn_nil hth⟩ (fun r hr => condBelow_none hcb0 hr) hr
+    run_above (goal := CGoal.next sur th) d0 hcl0 ⟨hkg, jmpIn_nil hth⟩ (fun r hr => condBelow_none hcb0 hr) hr
   have l1 := Rq.ext.1
   have l2 := Rp.ext.1
   refine ⟨Rq.ext.trans Rp.ext, GQ.trans Rp.grow, (condFresh_of_eq Rq.ext.1 cq).trans Rp.cfr,

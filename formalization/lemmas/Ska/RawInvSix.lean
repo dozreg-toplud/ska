@@ -116,7 +116,7 @@ theorem optIn_finishLF6 [MapKeys Map] {c a b : Nomm} (hc : ∀ z o, Frag c (CGoa
   obtain ⟨S3, L3⟩ := run_raw c _ gs g3 nc Sgs hgc trivial hjc ⟨rfl, rfl⟩ nfc hrc
   obtain ⟨l3, bo3, nb3, d3, s3, dd3, ab3, loc3, hic3⟩ := sub_facts (si_sip Sgs) hgc trivial hjc ⟨rfl, rfl⟩ hrc
   obtain ⟨CL3, ent3⟩ := run_closed c _ gs g3 nc gsd Sgs.bo1 hjc (fun k hk => Sgs.none hk) hrc
-  have AB3 := run_above (P := (gs.re ≤ ·)) (goal := (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S)) gsd
+  have AB3 := run_above (P := (gs.re ≤ ·)) (goal := (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 2)) : CGoal S)) gsd (fun k hk => Sgs.none hk)
     ⟨fun x hx => by simp [jmp0] at hx, fun x hx => by simp [jmp0] at hx⟩ (ple_le (Nat.le_refl _)) hrc
   have G3 := (run_down c _ gs g3 nc hjc Sgs.bo1 gsd hrc).grow
   -- the entry hop

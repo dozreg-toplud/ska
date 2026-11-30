@@ -458,7 +458,7 @@ theorem keepX_ten {a : Nat} {v q : Nomm} (ihv : KeepX S Map v) (ihq : KeepX S Ma
 
 theorem keeps_emitted {g : Gen Map} {b : Blob} (hd : g.drop = false) (hb : BlobIn (· < g.re) b) :
     Keeps g (g.emitted b) :=
-  ⟨fun _ hl => belowIn_emitted hl hd hb, Nat.le_refl _, rfl, Nat.le_succ _⟩
+  ⟨fun _ hl => belowIn_emitted hl hd hb, Nat.le_refl _, rfl, Nat.le_add_right _ _⟩
 
 theorem keeps_tagged (g : Gen Map) (o : Nat) (region : List Nat) : Keeps g (g.tagged o region) := by
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
@@ -630,9 +630,9 @@ theorem runX_keeps {nm : Nomm} (hf : FragX (S := S) nm) : KeepX S Map nm := by
 `%6` for a fork-free goal whose registers are below `re`, from a state that
 does not drop, meets `BelowIn g0.bo g1`. -/
 theorem runX_below {nm : Nomm} (hf : FragX (S := S) nm) {goal : CGoal S} {region : List Nat} {g0 g1 : Gen Map}
-    {nex : NextL S} (hd : g0.drop = false) (hg : GoalIn g0.re goal) (hc : sixCount nm ≤ 255)
+    {nex : NextL S} (hd : g0.drop = false) (hcl : Clear g0) (hg : GoalIn g0.re goal) (hc : sixCount nm ≤ 255)
     (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) : BelowIn g0.bo g1 :=
-  (runX_keeps hf hd hg hc h).keeps.bel _ (belowIn_start g0)
+  (runX_keeps hf hd hg hc h).keeps.bel _ (belowIn_start hcl)
 
 /-- **The run of the top for `%done` from `gen0` on `FragX` meets `RunOKU`
 and fact (i5)**, so `RunOKU.semW` and `RunOKU.semF` apply to it. -/
@@ -640,7 +640,7 @@ theorem runX_okU (lib : Lib) {nm : Nomm} (hf : FragX (S := S) nm) (hcount : sixC
     {g1 : Gen Map} {nex : NextL S} (h : runL nm (CGoal.toL (CGoal.done : CGoal S)) region (gen0 : Gen Map) = some (nex, g1)) :
     RunOKU lib nm CGoal.done gen0 g1 nex ∧ BelowIn (gen0 : Gen Map).bo g1 :=
   ⟨((runX_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h).toU gen0_cond_none,
-    runX_below (goal := CGoal.done) hf rfl trivial hcount h⟩
+    runX_below (goal := CGoal.done) hf rfl (fun k _ => by simp [gen0, HoonMap.get_empty]) trivial hcount h⟩
 
 end Comp
 end SkaModel

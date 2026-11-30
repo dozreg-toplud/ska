@@ -37,8 +37,7 @@ open Nock Path
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- **No block at or above `bo`.** -/
-def Clear (g : Gen Map) : Prop := ∀ k, g.bo ≤ k → HoonMap.get g.blocks k = none
+-- `Clear` (no block at or above `bo`) is in `Ska/CompSem.lean`.
 
 theorem clear_gen0 : Clear (gen0 : Gen Map) := fun k _ => by simp [gen0, HoonMap.get_empty]
 

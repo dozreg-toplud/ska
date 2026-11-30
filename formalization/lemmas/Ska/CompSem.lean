@@ -274,6 +274,9 @@ theorem past_pure (cod : Bell → Option Bool) (nex : Next S) {nom : Nomm} (h : 
   simp only [hinted_pure cod nom h]
   split <;> rfl
 
+/-- **No block at or above `bo`.** -/
+def Clear (g : Gen Map) : Prop := ∀ k, g.bo ≤ k → HoonMap.get g.blocks k = none
+
 /-- The state after `(emit b)`. -/
 def Gen.emitted (g : Gen Map) (b : Blob) : Gen Map :=
   { g with bo := g.bo + 2, blocks := (if g.drop then g.blocks else HoonMap.put g.blocks g.bo b) }

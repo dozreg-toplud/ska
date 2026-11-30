@@ -422,7 +422,7 @@ theorem keepXA_ten {a : Nat} {v q : Nomm} (ihv : KeepXA S Map v) (ihq : KeepXA S
 
 theorem keepsA_emitted {P : Nat → Prop} {g : Gen Map} {b : Blob} (hd : g.drop = false) (hb : BlobIn P b) :
     KeepsA P g (g.emitted b) :=
-  ⟨fun _ hl => aboveIn_emitted hl hd hb, Nat.le_refl _, rfl, Nat.le_succ _⟩
+  ⟨fun _ hl => aboveIn_emitted hl hd hb, Nat.le_refl _, rfl, Nat.le_add_right _ _⟩
 
 theorem keepsA_tagged (P : Nat → Prop) (g : Gen Map) (o : Nat) (region : List Nat) : KeepsA P g (g.tagged o region) := by
   refine ⟨fun lo hl => ?_, by simp, by simp, by simp⟩
@@ -620,23 +620,23 @@ that satisfy `P`**, for a fork-free goal whose registers are below `re` and
 satisfy `P`, with `Ple P re`. -/
 theorem runX_above {nm : Nomm} (hf : FragX (S := S) nm) {P : Nat → Prop} {goal : CGoal S} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} (hd : g0.drop = false) (hgi : GoalIn g0.re goal) (hg : GoalA P goal)
-    (hm : Ple P g0.re) (hc : sixCount nm ≤ 255) (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) :
+    (hm : Ple P g0.re) (hc : sixCount nm ≤ 255) (hcl : Clear g0) (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) :
     AboveIn P g0.bo g1 :=
-  (runX_keepsA hf hd hgi hg hm hc h).keeps.ab _ (aboveIn_start P g0)
+  (runX_keepsA hf hd hgi hg hm hc h).keeps.ab _ (aboveIn_start P hcl)
 
 /-- **The first version of `runX_above`**, with the bound `m ≤ ·`. -/
 theorem runX_above_le {nm : Nomm} (hf : FragX (S := S) nm) {m : Nat} {goal : CGoal S} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} (hd : g0.drop = false) (hgi : GoalIn g0.re goal) (hg : GoalA (m ≤ ·) goal)
-    (hm : m ≤ g0.re) (hc : sixCount nm ≤ 255) (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) :
+    (hm : m ≤ g0.re) (hc : sixCount nm ≤ 255) (hcl : Clear g0) (h : runL nm (CGoal.toL goal) region g0 = some (nex, g1)) :
     AboveIn (m ≤ ·) g0.bo g1 :=
-  runX_above hf hd hgi hg (ple_le hm) hc h
+  runX_above hf hd hgi hg (ple_le hm) hc hcl h
 
 /-- **Every nomm of `FragX` meets `AboveX`.** -/
 theorem aboveX_of_fragX {p : Nomm} (hf : FragX (S := S) p) : AboveX S Map p := by
-  intro a th region g g' nex h ha ea _ _ d0 _ _ _ hcount o b l u hb
+  intro a th region g g' nex h ha ea _ _ d0 _ _ _ hcount hcl o b l u hb
   have hj : ∀ (P : Nat → Prop), JmpIn P th := fun _ x hx => by rw [ea] at hx; exact absurd hx List.not_mem_nil
   exact runX_above hf (goal := CGoal.next (lazyReg a : Sure S) th) d0 ⟨nb_this ha, hj _⟩
-    ⟨na_this (Nat.le_refl a), hj _⟩ (ple_le (Nat.le_of_lt ha)) hcount h o b l u hb
+    ⟨na_this (Nat.le_refl a), hj _⟩ (ple_le (Nat.le_of_lt ha)) hcount hcl h o b l hb
 
 /-- **The final pass meets the contract on `[7 [4 p] q]`** with `p` and `q`
 in `FragX`, at most 255 `%6`, when nothing is baked and the bell's cape has

@@ -388,9 +388,9 @@ theorem consCH_runNB (lib : Lib) {b c d : Nomm} (ub : UOK (S := S) (Map := Map) 
   have u3 : UpBelow g3 := Rq.grow.up u2
   have AS : AboveIn (fun r => HoonMap.get g0.cond r = Option.none) g0.bo g2 :=
     (keepsA_split (P := fun r => HoonMap.get g0.cond r = Option.none) d0 hkg (jmpIn_nil hth)
-      (fun r hr => condBelow_none hcb hr) hs2).1.ab _ (aboveIn_start _ g0)
+      (fun r hr => condBelow_none hcb hr) hs2).1.ab _ (aboveIn_start _ hcl0)
   have BS : BelowIn g0.bo g2 :=
-    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hth) hs2).1.bel _ (belowIn_start g0)
+    (keeps_split d0 (fun r hr => hok.2 r hr) (jmpIn_nil hth) hs2).1.bel _ (belowIn_start hcl0)
   have hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g2.bo → (HoonMap.get g2.blocks k).map (unproxyBlob cf) = HoonMap.get g2.blocks k := by
     intro cf hcf k h0 h1
