@@ -443,15 +443,16 @@ variable {M : Type → Type → Type} [Treap M] {Map : Type → Type} [HoonMap M
 theorem fullAnswers_of_cgMPOnR (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H}
     {I : CSt M Map J H CR → Prop} {Rd : CSt M Map J H CR → Bell → Prop} {env : Env R}
     {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {bf : BEnv M → Nat}
-    {regOf : J → R} {jetsOf : H → J → R → LongB M → LongB M → J} {newOf : R → Noun}
+    {regOf : J → R} {jetsOf : H → J → R → LongB M → LongB M → J} {newOf : R → Noun} {JG : J → Prop}
     (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd)
     (hA : A.skaPoke = anaArmP env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := M) lib env regOf)
+    (hcg : CgHalts (M := M) lib env regOf JG) (hJ : ∀ st, I st → JG st.jets)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswersOnR A lib ref I) :
     FullAnswers (pokeS A) (InvSMIR A lib ref I) := by
   intro st s f1 f2 hI
   obtain ⟨r, hk⟩ := anaArmP_someN jetsOf newOf (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hb
-    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1.1 hI.1.2 (s := s) (f1 := f1) (f2 := f2)
+    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1.1 hI.1.2 (hJ st hI.2) (s := s) (f1 := f1)
+    (f2 := f2)
     (j := st.jets)
   rw [← hA] at hk
   have hAna := anaHyp_of_armP A (lib := lib) hA
@@ -498,14 +499,14 @@ theorem halting_of_cgMPOnR (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × N
     {ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {R : Type}
     {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
     {bf : BEnv FinMap → Nat} {regOf : Noun → R}
-    {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun} {JG : Noun → Prop}
     (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd)
     (hA : A.skaPoke = anaArmP env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := FinMap) lib env regOf)
+    (hcg : CgHalts (M := FinMap) lib env regOf JG) (hJ : ∀ st, I st → JG st.jets)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswersOnR A lib ref I)
     (fl : Flags) :
     FullAnswers (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvSMIR A lib ref I)) :=
-  fullAnswers_lift (enc_inj fl) (fullAnswers_of_cgMPOnR A hC hR hA hcg hb hr)
+  fullAnswers_lift (enc_inj fl) (fullAnswers_of_cgMPOnR A hC hR hA hcg hJ hb hr)
 
 end P
 

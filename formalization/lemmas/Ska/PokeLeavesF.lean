@@ -19,13 +19,13 @@ import lemmas.Ska.AnaEnds
   `FastOK env RG`.  The memo invariants are `InvB`'s (`MemoWF`, `MemoNorm` of
   the ghost `PokeInv`, `InvB.tp`, `InvB.ni`); the bound `NGood As B` of the
   regions is chosen for the memo's products and the root (`exists_memoG`).
-* **`cgHalts_of_rg`**: `CgHalts` as stated, when every jets noun gives
-  registrations in `RG`.  That last hypothesis is false of `regOfP` and the
-  pill's `+register-fast` (`RegsGood`, `tools/hoon/cgfalse.hoon`): from the
-  registrations `[5 0 0 0 0]` (`regOfP [5 0 0 0 0]`) `+ska-callgraph`
+* **`cgHalts_of_rg`**: `CgHalts` at the jets nouns whose registrations are in
+  `RG` (`JG := RG ∘ regOf`).  With no condition on the jets noun it would be
+  false of `regOfP` and the pill's `+register-fast` (`tools/hoon/cgfalse.hoon`):
+  from the registrations `[5 0 0 0 0]` (`regOfP [5 0 0 0 0]`) `+ska-callgraph`
   crashes on `[11 [%fast 1 %bar [0 3] 0] 1 [[0 6] [1 42] 99]]` (the gate reads
-  `root` as a map), so `CgHalts` itself is false at `Route14`'s `env`: a poke
-  starts from the registrations of a reached state, which it must ask.
+  `root` as a map).  So a poke asks `RG` of the registrations of its state:
+  `HaltLeaves16.regs`, `.paths` at the reached states (`Glue/Assemble16.lean`).
 -/
 
 namespace Formalization
@@ -177,12 +177,11 @@ theorem cgHalts_of (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Co
     (Sock.mk Cape.yes s, f) reg hrg hk (wf_root s) (normSock_yes s) (tidy_root s)
   exact ⟨n, g, reg', h⟩
 
-/-- **`CgHalts` when every jets noun gives registrations in `RG`** (false of
-`regOfP` with the pill's `+register-fast`: see the head of this file). -/
+/-- **`CgHalts` at the jets nouns whose registrations are in `RG`.** -/
 theorem cgHalts_of_rg (hK : KruskalBT) {lib : Lib} (env : Env R) (hhe : env.he = Compiler.heSock)
-    {RG : R → Prop} (hfast : FastOK env RG) {regOf : J → R} (hrg : ∀ j, RG (regOf j)) :
-    CgHalts (M := M) lib env regOf :=
-  fun s f L j hI _ => cgHalts_of hK env hhe hfast s f L (regOf j) hI (hrg j)
+    {RG : R → Prop} (hfast : FastOK env RG) (regOf : J → R) :
+    CgHalts (M := M) lib env regOf (fun j => RG (regOf j)) :=
+  fun s f L j hI _ hj => cgHalts_of hK env hhe hfast s f L (regOf j) hI hj
 
 end PokeM
 

@@ -40,13 +40,24 @@ open Nock Pill SkaModel Hoon SkaModel.Ana
 /-- The paths of a jug's sets: every element of every set is a cell. -/
 def JugCells (a : Noun) : Prop := ∀ k s x v, Get a k s → Get (toMap s) x v → ∃ y z, x = C y z
 
-/-- **Registrations as `+register-fast` needs them**: four jugs, the paths
-of `root` and `batt` not empty, the socks of `core` tidy cells. -/
-def RegsGood (r : Noun) : Prop :=
+/-- **The jugs of registrations as `+register-fast` reads them**: four `+by`
+maps of `+in` sets, the socks of `core` tidy cells.  An invariant of the
+reached states for track P to prove (`RegCore` and the guard `RegsMaps` of
+`jetsOfP` widened to it). -/
+def RegsJugs (r : Noun) : Prop :=
   ∃ root core batt arms new, r = C root (C core (C batt (C arms new))) ∧
     (∀ a ∈ [root, core, batt, arms], IsMap mugF a ∧ ∀ k s, Get a k s → IsSet mugF s) ∧
-    JugCells root ∧ JugCells batt ∧
     ∀ k s x v, Get core k s → Get (toMap s) x v → ∃ c d, x = C c.toNoun d ∧ TidyC c d
+
+/-- **The paths of `root` and `batt` are not empty.**  NOT an invariant of
+the reached states with the Hoon as it is: a `%fast` poke with the empty path
+puts `~` in `batt` (`tools/hoon/fastempty.hoon`).  It becomes one when the
+Hoon rejects or skips empty paths. -/
+def RegsPaths (r : Noun) : Prop :=
+  ∀ root core batt arms new, r = C root (C core (C batt (C arms new))) → JugCells root ∧ JugCells batt
+
+/-- **Registrations as `+register-fast` needs them**: `RegsJugs` and `RegsPaths`. -/
+def RegsGood (r : Noun) : Prop := RegsJugs r ∧ RegsPaths r
 
 /-- **What the analysis asks of the pill's `+register-fast`**: every return
 `[miss regs]` from registrations in `RG` has registrations in `RG`, and on

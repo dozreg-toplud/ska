@@ -1,6 +1,8 @@
 import lemmas.Glue.Assemble15
 import lemmas.Glue.RefSideR
 import lemmas.Ska.BakeHaltNorm
+import lemmas.Ska.PokeLeavesF
+import lemmas.Compiler.RegisterFastOK
 
 /-!
 # The assembly, sixteenth pass (track G): the real compiler with rings
@@ -279,12 +281,20 @@ theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 /-! ## THE ASSEMBLY -/
 
 /-- **The leaves of `halting`** at `refDHR` and the reached states `I` (the bake leaf is a
-hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`). -/
-structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
-    (I : PSt → Prop) : Prop where
-  /-- F: the call graph's pass loop ends (F's `passLoop_returns_wc` needs no width since
-  2026-11-30; `RunHalts` and the assembly into `CgHalts` are open). -/
-  cg : CgHalts (M := FinMap) libP env regOfP
+hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`).  `CgHalts` is
+derived (`cgHalts_of_rg` at `RegsGood ∘ regOfP`, `fastOK_pill` with `Route14.registerFast`):
+the leaves are what it asks. -/
+structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
+  /-- F (no proof planned): Kruskal's tree theorem for the pass loop's binary trees. -/
+  kruskal : KruskalBT
+  /-- F: the pill's `+register-fast` keeps `RegsGood` and returns on tidy socks there. -/
+  fast : RegFastOK RegsGood
+  /-- P: the registrations of the reached states are jugs as `+register-fast` reads them. -/
+  regs : ∀ st, I st → RegsJugs (regOfP st.jets)
+  /-- THE HOON (no owner): the paths of `root` and `batt` of the reached states are not
+  empty.  FALSE with the Hoon as it is (`tools/hoon/fastempty.hoon`); it goes to P's
+  invariant when the Hoon rejects or skips empty `%fast` paths. -/
+  paths : ∀ st, I st → RegsPaths (regOfP st.jets)
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
   root : RootAnswersOnR Ar libP (refR D) I
 
@@ -296,7 +306,7 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hM : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)))
     (hRO : ReachOn Ar I Rd) (h0 : I emptySt) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
     (hC : CompLeaves16 Ar D FM FN I Rd hz) (hS : PokeStateR Ar D I) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I)
+    (hH : HaltLeaves16 Ar D I)
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
@@ -306,7 +316,9 @@ theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Nou
   exact
     { pokeModel := hM
       contract := hG.1
-      halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke hH.cg hB hH.root flagsOf
+      halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
+        (cgHalts_of_rg hH.kruskal env hR.he (fastOK_pill hH.fast env hR.registerFast) regOfP)
+        (fun st h => ⟨hH.regs st h, hH.paths st h⟩) hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam
@@ -319,7 +331,7 @@ theorem gap16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I14)
+    (hH : HaltLeaves16 Ar D I14)
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
@@ -332,7 +344,7 @@ theorem full16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I14)
+    (hH : HaltLeaves16 Ar D I14)
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
   Assembly.full_of (gap16 Ar D hR hP hC hS hK hH hB hF) hQ
@@ -343,7 +355,7 @@ theorem gap16_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
     (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar) false)
-    (hS : PokeStateR Ar D I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar D env I14)
+    (hS : PokeStateR Ar D I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar D I14)
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))

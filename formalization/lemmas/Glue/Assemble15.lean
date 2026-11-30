@@ -214,8 +214,9 @@ theorem compHyp15 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 structure HaltLeaves15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
     (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool) (fold frozen : Bool) (bf : BEnv FinMap → Nat) :
     Prop where
-  /-- F: the call graph's pass loop ends. -/
-  cg : CgHalts (M := FinMap) libP env regOfP
+  /-- F: the call graph's pass loop ends (at every jets noun: false, `tools/hoon/cgfalse.hoon`;
+  `gap17` asks it at the reached states only, `HaltLeaves16`). -/
+  cg : CgHalts (M := FinMap) libP env regOfP (fun _ => True)
   /-- Q (H2): the worklist of `+bake-graph` ends within `bf`. -/
   bake : BakeEnds libP env jet fold frozen (anaFuel env regOfP) bf regOfP
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
@@ -237,7 +238,7 @@ theorem gap15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
   exact
     { pokeModel := pokeModel14 hR hP
       contract := hG.1
-      halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg hH.bake hH.root flagsOf
+      halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam
