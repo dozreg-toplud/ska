@@ -110,7 +110,7 @@ on raw `runLC` outputs, neither a field of `OptIn`:
 * `lazyOKB` on 352 runs: the lazy entries are not at distinct labels, as
   in `[6 [2 [0 1] [0 1]] [0 2] [0 3]]` (`enumCX[78]`), where `+past-fork`
   behind the hinted test parks each branch's need in a bond at the branch
-  block itself (nodes `(3, [])` and `(3, [1])`). -/
+  block itself (nodes `(6, [])` and `(6, [1])`). -/
 #guard (List.range 9).map (fun k => (enumCX.filter fun nm => (runSIP nm).getD k true == false).length) ==
   [0, 0, 0, 0, 0, 336, 352, 0, 0]
 #guard (enumCX.filter fun nm => (runSIP nm).getD 5 true == false &&
@@ -120,7 +120,7 @@ on raw `runLC` outputs, neither a field of `OptIn`:
 #guard (enumCX.filter fun nm => match naryC nm with | some c => argsB c.blocks | none => false).length == 1014
 #guard (enumCX.filter fun nm => match runC nm with | some (nex, _) => !nex.laz.bond.isEmpty | none => false).length == 2214
 #guard ((runC (enumCX.getD 78 (Nomm.n0 1))).map fun (nex, _) => (nodesOf nex).map fun x => (x.1, x.2.1)) ==
-  some [(9, [4]), (3, []), (3, [1]), (4, []), (4, [0])]
+  some [(18, [4]), (6, []), (6, [1]), (8, []), (8, [0])]
 
 end Raw
 end SkaModel

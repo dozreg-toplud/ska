@@ -76,20 +76,20 @@ theorem RunOKN.toNV {lib : Lib} {nm : Nomm} {sur : Sure S} {th : Jmp} {g0 g1 : G
     | none => rfl
     | some b =>
       simp only [Option.map_some]
-      rw [unproxyBlob, renBlob_congr u0 (hb o b l u hg), renBlob_congr u1 (ha o b l u hg), renBlob_id]
+      rw [unproxyBlob, renBlob_congr u0 (hb o b l hg), renBlob_congr u1 (ha o b l hg), renBlob_id]
   · obtain ⟨A, th, h1, h2, h3⟩ := ag.2 e he
     refine ⟨A, th, h1, ?_, h3⟩
-    rw [h2, renJmp_congr u0 (hb e.1 _ (hlab e he).1 (hlab e he).2 h1).2.2,
-      renJmp_congr u1 (ha e.1 _ (hlab e he).1 (hlab e he).2 h1).2.2, renJmp_id]
+    rw [h2, renJmp_congr u0 (hb e.1 _ (hlab e he).1 h1).2.2,
+      renJmp_congr u1 (ha e.1 _ (hlab e he).1 h1).2.2, renJmp_id]
 
 /-- **Every run of `FragX` under a fork-free `%next` meets `OKNV`.** -/
 theorem okNV_fragX (lib : Lib) {nm : Nomm} (hf : FragX (S := S) nm) : OKNV (S := S) (Map := Map) lib nm := by
-  intro sur th region g0 g1 nex hj hth hok hcl hc b0 d0 hu _ hcb hkg h
+  intro sur th region g0 g1 nex hj hth hok hcl hc b0 d0 hu hcl0 hcb hkg h
   have gin : GoalIn g0.re (CGoal.next sur th) := ⟨fun r hr => hok.2 r hr, jmpIn_nil hth⟩
   exact ((runX_ok (Map := Map) lib hf).2.1 hj hth hok hcl hc b0 d0 hu h).toNV
-    (runX_below (goal := CGoal.next sur th) hf d0 gin hc h)
+    (runX_below (goal := CGoal.next sur th) hf d0 hcl0 gin hc h)
     (runX_above (goal := CGoal.next sur th) hf d0 gin ⟨hkg, jmpIn_nil hth⟩
-      (fun r hr => condBelow_none hcb hr) hc h) hcb hkg
+      (fun r hr => condBelow_none hcb hr) hc hcl0 h) hcb hkg
 
 /-- **`[7 [4 p] q]` with `p` and `q` in `FragX` meets `OKNV`**
 (`runOKNV_seven4`). -/

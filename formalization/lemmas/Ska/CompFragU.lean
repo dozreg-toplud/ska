@@ -104,11 +104,11 @@ theorem RunOKP.toV {lib : Lib} {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {n
     | none => rfl
     | some b =>
       simp only [Option.map_some]
-      rw [unproxyBlob, renBlob_congr u0 (hb o b l u hg), renBlob_congr u1 (ha o b l u hg), renBlob_id]
+      rw [unproxyBlob, renBlob_congr u0 (hb o b l hg), renBlob_congr u1 (ha o b l hg), renBlob_id]
   · obtain ⟨A, th, h1, h2, h3⟩ := ag.2 e he
     refine ⟨A, th, h1, ?_, h3⟩
-    rw [h2, renJmp_congr u0 (hb e.1 _ (hlab e he).1 (hlab e he).2 h1).2.2,
-      renJmp_congr u1 (ha e.1 _ (hlab e he).1 (hlab e he).2 h1).2.2, renJmp_id]
+    rw [h2, renJmp_congr u0 (hb e.1 _ (hlab e he).1 h1).2.2,
+      renJmp_congr u1 (ha e.1 _ (hlab e he).1 h1).2.2, renJmp_id]
 
 /-- **What the induction proves for `%done` and `%pick`**: every run meets
 `RunOKV`, from a state with `Clear` and `CondBelow`. -/
@@ -122,13 +122,13 @@ arguments, meets `RunOKV`.** -/
 theorem okV_fragX (lib : Lib) {nm : Nomm} (hf : FragX (S := S) nm) :
     OKV (Map := Map) lib (CGoal.done : CGoal S) nm ∧
     ∀ z o : Jmp, z.args = [] → o.args = [] → OKV (Map := Map) lib (CGoal.pick z o : CGoal S) nm :=
-  ⟨fun hg hj hc b0 d0 hu _ hcb h => ((runX_ok lib hf).1 hg hj hc b0 d0 hu h).toV
-      (runX_below (goal := CGoal.done) hf d0 trivial hc h)
-      (runX_above (goal := CGoal.done) hf d0 trivial trivial (ple_le (Nat.le_refl _)) hc h) hcb,
-    fun z o hz ho => fun hg hj hc b0 d0 hu _ hcb h => ((runX_ok lib hf).2.2 z o hz ho hg hj hc b0 d0 hu h).toV
-      (runX_below (goal := CGoal.pick z o) hf d0 ⟨jmpIn_nil hz, jmpIn_nil ho⟩ hc h)
+  ⟨fun hg hj hc b0 d0 hu hcl0 hcb h => ((runX_ok lib hf).1 hg hj hc b0 d0 hu h).toV
+      (runX_below (goal := CGoal.done) hf d0 hcl0 trivial hc h)
+      (runX_above (goal := CGoal.done) hf d0 trivial trivial (ple_le (Nat.le_refl _)) hc hcl0 h) hcb,
+    fun z o hz ho => fun hg hj hc b0 d0 hu hcl0 hcb h => ((runX_ok lib hf).2.2 z o hz ho hg hj hc b0 d0 hu h).toV
+      (runX_below (goal := CGoal.pick z o) hf d0 hcl0 ⟨jmpIn_nil hz, jmpIn_nil ho⟩ hc h)
       (runX_above (goal := CGoal.pick z o) hf d0 ⟨jmpIn_nil hz, jmpIn_nil ho⟩ ⟨jmpIn_nil hz, jmpIn_nil ho⟩
-        (ple_le (Nat.le_refl _)) hc h) hcb⟩
+        (ple_le (Nat.le_refl _)) hc hcl0 h) hcb⟩
 
 /-! ## `[7 [4 p] q]` from any state -/
 
@@ -151,9 +151,9 @@ theorem runOKV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
   have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 b0 d0 hu h1
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 b0 d0 hu hcl0 h1)
-  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.done) hq d0 trivial hc.2 h1
+  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.done) hq d0 hcl0 trivial hc.2 h1
   have Aq : AboveIn (g0.re ≤ ·) g0.bo g1 :=
-    runX_above (goal := CGoal.done) hq d0 trivial trivial (ple_le (Nat.le_refl _)) hc.2 h1
+    runX_above (goal := CGoal.done) hq d0 trivial trivial (ple_le (Nat.le_refl _)) hc.2 hcl0 h1
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have nk1 : ∀ x, g0.re ≤ x → HoonMap.get g1.cond x = Option.none := fun x hx => by
     rw [Rq.cnd]; exact condBelow_none hcb0 hx
@@ -224,7 +224,7 @@ theorem runOKV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
           | none => rfl
           | some b =>
             simp only [Option.map_some]
-            rw [unproxyBlob, renBlob_congr u0 (Bq o b l u hg), renBlob_congr u1 (Aq o b l u hg), renBlob_id]
+            rw [unproxyBlob, renBlob_congr u0 (Bq o b l hg), renBlob_congr u1 (Aq o b l hg), renBlob_id]
         · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
           obtain ⟨F, hF, hP⟩ := CR.front e he
           have hb2 := hF [] (Termin.hop th) hb
@@ -233,8 +233,8 @@ theorem runOKV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
             obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
           refine ⟨F.map (renPole (unproxy cf)), th, hb, ?_, ?_⟩
           · rw [ag.1 e.1 l (by omega) hn2, hb2]
-            have hj := (Bq e.1 _ l (by omega) hb).2.2
-            have hj' := (Aq e.1 _ l (by omega) hb).2.2
+            have hj := (Bq e.1 _ l hb).2.2
+            have hj' := (Aq e.1 _ l hb).2.2
             simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin]
             rw [renJmp_congr u0 hj, renJmp_congr u1 hj', renJmp_id]
           · exact collP_fillSem hP ((hcf d Cdl).trans CR.dkey)
@@ -279,9 +279,9 @@ theorem runOKV_seven4P (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).2.2 z o hz ho trivial hj ⟨⟨hz, hj.1.2⟩, ho, hj.2.2⟩ hc.2
     b0 d0 hu hcl0 h1)
   have gin : GoalIn g0.re (CGoal.pick z o : CGoal S) := ⟨jmpIn_nil hz, jmpIn_nil ho⟩
-  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.pick z o) hq d0 gin hc.2 h1
+  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.pick z o) hq d0 hcl0 gin hc.2 h1
   have Aq : AboveIn (g0.re ≤ ·) g0.bo g1 :=
-    runX_above (goal := CGoal.pick z o) hq d0 gin ⟨jmpIn_nil hz, jmpIn_nil ho⟩ (ple_le (Nat.le_refl _)) hc.2 h1
+    runX_above (goal := CGoal.pick z o) hq d0 gin ⟨jmpIn_nil hz, jmpIn_nil ho⟩ (ple_le (Nat.le_refl _)) hc.2 hcl0 h1
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have nk1 : ∀ x, g0.re ≤ x → HoonMap.get g1.cond x = Option.none := fun x hx => by
     rw [Rq.cnd]; exact condBelow_none hcb0 hx
@@ -351,7 +351,7 @@ theorem runOKV_seven4P (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
           | none => rfl
           | some b =>
             simp only [Option.map_some]
-            rw [unproxyBlob, renBlob_congr u0 (Bq o b l u hg), renBlob_congr u1 (Aq o b l u hg), renBlob_id]
+            rw [unproxyBlob, renBlob_congr u0 (Bq o b l hg), renBlob_congr u1 (Aq o b l hg), renBlob_id]
         · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
           obtain ⟨F, hF, hP⟩ := CR.front e he
           have hb2 := hF [] (Termin.hop th) hb
@@ -360,8 +360,8 @@ theorem runOKV_seven4P (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
             obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
           refine ⟨F.map (renPole (unproxy cf)), th, hb, ?_, ?_⟩
           · rw [ag.1 e.1 l (by omega) hn2, hb2]
-            have hj := (Bq e.1 _ l (by omega) hb).2.2
-            have hj' := (Aq e.1 _ l (by omega) hb).2.2
+            have hj := (Bq e.1 _ l hb).2.2
+            have hj' := (Aq e.1 _ l hb).2.2
             simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin]
             rw [renJmp_congr u0 hj, renJmp_congr u1 hj', renJmp_id]
           · exact collP_fillSem hP ((hcf d Cdl).trans CR.dkey)
@@ -767,8 +767,8 @@ theorem runOKNV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
   have Rq := (runX_ok (Map := Map) lib hq).2.1 hj hth hok hcl hc.2 b0 d0 hu h1
   have Sq := (runX_semR (Map := Map) lib hq).2.1 hj hth hok hcl hc.2 b0 d0 hu hcl0 h1
   have gin : GoalIn g0.re (CGoal.next sur th) := ⟨fun r hr => hok.2 r hr, jmpIn_nil hth⟩
-  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.next sur th) hq d0 gin hc.2 h1
-  have Aq : AboveIn P g0.bo g1 := runX_above (goal := CGoal.next sur th) hq d0 gin hm hmr hc.2 h1
+  have Bq : BelowIn g0.bo g1 := runX_below (goal := CGoal.next sur th) hq d0 hcl0 gin hc.2 h1
+  have Aq : AboveIn P g0.bo g1 := runX_above (goal := CGoal.next sur th) hq d0 gin hm hmr hc.2 hcl0 h1
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have nk1 : ∀ x, P x → HoonMap.get g1.cond x = Option.none := fun x hx => by
     rw [Rq.cnd]; exact hx
@@ -842,7 +842,7 @@ theorem runOKNV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
           | none => rfl
           | some b =>
             simp only [Option.map_some]
-            rw [unproxyBlob, renBlob_congr u0 (Bq o b l u hg), renBlob_congr u1 (Aq o b l u hg), renBlob_id]
+            rw [unproxyBlob, renBlob_congr u0 (Bq o b l hg), renBlob_congr u1 (Aq o b l hg), renBlob_id]
         · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
           obtain ⟨F, hF, hP⟩ := CR.front e he
           have hb2 := hF [] (Termin.hop th) hb
@@ -851,8 +851,8 @@ theorem runOKNV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
             obtain ⟨e', he', e1⟩ := List.mem_map.mp hm'; have := (CR.labs e' he').1; omega
           refine ⟨F.map (renPole (unproxy cf)), th, hb, ?_, ?_⟩
           · rw [ag.1 e.1 l (by omega) hn2, hb2]
-            have hj := (Bq e.1 _ l (by omega) hb).2.2
-            have hj' := (Aq e.1 _ l (by omega) hb).2.2
+            have hj := (Bq e.1 _ l hb).2.2
+            have hj' := (Aq e.1 _ l hb).2.2
             simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin]
             rw [renJmp_congr u0 hj, renJmp_congr u1 hj', renJmp_id]
           · exact collP_fillSem hP ((hcf d Cdl).trans CR.dkey)

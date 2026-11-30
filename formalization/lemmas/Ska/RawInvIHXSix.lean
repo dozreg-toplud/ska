@@ -253,8 +253,8 @@ theorem rawX_sixP {c a b : Nomm} (xc' : FragX (S := S) c) (xa : FragX (S := S) a
 /-- **What the case `%6` under `%next` asks of the predicate `X`** beyond
 `XOK`: it depends on the blocks only (`+sect` leaves the same blocks, not
 the same map), and it holds after the three blocks of `+fork-sure` (two
-fork blocks at `l`, `l + 1` that hop up with fresh registers to the join at
-`l + 2`, whose parameters are the goal's need and which hops down to `t`). -/
+fork blocks at `l`, `l + 2` that hop up with fresh registers to the join at
+`l + 4`, whose parameters are the goal's need and which hops down to `t`). -/
 class XSix (X : Map Blob → Prop) extends XOK X : Prop where
   ext : ∀ {bl bl' : Map Blob}, X bl → (∀ k, HoonMap.get bl' k = HoonMap.get bl k) → X bl'
   fork : ∀ {bl bl' : Map Blob} {l t R : Nat} {ned : Need} {a0 a1 : List Nat}, X bl →
@@ -263,10 +263,10 @@ class XSix (X : Map Blob → Prop) extends XOK X : Prop where
     (∀ k b, HoonMap.get bl k = some b → BlobIn (· < R) b) →
     1 ≤ t → t < l → (∀ x ∈ flattenNeed ned, x < R) → (∀ x ∈ a0, R ≤ x) → (∀ x ∈ a1, R ≤ x) →
     (flattenNeed ned).Nodup → (∀ k, k < l → HoonMap.get bl' k = HoonMap.get bl k) →
-    HoonMap.get bl' l = some ⟨[], [], Termin.hop ⟨a0.map some, l + 2⟩⟩ →
-    HoonMap.get bl' (l + 1) = some ⟨[], [], Termin.hop ⟨a1.map some, l + 2⟩⟩ →
-    HoonMap.get bl' (l + 2) = some ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩ →
-    (∀ k, l + 3 ≤ k → HoonMap.get bl' k = Option.none) → X bl'
+    HoonMap.get bl' l = some ⟨[], [], Termin.hop ⟨a0.map some, l + 4⟩⟩ →
+    HoonMap.get bl' (l + 2) = some ⟨[], [], Termin.hop ⟨a1.map some, l + 4⟩⟩ →
+    HoonMap.get bl' (l + 4) = some ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩ →
+    (∀ k, l ≤ k → k ≠ l → k ≠ l + 2 → k ≠ l + 4 → HoonMap.get bl' k = Option.none) → X bl'
 
 instance : XSix (fun _ : Map Blob => True) where
   ext := fun _ _ => trivial

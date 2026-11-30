@@ -130,21 +130,21 @@ instance : XSix (Xup (Map := Map)) where
     · rw [eq]; rw [E] at hy; exact hx.2.2 y b j r hy hj hr
   fork := fun {bl bl' l t R ned a0 a1} hx _ ht hreg _ h2 hn ha0 ha1 _ hold hb0 hb1 hb2 hnone => by
     have cs : ∀ k b, HoonMap.get bl' k = some b → (k < l ∧ HoonMap.get bl k = some b) ∨
-        (k = l ∧ b = ⟨[], [], Termin.hop ⟨a0.map some, l + 2⟩⟩) ∨
-        (k = l + 1 ∧ b = ⟨[], [], Termin.hop ⟨a1.map some, l + 2⟩⟩) ∨
-        (k = l + 2 ∧ b = ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩) := by
+        (k = l ∧ b = ⟨[], [], Termin.hop ⟨a0.map some, l + 4⟩⟩) ∨
+        (k = l + 2 ∧ b = ⟨[], [], Termin.hop ⟨a1.map some, l + 4⟩⟩) ∨
+        (k = l + 4 ∧ b = ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩) := by
       intro k b hb
       by_cases k0 : k < l
       · exact Or.inl ⟨k0, by rw [← hold k k0]; exact hb⟩
       by_cases e0 : k = l
       · subst e0; rw [hb0] at hb; exact Or.inr (Or.inl ⟨rfl, (Option.some.inj hb).symm⟩)
-      by_cases e1 : k = l + 1
+      by_cases e1 : k = l + 2
       · subst e1; rw [hb1] at hb; exact Or.inr (Or.inr (Or.inl ⟨rfl, (Option.some.inj hb).symm⟩))
-      by_cases e2 : k = l + 2
+      by_cases e2 : k = l + 4
       · subst e2; rw [hb2] at hb; exact Or.inr (Or.inr (Or.inr ⟨rfl, (Option.some.inj hb).symm⟩))
-      rw [hnone k (by omega)] at hb; cases hb
+      rw [hnone k (by omega) e0 e1 e2] at hb; cases hb
     have upOld : ∀ k, k < l → (HopsUp bl' k ↔ HopsUp bl k) := fun k hk => hopsUp_iff_of_get (hold k hk)
-    have nup2 : ¬ HopsUp bl' (l + 2) :=
+    have nup2 : ¬ HopsUp bl' (l + 4) :=
       not_hopsUp_of hb2 (fun j hj => by simp [getJmps] at hj; subst hj; simp [jmp0]; omega)
     -- a parameter of a block of `bl'` is below `R`
     have parR : ∀ z bz x, HoonMap.get bl' z = some bz → x ∈ bz.par → x < R := fun z bz x hz hx' => by
