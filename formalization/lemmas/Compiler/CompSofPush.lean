@@ -72,12 +72,12 @@ def NeedSoftRet (ned sur : NeedOrd) (k : Sock) : Prop :=
 `(made p sup)` and `b-ned`, `+need-soft` returns on `b-ned`, `b-sur`,
 `less.b-callee`, and the callees of `p` and `q` have their code entries
 (`+hinted`, `hd_gateR`).  Its value is `!s && (t || hinted p || hinted q)`,
-the same on every state. -/
+the same on every state, at every memo key of the call. -/
 theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest)
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) {key : Option Noun}
     (hcp : CallCode cod env p) (hcq : CallCode cod env q)
     (hsf : SoundFarRet (made p msup) nb cod) (hns : NeedSoftRet nb (env.sure b) b.less) :
-    SofRet env msup ctx p q b nb x := by
+    SofRet env msup ctx p q b nb x key := by
   obtain ⟨s, hs⟩ := hsf
   obtain ⟨t, ht⟩ := hns
   obtain ⟨hp, ehp⟩ := hinted_code p hcp
@@ -88,7 +88,17 @@ theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
   have hN := compK_ns
   have hM := comp_made_at
   have hS := comp_sound_at
+  cases key with
+  | some k =>
+    -- a memo key: `sof` is `|` without a test
+    refine ⟨loob false, fun g SV SN PV goalN regionN => ?_⟩
+    unfold crDKc6
+    simp only [compCore]
+    generalize comp.door = Dr at hM hS ⊢
+    simp [nock_exec, crSubj, unitNoun, loob]
+  | none =>
   refine ⟨loob (!s && (t || hp || hq)), fun g SV SN PV goalN regionN => ?_⟩
+  rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl]
   have hsnd := snd_gate h7 hcode g x (made p msup).toNoun nb.toNoun
   have hmd := made_gate (compCore g x ctx) p msup
   rw [hs] at hsnd

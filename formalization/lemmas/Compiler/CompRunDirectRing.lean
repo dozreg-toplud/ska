@@ -58,15 +58,6 @@ theorem rinAt_some {b : Bell} {u cole jh : Noun} (h1 : slot? 6846 ctx = some col
     RinAt ctx b (some u) :=
   ⟨cole, jh, h1, h2, h3, fun _ h => by cases h; exact h4⟩
 
-/-- **`b-ned` at the memo key `key`** (step `2`, lines 3956 to 3960): on a cell key (persistent
-memoization) the noun `this+~` and the rest `x` kept (`x' = x`); else `+callee-need` of `b`, which
-takes the rest from `x` to `x'`. -/
-def KeyNeed (ctx : Noun) (key : Option Noun) (b : Bell) (nb : NeedOrd) (x x' : GenRest) : Prop :=
-  match key with
-  | some (Noun.cell _ _) => nb = NeedOrd.this ∧ x' = x
-  | _ => ∀ g : Gen (TreapMap mugF),
-      nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat = some (C nb.toNoun (genNoun g x'))
-
 /-- **`CallNounMT` through a ring and at a memo key**: the entry `rin` with no hot driver
 (`RinAt`), `b-ned` from `x` to `x'` (`KeyNeed`), `+callee-sure` at `x'`, and the push of `sof` on
 the subject with `rin` and the key `key` (default `~`). -/
@@ -79,10 +70,10 @@ structure CallNounMTG (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) 
     nock (C sur (C SV (C SN (C nb.toNoun (C (unitNoun id rin) (C PV (crSubj mono (crdN p q b (unitNoun id key))
       goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x' ctx)))))))) crDKc6 = some SOF
 
-/-- The old `CallNounMT` is the case with no ring. -/
+/-- `CallNounMT` (at any memo key) is the case with no ring. -/
 theorem callNounMTG_of_mt {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {sur : Noun}
-    {x x' : GenRest} {mono SOF : Noun} (h : CallNounMT msup ctx p q b nb sur x x' mono SOF) :
-    CallNounMTG msup ctx p q b nb sur x x' mono SOF Option.none :=
+    {x x' : GenRest} {mono SOF : Noun} {key : Option Noun} (h : CallNounMT msup ctx p q b nb sur x x' mono SOF key) :
+    CallNounMTG msup ctx p q b nb sur x x' mono SOF Option.none key :=
   ⟨rinAt_none h.cole h.hot, h.need, h.sure, h.sof⟩
 
 /-- `b-ned` at a memo key gives `memoNeed`: `memoNeed key (some nb) = some nb`. -/

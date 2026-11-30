@@ -168,41 +168,59 @@ theorem cuCtx_cole {FUNC SCC CODE LSR JH NM COLE : Noun} (h : slot? 190 LSR = so
 theorem cuCtx_hot (FUNC SCC CODE LSR JH NM : Noun) : slot? 54 (cuCtx FUNC SCC CODE LSR JH NM) = some JH := by
   simp [cuCtx, nock_exec]
 
-/-- (f) **The push of `sof` returns** (the field `sof` of `CallNounMR`). -/
+/-- (f) **The push of `sof` returns** (the field `sof` of `CallNounM`), at the memo key `key`
+(default `~`) of the call. -/
 def SofRet (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) (nb : NeedOrd)
-    (x : GenRest) : Prop :=
+    (x : GenRest) (key : Option Noun := Option.none) : Prop :=
   ∃ SOF, ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
-    nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 0) (crdN p q b) goalN regionN
-      (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some SOF
+    nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 0) (crdN p q b (unitNoun id key))
+      goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some SOF
 
 /-- **What one direct call still takes**, at the rest `x`: the callee has a
 code entry in `code.long-ska` (`codeOf`, a fact of the analysis), no ring in
 `call.cole`, and its need `nb` (`env.need b`), read by `+callee-need` in a
 read-only case (`NeedRead`), `sure.cache` (`SureNoun`), the push of `sof`
-returns (`SofRet`). -/
-def CallS (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) (msup : Option Nomm) (p q : Nomm) (b : Bell) :
-    Prop :=
+returns (`SofRet`) at the call's memo key `key` (default `~`), on the need `b-ned` takes
+there (`memoNeed`: `this` on a cell key). -/
+def CallS (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) (msup : Option Nomm) (p q : Nomm) (b : Bell)
+    (key : Option Noun := Option.none) : Prop :=
   (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0) ∧
-    ∃ nb, env.need b = some nb ∧ NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRet env msup ctx p q b nb x
+    ∃ nb, env.need b = some nb ∧ NeedRead ctx x b nb ∧ SureNoun env b x ∧
+      ∀ nb', memoNeed key (some nb) = some nb' → SofRet env msup ctx p q b nb' x key
 
-/-- **`CallOk` from `CallS`** in a context with `call.cole` the noun `COLE`
-and `jets-hot` present, for an environment of the samples. -/
+/-- **`b-ned` at the memo key from `+callee-need` read only** (`NeedRead`): on a cell key `this`
+with the rest kept, else the read gate. -/
+theorem keyNeed_of_read {ctx : Noun} (h7 : slot? 7 ctx = some compK) {key : Option Noun} {b : Bell}
+    {nb nb' : NeedOrd} {x : GenRest} (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
+    (hhot : ∃ jh, slot? 54 ctx = some jh) (hr : NeedRead ctx x b nb) (hm : memoNeed key (some nb) = some nb') :
+    KeyNeed ctx key b nb' x x := by
+  rcases key with _ | (a | ⟨kh, kt⟩) <;> simp only [memoNeed, Option.some.injEq] at hm <;> subst hm
+  · exact cne_read h7 b nb x hcole hhot hr
+  · exact cne_read h7 b nb x hcole hhot hr
+  · exact And.intro rfl rfl
+
+/-- **`CallOk` from `CallS`**, at the call's memo key, in a context with `call.cole` the noun
+`COLE` and `jets-hot` present, for an environment of the samples. -/
 theorem callOk_of_s {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE : Noun}
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE) (hhot : ∃ jh, slot? 54 ctx = some jh)
-    {x0 : GenRest} {msup : Option Nomm} {p q : Nomm} {b : Bell} (h : CallS env CODE COLE ctx x0 msup p q b) :
-    CallOk env CODE ctx (· = x0) msup p q b := by
-  obtain ⟨⟨c, hc⟩, hri, nb, hnb, hnr, hsu, SOF, hsof⟩ := h
+    {x0 : GenRest} {msup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun}
+    (h : CallS env CODE COLE ctx x0 msup p q b key) : CallOk env CODE ctx (· = x0) msup p q b key := by
+  obtain ⟨⟨c, hc⟩, hri, nb, hnb, hnr, hsu, hsof⟩ := h
   obtain ⟨hcd, hcod⟩ := codePure_of he hc
-  exact callOk_of_r h7 hcd hcod (he.ring b hri) hnb fun x hx => by
-    subst hx
-    exact ⟨SOF, ⟨⟨COLE, hcl, hri⟩, hhot, hnr, hsu, hsof⟩⟩
+  obtain ⟨nb', hm⟩ : ∃ nb', memoNeed key (some nb) = some nb' := by
+    rcases key with _ | (a | ⟨kh, kt⟩) <;> exact ⟨_, rfl⟩
+  obtain ⟨SOF, hs⟩ := hsof nb' hm
+  refine ⟨hcd, hcod, he.ring b hri, nb', by rw [hnb]; exact hm, fun x hx => ?_⟩
+  subst hx
+  exact ⟨_, SOF, ⟨⟨COLE, hcl, hri⟩, hhot, keyNeed_of_read h7 ⟨COLE, hcl, hri⟩ hhot hnr hm,
+    csu_gate (comp_ctx_pill ctx h7).1 env b _ hsu, hs⟩⟩
 
 /-- **`CallS` of every direct call**, each at the `msup` its run gets. -/
 def DirCallsS (env : CallEnv) (CODE COLE ctx : Noun) (x : GenRest) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
   | ms, Nomm.n2 p q Option.none => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      CallS env CODE COLE ctx x ms p q b ∧ DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      CallS env CODE COLE ctx x ms p q b k ∧ DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
   | ms, Nomm.n3 p => DirCallsS env CODE COLE ctx x ms p
   | ms, Nomm.n4 p => DirCallsS env CODE COLE ctx x ms p
   | ms, Nomm.n5 p q => DirCallsS env CODE COLE ctx x ms p ∧ DirCallsS env CODE COLE ctx x ms q
@@ -270,8 +288,8 @@ the `msup` its run gets. -/
 def SofAll (env : CallEnv) (ctx : Noun) (x : GenRest) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => SofAll env ctx x ms p ∧ SofAll env ctx x ms q
   | ms, Nomm.n2 p q Option.none => SofAll env ctx x ms p ∧ SofAll env ctx x ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      (∀ nb, env.need b = some nb → SofRet env ms ctx p q b nb x) ∧ SofAll env ctx x ms p ∧ SofAll env ctx x ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      (∀ nb, memoNeed k (env.need b) = some nb → SofRet env ms ctx p q b nb x k) ∧ SofAll env ctx x ms p ∧ SofAll env ctx x ms q
   | ms, Nomm.n3 p => SofAll env ctx x ms p
   | ms, Nomm.n4 p => SofAll env ctx x ms p
   | ms, Nomm.n5 p q => SofAll env ctx x ms p ∧ SofAll env ctx x ms q
@@ -300,7 +318,7 @@ theorem dirCallsS_of {env : CallEnv} {CODE COLE ctx : Noun} {x : GenRest} :
   | ms, Nomm.n2 p q (some (b0, k)), hb, hs => by
     simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAll] at hs
     obtain ⟨hc, hr, nb, hnb, hn, hsu⟩ := hb b0 (Or.inl rfl)
-    exact ⟨⟨hc, hr, nb, hnb, hn, hsu, hs.1 nb hnb⟩,
+    exact ⟨⟨hc, hr, nb, hnb, hn, hsu, fun nb' hm => hs.1 nb' (by rw [hnb]; exact hm)⟩,
       dirCallsS_of ms p (fun b h => hb b (Or.inr (Or.inl h))) hs.2.1,
       dirCallsS_of ms q (fun b h => hb b (Or.inr (Or.inr h))) hs.2.2⟩
   | ms, Nomm.n3 p, hb, hs => dirCallsS_of ms p hb hs

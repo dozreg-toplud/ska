@@ -157,49 +157,57 @@ def BellE (env : CallEnv) (R : GenRest → Prop) (CODE COLE ctx : Noun) (x0 : Ge
 at every rest. -/
 theorem dirCallsT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE : Noun}
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE) (hhot : ∃ jh, slot? 54 ctx = some jh)
-    {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm),
+    {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true →
       (∀ b ∈ dirBells n, BellE env R CODE COLE ctx x0 b) →
       (∀ x, SofAll env ctx x ms n) → DirCallsT env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
-  | ms, Nomm.cons p q, hb, hs => by
+  | ms, Nomm.cons p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n0 _, _, _ => trivial
-  | _, Nomm.n1 _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hb, hs => by
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n0 _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hb, hs => by
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n2 p q (some (b0, Option.none)), hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAll] at hs
     obtain ⟨⟨c, hc⟩, hr, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
     obtain ⟨hcd, hcod⟩ := codePure_of he hc
     exact ⟨callOkT_of_E h7 hcd hcod (he.ring b0 hr) hnb ⟨COLE, hcl, hr⟩ hhot (fun x => (hs x).1 nb hnb) hca,
-      dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | ms, Nomm.n3 p, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hb hs
-  | ms, Nomm.n4 p, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hb hs
-  | ms, Nomm.n5 p q, hb, hs => by
+      dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
+  | _, Nomm.n2 _ _ (some (_, some _)), hn, _, _ => by simp [DirOk] at hn
+  | ms, Nomm.n3 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
+  | ms, Nomm.n4 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
+  | ms, Nomm.n5 p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n6 p q r, hb, hs => by
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n6 p q r, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
-      dirCallsT_of_E h7 he hcl hhot ms r (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
-  | ms, Nomm.n7 p q, hb, hs => by
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
+      dirCallsT_of_E h7 he hcl hhot ms r hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
+  | ms, Nomm.n7 p q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot (some p) q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n10 _ v q, hb, hs => by
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot (some p) q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hs => by
+    simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms v (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n11s _ _ _, _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _, _ => trivial
-  | _, Nomm.n12 _ _, _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _, _ => trivial
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms v hn.1.2 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
+  | _, Nomm.n11s _ _ _, _, _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _, _, _ => trivial
+  | _, Nomm.n12 _ _, _, _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _, _, _ => trivial
 
 /-- **A callee readable at the start from `+compile-scc-in`'s product**:
 `SccNeed` (what `CsiNeeds` gives) and `SureNoun` at `cuRest CA` (what
@@ -239,7 +247,7 @@ theorem cu_gate_dirE (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Cal
       exact sofBell_code hana hg) (fun _ e => by cases e)
   have hsof : ∀ x, SofAll env (cuCtx FUNC SCC CODE LSR JH NM) x Option.none n := fun x =>
     sofAll_of_arms rfl (by simp [cuCtx, nock_exec]) he x Option.none n hn (fun b m => (hcr b m).1) harm
-  have hd := dirCallsT_of_E h7 he (cuCtx_cole hcl) ⟨JH, cuCtx_hot FUNC SCC CODE LSR JH NM⟩ Option.none n
+  have hd := dirCallsT_of_E h7 he (cuCtx_cole hcl) ⟨JH, cuCtx_hot FUNC SCC CODE LSR JH NM⟩ Option.none n hn
     (fun b hb => by
       obtain ⟨hc, hr⟩ := hcr b hb
       obtain ⟨nb, hnb, hca⟩ := hcall b hb

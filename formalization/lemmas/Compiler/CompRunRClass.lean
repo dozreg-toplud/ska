@@ -1,12 +1,13 @@
 import lemmas.Compiler.CompRunRTen
 import lemmas.Compiler.CompRunRSixAll
+import lemmas.Compiler.CompRunKeyPlain
 
 /-!
 # The run link at `mono` `&` on the plain class with direct calls (README Gaps 19)
 
 `DirOk`: the plain class with `%6` (`%0`, `%1`, `%3`, `%4`, `%5`, `%6`, `%7`,
 cons, `%10` with an axis not `0`, the indirect call), nested in any way, with the direct
-call `[2 p q [~ b ~]]` (no memo key), with direct calls anywhere (also in
+call `[2 p q [~ b key]]` at any memo key `key`, with direct calls anywhere (also in
 the subject `p` of a direct call: the case `%2` of `CompRunDirectMonoP.lean`
 takes `+past` over `p` as `PastAt ctx env.cod p`, which the induction gives).  `DirCalls env cod ctx E msup n`: per direct
 call in `n`, the callee's code entry (`CodePure`, `env.cod b = some (env.pure
@@ -19,7 +20,7 @@ with `E` (the `msup` of each call is the one the run gives it: `%7` hands
 * **`comp_run_dir`**: every nomm of `DirOk` with `DirCalls` is a `PartR` at
   `XM E msup`: the link against `runLCM env true msup` at `mono` `A 0` on
   every goal with `GInv`, its `GRes`, and `PastAt`; by induction, the call
-  case by `comp_run_n2_directMM` / `res_n2_directMono`.
+  case at any key by `partRT_n2_key` (`CompRunKeyPlain.lean`: the ring link at no ring).
 * **`comp_run_dirMM`**, `res_dir`: the same as `CompRunAtMM` and `ResForR`.
 * `%6` (any part with direct calls, also the test) by `comp_run_n6_allR`
   (`CompRunRSixAll.lean`), its parts `SixPartsR` (`sixR_of`, `+past-fork` by
@@ -116,27 +117,39 @@ theorem sixR_of (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 c
 
 /-! ## The class -/
 
-/-- **The plain class with `%6` and direct calls** (no memo key), nested in
-any way. -/
-def DirOk : Nomm → Bool
-  | Nomm.cons p q => DirOk p && DirOk q
+/-- **The plain class with `%6` and direct calls**, nested in any way.  A direct call at a memo
+key (`%cam` / `%csm` on a constant `~+` hint) is in the class when `memo` is `&` (default `|`:
+the class of the users that do not yet build `CallOk` at a memo key). -/
+def DirOk (n : Nomm) (memo : Bool := false) : Bool :=
+  match n with
+  | Nomm.cons p q => DirOk p memo && DirOk q memo
   | Nomm.n0 _ => true
   | Nomm.n1 _ => true
-  | Nomm.n2 p q Option.none => DirOk p && DirOk q
-  | Nomm.n2 p q (some (_, Option.none)) => DirOk p && DirOk q
-  | Nomm.n3 p => DirOk p
-  | Nomm.n4 p => DirOk p
-  | Nomm.n5 p q => DirOk p && DirOk q
-  | Nomm.n6 p q r => DirOk p && DirOk q && DirOk r
-  | Nomm.n7 p q => DirOk p && DirOk q
-  | Nomm.n10 a v q => (a != 0 && DirOk v) && DirOk q
+  | Nomm.n2 p q Option.none => DirOk p memo && DirOk q memo
+  | Nomm.n2 p q (some (_, Option.none)) => DirOk p memo && DirOk q memo
+  | Nomm.n2 p q (some (_, some _)) => memo && (DirOk p memo && DirOk q memo)
+  | Nomm.n3 p => DirOk p memo
+  | Nomm.n4 p => DirOk p memo
+  | Nomm.n5 p q => DirOk p memo && DirOk q memo
+  | Nomm.n6 p q r => DirOk p memo && DirOk q memo && DirOk r memo
+  | Nomm.n7 p q => DirOk p memo && DirOk q memo
+  | Nomm.n10 a v q => (a != 0 && DirOk v memo) && DirOk q memo
   | _ => false
 
-/-- What one direct call takes of the rest of the compiler. -/
-def CallOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (msup : Option Nomm) (p q : Nomm) (b : Bell) :
-    Prop :=
+/-- The parts of a call of `DirOk`, at any key. -/
+theorem dirOk_n2 {p q : Nomm} {i : Option (Bell × Option Noun)} {memo : Bool}
+    (h : DirOk (Nomm.n2 p q i) memo = true) : DirOk p memo = true ∧ DirOk q memo = true := by
+  rcases i with _ | ⟨_, _ | _⟩
+  · simpa only [DirOk, Bool.and_eq_true] using h
+  · simpa only [DirOk, Bool.and_eq_true] using h
+  · simp only [DirOk, Bool.and_eq_true] at h; exact h.2
+
+/-- What one direct call at the memo key `key` (default `~`) takes of the rest of the
+compiler: `b-ned` by the key (`memoNeed`, `CallNounM` at the key). -/
+def CallOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (msup : Option Nomm) (p q : Nomm) (b : Bell)
+    (key : Option Noun := Option.none) : Prop :=
   CodePure cod env b ∧ env.cod b = some (env.pure b) ∧ env.ring b = Option.none ∧
-    ∃ nb, env.need b = some nb ∧ ∀ x, E x → ∃ sur SOF, CallNounM msup ctx p q b nb sur x (A 0) SOF
+    ∃ nb, memoNeed key (env.need b) = some nb ∧ ∀ x, E x → ∃ sur SOF, CallNounM msup ctx p q b nb sur x (A 0) SOF key
 
 /-- `CallNounM` at `mono` `A 0` with `+callee-need` and `+callee-sure` in
 their read-only cases (`NeedRead`, `SureNoun`, `CompRunDirectS.lean`): what
@@ -171,8 +184,8 @@ theorem callOk_of_r (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun}
 def DirCalls (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
   | ms, Nomm.n2 p q Option.none => DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      CallOk env cod ctx E ms p q b ∧ DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      CallOk env cod ctx E ms p q b k ∧ DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
   | ms, Nomm.n3 p => DirCalls env cod ctx E ms p
   | ms, Nomm.n4 p => DirCalls env cod ctx E ms p
   | ms, Nomm.n5 p q => DirCalls env cod ctx E ms p ∧ DirCalls env cod ctx E ms q
@@ -181,8 +194,9 @@ def DirCalls (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) : Option No
   | ms, Nomm.n10 _ v q => DirCalls env cod ctx E ms v ∧ DirCalls env cod ctx E ms q
   | _, _ => True
 
-theorem callCode_of_dir {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
-    ∀ (n : Nomm), DirOk n = true → ∀ (ms : Option Nomm), DirCalls env cod ctx E ms n → CallCode cod env n
+theorem callCode_of_dir {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {memo : Bool} :
+    ∀ (n : Nomm), DirOk n memo = true → ∀ (ms : Option Nomm), DirCalls env cod ctx E ms n →
+      CallCode cod env n
   | Nomm.cons p q, h, ms, hd => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCalls] at hd; simp only [CallCode]
     exact ⟨callCode_of_dir p h.1 ms hd.1, callCode_of_dir q h.2 ms hd.2⟩
@@ -191,10 +205,9 @@ theorem callCode_of_dir {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
   | Nomm.n2 p q Option.none, h, ms, hd => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCalls] at hd; simp only [CallCode]
     exact ⟨trivial, callCode_of_dir p h.1 ms hd.1, callCode_of_dir q h.2 ms hd.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, ms, hd => by
-    simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCalls] at hd; simp only [CallCode]
+  | Nomm.n2 p q (some (b, _)), h, ms, hd => by
+    replace h := dirOk_n2 h; simp only [DirCalls] at hd; simp only [CallCode]
     exact ⟨⟨hd.1.1, hd.1.2.1⟩, callCode_of_dir p h.1 ms hd.2.1, callCode_of_dir q h.2 ms hd.2.2⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [DirOk] at h
   | Nomm.n3 p, h, ms, hd => by
     simp only [DirOk] at h; simp only [DirCalls] at hd; simp only [CallCode]; exact callCode_of_dir p h ms hd
   | Nomm.n4 p, h, ms, hd => by
@@ -216,18 +229,39 @@ theorem callCode_of_dir {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
   | Nomm.n12 _ _, h, _, _ => by simp [DirOk] at h
   | Nomm.mean _ _ _ _ _, h, _, _ => by simp [DirOk] at h
 
+/-- **No direct callee of a nomm with `DirCalls` has a ring** (`CallOk` asks none). -/
+theorem ringFreeN_of_dirCalls {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
+    ∀ (ms : Option Nomm) (n : Nomm), DirCalls env cod ctx E ms n → RingFreeN env n
+  | ms, Nomm.cons p q, h => ⟨ringFreeN_of_dirCalls ms p h.1, ringFreeN_of_dirCalls ms q h.2⟩
+  | ms, Nomm.n2 p q Option.none, h =>
+    ⟨(fun _ _ e => by cases e), ringFreeN_of_dirCalls ms p h.1, ringFreeN_of_dirCalls ms q h.2⟩
+  | ms, Nomm.n2 p q (some (_, _)), h =>
+    ⟨(fun _ _ e => by cases e; exact h.1.2.2.1), ringFreeN_of_dirCalls ms p h.2.1, ringFreeN_of_dirCalls ms q h.2.2⟩
+  | ms, Nomm.n3 p, h => ringFreeN_of_dirCalls ms p h
+  | ms, Nomm.n4 p, h => ringFreeN_of_dirCalls ms p h
+  | ms, Nomm.n5 p q, h => ⟨ringFreeN_of_dirCalls ms p h.1, ringFreeN_of_dirCalls ms q h.2⟩
+  | ms, Nomm.n6 p q r, h =>
+    ⟨ringFreeN_of_dirCalls ms p h.1, ringFreeN_of_dirCalls ms q h.2.1, ringFreeN_of_dirCalls ms r h.2.2⟩
+  | ms, Nomm.n7 p q, h => ⟨ringFreeN_of_dirCalls ms p h.1, ringFreeN_of_dirCalls (some p) q h.2⟩
+  | ms, Nomm.n10 _ v q, h => ⟨ringFreeN_of_dirCalls ms v h.1, ringFreeN_of_dirCalls ms q h.2⟩
+  | _, Nomm.n0 _, _ => trivial
+  | _, Nomm.n1 _, _ => trivial
+  | _, Nomm.n11s _ _ _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _ => trivial
+  | _, Nomm.n12 _ _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _ => trivial
+
 /-- `DirOk` has no `%10` at axis `0`: `Bake.NoAx0`, which `%6` asks of its
 branches. -/
-theorem noAx0_of_dir : ∀ (n : Nomm), DirOk n = true → Bake.NoAx0 n
+theorem noAx0_of_dir {memo : Bool} : ∀ (n : Nomm), DirOk n memo = true → Bake.NoAx0 n
   | Nomm.cons p q, h => by
     simp only [DirOk, Bool.and_eq_true] at h; exact ⟨noAx0_of_dir p h.1, noAx0_of_dir q h.2⟩
   | Nomm.n0 _, _ => trivial
   | Nomm.n1 _, _ => trivial
   | Nomm.n2 p q Option.none, h => by
     simp only [DirOk, Bool.and_eq_true] at h; exact ⟨noAx0_of_dir p h.1, noAx0_of_dir q h.2⟩
-  | Nomm.n2 p q (some (_, Option.none)), h => by
-    simp only [DirOk, Bool.and_eq_true] at h; exact ⟨noAx0_of_dir p h.1, noAx0_of_dir q h.2⟩
-  | Nomm.n2 _ _ (some (_, some _)), h => by simp [DirOk] at h
+  | Nomm.n2 p q (some _), h => by
+    replace h := dirOk_n2 h; exact ⟨noAx0_of_dir p h.1, noAx0_of_dir q h.2⟩
   | Nomm.n3 p, h => by simp only [DirOk] at h; exact noAx0_of_dir p h
   | Nomm.n4 p, h => by simp only [DirOk] at h; exact noAx0_of_dir p h
   | Nomm.n5 p q, h => by
@@ -256,7 +290,8 @@ theorem resR_of_res {env : CallEnv} {msup : Option Nomm} {n : Nomm} {region : Li
 nomm of `DirOk` whose direct calls meet `CallOk` is a `PartR` at `XM E msup`
 (link, result, `+past`), every `msup` and region. -/
 theorem comp_run_dir (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (E : GenRest → Prop) : ∀ (n : Nomm), DirOk n = true → ∀ (msup : Option Nomm) (region : List Nat),
+    (env : CallEnv) (E : GenRest → Prop) {memo : Bool} : ∀ (n : Nomm), DirOk n memo = true →
+      ∀ (msup : Option Nomm) (region : List Nat),
       DirCalls env cod ctx E msup n → PartR env msup ctx (XM E msup) n region
   | Nomm.cons p q, h, msup, region, hd => by
     have hc := callCode_of_dir (ctx := ctx) _ h msup hd
@@ -278,16 +313,17 @@ theorem comp_run_dir (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     have Q := comp_run_dir h7 hcode env E q h.2 msup region hd.2
     exact ⟨fun goal g hi => comp_run_n2LR h7 hcode env msup p q P Q goal g hi, res_n2R P.res Q.res,
       pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, msup, region, hd => by
+  | Nomm.n2 p q (some (b, key)), h, msup, region, hd => by
     have hc := callCode_of_dir (ctx := ctx) _ h msup hd
-    simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCalls] at hd
-    obtain ⟨⟨hcd, -, hri, nb, hnb, hE⟩, hdp, hdq⟩ := hd
+    have hrf := ringFreeN_of_dirCalls msup _ hd
+    replace h := dirOk_n2 h; simp only [DirCalls] at hd
+    obtain ⟨⟨hcd, -, -, nb, hnb, hE⟩, hdp, hdq⟩ := hd
     have P := comp_run_dir h7 hcode env E p h.1 msup region hdp
     have Q := comp_run_dir h7 hcode env E q h.2 msup region hdq
-    exact ⟨fun goal g hi => crx_iff_mm.2 (comp_run_n2_directMM h7 hcode env msup p q P.past (partLM_of_partR P)
-        (partLM_of_partR Q) b hcd nb hE hri hnb goal g hi),
-      res_n2_directMono P.res Q.res hri hnb, pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _ => by simp [DirOk] at h
+    exact partR_of_rt_eq (partRT_n2_key (yOk_eq _) h7 hcode env hrf (partRT_of_r (fun _ => rfl) P)
+      (partRT_of_r (fun _ => rfl) Q) hcd hnb (fun x _ hEx => by
+        obtain ⟨sur, SOF, hn⟩ := hE x hEx
+        exact ⟨x, sur, SOF, rfl, callNounMT_of_m hn⟩) (pastAt_code h7 hcode env hc))
   | Nomm.n3 p, h, msup, region, hd => by
     have hc := callCode_of_dir (ctx := ctx) _ h msup hd
     simp only [DirOk] at h; simp only [DirCalls] at hd
@@ -347,14 +383,14 @@ theorem comp_run_dir (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
 /-- **The run link at `mono` `&` on the class with direct calls**, as
 `CompRunAtMM`: on every goal with `GInv`, against `runLCM env true msup`. -/
 theorem comp_run_dirMM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
+    (env : CallEnv) (E : GenRest → Prop) {memo : Bool} (n : Nomm) (hn : DirOk n memo = true) (msup : Option Nomm) (region : List Nat)
     (hd : DirCalls env cod ctx E msup n) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtMM env msup ctx E n goal region g :=
   (partLM_of_partR (comp_run_dir h7 hcode env E n hn msup region hd)).link goal g hi
 
 /-- What a run of the class returns. -/
 theorem res_dir (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
+    (env : CallEnv) (E : GenRest → Prop) {memo : Bool} (n : Nomm) (hn : DirOk n memo = true) (msup : Option Nomm) (region : List Nat)
     (hd : DirCalls env cod ctx E msup n) : ResForR (runLCM env true msup) n region :=
   (comp_run_dir h7 hcode env E n hn msup region hd).res
 
@@ -366,7 +402,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtMM env msup ctx E (Nomm.cons (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) (Nomm.n0 1))
       goal region g :=
-  comp_run_dirMM h7 hcode env E _ rfl msup region
+  comp_run_dirMM h7 hcode env E (memo := false) _ rfl msup region
     (by simp only [DirCalls]; exact ⟨⟨hb, trivial, trivial⟩, trivial⟩) goal g hi
 
 /-- **An example**: two direct calls in a row, `[7 [2 [0 1] [1 k] [~ b ~]] [2
@@ -381,7 +417,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     CompRunAtMM env msup ctx E
       (Nomm.n7 (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none)))
         (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k') (some (b', Option.none)))) goal region g :=
-  comp_run_dirMM h7 hcode env E _ rfl msup region
+  comp_run_dirMM h7 hcode env E (memo := false) _ rfl msup region
     (by simp only [DirCalls]; exact ⟨⟨hb, trivial, trivial⟩, ⟨hb', trivial, trivial⟩⟩) goal g hi
 
 /-- **An example**: a direct call whose subject is a direct call, `[2 [2 [0
@@ -395,7 +431,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     CompRunAtMM env msup ctx E
       (Nomm.n2 (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) (Nomm.n1 k') (some (b', Option.none)))
       goal region g :=
-  comp_run_dirMM h7 hcode env E _ rfl msup region
+  comp_run_dirMM h7 hcode env E (memo := false) _ rfl msup region
     (by simp only [DirCalls]; exact ⟨hb', ⟨hb, trivial, trivial⟩, trivial⟩) goal g hi
 
 /-- **An example**: a direct call in a branch of a `%6`, `[6 [0 2] [2 [0 1]
@@ -407,7 +443,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     CompRunAtMM env msup ctx E
       (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) (Nomm.n1 (A 0)))
       goal region g :=
-  comp_run_dirMM h7 hcode env E _ rfl msup region
+  comp_run_dirMM h7 hcode env E (memo := false) _ rfl msup region
     (by simp only [DirCalls]; exact ⟨trivial, ⟨hb, trivial, trivial⟩, trivial⟩) goal g hi
 
 /-- **An example**: a direct call as the test of a `%6` (its run gets the
@@ -420,7 +456,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     CompRunAtMM env msup ctx E
       (Nomm.n6 (Nomm.n2 (Nomm.n0 1) (Nomm.n1 k) (some (b, Option.none))) (Nomm.n1 (A 0)) (Nomm.n1 (A 1)))
       goal region g :=
-  comp_run_dirMM h7 hcode env E _ rfl msup region
+  comp_run_dirMM h7 hcode env E (memo := false) _ rfl msup region
     (by simp only [DirCalls]; exact ⟨⟨hb, trivial, trivial⟩, trivial, trivial⟩) goal g hi
 
 end Compiler
