@@ -1452,6 +1452,12 @@ section 10a (`gap16`).
 - And one for `%fast` (2026-11-30, P): `Route14.fastPoke : Ar.fastPoke = fastPokeP`; the leaf
   `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
   the model's cache is kept or has `nary mono inl sure` emptied).
+  The equation is no longer only a choice: `pokeOther_fast` (`Compiler/PokeLinkFast.lean`) proves
+  the `%fast` case of `PokeOther13` from it, `PGood9` and P's open `FastGates` (the pill's
+  `+dif-ju` answers a jug of sets on the rolled core, `+cole-match` a crash, `~` or `[~ ring]`),
+  and `pokeOther13_of_fast` (`Glue/PokeOtherFast.lean`) gives `PokeOther13` from its `%dire`
+  and `%jets` cases alone.  The model's mold was wrong at the sock `%void` (kept by the pill,
+  `tools/hoon/fastvoid.hoon`); `FastListN` is now `ListOf FastItemN` with `SockN`.
 
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
 P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
