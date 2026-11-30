@@ -21,7 +21,7 @@ at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 The closures of the cons, `%7` and `%6` are exact `Prop`s here
 (`Closed0Cons`, `Closed0N7`, `Closed0N6`); `nextGC0_all_of`, the induction,
 and `doneGS_of_nextGC0` (a cons or `[0 a]` under `%done`); the contract is
-`contract_frag0_of6` (`CompGenClassT.lean`).
+`contract_frag0_of6` (`CompGenSix0.lean`).
 -/
 
 set_option linter.unusedSectionVars false
