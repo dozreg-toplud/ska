@@ -37,3 +37,8 @@ open Formalization SkaModel Glue
 #print axioms Comp.runLC_n0_move
 #print axioms Comp.MoveL.ent
 #print axioms Comp.closedS_n0
+#print axioms Comp.six_doneGD
+#print axioms Comp.shutEnd_of
+#print axioms Comp.runOKGen_shut
+#print axioms Comp.six_done_res
+#print axioms Comp.cm2_done_n6
