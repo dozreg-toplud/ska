@@ -27,41 +27,15 @@ so no result entry is at a goal label. -/
 theorem apartS_four (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Noun → Prop} {fb : Noun}
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) : ApartS (S := S) (Map := Map) env (Nomm.n4 p) := by
   intro sup L th region g0 g1 nex hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
-  rw [runLC_n4_next] at hr
-  obtain ⟨a, gA, hc2, h⟩ := bind_some hr
-  obtain ⟨⟨d, th'⟩, g2, hm, h⟩ := bind_some h
-  have CP := collapsePre_spec hc2 hm d0 hcb (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2)
-    (List.nodup_cons.mpr ⟨ht, hnd⟩)
+  obtain ⟨-, -, d, th', g2, gE, -, -, -, CP, -, -, hreE, hboE, hcnE, hdE, E2E, G2E, hbE, h⟩ := four_pre d0 hcb
+    (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) (List.nodup_cons.mpr ⟨ht, hnd⟩)
     (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
-    (fun e he x hx => ((hed e he).2 x hx).1)
-  simp only [bind_apply, pure_apply, Option.bind_some, re_apply, emit_apply] at h
-  obtain ⟨g3, hg3⟩ : ∃ g3 : Gen Map, g3 = { g2 with re := g2.re + 1 } := ⟨_, rfl⟩
-  obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ := ⟨_, rfl⟩
-  obtain ⟨gE, hgE⟩ : ∃ gE : Gen Map, gE = g3.emitted blk := ⟨_, rfl⟩
-  have hbo3 : g3.bo = g2.bo := by rw [hg3]
-  have hre3 : g3.re = g2.re + 1 := by rw [hg3]
-  have hcn3 : g3.cond = g2.cond := by rw [hg3]
-  have hdr3 : g3.drop = false := by rw [hg3]; exact CP.drop.trans d0
-  rw [← hg3, ← hblk, ← hgE] at h
-  have hboE : gE.bo = g2.bo + 1 := by rw [hgE, emitted_bo, hbo3]
-  have hreE : gE.re = g2.re + 1 := by rw [hgE, emitted_re, hre3]
-  have hcnE : gE.cond = g2.cond := by rw [hgE, ← hcn3]; rfl
-  have hdE : gE.drop = false := by rw [hgE, emitted_drop]; exact hdr3
-  have hbE : HoonMap.get gE.blocks g2.bo = some blk := by rw [hgE, ← hbo3]; exact emitted_get g3 blk hdr3
+    (fun e he x hx => ((hed e he).2 x hx).1) b0 h1 h2 hr
   have c1 := CP.le
   have c2 := CP.bo1
-  have hth' : 1 ≤ th' ∧ th' < g2.bo := by
-    rcases CP.shape with ⟨e, eb, -⟩ | ⟨e, eb, -⟩ <;> (rw [e]; omega)
-  have G2E : Grow g2 gE := by
-    have g23 : Grow g2 g3 := by rw [hg3]; exact grow_re g2
-    have g3E : Grow g3 gE := by
-      rw [hgE]; refine grow_emit ?_
-      rw [hblk]; exact jumpsBelow_hop (j := jmp0 th') hth'.1 (by simp only [jmp0]; omega)
-    exact g23.trans g3E
   have GU2 : GrowU g0 g2 := CP.grow.toU hu
   have hu2 : UpBelow g2 := GU2.up hu
   have GU : GrowU g2 gE := G2E.toU hu2
-  have E2E : Ext g2 gE := by rw [hgE, hg3]; exact (ext_re _).trans (ext_emit _ _)
   have cb2 : CondBelow g2 := CP.pfor.1.below hcb
   have cbE : CondBelow gE := fun x hx => by rw [hcnE] at hx; have := cb2 x hx; omega
   have eR : entries (ofSure (lazyReg g2.re : Sure S)) = [] := entries_ofSure _
