@@ -31,6 +31,7 @@ def czSx (x : GenRest) (sf : TreapMap mugF SoftCall) : GenRest := { x with soft 
 
 /-! ## `+soft-ask` -/
 
+-- BEGIN gen softask
 def saskBunt : Noun :=
   (C (A 1) (C (A 0) (C (A 0) (C (A 0x656e6f6e) (A 0)))))
 
@@ -39,6 +40,7 @@ def saskGB : Noun :=
 
 def saskBody : Noun :=
   (C (A 6) (C (C (A 9) (C (A 1398) (C (A 0) (A 7)))) (C (C (A 0) (A 30)) (C (A 10) (C (C (A 1022) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 379) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7dfe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0x6e61656d) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))))))) (C (C (A 1) saskGB) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 30)))))))
+-- END gen softask
 
 
 /-- `+soft-ask`: the gate `[8 [1 bunt] [1 saskBody] [0 1]]`. -/

@@ -1,6 +1,7 @@
 module
 
 public import lemmas.Pill.Facts
+public import lemmas.Pill.Arms
 public import lemmas.Pill.Arm.Inlineable
 import all lemmas.Pill.Arm.Inlineable
 
@@ -18,7 +19,7 @@ namespace Pill
 
 open Nock
 
-theorem inlineable.arm_at_ana : slot? 763 ana = some inlineable.arm := by kernel_rfl
+theorem inlineable.arm_at_ana : slot? armtab.«s8/inlineable».cax ana = some inlineable.arm := by kernel_rfl
 
 theorem ana_1023_some : (slot? 1023 ana).isSome = true := by kernel_rfl
 

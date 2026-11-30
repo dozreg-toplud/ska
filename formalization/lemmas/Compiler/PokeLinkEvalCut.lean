@@ -25,8 +25,8 @@ namespace Compiler
 open Nock Pill
 
 -- BEGIN efcut
-/-- the arm `+eval-finalized`: the gate, built and hinted `%fast`, 1066 cells: axis `0x57de` of `ana`. -/
-def efArm : Noun := (slot? 0x57de ana).getD (A 0)
+/-- the arm `+eval-finalized`: the gate, built and hinted `%fast`, 1066 cells: the arm `s8/eval-finalized` of `ana`. -/
+def efArm : Noun := (slot? armtab.«s8/eval-finalized».cax ana).getD (A 0)
 /-- the battery of the gate, 1043 cells: axis `493` of `efArm`. -/
 def efBat : Noun := (slot? 493 efArm).getD (A 0)
 /-- `nomm:(~(got by code) b)`, 24 cells: axis `30` of `efBat`. -/
@@ -87,8 +87,8 @@ theorem efC11_eq : efC11 = (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 26))) (C
 theorem efCmean_eq : efCmean = (C (A 8) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 1)))))) (C (A 8) (C (C (A 9) (C (A 5) (C (A 10) (C (C (A 6) (C (A 0) (A 238))) (C (A 0) (A 3)))))) (C (C (A 0) (A 4)) (C (C (A 6) (C (C (A 0) (A 26)) (C (C (A 6) (C (C (A 0) (A 10)) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 6) (C (C (A 0) (A 27)) (C (C (A 6) (C (C (A 0) (A 11)) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))))))))) := by kernel_rfl
 theorem efC12_eq : efC12 = (C (A 11) (C (C (A 0x73736f74) (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 12)) (C (A 0) (A 12)))) (C (A 1) (A 1)))))) (C (A 1) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))) := by kernel_rfl
 
-/-- `+eval-finalized` is the arm `0x57de` of `ana`. -/
-theorem ana_efArm : slot? 0x57de ana = some efArm := by kernel_rfl
+/-- `+eval-finalized` is the arm `s8/eval-finalized` of `ana`. -/
+theorem ana_efArm : slot? armtab.«s8/eval-finalized».cax ana = some efArm := by kernel_rfl
 -- END efcut
 
 end Compiler

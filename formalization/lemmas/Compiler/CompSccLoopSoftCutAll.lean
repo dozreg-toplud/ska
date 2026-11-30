@@ -26,6 +26,7 @@ set_option linter.unusedVariables false
 
 -- BEGIN softcutall
 
+-- BEGIN gen softcutall
 def sqSaBunt : Noun :=
   (C (A 0) (C (C (A 0x656e6f6e) (A 0)) (C (A 1) (A 0))))
 
@@ -232,10 +233,11 @@ def sqCB1 : Noun :=
 
 def sqCB0 : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) sqCB1))
+-- END gen softcutall
 
 -- END softcutall
 
-theorem sq_sa_at : slot? 0x2bbe compK = some sqSaArm := by kernel_rfl
+theorem sq_sa_at : slot? armtab.«s6/sure-at».cax compK = some sqSaArm := by kernel_rfl
 theorem sq_sp_at : slot? 13652 comp.door = some sqSpArm := by kernel_rfl
 theorem sq_sxCell_eq : sxCell = C (A 6) (C (C (A 3) (C (A 0) (A 24))) (C sqSxPair (C (A 11) (C sqSxHint sqSxB0)))) := rfl
 theorem sq_skCell_eq : skCell = C (A 6) (C (C (A 3) (C (A 0) (A 116))) (C sqCP0 (C (A 11) (C sqCHint

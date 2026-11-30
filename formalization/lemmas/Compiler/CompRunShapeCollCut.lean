@@ -13,6 +13,7 @@ namespace Compiler
 
 open Nock
 
+-- BEGIN gen runshapecoll:runshapecoll
 /-- The sample bunt of the gate of the `+turn` over `fork.laz`. -/
 def lztTB : Noun :=
   (C (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))))
@@ -60,6 +61,7 @@ def lcoBunt : Noun :=
 /-- Its `%fast` hint. -/
 def lcoHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x657370616c6c6f632d657a616c) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))
+-- END gen runshapecoll:runshapecoll
 
 /-- The arm `+laze-to-inter1`. -/
 def lztArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) lztBunt) (C (C (A 1) lztBody) (C (A 0) (A 1))))) lztHint)
@@ -68,10 +70,10 @@ def lztArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) lztBunt) (C (C (A 1) lztBod
 def lcoArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) lcoBunt) (C (C (A 1) lcoBody) (C (A 0) (A 1))))) lcoHint)
 
 /-- `+laze-to-inter1` is arm `5598` of `K`. -/
-theorem lzt_at : slot? 5598 compK = some lztArm := by kernel_rfl
+theorem lzt_at : slot? Pill.armtab.«s6/laze-to-inter1».cax compK = some lztArm := by kernel_rfl
 
 /-- `+laze-collapse` is arm `0x15d7a` of `K`. -/
-theorem lco_at : slot? 0x15d7a compK = some lcoArm := by kernel_rfl
+theorem lco_at : slot? Pill.armtab.«s6/laze-collapse».cax compK = some lcoArm := by kernel_rfl
 
 theorem lzt_arm (d : Noun) : nock d lztArm = some (C lztBody (C lztBunt d)) := by
   unfold lztArm lztHint; generalize lztBody = B; generalize lztBunt = U; simp [nock_exec]

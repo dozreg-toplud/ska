@@ -30,6 +30,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen shapecolmsg:shapecolmsg
 /-- The `?-` of the trap of `+need-ord-regs`. -/
 def norSw : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 120)))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 120)))) (C (C (A 4) (C (A 0) (A 6))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 120)))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 243))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 242))) (C (A 10) (C (C (A 6) (C (A 4) (C (A 0) (A 6)))) (C (A 0) (A 1))))))))) (C (A 0) (A 1)))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 3) (C (A 0) (A 120)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 121))) (C (A 10) (C (C (A 6) (C (A 9) (C (A 2) (C (A 10) (C (C (A 60) (C (A 0) (A 120))) (C (A 0) (A 1))))))) (C (A 0) (A 1)))))))))))))))))))
@@ -169,6 +170,7 @@ def fxBunt : Noun :=
 /-- Its `%fast` hint. -/
 def fxHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x65726177612d7869662d64726f2d6465656e2d67736d) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))
+-- END gen shapecolmsg:shapecolmsg
 
 
 /-- The arm `+need-ord-regs`. -/
@@ -182,11 +184,11 @@ def fxArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) fxBunt) (C (C (A 1) fxBody) 
 
 /-! ## The arms in the pill -/
 
-theorem nor_at : slot? 1396 compK = some norArm := by kernel_rfl
-theorem hon_at : slot? 374 compK = some honArm := by kernel_rfl
-theorem ton_at : slot? 92 compK = some tonArm := by kernel_rfl
-theorem fx_at : slot? 1502 compK = some fxArm := by kernel_rfl
-theorem smax_at : slot? 0x5dd6 compK = some (C (A 1) (A 6)) := by kernel_rfl
+theorem nor_at : slot? armtab.«s6/need-ord-regs».cax compK = some norArm := by kernel_rfl
+theorem hon_at : slot? armtab.«s6/hed-need-ord».cax compK = some honArm := by kernel_rfl
+theorem ton_at : slot? armtab.«s6/tel-need-ord».cax compK = some tonArm := by kernel_rfl
+theorem fx_at : slot? armtab.«s6/msg-need-ord-fix-aware».cax compK = some fxArm := by kernel_rfl
+theorem smax_at : slot? armtab.«s6/split-max».cax compK = some (C (A 1) (A 6)) := by kernel_rfl
 theorem compK_layer1M : slot? 0x1ffff compK = some layer1 := by kernel_rfl
 
 theorem msgRest_eq : msgRest = msgRestN := rfl

@@ -583,7 +583,7 @@ def whBunt : Noun :=
 
 def whArm : Noun := C (A 8) (C (C (A 1) whBunt) (C (C (A 1) whBat) (C (A 0) (A 1))))
 
-theorem wh_at : slot? 1372 ana = some whArm := by kernel_rfl
+theorem wh_at : slot? armtab.«s8/whole».cax ana = some whArm := by kernel_rfl
 
 theorem wh_arm (d : Noun) : nock d whArm = some (C whBat (C whBunt d)) := by
   unfold whArm; simp only [nock_exec]

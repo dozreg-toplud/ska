@@ -34,7 +34,7 @@ set_option linter.unusedSectionVars false
 
 variable {ctx : Noun}
 
-theorem rs6_lmax_at : slot? 343 compK = some (C (A 1) (A 512)) := by kernel_rfl
+theorem rs6_lmax_at : slot? armtab.«s6/lazy-max».cax compK = some (C (A 1) (A 512)) := by kernel_rfl
 
 theorem rs6_mapM_some {α β : Type} (f : α → β) : ∀ l : List α, l.mapM (fun a => some (f a)) = some (l.map f)
   | [] => rfl

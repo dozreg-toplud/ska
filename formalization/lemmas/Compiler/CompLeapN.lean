@@ -26,7 +26,7 @@ open Nock Pill Hoon
 def ndfL1 : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 28)))) (C (C (A 0) (A 29)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 28) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))) (C (A 1) (C (A 0x656e6f6e) (A 0)))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 28) (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))))))))))))))))
 
-/-- The battery of `+need-from` (door arm `14`). -/
+/-- The battery of `+need-from` (door arm `armtab.«s6/comp/$/need-from».bax`). -/
 def ndfBat : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 26)))) (C (C (A 0) (A 13)) (C (A 8) (C (C (A 1) ndfL1) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))
 
@@ -35,12 +35,12 @@ def ndfBunt : Noun :=
 
 def ndfArm : Noun := C (A 8) (C (C (A 1) ndfBunt) (C (C (A 1) ndfBat) (C (A 0) (A 1))))
 
-theorem ndf_at : slot? 14 comp.door = some ndfArm := by kernel_rfl
+theorem ndf_at : slot? armtab.«s6/comp/$/need-from».bax comp.door = some ndfArm := by kernel_rfl
 
 theorem ndf_arm (d : Noun) : nock d ndfArm = some (C ndfBat (C ndfBunt d)) := by
   unfold ndfArm; simp only [nock_exec]
 
-/-- The battery of `+need-cut` (door arm `16375`). -/
+/-- The battery of `+need-cut` (door arm `armtab.«s6/comp/$/need-cut».bax`). -/
 def ndcBat : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 12)))) (C (C (C (A 1) (A 0)) (C (C (A 0) (A 13)) (C (A 1) (C (A 0x656e6f6e) (A 0))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 26)))) (C (C (C (A 1) (A 0)) (C (C (A 0) (A 13)) (C (A 0) (A 13)))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 11) (C (C (A 0x73736f74) (C (A 3) (C (A 0) (A 26)))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 26)))) (C (A 0) (A 1)))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 10)) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 27)) (C (A 0) (A 123)))) (C (A 0) (A 2))))))))))))))))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 3)) (C (A 0) (A 2))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 47) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 27)))) (C (A 0) (A 1)))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 0) (A 10)) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 122)) (C (A 0) (A 27)))) (C (A 0) (A 2))))))))))))))))))))))))))))))))))))))
 
@@ -49,12 +49,12 @@ def ndcBunt : Noun :=
 
 def ndcArm : Noun := C (A 8) (C (C (A 1) ndcBunt) (C (C (A 1) ndcBat) (C (A 0) (A 1))))
 
-theorem ndc_at : slot? 16375 comp.door = some ndcArm := by kernel_rfl
+theorem ndc_at : slot? armtab.«s6/comp/$/need-cut».bax comp.door = some ndcArm := by kernel_rfl
 
 theorem ndc_arm (d : Noun) : nock d ndcArm = some (C ndcBat (C ndcBunt d)) := by
   unfold ndcArm; simp only [nock_exec]
 
-/-- The battery of `+pass-bomb` (K arm `715742`). -/
+/-- The battery of `+pass-bomb` (K arm `armtab.«s6/pass-bomb».cax`). -/
 def pboBat : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 11)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 54))) (C (A 0) (A 1)))))) (C (A 11) (C (C (A 0x73736f74) (C (A 1) (A 0))) (C (A 1) (A 1))))))))))
 
@@ -63,7 +63,7 @@ def pboBunt : Noun :=
 
 def pboArm : Noun := C (A 8) (C (C (A 1) pboBunt) (C (C (A 1) pboBat) (C (A 0) (A 1))))
 
-theorem pbo_at : slot? 715742 compK = some pboArm := by kernel_rfl
+theorem pbo_at : slot? armtab.«s6/pass-bomb».cax compK = some pboArm := by kernel_rfl
 
 theorem pbo_arm (d : Noun) : nock d pboArm = some (C pboBat (C pboBunt d)) := by
   unfold pboArm; simp only [nock_exec]
@@ -76,7 +76,7 @@ def pasG1 : Noun :=
 def pasG2 : Noun :=
   (C (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 3)))) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 0) (A 13)))
 
-/-- The battery of `+pass` (K arm `340`). -/
+/-- The battery of `+pass` (K arm `armtab.«s6/pass».cax`). -/
 def pasBat : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 3) (C (A 0) (A 12))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 0xbef7f4) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pasG1) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 13))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pasG2) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0)) (C (C (C (A 1) (A 1)) (C (A 0) (A 13))) (C (A 1) (A 0)))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 6)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 94) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 118)) (C (A 0) (A 119)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 7)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 26))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 27))) (C (A 0) (A 1)))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 10)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 0xbbae) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 116)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 53))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 27))) (C (A 0) (A 1))))))))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 5) (C (C (A 1) (A 11)) (C (A 0) (A 12)))) (C (A 1) (A 1))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 54))) (C (A 0) (A 1)))))) (C (A 11) (C (C (A 0x73736f74) (C (A 1) (A 0))) (C (A 1) (A 0))))))))))))))))))))))
 
@@ -85,7 +85,7 @@ def pasBunt : Noun :=
 
 def pasArm : Noun := C (A 8) (C (C (A 1) pasBunt) (C (C (A 1) pasBat) (C (A 0) (A 1))))
 
-theorem pas_at : slot? 340 compK = some pasArm := by kernel_rfl
+theorem pas_at : slot? armtab.«s6/pass».cax compK = some pasArm := by kernel_rfl
 
 theorem pas_arm (d : Noun) : nock d pasArm = some (C pasBat (C pasBunt d)) := by
   unfold pasArm; simp only [nock_exec]
@@ -98,7 +98,7 @@ def pthG1 : Noun :=
 def pthG2 : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0x17defea) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pthG1) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
-/-- The battery of `+pass-then` (K arm `86`). -/
+/-- The battery of `+pass-then` (K arm `armtab.«s6/pass-then».cax`). -/
 def pthBat : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x17defa) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pthG2) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))))
 
@@ -107,7 +107,7 @@ def pthBunt : Noun :=
 
 def pthArm : Noun := C (A 8) (C (C (A 1) pthBunt) (C (C (A 1) pthBat) (C (A 0) (A 1))))
 
-theorem pth_at : slot? 86 compK = some pthArm := by kernel_rfl
+theorem pth_at : slot? armtab.«s6/pass-then».cax compK = some pthArm := by kernel_rfl
 
 theorem pth_arm (d : Noun) : nock d pthArm = some (C pthBat (C pthBunt d)) := by
   unfold pthArm; simp only [nock_exec]
@@ -124,7 +124,7 @@ def pedL1 : Noun :=
 def pedG2 : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 5597) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 5597) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 124)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (C (C (A 0) (A 28)) (C (A 0) (A 29))) (C (A 1) (A 0))) (C (A 8) (C (C (A 0) (A 5)) (C (A 8) (C (C (A 1) pedL1) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))))))
 
-/-- The battery of `+pass-edit` (K arm `48046`). -/
+/-- The battery of `+pass-edit` (K arm `armtab.«s6/pass-edit».cax`). -/
 def pedBat : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0xbef7f4) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pedG1) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x17defa) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pedG2) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))
 
@@ -133,7 +133,7 @@ def pedBunt : Noun :=
 
 def pedArm : Noun := C (A 8) (C (C (A 1) pedBunt) (C (C (A 1) pedBat) (C (A 0) (A 1))))
 
-theorem ped_at : slot? 48046 compK = some pedArm := by kernel_rfl
+theorem ped_at : slot? armtab.«s6/pass-edit».cax compK = some pedArm := by kernel_rfl
 
 theorem ped_arm (d : Noun) : nock d pedArm = some (C pedBat (C pedBunt d)) := by
   unfold pedArm; simp only [nock_exec]
@@ -146,7 +146,7 @@ def pbtG1 : Noun :=
 def pbtG2 : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0x17defea) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 30)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pbtG1) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))
 
-/-- The battery of `+pass-both` (K arm `94`). -/
+/-- The battery of `+pass-both` (K arm `armtab.«s6/pass-both».cax`). -/
 def pbtBat : Noun :=
   (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0xaebde) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 340) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0xaebde) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 9) (C (A 340) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 340) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 340) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x17defa) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (A 0))) (C (C (A 1) pbtG2) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))))))))))))))))))
 
@@ -155,7 +155,7 @@ def pbtBunt : Noun :=
 
 def pbtArm : Noun := C (A 8) (C (C (A 1) pbtBunt) (C (C (A 1) pbtBat) (C (A 0) (A 1))))
 
-theorem pbt_at : slot? 94 compK = some pbtArm := by kernel_rfl
+theorem pbt_at : slot? armtab.«s6/pass-both».cax compK = some pbtArm := by kernel_rfl
 
 theorem pbt_arm (d : Noun) : nock d pbtArm = some (C pbtBat (C pbtBunt d)) := by
   unfold pbtArm; simp only [nock_exec]
@@ -184,7 +184,7 @@ def lzlR2 : Noun :=
 def lzlSur : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (A 0) (A 118))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 383) (C (A 10) (C (C (A 6) (C (A 0) (A 493))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (A 0)))) (C (C (A 1) lzlG1) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 250)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))) (C (A 0) (A 4))) (C (C (A 0) (A 27)) (C (A 0) (A 5)))))))))
 
-/-- The battery of `+lazy-leap` (door arm `442366`). -/
+/-- The battery of `+lazy-leap` (door arm `armtab.«s6/comp/$/lazy-leap».bax`). -/
 def lzlBat : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x5ff7) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 236)))) (C (A 0) (A 2)))))))) (C (A 8) (C lzlSur lzlR2))))))
 
@@ -193,7 +193,7 @@ def lzlBunt : Noun :=
 
 def lzlArm : Noun := C (A 8) (C (C (A 1) lzlBunt) (C (C (A 1) lzlBat) (C (A 0) (A 1))))
 
-theorem lzl_at : slot? 442366 comp.door = some lzlArm := by kernel_rfl
+theorem lzl_at : slot? armtab.«s6/comp/$/lazy-leap».bax comp.door = some lzlArm := by kernel_rfl
 
 theorem lzl_arm (d : Noun) : nock d lzlArm = some (C lzlBat (C lzlBunt d)) := by
   unfold lzlArm; simp only [nock_exec]
@@ -202,7 +202,7 @@ theorem lzl_arm (d : Noun) : nock d lzlArm = some (C lzlBat (C lzlBunt d)) := by
 def lpxL1 : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 30)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (C (A 0) (A 504)) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 6))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xabffe) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 248)) (C (C (A 0) (A 249)) (C (A 0) (A 30))))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 86) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 2)))))))) (C (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 125))) (C (A 0) (A 3)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 125))) (C (A 10) (C (C (A 14) (C (A 0) (A 5))) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4)) (C (A 0) (A 14)))) (C (A 0) (A 3))))))))))))))))))
 
-/-- The battery of `+leap` (door arm `441179`). -/
+/-- The battery of `+leap` (door arm `armtab.«s6/comp/$/leap».bax`). -/
 def lpxBat : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 50)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 51)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 94) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 0) (A 114)) (C (A 0) (A 115)))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) lpxL1) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))))))
 
@@ -211,7 +211,7 @@ def lpxBunt : Noun :=
 
 def lpxArm : Noun := C (A 8) (C (C (A 1) lpxBunt) (C (C (A 1) lpxBat) (C (A 0) (A 1))))
 
-theorem lpx_at : slot? 441179 comp.door = some lpxArm := by kernel_rfl
+theorem lpx_at : slot? armtab.«s6/comp/$/leap».bax comp.door = some lpxArm := by kernel_rfl
 
 theorem lpx_arm (d : Noun) : nock d lpxArm = some (C lpxBat (C lpxBunt d)) := by
   unfold lpxArm; simp only [nock_exec]

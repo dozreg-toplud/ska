@@ -33,7 +33,7 @@ set_option linter.unusedSimpArgs false
 the gate on the bunt `[[%0 0] ~]`) are cut from the pill by `tools/pillarms/cuts.tsv`
 (`lemmas/Pill/Cuts.lean`). -/
 
-theorem compK_hd : slot? 96116 compK = some hdArm := by kernel_rfl
+theorem compK_hd : slot? armtab.«s6/hinted».cax compK = some hdArm := by kernel_rfl
 
 /-- The arm builds its gate. -/
 theorem hd_arm (d : Noun) : nock d hdArm = some (C hdBat (C (C (C (A 0) (A 0)) (A 0)) d)) := by

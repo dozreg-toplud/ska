@@ -32,6 +32,7 @@ namespace Compiler
 
 open Nock Pill
 
+-- BEGIN gen sccofmiss
 /-- axis `6` of `sccMiss`, 222 cells. -/
 def smSub : Noun := (slot? 6 sccMiss).getD (A 0)
 /-- axis `7` of `sccMiss`, 149 cells. -/
@@ -88,6 +89,7 @@ theorem smGBat_eq : smGBat = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 
 theorem smB2_eq : smB2 = (C (A 7) (C (C (A 9) (C (A 382) (C (A 0) (A 2047)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem smIBat_eq : smIBat = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 124)))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem smGot_eq : smGot = (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 251))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 0) (A 123))) := by kernel_rfl
+-- END gen sccofmiss
 
 end Compiler
 end Formalization

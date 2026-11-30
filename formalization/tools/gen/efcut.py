@@ -1,4 +1,4 @@
-"""The cut of `+eval-finalized` (arm `0x57de` of `ana`, 1,066 cells, README
+"""The cut of `+eval-finalized` (arm `s8/eval-finalized` of `ana`, by Hoon path, 1,066 cells, README
 Gaps 23, track P) into named parts, as Lean definitions: each part a `getD`
 slot of its parent, its shape (with the names of its own parts) checked by
 `kernel_rfl`.
@@ -58,7 +58,8 @@ CASES = ['efCcons', 'efC0', 'efC1', 'efC2', 'efC3', 'efC4', 'efC5', 'efC6', 'efC
 TAGS = ['`[p=^ q=*]`', '`%0`', '`%1`', '`%2`', '`%3`', '`%4`', '`%5`', '`%6`', '`%7`', '`%10`',
         '`%11`', '`%mean`']
 N = {}
-N['efArm'] = full(slot(0x57de, ana))
+N['efArm'] = full(arm('s8/eval-finalized'))
+EFAX = lax('s8/eval-finalized')
 assert cells(N['efArm']) == 1066, cells(N['efArm'])
 for nm, par, path, doc in PARTS[1:]:
     N[nm] = at(N[par], path)
@@ -84,8 +85,8 @@ txt_of = dict(out)
 lines = []
 for nm, par, path, doc in PARTS:
     if par is None:
-        lines.append(f'/-- {doc}, {cells(N[nm])} cells: axis `0x57de` of `ana`. -/\n'
-                     f'def {nm} : Noun := (slot? 0x57de ana).getD (A 0)')
+        lines.append(f'/-- {doc}, {cells(N[nm])} cells: the arm `s8/eval-finalized` of `ana`. -/\n'
+                     f'def {nm} : Noun := (slot? {EFAX} ana).getD (A 0)')
     else:
         lines.append(f'/-- {doc}, {cells(N[nm])} cells: axis `{ax(path)}` of `{par}`. -/\n'
                      f'def {nm} : Noun := (slot? {ax(path)} {par}).getD (A 0)')
@@ -94,8 +95,8 @@ lines.append('')
 for nm, par, path, doc in PARTS:
     lines.append(f'theorem {nm}_eq : {nm} = {txt_of[nm]} := by kernel_rfl')
 lines.append('')
-lines.append('/-- `+eval-finalized` is the arm `0x57de` of `ana`. -/\n'
-             'theorem ana_efArm : slot? 0x57de ana = some efArm := by kernel_rfl')
+lines.append('/-- `+eval-finalized` is the arm `s8/eval-finalized` of `ana`. -/\n'
+             f'theorem ana_efArm : slot? {EFAX} ana = some efArm := by kernel_rfl')
 text = '\n'.join(lines) + '\n'
 src = open(OUT).read()
 b = src.index('-- BEGIN efcut\n') + len('-- BEGIN efcut\n')

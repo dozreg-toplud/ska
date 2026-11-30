@@ -22,6 +22,7 @@ namespace Compiler
 
 open Nock Pill Hoon
 
+-- BEGIN gen direct:kc
 def crDKc1 : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 0xffabe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 8030))) (C (A 0) (A 2))))))))
 
@@ -161,6 +162,7 @@ def crDKr0 : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) crDKr1))
 
 theorem crdk_eq : crDCall = crDKr0 := by kernel_rfl
+-- END gen direct:kc
 
 end Compiler
 end Formalization

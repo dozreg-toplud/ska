@@ -44,9 +44,10 @@ def PosL (l : List (Nat × Nat)) : Prop := ∀ e ∈ l, e.1 ≠ 0 ∧ e.2 ≠ 0
 
 /-- What the arms of `+pass` read of the core `K`. -/
 def PassIn (K : Noun) : Prop :=
-  slot? 65535 K = some layer2 ∧ slot? 5597 K = some gepArm ∧ slot? 715742 K = some pboArm ∧
-  slot? 340 K = some pasArm ∧ slot? 86 K = some pthArm ∧ slot? 48046 K = some pedArm ∧
-  slot? 94 K = some pbtArm
+  slot? 65535 K = some layer2 ∧ slot? armtab.«s6/gep».cax K = some gepArm ∧
+  slot? armtab.«s6/pass-bomb».cax K = some pboArm ∧ slot? armtab.«s6/pass».cax K = some pasArm ∧
+  slot? armtab.«s6/pass-then».cax K = some pthArm ∧ slot? armtab.«s6/pass-edit».cax K = some pedArm ∧
+  slot? armtab.«s6/pass-both».cax K = some pbtArm
 
 theorem passIn_compK : PassIn compK :=
   ⟨compK_layer2, compK_gep, pbo_at, pas_at, pth_at, ped_at, pbt_at⟩

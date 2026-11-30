@@ -5,22 +5,27 @@ Gaps 32).
     armlean.py [--paths cited.json] [--out ../../lemmas/Pill/Arms.lean]
 
 For every arm path P of the list (default: tools/pillarms/cited.json, the arms
-that files outside lemmas/Pill cite by axis, from axischeck.py) and its core
+that files outside lemmas/Pill cite by axis, from axischeck.py; with the arms
+that tools/gen/*.py locate by path and that Lean files outside lemmas/Pill
+name as `armtab.«P».arm/bax/cax`, and those of cuts.tsv) and its core
 Q, in the namespace `Formalization.Pill.armtab`:
 
     def «Q».bat : Noun          the battery of Q: its lemmas/Pill name, or
                                 (slot? AX N).getD (A 0) for the nearest named
                                 noun N that holds it at axis AX
     def «P».arm : Noun          the same for the arm's formula
-    theorem «P».arm_at : slot? BAX «Q».bat = some «P».arm
+    abbrev «P».bax / «P».cax    the arm's axis in the battery / in the core
+    theorem «P».arm_at : slot? «P».bax «Q».bat = some «P».arm
     theorem «Q».bat_at : slot? AX core = some «Q».bat     (a spine core)
 
 all by `kernel_rfl`.  A link file that cites `armtab.«s6/hinted».arm_at`
 needs no edit when a switch renames the hash names or moves the arm: the
 generator re-emits the file from the table and the names.
 """
+import glob
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -35,6 +40,26 @@ def main():
     tab = json.load(open(HERE + '/armtab.json'))
     nam = json.load(open(HERE + '/names.json'))
     paths = json.load(open(opt('--paths', HERE + '/cited.json')))
+    # the arms that the generators locate by path (tools/gen/*.py: `arm('P')`, `lax('P', ..)`,
+    # ...) and that files outside lemmas/Pill name as `armtab.«P».arm/bax/cax`
+    seen = set(paths)
+    pre = re.compile(r"\b(?:arm|arm_of|_arm_of|armat|bax|cax|lax)\(\s*'([^']+)'")
+    lre = re.compile(r'armtab\.«([^»]+)»\.(?:arm|bax|cax|arm_at)\b')
+    extra = []
+    for f in sorted(glob.glob(FORM + '/tools/gen/*.py')):
+        extra += pre.findall(open(f).read())
+    for ln in open(FORM + '/tools/gen/MANIFEST.tsv'):
+        if not ln.startswith('#'):
+            extra += [w.split('@')[0] for w in ln.split('\t')[1].split() if re.match(r's\d+/', w)]
+    for f in sorted(glob.glob(FORM + '/lemmas/**/*.lean', recursive=True)):
+        if '/lemmas/Pill/' not in f:
+            extra += lre.findall(open(f).read())
+    for p in extra:
+        h, _, r = p.partition('/')
+        p = tab['alias'].get(h, h) + ('/' + r if r else '')
+        if p not in seen and p in tab['arms']:
+            seen.add(p)
+            paths.append(p)
     # and the arms that cuts.tsv cuts nouns out of (lemmas/Pill/Cuts.lean, cuts.py)
     for ln in open(HERE + '/cuts.tsv'):
         f = ln.rstrip('\n').split('\t')
@@ -82,10 +107,15 @@ def main():
         t = tab['arms'][p]
         L.append('def «%s».arm : Noun := %s' % (p, term(e, 'arm')))
         L.append('')
-        L.append('/-- `%s`: battery axis %d, core axis %d%s. -/' % (
-            p, t['bax'], t['cax'], '' if t['abs'] is None else ', axis %d of `core`' % t['abs']))
-        L.append('theorem «%s».arm_at : slot? %d «%s».bat = some «%s».arm := by kernel_rfl'
-                 % (p, t['bax'], q, p))
+        L.append('/-- `%s`: its axis in the battery of its core. -/' % p)
+        L.append('abbrev «%s».bax : Nat := %d' % (p, t['bax']))
+        L.append('')
+        L.append('/-- `%s`: its axis in its core (the `[9 cax ..]` of a caller)%s. -/' % (
+            p, '' if t['abs'] is None else '; axis %d of `core`' % t['abs']))
+        L.append('abbrev «%s».cax : Nat := %d' % (p, t['cax']))
+        L.append('')
+        L.append('theorem «%s».arm_at : slot? «%s».bax «%s».bat = some «%s».arm := by kernel_rfl'
+                 % (p, p, q, p))
         L.append('')
     L += ['end armtab', 'end Pill', 'end Formalization', '']
     open(out, 'w').write('\n'.join(L))

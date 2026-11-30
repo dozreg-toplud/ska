@@ -46,7 +46,7 @@ def neArm : Noun :=
 
 theorem comp_cla_at : slot? 13822 comp.door = some claArm := by kernel_rfl
 
-theorem compK_ne : slot? 2811 compK = some neArm := by kernel_rfl
+theorem compK_ne : slot? armtab.«s6/none-equivalent».cax compK = some neArm := by kernel_rfl
 
 /-- The arm `none-equivalent` builds its gate. -/
 theorem ne_arm (d : Noun) : nock d neArm =

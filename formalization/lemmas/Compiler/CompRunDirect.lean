@@ -98,7 +98,7 @@ theorem crd_nf (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option No
           else runLC env msup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region : CM (TreapMap mugF) (NextL CSet))
           g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
   have h63 := crd_ctx63 h7
-  have hsa : slot? 767 ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
+  have hsa : slot? armtab.«s8/safe-fol-fol».cax ana = some safe_fol_fol.arm := safe_fol_fol.arm_at
   have hsf := safe_fol_fol_pill q
   have hq1 := hq x mono sup hx
   rw [cgl_next_noun, cr_bunt_noun] at hq1

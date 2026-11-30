@@ -290,6 +290,7 @@ end
 /-! ## The composition -/
 
 -- BEGIN consNC_ok
+-- BEGIN gen conscall
 /-- **A cons whose head calls, under a fork-free `%next`** (`binaryGV_ok`
 with the head's `RunOKNV` replaced by `RunOKNC` and the tail a `TailNV`
 whose need fits every subject, as the tail behind its block of `+past` is):
@@ -593,6 +594,7 @@ theorem consNC_ok {lib : Lib} {P : Noun → Prop} {fh ft : Noun} {pp q : Nomm} {
       rcases hq' with ⟨_, rfl⟩ | ⟨y, _, rfl⟩
       · exact Rc
       · exact ⟨fun hf => absurd hf (hnot x y (Or.inl fx)), fun _ => Rc⟩
+-- END gen conscall
 -- END consNC_ok
 
 /-! ## The cons with the call in its head, from the run -/

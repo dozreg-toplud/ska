@@ -58,6 +58,7 @@ set_option linter.unusedVariables false
 
 /-! ## The nouns -/
 
+-- BEGIN gen inlined:inlbody
 /-- The branch cons of the trap of `+inlined`. -/
 def inlBCons : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 12))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 10) (C (C (A 2039) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 3)))))))) (C (A 7) (C (C (A 10) (C (C (A 4087) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 0) (A 6)) (C (A 0) (A 2))) (C (A 0) (A 4087)))))))))))))))))))
@@ -137,9 +138,10 @@ def inlMiss : Noun :=
 /-- The gate body of `+inlined`. -/
 def inlBodyN : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C inlGet (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C inlMiss inlHit)))))))
+-- END gen inlined:inlbody
 
 /-- `+inlined` in `K`, with its body cut into named parts. -/
-theorem inl_body_at : slot? 0x5dde compK
+theorem inl_body_at : slot? armtab.«s6/inlined».cax compK
     = some (C (A 7) (C (C (A 8) (C (C (A 1) inlBunt) (C (C (A 1) inlBodyN) (C (A 0) (A 1))))) inlHint)) := by
   kernel_rfl
 
@@ -151,7 +153,7 @@ theorem inlBody_eq : inlBody = inlBodyN := by
   exact h1.symm
 
 /-- `inline-off` is arm `84` of `K`: the constant `|`. -/
-theorem inline_off_at : slot? 84 compK = some (C (A 1) (A 1)) := by kernel_rfl
+theorem inline_off_at : slot? armtab.«s6/inline-off».cax compK = some (C (A 1) (A 1)) := by kernel_rfl
 
 /-! ## The trap on a pure nomm -/
 
