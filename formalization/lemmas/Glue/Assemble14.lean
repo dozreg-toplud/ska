@@ -221,7 +221,7 @@ theorem unaryOut_of_gate {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fla
   obtain ⟨NM, CA, need, sure, sof, inl, D', H⟩ := hGR st b e COLE hg he hcole
   have H5 := gateRest5_of_Sw hg.good5 (gateRest5Sw_of_6 he hcole H)
   obtain ⟨-, CA', hn⟩ := unaryFinish_of_rest5 hg.good5 H5
-  rw [finishLUCMR_of_noRing (envOf_from _ _ need sure sof) H.noRing] at hn
+  rw [finishLUCMR_of_noRing H.dir (envOf_from _ _ need sure sof) H.noRing] at hn
   refine ⟨COLE, NM, CA, need, sure, sof, inl, D', hcole, H, ?_⟩
   rw [hUA] at hr
   unfold compileUnaryP at hr

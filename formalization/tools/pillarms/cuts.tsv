@@ -9,3 +9,5 @@ cueGateArm	Formalization.Hoon	s15/cue	arm
 rubTrap	Formalization.Hoon	s15/rub/$/^0/$	arm
 rubBat	Formalization.Hoon	s15/rub/$	arm
 rubGateArm	Formalization.Hoon	s15/rub	arm
+rendLoop	Formalization.Compiler	s13/mook/$/^0/skip	axis 69251511582717
+skipMsg	Formalization.Compiler	s13/mook/$/^0/skip	axis 257981

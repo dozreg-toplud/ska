@@ -1476,9 +1476,15 @@ THE HYPOTHESES (record, field, owner, one line each):
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
   `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: the record
-  with no ring field, at hint-free keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
-  and `UnaryOutH Ar true` (K: the hinted half, open)), `UnaryEnvIsR D true` (K, I),
-  `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
+  with no ring field, at `DirOk` keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
+  and `UnaryOutH Ar true` (K: `UnaryOutR` at the keys that are not `DirOk`, open)),
+  `UnaryEnvIsR D true` (K, I), `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
+  **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
+  leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
+  `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
+  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
+  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
+  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
@@ -1507,11 +1513,17 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`BakeDrops libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the strict measure of the
-model's worklist (`bake16_of_drops` by `bakeEnds_of_drops`, no tie hypothesis: "not a tie" is
-proved, `touchStep_noTie`).  Per poke, `BakeDropsAt E`: a finite `U` holding every bell whose bake
-changes, whose old bake has a noun (c), and a set `Rs` of states from the start that every step
-returns into (b, no crash).
+`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q, since 2026-11-30; was
+`BakeDrops`, now PROVED from it: `bakeDrops_of_ok`, `Ska/BakeTotal.lean`): per poke from `InvB`,
+`BakeEnvOK E` of the poke's `+bake-graph` environment, three facts:
+- `calls` (F): the root has a datum, and so does every `%2` info and `%mean` trap of a datum's
+  nomm (`siteBells`);
+- `tp` (F): every bell with a datum has a `Tidy` code requirement, and its datum a `Tidy` product
+  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo);
+- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell.
+The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, `touchStep_noTie`,
+`touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
+(`StepInv`; `NoAx0Dat` by `poke_datFacts`).
 
 `FormatLeaves13` (no owner): four pill facts on `+mook`.
 

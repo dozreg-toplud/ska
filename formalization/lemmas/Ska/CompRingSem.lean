@@ -59,10 +59,10 @@ theorem eraseB_idem (b : Blob) : eraseB (eraseB b) = eraseB b := by
   have e : eraseP ∘ eraseP = eraseP := funext eraseP_idem
   simp only [eraseB, List.map_map, eraseT_idem, e]
 
-/-- The ring ops of `callOpR` / `jumpOpR` erase to the plain ones. -/
-theorem eraseP_callOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) :
-    eraseP (callOpR b rin pes subV pro) = callOpR b Option.none pes subV pro := by
-  rcases rin with _ | u <;> rcases pes with _ | s <;> rfl
+/-- The ring ops of `callOpR` / `jumpOpR` erase to the plain ones (the memo ops have no ring). -/
+theorem eraseP_callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) :
+    eraseP (callOpR b rin key pes subV pro) = callOpR b Option.none key pes subV pro := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases rin with _ | u <;> rcases pes with _ | s <;> rfl
 
 theorem eraseT_jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) :
     eraseT (jumpOpR b rin pes subV) = jumpOpR b Option.none pes subV := by

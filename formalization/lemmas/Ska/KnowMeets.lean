@@ -28,7 +28,7 @@ literal of A knows exactly its noun (`knowGo_lit`), so where A folds and B
 does not, B's sock has that noun.
 
 Run B returns whenever no `%10` of the nomm has axis `0`
-(`knowGo_nf_some`): without folding and with `idc`, the only crash of
+(`knowGo_nf_some`, with or without folding): with `idc`, the only crash of
 `+know` is `+darn:so` at axis `0`.  So A returning never needs B to return
 at a place A skipped.
 
@@ -379,17 +379,19 @@ theorem knowGo_lit (fold : Bool) (dat : Bell → Option Datum) (res : Bell → S
 
 `NoAx0` (no `%10` of the nomm has axis `0`) is defined in `DatFacts.lean`. -/
 
-/-- **`+know` without folding and with `idc` never crashes** on a nomm with
-no `%10` at axis `0`: its only crash is `+darn:so` there. -/
-theorem knowGo_nf_some (dat : Bell → Option Datum) :
-    ∀ (nm : Nomm), NoAx0 nm → ∀ (sub : Anno) (st : List Site), ∃ r, knowGo false dat idc nm sub st = some r := by
+/-- **`+know` with `idc` never crashes** on a nomm with no `%10` at axis
+`0`, with or without folding: its only crash is `+darn:so` there (a fold
+only takes one branch of a `%6` or drops a computation). -/
+theorem knowGo_nf_some (fold : Bool) (dat : Bell → Option Datum) :
+    ∀ (nm : Nomm), NoAx0 nm → ∀ (sub : Anno) (st : List Site), ∃ r, knowGo fold dat idc nm sub st = some r := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
     intro hn sub st
     obtain ⟨l, hl⟩ := ihp hn.1 sub st
     obtain ⟨r, hr⟩ := ihq hn.2 sub l.2
-    simp [knowGo, hl, hr]
+    simp only [knowGo, hl, hr, Option.bind_some]
+    split <;> exact ⟨_, rfl⟩
   | n0 p =>
     intro _ sub st
     by_cases h0 : p = 0
@@ -420,9 +422,13 @@ theorem knowGo_nf_some (dat : Bell → Option Datum) :
   | n6 p q r0 ihp ihq ihr =>
     intro hn sub st
     obtain ⟨a, ha⟩ := ihp hn.1 sub st
-    obtain ⟨b, hb⟩ := ihq hn.2.1 sub a.2
-    obtain ⟨c, hc⟩ := ihr hn.2.2 sub b.2
-    simp [knowGo, ha, hb, hc]
+    simp only [knowGo, ha, Option.bind_some]
+    split
+    · exact ihq hn.2.1 sub a.2
+    · exact ihr hn.2.2 sub a.2
+    · obtain ⟨b, hb⟩ := ihq hn.2.1 sub a.2
+      obtain ⟨c, hc⟩ := ihr hn.2.2 sub b.2
+      simp [hb, hc]
   | n7 p q ihp ihq =>
     intro hn sub st
     obtain ⟨a, ha⟩ := ihp hn.1 sub st
@@ -433,7 +439,10 @@ theorem knowGo_nf_some (dat : Bell → Option Datum) :
     obtain ⟨a, ha⟩ := ihv hn.2.1 sub st
     obtain ⟨b, hb⟩ := ihq hn.2.2 sub a.2
     obtain ⟨s, hs⟩ := darn_some b.1.2.sock a.1.2.sock hn.1
-    simp [knowGo, ha, hb, hs]
+    simp only [knowGo, ha, hb, Option.bind_some]
+    split
+    · exact ⟨_, rfl⟩
+    · simp [hs]
   | n11s tag q body ih =>
     intro hn sub st
     obtain ⟨a, ha⟩ := ih hn sub st
@@ -717,7 +726,7 @@ requirements have nouns, and no `%10` has axis `0`. -/
 theorem knowMeetsNF_of {E : BEnv M} (hp : DatInhab E) (hl : LessInhab E) (hn : NoAx0Dat E) :
     KnowMeetsNF E := by
   intro cur s d out sites hb hd hk
-  obtain ⟨rB, hrB⟩ := knowGo_nf_some E.dat d.nomm (hn cur d hd) ⟨cur.less, A 1⟩ []
+  obtain ⟨rB, hrB⟩ := knowGo_nf_some false E.dat d.nomm (hn cur d hd) ⟨cur.less, A 1⟩ []
   simp only [know, Option.map_eq_some_iff] at hk
   obtain ⟨rA, hrA, he⟩ := hk
   simp only [Prod.mk.injEq] at he

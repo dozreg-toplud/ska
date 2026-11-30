@@ -186,7 +186,7 @@ def lzlSur : Noun :=
 
 /-- The battery of `+lazy-leap` (door arm `armtab.«s6/comp/$/lazy-leap».bax`). -/
 def lzlBat : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x5ff7) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 236)))) (C (A 0) (A 2)))))))) (C (A 8) (C lzlSur lzlR2))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x2ffb) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 236)))) (C (A 0) (A 2)))))))) (C (A 8) (C lzlSur lzlR2))))))
 
 def lzlBunt : Noun :=
   (C (A 0) (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))))
