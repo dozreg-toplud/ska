@@ -362,7 +362,7 @@ theorem kdl_frame_callL (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : FrameRun rp) (hq : FrameRun rq) :
     FrameRun (fun goal region => (callL env rp rq p q Option.none sup goal region : CM Map (NextL S))) := by
   intro goal region g0 g' nex h
-  simp only [callL] at h
+  simp only [callL, callPathL, callBlockL, callOp] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨rSub, ga, ha, h⟩ := bind_some h
@@ -481,21 +481,82 @@ theorem kdl_bw1 {Q : Nat → Prop} {p : Pole} {x : Nat} (hp : poleWr p = [x]) (h
     BlobWr Q ⟨[], [p], fin⟩ :=
   blobWr_one (fun y hy => by rw [hp] at hy; simp only [List.mem_cons, List.mem_nil_iff, or_false] at hy; subst hy; exact hx) _
 
+/-- `callOp` writes its product only. -/
+theorem poleWr_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : List Nat) (pro : Nat) :
+    poleWr (callOp b key pes v pro) = [pro] := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
+
+/-- `callOp` defines its product. -/
+theorem aliasDst_callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (v : List Nat) (pro : Nat) :
+    aliasDst (callOp b key pes v pro) = some pro := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
+
+/-- With `pes`, `callOp` holds `pes` and its product (`%csl`, `%csm`). -/
+theorem poleRegs_callOp_some (b : Bell) (key : Option Noun) (s : Nat) (v : List Nat) (pro : Nat) :
+    Comp.poleRegs (callOp b key (some s) v pro) = [s, pro] ∧ Opt.poleRegs (callOp b key (some s) v pro) = [s, pro] := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> exact ⟨rfl, rfl⟩
+
+/-- A cell key's `%csm` reads the first register of the callee's need: `v` is not empty there
+(`b-ned` is `this`, `memoNeed`). -/
+def CellKeyArgs (key : Option Noun) (v : List Nat) : Prop := ∀ h t, key = some (Noun.cell h t) → v ≠ []
+
+theorem cellKeyArgs_of {key : Option Noun} {need : Option NeedOrd} {bNed : NeedOrd} {g g' : Comp.Gen Map}
+    {subNed : Need} (hm : memoNeed key need = some bNed) (h : needOrdAllocRegs bNed g = some (subNed, g')) :
+    CellKeyArgs key (flattenNeed subNed) := by
+  rintro kh kt rfl
+  simp only [memoNeed, Option.some.injEq] at hm
+  subst hm
+  simp only [needOrdAllocRegs, bind_apply, re_apply, pure_apply, Option.bind_some, Option.some.injEq,
+    Prod.mk.injEq] at h
+  obtain ⟨rfl, -⟩ := h
+  simp [flattenNeed]
+
+/-- Without `pes`, `callOp` holds its product and the callee's need's registers. -/
+theorem poleRegs_callOp_none {b : Bell} {key : Option Noun} {v : List Nat} {pro : Nat} (hv : CellKeyArgs key v) :
+    ∀ x ∈ Comp.poleRegs (callOp b key Option.none v pro), x = pro ∨ x ∈ v := by
+  intro x hx
+  rcases key with _ | (a | ⟨kh, kt⟩)
+  · simpa [callOp, Comp.poleRegs] using hx
+  · simpa [callOp, Comp.poleRegs] using hx
+  · obtain ⟨c, cs, rfl⟩ := List.exists_cons_of_ne_nil (hv kh kt rfl)
+    simp only [callOp, Comp.poleRegs, List.headD_cons, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl
+    · exact Or.inr List.mem_cons_self
+    · exact Or.inl rfl
+
+/-- Without `pes`, what `callOp` reads before it writes is a register of the callee's need. -/
+theorem opsRF_callOp_none {b : Bell} {key : Option Noun} {v : List Nat} {pro y : Nat} (hv : CellKeyArgs key v)
+    (h : OpsRF [callOp b key Option.none v pro] y) : y ∈ v := by
+  simp only [OpsRF, and_false, or_false, aliasReads, aliasDst_callOp] at h
+  rcases key with _ | (a | ⟨kh, kt⟩)
+  · simpa [callOp, Opt.poleRegs] using h
+  · simpa [callOp, Opt.poleRegs] using h
+  · obtain ⟨c, cs, rfl⟩ := List.exists_cons_of_ne_nil (hv kh kt rfl)
+    simp only [callOp, Opt.poleRegs, List.headD_cons] at h
+    by_cases e : c = pro
+    · subst e; simp at h; subst h; exact List.mem_cons_self
+    · simp [List.erase_cons, e] at h; subst h; exact List.mem_cons_self
+
+/-- With `pes` not its product, what `callOp` reads before it writes is `pes`. -/
+theorem opsRF_callOp_some {b : Bell} {key : Option Noun} {v : List Nat} {s pro y : Nat} (hs : s ≠ pro)
+    (h : OpsRF [callOp b key (some s) v pro] y) : y = s := by
+  simp only [OpsRF, and_false, or_false, aliasReads, aliasDst_callOp, (poleRegs_callOp_some b key s v pro).2] at h
+  simpa [List.erase_cons, hs] using h
+
 /-- **The call blocks of a direct call write only fresh registers, the
 callee's need's and `+kerf`'s `pro`**; `sub-pes` is fresh. -/
-theorem kdl_frame_monoBlocks {Q : Nat → Prop} {b : Bell} {subNed : Need} {goal : CGoalL S} {g g' : Comp.Gen Map}
+theorem kdl_frame_monoBlocks {Q : Nat → Prop} {b : Bell} {key : Option Noun} {subNed : Need} {goal : CGoalL S} {g g' : Comp.Gen Map}
     {x : Nat × Nat} (hQ : ∀ y, g.re ≤ y → Q y) (hN : ∀ y, NMem subNed y → Q y) (hG : ∀ y, GRegL goal y → Q y)
-    (h : monoBlocks b subNed goal g = some (x, g')) : DF Q g g' ∧ g.re ≤ x.1 := by
+    (h : monoBlocks b key subNed goal g = some (x, g')) : DF Q g g' ∧ g.re ≤ x.1 := by
   have hT : ∀ {g1 g2 : Comp.Gen Map} {opt sub pes o : Nat}, g.re ≤ g1.re →
       monoTryCall subNed opt sub pes g1 = some (o, g2) → DF Q g1 g2 := fun {g1 g2 opt sub pes o} le e =>
     (kdl_df_monoTryLoop pes subNed sub opt g1 g2 o e).mono fun y hy => by
       rcases hy with hy | hy
       · exact hQ y (by omega)
       · exact hN y hy
-  cases goal with
-  | done =>
-    simp only [monoBlocks] at h
-    obtain ⟨sp, g1, h1, h⟩ := bind_some h
+  rcases key with _ | k <;> cases goal <;> simp only [monoBlocks] at h
+  rotate_left
+  · obtain ⟨sp, g1, h1, h⟩ := bind_some h
     obtain ⟨d1, e1, f1⟩ := df_re (Q := Q) h1
     obtain ⟨opt, g2, h2, h⟩ := bind_some h
     obtain ⟨d2, -, f2⟩ := df_emit (Q := Q) (blobWr_nil _ _) h2
@@ -506,8 +567,7 @@ theorem kdl_frame_monoBlocks {Q : Nat → Prop} {b : Bell} {subNed : Need} {goal
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨d1.trans (d2.trans (d3.trans d4)), by simp only; omega⟩
-  | pick z o0 =>
-    simp only [monoBlocks] at h
+  all_goals
     obtain ⟨nx, g1, h1, h⟩ := bind_some h
     obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
     obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
@@ -536,51 +596,9 @@ theorem kdl_frame_monoBlocks {Q : Nat → Prop} {b : Bell} {subNed : Need} {goal
     obtain ⟨pp, g7, h7, h⟩ := bind_some h
     obtain ⟨d7, e7, f7⟩ := df_re (Q := Q) h7
     obtain ⟨opt, g8, h8, h⟩ := bind_some h
-    obtain ⟨d8, -, f8⟩ := df_emit (Q := Q) (kdl_bw1 (p := Pole.cal b (flattenNeed subNed) po) rfl (hQ _ (by omega)) _) h8
+    obtain ⟨d8, -, f8⟩ := df_emit (Q := Q) (kdl_bw1 (poleWr_callOp _ _ _ _ _) (hQ _ (by omega)) _) h8
     obtain ⟨pes, g9, h9, h⟩ := bind_some h
-    obtain ⟨d9, -, f9⟩ := df_emit (Q := Q) (kdl_bw1 (p := Pole.csl b sp pp) rfl (hQ _ (by omega)) _) h9
-    obtain ⟨o, g10, h10, h⟩ := bind_some h
-    have d10 := hT (by omega) h10
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    refine ⟨(d1.mono fun _ e => e.elim).trans ((d2.mono fun y hy => ?_).trans (d3.trans (d4.trans (d5.trans
-      (d6.trans (d7.trans (d8.trans (d9.trans d10)))))))), by simp only; omega⟩
-    rcases hy with e | e
-    · exact hQ y (by omega)
-    · exact hL y e
-  | next laz th =>
-    simp only [monoBlocks] at h
-    obtain ⟨nx, g1, h1, h⟩ := bind_some h
-    obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
-    obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
-    obtain ⟨d2, hpro⟩ := frame_kerf h2
-    have r1 : g.re ≤ g1.re := d1.1
-    have r2 : g1.re ≤ g2.re := d2.1
-    have hL : ∀ y, LReg nx.laz y → Q y := fun y hy => by
-      rcases gr1 y (gregL_goal.mpr hy) with e | e
-      · exact hG y e
-      · exact hQ y e
-    have hP : Q pro := by
-      rcases hpro with e | e
-      · exact hQ pro (by omega)
-      · exact hL pro e
-    obtain ⟨mg, g3, h3, h⟩ := bind_some h
-    obtain ⟨d3, e3, f3⟩ := df_re (Q := Q) h3
-    obtain ⟨sp, g4, h4, h⟩ := bind_some h
-    obtain ⟨d4, e4, f4⟩ := df_re (Q := Q) h4
-    obtain ⟨om, g5, h5, h⟩ := bind_some h
-    obtain ⟨d5, -, f5⟩ := df_emit (Q := Q) (b := ⟨[mg], [Pole.mov mg pro], Termin.hop (jmp0 out)⟩)
-      ⟨fun y hy => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at hy; subst hy; exact hQ _ (by omega),
-        opsWr_cons (fun y hy => by simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hy; subst hy; exact hP)
-          (opsWr_nil _)⟩ h5
-    obtain ⟨po, g6, h6, h⟩ := bind_some h
-    obtain ⟨d6, e6, f6⟩ := df_re (Q := Q) h6
-    obtain ⟨pp, g7, h7, h⟩ := bind_some h
-    obtain ⟨d7, e7, f7⟩ := df_re (Q := Q) h7
-    obtain ⟨opt, g8, h8, h⟩ := bind_some h
-    obtain ⟨d8, -, f8⟩ := df_emit (Q := Q) (kdl_bw1 (p := Pole.cal b (flattenNeed subNed) po) rfl (hQ _ (by omega)) _) h8
-    obtain ⟨pes, g9, h9, h⟩ := bind_some h
-    obtain ⟨d9, -, f9⟩ := df_emit (Q := Q) (kdl_bw1 (p := Pole.csl b sp pp) rfl (hQ _ (by omega)) _) h9
+    obtain ⟨d9, -, f9⟩ := df_emit (Q := Q) (kdl_bw1 (poleWr_callOp _ _ _ _ _) (hQ _ (by omega)) _) h9
     obtain ⟨o, g10, h10, h⟩ := bind_some h
     have d10 := hT (by omega) h10
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -613,14 +631,10 @@ theorem kdl_frame_fol (q : Nomm) {rq : CGoalL S → List Nat → CM Map (NextL S
 
 /-- **The `monoBlocks` path of a direct call.** -/
 theorem kdl_frame_dmPath (env : CallEnv) {p q : Nomm} {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : FrameRun rp) (hq : FrameRun rq) (b : Bell) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat)
-    {g0 g' : Comp.Gen Map} {nex : NextL S}
-    (h : (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b subNed goal >>= fun x =>
-        (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 x.2⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 x.2)) region : CM Map (NextL S)) >>= fun nexFol =>
-        pastL env.cod nexFol p region >>= fun nexFol =>
-        rp (CGoalL.next (ofSure (lazyReg x.1)) nexFol.th) region >>= fun nexSub =>
-        copyL nexSub nexFol.laz : CM Map (NextL S)) g0 = some (nex, g')) : FrX goal g0 g' nex := by
+    (hp : FrameRun rp) (hq : FrameRun rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S)
+    (region : List Nat) {g0 g' : Comp.Gen Map} {nex : NextL S}
+    (h : callPathDM env rp rq p q b key bNed goal region g0 = some (nex, g')) : FrX goal g0 g' nex := by
+  unfold callPathDM at h
   obtain ⟨subNed, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨k, e1⟩, le1, -, hN⟩ := needOrdAllocRegs_spec bNed g0 g1 subNed h1
   have d1 : DF (FG g0 goal) g0 g1 := df_gen (by rw [e1]) le1
@@ -643,55 +657,18 @@ theorem kdl_frame_callDM (env : CallEnv) {p q : Nomm} {rp rq : CGoalL S → List
     (hp : FrameRun rp) (hq : FrameRun rq) (b : Bell) (key : Option Noun) :
     FrameRun (fun goal region => (callDM env rp rq p q b key goal region : CM Map (NextL S))) := by
   intro goal region g0 g' nex h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callDM, hd, if_true] at h
-      obtain ⟨nq, g1, h1, h⟩ := bind_some h
-      obtain ⟨nq', g2, h2, h⟩ := bind_some h
-      obtain ⟨np, g3, h3, h4⟩ := bind_some h
-      have h1' : kdlFol q rq (CGoalL.next (ofSure Sure.bunt) th) region g0 = some (nq, g1) := h1
-      obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
-        (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
-      exact frX_of dC lC
-    · simp only [callDM, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            simp only [hr, hn] at h
-            exact kdl_frame_dmPath env hp hq b bNed _ region h
-  | pick z o =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact kdl_frame_dmPath env hp hq b bNed _ region h
-  | done =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact kdl_frame_dmPath env hp hq b bNed _ region h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callDM, hd, if_true] at h
+    obtain ⟨nq, g1, h1, h⟩ := bind_some h
+    obtain ⟨nq', g2, h2, h⟩ := bind_some h
+    obtain ⟨np, g3, h3, h4⟩ := bind_some h
+    have h1' : kdlFol q rq (CGoalL.next (ofSure Sure.bunt) th) region g0 = some (nq, g1) := h1
+    obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 (CGoalL.next laz th)) (kdl_frame_fol q hq) hp
+      (fun y hy => absurd hy lReg_bunt) (fun y hy => absurd hy lReg_bunt) (fun y hy => Or.inl hy) h1' h2 h3 h4
+    exact frX_of dC lC
+  · obtain ⟨bNed, -, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact kdl_frame_dmPath env hp hq b key bNed goal region h
 
 /-! ## The induction -/
 
@@ -776,35 +753,18 @@ theorem kdl_ht_monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat),
 
 /-- **The call blocks of a direct call keep `ATS`**: the result's call block
 is `Fresh`. -/
-theorem kdl_ht_monoBlocks (b : Bell) (subNed : Need) (goal : CGoalL S) :
-    HT (Map := Map) (GFL (Map := Map) goal) (monoBlocks b subNed goal) (fun x g => Fresh g (jmp0 x.2)) := by
-  cases goal with
-  | done =>
-    simp only [monoBlocks]
-    refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
+theorem kdl_ht_monoBlocks (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
+    HT (Map := Map) (GFL (Map := Map) goal) (monoBlocks b key subNed goal) (fun x g => Fresh g (jmp0 x.2)) := by
+  rcases key with _ | k <;> cases goal <;> simp only [monoBlocks]
+  rotate_left
+  · refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
     refine HT.bind' (HT.quiet QM.re' stab_true) fun sp => ?_
     refine HT.bind' (ht_emitJ rfl (js_nil rfl) stab_true) fun opt => ?_
     refine HT.bind' (ht_emitJ rfl (js_nil rfl) (stab_and stab_true (stab_fresh (jmp0 opt)))) fun pes => ?_
     refine HT.bind' (HT.conseq (kdl_ht_monoTryLoop pes subNed sp opt) (fun _ h => ⟨h.1.2, h.2⟩)
       (fun _ _ h => h)) fun o => ?_
     exact HT.pure' fun g h => h.1
-  | pick z o0 =>
-    simp only [monoBlocks]
-    refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
-    rcases a with ⟨out, pro⟩
-    refine HT.bind' (ht_qf QM.re' _) fun mg => HT.bind' (ht_qf QM.re' _) fun sp => ?_
-    refine HT.bind' (HT.emit' (fun g h => batc_fresh (js_hop (P := fun g => Fresh g (jmp0 out)) (fun g h => h) g h))
-      (stab_fresh _)) fun om => ?_
-    refine HT.bind' (HT.weak (HT.quiet QM.re' (stab_hasPar om [mg])) fun _ h => h.2) fun po => ?_
-    refine HT.bind' (HT.quiet QM.re' (stab_hasPar om [mg])) fun pp => ?_
-    refine HT.bind' (HT.emit' (fun g h => kdl_batc1 h) (stab_hasPar om [mg])) fun opt => ?_
-    refine HT.bind' (HT.emit' (fun g h => kdl_batc1 h.1) (stab_and (stab_hasPar om [mg]) (stab_hasPar opt [])))
-      fun pes => ?_
-    refine HT.bind' (HT.conseq (kdl_ht_monoTryLoop pes subNed sp opt)
-      (fun _ h => ⟨fresh_of_hasPar h.1.2, fresh_of_hasPar h.2⟩) (fun _ _ h => h)) fun o => ?_
-    exact HT.pure' fun g h => h.1
-  | next laz th =>
-    simp only [monoBlocks]
+  all_goals
     refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
     rcases a with ⟨out, pro⟩
     refine HT.bind' (ht_qf QM.re' _) fun mg => HT.bind' (ht_qf QM.re' _) fun sp => ?_
@@ -832,19 +792,14 @@ theorem kdl_hrl_fol (q : Nomm) {rq : CGoalL S → List Nat → CM Map (NextL S)}
 
 /-- **The `monoBlocks` path with labels.** -/
 theorem kdl_htl_dmPath (L : LabSteps S Map) (env : CallEnv) {p q : Nomm} {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (bNed : NeedOrd) (goal : CGoalL S)
-    (region : List Nat) :
-    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g)
-      (needOrdAllocRegs bNed >>= fun subNed => monoBlocks b subNed goal >>= fun x =>
-        (if safeFolFol q = true then pure ⟨ofSure Sure.bunt, jmp0 x.2⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 x.2)) region : CM Map (NextL S)) >>= fun nexFol =>
-        pastL env.cod nexFol p region >>= fun nexFol =>
-        rp (CGoalL.next (ofSure (lazyReg x.1)) nexFol.th) region >>= fun nexSub =>
-        copyL nexSub nexFol.laz : CM Map (NextL S))
+    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
+    (goal : CGoalL S) (region : List Nat) :
+    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callPathDM env rp rq p q b key bNed goal region)
       (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
+  unfold callPathDM
   refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
   refine HT.bind' (HT.quiet (kdl_qm_needOrd bNed) (stab_gfl goal)) fun subNed => ?_
-  refine HT.bind' (kdl_ht_monoBlocks b subNed goal) fun x => ?_
+  refine HT.bind' (kdl_ht_monoBlocks b key subNed goal) fun x => ?_
   exact HT.weak (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt)
     (ofSure (lazyReg x.1)) (jmp0 x.2) region) fun g h => ⟨h, ll_ofSure _ _, ll_ofSure _ _⟩
 
@@ -856,50 +811,13 @@ theorem kdl_htl_callDM (L : LabSteps S Map) (env : CallEnv) {p q : Nomm} {rp rq 
       (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
   constructor
   intro g0 nex g' A hP h
-  cases goal with
-  | next laz th =>
-    by_cases hd : (env.pure b && noneEquivalentL laz) = true
-    · simp only [callDM, hd, if_true] at h
-      exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
-        region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
-    · simp only [callDM, hd, Bool.false_eq_true, if_false] at h
-      cases key with
-      | some k => simp only at h <;> cases h
-      | none =>
-        cases hr : env.ring b with
-        | some _ => simp only [hr] at h <;> cases h
-        | none =>
-          cases hn : env.need b with
-          | none => simp only [hr, hn] at h <;> cases h
-          | some bNed =>
-            simp only [hr, hn] at h
-            exact (kdl_htl_dmPath L env hp hq b bNed _ region).run g0 nex g' A hP h
-  | pick z o =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact (kdl_htl_dmPath L env hp hq b bNed _ region).run g0 nex g' A hP h
-  | done =>
-    simp only [callDM] at h
-    cases key with
-    | some k => simp only at h <;> cases h
-    | none =>
-      cases hr : env.ring b with
-      | some _ => simp only [hr] at h <;> cases h
-      | none =>
-        cases hn : env.need b with
-        | none => simp only [hr, hn] at h <;> cases h
-        | some bNed =>
-          simp only [hr, hn] at h
-          exact (kdl_htl_dmPath L env hp hq b bNed _ region).run g0 nex g' A hP h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callDM, hd, if_true] at h
+    exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
+      region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
+  · obtain ⟨bNed, -, h⟩ := callDM_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact (kdl_htl_dmPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
 
 theorem kdl_labRun (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRL (Map := Map) (runLCM (S := S) env true sup nm)
@@ -1842,7 +1760,7 @@ parts. -/
 theorem kdl_liveRun_n2L (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainD p) (hq : PlainD q)
     (ihp : kdlLRLM S Map env sup p) (ihq : kdlLRLM S Map env sup q) : kdlLRLM S Map env sup (Nomm.n2 p q Option.none) := by
   intro K goal region g0 g1 nex hI hG h
-  simp only [runLCM, callLM, callL] at h
+  simp only [runLCM, callLM, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨ns, ga, ha, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, gb, hb, h⟩ := bind_some h
   obtain ⟨rSub, gc, hc, h⟩ := bind_some h

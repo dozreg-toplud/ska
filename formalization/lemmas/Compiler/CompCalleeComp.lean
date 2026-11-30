@@ -266,17 +266,17 @@ theorem comp_run_n2_callMonoT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
     (x x' : GenRest) (hx' : x'.NoSoft) (hT : CallNounMT msup ctx p q b nb sur x x' (A 0) SOF)
     (hn : CallNounM msup ctx p q b nb sur x' (A 0) SOF)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtR (runLCM env true msup) ctx x' (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCM env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       RunAtR (runLCM env true msup) ctx x' (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCM env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       runLCM env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
@@ -316,17 +316,17 @@ theorem comp_run_n2_callXT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
     (hY : ∀ x, x.NoSoft → E x → ∃ x', Y x x' ∧ x'.NoSoft ∧ CallNounMT msup ctx p q b nb sur x x' (A 0) SOF ∧
       CallNounM msup ctx p q b nb sur x' (A 0) SOF ∧
       (∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-        monoBlocks b subNed goal g1 = some ((s, o), g2) →
+        monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
         RunAtR (runLCM env true msup) ctx x' (A 0) (unitNoun Nomm.toNoun msup) q
           (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2) ∧
       (∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-        monoBlocks b subNed goal g1 = some ((s, o), g2) →
+        monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
         crdFqR (runLCM env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
         pastL env.cod nexF p region g3 = some (nexF', g4) →
         RunAtR (runLCM env true msup) ctx x' (A 0) (unitNoun Nomm.toNoun msup) p
           (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4))
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocks b subNed goal g1 = some ((s, o), g2) →
+      monoBlocks b Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCM env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       runLCM env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →

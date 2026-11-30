@@ -96,7 +96,7 @@ ren = sorted(copied, key=len, reverse=True)
 
 # per-declaration patches: (name, old, new, count)
 PATCH = [
-    ('runLCM_n2_noneN', 'simp only [runLCMR, callLM_none, callL] at h', 'simp only [runLCMR, callLMR, callLR] at h', 1),
+    ('runLCM_n2_noneN', 'simp only [runLCMR, callLM_none, callL, callPathL, callBlockL, callOp] at h', 'simp only [runLCMR, callLMR, callLR] at h', 1),
     ('crx_of_runLCN', 'rw [runLCM_false env n msup]', 'rw [runLCMR_false_ndNG env hn msup]', 1),
     ('resR_of_resN', 'rw [runLCM_false env n msup] at e', 'rw [runLCMR_false_ndNG env hn msup] at e', 1),
     ('comp_run_dirTN', 'obtain ⟨⟨hcd, -, hri, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd',

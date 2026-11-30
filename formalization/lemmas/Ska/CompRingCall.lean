@@ -123,15 +123,6 @@ def callOpR (b : Bell) (rin key : Option Noun) (pes : Option Nat) (subV : List N
     | some u, Option.none => Pole.caf b subV pro (ringOfNoun u)
     | some u, some s => Pole.csf b s pro (ringOfNoun u)
 
-/-- **`b-ned`** (lines 3956 to 3960): `this` on a cell memo key (persistent memoization: the
-subject whole), else `+callee-need`. -/
-def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
-  match key with
-  | some (Noun.cell _ _) => some NeedOrd.this
-  | _ => need
-
-@[simp] theorem memoNeed_none (need : Option NeedOrd) : memoNeed Option.none need = need := rfl
-
 /-- **`jump-op`** of `pes`: `%jmp` / `%jsp` without a ring, `%jmf` / `%jsf` with one. -/
 def jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV : List Nat) : Termin :=
   match rin, pes with
@@ -251,38 +242,55 @@ def callLMR (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat → CM 
   | true, some (b, key) => callDMR env rp rq p q b key goal region
   | _, _ => callLR env rp rq p q info sup goal region
 
-/-! ## Agreement where the callee has no ring and the call no memo key -/
+/-! ## Agreement where the callee has no ring -/
 
-/-- The callee of `info`, if any, has no ring, and the call no memo key: where `callLR` is
-`callL` (which models neither). -/
+/-- With no ring, `callOpR` is `callOp`. -/
+theorem callOpR_none (b : Bell) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) :
+    callOpR b Option.none key pes subV pro = callOp b key pes subV pro := by
+  rcases key with _ | (a | ⟨h, t⟩) <;> rcases pes with _ | s <;> rfl
+
+/-- With a memo key, `callOpR` is `callOp` whatever the ring. -/
+theorem callOpR_some (b : Bell) (rin : Option Noun) (k : Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) :
+    callOpR b rin (some k) pes subV pro = callOp b (some k) pes subV pro := by
+  rcases k with a | ⟨h, t⟩ <;> rcases pes with _ | s <;> rfl
+
+/-- The callee of `info`, if any, has no ring: where `callLR` is `callL` (which models no ring;
+a memo-keyed call reads no ring). -/
 def InfoNoRing (env : CallEnv) (info : Option (Bell × Option Noun)) : Prop :=
-  ∀ b k, info = some (b, k) → env.ring b = Option.none ∧ k = Option.none
+  ∀ b k, info = some (b, k) → env.ring b = Option.none
 
-/-- **Without a ring or a memo key, `callLR` is `callL`.** -/
+/-- **Without a ring, `callLR` is `callL`.** -/
 theorem callLR_eq (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     {info : Option (Bell × Option Noun)} (h : InfoNoRing env info) (sup : Option Nomm) (goal : CGoalL S)
     (region : List Nat) :
     (callLR env rp rq p q info sup goal region : CM Map (NextL S)) = callL env rp rq p q info sup goal region := by
   rcases info with _ | ⟨b, key⟩
   · rfl
-  · obtain ⟨hr, rfl⟩ := h b key rfl
-    simp only [callLR, callL, hr, jumpOpR, callOpR, memoNeed_none, Option.isNone_none, Bool.true_and]
-    cases env.need b <;> cases goal <;> rfl
+  · have hr := h b key rfl
+    rcases key with _ | k
+    · simp only [callLR, callL, callPathL, callBlockL, hr, jumpOpR, callOpR_none, memoNeed_none,
+        Option.isNone_none, Bool.true_and]
+      cases env.need b <;> cases goal <;> rfl
+    · simp only [callLR, callL, callPathL, callBlockL, callOpR_some, Option.isNone_some, Bool.false_and,
+        Bool.false_eq_true, if_false]
+      cases memoNeed (some k) (env.need b) <;> cases goal <;> rfl
 
-/-- **Without a ring or a memo key, `monoBlocksR` is `monoBlocks`.** -/
-theorem monoBlocksR_none (b : Bell) (subNed : Need) (goal : CGoalL S) :
-    (monoBlocksR b Option.none Option.none subNed goal : CM Map (Nat × Nat)) = monoBlocks b subNed goal := by
-  cases goal <;> rfl
+/-- **Without a ring, `monoBlocksR` is `monoBlocks`.** -/
+theorem monoBlocksR_none (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
+    (monoBlocksR b Option.none key subNed goal : CM Map (Nat × Nat)) = monoBlocks b key subNed goal := by
+  rcases key with _ | k <;> cases goal <;> simp only [monoBlocksR, monoBlocks, jumpOpR, callOpR_none] <;> rfl
 
-/-- **Without a ring or a memo key, `callDMR` is `callDM`.** -/
+/-- **Without a ring, `callDMR` is `callDM`.** -/
 theorem callDMR_eq (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
-    (hr : env.ring b = Option.none) (goal : CGoalL S) (region : List Nat) :
-    (callDMR env rp rq p q b Option.none goal region : CM Map (NextL S)) =
-      callDM env rp rq p q b Option.none goal region := by
-  simp only [callDMR, callDM, hr, memoNeed_none, monoBlocksR_none]
-  cases env.need b <;> rfl
+    (key : Option Noun) (hr : env.ring b = Option.none) (goal : CGoalL S) (region : List Nat) :
+    (callDMR env rp rq p q b key goal region : CM Map (NextL S)) = callDM env rp rq p q b key goal region := by
+  rcases key with _ | k
+  · simp only [callDMR, callDM, callPathDM, hr, memoNeed_none, monoBlocksR_none]
+    cases env.need b <;> rfl
+  · cases hn : env.need b <;> rcases k with a | ⟨h1, t1⟩ <;>
+      simp only [callDMR, callDM, callPathDM, monoBlocksR_none, memoNeed, hn] <;> cases goal <;> rfl
 
-/-- **Without a ring or a memo key, `callLMR` is `callLM`.** -/
+/-- **Without a ring, `callLMR` is `callLM`.** -/
 theorem callLMR_eq (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
     {info : Option (Bell × Option Noun)} (h : InfoNoRing env info) (sup : Option Nomm) (goal : CGoalL S)
     (region : List Nat) :
@@ -292,8 +300,7 @@ theorem callLMR_eq (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat 
   · rfl
   · exact callLR_eq env rp rq p q h sup goal region
   · rfl
-  · obtain ⟨hr, rfl⟩ := h b key rfl
-    exact callDMR_eq env rp rq p q b hr goal region
+  · exact callDMR_eq env rp rq p q b key (h b key rfl) goal region
 
 end Comp
 end SkaModel

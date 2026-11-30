@@ -84,7 +84,7 @@ theorem crd_model (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (
     (hne : Lazy.noneEquivalentL laz = true) (hpc : hinted env.cod p = hinted noCode p) :
     (runLC env msup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region : CM (TreapMap mugF) (NextL CSet))
       = crdDropM env msup p q th region := by
-  simp only [runLC, callL, hpu, hne, Bool.and_self, if_true, crdDropM, pastL_cod hpc]
+  simp only [runLC, callL, hpu, hne, Bool.and_self, if_true, crdDropM, pastL_cod hpc, callPathL, callBlockL, callOp]
 
 /-- The first push of the dropped call: `+safe-fol-fol` of `q` (arm `767` of
 `ana`), else the run of `q` for `[%next *need-lazy then.goal]`. -/

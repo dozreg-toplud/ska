@@ -274,22 +274,26 @@ theorem kpa_callDM (hk : KerfA S Map) (env : CallEnv) {rp rq : CGoalL S → List
     (hp : RunA rp) (hq : RunA rq) (p q : Nomm) (bl : Bell) (key : Option Noun) {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
     {goal : CGoalL S} (hg : GFL K0 b0 goal) (region : List Nat) :
     KPA K0 b0 r0 RN (callDM env rp rq p q bl key goal region : CM Map (NextL S)) := by
+  have hpath : ∀ (key' : Option Noun) (bNed : NeedOrd),
+      KPA K0 b0 r0 RN (callPathDM env rp rq p q bl key' bNed goal region : CM Map (NextL S)) := by
+    intro key' bNed
+    unfold callPathDM
+    refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
+    refine KPA.bind' (kpa_monoBlocks hk bl key' subNed (hg.up X1)) fun x K2 bb2 r2 X2 hx => ?_
+    rcases x with ⟨sp, cb⟩
+    exact kpa_callTail env.cod hp hq p q region _ (jmp0 cb) hx (jok_jmp0 _) (lzL_ofSure _ _)
   have hnone : KPA K0 b0 r0 RN (match key, env.ring bl, env.need bl with
-      | Option.none, Option.none, some bNed => do
-        let subNed ← needOrdAllocRegs bNed
-        let (subPes, callBlock) ← monoBlocks bl subNed goal
-        let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-        let nexFol ← pastL env.cod nexFol p region
-        let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-        copyL nexSub nexFol.laz
+      | Option.none, Option.none, some bNed => callPathDM env rp rq p q bl Option.none bNed goal region
+      | some k, _, need =>
+        match memoNeed (some k) need with
+        | some bNed => callPathDM env rp rq p q bl (some k) bNed goal region
+        | Option.none => fun _ => Option.none
       | _, _, _ => fun _ => Option.none : CM Map (NextL S)) := by
     split
-    · refine KPA.bind' (kpa_needOrd _) fun subNed K1 bb1 r1 X1 _ => ?_
-      refine KPA.bind' (kpa_monoBlocks hk bl subNed (hg.up X1)) fun x K2 bb2 r2 X2 hx => ?_
-      rcases x with ⟨sp, cb⟩
-      exact kpa_callTail env.cod hp hq p q region _ (jmp0 cb) hx (jok_jmp0 _) (lzL_ofSure _ _)
+    · exact hpath _ _
+    · split
+      · exact hpath _ _
+      · exact KPA.fail
     · exact KPA.fail
   unfold callDM
   cases goal with

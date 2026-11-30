@@ -755,7 +755,7 @@ theorem crd_model_dropMR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : 
         : CM (TreapMap mugF) (NextL CSet))
       = crdTailMR (runLCMR env true msup) env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
   rw [runLCMR_n2_directM]
-  simp only [callDMR, hpu, hne, Bool.and_self, if_true]
+  simp only [callDMR, hpu, hne, Bool.and_self, if_true, callPathDM]
   unfold crdTailMR crdFqR
   rfl
 

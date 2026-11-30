@@ -10,8 +10,8 @@ With the mode `memo` (track K, 2026-11-30) it reads the output of
 tools/hoon/memodump.hoon instead (roots `m?`, memo-keyed direct calls, no
 ring) and writes lemmas/Ska/CompMemoCheck.lean on the definitions of
 CompRingCheck.lean, at the environment `.noRing`: the roots against
-finishLUCMR / finishLFCR, `ringEraseMono` FALSE at each root (the plain
-model finishLUCM has no memo-key case), the callees as in the ring mode.
+finishLUCMR / finishLFCR, `ringEraseMono` true at each root (the plain
+model finishLUCM has the memo-key case since track K5), the callees as in the ring mode.
 
 usage: ringcheck.py DUMP.out [ring|memo] > lemmas/Ska/CompRingCheck.lean | CompMemoCheck.lean
 """
@@ -177,9 +177,9 @@ For each root, `ringMono` (`finishLUCMR` on the dumped nomm) against the raw blo
 `+compiled-mono` (`%cam` / `%csm` in the optimistic and `%csm` in the pessimistic call block),
 `ringNary` (`finishLFCR` on the dumped inlined nomm, the dumped need and cape) against those of
 `+compiled-nary`, and for every callee its n-ary code against `nary.cache`.  The environment:
-`envRing` of each callee's dumped need, with no ring (`.noRing`).  At each root `ringEraseMono` is
-FALSE: the plain model `finishLUCM` (`callDM`, `callL`) has no memo-key case, so `RingEraseU`
-fails at a memo-keyed nomm.
+`envRing` of each callee's dumped need, with no ring (`.noRing`).  At each root `ringEraseMono`
+holds: the plain model `finishLUCM` (`callDM`, `callL`) has the memo-key case, so `RingEraseU`
+holds at these memo-keyed nomms too.
 -/
 
 set_option linter.unusedSectionVars false
@@ -309,13 +309,12 @@ for nam in order:
     md = c['monod']; n, bl = blocks_out(md['blocks'])
     w(f'/- `{nam}`, the whole-subject code (`+compiled-mono`). -/')
     w(f'#guard ringMono env_{nam} nomm_{nam} {n} ==\n  some ({lean(md["need"])}, {md["nargs"]},\n    {bl})\n')
-    w(f'#guard ' + ('!' if mode == 'memo' else '') + f'ringEraseMono env_{nam} nomm_{nam} {n}\n')
+    w(f'#guard ringEraseMono env_{nam} nomm_{nam} {n}\n')
     nd = c['naryd']; n, bl = blocks_out(nd['blocks'])
     w(f'/- `{nam}`, the n-ary code (`+compiled-nary`). -/')
     w(f'#guard ringNary env_{nam} inl_{nam} {lean(nd["need"])} {lean(c["less"])} {n} ==\n'
       f'  some ({lean(nd["need"])}, {nd["nargs"]},\n    {bl})\n')
-    w(f'#guard ' + ('!' if mode == 'memo' else '') +
-      f'ringEraseNary env_{nam} inl_{nam} {lean(nd["need"])} {lean(c["less"])} {n}\n')
+    w(f'#guard ringEraseNary env_{nam} inl_{nam} {lean(nd["need"])} {lean(c["less"])} {n}\n')
     for k, d in enumerate(c['callees']):
         key = repr(d['bell'])
         if key in seen_callees:

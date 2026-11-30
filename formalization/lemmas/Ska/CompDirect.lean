@@ -304,7 +304,7 @@ theorem runLC_n2_direct {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Be
   cases goal with
   | done => exact absurd rfl hgoal
   | pick z o' =>
-    simp only [runLC, callL, hring, hned, hsof, Bool.false_eq_true, if_false, hsafe, if_true] at h
+    simp only [runLC, callL, hring, hned, hsof, Bool.false_eq_true, if_false, hsafe, if_true, callPathL, callBlockL, callOp] at h
     obtain ⟨sub, gA, ha, h⟩ := bind_some h
     obtain ⟨o, g3, hc, h⟩ := bind_some h
     obtain ⟨nex0, g1, h1, hc⟩ := bind_some hc
@@ -317,7 +317,7 @@ theorem runLC_n2_direct {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Be
     exact ⟨sub, gA, nex0, g1, out, pro, g2, o, g3, nexF', g4, nexS, g5, ha, h1, h2, hc, h4, h5, h⟩
   | next laz th =>
     simp only [runLC, callL, hpure, Bool.false_and, Bool.false_eq_true, if_false, hring, hned, hsof, hsafe,
-      if_true] at h
+      if_true, callPathL, callBlockL, callOp] at h
     obtain ⟨sub, gA, ha, h⟩ := bind_some h
     obtain ⟨o, g3, hc, h⟩ := bind_some h
     obtain ⟨nex0, g1, h1, hc⟩ := bind_some hc

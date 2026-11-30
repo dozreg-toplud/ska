@@ -147,7 +147,7 @@ theorem ksd_batc_merge {g : Comp.Gen Map} {merge x m : Nat} {body : List Pole} (
 
 /-- **The call blocks of a direct call**, for a goal that is not `%done`:
 `+simple-next`, `+kerf`, `merge`, `opt`, `pes`, the loop. -/
-theorem ksd_monoBody (St : SarSteps S Map) (b : Bell) (subNed : Need) (goal : CGoalL S) :
+theorem ksd_monoBody (St : SarSteps S Map) (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
     HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal ++ flattenNeed subNed) (do
       let nex ← simpleNextL goal
       let (out, pro) ← kerf nex
@@ -156,47 +156,49 @@ theorem ksd_monoBody (St : SarSteps S Map) (b : Bell) (subNed : Need) (goal : CG
       let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
       let proOpt ← re
       let proPes ← re
-      let opt ← emit ⟨[], [Pole.cal b (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      let pes ← emit ⟨[], [Pole.csl b subPes proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      let opt ← emit ⟨[], [callOp b key Option.none (flattenNeed subNed) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+      let pes ← emit ⟨[], [callOp b key (some subPes) (flattenNeed subNed) proPes], Termin.hop ⟨[some proPes], merge⟩⟩
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o) : CM Map (Nat × Nat)) (fun x g => Fresh g (jmp0 x.2)) (fun x => [x.1]) := by
-  refine HC.bind' (HC.weak (HC.frame (hcl_simpleNextL goal) stab_true (flattenNeed subNed))
-    fun g h => ⟨h, trivial⟩) fun nex => ?_
-  refine HC.bind' (HC.frame (HC.ofC (HT.weak (ht_kerf nex) fun _ h => h.1) (fun _ h => fresh_args h.1)
-    (St.kerf nex)) stab_true (flattenNeed subNed)) fun a => ?_
-  rcases a with ⟨out, pro⟩
-  have h1 := stab_and (stab_fresh (Map := Map) (jmp0 out)) stab_true
-  refine HC.bind' (hc_re h1 _) fun merged => HC.bind' (hc_re h1 _) fun subPes => ?_
-  refine HC.bind' (HC.of (HT.emit' (P := fun g => Fresh g (jmp0 out) ∧ True)
-    (fun g h => batc_fresh (js_hop (P := fun g => Fresh g (jmp0 out) ∧ True) (fun g h => h.1) g h)) h1)
-    (sc_emit (ro := flattenNeed subNed ++ [subPes]) (by simp [trOp]) (by simp [getJmps, jmp0]) (fun y => by
-      show List.count y ([merged] ++ [pro]) + _ ≤ _
-      simp only [List.count_append]; omega))) fun merge => ?_
-  have h2 := stab_and h1 (stab_hasPar (Map := Map) merge [merged])
-  refine HC.bind' (hc_re h2 _) fun proOpt => HC.bind' (hc_re h2 _) fun proPes => ?_
-  refine HC.bind' (HC.of (HT.emit' (fun g h => ksd_batc_merge h.2) h2)
-    (sc_emit (ro := flattenNeed subNed ++ [subPes] ++ [proPes]) (by simp [trOp])
-      (by simp [getJmps, blockDefs, aliasDst]) (fun y => by
-      show List.count y [proOpt] + _ ≤ _
-      simp only [List.count_append]; omega))) fun opt => ?_
-  have h3 := stab_and h2 (stab_hasPar (Map := Map) opt [])
-  refine HC.bind' (HC.of (HT.emit' (fun g h => ksd_batc_merge h.1.2) h3)
-    (sc_emit (ro := flattenNeed subNed ++ [subPes]) (by simp [trOp])
-      (by simp [getJmps, blockDefs, aliasDst]) (fun y => by
-      show List.count y [proPes] + _ ≤ _
-      simp only [List.count_append]; omega))) fun pes => ?_
-  refine HC.bind' (HC.weak (ksd_loop pes subNed subPes opt [subPes])
-    fun g h => ⟨fresh_of_hasPar h.1.2, fresh_of_hasPar h.2⟩) fun o => ?_
-  exact HC.pure' (fun g h => h.1) (fun y => Nat.le_refl _)
+  rcases key with _ | (a | ⟨h, t⟩) <;> simp only [callOp]
+  all_goals
+    refine HC.bind' (HC.weak (HC.frame (hcl_simpleNextL goal) stab_true (flattenNeed subNed))
+      fun g h => ⟨h, trivial⟩) fun nex => ?_
+    refine HC.bind' (HC.frame (HC.ofC (HT.weak (ht_kerf nex) fun _ h => h.1) (fun _ h => fresh_args h.1)
+      (St.kerf nex)) stab_true (flattenNeed subNed)) fun a => ?_
+    rcases a with ⟨out, pro⟩
+    have h1 := stab_and (stab_fresh (Map := Map) (jmp0 out)) stab_true
+    refine HC.bind' (hc_re h1 _) fun merged => HC.bind' (hc_re h1 _) fun subPes => ?_
+    refine HC.bind' (HC.of (HT.emit' (P := fun g => Fresh g (jmp0 out) ∧ True)
+      (fun g h => batc_fresh (js_hop (P := fun g => Fresh g (jmp0 out) ∧ True) (fun g h => h.1) g h)) h1)
+      (sc_emit (ro := flattenNeed subNed ++ [subPes]) (by simp [trOp]) (by simp [getJmps, jmp0]) (fun y => by
+        show List.count y ([merged] ++ [pro]) + _ ≤ _
+        simp only [List.count_append]; omega))) fun merge => ?_
+    have h2 := stab_and h1 (stab_hasPar (Map := Map) merge [merged])
+    refine HC.bind' (hc_re h2 _) fun proOpt => HC.bind' (hc_re h2 _) fun proPes => ?_
+    refine HC.bind' (HC.of (HT.emit' (fun g h => ksd_batc_merge h.2) h2)
+      (sc_emit (ro := flattenNeed subNed ++ [subPes] ++ [proPes]) (by simp [trOp])
+        (by simp [getJmps, blockDefs, aliasDst]) (fun y => by
+        show List.count y [proOpt] + _ ≤ _
+        simp only [List.count_append]; omega))) fun opt => ?_
+    have h3 := stab_and h2 (stab_hasPar (Map := Map) opt [])
+    refine HC.bind' (HC.of (HT.emit' (fun g h => ksd_batc_merge h.1.2) h3)
+      (sc_emit (ro := flattenNeed subNed ++ [subPes]) (by simp [trOp])
+        (by simp [getJmps, blockDefs, aliasDst]) (fun y => by
+        show List.count y [proPes] + _ ≤ _
+        simp only [List.count_append]; omega))) fun pes => ?_
+    refine HC.bind' (HC.weak (ksd_loop pes subNed subPes opt [subPes])
+      fun g h => ⟨fresh_of_hasPar h.1.2, fresh_of_hasPar h.2⟩) fun o => ?_
+    exact HC.pure' (fun g h => h.1) (fun y => Nat.le_refl _)
 
 /-- **The call blocks with `mono` `&`.** -/
-theorem ksd_monoBlocks (St : SarSteps S Map) (b : Bell) (subNed : Need) (goal : CGoalL S) :
+theorem ksd_monoBlocks (St : SarSteps S Map) (b : Bell) (key : Option Noun) (subNed : Need) (goal : CGoalL S) :
     HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal ++ flattenNeed subNed)
-      (monoBlocks b subNed goal : CM Map (Nat × Nat)) (fun x g => Fresh g (jmp0 x.2)) (fun x => [x.1]) := by
+      (monoBlocks b key subNed goal : CM Map (Nat × Nat)) (fun x g => Fresh g (jmp0 x.2)) (fun x => [x.1]) := by
   unfold monoBlocks
-  cases goal
-  case done =>
-    refine HC.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
+  rcases key with _ | k <;> cases goal
+  rotate_left
+  · refine HC.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
     refine HC.bind' (hc_re stab_true _) fun subPes => ?_
     refine HC.bind' (hc_emit (P := fun _ => True) rfl (js_nil rfl) stab_true (by simp)
       (ro := sarG (CGoalL.done : CGoalL S) ++ flattenNeed subNed ++ [subPes])
@@ -209,7 +211,7 @@ theorem ksd_monoBlocks (St : SarSteps S Map) (b : Bell) (subNed : Need) (goal : 
       (fun _ _ h => h) (fun y => by simp only [sarG, List.count_append, List.count_nil]; omega)
       (fun _ _ => Nat.le_refl _)) fun o => ?_
     exact HC.pure' (fun g h => h.1) (fun y => Nat.le_refl _)
-  all_goals exact ksd_monoBody St b subNed _
+  all_goals exact ksd_monoBody St b _ subNed _
 
 /-! ## The direct call -/
 
@@ -244,20 +246,13 @@ theorem ksd_bin (St : SarSteps S Map) (cod : Bell → Option Bool) {rp : CGoalL 
 
 /-- The `monoBlocks` path of the direct call. -/
 theorem ksd_monoPath (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (p q : Nomm) (b : Bell) (bNed : NeedOrd) (hp : HRS (Map := Map) rp) (hq : HRS (Map := Map) rq)
-    (goal : CGoalL S) (region : List Nat) :
-    HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal) (do
-      let subNed ← needOrdAllocRegs bNed
-      let (subPes, callBlock) ← monoBlocks b subNed goal
-      let nexArg : NextL S := ⟨ofSure (lazyReg subPes), jmp0 callBlock⟩
-      let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-        else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
-      let nexFol ← pastL env.cod nexFol p region
-      let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-      copyL nexSub nexFol.laz : CM Map (NextL S)) (fun nex g => Fresh g nex.th ∧ LG nex.goal g)
-      (fun nex => sarR nex.laz) := by
+    (p q : Nomm) (b : Bell) (key : Option Noun) (bNed : NeedOrd) (hp : HRS (Map := Map) rp)
+    (hq : HRS (Map := Map) rq) (goal : CGoalL S) (region : List Nat) :
+    HC (fun g => GFL (Map := Map) goal g ∧ LG goal g) (sarG goal) (callPathDM env rp rq p q b key bNed goal region)
+      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) (fun nex => sarR nex.laz) := by
+  unfold callPathDM
   refine HC.bind' (ksd_needOrd (stab_and (stab_gfl goal) (stab_lg goal)) bNed (sarG goal)) fun subNed => ?_
-  refine HC.bind' (ksd_monoBlocks St b subNed goal) fun a => ?_
+  refine HC.bind' (ksd_monoBlocks St b key subNed goal) fun a => ?_
   rcases a with ⟨subPes, callBlock⟩
   exact HC.conseq (ksd_bin St env.cod p hp (ksd_fol hq q (jmp0 callBlock) region) (ofSure (lazyReg subPes)) region)
     (fun g h => ⟨h, ll_ofSure _ _⟩) (fun _ _ h => h)
@@ -282,14 +277,18 @@ theorem ksd_callDM (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → L
     next hc =>
       dsimp only
       split
-      · rename_i bNed _ _
-        exact ksd_monoPath St env p q b bNed hp hq _ region
+      · exact ksd_monoPath St env p q b _ _ hp hq _ region
+      · split
+        · exact ksd_monoPath St env p q b _ _ hp hq _ region
+        · exact HC.fail
       · exact HC.fail
   next hne =>
     dsimp only
     split
-    · rename_i bNed _ _
-      exact ksd_monoPath St env p q b bNed hp hq _ region
+    · exact ksd_monoPath St env p q b _ _ hp hq _ region
+    · split
+      · exact ksd_monoPath St env p q b _ _ hp hq _ region
+      · exact HC.fail
     · exact HC.fail
 
 /-! ## The induction -/

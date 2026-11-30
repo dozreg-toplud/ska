@@ -98,23 +98,31 @@ theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} 
       rw [show [Pole.inc g2.re pro] = [Pole.inc g2.re pro] ++ [] from rfl, crashes_inc hx] at hj
       exact ⟨Tone.two t, st1, hI1, hν1, e3.trans hj, ToneRel.two (frames_mono hν1 htr)⟩
 
-/-- **The crash of the increment's operand under a lazy register goal is a
-crash of `[4 p]` at any goal** (the `nec` part of `incLB` and `incG`). -/
-theorem incNec {lib : Lib} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb) {s : Noun} (hs : P s)
-    {a : Nat} {o : Jmp} {goal : CGoal S} (N : NecC lib fb (CGoal.next (lazyReg a : Sure S) o) s) :
-    NecC lib f goal s := by
-  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next (lazyReg a : Sure S) o) tm r → r = Tone.two tm :=
+/-- **A failure of the operand under a goal that every noun fits is a crash,
+so it is a crash at any goal of a formula whose `+mink` maps the operand's
+tone by `T`, a map that keeps crashes** (the `nec` part of `incLB`, `incG`
+with `T = incTone`, of `clqLB`, `clqG`, `RunOKLS.wutNone`,
+`RunOKGen.wutNone` with `wutTone`, and of `NecC.anyGoal` with the identity):
+the fields of `MinkC4`, `MinkC3` at `T`. -/
+theorem toneNec {lib : Lib} {P : Noun → Prop} {f fb : Noun} {T : Trace → Tone → Tone}
+    (hT : ∀ tm, T tm (Tone.two tm) = Tone.two tm)
+    (fwd : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, P s → minkF lib gul n tm s f = some r →
+      ∃ n', n' ≤ n ∧ ∃ rb, minkF lib gul n' tm s fb = some rb ∧ r = T tm rb)
+    (bwd : ∀ {s gul : Noun} {tm : Trace} {rb : Tone}, P s → Mink lib gul tm s fb rb → Mink lib gul tm s f (T tm rb))
+    {s : Noun} (hs : P s) {K : Sure S} (hK : ∀ q, FitsS K q) {o : Jmp} {goal : CGoal S}
+    (N : NecC lib fb (CGoal.next K o) s) : NecC lib f goal s := by
+  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next K o) tm r → r = Tone.two tm :=
     fun hb => by
       rcases hb with e | ⟨q, _, hq⟩
       · exact e
-      · exact absurd (fitsS_lazyReg _ q) hq
+      · exact absurd (hK q) hq
   refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-  · obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
-    rw [bad (N.1 gul n' tm rb hb)]
+  · obtain ⟨n', hn', rb, hb, rfl⟩ := fwd hs hm
+    rw [bad (N.1 gul n' tm rb hb), hT]
     exact Or.inl rfl
   · obtain ⟨rb, hmb, hbad⟩ := N.2 gul tm
-    refine ⟨_, M.bwd hs hmb, ?_⟩
-    rw [bad hbad]
+    refine ⟨_, bwd hs hmb, ?_⟩
+    rw [bad hbad, hT]
     exact Or.inl rfl
 
 /-- **The block of the increment behind the operand's run** (`nokLB` for
@@ -165,7 +173,7 @@ theorem incLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     · simp only [ofSure, sure_mk, lazyReg, NMem] at h
       exact Or.inr (Or.inr ⟨by omega, by omega⟩)
     · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
-  · exact incNec M hs (R.nec s hs hf)
+  · exact toneNec (T := incTone) (fun _ => rfl) M.fwd M.bwd hs (fitsS_lazyReg _) (R.nec s hs hf)
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     have ag3 : ∀ st' : σ, AgreeLB lib O c gul st' t cf ned g3 g' nex.laz s0 s :=
       fun st' => agreeLB_mono (ag st') (by omega)
@@ -193,14 +201,9 @@ def fourWit (L : Lazy S) (d : Nat) : Wit := fun _ v dd w => (∃ m, v = A m) ∧
 atom fits the register, so the failure is a crash (the `nec` part of `collLS`
 and `collG`). -/
 theorem NecC.anyGoal {lib : Lib} {f : Noun} {a : Nat} {o : Jmp} {goal : CGoal S} {s : Noun}
-    (N : NecC lib f (CGoal.next (lazyReg a : Sure S) o) s) : NecC lib f goal s := by
-  have bad : ∀ {tm : Trace} {rt : Tone}, BadC (CGoal.next (lazyReg a : Sure S) o) tm rt → BadC goal tm rt :=
-    fun h => by
-      rcases h with e | ⟨q, _, nq⟩
-      · exact Or.inl e
-      · exact absurd (fitsS_lazyReg _ q) nq
-  exact ⟨fun gul n tm rt hm => bad (N.1 gul n tm rt hm), fun gul tm => by
-    obtain ⟨rt, hm, hb⟩ := N.2 gul tm; exact ⟨rt, hm, bad hb⟩⟩
+    (N : NecC lib f (CGoal.next (lazyReg a : Sure S) o) s) : NecC lib f goal s :=
+  toneNec (P := fun _ => True) (T := fun _ r => r) (fun _ => rfl) (fun _ h => ⟨_, Nat.le_refl _, _, h, rfl⟩)
+    (fun _ h => h) trivial (fitsS_lazyReg _) N
 
 /-- **`+collapse-lazy-atom` in front, semantically** (the `sem` part of
 `collLS` and of its `RunOKGen` form `collG`): in a program whose blocks from
