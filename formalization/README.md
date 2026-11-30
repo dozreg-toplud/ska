@@ -1154,10 +1154,9 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/PokeFlagsOf.lean` | `flagsOf` (track P, Gaps 23, P1): `nmOf`, `Edge`, `Reach`, `InScc`, `sccSet`, `sccOrd`, `ftAt`, `FlagSol` (a solution of the loop, order-free), `flagsOf` (`Classical.epsilon`), `flagsOf_eq`, `TarjanSpec`, `TarjanSpecN` (the leaf on `+tarjan`). |
 | `Ska/PokeHalt.lean` | `FullAnswers` from `CompHyp` and one hypothesis per loop (`AnaEnds`, `BakeEnds`, `RootAnswers`; `fullAnswers_of_loops`; `PokeSites` is no longer needed since the guard of commit 8f2162e). The final pass never crashes (`finalEnds_always`). The worklist does not depend on extra fuel (`bakeLoop_mono`), and bakes only lose knowledge (`bakeLoop_grows`). Not proved: that the worklist and the analysis end. |
 | `Ska/BakeMeasure.lean` | The normal form of `+norm-sock` (`CanonCD`, `normCD_canon`, `normCD_of_canon`) and a measure `kap` on it: on normal socks, a strict loss of nouns lowers it (`kap_sub`, `kapS_lt`), and the same nouns give the same sock (`canon_ext`).  Every bake at the end of the worklist is `less.c` or normal (`bakes_canon`), and a change of a bake that keeps its nouns goes to or from `less.c` (`noLoss_lessc`).  `less.c` is often not normal on the real compiler (2,045 of 3,033 pairs checked), so `BakeEnds` still needs a bound on the changes back to `less.c`. |
-| `Ska/BakeHalt.lean` | Track Q (Gaps 31): the leaf `BakeEnds`.  `bakeFuel` (a fuel at which the worklist returns, as `anaFuel`), `BakeHalts` (returns at some fuel), `bakeEnds_of_halts`, `bakeHalts_of_ends`, `bakeEnds_mono`.  The measure `kapX` that depends only on the nouns of a sock (`&` on a noun of size `n` counts `2n+1`, a cell cape that knows something its halves plus 1): a strict loss of nouns lowers it with no normal form (`kapX_sub`, `kapXS_lt`), so a change of a bake lowers it unless it is a tie (`rebakeG_kapX`).  The lexicographic `bakeMeasure` (bells of `U` with no bake, sum of `kapXS`, queue length) and `bakeLoop_halts_of_drop`, `put_drop`, `touchFold_drop`, `bakeStep_drop`; **`bakeEnds_of_drops`**: `BakeEnds` at `bakeFuel` from `BakeDrops` (per poke: a finite `U`, no crash, no tie). |
-| `Ska/BakeHaltTie.lean` | Track Q (Gaps 31.6): the measure with ties allowed (`BakeDrops` (a), no tie, is refuted by `tools/hoon/bakehalt-tie.hoon`).  A tie never raises (bells with no bake, sum of `kapXS`) (`put_le`, `touchStep_le`, `touchFold_le`, `bakeStep_le`, under `FoldW` = `FoldOK` without "not a tie"); `bakeMeasure4` (those two, a potential `β`, queue length), `bakeStep_drop4`, `bakeLoop_halts4`, `bakeLoop_halts_of_wf`; **`BakeDropsT`** (every step `FoldW`, and `FoldOK` with `β` not growing or `β` dropping), `bakeDropsT_of_drops`, **`bakeEnds_of_dropsT`**. |
-| `Ska/BakeHaltNorm.lean` | Track Q (Gaps 31.7): the NORMAL-FLOOR fix of `+bake-graph` (not in `desk/`) and `BakeEnds` for it with no tie hypothesis.  The worklist over its bake function (`touchStepG`, `bakeStepG`, `bakeLoopG`; `touchStepG_bakeOf`, `bakeStepG_bakeOf` by `rfl`, `bakeLoopG_bakeOf`: at `bakeOf` it is the model's), `bakeOfN` (`norm-sock less.c` as the floor of a bell that is not fixed), `bakeLoopN`.  `NInv` (only the root and jetted bells are fixed, a fixed bake is `less.c`, every other bake but the root's is `Canon`): `nInv_init`, `touchStepN_inv`, `bakeStepN_inv`.  `touchStepN_noTie`: under `NInv` a change of a bake that had one is a strict loss (`canon_ext`, `rebakeG_grows`, `rebakeG_self`).  The measure for any bake function (`TouchOKG`, `FoldOKG`, `touchStepG_drop`, `touchFoldG_drop`, `bakeStepG_drop`, `bakeLoopG_halts`), `TouchWN`/`FoldWN` (no tie clause), `touchOK_of_W`, `foldOK_of_W`, `bakeStepN_drop`; `BakeDropsN` (`BakeDrops` without (a)), `bakeLoopN_halts_of_drops`, `PokeM.BakeHaltsN`, `BakeDropsNP`, `bakeHaltsN_of_drops`, `bakeFuelN`, `BakeEndsN`, `bakeEndsN_of_drops`. |
-| `Ska/AuditBakeHalt.lean` | `#print axioms` of `Ska/BakeHalt.lean`, `Ska/BakeHaltTie.lean` and `Ska/BakeHaltNorm.lean`. |
+| `Ska/BakeHalt.lean` | Track Q (Gaps 31): the leaf `BakeEnds`.  `bakeFuel` (a fuel at which the worklist returns, as `anaFuel`), `BakeHalts` (returns at some fuel), `bakeEnds_of_halts`, `bakeHalts_of_ends`, `bakeEnds_mono`.  The measure `kapX` that depends only on the nouns of a sock (`&` on a noun of size `n` counts `2n+1`, a cell cape that knows something its halves plus 1): a strict loss of nouns lowers it with no normal form (`kapX_sub`, `kapXS_lt`), so a change of a bake lowers it unless it is a tie (`rebakeG_kapX`).  The lexicographic `bakeMeasure` (bells of `U` with no bake, sum of `kapXS`, queue length), `TouchOK`/`FoldOK` (a changed bake is in `U`, had none or one with a noun, and is not a tie), and `bakeLoop_halts_of_drop`, `bakeLoop_halts`, `put_drop`, `touchFold_drop`, `bakeStep_drop`. |
+| `Ska/BakeHaltNorm.lean` | Track Q (Gaps 31.7): `BakeEnds` with no tie hypothesis.  The model's `bakeOf` has the pill's NORMAL floor (`norm-sock less.c`, commit 59ea2b06).  `NInv` (only the root and jetted bells are fixed, a fixed bake is `less.c`, every other bake but the root's is `Canon`): `nInv_init`, `touchStep_nInv`, `bakeStep_nInv`.  `touchStep_noTie`: under `NInv` a change of a bake that had one is a strict loss (`canon_ext`, `rebakeG_grows`, `rebakeG_self`).  `TouchW`/`FoldW`/`StepFold` (`TouchOK` without the tie clause), `touchOK_of_W`, `foldOK_of_W`, `bakeStep_drop_of_W`; `BakeDropsAt E` (a finite `U`, a set `Rs` closed under steps), `bakeLoop_halts_of_dropsAt`; **`PokeM.BakeDrops`** (`BakeDropsAt` at every poke from `InvB`), `bakeHalts_of_drops`, **`bakeEnds_of_drops`** (`BakeEnds` at `bakeFuel`). |
+| `Ska/AuditBakeHalt.lean` | `#print axioms` of `Ska/BakeHalt.lean` and `Ska/BakeHaltNorm.lean`. |
 | `Ska/SitesMeet.lean` | Obsolete for good: since the guard of commit 8f2162e `bakes_ok` needs no `SitesMeet`.  A dead route (true theorems, kept as a record; `SitesMeet` is false, see `SitesMeetFalse.lean`).  `SitesMeet` from three smaller invariants (`sitesMeet_of_parts`): `LessProvides` (under the code requirement itself, every site provides its callee's code requirement), `KnowMono` (`+know` is monotone in the subject sock: under a bake below `less.cur` each site has a site of the same callee under `less.cur` that knows no more; false for the model in general, see `KnowMonoFalse.lean`) and `SitesInhab` (no site's sock is `%void`).  `pokeSites_of_parts`: `PokeSites` from the three for every poke.  None of the three is proved; all three held on the real compiler on the 11,370 sites of `sitesmeet2.hoon` (3,033 pairs of a code bell and a bake, 1,555 of them strict) with no failure (`tools/hoon/sitesmeet3.hoon`).  `LessProvides` reduces (an argument in the header) to the coherence of the products of the identities of one code bell. |
 | `Ska/KnowMonoFalse.lean` | Obsolete for good since the guard of commit 8f2162e (a part of the `SitesMeet` route).  `knowMono_false`: `KnowMono` fails for every folding environment whose `dat` has two given datums, so it cannot come from the sock operations of `+know` alone.  Under the bake a read folds and loses its provenance, a call on the other branch of a `%6` keeps provenance `2`, and `+double-int` forgets the part (`|`), while under `less.cur` neither folds and the join keeps `[& |]` `[7 0]`.  `SitesMeet` is not refuted by it (the site knows `|`).  Not checked on the real compiler. |
 | `Ska/SitesMeetNF.lean` | Obsolete for good: since the guard of commit 8f2162e `bakes_ok` needs no `SitesMeet`.  A dead route (true theorems, kept as a record; `SitesMeet` is false, see `SitesMeetFalse.lean`).  `sitesMeet_of_nf`: `SitesMeet` from `LessProvidesNF` (under `less.cur`, `+know` without folding lists sites that provide their callees' code requirements) and `KnowMeetsNF` (each site under a bake shares a noun with a site of the same callee of that run without folding), with no `SitesInhab`.  `+knit:so`, `+double-int` and `+pull:so` keep `Meets` (`meets_knit`, `meets_doubleInt`, `meets_doubleInt_left`, `meets_pull`).  Both invariants held on the real compiler (`tools/hoon/sitesmeet4.hoon`: 11,370 sites under 3,033 bakes, 11,661 sites without folding, no failure). |
@@ -1466,8 +1465,8 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Assemble16.lean` | Track G (Gaps 22 (r), (s)): THE ASSEMBLY on the ring model, the cache up to rings, no `ringFree`, PARAMETRIZED by the pass (reached states `I`, `Rd`, the Bool `hz`: the `+compile-unary` leaves asked only where `jets-hot = ~`).  `PokeLeaves16` (K), `reachOn16`, `UnaryAtR`, `UnaryOutR` (what K's `GateRest8` must give), `UnaryEnvIsR`, `UnaryCacheOKR` (each over `hz`), `unaryAtR_of`, `unaryMid16`, `unaryDireR_of`, `CompLeaves16` (over `I`, `Rd`, `hz`), `PokeStateR` (`stable`, `jetRoot`, `jets`, `fast`), `compState16`, `contractLeaves16`, `compHyp16`, `HaltLeaves16` (`cg`, `root` at `I`), **`gap_of_leaves`** (the one assembly), **`gap16`** (at `I14`, `Rd14`, `false`), **`full16`**, `gap16_plainH`, `bake16_of_drops`. |
 | `Glue/LeafStable.lean` | Track A (Gaps 26.11): four fields of `CompLeaves16` as theorems.  **`jetRoot16_of`** (no new leaf); the transfer **`refR_sameO_of_ref0`** (where `ref0` agrees, `refR` agrees up to `SameO`: K's `refDHR_rel` twice, H's `OptRing`), `ref0_eq_of`, `cacheOKR_move`, `ref0_jets`; **`fast16_of`**, **`jets16_of`**, **`stable16_of`**; `anaArmP_realOf_old`, `refR_realOf`.  Leaves: `PiecesEq`, `RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `FastSub` (P), `SndFrame` (Q); `%jets` at the route's `jetsPokeP`. |
 | `Glue/AuditGlue16.lean` | Track G: `#print axioms` of `gap16`, `full16`, `gap16_plainH` and their parts (3500M as a single target). |
-| `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake17_of_dropsT` (Q's `BakeDropsT`), `consFragB_fragX`. |
-| `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDropsT`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
+| `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake16_of_drops` (Q's `BakeDrops`), `consFragB_fragX`. |
+| `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
 | `Glue/AuditGlue17.lean` | Track G: `#print axioms` of `gap17`, `full17`, `gap17_plainH`, `pokeState17` and the `Wire17` lemmas (3500M as a single target). |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
 | `NockSmallStep.lean`, `Nomm.lean`, `DecExample.lean`, `NOMM_PROOF.md` | The earlier work: small-step semantics, a model of `nomm-1`, a toy decrement. |
@@ -7333,10 +7332,9 @@ import only its theorems.  So:
     asked only where `jets-hot = ~`).  `stable`, `jetRoot`, `jets`, `fast` are no longer leaves:
     `pokeState17` derives them by track A's theorems from `StableLeaves` (`FastSub`,
     `RingBlindD`, `StableDR`, `SndFrame`); the route has `jetsPoke = jetsPokeP flagsOf`; the
-    bake leaf is Q's `BakeDropsT`; `cg` needs no width (F).  KNOWN FALSE: `PokeLeaves17.model`
-    through P's `BakeLinkAt` at the unfixed `bakeLoop`, since the pill's `+bake-graph` has the
-    normal floor (59ea2b06, Q's `bakeLoopN`); the cure is the model's `bakeGraph` over
-    `bakeLoopG bakeOfN`, then Q's `bakeEndsN_of_drops`.  List in `LEDGER.md` section 10.
+    bake leaf is Q's strict `BakeDrops` (`bake16_of_drops`, no tie hypothesis); `cg` needs no
+    width (F).  Known false: none (the model's `bakeOf` has had the pill's normal floor since
+    2026-11-30, track Q).  List in `LEDGER.md` section 10.
 23. **The poke on states: `enc` and the `%full` branch** (track P, 2026-11-27,
     `Ska/PokeEnc.lean`, `Compiler/PokeLink.lean`, `Compiler/PokeLinkFull.lean`, `Compiler/PokeLinkOpt.lean`,
     `Compiler/PokeLinkScc.lean`, `Compiler/PokeLinkJet.lean`, `Compiler/PokeLinkReach.lean`,
@@ -8146,16 +8144,16 @@ import only its theorems.  So:
        true on the 16,900 canonical triples with at most two inner nodes and capes of depth two.
 
 31. **`BakeEnds`: the worklist of `+bake-graph` ends** (track Q, 2026-11-28, `Ska/BakeHalt.lean`,
-    `Ska/BakeHaltTie.lean`, `Ska/BakeHaltNorm.lean`, `tools/gen/bakehalt_lib.py`, `tools/hoon/bakehalt-lib.hoon`,
+    `Ska/BakeHaltNorm.lean`, `tools/gen/bakehalt_lib.py`, `tools/hoon/bakehalt-lib.hoon`,
     `tools/hoon/bakehalt-adv.hoon`, `tools/hoon/bakehalt-tie.hoon`, `tools/hoon/bakehalt-same.hoon`,
     `tools/hoon/bakehalt-same-lib.hoon`).
     1. *The loop.*  The queue holds code bells whose bake changed (once each, `qs`), the root first
        with its code requirement, fixed.  A step evaluates the popped bell under its bake with `+know`
        (`res` the identity), keeps its sites that `+pick` sends to no variant of an earlier poke
        (`new`), and recomputes the bake of every callee it informs now or informed before (`touched`):
-       `less.c` when fixed (jetted), frozen or uninformed, else `+norm-sock` of `+uni-sock` of `less.c`
-       and the `+purr:so` meet of what the callers last told it (`less.c` when that contradicts
-       `less.c`), intersected with the old bake when it would grow (`grew`).  A callee is queued again
+       `less.c` when fixed (jetted) or frozen, `(norm-sock less.c)` when uninformed (since 59ea2b06; the
+       raw `less.c` before), else `+norm-sock` of `+uni-sock` of `less.c` and the `+purr:so` meet of
+       what the callers last told it (`(norm-sock less.c)` when that contradicts `less.c`), intersected with the old bake when it would grow (`grew`).  A callee is queued again
        exactly when its bake changes.  There is ONE bake per code bell per poke, so one new variant per
        code bell per poke (`vars` grows by at most the number of code bells a poke bakes).
     2. *Measured* (an instrumented copy, `bakehalt_lib.py OUT --cap 20000`; counts per run of
@@ -8179,7 +8177,8 @@ import only its theorems.  So:
        queue length).  `kapX` follows the nouns, so the non-normal `less.c` of the real compiler
        (`BakeMeasure.lean`: 2,045 of 3,033) is no obstacle to the measure itself: a change lowers it
        unless it is a tie.
-    4. *Open* (the hypotheses of `BakeDrops`, first blocker first).  (a) NO TIE (REFUTED, 31.6): a tie is a change
+    4. *Open* (the hypotheses of `BakeDrops`, first blocker first).  (a) NO TIE (REFUTED on the raw floor, 31.6;
+       PROVED for the normal floor of the pill, 31.7): a tie is a change
        between a `less.c` that is not normal and the normal sock with its nouns (`noLoss_lessc`); it
        needs a callee to lose all its informers (or the guard to fail) and be informed again with no
        loss.  Not seen on the corpus.  The step of `+know` found to read the form of a sock rather
@@ -8190,11 +8189,8 @@ import only its theorems.  So:
        ties is proved.  (b) NO CRASH: every queued bell has a datum (`pokeDat`) and `+know`, `+pick`,
        `+huge:so`, `+norm-sock` return on the reached states.  (c) A finite `U` holding the callees of
        the sites of the datums' nomms, and no bake without a noun.
-    5. *For the glue* (`HaltLeaves13.bake`, `Glue/Assemble13.lean`): take `bf := PokeM.bakeFuel`
-       (Route13 and `pokeModel_fullReachP9` take `bf` as a parameter, as `anaFuel` for the analysis);
-       then `bake := bakeEnds_of_dropsT h` (`bakeEnds_of_drops` needs the refuted (a); with the fix of
-       31.7, `bakeEndsN_of_drops` for the model `bakeLoopN` of the fixed Hoon, no tie hypothesis) or
-       `bakeEnds_of_halts h`, and a `BakeLinkAt E n` proved at every `n ≥` some bound gives it at
+    5. *For the glue*: `bf := PokeM.bakeFuel` (the route takes it), and the bake leaf of `gap17` is
+       `BakeDrops` through `bakeEnds_of_drops` (`Glue.bake16_of_drops`), or `bakeEnds_of_halts h`, and a `BakeLinkAt E n` proved at every `n ≥` some bound gives it at
        `bakeFuel E` once `BakeHalts` holds (`bakeLoop_mono`).
     6. *Ties exist* (`bakehalt-tie.hoon`, `bakehalt_lib.py OUT --cap 20000 --ties`, which prints each
        tie and each loss back to `less.c`).  A callee `c` uses axes 4 and 5 of its subject as code, so
@@ -8217,8 +8213,12 @@ import only its theorems.  So:
        it needs, per ring bell, an earlier variant that knows exactly the code plus the part the raw join
        keeps (an earlier poke that evaluates the ring makes floor variants, which pick every site), and a
        caller whose loss comes between the first evaluations of `c1` and `c2`.
-    7. *The normal-floor fix* (the coordinator's; NOT in `desk/`; `bakehalt_lib.py OUT --fix normfloor`,
-       with `--plain` for the fix alone, the pill `splitmax/lib/nf.hoon`).  In `+bake-graph` a bell that is
+    7. *The normal-floor fix* (IN `desk/` since 59ea2b06, so in the pill; `bakehalt_lib.py OUT --unfix`
+       gives the library before it).  2026-11-30, on the pill's library: `bakehalt-same.hoon` gives the
+       lines below (219 runs `%same`, one variant fewer than `--unfix` from `%p3` on, the same optimized
+       code), `bakehalt-tie.hoon` 0 ties (3 with `--unfix`), `sprestdump.hoon` 21 of 21.  The model's
+       `bakeOf` was changed in place to it, and `BakeHaltTie.lean` (`BakeDropsT`, the measure with ties
+       allowed, only for the raw floor) deleted.  In `+bake-graph` a bell that is
        not fixed and not frozen gets `(norm-sock less.c)` where the Hoon takes `less.c`, at `?~  ks` and at
        `?.  (huge:so less.c both)`.  *Safe as written*: what reads a variant's `less` compares nouns
        (`+pick` and `+cole-match` use `+huge:so`, `+jibe:so`), the memo and `dat` are keyed by code bells,
@@ -8238,9 +8238,9 @@ import only its theorems.  So:
        ream +0.3 %, +0.1 %; rdr 0.0 %, +1.1 % (median -0.1 %); nuck +0.3 %, -0.7 %: noise.  On mint
        (`--count` pills, one first run): 226 pokes, 3,895 variants compiled, 339 with a `less` not normal
        (the fixed bells), 0 duplicates, the same per poke with and without the fix: it does not fire there.
-       *Proved* (`Ska/BakeHaltNorm.lean`): `bakeEndsN_of_drops`, `BakeEnds` of the model of the fixed Hoon
-       (`bakeLoopN`) at `bakeFuelN` from `BakeDropsNP`, which is `BakeDrops` WITHOUT (a): a tie is
-       impossible (`touchStepN_noTie` under the proved invariant `NInv`).  Left: (b) every step returns into
+       *Proved* (`Ska/BakeHaltNorm.lean`): `bakeEnds_of_drops`, `BakeEnds` of the model's worklist at
+       `bakeFuel` from `BakeDrops`, which has no (a): a tie is impossible (`touchStep_noTie` under the
+       proved invariant `NInv`).  Left: (b) every step returns into
        `Rs` (no crash) and (c) every callee whose bake changes is in a finite `U` and its old bake has a noun.
 
 32. **Named nouns from the pill alone: the arm table, inner cores, cuts, the pill switch** (track T,

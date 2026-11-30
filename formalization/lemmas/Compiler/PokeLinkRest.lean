@@ -170,7 +170,8 @@ noncomputable def srSp (c v : Noun) : Noun :=
     (srS0 root r1 r2 r3 r4 jRest c callsN v seekN hotN gr r) (srRootN root r)
 
 /-- **The call of `+bake-graph`** (push 4) returns the noun of the model's
-`bakeGraph E n`: `[baked vars']`.  An equation: it says both that the pill's
+`bakeGraph E n`: `[baked vars']` (the model's bake `bakeOf` has the pill's normal floor
+`norm-sock less.c`, commit 59ea2b06).  An equation: it says both that the pill's
 product is the model's, and that where the pill's worklist ends the model's
 ends within the fuel `n` (`BakeEnds`, LEDGER 3.3). -/
 def BakeLinkAt (E : BEnv FinMap) (n : Nat) : Prop :=

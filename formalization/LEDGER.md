@@ -1449,17 +1449,14 @@ section 10a (`gap16`).
 - The route has one more equation: `Route14.jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf` (P's
   model of `%jets`, a choice).
 
-KNOWN FALSE OF THE REAL COMPILER: `PokeLeaves17.model`, through P's `BakeLinkAt` (inside K's
-`spLeaves`), which says the pill's `+bake-graph` is the model's `bakeLoop` (`bakeOf` with the raw
-floor `less.c`).  Since 59ea2b06 the pill has the NORMAL floor (`?~  ks  (norm-sock less.c)` and
-`?.  (huge:so less.c both)  (norm-sock less.c)`, `desk/lib/nock-compilation.hoon` 1804, 1810),
-which is Q's `bakeOfN` / `bakeLoopN`, and on Q's tie driver the fixed library's `code` holds one
-variant fewer from `%p3` on (Q's 2026-11-28 comparison, `tools/hoon/bakehalt-same.hoon`; not
-rerun here).  So the route's `anaArmP` is not the pill's `+ska-poke` at those reached states.
-The cure (P, Q): the model's `bakeGraph` over `bakeLoopG bakeOfN` (`Ska/BakeHaltNorm.lean` has
-the loop), `BakeLinkAt` against it; then the bake leaf is Q's `BakeDropsNP` by
-`bakeEndsN_of_drops` (no tie hypothesis), not `BakeDropsT`.  Truth risks otherwise as 10a
-(`OptRing` only on straights with uniform rings).
+KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
+P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
+the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
+changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
+`BakeLinkAt` are the pill's bake; rerun on the pill's library: `bakehalt-same.hoon` all 219 runs
+`%same`, one variant fewer than the `--unfix` copy from `%p3` on, `bakehalt-tie.hoon` 0 ties,
+`sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
+uniform rings).
 
 THE HYPOTHESES (record, field, owner, one line each):
 
@@ -1469,7 +1466,6 @@ THE HYPOTHESES (record, field, owner, one line each):
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P)).
-  KNOWN FALSE as stated above (the bake floor).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
 
@@ -1503,8 +1499,11 @@ HintClsBW`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`BakeDropsT libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the tie-tolerant measure
-of the model's worklist (`bake17_of_dropsT`); see KNOWN FALSE for the switch to `BakeDropsNP`.
+`BakeDrops libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q): the strict measure of the
+model's worklist (`bake16_of_drops` by `bakeEnds_of_drops`, no tie hypothesis: "not a tie" is
+proved, `touchStep_noTie`).  Per poke, `BakeDropsAt E`: a finite `U` holding every bell whose bake
+changes, whose old bake has a noun (c), and a set `Rs` of states from the start that every step
+returns into (b, no crash).
 
 `FormatLeaves13` (no owner): four pill facts on `+mook`.
 
