@@ -1289,13 +1289,14 @@ def main():
         formulas.add(g)
         name_loops('comp.' + lname, g, 'any')
         comp_axis(lname, find_axis(comp_cell, a))
-    # +re, +oo, +id: [[0 a] 10 [f 4 0 a] 0 6] for the fields re-gen, bo-gen,
+    # +re, +oo, +id: [[0 a] 10 [f NEW] 0 6] (NEW = [4 0 a], or (add 2 ..) in +oo) for re-gen, bo-gen,
     # id-gen of `gen` (axis 6 of the door)
     for lname, ax_, fa, fe_ in (('re', 5636095, 12, 2), ('oo', 5460, 26, 6), ('id', 44015, 54, 14)):
         a = slot(ax_, comp_cell)
-        want = cell(cell(atom(0), atom(fa)), cell(atom(10), cell(
-            cell(atom(fe_), cell(atom(4), cell(atom(0), atom(fa)))), cell(atom(0), atom(6)))))
-        assert a == want, lname
+        # the shape, with any formula for the new value (`+oo` counts by two since 01e1c4d0)
+        assert head(a) == cell(atom(0), atom(fa)), lname
+        assert head(tail(a)) == atom(10) and head(head(tail(tail(a)))) == atom(fe_) \
+            and tail(tail(tail(a))) == cell(atom(0), atom(6)), lname
         name(a, 'comp.%s.arm' % lname)
         formulas.add(a)
         comp_axis(lname, ax_)
