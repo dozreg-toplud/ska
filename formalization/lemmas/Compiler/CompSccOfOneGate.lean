@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompSccOfOne
+import lemmas.Compiler.CompUnaryDirG
 
 /-!
 # The gate of `+compile-unary` with one-bell callees (README Gaps 19 (g))
@@ -74,9 +75,10 @@ theorem cu_gate_dir_one (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : No
     (hone : ∀ b ∈ dirBells n, OneCallee env SC0 CODE CALLS inl b) :
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RInl SC0 inl (cuRest CA') ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
-        = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' :=
-  cu_gate_dirE FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env (RInl SC0 inl) n hgot hv hcl hcsi hE0 hR0
-    hn he hcr hana fun b hb => callAt_one (hout b hb) (hone b hb)
+        = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
+  rw [← finishLUCMR_of_noRing he hcr]
+  exact cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env (RInl SC0 inl) n hgot hv hcl hcsi hE0 hR0
+    hn he (codeRingAt_of_noRing he hcr) hana fun b hb => callAt_one (hout b hb) (hone b hb)
 
 /-- **The shape of `%dt`**: a caller `[2 p q]` that calls the one-bell `b`
 once, with `p` and `q` free of direct calls.  The per-callee hypotheses are

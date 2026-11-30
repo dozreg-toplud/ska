@@ -46,7 +46,9 @@ structure GateRest5Sw (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
   dir : DirOk n = true
   /-- the code table (C/J/P) -/
   envFrom : EnvFrom env (codeNoun fl st.long.code) COLE
-  noRing : CodeNoRing (codeNoun fl st.long.code) COLE n
+  /-- the direct callees' rings (K: `CodeRingAt`, state facts at `GateRest8`; the old
+  `CodeNoRing` by `codeRingAt_of_noRing`) -/
+  ring : CodeRingAt env (codeNoun fl st.long.code) COLE st.hot n
   ana : CodeAna (codeNoun fl st.long.code)
   /-- the table of callees at every height with P's rank (A: one-bell, and `MemShapeBranch` /
   `InlKeep` of `MemSweepCallK`; I: `Ranked`, `CfgOf`, `henv`; K: `MemDoneRestSDStr` / `MemRunS`) -/
@@ -65,7 +67,7 @@ theorem gateRest5_of_Sw {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags} {
     {D : Bell → Prop} (hg : PGood5 Cls st) (H : GateRest5Sw fl st b sc NM CA V COLE env inl n D) :
     GateRest5 fl st b sc NM CA V COLE env inl n D := by
   obtain ⟨hsg, -, -⟩ := pgoodK_state_of hg.good4.good3
-  exact ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, topDec_of_Sh H.top, H.dir, H.envFrom, H.noRing, H.ana,
+  exact ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, topDec_of_Sh H.top, H.dir, H.envFrom, H.ring, H.ana,
     fun ht hR hS b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD), H.callees⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, with no member gate as a hypothesis**:

@@ -42,7 +42,7 @@ theorem cu_sccs_of_gateS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Un
     (hr : compileUnaryP fl b sc st.long st.jets st.hot st.cache = some r) : r.2.sccs = st.cache.sccs := by
   obtain ⟨CA', -, -, hR, -, hg⟩ := cu_gate_dir_sccDS b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code)
     st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA V COLE SC0 (st.cache.mono.toNoun Straight.toNoun)
-    env inl n ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.noRing H.ana H.sccsGood H.jug
+    env inl n ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.ring H.ana H.sccsGood H.jug
     H.heights H.table H.callees
   unfold compileUnaryP at hr
   split at hr
