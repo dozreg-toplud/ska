@@ -109,6 +109,48 @@ theorem consMink_cases5 {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : Mi
     · exact Or.inl ⟨hnz, ((M.bwd hs ⟨n', e1⟩).2 x _ rfl ⟨n', e2⟩).1 hnz⟩
     · exact Or.inr ⟨x, y, rfl, ⟨n', e1⟩, ⟨n', e2⟩⟩
 
+/-- **The tone of `[5 b c]` from the tone of its pair `[b c]`**: a product
+`[x y]` gives `eqCode x y`; an atom, which a pair never makes, a crash. -/
+def eqqTone (tm : Trace) : Tone → Tone
+  | Tone.zero (Noun.cell x y) => Tone.zero (eqCode x y)
+  | Tone.zero (Noun.atom _) => Tone.two tm
+  | r => r
+
+theorem eqqTone_keep (tm : Trace) (r : Tone) (h : ∀ p, r ≠ Tone.zero p) : eqqTone tm r = r := by
+  cases r with
+  | zero p => exact absurd rfl (h p)
+  | one _ => rfl
+  | two _ => rfl
+
+/-- A product that does not fit `[this a this a+1]` is an atom: a crash. -/
+theorem eqqTone_noFit {a : Nat} (tm : Trace) (x : Noun) (h : ¬ FitsS (pairReg a : Sure S) x) :
+    eqqTone tm (Tone.zero x) = Tone.two tm := by
+  cases x with
+  | atom _ => rfl
+  | cell u v => exact absurd (fitsS_pairReg a u v) h
+
+/-- **`MinkC5` as a tone map of the pair** (`fwd`): `+mink` on `f` is
+`eqqTone` of `+mink` on `[fb fc]`, with no more fuel. -/
+theorem MinkC5.fwdT {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC5 lib P f fb fc)
+    (hfb : ∃ a b, fb = C a b) {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone} (hs : P s)
+    (hm : minkF lib gul n tm s f = some r) :
+    ∃ n', n' ≤ n ∧ ∃ rb, minkF lib gul n' tm s (C fb fc) = some rb ∧ r = eqqTone tm rb := by
+  obtain ⟨n', hn', rb, e1, H⟩ := M.fwd hs hm
+  refine ⟨n' + 1, hn', ?_⟩
+  rcases H with ⟨hnz, rfl⟩ | ⟨u, rfl, rc, e2, H⟩
+  · exact ⟨_, (consStep hfb e1).1 hnz, (eqqTone_keep tm _ hnz).symm⟩
+  · rcases H with ⟨hnz, rfl⟩ | ⟨v, rfl, rfl⟩
+    · exact ⟨_, ((consStep hfb e1).2 u rfl _ e2).1 hnz, (eqqTone_keep tm _ hnz).symm⟩
+    · exact ⟨_, ((consStep hfb e1).2 u rfl _ e2).2 v rfl, rfl⟩
+
+/-- **`MinkC5` as a tone map of the pair** (`bwd`). -/
+theorem MinkC5.bwdT {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC5 lib P f fb fc)
+    (hfb : ∃ a b, fb = C a b) {s gul : Noun} {tm : Trace} {rb : Tone} (hs : P s)
+    (h : Mink lib gul tm s (C fb fc) rb) : Mink lib gul tm s f (eqqTone tm rb) := by
+  rcases consMink_cases5 M hfb hs h with ⟨hnz, hmf⟩ | ⟨u, v, rfl, hu, hv⟩
+  · rw [eqqTone_keep tm _ hnz]; exact hmf
+  · exact ((M.bwd hs hu).2 u _ rfl hv).2 v rfl
+
 /-- `GrowU` reads the blocks, `bo` and `drop` of its first state only. -/
 theorem growU_congrL {g g' h : Gen Map} (hb : g'.bo = g.bo) (hk : g'.blocks = g.blocks) (hd : g'.drop = g.drop)
     (G : GrowU g h) : GrowU g' h := by
@@ -306,25 +348,12 @@ theorem collLSk {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy
 /-! ## `+forl` and the `eqq` block behind the pair -/
 
 /-- **The `nec` of `[5 fb fc]` from its pair's** at `[this a this a+1]`, at
-any goal: the pair's product is a cell, so the pair fails only by a crash. -/
+any goal: the pair's product is a cell, so the pair fails only by a crash
+(`toneNec` with `eqqTone`). -/
 theorem fiveNec {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
     {a : Nat} {j : Jmp} {goal : CGoal S} {s : Noun} (hs : P s)
-    (Nc : NecC lib (C fb fc) (CGoal.next (ofSure (pairReg a : Sure S)).sure j) s) : NecC lib f goal s := by
-  refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-  · obtain ⟨n', hn', rb, e1', H⟩ := M.fwd hs hm
-    rcases H with ⟨hnz, rfl⟩ | ⟨u, rfl, rc, e2, H⟩
-    · exact badC_nz hnz (Nc.1 gul _ tm _ ((consStep hfb e1').1 hnz))
-    · rcases H with ⟨hnz, rfl⟩ | ⟨v, rfl, h3⟩
-      · exact badC_nz hnz (Nc.1 gul _ tm _ (((consStep hfb e1').2 u rfl _ e2).1 hnz))
-      · rcases Nc.1 gul _ tm _ (((consStep hfb e1').2 u rfl _ e2).2 v rfl) with e | ⟨p, e, hp⟩
-        · cases e
-        · cases e; exact absurd (fitsS_pairReg a u v) hp
-  · obtain ⟨r, hm, hb⟩ := Nc.2 gul tm
-    rcases consMink_cases5 M hfb hs hm with ⟨hnz, hmf⟩ | ⟨u, v, rfl, _, _⟩
-    · exact ⟨r, hmf, badC_nz hnz hb⟩
-    · rcases hb with e | ⟨p, e, hp⟩
-      · cases e
-      · cases e; exact absurd (fitsS_pairReg a u v) hp
+    (Nc : NecC lib (C fb fc) (CGoal.next (ofSure (pairReg a : Sure S)).sure j) s) : NecC lib f goal s :=
+  toneNec (T := eqqTone) (fun _ => rfl) (M.fwdT hfb) (M.bwdT hfb) hs (fun tm x h => eqqTone_noFit tm x h) Nc
 
 /-- **The `sem` of `+forl` and the `eqq` block behind the pair** (shared by
 `eqqLB` and `eqqG`): from the first conjunct of the agreement (`hA`, from
@@ -1182,19 +1211,28 @@ theorem runLC_n5_done_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {re
   obtain ⟨nexS, g6, k6, k7⟩ := bind_some h
   exact ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩
 
-/-- **`[5 p q]` under `%done` with parts that meet `LOKSF`**: the two
-registers, `doneBlocks`, the block `[eqq r-p r-q o0 o1]`, then the pair
-(`pairRun_ok`, `RunOKLB.toGB`, `pairGTB_ok`). -/
-theorem five_doneB (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb fc : Noun}
-    (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
-    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q)
-    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
-    (hcount : sixCount (Nomm.n5 p q) ≤ 255) (b0 : 1 ≤ g0.bo)
-    (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
-    DoneOK lib N P f g0 g1 nex := by
-  have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
+/-- **The steps of `[5 p q]` under `%done` before the pair's run** (shared
+by `five_doneB` and `cm2_done_n5`): the registers `r-p`, `r-q`,
+`doneBlocks`, the block `[eqq r-p r-q o0 o1]` at `o`, from which the pair
+runs under `%next [this r-p this r-q] (jmp0 o)` (`q`, `+past`, `p`,
+`+copy`); what `pairGTB_ok` and `unaryGD_ok` ask of them. -/
+theorem five_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
+    (hcb : CondBelow g0) (h : runLC env sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
+    ∃ (g' : Gen Map) (a o : Nat) (g4 g5 g6 : Gen Map) (nexF nexF' nexS : NextL S),
+      runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g' = some (nexF, g4) ∧
+      pastL env.cod nexF p region g4 = some (nexF', g5) ∧
+      runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6) ∧
+      copyL nexS nexF'.laz g6 = some (nex, g1) ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ (g0.re ≤ a ∧ a + 1 < g'.re) ∧ g0.bo ≤ o ∧ o < g'.bo ∧
+      g'.drop = false ∧ Fresh g' (jmp0 o) ∧
+      (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+        ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
+      (∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+        (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (u v : Noun), Inv st →
+        Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some u → SkaModel.read (a + 1) regs = some v →
+        GoalSemCM lib O c gul Inv ν (Keep g0 g' (CGoal.done : CGoal S)) st regs t tm (jmp0 o) (CGoal.done : CGoal S)
+          (Tone.zero (eqCode u v))) := by
   obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runLC_n5_done_split h
   obtain ⟨g0', hg0'⟩ : ∃ g : Gen Map, g = { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := ⟨_, rfl⟩
   rw [← hg0'] at hE
@@ -1221,49 +1259,63 @@ theorem five_doneB (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : Nou
   have dE : (g2.emitted blk).drop = false := by rw [emitted_drop]; exact d2
   have G : Grow g0 (g2.emitted blk) :=
     G0.trans (B.1.trans (grow_emit (by rw [hblk]; exact jumpsBelow_two rfl B.2.1 B.2.2)))
-  have GU := G.toU hu
-  have EE : Ext g0 (g2.emitted blk) := E0.trans (D.trans (ext_emit _ _))
-  obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := pairRun_ok (a := g0.re) (o := g2.bo) lib env hfb Kp Sp Sq hc
-    (by omega) (by omega) dE (GU.up hu) (hcl0.growU GU) (fun k hk => by rw [cnE] at hk; have := hcb k hk; omega)
-    (by omega) (by rw [cnE]; exact nk0 _ (Nat.le_refl _)) (by rw [cnE]; exact nk0 _ (by omega)) k4 k5 k6 k7
+  refine ⟨_, g0.re, g2.bo, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E0.trans (D.trans (ext_emit _ _)),
+    G.toU hu, cnE, ⟨Nat.le_refl _, by omega⟩, by omega, by omega, dE, fresh_emitted d2 (by rw [hblk]) rfl,
+    fix_of_keeps (gs := g0) rfl
+      ((by rw [hg0']; exact keepsA_reg _ g0 _ (by omega) : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0 g0').trans
+        ((keepsA_doneBlocks d0' (fun r hr => nk0 r (by omega)) h2).trans
+          (keepsA_emitted d2 (by rw [hblk]; exact blobIn_fin ⟨nk0 _ (Nat.le_refl _), nk0 _ (by omega),
+            jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩))))
+      ((by rw [hg0']; exact keeps_reg g0 _ (by omega) : Keeps g0 g0').trans ((keeps_doneBlocks d0' h2).trans
+        (keeps_emitted d2 (by rw [hblk]; exact blobIn_fin ⟨by omega, by omega, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))), ?_⟩
+  intro c hc σ Inv ν O gul st regs t tm u v hI htr hu' hv'
+  have hb := emitted_get' d2 (hc _ (by omega) (by rw [boE]; omega))
+  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
+  rw [hblk, execBlob_eqq, hu', hv'] at hj
+  simp only [Option.bind_some] at hj
+  have DB' := DB c d0' ((hc.right E0).left D (ext_emit _ _)) lib σ O st regs t gul
+  by_cases e : u = v
+  · rw [if_pos e] at hj
+    simp only [eqCode, if_pos e]
+    exact ⟨Tone.zero (A 0), st, hI, Needs.le_refl _, hj.trans DB'.1, ToneRel.zero _⟩
+  · rw [if_neg e] at hj
+    simp only [eqCode, if_neg e]
+    exact ⟨Tone.zero (A 1), st, hI, Needs.le_refl _, hj.trans DB'.2, ToneRel.zero _⟩
+
+/-- **`[5 p q]` under `%done` with parts that meet `LOKSF`**: the steps
+`five_done_pre`, then the pair (`pairRun_ok`, `RunOKLB.toGB`,
+`pairGTB_ok`). -/
+theorem five_doneB (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb fc : Noun}
+    (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
+    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hcount : sixCount (Nomm.n5 p q) ≤ 255) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
+    (h : runLC env sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P f g0 g1 nex := by
+  have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
+  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, cn, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
+    five_done_pre (lib := lib) b0 d0 hu hcb h
+  obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := pairRun_ok (a := a) (o := o) lib env hfb Kp Sp Sq hc
+    (by omega) ho hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 cn) hcb) (by omega)
+    (by rw [cn]; exact condBelow_none hcb ha.1) (by rw [cn]; exact condBelow_none hcb (by omega)) k4 k5 k6 k7
   have RG := Rp.toRunOKLB.toGB (fun r hr => by
-    have h' : r = g0.re ∨ r = g0.re + 1 := hr
+    have h' : r = a ∨ r = a + 1 := hr
     omega)
-  refine ⟨?_, pne, pfl, ?_, pec⟩
-  · refine pairGTB_ok (a := g0.re) (o := g2.bo) M hfb EE GU cnE ⟨Nat.le_refl _, by omega⟩ (by omega) (fresh_emitted d2 (by rw [hblk]) rfl) RG
-      (fix_of_keeps (gs := g0) rfl
-        ((by rw [hg0']; exact keepsA_reg _ g0 _ (by omega) : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0 g0').trans
-          ((keepsA_doneBlocks d0' (fun r hr => nk0 r (by omega)) h2).trans
-            (keepsA_emitted d2 (by rw [hblk]; exact blobIn_fin ⟨nk0 _ (Nat.le_refl _), nk0 _ (by omega),
-              jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩))))
-        ((by rw [hg0']; exact keeps_reg g0 _ (by omega) : Keeps g0 g0').trans ((keeps_doneBlocks d0' h2).trans
-          (keeps_emitted d2 (by rw [hblk]; exact blobIn_fin ⟨by omega, by omega, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))))
-      ?_
-    intro c hc σ Inv ν O gul st regs t tm u v hI htr hu' hv'
-    have hb := emitted_get' d2 (hc _ (by omega) (by rw [boE]; omega))
-    have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-    rw [hblk, execBlob_eqq, hu', hv'] at hj
-    simp only [Option.bind_some] at hj
-    have DB' := DB c d0' ((hc.right E0).left D (ext_emit _ _)) lib σ O st regs t gul
-    by_cases e : u = v
-    · rw [if_pos e] at hj
-      simp only [eqCode, if_pos e]
-      exact ⟨Tone.zero (A 0), st, hI, Needs.le_refl _, hj.trans DB'.1, ToneRel.zero _⟩
-    · rw [if_neg e] at hj
-      simp only [eqCode, if_neg e]
-      exact ⟨Tone.zero (A 1), st, hI, Needs.le_refl _, hj.trans DB'.2, ToneRel.zero _⟩
-  · -- `Clean`: as `lokS_five`
-    have cq := Sq.clean (L := ofSure (lazyReg _)) trivial k4
-    have cq' : Clean nexF'.laz.sure.ned := by
-      rcases Kp with ⟨pp, _⟩ | hh
-      · rw [pastL_pure _ _ pp, pure_apply] at k5
-        simp only [Option.some.injEq, Prod.mk.injEq] at k5
-        obtain ⟨rfl, rfl⟩ := k5
-        exact cq
-      · rcases pastL_hinted hh k5 with ⟨x1, x2, _⟩ | ⟨x1, x2⟩
-        · subst x1 x2; exact cq
-        · subst x1 x2; trivial
-    exact clean_copyL k7 (Sp.clean (L := ofSure (lazyReg _)) trivial k6) cq'
+  refine ⟨pairGTB_ok M hfb E GU cn ha ho hfr RG hfix hblk, pne, pfl, ?_, pec⟩
+  -- `Clean`: as `lokS_five`
+  have cq := Sq.clean (L := ofSure (lazyReg _)) trivial k4
+  have cq' : Clean nexF'.laz.sure.ned := by
+    rcases Kp with ⟨pp, _⟩ | hh
+    · rw [pastL_pure _ _ pp, pure_apply] at k5
+      simp only [Option.some.injEq, Prod.mk.injEq] at k5
+      obtain ⟨rfl, rfl⟩ := k5
+      exact cq
+    · rcases pastL_hinted hh k5 with ⟨x1, x2, _⟩ | ⟨x1, x2⟩
+      · subst x1 x2; exact cq
+      · subst x1 x2; trivial
+  exact clean_copyL k7 (Sp.clean (L := ofSure (lazyReg _)) trivial k6) cq'
 
 end Comp
 end SkaModel
