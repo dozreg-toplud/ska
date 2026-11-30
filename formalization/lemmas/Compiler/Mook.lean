@@ -201,13 +201,31 @@ abbrev RendIn (mug : Noun → Nat) (ctx l2 : Noun) : Prop :=
     nock c scow.arm = some (C scow.battery (C (C (A 0) (A 0)) c)) := by
   nock_open scow.arm; simp only [nock_exec]
 
-/-- The loop of a tape interpolation: `?@(a b [i.a $(a t.a)])`. -/
-theorem rend_loop (S b : Noun) : ∀ (l : List Noun),
-    nock (C mook.rend.loop (C (C (listN l) b) S)) mook.rend.loop = some (appendN l b) := by
-  intro l
-  induction l with
-  | nil => nock_open mook.rend.loop; simp [nock_exec]
-  | cons x xs ih => nock_open mook.rend.loop; simp [nock_exec, ih]
+/-- What the loop of a tape interpolation makes of any noun `a`: its heads
+down the tails, in front of `b`. -/
+def weldNoun : Noun → Noun → Noun
+  | Noun.atom _, b => b
+  | Noun.cell x a, b => C x (weldNoun a b)
+
+@[simp] theorem weldNoun_listN (b : Noun) : ∀ (l : List Noun), weldNoun (listN l) b = appendN l b
+  | [] => rfl
+  | x :: xs => by simp [weldNoun, appendN, weldNoun_listN b xs]
+
+/-- What the loop of a tape interpolation makes of its sample `[a b]`;
+`none` on an atom sample. -/
+def weldPair : Noun → Option Noun
+  | Noun.cell a b => some (weldNoun a b)
+  | Noun.atom _ => none
+
+/-- The loop of a tape interpolation: `?@(a b [i.a $(a t.a)])`, on any sample
+and in any context `S`. -/
+theorem rend_loop (S p : Noun) :
+    nock (C mook.rend.loop (C p S)) mook.rend.loop = weldPair p := by
+  rcases p with n | ⟨a, b⟩
+  · nock_open mook.rend.loop; simp [nock_exec, weldPair]
+  induction a with
+  | atom n => nock_open mook.rend.loop; simp [nock_exec, weldNoun, weldPair]
+  | cell x xs _ ih => nock_open mook.rend.loop; simp [nock_exec, ih, weldNoun, weldPair]
 
 /-- The tank that `rend` makes of a frame with a constant or `(rip 3 ...)`:
 `%hunk` of an atom, `%lose`, `%mean` of an atom, and the tags that the `?+`
@@ -286,7 +304,7 @@ theorem rend_leaf (mug : Noun → Nat) (ctx l2 : Noun) (hl2 : slot? mook.layer2.
   nock_open mook.rend.battery
   simp only [nock_exec, Noun.atom.injEq, if_false, h1', h2', h3', h4', h5']
   nock_open mook.rend.other
-  simp [nock_exec, hl2, hrip, rip_arm, hg, rend_loop, leafN, tape_eq, mookDot, Tag.leaf]
+  simp [nock_exec, hl2, hrip, rip_arm, hg, rend_loop, weldPair, leafN, tape_eq, mookDot, Tag.leaf]
   rfl
 
 /-- `rend` on a `%hand` frame: `leaf+(scow %p (mug dat))`. -/
