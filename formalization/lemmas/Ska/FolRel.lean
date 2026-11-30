@@ -64,12 +64,6 @@ def GoR (P : Sock → Noun → TabEntry → Prop) (n : Nat) (go : FolGo) : Prop 
 
 variable {P : Sock → Noun → TabEntry → Prop}
 
-/-- **The fixed-table model is a special case.** -/
-theorem folLoopF_folR {tab : Tab} (ht : TabIn P tab) :
-    ∀ n, GoR P n (folLoopF tab n)
-  | 0 => fun _ _ _ _ _ _ _ _ h => by cases h
-  | n + 1 => fun _ _ _ _ _ _ _ _ h => ⟨tab, folLoopF tab n, _, ht, folLoopF_folR ht n, h, rfl⟩
-
 theorem folR_slot1 {k : Nat} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen}
     {out : FolOut} (h : FolR P k (slot 1) sub mk bc df gen out gen') :
     out = ⟨Nomm.n0 1, sub, false⟩ ∧ gen'.erase = gen.erase := by

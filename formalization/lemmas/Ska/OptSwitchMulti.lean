@@ -197,11 +197,6 @@ theorem tagIn_iff (o : Nat) (t0 : STest) (tl : List STest) (k : Nat) :
   show k = t0.y ∨ k ∈ tagIds (t0 :: tl) ↔ k ∈ t0.y :: ilabs t0.miss tl
   rw [List.mem_cons, (ilabs_perm t0 tl).mem_iff]
 
-theorem mem_ilabs {p x : Nat} {cs : List STest} (h : x ∈ ilabs p cs) : x = p ∨ x ∈ (ilabs p cs).tail := by
-  cases cs with
-  | nil => simp [ilabs] at h
-  | cons t rest => exact List.mem_cons.mp h
-
 /-- The mentions of a block outside a chain's region miss the registers of
 its tests (`uses = 2`). -/
 theorem tag_ment_bl {bl : Map Blob} {rev : Map (List Nat)} {o : Nat} {t0 : STest} {tl : List STest}
@@ -221,111 +216,6 @@ theorem tag_ment_bl {bl : Map Blob} {rev : Map (List Nat)} {o : Nat} {t0 : STest
 
 section
 variable {bl : Map Blob} {rev : Map (List Nat)} {topo : List Nat}
-
-/-- **The labels of a later chain are outside an earlier region**: from a
-label `p` after the earlier head and outside its region, the chain from `p`
-stays outside it, and so do its hits. -/
-theorem chain_out (ht : TopoOK bl topo) (hrev : rev = revCfg bl topo) {o1 : Nat} {cs1 : List STest}
-    (hc1 : ChainR bl rev o1 cs1) :
-    ∀ (p : Nat) (cs : List STest), ChainR bl rev p cs → p ∈ topo → rk topo o1 < rk topo p →
-      p ∉ (ilabs o1 cs1).tail →
-      (∀ x ∈ ilabs p cs ++ [lastMiss p cs], x ∉ (ilabs o1 cs1).tail ∧ rk topo o1 < rk topo x ∧ x ∈ topo) ∧
-      ∀ t ∈ cs, t.hit ∉ (ilabs o1 cs1).tail
-  | p, [], _, hp, hr, hn => ⟨by simp [ilabs, lastMiss]; exact ⟨hn, hr, hp⟩, fun t h => absurd h List.not_mem_nil⟩
-  | p, t :: rest, ⟨hto, _, hrc⟩, hp, hr, hn => by
-    obtain ⟨b, yb, l, r, hb, hfin, -, hyb, -, hyf, -⟩ := testOf_spec hto
-    obtain ⟨hy, h1⟩ := topo_jump ht hp hb (j := ⟨[], t.y⟩) (by rw [hfin]; simp [getJmps])
-    obtain ⟨hm, h2⟩ := topo_jump ht hy hyb (j := ⟨[], t.miss⟩) (by rw [hyf]; simp [getJmps])
-    simp only at hy h1 hm h2
-    have out1 : ∀ (k : Nat) (bk : Blob) (j : Jmp), k ∈ topo → HoonMap.get bl k = some bk → j ∈ getJmps bk.fin →
-        rk topo o1 < rk topo k → k ∉ (ilabs o1 cs1).tail → j.there ∉ (ilabs o1 cs1).tail := by
-      intro k bk j hk hbk hj hrk hkn hin
-      rcases mem_ilabs (labs_into hrev o1 cs1 hc1 k bk j hk hbk hj hin) with e | e
-      · subst e; omega
-      · exact hkn e
-    have hyn := out1 p b ⟨[], t.y⟩ hp hb (by rw [hfin]; simp [getJmps]) hr hn
-    have hmn := out1 t.y yb ⟨[], t.miss⟩ hy hyb (by rw [hyf]; simp [getJmps]) (by omega) hyn
-    have hhn := out1 t.y yb ⟨[], t.hit⟩ hy hyb (by rw [hyf]; simp [getJmps]) (by omega) hyn
-    obtain ⟨ih1, ih2⟩ := chain_out ht hrev hc1 t.miss rest hrc hm (by omega) hmn
-    refine ⟨fun x hx => ?_, fun t' ht' => ?_⟩
-    · change x ∈ p :: t.y :: (ilabs t.miss rest ++ [lastMiss t.miss rest]) at hx
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact ⟨hn, hr, hp⟩
-      rcases List.mem_cons.mp hx with rfl | hx
-      · exact ⟨hyn, by omega, hy⟩
-      · exact ih1 x hx
-    · rcases List.mem_cons.mp ht' with rfl | ht'
-      · exact hhn
-      · exact ih2 t' ht'
-
-/-- **Two chains of one walk**: the earlier at `o1`, the later at `o2`, later
-in `topo` and not in the earlier `tagIds`. -/
-theorem chain_disj (ht : TopoOK bl topo) {n1 n2 o1 o2 : Nat} {t0 u0 : STest} {tl ul : List STest}
-    (h1 : chainOf bl (revCfg bl topo) n1 o1 = some (t0 :: tl)) (ho1 : o1 ∈ topo)
-    (h2 : chainOf bl (revCfg bl topo) n2 o2 = some (u0 :: ul)) (ho2 : o2 ∈ topo)
-    (hrk : rk topo o1 < rk topo o2) (hd : o2 ∉ tagIds (t0 :: tl)) :
-    (o2 ≠ o1 ∧ ¬ TagIn t0 tl o2) ∧
-    (∀ k, TagIn u0 ul k → k ≠ o1 ∧ ¬ TagIn t0 tl k) ∧
-    (∀ u ∈ u0 :: ul, ¬ TagIn t0 tl u.hit) ∧ ¬ TagIn t0 tl (tagMiss u0 ul) ∧
-    (∀ k, TagJ t0 tl k → ¬ TagIn u0 ul k) ∧
-    (∀ r, TagS t0 tl r → r ∉ tagRegs (u0 :: ul)) := by
-  have hc1 := chainOf_rev n1 o1 _ h1
-  have hc2 := chainOf_rev n2 o2 _ h2
-  obtain ⟨_, yb0, _, _, -, -, -, hyb0, -, hyf0, -⟩ := testOf_spec hc1.1
-  obtain ⟨b2, -, -, -, hb2, hf2, -⟩ := testOf_spec hc2.1
-  have hno : o2 ∉ (ilabs o1 (t0 :: tl)).tail := by
-    change o2 ∉ t0.y :: ilabs t0.miss tl
-    intro hin
-    rcases List.mem_cons.mp hin with e | e
-    · subst e; rw [hyb0] at hb2; cases hb2; rw [hyf0] at hf2; cases hf2
-    · exact hd ((ilabs_perm t0 tl).mem_iff.mp e)
-  obtain ⟨L1, L2⟩ := chain_out ht rfl hc1 o2 (u0 :: ul) hc2 ho2 hrk hno
-  have hne1 : o2 ≠ o1 := fun e => by rw [e] at hrk; omega
-  have hA : ∀ k, TagIn u0 ul k → k ≠ o1 ∧ ¬ TagIn t0 tl k := by
-    intro k hk
-    rw [tagIn_iff o2] at hk
-    have := L1 k (List.mem_append_left _ (List.mem_of_mem_tail hk))
-    refine ⟨fun e => by rw [e] at this; omega, fun h => this.1 ((tagIn_iff o1 t0 tl k).mp h)⟩
-  have hlm : lastMiss o2 (u0 :: ul) = tagMiss u0 ul := lastMiss_tag u0 ul
-  have hD : ¬ TagIn t0 tl (tagMiss u0 ul) := fun h =>
-    (L1 _ (by rw [hlm]; simp)).1 ((tagIn_iff o1 t0 tl _).mp h)
-  -- the jumps of the earlier chain's yes sides stay outside the later region
-  have hE : ∀ t ∈ t0 :: tl, ¬ TagIn u0 ul t.hit ∧ ¬ TagIn u0 ul t.miss := by
-    intro t ht'
-    obtain ⟨q, hq⟩ := chainR_test hc1 t ht'
-    obtain ⟨_, yb, _, _, -, -, -, hyb, -, hyf, -⟩ := testOf_spec hq
-    have hyt := y_mem_tail o1 (t0 :: tl) t ht'
-    have hyT : t.y ∈ topo := (labs_sorted ht o1 _ hc1 ho1).2 _ (List.mem_append_left _ (List.mem_of_mem_tail hyt))
-    have side : ∀ j ∈ getJmps yb.fin, ¬ TagIn u0 ul j.there := by
-      intro j hj hI
-      rw [tagIn_iff o2] at hI
-      have h5 := labs_into rfl o2 (u0 :: ul) hc2 t.y yb j hyT hyb hj hI
-      exact (L1 _ (List.mem_append_left _ h5)).1 hyt
-    rw [hyf] at side
-    exact ⟨side ⟨[], t.hit⟩ (by simp [getJmps]), side ⟨[], t.miss⟩ (by simp [getJmps])⟩
-  refine ⟨⟨hne1, fun h => hno ((tagIn_iff o1 t0 tl _).mp h)⟩, hA, fun u hu h => L2 u hu ((tagIn_iff o1 t0 tl _).mp h),
-    hD, ?_, ?_⟩
-  · intro k hk hI
-    rcases hk with hk | ⟨t, ht', rfl⟩ | rfl
-    · exact (hA k hI).2 hk
-    · exact (hE t ht').1 hI
-    · exact (hE _ (List.getLast_mem _)).2 hI
-  · intro r hr
-    have hm2 := tag_ment_bl hc2
-    rcases hr with rfl | hr
-    · obtain ⟨b1, -, -, -, hb1, hf1, -⟩ := testOf_spec hc1.1
-      exact hm2 o1 b1 (fun h => (hA o1 h).1 rfl) hb1 t0.s
-        (mentions_fin b1 _ (by rw [hf1]; simp [finRegs]))
-    · rw [tagRegs, List.mem_flatMap] at hr
-      obtain ⟨t, ht', hrt⟩ := hr
-      obtain ⟨q, hq⟩ := chainR_test hc1 t ht'
-      obtain ⟨yb, hyb, cd, cr⟩ := test_count hq
-      have hyI : TagIn t0 tl t.y := (tagIn_iff o1 t0 tl _).mpr (y_mem_tail o1 _ t ht')
-      have hyO : ¬ TagIn u0 ul t.y := fun h => (hA _ h).2 hyI
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hrt
-      rcases hrt with rfl | rfl
-      · exact hm2 t.y yb hyO hyb _ (List.count_pos_iff.mp (by omega))
-      · exact hm2 t.y yb hyO hyb _ (List.count_pos_iff.mp (by omega))
 
 end
 
@@ -352,11 +242,6 @@ structure SWInv (bl : Map Blob) (topo : List Nat) (fuel : Nat) (A : List TCh) (o
   node : ∀ a ∈ A, ∀ k b, TagIn a.t0 a.tl k → HoonMap.get out k = some b →
     NodeOK (TagJ a.t0 a.tl) (TagS a.t0 a.tl) b
 
-theorem swinv_nil (bl : Map Blob) (topo : List Nat) (fuel : Nat) (done : List Nat) :
-    SWInv bl topo fuel [] bl done :=
-  ⟨fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil, fun _ _ => rfl,
-    fun _ h => absurd h List.not_mem_nil, fun _ h => absurd h List.not_mem_nil⟩
-
 theorem tagBlocks_congr {M M' : Map Blob} {s mis : Nat} : ∀ (cs : List STest), TagBlocks M s mis cs →
     (∀ t ∈ cs, HoonMap.get M' t.y = HoonMap.get M t.y) →
     (∀ t ∈ cs.dropLast, HoonMap.get M' t.miss = HoonMap.get M t.miss) → TagBlocks M' s mis cs
@@ -376,109 +261,6 @@ theorem tagBlocks_congr {M M' : Map Blob} {s mis : Nat} : ∀ (cs : List STest),
 
 section
 variable {bl : Map Blob} {topo : List Nat} {fuel : Nat}
-
-/-- The places a tree node of a chain may jump to are members of `topo`. -/
-theorem tagJ_topo (ht : TopoOK bl topo) {n o : Nat} {t0 : STest} {tl : List STest}
-    (h : chainOf bl (revCfg bl topo) n o = some (t0 :: tl)) (ho : o ∈ topo) :
-    ∀ k, TagJ t0 tl k → k ∈ topo := by
-  have hc := chainOf_rev n o _ h
-  have hT := (labs_sorted ht o _ hc ho).2
-  intro k hk
-  rcases hk with hk | ⟨t, ht', rfl⟩ | rfl
-  · exact hT k (List.mem_append_left _ (List.mem_of_mem_tail ((tagIn_iff o t0 tl k).mp hk)))
-  · obtain ⟨q, hq⟩ := chainR_test hc t ht'
-    obtain ⟨_, yb, _, _, -, -, -, hyb, -, hyf, -⟩ := testOf_spec hq
-    have hyT : t.y ∈ topo := hT _ (List.mem_append_left _ (List.mem_of_mem_tail (y_mem_tail o _ t ht')))
-    exact (topo_jump ht hyT hyb (j := ⟨[], t.hit⟩) (by rw [hyf]; simp [getJmps])).1
-  · exact hT _ (by rw [show tagMiss t0 tl = lastMiss o (t0 :: tl) from (lastMiss_tag t0 tl).symm]; simp)
-
-/-- A block reachable in the blocks so far is a member of `topo`. -/
-theorem swinv_reach {A : List TCh} {out : Map Blob} {done : List Nat} (W : SWInv bl topo fuel A out done)
-    (ht : TopoOK bl topo) : ∀ k, Reach out k → k ∈ topo := by
-  intro k hk
-  induction hk with
-  | zero => obtain ⟨-, h0, -⟩ := ht; cases topo with
-    | nil => simp at h0
-    | cons a t => simp at h0; subst h0; exact List.mem_cons_self
-  | @jump o' b j _ hb hj ih =>
-    by_cases hA : ∃ a ∈ A, o' = a.o ∨ TagIn a.t0 a.tl o'
-    · obtain ⟨a, ha, e | e⟩ := hA
-      · subst e
-        obtain ⟨b0, -, hb0⟩ := W.head a ha
-        rw [hb0] at hb; cases hb
-        simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact tagJ_topo ht (W.ch a ha).1 (W.ch a ha).2 _ (Or.inl (Or.inl rfl))
-        · exact tagJ_topo ht (W.ch a ha).1 (W.ch a ha).2 _ (Or.inr (Or.inr rfl))
-      · exact tagJ_topo ht (W.ch a ha).1 (W.ch a ha).2 _ ((W.node a ha o' b e hb).2.1 j hj).2
-    · have hs : HoonMap.get out o' = HoonMap.get bl o' :=
-        W.same o' fun a ha => ⟨fun e => hA ⟨a, ha, Or.inl e⟩, fun e => hA ⟨a, ha, Or.inr e⟩⟩
-      rw [hs] at hb
-      exact (topo_jump ht ih hb hj).1
-
-/-- **`TagHyp` carried from `bl` to the blocks so far**, for a chain of `bl`
-at a head later in `topo` than the chains done and not in `done`. -/
-theorem tagHyp_out {A : List TCh} {out : Map Blob} {done : List Nat} (W : SWInv bl topo fuel A out done)
-    (ht : TopoOK bl topo) {o : Nat} {u0 : STest} {ul : List STest}
-    (h : chainOf bl (revCfg bl topo) fuel o = some (u0 :: ul)) (ho : o ∈ topo)
-    (hrk : ∀ a ∈ A, rk topo a.o < rk topo o) (hod : o ∉ done) : TagHyp out o u0 ul := by
-  have Hb := tagHyp_of ht ho h
-  have hc := chainOf_rev fuel o _ h
-  have D := fun a (ha : a ∈ A) =>
-    chain_disj ht (W.ch a ha).1 (W.ch a ha).2 h ho (hrk a ha) (fun hm => hod (W.dn a ha _ hm))
-  have sameI : ∀ k, TagIn u0 ul k → HoonMap.get out k = HoonMap.get bl k := fun k hk =>
-    W.same k fun a ha => (D a ha).2.1 k hk
-  have hob : HoonMap.get out o = HoonMap.get bl o := W.same o fun a ha => (D a ha).1
-  have isS : ∀ k, (∀ a ∈ A, ¬ TagIn a.t0 a.tl k) → (HoonMap.get bl k).isSome → (HoonMap.get out k).isSome := by
-    intro k hk hb
-    by_cases hA : ∃ a ∈ A, k = a.o
-    · obtain ⟨a, ha, rfl⟩ := hA
-      obtain ⟨b0, -, hb0⟩ := W.head a ha
-      rw [hb0]; rfl
-    · rw [W.same k fun a ha => ⟨fun e => hA ⟨a, ha, e⟩, hk a ha⟩]; exact hb
-  refine ⟨Hb.nd, Hb.hy, Hb.ho, Hb.hoy, Hb.hr, ?_, by rw [hob]; exact Hb.headFin, fun t ht' => ?_, ?_, ?_, ?_, Hb.zero⟩
-  · refine tagBlocks_congr _ Hb.blocks (fun t ht' => sameI _ ((tagIn_iff o u0 ul _).mpr (y_mem_tail o _ t ht')))
-      (fun t ht' => sameI _ (Or.inr (List.mem_append_right _ (List.mem_map_of_mem ht'))))
-  · exact ⟨isS _ (fun a ha => (D a ha).2.2.1 t ht') (Hb.hits t ht').1, (Hb.hits t ht').2⟩
-  · exact ⟨isS _ (fun a ha => (D a ha).2.2.2.1) Hb.miss.1, Hb.miss.2⟩
-  · intro k b j hk hkI hko hb hj hjI
-    by_cases hA : ∃ a ∈ A, k = a.o ∨ TagIn a.t0 a.tl k
-    · obtain ⟨a, ha, e | e⟩ := hA
-      · subst e
-        obtain ⟨b0, -, hb0⟩ := W.head a ha
-        rw [hb0] at hb; cases hb
-        simp only [getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj
-        rcases hj with rfl | rfl
-        · exact (D a ha).2.2.2.2.1 _ (Or.inl (Or.inl rfl)) hjI
-        · exact (D a ha).2.2.2.2.1 _ (Or.inr (Or.inr rfl)) hjI
-      · exact (D a ha).2.2.2.2.1 _ ((W.node a ha k b e hb).2.1 j hj).2 hjI
-    · have hs : HoonMap.get out k = HoonMap.get bl k :=
-        W.same k fun a ha => ⟨fun e => hA ⟨a, ha, Or.inl e⟩, fun e => hA ⟨a, ha, Or.inr e⟩⟩
-      rw [hs] at hb
-      have hkT := swinv_reach W ht k hk
-      rcases mem_ilabs (labs_into rfl o _ hc k b j hkT hb hj ((tagIn_iff o u0 ul _).mp hjI)) with e | e
-      · exact hko e
-      · exact hkI ((tagIn_iff o u0 ul _).mpr e)
-  · intro k b _ hkI hb r hr
-    by_cases hA : ∃ a ∈ A, k = a.o ∨ TagIn a.t0 a.tl k
-    · obtain ⟨a, ha, e | e⟩ := hA
-      · subst e
-        obtain ⟨b0, hbl, hb0⟩ := W.head a ha
-        rw [hb0] at hb; cases hb
-        obtain ⟨b1, -, -, -, hb1, hf1, -⟩ := testOf_spec (chainOf_rev fuel a.o _ (W.ch a ha).1).1
-        rw [hbl] at hb1; cases hb1
-        refine tag_ment_bl hc a.o b0 hkI hbl r ?_
-        simp only [blobMentions, List.mem_append] at hr ⊢
-        rw [hf1]
-        rcases hr with (h1 | h1) | h1
-        · exact Or.inl (Or.inl h1)
-        · exact Or.inl (Or.inr (by simpa [finRegs, jmpRegs] using h1))
-        · exact Or.inr h1
-      · exact (D a ha).2.2.2.2.2 r ((W.node a ha k b e hb).2.2 r hr)
-    · have hs : HoonMap.get out k = HoonMap.get bl k :=
-        W.same k fun a ha => ⟨fun e => hA ⟨a, ha, Or.inl e⟩, fun e => hA ⟨a, ha, Or.inr e⟩⟩
-      rw [hs] at hb
-      exact tag_ment_bl hc k b hkI hb r hr
 
 end
 
@@ -509,102 +291,6 @@ theorem rk_pre {x o : Nat} {rest : List Nat} : ∀ (pre : List Nat), x ∈ pre �
 
 section
 variable {bl : Map Blob} {topo : List Nat} {fuel : Nat}
-
-/-- **One tagged chain of the walk**: the invariant and `Keeps` go on. -/
-theorem walk_tag_step (c : Straight Map) {A : List TCh} {out : Map Blob} {done : List Nat}
-    (W : SWInv bl topo fuel A out done) (K : Keeps c (withBlocks c out)) (ht : TopoOK bl topo) {o : Nat}
-    {u0 : STest} {ul : List STest} (h : chainOf bl (revCfg bl topo) fuel o = some (u0 :: ul)) (ho : o ∈ topo)
-    (hrk : ∀ a ∈ A, rk topo a.o < rk topo o) (hod : o ∉ done) {out' : Map Blob} {done' : List Nat}
-    (hs : switchTag bl out fuel o (u0 :: ul) done = some (out', done')) :
-    SWInv bl topo fuel (A ++ [⟨o, u0, ul⟩]) out' done' ∧ Keeps c (withBlocks c out') := by
-  have H := tagHyp_out W ht h ho hrk hod
-  have D := fun a (ha : a ∈ A) =>
-    chain_disj ht (W.ch a ha).1 (W.ch a ha).2 h ho (hrk a ha) (fun hm => hod (W.dn a ha _ hm))
-  have hob : HoonMap.get bl o = HoonMap.get out o := (W.same o fun a ha => (D a ha).1).symm
-  have hs' : switchTag out out fuel o (u0 :: ul) done = some (out', done') := by
-    rw [← switchTag_out hob]; exact hs
-  obtain ⟨b, nb, nf, hb, hbo, -, -, hfr, hdone⟩ := tag_tree hs' H.nd H.hy H.ho H.hoy H.hr
-  have nodes := tag_nodes hs' H.ho H.hoy
-  have K' : Keeps (withBlocks c out) (withBlocks (withBlocks c out) out') := tag_keeps_of (withBlocks c out) hs' H
-  have frO : ∀ k, k ≠ o → ¬ TagIn u0 ul k → HoonMap.get out' k = HoonMap.get out k :=
-    fun k h1 h2 => hfr k h1 (fun e => h2 (Or.inl e)) (fun e => h2 (Or.inr e))
-  have hnew : ∀ a, a ∈ A ++ [(⟨o, u0, ul⟩ : TCh)] → a ∈ A ∨ a = ⟨o, u0, ul⟩ := by
-    intro a ha; simpa using ha
-  refine ⟨⟨fun a ha => ?_, fun a ha k hk => ?_, fun k hk => ?_, fun a ha => ?_, fun a ha k b' hkI hb' => ?_⟩,
-    keeps_trans K K'⟩
-  · rcases hnew a ha with ha | rfl
-    · exact W.ch a ha
-    · exact ⟨h, ho⟩
-  · rw [hdone]
-    rcases hnew a ha with ha | rfl
-    · exact List.mem_append_right _ (W.dn a ha k hk)
-    · exact List.mem_append_left _ hk
-  · have h1 := hk ⟨o, u0, ul⟩ (List.mem_append_right _ (List.mem_singleton_self _))
-    rw [frO k h1.1 h1.2]
-    exact W.same k fun a ha => hk a (List.mem_append_left _ ha)
-  · rcases hnew a ha with ha | rfl
-    · rw [frO a.o (D a ha).1.1.symm (fun hI => ((D a ha).2.1 a.o hI).1 rfl)]
-      exact W.head a ha
-    · exact ⟨b, by rw [hob]; exact hb, hbo⟩
-  · rcases hnew a ha with ha | rfl
-    · rw [frO k (fun e => (D a ha).1.2 (e ▸ hkI)) (fun hI => ((D a ha).2.1 k hI).2 hkI)] at hb'
-      exact W.node a ha k b' hkI hb'
-    · exact nodes k b' hkI hb'
-
-/-- **The walk keeps the code over tagged chains**: from any point of `topo`,
-with the invariant and `Keeps` so far, when no plain chain of four tests or
-more is met. -/
-theorem switchWalk_tag (c : Straight Map) (ht : TopoOK bl topo)
-    (hnp : ∀ o ∈ topo, ∀ ps, plainsOf bl (revCfg bl topo) fuel o = some ps → ps.length < 4) :
-    ∀ (rest pre : List Nat) (A : List TCh) (out : Map Blob) (done : List Nat) (nex : Nat) (outF : Map Blob),
-      topo = pre ++ rest → (∀ a ∈ A, a.o ∈ pre) → SWInv bl topo fuel A out done → Keeps c (withBlocks c out) →
-      switchWalk bl (revCfg bl topo) fuel rest out done nex = some outF → Keeps c (withBlocks c outF)
-  | [], _, _, out, _, _, outF, _, _, _, K, h => by
-    simp only [switchWalk, Option.some.injEq] at h; subst h; exact K
-  | o :: rest, pre, A, out, done, nex, outF, htp, hpre, W, K, h => by
-    have hoT : o ∈ topo := by rw [htp]; simp
-    have htp' : topo = (pre ++ [o]) ++ rest := by rw [htp]; simp
-    have hpre' : ∀ a ∈ A, a.o ∈ pre ++ [o] := fun a ha => List.mem_append_left _ (hpre a ha)
-    unfold switchWalk at h
-    split at h
-    · exact switchWalk_tag c ht hnp rest (pre ++ [o]) A out done nex outF htp' hpre' W K h
-    rename_i hod
-    obtain ⟨cs, hcs, h⟩ := Option.bind_eq_some_iff.mp h
-    split at h
-    · rename_i hlen
-      cases cs with
-      | nil => simp at hlen
-      | cons u0 ul =>
-      cases hst : switchTag bl out fuel o (u0 :: ul) done with
-      | none => simp [hst] at h
-      | some r =>
-      obtain ⟨out', done'⟩ := r
-      simp only [hst, Option.bind_some] at h
-      have hnd : (pre ++ o :: rest).Nodup := by rw [← htp]; exact ht.1
-      have hop : o ∉ pre := fun hm => (List.nodup_append.mp hnd).2.2 o hm o List.mem_cons_self rfl
-      have hrk : ∀ a ∈ A, rk topo a.o < rk topo o := fun a ha => by
-        rw [htp]; exact rk_pre pre (hpre a ha) hop
-      obtain ⟨W', K'⟩ := walk_tag_step c W K ht hcs hoT hrk hod hst
-      refine switchWalk_tag c ht hnp rest (pre ++ [o]) _ out' done' nex outF htp' (fun a ha => ?_) W' K' h
-      rcases List.mem_append.mp ha with ha | ha
-      · exact hpre' a ha
-      · simp only [List.mem_singleton] at ha; subst ha; simp
-    · obtain ⟨ps, hps, h⟩ := Option.bind_eq_some_iff.mp h
-      split at h
-      · exact switchWalk_tag c ht hnp rest (pre ++ [o]) A out done nex outF htp' hpre' W K h
-      · rename_i hl; exact absurd (hnp o hoT ps hps) hl
-
-/-- **`+switch-chains` keeps the code** on blocks with `DInv`, when no plain
-chain of four tests or more is met. -/
-theorem switchChains_keeps_tag (c : Straight Map) {fuel : Nat} {bl' : Map Blob} (hb : DInv c.blocks)
-    (hnp : ∀ topo, bbTopo fuel c.blocks = some topo → ∀ o ∈ topo, ∀ ps,
-      plainsOf c.blocks (revCfg c.blocks topo) fuel o = some ps → ps.length < 4)
-    (h : switchChains fuel c.blocks = some bl') : Keeps c (withBlocks c bl') := by
-  obtain ⟨topo, htopo, h⟩ := Option.bind_eq_some_iff.mp h
-  have ht := bbTopo_ok hb.2.1 htopo
-  have K0 : Keeps c (withBlocks c c.blocks) := keeps_refl c
-  exact switchWalk_tag c ht (hnp topo htopo) topo [] [] c.blocks [] _ bl' rfl (fun a ha => absurd ha List.not_mem_nil)
-    (swinv_nil _ _ _ _) K0 h
 
 end
 

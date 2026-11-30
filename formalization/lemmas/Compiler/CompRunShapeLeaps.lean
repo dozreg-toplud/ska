@@ -46,12 +46,8 @@ variable {ctx : Noun}
 /-- `+need-ord-cut` is the noun of `+need-cut`. -/
 theorem noc_at : slot? 4063 comp.door = some ndcArm := by kernel_rfl
 
-theorem noc_at' (y : Noun) : slot? 0x17df (C comp.door y) = some ndcArm := by kernel_rfl
-
 /-- `+need-ord-from` is the noun of `+need-from`. -/
 theorem nof_at : slot? 27575 comp.door = some ndfArm := by kernel_rfl
-
-theorem nof_at' (y : Noun) : slot? 0xabb7 (C comp.door y) = some ndfArm := by kernel_rfl
 
 /-- The trap of `+need-ord-from` down the axis. -/
 theorem nof_loop (hc : CompIn ctx) (B G : Noun) (ned : NeedOrd) :
@@ -533,14 +529,6 @@ end
 
 end
 
-/-- **`+laze-leap`** is `lazeLeap` on every `laze` whose looks are not `0`, on positive `p` and
-`s`, crashes included, on every `gen`, under `CompIn ctx` and `K` at axis `7`. -/
-theorem llp_all (hc : CompIn ctx) (h7 : slot? 7 ctx = some compK) (G : Noun) {p s : Nat}
-    (hp : p ≠ 0) (hs : s ≠ 0) (laz : Laze CSet) (h : LzNZ laz) :
-    nock (C llpGate (C (C (A p) (C (A s) laz.toNoun)) (C comp.door (C G ctx)))) llpGate
-      = (lazeLeap p s laz).map fun x => C x.1.toNoun x.2.toNoun :=
-  llp_allN hc ⟨compK, h7, compK_gep, compK_cn⟩ G p s hp hs laz h
-
 /-! ## What `+laze-leap` returns (the model) -/
 
 theorem llpSurM_nz {p s : Nat} (hp : p ≠ 0) (hs : s ≠ 0) {sur sb sr : SureO CSet}
@@ -742,11 +730,6 @@ theorem lls_all (h7 : slot? 7 ctx = some compK) (G : Noun) (laz : Laze CSet) (q 
     first | replace t4 := eq_false t4 | replace t4 := eq_true t4
     simp [nock_exec, lazeLeaps, Laze.fork, Laze.bond, Laze.sure, t1, t2, t3, t4, t5, t6, List.isEmpty_iff, h7,
       hpa, pbt_arm, hpn, hpb, hlp]
-
-/-- The arm `+laze-leaps` on the door gives the gate `llsGate`. -/
-theorem lls_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x1556) (C (A 0) (A 1))))
-    = some (C llsGate (C llsBunt (C comp.door y))) := by
-  simp [nock_exec, lls_at', lls_arm]
 
 /-! ## What `+laze-leaps` returns (the model) -/
 

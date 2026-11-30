@@ -921,18 +921,6 @@ theorem run_down : ∀ (nm : Nomm), DownIH S Map nm := by
   | n12 => intro goal g0 g1 nex _ _ _ h; simp only [run] at h; cases h
   | mean => intro goal g0 g1 nex _ _ _ h; simp only [run] at h; cases h
 
-/-- **`RunDown` holds of every nomm.** -/
-theorem runDown (nm : Nomm) : RunDown S Map nm := by
-  intro nex g1 h
-  have D := run_down (S := S) (Map := Map) nm CGoal.done gen0 g1 nex trivial (by simp [gen0]) rfl h
-  refine ⟨D.grow.down (fun k b hb => by simp [gen0, HoonMap.get_empty] at hb) (by simp [gen0]), ?_⟩
-  rcases D.entry with ⟨b, hb, hp, _⟩ | e
-  · rcases b with ⟨par, body, fin⟩
-    simp only at hp
-    subst hp
-    exact ⟨body, fin, hb⟩
-  · exact e.elim
-
 end Comp
 end SkaModel
 end Formalization

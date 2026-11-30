@@ -67,12 +67,6 @@ noncomputable def pokeDatF (dats : FinMap Bell (FDatum FinMap)) (memo : Memo Fin
   | some d => some d
   | none => (Treap.get (gutMi memo b.fol) b.less).map fun e => e.2
 
-theorem pokeDat_eq (dats : FinMap Bell (FDatum FinMap)) (memo : Memo FinMap) (b : Bell) :
-    pokeDat dats memo b = (pokeDatF dats memo b).map fun d => d.core := by
-  unfold pokeDat pokeDatF
-  cases Treap.get dats b <;> simp [Option.map_map]
-  rfl
-
 section Subjects
 
 variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
@@ -101,10 +95,6 @@ noncomputable def srS3x (g0 s0 rootN : Noun) : Noun := C (jetG (C rootN (C (datG
 noncomputable def srS3 : Noun :=
   srS3x (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r)
     (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r) (srRootN root r)
-
-/-- `root-bell` is the root of the model's environment of `+bake-graph`. -/
-theorem srRootN_eq (jt : Bell → Bool) (fold frozen : Bool) (vars : FinMap Bell (FinMap Bell Unit)) :
-    srRootN root r = (pokeEnv jt fold frozen vars root r.2.1 r.2.2.1 r.2.2.2.1).root.toNoun := rfl
 
 /-- **Pushes 0 to 2 of `spRest`**: the gates `dat` and `jetted` are built and
 `root-bell` is read. -/
@@ -147,21 +137,6 @@ section Parts
 variable (root : Ident) (r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN : Noun)
   (gr : Callgraph FinMap × Noun)
   (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
-
-/-- **The gate `dat`** (push 0, 101 cells: `get:by` on `dats`, `gut:mi` and
-`get:by` on the memo) slammed on a bell is the unit of `pokeDatF` of the
-poke's datums and memo. -/
-def DatLinkAt : Prop :=
-  ∀ b : Bell, nock (C srDatBat (C b.toNoun (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r)))
-    srDatBat = some (unitNoun FDatum.toNoun (pokeDatF r.2.1 r.2.2.1 b))
-
-/-- **The gate `jetted`** (push 2, 86 cells: `has:by` on `call.cole`, the gate
-`dat`, `+cole-match` on `core.regs`, `arms.regs` and `hot`) slammed on a bell
-is the loobean of `jt`. -/
-def JetLinkAt (jt : Bell → Bool) : Prop :=
-  ∀ b : Bell, nock (C srJetBat (C b.toNoun (C (srRootN root r) (C (datG (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r))
-      (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r))))) srJetBat =
-    some (A (if jt b then 0 else 1))
 
 /-- The spine after push 6 with `code` and `vars` replaced by `c` and `v`, the
 gates on the original subject. -/

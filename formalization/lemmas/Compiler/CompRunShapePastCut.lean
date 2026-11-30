@@ -37,8 +37,6 @@ def lzpGate : Noun :=
 def lzpArm : Noun :=
   (C (A 8) (C (C (A 1) lzpBunt) (C (C (A 1) lzpGate) (C (A 0) (A 1)))))
 
-theorem lzp_at : slot? 212 comp.door = some lzpArm := by kernel_rfl
-
 theorem lzp_at' (y : Noun) : slot? 0x154 (C comp.door y) = some lzpArm := by kernel_rfl
 
 end Compiler

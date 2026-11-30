@@ -169,20 +169,6 @@ theorem contract_of_piecesO {M' : Type → Type → Type} [Treap M'] {lib : Lib}
   obtain ⟨k1, k2, -, -⟩ := hk
   exact ⟨by rw [k2, e2], by rw [k1, e1]⟩
 
-/-- **`CompHyp` from the restated pieces**, the hypothesis of `gap_of_comp`. -/
-theorem compHyp_of_piecesO {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
-    {D : CompData M Map J H} {FM : Nomm → Prop}
-    {FN : Cape → (Comp.Need → Comp.Need × List (Nat × Noun)) → Nomm → Prop}
-    (P : CompPiecesO S M' A lib ref D FM FN) : CompHyp A lib ref where
-  unary := P.unary
-  scc := P.scc
-  answers := P.answers
-  contract := contract_of_piecesO A P
-  stable := P.stable
-  jetRoot := P.jetRoot
-  jets := P.jets
-  fast := P.fast
-
 /-! ## On `FragX` -/
 
 /-- The whole-subject class on which everything raw is proved: `FragX` with
@@ -204,31 +190,6 @@ theorem rawNary_fragX (lib : Lib) : RawNary S Map lib (FragXN S) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf hc h
   exact rawNary_fragU (S := S) (Map := Map) lib code bl nm env ord cape data bake s N hok hA hbl hn
     ⟨Comp.FragU.x hf.1, hf.2.1, hf.2.2⟩ hc h
-
-/-- **`rawDInv` restated with `OptIn`, discharged on `FragX`**: from the
-reference side alone (track D's `optIn_finishLUX`, `optIn_finishLFX`). -/
-theorem rawOptIn_fragX {lib : Lib} {ref : Ref M Map J H} {D : CompData M Map J H}
-    (P : RefSide S lib ref D (FragXM S) (FragXN S)) : RawOptIn lib ref := by
-  intro long jets hot b m s hI hr
-  cases m with
-  | true =>
-    obtain ⟨nm, hnm, hs⟩ := P.refMono long jets hot b s hI hr
-    have hf := P.inFragM long jets hot b nm hI hnm (by rw [hr]; rfl)
-    rw [Comp.finishLUC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    exact Raw.optIn_finishLUX hf.1 hf.2 hs
-  | false =>
-    obtain ⟨nm, nb, cape, data, hnb, hinl, hbl, hs⟩ := P.refNary long jets hot b s hI hr
-    have hf := P.inFragN long jets hot b nm cape data hI hinl hbl (by rw [hr]; rfl)
-    rw [Comp.finishLFC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    exact Raw.optIn_finishLFX hf.1 hf.2.1 hf.2.2 hs
-
-/-- **`CompHyp` when every nomm compiled is in `FragX`** (nothing baked in
-the n-ary version): from `CompRestO` alone. -/
-theorem compHyp_of_fragX {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
-    {D : CompData M Map J H} (P : CompRestO S M' A lib ref D (FragXM S) (FragXN S)) : CompHyp A lib ref :=
-  compHyp_of_piecesO A
-    { toCompRestO := P, rawOptIn := rawOptIn_fragX P.toRefSide, rawMono := rawMono_fragX lib,
-      rawNary := rawNary_fragX lib }
 
 /-! ## Mismatch M3 of `LEDGER.md`: the whole-subject code with direct calls
 
@@ -260,53 +221,9 @@ theorem rawMonoM_fragX (lib : Lib) : RawMonoM S Map lib (FragXM S) :=
 section
 open Compiler Pill Hoon
 
-/-- **`OptRef` on `FragX`**, from track H's totality (`optimize_total_finishLUX`,
-`-LFX`), given that `A.optimize` is what the pill's `+optimize` returns on
-every reference form and that `Straight.toNoun` is injective (neither is
-proved). -/
-theorem optRef_fragX {A : Arms M (TreapMap mugF) J H CR} {lib : Lib} {ref : Ref M (TreapMap mugF) J H}
-    {D : CompData M (TreapMap mugF) J H} (P : RefSide S lib ref D (FragXM S) (FragXN S))
-    (hpill : ∀ long jets hot b m s, InvB lib long → ref long jets hot b m = some s →
-      nock (C optBody (C s.toNoun optC)) optBody = some (A.optimize s).toNoun)
-    (hinj : ∀ a b : Straight (TreapMap mugF), a.toNoun = b.toNoun → a = b) :
-    OptRef FinMap A lib ref := by
-  intro long jets hot b m s hI hr
-  have hp := hpill long jets hot b m s hI hr
-  have fin : ∀ s' : Straight (TreapMap mugF), nock (C optBody (C s.toNoun optC)) optBody = some s'.toNoun →
-      s' = A.optimize s := fun s' h => by
-    rw [hp, Option.some.injEq] at h
-    exact (hinj _ _ h).symm
-  cases m with
-  | true =>
-    obtain ⟨nm, hnm, hs⟩ := P.refMono long jets hot b s hI hr
-    have hf := P.inFragM long jets hot b nm hI hnm (by rw [hr]; rfl)
-    rw [Comp.finishLUC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    obtain ⟨sfuel, fuel, s', h1, h2⟩ := optimize_total_finishLUX hf.1 hf.2 hs
-    exact ⟨fuel, sfuel, by rw [h1, fin s' h2]⟩
-  | false =>
-    obtain ⟨nm, nb, cape, data, hnb, hinl, hbl, hs⟩ := P.refNary long jets hot b s hI hr
-    have hf := P.inFragN long jets hot b nm cape data hI hinl hbl (by rw [hr]; rfl)
-    rw [Comp.finishLFC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    obtain ⟨sfuel, fuel, s', h1, h2⟩ := optimize_total_finishLFX hf.1 hf.2.1 hf.2.2 hs
-    exact ⟨fuel, sfuel, by rw [h1, fin s' h2]⟩
-
 end
 
 /-! ## The halting side -/
-
-/-- **`FullAnswers` of the model of `+poke`** with the analysis fuel
-`anaFuel`, from `CgHalts` (no proof), `MemoNoCallees` under `InvB` (not a
-field of `InvB`), `BakeEnds` and `RootAnswers` (`fullAnswers_of_loops`,
-`anaEnds_of_N`, `anaEndsN_of_halts`, `anaHalts_of_cgHalts`). -/
-theorem fullAnswers_of_cg {R : Type} {lib : Lib} {ref : Ref M Map J H} {env : Env R}
-    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {bf : BEnv M → Nat}
-    {regOf : J → R} {jetsOf : J → R → J} {newOf : R → Noun}
-    (hC : CompHyp A lib ref)
-    (hA : A.skaPoke = anaArm env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := M) lib env regOf) (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo)
-    (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) :
-    FullAnswers (pokeS A) (InvS lib ref) :=
-  fullAnswers_of_loops A hC hA (anaEnds_of_N (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hm) hb hr
 
 end Glue
 end SkaModel

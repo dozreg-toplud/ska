@@ -65,9 +65,6 @@ def pboArm : Noun := C (A 8) (C (C (A 1) pboBunt) (C (C (A 1) pboBat) (C (A 0) (
 
 theorem pbo_at : slot? 715742 compK = some pboArm := by kernel_rfl
 
-theorem pbo_arm (d : Noun) : nock d pboArm = some (C pboBat (C pboBunt d)) := by
-  unfold pboArm; simp only [nock_exec]
-
 /-- A gate built in `+pass`. -/
 def pasG1 : Noun :=
   (C (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 28)))) (C (A 0) (A 2)))))))) (C (A 0) (A 13)))
@@ -87,9 +84,6 @@ def pasArm : Noun := C (A 8) (C (C (A 1) pasBunt) (C (C (A 1) pasBat) (C (A 0) (
 
 theorem pas_at : slot? 340 compK = some pasArm := by kernel_rfl
 
-theorem pas_arm (d : Noun) : nock d pasArm = some (C pasBat (C pasBunt d)) := by
-  unfold pasArm; simp only [nock_exec]
-
 /-- A gate built in `+pass-then`. -/
 def pthG1 : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 5597) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 5597) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 253)) (C (A 0) (A 60)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (C (A 1) (A 0)) (C (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 508)) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))) (C (A 0) (A 61))))))))) (C (C (A 1) (A 0)) (C (C (A 0) (A 124)) (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 61)) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))))))))))
@@ -108,9 +102,6 @@ def pthBunt : Noun :=
 def pthArm : Noun := C (A 8) (C (C (A 1) pthBunt) (C (C (A 1) pthBat) (C (A 0) (A 1))))
 
 theorem pth_at : slot? 86 compK = some pthArm := by kernel_rfl
-
-theorem pth_arm (d : Noun) : nock d pthArm = some (C pthBat (C pthBunt d)) := by
-  unfold pthArm; simp only [nock_exec]
 
 /-- A gate built in `+pass-edit`. -/
 def pedG1 : Noun :=
@@ -134,9 +125,6 @@ def pedBunt : Noun :=
 def pedArm : Noun := C (A 8) (C (C (A 1) pedBunt) (C (C (A 1) pedBat) (C (A 0) (A 1))))
 
 theorem ped_at : slot? 48046 compK = some pedArm := by kernel_rfl
-
-theorem ped_arm (d : Noun) : nock d pedArm = some (C pedBat (C pedBunt d)) := by
-  unfold pedArm; simp only [nock_exec]
 
 /-- A gate built in `+pass-both`. -/
 def pbtG1 : Noun :=
@@ -205,16 +193,6 @@ def lpxL1 : Noun :=
 /-- The battery of `+leap` (door arm `441179`). -/
 def lpxBat : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 50)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 51)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 94) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 59)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 0) (A 114)) (C (A 0) (A 115)))) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) lpxL1) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))))))
-
-def lpxBunt : Noun :=
-  (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (A 0)) (C (A 0) (A 0))))
-
-def lpxArm : Noun := C (A 8) (C (C (A 1) lpxBunt) (C (C (A 1) lpxBat) (C (A 0) (A 1))))
-
-theorem lpx_at : slot? 441179 comp.door = some lpxArm := by kernel_rfl
-
-theorem lpx_arm (d : Noun) : nock d lpxArm = some (C lpxBat (C lpxBunt d)) := by
-  unfold lpxArm; simp only [nock_exec]
 
 -- END leap
 

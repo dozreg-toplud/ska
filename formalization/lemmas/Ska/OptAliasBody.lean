@@ -84,10 +84,6 @@ theorem ab_mem_insN {l : List Nat} {d x : Nat} (h : x ∈ insN l d) : x ∈ l �
 theorem ab_nm_empty {x : Nat} : ¬ ANames {} x := by
   intro h; rcases h with h | h | h | h | h <;> simp at h
 
-/-- Facts that only set flags or an immediate name nothing. -/
-theorem ab_nm_flag {i : InfoReg} {x : Nat} (c l : Bool) (n : Option Noun)
-    (h : ANames { i with isCell := c, isLoob := l, hasImm := n } x) : ANames i x := h
-
 end
 
 section
@@ -441,25 +437,6 @@ theorem bodyOK_append {Cl : Nat → Prop} : ∀ (a b : List Pole) (Def Done : Na
   | op :: a, b, Def, Done => by
     simp only [List.cons_append, BodyOK, bodyDef, bodyDone, bodyOK_append a b]
     exact ⟨fun ⟨h1, h2, h3, h4⟩ => ⟨⟨h1, h2, h3⟩, h4⟩, fun ⟨⟨h1, h2, h3⟩, h4⟩ => ⟨h1, h2, h3, h4⟩⟩
-
-theorem opsRun_append : ∀ {a b : List Pole} {R R' : Nat → Option Noun}, OpsRun (a ++ b) R R' →
-    ∃ Rm, OpsRun a R Rm ∧ OpsRun b Rm R'
-  | [], _, R, _, h => ⟨R, OpsRun.nil R, h⟩
-  | _ :: _, _, _, _, OpsRun.cons hs hr => by
-    obtain ⟨Rm, h1, h2⟩ := opsRun_append hr
-    exact ⟨Rm, OpsRun.cons hs h1, h2⟩
-
-/-- **At every place of a body** the walk state so far meets `AOK`, so every
-done register read there reads, through `old`, the value it holds. -/
-theorem as_body_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {Cl : Nat → Prop}
-    {a b : List Pole} {st : ABody} {R R' : Nat → Option Noun} {Def Done : Nat → Prop} {out : List Pole}
-    {st' : ABody} (h : aliasBody pick (a ++ b) st = some (out, st')) (hok : AOK st R Done)
-    (hi : ABInv st Def Done Cl) (hb : BodyOK Cl (a ++ b) Def Done) (hr : OpsRun a R R') :
-    ∃ outa sta, aliasBody pick a st = some (outa, sta) ∧ AOK sta R' (bodyDone Cl a Done) ∧
-      ABInv sta (bodyDef a Def) (bodyDone Cl a Done) Cl := by
-  rw [aliasBody_append] at h
-  obtain ⟨⟨outa, sta⟩, ha, -⟩ := Option.bind_eq_some_iff.mp h
-  exact ⟨outa, sta, ha, as_body hpick a st R Def Done outa sta R' ha hok hi ((bodyOK_append a b Def Done).mp hb).1 hr⟩
 
 end
 

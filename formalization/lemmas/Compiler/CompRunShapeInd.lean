@@ -85,30 +85,6 @@ theorem rs_n0W (hc : CompIn ctx) (env : ShapeEnv) (a : Nat) (sup : Option Nomm) 
         rw [e] at hg'
         simp [nock_exec, rsS, rsCoreG, rsDoor, h0, h1, h0', h1', h9, hg', runShape, shLiftS, e, rsSimpleN, GoalS.toNoun]
 
-/-- **The case `[7 p q]`** from the run of `q` and the run of `p` on the `laze` that `q`
-returns. -/
-theorem rs_n7W (env : ShapeEnv) (p q : Nomm) (sup : Option Nomm) (goal : GoalS CSet) (st : RSt CSet)
-    (hq : RsAt ctx env q (some p) goal st)
-    (hp : ∀ l st1, runShape env (some p) q goal st = some (l, st1) → RsAt ctx env p sup (GoalS.next l) st1) :
-    RsAt ctx env (Nomm.n7 p q) sup goal st := by
-  intro y
-  simp only [Nomm.toNoun]
-  rw [rs_push, rs_disp_n7]
-  have hq' := hq y
-  simp only [rsCoreG, supNoun, unitNoun, rsDoor] at hq'
-  nock_open rsK7
-  cases e : runShape env (some p) q goal st with
-  | none =>
-    rw [e] at hq'
-    simp [nock_exec, rsS, rsCoreG, rsDoor, hq', runShape, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨l, st1⟩ := r
-    rw [e] at hq'
-    have hp' := hp l st1 e y
-    simp only [rsCoreG, rsDoor, GoalS.toNoun] at hp'
-    simp [nock_exec, rsS, rsCoreG, rsDoor, hq', runShape, e, bind, StateT.bind]
-    exact hp'
-
 /-! ## The invariant `LzNZ` -/
 
 theorem fromSureS_nz (axe : Nat) (s s' : SureO CSet) (h : ∀ y ∈ HoonSet.toList s.lok, y ≠ 0)
@@ -217,20 +193,6 @@ theorem runShape_nz (env : ShapeEnv) : ∀ (n : Nomm), RsCls n → ∀ sup (goal
       obtain ⟨l1, st2⟩ := r
       rw [e1] at e
       exact runShape_nz env p hp sup (GoalS.next l1) st2 l st1 (runShape_nz env q hq (some p) goal st l1 st2 hg e1) e
-
-/-- **The induction over the cases linked so far**, with no hypothesis on `+laze-from`: on every
-nomm of `RsCls`, every `sup`, state and goal of `GoalNZ` (`%done` and `%pick` are), the gate of
-`+run-shape` is `runShape`. -/
-theorem rs_clsW (hc : CompIn ctx) (env : ShapeEnv) :
-    ∀ (n : Nomm), RsCls n → ∀ sup goal st, GoalNZ goal → RsAt ctx env n sup goal st
-  | Nomm.n0 a, _, sup, goal, st, hg => rs_n0W hc env a sup goal st hg
-  | Nomm.n1 k, _, sup, goal, st, _ => rs_n1 env k sup goal st
-  | Nomm.n4 p, hp, sup, goal, st, _ =>
-    rs_n4 env p sup goal st (rs_clsW hc env p hp sup (GoalS.next thisL) st lzNZ_thisL)
-  | Nomm.n7 p q, ⟨hp, hq⟩, sup, goal, st, hg =>
-    rs_n7W env p q sup goal st (rs_clsW hc env q hq (some p) goal st hg)
-      (fun l st1 e => rs_clsW hc env p hp sup (GoalS.next l) st1
-        (runShape_nz env q hq (some p) goal st l st1 hg e))
 
 end Compiler
 end Formalization

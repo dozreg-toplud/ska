@@ -21,22 +21,6 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-/-- More fuel gives the same product. -/
-theorem fixLoop_succ (less : Cape) : ∀ (fuel : Nat) (fix r : I2),
-    fixLoop less fuel fix = some r → fixLoop less (fuel + 1) fix = some r
-  | 0, fix, r, h => by simp [fixLoop] at h
-  | k + 1, fix, r, h => by
-    rw [fixLoop] at h ⊢
-    by_cases e : (fixRound less fix NeedOrd.none).toNoun = fix.toNoun
-    · rw [if_pos e] at h ⊢; exact h
-    · rw [if_neg e] at h ⊢; exact fixLoop_succ less k _ r h
-
-theorem fixLoop_mono (less : Cape) (fuel fuel' : Nat) (hle : fuel ≤ fuel') (fix r : I2)
-    (h : fixLoop less fuel fix = some r) : fixLoop less fuel' fix = some r := by
-  induction hle with
-  | refl => exact h
-  | step _ ih => exact fixLoop_succ less _ fix r ih
-
 /-- **The fixed point loop of `+inter2-collapse`**, when `fixLoop` succeeds. -/
 theorem ic_loop (less : Cape) (CORE : Noun) : ∀ (fuel : Nat) (fix r : I2), fixLoop less fuel fix = some r →
     nock (C icTrap (C fix.toNoun (C icBody (C (C CORE less.toNoun) compK)))) icTrap = some r.toNoun

@@ -25,8 +25,6 @@ def rmkGate : Noun :=
 def rmkArm : Noun :=
   (C (A 8) (C (C (A 1) rmkBunt) (C (C (A 1) rmkGate) (C (A 0) (A 1)))))
 
-theorem rmk_at : slot? 252 comp.door = some rmkArm := by kernel_rfl
-
 theorem rmk_at' (y : Noun) : slot? 0x17c (C comp.door y) = some rmkArm := by kernel_rfl
 
 end Compiler

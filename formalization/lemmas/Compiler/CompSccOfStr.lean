@@ -354,76 +354,6 @@ def SccLoopDataDStr (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : N
         MemDoneRestDStr r order kids env SC0 MO0 inl P Pf S x st keep (A 1)
           (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE
 
-/-- **The table's data of one callee `b`** (heights `ht`, domain `D`): a one-bell callee, or an
-SCC `S` (its `sccs` entry, `hnd`) with `SccLoopDataDStr` at every `(P, Pf)` above `b`, whose
-`%done` calls may use `CCBelowD` at `b`'s height (the outside callees of the members, lower). -/
-def CalleeHDStr (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
-    (D : Bell → Prop) (b : Bell) : Prop :=
-  OneCalleeA env SC0 CODE CALLS inl b ∨
-    ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
-      ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
-      ∀ P Pf, Above ht (ht b.toNoun) P Pf →
-        SccLoopDataDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
-
-/-- **One step of the induction on height**: a callee with `CalleeHDStr` whose lower callees are
-`CCBelowD` is `CalleeCompiledP` at every `(P, Pf)` above it (`calleeCompiled_oneKD`, or
-`calleeCompiled_sccDStr` with `sccLoopAtD_realStr`). -/
-theorem calleeCompiled_stepHDStr {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
-    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    {b : Bell} (hT : CalleeHDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
-    {P Pf : Noun → Prop} (hab : Above ht (ht b.toNoun) P Pf) {ctx : Noun} (hctx : CtxK CODE JETS CALLS JH ctx)
-    {nb : NeedOrd} (hnb : env.need b = some nb) :
-    CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
-  obtain ⟨h7, hl, hj, h107⟩ := hctx
-  have hnPf : ∀ k, Pf k → ht k ≠ ht b.toNoun := fun k hk e => Nat.lt_irrefl _ (e ▸ hab.2 k hk)
-  rcases hT with hone | ⟨S, hsc, hnd, hdat⟩
-  · obtain ⟨cape, DATA, FOL, nm, fuel, envb, p, st, rfl, hsc, hinl, hcalls, hcode, hn, hax, hfix, hone⟩ := hone
-    have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)
-    subst e
-    exact calleeCompiled_oneKD h7 hl hj h107 env envb cape DATA FOL nm fuel p st inl hsc hinl hcalls hcode hn hax
-      hfix hone P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)
-  · have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
-    have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
-    have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
-    have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
-    refine calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb fun x NR CR hx => ?_
-    obtain ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hdat P Pf hab x NR CR hx
-    exact sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
-      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
-
-/-- **Every callee is compiled, by induction on height** (README Gaps 19 (g)): for a table
-whose SCCs have heights (`HtScc`) and whose callees of the domain `D` have `CalleeHDStr`, every
-callee of `D` is `CalleeCompiledP env (RKD SC0 MO0 inl Pf) P` at every `(P, Pf)` above it, at every
-context with `CtxK`. -/
-theorem calleeCompiled_heightsDStr {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
-    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ b, D b → CalleeHDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
-    ∀ (b : Bell) (P Pf : Noun → Prop) (ctx : Noun) (nb : NeedOrd), D b → Above ht (ht b.toNoun) P Pf →
-      CtxK CODE JETS CALLS JH ctx → env.need b = some nb → CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
-  have H : ∀ m, CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D m := by
-    intro m
-    induction m with
-    | zero => intro b' P' Pf' ctx' nb' _ hlt; exact absurd hlt (Nat.not_lt_zero _)
-    | succ m ih =>
-      intro b' P' Pf' ctx' nb' hD hlt hab hctx hnb
-      exact calleeCompiled_stepHDStr hsg hcj hht (hT b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) ih) hab hctx hnb
-  exact fun b P Pf ctx nb hD hab hctx hnb => H (ht b.toNoun + 1) b P Pf ctx nb hD (Nat.lt_succ_self _) hab hctx hnb
-
-/-- **At the gate** (`P = Pf = ∅`): `CalleeCompiled` with `RKD` at no bell in progress. -/
-theorem calleeCompiled_heights0DStr {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
-    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ b, D b → CalleeHDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) {b : Bell} {ctx : Noun} {nb : NeedOrd}
-    (hD : D b) (hctx : CtxK CODE JETS CALLS JH ctx) (hnb : env.need b = some nb) :
-    CalleeCompiled env (RKD SC0 MO0 inl (fun _ => False)) ctx b nb := by
-  intro x NR MO SC RS hA hR hc h0
-  obtain ⟨CA', h1, h2, h3, h4, h5⟩ := calleeCompiled_heightsDStr hsg hcj hht hT b _ _ ctx nb hD (above_empty ht _) hctx hnb
-    x NR MO SC RS (agreeIP_of_E _ hA) hR hc h0
-  exact ⟨CA', h1, h2, agreeE_of_IP h3, h4, h5⟩
-
 /-- **`MemDoneRestDStr` with the calls by their static facts** (`DirCallsP MemCallOk` in place of
 `DirCallsTN`). -/
 def MemDoneRestSDStr (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (env : CallEnv) (SC0 MO0 : Noun)
@@ -514,17 +444,6 @@ def CalleeHSDStr (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf → SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun)
-
-theorem calleeH_of_SDStr {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
-    (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
-  rcases H with hone | ⟨S, hsc, hnd, hdat⟩
-  · exact Or.inl hone
-  · refine Or.inr ⟨S, hsc, hnd, fun P Pf hab => ?_⟩
-    have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
-    have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
-      Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
-    exact sccLoopData_of_SDStr hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS (hdat P Pf hab)
 
 end Compiler
 end Formalization

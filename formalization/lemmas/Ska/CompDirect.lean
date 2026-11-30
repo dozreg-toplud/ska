@@ -271,72 +271,11 @@ theorem fits_of_split : ∀ (nd : NeedOrd) (g g' : Gen Map) (sub : Need), needOr
         obtain ⟨b', hb, -⟩ := Option.bind_eq_some_iff.mp hs
         exact ⟨fits_of_split p _ _ _ h1 sh a ha, fits_of_split q _ _ _ h2 st b' hb⟩
 
-/-- **The registers of a callee's need hold its subject only where it
-splits**: if they hold `s`, `split` succeeds (`allocSplit`, `holds_mapM`). -/
-theorem split_of_holds {nd : NeedOrd} {g g' : Gen Map} {sub : Need} (h : needOrdAllocRegs nd g = some (sub, g'))
-    {regs : Map (Option Noun)} {s : Noun} (hs : HoldsN sub regs s) : ∃ vs, SkaModel.split nd s = some vs := by
-  obtain ⟨vs, hvs⟩ := holds_mapM sub regs s hs
-  exact ⟨vs, by rw [← allocSplit_go nd g g' sub h regs s hs, hvs]⟩
-
 /-! ## The run of a direct call -/
 
 variable {S : Type} [HoonSet S] [HoonMapKeys Map]
 
-/-- **The run of a direct call under a goal other than `%done`, step by
-step** (no memo key, no ring, `sof` false, the formula part skipped by
-`safeFolFol`, the callee impure): `+need-ord-alloc-regs`, `+simple-next`,
-`+kerf`, the block `[cal b subV pro]`, `+past` of the empty need over `p`,
-`p` for the callee's need into the call block, `+copy`. -/
-theorem runLC_n2_direct {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
-    {goal : CGoalL S} {region : List Nat} {g0 g' : Gen Map} {nex : NextL S}
-    (hpure : env.pure b = false) (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
-    (hsof : env.sof (made p sup) p q b bNed = false) (hsafe : safeFolFol q = true)
-    (hgoal : goal ≠ CGoalL.done)
-    (h : runLC env sup (Nomm.n2 p q (some (b, Option.none))) goal region g0 = some (nex, g')) :
-    ∃ (sub : Need) (gA : Gen Map) (nex0 : NextL S) (g1 : Gen Map) (out pro : Nat) (g2 : Gen Map) (o : Nat)
-      (g3 : Gen Map) (nexF' : NextL S) (g4 : Gen Map) (nexS : NextL S) (g5 : Gen Map),
-      needOrdAllocRegs bNed g0 = some (sub, gA) ∧ simpleNextL goal gA = some (nex0, g1) ∧
-      kerf nex0 g1 = some ((out, pro), g2) ∧
-      emit ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩ g2 = some (o, g3) ∧
-      pastL env.cod ⟨ofSure Sure.bunt, jmp0 o⟩ p region g3 = some (nexF', g4) ∧
-      runLC env sup p (CGoalL.next (ofSure ⟨sub, HoonSet.empty⟩) nexF'.th) region g4 = some (nexS, g5) ∧
-      copyL nexS nexF'.laz g5 = some (nex, g') := by
-  cases goal with
-  | done => exact absurd rfl hgoal
-  | pick z o' =>
-    simp only [runLC, callL, hring, hned, hsof, Bool.false_eq_true, if_false, hsafe, if_true] at h
-    obtain ⟨sub, gA, ha, h⟩ := bind_some h
-    obtain ⟨o, g3, hc, h⟩ := bind_some h
-    obtain ⟨nex0, g1, h1, hc⟩ := bind_some hc
-    obtain ⟨⟨out, pro⟩, g2, h2, hc⟩ := bind_some hc
-    obtain ⟨nexF0, gX, h0, h⟩ := bind_some h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
-    obtain ⟨rfl, rfl⟩ := h0
-    obtain ⟨nexF', g4, h4, h⟩ := bind_some h
-    obtain ⟨nexS, g5, h5, h⟩ := bind_some h
-    exact ⟨sub, gA, nex0, g1, out, pro, g2, o, g3, nexF', g4, nexS, g5, ha, h1, h2, hc, h4, h5, h⟩
-  | next laz th =>
-    simp only [runLC, callL, hpure, Bool.false_and, Bool.false_eq_true, if_false, hring, hned, hsof, hsafe,
-      if_true] at h
-    obtain ⟨sub, gA, ha, h⟩ := bind_some h
-    obtain ⟨o, g3, hc, h⟩ := bind_some h
-    obtain ⟨nex0, g1, h1, hc⟩ := bind_some hc
-    obtain ⟨⟨out, pro⟩, g2, h2, hc⟩ := bind_some hc
-    obtain ⟨nexF0, gX, h0, h⟩ := bind_some h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
-    obtain ⟨rfl, rfl⟩ := h0
-    obtain ⟨nexF', g4, h4, h⟩ := bind_some h
-    obtain ⟨nexS, g5, h5, h⟩ := bind_some h
-    exact ⟨sub, gA, nex0, g1, out, pro, g2, o, g3, nexF', g4, nexS, g5, ha, h1, h2, hc, h4, h5, h⟩
-
 /-! ## What the callee must do where its need is not met -/
-
-/-- **The necessity of the callee's need** (what the n-ary version needs of
-the callee, and the Hoon ensures through `sof`): on the subjects of `Y`
-(the products of the subject part) that do not split by `bNed`, `+mink` on
-the callee's formula crashes at once, with the trace as it is. -/
-def CalleeNec (lib : Lib) (Y : Noun → Prop) (b : Bell) (bNed : NeedOrd) : Prop :=
-  ∀ y, Y y → SkaModel.split bNed y = Option.none → ∀ gul tm, Mink lib gul tm y b.fol (Tone.two tm)
 
 end Comp
 end SkaModel

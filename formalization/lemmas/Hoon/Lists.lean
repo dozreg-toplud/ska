@@ -188,59 +188,6 @@ theorem flop_gate (c : Noun) (hc : HomoIn c) (l : List Noun) :
 
 /-! ## `+snag`, `+scag`, `+slag` -/
 
-theorem snag_loop (bat t : Noun) (ht : DecIn t) : ∀ (l : List Noun) (n : Nat) (x : Noun),
-    l[n]? = some x →
-    nock (C snag.loop (C snag.battery (C (C (A n) (listN l)) (C bat t)))) snag.loop = some x := by
-  intro l
-  induction l with
-  | nil => intro n x h; simp at h
-  | cons y ys ih =>
-    intro n x h
-    cases n with
-    | zero =>
-      simp only [List.getElem?_cons_zero, Option.some.injEq] at h
-      subst h
-      nock_open snag.loop
-      simp [nock_exec]
-    | succ n =>
-      simp only [List.getElem?_cons_succ] at h
-      nock_open snag.loop
-      simp [nock_exec, ht, dec_gate t (n + 1) (by omega), ih n x h]
-
-/-- Slamming the `+snag` gate on an index `n` and a list whose element `n`
-is `x`. -/
-theorem snag_gate (c : Noun) (hc : Below DecIn c) (n : Nat) (l : List Noun) (x : Noun)
-    (h : l[n]? = some x) :
-    nock (C snag.battery (C (C (A n) (listN l)) c)) snag.battery = some x := by
-  obtain ⟨bat, t, rfl, ht⟩ := hc.elim
-  nock_open snag.battery
-  simp only [nock_exec, snag_loop bat t ht l n x h]
-
-theorem snag_loop_none (bat t : Noun) (ht : DecIn t) : ∀ (l : List Noun) (n : Nat),
-    l.length ≤ n →
-    nock (C snag.loop (C snag.battery (C (C (A n) (listN l)) (C bat t)))) snag.loop = none := by
-  intro l
-  induction l with
-  | nil =>
-    intro n _
-    nock_open snag.loop
-    simp [nock_exec]
-  | cons y ys ih =>
-    intro n h
-    cases n with
-    | zero => simp at h
-    | succ n =>
-      nock_open snag.loop
-      simp [nock_exec, ht, dec_gate t (n + 1) (by omega), ih n (by simp at h; omega)]
-
-/-- `(snag n l)` crashes when `l` has no element `n`. -/
-theorem snag_gate_none (c : Noun) (hc : Below DecIn c) (n : Nat) (l : List Noun)
-    (h : l.length ≤ n) :
-    nock (C snag.battery (C (C (A n) (listN l)) c)) snag.battery = none := by
-  obtain ⟨bat, t, rfl, ht⟩ := hc.elim
-  nock_open snag.battery
-  simp only [nock_exec, snag_loop_none bat t ht l n h]
-
 theorem scag_loop (bat t : Noun) (ht : DecIn t) : ∀ (l : List Noun) (n : Nat),
     nock (C scag.loop (C scag.battery (C (C (A n) (listN l)) (C bat t)))) scag.loop
       = some (listN (l.take n)) := by
@@ -358,32 +305,6 @@ theorem turn_gate_mapM (c : Noun) (hc : HomoIn c) (bp bs bc : Noun) (g : Noun �
   simp only [nock_exec, hc, homo_arm, turn_loop_mapM c bp bs bc g l hf]
 
 /-! ## `+roll` -/
-
-theorem roll_loop (c bp e bc : Noun) (f : Noun → Noun → Noun) : ∀ (l : List Noun) (acc : Noun),
-    (∀ x ∈ l, ∀ acc, nock (C bp (C (C x acc) bc)) bp = some (f x acc)) →
-    nock (C roll.loop (C roll.battery (C (C (listN l) (C bp (C (C e acc) bc))) c))) roll.loop
-      = some (l.foldl (fun acc x => f x acc) acc) := by
-  intro l
-  induction l with
-  | nil =>
-    intro acc _
-    nock_open roll.loop
-    simp [nock_exec]
-  | cons x xs ih =>
-    intro acc hf
-    have hx := hf x (by simp)
-    have hxs := ih (f x acc) (fun y hy => hf y (by simp [hy]))
-    nock_open roll.loop
-    simp [nock_exec, hx, hxs]
-
-/-- Slamming the `+roll` gate on a list and a gate `[bp [e acc] bc]` that
-maps an element `x` and an accumulator `acc` to `f x acc`. -/
-theorem roll_gate (c bp e acc bc : Noun) (f : Noun → Noun → Noun) (l : List Noun)
-    (hf : ∀ x ∈ l, ∀ acc, nock (C bp (C (C x acc) bc)) bp = some (f x acc)) :
-    nock (C roll.battery (C (C (listN l) (C bp (C (C e acc) bc))) c)) roll.battery
-      = some (l.foldl (fun acc x => f x acc) acc) := by
-  nock_open roll.battery
-  simp only [nock_exec, roll_loop c bp e bc f l acc hf]
 
 /-! ## `+levy`, `+lien` -/
 

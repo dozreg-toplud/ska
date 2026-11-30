@@ -350,14 +350,6 @@ theorem difInF_spec {mug : Noun → Nat} : ∀ {b : Noun}, IsSet mug b → ∀ (
         · exact Or.inl ⟨⟨h, ne, g⟩, fun h' => hn (Or.inr (Or.inl h'))⟩
         · exact Or.inr ⟨⟨h, ne, g⟩, fun h' => hn (Or.inr (Or.inr h'))⟩
 
-/-- `+dif:in` on two sets, in a context with `+gor` and `+mor`. -/
-theorem dif_in {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn mug ctx) (a b : Noun)
-    (ha : IsSet mug a) (hb : IsSet mug b) :
-    ∃ out, nock (C in.dif.battery (C b (C in.battery (C a ctx)))) in.dif.battery = some out ∧
-      IsSet mug out ∧ ∀ k, Has out k ↔ Has a k ∧ ¬ Has b k := by
-  obtain ⟨out, h, hs, hk⟩ := difInF_spec hb a ha
-  exact ⟨out, dif_in_gate ctx hc a b out h, hs, hk⟩
-
 end Hoon
 end Formalization
 

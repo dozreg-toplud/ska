@@ -69,11 +69,6 @@ def kapXS : Sock → Nat
   | Sock.void => 0
   | Sock.mk c d => kapX c d
 
-theorem fitsCape_isNo : ∀ {c : Cape} (d x : Noun), c.isNo = true → FitsCape c d x
-  | Cape.no, _, _, _ => trivial
-  | Cape.yes, _, _, h => by simp [Cape.isNo] at h
-  | Cape.cell _ _, _, _, h => Or.inl h
-
 theorem kapX_isNo : ∀ {c : Cape} (d : Noun), c.isNo = true → kapX c d = 0
   | Cape.no, _, _ => rfl
   | Cape.yes, _, h => by simp [Cape.isNo] at h
@@ -232,12 +227,6 @@ theorem kapXS_le {a b : Sock} (ha : ∃ x, Fits a x) (hs : Sub a b) : kapXS b �
 
 /-- `[& &]` and `&` on one cell count the same (where `kap` does not). -/
 example : kapX (Cape.cell Cape.yes Cape.yes) (C (A 7) (A 8)) = kapX Cape.yes (C (A 7) (A 8)) := by decide
-
-/-- **A rebake lowers the measure unless it is a tie**: a bake that changes
-from a bake with a noun loses measure, unless the two have the same nouns. -/
-theorem rebakeG_kapX {bake s o : Sock} {g g' : Nat} (h : rebakeG bake (some o) g = some (s, g'))
-    (ho : ∃ x, Fits o x) : kapXS s ≤ kapXS o ∧ (¬ Sub s o → kapXS s < kapXS o) :=
-  ⟨kapXS_le ho (rebakeG_grows h), kapXS_lt ho (rebakeG_grows h)⟩
 
 /-! ## The loop: a measure that drops at every step ends it -/
 
@@ -416,15 +405,6 @@ theorem lexLe2_trans {a b c : Nat × Nat} (h1 : LexLe2 a b) (h2 : LexLe2 b c) : 
     · exact Or.inl h1
   · exact h2
 
-theorem lexLt2_of_le_lt {a b c : Nat × Nat} (h1 : LexLe2 a b) (h2 : Prod.Lex (· < ·) (· < ·) b c) :
-    Prod.Lex (· < ·) (· < ·) a c := by
-  rcases h1 with h1 | rfl
-  · obtain ⟨a1, a2⟩ := a; obtain ⟨b1, b2⟩ := b; obtain ⟨c1, c2⟩ := c
-    rw [Prod.lex_def] at h1 h2 ⊢
-    simp only at h1 h2 ⊢
-    omega
-  · exact h2
-
 theorem lexLt2_of_lt_le {a b c : Nat × Nat} (h1 : Prod.Lex (· < ·) (· < ·) a b) (h2 : LexLe2 b c) :
     Prod.Lex (· < ·) (· < ·) a c := by
   rcases h2 with h2 | rfl
@@ -559,27 +539,6 @@ theorem bakeEnds_of_halts {lib : Lib} {env : Env R} {jet : H → J → (Bell →
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
     (h : BakeHalts lib env jet fold frozen fuel regOf) : BakeEnds lib env jet fold frozen fuel bakeFuel regOf :=
   fun s f L j hot pr dats memo' rd reg' hI hp => bakeFuel_spec (h s f L j hot pr dats memo' rd reg' hI hp)
-
-/-- `BakeEnds` at any fuel gives `BakeHalts`: so `BakeEnds` at `bakeFuel`
-is exactly `BakeHalts`. -/
-theorem bakeHalts_of_ends {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R}
-    (h : BakeEnds lib env jet fold frozen fuel bf regOf) : BakeHalts lib env jet fold frozen fuel regOf :=
-  fun s f L j hot pr dats memo' rd reg' hI hp =>
-    let ⟨st, hst⟩ := h s f L j hot pr dats memo' rd reg' hI hp
-    ⟨_, st, hst⟩
-
-/-- **More fuel keeps `BakeEnds`.** -/
-theorem bakeEnds_mono {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {bf bf' : BEnv M → Nat} {regOf : J → R}
-    (h : BakeEnds lib env jet fold frozen fuel bf regOf) (hle : ∀ E, bf E ≤ bf' E) :
-    BakeEnds lib env jet fold frozen fuel bf' regOf := by
-  intro s f L j hot pr dats memo' rd reg' hI hp
-  obtain ⟨st, hst⟩ := h s f L j hot pr dats memo' rd reg' hI hp
-  refine ⟨st, ?_⟩
-  generalize anaEnv jet fold frozen s f L j hot dats memo' rd reg' = E at hst ⊢
-  have := bakeLoop_mono E (bf E) (bf' E - bf E) _ _ _ _ hst
-  rwa [Nat.add_sub_cancel' (hle E)] at this
 
 /-- **What is left of `BakeEnds`, as a measure**: for every environment of
 a poke from an `InvB` state there are a finite list `U` of bells and a set

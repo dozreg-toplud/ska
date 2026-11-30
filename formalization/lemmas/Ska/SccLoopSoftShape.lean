@@ -49,18 +49,4 @@ theorem cfgRealSS_member_sweep (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOr
       = member (cfgRealShape r x order kids) top b mode keep st :=
   member_cfg_congr _ _ top b mode keep st rfl rfl (cfgRealSS_comp_sweep r x snd order kids b mode hm)
 
-/-- On `%done`, the compile of `cfgRealSS` is `memDoneMS` (the soft `%done` compile). -/
-theorem cfgRealSS_comp_done (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
-    (kids : Noun → List Noun) (b : Noun) (vn vs : Noun → NeedOrd) :
-    (cfgRealSS r x snd order kids).comp b Mode.done vn vs
-      = (memDoneMS (envView r.env r.scc vn vs) snd (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩ := rfl
-
-/-- **`Ranked` carries over**: it reads the `%must` compile only. -/
-def ranked_SS (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
-    (kids : Noun → List Noun) (rk : Ranked (cfgRealShape r x order kids)) :
-    Ranked (cfgRealSS r x snd order kids) :=
-  ⟨rk.rk, rk.H, rk.le_H, fun b vn vs h => by
-    rw [cfgRealSS_comp_sweep r x snd order kids b Mode.must (by decide)] at h ⊢
-    exact rk.up b vn vs h⟩
-
 end Formalization.SkaModel.SccLoop

@@ -22,25 +22,5 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 theorem sureOfS_eq (ned : NeedOrd) (lok : CSet) (less : Cape) : sureOfS ned lok less = sureOf ned lok less := by
   simp only [sureOfS, sureOf, sureStepS_eq]
 
-/-- **On a fork-free result the new `ord` is `sccSur`.** -/
-theorem shapeCol_sccSur (fuel : Nat) (nex : NextL CSet) (cape : Cape) (h : nex.laz = Lazy.ofSure nex.laz.sure)
-    {r : NeedOrd} (hr : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some r) :
-    shapeCol (fuel + 1) nex.laz cape = some (sccSur nex cape) := by
-  have e : shapeCol (fuel + 1) nex.laz cape = sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape := by
-    conv => { lhs; rw [h] }
-    rw [shapeCol_ofSure, sureOfS_eq]
-  rw [e, hr]
-  simp [sccSur, hr]
-
-/-- **Under `FinSure`, `sccSur` is the model's `+shape-collapse`** of the
-final pass of `cu_gate_scc_one_six`. -/
-theorem shapeCol_finSure (env : CallEnv) {nm : Nomm} (hn : SixOk nm = true) (ha : Bake.NoAx0 nm)
-    (hfs : FinSure env nm) {nex : NextL CSet} {g1 : Gen (TreapMap mugF)}
-    (hrun : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
-    (cape : Cape) (fuel : Nat) :
-    shapeCol (fuel + 1) nex.laz cape = some (sccSur nex cape) := by
-  obtain ⟨h1, h2⟩ := scc_sur_six env hn ha hfs hrun cape
-  exact shapeCol_sccSur fuel nex cape h1 h2
-
 end Compiler
 end Formalization

@@ -133,29 +133,6 @@ theorem entryNary_fragX (lib : Lib) (hg : GuardNaryX S Map) : EntryNary S Map li
 
 /-! ## The field `rawEntry` and `CompHyp` on `FragX` -/
 
-/-- **`rawEntry` of `CompRestO` on `FragX`**, from the reference side and
-the two leaves. -/
-theorem rawEntry_fragX {lib : Lib} {ref : Ref M Map J H} {D : CompData M Map J H}
-    (P : RefSide S lib ref D (FragXM S) (FragXN S)) (hm : GuardMonoX S Map) (hn : GuardNaryX S Map) :
-    ∀ long jets hot b m s, InvB lib long → ref long jets hot b m = some s →
-      ∀ x, SkaModel.Fits b.less x → ∀ args, (if m then some [x] else SkaModel.split s.need x) = some args →
-        ∀ (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ) (t : Trace), Opt.EntryOK lib O s gul st args t := by
-  intro long jets hot b m s hI hr x _ args hargs σ O gul st t
-  cases m with
-  | true =>
-    simp only [if_true, Option.some.injEq] at hargs
-    subst hargs
-    obtain ⟨nm, hnm, hs⟩ := P.refMono long jets hot b s hI hr
-    have hf := P.inFragM long jets hot b nm hI hnm (by rw [hr]; rfl)
-    rw [Comp.finishLUC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    exact entry_finishLUX hm hf.1 hf.2 hs x lib O gul st t
-  | false =>
-    simp only [Bool.false_eq_true, if_false] at hargs
-    obtain ⟨nm, nb, cape, data, hnb, hinl, hbl, hs⟩ := P.refNary long jets hot b s hI hr
-    have hf := P.inFragN long jets hot b nm cape data hI hinl hbl (by rw [hr]; rfl)
-    rw [Comp.finishLFC_eq _ (Nomm.noCall_of_pure nm (Comp.fragX_pure hf.1))] at hs
-    exact entry_finishLFX hn hf.1 hf.2.1 hf.2.2 hs x args hargs lib O gul st t
-
 section
 variable (A : Arms M Map J H CR)
 
@@ -187,17 +164,6 @@ structure CompRestOE (S : Type) [Comp.HoonSet S] (M' : Type → Type → Type) [
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.2.1 r.2.2.1 r.2.2.2
   fast : ∀ st rs p r, A.fastPoke st rs p = some r →
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.1 st.hot r.2
-
-/-- **`CompHyp` when every nomm compiled is in `FragX`, with `rawEntry`
-discharged**: from `CompRestOE` and the two leaves `GuardMonoX`,
-`GuardNaryX` (`compHyp_of_fragX` with `rawEntry_fragX`). -/
-theorem compHyp_of_fragX' {M' : Type → Type → Type} [Treap M'] {lib : Lib} {ref : Ref M Map J H}
-    {D : CompData M Map J H} (P : CompRestOE S M' A lib ref D (FragXM S) (FragXN S))
-    (hm : GuardMonoX S Map) (hn : GuardNaryX S Map) : CompHyp A lib ref :=
-  compHyp_of_fragX A
-    { toRefSide := P.toRefSide, rawEntry := rawEntry_fragX P.toRefSide hm hn, optRef := P.optRef,
-      inlAnnot := P.inlAnnot, callee := P.callee, unary := P.unary, scc := P.scc, answers := P.answers,
-      stable := P.stable, jetRoot := P.jetRoot, jets := P.jets, fast := P.fast }
 
 end
 

@@ -102,21 +102,6 @@ theorem FillSemL.single {L : Sure S} (h : FillSemL lib O c gul st t ned lo [L] A
   exact ⟨R', r, hh L ((by simp)),
     fun x hx hn => k x hx (fun L' hL' => by rw [List.mem_singleton.mp hL']; exact hn)⟩
 
-theorem FillSem.toL {L : Sure S} (h : FillSem lib O c gul st t ned lo L A s0 s) :
-    FillSemL lib O c gul st t ned lo [L] A s0 s := by
-  intro R hR
-  refine ⟨fun f => ?_, fun ⟨L', hL', nf⟩ => (h R hR).2 (by rw [List.mem_singleton.mp hL'] at nf; exact nf)⟩
-  obtain ⟨R', r, hh, k⟩ := (h R hR).1 (f L ((by simp)))
-  exact ⟨R', r, fun L' hL' => by rw [List.mem_singleton.mp hL']; exact hh,
-    fun x hx hn => k x hx (hn L ((by simp)))⟩
-
-theorem FillSemL.nil (h : FillSemL (S := S) lib O c gul st t ned lo [] A s0 s) :
-    FillSem lib O c gul st t ned lo (Sure.bunt : Sure S) A s0 s := by
-  intro R hR
-  refine ⟨fun _ => ?_, fun nf => absurd (fitsS_bunt s) nf⟩
-  obtain ⟨R', r, _, k⟩ := (h R hR).1 (fun _ h => by simp at h)
-  exact ⟨R', r, holdsS_bunt R' s, fun x hx _ => k x hx (fun _ h => by simp at h)⟩
-
 /-- **Fills at one label compose** (the final pass puts the fill of each
 entry at a label in front of the block): with the registers of `L1` below
 `lo` and apart from those of `Ls`, and the input registers from `lo`. -/
@@ -184,19 +169,6 @@ theorem EntA.ofBlock (hb : HoonMap.get c.blocks a = some ⟨[], A ++ B, fin⟩)
     (h : FillSemL lib O c gul st t N lo Ls A x s) : EntA lib O c gul st t N lo Ls a B fin x s :=
   ⟨A, h, fun R _ => goJ_jmp0 R t a _ hb⟩
 
-/-- **The fill, as a jump**: from registers where `N` holds `x`, a jump
-into `a` goes on to the body with the needs filled, or crashes. -/
-theorem EntA.goes (h : EntA lib O c gul st t N lo Ls a B fin x s) {R : Map (Option Noun)} (hR : HoldsN N R x) :
-    ((∀ L ∈ Ls, FitsS L s) → ∃ R', goJ lib O c gul st R t (jmp0 a) = execBlob lib O c gul st R' t ⟨[], B, fin⟩ [] ∧
-      (∀ L ∈ Ls, HoldsS L R' s) ∧
-      ∀ y, (NMem N y ∨ y < lo) → (∀ L ∈ Ls, ¬ NMem L.ned y) → SkaModel.read y R' = SkaModel.read y R) ∧
-    ((∃ L ∈ Ls, ¬ FitsS L s) → goJ lib O c gul st R t (jmp0 a) = some (Tone.two t, st)) := by
-  obtain ⟨A, hf, hj⟩ := h
-  refine ⟨fun f => ?_, fun nf => ?_⟩
-  · obtain ⟨R', r, hh, k⟩ := (hf R hR).1 f
-    exact ⟨R', by rw [hj R hR]; exact r B fin, hh, k⟩
-  · rw [hj R hR]; exact (hf R hR).2 nf B fin
-
 /-- **An earlier part's front composes** with the entry semantics: a front
 `F` of the later part in front of `B` turns `Ls'` into `Ls`. -/
 theorem EntA.front {Ls' : List (Sure S)} {F : List Pole} {N' : Need} {lo' : Nat} {x' s' : Noun}
@@ -225,11 +197,6 @@ def AgreeGA (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : No
   ∀ o ∈ (entries laz).map Prod.fst, g0.bo ≤ o → ∃ B th, HoonMap.get g1.blocks o = some ⟨[], B, Termin.hop th⟩ ∧
     EntA lib O c gul st t ned g1.re (suresAt laz o) o (B.map (renPole (unproxy cond)))
       (Termin.hop (renJmp (unproxy cond) th)) s0 s
-
-theorem AgreeG.toA {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-    {cond : Map (Nat × List Nat)} {ned : Need} {g0 g1 : Gen Map} {laz : Lazy S} {s0 s : Noun}
-    (h : AgreeG lib O c gul st t cond ned g0 g1 laz s0 s) : AgreeGA lib O c gul st t cond ned g0 g1 laz s0 s :=
-  ⟨h.1, fun o ho l => let ⟨A, B, th, h1, h2, h3⟩ := h.2 o ho l; ⟨B, th, h1, EntA.ofBlock h2 h3⟩⟩
 
 /-- **The semantics of a goal entry's block that `+fork` re-pointed** (phase
 F of a `%6`, and L into F): for every program that agrees with the run's
@@ -438,38 +405,6 @@ structure OutG (L : Lazy S) (th : Jmp) (g0 : Gen Map) (nex : NextL S) : Prop whe
   jgn : nex.th = th ∨ g0.bo ≤ nex.th.there
 
 /-! ## The old tower feeds the new relation -/
-
-/-- **`RunOKLS` is `RunOKGen`** at a goal with distinct labels (the premise
-`Nodup` of `LOKS.run`): `nodup` gives `LabDisj` and turns `AgreeG` into
-`AgreeLB`, `GrowU` is `GrowG`, and the fronts read one need per label. -/
-theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
-    {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
-    (hg : ((entries L).map Prod.fst).Nodup) :
-    RunOKGen lib N P f L th Q x g0 g1 nex := by
-  have hnd := R.nodup
-  refine { re := R.re, bo := R.bo, drop := R.drop, keep := R.keep, grow := R.grow.toG, cfr := R.cfr, lo := R.lo,
-           hi := R.hi, ent := R.ent, regs := R.regs, dist := R.dist, eregs := R.eregs, labs := R.labs,
-           labDisj := labDisj_of_nodup hnd, dreg := R.dreg, ncond := R.ncond, econd := R.econd,
-           fronts := fun e he => Or.inl (let ⟨F, hb, _⟩ := R.front e he; ⟨F, hb⟩),
-           nec := R.nec, front := ?_, sem := ?_, semB := ?_ }
-  · intro a ha
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
-    obtain ⟨F, hb, hf⟩ := R.front e he
-    refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩
-    rw [suresAt_single hg he]
-    rcases hf cf hcf with ⟨L', hm, fs⟩ | ⟨hn, fs⟩
-    · rw [show e.1 = (e.1, L').1 from rfl, suresAt_single hnd hm]
-      intro lib σ O c gul st t ned A s0 s v d w hn hq hA
-      exact (fs lib σ O c gul st t ned A s0 s v d w hn hq hA.single).toL
-    · rw [suresAt_nil hn]
-      intro lib σ O c gul st t ned A s0 s v d w hn' hq hA
-      exact (fs lib σ O c gul st t ned A s0 s v d w hn' hq hA.nil).toL
-  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => (ag st' t).toLB hnd)
-      hned regs hh hn
-  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => (ag st' t).toLB hnd)
-      hned regs hh hn res hres
 
 end Comp
 end SkaModel

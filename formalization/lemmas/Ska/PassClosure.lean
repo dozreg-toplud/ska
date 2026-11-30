@@ -136,9 +136,6 @@ def safV : Noun → Option Noun
     if tag = Tag.spot ∨ tag = Tag.mean then (safV h).bind fun _ => safV f else none
   | _ => none
 
-theorem atomsIn_cell {As : List Nat} {x y : Noun} : AtomsIn As (Noun.cell x y) ↔ AtomsIn As x ∧ AtomsIn As y :=
-  Iff.rfl
-
 /-- `safV` is `none` off its three patterns. -/
 theorem safV_other {x : Noun} (h1 : ∀ a b q, x = Noun.cell (Noun.cell a b) q → False)
     (h2 : ∀ p, x = Noun.cell (Noun.atom 1) p → False)
@@ -328,9 +325,6 @@ section Regions
 
 variable {G : Noun → Prop}
 
-theorem sockG_dunno : SockG G Sock.dunno := trivial
-theorem sockG_void : SockG G Sock.void := trivial
-
 theorem sockG_knit {a b : Sock} (ha : SockG G a) (hb : SockG G b) : SockG G (So.knit a b) := by
   cases a with
   | void => trivial
@@ -487,9 +481,6 @@ theorem formG_of {G : Noun → Prop} (hG : SubC G) (hS : SafC G) : ∀ f, G f �
   induction f with
   | atom k => exact loc _
   | cell x y ihx ihy => exact fun hf => ⟨loc _ hf, ihx (hG _ _ hf).1, ihy (hG _ _ hf).2⟩
-
-theorem formG_hed {G : Noun → Prop} {x y : Noun} (h : FormG G (Noun.cell x y)) : FormG G x := h.2.1
-theorem formG_tel {G : Noun → Prop} {x y : Noun} (h : FormG G (Noun.cell x y)) : FormG G y := h.2.2
 
 /-- A part that is none of the three: nothing to check. -/
 theorem locG_none {G : Noun → Prop} {fol : Noun} (h1 : safV fol = none)

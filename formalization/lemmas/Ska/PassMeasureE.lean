@@ -100,8 +100,6 @@ def entryM (bus : Sock) (d : Datum) : M8 :=
 /-- The order of entries: the tuple falls. -/
 def EntryLt (bus : Sock) (d old : Datum) : Prop := lexM8.rel (entryM bus d) (entryM bus old)
 
-theorem entryLt_wf (bus : Sock) : WellFounded (EntryLt bus) := InvImage.wf (entryM bus) lexM8.wf
-
 /-- The five fields that `changed` of `+run` compares. -/
 def EntrySame (d old : Datum) : Prop :=
   d.less = old.less ∧ d.prod = old.prod ∧ d.map = old.map ∧ d.indi = old.indi ∧ d.seek = old.seek
@@ -245,21 +243,6 @@ theorem runDatum_entry_step (moved : Bool) {bus : Sock} (out : FolOut) (gen' : G
         exact Prod.Lex.right _ (Prod.Lex.left _ _ hpr)
   · right
     exact lex_less (by omega)
-
-/-- **An entry that only `+run` writes changes finitely often**: there is no
-infinite sequence of entries, each a change of the one before by a `+run`
-from a `RunW` entry with a normal product and map, on a tidy `bus`. -/
-theorem entry_finite {bus : Sock} (f : Nat → Datum)
-    (hstep : ∀ k, ¬ EntrySame (f (k + 1)) (f k) → EntryLt bus (f (k + 1)) (f k))
-    (hch : ∀ k, ¬ EntrySame (f (k + 1)) (f k)) : False := by
-  have wf := entryLt_wf bus
-  have key : ∀ d, Acc (EntryLt bus) d → ∀ k, f k = d → False := by
-    intro d hacc
-    induction hacc with
-    | intro x _ ih =>
-      intro k hk
-      exact ih (f (k + 1)) (hk ▸ hstep k (hch k)) (k + 1) rfl
-  exact key (f 0) (wf.apply _) 0 rfl
 
 /-! ## On the state-passing analysis -/
 

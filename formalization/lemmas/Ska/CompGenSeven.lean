@@ -63,47 +63,6 @@ theorem AgreeGA.restrict {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight M
     AgreeGA lib O c gul st t cond ned g1 g2 laz s0 s :=
   ⟨fun o l u hn => h.1 o (Nat.le_trans hbo l) u hn, fun o ho l => h.2 o ho (Nat.le_trans hbo l)⟩
 
-/-- **The front of an entry that `p` re-pointed after `q` fronted it**:
-`p`'s entry semantics and `q`'s front give the whole's entry semantics, with
-the witness `sevenWit`. -/
-theorem frontRG_seven {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nex : NextL S} {a : Nat} {Fq B : List Pole}
-    {fin : Termin} {Lp Lq : List (Sure S)}
-    (hbo : g0.bo ≤ g1.bo) (cfr : CondFresh g1 g2)
-    (hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r)
-    (hb0 : HoonMap.get g0.blocks a = some ⟨[], B, fin⟩) (hFq : FrontBlk g0 g1 a Fq)
-    (FQ : ∀ cf : Map (Nat × List Nat), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
-      FrontLG (Map := Map) Qq E g0.re g1.re Lp (Fq.map (renPole (unproxy cf))) Lq)
-    (FP : FrontRG (Map := Map) Qp Need.none g1 g2 nex a Lp) :
-    FrontRG (Map := Map) (sevenWit Qp Qq) E g0 g2 nex a Lq := by
-  obtain ⟨Bp, finp, hb1, FP⟩ := FP
-  have hb1' := hFq B fin hb0
-  rw [hb1] at hb1'
-  simp only [Option.some.injEq, Blob.mk.injEq, true_and] at hb1'
-  obtain ⟨rfl, rfl⟩ := hb1'
-  refine ⟨B, _, hb0, fun cf hcf lib σ O c gul ned s0 s v d w hned hq ag hc st t => ?_⟩
-  obtain ⟨u, dp, wp, dq, wq, hp, hqq, rfl, rfl⟩ := hq
-  have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk =>
-    (hcf k (Nat.lt_of_lt_of_le hk cfr.1)).trans (cfr.get_lt hk)
-  have E1 := FP cf hcf lib σ O c gul ned s0 s u dp wp hned hp (fun st' t' => (ag st' t').restrict hbo) hc st t
-  simp only [unproxyBlob, renBlob, List.map_append] at E1 ⊢
-  refine E1.front (fun A hA => ?_)
-    (fun R (hR : HoldsN (Need.pair (Need.pair ned (Need.pair dp dq)) E) R (C (C s0 (C wp wq)) v)) =>
-      ⟨⟨hR.1.1, hR.1.2.1⟩, trivial⟩)
-  have h1 := FQ cf hcf1 lib σ O c gul st t (Need.pair (Need.pair ned dp) Need.none) A (C (C s0 wp) u) u v dq wq
-    (fun r hr => by
-      rcases hr with (hr | hr) | hr
-      · exact Nat.le_trans cfr.1 (hned r hr)
-      · exact hdp s u dp wp r hp hr
-      · exact hr.elim) hqq hA
-  refine h1.conv
-    (fun R (hR : HoldsN (Need.pair (Need.pair ned (Need.pair dp dq)) E) R (C (C s0 (C wp wq)) v)) =>
-      ⟨⟨⟨⟨hR.1.1, hR.1.2.1⟩, trivial⟩, hR.1.2.2⟩, hR.2⟩) (fun z hz => ?_)
-  rcases hz with (hz | hz | hz) | hz
-  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl hz))))
-  · exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr hz))))
-  · exact Or.inl (Or.inl (Or.inr hz))
-  · exact Or.inl (Or.inr hz)
-
 /-- **`q`'s agreement from the whole's and `p`'s fronts** (`[7 p q]`, `p`
 with `x = false`): at a fresh lazy block `o` of `q`, `p` either put ops in
 front (the whole's entry semantics at `o`, or `o`'s block when `p`'s result

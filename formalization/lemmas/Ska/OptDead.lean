@@ -47,12 +47,6 @@ def removeDeadCode (bl : Map Blob) (revTopo : List Nat) : Option (Map Blob) :=
         (HoonMap.put acc.1 o { b with body := r.1 }, r.2))
     (HoonMap.empty, [])).map Prod.fst
 
-/-- **The preservation statement of `+remove-dead-code`** (proved:
-`deadKeeps` in `OptDeadSim.lean`): `Keeps`, on a `topo` with `TopoOK`. -/
-def DeadKeeps : Prop :=
-  ∀ (c : Straight Map) topo bl', TopoOK c.blocks topo →
-    removeDeadCode c.blocks topo.reverse = some bl' → Keeps c (withBlocks c bl')
-
 end Opt
 end SkaModel
 end Formalization

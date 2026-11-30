@@ -243,13 +243,6 @@ theorem PokeInv.wf {lib : Lib} {memo : Memo M} {code : Bell → Option Nomm} (h 
 theorem PokeInv.memoNorm {lib : Lib} {memo : Memo M} {code : Bell → Option Nomm} (h : PokeInv lib memo code) :
     MemoNorm memo := fun f ms s e h1 h2 => h.norm _ ⟨f, ms, s, e, h1, h2, rfl⟩
 
-/-- **Every bell of a table that satisfies `PokeInv` agrees with `+mink`** on
-every subject that fits it. -/
-theorem PokeInv.agree {lib : Lib} {memo : Memo M} {code : Bell → Option Nomm} (h : PokeInv lib memo code)
-    {bl : Bell} {nb : Nomm} (hb : code bl = some nb) {x : Noun} (hx : Fits bl.less x) (gul : Noun) (t : Trace)
-    (r : Tone) : Mink lib gul t x bl.fol r ↔ ∃ m, nommF lib gul code m t x nb = some r :=
-  nomm_agree lib gul code h.codeOK (h.codeOK bl nb hb) hx t r
-
 /-- Before the first poke: an empty memo and an empty table. -/
 theorem PokeInv.init (lib : Lib) : PokeInv lib (Treap.empty : Memo M) (fun _ => none) where
   keys := fun f ms s ent h _ => by simp [Treap.get_empty] at h
@@ -369,25 +362,6 @@ theorem skaPoke_sound {lib : Lib} (env : Env R) {n : Nat} {root : Ident} {memo m
   · intro bl d hd x hx gul t r
     obtain ⟨i, hi, rfl⟩ := d1 bl d hd
     exact nomm_agree lib gul code' hcode (annot_of_graphM hG hhas hwf1 (hcovP i d hi)) hx t r
-
-/-- **The datums of a poke**: every datum by code bell has no `%10` at axis
-`0`, and a code requirement and a product with a noun. -/
-theorem skaPoke_dat {lib : Lib} (env : Env R) {n : Nat} {root : Ident} {memo memo' : Memo M} {reg reg' : R}
-    {code : Bell → Option Nomm} {pruned : Callgraph M} {dats : M Bell (FDatum M)} {rd : FDatum M}
-    (hinv : PokeInv lib memo code) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
-    (h : skaPoke env n root memo reg = some (pruned, dats, memo', rd, reg')) :
-    ∀ bl d, Treap.get dats bl = some d →
-      bl.less = d.less ∧ Bake.NoAx0 d.nomm ∧ (∃ y, Fits d.less y) ∧ ∃ y, Fits d.prod y := by
-  unfold skaPoke at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨g, regG⟩, hg, pr, hpr, rd', _, he⟩ := h
-  simp only [Prod.mk.injEq] at he
-  obtain ⟨rfl, hdats, -, _, _⟩ := he
-  subst hdats
-  have hdatG := skaCallgraph_dat env memo hinv.wf hinv.memoNorm hinv.dat hw hnr hnvr hg
-  intro bl d hd
-  obtain ⟨i, hi, rfl⟩ := (pokeMemo_spec pr memo).1 bl d hd
-  exact ⟨rfl, hdatG i d ((pruneCallgraph_spec hpr).1 i d hi)⟩
 
 end Ana
 end SkaModel

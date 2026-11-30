@@ -1,4 +1,4 @@
-import lemmas.Compiler.CompRunShapeMemberT
+import lemmas.Compiler.CompRunShapeMember
 import lemmas.Compiler.CompRunShapeAllM
 
 /-!

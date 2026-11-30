@@ -167,45 +167,7 @@ theorem ca_pat_gate (ctx : Noun) (hc : AxisIn ctx) (c : Cape) (a : Nat) :
     nock c ca.lot.arm = some (C ca.lot.battery (C (C (A 1) (A 0)) c)) := by
   nock_open ca.lot.arm; simp only [nock_exec]
 
-theorem ca_lot_loop (ctx : Noun) (hc : AxisIn ctx) : ∀ (axe : Nat), 1 ≤ axe → ∀ (c : Cape),
-    nock (C ca.lot.battery (C (C c.toNoun (A axe)) ctx)) ca.lot.battery
-      = some (Ca.lot.lotLoop c axe).toNoun := by
-  obtain ⟨bat, lib, rfl, l1, hl, ⟨hcap, hdiv⟩, ⟨hmas, hadd, hmod, hmul, hdiv'⟩⟩ := hc.elim
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | ind axe ih =>
-    intro h1 c
-    nock_open ca.lot.battery
-    have hne0 : ¬ (0 = axe) := by omega
-    by_cases a1 : axe = 1
-    · subst a1; rw [Ca.lot.lotLoop.eq_def]; simp [nock_exec]
-    have h2 : 2 ≤ axe := by omega
-    have hcap' := Hoon.cap_gate l1 hdiv axe h2
-    have hmas' := Hoon.mas_gate l1 ⟨hadd, hmod, hmul, hdiv'⟩ axe h2
-    rw [capF_eq_cap] at hcap'
-    rw [masF_eq_mas] at hmas'
-    have ih' := ih (SkaModel.mas axe) (SkaModel.mas_lt axe h2) (SkaModel.mas_pos axe h2)
-    have hne : ¬ (1 = axe) := by omega
-    rw [Ca.lot.lotLoop.eq_def, if_neg (by omega)]
-    rcases cap_cases axe h2 with hc2 | hc3
-    · cases c <;> simp [nock_exec, Cape.toNoun, hne0, hne, hl, hcap, hmas, Hoon.cap_arm,
-        Hoon.mas_arm, hcap', hmas', hc2, ih']
-    · cases c <;> simp [nock_exec, Cape.toNoun, hne0, hne, hl, hcap, hmas, Hoon.cap_arm,
-        Hoon.mas_arm, hcap', hmas', hc3, ih']
-
-theorem ca_lot_gate (ctx : Noun) (hc : AxisIn ctx) (c : Cape) (axe : Nat) :
-    nock (C ca.lot.battery (C (C c.toNoun (A axe)) ctx)) ca.lot.battery
-      = (Ca.lot c axe).map Cape.toNoun := by
-  by_cases a0 : axe = 0
-  · subst a0; nock_open ca.lot.battery; simp [nock_exec, Ca.lot]
-  rw [ca_lot_loop ctx hc axe (by omega) c]
-  simp [Ca.lot, a0]
-
 /-! ## `+yea:ca` -/
-
-theorem pegF_two (a : Nat) : Hoon.pegF a 2 = a * 2 := by rw [Hoon.pegF_eq]; simp
-
-theorem pegF_three (a : Nat) : Hoon.pegF a 3 = a * 2 + 1 := by rw [Hoon.pegF_eq]; simp
 
 /-- The library core `lib` holds layer 2 of `hoon.hoon` with `+weld`, and
 layer 1 with `+peg`. -/
@@ -218,31 +180,6 @@ abbrev YeaIn (c : Noun) : Prop := Hoon.Below YeaOf c
 @[nock_exec] theorem ca_yea_arm (c : Noun) :
     nock c ca.yea.arm = some (C ca.yea.battery (C (A 1) c)) := by
   nock_open ca.yea.arm; simp only [nock_exec]
-
-theorem ca_yea_loop (ctx : Noun) (hc : YeaIn ctx) : ∀ (c : Cape) (axe : Nat), 1 ≤ axe →
-    nock (C ca.yea.loop (C (A axe) (C ca.yea.battery (C c.toNoun ctx)))) ca.yea.loop
-      = some (Hoon.listN ((Ca.yeaAt c axe).map A)) := by
-  obtain ⟨bat, lib, rfl, l2, l1, hl2, hweld, hl1, hpeg⟩ := hc.elim
-  intro c
-  induction c with
-  | no => intro axe _; nock_open ca.yea.loop; simp [nock_exec, Cape.toNoun, Ca.yeaAt]
-  | yes => intro axe _; nock_open ca.yea.loop; simp [nock_exec, Cape.toNoun, Ca.yeaAt]
-  | cell h t ih it =>
-    intro axe h1
-    have p2 := Hoon.peg_gate l1 hpeg.2 axe h1 2 (by omega)
-    have p3 := Hoon.peg_gate l1 hpeg.2 axe h1 3 (by omega)
-    rw [pegF_two] at p2
-    rw [pegF_three] at p3
-    nock_open ca.yea.loop
-    simp [nock_exec, Cape.toNoun, Ca.yeaAt, hl2, hweld, hl1, hpeg.1, Hoon.peg_arm, Hoon.weld_arm,
-      p2, p3, ih (axe * 2) (by omega), it (axe * 2 + 1) (by omega), Hoon.weld_gate_list]
-
-/-- Slamming `yea` of `+ca` on a cape: its list of known axes. -/
-theorem ca_yea_gate (ctx : Noun) (hc : YeaIn ctx) (c : Cape) :
-    nock (C ca.yea.battery (C c.toNoun ctx)) ca.yea.battery
-      = some (Hoon.listN ((Ca.yea c).map A)) := by
-  nock_open ca.yea.battery
-  simp only [nock_exec, ca_yea_loop ctx hc c 1 (by omega), Ca.yea]
 
 /-! ## `+darn:so` -/
 

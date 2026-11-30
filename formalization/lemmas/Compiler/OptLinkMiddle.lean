@@ -128,10 +128,6 @@ def remBat : Noun :=
 def remBody : Noun :=
   (C (A 8) (C remReaders (C (A 8) (C (C (A 1) remBat) (C (A 9) (C (A 10) (C (A 0) (A 1))))))))
 
-/-- Its sample bunt. -/
-def remBunt : Noun :=
-  (A 0)
-
 /-- Its `%fast` hint. -/
 def remHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x656c6464696d2d7974706d652d65766f6d6572) (C (C (A 0) (A 0xffff)) (A 0))))) (C (A 0) (A 1))))
@@ -159,8 +155,6 @@ theorem pole_gate : nock compTypes poleMold = some poleGate :=
   nock_of_evalFuel (fuel := 200) (by kernel_rfl)
 /-- The bunt of `pole`: `[%csm *bell 0 0 0]`, its last case. -/
 def poleBunt : Noun := C (A 0x6d7363) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 0) (C (A 0) (A 0))))
-theorem pole_bunt : nock poleGate (C (A 9) (C (A 2) (C (A 0) (A 1)))) = some poleBunt :=
-  nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
 /-- The battery of the gate the mold builds. -/
 noncomputable def poleGateBat : Noun := (slot? 2 poleGate).getD (A 0)
 theorem pole_gate_bat : slot? 2 poleGate = some poleGateBat := by kernel_rfl

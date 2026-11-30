@@ -68,10 +68,6 @@ theorem csfSwRoll_eq : csfSwRoll =
 theorem csfSwGate_eq : csfSwGate =
     (C (A 8) (C csfSwDirty (C (A 6) (C (C (A 0) (A 2)) (C csfSwYes csfSwNo))))) := rfl
 
-/-- A dirty member: `t`, `r`, the new `[st m c]`. -/
-theorem csfSwYes_eq : csfSwYes =
-    (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C csfSwMem csfSwOut)))) := rfl
-
 /-- The `%may` `+roll`. -/
 theorem csfMay_eq : csfMay =
     (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C csfMayBunt (C (C (A 1) csfMayGate) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))) := rfl

@@ -14,23 +14,6 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
-/-- **`finish` after the run, with soft calls**: the tail `finTailS` of `finishLFCS`. -/
-theorem fin_gate_ts_BSC (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
-    (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
-    (less : Cape) (hcomp : slot? 6 REST = some (C comp.door (C G0 ctx))) (hdone : slot? 14 REST = some (A 0))
-    (hless : slot? 496 REST = some less.toNoun) (hl2 : slot? 0x3ffffff REST = some layer2)
-    (g : Gen (TreapMap mugF)) (x : GenRest) (sf : TreapMap mugF SoftCall) (hx : x.soft = softMapNoun sf)
-    (hQ : Q g.cond) (nedF : Need) (know : Sock)
-    (hrun : isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true)
-    (o : Nat) (laz : Lazy CSet)
-    (hreq : ∀ u st, coerceLazyLS nedF less o laz ⟨g, sf⟩ = some (u, st) →
-      ∀ p ∈ TreapMap.tap st.soft, ReqTN p.2.req) :
-    nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
-        (immNoun (bakeNeed nedF know).2) o SUR (genNoun g x) REST))) finBody
-      = (finTailS TreapMap.tap nedF less o laz (fun n => bakeNeed n know) ⟨g, sf⟩).map Straight.toNoun :=
-  fin_gate_ts_BS Q hT h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g x sf hx hQ nedF know hrun o laz
-    (comp_coerce_lazy_allS h7 x sf hx nedF o laz less g) hreq
-
 /-- **`finish` with soft calls**: from the run `runLCS`, the gate is `finishLFCS`. -/
 theorem fin_gate_finishLFCS_BC (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)

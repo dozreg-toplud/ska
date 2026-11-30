@@ -39,12 +39,6 @@ theorem cntLook_keyN (c : Opt.Cnt) (k : Opt.TKey) :
     cntLook c (keyN k) = if 0 < c k then some (A (c k)) else none := by
   simp [cntLook, keyDec_keyN]
 
-theorem cntLook_not {c : Opt.Cnt} {kn : Noun} (h : ∀ k, kn ≠ keyN k) : cntLook c kn = none := by
-  simp only [cntLook]
-  rw [if_neg]
-  rintro ⟨e, -⟩
-  exact h _ e.symm
-
 /-- The noun `N` is the map of the counts `c`. -/
 def CntRel (N : Noun) (c : Opt.Cnt) : Prop := IsMap mugF N ∧ ∀ kn, look N kn = cntLook c kn
 

@@ -197,47 +197,6 @@ theorem csi_final_one (b ML CACHE DN KIDS LONG JH CACHE0 CHG ML' NARY REST NARYU
 
 /-! ## The gate on an SCC of one bell -/
 
-/-- **`+compile-scc-in` on an SCC of one bell `b` that is not in
-`nary.cache` and does not call itself**, on the final pass whose straight
-`st` the model gives (`hst`): it returns `[[[b st] ~ ~] cache]`, where
-`cache` is the cache of `+inlined` with `sure.cache` updated (`SURE'`) and
-`nary` united with `[[b st] ~ ~]` (`NARYU`, `huni`).  The other hypotheses
-are those of `csi_to_final` (the cache test, `kids`, `done`) and of
-`mem_gate` (with `keep` false, as `final` is called with `|`). -/
-theorem csi_gate_one (cape : Cape) (DATA FOL CODE LSR JH NARY CR KIDS : Noun)
-    (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0))
-    (hkids : nock (C (A 0) (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE LSR) JH (C NARY CR))
-      compK))) csiKids = some KIDS)
-    (hju : juHasF mugF (C (C cape.toNoun DATA) FOL) (C (C cape.toNoun DATA) FOL) KIDS = some false)
-    (nm : Nomm) (C1 C2 C3 C4 SURE : Noun)
-    (hinl : nock (C inlBody (C (C (C (C cape.toNoun DATA) FOL) (C (C CODE LSR) (C JH (C NARY CR)))) compK)) inlBody
-      = some (C nm.toNoun (cacheN C1 C2 C3 C4 SURE)))
-    (hpu : nm.pure = true) (h6 : noSix nm = true) (ht : tenOk nm = true)
-    (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
-    (hrunL : runL nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
-    (s : Sure CSet) (hlaz : nex.laz = Lazy.ofSure s)
-    (ord : NeedOrd) (hsc : nock (C scBody (C (C nex.laz.toNoun cape.toNoun) compK)) scBody = some ord.toNoun)
-    (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
-    (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
-    (hb : NoBake nedF (Sock.mk cape DATA))
-    (sur : NeedOrd) (hsur : sureOf (needToOrd s.ned) s.lok cape = some sur)
-    (WAS SURE' : Noun) (hwas : getF mugF (C (C cape.toNoun DATA) FOL) SURE = some WAS)
-    (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u)
-    (hput : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN false WAS sur.toNoun) SURE = some SURE')
-    (st : Straight (TreapMap mugF))
-    (hst : finishLF (S := CSet) (Map := TreapMap mugF) nm ord cape (fun n => (n, [])) = some st)
-    (NARYU : Noun)
-    (huni : nock (C by.uni.battery (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0)))
-      (C by.battery (C C1 layer2)))) by.uni.battery = some NARYU) :
-    nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE LSR) JH (C NARY CR)) compK)) csiBody
-      = some (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) (C NARYU (C C2 (C C3 (C C4 SURE'))))) := by
-  rw [csi_to_final _ _ _ _ _ _ hnary hkids hju]
-  have hm := mem_gate cape DATA FOL false (C NARY CR) (A 0) KIDS (A 0) csiBody
-    (setOne (C (C cape.toNoun DATA) FOL)) CODE LSR JH (C NARY CR) nm C1 C2 C3 C4 SURE hinl hpu h6 ht nex g1 hrunL s
-    hlaz ord hsc hargs nedF g2 hnoar hb sur hsur WAS SURE' hwas hw hput
-  rw [hst, Option.map_some] at hm
-  exact csi_final_one (hm := hm) (huni := huni)
-
 /-! ## The call in `+compile-unary` -/
 
 theorem csi_arm (d : Noun) : nock d csiArm = some (C csiBody (C csiBunt d)) := by
@@ -252,47 +211,6 @@ theorem cu_csi_eq (FUNC SCC CODE LSR JH CACHE : Noun) :
   unfold cuTC cuSam cuCsi csiSam
   generalize compK = KC at ha ⊢
   simp [nock_exec, ha, csi_arm]
-
-/-- **`hcsi` of `cu_gate` on an SCC of one bell**: under the hypotheses of
-`csi_gate_one`, `+compile-scc-in` called from the trap of `+compile-unary`
-on `[[b ~ ~] long-ska jets-hot cache]` returns `[[[b st] ~ ~] cache']`, so
-the gate of `+compile-unary` is `finishLU` of the nomm of `func`
-(`cu_gate`) with these `NM` and `CA`. -/
-theorem cu_gate_scc_one (cape : Cape) (DATA FOL CODE LSR JH NARY CR KIDS : Noun)
-    (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0))
-    (hkids : nock (C (A 0) (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE LSR) JH (C NARY CR))
-      compK))) csiKids = some KIDS)
-    (hju : juHasF mugF (C (C cape.toNoun DATA) FOL) (C (C cape.toNoun DATA) FOL) KIDS = some false)
-    (nm : Nomm) (C1 C2 C3 C4 SURE : Noun)
-    (hinl : nock (C inlBody (C (C (C (C cape.toNoun DATA) FOL) (C (C CODE LSR) (C JH (C NARY CR)))) compK)) inlBody
-      = some (C nm.toNoun (cacheN C1 C2 C3 C4 SURE)))
-    (hpu : nm.pure = true) (h6 : noSix nm = true) (ht : tenOk nm = true)
-    (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
-    (hrunL : runL nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
-    (s : Sure CSet) (hlaz : nex.laz = Lazy.ofSure s)
-    (ord : NeedOrd) (hsc : nock (C scBody (C (C nex.laz.toNoun cape.toNoun) compK)) scBody = some ord.toNoun)
-    (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
-    (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
-    (hb : NoBake nedF (Sock.mk cape DATA))
-    (sur : NeedOrd) (hsur : sureOf (needToOrd s.ned) s.lok cape = some sur)
-    (WAS SURE' : Noun) (hwas : getF mugF (C (C cape.toNoun DATA) FOL) SURE = some WAS)
-    (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u)
-    (hput : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN false WAS sur.toNoun) SURE = some SURE')
-    (st : Straight (TreapMap mugF))
-    (hst : finishLF (S := CSet) (Map := TreapMap mugF) nm ord cape (fun n => (n, [])) = some st)
-    (NARYU : Noun)
-    (huni : nock (C by.uni.battery (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0)))
-      (C by.battery (C C1 layer2)))) by.uni.battery = some NARYU)
-    (FUNC V : Noun) (n : Nomm) (hpu' : n.pure = true) (h6' : noSix n = true) (ht' : tenOk n = true)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
-    nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE LSR JH (C NARY CR)) compK)) cuGB
-      = (finishLU (S := CSet) (Map := TreapMap mugF) n).map fun st' =>
-          C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
-            (C NARYU (C C2 (C C3 (C C4 SURE')))) := by
-  have hcsi := csi_gate_one cape DATA FOL CODE LSR JH NARY CR KIDS hnary hkids hju nm C1 C2 C3 C4 SURE hinl hpu h6 ht
-    nex g1 hrunL s hlaz ord hsc hargs nedF g2 hnoar hb sur hsur WAS SURE' hwas hw hput st hst NARYU huni
-  rw [← cu_csi_eq FUNC] at hcsi
-  exact cu_gate FUNC _ CODE LSR JH _ _ _ V n hpu' h6' ht' hcsi hgot hv
 
 end Compiler
 end Formalization

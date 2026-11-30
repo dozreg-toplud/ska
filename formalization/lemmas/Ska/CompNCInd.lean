@@ -215,21 +215,6 @@ theorem uokc_of_nc {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib c
     UOKC (S := S) (Map := Map) lib env P f nm :=
   (ncOK hok env h hA).1
 
-theorem lokc_of_nc {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {t : Bool}
-    {nm : Nomm} (h : NC (S := S) 2 t nm) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f nm) :
-    LOKC (S := S) (Map := Map) lib env P f nm :=
-  (ncOK hok env h hA).2.2.2 (Nat.le_refl _)
-
-theorem bondOKC_of_nc {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {t : Bool}
-    {nm : Nomm} (h : NC (S := S) 1 t nm) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f nm) :
-    BondOKC (S := S) (Map := Map) lib env P f nm :=
-  (ncOK hok env h hA).2.2.1 (Nat.le_refl _)
-
-theorem entNew_of_nc {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) (env : CallEnv) {lv : Nat}
-    {nm : Nomm} (h : NC (S := S) lv true nm) {P : Noun → Prop} {f : Noun} (hA : Annot lib code P f nm)
-    (hh : hinted env.cod nm = some true) : EntNew (S := S) (Map := Map) env nm :=
-  ((ncOK (Map := Map) hok env h hA).2.1 rfl).2 hh
-
 /-- **The contract on `NC`** (`finishLUC_contractG`). -/
 theorem finishLUC_contractNC {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
     {lv : Nat} {t : Bool} {nm : Nomm} (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol nm)

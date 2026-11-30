@@ -73,9 +73,6 @@ def CGoal.toL : CGoal S → CGoalL S
 /-- A fork-free `next`. -/
 def Next.toL (n : Next S) : NextL S := ⟨ofSure n.laz, n.th⟩
 
-theorem CGoal.toNoun_toL (g : CGoal S) : (CGoal.toL g).toNoun = g.toNoun := by
-  cases g <;> simp [CGoal.toL, CGoalL.toNoun, CGoal.toNoun, toNoun_ofSure]
-
 theorem Next.goal_toL (n : Next S) : (Next.toL n).goal = CGoal.toL n.goal := rfl
 
 /-! ## The arms that take a `next` -/

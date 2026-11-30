@@ -287,9 +287,6 @@ variable {M : Type → Type → Type} [Treap M] {R : Type}
 
 /-! ## 2. The memo -/
 
-theorem MemoNI.empty : MemoNI (Treap.empty : Memo M) := by
-  intro f ms s e h; rw [Treap.get_empty] at h; cases h
-
 theorem MemoNI.putMi {m : Memo M} (hm : MemoNI m) {i : Ident} {d : FDatum M}
     (hd : NormCape d.indi) : MemoNI (putMi m i d) := by
   intro f ms s e h1 h2
@@ -322,13 +319,6 @@ theorem gitMi_ni {m : Memo M} (hm : MemoNI m) {f : Noun} {s : Sock} {hit : Ident
   · rw [hg', Treap.get_empty] at hk'; cases hk'
 
 /-! ## 3. The writes -/
-
-theorem WInv.init (reg : R) : WInv (SkaState.init reg : SkaState M R) := by
-  refine ⟨?_, MemoNI.empty, ?_⟩
-  · intro i d h
-    simp [gCore, SkaState.init, Treap.get_empty] at h
-  · intro i hi
-    simp [SkaState.init] at hi
 
 theorem WInv.gitG_ni {st : SkaState M R} (h : WInv st) (i : Ident) : NormCape (gitG st.g i).indi := by
   unfold Ana.gitG Treap.gut
@@ -733,26 +723,6 @@ theorem allPW (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP 
 theorem run_winv (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hmN : MemoNI memoF) (k : Nat) : RunStkW (run env memoF k) :=
   (allPW env memoF hmF hmT hmN k k (Nat.le_refl k)).2.2.1
-
-/-- **The pass loop of `+analyze` ends**, with only the bound `B` on `next`
-named: there is no infinite sequence of passes of a component that go on,
-from a state with `SInv`, `TInv` and `WInv`, for a persistent memo with
-well-formed and tidy entries whose `indi` is normal. -/
-theorem passOn_wf_W (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNI memoF) (id : Ident) (index p B : Nat)
-    (f : Nat → SkaState M R) (h0i : SInv (f 0)) (h0t : TInv (f 0)) (h0w : WInv (f 0))
-    (hon : ∀ k, ∃ n, PassOn env memoF n id index (p + k) (f k) (f (k + 1)))
-    (hB : ∀ k, (f k).next ≤ B) : False :=
-  passOn_wf env memoF hmF hmT (run_winv env memoF hmF hmT hmN) id index p B f h0i h0t h0w hon hB
-
-/-- **`+ska-callgraph` keeps `WInv`**: from a root whose subject sock is well
-formed, tidy and not `%void`. -/
-theorem skaCallgraph_w (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNI memoF) {n : Nat} {root : Ident} {reg : R} {low : Nat} {st : SkaState M R}
-    (hw : WellFormed root.1) (htd : Tidy root.1) (hv : root.1 ≠ Sock.void)
-    (h : analyze env memoF n root (SkaState.init reg) = some (low, st)) : WInv st :=
-  (allPW env memoF hmF hmT hmN n n (Nat.le_refl n)).2.1 root (SkaState.init reg) low st
-    (SInv.init reg) (TInv.init reg) (WInv.init reg) hw htd hv (by simp [SkaState.init, Treap.get_empty]) h
 
 end Ana
 

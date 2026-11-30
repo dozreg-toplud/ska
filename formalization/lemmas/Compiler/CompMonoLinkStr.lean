@@ -84,31 +84,6 @@ theorem nmDec_of_top {FUNC SCC CODE JETS CALLS JH CACHE NM CA : Noun}
   · obtain ⟨B, s, rfl⟩ := hone NM CA hcsi
     exact single_toNoun B s
 
-/-- **The gate of `+compile-unary` with the nested loops at `LoopRS`** (`cu_gate_dir_sccD` with the
-table `CalleeHSDStr`: no `CsiDec` asked of the loops). -/
-theorem cu_gate_dir_sccDStr (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0 : Noun) (env : CallEnv)
-    (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
-    (hcl : slot? 190 (C JETS CALLS) = some COLE)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE)) cuCsi = some (C NM CA))
-    (hE0 : AgreeE env (cuRest CA)) (hR0 : RK SC0 inl (cuRest CA)) (hD0 : CacheDec MO0 CA)
-    (hn : DirOk n = true)
-    (he : EnvFrom env CODE COLE) (hcr : CodeNoRing CODE COLE n) (hana : CodeAna CODE)
-    (hsg : SccsGood SC0) (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
-    (hht : HtScc SC0 ht) (hT : ∀ b, D b → CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hcal : ∀ b ∈ dirBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
-    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
-      nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
-        = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirE FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
-    (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he hcr hana fun b hb => by
-    rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
-    · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
-    · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-        calleeCompiled_heights0DStr hsg hcj hht (fun b' hD' => calleeH_of_SDStr hsg hht (hT b' hD')) hD
-          (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩
-  exact ⟨CA', h1, h2, rKP_empty.1 h3.1, h3.2, h4⟩
-
 /-- **What `cu_gate_dir_sccDStr` takes at the encoded sample of `+compiled-mono`**: the fields
 of `UnaryGateAt` with `nmDec` replaced by `top` (the data that decode the top loop's map) and the
 table at `CalleeHSDStr` (no `CsiDec`). -/
@@ -150,32 +125,6 @@ structure UnaryGateAtStr (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Un
   callees : ∀ b' ∈ dirBells n, AnyCalleeH env (FinMap.setNoun sc) D
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
-
-/-- **`UnaryImageAt` from the gate, both decodings proved** (`cu_gate_dir_sccDStr`,
-`nmDec_of_top`, `cacheNoun_of_dec`). -/
-theorem unaryImageAt_of_gateDStr {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
-    {env : CallEnv} {inl : Noun → Option Nomm} {n : Nomm} {ht : Noun → Nat} {D : Bell → Prop}
-    (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryImageAt fl st b sc := by
-  obtain ⟨CA', -, -, hR, hD, hg⟩ := cu_gate_dir_sccDStr b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code)
-    st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA V COLE SC0 (st.cache.mono.toNoun Straight.toNoun)
-    env inl n ht D H.got H.nomm H.cole H.csi H.agree H.rest H.dec H.dir H.envFrom H.noRing H.ana H.sccsGood H.jug
-    H.heights H.table H.callees
-  refine unaryImageAt_of_gate fl st b sc env n NM
-    (fun CA'' => RK SC0 inl (cuRest CA'') ∧ CacheDec (st.cache.mono.toNoun Straight.toNoun) CA'')
-    ⟨CA', ⟨hR, hD⟩, hg⟩ (nmDec_of_top H.csi H.top) fun CA'' h => ?_
-  rw [H.sccs] at h
-  exact cacheNoun_of_dec h.2 h.1.1
-
-/-- **`MonoLinkGood3` from the gate** with `UnaryGateAtStr` (no decoding field) at every `PGood3`
-state, bell and SCC. -/
-theorem monoLinkGood3_of_gateStr (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
-    (Cls : Straight (TreapMap mugF) → Prop) (hA : Ar.compileUnary = compileUnaryP fl)
-    (hG : ∀ st b sc, PGood3 Cls st → ∃ (NM CA V COLE SC0 : Noun) (env : CallEnv) (inl : Noun → Option Nomm) (n : Nomm)
-      (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) :
-    MonoLinkGood3 fl Ar Cls := by
-  intro st b sc hg
-  obtain ⟨NM, CA, V, COLE, SC0, env, inl, n, ht, D, H⟩ := hG st b sc hg
-  exact monoLinkAt_of fl Ar hA st b sc (unaryImageAt_of_gateDStr H) (monoMissAt_of fl st b sc)
 
 end Compiler
 end Formalization

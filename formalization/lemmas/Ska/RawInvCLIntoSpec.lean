@@ -469,19 +469,6 @@ theorem its_pruneKeep (l : Lazy S) {e : Nat × Lazy S} {y : Nat} (he : e ∈ ent
   · exact Or.inl (its_bondKeep _ (fun e h => by simpa using h) b e y he hy)
   · exact Or.inr (its_forkKeep _ (fun e h => by simpa [Bool.and_eq_true] using h) f e y he hy)
 
-theorem its_pruneK {x : Nat} (l : Lazy S) {k y : Nat} (h : itsK ((x, l) :: entries l) k y) :
-    itsK ((x, lazyPrune l) :: entries (lazyPrune l)) k y := by
-  obtain ⟨e, he, h1, h2⟩ := h
-  rcases List.mem_cons.mp he with rfl | he
-  · exact ⟨(x, lazyPrune l), List.mem_cons_self, h1, by rcases l with ⟨s, f, b⟩; exact h2⟩
-  · exact ⟨e, List.mem_cons_of_mem _ (its_pruneKeep l he h2), h1, h2⟩
-
-theorem its_pruneMem {x : Nat} (l : Lazy S) {e : Nat × Lazy S} (he : e ∈ (x, lazyPrune l) :: entries (lazyPrune l)) :
-    e ∈ (x, l) :: entries l ∨ (e = (x, lazyPrune l)) := by
-  rcases List.mem_cons.mp he with rfl | he
-  · exact Or.inr rfl
-  · exact Or.inl (List.mem_cons_of_mem _ ((its_pruneSub l).subset he))
-
 /-! ## The walk of `+into` -/
 
 theorem its_pre_sure {x : Nat} {l : Lazy S} {g : Comp.Gen Map} (hp : ItsPre ((x, l) :: entries l) g) :

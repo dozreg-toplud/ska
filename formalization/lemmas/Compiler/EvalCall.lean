@@ -162,17 +162,6 @@ abbrev blobS (cr : Noun) (regs : TreapMap mugF (Option Noun)) (trace : Trace) (b
   C eval_blob.battery (C (C (C (HoonMap.toNoun (unitNoun id) regs) (listNoun Frame.toNoun trace))
     (C b.toNoun (C s.toNoun (C (argsN params) scry)))) (icore cr))
 
-/-- `+eval-blob` is the model `execBlob` with the oracle `O`, on every core
-that keeps what the interpreter reads, and returns such cores. -/
-def BlobIs (lib : Lib) (O : Oracle Noun) : Prop :=
-  ∀ cr, CorIn cr → ∀ regs trace b s params scry,
-    nock (blobS cr regs trace b s params scry) eval_blob.battery
-      = (execBlob lib O s scry cr regs trace b params).map resN ∧
-    ∀ r, execBlob lib O s scry cr regs trace b params = some r → CorIn r.2
-
-theorem regsFrom_toNoun_put (r : Nat) (v : Noun) (vs : List Noun) (out : TreapMap mugF (Option Noun)) :
-    regsFrom (r + 1) vs (HoonMap.put out r (some v)) = regsFrom r (v :: vs) out := rfl
-
 set_option maxHeartbeats 4000000 in
 /-- The loop of `%cal` that puts the values of the registers `v` in the
 registers `r, r+1, ...` of `out`, reading them through `+read` of `regs`. -/
@@ -438,64 +427,6 @@ theorem eval_pole_csm (cr : Noun) (a : Bell) (sr d : Nat) (k : Noun)
   rfl
 
 /-! ## Every op -/
-
-/-- `+eval-top` is the oracle's `nok` on the cores that keep what the
-interpreter reads, and returns such cores. -/
-def TopIs (O : Oracle Noun) (cr scry : Noun) : Prop :=
-  (∀ vu vf, nock (topS cr vu vf scry) eval_top.battery = (O.nok cr vu vf scry).map resN) ∧
-    ∀ vu vf r, O.nok cr vu vf scry = some r → CorIn r.2
-
-theorem local_map (cr : Noun) (lib : Lib) (scry : Noun) (pole : Pole) (regs : TreapMap mugF (Option Noun))
-    (trace : Trace) :
-    ((localPole lib scry pole regs trace).map fun r => (r.1, r.2.1, r.2.2, cr)).map poleOutS
-      = (localPole lib scry pole regs trace).map (poleOut cr) := by
-  cases localPole lib scry pole regs trace <;> rfl
-
-/-- `+eval-pole` on every op computes `execPole`, with the interpreter's
-calls as the oracle: a call is `callBody` over an oracle that `+eval-blob`
-computes, an indirect call what `+eval-top` computes. -/
-theorem eval_pole_gate (cr : Noun) (hc : CorIn cr) (lib : Lib) (hslam : SlamIsNock lib)
-    (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)) (hpk : PokeIs pk cr)
-    (Ob : Oracle Noun) (hO : BlobIs lib Ob) (nk : Noun → Noun → Noun → Noun → Option (Tone × Noun))
-    (scry : Noun) (htop : TopIs ⟨callBody lib pk Ob, nk⟩ cr scry) (pole : Pole)
-    (regs : TreapMap mugF (Option Noun)) (trace : Trace) :
-    nock (poleS cr pole regs trace scry) eval_pole.battery
-      = (execPole lib ⟨callBody lib pk Ob, nk⟩ scry cr pole regs trace).map poleOutS := by
-  have hcor : slot? 3 (icore cr) = some cr := by simp [nock_exec]
-  have hpi := evalPoleIn_icore hc
-  have hl2 : slot? read.layer2.axis (icore cr) = some layer2 := hc.1
-  cases pole with
-  | nok u f d =>
-    exact eval_pole_nok cr hc lib _ scry u f d regs trace (fun vu vf _ _ => htop.1 vu vf)
-      (fun vu vf r _ _ => htop.2 vu vf r)
-  | cal a v d =>
-    exact eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
-      (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf vs) trace b0 c [] scry)
-  | caf a v d n =>
-    rw [eval_pole_caf, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
-      (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf vs) trace b0 c [] scry)]; rfl
-  | cam a v d k =>
-    rw [eval_pole_cam, eval_pole_cal cr hc lib pk hpk Ob nk scry a v d regs trace
-      (fun _ c _ cr' vs b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf vs) trace b0 c [] scry)]; rfl
-  | csl a sr d =>
-    exact eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
-      (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)
-  | csf a sr d n =>
-    rw [eval_pole_csf, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
-      (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)]; rfl
-  | csm a sr d k =>
-    rw [eval_pole_csm, eval_pole_csl cr hc lib pk hpk Ob nk scry a sr d regs trace
-      (fun _ c _ cr' vs0 b0 e1 _ _ => hO cr' (hpk.2 _ _ e1 (nh_dire _ _)) (regsOf [vs0]) trace b0 c [] scry)]; rfl
-  | hmp a v f =>
-    rw [eval_pole_hmp (icore cr) cr hcor hpi layer2 hl2 turn.arm_at homoIn_layer2 lib scry a v f
-      regs trace]
-    exact (local_map cr lib scry _ regs trace).symm
-  | spy e p d =>
-    rw [eval_pole_spy (icore cr) cr hcor hpi lib hslam scry e p d regs trace]
-    exact (local_map cr lib scry _ regs trace).symm
-  | _ =>
-    rw [eval_pole_local (icore cr) cr hcor hpi lib scry _ (by simp [PlainLocal]) regs trace]
-    exact (local_map cr lib scry _ regs trace).symm
 
 /-! ## What the model returns, the pill returns -/
 

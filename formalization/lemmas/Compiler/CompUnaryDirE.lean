@@ -248,23 +248,5 @@ theorem cu_gate_dirE (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Cal
     ⟨hE0, ext_refl _, hR0⟩ hd hcsi hgot hv
   exact ⟨CA', hx, hE.1, hE.2.2, h⟩
 
-/-- **The old hypotheses as the case with no miss**: with `CsiNeeds` and
-`CsiSures` every callee is readable at the start. -/
-theorem cu_gate_dirE_csi (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
-    (hcl : slot? 190 LSR = some COLE)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hE0 : AgreeE env (cuRest CA)) (hn : DirOk n = true)
-    (he : EnvFrom env CODE COLE) (hcr : CodeNoRing CODE COLE n) (hana : CodeAna CODE)
-    (hneed : CsiNeeds env SCC NM CA n) (hsure : CsiSures env CA n) :
-    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧
-      nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-        = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', hx, hA, -, h⟩ := cu_gate_dirE FUNC SCC CODE LSR JH CACHE NM CA V COLE env (fun _ => True) n hgot hv hcl
-    hcsi hE0 trivial hn he hcr hana fun b hb => by
-    obtain ⟨nb, hnb, hs⟩ := hneed b hb
-    exact ⟨nb, hnb, callAt_of_scc hs (hsure b hb)⟩
-  exact ⟨CA', hx, hA, h⟩
-
 end Compiler
 end Formalization

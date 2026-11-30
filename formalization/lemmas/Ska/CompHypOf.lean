@@ -305,19 +305,6 @@ theorem contract_of_pieces {lib : Lib} {ref : Ref M Map J H} {D : CompData M Map
   obtain ⟨k1, k2, -, -⟩ := hk
   exact ⟨by rw [k2, e2], by rw [k1, e1]⟩
 
-/-- **`CompHyp` from the pieces.** -/
-theorem compHyp_of_pieces {lib : Lib} {ref : Ref M Map J H} {D : CompData M Map J H} {FM : Nomm → Prop}
-    {FN : Cape → (Comp.Need → Comp.Need × List (Nat × Noun)) → Nomm → Prop}
-    (P : CompPieces S A lib ref D FM FN) : CompHyp A lib ref where
-  unary := P.unary
-  scc := P.scc
-  answers := P.answers
-  contract := contract_of_pieces A P
-  stable := P.stable
-  jetRoot := P.jetRoot
-  jets := P.jets
-  fast := P.fast
-
 /-! ## The raw contract on the fragment -/
 
 /-- The class of the whole-subject version on which (b) is proved. -/
@@ -340,12 +327,6 @@ theorem rawNary_fragU (lib : Lib) : RawNary S Map lib (FragUN S) := by
   intro code bl nm env ord cape data bake s N hok hA hbl hn hf _ h
   rw [Comp.finishLFC_eq env (Nomm.noCall_of_pure nm (Comp.fragU_pure hf.1))] at h
   exact Comp.finishLF_bellContractFU hok (Comp.fragU_pure hf.1) hA hf.1 hf.2.1 hbl hn hf.2.2 h N
-
-/-- **`CompHyp` when every nomm compiled is in `FragU`** (and the n-ary
-version bakes nothing): from `CompRest` alone. -/
-theorem compHyp_of_frag {lib : Lib} {ref : Ref M Map J H} {D : CompData M Map J H}
-    (P : CompRest S A lib ref D (FragUM S) (FragUN S)) : CompHyp A lib ref :=
-  compHyp_of_pieces (S := S) A ⟨P, rawMono_fragU lib, rawNary_fragU lib⟩
 
 end PokeM
 end SkaModel

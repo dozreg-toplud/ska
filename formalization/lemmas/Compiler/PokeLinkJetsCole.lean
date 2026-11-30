@@ -229,29 +229,5 @@ theorem jetsOfCole6_P : JetsOfCole6 jetsOfP := by
         · exact ⟨b, hb, hnew⟩
   · exact fallback
 
-/-- **`pokeModel` on `%full` at every reachable core, at the model's jets,
-with `JetsOfGood` and `JetsOfCole6` discharged.**  Left, with owners:
-`SpLeavesGood` at `jetsOfP`, `newOfP` (P: `BakeLinkAt` and the tail
-`TailEndAt`, which carries the guards of `jetsOfP`), the gate at `PGood6`
-states (K; P's fields `got`, `nomm`, `cole` proved), `UnaryKeeps OptTotal`
-(D), `UnaryCacheKeeps`, `UnarySccsIs` (K / Q), `OtherKeeps6` (P), the four
-`env` equations. -/
-theorem pokeModel_fullReachP9 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
-    (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
-    (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP) (lib : Lib)
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    {bf : BEnv FinMap → Nat}
-    (hA : Ar.skaPoke = anaArmP env jet fold frozen (anaFuel env regOfP) bf regOfP jetsOfP newOfP)
-    (hJA : Ar.jetRoot = jetRootP) (hOA : Ar.optimize = optimizeP) (hSA : Ar.sccOf = sccOfP)
-    (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hL : SpLeavesGood OptTotal env jet fold frozen bf jetsOfP newOfP)
-    (hG : ∀ st b sc, PGood6 OptTotal st → ∃ (NM CA V COLE SC0 : Noun) (env : Comp.CallEnv) (inl : Noun → Option Nomm)
-      (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop), UnaryGateAt flagsOf st b sc NM CA V COLE SC0 env inl n ht D)
-    (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps Ar OptTotal) (hUS : UnarySccsIs Ar)
-    (hX : OtherKeeps6 flagsOf OptTotal) :
-    ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
-      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 :=
-  pokeModel_fullReachP8 Ar env hhe hth hsoft hrf lib hA hJA hOA hSA hUA hL hG jetsOfCole6_P hU hCK hUS hX
-
 end Compiler
 end Formalization

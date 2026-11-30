@@ -457,37 +457,6 @@ theorem cs_uni_is : CsUniIs := by
     · exact Or.inl ⟨y, h, rfl⟩
     · exact Or.inr ⟨y, h, rfl⟩
 
-variable {x} in
-/-- `+copy-lazy` on fork-free lazy needs, under the side conditions of
-`comp_copy_need`. -/
-theorem comp_copy_lazy (hc : CompIn ctx) (hl : CompLib ctx) (g : Gen (TreapMap mugF))
-    (o : Nat) (f s : Sure CSet) (hlt : cnLt g.re f.ned) (hrt : cnLt g.re s.ned)
-    (hm : cnMeet f.ned s.ned) :
-    nock (C clBat (C (C (A o) (C (lazyNoun f) (lazyNoun s))) (compCore g x ctx))) clBat
-      = (copyLazy o f s g).map fun p => C (lazyNoun p.1) (genNoun p.2 x) := by
-  obtain ⟨n, ops, g1, e, _, _⟩ := cnm_seg (x := x) (B := cnmBat) (S := C (A 0) (A 0)) hl f.ned s.ned
-    [] [] [] g hlt hrt hm
-  have hcn := comp_copy_need (x := x) hl g f.ned s.ned hlt hrt hm
-  rw [e] at hcn
-  have hao := comp_add_ops x hc g1 o ops
-  have huni := cs_uni_is f.lok s.lok
-  have hD1 := comp_cnm_at
-  have hD2 := comp_add_ops_at
-  simp only [compCore] at hcn hao ⊢
-  unfold clBat
-  generalize comp.door = Dr at hD1 hD2 hcn hao ⊢
-  cases ea : addOps (Map := TreapMap mugF) o ops g1 with
-  | none =>
-    rw [ea] at hao
-    simp [nock_exec, lazyNoun, Sure.toNoun, hD1, hD2, comp_cnm_arm, comp_add_ops_arm, hcn, hao,
-      copyLazy, e, ea, bind, StateT.bind]
-  | some p =>
-    obtain ⟨u, g2⟩ := p
-    rw [ea] at hao
-    simp [nock_exec, lazyNoun, Sure.toNoun, hD1, hD2, comp_cnm_arm, comp_add_ops_arm, hcn, hao,
-      copyLazy, e, ea, bind, StateT.bind, hc, in_arm, in.arm_at, in.uni.arm_at, cl_uni_arm, huni,
-      pure, StateT.pure]
-
 /-! ## `+copy` -/
 
 def cpBat : Noun :=
@@ -502,38 +471,6 @@ theorem comp_cp_at : slot? 220590 comp.door = some cpArm := by kernel_rfl
 
 /-- `+emit` at its door axis. -/
 theorem comp_emit_at : slot? 27306 comp.door = some comp.emit.arm := by kernel_rfl
-
-variable {x} in
-/-- `+copy`: `+emit` of `[~ ~ %hop then.first]`, then `+copy-lazy` into the
-new block, on fork-free lazy needs, with the side conditions of
-`comp_copy_need` on the sure needs. -/
-theorem comp_copy (hc : CompIn ctx) (hl : CompLib ctx) (g : Gen (TreapMap mugF))
-    (first : Next CSet) (second : Sure CSet) (hlt : cnLt g.re first.laz.ned)
-    (hrt : cnLt g.re second.ned) (hm : cnMeet first.laz.ned second.ned) :
-    nock (C cpBat (C (C first.goal.toNoun (lazyNoun second)) (compCore g x ctx))) cpBat
-      = (copy first second g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  obtain ⟨laz, th⟩ := first
-  have he := cf_emit (x := x) hc g ⟨[], [], Termin.hop th⟩
-  simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Jmp.toNoun] at he
-  have hre := cf_emitG_re ⟨[], [], Termin.hop th⟩ g
-  have hcl := comp_copy_lazy (x := x) hc hl (cfEmitG ⟨[], [], Termin.hop th⟩ g) g.bo laz second
-    (by rw [hre]; exact hlt) (by rw [hre]; exact hrt) hm
-  have hD1 := comp_cp_at
-  have hD2 := comp_emit_at
-  have hD3 := comp_cl_at
-  simp only [compCore] at hcl ⊢
-  unfold cpBat
-  generalize comp.door = Dr at hD1 hD2 hD3 he hcl ⊢
-  cases ec : copyLazy (Map := TreapMap mugF) g.bo laz second (cfEmitG ⟨[], [], Termin.hop th⟩ g) with
-  | none =>
-    rw [ec] at hcl
-    simp [nock_exec, Next.goal, CGoal.toNoun, hD2, hD3, comp_emit_arm, he, comp_cl_arm, hcl, copy,
-      cf_emit_g, ec, bind, StateT.bind, Jmp.toNoun]
-  | some p =>
-    obtain ⟨l2, g2⟩ := p
-    rw [ec] at hcl
-    simp [nock_exec, Next.goal, CGoal.toNoun, hD2, hD3, comp_emit_arm, he, comp_cl_arm, hcl, copy,
-      cf_emit_g, ec, bind, StateT.bind, pure, StateT.pure, Jmp.toNoun, jmp0, listNoun]
 
 /-! ## `+sure-require-look`
 
@@ -562,8 +499,6 @@ theorem comp_srl_at : slot? 887 comp.door = some srlArm := by kernel_rfl
 def srlT (x : GenRest) (ctx B SUR GI : Noun) (axe : Nat) (ned : Need) (g : Gen (TreapMap mugF)) :
     Noun :=
   C srlL0 (C srlG (C (C (A axe) (C ned.toNoun GI)) (C B (C SUR (C comp.door (C (genNoun g x) ctx))))))
-
-theorem srl_wrap_none (n : Need) : wrapN Option.none n = n := rfl
 
 theorem srl_cons_cases (a b : Need) :
     (a = Need.none ∧ b = Need.none ∧ consNeed a b = Need.none) ∨

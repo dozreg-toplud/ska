@@ -147,10 +147,6 @@ theorem topGe_zero : TopGe lib pk 0 := fun _ _ _ _ _ _ h => by simp [iterN] at h
 theorem blobGe_zero : BlobGe lib pk 0 := fun _ _ _ _ _ _ _ _ _ h => by simp [iterN] at h
 theorem poleGe_zero : PoleGe lib pk 0 := fun _ _ _ _ _ _ _ h => by simp [iterN] at h
 
-theorem blobGe_mono {k k' : Nat} (hk : k ≤ k') (h : BlobGe lib pk k') : BlobGe lib pk k :=
-  fun cr hc regs trace b s params scry x e =>
-    h cr hc regs trace b s params scry x (iterN_mono hk _ _ x e)
-
 end
 
 /-! ## The poke under a call function below `nock` -/
@@ -891,24 +887,6 @@ theorem listNoun_frame_inj : ∀ {a b : Trace}, listNoun Frame.toNoun a = listNo
 theorem tone_toNoun_inj {a b : Tone} (h : a.toNoun = b.toNoun) : a = b := by
   cases a <;> cases b <;> simp_all [Tone.toNoun]
   all_goals exact listNoun_frame_inj h
-
-/-- The pill's `+eval-top` returns `[ton cr']` exactly when the model's
-`EvalTop` says so: slammed on `[[s f] gul]` in the interpreter core over a
-compiler's core `cr` that keeps layers 2 and 4, with a poke that the model
-`pk` computes and that keeps them, and the scry gate slammed as Nock does. -/
-theorem eval_top_iff (lib : Lib) (hslam : SlamIsNock lib)
-    (pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun))
-    (hpk : ∀ cr, CorIn cr → PokeIs pk cr) (cr : Noun) (hc : CorIn cr) (s f gul : Noun)
-    (ton : Tone) (cr' : Noun) :
-    nock (topS cr s f gul) eval_top.battery = some (C ton.toNoun cr') ↔
-      EvalTop lib pk cr s f gul ton cr' := by
-  constructor
-  · intro h
-    obtain ⟨ton', cr'', e, he, -⟩ := eval_top_to_model lib hslam pk hpk cr hc s f gul _ h
-    simp only [Noun.cell.injEq] at e
-    rw [tone_toNoun_inj e.1, e.2]
-    exact he
-  · exact fun h => (eval_top_of_model lib hslam pk hpk cr hc s f gul ton cr' h).1
 
 end Compiler
 end Formalization

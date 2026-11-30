@@ -53,17 +53,6 @@ theorem annotK_of_graphM (hK : FolTopK lib) (hG : ConvergedGraphM lib code Mem G
     rw [hd, hf]
     exact hmemK m hmM
 
-/-- **`CodeOKK` from the final graph and the memo.** -/
-theorem codeOKK_of_graphM (hK : FolTopK lib) (hG : ConvergedGraphM lib code Mem G)
-    (hc : CodeIs code (fun e => G e ∨ Mem e))
-    (hmemK : ∀ m, Mem m → AnnotK lib code (Fits m.d.less) m.fol m.d.nomm)
-    (hhas : CodeHas code G) (hwf : ∀ e, G e → WellFormed e.more) : CodeOKK lib code := by
-  intro bl nb h
-  obtain ⟨e, he, rfl, rfl⟩ := hc bl nb h
-  rcases he with he | he
-  · exact annotK_of_graphM hK hG hhas hwf hmemK he
-  · exact hmemK e he
-
 end Graph
 
 /-! ## Across pokes -/
@@ -77,33 +66,6 @@ theorem memoFinal_annotK {lib : Lib} {code code' : Bell → Option Nomm} {Mem G 
     (hcc : ∀ bl nb, code bl = some nb → ∃ nb', code' bl = some nb') :
     AnnotK lib code' (Fits (memoFinal e).d.less) (memoFinal e).fol (memoFinal e).d.nomm :=
   (annotK_of_graphM hK hG hhas (fun e he => (hwf e he).1) hmemK he).mono_code hcc
-
-/-- **The `AnnotK` half of `MemoInv`**: every entry satisfies `AnnotK` for
-every code table that has the memo's bells. -/
-def MemoInvK (lib : Lib) (Mem : Entry → Prop) : Prop :=
-  ∀ code : Bell → Option Nomm, (∀ m, Mem m → ∃ nb, code ⟨m.d.less, m.fol⟩ = some nb) →
-    ∀ m, Mem m → AnnotK lib code (Fits m.d.less) m.fol m.d.nomm
-
-theorem memoInvK_empty (lib : Lib) : MemoInvK lib (fun _ => False) := fun _ _ _ h => h.elim
-
-/-- **Every poke keeps `MemoInvK`**, on the hypotheses of `memoInv_poke`. -/
-theorem memoInvK_poke {lib : Lib} {code : Bell → Option Nomm} {Mem Mem' G : Entry → Prop}
-    (hK : FolTopK lib) (hinv : MemoInvK lib Mem) (hG : ConvergedGraphM lib code Mem G)
-    (hhas : CodeHas code G) (hwf : ∀ e, G e → WellFormed e.more ∧ WellFormed e.d.prod)
-    (hmc : ∀ m, Mem m → ∃ nb, code ⟨m.d.less, m.fol⟩ = some nb)
-    (hdom : ∀ bl nb, code bl = some nb → ∃ m, Mem' m ∧ bl = ⟨m.d.less, m.fol⟩)
-    (hnew : ∀ m, Mem' m → Mem m ∨ ∃ e, G e ∧ m = memoFinal e) : MemoInvK lib Mem' := by
-  have hmemK := hinv code hmc
-  intro code' hcov m hm
-  have hcc : ∀ bl nb, code bl = some nb → ∃ nb', code' bl = some nb' := by
-    intro bl nb h
-    obtain ⟨m', hm', rfl⟩ := hdom bl nb h
-    exact hcov m' hm'
-  rcases hnew m hm with hold | ⟨e, he, rfl⟩
-  · refine hinv code' (fun m' hm' => ?_) m hold
-    obtain ⟨nb, h⟩ := hmc m' hm'
-    exact hcc _ _ h
-  · exact memoFinal_annotK hK hG hhas hwf hmemK he hcc
 
 end SkaModel
 end Formalization

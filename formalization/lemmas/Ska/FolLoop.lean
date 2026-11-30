@@ -365,9 +365,6 @@ def folLoopF (tab : Tab) : Nat → FolGo
   | 0 => fun _ _ _ _ _ _ => none
   | n + 1 => folStep tab (folLoopF tab n)
 
-theorem folLoopF_succ (tab : Tab) (n : Nat) :
-    folLoopF tab (n + 1) = folStep tab (folLoopF tab n) := rfl
-
 /-- `fol-loop` as `+run` starts it on the formula of the identity
 `[bus fol]`: the subject is `[bus 1]`, no memo key, no `%bare`, no deferral. -/
 def folLoopTop (tab : Tab) (n : Nat) (bus : Sock) (fol : Noun) : FolRes :=

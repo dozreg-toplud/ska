@@ -25,9 +25,6 @@ set_option linter.unusedVariables false
 
 /-! ## The bunts, by the kernel on a spine of free nouns -/
 
-/-- The blob bunt is `[~ ~ %bom ~]`. -/
-theorem tsm_blob_bunt_eq : tsmBlobBunt = C (A 0) (C (A 0) (C (A 0x6d6f62) (A 0))) := by kernel_rfl
-
 /-- **The bunt of the sample of `tsmGate`** in a core whose rest is fifteen
 free nouns then `K`: `[[0 *blob] [~ [0 0]]]`. -/
 theorem tsm_rep_bunt_sp (ord SB REN RUN N R0 INS PX UNG B T SAM D G c2 c6 : Noun) :
@@ -183,20 +180,6 @@ theorem ts_at_all {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapMa
   cases hp : hasProxies g.cond with
   | false => exact tsn_at h7 g x o ned (hasProxies_none hp) hrun
   | true => exact tsmp_at h7 g x o ned hp hrun
-
-/-- **The whole-subject `TsAt` on every `cond`**: `+to-straight` on the
-sample `[%next [[this+sub ~] ~ ~] ~ o]` of `+compile-unary` returns the noun
-of `toStraightF`, with or without proxies. -/
-theorem ts_at_this {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapMap mugF)) (x : GenRest)
-    (sub o : Nat) :
-    nock (C tsBat (C (tsSample (A o) (A sub)) (compCore g x ctx))) tsBat
-      = (toStraightF g.cond g.blocks (Need.this sub) o).map Straight.toNoun := by
-  rw [tsSample_eq]
-  exact ts_at_all h7 g x o (Need.this sub) (by simp [flattenNeed, isRun])
-
-/-- So `TsAt` (`CompUnaryTop.lean`) holds in every context of `+comp`. -/
-theorem ts_at_proved {ctx : Noun} (h7 : slot? 7 ctx = some compK) : TsAt ctx :=
-  fun g x sub o _ => ts_at_this h7 g x sub o
 
 end Compiler
 end Formalization

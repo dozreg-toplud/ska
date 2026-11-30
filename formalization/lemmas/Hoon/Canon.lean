@@ -191,58 +191,6 @@ theorem tapList_pairwise {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) :
         subst e
         exact ne (gorF_antisymm mug g' g)
 
-/-- Two lists ordered strictly by an asymmetric relation, with the same
-members, are equal. -/
-theorem pairwise_ext {α : Type} {R : α → α → Prop} (hR : ∀ x y, R x y → R y x → False) :
-    ∀ {l1 l2 : List α}, l1.Pairwise R → l2.Pairwise R → (∀ x, x ∈ l1 ↔ x ∈ l2) → l1 = l2
-  | [], [], _, _, _ => rfl
-  | [], y :: _, _, _, h => absurd ((h y).2 List.mem_cons_self) List.not_mem_nil
-  | x :: _, [], _, _, h => absurd ((h x).1 List.mem_cons_self) List.not_mem_nil
-  | x :: xs, y :: ys, h1, h2, h => by
-    rw [List.pairwise_cons] at h1 h2
-    have irr : ∀ z, R z z → False := fun z hz => hR z z hz hz
-    by_cases e : x = y
-    · subst e
-      rw [pairwise_ext hR h1.2 h2.2 fun z => ?_]
-      constructor
-      · intro hz
-        have ne : z ≠ x := fun ez => irr x (ez ▸ h1.1 z hz)
-        rcases List.mem_cons.1 ((h z).1 (List.mem_cons_of_mem _ hz)) with ez | hz'
-        · exact absurd ez ne
-        · exact hz'
-      · intro hz
-        have ne : z ≠ x := fun ez => irr x (ez ▸ h2.1 z hz)
-        rcases List.mem_cons.1 ((h z).2 (List.mem_cons_of_mem _ hz)) with ez | hz'
-        · exact absurd ez ne
-        · exact hz'
-    · have hx : x ∈ ys := by
-        rcases List.mem_cons.1 ((h x).1 List.mem_cons_self) with ex | hx
-        · exact absurd ex e
-        · exact hx
-      have hy : y ∈ xs := by
-        rcases List.mem_cons.1 ((h y).2 List.mem_cons_self) with ey | hy
-        · exact absurd ey.symm e
-        · exact hy
-      exact absurd (h2.1 x hx) fun h' => hR _ _ (h1.1 y hy) h'
-
-/-- The list of `~(tap by a)` is the only list of the pairs of `a` in
-strictly decreasing `+gor` order of the keys. -/
-theorem tapList_unique {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) {l : List Noun}
-    (hl : l.Pairwise (TapBefore mug)) (hm : ∀ x, x ∈ l ↔ ∃ k v, x = C k v ∧ Get a k v) :
-    l = tapList a :=
-  pairwise_ext (fun _ _ => TapBefore.asymm) hl (tapList_pairwise h)
-    fun x => (hm x).trans (mem_tapList h x).symm
-
-/-- Two maps with the same pairs have the same `~(tap by ...)`. -/
-theorem tapList_ext {mug : Noun → Nat} {a b : Noun} (ha : IsMap mug a) (hb : IsMap mug b)
-    (h : ∀ k v, Get a k v ↔ Get b k v) : tapList a = tapList b := by
-  rw [isMap_ext ha hb h]
-
-/-- Two maps with the same pairs are folded by `+rep` in the same order. -/
-theorem preorder_ext {mug : Noun → Nat} {a b : Noun} (ha : IsMap mug a) (hb : IsMap mug b)
-    (h : ∀ k v, Get a k v ↔ Get b k v) : preorder a = preorder b := by
-  rw [isMap_ext ha hb h]
-
 /-- The members of the pre-order of a map are its pairs. -/
 theorem mem_preorder {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) (x : Noun) :
     x ∈ preorder a ↔ ∃ k v, x = C k v ∧ Get a k v :=
@@ -260,11 +208,6 @@ theorem tapList_set_pairwise {mug : Noun → Nat} {a : Noun} (h : IsSet mug a) :
     ((tapList a).map fun n => C n (A 0)).Pairwise (TapBefore mug) := by
   rw [← tapList_toMap]
   exact tapList_pairwise h
-
-/-- Two sets with the same keys have the same `~(tap in ...)`. -/
-theorem tapList_set_ext {mug : Noun → Nat} {a b : Noun} (ha : IsSet mug a) (hb : IsSet mug b)
-    (h : ∀ k, Has a k ↔ Has b k) : tapList a = tapList b := by
-  rw [isSet_ext ha hb h]
 
 end Hoon
 end Formalization

@@ -372,98 +372,6 @@ theorem annot_ctag {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
 
 /-! ## Socks that know all -/
 
-/-- A cape that knows nothing never pulls to `&`. -/
-theorem pullLoop_isNo_ne : ∀ (axe : Nat) (c : Cape) (d m : Noun), c.isNo = true →
-    So.pullLoop c d axe ≠ Sock.mk Cape.yes m := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-  intro c d m hc
-  rw [So.pullLoop.eq_def]
-  split
-  · intro h; cases h; simp [Cape.isNo] at hc
-  · rename_i hax
-    have hlt := mas_lt axe (by omega)
-    by_cases hcn : c = Cape.no
-    · simp only [hcn, if_true]; intro h; cases h
-    · simp only [hcn, if_false]
-      cases d with
-      | atom _ => intro h; cases h
-      | cell dh dt =>
-        cases c with
-        | yes => simp [Cape.isNo] at hc
-        | no => exact absurd rfl hcn
-        | cell ch ct =>
-          simp only [Cape.isNo, Bool.and_eq_true] at hc
-          simp only
-          split
-          · exact ih _ hlt ch dh m hc.1
-          · exact ih _ hlt ct dt m hc.2
-
-/-- A sock pulled to a fully known `&` at an axis: the axis is in every noun
-of the sock, and holds the data there. -/
-theorem pullLoop_yes : ∀ (axe : Nat) (c : Cape) (d n m : Noun), 1 ≤ axe →
-    FitsCape c d n → So.pullLoop c d axe = Sock.mk Cape.yes m → slot? axe n = some m := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-  intro c d n m h1 hf hp
-  rw [So.pullLoop.eq_def] at hp
-  split at hp
-  · have : axe = 1 := by omega
-    subst this
-    cases hp
-    simp only [FitsCape] at hf
-    subst hf
-    simp
-  · rename_i hax
-    have h2 : 2 ≤ axe := by omega
-    have hlt := mas_lt axe h2
-    have hpos := mas_pos axe h2
-    split at hp
-    · cases hp
-    · rename_i hcno
-      split at hp
-      · cases hp
-      · rename_i dh dt
-        rw [slot?_cap h2]
-        split at hp
-        · rename_i ch ct
-          simp only [FitsCape] at hf
-          rcases hf with hno | ⟨dh', dt', nh, nt, hd, hn, hh, ht⟩
-          · simp only [Bool.and_eq_true] at hno
-            split at hp
-            · exact absurd hp (pullLoop_isNo_ne _ _ _ _ hno.1)
-            · exact absurd hp (pullLoop_isNo_ne _ _ _ _ hno.2)
-          · cases hd; subst hn
-            simp only
-            split at hp
-            · rename_i hc; simp only [hc, if_true]; exact ih _ hlt _ _ _ _ hpos hh hp
-            · rename_i hc; simp only [hc, if_false]; exact ih _ hlt _ _ _ _ hpos ht hp
-        · rename_i hcc
-          cases c with
-          | no => exact absurd rfl hcno
-          | cell ch ct => exact absurd rfl (hcc ch ct)
-          | yes =>
-            simp only [FitsCape] at hf
-            subst hf
-            simp only
-            split at hp
-            · rename_i hc; simp only [hc, if_true]; exact ih _ hlt Cape.yes dh dh m hpos rfl hp
-            · rename_i hc; simp only [hc, if_false]; exact ih _ hlt Cape.yes dt dt m hpos rfl hp
-
-theorem pull_yes {s : Sock} {axe : Nat} {n m : Noun} (hf : Fits s n)
-    (hp : So.pull s axe = some (Sock.mk Cape.yes m)) : slot? axe n = some m := by
-  unfold So.pull at hp
-  split at hp
-  · simp at hp
-  · rename_i hax
-    cases s with
-    | void => exact absurd hf id
-    | mk c d =>
-      simp only [Option.some.injEq] at hp
-      exact pullLoop_yes axe c d n m (by omega) hf hp
-
 /-- A knit never knows a cell as `&`: the cons of two capes is a cell. -/
 theorem knit_ne_yes (one two : Sock) (d : Noun) : So.knit one two ≠ Sock.mk Cape.yes d := by
   cases one with
@@ -479,8 +387,6 @@ theorem knit_ne_yes (one two : Sock) (d : Noun) : So.knit one two ≠ Sock.mk Ca
         injection h with h1 _
         unfold Ca.con at h1
         split at h1 <;> cases h1
-
-theorem fits_yes {d n : Noun} (h : Fits (Sock.mk Cape.yes d) n) : n = d := h
 
 end SkaModel
 end Formalization

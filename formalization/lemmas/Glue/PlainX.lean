@@ -142,31 +142,6 @@ theorem entryNary_plainX (lib : Lib) : EntryNary S Map lib PlainNC :=
 
 /-! ## `NoSixM`: the guard of the class with direct calls -/
 
-/-- **`GuardMonoC` on `NoSixM`** from `KeyUndefC` (D) and `NskEndC` (no `KIMid`). -/
-theorem guardMonoC_noSixNX (hK : ∀ env, KeyUndefC S Map env)
-    (hN : ∀ env, NskEndC S Map env) : GuardMonoC S Map NoSixM := by
-  intro env N bl nm c hn hs
-  unfold finishLUCM at hs
-  obtain ⟨⟨nex, g1⟩, h1, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨⟨⟨o, sub⟩, g2⟩, h2, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨K, hI, hfo⟩ := top_kerfAX env hn h1 h2
-  have P := proxEndC_of (hK env) (hN env) hn h1 h2
-  dsimp only at hs
-  rw [toStraightF_run _ _ _ (by simp [isRun, flattenNeed])] at hs
-  simp only [flattenNeed, List.headD, List.length] at hs
-  obtain ⟨start, hst, hs⟩ := Option.bind_eq_some_iff.mp hs
-  obtain ⟨new, hnew, rfl⟩ := Option.map_eq_some_iff.mp hs
-  have P0 := proxOKN_start P hst
-  have B1 := blocksOKA_npN (blocksOKA_start hI.ok hfo.2 hst) P0
-  have R := celAnn_renameN B1 (renA_proxN P0 _ _) hnew
-  exact ⟨R.1, _, R.2⟩
-
-/-- **`GuardMonoC` on `NoSixM`** from `KeyUndefC` (D) and the frame target
-`SDWEndC` (G). -/
-theorem guardMonoC_noSixWX (hK : ∀ env, KeyUndefC S Map env) (hW : ∀ env, SDWEndC S Map env) :
-    GuardMonoC S Map NoSixM :=
-  guardMonoC_noSixNX hK fun env => nskEndC_of (hK env) (hW env)
-
 /-- **Track D's `PlainD` has no `%6`.** -/
 theorem noSix_of_plainD : ∀ nm : Nomm, Raw.PlainD nm → NoSixC nm
   | Nomm.cons p q, h => ⟨noSix_of_plainD p h.1, noSix_of_plainD q h.2⟩

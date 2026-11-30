@@ -1,7 +1,5 @@
 import lemmas.Ska.CompUnproxyFill
-import lemmas.Ska.CompNestFinalP
-import lemmas.Ska.CompFragX
-import lemmas.Ska.CompSevenOne
+import lemmas.Ska.CompMedeE
 
 /-!
 # The final pass for runs that make proxies
@@ -313,18 +311,6 @@ theorem finishLF_bellContractXU {lib : Lib} {code : Bell → Option Nomm} (hok :
     (h : finishLF (S := S) nm ord cape bake = some c') (N : Needs) : BellContract lib N bl false c' :=
   finishLF_bellContractR_U hok hp hA
     (fun h1 => (runX_ok lib hf).1 trivial trivial hcount (by simp [gen0]) rfl upBelow_gen0 h1) hbl hn hbake h N
-
-/-- **`finishLF_bellContract71` through `RunOKU`.** -/
-theorem finishLF_bellContract71U {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code)
-    {bl : Bell} {k : Noun} {q : Nomm} (hp : (Nomm.n7 (Nomm.n1 k) q).pure = true)
-    (hA : Annot lib code (SkaModel.Fits bl.less) bl.fol (Nomm.n7 (Nomm.n1 k) q))
-    (hf : FragX (S := S) q) (hcount : sixCount q ≤ 255) {cape : Cape} {data : Noun}
-    (hbl : bl.less = Sock.mk cape data) (hn : CapeNorm cape) {ord : NeedOrd}
-    {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, [])) {c' : Straight Map}
-    (h : finishLF (S := S) (Nomm.n7 (Nomm.n1 k) q) ord cape bake = some c') (N : Needs) :
-    BellContract lib N bl false c' :=
-  finishLF_bellContractR_U hok hp hA
-    (fun h1 => runOKP_seven1 lib (runX_ok lib hf).1 hcount (by simp [gen0]) rfl upBelow_gen0 h1) hbl hn hbake h N
 
 end Comp
 end SkaModel

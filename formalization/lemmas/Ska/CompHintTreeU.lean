@@ -123,27 +123,6 @@ theorem CallTreeHU.kindU {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (
     rw [KindU, e]
     exact ih.elim (fun ⟨e, T⟩ => Or.inl ⟨e, totalC_minkAsP (minkAsP_n11d lib hs hc f) T⟩) Or.inr
 
-/-- **The old class is in the new one** (with the same index: a member of
-`CallTreeH` that is not pure is hinted, so the cons's index agrees). -/
-theorem CallTreeH.toU {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeH lib env N P x f nm) :
-    CallTreeHU lib env N P x f nm := by
-  induction h with
-  | base hD hh => exact CallTreeHU.base hD hh
-  | @cons P b1 b2 a1 a2 b p q hp hq ihp ihq =>
-    have e : (!q.pure) = decide (hinted env.cod q = some true) := by
-      cases ep : q.pure
-      · simp [hq.hinted_of ep]
-      · simp [hinted_pure env.cod q ep]
-    rw [e]
-    exact CallTreeHU.cons ihp ihq
-  | ind _ _ ihp ihq => exact CallTreeHU.ind ihp ihq
-  | seven _ _ ihp ihq => exact CallTreeHU.seven ihp ihq
-  | four _ ihp => exact CallTreeHU.four ihp
-  | three _ ihp => exact CallTreeHU.three ihp
-  | five _ _ ihp ihq => exact CallTreeHU.five ihp ihq
-  | n11s body _ hs _ ih => exact CallTreeHU.n11s body ih hs
-  | n11d body _ hs hsafe hc hh h6 _ ih => exact CallTreeHU.n11d body ih hs hsafe hc hh h6
-
 end
 
 /-- **Every member of `CallTreeHU` meets `LOKSFH`** (a hinted one
@@ -281,27 +260,6 @@ theorem callTreeHU_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
     rw [runLCH_n11d_safe env snd true hs hsafe] at hr
     exact (ih b0 d0 hu hcl hcb hr).minkAsP (minkAsP_n11d lib hs hc f)
-
-/-- **The contract of `CallTreeHU` at the top**: the whole-subject code with
-hints (`finishLUCH`) of every member meets both halves of the contract for
-its formula, traces included, on every subject of `P`. -/
-theorem finishLUCH_contractCallTreeHU (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {x : Bool}
-    {f : Noun} {nm : Nomm} (h : CallTreeHU lib env N P x f nm) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd nm = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
-  finishLUCH_contractGB lib N (fun hr => (callTreeHU_done (S := S) (Map := Map) (snd := snd) lib env h
-    (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).run) hc
-
-/-- **The bell contract of `CallTreeHU`**, for a member at the subjects of the bell. -/
-theorem finishLUCH_bellContractCallTreeHU {lib : Lib} {env : CallEnv} {N : Needs} {bl : Bell} {x : Bool} {nm : Nomm}
-    (h : CallTreeHU lib env N (SkaModel.Fits bl.less) x bl.fol nm) {cd : Straight Map}
-    (hc : finishLUCH (S := S) env snd nm = some cd) :
-    cd.need = NeedOrd.this ∧ BellContract lib N bl true cd := by
-  have H := finishLUCH_contractCallTreeHU (S := S) lib h hc
-  refine ⟨H.1, fun s hs args hargs => ?_⟩
-  simp only [if_true, Option.some.injEq] at hargs
-  subst hargs
-  exact H.2 s hs
 
 end Comp
 end SkaModel

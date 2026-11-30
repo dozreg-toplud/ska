@@ -1,4 +1,5 @@
-import lemmas.Ska.CompGenConsK
+import lemmas.Ska.CompGenConsG
+import lemmas.Ska.CompGenConsJ
 import lemmas.Ska.CompGenSevenN
 
 /-!
@@ -68,15 +69,6 @@ structure PremG (L : Lazy S) (th : Jmp) (g0 : Gen Map) : Prop where
   clr : Clear g0
   cb : CondBelow g0
 
-/-- **The class `NextGC`**: under every goal of the class, `RunOKGen` with
-`x = false`, `GrowU`, no goal entry re-pointed, and `ResG` of the result. -/
-abbrev NextGC (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
-    PremG (Map := Map) L th g0 →
-    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
-      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz
-
 /-- **The halves of `+split` apart, as the copy reads them** (the cons, the
 interface between `CompGenClassB.lean`, which proves it of the split, and
 `CompGenClassC.lean`, which reads it): the sure halves apart, the entries'
@@ -111,53 +103,7 @@ inductive GenFrag : Noun → Nomm → Prop
 section Closed
 variable (S Map)
 
-/-- `[0 a]` is in the class at every `P`. -/
-def ClosedN0 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {a : Nat}, 2 ≤ a → ∀ P, NextGC (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a)
-
-def ClosedN1 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ (k : Noun) P, NextGC (S := S) (Map := Map) lib N env P (quote k) (Nomm.n1 k)
-
-/-- A unary part in the class at every `P` makes `[3 p]` one. -/
-def ClosedN3 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {f : Noun} {p : Nomm}, GenFrag f p → (∀ P, NextGC (S := S) (Map := Map) lib N env P f p) →
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P (C (A 3) f) (Nomm.n3 p)
-
-def ClosedN4 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {f : Noun} {p : Nomm}, GenFrag f p → (∀ P, NextGC (S := S) (Map := Map) lib N env P f p) →
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P (C (A 4) f) (Nomm.n4 p)
-
-def ClosedN5 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fp fq : Noun} {p q : Nomm}, GenFrag fp p → GenFrag fq q →
-    (∀ P, NextGC (S := S) (Map := Map) lib N env P fp p) → (∀ P, NextGC (S := S) (Map := Map) lib N env P fq q) →
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P (n3 (A 5) fp fq) (Nomm.n5 p q)
-
-def ClosedCons (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fp fq : Noun} {p q : Nomm}, GenFrag fp p → GenFrag fq q →
-    (∀ P, NextGC (S := S) (Map := Map) lib N env P fp p) → (∀ P, NextGC (S := S) (Map := Map) lib N env P fq q) →
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P (C fp fq) (Nomm.cons p q)
-
-def ClosedN7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fb fc : Noun} {p q : Nomm}, GenFrag fb p → GenFrag fc q →
-    (∀ P, NextGC (S := S) (Map := Map) lib N env P fb p) → (∀ P, NextGC (S := S) (Map := Map) lib N env P fc q) →
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q)
-
 end Closed
-
-/-- **The one induction, from the closures.** -/
-theorem nextGC_all_of {lib : Lib} {N : Needs} {env : CallEnv}
-    (h0 : ClosedN0 S Map lib N env) (h1 : ClosedN1 S Map lib N env) (h3 : ClosedN3 S Map lib N env)
-    (h4 : ClosedN4 S Map lib N env) (h5 : ClosedN5 S Map lib N env) (hc : ClosedCons S Map lib N env)
-    (h7 : ClosedN7 S Map lib N env) {f : Noun} {nm : Nomm} (hf : GenFrag f nm) :
-    ∀ P, NextGC (S := S) (Map := Map) lib N env P f nm := by
-  induction hf with
-  | n0 ha => exact h0 ha
-  | n1 k => exact h1 k
-  | n3 hp ih => exact h3 hp ih
-  | n4 hp ih => exact h4 hp ih
-  | n5 hp hq ihp ihq => exact h5 hp hq ihp ihq
-  | cons hp hq ihp ihq => exact hc hp hq ihp ihq
-  | n7 hp hq ihp ihq => exact h7 hp hq ihp ihq
 
 end Comp
 end SkaModel

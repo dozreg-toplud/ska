@@ -90,7 +90,6 @@ end HintKeep
 /-! ## `s01`, `s06` -/
 
 def tagBout : Nat := HintTag.bout
-theorem bout_static : hintStatic tagBout = true := by decide
 
 def exS01 : Nomm := Nomm.n11s tagBout (Nomm.n0 3) (slot 3)
 def exS01F : Noun := n3 (A 11) (A tagBout) (slot 3)
@@ -103,14 +102,6 @@ def exS06F : Noun := n3 (A 11) (A tagBout) exS06QF
 #guard dumped "s06" == some (exS06.toNoun, exS06F)
 #guard (finishLUCH (S := LS) (Map := FM) envH sndH exS01).isSome
 #guard (finishLUCH (S := LS) (Map := FM) envH sndH exS06).isSome
-#guard sndH (Nomm.n0 3) NeedOrd.this && sndH exS06Q NeedOrd.this
-
-/-! ## The table of the 39 at the top -/
-
-/-- The first part with no contract at the top: `outReason`, with a kept
-static hint at the top around a member with `noBondN` covered
-(`finishLUCH_contractN11sKeptHU`, for an `snd` whose `+sound` of `%this`
-holds). -/
 def outReasonTop (nm : Nomm) : Option String :=
   match nm with
   | Nomm.n11s tag q _ =>
@@ -132,26 +123,6 @@ def reasonsTop : List (String × Option String) :=
 
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **The contract at the top of the dumped `s01`**, `[11 %bout [0 3]]`. -/
-theorem contract_s01 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hsnd : snd (Nomm.n0 3) NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exS01 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exS01F [s] c ∧ ContractBwd lib N s exS01F [s] c := by
-  have H := finishLUCH_contractN11sKeptHU (S := S) lib
-    (CallTreeHU.base (lib := lib) (env := env) (N := N) (P := fun _ => True) (CallTreeD.n0 3) rfl)
-    (noBondH_n0 3) hsnd bout_static (slot 3) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
-/-- **The contract at the top of the dumped `s06`**, `[11 %bout [7 [0 3] [4 [0 1]]]]`. -/
-theorem contract_s06 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hsnd : snd exS06Q NeedOrd.this = true) (hc : finishLUCH (S := S) env snd exS06 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exS06F [s] c ∧ ContractBwd lib N s exS06F [s] c := by
-  have hq : CallTreeHU lib env N (fun _ => True) false exS06QF exS06Q :=
-    CallTreeHU.seven (CallTreeHU.base (CallTreeD.n0 3) rfl)
-      (CallTreeHU.four (CallTreeHU.base (CallTreeD.n0 1) rfl))
-  have H := finishLUCH_contractN11sKeptHU (S := S) lib hq
-    (noBondH_n7 (noBondH_n0 3) (noBondH_n4 (noBondH_n0 1))) hsnd bout_static exS06QF hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 end
 

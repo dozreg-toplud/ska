@@ -1,4 +1,4 @@
-import lemmas.Ska.PassLoop
+import lemmas.Ska.RunStep
 
 /-!
 # The measure of the pass loop of `+analyze` on the real compiler (track F)
@@ -119,14 +119,6 @@ theorem capeLe_uni_right : ∀ a b : Cape, CapeLe b (Ca.uni a b)
           exact CapeLe.no (CapeNo.cell (capeLe_no_inv ih1) (capeLe_no_inv ih2)) _
         · exact CapeLe.cell ih1 ih2
 
-/-- The six runs where `less-code` changed with the same nouns: the old mask
-`[[& &] |]` (from `+distribute` over a cell of axes) united with a `want`
-of `[& |]` is `[& |]`. -/
-theorem uni_denorm_example :
-    Ca.uni (Cape.cell Cape.yes Cape.no) (Cape.cell (Cape.cell Cape.yes Cape.yes) Cape.no) =
-      Cape.cell Cape.yes Cape.no := by
-  decide
-
 /-- **`+double-int` with an unknown old product** keeps it or gives
 `Anno.dunno`: the map can only go to `~`. -/
 theorem doubleInt_dunno_old (new : Anno) (r : Noun) :
@@ -165,19 +157,6 @@ theorem mergeProd_dunno_old (moved : Bool) (new : Anno) (r : Noun) :
   split
   · exact msgAnno_dunno_old new r
   · exact doubleInt_dunno_old new r
-
-/-- So an entry whose product is `|+~` keeps it, and its map changes at most
-once, to `~`, after which it stays. -/
-theorem runDatum_dunno_prod (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum)
-    (h : old.prod = Sock.dunno) :
-    (runDatum moved bus out gen' old).1.prod = Sock.dunno ∧
-      ((runDatum moved bus out gen' old).1.map = old.map ∨ (runDatum moved bus out gen' old).1.map = A 0) := by
-  have e := mergeProd_dunno_old moved out.prod old.map
-  rw [← h] at e
-  simp only [runDatum]
-  rcases e with e | e
-  · rw [e]; exact ⟨h, Or.inl rfl⟩
-  · rw [e]; exact ⟨rfl, Or.inr rfl⟩
 
 end SkaModel
 end Formalization

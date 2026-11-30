@@ -107,38 +107,9 @@ theorem minkAs_seven01 (lib : Lib) (c : Noun) : MinkAs lib (n3 (A 7) (slot 1) c)
         exact ⟨m + 1, Nat.le_of_lt hn, hc⟩
   bwd := fun {gul tm s r} hc => (mink_sevenC_bwd ⟨1, minkF_slot1 lib gul 0 tm s⟩).2 s r rfl hc
 
-/-- Every run under `%done`, from a state as the top gives, meets `RunOKGBT`. -/
-def DoneG7 (lib : Lib) (N : Needs) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (P : Noun → Prop) (f : Noun)
-    (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLCH env snd true sup nm CGoalL.done region g0 = some (nex, g1) →
-    RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex
-
 section
 variable {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
   {c : Noun} {q : Nomm}
-
-/-- **`[7 [0 1] q]` in `RegGBT`** from `q`. -/
-theorem regGBT_seven01 (H : ∀ P, RegGBT (S := S) (Map := Map) snd lib N env P c q) :
-    RegGBT (S := S) (Map := Map) snd lib N env P (n3 (A 7) (slot 1) c) (Nomm.n7 (Nomm.n0 1) q) := by
-  intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
-  rw [runLCH_seven01] at hr
-  exact (H P b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr).minkAs (minkAs_seven01 lib c)
-
-/-- **`[7 [0 1] q]` in `SurGBT Ap`** from `q`. -/
-theorem surGBT_seven01 {Ap : Sure S → Prop} (H : ∀ P, SurGBT (S := S) (Map := Map) snd lib N env P Ap c q) :
-    SurGBT (S := S) (Map := Map) snd lib N env P Ap (n3 (A 7) (slot 1) c) (Nomm.n7 (Nomm.n0 1) q) := by
-  intro sup sur th region g0 g1 nex hA b0 d0 hu hcl hcb h1 h2 hta hd hc hx hr
-  rw [runLCH_seven01] at hr
-  exact (H P hA b0 d0 hu hcl hcb h1 h2 hta hd hc hx hr).minkAs (minkAs_seven01 lib c)
-
-/-- **`[7 [0 1] q]` under `%done`** from `q`. -/
-theorem doneG7_seven01 (H : ∀ P, DoneG7 (S := S) (Map := Map) lib N env snd P c q) :
-    DoneG7 (S := S) (Map := Map) lib N env snd P (n3 (A 7) (slot 1) c) (Nomm.n7 (Nomm.n0 1) q) := by
-  intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-  rw [runLCH_seven01] at hr
-  exact (H P b0 d0 hu hcl hcb hr).minkAs (minkAs_seven01 lib c)
 
 end
 

@@ -21,12 +21,6 @@ open Nock
 /-- The trap core of the sweeps: the battery, `counter`, `st` and the rest of the subject. -/
 def csfCore (CNT ST X : Noun) : Noun := C csfTrap (C CNT (C ST X))
 
-/-- **The entry of the trap**: `st` and `counter` pushed, then the `|-` on its core. -/
-theorem csf_enter (X : Noun) :
-    nock X (C (A 8) (C (C (A 1) csfSt0) (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) csfTrap)
-      (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))) = nock (csfCore (A 0) csfSt0 X) csfTrap := by
-  simp only [nock_exec, csfCore]
-
 /-- **One turn of the trap of the sweeps**: the sweep `csfSwRoll` on the core gives `res`,
 whose `any.st` (axis 8 of `[res core]`) picks the recursion `csfRec` (`&`) or the end
 `csfFin` (`|`), both on `[res core]`. -/

@@ -353,70 +353,6 @@ theorem sweep_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f �
         hl2, in_arm, in.arm_at, in.has.arm_at, has_in_arm, hs, hw, in.put.arm_at, put_in_arm, hp, hkids,
         e1, e2, h1, h2]
 
-/-- The loop of `+sweep` nested at most `j` deep, every other formula by
-`nock`. -/
-def evS : Nat → Noun → Noun → Option Noun
-  | 0 => fun s f => if f = ska_cg.sweep.loop then none else nock s f
-  | j + 1 => fun s f => if f = ska_cg.sweep.loop then nockW (evS j) s f else nock s f
-
-theorem FFar.ne_sweep {f : Noun} (h : FFar f) : f ≠ ska_cg.sweep.loop :=
-  fun e => h.2.2.2.2.2.2.2.1 (e ▸ rfl)
-
-theorem evS_far (j : Nat) {s f : Noun} (h : FFar f) : evS j s f = nock s f := by
-  cases j <;> simp only [evS, if_neg h.ne_sweep]
-
-theorem evS_le_nock : ∀ (j : Nat) (s f : Noun), Below? (evS j s f) (nock s f)
-  | 0, s, f => by
-    by_cases h : f = ska_cg.sweep.loop
-    · intro a ha; simp [evS, h] at ha
-    · simp only [evS, if_neg h]; exact Below?.refl _
-  | j + 1, s, f => by
-    by_cases h : f = ska_cg.sweep.loop
-    · simp only [evS, if_pos h]
-      rw [nock_eq_nockW]
-      exact nockW_mono (evS_le_nock j) s f
-    · simp only [evS, if_neg h]; exact Below?.refl _
-
-theorem iterN_le_evS : ∀ (j : Nat) (s f : Noun), Below? (iterN j s f) (evS j s f)
-  | 0, _, _ => fun _ h => by simp [iterN] at h
-  | j + 1, s, f => by
-    by_cases h : f = ska_cg.sweep.loop
-    · simp only [evS, if_pos h, iterN_succ]
-      exact nockW_mono (iterN_le_evS j) s f
-    · simp only [evS, if_neg h]; exact iterN_sound _ s f
-
-/-- Under `evS j` the loop of `+sweep` computes `sweepLoop` at fuel `j`,
-exactly. -/
-theorem sweepE_is (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
-    (was : FinMap Ident Unit) (st : SkaState FinMap R) :
-    ∀ (j : Nat) (seen : FinMap Ident Unit) (stack : List (Ident × List Ident)) (out : List Ident),
-    evS j (sweepSubj regsNoun K id was st seen stack out) ska_cg.sweep.loop
-      = (sweepLoop st was j seen stack out).map (listNoun identNoun)
-  | 0, _, _, _ => by simp [evS, sweepLoop]
-  | j + 1, seen, stack, out => by
-    simp only [evS, if_true]
-    rw [sweep_stepW (evS j) (fun _ _ h => evS_far j h) regsNoun K hK id was st (sweepLoop st was j)
-      (sweepE_is regsNoun K hK id was st j) seen stack out, sweepLoop_succ]
-
-/-- The loop of `+sweep` returns exactly what `sweepLoop` returns at some
-fuel. -/
-theorem sweep_loop_iff (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
-    (was : FinMap Ident Unit) (st : SkaState FinMap R) (seen : FinMap Ident Unit)
-    (stack : List (Ident × List Ident)) (out : List Ident) (x : Noun) :
-    nock (sweepSubj regsNoun K id was st seen stack out) ska_cg.sweep.loop = some x ↔
-      ∃ n r, sweepLoop st was n seen stack out = some r ∧ x = listNoun identNoun r := by
-  constructor
-  · intro h
-    obtain ⟨j, hj⟩ := iterN_complete h
-    have he := iterN_le_evS j _ _ x hj
-    rw [sweepE_is regsNoun K hK id was st j] at he
-    obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 he
-    exact ⟨j, r, hr, rfl⟩
-  · rintro ⟨n, r, hr, rfl⟩
-    have he := sweepE_is regsNoun K hK id was st n seen stack out
-    rw [hr] at he
-    exact evS_le_nock n _ _ _ he
-
 /-- The set `[id ~ ~]`. -/
 theorem setNoun_single (id : Ident) :
     Treap.setNoun (Treap.ins (Treap.empty : FinMap Ident Unit) id) = C (identNoun id) (C (A 0) (A 0)) := by
@@ -427,24 +363,6 @@ theorem setNoun_single (id : Ident) :
   rw [h2] at h
   exact (Option.some.inj h).symm.trans rfl
 
-/-- `+sweep` (arm `93` of `K`): the gate returns exactly what `Ana.sweep`
-returns at some fuel, on every state, in every context `K` with `ana` at
-axis `31`. -/
-theorem sweep_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
-    (was : FinMap Ident Unit) (st : SkaState FinMap R) (x : Noun) :
-    nock (sweepS0 regsNoun K id was st) ska_cg.sweep.battery = some x ↔
-      ∃ n r, Ana.sweep n id was st = some r ∧ x = listNoun identNoun r := by
-  have hkids := kids_gate regsNoun K hK ska_cg.sweep.battery (identNoun id) (Treap.setNoun was) st
-  have hrun : nock (sweepS0 regsNoun K id was st) ska_cg.sweep.battery
-      = nock (sweepSubj regsNoun K id was st (Treap.ins Treap.empty id) [(id, kids st id)] [])
-          ska_cg.sweep.loop := by
-    simp only [sweepSubj, stackNoun, listNoun, setNoun_single]
-    unfold sweepS0
-    nock_open ska_cg.sweep.battery
-    simp only [nock_exec, hkids]
-  rw [hrun]
-  exact sweep_loop_iff regsNoun K hK id was st _ _ _ x
-
 /-! ## The loop `live` of `+cull` -/
 
 /-- A loop formula `lf` nested at most `j` deep, every other formula by
@@ -452,10 +370,6 @@ theorem sweep_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some an
 def evOne (lf : Noun) : Nat → Noun → Noun → Option Noun
   | 0 => fun s f => if f = lf then none else nock s f
   | j + 1 => fun s f => if f = lf then nockW (evOne lf j) s f else nock s f
-
-theorem evOne_far (lf : Noun) (hlf : ∀ f, FFar f → f ≠ lf) (j : Nat) {s f : Noun} (h : FFar f) :
-    evOne lf j s f = nock s f := by
-  cases j <;> simp only [evOne, if_neg (hlf f h)]
 
 theorem evOne_le_nock (lf : Noun) : ∀ (j : Nat) (s f : Noun), Below? (evOne lf j s f) (nock s f)
   | 0, s, f => by
@@ -553,42 +467,6 @@ theorem live_stepW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar f �
         in.arm_at, in.has.arm_at, has_in_arm, hs, hm, in.put.arm_at, put_in_arm, hp, e1, e2, h1, h2,
         slot_st_g, git_g.arm_at, git_g_arm, hgg, FDatum.toNoun, in.tap.arm_at, htap, turn.arm_at,
         turn_arm, hturn, weld.arm_at, weld_arm, hweld]
-
-theorem FFar.ne_live {f : Noun} (h : FFar f) : f ≠ ska_cg.cull.loop :=
-  fun e => h.2.2.2.2.2.2.2.2.1 (e ▸ rfl)
-
-/-- Under `evOne` of the loop `live`, `j` deep, the loop computes `liveLoop`
-at fuel `j`, exactly. -/
-theorem liveE_is (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
-    (st : SkaState FinMap R) (members : FinMap Ident Unit) :
-    ∀ (j : Nat) (q : List Ident) (live : FinMap Ident Unit),
-    evOne ska_cg.cull.loop j (liveSubj regsNoun K id st members q live) ska_cg.cull.loop
-      = (liveLoop st members j q live).map Treap.setNoun
-  | 0, _, _ => by simp [evOne, liveLoop]
-  | j + 1, q, live => by
-    simp only [evOne, if_true]
-    rw [live_stepW (evOne ska_cg.cull.loop j)
-      (fun _ _ h => evOne_far _ (fun _ h' => h'.ne_live) j h) regsNoun K hK id st members
-      (liveLoop st members j) (liveE_is regsNoun K hK id st members j) q live, liveLoop_succ]
-
-/-- The loop `live` of `+cull` returns exactly what `liveLoop` returns at
-some fuel. -/
-theorem live_loop_iff (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some ana) (id : Ident)
-    (st : SkaState FinMap R) (members : FinMap Ident Unit) (q : List Ident) (live : FinMap Ident Unit)
-    (x : Noun) :
-    nock (liveSubj regsNoun K id st members q live) ska_cg.cull.loop = some x ↔
-      ∃ n r, liveLoop st members n q live = some r ∧ x = Treap.setNoun r := by
-  constructor
-  · intro h
-    obtain ⟨j, hj⟩ := iterN_complete h
-    have he := iterN_le_evOne ska_cg.cull.loop j _ _ x hj
-    rw [liveE_is regsNoun K hK id st members j] at he
-    obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 he
-    exact ⟨j, r, hr, rfl⟩
-  · rintro ⟨n, r, hr, rfl⟩
-    have he := liveE_is regsNoun K hK id st members n q live
-    rw [hr] at he
-    exact evOne_le_nock _ n _ _ _ he
 
 end Compiler
 end Formalization

@@ -1,4 +1,4 @@
-import lemmas.Ska.PassMeasureB
+import lemmas.Ska.PassMeasureF
 
 /-!
 # The pieces of the halting argument that hold whatever the measure (track F, Gaps 16)
@@ -206,58 +206,6 @@ theorem passOn_old (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : Me
     refine Or.inr (Nat.lt_of_le_of_ne hle fun e => h6 ⟨hr, e.symm⟩)
 
 /-! ## 2. Along a chain of passes -/
-
-/-- **The root is on the stack at every pass of a chain.** -/
-theorem chain_root_mem (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hRW : ∀ k, RunStkW (run env memoF k)) (id : Ident) (index p : Nat)
-    (f : Nat → SkaState M R) (h0i : SInv (f 0)) (h0t : TInv (f 0)) (h0w : WInv (f 0))
-    (hon : ∀ k, ∃ n, PassOn env memoF n id index (p + k) (f k) (f (k + 1))) :
-    (∀ k, SInv (f k) ∧ TInv (f k) ∧ WInv (f k)) ∧ ∀ k, id ∈ (f (k + 1)).stk := by
-  have inv : ∀ k, SInv (f k) ∧ TInv (f k) ∧ WInv (f k) := by
-    intro k
-    induction k with
-    | zero => exact ⟨h0i, h0t, h0w⟩
-    | succ k ih =>
-      obtain ⟨a, b, c, _, _⟩ := passOn_inv env memoF hmF hmT hRW ih.1 ih.2.1 ih.2.2 (hon k).choose_spec
-      exact ⟨a, b, c⟩
-  exact ⟨inv, fun k => (passOn_old env memoF hmF hmT hRW (inv k).1 (inv k).2.1 (inv k).2.2
-    (hon k).choose_spec).2.1⟩
-
-/-- **An identity on the stack from some pass on has an eventually constant
-value** along any infinite chain of passes: its entry changes finitely often,
-whatever is pushed meanwhile. -/
-theorem chain_present_const (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hRW : ∀ k, RunStkW (run env memoF k)) (id : Ident) (index p : Nat)
-    (f : Nat → SkaState M R) (h0i : SInv (f 0)) (h0t : TInv (f 0)) (h0w : WInv (f 0))
-    (hon : ∀ k, ∃ n, PassOn env memoF n id index (p + k) (f k) (f (k + 1)))
-    (i : Ident) (K : Nat) (hK : ∀ k, K ≤ k → i ∈ (f k).stk) :
-    ∃ K', K ≤ K' ∧ ∀ k, K' ≤ k → valE (f (k + 1)) i = valE (f k) i := by
-  obtain ⟨inv, _⟩ := chain_root_mem env memoF hmF hmT hRW id index p f h0i h0t h0w hon
-  have step : ∀ k, K ≤ k → SkaModel.OLe (valE (f (k + 1)) i) (valE (f k) i) := fun k hk =>
-    (passOn_old env memoF hmF hmT hRW (inv k).1 (inv k).2.1 (inv k).2.2 (hon k).choose_spec).1 i (hK k hk)
-  obtain ⟨K0, hK0⟩ := ev_const (r := SkaModel.OLt) oLt_wf oLt_trans (fun k => valE (f (K + k)) i)
-    (fun k => by
-      have := step (K + k) (Nat.le_add_right _ _)
-      rcases this with e | e
-      · exact Or.inl e
-      · exact Or.inr e)
-  refine ⟨K + K0, Nat.le_add_right _ _, fun k hk => ?_⟩
-  obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hk
-  have := hK0 (K0 + d) (Nat.le_add_right _ _)
-  rw [show K + (K0 + d + 1) = K + K0 + d + 1 by omega, show K + (K0 + d) = K + K0 + d by omega] at this
-  exact this
-
-/-- **The root's entry is eventually constant** along any infinite chain of
-passes. -/
-theorem chain_root_const (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hRW : ∀ k, RunStkW (run env memoF k)) (id : Ident) (index p : Nat)
-    (f : Nat → SkaState M R) (h0i : SInv (f 0)) (h0t : TInv (f 0)) (h0w : WInv (f 0))
-    (hon : ∀ k, ∃ n, PassOn env memoF n id index (p + k) (f k) (f (k + 1))) :
-    ∃ K, ∀ k, K ≤ k → valE (f (k + 1)) id = valE (f k) id := by
-  obtain ⟨_, hroot⟩ := chain_root_mem env memoF hmF hmT hRW id index p f h0i h0t h0w hon
-  obtain ⟨K', _, h⟩ := chain_present_const env memoF hmF hmT hRW id index p f h0i h0t h0w hon id 1
-    (fun k hk => by obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk; rw [Nat.add_comm]; exact hroot j)
-  exact ⟨K', h⟩
 
 /-! ## 3. The fuel of `+sweep` and `+cull` -/
 

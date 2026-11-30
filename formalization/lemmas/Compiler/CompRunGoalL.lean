@@ -178,17 +178,6 @@ def PlainOk : Nomm → Bool
 
 variable {ctx : Noun}
 
-/-- **The aim: the run link on lazy goals.** -/
-def RunLinkL (ctx : Noun) : Prop :=
-  ∀ (env : CallEnv) (n : Nomm), PlainOk n = true → ∀ (goal : CGoalL CSet) (region : List Nat)
-    (g : Gen (TreapMap mugF)), GInv g goal → CompRunAtC env ctx n goal region g
-
-/-- **The aim: what the runs return.** -/
-def RunResL : Prop :=
-  ∀ (env : CallEnv) (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (goal : CGoalL CSet)
-    (region : List Nat) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet), GInv g goal →
-    runLC env msup n goal region g = some (nex, g') → GRes g goal g' nex
-
 /-! ## The registers of a lazy need against `LAll` -/
 
 theorem mem_flat : ∀ (n : Need) (x : Nat), x ∈ flattenNeed n ↔ NMem n x

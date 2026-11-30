@@ -98,14 +98,6 @@ def DefOnceB (bl : Map Blob) : Prop :=
 /-- **Single assignment as the compiler has it**: `DefOnceB` and `DefFirst`. -/
 def AliasSSAB (bl : Map Blob) : Prop := DefOnceB bl ∧ DefFirst bl
 
-/-- **The field `alias` under `AliasSSAB`**, for the model (open). -/
-def AliasFieldSSAB (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List Nat → Nat) : Prop :=
-  ∀ n (bl : Map Blob) topo rev f bl', DInvT bl → AliasSSAB bl → NoLti bl → TopoInv bl topo rev →
-    RevSound bl topo rev → aliasM pick n bl rev topo = some (f, bl') →
-    KeepsB bl bl' ∧ DInvT bl' ∧ AliasSSAB bl' ∧ NoLti bl' ∧
-      TopoInv bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
-        (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome))
-
 /-- The block invariant the driver carries: `DInvT`, single assignment, and
 no `%lti` end (`OptAliasLti.lean`). -/
 def DInvS (bl : Map Blob) : Prop := DInvT bl ∧ AliasSSAB bl ∧ NoLti bl
@@ -135,15 +127,6 @@ structure DriverRestSSA (fuel sfuel : Nat) (P : Passes Map) : Prop where
         (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome))
   trim : P.trim = trimTraceHints
   switch : P.switch = switchChains sfuel
-
-/-- The field for the model gives `DriverRestSSA` with the model as the pass. -/
-theorem driverRestSSA_of_aliasM {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
-    (h : AliasFieldSSAB Map pick) (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints)
-    (hs : P.switch = switchChains sfuel) : DriverRestSSA fuel sfuel P :=
-  ⟨fun n bl topo rev f bl' hb hi hr hp => by
-    rw [ha] at hp
-    obtain ⟨k, d, s, l, t⟩ := h n bl topo rev f bl' hb.1 hb.2.1 hb.2.2 hi hr hp
-    exact ⟨k, ⟨d, s, l⟩, t⟩, ht, hs⟩
 
 /-- The invariant of `topo` and `rev` the driver carries: `TopoInv` and
 `RevSound`. -/

@@ -977,21 +977,6 @@ theorem allP (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) : ∀ n, ∀ k,
 theorem gCore_empty : gCore (Treap.empty : Callgraph M) = fun _ => none := by
   funext i; simp [gCore, Treap.get_empty]
 
-/-- **The graph of `+ska-callgraph` is made by the abstract writes**: from
-the empty graph, by `GStepR` only, so it is well formed; for a root with a
-well-formed subject sock and a persistent memo with well-formed products. -/
-theorem skaCallgraph_steps (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) {n : Nat} {root : Ident}
-    {reg reg' : R} {g : Callgraph M} (hw : WellFormed root.1)
-    (h : skaCallgraph env n root memoF reg = some (g, reg')) :
-    GStepsR (fun _ => none) (gCore g) ∧ GraphWF (gCore g) := by
-  unfold skaCallgraph at h
-  simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
-  obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
-  obtain ⟨i, s, _⟩ := (allP env memoF hmF n n (Nat.le_refl n)).2.1 root (SkaState.init reg) low st
-    (SInv.init reg) hw (by simp [SkaState.init, Treap.get_empty]) ha
-  rw [show gCore (SkaState.init reg : SkaState M R).g = fun _ => none from gCore_empty] at s
-  exact ⟨s, i.g_wf⟩
-
 /-- **Every run of `+run` in the analysis is a run with answers in `PWF`**
 (well-formed products at well-formed subject socks), and its write is a
 `GStepR.run`; this is `run_folTopR` and `runEnd_gStepR` with their

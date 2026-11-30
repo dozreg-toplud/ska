@@ -83,17 +83,6 @@ variable {M : Type → Type → Type} [Treap M]
 /-- Two socks share a noun. -/
 def Meets (a b : Sock) : Prop := ∃ y, Fits a y ∧ Fits b y
 
-theorem Meets.symm {a b : Sock} (h : Meets a b) : Meets b a :=
-  let ⟨y, h1, h2⟩ := h; ⟨y, h2, h1⟩
-
-/-- `Meets` is closed upward on each side. -/
-theorem Meets.mono {a a' b b' : Sock} (h : Meets a b) (ha : Sub a a') (hb : Sub b b') : Meets a' b' :=
-  let ⟨y, h1, h2⟩ := h; ⟨y, ha y h1, hb y h2⟩
-
-/-- A sock with a noun meets every sock above it. -/
-theorem meets_of_sub {a b : Sock} (hy : ∃ y, Fits a y) (h : Sub a b) : Meets b a :=
-  let ⟨y, hy⟩ := hy; ⟨y, h y hy, hy⟩
-
 /-- **Under the code requirement, every site provides its callee's code
 requirement** (`huge:so less.c k`), for callees that are not the root. -/
 def LessProvides (E : BEnv M) : Prop :=
@@ -118,40 +107,6 @@ def SitesInhab (E : BEnv M) : Prop :=
 
 /-! ## Toward `KnowMono`: the sock operations of `+know` are monotone -/
 
-omit [Treap M] in
-/-- **`+knit:so` is monotone** in both socks. -/
-theorem knit_mono {a a' b b' : Sock} (ha : Sub a a') (hb : Sub b b') : Sub (So.knit a b) (So.knit a' b') := by
-  intro x hx
-  rcases knit_fits_inv hx with ⟨ba, bb⟩ | ⟨x1, x2, rfl, h1, h2⟩
-  · have ba' : a'.Blank := blank_of_all fun z => ha z (ba.fits z)
-    have bb' : b'.Blank := blank_of_all fun z => hb z (bb.fits z)
-    exact (knit_blank ba' bb').fits x
-  · exact knit_fits (ha x1 h1) (hb x2 h2)
-
-omit [Treap M] in
-/-- `SitesMeet` at the code requirement itself, from `LessProvides` and
-`SitesInhab`. -/
-theorem sitesMeet_at_less {E : BEnv M} (hl : LessProvides E) (hi : SitesInhab E) {cur : Bell} {d : Datum}
-    {out : Nomm} {sites : List Site} (hd : E.dat cur = some d)
-    (hk : know E.fold d.nomm cur.less E.dat idc = some (out, sites)) :
-    ∀ c k, (c, k) ∈ sites → c ≠ E.root → Meets c.less k := by
-  intro c k hck hc
-  exact meets_of_sub (hi cur cur.less d out sites (Or.inl rfl) hd hk c k hck) (hl cur d out sites hd hk c k hck hc)
-
-omit [Treap M] in
-/-- **`SitesMeet` from the three invariants.**  A site under the bake has
-a noun, which fits the matching site under `less.cur` (`KnowMono`), which
-fits `less.c` (`LessProvides`). -/
-theorem sitesMeet_of_parts {E : BEnv M} (hl : LessProvides E) (hm : KnowMono E) (hi : SitesInhab E) :
-    SitesMeet E := by
-  intro cur s d out sites hb hd hk c k hck hc
-  obtain ⟨y, hy⟩ := hi cur s d out sites hb hd hk c k hck
-  rcases hb with rfl | ⟨hsub, hinh⟩
-  · exact ⟨y, hl cur d out sites hd hk c k hck hc y hy, hy⟩
-  · obtain ⟨out', sites', hk', hmatch⟩ := hm cur d s out sites hsub hinh hd hk
-    obtain ⟨k', hk'm, hkk⟩ := hmatch c k hck
-    exact ⟨y, hl cur d out' sites' hd hk' c k' hk'm hc y (hkk y hy), hy⟩
-
 end Bake
 
 namespace PokeM
@@ -159,24 +114,6 @@ namespace PokeM
 open Bake
 
 variable {M : Type → Type → Type} [Treap M] {J H R : Type}
-
-/-- **The three invariants of every poke** from a state that satisfies
-`InvB`. -/
-def PokeParts (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
-    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
-  ∀ s f (L : LongB M) j hot pr dats memo' rd reg', InvB lib L →
-    skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (pr, dats, memo', rd, reg') →
-    let E := anaEnv jet fold frozen s f L j hot dats memo' rd reg'
-    LessProvides E ∧ KnowMono E ∧ SitesInhab E
-
-/-- **`PokeSites` from the three invariants**, so `gap_of_meet` holds with
-`PokeParts` in place of `PokeSites`. -/
-theorem pokeSites_of_parts {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : PokeParts lib env jet fold frozen fuel regOf) : PokeSites lib env jet fold frozen fuel regOf :=
-  fun s f L j hot pr dats memo' rd reg' hI hs =>
-    let ⟨hl, hm, hi⟩ := h s f L j hot pr dats memo' rd reg' hI hs
-    sitesMeet_of_parts hl hm hi
 
 end PokeM
 

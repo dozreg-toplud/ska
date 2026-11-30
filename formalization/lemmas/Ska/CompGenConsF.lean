@@ -83,36 +83,6 @@ structure ConsAt (L : Lazy S) (th : Jmp) (a b : Nat) (g0 g1 : Gen Map) (nex : Ne
   condS : gS.cond = g0.cond
   cond : g1.cond = g0.cond
 
-theorem consAt_of_run (env : CallEnv) (sup : Option Nomm) {a b : Nat} (ha : 2 ≤ a) (hb : 2 ≤ b)
-    {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
-    (G : GoalG (Map := Map) L th g0) (lu : Raw.LabUniq L) (d0 : g0.drop = false) (hu : UpBelow g0)
-    (h : runLC env sup (Nomm.cons (Nomm.n0 a) (Nomm.n0 b)) (CGoalL.next L th) region g0 = some (nex, g1)) :
-    ∃ (hed tel hed' tel' : Lazy S) (gS : Gen Map), ConsAt L th a b g0 g1 nex hed tel hed' tel' gS := by
-  have CS := consSt_of_run env sup ha hb G lu d0 hu h
-  obtain ⟨hed, tel, hed', tel', o, gS, hs, hf1, hf2, hcp⟩ := runLC_cons00_apart env sup ha hb h
-  obtain ⟨rfl, eo, WS⟩ := splitL_okD hs d0 (fun e he => by
-    obtain ⟨_, hlt, B, th', hb'⟩ := G.lab e he
-    exact ⟨hlt, B, _, hb'⟩)
-  obtain ⟨eth, hc⟩ := copyL_apart hcp
-  obtain ⟨luh, lut, qh, qt⟩ := Raw.lab_splitL (Q := fun o => o ∈ (entries L).map Prod.fst) hs lu
-    (fun e he => List.mem_map_of_mem he)
-  obtain ⟨luh', qh'⟩ := Raw.lab_fromL hf2 luh qh
-  obtain ⟨lut', qt'⟩ := Raw.lab_fromL hf1 lut qt
-  obtain ⟨-, qn⟩ := Raw.lab_copyL (Q := fun o => o ∈ (entries L).map Prod.fst) hcp luh' lut' qh' qt'
-  have dE : (g0.emitted ⟨[], [], Termin.hop th⟩).drop = false := d0
-  have WS0 := WS
-  obtain ⟨PS, PPS, -, -⟩ := WS0
-  have dS : gS.drop = false := PPS.drop.trans dE
-  have WC := copyLazyL_okL gS.bo hed' tel' _ g1 nex.laz hc dS luh' lut'
-  have WC0 := WC
-  obtain ⟨PC, PPC, -, -⟩ := WC0
-  have eC := emitted_get gS ⟨[], [], Termin.hop (jmp0 g0.bo)⟩ dS
-  refine ⟨hed, tel, hed', tel', gS, hf1, hf2, eo, WS, luh', lut', eth, PPS.bo, eC, dS, WC, hc, qh, qt, qh', qt',
-    qn, CS.grow, CS.norep, CS.bo, ?_, ?_, CS.drop, ?_, CS.cond⟩
-  · have := PPS.re; simp only [emitted_re] at *; omega
-  · have := PPC.re; simp only [emitted_re] at *; omega
-  · rw [PPS.cond]; rfl
-
 end Comp
 end SkaModel
 end Formalization

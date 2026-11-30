@@ -73,12 +73,4 @@ theorem compReal_sweep (r : RealCfg) (x : ShapeX) (b : Noun) (mode : Mode) (hm :
   | must => simp [compReal, sweepM, h]
   | may => simp [compReal, sweepM, h]
 
-/-- `lazeReal` from the pieces: the run, `collapsed`, `sure-of`. -/
-theorem lazeReal_eq (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) (l : Laze CSet) (st : RSt CSet)
-    (hrun : runShape (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 = some (l, st))
-    (col : NeedOrd) (hcol : collapseOf mode m.fuel l m.cape = some col)
-    (sur : NeedOrd) (hsur : sureOfS l.sure.ned l.sure.lok m.cape = some sur) :
-    lazeReal x mode env m = some (col, sur) := by
-  simp [lazeReal, lazeRealG, hrun, hcol, hsur]
-
 end Formalization.SkaModel.SccLoop

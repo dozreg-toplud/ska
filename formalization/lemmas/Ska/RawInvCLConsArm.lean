@@ -52,13 +52,6 @@ def LiveRunL (rp : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ (K : Nat → Nat → Prop) (goal : CGoalL S) (region : List Nat) (g0 g1 : Comp.Gen Map) (nex : NextL S),
     IL K goal g0 → LG goal g0 → rp goal region g0 = some (nex, g1) → JL K nex g1 ∧ LiveC K goal g0 g1 nex
 
-/-- `LRL` (`RawInvCLTen.lean`) is `LiveRunL` of one run of `runLC`. -/
-theorem lrl_iff {env : CallEnv} {sup : Option Nomm} {nm : Nomm} :
-    LRL S Map env sup nm ↔ LiveRunL (Map := Map) (runLC (S := S) env sup nm) := Iff.rfl
-
-theorem LR.toL {env : CallEnv} {sup : Option Nomm} {nm : Nomm} (h : LR S Map env sup nm) : LRL S Map env sup nm :=
-  lrl_of_lr h
-
 /-- **The spec of `+split`** (checked at every split of `PlainN`). -/
 def SplitSpecL (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
   ∀ (K : Nat → Nat → Prop) (laz : Lazy S) (th : Jmp) (g0 g1 : Comp.Gen Map) (hed tel : Lazy S) (o : Nat),

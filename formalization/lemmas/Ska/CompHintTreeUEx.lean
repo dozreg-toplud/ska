@@ -25,7 +25,6 @@ open Nock Lazy
 
 /-- `%spot`, a tag `hint-dynamic` but not `hint-static`. -/
 def tagSpot : Nat := 1953460339
-theorem spot_static : hintStatic tagSpot = false := by decide
 
 def exS02 : Nomm := Nomm.n11s tagSpot (Nomm.n0 3) (slot 3)
 def exS02F : Noun := n3 (A 11) (A tagSpot) (slot 3)
@@ -48,40 +47,9 @@ def dumped (n : String) : Option (Noun × Noun) :=
 section
 variable {lib : Lib} {env : CallEnv} {N : Needs}
 
-theorem callTreeHU_s02 (P : Noun → Prop) : CallTreeHU lib env N P true exS02F exS02 :=
-  CallTreeHU.n11s (slot 3) (CallTreeHU.base (CallTreeD.n0 3) rfl) spot_static
-
-theorem callTreeHU_s03 (P : Noun → Prop) : CallTreeHU lib env N P false exS03F exS03 :=
-  CallTreeHU.n11s _ (CallTreeHU.base (CallTreeD.four (CallTreeD.n0 3)) rfl) foo_static
-
-theorem callTreeHU_d06 (P : Noun → Prop) : CallTreeHU lib env N P false exD06F exD06 :=
-  CallTreeHU.n11d _ (CallTreeHU.base (CallTreeD.four (CallTreeD.n0 3)) rfl) foo_dynamic rfl
-    (ClueSafe.quote lib P (A 7)) rfl rfl
-
 end
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **The contract at the top of the dumped `s02`**, `[11 %spot [0 3]]`. -/
-theorem contract_s02 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd exS02 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exS02F [s] c ∧ ContractBwd lib N s exS02F [s] c := by
-  have H := finishLUCH_contractCallTreeHU (S := S) lib (callTreeHU_s02 (env := env) (N := N) (fun _ => True)) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
-/-- **The contract at the top of the dumped `s03`**, `[11 %foo [4 [0 3]]]`. -/
-theorem contract_s03 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd exS03 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exS03F [s] c ∧ ContractBwd lib N s exS03F [s] c := by
-  have H := finishLUCH_contractCallTreeHU (S := S) lib (callTreeHU_s03 (env := env) (N := N) (fun _ => True)) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
-
-/-- **The contract at the top of the dumped `d06`**, `[11 [%foo [1 7]] [4 [0 3]]]`. -/
-theorem contract_d06 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (N : Needs) {c : Straight Map}
-    (hc : finishLUCH (S := S) env snd exD06 = some c) :
-    c.need = NeedOrd.this ∧ ∀ s, ContractFwd lib N s exD06F [s] c ∧ ContractBwd lib N s exD06F [s] c := by
-  have H := finishLUCH_contractCallTreeHU (S := S) lib (callTreeHU_d06 (env := env) (N := N) (fun _ => True)) hc
-  exact ⟨H.1, fun s => H.2 s trivial⟩
 
 /-! ## The table -/
 

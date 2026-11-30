@@ -413,27 +413,6 @@ asks of a call. -/
 def CalleeNeeds (env : CallEnv) (N : Needs) : Prop :=
   ∀ b nd, env.need b = some nd → N b false = some nd
 
-/-- **The registers of a callee's need hold its arguments** (to prove):
-the need that `+need-ord-alloc-regs` makes of `nd`, held by the noun `s`,
-reads in the order of `+flatten-need` the split of `s` by `nd`. -/
-def AllocSplit (Map : Type → Type) [HoonMap Map] : Prop :=
-  ∀ (nd : NeedOrd) (g g' : Gen Map) (sub : Need), needOrdAllocRegs nd g = some (sub, g') →
-    ∀ (regs : Map (Option Noun)) (s : Noun), HoldsN sub regs s →
-      (flattenNeed sub).mapM (fun r => SkaModel.read r regs) = SkaModel.split nd s
-
-/-- **What the call block does** (to prove from `execBlob` and `execPole`):
-the oracle answers the call of `b` on the arguments' values with the
-caller's trace; a product goes to `pro` and the code hops to `out`; any
-other tone, a crash or a block, is the function's, at the state reached. -/
-def CallBlockSem (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) : Prop :=
-  ∀ (o out pro : Nat) (b : Bell) (subV : List Nat), HoonMap.get c.blocks o =
-      some ⟨[], [Pole.cal b subV pro], Termin.hop (jmp0 out)⟩ →
-    ∀ (st : σ) (regs : Map (Option Noun)) (t : Trace) (vs : List Noun), subV.mapM (fun r => SkaModel.read r regs) = some vs →
-      goJ lib O c gul st regs t (jmp0 o) = (O.call st b false vs t gul).bind fun (ton, st') =>
-        match ton with
-        | Tone.zero p => goJ lib O c gul st' (store pro p regs) t (jmp0 out)
-        | ton => some (ton, st')
-
 /-- The code from `je` returns a tone that stands for `r`, at a state where
 `Inv` holds and whose needs include those of `st`. -/
 def ReturnsC (lib : Lib) (O : Oracle σ) (c : Straight Map) (gul : Noun) (Inv : σ → Prop)

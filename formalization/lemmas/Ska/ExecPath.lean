@@ -333,55 +333,11 @@ theorem step_hop {x : Cfg σ Map} {j : Jmp} {b' : Blob} (hp : x.params = []) (hq
     Step lib O c gul x [(x.lab, j.there)] ⟨j.there, b', j.args, x.regs, x.t, x.st⟩ :=
   Step.jump hp hq hb (by simp [taken, hf]) hb'
 
-/-- A `%brn` on a register that reads `0` goes to its yes side. -/
-theorem step_brn0 {x : Cfg σ Map} {r : Nat} {z o : Jmp} {b' : Blob} (hp : x.params = []) (hq : x.b.par = [])
-    (hb : x.b.body = []) (hf : x.b.fin = Termin.brn r z o) (hr : read r x.regs = some (A 0))
-    (hb' : HoonMap.get c.blocks z.there = some b') :
-    Step lib O c gul x [(x.lab, z.there)] ⟨z.there, b', z.args, x.regs, x.t, x.st⟩ :=
-  Step.jump hp hq hb (by simp [taken, hf, hr]) hb'
-
-/-- A `%brn` on a register that reads `1` goes to its no side. -/
-theorem step_brn1 {x : Cfg σ Map} {r : Nat} {z o : Jmp} {b' : Blob} (hp : x.params = []) (hq : x.b.par = [])
-    (hb : x.b.body = []) (hf : x.b.fin = Termin.brn r z o) (hr : read r x.regs = some (A 1))
-    (hb' : HoonMap.get c.blocks o.there = some b') :
-    Step lib O c gul x [(x.lab, o.there)] ⟨o.there, b', o.args, x.regs, x.t, x.st⟩ :=
-  Step.jump hp hq hb (by simp [taken, hf, hr]) hb'
-
-/-- A `%brz` goes to its `z` side on `0` and to its `o` side on anything else. -/
-theorem step_brz {x : Cfg σ Map} {r : Nat} {z o : Jmp} {v : Noun} {b' : Blob} (hp : x.params = [])
-    (hq : x.b.par = []) (hb : x.b.body = []) (hf : x.b.fin = Termin.brz r z o) (hr : read r x.regs = some v)
-    (hb' : HoonMap.get c.blocks (if v = A 0 then z else o).there = some b') :
-    Step lib O c gul x [(x.lab, (if v = A 0 then z else o).there)]
-      ⟨(if v = A 0 then z else o).there, b', (if v = A 0 then z else o).args, x.regs, x.t, x.st⟩ :=
-  Step.jump hp hq hb (by simp [taken, hf, hr]) hb'
-
-/-- A jump step is the only kind that changes the label, and it records it. -/
-theorem step_edge {x y : Cfg σ Map} {e : List (Nat × Nat)} (h : Step lib O c gul x e y) :
-    (e = [] ∧ y.lab = x.lab) ∨ e = [(x.lab, y.lab)] := by
-  cases h <;> simp
-
 theorem steps_trans {x y z : Cfg σ Map} {es es' : List (Nat × Nat)} (h : Steps lib O c gul x es y)
     (h' : Steps lib O c gul y es' z) : Steps lib O c gul x (es ++ es') z := by
   induction h with
   | refl => exact h'
   | step s _ ih => rw [List.append_assoc]; exact Steps.step s (ih h')
-
-/-- **Paths are deterministic**: of two paths from one configuration, one
-extends the other. -/
-theorem steps_det {x y y' : Cfg σ Map} {es es' : List (Nat × Nat)} (h : Steps lib O c gul x es y)
-    (h' : Steps lib O c gul x es' y') :
-    (∃ es2, Steps lib O c gul y es2 y' ∧ es' = es ++ es2) ∨
-      (∃ es2, Steps lib O c gul y' es2 y ∧ es = es' ++ es2) := by
-  induction h generalizing es' with
-  | refl => exact Or.inl ⟨es', h', rfl⟩
-  | @step x z y e es s _ ih =>
-    cases h' with
-    | refl => exact Or.inr ⟨_, Steps.step s (by assumption), rfl⟩
-    | step s' t' =>
-      obtain ⟨rfl, rfl⟩ := step_det s s'
-      rcases ih t' with ⟨es2, h2, rfl⟩ | ⟨es2, h2, rfl⟩
-      · exact Or.inl ⟨es2, h2, by rw [List.append_assoc]⟩
-      · exact Or.inr ⟨es2, h2, by rw [List.append_assoc]⟩
 
 /-! ## Runs from the entry -/
 
@@ -501,36 +457,7 @@ theorem run_poison {x : Cfg σ Map} {k : Nat} (hk : ReadsAt gul x k) (hr : read 
       | (rcases hk with rfl | rfl <;> simp [hr] <;> cases read _ regs <;> simp; done)
       | (simp [mapM_read_none hr _ hk]; done)
 
-/-- **On a path of a run that succeeds, every real read reads a value.** -/
-theorem steps_reads {x z : Cfg σ Map} {es : List (Nat × Nat)} {r : Tone × σ} (hs : Steps lib O c gul x es z)
-    (hx : run lib O c gul x = some r) {k : Nat} (hk : ReadsAt gul z k) : ∃ v, read k z.regs = some v := by
-  cases e : read k z.regs with
-  | some v => exact ⟨v, rfl⟩
-  | none => rw [steps_run hs, run_poison hk e] at hx; cases hx
-
 /-! ## The guard half of the threading invariant -/
-
-/-- **The guard half**: every path from the entry that reaches a real read
-of `k` passed the edge `e` (for a proxy, the edge from the block of the `%6`'s
-`%brn` to the side whose branch made it). -/
-def Guarded (st : σ) (vals : List Noun) (t : Trace) (k : Nat) (e : Nat × Nat) : Prop :=
-  ∀ es y, FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y → ReadsAt gul y k → e ∈ es
-
-/-- **The register half, on paths**: past the edge `e`, a real read of `k`
-reads a value (the proxy's definition, passed to it by the branch that made
-it). -/
-def HeldAfter (st : σ) (vals : List Noun) (t : Trace) (k : Nat) (e : Nat × Nat) : Prop :=
-  ∀ es y, FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y → e ∈ es → ReadsAt gul y k →
-    ∃ v, read k y.regs = some v
-
-/-- **The two halves together**: every real read of `k` reads a value, on
-every path from the entry, whatever the other paths pass to `k`. -/
-theorem guarded_reads {st : σ} {vals : List Noun} {t : Trace} {k : Nat} {e : Nat × Nat}
-    (hg : Guarded (lib := lib) (O := O) (c := c) (gul := gul) st vals t k e)
-    (hh : HeldAfter (lib := lib) (O := O) (c := c) (gul := gul) st vals t k e) :
-    ∀ es y, FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y → ReadsAt gul y k →
-      ∃ v, read k y.regs = some v :=
-  fun es y hy hk => hh es y hy (hg es y hy hk) hk
 
 end
 

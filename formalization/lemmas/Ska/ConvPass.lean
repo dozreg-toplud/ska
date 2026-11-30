@@ -62,37 +62,6 @@ theorem liveLoop_closed {st : SkaState M R} {members : M Ident Unit} :
           · exact Or.inl ((Treap.has_ins _ _ _).mpr (Or.inl rfl))
           · exact Or.inr (List.mem_append_left _ h1)
 
-/-- **The live set of `+cull` is reachable** from the root, through members. -/
-theorem liveLoop_sound {st : SkaState M R} {members : M Ident Unit} {a : Ident} :
-    ∀ (n : Nat) (q : List Ident) (live live' : M Ident Unit), liveLoop st members n q live = some live' →
-    (∀ x, Treap.has live x = true → Reach st (fun y => Treap.has members y = true) a x) →
-    (∀ x ∈ q, Reach st (fun y => Treap.has members y = true) a x ∨
-      ∃ y, Reach st (fun y => Treap.has members y = true) a y ∧ x ∈ kids st y) →
-    ∀ x, Treap.has live' x = true → Reach st (fun y => Treap.has members y = true) a x
-  | 0, _, _, _, h, _, _ => by simp [liveLoop] at h
-  | n + 1, [], live, live', h, hL, _ => by
-    simp only [liveLoop, Option.some.injEq] at h; subst h; exact hL
-  | n + 1, i :: q, live, live', h, hL, hQ => by
-    unfold liveLoop at h
-    split at h
-    · exact liveLoop_sound n q live live' h hL (fun x hx => hQ x (List.mem_cons_of_mem _ hx))
-    · rename_i hc
-      have hmi : Treap.has members i = true := by
-        cases e : Treap.has members i
-        · exact absurd (Or.inr (by simp [e])) hc
-        · rfl
-      have hri : Reach st (fun y => Treap.has members y = true) a i := by
-        rcases hQ i List.mem_cons_self with h1 | ⟨y, hy, hk⟩
-        · exact h1
-        · exact Reach.step hy hk hmi
-      refine liveLoop_sound n _ _ live' h (fun x hx => ?_) (fun x hx => ?_)
-      · rcases (Treap.has_ins _ _ _).mp hx with rfl | hx
-        · exact hri
-        · exact hL x hx
-      · rcases List.mem_append.mp hx with hx | hx
-        · exact hQ x (List.mem_cons_of_mem _ hx)
-        · exact Or.inr ⟨i, hri, hx⟩
-
 /-! ## `+sweep` lists what the root reaches -/
 
 /-- **`+sweep` lists every member the root reaches**: its output is closed
@@ -902,12 +871,6 @@ theorem memberStep_ok2 {memoF : Memo M} {run : RunGo M R} {mem : MemGo M R} (hru
         exact fin _ rfl rfl rfl rfl rfl rfl rfl e
 
 /-! ## The pass loop -/
-
-theorem Reach.mono {st : SkaState M R} {W W' : Ident → Prop} (hW : ∀ y, W y → W' y) {a b : Ident}
-    (h : Reach st W a b) : Reach st W' a b := by
-  induction h with
-  | refl => exact Reach.refl
-  | step _ hk hw ih => exact Reach.step ih hk (hW _ hw)
 
 /-- The members below the root keep their answers across what keeps the
 root and what is below it. -/

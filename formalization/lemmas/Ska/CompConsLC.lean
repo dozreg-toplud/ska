@@ -52,17 +52,6 @@ structure BondOKC (lib : Lib) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm
     runLC env sup nm (CGoalL.next (mk Sure.bunt [] [(b, ofSure hed)]) th) region g0 = some (nex, g1) →
     ∃ Q, RunOKLC (Map := Map) lib P f (mk Sure.bunt [] [(b, ofSure hed)]) th Q g0 g1 nex
 
-/-- **A call-free head with `BondOK` meets `BondOKC`** (`RunOKL.toLC`). -/
-theorem bondOKC_of_bondOK {lib : Lib} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (u : UOK (S := S) (Map := Map) lib nm) (M : MinkEq lib P f nm) (B : BondOK (S := S) (Map := Map) lib nm) :
-    BondOKC (S := S) (Map := Map) lib env P f nm := by
-  have nc := Nomm.noCall_of_pure nm u.pure
-  refine ⟨fun h => B.clean (by rw [runLC_eq env nm nc] at h; exact h),
-    fun hc b0 d0 hu hcl hcb h1 h2 _ hne hb hbb hd hen h => ?_⟩
-  rw [runLC_eq env nm nc] at h
-  obtain ⟨D, W, R⟩ := B.run hc b0 d0 hu hcl hcb h1 h2 hne hb hbb hd hen h
-  exact ⟨_, R.toLC M⟩
-
 /-! ## `+mink` on a cons whose head is a cell -/
 
 theorem minkF_consG {lib : Lib} {gul : Noun} {n : Nat} {tm : Trace} {s fh ft : Noun} {r : Tone}

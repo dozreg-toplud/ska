@@ -118,11 +118,6 @@ theorem count_lregs_fmem {v : Lazy.ForkE CSet} (x : Nat) :
     · simp only [List.count_append]; omega
     · have := count_lregs_fmem x rest hv; simp only [List.count_append] at this; omega
 
-theorem bregs_filter_one (x : Nat) (k : Nat) (v : Nat × Lazy CSet) (b : List (Nat × Lazy CSet))
-    (h : b.filter (fun e => decide (e.1 = k)) = [v]) :
-    (bregs (b.filter (fun e => decide (e.1 = k)))).count x = (lregs v.2).count x := by
-  rw [h]; simp [bregs]
-
 /-- Cutting off one key from a list of keys. -/
 theorem bregs_filter_cons (x ob : Nat) (K : List Nat) (hk : ob ∉ K) : ∀ b : List (Nat × Lazy CSet),
     (bregs (b.filter fun e => decide (e.1 ∈ ob :: K))).count x =

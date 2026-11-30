@@ -57,11 +57,6 @@ theorem goJ_cal {o out pro : Nat} {b : Bell} {subV : List Nat}
     obtain ⟨ton, st'⟩ := x
     cases ton <;> simp [afterCall, execBlob_hop]
 
-/-- `CallBlockSem` of `CompCall.lean` holds. -/
-theorem callBlockSem : CallBlockSem lib O c gul := by
-  intro o out pro b subV hb st regs t vs hvs
-  exact goJ_cal hb st regs t hvs
-
 /-- **The block of a tail call** (`%jmp`): the oracle's answer is the
 function's. -/
 theorem goJ_jmp {o : Nat} {b : Bell} {subV : List Nat}
@@ -144,8 +139,6 @@ theorem allocSplit_go : ∀ (nd : NeedOrd) (g g' : Gen Map) (sub : Need), needOr
         simp only [flattenNeed, List.mapM_cons, List.mapM_append, hr, allocSplit_go p _ _ _ h1 regs sh hh,
           allocSplit_go q _ _ _ h2 regs st ht, SkaModel.split]
         cases SkaModel.split p sh <;> cases SkaModel.split q st <;> rfl
-
-theorem allocSplit : AllocSplit Map := allocSplit_go
 
 /-- **The values a call block passes are the callee's arguments**: when the
 table answers the callee's need `nd` (`CalleeNeeds`), they are `argsFor`. -/

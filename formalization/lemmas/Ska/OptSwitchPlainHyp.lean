@@ -496,19 +496,6 @@ theorem plainHyp_of {bl : Map Blob} {topo : List Nat} {n o nex : Nat} {p0 : Nat 
     · have := hrk 0 (List.mem_append_left _ hz); rw [rk_zero ht] at this; omega
     · have := hlt o ho; omega
 
-/-- **One plain chain replaced keeps the code**, from what the driver has:
-`switchPlain` applied (with the blocks before as both `bl` and `out`) to a
-plain chain that `plainsOf` returns at a member `o` of `topo`, with a test
-after the head, on `rev = revCfg c.blocks topo` with `TopoOK c.blocks topo`,
-and `nex` at least `nexOf c.blocks`. -/
-theorem plain_keeps (c : Straight Map) {topo : List Nat} {out' : Map Blob} {fuel n o nex nex' : Nat}
-    {p0 : Nat × SPlain} {pl : List (Nat × SPlain)} {done done' : List Nat} (ht : TopoOK c.blocks topo)
-    (ho : o ∈ topo) (hps : plainsOf c.blocks (revCfg c.blocks topo) n o = some (p0 :: pl)) (hpl : pl ≠ [])
-    (hnex : nexOf c.blocks ≤ nex)
-    (h : switchPlain c.blocks c.blocks fuel o (p0 :: pl) done nex = some (out', done', nex')) :
-    Keeps c (withBlocks c out') :=
-  plain_keeps_of c h (plainHyp_of ht ho hps hpl hnex)
-
 /-! ## The blocks after one plain chain, for the walk -/
 
 /-- The region of a plain chain done: the tests after the head and the

@@ -885,19 +885,6 @@ theorem runOKNV_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Ma
         · exact Or.inr (Or.inl hr)
     · exact goalSem_crash_or (Rq.nec (A m') fit) (Sp.2 fit)
 
-/-- **The first version of `runOKNV_seven4`**: a lower bound `m` of the
-goal's registers with no key of `cond` from `m` on. -/
-theorem runOKNV_seven4_le (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map) lib p)
-    (sp : OKNR (S := S) (Map := Map) lib p) (kp : KeepX S Map p) (ap : AboveX S Map p)
-    (hq : FragX (S := S) q) (hcount : sixCount (Nomm.n7 (Nomm.n4 p) q) ≤ 255) {sur : Sure S} {th : Jmp}
-    {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S} (hj : GJ g0.bo (CGoal.next sur th)) (hth : th.args = [])
-    (hok : GoalOK g0 (CGoal.next sur th)) (hcl : Clean sur.ned) (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false)
-    (hu : UpBelow g0) (hcl0 : Clear g0) (hcb0 : CondBelow g0) {m : Nat} (hm : GoalA (m ≤ ·) (CGoal.next sur th))
-    (hkm : ∀ k, m ≤ k → HoonMap.get g0.cond k = Option.none)
-    (h : runL (Nomm.n7 (Nomm.n4 p) q) (CGoalL.next (ofSure sur) th) region g0 = some (nex, g2)) :
-    RunOKNV (Map := Map) lib (Nomm.n7 (Nomm.n4 p) q) sur th g0 g2 nex :=
-  runOKNV_seven4 lib hp sp kp ap hq hcount hj hth hok hcl b0 d0 hu hcl0 hcb0 (fun r hr => hkm r (hm.1 r hr)) h
-
 /-! ## The start state -/
 
 theorem condBelow_gen0 : CondBelow (gen0 : Gen Map) := fun k hk => by

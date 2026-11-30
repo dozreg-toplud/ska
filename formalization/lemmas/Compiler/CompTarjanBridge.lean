@@ -1,8 +1,7 @@
 import lemmas.Compiler.CompTarjanJug
 import lemmas.Ska.TarjanSound
 import lemmas.Compiler.PokeLinkGood5
-import lemmas.Compiler.CompInlinedL5
-import lemmas.Compiler.SkaArms
+import lemmas.Compiler.CompInlinedL2
 
 /-!
 # From `TjSpec` on the jug of `+ska-poke` to track P's `TarjanSpec` (track Q)
@@ -393,18 +392,6 @@ theorem tarjanExists : TarjanExists := by
     simp only [List.flatten_nil, List.not_mem_nil, false_iff]
     rintro ⟨e, he⟩
     exact hk ⟨b, e, he⟩
-
-/-- **`inlinedM` returns on every key** of a closed table whose info bells
-are calls, with no hypothesis on `+tarjan` (`inlinedM_returns` at a list of
-`tarjanExists`). -/
-theorem inlinedM_returns_ex {T : FinMap Bell (VarEntry FinMap)} {calls : Bell → Bell → Bool}
-    {hot single : Bell → Bool} (hC : CodeClosed T) (hI : InfoCalls T)
-    (hc : CallsOf T calls) (hs : SingleScc T single) :
-    ∀ b e, FinMap.get T b = some e → ∃ f m, inlinedM (nmOf T) calls hot single f b = some m := by
-  intro b e he
-  obtain ⟨L, hL⟩ := tarjanExists T
-  obtain ⟨m, hm⟩ := inlinedM_returns (hot := hot) hC hI (tarjanSpecP_of hL) hc hs b e he
-  exact ⟨_, m, hm⟩
 
 end Compiler
 end Formalization

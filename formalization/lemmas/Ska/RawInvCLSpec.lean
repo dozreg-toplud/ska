@@ -72,14 +72,6 @@ def LiveC (K : Nat → Nat → Prop) (goal : CGoalL S) (g0 g1 : Comp.Gen Map) (n
   ∀ r, LiveK (unpM g1) (fun x y => K x y ∨ lazK nex.th.there nex.laz x y) nex.th.there r →
     GLiveKL (unpM g0) K goal r
 
-/-- **At the top nothing is live**: under `%done` the spec leaves no register
-live at the entry of the unproxied blocks, the lazy entries first defining
-their needs (the hypothesis `hl` of the final passes, modulo `unproxy`). -/
-theorem liveC_done {K : Nat → Nat → Prop} {g0 g1 : Comp.Gen Map} {nex : NextL S}
-    (h : LiveC K CGoalL.done g0 g1 nex) (r : Nat) :
-    ¬ LiveK (unpM g1) (fun x y => K x y ∨ lazK nex.th.there nex.laz x y) nex.th.there r :=
-  fun hl => h r hl
-
 /-! ## Composition -/
 
 /-- **A run for the goal of another run's result composes**: the second
@@ -87,12 +79,6 @@ run's spec ends where the first one's begins. -/
 theorem LiveC.trans {K : Nat → Nat → Prop} {goal : CGoalL S} {g0 g1 g2 : Comp.Gen Map} {nex1 nex2 : NextL S}
     (h1 : LiveC K goal g0 g1 nex1) (h2 : LiveC K nex1.goal g1 g2 nex2) : LiveC K goal g0 g2 nex2 :=
   fun r h => h1 r (h2 r h)
-
-/-- Fewer outer kills before, fewer after. -/
-theorem LiveC.monoK {K K' : Nat → Nat → Prop} {goal : CGoalL S} {g0 g1 : Comp.Gen Map} {nex : NextL S}
-    (h : LiveC K goal g0 g1 nex) (hK : ∀ x y, K' x y ↔ K x y) : LiveC K' goal g0 g1 nex := by
-  have e : K' = K := funext fun x => funext fun y => propext (hK x y)
-  subst e; exact h
 
 /-- **The liveness half of the run-level statement for a runner `rp`**, with
 the precondition `I K goal g0` on the outer kills, the goal and the state,
@@ -103,34 +89,12 @@ def LiveRun (I : (Nat → Nat → Prop) → CGoalL S → Comp.Gen Map → Prop)
   ∀ (K : Nat → Nat → Prop) (goal : CGoalL S) (region : List Nat) (g0 g1 : Comp.Gen Map) (nex : NextL S),
     I K goal g0 → rp goal region g0 = some (nex, g1) → J K nex g1 ∧ LiveC K goal g0 g1 nex
 
-/-- **The case `%7`**: `q` for the goal, then `p` for `q`'s result, for any
-pre- and postcondition such that the postcondition of a run gives the
-precondition of a run for its result. -/
-theorem liveRun_seven (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    {I : (Nat → Nat → Prop) → CGoalL S → Comp.Gen Map → Prop}
-    {J : (Nat → Nat → Prop) → NextL S → Comp.Gen Map → Prop}
-    (hq : LiveRun (Map := Map) I J (runLC (S := S) env (some p) q))
-    (hp : LiveRun (Map := Map) I J (runLC (S := S) env sup p))
-    (hJ : ∀ K nex g, J K nex g → I K nex.goal g) :
-    LiveRun (Map := Map) I J (runLC (S := S) env sup (Nomm.n7 p q)) := by
-  intro K goal region g0 g1 nex hI hr
-  rw [runLC_n7] at hr
-  obtain ⟨nexq, gq, hrq, hrp⟩ := bind_some hr
-  obtain ⟨Jq, Lq⟩ := hq K goal region g0 gq nexq hI hrq
-  obtain ⟨Jp, Lp⟩ := hp K nexq.goal region gq g1 nex (hJ K nexq gq Jq) hrp
-  exact ⟨Jp, Lq.trans Lp⟩
-
 /-! ## The pure arms -/
 
 /-- A run that hands the goal up as its result. -/
 theorem liveC_refl {K : Nat → Nat → Prop} {laz : Lazy S} {th : Jmp} {g : Comp.Gen Map} :
     LiveC K (CGoalL.next laz th) g g ⟨laz, th⟩ :=
   fun _ hl => hl
-
-/-- **`%0` under `%next`**: `+from` emits nothing and keeps the kills. -/
-theorem liveC_fromL {K : Nat → Nat → Prop} {laz laz' : Lazy S} {th : Jmp} {axe : Nat} {g : Comp.Gen Map}
-    (h : fromL axe laz = some laz') : LiveC K (CGoalL.next laz th) g g ⟨laz', th⟩ :=
-  fun _ hl => hl.mono fun _ _ hk => hk.elim Or.inl fun h' => Or.inr (lazK_fromL h h')
 
 /-- **`%1` under `%pick`** (and every run that hands a target of `%pick` up
 with no block made): the result's kills are only more. -/
@@ -223,37 +187,6 @@ theorem renBlob_unproxy_grow {cond cond' : Map (Nat × List Nat)} {R : Nat}
     (hc : ∀ x, x < R → HoonMap.get cond' x = HoonMap.get cond x) {b : Blob} (hb : BlobIn (· < R) b) :
     renBlob (unproxy cond') b = renBlob (unproxy cond) b :=
   renBlob_congr (P := (· < R)) (fun x hx => by simp only [unproxy, hc x hx]) hb
-
-/-- **The unproxied blocks after ops in front of old blocks**: if the blocks
-of `g'` are those of `g` with the ops `P` in front, and `cond` only grew
-above every register the blocks of `g'` mention, then the unproxied blocks
-of `g'` are those of `g` with the unproxied ops in front. -/
-theorem unpM_prep {P : Nat → List Pole} {g g' : Comp.Gen Map} (hP : Prep P g.blocks g'.blocks) {R : Nat}
-    (hc : ∀ x, x < R → HoonMap.get g'.cond x = HoonMap.get g.cond x)
-    (hR : ∀ k b, HoonMap.get g'.blocks k = some b → BlobIn (· < R) b) :
-    Prep (fun k => (P k).map (renPole (unproxy g.cond))) (unpM g) (unpM g') := by
-  intro k
-  unfold unpM
-  rw [get_mapVals, get_mapVals, hP k]
-  cases hb : HoonMap.get g.blocks k with
-  | none => rfl
-  | some b =>
-    simp only [Option.map_some]
-    rw [renBlob_unproxy_grow hc (hR k _ (by rw [hP k, hb]; rfl)), renBlob_pre]
-
-/-- **A path into the old code after a run**: when the blocks below `L` are
-the old ones with the ops `P` in front (each defining the kills `K'` at its
-label), and the old blocks jump down below `L`, a register live at an old
-label is live there before the ops with the kills they meet, or read first
-by them.  The step of every arm whose code hops into its goal's
-continuation, with `unpM_prep` for the unproxied blocks. -/
-theorem liveK_old {P : Nat → List Pole} {bl0 blP bl1 : Map Blob} {L : Nat} (hP : Prep P bl0 blP)
-    (hd : DownBelowP bl0 L) (he : ∀ x, x < L → HoonMap.get bl1 x = HoonMap.get blP x)
-    {K K' : Nat → Nat → Prop} (hK : ∀ k r, K' k r → r ∈ defsOf (P k)) {k r : Nat} (hk : k < L)
-    (h : LiveK bl1 K k r) : LiveK bl0 (fun x y => K x y ∨ K' x y) k r ∨ ∃ k', OpsRF (P k') r := by
-  obtain ⟨ρ, hj, h1, h2⟩ := hd
-  have hdP : DownBelowP blP L := ⟨ρ, jdownR_prep hP hj, h1, h2⟩
-  exact liveK_prepK hP hK ((liveK_frameP hdP he hk).mp h)
 
 /-! ## A fresh hop to the goal -/
 

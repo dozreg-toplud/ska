@@ -44,17 +44,6 @@ theorem noSix_of_plain : ∀ nm : Nomm, Comp.PlainN nm → NoSixC nm
   | Nomm.n12 _ _, h => h.elim
   | Nomm.mean _ _ _ _ _, h => h.elim
 
-/-- `GuardMonoC` on `PlainM` from `KIMid` and `ProxEnd`. -/
-theorem guardMonoC_plain (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd S Map env) :
-    GuardMonoC S Map PlainM :=
-  guardMonoC_sub (guardMonoC_noSixP hD hP) fun _ _ _ nm h => noSix_of_plain nm h
-
-/-- **`EntryMono` on `PlainM`** from `KIMid` and `ProxEnd` alone (track D's
-`optInMono_plain`, `readsInMono_plain`). -/
-theorem entryMono_plain (lib : Lib) (hD : ∀ env, KIMid S Map env) (hP : ∀ env, ProxEnd S Map env) :
-    EntryMono S Map lib PlainM :=
-  entryMono_of lib optInMono_plain readsInMono_plain (guardMonoC_plain hD hP)
-
 end Glue
 end SkaModel
 end Formalization

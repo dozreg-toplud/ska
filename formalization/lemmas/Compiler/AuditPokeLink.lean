@@ -1,30 +1,5 @@
 import lemmas.Compiler.PokeLinkColeUpd
-import lemmas.Compiler.PokeLinkGood8
 import lemmas.Compiler.PokeLinkHotTop
-import lemmas.Compiler.PokeLinkTailEnd
-import lemmas.Compiler.PokeLinkTailJets
-import lemmas.Compiler.PokeLinkTailCores
-import lemmas.Compiler.PokeLinkGood7
-import lemmas.Compiler.PokeLinkJetsCole
-import lemmas.Compiler.PokeLinkJetsP
-import lemmas.Compiler.PokeLink
-import lemmas.Compiler.PokeLinkFull
-import lemmas.Compiler.PokeLinkScc
-import lemmas.Compiler.PokeLinkSka
-import lemmas.Compiler.PokeLinkGood
-import lemmas.Compiler.PokeLinkSccHit
-import lemmas.Compiler.PokeLinkRest
-import lemmas.Compiler.PokeLinkRestTail
-import lemmas.Compiler.PokeLinkGood2
-import lemmas.Compiler.PokeLinkGoodK
-import lemmas.Ska.PokeFlagsOf
-import lemmas.Compiler.PokeLinkLoop
-import lemmas.Compiler.PokeLinkLoopRun
-import lemmas.Compiler.PokeLinkGood4
-import lemmas.Compiler.PokeLinkTop5
-import lemmas.Compiler.PokeLinkEvalFin
-import lemmas.Compiler.PokeLinkCole
-import lemmas.Compiler.PokeLinkGlue
 
 /-! # Audit of track P: `enc` and the `%full` branch of `+poke` -/
 
@@ -33,28 +8,18 @@ open Formalization Formalization.Compiler
 #check @enc
 #check @enc_inj
 #check @cor_enc
-#check @cor_enc_gap
 #check @straight_toNoun_inj
 #check @nomm_toNoun_inj
 #check @memoNoun_inj
-#check @PokeReachEnc
 #check @anaArmP
 #check @FullBranchIs
-#check @SkaLink
 
 #print axioms enc_inj
 #print axioms cor_enc
 #print axioms straight_toNoun_inj
 #print axioms anaHyp_of_armP
-#print axioms gap_of_armP
-#print axioms invStart_cor
-#print axioms pokeN_full_of
 #print axioms fuelOK_anaFuel
 #check @fullBranchIs
-#check @pokeN_full
-#check @pokeModel_full
-#check @pokeModel_full_corIn
-#check @JetRootLinkR
 #print axioms vovum_full
 #print axioms mold_full_cell
 #print axioms mold_full_atom
@@ -63,9 +28,6 @@ open Formalization Formalization.Compiler
 #print axioms fullBranchIs
 #print axioms pokeN_full_atom
 #print axioms jetRootLink_false
-#print axioms pokeN_full
-#print axioms pokeModel_full
-#print axioms pokeModel_full_corIn
 
 -- 2026-11-27, second session: the links restated so that they are true
 #check @OptLinkOn
@@ -77,67 +39,39 @@ open Formalization Formalization.Compiler
 #check @JetsGood
 #check @jetRootP
 #check @JetRootLinkG
-#check @SkaLinkU
-#check @SkaFlags
 #check @SpRestAt
 #check @SkaLinkAt
 #print axioms optP_eq
 #print axioms optLinkOn_optimizeP
-#print axioms optimizeP_ref
-#print axioms optP_hpill
-#print axioms optTotal_of_inv
-#print axioms optTotal_finishLUX
-#print axioms pokeN_fullO
-#print axioms pokeModel_fullO
-#print axioms pokeModel_fullP
 #print axioms sccs_raw_enc
 #print axioms enc_edit958
 #print axioms sccLink_of
 #print axioms jrP_enc
 #print axioms jetRootLinkG_of
-#print axioms jetRootLinkR_of_good
-#print axioms pokeN_fullAt
-#print axioms pokeModel_fullG
-#print axioms enc_flags_congr
-#print axioms skaLink_of_flags
-#print axioms full_step_enc
-#print axioms full_step_enc_flags
 #print axioms skaRaw_eq
 #print axioms skaRaw_iff
 #print axioms skaLinkAt_of
-#print axioms pokeN_fullAt2
 #print axioms keyRaw_enc
 #print axioms good_empty
 #print axioms skaKeeps_of_armP
 #print axioms compiledMono_good
 #print axioms good_full_step
 #print axioms optInAt_of_good
-#print axioms skaLinkAt_good
-#print axioms pokeN_fullAt3
-#print axioms pokeModel_fullGood
-#print axioms full_step_good
-#print axioms pokeReachGood
-#print axioms pokeModel_fullReach
-#print axioms pokeModel_fullReachP
 #print axioms sccG_eq
 #print axioms sccBat_run
 #print axioms sccG_hit
 #print axioms sccImage_of_miss
 #print axioms spRest_cut
-#print axioms pokeDat_eq
 #print axioms spRest_three
 #print axioms srK3_run
 #print axioms srK7_run
 #print axioms srK8_run
 #print axioms spRest_of_parts
-#check @DatLinkAt
-#check @JetLinkAt
 #check @BakeLinkAt
 #check @NewCodeLinkAt
 #check @LoopLinkAt
 #check @TailLinkAt
 #print axioms newCodeLinkAt
-#print axioms datLinkAt
 #print axioms tailBunt_run
 #print axioms srSeek_run
 #print axioms srCalls_run
@@ -154,10 +88,8 @@ open Formalization Formalization.Compiler
 #print axioms good3_empty
 #print axioms good3_full_step
 #print axioms pokeN_fullAt4
-#print axioms pokeModel_fullReachP3
 #print axioms pgoodK_state_of
 #print axioms flagsOf_eq
-#check @pokeModel_fullReachP3
 #check @FlagSol
 #check @TarjanSpecN
 #print axioms efGo_congr
@@ -170,9 +102,7 @@ open Formalization Formalization.Compiler
 #print axioms bakeGraph_infoCalls
 #print axioms infoCalls_addCode
 #print axioms flagsOf_poke
-#print axioms loopLinkAt_flagsOf
 #check @SccsLeafAt
-#check @LoopRunAt
 #check @LoopTotal
 #print axioms srLoop_cut
 #print axioms FinMap.jabF_toNoun
@@ -202,41 +132,26 @@ open Formalization Formalization.Compiler
 #print axioms heights_good5
 #print axioms loopLinkAt_good5
 #print axioms noAx0_poke
-#print axioms monoLinkGood5_of_gate
 #print axioms pokeModel_fullGood5
 #print axioms pokeReachGood5
-#print axioms pokeModel_fullReachP5
 #print axioms ef_htrap
 #print axioms ef_loop_all
 #print axioms evalFinAt
 #print axioms loopLinkAt_good5E
-#print axioms coleCohM_put
-#print axioms coleCohM_put_bad
-#print axioms coleCohM_fold
 #print axioms good6_full_step
 #print axioms anaArmP_root
-#print axioms coleCoh_toNoun
-#print axioms coleDom_toNoun
 #print axioms loopLinkAt_good6
-#print axioms pokeModel_fullReachP6
 #print axioms spRestAt_of_leaves
 #print axioms spRestGood6_of_leaves
-#print axioms pokeModel_fullReachP6L
-#print axioms pokeModel_fullReachP7
 #print axioms gateGot_of_key
 #print axioms gateCole_of_good
 #print axioms jetsOfGood_P
-#print axioms pokeModel_fullReachP8
 #print axioms jetsOfCole6_P
-#print axioms pokeModel_fullReachP9
 #print axioms uniR_det
 #print axioms jetsOfSets_P
 #print axioms good7_full_step
-#print axioms good7_mid
 #print axioms pokeReachGood7
 #print axioms pokeModel_fullReachG7
-#print axioms spRestGood7_of_leaves
-#print axioms pokeModel_fullReachP10
 #print axioms srCores_run
 #print axioms rep_gateP
 #print axioms ujStep_run
@@ -256,7 +171,6 @@ open Formalization Formalization.Compiler
 #print axioms otherGood8
 #print axioms pokeReachGood8
 #print axioms pokeModel_fullReachP12
-#print axioms reach_invK
 #print axioms juPutF_sets_some
 #print axioms cputBat_run
 #print axioms coleStepO_pair
@@ -265,9 +179,6 @@ open Formalization Formalization.Compiler
 #print axioms couBunt_run
 #print axioms couSam_run
 #print axioms couBat_run
-#print axioms srEnd_run
-#print axioms srEnd_ts
-#print axioms srEndAt_of
 #print axioms good9_full_step
 #print axioms pokeReachGood9
 #print axioms pokeModel_fullReachP13

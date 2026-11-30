@@ -1,4 +1,5 @@
-import lemmas.Compiler.CompSccLoopShapeLoop
+import lemmas.Compiler.CompSccLoopSweepStep
+import lemmas.Compiler.CompSccLoopStrDec
 import lemmas.Compiler.CompSccLoopSoftMemDone
 import lemmas.Ska.SccLoopSoftShape
 

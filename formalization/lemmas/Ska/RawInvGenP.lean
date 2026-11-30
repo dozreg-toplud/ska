@@ -40,62 +40,6 @@ variable {Map : Type → Type} [HoonMap Map]
 
 /-! ## Liveness by rank -/
 
-theorem live_frameRk_to {ρ : Nat → Nat} {bl bl' : Map Blob} {M : Nat} (hd : JDownR ρ bl)
-    (he : ∀ x, ρ x < M → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (h : Live bl' k r) (hk : ρ k < M) :
-    Live bl k r := by
-  induction h with
-  | @here k b r hb hr => rw [he k hk] at hb; exact Live.here hb hr
-  | @next k b j r hb hj _ hd' ih =>
-    rw [he k hk] at hb
-    exact Live.next hb hj (ih (Nat.lt_trans (hd k b hb j hj) hk)) hd'
-
-theorem live_frameRk_of {ρ : Nat → Nat} {bl bl' : Map Blob} {M : Nat} (hd : JDownR ρ bl)
-    (he : ∀ x, ρ x < M → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (h : Live bl k r) (hk : ρ k < M) :
-    Live bl' k r := by
-  induction h with
-  | @here k b r hb hr => rw [← he k hk] at hb; exact Live.here hb hr
-  | @next k b j r hb hj _ hd' ih =>
-    have hlt := hd k b hb j hj
-    rw [← he k hk] at hb
-    exact Live.next hb hj (ih (Nat.lt_trans hlt hk)) hd'
-
-/-- **Liveness below the rank `M` sees only the blocks below `M`.** -/
-theorem live_frameRk {ρ : Nat → Nat} {bl bl' : Map Blob} {M : Nat} (hd : JDownR ρ bl)
-    (he : ∀ x, ρ x < M → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (hk : ρ k < M) :
-    Live bl' k r ↔ Live bl k r :=
-  ⟨fun h => live_frameRk_to hd he h hk, fun h => live_frameRk_of hd he h hk⟩
-
-theorem live_unfoldRk {ρ : Nat → Nat} {bl bl' : Map Blob} {k M : Nat} {b : Blob} (hk : HoonMap.get bl' k = some b)
-    (hd : JDownR ρ bl) (he : ∀ x, ρ x < M → HoonMap.get bl' x = HoonMap.get bl x)
-    (hj : ∀ j ∈ getJmps b.fin, ρ j.there < M) {r : Nat} (h : Live bl' k r) :
-    BlockRF b r ∨ ∃ j ∈ getJmps b.fin, Live bl j.there r ∧ r ∉ blockDefs b := by
-  obtain ⟨b', hb', hr⟩ := live_iff.mp h
-  rw [hk] at hb'; cases hb'
-  rcases hr with hr | ⟨j, hjm, hl, hn⟩
-  · exact Or.inl hr
-  · exact Or.inr ⟨j, hjm, (live_frameRk hd he (hj j hjm)).mp hl, hn⟩
-
-/-- **Liveness at a block with ops in front**, when the blocks go down in a
-rank. -/
-theorem live_prependRk {ρ : Nat → Nat} {bl : Map Blob} {o : Nat} {b : Blob} {A : List Pole}
-    (hb : HoonMap.get bl o = some b) (hd : JDownR ρ bl) {r : Nat}
-    (h : Live (HoonMap.put bl o (pre A b)) o r) :
-    (r ∉ b.par ∧ OpsRF A r) ∨ (r ∉ defsOf A ∧ Live bl o r) := by
-  have he : ∀ x, ρ x < ρ o → HoonMap.get (HoonMap.put bl o (pre A b)) x = HoonMap.get bl x :=
-    fun x hx => get_put_ne (fun e => by subst e; omega)
-  rcases live_unfoldRk (b := pre A b) get_put_self hd he (fun j hj => hd o b hb j hj) h with
-    ⟨hp, hr⟩ | ⟨j, hj, hl, hn⟩
-  · simp only [pre] at hp hr
-    rcases hr with hr | ⟨hn, hf⟩
-    · rcases opsRF_append.mp hr with hr | ⟨hnA, hr⟩
-      · exact Or.inl ⟨hp, hr⟩
-      · exact Or.inr ⟨hnA, Live.here hb ⟨hp, Or.inl hr⟩⟩
-    · rw [defsOf_append, List.mem_append, not_or] at hn
-      exact Or.inr ⟨hn.1, Live.here hb ⟨hp, Or.inr ⟨hn.2, hf⟩⟩⟩
-  · have hn' : r ∉ blockDefs b ∧ r ∉ defsOf A := ⟨fun e => hn (mem_blockDefs_pre.mpr (Or.inl e)),
-      fun e => hn (mem_blockDefs_pre.mpr (Or.inr e))⟩
-    exact Or.inr ⟨hn'.2, Live.next hb hj hl hn'.1⟩
-
 /-- Blocks below `L` reach only blocks below `L`, by a rank in which every
 block goes down. -/
 def DownBelowP (bl : Map Blob) (L : Nat) : Prop :=
@@ -104,19 +48,6 @@ def DownBelowP (bl : Map Blob) (L : Nat) : Prop :=
 theorem JDown.belowP {bl : Map Blob} (h : JDown bl) (L : Nat) : DownBelowP bl L :=
   ⟨fun k => 3 * k, fun k b hb j hj => by have := h k b hb j hj; show 3 * _ < 3 * _; omega,
     fun x hx => by simp only at hx; omega, fun x hx => by simp only; omega⟩
-
-theorem live_unfoldP {bl bl' : Map Blob} {k L : Nat} {b : Blob} (hk : HoonMap.get bl' k = some b)
-    (hd : DownBelowP bl L) (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x)
-    (hj : ∀ j ∈ getJmps b.fin, j.there < L) {r : Nat} (h : Live bl' k r) :
-    BlockRF b r ∨ ∃ j ∈ getJmps b.fin, Live bl j.there r ∧ r ∉ blockDefs b :=
-  let ⟨_, hd, h1, h2⟩ := hd
-  live_unfoldRk hk hd (fun x hx => he x (h1 x hx)) (fun j hj' => h2 _ (hj j hj')) h
-
-theorem live_frameP {bl bl' : Map Blob} {L : Nat} (hd : DownBelowP bl L)
-    (he : ∀ x, x < L → HoonMap.get bl' x = HoonMap.get bl x) {k r : Nat} (hk : k < L) :
-    Live bl' k r ↔ Live bl k r :=
-  let ⟨_, hd, h1, h2⟩ := hd
-  live_frameRk hd (fun x hx => he x (h1 x hx)) (h2 k hk)
 
 /-! ## The invariant with ranks -/
 
@@ -163,14 +94,6 @@ structure SIP (X : Map Blob → Prop) (ρ : Nat → Nat) (lo : Nat) (g : Comp.Ge
   x : X g.blocks
 
 variable {X : Map Blob → Prop} [XOK X] {ρ : Nat → Nat} {lo : Nat}
-
-theorem si_sip {g : Comp.Gen Map} (h : SI g) : SIP Xstd (fun k => 3 * k) 0 g :=
-  ⟨h.drop, h.bo1, h.lab, h.regs, h.nd, h.cr, h.tr, fun k b hb j hj => by
-      have := h.jd k b hb j hj; show 3 * _ < 3 * _; omega,
-    Nat.zero_le _, fun _ _ => rfl, fun x hx => absurd hx (Nat.not_lt_zero _), ⟨h.jd, h.p1, h.aa⟩⟩
-
-theorem sip_si {g : Comp.Gen Map} (h : SIP Xstd ρ lo g) : SI g :=
-  ⟨h.drop, h.bo1, h.lab, h.x.1, h.regs, h.nd, h.cr, h.tr, h.x.2.1, h.x.2.2⟩
 
 theorem SIP.defd_lt {g : Comp.Gen Map} (h : SIP X ρ lo g) {r : Nat} (hd : Defd g.blocks r) : r < g.re := by
   obtain ⟨o, b, hb, hm⟩ := defd_iff.mp hd
@@ -296,13 +219,6 @@ def GLiveK {S : Type} [HoonSet S] (bl : Map Blob) (K : Nat → Nat → Prop) : C
   | CGoal.next laz th, r => LiveK bl K th.there r ∧ ¬ NMem laz.ned r
   | CGoal.pick z o, r => LiveK bl K z.there r ∨ LiveK bl K o.there r
   | CGoal.done, _ => False
-
-theorem gLiveK_none {S : Type} [HoonSet S] {bl : Map Blob} {goal : CGoal S} {r : Nat} :
-    GLiveK bl (fun _ _ => False) goal r ↔ GLive bl goal r := by
-  cases goal with
-  | next laz th => exact and_congr_left fun _ => ⟨LiveK.live, liveK_of_live⟩
-  | pick z o => exact or_congr ⟨LiveK.live, liveK_of_live⟩ ⟨LiveK.live, liveK_of_live⟩
-  | done => exact Iff.rfl
 
 theorem LiveK.nk {bl : Map Blob} {K : Nat → Nat → Prop} {k r : Nat} (h : LiveK bl K k r) : ¬ K k r := by
   cases h with

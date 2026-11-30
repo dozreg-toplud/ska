@@ -474,22 +474,5 @@ theorem sure_miss_of_agree {env : CallEnv} {P : Noun → Prop} {S : Noun} {x : G
   rw [hmiss NR (by rw [hc, cacheN_slot2]) _ hk] at hu'
   cases hu'
 
-/-- **The `%done` third of track K's `SccLoopAt`** (`R := RK SC0 inl`, the context `csiCtx` of the
-loop on the sample `[S [CODE JETS CALLS] JH [NR CR]]`): `memGate_done_real` with `rK_sure`. -/
-theorem memGate_done_K (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
-    (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop)
-    (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
-    (hS : ∀ b ∈ r.scc, b ∈ tapList S)
-    (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
-    (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopR r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemDoneCall r order kids outC nout env (RK SC0 inl) P S x st keep (A 1)
-        (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
-    MemGate (cfgReal r order kids) (LoopR (cfgReal r order kids).scc outC nout (QK env (RK SC0 inl) P S x))
-      (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
-      (fun _ => (cfgReal r order kids).none) (A 0) Mode.done (A 0x656e6f64) :=
-  memGate_done_real r order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS (A 1) _ (A 0) csiBody S CODE
-    (C JETS CALLS) JH (C NR CR) hcall
-
 end Compiler
 end Formalization

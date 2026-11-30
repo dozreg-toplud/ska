@@ -154,8 +154,6 @@ theorem rawX_seven {p q : Nomm} (hq : ∀ goal : CGoal S, Frag q goal) (ihp : Ra
 def FinKeep (g0 g : Comp.Gen Map) : Prop :=
   ∀ k, k < g0.bo → (HoonMap.get g.blocks k).map Blob.fin = (HoonMap.get g0.blocks k).map Blob.fin
 
-theorem FinKeep.refl (g : Comp.Gen Map) : FinKeep g g := fun _ _ => rfl
-
 theorem FinKeep.trans {g0 g1 g2 : Comp.Gen Map} (a : FinKeep g0 g1) (b : FinKeep g1 g2) (hb : g0.bo ≤ g1.bo) :
     FinKeep g0 g2 := fun k hk => (b k (by omega)).trans (a k hk)
 

@@ -100,7 +100,6 @@ def ooL (rev : TreapMap mugF (List Nat)) (topo : List Nat) (NEED : Noun) (nargs 
   C ooLoop (C (jarN rev) (C (listNoun A topo) (C ooBody (C (C NEED (C (A nargs) (HoonMap.toNoun Blob.toNoun bl)))
     optC))))
 
-theorem flag_true : flag true = A 0 := rfl
 theorem flag_false : flag false = A 1 := rfl
 
 /-- **The structural loop of `+optimize-once`**: where `structLoop fuel n`

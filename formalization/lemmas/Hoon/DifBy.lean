@@ -302,14 +302,6 @@ theorem difByF_spec {mug : Noun → Nat} {b : Noun} (hb : IsMap mug b) : ∀ (a 
       · exact Or.inl ⟨⟨h, ne, g⟩, fun w h' => hn w (Get.left h')⟩
       · exact Or.inr ⟨⟨h, ne, g⟩, fun w h' => hn w (Get.right h')⟩
 
-/-- `+dif:by` on two maps, in a context with `+gor` and `+mor`. -/
-theorem dif_by {mug : Noun → Nat} (ctx : Noun) (hc : GorIn mug ctx ∧ MorIn mug ctx) (a b : Noun)
-    (ha : IsMap mug a) (hb : IsMap mug b) :
-    ∃ out, nock (C by.dif.battery (C b (C by.battery (C a ctx)))) by.dif.battery = some out ∧
-      IsMap mug out ∧ ∀ k v, Get out k v ↔ Get a k v ∧ ∀ w, ¬ Get b k w := by
-  obtain ⟨out, h, hs, hk⟩ := difByF_spec hb a ha
-  exact ⟨out, dif_by_gate ctx hc a b out h, hs, hk⟩
-
 end Hoon
 end Formalization
 

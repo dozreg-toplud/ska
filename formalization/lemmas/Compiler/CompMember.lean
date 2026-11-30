@@ -153,9 +153,6 @@ def memHint : Noun :=
 /-- The arm `member` in `+compile-scc-in`. -/
 def memArm : Noun := C (A 7) (C (C (A 8) (C (C (A 1) memBunt) (C (C (A 1) memBody) (C (A 0) (A 1))))) memHint)
 
-/-- `member` in `K`, inside the arm `+compile-scc-in` (arm `2732`). -/
-theorem mem_at : slot? 358182910 compK = some memArm := by kernel_rfl
-
 /-- The sample bunt of `+inlined`. -/
 def inlBunt : Noun :=
   (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (A 0))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))
@@ -316,34 +313,6 @@ theorem mem_tuple_call (SUR NEDB IMM NF LZ O NEXN G2 NM DCTX B KEEP ML TOP CA DN
   | some NN => simp [nock_exec, hn, ntaHint, e]
 
 /-! ## The final pass -/
-
-/-- **The final pass of `member`** (`memFinal`, the `&` branch of `?.  done`)
-from the subject `[gen S3]`, given the products of the calls as nouns: the
-run (`hrun`), `+collapse-shape` (`hcs`), `+bake-need` (`hbn`, nothing
-baked), `+need-to-ordered` of `ned.sure.laz` (`hn1`), `+sure-of` (`hso`) and
-`+need-to-ordered` of `ned-final` (`hn2`).  It returns `[res gen]`, the
-tuple `[need-new laz ned-final bak o sur]` and the state after
-`+collapse-shape`. -/
-theorem mem_final (GN NM DCTX CAPE DATA FOL KEEP ML TOP CA DN KIDS ML0 CB SCC LONG JH CACHE0 : Noun)
-    (NEXN G1N NF LNED LLOK LREST O G2 NO SUR NN : Noun)
-    (hmode : edit? 46 (A 0x6e7572) (C GN (memS3 NM DCTX
-        (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))
-      = some (C GN (memS3 NM DCTX
-        (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0)))))
-    (hrun : nock (crSubj (A 1) NM (C (A 0x656e6f64) (A 0)) (A 0) (A 0) (C comp.door (C GN DCTX))) crDol
-      = some (C NEXN G1N))
-    (hcs : nock (C csBody (C (C NEXN CAPE) (C comp.door (C G1N DCTX)))) csBody
-      = some (C (C NF (C (C (C LNED LLOK) LREST) O)) G2))
-    (hbn : nock (C bnBody (C (C NF (C CAPE DATA)) compK)) bnBody = some (C NF (A 0)))
-    (hn1 : nock (C ntaBody (C LNED compK)) ntaBody = some NO)
-    (hso : nock (C soBody (C (C (C NO LLOK) CAPE) compK)) soBody = some SUR)
-    (hn2 : nock (C ntaBody (C NF compK)) ntaBody = some NN) :
-    nock (C GN (memS3 NM DCTX
-        (memS0 (C (C CAPE DATA) FOL) KEEP ML TOP CA (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0)))) memFinal
-      = some (C (C NN (C (C (C LNED LLOK) LREST) (C NF (C (C NF (A 0)) (C O SUR))))) G2) := by
-  conv => { lhs; arg 2; unfold memFinal }
-  simp [nock_exec, memF2, memF3, hmode, mem_run_call, hrun, mem_cs_call, hcs, mem_bak_call, hbn, mem_sur_call, hn1,
-    hso, mem_tuple_call, hn2]
 
 /-! ## After the final pass: the updates of `sure.cache` and the push of `finish` -/
 

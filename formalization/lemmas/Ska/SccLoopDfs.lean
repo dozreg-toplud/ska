@@ -74,9 +74,6 @@ theorem filt_lt (p q : B → Bool) (h : ∀ x, q x = true → p x = true) :
       · cases hpx : p x <;> simp [List.filter_cons, hqx, hpx] <;> omega
       · simp [List.filter_cons, hqx, h x hqx]; omega
 
-theorem dfsLeft_le (U vis : List B) (k : B) : dfsLeft U (k :: vis) ≤ dfsLeft U vis :=
-  filt_le _ _ (fun x hx => by simp at hx ⊢; exact hx.2) U
-
 theorem dfsLeft_lt (U vis : List B) (k : B) (hk : k ∈ U) (hv : k ∉ vis) :
     dfsLeft U (k :: vis) < dfsLeft U vis :=
   filt_lt _ _ (fun x hx => by simp at hx ⊢; exact hx.2) U k hk (by simp [hv]) (by simp)
@@ -174,9 +171,6 @@ theorem dfsF_total (kl : B → List B) (roots : List B) (hcl : ∀ b ∈ roots, 
 
 /-! ## What the order holds -/
 
-/-- The bells of the frames of a stack. -/
-def stkBells (stk : List (B × List B)) : List B := stk.map Prod.fst
-
 /-- Every bell the DFS puts in `out` is a root. -/
 theorem dfsF_sub (kl : B → List B) (U : List B) (hcl : ∀ b ∈ U, ∀ k ∈ kl b, k ∈ U) :
     ∀ (n : Nat) (vis out : List B) (stk : List (B × List B)) (roots l : List B),
@@ -224,87 +218,9 @@ theorem dfsF_sub (kl : B → List B) (U : List B) (hcl : ∀ b ∈ U, ∀ k ∈ 
           · exact hf1
           · exact hs f (List.mem_cons_of_mem _ hf)
 
-/-- Every root ends in `out`: each bell is a root left or visited, and a visited bell is in
-`out` or the bell of a frame. -/
-theorem dfsF_cover (kl : B → List B) :
-    ∀ (n : Nat) (vis out : List B) (stk : List (B × List B)) (roots l : List B) (x : B),
-      (x ∈ roots ∨ x ∈ vis) → (∀ y ∈ vis, y ∈ out ∨ y ∈ stkBells stk) →
-      dfsF kl n vis out stk roots = some l → x ∈ l := by
-  intro n
-  induction n with
-  | zero => intro _ _ _ _ _ _ _ _ h; simp [dfsF] at h
-  | succ n ih =>
-    intro vis out stk roots l x hx hv h
-    match stk, roots with
-    | [], [] =>
-      simp only [dfsF, Option.some.injEq] at h; subst h
-      rcases hx with hx | hx
-      · simp at hx
-      · rcases hv x hx with h | h
-        · exact List.mem_reverse.2 h
-        · simp [stkBells] at h
-    | [], r :: rs =>
-      simp only [dfsF] at h
-      split at h
-      · next hr =>
-        refine ih _ _ _ _ _ x ?_ hv h
-        rcases hx with hx | hx
-        · rcases List.mem_cons.1 hx with rfl | hx
-          · exact Or.inr hr
-          · exact Or.inl hx
-        · exact Or.inr hx
-      · refine ih _ _ _ _ _ x ?_ ?_ h
-        · rcases hx with hx | hx
-          · rcases List.mem_cons.1 hx with rfl | hx
-            · exact Or.inr (List.mem_cons_self ..)
-            · exact Or.inl hx
-          · exact Or.inr (List.mem_cons_of_mem _ hx)
-        · intro y hy
-          rcases List.mem_cons.1 hy with rfl | hy
-          · right; simp [stkBells]
-          · rcases hv y hy with h | h
-            · exact Or.inl h
-            · simp [stkBells] at h
-    | (b, []) :: stk, roots =>
-      simp only [dfsF] at h
-      refine ih _ _ _ _ _ x hx ?_ h
-      intro y hy
-      rcases hv y hy with h | h
-      · exact Or.inl (List.mem_cons_of_mem _ h)
-      · simp only [stkBells, List.map_cons, List.mem_cons] at h
-        rcases h with rfl | h
-        · exact Or.inl (List.mem_cons_self ..)
-        · exact Or.inr h
-    | (b, k :: ks) :: stk, roots =>
-      simp only [dfsF] at h
-      split at h
-      · refine ih _ _ _ _ _ x hx ?_ h
-        intro y hy
-        rcases hv y hy with h | h
-        · exact Or.inl h
-        · right; simpa [stkBells] using h
-      · refine ih _ _ _ _ _ x ?_ ?_ h
-        · rcases hx with hx | hx
-          · exact Or.inl hx
-          · exact Or.inr (List.mem_cons_of_mem _ hx)
-        · intro y hy
-          rcases List.mem_cons.1 hy with rfl | hy
-          · right; simp [stkBells]
-          · rcases hv y hy with h | h
-            · exact Or.inl h
-            · right; simp only [stkBells, List.map_cons, List.mem_cons] at h ⊢
-              rcases h with h | h
-              · exact Or.inr (Or.inl h)
-              · exact Or.inr (Or.inr h)
-
 /-- **The order holds only roots.** -/
 theorem dfsOrder_sub (kl : B → List B) (roots : List B) (h : ∀ b ∈ roots, ∀ k ∈ kl b, k ∈ roots) :
     ∀ b ∈ dfsOrder kl roots, b ∈ roots :=
   dfsF_sub kl roots h _ [] [] [] roots _ (fun r hr => hr) (by simp) (by simp) (dfsF_total kl roots h)
-
-/-- **The order holds every root.** -/
-theorem dfsOrder_cover (kl : B → List B) (roots : List B) (h : ∀ b ∈ roots, ∀ k ∈ kl b, k ∈ roots) :
-    ∀ b ∈ roots, b ∈ dfsOrder kl roots :=
-  fun b hb => dfsF_cover kl _ [] [] [] roots _ b (Or.inl hb) (by simp) (dfsF_total kl roots h)
 
 end Formalization.SkaModel.SccLoop

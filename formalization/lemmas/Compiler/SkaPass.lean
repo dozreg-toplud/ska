@@ -71,11 +71,6 @@ abbrev ska_cg.dirty.bunt : Noun :=
     nock c ska_cg.dirty.arm = some (C ska_cg.dirty.battery (C ska_cg.dirty.bunt c)) := by
   nock_open ska_cg.dirty.arm; simp only [nock_exec]
 
-/-- The state with a late run counted, as the member loop does when `pass`
-is above `1`. -/
-def lateSt (pass : Nat) (st : SkaState FinMap R) : SkaState FinMap R :=
-  if pass > 1 then { st with stats := { st.stats with lateRuns := st.stats.lateRuns + 1 } } else st
-
 set_option maxHeartbeats 2000000 in
 /-- **One turn of the member loop** over an evaluator `c` that is `nock`
 off `FFar`: `Ana.memberStep` with the loop's calls to itself (`ml`) and the

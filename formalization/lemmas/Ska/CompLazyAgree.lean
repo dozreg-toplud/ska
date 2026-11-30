@@ -293,20 +293,6 @@ theorem frag_pure_noSix : ∀ (nm : Nomm) (goal : CGoal S), Frag nm goal → nm.
   | n12 => intro _ hf; exact hf.elim
   | mean => intro _ hf; exact hf.elim
 
-/-- **`runL` meets the relation on the fragment**: on a fork-free goal of
-`Frag`, what `runL` returns is the embedding of what `run` returns, which
-meets `RunOK`. -/
-theorem runL_ok (lib : Lib) {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {region : List Nat} {nexL : NextL S}
-    (hf : Frag nm goal) (hg : GoalOK g0 goal) (hc : GClean goal)
-    (h : runL nm (CGoal.toL goal) region g0 = some (nexL, g1)) :
-    ∃ nex, nexL = Next.toL nex ∧ run nm goal g0 = some (nex, g1) ∧ RunOK lib nm goal g0 g1 nex := by
-  obtain ⟨hp, h6⟩ := frag_pure_noSix nm goal hf
-  rw [runL_toL nm hp h6 goal region, map_apply] at h
-  obtain ⟨⟨nex, g1'⟩, hr, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨nex, rfl, hr, run_ok lib nm goal g0 g1' nex hf hg hc hr⟩
-
 end Comp
 end SkaModel
 end Formalization

@@ -32,36 +32,6 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun}
 
-/-- **The push of `sof` with its value**, at any `mono`: `sof_push` with the loobeans of
-`+sound-far` (`s`) and `+need-soft` (`t`) given. -/
-theorem sof_push_val (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) (mono : Noun)
-    (hcp : CallCode cod env p) (hcq : CallCode cod env q) (s t : Bool)
-    (hs : nock (C sfBat (C (C (made p msup).toNoun (C nb.toNoun (C cod (A 3)))) compK)) sfBat = some (loob s))
-    (ht : nock (C nsBat (C (C nb.toNoun (C (env.sure b).toNoun b.less.toNoun)) compK)) nsBat = some (loob t)) :
-    ∃ hp hq : Bool, ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
-      nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj mono (crdN p q b) goalN regionN
-        (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (loob (!s && (t || hp || hq))) := by
-  obtain ⟨hp, ehp⟩ := hinted_code p hcp
-  obtain ⟨hq, ehq⟩ := hinted_code q hcq
-  have hdp := hd_gateR cod env p hp hcp ehp
-  have hdq := hd_gateR cod env q hq hcq ehq
-  have hK := compK_hd
-  have hN := compK_ns
-  have hM := comp_made_at
-  have hS := comp_sound_at
-  refine ⟨hp, hq, fun g SV SN PV goalN regionN => ?_⟩
-  have hsnd := snd_gate h7 hcode g x (made p msup).toNoun nb.toNoun
-  have hmd := made_gate (compCore g x ctx) p msup
-  rw [hs] at hsnd
-  simp only [compCore] at hsnd hmd
-  unfold crDKc6
-  simp only [compCore]
-  generalize comp.door = Dr at hM hS hsnd hmd ⊢
-  cases s <;> cases t <;> cases hp <;> cases hq <;>
-    simp [nock_exec, crSubj, Bell.toNoun, h7, hcode, hK, hN, hM, hS, hd_arm, ns_arm, snd_arm, madArm, hsnd,
-      hmd, hdp, hdq, ht, loob]
-
 /-- **The push of `sof` gives `&`** at the rest `x` (`mono` `|`): what the soft call asks of the
 pill's `sof` (line 3975). -/
 def SofRetS (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) (nb : NeedOrd)
@@ -69,20 +39,6 @@ def SofRetS (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : 
   ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 1) (crdN p q b) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 0)
-
-/-- **`SofRetS` from the two arms**: `+sound-far` gives `|` on `(made p sup)` and the callee's
-need, `+need-soft` gives `&` on the need, `b-sur` and `less` of the callee, and the callees of
-`p` and `q` have their code entries.  It holds at every rest. -/
-theorem sofRetS_of (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd)
-    (hcp : CallCode cod env p) (hcq : CallCode cod env q)
-    (hs : nock (C sfBat (C (C (made p msup).toNoun (C nb.toNoun (C cod (A 3)))) compK)) sfBat = some (loob false))
-    (ht : nock (C nsBat (C (C nb.toNoun (C (env.sure b).toNoun b.less.toNoun)) compK)) nsBat = some (loob true))
-    (x : GenRest) : SofRetS env msup ctx p q b nb x := by
-  obtain ⟨hp, hq, h⟩ := sof_push_val h7 hcode env msup p q b nb x (A 1) hcp hcq false true hs ht
-  intro g SV SN PV goalN regionN
-  rw [h g SV SN PV goalN regionN]
-  simp [loob]
 
 /-- **`CallNounM` at `SOF = A 0` of a callee read at the rest** (the copy of
 `callNounN_of_read` with `SofRetS`). -/

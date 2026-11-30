@@ -241,15 +241,6 @@ theorem gap15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }
 
-/-- **`Full` from the named leaves** (`gap15`). -/
-theorem full15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
-    {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves15 Ar D FM FN) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
-  Assembly.full_of (gap15 Ar D hR hP hC hK hH hF) hQ
-
 /-! ## The classes: no `KIMid`, direct calls, hints -/
 
 variable {S : Type} [Comp.HoonSet S]
@@ -322,27 +313,6 @@ theorem classLeaves15_of {lib : Lib} (h : ClassLeaves15 S lib) : ClassLeavesH S 
       (classLeaves_or (classLeaves_plainX lib h.totalPlainM h.totalPlainN)
         (classLeaves_plainDM lib h.kdm h.guard h.totalPlainDM))))
     (classLeavesH_hint h.hint)
-
-/-- **The assembly on hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM` and J's hinted
-class**: `gap15` with the class leaves of `ClassLeaves15` (no `KIMid`). -/
-theorem gap15_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves15 Ar D (FM15 CSet libP) (FN15 CSet libP)) (hL : ClassLeaves15 CSet libP)
-    (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) :
-    Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
-      (liftInv (enc flagsOf) (InvSMI libP (refDH CSet D snP) I14)) :=
-  gap15 Ar D hR hP hC (classLeaves15_of hL) hH hF
-
-/-- **The assembly on hint-free `FragX`**: no class leaf. -/
-theorem gap15_fragX (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves14 Ar env jet fold frozen bf)
-    (hC : CompLeaves15 Ar D (fun _ => noHintM (liftMC (FragXM CSet))) (liftNC (FragXN CSet)))
-    (hH : HaltLeaves15 Ar D env jet fold frozen bf) (hF : FormatLeaves13) :
-    Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
-      (liftInv (enc flagsOf) (InvSMI libP (refDH CSet D snP) I14)) :=
-  gap15 Ar D hR hP hC (classLeavesH_of13 (classLeaves_fragX libP)) hH hF
 
 end Glue
 end SkaModel

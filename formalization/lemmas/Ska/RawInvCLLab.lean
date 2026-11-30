@@ -156,17 +156,6 @@ abbrev HRL (rp : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
   ∀ goal region, HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (rp goal region)
     (fun nex g => Fresh g nex.th ∧ LG nex.goal g)
 
-/-- An `HT` with a fact about the product and the two states that a run
-gives. -/
-theorem HT.pureR {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
-    {R : Comp.Gen Map → α → Comp.Gen Map → Prop} (h : HT P m Q)
-    (hr : ∀ g x g', ATS g → P g → m g = some (x, g') → R g x g') :
-    HT P m (fun x g' => Q x g' ∧ ∃ g, R g x g' ∧ g.bo ≤ g'.bo ∧ P g) := by
-  constructor
-  intro g x g' A p e
-  obtain ⟨A1, K1, q1⟩ := h.run g x g' A p e
-  exact ⟨A1, K1, q1, g, hr g x g' A p e, K1.2.1, p⟩
-
 end Raw
 end SkaModel
 end Formalization

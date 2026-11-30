@@ -1,5 +1,4 @@
 import lemmas.Ska.CompConsCall
-import lemmas.Ska.CompIndirectWrapTop
 
 /-!
 # The cons with the call in its head, at the top
@@ -184,75 +183,6 @@ theorem returnsC_done {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map}
   | Tone.one _, H => H
   | Tone.two _, H => H
 
-/-- **The forward contract of the whole-subject code from `RunOKNC`**: for
-a nomm whose run for `%done` from `gen0` is the block `[don 0]` at `1` and a
-run that calls under `%next (lazy-from-reg 0)` into it (`RunOKNC` for the
-formula `f` on the subjects of `P`), and whose formula's `+mink` crashes
-where the run's pure part `pq` has no value (`Mnec`), the code has the need
-`this` and meets `ContractFwd` on every subject of `P`. -/
-theorem finishLUC_fwdC (lib : Lib) {nm pq : Nomm} {P : Noun → Prop} {f : Noun} {env : CallEnv}
-    (hrun : ∀ {nex : NextL S} {g' : Gen Map},
-      runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = some (nex, g') →
-      HoonMap.get g'.blocks (gen0 : Gen Map).bo = some ⟨[], [], Termin.don (gen0 : Gen Map).re⟩ ∧
-      RunOKNC lib P f pq (lazyReg (gen0 : Gen Map).re) (jmp0 (gen0 : Gen Map).bo)
-        ({ (gen0 : Gen Map) with re := (gen0 : Gen Map).re + 1 }.emitted ⟨[], [], Termin.don (gen0 : Gen Map).re⟩)
-        g' nex)
-    (Mnec : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, P s → pureEval pq s = none →
-      minkF lib gul n tm s f = some r → r = Tone.two tm)
-    {c : Straight Map} (h : finishLUC (S := S) env nm = some c) (N : Needs) :
-    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c := by
-  unfold finishLUC at h
-  obtain ⟨⟨nex, gE⟩, hr, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨⟨o', sub⟩, g8⟩, hk, hts⟩ := Option.bind_eq_some_iff.mp h
-  simp only at hts
-  obtain ⟨hb1, R⟩ := hrun hr
-  have l1 := R.ext.1
-  have l2 := R.ext.2.1
-  simp only [Gen.emitted, gen0] at l1 l2
-  have T : TopS gE nex :=
-    { ext := ((ext_re _).trans (ext_emit _ _)).trans R.ext
-      grow := (((grow_re (gen0 : Gen Map)).trans (grow_emit (fun j hj => by simp [finJumps] at hj))).toU
-        upBelow_gen0).trans R.grow
-      cfr := (condFresh_of_eq (g0 := (gen0 : Gen Map)) (g1 := { (gen0 : Gen Map) with
-        re := (gen0 : Gen Map).re + 1 }.emitted ⟨[], [], Termin.don (gen0 : Gen Map).re⟩)
-        (by simp [Gen.emitted]) rfl).trans R.cfr
-      lo := R.lo
-      hi := R.hi
-      args := nextArgs_nil R.ent rfl
-      regs := fun r hr => ⟨Nat.zero_le _, by
-        rcases R.regs r hr with e | ⟨_, e⟩
-        · simp only [lazyReg, NMem] at e; simp only [gen0] at e; omega
-        · exact e⟩
-      dist := R.dist
-      eregs := fun e he => ⟨(R.eregs e he).1, fun r hr => ⟨Nat.zero_le _, ((R.eregs e he).2 r hr).2⟩⟩
-      labs := fun e he => ⟨by have := (R.labs e he).1; simp only [Gen.emitted, gen0] at this ⊢; omega,
-        (R.labs e he).2⟩
-      nodup := R.nodup
-      ncond := R.ncond
-      econd := R.econd }
-  have F := finishTop_genA lib T (fwdPhi lib N P f)
-    (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs _ hS hF hm hI htr => by
-      have ag' : ∀ st' : σ, AgreeU lib O c gul st' t cf ned
-          ({ (gen0 : Gen Map) with re := (gen0 : Gen Map).re + 1 }.emitted
-            ⟨[], [], Termin.don (gen0 : Gen Map).re⟩) gE nex.laz s s := fun st' =>
-        AgreeU.part (ag st') (by simp [Gen.emitted]) (Ext.refl gE) (fun e he => he) (fun k _ _ hk => hk)
-          (fun e he => Nat.lt_trans (R.labs e he).2.1 R.hi)
-      have G := R.sem cf hcf c ned σ Inv ν O n gul hS hF st t tm s s r hI htr hs hm ag' hned regs hh hn
-      have c0 : HoonMap.get cf (gen0 : Gen Map).re = Option.none := by
-        rw [hcf _ (by simp only [gen0]; omega), R.cfr.get_lt (by simp [Gen.emitted])]
-        exact HoonMap.get_empty _
-      have hb : HoonMap.get c.blocks (gen0 : Gen Map).bo = some ⟨[], [], Termin.don (gen0 : Gen Map).re⟩ := by
-        rw [(ag st).1 _ (Nat.le_refl _) (by simp only [gen0]; omega) (fun hm => by
-          obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
-          have := (R.labs e he).1; simp only [Gen.emitted, gen0] at this e1; omega), hb1]
-        simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, unproxy_none c0]
-      obtain ⟨ton, st', -, -, he, hrel⟩ := returnsC_done hb G
-      exact ⟨ton, st', he, hrel⟩)
-    (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
-      ⟨Tone.two t, st, rfl, by rw [Mnec hs (R.nec s hfs) hm]; exact ToneRel.two htr⟩) hk hts
-  refine ⟨F.1, fun s hs σ Inv ν O n gul ti tm r hN hS hF hm st hI htr => ?_⟩
-  exact F.2 σ O st s ti gul Inv ν n tm r hs hN hS hF hm hI htr
-
 /-! ## The cons under `%done` -/
 
 theorem runLC_cons_done (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (region : List Nat) :
@@ -262,97 +192,6 @@ theorem runLC_cons_done (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (region
       runLC env sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) := by
   conv => lhs; unfold runLC
   rfl
-
-/-- **The cons `[[2 b c] d]` under `%done`, from any state**: the block
-`[don re]` at `bo` (kept to the end), and the rest of the run meets
-`RunOKNC` under `%next (lazy-from-reg re)` into it (`consCH_runN`). -/
-theorem consCH_runD (lib : Lib) {b c d : Nomm} (ub : UOK (S := S) (Map := Map) lib b)
-    (uc : UOK (S := S) (Map := Map) lib c) (ud : UOK (S := S) (Map := Map) lib d)
-    {P : Noun → Prop} {fh ft : Noun} (M : MinkN2 lib P fh b c) (hfh : ∃ x y, fh = C x y)
-    (Mq : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, P s → minkF lib gul n tm s ft = some r →
-      r = toneOf tm (pureEval d s))
-    (hcount : sixCount b + sixCount c + sixCount d ≤ 255) {env : CallEnv} {sup : Option Nomm}
-    {region : List Nat} {g0 g' : Gen Map} {nex : NextL S}
-    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.cons (Nomm.n2 b c Option.none) d) CGoalL.done region g0 = some (nex, g')) :
-    HoonMap.get g'.blocks g0.bo = some ⟨[], [], Termin.don g0.re⟩ ∧
-    RunOKNC lib P (C fh ft) (Nomm.cons b c) (lazyReg g0.re) (jmp0 g0.bo)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) g' nex := by
-  rw [runLC_cons_done] at h
-  obtain ⟨r, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨od, gb, hb, h⟩ := bind_some h
-  rw [emit_apply] at hb
-  simp only [Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, rfl⟩ := hb
-  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map) ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
-  have R := consCH_runN (sur := lazyReg g0.re) (th := jmp0 g0.bo) lib ub uc ud M hfh Mq hcount
-    ⟨b0, by simp only [jmp0, Gen.emitted]; omega⟩ rfl
-    ⟨trivial, fun x hx => by simp only [lazyReg, NMem] at hx; subst hx; simp only [Gen.emitted]; omega⟩ trivial
-    (by simp only [Gen.emitted]; omega) (by simp only [Gen.emitted]; exact d0) (G1.up hu)
-    (Clear.growU (g := ({ g0 with re := g0.re + 1 } : Gen Map)) hcl G1)
-    (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
-    (fun x hx => by
-      simp only [lazyReg, NMem] at hx; subst hx
-      exact condBelow_none hcb (Nat.le_refl _)) h
-  refine ⟨?_, R⟩
-  rw [R.ext.2.2.2 _ (by simp only [Gen.emitted]; omega)]
-  simp only [Gen.emitted, d0, Bool.false_eq_true, ↓reduceIte, HoonMap.get_put]
-
-/-- **The forward contract of `[[2 b c] d]`**: the whole-subject code of the
-nomm `[[2 b c] d]` (no callee) for a formula `[fh ft]`, with `b`, `c`, `d`
-meeting `UOK`, at most 255 `%6`, `fh` a cell with `MinkN2` (any `Annot` of
-`[2 b c]` but the bare ones) and `ft` whose `+mink` is `d`'s value, has the
-need `this` and meets `ContractFwd` on every subject that fits the bell. -/
-theorem consCHTop_fwd {lib : Lib} {bl : Bell} {b c d : Nomm} {fh ft : Noun} (hfol : bl.fol = C fh ft)
-    (ub : UOK (S := S) (Map := Map) lib b) (uc : UOK (S := S) (Map := Map) lib c)
-    (ud : UOK (S := S) (Map := Map) lib d) (M : MinkN2 lib (SkaModel.Fits bl.less) fh b c)
-    (hfh : ∃ x y, fh = C x y)
-    (Mq : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, SkaModel.Fits bl.less s →
-      minkF lib gul n tm s ft = some r → r = toneOf tm (pureEval d s))
-    (hcount : sixCount b + sixCount c + sixCount d ≤ 255) {env : CallEnv} {cd : Straight Map}
-    (h : finishLUC (S := S) env (Nomm.cons (Nomm.n2 b c Option.none) d) = some cd) (N : Needs) :
-    cd.need = NeedOrd.this ∧ ∀ s, SkaModel.Fits bl.less s → ContractFwd lib N s bl.fol [s] cd := by
-  rw [hfol]
-  refine finishLUC_fwdC lib (pq := Nomm.cons b c)
-    (fun hr => consCH_runD lib ub uc ud M hfh Mq hcount (by simp [gen0]) rfl upBelow_gen0 clear_gen0
-      condBelow_gen0 hr) (fun {s gul n tm r} hs e hm => ?_) h N
-  obtain ⟨n', rh, _, hmh, hr⟩ := minkF_consC hfh Mq hs hm
-  rcases M.fwd hs hmh with ⟨n'', x, y, _, ex, ey, _⟩ | ⟨_, er⟩
-  · rw [pureEval_cons, ex, ey] at e; simp at e
-  · rcases hr with ⟨_, rfl⟩ | ⟨x, ex, _⟩
-    · exact er
-    · rw [er] at ex; cases ex
-
-/-- **The forward contract of `[[2 b c] d]` on `Annot`**: the formula
-`[[2 fb fc] fd]` with `b`, `c`, `d` in `FragU` standing for `fb`, `fc`, `fd`
-on the subjects that fit the bell. -/
-theorem consCHTop_fwdA {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
-    {b c d : Nomm} {fb fc fd : Noun} (hfol : bl.fol = C (n3 (A 2) fb fc) fd)
-    (hAb : Annot lib code (SkaModel.Fits bl.less) fb b) (hAc : Annot lib code (SkaModel.Fits bl.less) fc c)
-    (hAd : Annot lib code (SkaModel.Fits bl.less) fd d)
-    (hb : FragU (S := S) b) (hc : FragU (S := S) c) (hd : FragU (S := S) d)
-    (hcount : sixCount b + sixCount c + sixCount d ≤ 255) {env : CallEnv} {cd : Straight Map}
-    (h : finishLUC (S := S) env (Nomm.cons (Nomm.n2 b c Option.none) d) = some cd) (N : Needs) :
-    cd.need = NeedOrd.this ∧ ∀ s, SkaModel.Fits bl.less s → ContractFwd lib N s bl.fol [s] cd :=
-  consCHTop_fwd hfol (runU_uok lib hb) (runU_uok lib hc) (runU_uok lib hd)
-    (minkN2_indirect hok (fragU_pure hb) (fragU_pure hc) hAb hAc) ⟨_, _, rfl⟩
-    (fun {s gul n tm r} hs hm => (mink_pure hok (fragU_pure hd) hAd hs gul tm r).mp ⟨n, hm⟩) hcount h N
-
-/-- **`[[2 [0 3] [0 2]] [0 1]]` end to end, forward**: its whole-subject
-code (the raw blocks of `CompCallParent.lean`) has the need `this` and meets
-`ContractFwd` on every subject that fits the bell. -/
-theorem consCH_example {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK lib code) {bl : Bell}
-    (hfol : bl.fol = C (n3 (A 2) (slot 3) (slot 2)) (slot 1)) {env : CallEnv} {cd : Straight Map}
-    (h : finishLUC (S := S) env (Nomm.cons (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 1)) = some cd)
-    (N : Needs) :
-    cd.need = NeedOrd.this ∧ ∀ s, SkaModel.Fits bl.less s → ContractFwd lib N s bl.fol [s] cd :=
-  consCHTop_fwdA hok hfol Annot.n0 Annot.n0 Annot.n0 (FragU.x (FragX.frag fun _ => trivial))
-    (FragU.x (FragX.frag fun _ => trivial)) (FragU.x (FragX.frag fun _ => trivial)) (by simp [sixCount]) h N
 
 end Comp
 end SkaModel

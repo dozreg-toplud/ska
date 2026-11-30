@@ -246,10 +246,6 @@ def BdP (K : Nat → Nat → Prop) (bo : Nat) (x : List (Nat × Lazy S) × List 
 theorem FkP.up {K K' : Nat → Nat → Prop} {b r b' r' : Nat} {x : List (ForkE S) × List (ForkE S)} (h : FkP K b x)
     (X : XB K b r K' b' r') : FkP K' b' x := ⟨fun e he => (h.1 e he).up X, fun e he => (h.2 e he).up X⟩
 
-theorem BdP.up {K K' : Nat → Nat → Prop} {b r b' r' : Nat} {x : List (Nat × Lazy S) × List (Nat × Lazy S)}
-    (h : BdP K b x) (X : XB K b r K' b' r') : BdP K' b' x :=
-  ⟨fun e he => (h.1 e he).up X, fun e he => (h.2 e he).up X⟩
-
 mutual
 theorem kpa_splitLoop {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (l : Lazy S) (o : Nat), FL K0 b0 o →
     LzL (FL K0 b0) l →
@@ -543,10 +539,6 @@ end
 /-- **`+from` keeps the labels.** (The statement with implicit lazies.) -/
 theorem lzL_fromL {P : Nat → Prop} {axe : Nat} {l l' : Lazy S} (h : fromL axe l = some l') (hl : LzL P l) :
     LzL P l' := lzL_fromL' l l' h hl
-
-/-- **`+from` keeps the `DN` entries.** -/
-theorem lzS_fromL {r axe : Nat} {l l' : Lazy S} (h : fromL axe l = some l') (hl : LzS (DN r) l) : LzS (DN r) l' :=
-  lzS_fromL' l l' h hl
 
 /-! ## `+past` -/
 

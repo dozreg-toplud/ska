@@ -42,15 +42,6 @@ def Clear (g : Gen Map) : Prop := ∀ k, g.bo ≤ k → HoonMap.get g.blocks k =
 
 theorem clear_gen0 : Clear (gen0 : Gen Map) := fun k _ => by simp [gen0, HoonMap.get_empty]
 
-theorem Clear.grow {g g' : Gen Map} (h : Clear g) (G : Grow g g') : Clear g' := fun k hk => by
-  cases e : HoonMap.get g'.blocks k with
-  | none => rfl
-  | some b' =>
-    exfalso
-    rcases G.new k b' e with ⟨b, hb, _, _⟩ | ⟨_, u, _⟩
-    · rw [h k (Nat.le_trans G.bo hk)] at hb; cases hb
-    · omega
-
 theorem Clear.growU {g g' : Gen Map} (h : Clear g) (G : GrowU g g') : Clear g' := fun k hk => by
   cases e : HoonMap.get g'.blocks k with
   | none => rfl
@@ -64,19 +55,6 @@ theorem Clear.growU {g g' : Gen Map} (h : Clear g) (G : GrowU g g') : Clear g' :
 label from `g.bo` on writes only the footprint and jumps below its label. -/
 theorem clear_new {Q : Nat → Prop} {g g' : Gen Map} (h : Clear g) (G : Grow g g') (W : WroteIn Q g g') :
     ∀ k b, g.bo ≤ k → HoonMap.get g'.blocks k = some b → BlobWr Q b ∧ k < g'.bo ∧ JumpsBelow b.fin k := by
-  intro k b hk hb
-  have w : BlobWr Q b := by
-    rcases W k b hb with ⟨b0, _, h0, _, _⟩ | w
-    · rw [h k hk] at h0; cases h0
-    · exact w
-  rcases G.new k b hb with ⟨b0, h0, _, _⟩ | ⟨_, u, j⟩
-  · rw [h k hk] at h0; cases h0
-  · exact ⟨w, u, j⟩
-
-/-- `clear_new` for `GrowU`, whose jumps may hop up. -/
-theorem clear_newU {Q : Nat → Prop} {g g' : Gen Map} (h : Clear g) (G : GrowU g g') (W : WroteIn Q g g') :
-    ∀ k b, g.bo ≤ k → HoonMap.get g'.blocks k = some b →
-      BlobWr Q b ∧ k < g'.bo ∧ JumpsU g'.blocks g'.bo k b.fin := by
   intro k b hk hb
   have w : BlobWr Q b := by
     rcases W k b hb with ⟨b0, _, h0, _, _⟩ | w
@@ -468,27 +446,6 @@ theorem leaf_sem {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S}
         rw [h, Option.bind_some] at e2
         simp only [Option.some.injEq, Prod.mk.injEq, Tone.zero.injEq] at e2
         rw [e2.1]
-
-/-- **The leaf conversion with the footprint of the run**: from a clear
-state, with `Grow` and the footprint `Foot`, the code keeps every register
-allocated before the run or from its end on, and every register of its
-result's sure need, outside the goal's need. -/
-theorem leaf_keep {nm : Nomm} {goal : CGoal S} {g0 g1 : Gen Map} {nex : Next S}
-    (R : RunOK lib nm goal g0 g1 nex) (G : Grow g0 g1) (F : Foot g0 g1 goal nex) (hc : Clear g0)
-    (d0 : g0.drop = false) (hj : LeafJ g0.bo goal)
-    (c : Straight Map) (ag : Agree c g0 g1) (st : σ) (s : Noun) (regs : Map (Option Noun)) (t : Trace)
-    (hh : HoldsS nex.laz regs s) :
-    GoalSem lib O c gul st (fun r => (r < g0.re ∨ g1.re ≤ r ∨ NMem nex.laz.ned r) ∧ ¬ GMem goal r)
-      regs t nex.th goal (pureEval nm s) :=
-  leaf_sem R d0 (fun k b hk _ hb => (clear_new hc G F.wr k b hk hb).1) hj
-    (fun r hr hq => by
-      obtain ⟨h1, h2, h3⟩ := hq
-      rcases hr.1 with e | e | e
-      · rcases h2 with h2 | h2
-        · omega
-        · exact hr.2 h2
-      · omega
-      · exact h3 e) c ag st s regs t hh
 
 end Leaf
 

@@ -93,15 +93,8 @@ theorem dn_bunt (r : Nat) : DN r (Sure.bunt : Sure S) := by
   · show Distinct Need.none; trivial
   · exact (show NMem Need.none x from hx).elim
 
-theorem dn_reg {r x : Nat} (h : x < r) : DN r (lazyReg x : Sure S) :=
-  ⟨trivial, fun y hy => by simp only [lazyReg, NMem] at hy; omega⟩
-
 theorem dn_this {r x : Nat} (h : x < r) : DN r (⟨Need.this x, HoonSet.empty⟩ : Sure S) :=
   ⟨trivial, fun y hy => by simp only [NMem] at hy; omega⟩
-
-theorem lzS_bunt (r : Nat) : LzS (DN r) (Lazy.ofSure (Sure.bunt : Sure S)) := lzS_ofSure (dn_bunt r)
-
-theorem lzS_reg {r x : Nat} (h : x < r) : LzS (DN r) (Lazy.ofSure (lazyReg x : Sure S)) := lzS_ofSure (dn_reg h)
 
 /-- A `%next` goal's lazy meets `LzS (DN r)`. -/
 def GD (r : Nat) : CGoalL S → Prop

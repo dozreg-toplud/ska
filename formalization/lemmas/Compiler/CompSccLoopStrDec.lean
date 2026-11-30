@@ -88,45 +88,5 @@ theorem csiDec_of_loop (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
   simp only [Option.some.injEq, Noun.cell.injEq] at h
   exact ⟨m, h.1.symm.trans hm⟩
 
-/-- The union of two maps with the pairs of `m` over those of `n` (`(~(uni by n) m)`). -/
-def finUni {κ ν : Type} (m n : FinMap κ ν) : FinMap κ ν :=
-  ⟨fun k => match m.1 k with
-    | some v => some v
-    | none => n.1 k, by
-    obtain ⟨l1, h1⟩ := m.2
-    obtain ⟨l2, h2⟩ := n.2
-    exact ⟨l1 ++ l2, fun k h => by
-      cases e : m.1 k with
-      | some v => exact List.mem_append_left _ (h1 k (by rw [e]; simp))
-      | none => simp only [e] at h; exact List.mem_append_right _ (h2 k h)⟩⟩
-
-/-- **`+uni:by` of two maps of straights decoded**: a map `NARYU` with the pairs `UniSpec` gives
-for `NR` and `M` (as at the end of the loop) is the noun of `finUni m n`. -/
-theorem uni_decode {n m : FinMap Bell (Straight (TreapMap mugF))} {NARYU : Noun} (hu : IsMap mugF NARYU)
-    (hs : UniSpec (n.toNoun Straight.toNoun) (m.toNoun Straight.toNoun) NARYU) :
-    NARYU = (finUni m n).toNoun Straight.toNoun := by
-  refine isMap_ext hu (FinMap.isMap_toNoun _ _) (fun kn vn => ?_)
-  rw [hs, FinMap.get_toNoun, FinMap.get_toNoun, FinMap.get_toNoun]
-  constructor
-  · rintro (⟨k, v, h1, rfl, rfl⟩ | ⟨⟨k, v, h1, rfl, rfl⟩, hn⟩)
-    · exact ⟨k, v, by simp [finUni, h1], rfl, rfl⟩
-    · refine ⟨k, v, ?_, rfl, rfl⟩
-      cases e : m.1 k with
-      | some w => exact absurd ⟨w.toNoun, (FinMap.get_toNoun _ m _ _).2 ⟨k, w, e, rfl, rfl⟩⟩ hn
-      | none => simp [finUni, e, h1]
-  · rintro ⟨k, v, h1, rfl, rfl⟩
-    cases e : m.1 k with
-    | some w =>
-      simp only [finUni, e, Option.some.injEq] at h1
-      subst h1
-      exact Or.inl ⟨k, w, e, rfl, rfl⟩
-    | none =>
-      simp only [finUni, e] at h1
-      refine Or.inr ⟨⟨k, v, h1, rfl, rfl⟩, ?_⟩
-      rintro ⟨w, hw⟩
-      obtain ⟨k', w', h2, h3, -⟩ := (FinMap.get_toNoun _ m _ _).1 hw
-      obtain rfl := TKey.enc_inj _ _ h3
-      rw [e] at h2; cases h2
-
 end Compiler
 end Formalization

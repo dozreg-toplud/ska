@@ -31,23 +31,6 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 variable {X : Map Blob → Prop} [XOK X] {ρ : Nat → Nat} {lo : Nat}
 variable {K : Nat → Nat → Prop} [KVan K lo]
 
-/-- **The run-level invariant** of one nomm. -/
-def RawIH (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (nm : Nomm) : Prop :=
-  ∀ (goal : CGoal S) (g0 g1 : Comp.Gen Map) (nex : Next S), SI g0 → GoalIn g0.re goal → GDist goal →
-    GJ g0.bo goal → GArgs goal → (∀ r, Defd g0.blocks r → ¬ GMem goal r) →
-    run nm goal g0 = some (nex, g1) →
-    SI g1 ∧ ∀ r, Live g1.blocks nex.th.there r → NMem nex.laz.ned r ∨ GLive g0.blocks goal r
-
-/-- **The run-level invariant with ranks** (`SIP` in place of `SI`): what
-`run_rawP` proves for every nomm, for every carried predicate `X`, rank `ρ`
-and label `lo`. -/
-def RawIHP (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (X : Map Blob → Prop)
-    (ρ : Nat → Nat) (lo : Nat) (nm : Nomm) : Prop :=
-  ∀ (goal : CGoal S) (g0 g1 : Comp.Gen Map) (nex : Next S), SIP X ρ lo g0 → GoalIn g0.re goal → GDist goal →
-    GJ g0.bo goal → GArgs goal → (∀ r, Defd g0.blocks r → ¬ GMem goal r) →
-    run nm goal g0 = some (nex, g1) →
-    SIP X ρ lo g1 ∧ ∀ r, Live g1.blocks nex.th.there r → NMem nex.laz.ned r ∨ GLive g0.blocks goal r
-
 /-- **The run-level invariant with ranks and kills**: `RawIHP` with the
 liveness over `LiveK K`, what `run_rawPK` proves for kills `K` that vanish
 from `lo` on (`KVan K lo`).  A run whose goal's continuation is the code of

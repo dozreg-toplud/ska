@@ -86,18 +86,6 @@ theorem normCape_uni : ∀ {a b : Cape}, NormCape a → NormCape b → NormCape 
       · exact ha
       · exact normCape_con (normCape_uni ha.hed hb.hed) (normCape_uni ha.tel hb.tel)
 
-theorem normCape_int : ∀ {a b : Cape}, NormCape a → NormCape b → NormCape (Ca.int a b)
-  | a, b, ha, hb => by
-    unfold Ca.int
-    split
-    · exact ha
-    · split
-      · exact normCape_no
-      · exact hb
-      · exact normCape_no
-      · exact ha
-      · exact normCape_con (normCape_int ha.hed hb.hed) (normCape_int ha.tel hb.tel)
-
 theorem normCape_lack : ∀ {a b : Cape}, NormCape a → NormCape (Ca.lack a b)
   | a, b, ha => by
     unfold Ca.lack
@@ -108,19 +96,6 @@ theorem normCape_lack : ∀ {a b : Cape}, NormCape a → NormCape (Ca.lack a b)
     · split
       · exact normCape_no
       · exact normCape_con (normCape_lack (normCape_hed ha)) (normCape_lack (normCape_tel ha))
-
-theorem normCape_dif : ∀ {a b c : Cape}, NormCape a → Ca.dif a b = some c → NormCape c
-  | a, b, c, ha, h => by
-    unfold Ca.dif at h
-    split at h
-    · cases h; exact normCape_no
-    · split at h
-      all_goals first
-        | (simp only [Option.some.injEq] at h; subst h; first | exact normCape_no | exact ha)
-        | (simp at h; done)
-        | (simp only [Option.bind_eq_some_iff, Option.pure_def, Option.some.injEq, bind] at h
-           obtain ⟨l, hl, r, hr, rfl⟩ := h
-           exact normCape_con (normCape_dif ha.hed hl) (normCape_dif ha.tel hr))
 
 theorem normCape_patLoop (c : Cape) (hc : c ≠ Cape.no) (hn : NormCape c) :
     ∀ a, NormCape (Ca.patLoop c a) ∧ Ca.patLoop c a ≠ Cape.no := by
@@ -138,34 +113,6 @@ theorem normCape_patLoop (c : Cape) (hc : c ≠ Cape.no) (hn : NormCape c) :
     split
     · exact ⟨⟨by simp [hk], ih'.1, normCape_no⟩, by simp⟩
     · exact ⟨⟨by simp [hk], normCape_no, ih'.1⟩, by simp⟩
-
-theorem normCape_pat {c c' : Cape} {a : Nat} (hn : NormCape c) (h : Ca.pat c a = some c') : NormCape c' := by
-  unfold Ca.pat at h
-  split at h
-  · cases h
-  · split at h
-    · cases h; exact normCape_no
-    · cases h; exact (normCape_patLoop c ‹_› hn a).1
-
-/-- `+msg-ca` of two normal capes is normal: where they differ it is `&` or a
-cell that knows something. -/
-theorem normCape_msgCa : ∀ {a b : Cape}, NormCape a → NormCape b → NormCape (msgCa a b) ∧ (a ≠ b → (msgCa a b).isNo = false)
-  | a, b, ha, hb => by
-    unfold msgCa
-    split
-    · rename_i e; exact ⟨ha, fun h => absurd e h⟩
-    · rename_i hne
-      split
-      · rename_i ah aT bh bT
-        have i1 := normCape_msgCa ha.hed hb.hed
-        have i2 := normCape_msgCa ha.tel hb.tel
-        have hk : ((msgCa ah bh).isNo && (msgCa aT bT).isNo) = false := by
-          by_cases e1 : ah = bh
-          · have e2 : aT ≠ bT := fun e2 => hne (by rw [e1, e2])
-            simp [i2.2 e2]
-          · simp [i1.2 e1]
-        exact ⟨⟨hk, i1.1, i2.1⟩, fun _ => by simpa [Cape.isNo] using hk⟩
-      · exact ⟨normCape_yes, fun _ => rfl⟩
 
 /-! ## `+so` -/
 
@@ -268,26 +215,6 @@ theorem normSock_darn {one two s : Sock} {ax : Nat} (h1 : NormSock one) (h2 : No
     · split at hd
       · cases hd; exact normSock_dunno
       · exact normSock_darnDown ax one two [] s h1 h2 (by simp) hd
-
-theorem normSock_purrData (d1 d2 : Noun) : NormSock (So.purrData d1 d2) := by
-  fun_induction So.purrData d1 d2 with
-  | case1 => exact normSock_yes _
-  | case2 _ _ _ _ _ ih1 ih2 => exact normSock_knit ih1 ih2
-  | case3 => exact normSock_dunno
-
-theorem normSock_purr (one two : Sock) (h1 : NormSock one) (h2 : NormSock two) :
-    NormSock (So.purr one two) := by
-  fun_induction So.purr one two with
-  | case1 => exact h1
-  | case2 => exact h2
-  | case3 => exact h1
-  | case4 => exact normSock_dunno
-  | case5 => exact normSock_purrData _ _
-  | case6 _ _ _ _ _ _ _ ih1 ih2 =>
-    exact normSock_knit (ih1 (normSock_hed h1) (normSock_hed h2)) (ih2 (normSock_tel h1) (normSock_tel h2))
-  | case7 _ _ _ _ _ _ _ _ ih1 ih2 =>
-    exact normSock_knit (ih1 (normSock_hed h1) (normSock_hed h2)) (ih2 (normSock_tel h1) (normSock_tel h2))
-  | case8 => exact normSock_dunno
 
 /-- **`+app:ca` keeps a normal sock normal, whatever the mask.** -/
 theorem normSock_app : ∀ (c : Cape) (s : Sock), NormSock s → NormSock (Ca.app c s)
@@ -419,9 +346,6 @@ theorem runDatum_norm {moved : Bool} {bus : Sock} {out : FolOut} {gen' : Gen} {o
     (hb : NormSock bus) (ho : NormSock out.prod.sock) (hd : NormSock old.prod) :
     NormSock (runDatum moved bus out gen' old).1.less ∧ NormSock (runDatum moved bus out gen' old).1.prod :=
   ⟨normSock_app _ _ hb, normSock_mergeProd moved (b := ⟨old.prod, old.map⟩) ho hd⟩
-
-/-- The root sock of a poke, `&+sub`, is normal. -/
-theorem normSock_root (sub : Noun) : NormSock (Sock.mk Cape.yes sub) := trivial
 
 end SkaModel
 end Formalization

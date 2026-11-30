@@ -366,9 +366,6 @@ def MemoTP (m : Memo M) : Prop :=
   ∀ f ms s e, Treap.get m f = some ms → Treap.get ms s = some e →
     Tidy e.2.less ∧ Tidy e.2.prod ∧ PiNorm e.2.map
 
-theorem MemoTP.empty : MemoTP (Treap.empty : Memo M) := by
-  intro f ms s e h; rw [Treap.get_empty] at h; cases h
-
 theorem MemoTP.putMi {m : Memo M} (hm : MemoTP m) {i : Ident} {d : FDatum M}
     (hd : Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map) : MemoTP (putMi m i d) := by
   intro f ms s e h1 h2
@@ -411,11 +408,6 @@ structure TInv (st : SkaState M R) : Prop where
 
 theorem TInv.congr {st st' : SkaState M R} (h : TInv st) (h1 : st'.g = st.g) (h2 : st'.done = st.done) :
     TInv st' := ⟨by rw [h1]; exact h.g_tp, by rw [h2]; exact h.done_tp⟩
-
-theorem TInv.init (reg : R) : TInv (SkaState.init reg : SkaState M R) := by
-  refine ⟨?_, MemoTP.empty⟩
-  intro i d h
-  simp [gCore, SkaState.init, Treap.get_empty] at h
 
 theorem TInv.mem {st : SkaState M R} (h : TInv st) {i : Ident} {d : FDatum M} (hd : Treap.get st.g i = some d) :
     Tidy i.1 ∧ Tidy d.less ∧ Tidy d.prod ∧ PiNorm d.map :=
@@ -849,17 +841,6 @@ theorem allPT (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP 
       · rw [memberLoop_succ]; exact memberStep_tp u0 u m
 
 /-! ## 3. `+ska-callgraph` -/
-
-/-- **The graph of `+ska-callgraph` is `GraphTP`**: from a tidy root and a
-persistent memo with well-formed and tidy entries. -/
-theorem skaCallgraph_tp (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF) {n : Nat}
-    {root : Ident} {reg reg' : R} {g : Callgraph M} (hw : WellFormed root.1) (htd : Tidy root.1)
-    (h : skaCallgraph env n root memoF reg = some (g, reg')) : GraphTP (gCore g) := by
-  unfold skaCallgraph at h
-  simp only [Option.map_eq_some_iff, Prod.mk.injEq] at h
-  obtain ⟨⟨low, st⟩, ha, rfl, _⟩ := h
-  exact ((allPT env memoF hmF hmT n n (Nat.le_refl n)).2.1 root (SkaState.init reg) low st
-    (SInv.init reg) (TInv.init reg) hw htd (by simp [SkaState.init, Treap.get_empty]) ha).g_tp
 
 /-- **A run of `+run` in the analysis**: on a state with `SInv` and `TInv`, the
 entry of `id` goes from `old` to `runDatum` of `old` and the run, and the graph

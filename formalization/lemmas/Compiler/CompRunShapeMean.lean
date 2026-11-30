@@ -56,12 +56,6 @@ theorem rmk_gate (hc : CompIn ctx) {cod : Noun} (hcode : slot? 52 ctx = some cod
       simp [rmkGate, nock_exec, unitNoun, meanKonstS, hpu, hc', hcode, by.arm_at, by_arm, by.got.arm_at, got_arm,
         hgt, hv, loob]
 
-/-- **What the case reads of `+callee-need`** at the rest `y`, when the key is not a konst:
-`env.need b`, with `gen` unchanged. -/
-def MeanNeed (ctx : Noun) (env : ShapeEnv) (b : Bell) (k : Option Noun) (y : RsRest) : Prop :=
-  meanKonstS env b k = some false → ∃ nb, env.need b = some nb ∧ ∀ st : RSt CSet,
-    nock (C cneBat (C b.toNoun (rsDoor st y ctx))) cneBat = some (C nb.toNoun (rsGenNoun st y))
-
 /-- `l-arg` of the case, in the model. -/
 noncomputable def rsmArgM (env : ShapeEnv) (p : Nomm) (ned : NeedOrd) : SM CSet (Laze CSet) := do
   let snd ← shLiftS (soundS env p ned)

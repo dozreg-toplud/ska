@@ -70,8 +70,6 @@ def preBody (A : List Pole) (b : Blob) : Blob := { b with body := A ++ b.body }
 theorem preBody_preBody (A B : List Pole) (b : Blob) : preBody A (preBody B b) = preBody (A ++ B) b := by
   cases b; simp [preBody]
 
-theorem preBody_mk (A B : List Pole) (fin : Termin) : preBody A ⟨[], B, fin⟩ = ⟨[], A ++ B, fin⟩ := rfl
-
 /-- **The state grew only by registers and by the ops `P k` in front of the
 block at each label `k`.** -/
 structure Pref (g g' : Gen Map) (P : Nat → List Pole) : Prop where
@@ -111,10 +109,6 @@ theorem Pref.blk {g g' : Gen Map} {P : Nat → List Pole} (h : Pref g g' P) {k :
 theorem Pref.same {g g' : Gen Map} {P : Nat → List Pole} (h : Pref g g' P) {k : Nat} (hk : P k = []) :
     HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   rw [h.get k, hk]; cases HoonMap.get g.blocks k <;> simp
-
-theorem Pref.ext {g g' : Gen Map} {P : Nat → List Pole} (h : Pref g g' P) (hP : ∀ k, k < g.bo → P k = []) :
-    Ext g g' :=
-  ⟨h.re, by have := h.bo; omega, h.drop, fun o ho => h.same (hP o ho)⟩
 
 theorem Pref.growU {g g' : Gen Map} {P : Nat → List Pole} (h : Pref g g' P) : GrowU g g' := by
   refine ⟨by have := h.bo; omega, h.drop, fun k b _ hb => ⟨preBody (P k) b, by rw [h.get k, hb]; rfl, rfl, rfl⟩,
@@ -336,10 +330,6 @@ theorem SplitBs.spec {b bh bt : List (Nat × Lazy S)} {g g' : Gen Map} (h : Spli
           fun A' PA' => by dsimp only; rw [pp A' PA', if_neg hne, List.append_nil]⟩
 
 /-! ## `+split` of a flat need -/
-
-theorem lazyPrune_flat {s : Sure S} {b : List (Nat × Lazy S)} :
-    lazyPrune (mk s [] b) = mk s [] (b.filter fun e => !(lazyEmpty e.2)) := by
-  simp [lazyPrune]
 
 theorem splitLoop_flat {s : Sure S} {b : List (Nat × Lazy S)} (hf : FlatB b) {o : Nat} {g g' : Gen Map}
     {x : Lazy S × Lazy S} (h : splitLoop (mk s [] b) o g = some (x, g')) :
