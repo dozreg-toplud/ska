@@ -31,7 +31,7 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
 
 `gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,
 the battery read from the bell's `less`; `FM15 CSet libP HintClsBX`, raw contract
-`rawMonoH_hintClsX`, no premise).
+`rawMonoH_hintClsX`, no premise) and C's `Frag0B` (`rawMonoH_frag0B`, no premise).
 -/
 
 set_option linter.unusedSectionVars false

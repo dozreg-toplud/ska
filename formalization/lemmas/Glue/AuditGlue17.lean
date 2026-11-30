@@ -18,3 +18,8 @@ open Formalization SkaModel Glue
 #print axioms Glue.gap17_plainH
 #print axioms Assembly.cueCorrect
 #print axioms Assembly.loads
+#print axioms Glue.rawMonoD_frag0B
+#print axioms Glue.rawMonoH_frag0B
+#print axioms Glue.HintLeaves.or
+#print axioms Comp.doneGS_frag0
+#print axioms Comp.contract_frag0_of6
