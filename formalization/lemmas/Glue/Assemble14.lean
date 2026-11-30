@@ -57,6 +57,8 @@ structure Route14 (Ar : ArmsP) (env : Env Noun) (jet : Noun → Noun → (Bell �
   compileUnary : Ar.compileUnary = compileUnaryP flagsOf
   /-- P's model of `%jets` (`jetsPokeP`; used from `gap17` on, by track A's `jets16_of`). -/
   jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf
+  /-- P's model of `%fast` (`fastPokeP`; used from `gap17` on, for `FastSub` by `fastSub_of`). -/
+  fastPoke : Ar.fastPoke = fastPokeP
 
 /-- **The leaves of `pokeModel`** (the hypotheses of K's `pokeModel_fullReachP9U`, and P's
 other pokes). -/

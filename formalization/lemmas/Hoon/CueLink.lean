@@ -63,4 +63,8 @@ end Hoon
 `+cue` of the pill's hoon.hoon agree on every atom. -/
 theorem Assembly.cueLink : Assembly.CueLink := fun j cued => (Hoon.cueHoon_iff j cued).symm
 
+/-- **`CueCorrect` of `core/Statement.lean`**, with no hypothesis. -/
+theorem Assembly.cueCorrect : Ska.CueCorrect :=
+  Assembly.cueCorrect_of Assembly.cueRoot Assembly.cueLink
+
 end Formalization

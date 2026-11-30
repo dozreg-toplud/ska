@@ -18,8 +18,9 @@ It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`:
 * the four leaves across the pokes (`PokeStateR`: `stable`, `jetRoot`, `jets`, `fast`) NO
   LONGER LEAVES: `pokeState17` derives them by track A's `stable16_of`, `jetRoot16_of`,
   `jets16_of`, `fast16_of` (`LeafStable.lean`) from the small leaves `StableLeaves`
-  (`FastSub` (P), `RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
-  (`Route14.jetRoot`, `Route14.jetsPoke`), `good9`, and the record's `optRing` (H), `ring` (K);
+  (`RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
+  (`Route14.jetRoot`, `Route14.jetsPoke`, and `Route14.fastPoke`, from which `fastSub_of` gives
+  `FastSub`), `good9`, and the record's `optRing` (H), `ring` (K);
 * the bake leaf: Q's strict measure `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the
   model's worklist `bakeLoop`, which has the pill's normal floor (`bakeOf`), as the route's
   `anaArmP` and P's `BakeLinkAt` run it (see LEDGER section 10);
@@ -40,8 +41,6 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The small leaves of track A's four theorems** (`LeafStable.lean`), each with its owner. -/
 structure StableLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
-  /-- P: `%fast` caches nothing new (the four maps kept, or all emptied when `call.cole` changed). -/
-  fastSub : FastSub Ar
   /-- G (on `D`): at `jets-hot = ~` the ring-erased pieces of `D` do not depend on the jets noun. -/
   ringBlind : RingBlindD D
   /-- G (on `D`): `+ska-poke` keeps the ring-erased pieces of `D` at the old bells. -/
@@ -57,7 +56,7 @@ theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
   stable := fun st s f r b m x hi => stable16_of hR hS.stableD hS.sndFrame hO hL st s f r b m x hi.1
   jetRoot := fun st s f r out hi => jetRoot16_of (D := D) hR.jetRoot hP.good9 st s f r out hi.1
   jets := fun st p r hi => jets16_of hP.good9 hR.jetsPoke hS.ringBlind hO hL st p r hi.1
-  fast := fun st rs p r hi => fast16_of hP.good9 hS.fastSub hS.ringBlind hO hL st rs p r hi.1
+  fast := fun st rs p r hi => fast16_of hP.good9 (fastSub_of hR.fastPoke) hS.ringBlind hO hL st rs p r hi.1
 
 /-- **`Gap` from the named leaves of the seventeenth pass** (`gap_of_leaves` at `I17`, `Rd17`,
 `hz = true`; `PokeStateR` derived). -/

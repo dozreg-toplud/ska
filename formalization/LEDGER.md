@@ -1449,6 +1449,9 @@ section 10a (`gap16`).
   needs no leaf (dead at `jets-hot = ~`).
 - The route has one more equation: `Route14.jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf` (P's
   model of `%jets`, a choice).
+- And one for `%fast` (2026-11-30, P): `Route14.fastPoke : Ar.fastPoke = fastPokeP`; the leaf
+  `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
+  the model's cache is kept or has `nary mono inl sure` emptied).
 
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
 P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
@@ -1462,7 +1465,7 @@ uniform rings).
 THE HYPOTHESES (record, field, owner, one line each):
 
 `Route14 Ar env jet fold frozen bakeFuel` (CHOICES): P's arms at `regOfP`, `jetsOfP`, `newOfP`,
-`anaFuel`, `bakeFuel`, and `jetsPoke` (new).
+`anaFuel`, `bakeFuel`, `jetsPoke`, and `fastPoke` (new, P's `fastPokeP`).
 
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
@@ -1487,7 +1490,6 @@ THE HYPOTHESES (record, field, owner, one line each):
 - `optRing` (H): `OptRing Ar`.
 
 `StableLeaves Ar D` (the small leaves of A's four theorems):
-- `fastSub` (P): `FastSub Ar`: `%fast` caches nothing new (no model `fastPokeP` yet).
 - `ringBlind` (G, on `D`): `RingBlindD D`: at `jets-hot = ~` and the bells of an `InvK` table,
   `D`'s ring-erased env, `inl`, `ord`, `bake` do not depend on the jets noun.
 - `stableD` (G, on `D`): `StableDR Ar D`: `+ska-poke` keeps them at the old bells.
