@@ -1489,7 +1489,10 @@ THE HYPOTHESES (record, field, owner, one line each):
   `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states and
   `PokeDireJets` (P)).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
-  fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).
+  fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).  Its keep across the
+  other pokes, `OtherKeeps9`, is `otherKeeps9_of` of `JetsSettle9`, `JetsAtom9`, `NonJets9` (P, open:
+  `%dire` and the malformed ovums) and `FastStep9` (proved since P7: `fastStep9`,
+  `Compiler/PokeLinkFastKeep.lean`).
 
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
@@ -1503,7 +1506,9 @@ THE HYPOTHESES (record, field, owner, one line each):
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
   link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
   `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
-- `direGood` (P): `DireGood6 Ar`.
+- `direGood` (P): `DireGood6 Ar`, by `direGood6_of` (P7, `Glue/PokeOtherFast.lean`) from the route's
+  `+scc-of` and `DireKey Ar` (P, open: `+compile-unary` crashes at a bell not in `code`; checked
+  `tools/hoon/direkey.hoon`).
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
 - `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP FM FN Tr14`.
