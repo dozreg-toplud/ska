@@ -151,6 +151,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Hoon/Layer1.lean`, `Hoon/Layer2.lean` | The pill's layers satisfy the predicates of their arms, and `+gor`, `+mor` and the map and set theorems hold on `layer2` with no assumption.  The only theorem files that import `Facts.lean` and the bulk. |
 | `Hoon/CueRub.lean` | `+rub` (`s15/rub`, cuts `rubGateArm`, `rubBat`, `rubTrap`) against `rub` of `core/Cue.lean`, as an equation of options: `rub_gate : nock [rubBat [[i a] c]] rubBat = (rub a i).map ..` in any context with `RubIn`; the `?<  (gth c m)` of its trap looks at the bits `i` to `i + (met 0 a)`, the same as `zeros a i (a.log2 + 2)` (`zeros_met`). |
 | `Hoon/Cue.lean` | `+cue` (`s15/cue`, cuts `cueGateArm`, `cueBat`, `cueTrap`) against `cue`: `cue_gate : nock [cueBat [j c]] cueBat = cue j` in any context with `CueIn`.  The treap and the closure table agree under atom keys (`MapRep`, kept by `+put:by`: `mapRep_put`); `cue_trap`, by induction on the fuel: the trap at bit `b` runs as `cueAt j fuel b` when `j.log2 + 2 ≤ fuel + b` (where the fuel ends, `b > j.log2`: an atom tag, and `+rub` crashes as `rub` has no result). |
+| `Hoon/ScowUd.lean` | (track M, Gaps 33) `+scow %ud` (`s13/scow`, the door `s13/co`; cuts `coArm`, `coBaseBat`, `coDigitBat`, `coDoorBat`, `rendArm`, `rendTrap`, `rendDug`, `emCoArm`, `emCoBat`, `emCoTrap`, `oxCoArm`, `oxCoBat`, `oxCoPar`, `oxCoDug`, `neArm`, `neD`, `powGateArm`, `powBat`, `powTrap`) as equations of options: `em_loop` (the trap of `+em-co` is `emLoop`, for any `par` gate that a Lean `f` models and any base `2 ≤ bas`, crashes included), `ox_gate`, `oxPar_gate` (`oxF`), `oxDug_gate` (`digF`), `pow_gate` (`a ^ b`), `rendDug_gate` (`~(d ne a)` is `a + 48`), `rendTrap_ud`, `rend_ud`, **`scow_ud`** (`+scow %ud` is `scowUd`) in any core with `ScowIn`; `emLoop_tape`, `oxF_tape`, `scowUd_tape` (the accumulator stays a tape); `scowIn_layer4`; **`scow_ud_tape`**: `+scow %ud` of layer 4 returns a tape on every atom. |
 | `Hoon/CueLink.lean` | `cueIn_layer2`, `cue_pull` (`[9 axCue 0 axTwo]` on `core`), `cueHoon_iff`, and `Assembly.cueLink : Assembly.CueLink`, the leaf of `CueCorrect`, both directions. |
 | `Compiler/Ca.lean`, `Compiler/So.lean` | The pill's Nock of the arms `hed`, `tel`, `con`, `all`, `int`, `uni`, `lack`, `app` of `+ca` and `hed`, `tel`, `jibe`, `knit`, `purr` of `+so` computes the models of `Ska/Sock.lean` on every cape and sock.  The arms that read the library core assume only what it gives at the named axes `ca.lib.axis` and `so.lib.axis`.  These are plain files, because the models are. |
 | `Iter.lean` | `nockW call`, Nock whose opcodes `2` and `9` hand the formula they compute to `call`, and `iterN k`, Nock with calls at most `k` deep: `nock = nockW nock`, and `nock` returns `p` exactly when some `iterN k` does.  An induction on `k` meets a loop's calls to itself at `iterN k`. |
@@ -1420,7 +1421,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/InvMemo.lean` | Track G (Gaps 22 (c)): mismatch M8 for `anaArm`.  `InvSM`, `invSM_init`, `sound_and`, `compileStep_long`, `anaArm_memo`, `pokeS_memo`, `gap_of_compM`, `anaArm_someN`, `fullAnswers_of_cgM`. |
 | `Glue/InvMemoP.lean` | Track G: M8 on track P's route.  `anaArmP_memo`, `pokeS_memoP`, `anaArmP_someN`, `fullAnswers_of_cgMP`, `gap_of_armPM` (`invStart` at `cor`), `halting_of_cgMP`. |
 | `Glue/LibPill.lean` | Track G (Gaps 22 (d)): the `lib` of the pill `libP`; `libP_slam`, `libP_rendLeaf`, `libP_hand`; leaves `RendRestTonFree`, `SoftTankUnit`, `SkipMsgTonFree`, `EvalMookSame`; `libP_rendRest`, `libP_softTank`, `libP_skipMsg`, `libP_format`, `libP_evalMook`. |
-| `Glue/LibPillFormat.lean` | (track M, Gaps 33) The fields of `FormatLeaves13`: **`rendRestTonFree`**, **`evalMookSame`** (proved), `SkipMsgReturns`, `skipMsgTonFree_of`, `ScowUdTape`, `crip_at`, `rap_at`, `skipMsgReturns_of`, **`formatLeaves13_of`** (`FormatLeaves13` from `SoftTankUnit` and `ScowUdTape`). |
+| `Glue/LibPillFormat.lean` | (track M, Gaps 33) The fields of `FormatLeaves13`: **`rendRestTonFree`**, **`evalMookSame`**, **`scowUdTape`** (from `Hoon.scow_ud_tape`), **`skipMsgTonFree`** (proved), `SkipMsgReturns`, `skipMsgTonFree_of`, `ScowUdTape`, `crip_at`, `rap_at`, `skipMsgReturns_of`, **`formatLeaves13_of`** (`FormatLeaves13` from `SoftTankUnit` alone). |
 | `Glue/Entry.lean` | Track G (Gaps 22 (e)): `rawEntry` from static facts.  `NoPoison` (no reachable jump passes `~`), `splitReg`, `CelGuard` (every `%hed s` / `%tal s` of a reachable block comes after a `%cel s` of its body with no write of `s` between); `bpath_reach`, `taken_mem`, `Pure`, `Present`, `execPole_zero` (an op that steps changes only its destination), `execPole_cel`, `poleReads_sub`, `finReads_sub`, `jmpArgs_sub`, `evalPassLoop_ok`; the invariant of a path from the entry `EInv` (`Phase1`, `Phase2`), `einv_entry`, `reads_present`, `einv_step`, `einv_steps`; **`entryOK_of`**: `Opt.EntryOK` from `DefFirst`, `Compiler.ReadsIn nargs`, `NoPoison`, `CelGuard` and at least `nargs` values, for every oracle, scry gate, state and trace; for a run-level induction: `GuardedBody`, `BlocksOK` (every block passes no `~` and has a guarded body), `noPoison_of_blocksOK`, `celGuard_of_blocksOK`, `guardedBody_nil`, `guardedBody_append`. |
 | `Glue/EntryFragX.lean` | Track G (Gaps 22 (e)): `rawEntry` on `FragX`.  Leaves `GuardMonoX`, `GuardNaryX` (`NoPoison` and `CelGuard` of the raw output of `finishLU`, `finishLF`); `split_length`, `finishLF_nargs`, `finishLU_nargs1`; `entry_finishLUX`, `entry_finishLFX` (with track D's `optIn_finishLUX`/`-LFX` for `DefFirst`, `optInput_finishLUX_at`/`-LFX_at` for `ReadsIn`); `entryMono_fragX`, `entryNary_fragX` (the leaves `EntryMono`, `EntryNary`); `rawEntry_fragX`; `CompRestOE` (`CompRestO` without `rawEntry`), `compHyp_of_fragX'`. |
 | `Glue/EntryCheck.lean` | Track G: executable checks (`#guard`) of `EntryOK` along the interpreter's path (`stepF`, `okAt`, `walk`) on the raw output of both final passes, entered with the split of 45 subjects (crashing ones included): `enumX` (183,600 runs per pass, more input needs and capes), `enumCX` (178,200 runs per pass, four oracles); `noPoisonB`, `celGuardB` on all outputs and, over all blocks, on the raw runs under `%done`, `%next`, `%pick`. |
@@ -8395,17 +8396,17 @@ import only its theorems.  So:
     `Assembly.cueLink : Assembly.CueLink`, so `cueCorrect_of cueRoot Assembly.cueLink : Ska.CueCorrect`
     and `full_of g Assembly.cueLink` need no `CueLink` hypothesis.  Nothing open on this track.
 33. **The format leaves of `+mook` (`FormatLeaves13`)** (track M, 2026-11-30,
-    `Compiler/MookTon.lean`, `Glue/LibPillFormat.lean`).  PROVED: `rendRest`
-    (`rendRestTonFree`) and `evalMook` (`evalMookSame`), with no hypothesis: both sides run
-    the same calls, so nothing has to return.  `skipMsg` is proved from `ScowUdTape` (`+scow
-    %ud` of layer 4 returns a tape on every atom): the tone half is `skip_msg_ton`, the
-    return of `+sub`, the interpolation loop and `+crip` (`+rap` of `+cat`) is
-    `skip_msg_some`.  `formatLeaves13_of : SoftTankUnit → ScowUdTape → FormatLeaves13`.
-    Open: (a) `ScowUdTape`: the `co` core of layer 4 (`rend` with its `~+`, the `?+` on the
-    aura, `%ud` through `+ox-co`, two nested `+em-co` loops on `+dvr`, `+pow`, `+weld`,
-    `~(d ne a)`); a tape, not only a return, since `+crip` crashes on a cell item.  (b)
-    `SoftTankUnit`: `+mole` runs `+mure`, `+monk` and `+mink` on the trap of the mold `+tank`;
-    by `monk_pill_iff` it is the model `Mink` returning on every noun, and the mold crashes on
-    some nouns (a `%leaf` whose tail is no list: `+list` crashes, `mold_run`), so it needs
-    a termination proof of the `+tank` mold in `minkF` (crash included), by induction on the
-    noun; no executor for `minkF` exists.
+    `Compiler/MookTon.lean`, `Hoon/ScowUd.lean`, `Glue/LibPillFormat.lean`).  PROVED:
+    `rendRest` (`rendRestTonFree`) and `evalMook` (`evalMookSame`), with no hypothesis: both
+    sides run the same calls, so nothing has to return.  `skipMsg` (`skipMsgTonFree`): the
+    tone half is `skip_msg_ton`, the return of `+sub`, the interpolation loop and `+crip`
+    (`+rap` of `+cat`) is `skip_msg_some`, given `ScowUdTape`, which is proved
+    (`scowUdTape`, `Hoon.scow_ud_tape`): `+scow %ud` is `scowUd` (`scow_ud`, through `rend`,
+    `+ox-co`, the two `+em-co` loops `emLoop`, `+pow`, `+weld`, `~(d ne a)`), and its loops keep
+    the accumulator a tape (`emLoop_tape`).  `formatLeaves13_of : SoftTankUnit →
+    FormatLeaves13`.  Open: `SoftTankUnit`: `+mole` runs `+mure`, `+monk` and `+mink` on the
+    trap of the mold `+tank`; by `monk_pill_iff` it is the model `Mink` returning on every
+    noun, and the mold crashes on some nouns (a `%leaf` whose tail is no list: `+list`
+    crashes, `mold_run`), so it needs a termination proof of the `+tank` mold in `minkF`
+    (crash included, a `%2` tone), by induction on the noun; `nock` cannot state it (its
+    `none` is a crash or a loop), and no executor for `minkF` exists.

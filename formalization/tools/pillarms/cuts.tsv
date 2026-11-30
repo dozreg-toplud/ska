@@ -9,3 +9,22 @@ cueGateArm	Formalization.Hoon	s15/cue	arm
 rubTrap	Formalization.Hoon	s15/rub/$/^0/$	arm
 rubBat	Formalization.Hoon	s15/rub/$	arm
 rubGateArm	Formalization.Hoon	s15/rub	arm
+emCoTrap	Formalization.Hoon	s13/co/^0/em-co/$/$	arm
+emCoBat	Formalization.Hoon	s13/co/^0/em-co/$	arm
+emCoArm	Formalization.Hoon	s13/co/^0/em-co	arm
+oxCoDug	Formalization.Hoon	s13/co/^0/ox-co/$/^0/$/^0/$	arm
+oxCoPar	Formalization.Hoon	s13/co/^0/ox-co/$/^0/$	arm
+oxCoBat	Formalization.Hoon	s13/co/^0/ox-co/$	arm
+oxCoArm	Formalization.Hoon	s13/co/^0/ox-co	arm
+coBaseBat	Formalization.Hoon	s13/co	core 0
+coDigitBat	Formalization.Hoon	s13/co	core 1
+rendDug	Formalization.Hoon	s13/co/rend/^1/$/^8/$	arm
+rendTrap	Formalization.Hoon	s13/co/rend/^1/$	arm
+rendArm	Formalization.Hoon	s13/co/rend	arm
+coDoorBat	Formalization.Hoon	s13/co	core 2
+coArm	Formalization.Hoon	s13/co	arm
+neD	Formalization.Hoon	s13/ne/d	arm
+neArm	Formalization.Hoon	s13/ne	arm
+powTrap	Formalization.Hoon	s15/pow/$/^0/$	arm
+powBat	Formalization.Hoon	s15/pow/$	arm
+powGateArm	Formalization.Hoon	s15/pow	arm
