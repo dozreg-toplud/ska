@@ -35,6 +35,11 @@ def main():
     tab = json.load(open(HERE + '/armtab.json'))
     nam = json.load(open(HERE + '/names.json'))
     paths = json.load(open(opt('--paths', HERE + '/cited.json')))
+    # and the arms that cuts.tsv cuts nouns out of (lemmas/Pill/Cuts.lean, cuts.py)
+    for ln in open(HERE + '/cuts.tsv'):
+        f = ln.rstrip('\n').split('\t')
+        if len(f) == 4 and not ln.startswith('#') and f[2] not in paths:
+            paths.append(f[2])
     out = opt('--out', FORM + '/lemmas/Pill/Arms.lean')
     facts = open(FORM + '/lemmas/Pill/Facts.lean').read().split('\n')
     imports = [ln for ln in facts if ln.startswith('public import') or ln.startswith('import all')]

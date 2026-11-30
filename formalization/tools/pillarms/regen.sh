@@ -8,7 +8,8 @@
 #      lemmas/Pill/Cue (tools/pill2core.py, pill2lean.py, pill2cue.py);
 #   3. the arm table, read from the TYPE that the pill's trap holds (runpill.sh runs armtab.hoon
 #      in the pill's own hoon.hoon, about 2 s; no compile of the library), then the names of
-#      every path in the pill (names.json), the axis check and lemmas/Pill/Arms.lean.
+#      every path in the pill (names.json), the axis check and lemmas/Pill/Arms.lean;
+#   4. lemmas/Pill/Cuts.lean: the nouns that cuts.tsv declares inside arms (cuts.py).
 # Every python that loads the pill runs through heavy.sh (memory cap, machine-wide slots).
 set -e
 H=$(dirname "$(readlink -f "$0")")
@@ -26,3 +27,4 @@ $HV 4G python3 tools/pillarms/armtab.py names
 python3 tools/pillarms/axischeck.py --cited tools/pillarms/cited.json > tools/pillarms/axischeck.txt
 head -2 tools/pillarms/axischeck.txt
 python3 tools/pillarms/armlean.py
+$HV 4G python3 tools/pillarms/cuts.py

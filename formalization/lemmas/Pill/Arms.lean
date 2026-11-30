@@ -318,6 +318,8 @@ theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
+def «s6/comp/$/run».bat : Noun := ((slot? 2029 comp.h9184bf2447aa).getD (A 0))
+
 def «s6/comp/$/run/$/^0».bat : Noun := comp.h6eef403b790d
 
 def «s6/comp/$/to-straight/$/^3».bat : Noun := comp.h34fe57155c46
@@ -1075,6 +1077,11 @@ def «s8/whole».arm : Noun := ((slot? 92 nh3c3046525188).getD (A 0))
 
 /-- `s8/whole`: battery axis 860, core axis 1372, axis 2096476 of `core`. -/
 theorem «s8/whole».arm_at : slot? 860 «s8».bat = some «s8/whole».arm := by kernel_rfl
+
+def «s6/comp/$/run/$».arm : Noun := ((slot? 2029 comp.h9184bf2447aa).getD (A 0))
+
+/-- `s6/comp/$/run/$`: battery axis 1, core axis 2. -/
+theorem «s6/comp/$/run/$».arm_at : slot? 1 «s6/comp/$/run».bat = some «s6/comp/$/run/$».arm := by kernel_rfl
 
 end armtab
 end Pill

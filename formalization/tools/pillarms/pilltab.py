@@ -176,6 +176,11 @@ def nock_cores(f):
             # [8 [1 B] X]: X runs on the core [B subject] (a =< or a |% under
             # it comes out so); X may build more cores
             q = quoted(tn[0])
+            x = NODES[tn[1]]
+            if q is not None and type(x) is tuple and x[1] == ZERO1 and quoted(x[0]) is not None:
+                # a gate [8 [1 sample] [1 B] 0 1]: the core is B's, the sample is no core
+                out.append((quoted(x[0]), False))
+                continue
             if q is not None:
                 k = on_core(tn[1])
                 out.append((q, k is True))
