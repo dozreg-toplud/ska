@@ -35,9 +35,9 @@ normalize trap, `hed:so`, the test, `index-arms`, and in the branch on `pax` (`r
   step keeps).
 * `RegsOK`: `RegCore` and track F's `RegsGood` (four jugs of sets, the elements of `root` and
   `batt` cells, those of `core` tidy sock cells); `registerTemplateP_regsOK`,
-  `fastRegO_regsOK`: kept at paths that are not empty (`FastItemNE`, the named hypothesis of
-  F's finding `fastempty.hoon`), given two open facts on the cut parts, `NormTidy` and
-  `IdxSets`.
+  `fastRegO_regsOK`: kept on every `p` the mold keeps (its paths are not empty since the
+  Hoon's 8a6925ef, `pax=(lest knot)`, which answers F's finding `fastempty.hoon`), given two
+  open facts on the cut parts, `NormTidy` and `IdxSets`.
 -/
 
 namespace Formalization
@@ -291,7 +291,8 @@ theorem fastRegO_keeps (P Q : Noun → Prop)
 /-- **The regs after the roll of `%fast` keep `RegCore`** on a `p` the mold keeps. -/
 theorem fastRegO_regCore {j p out : Noun} {rs : Bool} (hp : FastListN p) (hj : rs = false → RegCore (regOfP j))
     (h : fastRegO j rs p = some out) : RegCore out :=
-  fastRegO_keeps RegCore FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regCore hq.1 hr e) regCore_bunt hp hj h
+  fastRegO_keeps RegCore FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regCore hq.1.listOf hr e) regCore_bunt
+    hp hj h
 
 /-! ## The registrations as `+register-fast` needs them (track F's `RegsGood`) -/
 
@@ -323,8 +324,8 @@ theorem jugElems_put {P : Noun → Prop} {a b c out : Noun} (h : JugSets a) (hP 
 sets, the elements of `root` and `batt` cells (paths that are not empty), those of `core` tidy
 sock cells.  It is track F's `RegsGood` (`Compiler/RegisterFastOK.lean` on F's branch) with path
 keys in `core`: `RegsOK r → RegsGood r` is one lemma (`JugCells` is `JugElems CellN`, the
-condition on `core` is `JugElems TidyCell`).  Not an invariant of the reached states while the
-mold of `%fast` keeps the empty path (`tools/hoon/fastempty.hoon`, F). -/
+condition on `core` is `JugElems TidyCell`).  The mold of `%fast` rejects the empty path
+since the Hoon's 8a6925ef (it kept it before, `tools/hoon/fastempty.hoon`, F). -/
 def RegsOK (r : Noun) : Prop :=
   RegCore r ∧ ∃ root core batt arms new, r = C root (C core (C batt (C arms new))) ∧
     JugSets root ∧ JugSets batt ∧ JugSets arms ∧ JugElems CellN root ∧ JugElems CellN batt ∧ JugElems TidyCell core
@@ -378,20 +379,12 @@ theorem registerTemplateP_regsOK (hN : NormTidy) (hI : IdxSets) {pax tem clue re
     · obtain ⟨bc, bd, rfl, e⟩ := rtBatt_run hB hr3
       exact ⟨_, _, _, _, _, rfl, hR, jugSets_put hB e, hA', hRc, jugElems_put hB hBc hne e, hT'⟩
 
-/-- **The named hypothesis of the finding `tools/hoon/fastempty.hoon` (F)**: an item of `%fast`
-whose path is not empty.  The mold keeps the empty path, `+register-template` then puts `~` in
-`batt`, and a later `%full` that registers a child of that core crashes; this hypothesis goes
-when the Hoon rejects or skips the empty path. -/
-def FastItemNE (x : Noun) : Prop := FastItemN x ∧ ∃ i t sk, x = C (C i t) sk
-
-/-- **The regs after the roll of `%fast` keep `RegsOK`** where every path of `p` is not empty
-(`FastItemNE`), given the two open facts on `+register-template`'s parts. -/
-theorem fastRegO_regsOK (hN : NormTidy) (hI : IdxSets) {j p out : Noun} {rs : Bool} (hp : ListOf FastItemNE p)
+/-- **The regs after the roll of `%fast` keep `RegsOK`** on every `p` the mold keeps (its paths
+are not empty), given the two open facts on `+register-template`'s parts. -/
+theorem fastRegO_regsOK (hN : NormTidy) (hI : IdxSets) {j p out : Noun} {rs : Bool} (hp : FastListN p)
     (hj : rs = false → RegsOK (regOfP j)) (h : fastRegO j rs p = some out) : RegsOK out :=
-  fastRegO_keeps RegsOK FastItemNE (fun pax tem _ _ hq hr e => by
-    obtain ⟨⟨hpx, -⟩, i, t, sk, he⟩ := hq
-    simp only [Noun.cell.injEq] at he
-    exact registerTemplateP_regsOK hN hI hpx ⟨i, t, he.1⟩ hr e) regsOK_bunt hp hj h
+  fastRegO_keeps RegsOK FastItemN (fun _ _ _ _ hq hr e => registerTemplateP_regsOK hN hI hq.1.listOf hq.1.cell hr e)
+    regsOK_bunt hp hj h
 
 end Compiler
 end Formalization

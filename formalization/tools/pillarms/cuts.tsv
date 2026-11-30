@@ -30,3 +30,4 @@ neArm	Formalization.Hoon	s13/ne	arm
 powTrap	Formalization.Hoon	s15/pow/$/^0/$	arm
 powBat	Formalization.Hoon	s15/pow/$	arm
 powGateArm	Formalization.Hoon	s15/pow	arm
+ovumBat	Formalization.Compiler	s4/ovum	core 0
