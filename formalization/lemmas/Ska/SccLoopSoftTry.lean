@@ -17,7 +17,8 @@ and `rin` are not modelled: `none`), line by line:
   wins), the registers of the need, and the sock's data where the need is `%none`;
 * the subject-version call `pes` (`%jsp` for `%tail`; for `%call` the merge block, `%cal` into
   `plain`, `%csl`), `fail` (`+emit`, a plain `+oo` label);
-* `+soft-free` (line 5490; fuel `100000`, `none` when out): on `&` the tries by
+* `+soft-free` (line 5490; fuel `softFuel`, `2 K + 2` for the `K` blocks of `gen`, which the walk
+  never runs out of, `softFreeF_fuel`): on `&` the tries by
   `+mono-try-call` in front of the bond's last hop, on `|` the flag path (`softFlag`, the arm
   `flag` of line 5361 with `+soft-try` line 5517). -/
 
@@ -219,6 +220,98 @@ def softFreeF (blocks : Map Blob) (las : Nat) (dfn : List Nat) : Nat → List Na
       if finNext b.fin = [] then some false else
       softFreeF blocks las dfn n (finNext b.fin ++ todo) (i :: seen)
 
+/-- **The fuel of `+soft-free`**: `2 K + 2` for the `K` keys of the blocks.  The walk visits a block
+at most once and pushes at most two successors per visit, so it pops at most `2 K + 1` entries
+(`softFreeF_fuel`). -/
+def softFuel [HoonMapKeys Map] (bs : Map Blob) : Nat := 2 * (HoonMapKeys.keys bs).length + 2
+
+/-- The potential of the walk of `+soft-free`: the entries left to pop and twice the blocks not
+yet seen. -/
+def softPot [HoonMapKeys Map] (bs : Map Blob) (todo seen : List Nat) : Nat :=
+  todo.length + 2 * ((HoonMapKeys.keys bs).filter fun k => decide (k ∉ seen)).length
+
+theorem finNext_length (t : Termin) : (finNext t).length ≤ 2 := by
+  cases t <;> simp [finNext]
+
+theorem filter_len_mono (p q : Nat → Bool) (h : ∀ k, p k = true → q k = true) :
+    ∀ l : List Nat, (l.filter p).length ≤ (l.filter q).length
+  | [] => by simp
+  | y :: ys => by
+    have := filter_len_mono p q h ys
+    cases hp : p y <;> cases hq : q y <;> simp [hp, hq] <;> first | omega | (have := h y hp; simp_all)
+
+/-- Seeing one more key that is not yet seen takes one off the count of the unseen. -/
+theorem filter_unseen_lt (l : List Nat) (seen : List Nat) (i : Nat) (hi : i ∈ l) (hs : i ∉ seen) :
+    (l.filter fun k => decide (k ∉ i :: seen)).length < (l.filter fun k => decide (k ∉ seen)).length := by
+  induction l with
+  | nil => simp at hi
+  | cons y ys ih =>
+    have hle := filter_len_mono (fun k => decide (k ∉ i :: seen)) (fun k => decide (k ∉ seen))
+      (fun k hk => by simp at hk ⊢; exact hk.2) ys
+    rw [List.filter_cons, List.filter_cons]
+    by_cases hy : y = i
+    · subst hy
+      have h1 : decide (y ∉ y :: seen) = false := by simp
+      have h2 : decide (y ∉ seen) = true := by simp [hs]
+      rw [h1, h2]
+      simp only [Bool.false_eq_true, if_false, if_true, List.length_cons]
+      omega
+    · have hi' : i ∈ ys := by
+        rcases List.mem_cons.1 hi with e | e
+        · exact absurd e.symm hy
+        · exact e
+      have := ih hi'
+      have h1 : decide (y ∉ i :: seen) = decide (y ∉ seen) := by simp [hy]
+      rw [h1]
+      cases decide (y ∉ seen) <;> simp only [Bool.false_eq_true, if_false, if_true, List.length_cons] <;> omega
+
+/-- One step of the walk at a new block lowers the potential. -/
+theorem softPot_step [HoonMapKeys Map] (bs : Map Blob) (i : Nat) (rest seen : List Nat) (b : Blob)
+    (hb : HoonMap.get bs i = some b) (hs : i ∉ seen) :
+    softPot bs (finNext b.fin ++ rest) (i :: seen) < softPot bs (i :: rest) seen := by
+  have hi : i ∈ HoonMapKeys.keys bs := (HoonMapKeys.mem_keys bs i).2 (by simp [hb])
+  have hlt := filter_unseen_lt (HoonMapKeys.keys bs) seen i hi hs
+  have hn := finNext_length b.fin
+  simp only [softPot, List.length_cons, List.length_append]
+  omega
+
+/-- **`+soft-free` does not depend on the fuel above the potential** (`softPot`): there the model's
+`none` is a missing block (`+got:by`), never the fuel running out. -/
+theorem softFreeF_fuel [HoonMapKeys Map] (bs : Map Blob) (las : Nat) (dfn : List Nat) :
+    ∀ (F F' : Nat) (todo seen : List Nat), softPot bs todo seen < F → softPot bs todo seen < F' →
+      softFreeF bs las dfn F todo seen = softFreeF bs las dfn F' todo seen := by
+  intro F
+  induction F with
+  | zero => intro F' todo seen h; omega
+  | succ n ih =>
+    intro F' todo seen h h'
+    obtain ⟨m, rfl⟩ : ∃ m, F' = m + 1 := ⟨F' - 1, by omega⟩
+    cases todo with
+    | nil => simp [softFreeF]
+    | cons i rest =>
+      simp only [softFreeF]
+      by_cases hk : i = las ∨ i ∈ seen
+      · simp only [hk, if_true]
+        exact ih m rest seen (by simp only [softPot, List.length_cons] at h ⊢; omega)
+          (by simp only [softPot, List.length_cons] at h' ⊢; omega)
+      · simp only [hk, if_false]
+        cases hb : HoonMap.get bs i with
+        | none => rfl
+        | some b =>
+          have hp := softPot_step bs i rest seen b hb (fun e => hk (Or.inr e))
+          by_cases h1 : b.body.any (fun op => (Opt.poleRegs op).any (· ∈ dfn)) = true
+          · simp only [h1, if_true]
+          · by_cases h2 : finNext b.fin = []
+            · simp only [h1, h2, if_true, Bool.false_eq_true, if_false]
+            · simp only [h1, h2, Bool.false_eq_true, if_false]
+              exact ih m _ _ (by omega) (by omega)
+
+/-- The start of the walk is below `softFuel`. -/
+theorem softPot_start [HoonMapKeys Map] (bs : Map Blob) (o : Nat) : softPot bs [o] [] < softFuel bs := by
+  have := List.length_filter_le (fun k => decide (k ∉ ([] : List Nat))) (HoonMapKeys.keys bs)
+  simp only [softPot, softFuel, List.length_cons, List.length_nil] at this ⊢
+  omega
+
 /-- A block of the form `[~ ~ %hop ~ *]` (asserted): its jump. -/
 def hopOf (o : Nat) : CM Map (Blob × Jmp) := fun g =>
   (HoonMap.get g.blocks o).bind fun b =>
@@ -229,7 +322,7 @@ def hopOf (o : Nat) : CM Map (Blob × Jmp) := fun g =>
     else none
 
 /-- **`+soft-emit`** (line 5323) for `%tail` and `%call` without a ring. -/
-def softEmit (o : Nat) (s : SoftCall) : CM Map Unit :=
+def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else do
   let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
   let ops := opsC ++ softMoves topsC
@@ -252,7 +345,7 @@ def softEmit (o : Nat) (s : SoftCall) : CM Map Unit :=
   let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
   let g ← get
-  match softFreeF g.blocks s.last dfn 100000 [o] [] with
+  match softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] with
   | none => crashM
   | some false => do
     let _ ← softFlag s ops tries ht lt fail
@@ -263,12 +356,12 @@ def softEmit (o : Nat) (s : SoftCall) : CM Map Unit :=
     emir s.last ⟨[], [], Termin.hop (jmp0 first)⟩
 
 /-- **`+soft-done`** (line 5298) with `softEmit`. -/
-def softDoneL2 : List (Nat × SoftCall) → CM Map Unit
+def softDoneL2 [HoonMapKeys Map] : List (Nat × SoftCall) → CM Map Unit
   | [] => pure ()
   | (o, s) :: rest => do softEmit o s; softDoneL2 rest
 
 /-- `+soft-done` on a state: nothing when dropping. -/
-def softDone2 (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) : Option (Gen Map) :=
+def softDone2 [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) : Option (Gen Map) :=
   if st.g.drop then some st.g else (softDoneL2 (tapS st.soft) st.g).map (·.2)
 
 /-- **The final pass with soft calls, fixed**: `finishLFCS` with `runLCS2` and `softDone2`. -/
