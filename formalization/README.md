@@ -5274,7 +5274,11 @@ import only its theorems.  So:
     (`tools/hoon/cgfalse.hoon`); `cgHalts_of_rg` gives it from `RG` at every
     `regOf j`.  The truthful leaf asks `RG (regOfP st.jets)` at reached
     states, which the chain `CgHalts` -> `AnaHalts` -> `AnaEndsN` ->
-    `FullAnswers` (over `j := st.jets`) must carry.  `RG` is **`RegsGood`**
+    `FullAnswers` (over `j := st.jets`) must carry.  It fails too at a
+    state reached by a `%fast` poke with the empty path (the mold keeps it):
+    the compiler itself crashes on the next `%full` that registers a child of
+    that core at parent axis `7` (`tools/hoon/fastempty.hoon`; a Hoon
+    question, not changed here).  `RG` is **`RegsGood`**
     (`Compiler/RegisterFastOK.lean`: four jugs of sets, the paths of `root`
     and `batt` not empty, the socks of `core` tidy cells), checked on the
     real compiler (`tools/hoon/fastok.hoon`: the gate returns on 35 tidy

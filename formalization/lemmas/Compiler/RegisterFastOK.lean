@@ -20,7 +20,12 @@ parents, every rejected clue and product) all return, and every sock stored
 in `core` (and in `new`) is tidy; each of the three ways out of `RegsGood`
 crashes the gate: an atom for `root` or for `core`, the untidy sock
 `[[& &] 5]` in `core` (`+huge:so`), and the empty path in `root` at a parent
-axis `7` (the `?>` of `+register-template`).  `RegFastOK RegsGood` is not
+axis `7` (the `?>` of `+register-template`).  The last one is reachable: a
+`%fast` poke with the empty path (the mold keeps it) puts `~` in `batt`, and
+the next `%full` that registers a child of that core at axis `7` crashes
+the compiler (`tools/hoon/fastempty.hoon`), so `RegsGood` of the jets noun
+is not an invariant of the reached states until the Hoon rejects or skips
+empty paths.  `RegFastOK RegsGood` is not
 proved: the gate reads maps (`+has:by`, `+get:ju`, `+put:ju`, `+tap:in`,
 `+uni:in`), `+huge:so`, `+darn:so`, `+sane`, `+scot %ud` and the normalizing
 loop of `+register-template`, none of which an abstract run of shapes

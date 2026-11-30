@@ -266,5 +266,6 @@ out. -/
 #print axioms PokeM.poke_bakeTP
 #print axioms PokeM.cgHalts_of
 #print axioms PokeM.cgHalts_of_rg
+#print axioms PokeM.poke_rootDat
 #print axioms Ana.exists_memoG
 #print axioms Formalization.Compiler.fastOK_pill

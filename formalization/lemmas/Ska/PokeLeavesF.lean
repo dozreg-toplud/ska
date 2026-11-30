@@ -10,6 +10,10 @@ import lemmas.Ska.AnaEnds
   `skaPoke_tpni`, its bell's code requirement its own by `skaPoke_dat`) or a
   memo entry (tidy by `MemoTP` of the new memo, stored under its code
   requirement by `LessKeys`).
+* **`poke_rootDat`**: the first half of the field `calls`: the root has a
+  datum (`pokeMemo_spec`: the root's entry of the pruned graph is a datum of
+  the poke).  The second half (every `%2` info and `%mean` trap of a datum's
+  nomm has a datum) is open.
 * **`cgHalts_of`**: `+ska-callgraph` returns on the root `[&+s f]` of a poke
   from an `InvB` state at registrations in `RG`, from `KruskalBT` and
   `FastOK env RG`.  The memo invariants are `InvB`'s (`MemoWF`, `MemoNorm` of
@@ -142,6 +146,25 @@ theorem poke_bakeTP {lib : Lib} {env : Env R} {jet : H → J → (Bell → Optio
       obtain ⟨a, c, e, -⟩ := htp _ _ _ _ hm he
       rw [← hlk _ _ _ _ hm he]
       exact ⟨a, c, e⟩
+
+/-- **The root of a poke has a datum**: the first half of the field `calls`
+of `BakeEnvOK`. -/
+theorem poke_rootDat {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {s f : Noun} {L : LongB M} {j : J} {hot : H} {n : Nat} {reg : R}
+    {pr : Callgraph M} {dats : M Bell (FDatum M)} {memo' : Memo M} {rd : FDatum M} {reg' : R}
+    (hs : skaPoke env n (Sock.mk Cape.yes s, f) L.memo reg = some (pr, dats, memo', rd, reg')) :
+    ∃ d, (anaEnv jet fold frozen s f L j hot dats memo' rd reg').dat
+      (anaEnv jet fold frozen s f L j hot dats memo' rd reg').root = some d := by
+  unfold skaPoke at hs
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
+  obtain ⟨⟨g, regG⟩, -, pr', -, rd', hrd, he⟩ := hs
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl, rfl, -⟩ := he
+  obtain ⟨d0, hd0⟩ := Option.isSome_iff_exists.mp ((pokeMemo_spec pr' L.memo).2.1 _ rd' hrd)
+  refine ⟨d0.core, ?_⟩
+  change pokeDat (pokeMemo pr' L.memo).1 (pokeMemo pr' L.memo).2 ⟨rd'.less, (Sock.mk Cape.yes s, f).2⟩
+    = some d0.core
+  simp only [pokeDat, hd0]
 
 /-- **`+ska-callgraph` returns on the root of a poke** from an `InvB` state at
 registrations in `RG`, from `KruskalBT` and `FastOK env RG`. -/
