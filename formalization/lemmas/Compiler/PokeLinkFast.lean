@@ -602,15 +602,15 @@ theorem listOf_list {Q : Noun → Prop} : ∀ {n : Noun}, ListOf Q n → ∃ l, 
 
 set_option maxHeartbeats 8000000 in
 /-- **The pill's `%fast` on an encoded state is the model's `fastPokeP`**, where `jets-hot =
-~`, the jets noun has its six parts with `cole` a pair and `pend` a jug of sets, and (the
-open facts about two gates, on the core and arms the roll makes) without `reset` the pill's
+~`, the jets noun has its six parts with `cole` a pair and `pend` a jug of sets, and (two
+facts about two gates, on the core and arms the roll makes from a `p` the mold keeps) without `reset` the pill's
 `+dif-ju` answers a jug of sets, with `reset` `+cole-match` answers a crash, `~` or `[~ ring]`
 at the keys of `code`. -/
 theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot = A 0)
     {r1 r2 r3 r4 pd ca bk : Noun} (hj : st.jets = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (hpd : JugSets pd)
-    (hD : rs = false → ∀ ro co ba ar nw d, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+    (hD : rs = false → FastListN p → ∀ ro co ba ar nw d, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       difJuP co r2 = some d → JugSets d)
-    (hM : rs = true → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+    (hM : rs = true → FastListN p → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       ∀ x, (∃ v, Get (codeNoun fl st.long.code) x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0))) :
     pokeN (enc fl st) (Ovum.fast rs p).toNoun =
       (fastPokeP st rs p).map fun q => C (A 0) (enc fl { st with jets := q.1, cache := q.2 }) := by
@@ -655,7 +655,7 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
     have hr : fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) := by rw [hreg, e]
     cases rs with
     | false =>
-      rw [fsLon_false _ _ _ _ _ ro co ba ar nw pd (C ca bk) _ _ _ r2 hpd (hD rfl ro co ba ar nw · hr)]
+      rw [fsLon_false _ _ _ _ _ ro co ba ar nw pd (C ca bk) _ _ _ r2 hpd (hD rfl hf ro co ba ar nw · hr)]
       simp only [Bool.false_eq_true, if_false]
       cases ed : difJuP co r2 with
       | none => rfl
@@ -672,7 +672,7 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
         (memoNoun st.long.memo) (codeNoun fl st.long.code) (st.long.code.toNoun fun e => FinMap.setNoun e.calls)
         (st.long.vars.toNoun FinMap.setNoun) (seekNoun st.long) st.hot (C na (C mo (C sc (C il su)))) r2 hh
         (by unfold codeNoun; exact FinMap.isMap_toNoun _ _) (by unfold seekNoun; exact FinMap.isMap_toNoun _ _)
-        (hM rfl ro co ba ar nw hr)
+        (hM rfl hf ro co ba ar nw hr)
       have hnb : nb = FinMap.setNoun (keySet st.long.code) :=
         isSet_ext hset (isSet_setNoun _) (fun k => (hhas k).trans (has_keySetN fl st.long.code k).symm)
       rw [hL, hnb, if_pos rfl, if_pos hh]
