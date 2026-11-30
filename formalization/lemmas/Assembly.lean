@@ -233,17 +233,23 @@ end
 
 /-! ## The pill's core -/
 
+/-- The lifecycle formula `[2 [0 3] [0 2]]` on the pill's event log runs `nok`
+on `[trap ~]`. -/
+theorem life_eval : Eval (C nok (C trap (A 0))) Ska.folLife core :=
+  Eval.op2 (.op0 (.right .one)) (.op0 (.left .one)) (evalFuel_sound 252 core_evalFuel)
+
 theorem fromPill_core (hcue : CueRoot) : Ska.FromPill core :=
-  Ska.fromPill_iff_eval.2 ⟨nok, trap, by rw [hcue, root_eq]; rfl, evalFuel_sound 252 core_evalFuel⟩
+  ⟨C nok (C trap (A 0)), by rw [hcue, root_eq]; rfl, nock_iff_eval.2 life_eval⟩
 
 theorem fromPill_eq (hcue : CueRoot) {core₀ : Noun} (h : Ska.FromPill core₀) : core₀ = core := by
-  obtain ⟨nok', trap', hc, he⟩ := Ska.fromPill_iff_eval.1 h
+  obtain ⟨log, hc, he⟩ := h
   rw [hcue, root_eq, Option.some.injEq] at hc
-  simp only [n4, Noun.cell.injEq] at hc
-  obtain ⟨-, rfl, rfl, -⟩ := hc
-  exact Eval.deterministic he (evalFuel_sound 252 core_evalFuel)
+  simp only [T2, Noun.cell.injEq] at hc
+  obtain ⟨-, rfl⟩ := hc
+  exact Eval.deterministic (nock_iff_eval.1 he) life_eval
 
-theorem loads (hcue : CueRoot) : Ska.Loads := ⟨core, fromPill_core hcue⟩
+theorem loads (hcue : CueRoot) : Ska.Loads :=
+  ⟨core, fromPill_core hcue, fun _ h => fromPill_eq hcue h⟩
 
 theorem corIn_cor : CorIn cor := by
   obtain ⟨_, _, h⟩ := core_shape
@@ -263,7 +269,7 @@ theorem mook_other (hmo : MookOther) {cr : Noun} (hc : CorIn cr) {ton toon core'
     (h : Ska.Mook (C ob (icore cr)) ton toon core') :
     ∃ (t : Tone) (z : Noun), Ska.Mook (C ob (icore cr)) t.toNoun z core' := by
   obtain ⟨e, gate, inner, he, hpg, hsl, hed⟩ := h
-  rw [fas_core] at he
+  rw [Ska.Slot, fas_core] at he
   subst he
   have h1 := (pull_slam (mook_pull cr)).1 ⟨gate, hpg, hsl⟩
   obtain ⟨t, y, z, cr', e1, h2⟩ := hmo cr hc ton _ h1
@@ -297,7 +303,7 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) (hpm : PokeModel pk)
     mookOther_of (mookOtherTwo_of lib hslam pk hpk hrb hst hm hlist hbad hmsg)
   rw [fromPill_eq hcue h0] at h
   induction h with
-  | pill => exact ⟨cor, core_eq, corIn_cor, ReachI.start⟩
+  | id => exact ⟨cor, core_eq, corIn_cor, ReachI.start⟩
   | @poke c ovo prod core' _ hp hhot ih =>
     obtain ⟨cr, rfl, hc, hr⟩ := ih
     obtain ⟨cr', hn, rfl⟩ := (poke_iff cr ovo prod core').1 hp
