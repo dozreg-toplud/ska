@@ -122,7 +122,7 @@ theorem top_iff (ob cr : Noun) (hc : CorIn cr) (s f gul ton core' : Noun) :
     simp only [eval_top.axis] at this
     simp [Ska.axTop, nock_exec, this, eval_top_arm]
   constructor
-  · rintro ⟨e, gate, inner, he, hpg, hsl, hed⟩
+  · rw [Ska.top_def]; rintro ⟨e, gate, inner, he, hpg, hsl, hed⟩
     rw [Ska.Slot, fas_core] at he
     subst he
     rw [Ska.Edit, hax_core] at hed
@@ -134,7 +134,7 @@ theorem top_iff (ob cr : Noun) (hc : CorIn cr) (s f gul ton core' : Noun) :
   · rintro ⟨t, cr', rfl, rfl, he⟩
     have h := (eval_top_of_model lib hslam pk hpk cr hc s f gul t cr' he).1
     obtain ⟨gate, hpg, hsl⟩ := (pull_slam hpull).2 h
-    exact ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
+    exact Ska.top_def.2 ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
 
 
 variable (hrb : RendBaseIs lib layer4) (hst : SoftTankIs lib layer4) (hm : SkipMsgIs lib layer4)
@@ -148,7 +148,7 @@ theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (t : Tone) (toon core' : Noun) :
       ∃ tn cr' m, toon = tn.toNoun ∧ core' = C ob (icore cr') ∧
         evalMook lib (SkaModel.interp lib pk m) m cr t = some (tn, cr') := by
   constructor
-  · rintro ⟨e, gate, inner, he, hpg, hsl, hed⟩
+  · rw [Ska.mook_def]; rintro ⟨e, gate, inner, he, hpg, hsl, hed⟩
     rw [Ska.Slot, fas_core] at he
     subst he
     rw [Ska.Edit, hax_core] at hed
@@ -162,7 +162,7 @@ theorem mook_iff (ob cr : Noun) (hc : CorIn cr) (t : Tone) (toon core' : Noun) :
     have h := (eval_mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad cr hc t _).2
       ⟨tn, cr', m, rfl, he⟩
     obtain ⟨gate, hpg, hsl⟩ := (pull_slam (mook_pull cr)).2 h
-    exact ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
+    exact Ska.mook_def.2 ⟨icore cr, gate, cr', (fas_core ob cr).2 rfl, hpg, hsl, (hax_core ob cr cr' _).2 rfl⟩
 
 /-- `Run` of `core/Statement.lean` (`+eval-top`, then `+eval-mook` of its
 tone) on a core of the pill's shape is the model's `RunI`. -/
@@ -222,14 +222,14 @@ theorem mock_iff (lib : Lib) (hslam : SlamIsNock lib) (hleaf : RendLeafIs lib)
     simp [Ska.axMock, nock_exec, this, harm]
   have hiff := mock_pill_iff lib hslam hleaf hhand hrest hst hm s f gul toon
   constructor
-  · rintro ⟨hoon, gate, hh, hpg, hsl⟩
+  · rw [Ska.mock_def]; rintro ⟨hoon, gate, hh, hpg, hsl⟩
     rw [Ska.Slot, fas_iff_slot, ← slot?_iff, h4, Option.some.injEq] at hh
     subst hh
     obtain ⟨t, ht, rfl⟩ := hiff.1 ((pull_slam hpull).1 ⟨gate, hpg, hsl⟩)
     exact ⟨t, rfl, ht⟩
   · rintro ⟨t, rfl, ht⟩
     obtain ⟨gate, hpg, hsl⟩ := (pull_slam hpull).2 (hiff.2 ⟨t, ht, rfl⟩)
-    exact ⟨layer4, gate, fas_iff_slot.2 (slot?_iff.1 h4), hpg, hsl⟩
+    exact Ska.mock_def.2 ⟨layer4, gate, fas_iff_slot.2 (slot?_iff.1 h4), hpg, hsl⟩
 
 end Compiler
 end Formalization
