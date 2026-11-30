@@ -1485,7 +1485,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake16_of_drops` (Q's `BakeDrops`), `consFragB_fragX`. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`RingBlindD` G, `StableDR` G, `SndFrame` Q; `FastSub` is P's `fastSub_of` from `Route14.fastPoke`), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
-| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every `DirOk` key; at every hint-free key it is false: memo-keyed calls, `tools/hoon/dirokdump.hoon`), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the keys that are not `DirOk`, open: the hinted keys, and the memo-keyed keys, whose model case exists, `Ska/CompMemoCheck.lean`, but not their pill link), **`unaryOutR_of_gate8`**. |
+| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key; its field `dir` is `DirOk`, which holds the memo-keyed calls since K8, 2026-12-01), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the hinted keys, open), **`unaryOutR_of_gate8`**. |
 | `Glue/AuditGlue17.lean` | Track G: `#print axioms` of `gap17`, `full17`, `gap17_plainH`, `pokeState17` and the `Wire17` lemmas (3500M as a single target). |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
 | `NockSmallStep.lean`, `Nomm.lean`, `DecExample.lean`, `NOMM_PROOF.md` | The earlier work: small-step semantics, a model of `nomm-1`, a toy decrement. |
@@ -6384,6 +6384,23 @@ import only its theorems.  So:
     `+callee-need` and `+callee-sure` reads the rest before any miss; `CompSofArms`,
     `CompSofPush`'s `sofAll_of_arms`, `CompUnaryDirG`, `CompSccOf*`, `CompRunHint*`), then
     `GateRest8All` at hint-free keys and `UnaryOutH` at hinted keys.
+    **2026-12-01 (K8): the flag is gone; `DirOk` holds the memo-keyed call.**  On the real
+    compiler (`tools/hoon/memomiss.hoon`): at a CELL key whose callee was never compiled `+run`
+    compiles nothing for it (`b-ned` is `this+~`, no `+callee-need`; the author: persistent
+    memoization is deoptimized on purpose), `+callee-sure` IS read (`+gut` on `sure.cache`,
+    `[%none ~]` when absent) and its value unused (`sof` is `|` at a key); the blocks equal
+    `memodump.hoon`'s (the model's); at run time `%csm` runs as `%csl`, whose `[%dire b &]`
+    compiles the callee, and `+eval-top` equals `.*`.  `sof_key` (`CompSofPush.lean`): at a memo
+    key the push of `sof` is `|` on every state, `sur` and `rin`.  `sureNoun_agree`,
+    `keyNeed_of_cne`, **`callOkT_of_E`** / **`callOkTG_of_E`** at any key (a cell key asks no
+    fact of the callee's need: `hna` only on a key that is not a cell); the memo case in
+    `sofAll_of_arms`, `sofAllG_of_arms`, `sofArms_code`, `callCode_of_bells`,
+    `ringFreeN_of_dirBells`, `dirCallsT_of_E`, `dirCallsTG_of_E`, `sofOff_of_dirTN` (`SofOff`
+    keyed through `simoff.py`: `sof` asked only at a call with no key, as `callLS` reads it).
+    `GateRest8All` is asked at every hint-free key (`noHint`), `UnaryOutH` at hinted keys only.
+    Open: `DirCallsP` (the SCC member compile, `CompSccOfHeightS.lean`) still asks a call with
+    no memo key: `callOkTN_memOk` at a key is not proved; and `BellE`'s need / `CallAt` is still
+    asked of a callee called only at a cell key (the Hoon reads neither there).
 20. **`+to-straight` with proxies: the map path** (track I, 2026-11-27,
     `Compiler/CompStraightMap*.lean`, nouns cut by `tools/gen/tsmap.py`).
     The map first.

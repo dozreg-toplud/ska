@@ -19,9 +19,10 @@ every entry of `sure.cache` is `env.sure b`), and `EnvE env x0 x` is
   extends the old one, keeps `AgreeE`, and holds the entry of `b`).
 * `CallAt`: a callee readable at `x0` (`NeedRead` and `SureNoun` there: what
   `CsiNeeds`, `CsiSures` give), or outside the SCC with `CalleeCompiled`.
-* **`callOkT_of_E`**: `CallOkT` of one call from `CallAt`, the code entry, no
-  ring, and the push of `sof` at every rest (on a hit `x' = x`; on a miss the
-  rest `CalleeCompiled` gives).
+* **`callOkT_of_E`**: `CallOkT` of one call at any memo key from `CallAt`, the
+  code entry, no ring, and the push of `sof` at every rest (on a hit `x' = x`;
+  on a miss the rest `CalleeCompiled` gives); on a cell key no fact of the
+  callee's need (`b-ned` is `this+~`, `sureNoun_agree`).
 * `dirCallsT_of_E`, **`cu_gate_dirE`**: the gate of `+compile-unary` with
   the per-call facts down to `AgreeE` at the start, `CallAt` per callee, and
   the facts of the code table.
@@ -115,23 +116,66 @@ def CallAt (env : CallEnv) (R : GenRest → Prop) (ctx : Noun) (x0 : GenRest) (b
   (NeedRead ctx x0 b nb ∧ SureNoun env b x0) ∨
     (∃ S, slot? 12 ctx = some S ∧ hasInF mugF b.toNoun S = some false ∧ CalleeCompiled env R ctx b nb)
 
-/-- **`CallOkT` of one call, discharged** at `E = EnvE env x0` and
-`Y = ExtE E`: the code entry, no ring, the need `nb`, `CallAt`, and the push
-of `sof` at every rest. -/
+/-- **`+callee-sure` returns at every rest with `AgreeE`**: the entry of `b` (then `env.sure b`)
+or `[%none ~]` (`+gut`), so `SureNoun` holds of `env` with `sure` changed at most.  On a cell key
+this is all the call reads of the callee (`tools/hoon/memomiss.hoon`). -/
+theorem sureNoun_agree {env : CallEnv} {b : Bell} {x : GenRest} (hA : AgreeE env x) :
+    ∃ env' : CallEnv, SureNoun env' b x := by
+  obtain ⟨-, NR, MO, SC, INL, SU, hc, -, hsu, -, hag⟩ := hA
+  have h31 : slot? 31 x.cache = some SU := by rw [hc]; simp [cacheN, nock_exec]
+  rcases getF_cases (k := b.toNoun) hsu with h0 | ⟨v, hv⟩
+  · exact ⟨{ env with sure := fun _ => NeedOrd.none }, SU, h31, Or.inr ⟨h0, rfl⟩⟩
+  · exact ⟨env, SU, h31, Or.inl (by rw [hv, (hag b v hv).1])⟩
+
+/-- `KeyNeed` on a key that is not a cell (`~` or an atom) is `+callee-need`. -/
+theorem keyNeed_of_cne {ctx : Noun} {key : Option Noun} {b : Bell} {nb : NeedOrd} {x x' : GenRest}
+    (hk : ∀ c d, key ≠ some (C c d))
+    (h : ∀ g : Gen (TreapMap mugF), nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat
+      = some (C nb.toNoun (genNoun g x'))) : KeyNeed ctx key b nb x x' := by
+  rcases key with _ | (a | ⟨c, d⟩)
+  · exact h
+  · exact h
+  · exact absurd rfl (hk c d)
+
+/-- **`CallOkT` of one call at the memo key `key`, discharged** at `E = EnvE env x0` and
+`Y = ExtE (EnvE env x0)`: the code entry, no ring, and, on a key that is not a cell, the need `nb`,
+`CallAt` and the push of `sof` at `~` (on a hit `x' = x`; on a miss the rest `CalleeCompiled`
+gives).  On a memo key the push is `|` (`sof_key`); on a cell key `b-ned` is `this+~` with the
+rest kept, and `+callee-sure` reads `sure.cache` (`sureNoun_agree`): no fact of the callee's need. -/
 theorem callOkT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {x0 : GenRest}
-    {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd}
+    {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {key : Option Noun}
     (hcd : CodePure cod env b) (hc : env.cod b = some (env.pure b)) (hri : env.ring b = Option.none)
-    (hnb : env.need b = some nb)
     (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh) (hsof : ∀ x, SofRet env msup ctx p q b nb x)
-    (hca : CallAt env R ctx x0 b nb) :
-    CallOkT env cod ctx (EnvE env R x0) (ExtE (EnvE env R x0)) msup p q b := by
-  refine ⟨hcd, hc, hri, nb, hnb, fun x _ hE => ?_⟩
+    (hhot : ∃ jh, slot? 54 ctx = some jh) (hsof : key = Option.none → ∀ x, SofRet env msup ctx p q b nb x)
+    (hna : (∀ c d, key ≠ some (C c d)) → env.need b = some nb ∧ CallAt env R ctx x0 b nb) :
+    CallOkT env cod ctx (EnvE env R x0) (ExtE (EnvE env R x0)) msup p q b key := by
+  have hsoK : ∀ x, SofRet env msup ctx p q b nb x key := fun x => by
+    cases key with
+    | none => exact hsof rfl x
+    | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb msup p q b g x⟩
+  by_cases hkc : ∃ c d, key = some (C c d)
+  · obtain ⟨c, d, rfl⟩ := hkc
+    refine ⟨hcd, hc, hri, NeedOrd.this, rfl, fun x _ hE => ?_⟩
+    obtain ⟨env', hsn⟩ := sureNoun_agree (b := b) hE.1
+    have hm : CallNounM msup ctx p q b NeedOrd.this (env'.sure b).toNoun x (A 0) (loob false) (some (C c d)) :=
+      ⟨hcole, hhot, ⟨rfl, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env' b x hsn,
+        fun g => sof_key (C c d) _ _ _ _ msup p q b g x⟩
+    exact ⟨x, _, _, ⟨ext_refl x, id⟩, callNounMT_of_m hm, hm⟩
+  have hk : ∀ c d, key ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+  obtain ⟨hnb, hca⟩ := hna hk
+  have hmn : memoNeed key (env.need b) = some nb := by
+    rcases key with _ | (a | ⟨c, d⟩)
+    · exact hnb
+    · exact hnb
+    · exact absurd rfl (hk c d)
+  have hcsu := fun x hs => csu_gate (comp_ctx_pill ctx h7).1 env b x hs
+  refine ⟨hcd, hc, hri, nb, hmn, fun x _ hE => ?_⟩
   have hit : NeedRead ctx x b nb → SureNoun env b x → ∃ x' sur SOF, ExtE (EnvE env R x0) x x' ∧
-      CallNounMT msup ctx p q b nb sur x x' (A 0) SOF ∧ CallNounM msup ctx p q b nb sur x' (A 0) SOF := by
+      CallNounMT msup ctx p q b nb sur x x' (A 0) SOF key ∧ CallNounM msup ctx p q b nb sur x' (A 0) SOF key := by
     intro hr hs
-    obtain ⟨SOF, hso⟩ := hsof x
-    have hm := callNounM_of_r h7 (⟨hcole, hhot, hr, hs, hso⟩ : CallNounMR env msup ctx p q b nb x SOF)
+    obtain ⟨SOF, hso⟩ := hsoK x
+    have hm : CallNounM msup ctx p q b nb _ x (A 0) SOF key :=
+      ⟨hcole, hhot, keyNeed_of_cne hk (cne_read h7 b nb x hcole hhot hr), hcsu x hs, hso⟩
     exact ⟨x, _, SOF, ⟨ext_refl x, id⟩, callNounMT_of_m hm, hm⟩
   rcases hca with ⟨hr, hs⟩ | ⟨S, hS, hin, hcc⟩
   · exact hit (needRead_ext hr hE.2.1) (sureNoun_ext hs hE.2.1 hE.1)
@@ -140,10 +184,10 @@ theorem callOkT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv
     rcases getF_cases (k := b.toNoun) hnm with h0 | ⟨u, hu⟩
     · obtain ⟨CA', hmiss, hext, hA', hR', N', u', hN', hu'⟩ := hcc x NR MO SC (C INL SU) hE.1 hE.2.2 hcx h0
       obtain ⟨hr', hs'⟩ := hit_of_agree hS hin hnb hA' hN' hu'
-      obtain ⟨SOF, hso⟩ := hsof ⟨CA', x.soft, x.sofs⟩
-      have hm := callNounM_of_r h7 (⟨hcole, hhot, hr', hs', hso⟩ : CallNounMR env msup ctx p q b nb _ SOF)
-      exact ⟨_, _, SOF, agreeE_ext hext hA' hR',
-        callNounMT_of h7 hcole hhot (NeedStep.miss hS hin hcx h0 hmiss) hs' hso, hm⟩
+      obtain ⟨SOF, hso⟩ := hsoK ⟨CA', x.soft, x.sofs⟩
+      refine ⟨_, _, SOF, agreeE_ext hext hA' hR', ⟨hcole, hhot, keyNeed_of_cne hk
+        (cne_step h7 b nb x _ hcole hhot (NeedStep.miss hS hin hcx h0 hmiss)), hcsu _ hs', hso⟩,
+        ⟨hcole, hhot, keyNeed_of_cne hk (cne_read h7 b nb _ hcole hhot hr'), hcsu _ hs', hso⟩⟩
     · obtain ⟨hr, hs⟩ := hit_of_agree hS hin hnb hE.1 hNR hu
       exact hit hr hs
 
@@ -172,15 +216,15 @@ theorem dirCallsT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallE
     simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
     exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
       dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), hn, hb, hs => by
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAll] at hs
     obtain ⟨⟨c, hc⟩, hr, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
     obtain ⟨hcd, hcod⟩ := codePure_of he hc
-    exact ⟨callOkT_of_E h7 hcd hcod (he.ring b0 hr) hnb ⟨COLE, hcl, hr⟩ hhot (fun x => (hs x).1 nb hnb) hca,
+    exact ⟨callOkT_of_E h7 hcd hcod (he.ring b0 hr) ⟨COLE, hcl, hr⟩ hhot
+        (fun e x => by subst e; exact (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩),
       dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
       dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | _, Nomm.n2 _ _ (some (_, some _)), hn, _, _ => by simp [DirOk] at hn
   | ms, Nomm.n3 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
   | ms, Nomm.n4 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
   | ms, Nomm.n5 p q, hn, hb, hs => by

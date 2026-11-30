@@ -195,14 +195,13 @@ theorem sofAllG_of_arms (h7 : slot? 7 ctx = some compK) {CODE COLE : Noun} (hcod
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_append] at hb
     exact ⟨sofAllG_of_arms h7 hcode he x ms p h.1 (fun b m => hb b (Or.inl m)) hs.1,
       sofAllG_of_arms h7 hcode he x ms q h.2 (fun b m => hb b (Or.inr m)) hs.2⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), h, hb, hs => by
+  | ms, Nomm.n2 p q (some (b0, _)), h, hb, hs => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_cons, List.mem_append] at hb
     have hbp : ∀ b ∈ dirBells p, ∃ c, codeOf CODE b = some c := fun b m => hb b (Or.inr (Or.inl m))
     have hbq : ∀ b ∈ dirBells q, ∃ c, codeOf CODE b = some c := fun b m => hb b (Or.inr (Or.inr m))
     exact ⟨fun nb hnb => sof_pushG h7 hcode env ms p q b0 nb x _ (callCode_of_bells he p h.1 hbp)
         (callCode_of_bells he q h.2 hbq) (hs.1 nb hnb).1 (hs.1 nb hnb).2,
       sofAllG_of_arms h7 hcode he x ms p h.1 hbp hs.2.1, sofAllG_of_arms h7 hcode he x ms q h.2 hbq hs.2.2⟩
-  | _, Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [DirOk] at h
   | ms, Nomm.n3 p, h, hb, hs => by simp only [DirOk] at h; exact sofAllG_of_arms h7 hcode he x ms p h hb hs
   | ms, Nomm.n4 p, h, hb, hs => by simp only [DirOk] at h; exact sofAllG_of_arms h7 hcode he x ms p h hb hs
   | ms, Nomm.n5 p q, h, hb, hs => by
@@ -229,32 +228,54 @@ theorem sofAllG_of_arms (h7 : slot? 7 ctx = some compK) {CODE COLE : Noun} (hcod
 
 /-! ## One call through a ring, discharged from the cache -/
 
-/-- **`CallOkTG` of one call, discharged** at `E = EnvE env x0` and `Y = ExtE E`: the code
-entry, `RinOk` and `RinAt` of the callee's ring (no ring, or a ring with no hot driver), the need
-`nb`, `CallAt`, and the push of `sof` at every rest. -/
+/-- **`CallOkTG` of one call at the memo key `key`, discharged** at `E = EnvE env x0` and
+`Y = ExtE E`: the code entry, `RinOk` and `RinAt` of the callee's ring (no ring, or a ring with no
+hot driver), and, on a key that is not a cell, the need `nb`, `CallAt`, and the push of `sof` at
+`~` (`callOkT_of_E`: on a memo key the push is `|`, on a cell key no fact of the need). -/
 theorem callOkTG_of_E (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {x0 : GenRest}
-    {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd}
+    {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {key : Option Noun}
     (hcd : CodePure cod env b) (hc : env.cod b = some (env.pure b)) (hro : RinOk (env.ring b))
-    (hnb : env.need b = some nb) (hra : RinAt ctx b (env.ring b))
-    (hsof : ∀ x, SofRetG env msup ctx p q b nb x (unitNoun id (env.ring b)))
-    (hca : CallAt env R ctx x0 b nb) :
-    CallOkTG env cod ctx (EnvE env R x0) (ExtE (EnvE env R x0)) msup p q b := by
-  refine ⟨hcd, hc, hro, nb, hnb, fun x _ hE => ?_⟩
+    (hra : RinAt ctx b (env.ring b))
+    (hsof : key = Option.none → ∀ x, SofRetG env msup ctx p q b nb x (unitNoun id (env.ring b)))
+    (hna : (∀ c d, key ≠ some (C c d)) → env.need b = some nb ∧ CallAt env R ctx x0 b nb) :
+    CallOkTG env cod ctx (EnvE env R x0) (ExtE (EnvE env R x0)) msup p q b key := by
+  have hsoK : ∀ x, ∃ SOF, ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
+      nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id (env.ring b)) (C PV (crSubj (A 0)
+        (crdN p q b (unitNoun id key)) goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6
+        = some SOF := fun x => by
+    cases key with
+    | none => exact hsof rfl x
+    | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb msup p q b g x⟩
+  have hcsu := fun x hs => csu_gate (comp_ctx_pill ctx h7).1 env b x hs
+  by_cases hkc : ∃ c d, key = some (C c d)
+  · obtain ⟨c, d, rfl⟩ := hkc
+    refine ⟨hcd, hc, hro, NeedOrd.this, rfl, fun x _ hE => ?_⟩
+    obtain ⟨env', hsn⟩ := sureNoun_agree (b := b) hE.1
+    exact ⟨x, _, loob false, ⟨ext_refl x, id⟩, hra, ⟨rfl, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env' b x hsn,
+      fun g => sof_key (C c d) _ _ _ _ msup p q b g x⟩
+  have hk : ∀ c d, key ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+  obtain ⟨hnb, hca⟩ := hna hk
+  have hmn : memoNeed key (env.need b) = some nb := by
+    rcases key with _ | (a | ⟨c, d⟩)
+    · exact hnb
+    · exact hnb
+    · exact absurd rfl (hk c d)
+  refine ⟨hcd, hc, hro, nb, hmn, fun x _ hE => ?_⟩
+  have step : ∀ x', NeedStep ctx x b nb x' → SureNoun env b x' → ExtE (EnvE env R x0) x x' →
+      ∃ x' sur SOF, ExtE (EnvE env R x0) x x' ∧
+        CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF (env.ring b) key := fun x' hs hsu hY => by
+    obtain ⟨SOF, hso⟩ := hsoK x'
+    exact ⟨x', _, SOF, hY, hra, keyNeed_of_cne hk (cne_stepR h7 b nb x x' _ hra hs), hcsu x' hsu, hso⟩
   rcases hca with ⟨hr, hs⟩ | ⟨S, hS, hin, hcc⟩
-  · obtain ⟨SOF, hso⟩ := hsof x
-    exact ⟨x, _, SOF, ⟨ext_refl x, id⟩, callNounMTG_of h7 hra (NeedStep.read (needRead_ext hr hE.2.1))
-      (sureNoun_ext hs hE.2.1 hE.1) hso⟩
+  · exact step x (NeedStep.read (needRead_ext hr hE.2.1)) (sureNoun_ext hs hE.2.1 hE.1) ⟨ext_refl x, id⟩
   · obtain ⟨_, NR, MO, SC, INL, SU, hcx, hnm, -⟩ := hE.1
     have hNR : slot? 2 x.cache = some NR := by rw [hcx]; simp [cacheN, nock_exec]
     rcases getF_cases (k := b.toNoun) hnm with h0 | ⟨u, hu⟩
     · obtain ⟨CA', hmiss, hext, hA', hR', N', u', hN', hu'⟩ := hcc x NR MO SC (C INL SU) hE.1 hE.2.2 hcx h0
       obtain ⟨-, hs'⟩ := hit_of_agree hS hin hnb hA' hN' hu'
-      obtain ⟨SOF, hso⟩ := hsof ⟨CA', x.soft, x.sofs⟩
-      exact ⟨_, _, SOF, agreeE_ext hext hA' hR',
-        callNounMTG_of h7 hra (NeedStep.miss hS hin hcx h0 hmiss) hs' hso⟩
+      exact step _ (NeedStep.miss hS hin hcx h0 hmiss) hs' (agreeE_ext hext hA' hR')
     · obtain ⟨hr, hs⟩ := hit_of_agree hS hin hnb hE.1 hNR hu
-      obtain ⟨SOF, hso⟩ := hsof x
-      exact ⟨x, _, SOF, ⟨ext_refl x, id⟩, callNounMTG_of h7 hra (NeedStep.read hr) hs hso⟩
+      exact step x (NeedStep.read hr) hs ⟨ext_refl x, id⟩
 
 end
 
@@ -323,7 +344,7 @@ theorem dirCallsTG_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
     simp only [dirBells, List.mem_append] at hb; simp only [SofAllG] at hs
     exact ⟨dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
       dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), hn, hb, hs => by
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
     simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAllG] at hs
     obtain ⟨⟨c, hc⟩, hrg, hre, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
@@ -331,10 +352,9 @@ theorem dirCallsTG_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
     have hra := rinAt_of_ringAtG hcl hjh hrg
     rw [← hre] at hra
     have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
-    exact ⟨callOkTG_of_E h7 hcd hcod hro hnb hra (fun x => (hs x).1 nb hnb) hca,
+    exact ⟨callOkTG_of_E h7 hcd hcod hro hra (fun e x => (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩),
       dirCallsTG_of_E h7 he hcl hjh ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
       dirCallsTG_of_E h7 he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | _, Nomm.n2 _ _ (some (_, some _)), hn, _, _ => by simp [DirOk] at hn
   | ms, Nomm.n3 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
   | ms, Nomm.n4 p, hn, hb, hs => dirCallsTG_of_E h7 he hcl hjh ms p hn hb hs
   | ms, Nomm.n5 p q, hn, hb, hs => by
@@ -421,7 +441,7 @@ theorem codeRingAt_of_noRing {env : CallEnv} {CODE COLE JH : Noun} {n : Nomm} (h
     (hcr : CodeNoRing CODE COLE n) : CodeRingAt env CODE COLE JH n :=
   fun b hb => ⟨(hcr b hb).1, ringAtG_none (hcr b hb).2, ring_eq_of_none he (hcr b hb).2⟩
 
-/-- A `DirOk` nomm (no memo key) whose direct callees have no ring is ring-free (`RingFreeN`). -/
+/-- A `DirOk` nomm whose direct callees have no ring is ring-free (`RingFreeN`). -/
 theorem ringFreeN_of_dirBells {env : CallEnv} : ∀ n : Nomm, DirOk n = true →
     (∀ b ∈ dirBells n, env.ring b = Option.none) → SkaModel.Comp.RingFreeN env n
   | Nomm.cons p q, hd, h => by
@@ -434,13 +454,12 @@ theorem ringFreeN_of_dirBells {env : CallEnv} : ∀ n : Nomm, DirOk n = true →
     simp only [dirBells, List.mem_append] at h
     exact ⟨(fun _ _ e => by cases e), ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inl m),
       ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
-  | Nomm.n2 p q (some (b0, Option.none)), hd, h => by
+  | Nomm.n2 p q (some (b0, _)), hd, h => by
     simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_cons, List.mem_append] at h
     refine ⟨fun b k' e => ?_, ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inr (Or.inl m)),
       ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr (Or.inr m))⟩
     cases e; exact h _ (Or.inl rfl)
-  | Nomm.n2 _ _ (some (_, some _)), hd, _ => by simp [DirOk] at hd
   | Nomm.n3 p, hd, h => ringFreeN_of_dirBells p hd h
   | Nomm.n4 p, hd, h => ringFreeN_of_dirBells p hd h
   | Nomm.n5 p q, hd, h => by
