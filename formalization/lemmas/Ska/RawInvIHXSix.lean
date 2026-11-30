@@ -322,7 +322,7 @@ theorem sip_forkSure {X : Map Blob → Prop} [XSix X] {sur : Sure S} {th : Jmp} 
   obtain ⟨-, -, -, -, -, -, -, hreg, hle, hbo, hdrop, -, -, hb0, hb1, hb2, hold⟩ := forkSure_spec hF h.drop
   have oth := forkSure_other hF h.drop
   have hnone : ∀ k, g0.bo + 6 ≤ k → HoonMap.get gF.blocks k = Option.none := fun k hk => by
-    rw [oth k hk]; exact h.none (by omega)
+    rw [oth k (by omega) (by omega) (by omega)]; exact h.none (by omega)
   have cs : ∀ k b, HoonMap.get gF.blocks k = some b → (k < g0.bo ∧ HoonMap.get g0.blocks k = some b) ∨
       (k = g0.bo ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g0.bo + 4⟩⟩) ∨
       (k = g0.bo + 2 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g0.bo + 4⟩⟩) ∨

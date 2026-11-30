@@ -971,7 +971,7 @@ theorem wroteIn_forkSure {Q : Nat → Prop} {sur : Sure S} {o : Nat} {g g' : Gen
   by_cases e2 : k = g.bo + 4
   · rw [e2, hb2] at hb; cases hb
     exact Or.inr ⟨fun x hx => hq x ((mem_flatten _ x).mp hx), opsWr_nil Q⟩
-  · rw [oth k (by omega)] at hb; exact WroteIn.refl Q g k b' hb
+  · rw [oth k e0 e1 e2] at hb; exact WroteIn.refl Q g k b' hb
 
 /-- A state with the same blocks writes nothing. -/
 theorem wroteIn_sameBlocks {Q : Nat → Prop} {g g' : Gen Map} (h : SameBlocks g g') : WroteIn Q g g' :=

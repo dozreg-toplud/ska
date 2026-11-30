@@ -319,7 +319,7 @@ def envR : CallEnv :=
 
 /-- The blocks `lo ..< hi` of a state. -/
 def blocksIn (g : Gen FM) (lo hi : Nat) : List (Nat × Option Blob) :=
-  (List.range (hi - lo)).map fun i => (lo + i, g.blocks.f (lo + i))
+  (List.range ((hi - lo + 1) / 2)).map fun i => (lo + 2 * i, g.blocks.f (lo + 2 * i))
 
 /-- A state with registers from `re` and labels from `bo`, the labels below
 `bo` holding placeholders. -/
@@ -342,7 +342,8 @@ def runP : Nomm → CGoalL LS → List Nat → CM FM (NextL LS) := fun nm goal r
 /-- The inner `%2` of the direct cases: `[2 [0 1] [1 R] [R-bell ~]]`. -/
 def callR : Nomm := Nomm.n2 (Nomm.n0 1) (Nomm.n1 nounR) (some (bellR, Option.none))
 
-/-- `callL` on `n` for `goal` from `g`: the blocks `lo ..< hi` and the
+/-- `callL` on `n` for `goal` from `g`: the blocks `lo, lo + 2, ..< hi` (labels count by
+two) and the
 result's sure need. -/
 def callOut (n : Nomm) (goal : CGoalL LS) (g : Gen FM) (lo hi : Nat) : Option (List (Nat × Option Blob) × Need) :=
   match n with
@@ -356,42 +357,42 @@ def callOut (n : Nomm) (goal : CGoalL LS) (g : Gen FM) (lo hi : Nat) : Option (L
 the subject needs `[this 3 this 2]`: the formula at axis 2, the subject at
 axis 3 (the raw entry moves `v0` to `v5`, `v1` to `v4`). -/
 def indOut : Option (List (Nat × Option Blob) × Need) :=
-  callOut (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) CGoalL.done (genAt 0 1) 1 4
+  callOut (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) CGoalL.done (genAt 0 2) 2 8
 
 #guard indOut ==
-  some ([(1, some ⟨[], [], Termin.don 0⟩), (2, some ⟨[], [Pole.mov 1 0], Termin.hop (jmp0 1)⟩),
-    (3, some ⟨[], [Pole.nok 2 3 1], Termin.hop (jmp0 2)⟩)],
+  some ([(2, some ⟨[], [], Termin.don 0⟩), (4, some ⟨[], [Pole.mov 1 0], Termin.hop (jmp0 2)⟩),
+    (6, some ⟨[], [Pole.nok 2 3 1], Termin.hop (jmp0 4)⟩)],
     Need.pair (Need.this 3) (Need.this 2))
 
 /-- The tail call of `[8 [1 R] [9 2 [0 1]]]`: `jmp R-bell [v1]` is
 `jmp R-bell [0]`, and the core needs `[~ this 0]`. -/
-def tailOut : Option (List (Nat × Option Blob) × Need) := callOut callR CGoalL.done (genAt 0 1) 1 2
+def tailOut : Option (List (Nat × Option Blob) × Need) := callOut callR CGoalL.done (genAt 0 2) 2 4
 
 #guard tailOut ==
-  some ([(1, some ⟨[], [], Termin.jmp bellR [0]⟩)], Need.pair Need.none (Need.this 0))
+  some ([(2, some ⟨[], [], Termin.jmp bellR [0]⟩)], Need.pair Need.none (Need.this 0))
 
 /-- The call under `%next` of `[4 [8 [1 R] [9 2 [0 1]]]]`, after the block
-`1` of the increment (`inc v2 v1, don v1`: registers `0` and `1`): `cal
-R-bell [v3] v4, hop 2` and `mov v4 v2, hop 1` are `cal R-bell [2] 3` and
+`2` of the increment (`inc v2 v1, don v1`: registers `0` and `1`): `cal
+R-bell [v3] v4, hop 4` and `mov v4 v2, hop 2` are `cal R-bell [2] 3` and
 `mov 3 1`. -/
 def nextOut : Option (List (Nat × Option Blob) × Need) :=
-  callOut callR (CGoalL.next (ofSure (lazyReg 1)) (jmp0 1)) (genAt 2 2) 2 4
+  callOut callR (CGoalL.next (ofSure (lazyReg 1)) (jmp0 2)) (genAt 2 4) 4 8
 
 #guard nextOut ==
-  some ([(2, some ⟨[], [Pole.mov 3 1], Termin.hop (jmp0 1)⟩),
-    (3, some ⟨[], [Pole.cal bellR [2] 3], Termin.hop (jmp0 2)⟩)], Need.pair Need.none (Need.this 2))
+  some ([(4, some ⟨[], [Pole.mov 3 1], Termin.hop (jmp0 2)⟩),
+    (6, some ⟨[], [Pole.cal bellR [2] 3], Termin.hop (jmp0 4)⟩)], Need.pair Need.none (Need.this 2))
 
 /-- The call for `%pick` of `[6 [8 [1 R] [9 2 [0 1]]] [1 0] [1 1]]`, after the
-branches (registers `0`, `1`) and the `%6`'s two hop blocks `3` and `4`:
+branches (registers `0`, `1`) and the `%6`'s two hop blocks `6` and `8`:
 `brn v4`, `mov v5 v4`, `cal R-bell [v3] v5` are `brn 3`, `mov 4 3`, `cal
 R-bell [2] 4`. -/
 def pickOut : Option (List (Nat × Option Blob) × Need) :=
-  callOut callR (CGoalL.pick (jmp0 3) (jmp0 4)) (genAt 2 5) 5 8
+  callOut callR (CGoalL.pick (jmp0 6) (jmp0 8)) (genAt 2 10) 10 16
 
 #guard pickOut ==
-  some ([(5, some ⟨[], [], Termin.brn 3 (jmp0 3) (jmp0 4)⟩),
-    (6, some ⟨[], [Pole.mov 4 3], Termin.hop (jmp0 5)⟩),
-    (7, some ⟨[], [Pole.cal bellR [2] 4], Termin.hop (jmp0 6)⟩)], Need.pair Need.none (Need.this 2))
+  some ([(10, some ⟨[], [], Termin.brn 3 (jmp0 6) (jmp0 8)⟩),
+    (12, some ⟨[], [Pole.mov 4 3], Termin.hop (jmp0 10)⟩),
+    (14, some ⟨[], [Pole.cal bellR [2] 4], Termin.hop (jmp0 12)⟩)], Need.pair Need.none (Need.this 2))
 
 /-! ## The run relation of a call (stated, not proved)
 

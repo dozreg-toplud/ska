@@ -71,10 +71,10 @@ theorem runOKN_frag (lib : Lib) {sur : Sure S} {th : Jmp} {nm : Nomm} (hf : Frag
   · exact Or.inl e
   · exact Or.inr (hned r e)
 
-/-- `+fork-sure` changes no block above the join. -/
+/-- `+fork-sure` changes no block but the two fork blocks and the join. -/
 theorem forkSure_other {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
     (h : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), g')) (hd : g.drop = false) :
-    ∀ k, g.bo + 6 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
+    ∀ k, k ≠ g.bo → k ≠ g.bo + 2 → k ≠ g.bo + 4 → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
   unfold forkSure at h
   obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
@@ -87,8 +87,8 @@ theorem forkSure_other {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S
   simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, Option.bind_some, pure_apply,
     Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  intro k' hk'
-  simp [HoonMap.get_put, show k' ≠ g.bo + 2 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 4 by omega]
+  intro k' e0 e2 e4
+  simp [HoonMap.get_put, e0, e2, e4]
 
 /-- **`+fork-sure` grows the state with hops up**: the fork blocks hop up to
 the join, which hops down to the goal's block. -/
@@ -100,12 +100,10 @@ theorem growU_forkSure {sur : Sure S} {th : Jmp} {g gF : Gen Map} {s0 s1 : Sure 
   have notUp : ∀ t, ¬ UpAt gF.blocks (g.bo + 4) t := by
     rintro t ⟨b, j, hb, hf, ht, hlt⟩
     rw [bk2] at hb; cases hb; simp only [Termin.hop.injEq] at hf; subst hf; simp only [jmp0] at ht; omega
-  refine growU_of (by omega) drF (fun k hk => ?_) (fun k b' hk1 hk2 hb => ?_)
-  · rcases hk with hk | hk
-    · exact keepF k hk
-    · exact oth k (by omega)
-  · have : k = g.bo ∨ k = g.bo + 2 ∨ k = g.bo + 4 := by omega
-    rcases this with rfl | rfl | rfl
+  refine growU_of (by omega) drF (fun k => k = g.bo ∨ k = g.bo + 2 ∨ k = g.bo + 4) (fun k hk => by omega)
+    (fun k hk => oth k (fun e => hk (Or.inl e)) (fun e => hk (Or.inr (Or.inl e))) (fun e => hk (Or.inr (Or.inr e))))
+    (fun k b' hk hb => ?_)
+  · rcases hk with rfl | rfl | rfl
     · rw [bk0] at hb; cases hb
       intro j hj; simp only [finJumps, List.mem_singleton] at hj; subst hj
       exact ⟨by dsimp only; omega, Or.inr ⟨rfl, by dsimp only; omega, by dsimp only; omega, notUp⟩⟩

@@ -123,16 +123,18 @@ theorem growU_same {g g' : Gen Map} (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop)
   ⟨Nat.le_of_eq hbo.symm, hd, fun k b _ h => ⟨b, (hb k).trans h, rfl, rfl⟩,
     fun k b h => Or.inl ⟨b, (hb k).symm.trans h, rfl, rfl⟩⟩
 
-/-- `GrowU` from the blocks: the old ones stay, and each new one is at a new
-label and jumps as `JumpsU` says. -/
-theorem growU_of {g g' : Gen Map} (hbo : g.bo ≤ g'.bo) (hd : g'.drop = g.drop)
-    (hk : ∀ k, (k < g.bo ∨ g'.bo ≤ k) → HoonMap.get g'.blocks k = HoonMap.get g.blocks k)
-    (hn : ∀ k b', g.bo ≤ k → k < g'.bo → HoonMap.get g'.blocks k = some b' → JumpsU g'.blocks g'.bo k b'.fin) :
+/-- `GrowU` from the blocks: the labels `fresh` lie in `[g.bo, g'.bo)`, every other
+block stays, and each block at a fresh label jumps as `JumpsU` says. -/
+theorem growU_of {g g' : Gen Map} (hbo : g.bo ≤ g'.bo) (hd : g'.drop = g.drop) (fresh : Nat → Prop)
+    (hf : ∀ k, fresh k → g.bo ≤ k ∧ k < g'.bo)
+    (hk : ∀ k, ¬ fresh k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k)
+    (hn : ∀ k b', fresh k → HoonMap.get g'.blocks k = some b' → JumpsU g'.blocks g'.bo k b'.fin) :
     GrowU g g' := by
-  refine ⟨hbo, hd, fun k b hk' h => ⟨b, (hk k (Or.inl hk')).trans h, rfl, rfl⟩, fun k b' h => ?_⟩
-  by_cases e : k < g.bo ∨ g'.bo ≤ k
+  refine ⟨hbo, hd, fun k b hk' h => ⟨b, (hk k fun e => absurd (hf k e).1 (by omega)).trans h, rfl, rfl⟩,
+    fun k b' h => ?_⟩
+  by_cases e : fresh k
+  · exact Or.inr ⟨(hf k e).1, (hf k e).2, hn k b' e h⟩
   · exact Or.inl ⟨b', (hk k e).symm.trans h, rfl, rfl⟩
-  · exact Or.inr ⟨by omega, by omega, hn k b' (by omega) (by omega) h⟩
 
 /-! ## The rank -/
 
