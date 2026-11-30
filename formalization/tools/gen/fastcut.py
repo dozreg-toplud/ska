@@ -20,6 +20,11 @@ moved or changed arm fails here.  Prints the Lean text that goes between
         long-ska.state(pend.jets ((uni-ju pend..) ((dif-ju core.reg) old)))
                                             fsElse, fsPend (fsUj, fsDif)
       =?  nary .. =?  sure ..  [~ ..poke]   fsTail, the test fsTest
+
+    +dif-ju: |*  a  |*  b                   djArm, djBatA, djBatB
+      =/  c  (~(dif by a) b)  =/  i  (~(int by b) a)  ?:  =(~ i)  c
+      %-  ~(rep by i)                       djRep
+      |=  [[p q] =_c]                       djSam, djStep
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -94,7 +99,12 @@ grab(C, (7, (10, ('*', 1, 0, 0), 0, 1), 7, (10, ('*', 1, 0), 0, 1), 8, (9, cax('
          (6, '*'), 0, 2), 'crsBat')
 dj = root('djArm', 's8/dif-ju', 'the arm `+dif-ju`: the wet gate on `a`')
 DA = gate('djArm', dj, 'djBatA', 'the battery of the gate on `a`: the wet gate on `b`', 0)
-cut('djBatA', DA, (8, (0, 6), (1, 'djBatB'), 0, 1), [('djBatB', 'the battery of the gate on `b`')], 'djBatA')
+DB = cut('djBatA', DA, (8, (0, 6), (1, 'djBatB'), 0, 1), [('djBatB', 'the battery of the gate on `b`')], 'djBatA')
+# the gate on `b`: `c` (`dif:by`) and `i` (`int:by`) pushed, `?:(=(~ i) c ..)`, the `+rep:by` of `i`
+DR = cut('djBatB', DB['djBatB'], (8, '*', 8, '*', 6, (5, (1, 0), 0, 2), (0, 6), 'djRep'),
+         [('djRep', 'the `+rep:by` of `i` with the step gate')], 'djBatB')
+cut('djRep', DR['djRep'], (8, '*', 9, 2, 10, (6, 7, (0, 3), 8, 'djSam', (1, 'djStep'), 0, 1), 0, 2),
+    [('djSam', 'the bunt of the sample of the step gate'), ('djStep', 'the battery of the step gate')], 'djRep')
 
 # the mold ovum on a %fast
 om = root('omArm', 's4/ovum', 'the arm `ovum` of the validating core: the mold')

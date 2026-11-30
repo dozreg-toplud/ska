@@ -80,6 +80,12 @@ def crsBat : Noun := (slot? 29 crsArm).getD (A 0)
 def djBatA : Noun := (slot? 29 djArm).getD (A 0)
 /-- the battery of the gate on `b`, 176 cells: axis `29` of `djBatA`. -/
 def djBatB : Noun := (slot? 29 djBatA).getD (A 0)
+/-- the `+rep:by` of `i` with the step gate, 122 cells: axis `255` of `djBatB`. -/
+def djRep : Noun := (slot? 255 djBatB).getD (A 0)
+/-- the bunt of the sample of the step gate, 17 cells: axis `4062` of `djRep`. -/
+def djSam : Noun := (slot? 4062 djRep).getD (A 0)
+/-- the battery of the step gate, 77 cells: axis `16253` of `djRep`. -/
+def djStep : Noun := (slot? 16253 djRep).getD (A 0)
 /-- the battery of the mold `ovum`, 250 cells: axis `29` of `omArm`. -/
 def omBat : Noun := (slot? 29 omArm).getD (A 0)
 /-- its `%full` branch, 15 cells: axis `54` of `omBat`. -/
@@ -132,7 +138,10 @@ theorem fsDif_eq : fsDif = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 766) (C (A 0) 
 theorem fsTest_eq : fsTest = (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 0x7fd3e)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) := by kernel_rfl
 theorem crsBat_eq : crsBat = (C (A 7) (C (C (A 10) (C (C (A 799) (C (A 1) (C (A 0) (A 0)))) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 798) (C (A 1) (A 0))) (C (A 0) (A 1)))) (C (A 8) (C (C (A 9) (C (A 2746) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 230))) (C (A 0) (A 2)))))))))) (C (A 0) (A 29))))) (C (A 0) (A 2)))))))))))) := by kernel_rfl
 theorem djBatA_eq : djBatA = (C (A 8) (C (C (A 0) (A 6)) (C (C (A 1) djBatB) (C (A 0) (A 1))))) := by kernel_rfl
-theorem djBatB_eq : djBatB = (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 687) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 341) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 126))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 0) (A 8)) (C (A 0) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 0) (A 9)) (C (A 0) (A 0)))))) (C (A 0) (A 6))) (C (C (A 1) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 254))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 175) (C (A 10) (C (C (A 6) (C (A 0) (A 121))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 61)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 125))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 248)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))))))))))) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))))))))))) := by kernel_rfl
+theorem djBatB_eq : djBatB = (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 687) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 341) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 126))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 6)) djRep))))))) := by kernel_rfl
+theorem djRep_eq : djRep = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 767) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C djSam (C (C (A 1) djStep) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
+theorem djSam_eq : djSam = (C (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 0) (A 8)) (C (A 0) (A 0))))) (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 0) (A 9)) (C (A 0) (A 0)))))) (C (A 0) (A 6))) := by kernel_rfl
+theorem djStep_eq : djStep = (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0x1fffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 254))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 175) (C (A 10) (C (C (A 6) (C (A 0) (A 121))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 61)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 125))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 248)) (C (A 0) (A 6)))) (C (A 0) (A 2))))))))))))))) := by kernel_rfl
 theorem omBat_eq : omBat = (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 12)))) (C omFull (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 12)))) (C omJets (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 12)))) (C omDire omFast))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem omFull_eq : omFull = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x6c6c7566)))) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 0))))) (C (C (A 0) (A 26)) (C (C (A 0) (A 54)) (C (A 0) (A 55))))) := by kernel_rfl
 theorem omJets_eq : omJets = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x7374656a)))) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 383) (C (A 0) (A 127)))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 343) (C (A 0) (A 15)))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) := by kernel_rfl
@@ -675,36 +684,6 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
         simp only [Option.map_some, Option.bind_some]
         rw [fsTail_run, hfin _ ⟨_, _, _, _, _, _, _, rfl⟩]
         simp [callOf, longNoun, seekNoun]
-
-/-! ## The `%fast` case of `PokeOther13` -/
-
-/-- **Open (P): the two gate facts the link of `%fast` asks**, on the core and arms that the
-roll makes from a state's jets noun: without `reset`, the pill's `+dif-ju` of that core and
-`old` answers a jug of sets; with `reset`, `+cole-match` answers a crash, `~` or `[~ ring]`
-at the keys of `code`. -/
-def FastGates (fl : Flags) (st : PSt) : Prop :=
-  ∀ (rs : Bool) p r1 r2 r3 r4 pd ca bk, st.jets = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk))))) →
-    ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
-      (rs = false → ∀ d, difJuP co r2 = some d → JugSets d) ∧
-      (rs = true → ∀ x, (∃ v, Get (codeNoun fl st.long.code) x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0)))
-
-/-- **The `%fast` case of `PokeOther13`**, for every `Ar` whose `fastPoke` is the model:
-on every reached core (all `PGood9`) whose state has the two gate facts, the pill's `%fast`
-is the lifted model. -/
-theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
-    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hO : ∀ st : PSt, PokeReach (enc flagsOf st) → FastGates flagsOf st) :
-    ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
-      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
-  intro cr hc rs p
-  obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
-  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, -, -, -, hpm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.maps
-  have hpd : JugSets pd := ⟨hpm, hg.good8.good7.pendSets r1 r2 r3 r4 pd ca bk hj⟩
-  have hgt := hO st hc.2.2 rs p r1 r2 r3 r4 pd ca bk hj
-  rw [pokeN_fast flagsOf st rs p hg.hot hj hpd (fun h ro co ba ar nw d hr => (hgt ro co ba ar nw hr).1 h d)
-    (fun h ro co ba ar nw hr => (hgt ro co ba ar nw hr).2 h), liftPoke_enc_fl]
-  simp only [pokeS, hF, Option.map_map]
-  rfl
 
 end Compiler
 end Formalization
