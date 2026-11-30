@@ -114,57 +114,24 @@ theorem crd_head6MTG (h7 : slot? 7 ctx = some compK) (msup : Option Nomm) (p q :
   have hsof0 := hn.sof
   have hneK := hn.need
   clear hn
-  -- step `2` by the key: `+callee-need` (no key, an atom key) or `this+~` (a cell key, `x' = x`)
+  -- step `2` by the key: `this+~` (a cell key, `x' = x`: `hne` folds the noun into `nb`) or
+  -- `+callee-need` (no key, an atom key: `hne` is the gate)
   rcases key with _ | (ka | ⟨kh, kt⟩)
-  rotate_left 2
-  · obtain ⟨hnb, hxx⟩ := hneK
-    subst hxx
-    have hne : C (A 0x73696874) (A 0) = nb.toNoun := by rw [hnb]; rfl
-    clear hnb
-    have hnoar := noar_gate ctx x' nb g
-    have hD2 := noar_at
-    have hD3 := comp_fn_at
-    have hD4 := csu_at
-    rw [crdk_eq]
-    simp only [crSubj, compCore, crdS6mR] at hnoar ⊢
-    cases e : needOrdAllocRegs nb g with
-    | none =>
-      rw [e] at hnoar
-      generalize comp.door = Dr at hnoar hD2 hD3 hD4 ⊢
-      unfold crDKr0 crDKr1 crDKc1 crDKr2 crDKc2 crDKr3 crDKc3
-      simp [nock_exec, crdN, hc, hcole, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hne, hD2, noarHint, h7, hnoar,
-        e, unitNoun]
-    | some r =>
-      obtain ⟨subNed, g1⟩ := r
-      rw [e] at hnoar
-      simp only [Option.map_some] at hnoar
-      have hfn := comp_flatten_need hc (genNoun g1 x') subNed
-      have hsu := hsu0 g1
-      have hsof := hsof0 g1 (listNoun A (flattenNeed subNed)) subNed.toNoun PV goalN (listNoun A region)
-      simp only [crSubj, compCore] at hsu hsof
-      cases rin with
-      | none =>
-        simp only [unitNoun, id] at hgt hsof
-        generalize comp.door = Dr at hnoar hD2 hD3 hD4 hfn hsu hsof ⊢
-        unfold crDKr0 crDKr1 crDKc1 crDKr2 crDKc2 crDKr3 crDKc3 crDKr4 crDKc4 crDKr5 crDKc5 crDKr6
-        simp [nock_exec, crdN, hc, hcole, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hne, hD2, noarHint, h7,
-          hnoar, hD3, comp_fn_arm, hfn, hjh, biff_arm, biff.arm_at, biff_gate_nil, hD4, hsu, hsof, unitNoun]
-      | some u =>
-        have hgj := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ u jh _ (hu u rfl)
-        simp only [unitNoun, id] at hgt hsof
-        generalize comp.door = Dr at hnoar hD2 hD3 hD4 hfn hsu hsof ⊢
-        unfold crDKr0 crDKr1 crDKc1 crDKr2 crDKc2 crDKr3 crDKc3 crDKr4 crDKc4 crDKr5 crDKc5 crDKr6
-        simp [nock_exec, crdN, hc, hcole, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hne, hD2, noarHint, h7,
-          hnoar, hD3, comp_fn_arm, hfn, hjh, biff_arm, biff.arm_at, biff_gate_some, hgj, hD4, hsu, hsof, unitNoun]
+  all_goals first
+    | (obtain ⟨hnb, hxx⟩ : nb = NeedOrd.this ∧ x' = x := hneK
+       subst hxx
+       have hne : C (A 0x73696874) (A 0) = nb.toNoun := by rw [hnb]; rfl
+       clear hnb)
+    | (have hne := hneK g
+       simp only [crSubj, compCore] at hne)
   all_goals
-    have hne := hneK g
     have hnoar := noar_gate ctx x' nb g
     have hD1 := cne_at
     have hD2 := noar_at
     have hD3 := comp_fn_at
     have hD4 := csu_at
     rw [crdk_eq]
-    simp only [crSubj, compCore, crdS6mR] at hne hnoar ⊢
+    simp only [crSubj, compCore, crdS6mR] at hnoar ⊢
     cases e : needOrdAllocRegs nb g with
     | none =>
       rw [e] at hnoar

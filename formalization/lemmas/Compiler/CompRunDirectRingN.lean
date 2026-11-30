@@ -9,17 +9,20 @@ with `rin` pushed as `~` (the subject `crdS6`).  Here `rin` is any unit `unitNou
 `RinAt` (no hot driver, `CompRunDirectRing.lean`): the gates `call-op` and `jump-op` (lines
 3985 to 4006) then build `[%caf b sub-v pro u]` and `[%jmf b sub-v u]` for `rin = [~ u]`, the
 model's `callOpR` / `jumpOpR` (`Ska/CompRingCall.lean`) when `u` is the noun of its ring
-(`RingNoun u`, `RinOkN`).
+(`RingNoun u`, `RinOkN`).  The memo key `key` of the nomm (`crdN p q b (unitNoun id key)`) is any
+too (K6): `b-ned` is `this+~` on a cell key (`KeyNeed`), `sof` is `|` on a key, the test
+`&(?=(~ key) ?=(%done -.goal))` fails on a key, and `call-op`'s `?^ key` builds
+`[%cam b sub-v pro k]` / `[%csm b -.sub-v pro k]` (`callOpR` at `some k`, `CellKeyArgs`).
 
-* `crdBlockMR b rin`: `crdBlockM` (step `7`) with the ops `jumpOpR` / `callOpR` of `rin`;
+* `crdBlockMR b rin key`: `crdBlockM` (step `7`) with the ops `jumpOpR` / `callOpR` of `rin` and `key`;
   `crdBlockMR_none`, `km_crdBlockMR`.
 * `crd_blk_doneR`, `crd_blk_nextR`: the pill's step `7` at the subject with `rin` is `crdBlockMR`.
 * `crdCallMNR`, `crd_from7NTR`, **`crd_callNTG`**: steps `7` to `14`, and `0` to `14` from the
   rest `x` (the need step moves it to `x'`, `crd_head6MTG`), against any run model `R`.
 * `callLMR_false`, `crd_model_n2NR`: `runLCMR env false` on a direct call is `callLR`'s
-  `crdCallMNR` at `env.ring b`.
-* **`comp_run_n2_callNTTG`**: the case `%2` on a direct call through a ring (or none) at `mono`
-  `|`, not dropped, against `runLCMR env false msup`.
+  `crdCallMNR` at `env.ring b` and the key.
+* **`comp_run_n2_callNTTG`**: the case `%2` on a direct call through a ring (or none), at a memo
+  key (or none), at `mono` `|`, not dropped, against `runLCMR env false msup`.
 * `crd_model_dropNR`, `comp_run_n2_dropNTR`: the dropped call against `runLCMR env false` (it
   never reads `rin`).
 * `crd_goalsR`, `res_n2_callNR`, `res_n2_dropNR`, **`res_n2_directNR`**: what the call returns

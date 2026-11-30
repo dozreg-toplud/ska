@@ -59,9 +59,10 @@ asserted, plus the parts on a ring); do not edit by hand.
 The links of `CompRunDirectMonoB.lean` and `CompRunTCall.lean` push `rin` as `A 0`.  Here `rin`
 is any unit `unitNoun id rin` whose ring is a ring noun (`RinOk`): the gates `call-op` and
 `jump-op` (lines 3985 to 4006) then emit `%caf` / `%csf` / `%jmf` / `%jsf`, the model's
-`callOpR` / `jumpOpR` (`Ska/CompRingCall.lean`).
+`callOpR` / `jumpOpR` (`Ska/CompRingCall.lean`).  The memo key `key` is any too (K6): a key never
+takes the tail blocks, and `call-op` emits `%cam` / `%csm` (`opt`) and `%csm` (`pes`).
 
-* `RinOk`, `crdBlockMMR` (step `7` with `rin`, `crdBlockMMR_none`), `monoBlocksR_eq`.
+* `RinOk`, `crdBlockMMR` (step `7` with `rin` and `key`, `crdBlockMMR_none`), `monoBlocksR_eq`.
 * `crd_blkMR_done`, `crd_blkMR_next`: the pill's step `7` with `rin` is `crdBlockMMR`.
 * `crd_7to9MR`, `crdCallMMR`, `crd_from7MTR`: steps `7` to `14`, `rin` never read again.
 * **`crd_callMTG`**: the call (`crDCall`) through a ring, the rest threaded, against any `R`.
