@@ -686,7 +686,7 @@ theorem cu_gate_dir_sccA (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : N
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  rw [← finishLUCMR_of_noRing he hcr]
+  rw [← finishLUCMR_of_noRing hn he hcr]
   obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
     (RKP SC0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 (rKP_empty.2 hR0) hn he (codeRingAt_of_noRing he hcr) hana
     fun b hb => callAt_anyA hsg hcj (hcal b hb)

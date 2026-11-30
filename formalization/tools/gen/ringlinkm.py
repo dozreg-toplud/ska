@@ -107,8 +107,8 @@ noncomputable def crdBlockMMR (b : Bell) (rin : Option Noun) (subV : List Nat) :
       let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
       let proOpt ← re
       let proPes ← re
-      let opt ← emit ⟨[], [callOpR b rin Option.none subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      let pes ← emit ⟨[], [callOpR b rin (some subPes) subV proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      let opt ← emit ⟨[], [callOpR b rin Option.none Option.none subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+      let pes ← emit ⟨[], [callOpR b rin Option.none (some subPes) subV proPes], Termin.hop ⟨[some proPes], merge⟩⟩
       pure (opt, subPes, pes)
 
 /-- With no ring it is `crdBlockMM`. -/
@@ -118,7 +118,7 @@ theorem crdBlockMMR_none (b : Bell) (subV : List Nat) : crdBlockMMR b Option.non
 
 /-- **`monoBlocksR`** is the blocks of step `7` then `+mono-try-call`. -/
 theorem monoBlocksR_eq (b : Bell) (rin : Option Noun) (subNed : Need) (goal : CGoalL CSet) :
-    (monoBlocksR b rin subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
+    (monoBlocksR b rin Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
       let (opt, subPes, pes) ← crdBlockMMR b rin (flattenNeed subNed) goal
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o)) := by
@@ -309,14 +309,14 @@ theorem crd_callMTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 
     (g : Gen (TreapMap mugF))
     (hinv : ∀ subNed g1, needOrdAllocRegs nb g = some (subNed, g1) → GInv g1 goal)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtRT R ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ x1, Y x' x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       RunAtRT R ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
       CopyH g5.re nexS.laz nexF'.laz) :
@@ -359,15 +359,15 @@ theorem crd_model_callMR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat 
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [callDMR, hdr, hnb, Bool.false_eq_true, if_false]
+    simp only [callDMR, hdr, memoNeed_none, hnb, Bool.false_eq_true, if_false]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
   | done =>
-    simp only [callDMR, hnb]
+    simp only [callDMR, memoNeed_none, hnb]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
   | pick z o =>
-    simp only [callDMR, hnb]
+    simp only [callDMR, memoNeed_none, hnb]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
 
@@ -402,17 +402,17 @@ theorem comp_run_n2_callMonoTTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hc
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (x x' : GenRest) (hy : Y x x') (hx' : x'.NoSoft) (hT : CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF rin)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtRT (runLCMR env true msup) ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ x1, Y x' x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       RunAtRT (runLCMR env true msup) ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       runLCMR env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
@@ -573,7 +573,7 @@ with `monoBlocksR b rin`. -/
 noncomputable def crdCallMMR (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
     (cd : Bell → Option Bool) (p q : Nomm) (b : Bell) (rin : Option Noun) (subNed : Need) (goal : CGoalL CSet)
     (region : List Nat) : CM (TreapMap mugF) (NextL CSet) := do
-  let (subPes, o) ← monoBlocksR b rin subNed goal
+  let (subPes, o) ← monoBlocksR b rin Option.none subNed goal
   crdTailMR R cd p q ⟨Lazy.ofSure (lazyReg subPes), jmp0 o⟩ region
 """)
 
@@ -584,7 +584,7 @@ t = rep(t, [("theorem crd_from7MT ", "theorem crd_from7MTR ", 1),
             ("crdS6m SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 PV",
              "crdS6mR SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 RIN PV", 2),
             ("crdBlockMM b", "crdBlockMMR b rin", 2),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin subNed goal", 4),
+            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 4),
             ("crdCallMM R cd p q b subNed", "crdCallMMR R cd p q b rin subNed", 1),
             ("rw [crd_7to9M h7 x hx SOF V5 V2 PV subNed p q b (listNoun A region)",
              "rw [crd_7to9MR h7 x hx SOF V5 V2 RIN PV subNed p q b rin (listNoun A region)", 1),
@@ -606,7 +606,7 @@ w(t + "\n")
 t = decl(MONOP, "km_monoBlocks")
 t = rep(t, [("theorem km_monoBlocks ", "theorem km_monoBlocksR ", 1),
             ("(b : Bell) (subNed : Need)", "(b : Bell) (rin : Option Noun) (subNed : Need)", 1),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin subNed goal", 1),
+            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
             ("rw [monoBlocks_eq]", "rw [monoBlocksR_eq]", 1),
             ("km_crdBlockMM _ _ _", "km_crdBlockMMR _ _ _ _", 1)])
 w(t + "\n")
@@ -620,14 +620,14 @@ w(t + "\n")
 t = decl(MONOP, "monoBlocks_sub")
 t = rep(t, [("theorem monoBlocks_sub ", "theorem monoBlocksR_sub ", 1),
             ("{b : Bell} {subNed", "{b : Bell} {rin : Option Noun} {subNed", 1),
-            ("monoBlocks b subNed goal", "monoBlocksR b rin subNed goal", 1),
+            ("monoBlocks b subNed goal", "monoBlocksR b rin Option.none subNed goal", 1),
             ("rw [monoBlocks_eq]", "rw [monoBlocksR_eq]", 1),
             ("crdBlockMM_sub e1", "crdBlockMMR_sub e1", 1)])
 w(t + "\n")
 t = decl(MONOP, "crd_goalsM")
 t = rep(t, [("theorem crd_goalsM ", "theorem crd_goalsMR ", 1),
             ("{nb : NeedOrd} {b : Bell}", "{nb : NeedOrd} {b : Bell} {rin : Option Noun}", 1),
-            ("monoBlocks b subNed goal g1", "monoBlocksR b rin subNed goal g1", 1),
+            ("monoBlocks b subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 1),
             ("km_monoBlocks _ _ _", "km_monoBlocksR _ _ _ _", 1),
             ("monoBlocks_sub eb", "monoBlocksR_sub eb", 1)])
 w(t + "\n")
@@ -647,7 +647,7 @@ t = rep(t, [("theorem crd_hpqMT ", "theorem crd_hpqMTR ", 1),
             ("PartRT env", "PartRTR env", 2),
             ("region) (b : Bell)", "region) (b : Bell) (rin : Option Noun)", 1),
             ("runLCM env true msup", "runLCMR env true msup", 5),
-            ("monoBlocks b subNed goal g1", "monoBlocksR b rin subNed goal g1", 3),
+            ("monoBlocks b subNed goal g1", "monoBlocksR b rin Option.none subNed goal g1", 3),
             ("crd_goalsM hinv", "crd_goalsMR hinv", 3)])
 w(t + "\n")
 t = decl(MONOP, "crd_model_dropM")

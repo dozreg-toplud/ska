@@ -55,7 +55,7 @@ noncomputable def crdBlockMR (b : Bell) (rin : Option Noun) (subV : List Nat) :
   | g => do
       let nex ← simpleNextL g
       let (out, pro) ← kerf nex
-      emit ⟨[], [callOpR b rin Option.none subV pro], Termin.hop (jmp0 out)⟩
+      emit ⟨[], [callOpR b rin Option.none Option.none subV pro], Termin.hop (jmp0 out)⟩
 
 theorem crdBlockMR_none (b : Bell) (subV : List Nat) : crdBlockMR b Option.none subV = crdBlockM b subV := by
   funext goal
@@ -309,15 +309,15 @@ theorem crd_model_n2NR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Be
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [callLR, hdr, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [callLR, hdr, memoNeed_none, hnb, Option.isNone_none, Bool.true_and, hsof, Bool.false_eq_true, if_false]
     unfold crdCallMNR crdTailMR crdFqR crdArg crdBlockMR
     rfl
   | done =>
-    simp only [callLR, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [callLR, memoNeed_none, hnb, Option.isNone_none, Bool.true_and, hsof, Bool.false_eq_true, if_false]
     unfold crdCallMNR crdTailMR crdFqR crdArg crdBlockMR
     rfl
   | pick z o =>
-    simp only [callLR, hnb, hsof, Bool.false_eq_true, if_false]
+    simp only [callLR, memoNeed_none, hnb, Option.isNone_none, Bool.true_and, hsof, Bool.false_eq_true, if_false]
     unfold crdCallMNR crdTailMR crdFqR crdArg crdBlockMR
     rfl
 

@@ -1476,9 +1476,15 @@ THE HYPOTHESES (record, field, owner, one line each):
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
   `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: the record
-  with no ring field, at hint-free keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
-  and `UnaryOutH Ar true` (K: the hinted half, open)), `UnaryEnvIsR D true` (K, I),
-  `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
+  with no ring field, at `DirOk` keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
+  and `UnaryOutH Ar true` (K: `UnaryOutR` at the keys that are not `DirOk`, open)),
+  `UnaryEnvIsR D true` (K, I), `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
+  **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
+  leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
+  `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
+  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
+  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
+  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.

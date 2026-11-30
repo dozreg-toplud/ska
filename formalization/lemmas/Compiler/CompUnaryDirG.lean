@@ -413,49 +413,63 @@ theorem codeRingAt_of_noRing {env : CallEnv} {CODE COLE JH : Noun} {n : Nomm} (h
     (hcr : CodeNoRing CODE COLE n) : CodeRingAt env CODE COLE JH n :=
   fun b hb => ⟨(hcr b hb).1, ringAtG_none (hcr b hb).2, ring_eq_of_none he (hcr b hb).2⟩
 
-/-- A nomm whose direct callees have no ring is ring-free (`RingFreeN`). -/
-theorem ringFreeN_of_dirBells {env : CallEnv} : ∀ n : Nomm,
+/-- A `DirOk` nomm (no memo key) whose direct callees have no ring is ring-free (`RingFreeN`). -/
+theorem ringFreeN_of_dirBells {env : CallEnv} : ∀ n : Nomm, DirOk n = true →
     (∀ b ∈ dirBells n, env.ring b = Option.none) → SkaModel.Comp.RingFreeN env n
-  | Nomm.cons p q, h => by
+  | Nomm.cons p q, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨ringFreeN_of_dirBells p fun b m => h b (Or.inl m), ringFreeN_of_dirBells q fun b m => h b (Or.inr m)⟩
-  | Nomm.n2 p q Option.none, h => by
+    exact ⟨ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inl m),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n2 p q Option.none, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨(fun _ _ e => by cases e), ringFreeN_of_dirBells p fun b m => h b (Or.inl m),
-      ringFreeN_of_dirBells q fun b m => h b (Or.inr m)⟩
-  | Nomm.n2 p q (some (b0, k)), h => by
+    exact ⟨(fun _ _ e => by cases e), ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inl m),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n2 p q (some (b0, Option.none)), hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_cons, List.mem_append] at h
-    refine ⟨fun b k' e => ?_, ringFreeN_of_dirBells p fun b m => h b (Or.inr (Or.inl m)),
-      ringFreeN_of_dirBells q fun b m => h b (Or.inr (Or.inr m))⟩
-    cases e; exact h _ (Or.inl rfl)
-  | Nomm.n3 p, h => ringFreeN_of_dirBells p h
-  | Nomm.n4 p, h => ringFreeN_of_dirBells p h
-  | Nomm.n5 p q, h => by
+    refine ⟨fun b k' e => ?_, ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inr (Or.inl m)),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr (Or.inr m))⟩
+    cases e; exact ⟨h _ (Or.inl rfl), rfl⟩
+  | Nomm.n2 _ _ (some (_, some _)), hd, _ => by simp [DirOk] at hd
+  | Nomm.n3 p, hd, h => ringFreeN_of_dirBells p hd h
+  | Nomm.n4 p, hd, h => ringFreeN_of_dirBells p hd h
+  | Nomm.n5 p q, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨ringFreeN_of_dirBells p fun b m => h b (Or.inl m), ringFreeN_of_dirBells q fun b m => h b (Or.inr m)⟩
-  | Nomm.n6 p q r, h => by
+    exact ⟨ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inl m),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n6 p q r, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨ringFreeN_of_dirBells p fun b m => h b (Or.inl (Or.inl m)),
-      ringFreeN_of_dirBells q fun b m => h b (Or.inl (Or.inr m)), ringFreeN_of_dirBells r fun b m => h b (Or.inr m)⟩
-  | Nomm.n7 p q, h => by
+    exact ⟨ringFreeN_of_dirBells p hd.1.1 fun b m => h b (Or.inl (Or.inl m)),
+      ringFreeN_of_dirBells q hd.1.2 fun b m => h b (Or.inl (Or.inr m)),
+      ringFreeN_of_dirBells r hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n7 p q, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨ringFreeN_of_dirBells p fun b m => h b (Or.inl m), ringFreeN_of_dirBells q fun b m => h b (Or.inr m)⟩
-  | Nomm.n10 _ v q, h => by
+    exact ⟨ringFreeN_of_dirBells p hd.1 fun b m => h b (Or.inl m),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n10 _ v q, hd, h => by
+    simp only [DirOk, Bool.and_eq_true] at hd
     simp only [dirBells, List.mem_append] at h
-    exact ⟨ringFreeN_of_dirBells v fun b m => h b (Or.inl m), ringFreeN_of_dirBells q fun b m => h b (Or.inr m)⟩
-  | Nomm.n0 _, _ => trivial
-  | Nomm.n1 _, _ => trivial
-  | Nomm.n11s _ _ _, _ => trivial
-  | Nomm.n11d _ _ _ _, _ => trivial
-  | Nomm.n12 _ _, _ => trivial
-  | Nomm.mean _ _ _ _ _, _ => trivial
+    exact ⟨ringFreeN_of_dirBells v hd.1.2 fun b m => h b (Or.inl m),
+      ringFreeN_of_dirBells q hd.2 fun b m => h b (Or.inr m)⟩
+  | Nomm.n0 _, _, _ => trivial
+  | Nomm.n1 _, _, _ => trivial
+  | Nomm.n11s _ _ _, _, _ => trivial
+  | Nomm.n11d _ _ _ _, _, _ => trivial
+  | Nomm.n12 _ _, _, _ => trivial
+  | Nomm.mean _ _ _ _ _, _, _ => trivial
 
-/-- **Under `CodeNoRing` the ring model is the old one**: `finishLUCMR env n = finishLUCM env n`
+/-- **Under `CodeNoRing`, on a `DirOk` nomm (no memo key), the ring model is the old one**:
+`finishLUCMR env n = finishLUCM env n`
 (`finishLUCMR_eq`), so a gate stated against `finishLUCMR` gives the old statements. -/
-theorem finishLUCMR_of_noRing {env : CallEnv} {CODE COLE : Noun} {n : Nomm} (he : EnvFrom env CODE COLE)
-    (hcr : CodeNoRing CODE COLE n) :
+theorem finishLUCMR_of_noRing {env : CallEnv} {CODE COLE : Noun} {n : Nomm} (hn : DirOk n = true)
+    (he : EnvFrom env CODE COLE) (hcr : CodeNoRing CODE COLE n) :
     finishLUCMR (S := CSet) (Map := TreapMap mugF) env n = finishLUCM (S := CSet) (Map := TreapMap mugF) env n :=
-  finishLUCMR_eq env (ringFreeN_of_dirBells n fun b hb => he.ring b (hcr b hb).2)
+  finishLUCMR_eq env (ringFreeN_of_dirBells n hn fun b hb => he.ring b (hcr b hb).2)
 
 end Compiler
 end Formalization
