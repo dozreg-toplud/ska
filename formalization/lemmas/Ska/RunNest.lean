@@ -19,10 +19,9 @@ from `KruskalBT`.
 * **`RunLocal`**: a run from a state of `QN S` returns when every
   `+analyze` that its `resolve` starts (`PushOK S`: a miss of the graph and
   of `+recursive-call` at a state of `QN S`, of a good identity) returns.
-  Proved (`runLocal_of`) from **`FolLocal`** (named, not proved: `+run` and
-  `fol-loop` with `resolve` as an oracle: the weight of `fol-loop`,
-  `FolWeight.lean`, and its crashes: a `%void` `less-code`, `%mean`,
-  `registerFast`) and **`ResLocal`** (`resolve` with `+analyze` as an
+  Proved (`runLocal_of`) from **`FolLocal`** (`+run` and `fol-loop` with
+  `resolve` as an oracle, proved in `FolHalts.lean` from `FastOK`) and
+  **`ResLocal`** (`resolve` with `+analyze` as an
   oracle), which is proved (`resLocal_of`: the `%he` turns cut `heMeasure`,
   `%rec` finds its frame in `order`, and `+git:mi` and `+recursive-call` do
   not crash on tidy socks: `hugeMk_tidy`, `msgSock_tidy`, `hitOK_of` from
@@ -36,10 +35,9 @@ from `KruskalBT`.
   `+pop` or `+cull` and the pass loop (`passLoop_returns_wc` for the nested
   component).
 * **`runHalts_nest`**: the mutual induction, once: `RunHalts` at `QN S` for
-  every `S`.  **`passLoop_returns_top`**: the pass loop of one component
-  returns with no `RunHalts` hypothesis.  **`skaCallgraph_returns`**:
-  `+ska-callgraph` returns on a good root (the `CgHalts` of one root, with the
-  memo invariants and the named fact `FolLocal`).
+  every `S`.  `FolLocal` is proved in `FolHalts.lean` (`folLocal_holds`),
+  which also holds the top theorems `passLoop_returns_top` and
+  `skaCallgraph_returns`.
 -/
 
 namespace Formalization
@@ -120,16 +118,11 @@ def ResLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop
     (∀ id (st : SkaState M R), PushOK env memoF G RG S id st → ∃ n r, analyze env memoF n id st = some r) →
     ∀ orig (gen : GenS M R), GQ env memoF G RG S gen → ResPre G orig → ∃ n r, resolve env memoF n orig orig gen = some r
 
-/-- **A run returns when its `resolve` calls do** (named, not proved): `+run`
-and `fol-loop` with `resolve` as an oracle: the termination of `fol-loop`
-(its weight and one level of inlining, `FolWeight.lean`) and its crashes (a
-`%void` `less-code` of a callee, `%mean`, `registerFast`).  **False as
-stated** for a run that meets a `%fast` hint whose clue is known and whose
-parent formula is `[0 0]` or `[0 1]`: `+fast-parent` gives that axis and
-`+register-fast` takes `(cap axis)`, which crashes on `0` and `1`
-(`tools/hoon/fastcap.hoon`, the real compiler crashes; the model's
-`registerFast` is the pill's run, so it is `none` there too).  A true form
-needs the code analysed to have no such hint. -/
+/-- **A run returns when its `resolve` calls do**: `+run` and `fol-loop` with
+`resolve` as an oracle, at states whose registrations are in `RG`.  Proved in
+`FolHalts.lean` (`folLocal_holds`) from `FastOK env RG`.  (Before the guard
+`?.  &((gth axis 1) =(3 (cap axis)))` of `+register-fast`, f7b2096a, a `%fast`
+clue with parent `[0 0]` or `[0 1]` crashed it: `tools/hoon/fastcap.hoon`.) -/
 def FolLocal (env : Env R) (memoF : Memo M) (G : Noun → Prop) (RG : R → Prop) : Prop :=
   ∀ S : List Ident,
     (∀ orig (gen : GenS M R), GQ env memoF G RG S gen → ResPre G orig →
@@ -544,44 +537,9 @@ theorem runHalts_nest (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : Mem
     exact ⟨qn_stats, qn_keeps env hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG hF S,
       hloc S (analyze_halts_of hK env hmF hmT hmN hmI hhe hmG ih)⟩
 
-/-- **The pass loop of one component returns** from `KruskalBT`, the named
-fact `FolLocal`, the memo invariants, and at
-its entry `ChainInv`, a good stack and `ClInv`: `passLoop_returns_wc` with
-`RunHalts` from `runHalts_nest` at the empty base. -/
-theorem passLoop_returns_top (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
-    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {RG : R → Prop} (hF : FastKeep env RG)
-    (hfol : FolLocal env memoF (NGood As B) RG) (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) (hrg : RG x.2.regs) :
-    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_wc hK env hmF hmT hmN hmI
-    (runHalts_nest hK env hmF hmT hmN hmI hhe hmG hF (runLocal_of hfol (resLocal_of env hhe)) [])
-    hhe hmG id index rest x hc
-    ⟨hsg, hx, hc.2.1, hc.2.2.1, ⟨x.2.stk, (List.append_nil _).symm⟩, hrg⟩ hsg hx
-
 theorem clInv_init {G : Noun → Prop} (reg : R) : ClInv G (SkaState.init reg : SkaState M R) := by
   refine ⟨fun i d h => ?_, fun f ms s e h => ?_, fun i o h => ?_, fun i h => ?_, fun i d h => ?_⟩ <;>
   simp [SkaState.init, gCore, Treap.get_empty] at h
-
-/-- **`+ska-callgraph` returns on a good root** from `KruskalBT`, the memo
-invariants and the named fact `FolLocal`: `analyze_halts_of` at the empty
-stack, with the runs above it from `runHalts_nest`. -/
-theorem skaCallgraph_returns (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
-    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {RG : R → Prop} (hF : FastKeep env RG)
-    (hfol : FolLocal env memoF (NGood As B) RG) (root : Ident) (reg : R) (hreg : RG reg)
-    (hk : KeyG (NGood As B) root) (hwf : WellFormed root.1) (hnm : NormSock root.1) (htd : Tidy root.1) :
-    ∃ n r, skaCallgraph env n root memoF reg = some r := by
-  obtain ⟨n, r, h⟩ := analyze_halts_of hK env hmF hmT hmN hmI hhe hmG (S := []) (RG := RG)
-    (fun S' _ => runHalts_nest hK env hmF hmT hmN hmI hhe hmG hF
-      (runLocal_of hfol (resLocal_of env hhe)) S')
-    root (SkaState.init reg)
-    ⟨⟨_, CInv.init memoF reg⟩,
-      ⟨by simp [SG, SkaState.init, StkGood], clInv_init reg, TInv.init reg, WInv.init reg,
-        ⟨[], by simp [SkaState.init]⟩, hreg⟩,
-      by simp [SkaState.init, Treap.get_empty], by simp [recursiveCall, recLoop, SkaState.init],
-      hk, hwf, hnm, htd⟩
-  exact ⟨n, _, by unfold skaCallgraph; rw [h]; rfl⟩
 
 end Ana
 end SkaModel

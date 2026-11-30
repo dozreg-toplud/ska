@@ -678,6 +678,46 @@ theorem folLocal_holds (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT 
   dsimp only at e
   exact ⟨N + 1, _, by rw [run_succ]; unfold runStep; dsimp only; rw [e]; rfl⟩
 
+/-! ## 9. The top theorems -/
+
+/-- **The pass loop of one component returns** from `KruskalBT`, `FastOK`,
+the memo invariants, and at its entry `ChainInv`, a good stack, `ClInv` and
+registrations in `RG`: `passLoop_returns_wc` with `RunHalts` from
+`runHalts_nest` at the empty base, `FolLocal` from `folLocal_holds`. -/
+theorem passLoop_returns_top (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
+    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {RG : R → Prop} (hfast : FastOK env RG)
+    (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
+    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2) (hrg : RG x.2.regs) :
+    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
+  passLoop_returns_wc hK env hmF hmT hmN hmI
+    (runHalts_nest hK env hmF hmT hmN hmI hhe hmG hfast.1
+      (runLocal_of (folLocal_holds env hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG hfast)
+        (resLocal_of env hhe)) [])
+    hhe hmG id index rest x hc
+    ⟨hsg, hx, hc.2.1, hc.2.2.1, ⟨x.2.stk, (List.append_nil _).symm⟩, hrg⟩ hsg hx
+
+/-- **`+ska-callgraph` returns on a good root** from `KruskalBT`, `FastOK`,
+the memo invariants and initial registrations in `RG`: `analyze_halts_of` at
+the empty stack, with the runs above it from `runHalts_nest`. -/
+theorem skaCallgraph_returns (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
+    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hhe : env.he = Compiler.heSock)
+    {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF) {RG : R → Prop} (hfast : FastOK env RG)
+    (root : Ident) (reg : R) (hreg : RG reg)
+    (hk : KeyG (NGood As B) root) (hwf : WellFormed root.1) (hnm : NormSock root.1) (htd : Tidy root.1) :
+    ∃ n r, skaCallgraph env n root memoF reg = some r := by
+  obtain ⟨n, r, h⟩ := analyze_halts_of hK env hmF hmT hmN hmI hhe hmG (S := []) (RG := RG)
+    (fun S' _ => runHalts_nest hK env hmF hmT hmN hmI hhe hmG hfast.1
+      (runLocal_of (folLocal_holds env hmF hmT hmN hmI (subC_nGood As B) (safC_nGood As B) hmG hfast)
+        (resLocal_of env hhe)) S')
+    root (SkaState.init reg)
+    ⟨⟨_, CInv.init memoF reg⟩,
+      ⟨by simp [SG, SkaState.init, StkGood], clInv_init reg, TInv.init reg, WInv.init reg,
+        ⟨[], by simp [SkaState.init]⟩, hreg⟩,
+      by simp [SkaState.init, Treap.get_empty], by simp [recursiveCall, recLoop, SkaState.init],
+      hk, hwf, hnm, htd⟩
+  exact ⟨n, _, by unfold skaCallgraph; rw [h]; rfl⟩
+
 end Ana
 end SkaModel
 end Formalization
