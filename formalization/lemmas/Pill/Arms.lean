@@ -318,6 +318,10 @@ theorem «s6».bat_at : slot? 510 core = some «s6».bat := by kernel_rfl
 
 def «s6/comp/$».bat : Noun := comp.door
 
+def «s6/comp/$/run/$/^0».bat : Noun := comp.h6eef403b790d
+
+def «s6/comp/$/to-straight/$/^3».bat : Noun := comp.h34fe57155c46
+
 def «s7».bat : Noun := nh15c74912d225
 
 theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
@@ -325,6 +329,8 @@ theorem «s7».bat_at : slot? 1022 core = some «s7».bat := by kernel_rfl
 def «s8».bat : Noun := nh359c44ddddb0
 
 theorem «s8».bat_at : slot? 4094 core = some «s8».bat := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0».bat : Noun := ska_cg.k_bat
 
 def «s9».bat : Noun := nh72c5f660ba7f
 
@@ -690,6 +696,11 @@ def «s6/comp/$/run-shape».arm : Noun := ((slot? 6 comp.h08181358dab8).getD (A 
 /-- `s6/comp/$/run-shape`: battery axis 27630, core axis 44014. -/
 theorem «s6/comp/$/run-shape».arm_at : slot? 27630 «s6/comp/$».bat = some «s6/comp/$/run-shape».arm := by kernel_rfl
 
+def «s6/comp/$/run/$/^0/simple-next».arm : Noun := ((slot? 2 comp.h6eef403b790d).getD (A 0))
+
+/-- `s6/comp/$/run/$/^0/simple-next`: battery axis 2, core axis 4. -/
+theorem «s6/comp/$/run/$/^0/simple-next».arm_at : slot? 2 «s6/comp/$/run/$/^0».bat = some «s6/comp/$/run/$/^0/simple-next».arm := by kernel_rfl
+
 def «s6/comp/$/sect».arm : Noun := ((slot? 6 comp.h1b27088a2038).getD (A 0))
 
 /-- `s6/comp/$/sect`: battery axis 6906, core axis 11002. -/
@@ -749,6 +760,21 @@ def «s6/comp/$/to-straight».arm : Noun := ((slot? 2 comp.hbc11aac94365).getD (
 
 /-- `s6/comp/$/to-straight`: battery axis 6892, core axis 10988. -/
 theorem «s6/comp/$/to-straight».arm_at : slot? 6892 «s6/comp/$».bat = some «s6/comp/$/to-straight».arm := by kernel_rfl
+
+def «s6/comp/$/to-straight/$/^3/bypassable».arm : Noun := ((slot? 6 comp.h8824f50cf3be).getD (A 0))
+
+/-- `s6/comp/$/to-straight/$/^3/bypassable`: battery axis 30, core axis 46. -/
+theorem «s6/comp/$/to-straight/$/^3/bypassable».arm_at : slot? 30 «s6/comp/$/to-straight/$/^3».bat = some «s6/comp/$/to-straight/$/^3/bypassable».arm := by kernel_rfl
+
+def «s6/comp/$/to-straight/$/^3/chase».arm : Noun := ((slot? 13 comp.h34fe57155c46).getD (A 0))
+
+/-- `s6/comp/$/to-straight/$/^3/chase`: battery axis 13, core axis 21. -/
+theorem «s6/comp/$/to-straight/$/^3/chase».arm_at : slot? 13 «s6/comp/$/to-straight/$/^3».bat = some «s6/comp/$/to-straight/$/^3/chase».arm := by kernel_rfl
+
+def «s6/comp/$/to-straight/$/^3/chase-fin».arm : Noun := ((slot? 62 comp.h8824f50cf3be).getD (A 0))
+
+/-- `s6/comp/$/to-straight/$/^3/chase-fin`: battery axis 254, core axis 382. -/
+theorem «s6/comp/$/to-straight/$/^3/chase-fin».arm_at : slot? 254 «s6/comp/$/to-straight/$/^3».bat = some «s6/comp/$/to-straight/$/^3/chase-fin».arm := by kernel_rfl
 
 def «s6/comp/$/walk-lazy».arm : Noun := ((slot? 30 comp.door).getD (A 0))
 
@@ -989,6 +1015,41 @@ def «s8/ska-callgraph».arm : Noun := ska_cg.arm
 
 /-- `s8/ska-callgraph`: battery axis 213, core axis 341, axis 524117 of `core`. -/
 theorem «s8/ska-callgraph».arm_at : slot? 213 «s8».bat = some «s8/ska-callgraph».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/above».arm : Noun := ska_cg.above.arm
+
+/-- `s8/ska-callgraph/$/^0/above`: battery axis 14, core axis 22. -/
+theorem «s8/ska-callgraph/$/^0/above».arm_at : slot? 14 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/above».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/analyze».arm : Noun := ska_analyze.arm
+
+/-- `s8/ska-callgraph/$/^0/analyze`: battery axis 60, core axis 92. -/
+theorem «s8/ska-callgraph/$/^0/analyze».arm_at : slot? 60 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/analyze».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/cull».arm : Noun := ska_cg.cull.arm
+
+/-- `s8/ska-callgraph/$/^0/cull`: battery axis 6, core axis 10. -/
+theorem «s8/ska-callgraph/$/^0/cull».arm_at : slot? 6 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/cull».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/dirty».arm : Noun := ska_cg.dirty.arm
+
+/-- `s8/ska-callgraph/$/^0/dirty`: battery axis 62, core axis 94. -/
+theorem «s8/ska-callgraph/$/^0/dirty».arm_at : slot? 62 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/dirty».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/pop».arm : Noun := ska_cg.pop.arm
+
+/-- `s8/ska-callgraph/$/^0/pop`: battery axis 2, core axis 4. -/
+theorem «s8/ska-callgraph/$/^0/pop».arm_at : slot? 2 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/pop».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/run».arm : Noun := ska_run.arm
+
+/-- `s8/ska-callgraph/$/^0/run`: battery axis 63, core axis 95. -/
+theorem «s8/ska-callgraph/$/^0/run».arm_at : slot? 63 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/run».arm := by kernel_rfl
+
+def «s8/ska-callgraph/$/^0/sweep».arm : Noun := ska_cg.sweep.arm
+
+/-- `s8/ska-callgraph/$/^0/sweep`: battery axis 61, core axis 93. -/
+theorem «s8/ska-callgraph/$/^0/sweep».arm_at : slot? 61 «s8/ska-callgraph/$/^0».bat = some «s8/ska-callgraph/$/^0/sweep».arm := by kernel_rfl
 
 def «s8/ska-cole-update».arm : Noun := ((slot? 186 nh3c3046525188).getD (A 0))
 
