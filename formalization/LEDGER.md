@@ -1471,7 +1471,9 @@ THE HYPOTHESES (record, field, owner, one line each):
 
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
-  what `GateRest8` must give, where `jets-hot = ~`), `UnaryEnvIsR D true` (K, I),
+  `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: the record
+  with no ring field, at hint-free keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
+  and `UnaryOutH Ar true` (K: the hinted half, open)), `UnaryEnvIsR D true` (K, I),
   `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
