@@ -8,7 +8,7 @@ writes OUTDIR/lib-noop.hoon (an unused arm `+track-t-noop` in the first core
 of the library, s11, below every use site), lib-flat.hoon (the nested tag
 sets flat: `+hint-dynamic`, `hint-free`, `hint-pure` and the four
 `?(hint-safe %memo)`), lib-flat-noop.hoon (both).  Then build each pill
-(U3NC_STEEL_GEN, 22 s each), `armtab.py table --lib` each copy, and
+(U3NC_STEEL_GEN, 22 s each), `armtab.py table --pill` each pill, and
 `switch.py A.pill B.pill --old-table --new-table --paths-only`.
 """
 import os

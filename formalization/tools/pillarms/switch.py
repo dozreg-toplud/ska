@@ -4,10 +4,10 @@
     switch.py OLD.pill NEW.pill [--old-table T] [--new-table T]
               [--old-lean DIR] [--new-lean DIR] [--old-hand ROOT] [--paths-only]
 
-OLD.pill, NEW.pill: the two steel pills.  Tables: tools/armtab/armtab.json
+OLD.pill, NEW.pill: the two steel pills.  Tables: tools/pillarms/armtab.json
 for both unless given (arm axes follow arm names: one table serves both
 pills when no arm was added, removed or renamed; else run `armtab.py table
---lib OLD_LIB --out T`).  `--old-lean`, `--new-lean`: the generated
+--pill OLD.pill --out T`).  `--old-lean`, `--new-lean`: the generated
 lemmas/Pill of each pill (default: this worktree's for NEW; the old one from
 git, `git archive <commit> formalization/lemmas`).  `--old-hand`: the
 `formalization/` tree whose hand-written files hold the old names (default:

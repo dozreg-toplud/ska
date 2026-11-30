@@ -7,20 +7,25 @@ public import core.Nock
 namespace Formalization
 namespace Nock
 
--- (cut 0 [i n] a)
+/-- `(cut 0 [i n] a)` -/
 def bits (a i n : Nat) : Nat :=
   (a >>> i) % 2 ^ n
 
 /-- How many zero bits `a` has from bit `i` up to its next one bit.  No bit
-of `a` at or above `fuel` bits from `i` is looked at. -/
+of `a` at or above `fuel` bits from `i` is looked at.
+-/
 def zeros (a i : Nat) : (fuel : Nat) → Option Nat
   | 0 => none
   | fuel + 1 =>
     if bits a i 1 = 1 then some 0
     else (zeros a (i + 1) fuel).map (· + 1)
 
-/-- `(rub i a)`: the length-prefixed atom at bit `i` of `a`, as the number
-of bits it takes and the atom. -/
+/-- `(rub i a)`
+  1 : 0
+
+  00...001[ L ][     A    ] : A
+  | c+1 | | c || 2^c + L  |
+-/
 def rub (a i : Nat) : Option (Nat × Nat) :=
   -- `a` has no one bit at or above bit `a.log2 + 1`
   match zeros a i (a.log2 + 2) with
@@ -33,14 +38,15 @@ def rub (a i : Nat) : Option (Nat × Nat) :=
     let e := 2 ^ c + bits a d c
     some ((c + 1) + (c + 1) + e, bits a (d + c) e)
 
-/-- A table with one more entry. -/
+-- Lookup table is modelled as a linear chain of closures: slow but simple.
+
+/-- Put `[key noun]` pair into `m` table -/
 def put (m : Nat → Option Noun) (key : Nat) (noun : Noun) : Nat → Option Noun :=
   fun k => if k = key then some noun else m k
 
-/-- The noun of the jam `a` that starts at bit `b`, where `m` holds the nouns
-decoded before it by the bits they start at: the number of bits it takes,
-the noun, and `m` with the noun and its parts added.  `fuel` bounds the
-depth of the noun. -/
+/-- The noun from the jam `a` that starts at bit `b` with backreference
+table `m`; returns the amount of bits read, the cued noun and the updated table.
+-/
 def cueAt (a : Nat) : (fuel : Nat) → (b : Nat) → (m : Nat → Option Noun) →
     Option (Nat × Noun × (Nat → Option Noun))
   | 0, _, _ => none
@@ -68,7 +74,9 @@ def cueAt (a : Nat) : (fuel : Nat) → (b : Nat) → (m : Nat → Option Noun) �
         | none => none
         | some noun => some (2 + p, noun, m)
 
-/-- `(cue a)`.  A noun nested deeper than `a` has bits does not fit in `a`. -/
+/-- `(cue a)`.  A noun with depth more than `a` does not fit in a jam buffer
+with `a` bits.
+-/
 def cue (a : Nat) : Option Noun :=
   match cueAt a (a.log2 + 2) 0 (fun _ => none) with
   | none => none
