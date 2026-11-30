@@ -1513,14 +1513,16 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   `KruskalBT`, the memo invariants and the assembly into `CgHalts`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
 
-`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (Q, since 2026-11-30; was
+`PokeBakeOK libP env jet fold frozen (anaFuel env regOfP) regOfP` (F since Q3 2026-11-30; was
 `BakeDrops`, now PROVED from it: `bakeDrops_of_ok`, `Ska/BakeTotal.lean`): per poke from `InvB`,
-`BakeEnvOK E` of the poke's `+bake-graph` environment, three facts:
+`BakeEnvOK E` of the poke's `+bake-graph` environment, two facts of the analysis:
 - `calls` (F): the root has a datum, and so does every `%2` info and `%mean` trap of a datum's
   nomm (`siteBells`);
 - `tp` (F): every bell with a datum has a `Tidy` code requirement, and its datum a `Tidy` product
-  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo);
-- `vars` (Q, `InvB`): every variant of `vars` has a `Tidy` bell.
+  with a normal provenance (`AnnoTP`; F's `MemoTP` carries it for the memo).
+The third fact, `vars`, is PROVED (Q3): `InvB.varsTidy` (`VarsTidy`: a variant of a code bell with
+a tidy code requirement is tidy; `+pick:so` is asked only at such bells), kept by `skaPokeB_sound`
+with no hypothesis (`bakes_norm`: a bake is the code requirement or a `+norm-sock`).
 The rest of `BakeDrops` is proved: "not a tie" and the old bake's noun (`NInv`, `touchStep_noTie`,
 `touchStep_old_fits`), the finite `U` (`siteBells` of the datums of `datBells`), no crash
 (`StepInv`; `NoAx0Dat` by `poke_datFacts`).

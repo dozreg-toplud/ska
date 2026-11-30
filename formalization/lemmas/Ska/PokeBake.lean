@@ -24,7 +24,9 @@ The invariant `InvB` holds of it before the first poke and after every poke
 under their code requirements (`LessKeys`, which makes `dat` give a datum of
 the bell asked for), every bell of the real table has a nomm that satisfies
 `Annot` on its bell (`CodeOK`), and every variant `vars.lon` lists has its
-code bell's formula and an entry in the table (`VarsOK`).  So every bell of
+code bell's formula and an entry in the table (`VarsOK`), and is tidy when
+its code bell's code requirement is (`VarsTidy`, which `+pick:so` needs to
+return; a bake is the code requirement or a `+norm-sock`).  So every bell of
 the real table agrees with `+mink` on every subject that fits it
 (`InvB.agree`).
 
