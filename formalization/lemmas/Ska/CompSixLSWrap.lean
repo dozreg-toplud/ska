@@ -202,7 +202,7 @@ theorem entries_wrap (y : Nat) (a : Lazy S) : entries (mk (Sure.bunt : Sure S) [
   simp [entries, bondEntries, forkEntries]
 
 /-- **`[6 c a b]` under `%done` or `%pick z o` taken apart, with any
-test** (the one `| _` branch of `runLC`'s `%6`; the branches run under the
+test** (the one `| _` branch of the run's `%6`; the branches run under the
 same goal): `+past-fork` leaves the fork (`hinted` false) or wraps each
 branch's need in a bond at its label (`hinted` true); the end is `+copy` of
 the test with the fork, or, past `+lazy-max`, `+lazy-shut` behind the test

@@ -50,7 +50,7 @@ theorem six_doneGBWN (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     (hk : ka + kb + 5 ≤ lazyMax) :
     SixDWN (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) (kc + ka + kb + 4) := by
   intro sup region g0 g4 nex b0 d0 hu hcl0 hcb0 h
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup h
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
   obtain ⟨⟨x1U, h1th, W1, -, Rb⟩, sb⟩ := Hb b0 d0 hu hcl0 hcb0 h1
   have u1 : UpBelow g1 := Rb.grow.up hu
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
