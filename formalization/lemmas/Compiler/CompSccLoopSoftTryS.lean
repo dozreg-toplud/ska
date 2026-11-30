@@ -31,14 +31,14 @@ variable {Map : Type → Type} [HoonMap Map]
 
 /-- **`pes`** (line 5433), as `softEmit` has it: the call of the subject version. -/
 def softPesM (s : SoftCall) (rub : Nat) : CM Map Nat :=
-  if s.kin = 1 then emitCold ⟨[], [], Termin.jsp s.b rub⟩
+  if s.kin = 1 then emit ⟨[], [], Termin.jsp s.b rub⟩
   else if s.kin = 0 then do
     let proOpt ← re
     let proPes ← re
     let merged ← re
     let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
     emir s.plain ⟨[], [Pole.cal s.b (flattenNeed s.ned) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-    emitCold ⟨[], [Pole.csl s.b rub proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+    emit ⟨[], [Pole.csl s.b rub proPes], Termin.hop ⟨[some proPes], merge⟩⟩
   else crashM
 
 /-- `def` (line 5458): the registers that the tries define. -/

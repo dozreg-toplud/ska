@@ -1,5 +1,7 @@
 import lemmas.Compiler.EvalRend
 import lemmas.Pill.Arms
+import lemmas.Pill.Cuts
+import lemmas.KernelRfl
 
 /-!
 # What the rendering half of `+mook` does not read
@@ -58,11 +60,16 @@ theorem rend_spot_ton (ctx dat ton ton' : Noun) :
   congr 1; funext p
   split <;> simp [nock_exec, bind_bind_some, rend_loop, weldPair]
 
+/-- The cord of `+skip` is the noun that `tools/pillarms/cuts.tsv` declares (`skipMsg`); it holds the
+loop of the tape interpolation, `rendLoop`, as `rend` does. -/
+theorem skip_msg_cut : mook.skip.msg = skipMsg := by kernel_rfl
+
+theorem rend_loop_cut : mook.rend.loop = rendLoop := by kernel_rfl
+
 /-- The cord of `+skip` does not read the tone. -/
 theorem skip_msg_ton (ctx ton ton' : Noun) (yel : Nat) :
     nock (C (A yel) (mookCore ton ctx)) mook.skip.msg = nock (C (A yel) (mookCore ton' ctx)) mook.skip.msg := by
-  simp only [mook.skip.msg, mook.h6943fef9172a, mook.hdcffa01abc8b, mook.h6dc3efe67260, mook.h322288a84afa,
-    mook.h9d5312e12a2d, mook.hb6eb91054c1b]
+  simp only [skip_msg_cut, skipMsg, ← rend_loop_cut]
   simp [nock_exec, bind_bind_some, rend_loop, weldPair]
 
 /-- The cord of `+eval-mook` on a `CorIn` core is the cord of `+skip` in
@@ -73,8 +80,7 @@ theorem mookMsg_same (yel : Nat) (ton ton' cr : Noun) (hc : CorIn cr) :
   have h4 := hc.2.1
   have h1 := slot_tail_of (slot_tail_of (slot_tail_of h4 layer4_layer3) layer3_layer2) layer2_layer1
   simp only [read.layer2.axis, icore, Nat.reduceMul, Nat.reduceAdd, Nat.reduceDiv, nock_exec] at h4 h1
-  simp only [mook.skip.msg, mook.h6943fef9172a, mook.hdcffa01abc8b, mook.h6dc3efe67260, mook.h322288a84afa,
-    mook.h9d5312e12a2d, mook.hb6eb91054c1b, mookMsgF, eval_mook.loop1]
+  simp only [skip_msg_cut, skipMsg, ← rend_loop_cut, mookMsgF, eval_mook.loop1]
   simp [nock_exec, bind_bind_some, rend_loop, weldPair, h4, h1]
 
 /-! ## The cord returns -/
@@ -139,8 +145,7 @@ theorem skip_msg_some (ctx l2 l1 ton : Noun)
   have hsub := sub_gate l1 hsb.2 1024 yel (by omega)
   obtain ⟨l, hl⟩ := hsc (yel - 1024)
   simp only [armtab.«s13/crip».cax, scow.axis, mook.layer2.axis, Nat.reduceMul, Nat.reduceAdd] at hcrip hscow hl2 hl1'
-  simp only [mook.skip.msg, mook.h6943fef9172a, mook.hdcffa01abc8b, mook.h6dc3efe67260, mook.h322288a84afa,
-    mook.h9d5312e12a2d, mook.hb6eb91054c1b]
+  simp only [skip_msg_cut, skipMsg, ← rend_loop_cut]
   simp only [nock_exec, bind_bind_some, rend_loop, weldPair, hcrip, hscow, hl1', scow_arm, sub_arm, hsb.1, hsub, hl,
     Option.bind_some]
   rw [crip_arm_eq]

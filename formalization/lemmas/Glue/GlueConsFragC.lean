@@ -1,5 +1,5 @@
-import lemmas.Glue.MonoCalls
-import lemmas.Ska.CompGenClassM
+import lemmas.Glue.RefSideH
+import lemmas.Ska.CompGenSix0
 
 /-!
 # Glue: the unary contract of track C's one induction, in the glue's form
@@ -18,6 +18,14 @@ turned into the glue's raw whole-subject contract `RawMonoD`:
   nomm annotates) holds ALREADY, with no premise, from `rawMonoM_fragX`:
   `ConsFrag ⊆ FragX` (`consFrag_fragX`, by `FragX.frag`: `Frag` holds of
   every nomm of `ConsFrag` at every goal), with no `%6`.
+
+* `rawMonoD_ofOwn`: the step shared by both, for any class read at the
+  bell's formula (`F bl.fol nm`) on `noDirect` nomms.
+* `Frag0B`, `rawMonoD_frag0B`, `rawMonoH_frag0B`: the class `Frag0` at the
+  bell's formula, no `%6` on its `%done` spine (`Frag0At`), with no premise, from
+  `contract_frag0_of6` (`CompGenSix0.lean`).  Unlike `ConsFrag` it is not
+  inside `FragX` (`[7 p q]` with a `%6` in `q`, and no bound on the `%6`
+  count), so it widens the class `FM15` of `gap17_plainH` (`Assemble15.lean`).
 
 So on `ConsFrag` the new contract replaces no glue class: its fragment lies in
 `FragX`, on which `classLeaves_fragX` proves every field.  Why
@@ -83,15 +91,25 @@ theorem consFragB_sub {env : Comp.CallEnv} {N : Needs} {bl : Bell} {nm : Nomm} (
     liftMC (FragXM S) env N bl nm :=
   consFragM_fragXM ⟨bl.fol, h⟩
 
-/-- **The raw contract on `ConsFragB` from track C's unary contract.** -/
-theorem rawMonoD_consFragB (lib : Lib) (H : ContractConsFrag S Map lib) : RawMonoD S Map lib ConsFragB := by
+/-- **The raw contract on a class read at the bell's formula**, from the unary
+contract under `%done` at the nomm's own formula, on `noDirect` nomms
+(`finishLUCM_eq`). -/
+theorem rawMonoD_ofOwn (lib : Lib) (F : Noun → Nomm → Prop) (hd : ∀ {f nm}, F f nm → nm.noDirect = true)
+    (H : ∀ (env : Comp.CallEnv) (N : Needs) {f : Noun} {nm : Nomm}, F f nm → ∀ {c : Straight Map},
+      Comp.finishLUC (S := S) (Map := Map) env nm = some c → ∀ s, ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c) :
+    RawMonoD S Map lib (fun _ _ bl nm => F bl.fol nm) := by
   intro code bl nm env s N hok hA hf hc hs
-  rw [Comp.finishLUCM_eq env (Comp.noDirect_of_fragX (consFrag_fragX (S := S) hf))] at hs
-  obtain ⟨-, H2⟩ := H env N hf hs
+  rw [Comp.finishLUCM_eq env (hd hf)] at hs
+  have H2 := H env N hf hs
   intro x hx args hargs
   simp only [if_true, Option.some.injEq] at hargs
   subst hargs
   exact H2 x
+
+/-- **The raw contract on `ConsFragB` from track C's unary contract.** -/
+theorem rawMonoD_consFragB (lib : Lib) (H : ContractConsFrag S Map lib) : RawMonoD S Map lib ConsFragB :=
+  rawMonoD_ofOwn lib Comp.ConsFrag (fun hf => Comp.noDirect_of_fragX (consFrag_fragX (S := S) hf))
+    (fun env N _ _ hf _ hs => (H env N hf hs).2)
 
 /-- **The raw contract on `ConsFragM`, any annotated formula, with no
 premise**: `ConsFrag ⊆ FragX` and `rawMonoM_fragX`. -/
@@ -107,6 +125,57 @@ theorem contractConsFrag_holds (lib : Lib) : ContractConsFrag S Map lib :=
 /-- **`RawMonoD` of `ConsFragB` through the new relation**, no premise. -/
 theorem rawMonoD_consFragB_new (lib : Lib) : RawMonoD S Map lib ConsFragB :=
   rawMonoD_consFragB lib (contractConsFrag_holds lib)
+
+/-! ## `Frag0` at the bell's formula -/
+
+/-- A pure nomm has no hint. -/
+theorem noHint_of_pure : ∀ {nm : Nomm}, nm.pure = true → nm.noHint = true
+  | Nomm.cons p q, h | Nomm.n5 p q, h | Nomm.n7 p q, h | Nomm.n10 _ p q, h => by
+    simp only [Nomm.pure, Bool.and_eq_true] at h
+    simp only [Nomm.noHint, noHint_of_pure h.1, noHint_of_pure h.2, Bool.and_self]
+  | Nomm.n3 p, h | Nomm.n4 p, h => by
+    simp only [Nomm.pure] at h
+    simp only [Nomm.noHint, noHint_of_pure h]
+  | Nomm.n6 p q r, h => by
+    simp only [Nomm.pure, Bool.and_eq_true] at h
+    simp only [Nomm.noHint, noHint_of_pure h.1.1, noHint_of_pure h.1.2, noHint_of_pure h.2, Bool.and_self]
+  | Nomm.n0 _, _ | Nomm.n1 _, _ => rfl
+  | Nomm.n2 _ _ _, h | Nomm.n11s _ _ _, h | Nomm.n11d _ _ _ _, h | Nomm.n12 _ _, h | Nomm.mean _ _ _ _ _, h => by
+    simp only [Nomm.pure] at h; cases h
+
+theorem frag0_pure {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.pure = true :=
+  Comp.genFrag6_pure h.to6
+
+/-- **The nomms of `Frag0` make no direct call** (they are pure). -/
+theorem noDirect_of_frag0 {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.noDirect = true :=
+  Nomm.noDirect_of_noCall nm (Nomm.noCall_of_pure nm (frag0_pure h))
+
+/-- **`Frag0` at the roots of `contract_frag0_of6`**: no `%6` on the `%done` spine (the root,
+and the `q` of a `[7 p q]` root, recursively). -/
+def Frag0At (f : Noun) (nm : Nomm) : Prop := Comp.Frag0 f nm ∧ ¬ Comp.SixAtDone nm
+
+/-- **The class `Frag0` at the bell's formula**, no `%6` on the `%done` spine. -/
+def Frag0B : MonoClass := fun _ _ bl nm => Frag0At bl.fol nm
+
+/-- **The raw contract on `Frag0B`, no premise** (`contract_frag0_of6`). -/
+theorem rawMonoD_frag0B (lib : Lib) : RawMonoD S Map lib Frag0B :=
+  rawMonoD_ofOwn lib Frag0At (fun hf => noDirect_of_frag0 hf.1)
+    (fun env N _ _ hf _ hs => (Comp.contract_frag0_of6 lib env N hf.1 hf.2 hs).2)
+
+/-- **The raw contract on `Frag0B` at `finishLUCH`** (its nomms are hint-free). -/
+theorem rawMonoH_frag0B (lib : Lib) (snd : SndT) : RawMonoH S Map lib snd Frag0B :=
+  fun code bl nm env s N hok hA hf hc hs =>
+    rawMonoH_of_D snd (rawMonoD_frag0B lib) code bl nm env s N hok hA ⟨hf, noHint_of_pure (frag0_pure hf.1)⟩ hc hs
+
+/-- **The three model facts of `HintLeaves` are closed under union.** -/
+theorem HintLeaves.or {lib : Lib} {HC HD : SndT → Lib → MonoClass} (h : HintLeaves S lib HC)
+    (g : HintLeaves S lib HD) : HintLeaves S lib (fun snd lib => orM (HC snd lib) (HD snd lib)) where
+  optIn := fun snd env N bl nm s hf hs =>
+    hf.elim (fun hf => h.optIn snd env N bl nm s hf hs) (fun hf => g.optIn snd env N bl nm s hf hs)
+  entry := fun snd env N bl nm s hf hs =>
+    hf.elim (fun hf => h.entry snd env N bl nm s hf hs) (fun hf => g.entry snd env N bl nm s hf hs)
+  total := fun snd env N bl nm c hf hs =>
+    hf.elim (fun hf => h.total snd env N bl nm c hf hs) (fun hf => g.total snd env N bl nm c hf hs)
 
 end Glue
 end SkaModel

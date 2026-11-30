@@ -1,0 +1,90 @@
+old pill 4a11c380d397fee9 (794136 bytes), new pill ddfc6706b26be802 (794174 bytes)
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  old pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0/swot arm not located
+  old pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  old pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  old pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  old pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s6/laze/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  old pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  new pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0/swot arm not located
+  new pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  new pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  new pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  new pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s6/laze/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  new pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+
+1. Paths: 3199 arms and 1678 batteries in both pills; 4864 unchanged, 13 changed
+   OWN (the arm's formula changed, no changed path inside): 1
+     s8/register-fast/$                                 1058504 -> 1058530 cells (or distinct cells past 10^7)
+   HELD (a changed arm or battery inside): 6 arms
+     s5/get-idom
+     s5/get-idom/$
+     s5/get-idom/$/^0/$
+     s5/get-idom/$/^0/nca
+     s5/get-idom/$/^0/nca/$
+     s8/register-fast
+   batteries changed: 6
+     s5
+     s5/get-idom
+     s5/get-idom/$/^0
+     s5/get-idom/$/^0/nca
+     s8
+     s8/register-fast
+
+2. Hash names of lemmas/Pill used outside it: 7
+   comp.h50f637450e98 comp.h50f637450e98 =    [lemmas/Compiler/CompDoor.lean]
+   mook.h322288a84afa mook.h322288a84afa =    [lemmas/Compiler/MookTon.lean]
+   mook.h6943fef9172a comp.h6943fef9172a     [lemmas/Compiler/MookTon.lean]
+   mook.h6dc3efe67260 by.h6dc3efe67260     [lemmas/Compiler/MookTon.lean]
+   mook.h9d5312e12a2d by.h9d5312e12a2d     [lemmas/Compiler/MookTon.lean]
+   mook.hb6eb91054c1b by.hb6eb91054c1b     [lemmas/Compiler/MookTon.lean]
+   mook.hdcffa01abc8b by.hdcffa01abc8b     [lemmas/Compiler/MookTon.lean]
+   pairs to rename (old new):
+   mook.h6943fef9172a comp.h6943fef9172a
+   mook.h6dc3efe67260 by.h6dc3efe67260
+   mook.h9d5312e12a2d by.h9d5312e12a2d
+   mook.hb6eb91054c1b by.hb6eb91054c1b
+   mook.hdcffa01abc8b by.hdcffa01abc8b
+
+3. Noun literals outside lemmas/Pill: 2150 parsed; 0 in the old pill and not in the new one, in 0 files

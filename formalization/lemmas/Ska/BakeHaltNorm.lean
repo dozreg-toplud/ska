@@ -55,12 +55,14 @@ is jetted (the root is never rebaked). -/
 def bakeFixed (E : BEnv M) (c : Bell) : Bool := E.frozen || E.jetted c
 
 /-- **The invariant of the fixed worklist**: only the root and jetted bells
-are fixed, a fixed bell's bake is its code requirement, and every other bake
-but the root's is `Canon` (the normal form). -/
+are fixed, a fixed bell's bake is its code requirement, every other bake
+but the root's is `Canon` (the normal form), and every bake is `BakeOK`
+(its code requirement, or under it with a noun). -/
 structure NInv (E : BEnv M) (st : BSt M) : Prop where
   fix : ∀ c, Treap.has st.fix c = true → c = E.root ∨ E.jetted c = true
   bak : ∀ c s, Treap.get st.bak c = some s → c ≠ E.root →
     (bakeFixed E c = true → s = c.less) ∧ (bakeFixed E c = false → Canon s)
+  ok : ∀ c s, Treap.get st.bak c = some s → BakeOK c.less s
 
 theorem nInv_init (E : BEnv M) : NInv E (bakeInit E) where
   fix c h := by
@@ -72,6 +74,11 @@ theorem nInv_init (E : BEnv M) : NInv E (bakeInit E) where
   bak c s h hc := by
     simp only [bakeInit, Treap.get_put, if_neg hc, Treap.get_empty] at h
     cases h
+  ok c s h := by
+    simp only [bakeInit, Treap.get_put, Treap.get_empty] at h
+    split at h
+    · rename_i e; cases h; subst e; exact Or.inl rfl
+    · cases h
 
 theorem fixed_flag {E : BEnv M} {st : BSt M} (hI : NInv E st) {c : Bell} (hc : c ≠ E.root) :
     (E.frozen || Treap.has (if E.jetted c then Treap.put st.fix c () else st.fix) c) = bakeFixed E c := by
@@ -91,7 +98,7 @@ theorem touchStep_nInv {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
     {ch ch' : List Bell} {st st' : BSt M} (hI : NInv E st)
     (h : touchStep E cur new (some (ch, st)) c = some (ch', st')) : NInv E st' := by
   obtain ⟨_, hfix, hcase⟩ := touchStep_cases h
-  refine ⟨fun c' h' => ?_, fun c' s h' hc' => ?_⟩
+  refine ⟨fun c' h' => ?_, fun c' s h' hc' => ?_, fun c' s h' => ?_⟩
   · rw [hfix] at h'
     split at h'
     · exact hI.fix c' h'
@@ -129,6 +136,15 @@ theorem touchStep_nInv {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c :
             rw [hf] at hbo
             exact canon_of_rebakeG ((bakeOf_canon hbo).2 rfl) hre
         · exact hI.bak c' s h' hc'
+  · rcases hcase with ⟨_, hbak, _⟩ | ⟨_, _, bake, bake', g, g', -, hbo, hre, hcase⟩
+    · rw [hbak] at h'; exact hI.ok c' s h'
+    · rcases hcase with ⟨_, hbak, _⟩ | ⟨_, hbak, _⟩
+      · rw [hbak] at h'; exact hI.ok c' s h'
+      · rw [hbak, Treap.get_put] at h'
+        split at h'
+        · rename_i e; subst e; cases h'
+          exact rebakeG_ok (bakeOf_ok hbo) (fun o ho => hI.ok _ o ho) hre
+        · exact hI.ok c' s h'
 
 /-- **No tie under the normal floor**: when a touch changes the bake of a
 bell that had one, the new bake does not keep all the nouns of the old one. -/
@@ -160,13 +176,71 @@ theorem touchStep_noTie {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c 
     simp only [Option.some.injEq, Prod.mk.injEq] at hre
     exact hne' hre.1.symm
 
+/-! ## The old bake has a noun -/
+
+/-- A bake that is not fixed, of a bell whose code requirement is `%void`, is
+`%void`: the floor is `norm-sock ~`, and `+huge:so ~ both` says no unless
+`both` is `%void`. -/
+theorem bakeOf_void {ks : List Sock} {s : Sock} (h : bakeOf false Sock.void ks = some s) : s = Sock.void := by
+  unfold bakeOf at h
+  simp only [Bool.false_eq_true, if_false] at h
+  split at h
+  · simp only [normSockH, Option.some.injEq] at h; exact h.symm
+  · simp only [Option.bind_eq_some_iff] at h
+    obtain ⟨both, _, hv, hh, h⟩ := h
+    cases both with
+    | void =>
+      simp only [So.huge, Option.some.injEq] at hh; subst hh
+      simp only [if_true, Option.some.injEq] at h; exact h.symm
+    | mk c d =>
+      simp only [So.huge, Option.some.injEq] at hh; subst hh
+      simp only [Bool.false_eq_true, if_false, normSockH, Option.some.injEq] at h; exact h.symm
+
+/-- **The old bake of a bell whose bake changes has a noun** (under `NInv`):
+the bell is not fixed (a fixed bake never changes), so its old bake is
+`Canon` and `BakeOK`; a `Canon` sock that is not `%void` has its own data
+as a noun, and a `%void` bake is the code requirement `%void`, whose bake
+stays `%void` (`bakeOf_void`). -/
+theorem touchStep_old_fits {E : BEnv M} {cur : Bell} {new : M Bell (List Sock)} {c : Bell}
+    {ch ch' : List Bell} {st st' : BSt M} (hI : NInv E st)
+    (h : touchStep E cur new (some (ch, st)) c = some (ch', st')) (hne : ch' ≠ ch)
+    {o : Sock} (ho : Treap.get st.bak c = some o) : ∃ x, Fits o x := by
+  obtain ⟨_, _, hcase⟩ := touchStep_cases h
+  rcases hcase with ⟨_, _, hch⟩ | ⟨hc, _, bake, bake', g, g', rfl, hbo, hre, hcase⟩
+  · exact absurd hch hne
+  rcases hcase with ⟨_, _, hch⟩ | ⟨hchg, _, _⟩
+  · exact absurd hch hne
+  rw [ho] at hre hchg
+  have hne' : bake' ≠ o := fun e => hchg (by rw [e])
+  rw [fixed_flag hI hc] at hbo
+  cases hf : bakeFixed E c
+  · rw [hf] at hbo
+    rcases hI.ok c o ho with e | ⟨_, hx⟩
+    · cases o with
+      | void =>
+        rw [← e] at hbo
+        have hb := bakeOf_void hbo
+        subst hb
+        rw [rebakeG_self] at hre
+        simp only [Option.some.injEq, Prod.mk.injEq] at hre
+        exact absurd hre.1.symm hne'
+      | mk cc dd => exact ⟨dd, canon_self ((hI.bak c _ ho hc).2 hf)⟩
+    · exact hx
+  · rw [hf] at hbo
+    simp only [bakeOf, if_true, Option.some.injEq] at hbo
+    subst hbo
+    have := (hI.bak c o ho hc).1 hf
+    subst this
+    rw [rebakeG_self] at hre
+    simp only [Option.some.injEq, Prod.mk.injEq] at hre
+    exact absurd hre.1.symm hne'
+
 /-! ## The step of the fixed worklist -/
 
-/-- `TouchOK` without "not a tie": a touched callee whose bake changes is a
-bell of `U`, and it had no bake or a bake with a noun. -/
+/-- `TouchOK` without what `NInv` gives (an old bake with a noun, not a
+tie): a touched callee whose bake changes is a bell of `U`. -/
 def TouchW (E : BEnv M) (U : List Bell) (cur : Bell) (new : M Bell (List Sock)) (st : BSt M) (c : Bell) : Prop :=
-  ∀ ch ch' st', touchStep E cur new (some (ch, st)) c = some (ch', st') → ch' ≠ ch →
-    c ∈ U ∧ (Treap.get st.bak c = none ∨ ∃ o, Treap.get st.bak c = some o ∧ ∃ x, Fits o x)
+  ∀ ch ch' st', touchStep E cur new (some (ch, st)) c = some (ch', st') → ch' ≠ ch → c ∈ U
 
 /-- `TouchW` at every callee of a fold of `touchStep`. -/
 def FoldW (E : BEnv M) (U : List Bell) (cur : Bell) (new : M Bell (List Sock)) :
@@ -183,12 +257,15 @@ def StepFold (P : M Bell (List Sock) → List Bell → List Bell × BSt M → Pr
     P new ((Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst)
       ([], { st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) })
 
-/-- **`TouchOK` with no tie hypothesis**: under `NInv`, the no-tie clause holds. -/
+/-- **`TouchOK` from membership in `U`**: under `NInv`, the old bake has a
+noun and the change is not a tie. -/
 theorem touchOK_of_W {E : BEnv M} {U : List Bell} {cur : Bell} {new : M Bell (List Sock)} {st : BSt M} {c : Bell}
     (hI : NInv E st) (hw : TouchW E U cur new st c) : TouchOK E U cur new st c := by
   intro ch ch' st' h hne
-  obtain ⟨hU, ho⟩ := hw ch ch' st' h hne
-  refine ⟨hU, ho.imp id fun ⟨o, ho, hx⟩ => ⟨o, ho, hx, touchStep_noTie hI h hne ho⟩⟩
+  refine ⟨hw ch ch' st' h hne, ?_⟩
+  cases ho : Treap.get st.bak c with
+  | none => exact Or.inl rfl
+  | some o => exact Or.inr ⟨o, rfl, touchStep_old_fits hI h hne ho, touchStep_noTie hI h hne ho⟩
 
 theorem foldOK_of_W {E : BEnv M} {U : List Bell} {cur : Bell} {new : M Bell (List Sock)} :
     ∀ (l : List Bell) (ch : List Bell) (st : BSt M), NInv E st → FoldW E U cur new l (ch, st) →
@@ -220,7 +297,7 @@ theorem bakeStep_nInv {E : BEnv M} {cur : Bell} {rest q' : List Bell} {qs qs' : 
   simp only [Prod.mk.injEq] at he
   obtain ⟨-, -, rfl⟩ := he
   have hI' : NInv E ({ st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) } : BSt M) :=
-    ⟨hI.fix, hI.bak⟩
+    ⟨hI.fix, hI.bak, hI.ok⟩
   exact touchFold_nInv _ [] changed _ st3 hI' hfold
 
 /-- **A step lowers the measure** when its fold is `FoldW` (no tie clause),
@@ -231,14 +308,14 @@ theorem bakeStep_drop_of_W {E : BEnv M} {U : List Bell} {cur : Bell} {rest q' : 
     LexLt (bakeMeasure U q' st') (bakeMeasure U (cur :: rest) st) :=
   bakeStep_drop h fun sites new hs hn =>
     have hI' : NInv E ({ st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) } : BSt M) :=
-      ⟨hI.fix, hI.bak⟩
+      ⟨hI.fix, hI.bak, hI.ok⟩
     foldOK_of_W _ [] _ hI' (hw sites new hs hn)
 
 /-- **What is left of `BakeEnds`, as a measure, at one environment**: a
 finite list `U` and a set `Rs` of states that holds of the first one, such
 that every step from a state of `Rs` (and of `NInv`, which is proved) returns
-into `Rs` (b), and every callee whose bake changes is in `U` and had no bake
-or a bake with a noun (c). -/
+into `Rs` (b), and every callee whose bake changes is in `U` (c; that its
+old bake has a noun is proved, `touchStep_old_fits`). -/
 def BakeDropsAt (E : BEnv M) : Prop :=
   ∃ (U : List Bell) (Rs : List Bell → M Bell Unit → BSt M → Prop),
     Rs [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) ∧

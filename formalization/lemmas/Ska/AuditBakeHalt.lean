@@ -1,7 +1,8 @@
 import lemmas.Ska.BakeHalt
 import lemmas.Ska.BakeHaltNorm
+import lemmas.Ska.BakeTotal
 
-/-! Axioms of the track Q `BakeEnds` files (`Ska/BakeHalt.lean`, `Ska/BakeHaltNorm.lean`, README Gaps 31). -/
+/-! Axioms of the track Q `BakeEnds` files (`Ska/BakeHalt.lean`, `Ska/BakeHaltNorm.lean`, `Ska/BakeTotal.lean`, README Gaps 31). -/
 
 open Formalization.SkaModel
 
@@ -25,3 +26,12 @@ open Formalization.SkaModel
 #print axioms Bake.bakeLoop_halts_of_dropsAt
 #print axioms PokeM.bakeHalts_of_drops
 #print axioms PokeM.bakeEnds_of_drops
+#print axioms Bake.touchStep_old_fits
+
+-- the measure from the facts of the analysis (`Ska/BakeTotal.lean`, Gaps 31.7)
+#print axioms Bake.knowGo_nf_some
+#print axioms Bake.knowGo_tp
+#print axioms Bake.newFold_some
+#print axioms Bake.touchFold_some
+#print axioms Bake.bakeDropsAt_of
+#print axioms PokeM.bakeDrops_of_ok

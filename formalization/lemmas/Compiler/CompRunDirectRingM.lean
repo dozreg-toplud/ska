@@ -59,8 +59,8 @@ noncomputable def crdBlockMMR (b : Bell) (rin : Option Noun) (subV : List Nat) :
       let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
       let proOpt ← re
       let proPes ← re
-      let opt ← emit ⟨[], [callOpR b rin Option.none subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      let pes ← emit ⟨[], [callOpR b rin (some subPes) subV proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      let opt ← emit ⟨[], [callOpR b rin Option.none Option.none subV proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
+      let pes ← emit ⟨[], [callOpR b rin Option.none (some subPes) subV proPes], Termin.hop ⟨[some proPes], merge⟩⟩
       pure (opt, subPes, pes)
 
 /-- With no ring it is `crdBlockMM`. -/
@@ -70,7 +70,7 @@ theorem crdBlockMMR_none (b : Bell) (subV : List Nat) : crdBlockMMR b Option.non
 
 /-- **`monoBlocksR`** is the blocks of step `7` then `+mono-try-call`. -/
 theorem monoBlocksR_eq (b : Bell) (rin : Option Noun) (subNed : Need) (goal : CGoalL CSet) :
-    (monoBlocksR b rin subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
+    (monoBlocksR b rin Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) = (do
       let (opt, subPes, pes) ← crdBlockMMR b rin (flattenNeed subNed) goal
       let o ← monoTryCall subNed opt subPes pes
       pure (subPes, o)) := by
@@ -428,7 +428,7 @@ with `monoBlocksR b rin`. -/
 noncomputable def crdCallMMR (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
     (cd : Bell → Option Bool) (p q : Nomm) (b : Bell) (rin : Option Noun) (subNed : Need) (goal : CGoalL CSet)
     (region : List Nat) : CM (TreapMap mugF) (NextL CSet) := do
-  let (subPes, o) ← monoBlocksR b rin subNed goal
+  let (subPes, o) ← monoBlocksR b rin Option.none subNed goal
   crdTailMR R cd p q ⟨Lazy.ofSure (lazyReg subPes), jmp0 o⟩ region
 
 theorem crd_from7MTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
@@ -439,12 +439,12 @@ theorem crd_from7MTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     (hblk : nock (crdS6mR SOF V5 (listNoun A (flattenNeed subNed)) subNed.toNoun V2 RIN PV
       (crSubj (A 0) (crdN p q b) goal.toNoun (listNoun A region) sup (compCore g x ctx))) crDKc7
       = (crdBlockMMR b rin (flattenNeed subNed) goal g).map fun p => crdBlkN p x)
-    (hq : ∀ s o g1, monoBlocksR b rin subNed goal g = some ((s, o), g1) →
+    (hq : ∀ s o g1, monoBlocksR b rin Option.none subNed goal g = some ((s, o), g1) →
       RunAtRT R ctx Y x (A 0) sup q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g1)
-    (hp : ∀ x1, Y x x1 → ∀ s o g1 nexF g2 nexF' g3, monoBlocksR b rin subNed goal g = some ((s, o), g1) →
+    (hp : ∀ x1, Y x x1 → ∀ s o g1 nexF g2 nexF' g3, monoBlocksR b rin Option.none subNed goal g = some ((s, o), g1) →
       crdFqR R q (jmp0 o) region g1 = some (nexF, g2) → pastL cd nexF p region g2 = some (nexF', g3) →
       RunAtRT R ctx Y x1 (A 0) sup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g3)
-    (hcp : ∀ s o g1 nexF g2 nexF' g3 nexS g4, monoBlocksR b rin subNed goal g = some ((s, o), g1) →
+    (hcp : ∀ s o g1 nexF g2 nexF' g3 nexS g4, monoBlocksR b rin Option.none subNed goal g = some ((s, o), g1) →
       crdFqR R q (jmp0 o) region g1 = some (nexF, g2) → pastL cd nexF p region g2 = some (nexF', g3) →
       R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g3 = some (nexS, g4) →
       CopyH g4.re nexS.laz nexF'.laz) :
@@ -464,7 +464,7 @@ theorem crd_from7MTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     | none => exact ⟨x, hr x, rfl⟩
     | some r' =>
       obtain ⟨o, g2⟩ := r'
-      have hmb : monoBlocksR b rin subNed goal g = some ((s, o), g2) := by
+      have hmb : monoBlocksR b rin Option.none subNed goal g = some ((s, o), g2) := by
         rw [monoBlocksR_eq]; simp [bind_apply, eb, em, pure_apply, Functor.map, StateT.map]
       simp only [Option.bind_some, pure_apply]
       have ht' := crd_ctailRT h7 hcode R cd p q hpn region x (A 0) (C (A 0) (C b.toNoun (A 0))) sup goal.toNoun
@@ -490,14 +490,14 @@ theorem crd_callMTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 
     (g : Gen (TreapMap mugF))
     (hinv : ∀ subNed g1, needOrdAllocRegs nb g = some (subNed, g1) → GInv g1 goal)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtRT R ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ x1, Y x' x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       RunAtRT R ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR R q (jmp0 o) region g2 = some (nexF, g3) → pastL cd nexF p region g3 = some (nexF', g4) →
       R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
       CopyH g5.re nexS.laz nexF'.laz) :
@@ -540,15 +540,15 @@ theorem crd_model_callMR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat 
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [callDMR, hdr, hnb, Bool.false_eq_true, if_false]
+    simp only [callDMR, hdr, memoNeed_none, hnb, Bool.false_eq_true, if_false]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
   | done =>
-    simp only [callDMR, hnb]
+    simp only [callDMR, memoNeed_none, hnb]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
   | pick z o =>
-    simp only [callDMR, hnb]
+    simp only [callDMR, memoNeed_none, hnb]
     unfold crdCallMMR crdTailMR crdFqR
     rfl
 
@@ -583,17 +583,17 @@ theorem comp_run_n2_callMonoTTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hc
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (x x' : GenRest) (hy : Y x x') (hx' : x'.NoSoft) (hT : CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF rin)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtRT (runLCMR env true msup) ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ x1, Y x' x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       RunAtRT (runLCMR env true msup) ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       runLCMR env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
@@ -642,7 +642,7 @@ theorem km_crdBlockMMR (b : Bell) (rin : Option Noun) (subV : List Nat) (goal : 
           KM.bind' (KM.emit' _) fun _ => KM.pure' _
 
 theorem km_monoBlocksR (b : Bell) (rin : Option Noun) (subNed : Need) (goal : CGoalL CSet) :
-    KM (monoBlocksR b rin subNed goal : CM (TreapMap mugF) (Nat × Nat)) := by
+    KM (monoBlocksR b rin Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) := by
   rw [monoBlocksR_eq]
   exact KM.bind' (km_crdBlockMMR _ _ _ _) fun r => by
     obtain ⟨opt, s, pes⟩ := r
@@ -680,7 +680,7 @@ theorem crdBlockMMR_sub {b : Bell} {rin : Option Noun} {subV : List Nat} {goal :
     omega
 
 theorem monoBlocksR_sub {b : Bell} {rin : Option Noun} {subNed : Need} {goal : CGoalL CSet} {g g' : Gen (TreapMap mugF)} {s o : Nat}
-    (h : monoBlocksR b rin subNed goal g = some ((s, o), g')) : g.re ≤ s ∧ s < g'.re := by
+    (h : monoBlocksR b rin Option.none subNed goal g = some ((s, o), g')) : g.re ≤ s ∧ s < g'.re := by
   rw [monoBlocksR_eq] at h
   obtain ⟨⟨opt, s', pes⟩, g1, e1, h⟩ := bind_some h
   obtain ⟨o', g2, e2, h⟩ := bind_some h
@@ -692,7 +692,7 @@ theorem monoBlocksR_sub {b : Bell} {rin : Option Noun} {subNed : Need} {goal : C
 
 theorem crd_goalsMR {nb : NeedOrd} {b : Bell} {rin : Option Noun} {goal : CGoalL CSet} {g g1 g2 : Gen (TreapMap mugF)} {subNed : Need}
     {s o : Nat} (hinv : GInv g goal) (e : needOrdAllocRegs nb g = some (subNed, g1))
-    (eb : monoBlocksR b rin subNed goal g1 = some ((s, o), g2)) :
+    (eb : monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2)) :
     GInv g2 (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) ∧
       LInv g2.re g2.bo (Lazy.ofSure (lazyReg s : Sure CSet)) ∧
       g.re ≤ g2.re ∧ g.bo ≤ g2.bo ∧ g.re ≤ s := by
@@ -720,17 +720,17 @@ theorem crd_hpqMTR {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {ms
     (nb : NeedOrd) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) (x : GenRest) (hx : x.NoSoft)
     (hE : E x) :
     (∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       RunAtRT (runLCMR env true msup) ctx Y x (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2) ∧
     (∀ x1, Y x x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       RunAtRT (runLCMR env true msup) ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4) ∧
     (∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
-      monoBlocksR b rin subNed goal g1 = some ((s, o), g2) →
+      monoBlocksR b rin Option.none subNed goal g1 = some ((s, o), g2) →
       crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
       runLCMR env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →

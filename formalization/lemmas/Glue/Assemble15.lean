@@ -3,6 +3,7 @@ import lemmas.Glue.RefSideH
 import lemmas.Glue.PlainX
 import lemmas.Ska.RawInvCLCallDM
 import lemmas.Compiler.CompRunHintEx
+import lemmas.Glue.GlueConsFragC
 
 /-!
 # The assembly, fifteenth pass (track G): no false leaf, hinted code in the class
@@ -24,10 +25,12 @@ from `Route14`, `PokeLeaves14` (as `gap14`), `CompLeaves15` (`CompLeaves14` at `
   `UnaryEnvIs14`, carried to `finishLUCH` by `dirOk_noHint` (K's record asks `DirOk` of the key:
   no hint) and `finishLUCH_eq`.
 * **`gap15_plainH`**: the class `FM15` = (`FragX` ∪ `PlainCalls` ∪ `PlainCallsDM`, hint-free)
+  ∪ C's `Frag0B` (`Frag0`, no `%6` on its `%done` spine, raw contract `rawMonoH_frag0B`, no premise)
   ∪ J's `HintClsB` (hinted nomms, `hcV`); the n-ary class `FN15` = `FragXN` ∪ `PlainCallsN`.
   Its class leaves are the record `ClassLeaves15`: H's totality on `PlainCalls` and
   `PlainCallsDM`, D's `KdmMonoSpec`, the guard `GuardMonoC` on `NoSixM` (from `StraightA`, or
-  from `KeyUndefC` + `SDWEndC`), and `HintLeaves` (the three model facts of J's class).  NO
+  from `KeyUndefC` + `SDWEndC`), and `HintLeaves` (the three model facts of J's class, and of
+  C's `Frag0B`).  NO
   `KIMid` (misfit 8 gone: `classLeaves_plainX` uses `entryMono_plainKX`, `entryNary_plainX`,
   which have no hypothesis).
 -/
@@ -292,10 +295,11 @@ theorem classLeaves_plainDM (lib : Lib) (hM : Raw.KdmMonoSpec S (TreapMap mugF))
   totalNary := fun _ _ _ _ _ _ _ _ hf => hf.elim
 
 /-- **The whole-subject class of `gap15_plainH`**: hint-free `FragX` ∪ `PlainCalls` ∪
-`PlainCallsDM`, or J's hinted class at the table's `+sound`. -/
+`PlainCallsDM`, or C's `Frag0B`, or J's hinted class at the table's `+sound`. -/
 def FM15 (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass) :
     MonoClassH := fun snd =>
-  orM (noHintM (orM (liftMC (FragXM S)) (orM (PlainCallsM S lib) (PlainCallsDM S lib)))) (HC snd lib)
+  orM (noHintM (orM (liftMC (FragXM S)) (orM (PlainCallsM S lib) (PlainCallsDM S lib))))
+    (orM Frag0B (HC snd lib))
 
 /-- **The n-ary class of `gap15_plainH`**: `FragXN` ∪ `PlainCallsN`. -/
 def FN15 (S : Type) [Comp.HoonSet S] (lib : Lib) : NaryClass :=
@@ -316,6 +320,8 @@ structure ClassLeaves15 (S : Type) [Comp.HoonSet S] (lib : Lib) (HC : (Nomm → 
   totalPlainDM : OptTotalMono S (PlainCallsDM S lib)
   /-- D (`OptIn`), G/D (entry), H (totality): J's hinted class at `finishLUCH`. -/
   hint : HintLeaves S lib HC
+  /-- D (`OptIn`), G/D (entry), H (totality): C's `Frag0B` (hint-free, so at `finishLUCM`). -/
+  frag0 : HintLeaves S lib (fun _ _ => Frag0B)
 
 /-- **The class facts of `FM15`, `FN15`** from `ClassLeaves15` (no `KIMid`). -/
 theorem classLeaves15_of {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass}
@@ -325,7 +331,8 @@ theorem classLeaves15_of {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib �
     (classLeavesH_of13 (classLeaves_or (classLeaves_fragX lib)
       (classLeaves_or (classLeaves_plainX lib h.totalPlainM h.totalPlainN)
         (classLeaves_plainDM lib h.kdm h.guard h.totalPlainDM))))
-    (classLeavesH_hint hR h.hint)
+    (classLeavesH_hint (HC := fun snd lib => orM Frag0B (HC snd lib))
+      (fun snd => rawMonoH_or (rawMonoH_frag0B lib snd) (hR snd)) (h.frag0.or h.hint))
 
 /-- **The assembly on hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM` and J's hinted
 class**: `gap15` with the class leaves of `ClassLeaves15` (no `KIMid`). -/

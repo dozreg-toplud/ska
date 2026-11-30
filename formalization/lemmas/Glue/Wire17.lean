@@ -25,7 +25,8 @@ Each item is a small lemma; `Assemble17.lean` puts them together.
   `classLeavesH_hint (rawMonoH_hintClsX lib)` (RefSideH, parametrized by the hinted class; the
   copies `HintLeavesW`, `classLeavesH_hintW` are gone).
 * **C's `ConsFragB`** (`GlueConsFragC.lean`): `consFragB_fragX`: it lies in `FragX`, so it adds
-  nothing to the class (recorded only).
+  nothing to the class (recorded only).  C's wider `Frag0B` (`rawMonoH_frag0B`, no premise) is a
+  member of `FM15` itself, with its three model facts the leaf `ClassLeaves15.frag0`.
 -/
 
 set_option linter.unusedSectionVars false
