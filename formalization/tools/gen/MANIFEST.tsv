@@ -82,6 +82,7 @@ softarms	python3 tools/gen/softarms.py		-=>lemmas/Compiler/CompRunSoftArms.lean
 softask	python3 tools/gen/softask.py		-=>lemmas/Compiler/CompSccLoopSoftCoerce.lean
 softcons	python3 tools/gen/softcons.py lemmas/Compiler/CompSccLoopSoftTryCons.lean	lemmas/Compiler/CompSccLoopSoftTryCons.lean	
 softcutall	python3 tools/gen/softcutall.py		-=>lemmas/Compiler/CompSccLoopSoftCutAll.lean
+softflag	python3 tools/gen/softflag.py lemmas/Compiler/CompSccLoopSoftTryFlag.lean	lemmas/Compiler/CompSccLoopSoftTryFlag.lean	
 softemit	python3 tools/gen/softemit.py $OUT		softemit.lean=>lemmas/Compiler/CompSccLoopSoftEmitCut.lean
 softmede	python3 tools/gen/softmede.py	lemmas/Compiler/CompRunSoftMede.lean	
 softmem	python3 tools/gen/softmem.py  > lemmas/Compiler/CompSccLoopSoftMemDone.lean	lemmas/Compiler/CompSccLoopSoftMemDone.lean	
