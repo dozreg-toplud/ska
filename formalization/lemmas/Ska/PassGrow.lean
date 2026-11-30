@@ -499,12 +499,12 @@ theorem passGoOn_grow (env : Env R) (memoF : Memo M) {n : Nat} {id : Ident} {ind
 `ChainInv`, when each run of `+run` returns and the identities of the graph
 along every chain of passes lie in a finite list: `PassGrowG` is discharged. -/
 theorem passLoop_returns_g (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF) (id : Ident) (index : Nat)
-    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2)
+    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) (id : Ident) (index : Nat)
+    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2)
     (hI : ∀ f : Nat → Nat × SkaState M R, (∀ k, PassNextQ env memoF id index x (f (k + 1)) (f k)) →
       FinIdentsG f) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r := by
-  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc (fun f hf => ?_)
+  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc hQ (fun f hf => ?_)
   obtain ⟨I, hI'⟩ := hI f hf
   refine ⟨I.length, fun k => ?_⟩
   have hi := (passReachQ_inv env hmF hmT hmN hmI (hf k).1 hc).1
@@ -554,15 +554,15 @@ formulas from `root` are among finitely many and obey the `%he` guard of
 every identity that enters the graph in the passes from `x`. -/
 theorem passLoop_returns_k {L : Type} (hK : KruskalBT) (ls : List L) (hls : ∀ a : L, a ∈ ls)
     (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : MemoTP memoF)
-    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF) (id : Ident) (index : Nat)
-    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2)
+    (hmN : MemoNorm memoF) (hmI : MemoNI memoF) {Q : SkaState M R → Prop} (hrun : RunHalts env memoF Q) (id : Ident) (index : Nat)
+    (rest : List Ident) (x : Nat × SkaState M R) (hc : ChainInv memoF id index rest x.2) (hQ : Q x.2)
     (P : Ident → Ident → Prop) (root : Ident) (sub : Ident → BT L) (hfb : FinBranch P)
     (hreach : ∀ y i, PassReachQ env memoF id index x y → GIn y.2 i → GIn x.2 i ∨ PReach P root i)
     (hforms : ∃ Fs : List Nock.Noun, ∀ x, PReach P root x → x.2 ∈ Fs)
     (hguard : ∀ p : Nat → Ident, p 0 = root → (∀ n, P (p n) (p (n + 1))) →
       ∃ N, ∀ i j, N ≤ i → i < j → (p i).2 = (p j).2 → ¬ BTEmb (sub (p i)) (sub (p j))) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_g env hmF hmT hmN hmI hrun id index rest x hc fun f hf =>
+  passLoop_returns_g env hmF hmT hmN hmI hrun id index rest x hc hQ fun f hf =>
     finIdentsG_of_kruskal hK ls hls x.2 f P root sub hfb (fun k i hi => hreach (f k) i (hf k).1 hi)
       hforms hguard
 
