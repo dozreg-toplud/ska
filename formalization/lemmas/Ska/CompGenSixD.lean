@@ -714,10 +714,12 @@ theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
     exact ⟨_, hr, goalSemCM_ret goal _ (fun p e => by cases e)
       ⟨Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi), ToneRel.two htr⟩⟩
 
-/-! ## `[6 c a b]` under `%done` with any test, on the real result -/
+/-! ## `[6 c a b]` under `%done` or `%pick` with any test, on the real result -/
 
-/-- **`[6 c a b]` under `%done` with any test of `PickD` and branches of
-`SixDG`**, the relation on the REAL result (`six_doneGBW` without `nexU`):
+/-- **`[6 c a b]` under `%done` or `%pick z o` (`SixGoal pk`) with any test
+of `SixDG` at `%pick` and branches of `SixDG` at `pk`** (both goals take the
+same `| _` branch of `runLC`, the branches run under the goal itself), the
+relation on the REAL result (`six_doneGBW` without `nexU`):
 `+past-fork` may wrap each branch's need in a bond at the fork's own label
 (`WrapL`), so the labels repeat; `LabDisj` holds since the wrapper's need is
 `bunt` and the parts' labels lie apart, and at the fork's labels the whole's
