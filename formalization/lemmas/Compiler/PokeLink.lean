@@ -70,7 +70,7 @@ theorem anaHyp_of_armP (A : Arms M Map J H CR) {lib : Lib} {env : Env R}
     simp only [anaArmP, Option.map_eq_some_iff] at h
     obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := h
     have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
-    have h1 := skaPokeB_sound env hinv (wf_root s) (normSock_yes s) hroot hk
+    have h1 := skaPokeB_sound env hinv (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     refine ⟨h1.1, ?_⟩
     obtain ⟨code, hpi⟩ := hinv.ghost
     unfold skaPokeB at hk

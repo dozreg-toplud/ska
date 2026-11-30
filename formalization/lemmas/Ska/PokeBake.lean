@@ -1,5 +1,6 @@
 import lemmas.Ska.BakeImp
 import lemmas.Ska.PokeConv
+import lemmas.Ska.PokeTP
 
 /-!
 # `+ska-poke` with its baking, across pokes
@@ -121,6 +122,11 @@ structure InvB (lib : Lib) (L : LongB M) : Prop where
   /-- Every variant `vars` lists for a code bell has a bake under that code
   bell's code requirement (the guard of commit 8f2162e). -/
   varsSub : ∀ c v, Treap.has (Treap.gut L.vars c Treap.empty) v = true → Sub v.less c.less
+  /-- The memo's code requirements, products and subject socks are tidy and
+  its maps normal (`skaPoke_tpni`): the analysis and the bake read them. -/
+  tp : MemoTP L.memo
+  /-- The memo's `indi` capes are normal (`skaPoke_tpni`). -/
+  ni : MemoNI L.memo
 
 theorem InvB.init (lib : Lib) : InvB lib (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) where
   ghost := ⟨_, PokeInv.init lib⟩
@@ -129,6 +135,8 @@ theorem InvB.init (lib : Lib) : InvB lib (⟨Treap.empty, Treap.empty, Treap.emp
   vars := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   bellNorm := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   varsSub := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
+  tp := MemoTP.empty
+  ni := fun _ _ _ _ h _ => by simp [Treap.get_empty] at h
 
 /-- **Every bell of the real table agrees with `+mink`** on every subject
 that fits it. -/
@@ -501,7 +509,7 @@ was the hypothesis `himp`, false of the old Hoon (`SitesMeetFalse.lean`). -/
 theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
     (hinv : InvB lib L) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
-    (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
+    (htd : Tidy root.1) (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
     InvB lib L' ∧ ∃ nb, realOf L'.code rb = some nb := by
   obtain ⟨code, hpi⟩ := hinv.ghost
   unfold skaPokeB at h
@@ -568,7 +576,8 @@ theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) 
           hvars hbake hd hs (hA e.1 d hd) hk
         exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
   have hnorm := bakes_norm hloop
-  refine ⟨⟨⟨_, hpi'⟩, hlk', ?_, ?_, ?_, ?_⟩, ?_⟩
+  obtain ⟨htp', hni', -⟩ := skaPoke_tpni env hpi.wf hinv.tp hinv.ni hw htd hnvr hsk
+  refine ⟨⟨⟨_, hpi'⟩, hlk', ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
   · show CodeOK lib (realOf (addCode L.code (newCode L.code baked)))
     rw [hc']; exact hcodeOK
   · show VarsOK vars' (realOf (addCode L.code (newCode L.code baked)))
