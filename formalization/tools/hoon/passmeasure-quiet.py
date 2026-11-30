@@ -122,6 +122,23 @@ def check(paths, verbose):
                 ms = {m: (d == '%.y', s == '%.y', cm) for m, d, s, cm in MEM.findall(l)}
                 L = loops[root]
                 prev = L.get('prev')
+                if prev is not None and prev.get('pushq') and prev['pass'] == pas - 1:
+                    # E: the previous pass pushed, changed nothing, and went on
+                    p0 = prev['ms']
+                    d0 = {m for m, v in p0.items() if v[0]}
+                    r0 = {m for m, v in p0.items() if v[1]}
+                    d1 = {m for m, v in ms.items() if v[0]}
+                    if set(ms) != set(p0):
+                        inc('E: push, no change: members grew')
+                    else:
+                        inc('E: push, no change, same members: checked')
+                        if not d1: inc('E: push, no change, same members: none dirty after')
+                        if not d1 <= (d0 - r0):
+                            inc('bad E: dirty not within dirty minus reached')
+                            bad.append((case, root, pas - 1, 'E: dirty(end) not in dirty(start) - reached(start)', sorted(d1 - (d0 - r0))))
+                        if not len(d1) < len(d0):
+                            inc('bad E: dirty count did not fall')
+                            bad.append((case, root, pas - 1, 'E: dirty count %d -> %d' % (len(d0), len(d1))))
                 if prev is not None and prev['quiet'] and prev['pass'] == pas - 1:
                     # C: the previous pass was quiet and went on
                     p0 = prev['ms']
@@ -165,6 +182,10 @@ def check(paths, verbose):
                     inc('passes that go on')
                     if found == '%.y':
                         inc('  go on: push'); L['quiet'] = 0
+                        if ch != '%.y':
+                            inc('  go on: push, no change')
+                            if L['prev'] is not None and L['prev']['pass'] == epas:
+                                L['prev']['pushq'] = True
                     elif ch == '%.y':
                         rise = [k for k, _ in runs if k is None]
                         strict = [k for k, _ in runs if k not in (None, 'none')]
