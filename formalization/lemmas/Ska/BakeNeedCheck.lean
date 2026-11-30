@@ -1,4 +1,5 @@
 import lemmas.Ska.BakeNeed
+import lemmas.Ska.Opt
 
 /-!
 # `+bake-need` and the n-ary final pass with a bake against the real compiler
@@ -15,11 +16,12 @@ Per case:
 * the model's whole final pass `finishLF` with `bakeNeed` gives the dumped
   straight (its need, argument count and every block, as nouns); where the
   residual registers are not a run (`MP`, the map path of `+to-straight`,
-  case `%m03`), the need, the argument count and block `0` (the prologue
-  with the immediates): there `+to-straight` numbers the registers that are
-  not arguments in the order of its `~(rep by blocks)`, which the model
-  takes from `HoonMapKeys` (the order of `FM` here, not the treap's), and
-  the other blocks agree up to that numbering;
+  cases `%m01`, `%m02`, `%m03`, `%b05`), the need, the argument count and
+  every block up to one renaming of the registers, one to one and fixing
+  the arguments (`sameUpToRegs`): there `+to-straight` numbers the
+  registers that are not arguments in the order of its `~(rep by blocks)`,
+  which the model takes from `HoonMapKeys` (the order of `FM` here, not
+  the treap's, whose order moved with the labels counting by two);
 * a subject that does not have the cells of the residual need gives a
   crash (the caller's fetch crashes);
 * the model's code run by the model's interpreter (`execEntry`, the
@@ -93,10 +95,50 @@ def product : Option Tone → Option Noun
   | some (Tone.zero v) => some v
   | _ => none
 
-/-- The final pass of the model with the bake, as nouns. -/
-def passN (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Noun)) :=
+/-- The final pass of the model with the bake: the need as a noun, the argument count, the
+blocks at the labels below `n`. -/
+def passB (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Blob)) :=
   (finishLF (S := LS) (Map := FM) nm ord (sockCape less) (fun x => bakeNeed x less)).map fun c =>
-    (c.need.toNoun, c.nargs, (List.range n).map fun k => (k, (c.blocks.f k).map Blob.toNoun))
+    (c.need.toNoun, c.nargs, (List.range n).map fun k => (k, c.blocks.f k))
+
+/-- The same, the blocks as nouns. -/
+def passN (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Noun)) :=
+  (passB nm ord less n).map fun (ned, k, bs) => (ned, k, bs.map fun (o, b) => (o, b.map Blob.toNoun))
+
+/-- The pairs of atoms at the same place where two nouns differ, `none` where their shapes
+differ. -/
+def atomDiff : Noun → Noun → Option (List (Nat × Nat))
+  | Noun.atom a, Noun.atom b => some (if a = b then [] else [(a, b)])
+  | Noun.cell a b, Noun.cell c d => (atomDiff a c).bind fun x => (atomDiff b d).map (x ++ ·)
+  | _, _ => none
+
+/-- `atomDiff` of the blocks of the model and the dumped ones, label by label. -/
+def blocksDiff : List (Nat × Option Blob) → List (Nat × Option Noun) → Option (List (Nat × Nat))
+  | [], [] => some []
+  | (k, b) :: bs, (k', B) :: BS =>
+    if k ≠ k' then none else
+    let d : Option (List (Nat × Nat)) := match b, B with
+      | some b, some B => atomDiff b.toNoun B
+      | none, none => some []
+      | _, _ => none
+    d.bind fun x => (blocksDiff bs BS).map (x ++ ·)
+  | _, _ => none
+
+/-- The registers a block mentions. -/
+def blobRegsAll (b : Blob) : List Nat := b.par ++ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+
+/-- **The dumped blocks are the model's with the registers renamed** by one map, one to
+one on the registers of the model's blocks and fixing the `nargs` arguments.  The map is
+read off the places where the nouns differ; `renBlob` renames registers only, so a
+difference anywhere else fails. -/
+def sameUpToRegs (nargs : Nat) (bs : List (Nat × Option Blob)) (BS : List (Nat × Option Noun)) : Bool :=
+  match blocksDiff bs BS with
+  | none => false
+  | some l =>
+    let u := fun x => ((l.find? (·.1 == x)).map Prod.snd).getD x
+    let rs := (bs.flatMap fun (_, b) => (b.map blobRegsAll).getD []).eraseDups
+    bs.map (fun (k, b) => (k, b.map fun b => (renBlob u b).toNoun)) == BS &&
+      (rs.map u).eraseDups.length == rs.length && rs.all fun r => nargs ≤ r || u r == r
 
 /-- The model's code against `+mink` on the subject `s`. -/
 def semOK (nm : Nomm) (ord : NeedOrd) (less : Sock) (fol s : Noun) : Bool :=
@@ -118,7 +160,8 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
     nm.toNoun == NOM && ord.toNoun == ORD && nedF.toNoun == NEDF &&
     bakedNoun (bakeNeed nedF less) == BAK &&
     (bakeNeedOrd ord less).toNoun == BNO && (bakeNeedOrd ord less).toNoun == NTO &&
-    (if MP then (passN nm ord less BLOCKS.length).map (fun p => (p.1, p.2.1, p.2.2.head?)) == some (SNEED, NARGS, BLOCKS.head?)
+    (if MP then (passB nm ord less BLOCKS.length).map (fun p => (p.1, p.2.1, sameUpToRegs NARGS p.2.2 BLOCKS)) ==
+       some (SNEED, NARGS, true)
      else passN nm ord less BLOCKS.length == some (SNEED, NARGS, BLOCKS)) &&
     SUBS.all fun s => semOK nm ord less FOL s
   | _, _, _ => false
@@ -131,7 +174,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 5))) (C (C (A 4) (C (A 0) (A 1))) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 0) (A 1)) (A 5))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 5) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x636e69) (C (A 4) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 0) (A 1)) (A 5))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 5) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x636e69) (C (A 4) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 2)) (C (A 4) (C (A 0) (A 3))))
   [(C (C (A 0) (A 1)) (A 0)), (C (C (A 0) (A 1)) (C (A 11) (A 12))), (C (C (A 0) (A 1)) (A 13))]
 
@@ -143,7 +186,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (A 7)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 2)) (C (A 0) (A 3)))
   [(C (A 7) (A 0)), (C (A 7) (C (A 11) (A 12))), (C (A 7) (A 13))]
 
@@ -167,7 +210,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (C (A 1) (A 2))) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 2)) (C (A 0) (A 3)))
   [(C (C (A 1) (A 2)) (A 0)), (C (C (A 1) (A 2)) (C (A 11) (A 12))), (C (C (A 1) (A 2)) (A 13))]
 
@@ -179,7 +222,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (A 1)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 4)) (C (A 0) (A 3)))
   [(C (C (A 1) (A 2)) (A 0)), (C (C (A 1) (A 2)) (C (A 11) (A 12))), (C (C (A 1) (A 2)) (A 13))]
 
@@ -191,7 +234,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 6))) (C (A 0x73696874) (A 7))) (C (C (A 5) (C (A 1) (A 2))) (A 0)))
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0))) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0)))
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 7))) (C (C (A 0x766f6d) (C (A 1) (A 6))) (C (C (A 0x766f6d) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 7) (A 3))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 7))) (C (C (A 0x766f6d) (C (A 1) (A 6))) (C (C (A 0x766f6d) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 7) (A 3))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 4)) (C (C (A 0) (A 5)) (C (A 0) (A 3))))
   [(C (C (C (A 1) (A 2)) (A 0)) (A 0)), (C (C (C (A 1) (A 2)) (C (A 11) (A 12))) (C (A 11) (A 12))), (C (C (C (A 1) (A 2)) (A 13)) (A 13))]
 
@@ -203,7 +246,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 4)) (C (A 0x656e6f6e) (A 0))) (C (C (A 5) (A 5)) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x636e69) (C (A 4) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x636e69) (C (A 4) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 4) (C (A 0) (A 2))) (C (A 0) (A 3)))
   [(C (A 0) (A 5)), (C (C (A 11) (A 12)) (A 5)), (C (A 13) (A 5))]
 
@@ -215,7 +258,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 5)) (C (A 0x656e6f6e) (A 0))) (C (C (A 7) (A 6)) (C (C (A 6) (A 5)) (A 0))))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 6) (A 7))) (C (C (A 0x6d6d69) (C (A 5) (A 6))) (C (C (A 0x766f6d) (C (A 7) (A 5))) (C (C (A 0x766f6d) (C (A 6) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 4) (C (A 5) (A 3)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 6) (A 7))) (C (C (A 0x6d6d69) (C (A 5) (A 6))) (C (C (A 0x766f6d) (C (A 7) (A 5))) (C (C (A 0x766f6d) (C (A 6) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 4) (C (A 5) (A 3)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))
   [(C (A 0) (C (A 5) (A 6))), (C (C (A 11) (A 12)) (C (A 5) (A 6))), (C (A 13) (C (A 5) (A 6)))]
 
@@ -227,7 +270,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 5)) (C (C (A 0x73696874) (A 6)) (C (A 0x656e6f6e) (A 0)))) (C (C (A 7) (A 9)) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))) (C (C (A 0x73696874) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 9) (A 7))) (C (C (A 0x766f6d) (C (A 7) (A 6))) (C (C (A 0x766f6d) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 9) (A 7))) (C (C (A 0x766f6d) (C (A 7) (A 6))) (C (C (A 0x766f6d) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))
   [(C (A 0) (C (A 0) (A 9))), (C (C (A 11) (A 12)) (C (C (A 11) (A 12)) (A 9))), (C (A 13) (C (A 13) (A 9)))]
 
@@ -239,7 +282,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 5)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 7)))) (C (C (A 6) (A 7)) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))) (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))) 2 true
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 2))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 2) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 5))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 7))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 7)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 4) (C (A 3) (A 6)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 5))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 5) (A 2))) (C (C (A 0x766f6d) (C (A 0) (A 6))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 7))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 6) (C (A 4) (A 7)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))
   [(C (A 0) (C (A 7) (A 0))), (C (C (A 11) (A 12)) (C (A 7) (C (A 11) (A 12)))), (C (A 13) (C (A 7) (A 13)))]
 
@@ -251,7 +294,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (C (A 0x73696874) (A 5)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 7))) (C (C (A 6) (A 3)) (A 0)))
   (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0))) (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0)))
   (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0))) 2 true
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 3) (A 2))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 2) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 5))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 7))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 7)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 4) (C (A 3) (A 6)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 3) (A 5))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 5) (A 2))) (C (C (A 0x766f6d) (C (A 0) (A 6))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 7))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 6) (C (A 4) (A 7)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 4)) (C (C (A 0) (A 5)) (C (A 0) (A 3))))
   [(C (C (A 0) (A 3)) (A 0)), (C (C (C (A 11) (A 12)) (A 3)) (C (A 11) (A 12))), (C (C (A 13) (A 3)) (A 13))]
 
@@ -263,7 +306,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 7)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 10)))) (C (C (A 9) (A 2)) (C (C (A 8) (A 1)) (A 0))))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))) (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))))
   (C (C (A 0x73696874) (A 0)) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))) 2 true
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 2) (A 2))) (C (C (A 0x6d6d69) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 1) (A 4))) (C (C (A 0x766f6d) (C (A 2) (A 5))) (C (C (A 0x766f6d) (C (A 3) (A 6))) (C (C (A 0x766f6d) (C (A 0) (A 7))) (A 0))))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 9))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 7) (C (A 8) (A 9)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 6) (C (A 10) (A 8)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 4) (A 10)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 3)))))), (5, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 2) (A 7))) (C (C (A 0x6d6d69) (C (A 1) (A 8))) (C (C (A 0x766f6d) (C (A 1) (A 6))) (C (C (A 0x766f6d) (C (A 7) (A 5))) (C (C (A 0x766f6d) (C (A 8) (A 2))) (C (C (A 0x766f6d) (C (A 0) (A 9))) (A 0))))))) (C (A 0x706f68) (C (A 0) (A 8)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 10))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 9) (C (A 4) (A 10)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 3)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 6)))))), (9, none)]
   (C (C (A 0) (A 2)) (C (C (A 0) (A 12)) (C (C (A 0) (A 13)) (C (A 0) (A 7)))))
   [(C (A 0) (C (C (A 1) (A 2)) (A 0))), (C (C (A 11) (A 12)) (C (C (A 1) (A 2)) (C (A 11) (A 12)))), (C (A 13) (C (C (A 1) (A 2)) (A 13)))]
 
@@ -275,7 +318,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 4) (A 2)) (C (C (A 3) (A 1)) (A 0))))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 2) (A 4))) (C (C (A 0x6d6d69) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (C (C (A 0x766f6d) (C (A 3) (A 1))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 2) (A 4))) (C (C (A 0x6d6d69) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (C (C (A 0x766f6d) (C (A 3) (A 1))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 2)) (C (A 0) (A 3)))
   [(C (A 1) (A 2))]
 
@@ -287,7 +330,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 4) (A 3)) (C (C (A 3) (A 1)) (A 0))))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 3) (A 4))) (C (C (A 0x6d6d69) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (C (C (A 0x766f6d) (C (A 3) (A 1))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 3) (A 4))) (C (C (A 0x6d6d69) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (C (C (A 0x766f6d) (C (A 3) (A 1))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 4)) (C (A 0) (A 3)))
   [(C (C (A 1) (A 2)) (A 3))]
 
@@ -323,7 +366,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x73696874) (A 4)) (C (C (A 5) (C (A 1) (A 2))) (A 0)))
   (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0))
   (C (A 0x73696874) (A 0)) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 1) (A 2)) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 1)) (C (A 0) (A 2)))
   [(C (C (A 1) (A 2)) (A 0)), (C (C (A 1) (A 2)) (C (A 11) (A 12))), (C (C (A 1) (A 2)) (A 13))]
 
@@ -335,7 +378,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x73696874) (A 4)) (C (C (A 5) (A 1)) (A 0)))
   (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0))
   (C (A 0x73696874) (A 0)) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (C (C (A 0x766f6d) (C (A 0) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 1)) (C (A 0) (A 4)))
   [(C (C (A 1) (A 2)) (A 0)), (C (C (A 1) (A 2)) (C (A 11) (A 12))), (C (C (A 1) (A 2)) (A 13))]
 
@@ -347,7 +390,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x68746f62) (C (A 6) (C (C (A 0x73696874) (A 7)) (C (A 0x656e6f6e) (A 0))))) (C (C (A 8) (A 7)) (A 0)))
   (C (A 0x68746f62) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))) (C (A 0x68746f62) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))))
   (C (A 0x68746f62) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 8))) (C (C (A 0x766f6d) (C (A 8) (A 5))) (C (C (A 0x766f6d) (C (A 1) (A 6))) (C (C (A 0x766f6d) (C (A 0) (A 7))) (C (C (A 0x766f6d) (C (A 7) (A 3))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 8))) (C (C (A 0x766f6d) (C (A 8) (A 5))) (C (C (A 0x766f6d) (C (A 1) (A 6))) (C (C (A 0x766f6d) (C (A 0) (A 7))) (C (C (A 0x766f6d) (C (A 7) (A 3))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 5) (C (A 6) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 1)) (C (C (A 0) (A 3)) (C (A 0) (A 2))))
   [(C (A 0) (A 7)), (C (C (A 11) (A 12)) (A 7)), (C (A 13) (A 7))]
 
@@ -359,7 +402,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x68746f62) (C (A 6) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 8))) (C (A 0x656e6f6e) (A 0))))) (C (C (A 7) (A 1)) (A 0)))
   (C (A 0x68746f62) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x656e6f6e) (A 0)))) (C (A 0x68746f62) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x656e6f6e) (A 0))))
   (C (A 0x68746f62) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x656e6f6e) (A 0)))) 2 true
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 2))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 2) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 6))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 8))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 6) (C (A 7) (A 8)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 4) (C (A 3) (A 7)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 1) (A 3))) (C (C (A 0x766f6d) (C (A 5) (A 2))) (C (C (A 0x766f6d) (C (A 0) (A 6))) (C (C (A 0x766f6d) (C (A 6) (A 7))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 8))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 7) (C (A 4) (A 8)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 4)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none)]
   (C (C (A 0) (A 1)) (C (C (A 0) (A 4)) (C (A 0) (A 5))))
   [(C (C (A 1) (A 0)) (A 3)), (C (C (A 1) (C (A 11) (A 12))) (A 3)), (C (C (A 1) (A 13)) (A 3))]
 
@@ -371,7 +414,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (C (A 0x73696874) (A 3)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 4))) (A 0))
   (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0))) (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0)))
   (C (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (A 0x73696874) (A 0))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 3) (C (A 4) (A 2)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 4)) (C (A 0) (A 3)))
   [(C (A 5) (A 0)), (C (A 5) (C (A 11) (A 12))), (C (A 5) (A 13))]
 
@@ -383,7 +426,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (A 5)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (C (A 0) (A 2)) (C (A 0) (A 3)))
   [(C (A 5) (A 0)), (C (A 5) (C (A 11) (A 12))), (C (A 5) (A 13))]
 
@@ -395,7 +438,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 4)) (C (A 0x73696874) (A 5)))) (C (C (A 3) (A 0)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0)))) (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0))))
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0)))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 5)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (5, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 3)) (C (A 0) (A 4)))))))), (6, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 10)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 6)) (C (A 0) (A 8)))))))), (11, none)]
   (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7)))))
   [(C (A 0) (A 0)), (C (A 0) (C (A 11) (A 12))), (C (A 0) (A 13))]
 
@@ -407,7 +450,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 4)) (C (A 0x73696874) (A 5)))) (C (C (A 3) (A 1)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0)))) (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0))))
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 0x73696874) (A 0)) (C (A 0x73696874) (A 0)))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 5)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (5, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 3)) (C (A 0) (A 4)))))))), (6, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 10)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 6)) (C (A 0) (A 8)))))))), (11, none)]
   (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7)))))
   [(C (A 1) (A 0)), (C (A 1) (C (A 11) (A 12))), (C (A 1) (A 13))]
 
@@ -419,7 +462,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 5))) (C (C (A 4) (A 0)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, none), (5, some (C (A 0) (C (A 0) (C (A 0x717165) (C (A 3) (C (A 4) (C (C (A 0) (A 3)) (C (A 0) (A 1))))))))), (6, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 4))) (A 0)) (C (A 0x706f68) (C (A 0) (A 5)))))), (7, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 12)))))), (1, none), (2, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, none), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x717165) (C (A 3) (C (A 4) (C (C (A 0) (A 6)) (C (A 0) (A 2))))))))), (11, none), (12, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 4))) (A 0)) (C (A 0x706f68) (C (A 0) (A 10)))))), (13, none)]
   (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 1) (A 0)))) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))
   [(C (A 0) (A 0)), (C (A 0) (C (A 11) (A 12))), (C (A 0) (A 13))]
 
@@ -431,7 +474,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x73696874) (A 4)) (C (A 0x656e6f6e) (A 0))) (C (C (A 5) (A 0)) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0)))
   (C (C (A 0x73696874) (A 0)) (C (A 0x656e6f6e) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 5)))))), (1, some (C (A 0) (C (C (C (A 0x636e69) (C (A 2) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (5, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 3)) (C (A 0) (A 4)))))))), (6, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 10)))))), (1, none), (2, some (C (A 0) (C (C (C (A 0x636e69) (C (A 2) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 6)) (C (A 0) (A 8)))))))), (11, none)]
   (C (A 6) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (A 4) (C (A 0) (A 2))))))
   [(C (A 0) (A 0)), (C (C (A 11) (A 12)) (A 0)), (C (A 13) (A 0))]
 
@@ -443,7 +486,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (A 0x73696874) (A 5))) (C (C (A 3) (A 0)) (A 0)))
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0))) (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0)))
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (A 0x73696874) (A 0))) 2 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 5)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (5, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 3)) (C (A 0) (A 4)))))))), (6, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 5))) (C (C (A 0x766f6d) (C (A 5) (A 4))) (A 0))) (C (A 0x706f68) (C (A 0) (A 10)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 3))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 1) (A 2))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x6e7262) (C (A 4) (C (C (A 0) (A 6)) (C (A 0) (A 8)))))))), (11, none)]
   (C (A 6) (C (C (A 0) (A 4)) (C (C (A 0) (A 5)) (C (A 0) (A 3)))))
   [(C (C (A 0) (A 0)) (A 0)), (C (C (A 0) (C (A 11) (A 12))) (C (A 11) (A 12))), (C (C (A 0) (A 13)) (A 13))]
 
@@ -455,7 +498,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (C (A 0) (A 9))) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 0) (A 9)) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 5)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (3, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 4) (A 5))) (C (C (A 0x6c6563) (A 5)) (C (C (A 0x6c6174) (C (A 5) (A 6))) (C (C (A 0x766f6d) (C (A 6) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 1))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (5, some (C (A 0) (C (A 0) (C (A 0x716c63) (C (A 3) (C (C (A 0) (A 3)) (C (A 0) (A 4)))))))), (6, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 0) (A 9)) (A 4))) (C (C (A 0x766f6d) (C (A 4) (A 3))) (A 0))) (C (A 0x706f68) (C (A 0) (A 10)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 2))))), (5, none), (6, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 4) (A 5))) (C (C (A 0x6c6563) (A 5)) (C (C (A 0x6c6174) (C (A 5) (A 6))) (C (C (A 0x766f6d) (C (A 6) (A 2))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x766f6d) (C (A 0) (A 1))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (9, none), (10, some (C (A 0) (C (A 0) (C (A 0x716c63) (C (A 3) (C (C (A 0) (A 6)) (C (A 0) (A 8)))))))), (11, none)]
   (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 0) (A 5)) (C (A 0) (A 3)))))
   [(C (C (A 0) (A 9)) (A 0)), (C (C (A 0) (A 9)) (C (A 11) (A 12))), (C (C (A 0) (A 9)) (A 13))]
 
@@ -479,7 +522,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 4))) (C (C (A 3) (A 7)) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0)))
   (C (C (A 0x656e6f6e) (A 0)) (C (A 0x73696874) (A 0))) 1 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 7) (A 4))) (C (C (A 0x766f6d) (C (A 0) (A 3))) (C (C (A 0x766f6d) (C (A 4) (A 2))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 1))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 2) (C (A 3) (A 1)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (A 8) (C (C (A 0) (A 2)) (C (C (A 0) (A 2)) (C (A 0) (A 7)))))
   [(C (A 7) (A 0)), (C (A 7) (C (A 11) (A 12))), (C (A 7) (A 13))]
 
@@ -491,7 +534,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 3) (A 8)) (A 0)))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 8) (A 3))) (C (C (A 0x766f6d) (C (A 3) (A 2))) (C (C (A 0x766f6d) (C (A 2) (A 1))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 2)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 8) (A 3))) (C (C (A 0x766f6d) (C (A 3) (A 2))) (C (C (A 0x766f6d) (C (A 2) (A 1))) (A 0)))) (C (A 0x706f68) (C (A 0) (A 4)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none)]
   (C (A 10) (C (C (A 2) (C (A 0) (A 3))) (C (A 0) (A 1))))
   [(C (A 0) (A 8)), (C (C (A 11) (A 12)) (A 8)), (C (A 13) (A 8))]
 
@@ -503,7 +546,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 3) (C (A 5) (A 6))) (A 0)))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 5) (A 6)) (A 3))) (C (C (A 0x766f6d) (C (A 3) (A 2))) (A 0))) (C (A 0x716c63) (C (A 2) (C (C (A 0) (A 1)) (C (A 0) (A 2)))))))), (1, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 0))) (A 0)) (C (A 0x6e6f64) (A 0))))), (2, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (3, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (C (A 5) (A 6)) (A 3))) (C (C (A 0x766f6d) (C (A 3) (A 2))) (A 0))) (C (A 0x716c63) (C (A 2) (C (C (A 0) (A 2)) (C (A 0) (A 4)))))))), (1, none), (2, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 0))) (A 0)) (C (A 0x6e6f64) (A 0))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 1))) (A 0)) (C (A 0x6e6f64) (A 1))))), (5, none)]
   (C (A 3) (C (A 0) (A 2)))
   [(C (C (A 5) (A 6)) (A 0)), (C (C (A 5) (A 6)) (C (A 11) (A 12))), (C (C (A 5) (A 6)) (A 13))]
 
@@ -515,7 +558,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 8) (A 6)) (C (C (A 7) (C (A 5) (A 6))) (A 0))))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 6) (A 8))) (C (C (A 0x6d6d69) (C (C (A 5) (A 6)) (A 7))) (C (C (A 0x766f6d) (C (A 8) (A 2))) (C (C (A 0x766f6d) (C (A 7) (A 6))) (C (C (A 0x766f6d) (C (A 6) (A 5))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (2, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 1)))))), (3, some (C (C (A 1) (A 0)) (C (A 0) (C (A 0x706f68) (C (A 0) (A 2)))))), (4, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (C (C (A 0) (A 3)) (A 0)) (A 3)))))), (5, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 4))) (A 0)) (C (A 0x706f68) (C (C (C (A 0) (A 4)) (A 0)) (A 3)))))), (6, some (C (A 0) (C (A 0) (C (A 0x716c63) (C (A 5) (C (C (A 0) (A 4)) (C (A 0) (A 5)))))))), (7, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 6) (A 8))) (C (C (A 0x6d6d69) (C (C (A 5) (A 6)) (A 7))) (C (C (A 0x766f6d) (C (A 8) (A 2))) (C (C (A 0x766f6d) (C (A 7) (A 6))) (C (C (A 0x766f6d) (C (A 6) (A 5))) (A 0)))))) (C (A 0x706f68) (C (A 0) (A 12)))))), (1, none), (2, some (C (A 0) (C (A 0) (C (A 0x6e6f64) (A 0))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6e6f63) (C (A 1) (C (A 2) (A 0)))) (A 0)) (C (A 0x706f68) (C (A 0) (A 2)))))), (5, none), (6, some (C (C (A 1) (A 0)) (C (A 0) (C (A 0x706f68) (C (A 0) (A 4)))))), (7, none), (8, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 3))) (A 0)) (C (A 0x706f68) (C (C (C (A 0) (A 3)) (A 0)) (A 6)))))), (9, none), (10, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 4))) (A 0)) (C (A 0x706f68) (C (C (C (A 0) (A 4)) (A 0)) (A 6)))))), (11, none), (12, some (C (A 0) (C (A 0) (C (A 0x716c63) (C (A 5) (C (C (A 0) (A 8)) (C (A 0) (A 10)))))))), (13, none)]
   (C (C (A 3) (C (A 0) (A 2))) (C (A 0) (A 5)))
   [(C (C (A 5) (A 6)) (A 0)), (C (C (A 5) (A 6)) (C (A 11) (A 12))), (C (C (A 5) (A 6)) (A 13))]
 
@@ -527,7 +570,7 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
   (C (C (A 0x656e6f6e) (A 0)) (C (C (A 5) (A 5)) (C (C (A 4) (A 4)) (A 0))))
   (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0))
   (C (A 0x656e6f6e) (A 0)) 0 false
-  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 5))) (C (C (A 0x6d6d69) (C (A 4) (A 4))) (C (C (A 0x766f6d) (C (A 5) (A 1))) (C (C (A 0x766f6d) (C (A 4) (A 0))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 3)))))), (1, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 2))) (A 0)) (C (A 0x6e6f64) (A 2))))), (2, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 3))) (A 0)) (C (A 0x6e6f64) (A 3))))), (3, some (C (A 0) (C (A 0) (C (A 0x717165) (C (A 0) (C (A 1) (C (C (A 0) (A 1)) (C (A 0) (A 2))))))))), (4, none)]
+  [(0, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 5) (A 5))) (C (C (A 0x6d6d69) (C (A 4) (A 4))) (C (C (A 0x766f6d) (C (A 5) (A 1))) (C (C (A 0x766f6d) (C (A 4) (A 0))) (A 0))))) (C (A 0x706f68) (C (A 0) (A 6)))))), (1, none), (2, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 0) (A 2))) (A 0)) (C (A 0x6e6f64) (A 2))))), (3, none), (4, some (C (A 0) (C (C (C (A 0x6d6d69) (C (A 1) (A 3))) (A 0)) (C (A 0x6e6f64) (A 3))))), (5, none), (6, some (C (A 0) (C (A 0) (C (A 0x717165) (C (A 0) (C (A 1) (C (C (A 0) (A 2)) (C (A 0) (A 4))))))))), (7, none)]
   (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 3))))
   [(C (A 4) (A 5))]
 

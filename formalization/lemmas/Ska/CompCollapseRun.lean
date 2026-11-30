@@ -255,7 +255,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
       rw [hcnE]
       cases e' : HoonMap.get g2.cond g2.re with
       | none => rfl
-      | some _ => have := cb2 g2.re (by simp [e']); omega) hcount
+      | some _ => have := cb2 g2.re (by simp [e']); omega) hcount (hcl0.growU GU)
   obtain ⟨Rre, Rbo, Rdr, Rold⟩ := Rp.ext
   have hcn1 : g1.cond = g2.cond := Rp.cnd.trans hcnE
   -- the final `cond` has no key from the end of the collapse on
@@ -270,7 +270,8 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
   have hg1o : HoonMap.get g1.blocks g2.bo = some blk := (Rold _ (by omega)).trans hbE
   have keep1 : ∀ o, o < g0.bo → HoonMap.get g1.blocks o = HoonMap.get g2.blocks o := fun o ho =>
     (Rold o (by omega)).trans (oE o (by omega))
-  have bel1 : BelowIn gE.bo g1 := Kp.keeps.bel gE.bo (fun o _ l u _ => absurd u (by omega))
+  have bel1 : BelowIn gE.bo g1 := Kp.keeps.bel gE.bo (fun o _ l hb => by
+    rw [hg3, (hcl0.grow P.grow) o (by omega)] at hb; cases hb)
   have semAll : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun),
       AgreeU lib O c gul st t cf ned g0 g1 nex.laz s0 s →
@@ -285,7 +286,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     have hu2 : ∀ x, g2.re ≤ x → unproxy g1.cond x = id x := fun x hx => unproxy_none (nk1 x hx)
     have pb : ∀ o b, gE.bo ≤ o → o < g1.bo → HoonMap.get g1.blocks o = some b → unproxyBlob cf b = b :=
       fun o b l u hb => by
-        rw [unproxyBlob, renBlob_congr hu1 (bel1 o b l u hb), renBlob_congr hu2 (Ap o b l u hb), renBlob_id]
+        rw [unproxyBlob, renBlob_congr hu1 (bel1 o b l hb), renBlob_congr hu2 (Ap o b l u hb), renBlob_id]
     have agP : AgreeP lib O c gul st t ned gE g1 nex.laz s0 s := by
       refine ⟨fun o l u hnl => ?_, fun e he => ?_⟩
       · rw [ag.1 o (by omega) u hnl]
@@ -294,7 +295,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
         | some b => simp only [Option.map_some, pb o b l u hg]
       · obtain ⟨A, th'', hb1, hc1, hfs⟩ := ag.2 e he
         obtain ⟨l, lt, -⟩ := Rp.labs e he
-        have hb := bel1 e.1 _ l (by have := Rp.hi; omega) hb1
+        have hb := bel1 e.1 _ l hb1
         have ha := Ap e.1 _ l (by have := Rp.hi; omega) hb1
         refine ⟨A, th'', hb1, ?_, hfs⟩
         rw [hc1, renJmp_congr hu1 hb.2.2, renJmp_congr hu2 ha.2.2, renJmp_id]
@@ -420,7 +421,7 @@ theorem collRun_n4 (lib : Lib) {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib
     exact nk1 r (by have := (Rp.eregs e he).2 r hr; omega)
   case below =>
     have K3 : Keeps g0 g3 := by rw [hg3]; exact P.keeps.trans (keeps_reg g2 _ (Nat.le_succ _))
-    exact Kp.keeps.bel g0.bo (K3.bel g0.bo (fun o _ l u _ => absurd u (by omega)))
+    exact Kp.keeps.bel g0.bo (K3.bel g0.bo (belowIn_start hcl0))
   case nec =>
     intro s hs'
     rw [pureEval_n4]
@@ -458,7 +459,7 @@ theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
   have Rq := (runX_ok (Map := Map) lib hq).1 trivial trivial hc.2 (by simp [gen0]) rfl upBelow_gen0 h1
   have Sq := SemPR.toG ((runX_semR (Map := Map) lib hq).1 trivial trivial trivial hc.2 (by simp [gen0]) rfl
     upBelow_gen0 clear_gen0 h1)
-  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl (fun k _ => by simp [gen0, HoonMap.get_empty]) trivial hc.2 h1
+  have Bq : BelowIn (gen0 : Gen Map).bo g1 := runX_below (goal := CGoal.done) hq rfl clear_gen0 trivial hc.2 h1
   have cq : ∀ k, HoonMap.get g1.cond k = Option.none := fun k => by rw [Rq.cnd]; exact gen0_cond_none k
   obtain ⟨q1, q2, q3, q4⟩ := Rq.ext
   have qlo := Rq.lo
@@ -522,7 +523,7 @@ theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
           rw [ag.1 o l (by omega) hn2, CR.keep o u hnl]
           cases hg : HoonMap.get g1.blocks o with
           | none => rfl
-          | some b => simp only [Option.map_some, unproxyBlob, renBlob_congr u1 (Bq o b l u hg), renBlob_id]
+          | some b => simp only [Option.map_some, unproxyBlob, renBlob_congr u1 (Bq o b l hg), renBlob_id]
         · obtain ⟨l, lt, th, hb⟩ := Rq.labs e he
           obtain ⟨F, hF, hP⟩ := CR.front e he
           have hb2 := hF [] (Termin.hop th) hb
@@ -531,7 +532,7 @@ theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
             obtain ⟨e', he', e1⟩ := List.mem_map.mp hm; have := (CR.labs e' he').1; omega
           refine ⟨F.map (renPole (unproxy g2.cond)), th, hb, ?_, ?_⟩
           · rw [ag.1 e.1 l (by omega) hn2, hb2]
-            have hj := (Bq e.1 _ l (by omega) hb).2.2
+            have hj := (Bq e.1 _ l hb).2.2
             simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_congr u1 hj, renJmp_id]
           · exact collP_fillSem hP CR.dkey
               (fun x hx => by rw [ProxyFor.get_lt CR.pfor ((Rq.eregs e he).2 x hx).2]; exact cq x)
@@ -556,7 +557,7 @@ theorem runOKU_seven4 (lib : Lib) {p q : Nomm} (hp : NextOK (S := S) (Map := Map
 /-- **`[0 axe]` meets `AboveX`** for `axe` at least `2`: for a goal `%next`
 it emits no block. -/
 theorem aboveX_n0 {axe : Nat} (ha : 2 ≤ axe) : AboveX S Map (Nomm.n0 axe) := by
-  intro a th region g g' nex h _ _ _ _ _ _ _ _ _ o b l u hb
+  intro a th region g g' nex h _ _ _ _ _ _ _ _ _ _ o b l u hb
   rw [runL_n0_next ha] at h
   obtain ⟨_, _, e⟩ := Option.map_eq_some_iff.mp h
   simp only [Prod.mk.injEq] at e
@@ -566,7 +567,7 @@ theorem aboveX_n0 {axe : Nat} (ha : 2 ≤ axe) : AboveX S Map (Nomm.n0 axe) := b
 /-- **`[1 k]` meets `AboveX`**: `+mede` emits one block, `[imm k a]` with a
 hop to the goal's jump, which has no arguments. -/
 theorem aboveX_n1 {k : Noun} : AboveX S Map (Nomm.n1 k) := by
-  intro a th region g g' nex h _ ea _ _ d0 _ _ _ _ o b l u hb
+  intro a th region g g' nex h _ ea _ _ d0 _ _ _ _ hcl o b l u hb
   have e1 : (runL (Nomm.n1 k) (CGoalL.next (ofSure (lazyReg a : Sure S)) th) region : CM Map (NextL S)) = (do
       let o ← medeL th k (ofSure (lazyReg a : Sure S))
       pure ⟨ofSure Sure.bunt, jmp0 o⟩) := by
@@ -605,9 +606,13 @@ theorem aboveX_n1 {k : Noun} : AboveX S Map (Nomm.n1 k) := by
     exact (Option.some.inj hb0).symm
   subst hb0'
   have hbo : gB.bo = g.bo + 2 := by rw [hkk]; rfl
-  have eo : o = g.bo := by
-    have u' : o < gB.bo := u
-    omega
+  by_cases eo : o ≠ g.bo
+  · simp only [HoonMap.get_put, if_neg eo] at hb
+    rw [hkk] at hb
+    simp only at hb
+    rw [emitted_get_ne _ _ eo, hcl o l] at hb
+    cases hb
+  have eo := Classical.not_not.mp eo
   subst eo
   simp only [HoonMap.get_put, if_true, Option.some.injEq] at hb
   subst hb
@@ -628,7 +633,7 @@ allocated in the run) and a fresh register, and the blocks of `p` lie above
 that fresh register. -/
 theorem aboveX_n4 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib p) (ap : AboveX S Map p) :
     AboveX S Map (Nomm.n4 p) := by
-  intro a th region g g' nex h ha ea h1 h2 d0 hu hcb hka hcount o b l u hb
+  intro a th region g g' nex h ha ea h1 h2 d0 hu hcb hka hcount hcl o b l u hb
   have e4 : (runL (Nomm.n4 p) (CGoalL.next (ofSure (lazyReg a)) th) region : CM Map (NextL S)) = (do
       let x ← collapseLazyAtomL ⟨ofSure (lazyReg a : Sure S), th⟩
       let (pro, th') ← collPick th x
@@ -686,9 +691,13 @@ theorem aboveX_n4 {lib : Lib} {p : Nomm} (hp : NextOK (S := S) (Map := Map) lib 
       cases e' : HoonMap.get g2.cond g2.re with
       | none => rfl
       | some _ => have := cb2 g2.re (by simp [e']); omega) (by simpa only [sixCount] using hcount)
+    (hcl.growU GU)
   by_cases hlo : o < gE.bo
-  · have eo : o = g2.bo := by omega
-    rw [eo, Rold _ (by omega), hbE] at hb
+  · by_cases eo : o ≠ g2.bo
+    · rw [Rold _ (by omega), hgE, emitted_get_ne _ _ (by rw [hbo3]; exact eo), hg3,
+        (hcl.grow P.grow) o (by omega)] at hb
+      cases hb
+    rw [Classical.not_not.mp eo, Rold _ (by omega), hbE] at hb
     cases hb
     rw [hblk, eth]
     refine blobIn_one (p := Pole.inc g2.re d) (f := Termin.hop (jmp0 th.there)) ?_ ?_

@@ -127,10 +127,10 @@ def exCons : Nomm := Nomm.cons (Nomm.n0 2) (Nomm.n0 3)
 #guard okOut (mono exForl) && okOut (nary exForl NeedOrd.this) && (mono exForl).isSome
 #guard okOut (mono exCons) && (mono exCons).isSome
 
-/- The raw run of `[4 [3 [0 1]]]`: the join `0w2` has the parameter `v1`,
-the branches `0w3`, `0w4` pass `v2`, `v3`. -/
-#guard ((run exForl (CGoal.done : CGoal LS) (gen0 : Comp.Gen FM)).map fun (_, g) => g.blocks.f 2) ==
-  some (some ⟨[1], [], Termin.hop (jmp0 1)⟩)
+/- The raw run of `[4 [3 [0 1]]]`: the join `0w4` has the parameter `v1`,
+the branches `0w6`, `0w8` pass `v2`, `v3`. -/
+#guard ((run exForl (CGoal.done : CGoal LS) (gen0 : Comp.Gen FM)).map fun (_, g) => g.blocks.f 4) ==
+  some (some ⟨[1], [], Termin.hop (jmp0 2)⟩)
 
 /-! ## Enumerated nomms -/
 

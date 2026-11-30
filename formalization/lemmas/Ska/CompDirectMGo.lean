@@ -29,11 +29,7 @@ open Nock Lazy
 
 variable {Map : Type → Type} [HoonMap Map]
 
-
-theorem emitted_get_ne (g : Gen Map) (b : Blob) {k : Nat} (hk : k ≠ g.bo) :
-    HoonMap.get (g.emitted b).blocks k = HoonMap.get g.blocks k := by
-  unfold Gen.emitted
-  cases g.drop <;> simp [HoonMap.get_put, hk]
+-- `emitted_get_ne` is in `Ska/CompRun.lean`.
 
 theorem emitted_get_self (g : Gen Map) (b : Blob) (hd : g.drop = false) :
     HoonMap.get (g.emitted b).blocks g.bo = some b := by

@@ -52,6 +52,7 @@ for m in re.finditer(r'^\s*(?::~\s+)?\[%([a-z0-9]+) (.*)\]$', drv, re.M):
     n, _ = parse(ct, 0)
     cases.append((m.group(1), n))
 print('''import lemmas.Ska.BakeNeed
+import lemmas.Ska.Opt
 
 /-!
 # `+bake-need` and the n-ary final pass with a bake against the real compiler
@@ -68,11 +69,12 @@ Per case:
 * the model's whole final pass `finishLF` with `bakeNeed` gives the dumped
   straight (its need, argument count and every block, as nouns); where the
   residual registers are not a run (`MP`, the map path of `+to-straight`,
-  case `%m03`), the need, the argument count and block `0` (the prologue
-  with the immediates): there `+to-straight` numbers the registers that are
-  not arguments in the order of its `~(rep by blocks)`, which the model
-  takes from `HoonMapKeys` (the order of `FM` here, not the treap's), and
-  the other blocks agree up to that numbering;
+  cases `%m01`, `%m02`, `%m03`, `%b05`), the need, the argument count and
+  every block up to one renaming of the registers, one to one and fixing
+  the arguments (`sameUpToRegs`): there `+to-straight` numbers the
+  registers that are not arguments in the order of its `~(rep by blocks)`,
+  which the model takes from `HoonMapKeys` (the order of `FM` here, not
+  the treap's, whose order moved with the labels counting by two);
 * a subject that does not have the cells of the residual need gives a
   crash (the caller's fetch crashes);
 * the model's code run by the model's interpreter (`execEntry`, the
@@ -146,10 +148,50 @@ def product : Option Tone → Option Noun
   | some (Tone.zero v) => some v
   | _ => none
 
-/-- The final pass of the model with the bake, as nouns. -/
-def passN (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Noun)) :=
+/-- The final pass of the model with the bake: the need as a noun, the argument count, the
+blocks at the labels below `n`. -/
+def passB (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Blob)) :=
   (finishLF (S := LS) (Map := FM) nm ord (sockCape less) (fun x => bakeNeed x less)).map fun c =>
-    (c.need.toNoun, c.nargs, (List.range n).map fun k => (k, (c.blocks.f k).map Blob.toNoun))
+    (c.need.toNoun, c.nargs, (List.range n).map fun k => (k, c.blocks.f k))
+
+/-- The same, the blocks as nouns. -/
+def passN (nm : Nomm) (ord : NeedOrd) (less : Sock) (n : Nat) : Option (Noun × Nat × List (Nat × Option Noun)) :=
+  (passB nm ord less n).map fun (ned, k, bs) => (ned, k, bs.map fun (o, b) => (o, b.map Blob.toNoun))
+
+/-- The pairs of atoms at the same place where two nouns differ, `none` where their shapes
+differ. -/
+def atomDiff : Noun → Noun → Option (List (Nat × Nat))
+  | Noun.atom a, Noun.atom b => some (if a = b then [] else [(a, b)])
+  | Noun.cell a b, Noun.cell c d => (atomDiff a c).bind fun x => (atomDiff b d).map (x ++ ·)
+  | _, _ => none
+
+/-- `atomDiff` of the blocks of the model and the dumped ones, label by label. -/
+def blocksDiff : List (Nat × Option Blob) → List (Nat × Option Noun) → Option (List (Nat × Nat))
+  | [], [] => some []
+  | (k, b) :: bs, (k', B) :: BS =>
+    if k ≠ k' then none else
+    let d : Option (List (Nat × Nat)) := match b, B with
+      | some b, some B => atomDiff b.toNoun B
+      | none, none => some []
+      | _, _ => none
+    d.bind fun x => (blocksDiff bs BS).map (x ++ ·)
+  | _, _ => none
+
+/-- The registers a block mentions. -/
+def blobRegsAll (b : Blob) : List Nat := b.par ++ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+
+/-- **The dumped blocks are the model's with the registers renamed** by one map, one to
+one on the registers of the model's blocks and fixing the `nargs` arguments.  The map is
+read off the places where the nouns differ; `renBlob` renames registers only, so a
+difference anywhere else fails. -/
+def sameUpToRegs (nargs : Nat) (bs : List (Nat × Option Blob)) (BS : List (Nat × Option Noun)) : Bool :=
+  match blocksDiff bs BS with
+  | none => false
+  | some l =>
+    let u := fun x => ((l.find? (·.1 == x)).map Prod.snd).getD x
+    let rs := (bs.flatMap fun (_, b) => (b.map blobRegsAll).getD []).eraseDups
+    bs.map (fun (k, b) => (k, b.map fun b => (renBlob u b).toNoun)) == BS &&
+      (rs.map u).eraseDups.length == rs.length && rs.all fun r => nargs ≤ r || u r == r
 
 /-- The model's code against `+mink` on the subject `s`. -/
 def semOK (nm : Nomm) (ord : NeedOrd) (less : Sock) (fol s : Noun) : Bool :=
@@ -171,7 +213,8 @@ def check (LESS NOM ORD NEDF BAK BNO NTO SNEED : Noun) (NARGS : Nat) (MP : Bool)
     nm.toNoun == NOM && ord.toNoun == ORD && nedF.toNoun == NEDF &&
     bakedNoun (bakeNeed nedF less) == BAK &&
     (bakeNeedOrd ord less).toNoun == BNO && (bakeNeedOrd ord less).toNoun == NTO &&
-    (if MP then (passN nm ord less BLOCKS.length).map (fun p => (p.1, p.2.1, p.2.2.head?)) == some (SNEED, NARGS, BLOCKS.head?)
+    (if MP then (passB nm ord less BLOCKS.length).map (fun p => (p.1, p.2.1, sameUpToRegs NARGS p.2.2 BLOCKS)) ==
+       some (SNEED, NARGS, true)
      else passN nm ord less BLOCKS.length == some (SNEED, NARGS, BLOCKS)) &&
     SUBS.all fun s => semOK nm ord less FOL s
   | _, _, _ => false

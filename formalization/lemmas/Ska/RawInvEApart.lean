@@ -504,21 +504,7 @@ theorem eapX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : EApX S Map c) (iha
   obtain ⟨s0, s1, x1, x0, xc, lz, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hC, hrest⟩ :=
     sixNextSimple_apart hcp h
   obtain ⟨_, _, _, _, d0, d1, j01, hreg, hle, hbo, hdrop, hcond, _, hb0, hb1, hb2, hold⟩ := forkSure_spec hF hd
-  have kF : Keeps g0 gF := by
-    refine ⟨fun lo hl o b' l u hb' => ?_, hle, hdrop, by omega⟩
-    by_cases h0 : o < g0.bo
-    · rw [hold o h0] at hb'
-      exact (hl o b' l h0 hb').mono fun _ e => Nat.lt_of_lt_of_le e hle
-    by_cases e0 : o = g0.bo
-    · rw [e0, hb0] at hb'; cases hb'
-      exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 2
-    · rw [e1, hb1] at hb'; cases hb'
-      exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 4
-    · rw [e2, hb2] at hb'; cases hb'
-      exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
-    · omega
+  have kF : Keeps g0 gF := keeps_forkSure hF hd hg.1
   have dF := kF.dropF hd
   have gb : GoalIn ({ gF with id := gF.id + 1 } : Comp.Gen Map).re (CGoal.next s1 (jmp0 (g0.bo + 2))) :=
     ⟨fun x hx => (hreg x (Or.inr hx)).2, jmpIn_jmp0 _ _⟩

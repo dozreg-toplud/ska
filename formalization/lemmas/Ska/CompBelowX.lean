@@ -520,6 +520,25 @@ theorem jmpIn_flatten {P : Nat → Prop} {ned : Need} {o : Nat} (h : ∀ x, NMem
   rw [← e']
   exact h y ((mem_flatten ned y).mp hy)
 
+/-- **`+fork-sure` keeps (i5)**: its three new blocks mention registers below the new `re`
+(the copies, and the sure need below the old `re`), every other block is unchanged. -/
+theorem keeps_forkSure {sur : Sure S} {o : Nat} {g gF : Gen Map} {s0 s1 : Sure S}
+    (hF : forkSure sur o g.bo (g.bo + 2) { g with bo := g.bo + 4 } = some ((s0, s1), gF)) (hd : g.drop = false)
+    (hs : NB g.re sur.ned) : Keeps g gF := by
+  obtain ⟨_, _, _, _, _, _, _, hreg, hle, hbo, hdrop, _, _, hb0, hb1, hb2, _⟩ := forkSure_spec hF hd
+  refine ⟨fun lo hl o b' l hb' => ?_, hle, hdrop, by omega⟩
+  by_cases e0 : o = g.bo
+  · rw [e0, hb0] at hb'; cases hb'
+    exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
+  by_cases e1 : o = g.bo + 2
+  · rw [e1, hb1] at hb'; cases hb'
+    exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
+  by_cases e2 : o = g.bo + 4
+  · rw [e2, hb2] at hb'; cases hb'
+    exact ⟨fun x hx => Nat.lt_of_lt_of_le (hs x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
+  · rw [forkSure_other hF hd o e0 e1 e2] at hb'
+    exact (hl o b' l hb').mono fun _ e => Nat.lt_of_lt_of_le e hle
+
 /-- **`%6` for `%done` or `%pick`.** -/
 theorem keepX_sixP {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepX S Map c) (iha : KeepX S Map a)
     (ihb : KeepX S Map b) {goal : CGoal S} (hg' : NotNext goal) {region : List Nat} {g0 g4 : Gen Map}
@@ -557,21 +576,7 @@ theorem keepX_sixN {c a b : Nomm} (hcp : c.pure = true) (ihc : KeepX S Map c) (i
   obtain ⟨s0, s1, x1, x0, xc, lz, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hC, hrest⟩ :=
     sixNextSimple_apart hcp h
   obtain ⟨_, _, _, _, _, _, _, hreg, hle, hbo, hdrop, hcond, _, hb0, hb1, hb2, hold⟩ := forkSure_spec hF hd
-  have kF : Keeps g0 gF := by
-    refine ⟨fun lo hl o b' l u hb' => ?_, hle, hdrop, by omega⟩
-    by_cases h0 : o < g0.bo
-    · rw [hold o h0] at hb'
-      exact (hl o b' l h0 hb').mono fun _ e => Nat.lt_of_lt_of_le e hle
-    by_cases e0 : o = g0.bo
-    · rw [e0, hb0] at hb'; cases hb'
-      exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inl hx)).2)
-    by_cases e1 : o = g0.bo + 2
-    · rw [e1, hb1] at hb'; cases hb'
-      exact blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => (hreg x (Or.inr hx)).2)
-    by_cases e2 : o = g0.bo + 4
-    · rw [e2, hb2] at hb'; cases hb'
-      exact ⟨fun x hx => Nat.lt_of_lt_of_le (hg.1 x ((mem_flatten _ x).mp hx)) hle, RegsIn.nil _, jmpIn_jmp0 _ _⟩
-    · omega
+  have kF : Keeps g0 gF := keeps_forkSure hF hd hg.1
   have kI : Keeps gF { gF with id := gF.id + 1 } := ⟨fun _ hl => hl, Nat.le_refl _, rfl, Nat.le_refl _⟩
   have dF := kF.dropF hd
   have Rb0 := ihb (goal := CGoal.next s1 (jmp0 (g0.bo + 2))) (g0 := { gF with id := gF.id + 1 }) dF

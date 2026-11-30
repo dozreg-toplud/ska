@@ -172,8 +172,8 @@ compiler before af5cc39 also wrote `imm 0 v9`). -/
       Pole.cel 15, Pole.hed 15 17, Pole.mov 17 6] (hp 18)),
     (2, bk [] (Termin.don 1)), (4, bk [Pole.con 4 5 3, Pole.con 2 3 1] (hp 2)),
     (6, bk [Pole.cel 9, Pole.imm (A 0) 10] (Termin.bom Option.none)), (8, some ⟨[9], [], hp 6⟩),
-    (10, bk [Pole.imm (A 0) 11] (Termin.hop ⟨[some 11], 4⟩)),
-    (12, bk [Pole.imm (A 1) 12] (Termin.hop ⟨[some 12], 4⟩)),
+    (10, bk [Pole.imm (A 0) 11] (Termin.hop ⟨[some 11], 8⟩)),
+    (12, bk [Pole.imm (A 1) 12] (Termin.hop ⟨[some 12], 8⟩)),
     (14, bk [] (Termin.eqq 6 7 (jmp0 10) (jmp0 12))), (16, bk [Pole.mov 13 7] (hp 14)),
     (18, bk [Pole.mov 13 4] (hp 16))])
 
@@ -185,14 +185,14 @@ compiler before af5cc39 also wrote `imm 0 v9`). -/
     [(0, bk [Pole.mov 1 7, Pole.mov 0 14, Pole.mov 14 5] (hp 16)),
     (2, bk [] (Termin.don 2)), (4, bk [Pole.con 5 6 4, Pole.con 3 4 2] (hp 2)),
     (6, bk [Pole.cel 10, Pole.imm (A 0) 11] (Termin.bom Option.none)), (8, some ⟨[10], [], hp 6⟩),
-    (10, bk [Pole.imm (A 0) 12] (Termin.hop ⟨[some 12], 4⟩)),
-    (12, bk [Pole.imm (A 1) 13] (Termin.hop ⟨[some 13], 4⟩)),
+    (10, bk [Pole.imm (A 0) 12] (Termin.hop ⟨[some 12], 8⟩)),
+    (12, bk [Pole.imm (A 1) 13] (Termin.hop ⟨[some 13], 8⟩)),
     (14, bk [] (Termin.eqq 7 8 (jmp0 10) (jmp0 12))), (16, bk [Pole.mov 14 8] (hp 14)), (18, none)])
 
 /-- The whole-subject code with `runLC` in the environment `env`. -/
 def monoOutC (env : CallEnv) (nm : Nomm) (n : Nat) : Option (NeedOrd × Nat × List (Nat × Option Blob)) :=
   (finishLUC (S := LS) (Map := FM) env nm).map fun c =>
-    (c.need, c.nargs, (List.range n).map fun k => (k, c.blocks.f k))
+    (c.need, c.nargs, (List.range n).map fun k => (2 * k, c.blocks.f (2 * k)))
 
 /- The indirect call `[2 [0 3] [0 2]]` (`tools/hoon/wholedump.hoon`, case
 `%ind`), whole subject: `0w0 mov v0 v5, cel v5, hed v5 v7, mov v7 v4, tal v5
@@ -207,7 +207,7 @@ v2, hop 2`. -/
 `0w1 don v2`; `0w2 mov v3 v2, hop 1`; `0w3 nok v4 v5 v3, hop 2`. -/
 #guard (finishLFC (S := LS) (Map := FM) envR (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none)
     (NeedOrd.pair NeedOrd.this NeedOrd.this) Cape.no (fun ned => (ned, []))).map
-    (fun c => (c.need, c.nargs, (List.range 5).map fun k => (k, c.blocks.f k))) ==
+    (fun c => (c.need, c.nargs, (List.range 5).map fun k => (2 * k, c.blocks.f (2 * k)))) ==
   some (NeedOrd.pair NeedOrd.this NeedOrd.this, 2, [(0, bk [Pole.mov 1 4, Pole.mov 0 5] (hp 6)),
     (2, bk [] (Termin.don 2)), (4, bk [Pole.mov 3 2] (hp 2)), (6, bk [Pole.nok 4 5 3] (hp 4)), (8, none)])
 

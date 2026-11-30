@@ -28,6 +28,11 @@ theorem emitted_get (g : Gen Map) (b : Blob) (hd : g.drop = false) :
     HoonMap.get (g.emitted b).blocks g.bo = some b := by
   simp [Gen.emitted, hd, HoonMap.get_put]
 
+theorem emitted_get_ne (g : Gen Map) (b : Blob) {k : Nat} (hk : k ≠ g.bo) :
+    HoonMap.get (g.emitted b).blocks k = HoonMap.get g.blocks k := by
+  unfold Gen.emitted
+  cases g.drop <;> simp [HoonMap.get_put, hk]
+
 theorem emitted_bo (g : Gen Map) (b : Blob) : (g.emitted b).bo = g.bo + 2 := rfl
 theorem emitted_re (g : Gen Map) (b : Blob) : (g.emitted b).re = g.re := rfl
 theorem emitted_drop (g : Gen Map) (b : Blob) : (g.emitted b).drop = g.drop := rfl
