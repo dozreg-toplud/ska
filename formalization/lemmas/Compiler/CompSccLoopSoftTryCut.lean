@@ -10,7 +10,9 @@ Hoon of `+soft-emit` (line 5323):
 * `tpY6` (test 4): `?:  ?=(%mean kin.s)` (`tpYY` the trap path `%mean`, `tpYN` the others);
 * `tpYY0` (test 2): `?>  ?=(^ aux.s)`; `tpYYY14` (test 44): `?>  ?=([~ * %hop ~ *] pla)`;
 * `tpYN9` (test 16): `?.  (soft-free o last.s def)`: `tpYNY` the tries last (`+soft-free` `&`),
-  `tpYNN` `+:(flag(gen gen) fail)` (`|`).
+  `tpYNN` `+:(flag(gen gen) fail)` (`|`);
+* `tpYNH1` (`[7 [0 1] [6 T [tzKY tzK0]]]`, `tz_nh1`): `pes`, `?:  ?=(%tail kin.s)`: `tzKY` the
+  `%tail` side, `tzK` the `%call` side (`CompSccLoopSoftTryPes.lean`).
 The chains:
 * `tp1: 1 pushes, %6 (test 52 cells)`
 * `tpY6: 6 pushes, %6 (test 4 cells)`
@@ -25,6 +27,7 @@ The chains:
 * `tpYNY6: 6 pushes, tail (29 cells)`
 * `tpYNN1: 1 pushes, tail (1 cells)`
 * `tpN0: 0 pushes, tail (1 cells)`
+* `tzK19: 19 pushes, tail (52 cells)`
 -/
 
 namespace Formalization
@@ -332,7 +335,102 @@ def tpH0 : Noun :=
 def tp0 : Noun :=
   (C (A 8) (C tpH0 tp1))
 
+def tzKY : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 0xffee)))) (C (C (C (A 1) (A 0x70736a)) (C (C (A 0) (A 0x7ff6)) (C (A 0) (A 5)))) (C (C (A 1) (A 0x66736a)) (C (C (A 0) (A 0x7ff6)) (C (C (A 0) (A 5)) (C (A 0) (A 0x1ffdd))))))))))))) (C (A 0) (A 2))))))))
+
+def tzK19 : Noun :=
+  (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 0x1fffee)))) (C (C (C (A 1) (A 0x6c7363)) (C (C (A 0) (A 0xffff6)) (C (C (A 0) (A 253)) (C (A 0) (A 30))))) (C (C (A 1) (A 0x667363)) (C (C (A 0) (A 0xffff6)) (C (C (A 0) (A 253)) (C (C (A 0) (A 30)) (C (A 0) (A 0x3fffdd))))))))) (C (A 1) (A 0))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x706f68)) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 30))) (C (A 1) (A 0))) (C (A 0) (A 6))))))))) (C (A 0) (A 2))))))
+
+def tzK18 : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 0x1ffff)))) tzK19))
+
+def tzKH17 : Noun :=
+  (C (A 10) (C (C (A 0x7fffe) (C (A 8) (C (C (A 9) (C (A 350) (C (A 0) (A 0x1ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x1ffff7e)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 0x1fffee)))) (C (C (C (A 1) (A 0x6c6163)) (C (C (A 0) (A 0xffff6)) (C (C (A 0) (A 2)) (C (A 0) (A 62))))) (C (C (A 1) (A 0x666163)) (C (C (A 0) (A 0xffff6)) (C (C (A 0) (A 2)) (C (C (A 0) (A 62)) (C (A 0) (A 0x3fffdd))))))))) (C (A 1) (A 0))) (C (C (A 1) (A 0x706f68)) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 62))) (C (A 1) (A 0))) (C (A 0) (A 6)))))))))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))
+
+def tzK17 : Noun :=
+  (C (A 7) (C tzKH17 tzK18))
+
+def tzKH16 : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fffde))) (C (A 0) (A 2))))))))
+
+def tzK16 : Noun :=
+  (C (A 8) (C tzKH16 tzK17))
+
+def tzK15 : Noun :=
+  (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tzK16))
+
+def tzKH14 : Noun :=
+  (C (A 10) (C (C (A 0x3fffe) (C (A 0) (A 5))) (C (A 0) (A 1))))
+
+def tzK14 : Noun :=
+  (C (A 7) (C tzKH14 tzK15))
+
+def tzKH13 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2)) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x766f6d)) (C (C (A 0) (A 2)) (C (A 0) (A 0x1fffbfe)))) (C (A 1) (A 0))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x706f68)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 0x7fff7fe))))))) (C (A 0) (A 2))))))))))
+
+def tzK13 : Noun :=
+  (C (A 8) (C tzKH13 tzK14))
+
+def tzK12 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tzK13))
+
+def tzK11 : Noun :=
+  (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tzK12))
+
+def tzKH10 : Noun :=
+  (C (A 10) (C (C (A 0x1fffe) (C (A 0) (A 5))) (C (A 0) (A 1))))
+
+def tzK10 : Noun :=
+  (C (A 7) (C tzKH10 tzK11))
+
+def tzKH9 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 0x3fff))))))
+
+def tzK9 : Noun :=
+  (C (A 8) (C tzKH9 tzK10))
+
+def tzK8 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tzK9))
+
+def tzK7 : Noun :=
+  (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tzK8))
+
+def tzKH6 : Noun :=
+  (C (A 10) (C (C (A 0xfffe) (C (A 0) (A 5))) (C (A 0) (A 1))))
+
+def tzK6 : Noun :=
+  (C (A 7) (C tzKH6 tzK7))
+
+def tzKH5 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 8191))))))
+
+def tzK5 : Noun :=
+  (C (A 8) (C tzKH5 tzK6))
+
+def tzK4 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tzK5))
+
+def tzK3 : Noun :=
+  (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tzK4))
+
+def tzKH2 : Noun :=
+  (C (A 10) (C (C (A 0x7ffe) (C (A 0) (A 5))) (C (A 0) (A 1))))
+
+def tzK2 : Noun :=
+  (C (A 7) (C tzKH2 tzK3))
+
+def tzKH1 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 4095))))))
+
+def tzK1 : Noun :=
+  (C (A 8) (C tzKH1 tzK2))
+
+def tzK0 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tzK1))
+
 theorem seTryPath_eq : seTryPath = tp0 := by rfl
+
+theorem tz_nh1 : tpYNH1 = (C (A 7) (C (C (A 0) (A 1)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6c696174)) (C (A 0) (A 0x3ffa)))) (C tzKY tzK0))))) := by rfl
 
 end Compiler
 end Formalization

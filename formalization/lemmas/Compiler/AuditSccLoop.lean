@@ -255,7 +255,6 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.tl_tom
 #print axioms Formalization.Compiler.tc_gate
 #print axioms Formalization.Compiler.tc_push
-#print axioms Formalization.Compiler.tz_ec_gate
 #print axioms Formalization.Compiler.tz_pes
 #print axioms Formalization.Compiler.tz_fail
 #print axioms Formalization.Compiler.tf_def

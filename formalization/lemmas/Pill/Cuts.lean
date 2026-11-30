@@ -222,4 +222,24 @@ theorem rubGateArm_at : slot? 1 Pill.armtab.«s15/rub».arm = some rubGateArm :=
 
 end Hoon
 
+namespace Compiler
+
+/-- `axis 69251511582717` of `s13/mook/$/^0/skip` (`tools/pillarms/cuts.tsv`). -/
+def rendLoop : Noun :=
+  C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 0) (A 13)) (C (C (A 0) (A 24)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 25))) (C (A 0) (A 1)))))))))
+
+theorem rendLoop_at : slot? 69251511582717 Pill.armtab.«s13/mook/$/^0/skip».arm = some rendLoop := by kernel_rfl
+
+end Compiler
+
+namespace Compiler
+
+/-- `axis 257981` of `s13/mook/$/^0/skip` (`tools/pillarms/cuts.tsv`). -/
+def skipMsg : Noun :=
+  C (A 8) (C (C (A 9) (C (A 0x9dde) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 91)) (C (C (A 1) (A 115)) (C (C (A 1) (A 107)) (C (C (A 1) (A 105)) (C (C (A 1) (A 112)) (C (C (A 1) (A 112)) (C (C (A 1) (A 101)) (C (C (A 1) (A 100)) (C (C (A 1) (A 32)) (C (A 8) (C (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 1498) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x6475)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 79) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1024)))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))))) (C (A 1) (C (A 32) (C (A 102) (C (A 114) (C (A 97) (C (A 109) (C (A 101) (C (A 115) (C (A 93) (A 0))))))))))) (C (A 8) (C (C (A 1) rendLoop) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))))))))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))) (C (A 0) (A 2)))))))
+
+theorem skipMsg_at : slot? 257981 Pill.armtab.«s13/mook/$/^0/skip».arm = some skipMsg := by kernel_rfl
+
+end Compiler
+
 end Formalization

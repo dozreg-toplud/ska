@@ -276,6 +276,8 @@ def «s13».bat : Noun := nh1f9e73ce8d57
 
 theorem «s13».bat_at : slot? 4194302 core = some «s13».bat := by kernel_rfl
 
+def «s13/mook/$/^0».bat : Noun := mook.core
+
 def «s14».bat : Noun := nhb3158c4ea777
 
 theorem «s14».bat_at : slot? 8388606 core = some «s14».bat := by kernel_rfl
@@ -2305,6 +2307,16 @@ abbrev «s15/rub/$».bax : Nat := 1
 abbrev «s15/rub/$».cax : Nat := 2
 
 theorem «s15/rub/$».arm_at : slot? «s15/rub/$».bax «s15/rub».bat = some «s15/rub/$».arm := by kernel_rfl
+
+def «s13/mook/$/^0/skip».arm : Noun := mook.skip
+
+/-- `s13/mook/$/^0/skip`: its axis in the battery of its core. -/
+abbrev «s13/mook/$/^0/skip».bax : Nat := 6
+
+/-- `s13/mook/$/^0/skip`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s13/mook/$/^0/skip».cax : Nat := 10
+
+theorem «s13/mook/$/^0/skip».arm_at : slot? «s13/mook/$/^0/skip».bax «s13/mook/$/^0».bat = some «s13/mook/$/^0/skip».arm := by kernel_rfl
 
 end armtab
 end Pill

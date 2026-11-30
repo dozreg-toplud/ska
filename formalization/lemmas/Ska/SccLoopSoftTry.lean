@@ -16,7 +16,7 @@ and `rin` are not modelled: `none`), line by line:
 * `+soft-cons` (line 5674): the callee's subject in `rub`, from `tops` (`+malt`: the last entry
   wins), the registers of the need, and the sock's data where the need is `%none`;
 * the subject-version call `pes` (`%jsp` for `%tail`; for `%call` the merge block, `%cal` into
-  `plain`, `%csl`), `fail` (`+emit-cold`: label `(con (bex 30) o)`);
+  `plain`, `%csl`), `fail` (`+emit`, a plain `+oo` label);
 * `+soft-free` (line 5490; fuel `100000`, `none` when out): on `&` the tries by
   `+mono-try-call` in front of the bond's last hop, on `|` the flag path (`softFlag`, the arm
   `flag` of line 5361 with `+soft-try` line 5517). -/
@@ -197,13 +197,6 @@ def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List
         let r ← re
         pure (oh ++ ot ++ [Pole.con rh rt r], r)
 
-/-- **`+emit-cold`** (line 5481). -/
-def emitCold (b : Blob) : CM Map Nat := do
-  let o ← oo
-  let c := o ||| 2 ^ 30
-  emir c b
-  pure c
-
 /-- The successors `+soft-free` follows. -/
 def finNext : Termin → List Nat
   | Termin.hop t => [t.there]
@@ -247,16 +240,16 @@ def softEmit (o : Nat) (s : SoftCall) : CM Map Unit :=
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
   if s.rin.isSome then crashM else
-  let pes ← (if s.kin = 1 then emitCold ⟨[], [], Termin.jsp s.b rub⟩
+  let pes ← (if s.kin = 1 then emit ⟨[], [], Termin.jsp s.b rub⟩
     else if s.kin = 0 then do
       let proOpt ← re
       let proPes ← re
       let merged ← re
       let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
       emir s.plain ⟨[], [Pole.cal s.b (flattenNeed s.ned) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      emitCold ⟨[], [Pole.csl s.b rub proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      emit ⟨[], [Pole.csl s.b rub proPes], Termin.hop ⟨[some proPes], merge⟩⟩
     else crashM : CM Map Nat)
-  let fail ← emitCold ⟨[], kon, Termin.hop (jmp0 pes)⟩
+  let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
   let g ← get
   match softFreeF g.blocks s.last dfn 100000 [o] [] with
