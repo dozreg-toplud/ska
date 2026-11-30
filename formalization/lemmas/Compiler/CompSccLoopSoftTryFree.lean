@@ -11,8 +11,10 @@ On the subject after `fail` (`tfS`: `fail`, `pes`, then `tzS`):
 * `+soft-free` (line 5490, battery slot `882367` of `comp.door`, `tf_at`): the arm `tfArm`, its trap
   `tfTrap` cut at its tests (`tfR1` .. `tfR5`; `tfOr` the test of `las` and `seen`, `tfGot` the
   `+got:by`, `tfLien` the `+lien` over the body with the gate `tfG1Bat`, `tfNex` the successors);
-  `tf_trap`: wherever the model `softFreeF` (any fuel) gives `some b`, the trap gives `loob b`;
-* `tf_test`: the `?.` of `tpYN9` goes to `tpYNY0` (`&`) or `tpYNN0` (`|`) as the model says.
+  `tf_trap`: with fuel above the potential `softPot` (`softFuel` is), the trap is the model
+  `softFreeF` (`some b` as `loob b`, `none`, a missing block, as the crash of `+got:by`);
+* `tf_test`: the `?.` of `tpYN9` goes to `tpYNY0` (`&`) or `tpYNN0` (`|`) as the model says, and
+  crashes where the model is `none`.
 The arm's names were printed from the pill by `tools/gen/nouns.py` (slot `882367` of `comp.door`). -/
 
 namespace Formalization
@@ -194,32 +196,33 @@ theorem tf_g1 {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compType
   generalize layer2 = L2 at hc' hl hla hia
   simp [tfG1Bat, nock_exec, hc', h15, hgr, gr_arm, hg, hla, lien_arm, hia, in_arm, in.has.arm_at, has_in_arm, hl]
 
-/-- **The trap of `+soft-free`** against `softFreeF`: wherever the model (with any fuel) gives
-`some b`, the trap on `[todo seen]` gives `loob b`. -/
+/-- **The trap of `+soft-free`** against `softFreeF`: with fuel above the potential `softPot` (where
+the model never runs out, `softFreeF_fuel`), the trap on `[todo seen]` gives `loob b` where the
+model gives `some b`, and crashes where it gives `none` (a missing block, `+got:by`). -/
 theorem tf_trap {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTypes) (g : Gen (TreapMap mugF))
     (x : GenRest) (o las : Nat) {DEF : Noun} {dfn : List Nat} (hD : SawRel DEF dfn) :
-    ∀ (F : Nat) (todo seen : List Nat) (SEEN : Noun) (b : Bool), SawRel SEEN seen →
-      softFreeF g.blocks las dfn F todo seen = some b →
-      nock (tfT todo SEEN o las DEF (compCore g x ctx)) tfTrap = some (loob b) := by
+    ∀ (F : Nat) (todo seen : List Nat) (SEEN : Noun), SawRel SEEN seen → softPot g.blocks todo seen < F →
+      nock (tfT todo SEEN o las DEF (compCore g x ctx)) tfTrap
+        = (softFreeF g.blocks las dfn F todo seen).map loob := by
   intro F
   induction F with
-  | zero => intro todo seen SEEN b _ h; simp [softFreeF] at h
+  | zero => intro todo seen SEEN _ hF; omega
   | succ n ih =>
-    intro todo seen SEEN b hS h
+    intro todo seen SEEN hS hF
     have hc' : slot? 262143 ctx = some layer2 := hc
     have hia := in.arm_at
     cases todo with
     | nil =>
-      simp only [softFreeF, Option.some.injEq] at h
-      subst h
+      simp only [softFreeF, Option.map_some]
       conv => lhs; arg 2; unfold tfTrap
       simp [nock_exec, listNoun, loob]
     | cons i rest =>
       have hh := saw_has hS i
       by_cases hk : i = las ∨ i ∈ seen
-      · have h' : softFreeF g.blocks las dfn n rest seen = some b := by
-          simpa [softFreeF, hk] using h
-        have hi := ih rest seen SEEN b hS h'
+      · have hi := ih rest seen SEEN hS (by simp only [softPot, List.length_cons] at hF ⊢; omega)
+        rw [show softFreeF g.blocks las dfn (n + 1) (i :: rest) seen = softFreeF g.blocks las dfn n rest seen by
+          simp [softFreeF, hk]]
+        generalize (softFreeF g.blocks las dfn n rest seen).map loob = R at hi
         conv => lhs; arg 2; unfold tfTrap
         simp only [tfT, compCore] at hi hh ⊢
         generalize comp.door = Dr at hi ⊢
@@ -236,13 +239,25 @@ theorem tf_trap {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTy
               hh, hs, loob, Ne.symm hl]
       · have hl : i ≠ las := fun e => hk (Or.inl e)
         have hs : i ∉ seen := fun e => hk (Or.inr e)
+        have hget := getF_hoonMap Blob.toNoun g.blocks i
+        have hgc : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
+          ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+        have hba := by.arm_at
         cases hb : HoonMap.get g.blocks i with
-        | none => simp [softFreeF, hl, hs, hb] at h
-        | some blk =>
-          have hget := getF_hoonMap Blob.toNoun g.blocks i
+        | none =>
           rw [hb] at hget
-          have hgc : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
-            ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+          have hgot := got_gate_nil layer2 hgc (A i) _ hget
+          rw [show softFreeF g.blocks las dfn (n + 1) (i :: rest) seen = none by simp [softFreeF, hl, hs, hb]]
+          have hne : (A las = A i) = False := by simp [Ne.symm hl]
+          conv => lhs; arg 2; unfold tfTrap
+          simp only [tfT, compCore] at hh ⊢
+          generalize comp.door = Dr
+          generalize tfTrap = TR
+          generalize layer2 = L2 at hc' hia hh hgot hgc hba
+          simp [nock_exec, tfR1, tfOr, tfRec1, tfR2, tfGot, listNoun, hc', hia, in_arm, in.has.arm_at,
+            has_in_arm, hh, hs, loob, Ne.symm hl, genNoun, by_arm, hba, by.got.arm_at, got_arm, hgot]
+        | some blk =>
+          rw [hb] at hget
           have hgot := got_gate layer2 hgc (A i) _ _ hget
           have hli := tf_lien Pole.toNoun layer2 tfG1Bat tfG1Bunt
             (C blk.toNoun (tfT (i :: rest) SEEN o las DEF (compCore g x ctx)))
@@ -251,16 +266,20 @@ theorem tf_trap {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTy
           have hnx := tf_nex blk (tfT (i :: rest) SEEN o las DEF (compCore g x ctx))
           have hla := lien.arm_at
           have hwa := weld.arm_at
-          have hba := by.arm_at
-          simp only [softFreeF, hl, hs, or_self, if_false, hb] at h
+          have hpot := softPot_step g.blocks i rest seen blk hb hs
           have hne : (A las = A i) = False := by simp [Ne.symm hl]
+          have hstep : softFreeF g.blocks las dfn (n + 1) (i :: rest) seen =
+              if blk.body.any (fun op => (Opt.poleRegs op).any fun r => decide (r ∈ dfn)) then some false else
+              if finNext blk.fin = [] then some false else
+              softFreeF g.blocks las dfn n (finNext blk.fin ++ rest) (i :: seen) := by
+            simp [softFreeF, hl, hs, hb]
+          rw [hstep]
           obtain ⟨par, body, fin⟩ := blk
-          simp only [Blob.toNoun] at hli hnx hget hgot h ⊢
+          simp only [Blob.toNoun] at hli hnx hget hgot hpot ⊢
           rw [← listNoun_map_listN] at hli
           simp only [tfT, compCore, genNoun, listNoun] at hli hnx
           by_cases ha : body.any (fun op => (Opt.poleRegs op).any fun r => decide (r ∈ dfn)) = true
-          · simp only [ha, if_true, Option.some.injEq] at h
-            subst h
+          · simp only [ha, if_true, Option.map_some]
             conv => lhs; arg 2; unfold tfTrap
             simp only [tfT, compCore] at hli hnx hh ⊢
             generalize comp.door = Dr at hli hnx ⊢
@@ -271,10 +290,9 @@ theorem tf_trap {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTy
               got_arm, hgot, hla, lien_arm, hli, ha]
           · have ha' : body.any (fun op => (Opt.poleRegs op).any fun r => decide (r ∈ dfn)) = false := by
               simpa using ha
-            simp only [ha', Bool.false_eq_true, if_false] at h
+            simp only [ha', Bool.false_eq_true, if_false]
             by_cases hn : finNext fin = []
-            · simp only [hn, if_true, Option.some.injEq] at h
-              subst h
+            · simp only [hn, if_true, Option.map_some]
               rw [hn] at hnx
               conv => lhs; arg 2; unfold tfTrap
               simp only [tfT, compCore] at hh ⊢
@@ -284,9 +302,10 @@ theorem tf_trap {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTy
               simp [nock_exec, tfR1, tfOr, tfRec1, tfR2, tfGot, tfR3, tfLien, tfR4, tfR5, listNoun, hc', hia,
                 in_arm, in.has.arm_at, has_in_arm, hh, hs, loob, Ne.symm hl, genNoun, by_arm, hba, by.got.arm_at,
                 got_arm, hgot, hla, lien_arm, hli, ha', hnx]
-            · simp only [hn, if_false] at h
+            · simp only [hn, if_false]
               obtain ⟨S', hp, hS'⟩ := saw_put hS i
-              have hi := ih (finNext fin ++ rest) (i :: seen) S' b hS' h
+              have hi := ih (finNext fin ++ rest) (i :: seen) S' hS' (by omega)
+              generalize (softFreeF g.blocks las dfn n (finNext fin ++ rest) (i :: seen)).map loob = R at hi
               have hw := weld_gate_list layer2 ((finNext fin).map A) (rest.map A)
               rw [← List.map_append, ← listNoun_map_listN, ← listNoun_map_listN, ← listNoun_map_listN] at hw
               have hpa := in.put.arm_at
@@ -315,17 +334,19 @@ theorem tf_bat (o : Nat) (R CC : Noun) :
   generalize tfTrap = T
   simp [nock_exec]
 
-/-- **`?.  (soft-free o last.s def)`** (`tpYN9`): where the model `softFreeF` (any fuel) gives `b`
-from `[o]`, the try path goes on to `tpYNY0` (the tries last) on `&` and to `tpYNN0` (the flag) on
-`|`. -/
+/-- **`?.  (soft-free o last.s def)`** (`tpYN9`): with fuel `F` above the potential of `[o]` (as
+`softFuel`, `softPot_start`), where the model `softFreeF` gives `b` from `[o]`, the try path goes on
+to `tpYNY0` (the tries last) on `&` and to `tpYNN0` (the flag) on `|`; where it gives `none` (a
+missing block), the pill crashes. -/
 theorem tf_test {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTypes) (FAIL PES : Nat)
     (kon : List Pole) (rub : Nat) (TOM FLAG LAT HD TR OPS CUT AXS : Noun) (o : Nat) (s : SoftCall)
     (g : Gen (TreapMap mugF)) (x : GenRest) {DEF : Noun} {dfn : List Nat} (hD : SawRel DEF dfn) (F : Nat)
-    (b : Bool) (hf : softFreeF g.blocks s.last dfn F [o] [] = some b) :
+    (hF : softPot g.blocks [o] [] < F) :
     nock (C DEF (tfS FAIL PES kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx)) tpYN9
-      = if b then nock (C DEF (tfS FAIL PES kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx)) tpYNY0
+      = (softFreeF g.blocks s.last dfn F [o] []).bind fun b =>
+        if b then nock (C DEF (tfS FAIL PES kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx)) tpYNY0
         else nock (C DEF (tfS FAIL PES kon rub TOM FLAG LAT HD TR OPS CUT AXS o s g x ctx)) tpYNN0 := by
-  have ht := tf_trap hc h15 g x o s.last hD F [o] [] (A 0) b sawRel_nil hf
+  have ht := tf_trap hc h15 g x o s.last hD F [o] [] (A 0) sawRel_nil hF
   have hA := tf_at
   simp only [tfT, listNoun, compCore] at ht
   conv => { lhs; arg 2; unfold tpYN9 }
@@ -333,7 +354,11 @@ theorem tf_test {ctx : Noun} (hc : CompIn ctx) (h15 : slot? 15 ctx = some compTy
   generalize comp.door = Dr at hA ht ⊢
   generalize tpYNY0 = Y at ht ⊢
   generalize tpYNN0 = N at ht ⊢
-  cases b <;> simp [nock_exec, tpYNT, Compiler.SoftCall.toNoun, hA, tf_arm, tf_bat, ht, loob]
+  cases hb : softFreeF g.blocks s.last dfn F [o] [] with
+  | none => rw [hb] at ht; simp [nock_exec, tpYNT, Compiler.SoftCall.toNoun, hA, tf_arm, tf_bat, ht]
+  | some b =>
+    rw [hb] at ht
+    cases b <;> simp [nock_exec, tpYNT, Compiler.SoftCall.toNoun, hA, tf_arm, tf_bat, ht, loob]
 
 end Compiler
 end Formalization

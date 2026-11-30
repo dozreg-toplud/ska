@@ -777,7 +777,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Compiler/CompSccLoopSoftReq.lean` | `hreq` (Gaps 21.19): `SoftEmpty`, `SE` (a step keeps a soft map without keys), `se_sureLoopS`, `se_coerceLazyS`, **`se_coerceLazyLS`** (mutual with the bonds and forks), **`hreq_of_empty`**, `hreq_of_bunt` (the 59 compiles without a soft call); `noTry` (when `+soft-ask` in `sureLoopS` records a try), `SoftReq`, `SR`, **`sr_sureLoopS`**, `hreq_of_SR`. |
 | `Ska/SccLoopSoft2.lean` | The fixed soft run (Gaps 21.20): `crashNeedS` (`+crash-need` asks `+soft-ask` at a soft block), `medeLoopS`, **`medeLS`**, `collapseGateS`, `collapseHead`, **`collapseLazyAtomLS`**, **`runLCS2`** (`runLCS` with these in `%1`, `%3`, `%4`, `%5` on `%next`); the other reads of `soft.gen` listed with their lines, all the same as `runLCS`. |
 | `Ska/SccLoopSoft2Eq.lean` | Where `runLCS2` is `runLCS` (Gaps 21.20): `LiftsAt sm m n` (`m` is `liftS n` at soft map `sm`), `liftsAt_bind(_dep)`, `liftsAt_get`, `liftsAt_withSoft`, **`crashNeedS_lifts`** (block not soft), `medeOk` (track K's `MedeFits`), **`medeLoopS_lifts`**, `LazyAll`, `walkLazyS_lifts` (mutual), `medeAt`, **`medeLS_lifts`**, `colAt`, `collapseGateS_lifts`, **`collapseLazyAtomLS_lifts`**. |
-| `Ska/SccLoopSoftTry.lean` | `+soft-emit` with tries (Gaps 21.20): `SoftAx`, `softPair`, `softAxis`, `sureAt`, `softCutM`, `softCutsM`, `softTriesP`, `softTry`, `reN`, `softFlagLoop`, `softFlag`, `softConsM`, `finNext`, `softFreeF`, `hopOf`, **`softEmit`** (`%tail` / `%call`, no ring), `softDoneL2`, `softDone2`, **`finishLFCS2`**. |
+| `Ska/SccLoopSoftTry.lean` | `+soft-emit` with tries (Gaps 21.20): `SoftAx`, `softPair`, `softAxis`, `sureAt`, `softCutM`, `softCutsM`, `softTriesP`, `softTry`, `reN`, `softFlagLoop`, `softFlag`, `softConsM`, `finNext`, `softFreeF`, `softFuel` (the fuel of `+soft-free`, `2 K + 2` for the `K` keys of the blocks), `softPot` (the walk's potential), `softPot_step`, **`softFreeF_fuel`** (above the potential the result does not depend on the fuel: `none` is a missing block), `softPot_start`, `hopOf`, **`softEmit`** (`%tail` / `%call`, no ring, fuel `softFuel`), `softDoneL2`, `softDone2`, **`finishLFCS2`**. |
 | `Ska/SccLoopSoft2Shape.lean` | `memDoneMS2`, `compRealS2`, `cfgRealS2`, **`cfgRealSS2`** (Gaps 21.20), `RunAgree`, `memDoneMS2_eq`, **`cfgRealSS2_eq`** (where the runs agree, `cfgRealSS2 = cfgRealSS`: every theorem on `cfgRealSS` transfers), `cfgRealSS2_comp_sweep`, `cfgRealSS2_comp_done`. |
 | `Ska/SccLoopMedeData.lean` | Generated (`tools/hoon/sccreal.py --lean OUT --extra`): the 24 `%done` compiles of the 8 extra cases `w14` `w15` `w17` to `w22` (Gaps 21.20). |
 | `Ska/SccLoopSoft2Check.lean` | `runLCS2` against the real compiler (Gaps 21.20): `runOkS2` 0 on all 65 (`snd` all `&` / all `|`) and on 23 of the 24 extra compiles (the first `w15` has `%11`, outside `runLC`); the 8 compiles whose run records a `req` are exactly where `runLCS` fails. |
@@ -792,10 +792,11 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Compiler/CompSccLoopSoftTryLat.lean` | `tl_lat` (`lat`, `?>`, via `hopOf`), `tl_flag` (the gate `flag`), `tl_tom` (`(malt (turn tops ..))`, `AxsRel` of the reversed pairs) (Gaps 21.22). |
 | `Compiler/CompSccLoopSoftTryCons.lean` | `+soft-cons` (cut by `tools/gen/softcons.py`): **`tc_gate`** (`softConsM`), **`tc_push`** (the `=^` of `tpY2` .. `tpY5`); `hl : slot? 255 ctx = some lib`, `tc_memD_lib` (Gaps 21.22). |
 | `Compiler/CompSccLoopSoftTryPes.lean` | `tz_mean`, **`tz_pes`** (`%tail` and `%call`, the `%call` side on the cut `tzK` of `softtrycut.py`), `tz_fail` (Gaps 21.22); `pes` and `fail` are made by `+emit` (`comp_emit`). |
-| `Compiler/CompSccLoopSoftTryFree.lean` | `tf_def` (`def` as a `SawRel` set), `tf_trap` (`+soft-free` gives `loob b` whenever `softFreeF` with ANY fuel gives `some b`; arm nouns by `tools/gen/softfree.py`), `tf_test` (Gaps 21.22). |
+| `Compiler/CompSccLoopSoftTryFree.lean` | `tf_def` (`def` as a `SawRel` set), `tf_trap` (with fuel above `softPot` the trap is `(softFreeF ..).map loob`: `none`, a missing block, is the crash of `+got:by`; arm nouns by `tools/gen/softfree.py`), `tf_test` (the `?.`, crash included) (Gaps 21.22). |
 | `Compiler/CompSccLoopSoftTryLast.lean` | `tw_loop` (the tries by `+mono-try-call`, `foldlM`), **`tw_last`** (the `&` side of `+soft-free`: tries, `emir head`, `emir last`) (Gaps 21.22). |
-| `Compiler/CompSccLoopSoftTryAnd.lean` | **`ta_and`**: the whole try path `tp0` is `taTail` (the tail of `softEmit` with the soft-free fuel a parameter) under `TaFlag` (the `\|` side) and `TaNone` (soft-free `none`); `ta_tail_eq` (`softEmit` through `taTail (fun _ => 100000)`, `rfl`) (Gaps 21.22). |
-| `Compiler/CompSccLoopSoftTryFlag.lean` | `+soft-try` (cut by `tools/gen/softflag.py`): **`ty_try`** (`softTry`); the battery of `flag` cut (`tyF0` ..), not yet linked (Gaps 21.22). |
+| `Compiler/CompSccLoopSoftTryAnd.lean` | **`ta_flag`** (`TaFlag`, the `\|` side: the edit of `gen` into `flag`, the slam, `ty_flag`); **`ta_and`**: the whole try path `tp0` is `taTail` (the tail of `softEmit` with the soft-free fuel a parameter), no hypothesis left but the context and a fuel above the walk's potential (`softFuel` is); `ta_tail_eq` (`softEmit` through `taTail (fun g => softFuel g.blocks)`, `rfl`) (Gaps 21.22). |
+| `Compiler/CompSccLoopSoftTryFlag.lean` | `+soft-try` (cut by `tools/gen/softflag.py`, a MANIFEST row): **`ty_try`** (`softTry`); the battery of `flag` cut (`tyF0` ..), its push 5 (`tyX0` ..) and the traps of `fla` (`tyNTrap`) and of the tries (`tyLTrap`) (Gaps 21.22). |
+| `Compiler/CompSccLoopSoftTryFlagLink.lean` | The gate `flag` linked (Gaps 21.22): `tyFS`, `ty_count` (the trap of `fla` is `reN`), `ty_loop` (the trap of the tries is `softFlagLoop`, each try by `ty_try`), `ty_x` (push 5: `reN`, the flops, the loop), `ty_fh5`, **`ty_flag`** (the battery is `softFlag`). |
 | `Compiler/CompSccLoopSoftCutAll.lean` | `+soft-cut` beyond `%none` / `%this` (nouns by `tools/gen/softcutall.py`): `sq_sa_gate` (`+sure-at` is `sureAt`), `sq_sp_gate` (`+soft-pair`), **`sq_sx`** (`+soft-axis` is `softAxis` on every need); `+soft-cut` on cells not yet (Gaps 21.22). |
 | `Ska/SccLoopCheck.lean` | The loop model against the real compiler (`#guard`): `traceOk` (every compile in order with `keep`, `need-new`, `sur`, the previous entry and `need-pessimized`, the `any` of every sweep, the final entries' needs; `msg` is `msgOrd` of `ShapeCol.lean`), `bOk` (property (b) on the compiler), `detOk` (the hypotheses `kidsOnly` and `shape` on the dumps), three sweeps on every SCC. |
 | `Ska/CompStraight.lean`, `Ska/CompEntry.lean` | The renaming and chasing of `+to-straight` keep what the code does (`sim_block`), and entering the result does what the entry block did (`toStraight_entry`), for blocks whose jumps go down in some rank of the labels (`DownRk`, `toStraight_entryR`); `Down` is the identity rank. |
@@ -7324,7 +7325,24 @@ import only its theorems.  So:
        100000, the pill's walk needs up to `2K + 2` steps (`K` the blocks of the bond's region):
        for `K > 49999` the model is `none` and the pill is not, so `FinGateS2` is false as
        stated in principle; the fix is a fuel from the number of blocks (`taTail` takes the
-       fuel as a function of the state; `tf_trap` holds for any fuel).
+       fuel as a function of the state; `tf_trap` holds for any fuel).  (4) 2026-11-30: FIXED IN
+       PLACE: `softEmit` gives `+soft-free` the fuel `softFuel` (`2 K + 2`, `K` the keys of the
+       blocks); above the walk's potential `softPot` the result does not depend on the fuel
+       (`softFreeF_fuel`), so `none` is a missing block; `tf_trap` / `tf_test` are one lemma each
+       over the result (the crash of `+got:by` included), `TaNone` is gone.  The `|` side is
+       LINKED: `softflag.py` (now a MANIFEST row, the arm by path) cuts push 5 of `flag` and its
+       two traps, `ty_flag` (`CompSccLoopSoftTryFlagLink.lean`), `ta_flag`; `ta_and` asks only the
+       context and the fuel bound.  Left for `seTry_gate`: the general cut (`+soft-cut` on cells,
+       `seTries` on any `tops`); then the run invariant (`kin` in `{0, 1}`, `rin = ~` at every soft
+       call of the soft map after `+coerce-lazy`: the model `runLCS2` makes soft calls only through
+       `softNew` with kind `0` / `1` and no ring), then `FinGateS2`.  FINDING (LEDGER 10, `scc`):
+       `CompLeaves16.scc` is FALSE of the real compiler at an SCC whose member makes a soft call
+       with tries: its n-ary straight holds a `%csl` / `%jsp` (the block `pes`) before and after
+       `+optimize` (`tools/hoon/softopt.hoon`: `f6`, `q1`, `q5`; 29 of the 87 FLAG compiles have one),
+       while the n-ary reference `finishLFCR` (`callLR`, `mono |`) never emits `%csl` without a key
+       nor `%jsp`; with `sof` true the reference is `none`, with `sof` false its straight differs
+       (81 of the 81 soft FLAG compiles differ block by block, same need).  M20 for `scc`: the
+       reference needs the soft model (`finishLFCS2`) before `scc` can hold.
 22. **The ledger** (track G, 2026-11-27, `LEDGER.md`, `lemmas/Glue/`).  `LEDGER.md` traces
     every field of `Gap` (`Assembly.lean`) down to its open leaves, with the mismatches
     between the shapes the fields need and the shapes the tracks prove (M1 to M18), and the
