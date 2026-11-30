@@ -241,6 +241,7 @@ def skipMsg : Noun :=
 theorem skipMsg_at : slot? 257981 Pill.armtab.«s13/mook/$/^0/skip».arm = some skipMsg := by kernel_rfl
 
 end Compiler
+
 namespace Hoon
 
 /-- `arm` of `s13/co/^0/em-co/$/$` (`tools/pillarms/cuts.tsv`). -/
