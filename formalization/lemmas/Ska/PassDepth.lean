@@ -26,14 +26,15 @@ and so does every way the model removes members (`+pop` drops a top part,
   along a chain of passes (`PassNextQ`, the stack grows on top between pass
   starts by `GG`: `passGoOn_gg`) whose stacks are good, the stacks are
   eventually constant, so their members lie in one finite list.
-* **`WidthFin`**: the width, the one hypothesis left about one loop: along
-  every chain of passes, the identities that entered the graph after the
-  loop's entry and are not on the stack (the finished functions, popped into
-  `done`) lie in one finite list.
+* **`WidthFin`**: the width: along every chain of passes, the identities
+  that entered the graph after the loop's entry and are not on the stack
+  (the finished functions, popped into `done`) lie in one finite list.  Since
+  2026-11-30 the loop does not need it (`passQuiet_step`: a pass with no
+  change and no new member lowers the dirty members).
 * **`passLoop_returns_w`**: the pass loop of one component returns from
-  `KruskalBT`, `RunHalts`, `WidthFin`, and good stacks with `OkId` members
-  along its chains (the arm invariant and the closure invariant still to be
-  proved); no push tree, no `FinBranch`.
+  `KruskalBT`, `RunHalts`, and good stacks with `OkId` members along its
+  chains (`FinStackQ` from `passChain_stack_fin`); no push tree, no
+  `FinBranch`, no width.
 -/
 
 namespace Formalization
@@ -301,16 +302,20 @@ theorem finIdentsG_of_width (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF
     · exact List.mem_append_right _ (h2 k i hi hx hs)
 
 /-- **The pass loop of one component returns** from `KruskalBT`, `RunHalts`,
-the width `WidthFin`, and good stacks with `OkId` members along its chains:
-no push tree and no `FinBranch`. -/
+and good stacks with `OkId` members along its chains: no push tree, no
+`FinBranch`, and no width (`WidthFin`): only the stack must stay bounded
+(`FinStackQ`, from `passChain_stack_fin`), since a pass with no change and
+no new member lowers the dirty members (`passQuiet_step`). -/
 theorem passLoop_returns_w (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
     (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
     (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
     (hc : ChainInv memoF id index rest x.2) {th : Nat} {Fs : List Noun} {Ls : List Sock}
-    (hstk : ChainStk env memoF id index x th Fs Ls) (hw : WidthFin env memoF id index x) :
-    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_g env hmF hmT hmN hmI hrun id index rest x hc fun f hf =>
-    finIdentsG_of_width hK env hmF hmT hmN hmI hc hstk hw f hf
+    (hstk : ChainStk env memoF id index x th Fs Ls) :
+    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r := by
+  refine passLoop_returns_runs env hmF hmT hmN hmI hrun id index rest x hc (fun f hf => ?_)
+  obtain ⟨I, hI⟩ := passChain_stack_fin hK env hmF hmT hmN hmI hc hstk f hf
+  refine ⟨I.length, fun k => ?_⟩
+  exact (passReachQ_inv env hmF hmT hmN hmI (hf k).1 hc).1.nodup.length_le_of_subset fun i hs => hI k i hs
 
 /-! ## 6. Every arm keeps the stack good -/
 
@@ -601,17 +606,16 @@ theorem chainStk_of (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF) (hmT : M
   unfold SG at this; rw [hhe] at this; exact this
 
 /-- **The pass loop of one component returns** from `KruskalBT`, `RunHalts`,
-the width `WidthFin`, a good stack at its entry and `OkId` members along its
-chains (the closure invariant). -/
+a good stack at its entry and `OkId` members along its chains (the closure
+invariant). -/
 theorem passLoop_returns_ws (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
     (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
     (hhe : env.he = Compiler.heSock) (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
     (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) {Fs : List Noun} {Ls : List Sock}
-    (hok : ∀ y, PassReachQ env memoF id index x y → ∀ i ∈ y.2.stk, OkId Fs Ls i)
-    (hw : WidthFin env memoF id index x) :
+    (hok : ∀ y, PassReachQ env memoF id index x y → ∀ i ∈ y.2.stk, OkId Fs Ls i) :
     ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
   passLoop_returns_w hK env hmF hmT hmN hmI hrun id index rest x hc
-    (chainStk_of env hmF hmT hmN hmI hc hhe hsg hok) hw
+    (chainStk_of env hmF hmT hmN hmI hc hhe hsg hok)
 
 end Ana
 end SkaModel

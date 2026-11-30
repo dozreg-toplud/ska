@@ -20,7 +20,14 @@ call adds no identity unless it leads to a deeper subject sock.
   depth are a finite list.
 * `gIn_okId_reach`: along the passes from the loop's entry, every identity in
   the graph is `OkId`.
-* `DepthFin`, `widthFin_of_depth`, `depthFin_of_width`, `passLoop_returns_wd`.
+* `DepthFin`, `widthFin_of_depth`, `depthFin_of_width`.
+
+Since 2026-11-30 the pass loop needs neither: a pass with no change and no
+new member lowers the dirty members of the stack (`passQuiet_step`, the
+functions it pushed finished and `+pop` deleted their ticks), so the loop
+returns as soon as its stack is bounded (`passLoop_returns_wc`, from
+`KruskalBT` and `RunHalts` only).  The width and the depth stay as facts
+about the identities a loop finishes.
 -/
 
 namespace Formalization
@@ -148,18 +155,6 @@ theorem depthFin_of_width {env : Env R} {memoF : Memo M} {id : Ident} {index : N
   obtain ⟨D, hD⟩ := depth_bound_list I
   exact ⟨D, fun k i hi hnx hs => hD i (hI k i hi hnx hs)⟩
 
-/-- **The pass loop of one component returns** from `KruskalBT`, `RunHalts`,
-the depth `DepthFin`, a good stack at its entry, and the arm invariant at its
-entry: `passLoop_returns_wc` with the width given by the depth. -/
-theorem passLoop_returns_wd (hK : KruskalBT) (env : Env R) {memoF : Memo M} (hmF : MemoWF memoF)
-    (hmT : MemoTP memoF) (hmN : MemoNorm memoF) (hmI : MemoNI memoF) (hrun : RunHalts env memoF)
-    (hhe : env.he = Compiler.heSock) {As : List Nat} {B : Nat} (hmG : MemoG (NGood As B) memoF)
-    (id : Ident) (index : Nat) (rest : List Ident) (x : Nat × SkaState M R)
-    (hc : ChainInv memoF id index rest x.2) (hsg : SG env x.2) (hx : ClInv (NGood As B) x.2)
-    (hD : DepthFin env memoF id index x) :
-    ∃ n r, passLoop env memoF n id index x.1 x.2 = some r :=
-  passLoop_returns_wc hK env hmF hmT hmN hmI hrun hhe hmG id index rest x hc hsg hx
-    (widthFin_of_depth env hmF hmT hmN hmI hmG hc hx hD)
 
 end Ana
 end SkaModel

@@ -384,14 +384,23 @@ theorem run_changed (env : Env R) (memoF : Memo M) (n : Nat) {id : Ident} {index
 
 /-! ## 5. The member loop -/
 
-/-- **The member loop with `next` the same** keeps every member's value or
-lowers it, and lowers one when it reports `changed`; it keeps the stack
-invariant. -/
+/-- A stack that grew twice on top and is back to its start did not grow the
+first time. -/
+theorem stk_eq_of_grow {α : Type} {a b c l l' : List α} (h1 : b = l ++ a) (h2 : c = l' ++ b) (h3 : c = a) :
+    b = a := by
+  have hl := congrArg List.length (h2.symm.trans h3)
+  rw [h1] at hl
+  simp only [List.length_append] at hl
+  rw [h1, List.eq_nil_of_length_eq_zero (show l.length = 0 by omega), List.nil_append]
+
+/-- **The member loop with the stack the same** (no new member; the functions
+it pushed have finished) keeps every member's value or lowers it, and lowers
+one when it reports `changed`; it keeps the stack invariant. -/
 theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : MemoTP memoF)
     (hRW : ∀ k, RunStkW (run env memoF k)) :
     ∀ n index pass ms (st : SkaState M R) r st', SInv st → TInv st → WInv st →
       memberLoop env memoF n index pass ms st = some (r, st') →
-      WInv st' ∧ (st'.next = st.next → (∀ i, OLe (valE st' i) (valE st i)) ∧
+      WInv st' ∧ (st'.stk = st.stk → (∀ i, OLe (valE st' i) (valE st i)) ∧
         (r.2 = true → ∃ i, OLt (valE st' i) (valE st i)))
   | 0 => by
     intro index pass ms st r st' _ _ _ h
@@ -412,7 +421,7 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
               ((min r.1.1 t.1.1, r.1.2.2 || t.1.2), t.2)) = some (r, st') →
           st1.g = st.g → st1.done = st.done → st1.order = st.order → st1.stk = st.stk →
           st1.next = st.next →
-          WInv st' ∧ (st'.next = st.next → (∀ i, OLe (valE st' i) (valE st i)) ∧
+          WInv st' ∧ (st'.stk = st.stk → (∀ i, OLe (valE st' i) (valE st i)) ∧
             (r.2 = true → ∃ i, OLt (valE st' i) (valE st i))) := by
         intro st1 e h1 h2 h3 h4 h5
         simp only [Option.bind_eq_some_iff] at e
@@ -424,13 +433,11 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
         obtain ⟨i2, _, k2⟩ := run_ok env memoF hmF n m o st1 r1 st2 i1 hm1 hr
         have t2 := (allPT env memoF hmF hmT n n (Nat.le_refl n)).2.2.1 m o st1 r1 st2 i1 t1 hm1 hr
         have w2 := hRW n m o st1 r1 st2 i1 t1 w1 hm1 hr
-        have n2 := (allN env memoF n n (Nat.le_refl n)).2.2.1 m o st1 r1 st2 hr
         have v1 : valE st1 = valE st := valE_congr h1 h4
-        have runle : st2.next = st1.next → (∀ i, OLe (valE st2 i) (valE st1 i)) ∧
+        have runle : st2.stk = st1.stk → (∀ i, OLe (valE st2 i) (valE st1 i)) ∧
             (r1.2.2 = true → ∃ i, OLt (valE st2 i) (valE st1 i)) := by
-          intro en
+          intro hs2
           obtain ⟨old, new, ho', hn', hst⟩ := run_entry_step env memoF n i1 t1 hm1 hr (w1.stk m hm1)
-          have hs2 : st2.stk = st1.stk := n2.2 en
           obtain ⟨A, B⟩ := valE_run hs2 (fun j hj => k2.2.2 j hj) ho' hn' hst
           exact ⟨A, fun hc => ⟨m, B (run_changed env memoF n i1 hm1 hr ho' hn' hc) hm1⟩⟩
         split at e
@@ -438,15 +445,18 @@ theorem memberLoop_le (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT :
           obtain ⟨rfl, rfl⟩ := e
           refine ⟨w2, fun en => ?_⟩
           rw [← v1]
-          exact runle (en.trans h5.symm)
+          exact runle (en.trans h4.symm)
         · simp only [Option.map_eq_some_iff] at e
           obtain ⟨⟨t1', st3⟩, ht', e⟩ := e
           cases e
           obtain ⟨w3, L3⟩ := memberLoop_le env memoF hmF hmT hRW n index pass ms st2 t1' st3 i2 t2 w2 ht'
           refine ⟨w3, fun en => ?_⟩
-          have n3 := (allN env memoF n n (Nat.le_refl n)).2.2.2.2 index pass ms st2 t1' st3 ht'
-          have e2 : st2.next = st1.next := Nat.le_antisymm (by rw [h5, ← en]; exact n3.1) n2.1
-          have e3 : st3.next = st2.next := by rw [en, ← h5, e2]
+          obtain ⟨_, _, k3⟩ := (allP env memoF hmF n n (Nat.le_refl n)).2.2.2.2 index pass ms st2 t1' st3
+            st2.stk (fun _ => False) i2 ⟨[], (List.nil_append _).symm⟩ (fun _ h => h.elim) (fun _ _ h => h) ht'
+          obtain ⟨l2, el2⟩ := k2.1
+          obtain ⟨l3, el3⟩ := k3.1
+          have e2 : st2.stk = st1.stk := stk_eq_of_grow el2 el3 (en.trans h4.symm)
+          have e3 : st3.stk = st2.stk := by rw [en, ← h4, e2]
           obtain ⟨A1, B1⟩ := runle e2
           obtain ⟨A2, B2⟩ := L3 e3
           rw [← v1]
@@ -513,7 +523,7 @@ theorem passOn_inv (env : Env R) (memoF : Memo M) (hmF : MemoWF memoF) (hmT : Me
   obtain ⟨w2, L2⟩ := memberLoop_le env memoF hmF hmT hRW n index pass members _ r st' i1 t1 (hw.congr rfl rfl rfl) h3
   have n2 := (allN env memoF n n (Nat.le_refl n)).2.2.2.2 index pass members _ r st' h3
   refine ⟨i2, t2, w2, n2.1, fun en => ?_⟩
-  obtain ⟨A, B⟩ := L2 en
+  obtain ⟨A, B⟩ := L2 (n2.2 en)
   have hr : r.2 = true := by
     cases e : r.2 with
     | true => rfl
