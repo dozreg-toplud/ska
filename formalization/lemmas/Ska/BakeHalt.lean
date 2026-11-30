@@ -32,17 +32,16 @@ poke from an `InvB` state.  This file does three things.
   touched callees all do (`FoldOK`) lowers the measure (`bakeStep_drop`:
   if no bake changed, nothing is queued and the queue is shorter), and a
   worklist whose every step returns and lowers it ends
-  (`bakeLoop_halts_of_drop`).  `BakeDrops` states this for every poke
-  from an `InvB` state, and `bakeEnds_of_drops` gives `BakeEnds` at
-  `bakeFuel` from it.
+  (`bakeLoop_halts_of_drop`).  `BakeHaltNorm.lean` proves "not a tie"
+  for the model's bake (the normal floor), and states the rest per poke
+  (`BakeDrops`, `bakeEnds_of_drops`).
 
 What `BakeDrops` still asks, per poke: a finite `U` that holds every bell
 that gets a bake (the callees of sites of the datums' nomms), that no step
 crashes (`sitesOf` returns: the bell has a datum and `+know` returns, and
-`+pick`, `+huge:so`, `+norm-sock` return), and that no change of a bake is
-a tie or starts from a bake with no noun.  On the real compiler (85
-`%full` pokes, `tools/hoon/bakehalt-*.hoon`, README Gaps 31) every
-worklist ended, and no change was a tie.
+`+pick`, `+huge:so`, `+norm-sock` return), and that no change of a bake
+starts from a bake with no noun.  On the real compiler (85 `%full` pokes,
+`tools/hoon/bakehalt-*.hoon`, README Gaps 31) every worklist ended.
 -/
 
 namespace Formalization
@@ -443,10 +442,10 @@ theorem touchStep_drop {E : BEnv M} {U : List Bell} {cur : Bell} {new : M Bell (
     {ch ch' : List Bell} {st st' : BSt M} (h : touchStep E cur new (some (ch, st)) c = some (ch', st'))
     (hok : TouchOK E U cur new st c) :
     (ch' = ch ∧ meas2 U st' = meas2 U st) ∨ Prod.Lex (· < ·) (· < ·) (meas2 U st') (meas2 U st) := by
-  obtain ⟨_, hcase⟩ := touchStep_cases h
-  rcases hcase with ⟨_, hbak, hch⟩ | ⟨_, fixed, bake, bake', g, g', _, hre, hcase⟩
+  obtain ⟨_, _, hcase⟩ := touchStep_cases h
+  rcases hcase with ⟨_, hbak, hch⟩ | ⟨_, fixed, bake, bake', g, g', _, _, hre, hcase⟩
   · left; exact ⟨hch, by unfold meas2 unbaked kapSum; rw [hbak]⟩
-  · rcases hcase with ⟨_, hbak, hch⟩ | ⟨hbak, hch⟩
+  · rcases hcase with ⟨_, hbak, hch⟩ | ⟨_, hbak, hch⟩
     · left; exact ⟨hch, by unfold meas2 unbaked kapSum; rw [hbak]⟩
     · right
       have hne : ch' ≠ ch := by rw [hch]; exact fun e => by simpa using congrArg List.length e
@@ -580,42 +579,6 @@ theorem bakeEnds_mono {lib : Lib} {env : Env R} {jet : H → J → (Bell → Opt
   generalize anaEnv jet fold frozen s f L j hot dats memo' rd reg' = E at hst ⊢
   have := bakeLoop_mono E (bf E) (bf' E - bf E) _ _ _ _ hst
   rwa [Nat.add_sub_cancel' (hle E)] at this
-
-/-- **What is left of `BakeEnds`, as a measure**: for every environment of
-a poke from an `InvB` state there are a finite list `U` of bells and a set
-`Rs` of states that holds of the first one, such that every step from a state
-of `Rs` with a queued bell returns (no crash) into `Rs`, and its fold of
-touched callees is `FoldOK` (every bell that gets a bake is in `U`; a
-changed bake had a noun and the new one is not a tie). -/
-def BakeDrops (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
-    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
-  ∀ s f (L : LongB M) j hot pr dats memo' rd reg', InvB lib L →
-    skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (pr, dats, memo', rd, reg') →
-    let E := anaEnv jet fold frozen s f L j hot dats memo' rd reg'
-    ∃ (U : List Bell) (Rs : List Bell → M Bell Unit → BSt M → Prop),
-      Rs [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) ∧
-      ∀ cur rest qs st, Rs (cur :: rest) qs st → ∃ q' qs' st',
-        bakeStep E cur rest qs st = some (q', qs', st') ∧ Rs q' qs' st' ∧
-        ∀ sites new, sitesOf E st cur = some sites →
-          sites.foldl (newStep E.vars) (some Treap.empty) = some new →
-          FoldOK E U cur new ((Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst)
-            ([], { st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) })
-
-/-- **`BakeHalts` from the measure.** -/
-theorem bakeHalts_of_drops {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : BakeDrops lib env jet fold frozen fuel regOf) : BakeHalts lib env jet fold frozen fuel regOf := by
-  intro s f L j hot pr dats memo' rd reg' hI hp
-  obtain ⟨U, Rs, h0, hs⟩ := h s f L j hot pr dats memo' rd reg' hI hp
-  refine bakeLoop_halts _ U Rs h0 fun cur rest qs st hR => ?_
-  obtain ⟨q', qs', st', h1, hR', hok⟩ := hs cur rest qs st hR
-  exact ⟨q', qs', st', h1, hR', bakeStep_drop h1 hok⟩
-
-/-- **The leaf H2 of `HaltLeaves13`** at the fuel `bakeFuel`, from the measure. -/
-theorem bakeEnds_of_drops {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : BakeDrops lib env jet fold frozen fuel regOf) : BakeEnds lib env jet fold frozen fuel bakeFuel regOf :=
-  bakeEnds_of_halts (bakeHalts_of_drops h)
 
 end PokeM
 

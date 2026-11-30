@@ -572,8 +572,20 @@ theorem normCD_inhab : ∀ {c : Cape} {d : Noun} {p : Cape × Noun}, normCD c d 
       · simp only [FitsCape]
         exact Or.inr ⟨l.2, r.2, l.2, r.2, rfl, rfl, fl, fr⟩
 
+/-- **The normal floor is under `less.c`**: `norm-sock less.c` has the nouns
+of `less.c`, and a noun unless it is `%void`, and then it is `less.c`. -/
+theorem normSockH_ok {lessc s : Sock} (h : normSockH lessc = some s) : BakeOK lessc s := by
+  cases lessc with
+  | void => simp only [normSockH, Option.some.injEq] at h; subst h; exact Or.inl rfl
+  | mk c d =>
+    refine Or.inr ⟨normSockH_rev h, ?_⟩
+    simp only [normSockH, Option.map_eq_some_iff] at h
+    obtain ⟨p, hp, rfl⟩ := h
+    exact ⟨p.2, normCD_inhab hp⟩
+
 /-- **A guarded bake is under `less.c`** (the guard of commit 8f2162e): a
-fixed bake, or one no site informs, is `less.c`; otherwise `both` is the bake
+fixed bake is `less.c`, and the floor (no site informs, or the guard says
+no) is `norm-sock less.c` (`normSockH_ok`); otherwise `both` is the bake
 only when `+huge:so less.c both` says yes, so every noun of it fits `less.c`,
 and `both` has a noun unless it is `%void`, which `+uni-sock` gives only when
 `less.c` is `%void` too, and then `both` is `less.c`. -/
@@ -583,14 +595,17 @@ theorem bakeOf_ok {fixed : Bool} {lessc s : Sock} {ks : List Sock} (h : bakeOf f
   split at h
   · cases h; exact Or.inl rfl
   · split at h
-    · cases h; exact Or.inl rfl
+    · exact normSockH_ok h
     · rename_i k0 ks0
-      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-      obtain ⟨both, hb, hv, hh, rfl⟩ := h
+      simp only [Option.bind_eq_some_iff] at h
+      obtain ⟨both, hb, hv, hh, h⟩ := h
       cases hv with
-      | false => exact Or.inl rfl
+      | false =>
+        simp only [Bool.false_eq_true, if_false] at h
+        exact normSockH_ok h
       | true =>
-      rw [if_pos rfl]
+      rw [if_pos rfl, Option.some.injEq] at h
+      rw [← h]
       by_cases e : both = lessc
       · exact Or.inl e
       refine Or.inr ⟨fun y hy => huge_sound hh hy, ?_⟩
@@ -731,7 +746,7 @@ theorem touchFold_pred (E : BEnv M) {Q I : Bell → Sock → Prop}
     obtain ⟨chm, stm⟩ := p
     rw [h1] at h
     refine touchFold_pred E hstep cur new hnew l chm ch1 stm st1 ?_ h
-    obtain ⟨hinn, hcase⟩ := touchStep_cases h1
+    obtain ⟨hinn, -, hcase⟩ := touchStep_cases h1
     -- what `c` is told now
     have hm : ∀ b ks, Treap.get (innUpd new cur c (Treap.gut st0.inn c Treap.empty)) b = some ks →
         ∀ k ∈ ks, I c k := by
@@ -751,14 +766,14 @@ theorem touchFold_pred (E : BEnv M) {Q I : Bell → Sock → Prop}
         exact hm b ks hb k hk
       · rw [if_neg e] at hb
         exact hI.2 c' b ks hb k hk
-    rcases hcase with ⟨_, hbak, _⟩ | ⟨hc, fixed, bake, bake', g, g', hbake, hre, hcase⟩
+    rcases hcase with ⟨_, hbak, _⟩ | ⟨hc, fixed, bake, bake', g, g', -, hbake, hre, hcase⟩
     · exact ⟨fun c' s hs => hI.1 c' s (by rw [← hbak]; exact hs), hI2⟩
     · have hQ : Q c bake' := by
         refine hstep c fixed _ bake _ g bake' g' hc (fun k hk => ?_) hbake (fun o ho => hI.1 c o ho) hre
         obtain ⟨ks, hks, hk⟩ := List.mem_flatten.mp hk
         obtain ⟨⟨b, ks'⟩, hb, rfl⟩ := List.mem_map.mp hks
         exact hm b ks' ((Treap.mem_tap _ _ _).mp hb) k hk
-      rcases hcase with ⟨_, hbak, _⟩ | ⟨hbak, _⟩
+      rcases hcase with ⟨_, hbak, _⟩ | ⟨_, hbak, _⟩
       · exact ⟨fun c' s hs => hI.1 c' s (by rw [← hbak]; exact hs), hI2⟩
       · refine ⟨fun c' s hs => ?_, hI2⟩
         rw [hbak, Treap.get_put] at hs

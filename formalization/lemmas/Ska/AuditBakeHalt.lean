@@ -1,8 +1,7 @@
 import lemmas.Ska.BakeHalt
-import lemmas.Ska.BakeHaltTie
 import lemmas.Ska.BakeHaltNorm
 
-/-! Axioms of the track Q `BakeEnds` file (`Ska/BakeHalt.lean`, `Ska/BakeHaltTie.lean`, README Gaps 31). -/
+/-! Axioms of the track Q `BakeEnds` files (`Ska/BakeHalt.lean`, `Ska/BakeHaltNorm.lean`, README Gaps 31). -/
 
 open Formalization.SkaModel
 
@@ -17,24 +16,12 @@ open Formalization.SkaModel
 #print axioms PokeM.bakeEnds_of_halts
 #print axioms PokeM.bakeHalts_of_ends
 #print axioms PokeM.bakeEnds_mono
+
+-- no tie: the normal floor (`Ska/BakeHaltNorm.lean`, Gaps 31.7)
+#print axioms Bake.touchStep_nInv
+#print axioms Bake.touchStep_noTie
+#print axioms Bake.bakeStep_nInv
+#print axioms Bake.bakeStep_drop_of_W
+#print axioms Bake.bakeLoop_halts_of_dropsAt
 #print axioms PokeM.bakeHalts_of_drops
 #print axioms PokeM.bakeEnds_of_drops
-#print axioms Bake.bakeLoop_halts_of_wf
-#print axioms Bake.put_le
-#print axioms Bake.touchFold_le
-#print axioms Bake.bakeStep_le
-#print axioms Bake.bakeStep_drop4
-#print axioms Bake.bakeLoop_halts4
-#print axioms PokeM.bakeDropsT_of_drops
-#print axioms PokeM.bakeHalts_of_dropsT
-#print axioms PokeM.bakeEnds_of_dropsT
-
--- the normal floor (`Ska/BakeHaltNorm.lean`, Gaps 31.7)
-#print axioms Bake.bakeLoopG_bakeOf
-#print axioms Bake.touchStepN_inv
-#print axioms Bake.touchStepN_noTie
-#print axioms Bake.bakeStepN_inv
-#print axioms Bake.bakeStepN_drop
-#print axioms Bake.bakeLoopN_halts_of_drops
-#print axioms PokeM.bakeHaltsN_of_drops
-#print axioms PokeM.bakeEndsN_of_drops

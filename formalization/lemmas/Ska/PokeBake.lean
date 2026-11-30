@@ -441,12 +441,12 @@ theorem bakes_norm {E : BEnv M} {n : Nat} {st : BSt M}
         split at hb
         · cases hb; exact Or.inl rfl
         · split at hb
-          · cases hb; exact Or.inl rfl
-          · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hb
-            obtain ⟨both, hb', hv, _, rfl⟩ := hb
-            split
-            · exact Or.inr (normSockH_norm hb')
-            · exact Or.inl rfl
+          · exact Or.inr (normSockH_norm hb)
+          · simp only [Option.bind_eq_some_iff] at hb
+            obtain ⟨both, hb', _, _, hb⟩ := hb
+            split at hb
+            · cases hb; exact Or.inr (normSockH_norm hb')
+            · exact Or.inr (normSockH_norm hb)
       unfold rebakeG at hre
       split at hre
       · cases hre; exact hq
