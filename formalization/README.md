@@ -149,6 +149,9 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Hoon/Muk.lean` | The arms `sit`, `sum`, `rol` of the door `+fe`, and `+muk` against the model `mukF`. |
 | `Hoon/Mug.lean` | `mug_spec`: `+mug` computes `mugF` on every noun, which proves `MugSpec mugF`. |
 | `Hoon/Layer1.lean`, `Hoon/Layer2.lean` | The pill's layers satisfy the predicates of their arms, and `+gor`, `+mor` and the map and set theorems hold on `layer2` with no assumption.  The only theorem files that import `Facts.lean` and the bulk. |
+| `Hoon/CueRub.lean` | `+rub` (`s15/rub`, cuts `rubGateArm`, `rubBat`, `rubTrap`) against `rub` of `core/Cue.lean`, as an equation of options: `rub_gate : nock [rubBat [[i a] c]] rubBat = (rub a i).map ..` in any context with `RubIn`; the `?<  (gth c m)` of its trap looks at the bits `i` to `i + (met 0 a)`, the same as `zeros a i (a.log2 + 2)` (`zeros_met`). |
+| `Hoon/Cue.lean` | `+cue` (`s15/cue`, cuts `cueGateArm`, `cueBat`, `cueTrap`) against `cue`: `cue_gate : nock [cueBat [j c]] cueBat = cue j` in any context with `CueIn`.  The treap and the closure table agree under atom keys (`MapRep`, kept by `+put:by`: `mapRep_put`); `cue_trap`, by induction on the fuel: the trap at bit `b` runs as `cueAt j fuel b` when `j.log2 + 2 ≤ fuel + b` (where the fuel ends, `b > j.log2`: an atom tag, and `+rub` crashes as `rub` has no result). |
+| `Hoon/CueLink.lean` | `cueIn_layer2`, `cue_pull` (`[9 axCue 0 axTwo]` on `core`), `cueHoon_iff`, and `Assembly.cueLink : Assembly.CueLink`, the leaf of `CueCorrect`, both directions. |
 | `Compiler/Ca.lean`, `Compiler/So.lean` | The pill's Nock of the arms `hed`, `tel`, `con`, `all`, `int`, `uni`, `lack`, `app` of `+ca` and `hed`, `tel`, `jibe`, `knit`, `purr` of `+so` computes the models of `Ska/Sock.lean` on every cape and sock.  The arms that read the library core assume only what it gives at the named axes `ca.lib.axis` and `so.lib.axis`.  These are plain files, because the models are. |
 | `Iter.lean` | `nockW call`, Nock whose opcodes `2` and `9` hand the formula they compute to `call`, and `iterN k`, Nock with calls at most `k` deep: `nock = nockW nock`, and `nock` returns `p` exactly when some `iterN k` does.  An induction on `k` meets a loop's calls to itself at `iterN k`. |
 | `Hoon/Mink.lean` | The gates `frag` and `edit` of the `|^` core of `+mink` are `slot?` and `edit?` as units (`mink_frag_gate`, `mink_edit_gate`), with `+cap` and `+mas` from the context (`MinkIn`). |
@@ -8265,3 +8268,8 @@ import only its theorems.  So:
        `mem_prod_oldM` (`CompSccLoopMemDone`) and `mem_prod_oldX` (`CompSccLoopMemSweep`), and
        with those stubbed the build completes (1746 jobs): every other changed arm (the `?=`
        reorders, `+laze-branch`, `+pass-both`, `+inter2-collapse`, ...) keeps its proofs.
+
+33. **`CueLink`: the pill's `+cue` is `cue`** (track U, 2026-11-30, `Hoon/CueRub.lean`, `Hoon/Cue.lean`,
+    `Hoon/CueLink.lean`, cuts `cueTrap` .. `rubGateArm` of `tools/pillarms/cuts.tsv`).  Proved:
+    `Assembly.cueLink : Assembly.CueLink`, so `cueCorrect_of cueRoot Assembly.cueLink : Ska.CueCorrect`
+    and `full_of g Assembly.cueLink` need no `CueLink` hypothesis.  Nothing open on this track.
