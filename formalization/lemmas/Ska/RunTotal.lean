@@ -251,12 +251,13 @@ theorem proxy_ret {g : Gen Map} {o : Nat} (ht : HasT g o) (r : Nat) :
 
 /-- **`+emit` returns** the label counter, in `%run` mode with its block there. -/
 theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) :
-    Ret (emit b : CM Map Nat) g fun o g' => o = g.bo ∧ Up g g' ∧ HasB g' o ∧ g'.re = g.re := by
+    Ret (emit b : CM Map Nat) g fun o g' =>
+      o = g.bo ∧ Up g g' ∧ HasB g' o ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags := by
   refine ⟨g.bo, _, emit_apply b g, rfl, ?_⟩
   rcases g with ⟨re, bo, id, drop, blocks, tags, cond⟩
   simp only at hd
   subst hd
-  refine ⟨⟨rfl, Nat.le_refl _, Nat.le_succ _, fun o' h => ?_, fun _ h => h⟩, ?_, rfl⟩
+  refine ⟨⟨rfl, Nat.le_refl _, Nat.le_succ _, fun o' h => ?_, fun _ h => h⟩, ?_, rfl, rfl, rfl⟩
   · unfold HasB at h ⊢
     simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]
     split
@@ -394,7 +395,7 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
       p = (g.bo, g.re) ∧ g'.drop = false ∧ Up g g' ∧ HasB g' g.bo := by
   unfold kerf
   refine Ret.bind (emit_ret _ hd) fun o g1 h1 => ?_
-  obtain ⟨rfl, u1, b1, r1⟩ := h1
+  obtain ⟨rfl, u1, b1, r1, -⟩ := h1
   have d1 : g1.drop = false := u1.drop.trans hd
   refine Ret.bind (kern_ret (o := g.bo) (laz := nex.laz) d1 ⟨⟨hn.1.1, by rw [r1]; exact hn.1.2, b1,
       fun h => absurd rfl h⟩, fun e he => ⟨(hn.2 e he).1, by rw [r1]; exact (hn.2 e he).2,
@@ -447,7 +448,7 @@ theorem medeL_ret (th : Jmp) (som : Noun) {laz : Lazy S} {g : Gen Map} (hd : g.d
     Ret (medeL th som laz : CM Map Nat) g fun o g' => o = g.bo ∧ g'.drop = false ∧ Up g g' ∧ HasB g' g.bo := by
   unfold medeL
   refine Ret.bind (emit_ret _ hd) fun o g1 h1 => ?_
-  obtain ⟨rfl, u1, b1, r1⟩ := h1
+  obtain ⟨rfl, u1, b1, r1, -⟩ := h1
   have d1 : g1.drop = false := u1.drop.trans hd
   refine Ret.bind (ret_get g1) fun x g1' e => ?_
   rw [e.1, e.2]
