@@ -68,16 +68,29 @@ linked: K arm `5466`). -/
 def NeedSoftRet (ned sur : NeedOrd) (k : Sock) : Prop :=
   ∃ t, nock (C nsBat (C (C ned.toNoun (C sur.toNoun k.toNoun)) compK)) nsBat = some (loob t)
 
+/-- **At a memo key the push of `sof` is `|`** with no test (`?=(~ key)` fails first), whatever
+`sur`, the need, the noun at `rin`, `mono` and the state. -/
+theorem sof_key (k sur RIN mono : Noun) (nb : NeedOrd) (msup : Option Nomm) (p q : Nomm) (b : Bell)
+    (g : Gen (TreapMap mugF)) (x : GenRest) (SV SN PV goalN regionN : Noun) :
+    nock (C sur (C SV (C SN (C nb.toNoun (C RIN (C PV (crSubj mono (crdN p q b (unitNoun id (some k)))
+      goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (loob false) := by
+  have hM := comp_made_at
+  have hS := comp_sound_at
+  unfold crDKc6
+  simp only [compCore]
+  generalize comp.door = Dr at hM hS ⊢
+  simp [nock_exec, crSubj, unitNoun, loob]
+
 /-- **The push of `sof` returns** (`SofRet`) when `+sound-far` returns on
 `(made p sup)` and `b-ned`, `+need-soft` returns on `b-ned`, `b-sur`,
 `less.b-callee`, and the callees of `p` and `q` have their code entries
 (`+hinted`, `hd_gateR`).  Its value is `!s && (t || hinted p || hinted q)`,
-the same on every state. -/
+the same on every state, at every memo key of the call. -/
 theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest)
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) {key : Option Noun}
     (hcp : CallCode cod env p) (hcq : CallCode cod env q)
     (hsf : SoundFarRet (made p msup) nb cod) (hns : NeedSoftRet nb (env.sure b) b.less) :
-    SofRet env msup ctx p q b nb x := by
+    SofRet env msup ctx p q b nb x key := by
   obtain ⟨s, hs⟩ := hsf
   obtain ⟨t, ht⟩ := hns
   obtain ⟨hp, ehp⟩ := hinted_code p hcp
@@ -88,7 +101,11 @@ theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
   have hN := compK_ns
   have hM := comp_made_at
   have hS := comp_sound_at
+  cases key with
+  | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb msup p q b g x⟩
+  | none =>
   refine ⟨loob (!s && (t || hp || hq)), fun g SV SN PV goalN regionN => ?_⟩
+  rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl]
   have hsnd := snd_gate h7 hcode g x (made p msup).toNoun nb.toNoun
   have hmd := made_gate (compCore g x ctx) p msup
   rw [hs] at hsnd
@@ -132,12 +149,11 @@ theorem callCode_of_bells {env : CallEnv} {CODE COLE : Noun} (he : EnvFrom env C
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_append] at hb
     exact ⟨trivial, callCode_of_bells he p h.1 fun b m => hb b (Or.inl m),
       callCode_of_bells he q h.2 fun b m => hb b (Or.inr m)⟩
-  | Nomm.n2 p q (some (b0, Option.none)), h, hb => by
+  | Nomm.n2 p q (some (b0, _)), h, hb => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_cons, List.mem_append] at hb
     obtain ⟨c, hc⟩ := hb b0 (Or.inl rfl)
     exact ⟨codePure_of he hc, callCode_of_bells he p h.1 fun b m => hb b (Or.inr (Or.inl m)),
       callCode_of_bells he q h.2 fun b m => hb b (Or.inr (Or.inr m))⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _ => by simp [DirOk] at h
   | Nomm.n3 p, h, hb => by simp only [DirOk] at h; exact callCode_of_bells he p h hb
   | Nomm.n4 p, h, hb => by simp only [DirOk] at h; exact callCode_of_bells he p h hb
   | Nomm.n5 p q, h, hb => by
@@ -175,14 +191,17 @@ theorem sofAll_of_arms (h7 : slot? 7 ctx = some compK) {CODE COLE : Noun} (hcode
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_append] at hb
     exact ⟨sofAll_of_arms h7 hcode he x ms p h.1 (fun b m => hb b (Or.inl m)) hs.1,
       sofAll_of_arms h7 hcode he x ms q h.2 (fun b m => hb b (Or.inr m)) hs.2⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), h, hb, hs => by
+  | ms, Nomm.n2 p q (some (b0, k)), h, hb, hs => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [dirBells, List.mem_cons, List.mem_append] at hb
     have hbp : ∀ b ∈ dirBells p, ∃ c, codeOf CODE b = some c := fun b m => hb b (Or.inr (Or.inl m))
     have hbq : ∀ b ∈ dirBells q, ∃ c, codeOf CODE b = some c := fun b m => hb b (Or.inr (Or.inr m))
-    exact ⟨fun nb hnb => sof_push h7 hcode env ms p q b0 nb x (callCode_of_bells he p h.1 hbp)
-        (callCode_of_bells he q h.2 hbq) (hs.1 nb hnb).1 (hs.1 nb hnb).2,
-      sofAll_of_arms h7 hcode he x ms p h.1 hbp hs.2.1, sofAll_of_arms h7 hcode he x ms q h.2 hbq hs.2.2⟩
-  | _, Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [DirOk] at h
+    refine ⟨fun nb hnb => ?_, sofAll_of_arms h7 hcode he x ms p h.1 hbp hs.2.1,
+      sofAll_of_arms h7 hcode he x ms q h.2 hbq hs.2.2⟩
+    cases k with
+    | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb ms p q b0 g x⟩
+    | none =>
+      exact sof_push h7 hcode env ms p q b0 nb x (callCode_of_bells he p h.1 hbp)
+        (callCode_of_bells he q h.2 hbq) (hs.1 nb hnb).1 (hs.1 nb hnb).2
   | ms, Nomm.n3 p, h, hb, hs => by simp only [DirOk] at h; exact sofAll_of_arms h7 hcode he x ms p h hb hs
   | ms, Nomm.n4 p, h, hb, hs => by simp only [DirOk] at h; exact sofAll_of_arms h7 hcode he x ms p h hb hs
   | ms, Nomm.n5 p q, h, hb, hs => by

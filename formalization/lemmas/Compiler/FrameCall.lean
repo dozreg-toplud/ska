@@ -14,6 +14,11 @@ import lemmas.Compiler.Frame
    path that the resolver `K` maps to a noun of the base, and `fol` accepts
    it, the interpreter runs that formula on the core's shape.
 
+A summary entry is either checked (`summOK`) or assumed: `SummHolds P S e`
+is a hypothesis of the soundness theorem, so an entry whose `post` has the
+shape `pr i` brings a property `P i` of the callee's product (proved apart)
+into the run.
+
 Every other call returns `unk`, as in `absNock`.  The summaries are what
 make loops tractable: an entry for a loop says what every run of its battery
 on a core of shape `pre` returns, and `absNockS_sound` asks only that the
@@ -34,10 +39,12 @@ def le : Ab → Ab → Bool
   | .sub p, .sub q => p == q
   | .lit n, .lit m => n == m
   | .cell a b, .cell c d => le a c && le b d
+  | .pr i, .pr j => i == j
   | .lit (Noun.cell h t), .cell c d => le (.lit h) c && le (.lit t) d
   | _, _ => false
 
-theorem le_sound {S : Noun} : ∀ {a b : Ab} {n : Noun}, le a b = true → a.Gam S n → b.Gam S n
+theorem le_sound {P : Nat → Noun → Prop} {S : Noun} :
+    ∀ {a b : Ab} {n : Noun}, le a b = true → a.Gam P S n → b.Gam P S n
   | _, .unk, _, _, _ => trivial
   | .sub p, .sub q, n, h, g => by
     simp only [le, beq_iff_eq] at h; subst h; exact g
@@ -60,6 +67,15 @@ theorem le_sound {S : Noun} : ∀ {a b : Ab} {n : Noun}, le a b = true → a.Gam
   | .lit (Noun.atom _), .cell _ _, _, h, _ => by simp [le] at h
   | .cell _ _, .sub _, _, h, _ => by simp [le] at h
   | .cell _ _, .lit _, _, h, _ => by simp [le] at h
+  | .pr i, .pr j, n, h, g => by
+    simp only [le, beq_iff_eq] at h; subst h; exact g
+  | .unk, .pr _, _, h, _ => by simp [le] at h
+  | .sub _, .pr _, _, h, _ => by simp [le] at h
+  | .lit _, .pr _, _, h, _ => by simp [le] at h
+  | .cell _ _, .pr _, _, h, _ => by simp [le] at h
+  | .pr _, .sub _, _, h, _ => by simp [le] at h
+  | .pr _, .lit _, _, h, _ => by simp [le] at h
+  | .pr _, .cell _ _, _, h, _ => by simp [le] at h
 
 /-- The noun a shape stands for, where it is known. -/
 def formulaOf (K : List Bool → Option Noun) : Ab → Option Noun
@@ -71,8 +87,8 @@ def formulaOf (K : List Bool → Option Noun) : Ab → Option Noun
 def KOK (S : Noun) (K : List Bool → Option Noun) : Prop :=
   ∀ q n, K q = some n → slotAtPath S q = some n
 
-theorem formulaOf_sound {S : Noun} {K : List Bool → Option Noun} (hK : KOK S K) :
-    ∀ {a : Ab} {g n : Noun}, formulaOf K a = some g → a.Gam S n → n = g
+theorem formulaOf_sound {P : Nat → Noun → Prop} {S : Noun} {K : List Bool → Option Noun} (hK : KOK S K) :
+    ∀ {a : Ab} {g n : Noun}, formulaOf K a = some g → a.Gam P S n → n = g
   | .lit _, _, _, h, gn => by simp only [formulaOf, Option.some.injEq] at h; subst h; exact gn
   | .sub q, _, _, h, gn => by
     simp only [formulaOf] at h
@@ -81,6 +97,7 @@ theorem formulaOf_sound {S : Noun} {K : List Bool → Option Noun} (hK : KOK S K
     rw [gn] at this; exact Option.some.inj this
   | .unk, _, _, h, _ => by simp [formulaOf] at h
   | .cell _ _, _, _, h, _ => by simp [formulaOf] at h
+  | .pr _, _, _, h, _ => by simp [formulaOf] at h
 
 /-- A summary entry: a call on a core below `pre` with a formula below `fs`
 returns one of the shapes `post`. -/
@@ -140,45 +157,62 @@ def summOK (n : Nat) (e : Summ) : Bool :=
 
 end
 
+/-- **An assumed summary entry holds**: every call on a core below `pre` with
+a formula below `fs` that returns, returns a noun below one of `post`. -/
+def SummHolds (P : Nat → Noun → Prop) (S : Noun) (e : Summ) : Prop :=
+  ∀ s f x, e.pre.Gam P S s → e.fs.Gam P S f → Eval s f x → ∃ p ∈ e.post, p.Gam P S x
+
+/-- Every entry of `sm` is checked by the run (`summOK`) or holds (`SummHolds`). -/
+def SummsOK (P : Nat → Noun → Prop) (S : Noun) (K : List Bool → Option Noun) (fol : Noun → Bool)
+    (sm : List Summ) (n : Nat) : Prop :=
+  ∀ e ∈ sm, summOK K fol sm n e = true ∨ SummHolds P S e
+
+/-- Summaries that are all checked. -/
+theorem summsOK_of_all {P : Nat → Noun → Prop} {S : Noun} {K : List Bool → Option Noun}
+    {fol : Noun → Bool} {sm : List Summ} {n : Nat} (h : sm.all (summOK K fol sm n) = true) :
+    SummsOK P S K fol sm n :=
+  fun e he => Or.inl (List.all_eq_true.1 h e he)
+
 section
-variable {S : Noun} {K : List Bool → Option Noun} {fol : Noun → Bool} {sm : List Summ}
+variable {P : Nat → Noun → Prop} {S : Noun} {K : List Bool → Option Noun} {fol : Noun → Bool} {sm : List Summ}
 
 /-- What a derivation of `Eval s f x` gives at every fuel and shape. -/
-def First (S : Noun) (K : List Bool → Option Noun) (fol : Noun → Bool) (sm : List Summ)
-    (s f x : Noun) : Prop :=
-  ∀ (fuel : Nat) (a : Ab), a.Gam S s → ∃ r ∈ absNockS K fol sm fuel a f, r.Gam S x
+def First (P : Nat → Noun → Prop) (S : Noun) (K : List Bool → Option Noun) (fol : Noun → Bool)
+    (sm : List Summ) (s f x : Noun) : Prop :=
+  ∀ (fuel : Nat) (a : Ab), a.Gam P S s → ∃ r ∈ absNockS K fol sm fuel a f, r.Gam P S x
 
-theorem second_of_first {n : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm n) = true)
-    {s f x : Noun} (h1 : First S K fol sm s f x) {e : Summ} (he : e ∈ sm)
-    (hp : e.pre.Gam S s) (hf : e.fs.Gam S f) : ∃ p ∈ e.post, p.Gam S x := by
-  have hc := List.all_eq_true.1 hchk e he
-  unfold summOK at hc
-  cases ef : formulaOf K e.fs with
-  | none => rw [ef] at hc; cases hc
-  | some gf =>
-    rw [ef] at hc
-    have e1 := formulaOf_sound hK ef hf
-    subst e1
-    obtain ⟨r, hr, gr⟩ := h1 n e.pre hp
-    have := List.all_eq_true.1 hc r hr
-    obtain ⟨p, hp', lp⟩ := List.any_eq_true.1 this
-    exact ⟨p, hp', le_sound lp gr⟩
+theorem second_of_first {n : Nat} (hK : KOK S K) (hchk : SummsOK P S K fol sm n)
+    {s f x : Noun} (h1 : First P S K fol sm s f x) (hev : Eval s f x) {e : Summ} (he : e ∈ sm)
+    (hp : e.pre.Gam P S s) (hf : e.fs.Gam P S f) : ∃ p ∈ e.post, p.Gam P S x := by
+  rcases hchk e he with hc | hc
+  · unfold summOK at hc
+    cases ef : formulaOf K e.fs with
+    | none => rw [ef] at hc; cases hc
+    | some gf =>
+      rw [ef] at hc
+      have e1 := formulaOf_sound hK ef hf
+      subst e1
+      obtain ⟨r, hr, gr⟩ := h1 n e.pre hp
+      have := List.all_eq_true.1 hc r hr
+      obtain ⟨p, hp', lp⟩ := List.any_eq_true.1 this
+      exact ⟨p, hp', le_sound lp gr⟩
+  · exact hc s f x hp hf hev
 
-theorem call_sound {n k : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm n) = true)
-    {s f out : Noun} {x g : Ab} (hx : x.Gam S s) (hg : g.Gam S f)
-    (h3 : First S K fol sm s f out) :
+theorem call_sound {n k : Nat} (hK : KOK S K) (hchk : SummsOK P S K fol sm n)
+    {s f out : Noun} {x g : Ab} (hx : x.Gam P S s) (hg : g.Gam P S f)
+    (h3 : First P S K fol sm s f out) (hev : Eval s f out) :
     ∃ r ∈ (match sm.find? (fun e => le x e.pre && le g e.fs) with
       | some e => e.post
       | none =>
         match formulaOf K g with
         | some gf => if fol gf then absNockS K fol sm k x gf else [.unk]
-        | none => [.unk]), r.Gam S out := by
+        | none => [.unk]), r.Gam P S out := by
   cases ef : sm.find? (fun e => le x e.pre && le g e.fs) with
   | some e =>
     have hm := List.mem_of_find?_eq_some ef
     have ht := List.find?_some ef
     simp only [Bool.and_eq_true] at ht
-    exact second_of_first hK hchk h3 hm (le_sound ht.1 hx) (le_sound ht.2 hg)
+    exact second_of_first hK hchk h3 hev hm (le_sound ht.1 hx) (le_sound ht.2 hg)
   | none =>
     simp only
     cases eg : formulaOf K g with
@@ -196,8 +230,8 @@ theorem slot3_cell' (h p : Noun) : slot? 3 (C h p) = some p := by
   simp [Nock.child]
 
 /-- **Soundness**, given the checks of the summaries. -/
-theorem absNockS_sound {n : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm n) = true)
-    {s f x : Noun} (h : Eval s f x) : First S K fol sm s f x := by
+theorem absNockS_sound {n : Nat} (hK : KOK S K) (hchk : SummsOK P S K fol sm n)
+    {s f x : Noun} (h : Eval s f x) : First P S K fol sm s f x := by
   induction h with
   | @cell s b c d l r _ _ ih1 ih2 =>
     intro fuel a ha
@@ -221,14 +255,14 @@ theorem absNockS_sound {n : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm 
     cases fuel with
     | zero => exact ⟨.unk, by simp [absNockS], trivial⟩
     | succ k => exact ⟨.lit _, by simp [absNockS], rfl⟩
-  | @op2 s b c s' f' out _ _ _ ih1 ih2 ih3 =>
+  | @op2 s b c s' f' out _ _ h3e ih1 ih2 ih3 =>
     intro fuel a ha
     cases fuel with
     | zero => exact ⟨.unk, by simp [absNockS], trivial⟩
     | succ k =>
       obtain ⟨x1, h1, g1⟩ := ih1 k a ha
       obtain ⟨x2, h2, g2⟩ := ih2 k a ha
-      obtain ⟨r, hr, gr⟩ := call_sound (k := k) hK hchk g1 g2 ih3
+      obtain ⟨r, hr, gr⟩ := call_sound (k := k) hK hchk g1 g2 ih3 h3e
       refine ⟨r, ?_, gr⟩
       simp only [absNockS, List.mem_flatMap]
       exact ⟨x1, h1, x2, h2, hr⟩
@@ -260,6 +294,7 @@ theorem absNockS_sound {n : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm 
       | sub p => simp [hr]
       | lit m => simp only [Ab.Gam] at gt; subst gt; exact hr
       | cell _ _ => obtain ⟨_, _, e, _⟩ := gt; cases e
+      | pr _ => simp [hr]
   | @op6_one s b c d out _ _ ih1 ih2 =>
     intro fuel a ha
     cases fuel with
@@ -275,6 +310,7 @@ theorem absNockS_sound {n : Nat} (hK : KOK S K) (hchk : sm.all (summOK K fol sm 
       | sub p => simp [hr]
       | lit m => simp only [Ab.Gam] at gt; subst gt; exact hr
       | cell _ _ => obtain ⟨_, _, e, _⟩ := gt; cases e
+      | pr _ => simp [hr]
   | @op7 s b c s' out _ _ ih1 ih2 =>
     intro fuel a ha
     cases fuel with

@@ -303,10 +303,11 @@ theorem fullAnswers_of_cg {R : Type} {lib : Lib} {ref : Ref M Map J H} {env : En
     {regOf : J → R} {jetsOf : J → R → J} {newOf : R → Noun}
     (hC : CompHyp A lib ref)
     (hA : A.skaPoke = anaArm env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := M) lib env regOf) (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo)
+    {JG : J → Prop} (hcg : CgHalts (M := M) lib env regOf JG) (hj : ∀ j, JG j)
+    (hm : ∀ L : LongB M, InvB lib L → MemoNoCallees L.memo)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) :
     FullAnswers (pokeS A) (InvS lib ref) :=
-  fullAnswers_of_loops A hC hA (anaEnds_of_N (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hm) hb hr
+  fullAnswers_of_loops A hC hA (anaEnds_of_N (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hm hj) hb hr
 
 end Glue
 end SkaModel

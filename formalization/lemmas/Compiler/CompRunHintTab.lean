@@ -168,7 +168,7 @@ theorem entries_of_calls {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (ha
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hc
     simp only [hintBells, List.mem_append] at hb
     exact hb.elim (entries_of_calls hana p h.1 ms hc.1 b) (entries_of_calls hana q h.2 ms hc.2 b)
-  | Nomm.n2 p q (some (b0, Option.none)), h, ms, hc, b, hb => by
+  | Nomm.n2 p q (some (b0, _)), h, ms, hc, b, hb => by
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hc
     simp only [hintBells, List.mem_cons, List.mem_append] at hb
     rcases hb with e | e | e
@@ -177,7 +177,6 @@ theorem entries_of_calls {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (ha
       exact (sofBell_code hana hg).1
     · exact entries_of_calls hana p h.1 ms hc.2.1 b e
     · exact entries_of_calls hana q h.2 ms hc.2.2 b e
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _, _ => by simp [HintOkC] at h
   | Nomm.n3 p, h, ms, hc, b, hb => by
     simp only [HintOkC] at h; simp only [HintCallsC] at hc; simp only [hintBells] at hb
     exact entries_of_calls hana p h ms hc b hb

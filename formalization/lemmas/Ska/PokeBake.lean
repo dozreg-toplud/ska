@@ -2,6 +2,7 @@ import lemmas.Ska.BakeImp
 import lemmas.Ska.PokeConv
 import lemmas.Ska.BakeMeasure
 import lemmas.Ska.PassMeasureK
+import lemmas.Ska.PokeTP
 
 /-!
 # `+ska-poke` with its baking, across pokes
@@ -113,6 +114,11 @@ entry in the table. -/
 def VarsOK (vars : M Bell (M Bell Unit)) (code : Bell → Option Nomm) : Prop :=
   ∀ c v, Treap.has (Treap.gut vars c Treap.empty) v = true → v.fol = c.fol ∧ ∃ nb, code v = some nb
 
+/-- **Every bell of a code table has a memo entry**, under its formula and
+code requirement (so `dat` of the bake answers on it). -/
+def CodeMemo (memo : Memo M) (code : Bell → Option Nomm) : Prop :=
+  ∀ bl nb, code bl = some nb → (Treap.get (gutMi memo bl.fol) bl.less).isSome = true
+
 /-- Every variant that `vars` lists for a code bell with a tidy code
 requirement has a tidy bell: a bake is the code requirement (fixed, or the
 root) or a `+norm-sock` (`bakes_norm`), and `+norm-sock` makes tidy socks.
@@ -120,9 +126,11 @@ root) or a `+norm-sock` (`bakes_norm`), and `+norm-sock` makes tidy socks.
 def VarsTidy (vars : M Bell (M Bell Unit)) : Prop :=
   ∀ c v, Treap.has (Treap.gut vars c Treap.empty) v = true → Tidy c.less → Tidy v.less
 
-/-- **The invariant across pokes** of the memo, the code table and `vars`. -/
+/-- **The invariant across pokes** of the memo, the code table and `vars`.
+The ghost table of the earlier pokes (`PokeInv`) has its bells in the memo
+(`CodeMemo`, kept by `codeMemo_poke`). -/
 structure InvB (lib : Lib) (L : LongB M) : Prop where
-  ghost : ∃ code, PokeInv lib L.memo code
+  ghost : ∃ code, PokeInv lib L.memo code ∧ CodeMemo L.memo code
   lessKeys : LessKeys L.memo
   codeOK : CodeOK lib (realOf L.code)
   vars : VarsOK L.vars (realOf L.code)
@@ -135,15 +143,22 @@ structure InvB (lib : Lib) (L : LongB M) : Prop where
   /-- Every variant of a code bell with a tidy code requirement has a tidy
   bell (`bakes_norm`). -/
   varsTidy : VarsTidy L.vars
+  /-- The memo's code requirements, products and subject socks are tidy and
+  its maps normal (`skaPoke_tpni`): the analysis and the bake read them. -/
+  tp : MemoTP L.memo
+  /-- The memo's `indi` capes are normal (`skaPoke_tpni`). -/
+  ni : MemoNI L.memo
 
 theorem InvB.init (lib : Lib) : InvB lib (⟨Treap.empty, Treap.empty, Treap.empty⟩ : LongB M) where
-  ghost := ⟨_, PokeInv.init lib⟩
+  ghost := ⟨_, PokeInv.init lib, fun _ _ h => by cases h⟩
   lessKeys := fun _ _ _ _ h _ => by simp [Treap.get_empty] at h
   codeOK := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   vars := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   bellNorm := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   varsSub := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   varsTidy := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
+  tp := MemoTP.empty
+  ni := fun _ _ _ _ h _ => by simp [Treap.get_empty] at h
 
 /-- **Every bell of the real table agrees with `+mink`** on every subject
 that fits it. -/
@@ -182,6 +197,63 @@ theorem lessKeys_pokeMemo (pruned : Callgraph M) {memo : Memo M} (h : LessKeys m
   induction l with
   | nil => intro acc h; exact h
   | cons e l ih => intro acc h; exact ih _ (lessKeys_putMi h _ _)
+
+theorem putMi_has {m : Memo M} {i : Ident} {d : FDatum M} {f : Noun} {s : Sock}
+    (h : (Treap.get (gutMi m f) s).isSome = true ∨ (f = i.2 ∧ s = d.less)) :
+    (Treap.get (gutMi (putMi m i d) f) s).isSome = true := by
+  unfold putMi gutMi Treap.gut at *
+  rw [Treap.get_put]
+  split
+  · rename_i hf
+    subst hf
+    simp only [Option.getD_some, Treap.get_put]
+    split
+    · rfl
+    · rcases h with h | ⟨-, hs⟩
+      · exact h
+      · exact absurd hs ‹_›
+  · rcases h with h | ⟨hf', -⟩
+    · exact h
+    · exact absurd hf' ‹_›
+
+/-- **The memo of a poke keeps the old keys and has one for every pruned identity.** -/
+theorem pokeFold_has : ∀ (l : List (Ident × FDatum M)) (acc : M Bell (FDatum M) × Memo M) (f : Noun) (s : Sock),
+    ((Treap.get (gutMi acc.2 f) s).isSome = true ∨ ∃ e ∈ l, f = e.1.2 ∧ s = e.2.less) →
+    (Treap.get (gutMi (l.foldl pokeStep acc).2 f) s).isSome = true
+  | [], acc, f, s, h => by
+    rcases h with h | ⟨e, he, -⟩
+    · exact h
+    · cases he
+  | e :: l, acc, f, s, h => by
+    simp only [List.foldl_cons]
+    refine pokeFold_has l (pokeStep acc e) f s ?_
+    rcases h with h | ⟨e', he', hf, hs⟩
+    · exact Or.inl (putMi_has (Or.inl h))
+    · rcases List.mem_cons.mp he' with rfl | he'
+      · exact Or.inl (putMi_has (Or.inr ⟨hf, hs⟩))
+      · exact Or.inr ⟨e', he', hf, hs⟩
+
+/-- **A poke keeps `CodeMemo`** of the ghost table extended by its datums. -/
+theorem codeMemo_poke {env : Env R} {n : Nat} {root : Ident} {memo memo' : Memo M} {reg reg' : R}
+    {code : Bell → Option Nomm} {pr : Callgraph M} {dats : M Bell (FDatum M)} {rd : FDatum M}
+    (hc : CodeMemo memo code) (h : skaPoke env n root memo reg = some (pr, dats, memo', rd, reg')) :
+    CodeMemo memo' (extendCode code dats) := by
+  unfold skaPoke at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨_, _, pr', _, _, _, he⟩ := h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨-, rfl, rfl, -, -⟩ := he
+  intro bl nb hb
+  have hspec := (pokeMemo_spec pr' memo).1
+  rw [pokeMemo_eq]
+  refine pokeFold_has _ _ _ _ ?_
+  unfold extendCode at hb
+  split at hb
+  · rename_i nb0 hc0
+    exact Or.inl (hc bl nb0 hc0)
+  · obtain ⟨d, hd, -⟩ := Option.map_eq_some_iff.mp hb
+    obtain ⟨i, hi, rfl⟩ := hspec bl d hd
+    exact Or.inr ⟨(i, d), (Treap.mem_rap _ _ _).mpr hi, rfl, rfl⟩
 
 /-- A fold of `put` (skipping the keys `P` rejects) over pairs of a map `m`:
 a key it puts has `m`'s value. -/
@@ -535,9 +607,9 @@ was the hypothesis `himp`, false of the old Hoon (`SitesMeetFalse.lean`). -/
 theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
     (hinv : InvB lib L) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
-    (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
+    (htd : Tidy root.1) (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
     InvB lib L' ∧ ∃ nb, realOf L'.code rb = some nb := by
-  obtain ⟨code, hpi⟩ := hinv.ghost
+  obtain ⟨code, hpi, hcm⟩ := hinv.ghost
   unfold skaPokeB at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
   obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
@@ -602,7 +674,8 @@ theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) 
           hvars hbake hd hs (hA e.1 d hd) hk
         exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
   have hnorm := bakes_norm hloop
-  refine ⟨⟨⟨_, hpi'⟩, hlk', ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+  obtain ⟨htp', hni', -⟩ := skaPoke_tpni env hpi.wf hinv.tp hinv.ni hw htd hnvr hsk
+  refine ⟨⟨⟨_, hpi', codeMemo_poke hcm hsk⟩, hlk', ?_, ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
   · show CodeOK lib (realOf (addCode L.code (newCode L.code baked)))
     rw [hc']; exact hcodeOK
   · show VarsOK vars' (realOf (addCode L.code (newCode L.code baked)))

@@ -383,7 +383,7 @@ theorem _root_.Formalization.SkaModel.Glue.AnnotS.mono {lib : Lib} {code : Bell 
   | n11s _ ih => intro Q hQ; exact Glue.AnnotS.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact Glue.AnnotS.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact Glue.AnnotS.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ ih1 ih2 => intro Q hQ; exact Glue.AnnotS.mean (ih1 hQ) (ih2 hQ)
+  | mean _ _ hb ih1 ih2 => intro Q hQ; exact Glue.AnnotS.mean (ih1 hQ) (ih2 hQ) hb
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Glue.AnnotS.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact Glue.AnnotS.bare hb
   | memo hh _ ih =>
@@ -422,7 +422,9 @@ theorem _root_.Formalization.SkaModel.Glue.AnnotS.mono_code {lib : Lib} {code co
   | n11s _ ih => exact Glue.AnnotS.n11s ih
   | n11d _ _ ih1 ih2 => exact Glue.AnnotS.n11d ih1 ih2
   | n11c _ _ ih1 ih2 => exact Glue.AnnotS.n11c ih1 ih2
-  | mean _ _ ih1 ih2 => exact Glue.AnnotS.mean ih1 ih2
+  | mean _ _ hb ih1 ih2 =>
+    obtain ⟨nb, hnb⟩ := hb
+    exact Glue.AnnotS.mean ih1 ih2 (hcc _ _ hnb)
   | n12 _ _ ih1 ih2 => exact Glue.AnnotS.n12 ih1 ih2
   | bare hb => exact Glue.AnnotS.bare hb
   | memo hs _ ih => exact Glue.AnnotS.memo hs ih
@@ -994,7 +996,7 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
       intro x hx gul t m y hm
       obtain ⟨m', t', hm'⟩ := hsem x hx gul t m y hm
       exact K2.2 x hx gul t' m' y hm'
-  | mean hA1 hA2 ih1 ih2 =>
+  | mean hA1 hA2 _hmb ih1 ih2 =>
     rename_i P h0 f0 p q b k
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -1003,7 +1005,8 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
       (List.suffix_cons _ _).trans ((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf)
     have K1 := ih1 sub st pp hp hp2 Q hQ
     have K2 := ih2 sub _ qq hq hsuf Q hQ
-    refine ⟨Glue.AnnotS.mean K1.1 K2.1, ?_⟩
+    refine ⟨Glue.AnnotS.mean K1.1 K2.1
+      (hres b _ v (((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf).subset List.mem_cons_self) hv).2.1, ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp only [nommStep] at hm'

@@ -29,11 +29,12 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 /-- **`DirCallsTN`'s recursion with a per-call predicate `Ok`** (each direct call at the `msup`
-its run gets). -/
+its run gets).  A call must have no memo key: the member compile's `CallOkTN` at a memo key
+(`callOkTN_memOk` at a key, as `callOkT_of_E` has it for `+compile-unary`) is not proved. -/
 def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n2 p q Option.none => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
-  | ms, Nomm.n2 p q (some (b, _)) => Ok ms p q b ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
+  | ms, Nomm.n2 p q (some (b, k)) => (k = Option.none ∧ Ok ms p q b) ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n3 p => DirCallsP Ok ms p
   | ms, Nomm.n4 p => DirCallsP Ok ms p
   | ms, Nomm.n5 p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
@@ -42,28 +43,42 @@ def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option No
   | ms, Nomm.n10 _ v q => DirCallsP Ok ms v ∧ DirCallsP Ok ms q
   | _, _ => True
 
-/-- **`DirCallsTN` from per-call facts.** -/
+/-- **`DirCallsTN` from per-call facts** on `DirOk` (`DirCallsP` asks a call with no memo key:
+the per-call facts are at key `~`). -/
 theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
     {Ok : Option Nomm → Nomm → Nomm → Bell → Prop}
     (hok : ∀ ms p q b, Ok ms p q b → CallOkTN env cod ctx E Y ms p q b) :
-    ∀ (ms : Option Nomm) (n : Nomm), DirCallsP Ok ms n → DirCallsTN env cod ctx E Y ms n
-  | ms, Nomm.cons p q, h => ⟨dirCallsTN_of hok ms p h.1, dirCallsTN_of hok ms q h.2⟩
-  | _, Nomm.n0 _, _ => trivial
-  | _, Nomm.n1 _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, h => ⟨dirCallsTN_of hok ms p h.1, dirCallsTN_of hok ms q h.2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), h =>
-    ⟨hok ms p q b0 h.1, dirCallsTN_of hok ms p h.2.1, dirCallsTN_of hok ms q h.2.2⟩
-  | ms, Nomm.n3 p, h => dirCallsTN_of hok ms p h
-  | ms, Nomm.n4 p, h => dirCallsTN_of hok ms p h
-  | ms, Nomm.n5 p q, h => ⟨dirCallsTN_of hok ms p h.1, dirCallsTN_of hok ms q h.2⟩
-  | ms, Nomm.n6 p q r, h =>
-    ⟨dirCallsTN_of hok ms p h.1, dirCallsTN_of hok ms q h.2.1, dirCallsTN_of hok ms r h.2.2⟩
-  | ms, Nomm.n7 p q, h => ⟨dirCallsTN_of hok ms p h.1, dirCallsTN_of hok (some p) q h.2⟩
-  | ms, Nomm.n10 _ v q, h => ⟨dirCallsTN_of hok ms v h.1, dirCallsTN_of hok ms q h.2⟩
-  | _, Nomm.n11s _ _ _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _ => trivial
-  | _, Nomm.n12 _ _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _ => trivial
+    ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true → DirCallsP Ok ms n → DirCallsTN env cod ctx E Y ms n
+  | ms, Nomm.cons p q, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
+  | _, Nomm.n0 _, _, _ => trivial
+  | _, Nomm.n1 _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
+  | ms, Nomm.n2 p q (some (b0, k)), hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    obtain ⟨⟨rfl, h1⟩, h2, h3⟩ := h
+    exact ⟨hok ms p q b0 h1, dirCallsTN_of hok ms p hn.1 h2, dirCallsTN_of hok ms q hn.2 h3⟩
+  | ms, Nomm.n3 p, hn, h => dirCallsTN_of hok ms p hn h
+  | ms, Nomm.n4 p, hn, h => dirCallsTN_of hok ms p hn h
+  | ms, Nomm.n5 p q, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
+  | ms, Nomm.n6 p q r, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms p hn.1.1 h.1, dirCallsTN_of hok ms q hn.1.2 h.2.1, dirCallsTN_of hok ms r hn.2 h.2.2⟩
+  | ms, Nomm.n7 p q, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok (some p) q hn.2 h.2⟩
+  | ms, Nomm.n10 _ v q, hn, h => by
+    simp only [DirOk, Bool.and_eq_true] at hn
+    exact ⟨dirCallsTN_of hok ms v hn.1.2 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
+  | _, Nomm.n11s _ _ _, _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _, _ => trivial
+  | _, Nomm.n12 _ _, _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _, _ => trivial
 
 /-- **The static facts of one call `b` of a member run** (on `envDone r order kids st`, in the
 context `ctx` whose `scc` is `SCC`): `CodePure`, the code entry, no ring, no entry in `call.cole`,
@@ -209,7 +224,7 @@ theorem memDoneRest_of_S {r : RealCfg} {order : List Noun} {kids : Noun → List
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOk hre hrs hPS hbell hab hS hml hIH hok) _ _ hd, rest⟩
+    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOk hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopData` with static calls** (`MemDoneRestS`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/

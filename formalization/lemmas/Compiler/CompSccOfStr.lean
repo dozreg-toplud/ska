@@ -468,7 +468,7 @@ theorem memDoneRest_of_SDStr {r : RealCfg} {order : List Noun} {kids : Noun → 
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOkD hre hrs hPS hbell hab hS hml hIH hok) _ _ hd, rest⟩
+    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOkD hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopDataDStr` with static calls** (`MemDoneRestSDStr`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/

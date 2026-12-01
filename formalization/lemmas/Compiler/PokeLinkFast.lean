@@ -9,7 +9,7 @@ import lemmas.Hoon.RollUni
 
 The cut (`tools/gen/fastcut.py`, by Hoon path): the branch `fsB` of `s2/poke/$` into its
 pushes, `+ska-cole-restore` and `+dif-ju`, and the mold `ovum` on a `%fast` with the molds
-it slams (`list`, `path`, `knot`, `sock`, `cape`).
+it slams (`list`, `lest`, `knot`, `sock`, `cape`; `path` for the bunt of the roll's gate).
 -/
 
 namespace Formalization
@@ -24,8 +24,10 @@ def fsPoke : Noun := armtab.«s2/poke/$».arm
 def crsArm : Noun := armtab.«s8/ska-cole-restore».arm
 /-- the arm `+dif-ju`: the wet gate on `a`, 188 cells. -/
 def djArm : Noun := armtab.«s8/dif-ju».arm
-/-- the arm `ovum` of the validating core: the mold, 258 cells. -/
+/-- the arm `ovum` of the validating core: the mold, 273 cells. -/
 def omArm : Noun := armtab.«s4/ovum».arm
+/-- the arm `+lest` of layer 1: the mold builder, 87 cells. -/
+def lestArm : Noun := armtab.«s16/lest».arm
 /-- the arm `+path` of layer 2: the mold, 44 cells. -/
 def pathArm : Noun := armtab.«s15/path».arm
 /-- the arm `+knot` of layer 2: the mold, 27 cells. -/
@@ -86,7 +88,7 @@ def djRep : Noun := (slot? 255 djBatB).getD (A 0)
 def djSam : Noun := (slot? 4062 djRep).getD (A 0)
 /-- the battery of the step gate, 77 cells: axis `16253` of `djRep`. -/
 def djStep : Noun := (slot? 16253 djRep).getD (A 0)
-/-- the battery of the mold `ovum`, 250 cells: axis `29` of `omArm`. -/
+/-- the battery of the mold `ovum`, 265 cells: axis `29` of `omArm`. -/
 def omBat : Noun := (slot? 29 omArm).getD (A 0)
 /-- its `%full` branch, 15 cells: axis `54` of `omBat`. -/
 def omFull : Noun := (slot? 54 omBat).getD (A 0)
@@ -94,12 +96,16 @@ def omFull : Noun := (slot? 54 omBat).getD (A 0)
 def omJets : Noun := (slot? 446 omBat).getD (A 0)
 /-- its `%dire` branch, 43 cells: axis `3582` of `omBat`. -/
 def omDire : Noun := (slot? 3582 omBat).getD (A 0)
-/-- its `%fast` branch, 102 cells: axis `3583` of `omBat`. -/
+/-- its `%fast` branch, 117 cells: axis `3583` of `omBat`. -/
 def omFast : Noun := (slot? 3583 omBat).getD (A 0)
 /-- the mold `?` on `reset`, 17 cells: axis `6` of `omFast`. -/
 def omReset : Noun := (slot? 6 omFast).getD (A 0)
-/-- the battery of the item mold `[pax=path =sock]`, 40 cells: axis `1015677` of `omFast`. -/
+/-- the battery of the item mold `[pax=(lest knot) =sock]`, 54 cells: axis `1015677` of `omFast`. -/
 def omPair : Noun := (slot? 1015677 omFast).getD (A 0)
+/-- the battery of the builder `+lest`, 66 cells: axis `29` of `lestArm`. -/
+def lestBld : Noun := (slot? 29 lestArm).getD (A 0)
+/-- the battery of the mold `(lest item)`, 44 cells: axis `29` of `lestBld`. -/
+def lestMold : Noun := (slot? 29 lestBld).getD (A 0)
 /-- the battery of the mold `path`, 38 cells: axis `29` of `pathArm`. -/
 def pathBat : Noun := (slot? 29 pathArm).getD (A 0)
 /-- the battery of the mold `knot`, 21 cells: axis `29` of `knotArm`. -/
@@ -112,6 +118,7 @@ def capeBat : Noun := (slot? 29 capeArm).getD (A 0)
 theorem crsArm_eq : crsArm = (C (A 8) (C (C (A 1) (C (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0)))))) (A 0))) (C (C (A 1) crsBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem djArm_eq : djArm = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) djBatA) (C (A 0) (A 1))))) := by kernel_rfl
 theorem omArm_eq : omArm = (C (A 8) (C (C (A 1) (C (A 0x74736166) (C (A 0) (A 0)))) (C (C (A 1) omBat) (C (A 0) (A 1))))) := by kernel_rfl
+theorem lestArm_eq : lestArm = (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))) (C (C (A 1) lestBld) (C (A 0) (A 1))))) := by kernel_rfl
 theorem pathArm_eq : pathArm = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) pathBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem knotArm_eq : knotArm = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) knotBat) (C (A 0) (A 1))))) := by kernel_rfl
 theorem sockArm_eq : sockArm = (C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) sockBat) (C (A 0) (A 1))))) := by kernel_rfl
@@ -146,9 +153,11 @@ theorem omBat_eq : omBat = (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6c6
 theorem omFull_eq : omFull = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x6c6c7566)))) (C (C (A 1) (A 0x6c6c7566)) (C (A 0) (A 0))))) (C (C (A 0) (A 26)) (C (C (A 0) (A 54)) (C (A 0) (A 55))))) := by kernel_rfl
 theorem omJets_eq : omJets = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x7374656a)))) (C (C (A 1) (A 0x7374656a)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 383) (C (A 0) (A 127)))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 343) (C (A 0) (A 15)))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) := by kernel_rfl
 theorem omDire_eq : omDire = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x65726964)))) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 0))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 382) (C (A 0) (A 127)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 27)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 27)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))))) := by kernel_rfl
-theorem omFast_eq : omFast = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x74736166)))) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 0))))) (C omReset (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) (C (A 1) (A 0)))) (C (C (A 1) omPair) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) := by kernel_rfl
+theorem omFast_eq : omFast = (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 12)) (C (A 1) (A 0x74736166)))) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 0))))) (C omReset (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (A 1) (A 0)))) (C (C (A 1) omPair) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) := by kernel_rfl
 theorem omReset_eq : omReset = (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 0) (A 0)))))))) := by kernel_rfl
-theorem omPair_eq : omPair = (C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 0x2fbe) (C (A 0) (A 0x3ffff)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 11) (C (A 0) (A 511)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
+theorem omPair_eq : omPair = (C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1406) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 0xbefd) (C (A 0) (A 0x3ffff))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 11) (C (A 0) (A 511)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
+theorem lestBld_eq : lestBld = (C (A 8) (C (C (C (A 0) (A 26)) (C (A 7) (C (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 0) (A 6))))) (C (C (A 1) lestMold) (C (A 0) (A 1))))) := by kernel_rfl
+theorem lestMold_eq : lestMold = (C (A 8) (C (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem pathBat_eq : pathBat = (C (A 8) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1407) (C (A 0) (A 3)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 0xbefd) (C (A 0) (A 1))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem knotBat_eq : knotBat = (C (A 8) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 0) (A 6)) (C (A 0) (A 0))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem sockBat_eq : sockBat = (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 6)) (C (A 1) (A 0x64696f76)))) (C (C (A 1) (A 0x64696f76)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
@@ -162,6 +171,7 @@ theorem corLib_layer1 : slot? 524287 corLib = some layer1 := by kernel_rfl
 theorem ana_crsArm : slot? armtab.«s8/ska-cole-restore».cax ana = some crsArm := by kernel_rfl
 theorem ana_djArm : slot? armtab.«s8/dif-ju».cax ana = some djArm := by kernel_rfl
 theorem vcore_omArm : slot? armtab.«s4/ovum».cax vcore = some omArm := by kernel_rfl
+theorem layer1_lestArm : slot? armtab.«s16/lest».cax layer1 = some lestArm := by kernel_rfl
 theorem layer2_pathArm : slot? armtab.«s15/path».cax layer2 = some pathArm := by kernel_rfl
 theorem layer2_knotArm : slot? armtab.«s15/knot».cax layer2 = some knotArm := by kernel_rfl
 theorem vS11_sockArm : slot? armtab.«s11/sock».cax vS11 = some sockArm := by kernel_rfl
@@ -225,6 +235,31 @@ theorem pathBat_run (n : Noun) : nock (C pathBat (C n layer2)) pathBat = if Path
   conv => lhs; arg 2; rw [pathBat_eq]
   simp [nock_exec, layer2_layer1, layer1_list, list_arm_run, builder_run, layer2_knotArm, knotArm_eq, hm]
 
+/-- The builder `+lest` slammed on an item gate in layer 1: the mold `(lest item)` with the
+bunt `[i t]` of its sample (the item's bunt and `~`). -/
+theorem lestBld_run (gb gs gc : Noun) :
+    nock (C lestBld (C (C gb (C gs gc)) layer1)) lestBld =
+      some (C lestMold (C (C gs (A 0)) (C lestBld (C (C gb (C gs gc)) layer1)))) := by
+  conv => lhs; arg 2; rw [lestBld_eq]
+  simp [nock_exec, layer1_list, list_arm_run, builder_run]
+
+/-- **The mold `(lest item)`** over an item gate `[gb [gs gc]]` that is the mold of `Q`: the
+mold of `LestOf Q` (the item mold on the head, `(list item)` on the tail). -/
+theorem lestMold_run {Q : Noun → Prop} (gb gs gc : Noun) (hf : MoldOf Q fun h => nock (C gb (C h gc)) gb) :
+    ∀ n, nock (C lestMold (C n (C lestBld (C (C gb (C gs gc)) layer1)))) lestMold =
+      if LestOf Q n then some n else none
+  | Noun.atom a => by
+    conv => lhs; arg 2; rw [lestMold_eq]
+    simp [nock_exec, LestOf]
+  | Noun.cell h t => by
+    have hm := mold_run gb gs gc _ (fun _ => rfl) t
+    have hl : ((nounList? t).bind fun l => (l.mapM fun h => nock (C gb (C h gc)) gb).map (listNoun id)) =
+        if ListOf Q t then some t else none := listOf_mold hf t
+    rw [hl] at hm
+    conv => lhs; arg 2; rw [lestMold_eq]
+    simp only [nock_exec, layer1_list, list_arm_run, builder_run, Option.bind_some, hm, hf h, LestOf]
+    by_cases e1 : Q h <;> by_cases e2 : ListOf Q t <;> simp [e1, e2, nock_exec]
+
 /-- **The mold `cape`**: `&`, `|`, or a cell of two capes. -/
 theorem capeBat_run : ∀ n, nock (C capeBat (C n vS11)) capeBat = if CapeN n then some n else none
   | Noun.atom a => by
@@ -259,24 +294,24 @@ theorem sockBat_run (n : Noun) : nock (C sockBat (C n vS11)) sockBat = if SockN 
     simp only [nock_exec, vS11_capeArm, capeArm_eq, Option.bind_some, hc, SockN]
     by_cases e : CapeN c <;> simp [e, nock_exec]
 
-/-- **The item mold `[pax=path =sock]`.** -/
+/-- **The item mold `[pax=(lest knot) =sock]`**: a path that is not empty and a sock. -/
 theorem omPair_run (n : Noun) : nock (C omPair (C n corLib)) omPair = if FastItemN n then some n else none := by
   conv => lhs; arg 2; rw [omPair_eq]
   cases n with
   | atom a => simp [nock_exec, FastItemN]
   | cell x y =>
-    have hp := pathBat_run x
+    have hp := lestMold_run knotBat (A 0) layer2 (fun h => knotBat_run h layer2) x
     have hs := sockBat_run y
-    simp only [nock_exec, corLib_hoon, layer2_pathArm, pathArm_eq, corLib_vS11, vS11_sockArm, sockArm_eq,
-      Option.bind_some, hp, hs, FastItemN]
-    by_cases e1 : PathN x <;> by_cases e2 : SockN y <;> simp [e1, e2, nock_exec]
+    simp only [nock_exec, corLib_layer1, layer1_lestArm, lestArm_eq, corLib_hoon, layer2_knotArm, knotArm_eq,
+      lestBld_run, corLib_vS11, vS11_sockArm, sockArm_eq, Option.bind_some, hp, hs, FastItemN]
+    by_cases e1 : LestOf AtomN x <;> by_cases e2 : SockN y <;> simp [e1, e2, nock_exec]
 
 /-- **The mold `ovum` on a `%fast` with a flag**: the ovum itself where `p` is a
 `FastListN`, a crash elsewhere. -/
 theorem omBat_fast (r : Bool) (p : Noun) :
     nock (C ovumBat (C (C (A Tag.fast) (C (flag r) p)) vcore)) ovumBat =
       if FastListN p then some (C (A Tag.fast) (C (flag r) p)) else none := by
-  have hm := mold_run omPair (C (A 0) (C (A 1) (A 0))) corLib _ (fun h => omPair_run h) p
+  have hm := mold_run omPair (C (C (A 0) (A 0)) (C (A 1) (A 0))) corLib _ (fun h => omPair_run h) p
   have hl : ((nounList? p).bind fun l => (l.mapM fun h => if FastItemN h then some h else none).map (listNoun id)) =
       if FastListN p then some p else none :=
     listOf_mold (Q := FastItemN) (f := fun h => if FastItemN h then some h else none) (fun _ => rfl) p
@@ -602,15 +637,15 @@ theorem listOf_list {Q : Noun → Prop} : ∀ {n : Noun}, ListOf Q n → ∃ l, 
 
 set_option maxHeartbeats 8000000 in
 /-- **The pill's `%fast` on an encoded state is the model's `fastPokeP`**, where `jets-hot =
-~`, the jets noun has its six parts with `cole` a pair and `pend` a jug of sets, and (the
-open facts about two gates, on the core and arms the roll makes) without `reset` the pill's
+~`, the jets noun has its six parts with `cole` a pair and `pend` a jug of sets, and (two
+facts about two gates, on the core and arms the roll makes from a `p` the mold keeps) without `reset` the pill's
 `+dif-ju` answers a jug of sets, with `reset` `+cole-match` answers a crash, `~` or `[~ ring]`
 at the keys of `code`. -/
 theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot = A 0)
     {r1 r2 r3 r4 pd ca bk : Noun} (hj : st.jets = C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) (hpd : JugSets pd)
-    (hD : rs = false → ∀ ro co ba ar nw d, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+    (hD : rs = false → FastListN p → ∀ ro co ba ar nw d, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       difJuP co r2 = some d → JugSets d)
-    (hM : rs = true → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
+    (hM : rs = true → FastListN p → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       ∀ x, (∃ v, Get (codeNoun fl st.long.code) x v) → ∀ sek, CmRing (coleMatchP x sek co ar (A 0))) :
     pokeN (enc fl st) (Ovum.fast rs p).toNoun =
       (fastPokeP st rs p).map fun q => C (A 0) (enc fl { st with jets := q.1, cache := q.2 }) := by
@@ -655,7 +690,7 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
     have hr : fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) := by rw [hreg, e]
     cases rs with
     | false =>
-      rw [fsLon_false _ _ _ _ _ ro co ba ar nw pd (C ca bk) _ _ _ r2 hpd (hD rfl ro co ba ar nw · hr)]
+      rw [fsLon_false _ _ _ _ _ ro co ba ar nw pd (C ca bk) _ _ _ r2 hpd (hD rfl hf ro co ba ar nw · hr)]
       simp only [Bool.false_eq_true, if_false]
       cases ed : difJuP co r2 with
       | none => rfl
@@ -672,7 +707,7 @@ theorem pokeN_fast (fl : Flags) (st : PSt) (rs : Bool) (p : Noun) (hh : st.hot =
         (memoNoun st.long.memo) (codeNoun fl st.long.code) (st.long.code.toNoun fun e => FinMap.setNoun e.calls)
         (st.long.vars.toNoun FinMap.setNoun) (seekNoun st.long) st.hot (C na (C mo (C sc (C il su)))) r2 hh
         (by unfold codeNoun; exact FinMap.isMap_toNoun _ _) (by unfold seekNoun; exact FinMap.isMap_toNoun _ _)
-        (hM rfl ro co ba ar nw hr)
+        (hM rfl hf ro co ba ar nw hr)
       have hnb : nb = FinMap.setNoun (keySet st.long.code) :=
         isSet_ext hset (isSet_setNoun _) (fun k => (hhas k).trans (has_keySetN fl st.long.code k).symm)
       rw [hL, hnb, if_pos rfl, if_pos hh]

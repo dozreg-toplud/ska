@@ -140,11 +140,22 @@ theorem runLCR_eq [HoonMapKeys Map] (env : CallEnv) {nm : Nomm} (h : RingFreeN e
 
 variable [HoonMapKeys Map]
 
+/-- **`+compile-unary` on the run `R`** (the run of the whole formula at `msup ~`): the run on
+`%done`, `+kerf`, `+to-straight`.  `finishLUCMR` is it at `runLCMR env true ~`
+(`finishLUCMR_run`), the hinted `finishLUCH` at `runLCH env snd true ~`. -/
+def finishLUR (R : Nomm → CGoalL S → List Nat → CM Map (NextL S)) (nm : Nomm) : Option (Straight Map) :=
+  (R nm (CGoalL.done : CGoalL S) [] gen0).bind fun (nex, g1) =>
+    (kerf nex g1).bind fun ((o, sub), g2) =>
+      toStraightF g2.cond g2.blocks (Need.this sub) o
+
 /-- **`+compile-unary` with rings**: `finishLUCM` on `runLCMR env true`. -/
 def finishLUCMR (env : CallEnv) (nm : Nomm) : Option (Straight Map) :=
   (runLCMR env true Option.none nm (CGoalL.done : CGoalL S) [] gen0).bind fun (nex, g1) =>
     (kerf nex g1).bind fun ((o, sub), g2) =>
       toStraightF g2.cond g2.blocks (Need.this sub) o
+
+theorem finishLUCMR_run (env : CallEnv) (nm : Nomm) :
+    finishLUCMR (S := S) (Map := Map) env nm = finishLUR (S := S) (runLCMR env true Option.none) nm := rfl
 
 theorem finishLUCMR_eq (env : CallEnv) {nm : Nomm} (h : RingFreeN env nm) :
     finishLUCMR (S := S) (Map := Map) env nm = finishLUCM (S := S) env nm := by

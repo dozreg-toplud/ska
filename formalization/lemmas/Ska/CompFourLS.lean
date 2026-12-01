@@ -98,31 +98,33 @@ theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} 
       rw [show [Pole.inc g2.re pro] = [Pole.inc g2.re pro] ++ [] from rfl, crashes_inc hx] at hj
       exact ⟨Tone.two t, st1, hI1, hν1, e3.trans hj, ToneRel.two (frames_mono hν1 htr)⟩
 
-/-- **A failure of the operand under a goal that every noun fits is a crash,
-so it is a crash at any goal of a formula whose `+mink` maps the operand's
-tone by `T`, a map that keeps crashes** (the `nec` part of `incLB`, `incG`
-with `T = incTone`, of `clqLB`, `clqG`, `RunOKLS.wutNone`,
-`RunOKGen.wutNone` with `wutTone`, and of `NecC.anyGoal` with the identity):
-the fields of `MinkC4`, `MinkC3` at `T`. -/
+/-- **A failure of the operand under a goal `K` is a crash at any goal of a
+formula whose `+mink` maps the operand's tone by `T`, a map that keeps
+crashes and sends a product that does not fit `K` to a crash** (`hK`; the
+`nec` part of `incLB`, `incG` with `T = incTone`, of `clqLB`, `clqG`,
+`RunOKLS.wutNone`, `RunOKGen.wutNone` with `wutTone`, and of
+`NecC.anyGoal` with the identity, at goals that every noun fits; of
+`fiveNec` with `eqqTone` at `[this a this a+1]`): the fields of `MinkC4`,
+`MinkC3` at `T`. -/
 theorem toneNec {lib : Lib} {P : Noun → Prop} {f fb : Noun} {T : Trace → Tone → Tone}
     (hT : ∀ tm, T tm (Tone.two tm) = Tone.two tm)
     (fwd : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {r : Tone}, P s → minkF lib gul n tm s f = some r →
       ∃ n', n' ≤ n ∧ ∃ rb, minkF lib gul n' tm s fb = some rb ∧ r = T tm rb)
     (bwd : ∀ {s gul : Noun} {tm : Trace} {rb : Tone}, P s → Mink lib gul tm s fb rb → Mink lib gul tm s f (T tm rb))
-    {s : Noun} (hs : P s) {K : Sure S} (hK : ∀ q, FitsS K q) {o : Jmp} {goal : CGoal S}
-    (N : NecC lib fb (CGoal.next K o) s) : NecC lib f goal s := by
-  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next K o) tm r → r = Tone.two tm :=
+    {s : Noun} (hs : P s) {K : Sure S} (hK : ∀ tm q, ¬ FitsS K q → T tm (Tone.zero q) = Tone.two tm) {o : Jmp}
+    {goal : CGoal S} (N : NecC lib fb (CGoal.next K o) s) : NecC lib f goal s := by
+  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next K o) tm r → T tm r = Tone.two tm :=
     fun hb => by
-      rcases hb with e | ⟨q, _, hq⟩
-      · exact e
-      · exact absurd (hK q) hq
+      rcases hb with rfl | ⟨q, rfl, hq⟩
+      · exact hT _
+      · exact hK _ q hq
   refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
   · obtain ⟨n', hn', rb, hb, rfl⟩ := fwd hs hm
-    rw [bad (N.1 gul n' tm rb hb), hT]
+    rw [bad (N.1 gul n' tm rb hb)]
     exact Or.inl rfl
   · obtain ⟨rb, hmb, hbad⟩ := N.2 gul tm
     refine ⟨_, bwd hs hmb, ?_⟩
-    rw [bad hbad, hT]
+    rw [bad hbad]
     exact Or.inl rfl
 
 /-- **The block of the increment behind the operand's run** (`nokLB` for
@@ -173,7 +175,8 @@ theorem incLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     · simp only [ofSure, sure_mk, lazyReg, NMem] at h
       exact Or.inr (Or.inr ⟨by omega, by omega⟩)
     · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
-  · exact toneNec (T := incTone) (fun _ => rfl) M.fwd M.bwd hs (fitsS_lazyReg _) (R.nec s hs hf)
+  · exact toneNec (T := incTone) (fun _ => rfl) M.fwd M.bwd hs
+      (fun _ q h => absurd (fitsS_lazyReg _ q) h) (R.nec s hs hf)
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     have ag3 : ∀ st' : σ, AgreeLB lib O c gul st' t cf ned g3 g' nex.laz s0 s :=
       fun st' => agreeLB_mono (ag st') (by omega)
@@ -203,7 +206,8 @@ and `collG`). -/
 theorem NecC.anyGoal {lib : Lib} {f : Noun} {a : Nat} {o : Jmp} {goal : CGoal S} {s : Noun}
     (N : NecC lib f (CGoal.next (lazyReg a : Sure S) o) s) : NecC lib f goal s :=
   toneNec (P := fun _ => True) (T := fun _ r => r) (fun _ => rfl) (fun _ h => ⟨_, Nat.le_refl _, _, h, rfl⟩)
-    (fun _ h => h) trivial (fitsS_lazyReg _) N
+    (fun _ h => h) trivial
+    (fun _ q h => absurd (fitsS_lazyReg _ q) h) N
 
 /-- **`+collapse-lazy-atom` in front, semantically** (the `sem` part of
 `collLS` and of its `RunOKGen` form `collG`): in a program whose blocks from
@@ -213,14 +217,14 @@ there)` with an atom product is a result under `%next L th` with the witness
 `fourWit L r`. -/
 theorem collConv {lib : Lib} {L : Lazy S} {th : Jmp} {g0 g2 g1 : Gen Map} {r there : Nat} {laz : Lazy S}
     (CP : CollPre L th g0 g2 r there) (Re : Ext g2 g1) (cfr : CondFresh g2 g1)
-    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1)
+    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1) {kr : Nat} (hkr : g0.re ≤ kr)
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
     {c : Straight Map} (hA : ∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf))
     {ned : Need} (hned : ∀ x, NMem ned x → g1.re ≤ x)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} (htr : Forall2 (FrameRel lib (ν st)) t tm) {th0 : Jmp} {rt : Tone}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < g2.re ∨ NMem ned x) ∧
+    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < kr ∨ NMem ned x) ∧
           ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x)
         st regs t tm th0 (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) rt) :
     GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm th0
@@ -364,13 +368,13 @@ theorem collLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy 
     · exact Or.inr ⟨by omega, h.2⟩
   · exact (R.nec s hs hf).anyGoal
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm ag hned regs hh hn
-    exact collConv CP Re R.cfr lab' hcf (ag st).1 hned htr
+    exact collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm (agR cf c ned σ O gul t s0 s ag) hned
         regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rt, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (agR cf c ned σ O gul t s0 s ag)
       hned regs hh hn res hres
-    exact ⟨rt, hm, collConv CP Re R.cfr lab' hcf (ag st).1 hned htr G⟩
+    exact ⟨rt, hm, collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr G⟩
 
 /-! ## Goals where the flag does not matter -/
 

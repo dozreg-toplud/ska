@@ -400,6 +400,29 @@ theorem meanArm_tag {tag : Nat} {h : FolOut} {g : Gen} {arm : Option (Bell × Op
   · rename_i hc
     exact (Classical.not_not.mp hc).1
 
+/-- **The arm of a `%mean` is the bell of a direct call**: `meanArm` returns
+`some (bl, k)` only from a run of the recursion on `[2 [0 1] 0 2]` whose nomm
+is `[%2 p q `[bl k']]`. -/
+theorem meanArm_call {tag : Nat} {h : FolOut} {g g' : Gen} {bl : Bell} {k : Option Noun}
+    (ha : meanArm go tag h mk bc g = some (some (bl, k), g')) :
+    ∃ out p q k', go (n3 (A 2) (slot 1) (slot 2)) h.prod mk bc true g = some (out, g') ∧
+      out.nomm = Nomm.n2 p q (some (bl, k')) := by
+  unfold meanArm at ha
+  split at ha
+  · simp at ha
+  · simp only [Option.bind_eq_some_iff] at ha
+    obtain ⟨bat, -, ha⟩ := ha
+    split at ha
+    · simp only [Option.bind_eq_some_iff] at ha
+      obtain ⟨cg, hcg, ha⟩ := ha
+      split at ha
+      · rename_i p q b k' e
+        simp only [Option.some.injEq, Prod.mk.injEq] at ha
+        obtain ⟨⟨rfl, -⟩, rfl⟩ := ha
+        exact ⟨cg.1, p, q, k', hcg, e⟩
+      · cases ha
+    · cases ha
+
 theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : Good lib code fol sub out := by
@@ -471,7 +494,8 @@ theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      refine ⟨Annot.mean Gh.annot Gf.annot, hprod, hsaf, ?_, ?_⟩
+      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
+      refine ⟨Annot.mean Gh.annot Gf.annot ((IH _ _ _ _ _ _ _ _ hco).annot.n2_code hn), hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
         exact hsafe x gul hx hn.1 hn.2

@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunTNCall
+import lemmas.Compiler.CompRunKeyPlain
 import lemmas.Compiler.CompRunTClass
 import lemmas.Compiler.CompSccLoopMemDone
 import lemmas.Compiler.CompUnaryDirE
@@ -86,10 +87,11 @@ theorem comp_run_n7TN {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
 `x'` with `Y x x'` (on a miss, the compile of the callee's SCC), after which
 the call reads as a hit. -/
 def CallOkTN (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) : Prop :=
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun := Option.none) : Prop :=
   CodePure cod env b ∧ env.cod b = some (env.pure b) ∧ env.ring b = Option.none ∧
-    ∃ nb, env.need b = some nb ∧ env.sof (made p msup) p q b nb = false ∧ ∀ x, x.NoSoft → E x → ∃ x' sur, Y x x' ∧
-      CallNounMT msup ctx p q b nb sur x x' (A 1) (A 1) ∧ CallNounM msup ctx p q b nb sur x' (A 1) (A 1)
+    ∃ nb, memoNeed key (env.need b) = some nb ∧ (key.isNone && env.sof (made p msup) p q b nb) = false ∧
+      ∀ x, x.NoSoft → E x → ∃ x' sur, Y x x' ∧
+        CallNounMT msup ctx p q b nb sur x x' (A 1) (A 1) key ∧ CallNounM msup ctx p q b nb sur x' (A 1) (A 1) key
 
 /-- **`CallOkTN` of every direct call**, each at the `msup` its run gets,
 the subject and formula of a direct call included (a call there may miss
@@ -98,8 +100,8 @@ def DirCallsTN (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenR
     Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCallsTN env cod ctx E Y ms p ∧ DirCallsTN env cod ctx E Y ms q
   | ms, Nomm.n2 p q Option.none => DirCallsTN env cod ctx E Y ms p ∧ DirCallsTN env cod ctx E Y ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      CallOkTN env cod ctx E Y ms p q b ∧ DirCallsTN env cod ctx E Y ms p ∧ DirCallsTN env cod ctx E Y ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      CallOkTN env cod ctx E Y ms p q b k ∧ DirCallsTN env cod ctx E Y ms p ∧ DirCallsTN env cod ctx E Y ms q
   | ms, Nomm.n3 p => DirCallsTN env cod ctx E Y ms p
   | ms, Nomm.n4 p => DirCallsTN env cod ctx E Y ms p
   | ms, Nomm.n5 p q => DirCallsTN env cod ctx E Y ms p ∧ DirCallsTN env cod ctx E Y ms q
@@ -109,8 +111,31 @@ def DirCallsTN (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenR
   | ms, Nomm.n10 _ v q => DirCallsTN env cod ctx E Y ms v ∧ DirCallsTN env cod ctx E Y ms q
   | _, _ => True
 
-theorem callCode_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} :
-    ∀ (n : Nomm), DirOk n = true → ∀ (ms : Option Nomm), DirCallsTN env cod ctx E Y ms n → CallCode cod env n
+/-- **No direct callee of a nomm with `DirCallsTN` has a ring** (`CallOkTN` asks none). -/
+theorem ringFreeN_of_dirCallsTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} :
+    ∀ (ms : Option Nomm) (n : Nomm), DirCallsTN env cod ctx E Y ms n → RingFreeN env n
+  | ms, Nomm.cons p q, h => ⟨ringFreeN_of_dirCallsTN ms p h.1, ringFreeN_of_dirCallsTN ms q h.2⟩
+  | ms, Nomm.n2 p q Option.none, h =>
+    ⟨(fun _ _ e => by cases e), ringFreeN_of_dirCallsTN ms p h.1, ringFreeN_of_dirCallsTN ms q h.2⟩
+  | ms, Nomm.n2 p q (some (_, _)), h =>
+    ⟨(fun _ _ e => by cases e; exact h.1.2.2.1), ringFreeN_of_dirCallsTN ms p h.2.1, ringFreeN_of_dirCallsTN ms q h.2.2⟩
+  | ms, Nomm.n3 p, h => ringFreeN_of_dirCallsTN ms p h
+  | ms, Nomm.n4 p, h => ringFreeN_of_dirCallsTN ms p h
+  | ms, Nomm.n5 p q, h => ⟨ringFreeN_of_dirCallsTN ms p h.1, ringFreeN_of_dirCallsTN ms q h.2⟩
+  | ms, Nomm.n6 p q r, h =>
+    ⟨ringFreeN_of_dirCallsTN ms p h.1, ringFreeN_of_dirCallsTN ms q h.2.1, ringFreeN_of_dirCallsTN ms r h.2.2⟩
+  | ms, Nomm.n7 p q, h => ⟨ringFreeN_of_dirCallsTN ms p h.1, ringFreeN_of_dirCallsTN (some p) q h.2⟩
+  | ms, Nomm.n10 _ v q, h => ⟨ringFreeN_of_dirCallsTN ms v h.1, ringFreeN_of_dirCallsTN ms q h.2⟩
+  | _, Nomm.n0 _, _ => trivial
+  | _, Nomm.n1 _, _ => trivial
+  | _, Nomm.n11s _ _ _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _ => trivial
+  | _, Nomm.n12 _ _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _ => trivial
+
+theorem callCode_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    : ∀ (n : Nomm), DirOk n = true → ∀ (ms : Option Nomm), DirCallsTN env cod ctx E Y ms n →
+      CallCode cod env n
   | Nomm.cons p q, h, ms, hd => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCallsTN] at hd; simp only [CallCode]
     exact ⟨callCode_of_dirTN p h.1 ms hd.1, callCode_of_dirTN q h.2 ms hd.2⟩
@@ -119,10 +144,9 @@ theorem callCode_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y
   | Nomm.n2 p q Option.none, h, ms, hd => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCallsTN] at hd; simp only [CallCode]
     exact ⟨trivial, callCode_of_dirTN p h.1 ms hd.1, callCode_of_dirTN q h.2 ms hd.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, ms, hd => by
-    simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCallsTN] at hd; simp only [CallCode]
+  | Nomm.n2 p q (some (b, _)), h, ms, hd => by
+    replace h := dirOk_n2 h; simp only [DirCallsTN] at hd; simp only [CallCode]
     exact ⟨⟨hd.1.1, hd.1.2.1⟩, callCode_of_dirTN p h.1 ms hd.2.1, callCode_of_dirTN q h.2 ms hd.2.2⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [DirOk] at h
   | Nomm.n3 p, h, ms, hd => by
     simp only [DirOk] at h; simp only [DirCallsTN] at hd; simp only [CallCode]; exact callCode_of_dirTN p h ms hd
   | Nomm.n4 p, h, ms, hd => by
@@ -155,8 +179,8 @@ every nomm of `DirOk` whose direct calls meet `CallOkTN` is a `PartRTN` at
 `XN E msup` (link threading the rest, result, `+past`), for every `Y` that is
 a preorder keeping `NoSoft` and `E` (`YOk`). -/
 theorem comp_run_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y) :
-    ∀ (n : Nomm), DirOk n = true → ∀ (msup : Option Nomm) (region : List Nat),
+    (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y)
+    : ∀ (n : Nomm), DirOk n = true → ∀ (msup : Option Nomm) (region : List Nat),
       DirCallsTN env cod ctx E Y msup n → PartRTN env msup ctx (XN E msup) Y n region
   | Nomm.cons p q, h, msup, region, hd => by
     have hc := callCode_of_dirTN (ctx := ctx) _ h msup hd
@@ -180,15 +204,16 @@ theorem comp_run_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have Q := comp_run_dirTN h7 hcode env E Y hY q h.2 msup region hd.2
     exact ⟨fun goal g hi => comp_run_n2LRTN (hY msup) h7 hcode env msup p q P Q goal g hi, res_n2RN P.res Q.res,
       pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, msup, region, hd => by
+  | Nomm.n2 p q (some (b, key)), h, msup, region, hd => by
     have hc := callCode_of_dirTN (ctx := ctx) _ h msup hd
-    simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCallsTN] at hd
+    have hrf := ringFreeN_of_dirCallsTN msup _ hd
+    replace h := dirOk_n2 h; simp only [DirCallsTN] at hd
     obtain ⟨⟨hcd, -, hri, nb, hnb, hsof, hE⟩, hdp, hdq⟩ := hd
     have P := comp_run_dirTN h7 hcode env E Y hY p h.1 msup region hdp
     have Q := comp_run_dirTN h7 hcode env E Y hY q h.2 msup region hdq
-    exact ⟨fun goal g hi => comp_run_n2_directNTT (hY msup) h7 hcode env p q P Q b hcd nb hE hri hnb hsof goal g hi,
-      res_n2_directN P.res Q.res hri hnb hsof, pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _ => by simp [DirOk] at h
+    exact partRTN_n2_key (hY msup) h7 hcode env hrf P Q hcd hnb hsof (fun x hx hEx => by
+      obtain ⟨x', sur, hy, hT, -⟩ := hE x hx hEx
+      exact ⟨x', sur, hy, hT⟩) (pastAt_code h7 hcode env hc)
   | Nomm.n3 p, h, msup, region, hd => by
     have hc := callCode_of_dirTN (ctx := ctx) _ h msup hd
     simp only [DirOk] at h; simp only [DirCallsTN] at hd

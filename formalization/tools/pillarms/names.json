@@ -14622,21 +14622,21 @@
 "s4/hot-diff": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 12
 ]
 },
 "s4/hot-diff/$": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 205
 ]
 },
 "s4/hot-diff/$/^0/$": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 1687421
 ]
 },
@@ -14678,98 +14678,98 @@
 "s4/ovum": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 13
 ]
 },
 "s4/ovum/$": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 221
 ]
 },
 "s4/prod": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 7
 ]
 },
 "s4/prod/$": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 125
 ]
 },
 "s4/state-0": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 12
 ]
 },
 "s4/state-0/$": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 205
 ]
 },
 "s4/state-any": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 2
 ]
 },
 "s4/state-any/$": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 45
 ]
 },
 "s4/validate-bell": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 7
 ]
 },
 "s4/validate-bell/$": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 125
 ]
 },
 "s4/validate-cape": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 52
 ]
 },
 "s4/validate-cape/$": {
 "arm": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 845
 ]
 },
 "s4/validate-ovum": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 2
 ]
 },
 "s4/validate-ovum/$": {
 "arm": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 45
 ]
 },
@@ -27867,7 +27867,7 @@
 },
 "s4": {
 "battery": [
-"nh7090d42ef079"
+"nh22a66f8c04d2"
 ],
 "core": []
 },
@@ -27888,14 +27888,14 @@
 "s4/hot-diff": {
 "battery": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 205
 ]
 },
 "s4/hot-diff/$/^0": {
 "battery": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 1687421
 ]
 },
@@ -27930,49 +27930,49 @@
 "s4/ovum": {
 "battery": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 221
 ]
 },
 "s4/prod": {
 "battery": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 125
 ]
 },
 "s4/state-0": {
 "battery": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 205
 ]
 },
 "s4/state-any": {
 "battery": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 45
 ]
 },
 "s4/validate-bell": {
 "battery": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 125
 ]
 },
 "s4/validate-cape": {
 "battery": [],
 "in": [
-"nh7090d42ef079",
+"nh22a66f8c04d2",
 845
 ]
 },
 "s4/validate-ovum": {
 "battery": [],
 "in": [
-"nh273576432513",
+"nh8d2f9d5568c5",
 45
 ]
 },
@@ -32538,8 +32538,8 @@
 }
 },
 "pill": {
-"bytes": 793954,
-"sha256": "e7f34e9939cfa6fe3f4d1a74aa2e345c321d64244a1a7cde3aeeaf2132e69d56"
+"bytes": 794006,
+"sha256": "d43f53fca08c33a46e23ea913fcae4f94477fa57f80e8faa2f602fdf8c737039"
 },
 "unlocated": {
 "s12/vast/cram/^1/parse/down/^0/$/^0/$/^0": "no battery of that shape in the arm",

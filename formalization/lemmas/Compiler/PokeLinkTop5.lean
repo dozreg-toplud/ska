@@ -105,7 +105,7 @@ theorem noAx0_poke {R : Type} {env : Env R}
     simp only [anaArmP, Option.map_eq_some_iff] at e1
     obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e1
     have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
-    exact invB_noAx0 (skaPokeB_sound env hInv (wf_root s) (normSock_yes s) hroot hk).1
+    exact invB_noAx0 (skaPokeB_sound env hInv (wf_root s) (normSock_yes s) hroot (tidy_root s) hk).1
 
 /-! ## The links on `PGood5` states -/
 

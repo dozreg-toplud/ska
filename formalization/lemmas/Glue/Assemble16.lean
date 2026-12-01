@@ -1,6 +1,9 @@
 import lemmas.Glue.Assemble15
 import lemmas.Glue.RefSideR
 import lemmas.Ska.BakeHaltNorm
+import lemmas.Ska.PokeLeavesF
+import lemmas.Compiler.RegisterFastOK
+import lemmas.Ska.KruskalBT
 
 /-!
 # The assembly, sixteenth pass (track G): the real compiler with rings
@@ -152,15 +155,19 @@ def UnaryCacheOKR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (hz 
     CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot r.2
 
 /-- **`UnaryAtR` from K's `UnaryOutR`, `UnaryEnvIsR` and `UnaryCacheOKR`** (with the optimizer
-leaf for the hinted keys). -/
-theorem unaryAtR_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool} (hO : OptRing Ar)
-    (hK : UnaryOutR Ar hz) (hE : UnaryEnvIsR D hz) (hC : UnaryCacheOKR Ar (refDHR CSet D snP) hz) :
-    UnaryAtR Ar (refDHR CSet D snP) hz := by
+leaf for the hinted keys), at any reference whose whole-subject forms are `refDHR`'s (`refR`,
+and the soft reference `refS` of `gap17`). -/
+theorem unaryAtR_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool}
+    {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+    (hm : ∀ long jets hot b, ref long jets hot b true = refDHR CSet D snP long jets hot b true) (hO : OptRing Ar)
+    (hK : UnaryOutR Ar hz) (hE : UnaryEnvIsR D hz) (hC : UnaryCacheOKR Ar ref hz) :
+    UnaryAtR Ar ref hz := by
   intro st b e r hg hz' he hu
   refine ⟨?_, hC st b e r hg hz' he hu⟩
   obtain ⟨COLE, need, sure, sof, hcole, h1, h2⟩ := hK st b e r hg hz' he hu
   obtain ⟨hE1, -⟩ := hE st b e COLE need sure sof r.1.1 hg hz' he hcole
   have he' : Treap.get st.long.code b = some e := he
+  rw [hm]
   simp only [refDHR, if_true, realOf, he', Option.map_some, Option.bind_some]
   by_cases hh : e.nomm.noHint = true
   · rw [if_pos hh]
@@ -181,75 +188,76 @@ noncomputable abbrev refR (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref 
 noncomputable abbrev ref0 (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref FinMap (TreapMap mugF) Noun Noun :=
   refDH CSet (noRingD D) snP
 
-/-- **The compile leaves** (of `gap16` at `I14`, `Rd14`, `hz = false`; of `gap17` at `I17`,
-`Rd17`, `hz = true`): the state leaves up to rings at `refDHR`, the contract-side leaves at the
-no-ring reference, the ring leaves (K) and the optimizer leaf (H).  The four leaves across the
-pokes (`stable`, `jetRoot`, `jets`, `fast`) are the record `PokeStateR`. -/
-structure CompLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (FM : MonoClassH) (FN : NaryClass)
-    (I : PSt → Prop) (Rd : PSt → Bell → Prop) (hz : Bool) : Prop where
-  /-- K (`GateRest8`), K / I (env), I / K (cache): `+compile-unary` up to rings. -/
-  unaryAt : UnaryAtR Ar (refR D) hz
-  /-- P: `%dire` at a `PGood6` state (the `%dire` twin of `mid_key`, `good6_mid`). -/
-  direGood : DireGood6 Ar
+/-- **The compile leaves** at the reference `ref` (`refR D` in `gap16`, at `I14`, `Rd14`; the
+soft reference `refS D` in `gap17`, at `I17`, `Rd17`): the state leaves up to rings at `ref`,
+the contract-side leaves at the no-ring reference `ref0 D` with the needs of `ref`, the ring
+leaves (K) and the optimizer leaf (H).  The four leaves across the pokes (`stable`, `jetRoot`,
+`jets`, `fast`) are the record `PokeStateR`; the `+compile-unary` leaf (`UnaryAtR`) and `%dire`
+(`DireGood6`) are hypotheses of their own (`gap17` derives both). -/
+structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
+    (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop) : Prop where
   /-- I: `+compile-scc` on the `%dire` path, up to rings. -/
   scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
-    (∀ b' s, Treap.get m b' = some s → ∃ s', refR D st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
-      (CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long st.jets st.hot c')
+    (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
+      (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c')
   /-- I + no owner: the compile returns where it runs. -/
-  answers : ∀ (st : PSt) b m s, Rd st b → InvSR Ar libP (refR D) st →
-    refR D st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome
+  answers : ∀ (st : PSt) b m s, Rd st b → InvSR Ar libP ref st →
+    ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome
   /-- C, J, K, A: every compiled nomm of a reached table is in the class, at the no-ring
-  reference (as `gap15`, at `noRingD D`). -/
-  inFrag : InFragOnH CSet Ar libP (noRingD D) snP FM FN Tr14
+  reference (as `gap15`, at `noRingD D`), with the needs of `ref`. -/
+  inFrag : InFragOnH CSet Ar libP (noRingD D) snP (refN Ar ref) FM FN Tr14
   /-- P: the pill's `+optimize` on the no-ring reference forms of reached tables. -/
   optPill : ∀ long jets hot b m s, InvB libP long → Tr14 long jets hot → ref0 D long jets hot b m = some s →
     nock (C optBody (C s.toNoun optC)) optBody = some (Ar.optimize s).toNoun
   /-- Q (no owner: the pill half): `+inlined` is `inlinedM`. -/
   inlPill : InlPill libP D
-  /-- I, J: the needs the compile reads of the callees (`env.noRing` keeps `need`). -/
+  /-- I, J: the needs the compile reads of the callees are those of `ref` (`env.noRing` keeps
+  `need`). -/
   callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
-    Comp.CalleeNeeds (D.env long jets hot b m) (refN Ar (ref0 D) long jets hot)
+    Comp.CalleeNeeds (D.env long jets hot b m) (refN Ar ref long jets hot)
   /-- K: `RingEraseU` / `RingEraseF` at the reached tables' nomms. -/
   ring : RingLeaves CSet libP D snP Tr14
   /-- H: `+optimize` keeps `RingSameN` on straights with uniform rings. -/
   optRing : OptRing Ar
 
-/-- **The leaves across the pokes** at the reached states `I` (the fields `stable`, `jetRoot`,
-`jets`, `fast` of `CompStateOnR`): leaves of `gap16`; DERIVED in `gap17` by track A's
-`stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of` (`Assemble17.pokeState17`). -/
-structure PokeStateR (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
+/-- **The leaves across the pokes** at the reference `ref` and the reached states `I` (the
+fields `stable`, `jetRoot`, `jets`, `fast` of `CompStateOnR`): leaves of `gap16`; DERIVED in
+`gap17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of` and the soft
+leaves (`Assemble17.pokeState17`). -/
+structure PokeStateR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
   /-- what is compiled holds across `+ska-poke` up to rings, at reached states. -/
   stable : ∀ (st : PSt) s f r b m x, I st → Ar.skaPoke s f st.long st.jets st.hot = some r →
-    InvB libP st.long → refR D st.long st.jets st.hot b m = some x →
-      ∃ x', refR D r.2.1 r.2.2.1 st.hot b m = some x' ∧ SameO Ar x x'
+    InvB libP st.long → ref st.long st.jets st.hot b m = some x →
+      ∃ x', ref r.2.1 r.2.2.1 st.hot b m = some x' ∧ SameO Ar x x'
   /-- the jetted root, at reached states. -/
   jetRoot : ∀ (st : PSt) s f r out, I st → Ar.skaPoke s f st.long st.jets st.hot = some r →
     InvB libP st.long → Ar.jetRoot r.2.2.1 st.hot r.1 = some out →
     out.nargs = 1 ∧ out.need = NeedOrd.this ∧
-      ContractFwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
-      ContractBwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out
+      ContractFwd libP (refN Ar (ref) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
+      ContractBwd libP (refN Ar (ref) r.2.1 r.2.2.1 st.hot) s f [s] out
   /-- `%jets ~` keeps the cache UP TO RINGS (K's finding is inside), at reached states. -/
   jets : ∀ st p r, I st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
-    CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.2.1 r.2.2.1 r.2.2.2
+    CacheOKR Ar (ref) st.long st.jets st.hot st.cache → CacheOKR Ar (ref) st.long r.2.1 r.2.2.1 r.2.2.2
   /-- `%fast` keeps the cache up to rings, at reached states. -/
   fast : ∀ st rs p r, I st → Ar.fastPoke st rs p = some r →
-    CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.1 st.hot r.2
+    CacheOKR Ar (ref) st.long st.jets st.hot st.cache → CacheOKR Ar (ref) st.long r.1 st.hot r.2
 
-/-- **The state half of `CompHypOnR` at `refDHR`**, where every `Rd` state is an `Rd14` state
-(and has `jets-hot = ~` at `hz = true`). -/
+/-- **The state half of `CompHypOnR` at the reference `ref`**, where every `Rd` state is an
+`Rd14` state (and has `jets-hot = ~` at `hz = true`). -/
 theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
-    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+    {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
     {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
-    (hC : CompLeaves16 Ar D FM FN I Rd hz) (hS : PokeStateR Ar D I)
+    (hU : UnaryAtR Ar ref hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar ref D FM FN I Rd) (hS : PokeStateR Ar ref I)
     (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0)) :
-    CompStateOnR Ar libP (refR D) I Rd where
+    CompStateOnR Ar libP ref I Rd where
   unary := by
     intro st b q s n c' hrd hq hu
     obtain ⟨hrd, hh⟩ := hRd st b hrd
     rcases hrd.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
-    · exact unaryDireR_of hC.direGood hC.unaryAt st b q s n c' hg hh hrd.1 hq hu
-    · exact unaryMid16 hR hC.unaryAt hg hh e1 hq hu
+    · exact unaryDireR_of hDG hU st b q s n c' hg hh hrd.1 hq hu
+    · exact unaryMid16 hR hU hg hh e1 hq hu
   scc := hC.scc
   answers := hC.answers
   stable := hS.stable
@@ -258,9 +266,10 @@ theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   fast := hS.fast
 
 /-- **The contract-side leaves at the no-ring reference.** -/
-theorem contractLeaves16 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
-    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool} (hC : CompLeaves16 Ar D FM FN I Rd hz) :
-    ContractLeavesOnH CSet Ar libP (ref0 D) (noRingD D) snP FM FN Tr14 where
+theorem contractLeaves16 {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+    {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
+    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} (hC : CompLeaves16 Ar ref D FM FN I Rd) :
+    ContractLeavesOnH CSet Ar libP (ref0 D) (refN Ar ref) (noRingD D) snP FM FN Tr14 where
   toRefSideMOnH := refSideMOnH_refDH hC.inFrag
   optPill := hC.optPill
   inlAnnot := fun long jets hot b nm _ hT hinl => inlAnnot_of_invK hC.inlPill long jets hot b nm hT hinl
@@ -270,85 +279,93 @@ theorem contractLeaves16 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
 theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
     {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
-    (hC : CompLeaves16 Ar D FM FN I Rd hz) (hS : PokeStateR Ar D I)
+    (hU : UnaryAtR Ar (refR D) hz) (hDG : DireGood6 Ar)
+    (hC : CompLeaves16 Ar (refR D) D FM FN I Rd) (hS : PokeStateR Ar (refR D) I)
     (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
     (hK : ClassLeavesH CSet libP FM FN) : CompHypOnR Ar libP (refR D) I Rd :=
-  compHypOnR_of (compState16 hR hC hS hRd) (contractLeaves16 hC) hK hC.optRing hC.ring
+  compHypOnR_of (compState16 hR hU hDG hC hS hRd) (contractLeaves16 hC) hK hC.optRing hC.ring
     fun st b hrd => (hRd st b hrd).1.1
 
 /-! ## THE ASSEMBLY -/
 
-/-- **The leaves of `halting`** at `refDHR` and the reached states `I` (the bake leaf is a
-hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`). -/
-structure HaltLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
-    (I : PSt → Prop) : Prop where
-  /-- F: the call graph's pass loop ends (F's `passLoop_returns_wc` needs no width since
-  2026-11-30; `RunHalts` and the assembly into `CgHalts` are open). -/
-  cg : CgHalts (M := FinMap) libP env regOfP
+/-- **The leaves of `halting`** at the reference `ref` and the reached states `I` (the bake leaf
+is a hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`).  `CgHalts` is
+derived (`cgHalts_of_rg` at `RegsGood ∘ regOfP`, `fastOK_pill` with `Route14.registerFast`, P's
+`idxSets`, and W's theorem `kruskalBT`: Kruskal's tree theorem for the pass loop's binary trees,
+`lemmas/Ska/KruskalBT.lean`): the leaves are what it asks. -/
+structure HaltLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
+  /-- F: the pill's `+register-fast` returns on tidy socks at `RegsGood` (that it keeps
+  `RegsGood` is `regFast_keeps`, from P's theorem `idxSets`). -/
+  fast : RegFastRet RegsGood
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
-  root : RootAnswersOnR Ar libP (refR D) I
+  root : RootAnswersOnR Ar libP ref I
 
-/-- **`Gap` from the named leaves, over the reached states `I`, on the ring model, the cache up
-to rings**: the one assembly (`gap16`, `gap17` are its instances). -/
-theorem gap_of_leaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
+/-- **`Gap` from `CompHypOnR` at a reference `ref` and the named leaves, over the reached states
+`I`, the cache up to rings**: the one assembly (`gap16`, at `refR D` by `compHyp16`, and
+`gap17`, at the soft reference `refS D` by `compHypS`, are its instances). -/
+theorem gap_of_leaves (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool}
+    {I : PSt → Prop} {Rd : PSt → Bell → Prop}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hM : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)))
-    (hRO : ReachOn Ar I Rd) (h0 : I emptySt) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
-    (hC : CompLeaves16 Ar D FM FN I Rd hz) (hS : PokeStateR Ar D I) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I)
+    (hRO : ReachOn Ar I Rd) (h0 : I emptySt) (hCH : CompHypOnR Ar libP ref I Rd)
+    (hH : HaltLeaves16 Ar ref I) (hJ : ∀ st, I st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
-      (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I)) := by
-  have hCH := compHyp16 hR hC hS hRd hK
+      (liftInv (enc flagsOf) (InvSMIR Ar libP ref I)) := by
   have hG := gap_of_armPMOnR Ar hCH hRO h0 hR.skaPoke flagsOf
   exact
     { pokeModel := hM
       contract := hG.1
-      halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke hH.cg hB hH.root flagsOf
+      halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
+        (cgHalts_of_rg Ana.kruskalBT env hR.he (fastOK_pill (regFastOK_of idxSets hH.fast) env hR.registerFast) regOfP)
+        hJ hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }
 
-/-- **`Gap` from the named leaves of the sixteenth pass** (`gap_of_leaves` at `I14`, `Rd14`,
-`hz = false`). -/
+/-- **`Gap` from the named leaves of the sixteenth pass** (`gap_of_leaves` at `refR D`, `I14`,
+`Rd14`, `hz = false`). -/
 theorem gap16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
-    (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I14)
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar)) (hS : PokeStateR Ar (refR D) I14)
+    (hK : ClassLeavesH CSet libP FM FN)
+    (hH : HaltLeaves16 Ar (refR D) I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
-  gap_of_leaves Ar D hR hP.model (reachOn16 hR hP) invStart14
-    (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩) hC hS hK hH hB hF
+  gap_of_leaves Ar (refR D) hR hP.model (reachOn16 hR hP) invStart14
+    (compHyp16 (hz := false) hR hU hDG hC hS (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩) hK) hH hJ hB hF
 
 /-- **`Full` from the named leaves** (`gap16`). -/
 theorem full16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
-    (hC : CompLeaves16 Ar D FM FN I14 (Rd14 Ar) false) (hS : PokeStateR Ar D I14) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D env I14)
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar)) (hS : PokeStateR Ar (refR D) I14)
+    (hK : ClassLeavesH CSet libP FM FN)
+    (hH : HaltLeaves16 Ar (refR D) I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) (hQ : Assembly.CueLink) : Ska.Full :=
-  Assembly.full_of (gap16 Ar D hR hP hC hS hK hH hB hF) hQ
+  Assembly.full_of (gap16 Ar D hR hP hU hDG hC hS hK hH hJ hB hF) hQ
 
 /-- **The assembly on `gap15`'s classes** (hint-free `FragX` ∪ `PlainCalls` ∪ `PlainCallsDM`
 and J's hinted class; the class leaves `ClassLeaves15`, unchanged). -/
 theorem gap16_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar)
-    (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar) false)
-    (hS : PokeStateR Ar D I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar D env I14)
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar))
+    (hS : PokeStateR Ar (refR D) I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar (refR D) I14)
+    (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
     (hF : FormatLeaves13) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
-  gap16 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL) hH hB hF
+  gap16 Ar D hR hP hU hDG hC hS (classLeaves15_of (fun snd => rawMonoH_hintCls (hintContract_holds libP snd)) hL)
+    hH hJ hB hF
 
 /-- **The bake leaf from Q's strict drops** (`bakeEnds_of_drops`: the model's bake has the
 pill's normal floor, so "not a tie" is proved). -/

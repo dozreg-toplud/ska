@@ -92,7 +92,7 @@ theorem jetsPokeP_nil (fl : Flags) (st : PSt) (hh : st.hot = A 0) :
 The `%fast` branch of `+poke` (Hoon lines about 9637 to 9668), on the jets noun
 `[root core batt arms pend [call back]]`:
 
-* `validate-ovum` runs the mold `(list [pax=path =sock])` on `p` (`;;` is the mold's
+* `validate-ovum` runs the mold `(list [pax=(lest knot) =sock])` on `p` (`;;` is the mold's
   `factory`, no fixpoint test); on this type the mold is the identity or crashes (`?`
   crashes off `&`/`|`, an atom mold on a cell, `~` on another atom): `FastListN` is where
   it is the identity;
@@ -136,33 +136,20 @@ def CapeN : Noun → Prop
   | Noun.atom a => a = 0 ∨ a = 1
   | Noun.cell h t => CapeN h ∧ CapeN t
 
-/-- A list ending in `~` whose items have `Q`: what the mold `(list item)` keeps when the
-mold `item` keeps `Q`. -/
-def ListOf (Q : Noun → Prop) : Noun → Prop
-  | Noun.atom a => a = 0
-  | Noun.cell h t => Q h ∧ ListOf Q t
-
-/-- An atom: what the mold `knot` (`@ta`) keeps. -/
-def AtomN : Noun → Prop
-  | Noun.atom _ => True
-  | Noun.cell _ _ => False
-
-/-- A `path` the mold keeps: a list of atoms. -/
-def PathN : Noun → Prop := ListOf AtomN
-
 /-- A `sock` the mold keeps (`$@(%void [=cape data=*])`): `%void`, or a cape and any
 data. -/
 def SockN : Noun → Prop
   | Noun.atom a => a = Tag.void
   | Noun.cell cp _ => CapeN cp
 
-/-- An item `[pax=path =sock]` the mold keeps. -/
+/-- An item `[pax=(lest knot) =sock]` the mold keeps: a path that is not empty (the Hoon
+since 8a6925ef; an empty path crashed the compiler later, `tools/hoon/fastempty.hoon`). -/
 def FastItemN : Noun → Prop
-  | Noun.cell pax sk => PathN pax ∧ SockN sk
+  | Noun.cell pax sk => LestOf AtomN pax ∧ SockN sk
   | Noun.atom _ => False
 
-/-- `p` of `%fast` the mold `(list [pax=path =sock])` keeps (`tools/hoon/fastmold.hoon`; the
-sock `%void` is kept, `tools/hoon/fastvoid.hoon`). -/
+/-- `p` of `%fast` the mold `(list [pax=(lest knot) =sock])` keeps (`tools/hoon/fastmold.hoon`;
+the sock `%void` is kept, `tools/hoon/fastvoid.hoon`). -/
 def FastListN : Noun → Prop := ListOf FastItemN
 
 /-- `*regs`: `[~ ~ ~ ~ ~]`. -/

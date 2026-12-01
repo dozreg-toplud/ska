@@ -181,8 +181,10 @@ theorem crd_ctail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52
 abbrev crdS6 (V5 SV SN V2 PV S : Noun) : Noun :=
   C (A 1) (C V5 (C SV (C SN (C V2 (C (A 0) (C PV S))))))
 
-/-- The noun of a direct call with no memo key. -/
-abbrev crdN (p q : Nomm) (b : Bell) : Noun := C (A 2) (C p.toNoun (C q.toNoun (C (A 0) (C b.toNoun (A 0)))))
+/-- The noun of a direct call whose memo key is the noun `K` (default `A 0`: no memo key; the
+key `key` of a nomm is `unitNoun id key`). -/
+abbrev crdN (p q : Nomm) (b : Bell) (K : Noun := A 0) : Noun :=
+  C (A 2) (C p.toNoun (C q.toNoun (C (A 0) (C b.toNoun K))))
 
 /-- The tail of the noun of a goal. -/
 noncomputable def crdGoalT : CGoalL CSet → Noun

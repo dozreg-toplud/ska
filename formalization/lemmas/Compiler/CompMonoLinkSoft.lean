@@ -24,9 +24,10 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 /-- **The gate of `+compile-unary` with soft members admitted, through rings** (`cu_gate_dir_sccDStr`
-with the table `CalleeHSDS`, on `cu_gate_dirEG`): against `finishLUCMR env n`, the direct callees'
+with the table `CalleeHSDS`, on `cu_gate_keyEG`): against `finishLUCMR env n`, the direct callees'
 rings given by `CodeRingAt` (`codeRingAt_of_noRing`: the old `CodeNoRing` is the case with no
-ring, and then `finishLUCMR_of_noRing` gives the old `finishLUCM`). -/
+ring, and then `finishLUCMR_of_noRing` gives the old `finishLUCM`).  `AnyCalleeH` is asked only of
+the callees whose need the call reads (`keyBells`: not of a callee called only at a cell key). -/
 theorem cu_gate_dir_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0 : Noun) (env : CallEnv)
     (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
@@ -37,11 +38,11 @@ theorem cu_gate_dir_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO
     (he : EnvFrom env CODE COLE) (hcr : CodeRingAt env CODE COLE JH n) (hana : CodeAna CODE)
     (hsg : SccsGood SC0) (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
     (hht : HtScc SC0 ht) (hT : ∀ b, D b → CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hcal : ∀ b ∈ dirBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
+    (hcal : ∀ b ∈ keyBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
+  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_keyEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
     (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he hcr hana fun b hb => by
     rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
     · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
@@ -88,8 +89,9 @@ structure UnaryGateAtS (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit
   with soft members at `cfgRealS` (tracks I/A for the gates, K for `MemRunS`) -/
   table : ∀ b', D b' → CalleeHSDS env SC0 (st.cache.mono.toNoun Straight.toNoun) (codeNoun fl st.long.code) st.jets
     (callsNoun st.long) st.hot inl ht D b'
-  /-- each callee readable at the start or outside, in `D`, with a need (tracks P/I) -/
-  callees : ∀ b' ∈ dirBells n, AnyCalleeH env (FinMap.setNoun sc) D
+  /-- each callee whose need the call reads (`keyBells`) readable at the start or outside, in `D`,
+  with a need (tracks P/I) -/
+  callees : ∀ b' ∈ keyBells n, AnyCalleeH env (FinMap.setNoun sc) D
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
 
@@ -99,7 +101,7 @@ theorem unaryGateAtS_of_Str {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell
     (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D :=
   ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.top, H.sccs, H.dir, H.envFrom,
     codeRingAt_of_noRing H.envFrom H.noRing, H.ana, H.sccsGood,
-    H.jug, H.heights, fun b' hD => calleeHSDS_of_Str (H.table b' hD), H.callees⟩
+    H.jug, H.heights, fun b' hD => calleeHSDS_of_Str (H.table b' hD), fun b' hb => H.callees b' (keyBells_sub n hb)⟩
 
 /-- **`UnaryImageAt` from the gate with soft members admitted** (`cu_gate_dir_sccDS`,
 `nmDec_of_top`, `cacheNoun_of_dec`). -/

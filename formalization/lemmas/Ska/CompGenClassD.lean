@@ -52,13 +52,40 @@ theorem cd_front_pref {g g' : Gen Map} {b : Blob} {P : Nat → List Pole} (PP : 
   rfl
 
 section Frame
-variable {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+variable {spl : Bool} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
   {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
   {Qq Qp : Wit}
 
+/-- **`+split` keeps every block off the goal's labels** (none when the
+halves are given). -/
+theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (o : Nat) (ho : o < g0.bo) (hno : o ∉ (entries L).map Prod.fst) :
+    HoonMap.get gS.blocks o = HoonMap.get g0.blocks o := by
+  cases spl with
+  | false => obtain ⟨rfl, -⟩ := CA.given; rfl
+  | true =>
+    obtain ⟨Ps, PPS, OS, -⟩ := CA.split.sp
+    have hs : Ps o = [] := OS o (fun hm => by
+      rw [List.map_cons, List.mem_cons] at hm
+      rcases hm with h | h
+      · omega
+      · exact hno h)
+    rw [PPS.get, hs, ci_emitted_ne _ _ (by omega : o ≠ g0.bo)]
+    cases HoonMap.get g0.blocks o <;> simp [preBody]
+
+/-- **`+split` puts ops in front of each goal label's block.** -/
+theorem ConsGAt.frontS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (e : Nat × Lazy S) (he : e ∈ entries L) : ∃ F, FrontBlk g0 gS e.1 F := by
+  cases spl with
+  | false => obtain ⟨-, a, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
+  | true =>
+    obtain ⟨Ps, PPS, -, -⟩ := CA.split.sp
+    have := (G.goal.lab e he).2.1
+    exact ⟨_, cd_front_pref PPS (by omega : e.1 ≠ g0.bo)⟩
+
 /-- `p`'s sure registers: `L`'s or fresh, no key of `cond`. -/
-theorem cd_np_sure (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
-    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq)
+theorem cd_np_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {y : Nat} (hy : NMem np.laz.sure.ned y) :
     (NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g3.re)) ∧ HoonMap.get g3.cond y = Option.none := by
   have r0 := CA.reS
@@ -72,8 +99,8 @@ theorem cd_np_sure (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2
   · exact Or.inr ⟨by omega, h.2⟩
 
 /-- `q`'s sure registers: `L`'s or fresh below `g2.re`, no key of `cond` at `g3`. -/
-theorem cd_nq_sure (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
-    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq)
+theorem cd_nq_sure (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {y : Nat} (hy : NMem nq.laz.sure.ned y) :
     (NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g2.re)) ∧ HoonMap.get g3.cond y = Option.none := by
   have r0 := CA.reS
@@ -95,8 +122,8 @@ theorem cd_nq_sure (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2
 
 /-- The registers of an entry of `p`'s result: an entry of `L`'s, `L`'s sure
 ones, or fresh; no key of `cond`. -/
-theorem cd_np_ent (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
-    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq)
+theorem cd_np_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {e : Nat × Lazy S} (he : e ∈ entries np.laz) {y : Nat}
     (hy : NMem e.2.sure.ned y) :
     ((∃ e0 ∈ entries L, NMem e0.2.sure.ned y) ∨ NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g3.re)) ∧
@@ -115,8 +142,8 @@ theorem cd_np_ent (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 
   · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
 
 /-- The registers of an entry of `q`'s result. -/
-theorem cd_nq_ent (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
-    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq)
+theorem cd_nq_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+    (G : PremG (Map := Map) L th g0) (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) {e : Nat × Lazy S} (he : e ∈ entries nq.laz) {y : Nat}
     (hy : NMem e.2.sure.ned y) :
     ((∃ e0 ∈ entries L, NMem e0.2.sure.ned y) ∨ NMem L.sure.ned y ∨ (g0.re ≤ y ∧ y < g2.re)) ∧
@@ -144,9 +171,9 @@ theorem cd_nq_ent (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 
 
 /-- **The frame of the general cons**: from the parts' frames, growth and
 no re-pointing, and the copy's per-label spec at its inputs. -/
-theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
+theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0)
-    (Fq : FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq) (Gq : GrowU gS g2)
+    (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowU gS g2)
     (Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a)
     (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) (Gp : GrowU g2 g3)
     (Np : ∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a)
@@ -164,7 +191,7 @@ theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS 
   have re1 : g3.re ≤ g1.re := PPC.re
   have cd1 : g1.cond = g3.cond := PPC.cond
   have dr1 : g1.drop = g3.drop := PPC.drop
-  have boS := CA.boS
+  have boS := CA.boLe
   have bq := Fq.bo
   have bp := Fp.bo
   have r0 := CA.reS
@@ -258,8 +285,6 @@ theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS 
         obtain ⟨o, c⟩ := cd_nq_ent CA G Fq Fp he1 hm
         exact ⟨o.imp id (Or.imp id fun h => ⟨h.1, by omega⟩), by rw [cd1]; exact c⟩
     · exact ⟨Or.inr (Or.inr ⟨by omega, h.2⟩), cfresh y h.1⟩
-  -- the split's prefix
-  obtain ⟨Ps, PPS, OS, -⟩ := CA.sp
   refine ⟨{ re := by omega, bo := by omega, drop := ?_, keep := fun o ho hno => ?_, grow := G1.toG,
             cfr := ⟨by omega, fun k => ?_⟩, lo := ?_, hi := ?_, ent := ?_, regs := fun r hr => (hroot r hr).1,
             dist := (TR _ _ mroot).1, eregs := fun e he => ⟨(hent e he).1, fun r hr => ((hent e he).2 r hr).1⟩,
@@ -281,17 +306,12 @@ theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS 
         rcases (Qnq e he).1 with h | h
         · exact hno h
         · omega)
-    have hs : Ps o = [] := OS o (fun hm => by
-      rw [List.map_cons, List.mem_cons] at hm
-      rcases hm with h | h
-      · omega
-      · exact hno h)
     have nh : o ∉ (entries hed).map Prod.fst := fun h => by
       obtain ⟨e, he, rfl⟩ := List.mem_map.mp h; exact hno (hedL e he).1
     have nt : o ∉ (entries tel).map Prod.fst := fun h => by
       obtain ⟨e, he, rfl⟩ := List.mem_map.mp h; exact hno (telL e he).1
     rw [PPC.get, hc, ci_emitted_ne _ _ (by omega : o ≠ g3.bo), Fp.keep o (by omega) nh, Fq.keep o (by omega) nt,
-      PPS.get, hs, ci_emitted_ne _ _ (by omega : o ≠ g0.bo)]
+      CA.keepS G o (by omega) hno]
     cases HoonMap.get g0.blocks o <;> simp
   · -- `cond` changes only at fresh registers
     rw [cd1]
@@ -319,7 +339,8 @@ theorem frameG_consG (CA : ConsGAt L th p q env sup region g0 g1 nex hed tel gS 
     have la := ltL e he
     obtain ⟨F2, h2⟩ := cd_front_part Fq Nq (a := e.1) (by omega)
     obtain ⟨F3, h3⟩ := cd_front_part Fp Np (a := e.1) (by omega)
-    exact ⟨_, ((cd_front_pref PPS (by omega : e.1 ≠ g0.bo)).trans h2).trans h3 |>.trans
+    obtain ⟨F1, h1⟩ := CA.frontS G e he
+    exact ⟨_, (h1.trans h2).trans h3 |>.trans
       (cd_front_pref PPC (by omega : e.1 ≠ g3.bo))⟩
 
 end Frame

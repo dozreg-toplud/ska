@@ -88,12 +88,12 @@ theorem pokeS_memoP {env : Env R} {jet : H → J → (Bell → Option Datum) →
 /-- `anaArm_someN` for `anaArmP` on a cell formula. -/
 theorem anaArmP_someN {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R}
-    (jetsOf : H → J → R → LongB M → LongB M → J) (newOf : R → Noun)
-    (ha : AnaEndsN lib env fuel regOf) (hb : BakeEnds lib env jet fold frozen fuel bf regOf)
+    {JG : J → Prop} (jetsOf : H → J → R → LongB M → LongB M → J) (newOf : R → Noun)
+    (ha : AnaEndsN lib env fuel regOf JG) (hb : BakeEnds lib env jet fold frozen fuel bf regOf)
     (hf : FinalEnds lib env jet fold frozen fuel regOf) {s f1 f2 : Noun} {L : LongB M} {j : J} (hot : H)
-    (hI : InvB lib L) (hm : MemoNoCallees L.memo) :
+    (hI : InvB lib L) (hm : MemoNoCallees L.memo) (hj : JG j) :
     ∃ r, anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s (C f1 f2) L j hot = some r := by
-  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := ha s (C f1 f2) L j hI hm
+  obtain ⟨⟨pr, dats, memo', rd, reg'⟩, h1⟩ := ha s (C f1 f2) L j hI hm hj
   obtain ⟨stb, h2⟩ := hb s (C f1 f2) L j hot pr dats memo' rd reg' hI h1
   obtain ⟨out, h3⟩ := hf s (C f1 f2) L j hot pr dats memo' rd reg' hI h1 _ stb h2
   simp only [anaEnv] at h2 h3
@@ -104,15 +104,15 @@ theorem anaArmP_someN {lib : Lib} {env : Env R} {jet : H → J → (Bell → Opt
 `anaFuel`, from `CgHalts`, `BakeEnds` and `RootAnswers`. -/
 theorem fullAnswers_of_cgMP {lib : Lib} {ref : Ref M Map J H} {env : Env R}
     {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {bf : BEnv M → Nat}
-    {regOf : J → R} {jetsOf : H → J → R → LongB M → LongB M → J} {newOf : R → Noun}
+    {regOf : J → R} {jetsOf : H → J → R → LongB M → LongB M → J} {newOf : R → Noun} {JG : J → Prop}
     (hC : CompHyp A lib ref)
     (hA : A.skaPoke = anaArmP env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := M) lib env regOf)
+    (hcg : CgHalts (M := M) lib env regOf JG) (hJ : ∀ st : CSt M Map J H CR, InvSM lib ref st → JG st.jets)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) :
     FullAnswers (pokeS A) (InvSM lib ref) := by
   intro st s f1 f2 hI
   obtain ⟨r, hk⟩ := anaArmP_someN jetsOf newOf (anaEndsN_of_halts (anaHalts_of_cgHalts hcg)) hb
-    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1 hI.2 (s := s) (f1 := f1) (f2 := f2)
+    (finalEnds_always lib env jet fold frozen _ regOf) st.hot hI.1.1 hI.2 (hJ st hI) (s := s) (f1 := f1) (f2 := f2)
     (j := st.jets)
   rw [← hA] at hk
   have hAna := anaHyp_of_armP A (lib := lib) hA
@@ -158,13 +158,14 @@ theorem halting_of_cgMP (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun
     {ref : Ref FinMap (TreapMap mugF) Noun Noun} {R : Type} {env : Env R}
     {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
     {bf : BEnv FinMap → Nat} {regOf : Noun → R}
-    {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun} {JG : Noun → Prop}
     (hC : CompHyp A lib ref)
     (hA : A.skaPoke = anaArmP env jet fold frozen (anaFuel env regOf) bf regOf jetsOf newOf)
-    (hcg : CgHalts (M := FinMap) lib env regOf)
+    (hcg : CgHalts (M := FinMap) lib env regOf JG)
+    (hJ : ∀ st : CSt FinMap (TreapMap mugF) Noun Noun (Noun × Noun), InvSM lib ref st → JG st.jets)
     (hb : BakeEnds lib env jet fold frozen (anaFuel env regOf) bf regOf) (hr : RootAnswers lib A ref) (fl : Flags) :
     FullAnswers (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvSM lib ref)) :=
-  fullAnswers_lift (enc_inj fl) (fullAnswers_of_cgMP A hC hA hcg hb hr)
+  fullAnswers_lift (enc_inj fl) (fullAnswers_of_cgMP A hC hA hcg hJ hb hr)
 
 end Glue
 end SkaModel

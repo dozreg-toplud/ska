@@ -65,7 +65,7 @@ inductive AnnotK (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
       AnnotK lib code P (n3 (A 11) (C (A tag) h) f) (Nomm.n11d tag p q f)
   | n11c {P x y h f p q} : AnnotK lib code P h p → AnnotK lib code P f q →
       AnnotK lib code P (n3 (A 11) (C (C x y) h) f) (Nomm.n11d 0 p q f)
-  | mean {P h f p q b k} : AnnotK lib code P h p → AnnotK lib code P f q →
+  | mean {P h f p q b k} : AnnotK lib code P h p → AnnotK lib code P f q → (∃ nb, code b = some nb) →
       AnnotK lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : AnnotK lib code P b p → AnnotK lib code P c q →
       AnnotK lib code P (n3 (A 12) b c) (Nomm.n12 p q)
@@ -109,7 +109,7 @@ theorem AnnotK.toAnnot {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n11s _ i => exact Annot.n11s i
   | n11d _ _ i1 i2 => exact Annot.n11d i1 i2
   | n11c _ _ i1 i2 => exact Annot.n11c i1 i2
-  | mean _ _ i1 i2 => exact Annot.mean i1 i2
+  | mean _ _ hb i1 i2 => exact Annot.mean i1 i2 hb
   | n12 _ _ i1 i2 => exact Annot.n12 i1 i2
   | bare hb => exact Annot.bare hb
   | memo hh _ i => exact Annot.memo hh i
@@ -148,7 +148,7 @@ theorem AnnotK.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n11s _ ih => intro Q hQ; exact AnnotK.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact AnnotK.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact AnnotK.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ ih1 ih2 => intro Q hQ; exact AnnotK.mean (ih1 hQ) (ih2 hQ)
+  | mean _ _ hb ih1 ih2 => intro Q hQ; exact AnnotK.mean (ih1 hQ) (ih2 hQ) hb
   | n12 _ _ ih1 ih2 => intro Q hQ; exact AnnotK.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact AnnotK.bare hb
   | memo hh _ ih =>
@@ -187,7 +187,9 @@ theorem AnnotK.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n11s _ ih => exact AnnotK.n11s ih
   | n11d _ _ ih1 ih2 => exact AnnotK.n11d ih1 ih2
   | n11c _ _ ih1 ih2 => exact AnnotK.n11c ih1 ih2
-  | mean _ _ ih1 ih2 => exact AnnotK.mean ih1 ih2
+  | mean _ _ hb ih1 ih2 =>
+    obtain ⟨nb, hnb⟩ := hb
+    exact AnnotK.mean ih1 ih2 (hcc _ _ hnb)
   | n12 _ _ ih1 ih2 => exact AnnotK.n12 ih1 ih2
   | bare hb => exact AnnotK.bare hb
   | memo hs _ ih => exact AnnotK.memo hs ih
@@ -223,7 +225,7 @@ theorem AnnotK.toAnnotS {lib : Lib} {code : Bell → Option Nomm} {P f nm}
   | n11s _ i => exact Glue.AnnotS.n11s i
   | n11d _ _ i1 i2 => exact Glue.AnnotS.n11d i1 i2
   | n11c _ _ i1 i2 => exact Glue.AnnotS.n11c i1 i2
-  | mean _ _ i1 i2 => exact Glue.AnnotS.mean i1 i2
+  | mean _ _ hb i1 i2 => exact Glue.AnnotS.mean i1 i2 hb
   | n12 _ _ i1 i2 => exact Glue.AnnotS.n12 i1 i2
   | bare hb => exact Glue.AnnotS.bare hb
   | memo hh _ i => exact Glue.AnnotS.memo hh i

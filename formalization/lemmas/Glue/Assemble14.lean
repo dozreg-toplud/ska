@@ -133,7 +133,7 @@ theorem invK_ana14 {Ar : ArmsP} {R : Type} {env : Env R} {jet : Noun → Noun �
     obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := h
     obtain ⟨hB, hpk, hS⟩ := hK
     have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
-    obtain ⟨h1, h2, h3, -⟩ := skaPokeB_soundK (folTopK lib) env hB hpk hS (wf_root s) (normSock_yes s) hroot hk
+    obtain ⟨h1, h2, h3, -⟩ := skaPokeB_soundK (folTopK lib) env hB hpk hS (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     exact ⟨h1, h2, h3⟩
 
 /-- **Every poke keeps `InvK`** (only `%full` changes the table). -/
@@ -367,8 +367,9 @@ theorem compHyp14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 structure HaltLeaves14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (env : Env Noun)
     (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool) (fold frozen : Bool) (bf : BEnv FinMap → Nat) :
     Prop where
-  /-- F: the call graph's pass loop ends. -/
-  cg : CgHalts (M := FinMap) libP env regOfP
+  /-- F: the call graph's pass loop ends (at every jets noun: false, `tools/hoon/cgfalse.hoon`;
+  `gap17` asks it at the reached states only, `HaltLeaves16`). -/
+  cg : CgHalts (M := FinMap) libP env regOfP (fun _ => True)
   /-- Q (H2): the worklist of `+bake-graph` ends within `bf`. -/
   bake : BakeEnds libP env jet fold frozen (anaFuel env regOfP) bf regOfP
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
@@ -388,7 +389,7 @@ theorem gap14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
   exact
     { pokeModel := pokeModel14 hR hP
       contract := hG.1
-      halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg hH.bake hH.root flagsOf
+      halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1
       libSlam := libP_slam

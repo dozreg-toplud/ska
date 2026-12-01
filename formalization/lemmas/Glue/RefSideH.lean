@@ -22,7 +22,9 @@ every hint).  Track J's class of hinted nomms (`HintClsB snd lib`, the check
   **`classLeavesH_hint`**: `ClassLeavesH` of `HintClsB` with J's raw contract
   (no hypothesis) and the n-ary class `NoNary` (empty);
 * `RefSideMOnH`, `ContractLeavesOnH`, **`contractOnH_of`** (the proof of
-  `contractOn_of` at `finishLUCH`), `compHypOnH_of`;
+  `contractOn_of` at `finishLUCH`), `compHypOnH_of`; the class facts and the contract are at
+  the needs `N`, a parameter (`refN Ar ref` in `gap15`, `gap16`; the needs of the soft
+  reference `refS` in `gap17`, whose soft members `ref` does not compile);
 * **`refDH S D sn`**: `finishLUCH (D.env ..) (sn long)` of the table's nomm,
   `refD`'s n-ary half; `refMonoH_refDH`, `refNaryH_refDH`, `InFragOnH`,
   `refSideMOnH_refDH`; `finishLUCH_this`.
@@ -148,10 +150,11 @@ theorem classLeavesH_hint {lib : Lib} {HC : (Nomm → NeedOrd → Bool) → Lib 
 /-! ## The reference side at `finishLUCH`, on the `Tr` tables -/
 
 variable {Tr : LongB FinMap → Noun → Noun → Prop} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+  {N : LongB FinMap → Noun → Noun → Needs}
 
 /-- **`RefSideMOn` at `finishLUCH env (sn long)`.** -/
 structure RefSideMOnH (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
-    (D : CompData FinMap (TreapMap mugF) Noun Noun) (sn : LongB FinMap → SndT) (FM : MonoClassH) (FN : NaryClass)
+    (N : LongB FinMap → Noun → Noun → Needs) (D : CompData FinMap (TreapMap mugF) Noun Noun) (sn : LongB FinMap → SndT) (FM : MonoClassH) (FN : NaryClass)
     (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
   refMono : ∀ long jets hot b s, InvB lib long → Tr long jets hot → ref long jets hot b true = some s →
     ∃ nm, realOf long.code b = some nm ∧ Comp.finishLUCH (S := S) (D.env long jets hot b true) (sn long) nm = some s
@@ -161,22 +164,23 @@ structure RefSideMOnH (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib) (ref 
       Comp.finishLFC (S := S) (D.env long jets hot b false) nm (D.ord long jets hot b) cape
         (D.bake long jets hot b) = some s
   inFragM : ∀ long jets hot b nm, InvB lib long → Tr long jets hot → realOf long.code b = some nm →
-    (ref long jets hot b true).isSome → FM (sn long) (D.env long jets hot b true) (refN Ar ref long jets hot) b nm
+    (ref long jets hot b true).isSome → FM (sn long) (D.env long jets hot b true) (N long jets hot) b nm
   inFragN : ∀ long jets hot b nm cape data, InvB lib long → Tr long jets hot → D.inl long jets hot b = some nm →
     b.less = Sock.mk cape data → (ref long jets hot b false).isSome →
-    FN (D.env long jets hot b false) (refN Ar ref long jets hot) b cape (D.bake long jets hot b) nm
+    FN (D.env long jets hot b false) (N long jets hot) b cape (D.bake long jets hot b) nm
 
 /-- **The contract-side pieces at the `Tr` tables, with hints.** -/
 structure ContractLeavesOnH (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib)
-    (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
+    (ref : Ref FinMap (TreapMap mugF) Noun Noun) (N : LongB FinMap → Noun → Noun → Needs)
+    (D : CompData FinMap (TreapMap mugF) Noun Noun)
     (sn : LongB FinMap → SndT) (FM : MonoClassH) (FN : NaryClass) (Tr : LongB FinMap → Noun → Noun → Prop) : Prop
-    extends RefSideMOnH S Ar lib ref D sn FM FN Tr where
+    extends RefSideMOnH S Ar lib ref N D sn FM FN Tr where
   optPill : ∀ long jets hot b m s, InvB lib long → Tr long jets hot → ref long jets hot b m = some s →
     nock (C optBody (C s.toNoun optC)) optBody = some (Ar.optimize s).toNoun
   inlAnnot : ∀ long jets hot b nm, InvB lib long → Tr long jets hot → D.inl long jets hot b = some nm →
     Annot lib (realOf long.code) (SkaModel.Fits b.less) b.fol nm
   callee : ∀ long jets hot b m, InvB lib long → Tr long jets hot →
-    Comp.CalleeNeeds (D.env long jets hot b m) (refN Ar ref long jets hot)
+    Comp.CalleeNeeds (D.env long jets hot b m) (N long jets hot)
 
 /-- **The code of `finishLUCH` has one argument and the need `this`.** -/
 theorem finishLUCH_this {Map : Type → Type} [HoonMap Map] [Comp.HoonMapKeys Map] [Opt.MapKeys Map] {env : Comp.CallEnv} {snd : SndT}
@@ -192,7 +196,7 @@ variable {Ar : ArmsP} {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun
   {FM : MonoClassH} {FN : NaryClass}
 
 /-- `OptRef` of the cut-down reference from the totality leaves. -/
-theorem optRefH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr) (hm : ∀ snd, OptTotalMonoH S snd (FM snd))
+theorem optRefH_on (P : RefSideMOnH S Ar lib ref N D sn FM FN Tr) (hm : ∀ snd, OptTotalMonoH S snd (FM snd))
     (hn : OptTotalNary S FN)
     (hpill : ∀ long jets hot b m s, InvB lib long → Tr long jets hot → ref long jets hot b m = some s →
       nock (C optBody (C s.toNoun optC)) optBody = some (Ar.optimize s).toNoun) :
@@ -217,7 +221,7 @@ theorem optRefH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr) (hm : ∀ snd, O
     exact ⟨fuel, sfuel, by rw [h1, fin s' h2]⟩
 
 /-- `RawOptIn` of the cut-down reference from the two `OptIn` leaves. -/
-theorem rawOptInH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr) (hm : ∀ snd, OptInMonoH S (TreapMap mugF) snd (FM snd))
+theorem rawOptInH_on (P : RefSideMOnH S Ar lib ref N D sn FM FN Tr) (hm : ∀ snd, OptInMonoH S (TreapMap mugF) snd (FM snd))
     (hn : OptInNary S (TreapMap mugF) FN) : RawOptIn lib (refOn Tr ref) := by
   intro long jets hot b m s hI hr0
   obtain ⟨hT, hr⟩ := refOn_some hr0
@@ -230,7 +234,7 @@ theorem rawOptInH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr) (hm : ∀ snd,
     exact hn _ _ _ _ _ nm _ s (P.inFragN long jets hot b nm cape data hI hT hinl hbl (by rw [hr]; rfl)) hs
 
 /-- `rawEntry` of the cut-down reference from the two entry leaves. -/
-theorem rawEntryH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr)
+theorem rawEntryH_on (P : RefSideMOnH S Ar lib ref N D sn FM FN Tr)
     (hm : ∀ snd, EntryMonoH S (TreapMap mugF) lib snd (FM snd)) (hn : EntryNary S (TreapMap mugF) lib FN) :
     ∀ long jets hot b m s, InvB lib long → refOn Tr ref long jets hot b m = some s →
       ∀ x, SkaModel.Fits b.less x → ∀ args, (if m then some [x] else SkaModel.split s.need x) = some args →
@@ -251,9 +255,9 @@ theorem rawEntryH_on (P : RefSideMOnH S Ar lib ref D sn FM FN Tr)
 
 /-- **The contract at the `Tr` tables, with hints** (the proof of
 `contractOn_of` at `finishLUCH`). -/
-theorem contractOnH_of (P : ContractLeavesOnH S Ar lib ref D sn FM FN Tr) (K : ClassLeavesH S lib FM FN) :
+theorem contractOnH_of (P : ContractLeavesOnH S Ar lib ref N D sn FM FN Tr) (K : ClassLeavesH S lib FM FN) :
     ∀ long jets hot b m s, InvB lib long → Tr long jets hot → ref long jets hot b m = some s →
-      BellContract lib (refN Ar ref long jets hot) b m (Ar.optimize s) ∧
+      BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this) := by
   have hOR := optRefH_on P.toRefSideMOnH K.totalMono K.totalNary P.optPill
   have hRO := rawOptInH_on P.toRefSideMOnH K.optInMono K.optInNary
@@ -261,7 +265,7 @@ theorem contractOnH_of (P : ContractLeavesOnH S Ar lib ref D sn FM FN Tr) (K : C
   intro long jets hot b m s hI hT hr
   have hr' : refOn Tr ref long jets hot b m = some s := by rw [refOn_of hT]; exact hr
   have hk := keeps_of_optIn hOR hRO hI hr'
-  have raw : BellContract lib (refN Ar ref long jets hot) b m s := by
+  have raw : BellContract lib (N long jets hot) b m s := by
     cases m with
     | true =>
       obtain ⟨nm, hnm, hs⟩ := P.refMono long jets hot b s hI hT hr
@@ -284,7 +288,8 @@ theorem contractOnH_of (P : ContractLeavesOnH S Ar lib ref D sn FM FN Tr) (K : C
 /-- **`CompHypOn` from the state leaves, the contract-side leaves with hints
 and the class facts with hints.** -/
 theorem compHypOnH_of {I : PSt → Prop} {Rd : PSt → Bell → Prop}
-    (U : CompStateOn Ar lib ref I Rd) (P : ContractLeavesOnH S Ar lib ref D sn FM FN Tr) (K : ClassLeavesH S lib FM FN)
+    (U : CompStateOn Ar lib ref I Rd) (P : ContractLeavesOnH S Ar lib ref (refN Ar ref) D sn FM FN Tr)
+    (K : ClassLeavesH S lib FM FN)
     (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot) : CompHypOn Ar lib ref I Rd :=
   { toCompStateOn := U
     contract := fun st b m s hrd hI hr => contractOnH_of P K st.long st.jets st.hot b m s hI (hRT st b hrd) hr }
@@ -314,17 +319,17 @@ theorem refDH_false (D : CompData FinMap (TreapMap mugF) Noun Noun) (sn : LongB 
 
 /-- **The class leaves of `RefSideMOnH` at `refDH`.** -/
 structure InFragOnH (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib) (D : CompData FinMap (TreapMap mugF) Noun Noun)
-    (sn : LongB FinMap → SndT) (FM : MonoClassH) (FN : NaryClass) (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
+    (sn : LongB FinMap → SndT) (N : LongB FinMap → Noun → Noun → Needs) (FM : MonoClassH) (FN : NaryClass) (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
   inFragM : ∀ long jets hot b nm, InvB lib long → Tr long jets hot → realOf long.code b = some nm →
     (refDH S D sn long jets hot b true).isSome →
-      FM (sn long) (D.env long jets hot b true) (refN Ar (refDH S D sn) long jets hot) b nm
+      FM (sn long) (D.env long jets hot b true) (N long jets hot) b nm
   inFragN : ∀ long jets hot b nm cape data, InvB lib long → Tr long jets hot → D.inl long jets hot b = some nm →
     b.less = Sock.mk cape data → (refDH S D sn long jets hot b false).isSome →
-    FN (D.env long jets hot b false) (refN Ar (refDH S D sn) long jets hot) b cape (D.bake long jets hot b) nm
+    FN (D.env long jets hot b false) (N long jets hot) b cape (D.bake long jets hot b) nm
 
 theorem refSideMOnH_refDH {Ar : ArmsP} {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun}
-    {sn : LongB FinMap → SndT} {FM : MonoClassH} {FN : NaryClass} (P : InFragOnH S Ar lib D sn FM FN Tr) :
-    RefSideMOnH S Ar lib (refDH S D sn) D sn FM FN Tr where
+    {sn : LongB FinMap → SndT} {N : LongB FinMap → Noun → Noun → Needs} {FM : MonoClassH} {FN : NaryClass}
+    (P : InFragOnH S Ar lib D sn N FM FN Tr) : RefSideMOnH S Ar lib (refDH S D sn) N D sn FM FN Tr where
   refMono := fun _ _ _ _ _ _ _ hr => refMonoH_refDH D sn hr
   refNary := fun long jets hot b s _ _ hr => refNary_refD D (by rw [← refDH_false D sn]; exact hr)
   inFragM := P.inFragM

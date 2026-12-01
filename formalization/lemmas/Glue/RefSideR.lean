@@ -16,8 +16,8 @@ import lemmas.Ska.CompRingContract
   the two leaves `RingEraseU` / `RingEraseF` (owner K) at the table's nomms.
 * `refN_refDHR`: their needs are the same (with the optimizer leaf `OptRing`, owner H).
 * **`contractR_of`**: the contract of `refDHR`'s code from that of `ref0`'s (K's
-  `execEntry_ringEq` through `bellContract_ringSameN`): every class leaf of `gap15` carries over
-  unchanged at `(noRingD D)`.
+  `execEntry_ringEq` through `bellContract_ringSameN`), at any needs `N`: every class leaf of
+  `gap15` carries over unchanged at `(noRingD D)`.
 * `compHypOnR_of`: `CompHypOnR` at `refDHR` from the state leaves up to rings, the contract
   leaves and class facts at `ref0`, the ring leaves.
 -/
@@ -135,28 +135,29 @@ theorem refN_refDHR {Ar : ArmsP} (hO : OptRing Ar) (hL : RingLeaves S lib D sn T
 
 /-- **The contract of `refDHR`'s code from that of the no-ring reference's** (K's
 `execEntry_ringEq`). -/
-theorem contractR_of {Ar : ArmsP} (hO : OptRing Ar) (hL : RingLeaves S lib D sn Tr)
+theorem contractR_of {Ar : ArmsP} {N : LongB FinMap → Noun → Noun → Needs} (hO : OptRing Ar)
+    (hL : RingLeaves S lib D sn Tr)
     (h0 : ∀ long jets hot b m s, InvB lib long → Tr long jets hot → refDH S (noRingD D) sn long jets hot b m = some s →
-      BellContract lib (refN Ar (refDH S (noRingD D) sn) long jets hot) b m (Ar.optimize s) ∧
+      BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this)) :
     ∀ long jets hot b m s, InvB lib long → Tr long jets hot → refDHR S D sn long jets hot b m = some s →
-      BellContract lib (refN Ar (refDHR S D sn) long jets hot) b m (Ar.optimize s) ∧
+      BellContract lib (N long jets hot) b m (Ar.optimize s) ∧
         (m = true → (Ar.optimize s).nargs = 1 ∧ (Ar.optimize s).need = NeedOrd.this) := by
   intro long jets hot b m s hI hT hr
   obtain ⟨s0, e0, hs⟩ := ringRel_some (refDHR_rel (sn := sn) hL hI hT b m) hr
   have ho := hO s s0 (hL.uniR long jets hot b m s hI hT hr) (hL.uni0 long jets hot b m s0 hI hT e0) hs
   obtain ⟨hc, hn⟩ := h0 long jets hot b m s0 hI hT e0
-  rw [refN_refDHR hO hL hI hT]
   refine ⟨bellContract_ringSameN ho hc, fun hm => ?_⟩
   obtain ⟨n1, n2⟩ := hn hm
   exact ⟨ho.2.2.trans n1, ho.2.1.trans n2⟩
 
 /-- **`CompHypOnR` at `refDHR`** from the state leaves up to rings, the contract-side leaves
-and class facts of the no-ring reference (`gap15`'s, at `(noRingD D)`), the ring leaves and the
-optimizer leaf. -/
+and class facts of the no-ring reference (`gap15`'s, at `(noRingD D)`) with the needs of
+`refDHR` (the same at the `Tr` tables, `refN_refDHR`), the ring leaves and the optimizer leaf. -/
 theorem compHypOnR_of {Ar : ArmsP} {FM : MonoClassH} {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop}
     (U : CompStateOnR Ar lib (refDHR S D sn) I Rd)
-    (P : ContractLeavesOnH S Ar lib (refDH S (noRingD D) sn) (noRingD D) sn FM FN Tr) (K : ClassLeavesH S lib FM FN)
+    (P : ContractLeavesOnH S Ar lib (refDH S (noRingD D) sn) (refN Ar (refDHR S D sn)) (noRingD D) sn FM FN Tr)
+    (K : ClassLeavesH S lib FM FN)
     (hO : OptRing Ar) (hL : RingLeaves S lib D sn Tr) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot) :
     CompHypOnR Ar lib (refDHR S D sn) I Rd :=
   { toCompStateOnR := U

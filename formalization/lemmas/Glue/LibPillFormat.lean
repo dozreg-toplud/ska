@@ -2,6 +2,7 @@ import lemmas.Glue.LibPill
 import lemmas.Glue.Assemble13
 import lemmas.Compiler.MookTon
 import lemmas.Hoon.ScowUd
+import lemmas.Hoon.SoftTank
 
 /-!
 # Glue: the format leaves of `libP` (`FormatLeaves13`)
@@ -18,9 +19,11 @@ return of the cord alone (`skipMsgTonFree_of`), the tone half being
 (`Hoon.scow_ud_tape`, `lemmas/Hoon/ScowUd.lean`), so `SkipMsgTonFree` holds
 (`skipMsgTonFree`).
 
-`formatLeaves13_of`: `FormatLeaves13` from its one open leaf.
+`softTankUnit`: `(soft tank)` of the pill is `~` or `[~ n]` on every noun
+(`Hoon.soft_tank`, `lemmas/Hoon/SoftTank.lean`: the mold `+tank` returns or
+crashes under `+mink`, `minkR`).
 
-Open: `SoftTankUnit`.
+**`formatLeaves13`: `FormatLeaves13` proved**, with no hypothesis.
 -/
 
 namespace Formalization
@@ -63,9 +66,17 @@ theorem scowUdTape : ScowUdTape := Hoon.scow_ud_tape
 /-- **Leaf F3 proved.** -/
 theorem skipMsgTonFree : SkipMsgTonFree := skipMsgTonFree_of (skipMsgReturns_of scowUdTape)
 
-/-- **`FormatLeaves13` from its one open leaf.** -/
+/-- **`FormatLeaves13` from its leaf F2.** -/
 theorem formatLeaves13_of (h2 : SoftTankUnit) : FormatLeaves13 :=
   ⟨rendRestTonFree, h2, skipMsgTonFree, evalMookSame⟩
+
+/-- **Leaf F2 proved**: the pill's `(soft tank)` is `[~ n]` on a tank and `~`
+on any other noun. -/
+theorem softTankUnit : SoftTankUnit := fun n =>
+  ⟨_, Hoon.soft_tank Hoon.softIn_layer4 Hoon.tankIn_layer2 libP libP_slam n⟩
+
+/-- **`FormatLeaves13` proved.** -/
+theorem formatLeaves13 : FormatLeaves13 := formatLeaves13_of softTankUnit
 
 end Glue
 end SkaModel

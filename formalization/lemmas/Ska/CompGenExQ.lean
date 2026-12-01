@@ -39,7 +39,7 @@ theorem six_leaves_shape (env : CallEnv) {sup : Option Nomm} {fc : Noun} {c a b 
       nex.laz = mk sx [((y, l0), (n, l1))] [] ∧
       ((l0 = ofSure s0 ∧ l1 = ofSure s1) ∨
         (l0 = mk (Sure.bunt : Sure S) [] [(y, ofSure s0)] ∧ l1 = mk (Sure.bunt : Sure S) [] [(n, ofSure s1)])) := by
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, -, -, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup h
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, -, -, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
   have e1 : entries x1.laz = [] := noEnt_of_noEntF (S := S) (Map := Map) env hb (goal := CGoal.done) trivial h1
   have e0 : entries x0.laz = [] := noEnt_of_noEntF (S := S) (Map := Map) env ha (goal := CGoal.done) trivial h2
   have ec : entries xc.laz = [] := pickTree_noEnt (S := S) (Map := Map) env hc hcn h3
@@ -52,7 +52,7 @@ theorem six_leaves_shape (env : CallEnv) {sup : Option Nomm} {fc : Noun} {c a b 
     rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp only [e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
     · simp only [entries_wrap, e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
-  have hcp := hrest hbig
+  have hcp := sixTail_small hrest hbig
   rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 (by rw [hsc]; simp [ofSure])] at hcp
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp
   simp only [Prod.mk.injEq] at e4
@@ -99,7 +99,7 @@ theorem clean_six_leaves (lib : Lib) (N : Needs) (env : CallEnv) {sup : Option N
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb0 : CondBelow g0)
     (h : runLC env sup (Nomm.n6 c a b) (CGoalL.done : CGoalL S) region g0 = some (nex, g4)) :
     Clean nex.laz.sure.ned ∧ ∀ e ∈ entries nex.laz, Clean e.2.sure.ned := by
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup h
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
   have Db := callTreeA_done lib (N := N) env tb (fun _ => True) b0 d0 hu hcl0 hcb0 h1
   have Rb := Db.run
   have u1 : UpBelow g1 := Rb.grow.up hu
@@ -137,7 +137,7 @@ theorem clean_six_leaves (lib : Lib) (N : Needs) (env : CallEnv) {sup : Option N
     rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · simp only [e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
     · simp only [entries_wrap, e0, e1, List.length_append, List.length_cons, List.length_nil]; decide
-  have hcp := hrest hbig
+  have hcp := sixTail_small hrest hbig
   rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 (by rw [hsc]; simp [ofSure])] at hcp
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp
   simp only [Prod.mk.injEq] at e4
@@ -199,7 +199,7 @@ theorem nextGG_n0 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) {a
   obtain ⟨rfl, rfl⟩ := e
   have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf G hnc hec id, GrowU.refl _, fun _ _ => not_repointG_refl⟩
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) G hnc hec id, GrowU.refl _, fun _ _ => not_repointG_refl⟩
 
 /-- **`[1 k]` is in the class.** -/
 theorem nextGG_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k : Noun) :
@@ -214,9 +214,9 @@ theorem nextGG_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k
 its result possibly repeated) whose results are `LabUniq` with `Clean`
 needs, and `p` of
 `NextGG` at the image of `p`'s formula. -/
-theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} {k : Nat}
+theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fp fq : Noun} {p q : Nomm}
     (Hp : NextGG (S := S) (Map := Map) lib N env P fp p)
-    (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P fp) fq q k)
+    (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P fp) fq q false)
     (Lq : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nx : NextL S},
       1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
       runLC env sup q (CGoalL.done : CGoalL S) region g0 = some (nx, g1) →
@@ -227,7 +227,7 @@ theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     RunOKGD lib N P (n3 (A 7) fp fq) (CGoal.done : CGoal S) g0 g2 nex := by
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-  have Rq := (Hq b0 d0 hu hcl hcb h1).1
+  have Rq := Hq CGoal.done rfl b0 d0 hu hcl hcb h1
   simp only [NextL.goal] at h2
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 Rq.ext.2.1
   obtain ⟨lu, cl, ecl⟩ := Lq b0 d0 hu hcl hcb h1
@@ -242,8 +242,8 @@ theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
 /-- **The contract of `[7 p q]`** for `p` of `NextGG` and `q` of `SixDG`
 with `LabUniq` results. -/
 theorem seven_contractGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fp fq : Noun} {p q : Nomm}
-    {k : Nat} (Hp : NextGG (S := S) (Map := Map) lib N env P fp p)
-    (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P fp) fq q k)
+    (Hp : NextGG (S := S) (Map := Map) lib N env P fp p)
+    (Hq : SixDG (S := S) (Map := Map) lib N env (Img lib P fp) fq q false)
     (Lq : ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nx : NextL S},
       1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
       runLC env sup q (CGoalL.done : CGoalL S) region g0 = some (nx, g1) →

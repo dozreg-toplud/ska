@@ -32,7 +32,7 @@ def SlamAt (inner_axis arm_axis : Nat) (core sam out : Noun) : Prop :=
 
 def steel : Nat := 0x6c65657473     -- %steel
 def full : Nat := 0x6c6c7566        -- %full
-def jets : Nat := 0x7374656a        -- %jets
+def fast : Nat := 0x74736166        -- %fast
 
 def axPoke  : Nat := 23             -- poke             [9 23 0 1]
 def axInner : Nat := 7              -- ..^poke          [0 7]
@@ -83,15 +83,17 @@ def CueHoon (core jammed cued : Noun) : Prop :=
 
 /-! ## The history of a core -/
 
-/-- A `%jets` poke that names at least one jet.  The interpreter runs a
-jetted function by its own code, which is the same thing only while no call
-site was compiled against a jet's arguments. -/
-def Hot (ovo : Noun) : Prop :=
-  ∃ head tail, ovo = C (A jets) (C head tail)
+/-- The pokes issued from outside: `[%full s f]` and `[%fast reset p]`.
+A `%dire` poke is issued only by the interpreter itself, on the bells of the
+code it runs (inside `Top`), never out of thin air. -/
+def Outer (ovo : Noun) : Prop :=
+  (∃ s f, ovo = T3 full s f) ∨ (∃ reset p, ovo = T3 fast reset p)
 
 /-- `Reach core₀ core`: `core₀` can become `core`.
 For now we assume no %jets pokes, which should be OK if we assume that all jets
-are correct, and we already assume that in practice.
+are correct, and we already assume that in practice.  (The interpreter runs a
+jetted function by its own code, which is the same thing only while no call
+site was compiled against a jet's arguments.)
 
 XX Maybe admit %jets pokes under condition that the given subject needs are
 sound? But what would "sound" mean?..
@@ -99,7 +101,7 @@ sound? But what would "sound" mean?..
 inductive Reach (core₀ : Noun) : Noun → Prop where
   | id : Reach core₀ core₀
   | poke {core ovo prod core'} :
-      Reach core₀ core → Poke core ovo prod core' → ¬ Hot ovo →
+      Reach core₀ core → Poke core ovo prod core' → Outer ovo →
       Reach core₀ core'
   | top {core s f gul ton core'} :
       Reach core₀ core → Top core s f gul ton core' →

@@ -312,7 +312,8 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) (hpm : PokeModel pk)
   rw [fromPill_eq hcue h0] at h
   induction h with
   | id => exact ⟨cor, core_eq, corIn_cor, ReachI.start⟩
-  | @poke c ovo prod core' _ hp hhot ih =>
+  | @poke c ovo prod core' _ hp hout ih =>
+    have hhot : ¬ Ska.Hot ovo := Ska.not_hot_of_outer hout
     obtain ⟨cr, rfl, hc, hr⟩ := ih
     obtain ⟨cr', hn, rfl⟩ := (poke_iff cr ovo prod core').1 hp
     obtain ⟨ov, rfl⟩ := pokeValid hpv cr hc ovo _ hn

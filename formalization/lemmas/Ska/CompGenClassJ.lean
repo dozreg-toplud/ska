@@ -48,15 +48,15 @@ theorem frontsSG_consG : FrontsSGConsOf S Map := by
     rcases List.mem_cons.mp he with rfl | he
     · exact ⟨G.goal.dist, G.goal.sregs⟩
     · exact G.goal.eregs e he
-  obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt CA.sp.toL hdj hreg0
-  have P00 := CA.sp
+  obtain ⟨PS, PPS, -, SA⟩ := SplitOKL.runAt CA.split.sp.toL hdj hreg0
+  have P00 := CA.split.sp
   obtain ⟨P0, PP0, -, A0⟩ := P00
   -- the ranges
   have r0 := CA.reS
   have r1 := Fq.re
   have r2 := Fp.re
   have r3 : g3.re ≤ g1.re := by have := PPC.re; simpa only [emitted_re] using this
-  have bS := CA.boS
+  have bS := CA.split.boS
   have b2 := Fq.bo
   have b3 := Fp.bo
   have cd1 : g1.cond = g3.cond := PPC.cond
