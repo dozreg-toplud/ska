@@ -1,0 +1,354 @@
+import lemmas.Compiler.BakeLink
+import lemmas.Compiler.PokeLinkFast
+
+/-!
+# `+bake-graph`: the gate of the `roll` over the touched callees (track P)
+
+The pill's gate `|=([c=bell changed=(list bell) =_st] ..)` of the worklist's
+second `roll` against the model's `touchStep` (`Ska/BakeGraph.lean`), on the
+cut of `Compiler/BakeCut.lean`:
+
+* `val_by_toNoun`: `~(val by m)` on the noun of any map is the list of the
+  values in `tap` order (`valF`, `val_loop`, `valF_list` for any map noun);
+* `bstN`: the noun of the state `BSt`; `tgS`: the subject of the gate;
+* `bg_meetGate`, `bg_bake` (`bakeOf`), `bg_rebake` (`rebakeG`), `bg_touchGate`
+  (`touchStep`).  The gate `jetted` is slammed by the touched gate: that the
+  noun passed as `jetted` computes the model's `E.jetted` is the hypothesis
+  `GateIs` of `bg_touchGate`, in the shape of `JetLinkAt`
+  (`Compiler/PokeLinkRest.lean`).
+-/
+
+namespace Formalization
+namespace Compiler
+
+open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM
+
+/-! ## `+val:by` -/
+
+/-- `+val:by` with accumulator `b`, as the Nock computes it. -/
+def valF : Noun → Noun → Option Noun
+  | Noun.atom 0, b => some b
+  | Noun.cell (Noun.cell _ q) (Noun.cell l r), b => (valF l b).bind fun x => valF r (C q x)
+  | _, _ => none
+
+/-- The trap of `+val:by` in the door whose map is `a`, with accumulator
+`b`: `valF`, crashes included. -/
+theorem val_loop (B ctx : Noun) : ∀ (a b : Noun),
+    nock (C bvLoop (C b (C B (C a ctx)))) bvLoop = valF a b
+  | Noun.atom 0, b => by
+    rw [congrArg (nock (C bvLoop _)) bvLoop_eq]; simp [nock_exec, valF]
+  | Noun.atom (k + 1), b => by
+    rw [congrArg (nock (C bvLoop _)) bvLoop_eq]; simp [nock_exec, valF]
+  | Noun.cell n (Noun.atom k), b => by
+    rw [congrArg (nock (C bvLoop _)) bvLoop_eq]; simp [nock_exec, valF]
+  | Noun.cell (Noun.atom j) (Noun.cell l r), b => by
+    have hl := val_loop B ctx l b
+    rw [congrArg (nock (C bvLoop _)) bvLoop_eq]; simp [nock_exec, valF, hl]
+  | Noun.cell (Noun.cell p q) (Noun.cell l r), b => by
+    have hl := val_loop B ctx l b
+    have hr := fun x => val_loop B ctx r (C q x)
+    rw [congrArg (nock (C bvLoop _)) bvLoop_eq]
+    simp [nock_exec, valF, hl, hr, tap_bind_bind]
+
+/-- The values of the nodes of a tree of pairs, in the order of `tapList`. -/
+def valList : Noun → List Noun
+  | Noun.cell (Noun.cell _ q) (Noun.cell l r) => valList r ++ q :: valList l
+  | _ => []
+
+theorem valF_list {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) :
+    ∀ acc, valF a (listN acc) = some (listN (valList a ++ acc)) := by
+  induction h with
+  | nil => intro acc; rfl
+  | @node p q l r _ _ _ _ ihl ihr =>
+    intro acc
+    simp only [valF, valList, ihl acc, Option.bind_some]
+    rw [show C q (listN (valList l ++ acc)) = listN (q :: (valList l ++ acc)) from rfl, ihr]
+    simp
+
+/-- The tail of a pair. -/
+def pairVal : Noun → Noun
+  | Noun.cell _ q => q
+  | n => n
+
+theorem valList_eq_tapList {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) :
+    valList a = (tapList a).map pairVal := by
+  induction h with
+  | nil => rfl
+  | @node p q l r _ _ _ _ ihl ihr => simp [valList, tapList, ihl, ihr, pairVal]
+
+/-- The arm `+val:by` of the door `by`. -/
+theorem by_val_at (x : Noun) : slot? armtab.«s15/by/val».cax (C by.battery x) = some bvArm := by
+  kernel_rfl
+
+/-- **`~(val by a)` on any map noun**: the values, in the order of `~(tap by a)`. -/
+theorem val_by {mug : Noun → Nat} (ctx a : Noun) (h : IsMap mug a) :
+    nock (C by.battery (C a ctx)) bvArm = some (listN (valList a)) := by
+  rw [bvArm_eq]
+  have hl := val_loop by.battery ctx a (A 0)
+  rw [show A 0 = listN [] from rfl, valF_list h, List.append_nil] at hl
+  simp [nock_exec]
+  exact hl
+
+/-- **`~(val by m)` on the noun of a map**, under every encoding `f` of the
+values: the values of `Treap.tap m`. -/
+theorem val_by_toNoun {κ ν : Type} [DecidableEq κ] [TKey κ] (f : ν → Noun) (m : FinMap κ ν) (ctx : Noun) :
+    nock (C by.battery (C (m.toNoun f) ctx)) bvArm = some (listN ((FinMap.tap m).map fun e => f e.2)) := by
+  rw [val_by ctx _ (FinMap.isMap_toNoun f m), valList_eq_tapList (FinMap.isMap_toNoun f m),
+    FinMap.tapList_toNoun, List.map_map]
+  rfl
+
+/-! ## The bunt of the gate's sample: the mold `bell` -/
+
+/-- The arm `bell` of the core under `ana`. -/
+theorem anaTail_bell : slot? armtab.«s9/bell».cax anaTail = some armtab.«s9/bell».arm := by kernel_rfl
+
+/-- The mold `bell`, a gate. -/
+noncomputable def bellMold : Noun := (evalFuel 2000 anaTail armtab.«s9/bell».arm).getD (A 0)
+
+theorem bell_mold : nock anaTail armtab.«s9/bell».arm = some bellMold :=
+  nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
+
+noncomputable def bellMoldBat : Noun := (slot? 2 bellMold).getD (A 0)
+
+theorem bell_mold_bat : slot? 2 bellMold = some bellMoldBat := by kernel_rfl
+
+/-- `*bell`, by the mold: the noun `bellBunt` of `Compiler/CompSccGate.lean`. -/
+theorem bell_mold_bunt : nock bellMold bellMoldBat = some bellBunt :=
+  nock_of_evalFuel (fuel := 2000) (by kernel_rfl)
+
+/-! ## The gates of `by` on the noun of a map, under every encoding of the values -/
+
+section ByGates
+
+variable {κ ν : Type} [DecidableEq κ] [TKey κ]
+
+theorem by_get_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) :
+    nock (C by.get.battery (C (TKey.enc k) (C by.battery (C (m.toNoun f) layer2)))) by.get.battery
+      = some (unitNoun f (FinMap.get m k)) :=
+  get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ _ _ _ (FinMap.getF_toNoun f m k)
+
+theorem by_put_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) (v : ν) :
+    nock (C by.put.battery (C (C (TKey.enc k) (f v)) (C by.battery (C (m.toNoun f) layer2)))) by.put.battery
+      = some ((FinMap.put m k v).toNoun f) :=
+  put_gate (mug := mugF) layer2 gorIn_morIn_layer2 _ _ _ _ (FinMap.putF_toNoun f m k v)
+
+theorem by_del_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) :
+    nock (C by.del.battery (C (TKey.enc k) (C by.battery (C (m.toNoun f) layer2)))) by.del.battery
+      = some ((FinMap.del m k).toNoun f) :=
+  del_gate (mug := mugF) layer2 gorIn_morIn_layer2 _ _ _ (FinMap.delF_toNoun f m k)
+
+/-- `(~(gut by m) k d)`: the value under `k`, or the default. -/
+theorem by_gut_toNoun (f : ν → Noun) (m : FinMap κ ν) (k : κ) (d : ν) :
+    nock (C by.gut.battery (C (C (TKey.enc k) (f d)) (C by.battery (C (m.toNoun f) layer2)))) by.gut.battery
+      = some (f ((FinMap.get m k).getD d)) := by
+  have hg := FinMap.getF_toNoun f m k
+  cases e : FinMap.get m k with
+  | none =>
+    rw [e] at hg
+    rw [gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ _ _ _ _ hg (Or.inl rfl)]
+    simp [unitNoun]
+  | some v =>
+    rw [e] at hg
+    rw [gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩ _ _ _ _ hg
+      (Or.inr ⟨_, rfl⟩)]
+    simp [unitNoun]
+
+end ByGates
+
+/-! ## The subject of the gate -/
+
+/-- The noun of the worklist's state `[bak fix out inn evals grew]`. -/
+noncomputable def bstN (st : BSt FinMap) : Noun :=
+  C (st.bak.toNoun Sock.toNoun) (C (FinMap.setNoun st.fix) (C (st.out.toNoun FinMap.setNoun)
+    (C (st.inn.toNoun fun m => m.toNoun socksN) (C (A st.evals) (A st.grew)))))
+
+/-- The subject of the `roll` over the touched callees: `touched`, `prev`,
+`new-bells`, `new`, `sites`, `rest`, `cur` pushed on the worklist's subject. -/
+def tgS (touchedN prevN nbN newN sitesN restN curN w : Noun) : Noun :=
+  C touchedN (C prevN (C nbN (C newN (C sitesN (C restN (C curN w))))))
+
+theorem ana_vS11 : slot? 15 ana = some vS11 := by kernel_rfl
+
+/-- `*sock`, by the mold. -/
+theorem sock_bunt : nock (C sockBat (C (C (A 1) (A 0)) vS11)) sockBat = some (C (A 1) (A 0)) := by
+  rw [sockBat_run]; simp [SockN, CapeN]
+
+/-- `*sock` on any subject that holds the core of the mold `sock` at `ax`. -/
+theorem sock_bunt_at (X : Noun) (ax : Nat) (h : slot? ax X = some vS11) :
+    nock X (C (A 7) (C (C (A 9) (C (A armtab.«s11/sock».cax) (C (A 0) (A ax)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+      = some (C (A 1) (A 0)) := by
+  rw [nock_op7, nock_op9, nock_op0, h]
+  simp [nock_exec, vS11_sockArm, sockArm_eq, sock_bunt]
+
+/-- The bunt of the sample of the meet gate, on any subject that holds the
+core of the mold `sock` and `i.ks` where the formula reads them. -/
+theorem bg_meetBunt (S x : Noun) (h1 : slot? 16777215 S = some vS11) (h2 : slot? 4 S = some x) :
+    nock S bgMeetBunt = some (C (C (A 1) (A 0)) x) := by
+  rw [bgMeetBunt_eq, nock_cell, sock_bunt_at S _ h1, nock_op0, h2]; rfl
+
+/-! ## The bake of a callee -/
+
+/-- **The gate of the meet**, `|=([k=sock acc=_i.ks] (purr:so k acc))`, in
+the touched gate with `m` and `ks` pushed. -/
+theorem bg_meetGate (ksN mN tb smp a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN frN idcN pb gb rootN datN jetN varsN : Noun)
+    (k acc : Sock) :
+    nock (C bgMeetGB (C (C k.toNoun acc.toNoun) (C ksN (C mN (C tb (C smp (tgS a1 a2 a3 a4 a5 a6 a7
+        (bgW wb qsN qN stN frN idcN pb (bgG0 gb rootN datN jetN varsN))))))))) bgMeetGB
+      = some (So.purr k acc).toNoun := by
+  rw [bgMeetGB_eq]
+  simp [nock_exec, tgS, bgW, bgG0, so.lib.arm_at, so_lib_arm, so.purr.arm_at, so_purr_arm,
+    so_purr_pill]
+
+theorem meet_foldlM (k : Sock) (ks : List Sock) :
+    ks.foldlM (fun acc k' => some (So.purr k' acc)) k = some (meet k ks) :=
+  foldlM_some (fun acc k' => So.purr k' acc) ks k
+
+set_option maxHeartbeats 4000000 in
+/-- **The bake of a callee** (`bake=sock` of the touched gate), with `m`
+pushed on the gate whose state holds `fix`: `bakeOf` on the lists of `m` in
+`tap` order. -/
+theorem bg_bake (tb chN bakN stR a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN idcN pb gb rootN datN jetN varsN : Noun)
+    (frozen : Bool) (fix : FinMap Bell Unit) (m : FinMap Bell (List Sock)) (c : Bell) :
+    nock (C (m.toNoun socksN) (C tb (C (C c.toNoun (C chN (C bakN (C (FinMap.setNoun fix) stR))))
+        (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob frozen) idcN pb (bgG0 gb rootN datN jetN varsN))))))
+        bgTgBake
+      = (bakeOf (frozen || Treap.has fix c) c.less ((Treap.tap m).map Prod.snd).flatten).map Sock.toNoun := by
+  have hhas : nock (C in.has.battery (C (C c.less.toNoun c.fol) (C in.battery (C (FinMap.setNoun fix) layer2))))
+      in.has.battery = some (loob (Treap.has fix c)) := has_in_setNoun fix c
+  have hval := val_by_toNoun socksN m layer2
+  have hzing := zing_gate layer2 welp.arm_at ((FinMap.tap m).map fun e => e.2.map Sock.toNoun)
+  have e1 : ((FinMap.tap m).map fun e => e.2.map Sock.toNoun).map listN = (FinMap.tap m).map fun e => socksN e.2 := by
+    rw [List.map_map]; congr 1; funext e; exact (listNoun_eq_listN Sock.toNoun e.2).symm
+  have e2 : ((FinMap.tap m).map fun e => e.2.map Sock.toNoun).flatten
+      = (((Treap.tap m).map Prod.snd).flatten).map Sock.toNoun := by
+    rw [List.map_flatten, List.map_map]; rfl
+  rw [e1, e2] at hzing
+  generalize ((Treap.tap m).map Prod.snd).flatten = ks at hzing ⊢
+  rw [bgTgBake_eq, bgTgHasFix_eq, bgTgKs_eq, bgTgFloor_eq, bgTgMeet_eq, bgTgBoth_eq, bgTgGuard_eq]
+  unfold bakeOf
+  cases frozen with
+  | true => simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun]
+  | false =>
+    cases hf : Treap.has fix c with
+    | true =>
+      rw [hf] at hhas
+      simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas]
+    | false =>
+      rw [hf] at hhas
+      have hn0 := nmBat_run ana c.less
+      cases ks with
+      | nil =>
+        replace hzing : nock (C zing.battery (C (listN ((FinMap.tap m).map fun e => socksN e.2)) layer2)) zing.battery
+            = some (A 0) := hzing
+        simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas,
+          by.arm_at, by_arm, by_val_at, hval, zing.arm_at, zing_arm', hzing, ana_nmArm, nm_arm, hn0]
+      | cons k ks =>
+        replace hzing : nock (C zing.battery (C (listN ((FinMap.tap m).map fun e => socksN e.2)) layer2)) zing.battery
+            = some (C k.toNoun (listN (ks.map Sock.toNoun))) := hzing
+        have hroll := roll_gate_list Sock.toNoun Sock.toNoun (fun k acc => some (So.purr k acc)) layer2 bgMeetGB
+          (C (A 1) (A 0))
+          (C (C k.toNoun (listN (ks.map Sock.toNoun))) (C (m.toNoun socksN) (C tb (C (C (C c.less.toNoun c.fol) (C chN (C bakN (C (FinMap.setNoun fix) stR))))
+            (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob false) idcN pb (bgG0 gb rootN datN jetN varsN)))))))
+          ks k (fun p _ s => bg_meetGate _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ p s)
+        rw [meet_foldlM] at hroll
+        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, if_false, Option.map_some] at hroll
+        have hsb := bg_meetBunt
+          (C (C k.toNoun (listN (ks.map Sock.toNoun))) (C (m.toNoun socksN) (C tb (C (C (C c.less.toNoun c.fol) (C chN (C bakN (C (FinMap.setNoun fix) stR))))
+            (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN (loob false) idcN pb (bgG0 gb rootN datN jetN varsN)))))))
+          k.toNoun (by simp only [nock_exec, tgS, bgW, bgG0]; kernel_rfl) (by simp only [nock_exec])
+        simp only [tgS, bgW, bgG0, loob, Bool.false_eq_true, if_false] at hsb
+        have hu := usBat_run (So.depth c.less + So.depth (meet k ks) + 1) c.less (meet k ks) (by omega)
+        have hnb := nmBat_run ana (uniSock c.less (meet k ks))
+        cases hb : normSockH (uniSock c.less (meet k ks)) with
+        | none =>
+          rw [hb] at hnb
+          simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas,
+            by.arm_at, by_arm, by_val_at, hval, zing.arm_at, zing_arm', hzing, ana_nmArm, nm_arm,
+            roll.arm_at, roll_arm, hsb, hroll, ana_usArm, us_arm, hu, hnb, hb]
+        | some both =>
+          rw [hb] at hnb
+          have hh := so_huge_gate (C so.battery lib) c.less both
+          cases hg : So.huge c.less both with
+          | none =>
+            rw [hg] at hh
+            simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas,
+              by.arm_at, by_arm, by_val_at, hval, zing.arm_at, zing_arm', hzing, ana_nmArm, nm_arm,
+              roll.arm_at, roll_arm, hsb, hroll, ana_usArm, us_arm, hu, hnb, hb, hg,
+              so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm, hh]
+          | some g =>
+            rw [hg] at hh
+            cases g <;>
+            simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hhas,
+              by.arm_at, by_arm, by_val_at, hval, zing.arm_at, zing_arm', hzing, ana_nmArm, nm_arm, hn0,
+              roll.arm_at, roll_arm, hsb, hroll, ana_usArm, us_arm, hu, hnb, hb, hg,
+              so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm, hh, loob]
+
+set_option maxHeartbeats 2000000 in
+/-- **The bake against the old one**, with `old`, `bake` and `m` pushed on
+the gate whose state ends in `grew`: `rebakeG`, as the pair `[bake grew]`. -/
+theorem bg_rebake (mN tb cN chN bakN fixN outN innN evN a1 a2 a3 a4 a5 a6 a7 wb qsN qN stN frN idcN pb gb rootN datN
+    jetN varsN : Noun) (bake : Sock) (old : Option Sock) (grew : Nat) :
+    nock (C (unitNoun Sock.toNoun old) (C bake.toNoun (C mN (C tb
+        (C (C cN (C chN (C bakN (C fixN (C outN (C innN (C evN (A grew))))))))
+          (tgS a1 a2 a3 a4 a5 a6 a7 (bgW wb qsN qN stN frN idcN pb (bgG0 gb rootN datN jetN varsN))))))))
+        bgTgRebake
+      = (rebakeG bake old grew).map fun p => C p.1.toNoun (A p.2) := by
+  rw [bgTgRebake_eq]
+  unfold rebakeG
+  cases old with
+  | none => simp [nock_exec, unitNoun]
+  | some o =>
+    have hh := so_huge_gate (C so.battery lib) bake o
+    have hp := so_purr_pill bake o
+    have hn := nmBat_run ana (So.purr bake o)
+    cases hg : So.huge bake o with
+    | none =>
+      rw [hg] at hh
+      simp [nock_exec, unitNoun, tgS, bgW, bgG0, so.lib.arm_at, so_lib_arm, so.huge.arm_at,
+        so_huge_arm, hh, hg]
+    | some g =>
+      rw [hg] at hh
+      cases g with
+      | true =>
+        simp [nock_exec, unitNoun, tgS, bgW, bgG0, so.lib.arm_at, so_lib_arm, so.huge.arm_at,
+          so_huge_arm, hh, hg, loob]
+      | false =>
+        cases hb : normSockH (So.purr bake o) <;> rw [hb] at hn <;>
+        simp [nock_exec, unitNoun, tgS, bgW, bgG0, so.lib.arm_at, so_lib_arm, so.huge.arm_at,
+          so_huge_arm, hh, hg, hb, loob, so.purr.arm_at, so_purr_arm, hp, ana_nmArm, nm_arm, hn]
+
+set_option maxHeartbeats 2000000 in
+/-- **What `cur` now tells the callee `c`** (the new `m`), with the old `m`
+pushed on the gate: `innUpd`. -/
+theorem bg_innUpd (tb chN stR a1 a2 a3 a5 a6 wb qsN qN stN frN idcN pb gb rootN datN jetN varsN : Noun)
+    (new m : FinMap Bell (List Sock)) (cur c : Bell) :
+    nock (C (m.toNoun socksN) (C tb (C (C c.toNoun (C chN stR))
+        (tgS a1 a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
+          (bgW wb qsN qN stN frN idcN pb (bgG0 gb rootN datN jetN varsN)))))) bgTgUpd
+      = some ((innUpd new cur c m).toNoun socksN) := by
+  have hget := by_get_toNoun socksN new c
+  have hdel := by_del_toNoun socksN m cur
+  have hc : ∀ b : Bell, (TKey.enc b : Noun) = C b.less.toNoun b.fol := fun _ => rfl
+  rw [hc] at hget hdel
+  rw [bgTgUpd_eq]
+  unfold innUpd
+  have eg : Treap.get new c = FinMap.get new c := rfl
+  rw [eg]
+  cases e : FinMap.get new c with
+  | none =>
+    rw [e] at hget
+    simp only [unitNoun] at hget
+    simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, by.arm_at, by_arm, by.get.arm_at, get_arm, hget,
+      by.del.arm_at, del_arm, hdel]
+    rfl
+  | some ks =>
+    rw [e] at hget
+    simp only [unitNoun] at hget
+    have hput := by_put_toNoun socksN m cur ks
+    rw [hc] at hput
+    simp [nock_exec, tgS, bgW, bgG0, Bell.toNoun, by.arm_at, by_arm, by.get.arm_at, get_arm, hget,
+      by.put.arm_at, put_arm, hput]
+    rfl
+
+end Compiler
+end Formalization
