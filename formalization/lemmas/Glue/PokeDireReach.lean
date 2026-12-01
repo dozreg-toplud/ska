@@ -69,7 +69,9 @@ theorem imagesAt {Ar : ArmsP} (hGR : GateRest8All flagsOf Cls)
   cases hd : DirOk e.nomm
   · exact hX.imageH st b e hg hh he hd
   · obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-    obtain ⟨NM, CA, need, sure, sof, inl, D, H⟩ := hGR st b e COLE hg hh he hd hcole
+    obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+    rw [dirOk_noHint _ hd] at H
+    obtain ⟨inl, D, H⟩ := H
     have H5 := gateRest5_of_Sw hg.good5 (gateRest5Sw_of_8 he hcole (codeRingAt_of_good hg hh (hFL st hg) he hcole) H)
     obtain ⟨ht, HS⟩ := unaryGateAtS_of_good5 hg.good5 H5
     exact ⟨unaryImageAt_of_gateDS HS, naryImageAt_of_gate8 H⟩
