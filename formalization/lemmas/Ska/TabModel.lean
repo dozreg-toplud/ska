@@ -1,6 +1,7 @@
 import lemmas.Ska.SccLoopSoft2Shape
 import lemmas.Ska.SccLoopDfs
 import lemmas.Ska.SofModel
+import lemmas.Ska.CompHintCls
 
 /-! # A model of the final table of the SCC loop (track M, 2026-12-01)
 
@@ -604,5 +605,126 @@ def envSof (scc : List Noun) (tst : (Bell → NeedOrd) → Nomm → Nomm → Nom
 def cfgSof (scc : List Noun) (tst : (Bell → NeedOrd) → Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (mk : CallEnv → Cfg Noun NeedOrd) (done : Bool) (fuel : Nat) (env : CallEnv) : Cfg Noun NeedOrd :=
   mk (envSof scc tst mk done fuel env)
+
+/-! ## The mask changes nothing on what a bell reaches (track M3) -/
+
+/-- `+hinted` reads the flags at the direct calls of the nomm. -/
+theorem hinted_mask (r : Bell → Bool) (pur : Bell → Option Bool) : ∀ (p : Nomm), (∀ c ∈ callBells p, r c = true) →
+    hinted (fun c => if r c then pur c else Option.none) p = hinted pur p
+  | Nomm.n0 _, _ => rfl
+  | Nomm.n1 _, _ => rfl
+  | Nomm.n12 _ _, _ => rfl
+  | Nomm.mean _ _ _ _ _, _ => rfl
+  | Nomm.n3 p, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp]
+  | Nomm.n4 p, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp]
+  | Nomm.cons p q, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq]
+  | Nomm.n5 p q, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq]
+  | Nomm.n7 p q, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq]
+  | Nomm.n10 _ p q, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq]
+  | Nomm.n6 p q t, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    have ht := hinted_mask r pur t (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq, ht]
+  | Nomm.n11s _ q _, h => by
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hq]
+  | Nomm.n11d _ p q _, h => by
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq]
+  | Nomm.n2 p q Option.none, h => by
+    simp only [hinted]
+  | Nomm.n2 p q (some (b, k)), h => by
+    have hb : r b = true := h b (by simp [callBells])
+    have hp := hinted_mask r pur p (fun c hc => h c (by simp [callBells, hc]))
+    have hq := hinted_mask r pur q (fun c hc => h c (by simp [callBells, hc]))
+    simp only [hinted, hp, hq, hb, if_true]
+
+/-- One depth of `+sound-far` reads the code table at the direct calls of the nomm. -/
+theorem sfAt_mask (r : Bell → Bool) (cod : Bell → Option Nomm) (dep : Nat) (rec rec' : Nomm → NeedOrd → Option Bool)
+    (hrec : ∀ c n, r c = true → cod c = some n → ∀ nd, rec' n nd = rec n nd) :
+    ∀ (m : Nomm) (nd : NeedOrd), (∀ c ∈ callBells m, r c = true) →
+      sfAt (fun c => if r c then cod c else Option.none) dep rec' m nd = sfAt cod dep rec m nd
+  | Nomm.n0 _, nd, _ => by cases nd <;> rfl
+  | Nomm.n1 _, nd, _ => by cases nd <;> rfl
+  | Nomm.n3 _, nd, _ => by cases nd <;> rfl
+  | Nomm.n4 _, nd, _ => by cases nd <;> rfl
+  | Nomm.n5 _ _, nd, _ => by cases nd <;> rfl
+  | Nomm.n12 _ _, nd, _ => by cases nd <;> rfl
+  | Nomm.n2 _ _ Option.none, nd, _ => by cases nd <;> rfl
+  | Nomm.cons p q, nd, h => by
+    have hp := fun nd => sfAt_mask r cod dep rec rec' hrec p nd (fun c hc => h c (by simp [callBells, hc]))
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hp, hq]
+  | Nomm.n6 _ q t, nd, h => by
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    have ht := fun nd => sfAt_mask r cod dep rec rec' hrec t nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hq, ht]
+  | Nomm.n7 _ q, nd, h => by
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hq]
+  | Nomm.n11s _ q _, nd, h => by
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hq]
+  | Nomm.n11d _ _ q _, nd, h => by
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hq]
+  | Nomm.mean _ _ q _ _, nd, h => by
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hq]
+  | Nomm.n10 _ v q, nd, h => by
+    have hv := fun nd => sfAt_mask r cod dep rec rec' hrec v nd (fun c hc => h c (by simp [callBells, hc]))
+    have hq := fun nd => sfAt_mask r cod dep rec rec' hrec q nd (fun c hc => h c (by simp [callBells, hc]))
+    cases nd <;> simp only [sfAt, hv, hq]
+  | Nomm.n2 _ _ (some (b, _)), nd, h => by
+    have hb : r b = true := h b (by simp [callBells])
+    cases nd <;> simp only [sfAt, hb, if_true]
+    all_goals
+      split
+      · rfl
+      · cases e : cod b with
+        | none => rfl
+        | some n => simp only [Option.bind_some, hrec b n hb e]
+
+/-- **`+sound-far` on the masked code table**: where the mask is closed under the direct calls of
+the nomms it covers and holds at the direct calls of the nomm, the mask changes nothing. -/
+theorem soundFar_mask (r : Bell → Bool) (cod : Bell → Option Nomm)
+    (hcl : ∀ c n, r c = true → cod c = some n → ∀ c' ∈ callBells n, r c' = true) :
+    ∀ (d : Nat) (m : Nomm) (nd : NeedOrd), (∀ c ∈ callBells m, r c = true) →
+      soundFar (fun c => if r c then cod c else Option.none) d m nd = soundFar cod d m nd
+  | 0, m, nd, h => sfAt_mask r cod 0 _ _ (fun _ _ _ _ _ => rfl) m nd h
+  | d + 1, m, nd, h =>
+    sfAt_mask r cod (d + 1) (soundFar cod d) (soundFar (fun c => if r c then cod c else Option.none) d)
+      (fun c n hc hn nd => soundFar_mask r cod hcl d n nd (hcl c n hc hn)) m nd h
+
+/-- **The masked test is the test on the whole table** at every argument whose direct calls the
+mask covers: the nomm `m` that `+sound` is asked about (`made`), the formulas `p` and `q` of the
+call, and the callee `c`.  (`hcl`: the mask is closed under the direct calls of the nomms it
+covers; for `reachB L b` it is the fact that the `calls` of an entry hold the direct calls of its
+nomm.) -/
+theorem sofMask_eq (r : Bell → Bool) (cod : Bell → Option Nomm) (pur : Bell → Option Bool) (sure : Bell → NeedOrd)
+    (hcl : ∀ c n, r c = true → cod c = some n → ∀ c' ∈ callBells n, r c' = true) {m p q : Nomm} {c : Bell}
+    (hm : ∀ c ∈ callBells m, r c = true) (hp : ∀ c ∈ callBells p, r c = true) (hq : ∀ c ∈ callBells q, r c = true)
+    (hc : r c = true) (nd : NeedOrd) :
+    sofMask r cod pur sure m p q c nd = sofTest (fun m d => (soundFar cod 3 m d).getD false) pur sure m p q c nd := by
+  simp only [sofMask, sofTest, soundFar_mask r cod hcl 3 m nd hm, hinted_mask r pur p hp, hinted_mask r pur q hq, hc,
+    if_true]
 
 end Formalization.SkaModel.SccLoop
