@@ -68,6 +68,22 @@ theorem eraseT_jumpOpR (b : Bell) (rin : Option Noun) (pes : Option Nat) (subV :
     eraseT (jumpOpR b rin pes subV) = jumpOpR b Option.none pes subV := by
   rcases rin with _ | u <;> rcases pes with _ | s <;> rfl
 
+/-- An op's ring is the one `rg` gives its callee (a plain call: none). -/
+def OpRing (rg : Bell → Option Ring) : Pole → Prop
+  | Pole.cal a _ _ => rg a = none
+  | Pole.caf a _ _ n => rg a = some n
+  | Pole.csl a _ _ => rg a = none
+  | Pole.csf a _ _ n => rg a = some n
+  | _ => True
+
+/-- An end's ring is the one `rg` gives its callee. -/
+def FinRing (rg : Bell → Option Ring) : Termin → Prop
+  | Termin.jmp a _ => rg a = none
+  | Termin.jmf a _ n => rg a = some n
+  | Termin.jsp a _ => rg a = none
+  | Termin.jsf a _ n => rg a = some n
+  | _ => True
+
 /-- **The environment with no ring**: what the compile would read if `call.cole` were empty. -/
 def CallEnv.noRing (env : CallEnv) : CallEnv := { env with ring := fun _ => Option.none }
 
