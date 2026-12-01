@@ -13,6 +13,14 @@ open Formalization SkaModel Glue
 #print axioms Glue.classLeavesH_hint
 #print axioms Glue.classLeaves15_of
 #print axioms Glue.pokeState17
+#print axioms Glue.refS_cases
+#print axioms Glue.refS_true
+#print axioms Glue.refN_refS_le
+#print axioms Glue.refS_jets_moves
+#print axioms Glue.pokeStateS
+#print axioms Glue.compHypS
+#print axioms Glue.PokeParts17.leaves
+#print axioms Glue.unaryAtS_of
 #print axioms Glue.gap17
 #print axioms Glue.full17
 #print axioms Glue.gap17_plainH

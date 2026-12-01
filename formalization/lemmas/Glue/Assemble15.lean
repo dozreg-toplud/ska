@@ -164,7 +164,7 @@ structure CompLeaves15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   fast : ∀ st rs p r, I14 st → Ar.fastPoke st rs p = some r →
     CacheOK (refDH CSet D snP) st.long st.jets st.hot st.cache → CacheOK (refDH CSet D snP) st.long r.1 st.hot r.2
   /-- C, J, K, A: every compiled nomm of a reached table is in the class (at the table's `+sound`). -/
-  inFrag : InFragOnH CSet Ar libP D snP FM FN Tr14
+  inFrag : InFragOnH CSet Ar libP D snP (refN Ar (refDH CSet D snP)) FM FN Tr14
   /-- P: the pill's `+optimize` on the reference forms of reached tables. -/
   optPill : ∀ long jets hot b m s, InvB libP long → Tr14 long jets hot → refDH CSet D snP long jets hot b m = some s →
     nock (C optBody (C s.toNoun optC)) optBody = some (Ar.optimize s).toNoun
@@ -194,7 +194,7 @@ theorem compState15 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
 /-- **The contract-side leaves at `refDH`**: `inlAnnot` from Q's `inlAnnot_of_invK`. -/
 theorem contractLeaves15 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
     {FN : NaryClass} (hC : CompLeaves15 Ar D FM FN) :
-    ContractLeavesOnH CSet Ar libP (refDH CSet D snP) D snP FM FN Tr14 where
+    ContractLeavesOnH CSet Ar libP (refDH CSet D snP) (refN Ar (refDH CSet D snP)) D snP FM FN Tr14 where
   toRefSideMOnH := refSideMOnH_refDH hC.inFrag
   optPill := hC.optPill
   inlAnnot := fun long jets hot b nm _ hT hinl => inlAnnot_of_invK hC.inlPill long jets hot b nm hT hinl
