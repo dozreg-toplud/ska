@@ -1794,6 +1794,36 @@ abbrev «s8/whole».cax : Nat := 1372
 
 theorem «s8/whole».arm_at : slot? «s8/whole».bax «s8».bat = some «s8/whole».arm := by kernel_rfl
 
+def «s2/poke/$».arm : Noun := ((slot? 253 nh3e9d9c51bd39).getD (A 0))
+
+/-- `s2/poke/$`: its axis in the battery of its core. -/
+abbrev «s2/poke/$».bax : Nat := 1
+
+/-- `s2/poke/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s2/poke/$».cax : Nat := 2
+
+theorem «s2/poke/$».arm_at : slot? «s2/poke/$».bax «s2/poke».bat = some «s2/poke/$».arm := by kernel_rfl
+
+def «s3/compiled-nary».arm : Noun := ((slot? 7 nh75c29c7c2043).getD (A 0))
+
+/-- `s3/compiled-nary`: its axis in the battery of its core. -/
+abbrev «s3/compiled-nary».bax : Nat := 7
+
+/-- `s3/compiled-nary`: its axis in its core (the `[9 cax ..]` of a caller); axis 123 of `core`. -/
+abbrev «s3/compiled-nary».cax : Nat := 11
+
+theorem «s3/compiled-nary».arm_at : slot? «s3/compiled-nary».bax «s3».bat = some «s3/compiled-nary».arm := by kernel_rfl
+
+def «s6/compile-scc».arm : Noun := ((slot? 2 nheeb2f14f9fea).getD (A 0))
+
+/-- `s6/compile-scc`: its axis in the battery of its core. -/
+abbrev «s6/compile-scc».bax : Nat := 63358
+
+/-- `s6/compile-scc`: its axis in its core (the `[9 cax ..]` of a caller); axis 16742270 of `core`. -/
+abbrev «s6/compile-scc».cax : Nat := 96126
+
+theorem «s6/compile-scc».arm_at : slot? «s6/compile-scc».bax «s6».bat = some «s6/compile-scc».arm := by kernel_rfl
+
 def «s8/eval-finalized».arm : Noun := ((slot? 6 nh764cd24cbe95).getD (A 0))
 
 /-- `s8/eval-finalized`: its axis in the battery of its core. -/
@@ -2353,16 +2383,6 @@ abbrev «s8/cole-put».bax : Nat := 1790
 abbrev «s8/cole-put».cax : Nat := 2814
 
 theorem «s8/cole-put».arm_at : slot? «s8/cole-put».bax «s8».bat = some «s8/cole-put».arm := by kernel_rfl
-
-def «s2/poke/$».arm : Noun := ((slot? 253 nh3e9d9c51bd39).getD (A 0))
-
-/-- `s2/poke/$`: its axis in the battery of its core. -/
-abbrev «s2/poke/$».bax : Nat := 1
-
-/-- `s2/poke/$`: its axis in its core (the `[9 cax ..]` of a caller). -/
-abbrev «s2/poke/$».cax : Nat := 2
-
-theorem «s2/poke/$».arm_at : slot? «s2/poke/$».bax «s2/poke».bat = some «s2/poke/$».arm := by kernel_rfl
 
 def «s4/ovum».arm : Noun := ((slot? 13 nh8d2f9d5568c5).getD (A 0))
 
