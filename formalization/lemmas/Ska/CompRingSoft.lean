@@ -12,9 +12,9 @@ places: the call block of `callLS` (`jumpOpR` / `callOpR` of `env.ring b`) and t
 
 * `stripS`, `GenSfRel B rg`: two states of `CMS` with `Gen` parts related by `GenRel B`, the
   entries of the second those of the first with `rin` dropped, the `rin` of the first those of
-  `rg`.  `SSim B rg`: `StSim` over it; `liftS_sim`, `withSoft_sim`, `softNew_sim`,
-  `softAsk_sim`, `softBond_sim`.
-* The arms in `CMS`, by `cmsim`; **`runLCS2_sim`**: one induction over the nomm.
+  `rg`.  `SSim B rg`: `StSim` over it; `liftS_ssim`, `withSoft_ssim`, `softNew_ssim`,
+  `softAsk_ssim`, `softBond_ssim`.
+* The arms in `CMS`, by `cmsim`; **`runLCS2_ssim`**: one induction over the nomm.
 * `+soft-emit` on an entry and on the entry with `rin` dropped (`softEmit_sim`; `+soft-free`
   reads only the erasure of the blocks, `softFreeF_erase`), `softDone_sim` (over a `tapS` that
   maps with the values, `TapMap`).
@@ -58,7 +58,7 @@ def SSim {α : Type} (B : Blob → Blob → Prop) (rg : Bell → Option Noun) (m
   StSim (GenSfRel (Map := Map) B rg) m m0
 
 /-- A step of `CM` lifted. -/
-theorem liftS_sim {α : Type} {m m0 : CM Map α} (h : CMSim B m m0) : SSim B rg (liftS m) (liftS m0) := by
+theorem liftS_ssim {α : Type} {m m0 : CM Map α} (h : CMSim B m m0) : SSim B rg (liftS m) (liftS m0) := by
   intro s s' hs
   have h1 := h s.g s'.g hs.g
   show StRes _ ((m s.g).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map)))
@@ -71,14 +71,14 @@ theorem liftS_sim {α : Type} {m m0 : CM Map α} (h : CMSim B m m0) : SSim B rg 
   · exact h1.elim
   · exact ⟨h1.1, h1.2, hs.soft, hs.rin⟩
 
-theorem withSoft_sim {α : Type} {k k0 : (Nat → Bool) → CMS Map α} (h : ∀ sf, SSim B rg (k sf) (k0 sf)) :
+theorem withSoft_ssim {α : Type} {k k0 : (Nat → Bool) → CMS Map α} (h : ∀ sf, SSim B rg (k sf) (k0 sf)) :
     SSim B rg (withSoft k) (withSoft k0) := by
   intro s s' hs
   show StRes _ (k s.isSoft s) (k0 s'.isSoft s')
   rw [← hs.isSoft]
   exact h _ s s' hs
 
-theorem softNew_sim (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
+theorem softNew_ssim (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
     SSim (Map := Map) B rg (softNew o kin b (rg b) ned sur pro out) (softNew o kin b Option.none ned sur pro out) := by
   intro s s' hs
   refine ⟨rfl, hs.g, fun k => ?_, fun k c hc => ?_⟩
@@ -91,7 +91,7 @@ theorem softNew_sim (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro o
     · cases hc; rfl
     · exact hs.rin k c hc
 
-theorem softAsk_sim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAsk o src ned) (softAsk o src ned) := by
+theorem softAsk_ssim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAsk o src ned) (softAsk o src ned) := by
   intro s s' hs
   unfold softAsk
   rw [← hs.drop]
@@ -111,7 +111,7 @@ theorem softAsk_sim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAsk
         · cases hc; exact hs.rin o c e
         · exact hs.rin k c' hc
 
-theorem softBond_sim (nex : NextL S) (region : List Nat) : SSim (Map := Map) B rg (softBond nex region) (softBond nex region) := by
+theorem softBond_ssim (nex : NextL S) (region : List Nat) : SSim (Map := Map) B rg (softBond nex region) (softBond nex region) := by
   unfold softBond
   cmsim
   intro s s' hs
@@ -137,116 +137,116 @@ theorem softBond_sim (nex : NextL S) (region : List Nat) : SSim (Map := Map) B r
 /-! ## The arms in `CMS` -/
 
 mutual
-theorem walkLazyS_sim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+theorem walkLazyS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
     ∀ (o : Nat) (l : Lazy S), SSim B rg (walkLazyS f o l) (walkLazyS f0 o l)
   | o, mk s fk bd => by
-    have h1 := walkForksS_sim hf fk
-    have h2 := walkBondsS_sim hf bd
+    have h1 := walkForksS_ssim hf fk
+    have h2 := walkBondsS_ssim hf bd
     simp only [walkLazyS]; cmsim
-theorem walkForksS_sim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+theorem walkForksS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
     ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), SSim B rg (walkForksS f l) (walkForksS f0 l)
   | [] => by simp only [walkForksS]; cmsim
   | ((oy, y), (on, n)) :: rest => by
-    have h1 := walkLazyS_sim hf oy y
-    have h2 := walkLazyS_sim hf on n
-    have h3 := walkForksS_sim hf rest
+    have h1 := walkLazyS_ssim hf oy y
+    have h2 := walkLazyS_ssim hf on n
+    have h3 := walkForksS_ssim hf rest
     simp only [walkForksS]; cmsim
-theorem walkBondsS_sim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+theorem walkBondsS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
     ∀ (l : List (Nat × Lazy S)), SSim B rg (walkBondsS f l) (walkBondsS f0 l)
   | [] => by simp only [walkBondsS]; cmsim
   | (o, l) :: rest => by
-    have h1 := walkLazyS_sim hf o l
-    have h2 := walkBondsS_sim hf rest
+    have h1 := walkLazyS_ssim hf o l
+    have h2 := walkBondsS_ssim hf rest
     simp only [walkBondsS]; cmsim
 end
 
 /-- Two lifted steps in a row are one lifted step. -/
-theorem liftS_bind {α β : Type} (m : CM Map α) (f : α → CM Map β) :
+theorem liftS_seq {α β : Type} (m : CM Map α) (f : α → CM Map β) :
     (liftS m >>= fun a => liftS (f a) : CMS Map β) = liftS (m >>= f) := by
   funext s
   show ((m s.g).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map))).bind (fun p => liftS (f p.1) p.2) =
     ((m s.g).bind fun p => f p.1 p.2).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map))
   cases m s.g <;> rfl
 
-theorem kernS_sim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (kernS o laz) (kernS o laz) := by
+theorem kernS_ssim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (kernS o laz) (kernS o laz) := by
   unfold kernS
-  simp only [liftS_bind]
+  simp only [liftS_seq]
   cmsim
 
-theorem lazyShutS_sim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (lazyShutS o laz) (lazyShutS o laz) := by
+theorem lazyShutS_ssim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (lazyShutS o laz) (lazyShutS o laz) := by
   unfold lazyShutS; cmsim
 
-theorem kerfS_sim (nex : NextL S) : SSim (Map := Map) B rg (kerfS nex) (kerfS nex) := by
+theorem kerfS_ssim (nex : NextL S) : SSim (Map := Map) B rg (kerfS nex) (kerfS nex) := by
   unfold kerfS; cmsim
 
-theorem crashNeedS_sim (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
+theorem crashNeedS_ssim (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
     SSim (Map := Map) B rg (crashNeedS o atom ned) (crashNeedS o atom ned) := by
   unfold crashNeedS; cmsim
 
-theorem medeLoopS_sim (o : Nat) (som : Noun) (ned : Need) :
+theorem medeLoopS_ssim (o : Nat) (som : Noun) (ned : Need) :
     SSim (Map := Map) B rg (medeLoopS o som ned) (medeLoopS o som ned) := by
   fun_induction medeLoopS (Map := Map) o som ned <;> cmsim
 
-theorem medeLS_sim (th : Jmp) (som : Noun) (laz : Lazy S) : SSim (Map := Map) B rg (medeLS th som laz) (medeLS th som laz) := by
+theorem medeLS_ssim (th : Jmp) (som : Noun) (laz : Lazy S) : SSim (Map := Map) B rg (medeLS th som laz) (medeLS th som laz) := by
   unfold medeLS; cmsim
 
-theorem collapseGateS_sim (r o oLaz : Nat) (sur : Sure S) :
+theorem collapseGateS_ssim (r o oLaz : Nat) (sur : Sure S) :
     SSim (Map := Map) B rg (collapseGateS r o oLaz sur) (collapseGateS r o oLaz sur) := by
   unfold collapseGateS; cmsim
 
 cm_sim collapseHead by unfold collapseHead; cmsim
 
-theorem collapseLazyAtomLS_sim (nex : NextL S) :
+theorem collapseLazyAtomLS_ssim (nex : NextL S) :
     SSim (Map := Map) B rg (collapseLazyAtomLS nex) (collapseLazyAtomLS nex) := by
   unfold collapseLazyAtomLS; cmsim
 
-theorem sureLoopS_sim (o : Nat) (ned tgt : Need) : SSim (Map := Map) B rg (sureLoopS o ned tgt) (sureLoopS o ned tgt) := by
+theorem sureLoopS_ssim (o : Nat) (ned tgt : Need) : SSim (Map := Map) B rg (sureLoopS o ned tgt) (sureLoopS o ned tgt) := by
   fun_induction sureLoopS (Map := Map) o ned tgt <;> cmsim
 
-theorem coerceLazyS_sim (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
+theorem coerceLazyS_ssim (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     SSim (Map := Map) B rg (coerceLazyS ned o laz less) (coerceLazyS ned o laz less) := by
   unfold coerceLazyS; cmsim
 
 mutual
-theorem coerceLazyLS_sim (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
+theorem coerceLazyLS_ssim (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
     SSim (Map := Map) B rg (coerceLazyLS ned less o l) (coerceLazyLS ned less o l)
   | o, mk s f b => by
-    have h1 := coerceBondsS_sim ned less b
-    have h2 := coerceForksS_sim ned less f
+    have h1 := coerceBondsS_ssim ned less b
+    have h2 := coerceForksS_ssim ned less f
     simp only [coerceLazyLS]; cmsim
-theorem coerceBondsS_sim (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
+theorem coerceBondsS_ssim (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
     SSim (Map := Map) B rg (coerceBondsS ned less l) (coerceBondsS ned less l)
   | [] => by simp only [coerceBondsS]; cmsim
   | (o, l) :: rest => by
-    have h1 := coerceLazyLS_sim ned less o l
-    have h2 := coerceBondsS_sim ned less rest
+    have h1 := coerceLazyLS_ssim ned less o l
+    have h2 := coerceBondsS_ssim ned less rest
     simp only [coerceBondsS]; cmsim
-theorem coerceForksS_sim (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
+theorem coerceForksS_ssim (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
     SSim (Map := Map) B rg (coerceForksS ned less l) (coerceForksS ned less l)
   | [] => by simp only [coerceForksS]; cmsim
   | ((oy, y), (on, n)) :: rest => by
-    have h1 := coerceLazyLS_sim ned less oy y
-    have h2 := coerceLazyLS_sim ned less on n
-    have h3 := coerceForksS_sim ned less rest
+    have h1 := coerceLazyLS_ssim ned less oy y
+    have h2 := coerceLazyLS_ssim ned less on n
+    have h3 := coerceForksS_ssim ned less rest
     simp only [coerceForksS]; cmsim
 end
 
 section Keys
 variable [HoonMapKeys Map]
 
-theorem sixNextForkCS_sim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
+theorem sixNextForkCS_ssim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
     (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
     SSim B rg (sixNextForkCS cod rp rq rr p laz th region) (sixNextForkCS cod rp0 rq0 rr0 p laz th region) := by
   unfold sixNextForkCS; cmsim
 
-theorem sixNextSimpleCS_sim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
+theorem sixNextSimpleCS_ssim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
     (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
     SSim B rg (sixNextSimpleCS cod rp rq rr p laz th region) (sixNextSimpleCS cod rp0 rq0 rr0 p laz th region) := by
   unfold sixNextSimpleCS; cmsim
 
-theorem sixNextLCS_sim (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
+theorem sixNextLCS_ssim (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
     {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
     (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p q r : Nomm) (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) :
@@ -274,7 +274,7 @@ theorem callBlockL_sim (hc : ∀ b, CallRel B b (rg b)) (b : Bell) (k : Noun) (s
   unfold callBlockL
   refine CMSim.bind' (simpleNextL_sim goal) fun nex => CMSim.bind' (kerf_sim nex) fun x => emit_rel (hk _ _)
 
-theorem callLS_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CMS Map (NextL S)}
+theorem callLS_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ g r, SSim B env.ring (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B env.ring (rq g r) (rq0 g r)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     SSim B env.ring (callLS env rp rq p q info sup goal region) (callLS env.noRing rp0 rq0 p q info sup goal region) := by
@@ -297,7 +297,7 @@ theorem runLC_n1_sim (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoa
 
 /-- **The soft run through rings simulates the soft run with no ring**, the entries of
 `soft.gen` equal but for the ring. -/
-theorem runLCS2_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd : Nomm → NeedOrd → Bool) :
+theorem runLCS2_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd : Nomm → NeedOrd → Bool) :
     ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
       SSim (Map := Map) B env.ring (runLCS2 env snd sup nm goal region) (runLCS2 env.noRing snd sup nm goal region) := by
   intro nm
@@ -656,7 +656,7 @@ theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCa
       rw [HoonMap.get_empty]; rfl), (fun k c h => by
       have h' : HoonMap.get (HoonMap.empty : Map SoftCall) k = some c := h
       rw [HoonMap.get_empty] at h'; cases h')⟩
-  have h1 := runLCS2_sim (S := S) env hc snd nm Option.none CGoalL.done [] _ _ h0
+  have h1 := runLCS2_ssim (S := S) env hc snd nm Option.none CGoalL.done [] _ _ h0
   unfold finishLFCS2
   generalize runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen (gen0 : Gen Map)) = r1 at h1 ⊢
   generalize runLCS2 env.noRing snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen (gen0 : Gen Map)) = r0 at h1 ⊢
@@ -677,7 +677,7 @@ theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCa
   · exact h2.elim
   obtain ⟨rfl, hg2⟩ := h2
   simp only [Option.bind_some]
-  have h3 := coerceLazyLS_sim (S := S) (B := BRing env.rings fun _ => Option.none) (rg := env.ring) nf less
+  have h3 := coerceLazyLS_ssim (S := S) (B := BRing env.rings fun _ => Option.none) (rg := env.ring) nf less
     nex.th.there nex.laz ⟨g2, s1.soft⟩ ⟨g2', s1'.soft⟩ ⟨hg2, hs1.soft, hs1.rin⟩
   generalize coerceLazyLS nf less nex.th.there nex.laz (⟨g2, s1.soft⟩ : GenSf Map) = r1 at h3 ⊢
   generalize coerceLazyLS nf less nex.th.there nex.laz (⟨g2', s1'.soft⟩ : GenSf Map) = r0 at h3 ⊢

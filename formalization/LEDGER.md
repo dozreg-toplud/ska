@@ -1599,8 +1599,12 @@ THE HYPOTHESES (record, field, owner, status):
   (`Compiler/TreapRing.lean`): two treaps with the same key set list their keys in the same order
   (`TreapMap.rap_keys_congr`, at any `mug`: no exception at equal mugs), so `+to-straight`'s folds number
   the registers alike on block maps equal up to rings (`toStraightF_rel`, `Ska/CompRingStraight.lean`).
-  NOT done: the soft model up to rings (`finishLFCS2 env` against `finishLFCS2 env.noRing`), which
-  `SoftLeaves.jets` will ask; see the report of track R2 for the plan.
+  THE SOFT MODEL UP TO RINGS is proved too (`Ska/CompRingSoft.lean`): `Comp.ringsS` (`RingsRel env.rings
+  none` of `finishLFCS2 env snd tapS` and `finishLFCS2 env.noRing snd tapS`, under `KeysCongr` and `TapMap
+  tapS`), on the pill's maps `softR_rings` / `softR_uniform` (`Glue/RingSoftR.lean`): `softR D` and `softR
+  (noRingD D)` agree up to rings, each with the rings of its environment.  This is the "soft model's
+  `RingEraseF`" that `SoftLeaves.jets` names below; it is NOT yet used there (that leaf also needs
+  `RingBlindD`, G's, on a concrete `D`).
 - `optRing` (H): `OptRing Ar`.
 `hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the route's arms are P's models
 (`regOfP`, `jetsOfP`, `newOfP`, `anaFuel`, `bakeFuel`, `sccOf = sccOfP`, `compileUnary =

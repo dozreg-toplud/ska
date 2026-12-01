@@ -18,6 +18,9 @@ relation of blocks that such steps keep, and the rings are an instance.
   value a step returns (`copyNeed_post`, `kernLoop_post`: the op lists are plain).
 * The primitives that touch the state (`re_sim` .. `sectStep_sim`, `emir_rel`, `emit_rel`,
   `addOps_sim`, `insertHop_sim`, `jabBlock_sim`, `lensHop_rel`, `sectThread_sim`).
+* `StRes R`, `StSim R`, `StPost`: the same for any state monad over `Option` and relation `R` of
+  states (`CMSim B` is `StSim (GenRel B)`; the soft model's `SSim`, `CompRingSoft.lean`, is the
+  other instance); `PlainFn` (a function whose op lists are plain, for `plain_side`).
 * The tactic `cmsim`: one step by the head of the goal's first step (`pure`, a crash, `bind`,
   `get` followed by the test of `drop`, `if` / `match`, a constant `c` by its theorem `c_sim`, a
   hypothesis).  The command `cm_sim c by tac` states `c_sim : CMSim B (c ..) (c ..)` from the
@@ -449,6 +452,8 @@ elab "cmsim_step" : tactic => withMainContext do
       | apply_assumption))
     return
   let args := t.getAppArgs
+  -- the theorem of an arm `c` is `c_sim` over the states of `+comp` (`GenRel`), `c_ssim` over others
+  let suf : String := if args[args.size - 3]!.isAppOf ``GenRel then "_sim" else "_ssim"
   let m := args[args.size - 2]!.headBeta.consumeMData
   if m.isLet then
     evalTactic (← `(tactic| dsimp only))
@@ -476,7 +481,7 @@ elab "cmsim_step" : tactic => withMainContext do
         -- a discriminant that is itself a `match` is rewritten on the other side by the equation
         evalTactic (← `(tactic| split <;> try (rename_i heq; simp only [heq])))
       else
-        let thm := c.appendAfter "_sim"
+        let thm := c.appendAfter suf
         let hc := mkIdent `hc
         if (← getEnv).contains thm then
           evalTactic (← `(tactic| first

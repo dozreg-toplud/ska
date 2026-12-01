@@ -68,10 +68,10 @@ theorem finRing_iff (rg : Bell → Option Ring) (t : Termin) : FinRing rg t ↔ 
   cases t <;> simp [FinRing, callT]
 
 /-- The calls of `b1` are calls of `b`. -/
-def CallsOf (b b1 : Blob) : Prop := (∀ q ∈ b1.body, ∃ p ∈ b.body, callP q = callP p) ∧ callT b1.fin = callT b.fin
+def CallsIn (b b1 : Blob) : Prop := (∀ q ∈ b1.body, ∃ p ∈ b.body, callP q = callP p) ∧ callT b1.fin = callT b.fin
 
 /-- **A property of blocks that reads only their calls.** -/
-def CallKept (P : Blob → Prop) : Prop := ∀ b b1 : Blob, CallsOf b b1 → P b → P b1
+def CallKept (P : Blob → Prop) : Prop := ∀ b b1 : Blob, CallsIn b b1 → P b → P b1
 
 theorem callKept_true : CallKept fun _ => True := fun _ _ _ _ => trivial
 
@@ -196,7 +196,7 @@ theorem keepBlock_erase (bs : Map Blob) (ren : Nat → Nat) (k : Nat) (b : Blob)
       exact List.map_congr_left fun p _ => renPole_erase ren p
 
 theorem keepBlock_call {bs : Map Blob} {ren : Nat → Nat} {k : Nat} {b b1 : Blob}
-    (h : keepBlock bs ren k b = some (some b1)) : CallsOf b b1 := by
+    (h : keepBlock bs ren k b = some (some b1)) : CallsIn b b1 := by
   unfold keepBlock at h
   split at h
   · cases h
@@ -300,7 +300,7 @@ theorem rewriteBlob_erase (b : Blob) (st : Nat × Map Nat) :
       cases rewriteFin rr bs b.fin y.2 <;> rfl
 
 theorem rewriteBlob_call {b b1 : Blob} {st st1 : Nat × Map Nat} (h : rewriteBlob rr bs b st = some (b1, st1)) :
-    CallsOf b b1 := by
+    CallsIn b b1 := by
   rw [rewriteBlob_apply] at h
   cases e1 : rewritePar rr b.par st with
   | none => rw [e1] at h; cases h

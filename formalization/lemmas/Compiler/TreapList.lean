@@ -261,6 +261,10 @@ theorem pre_mapV (g : ν → ν') : ∀ t : Tr ν, (t.mapV g).pre.map Prod.fst =
   | nil => rfl
   | node k v l r => by simp only [mapV, pre, List.map_cons, List.map_append, pre_mapV g l, pre_mapV g r]
 
+theorem tapL_mapV (g : ν → ν') : ∀ t : Tr ν, (t.mapV g).tapL = t.tapL.map fun x => (x.1, g x.2)
+  | nil => rfl
+  | node k v l r => by simp only [mapV, tapL, List.map_append, List.map_cons, tapL_mapV g l, tapL_mapV g r]
+
 end Tr
 
 /-- **The key-order law of the treap**: two treaps with the same key set list their keys (in
