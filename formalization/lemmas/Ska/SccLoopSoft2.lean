@@ -1,4 +1,5 @@
 import lemmas.Ska.SccLoopSoft
+import lemmas.Ska.CompHintArms
 
 /-! # `runLCS2`: `runLCS` with `+crash-need` asking at a soft block (README Gaps 21.20)
 
@@ -100,7 +101,14 @@ def collapseLazyAtomLS (nex : NextL S) : CMS Map (Option (Nat × Nat)) := do
     pure (some (r, there))
 
 /-- **`+run` at `mono` `|` with soft calls, `+crash-need` asking** (README Gaps 21.20): `runLCS`
-with `medeLS` in `%1` on `%next` and `collapseLazyAtomLS` in `%3`, `%4`, `%5`. -/
+with `medeLS` in `%1` on `%next` and `collapseLazyAtomLS` in `%3`, `%4`, `%5`, and (track I8,
+finding F3) the HINT cases of `+run` (lines 4276 to 4366), which `runLCS` answers with `none`.
+The hint cases are written by `tools/gen/runlch.py` from the one text of `runLCH` / `runLCHR` at
+`mono` `|` (between the markers; do not edit by hand): every step of `CM` lifted, `+kerf` of
+`%12` as `kerfS` (it reads `soft.gen` through `+kern`), nothing else of them reads `soft.gen`
+(`+simple-next`, `+past-if`, `+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  As in `runLCH` at
+`mono` `|`, the case `%mean` with no constant (`+mean-konst` is `~`: the deferred `%mean`, `%hmp` /
+`%hme` on the callee's need and `+soft-new` of kind `%mean`) is NOT modelled: `none`. -/
 def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     Option Nomm → Nomm → CGoalL S → List Nat → CMS Map (NextL S)
   | sup, Nomm.cons p q, goal, region => do
@@ -228,7 +236,59 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       liftS (copyL nexRec nexDon.laz)
   | sup, Nomm.n2 p q info, goal, region =>
       callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q info sup goal region
-  | _, _, _, _ => fun _ => Option.none
+-- BEGIN gen runlch:s2hint
+-- the hint cases of `+run` (written by tools/gen/runlch.py from the text of `runLCH`)
+  | sup, Nomm.n11s tag q body, goal, region =>
+      if !(hintStatic tag) then runLCS2 env snd sup q goal region else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let epil ← liftS (emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩)
+      let nexFol ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol ← liftS (lazyBound nexFol region)
+      let prol ← liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩)
+      pure ⟨nexFol.laz, jmp0 prol⟩
+  | sup, Nomm.n11d tag h q body, goal, region =>
+      if !(hintDynamic tag) then do
+        let nexFol ← runLCS2 env snd sup q goal region
+        if safeNomm h then pure nexFol else do
+        let nexFol ← liftS (pastL env.cod nexFol h region)
+        let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        liftS (copyL nexToke nexFol.laz)
+      else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let toke ← liftS (re)
+      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol2 ← liftS (lazyBound nexFol1 region)
+      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+      liftS (copyL nexToke nexFol2.laz)
+  | sup, Nomm.mean p b q body k, goal, region =>
+      match meanKonst env b k with
+      | Option.none => fun _ => Option.none
+      | some n => do
+          let subNed ← liftS (needOrdAllocRegs NeedOrd.none)
+          let nex ← liftS (simpleNextL goal)
+          let nex ← liftS (pastIfL snd nex q region)
+          let epil ← liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩)
+          let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol2 ← liftS (lazyBound nexFol1 region)
+          let prol ← liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩)
+          if !(snd p NeedOrd.none) then fun _ => Option.none else do
+          let nexTrap ← runLCS2 env snd sup p (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
+          liftS (copyL nexTrap nexFol2.laz)
+  | sup, Nomm.n12 p q, goal, region => do
+      let nex ← liftS (simpleNextL goal)
+      let (out, pro) ← kerfS nex
+      let rPath ← liftS (re)
+      let rRef ← liftS (re)
+      let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
+      let nexPath ← runLCS2 env snd sup q (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
+      let nexPath ← liftS (pastL env.cod nexPath p region)
+      let nexRef ← runLCS2 env snd sup p (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      liftS (copyL nexRef nexPath.laz)
+-- END gen runlch:s2hint
 
 end Comp
 end SkaModel
