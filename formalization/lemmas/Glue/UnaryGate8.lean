@@ -109,7 +109,11 @@ structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
     Comp.finishLUCH (S := CSet) env.noRing (sfSnd (codeNoun fl st.long.code)) e.nomm = some s → RingUniform s
 
 /-- **The hinted gate at one key** (what `UnaryOutH` asks there): the pill's `+compile-unary` at
-`b` is `finishLUCH env.noRing` of the key's nomm, up to rings, both with uniform rings. -/
+`b` is `finishLUCH env.noRing` of the key's nomm, up to rings, both with uniform rings.  Checked on
+the real compiler at all 206 hinted keys of `tools/hoon/hintcalls.hoon` (K12, `%gate`), the 5 miss
+and 3 ring keys included: the real straight erased of rings is `+compile-unary`'s at `call.cole ~`
+and the cache the real run left, where `calls` holds (so it is `finishLUCH env.noRing` by
+`cu_gate_hintM`), with one ring per callee. -/
 def HintGateAt (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (env : Comp.CallEnv) : Prop :=
   ∀ r, compileUnaryP fl b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     ∃ s', RingSameN r.1.1 s' ∧ RingUniform r.1.1 ∧ RingUniform s' ∧

@@ -1521,6 +1521,13 @@ THE HYPOTHESES (record, field, owner, one line each):
   `%fast`-registered core called directly under a hint).  `GateRestAt` at a hinted key is now
   `GateRestH` OR `HintGateAt` (the hinted gate itself at that key, OPEN: asked at the miss and ring
   keys); the rest of `unaryOutH_of_gateH` is unchanged.
+  Since K12 (2026-12-01): `HintGateAt` is CHECKED TRUE on the real compiler at all 206 hinted keys
+  (`hintcalls.hoon` `%gate`: the real straight erased of rings is `+compile-unary`'s at `call.cole ~`
+  and the cache the real run left, where `calls` holds; one ring per callee).  The hint cases of the
+  hinted run are threaded in place (`partH_n11s*`, `partH_n11d*`, `partH_n12`, `partH_mean`,
+  `partH_n2_key` over `PartRTR .. runLCH`, any `Y`); open for the miss keys: the threaded structural
+  cases against `runLCH` (the H tower of `runhintr.py` copies the non-threaded `CompRunR*`), the
+  threaded class induction, gate and record; for the ring keys: a hinted run whose `%2` is `callDMR`.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
