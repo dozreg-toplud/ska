@@ -7789,11 +7789,13 @@ import only its theorems.  So:
     environment existential).  A SECOND instance of the defect, found and repaired: `UnaryAtR`,
     `UnaryCacheOKR`, `CompStateOnR.unary` and `CompLeaves16.answers` at `Rd17` were asked at EVERY
     `PGood6` state, where the cache is arbitrary; `+compile-unary` reads the callees' needs from
-    `nary.cache`, so no reference (a function of the table) has its code at every cache
-    (`unaryOutD_cacheBlind`; `unaryenv.hoon` `%doc`: 3 of 3 doctored caches change the code).  They
+    `nary.cache`, so no reference (a function of the table) has its code at every cache: the half
+    "the code is the reference's" of `UnaryAtR` / `CompStateOnR.unary` was false for every
+    reference (`unaryOutD_cacheBlind`; `unaryenv.hoon` `%doc`: 4 of 4 doctored caches change the
+    code); the halves under `CacheOKR` were unknown there (`CacheOKR` does not bind `sure.cache`).  They
     are now asked where the pokes run it (`UnaryRun`: a reached state, or the state of `%full` after
     `+ska-poke` from one, after `+scc-of`); `Rd14` says "reached" (`reachOn14` / `reachOn16` had it).
-    On the real compiler (`unaryenv.hoon` `%run`): at all 17 keys after 4 pokes the warm run of
+    On the real compiler (`unaryenv.hoon` `%run`): at all 67 keys after 9 pokes (4 hinted keys) the warm run of
     `+compile-unary` gives the code, the callees' needs, `sure` entries and `nary` forms of the cold
     run (the empty cache at the same table), which is what a `D` that is a function of the table
     needs.  `FinTabOK T FM FN` is the one record of what `T` must satisfy; `full17_inst` takes it.

@@ -1830,17 +1830,21 @@ SATISFIABILITY (G4, 2026-12-01): `full17` WAS VACUOUS, twice over, and both are 
    `CompLeaves16.answers` at `Rd17` were asked at EVERY `PGood6` state (`Rd14` did not say
    "reached").  `PGood6` has no clause on the straights of `nary.cache` nor on the values of
    `sure.cache`; `+compile-unary` reads the callees' needs there; the reference is a function of
-   the table.  So two `PGood6` states with one table and two caches refute them for every
-   reference (`unaryOutD_cacheBlind`, `Glue/Instance17.lean`; on the real compiler
-   `unaryenv.hoon` `%doc`: the callee's `nary.cache` entry replaced by another bell's, the caller's
-   code differs at 3 of 3, no crash).  Now `Rd14` says "reached" (`reachOn14` / `reachOn16` had the
-   fact in hand) and the leaves are asked at `UnaryRun` states (a reached state, or the state of
-   `%full` after `+ska-poke` from one, after `+scc-of`).
+   the table.  So two `PGood6` states with one table and two caches refute, for every reference,
+   the half that had no premise on the cache: "the code is the reference's" of `UnaryAtR` and of
+   `CompStateOnR.unary` (and `UnaryOutD` at every `PGood6` state: `unaryOutD_cacheBlind`,
+   `Glue/Instance17.lean`; on the real compiler `unaryenv.hoon` `%doc`: the callee's `nary.cache`
+   entry replaced by another bell's, the caller's code differs at 4 of 4, no crash).  The halves
+   with the premise `CacheOKR` (`UnaryCacheOKR`, `answers`) are not refuted by that cache (it
+   breaks the premise); `CacheOKR` does not bind `sure.cache`, which the compile also reads, so
+   they were UNKNOWN there.  Now `Rd14` says "reached" (`reachOn14` / `reachOn16` had the fact in
+   hand) and all four are asked at `UnaryRun` states (a reached state, or the state of `%full`
+   after `+ska-poke` from one, after `+scc-of`).
 What a satisfying `D` needs is that the code, the callees' needs and the `nary` forms a run of
 `+compile-unary` gives at a reached state are a function of the table, `jets-hot` and the bell,
 not of the cache's history: `unaryenv.hoon` `%run` (the warm run against the empty cache at the
-same table, at every key after every poke: code 17 of 17, needs 10 of 10, `sure` 10 of 10, `nary`
-forms 24 of 24 equal), and A's `stable.hoon` (every cache entry against a cold compile, 1,394
+same table, at every key after each of 9 pokes, 4 of the 12 keys hinted: code 67 of 67, needs
+36 of 36, `sure` 36 of 36, `nary` forms 99 of 99 equal), and A's `stable.hoon` (every cache entry against a cold compile, 1,394
 pairs).
 
 EVERY HYPOTHESIS OF `full17`, READ FOR THE SAME DEFECT (a quantifier over an environment, a need,

@@ -35,6 +35,14 @@ Hoon: `=/ bake-mode bake=~`, `fold=? !@(off:bake-mode & |)` is `&` since `off:ba
 not exist, `frozen=? !@(bake:bake-mode & |)` is `|` since `bake:bake-mode` exists), and `jetP`
 the model of the gate `jetted` of `+ska-poke` (lines 1863 to 1868).  That these are the pill's is
 NOT proved (it is `PokeParts17.full`).
+G4: this is NOT a defect of `full17`.  `jet`, `fold`, `frozen` are witnesses: only `hR` reads
+them (`BakeDrops` is proved at every triple), and a triple at which `hR` and `PokeParts17.full`
+both hold is, by `full`, one at which the model's poke is the pill's.  `jetP` read against the
+Hoon once more: `(~(has by call.cole.jets.lon) c)` is the lookup at axis 126 of the OLD jets
+noun (`jets` is `[root core batt arms pend [call back]]`, line 757); `core.regs`, `arms.regs` are
+the second and fourth of `[root core batt arms new]` (line 712); the seek is `&` (`A 0`) when
+`dat` has no entry; `?=(^ ..)` is "a cell".  It cannot be run against the pill as a test:
+`coleMatchP` is the pill's `+cole-match` read back, so what is left to check is this layout.
 
 ## 2. `D`: each component, and what the real compile reads
 
@@ -77,6 +85,12 @@ at the new bell).  `envD` therefore answers only at the bells `b` reaches (`Comp
 which an old bell keeps across `+ska-poke` (`reach_frame`, from P's `reach_old`).  What is left
 of `StableDR` is the record `FrameAt` (the flags, the final data and the inlined nomm of an old
 bell are kept), asked at every poke as `FramePoke`.
+G4: that the mask cuts nothing the compile reads is no longer a hidden assumption: it is inside
+the leaves `FinTabOK.env` (the code under the gate's environment is the code under the masked
+`envD`) and `FinTabOK.scc`.  Its proof is the congruence of the runs in the environment (they
+read `env` at the `%2` info bells of the nomm they compile, which are among the callees
+(`InfoCalls`) and, for the inlined nomm, among the bells `b` reaches); that lemma does not exist
+yet, and it would also turn `UnaryEnvIsR` into a callee-wise equation.
 -/
 
 set_option linter.unusedSectionVars false
