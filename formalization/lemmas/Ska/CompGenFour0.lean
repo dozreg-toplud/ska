@@ -1256,7 +1256,9 @@ theorem tagCA_shape (env : CallEnv) {nm : Nomm} (h : consShape nm = true) : TagC
 at entry-free goals (`NextGC0`: the closures `closed0_cons`, `closed0_n7`,
 `closed0_n6`, `closed0_n4`, `closed0_n3`, `closed0_n5`), under `%done`, and
 under `%pick`, on the subjects of `P` and with its formula read through
-`+mink` only (a leaf, `[0 a]` or `[1 k]`, by `nextGC0_leaf` and
+`+mink` only (a leaf, `[0 a]` or `[1 k]`: under `%next` by `nextGCS_shape`,
+the direct proofs `closedS_n0`, `closedS_bomb`, `closedS_n1`, which keep
+the sure registers (since C18); under `%done` and `%pick` by
 `doneGS_leaf`, the old tower's unary relation; `[10 [a v] q]` by
 `closed0_n10` and, under `%done` and `%pick`, `doneGS_of_simple`; the cons
 under `%done` from `NextGC0` at `[don re]`, under `%pick` by
@@ -1271,8 +1273,12 @@ theorem frag0_all (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
     NextGC0 (S := S) (Map := Map) lib N env P f nm ∧ DoneGS S Map lib N env P f nm false ∧
       DoneGS S Map lib N env P f nm true := by
   induction hf with
-  | n0 M => exact ⟨nextGC0_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M⟩
-  | n1 M => exact ⟨nextGC0_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M⟩
+  | n0 M =>
+    exact ⟨NextGCS.to0 (nextGCS_shape lib N env (Frag0.n0 M) rfl) (tagCA_shape env rfl), doneGS_leaf lib N env rfl rfl M,
+      doneGS_leaf lib N env rfl rfl M⟩
+  | n1 M =>
+    exact ⟨NextGCS.to0 (nextGCS_shape lib N env (Frag0.n1 M) rfl) (tagCA_shape env rfl), doneGS_leaf lib N env rfl rfl M,
+      doneGS_leaf lib N env rfl rfl M⟩
   | @n10 P f fv fq a v q _ ha M hv hq ihv ihq =>
     have H : NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) :=
       closed0_n10 lib N env ha M hv.pure hq.pure hv.minkEq hq.minkEq ihv.1 ihq.1
