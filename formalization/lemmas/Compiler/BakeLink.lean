@@ -17,7 +17,9 @@ the model's function:
 * `nmBat_run`, `nm_run`: `+norm-sock` is `normSockH`;
 * `bg_res`: the gate `res` of the final pass is `bakeRes`.
 
-What is not linked yet is listed in README Gaps 23 and LEDGER 10.
+The touched gate and its roll are in `Compiler/BakeTouch.lean`, `+know` in
+`Compiler/BakeKnow.lean`.  What is not linked yet is listed in README Gaps 23
+and LEDGER 10.
 -/
 
 namespace Formalization

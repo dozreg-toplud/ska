@@ -94,6 +94,13 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
     +know                                     kwArm, its battery kwBat, the trap kwTrap:
       the dispatch `?-  nomm`, one part per case: kwCons, kwN0 .. kwN7, kwN10,
       kwN11 (kwN11s the static hint, kwN11d the dynamic one), kwN12, kwMean
+      inside the cases: kwN0Fold (the end of `%0`, `prod` pushed), kwN6Gen (the
+      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwMoleTrap
+      (the `lit=(unit)` of `%10`, the rest, the trap of its `+mole`), kwHfS /
+      kwHfD (the test `?=(hint-free ..)` of the two `%11`: `hfF` at the tag's axis)
+    the touched gate: bgTgRest is what follows `fix.st` (bgTgBake, bgTgOld,
+      bgTgRebake, bgTgPut); bgTouchBunt and bgMeetBunt are the bunts of the
+      samples of the touched gate and of the meet gate
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

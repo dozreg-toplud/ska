@@ -16,7 +16,8 @@ its trap `bgPrTrap` quotes the types of the state (more than 10^6 cells) and
 is never run (`ps_run`), so it has no equation; the nouns that hold it
 (`bgArm`, `bgBat`, `bgWork`, `bgEnd`) are named, never written out.
 
-The links are in `Compiler/BakeLink.lean`.
+The links are in `Compiler/BakeLink.lean`, `Compiler/BakeTouch.lean` (the
+touched gate) and `Compiler/BakeKnow.lean` (`+know`).
 -/
 
 namespace Formalization

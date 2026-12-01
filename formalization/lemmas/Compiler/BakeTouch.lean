@@ -1,5 +1,6 @@
 import lemmas.Compiler.BakeLink
 import lemmas.Compiler.PokeLinkFast
+import lemmas.Ska.BakeHalt
 
 /-!
 # `+bake-graph`: the gate of the `roll` over the touched callees (track P)
@@ -627,6 +628,23 @@ theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN
   generalize (Treap.tap touched).map Prod.fst = L at hr htap ⊢
   simp only [tgS, bgW, bgG0, List.map_nil, show listN [] = A 0 from rfl] at hr hbunt ⊢
   simp [nock_exec, roll.arm_at, roll_arm, in.arm_at, in_arm, in.tap.arm_at, htap, hbunt, hr]
+
+/-! ## The fuel of the worklist -/
+
+/-- **At the fuel `bakeFuel` the model's worklist returns what it returns at
+any fuel.**  This is the model fact the link of the loop needs at the fuel of
+the top theorem (`bakeFuel`): running out of fuel is no case there, so the
+loop needs only that the pill's worklist returns `X` exactly when the model's
+returns at SOME fuel, with the same state. -/
+theorem bakeLoop_bakeFuel {M : Type → Type → Type} [Treap M] (E : BEnv M) (m : Nat) (st : BSt M)
+    (h : bakeLoop E m [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st) :
+    bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) = some st := by
+  obtain ⟨st2, h2⟩ := bakeFuel_spec ⟨m, st, h⟩
+  have a := bakeLoop_mono E m (bakeFuel E) _ _ _ _ h
+  have b := bakeLoop_mono E (bakeFuel E) m _ _ _ _ h2
+  rw [Nat.add_comm, a] at b
+  rw [h2]
+  exact b.symm
 
 end Compiler
 end Formalization
