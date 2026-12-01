@@ -1,5 +1,6 @@
 import lemmas.Ska.TabModel
 import lemmas.Ska.TabModelData
+import lemmas.Ska.TabModelSeqData
 import lemmas.Ska.SccLoopSoft2Check
 import lemmas.Glue.Inline
 
@@ -254,6 +255,39 @@ than `[%none ~]`. -/
 -- or sure need
 #guard ((cases.map (needsOk srcNoSof)).flatten.filter (!·)).length = 87
 #guard (cases.filter fun c => (needsOk srcNoSof c).any (!·)).length = 54
+
+/-! ## Several pokes in a row on one state (track M2, 2026-12-01)
+
+`tabdump.py --seq`: 31 runs of up to 6 pokes on ONE state, 164 pokes: the commands of
+`stable.hoon` (`%full` at known subjects, `%fast`, `[%jets ~]`; real `+poke`s), the contexts of
+`answers.hoon` around its `dec` (`%full` at `[[1 2] 3 4]`), and the 73 formulas of the one-poke
+corpus above, six in a row.  After EVERY poke every key of the table is compiled twice: on the
+caches as the pokes left them (old keys are cache hits) and from `*comp-cache` in the reverse
+order.  On the compiler (`tabdump.py --hist tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt`): the
+two histories agree at all 1186 (table, key) pairs, and at the 831 (old key, later poke) pairs the
+cold compile gives the same need, sure need, inlined nomm, `ord`, `need-new` and pessimized need
+as before the poke.  `TabModelSeqData.lean` has, per run, the last table with its keys in the order
+the pokes added them, and the sizes of the table after the pokes: the table after a poke is a
+prefix of the keys.
+
+Here the model is evaluated at EVERY table of every run (152 tables that differ, 1133 keys in
+all) and gives the compiler's data at every key.  Since a key's expected data is one record for
+all the tables that hold it, this is also the frame of the MODEL on the corpus: the model's
+need, sure need, `ord`, pessimized need and inlined nomm at an old key do not move when a poke
+adds keys. -/
+
+/-- A run cut after a poke: the first `n` keys. -/
+def cutCase (c : CaseRec) (n : Nat) : CaseRec := { c with keys := c.keys.take n }
+
+#guard seqs.length = 31
+#guard (seqs.map fun p => p.1.keys.length).sum = 355
+#guard (seqs.map fun p => p.2.length).sum = 152
+#guard (seqs.map fun p => p.2.sum).sum = 1133
+#guard seqs.all fun p => p.2.getLast? == some p.1.keys.length
+-- THE CHECK ACROSS POKES: at every table of every run the model gives the compiler's data at every key
+#guard seqs.all fun p => p.2.all fun n =>
+  let c := cutCase p.1 n
+  decOk c && (caseOk c).length == n && (caseOk c).all (· == 0)
 
 /-! ## The test `sof`, as a function, reads the code table where no compile calls it
 
