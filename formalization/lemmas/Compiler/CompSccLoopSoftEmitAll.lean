@@ -212,8 +212,9 @@ noun of its `Ring` (`RinOk`; the compiler's `rin` is `(~(get by call.cole) b)`, 
 def SoftKR (s : SoftCall) : Prop := (s.kin = 0 ∨ s.kin = 1) ∧ RinOk s.rin
 
 /-- What `seTry_gate` asks of a soft call: a `%tail` / `%call` with its ring (`SoftKR`, the try path),
-or requirements `%none` / `%this` only (no try is made). -/
-def SeOk (s : SoftCall) : Prop := SoftKR s ∨ ReqTN s.req
+a `%mean` (kind 2, track I10: its branch is `tm_mean`), or requirements `%none` / `%this` only (no try
+is made). -/
+def SeOk (s : SoftCall) : Prop := (SoftKR s ∨ s.kin = 2) ∨ ReqTN s.req
 
 /-- **`+soft-emit` is `softEmit`**, on every state (`SeOk`). -/
 theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat)
@@ -251,7 +252,7 @@ theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapM
             | nil => exact absurd e htr
             | cons a l => simp [listNoun]
           rw [if_neg hne, if_neg htr, seTryPath_eq]
-          have hkr : SoftKR s := by
+          have hkr : SoftKR s ∨ s.kin = 2 := by
             rcases hok with h | hreq
             · exact h
             · exfalso
@@ -263,7 +264,7 @@ theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapM
                 simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at hcut
                 obtain ⟨rfl, -⟩ := hcut
                 exact htr (softTriesP_nil _ (softCuts_tops _ s.req ([], []) _ hreq (by simp) hc'))
-          have hta := ta_and hc hl h15 h7 x (fun g => softFuel g.blocks) o s hkr.1 hkr.2 hd t (ops ++ softMoves tops)
+          have hta := ta_and hc hl h15 h7 x (fun g => softFuel g.blocks) o s hkr hd t (ops ++ softMoves tops)
             ops tops M g1 (fun g => softPot_start g.blocks o) hf
           simp only [tpS0, seS0] at hta
           exact hta

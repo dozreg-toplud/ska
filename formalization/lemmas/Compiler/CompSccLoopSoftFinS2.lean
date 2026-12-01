@@ -14,8 +14,8 @@ open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop
 
 /-- **The soft calls of the final pass** (the run invariant, a named hypothesis): every entry of
 the soft map after `+coerce-lazy` of a run `runLCS2` from `gen0` is a `%tail` / `%call` with a ring
-noun (`SoftKR`), or (track I9) the push of a deferred `%mean` (kind 2; `FinGateS2` asks `MeanTN` of
-those). -/
+noun (`SoftKR`), or (track I9) the push of a deferred `%mean` (kind 2; its branch of `+soft-emit` is
+linked since I10, `tm_mean`). -/
 def SoftOkS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
   ∀ (nm : Nomm) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
     runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none nm (CGoalL.done : CGoalL CSet) []
@@ -36,7 +36,7 @@ theorem finGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : Noun}
       slot? 223 ctx = some b.toNoun ∧ ColeIs ctx b (env.ring b) ∧ RinOk (env.ring b) := by
         intro b np h; cases h) : FinGateS2 env snd ctx pes := by
   intro c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 x nm ord nex g1 g2 nedF know hx hrunL hargs hnoar
-    hrun hmt
+    hrun
   unfold finishLFCS2
   rw [hrunL]
   simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
@@ -44,7 +44,7 @@ theorem finGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : Noun}
     hl2 g2 x g1.soft hx trivial nedF know env.ring pes hrun hps nex.th.there nex.laz
     (comp_coerce_lazy_allS h7 x g1.soft hx nedF nex.th.there nex.laz less g2)
     (fun u st h g' x' p hp => seTry_gate h7 g' x' p.1 p.2
-      ((hok nm nex g1 hrunL ord nedF g2 hnoar less u st h p hp).elim Or.inl fun h2 => Or.inr (hmt u st h p hp h2)))
+      (Or.inl (hok nm nex g1 hrunL ord nedF g2 hnoar less u st h p hp)))
     (fun _ _ _ _ => trivial)
 
 end Compiler

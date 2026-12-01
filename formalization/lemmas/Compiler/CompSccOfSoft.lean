@@ -308,7 +308,7 @@ final pass alone, `done` of line 3473): the soft final pass `finishLFCS2` on the
 answers, at some environment, shape and `+sound`, with a straight whose need is the one the
 caller's `env` reads; `link` is the PILL LINK of that compile (`CalleeCompiledP` at every context
 of the table and every `(P, Pf)` that does not hold the bell), NOT proved: it is `csi_to_final`
-with the `%done` gate `memDoneEnt_realS2` (`FinGateS2`, `MeanTN`) under K's run link
+with the `%done` gate `memDoneEnt_realS2` (`FinGateS2`) under K's run link
 `CompRunAtXTS (runLCS2 ..)`, which has no hint case yet. -/
 def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd)

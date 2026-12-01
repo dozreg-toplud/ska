@@ -124,8 +124,9 @@ def meanSoft (r : DoneRec) : List Nat :=
   1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 2, 1, 1]
 -- the soft entries of kind `%mean` after `+coerce-lazy`, and those that make a try: one entry at the
 -- member of `hm3` to `hm8`; in `hm7`, `hm8` (indices 40, 44) it makes a try, so `finOkH = 0` there
--- compares the `%mean` branch of `+soft-emit` (`softEmitMean`) with the compiler's blocks; `MeanTN`
--- (the premise of the proved gate `FinGateS2`) holds at the other four
+-- compares the `%mean` branch of `+soft-emit` (`softEmitMean`) with the compiler's blocks (the pill
+-- link of that branch is `tm_mean`, track I10; until then the proved gate `FinGateS2` asked that no
+-- `%mean` entry makes a try, which holds at the other four only)
 #guard HintData.recs.map meanSoft = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
   [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0],
   [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],

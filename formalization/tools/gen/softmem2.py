@@ -72,22 +72,12 @@ theorem compRealS2_done (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b : Nou
     compRealS2 r snd b Mode.done vn vs = o := by
   simp [compRealS2, h]
 
-/-- **The soft `%mean`s of the final pass make no try** (track I9): every entry of kind `%mean` (2)
-that `+coerce-lazy` leaves in `soft.gen` asks only `%none` / `%this` (`ReqTN`), so `+soft-emit`
-never reaches its `%mean` branch (`softEmitMean`, line 5411) on it.  The model has that branch
-(checked on the compiler, `Ska/SccLoopHintCheck.lean`); its PILL LINK is open, and this is the
-premise under which the gate `finish` is proved (`FinGateS2`). -/
-def MeanTN (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (g2 : Gen (TreapMap mugF)) (nedF : Need)
-    (less : Cape) : Prop :=
-  ∀ u sf3, coerceLazyLS nedF less nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, sf3) →
-    ∀ p ∈ TreapMap.tap sf3.soft, p.2.kin = 2 → ReqTN p.2.req
-
 /-- **The pill's `finish` gate on the fixed model, tries allowed** (the named hypothesis):
 `fin_gate_finishLFCS_BC` on the fixed model (the run `runLCS2`, the straight `finishLFCS2`), and
 no `hreq`; on the sample `pessimized`: `~` (`pes := none`, the default; the registers of the
 baked need are then a run), or `[~ np]` with `pes := some (b, np)`, `b` the bell of the door
-(track I7: `finGateS2`, from `cos_gate` and `tsAny_holds`; no premise on the registers).  Track I9:
-under `MeanTN` (the soft `%mean`s make no try: the `%mean` branch of `+soft-emit` is not linked). -/
+(track I7: `finGateS2`, from `cos_gate` and `tsAny_holds`; no premise on the registers).  No premise
+on the soft `%mean`s since I10 (the `%mean` branch of `+soft-emit` is linked, `tm_mean`). -/
 def FinGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ctx : Noun)
     (pes : Option (Bell × NeedOrd) := Option.none) : Prop :=
   ∀ (c2 c6 c14 NEWN SUR REST G0 : Noun) (less : Cape), slot? 6 REST = some (C comp.door (C G0 ctx)) →
@@ -99,7 +89,6 @@ def FinGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ctx : Noun)
     nex.th.args = [] → needOrdAllocRegs ord g1.g = some (nedF, g2) →
     (pes = Option.none →
       isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true) →
-    MeanTN nex g1 g2 nedF less →
     nock (C finBody (C (unitNoun NeedOrd.toNoun (pes.map Prod.snd)) (finCtx c2 c6 c14 NEWN nex.laz.toNoun
         nedF.toNoun (bakeNeed nedF know).1.toNoun
         (immNoun (bakeNeed nedF know).2) nex.th.there SUR (genNoun g2 x) REST))) finBody
@@ -143,15 +132,14 @@ i = rest.index('theorem mem_done_stepS ')
 gate, step = rest[:i], rest[i:]
 HREQ = '''(hreq : ∀ u sf3, coerceLazyLS nedF cape nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, sf3) →
       ∀ p ∈ TreapMap.tap sf3.soft, ReqTN p.2.req)'''
-MT = '(hmt : MeanTN nex g1 g2 nedF cape)'
 gate = rep(gate, HREQ,
-           MT + '\n    (hfin2 : FinGateS2 env snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))', 1)
+           '(hfin2 : FinGateS2 env snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))', 1)
 gate = rep(gate, '''have hf := fin_gate_finishLFCS_BC (fun _ => True) tsMapAt_holds env snd
     (rfl : slot? 7 (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)) = some compK)
     (memMovedN''', '''have hf := hfin2
     (memMovedN''', 1)
 gate = rep(gate, 'hs1 hrunL hargs trivial hnoar hrun hreq',
-           'hs1 hrunL hargs hnoar (fun _ => hrun) hmt\n  simp only [Option.map_none, unitNoun] at hf', 1)
+           'hs1 hrunL hargs hnoar (fun _ => hrun)\n  simp only [Option.map_none, unitNoun] at hf', 1)
 # track I7: the gate on `[~ np]` (`hfinP`), so the pessimized branch is the model's too
 BELL = '(⟨Sock.mk cape DATA, FOL⟩ : Bell)'
 KEPT = '(msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape)'
@@ -170,16 +158,15 @@ gate = rep(gate, '''    · rw [if_neg hnp, if_neg hnp]
         (memMovedN keep WAS sur.toNoun) (memSurKN keep WAS sur.toNoun) WAS
         (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
         sur.toNoun _ cuBunt cape hs6 hs14 hs496 hl2 x1 nm ord nex g1 g2
-        nedF (Sock.mk cape DATA) hs1 hrunL hargs hnoar (fun h => nomatch h) hmt)
+        nedF (Sock.mk cape DATA) hs1 hrunL hargs hnoar (fun h => nomatch h))
 ''', 1)
 gate = rep(gate, '`runLCS env snd ~` and the gate `fin_gate_finishLFCS_BC`.', '`runLCS2 env snd ~` and the gate `FinGateS2`.', 1)
 
 # the step: hreq -> hfin2
-step = rep(step, HREQ, MT + '''
-    (hfin2 : FinGateS2 (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st))
+step = rep(step, HREQ, '''(hfin2 : FinGateS2 (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st))
       snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))''', 1)
 step = rep(step, 'hnoar hrun hreq sur hsur (wasN',
-           'hnoar hrun hmt (by rw [hB]; exact hfin2) (by rw [hB]; exact hfinP) sur hsur (wasN', 1)
+           'hnoar hrun (by rw [hB]; exact hfin2) (by rw [hB]; exact hfinP) sur hsur (wasN', 1)
 ENVS = '(envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st))'
 step = rep(step, '''      snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))
     (sur : NeedOrd)''', '''      snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))
@@ -235,13 +222,13 @@ step = rep(step, 'finishLFCS_need _ snd', 'finishLFCS2_need _ snd', 1)
 # `csi_gate_ranked_soft2F` gives it by `finGateS2_of` from the rings of `r.env`)
 step = rep(step, '''      (∀ u sf3, coerceLazyLS nedF cape nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, sf3) →
         ∀ p ∈ TreapMap.tap sf3.soft, ReqTN p.2.req) ∧
-''', '      MeanTN nex g1 g2 nedF cape ∧\n', 1)
+''', '', 1)
 step = rep(step, '''  intro st keep b ML CA hb hR
   obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
     nedF, g2, hnoar, hrun, hreq, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
 ''', '''  intro st keep b ML CA hb hR
   obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
-    nedF, g2, hnoar, hrun, hmt, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
+    nedF, g2, hnoar, hrun, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
   have hfin2 := hfg st ⟨Sock.mk cape DATA, FOL⟩ ML Option.none
   have hfinP := fun np : NeedOrd => hfg st ⟨Sock.mk cape DATA, FOL⟩ ML (some np)
 ''', 1)
@@ -263,7 +250,7 @@ step = rep(step, '''    (C JETS CALLS) JH (C NR CR) hcall
 ''', 1)
 step = rep(step, '''hnoar hrun hreq sur hsur hfin
     (fun prev SURE' hm hnp => hcs _ C1 C2 C3 C4 SURE' prev hm hnp)
-''', '''hnoar hrun hmt hfin2 hfinP sur hsur hfin hcs
+''', '''hnoar hrun hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
   exact ⟨st, cape, DATA, FOL, nm, fuel, ord, pes, s, rfl, hinfo, hs, rfl⟩

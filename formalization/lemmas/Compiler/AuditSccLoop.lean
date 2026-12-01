@@ -265,6 +265,7 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.tw_loop
 #print axioms Formalization.Compiler.tw_last
 #print axioms Formalization.Compiler.ta_and
+#print axioms Formalization.Compiler.tm_mean
 #print axioms Formalization.Compiler.ta_flag
 #print axioms Formalization.Compiler.ty_flag
 #print axioms Formalization.SkaModel.Comp.softFreeF_fuel
