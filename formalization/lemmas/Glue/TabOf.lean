@@ -729,6 +729,30 @@ theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : t
     exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
   · exact congrFun hpu c
 
+/-! ## `+sound` of the run and of `+run-shape` read one code table (track M3) -/
+
+/-- **The nomm `nommOf` reads off the noun of `code.long-ska` is the entry's nomm**: `ShapeEnv.cod`
+of the sweeps (`xT L`: `realOf L.code`) and the code table `snP L` asks (`sfSnd` on `codeNoun`,
+through `Compiler.nommOf`) are one function. -/
+theorem nommOf_codeNoun (fl : Flags) (code : FinMap Bell (VarEntry FinMap)) :
+    Compiler.nommOf (codeNoun fl code) = realOf code := by
+  funext b
+  have hg := codeNoun_getF fl code b
+  show _ = (code.get b).map (·.nomm)
+  cases e : code.get b with
+  | none =>
+    rw [e] at hg
+    cases h : Compiler.nommOf (codeNoun fl code) b with
+    | none => rfl
+    | some m =>
+      obtain ⟨V, hV, -⟩ := Compiler.nommOf_entry h
+      rw [show b.toNoun = TKey.enc b from rfl, hg] at hV
+      cases hV
+  | some en =>
+    rw [e] at hg
+    have h2 : slot? 2 (C en.nomm.toNoun (fl code b)) = some en.nomm.toNoun := by simp [nock_exec]
+    exact Compiler.nommOf_eq hg h2
+
 end Glue
 end SkaModel
 end Formalization
