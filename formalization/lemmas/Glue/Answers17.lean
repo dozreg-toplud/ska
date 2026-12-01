@@ -1,0 +1,326 @@
+import lemmas.Glue.Assemble17
+
+/-!
+# The two "it answers" leaves of `full17` (track T, 2026-12-01)
+
+`full17` (`Assemble17.lean`) assumes that two things ANSWER:
+
+* `HaltLeaves16.root : RootAnswersOnR Ar libP (refS D) I17`: after `+ska-poke` at a reached state,
+  the reference has a whole-subject form at the root bell;
+* `CompLeaves16.answers`: where the reference answers at a reached state and bell, the compile
+  step returns.
+
+Both are used for one thing each: `root` then `answers` at the root give "the `%full` poke
+returns" (`fullAnswers_of_cgMPOnR`), and `answers` at every bell gives "the needs the poke answers
+with are the reference's" (`needOf_eqOnR`).  Neither statement can be proved of the reference
+alone: `refS D` reads the call environment through the PARAMETER `D`, of which the assembly knows
+only the one-way link `UnaryEnvIsR` (the gate's `envOf` gives what `D.env` gives).  So here both
+are carried to the compile step itself:
+
+* **`sccOfP_total`**: `+scc-of` returns, on every bell, table and `sccs` (the hit, and on a miss
+  `sccG_miss_eq` with the image `sccImage`).  No hypothesis.
+* **`cuG_run`**: at a key of a `PGood6` state with `jets-hot = ~`, under K's record at that key
+  (`GateRestAt`, any `need`, `sure`, `sof`), the gate of `+compile-unary` IS the model run
+  `monoRun` of the key's nomm (`finishLUCMR` at a hint-free key, the hinted run through rings
+  `finishLUR (runLCHR ..)` at a hinted one), mapped to a result that DECODES (`cuResNoun`).  So
+  **`compileUnaryP_isSome`**: the pill's `+compile-unary` returns exactly where the model run does.
+* **`UnaryReturns Ar`** (THE LEAF, pill form): `+compile-unary` returns at every key of a `PGood6`
+  state with `jets-hot = ~`.  **`MonoRunTotal`** (the same leaf, model form): under K's record the
+  model run answers.  `unaryReturns_of`, `monoRunTotal_of`: each gives the other.
+* **`rootAnswers17`**: `RootAnswersOnR Ar libP ref I17` from the route, `UnaryAtR Ar ref true` and
+  `UnaryReturns Ar`: `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
+  (`mid_key`), `+compile-unary` returns there, and what it returns is the reference's
+  (`unaryMid16`).  **`haltLeaves17`**: the record `HaltLeaves16 Ar (refS D) I17`, and
+  **`full17_root`**: `Ska.Full` with `hH` replaced by `UnaryReturns Ar`.
+* **`NaryReturns Ar ref`** (ONE leaf, track I's: the SCC loop's totality): where the reference has
+  an n-ary form at a reached state and bell and `nary.cache` has none, `+compile-scc` on the bell's
+  SCC returns and its map holds the bell.
+* **`answers17`**: the statement of `CompLeaves16.answers` from the route, `UnaryReturns Ar` and
+  `NaryReturns Ar ref`, for every reference whose whole-subject forms are at keys (`refS_key`).
+
+## What can make the model run `none`, and what excludes it
+
+`monoRun` is `run` on `%done`, then `+kerf`, then `+to-straight`.  Its `none`s, by cause:
+
+1. a nomm constructor the run has no case for (`%11`, `%12`, `%mean` in `runLCMR`): excluded by the
+   choice of the run on `noHint`;
+2. `%10` at axis `0` (`intoL`), an indirect or malformed `%2`: excluded by the record's `dir`
+   (`DirOk`) / `hint` (`HintOkM`); on the pill `+fol-loop` writes `[%0 0]` for a `%10` at axis `0`
+   (`tools/hoon/ten0dump.hoon`);
+3. a direct callee with no need (`env.need b = none` in `callDMR` / `callLR`) or no code entry
+   (`hinted` in `pastL`, `pure`): excluded by the record's `callees` (`AnyCalleeH`), `table`,
+   `means` and `ana` (`CodeAna`) with `CodeClosed` of `PGood6`;
+4. the constant trap of a `%mean` with no code entry: the record's `means`;
+5. the asserts of the generator itself, which NO existing invariant excludes: `fromL` at an axis
+   the lazy need cannot be read at; `collapseLazyAtomL` `none` at `%3` under a need that is not
+   none-equivalent (Hoon `?~ a !!`); a `%next` goal with entries where `%4` / `%5` / the branches
+   of `%6` ask none (Hoon `?> =(~ args.then.goal)`); `walkLazy` / `addOps` / `proxy` at a block
+   that is not there (`copyL`, `splitL`, `medeL`, `kern`); `noSoft` in `kern`; `rewriteInput`,
+   `renameBlocks` / `mapBlocks` of `+to-straight`.  This is what `MonoRunTotal` still asks: an
+   invariant of `(goal, gen)` kept by every case of the run.
+
+Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
+41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at
+every key of `code`, mono and n-ary (135,476 pokes).
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
+
+/-! ## `+scc-of` returns -/
+
+/-- **`+scc-of` returns** on every bell, table and `sccs` map: the hit returns the entry, the miss
+runs `+tarjan` to its end (`scoMiss_total`, `sccG_miss_enc`) and its product decodes (`sccImage`). -/
+theorem sccOfP_total (b : Bell) (L : LongB FinMap) (sc : FinMap Bell (FinMap Bell Unit)) :
+    ∃ q, sccOfP b L sc = some q := by
+  cases e : sc.get b with
+  | some v => exact ⟨_, sccOfP_hit e⟩
+  | none =>
+    obtain ⟨r, -, hr⟩ := sccG_miss_eq (L := L) e
+    obtain ⟨q, rfl⟩ := sccImage b L sc r hr
+    exact ⟨q, sccOfP_of hr⟩
+
+/-! ## `+compile-unary` returns where the model run does -/
+
+/-- **The model of `+compile-unary`'s own run at a key's nomm**: `finishLUCMR` at a hint-free nomm,
+the hinted run through rings at a hinted one (K's two gates, `cu_gate_dir_sccDS` and
+`cu_gate_hint_sccDS`). -/
+noncomputable def monoRun (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
+    Option (Straight (TreapMap mugF)) :=
+  if nm.noHint then Comp.finishLUCMR (S := CSet) env nm
+  else Comp.finishLUR (S := CSet) (Comp.runLCHR env snd true Option.none) nm
+
+/-- **The gate of `+compile-unary` IS the model run, with a product that decodes**, at a key of a
+`PGood6` state with `jets-hot = ~` under K's record at that key (either half). -/
+theorem cuG_run (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    {st : PSt} {b : Bell} {e : VarEntry FinMap} {COLE NM CA : Noun} {need : Bell → Option NeedOrd}
+    {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hg : PGood6 OptTotal st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
+    (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (H : GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      e.nomm.noHint) :
+    ∃ (m : FinMap Bell (Straight (TreapMap mugF))) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)),
+      cuG (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+          (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache)) =
+        (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+          (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).map fun s => cuResNoun ((s, m), c) := by
+  cases hd : e.nomm.noHint with
+  | true =>
+    rw [hd] at H
+    obtain ⟨inl, D', H⟩ := H
+    have H5 := gateRest5_of_Sw hg.good5
+      (gateRest5Sw_of_8 he hcole (codeRingAt_of_good hg hh (hFL st hg) he hcole) H)
+    obtain ⟨ht, H'⟩ := unaryGateAtS_of_good5 hg.good5 H5
+    obtain ⟨CA', -, -, hR, hD, hgate⟩ := cu_gate_dir_sccDS b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE _
+      (st.cache.mono.toNoun Straight.toNoun) _ inl _ ht D' H'.got H'.nomm H'.cole H'.csi H'.agree H'.rest H'.dec
+      H'.dir H'.envFrom H'.ring H'.ana H'.sccsGood H'.jug H'.heights H'.table H'.callees
+    obtain ⟨m, hm⟩ := nmDec_of_top H'.csi H'.top
+    obtain ⟨c, hc⟩ := cacheNoun_of_dec hD hR.1
+    refine ⟨m, c, ?_⟩
+    simp only [monoRun, hd, if_true]
+    rw [hm, hc] at hgate
+    exact hgate
+  | false =>
+    rw [hd] at H
+    obtain ⟨inl, D', H⟩ := H
+    obtain ⟨hgot, hv⟩ := gateGot_of_key flagsOf st b e he
+    obtain ⟨ht, hR, hS⟩ := heights_good5 hg.good5
+    obtain ⟨hsg, hcj, -⟩ := pgoodK_state_of hg.good5.good4.good3
+    obtain ⟨CA', -, -, hRK, hD, hn⟩ := cu_gate_hint_sccDS b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE
+      (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
+      (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) inl e.nomm ht D' hgot hv hcole H.csi H.agree H.rest
+      H.dec H.hint (envOf_from _ _ need sure sof)
+      (fun b' hb' => ⟨codeInfos_of_closed hg.good5.good4.good3.good2.closed (hFL st hg) he b'
+        (hintBells_sub_infos _ _ hb'), ringAtG_of_good hg hh hcole b', rfl⟩)
+      H.means H.ana hsg hcj hS (fun b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD)) H.callees
+    obtain ⟨m, hm⟩ := nmDec_of_top H.csi (topDec_of_Sh H.top)
+    obtain ⟨c, hc⟩ := cacheNoun_of_dec hD hRK.1
+    refine ⟨m, c, ?_⟩
+    simp only [monoRun, hd, Bool.false_eq_true, if_false]
+    rw [hm, hc] at hn
+    exact hn
+
+/-- **The pill's `+compile-unary` returns exactly where the model run does**, at a key of a
+`PGood6` state with `jets-hot = ~` under K's record. -/
+theorem compileUnaryP_isSome (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    {st : PSt} {b : Bell} {e : VarEntry FinMap} {COLE NM CA : Noun} {need : Bell → Option NeedOrd}
+    {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hg : PGood6 OptTotal st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
+    (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (H : GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      e.nomm.noHint) :
+    (compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache).isSome =
+      (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+        (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).isSome := by
+  obtain ⟨m, c, hE⟩ := cuG_run hFL hg hh he hcole H
+  unfold compileUnaryP
+  cases hr : monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sfSnd (codeNoun flagsOf st.long.code)) e.nomm with
+  | none =>
+    rw [hr] at hE
+    have hn : ¬ ∃ r, cuG (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+        (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache)) = some (cuResNoun r) := by
+      rintro ⟨r, h⟩
+      rw [hE] at h
+      cases h
+    rw [dif_neg hn]
+    rfl
+  | some s =>
+    rw [hr] at hE
+    rw [dif_pos ⟨((s, m), c), hE⟩]
+    rfl
+
+/-- **THE LEAF, pill form: `+compile-unary` returns at every key** of a `PGood6` state with
+`jets-hot = ~` (the domain of K's `GateRest8All`).  Checked on the real compiler at the keys of
+56,580 reached states (`tools/hoon/answers.hoon`: `%dire` with `mono` at every key). -/
+def UnaryReturns (Ar : ArmsP) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap), PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    (Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache).isSome
+
+/-- **THE LEAF, model form: the model run answers under K's record** (the run on `%done`, `+kerf`,
+`+to-straight` do not crash on an analysed nomm with the call environment of the state; the causes
+and what excludes each are in the header). -/
+def MonoRunTotal : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool),
+    PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
+    (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).isSome
+
+/-- The model form gives the pill form, with K's record at every key. -/
+theorem unaryReturns_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hT : MonoRunTotal) : UnaryReturns Ar := by
+  intro st b e hg hh he
+  obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  rw [hUA, compileUnaryP_isSome hFL hg hh he hcole H]
+  exact hT st b e COLE NM CA need sure sof hg hh he hcole H
+
+/-- The pill form gives the model form (at every record: the gate is the run). -/
+theorem monoRunTotal_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code) (hU : UnaryReturns Ar) : MonoRunTotal := by
+  intro st b e COLE NM CA need sure sof hg hh he hcole H
+  rw [← compileUnaryP_isSome hFL hg hh he hcole H, ← hUA]
+  exact hU st b e hg hh he
+
+/-! ## `root` -/
+
+/-- **`RootAnswersOnR` at the states of `I17`** from the route, `UnaryAtR` and the leaf
+`UnaryReturns`: after `+ska-poke`, `+scc-of` returns at the root (`sccOfP_total`), the state
+`+compiled-mono` runs on is `PGood6` with the root a key (`good6_mid`, `mid_key`), `+compile-unary`
+returns there, and its straight is the reference's up to `SameO` (`unaryMid16`). -/
+theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+    (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref true) (hT : UnaryReturns Ar) :
+    RootAnswersOnR Ar libP ref I17 := by
+  intro st s f r hi _ hk _
+  have hg := hi.2.good8.good7.good6
+  have hh := hi.2.hot
+  obtain ⟨q, hq⟩ := sccOfP_total r.1 r.2.1 st.cache.sccs
+  have e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs = some q := by rw [hR.sccOf]; exact hq
+  have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
+  obtain ⟨⟨eb, heb⟩, hq1⟩ := mid_key hR.skaPoke hR.sccOf st s f hg.good5 r hk q e3
+  have hm := good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
+    st s f hg r hk q e3
+  obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb hm hh heb)
+  rw [← hq1] at hu
+  obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hu
+  exact ⟨x, hx⟩
+
+/-- **The halting record of `gap17`** from the leaf `UnaryReturns` (`root` is its only field). -/
+theorem haltLeaves17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) (hT : UnaryReturns Ar) :
+    HaltLeaves16 Ar (refS D) I17 :=
+  ⟨rootAnswers17 hR (unaryAtS_of hR hO hU) hT⟩
+
+/-- **`Full` with `HaltLeaves16.root` replaced by `UnaryReturns`** (`full17`, `haltLeaves17`). -/
+theorem full17_root (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
+    {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hT : UnaryReturns Ar) : Ska.Full :=
+  full17 Ar D hR hP hU hC hS hSo hK (haltLeaves17 hR hC.optRing hU hT)
+
+/-! ## `answers` -/
+
+/-- **ONE leaf (track I: the SCC loop's totality)**: where the reference has an n-ary form at a
+reached state and bell and `nary.cache` has no entry, `+compile-scc` on the SCC `+scc-of` gave
+returns, and the map it returns holds the bell.  Checked on the real compiler with
+`UnaryReturns` (`tools/hoon/answers.hoon`: `%dire` without `mono` at every key). -/
+def NaryReturns (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) : Prop :=
+  ∀ (st : PSt) b s (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Rd17 Ar st b → InvSR Ar libP ref st →
+    ref st.long st.jets st.hot b false = some s → Ar.sccOf b st.long st.cache.sccs = some q →
+    Treap.get st.cache.nary b = none →
+    ∃ r x, Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some r ∧ Treap.get r.1 b = some x
+
+/-- The whole-subject forms of `refS` are at keys of the table. -/
+theorem refS_key {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {s : Straight (TreapMap mugF)} (hs : refS D L j h b true = some s) : ∃ e, FinMap.get L.code b = some e := by
+  rw [refS_true] at hs
+  simp only [refDHR, if_true, realOf] at hs
+  cases e : Treap.get L.code b with
+  | none => rw [e] at hs; cases hs
+  | some v => exact ⟨v, e⟩
+
+/-- **The statement of `CompLeaves16.answers`** at any reference whose whole-subject forms are at
+keys, from the route and the two leaves: `+scc-of` returns (`sccOfP_total`); with `mono`, a hit of
+`mono.cache` or `+compile-unary` at the key of a `PGood6` state (`dire_mid` at a reached state,
+`good6_mid` / `mid_key` at the mid state of `%full`); without, a hit of `nary.cache` or
+`NaryReturns`; `+optimize` is a function of the model. -/
+theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
+    (hR : Route14 Ar env jet fold frozen bf)
+    (hKey : ∀ (L : LongB FinMap) (j h : Noun) b s, ref L j h b true = some s → ∃ e, FinMap.get L.code b = some e)
+    (hT : UnaryReturns Ar) (hN : NaryReturns Ar ref) :
+    ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP ref st →
+      ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome := by
+  intro st b m s hrd hI hr
+  obtain ⟨q, hq⟩ := sccOfP_total b st.long st.cache.sccs
+  have e3 : Ar.sccOf b st.long st.cache.sccs = some q := by rw [hR.sccOf]; exact hq
+  cases m with
+  | false =>
+    simp only [compileStep, e3, Option.bind_some, Bool.false_eq_true, if_false, compiledNary]
+    cases hn : Treap.get st.cache.nary b with
+    | some x => rfl
+    | none =>
+      obtain ⟨r, x, h1, h2⟩ := hN st b s q hrd hI hr e3 hn
+      simp [h1, h2]
+  | true =>
+    obtain ⟨e, he⟩ := hKey _ _ _ _ _ hr
+    have key : q.1 = sccSet st.long.code b ∧ PGood6 OptTotal { st with cache := { st.cache with sccs := q.2 } } := by
+      rcases hrd.1.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
+      · exact dire_mid hR.sccOf hg he e3
+      · have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
+        exact ⟨(mid_key hR.skaPoke hR.sccOf st0 s0 f0 hg.good5 r e1 q e3).2,
+          good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
+            st0 s0 f0 hg r e1 q e3⟩
+    obtain ⟨u, hu⟩ := Option.isSome_iff_exists.1
+      (hT { st with cache := { st.cache with sccs := q.2 } } b e key.2 hrd.2 he)
+    rw [← key.1] at hu
+    simp only [compileStep, e3, Option.bind_some, if_true, compiledMono]
+    cases hm : Treap.get st.cache.mono b with
+    | some x => rfl
+    | none => simp [hu]
+
+/-- **`CompLeaves16.answers` at `refS D`** from the two leaves. -/
+theorem answers17_refS {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturns Ar) (hN : NaryReturns Ar (refS D)) :
+    ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP (refS D) st →
+      refS D st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome :=
+  answers17 hR (fun _ _ _ _ _ h => refS_key h) hT hN
+
+end Glue
+end SkaModel
+end Formalization
