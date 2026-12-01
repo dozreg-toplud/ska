@@ -66,6 +66,8 @@ theorem kw_dispatch (fold : Bool) (s : Sock) (src : Noun) (st : List Site) (subN
   cases n <;>
     simp [nock_exec, kwT, Nomm.toNoun, kwPart, wut_nomm_toNoun, kwN11_eq, Tag.mean]
 
+theorem lit_n1 (x : Noun) : lit (Nomm.n1 x) = some x := rfl
+
 /-- A nomm is a literal, or its noun is a cell whose head is not `1`. -/
 theorem lit_cases (n : Nomm) :
     (∃ x, n = Nomm.n1 x) ∨ (lit n = none ∧ ∃ a b, n.toNoun = C a b ∧ eqCode (A 1) a = A 1) := by
@@ -76,6 +78,40 @@ theorem lit_cases (n : Nomm) :
     unfold eqCode
     exact if_neg fun h => nomm_toNoun_ne_atom p 1 h.symm
   | _ => exact Or.inr ⟨rfl, _, _, rfl, by simp [eqCode, Tag.mean]⟩
+
+/-- **The test `?=(hint-free tag)`** on any subject that holds the tag at `ax`. -/
+theorem hf_run (S : Noun) (ax tag : Nat) (h : slot? ax S = some (A tag)) :
+    nock S (hfF ax) = some (loob (hintFree tag)) := by
+  unfold hfF hfT
+  simp only [hintFree, hintSafe, stopTag, Tag.hunk, Tag.hand, Tag.mean, Tag.lose, Tag.spot, Tag.fast, Tag.memo]
+  by_cases h1 : tag = 0x6b6e7568
+  · subst h1; simp [nock_exec, h, eqCode_atom]
+  by_cases h2 : tag = 0x646e6168
+  · subst h2; simp [nock_exec, h, eqCode_atom]
+  by_cases h3 : tag = 0x6e61656d
+  · subst h3; simp [nock_exec, h, eqCode_atom]
+  by_cases h4 : tag = 0x65736f6c
+  · subst h4; simp [nock_exec, h, eqCode_atom]
+  by_cases h5 : tag = 0x746f7073
+  · subst h5; simp [nock_exec, h, eqCode_atom]
+  by_cases h6 : tag = 0x74736166
+  · subst h6; simp [nock_exec, h, eqCode_atom]
+  by_cases h7 : tag = 0x6f6d656d
+  · subst h7; simp [nock_exec, h, eqCode_atom]
+  · have e1 : ¬ (0x6b6e7568 = tag) := fun e => h1 e.symm
+    have e2 : ¬ (0x646e6168 = tag) := fun e => h2 e.symm
+    have e3 : ¬ (0x6e61656d = tag) := fun e => h3 e.symm
+    have e4 : ¬ (0x65736f6c = tag) := fun e => h4 e.symm
+    have e5 : ¬ (0x746f7073 = tag) := fun e => h5 e.symm
+    have e6 : ¬ (0x74736166 = tag) := fun e => h6 e.symm
+    have e7 : ¬ (0x6f6d656d = tag) := fun e => h7 e.symm
+    simp [nock_exec, h, eqCode_atom, h1, h2, h3, h4, h5, h6, h7, e1, e2, e3, e4, e5, e6, e7, loob]
+
+/-- The two branches of `?:(=(new nomm) nomm new)` are the same noun. -/
+theorem ite_same_some (a b : Noun) : (if a = b then some b else some a) = some a := by
+  split
+  · rename_i h; rw [h]
+  · rfl
 
 section Cases
 
@@ -178,8 +214,121 @@ theorem kw_n7 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt 
   cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
   · kw_simp [hp, hq, hr, hr2]
   · rcases lit_cases nq with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
-    · cases hsf : safeNomm np <;> rw [hsf] at hs <;> kw_simp [hp, hq, hr, hr2, hs, hsf, lit]
+    · cases hsf : safeNomm np <;> rw [hsf] at hs <;> kw_simp [hp, hq, hr, hr2, hs, hsf, lit_n1]
     · kw_simp [hp, hq, hr, hr2, hl, e, h1]
+
+set_option maxHeartbeats 4000000 in
+/-- **`[%11 @ *]`**: a static hint; a literal under a hint that it can drop is the literal. -/
+theorem kw_n11s (tag : Nat) (q : Nomm) (body : Noun) (hq : KwAt fold dat res subN datG resG q) :
+    KwAt fold dat res subN datG resG (Nomm.n11s tag q body) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN11s = _
+  rw [kwN11s_eq, kwHfS_ax]
+  simp only [KwAt, kwT] at hq
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res q ⟨s, src⟩ st with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hq, hr]
+  have hh := fun S => hf_run S 2034 tag
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hq ⊢
+  · kw_simp [hq, hr]
+  · cases hf : hintFree tag <;> rw [hf] at hh
+    · kw_simp [hq, hr, hh]
+    rcases lit_cases nq with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
+    · kw_simp [hq, hr, hh, lit_n1]
+    · kw_simp [hq, hr, hh, hl, e, h1]
+
+set_option maxHeartbeats 4000000 in
+/-- **`[%11 ^ *]`**: a dynamic hint; a literal under a hint that it can drop,
+after a safe hint formula, is the literal. -/
+theorem kw_n11d (tag : Nat) (h q : Nomm) (body : Noun) (hh' : KwAt fold dat res subN datG resG h)
+    (hq : KwAt fold dat res subN datG resG q) : KwAt fold dat res subN datG resG (Nomm.n11d tag h q body) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN11d = _
+  rw [kwN11d_eq, kwHfD_ax]
+  simp only [KwAt, kwT] at hh' hq
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res h ⟨s, src⟩ st with _ | ⟨⟨nh, ⟨sh, srch⟩⟩, sth⟩
+  · kw_simp [hh', hr]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ sth with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hh', hq, hr, hr2]
+  have hh := fun S => hf_run S 8164 tag
+  have hs := safe_nomm_gate ana nh
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hh' hq ⊢
+  · kw_simp [hh', hq, hr, hr2]
+  · cases hf : hintFree tag <;> rw [hf] at hh
+    · kw_simp [hh', hq, hr, hr2, hh]
+    cases hsf : safeNomm nh <;> rw [hsf] at hs
+    · kw_simp [hh', hq, hr, hr2, hh, hs, hsf]
+    rcases lit_cases nq with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
+    · kw_simp [hh', hq, hr, hr2, hh, hs, hsf, lit_n1]
+    · kw_simp [hh', hq, hr, hr2, hh, hs, hsf, hl, e, h1]
+
+set_option maxHeartbeats 4000000 in
+/-- **`[^ *]`**: a cons of two literals is a literal. -/
+theorem kw_cons (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt fold dat res subN datG resG q) :
+    KwAt fold dat res subN datG resG (Nomm.cons p q) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwCons = _
+  rw [kwCons_eq]
+  simp only [KwAt, kwT] at hp hq
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
+  · kw_simp [hp, hr]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hp, hq, hr, hr2]
+  have hk := so_knit_pill sp sq
+  have hc := pi_cons_gate (C pi.battery lib) srcp srcq
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
+  · kw_simp [hp, hq, hr, hr2, so.lib.arm_at, so_lib_arm, so.knit.arm_at, so_knit_arm, hk, pi.lib.arm_at, pi_lib_arm,
+      pi.cons.arm_at, pi_cons_arm, hc, nock_ite, ite_same_some]
+  · rcases lit_cases np with ⟨x, rfl⟩ | ⟨hl, a, b, e, h1⟩
+    · rcases lit_cases nq with ⟨y, rfl⟩ | ⟨hl2, a2, b2, e2, h2⟩
+      · kw_simp [hp, hq, hr, hr2, lit_n1]
+      · kw_simp [hp, hq, hr, hr2, so.lib.arm_at, so_lib_arm, so.knit.arm_at, so_knit_arm, hk, pi.lib.arm_at,
+          pi_lib_arm, pi.cons.arm_at, pi_cons_arm, hc, nock_ite, ite_same_some, lit_n1, hl2, e2, h2]
+    · kw_simp [hp, hq, hr, hr2, so.lib.arm_at, so_lib_arm, so.knit.arm_at, so_knit_arm, hk, pi.lib.arm_at,
+        pi_lib_arm, pi.cons.arm_at, pi_cons_arm, hc, nock_ite, ite_same_some, hl, e, h1]
+
+set_option maxHeartbeats 8000000 in
+/-- **`[%5 *]`**: the equality of two fully known, safely computed operands is a literal. -/
+theorem kw_n5 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt fold dat res subN datG resG q) :
+    KwAt fold dat res subN datG resG (Nomm.n5 p q) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN5 = _
+  rw [kwN5_eq]
+  simp only [KwAt, kwT] at hp hq
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
+  · kw_simp [hp, hr]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hp, hq, hr, hr2]
+  have hsp := safe_nomm_gate ana np
+  have hsq := safe_nomm_gate ana nq
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq ⊢
+  · kw_simp [hp, hq, hr, hr2]
+  rcases sp with _ | ⟨cp, dp⟩
+  · kw_simp [hp, hq, hr, hr2]
+  have hap := ca_all_gate (C ca.battery lib) cp
+  cases hallp : Ca.all cp <;> rw [hallp] at hap
+  · kw_simp [hp, hq, hr, hr2, hap, hallp]
+  cases hsfp : safeNomm np <;> rw [hsfp] at hsp
+  · kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp]
+  rcases sq with _ | ⟨cq, dq⟩
+  · kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp]
+  have haq := ca_all_gate (C ca.battery lib) cq
+  cases hallq : Ca.all cq <;> rw [hallq] at haq
+  · kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq]
+  cases hsfq : safeNomm nq <;> rw [hsfq] at hsq
+  · kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq]
+  by_cases hd : dp = dq
+  · subst hd
+    kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq, eqCode_self]
+  · have h5 : eqCode dp dq = A 1 := by unfold eqCode; exact if_neg hd
+    kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq, h5, hd]
 
 end Cases
 

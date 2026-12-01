@@ -273,6 +273,17 @@ KT = cut('kwTrap', KB['kwTrap'], (7, (0, 1), 7, (0, 1), 6, (6, (3, 0, 252), (3, 
 K11 = cut('kwN11', KT['kwN11'], (6, (6, (3, 0, 1010), (1, 1), 1, 0), 'kwN11s', 'kwN11d'),
           [('kwN11s', 'the case `[%11 @ *]` of `+know`: a static hint'),
            ('kwN11d', 'the case `[%11 ^ *]` of `+know`: a dynamic hint')], 'kwN11')
+# the test `?=(hint-free ..)` of the two `%11` cases: the same chain on the tag's axis
+hfc = lambda t: (5, (1, cord(t)), 0, 'x')
+hf = (6, (6, hfc('hunk'), (1, 0), 6, hfc('hand'), (1, 0), 6, hfc('mean'), (1, 0), 6, hfc('lose'), (1, 0), hfc('spot')),
+      (1, 0), 6, hfc('fast'), (1, 0), hfc('memo'))
+rec = (8, '*', 7, '*', 7, '*')
+HS = cut('kwN11s', K11['kwN11s'], (7, (0, 1)) + rec + (6, (6, (0, 14), (6, 'kwHfS', '*', 1, 1), 1, 1), '*', '*'),
+         [('kwHfS', 'the test `?=(hint-free p.nomm)` of a static hint')], 'kwN11s')
+HD = cut('kwN11d', K11['kwN11d'],
+         (7, (0, 1)) + rec + (7, (0, 1)) + rec + (6, (6, (0, 30), (6, 'kwHfD', '*', 1, 1), 1, 1), '*', '*'),
+         [('kwHfD', 'the test `?=(hint-free p.p.nomm)` of a dynamic hint')], 'kwN11d')
+HFAX = {'kwHfS': norm(grab(HS['kwHfS'], hf, 'kwHfS')['x'][0])[1], 'kwHfD': norm(grab(HD['kwHfD'], hf, 'kwHfD')['x'][0])[1]}
 ML = grab(KT['kwN10'], (7, (0, 1), 8, '*', 7, '*', 7, '*', 7, (0, 1), 8, '*', 7, '*', 7, '*',
                         8, (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'm'), 0, 1), 0, 2), 1, 0),
                         '*'), 'kwN10')
@@ -310,6 +321,8 @@ for nm in N_:
     if nm in ('bgEnd', 'bgPrTrap'):
         continue
     lines.append('theorem %s_eq : %s = %s := by kernel_rfl' % (nm, nm, lean(N_[nm], kids(nm))))
+for nm in ('kwHfS', 'kwHfD'):
+    lines.append('theorem %s_ax : %s = hfF %d := by kernel_rfl' % (nm, nm, HFAX[nm]))
 lines.append('theorem bgEnd_eq : bgEnd = psF %d %d bgPrTrap bgFin := by kernel_rfl'
              % (norm(PR['X'][0])[1], norm(PR['n'][0])[1]))
 for nm, path in [('bgArm', P), ('nmArm', 's8/norm-sock'), ('usArm', 's8/uni-sock'), ('kwArm', 's8/know')]:
