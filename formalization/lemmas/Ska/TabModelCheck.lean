@@ -147,36 +147,50 @@ def baseC : CallEnv :=
   ⟨fun _ => none, fun _ => NeedOrd.none, fun b => ((key? ks b).map (·.pure)).getD false, fun _ => none,
    fun b => (key? ks b).map (·.pure), fun _ _ _ _ _ => false⟩
 
+/-- The keys `b` reaches through `calls`. -/
+def reachOf (b : Bell) : List Nat := ((idx ks b).map (reach ks)).getD []
+
+/-- **The test `sof` of the compiles of a bell that reaches the keys `rs`**, at the callees' sure
+needs: `sofMask` (`+sound-far` at depth 3, `+hinted`, the sure needs, all on the reached keys). -/
+def tstC (rs : List Nat) (sure : Bell → NeedOrd) : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool :=
+  sofMask (fun c => match idx ks c with | some j => rs.contains j | none => false) (codN ks)
+    (fun c => (key? ks c).map (·.pure)) sure
+
 /-- **The source of the table of a case.** -/
 def srcC : TabSrc where
-  cfg b env := cfgSof (sccOf ks b) (sndT ks) (cfgChk ks (sccOf ks b)) (doneB ks b) 200 env
+  cfg b env := cfgSof (sccOf ks b) (tstC ks (reachOf ks b)) (cfgChk ks (sccOf ks b)) (doneB ks b) 200 env
   done := doneB ks
   fuel _ _ := 200
   base := baseC ks
   below := belowB ks
 
-/-- What the model gives at a key: the final state of the loop on its SCC, and the `ord` of
-`+shape-collapse` of its `%done` compile (rerun at the views the state recorded). -/
+/-- What the model gives at a key: the final state of the loop on its SCC, the `ord` of
+`+shape-collapse` of its `%done` compile (rerun at the views the state recorded), and whether the
+`%must` compile (`+run-shape`, `+laze-collapse`, `+bake-need-ord`) AT THOSE VIEWS gives the
+`need-new` of the `%done` compile: the compiler's debug assert `%shape-mismatch` (lines 3552 to
+3561), in the model; it is `Hyp.shape` of `Ska/SccLoop.lean` at the views the final pass reads. -/
 def keyOut (tab : List (Bell × Option (St Noun NeedOrd))) (b : Bell) :
-    Option (St Noun NeedOrd) × Option NeedOrd :=
+    Option (St Noun NeedOrd) × Option NeedOrd × Bool :=
   let run : Bell → Option (St Noun NeedOrd) := fun c => (tab.find? fun p => p.1 == c).bind (·.2)
   let env := envBelow (srcC ks) b run
   let scc := sccOf ks b
-  let e2 := envSof scc (sndT ks) (cfgChk ks scc) (doneB ks b) 200 env
+  let e2 := envSof scc (tstC ks (reachOf ks b)) (cfgChk ks scc) (doneB ks b) 200 env
   let s := compileSccIn (cfgChk ks scc e2) (doneB ks b) 200 St.empty
   let m := infoC ks b.toNoun
   let ord := s.bind fun x => (x.rd b.toNoun).bind fun r =>
     match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data m.fuel with
     | some (_, ord, _, _, _) => some ord
     | none => none
-  (s, ord)
+  let sh := (s.bind fun x => (x.rd b.toNoun).map fun r =>
+    ((cfgChk ks scc e2).comp b.toNoun Mode.must r.1 r.2.1).nn == r.2.2.nn).getD false
+  (s, ord, sh)
 
 /-- The keys in the order of the number of keys they reach. -/
 def order : List Nat :=
   ((List.range ks.length).map fun i => ((reach ks i).length, i)).mergeSort (fun a b => a.1 ≤ b.1) |>.map (·.2)
 
 /-- **The table of the case, bottom-up.** -/
-def table : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd) :=
+def table : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd × Bool) :=
   (order ks).foldl (fun acc i => match ks[i]? with
     | some k =>
       let o := keyOut ks (acc.map fun p => (p.1, p.2.1)) k.bell
@@ -185,15 +199,17 @@ def table : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd) :=
 
 /-- Per key, `0` where the model agrees with the compiler, else the first that differs: `1` no
 state, `2` the need of the entry, `3` the sure need, `4` `ord`, `5` the pessimized need, `6` the
-inlined nomm. -/
-def keyOk (t : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd)) (k : Key) : Nat :=
+inlined nomm, `7` the model's own `%must` compile at the views of the `%done` compile gives another
+`need-new` (`keyOut`). -/
+def keyOk (t : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd × Bool)) (k : Key) : Nat :=
   match (t.find? fun p => p.1 == k.bell).map (·.2) with
-  | some (some s, ord) =>
+  | some (some s, ord, sh) =>
     if s.ml k.bell.toNoun != some k.need then 2 else
     if (s.sure k.bell.toNoun).getD NeedOrd.none != k.sure then 3 else
     if ord != some k.ord then 4 else
     if finPes s k.bell.toNoun != k.pes then 5 else
-    if (inlM ks k.bell).map (·.toNoun) != some k.inl.toNoun then 6 else 0
+    if (inlM ks k.bell).map (·.toNoun) != some k.inl.toNoun then 6 else
+    if !sh then 7 else 0
   | _ => 1
 
 end Table
@@ -306,5 +322,11 @@ def sndW (cod : Bell → Option Nomm) (m : Nomm) (d : NeedOrd) : Bool := (soundF
 -- after: `cW` has the nomm `[[0 2] [0 3]]`; `+sound` holds, the test does not
 #guard sofTest (sndW fun b => if b = cW then some (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) else none) (fun _ => none)
   (fun _ => NeedOrd.none) madeW (Nomm.n0 1) (Nomm.n1 (A 0)) cW (NeedOrd.pair NeedOrd.this NeedOrd.this) = false
+-- M2: the table's test is `sofMask`, on what the bell reaches; an old bell does not reach `cW`, and
+-- the masked test is the same on the two tables (as a function: `sofMask_congr`, `tabOf_frame_sof`)
+#guard sofMask (fun _ => false) (fun b => if b = cW then some (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) else none)
+  (fun _ => none) (fun _ => NeedOrd.none) madeW (Nomm.n0 1) (Nomm.n1 (A 0)) cW (NeedOrd.pair NeedOrd.this NeedOrd.this)
+  = sofMask (fun _ => false) (fun _ => none) (fun _ => none) (fun _ => NeedOrd.none) madeW (Nomm.n0 1) (Nomm.n1 (A 0)) cW
+      (NeedOrd.pair NeedOrd.this NeedOrd.this)
 
 end Formalization.SkaModel.SccLoop.TabCheck

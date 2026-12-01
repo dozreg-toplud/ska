@@ -143,13 +143,27 @@ theorem loopFuel_spec {c : Cfg Noun NeedOrd} {done : Bool} {n : Nat} {s : St Nou
   obtain ⟨s', hs'⟩ := Option.isSome_iff_exists.1 (Classical.choose_spec hx)
   rw [hs', compileSccIn_fuel c done St.empty hs' h]
 
+open Classical in
+/-- `b` reaches `c` through `calls`. -/
+noncomputable def reachB (L : LongB FinMap) (b c : Bell) : Bool := decide (Compiler.Reach L.code b c)
+
+/-- **The test `sof` of the compiles of `b`**, at the callees' sure needs `sure`: `sofMask` on the
+part of the table `b` reaches (`+sound-far` on the nomms of the code noun, as `snP`; `+hinted` on
+its flags). -/
+noncomputable def sofT (L : LongB FinMap) (b : Bell) (sure : Bell → NeedOrd) : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool :=
+  sofMask (reachB L b) (Compiler.nommOf (codeNoun flagsOf L.code)) (Compiler.codeOf (codeNoun flagsOf L.code)) sure
+
+/-- The environment of the first run of `cfgSof`: the test at the environment's sure needs. -/
+noncomputable def env1 (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Comp.CallEnv :=
+  { env with sof := sofT L b env.sure }
+
 /-- The fuel of the first run of `cfgSof`. -/
 noncomputable def fuel1 (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Nat :=
-  loopFuel (cfgT cf L b { env with sof := sofTest (snP L) env.cod env.sure }) (doneT L b)
+  loopFuel (cfgT cf L b (env1 L b env)) (doneT L b)
 
 /-- **The configuration of the SCC of `b`**, with the test `sof` of the final pass. -/
 noncomputable def tabCfg (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Cfg Noun NeedOrd :=
-  cfgSof (sccL L b) (snP L) (cfgT cf L b) (doneT L b) (fuel1 cf L b env) env
+  cfgSof (sccL L b) (sofT L b) (cfgT cf L b) (doneT L b) (fuel1 cf L b env) env
 
 open Classical in
 /-- **The source of the table of `L`.**  `base` is the environment of the state's code noun with no
@@ -184,12 +198,15 @@ noncomputable def tabSt (cf : Nat) (L : LongB FinMap) (b : Bell) : Option (St No
 /-- The environment of the callees outside the SCC of `b`: the table at the bells below `b`. -/
 noncomputable def tabEnv (cf : Nat) (L : LongB FinMap) (b : Bell) : Comp.CallEnv := envT (tabSrc cf L) (rkT L) b
 
+/-- **The environment of the final pass on the SCC of `b`, outside the views**: the table below,
+the test `sof` at what the members read first thing after the sweeps. -/
+noncomputable def envSofT (cf : Nat) (L : LongB FinMap) (b : Bell) : Comp.CallEnv :=
+  envSof (sccL L b) (sofT L b) (cfgT cf L b) (doneT L b) (fuel1 cf L b (tabEnv cf L b)) (tabEnv cf L b)
+
 /-- **The environment of the `%done` compile of `b`**: the views it read at the members, the table
 below, the test `sof` of the final pass. -/
 noncomputable def envFinT (cf : Nat) (L : LongB FinMap) (b : Bell) : Option Comp.CallEnv :=
-  ((tabSrc cf L).views (rkT L) b).map fun v =>
-    envView (envSof (sccL L b) (snP L) (cfgT cf L b) (doneT L b) (fuel1 cf L b (tabEnv cf L b)) (tabEnv cf L b))
-      (sccL L b) v.1 v.2
+  ((tabSrc cf L).views (rkT L) b).map fun v => envView (envSofT cf L b) (sccL L b) v.1 v.2
 
 /-- **The shape of `+shape-collapse` in the `%done` compile of `b`** (`[%none ~]` where the model
 does not answer). -/
@@ -206,7 +223,7 @@ the table's sure needs, the shape and the pessimized need of the `%done` compile
 noncomputable def tabOf (cf : Nat) : FinTab where
   need L _ c := (tabSrc cf L).need (rkT L) c
   sure L _ c := (tabSrc cf L).sure (rkT L) c
-  sof L _ _ := sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) ((tabSrc cf L).sure (rkT L))
+  sof L _ b := sofT L b ((tabSrc cf L).sure (rkT L))
   ord L _ b := ordT cf L b
   pes L _ b := (tabSrc cf L).pes (rkT L) b
 
@@ -307,8 +324,14 @@ theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code
         obtain rfl : b = b' := TKey.enc_inj _ _ (List.mem_singleton.1 hm)
         exact h1 h2
       simp [h1, h2]
-  have hf1 : fuel1 cf L b' = fuel1 cf L b := by funext env; unfold fuel1; rw [hc, hd]
-  have ht : tabCfg cf L b' = tabCfg cf L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1]
+  have hso : sofT L b' = sofT L b := by
+    have hr : reachB L b' = reachB L b := by
+      funext c
+      exact decide_eq_decide.2 ⟨fun x => h.2.1.trans x, fun x => h.2.2.trans x⟩
+    unfold sofT
+    rw [hr]
+  have hf1 : fuel1 cf L b' = fuel1 cf L b := by funext env; unfold fuel1 env1; rw [hc, hd, hso]
+  have ht : tabCfg cf L b' = tabCfg cf L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1, hso]
   refine ⟨ht, hd, ?_, ?_⟩
   · funext env
     show loopFuel (tabCfg cf L b' env) (doneT L b') = loopFuel (tabCfg cf L b env) (doneT L b)
