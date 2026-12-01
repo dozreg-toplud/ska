@@ -1506,7 +1506,7 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
 2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
 `Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8, a `%6` on its `%done` spine since C9: `cm2_done_n6`; since C10 the `%6` relation is one over `%done` and `%pick`; since C11 a `%6` whose test is a `PickFrag` (a `%6` of `%6`s, or a `[7 p q]` with `p` of `ConsFrag` around one) is in `Frag0`: `closed0_n6` from `doneGS_pickFrag` and `tagSG_pickFrag`; since C12 a test may be a `%4`, `%3`, `%5` of any `Frag0` nomm (a test is a `Frag0` nomm of the shape `PickFrag`), and one induction `frag0_all` gives `NextGC0`, `DoneGS` at `%done` and at `%pick` (with the tag clause)), now a member of `FM15` with raw contract
-`rawMonoH_frag0B`, no premise).
+`rawMonoH_frag0B`, no premise; since C13 `Frag0` is ONE class (no `PickFrag`, no `n6g`): a leaf is any hint-free, call-free nomm without `%6` (`[0 0]`, `%10` included; `nextGC0_leaf`, `doneGS_leaf`), the cons under `%pick` is in (`cm2_pick_cons`), and `[7 p q]` takes any `p` when `q` holds no `%6` (`NextG7`); OUTSIDE still: `[7 p q]` with a `%6` in `q` and `p` not of `ConsFrag` (phase F), a `%10` holding a `%6`, an atom formula as a direct part of a non-leaf constructor).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,
