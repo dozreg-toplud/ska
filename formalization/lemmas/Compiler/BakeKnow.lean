@@ -465,7 +465,151 @@ theorem kw_mean (resB resS resC : Noun) (hres : ∀ b k, nock (C resB (C (C b.to
   · kw_simp [hp, hr, hv, hrs, hq2, hr2]
   · kw_simp [hp, hr, hv, hrs, hq2, hr2, Tag.mean]
 
+set_option maxHeartbeats 8000000 in
+/-- **`[%2 *]`**: a direct call is a site; `res` names its variant, and its
+product is the callee's, patched for what the site knows (`dat`). -/
+theorem kw_n2 (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS resC : Noun)
+    (hdat : ∀ b : Bell, nock (C datB (C b.toNoun datC)) datB = some (unitNoun FDatum.toNoun (datF b)))
+    (hd : ∀ b, dat b = (datF b).map fun d => d.core)
+    (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun)
+    (p q : Nomm) (info : Option (Bell × Option Noun))
+    (hp : KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) p)
+    (hq : KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) q) :
+    KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) (Nomm.n2 p q info) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN2 = _
+  rw [kwN2_eq]
+  simp only [KwAt, kwT] at hp hq
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
+  · kw_simp [hp, hr]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hp, hq, hr, hr2]
+  rcases info with _ | ⟨b, mk⟩
+  · kw_simp [hp, hq, hr, hr2, unitNoun]
+  have hv := hres b sp
+  have hdb := hdat b
+  rcases hrs : res b sp with _ | v <;> rw [hrs] at hv
+  · kw_simp [hp, hq, hr, hr2, unitNoun, hv, hrs]
+  rcases hdf : datF b with _ | d <;> rw [hdf] at hdb
+  · kw_simp [hp, hq, hr, hr2, unitNoun, hv, hrs, hdb, hd, hdf, siteN]
+  · have hpp := patch_prod_pill d.prod d.map sp
+    have hcm := pi_compose_pill (patchProd d.prod d.map sp).src srcp
+    simp only [Anno.toNoun] at hpp
+    kw_simp [hp, hq, hr, hr2, unitNoun, hv, hrs, hdb, hd, hdf, FDatum.toNoun, FDatum.core, patch_prod.arm_at,
+      patch_prod_arm, hpp, pi.lib.arm_at, pi_lib_arm, pi.compose.arm_at, pi_compose_arm, hcm, siteN]
+
 end Cases
+
+/-! ## `[%10 *]`: not linked; the model and the pill differ at axis `0`
+
+The Hoon's `[%10 *]` case ends in `(edit:pi src.prod.rec p.p.nomm src.prod.don)`,
+and `+edit:pi` at axis `0` runs `(cap 0)` unless both provenances are `~`.
+The model `knowGo` has `Pi.edit`, total, with the junk value `A 0` there.
+So on `[%10 [0 [%0 1]] [%0 1]]` under the unknown subject `[| ~]` (both
+operands: sock `[| ~]`, provenance `1`; `+darn:so` returns, both socks being
+unknown) the model returns (`knowGo_ten_zero`) and the real `+know` crashes
+(`tools/hoon/knowten0.hoon`: `[%p15 %ax0 |]`).  `KwAt (Nomm.n10 0 v q)` is
+therefore false in general, and the case is left to a hypothesis at the axes
+`1 ≤ a` (`kw_trap`). -/
+
+/-- The model's `+know` returns on `[%10 [0 [%0 1]] [%0 1]]` under `[| ~]`,
+where the Hoon crashes in `+edit:pi`. -/
+theorem knowGo_ten_zero (dat : Bell → Option Datum) (res : Bell → Sock → Option Bell) :
+    knowGo true dat res (Nomm.n10 0 (Nomm.n0 1) (Nomm.n0 1)) ⟨Sock.dunno, A 1⟩ []
+      = some ((Nomm.n10 0 (Nomm.n0 1) (Nomm.n0 1), ⟨Sock.dunno, A 0⟩), []) := by
+  have e : Pi.edit (A 1) 0 (A 1) = A 0 := by
+    unfold Pi.edit
+    rw [Pi.editDown]
+    simp
+  simp [knowGo, known, Sock.dunno, Ca.all, lit, So.darn, Sock.isNo, Cape.isNo, e]
+
+/-! ## The trap, by induction on the nomm -/
+
+/-- Every `%10` of the nomm edits at an axis of at least `1`. -/
+def tenPos : Nomm → Bool
+  | Nomm.cons p q => tenPos p && tenPos q
+  | Nomm.n0 _ => true
+  | Nomm.n1 _ => true
+  | Nomm.n2 p q _ => tenPos p && tenPos q
+  | Nomm.n3 p => tenPos p
+  | Nomm.n4 p => tenPos p
+  | Nomm.n5 p q => tenPos p && tenPos q
+  | Nomm.n6 p q r => tenPos p && tenPos q && tenPos r
+  | Nomm.n7 p q => tenPos p && tenPos q
+  | Nomm.n10 a v q => decide (1 ≤ a) && tenPos v && tenPos q
+  | Nomm.n11s _ q _ => tenPos q
+  | Nomm.n11d _ h q _ => tenPos h && tenPos q
+  | Nomm.n12 p q => tenPos p && tenPos q
+  | Nomm.mean p _ q _ _ => tenPos p && tenPos q
+
+/-- **The trap of `+know` is `knowGo`** on every nomm whose `%10`s edit at an
+axis of at least `1`, given the three hypotheses: the gates `dat` and `res`
+compute the model's functions, and the case `[%10 *]` at such an axis
+(`h10`, not linked: it needs `+mole` on the trap `kwMoleTrap`). -/
+theorem kw_trap (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → Option Bell) (subN : Noun)
+    (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS resC : Noun)
+    (hdat : ∀ b : Bell, nock (C datB (C b.toNoun datC)) datB = some (unitNoun FDatum.toNoun (datF b)))
+    (hd : ∀ b, dat b = (datF b).map fun d => d.core)
+    (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun)
+    (h10 : ∀ (a : Nat) (v q : Nomm), 1 ≤ a →
+      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) v →
+      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) q →
+      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) (Nomm.n10 a v q)) :
+    ∀ n : Nomm, tenPos n = true → KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) n := by
+  intro n
+  induction n with
+  | cons p q ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_cons fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n0 p => intro _; exact kw_n0 fold dat res subN _ _ p
+  | n1 p => intro _; exact kw_n1 fold dat res subN _ _ p
+  | n2 p q info ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n2 fold dat res subN datF datB datS datC resB resS resC hdat hd hres p q info (ihp h.1) (ihq h.2)
+  | n3 p ihp => intro h; exact kw_n3 fold dat res subN _ _ p (ihp h)
+  | n4 p ihp => intro h; exact kw_n4 fold dat res subN _ _ p (ihp h)
+  | n5 p q ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n5 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n6 p q r ihp ihq ihr =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n6 fold dat res subN _ _ p q r (ihp h.1.1) (ihq h.1.2) (ihr h.2)
+  | n7 p q ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n7 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n10 a v q ihv ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h10 a v q h.1.1 (ihv h.1.2) (ihq h.2)
+  | n11s tag q body ihq => intro h; exact kw_n11s fold dat res subN _ _ tag q body (ihq h)
+  | n11d tag hh q body ihh ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n11d fold dat res subN _ _ tag hh q body (ihh h.1) (ihq h.2)
+  | n12 p q ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_n12 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | mean p b q body k ihp ihq =>
+    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    exact kw_mean fold dat res subN _ resB resS resC hres p b q body k (ihp h.1) (ihq h.2)
+
+/-! ## The gate `+know` -/
+
+set_option maxHeartbeats 2000000 in
+/-- **The gate `+know`** slammed on `[nomm sub dat res]`, in `ana`, from the
+trap on that nomm: the model's `know` with `fold = &` (the pill's
+`bake-mode`), as `[nomm sites]`. -/
+theorem know_gate (dat : Bell → Option Datum) (res : Bell → Sock → Option Bell) (datG resG : Noun) (n : Nomm)
+    (sub : Sock) (hT : KwAt true dat res sub.toNoun datG resG n) :
+    nock (C kwBat (C (C n.toNoun (C sub.toNoun (C datG resG))) ana)) kwBat
+      = (know true n sub dat res).map fun r => C r.1.toNoun (listN (r.2.map siteN)) := by
+  have h := hT sub (A 1) []
+  simp only [kwT, loob, if_true, List.map_nil, show listN [] = A 0 from rfl] at h
+  rw [congrArg (nock (C kwBat _)) kwBat_eq]
+  unfold know
+  rcases hr : knowGo true dat res n ⟨sub, A 1⟩ [] with _ | ⟨⟨n', ⟨s', src'⟩⟩, st'⟩ <;> rw [hr] at h
+  · simp [nock_exec, h]
+  · simp [nock_exec, h, kwOut]
 
 end Compiler
 end Formalization
