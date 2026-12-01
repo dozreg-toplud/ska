@@ -112,12 +112,12 @@ variable {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p
   {g : Gen Map} {region : List Nat}
 
 /-- The run of the formula's formula, or nothing where it is safe. -/
-theorem optRunT (hq : RunT rq) (hd : g.drop = false) {th : Jmp} (hn : NOK π g (⟨ofSure Sure.bunt, th⟩ : NextL S)) :
+theorem optRunT (hq : RunT rq) (hd : g.drop = false) (hf : TagsBelow g) {th : Jmp} (hn : NOK π g (⟨ofSure Sure.bunt, th⟩ : NextL S)) :
     Ret (if safeFolFol q then pure (⟨ofSure Sure.bunt, th⟩ : NextL S)
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S)) g (Post π g) := by
   split
   · exact Ret.pure (Post.of_up ⟨Up.refl g, hd, hn⟩)
-  · exact hq π _ region g hd hn
+  · exact hq π _ region g hd hf hn
 
 /-- **The call blocks with `mono` `&` return**: the pessimistic register is below the counter and
 the block `+mono-try-call` returns is there. -/
@@ -170,7 +170,7 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
 /-- **The direct call with `mono` `&` returns.** -/
 theorem callDMR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome = true) {b : Bell}
     {key : Option Noun} (hnb : ∃ nb, memoNeed key (env.need b) = some nb ∧ OrdAlloc nb) {goal : CGoalL S}
-    (hd : g.drop = false) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
     Ret (callDMR env rp rq p q b key goal region : CM Map (NextL S)) g (Post π g) := by
   obtain ⟨nb, enb, anb⟩ := hnb
   have main : Ret (match memoNeed key (env.need b) with
@@ -191,16 +191,17 @@ theorem callDMR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSom
     refine Ret.bind (monoBlocksR_ret b (env.ring b) key d1 (hg.upw (UpW.of_up o1.up π)) n1) fun x g2 h2 => ?_
     obtain ⟨subPes, callBlock⟩ := x
     obtain ⟨u2, d2, r2, b2⟩ := h2
-    exact (tailT (rp := rp) (Lp := ofSure (lazyReg subPes)) hp hh d2
-      (optRunT hq d2 ⟨rfl, b2, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_reg r2))).mono
+    have f2 := (o1.up.trans u2).below hf
+    exact (tailT (rp := rp) (Lp := ofSure (lazyReg subPes)) hp hh d2 f2
+      (optRunT hq d2 f2 ⟨rfl, b2, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_reg r2))).mono
       fun nex g' h => Post.trans (UpW.of_up (o1.up.trans u2) π) h
   unfold callDMR
   cases goal with
   | next laz th =>
     by_cases hdr : (env.pure b && noneEquivalentL laz) = true
     · simp only [hdr, ↓reduceIte]
-      exact tailT (rp := rp) (Lp := ofSure Sure.bunt) hp hh hd
-        (optRunT hq hd ⟨hg.args, hg.th, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_bunt _))
+      exact tailT (rp := rp) (Lp := ofSure Sure.bunt) hp hh hd hf
+        (optRunT hq hd hf ⟨hg.args, hg.th, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_bunt _))
     · simp only [hdr, ↓reduceIte]
       exact main
   | pick z o => exact main
@@ -212,7 +213,7 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
     {info : Option (Bell × Option Noun)} {sup : Option Nomm}
     (hnb : ∀ b key, info = some (b, key) → ∃ nb, memoNeed key (env.need b) = some nb ∧ OrdAlloc nb ∧
       (key.isNone && env.sof (made p sup) p q b nb) = false) {goal : CGoalL S}
-    (hd : g.drop = false) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
     Ret (callLR env rp rq p q info sup goal region : CM Map (NextL S)) g (Post π g) := by
   unfold callLR
   cases info with
@@ -230,8 +231,9 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
     refine Ret.bind (emit_ret _ dd4) fun o g5 h5 => ?_
     obtain ⟨rfl, u5, b5, r5, -⟩ := h5
     have d5 := u5.drop.trans dd4
-    exact (tailT (rp := rp) (Lp := ofSure (lazyReg g2.re)) hp hh d5
-      (hq π (CGoalL.next (ofSure (lazyReg g3.re)) (jmp0 g4.bo)) region g5 d5
+    have f5 := ((((u1.trans u2).trans u3).trans u4).trans u5).below hf
+    exact (tailT (rp := rp) (Lp := ofSure (lazyReg g2.re)) hp hh d5 f5
+      (hq π (CGoalL.next (ofSure (lazyReg g3.re)) (jmp0 g4.bo)) region g5 d5 f5
         (show NOK π g5 ⟨_, _⟩ from ⟨rfl, b5, lok_ofSure (sok_reg (by omega))⟩))
       (lok_ofSure (sok_reg (by omega)))).mono
       fun nex g' h => Post.trans (UpW.of_up ((((u1.trans u2).trans u3).trans u4).trans u5) π) h
@@ -276,8 +278,9 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
           obtain ⟨rfl, u, b', -⟩ := h
           exact ⟨(u2.trans u3).trans u, u.drop.trans d3, b'⟩
       obtain ⟨u2, d2, b2⟩ := h2
-      exact (tailT (rp := rp) (Lp := ofSure ⟨subNed, HoonSet.empty⟩) hp hh d2
-        (optRunT hq d2 ⟨rfl, b2, lok_ofSure (sok_bunt _)⟩)
+      have f2 := (o1.up.trans u2).below hf
+      exact (tailT (rp := rp) (Lp := ofSure ⟨subNed, HoonSet.empty⟩) hp hh d2 f2
+        (optRunT hq d2 f2 ⟨rfl, b2, lok_ofSure (sok_bunt _)⟩)
         (lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), n1.mono u2.re⟩)).mono
         fun nex g' h => Post.trans (UpW.of_up (o1.up.trans u2) π) h
     dsimp only
@@ -292,29 +295,29 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
           · cases heq
         | pick z o => cases heq
         | done => cases heq
-      exact tailT (rp := rp) (Lp := ofSure Sure.bunt) hp hh hd
-        (optRunT hq hd ⟨hth.1, hth.2, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_bunt _))
+      exact tailT (rp := rp) (Lp := ofSure Sure.bunt) hp hh hd hf
+        (optRunT hq hd hf ⟨hth.1, hth.2, lok_ofSure (sok_bunt _)⟩) (lok_ofSure (sok_bunt _))
     · exact main
 
 /-- **The case `%2` returns**, from the totality of the runs of its parts. -/
 theorem callLMR_ret {mono : Bool} (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome = true)
     {info : Option (Bell × Option Noun)} {sup : Option Nomm}
     (hc : ∀ b key, info = some (b, key) → CallPre env mono sup p q b key) {goal : CGoalL S}
-    (hd : g.drop = false) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
     Ret (callLMR env mono rp rq p q info sup goal region : CM Map (NextL S)) g (Post π g) := by
   unfold callLMR
   cases mono with
   | true =>
     cases info with
-    | none => exact callLR_ret hp hq hh (fun b key e => by cases e) hd hg
+    | none => exact callLR_ret hp hq hh (fun b key e => by cases e) hd hf hg
     | some bk =>
       obtain ⟨b, key⟩ := bk
       obtain ⟨-, nb, enb, anb, -⟩ := hc b key rfl
-      exact callDMR_ret hp hq hh ⟨nb, enb, anb⟩ hd hg
+      exact callDMR_ret hp hq hh ⟨nb, enb, anb⟩ hd hf hg
   | false =>
     exact callLR_ret hp hq hh (fun b key e => by
       obtain ⟨-, nb, enb, anb, hs⟩ := hc b key e
-      exact ⟨nb, enb, anb, hs rfl⟩) hd hg
+      exact ⟨nb, enb, anb, hs rfl⟩) hd hf hg
 
 end Call
 
@@ -341,7 +344,7 @@ def SixT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      NOK π g ⟨laz, th⟩ →
+      TagsBelow g → NOK π g ⟨laz, th⟩ →
       Ret (sixNextLC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q) (runLCHR env snd mono sup r)
         p q r 3 laz th region) g (Post π g)
 
@@ -354,7 +357,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre.1
     have hq := ihq sup hpre.2
@@ -381,8 +384,9 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       refine Ret.bind (emit_ret _ d1) fun o' g2 h2 => ?_
       obtain ⟨rfl, u2, b2, r2, -⟩ := h2
       have d2 := u2.drop.trans d1
-      exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure Sure.bunt) hp hhp d2
-        (hq π (CGoalL.next (ofSure Sure.bunt) (jmp0 g1.bo)) region g2 d2
+      have f2 := (u1.trans u2).below hf
+      exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure Sure.bunt) hp hhp d2 f2
+        (hq π (CGoalL.next (ofSure Sure.bunt) (jmp0 g1.bo)) region g2 d2 f2
           (show NOK π g2 ⟨_, _⟩ from ⟨rfl, b2, lok_ofSure (sok_bunt _)⟩))
         (lok_ofSure (sok_bunt _))).mono fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | next laz th =>
@@ -392,11 +396,12 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨u2, d2, lh, lt, bo⟩ := h2
       refine Ret.bind (pastL_ret (nex := ⟨hed, jmp0 o⟩) d2 ⟨rfl, bo, lh⟩ hhq) fun nexh g3 h3 => ?_
       obtain ⟨u3, d3, n3⟩ := h3
-      exact (tailT (rp := runLCHR env snd mono sup p) (Lp := nexh.laz) hp hhp d3
-        (hq π (CGoalL.next tel nexh.th) region g3 d3 (show NOK π g3 ⟨_, _⟩ from ⟨n3.args, n3.th, lt.up u3⟩))
+      have f3 := ((u1.trans u2).trans u3).below hf
+      exact (tailT (rp := runLCHR env snd mono sup p) (Lp := nexh.laz) hp hhp d3 f3
+        (hq π (CGoalL.next tel nexh.th) region g3 d3 f3 (show NOK π g3 ⟨_, _⟩ from ⟨n3.args, n3.th, lt.up u3⟩))
         n3.laz).mono fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
   | n0 ax =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     unfold runLCHR
     by_cases h0 : ax = 0
     · rw [if_pos h0]
@@ -412,7 +417,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         simp only [e]
         exact Ret.pure (Post.of_up ⟨u1, d1, n1.args, n1.th, w⟩)
   | n1 k =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     unfold runLCHR
     cases goal with
     | done =>
@@ -433,12 +438,12 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       refine Ret.bind (medeN_ret th k hd hn.laz) fun o g1 h1 => ?_
       exact Ret.pure (Post.of_up ⟨h1.1, h1.2.1, rfl, h1.2.2, lok_ofSure (sok_bunt _)⟩)
   | n2 p q info ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     unfold runLCHR
-    exact callLMR_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (hinted_some p sup hpre.2.1) hpre.1 hd hg
+    exact callLMR_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (hinted_some p sup hpre.2.1) hpre.1 hd hf hg
   | n3 p ihp =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre
     unfold runLCHR
@@ -446,7 +451,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     | next laz th =>
       have hn : NOK π g ⟨laz, th⟩ := hg
       by_cases hne : noneEquivalentL laz = true
-      · simp only [hne, ↓reduceIte]; exact hp π _ region g hd hg
+      · simp only [hne, ↓reduceIte]; exact hp π _ region g hd hf hg
       · simp only [hne, ↓reduceIte]
         refine Ret.bind ((collapseN_ret (nex := ⟨laz, th⟩) hd hn).spec fun x g' e =>
           collapse_ne_none (nex := ⟨laz, th⟩) (by simpa using hne) g x g' e) fun a g1 h1 => ?_
@@ -460,22 +465,22 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
           obtain ⟨u2, d2⟩ := h2
           refine Ret.bind (ret_re' g2) fun r' g3 h3 => ?_
           obtain ⟨rfl, u3, r3, dd3⟩ := h3
-          exact (emitRunT hp (dd3.trans d2) (by omega) _).mono
+          exact (emitRunT hp (dd3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _).mono
             fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
     | pick z o =>
       refine Ret.bind (ret_re' g) fun r g1 h1 => ?_
       obtain ⟨rfl, u1, r1, d1⟩ := h1
-      exact (emitRunT hp (d1.trans hd) (by omega) _).mono fun nex g' h => Post.trans (UpW.of_up u1 π) h
+      exact (emitRunT hp (d1.trans hd) (u1.below hf) (by omega) _).mono fun nex g' h => Post.trans (UpW.of_up u1 π) h
     | done =>
       refine Ret.bind (doneBlocks_ret hd) fun x g1 h1 => ?_
       obtain ⟨o0, o1⟩ := x
       obtain ⟨u1, d1⟩ := h1
       refine Ret.bind (ret_re' g1) fun r g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans d1) (by omega) _).mono
+      exact (emitRunT hp (d2.trans d1) ((u1.trans u2).below hf) (by omega) _).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
   | n4 p ihp =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre
     unfold runLCHR
@@ -485,14 +490,14 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨rfl, u1, r1, d1⟩ := h1
       refine Ret.bind (ret_re' g1) fun arg g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans (d1.trans hd)) (by omega) _).mono
+      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | pick z o =>
       refine Ret.bind (ret_re' g) fun pro g1 h1 => ?_
       obtain ⟨rfl, u1, r1, d1⟩ := h1
       refine Ret.bind (ret_re' g1) fun arg g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans (d1.trans hd)) (by omega) _).mono
+      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | next laz th =>
       have hn : NOK π g ⟨laz, th⟩ := hg
@@ -511,10 +516,10 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨u2, d2⟩ := h2
       refine Ret.bind (ret_re' g2) fun arg g3 h3 => ?_
       obtain ⟨rfl, u3, r3, d3⟩ := h3
-      exact (emitRunT hp (d3.trans d2) (by omega) _).mono
+      exact (emitRunT hp (d3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _).mono
         fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
   | n5 p q ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre.1
     have hq := ihq sup hpre.2
@@ -559,12 +564,13 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
           exact ⟨(u3.trans h4.1).trans u, u.drop.trans h4.2, b'⟩
     obtain ⟨u3, d3, b3⟩ := h3
     have l3 := u3.re
-    exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure (lazyReg g.re)) hp hhp d3
-      (hq π (CGoalL.next (ofSure (lazyReg g1.re)) (jmp0 o)) region g3 d3
+    have f3 := (u02.trans u3).below hf
+    exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure (lazyReg g.re)) hp hhp d3 f3
+      (hq π (CGoalL.next (ofSure (lazyReg g1.re)) (jmp0 o)) region g3 d3 f3
         (show NOK π g3 ⟨_, _⟩ from ⟨rfl, b3, lok_ofSure (sok_reg (by omega))⟩))
       (lok_ofSure (sok_reg (by omega)))).mono fun nex g' h => Post.trans (UpW.of_up (u02.trans u3) π) h
   | n6 p q r ihp ihq ihr =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     have hpre' := hpre
     rw [RunPre] at hpre
     have hp := ihp sup hpre.1
@@ -573,31 +579,35 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     have hhp := hinted_some p sup hpre.1
     unfold runLCHR
     split
-    · exact h6 sup p q r hpre' hp hq hr π _ _ region g hd hg
-    · refine Ret.bind (hr π goal region g hd hg) fun nex1 g1 h1 => ?_
+    · exact h6 sup p q r hpre' hp hq hr π _ _ region g hd hf hg
+    · refine Ret.bind (hr π goal region g hd hf hg) fun nex1 g1 h1 => ?_
       obtain ⟨π1, w1, d1, n1⟩ := h1
-      refine Ret.bind (hq π1 goal region g1 d1 (hg.upw w1)) fun nex0 g2 h2 => ?_
+      refine Ret.bind (hq π1 goal region g1 d1 (w1.1.below hf) (hg.upw w1)) fun nex0 g2 h2 => ?_
       obtain ⟨π2, w2, d2, n0⟩ := h2
       have n1' := n1.upw w2
       refine Ret.bind (emit_ret _ d2) fun yes g3 h3 => ?_
-      obtain ⟨rfl, u3, b3, r3, bo3, t3⟩ := h3
+      obtain ⟨rfl, u3, b3, r3, bo3, t3, e3, -⟩ := h3
       have d3 := u3.drop.trans d2
       refine Ret.bind (emit_ret _ d3) fun nuh g4 h4 => ?_
-      obtain ⟨rfl, u4, b4, r4, bo4, t4⟩ := h4
+      obtain ⟨rfl, u4, b4, r4, bo4, t4, e4, ne4⟩ := h4
       have d4 := u4.drop.trans d3
       refine Ret.bind (setTag_ret g2.bo region g4) fun _ g5 h5 => ?_
-      obtain ⟨u5, r5, bo5, t5⟩ := h5
-      have d5 := u5.drop.trans d4
+      obtain ⟨u5', r5, bo5, t5, e5, -⟩ := h5
+      have u25 : Up g2 g5 := u5' g2 (u3.trans u4) (Nat.le_refl _) (by omega)
+      have d5 := u25.drop.trans d2
       refine Ret.bind (setTag_ret g3.bo region g5) fun _ g6 h6' => ?_
-      obtain ⟨u6, r6, bo6, t6⟩ := h6'
-      have d6 := u6.drop.trans d5
+      obtain ⟨u6', r6, bo6, t6, e6, m6⟩ := h6'
+      have u26 : Up g2 g6 := u6' g2 u25 (by omega) (by omega)
+      have d6 := u26.drop.trans d2
       rw [if_neg (not_not_intro n0.args), if_neg (not_not_intro n1.args)]
       obtain ⟨π3, hy3, hlt3⟩ : ∃ π3 : Nat → Nat, π3 g2.bo = g3.bo ∧ ∀ o, o < g2.bo → π3 o = π2 o :=
         ⟨fun k => if k = g2.bo then g3.bo else π2 k, by simp, fun o ho => by simp [Nat.ne_of_lt ho]⟩
-      have u26 : Up g2 g6 := ((u3.trans u4).trans u5).trans u6
       have w26 : UpW g2 π2 g6 π3 := ⟨u26, hlt3⟩
-      have labY : Lab g6 g2.bo := ⟨u6.blocks _ (u5.blocks _ (u4.blocks _ b3)), u6.tags _ (t5 d4), by omega⟩
-      have labN : Lab g6 g3.bo := ⟨u6.blocks _ (u5.blocks _ b4), t6 d5, by omega⟩
+      have tY : HasT g6 g2.bo := m6 _ (t5 d4)
+      have eY : HoonMap.get g6.blocks g2.bo = some ⟨[], [], Termin.hop nex0.th⟩ := by
+        rw [e6, e5, ne4 _ (by omega)]; exact e3
+      have labY : Lab g6 g2.bo := ⟨by unfold HasB; rw [eY]; rfl, tY, by omega, ⟨_, eY, rfl, _, rfl⟩⟩
+      have labN : Lab g6 g3.bo := lab_new (g := g3) (g1 := g4) (g2 := g6) e4 bo4 (by rw [e6, e5]) (by omega) (t6 d5)
       have L0 : LOK π3 g6 (mk Sure.bunt [((g2.bo, nex0.laz), (g3.bo, nex1.laz))] []) := by
         show LWf _ _ _ _
         rw [lwf_mk, FWf, FWf, BWf]
@@ -606,7 +616,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       refine Ret.bind (liftO_ret elz g6) fun lazy g6' e6 => ?_
       rw [e6.1, e6.2]
       have Lz : LOK π3 g6 lz := pastFork_wf L0 elz
-      refine Ret.bind (hp π3 (CGoalL.pick (jmp0 g2.bo) (jmp0 g3.bo)) region g6 d6
+      refine Ret.bind (hp π3 (CGoalL.pick (jmp0 g2.bo) (jmp0 g3.bo)) region g6 d6 ((w1.1.trans (w2.1.trans u26)).below hf)
         ⟨⟨rfl, labY.1⟩, ⟨rfl, labN.1⟩⟩) fun nexC g7 h7 => ?_
       obtain ⟨π4, w7, d7, nC⟩ := h7
       have Lz7 := Lz.upw w7
@@ -621,14 +631,14 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         exact (copyN_ret (a := ⟨nexC.laz, jmp0 g7.bo⟩) d9 ((nC.laz.up u8).up u9) l9).mono
           fun nex g' h => ⟨π4, W.trans (UpW.of_up ((u8.trans u9).trans h.1) π4), h.2.1, h.2.2⟩
   | n7 p q ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     unfold runLCHR
-    refine Ret.bind (ihq (some p) hpre.2 π goal region g hd hg) fun nex g1 h1 => ?_
+    refine Ret.bind (ihq (some p) hpre.2 π goal region g hd hf hg) fun nex g1 h1 => ?_
     obtain ⟨π1, w1, d1, n1⟩ := h1
-    exact (ihp sup hpre.1 π1 nex.goal region g1 d1 n1).mono fun nex' g' h => Post.trans w1 h
+    exact (ihp sup hpre.1 π1 nex.goal region g1 d1 (w1.1.below hf) n1).mono fun nex' g' h => Post.trans w1 h
   | n10 a v q ihv ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hv := ihv sup hpre.2.1
     have hq := ihq sup hpre.2.2
@@ -641,38 +651,39 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     refine Ret.bind (pastL_ret (nex := ⟨rec, jmp0 o⟩) d2 ⟨rfl, bo, lr⟩ (hinted_some v sup hpre.2.1))
       fun nexR g3 h3 => ?_
     obtain ⟨u3, d3, n3⟩ := h3
-    exact (tailT (rp := runLCHR env snd mono sup q) (Lp := nexR.laz) hq (hinted_some q sup hpre.2.2) d3
-      (hv π (CGoalL.next don nexR.th) region g3 d3 (show NOK π g3 ⟨_, _⟩ from ⟨n3.args, n3.th, ld.up u3⟩))
+    have f3 := ((u1.trans u2).trans u3).below hf
+    exact (tailT (rp := runLCHR env snd mono sup q) (Lp := nexR.laz) hq (hinted_some q sup hpre.2.2) d3 f3
+      (hv π (CGoalL.next don nexR.th) region g3 d3 f3 (show NOK π g3 ⟨_, _⟩ from ⟨n3.args, n3.th, ld.up u3⟩))
       n3.laz).mono fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
   | n11s tag q body ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hq := ihq sup hpre
     unfold runLCHR
     split
-    · exact hq π goal region g hd hg
+    · exact hq π goal region g hd hf hg
     · refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
       obtain ⟨u1, d1, n1⟩ := h1
       refine Ret.bind (pastIfL_ret (snd := snd) (nom := q) (region := region) d1 n1) fun nex' g2 h2 => ?_
       obtain ⟨u2, d2, n2⟩ := h2
-      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq d2 n2 _ _
+      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq d2 ((u1.trans u2).below hf) n2 _ _
         (fun π' g' nexFol prol w d' n' b' => ?_)).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
       exact Ret.pure (Post.of_up ⟨Up.refl g', d', rfl, b', n'.laz⟩)
   | n11d tag h q body ihh ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hh := ihh sup hpre.1
     have hq := ihq sup hpre.2
     unfold runLCHR
     split
-    · refine Ret.bind (hq π goal region g hd hg) fun nexFol g1 h1 => ?_
+    · refine Ret.bind (hq π goal region g hd hf hg) fun nexFol g1 h1 => ?_
       obtain ⟨π1, w1, d1, n1⟩ := h1
       split
       · exact Ret.pure ⟨π1, w1, d1, n1⟩
       · refine Ret.bind (pastL_ret d1 n1 (hinted_some h sup hpre.1)) fun nexFol' g2 h2 => ?_
         obtain ⟨u2, d2, n2⟩ := h2
-        exact (runCopyT (Lp := ofSure Sure.bunt) (th := nexFol'.th) hh d2
+        exact (runCopyT (Lp := ofSure Sure.bunt) (th := nexFol'.th) hh d2 ((w1.1.trans u2).below hf)
           ⟨n2.args, n2.th, lok_ofSure (sok_bunt _)⟩ n2.laz).mono
           fun nex g' h => Post.trans (w1.trans (UpW.of_up u2 π1)) h
     · refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
@@ -681,13 +692,14 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨u2, d2, n2⟩ := h2
       refine Ret.bind (ret_re' g2) fun toke g3 h3 => ?_
       obtain ⟨rfl, u3, r3, d3⟩ := h3
-      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq (d3.trans d2) (n2.up u3) _ _
+      have f3 := ((u1.trans u2).trans u3).below hf
+      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq (d3.trans d2) f3 (n2.up u3) _ _
         (fun π' g' nexFol prol w d' n' b' => ?_)).mono
         fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
-      exact runCopyT (Lp := ofSure (lazyReg g2.re)) (th := jmp0 prol) hh d'
+      exact runCopyT (Lp := ofSure (lazyReg g2.re)) (th := jmp0 prol) hh d' (w.1.below f3)
         ⟨rfl, b', lok_ofSure (sok_reg (by have := w.1.re; omega))⟩ n'.laz
   | n12 p q ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre.1
     have hq := ihq sup hpre.2
@@ -705,13 +717,14 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     refine Ret.bind (emit_ret _ dd4) fun o g5 h5 => ?_
     obtain ⟨rfl, u5, b5, r5, -⟩ := h5
     have d5 := u5.drop.trans dd4
-    exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure (lazyReg g3.re)) hp (hinted_some p sup hpre.1) d5
-      (hq π (CGoalL.next (ofSure (lazyReg g2.re)) (jmp0 g4.bo)) region g5 d5
+    have f5 := ((((u1.trans u2).trans u3).trans u4).trans u5).below hf
+    exact (tailT (rp := runLCHR env snd mono sup p) (Lp := ofSure (lazyReg g3.re)) hp (hinted_some p sup hpre.1) d5 f5
+      (hq π (CGoalL.next (ofSure (lazyReg g2.re)) (jmp0 g4.bo)) region g5 d5 f5
         (show NOK π g5 ⟨_, _⟩ from ⟨rfl, b5, lok_ofSure (sok_reg (by omega))⟩))
       (lok_ofSure (sok_reg (by omega)))).mono
       fun nex g' h => Post.trans (UpW.of_up ((((u1.trans u2).trans u3).trans u4).trans u5) π) h
   | mean p b q body k ihp ihq =>
-    intro sup hpre π goal region g hd hg
+    intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
     have hp := ihp sup hpre.2.1
     have hq := ihq sup hpre.2.2
@@ -725,10 +738,11 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨u2, d2, n2⟩ := h2
       refine Ret.bind (ret_re' g2) fun toke g3 h3 => ?_
       obtain ⟨rfl, u3, r3, d3⟩ := h3
-      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq (d3.trans d2) (n2.up u3) _ _
+      have f3 := ((u1.trans u2).trans u3).below hf
+      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq (d3.trans d2) f3 (n2.up u3) _ _
         (fun π' g' nexFol prol w d' n' b' => ?_)).mono
         fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
-      exact runCopyT (Lp := ofSure (lazyReg g2.re)) (th := jmp0 prol) hp d'
+      exact runCopyT (Lp := ofSure (lazyReg g2.re)) (th := jmp0 prol) hp d' (w.1.below f3)
         ⟨rfl, b', lok_ofSure (sok_reg (by have := w.1.re; omega))⟩ n'.laz
     · rename_i n hk
       refine Ret.bind (needOrdAllocRegs_ret NeedOrd.none g trivial) fun subNed g0 h0 => ?_
@@ -738,17 +752,23 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨u1, d1, n1⟩ := h1
       refine Ret.bind (pastIfL_ret (snd := snd) (nom := q) (region := region) d1 n1) fun nex' g2 h2 => ?_
       obtain ⟨u2, d2, n2⟩ := h2
-      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq d2 n2 _ _
+      have f2 := ((o0.up.trans u1).trans u2).below hf
+      refine (hintFrameT (rq := runLCHR env snd mono sup q) hq d2 f2 n2 _ _
         (fun π' g' nexFol prol w d' n' b' => ?_)).mono
         fun nex g' h => Post.trans (UpW.of_up ((o0.up.trans u1).trans u2) π) h
       have hs : snd p NeedOrd.none = true := hpre.1.2 (by rw [hk]; rfl)
       simp only [hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-      exact runCopyT (Lp := ofSure ⟨subNed, HoonSet.empty⟩) (th := jmp0 prol) hp d'
+      exact runCopyT (Lp := ofSure ⟨subNed, HoonSet.empty⟩) (th := jmp0 prol) hp d' (w.1.below f2)
         ⟨rfl, b', lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y),
           nb0.mono (by have := w.1.re; have := u1.re; have := u2.re; omega)⟩⟩ n'.laz
 
 /-- The empty state is in `%run` mode. -/
 theorem gen0_drop : (gen0 : Gen Map).drop = false := rfl
+
+/-- The empty state has no tag. -/
+theorem gen0_below : TagsBelow (gen0 : Gen Map) := fun o h => by
+  unfold HasT at h
+  simp [gen0, HoonMap.get_empty] at h
 
 /-- **The top run returns a result that `+kerf` takes** (`KerfPre`): the run on `%done` from the
 empty state, on a nomm with `RunPre`, given the case `%6` under `%next`. -/
@@ -757,7 +777,7 @@ theorem runLCHR_kerfPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
     ∃ (nex : NextL S) (g1 : Gen Map),
       runLCHR env snd mono Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) ∧ KerfPre g1 nex := by
   obtain ⟨nex, g1, e, π', -, d, n⟩ :=
-    runLCHR_ret env snd mono h6 nm Option.none hpre (fun o => o) CGoalL.done [] gen0 gen0_drop trivial
+    runLCHR_ret env snd mono h6 nm Option.none hpre (fun o => o) CGoalL.done [] gen0 gen0_drop gen0_below trivial
   exact ⟨nex, g1, e, d, (lok_nodes n.laz).1, (lok_nodes n.laz).2⟩
 
 /-! ## The case `%6` under `%next`, by its phases -/
@@ -788,7 +808,7 @@ def SixSimpleT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonM
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
+      TagsBelow g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
       Ret (sixNextSimpleC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
         (runLCHR env snd mono sup r) p laz th region) g (Post π g)
 
@@ -800,7 +820,7 @@ def SixForkT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMap
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false →
+      TagsBelow g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false →
       Ret (sixNextForkC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
         (runLCHR env snd mono sup r) p laz th region) g (Post π g)
 
@@ -820,13 +840,13 @@ theorem sixNextLC_sure (cod : Bell → Option Bool) (rp rq rr : CGoalL S → Lis
 phase S at one register), the fuel `3` is enough by `LeapOK`. -/
 theorem sixT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool}
     (hl : ∀ sup p q r, RunPre env snd mono sup (Nomm.n6 p q r) → LeapOK S q r)
-    (hs : SixSimpleT S Map env snd mono) (hf : SixForkT S Map env snd mono) : SixT S Map env snd mono := by
+    (hs : SixSimpleT S Map env snd mono) (hF : SixForkT S Map env snd mono) : SixT S Map env snd mono := by
   intro sup p q r hpre hp hq hr
   have base : ∀ (k : Nat) (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map),
-      g.drop = false → NOK π g ⟨laz, th⟩ → leap laz q r = some Option.none →
+      g.drop = false → TagsBelow g → NOK π g ⟨laz, th⟩ → leap laz q r = some Option.none →
       Ret (sixNextLC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q) (runLCHR env snd mono sup r)
         p q r (k + 2) laz th region) g (Post π g) := by
-    intro k π laz th region g hd hn hleap
+    intro k π laz th region g hd hf hn hleap
     unfold sixNextLC
     simp only [hleap]
     split
@@ -839,23 +859,23 @@ theorem sixT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool}
         rw [sixNextLC_sure]
         have hs' : HoonSet.small (HoonSet.empty : S) = true :=
           (HoonSet.small_iff _).mpr (fun x hx => absurd hx (HoonSet.mem_empty x))
-        exact (hs sup p q r hpre hp hq hr π _ (jmp0 out) region g1 d1
+        exact (hs sup p q r hpre hp hq hr π _ (jmp0 out) region g1 d1 (u1.below hf)
           ⟨rfl, b1, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), nb_this lt1⟩⟩
           (by simp [noneEquivalentL, ofSure, Sure.bunt, noneForks, noneBonds, hs'])).mono
           fun nex g' h => Post.trans (UpW.of_up u1 π) h
-      · exact hf sup p q r hpre hp hq hr π laz th region g hd hn c1'
+      · exact hF sup p q r hpre hp hq hr π laz th region g hd hf hn c1'
     · rename_i c1
-      exact hs sup p q r hpre hp hq hr π laz th region g hd hn (by simpa using c1)
-  intro π laz th region g hd hn
+      exact hs sup p q r hpre hp hq hr π laz th region g hd hf hn (by simpa using c1)
+  intro π laz th region g hd hf hn
   obtain ⟨res, el, hres⟩ := hl sup p q r hpre g.re (Lab g) π laz hn.laz
   cases res with
-  | none => exact base 1 π laz th region g hd hn el
+  | none => exact base 1 π laz th region g hd hf hn el
   | some x =>
     obtain ⟨rest, bys⟩ := x
     obtain ⟨wr, wb, e2⟩ := hres rest bys rfl
     unfold sixNextLC
     simp only [el]
-    refine Ret.bind (base 0 π rest th region g hd ⟨hn.args, hn.th, wr⟩ e2) fun nex g1 h1 => ?_
+    refine Ret.bind (base 0 π rest th region g hd hf ⟨hn.args, hn.th, wr⟩ e2) fun nex g1 h1 => ?_
     obtain ⟨π1, w1, d1, n1⟩ := h1
     exact (copyAll_ret bys d1 n1 (fun b hb => LOK.upw (wb b hb) w1)).mono
       fun nex' g' h => ⟨π1, w1.trans (UpW.of_up h.1 π1), h.2.1, h.2.2⟩
