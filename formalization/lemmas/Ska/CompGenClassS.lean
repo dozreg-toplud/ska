@@ -74,14 +74,17 @@ theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = tru
   | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
 
 /-- **The fragment beyond `FragX`, ONE class** (since C13; `ConsFrag` and
-`GenFrag` are in it: `ConsFrag.to0`, `GenFrag.to0`): `[0 a]` (`a ≥ 1`),
-`[1 k]`, the cons, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of any of its
-nomms, and `[7 p q]` of two of them when `p` is of `ConsFrag` (it runs at
-`q`'s result, which may have entries: `NextGCS`) or `q` holds no `%6` (its
-result has no entry, `p` runs in `NextGC0`). -/
+`GenFrag` are in it: `ConsFrag.to0`, `GenFrag.to0`): a LEAF is any
+hint-free, call-free nomm without `%6` (`pure`, `noSix`: `[0 a]` with
+`[0 0]`, `[1 k]`, `%3`, `%4`, `%5`, the cons, `%7`, `%10` of such), with a
+formula that is a cell and annotated by it; over the leaves the cons,
+`[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of any of its nomms, and `[7 p q]`
+of two of them when `p` is of `ConsFrag` (it runs at `q`'s result, which may
+have entries: `NextGCS`) or `q` holds no `%6` (its result has no entry, `p`
+runs in `NextGC0`). -/
 inductive Frag0 : Noun → Nomm → Prop
-  | n0 {a : Nat} : 1 ≤ a → Frag0 (slot a) (Nomm.n0 a)
-  | n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k)
+  | leaf {f : Noun} {nm : Nomm} : nm.pure = true → noSix nm = true → (∃ a b, f = C a b) →
+      (∀ (lib : Lib) (code : Bell → Option Nomm) (P : Noun → Prop), Annot lib code P f nm) → Frag0 f nm
   | cons {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (C fp fq) (Nomm.cons p q)
   | n7 {fb fc : Noun} {p q : Nomm} : Frag0 fb p → Frag0 fc q → (ConsFrag fb p ∨ noSix q = true) →
       Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
@@ -93,8 +96,7 @@ inductive Frag0 : Noun → Nomm → Prop
 
 theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := by
   induction h with
-  | n0 _ => rfl
-  | n1 _ => rfl
+  | leaf hp _ _ _ => exact hp
   | cons _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
   | n7 _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
   | n6 _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
@@ -103,11 +105,18 @@ theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := b
   | n5 _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
 
 theorem Frag0.cell {f : Noun} {nm : Nomm} (h : Frag0 f nm) : ∃ a b, f = C a b := by
-  cases h <;> exact ⟨_, _, rfl⟩
+  cases h <;> first | assumption | exact ⟨_, _, rfl⟩
+
+/-- **`[0 a]`, any axis** (`[0 0]`, the crash, included): a leaf. -/
+theorem Frag0.n0 (a : Nat) : Frag0 (slot a) (Nomm.n0 a) :=
+  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n0
+
+theorem Frag0.n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k) :=
+  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n1
 
 theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
   induction h with
-  | n0 ha => exact Frag0.n0 (by omega)
+  | n0 ha => exact Frag0.n0 _
   | n1 k => exact Frag0.n1 k
   | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
   | n7 hp _ ihp ihq => exact Frag0.n7 ihp ihq (Or.inl hp)
@@ -115,7 +124,7 @@ theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := 
 /-- **`GenFrag` is in `Frag0`**: the `q` of its `[7 p q]` holds no `%6`. -/
 theorem GenFrag.to0 {f : Noun} {nm : Nomm} (h : GenFrag f nm) : Frag0 f nm := by
   induction h with
-  | n0 ha => exact Frag0.n0 ha
+  | n0 ha => exact Frag0.n0 _
   | n1 k => exact Frag0.n1 k
   | n3 _ ih => exact Frag0.n3 ih
   | n4 _ ih => exact Frag0.n4 ih

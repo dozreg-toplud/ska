@@ -50,16 +50,24 @@ theorem genFrag6_cell {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) : ∃ a b, f = 
 theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm} (h : Frag0 f nm) :
     ∀ P, Annot lib code P f nm := by
   induction h with
-  | n0 _ => exact fun _ => Annot.n0
-  | n1 k => exact fun _ => Annot.n1
+  | leaf _ _ _ ha => exact fun P => ha lib code P
   | cons hp _ ihp ihq =>
     intro P
-    cases hp <;> exact Annot.cons (ihp P) (ihq P)
+    obtain ⟨a1, a2, rfl⟩ := hp.cell
+    exact Annot.cons (ihp P) (ihq P)
   | @n7 fb fc p q _ _ _ ihp ihq => exact fun P => Annot.n7 (ihp P) (ihq (Img lib P fb))
   | n6 _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
   | n4 _ ih => exact fun P => Annot.n4 (ih P)
   | n3 _ ih => exact fun P => Annot.n3 (ih P)
   | n5 _ _ ihp ihq => exact fun P => Annot.n5 (ihp P) (ihq P)
+
+/-- **`[10 [a v] q]` of two nomms of the class without `%6`** (`a ≠ 0`, as
+the annotation asks): a leaf. -/
+theorem Frag0.n10 {a : Nat} {fv fq : Noun} {v q : Nomm} (ha : a ≠ 0) (hv : Frag0 fv v) (hq : Frag0 fq q)
+    (h6v : noSix v = true) (h6q : noSix q = true) :
+    Frag0 (Nock.n3 (A 10) (Nock.n2 (A a) fv) fq) (Nomm.n10 a v q) :=
+  Frag0.leaf (by simp [Nomm.pure, hv.pure, hq.pure]) (by simp [noSix, h6v, h6q]) ⟨_, _, rfl⟩
+    fun _ _ P => Annot.n10 ha (hv.annot P) (hq.annot P)
 
 /-- **`+mink` on a `Frag0` formula is its nomm's pure value.** -/
 theorem frag0_minkEq {f : Noun} {nm : Nomm} (h : Frag0 f nm) (lib : Lib) (P : Noun → Prop) :

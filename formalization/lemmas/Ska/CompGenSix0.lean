@@ -31,7 +31,7 @@ of the test's result (`+past-fork` of a pure test is the identity).
   through proxies) and `+copy` (adds `r` to the test's sure part), is in
   `RunOKGen` with the test's entries: its own `sem` is taken with the input need `[ned r]` for `[s0 s]`,
   the kern's ops filling each lazy block from `r` (`kernFillL`).
-* `TagSG`, `tagSG_genFrag`: a `GenFrag` test under `%pick` sets only tags
+* `TagSG`, `frag_of_pure_noSix`, `tagCS_leaf`: a call-free nomm without `%6` at a sure goal sets only tags
   and `cond` keys with its region as a suffix, and its result's entries'
   blocks have such tags (the tag clause of `DoneGS` at a leaf).
 * **`closed0_n6_ent`**: `%6` at an entry-free goal is in `NextGC0`, with the
@@ -409,16 +409,57 @@ abbrev TagSG (env : CallEnv) (nm : Nomm) : Prop :=
     runLC env sup nm goal.toL region g0 = some (nex, g1) →
     TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
 
-/-- **A `GenFrag` leaf meets `TagSG`** (`runX_tags`, and `runX_keeps` for
-`cond`). -/
-theorem tagSG_genFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : GenFrag f nm) :
-    TagSG (S := S) (Map := Map) env nm := by
-  intro sup region g0 g1 nex goal _ gi d0 hr
-  have hfx : FragX (S := S) nm := FragX.frag (genFrag_frag h)
-  rw [runLC_eq env nm (Nomm.noCall_of_pure nm (genFrag_pure h))] at hr
-  have h6 : sixCount nm ≤ 255 := by rw [genFrag_sixCount h]; omega
-  have K := runX_keeps hfx d0 (gi.mono (Nat.zero_le _)) h6 hr
-  have T := runX_tags hfx d0 (gi.mono (Nat.zero_le _)) h6 hr
+/-- **A call-free nomm without `%6` is in `Frag` at every goal** (the
+converse of `frag_pure_noSix`). -/
+theorem frag_of_pure_noSix : ∀ (nm : Nomm), nm.pure = true → noSix nm = true → ∀ goal : CGoal S, Frag nm goal := by
+  intro nm
+  induction nm with
+  | n0 => intro _ _ goal; simp only [Frag]
+  | n1 => intro _ _ goal; simp only [Frag]
+  | n7 p q ihp ihq =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix, Bool.and_eq_true] at hp h6
+    exact ⟨ihq hp.2 h6.2 goal, fun _ _ => ihp hp.1 h6.1 _⟩
+  | n3 p ihp =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix] at hp h6
+    cases goal <;> simp only [Frag] <;> exact fun _ _ => ihp hp h6 _
+  | n4 p ihp =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix] at hp h6
+    cases goal <;> simp only [Frag] <;> exact fun _ _ => ihp hp h6 _
+  | n5 p q ihp ihq =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix, Bool.and_eq_true] at hp h6
+    exact ⟨fun _ _ => ihp hp.1 h6.1 _, fun _ _ => ihq hp.2 h6.2 _⟩
+  | cons p q ihp ihq =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix, Bool.and_eq_true] at hp h6
+    exact ⟨fun _ _ => ihp hp.1 h6.1 _, fun _ _ => ihq hp.2 h6.2 _⟩
+  | n10 x v q ihv ihq =>
+    intro hp h6 goal
+    simp only [Nomm.pure, noSix, Bool.and_eq_true] at hp h6
+    exact ⟨fun _ _ => ihv hp.1 h6.1 _, fun _ _ => ihq hp.2 h6.2 _⟩
+  | n6 => intro _ h6; simp [noSix] at h6
+  | n2 => intro hp; simp [Nomm.pure] at hp
+  | n11s => intro hp; simp [Nomm.pure] at hp
+  | n11d => intro hp; simp [Nomm.pure] at hp
+  | n12 => intro hp; simp [Nomm.pure] at hp
+  | mean => intro hp; simp [Nomm.pure] at hp
+
+/-- **The tag clause of a call-free nomm without `%6`, at any sure goal**
+(`runX_tags`, and `runX_keeps` for `cond`): at the goals that are not
+`%next` it is `TagSG`. -/
+theorem tagCS_leaf (env : CallEnv) {nm : Nomm} (hp : nm.pure = true) (h6 : noSix nm = true)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S)
+    (gi : GoalIn g0.re goal) (d0 : g0.drop = false)
+    (hr : runLC env sup nm goal.toL region g0 = some (nex, g1)) :
+    TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
+  have hfx : FragX (S := S) nm := FragX.frag (frag_of_pure_noSix nm hp h6)
+  rw [runLC_eq env nm (Nomm.noCall_of_pure nm hp)] at hr
+  have hc : sixCount nm ≤ 255 := by rw [sixCount_pure_noSix nm hp h6]; omega
+  have K := runX_keeps hfx d0 gi hc hr
+  have T := runX_tags hfx d0 gi hc hr
   exact ⟨⟨T.step, CondTag.of_eq K.cnd, K.keeps.drop⟩, T.ent⟩
 
 /-! ## `%6` at an entry-free goal -/
