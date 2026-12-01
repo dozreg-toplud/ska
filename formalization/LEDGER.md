@@ -1808,7 +1808,9 @@ also feed `direPokeAt`):
   agrees block for block on the nomm without the hints `+run` drops (`dropHints`).  It does not need
   pessimization or a ring: any hint in an n-ary member's nomm does it.  Repair (not done): the hint
   cases of `runLCHR` added to `runLCS2` and `runLCMR env false` in place.  Still open after it: the
-  entries through the loop (`fin_fold` with a list-indexed invariant, README Gaps 21.22 (10)), the
+  entries through the loop (`memDoneEnt_realS2` is the `%done` gate with the entry `FinEnt`, and
+  `MlDone` of `Compiler/CompSccLoopDoneEntries.lean` the invariant of the final fold; the fold itself,
+  `fin_fold` with a list-indexed invariant, is not threaded: README Gaps 21.22 (10)), the
   gate's hypotheses, `DFix`.  `SoftAgree` does not follow from `ringsS` alone (Gaps 21.22 (10) (iv)).
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
