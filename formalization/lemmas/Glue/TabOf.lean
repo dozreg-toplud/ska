@@ -1,5 +1,6 @@
 import lemmas.Glue.Instance17
 import lemmas.Ska.TabModel
+import lemmas.Ska.MsgKeptAbs
 
 /-!
 # `tabOf`: the final table of the SCC loop, on the pill's sets (track M, 2026-12-01)
@@ -537,6 +538,24 @@ assert `%shape-moved` (lines 3603 to 3610) is this statement, and it fired nowhe
 def FinalStillT (cf : Nat) (L : LongB FinMap) (b : Bell) : Prop :=
   ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl →
     FinalStill (tabCfg cf L b (tabEnv cf L b)) sl
+
+/-- **L1 at the table, from the two facts on the member compile that are open**: the `%must`
+compile reads the views at the `kids` only (`hk`: F1, the congruence of `+run-shape` in its
+environment, and that the calls of the nomm of `+inlined` inside the SCC are `kids`), and, at the
+views of the state the sweeps left, the `%done` compile finds the `need-new` of the `%must` compile
+(`hsh`: the compiler's assert `%shape-mismatch`, lines 3552 to 3561).  The two facts on the join are
+proved for `+msg-need-ord-kept` (`Comp.kept_self`, `Comp.kept_abs`). -/
+theorem finalStillT_of (cf : Nat) (L : LongB FinMap) (b : Bell)
+    (hk : ∀ k vn vs vn' vs', (∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) →
+      (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn vs = (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn' vs')
+    (hsh : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      ((tabCfg cf L b (tabEnv cf L b)).comp k Mode.done (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)).nn =
+        ((tabCfg cf L b (tabEnv cf L b)).comp k Mode.must (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)).nn) : FinalStillT cf L b :=
+  fun n sl h => finalStill_of (tabCfg cf L b (tabEnv cf L b)) h (scc_sub_order cf L b (envSofT cf L b))
+    (fun _ k hk' => scc_sub_order cf L b (envSofT cf L b) k (mem_kidsT hk')) hk (hsh n sl h)
+    (fun _ n => Comp.kept_self n _) (fun _ n p => Comp.kept_abs n p _)
 
 /-- **Under L1 the views of `b`'s `%done` compile are `T.need` / `T.sure` at the members** (an SCC
 that goes through the loop). -/
