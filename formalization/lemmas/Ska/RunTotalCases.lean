@@ -112,7 +112,7 @@ variable {env : CallEnv} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p
   {g : Gen Map} {region : List Nat}
 
 /-- The run of the formula's formula, or nothing where it is safe. -/
-theorem optRunT (hq : RunT rq) (hd : g.drop = false) (hf : TagsBelow g) {th : Jmp} (hn : NOK π g (⟨ofSure Sure.bunt, th⟩ : NextL S)) :
+theorem optRunT (hq : RunT rq) (hd : g.drop = false) (hf : Below g) {th : Jmp} (hn : NOK π g (⟨ofSure Sure.bunt, th⟩ : NextL S)) :
     Ret (if safeFolFol q then pure (⟨ofSure Sure.bunt, th⟩ : NextL S)
       else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S)) g (Post π g) := by
   split
@@ -170,7 +170,7 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
 /-- **The direct call with `mono` `&` returns.** -/
 theorem callDMR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome = true) {b : Bell}
     {key : Option Noun} (hnb : ∃ nb, memoNeed key (env.need b) = some nb ∧ OrdAlloc nb) {goal : CGoalL S}
-    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : Below g) (hg : GOK π g goal) :
     Ret (callDMR env rp rq p q b key goal region : CM Map (NextL S)) g (Post π g) := by
   obtain ⟨nb, enb, anb⟩ := hnb
   have main : Ret (match memoNeed key (env.need b) with
@@ -213,7 +213,7 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
     {info : Option (Bell × Option Noun)} {sup : Option Nomm}
     (hnb : ∀ b key, info = some (b, key) → ∃ nb, memoNeed key (env.need b) = some nb ∧ OrdAlloc nb ∧
       (key.isNone && env.sof (made p sup) p q b nb) = false) {goal : CGoalL S}
-    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : Below g) (hg : GOK π g goal) :
     Ret (callLR env rp rq p q info sup goal region : CM Map (NextL S)) g (Post π g) := by
   unfold callLR
   cases info with
@@ -303,7 +303,7 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
 theorem callLMR_ret {mono : Bool} (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome = true)
     {info : Option (Bell × Option Noun)} {sup : Option Nomm}
     (hc : ∀ b key, info = some (b, key) → CallPre env mono sup p q b key) {goal : CGoalL S}
-    (hd : g.drop = false) (hf : TagsBelow g) (hg : GOK π g goal) :
+    (hd : g.drop = false) (hf : Below g) (hg : GOK π g goal) :
     Ret (callLMR env mono rp rq p q info sup goal region : CM Map (NextL S)) g (Post π g) := by
   unfold callLMR
   cases mono with
@@ -335,6 +335,42 @@ theorem pastFork_isSome {cod : Bell → Option Bool} {nom : Nomm} (hh : (hinted 
 theorem liftO_ret {α : Type} {x : Option α} {a : α} (e : x = some a) (g : Gen Map) :
     Ret (liftO x : CM Map α) g fun y g' => y = a ∧ g' = g := ⟨a, g, by rw [e]; rfl, rfl, rfl⟩
 
+/-- **The end of every `%6`**: `+past-fork` over the fork of the two branches' needs at the labels
+`yes` and `nuh`, the run of the test into them (`%pick`), `+copy` (after `+lazy-shut` when the fork
+is big). -/
+theorem sixTailT {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm} (hp : RunT rp)
+    (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : Gen Map} {region : List Nat} {yes nuh : Nat}
+    {l0 l1 : Lazy S} (hd : g.drop = false) (hf : Below g) (labY : Lab g yes) (labN : Lab g nuh) (hπ : nuh = π yes)
+    (L0 : LOK π g l0) (L1 : LOK π g l1) :
+    Ret (do
+      let lazy ← liftO (pastFork cod (mk Sure.bunt [((yes, l0), (nuh, l1))] []) p)
+      let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+      if !(lazyBig (softLess noSoft lazy)) then copyL nexCond lazy else do
+        let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
+        let lazy ← lazyShut o lazy
+        copyL ⟨nexCond.laz, jmp0 o⟩ lazy : CM Map (NextL S)) g (Post π g) := by
+  have LL : LOK π g (mk Sure.bunt [((yes, l0), (nuh, l1))] []) := by
+    show LWf _ _ _ _
+    rw [lwf_mk, FWf, FWf, BWf]
+    exact ⟨sok_bunt _, ⟨⟨labY, labN, hπ⟩, L0, L1, trivial⟩, trivial⟩
+  obtain ⟨lz, elz⟩ := pastFork_isSome hh (mk Sure.bunt [((yes, l0), (nuh, l1))] [])
+  refine Ret.bind (liftO_ret elz g) fun lazy g' e => ?_
+  rw [e.1, e.2]
+  have Lz : LOK π g lz := pastFork_wf LL elz
+  refine Ret.bind (hp π (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region g hd hf ⟨⟨rfl, labY.1⟩, ⟨rfl, labN.1⟩⟩)
+    fun nexC g7 h7 => ?_
+  obtain ⟨π4, w7, d7, nC⟩ := h7
+  have Lz7 := Lz.upw w7
+  split
+  · exact (copyN_ret d7 nC.laz Lz7).mono fun nex g' h => ⟨π4, w7.trans (UpW.of_up h.1 π4), h.2.1, h.2.2⟩
+  · refine Ret.bind (emit_ret _ d7) fun o g8 h8 => ?_
+    obtain ⟨rfl, u8, b8, r8, -⟩ := h8
+    have d8 := u8.drop.trans d7
+    refine Ret.bind (lazyShut_ret d8 b8 (Lz7.up u8)) fun lz' g9 h9 => ?_
+    obtain ⟨u9, d9, l9⟩ := h9
+    exact (copyN_ret (a := ⟨nexC.laz, jmp0 g7.bo⟩) d9 ((nC.laz.up u8).up u9) l9).mono
+      fun nex g' h => ⟨π4, w7.trans (UpW.of_up ((u8.trans u9).trans h.1) π4), h.2.1, h.2.2⟩
+
 /-- **The case `%6` under `%next` returns and keeps the invariant**, from the totality of the
 runs of its parts (NOT proved here: the arms `+leap`, `+fork`, `+sect`, `+insert-hop`,
 `+copy-tag`; README Gaps 34). -/
@@ -344,7 +380,7 @@ def SixT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      TagsBelow g → NOK π g ⟨laz, th⟩ →
+      Below g → NOK π g ⟨laz, th⟩ →
       Ret (sixNextLC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q) (runLCHR env snd mono sup r)
         p q r 3 laz th region) g (Post π g)
 
@@ -608,28 +644,8 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         rw [e6, e5, ne4 _ (by omega)]; exact e3
       have labY : Lab g6 g2.bo := ⟨by unfold HasB; rw [eY]; rfl, tY, by omega, ⟨_, eY, rfl, _, rfl⟩⟩
       have labN : Lab g6 g3.bo := lab_new (g := g3) (g1 := g4) (g2 := g6) e4 bo4 (by rw [e6, e5]) (by omega) (t6 d5)
-      have L0 : LOK π3 g6 (mk Sure.bunt [((g2.bo, nex0.laz), (g3.bo, nex1.laz))] []) := by
-        show LWf _ _ _ _
-        rw [lwf_mk, FWf, FWf, BWf]
-        exact ⟨sok_bunt _, ⟨⟨labY, labN, hy3.symm⟩, n0.laz.upw w26, n1'.laz.upw w26, trivial⟩, trivial⟩
-      obtain ⟨lz, elz⟩ := pastFork_isSome hhp (mk Sure.bunt [((g2.bo, nex0.laz), (g3.bo, nex1.laz))] [])
-      refine Ret.bind (liftO_ret elz g6) fun lazy g6' e6 => ?_
-      rw [e6.1, e6.2]
-      have Lz : LOK π3 g6 lz := pastFork_wf L0 elz
-      refine Ret.bind (hp π3 (CGoalL.pick (jmp0 g2.bo) (jmp0 g3.bo)) region g6 d6 ((w1.1.trans (w2.1.trans u26)).below hf)
-        ⟨⟨rfl, labY.1⟩, ⟨rfl, labN.1⟩⟩) fun nexC g7 h7 => ?_
-      obtain ⟨π4, w7, d7, nC⟩ := h7
-      have Lz7 := Lz.upw w7
-      have W : UpW g π g7 π4 := ((w1.trans w2).trans w26).trans w7
-      split
-      · exact (copyN_ret d7 nC.laz Lz7).mono fun nex g' h => ⟨π4, W.trans (UpW.of_up h.1 π4), h.2.1, h.2.2⟩
-      · refine Ret.bind (emit_ret _ d7) fun o g8 h8 => ?_
-        obtain ⟨rfl, u8, b8, r8, -⟩ := h8
-        have d8 := u8.drop.trans d7
-        refine Ret.bind (lazyShut_ret d8 b8 (Lz7.up u8)) fun lz' g9 h9 => ?_
-        obtain ⟨u9, d9, l9⟩ := h9
-        exact (copyN_ret (a := ⟨nexC.laz, jmp0 g7.bo⟩) d9 ((nC.laz.up u8).up u9) l9).mono
-          fun nex g' h => ⟨π4, W.trans (UpW.of_up ((u8.trans u9).trans h.1) π4), h.2.1, h.2.2⟩
+      exact (sixTailT hp hhp d6 ((w1.1.trans (w2.1.trans u26)).below hf) labY labN hy3.symm (n0.laz.upw w26)
+        (n1'.laz.upw w26)).mono fun nex g' h => Post.trans ((w1.trans w2).trans w26) h
   | n7 p q ihp ihq =>
     intro sup hpre π goal region g hd hf hg
     rw [RunPre] at hpre
@@ -765,9 +781,9 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
 /-- The empty state is in `%run` mode. -/
 theorem gen0_drop : (gen0 : Gen Map).drop = false := rfl
 
-/-- The empty state has no tag. -/
-theorem gen0_below : TagsBelow (gen0 : Gen Map) := fun o h => by
-  unfold HasT at h
+/-- The empty state has no block and no tag. -/
+theorem gen0_below : Below (gen0 : Gen Map) := fun o h => by
+  unfold HasT HasB at h
   simp [gen0, HoonMap.get_empty] at h
 
 /-- **The top run returns a result that `+kerf` takes** (`KerfPre`): the run on `%done` from the
@@ -808,7 +824,7 @@ def SixSimpleT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonM
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      TagsBelow g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
+      Below g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
       Ret (sixNextSimpleC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
         (runLCHR env snd mono sup r) p laz th region) g (Post π g)
 
@@ -820,7 +836,7 @@ def SixForkT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMap
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
     RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
     ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
-      TagsBelow g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false →
+      Below g → NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false →
       Ret (sixNextForkC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
         (runLCHR env snd mono sup r) p laz th region) g (Post π g)
 
@@ -843,7 +859,7 @@ theorem sixT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool}
     (hs : SixSimpleT S Map env snd mono) (hF : SixForkT S Map env snd mono) : SixT S Map env snd mono := by
   intro sup p q r hpre hp hq hr
   have base : ∀ (k : Nat) (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map),
-      g.drop = false → TagsBelow g → NOK π g ⟨laz, th⟩ → leap laz q r = some Option.none →
+      g.drop = false → Below g → NOK π g ⟨laz, th⟩ → leap laz q r = some Option.none →
       Ret (sixNextLC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q) (runLCHR env snd mono sup r)
         p q r (k + 2) laz th region) g (Post π g) := by
     intro k π laz th region g hd hf hn hleap

@@ -114,7 +114,7 @@ theorem Post.trans {π π1 : Nat → Nat} {g g1 g' : Gen Map} {nex : NextL S} (w
 /-- **Every run of `R` returns**, from a state in `%run` mode with no tag at a label not made yet
 and a good goal, with a `Post`. -/
 def RunT (R : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
-  ∀ (π : Nat → Nat) (goal : CGoalL S) (region : List Nat) (g : Gen Map), g.drop = false → TagsBelow g → GOK π g goal →
+  ∀ (π : Nat → Nat) (goal : CGoalL S) (region : List Nat) (g : Gen Map), g.drop = false → Below g → GOK π g goal →
     Ret (R goal region) g (Post π g)
 
 /-! ## The arms at the invariant -/
@@ -138,7 +138,7 @@ theorem setTag_ret (o : Nat) (region : List Nat) (g : Gen Map) :
       · exact h
     refine ⟨(), { g with tags := HoonMap.put g.tags o region }, by simp [setTag, hd],
       fun g0 u h0 h1 => Up.step u (k := o) h0 rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ h => h) (fun _ _ => rfl)
-        (ht) (fun o' h => ?_), rfl, rfl, fun _ => ?_, rfl, ht⟩
+        (fun _ h => Or.inl h) (ht) (fun o' h => ?_), rfl, rfl, fun _ => ?_, rfl, ht⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put] at h
       split at h
@@ -335,7 +335,7 @@ def tailM (cod : Bell → Option Bool) (rp : CGoalL S → List Nat → CM Map (N
 
 /-- A run into a good `next`, then `+copy` of a good need kept aside. -/
 theorem runCopyT {rp : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunT rp) {π : Nat → Nat} {g : Gen Map}
-    {region : List Nat} {Lp Lb : Lazy S} {th : Jmp} (hd : g.drop = false) (hf : TagsBelow g) (np : NOK π g ⟨Lp, th⟩)
+    {region : List Nat} {Lp Lb : Lazy S} {th : Jmp} (hd : g.drop = false) (hf : Below g) (np : NOK π g ⟨Lp, th⟩)
     (nb : LOK π g Lb) : Ret (rp (CGoalL.next Lp th) region >>= fun nexA => copyL nexA Lb) g (Post π g) := by
   refine Ret.bind (hp π (CGoalL.next Lp th) region g hd hf np) fun nexA g3 h3 => ?_
   obtain ⟨π2, w3, d3, n3⟩ := h3
@@ -347,7 +347,7 @@ the need of the first part, kept aside across the first step, is still good (`LO
 is the second's across the first's run. -/
 theorem tailT {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
     (hp : RunT rp) (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : Gen Map}
-    {region : List Nat} {mq : CM Map (NextL S)} {Lp : Lazy S} (hd : g.drop = false) (hf : TagsBelow g)
+    {region : List Nat} {mq : CM Map (NextL S)} {Lp : Lazy S} (hd : g.drop = false) (hf : Below g)
     (hq : Ret mq g (Post π g)) (np : LOK π g Lp) : Ret (tailM cod rp p region mq Lp) g (Post π g) := by
   unfold tailM
   refine Ret.bind hq fun nexB g1 h1 => ?_
@@ -365,7 +365,7 @@ theorem ret_re' (g : Gen Map) :
 
 /-- A block, then a run into it for one register. -/
 theorem emitRunT {rp : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunT rp) {π : Nat → Nat} {g : Gen Map}
-    {region : List Nat} (hd : g.drop = false) (hf : TagsBelow g) {r : Nat} (hr : r < g.re) (b : Blob) :
+    {region : List Nat} (hd : g.drop = false) (hf : Below g) {r : Nat} (hr : r < g.re) (b : Blob) :
     Ret (emit b >>= fun o => rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) g (Post π g) := by
   refine Ret.bind (emit_ret b hd) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := h1
@@ -404,7 +404,7 @@ theorem doneBlocks_ret {g : Gen Map} (hd : g.drop = false) :
 /-- **The frame of a kept hint**: the epilogue block, the run of the hinted formula into it,
 `+lazy-bound`, the prologue block, then what the case does with the two (`K`). -/
 theorem hintFrameT {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : RunT rq) {π : Nat → Nat} {g : Gen Map}
-    {region : List Nat} {nex : NextL S} (hd : g.drop = false) (hf : TagsBelow g) (hn : NOK π g nex)
+    {region : List Nat} {nex : NextL S} (hd : g.drop = false) (hf : Below g) (hn : NOK π g nex)
     (eops pops : List Pole) {K : NextL S → Nat → CM Map (NextL S)}
     (hK : ∀ (π' : Nat → Nat) (g' : Gen Map) (nexFol : NextL S) (prol : Nat), UpW g π g' π' → g'.drop = false →
       NOK π' g' nexFol → HasB g' prol → Ret (K nexFol prol) g' (Post π' g')) :
