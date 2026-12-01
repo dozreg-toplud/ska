@@ -97,6 +97,10 @@ site was compiled against a jet's arguments.)
 
 XX Maybe admit %jets pokes under condition that the given subject needs are
 sound? But what would "sound" mean?..
+
+`+eval-mook` is run only on a tone that `+eval-top` has just returned, as in
+`Run`: rendering a `%meaf` trace frame pokes `%dire` at the bell in the frame,
+so an arbitrary tone would be a `%dire` poke out of thin air.
 -/
 inductive Reach (core₀ : Noun) : Noun → Prop where
   | id : Reach core₀ core₀
@@ -106,9 +110,9 @@ inductive Reach (core₀ : Noun) : Noun → Prop where
   | top {core s f gul ton core'} :
       Reach core₀ core → Top core s f gul ton core' →
       Reach core₀ core'
-  | mook {core ton toon core'} :
-      Reach core₀ core → Mook core ton toon core' →
-      Reach core₀ core'
+  | mook {core s f gul ton core' toon core''} :
+      Reach core₀ core → Top core s f gul ton core' → Mook core' ton toon core'' →
+      Reach core₀ core''
 
 /-! ## The statements -/
 
