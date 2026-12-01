@@ -570,6 +570,48 @@ theorem keepN_none {lo0 : Nat} {Gs : Nat → Prop} {ned : Need} {x : Nat} :
 theorem KeepN.old {lo0 : Nat} {Su Gs : Nat → Prop} {ned : Need} {x : Nat} (h : (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x) :
     KeepN lo0 Su Gs ned x := Or.inl h
 
+/-- **A part keeps what the whole keeps**: the part starts later, and the
+sure registers `Gs'` of its goal are the whole's goal's or temporaries of the
+whole run (which the whole does not keep unless they are sure registers of
+the result).  With `KeepN.ne` this is what a step behind a part asks
+(`incConv`, `collConv`, `clqConv`, `eqqConv`, `equConv`). -/
+theorem KeepN.step {lo0 lo0' lo : Nat} {Su Go Gs Gs' : Nat → Prop} {ned : Need} {x : Nat}
+    (h : KeepN lo0 Su Gs ned x) (hned : NedOK lo0 lo Su Go ned) (h0 : lo0 ≤ lo0')
+    (hg : ∀ y, Gs' y → Gs y ∨ (lo0 ≤ y ∧ y < lo)) : KeepN lo0' Su Gs' ned x := by
+  rcases h with ⟨a, ng⟩ | h
+  · rcases a with lt | hm
+    · exact Or.inl ⟨Or.inl (Nat.lt_of_lt_of_le lt h0), fun g => (hg x g).elim ng (fun h => by omega)⟩
+    · rcases hned x hm with ge | su | old
+      · exact Or.inl ⟨Or.inr hm, fun g => (hg x g).elim ng (fun h => by omega)⟩
+      · exact Or.inr ⟨hm, su⟩
+      · exact Or.inl ⟨Or.inr hm, fun g => (hg x g).elim ng (fun h => by omega)⟩
+  · exact Or.inr h
+
+/-- **A kept register is not a register the step writes**: a sure register
+of the goal or a temporary of the run, when it is no sure register of the
+result. -/
+theorem KeepN.ne {lo0 lo : Nat} {Su Go Gs : Nat → Prop} {ned : Need} {x w : Nat}
+    (h : KeepN lo0 Su Gs ned x) (hned : NedOK lo0 lo Su Go ned) (hw : Gs w ∨ (lo0 ≤ w ∧ w < lo))
+    (hs : ¬ Su w) : x ≠ w := by
+  intro e
+  subst e
+  rcases h with ⟨a, ng⟩ | h
+  · rcases hw with hw | hw
+    · exact ng hw
+    · rcases a with lt | hm
+      · omega
+      · rcases hned x hm with ge | su | old
+        · omega
+        · exact hs su
+        · omega
+  · exact hs h.2
+
+/-- At a goal without sure registers (`%done`, `%pick`) `KeepN` is the old
+keep clause. -/
+theorem KeepN.noGoal {lo0 : Nat} {Su Gs : Nat → Prop} {ned : Need} {x : Nat} (h : KeepN lo0 Su Gs ned x)
+    (hg : ¬ Gs x) : (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x :=
+  ⟨h.elim (fun h => h.1) (fun h => Or.inr h.1), hg⟩
+
 /-- While `SuOf` is off `KeepN` at `SuOf` is the old keep clause. -/
 theorem keepN_suOf {lo0 : Nat} {laz : Lazy S} {Gs : Nat → Prop} {ned : Need} {x : Nat} :
     KeepN lo0 (SuOf laz) Gs ned x ↔ (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x :=

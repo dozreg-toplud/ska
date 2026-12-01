@@ -38,13 +38,28 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 op in front of a goal entry. -/
 def atomWit : Wit := fun _ v d _ => (∃ m, v = A m) ∧ d = Need.none
 
+/-- **What `incConv` asks of the keep sets, at the old tower's ones**
+(every register of `ned` made after the run): the increment writes `pro`
+only, and the operand keeps what the whole keeps. -/
+theorem incKeep {g2re g3re lim pro : Nat} {ned : Need} (r3 : g3re = g2re + 1) (rl : g3re ≤ lim)
+    (hned : ∀ x, NMem ned x → lim ≤ x) (z : Nat)
+    (hz : (z < g2re ∨ NMem ned z) ∧ ¬ NMem (ofSure (lazyReg pro : Sure S)).sure.ned z) :
+    z ≠ pro ∧ ((z < g3re ∨ NMem ned z) ∧ ¬ NMem (ofSure (lazyReg g2re : Sure S)).sure.ned z) :=
+  ⟨fun e => hz.2 (by subst e; simp [ofSure, lazyReg, NMem]), hz.1.imp (fun h => by omega) id, fun hm => by
+    simp only [ofSure, sure_mk, lazyReg, NMem] at hm
+    rcases hz.1 with h | h
+    · omega
+    · have := hned z h; omega⟩
+
 /-- **The block of the increment, semantically** (the `sem` part of `incLB`
 and of its `RunOKGen` form `incG`): in a program whose blocks from `g2.bo`
 agree with the run's final state `g'` (only that, the first conjunct of
 `AgreeLB` and of `AgreeG`), where `g'` holds `[inc g2.re pro] hop th'` at
 `g2.bo`, a result of the operand under `%next (lazy-from-reg g2.re) (jmp0
 g2.bo)` is the incremented result under `%next (lazy-from-reg pro) (jmp0
-th')`. -/
+th')`.  The kept registers are any sets `K3` (the operand's) and `K2` (the
+whole's) with `hK`: the increment writes `pro` only (`incKeep` for the old
+tower's sets; the new tower's are `KeepN`). -/
 theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} {Q : Wit}
     (hpro : pro < g2.re) (hpk : HoonMap.get g2.cond pro = Option.none) (cb2 : CondBelow g2)
     (r3 : g3.re = g2.re + 1) (cn3 : g3.cond = g2.cond) (rl : g3.re ≤ g'.re) (cfr : CondFresh g3 g')
@@ -53,14 +68,12 @@ theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} 
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g'.cond k)
     {c : Straight Map} (hA : ∀ o, g2.bo ≤ o → o < g'.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g'.blocks o).map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g'.re ≤ x)
+    {K2 K3 : Nat → Prop} (hK : ∀ z, K2 z → z ≠ pro ∧ K3 z)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} (htr : Forall2 (FrameRel lib (ν st)) t tm) {th0 : Jmp} {rb : Tone}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < g3.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg g2.re : Sure S)).sure.ned x)
+    (G : GoalSemCMD lib O c gul Inv ν K3
         st regs t tm th0 (ofSure (lazyReg g2.re : Sure S)).sure (jmp0 g2.bo) (Q s) rb) :
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < g2.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg pro : Sure S)).sure.ned x)
+    GoalSemCMD lib O c gul Inv ν K2
         st regs t tm th0 (ofSure (lazyReg pro : Sure S)).sure (jmp0 th') (atomWit s) (incTone tm rb) := by
   have hb : HoonMap.get c.blocks g2.bo = some ⟨[], [Pole.inc g2.re pro], Termin.hop (jmp0 th')⟩ := by
     have hc : ∀ x, x < g3.re → HoonMap.get cf x = HoonMap.get g2.cond x := fun x hx => by
@@ -70,15 +83,6 @@ theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} 
       renJmp_nil _ (show (jmp0 th').args = [] from rfl)]
     rw [unproxy_none (by rw [hc _ (by omega)]; exact condBelow_none cb2 (Nat.le_refl _)),
       unproxy_none (by rw [hc _ (by omega)]; exact hpk)]
-  have hK : ∀ z, ((z < g2.re ∨ NMem ned z) ∧ ¬ NMem (lazyReg pro : Sure S).ned z) → z ≠ pro :=
-    fun z hz e => hz.2 (by subst e; simp [lazyReg, NMem])
-  have hK3 : ∀ z, ((z < g2.re ∨ NMem ned z) ∧ ¬ NMem (lazyReg pro : Sure S).ned z) →
-      ((z < g3.re ∨ NMem ned z) ∧ ¬ NMem (ofSure (lazyReg g2.re : Sure S)).sure.ned z) := fun z hz =>
-    ⟨hz.1.imp (fun h => by omega) id, fun hm => by
-      simp only [ofSure, sure_mk, lazyReg, NMem] at hm
-      rcases hz.1 with h | h
-      · omega
-      · have := hned z h; omega⟩
   cases rb with
   | one q => exact G
   | two t' => exact G
@@ -92,8 +96,8 @@ theorem incConv {lib : Lib} {g2 g3 g' : Gen Map} {laz : Lazy S} {th' pro : Nat} 
       simp only [incTone]
       refine ⟨fun _ => ⟨st1, store pro (A (n + 1)) R1, Need.none, A 0, hI1, hν1, ⟨⟨n + 1, rfl⟩, rfl⟩,
         read_store_eq _ _ _, trivial, fun z hz => ?_, e3.trans hj⟩, fun nf => absurd (fitsS_lazyReg _ _) nf⟩
-      rw [read_store_ne (hK z hz)]
-      exact k1 z (hK3 z hz)
+      rw [read_store_ne (hK z hz).1]
+      exact k1 z (hK z hz).2
     | cell u v =>
       rw [show [Pole.inc g2.re pro] = [Pole.inc g2.re pro] ++ [] from rfl, crashes_inc hx] at hj
       exact ⟨Tone.two t, st1, hI1, hν1, e3.trans hj, ToneRel.two (frames_mono hν1 htr)⟩
@@ -181,7 +185,7 @@ theorem incLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     have ag3 : ∀ st' : σ, AgreeLB lib O c gul st' t cf ned g3 g' nex.laz s0 s :=
       fun st' => agreeLB_mono (ag st') (by omega)
     obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
-    exact incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st).1 hned htr
+    exact incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st).1 (incKeep r3 rl hned) htr
       (R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb ag3 hned
         regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
@@ -189,7 +193,7 @@ theorem incLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
       fun st' => agreeLB_mono (ag st') (by omega)
     obtain ⟨rb, hmb, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag3 hned regs hh hn
       res hres
-    exact ⟨_, M.bwd hs hmb, incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st).1 hned htr G⟩
+    exact ⟨_, M.bwd hs hmb, incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st).1 (incKeep r3 rl hned) htr G⟩
 
 /-! ## `+collapse-lazy-atom` in front -/
 
@@ -209,25 +213,43 @@ theorem NecC.anyGoal {lib : Lib} {f : Noun} {a : Nat} {o : Jmp} {goal : CGoal S}
     (fun _ h => h) trivial
     (fun _ q h => absurd (fitsS_lazyReg _ q) h) N
 
+/-- **What `collConv` asks of the keep sets, at the old tower's ones**
+(every register of `ned` made after the run, the rest's registers from `kr`
+on): the rest keeps what the whole keeps, since `r` is a register of the
+goal or one the collapse made. -/
+theorem collKeep {L : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {r there kr lim : Nat} {ned : Need}
+    (CP : CollPre L th g0 g2 r there) (hkr : g0.re ≤ kr) (rl : g2.re ≤ lim)
+    (hned : ∀ x, NMem ned x → lim ≤ x) (x : Nat) (hx : (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) :
+    (x < kr ∨ NMem ned x) ∧ ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x :=
+  ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun e => by
+    have e' : x = r := e
+    subst e'
+    have := CP.rlt
+    rcases CP.rreg with h | h
+    · exact hx.2 h
+    · rcases hx.1 with h' | h'
+      · omega
+      · have := hned x h'; omega⟩
+
 /-- **`+collapse-lazy-atom` in front, semantically** (the `sem` part of
 `collLS` and of its `RunOKGen` form `collG`): in a program whose blocks from
 `g0.bo` agree with the final state `g1` (the first conjunct of `AgreeLB` and
 of `AgreeG`), a result of the rest under `%next (lazy-from-reg r) (jmp0
 there)` with an atom product is a result under `%next L th` with the witness
-`fourWit L r`. -/
+`fourWit L r`.  The collapse writes no register on this path, so the kept
+registers are any sets with `hK` (`collKeep` for the old tower's). -/
 theorem collConv {lib : Lib} {L : Lazy S} {th : Jmp} {g0 g2 g1 : Gen Map} {r there : Nat} {laz : Lazy S}
     (CP : CollPre L th g0 g2 r there) (Re : Ext g2 g1) (cfr : CondFresh g2 g1)
-    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1) {kr : Nat} (hkr : g0.re ≤ kr)
+    (lab' : ∀ e ∈ entries laz, g2.bo ≤ e.1)
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
     {c : Straight Map} (hA : ∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g1.blocks o).map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g1.re ≤ x)
+    {K0 Kr : Nat → Prop} (hK : ∀ x, K0 x → Kr x)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} (htr : Forall2 (FrameRel lib (ν st)) t tm) {th0 : Jmp} {rt : Tone}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < kr ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x)
+    (G : GoalSemCMD lib O c gul Inv ν Kr
         st regs t tm th0 (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) rt) :
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm th0
+    GoalSemCMD lib O c gul Inv ν K0 st regs t tm th0
       L.sure th (fourWit L r s) rt := by
   have c1 := CP.le
   have c2 := CP.bo1
@@ -238,21 +260,13 @@ theorem collConv {lib : Lib} {L : Lazy S} {th : Jmp} {g0 g2 g1 : Gen Map} {r the
   have hcf2 : ∀ x, x < g2.re → HoonMap.get cf x = HoonMap.get g2.cond x := fun x hx =>
     (hcf x (by omega)).trans (cfr.get_lt hx)
   have ur : unproxy cf r = r := unproxy_none (by rw [hcf2 r rlt]; exact CP.rkey)
-  have rne : ∀ x, (x < g0.re ∨ g1.re ≤ x) → ¬ NMem L.sure.ned x → x ≠ r := fun x hx hn e => by
-    subst e
-    rcases CP.rreg with h | h
-    · exact hn h
-    · rcases hx with hx | hx <;> omega
   cases rt with
   | one q => exact G
   | two t' => exact G
   | zero p =>
     obtain ⟨st1, R1, dd, w, hI1, hν1, ⟨⟨m, rfl⟩, _⟩, hp1, _, k1, e1⟩ := G.1 (fitsS_lazyReg _ _)
     have hr1 : SkaModel.read r R1 = some (A m) := hp1
-    have kk : ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) →
-        SkaModel.read x R1 = SkaModel.read x regs := fun x hx =>
-      k1 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun e =>
-        rne x (hx.1.imp id (fun h => hned x h)) hx.2 e⟩
+    have kk : ∀ x, K0 x → SkaModel.read x R1 = SkaModel.read x regs := fun x hx => k1 x (hK x hx)
     rcases CP.shape with ⟨eth, -, hfa, hfit⟩ | ⟨eth, ebo, hnf, F, hF, hPF⟩
     · -- every atom fits: the collapse hops to `th`
       subst eth
@@ -368,13 +382,13 @@ theorem collLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy 
     · exact Or.inr ⟨by omega, h.2⟩
   · exact (R.nec s hs hf).anyGoal
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm ag hned regs hh hn
-    exact collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr
+    exact collConv CP Re R.cfr lab' hcf (ag st).1 (collKeep CP CP.le Re.1 hned) htr
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm (agR cf c ned σ O gul t s0 s ag) hned
         regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rt, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (agR cf c ned σ O gul t s0 s ag)
       hned regs hh hn res hres
-    exact ⟨rt, hm, collConv CP Re R.cfr lab' CP.le hcf (ag st).1 hned htr G⟩
+    exact ⟨rt, hm, collConv CP Re R.cfr lab' hcf (ag st).1 (collKeep CP CP.le Re.1 hned) htr G⟩
 
 /-! ## Goals where the flag does not matter -/
 

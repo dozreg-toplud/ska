@@ -273,7 +273,9 @@ the operand's product `x` held in the registers of `u` (all made between
 `g0` and `g'`) into `T tm (zero x)` for the goal (`hblk`), a result of the
 operand under `%next u (jmp0 o)` is `T` of it for the goal; a product that
 does not fit `u` is a crash for `T` (`hTf`).  `u` is `lazy-from-reg a` for
-`%4`, `%3`, `[this a this a+1]` for `%5`. -/
+`%4`, `%3`, `[this a this a+1]` for `%5`.  The kept registers are any sets
+`K'` (the operand's) and `K0` (the whole's) with `hK` (`unaryKeep` for the
+old tower's sets; the new tower's are `KeepN`). -/
 theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀ p, r ≠ Tone.zero p) → T tm r = r)
     {goal : CGoal S} {g0 g' g1 : Gen Map} {u : Sure S} {o : Nat} {laz : Lazy S}
     (hTf : ∀ tm x, ¬ FitsS u x → T tm (Tone.zero x) = Tone.two tm)
@@ -290,12 +292,11 @@ theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
     {c : Straight Map} (hA : ∀ o', g0.bo ≤ o' → o' < g1.bo → o' ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o' = (HoonMap.get g1.blocks o').map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g1.re ≤ x)
+    {K0 K' : Nat → Prop} (hK : ∀ r, K0 r → K' r ∧ Keep g0 g' goal r)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     (htr : Forall2 (FrameRel lib (ν st)) t tm) {regs : Map (Option Noun)} {je : Jmp} {rb : Tone}
-    (G : GoalSemCM lib O c gul Inv ν (fun x => (x < g'.re ∨ NMem ned x) ∧
-        ¬ GMem (CGoal.next u (jmp0 o)) x) st regs t tm je (CGoal.next u (jmp0 o)) rb) :
-    GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm je goal
+    (G : GoalSemCM lib O c gul Inv ν K' st regs t tm je (CGoal.next u (jmp0 o)) rb) :
+    GoalSemCM lib O c gul Inv ν K0 st regs t tm je goal
       (T tm rb) := by
   have hcf0 : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k := fun k hk =>
     (hcf k (Nat.lt_of_lt_of_le hk l1)).trans ((cfr.get_lt hk).trans (by rw [hcnd]))
@@ -309,20 +310,8 @@ theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀
     by_cases hfu : FitsS u x
     · obtain ⟨st', R, hI', hle, hR, hk, e1⟩ := G.1 hfu
       have H := hblk c agQ σ Inv ν O gul st' R t tm x hI' (frames_mono hle htr) hR
-      refine goalSemCM_step hle (fun r hr => hk r ⟨?_, ?_⟩) e1 goal _
-        (goalSemCM_monoK (fun r hr => ?_) goal _ H)
-      · rcases hr.1 with h | h
-        · exact Or.inl (by omega)
-        · exact Or.inr h
-      · intro ea
-        have := ha r ea
-        rcases hr.1 with h | h
-        · omega
-        · have := hned _ h; omega
-      · refine ⟨?_, hr.2⟩
-        rcases hr.1 with h | h
-        · exact Or.inl h
-        · have := hned r h; exact Or.inr (by omega)
+      exact goalSemCM_step hle (fun r hr => hk r (hK r hr).1) e1 goal _
+        (goalSemCM_monoK (fun r hr => (hK r hr).2) goal _ H)
     · rw [hTf tm x hfu]
       exact goalSemCM_of_returnsC goal _ (fun _ e => by cases e) (G.2 hfu)
   | one q =>
@@ -333,6 +322,26 @@ theorem unaryConv {lib : Lib} {T : Trace → Tone → Tone} (hT : ∀ tm r, (∀
     rw [hT tm _ (fun _ e => by cases e)]
     exact goalSemCM_of_returnsC goal _ (fun _ e => by cases e)
       (returnsC_of_goalSemCM _ (Tone.two tr) (fun _ e => by cases e) G)
+
+/-- **What `unaryConv` asks of the keep sets, at the old tower's ones**
+(every register of `ned` made after the run): the operand keeps what the
+whole keeps, and so does the block at `o`. -/
+theorem unaryKeep {goal : CGoal S} {g0 g' : Gen Map} {u : Sure S} {o lim : Nat} {ned : Need}
+    (hre : g0.re ≤ g'.re) (ha : ∀ r, NMem u.ned r → g0.re ≤ r ∧ r < g'.re) (l1 : g'.re ≤ lim)
+    (hned : ∀ x, NMem ned x → lim ≤ x) (r : Nat) (hr : (r < g0.re ∨ NMem ned r) ∧ ¬ GMem goal r) :
+    ((r < g'.re ∨ NMem ned r) ∧ ¬ GMem (CGoal.next u (jmp0 o)) r) ∧ Keep g0 g' goal r := by
+  refine ⟨⟨?_, ?_⟩, ?_, hr.2⟩
+  · rcases hr.1 with h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr h
+  · intro ea
+    have := ha r ea
+    rcases hr.1 with h | h
+    · omega
+    · have := hned _ h; omega
+  · rcases hr.1 with h | h
+    · exact Or.inl h
+    · have := hned r h; exact Or.inr (by omega)
 
 /-- **`unaryGT_ok` for `RunOKGB`** (its text with `AgreeUB`): `unaryGC_ok` for a tone transform `T` that keeps the tones that are
 no product (`hT`), with `+mink` on `f` the transform of `+mink` on `fb`
@@ -395,13 +404,13 @@ theorem unaryGTB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
     exact unaryConv (u := lazyReg a) hT haL hcnd (by omega) haR l1 b1 hp.cfr (fun o' h => hp.ext.2.2.2 o' h)
-      (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 hned htr (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
+      (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 (unaryKeep (by omega) haR l1 hned) htr (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
         (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
       (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn res hres
     exact ⟨_, bw hs hmb, unaryConv (u := lazyReg a) hT haL hcnd (by omega) haR l1 b1 hp.cfr
-      (fun o' h => hp.ext.2.2.2 o' h) (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 hned htr G⟩
+      (fun o' h => hp.ext.2.2.2 o' h) (fun e he => (hp.labs e he).1) hfix hblk hcf (ag st).1 (unaryKeep (by omega) haR l1 hned) htr G⟩
 
 /-! ## The runs of `[3 p]` -/
 
