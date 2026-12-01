@@ -26,7 +26,8 @@ WHICH INNER CORE IS WHICH (read off the Nock; `P` = `s8/bake-graph/$`):
                 found by shape in the step; and inside it the gate
                 `|=([k=sock acc=_i.ks] (purr:so k acc))` of the meet, bgMeetGB
     s8/know/$/^0      the trap `|.` of `+know` (its `loop`)   kwTrap
-    s8/know/$/^0/$/^0 the trap of the `mole` of its `%10` case (inside kwTrap)
+    s8/know/$/^0/$/^0 the trap of the `mole` of its `%10` case (inside kwN10)
+    s15/by/val        the arm `+val:by`                       bvArm, its trap bvLoop
 
 THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
 `fold` of `+know` is `&`: `[8 [1 0]]`):
@@ -90,7 +91,16 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
 
     +norm-sock                                nmArm, its battery nmBat
     +uni-sock                                 usArm, its battery usBat
-    +know                                     kwArm, its battery kwBat, the trap kwTrap
+    +know                                     kwArm, its battery kwBat, the trap kwTrap:
+      the dispatch `?-  nomm`, one part per case: kwCons, kwN0 .. kwN7, kwN10,
+      kwN11 (kwN11s the static hint, kwN11d the dynamic one), kwN12, kwMean
+      inside the cases: kwN0Fold (the end of `%0`, `prod` pushed), kwN6Gen (the
+      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwMoleTrap
+      (the `lit=(unit)` of `%10`, the rest, the trap of its `+mole`), kwHfS /
+      kwHfD (the test `?=(hint-free ..)` of the two `%11`: `hfF` at the tag's axis)
+    the touched gate: bgTgRest is what follows `fix.st` (bgTgBake, bgTgOld,
+      bgTgRebake, bgTgPut); bgTouchBunt and bgMeetBunt are the bunts of the
+      samples of the touched gate and of the meet gate
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -203,19 +213,26 @@ grab(ST['bgSites'], call(arm9('s8/know'), ('*', '*', (0, '*'), 0, '*')), 'bgSite
 NR = cut('bgNewRoll', ST['bgNewRoll'], call((9, '*', 0, '*'), ((0, 6), 7, (0, 3), gt('bgNewGB'))),
          [('bgNewGB', 'the battery of the gate of the `roll` over the sites')], 'bgNewRoll')
 same(NR['bgNewGB'], W + '/^4/$')
-TR = cut('bgTouchRoll', ST['bgTouchRoll'], call((9, '*', 0, '*'), ('bgTap', 7, (0, 3), 8, '*', (1, 'bgTouchGB'), 0, 1)),
-         [('bgTap', '`~(tap in touched)`'), ('bgTouchGB', 'the battery of the gate of the `roll` over the touched callees')],
+TR = cut('bgTouchRoll', ST['bgTouchRoll'],
+         call((9, '*', 0, '*'), ('bgTap', 7, (0, 3), 8, 'bgTouchBunt', (1, 'bgTouchGB'), 0, 1)),
+         [('bgTap', '`~(tap in touched)`'),
+          ('bgTouchBunt', 'the bunt of the sample of the touched gate: `*bell`, `*(list bell)`, `st`'),
+          ('bgTouchGB', 'the battery of the gate of the `roll` over the touched callees')],
          'bgTouchRoll')
 TG = cut('bgTouchGB', TR['bgTouchGB'],
          (8, 'bgTgGut', 7, edit(2, 'bgTgUpd'), 7, edit('*', 'bgTgInn'),
-          6, (5, (0, '*'), 0, '*'), ((0, '*'), 0, '*'), 7, edit('*', 'bgTgFix'), 8, 'bgTgBake', 8, 'bgTgOld',
-          7, (0, 1), 8, (7, (0, 1), 'bgTgRebake'), 7, edit('*', (0, 5)), 7, ((0, 4), 0, 3),
-          6, (5, ((1, 0), 0, 2), 0, 6), ((0, '*'), 0, '*'), ((0, '*'), 0, '*'), 10, (2, 'bgTgPut'), 0, '*'),
+          6, (5, (0, '*'), 0, '*'), ((0, '*'), 0, '*'), 7, edit('*', 'bgTgFix'), 'bgTgRest'),
          [('bgTgGut', '`(~(gut by inn.st) c ~)`'), ('bgTgUpd', 'the new `m`: `cur` dropped or put'),
           ('bgTgInn', '`(~(put by inn.st) c m)`'), ('bgTgFix', '`=? fix.st (jetted c) (~(put in fix.st) c)`'),
-          ('bgTgBake', 'the bake of `c`'), ('bgTgOld', '`(~(get by bak.st) c)`'),
-          ('bgTgRebake', 'the bake against the old one, with `grew.st`'),
-          ('bgTgPut', '`(~(put by bak.st) c bake)`')], 'bgTouchGB')
+          ('bgTgRest', 'the rest of the touched gate: the bake of `c`, against the old one, kept if it changed')],
+         'bgTouchGB')
+TG.update(cut('bgTgRest', TG['bgTgRest'],
+              (8, 'bgTgBake', 8, 'bgTgOld',
+               7, (0, 1), 8, (7, (0, 1), 'bgTgRebake'), 7, edit('*', (0, 5)), 7, ((0, 4), 0, 3),
+               6, (5, ((1, 0), 0, 2), 0, 6), ((0, '*'), 0, '*'), ((0, '*'), 0, '*'), 10, (2, 'bgTgPut'), 0, '*'),
+              [('bgTgBake', 'the bake of `c`'), ('bgTgOld', '`(~(get by bak.st) c)`'),
+               ('bgTgRebake', 'the bake against the old one, with `grew.st`'),
+               ('bgTgPut', '`(~(put by bak.st) c bake)`')], 'bgTgRest'))
 BK = cut('bgTgBake', TG['bgTgBake'],
          (6, (6, (0, '*'), (1, 0), 6, 'bgTgHasFix', (1, 0), 1, 1), (0, '*'),
           8, 'bgTgKs', 6, (5, (1, 0), 0, 2), 'bgTgFloor', 8, 'bgTgMeet', 8, 'bgTgBoth', 6, 'bgTgGuard', (0, 2), '*'),
@@ -225,8 +242,10 @@ BK = cut('bgTgBake', TG['bgTgBake'],
 grab(BK['bgTgFloor'], call(arm9('s8/norm-sock'), (0, '*')), 'bgTgFloor')
 grab(BK['bgTgBoth'], call(arm9('s8/norm-sock'), (7, (0, 3), call(arm9('s8/uni-sock'), ((0, '*'), 0, '*')))), 'bgTgBoth')
 grab(BK['bgTgGuard'], call(so('huge'), ((0, '*'), 0, '*')), 'bgTgGuard')
-MT = cut('bgTgMeet', BK['bgTgMeet'], call((9, '*', 0, '*'), ((0, '*'), 7, (0, 3), 8, '*', (1, 'bgMeetGB'), 0, 1)),
-         [('bgMeetGB', 'the battery of the gate `|=([k=sock acc=_i.ks] (purr:so k acc))`')], 'bgTgMeet')
+MT = cut('bgTgMeet', BK['bgTgMeet'],
+         call((9, '*', 0, '*'), ((0, '*'), 7, (0, 3), 8, 'bgMeetBunt', (1, 'bgMeetGB'), 0, 1)),
+         [('bgMeetBunt', 'the bunt of the sample of the meet gate: `*sock`, `i.ks`'),
+          ('bgMeetGB', 'the battery of the gate `|=([k=sock acc=_i.ks] (purr:so k acc))`')], 'bgTgMeet')
 grab(MT['bgMeetGB'], call(so('purr'), ((0, 28), 0, 29)), 'bgMeetGB')
 cut('bgTail', ST['bgTail'],
     (7, edit('*', (0, 5)), 7, ((0, 4), 0, 3), 8, 'bgFresh', 9, 2, 10, ('*', 'bgWeld'), 10, (6, 'bgGas'), 0, '*'),
@@ -246,6 +265,51 @@ same(KN['kwBat'], 's8/know/$')
 KB = cut('kwBat', KN['kwBat'], (8, (1, 0), 8, ((0, '*'), 1, 1), 8, (1, 0), 7, (0, 1), 8, (1, 'kwTrap'), '*'),
          [('kwTrap', 'the battery of the trap of `+know` (its `loop`)')], 'kwBat')
 same(KB['kwTrap'], 's8/know/$/^0/$')
+# the trap of `+know`: the dispatch on the nomm (`nomm` is axis 252 of the trap's subject
+# `[trap fold sub gen gate]`), one part per case, in the order of the `?-`
+kwc = lambda t: (6, (3, 0, 252), (5, (1, t), 0, 504), 1, 1)
+KWN = [('kwN0', 0), ('kwN1', 1), ('kwN2', 2), ('kwN3', 3), ('kwN4', 4), ('kwN5', 5), ('kwN6', 6), ('kwN7', 7),
+       ('kwN10', 10), ('kwN11', 11), ('kwN12', 12)]
+shape = 'kwMean'
+for nm, t in reversed(KWN):
+    shape = (6, kwc(t), nm, shape)
+KT = cut('kwTrap', KB['kwTrap'], (7, (0, 1), 7, (0, 1), 6, (6, (3, 0, 252), (3, 0, 504), 1, 1), 'kwCons', shape),
+         [('kwCons', 'the case `[^ *]` of `+know`')]
+         + [(nm, 'the case `[%%%d *]` of `+know`' % t) for nm, t in KWN]
+         + [('kwMean', 'the case `[%mean *]` of `+know`')], 'kwTrap')
+K11 = cut('kwN11', KT['kwN11'], (6, (6, (3, 0, 1010), (1, 1), 1, 0), 'kwN11s', 'kwN11d'),
+          [('kwN11s', 'the case `[%11 @ *]` of `+know`: a static hint'),
+           ('kwN11d', 'the case `[%11 ^ *]` of `+know`: a dynamic hint')], 'kwN11')
+# the test `?=(hint-free ..)` of the two `%11` cases: the same chain on the tag's axis
+hfc = lambda t: (5, (1, cord(t)), 0, 'x')
+hf = (6, (6, hfc('hunk'), (1, 0), 6, hfc('hand'), (1, 0), 6, hfc('mean'), (1, 0), 6, hfc('lose'), (1, 0), hfc('spot')),
+      (1, 0), 6, hfc('fast'), (1, 0), hfc('memo'))
+rec = (8, '*', 7, '*', 7, '*')
+HS = cut('kwN11s', K11['kwN11s'], (7, (0, 1)) + rec + (6, (6, (0, 14), (6, 'kwHfS', '*', 1, 1), 1, 1), '*', '*'),
+         [('kwHfS', 'the test `?=(hint-free p.nomm)` of a static hint')], 'kwN11s')
+HD = cut('kwN11d', K11['kwN11d'],
+         (7, (0, 1)) + rec + (7, (0, 1)) + rec + (6, (6, (0, 30), (6, 'kwHfD', '*', 1, 1), 1, 1), '*', '*'),
+         [('kwHfD', 'the test `?=(hint-free p.p.nomm)` of a dynamic hint')], 'kwN11d')
+HFAX = {'kwHfS': norm(grab(HS['kwHfS'], hf, 'kwHfS')['x'][0])[1], 'kwHfD': norm(grab(HD['kwHfD'], hf, 'kwHfD')['x'][0])[1]}
+cut('kwN0', KT['kwN0'], (6, (5, (1, 0), 0, 505), '*', 8, '*', 'kwN0Fold'),
+    [('kwN0Fold', 'the end of the case `[%0 *]`, with `prod` pushed: the read of a fully known part is a literal')],
+    'kwN0')
+cut('kwN6', KT['kwN6'], (7, (0, 1)) + rec + (6, '*', '*', 'kwN6Gen'),
+    [('kwN6Gen', 'the case `[%6 *]` when the condition is not known: both branches and `+double-int`')], 'kwN6')
+ML = cut('kwN10', KT['kwN10'], (7, (0, 1)) + rec + (7, (0, 1)) + rec + (8, 'kwN10Lit', 'kwN10Rest'),
+         [('kwN10Lit', 'the `lit=(unit)` of the case `[%10 *]`: the edit of two literals, by `+mole`'),
+          ('kwN10Rest', 'the end of the case `[%10 *]`, with `lit` pushed')], 'kwN10')
+ML.update(cut('kwN10Lit', ML['kwN10Lit'],
+              (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2), 1, 0),
+              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+              'kwN10Lit'))
+same(ML['kwMoleTrap'], 's8/know/$/^0/$/^0/$')
+
+# `+val:by`
+va = root('bvArm', 's15/by/val', 'the arm `+val:by`: its trap, run')
+BV = cut('bvArm', va, (8, (1, 0), 8, (1, 'bvLoop'), 9, 2, 0, 1), [('bvLoop', 'the battery of the trap of `+val:by`')],
+         'bvArm')
+same(BV['bvLoop'], 's15/by/val/^0/$')
 
 # Lean text, as `cut_text` writes it; the end of the worklist as the print `psF` (its trap is
 # kept whole, with no equation), cell counts capped
@@ -273,6 +337,8 @@ for nm in N_:
     if nm in ('bgEnd', 'bgPrTrap'):
         continue
     lines.append('theorem %s_eq : %s = %s := by kernel_rfl' % (nm, nm, lean(N_[nm], kids(nm))))
+for nm in ('kwHfS', 'kwHfD'):
+    lines.append('theorem %s_ax : %s = hfF %d := by kernel_rfl' % (nm, nm, HFAX[nm]))
 lines.append('theorem bgEnd_eq : bgEnd = psF %d %d bgPrTrap bgFin := by kernel_rfl'
              % (norm(PR['X'][0])[1], norm(PR['n'][0])[1]))
 for nm, path in [('bgArm', P), ('nmArm', 's8/norm-sock'), ('usArm', 's8/uni-sock'), ('kwArm', 's8/know')]:

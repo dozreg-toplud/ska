@@ -1810,6 +1810,16 @@ abbrev «s8/whole».cax : Nat := 1372
 
 theorem «s8/whole».arm_at : slot? «s8/whole».bax «s8».bat = some «s8/whole».arm := by kernel_rfl
 
+def «s13/mole».arm : Noun := ((slot? 59 nh46c71e55b8d1).getD (A 0))
+
+/-- `s13/mole`: its axis in the battery of its core. -/
+abbrev «s13/mole».bax : Nat := 1787
+
+/-- `s13/mole`: its axis in its core (the `[9 cax ..]` of a caller); axis 4294966011 of `core`. -/
+abbrev «s13/mole».cax : Nat := 2811
+
+theorem «s13/mole».arm_at : slot? «s13/mole».bax «s13».bat = some «s13/mole».arm := by kernel_rfl
+
 def «s2/poke/$».arm : Noun := ((slot? 253 nh3e9d9c51bd39).getD (A 0))
 
 /-- `s2/poke/$`: its axis in the battery of its core. -/
@@ -2290,6 +2300,26 @@ abbrev «s8/uni-sock».cax : Nat := 186
 
 theorem «s8/uni-sock».arm_at : slot? «s8/uni-sock».bax «s8».bat = some «s8/uni-sock».arm := by kernel_rfl
 
+def «s15/by/val».arm : Noun := ((slot? 62 by.hf2c5a94b6f0a).getD (A 0))
+
+/-- `s15/by/val`: its axis in the battery of its core. -/
+abbrev «s15/by/val».bax : Nat := 446
+
+/-- `s15/by/val`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s15/by/val».cax : Nat := 702
+
+theorem «s15/by/val».arm_at : slot? «s15/by/val».bax «s15/by».bat = some «s15/by/val».arm := by kernel_rfl
+
+def «s9/bell».arm : Noun := ident_mold.arm
+
+/-- `s9/bell`: its axis in the battery of its core. -/
+abbrev «s9/bell».bax : Nat := 254
+
+/-- `s9/bell`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048446 of `core`. -/
+abbrev «s9/bell».cax : Nat := 382
+
+theorem «s9/bell».arm_at : slot? «s9/bell».bax «s9».bat = some «s9/bell».arm := by kernel_rfl
+
 def «s6/axe-in-need».arm : Noun := ((slot? 4 nhe5fe92ff81b6).getD (A 0))
 
 /-- `s6/axe-in-need`: its axis in the battery of its core. -/
@@ -2629,16 +2659,6 @@ abbrev «s16/trel».bax : Nat := 426
 abbrev «s16/trel».cax : Nat := 682
 
 theorem «s16/trel».arm_at : slot? «s16/trel».bax «s16».bat = some «s16/trel».arm := by kernel_rfl
-
-def «s13/mole».arm : Noun := ((slot? 59 nh46c71e55b8d1).getD (A 0))
-
-/-- `s13/mole`: its axis in the battery of its core. -/
-abbrev «s13/mole».bax : Nat := 1787
-
-/-- `s13/mole`: its axis in its core (the `[9 cax ..]` of a caller); axis 4294966011 of `core`. -/
-abbrev «s13/mole».cax : Nat := 2811
-
-theorem «s13/mole».arm_at : slot? «s13/mole».bax «s13».bat = some «s13/mole».arm := by kernel_rfl
 
 def «s13/vi/mole».arm : Noun := ((slot? 261486 nh46c71e55b8d1).getD (A 0))
 
