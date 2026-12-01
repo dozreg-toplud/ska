@@ -360,6 +360,134 @@ theorem sectThread_ret {g : Gen Map} {rid o0 o1 tgt : Nat} {cB cW : Map (Nat × 
   simp only [e0, e1, Option.bind_some, f0, f1, h0, h1, ne_eq, not_true_eq_false, if_false, et]
   exact ek
 
+/-- **`+sect` returns** the fork of the two branches' needs at two new labels, when the two ends
+are untagged blocks that hop to one untagged block. -/
+theorem sect_ret {π : Nat → Nat} {g : Gen Map} (hd : g.drop = false) {nex0 nex1 : NextL S} (N0 : NOK π g nex0)
+    (N1 : NOK π g nex1) {o0 o1 tgt : Nat} (h0 : HopTo g o0 tgt) (h1 : HopTo g o1 tgt) (ht : HasB g tgt)
+    (nt : ¬ HasT g tgt) (nu0 : ¬ HasT g o0) (nu1 : ¬ HasT g o1) (l0 : o0 < g.bo) (l1 : o1 < g.bo) (lt : tgt < g.bo)
+    (n01 : o0 ≠ o1) (n0t : o0 ≠ tgt) (n1t : o1 ≠ tgt) (rid : Nat) (region : List Nat)
+    (cB cW : Map (Nat × List Nat)) :
+    Ret (sect nex0 nex1 o0 o1 (rid :: region) cB cW : CM Map (Lazy S × Nat × Nat)) g fun x g' =>
+      ∃ π', UpW g π g' π' ∧ g'.drop = false ∧ Lab g' x.2.1 ∧ Lab g' x.2.2 ∧ x.2.2 = π' x.2.1 ∧
+        x.1 = mk Sure.bunt [((x.2.1, nex0.laz), (x.2.2, nex1.laz))] [] ∧ LOK π' g' nex0.laz ∧ LOK π' g' nex1.laz := by
+  unfold sect
+  refine Ret.bind (emit_ret _ hd) fun o0b g1 e1 => ?_
+  obtain ⟨rfl, u1, b1, r1, bo1, t1, e1, ne1⟩ := e1
+  have d1 := u1.drop.trans hd
+  refine Ret.bind (emit_ret _ d1) fun o1b g2 e2 => ?_
+  obtain ⟨rfl, u2, b2, r2, bo2, t2, e2, ne2⟩ := e2
+  have d2 := u2.drop.trans d1
+  refine Ret.bind (setTag_ret g.bo _ g2) fun _ g3 h3 => ?_
+  obtain ⟨u3', r3, bo3, t3, e3, m3⟩ := h3
+  have u03 : Up g g3 := u3' g (u1.trans u2) (Nat.le_refl _) (by omega)
+  have d3 := u03.drop.trans hd
+  refine Ret.bind (setTag_ret g1.bo _ g3) fun _ g4 h4 => ?_
+  obtain ⟨u4', r4, bo4, t4, e4, m4⟩ := h4
+  have u04 : Up g g4 := u4' g u03 (by omega) (by omega)
+  have d4 : g4.drop = false := u04.drop.trans hd
+  refine Ret.bind (ret_get g4) fun x g4' e => ?_
+  rw [e.1, e.2]
+  simp only [d4, Bool.false_eq_true, if_false]
+  obtain ⟨B0, E0, j0, F0, J0⟩ := u04.same o0 l0 nu0 tgt h0
+  obtain ⟨B1, E1, j1, F1, J1⟩ := u04.same o1 l1 nu1 tgt h1
+  refine Ret.bind (sectThread_ret (rid := rid) (cB := cB) (cW := cW) E0 F0 E1 F1 J0 J1 (u04.blocks _ ht)
+    (u04.untag lt ht nt) (by omega) (by omega) (by omega) n01 n0t n1t) fun _ g5 h5 => ?_
+  obtain ⟨u5, bo5, fr5⟩ := h5
+  rw [if_neg (not_not_intro N0.args), if_neg (not_not_intro N1.args)]
+  have u05 := u04.trans u5
+  obtain ⟨π', hy, hlt⟩ : ∃ π' : Nat → Nat, π' g.bo = g1.bo ∧ ∀ o, o < g.bo → π' o = π o :=
+    ⟨fun k => if k = g.bo then g1.bo else π k, by simp, fun o ho => by simp [Nat.ne_of_lt ho]⟩
+  have w : UpW g π g5 π' := ⟨u05, hlt⟩
+  have eY : HoonMap.get g5.blocks g.bo = some ⟨[], [], Termin.hop nex0.th⟩ := by
+    rw [fr5 _ (by omega) (by omega) (by omega), e4, e3, ne2 _ (by omega)]; exact e1
+  have eN : HoonMap.get g5.blocks g1.bo = some ⟨[], [], Termin.hop nex1.th⟩ := by
+    rw [fr5 _ (by omega) (by omega) (by omega), e4, e3]; exact e2
+  have labY : Lab g5 g.bo :=
+    ⟨by unfold HasB; rw [eY]; rfl, u5.tags _ (m4 _ (t3 d2)), by omega, ⟨_, eY, rfl, _, rfl⟩⟩
+  have labN : Lab g5 g1.bo := ⟨by unfold HasB; rw [eN]; rfl, u5.tags _ (t4 d3), by omega, ⟨_, eN, rfl, _, rfl⟩⟩
+  exact Ret.pure ⟨π', w, u05.drop.trans hd, labY, labN, hy.symm, rfl, N0.laz.upw w, N1.laz.upw w⟩
+
+/-! ## Phase S -/
+
+/-- No block and no tag at a label not made yet, in a state that differs from a `Below` one by its
+label counter. -/
+theorem below_fresh {g g' : Gen Map} (hf : Below g) (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) {o : Nat}
+    (ho : g.bo ≤ o) : ¬ HasB g' o ∧ ¬ HasT g' o :=
+  ⟨fun h => by unfold HasB at h; rw [hb] at h; have := hf o (Or.inl h); omega,
+    fun h => by unfold HasT at h; rw [ht] at h; have := hf o (Or.inr h); omega⟩
+
+/-- **The branches and `+sect`** (what phases S and F share after the fork): the run of the no
+branch into `o1`, of the yes branch into `o0`, `+sect`; `o0` and `o1` are untagged blocks that
+hop to the untagged block `tgt`. -/
+theorem branchesT {rq rr : CGoalL S → List Nat → CM Map (NextL S)} (hq : RunT rq) (hr : RunT rr) {π : Nat → Nat}
+    {g : Gen Map} (hd : g.drop = false) (hf : Below g) {l0 l1 : Lazy S} {o0 o1 tgt : Nat} (L0 : LOK π g l0)
+    (L1 : LOK π g l1) (h0 : HopTo g o0 tgt) (h1 : HopTo g o1 tgt) (ht : HasB g tgt) (nt : ¬ HasT g tgt)
+    (nu0 : ¬ HasT g o0) (nu1 : ¬ HasT g o1) (k0 : o0 < g.bo) (k1 : o1 < g.bo) (kt : tgt < g.bo) (n01 : o0 ≠ o1)
+    (n0t : o0 ≠ tgt) (n1t : o1 ≠ tgt) (rid : Nat) (region : List Nat) {β : Type}
+    {K : Lazy S × Nat × Nat → CM Map β} {Q : β → Gen Map → Prop}
+    (hK : ∀ (yes nuh : Nat) (m0 m1 : Lazy S) (π' : Nat → Nat) (g' : Gen Map), UpW g π g' π' → g'.drop = false →
+      Lab g' yes → Lab g' nuh → nuh = π' yes → LOK π' g' m0 → LOK π' g' m1 →
+      Ret (K (mk Sure.bunt [((yes, m0), (nuh, m1))] [], yes, nuh)) g' Q) :
+    Ret (do
+      let condBefore ← getCond
+      let nex1 ← rr (CGoalL.next l1 (jmp0 o1)) (rid :: region)
+      let condBetween ← getCond
+      let nex0 ← rq (CGoalL.next l0 (jmp0 o0)) (rid :: region)
+      let x ← sect nex0 nex1 o0 o1 (rid :: region) condBefore condBetween
+      K x : CM Map β) g Q := by
+  refine Ret.bind (getCond_ret g) fun cB g' e => ?_
+  rw [e]
+  refine Ret.bind (hr π (CGoalL.next l1 (jmp0 o1)) (rid :: region) g hd hf
+    (show NOK π g ⟨_, _⟩ from ⟨rfl, h1.hasB, L1⟩)) fun nex1 g1 p1 => ?_
+  obtain ⟨π1, w1, d1, n1⟩ := p1
+  refine Ret.bind (getCond_ret g1) fun cW g' e => ?_
+  rw [e]
+  refine Ret.bind (hq π1 (CGoalL.next l0 (jmp0 o0)) (rid :: region) g1 d1 (w1.1.below hf)
+    (show NOK π1 g1 ⟨_, _⟩ from ⟨rfl, w1.1.blocks _ h0.hasB, L0.upw w1⟩)) fun nex0 g2 p2 => ?_
+  obtain ⟨π2, w2, d2, n0⟩ := p2
+  have u := w1.1.trans w2.1
+  refine Ret.bind (sect_ret d2 n0 (n1.upw w2) (u.same o0 k0 nu0 tgt h0) (u.same o1 k1 nu1 tgt h1) (u.blocks _ ht)
+    (u.untag kt ht nt) (u.untag k0 h0.hasB nu0) (u.untag k1 h1.hasB nu1) (Nat.lt_of_lt_of_le k0 u.bo)
+    (Nat.lt_of_lt_of_le k1 u.bo) (Nat.lt_of_lt_of_le kt u.bo) n01 n0t n1t rid region cB cW) fun x g3 h3 => ?_
+  obtain ⟨lazy, yes, nuh⟩ := x
+  obtain ⟨π3, w3, d3, labY, labN, hπ, ex, M0, M1⟩ := h3
+  simp only at ex labY labN hπ
+  subst ex
+  exact hK yes nuh _ _ π3 g3 ((w1.trans w2).trans w3) d3 labY labN hπ M0 M1
+
+/-- **Phase S of `%6` under `%next`** (`SixSimpleT`): `+fork-sure`, the branches, `+sect`, the test
+under `%pick`. -/
+theorem sixSimpleT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : SixSimpleT S Map env snd mono := by
+  intro sup p q r hpre hp hq hr π laz th region g hd hf hn hne
+  rw [RunPre] at hpre
+  have hhp := hinted_some p sup hpre.1
+  unfold sixNextSimpleC
+  refine Ret.bind (oo_ret g) fun o0 g1 h1 => ?_
+  obtain ⟨rfl, u1, bo1, r1, bl1, t1⟩ := h1
+  refine Ret.bind (oo_ret g1) fun o1 g2 h2 => ?_
+  obtain ⟨rfl, u2, bo2, r2, bl2, t2⟩ := h2
+  have u02 := u1.trans u2
+  have d2 : g2.drop = false := u02.drop.trans hd
+  have nb : ∀ o, g.bo ≤ o → ¬ HasB g2 o ∧ ¬ HasT g2 o := fun o ho =>
+    below_fresh hf (bl2.trans bl1) (t2.trans t1) ho
+  have hl := (lwf_iff _).mp hn.laz
+  refine Ret.bind (forkSure_ret d2 hl.1.1 th.there (nb g.bo (Nat.le_refl _)).1 (by omega) (nb g1.bo (by omega)).1
+    (by omega) (by omega)) fun x g3 h3 => ?_
+  obtain ⟨s0, s1⟩ := x
+  obtain ⟨u3, d3, k0, k1, t3, bo3, hb0, hb1, ht0, ht1, hbt, fr3⟩ := h3
+  refine Ret.bind (idM_ret g3) fun rid g4 h4 => ?_
+  obtain ⟨u4, bo4, r4, bl4, t4⟩ := h4
+  have u04 := (u02.trans u3).trans u4
+  have nt4 : ∀ o, g.bo ≤ o → ¬ HasT g4 o := fun o ho h => by
+    unfold HasT at h; rw [t4, t3] at h; exact (nb o ho).2 h
+  have hop4 : ∀ {o t}, HopTo g3 o t → HopTo g4 o t := fun ⟨b, e, r⟩ => ⟨b, by rw [bl4]; exact e, r⟩
+  refine branchesT (π := π) hq hr (u4.drop.trans d3) (u04.below hf) (lok_ofSure (k0.mono (by omega)))
+    (lok_ofSure (k1.mono (by omega))) (hop4 ht0) (hop4 ht1) (u4.blocks _ hbt) (nt4 _ (by omega))
+    (nt4 _ (Nat.le_refl _)) (nt4 _ (by omega)) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+    rid region (fun yes nuh m0 m1 π5 g5 w5 d5 labY labN hπ M0 M1 => ?_)
+  have W : UpW g π g5 π5 := (UpW.of_up u04 π).trans w5
+  exact (sixTailT hp hhp d5 (W.1.below hf) labY labN hπ M0 M1).mono fun nex g' h => Post.trans W h
+
 end Comp
 end SkaModel
 end Formalization
