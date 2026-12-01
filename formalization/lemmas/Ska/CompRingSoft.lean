@@ -1,0 +1,714 @@
+import lemmas.Ska.CompRingStraight
+import lemmas.Ska.SccLoopSoftTry
+
+/-!
+# The soft model through rings simulates the one with no ring (track R2)
+
+The soft model (`runLCS2`, `finishLFCS2`, `SccLoopSoft*.lean`) holds the ring of a callee in two
+places: the call block of `callLS` (`jumpOpR` / `callOpR` of `env.ring b`) and the entry of
+`+soft-new` (`rin`), which `+soft-emit` reads for the ops of the pessimistic call.  So the run at
+`env` and the run at `env.noRing` are related by the simulation of `CompRingSim.lean` on the
+`Gen` part, and their `soft.gen` hold the same entries but for `rin`.
+
+* `stripS`, `GenSfRel B rg`: two states of `CMS` with `Gen` parts related by `GenRel B`, the
+  entries of the second those of the first with `rin` dropped, the `rin` of the first those of
+  `rg`.  `SSim B rg`: `StSim` over it; `liftS_ssim`, `withSoft_ssim`, `softNew_ssim`,
+  `softAsk_ssim`, `softBond_ssim`.
+* The arms in `CMS`, by `cmsim`; **`runLCS2_ssim`**: one induction over the nomm.
+* `+soft-emit` on an entry and on the entry with `rin` dropped (`softEmit_sim`; `+soft-free`
+  reads only the erasure of the blocks, `softFreeF_erase`), `softDone_sim` (over a `tapS` that
+  maps with the values, `TapMap`).
+* **`ringsS`**: `RingsRel env.rings none` of `finishLFCS2 env` and `finishLFCS2 env.noRing`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
+variable {B : Blob → Blob → Prop} [BlobRel B] {rg : Bell → Option Noun}
+
+/-! ## The relation of the states with `soft.gen` -/
+
+/-- A soft entry with its ring dropped. -/
+def stripS (c : SoftCall) : SoftCall := { c with rin := Option.none }
+
+/-- **Two states of `+comp` with `soft.gen`**: the `Gen` parts related by `B`, the entries of the
+second those of the first with the ring dropped, the rings of the first those of `rg`. -/
+structure GenSfRel (B : Blob → Blob → Prop) (rg : Bell → Option Noun) (s s' : GenSf Map) : Prop where
+  g : GenRel B s.g s'.g
+  soft : ∀ k, HoonMap.get s'.soft k = (HoonMap.get s.soft k).map stripS
+  rin : ∀ k c, HoonMap.get s.soft k = some c → c.rin = rg c.b
+
+theorem GenSfRel.drop {s s' : GenSf Map} (h : GenSfRel B rg s s') : s.g.drop = s'.g.drop := h.g.drop
+
+theorem GenSfRel.isSoft {s s' : GenSf Map} (h : GenSfRel B rg s s') : s.isSoft = s'.isSoft := by
+  funext o
+  simp only [GenSf.isSoft, h.soft o]
+  cases HoonMap.get s.soft o <;> rfl
+
+/-- **Two steps of `CMS` simulate each other** over `GenSfRel B rg`. -/
+def SSim {α : Type} (B : Blob → Blob → Prop) (rg : Bell → Option Noun) (m m0 : CMS Map α) : Prop :=
+  StSim (GenSfRel (Map := Map) B rg) m m0
+
+/-- A step of `CM` lifted. -/
+theorem liftS_ssim {α : Type} {m m0 : CM Map α} (h : CMSim B m m0) : SSim B rg (liftS m) (liftS m0) := by
+  intro s s' hs
+  have h1 := h s.g s'.g hs.g
+  show StRes _ ((m s.g).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map)))
+    ((m0 s'.g).map fun p => (p.1, (⟨p.2, s'.soft⟩ : GenSf Map)))
+  generalize m s.g = r at h1 ⊢
+  generalize m0 s'.g = r0 at h1 ⊢
+  rcases r with _ | ⟨a, g1⟩ <;> rcases r0 with _ | ⟨a0, g1'⟩
+  · trivial
+  · exact h1.elim
+  · exact h1.elim
+  · exact ⟨h1.1, h1.2, hs.soft, hs.rin⟩
+
+theorem withSoft_ssim {α : Type} {k k0 : (Nat → Bool) → CMS Map α} (h : ∀ sf, SSim B rg (k sf) (k0 sf)) :
+    SSim B rg (withSoft k) (withSoft k0) := by
+  intro s s' hs
+  show StRes _ (k s.isSoft s) (k0 s'.isSoft s')
+  rw [← hs.isSoft]
+  exact h _ s s' hs
+
+theorem softNew_ssim (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
+    SSim (Map := Map) B rg (softNew o kin b (rg b) ned sur pro out) (softNew o kin b Option.none ned sur pro out) := by
+  intro s s' hs
+  refine ⟨rfl, hs.g, fun k => ?_, fun k c hc => ?_⟩
+  · simp only [HoonMap.get_put]
+    split
+    · rfl
+    · exact hs.soft k
+  · simp only [HoonMap.get_put] at hc
+    split at hc
+    · cases hc; rfl
+    · exact hs.rin k c hc
+
+theorem softAsk_ssim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAsk o src ned) (softAsk o src ned) := by
+  intro s s' hs
+  unfold softAsk
+  rw [← hs.drop]
+  split
+  · exact ⟨rfl, hs⟩
+  · rw [hs.soft o]
+    cases e : HoonMap.get s.soft o with
+    | none => exact True.intro
+    | some c =>
+      refine ⟨rfl, hs.g, fun k => ?_, fun k c' hc => ?_⟩
+      · simp only [HoonMap.get_put]
+        split
+        · rfl
+        · exact hs.soft k
+      · simp only [HoonMap.get_put] at hc
+        split at hc
+        · cases hc; exact hs.rin o c e
+        · exact hs.rin k c' hc
+
+theorem softBond_ssim (nex : NextL S) (region : List Nat) : SSim (Map := Map) B rg (softBond nex region) (softBond nex region) := by
+  unfold softBond
+  cmsim
+  intro s s' hs
+  dsimp only
+  rw [hs.soft]
+  cases e : HoonMap.get s.soft nex.th.there with
+  | none => exact True.intro
+  | some c =>
+    refine ⟨rfl, hs.g, fun k => ?_, fun k c' hc => ?_⟩
+    · simp only [HoonMap.get_put, HoonMap.get_del]
+      split
+      · rfl
+      · split
+        · rfl
+        · exact hs.soft k
+    · simp only [HoonMap.get_put, HoonMap.get_del] at hc
+      split at hc
+      · cases hc; exact hs.rin _ c e
+      · split at hc
+        · cases hc
+        · exact hs.rin k c' hc
+
+/-! ## The arms in `CMS` -/
+
+mutual
+theorem walkLazyS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+    ∀ (o : Nat) (l : Lazy S), SSim B rg (walkLazyS f o l) (walkLazyS f0 o l)
+  | o, mk s fk bd => by
+    have h1 := walkForksS_ssim hf fk
+    have h2 := walkBondsS_ssim hf bd
+    simp only [walkLazyS]; cmsim
+theorem walkForksS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), SSim B rg (walkForksS f l) (walkForksS f0 l)
+  | [] => by simp only [walkForksS]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := walkLazyS_ssim hf oy y
+    have h2 := walkLazyS_ssim hf on n
+    have h3 := walkForksS_ssim hf rest
+    simp only [walkForksS]; cmsim
+theorem walkBondsS_ssim {f f0 : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, SSim B rg (f o s) (f0 o s)) :
+    ∀ (l : List (Nat × Lazy S)), SSim B rg (walkBondsS f l) (walkBondsS f0 l)
+  | [] => by simp only [walkBondsS]; cmsim
+  | (o, l) :: rest => by
+    have h1 := walkLazyS_ssim hf o l
+    have h2 := walkBondsS_ssim hf rest
+    simp only [walkBondsS]; cmsim
+end
+
+/-- Two lifted steps in a row are one lifted step. -/
+theorem liftS_seq {α β : Type} (m : CM Map α) (f : α → CM Map β) :
+    (liftS m >>= fun a => liftS (f a) : CMS Map β) = liftS (m >>= f) := by
+  funext s
+  show ((m s.g).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map))).bind (fun p => liftS (f p.1) p.2) =
+    ((m s.g).bind fun p => f p.1 p.2).map fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf Map))
+  cases m s.g <;> rfl
+
+theorem kernS_ssim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (kernS o laz) (kernS o laz) := by
+  unfold kernS
+  simp only [liftS_seq]
+  cmsim
+
+theorem lazyShutS_ssim (o : Nat) (laz : Lazy S) : SSim (Map := Map) B rg (lazyShutS o laz) (lazyShutS o laz) := by
+  unfold lazyShutS; cmsim
+
+theorem kerfS_ssim (nex : NextL S) : SSim (Map := Map) B rg (kerfS nex) (kerfS nex) := by
+  unfold kerfS; cmsim
+
+theorem crashNeedS_ssim (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
+    SSim (Map := Map) B rg (crashNeedS o atom ned) (crashNeedS o atom ned) := by
+  unfold crashNeedS; cmsim
+
+theorem medeLoopS_ssim (o : Nat) (som : Noun) (ned : Need) :
+    SSim (Map := Map) B rg (medeLoopS o som ned) (medeLoopS o som ned) := by
+  fun_induction medeLoopS (Map := Map) o som ned <;> cmsim
+
+theorem medeLS_ssim (th : Jmp) (som : Noun) (laz : Lazy S) : SSim (Map := Map) B rg (medeLS th som laz) (medeLS th som laz) := by
+  unfold medeLS; cmsim
+
+theorem collapseGateS_ssim (r o oLaz : Nat) (sur : Sure S) :
+    SSim (Map := Map) B rg (collapseGateS r o oLaz sur) (collapseGateS r o oLaz sur) := by
+  unfold collapseGateS; cmsim
+
+cm_sim collapseHead by unfold collapseHead; cmsim
+
+theorem collapseLazyAtomLS_ssim (nex : NextL S) :
+    SSim (Map := Map) B rg (collapseLazyAtomLS nex) (collapseLazyAtomLS nex) := by
+  unfold collapseLazyAtomLS; cmsim
+
+theorem sureLoopS_ssim (o : Nat) (ned tgt : Need) : SSim (Map := Map) B rg (sureLoopS o ned tgt) (sureLoopS o ned tgt) := by
+  fun_induction sureLoopS (Map := Map) o ned tgt <;> cmsim
+
+theorem coerceLazyS_ssim (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
+    SSim (Map := Map) B rg (coerceLazyS ned o laz less) (coerceLazyS ned o laz less) := by
+  unfold coerceLazyS; cmsim
+
+mutual
+theorem coerceLazyLS_ssim (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
+    SSim (Map := Map) B rg (coerceLazyLS ned less o l) (coerceLazyLS ned less o l)
+  | o, mk s f b => by
+    have h1 := coerceBondsS_ssim ned less b
+    have h2 := coerceForksS_ssim ned less f
+    simp only [coerceLazyLS]; cmsim
+theorem coerceBondsS_ssim (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
+    SSim (Map := Map) B rg (coerceBondsS ned less l) (coerceBondsS ned less l)
+  | [] => by simp only [coerceBondsS]; cmsim
+  | (o, l) :: rest => by
+    have h1 := coerceLazyLS_ssim ned less o l
+    have h2 := coerceBondsS_ssim ned less rest
+    simp only [coerceBondsS]; cmsim
+theorem coerceForksS_ssim (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
+    SSim (Map := Map) B rg (coerceForksS ned less l) (coerceForksS ned less l)
+  | [] => by simp only [coerceForksS]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := coerceLazyLS_ssim ned less oy y
+    have h2 := coerceLazyLS_ssim ned less on n
+    have h3 := coerceForksS_ssim ned less rest
+    simp only [coerceForksS]; cmsim
+end
+
+section Keys
+variable [HoonMapKeys Map]
+
+theorem sixNextForkCS_ssim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
+    (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
+    (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    SSim B rg (sixNextForkCS cod rp rq rr p laz th region) (sixNextForkCS cod rp0 rq0 rr0 p laz th region) := by
+  unfold sixNextForkCS; cmsim
+
+theorem sixNextSimpleCS_ssim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
+    (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
+    (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    SSim B rg (sixNextSimpleCS cod rp rq rr p laz th region) (sixNextSimpleCS cod rp0 rq0 rr0 p laz th region) := by
+  unfold sixNextSimpleCS; cmsim
+
+theorem sixNextLCS_ssim (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
+    {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CMS Map (NextL S)}
+    (hp : ∀ g r, SSim B rg (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B rg (rq g r) (rq0 g r))
+    (hr : ∀ g r, SSim B rg (rr g r) (rr0 g r)) (p q r : Nomm) (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    SSim B rg (sixNextLCS cod snd rp rq rr p q r fuel laz th region) (sixNextLCS cod snd rp0 rq0 rr0 p q r fuel laz th region) := by
+  induction fuel generalizing laz th region with
+  | zero => simp only [sixNextLCS]; cmsim
+  | succ fuel ih => simp only [sixNextLCS]; cmsim
+
+end Keys
+
+/-! ## The call -/
+
+theorem callOpR_key (b : Bell) (rin : Option Noun) (k : Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) :
+    callOpR b rin (some k) pes subV pro = callOp b (some k) pes subV pro := by
+  cases k <;> cases pes <;> rfl
+
+/-- The call block of a memo-keyed call (no ring in it). -/
+theorem callBlockL_sim (hc : ∀ b, CallRel B b (rg b)) (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) :
+    CMSim (Map := Map) B (callBlockL b (some k) subV goal) (callBlockL b (some k) subV goal) := by
+  have hk : ∀ (pro : Nat) (j : Jmp), B ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop j⟩
+      ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop j⟩ := fun pro j => by
+    have h := (hc b).2 (some k) Option.none subV pro j
+    rw [callOpR_key, callOpR_key] at h
+    exact h
+  unfold callBlockL
+  refine CMSim.bind' (simpleNextL_sim goal) fun nex => CMSim.bind' (kerf_sim nex) fun x => emit_rel (hk _ _)
+
+theorem callLS_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CMS Map (NextL S)}
+    (hp : ∀ g r, SSim B env.ring (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B env.ring (rq g r) (rq0 g r)) (p q : Nomm)
+    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    SSim B env.ring (callLS env rp rq p q info sup goal region) (callLS env.noRing rp0 rq0 p q info sup goal region) := by
+  have hcb := callBlockL_sim (S := S) (Map := Map) hc
+  unfold callLS CallEnv.noRing
+  dsimp only
+  cmsim
+
+section Keys
+variable [HoonMapKeys Map]
+
+/-- `runLC` at a leaf (`%0`, `%1`) does not read the environment. -/
+theorem runLC_leaf_sim (env : CallEnv) (sup : Option Nomm) (nm : Nomm)
+    (h : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k) (goal : CGoalL S) (region : List Nat) :
+    CMSim (Map := Map) B (runLC env sup nm goal region) (runLC env.noRing sup nm goal region) := by
+  rcases h with ⟨ax, rfl⟩ | ⟨k, rfl⟩ <;> (simp only [runLC]; cmsim)
+
+/-- **The soft run through rings simulates the soft run with no ring**, the entries of
+`soft.gen` equal but for the ring. -/
+theorem runLCS2_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd : Nomm → NeedOrd → Bool) :
+    ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
+      SSim (Map := Map) B env.ring (runLCS2 env snd sup nm goal region) (runLCS2 env.noRing snd sup nm goal region) := by
+  intro nm
+  have h0 : ∀ sup ax (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n0 ax) goal region)
+      (runLC env.noRing sup (Nomm.n0 ax) goal region) := fun sup ax => runLC_leaf_sim env sup _ (Or.inl ⟨ax, rfl⟩)
+  have h1 : ∀ sup k (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n1 k) goal region)
+      (runLC env.noRing sup (Nomm.n1 k) goal region) := fun sup k => runLC_leaf_sim env sup _ (Or.inr ⟨k, rfl⟩)
+  induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod] <;> cmsim
+
+end Keys
+
+/-! ## `+soft-emit` -/
+
+theorem post_crash {α : Type} {P : α → Prop} : CMPost (Map := Map) P (crashM : CM Map α) := ⟨fun _ _ _ h => by cases h⟩
+
+theorem plain_softSide {p : Pole} {ops : List Pole} (tops : List (Nat × Nat × Need)) (hp : plainP p = true)
+    (ho : PlainOps ops) : PlainOps (softSide p ops tops) := by
+  unfold softSide
+  split
+  · exact PlainOps.nil
+  · exact PlainOps.cons hp ho
+
+theorem plain_softMoves (tops : List (Nat × Nat × Need)) : PlainOps (softMoves tops) := by
+  intro p hp
+  unfold softMoves at hp
+  obtain ⟨⟨q, r, ned⟩, -, e⟩ := List.mem_filterMap.mp hp
+  dsimp only at e
+  split at e
+  · split at e
+    · cases e
+    · cases e; rfl
+  · split at e
+    · cases e
+    · cases e; rfl
+  · cases e
+
+theorem softCutM_sim (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (src : Nat),
+    CMSim (Map := Map) B (softCutM axs sur k src ned) (softCutM axs sur k src ned)
+  | Need.none, src => by simp only [softCutM]; cmsim
+  | Need.this r, src => by simp only [softCutM]; cmsim
+  | Need.pair h t, src => by
+    have ih1 := softCutM_sim axs sur k h
+    have ih2 := softCutM_sim axs sur k t
+    simp only [softCutM]; cmsim
+  | Need.both r h t, src => by
+    have ih1 := softCutM_sim axs sur k h
+    have ih2 := softCutM_sim axs sur k t
+    simp only [softCutM]; cmsim
+
+cm_sim softCutsM by
+  rename_i req acc
+  fun_induction softCutsM (Map := Map) axs sur k req acc <;> cmsim
+
+instance : PlainFn softMoves := ⟨plain_softMoves⟩
+
+cm_sim softTry by unfold softTry; cmsim
+
+cm_sim reN by
+  rename_i n
+  fun_induction reN (Map := Map) n <;> cmsim
+
+cm_sim softFlagLoop by
+  rename_i tops fla nxt
+  fun_induction softFlagLoop (Map := Map) f0 tops fla nxt <;> cmsim
+
+cm_sim softConsM by
+  rename_i ned axe k
+  fun_induction softConsM (Map := Map) tom ned axe k <;> cmsim
+
+theorem softCutM_post (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (src : Nat),
+    CMPost (Map := Map) (fun x => PlainOps x.1) (softCutM axs sur k src ned)
+  | Need.none, src => by simp only [softCutM]; exact post_pure PlainOps.nil
+  | Need.this r, src => by
+    simp only [softCutM]
+    split
+    · exact post_pure PlainOps.nil
+    · split
+      · exact post_crash
+      · exact post_pure (PlainOps.cons rfl PlainOps.nil)
+  | Need.pair h t, src => by
+    have ih1 := softCutM_post axs sur k h
+    have ih2 := softCutM_post axs sur k t
+    have hgo : CMPost (Map := Map) (fun x : List Pole × List (Nat × Nat × Need) => PlainOps x.1) (do
+        let rh ← re
+        let rt ← re
+        let (oh, th) ← softCutM axs sur k rh h
+        let (ot, tt) ← softCutM axs sur k rt t
+        pure (Pole.cel src :: (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)) :=
+      post_bind (fun _ => True) (post_triv _) fun rh _ => post_bind (fun _ => True) (post_triv _) fun rt _ =>
+        post_bind (fun x => PlainOps x.1) (ih1 rh) fun x hx => post_bind (fun x => PlainOps x.1) (ih2 rt) fun y hy =>
+          post_pure (PlainOps.cons rfl (PlainOps.append (plain_softSide _ rfl hx) (plain_softSide _ rfl hy)))
+    simp only [softCutM]
+    split
+    · exact post_pure PlainOps.nil
+    · split
+      · exact post_crash
+      · exact post_pure PlainOps.nil
+      · exact hgo
+    · exact hgo
+  | Need.both r h t, src => by
+    have ih1 := softCutM_post axs sur k h
+    have ih2 := softCutM_post axs sur k t
+    have hgo : CMPost (Map := Map) (fun x : List Pole × List (Nat × Nat × Need) => PlainOps x.1)
+        (if src = r then crashM else do
+        let rh ← re
+        let rt ← re
+        let (oh, th) ← softCutM axs sur k rh h
+        let (ot, tt) ← softCutM axs sur k rt t
+        pure (Pole.mov src r :: Pole.cel src ::
+          (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)) := by
+      split
+      · exact post_crash
+      · exact post_bind (fun _ => True) (post_triv _) fun rh _ => post_bind (fun _ => True) (post_triv _) fun rt _ =>
+          post_bind (fun x => PlainOps x.1) (ih1 rh) fun x hx => post_bind (fun x => PlainOps x.1) (ih2 rt) fun y hy =>
+            post_pure (PlainOps.cons rfl (PlainOps.cons rfl
+              (PlainOps.append (plain_softSide _ rfl hx) (plain_softSide _ rfl hy))))
+    simp only [softCutM]
+    split
+    · exact post_pure PlainOps.nil
+    · split
+      · exact post_crash
+      · exact post_pure PlainOps.nil
+      · exact hgo
+    · exact hgo
+
+theorem softCutsM_post (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) : ∀ (req : List (Nat × Need))
+    (acc : List Pole × List (Nat × Nat × Need)), PlainOps acc.1 →
+    CMPost (Map := Map) (fun x => PlainOps x.1) (softCutsM axs sur k req acc)
+  | [], acc, ha => by simp only [softCutsM]; exact post_pure ha
+  | (src, ned) :: rest, acc, ha => by
+    simp only [softCutsM]
+    exact post_bind (fun x => PlainOps x.1) (softCutM_post axs sur k ned src) fun x hx =>
+      softCutsM_post axs sur k rest _ (PlainOps.append hx ha)
+
+theorem softConsM_post (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
+    CMPost (Map := Map) (fun x => PlainOps x.1) (softConsM tom ned axe k) := by
+  intro ned axe k
+  fun_induction softConsM (Map := Map) tom ned axe k
+  all_goals first
+    | exact post_pure PlainOps.nil
+    | exact post_crash
+    | exact post_bind (fun _ => True) (post_triv _) fun _ _ => post_pure (PlainOps.cons rfl PlainOps.nil)
+    | exact post_bind (fun _ => True) (post_triv _) fun r _ => by
+        split
+        · exact post_pure (PlainOps.cons rfl PlainOps.nil)
+        · exact post_crash
+    | exact post_bind (fun x => PlainOps x.1) (by assumption) fun x hx => by
+        rcases x with ⟨oh, rh⟩
+        exact post_bind (fun x => PlainOps x.1) (by assumption) fun y hy => by
+          rcases y with ⟨ot, rt⟩
+          exact post_bind (fun _ => True) (post_triv _) fun r _ =>
+            post_pure (PlainOps.append (PlainOps.append hx hy) (PlainOps.cons rfl PlainOps.nil))
+
+/-! ### `+soft-free` reads the erasure of the blocks -/
+
+theorem poleRegs_erase (p : Pole) : Opt.poleRegs (eraseP p) = Opt.poleRegs p := by cases p <;> rfl
+
+theorem finNext_erase (t : Termin) : finNext (eraseT t) = finNext t := by cases t <;> rfl
+
+theorem softFreeF_erase {bl bl' : Map Blob}
+    (h : ∀ k, (HoonMap.get bl k).map eraseB = (HoonMap.get bl' k).map eraseB) (las : Nat) (dfn : List Nat) :
+    ∀ (n : Nat) (todo seen : List Nat), softFreeF bl las dfn n todo seen = softFreeF bl' las dfn n todo seen
+  | 0, _, _ => rfl
+  | _ + 1, [], _ => rfl
+  | n + 1, i :: todo, seen => by
+    simp only [softFreeF]
+    split
+    · exact softFreeF_erase h las dfn n todo seen
+    · have e := h i
+      cases e1 : HoonMap.get bl i with
+      | none => cases e2 : HoonMap.get bl' i with
+        | none => rfl
+        | some y => rw [e1, e2] at e; cases e
+      | some b => cases e2 : HoonMap.get bl' i with
+        | none => rw [e1, e2] at e; cases e
+        | some b' =>
+          rw [e1, e2] at e
+          have eb : eraseB b = eraseB b' := Option.some.inj e
+          have hany : ∀ l : List Pole, l.any (fun op => (Opt.poleRegs op).any (· ∈ dfn)) =
+              (l.map eraseP).any (fun op => (Opt.poleRegs op).any (· ∈ dfn)) := fun l => by
+            induction l with
+            | nil => rfl
+            | cons p l ih => simp only [List.map_cons, List.any_cons, poleRegs_erase, ih]
+          have h1 : b.body.any (fun op => (Opt.poleRegs op).any (· ∈ dfn)) =
+              b'.body.any (fun op => (Opt.poleRegs op).any (· ∈ dfn)) := by
+            rw [hany b.body, hany b'.body, show b.body.map eraseP = b'.body.map eraseP from congrArg Blob.body eb]
+          have h2 : finNext b.fin = finNext b'.fin := by
+            rw [← finNext_erase, ← finNext_erase b'.fin]
+            exact congrArg finNext (congrArg Blob.fin eb)
+          simp only [h1, h2]
+          split
+          · rfl
+          · split
+            · rfl
+            · exact softFreeF_erase h las dfn n _ _
+
+/-! ### The whole of `+soft-emit`, `+soft-done` -/
+
+/-- The jump of an end `[%hop ~ *]`. -/
+def finJ : Termin → Option Jmp
+  | Termin.hop t => if t.args = [] then some t else Option.none
+  | _ => Option.none
+
+/-- `hopOf` without the block: the jump of a block `[~ ~ %hop ~ *]`. -/
+def hopJ (o : Nat) : CM Map Jmp := fun g =>
+  (HoonMap.get g.blocks o).bind fun b =>
+    if b.par = [] ∧ b.body = [] then (finJ b.fin).map fun t => (t, g) else Option.none
+
+theorem hopOf_eq (o : Nat) :
+    hopOf (Map := Map) o = (hopJ o >>= fun t => pure ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
+  funext g
+  rw [bind_apply]
+  unfold hopOf hopJ
+  cases HoonMap.get g.blocks o with
+  | none => rfl
+  | some b =>
+    obtain ⟨par, body, fin⟩ := b
+    simp only [Option.bind_some]
+    split
+    · rename_i h
+      obtain ⟨rfl, rfl⟩ := h
+      cases fin with
+      | hop t => simp only [finJ]; split <;> rfl
+      | _ => rfl
+    · rfl
+
+theorem hopOf_bind {β : Type} (o : Nat) (f : Blob × Jmp → CM Map β) :
+    (hopOf o >>= f) = (hopJ o >>= fun t => f ((⟨[], [], Termin.hop t⟩ : Blob), t)) := by
+  rw [hopOf_eq, bind_assoc]
+  simp only [pure_bind]
+
+theorem finJ_nohop {fin : Termin} (h : ∀ t, fin ≠ Termin.hop t) : finJ fin = Option.none := by
+  cases fin with
+  | hop t => exact absurd rfl (h t)
+  | _ => rfl
+
+theorem hopJ_sim (hE : ∀ b b', B b b' → eraseB b = eraseB b') (o : Nat) : CMSim (Map := Map) B (hopJ o) (hopJ o) := by
+  intro g g' hg
+  unfold hopJ
+  have h := hg.blocks o
+  cases e1 : HoonMap.get g.blocks o with
+  | none => cases e2 : HoonMap.get g'.blocks o with
+    | none => exact True.intro
+    | some y => rw [e1, e2] at h; exact h.elim
+  | some b => cases e2 : HoonMap.get g'.blocks o with
+    | none => rw [e1, e2] at h; exact h.elim
+    | some b' =>
+      rw [e1, e2] at h
+      have eb := hE b b' h
+      have hp : b.par = b'.par := by
+        have e0 := congrArg Blob.par eb
+        exact e0
+      have hb : (b.body = []) = (b'.body = []) := by
+        have e3 : b.body.map eraseP = b'.body.map eraseP := congrArg Blob.body eb
+        apply propext
+        constructor
+        · intro hh; rw [hh] at e3; exact List.map_eq_nil_iff.mp e3.symm
+        · intro hh; rw [hh] at e3; exact List.map_eq_nil_iff.mp e3
+      have hf : finJ b.fin = finJ b'.fin := by
+        rcases BlobRel.hopCases h with ⟨t, h1, h2⟩ | ⟨h1, h2⟩
+        · rw [h1, h2]
+        · rw [finJ_nohop h1, finJ_nohop h2]
+      simp only [Option.bind_some, hp, hb, hf]
+      split
+      · cases finJ b'.fin with
+        | none => exact True.intro
+        | some t => exact ⟨rfl, hg⟩
+      · exact True.intro
+
+/-- Blocks related by a relation that keeps the erasure have the same erasures. -/
+theorem genRel_erase (hE : ∀ b b', B b b' → eraseB b = eraseB b') {g g' : Gen Map} (hg : GenRel B g g') (k : Nat) :
+    (HoonMap.get g.blocks k).map eraseB = (HoonMap.get g'.blocks k).map eraseB := by
+  have h := hg.blocks k
+  cases e1 : HoonMap.get g.blocks k with
+  | none => cases e2 : HoonMap.get g'.blocks k with
+    | none => rfl
+    | some y => rw [e1, e2] at h; exact h.elim
+  | some x => cases e2 : HoonMap.get g'.blocks k with
+    | none => rw [e1, e2] at h; exact h.elim
+    | some y => rw [e1, e2] at h; exact congrArg some (hE x y h)
+
+section Keys
+variable [HoonMapKeys Map]
+
+/-- **`+soft-emit` of an entry with the ring of `rg` and of the entry with none**: the same but
+for the ring ops of the pessimistic call. -/
+theorem softEmit_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b))
+    (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (plain head last pro out : Nat) (req : List (Nat × Need)) :
+    CMSim (Map := Map) B (softEmit o ⟨kin, b, rg b, ned, sur, plain, head, last, pro, out, req⟩)
+      (softEmit o ⟨kin, b, Option.none, ned, sur, plain, head, last, pro, out, req⟩) := by
+  have hhop := hopJ_sim (Map := Map) hE
+  have hfree : ∀ (g g' : Gen Map), GenRel B g g' → ∀ (las : Nat) (dfn todo seen : List Nat),
+      softFreeF g.blocks las dfn (softFuel g.blocks) todo seen =
+        softFreeF g'.blocks las dfn (softFuel g'.blocks) todo seen := by
+    intro g g' hg las dfn todo seen
+    have e : softFuel g.blocks = softFuel g'.blocks := by
+      unfold softFuel
+      rw [hK g.blocks g'.blocks fun k => (hg.blocks k).isSome_eq]
+    rw [e]
+    exact softFreeF_erase (genRel_erase hE hg) las dfn _ todo seen
+  simp only [softEmit, softFlag, hopOf_bind]
+  cmsim
+  apply CMSim.bindGet
+  intro g g' hg
+  rw [hfree g g' hg]
+  cmsim
+
+/-- The loop of `+soft-done`. -/
+theorem softDoneL_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b)) :
+    ∀ (L : List (Nat × SoftCall)), (∀ x ∈ L, x.2.rin = rg x.2.b) →
+      CMSim (Map := Map) B (softDoneL softEmit L) (softDoneL softEmit (L.map fun x => (x.1, stripS x.2)))
+  | [], _ => by simp only [softDoneL, List.map_nil]; exact CMSim.pure' _
+  | (o, s) :: rest, h => by
+    simp only [softDoneL, List.map_cons]
+    have h1 : s.rin = rg s.b := h (o, s) List.mem_cons_self
+    obtain ⟨kin, b, rin, ned, sur, plain, head, last, pro, out, req⟩ := s
+    simp only at h1
+    subst h1
+    exact CMSim.bind' (softEmit_sim hK hE hc o kin b ned sur plain head last pro out req) fun _ =>
+      softDoneL_sim hK hE hc rest fun x hx => h x (List.mem_cons_of_mem _ hx)
+
+/-- **What the model asks of the listing of `soft.gen`** (`+tap:by`): it maps with the values,
+and its pairs are those of the map. -/
+structure TapMap (tapS : Map SoftCall → List (Nat × SoftCall)) : Prop where
+  map : ∀ (f : SoftCall → SoftCall) (m m' : Map SoftCall), (∀ k, HoonMap.get m' k = (HoonMap.get m k).map f) →
+    tapS m' = (tapS m).map fun x => (x.1, f x.2)
+  mem : ∀ (m : Map SoftCall) (x : Nat × SoftCall), x ∈ tapS m → HoonMap.get m x.1 = some x.2
+
+/-- `+soft-done` on related states. -/
+theorem softDone_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b))
+    {tapS : Map SoftCall → List (Nat × SoftCall)} (hTap : TapMap tapS) {s s' : GenSf Map} (h : GenSfRel B rg s s') :
+    OptRel (GenRel B) (softDone softEmit tapS s) (softDone softEmit tapS s') := by
+  unfold softDone
+  rw [← h.drop]
+  split
+  · exact h.g
+  · rw [hTap.map stripS s.soft s'.soft h.soft]
+    have h1 := softDoneL_sim hK hE hc (tapS s.soft) (fun x hx => h.rin x.1 x.2 (hTap.mem _ x hx)) s.g s'.g h.g
+    generalize softDoneL softEmit (tapS s.soft) s.g = r1 at h1 ⊢
+    generalize softDoneL softEmit ((tapS s.soft).map fun x => (x.1, stripS x.2)) s'.g = r0 at h1 ⊢
+    rcases r1 with _ | ⟨u, g1⟩ <;> rcases r0 with _ | ⟨u0, g1'⟩
+    · exact True.intro
+    · exact h1.elim
+    · exact h1.elim
+    · exact h1.2
+
+/-- **The final pass of the soft model through rings and with none**: the soft `RingEraseF`, the
+ring compile has the rings of `env` in every block, the other none. -/
+theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCall)} (hTap : TapMap tapS) (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    RingsRel env.rings (fun _ => Option.none) (finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake)
+      (finishLFCS2 (S := S) env.noRing snd tapS nm ord less bake) := by
+  have hE : ∀ b b', BRing env.rings (fun _ => Option.none) b b' → eraseB b = eraseB b' := fun _ _ h => h.1
+  have hc := callRel_rings env
+  have h0 : GenSfRel (Map := Map) (BRing env.rings fun _ => Option.none) env.ring (GenSf.ofGen gen0) (GenSf.ofGen gen0) :=
+    ⟨genRel_gen0, (fun k => by
+      show HoonMap.get (HoonMap.empty : Map SoftCall) k = (HoonMap.get (HoonMap.empty : Map SoftCall) k).map stripS
+      rw [HoonMap.get_empty]; rfl), (fun k c h => by
+      have h' : HoonMap.get (HoonMap.empty : Map SoftCall) k = some c := h
+      rw [HoonMap.get_empty] at h'; cases h')⟩
+  have h1 := runLCS2_ssim (S := S) env hc snd nm Option.none CGoalL.done [] _ _ h0
+  unfold finishLFCS2
+  generalize runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen (gen0 : Gen Map)) = r1 at h1 ⊢
+  generalize runLCS2 env.noRing snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen (gen0 : Gen Map)) = r0 at h1 ⊢
+  rcases r1 with _ | ⟨nex, s1⟩ <;> rcases r0 with _ | ⟨nex0, s1'⟩
+  · exact ringsRel_none _ _
+  · exact h1.elim
+  · exact h1.elim
+  obtain ⟨rfl, hs1⟩ := h1
+  simp only [Option.bind_some]
+  split
+  · exact ringsRel_none _ _
+  have h2 := needOrdAllocRegs_sim (B := BRing env.rings fun _ => Option.none) ord s1.g s1'.g hs1.g
+  generalize needOrdAllocRegs ord s1.g = r1 at h2 ⊢
+  generalize needOrdAllocRegs ord s1'.g = r0 at h2 ⊢
+  rcases r1 with _ | ⟨nf, g2⟩ <;> rcases r0 with _ | ⟨nf0, g2'⟩
+  · exact ringsRel_none _ _
+  · exact h2.elim
+  · exact h2.elim
+  obtain ⟨rfl, hg2⟩ := h2
+  simp only [Option.bind_some]
+  have h3 := coerceLazyLS_ssim (S := S) (B := BRing env.rings fun _ => Option.none) (rg := env.ring) nf less
+    nex.th.there nex.laz ⟨g2, s1.soft⟩ ⟨g2', s1'.soft⟩ ⟨hg2, hs1.soft, hs1.rin⟩
+  generalize coerceLazyLS nf less nex.th.there nex.laz (⟨g2, s1.soft⟩ : GenSf Map) = r1 at h3 ⊢
+  generalize coerceLazyLS nf less nex.th.there nex.laz (⟨g2', s1'.soft⟩ : GenSf Map) = r0 at h3 ⊢
+  rcases r1 with _ | ⟨u, s3⟩ <;> rcases r0 with _ | ⟨u0, s3'⟩
+  · exact ringsRel_none _ _
+  · exact h3.elim
+  · exact h3.elim
+  obtain ⟨-, hs3⟩ := h3
+  simp only [Option.bind_some]
+  have h4 := softDone_sim hK hE hc hTap hs3
+  generalize softDone softEmit tapS s3 = r1 at h4 ⊢
+  generalize softDone softEmit tapS s3' = r0 at h4 ⊢
+  rcases r1 with _ | g4 <;> rcases r0 with _ | g4'
+  · exact ringsRel_none _ _
+  · exact h4.elim
+  · exact h4.elim
+  simp only [Option.bind_some]
+  have h5 := addOps_sim (B := BRing env.rings fun _ => Option.none) nex.th.there
+    ((bake nf).2.map fun (r, v) => Pole.imm v r) (PlainOps.map _ (fun _ => rfl) _) g4 g4' h4
+  generalize addOps nex.th.there ((bake nf).2.map fun (r, v) => Pole.imm v r) g4 = r1 at h5 ⊢
+  generalize addOps nex.th.there ((bake nf).2.map fun (r, v) => Pole.imm v r) g4' = r0 at h5 ⊢
+  rcases r1 with _ | ⟨u, g5⟩ <;> rcases r0 with _ | ⟨u0, g5'⟩
+  · exact ringsRel_none _ _
+  · exact h5.elim
+  · exact h5.elim
+  obtain ⟨-, hg5⟩ := h5
+  simp only [Option.bind_some]
+  rw [hg5.cond]
+  exact ringStraight hK _ _ _ _ _ hg5.blocks
+
+end Keys
+
+end Comp
+end SkaModel
+end Formalization

@@ -38,7 +38,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
   derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
   leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
-  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and `ring` (K);
+  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and the theorem `ringLeaves`
+  (track R2, `RingLeavesR.lean`; the record's field `ring` until then);
 * `SoftLeaves` (I; its `contract` also C, J): the soft code's contract and its moves across the
   pokes;
 * the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
@@ -237,7 +238,7 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
   have hP' := hP.leaves hR hU.gate8 hU.flags
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
-      (pokeState17 hR hP' hS hC.optRing hC.ring hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
+      (pokeState17 hR hP' hS hC.optRing (ringLeaves CSet libP D snP Tr14) hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
     hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 

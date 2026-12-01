@@ -1593,6 +1593,8 @@ THE HYPOTHESES (record, field, owner, status).
     gate, erased of its ring ops is the run at `call.cole ~`); as theorems they are the hinted twins
     of `RingLeaves.eraseU` / `uniR` / `uni0` (`RunSim` between `runLCHR env` and `runLCH
     env.noRing`, track R): unproved.
+    SINCE TRACK R2 (2026-12-01) BOTH ARE THEOREMS (`Comp.ringsH keysCongr_treap`, `Ska/CompRingHint.lean`)
+    and are no longer fields of `GateRestH`.
   `unaryOutH_of_gateH` is proved from the record (it takes `FlagsLoob` as `unaryOut_of_gate8` does).
 - `direGood` (P): `DireGood6 Ar`.
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
@@ -1612,6 +1614,23 @@ THE HYPOTHESES (record, field, owner, status).
   and `eraseU` / `eraseF` ask ONE statement, `StraightErase (TreapMap mugF)` (`+to-straight` commutes with the
   erasure of the rings; `ringEraseU_of_straight`, `ringEraseF_of_straight`); `uniR` / `uni0` ask that
   `+to-straight` keeps `BlobOk` and, at hinted nomms, the simulation over `runLCH`.
+  GONE (track R2, 2026-12-01): `RingLeaves CSet libP D snP Tr14` is the THEOREM `ringLeaves`
+  (`Glue/RingLeavesR.lean`, at any `D`), and the field `ring` left `CompLeaves16`.  How each field is
+  discharged: `eraseU` = `Comp.ringsU keysCongr_treap env nm` (first part); `eraseF` = `Comp.ringsF
+  keysCongr_treap env nm ord cape bake` (first part); `uniR` = the second parts of `ringsU` (hint-free
+  `m = &`) and `ringsF` (`m = |`), and the third part of `Comp.ringsH keysCongr_treap env snd nm` (hinted
+  `m = &`: `finishLUCH env.noRing`); `uni0` = the third parts of `ringsH` (`m = &`) and `ringsF` (`m = |`).
+  `GateRestH.erase` = `ringsH` first part, `GateRestH.uniform` = `ringsH` second and third parts: both
+  fields REMOVED from the record (`UnaryGate8.lean`).  All rest on ONE fact of the map, `keysCongr_treap`
+  (`Compiler/TreapRing.lean`): two treaps with the same key set list their keys in the same order
+  (`TreapMap.rap_keys_congr`, at any `mug`: no exception at equal mugs), so `+to-straight`'s folds number
+  the registers alike on block maps equal up to rings (`toStraightF_rel`, `Ska/CompRingStraight.lean`).
+  THE SOFT MODEL UP TO RINGS is proved too (`Ska/CompRingSoft.lean`): `Comp.ringsS` (`RingsRel env.rings
+  none` of `finishLFCS2 env snd tapS` and `finishLFCS2 env.noRing snd tapS`, under `KeysCongr` and `TapMap
+  tapS`), on the pill's maps `softR_rings` / `softR_uniform` (`Glue/RingSoftR.lean`): `softR D` and `softR
+  (noRingD D)` agree up to rings, each with the rings of its environment.  This is the "soft model's
+  `RingEraseF`" that `SoftLeaves.jets` names below; it is NOT yet used there (that leaf also needs
+  `RingBlindD`, G's, on a concrete `D`).
 - `optRing` (H): `OptRing Ar`.
 `hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the route's arms are P's models
 (`regOfP`, `jetsOfP`, `newOfP`, `anaFuel`, `bakeFuel`, `sccOf = sccOfP`, `compileUnary =
@@ -1784,6 +1803,8 @@ also feed `direPokeAt`):
   members; FALSE at a caller of a ring+soft member.
 - `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`; first
   blocker `RunSim`, `Ska/CompRingSim.lean`).  Believed true (all 10 memo roots pass); open.
+- `ring` (K): GONE (track R2, 2026-12-01): `RingLeaves CSet libP D snP Tr14` is the theorem
+  `ringLeaves` (`Glue/RingLeavesR.lean`); the field left `CompLeaves16`.
 - `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
 
 `hS : StableLeaves Ar D` (A's theorems at `refR`; `PokeStateR` at `refS` by `pokeState17`):
