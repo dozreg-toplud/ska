@@ -635,8 +635,9 @@ and result `r`, and `E := spE jet fold frozen st root r` (`SpLeavesAt8`):
 
 * `BakeLinkAt`: the pill's call of `+bake-graph` (the gates `dat`, `jetted` slammed inside it)
   returns the noun of `bakeGraph E (bf E)` (an equation of options: the pill's worklist ends
-  exactly when the model's does within the fuel `bf E`).  OPEN: the Nock of the worklist, of
-  `+know` and of the final pass; `+pick` is linked (`Compiler/BakePickLink.lean`);
+  exactly when the model's does within the fuel `bf E`).  OPEN, nothing of it linked: the Nock
+  of the worklist (`s8/bake-graph/$/^2` and its gates), of `+pick` (`s8/bake-graph/$/^0`), of
+  `+know` (`s8/know`) and of the final pass;
 * `SrEndAt` (where the poke's regs are `RegsOK` with `new` a list of `[p s *]`): `srEnd`
   (`+flop` and `+ska-cole-update` on the keys of `new-code`) gives the model's jets `jetsOfP`
   and registrations `newOfP`.
@@ -773,6 +774,36 @@ theorem pokeDire_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   intro cr hc b m
   obtain ⟨st, hg, rfl⟩ := reach9_of hR hGR hFL hD hS cr hc.2.2
   exact (direStep9 hR hGR hFL hD hc.2.2 hg b m).1
+
+/-- **The gap of the two class leaves `unaryKeeps` / `naryCls`, as ONE statement** (P13,
+2026-12-01; owner H, beside `OptRing`): THE CLASS `OptTotal` DOES NOT READ THE RINGS.  NOT
+proved, and not a hypothesis of anything yet.
+
+What the tree proves of `+optimize` returning: `optTotal_of_inv` (`StInv`, `DInvR`, `ReadsIn` of
+the blocks, H's `gateTotalN`), reached from the compile only for the RAW, RING-FREE forms: the
+call-free `FragX` outright (`optTotal_finishLUX`, `optTotal_finishLFX`), and the classes of the
+assembly as its leaves `ClassLeavesH.totalMono` / `totalNary` (`OptTotalMonoH` at
+`finishLUCH env snd nm`, `OptTotalNary` at `finishLFC`).  What the compile is known to produce:
+K's gate gives the key's straight as `finishLUCMR env nm` (hint-free) or `RingSameN` to
+`finishLUCH env.noRing ..` between ring-uniform straights (hinted), `unaryOut_of_rest`; the
+`nary` straights the gate adds are tied to the reference only by `SameO` (`UnaryCacheOKR`: of
+the OPTIMIZED forms).  So between "total on the ring-free reference form" and "the straight in
+the cache is in `OptTotal`" stand (a) this statement, and (b) the raw tie `CacheOKRaw`
+(`Glue/PokeOnR.lean`) in place of `CacheOKR` for the `nary` entries a gate adds (`SameO` does
+not carry totality: `optimizeP` is the identity where the pill crashes).
+
+First blocker of (a): no theorem moves the pill's `+optimize` (nor `optimizeF`) across
+`RingSame`; H's `OptRing`, its sibling on the products, is itself a leaf
+(`CompLeaves16.optRing`).  The pill half (`+optimize` returns on every straight of `mono` and
+`nary`, ring code included) is checked on the real compiler (`tools/hoon/direoff.hoon`,
+`plantcache.hoon`). -/
+def OptTotalRing : Prop :=
+  ∀ s s' : Straight (TreapMap mugF), RingUniform s → RingUniform s' → RingSameN s s' → OptTotal s' → OptTotal s
+
+/-- Under `OptTotalRing` the class is the same on both sides of a ring change. -/
+theorem optTotal_ring_iff (h : OptTotalRing) {s s' : Straight (TreapMap mugF)} (hu : RingUniform s)
+    (hu' : RingUniform s') (hs : RingSameN s s') : OptTotal s ↔ OptTotal s' :=
+  ⟨h s' s hu' hu (ringSameN_symm hs), h s s' hu hu' hs⟩
 
 end Glue
 end SkaModel
