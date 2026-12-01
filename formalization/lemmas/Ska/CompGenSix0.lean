@@ -31,11 +31,12 @@ of the test's result (`+past-fork` of a pure test is the identity).
   through proxies) and `+copy` (adds `r` to the test's sure part), is in
   `RunOKGen` with the test's entries: its own `sem` is taken with the input need `[ned r]` for `[s0 s]`,
   the kern's ops filling each lazy block from `r` (`kernFillL`).
-* `TagSG`, `tagSG_genFrag`, **`tagSG_pickFrag`**: a `PickFrag` test under
-  `%pick` sets only tags and `cond` keys with its region as a suffix, and
-  its result's entries' blocks have such tags.
+* `TagSG`, `tagSG_genFrag`: a `GenFrag` test under `%pick` sets only tags
+  and `cond` keys with its region as a suffix, and its result's entries'
+  blocks have such tags (the tag clause of `DoneGS` at a leaf).
 * **`closed0_n6_ent`**: `%6` at an entry-free goal is in `NextGC0`, with the
-  test of `PickFrag` (in `DoneGS … true`, its result's entries kept) and the
+  test of `Frag0` in `DoneGS … true` (its result's entries kept, their tags
+  from `DoneGS`'s tag clause) and the
   branches in `NextGC0`: when the fork is small the result is `+copy` of the
   test with the fork, when it is big `runOKGen_shut` of that same run.
   `closed0_n6 : Closed0N6` and the contract on `Frag0`
@@ -430,81 +431,6 @@ theorem tagSG_genFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : GenFrag f nm) 
   have T := runX_tags hfx d0 (gi.mono (Nat.zero_le _)) h6 hr
   exact ⟨⟨T.step, CondTag.of_eq K.cnd, K.keeps.drop⟩, T.ent⟩
 
-/-- **A `PickFrag` test meets `TagSG`**: a leaf by `tagSG_genFrag`; a `%6`
-runs its branches at the goal, tags the fork blocks with the region
-(`sixGenL`), runs its test under `%pick`, and ends in `+copy`, or past
-`+lazy-max` in `+kern` of the fork (`kern_tagCS`) and `+copy`; a `[7 p q]`
-runs `q` at the goal and `p` under `%next` at `q`'s result (`TagCA`). -/
-theorem tagSG_pickFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : PickFrag f nm) :
-    TagSG (S := S) (Map := Map) env nm := by
-  induction h with
-  | gen hc => exact tagSG_genFrag env hc
-  | n6 _ _ _ ihc iha ihb =>
-    intro sup region g0 g4 nex goal nn gi d0 h
-    have hgl : goal.toL = CGoalL.done ∨ ∃ z o, goal.toL = CGoalL.pick z o := by
-      cases goal with
-      | done => exact Or.inl rfl
-      | pick z o => exact Or.inr ⟨z, o, rfl⟩
-      | next _ _ => exact nn.elim
-    obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, -, -, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup hgl h
-    obtain ⟨T1, E1⟩ := ihb goal nn gi d0 h1
-    have d1 : g1.drop = false := T1.drop.trans d0
-    obtain ⟨T2, E2⟩ := iha goal nn gi d1 h2
-    have d2 : g2.drop = false := T2.drop.trans d1
-    have TG : TagCS region g2 (sixGenL g2 x0.th x1.th region) :=
-      ⟨tagStep_sixGenL (sfx_refl region) g2 x0.th x1.th, CondTag.of_eq (sixGenL_cond _ _ _ _),
-        sixGenL_drop _ _ _ _⟩
-    have ty := tags_sixGenL_y (g2 := g2) x0.th x1.th region d2
-    obtain ⟨T3, E3⟩ := ihc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) trivial
-      ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by simp [d2]) h3
-    have d3 : g3.drop = false := T3.drop.trans (by simp [d2])
-    have Tf : ∀ e ∈ entries (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []),
-        TagOK region g3 e.1 := by
-      have w0 : WrapL g2.bo x0.laz l0 := hl01.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
-      have w1 : WrapL (g2.bo + 1) x1.laz l1 := hl01.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
-      have ok0 : TagOK region (sixGenL g2 x0.th x1.th region) g2.bo := fun t e => by
-        rw [ty.1] at e; cases e; exact sfx_refl region
-      have ok1 : TagOK region (sixGenL g2 x0.th x1.th region) (g2.bo + 1) := fun t e => by
-        rw [ty.2] at e; cases e; exact sfx_refl region
-      intro e he
-      rw [entries_six] at he
-      rcases List.mem_append.mp he with he | he
-      · rcases w0.cases e he with ⟨hy, _⟩ | rfl | he
-        · rw [hy]; exact ok0.cs T3
-        · exact ok0.cs T3
-        · exact ((E2 e he).cs TG).cs T3
-      · rcases w1.cases e he with ⟨hy, _⟩ | rfl | he
-        · rw [hy]; exact ok1.cs T3
-        · exact ok1.cs T3
-        · exact (((E1 e he).cs T2).cs TG).cs T3
-    have T03 : TagCS region g0 g3 := T1.trans (T2.trans (TG.trans T3))
-    cases hbg : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])
-    · obtain ⟨T4, E4⟩ := copyL_tagC (sixTail_small hrest hbg) E3 Tf
-      exact ⟨T03.trans T4, E4⟩
-    · rw [hbg] at hrest
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrest
-      have h12 := bind_eq_of (emit_apply ⟨[], [], Termin.hop xc.th⟩ g3) hrest
-      obtain ⟨lz', gL, hL', h13⟩ := bind_some h12
-      unfold lazyShut at hL'
-      rw [softLess_noSoft, hbg] at hL'
-      simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hL'
-      obtain ⟨rk, gK, hK, hP⟩ := bind_some hL'
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
-      obtain ⟨rfl, rfl⟩ := hP
-      have TE : TagCS region g3 (g3.emitted ⟨[], [], Termin.hop xc.th⟩) :=
-        TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply _ g3)
-      have TK := kern_tagCS hK (by simp [Gen.emitted, d3]) (fun e he => (Tf e he).cs TE)
-      obtain ⟨T5, E5⟩ := copyL_tagC h13 (fun e he => ((E3 e he).cs TE).cs TK) (noEntries_ofSure _)
-      exact ⟨T03.trans (TE.trans (TK.trans T5)), E5⟩
-  | n7 hp _ ihq =>
-    intro sup region g0 g2 nex goal nn gi d0 h
-    rw [runLC_n7] at h
-    obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-    obtain ⟨T1, E1⟩ := ihq goal nn gi d0 h1
-    simp only [NextL.goal] at h2
-    obtain ⟨T2, E2⟩ := tagCA_callTreeA env hp.callTree (T1.drop.trans d0) E1 h2
-    exact ⟨T1.trans T2, E2⟩
-
 /-! ## `%6` at an entry-free goal -/
 
 /-- **`[6 c a b]` under `%next` at an entry-free goal is in `NextGC0`**,
@@ -513,7 +439,7 @@ with the test of `PickFrag` (in the class at `%pick`: `DoneGS … true`, and
 added (`+copy`), or past `+lazy-max` the test's with the shut register
 (`runOKGen_shut`); the test's entries keep their labels, fills and tags. -/
 theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c a b : Nomm}
-    (hcg : PickFrag fc c) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
+    (hcg : Frag0 fc c) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
     (Ha : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a)
     (Hb : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) :
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
@@ -594,15 +520,13 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have hgc : SixGoal true gS.bo (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) :=
     ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
       by simp only [jmp0]; omega⟩
-  obtain ⟨Rc, luc, cxc, eclc, sac⟩ := Hc P _ hgc (by omega) dS uS clS cbS hC
+  obtain ⟨Rc, luc, cxc, eclc, sac, TSC, Ec⟩ := Hc P _ hgc (by omega) dS uS clS cbS hC
   have uC : UpBelow gC := Rc.grow.up uS
   have dC : gC.drop = false := Rc.ext.2.2.1.trans dS
   have bSC : gQ.bo + 2 ≤ gC.bo := by have := Rc.ext.2.1; omega
   have rSC : gQ.re ≤ gC.re := by have := Rc.ext.1; omega
   have lc : ∀ e ∈ entries xc.laz, gQ.bo + 2 ≤ e.1 ∧ e.1 < gC.bo := fun e he =>
     ⟨by have := (Rc.labs e he).1; omega, (Rc.labs e he).2.1⟩
-  obtain ⟨TSC, Ec⟩ := tagSG_pickFrag env hcg (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) trivial
-    ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ dS hC
   -- `+copy` of the test with the fork: the result when the fork is small
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ gQ.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)

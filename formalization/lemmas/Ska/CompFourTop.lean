@@ -154,7 +154,7 @@ theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm}
     (h : runLC env sup (Nomm.n4 p) goal.toL region g0 = some (nex, g1)) :
     ∃ g' : Gen Map,
       runLC env sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region g' = some (nex, g1) ∧
-      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.re = g0.re + 2 ∧ g'.bo = g0.bo + 1 ∧ g'.drop = false ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ g'.re = g0.re + 2 ∧ g'.bo = g0.bo + 1 ∧ g'.drop = false ∧
       Fresh g' (jmp0 g0.bo) ∧
       (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
         ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
@@ -202,7 +202,7 @@ theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm}
       rcases HF with ⟨-, rfl⟩ | ⟨z, o, -, rfl, -, -, hj⟩
       · exact jumpsBelow_nil rfl _
       · exact jumpsBelow_two rfl hj.1 hj.2))).toU hu
-  refine ⟨_, h, (ext_re _).trans ((ext_re _).trans (ext_emit _ _)), GU, rfl, by simp [emitted_re], by simp [emitted_bo],
+  refine ⟨_, h, (ext_re _).trans ((ext_re _).trans (ext_emit _ _)), GU, rfl, rfl, by simp [emitted_re], by simp [emitted_bo],
     by simpa [emitted_drop] using d0, fresh_emitted (by simpa using d0) rfl rfl,
     fix_of_keeps (gs := g0) rfl ((keepsA_reg _ g0 _ (by romega)).trans (keepsA_emitted d0 (blobIn_one
       (fun x hx => by
@@ -249,7 +249,7 @@ theorem four_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun 
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
     (h : runLC env sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
-  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (goal := CGoal.done) rfl d0 hu hcb h
+  obtain ⟨g', h, E, GU, hc, -, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (goal := CGoal.done) rfl d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := Sp.run (L := ofSure (lazyReg _)) (th := jmp0 _) (Or.inr (e0 _)) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
@@ -417,7 +417,8 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
     (hcb : CondBelow g0) (h : runLC env sup (Nomm.n3 p) goal.toL region g0 = some (nex, g1)) :
     ∃ (g' : Gen Map) (a o : Nat),
       runLC env sup p (CGoalL.next (ofSure (lazyReg a)) (jmp0 o)) region g' = some (nex, g1) ∧
-      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ (g0.re ≤ a ∧ a < g'.re) ∧ g0.bo ≤ o ∧ o < g'.bo ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a < g'.re) ∧ g0.bo ≤ o ∧
+      o < g'.bo ∧
       g'.drop = false ∧ Fresh g' (jmp0 o) ∧
       (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
         ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
@@ -441,7 +442,7 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
     have jo : ∀ P : Nat → Prop, JmpIn P o := fun P x hx => by simp [hg.2.2.1] at hx
     have G : Grow g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.clq g0.re z o⟩) :=
       (grow_re _).trans (grow_emit (jumpsBelow_two rfl hg.2.2.2.1 hg.2.2.2.2))
-    refine ⟨_, g0.re, g0.bo, h, (ext_re _).trans (ext_emit _ _), G.toU hu, rfl, ⟨Nat.le_refl _, by simp [emitted_re]⟩,
+    refine ⟨_, g0.re, g0.bo, h, (ext_re _).trans (ext_emit _ _), G.toU hu, rfl, rfl, ⟨Nat.le_refl _, by simp [emitted_re]⟩,
       Nat.le_refl _, by simp [emitted_bo], by simpa [emitted_drop] using d0, fresh_emitted (by simpa using d0) rfl rfl,
       fix_of_keeps (gs := g0) rfl ((keepsA_reg _ g0 _ (Nat.le_succ _)).trans (keepsA_emitted d0
         (blobIn_fin ⟨condBelow_none hcb (Nat.le_refl _), jz _, jo _⟩)))
@@ -474,6 +475,7 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
     have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 g0.bo) (jmp0 (g0.bo + 1))⟩) :=
       B.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl B.2.1 B.2.2)))
     refine ⟨_, g2.re, g2.bo, h, D.trans ((ext_re _).trans (ext_emit _ _)), G.toU hu, kc_doneBlocks.keep g0 _ g2 h2,
+      kt_doneBlocks.keep g0 _ g2 h2,
       ⟨by omega, by simp [emitted_re]⟩, by omega, by simp [emitted_bo], by simpa [emitted_drop] using d2,
       fresh_emitted (by simpa using d2) rfl rfl,
       fix_of_keeps (gs := g0) rfl ((keepsA_doneBlocks d0 (fun r hr => condBelow_none hcb hr) h2).trans
@@ -499,7 +501,7 @@ theorem three_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
     (h : runLC env sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
-  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (goal := CGoal.done) rfl b0 d0 hu hcb h
+  obtain ⟨g', a, o, h, E, GU, hc, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (goal := CGoal.done) rfl b0 d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := Sp.run (L := ofSure (lazyReg _)) (th := jmp0 _) (Or.inr (e0 _)) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)

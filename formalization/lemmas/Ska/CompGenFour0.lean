@@ -27,16 +27,19 @@ goal asks nothing (`wutConv`).
   at an entry-free goal and of `clqLB`, sharing `wutConv`, `clqConv`,
   `toneNec`), **`closed0_n3 : Closed0N3`**.
 * **`cm2_done_n4`**, **`cm2_done_n3`**, **`cm2_done_n5`**: `[4 p]`, `[3 p]`,
-  `[5 p q]` under `%done` from `four_done_pre`, `three_done_pre`,
+  `[5 p q]` under `%done` or `%pick` (`pk`, since C12) from `four_done_pre`, `three_done_pre`,
   `five_done_pre` (shared with `four_doneB`, `three_doneB`, `five_doneB`)
   and `unaryGD_ok` (`CompGenClassM.lean`) at `lazy-from-reg a` or, for `%5`,
   `[this a this a+1]` with `eqqTone`.
 * `PickRes`, `pickRes_genFrag`, `pickD_genFrag`, `WrapL.res`,
   `six_done_res`, **`cm2_done_n6`**: `[6 c a b]` under `%done` (`six_doneGD`,
   the fork small or past `+lazy-max`, and the result side of `DoneGS`).
-* `doneGS_pickFrag`, **`closed0_n6 : Closed0N6`**: a `PickFrag` test (a `%6`
-  of `%6`s) in the class at `%pick`, so `%6` under `%next` at an entry-free
-  goal with such a test (`closed0_n6_ent`).
+* **`closed0_n6 : Closed0N6`**: `%6` under `%next` at an entry-free goal
+  with a test in the class at `%pick` (`closed0_n6_ent`).
+* **`frag0_all`**: THE ONE INDUCTION on `Frag0`: every nomm in `NextGC0`,
+  under `%done`, and, when of the shape `PickFrag` (since C12 a `%4`, `%3`,
+  `%5` of any `Frag0` nomm too), under `%pick` with the tag clause; a `%6`
+  test reads its own class from the induction.
 * `doneGS_frag0`, **`contract_frag0_of6`**: the contract on every root of
   `Frag0`, no premise.
 -/
@@ -657,19 +660,19 @@ theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nom
     ∀ P, DoneGS S Map lib N env P (C (A 4) fb) (Nomm.n4 p) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   have M : MinkC4 lib P (C (A 4) fb) fb := minkC4_four lib P fb
-  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (lib := lib) hg d0 hu hcb hr
+  obtain ⟨g', h, E, GU, hc, ht, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (lib := lib) hg d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (lazyReg (g0.re + 1) : Sure S)) (jmp0 g0.bo) g' :=
     premG_ofSure (by omega) (by omega) (by omega) trivial
       (fun x hx => by
         simp only [lazyReg, NMem] at hx; subst hx
         exact ⟨by omega, by rw [hc]; exact condBelow_none hcb (by omega)⟩)
       trivial hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
-  obtain ⟨Qp, Rp, gup, Resp, -, -⟩ := Hp P Pp (entries_ofSure _) h
+  obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := Hp P Pp (entries_ofSure _) h
   exact ⟨unaryGD_ok (T := incTone) (fun tm r hr => by cases r with
       | zero q => exact absurd rfl (hr q) | one q => rfl | two t => rfl) M.fwd M.bwd
     (fun _ x h => absurd (fitsS_lazyReg _ x) h) E GU hc
     (fun r hr => by have h' : r = g0.re + 1 := hr; subst h'; exact ⟨Nat.le_succ _, by omega⟩) (by omega) hfr Rp gup
-    hfix hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
+    hfix hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
 
 /-- **`[3 p]` under `%done` or `%pick` (`pk`), the operand in `NextGC0`**: `three_done_pre`,
 the operand's `NextGC0` under `%next (lazy-from-reg r) (jmp0 o)`,
@@ -679,17 +682,17 @@ theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nom
     ∀ P, DoneGS S Map lib N env P (C (A 3) fb) (Nomm.n3 p) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   have M : MinkC3 lib P (C (A 3) fb) fb := minkC3_three lib P fb
-  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (lib := lib) hg b0 d0 hu hcb hr
+  obtain ⟨g', a, o, h, E, GU, hc, ht, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (lib := lib) hg b0 d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (lazyReg a : Sure S)) (jmp0 o) g' :=
     premG_ofSure (by omega) (by omega) ho trivial
       (fun x hx => by
         simp only [lazyReg, NMem] at hx; subst hx
         exact ⟨ha.2, by rw [hc]; exact condBelow_none hcb ha.1⟩)
       trivial hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
-  obtain ⟨Qp, Rp, gup, Resp, -, -⟩ := Hp P Pp (entries_ofSure _) h
+  obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := Hp P Pp (entries_ofSure _) h
   exact ⟨unaryGD_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd (fun _ x h => absurd (fitsS_lazyReg _ x) h)
     E GU hc (fun r hr => by have h' : r = a := hr; subst h'; exact ha) ho hfr Rp gup hfix hblk,
-    Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
+    Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
 
 /-- **`[5 p q]` under `%done` or `%pick` (`pk`), the parts in `NextGC0`**: `five_done_pre`,
 the pair under `%next [this r-p this r-q] (jmp0 o)` (`pairG0`),
@@ -701,7 +704,7 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q 
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   have M : MinkC5 lib P (n3 (A 5) fp fq) fp fq := minkC5_five lib P fp fq
   have hfb := hp.cell
-  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
+  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, hc, ht, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
     five_done_pre (lib := lib) hg b0 d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (pairReg a : Sure S)) (jmp0 o) g' :=
     premG_ofSure (by omega) (by omega) ho (by simp [pairReg, Distinct, NMem])
@@ -710,10 +713,10 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q 
         refine ⟨by omega, ?_⟩
         rw [hc]; exact condBelow_none hcb (by omega))
       (by simp [pairReg, Clean]) hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
-  obtain ⟨Qp, Rp, gup, Resp, -, -⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+  obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
   refine ⟨unaryGD_ok (T := eqqTone) eqqTone_keep (M.fwdT hfb) (M.bwdT hfb) (fun tm x h => eqqTone_noFit tm x h)
     E GU hc (fun r hr => by simp only [pairReg, NMem] at hr; omega) ho hfr Rp gup hfix ?_,
-    Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
+    Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
   intro c hc' σ Inv ν O gul st regs t tm x hI htr hx
   cases x with
   | atom _ => simp [pairReg, HoldsN] at hx
@@ -757,8 +760,11 @@ theorem doneGS_genFrag_pick (lib : Lib) (N : Needs) (env : CallEnv) {fc : Noun} 
   intro P sup region g0 g1 nex goal hg b0 d0 hu hcl hcb h
   cases goal with
   | pick z o =>
+    have R := pickRes_genFrag hc env z o h
     exact ⟨PickD.toG (pickD_genFrag lib N env P hc) (CGoal.pick z o) hg b0 d0 hu hcl hcb h,
-      pickRes_genFrag hc env z o h⟩
+      R.1, R.2.1, R.2.2.1, R.2.2.2,
+      tagSG_genFrag env hc (CGoal.pick z o) trivial
+        ⟨fun x hx => by simp [hg.2.1] at hx, fun x hx => by simp [hg.2.2.1] at hx⟩ d0 h⟩
   | done => exact absurd (show true = false from hg) (by decide)
   | next _ _ => exact hg.elim
 
@@ -796,17 +802,17 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb0 : CondBelow g0)
     (h : runLC env sup (Nomm.n6 c a b) goal.toL region g0 = some (nex, g4)) :
     Raw.LabUniq nex.laz ∧ Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧
-      SureApart nex.laz := by
+      SureApart nex.laz ∧ TagCS region g0 g4 ∧ ∀ e ∈ entries nex.laz, TagOK region g4 e.1 := by
   have gm : ∀ r, ¬ GMem goal r := hg.noMem
   obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ :=
     runLC_six_done_apartW env sup hg.toL h
-  obtain ⟨Rb, lub, clb, eclb, -⟩ := Hb goal hg b0 d0 hu hcl0 hcb0 h1
+  obtain ⟨Rb, lub, clb, eclb, -, T1, E1⟩ := Hb goal hg b0 d0 hu hcl0 hcb0 h1
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 Rb.ext.2.1
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
   have u1 : UpBelow g1 := Rb.grow.up hu
   have cl1 : Clear g1 := hcl0.growU Rb.grow
   have cb1 : CondBelow g1 := Rb.cfr.below hcb0
-  obtain ⟨Ra, lua, cla, ecla, -⟩ := Ha goal (hg.mono Rb.ext.2.1) b1 d1 u1 cl1 cb1 h2
+  obtain ⟨Ra, lua, cla, ecla, -, T2, E2⟩ := Ha goal (hg.mono Rb.ext.2.1) b1 d1 u1 cl1 cb1 h2
   have u2 : UpBelow g2 := Ra.grow.up u1
   have d2 : g2.drop = false := Ra.ext.2.2.1.trans d1
   have b12 : g1.bo ≤ g2.bo := Ra.ext.2.1
@@ -814,7 +820,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
   have GU : GrowU g2 (sixGenL g2 x0.th x1.th region) := (grow_sixGenL region (jumpsBelow_hop Ra.lo Ra.hi)
     (jumpsBelow_hop Rb.lo (by omega))).toU u2
   have cb2 : CondBelow g2 := Ra.cfr.below cb1
-  obtain ⟨Rc, luc, clc, eclc, sac⟩ := Hc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)))
+  obtain ⟨Rc, luc, clc, eclc, sac, T3, E3⟩ := Hc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)))
     ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩
     (by simp only [sixGenL_bo]; omega) (by simp [d2]) (GU.up u2) ((cl1.growU Ra.grow).growU GU)
@@ -830,9 +836,34 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
     have := (Rc.labs _ hm).1; simp only [sixGenL_bo] at this; omega
   have w0 : WrapL g2.bo x0.laz l0 := hl01.elim (fun h => Or.inl h.1) (fun h => Or.inr h.1)
   have w1 : WrapL (g2.bo + 1) x1.laz l1 := hl01.elim (fun h => Or.inl h.2) (fun h => Or.inr h.2)
+  -- the tags: the branches', the fork blocks' (`sixGenL`), the test's
+  have TG : TagCS region g2 (sixGenL g2 x0.th x1.th region) :=
+    ⟨tagStep_sixGenL (sfx_refl region) g2 x0.th x1.th, CondTag.of_eq (sixGenL_cond _ _ _ _),
+      sixGenL_drop _ _ _ _⟩
+  have ty := tags_sixGenL_y (g2 := g2) x0.th x1.th region d2
+  have dt3 : g3.drop = false := T3.drop.trans (by simp [d2])
+  have Tf : ∀ e ∈ entries (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []),
+      TagOK region g3 e.1 := by
+    have ok0 : TagOK region (sixGenL g2 x0.th x1.th region) g2.bo := fun t e => by
+      rw [ty.1] at e; cases e; exact sfx_refl region
+    have ok1 : TagOK region (sixGenL g2 x0.th x1.th region) (g2.bo + 1) := fun t e => by
+      rw [ty.2] at e; cases e; exact sfx_refl region
+    intro e he
+    rw [entries_six] at he
+    rcases List.mem_append.mp he with he | he
+    · rcases w0.cases e he with ⟨hy, _⟩ | rfl | he
+      · rw [hy]; exact ok0.cs T3
+      · exact ok0.cs T3
+      · exact ((E2 e he).cs TG).cs T3
+    · rcases w1.cases e he with ⟨hy, _⟩ | rfl | he
+      · rw [hy]; exact ok1.cs T3
+      · exact ok1.cs T3
+      · exact (((E1 e he).cs T2).cs TG).cs T3
+  have T03 : TagCS region g0 g3 := T1.trans (T2.trans (TG.trans T3))
   cases hbg : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])
   · -- small: the copy of the test's result with the fork
     have hc := sixTail_small hrest hbg
+    obtain ⟨T4, E4⟩ := copyL_tagC hc E3 Tf
     rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 hap] at hc
     obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hc
     simp only [Prod.mk.injEq] at e4
@@ -848,7 +879,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
         ((e.2.bond.map (·.1)).Nodup ∧ (e.2.fork.map (·.1.1)).Nodup) ∧
         Clean e.2.sure.ned ∧ ∀ r, NMem e.2.sure.ned r → r < g2.re := fun e he =>
       (List.mem_append.mp he).elim (T0 e) (T1 e)
-    refine ⟨?_, clc, ?_, ?_⟩
+    refine ⟨?_, clc, ?_, ?_, T03.trans T4, E4⟩
     · intro e he
       rcases List.mem_cons.mp he with rfl | he
       · obtain ⟨n1, n2⟩ := luc (0, xc.laz) List.mem_cons_self
@@ -884,6 +915,10 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
     obtain ⟨rk, gK, hK, hP⟩ := bind_some hL'
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
     obtain ⟨rfl, rfl⟩ := hP
+    have TE : TagCS region g3 (g3.emitted ⟨[], [], Termin.hop xc.th⟩) :=
+      TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply _ g3)
+    have TK := kern_tagCS hK (by simp [Gen.emitted, dt3]) (fun e he => (Tf e he).cs TE)
+    obtain ⟨T5, E5⟩ := copyL_tagC h13 (fun e he => ((E3 e he).cs TE).cs TK) (noEntries_ofSure _)
     have cl9 := clean_copyL h13 clc (by simp [ofSure, Clean])
     have d3 : g3.drop = false := Rc.ext.2.2.1.trans (by simp [d2])
     have cb3 : CondBelow g3 := Rc.cfr.below (fun k hk => by
@@ -899,7 +934,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
     obtain ⟨-, -, -, regO, -⟩ := copy_ok hcO
     have eN : entries (mk nexO.laz xc.laz.fork xc.laz.bond) = entries xc.laz := by
       rw [entries_eq, entries_eq xc.laz]; rfl
-    refine ⟨?_, cl9, ?_, ?_⟩
+    refine ⟨?_, cl9, ?_, ?_, T03.trans (TE.trans (TK.trans T5)), E5⟩
     · intro e he
       rcases List.mem_cons.mp he with rfl | he
       · exact luc (0, xc.laz) List.mem_cons_self
@@ -929,47 +964,67 @@ theorem cm2_done_n6 (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c
         goal hg b0 d0 hu hcl hcb hr,
       six_done_res lib N env (Hc P) (Ha P) (Hb P) hg b0 d0 hu hcl hcb hr⟩
 
-/-- **Every test of `PickFrag` is in the class at `%pick`**: a `GenFrag`
-leaf (`doneGS_genFrag_pick`), a `%6` by `cm2_done_n6`, a `[7 p q]` by
-`cm2_done_n7`, both at `pk` true. -/
-theorem doneGS_pickFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : PickFrag f nm) :
-    ∀ P, DoneGS S Map lib N env P f nm true := by
-  induction hf with
-  | gen h => exact doneGS_genFrag_pick lib N env h
-  | n6 _ _ _ ihc iha ihb => exact cm2_done_n6 lib N env ihc iha ihb
-  | n7 hp _ ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
-
-/-- **`%6` under `%next` at an entry-free goal, no premise**: the test of
-`PickFrag` in the class at `%pick` (`doneGS_pickFrag`). -/
+/-- **`%6` under `%next` at an entry-free goal**: the test in `Frag0` and in
+the class at `%pick` (`closed0_n6_ent`). -/
 theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib N env :=
-  fun hc _ _ Ha Hb => closed0_n6_ent lib N env hc (doneGS_pickFrag lib N env hc) Ha Hb
+  fun hc Hc _ _ Ha Hb => closed0_n6_ent lib N env hc Hc Ha Hb
 
 /-! ## The contract on `Frag0` -/
 
-/-- **`Frag0` under `%done`**: a cons or `[0 a]` from `NextGC0` at
-`[don re]`, `[1 k]` (`cm2_done_n1`), `[7 p q]` (`cm2_done_n7`: `q` under
-`%done`, `p` in `NextGCS`), `[6 c a b]` (`cm2_done_n6`), `[4 p]`, `[3 p]`,
-`[5 p q]` (`cm2_done_n4`, `cm2_done_n3`, `cm2_done_n5`). -/
-theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : Frag0 f nm) :
-    ∀ P, DoneGS S Map lib N env P f nm false := by
+/-- **THE ONE INDUCTION ON `Frag0`**: every nomm of `Frag0` is in the class
+at entry-free goals (`NextGC0`: the closures `closed0_cons`, `closed0_n7`,
+`closed0_n6`, `closed0_n4`, `closed0_n3`, `closed0_n5`), under `%done`, and,
+when of the shape `PickFrag`, under `%pick` (a leaf of `GenFrag` by
+`doneGS_genFrag_pick`; `[0 a]`, `[1 k]` and the cons under `%done` from
+`NextGC0` / `NextGCS` at `[don re]`, `cm2_done_n1`; `[7 p q]`, `[6 c a b]`,
+`[4 p]`, `[3 p]`, `[5 p q]` at both goals by `cm2_done_n7`, `cm2_done_n6`,
+`cm2_done_n4`, `cm2_done_n3`, `cm2_done_n5`).  A `%6` test reads its own
+class at `%pick` from the induction. -/
+theorem frag0_all (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : Frag0 f nm) :
+    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P f nm) ∧ (∀ P, DoneGS S Map lib N env P f nm false) ∧
+      (PickFrag f nm → ∀ P, DoneGS S Map lib N env P f nm true) := by
   induction hf with
-  | n0 ha => exact fun P => cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
-  | n1 k => exact fun P => cm2_done_n1 lib N env P k
-  | cons hp hq _ _ =>
-    exact fun P => doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩)
-      (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env) (closed0_n6 lib N env)
-        (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) (Frag0.cons hp hq) P)
-  | n7 hp _ ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
-  | n6 hc _ _ iha ihb =>
-    exact cm2_done_n6 lib N env (doneGS_pickFrag lib N env hc) iha ihb
-  | n5 hp hq _ _ => exact cm2_done_n5 lib N env hp hq (nextGC0_all_of (closed0_cons lib N env)
-      (closed0_n7 lib N env) (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env)
-      (closed0_n5 lib N env) hp) (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
-      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) hq)
-  | n4 hp _ => exact cm2_done_n4 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
-      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) hp)
-  | n3 hp _ => exact cm2_done_n3 lib N env (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
-      (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) hp)
+  | n0 ha =>
+    refine ⟨fun P => NextGCS.to0 (closedS_n0 lib N env ha P) (tagCA_callTreeA env (CallTreeA.n0 _)),
+      fun P => cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
+        (tagCA_callTreeA env (CallTreeA.n0 _)), fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+  | n1 k =>
+    refine ⟨fun P => NextGCS.to0 (closedS_n1 lib N env k P) (tagCA_callTreeA env (CallTreeA.n1 k)),
+      fun P => cm2_done_n1 lib N env P k, fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+  | cons hp hq ihp ihq =>
+    have H := closed0_cons lib N env hp hq ihp.1 ihq.1
+    refine ⟨H, fun P => doneGS_of_nextGC0 (Or.inl ⟨_, _, rfl⟩) (H P), fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+  | n7 hp hq ihq =>
+    have T : TagCA (S := S) (Map := Map) env _ := tagCA_callTreeA env hp.callTree
+    refine ⟨closed0_n7 lib N env hp hq (nextGCS_consFrag lib N env hp) ihq.1,
+      cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) T ihq.2.1, fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+    | n7 _ hk => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) T (ihq.2.2 hk)
+  | n6 hc hpc ha hb ihc iha ihb =>
+    have Hc := ihc.2.2 hpc
+    refine ⟨closed0_n6 lib N env hc Hc ha hb iha.1 ihb.1, cm2_done_n6 lib N env Hc iha.2.1 ihb.2.1, fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+    | n6 _ ha' hb' => exact cm2_done_n6 lib N env Hc (iha.2.2 ha') (ihb.2.2 hb')
+  | n4 hp ihp =>
+    exact ⟨closed0_n4 lib N env hp ihp.1, cm2_done_n4 lib N env ihp.1, fun _ => cm2_done_n4 lib N env ihp.1⟩
+  | n3 hp ihp =>
+    exact ⟨closed0_n3 lib N env hp ihp.1, cm2_done_n3 lib N env ihp.1, fun _ => cm2_done_n3 lib N env ihp.1⟩
+  | n5 hp hq ihp ihq =>
+    exact ⟨closed0_n5 lib N env hp hq ihp.1 ihq.1, cm2_done_n5 lib N env hp hq ihp.1 ihq.1,
+      fun _ => cm2_done_n5 lib N env hp hq ihp.1 ihq.1⟩
+
+/-- **`Frag0` under `%done`** (`frag0_all`). -/
+theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : Frag0 f nm) :
+    ∀ P, DoneGS S Map lib N env P f nm false :=
+  (frag0_all lib N env hf).2.1
 
 /-- **The contract on `Frag0`, no premise**: `doneGS_frag0` (the closures
 of the cons, of `[7 p q]` (`CompGenClassT.lean`), of `%6` (under `%next` and

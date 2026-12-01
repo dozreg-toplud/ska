@@ -539,7 +539,8 @@ theorem five_done_preMHU {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : 
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g1) ∧
-      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ (g0.re ≤ a ∧ a + 1 < g'.re) ∧ g0.bo ≤ o ∧ o < g'.bo ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a + 1 < g'.re) ∧ g0.bo ≤ o ∧
+      o < g'.bo ∧
       g'.drop = false ∧ Fresh g' (jmp0 o) ∧
       (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
         ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
@@ -573,7 +574,7 @@ theorem five_done_preMHU {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : 
     have G : Grow g0 (g0'.emitted blk) :=
       G0.trans (grow_emit (by rw [hblk, b0']; exact jumpsBelow_two rfl hg.2.2.2.1 hg.2.2.2.2))
     refine ⟨_, g0.re, g0'.bo, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E0.trans (ext_emit _ _),
-      G.toU hu, by rw [← c0']; rfl, ⟨Nat.le_refl _, by omega⟩, by omega, by omega, dE,
+      G.toU hu, by rw [← c0']; rfl, by rw [hg0']; rfl, ⟨Nat.le_refl _, by omega⟩, by omega, by omega, dE,
       fresh_emitted d0' (by rw [hblk]) rfl,
       fix_of_keeps (gs := g0) rfl
         ((by rw [hg0']; exact keepsA_reg _ g0 _ (by omega) : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0 g0').trans
@@ -613,7 +614,8 @@ theorem five_done_preMHU {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : 
     have G : Grow g0 (g2.emitted blk) :=
       G0.trans (B.1.trans (grow_emit (by rw [hblk]; exact jumpsBelow_two rfl B.2.1 B.2.2)))
     refine ⟨_, g0.re, g2.bo, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E0.trans (D.trans (ext_emit _ _)),
-      G.toU hu, cnE, ⟨Nat.le_refl _, by omega⟩, by omega, by omega, dE, fresh_emitted d2 (by rw [hblk]) rfl,
+      G.toU hu, cnE, by rw [show (g2.emitted blk).tags = g2.tags from rfl, kt_doneBlocks.keep g0' _ g2 h2, hg0'],
+      ⟨Nat.le_refl _, by omega⟩, by omega, by omega, dE, fresh_emitted d2 (by rw [hblk]) rfl,
       fix_of_keeps (gs := g0) rfl
         ((by rw [hg0']; exact keepsA_reg _ g0 _ (by omega) : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0 g0').trans
           ((keepsA_doneBlocks d0' (fun r hr => nk0 r (by omega)) h2).trans
@@ -649,7 +651,7 @@ theorem five_doneBMHU (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : 
     (h : runLCH env snd true sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
   have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
-  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, cn, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
+  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, cn, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
     five_done_preMHU (lib := lib) (goal := CGoal.done) rfl b0 d0 hu hcb h
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := pairRun_okMHU (a := a) (o := o) lib env hfb Kp Sp Sq hc
     (by omega) ho hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 cn) hcb) (by omega)
