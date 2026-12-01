@@ -115,17 +115,21 @@ both return the same value at related states. -/
 def CMSim {α : Type} (B : Blob → Blob → Prop) (m m0 : CM Map α) : Prop :=
   ∀ g g', GenRel B g g' → ResRel B (m g) (m0 g')
 
+/-- A fact of the value a step returns. -/
+structure CMPost {α : Type} (P : α → Prop) (m : CM Map α) : Prop where
+  post : ∀ g a g1, m g = some (a, g1) → P a
+
 namespace CMSim
 
 theorem pure' {α : Type} (a : α) : CMSim (Map := Map) B (pure a) (pure a) := fun _ _ h => ⟨rfl, h⟩
 
 /-- `bind`, with a fact `P` of the value the first step returns. -/
 theorem bindPost {α β : Type} {P : α → Prop} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
-    (hp : ∀ g a g1, m g = some (a, g1) → P a) (hf : ∀ a, P a → CMSim B (f a) (f0 a)) :
+    (hp : CMPost P m) (hf : ∀ a, P a → CMSim B (f a) (f0 a)) :
     CMSim B (m >>= f) (m0 >>= f0) := by
   intro g g' hg
   have h := hm g g' hg
-  have hp' := hp g
+  have hp' := hp.post g
   show ResRel B ((m g).bind fun p => f p.1 p.2) ((m0 g').bind fun p => f0 p.1 p.2)
   generalize m g = r at h hp' ⊢
   generalize m0 g' = r0 at h ⊢
@@ -138,7 +142,7 @@ theorem bindPost {α β : Type} {P : α → Prop} {m m0 : CM Map α} {f f0 : α 
 
 theorem bind' {α β : Type} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
     (hf : ∀ a, CMSim B (f a) (f0 a)) : CMSim B (m >>= f) (m0 >>= f0) :=
-  bindPost (P := fun _ => True) hm (fun _ _ _ _ => trivial) fun a _ => hf a
+  bindPost (P := fun _ => True) hm ⟨fun _ _ _ _ => trivial⟩ fun a _ => hf a
 
 /-- `get` and a step that may read the state: the states read are related. -/
 theorem bindGet {β : Type} {f f0 : Gen Map → CM Map β} (hf : ∀ g g', GenRel B g g' → CMSim B (f g) (f0 g')) :
@@ -300,57 +304,93 @@ theorem lensHop_rel (args : List (Option Nat)) {b b' : Blob} (h : B b b') : OptR
     exact BlobRel.setFin _ h rfl
   · repeat (first | exact True.intro | exact absurd ‹_› (hn _) | exact absurd ‹_› (hn' _) | split)
 
-/-- A left fold of steps. -/
-theorem foldlM_sim {α β : Type} {f f0 : α → β → CM Map α} (hf : ∀ a b, CMSim B (f a b) (f0 a b)) :
+/-- A left fold of steps (`foldlM`). -/
+theorem _root_.List.foldlM_sim {α β : Type} {f f0 : α → β → CM Map α} (hf : ∀ a b, CMSim B (f a b) (f0 a b)) :
     ∀ (l : List β) (a : α), CMSim B (l.foldlM f a) (l.foldlM f0 a)
   | [], a => by simp only [List.foldlM_nil]; exact CMSim.pure' _
   | b :: l, a => by
     simp only [List.foldlM_cons]
-    exact CMSim.bind' (hf a b) fun a' => foldlM_sim hf l a'
+    exact CMSim.bind' (hf a b) fun a' => List.foldlM_sim hf l a'
+
+/-- A left fold over steps. -/
+theorem _root_.List.foldl_sim {α β : Type} {f f0 : CM Map α → β → CM Map α}
+    (hf : ∀ acc acc0 b, CMSim B acc acc0 → CMSim B (f acc b) (f0 acc0 b)) :
+    ∀ (l : List β) (a a0 : CM Map α), CMSim B a a0 → CMSim B (l.foldl f a) (l.foldl f0 a0)
+  | [], _, _, h => h
+  | b :: l, a, a0, h => List.foldl_sim hf l (f a b) (f0 a0 b) (hf a a0 b h)
 
 /-! ## The tactic -/
 
-open Lean Elab Meta Tactic in
-/-- On a goal `CMSim B (c ..) (c ..)`, apply the theorem `c_sim` if there is one. -/
-elab "cmsim_base" : tactic => do
-  let g ← getMainGoal
-  let t ← instantiateMVars (← g.getType)
-  unless t.isAppOf ``CMSim do throwError "cmsim_base: not a CMSim goal"
-  let args := t.getAppArgs
-  let m := args[args.size - 2]!.headBeta
-  let some c := m.getAppFn.constName? | throwError "cmsim_base: no head constant"
-  let thm := c.appendAfter "_sim"
-  unless (← getEnv).contains thm do throwError "cmsim_base: no theorem {thm}"
-  let gs ← g.apply (← mkConstWithFreshMVarLevels thm)
-  replaceMainGoal gs
+theorem PlainOps.ite {c : Prop} [Decidable c] {a b : List Pole} (ha : PlainOps a) (hb : PlainOps b) :
+    PlainOps (if c then a else b) := by
+  split
+  · exact ha
+  · exact hb
 
 /-- Close a goal `PlainOps ops` or `plainT fin = true`. -/
 macro "plain_side" : tactic => `(tactic| first
-  | exact PlainOps.nil
-  | assumption
   | (show plainT _ = true; rfl)
-  | (show PlainOps _; intro p hp; simp only [List.mem_cons, List.mem_append, List.mem_map, List.mem_filter, List.not_mem_nil, or_false, false_or] at hp; (try rcases hp with rfl | rfl | rfl | rfl); first | rfl | (subst_vars; rfl) | (rcases hp with ⟨_, _, rfl⟩ ; rfl) | (simp_all [PlainOps, plainP]; done)))
+  | focus (show PlainOps _
+           repeat (first
+             | exact PlainOps.nil
+             | assumption
+             | refine PlainOps.cons rfl ?_
+             | refine PlainOps.map _ (fun _ => rfl) _
+             | refine PlainOps.ite ?_ ?_)
+           done))
 
 open Lean Elab Meta Tactic in
-/-- `intro` on a goal that is a `∀` as it stands (`intro` alone would unfold `CMSim`). -/
-elab "cmsim_intro" : tactic => do
-  let t ← instantiateMVars (← (← getMainGoal).getType)
-  unless t.isForall do throwError "cmsim_intro: not a forall"
-  let (_, g) ← (← getMainGoal).intro1
-  replaceMainGoal [g]
-
-/-- One step of `cmsim`. -/
-macro "cmsim_step" : tactic => `(tactic| first
-  | exact CMSim.pure' _
-  | exact CMSim.crash
-  | exact CMSim.crashM'
-  | cmsim_base
-  | (apply CMSim.bindGet; intro _ _ hgd; simp only [hgd.drop]; clear hgd)
-  | apply CMSim.bind'
-  | cmsim_intro
-  | apply_assumption
-  | plain_side
-  | split)
+/-- One step of `cmsim`, by the head of the first step of the goal `CMSim B m m0`: `pure`, a
+crash, a `bind` (after `get`: `CMSim.bindGet`, and the test of `drop` rewritten), an `if` or a
+`match` (split), a constant `c` with a theorem `c_sim` (applied), anything else by a hypothesis.
+A `∀` is introduced; a side goal goes to `plain_side`. -/
+elab "cmsim_step" : tactic => withMainContext do
+  let g ← getMainGoal
+  let t := (← instantiateMVars (← g.getType)).cleanupAnnotations
+  if t.isForall then
+    let (_, g) ← g.intro1
+    replaceMainGoal [g]
+    return
+  unless t.isAppOf ``CMSim do
+    evalTactic (← `(tactic| first
+      | plain_side
+      | exact lensHop_rel _ (by assumption)
+      | exact BlobRel.setPar _ (by assumption)))
+    return
+  let args := t.getAppArgs
+  let m := args[args.size - 2]!.headBeta.consumeMData
+  if m.isLet then
+    evalTactic (← `(tactic| dsimp only))
+  else if m.isLambda then
+    evalTactic (← `(tactic| exact CMSim.crash))
+  else if m.isAppOf ``Pure.pure then
+    evalTactic (← `(tactic| exact CMSim.pure' _))
+  else if m.isAppOf ``crashM then
+    evalTactic (← `(tactic| exact CMSim.crashM'))
+  else if m.isAppOf ``Bind.bind then
+    let m1 := m.getAppArgs[4]!.consumeMData
+    if m1.isAppOf ``MonadState.get || m1.isAppOf ``getThe then
+      evalTactic (← `(tactic| (apply CMSim.bindGet; intro _ _ hgd; simp only [hgd.drop]; clear hgd)))
+    else
+      let post := (m1.getAppFn.constName?.getD `none).appendAfter "_post"
+      if (← getEnv).contains post then
+        evalTactic (← `(tactic| refine CMSim.bindPost ?_ (by apply $(mkIdent post) <;> plain_side) ?_))
+      else
+        evalTactic (← `(tactic| apply CMSim.bind'))
+  else if m.isAppOf ``ite || m.isAppOf ``dite then
+    evalTactic (← `(tactic| split))
+  else match m.getAppFn.constName? with
+    | some c =>
+      if (← isMatcher c) then
+        evalTactic (← `(tactic| split))
+      else
+        let thm := c.appendAfter "_sim"
+        if (← getEnv).contains thm then
+          let gs ← g.apply (← mkConstWithFreshMVarLevels thm)
+          replaceMainGoal gs
+        else
+          evalTactic (← `(tactic| apply_assumption))
+    | none => evalTactic (← `(tactic| apply_assumption))
 
 /-- Prove `CMSim` of a step built from the arms. -/
 macro "cmsim" : tactic => `(tactic| repeat cmsim_step)
@@ -376,13 +416,19 @@ elab "cm_sim " id:ident " by " tac:tacticSeq : command => do
         let blob := mkConst ``Blob
         withLocalDecl `B BinderInfo.implicit (← mkArrow blob (← mkArrow blob (mkSort Level.zero))) fun B => do
         withLocalDecl `hB BinderInfo.instImplicit (← mkAppM ``BlobRel #[B]) fun hB => do
-          let t ← instantiateMVars (← mkAppM ``CMSim #[B, e, e])
-          let mvar ← mkFreshExprSyntheticOpaqueMVar t
-          let goals ← Tactic.run mvar.mvarId! (Tactic.evalTactic tac)
-          unless goals.isEmpty do throwError "cm_sim {n}: unsolved goals\n{goalsToMessageData goals}"
-          let value ← instantiateMVars mvar
-          let fvars := xs ++ #[B, hB]
-          return (← mkForallFVars fvars t, ← mkLambdaFVars fvars value)
+          -- an argument that is a list of ops is assumed plain
+          let mut hyps : Array (Name × (Array Expr → TermElabM Expr)) := #[]
+          for x in xs do
+            if (← inferType x) == mkApp (mkConst ``List [Level.zero]) (mkConst ``Pole) then
+              hyps := hyps.push (`hops, fun _ => mkAppM ``PlainOps #[x])
+          withLocalDeclsD hyps fun hs => do
+            let t ← instantiateMVars (← mkAppM ``CMSim #[B, e, e])
+            let mvar ← mkFreshExprSyntheticOpaqueMVar t
+            let goals ← Tactic.run mvar.mvarId! (Tactic.evalTactic tac)
+            unless goals.isEmpty do throwError "cm_sim {n}: unsolved goals\n{goalsToMessageData goals}"
+            let value ← instantiateMVars mvar
+            let fvars := xs ++ #[B, hB] ++ hs
+            return (← mkForallFVars fvars t, ← mkLambdaFVars fvars value)
       match hasInst, mapV with
       | false, some mv => withLocalDecl `instMap BinderInfo.instImplicit (← mkAppM ``HoonMap #[mv]) fun i => k (xs.push i)
       | _, _ => k xs
@@ -391,11 +437,271 @@ elab "cm_sim " id:ident " by " tac:tacticSeq : command => do
 /-! ## The arms of the needs -/
 
 cm_sim must by unfold must; cmsim
-#check @must_sim
 
 cm_sim splitNeed by unfold splitNeed; cmsim
-#check @splitNeed_sim
 
+theorem splitSure_sim (sur : Sure S) (o : Nat) : CMSim (Map := Map) B (splitSure sur o) (splitSure sur o) := fun g g' h => by
+  unfold splitSure
+  cases splitLok sur.lok with
+  | none => exact True.intro
+  | some p =>
+    rcases p with ⟨lh, lt⟩
+    have h2 := splitNeed_sim (B := B) sur.ned o g g' h
+    simp only [Option.bind_some]
+    generalize splitNeed sur.ned o g = r at h2 ⊢
+    generalize splitNeed sur.ned o g' = r0 at h2 ⊢
+    rcases r with _ | ⟨⟨a, b⟩, g1⟩ <;> rcases r0 with _ | ⟨⟨a0, b0⟩, g1'⟩
+    · exact True.intro
+    · exact h2.elim
+    · exact h2.elim
+    obtain ⟨e, hg⟩ := h2
+    cases e
+    exact ⟨rfl, hg⟩
+
+cm_sim intoLoop by
+  fun_induction intoLoop (Map := Map) o axe ned tack ops <;> cmsim
+
+cm_sim intoNeed by unfold intoNeed; cmsim
+
+theorem intoSure_sim (axe : Nat) (sur : Sure S) (o : Nat) : CMSim (Map := Map) B (intoSure axe sur o) (intoSure axe sur o) :=
+  fun g g' h => by
+    unfold intoSure
+    cases intoLok axe sur.lok with
+    | none => exact True.intro
+    | some p =>
+      rcases p with ⟨ld, lr⟩
+      have h2 := intoNeed_sim (B := B) axe sur.ned o g g' h
+      simp only [Option.bind_some]
+      generalize intoNeed axe sur.ned o g = r at h2 ⊢
+      generalize intoNeed axe sur.ned o g' = r0 at h2 ⊢
+      rcases r with _ | ⟨⟨a, b⟩, g1⟩ <;> rcases r0 with _ | ⟨⟨a0, b0⟩, g1'⟩
+      · exact True.intro
+      · exact h2.elim
+      · exact h2.elim
+      obtain ⟨e, hg⟩ := h2
+      cases e
+      exact ⟨rfl, hg⟩
+
+theorem post_pure {α : Type} {P : α → Prop} {a : α} (h : P a) : CMPost (Map := Map) P (pure a) := by
+  constructor
+  intro g x g1 e
+  cases e
+  exact h
+
+theorem post_bind {α β : Type} {P : β → Prop} (Q : α → Prop) {m : CM Map α} {f : α → CM Map β}
+    (hm : CMPost Q m) (hf : ∀ a, Q a → CMPost P (f a)) : CMPost P (m >>= f) := by
+  constructor
+  intro g x g2 e
+  rw [bind_apply] at e
+  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp e
+  exact (hf a (hm.post g a g1 h1)).post g1 x g2 h2
+
+theorem post_triv {α : Type} (m : CM Map α) : CMPost (fun _ => True) m := ⟨fun _ _ _ _ => trivial⟩
+
+/-- The two recursive calls of `+copy-need-make-ops`, for `copyNeed_post`. -/
+macro "post_rec" : tactic => `(tactic| (
+  refine post_bind (fun y => PlainOps y.2) (by apply_assumption; plain_side) fun y hy => ?_
+  rcases y with ⟨a, ops1⟩
+  refine post_bind (fun y => PlainOps y.2) (by apply_assumption; exact hy) fun z hz => ?_
+  rcases z with ⟨b, ops2⟩
+  exact post_pure hz))
+
+/-- **The ops of `+copy-need-make-ops` are plain** (moves in front of the ops given). -/
+theorem copyNeed_post (l r : Need) (ops : List Pole) (ho : PlainOps ops) :
+    CMPost (Map := Map) (fun x => PlainOps x.2) (copyNeed l r ops) := by
+  fun_induction copyNeed (Map := Map) l r ops
+  all_goals first
+    | exact post_pure (by plain_side)
+    | exact post_bind (fun _ => True) (post_triv _) fun _ _ => post_pure (by plain_side)
+    | post_rec
+    | (refine post_bind (fun _ => True) (post_triv _) fun x _ => ?_; post_rec)
+
+cm_sim copyNeed by
+  rename_i l r ops
+  fun_induction copyNeed (Map := Map) l r ops <;> cmsim
+
+cm_sim lookPath by
+  fun_induction lookPath (Map := Map) ned axe <;> cmsim
+cm_sim sureRequireLook by unfold sureRequireLook; cmsim
+cm_sim crashNeed by unfold crashNeed; cmsim
+cm_sim medeLoop by
+  rename_i som ned
+  fun_induction medeLoop (Map := Map) o som ned <;> cmsim
+cm_sim forl by unfold forl; cmsim
+cm_sim doneBlocks by unfold doneBlocks; cmsim
+cm_sim pastL by unfold pastL; cmsim
+cm_sim bombL by unfold bombL; cmsim
+cm_sim simpleNextL by unfold simpleNextL; cmsim
+
+/-! ## `+kern-need` -/
+
+theorem kernBoth_post (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
+    (ph : ∀ x ops, PlainOps ops → CMPost PlainOps (kh x ops)) (pt : ∀ x ops, PlainOps ops → CMPost PlainOps (kt x ops))
+    (ops : List Pole) (ho : PlainOps ops) : CMPost PlainOps (kernBoth r d kh kt ops) := by
+  unfold kernBoth
+  refine post_bind (fun _ => True) (post_triv _) fun rt _ => post_bind PlainOps (pt rt ops ho) fun ops1 h1 => ?_
+  refine post_bind (fun _ => True) (post_triv _) fun rh _ => post_bind PlainOps (ph rh _ (by plain_side)) fun ops2 h2 => ?_
+  dsimp only
+  split
+  · exact ⟨fun g a g1 e => by cases e⟩
+  · exact post_pure (by plain_side)
+
+theorem kernBoth_sim (r d : Nat) {kh kt kh0 kt0 : Nat → List Pole → CM Map (List Pole)}
+    (hh : ∀ x ops, PlainOps ops → CMSim B (kh x ops) (kh0 x ops)) (ht : ∀ x ops, PlainOps ops → CMSim B (kt x ops) (kt0 x ops))
+    (ph : ∀ x ops, PlainOps ops → CMPost PlainOps (kh x ops)) (pt : ∀ x ops, PlainOps ops → CMPost PlainOps (kt x ops))
+    (ops : List Pole) (ho : PlainOps ops) : CMSim B (kernBoth r d kh kt ops) (kernBoth r d kh0 kt0 ops) := by
+  unfold kernBoth
+  refine CMSim.bind' re_sim fun rt => CMSim.bindPost (ht rt ops ho) (pt rt ops ho) fun ops1 h1 => ?_
+  refine CMSim.bind' re_sim fun rh => CMSim.bindPost (hh rh _ (by plain_side)) (ph rh _ (by plain_side)) fun ops2 h2 => ?_
+  dsimp only
+  split
+  · exact CMSim.crashM'
+  · exact CMSim.pure' _
+
+theorem kernLoop_post : ∀ (r : Nat) (ned : Need) (ops : List Pole), PlainOps ops →
+    CMPost (Map := Map) PlainOps (kernLoop r ned ops)
+  | _, Need.none, ops, ho => by rw [kernLoop]; exact post_pure ho
+  | r, Need.this d, ops, ho => by
+    rw [kernLoop]
+    split
+    · exact ⟨fun g a g1 e => by cases e⟩
+    · exact post_pure (by plain_side)
+  | r, Need.pair p q, ops, ho => by
+    rw [kernLoop]
+    exact post_bind (fun _ => True) (post_triv _) fun rn _ =>
+      kernBoth_post r rn (fun x a ha => kernLoop_post x p a ha) (fun x a ha => kernLoop_post x q a ha) ops ho
+  | r, Need.both d h t, ops, ho => by
+    rw [kernLoop]
+    exact kernBoth_post r d (fun x a ha => kernLoop_post x h a ha) (fun x a ha => kernLoop_post x t a ha) ops ho
+
+theorem kernLoop_sim : ∀ (r : Nat) (ned : Need) (ops : List Pole), PlainOps ops →
+    CMSim (Map := Map) B (kernLoop r ned ops) (kernLoop r ned ops)
+  | _, Need.none, ops, ho => by rw [kernLoop]; exact CMSim.pure' _
+  | r, Need.this d, ops, ho => by
+    rw [kernLoop]
+    split
+    · exact CMSim.crashM'
+    · exact CMSim.pure' _
+  | r, Need.pair p q, ops, ho => by
+    rw [kernLoop]
+    exact CMSim.bind' re_sim fun rn =>
+      kernBoth_sim r rn (fun x a ha => kernLoop_sim x p a ha) (fun x a ha => kernLoop_sim x q a ha)
+        (fun x a ha => kernLoop_post x p a ha) (fun x a ha => kernLoop_post x q a ha) ops ho
+  | r, Need.both d h t, ops, ho => by
+    rw [kernLoop]
+    exact kernBoth_sim r d (fun x a ha => kernLoop_sim x h a ha) (fun x a ha => kernLoop_sim x t a ha)
+      (fun x a ha => kernLoop_post x h a ha) (fun x a ha => kernLoop_post x t a ha) ops ho
+
+theorem kernNeed_post (r : Nat) (ned : Need) : CMPost (Map := Map) PlainOps (kernNeed r ned) :=
+  kernLoop_post r ned [] PlainOps.nil
+
+cm_sim kernNeed by unfold kernNeed; cmsim
+
+/-! ## The walks over a lazy need -/
+
+mutual
+theorem Lazy.walkLazy_sim {f f0 : Nat → Sure S → CM Map Unit} (hf : ∀ o s, CMSim B (f o s) (f0 o s)) :
+    ∀ (o : Nat) (l : Lazy S), CMSim B (walkLazy f o l) (walkLazy f0 o l)
+  | o, mk s fk bd => by
+    have h1 := Lazy.walkForks_sim hf fk
+    have h2 := Lazy.walkBonds_sim hf bd
+    simp only [walkLazy]; cmsim
+theorem Lazy.walkForks_sim {f f0 : Nat → Sure S → CM Map Unit} (hf : ∀ o s, CMSim B (f o s) (f0 o s)) :
+    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), CMSim B (walkForks f l) (walkForks f0 l)
+  | [] => by simp only [walkForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := Lazy.walkLazy_sim hf oy y
+    have h2 := Lazy.walkLazy_sim hf on n
+    have h3 := Lazy.walkForks_sim hf rest
+    simp only [walkForks]; cmsim
+theorem Lazy.walkBonds_sim {f f0 : Nat → Sure S → CM Map Unit} (hf : ∀ o s, CMSim B (f o s) (f0 o s)) :
+    ∀ (l : List (Nat × Lazy S)), CMSim B (walkBonds f l) (walkBonds f0 l)
+  | [] => by simp only [walkBonds]; cmsim
+  | (o, l) :: rest => by
+    have h1 := Lazy.walkLazy_sim hf o l
+    have h2 := Lazy.walkBonds_sim hf rest
+    simp only [walkBonds]; cmsim
+end
+
+mutual
+theorem Lazy.splitLoop_sim : ∀ (l : Lazy S) (o : Nat), CMSim (Map := Map) B (splitLoop l o) (splitLoop l o)
+  | mk s f b, o => by
+    have h1 := Lazy.splitForks_sim f
+    have h2 := Lazy.splitBonds_sim b
+    simp only [splitLoop]; cmsim
+theorem Lazy.splitForks_sim : ∀ (l : List (ForkE S)), CMSim (Map := Map) B (splitForks l) (splitForks l)
+  | [] => by simp only [splitForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := Lazy.splitLoop_sim y oy
+    have h2 := Lazy.splitLoop_sim n on
+    have h3 := Lazy.splitForks_sim rest
+    simp only [splitForks]; cmsim
+theorem Lazy.splitBonds_sim : ∀ (l : List (Nat × Lazy S)), CMSim (Map := Map) B (splitBonds l) (splitBonds l)
+  | [] => by simp only [splitBonds]; cmsim
+  | (o, l) :: rest => by
+    have h1 := Lazy.splitLoop_sim l o
+    have h2 := Lazy.splitBonds_sim rest
+    simp only [splitBonds]; cmsim
+end
+
+mutual
+theorem Lazy.intoLoopL_sim (axe : Nat) : ∀ (l : Lazy S) (o : Nat), CMSim (Map := Map) B (intoLoopL axe l o) (intoLoopL axe l o)
+  | mk s f b, o => by
+    have h1 := Lazy.intoForks_sim axe f
+    have h2 := Lazy.intoBonds_sim axe b
+    simp only [intoLoopL]; cmsim
+theorem Lazy.intoForks_sim (axe : Nat) : ∀ (l : List (ForkE S)), CMSim (Map := Map) B (intoForks axe l) (intoForks axe l)
+  | [] => by simp only [intoForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := Lazy.intoLoopL_sim axe y oy
+    have h2 := Lazy.intoLoopL_sim axe n on
+    have h3 := Lazy.intoForks_sim axe rest
+    simp only [intoForks]; cmsim
+theorem Lazy.intoBonds_sim (axe : Nat) : ∀ (l : List (Nat × Lazy S)), CMSim (Map := Map) B (intoBonds axe l) (intoBonds axe l)
+  | [] => by simp only [intoBonds]; cmsim
+  | (o, l) :: rest => by
+    have h1 := Lazy.intoLoopL_sim axe l o
+    have h2 := Lazy.intoBonds_sim axe rest
+    simp only [intoBonds]; cmsim
+end
+
+mutual
+theorem Lazy.copyLazyL_sim (o : Nat) : ∀ (a b : Lazy S), CMSim (Map := Map) B (copyLazyL o a b) (copyLazyL o a b)
+  | mk s1 f1 b1, second => by
+    have h1 := fun idx => Lazy.mergeForks_sim idx f1
+    have h2 := fun idx => Lazy.mergeBonds_sim idx b1
+    simp only [copyLazyL]; cmsim
+theorem Lazy.mergeForks_sim (idx : Map (ForkE S)) : ∀ (l : List (ForkE S)), CMSim (Map := Map) B (mergeForks idx l) (mergeForks idx l)
+  | [] => by simp only [mergeForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := fun m => Lazy.copyLazyL_sim oy y m
+    have h2 := fun m => Lazy.copyLazyL_sim on n m
+    have h3 := Lazy.mergeForks_sim idx rest
+    simp only [mergeForks]; cmsim
+theorem Lazy.mergeBonds_sim (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S)), CMSim (Map := Map) B (mergeBonds idx l) (mergeBonds idx l)
+  | [] => by simp only [mergeBonds]; cmsim
+  | (ob, l) :: rest => by
+    have h1 := fun m => Lazy.copyLazyL_sim ob l m
+    have h2 := Lazy.mergeBonds_sim idx rest
+    simp only [mergeBonds]; cmsim
+end
+
+/-! ## The arms of the lazy run -/
+
+cm_sim splitL by unfold splitL; cmsim
+cm_sim intoL by unfold intoL; cmsim
+cm_sim copyL by unfold copyL; cmsim
+cm_sim copyAll by
+  rename_i l
+  induction l generalizing nex with
+  | nil => simp only [copyAll]; cmsim
+  | cons b rest ih => simp only [copyAll]; cmsim
+cm_sim medeL by unfold medeL; cmsim
+cm_sim collapseGate by unfold collapseGate; cmsim
+cm_sim collapseLazyAtomL by unfold collapseLazyAtomL; cmsim
+cm_sim kern by unfold kern; cmsim
+cm_sim kerf by unfold kerf; cmsim
+cm_sim lazyShut by unfold lazyShut; cmsim
 end Comp
 end SkaModel
 end Formalization
