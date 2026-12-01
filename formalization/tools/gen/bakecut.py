@@ -284,10 +284,19 @@ HD = cut('kwN11d', K11['kwN11d'],
          (7, (0, 1)) + rec + (7, (0, 1)) + rec + (6, (6, (0, 30), (6, 'kwHfD', '*', 1, 1), 1, 1), '*', '*'),
          [('kwHfD', 'the test `?=(hint-free p.p.nomm)` of a dynamic hint')], 'kwN11d')
 HFAX = {'kwHfS': norm(grab(HS['kwHfS'], hf, 'kwHfS')['x'][0])[1], 'kwHfD': norm(grab(HD['kwHfD'], hf, 'kwHfD')['x'][0])[1]}
-ML = grab(KT['kwN10'], (7, (0, 1), 8, '*', 7, '*', 7, '*', 7, (0, 1), 8, '*', 7, '*', 7, '*',
-                        8, (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'm'), 0, 1), 0, 2), 1, 0),
-                        '*'), 'kwN10')
-same(ML['m'][0], 's8/know/$/^0/$/^0/$')
+cut('kwN0', KT['kwN0'], (6, (5, (1, 0), 0, 505), '*', 8, '*', 'kwN0Fold'),
+    [('kwN0Fold', 'the end of the case `[%0 *]`, with `prod` pushed: the read of a fully known part is a literal')],
+    'kwN0')
+cut('kwN6', KT['kwN6'], (7, (0, 1)) + rec + (6, '*', '*', 'kwN6Gen'),
+    [('kwN6Gen', 'the case `[%6 *]` when the condition is not known: both branches and `+double-int`')], 'kwN6')
+ML = cut('kwN10', KT['kwN10'], (7, (0, 1)) + rec + (7, (0, 1)) + rec + (8, 'kwN10Lit', 'kwN10Rest'),
+         [('kwN10Lit', 'the `lit=(unit)` of the case `[%10 *]`: the edit of two literals, by `+mole`'),
+          ('kwN10Rest', 'the end of the case `[%10 *]`, with `lit` pushed')], 'kwN10')
+ML.update(cut('kwN10Lit', ML['kwN10Lit'],
+              (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2), 1, 0),
+              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+              'kwN10Lit'))
+same(ML['kwMoleTrap'], 's8/know/$/^0/$/^0/$')
 
 # `+val:by`
 va = root('bvArm', 's15/by/val', 'the arm `+val:by`: its trap, run')

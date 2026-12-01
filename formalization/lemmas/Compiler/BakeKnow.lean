@@ -330,6 +330,141 @@ theorem kw_n5 (p q : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt 
   · have h5 : eqCode dp dq = A 1 := by unfold eqCode; exact if_neg hd
     kw_simp [hp, hq, hr, hr2, hap, hallp, hsp, hsfp, haq, hallq, hsq, hsfq, h5, hd]
 
+set_option maxHeartbeats 4000000 in
+/-- The end of the case `[%0 *]`, with the product `prod` of the read
+pushed: the read of a fully known part is a literal. -/
+theorem kw_n0fold (p : Nat) (s2 : Sock) (src2 : Noun) (s : Sock) (src : Noun) (st : List Site) :
+    nock (C (C s2.toNoun src2) (kwT fold s src st (C (A 0) (A p)) subN datG resG)) kwN0Fold
+      = some (kwOut (match fold, known s2 with
+          | true, some d => ((Nomm.n1 d, ⟨s2, A 0⟩), st)
+          | _, _ => ((Nomm.n0 p, ⟨s2, src2⟩), st))) := by
+  rw [kwN0Fold_eq]
+  cases fold <;> simp only [kwT, loob, if_true, Bool.false_eq_true, if_false]
+  · kw_simp []
+  · rcases s2 with _ | ⟨c, d⟩
+    · kw_simp []
+    have ha := ca_all_gate (C ca.battery lib) c
+    cases hall : Ca.all c <;> rw [hall] at ha <;> kw_simp [ha, hall]
+
+set_option maxHeartbeats 4000000 in
+/-- **`[%0 *]`**: a read; of a fully known part, a literal. -/
+theorem kw_n0 (p : Nat) : KwAt fold dat res subN datG resG (Nomm.n0 p) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN0 = _
+  rw [kwN0_eq]
+  have hf := fun s2 src2 => kw_n0fold fold subN datG resG p s2 src2 s src st
+  simp only [knowGo]
+  by_cases h0 : p = 0
+  · subst h0
+    kw_simp [eqCode_atom]
+  have h0' : ¬ (0 = p) := fun e => h0 e.symm
+  rw [if_neg h0]
+  by_cases h1 : p = 1
+  · subst h1
+    have hf1 := hf s src
+    simp only [kwT] at hf1
+    cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hf1
+    · kw_simp [eqCode_atom, hf1]
+    · rcases s with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void] at hf1
+      · kw_simp [eqCode_atom, hf1]
+      · cases hall : Ca.all c <;> kw_simp [eqCode_atom, hf1, hall]
+  · have h1' : ¬ (1 = p) := fun e => h1 e.symm
+    rw [if_neg h1]
+    have hpull := so_pull_pill s p
+    have hslot := pi_slot_pill src p (by omega)
+    rcases hpl : So.pull s p with _ | s2 <;> rw [hpl] at hpull
+    · kw_simp [eqCode_atom, h0', h1', so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm, hpull, hpl, pi.lib.arm_at,
+        pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot]
+    have hf2 := hf s2 (Pi.slot src p)
+    simp only [kwT] at hf2
+    cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hf2
+    · kw_simp [eqCode_atom, h0', h1', so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm, hpull, hpl, pi.lib.arm_at,
+        pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot, hf2]
+    · rcases s2 with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void, Option.map_some] at hf2 hpull
+      · kw_simp [eqCode_atom, h0', h1', so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm, hpull, hpl,
+          pi.lib.arm_at, pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot, hf2]
+      · cases hall : Ca.all c <;>
+          kw_simp [eqCode_atom, h0', h1', so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm, hpull, hpl,
+            pi.lib.arm_at, pi_lib_arm, pi.slot.arm_at, pi_slot_arm, hslot, hf2, hall]
+
+set_option maxHeartbeats 4000000 in
+/-- The case `[%6 *]` when the condition is not known, with the product of
+the condition pushed: both branches, and `+double-int` of their products. -/
+theorem kw_n6gen (p q r : Nomm) (hq : KwAt fold dat res subN datG resG q) (hr' : KwAt fold dat res subN datG resG r)
+    (np : Nomm) (sp : Sock) (srcp : Noun) (s : Sock) (src : Noun) (stp : List Site) :
+    nock (C (C np.toNoun (C sp.toNoun srcp)) (kwT fold s src stp (Nomm.n6 p q r).toNoun subN datG resG)) kwN6Gen
+      = ((knowGo fold dat res q ⟨s, src⟩ stp).bind fun qq =>
+          (knowGo fold dat res r ⟨s, src⟩ qq.2).map fun rr =>
+            ((Nomm.n6 np qq.1.1 rr.1.1, doubleInt qq.1.2 rr.1.2), rr.2)).map kwOut := by
+  rw [kwN6Gen_eq]
+  simp only [KwAt, kwT] at hq hr'
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ stp with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩
+  · kw_simp [hq, hr2]
+  rcases hr3 : knowGo fold dat res r ⟨s, src⟩ stq with _ | ⟨⟨nr, ⟨sr, srcr⟩⟩, str⟩
+  · kw_simp [hq, hr', hr2, hr3]
+  have hd := double_int_pill ⟨sq, srcq⟩ ⟨sr, srcr⟩
+  simp only [Anno.toNoun] at hd
+  kw_simp [hq, hr', hr2, hr3, double_int.arm_at, double_int_arm, hd]
+
+set_option maxHeartbeats 8000000 in
+/-- **`[%6 *]`**: under a fully known, safely computed condition `0` or `1`,
+the branch taken; otherwise both. -/
+theorem kw_n6 (p q r : Nomm) (hp : KwAt fold dat res subN datG resG p) (hq : KwAt fold dat res subN datG resG q)
+    (hr' : KwAt fold dat res subN datG resG r) : KwAt fold dat res subN datG resG (Nomm.n6 p q r) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN6 = _
+  rw [kwN6_eq]
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
+  · simp only [KwAt, kwT] at hp
+    kw_simp [hp, hr]
+  have hg := kw_n6gen fold dat res subN datG resG p q r hq hr' np sp srcp s src stp
+  have hs := safe_nomm_gate ana np
+  simp only [KwAt, kwT, Nomm.toNoun] at hp hq hr' hg
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hp hq hr' hg ⊢
+  · kw_simp [hp, hr, hg]
+  rcases sp with _ | ⟨c, d⟩ <;> simp only [sock_void_toNoun, sock_toNoun_mk, Tag.void] at hg
+  · kw_simp [hp, hr, hg]
+  have ha := ca_all_gate (C ca.battery lib) c
+  cases hall : Ca.all c <;> rw [hall] at ha
+  · kw_simp [hp, hr, hg, ha, hall]
+  cases hsf : safeNomm np <;> rw [hsf] at hs
+  · kw_simp [hp, hr, hg, ha, hall, hs, hsf]
+  rcases d with a | ⟨x, y⟩
+  · rcases a with _ | _ | a
+    · kw_simp [hp, hq, hr, hg, ha, hall, hs, hsf, eqCode_atom]
+    · kw_simp [hp, hr', hr, hg, ha, hall, hs, hsf, eqCode_atom]
+    · kw_simp [hp, hr, hg, ha, hall, hs, hsf, eqCode_atom]
+  · kw_simp [hp, hr, hg, ha, hall, hs, hsf, eqCode]
+
+set_option maxHeartbeats 4000000 in
+/-- **`[%mean *]`**: the call of the hint is a site; `res` names its variant. -/
+theorem kw_mean (resB resS resC : Noun) (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB
+      = (res b k).map Bell.toNoun) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun)
+    (hp : KwAt fold dat res subN datG (C resB (C resS resC)) p)
+    (hq : KwAt fold dat res subN datG (C resB (C resS resC)) q) :
+    KwAt fold dat res subN datG (C resB (C resS resC)) (Nomm.mean p b q body k) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwMean = _
+  rw [kwMean_eq]
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res p ⟨s, src⟩ st with _ | ⟨⟨np, ⟨sp, srcp⟩⟩, stp⟩
+  · simp only [KwAt, kwT] at hp
+    kw_simp [hp, hr]
+  have hv := hres b sp
+  have hq2 : nock (C kwTrap (C (loob fold) (C (C s.toNoun src) (C (C (C b.toNoun sp.toNoun) (listN (stp.map siteN)))
+      (C kwBat (C (C q.toNoun (C subN (C datG (C resB (C resS resC))))) ana)))))) kwTrap
+      = (knowGo fold dat res q ⟨s, src⟩ ((b, sp) :: stp)).map kwOut := hq s src ((b, sp) :: stp)
+  simp only [KwAt, kwT] at hp
+  rcases hrs : res b sp with _ | v <;> rw [hrs] at hv
+  · kw_simp [hp, hr, hv, hrs]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ ((b, sp) :: stp) with _ | ⟨⟨nq, ⟨sq, srcq⟩⟩, stq⟩ <;> rw [hr2] at hq2
+  · kw_simp [hp, hr, hv, hrs, hq2, hr2]
+  · kw_simp [hp, hr, hv, hrs, hq2, hr2, Tag.mean]
+
 end Cases
 
 end Compiler
