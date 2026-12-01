@@ -77,7 +77,7 @@ theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed te
 theorem ConsGAt.frontS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (e : Nat × Lazy S) (he : e ∈ entries L) : ∃ F, FrontBlk g0 gS e.1 F := by
   cases spl with
-  | false => obtain ⟨-, a, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
+  | false => obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
   | true =>
     obtain ⟨Ps, PPS, -, -⟩ := CA.split.sp
     have := (G.goal.lab e he).2.1

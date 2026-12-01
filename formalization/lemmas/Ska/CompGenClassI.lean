@@ -222,9 +222,9 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       ∀ x y, FitsS L.sure (C x y) ↔ FitsS hed.sure x ∧ FitsS tel.sure y := by
     cases spl with
     | false =>
-      obtain ⟨rfl, a, rfl, rfl, rfl⟩ := CA.given
-      exact ⟨fun cf hcf c hc σ O gul st' t R x y hx hy => ⟨R, rfl, ⟨hx, hy⟩, fun _ _ => rfl⟩,
-        fun x y => ⟨fun _ => ⟨fitsS_lazyReg _ x, fitsS_lazyReg _ y⟩, fun _ => fitsS_pairReg _ x y⟩⟩
+      obtain ⟨rfl, u, hu, tu, gh, rfl, rfl, rfl⟩ := CA.given
+      exact ⟨fun cf hcf c hc σ O gul st' t R x y hx hy => ⟨R, rfl, gh.holds hx hy, fun _ _ => rfl⟩,
+        fun x y => ⟨fun _ => (gh.fits x y).2, fun _ => (gh.fits x y).1⟩⟩
     | true =>
       have bS1 := CA.split.boS
       -- the split's root

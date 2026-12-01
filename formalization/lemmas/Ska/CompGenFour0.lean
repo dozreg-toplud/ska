@@ -578,7 +578,7 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
           refine ⟨by omega, ?_⟩
           rw [cnE]; exact nk0 _ (by omega))
         cP dE (GU.up H.up) (H.clr.growU GU) cbE
-    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P (Or.inl ⟨_, rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
     have RS := equG (x := false) (y := false) M hfb en hL hta H.cb reE boE cnE EE GU gup (by rw [kE, hblk]) Rp
     have hre1 := Rp.re
     refine ⟨_, RS, GU.trans gup, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
@@ -633,7 +633,7 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
           refine ⟨by omega, ?_⟩
           rw [cnE, c3, hak _ (by omega)]; exact nk0 _ (by omega))
         cP dE (GU.up huA) ((H.clr.growU GUA).growU GU) cbE
-    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P (Or.inl ⟨_, rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
     obtain ⟨gL, hgL⟩ : ∃ g : Gen Map, g = { gA with re := g0.re } := ⟨_, rfl⟩
     have RA := eqqG (y := false) M hfb (g2 := gA) (g3 := g3) (gE := g3.emitted blk) (gL := gL) CP.rlt CP.rkey cbA d2
       (by omega) (by rw [hak _ (by omega)]; exact nk0 _ (Nat.le_refl _))
@@ -713,7 +713,7 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q 
         refine ⟨by omega, ?_⟩
         rw [hc]; exact condBelow_none hcb (by omega))
       (by simp [pairReg, Clean]) hd (GU.up hu) (hcl.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
-  obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P Pp k4 k5 k6 k7
+  obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P (Or.inl ⟨_, rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
   refine ⟨unaryGD_ok (T := eqqTone) eqqTone_keep (M.fwdT hfb) (M.bwdT hfb) (fun tm x h => eqqTone_noFit tm x h)
     E GU hc (fun r hr => by simp only [pairReg, NMem] at hr; omega) ho hfr Rp gup hfix ?_,
     Resp.lu, Resp.cl, Resp.ecl, Resp.sa, (TagCS.of_eqs ht hc (hd.trans d0.symm)).trans Tp, Ep⟩
@@ -721,6 +721,90 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q 
   cases x with
   | atom _ => simp [pairReg, HoldsN] at hx
   | cell u v => exact hblk c hc' σ Inv ν O gul st regs t tm u v hI htr hx.1 hx.2
+
+/-! ## The cons under `%pick` -/
+
+/-- **The tone of a cons as a test**: its product is a cell; an atom would
+be a crash (the block of a cons under `%pick` is the bomb). -/
+def cellTone (tm : Trace) : Tone → Tone
+  | Tone.zero (Noun.atom _) => Tone.two tm
+  | r => r
+
+theorem cellTone_cons {lib : Lib} {gul : Noun} {n : Nat} {tm : Trace} {s fh ft : Noun} {r : Tone}
+    (hfh : ∃ a b, fh = C a b) (h : minkF lib gul n tm s (C fh ft) = some r) : cellTone tm r = r := by
+  obtain ⟨n', _, rh, _, H⟩ := minkF_consG hfh h
+  rcases H with ⟨hnz, rfl⟩ | ⟨x, rfl, rt, _, ⟨hnz, rfl⟩ | ⟨y, rfl, rfl⟩⟩
+  · cases r with
+    | zero q => exact absurd rfl (hnz q)
+    | one _ => rfl
+    | two _ => rfl
+  · cases r with
+    | zero q => exact absurd rfl (hnz q)
+    | one _ => rfl
+    | two _ => rfl
+  · rfl
+
+/-- **The cons under `%pick`, the parts in `NextGC0`** (a cons as the test
+of a `%6`): the bomb block at `g0.bo`, the parts under `%next` of the goal
+that asks nothing into it (`pairG0` with the given halves that ask nothing),
+`unaryGD_ok` with `cellTone` (the product is a cell, the pick of a cell is a
+crash, the bomb crashes). -/
+theorem cm2_pick_cons (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nomm}
+    (hp : Frag0 fp p) (hq : Frag0 fq q)
+    (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q) :
+    ∀ P, DoneGS S Map lib N env P (C fp fq) (Nomm.cons p q) true := by
+  intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  cases goal with
+  | next _ _ => exact hg.elim
+  | done => exact absurd (show true = false from hg) (by decide)
+  | pick z o =>
+    have e : (runLC env sup (Nomm.cons p q) (CGoalL.pick z o : CGoalL S) region : CM Map (NextL S)) = (do
+        let o ← emit ⟨[], [], Termin.bom Option.none⟩
+        let nex2 ← runLC env sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+        let nex2 ← pastL env.cod nex2 p region
+        let nex1 ← runLC env sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+        copyL nex1 nex2.laz) := rfl
+    simp only [CGoal.toL] at hr
+    rw [e] at hr
+    obtain ⟨o', g', he, hr⟩ := bind_some hr
+    rw [emit_apply] at he
+    simp only [Option.some.injEq, Prod.mk.injEq] at he
+    obtain ⟨rfl, rfl⟩ := he
+    obtain ⟨nq, g4, k4, hr⟩ := bind_some hr
+    obtain ⟨nq', g5, k5, hr⟩ := bind_some hr
+    obtain ⟨np, g6, k6, k7⟩ := bind_some hr
+    obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.bom Option.none⟩ := ⟨_, rfl⟩
+    rw [← hblk] at k4
+    have E : Ext g0 (g0.emitted blk) := ext_emit _ _
+    have GU : GrowU g0 (g0.emitted blk) :=
+      (grow_emit (g := g0) (b := blk) (fun j hj => by rw [hblk] at hj; simp [finJumps] at hj)).toU hu
+    have dE : (g0.emitted blk).drop = false := by rw [emitted_drop]; exact d0
+    have boE : (g0.emitted blk).bo = g0.bo + 1 := emitted_bo _ _
+    have Pp : PremG (Map := Map) (ofSure (Sure.bunt : Sure S)) (jmp0 g0.bo) (g0.emitted blk) :=
+      premG_ofSure (by omega) b0 (by omega) trivial (fun x hx => hx.elim) trivial dE (GU.up hu) (hcl.growU GU)
+        (CondFresh.below (condFresh_of_eq (Nat.le_refl _) rfl) hcb)
+    obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env hp hq Hp Hq P (Or.inr ⟨rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
+    refine ⟨unaryGD_ok (T := cellTone) (f := C fp fq) (fb := C fp fq) (u := Sure.bunt)
+        (fun tm r hr => by cases r with
+          | zero q => exact absurd rfl (hr q)
+          | one q => rfl
+          | two t => rfl)
+        (fun _ hm => ⟨_, Nat.le_refl _, _, hm, (cellTone_cons hp.cell hm).symm⟩)
+        (fun _ hm => by obtain ⟨n, hn⟩ := hm; rw [cellTone_cons hp.cell hn]; exact ⟨n, hn⟩)
+        (fun _ x h => absurd (fitsS_bunt x) h) E GU rfl (fun r hr => hr.elim) (by rw [boE]; exact Nat.lt_succ_self _)
+        (fresh_emitted d0 (by rw [hblk]) rfl) Rp gup
+        (fix_of_keeps (gs := g0) rfl (keepsA_emitted d0 (by rw [hblk]; exact blobIn_fin trivial))
+          (keeps_emitted d0 (by rw [hblk]; exact blobIn_fin trivial))) ?_,
+      Resp.lu, Resp.cl, Resp.ecl, Resp.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) Tp, Ep⟩
+    intro c hc σ Inv ν O gul st regs t tm x hI htr hx
+    have hb := emitted_get' d0 (hc _ (Nat.le_refl _) (by omega))
+    have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
+    rw [hblk, execBlob_bom'] at hj
+    cases x with
+    | atom n => exact ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩
+    | cell u v =>
+      exact ⟨fun e => (by cases e), fun e => (by cases e),
+        fun _ _ => ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩⟩
 
 /-! ## `[6 c a b]` under `%done` -/
 

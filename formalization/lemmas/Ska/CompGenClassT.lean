@@ -128,26 +128,28 @@ theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map
     consGAt_of_run env sup hp.pure hq.pure G h
   exact runOKGen_consG0 lib N env hp hq Hp Hq P CA G hL
 
-/-- **The pair of `[5 p q]` at its goal `[this a this a+1]`, no premise**:
-the cons with given halves (`consGAt_given`, `runOKGen_consG0`): `q` under
-`%next (lazy-from-reg a+1) th`, `+past` (nothing, `p` is pure), `p` under
-`%next (lazy-from-reg a) nq.th`, `+copy`. -/
+/-- **A pair with given halves at its sure goal, no premise** (`GivenHalves`:
+the pair of `[5 p q]` at `[this a this a+1]`, and the cons under `%pick` at
+the goal that asks nothing): the cons with given halves (`consGAt_given`,
+`runOKGen_consG0`): `q` under `%next tu th`, `+past` (nothing, `p` is
+pure), `p` under `%next hu nq.th`, `+copy`. -/
 theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nomm}
     (hp : Frag0 fp p) (hq : Frag0 fq q)
     (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q)
-    (P : Noun → Prop) {sup : Option Nomm} {region : List Nat} {g0 g2 g5 g6 g1 : Gen Map} {a : Nat} {th : Jmp}
-    {nexF nexF' nexS nex : NextL S} (G : PremG (Map := Map) (ofSure (pairReg a : Sure S)) th g0)
-    (k4 : runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) th) region g0 = some (nexF, g2))
+    (P : Noun → Prop) {sup : Option Nomm} {region : List Nat} {g0 g2 g5 g6 g1 : Gen Map} {u hu tu : Sure S}
+    (gh : GivenHalves u hu tu) {th : Jmp}
+    {nexF nexF' nexS nex : NextL S} (G : PremG (Map := Map) (ofSure u) th g0)
+    (k4 : runLC env sup q (CGoalL.next (ofSure tu) th) region g0 = some (nexF, g2))
     (k5 : pastL env.cod nexF p region g2 = some (nexF', g5))
-    (k6 : runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6))
+    (k6 : runLC env sup p (CGoalL.next (ofSure hu) nexF'.th) region g5 = some (nexS, g6))
     (k7 : copyL nexS nexF'.laz g6 = some (nex, g1)) :
-    ∃ Q : Wit, RunOKGen lib N P (C fp fq) (ofSure (pairReg a)) th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
-      ResG (Map := Map) (ofSure (pairReg a)) g0 g1 nex.laz ∧ TagCS region g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P (C fp fq) (ofSure u) th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+      ResG (Map := Map) (ofSure u) g0 g1 nex.laz ∧ TagCS region g0 g1 ∧
       ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
   rw [pastL_pure _ _ hp.pure, pure_apply] at k5
   simp only [Option.some.injEq, Prod.mk.injEq] at k5
   obtain ⟨rfl, rfl⟩ := k5
-  exact runOKGen_consG0 lib N env hp hq Hp Hq P (consGAt_given G.drop k4 k6 k7) G (entries_ofSure _)
+  exact runOKGen_consG0 lib N env hp hq Hp Hq P (consGAt_given gh G.drop k4 k6 k7) G (entries_ofSure _)
 
 /-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextGCS`
 at `q`'s result. -/
