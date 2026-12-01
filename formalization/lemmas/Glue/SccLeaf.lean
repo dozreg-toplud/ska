@@ -36,6 +36,16 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
   fields `CompStateOnR.scc` (`Glue/PokeOnR.lean`) and `CompLeaves16.scc` are `SccAt` now, and the
   leaf `hReach` (`CacheOKR` at the reached states, circular with the assembly) is gone.
 
+* **F3, the n-ary reference has no hint case** (track I7, `tools/hoon/sccreal.py --pess-fast`,
+  `Ska/SccLoopPessCheck.lean`): `finishLFCR` runs `runLCMR env false` and `finishLFCS2` runs
+  `runLCS2`, and both are `none` at a hint.  So `refR`, `softR` and `refS` are `none` at an SCC
+  member whose `+inlined` nomm holds a hint, and the compiler compiles such members (a `~/` gate
+  that calls a sibling arm has the arm's `%fast` hint in its nomm: `fast-r4-9`, 10 hints).  There
+  `SccFinal.nary` below is FALSE (the new entry is no `finishLFCS2 .. = some s`), and so is the
+  field.  NOT repaired: the models need the hint cases of `runLCHR` (`Ska/CompRingRunH.lean`),
+  added in place.  On the nomm without the hints `+run` drops the model agrees with the compiler
+  block for block (`dropHints`, `pesOk`).
+
 ## The theorem and its leaves
 
 `sccAt_of`: `SccAt Ar ref I` from `SccWrites Ar W I` and `WritesLe Ar W ref I`, for any `W`.
@@ -62,6 +72,16 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
 run the loop gates `csi_hit`, `csi_gate_ranked_soft2F` speak of).
 `rinOk_cole17` (item (b)): at an `I17` state every ring the environment reads of `call.cole` is a
 ring noun, the hypothesis `hring` of `csi_gate_ranked_soft2F`.
+`cole17`, `cole_ringOf`, `cole_envOf17` (track I7): the entry of a bell in `call.cole` is the
+environment's ring, the hypothesis `hcole` of `csi_gate_ranked_soft2F` (the pessimized finish
+reads the ring of the bell itself: `+coerce-soft`, linked in `Compiler/CompCoerceSoft.lean`).
+
+What `SccFinal` still needs after track I7 (the pill link of `+coerce-soft` is done, and
+`mem_done_stepS2` exports the entry it writes): F3; the exported entries through the final fold
+(`fin_fold` of `CompSccLoopFin.lean`, generic in the relation: a list-indexed invariant "every
+member done so far has its exported entry"), `UniSpec`, the hit by `csi_hit`, the decode; `RK`
+with the content of the nested writes; and the gate's own hypotheses (`Ranked`, `SweepLeft`, the
+run link of `MemDoneCallS2`, "the model answers").
 -/
 
 set_option linter.unusedSectionVars false
@@ -234,11 +254,10 @@ theorem rinOk_ringOf {cm : Noun} (hm : IsMap mugF cm) (h : ∀ k v, Get cm k v �
     exact Comp.ringNoun_toNoun n
   · trivial
 
-/-- **Item (b): the rings of `call.cole` at a reached state are ring nouns** (P's `PGood9`), so
-an environment that reads `ringOf COLE` (`envOf CODE COLE ..`, `EnvFrom`) meets `hring` of
-`csi_gate_ranked_soft2F`. -/
-theorem rinOk_cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
-    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (b : Bell) : RinOk (ringOf COLE b) := by
+/-- **`call.cole` at a reached state** is a map whose values are ring nouns (P's `PGood9`). -/
+theorem cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) :
+    IsMap mugF COLE ∧ ∀ k v, Get COLE k v → ∃ n : Ring, v = n.toNoun := by
   have hg := hi.2.good8.good7.good6
   obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, hca⟩ := gateCole_of_good hg
   obtain ⟨cm, h1, h2, h3⟩ := hg.good5.good4.good3.good2.good.jets.1
@@ -248,7 +267,30 @@ theorem rinOk_cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
   have e : slot? 126 (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) = some ca := by simp [nock_exec]
   rw [e] at h1
   obtain rfl := Option.some.inj h1
-  exact rinOk_ringOf h2 h3 b
+  exact ⟨h2, h3⟩
+
+/-- **Item (b): the rings of `call.cole` at a reached state are ring nouns** (P's `PGood9`), so
+an environment that reads `ringOf COLE` (`envOf CODE COLE ..`, `EnvFrom`) meets `hring` of
+`csi_gate_ranked_soft2F`. -/
+theorem rinOk_cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (b : Bell) : RinOk (ringOf COLE b) :=
+  rinOk_ringOf (cole17 hi hc).1 (cole17 hi hc).2 b
+
+/-- The entry of a bell in a map is the unit of `ringOf`. -/
+theorem cole_ringOf {cm : Noun} (hm : IsMap mugF cm) (b : Bell) :
+    getF mugF b.toNoun cm = some (unitNoun id (ringOf cm b)) := by
+  rcases getF_cases (k := b.toNoun) hm with h | ⟨u, h⟩
+  · simp [ringOf, h, unitNoun]
+  · simp [ringOf, h, unitNoun]
+
+/-- **The entry of a bell in `call.cole` at a reached state is the environment's ring**: the
+hypothesis `hcole` of `csi_gate_ranked_soft2F` (track I7: the pessimized finish reads the ring of
+the bell itself there, `+coerce-soft`) for an environment `envOf CODE COLE ..`. -/
+theorem cole_envOf17 {st : PSt} (hi : I17 st) {COLE CODE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (need : Bell → Option NeedOrd)
+    (sure : Bell → NeedOrd) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) :
+    getF mugF b.toNoun COLE = some (unitNoun id ((envOf CODE COLE need sure sof).ring b)) :=
+  cole_ringOf (cole17 hi hc).1 b
 
 /-- The same for the environment of the samples. -/
 theorem rinOk_envOf17 {st : PSt} (hi : I17 st) {COLE CODE : Noun}

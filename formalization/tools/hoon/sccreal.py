@@ -47,7 +47,15 @@
 #   (the same with --pess-real > tools/hoon/pessdump-ream.txt; both committed dumps are the
 #   output of the first of the two evaluations of runhoon.sh), then (MANIFEST row `pessdata`)
 #   tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt
-#                                    > lemmas/Ska/SccLoopPessData.lean
+#                          tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean
+#   sccreal.py OUTDIR --pess-fast    (track I7) the same two SCCs as %fast-registered gates (FASTCK):
+#                                    the bells have rings in call.cole, so +coerce-soft ends in %jsf
+#                                    and the members call one another by ring; the prints of --pess,
+#   [%co S b words]                  the jam of ~(tap by call.cole.jets.long-ska) before each %done
+#                                    compile, and
+#   [%cd S b words]                  the record of [%cs ..] for a call of +coerce-soft on the same
+#                                    sample with mode.gen = %drop (pessdump-fast.txt: the first of
+#                                    the two evaluations)
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 W = os.path.abspath(os.path.join(D, '..', '..', '..'))
@@ -249,6 +257,14 @@ def collect(evs):
             for r in reversed(recs):
                 if r['b'] == b and 'cs' not in r:
                     r['cs'] = cue(unrip(j)); break
+        elif tag == 'cd':
+            S, (b, j) = e[1]
+            for r in reversed(recs):
+                if r['b'] == b and 'cd' not in r:
+                    r['cd'] = cue(unrip(j)); break
+        elif tag == 'co':
+            S, (b, j) = e[1]
+            pend[(S, b)]['cole'] = lst(cue(unrip(j)))
         elif tag == 'dq':
             S, (b, (bel, (pz, (qn, (qa, qb))))) = e[1]
             for r in reversed(recs):
@@ -443,19 +459,38 @@ if sys.argv[1] == '--pess-lean':
     print('  re : Nat\n  bo : Nat\n  rin : String\n  cned : String\n  first : Nat\n  re1 : Nat\n  bo1 : Nat')
     print('  blocks : List String\n')
     print('/-- A pessimized `%done` compile: the compile (`DoneRec`, with no `(finish ~)`), its call of')
-    print('`+coerce-soft`, and the straight of ``(finish `need-pessimized)``: need, `n-args`, the blocks. -/')
+    print('`+coerce-soft`, and the straight of ``(finish `need-pessimized)``: need, `n-args`, the blocks;')
+    print('`cole` (the `%fast` cases only): `~(tap by call.cole.jets.long-ska)`, each `[bell ring]`. -/')
     print('structure PessRec where\n  d : DoneRec\n  c : CsRec\n  qneed : String\n  qnargs : Nat')
-    print('  qblocks : List String\n')
-    names = []
-    for i, r in enumerate(recs):
-        putrec('d%d' % i, r)
-        putcs('c%d' % i, r['case'], r['cs'])
-        assert r['cs'][0] == r['bell'] and r['cs'][1][0] == r['pes']
-        print('def p%d : PessRec where\n  d := d%d\n  c := c%d' % (i, i, i))
-        print('  qneed := "%s"\n  qnargs := %d' % (ns(r['qneed']), r['qnargs']))
-        print('  qblocks := [%s]\n' % ', '.join('"%s"' % ns(x) for x in r['qblocks']))
-        names.append('p%d' % i)
-    print('def recs : List PessRec := [%s]\n' % ', '.join(names))
+    print('  qblocks : List String\n  cole : List String := []\n')
+    def putpess(recs, pre):
+        names = []
+        for i, r in enumerate(recs):
+            putrec('%sd%d' % (pre, i), r)
+            putcs('%sc%d' % (pre, i), r['case'], r['cs'])
+            assert r['cs'][0] == r['bell'] and r['cs'][1][0] == r['pes']
+            print('def %sp%d : PessRec where\n  d := %sd%d\n  c := %sc%d' % (pre, i, pre, i, pre, i))
+            print('  qneed := "%s"\n  qnargs := %d' % (ns(r['qneed']), r['qnargs']))
+            print('  qblocks := [%s]' % ', '.join('"%s"' % ns(x) for x in r['qblocks']))
+            if 'cole' in r:
+                print('  cole := [%s]' % ', '.join('"%s"' % ns(x) for x in r['cole']))
+            print()
+            names.append('%sp%d' % (pre, i))
+        return names
+    print('def recs : List PessRec := [%s]\n' % ', '.join(putpess(recs, '')))
+    if len(sys.argv) > 4:
+        # the %fast-registered cases (`--pess-fast`): the bell has a ring, the arm ends in %jsf
+        frecs = [r for r in collect(records(sys.argv[4])) if 'cs' in r]
+        names = putpess(frecs, 'f')
+        print('/-- The pessimized `%done` compiles of the `%fast`-registered cases (`sccreal.py OUT --pess-fast`,')
+        print('`tools/hoon/pessdump-fast.txt`): the bell has a ring in `call.cole`, `+coerce-soft` falls by `%jsf`. -/')
+        print('def fast : List PessRec := [%s]\n' % ', '.join(names))
+        dn = []
+        for i, r in enumerate(frecs):
+            putcs('x%d' % i, r['case'], r['cd']); dn.append('x%d' % i)
+        print('/-- The same calls of `+coerce-soft` with `mode.gen` set to `%drop` (called by the instrumented')
+        print('library on the sample of the real call: no compile reaches the arm in that mode). -/')
+        print('def drops : List CsRec := [%s]\n' % ', '.join(dn))
     # the records of `ream`: the big subnouns as `#k`, entry k of the table of shared nodes
     import io
     tab = Tab(); rn = []; buf = io.StringIO(); so = sys.stdout; sys.stdout = buf
@@ -624,6 +659,54 @@ FLAG = r'''
         --
   ==
 '''
+# The pessimized finish at a bell with a RING (track I7, 2026-12-01): `r4-9` and `r5-57` of
+# pessfinal.py as %fast-registered gates (`~%  %rt  ~  ~` on the core, `~/` on each gate).  The
+# formula holds the core's construction, so the analysis walks the hints, registers the cores and
+# `call.cole` gets the bells of the gates: `+coerce-soft` then falls to the subject version by
+# %jsf, and the members call one another by ring.  [%rg ..] prints the registrations and the
+# size of `call.cole` after the poke.
+FASTCK = r'''
+=/  cases=(list [nam=@tas fol=*])
+  :~  :-  %fast-r4-9
+      =>  *[[* *] [* *]]
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %rt  ~  ~
+        |%
+        ++  p  ~/  %p  |=(s=[[a=* b=*] [c=* d=*]] [[?:(.=(-.s +.s) (p [[c.s a.s] [b.s c.s]]) (p [[c.s a.s] +.s])) ?:(.=(0 (p [[c.s a.s] [b.s c.s]])) ?:(.=(a.s 0) +.s -.a.s) (p [+.s [a.s b.s]]))] (p [[a.s c.s] [a.s c.s]])])
+        --
+      (p:cor [[-<.s ->.s] [+<.s +>.s]])
+      :-  %fast-r5-57
+      =>  *[[* *] [* *]]
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %ru  ~  ~
+        |%
+        ++  p  ~/  %p  |=(s=[[a=* b=*] [c=* d=*]] [?:(.=(a.s c.s) (p [[a.s d.s] [d.s a.s]]) -.a.s) ?:(.=(0 (q [[a.s b.s] [a.s c.s]])) ?:(.=(s 0) (p [[a.s b.s] [b.s d.s]]) (q [[d.s a.s] [d.s b.s]])) ?:(.=(0 (p [[a.s d.s] [a.s d.s]])) (q [[d.s c.s] [b.s c.s]]) (q [[d.s b.s] [c.s b.s]])))])
+        ++  q  ~/  %q  |=(s=[[a=* b=*] [c=* d=*]] [[(p [[c.s a.s] [d.s b.s]]) (p [[c.s d.s] [d.s a.s]])] [[(q [[b.s a.s] [a.s d.s]]) a.s] (p [[a.s d.s] [b.s a.s]])]])
+        --
+      (p:cor [[-<.s ->.s] [+<.s +>.s]])
+  ==
+|-  ^-  @
+?~  cases  0
+~&  ^-(* [%case nam.i.cases])
+=.  nary.cache.state  ~
+=.  mono.cache.state  ~
+=.  sure.cache.state  ~
+=.  inl.cache.state  ~
+=/  fol=*  fol.i.cases
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [[| ~] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+~&  ^-(* [%rg (turn new |=([pax=path tem=sock clue=*] pax)) ~(wyt by call.cole.jets.long-ska.state)])
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+$(cases t.cases)
+'''
 tally = '--tally-lib' in sys.argv
 shape = '--shape-lib' in sys.argv
 out = sys.argv[1]
@@ -648,10 +731,12 @@ def ins(anchor, lines, after=True, lo=None, hi=None):
 PESS_REAL = [136055873, 84246344]
 
 
-def ins_cs(straight, only=None):
+def ins_cs(straight, only=None, drop=False):
     """In finish, around +coerce-soft: [%cs ..] (at the bells with the mugs `only`, when given),
     and with `straight` [%dq ..].  The jam is printed in words of 1024 bits (+rip 10): the
-    printer of one atom of a megabyte takes minutes."""
+    printer of one atom of a megabyte takes minutes.  With `drop` also [%cd ..]: the same record
+    for a call of the arm on the same sample with `mode.gen` set to %drop (no compile reaches
+    that: `finish` returns before, unless `done`, and the final pass runs in %run)."""
     k = [i for i in range(a, src.index('++  bake-need')) if src[i] == '      =^  coerced=next-resolved  gen']
     assert len(k) == 1 and src[k[0] + 1] == '        (~(coerce-soft comp gen) u.pessimized res)'
     assert src[k[0] + 3] == '      (~(to-straight comp gen) coerced)'
@@ -671,6 +756,18 @@ def ins_cs(straight, only=None):
         '        ==',
         '      ::',
     ] + ([
+        '      ~&  ^-  *',
+        '          :^  %cd  (mug scc)  (mug b)',
+        '          %+  rip  10',
+        '          %-  jam  ^-  *',
+        '          =/  gen-d  gen-was(mode %drop)',
+        '          =/  d  (~(coerce-soft comp gen-d) u.pessimized res)',
+        '          :*  b  u.pessimized  ned.bak  o  re-gen.gen-was  bo-gen.gen-was',
+        '              (~(get by call.cole.jets.long-ska) b)',
+        '              -.d  re-gen.+.d  bo-gen.+.d',
+        '              (skim ~(tap by blocks.+.d) |=([k=@uwoo v=blob] (gte k bo-gen.gen-was)))',
+        '          ==',
+    ] if drop else []) + ([
         '      =/  z  (~(to-straight comp gen) coerced)',
         '      ~&  ^-(* [%dq (mug scc) (mug b) b u.pessimized need.z n-args.z ~(tap by blocks.z)])',
         '      z',
@@ -810,7 +907,17 @@ if '--flag' in sys.argv:
     src[k[0]:k[0]] = ['    ~&  ^-(* [%sf o (soft-free o last.s def) (lent tries)])']
 if '--pess' in sys.argv:
     ins_cs(True)
+if '--pess-fast' in sys.argv:
+    ins_cs(True, drop=True)
+    # the rings: ~(tap by call.cole.jets.long-ska), each [bell ring], before every %done compile
+    ins('      ~&  ^-(* [%ds (mug scc) (mug b) ~(tap by soft.gen)])', [
+        '      ~&  ^-(* [%co (mug scc) (mug b) (rip 10 (jam ~(tap by call.cole.jets.long-ska)))])',
+    ], after=False)
 open(os.path.join(out, 'lib.hoon'), 'w').write('\n'.join(src))
+
+if '--pess-fast' in sys.argv:
+    open(os.path.join(out, 'ck.hoon'), 'w').write(FASTCK)
+    sys.exit(0)
 
 if '--pess' in sys.argv:
     sys.path.insert(0, D)

@@ -83,6 +83,7 @@ sofpush	python3 tools/gen/sofpush.py	lemmas/Compiler/CompSofNouns.lean
 softarms	python3 tools/gen/softarms.py		-=>lemmas/Compiler/CompRunSoftArms.lean
 softask	python3 tools/gen/softask.py		-=>lemmas/Compiler/CompSccLoopSoftCoerce.lean
 softcons	python3 tools/gen/softcons.py lemmas/Compiler/CompSccLoopSoftTryCons.lean	lemmas/Compiler/CompSccLoopSoftTryCons.lean	
+coercesoft	python3 tools/gen/coercesoft.py		-=>lemmas/Compiler/CompCoerceSoft.lean
 softcutall	python3 tools/gen/softcutall.py		-=>lemmas/Compiler/CompSccLoopSoftCutAll.lean
 softflag	python3 tools/gen/softflag.py lemmas/Compiler/CompSccLoopSoftTryFlag.lean	lemmas/Compiler/CompSccLoopSoftTryFlag.lean	
 softemit	python3 tools/gen/softemit.py $OUT		softemit.lean=>lemmas/Compiler/CompSccLoopSoftEmitCut.lean
@@ -128,4 +129,4 @@ runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeThisOnl
 runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeTwoCut.lean rsd s6/comp/$/run-shape@28835838 - I=14 D=15 Pu=254 Dr=1022 Fol=16382 Pa=4194302 Sub=1073741822 ND=34359738335 Ned=549755813374 Sur=35184372056062 St=140737488224254 Sy=281474976448510 Sn=281474976448511 End=4294967295	lemmas/Compiler/CompRunShapeTwoCut.lean	
 memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/Ska/CompMemoCheck.lean	lemmas/Ska/CompMemoCheck.lean	
 cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
-pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
+pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	

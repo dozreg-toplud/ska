@@ -1452,7 +1452,10 @@ contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged
 of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
 `SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
-KNOWN FALSE OF THE REAL COMPILER: none.  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
+KNOWN FALSE OF THE REAL COMPILER (since I7, 2026-12-01): `CompLeaves16.scc` at an SCC with a member
+whose `+inlined` nomm holds a HINT (finding F3, `scc` below: every n-ary reference runs a model with no
+hint case and is `none` there; a `~/` gate that calls a sibling arm has the arm's `%fast` hint in its
+nomm; `tools/hoon/sccreal.py --pess-fast`, `Ska/SccLoopPessCheck.lean`).  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
 at an SCC whose FINAL pass pessimizes (I5, `tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself;
 `member` on `%done` puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not
 `need-new`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of `ream` of
@@ -1811,6 +1814,28 @@ also feed `direPokeAt`):
   the soft model at its pieces is the soft model at the final pass's data, so the straight does not
   depend on the cache the compile starts from: `tools/hoon/sccwrites.hoon`, 7 SCCs, three caches each) and `SoftAgree Ar D` (R; where nothing pessimizes).  `hring` of
   `csi_gate_ranked_soft2F` is `rinOk_cole17`.
+  I7 (2026-12-01): **the pill link of `+coerce-soft` is done** (`Compiler/CompCoerceSoft.lean`:
+  `cos_gate`, the arm cut by Hoon path; `fin_gate_ts_BS` / `FinGateS2` / `finGateS2_of` over the sample
+  `pessimized`, `+to-straight` of the coerced subject by `tsAny_holds`; nothing is assumed of
+  `+coerce-soft` or of the registers any more).  `mem_done_stepS2` takes "the model answers at the
+  pessimized need" (`hans`) and exports the entry it writes; `csi_gate_ranked_soft2F` takes the bell's
+  `call.cole` entry (`cole_envOf17` at an `I17` state).  The `%jsf` and `dropping` branches were checked
+  on the compiler first (`sccreal.py --pess-fast`).
+  **FINDING F3 (I7): `scc` is FALSE at a hinted n-ary member.**  `refR D .. b false` is `finishLFCR`
+  (`runLCMR env false`) and `softR D` is `finishLFCS2` (`runLCS2`): neither run has a hint case
+  (`| _ => none`), so `refS D .. b false = none` when the nomm of `+inlined` holds a hint, while the
+  compiler compiles the member and puts it into `nary.cache`: `CacheOKR .. c'` fails.  Exact input:
+  `fast-r4-9` of `sccreal.py`'s `FASTCK` (the gate `p` of I5's `r4-9` as `~/  %p` in a `~%  %rt  ~  ~`
+  core, poked through a formula that holds the core's construction): the member's nomm holds the arm
+  formula of `p` 10 times with its `%fast` hint (`+inlined` puts `[9 2 0 7]` in), the dump has the
+  compiler's straight (45 blocks), the model is `none` (`#guard PessData.fast.map pesOk = [2, 2]`) and
+  agrees block for block on the nomm without the hints `+run` drops (`dropHints`).  It does not need
+  pessimization or a ring: any hint in an n-ary member's nomm does it.  Repair (not done): the hint
+  cases of `runLCHR` added to `runLCS2` and `runLCMR env false` in place.  Still open after it: the
+  entries through the loop (`memDoneEnt_realS2` is the `%done` gate with the entry `FinEnt`, and
+  `MlDone` of `Compiler/CompSccLoopDoneEntries.lean` the invariant of the final fold; the fold itself,
+  `fin_fold` with a list-indexed invariant, is not threaded: README Gaps 21.22 (10)), the
+  gate's hypotheses, `DFix`.  `SoftAgree` does not follow from `ringsS` alone (Gaps 21.22 (10) (iv)).
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
 - `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`.

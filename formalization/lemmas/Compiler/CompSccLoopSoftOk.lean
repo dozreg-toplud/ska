@@ -312,10 +312,13 @@ theorem softOkS2_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hring : �
     (kcs_coerceLazyLS hK.keptI nedF less nex.th.there nex.laz).keep ⟨g2, g1.soft⟩ u st hco h1
   exact Or.inl (h2 p.1 p.2 ((TreapMap.mem_tap st.soft p.1 p.2).1 hp))
 
-/-- **`FinGateS2` from the rings of `env`** (`softOkS2_of`, `finGateS2`). -/
+/-- **`FinGateS2` from the rings of `env`** (`softOkS2_of`, `finGateS2`), on `~` and (`pes`) on a
+pessimized need of the door's bell. -/
 theorem finGateS2_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : Noun} (h7 : slot? 7 ctx = some compK)
-    (hring : ∀ b, RinOk (env.ring b)) : FinGateS2 env snd ctx :=
-  finGateS2 env snd h7 (softOkS2_of env snd hring)
+    (hring : ∀ b, RinOk (env.ring b)) (pes : Option (Bell × NeedOrd) := Option.none)
+    (hps : ∀ b np, pes = some (b, np) → slot? 223 ctx = some b.toNoun ∧ ColeIs ctx b (env.ring b) := by
+      intro b np h; cases h) : FinGateS2 env snd ctx pes :=
+  finGateS2 env snd h7 (softOkS2_of env snd hring) pes fun b np h => ⟨(hps b np h).1, (hps b np h).2, hring b⟩
 
 end Compiler
 end Formalization
