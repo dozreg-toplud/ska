@@ -24,8 +24,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 
 * the poke side `PokeParts17`, on the issued pokes only (`%full`, `%fast`, the interpreter's
   `%dire`; `PokeReach` has no other step since 2026-12-01): `full` (the `%full` poke is the
-  model's, K), `fullKeeps` (`%full` keeps `PGood9` at a reached state, K), `dire` (`DireParts`:
-  the hypotheses of P's `direPokeAt` and the leaf `DireOnKeys`).  `PokeLeaves17` by
+  model's, K), `dire` (`DireParts`: the hypotheses of P's `direPokeAt` and the model-only leaf
+  `SkaKeysValid`; `%full` keeps `PGood9` by P's theorem `fullStep9`).  `PokeLeaves17` by
   `pokeModel_of_fast` (the `%fast` case proved, P), `reach9_of` (every reached core is a `PGood9`
   state's) and `pokeDire_of` (the `%dire` case);
 * the `+compile-unary` leaf `UnaryAtR` derived (`unaryAtS_of`: `unaryAtR_of` with `UnaryOutD`,
@@ -75,14 +75,8 @@ structure PokeParts17 (Ar : ArmsP) : Prop where
   /-- K: the pill's `%full` poke is the model's on every `CorIn` core. -/
   full : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
     (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2
-  /-- K (P's chain): the pill's `%full` keeps `PGood9`, at a reached state.  (Until 2026-12-01
-  the field was `reach`, every reached core is a `PGood9` state's, which also asked the keep
-  across `%dire`, `%fast` and the `%jets` pokes: now `reach9_of`.) -/
-  fullKeeps : ∀ (st : PSt) s f p c', PokeReach (enc flagsOf st) → PGood9 OptTotal st →
-    pokeN (enc flagsOf st) (Ovum.full s f).toNoun = some (C p c') →
-    ∃ st', PGood9 OptTotal st' ∧ enc flagsOf st' = c'
-  /-- P, D, K, I, N: what the interpreter's `%dire` asks (the hypotheses of `direPokeAt` and the
-  leaf `DireOnKeys`). -/
+  /-- P, D, K, I, N: what the interpreter's `%dire` asks (the hypotheses of `direPokeAt`) and the
+  model-only leaf `SkaKeysValid`. -/
   dire : DireParts Ar
 
 /-- **Every reached core is the core of a `PGood9` state** (`reach9_of`). -/
@@ -90,7 +84,7 @@ theorem PokeParts17.reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun →
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr :=
-  reach9_of hR hGR hFL h.dire h.fullKeeps
+  reach9_of hR hGR hFL h.dire h.full
 
 /-- **`PokeLeaves17` from `PokeParts17`** (P's `pokeModel_of_fast` with `pokeDire_of`; `good9`
 from `reach`). -/
@@ -98,7 +92,7 @@ theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun �
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : PokeLeaves17 Ar where
-  model := pokeModel_of_fast hR h.full (h.reach hR hGR hFL) (pokeDire_of hR hGR hFL h.dire (h.reach hR hGR hFL))
+  model := pokeModel_of_fast hR h.full (h.reach hR hGR hFL) (pokeDire_of hR hGR hFL h.dire h.full)
   good9 := fun st hst => by
     obtain ⟨st', hg, he⟩ := h.reach hR hGR hFL _ hst
     rw [enc_inj flagsOf st' st he] at hg

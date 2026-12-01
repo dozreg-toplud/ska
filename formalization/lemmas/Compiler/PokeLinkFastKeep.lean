@@ -74,7 +74,9 @@ theorem cacheGood_fast {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap 
         inlMap := IsMap.nil
         inlKeys := fun _ _ hv => absurd hv Get_atom
         sccs := h.sccs
-        nary := fun k s hk => by simp [e] at hk }
+        nary := fun k s hk => by simp [e] at hk
+        monoKeys := fun k s hk => by simp [e] at hk
+        naryKeys := fun k s hk => by simp [e] at hk }
 
 /-- **The model's `%fast` keeps `PGood7`.** -/
 theorem good7_fast {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood7 Cls st) {rs : Bool} {p : Noun}
@@ -136,7 +138,7 @@ theorem good7_fast {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PG
         cache := fastCacheP (callOf st.jets) (callOf (C ro (C co (C ba (C ar (C pd' (C ca' bk'))))))) st.cache } :=
     ⟨⟨⟨⟨ro, co, ba, ar, pd', ca', bk', rfl, hro.1, hco.1, hba.1, har.1, hpd'.1, hca', hbk'.1⟩,
         ⟨⟨ca', show slot? 126 (C ro (C co (C ba (C ar (C pd' (C ca' bk')))))) = some ca' by simp [nock_exec],
-          hca', hrg⟩, g.good.jets.2⟩, fun b s hb => g.good.mono b s (hsub.1 b s hb)⟩,
+          hca', hrg⟩, g.good.jets.2⟩, ⟨fun b s hb => g.good.inCls.1 b s (hsub.1 b s hb), fun b s hb => g.good.inCls.2 b s (hsub.2 b s hb)⟩⟩,
       g.closed, cacheGood_fast g.cache _ _⟩, hg.good6.good5.good4.good3.vars⟩
   refine ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, ?_, hcoh⟩, hdom⟩, ?_, ?_, ?_⟩
   · have hs : (fastCacheP (callOf st.jets) (callOf (C ro (C co (C ba (C ar (C pd' (C ca' bk'))))))) st.cache).sccs =

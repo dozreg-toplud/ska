@@ -85,14 +85,13 @@ theorem invK_armP (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf j
       skaPokeB_soundK (folTopK lib) env hI.1 hI.2.1 hI.2.2 (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
     exact ⟨h1, h2, h3⟩
 
-/-- **The model's `%full` keeps `PGood8`.** -/
+/-- **The model's `%full` keeps `PGood8`**, given `PGood6` of the new state (as `good7_full_step`). -/
 theorem good8_full_step (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
-    (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hO : SccOfKeeps Ar) (hC : UnaryCacheKeeps Ar Cls)
-    (hSI : SccOfIsK Ar) (hUS : UnarySccsIs Ar) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
     (hJS : JetsOfSets jetsOf)
     (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
-    (hg : PGood8 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) : PGood8 Cls st' := by
-  refine ⟨good7_full_step hA hK hU hO hC hSI hUS hTE hJC hJS st s f pr st' hg.good7 h, fun lib => ?_⟩
+    (hg : PGood8 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) (h6 : PGood6 Cls st') :
+    PGood8 Cls st' := by
+  refine ⟨good7_full_step hA hJS st s f pr st' hg.good7 h h6, fun lib => ?_⟩
   obtain ⟨r, e1, hl⟩ := pokeS_full_long h
   rw [hl]
   exact invK_armP hA e1 (hg.invK lib)
@@ -155,7 +154,8 @@ theorem pokeReachGood8 (env : Env Noun) (hhe : env.he = heSock) (hth : env.thres
       | some q =>
         rw [e'] at hp
         simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
-        exact ⟨q.2, good8_full_step hA hK hU hSc hCK hSI hUS hTE hJC hJS st s f q.1 q.2 hg e', hp.2⟩
+        exact ⟨q.2, good8_full_step hA hJS st s f q.1 q.2 hg e'
+          (good6_full_step hA hK hU hSc hCK hSI hUS hTE hJC st s f q.1 q.2 hg.good7.good6 e'), hp.2⟩
     · exact otherGood8 hX st ovo p c' hg hp hh fun s f h => e ⟨s, f, h⟩
 
 end Links

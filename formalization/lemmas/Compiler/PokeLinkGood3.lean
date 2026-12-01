@@ -52,6 +52,12 @@ theorem cacheGood_code {code code' : FinMap Bell (VarEntry FinMap)} {c : Cache F
     exact ⟨b, e, nm, h1, hk b e h2, h3⟩
   sccs := h.sccs
   nary := h.nary
+  monoKeys := fun b s hb => by
+    obtain ⟨e, he⟩ := h.monoKeys b s hb
+    exact ⟨e, hk b e he⟩
+  naryKeys := fun b s hb => by
+    obtain ⟨e, he⟩ := h.naryKeys b s hb
+    exact ⟨e, hk b e he⟩
 
 theorem cacheGood_sccs {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     {sc : FinMap Bell (FinMap Bell Unit)} (h : CacheGood code c) (hs : SccsGoodM sc)
@@ -65,10 +71,20 @@ theorem cacheGood_sccs {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap 
   nary := fun k s hk => by
     obtain ⟨S, hS, hall⟩ := h.nary k s hk
     exact ⟨S, hx k S hS, hall⟩
+  monoKeys := h.monoKeys
+  naryKeys := h.naryKeys
 
+/-- **The write of `+compiled-mono`** (`mono` put at a key `b` of `code`) keeps the cache
+clauses. -/
 theorem cacheGood_mono {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
-    (m : FinMap Bell (Straight (TreapMap mugF))) (h : CacheGood code c) : CacheGood code { c with mono := m } :=
-  ⟨h.sureMap, h.sureKeys, h.inlMap, h.inlKeys, h.sccs, h.nary⟩
+    {b : Bell} {e : VarEntry FinMap} (hb : FinMap.get code b = some e) (s : Straight (TreapMap mugF))
+    (h : CacheGood code c) : CacheGood code { c with mono := Treap.put c.mono b s } :=
+  ⟨h.sureMap, h.sureKeys, h.inlMap, h.inlKeys, h.sccs, h.nary, fun b' s' hb' => by
+    have e' : Treap.get (Treap.put c.mono b s) b' = some s' := hb'
+    rw [Treap.get_put] at e'
+    split at e'
+    · rename_i hbb; subst hbb; exact ⟨e, hb⟩
+    · exact h.monoKeys b' s' e', h.naryKeys⟩
 
 section Keep
 
@@ -96,9 +112,9 @@ theorem good3_mid (hK : SkaKeeps Ar) (hS : SkaCodeKeeps Ar) (hO : SccOfKeeps Ar)
     (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) (e3 : Ar.sccOf r.1 r.2.1 st.cache.sccs = some q) :
     PGood3 Cls { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } := by
   obtain ⟨hm', hj'⟩ := hK st s f r hg.good2.good.maps hg.good2.good.jets e1
-  obtain ⟨hc', hv', hold⟩ := hS st s f r hg.good2.closed hg.vars e1
+  obtain ⟨hc', hv', hold, -⟩ := hS st s f r hg.good2.closed hg.vars e1
   obtain ⟨hsg, hx⟩ := hO _ _ _ q hg.good2.cache.sccs e3
-  exact ⟨⟨⟨hm', hj', hg.good2.good.mono⟩, hc', cacheGood_sccs (cacheGood_code hg.good2.cache hold) hsg hx⟩, hv'⟩
+  exact ⟨⟨⟨hm', hj', hg.good2.good.inCls⟩, hc', cacheGood_sccs (cacheGood_code hg.good2.cache hold) hsg hx⟩, hv'⟩
 
 /-- **The model's `%full` keeps `PGood3`.** -/
 theorem good3_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCodeKeeps Ar) (hO : SccOfKeeps Ar)
@@ -107,7 +123,7 @@ theorem good3_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCod
   have hgood := good_full_step hK hU st s f pr st' hg.good2.good h
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨hc', hv', hold⟩ := hS st s f r hg.good2.closed hg.vars e1
+  obtain ⟨hc', hv', hold, e0, hroot⟩ := hS st s f r hg.good2.closed hg.vars e1
   split at h
   · cases h
     exact ⟨⟨hgood, hc', cacheGood_code hg.good2.cache hold⟩, hv'⟩
@@ -127,7 +143,7 @@ theorem good3_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCod
       cases e
       have hc2 := hC { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 r'
         hmid hr'
-      exact cacheGood_mono _ hc2
+      exact cacheGood_mono hroot _ hc2
 
 end Keep
 

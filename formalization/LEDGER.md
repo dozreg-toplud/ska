@@ -517,7 +517,7 @@ Leaves (all track P now):
     the SCC loop with `+eval-finalized`, the writes of `seek` and `calls`,
     `+ska-cole-update`), has NO link (`SpRestAt`: 1,120 cells in 12 parts, none linked).
     Track P [260], [264]: `PGood` (the jets noun is seven `IsMap` parts,
-    `JetsGood`, `MonoIn Cls`), `good_empty`, `good_full_step`,
+    `JetsGood`, `CacheIn Cls`), `good_empty`, `good_full_step`,
     `pokeReachGood`, `pokeModel_fullReach`, `pokeModel_fullReachP`:
     `pokeModel` on `%full` at EVERY reachable core, from the named
     `SpRestGood` (none of its 1,120 cells linked), `SccImage` (reduced to
@@ -1507,9 +1507,9 @@ does not use; an `Issued` poke is not `Hot` (`Ska.not_hot_of_issued`).
 A `%dire` AT ANY BELL is still a step, and must be: `Reach.mook` runs `+eval-mook` on any noun,
 and `+eval-rend` pokes `[%dire -.dat |]` with the head of a `%meaf` frame of that noun
 (`desk/lib/nock-compilation.hoon` 10063), so the bell of an interpreter's `%dire` can be any
-noun, not only a callee of compiled code.  What is assumed of it is ONE leaf, `DireOnKeys`
-(a `%dire` that returns is at a valid key of `code`, below); at a valid key everything is P's
-theorem `direPokeAt`.
+noun, not only a callee of compiled code.  That a `%dire` that returns is at a valid key of
+`code` is, since P11 (2026-12-01), the THEOREM `direOnKeys` (below); at a valid key everything
+is P's theorem `direPokeAt`.
 With no `%jets` poke, `jets-hot` is `~` at every reached state (`PGood9.hot`, kept by all three
 kinds), and `jets.long-ska` changes only by `%full` (`+ska-poke`) and `%fast`; `%dire` keeps
 `long-ska` whole (`direPokeAt`).  `PokeStateR.jets` (`jets16_of`) and the route's `jetsPoke`
@@ -1519,8 +1519,8 @@ KNOWN FALSE OF THE REAL COMPILER: only at ring+soft (`CompLeaves16.scc`, `callee
 `UnaryLeaves17.cache`, `SoftLeaves.jets`), by the model, at an input no test has produced.
 KNOWN FALSE AS STATED AND REPAIRED HERE: `DireLeaves.naryHit` asked the class of the `nary`
 straights at every `PGood6` state with `jets-hot = ~`; `PGood` has no clause on that class, so a
-`PGood6` state with another straight at a `nary` key refuted it.  It is now asked at reached
-states (`PokeReach (enc flagsOf st)`), where it is believed true.
+`PGood6` state with another straight at a `nary` key refuted it.  Since P11 it is a clause of
+the invariant (`PGood.inCls : CacheIn`, both caches), so no field.
 
 THE HYPOTHESES (record, field, owner, status).
 
@@ -1626,42 +1626,40 @@ of `Ar`; believed true (each a link of P's).  `jetsPoke` now serves no step.
 - `full` (K): the pill's `%full` poke is the model's on every `CorIn` core (a core `PokeReach`
   reaches).  Believed true; open (`pokeModel_fullReachP9W`'s `%full` part: `spLeaves` (P),
   `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D)).
-- `fullKeeps` (K, P's chain): the pill's `%full` keeps `PGood9` at a reached state.  Believed
-  true; open (the model's step is P's `good9_full_step`).  Until 2026-12-01 the field was
-  `reach` (every reached core is a `PGood9` state's), which also asked the keep across `%dire`,
-  `%fast`, `[%jets ~]`, `[%jets atom]` and malformed ovums (`OtherKeeps9`); `reach` is now the
-  THEOREM `reach9_of` (`Glue/PokeDireReach.lean`): `%full` by this field, `%fast` by P's
-  `fastStep9`, `%dire` by `direStep9`.
 - `dire : DireParts Ar` (replaces `direJets : PokeDireJets Ar`; `PokeDire` is the theorem
   `pokeDire_of`): the hypotheses of P's `direPokeAt` that `UnaryLeaves17` does not hold, and
-  the leaf off the keys:
+  what is left of the leaf off the keys:
   - `unaryKeeps` (D): `UnaryKeeps Ar OptTotal`, `+compile-unary` gives a straight of the class
-    and keeps `mono`'s class, at every `PGood` state.  Believed true; open.
+    and keeps the class of BOTH caches (`CacheIn`; until P11 `MonoIn`, the mono cache alone:
+    the nary half is what `naryHit` asked), at every `PGood` state.  Believed true; open.
   - `cacheKeeps` (K / Q): `UnaryCacheKeeps6 Ar OptTotal`, `+compile-unary` keeps `CacheGood`
-    at a key of a `PGood6` state.  Believed true; open.
+    at a key of a `PGood6` state; since P11 `CacheGood` has the clauses `monoKeys`, `naryKeys`
+    (the keys of both caches are keys of `code`).  Believed true (`%mkey`, `%nkey` of
+    `tools/hoon/direoff.hoon`); open.
   - `sccsIs` (K / Q): `UnarySccsIs6 Ar OptTotal`, `+compile-unary` keeps `SccsIs` there.
     Believed true; open.
-  - `leaves : DireLeaves Ar OptTotal`: `imageH` (I / K: the images of `+compile-unary` and
-    `+compile-scc` at a key whose nomm is not `DirOk`; believed true, open), `naryHit` (D / H:
-    a straight of the `nary` cache is `OptTotal`, at a REACHED state; believed true, open: no
-    invariant carries it, `PGood` needs a `NaryIn` clause), `naryMiss` (D / K: `+compile-scc`
-    at a key's SCC gives a straight of the class and keeps `MonoIn`, `CacheGood`, `SccsIs`;
-    believed true at reached states, UNKNOWN at a `PGood6` state whose `nary` cache holds
-    straights outside the class, open).
-  - `onKeys : DireOnKeys Ar` (P, N; NEW, the one leaf of the narrowing): at a reached state, a
-    `%dire` that returns, in the pill or in the model, is at a key of `code` that
-    `+validate-bell` keeps.  Believed true; CHECKED on the real compiler,
-    `tools/hoon/direoff.hoon` (`direoff.txt`): after each of 31 pokes (`%full`, `%fast`, `%dire`
-    at keys) every key of `code` is kept by `+validate-bell`, every key of `mono.cache` and of
-    `nary.cache` is a key of `code`, and all 926 `%dire` pokes at valid bells that are not keys
-    (463 bells, both flags) crash; a bell `+validate-bell` rejects crashes.  The model's half at
-    a rejected bell (the model does not validate): `tools/hoon/direoffm.hoon`, `+compiled-mono`
-    and `+compiled-nary` slammed untyped on `%void` socks and atom formulas off the keys crash
-    at all 24 (6 states).  Proved parts: the
-    pill at a rejected bell (`pokeDireBad`), the model's `+compile-unary` at a miss
-    (`compileUnaryP_key`).  Open: the pill and `+compile-scc` at a valid bell off the keys
-    (the caches hold keys only: no invariant says it yet), the model at a rejected bell (keys
-    are valid bells: no invariant says it yet).
+  - `leaves : DireLeaves Ar OptTotal`, on a `+compile-scc` that returns at the SCC of a key of
+    a `PGood6` state with `jets-hot = ~`: `naryCls` (D: the key's straight in the map it
+    returns and every straight of the `nary` cache it returns are `OptTotal`; the analogue of
+    `UnaryKeeps`), `naryKeys` (K: every key of `sure.cache` is a bell, every entry of
+    `inl.cache` is a key of the table with a nomm value, every key of `nary.cache` is a key of
+    the table; the analogue of `UnaryRestKeys6`).  Believed true; open.
+  - `keysValid : SkaKeysValid Ar` (P, the analysis; a statement on the MODEL alone): at a
+    `PGood9` state whose code keys are bells `+validate-bell` keeps (`KeysValid`), the model's
+    `+ska-poke` returns a table with such keys.  Believed true: a new key is `[bake fol]` of
+    the root (`[less.root fol]`, `fol` a cell by `anaArmP`) or of the bell of a direct call
+    (`callStep`: a cell formula, a code requirement that is no `%void`), and a bake is under
+    its code requirement or is it (`bakes_ok`).  CHECKED: `%kval` of `tools/hoon/direoff.hoon`
+    (31 pokes) and `tools/hoon/keysvalid.hoon` (18 `%full` pokes that call on crashed subjects
+    and atom formulas).  Open: it needs "the memo's formulas are cells and its code
+    requirements are no `%void`" across the pokes, which no clause of `InvB` says.
+  THEOREMS since P11 (2026-12-01), no longer fields: `fullKeeps` (`fullStep9`: `full`, then
+  `good9_full_step` on K's `good6_full_stepK`), `onKeys : DireOnKeys` (`direOnKeys`: off the
+  keys the caches miss, `+scc-of` returns `[b ~ ~]`, `+compile-unary` and `+compile-scc` crash,
+  `Compiler/CompUnaryMiss.lean`, `CompSccMiss.lean`; a rejected bell crashes the pill,
+  `pokeDireBad`, and is no key, `KeysValid`), `leaves.naryHit` (`PGood.inCls`), `leaves.imageH`
+  (`imagesAt` at a hinted key from `GateRestH`), `leaves.naryMiss` (`naryMiss_of_gate`, from
+  `rest`, `dec`, `agree` of K's record and the two fields above).
   GONE: `direJets` (`PokeDireJets`: its `%jets` half served no admitted poke, its `%dire` half
   is `pokeDire_of`), `JetsSettle9`, `JetsAtom9`, `NonJets9` (inside `reach`).
 
@@ -1822,7 +1820,8 @@ is `regFastOK_of idxSets regFastRet`):
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17`.  Believed true; open.
 
 DERIVED, no longer hypotheses: `PokeLeaves17` (`PokeParts17.leaves`), every reached core a
-`PGood9` state's (`reach9_of`), `PokeDire` (`pokeDire_of`), `PokeOther13`
+`PGood9` state's with valid keys (`reachGood_of`, `reach9_of`), `%full` keeps `PGood9`
+(`fullStep9`), a `%dire` that returns is at a valid key (`direOnKeys`), `PokeDire` (`pokeDire_of`), `PokeOther13`
 (`pokeOther13_of_fast`), `DireKey` (`direKey_of`), `DireGood6` (`direGood6_route`), `UnaryAtR`
 (`unaryAtS_of`), `PokeStateR` (`pokeStateS`), the bake leaf (`pokeBakeOK`, `BakeDrops`),
 `FormatLeaves13` (M), `CueLink` (U), the registrations' `RegsGood` (`PGood7.regsOK`), `FastSub`,

@@ -75,6 +75,10 @@ structure CacheGood (code : FinMap Bell (VarEntry FinMap)) (c : Cache FinMap (Tr
     kn = b.toNoun ∧ FinMap.get code b = some e ∧ v = nm.toNoun
   sccs : SccsGoodM c.sccs
   nary : NaryClosedM c.nary c.sccs
+  /-- the keys of `mono.cache` are keys of `code` (`%mkey` of `tools/hoon/direoff.hoon`) -/
+  monoKeys : ∀ b s, FinMap.get c.mono b = some s → ∃ e, FinMap.get code b = some e
+  /-- the keys of `nary.cache` are keys of `code` (`%nkey` of `tools/hoon/direoff.hoon`) -/
+  naryKeys : ∀ b s, FinMap.get c.nary b = some s → ∃ e, FinMap.get code b = some e
 
 /-- **`PGood2`**: `PGood`, the closed table, the cache clauses. -/
 structure PGood2 (Cls : Straight (TreapMap mugF) → Prop) (st : PSt) : Prop where
@@ -102,6 +106,12 @@ theorem good2_empty (Cls : Straight (TreapMap mugF) → Prop) : PGood2 Cls empty
         have : FinMap.get (Treap.empty : FinMap Bell (FinMap Bell Unit)) k = none := rfl
         exact absurd (this.symm.trans h) (by simp)
       nary := fun k s h => by
+        have : FinMap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) k = none := rfl
+        exact absurd (this.symm.trans h) (by simp)
+      monoKeys := fun k s h => by
+        have : FinMap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) k = none := rfl
+        exact absurd (this.symm.trans h) (by simp)
+      naryKeys := fun k s h => by
         have : FinMap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) k = none := rfl
         exact absurd (this.symm.trans h) (by simp) }
 

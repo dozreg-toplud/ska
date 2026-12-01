@@ -96,7 +96,7 @@ theorem dire_mid {Ar : ArmsP} {Cls : Straight (TreapMap mugF) → Prop} (hSA : A
   rw [hSA] at hq
   obtain ⟨hsi, hq1⟩ := sccOfP_is g3.good2.closed hg.good5.sccsIs g3.good2.cache.sccs ⟨e, hb⟩ hq
   have h3 : PGood3 Cls { st with cache := { st.cache with sccs := q.2 } } :=
-    ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.mono⟩, g3.good2.closed,
+    ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.inCls⟩, g3.good2.closed,
       cacheGood_sccs g3.good2.cache hsg hx⟩, g3.vars⟩
   exact ⟨hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
 
