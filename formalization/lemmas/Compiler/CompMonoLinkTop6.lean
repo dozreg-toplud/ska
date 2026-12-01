@@ -81,7 +81,7 @@ end Defs
 `GateRest5Sw` without the state facts `got`, `nomm`, `cole` and without `noRing`, asked at a key
 `b` with entry `e` (its nomm `e.nomm`, its code noun `[e.nomm flags]`), its SCC `sccSet code b`,
 and the `COLE` of the state's jets.  The direct callees' rings are state facts (`CodeRingAt`:
-`codeRingAt_of_good`), and the gate is then `finishLUCMR` (`gateRest5Sw_of_8`, `cu_gate_dirEG`).
+`codeRingAt_of_good`), and the gate is then `finishLUCMR` (`gateRest5Sw_of_8`, `cu_gate_keyEG`).
 Each field with its owner, as in `GateRest5Sw`. -/
 structure GateRest8 (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
     (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop where

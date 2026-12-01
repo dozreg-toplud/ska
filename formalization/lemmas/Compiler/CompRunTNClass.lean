@@ -296,28 +296,70 @@ def SofRetN (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : 
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 1) (crdN p q b) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 1)
 
+/-- `memoNeed` on a key that is not a cell (`~` or an atom) is the need. -/
+theorem memoNeed_cne {key : Option Noun} (hk : ∀ c d, key ≠ some (C c d)) (n : Option NeedOrd) :
+    memoNeed key n = n := by
+  rcases key with _ | (a | ⟨c, d⟩)
+  · rfl
+  · rfl
+  · exact absurd rfl (hk c d)
+
+/-- `memoNeed` of a known need is known at every key. -/
+theorem memoNeed_some (key : Option Noun) (n : NeedOrd) : ∃ nb, memoNeed key (some n) = some nb := by
+  rcases key with _ | (a | ⟨c, d⟩) <;> exact ⟨_, rfl⟩
+
+/-- The key `~` is not a cell. -/
+theorem none_cne : ∀ c d, (Option.none : Option Noun) ≠ some (C c d) := fun _ _ e => nomatch e
+
+/-- **The push of `sof` at the memo key `key`** (`mono` `|`): `SofRetN` at `~`; at a key it is `|`
+on every state (`sof_key`). -/
+theorem sofN_key {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {x : GenRest}
+    {key : Option Noun} {sur : Noun}
+    (hso : key = Option.none → sur = (env.sure b).toNoun ∧ SofRetN env msup ctx p q b nb x)
+    (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun) :
+    nock (C sur (C SV (C SN (C nb.toNoun (C (A 0) (C PV (crSubj (A 1) (crdN p q b (unitNoun id key)) goalN regionN
+      (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 1) := by
+  cases key with
+  | none => obtain ⟨rfl, h⟩ := hso rfl; exact h g SV SN PV goalN regionN
+  | some k => exact sof_key k sur (A 0) (A 1) nb msup p q b g x SV SN PV goalN regionN
+
+/-- **`CallNounM` of a read callee at the memo key `key`** (not a cell: the need is read). -/
 theorem callNounN_of_read (h7 : slot? 7 ctx = some compK) {env : CallEnv} {msup : Option Nomm} {p q : Nomm}
-    {b : Bell} {nb : NeedOrd} {x : GenRest}
+    {b : Bell} {nb : NeedOrd} {x : GenRest} {key : Option Noun}
     (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh) (hr : NeedRead ctx x b nb) (hs : SureNoun env b x)
-    (hso : SofRetN env msup ctx p q b nb x) :
-    CallNounM msup ctx p q b nb (env.sure b).toNoun x (A 1) (A 1) :=
-  ⟨hcole, hhot, cne_read h7 b nb x hcole hhot hr, csu_gate (comp_ctx_pill ctx h7).1 env b x hs, hso⟩
+    (hhot : ∃ jh, slot? 54 ctx = some jh) (hk : ∀ c d, key ≠ some (C c d)) (hr : NeedRead ctx x b nb)
+    (hs : SureNoun env b x) (hso : key = Option.none → SofRetN env msup ctx p q b nb x) :
+    CallNounM msup ctx p q b nb (env.sure b).toNoun x (A 1) (A 1) key :=
+  ⟨hcole, hhot, keyNeed_of_cne hk (cne_read h7 b nb x hcole hhot hr), csu_gate (comp_ctx_pill ctx h7).1 env b x hs,
+    sofN_key fun e => ⟨rfl, hso e⟩⟩
 
 /-- **`CallOkTN` of a callee read at every rest** (a member of the SCC through `map-local` or
-`top`, `NeedRead`'s `scc` case, or a hit): no miss, `x' = x`. -/
+`top`, `NeedRead`'s `scc` case, or a hit): no miss, `x' = x`.  At the memo key `key`: the need of
+`memoNeed` (on a cell key `this`, not read: `NeedRead` is asked on the other keys only), the push of
+`sof` `|` at a key (`sofN_key`), so `sof` and `SofRetN` are asked at `~` only. -/
 theorem callOkTN_of_read (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
     {Y : GenRest → GenRest → Prop} (hY : ∀ x, Y x x) {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd}
+    {key : Option Noun}
     (hcd : CodePure cod env b) (hc : env.cod b = some (env.pure b)) (hri : env.ring b = Option.none)
-    (hnb : env.need b = some nb) (hsof : env.sof (made p msup) p q b nb = false)
+    (hnb : memoNeed key (env.need b) = some nb)
+    (hsof : key = Option.none → env.sof (made p msup) p q b nb = false)
     (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
     (hhot : ∃ jh, slot? 54 ctx = some jh)
-    (hE : ∀ x, x.NoSoft → E x → NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRetN env msup ctx p q b nb x) :
-    CallOkTN env cod ctx E Y msup p q b :=
-  ⟨hcd, hc, hri, nb, hnb, hsof, fun x hx hEx => by
-    obtain ⟨hr, hs, hso⟩ := hE x hx hEx
-    have hm := callNounN_of_read h7 hcole hhot hr hs hso
-    exact ⟨x, _, hY x, callNounMT_of_m hm, hm⟩⟩
+    (hE : ∀ x, x.NoSoft → E x → ((∀ c d, key ≠ some (C c d)) → NeedRead ctx x b nb) ∧ SureNoun env b x ∧
+      (key = Option.none → SofRetN env msup ctx p q b nb x)) :
+    CallOkTN env cod ctx E Y msup p q b key := by
+  refine ⟨hcd, hc, hri, nb, hnb, ?_, fun x hx hEx => ?_⟩
+  · cases key with
+    | none => simpa using hsof rfl
+    | some k => rfl
+  obtain ⟨hr, hs, hso⟩ := hE x hx hEx
+  have hm : CallNounM msup ctx p q b nb (env.sure b).toNoun x (A 1) (A 1) key := by
+    by_cases hkc : ∃ c d, key = some (C c d)
+    · obtain ⟨c, d, rfl⟩ := hkc
+      exact ⟨hcole, hhot, ⟨(Option.some.inj hnb).symm, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env b x hs,
+        sofN_key (env := env) fun e => nomatch e⟩
+    · exact callNounN_of_read h7 hcole hhot (fun c d e => hkc ⟨c, d, e⟩) (hr fun c d e => hkc ⟨c, d, e⟩) hs hso
+  exact ⟨x, _, hY x, callNounMT_of_m hm, hm⟩
 
 /-- **`CallOkTN` of one call at `EnvE`** (`callOkT_of_E` at `mono` `|`): readable at the start,
 or outside the SCC with `CalleeCompiled` (a miss compiles the callee's SCC). -/
@@ -333,7 +375,7 @@ theorem callOkTN_of_E (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Nou
   have hit : NeedRead ctx x b nb → SureNoun env b x → ∃ x' sur, ExtE (EnvE env R x0) x x' ∧
       CallNounMT msup ctx p q b nb sur x x' (A 1) (A 1) ∧ CallNounM msup ctx p q b nb sur x' (A 1) (A 1) := by
     intro hr hs
-    have hm := callNounN_of_read h7 hcole hhot hr hs (hsof x)
+    have hm := callNounN_of_read (key := Option.none) h7 hcole hhot none_cne hr hs fun _ => hsof x
     exact ⟨x, _, ⟨ext_refl x, id⟩, callNounMT_of_m hm, hm⟩
   rcases hca with ⟨hr, hs⟩ | ⟨S, hS, hin, hcc⟩
   · exact hit (needRead_ext hr hE.2.1) (sureNoun_ext hs hE.2.1 hE.1)
@@ -342,7 +384,7 @@ theorem callOkTN_of_E (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Nou
     rcases getF_cases (k := b.toNoun) hnm with h0 | ⟨u, hu⟩
     · obtain ⟨CA', hmiss, hext, hA', hR', N', u', hN', hu'⟩ := hcc x NR MO SC (C INL SU) hE.1 hE.2.2 hcx h0
       obtain ⟨hr', hs'⟩ := hit_of_agree hS hin hnb hA' hN' hu'
-      have hm := callNounN_of_read h7 hcole hhot hr' hs' (hsof ⟨CA', x.soft, x.sofs⟩)
+      have hm := callNounN_of_read (key := Option.none) h7 hcole hhot none_cne hr' hs' fun _ => hsof ⟨CA', x.soft, x.sofs⟩
       exact ⟨_, _, agreeE_ext hext hA' hR',
         callNounMT_of h7 hcole hhot (NeedStep.miss hS hin hcx h0 hmiss) hs' (hsof ⟨CA', x.soft, x.sofs⟩), hm⟩
     · obtain ⟨hr, hs⟩ := hit_of_agree hS hin hnb hE.1 hNR hu
