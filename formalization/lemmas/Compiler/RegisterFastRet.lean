@@ -4,6 +4,7 @@ import lemmas.Compiler.Lib
 import lemmas.Compiler.CapeSize
 import lemmas.Compiler.PokeLinkJetsP
 import lemmas.Hoon.TapIn
+import lemmas.Hoon.IntIn
 
 /-!
 # The links of `+register-fast`'s return (track F, `RegFastRet`)
@@ -392,6 +393,17 @@ theorem rfTap (s : Noun) (hs : IsSet mugF s) :
     nock (C in.battery (C s layer2)) by.tap.arm = some (listN (tapList s)) := by
   rw [tap_arm, tap_loop, show A 0 = listN [] from rfl, tapF_list (Tree.of_isSet hs), List.append_nil]
 
+/-- `~(get ju a)` of the pill on a key: a set (`~` when the key is absent). -/
+theorem rfJuGet (a k : Noun) (h : JugSets a) :
+    ∃ s, nock (C ju.get.battery (C k (C ju.battery (C a layer2)))) ju.get.battery = some s ∧
+      IsSet mugF s ∧ ∀ x, Has s x → ∃ t, Get a k t ∧ Has t x := by
+  obtain ⟨hg1, hg2⟩ := ju_get layer2 rfJuIn a k h.1
+  by_cases hx : ∃ s, Get a k s
+  · obtain ⟨s, hs⟩ := hx
+    exact ⟨s, nock_of_eval (hg1 s hs), h.2 _ _ hs, fun x hx => ⟨s, hs, hx⟩⟩
+  · exact ⟨A 0, nock_of_eval (hg2 fun s hs => hx ⟨s, hs⟩), isSet_nil,
+      fun x hx => absurd hx not_has_atom⟩
+
 /-- **`socks`: `~(tap in (~(get ju core.gen) i.past))`**, on the subject `[pax past-loop]`: a list of
 the elements of the set of `core` under `i.past` (empty when there is none). -/
 theorem rfSocks_run (pax l1 pt past fore batt p par lab data miss root co rest bat sam : Noun)
@@ -401,19 +413,86 @@ theorem rfSocks_run (pax l1 pt past fore batt p par lab data miss root co rest b
       ∀ x ∈ l, ∃ s, Get co pt s ∧ Has s x := by
   have h2 := ana_layer2
   simp only [gitG.layer2.axis] at h2
-  obtain ⟨hg1, hg2⟩ := ju_get layer2 rfJuIn co pt hS.1
+  obtain ⟨s, hju, hset, hmem⟩ := rfJuGet co pt hS
+  refine ⟨tapList s, ?_, fun x hx => hmem x ((mem_tapList_set hset x).1 hx)⟩
   rw [rfSocks_eq]
-  by_cases hx : ∃ s, Get co pt s
-  · obtain ⟨s, hs⟩ := hx
-    have hset := hS.2 _ _ hs
-    have hju := nock_of_eval (hg1 s hs)
-    refine ⟨tapList s, ?_, fun x hx => ⟨s, hs, (mem_tapList_set hset x).1 hx⟩⟩
-    simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap s hset, ju.arm_at, ju_arm,
-      ju.get.arm_at, ju_get_arm, hju]
-  · have hju := nock_of_eval (hg2 (fun s hs => hx ⟨s, hs⟩))
-    refine ⟨tapList (A 0), ?_, fun x hx => absurd ((mem_tapList_set (isSet_nil (mug := mugF)) x).1 hx) not_has_atom⟩
-    simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap (A 0) (isSet_nil (mug := mugF)), ju.arm_at, ju_arm,
-      ju.get.arm_at, ju_get_arm, hju]
+  simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap s hset, ju.arm_at, ju_arm,
+    ju.get.arm_at, ju_get_arm, hju]
+
+/-- The subject of `past`: `fore`, `batt`, the parent's axis, the parent, the label, `data.clue`,
+`gen` with the registrations `[root core batt ..]`, the gate's core. -/
+abbrev rfS7 (fore batt p par lab data miss root co bt rest bat sam : Noun) : Noun :=
+  C fore (C batt (C p (C par (C lab (C data (C (C miss (C root (C co (C bt rest)))) (C bat (C sam ana))))))))
+
+/-- **The parents in `root`**: `?.  (~(has by root.gen) data.fore)  ~  ?.  (all:ca cape.fore)  ~
+(~(get ju root.gen) data.fore)`, a set. -/
+theorem rfPastA_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
+    (hR : JugSets root) :
+    ∃ s, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPastA = some s ∧
+      IsSet mugF s := by
+  have h2 := ana_layer2
+  simp only [gitG.layer2.axis] at h2
+  obtain ⟨f, hf, hfi⟩ := has_by_pill root df hR.1
+  have hh := nock_of_eval hf
+  rw [rfPastA_eq]
+  cases f with
+  | false =>
+    exact ⟨A 0, by simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob], isSet_nil⟩
+  | true =>
+    obtain ⟨s, hju, hset, -⟩ := rfJuGet root df hR
+    cases hc : Ca.all cf
+    · exact ⟨A 0, by
+        simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob, knit_anno.lib.arm_at,
+          ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc], isSet_nil⟩
+    · exact ⟨s, by
+        simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob, knit_anno.lib.arm_at,
+          ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc, ju.arm_at, ju_arm,
+          ju.get.arm_at, ju_get_arm, hju], hset⟩
+
+/-- **The parents in `batt`**: `(~(get ju batt.gen) data.batt-fore)` of `batt-fore=(pull:so fore 2)`
+when it is a known cell, else `~`; a set. -/
+theorem rfPastB_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
+    (hB : JugSets bt) :
+    ∃ s, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPastB = some s ∧
+      IsSet mugF s := by
+  have h2 := ana_layer2
+  simp only [gitG.layer2.axis] at h2
+  have hp := so_pull_pill (Sock.mk cf df) 2
+  simp only [So.pull, sock_toNoun_mk] at hp
+  rw [rfPastB_eq]
+  rcases hq : So.pullLoop cf df 2 with _ | ⟨cb, db⟩
+  · rw [hq] at hp
+    exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
+      so_pull_arm, hp, Sock.toNoun], isSet_nil⟩
+  rw [hq] at hp
+  cases hc : Ca.all cb
+  · exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
+      so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
+      loob], isSet_nil⟩
+  rcases db with k | ⟨d1, d2⟩
+  · exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
+      so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
+      loob], isSet_nil⟩
+  obtain ⟨s, hju, hset, -⟩ := rfJuGet bt (C d1 d2) hB
+  exact ⟨s, by simp [nock_exec, h2, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
+    so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
+    loob, ju.arm_at, ju_arm, ju.get.arm_at, ju_get_arm, hju], hset⟩
+
+/-- **`past`: `~(tap in (~(uni in A) B))`** of the two sets: a list. -/
+theorem rfPast_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
+    (hR : JugSets root) (hB : JugSets bt) :
+    ∃ l, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPast =
+      some (listN l) := by
+  have h2 := ana_layer2
+  simp only [gitG.layer2.axis] at h2
+  obtain ⟨sA, eA, hA⟩ := rfPastA_run batt p par lab data miss root co bt rest bat sam df cf hR
+  obtain ⟨sB, eB, hB'⟩ := rfPastB_run batt p par lab data miss root co bt rest bat sam df cf hB
+  obtain ⟨out, eu, ho, -⟩ := uni_in layer2 gorIn_morIn_layer2 sA sB hA hB'
+  simp only [rfS7] at eA eB
+  refine ⟨tapList out, ?_⟩
+  rw [rfPast_eq]
+  simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap out ho, in.uni.arm_at, uni_in_arm, eA, eB,
+    eu]
 
 end Compiler
 end Formalization
