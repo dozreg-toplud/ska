@@ -1446,6 +1446,16 @@ contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged
 of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
 `SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
+KNOWN FALSE OF THE REAL COMPILER: none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
+keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
+to `GateRestH` OR `HintGateAt`.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
+P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
+the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
+changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
+`BakeLinkAt` are the pill's bake; rerun on the pill's library: `bakehalt-same.hoon` all 219 runs
+`%same`, one variant fewer than the `--unfix` copy from `%p3` on, `bakehalt-tie.hoon` 0 ties,
+`sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
+uniform rings).
 
 THE ONE MODEL GAP left at `refS`: the soft model has no ring (`callLS` crashes at a callee with a
 ring and no memo key; `softEmit` gives `none` at `rin`), the ring model no soft call.  At a
@@ -1499,6 +1509,13 @@ THE HYPOTHESES (record, field, owner, status):
   callees, `desk/lib/nock-compilation.hoon` 3402-3420), so this may hold, except where the mono run
   calls a callee the n-ary run did not compile; it is false where a callee has a ring (`calls` asks
   the `call.cole` entry `~`).  Its `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
+  Since K11 (2026-12-01, `tools/hoon/hintcalls.hoon`): `GateRestH.calls` is FALSE at a reached
+  state at 8 of 206 hinted keys: a MISS (a direct callee that `+inlined` put into the n-ary form,
+  e.g. `[%full 5 [11 %bout [7 [[1 A] [0 1]] [9 2 [0 1]]]]]` with `A` a non-recursive arm calling a
+  loop: `+compile-scc-in` does not compile `A`, the mono run does) and a RING (an arm of a
+  `%fast`-registered core called directly under a hint).  `GateRestAt` at a hinted key is now
+  `GateRestH` OR `HintGateAt` (the hinted gate itself at that key, OPEN: asked at the miss and ring
+  keys); the rest of `unaryOutH_of_gateH` is unchanged.
 - `direGood` (P): `DireGood6 Ar`.
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
   link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
@@ -1512,7 +1529,10 @@ THE HYPOTHESES (record, field, owner, status):
 - `optPill` (P): the pill's `+optimize` on `ref0`'s forms.
 - `inlPill` (no owner): `+inlined` is `inlinedM`.
 - `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (ref0 D) ..)`.
-- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`); since K11 the first blocker of
+  `eraseU` / `eraseF` is ONE statement, `RunSim` (`Ska/CompRingSim.lean`: the run through rings simulates
+  the plain run at `env.noRing` up to `GenRing`), the leaves follow by `ringEraseU_of_sim` /
+  `ringEraseF_of_sim` with three ring-blind steps (`+kerf`, `coerceLazyL`, `toStraightF`).
 - `optRing` (H): `OptRing Ar`.
 `hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the route's arms are P's models
 (`regOfP`, `jetsOfP`, `newOfP`, `anaFuel`, `bakeFuel`, `sccOf = sccOfP`, `compileUnary =

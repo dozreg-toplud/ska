@@ -18,9 +18,17 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   `CallOk` at the start (no miss) at `env.noRing`, and `RingUniform` of the result.  The ring fact
   the hinted gate needs is `CallOk`'s: every direct callee of the key (under hints too) has the
   `call.cole` entry `~` (`CallNounM.cole`); a callee with a ring needs a hinted run with rings and
-  `RingEraseU`'s hinted twin.
-* `GateRestAt` (the record at a key by its hint flag: `GateRest8` at a hint-free key, `GateRestH`
-  at a hinted one), `GateRest8All`: ONE record over both halves, asked at every key of a `PGood6`
+  `RingEraseU`'s hinted twin.  **`calls` on the real compiler** (`tools/hoon/hintcalls.hoon`,
+  K11): at 206 hinted keys of 21 pokes it holds at 198 and FAILS at 8: a MISS (5 keys:
+  `[%full 5 [11 %bout (cn 15)]]` and the `%spot`, `%12`, `%mean` and unused-product twins, `cn n` a
+  call of a non-recursive arm that calls a loop: `+inlined` inlines it into the n-ary form, so
+  `+compile-scc-in` does not compile it and the mono run does, `+callee-compiled`), and a RING (3
+  keys: an arm of a core registered by `%fast` called directly under `%bout` / `%spot`, entry
+  `[/mm 4]`; its need is read-only there).  So `GateRestH` is asked only where it holds.
+* `HintGateAt`: the hinted gate at one key (`UnaryOutH` there).  `GateRestAt` (the record at a
+  key by its hint flag: `GateRest8` at a hint-free key, `GateRestH` or `HintGateAt` at a hinted
+  one: the second, open, is what a miss or a ring key asks), `GateRest8All`: ONE record over both
+  halves, asked at every key of a `PGood6`
   state with `jets-hot = ~` (the field `dir` of `GateRest8` is `DirOk`, which holds the memo-keyed
   call since 2026-12-01: `callOkT_of_E` at any key).
 * **`unaryOut_of_gate8`**: at a hint-free key `+compile-unary` is `finishLUCMR` of the key's nomm
@@ -84,7 +92,9 @@ theorem codeRingAt_of_good {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags
 `+compile-scc-in` on `b`'s SCC (`csi`, as `GateRest8.csi`), the rest predicate `E` at the cache it
 leaves (`start`), the class `HintOkM` of `b`'s nomm (`hint`), the code table (`ana`), `CallOk` of
 every direct call at `env.noRing` (`calls`: read-only need and sure, the `call.cole` entry `~`),
-and the rings of the result uniform (`uniform`, read by H's `OptRing`). -/
+and the rings of the result uniform (`uniform`, read by H's `OptRing`).  FALSE at a hinted key
+with a direct callee that has a ring or that the mono run compiles itself
+(`tools/hoon/hintcalls.hoon`): `GateRestAt` asks `HintGateAt` there instead. -/
 structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA : Noun)
     (env : Comp.CallEnv) (E : GenRest → Prop) : Prop where
   csi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
@@ -98,12 +108,21 @@ structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   uniform : ∀ s : Straight (TreapMap mugF),
     Comp.finishLUCH (S := CSet) env.noRing (sfSnd (codeNoun fl st.long.code)) e.nomm = some s → RingUniform s
 
+/-- **The hinted gate at one key** (what `UnaryOutH` asks there): the pill's `+compile-unary` at
+`b` is `finishLUCH env.noRing` of the key's nomm, up to rings, both with uniform rings. -/
+def HintGateAt (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (env : Comp.CallEnv) : Prop :=
+  ∀ r, compileUnaryP fl b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+    ∃ s', RingSameN r.1.1 s' ∧ RingUniform r.1.1 ∧ RingUniform s' ∧
+      Comp.finishLUCH (S := CSet) env.noRing (sfSnd (codeNoun fl st.long.code)) e.nomm = some s'
+
 /-- **The record of `+compile-unary` at a key, by its hint flag** (`e.nomm.noHint`): `GateRest8`
-at a hint-free key, `GateRestH` at a hinted one. -/
+at a hint-free key; at a hinted one `GateRestH`, or, where its `calls` fails on the real compiler
+(a direct callee with a ring, or one the mono run compiles itself: `tools/hoon/hintcalls.hoon`),
+the hinted gate itself (`HintGateAt`, open there). -/
 def GateRestAt (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
     (env : Comp.CallEnv) : Bool → Prop
   | true => ∃ (inl : Noun → Option Nomm) (D : Bell → Prop), GateRest8 fl st b e NM CA COLE env inl D
-  | false => ∃ E : GenRest → Prop, GateRestH fl st b e NM CA env E
+  | false => (∃ E : GenRest → Prop, GateRestH fl st b e NM CA env E) ∨ HintGateAt fl st b e env
 
 /-- **The record of `+compile-unary` asked at every key of a `PGood6` state with `jets-hot = ~`**
 (K), both halves (`GateRestAt` at the key's hint flag), at the `COLE` of the state's jets and an
@@ -171,7 +190,10 @@ theorem unaryOutH_of_gateH {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP f
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg (hh rfl) he hcole
   rw [hd] at H
-  obtain ⟨E, H⟩ := H
+  rcases H with ⟨E, H⟩ | H
+  rotate_left
+  · rw [hUA] at hr
+    exact ⟨COLE, need, sure, sof, hcole, H r hr⟩
   obtain ⟨hgot, hv⟩ := gateGot_of_key flagsOf st b e he
   have hn := cu_gate_hintM b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
     (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache) NM CA _
