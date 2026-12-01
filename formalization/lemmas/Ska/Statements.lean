@@ -280,17 +280,23 @@ theorem meek_cell_tag (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ
 
 /-! ## Over the states the compiler reaches -/
 
-/-- A `%jets` poke that names a jet. -/
-def HotOvum : Ovum → Prop
-  | Ovum.jets (Noun.cell _ _) => True
+/-- A `%jets` poke.  No `%jets` poke is issued (the statement admits `%full` and `%fast` from
+outside, the interpreter issues `%full` and `%dire`), so the keep lemmas of the model's poke
+are asked of every ovum that is not one.  (Until `Reach.poke` was narrowed to `Outer` this was
+`HotOvum`, a `%jets` poke that names a jet.) -/
+def JetsOvum : Ovum → Prop
+  | Ovum.jets _ => True
   | _ => False
 
-/-- The states that the state `st₀` can become: by pokes other than a `%jets`
-poke that names a jet, and by runs of `+eval-top` and `+eval-mook`. -/
+/-- The states that the state `st₀` can become: by the pokes from outside, `%full` and `%fast`
+(`Outer` of `core/Statement.lean`), and by runs of `+eval-top` and `+eval-mook`, which issue
+`%full` and `%dire` themselves. -/
 inductive ReachI (lib : Lib) (poke : σ → Ovum → Option (Prod Map × σ)) (st₀ : σ) : σ → Prop where
   | start : ReachI lib poke st₀ st₀
-  | poke {st : σ} {ov : Ovum} {p : Prod Map} {st' : σ} :
-      ReachI lib poke st₀ st → poke st ov = some (p, st') → ¬ HotOvum ov → ReachI lib poke st₀ st'
+  | full {st : σ} {s f : Noun} {p : Prod Map} {st' : σ} :
+      ReachI lib poke st₀ st → poke st (Ovum.full s f) = some (p, st') → ReachI lib poke st₀ st'
+  | fast {st : σ} {r : Bool} {q : Noun} {p : Prod Map} {st' : σ} :
+      ReachI lib poke st₀ st → poke st (Ovum.fast r q) = some (p, st') → ReachI lib poke st₀ st'
   | top {st : σ} {s f gul : Noun} {ton : Tone} {st' : σ} :
       ReachI lib poke st₀ st → EvalTop lib poke st s f gul ton st' → ReachI lib poke st₀ st'
   | mook {st : σ} {k : Nat} {ton : Tone} {toon : Toon} {st' : σ} :
@@ -324,14 +330,15 @@ theorem evalMookLoop_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map ×
         exact hI
 
 /-- The compiler's invariant holds on every state that a state where it holds
-can become. -/
+can become: `%full` and `%dire` keep it by the contract (`PokeSteps`), `%fast` by `hfast`. -/
 theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hP : PokeSteps poke InvC)
-    (hother : ∀ st ov p st', InvC st → ¬ HotOvum ov → poke st ov = some (p, st') → InvC st')
+    (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st : σ} (h₀ : InvC st₀) (h : ReachI lib poke st₀ st) : InvC st := by
   induction h with
   | start => exact h₀
-  | poke _ hp hhot ih => exact hother _ _ _ _ ih hhot hp
+  | full _ hp ih => exact (hP.full _ _ _ _ _ ih hp).1
+  | fast _ hp ih => exact hfast _ _ _ _ _ ih hp
   | top _ htop ih =>
     obtain ⟨k, hk⟩ := htop
     exact ((interp_steps lib hP k).nok _ _ _ _ _ _ ih hk).1
@@ -349,34 +356,34 @@ theorem reach_inv (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {
 /-- `meek` over every state the compiler reaches from `st₀`. -/
 theorem meek_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
-    (hother : ∀ st ov p st', InvC st → ¬ HotOvum ov → poke st ov = some (p, st') → InvC st')
+    (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st : σ} {s f p gul : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : Eval s f p) : ∃ st', EvalTop lib poke st s f gul (Tone.zero p) st' :=
-  meek lib hS hF (reach_inv lib hS.toPokeSteps hother h₀ hr) h
+  meek lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `meek_conv` over every state the compiler reaches from `st₀`. -/
 theorem meek_conv_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC)
-    (hother : ∀ st ov p st', InvC st → ¬ HotOvum ov → poke st ov = some (p, st') → InvC st')
+    (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st st' : σ} {s f p : Noun} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : EvalTop lib poke st s f (A 0) (Tone.zero p) st') : Eval s f p :=
-  meek_conv lib hS (reach_inv lib hS.toPokeSteps hother h₀ hr) h
+  meek_conv lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `weak` over every state the compiler reaches from `st₀`. -/
 theorem weak_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC)
-    (hother : ∀ st ov p st', InvC st → ¬ HotOvum ov → poke st ov = some (p, st') → InvC st')
+    (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : Mock lib s f gul toon) : ∃ st'', RunI lib poke st s f gul toon st'' :=
-  weak lib hS hF (reach_inv lib hS.toPokeSteps hother h₀ hr) h
+  weak lib hS hF (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 /-- `converse` over every state the compiler reaches from `st₀`. -/
 theorem converse_reach (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC)
-    (hother : ∀ st ov p st', InvC st → ¬ HotOvum ov → poke st ov = some (p, st') → InvC st')
+    (hfast : ∀ st r q p st', InvC st → poke st (Ovum.fast r q) = some (p, st') → InvC st')
     {st₀ st st'' : σ} {s f gul : Noun} {toon : Toon} (h₀ : InvC st₀) (hr : ReachI lib poke st₀ st)
     (h : RunI lib poke st s f gul toon st'') : Mock lib s f gul toon :=
-  converse lib hS (reach_inv lib hS.toPokeSteps hother h₀ hr) h
+  converse lib hS (reach_inv lib hS.toPokeSteps hfast h₀ hr) h
 
 end
 

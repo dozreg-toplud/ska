@@ -63,7 +63,7 @@ theorem reachOn16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     refine ⟨?_, pokeS_invK hR.skaPoke st ov p st' hi.2 h⟩
     have hc : CorIn (enc flagsOf st) :=
       corIn_of_tail Assembly.corIn_cor (by simp only [cor_enc flagsOf, enc_slot15]) hi.1
-    have hn := not_hot_noun hh
+    have hn := issued_noun hh
     have hpk := hP.model (enc flagsOf st) hc ov hn
     rw [liftPoke_enc (enc_inj flagsOf), h] at hpk
     exact PokeReach.poke hi.1 hpk hn
@@ -239,7 +239,7 @@ structure PokeStateR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (
       ContractFwd libP (refN Ar (ref) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
       ContractBwd libP (refN Ar (ref) r.2.1 r.2.2.1 st.hot) s f [s] out
   /-- `%jets ~` keeps the cache UP TO RINGS (K's finding is inside), at reached states. -/
-  jets : ∀ st p r, I st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+  jets : ∀ st p r, I st → ¬ JetsOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
     CacheOKR Ar (ref) st.long st.jets st.hot st.cache → CacheOKR Ar (ref) st.long r.2.1 r.2.2.1 r.2.2.2
   /-- `%fast` keeps the cache up to rings, at reached states. -/
   fast : ∀ st rs p r, I st → Ar.fastPoke st rs p = some r →
@@ -323,7 +323,7 @@ theorem gap_of_leaves (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
         (cgHalts_of_rg Ana.kruskalBT env hR.he (fastOK_pill (regFastOK_of idxSets hH.fast) env hR.registerFast) regOfP)
         hJ hB hH.root flagsOf
       invStart := hG.2.2
-      invKept := hG.2.1
+      invKept := fun t r q p t' hi hp => hG.2.1 t (Ovum.fast r q) p t' hi id hp
       libSlam := libP_slam
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }

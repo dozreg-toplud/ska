@@ -119,13 +119,13 @@ theorem gap_of_compM {lib : Lib} {ref : Ref M Map J H} {env : Env R}
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
     (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
     Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvSM lib ref)) ∧
-    (∀ t ov p t', liftInv enc (InvSM lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+    (∀ t ov p t', liftInv enc (InvSM lib ref) t → ¬ JetsOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
       liftInv enc (InvSM lib ref) t') ∧
     ∀ jets hot rest, liftInv enc (InvSM lib ref)
       (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) := by
   have hS : Sound lib (pokeS A) (InvSM lib ref) :=
     sound_and (pokeS_sound A hC (anaHyp_of_arm A hA)) (pokeS_memo A hA)
-  have hK : ∀ st ov p st', InvSM lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') →
+  have hK : ∀ st ov p st', InvSM lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') →
       InvSM lib ref st' := fun st ov p st' hI hh hp =>
     ⟨pokeS_invKept A hC (anaHyp_of_arm A hA) st ov p st' hI.1 hh hp, pokeS_memo A hA st ov p st' hI.2 hp⟩
   exact ⟨sound_lift henc hS, invKept_lift henc hK, fun jets hot rest => ⟨_, rfl, invSM_init lib ref jets hot rest⟩⟩

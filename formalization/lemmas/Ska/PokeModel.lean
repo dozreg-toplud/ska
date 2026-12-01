@@ -162,7 +162,7 @@ structure CompHyp (lib : Lib) (ref : Ref M Map J H) : Prop where
       ContractBwd lib (refN A ref r.2.1 r.2.2.1 hot) s f [s] out
   /-- `%jets` with no jet named keeps the cache (`+hot-stale` drops every
   form that changed). -/
-  jets : ∀ st p r, ¬ HotOvum (Ovum.jets p) → A.jetsPoke st p = some r →
+  jets : ∀ st p r, ¬ JetsOvum (Ovum.jets p) → A.jetsPoke st p = some r →
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.2.1 r.2.2.1 r.2.2.2
   /-- `%fast` keeps the cache (it drops the cache when the rings change). -/
   fast : ∀ st rs p r, A.fastPoke st rs p = some r →
@@ -327,7 +327,7 @@ theorem pokeS_sound {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (
 /-- **Every poke that names no jet keeps the invariant** (`Gap.invKept`'s
 shape). -/
 theorem pokeS_invKept {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (hA : AnaHyp A lib) :
-    ∀ st ov p st', InvS lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' := by
+    ∀ st ov p st', InvS lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' := by
   intro st ov p st' hI hhot h
   have hS := pokeS_sound A hC hA
   cases ov with
@@ -427,8 +427,8 @@ theorem sound_lift (henc : ∀ a b, enc a = enc b → a = b) {lib : Lib} {Inv : 
     exact h.full_code st s f p st' hI h1
 
 theorem invKept_lift (henc : ∀ a b, enc a = enc b → a = b) {Inv : σ → Prop}
-    (h : ∀ st ov p st', Inv st → ¬ HotOvum ov → poke st ov = some (p, st') → Inv st') :
-    ∀ t ov p t', liftInv enc Inv t → ¬ HotOvum ov → liftPoke enc poke t ov = some (p, t') → liftInv enc Inv t' := by
+    (h : ∀ st ov p st', Inv st → ¬ JetsOvum ov → poke st ov = some (p, st') → Inv st') :
+    ∀ t ov p t', liftInv enc Inv t → ¬ JetsOvum ov → liftPoke enc poke t ov = some (p, t') → liftInv enc Inv t' := by
   rintro _ ov p t' ⟨st, rfl, hI⟩ hh hp
   obtain ⟨st', h1, rfl⟩ := liftPoke_some henc hp
   exact ⟨st', rfl, h st ov p st' hI hh h1⟩
@@ -448,7 +448,7 @@ bunt state; that the pill's core holds that noun is for the pill track). -/
 theorem gap_of {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (hA : AnaHyp A lib)
     (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
     Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
-    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ JetsOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
       liftInv enc (InvS lib ref) t') ∧
     ∀ jets hot rest, liftInv enc (InvS lib ref)
       (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=

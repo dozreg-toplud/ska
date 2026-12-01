@@ -1428,264 +1428,165 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
     `+crash-need`, the `+mede` difference); classes with soft calls can now
     be stated on `runLCS2`.  Not yet a class of `ClassLeaves13`.
 
-## 10. THE HYPOTHESES OF `full17`, one open leaf each (seventeenth pass, soft reference since 2026-12-01)
+## 10. THE HYPOTHESES OF `full17`, one open leaf each (seventeenth pass; the reach narrowed to the issued pokes, track N, 2026-12-01)
 
-`full17 Ar D hR hP hU hC hS hSo hK hH : Ska.Full` (`hDK : DireKey Ar` is GONE since 2026-12-01: P8's theorem `direKey_of`, `direGood6_route`)
-
-(old header:) `full17 … hDK …` (`Glue/Assemble17.lean`), through `gap17 ..
+`full17 Ar D hR hP hU hC hS hSo hK hH : Ska.Full` (`Glue/Assemble17.lean`), through `gap17 ..
 : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar)) (liftInv (enc flagsOf) (InvSMIR Ar libP
-(refS D) I17))`; `gap17_plainH` is the instance on `gap15`'s classes with J's `HintClsBX` (`hK`
-from `ClassLeaves15 CSet libP HintClsBX`).  Axioms: `propext`, `Classical.choice`, `Quot.sound`.
-The text of this section before 2026-12-01 (the reference `refR D`) is in git at 4a5287e7.
+(refS D) I17))` and U's theorem `Assembly.cueLink`; `gap17_plainH` is the instance on `gap15`'s
+classes with J's `HintClsBX` (`hK` from `ClassLeaves15 CSet libP HintClsBX`).  Axioms:
+`propext`, `Classical.choice`, `Quot.sound`.  The text of this section before the narrowing is
+in git at 3539a28c (and, before the soft reference, at 4a5287e7).
 
-THE REFERENCE (G2, 2026-12-01, `Glue/RefSoft.lean`).  Track I found `CompLeaves16.scc` FALSE at
-`refR D` (`tools/hoon/softopt.hoon`, cases `f6`, `q1`, `q5`: an SCC member that makes a soft call
-gets the pessimistic `%csl` / `%jsp` in `nary.cache`; `refR`'s `callLR` crashes where `sof`
-holds, so `refR` is `none` there).  `callee` was false with it (at `refN` of `ref0`, `none` at
-such a member, for every caller of it).  `gap17` is now at `refS D`: `refR D` where it answers,
-I's soft model `softR D` (`finishLFCS2` of `D.inl` under `snP long`) where it does not.  The
-contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged) with the needs
-of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
-`SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
-`compHyp16`, `gap17` at `refS D` by `compHypS`).
-KNOWN FALSE OF THE REAL COMPILER: none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
-keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
-to `GateRestH` OR `HintGateAt`.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
-P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
-the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
-changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
-`BakeLinkAt` are the pill's bake; rerun on the pill's library: `bakehalt-same.hoon` all 219 runs
-`%same`, one variant fewer than the `--unfix` copy from `%p3` on, `bakehalt-tie.hoon` 0 ties,
-`sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
-uniform rings).
+THE REFERENCE (G2, `Glue/RefSoft.lean`): `refS D`, K's ring model `refR D` where it answers, I's
+soft model `softR D` where it does not (track I: `CompLeaves16.scc` is false at `refR D` at a
+member that makes a soft call, `tools/hoon/softopt.hoon`).  THE ONE MODEL GAP left at `refS`:
+the soft model has no ring, the ring model no soft call; "ring+soft" below names a member that
+makes a soft call AND calls, with no memo key, a callee that has a ring in `call.cole`.  No test
+has produced one.
 
-THE ONE MODEL GAP left at `refS`: the soft model has no ring (`callLS` crashes at a callee with a
-ring and no memo key; `softEmit` gives `none` at `rin`), the ring model no soft call.  At a
-member that makes a soft call AND calls (with no key) a callee that has a ring in `call.cole`,
-`refS` is `none` while the compiler emits `%csf` / `%jsf` / `%caf`.  Below, "ring+soft" names
-that input.  No test has produced one yet; the fix is the ring branch in `callLS` and `rin` in
-`softEmit` (I, K), a parameter of the soft model, not a copy.
+THE POKES (track N, 2026-12-01).  `Reach.poke` of `core/Statement.lean` admits `Outer` ovums:
+`[%full s f]`, `[%fast reset p]`.  The lemma side now speaks of the ISSUED pokes only
+(`Ska.Issued`, `lemmas/Hot.lean`: `Outer`, or `[%dire bell flag]`, which only the interpreter
+issues):
+- `PokeReach` (`Compiler/EvalCall.lean`, the cores of `CorIn`): its step is an `Issued` poke.
+- `PokeIs`, `Assembly.PokeModel`: the pill's poke is the model's on `Issued` ovums.
+- `ReachI` (`Ska/Statements.lean`): the external steps are `full` and `fast`; `%dire` enters
+  only inside `top` (`+eval-top`) and `mook` (`+eval-mook`), where the interpreter model issues it.
+- `Assembly.InvKept`: `%fast` keeps the invariant (`%full` and `%dire` keep it by the contract).
+- `PokeOther13` (`%dire`, `%fast`), `PokeDire` (was `PokeDireJets`): `Issued` ovums only.
+- `JetsOvum` (was `HotOvum`): every `%jets` poke; the model-side keep lemmas (`ReachOn.kept`,
+  `pokeS_invKept*`) are asked of every ovum that is not one, i.e. of `%full`, `%fast`, `%dire`.
+So nothing is assumed of a `%jets` poke (of any shape) or of a noun that is no ovum.  A noun
+that is no ovum (`[%fast reset p]` with `reset` no flag) crashes by the THEOREMS `ovumMold` /
+`pokeValid`, used in `reach_model` and `reach9_of`.  `Ska.Hot` (a `%jets` that names a jet)
+is still read by track P's older keep lemmas (`OtherKeeps3..9`, `otherKeeps9_of`,
+`pokeReachGood*`, `JetsSettle9`, `JetsAtom9`, `NonJets9`, `PokeLinkHot*.lean`), which `full17`
+does not use; an `Issued` poke is not `Hot` (`Ska.not_hot_of_issued`).
+A `%dire` AT ANY BELL is still a step, and must be: `Reach.mook` runs `+eval-mook` on any noun,
+and `+eval-rend` pokes `[%dire -.dat |]` with the head of a `%meaf` frame of that noun
+(`desk/lib/nock-compilation.hoon` 10063), so the bell of an interpreter's `%dire` can be any
+noun, not only a callee of compiled code.  What is assumed of it is ONE leaf, `DireOnKeys`
+(a `%dire` that returns is at a valid key of `code`, below); at a valid key everything is P's
+theorem `direPokeAt`.
+With no `%jets` poke, `jets-hot` is `~` at every reached state (`PGood9.hot`, kept by all three
+kinds), and `jets.long-ska` changes only by `%full` (`+ska-poke`) and `%fast`; `%dire` keeps
+`long-ska` whole (`direPokeAt`).  `PokeStateR.jets` (`jets16_of`) and the route's `jetsPoke`
+now serve no step; they are derived or choices, not leaves, and are left in place.
 
-NARROWING (integration e2170c1a, `Reach.poke` asks `Outer ovo`): the leaves marked
-"DROP BY NARROWING" serve only pokes no longer admitted; they go when the lemma-side reach
-(`ReachI`, `PokeReach`) is narrowed (a later agent), not by a proof.
-`Route14 Ar env jet fold frozen bakeFuel` (CHOICES): P's arms at `regOfP`, `jetsOfP`, `newOfP`,
-`anaFuel`, `bakeFuel`, `jetsPoke`, `fastPoke` (P's `fastPokeP`), and `compileScc` (P9, 2026-12-01: P's
-`compileSccP`, the pill's `+compile-scc` read back).
+KNOWN FALSE OF THE REAL COMPILER: only at ring+soft (`CompLeaves16.scc`, `callee`,
+`UnaryLeaves17.cache`, `SoftLeaves.jets`), by the model, at an input no test has produced.
+KNOWN FALSE AS STATED AND REPAIRED HERE: `DireLeaves.naryHit` asked the class of the `nary`
+straights at every `PGood6` state with `jets-hot = ~`; `PGood` has no clause on that class, so a
+`PGood6` state with another straight at a `nary` key refuted it.  It is now asked at reached
+states (`PokeReach (enc flagsOf st)`), where it is believed true.
 
-THE HYPOTHESES (record, field, owner, status):
-`PokeLeaves17` (K):
-- `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
-  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D), `otherKeeps` (P), `PokeOther13` (P);
-  `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states and
-  `PokeDireJets` (P); its `%dire` half at a state is `pokeN_dire` (P8, `Compiler/PokeLinkDire.lean`) from
-  `SccLink`, `CmpLinkAt` (`naryLinkAt_of` at `|`: `compileScc = compileSccP`, `NaryImageAt` open) and
-  `+optimize`).  Since P9 the interpreter's own `%dire` at a key is ONE theorem, `direPokeAt`
-  (`Glue/PokeDireReach.lean`): at a key of a `PGood7` state with `jets-hot = ~`, both flags, the pill's `%dire`
-  is the model's and keeps `PGood7`, `long`, `jets-hot = ~`, from `GateRest8All` (K), `FlagsLoob` (P),
-  `UnaryKeeps` (D), `UnaryCacheKeeps6`, `UnarySccsIs6` (the `%full` chain's) and the open record `DireLeaves`
-  (`imageH`: both images at a non-`DirOk` key; `naryHit`, `naryMiss`: the class of the nary straight and the
-  cache `+compile-scc` returns).
-- `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
-  fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).  Its keep across the
-  other pokes, `OtherKeeps9`, is `otherKeeps9_of` of `JetsSettle9`, `JetsAtom9`, `NonJets9` (P, open:
-  `%dire` and the malformed ovums) and `FastStep9` (proved since P7: `fastStep9`,
-  `Compiler/PokeLinkFastKeep.lean`).
+THE HYPOTHESES (record, field, owner, status).
 
-`CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
-- `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
-  `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: ONE
-  record over both halves where `jets-hot = ~`, since K10: `GateRest8` at a hint-free key,
-  `GateRestH` at a hinted one, `UnaryOutH` by `unaryOutH_of_gateH`) and `FlagsLoob flagsOf` at
-  `PGood6` (P)),
-  `UnaryEnvIsR D true` (K, I), `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
-  **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
-  leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
-  `%cam` / `%csm` there (`tools/hoon/dirokdump.hoon`).  Since K3 (2026-11-30) the ring models
-  `callDMR` / `callLR`, and since K5 the plain `callDM` / `callL` / `callLS`, have the memo-key case
-  (checked, `Ska/CompMemoCheck.lean`): `ring.eraseU` / `eraseF` (`RingEraseU` / `RingEraseF`) are no
-  longer refuted at memo-keyed nomms (all 10 memo roots pass; in general still to prove).  Since K6
-  the pill link of the memo-key branch of `+run` is proved (`comp_run_n2_directNTTG` /
-  `comp_run_n2_directXTTG` at any key, `Compiler/CompRunDirectRing{,N,M}.lean`).  Since K7 the
-  contract classes admit it: `CallOk*` / `CallNounM*` take the key, `DirOk n memo` holds the memo
-  call at `memo = &`, the class inductions hold at every `memo` (`partRT_n2_key` /
-  `partRTN_n2_key`, `Compiler/CompRunKeyPlain.lean`).  Since K8 (2026-12-01) the flag is gone:
-  `DirOk` holds the memo call, its users build `CallOkT` at any key (`callOkT_of_E`; a cell key
-  reads only `sure.cache`, `tools/hoon/memomiss.hoon`), `GateRest8All` is at hint-free keys and
-  `UnaryOutH` at hinted keys.  Open: the SCC member compile at a memo key (`DirCallsP`).
-  Since K9 (2026-12-01, `tools/hoon/memoscc.hoon`): `GateRest8.callees` asks `AnyCalleeH` only of
-  `keyBells` (callees called at a key that is not a cell: a callee called only at a cell key is
-  not compiled, no `nary` / `sure` entry, though its SCC is in `sccs.cache`); `table` is not
-  refuted at a callee SCC whose member has a memo-keyed call (the compiler compiles it whole,
-  `%cam` / `%csm`): its strict branch is false there (`DirCallsP` asks key `~`), its soft branch
-  (`MemRunS`'s `DirOk` case, `DirCallsTN` keyed) admits it, unproved at a key (track I).
-  `HintOk` holds the memo call; `HintOkC` / `HintOkM` not yet (the hinted direct call
-  `CompRunHintDir.lean` is keyless).
-  Since K10 (2026-12-01): the ring link of `%2` is generic in the run (`CaseDMR`, `PartRTR .. R`),
-  so `HintOkC` / `HintOkM` hold the memo-keyed call (`partH_n2_key` at `R = runLCH`); the gate of
-  `+compile-unary` is proved once over the run link (`cu_gate_dirTG` -> `finishLUR R`), the hinted
-  gate `cu_gate_hintM` (-> `finishLUCH`); `UnaryOutH` is PROVED from `GateRestH` (in
-  `GateRest8All`).  `GateRestH` is NOT checked on the real compiler.  Its `calls` reads each direct
-  callee's need and sure at the cache after `+compile-scc-in` (the hinted class is not threaded);
-  `+compile-unary` runs `+compile-scc-in` first (the n-ary forms of the SCC, whose runs compile the
-  callees, `desk/lib/nock-compilation.hoon` 3402-3420), so this may hold, except where the mono run
-  calls a callee the n-ary run did not compile; it is false where a callee has a ring (`calls` asks
-  the `call.cole` entry `~`).  Its `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
-  Since K11 (2026-12-01, `tools/hoon/hintcalls.hoon`): `GateRestH.calls` is FALSE at a reached
-  state at 8 of 206 hinted keys: a MISS (a direct callee that `+inlined` put into the n-ary form,
-  e.g. `[%full 5 [11 %bout [7 [[1 A] [0 1]] [9 2 [0 1]]]]]` with `A` a non-recursive arm calling a
-  loop: `+compile-scc-in` does not compile `A`, the mono run does) and a RING (an arm of a
-  `%fast`-registered core called directly under a hint).  `GateRestAt` at a hinted key is now
-  `GateRestH` OR `HintGateAt` (the hinted gate itself at that key, OPEN: asked at the miss and ring
-  keys); the rest of `unaryOutH_of_gateH` is unchanged.
-  Since K12 (2026-12-01): `HintGateAt` is CHECKED TRUE on the real compiler at all 206 hinted keys
-  (`hintcalls.hoon` `%gate`: the real straight erased of rings is `+compile-unary`'s at `call.cole ~`
-  and the cache the real run left, where `calls` holds; one ring per callee).  The hint cases of the
-  hinted run are threaded in place (`partH_n11s*`, `partH_n11d*`, `partH_n12`, `partH_mean`,
-  `partH_n2_key` over `PartRTR .. runLCH`, any `Y`); open for the miss keys: the threaded structural
-  cases against `runLCH` (the H tower of `runhintr.py` copies the non-threaded `CompRunR*`), the
-  threaded class induction, gate and record; for the ring keys: a hinted run whose `%2` is `callDMR`.
-- `direGood` (P): `DireGood6 Ar`.
-  `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
-  link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
-  `eraseF` (`RingEraseU`) are FALSE at memo-keyed nomms until they get it.
-- `direGood`: GONE (P8, 2026-12-01): `DireGood6 Ar` is `direGood6_route hR` (`Glue/PokeOtherFast.lean`),
-  `direGood6_of` of the route's `+scc-of` and `direKey_of` of its `+compile-unary` (`compileUnaryP_key`,
-  `Compiler/CompUnaryMiss.lean`: the gate crashes at a bell not in `code`; checked `tools/hoon/direkey.hoon`).
-- `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
-- `answers` (I + no owner): the compile returns where it runs, at `Rd17`.
-- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP FM FN Tr14`.
-- `optPill` (P): the pill's `+optimize` on `ref0`'s forms.
-- `inlPill` (no owner): `+inlined` is `inlinedM`.
-- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (ref0 D) ..)`.
-- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`); since K11 the first blocker of
-  `eraseU` / `eraseF` is ONE statement, `RunSim` (`Ska/CompRingSim.lean`: the run through rings simulates
-  the plain run at `env.noRing` up to `GenRing`), the leaves follow by `ringEraseU_of_sim` /
-  `ringEraseF_of_sim` with three ring-blind steps (`+kerf`, `coerceLazyL`, `toStraightF`).
-- `optRing` (H): `OptRing Ar`.
-`hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the route's arms are P's models
-(`regOfP`, `jetsOfP`, `newOfP`, `anaFuel`, `bakeFuel`, `sccOf = sccOfP`, `compileUnary =
-compileUnaryP flagsOf`, `jetsPoke = jetsPokeP flagsOf`, `fastPoke = fastPokeP`, ...).  Believed
-true (each a link of P's).
+`hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the arms of `Ar` are P's models
+(`he`, `threshold`, `softSpot`, `registerFast`, `skaPoke`, `jetRoot`, `optimize`, `sccOf`,
+`compileUnary`, `jetsPoke`, `fastPoke`, `compileScc`).  Each is an equation that defines an arm
+of `Ar`; believed true (each a link of P's).  `jetsPoke` now serves no step.
 
-`hP : PokeParts17 Ar` (since G2; `PokeLeaves17` by `PokeParts17.leaves`: `model` by P's
-`pokeModel_of_fast`, the `%fast` case proved; `good9` from `reach` by `enc_inj`):
-- `full` (K): the pill's `%full` poke is the model's on every `CorIn` core
-  (`pokeModel_fullReachP9W`'s `%full` part: `spLeaves` (P), `GateRest8All` (K), `restKeys` (K),
-  `unaryKeeps` (D)).  Believed true; open.
-- `reach` (K, P's chain): every reached core is `enc` of a `PGood9` state.  Believed true; open.
-  Its keep across the other pokes, `OtherKeeps9` (`otherKeeps9_of`): `FastStep9` PROVED (P7,
-  `fastStep9`); `JetsSettle9`, `JetsAtom9` and the malformed ovums of `NonJets9`: DROP BY
-  NARROWING; `NonJets9` at `%dire`: P, open.
-- `direJets` (P): `PokeDireJets` (`%dire` and `%jets` are the model's).  The `%dire` half:
-  believed true, open.  The `%jets` half: DROP BY NARROWING.
+`hP : PokeParts17 Ar` (K, P, N), on the issued pokes only:
+- `full` (K): the pill's `%full` poke is the model's on every `CorIn` core (a core `PokeReach`
+  reaches).  Believed true; open (`pokeModel_fullReachP9W`'s `%full` part: `spLeaves` (P),
+  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D)).
+- `fullKeeps` (K, P's chain): the pill's `%full` keeps `PGood9` at a reached state.  Believed
+  true; open (the model's step is P's `good9_full_step`).  Until 2026-12-01 the field was
+  `reach` (every reached core is a `PGood9` state's), which also asked the keep across `%dire`,
+  `%fast`, `[%jets ~]`, `[%jets atom]` and malformed ovums (`OtherKeeps9`); `reach` is now the
+  THEOREM `reach9_of` (`Glue/PokeDireReach.lean`): `%full` by this field, `%fast` by P's
+  `fastStep9`, `%dire` by `direStep9`.
+- `dire : DireParts Ar` (replaces `direJets : PokeDireJets Ar`; `PokeDire` is the theorem
+  `pokeDire_of`): the hypotheses of P's `direPokeAt` that `UnaryLeaves17` does not hold, and
+  the leaf off the keys:
+  - `unaryKeeps` (D): `UnaryKeeps Ar OptTotal`, `+compile-unary` gives a straight of the class
+    and keeps `mono`'s class, at every `PGood` state.  Believed true; open.
+  - `cacheKeeps` (K / Q): `UnaryCacheKeeps6 Ar OptTotal`, `+compile-unary` keeps `CacheGood`
+    at a key of a `PGood6` state.  Believed true; open.
+  - `sccsIs` (K / Q): `UnarySccsIs6 Ar OptTotal`, `+compile-unary` keeps `SccsIs` there.
+    Believed true; open.
+  - `leaves : DireLeaves Ar OptTotal`: `imageH` (I / K: the images of `+compile-unary` and
+    `+compile-scc` at a key whose nomm is not `DirOk`; believed true, open), `naryHit` (D / H:
+    a straight of the `nary` cache is `OptTotal`, at a REACHED state; believed true, open: no
+    invariant carries it, `PGood` needs a `NaryIn` clause), `naryMiss` (D / K: `+compile-scc`
+    at a key's SCC gives a straight of the class and keeps `MonoIn`, `CacheGood`, `SccsIs`;
+    believed true at reached states, UNKNOWN at a `PGood6` state whose `nary` cache holds
+    straights outside the class, open).
+  - `onKeys : DireOnKeys Ar` (P, N; NEW, the one leaf of the narrowing): at a reached state, a
+    `%dire` that returns, in the pill or in the model, is at a key of `code` that
+    `+validate-bell` keeps.  Believed true; CHECKED on the real compiler,
+    `tools/hoon/direoff.hoon` (`direoff.txt`): after each of 31 pokes (`%full`, `%fast`, `%dire`
+    at keys) every key of `code` is kept by `+validate-bell`, every key of `mono.cache` and of
+    `nary.cache` is a key of `code`, and all 926 `%dire` pokes at valid bells that are not keys
+    (463 bells, both flags) crash; a bell `+validate-bell` rejects crashes.  Proved parts: the
+    pill at a rejected bell (`pokeDireBad`), the model's `+compile-unary` at a miss
+    (`compileUnaryP_key`).  Open: the pill and `+compile-scc` at a valid bell off the keys
+    (the caches hold keys only: no invariant says it yet), the model at a rejected bell (keys
+    are valid bells: no invariant says it yet).
+  GONE: `direJets` (`PokeDireJets`: its `%jets` half served no admitted poke, its `%dire` half
+  is `pokeDire_of`), `JetsSettle9`, `JetsAtom9`, `NonJets9` (inside `reach`).
 
-`ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
-HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
-`hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
-2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
-`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8, a `%6` on its `%done` spine since C9: `cm2_done_n6`; since C10 the `%6` relation is one over `%done` and `%pick`; since C11 a `%6` whose test is a `PickFrag` (a `%6` of `%6`s, or a `[7 p q]` with `p` of `ConsFrag` around one) is in `Frag0`: `closed0_n6` from `doneGS_pickFrag` and `tagSG_pickFrag`; since C12 a test may be a `%4`, `%3`, `%5` of any `Frag0` nomm (a test is a `Frag0` nomm of the shape `PickFrag`), and one induction `frag0_all` gives `NextGC0`, `DoneGS` at `%done` and at `%pick` (with the tag clause)), now a member of `FM15` with raw contract
-`rawMonoH_frag0B`, no premise; since C13 `Frag0` is ONE class (no `PickFrag`, no `n6g`): a leaf is any hint-free, call-free nomm without `%6` (`[0 0]`, `%10` included; `nextGC0_leaf`, `doneGS_leaf`), the cons under `%pick` is in (`cm2_pick_cons`), and `[7 p q]` takes any `p` when `q` holds no `%6` (`NextG7`); OUTSIDE still: `[7 p q]` with a `%6` in `q` and `p` not of `ConsFrag` (phase F), a `%10` holding a `%6`, an atom formula as a direct part of a non-leaf constructor, and a `%7` nomm holding a `%6` whose formula is `[8 b c]`, `[9 a c]` or an inlined `[2 b c]`: `Frag0.n7` has the formula `[7 b c]` only).
-
-`HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
-`cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
-predicate `JG`, asked at the states of the invariant):
-- `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
-  `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
-  `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
-  RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
-  "Returns" is still a field (F7, 2026-12-01): no tidy input crashes the gate
-  (`tools/hoon/fastret.hoon`, 132 adversarial runs at `RegsGood` registrations), the gate is
-  cut (`tools/gen/rfcut.py`, `Compiler/RegisterFastCut.lean`), and `+safe`, `+fast-parent`
-  and `((sane %tas) b)` return (`sf_run`, `fp_run`, `sane_tas`, `Compiler/RegisterFastRet.lean`);
-  open: `+scot %ud`, the calls of `+so`, `+ca` and the maps at the gate's subject, the return
-  of `+register-template` (normalize trap, `+index-arms`), the two loops, the gate's run.
-- `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
-- `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
-  (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
-  `gap_of_leaves` takes it as `hJ`, which `gap16` still asks.
-- `root` (no owner): `RootAnswersOnR Ar libP (refR D) I17`.
-`hU : UnaryLeaves17 Ar D` (since G2; `UnaryAtR Ar (refS D) true` by `unaryAtS_of`: `unaryAtR_of`
-with K's `unaryOutR_of_gate8`, the ONE place K's gate enters `gap17`):
-- `gate8` (K): `GateRest8All flagsOf OptTotal` (`+compile-unary` at hint-free keys is the ring
-  model).  Believed true; open.  At a callee SCC whose member has a memo-keyed call only its
-  soft branch can hold (K9, `tools/hoon/memoscc.hoon`).  After K's merge it covers both halves:
-  its hinted half `GateRestH` (`calls`, `uniform`) is UNKNOWN (not yet checked; K testing).
+`hU : UnaryLeaves17 Ar D` (`UnaryAtR Ar (refS D) true` by `unaryAtS_of`; `gate8` and `flags`
+also feed `direPokeAt`):
+- `gate8` (K): `GateRest8All flagsOf OptTotal`: `GateRest8` at a hint-free key, `GateRestH` OR
+  `HintGateAt` at a hinted one.  Believed true (K12: `HintGateAt` checked at all 206 hinted
+  keys, `tools/hoon/hintcalls.hoon`); open.  At a callee SCC whose member has a memo-keyed call
+  only the soft branch of `table` can hold (K9, `tools/hoon/memoscc.hoon`).
 - `flags` (P): `FlagsLoob flagsOf` at `PGood6` states.  Believed true (`flagsLoob_flagsOf` from
   `FlagSol`, not wired).
-- `outH` (K): `UnaryOutH Ar true`.  GOES at K's merge (`unaryOutH_of_gateH`); the coordinator
-  drops this field and the argument `hU.outH` in `unaryAtS_of`.
 - `env` (K, I; G picks `D`): `UnaryEnvIsR D true`.  Believed true for the `D` of the real
   compiler; waits on a concrete `D`.
 - `cache` (I, K): `UnaryCacheOKR Ar (refS D) true`.  Believed true except at ring+soft.
 
-`hDK : DireKey Ar` (P): `%dire` compiles keys only (`DireGood6` by P7's `direGood6_of` with the
-route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
-
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
-- `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
-  `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
-  FALSE at ring+soft (model gap).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
-  `SweepLeft`, `MemDoneCallS2` = `FinGateS2` + K's run link), `D` the loop's fixed point.
+- `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR`.
+  True at the soft members (was known false at `refR`); FALSE at ring+soft.  Open: the loop link
+  `csi_gate_ranked_soft2F`, `D` the loop's fixed point.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
-- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`:
-  `ref0`'s compiled nomms are in the class, with the needs of `refS` (at a soft member `ref0` is
-  `none`: vacuous there).  Believed true on the classes' nomms; open.
+- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`.
+  Believed true on the classes' nomms; open.
 - `optPill` (P): the pill's `+optimize` on `ref0`'s forms.  Believed true; open.
 - `inlPill` (no owner): `+inlined` is `inlinedM`.  Believed true; open.
-- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  TRUE at callers of soft
-  members now (was KNOWN FALSE at `refN` of `ref0`); FALSE at a caller of a ring+soft member.
-- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).  Believed
-  true (all 10 memo roots pass, `Ska/CompMemoCheck.lean`); open.
+- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  True at callers of soft
+  members; FALSE at a caller of a ring+soft member.
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`; first
+  blocker `RunSim`, `Ska/CompRingSim.lean`).  Believed true (all 10 memo roots pass); open.
 - `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
 
-`hS : StableLeaves Ar D` (A's four theorems at `refR`; `PokeStateR` at `refS` by `pokeState17` =
-`pokeStateS`):
+`hS : StableLeaves Ar D` (A's theorems at `refR`; `PokeStateR` at `refS` by `pokeState17`):
 - `ringBlind` (G, on `D`): `RingBlindD D`.  Believed true; waits on a concrete `D`.
 - `stableD` (G, on `D`): `StableDR Ar D`.  Believed true; waits on a concrete `D`.
 - `sndFrame` (Q): `SndFrame Ar`.  Believed true; open.
 
-`hSo : SoftLeaves Ar D` (NEW, G2; owner I, `contract` also C, J): at a soft-only bell (`refR`
-`none`, `softR` some):
-- `contract` (I, C, J): `BellContract libP (refN Ar (refS D) ..) b false (Ar.optimize s)` of the
-  soft code.  THE NEW CONTRACT-SIDE OBLIGATION: soft calls are not in the contract class.
-  Believed true (the tries then the pessimistic call with the whole subject; the interpreter runs
-  `%csl` / `%jsp` as a call of the whole-subject entry); open.
+`hSo : SoftLeaves Ar D` (owner I; `contract` also C, J), at a soft-only bell:
+- `contract` (I, C, J): the contract of the soft code.  Believed true; open.
 - `stable` (I, G on `D`): `+ska-poke` keeps the soft code up to `SameO`.  Believed true; open.
-- `jets` (I, G on `D`): at `jets-hot = ~` the soft code moves to another jets noun up to `SameO`
-  (`%jets` and `%fast`).  FALSE at ring+soft: a jets noun that gives a callee of a cached soft
-  member a ring (K's finding: rings change at `%jets ~`).  The `%jets` use is DROP BY
-  NARROWING; the `%fast` use stays (`%fast` empties the caches when `call.cole` changes, so it
-  is believed true there).
+- `jets` (I, G on `D`): at `jets-hot = ~` the soft code moves to another jets noun up to
+  `SameO`.  It has no ovum in it and serves `%fast` (`fast16_of`), so it stays; its `%jets` use
+  (`jets16_of`) serves no step now.  FALSE at ring+soft as stated (any two jets nouns); believed
+  true across a `%fast` (which empties the caches when `call.cole` changes).
 
-`hK : ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15
-CSet libP HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
-(G, `SDWEndC`), `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H),
-`frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (C: `Frag0` with `%3`, `%4`, `%5`, `[0 1]`,
-a `%6` on its `%done` spine; `Closed0N6` with a `PickFrag` test open).  Believed true; open.
+`hK : ClassLeavesH CSet libP FM FN` (C, D, G, H, J): `rawMono`, `rawNary`, `optInMono`,
+`optInNary`, `entryMono`, `entryNary`, `totalMono`, `totalNary`; in `gap17_plainH` it is
+`ClassLeaves15 CSet libP HintClsBX` (`totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm`
+(D), `guard` (G), `hint` and `frag0 : HintLeaves ..` (D, G, H; C's `Frag0` one class since
+C13)).  Believed true; open.
 
-`hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`; `RegFastOK RegsGood`
-is `regFastOK_of idxSets fast`):
-- `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood`.  Believed true; open (F is changing this field).
-- `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
-  `refR` there).  Believed true; open.
-- `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
+`hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`):
+- `fast` (F): `RegFastRet RegsGood`, the pill's `+register-fast` returns on tidy socks at
+  `RegsGood` (`tools/hoon/fastret.hoon`, 132 runs).  Believed true; open (F is changing it).
+- `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17`.  Believed true; open.
 
-DERIVED, no longer hypotheses: `PokeLeaves17` (`PokeParts17.leaves`), `UnaryAtR`
-(`unaryAtS_of`), `DireGood6` (`direGood6_of`), `PokeStateR` (`pokeStateS`: A's
-`stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of` where `refR` answers, `SoftLeaves`
-where not), the bake leaf (`PokeBakeOK` = F's `pokeBakeOK`, Q's `BakeDrops`), `FormatLeaves13`
-(M's `formatLeaves13`), `CueLink` (U's `Assembly.cueLink`), the registrations' `RegsGood`
-(P's `PGood7.regsOK`), `FastSub` (`fastSub_of`), `IdxSets` (P).
+DERIVED, no longer hypotheses: `PokeLeaves17` (`PokeParts17.leaves`), every reached core a
+`PGood9` state's (`reach9_of`), `PokeDire` (`pokeDire_of`), `PokeOther13`
+(`pokeOther13_of_fast`), `DireKey` (`direKey_of`), `DireGood6` (`direGood6_route`), `UnaryAtR`
+(`unaryAtS_of`), `PokeStateR` (`pokeStateS`), the bake leaf (`pokeBakeOK`, `BakeDrops`),
+`FormatLeaves13` (M), `CueLink` (U), the registrations' `RegsGood` (`PGood7.regsOK`), `FastSub`,
+`IdxSets` (P), `KruskalBT` (W), `OvumMold` (`ovumMold`).
 
-KNOWN FALSE OF THE REAL COMPILER: only at ring+soft (`scc`, `callee`, `UnaryLeaves17.cache`,
-`SoftLeaves.jets`), by the model, at an input no test has produced yet.  `CompLeaves16.scc` and
-`callee` at the soft members (track I's finding) are repaired by `refS`.
-
-NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M).  G owns
+NO OWNER: `CompLeaves16.inlPill`, `answers` outside I, `HaltLeaves16.root`.  G owns
 `RingBlindD`, `StableDR` and the env half of `UnaryEnvIsR` (they wait on a concrete `D`).
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)

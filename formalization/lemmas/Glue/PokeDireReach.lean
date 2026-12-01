@@ -1,4 +1,5 @@
 import lemmas.Glue.UnaryGate8
+import lemmas.Compiler.PokeLinkFastKeep
 
 /-!
 # The interpreter's own `%dire` at a reached state (track P, README Gaps 23)
@@ -21,7 +22,11 @@ The statement admits only `%full` and `%fast` from outside; the only `%dire` pok
   `&`; the leaf's `naryHit` / `naryMiss` at `|`); `good7_cache`: a cache write with those keeps
   `PGood7`;
 * **`direPokeAt`**: the pill's `%dire` is the model's, and it keeps `PGood7`, `long` and
-  `jets-hot = ~` (the `%dire` case of `NonJets9`, at a key).
+  `jets-hot = ~` (the `%dire` case of `NonJets9`, at a key);
+* `DireOnKeys` (the ONE leaf off the keys: a `%dire` that returns is at a valid key of `code`,
+  `tools/hoon/direoff.hoon`), `direStep9` (a `%dire` at a reached state, any bell), `reach9_of`
+  (every reached core is a `PGood9` state: `%full` by K's leaf, `%fast` by `fastStep9`, `%dire`
+  by `direStep9`; `PokeReach` has no other step) and `pokeDire_of` (`PokeDire`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -40,8 +45,11 @@ structure DireLeaves (Ar : ArmsP) (Cls : Straight (TreapMap mugF) → Prop) : Pr
   imageH : ∀ (st : PSt) b (e : VarEntry FinMap), PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     DirOk e.nomm = false →
     UnaryImageAt flagsOf st b (sccSet st.long.code b) ∧ NaryImageAt flagsOf st (sccSet st.long.code b)
-  /-- D / H: a straight of the `nary` cache is in the class -/
-  naryHit : ∀ (st : PSt) b s, PGood6 Cls st → st.hot = A 0 → FinMap.get st.cache.nary b = some s → Cls s
+  /-- D / H: a straight of the `nary` cache is in the class, at a REACHED state.  (Until
+  2026-12-01 it was asked at every `PGood6` state with `jets-hot = ~`: false, `PGood` has no
+  clause on the class of the `nary` straights, so a `PGood6` state with another straight at a
+  `nary` key refutes it.) -/
+  naryHit : ∀ (st : PSt) b s, PokeReach (enc flagsOf st) → FinMap.get st.cache.nary b = some s → Cls s
   /-- D / K: `+compile-scc` on a key's SCC gives the key a straight of the class, and the cache it
   returns keeps `mono`'s class, `CacheGood` and `SccsIs` -/
   naryMiss : ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 Cls st → st.hot = A 0 →
@@ -91,7 +99,7 @@ theorem cmpLinkAt_key {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
 `mono`'s class, `CacheGood` and `SccsIs`. -/
 theorem cmp_good {Ar : ArmsP} (hU : UnaryKeeps Ar Cls) (hCK : UnaryCacheKeeps6 Ar Cls) (hUS : UnarySccsIs6 Ar Cls)
     (hX : DireLeaves Ar Cls) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0)
-    (he : FinMap.get st.long.code b = some e) (m : Bool)
+    (he : FinMap.get st.long.code b = some e) (hN : ∀ s, FinMap.get st.cache.nary b = some s → Cls s) (m : Bool)
     {p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hp : (if m then compiledMono Ar st b (sccSet st.long.code b) else compiledNary Ar st b (sccSet st.long.code b)) =
       some p) :
@@ -103,7 +111,7 @@ theorem cmp_good {Ar : ArmsP} (hU : UnaryKeeps Ar Cls) (hCK : UnaryCacheKeeps6 A
     split at hp
     · rename_i s hs
       cases hp
-      exact ⟨hX.naryHit st b s hg hh hs, g2.good.mono, g2.cache, hg.good5.sccsIs⟩
+      exact ⟨hN s hs, g2.good.mono, g2.cache, hg.good5.sccsIs⟩
     · obtain ⟨r, hr, hp⟩ := Option.bind_eq_some_iff.1 hp
       obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hp
       obtain ⟨h1, h2, h3, h4⟩ := hX.naryMiss st b e r hg hh he hr
@@ -128,7 +136,7 @@ theorem good7_cache {st : PSt} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
   exact ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, hs, hg.good6.good5.cole⟩, hg.good6.coleDom⟩,
     hg.backSets, hg.pendSets, hg.regsOK⟩
 
-/-- **The interpreter's `%dire` at a reached state**: at a key `b` of a `PGood7` state with
+/-- **The interpreter's `%dire` at a reached state**: at a key `b` of a reached `PGood7` state with
 `jets-hot = ~`, on a bell `+validate-bell` keeps, at both flags, the pill's `+poke` is the
 model's (`pokeN_dire`: `SccLink` is `sccLink_of .. sccImage`, `CmpLinkAt` is `cmpLinkAt_key`,
 `+optimize` on the callee's straight is `optLinkOn_optimizeP` on the class), and the state it
@@ -139,7 +147,8 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hU : UnaryKeeps Ar OptTotal) (hCK : UnaryCacheKeeps6 Ar OptTotal) (hUS : UnarySccsIs6 Ar OptTotal)
-    (hX : DireLeaves Ar OptTotal) {st : PSt} (hg : PGood7 OptTotal st) (hh : st.hot = A 0) {b : Bell}
+    (hX : DireLeaves Ar OptTotal) {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood7 OptTotal st)
+    (hh : st.hot = A 0) {b : Bell}
     {e : VarEntry FinMap} (he : FinMap.get st.long.code b = some e) (hb : Bell.ofNoun? b.toNoun = some b)
     (m : Bool) :
     pokeN (enc flagsOf st) (Ovum.dire b m).toNoun =
@@ -154,7 +163,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     (fun q p hq hp => by
       obtain ⟨hq1, hm⟩ := dire_mid hR.sccOf hg.good6 he hq
       rw [hq1] at hp
-      exact optLinkOn_optimizeP hR.optimize _ (cmp_good hU hCK hUS hX hm hh he m hp).1)
+      exact optLinkOn_optimizeP hR.optimize _ (cmp_good hU hCK hUS hX hm hh he (hX.naryHit st b · hr) m hp).1)
   refine ⟨h1, fun p c' hp => ?_⟩
   rw [h1, liftPoke_enc_fl] at hp
   simp only [pokeS, compileStep] at hp
@@ -168,8 +177,96 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     | some pc =>
       simp only [hq, hc, Option.bind_some, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
       rw [hq1] at hc
-      obtain ⟨-, h2, h3, h4⟩ := cmp_good hU hCK hUS hX hm hh he m hc
+      obtain ⟨-, h2, h3, h4⟩ := cmp_good hU hCK hUS hX hm hh he (hX.naryHit st b · hr) m hc
       exact ⟨_, good7_cache ⟨hm, hg.backSets, hg.pendSets, hg.regsOK⟩ h2 h3 h4, rfl, hh, hp.2⟩
+
+/-- **Leaf (P, N): a `%dire` that returns is at a valid key of `code`**, in the pill and in the
+model, at a reached state: the bell is a key of the code table, and `+validate-bell` keeps it.
+So the bells the interpreter pokes where its poke returns (the callees of the code it runs, the
+bell of a `%meaf` frame it renders) are valid keys, and `direPokeAt` is all that is asked of a
+`%dire`.  `+eval-mook` renders ANY trace the statement gives it (`Reach.mook`), so the bell of
+a `%meaf` frame is any noun: this leaf, not an invariant of compiled code, covers it.
+Checked on the real compiler, `tools/hoon/direoff.hoon`: after each of 31 pokes (`%full`,
+`%fast`, `%dire` at keys) every key of `code` is kept by `+validate-bell`, every key of
+`mono.cache` and `nary.cache` is a key of `code`, and all 926 `%dire` pokes at bells that are
+not keys (both flags) crash.  The pill's half at a bell `+validate-bell` rejects is proved
+(`pokeDireBad`); at `&` the model's miss is `compileUnaryP_key`. -/
+def DireOnKeys (Ar : ArmsP) : Prop :=
+  ∀ (st : PSt) (b : Bell) (m : Bool), PokeReach (enc flagsOf st) →
+    (pokeN (enc flagsOf st) (Ovum.dire b m).toNoun ≠ none ∨ pokeS Ar st (Ovum.dire b m) ≠ none) →
+    (∃ e, FinMap.get st.long.code b = some e) ∧ Bell.ofNoun? b.toNoun = some b
+
+/-- **What the interpreter's `%dire` asks**: the hypotheses of `direPokeAt` that K's gate leaves
+(`GateRest8All`, `FlagsLoob`) do not hold already, and the leaf `DireOnKeys`. -/
+structure DireParts (Ar : ArmsP) : Prop where
+  /-- D: `+compile-unary` gives a straight of the class and keeps `mono`'s class. -/
+  unaryKeeps : UnaryKeeps Ar OptTotal
+  /-- K / Q (the `%full` chain's): `+compile-unary` keeps `CacheGood` at a key. -/
+  cacheKeeps : UnaryCacheKeeps6 Ar OptTotal
+  /-- K / Q (the `%full` chain's): `+compile-unary` keeps `SccsIs` at a key. -/
+  sccsIs : UnarySccsIs6 Ar OptTotal
+  /-- I / K, D / H, D / K: the images at a key that is not `DirOk`, the class of the `nary` straights. -/
+  leaves : DireLeaves Ar OptTotal
+  /-- P, N: a `%dire` that returns is at a valid key of `code`. -/
+  onKeys : DireOnKeys Ar
+
+/-- **A `%dire` at a reached `PGood9` state, at any bell**: the pill's poke is the model's, and
+it keeps `PGood9`.  At a valid key this is `direPokeAt`; elsewhere both crash (`DireOnKeys`). -/
+theorem direStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hD : DireParts Ar) {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st) (b : Bell) (m : Bool) :
+    pokeN (enc flagsOf st) (Ovum.dire b m).toNoun =
+      (liftPoke (enc flagsOf) (pokeS Ar) (enc flagsOf st) (Ovum.dire b m)).map (fun r => C r.1.toNoun r.2) ∧
+    ∀ p c', pokeN (enc flagsOf st) (Ovum.dire b m).toNoun = some (C p c') →
+      ∃ st', PGood9 OptTotal st' ∧ enc flagsOf st' = c' := by
+  by_cases hv : (∃ e, FinMap.get st.long.code b = some e) ∧ Bell.ofNoun? b.toNoun = some b
+  · obtain ⟨⟨e, he⟩, hb⟩ := hv
+    have H := direPokeAt hR hGR hFL hD.unaryKeeps hD.cacheKeeps hD.sccsIs hD.leaves hr hg.good8.good7 hg.hot he hb m
+    refine ⟨H.1, fun p c' hp => ?_⟩
+    obtain ⟨st', h1, h2, h3, h4⟩ := H.2 p c' hp
+    exact ⟨st', ⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3⟩, h4⟩
+  · have hp : pokeN (enc flagsOf st) (Ovum.dire b m).toNoun = none :=
+      Classical.byContradiction fun h => hv (hD.onKeys st b m hr (Or.inl h))
+    have hm : pokeS Ar st (Ovum.dire b m) = none :=
+      Classical.byContradiction fun h => hv (hD.onKeys st b m hr (Or.inr h))
+    refine ⟨?_, fun p c' h => by rw [hp] at h; cases h⟩
+    rw [hp, liftPoke_enc_fl, hm]
+    rfl
+
+/-- **Every reached core is the core of a `PGood9` state**: the start (`good9_empty`), `%full`
+by the leaf `hFK` (K, P's chain), `%fast` by P's theorem `fastStep9`, `%dire` by `direStep9`.
+No other poke is a step of `PokeReach`. -/
+theorem reach9_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hD : DireParts Ar)
+    (hFK : ∀ (st : PSt) s f p c', PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+      pokeN (enc flagsOf st) (Ovum.full s f).toNoun = some (C p c') → ∃ st', PGood9 OptTotal st' ∧ enc flagsOf st' = c') :
+    ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr := by
+  intro cr h
+  induction h with
+  | start => exact ⟨emptySt, good9_empty OptTotal libP, (cor_enc flagsOf).symm⟩
+  | @poke c ovo p c' hc hp hh ih =>
+    obtain ⟨st, hg, rfl⟩ := ih
+    have hci : CorIn (enc flagsOf st) :=
+      corIn_of_tail Assembly.corIn_cor (by simp only [cor_enc flagsOf, enc_slot15]) hc
+    obtain ⟨ov, rfl⟩ := Assembly.pokeValid Assembly.ovumMold _ hci ovo _ hp
+    rcases iss_cases hh with ⟨s, f, rfl⟩ | ⟨rs, q, rfl⟩ | ⟨b, m, rfl⟩
+    · exact hFK st s f p c' hc hg hp
+    · obtain ⟨st', h1, h2, h3, h4⟩ := fastStep9 flagsOf OptTotal st rs q p c' hg.good8.good7 hg.hot hp
+      exact ⟨st', ⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3⟩, h4⟩
+    · exact (direStep9 hR hGR hFL hD hc hg b m).2 p c' hp
+
+/-- **The interpreter's `%dire` is the model's on every `CorIn` core** (`PokeDire`, the `%dire`
+case of `PokeOther13`), from `PGood9` at the reached cores. -/
+theorem pokeDire_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hD : DireParts Ar) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr) : PokeDire Ar := by
+  intro cr hc b m
+  obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
+  exact (direStep9 hR hGR hFL hD hc.2.2 hg b m).1
 
 end Glue
 end SkaModel

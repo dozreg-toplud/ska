@@ -197,7 +197,7 @@ noun at `jets-hot = ~` (`refR D` by `refR_jets_moves`). -/
 theorem jets16_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
     (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hJ : Ar.jetsPoke = jetsPokeP flagsOf)
     (hmv : ∀ L : LongB FinMap, InvK libP L → ∀ j j' : Noun, RefMoves Ar ref L j (A 0) L j' (A 0)) :
-    ∀ st p r, I14 st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+    ∀ st p r, I14 st → ¬ JetsOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
       CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long r.2.1 r.2.2.1 r.2.2.2 := by
   intro st p r hi _ h hc
   have hh := reach_hotEmpty Cls hG st hi.1

@@ -142,12 +142,12 @@ theorem gap_of_armPM (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) 
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
     (fl : Flags) :
     Sound lib (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvSM lib ref)) ∧
-    (∀ t ov p t', liftInv (enc fl) (InvSM lib ref) t → ¬ HotOvum ov →
+    (∀ t ov p t', liftInv (enc fl) (InvSM lib ref) t → ¬ JetsOvum ov →
       liftPoke (enc fl) (pokeS A) t ov = some (p, t') → liftInv (enc fl) (InvSM lib ref) t') ∧
     liftInv (enc fl) (InvSM lib ref) cor := by
   have hS : Sound lib (pokeS A) (InvSM lib ref) :=
     sound_and (pokeS_sound A hC (anaHyp_of_armP A hA)) (pokeS_memoP A hA)
-  have hK : ∀ st ov p st', InvSM lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') →
+  have hK : ∀ st ov p st', InvSM lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') →
       InvSM lib ref st' := fun st ov p st' hI hh hp =>
     ⟨pokeS_invKept A hC (anaHyp_of_armP A hA) st ov p st' hI.1 hh hp, pokeS_memoP A hA st ov p st' hI.2 hp⟩
   exact ⟨sound_lift (enc_inj fl) hS, invKept_lift (enc_inj fl) hK,
