@@ -3,7 +3,8 @@ import lemmas.Hoon.RunByP
 
 /-! # The final pass and the `%may` sweep of `+compile-scc-in` on any SCC (README Gaps 21.11)
 
-* `fin_scc_gate`: the gate `final` on `[keep map-local cache]` for any `scc` (`SccN`): the
+* `fin_scc_gate` (with the list-indexed invariant `I` of `fin_fold`, track I10; trivial by default):
+  the gate `final` on `[keep map-local cache]` for any `scc` (`SccN`): the
   `+roll` of `member b %done keep m ~ c` over `~(tap in scc)` against `final c keep`, under the
   member gate hypothesis `MemGate` (mode `%done`, `top` empty), then `+uni:by` at `nary`.  It is
   `csi_final_one` (`CompSccGate.lean`) for any number of bells.
@@ -24,26 +25,38 @@ variable {N : Type} [DecidableEq N]
 
 /-- **The roll of `member` against the model's fold**: a gate `g` that, on `[b ML CA]`, gives
 `[ray cache]` of the member gate, folded over a list of members, gives the nouns that `R`
-relates to the model's fold of `member`. -/
+relates to the model's fold of `member`.  Track I10: with an invariant `I` of `map-local` indexed by
+the LIST of the members done so far (`hI`: a step of the member gate at `b` from `R` and `I done`
+gives `I (b :: done)`; `R` itself reads no list), which the fold carries from `done` to
+`l.reverse ++ done`.  The default `I` is the trivial one, so a caller that has no such invariant
+passes nothing. -/
 theorem fin_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (ctx : Noun) (top : Noun → N) (TOP : Noun) (mode : Mode) (MODE : Noun) (keep : Bool)
     (hm : MemGate c R ctx top TOP mode MODE) (g : Noun → Noun → Option Noun)
     (hg : ∀ b ML CA, b ∈ c.scc → ∀ CHG ML' CA',
       nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
-      g b (C ML CA) = some (C ML' CA')) :
+      g b (C ML CA) = some (C ML' CA'))
+    (I : List Noun → Noun → Prop := fun _ _ => True)
+    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
+      I done ML →
+      nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
+      I (b :: done) ML' := by intros; trivial) :
     ∀ (l : List Noun), (∀ b ∈ l, b ∈ c.scc) → ∀ (st : St Noun N) (ML CA : Noun), R st.ml st.sure ML CA →
+      ∀ (done : List Noun), I done ML →
       ∃ ML' CA', l.foldlM (fun acc x => g x acc) (C ML CA) = some (C ML' CA') ∧
         R (l.foldl (fun st b => (member c top b mode keep st).2) st).ml
-          (l.foldl (fun st b => (member c top b mode keep st).2) st).sure ML' CA' := by
+          (l.foldl (fun st b => (member c top b mode keep st).2) st).sure ML' CA' ∧
+        I (l.reverse ++ done) ML' := by
   intro l
   induction l with
-  | nil => intro _ st ML CA hR; exact ⟨ML, CA, rfl, hR⟩
+  | nil => intro _ st ML CA hR done hd; exact ⟨ML, CA, rfl, hR, by simpa using hd⟩
   | cons b l ih =>
-    intro hl st ML CA hR
+    intro hl st ML CA hR done hd
     obtain ⟨ML1, CA1, hn, hR1⟩ := hm st keep b ML CA (hl b (by simp)) hR
     have hgb := hg b ML CA (hl b (by simp)) _ _ _ hn
-    obtain ⟨ML', CA', hf, hR'⟩ := ih (fun x hx => hl x (by simp [hx])) _ ML1 CA1 hR1
-    refine ⟨ML', CA', ?_, hR'⟩
+    have hd1 := hI done st b ML CA _ ML1 CA1 (hl b (by simp)) hR hd hn
+    obtain ⟨ML', CA', hf, hR', hd'⟩ := ih (fun x hx => hl x (by simp [hx])) _ ML1 CA1 hR1 (b :: done) hd1
+    refine ⟨ML', CA', ?_, hR', by simpa using hd'⟩
     simp only [List.foldlM_cons, hgb, Option.bind_eq_bind, Option.bind_some]
     exact hf
 
@@ -75,11 +88,19 @@ the product `NARYU`). -/
 theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (p : LoopP) (hm : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64))
     (hscc : SccN c p.SCC) (keep : Bool) (st : St Noun N) (ML CA : Noun)
-    (hR : R st.ml st.sure ML CA) :
+    (hR : R st.ml st.sure ML CA)
+    (I : List Noun → Noun → Prop := fun _ _ => True)
+    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
+      I done ML →
+      nock (C memBody (C (memSam b (A 0x656e6f64) (loob keep) ML (A 0) CA) p.ctx)) memBody
+        = some (C CHG (C ML' CA')) →
+      I (b :: done) ML' := by intros; trivial)
+    (done : List Noun := []) (hd : I done ML := by trivial) :
     ∃ ML' CA', R (final c keep st).ml (final c keep st).sure ML' CA' ∧
-      ∀ NARY REST NARYU, CA' = C NARY REST →
+      (∀ NARY REST NARYU, CA' = C NARY REST →
         nock (C by.uni.battery (C ML' (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
-        nock (C fBody (C (C (loob keep) (C ML CA)) p.sm)) fBody = some (C ML' (C NARYU REST)) := by
+        nock (C fBody (C (C (loob keep) (C ML CA)) p.sm)) fBody = some (C ML' (C NARYU REST))) ∧
+      I (c.scc.reverse ++ done) ML' := by
   let FC := C fBody (C (C (loob keep) (C ML CA)) p.sm)
   let g : Noun → Noun → Option Noun := fun x acc => nock (C fGate (C (C x acc) FC)) fGate
   have hg : ∀ b ML1 CA1, b ∈ c.scc → ∀ CHG ML' CA',
@@ -87,9 +108,9 @@ theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
         = some (C CHG (C ML' CA')) → g b (C ML1 CA1) = some (C ML' CA') := by
     intro b ML1 CA1 _ CHG ML' CA' h
     exact fin_fgate p (loob keep) ML CA b ML1 CA1 CHG ML' CA' h
-  obtain ⟨ML', CA', hf, hR'⟩ := fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)
-    keep hm g hg c.scc (fun _ h => h) st ML CA hR
-  refine ⟨ML', CA', hR', ?_⟩
+  obtain ⟨ML', CA', hf, hR', hd'⟩ := fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)
+    keep hm g hg I hI c.scc (fun _ h => h) st ML CA hR done hd
+  refine ⟨ML', CA', hR', ?_, hd'⟩
   intro NARY REST NARYU hCA huni
   subst hCA
   have hL := compK_layer2
@@ -162,8 +183,8 @@ theorem may_roll (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option 
     intro b ML1 CA1 _ CHG ML' CA' h
     show nock (C csfMayGate (C (C b (C ML1 CA1)) (C p.ORD (C p.fg (C p.mg _))))) csfMayGate = _
     exact may_gate p p.ORD _ b ML1 CA1 CHG ML' CA' h
-  obtain ⟨MAY, CA1, hf, hR'⟩ := fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d)
-    false hm g hg c.order hsub st0 (A 0) CA hR
+  obtain ⟨MAY, CA1, hf, hR', -⟩ := (fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d)
+    false hm g hg) c.order hsub st0 (A 0) CA hR [] trivial
   refine ⟨MAY, CA1, ?_, hR'⟩
   have hL := compK_layer2
   have hbb := bell_bunt

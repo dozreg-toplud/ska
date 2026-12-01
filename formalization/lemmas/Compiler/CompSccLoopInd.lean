@@ -126,7 +126,7 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
       cases hl
       obtain ⟨hsame, _⟩ := foldl_noany c top c.order st h0 ha
       have hsw' : sweep c top st = st := hsame
-      obtain ⟨ML', CA', hR', hfin⟩ := fin_scc_gate c R p hdone hscc true st ML CA hR
+      obtain ⟨ML', CA', hR', hfin, -⟩ := fin_scc_gate c R p hdone hscc true st ML CA hR
       refine ⟨ML', CA', ?_, fun NARY REST NARYU hc hu => ?_⟩
       · obtain ⟨e1, e2⟩ := final_congr c true
           { sweep c top st with any := false, sw := (sweep c top st).sw ++ [false] } st

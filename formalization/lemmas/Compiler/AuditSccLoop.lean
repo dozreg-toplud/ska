@@ -288,3 +288,4 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.calleeOne_put
 #print axioms Formalization.Compiler.calleeCompiled_oneS
 #print axioms Formalization.Compiler.calleeCompiled_stepHDS
+#print axioms Formalization.Compiler.fin_scc_entries
