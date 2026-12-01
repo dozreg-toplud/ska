@@ -371,6 +371,98 @@ ins('    ?~  s-previous=(~(get by map-local) b)', [
     '        ==',
 ])
 open(os.path.join(out, 'lib.hoon'), 'w').write('\n'.join(src))
+# the same library with the check `NN` (track M4): a need or a shape that holds a cell of two
+# `%none` or a `%both` of two `%none` is PRINTED, and the run goes on.  Checked are the two arms that
+# merge sure needs, at their inputs (`+copy-need-make-ops` as `+copy-lazy` of `+run` calls it, tag
+# `%copy`; `+uni-need-ord` as `+laze-copy` of `+run-shape` calls it, tag `%laze`), and every arm that
+# builds a cell or a `%both` WITHOUT `+cons-need`, at its inputs and its product: `+msg-need-ord`
+# (`%msg`), `+msg-need-ord-kept` (`%kept`), `+need-to-ordered` (`%ordered`), `+fork-need` (`%fork`),
+# `+coerce-ord` (`%coerce`), `+coerce-soft` (`%csoft`), `+need-ord-alloc-regs` (`%alloc`; the arm
+# itself crashes with `?<` before it builds one), `+rewrite-input` of `+to-straight` (`%rewrite`),
+# `+sure-require-look` (`%look`).  A record is
+#   [%nn-violation tag in=? out=? inputs.. product]      (`in`: the inputs pass; `out`: the product)
+# `lib-nn-count.hoon` also prints `%nn-<tag>` at EVERY check (to count them, and to see that every
+# site is reached).
+def nnlib(count):
+    s = list(src)
+
+    def at(line, frm=0):
+        k = [i for i in range(frm, len(s)) if s[i] == line]
+        assert k, line
+        if frm == 0:
+            assert len(k) == 1, line
+        return k[0]
+
+    def chk(ind, tag, ins_, outs, rec):
+        """The lines of one check: `ins_` / `outs` are lists of (ord?, expr)."""
+        t_in = '&(%s)' % ' '.join('(nn-raw %s %s)' % (o, e) for o, e in ins_) if ins_ else '&'
+        t_out = '&(%s)' % ' '.join('(nn-raw %s %s)' % (o, e) for o, e in outs) if outs else '&'
+        ls = []
+        if count:
+            ls.append(ind + '~&  %%nn-%s' % tag)
+        ls += [ind + '~?  !&(%s %s)' % (t_in, t_out),
+               ind + '  ^-(* [%%nn-violation %%%s %s %s %s])' % (tag, t_in, t_out, rec)]
+        return ls
+
+    k = at('++  uni-need-ord')
+    s[k:k] = [
+        '++  nn-raw',
+        '  |=  [ord=? n=*]',
+        '  ^-  ?',
+        '  ?@  n  &',
+        '  ?:  =(n [%none ~])  &',
+        '  ?:  =(-.n %this)  &',
+        '  =/  ht=*  ?^(-.n n ?:(ord +.n +>.n))',
+        '  ?@  ht  |',
+        '  ?&  !&(=(-.ht [%none ~]) =(+.ht [%none ~]))',
+        '      $(n -.ht)',
+        '      $(n +.ht)',
+        '  ==',
+        '::',
+    ]
+    # the two arms that merge sure needs, at their inputs
+    k = at('      (copy-need-make-ops ned.sure.first ned.sure.second)')
+    assert s[k - 1] == '    =^  [ned=need ops=(list pole)]  gen'
+    s[k - 1:k - 1] = chk('    ', 'copy', [('|', 'ned.sure.first'), ('|', 'ned.sure.second')], [],
+                         'ned.sure.first ned.sure.second')
+    k = at('    :+  :-  (uni-need-ord ned.sure.first ned.sure.second)')
+    s[k:k] = chk('    ', 'laze', [('&', 'ned.sure.first'), ('&', 'ned.sure.second')], [],
+                 'ned.sure.first ned.sure.second')
+
+    def wrap(arm, after, ind, tag, typ, ins_, outs, rec):
+        """After the cast `after` of the arm: `=;  out=typ  <check>  out`."""
+        k = at(after, at(arm))
+        s[k + 1:k + 1] = [ind + '=;  out=%s' % typ] + chk(ind + '  ', tag, ins_, outs, rec) + [ind + '  out']
+
+    wrap('++  msg-need-ord', '  ^-  need-ordered', '  ', 'msg', 'need-ordered',
+         [('&', 'a'), ('&', 'b')], [('&', 'out')], 'a b less out')
+    wrap('++  msg-need-ord-kept', '  ^-  need-ordered', '  ', 'kept', 'need-ordered',
+         [('&', 'new'), ('&', 'old')], [('&', 'out')], 'new old less out')
+    wrap('++  need-to-ordered', '  ^-  need-ordered', '  ', 'ordered', 'need-ordered',
+         [('|', 'ned')], [('&', 'out')], 'ned out')
+    wrap('  ++  fork-need', '    ^-  [[need need] _gen]', '    ', 'fork', '[[need need] _gen]',
+         [('|', 'ned')], [('|', '-<.out'), ('|', '->.out')], 'ned -.out')
+    wrap('  ++  need-ord-alloc-regs', '    ^-  [need _gen]', '    ', 'alloc', '[need _gen]',
+         [('&', 'ord')], [('|', '-.out')], 'ord -.out')
+    wrap('    ++  rewrite-input', '      ^-  [need-ordered _gen]', '      ', 'rewrite', '[need-ordered _gen]',
+         [('|', 'ned')], [('&', '-.out')], 'ned -.out')
+    wrap('  ++  sure-require-look', '    ^-  [need _gen]', '    ', 'look', '[need _gen]',
+         [('|', 'ned.sur')], [('|', '-.out')], 'ned.sur -.out')
+    # `+coerce-ord`: the need of its product
+    k = at('    =;  [ned=need gen1=_gen]  [[%next [[ned ~] ~ ~] [~ then.nex]] gen1]')
+    s[k:k + 1] = (['    =;  [ned=need gen1=_gen]'] +
+                  chk('      ', 'coerce', [('&', 'need-pessimized'), ('|', 'ned.nex')], [('|', 'ned')],
+                      'need-pessimized ned.nex ned') +
+                  ['      [[%next [[ned ~] ~ ~] [~ then.nex]] gen1]'])
+    # `+coerce-soft`
+    k = at('    ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~ ~] [~ then.nex]] gen]')
+    s[k:k] = chk('    ', 'csoft', [('&', 'need-pessimized'), ('|', 'ned.nex')], [('|', 'ned')],
+                 'need-pessimized ned.nex ned')
+    return '\n'.join(s)
+
+
+open(os.path.join(out, 'lib-nn.hoon'), 'w').write(nnlib(False))
+open(os.path.join(out, 'lib-nn-count.hoon'), 'w').write(nnlib(True))
 # the same library with the compiler's two debug asserts of `member` switched on (`!@  shape-check`:
 # the first branch is taken while `shape-check` is NOT defined): `%shape-mismatch` (`+run-shape`,
 # `+laze-collapse`, `+bake-need-ord` against `need-new` on %done) and `%shape-moved`

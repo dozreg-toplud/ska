@@ -12,10 +12,13 @@ results are related.  Each lemma also says the arm of `+run` does not lower `bo-
 * `+split` / `+laze-split`: `splitLoop_rel`, `splitL_rel`;
 * `+from` / `+laze-from`: `fromL_rel`;
 * `+past` / `+laze-past`: `pastL_rel` (a new bond: `ρ` gains the pair of the new block and the new
-  identifier);
+  identifier; it keeps `SfRel`, the correspondence of the soft blocks and the soft identifiers);
+* `+past-fork` / `+laze-past-fork`: `pastFork_rel` (the bonds carry the names of the branches);
 * `+copy` / `+laze-copy`: `copyLazyL_rel`, `copyL_rel` (needs `ρ` one to one: the two arms merge
   the forks and bonds that carry the same name);
-* `+into` / `+laze-into`: `intoLoop_ord`, `intoLok_ord`, `intoSure_ord`, `intoLoopL_rel`, `intoL_rel`. -/
+* `+into` / `+laze-into`: `intoLoop_ord`, `intoLok_ord`, `intoSure_ord`, `intoLoopL_rel`, `intoL_rel`;
+* `+leap` / `+laze-leaps` (track M4): `needCut_ord`, `nn_needCut`, `needFrom_ord`, `lazyLeap_rel`, `leapLoop_rel`,
+  `leap_rel` (`LeapRel`: both `~`, or the rests and the parts related one by one). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -62,6 +65,17 @@ theorem Inv.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} (h : Inv ρ B I) (ho
     · have := h.bnd _ _ h1; omega
     · have := h.bnd _ _ h2; omega
     · rfl
+
+/-- **The soft blocks of `+run` and the soft identifiers of `+run-shape`** (track M4): `sf` is
+`~(has by soft.gen)` and `so` is `~(has in sofs.gen)`.  FOR NOW there are none on either side (the
+fragment has no soft call).  With soft calls this becomes "a block that `ρ` names is in `soft.gen`
+exactly when its identifier is in `sofs`", which is why it takes `ρ`. -/
+structure SfRel (ρ : Nat → Nat → Prop) (sf so : Nat → Bool) : Prop where
+  blk : ∀ o, sf o = false
+  idn : ∀ i, so i = false
+
+theorem SfRel.mono {ρ ρ' : Nat → Nat → Prop} {sf so : Nat → Bool} (h : SfRel ρ sf so) : SfRel ρ' sf so :=
+  ⟨h.blk, h.idn⟩
 
 /-! ## The steps of `CM` and `bo-gen` -/
 
@@ -387,9 +401,11 @@ theorem shLift_some {S : Type} [HoonSet S] {α : Type} {o : Option α} {st st' :
 a new block on one side and a new identifier on the other. -/
 theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex nex' : NextL CSet} {nom : Nomm}
     {region : List Nat} {g g' : Gen (TreapMap mugF)} {env : ShapeEnv} {l l' : Laze CSet} {st st' : RSt CSet}
-    (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
+    {sf : Nat → Bool} (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
+    (hsf : SfRel ρ sf (sofsHas st.sofs))
     (hp : pastL cod nex nom region g = some (nex', g')) (hs : lazePast env l nom st = some (l', st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ LzRel ρ' nex'.laz l' := by
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ SfRel ρ' sf (sofsHas st'.sofs) ∧
+      LzRel ρ' nex'.laz l' := by
   obtain ⟨laz, th⟩ := nex
   cases laz with
   | mk s f bd =>
@@ -407,7 +423,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
     split at hs
     · cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
     · rename_i C'
       exact absurd (hC.2 C0) C'
   · rename_i C
@@ -424,7 +440,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
     | true =>
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       obtain ⟨o, g1, eo, hp⟩ := st_bind hp
@@ -435,13 +451,49 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       cases st_pure hs
       obtain ⟨rfl, bo1⟩ := emit_bo eo
       have bo2 := setTag_bo et
-      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, ?_⟩
+      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, hsf.mono, ?_⟩
       · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
       · refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
         simp only [BdRel]
         exact ⟨_, _, _, rfl, ext1_new ρ _ _,
           lzRel_mk.2 ⟨hn, e1, e2, FkRel.mono (ext1_le ρ _ _) _ _ rf, bdRel_nil⟩, BdRel.mono (ext1_le ρ _ _) _ _ rb⟩
+
+/-- **`+past-fork` against `+laze-past-fork`**: where the test is hinted, each branch goes behind a
+bond that carries the name of the branch (no new name). -/
+theorem pastFork_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {env : ShapeEnv} {a a1 : Lazy CSet}
+    {b : Laze CSet} {nom : Nomm} (hc : env.pure = cod) (h : LzRel ρ a b)
+    (hp : Lazy.pastFork cod a nom = some a1) : ∃ b1, lazePastFork env b nom = some b1 ∧ LzRel ρ a1 b1 := by
+  cases a with
+  | mk s f bd =>
+  cases b with
+  | mk s' f' b' =>
+  obtain ⟨hn, e1, e2, rf, rb⟩ := lzRel_mk.1 h
+  unfold Lazy.pastFork at hp
+  unfold lazePastFork
+  rw [hc]
+  cases hh : hinted cod nom with
+  | none => rw [hh] at hp; cases hp
+  | some v =>
+    rw [hh] at hp
+    cases v with
+    | false =>
+      have hp' : some (Lazy.mk s f bd) = some a1 := hp
+      cases hp'
+      exact ⟨_, rfl, h⟩
+    | true =>
+      have hp' : some (Lazy.mk s (f.map fun e => ((e.1.1, Lazy.mk Sure.bunt [] [(e.1.1, e.1.2)]),
+          (e.2.1, Lazy.mk Sure.bunt [] [(e.2.1, e.2.2)]))) bd) = some a1 := hp
+      cases hp'
+      refine ⟨_, rfl, lzRel_mk.2 ⟨hn, e1, e2, fkRel_iff.2 (forall2_map ?_ (fkRel_iff.1 rf)), rb⟩⟩
+      intro e e' he
+      have hb1 : ∀ (o i : Nat) (y : Lazy CSet) (y' : Laze CSet), ρ o i → LzRel ρ y y' →
+          LzRel ρ (Lazy.mk Sure.bunt [] [(o, y)]) (Laze.mk SureO.bunt [] [(i, y')]) := by
+        intro o i y y' h1 h2
+        refine (lzRel_mk (ρ := ρ)).2 ⟨trivial, rfl, rfl, fkRel_nil (ρ := ρ), ?_⟩
+        simp only [BdRel]
+        exact ⟨_, _, _, rfl, h1, h2, bdRel_nil (ρ := ρ)⟩
+      exact ⟨he.1, he.2.1, hb1 _ _ _ _ he.1 he.2.2.1, hb1 _ _ _ _ he.2.1 he.2.2.2⟩
 
 /-! ## `+copy` -/
 
@@ -982,6 +1034,277 @@ theorem intoL_rel {ρ : Nat → Nat → Prop} {nex : NextL CSet} {b : Laze CSet}
   cases st_pure hs
   obtain ⟨d', r', el, rd, rr, bo⟩ := intoLoopL_rel _ _ _ _ _ _ _ hr e2
   exact ⟨d', r', el, rd, rr, by rw [bo, (emit_bo e1).2]; omega⟩
+
+/-! ## `+leap` -/
+
+/-- `+need-cut` is `+need-ord-cut` on the shape. -/
+theorem needCut_ord : ∀ (ned : Need) (axe : Nat), needOrdCut axe (needToOrd ned) =
+    (needCut axe ned).map fun k => k.map fun e => (needToOrd e.1, needToOrd e.2)
+  | Need.none, axe => by
+    rw [needOrdCut.eq_def]
+    by_cases h1 : axe = 1 <;> simp [needCut, needToOrd, h1]
+  | Need.this r, axe => by
+    rw [needOrdCut.eq_def]
+    by_cases h1 : axe = 1 <;> simp [needCut, needToOrd, h1]
+  | Need.both r h t, axe => by
+    rw [needOrdCut.eq_def]
+    by_cases h1 : axe = 1 <;> simp [needCut, needToOrd, h1]
+  | Need.pair p q, axe => by
+    rw [needOrdCut.eq_def]
+    by_cases h1 : axe = 1
+    · simp [needCut, needToOrd, h1]
+    · by_cases h0 : axe = 0
+      · simp [needCut, needToOrd, h1, h0]
+      · by_cases hc : cap axe = 2
+        · simp only [needCut, needToOrd, h1, h0, hc, if_true, if_false]
+          rw [needCut_ord p (mas axe)]
+          cases needCut (mas axe) p with
+          | none => rfl
+          | some k =>
+            cases k with
+            | none => rfl
+            | some e => simp [needToOrd_consNeed, consOrd, consOrdB, needToOrd]
+        · simp only [needCut, needToOrd, h1, h0, hc, if_true, if_false]
+          rw [needCut_ord q (mas axe)]
+          cases needCut (mas axe) q with
+          | none => rfl
+          | some k =>
+            cases k with
+            | none => rfl
+            | some e => simp [needToOrd_consNeed, consOrd, consOrdB, needToOrd]
+
+/-- The two needs of `+need-cut` are `NN`. -/
+theorem nn_needCut : ∀ (ned : Need) (axe : Nat) (don rec : Need), NN ned →
+    needCut axe ned = some (some (don, rec)) → NN don ∧ NN rec
+  | Need.none, axe, don, rec, hn, h => by
+    simp only [needCut, ite_self] at h
+    cases h
+    exact ⟨trivial, trivial⟩
+  | Need.this r, axe, don, rec, hn, h => by
+    simp only [needCut] at h
+    split at h
+    · cases h; exact ⟨trivial, trivial⟩
+    · cases h
+  | Need.both r hh t, axe, don, rec, hn, h => by
+    simp only [needCut] at h
+    split at h
+    · cases h; exact ⟨hn, trivial⟩
+    · cases h
+  | Need.pair p q, axe, don, rec, hn, h => by
+    simp only [needCut] at h
+    split at h
+    · cases h; exact ⟨hn, trivial⟩
+    · split at h
+      · cases h
+      · split at h
+        · obtain ⟨k, hk, e⟩ := Option.map_eq_some_iff.1 h
+          cases k with
+          | none => cases e
+          | some e' =>
+            cases e
+            obtain ⟨n1, n2⟩ := nn_needCut p (mas axe) e'.1 e'.2 hn.1 (by rw [hk])
+            exact ⟨n1, nn_consNeed n2 hn.2.1⟩
+        · obtain ⟨k, hk, e⟩ := Option.map_eq_some_iff.1 h
+          cases k with
+          | none => cases e
+          | some e' =>
+            cases e
+            obtain ⟨n1, n2⟩ := nn_needCut q (mas axe) e'.1 e'.2 hn.2.1 (by rw [hk])
+            exact ⟨n1, nn_consNeed hn.1 n2⟩
+
+/-- `+need-from` is `+need-ord-from` on the shape. -/
+theorem needFrom_ord {s : Nat} {don nf : Need} (hn : NN don) (h : needFrom s don = some nf) :
+    needOrdFrom s (needToOrd don) = some (needToOrd nf) ∧ NN nf := by
+  unfold needFrom at h
+  unfold needOrdFrom
+  by_cases h0 : don = Need.none
+  · rw [if_pos h0] at h
+    cases h
+    rw [if_pos (needToOrd_eq_none.2 h0)]
+    exact ⟨rfl, hn⟩
+  · rw [if_neg h0] at h
+    rw [if_neg (fun e => h0 (needToOrd_eq_none.1 e))]
+    by_cases hs : s = 0
+    · rw [if_pos hs] at h; cases h
+    · rw [if_neg hs] at h
+      cases h
+      exact ⟨fromPath_ord don s hs, (nn_fromPath don hn h0 s).1⟩
+
+mutual
+/-- **`+lazy-leap` against `+laze-leap`.** -/
+theorem lazyLeap_rel {ρ : Nat → Nat → Prop} {p s : Nat} : ∀ (a : Lazy CSet) (b : Laze CSet) (ab ar : Lazy CSet),
+    LzRel ρ a b → lazyLeap p s a = some (ab, ar) →
+    ∃ b' r', lazeLeap p s b = some (b', r') ∧ LzRel ρ ab b' ∧ LzRel ρ ar r'
+  | Lazy.mk sur fk bd, Laze.mk sur' fk' bd', ab, ar, hr, hs => by
+    obtain ⟨hn, e1, e2, hf, hb⟩ := lzRel_mk.1 hr
+    simp only [lazyLeap, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
+    obtain ⟨cut, hcut, ⟨sb, sr⟩, hsur, fs, hfs, bs, hbs, e⟩ := hs
+    cases e
+    obtain ⟨fs', ef, rfb, rfr⟩ := leapForks_rel fk fk' fs hf hfs
+    obtain ⟨bs', eb, rbb, rbr⟩ := leapBonds_rel bd bd' bs hb hbs
+    have hcut' : needOrdCut p sur'.ned = some (cut.map fun e => (needToOrd e.1, needToOrd e.2)) := by
+      rw [e1, needCut_ord, hcut]; rfl
+    cases cut with
+    | none =>
+      cases hsur
+      refine ⟨lazePrune (Laze.mk SureO.bunt (fs'.map Prod.fst) (bs'.map Prod.fst)),
+        lazePrune (Laze.mk sur' (fs'.map Prod.snd) (bs'.map Prod.snd)), ?_,
+        lazyPrune_rel ((lzRel_mk (ρ := ρ)).2 ⟨trivial, rfl, rfl, rfb, rbb⟩),
+        lazyPrune_rel ((lzRel_mk (ρ := ρ)).2 ⟨hn, e1, e2, rfr, rbr⟩)⟩
+      simp only [lazeLeap, Option.bind_eq_bind, Option.pure_def, hcut', Option.map_none, Option.bind_some, ef, eb]
+    | some dr =>
+      obtain ⟨don, rec⟩ := dr
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsur
+      obtain ⟨⟨lb, lr⟩, hlok, nf, hnf, e⟩ := hsur
+      cases e
+      obtain ⟨nd, nr⟩ := nn_needCut _ _ _ _ hn hcut
+      obtain ⟨enf, nnf⟩ := needFrom_ord nd hnf
+      refine ⟨lazePrune (Laze.mk ⟨needToOrd nf, lb⟩ (fs'.map Prod.fst) (bs'.map Prod.fst)),
+        lazePrune (Laze.mk ⟨needToOrd rec, lr⟩ (fs'.map Prod.snd) (bs'.map Prod.snd)), ?_,
+        lazyPrune_rel ((lzRel_mk (ρ := ρ)).2 ⟨nnf, rfl, rfl, rfb, rbb⟩),
+        lazyPrune_rel ((lzRel_mk (ρ := ρ)).2 ⟨nr, rfl, rfl, rfr, rbr⟩)⟩
+      simp only [lazeLeap, Option.bind_eq_bind, Option.pure_def, hcut', Option.map_some, Option.bind_some, e2, hlok,
+        enf, ef, eb]
+theorem leapForks_rel {ρ : Nat → Nat → Prop} {p s : Nat} : ∀ (f : List ((Nat × Lazy CSet) × (Nat × Lazy CSet)))
+    (f' : List ((Nat × Laze CSet) × (Nat × Laze CSet)))
+    (fs : List (((Nat × Lazy CSet) × (Nat × Lazy CSet)) × ((Nat × Lazy CSet) × (Nat × Lazy CSet)))),
+    FkRel ρ f f' → leapForks p s f = some fs →
+    ∃ fs', leapSF p s f' = some fs' ∧ FkRel ρ (fs.map Prod.fst) (fs'.map Prod.fst) ∧
+      FkRel ρ (fs.map Prod.snd) (fs'.map Prod.snd)
+  | [], f', fs, hf, hs => by
+    simp only [FkRel] at hf; subst hf
+    simp only [leapForks] at hs
+    cases hs
+    exact ⟨[], rfl, fkRel_nil, fkRel_nil⟩
+  | ((oy, y), (on, n)) :: r, f', fs, hf, hs => by
+    simp only [FkRel] at hf
+    obtain ⟨iy, y', jn, n', r', rfl, h1, h2, hy, hn, hr⟩ := hf
+    simp only [leapForks, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
+    obtain ⟨⟨yb, yr⟩, hsy, ⟨nb, nr⟩, hsn, rs, hsr, e⟩ := hs
+    cases e
+    obtain ⟨yb', yr', ey, ryb, ryr⟩ := lazyLeap_rel y y' yb yr hy hsy
+    obtain ⟨nb', nr', en, rnb, rnr⟩ := lazyLeap_rel n n' nb nr hn hsn
+    obtain ⟨fs', ef, rfb, rfr⟩ := leapForks_rel r r' rs hr hsr
+    simp only [leapSF, ey, en, ef, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_, ?_⟩
+    · simp only [List.map_cons, FkRel]
+      exact ⟨_, _, _, _, _, rfl, h1, h2, ryb, rnb, rfb⟩
+    · simp only [List.map_cons, FkRel]
+      exact ⟨_, _, _, _, _, rfl, h1, h2, ryr, rnr, rfr⟩
+theorem leapBonds_rel {ρ : Nat → Nat → Prop} {p s : Nat} : ∀ (bd : List (Nat × Lazy CSet)) (b' : List (Nat × Laze CSet))
+    (bs : List ((Nat × Lazy CSet) × (Nat × Lazy CSet))), BdRel ρ bd b' → leapBonds p s bd = some bs →
+    ∃ bs', leapSB p s b' = some bs' ∧ BdRel ρ (bs.map Prod.fst) (bs'.map Prod.fst) ∧
+      BdRel ρ (bs.map Prod.snd) (bs'.map Prod.snd)
+  | [], b', bs, hb, hs => by
+    simp only [BdRel] at hb; subst hb
+    simp only [leapBonds] at hs
+    cases hs
+    exact ⟨[], rfl, bdRel_nil, bdRel_nil⟩
+  | (o, l) :: r, b', bs, hb, hs => by
+    simp only [BdRel] at hb
+    obtain ⟨i, l', r', rfl, h1, hl, hr⟩ := hb
+    simp only [leapBonds, Option.bind_eq_some_iff, Option.map_eq_some_iff] at hs
+    obtain ⟨⟨lb, lr⟩, hsl, rs, hsr, e⟩ := hs
+    cases e
+    obtain ⟨lb', lr', el, rlb, rlr⟩ := lazyLeap_rel l l' lb lr hl hsl
+    obtain ⟨bs', eb, rbb, rbr⟩ := leapBonds_rel r r' rs hr hsr
+    simp only [leapSB, el, eb, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_, ?_⟩
+    · simp only [List.map_cons, BdRel]
+      exact ⟨_, _, _, rfl, h1, rlb, rbb⟩
+    · simp only [List.map_cons, BdRel]
+      exact ⟨_, _, _, rfl, h1, rlr, rbr⟩
+end
+
+/-- The results of `+leap` and of `+laze-leaps` correspond: both `~`, or the rests and the parts. -/
+def LeapRel (ρ : Nat → Nat → Prop) (res : Option (Lazy CSet × List (Lazy CSet)))
+    (res' : Option (Laze CSet × List (Laze CSet))) : Prop :=
+  (res = Option.none ∧ res' = Option.none) ∨
+    ∃ rest bs rest' bs', res = some (rest, bs) ∧ res' = some (rest', bs') ∧ LzRel ρ rest rest' ∧
+      Forall2 (LzRel ρ) bs bs'
+
+/-- The loop of `+leap` over the parts. -/
+theorem leapLoop_rel {ρ : Nat → Nat → Prop} {sur : Sure CSet} {sur' : SureO CSet} (hn : NN sur.ned)
+    (e1 : sur'.ned = needToOrd sur.ned) (e2 : sur'.lok = sur.lok) : ∀ (pas : List (Nat × Nat)) (lab : Lazy CSet)
+    (lab' : Laze CSet) (bys : List (Lazy CSet)) (bys' : List (Laze CSet)), LzRel ρ lab lab' →
+    Forall2 (LzRel ρ) bys bys' → ∀ res, leapLoop sur pas lab bys = some res →
+    ∃ res', leapsLoop sur' pas lab' bys' = some res' ∧ LeapRel ρ res res'
+  | [], lab, lab', bys, bys', hl, hb, res, h => by
+    simp only [leapLoop] at h
+    simp only [leapsLoop, ← forall2_isEmpty hb]
+    split at h
+    · rename_i he
+      cases h
+      rw [if_pos he]
+      exact ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
+    · rename_i he
+      cases h
+      rw [if_neg he]
+      cases lab with
+      | mk s0 f0 b0 =>
+      cases lab' with
+      | mk s0' f0' b0' =>
+      obtain ⟨-, -, -, hf, hbd⟩ := lzRel_mk.1 hl
+      exact ⟨_, rfl, Or.inr ⟨_, _, _, _, rfl, rfl, lzRel_mk.2 ⟨hn, e1, e2, hf, hbd⟩, hb⟩⟩
+  | (p, s) :: rest, lab, lab', bys, bys', hl, hb, res, h => by
+    simp only [leapLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨b, r⟩, hlp, h⟩ := h
+    obtain ⟨b', r', el, rb, rr⟩ := lazyLeap_rel lab lab' b r hl hlp
+    simp only [leapsLoop, el, Option.bind_some, ← lazyEmpty_rel rb]
+    split at h
+    · rename_i he
+      rw [if_pos he]
+      exact leapLoop_rel hn e1 e2 rest lab lab' bys bys' hl hb res h
+    · rename_i he
+      rw [if_neg he]
+      exact leapLoop_rel hn e1 e2 rest r r' (b :: bys) (b' :: bys') rr (Forall2.cons rb hb) res h
+
+/-- **`+leap` against `+laze-leaps`.** -/
+theorem leap_rel {ρ : Nat → Nat → Prop} {a : Lazy CSet} {b : Laze CSet} {q r : Nomm} (h : LzRel ρ a b)
+    {res : Option (Lazy CSet × List (Lazy CSet))} (hl : leap a q r = some res) :
+    ∃ res', lazeLeaps b q r = some res' ∧ LeapRel ρ res res' := by
+  cases a with
+  | mk s f bd =>
+  cases b with
+  | mk s' f' b' =>
+  obtain ⟨hn, e1, e2, hf, hb⟩ := lzRel_mk.1 h
+  unfold leap at hl
+  have hl0 : (if (f.isEmpty && bd.isEmpty) = true then some Option.none else
+      (passBoth q r).bind fun pas => leapLoop s pas (Lazy.mk Sure.bunt f bd) []) = some res := hl
+  have hemp : (f'.isEmpty && b'.isEmpty) = (f.isEmpty && bd.isEmpty) := by
+    rw [fkRel_isEmpty hf, bdRel_isEmpty hb]
+  show ∃ res', (if (f'.isEmpty && b'.isEmpty) = true then some Option.none else
+      (passBoth q r).bind fun pas => leapsLoop s' pas (Laze.mk SureO.bunt f' b') []) = some res' ∧ LeapRel ρ res res'
+  by_cases he : (f.isEmpty && bd.isEmpty) = true
+  · rw [if_pos he] at hl0
+    cases hl0
+    rw [if_pos (hemp.trans he)]
+    exact ⟨_, rfl, Or.inl ⟨rfl, rfl⟩⟩
+  · rw [if_neg he] at hl0
+    rw [if_neg (fun h' => he (hemp.symm.trans h'))]
+    obtain ⟨pas, hp, hl1⟩ := Option.bind_eq_some_iff.1 hl0
+    rw [hp, Option.bind_some]
+    have hlab : LzRel ρ (Lazy.mk Sure.bunt f bd) (Laze.mk SureO.bunt f' b') :=
+      lzRel_mk.2 ⟨trivial, rfl, rfl, hf, hb⟩
+    exact leapLoop_rel hn e1 e2 pas _ _ [] [] hlab Forall2.nil res hl1
+
+/-- **`+copy` of every part of `+leap`** (`copyAll`) against the fold of `+laze-copy`. -/
+theorem copyAll_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) : ∀ {bys : List (Lazy CSet)}
+    {bys' : List (Laze CSet)}, Forall2 (LzRel ρ) bys bys' → ∀ (nex nex1 : NextL CSet) (l : Laze CSet)
+    (g g' : Gen (TreapMap mugF)), LzRel ρ nex.laz l → copyAll nex bys g = some (nex1, g') →
+    ∃ l1, bys'.foldlM (fun acc by_ => lazeCopy acc by_) l = some l1 ∧ LzRel ρ nex1.laz l1 ∧ g.bo ≤ g'.bo
+  | _, _, Forall2.nil, nex, nex1, l, g, g', hl, h => by
+    simp only [copyAll] at h
+    cases st_pure h
+    exact ⟨l, rfl, hl, Nat.le_refl _⟩
+  | _, _, Forall2.cons hb ht, nex, nex1, l, g, g', hl, h => by
+    simp only [copyAll] at h
+    obtain ⟨nx, g1, e1, h⟩ := st_bind h
+    obtain ⟨c', ec, rc, bo1⟩ := copyL_rel hi hl hb e1
+    obtain ⟨l1, el, r1, bo2⟩ := copyAll_rel hi ht nx nex1 c' g1 g' rc h
+    refine ⟨l1, ?_, r1, Nat.le_trans bo1 bo2⟩
+    simp only [List.foldlM_cons, ec, Option.bind_eq_bind, Option.bind_some]
+    exact el
 
 end Comp
 end SkaModel

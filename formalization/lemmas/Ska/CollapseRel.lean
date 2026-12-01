@@ -19,7 +19,8 @@ carries a correspondence `ρ` of blocks and identifiers:
 
 Here: the relation, its list form (`fkRel_iff`, `bdRel_iff` over `Forall2`), monotonicity in
 `ρ`, and what does not read the names: `+lazy-to-inter1` (`l2i_rel`, so the two collapses agree:
-`shapeCol_rel`), `+none-equivalent`, `+lazy-empty`, `+lazy-prune`. -/
+`shapeCol_rel`), `+none-equivalent`, `+lazy-empty`, `+lazy-prune`, `+lazy-size` (`size_rel`,
+`lazyBig_rel`: with no soft block and no soft identifier). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -79,6 +80,12 @@ theorem forall2_mono {α β : Type} {R R' : α → β → Prop} (hR : ∀ a b, R
     ∀ {l : List α} {l' : List β}, Forall2 R l l' → Forall2 R' l l'
   | _, _, Forall2.nil => Forall2.nil
   | _, _, Forall2.cons h t => Forall2.cons (hR _ _ h) (forall2_mono hR t)
+
+theorem forall2_map {α β γ δ : Type} {R : α → β → Prop} {R' : γ → δ → Prop} {f : α → γ} {g : β → δ}
+    (hfg : ∀ a b, R a b → R' (f a) (g b)) : ∀ {l : List α} {l' : List β}, Forall2 R l l' →
+    Forall2 R' (l.map f) (l'.map g)
+  | _, _, Forall2.nil => Forall2.nil
+  | _, _, Forall2.cons h t => Forall2.cons (hfg _ _ h) (forall2_map hfg t)
 
 /-- The last entries of two related lists are related. -/
 theorem forall2_getLast {α β : Type} {R : α → β → Prop} : ∀ {l : List α} {l' : List β}, Forall2 R l l' →
@@ -244,6 +251,37 @@ theorem noneEqB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S))
     simp only [Lazy.noneBonds, noneEqB, noneEq_rel l l' hl, noneEqB_rel r r' hr]
 end
 
+mutual
+/-- `+lazy-size` is the count of `+laze-big` with no soft identifier. -/
+theorem size_rel {ρ : Nat → Nat → Prop} : ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b →
+    ∀ c, Lazy.lazySizeGo c a = cntGo Lazy.noSoft c b
+  | Lazy.mk s f bd, Laze.mk s' f' b', h, c => by
+    obtain ⟨-, -, -, hf, hb⟩ := lzRel_mk.1 h
+    simp only [Lazy.lazySizeGo, cntGo]
+    split
+    · rfl
+    · rw [sizeF_rel f f' hf, sizeB_rel bd b' hb]
+theorem sizeF_rel {ρ : Nat → Nat → Prop} : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S)))
+    (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' → ∀ c, Lazy.sizeForks c f = cntF Lazy.noSoft c f'
+  | [], f', h, c => by simp only [FkRel] at h; subst h; rfl
+  | ((oy, y), (on, n)) :: r, f', h, c => by
+    simp only [FkRel] at h
+    obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hr⟩ := h
+    simp only [Lazy.sizeForks, cntF, size_rel y y' hy, size_rel n n' hn, sizeF_rel r r' hr]
+theorem sizeB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)),
+    BdRel ρ b b' → ∀ c, Lazy.sizeBonds c b = cntB Lazy.noSoft c b'
+  | [], b', h, c => by simp only [BdRel] at h; subst h; rfl
+  | (o, l) :: r, b', h, c => by
+    simp only [BdRel] at h
+    obtain ⟨i, l', r', rfl, -, hl, hr⟩ := h
+    simp only [Lazy.sizeBonds, cntB, Lazy.noSoft, Bool.false_eq_true, if_false, size_rel l l' hl, sizeB_rel r r' hr]
+end
+
+/-- `+lazy-big` is `+laze-big` where no identifier is soft. -/
+theorem lazyBig_rel {ρ : Nat → Nat → Prop} {a : Lazy S} {b : Laze S} (h : LzRel ρ a b) :
+    Lazy.lazyBig a = lazeBig Lazy.noSoft b := by
+  simp only [Lazy.lazyBig, Lazy.lazySize, lazeBig, size_rel a b h]
+
 theorem fkRel_isEmpty {ρ : Nat → Nat → Prop} {f : List ((Nat × Lazy S) × (Nat × Lazy S))}
     {f' : List ((Nat × Laze S) × (Nat × Laze S))} (h : FkRel ρ f f') : f.isEmpty = f'.isEmpty :=
   forall2_isEmpty (fkRel_iff.1 h)
@@ -280,6 +318,74 @@ theorem lazyPrune_rel {ρ : Nat → Nat → Prop} {a : Lazy S} {b : Laze S} (h :
         rw [lazyEmpty_rel he.2.2.1, lazyEmpty_rel he.2.2.2]
       · intro e e' he
         rw [lazyEmpty_rel he.2]
+
+/-! ## The tests of `%6` under `%next` that do not read the names (track M4) -/
+
+mutual
+/-- `+this-only` is `+laze-this-only`. -/
+theorem thisOnly_rel {ρ : Nat → Nat → Prop} : ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b → thisOnly a = thisOnlyS b
+  | Lazy.mk ⟨ned, lok⟩ f bd, Laze.mk ⟨ned', lok'⟩ f' b', h => by
+    obtain ⟨-, e1, e2, hf, hb⟩ := lzRel_mk.1 h
+    have e1' : ned' = needToOrd ned := e1
+    have e2' : lok' = lok := e2
+    subst e1'
+    subst e2'
+    cases ned <;> simp only [thisOnly, thisOnlyS, needToOrd, thisOnlyF_rel f f' hf, thisOnlyB_rel bd b' hb]
+theorem thisOnlyF_rel {ρ : Nat → Nat → Prop} : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S)))
+    (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' → thisOnlyForks f = thisOnlyF f'
+  | [], f', h => by simp only [FkRel] at h; subst h; rfl
+  | ((oy, y), (on, n)) :: r, f', h => by
+    simp only [FkRel] at h
+    obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hr⟩ := h
+    simp only [thisOnlyForks, thisOnlyF, thisOnly_rel y y' hy, thisOnly_rel n n' hn, thisOnlyF_rel r r' hr]
+theorem thisOnlyB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)),
+    BdRel ρ b b' → thisOnlyBonds b = thisOnlyB b'
+  | [], b', h => by simp only [BdRel] at h; subst h; rfl
+  | (o, l) :: r, b', h => by
+    simp only [BdRel] at h
+    obtain ⟨i, l', r', rfl, -, hl, hr⟩ := h
+    simp only [thisOnlyBonds, thisOnlyB, thisOnly_rel l l' hl, thisOnlyB_rel r r' hr]
+end
+
+mutual
+/-- `+soft-fork` is `|` where no block is soft. -/
+theorem softFork_noSoft (uns : Need → Bool) : ∀ (l : Lazy S), softFork Lazy.noSoft uns l = false
+  | Lazy.mk s f b => by
+    simp only [softFork, softForkBonds_noSoft uns b, softForkForks_noSoft uns f, Bool.or_false]
+theorem softForkBonds_noSoft (uns : Need → Bool) : ∀ (b : List (Nat × Lazy S)),
+    softForkBonds Lazy.noSoft uns b = false
+  | [] => rfl
+  | (o, l) :: rest => by
+    simp only [softForkBonds, Lazy.noSoft, Bool.false_and, softFork_noSoft uns l, softForkBonds_noSoft uns rest,
+      Bool.or_false]
+theorem softForkForks_noSoft (uns : Need → Bool) : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S))),
+    softForkForks Lazy.noSoft uns f = false
+  | [] => rfl
+  | ((_, a), (_, b)) :: rest => by
+    simp only [softForkForks, softFork_noSoft uns a, softFork_noSoft uns b, softForkForks_noSoft uns rest,
+      Bool.or_false]
+end
+
+mutual
+/-- `+laze-soft-fork` is `|` where no identifier is soft. -/
+theorem softForkS_noSoft (uns : NeedOrd → Option Bool) : ∀ (l : Laze S), softForkS Lazy.noSoft uns l = some false
+  | Laze.mk s f b => by
+    simp only [softForkS, softForkSB_noSoft uns b, softForkSF_noSoft uns f]
+    rfl
+theorem softForkSB_noSoft (uns : NeedOrd → Option Bool) : ∀ (b : List (Nat × Laze S)),
+    softForkSB Lazy.noSoft uns b = some false
+  | [] => rfl
+  | (o, l) :: rest => by
+    simp only [softForkSB, Lazy.noSoft, Bool.false_eq_true, if_false, softForkS_noSoft uns l,
+      softForkSB_noSoft uns rest]
+    rfl
+theorem softForkSF_noSoft (uns : NeedOrd → Option Bool) : ∀ (f : List ((Nat × Laze S) × (Nat × Laze S))),
+    softForkSF Lazy.noSoft uns f = some false
+  | [] => rfl
+  | ((_, a), (_, b)) :: rest => by
+    simp only [softForkSF, softForkS_noSoft uns a, softForkS_noSoft uns b, softForkSF_noSoft uns rest]
+    rfl
+end
 
 end Comp
 end SkaModel

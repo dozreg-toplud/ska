@@ -2,6 +2,7 @@ import lemmas.Glue.Instance17
 import lemmas.Ska.TabModel
 import lemmas.Ska.MsgKeptAbs
 import lemmas.Ska.RunShapeCongr
+import lemmas.Ska.CollapseRun
 
 /-!
 # `tabOf`: the final table of the SCC loop, on the pill's sets (track M, 2026-12-01)
@@ -773,6 +774,33 @@ theorem sofT_eq (L : LongB FinMap) (b : Bell) (sure : Bell → NeedOrd)
     (hq : ∀ c ∈ Comp.callBells q, reachB L b c = true) (hc : reachB L b c = true) (nd : NeedOrd) :
     sofT L b sure m p q c nd = sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) sure m p q c nd :=
   sofMask_eq _ _ _ sure hcl hm hp hq hc nd
+
+/-- **L1 at the table for an SCC whose members are in the fragment** (track M4): the final pass on
+the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and the shape
+equation on the fragment (`compRealS2_shape_frag`).  NAMED HYPOTHESES, none proved here: `hin` (a
+fact on `+inlined`: the direct calls and traps of a member's nomm inside the SCC are its `kids`);
+`hfr` (every member's nomm is in `simFrag false`); `hco` (`CallsOK` at the views the sweeps left:
+every callee of a direct call has a code entry and BOTH soft tests are false there); `hans` (at
+those views the `%done` compile and the `%must` compile of every member answer). -/
+theorem finalStillT_frag (cf : Nat) (L : LongB FinMap) (b : Bell)
+    (hin : ∀ k (c : Bell), ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
+      c.toNoun ∈ sccL L b → c.toNoun ∈ kidsT L b k)
+    (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT cf L k).nm = true)
+    (hco : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      Comp.CallsOK (xT L) (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+        (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) Option.none (infoT cf L k).nm)
+    (hans : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      ∃ od om, memDoneMS2 (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+          (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (snP L) (infoT cf L k) = some od ∧
+        sweepM ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ Mode.must
+          (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+            (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (infoT cf L k) = some om) :
+    FinalStillT cf L b := by
+  refine finalStillT_of cf L b (fun k vn vs vn' vs' h => cfgT_kidsOnly cf L b _ k (hin k) vn vs vn' vs' h) ?_
+  intro n sl h k hk
+  obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
+  exact compRealS2_shape_frag ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
+    (hfr k hk) (hco n sl h k hk) hd hm
 
 end Glue
 end SkaModel
