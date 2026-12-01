@@ -1,4 +1,5 @@
 import lemmas.Glue.Assemble17
+import lemmas.Glue.InFragPure
 
 /-! Axioms of track G's seventeenth pass (`Wire17`, `Assemble17`). -/
 
@@ -59,3 +60,5 @@ open Formalization SkaModel Glue
 #print axioms Comp.frag0_iff
 #print axioms Comp.nextGCS_shape
 #print axioms Comp.Frag0.as
+#print axioms Comp.closedS_bomb
+#print axioms Glue.inFragOnH_of_rest
