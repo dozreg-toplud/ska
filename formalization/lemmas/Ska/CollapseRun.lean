@@ -8,7 +8,7 @@ identifiers (`Inv`), the lazy need and the `laze` they return are related (`LzRe
 correspondence that extends `ρ` and is bounded by the new states.
 
 **`sim_run`**: `SimAt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every nomm
-`n` of the fragment `simFrag` (cons, `%0`, `%1`, `%3`, `%4`, `%5`, `%7`, `%10`) (ONE induction on the nomm, every goal and `sup`), and
+`n` of the fragment `simFrag` (cons, `%0`, `%1`, `%2` with no known callee, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`) (ONE induction on the nomm, every goal and `sup`), and
 **`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in the fragment.
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
@@ -223,6 +223,48 @@ theorem boUp_doneBlocks : BoUp (doneBlocks : CM (TreapMap mugF) (Nat × Nat)) :=
   unfold doneBlocks
   bo_up
 
+theorem boUp_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM (TreapMap mugF) (List Pole)}
+    (hh : ∀ x a, BoUp (kh x a)) (ht : ∀ x a, BoUp (kt x a)) (ops : List Pole) : BoUp (kernBoth r d kh kt ops) := by
+  unfold kernBoth
+  dsimp only
+  have hc : BoUp (crashM : CM (TreapMap mugF) (List Pole)) := BoUp.crash
+  bo_up
+  all_goals first | exact hh _ _ | exact ht _ _ | exact hc | skip
+
+theorem boUp_kernLoop : ∀ (ned : Need) (r : Nat) (ops : List Pole),
+    BoUp (kernLoop r ned ops : CM (TreapMap mugF) (List Pole))
+  | Need.none, r, ops => by simp only [kernLoop]; exact BoUp.pure _
+  | Need.this d, r, ops => by
+    simp only [kernLoop]
+    split
+    · exact BoUp.crash
+    · exact BoUp.pure _
+  | Need.pair p q, r, ops => by
+    simp only [kernLoop]
+    exact BoUp.bind boUp_re (fun rn => boUp_kernBoth r rn (fun x a => boUp_kernLoop p x a)
+      (fun x a => boUp_kernLoop q x a) ops)
+  | Need.both d h t, r, ops => by
+    simp only [kernLoop]
+    exact boUp_kernBoth r d (fun x a => boUp_kernLoop h x a) (fun x a => boUp_kernLoop t x a) ops
+
+attribute [local irreducible] walkLazyS in
+theorem boUpS_kernS (o : Nat) (laz : Lazy CSet) : BoUpS (kernS o laz : CMS (TreapMap mugF) Nat) := by
+  unfold kernS
+  have hw : ∀ (f : Nat → Sure CSet → CMS (TreapMap mugF) Unit), (∀ o s, BoUpS (f o s)) → BoUpS (walkLazyS f o laz) :=
+    fun f hf => boUpS_walkLazyS hf o laz
+  bo_up
+  all_goals first
+    | (apply hw
+       intro oLaz sur
+       have h1 := boUp_sureRequireLook sur
+       bo_up
+       all_goals first | exact boUp_kernLoop _ _ _ | skip)
+    | skip
+
+theorem boUpS_kerfS (nex : NextL CSet) : BoUpS (kerfS nex : CMS (TreapMap mugF) (Nat × Nat)) := by
+  unfold kerfS
+  exact BoUpS.bind (BoUpS.liftS (boUp_emit _)) (fun o => BoUpS.bind (boUpS_kernS o _) (fun r => BoUpS.pure _))
+
 /-! ## Goals -/
 
 /-- Two goals correspond. -/
@@ -335,6 +377,8 @@ def simFrag : Nomm → Bool
   | Nomm.n5 p q => simFrag p && simFrag q
   | Nomm.n7 p q => simFrag p && simFrag q
   | Nomm.n10 _ v q => simFrag v && simFrag q
+  | Nomm.n2 p q Option.none => simFrag p && simFrag q
+  | Nomm.n12 p q => simFrag p && simFrag q
   | _ => false
 
 /-- **`+run` against `+run-shape`**, on the fragment: ONE induction on the nomm, over every goal
@@ -575,7 +619,28 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨ρ1, le1, i1, r1⟩ := ihq _ _ _ _ _ _ _ _ _ _ hg hi e1 f1
     obtain ⟨ρ2, le2, i2, r2⟩ := ihp (NextL.goal nx) (GoalS.next l1) _ _ _ _ _ _ _ _ r1 i1 hr hs
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
-  | Nomm.n2 _ _ _, hf, _ => by simp [simFrag] at hf
+  | Nomm.n2 p q Option.none, hf, sup => by
+    simp only [simFrag, Bool.and_eq_true] at hf
+    have ihp := sim_run env snd x p hf.1 sup
+    have ihq := sim_run env snd x q hf.2 sup
+    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    simp only [runLCS2, callLS] at hr
+    simp only [runShape] at hs
+    obtain ⟨nx, s1, e1, hr1⟩ := st_bind hr
+    obtain ⟨⟨out, pro⟩, s2, e2, hr2⟩ := st_bind hr1
+    obtain ⟨ra, s3, e3, hr3⟩ := st_bind hr2
+    obtain ⟨rb, s4, e4, hr4⟩ := st_bind hr3
+    obtain ⟨o, s5, e5, hr5⟩ := st_bind hr4
+    have b1 : s.g.bo ≤ s1.g.bo := by
+      obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+      exact (simpleNextL_rel hg e1').2
+    have b2 := (boUpS_kerfS _).le _ _ _ e2
+    have b3 := (BoUpS.liftS boUp_re).le _ _ _ e3
+    have b4 := (BoUpS.liftS boUp_re).le _ _ _ e4
+    have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
+    exact pair_tail ihq ihp p (lzRel_this rb) (lzRel_this ra) hi
+      (Nat.le_trans b1 (Nat.le_trans b2 (Nat.le_trans b3 (Nat.le_trans b4 b5)))) hr5 hs
+  | Nomm.n2 _ _ (some _), hf, _ => by simp [simFrag] at hf
   | Nomm.n6 _ _ _, hf, _ => by simp [simFrag] at hf
   | Nomm.n10 a v q, hf, sup => by
     simp only [simFrag, Bool.and_eq_true] at hf
@@ -604,7 +669,27 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2', r2⟩
   | Nomm.n11s _ _ _, hf, _ => by simp [simFrag] at hf
   | Nomm.n11d _ _ _ _, hf, _ => by simp [simFrag] at hf
-  | Nomm.n12 _ _, hf, _ => by simp [simFrag] at hf
+  | Nomm.n12 p q, hf, sup => by
+    simp only [simFrag, Bool.and_eq_true] at hf
+    have ihp := sim_run env snd x p hf.1 sup
+    have ihq := sim_run env snd x q hf.2 sup
+    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    simp only [runLCS2] at hr
+    simp only [runShape] at hs
+    obtain ⟨nx, s1, e1, hr1⟩ := st_bind hr
+    obtain ⟨⟨out, pro⟩, s2, e2, hr2⟩ := st_bind hr1
+    obtain ⟨ra, s3, e3, hr3⟩ := st_bind hr2
+    obtain ⟨rb, s4, e4, hr4⟩ := st_bind hr3
+    obtain ⟨o, s5, e5, hr5⟩ := st_bind hr4
+    have b1 : s.g.bo ≤ s1.g.bo := by
+      obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+      exact (simpleNextL_rel hg e1').2
+    have b2 := (boUpS_kerfS _).le _ _ _ e2
+    have b3 := (BoUpS.liftS boUp_re).le _ _ _ e3
+    have b4 := (BoUpS.liftS boUp_re).le _ _ _ e4
+    have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
+    exact pair_tail ihq ihp p (lzRel_this ra) (lzRel_this rb) hi
+      (Nat.le_trans b1 (Nat.le_trans b2 (Nat.le_trans b3 (Nat.le_trans b4 b5)))) hr5 hs
   | Nomm.mean _ _ _ _ _, hf, _ => by simp [simFrag] at hf
 
 end Comp

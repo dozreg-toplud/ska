@@ -22,9 +22,10 @@ sweeps' compile (`sweepM_nn`), and the shape equation is what is left inside
 `laze` of `+run-shape`.
 
 The inner equation (`CollapseAgree`) is a simulation of `runLCS2` by `runShape` (one induction on
-the nomm, over every goal and `sup`).  It is PROVED for the nomms built from cons, `%0`, `%1`, `%3`,
-`%4`, `%5`, `%7`, `%10` (`collapseAgree_frag`, `Ska/CollapseRun.lean`, track M3) and NOT proved at
-`%2`, `%6`, the hints, `%12` and `%mean` (README Gaps 35 (g), (h)). -/
+the nomm, over every goal and `sup`).  It is PROVED for the nomms built from cons, `%0`, `%1`,
+`%2` with no known callee, `%3`, `%4`, `%5`, `%7`, `%10`, `%12` (`collapseAgree_frag`,
+`Ska/CollapseRun.lean`, track M3) and NOT proved at the direct `%2`, `%6`, the hints `%11` and
+`%mean` (README Gaps 35 (g), (h)). -/
 
 namespace Formalization
 namespace SkaModel
