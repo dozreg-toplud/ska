@@ -718,6 +718,82 @@ theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) 
         exact tidy_normSockH hs0
   · exact hbake E.root E.root.less hI.root
 
+/-- **The new keys of the code table** (track P, 2026-12-01, for `KeysValid`): a key that
+`+ska-poke` adds is `[bake fol]` of a bell with a datum, so its sock is not `%void` (a bake is
+its code requirement or has a noun, `bakes_ok`; the code requirement of a bell with a datum has
+a noun, `MemoDat` of the new memo), and its formula has an entry in the new memo (`CodeMemo` of
+the ghost table for a datum of this poke).  So the keys are bells `+validate-bell` keeps as
+soon as the formulas of the memo are cells. -/
+theorem skaPokeB_keys {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
+    (hinv : InvB lib L) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
+    (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
+    ∀ bl ve, Treap.get L'.code bl = some ve → (∃ ve0, Treap.get L.code bl = some ve0) ∨
+      (bl.less ≠ Sock.void ∧ ∃ ms s ent, Treap.get L'.memo bl.fol = some ms ∧ Treap.get ms s = some ent) := by
+  obtain ⟨code, hpi, hcm⟩ := hinv.ghost
+  unfold skaPokeB at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl⟩ := he
+  dsimp only at hbg ⊢
+  generalize hE : pokeEnv (jet (pokeDat dats memo') reg'') fold frozen L.vars root dats memo' rd = E at hbg
+  obtain ⟨hpi', -⟩ := skaPoke_sound env hpi hw hnr hnvr hsk
+  have hlk' : LessKeys memo' := by
+    unfold skaPoke at hsk
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsk
+    obtain ⟨_, _, pr', _, _, _, he⟩ := hsk
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨-, -, rfl, -, -⟩ := he
+    exact lessKeys_pokeMemo _ hinv.lessKeys
+  have hcm' := codeMemo_poke hcm hsk
+  have hEdat : E.dat = pokeDat dats memo' := by rw [← hE]; rfl
+  unfold bakeGraph at hbg
+  simp only [Option.bind_eq_some_iff] at hbg
+  obtain ⟨st, hloop, hfin⟩ := hbg
+  obtain ⟨f1, -, -, -⟩ := finalFold_spec E st _ _ _ _ _ hfin
+  intro bl ve hb
+  have hr : realOf (addCode L.code (newCode L.code baked)) bl = some ve.nomm := by
+    show (Treap.get (addCode L.code (newCode L.code baked)) bl).map (·.nomm) = some ve.nomm
+    rw [hb]; rfl
+  rw [realOf_add] at hr
+  split at hr
+  · rename_i nb0 hr0
+    left
+    unfold realOf at hr0
+    obtain ⟨ve0, h0, -⟩ := Option.map_eq_some_iff.1 hr0
+    exact ⟨ve0, h0⟩
+  · right
+    obtain ⟨ve', hve', -⟩ := Option.map_eq_some_iff.1 hr
+    rcases f1 bl ve' hve' with h0 | ⟨e, hel, rfl, d, sites, hd, -⟩
+    · simp [Treap.get_empty] at h0
+    · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
+      -- the bell `e.1` has an entry in the new memo, under its formula and code requirement
+      have hmem : (Treap.get (gutMi memo' e.1.fol) e.1.less).isSome = true := by
+        rw [hEdat] at hd
+        unfold pokeDat at hd
+        split at hd
+        · rename_i d' hd'
+          cases hc : code e.1 with
+          | some nb => exact hcm' e.1 nb (by simp [extendCode, hc])
+          | none => exact hcm' e.1 d'.nomm (by simp [extendCode, hc, hd'])
+        · obtain ⟨ent, he, -⟩ := Option.map_eq_some_iff.1 hd
+          rw [he]; rfl
+      obtain ⟨ent, he⟩ := Option.isSome_iff_exists.mp hmem
+      unfold gutMi Treap.gut at he
+      cases hm : Treap.get memo' e.1.fol with
+      | none => simp [hm, Treap.get_empty] at he
+      | some ms =>
+        simp only [hm, Option.getD_some] at he
+        refine ⟨?_, ms, e.1.less, ent, rfl, he⟩
+        have hl : ent.2.less = e.1.less := hlk' _ _ _ _ hm he
+        obtain ⟨-, ⟨y, hy⟩, -⟩ := hpi'.dat _ _ _ _ hm he
+        rw [hl] at hy
+        show e.2 ≠ Sock.void
+        rcases bakes_ok E hloop e.1 e.2 hs with hbk | ⟨-, y', hy'⟩
+        · rw [hbk]; intro hv; rw [hv] at hy; exact hy
+        · intro hv; rw [hv] at hy'; exact hy'
+
 /-! ## The variant key -/
 
 /-- **A variant is right for every code bell that lists it**: a variant `v`
