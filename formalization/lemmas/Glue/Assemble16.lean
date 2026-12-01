@@ -3,6 +3,7 @@ import lemmas.Glue.RefSideR
 import lemmas.Ska.BakeHaltNorm
 import lemmas.Ska.PokeLeavesF
 import lemmas.Compiler.RegisterFastOK
+import lemmas.Compiler.RegisterFastHalts
 import lemmas.Ska.KruskalBT
 import lemmas.Glue.PokeOtherFast
 
@@ -293,12 +294,10 @@ theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 /-- **The leaves of `halting`** at the reference `ref` and the reached states `I` (the bake leaf
 is a hypothesis of its own: `BakeEnds` in `gap16`, Q's `BakeDrops` in `gap17`).  `CgHalts` is
 derived (`cgHalts_of_rg` at `RegsGood ∘ regOfP`, `fastOK_pill` with `Route14.registerFast`, P's
-`idxSets`, and W's theorem `kruskalBT`: Kruskal's tree theorem for the pass loop's binary trees,
-`lemmas/Ska/KruskalBT.lean`): the leaves are what it asks. -/
+`idxSets`, F's theorem `regFastRet` (the pill's `+register-fast` returns on tidy socks at
+`RegsGood`, `lemmas/Compiler/RegisterFastHalts.lean`) and W's theorem `kruskalBT`: Kruskal's tree
+theorem for the pass loop's binary trees, `lemmas/Ska/KruskalBT.lean`): the leaf is what it asks. -/
 structure HaltLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
-  /-- F: the pill's `+register-fast` returns on tidy socks at `RegsGood` (that it keeps
-  `RegsGood` is `regFast_keeps`, from P's theorem `idxSets`). -/
-  fast : RegFastRet RegsGood
   /-- no owner: the root bell has a whole-subject form, at reached states. -/
   root : RootAnswersOnR Ar libP ref I
 
@@ -320,7 +319,7 @@ theorem gap_of_leaves (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
     { pokeModel := hM
       contract := hG.1
       halting := halting_of_cgMPOnR Ar hCH hRO hR.skaPoke
-        (cgHalts_of_rg Ana.kruskalBT env hR.he (fastOK_pill (regFastOK_of idxSets hH.fast) env hR.registerFast) regOfP)
+        (cgHalts_of_rg Ana.kruskalBT env hR.he (fastOK_pill (regFastOK_of idxSets regFastRet) env hR.registerFast) regOfP)
         hJ hB hH.root flagsOf
       invStart := hG.2.2
       invKept := hG.2.1

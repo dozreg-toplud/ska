@@ -6,6 +6,7 @@ import lemmas.Compiler.PokeLinkJetsP
 import lemmas.Hoon.TapIn
 import lemmas.Hoon.IntIn
 import lemmas.Compiler.PokeLinkRegTem
+import lemmas.Ska.Bake
 
 /-!
 # The links of `+register-fast`'s return (track F, `RegFastRet`)
@@ -426,11 +427,11 @@ abbrev rfS7 (fore batt p par lab data miss root co bt rest bat sam : Noun) : Nou
   C fore (C batt (C p (C par (C lab (C data (C (C miss (C root (C co (C bt rest)))) (C bat (C sam ana))))))))
 
 /-- **The parents in `root`**: `?.  (~(has by root.gen) data.fore)  ~  ?.  (all:ca cape.fore)  ~
-(~(get ju root.gen) data.fore)`, a set. -/
+(~(get ju root.gen) data.fore)`, a set of elements of `root`. -/
 theorem rfPastA_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
     (hR : JugSets root) :
     ∃ s, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPastA = some s ∧
-      IsSet mugF s := by
+      IsSet mugF s ∧ ∀ x, Has s x → ∃ k t, Get root k t ∧ Has t x := by
   have h2 := ana_layer2
   simp only [gitG.layer2.axis] at h2
   obtain ⟨f, hf, hfi⟩ := has_by_pill root df hR.1
@@ -438,24 +439,26 @@ theorem rfPastA_run (batt p par lab data miss root co bt rest bat sam df : Noun)
   rw [rfPastA_eq]
   cases f with
   | false =>
-    exact ⟨A 0, by simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob], isSet_nil⟩
+    exact ⟨A 0, by simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob], isSet_nil,
+      fun x hx => absurd hx not_has_atom⟩
   | true =>
-    obtain ⟨s, hju, hset, -⟩ := rfJuGet root df hR
+    obtain ⟨s, hju, hset, hmem⟩ := rfJuGet root df hR
     cases hc : Ca.all cf
     · exact ⟨A 0, by
         simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob, knit_anno.lib.arm_at,
-          ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc], isSet_nil⟩
+          ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc], isSet_nil,
+        fun x hx => absurd hx not_has_atom⟩
     · exact ⟨s, by
         simp [nock_exec, h2, by.arm_at, by_arm, by.has.arm_at, has_arm, hh, loob, knit_anno.lib.arm_at,
           ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc, ju.arm_at, ju_arm,
-          ju.get.arm_at, ju_get_arm, hju], hset⟩
+          ju.get.arm_at, ju_get_arm, hju], hset, fun x hx => ⟨df, hmem x hx⟩⟩
 
 /-- **The parents in `batt`**: `(~(get ju batt.gen) data.batt-fore)` of `batt-fore=(pull:so fore 2)`
-when it is a known cell, else `~`; a set. -/
+when it is a known cell, else `~`; a set of elements of `batt`. -/
 theorem rfPastB_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
     (hB : JugSets bt) :
     ∃ s, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPastB = some s ∧
-      IsSet mugF s := by
+      IsSet mugF s ∧ ∀ x, Has s x → ∃ k t, Get bt k t ∧ Has t x := by
   have h2 := ana_layer2
   simp only [gitG.layer2.axis] at h2
   have hp := so_pull_pill (Sock.mk cf df) 2
@@ -464,70 +467,73 @@ theorem rfPastB_run (batt p par lab data miss root co bt rest bat sam df : Noun)
   rcases hq : So.pullLoop cf df 2 with _ | ⟨cb, db⟩
   · rw [hq] at hp
     exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
-      so_pull_arm, hp, Sock.toNoun], isSet_nil⟩
+      so_pull_arm, hp, Sock.toNoun], isSet_nil, fun x hx => absurd hx not_has_atom⟩
   rw [hq] at hp
   cases hc : Ca.all cb
   · exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
       so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
-      loob], isSet_nil⟩
+      loob], isSet_nil, fun x hx => absurd hx not_has_atom⟩
   rcases db with k | ⟨d1, d2⟩
   · exact ⟨A 0, by simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
       so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
-      loob], isSet_nil⟩
-  obtain ⟨s, hju, hset, -⟩ := rfJuGet bt (C d1 d2) hB
+      loob], isSet_nil, fun x hx => absurd hx not_has_atom⟩
+  obtain ⟨s, hju, hset, hmem⟩ := rfJuGet bt (C d1 d2) hB
   exact ⟨s, by simp [nock_exec, h2, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at,
     so_pull_arm, hp, Sock.toNoun, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm, ca_all_gate, hc,
-    loob, ju.arm_at, ju_arm, ju.get.arm_at, ju_get_arm, hju], hset⟩
+    loob, ju.arm_at, ju_arm, ju.get.arm_at, ju_get_arm, hju], hset, fun x hx => ⟨_, hmem x hx⟩⟩
 
-/-- **`past`: `~(tap in (~(uni in A) B))`** of the two sets: a list. -/
+/-- **`past`: `~(tap in (~(uni in A) B))`** of the two sets: a list of elements of `root` and
+`batt`. -/
 theorem rfPast_run (batt p par lab data miss root co bt rest bat sam df : Noun) (cf : Cape)
     (hR : JugSets root) (hB : JugSets bt) :
     ∃ l, nock (rfS7 (C cf.toNoun df) batt p par lab data miss root co bt rest bat sam) rfPast =
-      some (listN l) := by
+      some (listN l) ∧
+      ∀ x ∈ l, (∃ k t, Get root k t ∧ Has t x) ∨ ∃ k t, Get bt k t ∧ Has t x := by
   have h2 := ana_layer2
   simp only [gitG.layer2.axis] at h2
-  obtain ⟨sA, eA, hA⟩ := rfPastA_run batt p par lab data miss root co bt rest bat sam df cf hR
-  obtain ⟨sB, eB, hB'⟩ := rfPastB_run batt p par lab data miss root co bt rest bat sam df cf hB
-  obtain ⟨out, eu, ho, -⟩ := uni_in layer2 gorIn_morIn_layer2 sA sB hA hB'
+  obtain ⟨sA, eA, hA, mA⟩ := rfPastA_run batt p par lab data miss root co bt rest bat sam df cf hR
+  obtain ⟨sB, eB, hB', mB⟩ := rfPastB_run batt p par lab data miss root co bt rest bat sam df cf hB
+  obtain ⟨out, eu, ho, hm⟩ := uni_in layer2 gorIn_morIn_layer2 sA sB hA hB'
   simp only [rfS7] at eA eB
-  refine ⟨tapList out, ?_⟩
+  refine ⟨tapList out, ?_, fun x hx => ((hm x).1 ((mem_tapList_set ho x).1 hx)).imp (mA x) (mB x)⟩
   rw [rfPast_eq]
   simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap out ho, in.uni.arm_at, uni_in_arm, eA, eB,
     eu]
 
 /-! ## `+register-template` returns: the normalize trap -/
 
-/-- **The normalize trap of `+register-template` returns on a tidy sock**, a tidy sock cell (P's
-`rtNormBat_tidy` for what it answers): induction on the cape, the two recursive calls on the
-halves. -/
-theorem rtNormBat_ret (X : Noun) : ∀ (c : Cape) (d : Noun), TidyC c d →
-    ∃ t, nock (C rtNormBat (C (C c.toNoun d) X)) rtNormBat = some t ∧ TidyCell t
-  | Cape.yes, d, _ => by
-    have e : nock (C rtNormBat (C (C Cape.yes.toNoun d) X)) rtNormBat = some (C (A 0) d) := by
-      rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]; simp [nock_exec, Cape.toNoun]
-    exact ⟨_, e, rtNormBat_tidy X _ _ _ e⟩
-  | Cape.no, d, _ => by
-    have e : nock (C rtNormBat (C (C Cape.no.toNoun d) X)) rtNormBat = some (C (A 1) (A 0)) := by
-      rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]; simp [nock_exec, Cape.toNoun]
-    exact ⟨_, e, rtNormBat_tidy X _ _ _ e⟩
-  | Cape.cell _ _, Noun.atom _, h => h.elim
-  | Cape.cell c1 c2, Noun.cell d1 d2, h => by
-    obtain ⟨-, h1, h2⟩ := h
-    obtain ⟨l, e1, cl, dl, rfl, -⟩ := rtNormBat_ret X c1 d1 h1
-    obtain ⟨r, e2, cr, dr, rfl, -⟩ := rtNormBat_ret X c2 d2 h2
-    have : ∃ t, nock (C rtNormBat (C (C (Cape.cell c1 c2).toNoun (C d1 d2)) X)) rtNormBat = some t := by
-      rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]
-      rcases cl with _ | _ | ⟨_, _⟩ <;> rcases cr with _ | _ | ⟨_, _⟩ <;>
-        simp [nock_exec, Cape.toNoun, e1, e2]
-    obtain ⟨t, e⟩ := this
-    exact ⟨t, e, rtNormBat_tidy X _ _ _ e⟩
+/-- **The normalize trap of `+register-template` is `normCD`** (the model of `+norm-sock`, the
+same code), a crash where a cell of the cape lies over an atom: induction on the cape, the two
+recursive calls on the halves. -/
+theorem rtNormBat_run (X : Noun) : ∀ (c : Cape) (d : Noun),
+    nock (C rtNormBat (C (C c.toNoun d) X)) rtNormBat = (Bake.normCD c d).map fun p => C p.1.toNoun p.2
+  | Cape.yes, d => by
+    rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]; simp [nock_exec, Cape.toNoun, Bake.normCD]
+  | Cape.no, d => by
+    rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]; simp [nock_exec, Cape.toNoun, Bake.normCD]
+  | Cape.cell c1 c2, Noun.atom a => by
+    rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]; simp [nock_exec, Cape.toNoun, Bake.normCD]
+  | Cape.cell c1 c2, Noun.cell d1 d2 => by
+    have e1 := rtNormBat_run X c1 d1
+    have e2 := rtNormBat_run X c2 d2
+    rw [congrArg (nock (C rtNormBat _)) rtNormBat_eq]
+    rcases h1 : Bake.normCD c1 d1 with _ | ⟨cl, dl⟩
+    · rw [h1] at e1
+      simp [nock_exec, Cape.toNoun, Bake.normCD, e1, h1]
+    rcases h2 : Bake.normCD c2 d2 with _ | ⟨cr, dr⟩
+    · rw [h1] at e1; rw [h2] at e2
+      simp [nock_exec, Cape.toNoun, Bake.normCD, e1, e2, h1, h2]
+    rw [h1] at e1; rw [h2] at e2
+    rcases cl with _ | _ | ⟨_, _⟩ <;> rcases cr with _ | _ | ⟨_, _⟩ <;>
+      simp [nock_exec, Cape.toNoun, Bake.normCD, e1, e2, h1, h2]
 
-/-- **The normalize step of `+register-template` returns on a tidy sock cell**, in `ana`. -/
-theorem rtNorm_ret (B pax clue reg d : Noun) (c : Cape) (h : TidyC c d) :
-    ∃ t, nock (C B (C (C pax (C (C c.toNoun d) (C clue reg))) ana)) rtNorm = some t ∧ TidyCell t := by
+/-- **The normalize step of `+register-template`**, in `ana`. -/
+theorem rtNorm_run (B pax clue reg d : Noun) (c : Cape) :
+    nock (C B (C (C pax (C (C c.toNoun d) (C clue reg))) ana)) rtNorm =
+      (Bake.normCD c d).map fun p => C p.1.toNoun p.2 := by
   rw [rtNorm_eq]
   simp only [nock_exec]
-  exact rtNormBat_ret _ c d h
+  exact rtNormBat_run _ c d
 
 end Compiler
 end Formalization
