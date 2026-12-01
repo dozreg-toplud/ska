@@ -1831,10 +1831,10 @@ also feed `direPokeAt`):
   `+kerf` as `kerfS`), so `softR` and `refS` answer at a hinted member; `refR` stays K's hint-free ring
   model (`none` at a hint), so `refS` is `softR` there (`SoftAt` by its first disjunct).  CHECKED on
   the compiler, the whole straight: `PessData.fast.map pesOk = [0, 0]` on the nomm as dumped
-  (`fast-r4-9`, `fast-r5-57`: `%fast`), `w15` of the extra cases (`~>(%xx ..)`), and the 19 `%done`
+  (`fast-r4-9`, `fast-r5-57`: `%fast`), `w15` of the extra cases (`~>(%xx ..)`), and the 21 `%done`
   compiles of `sccreal.py --hint` (`Ska/SccLoopHintCheck.lean`, `+sound` as `soundFar` on the dumped
   code table): `%spot` under `!:` (one loop with a soft call under 8 `%spot`s, a two-member SCC),
-  `~|  %boom` (dynamic `%mean`), `~_` of a constant trap (`%hcp` / `%hce`), a scry (`%12`): 18 agree.
+  `~|  %boom` (dynamic `%mean`), `~_` of a constant trap (`%hcp` / `%hce`), a scry (`%12`), one-bell SCCs with no self call (`ho1`): 20 agree.
   The one that does not is the member of `hm3`, the DEFERRED `%mean`: the model is `none`.  PROVED
   with the cases: `runLCS2_ssim` (hence `ringsS`, `softR_rings`), `kcs_runLCS2`, `runLCS2_congr` /
   `finishLFCS2_congr` (now under `EnvOn`: the purity at the traps of the constant `%mean`s),
@@ -1843,7 +1843,17 @@ also feed `direPokeAt`):
   and `pess` are asked at hint-free nomms.  NOT done: K's soft run link `CompRunAtXTS (runLCS2 ..)` at
   a hint case (K's hint links `partH_*` are against `runLCHR env snd true`: they need `mono` as a
   parameter first, then the lift into the soft shape), and the deferred `%mean` (a `SoftCall` of kind
-  `%mean` with `aux`, the `%mean` branch of `+soft-emit`, `%hmp` / `%hme`).  The text of I7 follows.
+  `%mean` with `aux`, the `%mean` branch of `+soft-emit`, `%hmp` / `%hme`).
+  SAME FAMILY, NOT REPAIRED (a question of the glue track, read and tested by I8): the PLAIN n-ary
+  run `runLC` (and `runLCM`, `runLCMR`) still has no hint case; the in-place change is in the soft
+  run only.  `Compiler.OneCalleeA` (`CompSccOfOneAny.lean`), the only disjunct of `CalleeHSDSw` at a
+  callee alone in its SCC with no self call (the other asks a non-singleton SCC or `CalleeIn CALLS n
+  n`), asks `SixOk nm` (false at any hint AND at any direct call) and `CompOne` (`runLC` and
+  `finishLFC` answer).  So `GateRest8All.table` (`Glue/UnaryGate8.lean`) is false at such a callee in
+  `D` whose `+inlined` nomm holds a hint.  Witness on the compiler: the first compile of `ho1`
+  (`sccreal.py --hint`, index 19 of `Ska/SccLoopHintCheck.lean`): one bell, no self call, no soft
+  call, 15 `%spot`s; the compiler compiles it, the soft model gives its straight, `runLCHR env snd
+  false` answers, `runLC` is `none`.  The text of I7 follows.
   **FINDING F3 (I7): `scc` is FALSE at a hinted n-ary member.**  `refR D .. b false` is `finishLFCR`
   (`runLCMR env false`) and `softR D` is `finishLFCS2` (`runLCS2`): neither run has a hint case
   (`| _ => none`), so `refS D .. b false = none` when the nomm of `+inlined` holds a hint, while the

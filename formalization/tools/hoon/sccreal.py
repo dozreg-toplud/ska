@@ -698,7 +698,8 @@ FLAG = r'''
 # `hs2`: the two-member SCC of `w17` under `!:`; `hm1`: `~|  %boom` (%mean with a constant clue:
 # a %11, the trap is not deferred); `hm2`: `~_` of a constant trap (the nomm %mean, +mean-konst
 # gives the product: %hcp / %hce); `hy1`: a scry (%12); `hm3`: `~_` of a trap that reads the
-# sample (the nomm %mean with NO constant: the deferred %mean, %hmp / %hme, not modelled).
+# sample (the nomm %mean with NO constant: the deferred %mean, %hmp / %hme, not modelled); `ho1`:
+# under `!:` a gate that calls another gate once, no loop (one-bell SCCs with no self call).
 HINT = r"""
 =/  cases=(list [nam=@tas gat=*])
   :~  :-  %hs1  =>  ~  !:  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
@@ -710,6 +711,10 @@ HINT = r"""
       :-  %hm2  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[98 111]] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
       :-  %hy1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s .^(* /cx/foo)] $(i.s .+(i.s), j.s 5, k.s -.j.s))))
       :-  %hm3  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[i.s]] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %ho1  =>  ~  !:  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) x [x n]))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) y (a .+(m) y)))
+        --
   ==
 """
 # The pessimized finish at a bell with a RING (track I7, 2026-12-01): `r4-9` and `r5-57` of
