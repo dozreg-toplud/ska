@@ -7,6 +7,7 @@ needs the harness `~/work/ska-scratch/nocw/nct` and `samx5.hoon` beside it.
 
 * `fix.hoon`        22 formulas, `+eval-top` against `+mock`
 * `six300.hoon`     (track C, 2026-12-01) `+eval-top` against `+mink` on 18 cases: a `%6` whose test holds 300 nested `%6` (in the test's test, in its branch, mixed), at the top (`%done`) and in a cons (`%next`), on `[1 1]`, `[1 2]`, `5`: all the same (`[%done %bad 0]`, 900 s limit, about 30 s).  The bound `sixCount ≤ 255` of `KeepX` / `TagX` is the proofs', not the compiler's
+* `sixunary.hoon`  (track C, 2026-12-01) `+eval-top` against `+mink` on 216 cases: a `%6` whose test is a `%4`, `%3`, `%5` (of `%6`s, up to 300 nested), a `%6` of such, a `[7 p q]` around one, a cons (with a `%6` part, or of two axes), at the top (`%done`), in a cons (`%next`) and as the test of a `%6` in a `%7`, on `[1 1]`, `[1 2]`, `5`, `[0 1]`, `[0 0]`, `0`: all the same (`[%done %bad 0]`, 900 s limit, about 40 s)
 * `stale.hoon`      the stale entry of `+analyze` (fixed in fefb95d)
 * `sect.hoon`       the threading cases of `+sect` through `+eval-top`
 * `sect2.hoon`      the same on the code before `+optimize`

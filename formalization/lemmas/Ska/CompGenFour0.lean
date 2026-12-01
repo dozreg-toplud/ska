@@ -649,17 +649,15 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
 
 /-! ## `[4 p]` and `[3 p]` under `%done` -/
 
-/-- **`[4 p]` under `%done`, the operand in `NextGC0`**: `four_done_pre`,
+/-- **`[4 p]` under `%done` or `%pick` (`pk`), the operand in `NextGC0`**: `four_done_pre`,
 the operand's `NextGC0` under `%next (lazy-from-reg arg) (jmp0 o)`
 (`premG_ofSure`), `unaryGD_ok` with `incTone`. -/
-theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm}
+theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm} {pk : Bool}
     (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb p) :
-    ∀ P, DoneGS S Map lib N env P (C (A 4) fb) (Nomm.n4 p) false := by
+    ∀ P, DoneGS S Map lib N env P (C (A 4) fb) (Nomm.n4 p) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
-  obtain rfl := hg.done
-  simp only [CGoal.toL] at hr
   have M : MinkC4 lib P (C (A 4) fb) fb := minkC4_four lib P fb
-  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (lib := lib) d0 hu hcb hr
+  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (lib := lib) hg d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (lazyReg (g0.re + 1) : Sure S)) (jmp0 g0.bo) g' :=
     premG_ofSure (by omega) (by omega) (by omega) trivial
       (fun x hx => by
@@ -673,17 +671,15 @@ theorem cm2_done_n4 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nom
     (fun r hr => by have h' : r = g0.re + 1 := hr; subst h'; exact ⟨Nat.le_succ _, by omega⟩) (by omega) hfr Rp gup
     hfix hblk, Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
 
-/-- **`[3 p]` under `%done`, the operand in `NextGC0`**: `three_done_pre`,
+/-- **`[3 p]` under `%done` or `%pick` (`pk`), the operand in `NextGC0`**: `three_done_pre`,
 the operand's `NextGC0` under `%next (lazy-from-reg r) (jmp0 o)`,
 `unaryGD_ok` with `wutTone`. -/
-theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm}
+theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nomm} {pk : Bool}
     (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb p) :
-    ∀ P, DoneGS S Map lib N env P (C (A 3) fb) (Nomm.n3 p) false := by
+    ∀ P, DoneGS S Map lib N env P (C (A 3) fb) (Nomm.n3 p) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
-  obtain rfl := hg.done
-  simp only [CGoal.toL] at hr
   have M : MinkC3 lib P (C (A 3) fb) fb := minkC3_three lib P fb
-  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (lib := lib) b0 d0 hu hcb hr
+  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (lib := lib) hg b0 d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (lazyReg a : Sure S)) (jmp0 o) g' :=
     premG_ofSure (by omega) (by omega) ho trivial
       (fun x hx => by
@@ -695,20 +691,18 @@ theorem cm2_done_n3 (lib : Lib) (N : Needs) (env : CallEnv) {fb : Noun} {p : Nom
     E GU hc (fun r hr => by have h' : r = a := hr; subst h'; exact ha) ho hfr Rp gup hfix hblk,
     Resp.lu, Resp.cl, Resp.ecl, Resp.sa⟩
 
-/-- **`[5 p q]` under `%done`, the parts in `NextGC0`**: `five_done_pre`,
+/-- **`[5 p q]` under `%done` or `%pick` (`pk`), the parts in `NextGC0`**: `five_done_pre`,
 the pair under `%next [this r-p this r-q] (jmp0 o)` (`pairG0`),
 `unaryGD_ok` with `eqqTone` (`MinkC5.fwdT`, `MinkC5.bwdT`). -/
-theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nomm}
+theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nomm} {pk : Bool}
     (hp : Frag0 fp p) (hq : Frag0 fq q)
     (Hp : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q) :
-    ∀ P, DoneGS S Map lib N env P (n3 (A 5) fp fq) (Nomm.n5 p q) false := by
+    ∀ P, DoneGS S Map lib N env P (n3 (A 5) fp fq) (Nomm.n5 p q) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
-  obtain rfl := hg.done
-  simp only [CGoal.toL] at hr
   have M : MinkC5 lib P (n3 (A 5) fp fq) fp fq := minkC5_five lib P fp fq
   have hfb := hp.cell
   obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
-    five_done_pre (lib := lib) b0 d0 hu hcb hr
+    five_done_pre (lib := lib) hg b0 d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (pairReg a : Sure S)) (jmp0 o) g' :=
     premG_ofSure (by omega) (by omega) ho (by simp [pairReg, Distinct, NMem])
       (fun x hx => by
