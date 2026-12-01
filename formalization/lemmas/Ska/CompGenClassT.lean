@@ -57,6 +57,7 @@ theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : N
     cases hp <;> exact Annot.cons (ihp P) (ihq P)
   | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
   | n6 _ _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
+  | n6g hc _ _ iha ihb => exact fun P => Annot.n6 (ck2_annot hc P) (iha P) (ihb P)
   | n4 _ ih => exact fun P => Annot.n4 (ih P)
   | n3 _ ih => exact fun P => Annot.n3 (ih P)
   | n5 _ _ ihp ihq => exact fun P => Annot.n5 (ihp P) (ihq P)

@@ -439,12 +439,11 @@ with the test of `PickFrag` (in the class at `%pick`: `DoneGS … true`, and
 added (`+copy`), or past `+lazy-max` the test's with the shut register
 (`runOKGen_shut`); the test's entries keep their labels, fills and tags. -/
 theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c a b : Nomm}
-    (hcg : Frag0 fc c) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
+    (hcp : c.pure = true) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
     (Ha : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a)
     (Hb : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) :
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
   intro P sup region g0 g9 L th nex H hL h
-  have hcp : c.pure = true := hcg.pure
   rw [runLC_six_nextE env sup c a b hL th region] at h
   obtain ⟨u0, u1, x1, x0, xc, lz, lw, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hw, hC, hrest⟩ :=
     sixNextSimpleC_apart h

@@ -78,6 +78,11 @@ inductive Frag0 : Noun → Nomm → Prop
   | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → Frag0 fc q → Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
   | n6 {fc fa fb : Noun} {c a b : Nomm} : Frag0 fc c → PickFrag fc c → Frag0 fa a → Frag0 fb b →
       Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+  /-- A `%6` whose test is any `GenFrag` nomm (a `[7 p q]` test with `p` not
+  of `ConsFrag` is in `GenFrag`, not in `Frag0`); kept apart from `n6`,
+  whose test needs the induction hypothesis. -/
+  | n6g {fc fa fb : Noun} {c a b : Nomm} : GenFrag fc c → Frag0 fa a → Frag0 fb b →
+      Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
   | n4 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 4) f) (Nomm.n4 p)
   | n3 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 3) f) (Nomm.n3 p)
   | n5 {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (n3 (A 5) fp fq) (Nomm.n5 p q)
@@ -89,6 +94,7 @@ theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := b
   | cons _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
   | n7 hp _ ihq => simp [Nomm.pure, genFrag_pure hp.toGen, ihq]
   | n6 _ _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
+  | n6g hc _ _ iha ihb => simp [Nomm.pure, genFrag_pure hc, iha, ihb]
   | n4 _ ih => simp [Nomm.pure, ih]
   | n3 _ ih => simp [Nomm.pure, ih]
   | n5 _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
@@ -116,10 +122,10 @@ def Closed0N7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
     (∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fc q) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q)
 
-/-- **`%6` under `%next` at an entry-free goal**: the test of `Frag0` in
-the class at `%pick`, the branches in the class. -/
+/-- **`%6` under `%next` at an entry-free goal**: the test pure and in the
+class at `%pick`, the branches in the class. -/
 def Closed0N6 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fc fa fb : Noun} {c a b : Nomm}, Frag0 fc c → (∀ P, DoneGS S Map lib N env P fc c true) →
+  ∀ {fc fa fb : Noun} {c a b : Nomm}, c.pure = true → (∀ P, DoneGS S Map lib N env P fc c true) →
     Frag0 fa a → Frag0 fb b →
     (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b)

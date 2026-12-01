@@ -1009,7 +1009,15 @@ theorem frag0_all (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm}
     | n7 _ hk => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) T (ihq.2.2 hk)
   | n6 hc hpc ha hb ihc iha ihb =>
     have Hc := ihc.2.2 hpc
-    refine ⟨closed0_n6 lib N env hc Hc ha hb iha.1 ihb.1, cm2_done_n6 lib N env Hc iha.2.1 ihb.2.1, fun hk => ?_⟩
+    refine ⟨closed0_n6 lib N env hc.pure Hc ha hb iha.1 ihb.1, cm2_done_n6 lib N env Hc iha.2.1 ihb.2.1,
+      fun hk => ?_⟩
+    cases hk with
+    | gen h => exact doneGS_genFrag_pick lib N env h
+    | n6 _ ha' hb' => exact cm2_done_n6 lib N env Hc (iha.2.2 ha') (ihb.2.2 hb')
+  | n6g hc ha hb iha ihb =>
+    have Hc := doneGS_genFrag_pick (S := S) (Map := Map) lib N env hc
+    refine ⟨closed0_n6 lib N env (genFrag_pure hc) Hc ha hb iha.1 ihb.1, cm2_done_n6 lib N env Hc iha.2.1 ihb.2.1,
+      fun hk => ?_⟩
     cases hk with
     | gen h => exact doneGS_genFrag_pick lib N env h
     | n6 _ ha' hb' => exact cm2_done_n6 lib N env Hc (iha.2.2 ha') (ihb.2.2 hb')
