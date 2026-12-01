@@ -381,6 +381,25 @@ theorem straightReturns_of (h : RunEnds) : StraightReturns := by
   obtain ⟨pres, ends⟩ := h env snd nm nex g1 hpre e1
   exact Comp.toStraight_of_run (w.1.gr Comp.bg_gen0) n d pres ends e2
 
+/-- **`RunEnds` holds** (T5): the run from the empty state keeps the complete graph (`Comp.GX`, the
+field `gx` of `Comp.Up`: every made label has a block, the chains of passed blocks end), and with
+the block graph (`Comp.BG`: every jump leads to a made label) every jump's block is there. -/
+theorem runEnds : RunEnds := by
+  intro env snd nm nex g1 hpre e1
+  obtain ⟨nex', g1', e', π', w, d, n⟩ :=
+    Comp.runLCHR_ret (S := CSet) (Map := TreapMap mugF) env snd true (Comp.sixT env snd true) nm Option.none hpre
+      (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial
+  rw [e1] at e'
+  cases e'
+  have bg := w.1.gr Comp.bg_gen0
+  have gx := w.1.gx Comp.bg_gen0 Comp.gx_gen0
+  refine ⟨fun k b hk j hj => ?_, gx.2⟩
+  obtain ⟨j1, j2, -⟩ := (bg.blk k b hk).2.2.2 j hj
+  exact gx.1 _ j1 j2
+
+/-- **Leaf (b) holds: `+to-straight` returns** on what the top run and `+kerf` leave. -/
+theorem straightReturns : StraightReturns := straightReturns_of runEnds
+
 /-- **K's record gives what the run reads** (`Comp.RunPre`) at the states of `D`: `%10` axes not
 `0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, and `CodeClosed` of `PGood6`),
 and for each direct callee a need that `+need-ord-alloc-regs` accepts (`Comp.OrdAlloc`), which NO

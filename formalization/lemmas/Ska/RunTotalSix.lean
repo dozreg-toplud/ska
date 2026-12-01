@@ -1282,6 +1282,12 @@ theorem sixT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : S
 theorem bg_gen0 : BG (gen0 : Gen Map) :=
   ⟨by simp [gen0], fun o b e => by simp [gen0, HoonMap.get_empty] at e⟩
 
+theorem gx_gen0 : GX (gen0 : Gen Map) :=
+  ⟨fun o o1 lo => by simp [gen0] at lo; omega,
+    fun x => Acc.intro x fun y hy => by
+      obtain ⟨j, ej, -⟩ := hy
+      simp [gen0, HoonMap.get_empty] at ej⟩
+
 /-- **`+to-straight` returns on what `+kerf` leaves of a run's result**, from the block graph that
 `Up` carries (`BG`) and the two facts it does not: every jump's block is there, and the chains of
 passed blocks end (for which `acc_of_lb` gives a certificate in the labels, `StraightTotal.lean`).
