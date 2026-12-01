@@ -1,4 +1,5 @@
 import lemmas.Compiler.PokeLinkGood8
+import lemmas.Ska.IdentCell
 
 /-!
 # `PGood9`: `PGood8` with `jets-hot` empty (track P, README Gaps 23)
@@ -16,8 +17,12 @@ read it, and the pill starts from the bunt.  Checked on the real compiler:
 returns `[%drop ~]` and the state unchanged, every `[%jets ~]` drops nothing,
 and no poke but `%full` changes `memo`, `code`, `calls`, `vars` or `seek`.
 
-* `PGood9 Cls st := PGood8 Cls st ∧ st.hot = A 0`; `good9_empty`;
-  `pokeS_full_hot` (the model's `%full` keeps `hot`), **`good9_full_step`**;
+* `PGood9 Cls st := PGood8 Cls st ∧ st.hot = A 0`, and since P12 (2026-12-01) the clauses
+  `keys` (`KeysValid`: every key of the code table is a bell `+validate-bell` keeps) and
+  `cells` (`MemoCells`: every formula of the persistent memo that has an entry is a cell);
+  `good9_empty`; `pokeS_full_hot` (the model's `%full` keeps `hot`), **`skaKeysValid`** (was the
+  leaf `Glue.SkaKeysValid`: `+ska-poke` keeps both clauses, `skaPokeB_keys` and
+  `skaPoke_cells`), **`good9_full_step`**;
 * `OtherKeeps9`: `OtherKeeps8` asked at states with `hot = ~`, and keeping it;
 * **`pokeReachGood9`**, **`pokeModel_fullReachP13`** (the top of
   `pokeModel_fullReachP12` with `OtherKeeps9`);
@@ -31,13 +36,26 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeF SkaModel.PokeM SkaModel.AnnotSF FinMap
 
-/-- **The invariant**: `PGood8`, and `jets-hot` is `~`. -/
+/-- **The keys of the code table are bells `+validate-bell` keeps** (`%kval` of
+`tools/hoon/direoff.hoon`): the sock is no `%void` and the formula is a cell. -/
+def KeysValid (code : FinMap Bell (VarEntry FinMap)) : Prop :=
+  ∀ b e, FinMap.get code b = some e → Bell.ofNoun? b.toNoun = some b
+
+/-- **The invariant**: `PGood8`, `jets-hot` is `~`, the keys of the code table are bells
+`+validate-bell` keeps, and the formulas of the persistent memo are cells. -/
 structure PGood9 (Cls : Straight (TreapMap mugF) → Prop) (st : PSt) : Prop where
   good8 : PGood8 Cls st
   hot : st.hot = A 0
+  keys : KeysValid st.long.code
+  cells : MemoCells st.long.memo
 
 theorem good9_empty (Cls : Straight (TreapMap mugF) → Prop) (lib : Lib) : PGood9 Cls emptySt :=
-  ⟨good8_empty Cls lib, rfl⟩
+  ⟨good8_empty Cls lib, rfl, fun b e hb => by
+      have h0 : FinMap.get (Treap.empty : FinMap Bell (VarEntry FinMap)) b = none := rfl
+      exact absurd (h0.symm.trans hb) (by simp),
+    fun f ms s ent h _ => by
+      have h0 : Treap.get (Treap.empty : Memo FinMap) f = none := Treap.get_empty f
+      exact absurd (h0.symm.trans h) (by simp)⟩
 
 section Keep
 
@@ -63,14 +81,55 @@ variable {R : Type} {env : Env R}
   {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → R}
   {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
 
+/-- **The model's `+ska-poke` adds only bells `+validate-bell` keeps to the code table, and
+keeps the formulas of the memo cells** (was the leaf `Glue.SkaKeysValid`, what was left of
+`DireOnKeys`; checked on the real compiler: `%kval` of `tools/hoon/direoff.hoon`,
+`tools/hoon/keysvalid.hoon`).  A new key is `[bake fol]` of a bell with a datum: its sock is not
+`%void` and its formula has an entry in the new memo (`skaPokeB_keys`); a new formula of the
+memo is the formula of an identity of the graph, a cell (`skaPoke_cells`: the root of a `%full`
+and the identities of direct calls). -/
+theorem skaKeysValid (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf) {lib : Lib}
+    {L : LongB FinMap} (hI : InvB lib L) (hc : MemoCells L.memo) (hv : KeysValid L.code) {s f j hot : Noun}
+    {r : Bell × LongB FinMap × Noun × Noun} (e : Ar.skaPoke s f L j hot = some r) :
+    MemoCells r.2.1.memo ∧ KeysValid r.2.1.code := by
+  rw [hA] at e
+  cases f with
+  | atom _ => simp [anaArmP] at e
+  | cell f1 f2 =>
+    simp only [anaArmP, Option.map_eq_some_iff] at e
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
+    have hroot : (Sock.mk Cape.yes s, C f1 f2).1 ≠ Sock.void := Sock.noConfusion
+    have hkeys := skaPokeB_keys env hI (wf_root s) (normSock_yes s) hroot hk
+    have hcells : MemoCells L'.memo := by
+      unfold skaPokeB at hk
+      obtain ⟨a, ha, hk'⟩ := Option.bind_eq_some_iff.1 hk
+      obtain ⟨bg, -, e'⟩ := Option.map_eq_some_iff.1 hk'
+      have h1 := skaPoke_cells (root := (Sock.mk Cape.yes s, C f1 f2)) ⟨f1, f2, rfl⟩ hc ha
+      simp only [Prod.mk.injEq] at e'
+      obtain ⟨-, rfl, -⟩ := e'
+      exact h1
+    refine ⟨hcells, fun b ve hb => ?_⟩
+    rcases hkeys b ve hb with ⟨ve0, h0⟩ | ⟨hnv, ms, s', ent, h1, h2⟩
+    · exact hv b ve0 h0
+    · obtain ⟨fa, fb, hf⟩ := hcells _ ms s' ent h1 h2
+      obtain ⟨less, fol⟩ := b
+      cases less with
+      | void => exact absurd rfl hnv
+      | mk c d =>
+        have hf' : fol = C fa fb := hf
+        subst hf'
+        exact Bell.ofNoun?_toNoun c d fa fb
+
 /-- **The model's `%full` keeps `PGood9`**, given `PGood6` of the new state (as `good7_full_step`). -/
 theorem good9_full_step (hA : Ar.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
     (hJS : JetsOfSets jetsOf)
     (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
     (hg : PGood9 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) (h6 : PGood6 Cls st') :
-    PGood9 Cls st' :=
-  ⟨good8_full_step hA hJS st s f pr st' hg.good8 h h6,
-    (pokeS_full_hot h).trans hg.hot⟩
+    PGood9 Cls st' := by
+  obtain ⟨r, e1, hl⟩ := pokeS_full_long h
+  obtain ⟨lib, hI⟩ := hg.good8.good7.good6.good5.invB
+  obtain ⟨hc, hv⟩ := skaKeysValid hA hI hg.cells hg.keys e1
+  exact ⟨good8_full_step hA hJS st s f pr st' hg.good8 h h6, (pokeS_full_hot h).trans hg.hot, hl ▸ hv, hl ▸ hc⟩
 
 end Keep
 
@@ -94,7 +153,7 @@ theorem otherGood9 {fl : Flags} {Cls : Straight (TreapMap mugF) → Prop} (h : O
       (∀ s f, ovo ≠ (Ovum.full s f).toNoun) → ∃ st', PGood9 Cls st' ∧ enc fl st' = c' := by
   intro st ovo p c' hg hp hh hf
   obtain ⟨st', h1, h2, h3, h4⟩ := h st ovo p c' hg.good8.good7 hg.hot hp hh hf
-  exact ⟨st', ⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3⟩, h4⟩
+  exact ⟨st', ⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3, h2 ▸ hg.keys, h2 ▸ hg.cells⟩, h4⟩
 
 variable (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun))
 variable {R : Type} {envR : Env R}

@@ -120,7 +120,7 @@ theorem good3_mid (hK : SkaKeeps Ar) (hS : SkaCodeKeeps Ar) (hO : SccOfKeeps Ar)
 theorem good3_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCodeKeeps Ar) (hO : SccOfKeeps Ar)
     (hC : UnaryCacheKeeps Ar Cls) (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
     (hg : PGood3 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) : PGood3 Cls st' := by
-  have hgood := good_full_step hK hU st s f pr st' hg.good2.good h
+  have hgood := good_full_step hK hU st s f pr st' hg.good2.good h (fun _ _ _ _ => trivial)
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨hc', hv', hold, e0, hroot⟩ := hS st s f r hg.good2.closed hg.vars e1
@@ -224,7 +224,7 @@ theorem pokeModel_fullGood3 (env : Env Noun) (hhe : env.he = heSock) (hth : env.
   | atom a => rw [pokeN_full_atom, liftPoke_enc_fl]; simp [pokeS, hAt]
   | cell f₁ f₂ =>
     refine pokeN_fullAt4 fl Ar Cls hC hO st s f₁ f₂ ?_ (fun r e => ?_) (fun r q e e3 => ?_)
-      (optInAt_of_good hK hU st s _ hg.good2.good)
+      (optInAt_of_good hK hU st s _ hg.good2.good (fun _ _ _ _ => trivial))
     · obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -⟩ := hg.good2.good.maps
       obtain ⟨key, hk, -, -⟩ := keyRaw_enc fl st hg.good2.good.jets.2
       exact skaLinkAt_of fl Ar env hhe hth hsoft hrf st s (C f₁ f₂) r1 r2 r3 r4 (C pd (C ca bk)) key hj hk
