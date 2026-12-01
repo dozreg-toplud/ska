@@ -398,7 +398,7 @@ def SemG (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm nex.th
       L.sure th (Q s) r
@@ -410,7 +410,7 @@ def SemGW (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (t
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
@@ -444,9 +444,13 @@ structure OutG (L : Lazy S) (th : Jmp) (g0 : Gen Map) (nex : NextL S) : Prop whe
 `AgreeLB`, `GrowU` is `GrowG`, and the fronts read one need per label. -/
 theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
     {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
-    (hg : ((entries L).map Prod.fst).Nodup) :
+    (hg : ((entries L).map Prod.fst).Nodup) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo) :
     RunOKGen lib N P f L th Q x g0 g1 nex := by
   have hnd := R.nodup
+  have toLB : ∀ {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+      {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
+      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeLB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
+    fun h => ⟨h.1, fun e he l => absurd (hfr e he) (by omega)⟩
   refine { re := R.re, bo := R.bo, drop := R.drop, keep := R.keep, grow := R.grow.toG, cfr := R.cfr, lo := R.lo,
            hi := R.hi, ent := R.ent, regs := R.regs, dist := R.dist, eregs := R.eregs, labs := R.labs,
            labDisj := labDisj_of_nodup hnd, dreg := R.dreg, ncond := R.ncond, econd := R.econd,
@@ -465,10 +469,10 @@ theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
       intro lib σ O c gul st t ned A s0 s v d w hn' hq hA
       exact (fs lib σ O c gul st t ned A s0 s v d w hn' hq hA.nil).toL
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => (ag st' t).toLB hnd)
+    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => toLB (ag st' t))
       hned regs hh hn
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => (ag st' t).toLB hnd)
+    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => toLB (ag st' t))
       hned regs hh hn res hres
 
 end Comp

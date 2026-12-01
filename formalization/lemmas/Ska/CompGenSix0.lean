@@ -121,9 +121,8 @@ theorem sixBrG_fwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     (hF : OracleFwd lib Inv ν O n) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
     {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → lo ≤ y) {t : Trace} {s0 s : Noun} (hs : P s)
     {o : Nat}
-    (hblk : ∀ st' : σ, ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
-      FillSem lib O cc gul st' t ned lo x.laz.sure A s0 s)
-    (ag : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gA gB x.laz s0 s)
+    (hblk : ∀ st' : σ, EntA lib O cc gul st' t ned lo [x.laz.sure] o [] (Termin.hop x.th) s0 s)
+    (ag : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gA gB x.laz s0 s)
     {sur : Sure S} {th : Jmp} (hth : th.args = []) (dsur : Distinct sur.ned) {barg : Nat}
     (hbarg : HoonMap.get cc.blocks barg = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩)
     (hob : HoonMap.get cc.blocks ob = some ⟨[], [], Termin.hop ⟨(flattenNeed u.ned).map some, barg⟩⟩)
@@ -133,9 +132,6 @@ theorem sixBrG_fwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     {st : σ} {tm : Trace} (hI : Inv st) (htr : Forall2 (FrameRel lib (ν st)) t tm)
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {r : Tone} (hm : minkF lib gul n tm s f = some r) :
     GoalSemCM lib O cc gul Inv ν K st R2 t tm (jmp0 o) (CGoal.next sur th) r := by
-  obtain ⟨A, hcb, hFl⟩ := hblk st
-  have e0 : goJ lib O cc gul st R2 t (jmp0 o) = execBlob lib O cc gul st R2 t ⟨[], A, Termin.hop x.th⟩ [] :=
-    goJ_jmp0 _ _ _ _ hcb
   have dj : ∀ y, NMem ned y → ¬ NMem x.laz.sure.ned y := fun y hy hy' => by
     have := hned y hy; have := Rx.re
     rcases Rx.regs y hy' with e | e
@@ -143,17 +139,17 @@ theorem sixBrG_fwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     · omega
   have fitsIff : ∀ p, FitsS u p ↔ FitsS sur p := fun p => by simp only [FitsS, hl, hcp.fits p]
   by_cases fi : FitsS x.laz.sure s
-  · obtain ⟨R3, hh3, k3, e3⟩ := (fillSem_runK hFl hR2 x.th).1 fi
+  · obtain ⟨R3, hh3, k3, e3⟩ := (entA_runK (hblk st) hR2).1 fi
     have hn3 : HoldsN ned R3 s0 := HoldsN.agree ned (fun y hy => k3 y (Or.inl hy) (dj y hy)) hR2
     have G : GoalSemCM lib O cc gul Inv ν (fun y => (y < gA.re ∨ NMem ned y) ∧ ¬ NMem u.ned y) st R3 t tm x.th
         (CGoal.next u (jmp0 ob)) r :=
       goalSemCMD_toCM (Rx.sem cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag
         (fun y hy => Nat.le_trans hlo (hned y hy)) R3 hh3 hn3)
-    exact goalSemCM_step (Needs.le_refl _) (fun y hy => k3 y (hK y hy).1 (hK y hy).2.1) (e0.trans e3) _ r
+    exact goalSemCM_step (Needs.le_refl _) (fun y hy => k3 y (hK y hy).1 (hK y hy).2.1) e3 _ r
       (goalSemCM_forkN hth dsur hbarg hob hl hcp ujs
         (K' := fun y => (y < gA.re ∨ NMem ned y) ∧ ¬ NMem u.ned y)
         (fun y hy => ⟨⟨(hK y hy).2.2.1, (hK y hy).2.2.2.1⟩, (hK y hy).2.2.2.2⟩) G)
-  · have crash := e0.trans ((fillSem_runK hFl hR2 x.th).2 fi)
+  · have crash := (entA_runK (hblk st) hR2).2 fi
     rcases (Rx.nec s hs fi).1 gul n tm r hm with rfl | ⟨p, rfl, hp⟩
     · exact ⟨Tone.two t, st, hI, Needs.le_refl _, crash, ToneRel.two htr⟩
     · exact ⟨fun fp => absurd ((fitsIff p).mpr fp) hp,
@@ -167,9 +163,8 @@ theorem sixBrG_bwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     (hB : OracleBwd lib Inv ν O) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
     {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → lo ≤ y) {t : Trace} {s0 s : Noun} (hs : P s)
     {o : Nat}
-    (hblk : ∀ st' : σ, ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
-      FillSem lib O cc gul st' t ned lo x.laz.sure A s0 s)
-    (ag : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gA gB x.laz s0 s)
+    (hblk : ∀ st' : σ, EntA lib O cc gul st' t ned lo [x.laz.sure] o [] (Termin.hop x.th) s0 s)
+    (ag : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gA gB x.laz s0 s)
     {sur : Sure S} {th : Jmp} (hth : th.args = []) (dsur : Distinct sur.ned) {barg : Nat}
     (hbarg : HoonMap.get cc.blocks barg = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 th.there)⟩)
     (hob : HoonMap.get cc.blocks ob = some ⟨[], [], Termin.hop ⟨(flattenNeed u.ned).map some, barg⟩⟩)
@@ -180,9 +175,6 @@ theorem sixBrG_bwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {res : Tone × σ}
     (hres : goJ lib O cc gul st R2 t (jmp0 o) = some res) :
     ∃ r, Mink lib gul tm s f r ∧ GoalSemCM lib O cc gul Inv ν K st R2 t tm (jmp0 o) (CGoal.next sur th) r := by
-  obtain ⟨A, hcb, hFl⟩ := hblk st
-  have e0 : goJ lib O cc gul st R2 t (jmp0 o) = execBlob lib O cc gul st R2 t ⟨[], A, Termin.hop x.th⟩ [] :=
-    goJ_jmp0 _ _ _ _ hcb
   have dj : ∀ y, NMem ned y → ¬ NMem x.laz.sure.ned y := fun y hy hy' => by
     have := hned y hy; have := Rx.re
     rcases Rx.regs y hy' with e | e
@@ -190,17 +182,17 @@ theorem sixBrG_bwd {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} 
     · omega
   have fitsIff : ∀ p, FitsS u p ↔ FitsS sur p := fun p => by simp only [FitsS, hl, hcp.fits p]
   by_cases fi : FitsS x.laz.sure s
-  · obtain ⟨R3, hh3, k3, e3⟩ := (fillSem_runK hFl hR2 x.th).1 fi
+  · obtain ⟨R3, hh3, k3, e3⟩ := (entA_runK (hblk st) hR2).1 fi
     have hn3 : HoldsN ned R3 s0 := HoldsN.agree ned (fun y hy => k3 y (Or.inl hy) (dj y hy)) hR2
     obtain ⟨r, hr, G0⟩ := Rx.semB cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag
-      (fun y hy => Nat.le_trans hlo (hned y hy)) R3 hh3 hn3 res ((e0.trans e3).symm.trans hres)
+      (fun y hy => Nat.le_trans hlo (hned y hy)) R3 hh3 hn3 res (e3.symm.trans hres)
     have G : GoalSemCM lib O cc gul Inv ν (fun y => (y < gA.re ∨ NMem ned y) ∧ ¬ NMem u.ned y) st R3 t tm x.th
         (CGoal.next u (jmp0 ob)) r := goalSemCMD_toCM G0
-    exact ⟨r, hr, goalSemCM_step (Needs.le_refl _) (fun y hy => k3 y (hK y hy).1 (hK y hy).2.1) (e0.trans e3) _ r
+    exact ⟨r, hr, goalSemCM_step (Needs.le_refl _) (fun y hy => k3 y (hK y hy).1 (hK y hy).2.1) e3 _ r
       (goalSemCM_forkN hth dsur hbarg hob hl hcp ujs
         (K' := fun y => (y < gA.re ∨ NMem ned y) ∧ ¬ NMem u.ned y)
         (fun y hy => ⟨⟨(hK y hy).2.2.1, (hK y hy).2.2.2.1⟩, (hK y hy).2.2.2.2⟩) G)⟩
-  · have crash := e0.trans ((fillSem_runK hFl hR2 x.th).2 fi)
+  · have crash := (entA_runK (hblk st) hR2).2 fi
     obtain ⟨r, hr, hb⟩ := (Rx.nec s hs fi).2 gul tm
     refine ⟨r, hr, ?_⟩
     rcases hb with rfl | ⟨p, rfl, hp⟩
@@ -718,15 +710,13 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   have core : ∀ (cf : Map (Nat × List Nat)) (cc : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ)
       (gul : Noun) (t : Trace) (s0 s : Noun) (st : σ),
       (∀ k, k < g9'.re → HoonMap.get cf k = HoonMap.get g9'.cond k) →
-      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g0 g9' (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) s0 s) →
+      (∀ st' : σ, AgreeGA lib O cc gul st' t cf ned g0 g9' (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) s0 s) →
       HoonMap.get cc.blocks gC.bo = some ⟨[], [], Termin.hop xc.th⟩ ∧
-      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned gS gC xc.laz s0 s) ∧
-      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks gQ.bo = some ⟨[], A, Termin.hop x0.th⟩ ∧
-        FillSem lib O cc gul st' t ned g9'.re x0.laz.sure A s0 s) ∧
-      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned gR gQ x0.laz s0 s) ∧
-      (∀ st' : σ, ∃ A, HoonMap.get cc.blocks (gQ.bo + 1) = some ⟨[], A, Termin.hop x1.th⟩ ∧
-        FillSem lib O cc gul st' t ned g9'.re x1.laz.sure A s0 s) ∧
-      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned { gF with id := gF.id + 1 } gR x1.laz s0 s) ∧
+      (∀ st' : σ, AgreeGA lib O cc gul st' t cf ned gS gC xc.laz s0 s) ∧
+      (∀ st' : σ, EntA lib O cc gul st' t ned g9'.re [x0.laz.sure] gQ.bo [] (Termin.hop x0.th) s0 s) ∧
+      (∀ st' : σ, AgreeGA lib O cc gul st' t cf ned gR gQ x0.laz s0 s) ∧
+      (∀ st' : σ, EntA lib O cc gul st' t ned g9'.re [x1.laz.sure] (gQ.bo + 1) [] (Termin.hop x1.th) s0 s) ∧
+      (∀ st' : σ, AgreeGA lib O cc gul st' t cf ned { gF with id := gF.id + 1 } gR x1.laz s0 s) ∧
       HoonMap.get cc.blocks g0.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed u0.ned).map some, g0.bo + 2⟩⟩ ∧
       HoonMap.get cc.blocks (g0.bo + 1) = some ⟨[], [], Termin.hop ⟨(flattenNeed u1.ned).map some, g0.bo + 2⟩⟩ ∧
       HoonMap.get cc.blocks (g0.bo + 2) = some ⟨flattenNeed L.sure.ned, [], Termin.hop (jmp0 th.there)⟩ := by
@@ -745,14 +735,14 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
         o ∈ (entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond)).map Prod.fst → g0.bo ≤ o →
         HoonMap.get g9'.blocks o = some ⟨[], [], Termin.hop x.th⟩ → x.th.args = [] →
         (suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = [x.laz.sure] ∨ suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = [Sure.bunt, x.laz.sure]) →
-        ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
-          FillSem lib O cc gul st' t ned g9'.re x.laz.sure A s0 s := by
+        EntA lib O cc gul st' t ned g9'.re [x.laz.sure] o [] (Termin.hop x.th) s0 s := by
       intro o x st' hm hlo hb hxa hsu
-      obtain ⟨A, B, th', hg, hcb, hF⟩ := (ag st').2 o hm hlo
+      obtain ⟨B, th', hg, hE⟩ := (ag st').2 o hm hlo
       rw [hb] at hg
       simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg
       obtain ⟨rfl, rfl⟩ := hg
-      refine ⟨A, by rw [hcb]; simp [renJmp_nil _ hxa], hF.toOne ?_ ?_⟩
+      simp only [List.map_nil, renJmp_nil _ hxa] at hE
+      refine hE.imp (fun A' hA => (hA.toOne ?_ ?_).toL)
       · rcases hsu with e | e <;> rw [e] <;> simp
       · rcases hsu with e | e <;> rw [e] <;> simp
     refine ⟨?_, fun st' => ?_, fun st' => fork gQ.bo x0 st' (List.mem_map_of_mem (in0 _ List.mem_cons_self))
@@ -765,11 +755,11 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
         have := (labW e he).2; omega
       rw [(ag st).1 gC.bo (by omega) (by omega) hn, h9o]
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_nil _ hxca]
-    · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
+    · exact AgreeGA.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h9k o (by omega)) (fun e he => (lc e he).2) inC (fun o h0 h1 => sC o (by omega))
-    · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
+    · exact AgreeGA.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h9Q o h1) (fun e he => (la e he).2) (fun e he => in0 e (List.mem_cons_of_mem _ he)) sA
-    · exact AgreeG.part (ag st') (by show g0.bo ≤ gF.bo; omega) (by omega) (by omega)
+    · exact AgreeGA.part (ag st') (by show g0.bo ≤ gF.bo; omega) (by omega) (by omega)
         (fun o h0 h1 => h9R o h1) (fun e he => (lb e he).2) (fun e he => in1 e (List.mem_cons_of_mem _ he)) sB
     · rw [hcF _ (Nat.le_refl _) (by omega), bk0, Option.map_some,
         unproxyBlob_fix fixF (blobIn_fin (f := Termin.hop _) (jmpIn_flatten fun x hx => r01 x (Or.inl hx)))]
@@ -965,11 +955,11 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
       intro cf hcf cc ned σ Inv ν O n gul hN hSt hFw st t tm s0 s r hI htr hs hm ag hned regs hh hn
       refine goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) ?_
       obtain ⟨hc3, -, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
-      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.1 st'
-      have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
+      have agA : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.1 st'
-      have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
+      have agB : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
           s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.2.2.1 st'
       have hcf3 : ∀ k, k < gC.re → HoonMap.get cf k = HoonMap.get gC.cond k := fun k hk =>
@@ -1013,11 +1003,11 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
     · -- backward
       intro cf hcf cc ned σ Inv ν O gul hN hSt hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
       obtain ⟨hc3, -, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
-      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.1 st'
-      have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
+      have agA : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.1 st'
-      have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
+      have agB : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
           s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.2.2.1 st'
       have hcf3 : ∀ k, k < gC.re → HoonMap.get cf k = HoonMap.get gC.cond k := fun k hk =>

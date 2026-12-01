@@ -344,7 +344,7 @@ def SemGD (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
 
@@ -355,7 +355,7 @@ def SemGDB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal 
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
@@ -393,18 +393,24 @@ theorem AgreeG.toUB {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {
   obtain ⟨A, B, th, h1, h2, h3⟩ := (h.toLB hnd).2 e he (hl e he)
   exact ⟨A, B, th, h1, h2, h3⟩
 
-/-- **The old relation under `%done` feeds the new one.** -/
+/-- **The old relation under `%done` feeds the new one**, at a result
+with no entry (since C16 `sem` assumes `AgreeGA`, which has no block
+equation at a fresh lazy label, and the old tower's `sem` reads one). -/
 theorem RunOKGB.toGD {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} {g0 g1 : Gen Map}
-    {nex : NextL S} (R : RunOKGB (Map := Map) lib N P f goal g0 g1 nex) : RunOKGD lib N P f goal g0 g1 nex := by
-  have hl : ∀ e ∈ entries nex.laz, g0.bo ≤ e.1 := fun e he => (R.labs e he).1
+    {nex : NextL S} (R : RunOKGB (Map := Map) lib N P f goal g0 g1 nex) (he : entries nex.laz = []) :
+    RunOKGD lib N P f goal g0 g1 nex := by
+  have toUB : ∀ {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+      {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
+      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeUB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
+    fun h => ⟨h.1, fun e hm => by rw [he] at hm; cases hm⟩
   refine ⟨R.ext, R.grow, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs, R.labs, labDisj_of_nodup R.nodup,
     R.nec, R.ncond, R.econd, ?_, ?_⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-      (fun st' => (ag st' t).toUB R.nodup hl) hned regs hh hn
+      (fun st' => toUB (ag st' t)) hned regs hh hn
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' => (ag st' t).toUB R.nodup hl) hned regs hh hn res hres
+      (fun st' => toUB (ag st' t)) hned regs hh hn res hres
 
 /-! ## The top -/
 
@@ -434,7 +440,7 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
     (Φ : (σ : Type) → Oracle σ → σ → Trace → Noun → Noun → Option (Tone × σ) → Prop)
     (hsem : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
-      (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned gen0 g1 nex.laz s s) → (∀ r, NMem ned r → g1.re ≤ r) →
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned gen0 g1 nex.laz s s) → (∀ r, NMem ned r → g1.re ≤ r) →
       ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s →
       Φ σ O st t gul s (goJ lib O c gul st regs t nex.th))
     (hnec : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
@@ -559,7 +565,7 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
     have hn1 : HoldsN (Need.this g1.re) R1 s := by
       show SkaModel.read g1.re R1 = some s
       rw [kr1 g1.re (by omega) (fun hm => by have := regs1 _ hm; omega)]; exact hR0
-    exact hsem g4.cond (fun k hk => ag4 k (by omega)) c1 (Need.this g1.re) σ O st t gul s ag
+    exact hsem g4.cond (fun k hk => ag4 k (by omega)) c1 (Need.this g1.re) σ O st t gul s (fun st' t' => (ag st' t').toA)
       (fun x hx => by simp only [NMem] at hx; omega) R1 hh1 hn1
   · have e2 := S2 fo [] (Termin.hop nex.th)
     simp only [List.append_nil] at e2

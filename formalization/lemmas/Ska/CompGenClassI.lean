@@ -385,17 +385,18 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
           · have := hned x h; exact ⟨Or.inl h, by omega⟩
           · exact ⟨Or.inr (by omega), by omega⟩
       by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
-      · obtain ⟨A, B, th1, hg1, hcb, hfill⟩ := ag2 e.1 hm (by omega)
+      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm (by omega)
         rw [hb1] at hg1
         simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
         obtain ⟨rfl, rfl⟩ := hg1
-        refine ⟨A ++ PC e.1, B3, j3, blk3, ?_, ?_⟩
-        · rw [hcb, List.map_append, fixPC, List.append_assoc]
-        · have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
-            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-          rw [List.append_nil] at this
-          exact this
-      · refine ⟨PC e.1, B3, j3, blk3, ?_, ?_⟩
+        refine ⟨B3, j3, blk3, ?_⟩
+        rw [List.map_append, fixPC] at hE
+        refine hE.front (fun A hfill => ?_) (fun R h => h)
+        have := ci2_fill_copy (lo3 := g3.re) (Ts := []) (Pc := PC e.1) hfill (fun R h => h) hk (Cfit s)
+          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+        rw [List.append_nil] at this
+        exact this
+      · refine ⟨B3, j3, blk3, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
         · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
           simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
         · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by
@@ -432,17 +433,18 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       have hN : ∀ R : Map (Option Noun), HoldsN (Need.pair ned dp) R (C s0 wp) → HoldsN ned R s0 :=
         fun R h => h.1
       by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
-      · obtain ⟨A, B, th1, hg1, hcb, hfill⟩ := ag2 e.1 hm (by omega)
+      · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm (by omega)
         rw [hb1] at hg1
         simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hg1
         obtain ⟨rfl, rfl⟩ := hg1
-        refine ⟨A ++ PC e.1, B2, j2, blk2, ?_, ?_⟩
-        · rw [hcb, List.map_append, fixPC, List.append_assoc]
-        · have := ci2_fill_copy (lo3 := g3.re) (Fs := []) (Pc := PC e.1) hfill hN hk (Cfit s)
-            (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
-          rw [List.nil_append] at this
-          exact this
-      · refine ⟨PC e.1, B2, j2, blk2, ?_, ?_⟩
+        refine ⟨B2, j2, blk2, ?_⟩
+        rw [List.map_append, fixPC] at hE
+        refine hE.front (fun A hfill => ?_) hN
+        have := ci2_fill_copy (lo3 := g3.re) (Fs := []) (Pc := PC e.1) hfill hN hk (Cfit s)
+          (fun M hM => (Creg M hM).2) (fun R hR => Crun lib σ O c gul st' t' R s hR)
+        rw [List.nil_append] at this
+        exact this
+      · refine ⟨B2, j2, blk2, EntA.ofBlock (A := PC e.1) ?_ ?_⟩
         · rw [ag1 e.1 (by omega) (by omega) hm, hb1]
           simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.map_append, fixPC, renFin]
         · have h0 : FillSemL (Map := Map) lib O c gul st' t' ned g1.re (atL (entries nex.laz) e.1) [] s0 s := by

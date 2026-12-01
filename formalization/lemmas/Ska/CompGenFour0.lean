@@ -116,10 +116,10 @@ theorem incG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
     obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
     exact incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st t).1 hned htr
       (R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn)
+        (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn res hres
+      (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn res hres
     exact ⟨_, M.bwd hs hmb, incConv hpro hpk cb2 r3 cn3 rl R.cfr (by omega) hn2 kN hcf (ag st t).1 hned htr G⟩
 
 /-- **`+collapse-lazy-atom` in front of the rest of `[4 p]`, `RunOKGen`, at an
@@ -185,10 +185,10 @@ theorem collG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm ag hned regs hh hn
     exact collConv CP Re hcfr lab' hL0 hcf (ag st t).1 hned htr
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s rt hI htr hs hm
-        (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn)
+        (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rt, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn res hres
+      (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn res hres
     exact ⟨rt, hm, collConv CP Re hcfr lab' hL0 hcf (ag st t).1 hned htr G⟩
 
 /-- **`[4 p]` at an entry-free goal, no premise**: `four_pre`, the operand's
@@ -315,10 +315,10 @@ theorem clqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
     obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
     exact clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st t).1 hned
       (R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hOF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn)
+        (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn res hres
+      (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn res hres
     exact ⟨_, M.bwd hs hmb, clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st t).1 hned G'⟩
 
 /-- **`+forl` and the `eqq` block behind the pair's run, `RunOKGen`**
@@ -385,7 +385,7 @@ theorem eqqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     have hF' := oracleFwd_le hOF (show n' + 1 ≤ n by omega)
     have Gp : ∀ r', minkF lib gul (n' + 1) tm s (C fb fc) = some r' → _ := fun r' e =>
       R.sem cf hcf c ned σ Inv ν O (n' + 1) gul hN hS hF' st t tm s0 s r' hI htr hs e
-        (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn
+        (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn
     rcases H with ⟨hnz, rfl⟩ | ⟨u, rfl, rc, e2, H⟩
     · exact goalSemCMD_nz hnz (Gp _ ((consStep hfb e1').1 hnz))
     · rcases H with ⟨hnz, rfl⟩ | ⟨v, rfl, rfl⟩
@@ -394,7 +394,7 @@ theorem eqqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
           hned (Gp _ (((consStep hfb e1').2 u rfl _ e2).2 v rfl))
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rp, hm, G'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn res hres
+      (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn res hres
     rcases consMink_cases5 M hfb hs hm with ⟨hnz, hmf⟩ | ⟨u, v, rfl, hu, hv⟩
     · exact ⟨rp, hmf, goalSemCMD_nz hnz G'⟩
     · exact ⟨_, ((M.bwd hs hu).2 u _ rfl hv).2 v rfl,
@@ -453,7 +453,7 @@ theorem equG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     have hF' := oracleFwd_le hOF (show n' + 1 ≤ n by omega)
     have Gp : ∀ r', minkF lib gul (n' + 1) tm s (C fb fc) = some r' → _ := fun r' e =>
       R.sem cf hcf c ned σ Inv ν O (n' + 1) gul hN hS hF' st t tm s0 s r' hI htr hs e
-        (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn0
+        (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn0
     rcases H with ⟨hnz, rfl⟩ | ⟨u, rfl, rc, e2, H⟩
     · exact goalSemCMD_nz hnz (Gp _ ((consStep hfb e1').1 hnz))
     · rcases H with ⟨hnz, rfl⟩ | ⟨v, rfl, rfl⟩
@@ -462,7 +462,7 @@ theorem equG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
           (Gp _ (((consStep hfb e1').2 u rfl _ e2).2 v rfl))
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn0 res hres
     obtain ⟨rp, hm, G'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono (by omega)) hned regs hh hn0 res hres
+      (fun st' t' => (ag st' t').restrict (by omega)) hned regs hh hn0 res hres
     rcases consMink_cases5 M hfb hs hm with ⟨hnz, hmf⟩ | ⟨u, v, rfl, hu, hv⟩
     · exact ⟨rp, hmf, goalSemCMD_nz hnz G'⟩
     · exact ⟨_, ((M.bwd hs hu).2 u _ rfl hv).2 v rfl,
@@ -838,13 +838,17 @@ theorem doneGS_leaf (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nom
     | pick z o =>
       have hk : pk = true := hg.1
       subst hk
-      exact PickD.toG (pickD_of_uok lib env (uok_x lib hfx) M (by rw [hc0]; omega)) (CGoal.pick z o) hg b0 d0 hu
-        hcl hcb h
+      have HP : PickD (S := S) (Map := Map) lib N env P f nm 0 := by
+        intro sup' region' g0' g1' nex' z' o' hz' ho' hj' b0' d0' hu' hcl' hcb' h'
+        have := pickD_of_uok (S := S) (Map := Map) (N := N) (P := P) lib env (uok_x lib hfx) M (by rw [hc0]; omega)
+          z' o' hz' ho' hj' b0' d0' hu' hcl' hcb' h'
+        rwa [hc0] at this
+      exact PickD.toG HP (CGoal.pick z o) hg b0 d0 hu hcl hcb h
     | done =>
       have U := uokc_of_uok (S := S) (Map := Map) lib env (uok_x lib hfx) M
       have R := U.run (sup := sup) (goal := CGoal.done) (region := region) trivial trivial trivial trivial trivial
         (by rw [hc0]; omega) b0 d0 hu hcl hcb (fun r hr => hr.elim) h
-      exact (R.toB (N := N)).toGD
+      exact (R.toB (N := N)).toGD e0
   exact ⟨RD, by rw [hx]; exact Raw.labUniq_ofSure _, runX_clean hfx (goal := goal) gc hrL,
     fun e he => absurd he (nE e), fun e he => absurd he (nE e), T.1, fun e he => absurd he (nE e)⟩
 
@@ -866,7 +870,7 @@ theorem nextGC0_leaf (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
   have e0 : entries nex.laz = [] := entries_pure_any env hp h6 (goal := CGoal.next L.sure th) hr'
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
   have T := tagCS_leaf env hp h6 (CGoal.next L.sure th) ⟨fun r hr => H.goal.sregs r hr, jmpIn_nil H.ta⟩ H.drop hr'
-  exact ⟨Q, R.toGen (by simp [hL]), R.grow,
+  exact ⟨Q, R.toGen (by simp [hL]) (fun e he => absurd he (nE e)), R.grow,
     ⟨by rw [eq_ofSure_of_entries e0]; exact Raw.labUniq_ofSure _, E.clean hL H.cl hr, fun e he => absurd he (nE e),
       fun e he => absurd he (nE e), fun e he => absurd he (nE e)⟩, T.1, fun e he => absurd he (nE e)⟩
 
@@ -1115,7 +1119,7 @@ theorem closedS_bomb (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
   -- a jump to the new block is a crash with the trace as it is
   have ret : ∀ (cf : Map (Nat × List Nat)) (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs)
       (O : Oracle σ) (gul : Noun) (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm →
-      (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 (g0.emitted blk) (ofSure (Sure.bunt : Sure S)) s0 s) →
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 (g0.emitted blk) (ofSure (Sure.bunt : Sure S)) s0 s) →
       ∀ regs, ReturnsC lib O c gul Inv ν st regs t (jmp0 g0.bo) (Tone.two tm) := by
     intro cf c ned σ Inv ν O gul st t tm s0 s hI htr ag regs
     have hc : HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.bom (some th.there)⟩ := by
