@@ -12,6 +12,7 @@ csifix	python3 tools/gen/csifix.py  > lemmas/Compiler/CompSccLoopNouns.lean	lemm
 csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	lemmas/Compiler/CompSccLoopParts.lean	
 cucut	python3 tools/gen/cucut.py lemmas/Compiler/PokeLinkColeUpd.lean	lemmas/Compiler/PokeLinkColeUpd.lean	
 direct	python3 tools/gen/direct.py $OUT		kc.lean=>lemmas/Compiler/CompRunDirectKN.lean,kd.lean=>lemmas/Compiler/CompRunDirectN.lean
+direcut	python3 tools/gen/direcut.py		-=>lemmas/Compiler/PokeLinkDire.lean
 efcut	python3 tools/gen/efcut.py lemmas/Compiler/PokeLinkEvalCut.lean	lemmas/Compiler/PokeLinkEvalCut.lean	
 fastcut	python3 tools/gen/fastcut.py		-=>lemmas/Compiler/PokeLinkFast.lean
 fivev	python3 tools/gen/fivev.py	lemmas/Ska/CompFiveV.lean	

@@ -25,8 +25,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
   reached core is a `PGood9` state's; `direJets` (P)): `PokeLeaves17` by `pokeModel_of_fast`
   (the `%fast` case proved, P);
 * the `+compile-unary` leaf `UnaryAtR` derived (`unaryAtS_of`: `unaryAtR_of` with K's
-  `unaryOutR_of_gate8` from `UnaryLeaves17`), and `DireGood6` derived (P's `direGood6_of` from
-  the route's `+scc-of` and `DireKey`);
+  `unaryOutR_of_gate8` from `UnaryLeaves17`), and `DireGood6` derived (P's `direGood6_route`: the
+  route's `+scc-of` and the theorem `direKey_of`);
 * `CompLeaves16` at `refS D` (`scc`, `answers` at `refS`; the contract side at `ref0 D` with the
   needs of `refS`);
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
@@ -116,13 +116,13 @@ theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
 theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
     (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
   have hP' := hP.leaves hR
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
-    (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_of hR.sccOf hDK) hC
+    (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
       (pokeState17 hR hP' hS hC.optRing hC.ring hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
     hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
@@ -131,21 +131,21 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
     (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) : Ska.Full :=
-  Assembly.full_of (gap17 Ar D hR hP hU hDK hC hS hSo hK hH) Assembly.cueLink
+  Assembly.full_of (gap17 Ar D hR hP hU hC hS hSo hK hH) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
 contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15` at it). -/
 theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar))
+    (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar))
     (hS : StableLeaves Ar D) (hSo : SoftLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX)
     (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
-  gap17 Ar D hR hP hU hDK hC hS hSo (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
+  gap17 Ar D hR hP hU hC hS hSo (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
 
 end Glue
 end SkaModel

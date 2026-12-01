@@ -4,6 +4,7 @@ import lemmas.Ska.BakeHaltNorm
 import lemmas.Ska.PokeLeavesF
 import lemmas.Compiler.RegisterFastOK
 import lemmas.Ska.KruskalBT
+import lemmas.Glue.PokeOtherFast
 
 /-!
 # The assembly, sixteenth pass (track G): the real compiler with rings
@@ -19,7 +20,8 @@ ONE theorem, `gap16`: all eight fields of `Assembly.Gap` (hence `Full`, `full16`
   fresh compile emits `%jmf` after a `%jets ~` is inside the invariant),
 
 from `Route14` at `bf := bakeFuel`, `PokeLeaves16` (K's top and reached-state goodness, with NO
-`ringFree` / `CodeNoRing`: misfit 9 gone), `CompLeaves16`, `PokeStateR`, `ClassLeavesH`
+`ringFree` / `CodeNoRing`: misfit 9 gone), `CompLeaves16` (no `direGood` since P8: `%dire` is
+`direGood6_route` of the route), `PokeStateR`, `ClassLeavesH`
 (unchanged: at the no-ring reference `refDH CSet (noRingD D) snP`), `HaltLeaves16`, the bake
 leaf, `FormatLeaves13`.
 
