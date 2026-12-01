@@ -648,6 +648,81 @@ def CallsOK (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Prop
   | sup, Nomm.mean p _ q _ _ => CallsOK x env sup p ∧ CallsOK x env sup q
   | sup, Nomm.n12 p q => CallsOK x env sup p ∧ CallsOK x env sup q
 
+/-- **The hypotheses of the fragment, decided** (`CodPure` and `NoSoftAt` at every direct call, as a
+Bool over a computable environment: the corpus count of `Ska/CollapseCheck.lean`). -/
+def callsOKB (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Bool
+  | sup, Nomm.cons p q => callsOKB x env sup p && callsOKB x env sup q
+  | _, Nomm.n0 _ => true
+  | _, Nomm.n1 _ => true
+  | sup, Nomm.n2 p q Option.none => callsOKB x env sup p && callsOKB x env sup q
+  | sup, Nomm.n2 p q (some (b, _)) => callsOKB x env sup p && callsOKB x env sup q &&
+      (env.cod b == some (env.pure b)) &&
+      (match env.need b with
+        | Option.none => true
+        | some bNed => !(env.sof (made p sup) p q b bNed) &&
+            (softTest (SccLoop.shapeEnvOf x env) p q b Option.none bNed
+              (if (SccLoop.shapeEnvOf x env).jet b then NeedOrd.none else (SccLoop.shapeEnvOf x env).sure b) sup ==
+                some false))
+  | sup, Nomm.n3 p => callsOKB x env sup p
+  | sup, Nomm.n4 p => callsOKB x env sup p
+  | sup, Nomm.n5 p q => callsOKB x env sup p && callsOKB x env sup q
+  | sup, Nomm.n6 p q r => callsOKB x env sup p && callsOKB x env sup q && callsOKB x env sup r
+  | sup, Nomm.n7 p q => callsOKB x env sup p && callsOKB x env (some p) q
+  | sup, Nomm.n10 _ v q => callsOKB x env sup v && callsOKB x env sup q
+  | sup, Nomm.n11s _ q _ => callsOKB x env sup q
+  | sup, Nomm.n11d _ h q _ => callsOKB x env sup h && callsOKB x env sup q
+  | sup, Nomm.mean p _ q _ _ => callsOKB x env sup p && callsOKB x env sup q
+  | sup, Nomm.n12 p q => callsOKB x env sup p && callsOKB x env sup q
+
+theorem callsOK_of_B (x : SccLoop.ShapeX) (env : CallEnv) : ∀ (n : Nomm) (sup : Option Nomm),
+    callsOKB x env sup n = true → CallsOK x env sup n
+  | Nomm.cons p q, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.n0 _, _, _ => trivial
+  | Nomm.n1 _, _, _ => trivial
+  | Nomm.n2 p q Option.none, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.n2 p q (some (b, k)), sup, h => by
+    simp only [callsOKB, Bool.and_eq_true, beq_iff_eq] at h
+    obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+    refine ⟨callsOK_of_B x env p sup h1, callsOK_of_B x env q sup h2, h3, ?_⟩
+    intro bNed hn
+    rw [hn] at h4
+    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h4
+    exact h4
+  | Nomm.n3 p, sup, h => by
+    simp only [callsOKB] at h
+    exact callsOK_of_B x env p sup h
+  | Nomm.n4 p, sup, h => by
+    simp only [callsOKB] at h
+    exact callsOK_of_B x env p sup h
+  | Nomm.n5 p q, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.n6 p q r, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1.1, callsOK_of_B x env q sup h.1.2, callsOK_of_B x env r sup h.2⟩
+  | Nomm.n7 p q, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q (some p) h.2⟩
+  | Nomm.n10 _ v q, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env v sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.n11s _ q _, sup, h => by
+    simp only [callsOKB] at h
+    exact callsOK_of_B x env q sup h
+  | Nomm.n11d _ hh q _, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env hh sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.mean p _ q _ _, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+  | Nomm.n12 p q, sup, h => by
+    simp only [callsOKB, Bool.and_eq_true] at h
+    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+
 /-- `+need-ord-alloc-regs` answers with an `NN` need (it crashes with `?<` before it builds a cell
 or a `%both` of two `%none`, lines 6788 and 6795) and keeps `bo-gen`. -/
 theorem needOrdAllocRegs_nn : ∀ (ord : NeedOrd) (g g' : Gen (TreapMap mugF)) (ned : Need),

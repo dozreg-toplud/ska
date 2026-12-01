@@ -1,0 +1,56 @@
+import lemmas.Ska.TabModelCheck
+import lemmas.Ska.CollapseRun
+
+/-! # How much of the corpus the fragment of `CollapseAgree` covers (track M4)
+
+`collapseAgree_frag` (`Ska/CollapseRun.lean`) asks of a member: its inlined nomm is in `simFrag
+false` (no hint, no `%mean`, no memo-keyed call, a `%6` only where its goal is `%done` or `%pick`),
+and `CallsOK` at the environment of its `%done` compile (at every direct call the callee has a code
+entry, `CodPure`, and BOTH soft tests are false, `NoSoftAt`).  Here both are counted over the 241
+keys of the one-poke corpus (`Ska/TabModelData.lean`, the compiler's own dump), the hypotheses at
+THE FINAL VIEWS: `envF`, the need and the sure need of every callee as the compiler left them, the
+test `sof` the masked test of the table (`tstC`), the test of `+run-shape` its own `softTest`.
+`callsOKB` decides `CallsOK` (`callsOK_of_B`). -/
+
+namespace Formalization.SkaModel.SccLoop.TabCheck
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
+open Formalization.SkaModel.SccLoop.TabData
+
+/-- The environment of the `%done` compile of the key `k` at the final views, from the dump. -/
+def envF (ks : List Key) (k : Key) : CallEnv :=
+  let sure : Bell → NeedOrd := fun c => ((key? ks c).map (·.sure)).getD NeedOrd.none
+  ⟨fun c => (key? ks c).map (·.need), sure, (baseC ks).pure, fun _ => none, (baseC ks).cod,
+   tstC ks (reachOf ks k.bell) sure⟩
+
+/-- The tables of the corpus. -/
+def tabs : List (List Key) := cases.filterMap decCase
+
+/-- A member of a loop SCC: in an SCC of two or more, or a lone self caller. -/
+def loopK (k : Key) : Bool := k.scc.length > 1 || (k.scc.length == 1 && k.kids.length == 1)
+
+def cnt (f : List Key → Key → Bool) : Nat := (tabs.map fun ks => (ks.filter (f ks)).length).sum
+
+/-- The member is in the fragment, hypotheses included. -/
+def inFragK (ks : List Key) (k : Key) : Bool :=
+  simFrag false k.inl && callsOKB (xC ks) (envF ks k) none k.inl
+
+-- the keys, and the members of loop SCCs
+#guard cnt (fun _ _ => true) = 241
+#guard cnt (fun _ k => loopK k) = 113
+-- the nomm alone: `simFrag false` of the inlined nomm
+#guard cnt (fun _ k => simFrag false k.inl) = 221
+#guard cnt (fun _ k => loopK k && simFrag false k.inl) = 96
+#guard cnt (fun _ k => k.scc.length > 1 && simFrag false k.inl) = 59
+-- with the hypotheses at the final views: every direct call soft-free in both tests
+#guard cnt inFragK = 87
+#guard cnt (fun ks k => loopK k && inFragK ks k) = 49
+#guard cnt (fun ks k => k.scc.length > 1 && inFragK ks k) = 35
+#guard cnt (fun ks k => (k.scc.length == 1 && k.kids.length == 1) && inFragK ks k) = 14
+#guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 26
+-- the hypotheses alone (a soft call somewhere at 152 keys)
+#guard cnt (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 89
+-- outside `simFrag false`: 20 keys, 18 of them with a kept hint
+#guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 18
+
+end Formalization.SkaModel.SccLoop.TabCheck
