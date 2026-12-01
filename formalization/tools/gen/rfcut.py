@@ -37,6 +37,8 @@ and `-- END gen rfcut`.
                                                 ana_fpArm, ana_sfeArm)
     +sane (layer 4)                             snaArm, snaBat, snaIn: snaEnd, snaMet, the loops
                                                 snaTas, snaTa, snaUtf
+    +scot (layer 4), for the label              scotArm, scotBat (scot_at); layer 4 in `ana`
+                                                (ana_layer4)
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -149,6 +151,24 @@ cut('snaIn', SB['snaIn'],
      ('snaTa', 'the battery of the loop of `%ta`'), ('snaUtf', 'the battery of the loop of other bases')], 'snaIn')
 extra = ['theorem ana_%sArm : slot? %s ana = some %sArm := by kernel_rfl' % (nm, lax(path), nm)
          for nm, path in [('fp', 's8/fast-parent'), ('sfe', 's8/safe')]]
+# the label `(cat 3 -.name (scot %ud +.name))`: +scot (layer 4), its `rent` of the door `co` is
+# `~+  `@ta`(rap 3 rend)` (checked here, run through `coDoorBat`); +rap is `rapBat` of
+# Compiler/MookTon.lean
+sc = arm('s13/scot')
+roots.append(('scotArm', 'armtab.«s13/scot».arm', sc, 'the arm `scot` of layer 4: its gate'))
+cut('scotArm', sc, (7, (8, (1, '*'), (1, 'scotBat'), 0, 1), 11, '*', 0, 1),
+    [('scotBat', 'the battery of `scot` of layer 4')], 's13/scot')
+grab(arm('s13/co/rent'), (11, '*', 11, (cord('memo'), 1, 0), '*'), 's13/co/rent')
+# the axis of a layer in `ana`, from the axes of the cores in the pill's core
+_cores = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pillarms', 'armtab.json')))['cores']
+def rel(inner, outer):
+    """the axis of the core `inner` in the core `outer` (both spines of the pill's core)"""
+    a, b = _cores[inner]['abs'], _cores[outer]['abs']
+    k = a.bit_length() - b.bit_length()
+    assert a >> k == b, (inner, outer)
+    return (1 << k) | (a & ((1 << k) - 1))
+extra += ['theorem scot_at : slot? %s layer4 = some scotArm := by kernel_rfl' % lax('s13/scot'),
+          'theorem ana_layer4 : slot? %d ana = some layer4 := by kernel_rfl' % rel('s13', 's8')]
 
 # Lean text, as `cut_text` writes it, the prints as `psF`
 N = {r[0]: r[2] for r in roots}

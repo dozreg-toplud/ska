@@ -13,6 +13,10 @@ of `RegisterFastCut.lean` (`tools/gen/rfcut.py`).
 * **`sane_tas`**: `((sane %tas) b)` returns a flag on every atom `b` (`snaTas_run`: the loop over the
   bytes of `b`, by induction on `len - inx`), in a context that holds what it reads (`SaneIn`;
   `saneIn_layer4`).
+* **`scot_ud`**: `+scot %ud` returns an atom: `rent` of the door `co` is `(rap 3 rend)`, `rend` is
+  `scowUd` (`rend_ud`, a tape by `scowUd_tape`), `+rap` returns an atom on a tape (`rap_loop`).
+* **`rfLabel_run`**: the label `name.clue` or `(cat 3 -.name.clue (scot %ud +.name.clue))` is an
+  atom when the name is `@tas` or `[@tas @]` (`ClueName`); `rfLabel_ana` in `ana`.
 -/
 
 namespace Formalization
@@ -199,6 +203,57 @@ theorem sane_tas {c : Noun} (hc : SaneIn c) (b : Nat) :
   rw [congrArg (nock (C snaIn _)) snaIn_eq]
   have he := end_gate l2 hend (A 3) 3 1 0x736174 (Or.inr ⟨rfl, rfl⟩)
   simp [nock_exec, eqCode, snaEnd_eq, snaMet_eq, h7, hend.1, hmet.1, he, met_gate l2 hmet.2, e1]
+
+/-! ## The label: `+scot %ud` -/
+
+theorem scot_arm (c : Noun) : nock c scotArm = some (C scotBat (C (C (A 0) (A 0)) c)) := by
+  rw [scotArm_eq]; simp [nock_exec]
+
+/-- **`+scot %ud` returns an atom**, `(rap 3 (scow %ud m))` (`rap_loop` on the tape of `scow_ud`),
+in a core `l4` that holds what `+scow %ud` reads (`ScowIn`) and `+rap`, `+cat` in its layer 2. -/
+theorem scot_ud {l4 l3 l2 l1 : Noun} (h : ScowIn l4 l3 l2 l1)
+    (hr : slot? armtab.«s15/rap».cax l2 = some armtab.«s15/rap».arm) (hc : CatIn l2) (m : Nat) :
+    ∃ v, nock (C scotBat (C (C (A 0x6475) (A m)) l4)) scotBat = some (A v) := by
+  obtain ⟨r, hr', ht⟩ := scowUd_tape m
+  obtain ⟨l, rfl⟩ := tape_of_isTape _ ht
+  obtain ⟨v, hv⟩ := rap_loop l2 hc 3 _ (isTape_tape l)
+  refine ⟨v, ?_⟩
+  have hco := h.co
+  have hd := rend_ud h m
+  rw [hr'] at hd
+  simp only [armtab.«s13/co».cax] at hco
+  simp only [coDoor] at hd
+  have hl2 := h.layers.l2
+  have hra : ∀ x, nock x armtab.«s15/rap».arm = some (C rapBat (C (C (A 0) (A 0)) x)) := fun x => by
+    rw [rap_arm_eq]; simp [nock_exec]
+  rw [congrArg (nock (C scotBat _)) scotBat_eq]
+  simp [nock_exec, hco, coArm, hl2, hr, hra, hd, hv]
+
+/-- The `name` of a clue: `@tas`, or `[@tas @]` (`?=([name=$@(@tas [@tas @]) dad=^ *] clue)`). -/
+def ClueName (n : Noun) : Prop := (∃ a, n = A a) ∨ ∃ p q, n = C (A p) (A q)
+
+/-- **The label is an atom**: `name.clue`, or `(cat 3 -.name.clue (scot %ud +.name.clue))`, on
+the subject `[data gen gate]` of the gate's battery, its context `ctx` holding layer 4 (with
+`+scot` and what `+scow %ud` reads) and layer 2 (`+rap`, `+cat`). -/
+theorem rfLabel_run {ctx l4 l3 l2 l1 : Noun} (h4 : slot? 2047 ctx = some l4) (h : ScowIn l4 l3 l2 l1)
+    (hs : slot? armtab.«s13/scot».cax l4 = some scotArm)
+    (hr : slot? armtab.«s15/rap».cax l2 = some armtab.«s15/rap».arm) (hc : CatIn l2)
+    (name rest gen bat sam : Noun) (hn : ClueName name) :
+    ∃ x, nock (C (C name rest) (C gen (C bat (C sam ctx)))) rfLabel = some (A x) := by
+  rcases hn with ⟨a, rfl⟩ | ⟨p, q, rfl⟩
+  · exact ⟨a, by rw [rfLabel_eq]; simp [nock_exec]⟩
+  · have h2 : slot? 8191 ctx = some l2 := by
+      simpa using slot_tail_of (slot_tail_of h4 h.layers.1) h.layers.2.1
+    obtain ⟨v, e⟩ := scot_ud h hr hc q
+    refine ⟨v * 2 ^ (2 ^ 3 * metF 3 p) + p, ?_⟩
+    rw [rfLabel_eq]
+    simp only [armtab.«s13/scot».cax] at hs
+    simp [nock_exec, h4, h2, hs, scot_arm, e, hc.1, cat_gate l2 hc.2 3 p v]
+
+/-- The pill's `ana` holds what the label reads. -/
+theorem rfLabel_ana (name rest gen bat sam : Noun) (hn : ClueName name) :
+    ∃ x, nock (C (C name rest) (C gen (C bat (C sam ana)))) rfLabel = some (A x) :=
+  rfLabel_run ana_layer4 scowIn_layer4 scot_at (by kernel_rfl) mugNeeds_layer2.2.2.2 name rest gen bat sam hn
 
 end Compiler
 end Formalization
