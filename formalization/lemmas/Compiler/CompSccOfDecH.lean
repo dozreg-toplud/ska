@@ -139,22 +139,24 @@ theorem callOkTN_outD {r : RealCfg} {order : List Noun} {kids : Noun → List No
     {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {xs : GenRest} (hrs : r.scc = tapList S) (hPf : ∀ k, P k → Pf k) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
-    {SCC LONG JH ML B cod : Noun} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd}
+    {SCC LONG JH ML B cod : Noun} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {key : Option Noun}
     (hre : r.env.need b = env.need b ∧ r.env.sure b = env.sure b)
     (hcd : CodePure cod (envDone r order kids st) b)
     (hc : (envDone r order kids st).cod b = some ((envDone r order kids st).pure b))
     (hri : (envDone r order kids st).ring b = Option.none)
-    (hnb : (envDone r order kids st).need b = some nb)
-    (hsf : (envDone r order kids st).sof (made p msup) p q b nb = false)
+    (hnb : memoNeed key ((envDone r order kids st).need b) = some nb)
+    (hsf : key = Option.none → (envDone r order kids st).sof (made p msup) p q b nb = false)
     (hcole : ∃ cole, slot? 6846 (memDCtx SCC LONG JH ML (A 0) B) = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hsof : ∀ x, SofRetN (envDone r order kids st) msup (memDCtx SCC LONG JH ML (A 0) B) p q b nb x)
-    (hin : hasInF mugF b.toNoun SCC = some false)
-    (hcc : CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) b nb) :
+    (hsof : key = Option.none → ∀ x, SofRetN (envDone r order kids st) msup (memDCtx SCC LONG JH ML (A 0) B) p q b nb x)
+    (hin : hasInF mugF b.toNoun SCC = some false) (hnpf : ¬ Pf b.toNoun) (hbs : b.toNoun ∉ r.scc)
+    (hcc : (∀ c d, key ≠ some (C c d)) →
+      CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) b nb) :
     CallOkTN (envDone r order kids st) cod (memDCtx SCC LONG JH ML (A 0) B) (EMD env SC0 MO0 inl P Pf S st xs)
-      (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) msup p q b := by
+      (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) msup p q b key := by
   refine callOkTN_of_IP rfl hcd hc hri hnb hsf hcole ⟨JH, by simp [memDCtx, nock_exec]⟩ hsof
     (by simp [memDCtx, nock_exec]) hin (envA := env) (Pf := PfS Pf S) (fun h => ?_) (fun x h => h.1) (fun x h => h.2.1)
     (fun x h => h.2.1.1.2) ?_ (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc
+    (fun _ h => h.elim hnpf fun h' => hbs (by rw [hrs]; exact h'))
   · have hb : b.toNoun ∉ r.scc := fun hb => h (Or.inr (hrs ▸ hb))
     rw [← hre.1, ← hre.2]; exact need_done_out hb
   · rintro k (h | ⟨h, -⟩)
@@ -171,17 +173,18 @@ theorem callOkTN_memOkD {r : RealCfg} {order : List Noun} {kids : Noun → List 
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h) (hml : MlExact st.ml ML)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) {ms : Option Nomm} {p q : Nomm} {b : Bell}
-    (hok : MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B) SCC ht D h ms p q b) :
+    {key : Option Noun}
+    (hok : MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B) SCC ht D h ms p q b key) :
     CallOkTN (envDone r order kids st) CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B)
-      (EMD env SC0 MO0 inl P Pf S st xs) (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) ms p q b := by
-  obtain ⟨hcd, hc, hri, hcole, nb, hnb, hsf, hsof, hin⟩ := hok
+      (EMD env SC0 MO0 inl P Pf S st xs) (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) ms p q b key := by
+  obtain ⟨hcd, hc, hri, hcole, nb, hnb, hsf, hin⟩ := hok
   rcases hin with ⟨hin, hb⟩ | ⟨hin, hb, hD, hlt⟩
-  · rw [need_done hb] at hnb
-    obtain rfl := Option.some.inj hnb
-    exact callOkTN_member hcd hc hri hsf hcole hsof hml hin hb fun x hx => by rw [hrs]; exact hx.2.2.2
-  · have hnb' : env.need b = some nb := by rw [← (hre b hD hlt).1, ← (need_done_out hb).1]; exact hnb
-    exact callOkTN_outD hrs hab.1 hPS hbell (hre b hD hlt) hcd hc hri hnb hsf hcole hsof hin
-      (hIH b _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _) hnb')
+  · exact callOkTN_member hcd hc hri hnb (fun e => (hsf e).1) hcole (fun e => (hsf e).2) hml hin hb
+      fun x hx => by rw [hrs]; exact hx.2.2.2
+  · exact callOkTN_outD hrs hab.1 hPS hbell (hre b hD hlt) hcd hc hri hnb (fun e => (hsf e).1) hcole
+      (fun e => (hsf e).2) hin (fun hp => Nat.lt_asymm hlt (hab.2 _ hp)) hb fun hk =>
+        hIH b _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _)
+          (by rw [← (hre b hD hlt).1, ← (need_done_out hb).1]; rwa [memoNeed_cne hk] at hnb)
 
 /-- **`MemDoneRestD` with the calls by their static facts** (`DirCallsP MemCallOk` in place of
 `DirCallsTN`). -/
@@ -227,7 +230,7 @@ theorem memDoneRest_of_SD {r : RealCfg} {order : List Noun} {kids : Noun → Lis
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOkD hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
+    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOkD hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopDataD` with static calls** (`MemDoneRestSD`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/

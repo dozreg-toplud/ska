@@ -38,7 +38,7 @@ theorem sofOff_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y :
     exact ⟨sofOff_of_dirTN p ms hn.1 hd.1, sofOff_of_dirTN q ms hn.2 hd.2⟩
   | Nomm.n2 p q (some (b, k)), ms, hn, hd => by
     simp only [DirOk, Bool.and_eq_true] at hn; simp only [DirCallsTN] at hd; simp only [SofOff]
-    refine ⟨fun hk nb' hnb' => ?_, sofOff_of_dirTN p ms hn.1 hd.2.1, sofOff_of_dirTN q ms hn.2 hd.2.2⟩
+    refine ⟨fun hk nb' hnb' => ?_, hd.1.2.2.1, sofOff_of_dirTN p ms hn.1 hd.2.1, sofOff_of_dirTN q ms hn.2 hd.2.2⟩
     subst hk
     obtain ⟨nb, hnb, hsf, -⟩ := hd.1.2.2.2
     rw [memoNeed_none] at hnb

@@ -14,7 +14,8 @@ The pushes of `seTryPath` (`tp0`, `CompSccLoopSoftTryCut.lean`) composed: `tl_la
   `ta_tail_eq`), the fuel of `+soft-free` a function of the state;
 * `TaFlag`: the `|` side of `+soft-free` (`tpYNN0`, `+:(flag(gen gen) fail)`) is `softFlag`;
   **`ta_flag`** proves it (the battery of `flag` by `ty_flag`, `CompSccLoopSoftTryFlagLink.lean`);
-* **`ta_and`**: the pill on `tp0` is `taTail fuel`, for every fuel above the potential of the walk
+* **`ta_and`**: the pill on `tp0` is `taTail fuel` (a `%tail` / `%call`, its ring any: `RinOk`), for
+  every fuel above the potential of the walk
   (`softPot`; `softFuel` is, `softPot_start`): where the model's `+soft-free` is `none` the pill's test
   crashes too (`tf_test`). -/
 
@@ -34,7 +35,6 @@ def taTail (fuel : Gen (TreapMap mugF) → Nat) (o : Nat) (s : SoftCall) (ops : 
   let (_, lt) ← hopOf s.last
   let tom := (tops.map fun t => (t.1, t.2.1)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
-  if s.rin.isSome then crashM else
   let pes ← softPesM s rub
   let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := softDefs tries
@@ -118,7 +118,7 @@ block of the bond, `tries` the `softTriesP` of `tops`, `ops` and `cut`, the pill
 `softPot_start`). -/
 theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
     (h15 : slot? 15 ctx = some compTypes) (h7 : slot? 7 ctx = some compK) (x : GenRest) (fuel : Gen (TreapMap mugF) → Nat) (o : Nat)
-    (s : SoftCall) (hk : s.kin = 0 ∨ s.kin = 1) (hr : s.rin = none) (hed : Blob) (ht : Jmp)
+    (s : SoftCall) (hk : s.kin = 0 ∨ s.kin = 1) (hu : RinOk s.rin) (hed : Blob) (ht : Jmp)
     (ops cops : List Pole) (tops : List (Nat × Nat × Need)) (AXS : Noun) (g : Gen (TreapMap mugF))
     (hfu : ∀ g : Gen (TreapMap mugF), softPot g.blocks [o] [] < fuel g)
     (hhf : hed.fin = Termin.hop ht) :
@@ -147,11 +147,11 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
       rw [hm]
       have hp := tz_pes hc kon rub TOM (tpFlagN (C lat.toNoun (tpS0 hed.toNoun (listNoun seTopN (softTriesP tops))
         (listNoun Pole.toNoun ops) (seCutN (cops, tops)) AXS o s g x ctx))) lat.toNoun hed.toNoun
-        (listNoun seTopN (softTriesP tops)) (listNoun Pole.toNoun ops) (seCutN (cops, tops)) AXS o s x hr hk g1
+        (listNoun seTopN (softTriesP tops)) (listNoun Pole.toNoun ops) (seCutN (cops, tops)) AXS o s x hu hk g1
       simp only [tzS] at hp
       rw [hp]
       cases hP : (softPesM s rub g1 : Option (Nat × Gen (TreapMap mugF))) with
-      | none => simp [taTail, hL, hS, hP, hr, bind, StateT.bind]
+      | none => simp [taTail, hL, hS, hP, bind, StateT.bind]
       | some q2 =>
         obtain ⟨pes, g2⟩ := q2
         simp only [Option.bind_some]
@@ -162,7 +162,7 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
         simp only [tzS] at hf
         rw [hf]
         cases hE : (emit ⟨[], kon, Termin.hop (jmp0 pes)⟩ g2 : Option (Nat × Gen (TreapMap mugF))) with
-        | none => simp [taTail, hL, hS, hP, hE, hr, bind, StateT.bind]
+        | none => simp [taTail, hL, hS, hP, hE, bind, StateT.bind]
         | some q3 =>
           obtain ⟨fail, g3⟩ := q3
           simp only [Option.bind_some]
@@ -179,7 +179,7 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
           rw [ht']
           cases hF : softFreeF g3.blocks s.last (softDefs (softTriesP tops)) (fuel g3) [o] [] with
           | none =>
-            simp [taTail, hL, hS, hP, hE, hF, hr, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
+            simp [taTail, hL, hS, hP, hE, hF, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
               crashM]
           | some b =>
             simp only [Option.bind_some]
@@ -191,14 +191,14 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
               simp only [twSub, tzS] at hw
               simp only [if_true]
               rw [hw]
-              simp [taTail, hL, hS, hP, hE, hF, hr, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
+              simp [taTail, hL, hS, hP, hE, hF, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get]
             | false =>
               have hw := ta_flag hc h7 x o s hed lat ht lt ops (softTriesP tops) (seCutN (cops, tops)) AXS hhf hlf
                 DEF fail pes kon rub TOM g g3 hD
               simp only [twSub, tzS] at hw
               simp only [Bool.false_eq_true, if_false]
               rw [hw]
-              simp [taTail, hL, hS, hP, hE, hF, hr, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
+              simp [taTail, hL, hS, hP, hE, hF, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get,
                 pure, StateT.pure]
               cases (softFlag s ops (softTriesP tops) ht lt fail g3 : Option (Nat × Gen (TreapMap mugF))) <;> rfl
 

@@ -131,11 +131,30 @@ step = rep(step, HREQ, '''(hfin2 : FinGateS2 (envView r.env r.scc (viewN (fun _ 
       snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))''', 1)
 step = rep(step, 'hnoar hrun hreq sur hsur (wasN', 'hnoar hrun (by rw [hB]; exact hfin2) sur hsur (wasN', 1)
 step = rep(step, 'finishLFCS_need _ snd', 'finishLFCS2_need _ snd', 1)
-# MemDoneCallS: the conjunct
-step = rep(step, '''(∀ u sf3, coerceLazyLS nedF cape nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, sf3) →
-        ∀ p ∈ TreapMap.tap sf3.soft, ReqTN p.2.req) ∧''',
-           'FinGateS2 (envDoneS r snd order kids st) snd (memDCtx SCC (C CODE LSR) JH ML (A 0) b) ∧', 1)
-step = rep(step, 'nedF, g2, hnoar, hrun, hreq, sur, hsur, hfin, hcs⟩', 'nedF, g2, hnoar, hrun, hfin2, sur, hsur, hfin, hcs⟩', 1)
+# MemDoneCallS: the conjunct goes; the gate `FinGateS2` is a hypothesis `hfg` of the `%done` gate (track I4:
+# `csi_gate_ranked_soft2F` gives it by `finGateS2_of` from the rings of `r.env`)
+step = rep(step, '''      (∀ u sf3, coerceLazyLS nedF cape nex.th.there nex.laz ⟨g2, g1.soft⟩ = some (u, sf3) →
+        ∀ p ∈ TreapMap.tap sf3.soft, ReqTN p.2.req) ∧
+''', '', 1)
+step = rep(step, '''  intro st keep b ML CA hb hR
+  obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
+    nedF, g2, hnoar, hrun, hreq, sur, hsur, hfin, hcs⟩''', '''  intro st keep b ML CA hb hR
+  have hfin2 := hfg st b ML
+  obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
+    nedF, g2, hnoar, hrun, sur, hsur, hfin, hcs⟩''', 1)
+step = rep(step, '''      MemDoneCallS r snd order kids outC nout envK RR P S x st keep DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE) :
+''', '''      MemDoneCallS r snd order kids outC nout envK RR P S x st keep DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE)
+    (hfg : ∀ (st : St Noun NeedOrd) (b ML : Noun),
+      FinGateS2 (envDoneS r snd order kids st) snd (memDCtx SCC (C CODE LSR) JH ML (A 0) b)) :
+''', 1)
+step = rep(step, '''        (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
+''', '''        (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE)
+    (hfg : ∀ (st : St Noun NeedOrd) (b ML : Noun),
+      FinGateS2 (envDoneS r snd order kids st) snd (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b)) :
+''', 1)
+step = rep(step, '''    (C JETS CALLS) JH (C NR CR) hcall
+''', '''    (C JETS CALLS) JH (C NR CR) hcall hfg
+''', 1)
 step = rep(step, 'hnoar hrun hreq sur hsur hfin', 'hnoar hrun hfin2 sur hsur hfin', 1)
 
 out = pre + NEED2 + gate + step

@@ -8,7 +8,9 @@ The final pass of `+compile-scc-in` with soft calls (`finishLFCS`, `Ska/SccLoopS
 after the run and `+need-ord-alloc-regs` is `finTailS`: `+coerce-lazy` reading `soft.gen`
 (`coerceLazyLS`), `+soft-done` (`softDone`), the baked immediates, `+to-straight`.
 
-* `KCS`: a step of `CMS` keeps `cond`; `kcs_coerceLazyLS`, `kc_softEmitT`, `kc_softDone`;
+* `KCS I`: a step of `CMS` keeps the invariant `I` of the state; `KeptI I`: `I` is kept by the steps of
+  `+coerce-lazy` (`liftS` of a `KC` step, `+soft-ask`), `keptI_cond` (`cond` is `c`, `CondIs`);
+  `kcs_coerceLazyLS` at any `KeptI`; `kc_softEmitT`, `kc_softDone`;
 * `finTailS E`, `finishLFCS_tail` (`E` the per-entry model of `+soft-emit`);
 * `sd_trapP`, **`sd_treeS`**: `+soft-done` on the noun of a soft map is `softDone E TreapMap.tap`
   (both `drop` flags) where the pill's `+soft-emit` is `E` on each entry;
@@ -28,105 +30,126 @@ set_option linter.unusedSectionVars false
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- A step of `CMS` keeps `cond`. -/
-structure KCS {α : Type} (m : CMS Map α) : Prop where
-  keep : ∀ s x s', m s = some (x, s') → s'.g.cond = s.g.cond
+/-- **A step of `CMS` keeps the invariant `I`** of the state: from a state in `I`, every state it
+returns is in `I`.  `cond` kept is `I := CondIs c` at every `c`; every soft entry meeting `P` is
+`I := SoftAll P` (`CompSccLoopSoftOk.lean`). -/
+structure KCS (I : GenSf Map → Prop) {α : Type} (m : CMS Map α) : Prop where
+  keep : ∀ s x s', m s = some (x, s') → I s → I s'
 
 namespace KCS
 
-theorem pure' {α : Type} (a : α) : KCS (pure a : CMS Map α) := by
-  constructor; intro s x s' h; cases h; rfl
+variable {I : GenSf Map → Prop}
 
-theorem bind' {α β : Type} {m : CMS Map α} {f : α → CMS Map β} (hm : KCS m) (hf : ∀ a, KCS (f a)) :
-    KCS (m >>= f) := by
+theorem pure' {α : Type} (a : α) : KCS I (pure a : CMS Map α) := by
+  constructor; intro s x s' h hI; cases h; exact hI
+
+theorem none' {α : Type} : KCS I (fun _ => Option.none : CMS Map α) := by
+  constructor; intro s x s' h; cases h
+
+theorem get' : KCS I (get : CMS Map (GenSf Map)) := by
+  constructor; intro s x s' h hI; cases h; exact hI
+
+theorem bind' {α β : Type} {m : CMS Map α} {f : α → CMS Map β} (hm : KCS I m) (hf : ∀ a, KCS I (f a)) :
+    KCS I (m >>= f) := by
   constructor
-  intro s x s' h
+  intro s x s' h hI
   simp only [bind, StateT.bind] at h
   obtain ⟨⟨a, s1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ((hf a).keep s1 x s' h2).trans (hm.keep s a s1 h1)
+  exact (hf a).keep s1 x s' h2 (hm.keep s a s1 h1 hI)
 
-theorem liftS' {α : Type} {m : CM Map α} (hm : KC m) : KCS (liftS m) := by
-  constructor
-  intro s x s' h
-  unfold liftS at h
-  obtain ⟨⟨a, g1⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  cases e
-  exact hm.keep s.g a g1 h1
-
-theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : KCS a) (hb : KCS b) :
-    KCS (if c then a else b) := by
+theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CMS Map α} (ha : KCS I a) (hb : KCS I b) :
+    KCS I (if c then a else b) := by
   split
   · exact ha
   · exact hb
 
-theorem withSoft' {α : Type} {k : (Nat → Bool) → CMS Map α} (hk : ∀ f, KCS (k f)) : KCS (withSoft k) := by
+theorem withSoft' {α : Type} {k : (Nat → Bool) → CMS Map α} (hk : ∀ f, KCS I (k f)) : KCS I (withSoft k) := by
   constructor
   intro s x s' h
   exact (hk s.isSoft).keep s x s' h
 
-theorem softAsk' (o src : Nat) (ned : Need) : KCS (softAsk o src ned : CMS Map Unit) := by
-  constructor
-  intro s x s' h
-  unfold softAsk at h
-  split at h
-  · cases h; rfl
-  · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; rfl
-
 end KCS
 
-theorem kcs_sureLoopS (o : Nat) : ∀ (ned tgt : Need), KCS (sureLoopS o ned tgt : CMS Map Unit)
+/-- **An invariant that the steps of `+coerce-lazy` keep**: a `liftS` of a step of `CM` that keeps
+`cond`, and `+soft-ask`. -/
+structure KeptI (I : GenSf Map → Prop) : Prop where
+  lift : ∀ {α : Type} {m : CM Map α}, KC m → KCS I (liftS m)
+  ask : ∀ o src ned, KCS I (softAsk o src ned : CMS Map Unit)
+
+/-- `cond` is `c`. -/
+def CondIs (c : Map (Nat × List Nat)) (s : GenSf Map) : Prop := s.g.cond = c
+
+/-- **`cond` is kept**: `CondIs c` is a `KeptI`. -/
+theorem keptI_cond (c : Map (Nat × List Nat)) : KeptI (CondIs c) where
+  lift := fun {_ _} hm => by
+    constructor
+    intro s x s' h hI
+    unfold liftS at h
+    obtain ⟨⟨a, g1⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
+    cases e
+    exact (hm.keep s.g a g1 h1).trans hI
+  ask := fun o src ned => by
+    constructor
+    intro s x s' h hI
+    unfold softAsk at h
+    split at h
+    · cases h; exact hI
+    · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
+      cases e; exact hI
+
+theorem kcs_sureLoopS {I : GenSf Map → Prop} (hI : KeptI I) (o : Nat) :
+    ∀ (ned tgt : Need), KCS I (sureLoopS o ned tgt : CMS Map Unit)
   | Need.none, _ => by
     unfold sureLoopS
-    exact KCS.ite' _ (KCS.pure' _) (KCS.liftS' KC.crash)
+    exact KCS.ite' _ (KCS.pure' _) (hI.lift KC.crash)
   | Need.this _, _ => by
     unfold sureLoopS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (KCS.softAsk' _ _ _)
-      (KCS.liftS' (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
+    exact KCS.withSoft' fun _ => KCS.ite' _ (hI.ask _ _ _)
+      (hI.lift (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
   | Need.pair p q, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact KCS.bind' (kcs_sureLoopS o p _) fun _ => kcs_sureLoopS o q _
-    · exact KCS.liftS' KC.crash
-    · exact KCS.liftS' KC.crash
+    · exact KCS.bind' (kcs_sureLoopS hI o p _) fun _ => kcs_sureLoopS hI o q _
+    · exact hI.lift KC.crash
+    · exact hI.lift KC.crash
     · exact KCS.pure' _
   | Need.both _ h t, tgt => by
     unfold sureLoopS
     cases tgt
-    · exact KCS.bind' (kcs_sureLoopS o h _) fun _ => kcs_sureLoopS o t _
-    · exact KCS.ite' _ (KCS.liftS' KC.crash) (KCS.bind' (KCS.liftS' (KC.addOps' _ _)) fun _ =>
-        KCS.bind' (kcs_sureLoopS o h _) fun _ => kcs_sureLoopS o t _)
-    · exact KCS.ite' _ (KCS.liftS' KC.crash) (KCS.liftS' (KC.addOps' _ _))
+    · exact KCS.bind' (kcs_sureLoopS hI o h _) fun _ => kcs_sureLoopS hI o t _
+    · exact KCS.ite' _ (hI.lift KC.crash) (KCS.bind' (hI.lift (KC.addOps' _ _)) fun _ =>
+        KCS.bind' (kcs_sureLoopS hI o h _) fun _ => kcs_sureLoopS hI o t _)
+    · exact KCS.ite' _ (hI.lift KC.crash) (hI.lift (KC.addOps' _ _))
     · exact KCS.pure' _
 
-theorem kcs_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
-    KCS (coerceLazyS ned o laz less : CMS Map Unit) := by
+theorem kcs_coerceLazyS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (o : Nat) (laz : Sure S)
+    (less : Cape) : KCS I (coerceLazyS ned o laz less : CMS Map Unit) := by
   unfold coerceLazyS
-  exact KCS.bind' (KCS.liftS' (KC.lift' _)) fun _ =>
-    KCS.bind' (KCS.liftS' (kc_sureRequireLook _)) fun _ => kcs_sureLoopS _ _ _
+  exact KCS.bind' (hI.lift (KC.lift' _)) fun _ =>
+    KCS.bind' (hI.lift (kc_sureRequireLook _)) fun _ => kcs_sureLoopS hI _ _ _
 
 mutual
-theorem kcs_coerceLazyLS (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
-    KCS (coerceLazyLS ned less o l : CMS Map Unit)
+theorem kcs_coerceLazyLS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
+    ∀ (o : Nat) (l : Lazy S), KCS I (coerceLazyLS ned less o l : CMS Map Unit)
   | o, mk s f b => by
     unfold coerceLazyLS
-    exact KCS.bind' (kcs_coerceLazyS _ _ _ _) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcs_coerceBondsS ned less b) fun _ => kcs_coerceForksS ned less f)
+    exact KCS.bind' (kcs_coerceLazyS hI _ _ _ _) fun _ => KCS.ite' _ (KCS.pure' _)
+      (KCS.bind' (kcs_coerceBondsS hI ned less b) fun _ => kcs_coerceForksS hI ned less f)
 
-theorem kcs_coerceBondsS (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
-    KCS (coerceBondsS ned less l : CMS Map Unit)
+theorem kcs_coerceBondsS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
+    ∀ (l : List (Nat × Lazy S)), KCS I (coerceBondsS ned less l : CMS Map Unit)
   | [] => by unfold coerceBondsS; exact KCS.pure' _
   | (o, l) :: rest => by
     unfold coerceBondsS
-    exact KCS.bind' (kcs_coerceLazyLS ned less o l) fun _ => kcs_coerceBondsS ned less rest
+    exact KCS.bind' (kcs_coerceLazyLS hI ned less o l) fun _ => kcs_coerceBondsS hI ned less rest
 
-theorem kcs_coerceForksS (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
-    KCS (coerceForksS ned less l : CMS Map Unit)
+theorem kcs_coerceForksS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
+    ∀ (l : List (ForkE S)), KCS I (coerceForksS ned less l : CMS Map Unit)
   | [] => by unfold coerceForksS; exact KCS.pure' _
   | ((oy, y), (on, n)) :: rest => by
     unfold coerceForksS
-    exact KCS.bind' (kcs_coerceLazyLS ned less oy y) fun _ =>
-      KCS.bind' (kcs_coerceLazyLS ned less on n) fun _ => kcs_coerceForksS ned less rest
+    exact KCS.bind' (kcs_coerceLazyLS hI ned less oy y) fun _ =>
+      KCS.bind' (kcs_coerceLazyLS hI ned less on n) fun _ => kcs_coerceForksS hI ned less rest
 end
 
 /-- `+soft-emit` without tries keeps `cond`. -/
@@ -326,7 +349,7 @@ theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
     obtain ⟨u1, st3⟩ := r1
     rw [e1] at hcz
     simp only [Option.bind_some]
-    have kc3 := (kcs_coerceLazyLS nedF less o laz).keep ⟨g, sf⟩ u1 st3 e1
+    have kc3 : st3.g.cond = g.cond := (kcs_coerceLazyLS (keptI_cond g.cond) nedF less o laz).keep ⟨g, sf⟩ u1 st3 e1 rfl
     have hsd := sd_treeS E ctx hc st3 { x with soft := softMapNoun st3.soft } rfl
       (fun g' p hp => hE u1 st3 e1 g' _ p hp)
     cases e15 : softDone E TreapMap.tap st3 with

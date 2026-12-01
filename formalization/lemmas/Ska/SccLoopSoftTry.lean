@@ -321,7 +321,9 @@ def hopOf (o : Nat) : CM Map (Blob × Jmp) := fun g =>
       | _ => none
     else none
 
-/-- **`+soft-emit`** (line 5323) for `%tail` and `%call` without a ring. -/
+/-- **`+soft-emit`** (line 5323) for `%tail` and `%call`, the ring `rin.s` a parameter of the
+subject-version call: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
+`%caf` / `%csf` with one, lines 5435 to 5453). -/
 def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else do
   let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
@@ -332,15 +334,15 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   let (_, lt) ← hopOf s.last
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
-  if s.rin.isSome then crashM else
-  let pes ← (if s.kin = 1 then emit ⟨[], [], Termin.jsp s.b rub⟩
+  let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re
       let proPes ← re
       let merged ← re
       let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
-      emir s.plain ⟨[], [Pole.cal s.b (flattenNeed s.ned) proOpt], Termin.hop ⟨[some proOpt], merge⟩⟩
-      emit ⟨[], [Pole.csl s.b rub proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      emir s.plain ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) proOpt],
+        Termin.hop ⟨[some proOpt], merge⟩⟩
+      emit ⟨[], [callOpR s.b s.rin Option.none (some rub) [] proPes], Termin.hop ⟨[some proPes], merge⟩⟩
     else crashM : CM Map Nat)
   let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten

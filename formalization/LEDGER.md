@@ -1460,12 +1460,17 @@ changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaA
 `sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
 uniform rings).
 
-THE ONE MODEL GAP left at `refS`: the soft model has no ring (`callLS` crashes at a callee with a
-ring and no memo key; `softEmit` gives `none` at `rin`), the ring model no soft call.  At a
+THE "ring+soft" MODEL GAP IS CLOSED (I3 d895e143, on integration with I4's merge).  It was: at a
 member that makes a soft call AND calls (with no key) a callee that has a ring in `call.cole`,
-`refS` is `none` while the compiler emits `%csf` / `%jsf` / `%caf`.  Below, "ring+soft" names
-that input.  No test has produced one yet; the fix is the ring branch in `callLS` and `rin` in
-`softEmit` (I, K), a parameter of the soft model, not a copy.
+`callLS` crashed and `softEmit` gave `none` at `rin`, so `refS` was `none` while the compiler emits
+`%csf` / `%jsf` / `%caf` (`tools/hoon/softring.hoon`, cases `ra`, `rb`, `rc`: such members exist).
+The ring is now a parameter of the soft model: `callLS` emits `jumpOpR` / `callOpR` of
+`env.ring b` and gives `+soft-new` `rin = env.ring b`; `softEmit` emits the ops of `rin.s`.  So
+`softR D` (`finishLFCS2` at `D.env`, which holds the rings) answers at ring+soft members, and the
+ring+soft exceptions below are gone.  What is left there is what is left at every soft member
+(`scc` below: `RingEraseF` of `finishLFCS2` now covers ring ops in soft code), and the pill link of
+the soft run at a ring (`callLS_soft_tail` / `callLS_soft_tailK` and K's `CompRunAtXTS (runLCS2 ..)`
+ask `env.ring b = none`).
 
 NARROWING (integration e2170c1a, `Reach.poke` asks `Outer ovo`): the leaves marked
 "DROP BY NARROWING" serve only pokes no longer admitted; they go when the lemma-side reach
@@ -1643,7 +1648,8 @@ with K's `unaryOutR_of_gate8`, the ONE place K's gate enters `gap17`):
   drops this field and the argument `hU.outH` in `unaryAtS_of`.
 - `env` (K, I; G picks `D`): `UnaryEnvIsR D true`.  Believed true for the `D` of the real
   compiler; waits on a concrete `D`.
-- `cache` (I, K): `UnaryCacheOKR Ar (refS D) true`.  Believed true except at ring+soft.
+- `cache` (I, K): `UnaryCacheOKR Ar (refS D) true`.  Believed true (the ring+soft exception is
+  gone with the ring in the soft model, I3/I4).
 
 `hDK : DireKey Ar` (P): `%dire` compiles keys only (`DireGood6` by P7's `direGood6_of` with the
 route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
@@ -1651,7 +1657,7 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
 - `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
   `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
-  FALSE at ring+soft (model gap).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
+  Ring+soft: no longer false (the soft model has the ring, I3/I4).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
   `SweepLeft`, `MemDoneCallS2` = `FinGateS2` + K's run link), `D` the loop's fixed point.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
@@ -1661,7 +1667,8 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
 - `optPill` (P): the pill's `+optimize` on `ref0`'s forms.  Believed true; open.
 - `inlPill` (no owner): `+inlined` is `inlinedM`.  Believed true; open.
 - `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  TRUE at callers of soft
-  members now (was KNOWN FALSE at `refN` of `ref0`); FALSE at a caller of a ring+soft member.
+  members now (was KNOWN FALSE at `refN` of `ref0`), and at callers of ring+soft members (the
+  soft model has the ring, I3/I4).
 - `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).  Believed
   true (all 10 memo roots pass, `Ska/CompMemoCheck.lean`); open.
 - `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
@@ -1680,10 +1687,12 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
   `%csl` / `%jsp` as a call of the whole-subject entry); open.
 - `stable` (I, G on `D`): `+ska-poke` keeps the soft code up to `SameO`.  Believed true; open.
 - `jets` (I, G on `D`): at `jets-hot = ~` the soft code moves to another jets noun up to `SameO`
-  (`%jets` and `%fast`).  FALSE at ring+soft: a jets noun that gives a callee of a cached soft
-  member a ring (K's finding: rings change at `%jets ~`).  The `%jets` use is DROP BY
-  NARROWING; the `%fast` use stays (`%fast` empties the caches when `call.cole` changes, so it
-  is believed true there).
+  (`%jets` and `%fast`).  Believed true: a jets noun that gives a callee of a cached soft member
+  another ring (K's finding: rings change at `%jets ~`) changes only the ring ops of the soft
+  code (`callLS` and `softEmit` read the ring only in `jumpOpR` / `callOpR` and the entry's
+  `rin`, I3/I4), and `SameO` is up to rings; it needs the soft model's `RingEraseF` and
+  `RingBlindD`, as `refR_jets_moves` does.  The `%jets` use is DROP BY NARROWING anyway; the
+  `%fast` use stays (`%fast` empties the caches when `call.cole` changes).
 
 `hK : ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15
 CSet libP HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
@@ -1707,8 +1716,8 @@ where not), the bake leaf (`PokeBakeOK` = F's `pokeBakeOK`, Q's `BakeDrops`), `F
 (M's `formatLeaves13`), `CueLink` (U's `Assembly.cueLink`), the registrations' `RegsGood`
 (P's `PGood7.regsOK`), `FastSub` (`fastSub_of`), `IdxSets` (P).
 
-KNOWN FALSE OF THE REAL COMPILER: only at ring+soft (`scc`, `callee`, `UnaryLeaves17.cache`,
-`SoftLeaves.jets`), by the model, at an input no test has produced yet.  `CompLeaves16.scc` and
+KNOWN FALSE OF THE REAL COMPILER: none at `refS` since the ring in the soft model (I3/I4): the
+ring+soft exceptions of `scc`, `callee`, `UnaryLeaves17.cache` and `SoftLeaves.jets` are gone.  `CompLeaves16.scc` and
 `callee` at the soft members (track I's finding) are repaired by `refS`.
 
 NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M).  G owns

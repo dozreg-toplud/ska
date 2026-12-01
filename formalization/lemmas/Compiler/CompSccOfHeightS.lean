@@ -29,12 +29,11 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 /-- **`DirCallsTN`'s recursion with a per-call predicate `Ok`** (each direct call at the `msup`
-its run gets).  A call must have no memo key: the member compile's `CallOkTN` at a memo key
-(`callOkTN_memOk` at a key, as `callOkT_of_E` has it for `+compile-unary`) is not proved. -/
-def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option Nomm → Nomm → Prop
+its run gets and at its memo key). -/
+def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n2 p q Option.none => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
-  | ms, Nomm.n2 p q (some (b, k)) => (k = Option.none ∧ Ok ms p q b) ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
+  | ms, Nomm.n2 p q (some (b, k)) => Ok ms p q b k ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n3 p => DirCallsP Ok ms p
   | ms, Nomm.n4 p => DirCallsP Ok ms p
   | ms, Nomm.n5 p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
@@ -43,11 +42,10 @@ def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option No
   | ms, Nomm.n10 _ v q => DirCallsP Ok ms v ∧ DirCallsP Ok ms q
   | _, _ => True
 
-/-- **`DirCallsTN` from per-call facts** on `DirOk` (`DirCallsP` asks a call with no memo key:
-the per-call facts are at key `~`). -/
+/-- **`DirCallsTN` from per-call facts** on `DirOk`, each call at its memo key. -/
 theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
-    {Ok : Option Nomm → Nomm → Nomm → Bell → Prop}
-    (hok : ∀ ms p q b, Ok ms p q b → CallOkTN env cod ctx E Y ms p q b) :
+    {Ok : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
+    (hok : ∀ ms p q b k, Ok ms p q b k → CallOkTN env cod ctx E Y ms p q b k) :
     ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true → DirCallsP Ok ms n → DirCallsTN env cod ctx E Y ms n
   | ms, Nomm.cons p q, hn, h => by
     simp only [DirOk, Bool.and_eq_true] at hn
@@ -59,8 +57,8 @@ theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y
     exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
   | ms, Nomm.n2 p q (some (b0, k)), hn, h => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    obtain ⟨⟨rfl, h1⟩, h2, h3⟩ := h
-    exact ⟨hok ms p q b0 h1, dirCallsTN_of hok ms p hn.1 h2, dirCallsTN_of hok ms q hn.2 h3⟩
+    obtain ⟨h1, h2, h3⟩ := h
+    exact ⟨hok ms p q b0 k h1, dirCallsTN_of hok ms p hn.1 h2, dirCallsTN_of hok ms q hn.2 h3⟩
   | ms, Nomm.n3 p, hn, h => dirCallsTN_of hok ms p hn h
   | ms, Nomm.n4 p, hn, h => dirCallsTN_of hok ms p hn h
   | ms, Nomm.n5 p q, hn, h => by
@@ -80,19 +78,22 @@ theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y
   | _, Nomm.n12 _ _, _, _ => trivial
   | _, Nomm.mean _ _ _ _ _, _, _ => trivial
 
-/-- **The static facts of one call `b` of a member run** (on `envDone r order kids st`, in the
-context `ctx` whose `scc` is `SCC`): `CodePure`, the code entry, no ring, no entry in `call.cole`,
-the need `nb` with `sof` `|` and `SofRetN`, and either `b` a member, or `b` outside, in the domain
-`D` of the table, of height below `h` (the height of the SCC in progress). -/
+/-- **The static facts of one call `b` of a member run at the memo key `key`** (on
+`envDone r order kids st`, in the context `ctx` whose `scc` is `SCC`): `CodePure`, the code entry,
+no ring, no entry in `call.cole`, the need `nb` the key takes (`memoNeed`: `this` on a cell key),
+with no key `sof` `|` and `SofRetN` (at a key the push of `sof` is `|`, `sof_key`), and either `b` a
+member, or `b` outside, in the domain `D` of the table, of height below `h` (the height of the SCC
+in progress; `+scc-of` walks every call, a cell-keyed one too, `tools/hoon/memoscc.hoon`). -/
 def MemCallOk (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (st : St Noun NeedOrd)
     (CODE ctx SCC : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (ms : Option Nomm) (p q : Nomm)
-    (b : Bell) : Prop :=
+    (b : Bell) (key : Option Noun) : Prop :=
   CodePure CODE (envDone r order kids st) b ∧
     (envDone r order kids st).cod b = some ((envDone r order kids st).pure b) ∧
     (envDone r order kids st).ring b = Option.none ∧
     (∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)) ∧
-    ∃ nb, (envDone r order kids st).need b = some nb ∧ (envDone r order kids st).sof (made p ms) p q b nb = false ∧
-      (∀ x, SofRetN (envDone r order kids st) ms ctx p q b nb x) ∧
+    ∃ nb, memoNeed key ((envDone r order kids st).need b) = some nb ∧
+      (key = Option.none → (envDone r order kids st).sof (made p ms) p q b nb = false ∧
+        ∀ x, SofRetN (envDone r order kids st) ms ctx p q b nb x) ∧
       ((hasInF mugF b.toNoun SCC = some true ∧ b.toNoun ∈ r.scc) ∨
         (hasInF mugF b.toNoun SCC = some false ∧ b.toNoun ∉ r.scc ∧ D b ∧ ht b.toNoun < h))
 
@@ -102,22 +103,24 @@ theorem callOkTN_outW {r : RealCfg} {order : List Noun} {kids : Noun → List No
     {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {xs : GenRest} (hrs : r.scc = tapList S) (hPf : ∀ k, P k → Pf k) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
-    {SCC LONG JH ML B cod : Noun} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd}
+    {SCC LONG JH ML B cod : Noun} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {key : Option Noun}
     (hre : r.env.need b = env.need b ∧ r.env.sure b = env.sure b)
     (hcd : CodePure cod (envDone r order kids st) b)
     (hc : (envDone r order kids st).cod b = some ((envDone r order kids st).pure b))
     (hri : (envDone r order kids st).ring b = Option.none)
-    (hnb : (envDone r order kids st).need b = some nb)
-    (hsf : (envDone r order kids st).sof (made p msup) p q b nb = false)
+    (hnb : memoNeed key ((envDone r order kids st).need b) = some nb)
+    (hsf : key = Option.none → (envDone r order kids st).sof (made p msup) p q b nb = false)
     (hcole : ∃ cole, slot? 6846 (memDCtx SCC LONG JH ML (A 0) B) = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hsof : ∀ x, SofRetN (envDone r order kids st) msup (memDCtx SCC LONG JH ML (A 0) B) p q b nb x)
-    (hin : hasInF mugF b.toNoun SCC = some false)
-    (hcc : CalleeCompiledP env (RKP SC0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) b nb) :
+    (hsof : key = Option.none → ∀ x, SofRetN (envDone r order kids st) msup (memDCtx SCC LONG JH ML (A 0) B) p q b nb x)
+    (hin : hasInF mugF b.toNoun SCC = some false) (hnpf : ¬ Pf b.toNoun) (hbs : b.toNoun ∉ r.scc)
+    (hcc : (∀ c d, key ≠ some (C c d)) →
+      CalleeCompiledP env (RKP SC0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) b nb) :
     CallOkTN (envDone r order kids st) cod (memDCtx SCC LONG JH ML (A 0) B) (EM env SC0 inl P Pf S st xs)
-      (ExtE (EM env SC0 inl P Pf S st xs)) msup p q b := by
+      (ExtE (EM env SC0 inl P Pf S st xs)) msup p q b key := by
   refine callOkTN_of_IP rfl hcd hc hri hnb hsf hcole ⟨JH, by simp [memDCtx, nock_exec]⟩ hsof
     (by simp [memDCtx, nock_exec]) hin (envA := env) (Pf := PfS Pf S) (fun h => ?_) (fun x h => h.1) (fun x h => h.2.1)
     (fun x h => h.2.1.2) ?_ (fun x x' h he hA hR => eM_step hPS hbell h he hA hR) hcc
+    (fun _ h => h.elim hnpf fun h' => hbs (by rw [hrs]; exact h'))
   · have hb : b.toNoun ∉ r.scc := fun hb => h (Or.inr (hrs ▸ hb))
     rw [← hre.1, ← hre.2]; exact need_done_out hb
   · rintro k (h | ⟨h, -⟩)
@@ -134,17 +137,18 @@ theorem callOkTN_memOk {r : RealCfg} {order : List Noun} {kids : Noun → List N
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h) (hml : MlExact st.ml ML)
     (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D h) {ms : Option Nomm} {p q : Nomm} {b : Bell}
-    (hok : MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B) SCC ht D h ms p q b) :
+    {key : Option Noun}
+    (hok : MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B) SCC ht D h ms p q b key) :
     CallOkTN (envDone r order kids st) CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B)
-      (EM env SC0 inl P Pf S st xs) (ExtE (EM env SC0 inl P Pf S st xs)) ms p q b := by
-  obtain ⟨hcd, hc, hri, hcole, nb, hnb, hsf, hsof, hin⟩ := hok
+      (EM env SC0 inl P Pf S st xs) (ExtE (EM env SC0 inl P Pf S st xs)) ms p q b key := by
+  obtain ⟨hcd, hc, hri, hcole, nb, hnb, hsf, hin⟩ := hok
   rcases hin with ⟨hin, hb⟩ | ⟨hin, hb, hD, hlt⟩
-  · rw [need_done hb] at hnb
-    obtain rfl := Option.some.inj hnb
-    exact callOkTN_member hcd hc hri hsf hcole hsof hml hin hb fun x hx => by rw [hrs]; exact hx.2.2.2
-  · have hnb' : env.need b = some nb := by rw [← (hre b hD hlt).1, ← (need_done_out hb).1]; exact hnb
-    exact callOkTN_outW hrs hab.1 hPS hbell (hre b hD hlt) hcd hc hri hnb hsf hcole hsof hin
-      (hIH b _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _) hnb')
+  · exact callOkTN_member hcd hc hri hnb (fun e => (hsf e).1) hcole (fun e => (hsf e).2) hml hin hb
+      fun x hx => by rw [hrs]; exact hx.2.2.2
+  · exact callOkTN_outW hrs hab.1 hPS hbell (hre b hD hlt) hcd hc hri hnb (fun e => (hsf e).1) hcole
+      (fun e => (hsf e).2) hin (fun hp => Nat.lt_asymm hlt (hab.2 _ hp)) hb fun hk =>
+        hIH b _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _)
+          (by rw [← (hre b hD hlt).1, ← (need_done_out hb).1]; rwa [memoNeed_cne hk] at hnb)
 
 /-- `envDone` changes only `need` and `sure`: the code table facts carry over. -/
 theorem envFrom_done {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd}
@@ -160,25 +164,29 @@ in `call.cole`, `sof` `|` with `SofRetN` at the need; `EnvFrom` of the loop's `r
 of the SCC, or outside in `D`, lower, with a need in `r.env`. -/
 theorem memCallOk_of {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd}
     {CODE JETS CALLS JH SCC ML TOP B COLE : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    {ms : Option Nomm} {p q : Nomm} {b : Bell}
+    {ms : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun}
     (he : EnvFrom r.env CODE COLE) (hcl : slot? 190 (C JETS CALLS) = some COLE)
     {c : Bool} (hc : codeOf CODE b = some c) (hr : getF mugF b.toNoun COLE = some (A 0))
-    (hs : ∀ nb, (envDone r order kids st).need b = some nb →
+    (hs : key = Option.none → ∀ nb, (envDone r order kids st).need b = some nb →
       (envDone r order kids st).sof (made p ms) p q b nb = false ∧
         ∀ x, SofRetN (envDone r order kids st) ms (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) p q b nb x)
     (hm : (hasInF mugF b.toNoun SCC = some true ∧ b.toNoun ∈ r.scc) ∨
       (hasInF mugF b.toNoun SCC = some false ∧ b.toNoun ∉ r.scc ∧ D b ∧ ht b.toNoun < h ∧
-        ∃ nb, r.env.need b = some nb)) :
-    MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) SCC ht D h ms p q b := by
+        ∃ nb, memoNeed key (r.env.need b) = some nb)) :
+    MemCallOk r order kids st CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) SCC ht D h ms p q b key := by
   have he' := envFrom_done (order := order) (kids := kids) (st := st) he
   obtain ⟨hcd, hcod⟩ := codePure_of he' hc
   have hcole : ∃ cole, slot? 6846 (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) = some cole ∧
       getF mugF b.toNoun cole = some (A 0) := ⟨COLE, slot6846_memD hcl, hr⟩
   rcases hm with ⟨hin, hb⟩ | ⟨hin, hb, hD, hlt, nb, hnb⟩
   · have hnb := need_done (order := order) (kids := kids) (st := st) hb
-    exact ⟨hcd, hcod, he'.ring b hr, hcole, _, hnb, (hs _ hnb).1, (hs _ hnb).2, Or.inl ⟨hin, hb⟩⟩
-  · have hnb' : (envDone r order kids st).need b = some nb := by rw [(need_done_out hb).1]; exact hnb
-    exact ⟨hcd, hcod, he'.ring b hr, hcole, nb, hnb', (hs _ hnb').1, (hs _ hnb').2, Or.inr ⟨hin, hb, hD, hlt⟩⟩
+    obtain ⟨nb, hnb'⟩ := memoNeed_some key ((st.ml b.toNoun).getD NeedOrd.none)
+    rw [← hnb] at hnb'
+    exact ⟨hcd, hcod, he'.ring b hr, hcole, nb, hnb', fun e => by subst e; exact hs rfl nb hnb', Or.inl ⟨hin, hb⟩⟩
+  · have hnb' : memoNeed key ((envDone r order kids st).need b) = some nb := by
+      rw [(need_done_out hb).1]; exact hnb
+    exact ⟨hcd, hcod, he'.ring b hr, hcole, nb, hnb', fun e => by subst e; exact hs rfl nb hnb',
+      Or.inr ⟨hin, hb, hD, hlt⟩⟩
 
 /-- **`MemDoneRest` with the calls by their static facts** (`DirCallsP MemCallOk` in place of
 `DirCallsTN`). -/
@@ -224,7 +232,7 @@ theorem memDoneRest_of_S {r : RealCfg} {order : List Noun} {kids : Noun → List
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' hok => callOkTN_memOk hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
+    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOk hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopData` with static calls** (`MemDoneRestS`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/
@@ -307,9 +315,9 @@ theorem cu_gate_dir_sccH (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : N
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
   rw [← finishLUCMR_of_noRing hn he hcr]
-  refine cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env (RK SC0 inl) n hgot hv hcl hcsi hE0 hR0
+  refine cu_gate_keyEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env (RK SC0 inl) n hgot hv hcl hcsi hE0 hR0
     hn he (codeRingAt_of_noRing he hcr) hana fun b hb => ?_
-  rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
+  rcases hcal b (keyBells_sub n hb) with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
   · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
   · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
       calleeCompiled_heights0 hsg hcj hht (fun b' hD' => calleeH_of_S hsg hht (hT b' hD')) hD

@@ -14,7 +14,7 @@ the soft map is not in the model.  With soft calls the pill writes `soft.gen` (`
 * `SoftCall.toNoun`, `softMapNoun`: the nouns of `+$soft-call` (line 3005, `aux` `~`) and of
   `soft.gen`;
 * `CompRunAtXTS`: the shape;
-* **`crxts_of_xt`**: with no soft call (`sof` false at every call), a `CompRunAtXT` of `runLC`
+* **`crxts_of_xt`**: with no soft call (`sof` false at every call) and no ring, a `CompRunAtXT` of `runLC`
   whose rests keep `soft` at `~` is a `CompRunAtXTS` of `runLCS` from an empty `soft.gen`
   (`runLCS_eq`). -/
 
@@ -53,7 +53,8 @@ theorem noSoft_of_nil {x : GenRest} (h : x.soft = A 0) : x.NoSoft := by
 
 /-- **Without soft calls, the threaded link of `runLC` is the one of `runLCS`.** -/
 theorem crxts_of_xt (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, env.sof m p q b n = false) (sup : Option Nomm) {ctx : Noun}
+    (hsof : ∀ m p q b n, env.sof m p q b n = false) (hring : ∀ b, env.ring b = Option.none) (sup : Option Nomm)
+    {ctx : Noun}
     {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
     {region : List Nat} {g : Gen (TreapMap mugF)} (hYs : ∀ x x', Y x x' → x'.soft = A 0)
     (h : CompRunAtXT (runLC env sup) ctx X Y n goal region g) :
@@ -66,7 +67,7 @@ theorem crxts_of_xt (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     have h0 := hYs _ _ hY'
     cases x'; simp only at h0 ⊢; rw [h0]
   show nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup' (compCore g x ctx)) crDol = _
-  rw [he, runLCS_eq env snd hsof n sup goal region g]
+  rw [he, runLCS_eq env snd hsof hring n sup goal region g]
   cases runLC env sup n goal region g with
   | none => rfl
   | some p =>

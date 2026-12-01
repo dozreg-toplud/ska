@@ -6,7 +6,7 @@ import lemmas.Compiler.CompSccLoopSoftTryAnd
 /-! # `+soft-emit` in the pill (README Gaps 21.17, 21.22)
 
 **`seTry_gate`**: `(~(soft-emit comp gen) [o s])` is the model `softEmit o s` on every state, for a
-call `%tail` / `%call` without a ring, or one whose requirements are all `%none` / `%this` (`SeOk`):
+call `%tail` / `%call` with any ring (`SoftKR`), or one whose requirements are all `%none` / `%this` (`SeOk`):
 the pushes `seAxs` (`se_axs`), `seCut` (`se_cut`, `+soft-cut` on every need), `seOps`, `seTries`,
 `seHed` (`se_ops`, `se_tries`, `se_hed`; `se_pre`), then the `?>` and `?~  tries` (`se_end`): `+emir`
 without tries, the try path `seTryPath` (`ta_and`) with them, or the crash of the `?>` on a head block
@@ -206,9 +206,14 @@ theorem se_lib_of {ctx : Noun} (h7 : slot? 7 ctx = some compK) : slot? 255 ctx =
   rw [this]
   exact compK_lib
 
-/-- What `seTry_gate` asks of a soft call: `%tail` / `%call` without a ring (the try path), or
-requirements `%none` / `%this` only (no try is made). -/
-def SeOk (s : SoftCall) : Prop := ((s.kin = 0 ∨ s.kin = 1) ∧ s.rin = none) ∨ ReqTN s.req
+/-- **What the model's soft calls are**: a `%tail` (`1`) or `%call` (`0`) whose ring, if any, is the
+noun of its `Ring` (`RinOk`; the compiler's `rin` is `(~(get by call.cole) b)`, `+soft-new` at lines
+4007, 4019).  `+soft-bond` and `+soft-ask` keep it (they keep `kin` and `rin`). -/
+def SoftKR (s : SoftCall) : Prop := (s.kin = 0 ∨ s.kin = 1) ∧ RinOk s.rin
+
+/-- What `seTry_gate` asks of a soft call: a `%tail` / `%call` with its ring (`SoftKR`, the try path),
+or requirements `%none` / `%this` only (no try is made). -/
+def SeOk (s : SoftCall) : Prop := SoftKR s ∨ ReqTN s.req
 
 /-- **`+soft-emit` is `softEmit`**, on every state (`SeOk`). -/
 theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat)
@@ -246,7 +251,7 @@ theorem seTry_gate {ctx : Noun} (h7 : slot? 7 ctx = some compK) (g : Gen (TreapM
             | nil => exact absurd e htr
             | cons a l => simp [listNoun]
           rw [if_neg hne, if_neg htr, seTryPath_eq]
-          have hkr : (s.kin = 0 ∨ s.kin = 1) ∧ s.rin = none := by
+          have hkr : SoftKR s := by
             rcases hok with h | hreq
             · exact h
             · exfalso

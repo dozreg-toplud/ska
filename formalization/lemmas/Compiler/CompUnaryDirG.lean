@@ -26,11 +26,11 @@ and the gate is `finishLUCMR env n` (`Ska/CompRingRunEq.lean`), through the run 
 * **`dirCallsTG_of_E`**, **`cu_gate_keyEG`**, **`cu_gate_dirE_csiG`**: the gate with the
   per-call facts down to the cache, against `finishLUCMR env n`, rings included; the need and
   `CallAt` are asked only of the callees whose need the call reads (`keyBells`: at a key that is
-  not a cell).  `cu_gate_dirEG` is its instance at every direct callee (`keyBells_sub`), for the
-  gates of the SCC files.
+  not a cell).  The gates of the SCC files call it directly (`cu_gate_dirEG`, its instance at
+  every direct callee, is gone since track I4).
 * `codeRingAt_of_noRing`, `ringFreeN_of_dirBells`, **`finishLUCMR_of_noRing`**: the old
   hypotheses (`EnvFrom`, `CodeNoRing`) feed the gate and give back `finishLUCM`; so every consumer
-  of `cu_gate_dirE` goes through `cu_gate_dirEG` (`cu_gate_dir_sccDS` and the records `GateRest5`,
+  of `cu_gate_dirE` goes through `cu_gate_keyEG` (`cu_gate_dir_sccDS` and the records `GateRest5`,
   `GateRest5Sw`, `UnaryGateAtS` take `CodeRingAt` and give `finishLUCMR`; the older gates keep
   their statements through the bridge).
 -/
@@ -447,24 +447,6 @@ theorem cu_gate_keyEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Ca
     ⟨hE0, ext_refl _, hR0⟩ hd hcsi hgot hv
   exact ⟨CA', hx, hE.1, hE.2.2, h⟩
 
-/-- **`cu_gate_keyEG` with the need and `CallAt` of every direct callee** (`keyBells_sub`): the
-form the gates of the SCC files (`CompSccOfAny`, `CompSccOfAnyK`, `CompSccOfHeightS`,
-`CompSccOfOneGate`) call. -/
-theorem cu_gate_dirEG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (R : GenRest → Prop) (n : Nomm)
-    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
-    (hcl : slot? 190 LSR = some COLE)
-    (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (hE0 : AgreeE env (cuRest CA)) (hR0 : R (cuRest CA))
-    (hn : DirOk n = true)
-    (he : EnvFrom env CODE COLE) (hcr : CodeRingAt env CODE COLE JH n) (hana : CodeAna CODE)
-    (hcall : ∀ b ∈ dirBells n, ∃ nb, env.need b = some nb ∧
-      CallAt env R (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) b nb) :
-    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ R (cuRest CA') ∧
-      nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-        = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' :=
-  cu_gate_keyEG FUNC SCC CODE LSR JH CACHE NM CA V COLE env R n hgot hv hcl hcsi hE0 hR0 hn he hcr hana
-    fun b hb => hcall b (keyBells_sub n hb)
-
 /-- **The gate through rings with every callee readable at the start** (`cu_gate_dirE_csi`:
 `CsiNeeds`, `CsiSures`). -/
 theorem cu_gate_dirE_csiG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (n : Nomm)
@@ -477,10 +459,10 @@ theorem cu_gate_dirE_csiG (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env 
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
         = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', hx, hA, -, h⟩ := cu_gate_dirEG FUNC SCC CODE LSR JH CACHE NM CA V COLE env (fun _ => True) n hgot hv
+  obtain ⟨CA', hx, hA, -, h⟩ := cu_gate_keyEG FUNC SCC CODE LSR JH CACHE NM CA V COLE env (fun _ => True) n hgot hv
     hcl hcsi hE0 trivial hn he hcr hana fun b hb => by
-    obtain ⟨nb, hnb, hs⟩ := hneed b hb
-    exact ⟨nb, hnb, callAt_of_scc hs (hsure b hb)⟩
+    obtain ⟨nb, hnb, hs⟩ := hneed b (keyBells_sub n hb)
+    exact ⟨nb, hnb, callAt_of_scc hs (hsure b (keyBells_sub n hb))⟩
   exact ⟨CA', hx, hA, h⟩
 
 /-- **The old hypotheses feed the gate through rings**: `CodeNoRing` and `EnvFrom` give

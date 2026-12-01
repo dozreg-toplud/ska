@@ -35,7 +35,7 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   state with `jets-hot = ~` (the field `dir` of `GateRest8` is `DirOk`, which holds the memo-keyed
   call since 2026-12-01: `callOkT_of_E` at any key).
 * **`unaryOut_of_gate8`**: at a hint-free key `+compile-unary` is `finishLUCMR` of the key's nomm
-  (`gateRest5Sw_of_8`, `unaryFinish_of_rest5`, on `cu_gate_dirEG`).
+  (`gateRest5Sw_of_8`, `unaryFinish_of_rest5`, on `cu_gate_keyEG`).
 * `UnaryOutH`: `UnaryOutR` at the HINTED keys; **`unaryOutH_of_gateH`**: it holds by the record
   (`cu_gate_hint_sccDS`: the pill's `+compile-unary` IS `finishLUR (runLCHR env (snP st.long) true
   ~)`; `erase` and `uniform` give the `RingSameN` straight of `finishLUCH env.noRing`).

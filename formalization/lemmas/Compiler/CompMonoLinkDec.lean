@@ -45,9 +45,9 @@ theorem cu_gate_dir_sccD (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
   rw [← finishLUCMR_of_noRing hn he hcr]
-  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_dirEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
+  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_keyEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
     (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he (codeRingAt_of_noRing he hcr) hana fun b hb => by
-    rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
+    rcases hcal b (keyBells_sub n hb) with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
     · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
     · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
         calleeCompiled_heights0D hsg hcj hht (fun b' hD' => calleeH_of_SD hsg hht (hT b' hD')) hD

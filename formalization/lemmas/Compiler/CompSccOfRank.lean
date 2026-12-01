@@ -60,16 +60,16 @@ theorem memCall_side {SC0 CALLS S m : Noun} {ht : Noun → Nat} {b : Bell}
 and has an entry in `sccs.cache`; an outside callee has a need in the loop's `r.env`. -/
 theorem memCallOk_of_rank {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd}
     {CODE JETS CALLS JH SC0 S ML TOP B COLE m : Noun} {ht : Noun → Nat}
-    {ms : Option Nomm} {p q : Nomm} {b : Bell}
+    {ms : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun}
     (he : EnvFrom r.env CODE COLE) (hcl : slot? 190 (C JETS CALLS) = some COLE)
     {c : Bool} (hc : codeOf CODE b = some c) (hr : getF mugF b.toNoun COLE = some (A 0))
-    (hs : ∀ nb, (envDone r order kids st).need b = some nb →
+    (hs : key = Option.none → ∀ nb, (envDone r order kids st).need b = some nb →
       (envDone r order kids st).sof (made p ms) p q b nb = false ∧
         ∀ x, SofRetN (envDone r order kids st) ms (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP B) p q b nb x)
     (hrs : r.scc = tapList S) (hsg : SccsGood SC0) (hR : HtRank SC0 CALLS ht)
     (hm : getF mugF m SC0 = some (C (A 0) S)) (hcall : CalleeIn CALLS m b.toNoun) (hkey : InSccs SC0 b)
-    (hneed : b.toNoun ∉ tapList S → ∃ nb, r.env.need b = some nb) :
-    MemCallOk r order kids st CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP B) S ht (InSccs SC0) (ht m) ms p q b := by
+    (hneed : b.toNoun ∉ tapList S → ∃ nb, memoNeed key (r.env.need b) = some nb) :
+    MemCallOk r order kids st CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP B) S ht (InSccs SC0) (ht m) ms p q b key := by
   refine memCallOk_of he hcl hc hr hs ?_
   rcases memCall_side hsg hR hm hcall hkey with ⟨h1, h2⟩ | ⟨h1, h2, h3, h4⟩
   · exact Or.inl ⟨h1, hrs ▸ h2⟩

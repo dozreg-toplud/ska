@@ -199,7 +199,8 @@ theorem callLS_soft_tailK (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat
       (needOrdAllocRegs bNed s.g).bind fun r =>
         (softBond (crdArg r.1 r.2.bo) region (softGs1 ⟨r.2, s.soft⟩ b r.1 (env.sure b))).bind fun t =>
           (crdTailMR R env.cod p q t.1 region t.2.g).map fun u => (u.1, (⟨u.2, t.2.soft⟩ : GenSf (TreapMap mugF))) := by
-  rw [callLS_soft_tail (S := CSet) (Map := TreapMap mugF) env _ rq p q b sup region bNed hri hnb hsof s]
+  rw [callLS_soft_tail (S := CSet) (Map := TreapMap mugF) env _ rq p q b sup region bNed hnb hsof s]
+  simp only [hri, jumpOpR]
   cases h1 : needOrdAllocRegs bNed s.g with
   | none => simp [bind, StateT.bind, liftS, h1]
   | some r =>

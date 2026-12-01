@@ -181,7 +181,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.cne_readR
 #print axioms Formalization.Compiler.coleAt_of_empty
 #print axioms Formalization.Compiler.ringOf_cole
-#print axioms Formalization.Compiler.cu_gate_dirEG
 #print axioms Formalization.Compiler.cu_gate_dirE_csiG
 #print axioms Formalization.Compiler.codeRingAt_of_noRing
 #print axioms Formalization.Compiler.finishLUCMR_of_noRing

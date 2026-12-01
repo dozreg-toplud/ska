@@ -5,7 +5,8 @@ import lemmas.Ska.SccLoopSoft
 `SimS m n`: from every state with an empty `soft.gen`, the step `m` of `CMS` does what the step
 `n` of `CM` does, and leaves `soft.gen` empty.  The arms of `+comp` that read `soft.gen` are
 `SimS` to the model's (`kernS_sim`, `lazyShutS_sim`, `kerfS_sim`, the arms of `%6`), and so is
-`callLS` when `sof` is false at its call; **`runLCS_eq`**: with `sof` false at every call,
+`callLS` when `sof` is false at its call and the callee has no ring (`callL` has none, `callLS` calls
+through it); **`runLCS_eq`**: with `sof` false at every call and no ring,
 `runLCS env snd` is `SimS` to `runLC env` (`runLC` of `Ska/CompRunLC.lean` is not changed);
 **`memDoneMS_eq`**: then `memDoneMS` is `memDoneM`. -/
 
@@ -195,7 +196,7 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
     (hp : ∀ g r, SimS (rp' g r) (rp g r)) (hq : ∀ g r, SimS (rq' g r) (rq g r))
     (p q : Nomm) (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat)
-    (hsof : ∀ b n, env.sof (made p sup) p q b n = false) :
+    (hsof : ∀ b n, env.sof (made p sup) p q b n = false) (hring : ∀ b, env.ring b = Option.none) :
     SimS (callLS env rp' rq' p q info sup goal region) (callL env rp rq p q info sup goal region) := by
   unfold callLS callL callPathL
   rcases info with _ | ⟨b, key⟩
@@ -246,7 +247,7 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
               · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
                 · rw [if_neg (by simp [noSoft])]; exact simS_pure _
                 · exact hrest c sn
-          · exact simS_none
+          · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
         · simp only []
           rcases hm : memoNeed (some k) (env.need b) with _ | bNed
           · simp only [hm]; exact simS_none
@@ -268,7 +269,7 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
             · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
               · rw [if_neg (by simp [noSoft])]; exact simS_pure _
               · exact hrest c sn
-        · exact simS_none
+        · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
       · simp only []
         rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
@@ -291,7 +292,7 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
             · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
               · rw [if_neg (by simp [noSoft])]; exact simS_pure _
               · exact hrest c sn
-        · exact simS_none
+        · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
       · simp only []
         rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
@@ -305,7 +306,7 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
 with an empty `soft.gen`, `runLCS env snd` gives what `runLC env` gives and leaves `soft.gen`
 empty (`snd` is then never read). -/
 theorem runLCS_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, env.sof m p q b n = false) :
+    (hsof : ∀ m p q b n, env.sof m p q b n = false) (hring : ∀ b, env.ring b = Option.none) :
     ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
       SimS (runLCS (Map := Map) env snd sup nm goal region) (runLC env sup nm goal region) := by
   intro nm
@@ -333,7 +334,7 @@ theorem runLCS_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     intro sup goal region
     simp only [runLCS, runLC]
     exact callLS_sim env (fun g rg => ihp sup g rg) (fun g rg => ihq sup g rg) p q info sup goal region
-      (fun b n => hsof _ _ _ b n)
+      (fun b n => hsof _ _ _ b n) hring
   | n3 p ihp =>
     intro sup goal region
     simp only [runLCS, runLC]
@@ -438,10 +439,10 @@ theorem runLCS_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
 
 /-- **`runLCS_eq`**: the equation of `runLCS_sim` at a state. -/
 theorem runLCS_eq (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, env.sof m p q b n = false) (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S)
-    (region : List Nat) (g : Gen Map) :
+    (hsof : ∀ m p q b n, env.sof m p q b n = false) (hring : ∀ b, env.ring b = Option.none) (nm : Nomm)
+    (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) (g : Gen Map) :
     runLCS env snd sup nm goal region (GenSf.ofGen g) = (runLC env sup nm goal region g).map embS :=
-  runLCS_sim env snd hsof nm sup goal region g
+  runLCS_sim env snd hsof hring nm sup goal region g
 
 end Comp
 end SkaModel
@@ -452,10 +453,10 @@ open Nock Formalization.Hoon Formalization.SkaModel Formalization.SkaModel.Comp 
 
 /-- **Without soft calls, `memDoneMS` is `memDoneM`.** -/
 theorem memDoneMS_eq (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, env.sof m p q b n = false) (m : MemInfo) :
+    (hsof : ∀ m p q b n, env.sof m p q b n = false) (hring : ∀ b, env.ring b = Option.none) (m : MemInfo) :
     memDoneMS env snd m = memDoneM env m := by
   unfold memDoneMS memDoneM
-  rw [runLCS_eq (S := CSet) (Map := TreapMap mugF) env snd hsof m.nm Option.none CGoalL.done [] gen0]
+  rw [runLCS_eq (S := CSet) (Map := TreapMap mugF) env snd hsof hring m.nm Option.none CGoalL.done [] gen0]
   cases runLC (S := CSet) (Map := TreapMap mugF) env Option.none m.nm CGoalL.done [] gen0 with
   | none => rfl
   | some p => rfl
@@ -466,25 +467,28 @@ theorem envView_sof (e : CallEnv) (scc : List Noun) (vn vs : Noun → NeedOrd) :
 
 /-- **Without soft calls outside, `compRealS` is `compReal`.** -/
 theorem compRealS_eq (r : RealCfg) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) : compRealS r snd = compReal r := by
+    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) (hring : ∀ b, r.env.ring b = Option.none) :
+    compRealS r snd = compReal r := by
   have key : ∀ vn vs (m : MemInfo), memDoneMS (envView r.env r.scc vn vs) snd m =
       memDoneM (envView r.env r.scc vn vs) m :=
-    fun vn vs m => memDoneMS_eq (envView r.env r.scc vn vs) snd (fun m p q b n => hsof m p q b n) m
+    fun vn vs m => memDoneMS_eq (envView r.env r.scc vn vs) snd (fun m p q b n => hsof m p q b n) hring m
   funext b mode vn vs
   cases mode <;> simp only [compRealS, compReal, key]
 
 /-- **Without soft calls, `cfgRealS` is `cfgReal`**, so every theorem on `cfgReal`
 (`memGate_done_real`, `memGate_done_K`) holds for `cfgRealS`. -/
 theorem cfgRealS_eq (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) : cfgRealS r snd order kids = cfgReal r order kids := by
-  simp only [cfgRealS, cfgReal, compRealS_eq r snd hsof]
+    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) (hring : ∀ b, r.env.ring b = Option.none) :
+    cfgRealS r snd order kids = cfgReal r order kids := by
+  simp only [cfgRealS, cfgReal, compRealS_eq r snd hsof hring]
 
 /-- Without soft calls `DoneRetS` is `DoneRet`. -/
 theorem doneRetS_iff (r : RealCfg) (snd : Nomm → NeedOrd → Bool)
-    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) : DoneRetS r snd ↔ DoneRet r := by
+    (hsof : ∀ m p q b n, r.env.sof m p q b n = false) (hring : ∀ b, r.env.ring b = Option.none) :
+    DoneRetS r snd ↔ DoneRet r := by
   have key : ∀ vn vs (m : MemInfo), memDoneMS (envView r.env r.scc vn vs) snd m =
       memDoneM (envView r.env r.scc vn vs) m :=
-    fun vn vs m => memDoneMS_eq (envView r.env r.scc vn vs) snd (fun m p q b n => hsof m p q b n) m
+    fun vn vs m => memDoneMS_eq (envView r.env r.scc vn vs) snd (fun m p q b n => hsof m p q b n) hring m
   simp only [DoneRetS, DoneRet, key]
 
 end SkaModel.SccLoop
