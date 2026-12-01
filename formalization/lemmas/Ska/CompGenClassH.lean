@@ -36,27 +36,27 @@ variable (S Map)
 /-- **The plumbing of the cons's sure part**: `ConsSemPre` of the cons taken
 apart, from the parts' class facts. -/
 def ConsSemPreOf (lib : Lib) : Prop :=
-  ∀ {spl : Bool} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+  ∀ {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
     ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
     FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq → GrowU gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowU g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
-    ConsSemPre (Map := Map) lib L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
+    ConsSemPre (Map := Map) lib spl.K L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
 
 /-- **The cons's state-level fronts from the parts'.** -/
 def FrontsSGConsOf : Prop :=
   ∀ {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
-    ConsGAt true L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
+    ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
     FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowU gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrontsSG (Map := Map) Qq gS g2 tel nq →
     FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowU g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
     FrontsSG (Map := Map) Qp g2 g3 hed np →
-    FrontsSG (Map := Map) (consWit Qp Qq) g0 g1 L nex
+    FrontsSG (Map := Map) (consWit consK Qp Qq) g0 g1 L nex
 
 /-! ## The closures in `NextGCS` -/
 
@@ -102,7 +102,7 @@ the two plumbing interfaces and the parts' `MinkEq` (the head's formula a
 cell). -/
 theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
     (HF : FrontsSGConsOf S Map) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (hpp : p.pure = true)
-    (hqp : q.pure = true) (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+    (hqp : q.pure = true) (M : MinkCC lib P consK f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Hp : NextGCS (S := S) (Map := Map) lib N env P fp p)
     (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
     NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
@@ -123,9 +123,9 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp X
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG (pureK_cons p q) M Mp Mq Rq Rp X
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
-  refine ⟨consWit Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
+  refine ⟨consWit consK Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha
   obtain ⟨F, hb, hf⟩ := FS a ha
   refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩

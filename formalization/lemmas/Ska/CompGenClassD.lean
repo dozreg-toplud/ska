@@ -52,7 +52,7 @@ theorem cd_front_pref {g g' : Gen Map} {b : Blob} {P : Nat → List Pole} (PP : 
   rfl
 
 section Frame
-variable {spl : Bool} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
+variable {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
   {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
   {Qq Qp : Wit}
 
@@ -62,8 +62,11 @@ theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed te
     (G : PremG (Map := Map) L th g0) (o : Nat) (ho : o < g0.bo) (hno : o ∉ (entries L).map Prod.fst) :
     HoonMap.get gS.blocks o = HoonMap.get g0.blocks o := by
   cases spl with
-  | false => obtain ⟨rfl, -⟩ := CA.given; rfl
-  | true =>
+  | given => obtain ⟨rfl, -⟩ := CA.given; rfl
+  | edit a =>
+    obtain ⟨u, hu, tu, -, -, -, hi⟩ := CA.edit
+    exact (into_okK hi).2.2.1.2.2.2 o ho
+  | split =>
     obtain ⟨Ps, PPS, OS, -⟩ := CA.split.sp
     have hs : Ps o = [] := OS o (fun hm => by
       rw [List.map_cons, List.mem_cons] at hm
@@ -77,8 +80,9 @@ theorem ConsGAt.keepS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed te
 theorem ConsGAt.frontS (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) (e : Nat × Lazy S) (he : e ∈ entries L) : ∃ F, FrontBlk g0 gS e.1 F := by
   cases spl with
-  | false => obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
-  | true =>
+  | given => obtain ⟨-, u, hu, tu, -, rfl, -⟩ := CA.given; simp [entries_ofSure] at he
+  | edit a => obtain ⟨u, hu, tu, rfl, -, -, -⟩ := CA.edit; simp [entries_ofSure] at he
+  | split =>
     obtain ⟨Ps, PPS, -, -⟩ := CA.split.sp
     have := (G.goal.lab e he).2.1
     exact ⟨_, cd_front_pref PPS (by omega : e.1 ≠ g0.bo)⟩
@@ -183,7 +187,7 @@ theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
     (CP : CopyPreAt (g3.emitted ⟨[], [], Termin.hop np.th⟩) ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz))
     (LD : LabDisj nex.laz) :
-    FrameG (Map := Map) L th (consWit Qp Qq) g0 g1 nex ∧ GrowU g0 g1 ∧
+    FrameG (Map := Map) L th (consWit spl.K Qp Qq) g0 g1 nex ∧ GrowU g0 g1 ∧
       ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a := by
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)
   obtain ⟨Pc, PPC, OC, AC⟩ := CR
@@ -331,7 +335,7 @@ theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
   · obtain ⟨hm, B, j, blk⟩ := QN e he
     have lk := lnL e he
     refine ⟨hm.imp id fun h => ⟨h.1, by omega⟩, let ⟨B', h'⟩ := cb_lab_grow GC lk blk; ⟨B', j, h'⟩⟩
-  · obtain ⟨vp, vq, dp, wp, dq, wq, hp, hq', rfl, rfl, rfl⟩ := hq
+  · obtain ⟨vp, vq, dp, wp, dq, wq, hp, hq', -, rfl, rfl⟩ := hq
     rcases hr with h | h
     · have := Fp.dreg s vp dp wp r hp h; exact ⟨by omega, by omega⟩
     · have := Fq.dreg s vq dq wq r hq' h; exact ⟨by omega, by omega⟩

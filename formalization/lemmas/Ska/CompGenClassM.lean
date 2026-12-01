@@ -108,42 +108,80 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
       htr
       (goalSemCMD_toCM G)⟩
 
-/-- **A `RunOKGen` run under `%next (lazy-from-reg re)` into the block
-`[don re]`, with `GrowU`, is `RunOKGD` under `%done`** (labels possibly
-repeated): `unaryGD_ok` with the identity, the block `[don re]` returning
-the product (`goalSemCM_done_of_next`). -/
+/-- The terminator of the block `+simple-next` makes for a goal `%done`
+(`[don r]`) or `%pick` (`[brn r z o]`). -/
+def simpleFin (r : Nat) : CGoal S → Termin
+  | CGoal.pick z o => Termin.brn r z o
+  | _ => Termin.don r
+
+/-- **A `RunOKGen` run under `%next (lazy-from-reg re)` into the block of
+`+simple-next`, with `GrowU`, is `RunOKGD` under `%done` or `%pick`**
+(`[don re]`, `[brn re z o]`: `simpleFin`; labels possibly repeated):
+`unaryGD_ok` with the identity, the block handing the product to the goal
+(`goalSemCM_done_of_next`, `goalSemCM_pick_of_next`). -/
 theorem runOKGD_done_of_gen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {Q : Wit} {x : Bool}
-    {g0 g' : Gen Map} {nex : NextL S} (hu : UpBelow g0) (hcb : CondBelow g0) (d0 : g0.drop = false)
+    {g0 g' : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal)
+    (hu : UpBelow g0) (hcb : CondBelow g0) (d0 : g0.drop = false)
     (R : RunOKGen lib N P f (ofSure (lazyReg g0.re : Sure S)) (jmp0 g0.bo) Q x
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) g' nex)
-    (Gu : GrowU ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) g') :
-    RunOKGD lib N P f (CGoal.done : CGoal S) g0 g' nex := by
-  refine unaryGD_ok (T := fun _ r => r) (u := lazyReg g0.re) (fun _ _ _ => rfl)
-    (fun _ hm => ⟨_, Nat.le_refl _, _, hm, rfl⟩) (fun _ h => h) (fun _ x h => absurd (fitsS_lazyReg _ x) h)
-    ((ext_re _).trans (ext_emit _ _))
-    (((grow_re g0).trans (grow_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj))).toU hu) rfl
-    (fun r hr => by have h' : r = g0.re := hr; subst h'; exact ⟨Nat.le_refl _, by simp [emitted_re]⟩)
-    (by simp [emitted_bo]) (fresh_emitted (by simpa using d0) rfl rfl) R Gu
-    (fix_of_keeps (gs := g0) rfl
-      ((keepsA_reg _ g0 _ (Nat.le_succ _)).trans (keepsA_emitted d0 (blobIn_fin (condBelow_none hcb (Nat.le_refl _)))))
-      ((keeps_reg g0 _ (Nat.le_succ _)).trans (keeps_emitted d0 (blobIn_fin (Nat.lt_succ_self _))))) ?_
-  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
-  exact goalSemCM_done_of_next (K' := fun _ => True)
-    (emitted_get' (by simpa using d0) (hc _ (by simp) (by simp [emitted_bo])))
-    ⟨fun _ => ⟨st, regs, hI, Needs.le_refl _, hx, fun _ _ => rfl, rfl⟩, fun nf => absurd (fitsS_lazyReg _ _) nf⟩
+      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) g' nex)
+    (Gu : GrowU ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) g') :
+    RunOKGD lib N P f goal g0 g' nex := by
+  have core : ∀ (fin : Termin), JumpsBelow fin g0.bo →
+      FinIn (fun r => HoonMap.get g0.cond r = Option.none) fin → FinIn (· < g0.re + 1) fin →
+      (∀ (c : Straight Map) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+        (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun),
+        HoonMap.get c.blocks g0.bo = some ⟨[], [], fin⟩ → Inv st →
+        Forall2 (FrameRel lib (ν st)) t tm → HoldsN (lazyReg g0.re : Sure S).ned regs x →
+        GoalSemCM lib O c gul Inv ν (Keep g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) goal) st regs t tm
+          (jmp0 g0.bo) goal (Tone.zero x)) →
+      RunOKGen lib N P f (ofSure (lazyReg g0.re : Sure S)) (jmp0 g0.bo) Q x
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) g' nex →
+      GrowU ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) g' → RunOKGD lib N P f goal g0 g' nex := by
+    intro fin hjb hA hB hblk R Gu
+    refine unaryGD_ok (T := fun _ r => r) (u := lazyReg g0.re) (fun _ _ _ => rfl)
+      (fun _ hm => ⟨_, Nat.le_refl _, _, hm, rfl⟩) (fun _ h => h) (fun _ x h => absurd (fitsS_lazyReg _ x) h)
+      ((ext_re _).trans (ext_emit _ _))
+      (((grow_re g0).trans (grow_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], fin⟩) hjb)).toU hu) rfl
+      (fun r hr => by have h' : r = g0.re := hr; subst h'; exact ⟨Nat.le_refl _, by simp [emitted_re]⟩)
+      (by simp [emitted_bo]) (fresh_emitted (by simpa using d0) rfl rfl) R Gu
+      (fix_of_keeps (gs := g0) rfl
+        ((keepsA_reg _ g0 _ (Nat.le_succ _)).trans (keepsA_emitted d0 (blobIn_fin hA)))
+        ((keeps_reg g0 _ (Nat.le_succ _)).trans (keeps_emitted d0 (blobIn_fin hB)))) ?_
+    intro c hc σ Inv ν O gul st regs t tm x hI htr hx
+    exact hblk c σ Inv ν O gul st regs t tm x
+      (emitted_get' (by simpa using d0) (hc _ (by simp) (by simp [emitted_bo]))) hI htr hx
+  cases goal with
+  | next _ _ => exact hg.elim
+  | done =>
+    refine core (Termin.don g0.re) (fun j hj => by simp [finJumps] at hj) (condBelow_none hcb (Nat.le_refl _))
+      (Nat.lt_succ_self _) ?_ R Gu
+    intro c σ Inv ν O gul st regs t tm x hb hI htr hx
+    exact goalSemCM_done_of_next (K' := fun _ => True) hb
+      ⟨fun _ => ⟨st, regs, hI, Needs.le_refl _, hx, fun _ _ => rfl, rfl⟩, fun nf => absurd (fitsS_lazyReg _ _) nf⟩
+  | pick z o =>
+    obtain ⟨-, hz, ho, hj⟩ := hg
+    refine core (Termin.brn g0.re z o) (fun j hj' => by
+        simp only [finJumps, List.mem_cons, List.mem_nil_iff, or_false] at hj'
+        rcases hj' with h | h
+        · rw [h]; exact hj.1
+        · rw [h]; exact hj.2)
+      ⟨condBelow_none hcb (Nat.le_refl _), jmpIn_nil hz, jmpIn_nil ho⟩
+      ⟨Nat.lt_succ_self _, jmpIn_nil hz, jmpIn_nil ho⟩ ?_ R Gu
+    intro c σ Inv ν O gul st regs t tm x hb hI htr hx
+    exact goalSemCM_pick_of_next (K' := fun _ => True) (fun _ _ => trivial) htr hb
+      ⟨fun _ => ⟨st, regs, hI, Needs.le_refl _, hx, fun _ _ => rfl, rfl⟩, fun nf => absurd (fitsS_lazyReg _ _) nf⟩
 
 /-- **The goal `%next (lazy-from-reg re)` into `[don re]` meets `PremG`**,
 from a state as a compile has it. -/
-theorem cm2_premDon {g0 : Gen Map} (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0)
-    (hcb : CondBelow g0) :
+theorem cm2_premDon {g0 : Gen Map} {fin : Termin} (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0)
+    (hcb : CondBelow g0) (hjb : JumpsBelow fin g0.bo) :
     PremG (Map := Map) (ofSure (lazyReg g0.re : Sure S)) (jmp0 g0.bo)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
+      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) := by
   have e0 : entries (ofSure (lazyReg g0.re : Sure S)) = [] := entries_ofSure _
   have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
+      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) :=
+    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], fin⟩)
+      hjb hu
   have nE : ∀ e, e ∉ entries (ofSure (lazyReg g0.re : Sure S)) := fun e he => by rw [e0] at he; cases he
   refine
     { goal := ⟨(by simp only [Gen.emitted]; omega), ⟨(by simp only [jmp0]; omega),
@@ -196,9 +234,10 @@ theorem cm2_done_of_next {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → P
   obtain rfl := hg.done
   simp only [CGoal.toL] at hr
   rw [runLC_done_next env sup hs region g0] at hr
-  obtain ⟨Q, R, gu, nr, Res, FS⟩ := H (cm2_premDon b0 d0 hu hcl hcb) hr
+  obtain ⟨Q, R, gu, nr, Res, FS⟩ :=
+    H (cm2_premDon (fin := Termin.don g0.re) b0 d0 hu hcl hcb (fun j hj => by simp [finJumps] at hj)) hr
   obtain ⟨T1, E1⟩ := T (by simpa [Gen.emitted] using d0) (fun e he => by simp [entries_ofSure] at he) hr
-  exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1,
+  exact ⟨runOKGD_done_of_gen (pk := false) (goal := CGoal.done) rfl hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1,
     E1⟩
 
 /-- **`[1 k]` under `%done`** (the old tower's `UOKC`). -/
