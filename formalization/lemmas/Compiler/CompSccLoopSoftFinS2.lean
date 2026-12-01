@@ -25,16 +25,22 @@ def SoftOkS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
     ∀ p ∈ TreapMap.tap st.soft, SeOk p.2
 
 /-- **`FinGateS2` from the run invariant `SoftOkS2`**: `+soft-done` by `seTry_gate`, the rest by
-`fin_gate_ts_BS` at `E := softEmit`. -/
+`fin_gate_ts_BS` at `E := softEmit`; at a pessimized need (`pes := some (b, np)`: the sample
+`[~ np]`) for the bell of the door (axis `223` of its context), whose entry in `call.cole` is
+`env.ring b`, a ring noun, with `+coerce-soft` by `cos_gate` and `+to-straight` of the coerced
+subject by `tsAny_holds`. -/
 theorem finGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : Noun} (h7 : slot? 7 ctx = some compK)
-    (hok : SoftOkS2 env snd) : FinGateS2 env snd ctx := by
+    (hok : SoftOkS2 env snd) (pes : Option (Bell × NeedOrd) := Option.none)
+    (hps : ∀ b np, pes = some (b, np) →
+      slot? 223 ctx = some b.toNoun ∧ ColeIs ctx b (env.ring b) ∧ RinOk (env.ring b) := by
+        intro b np h; cases h) : FinGateS2 env snd ctx pes := by
   intro c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 x nm ord nex g1 g2 nedF know hx hrunL hargs hnoar
     hrun
   unfold finishLFCS2
   rw [hrunL]
   simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
   exact fin_gate_ts_BS softEmit (fun _ => True) tsMapAt_holds h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless
-    hl2 g2 x g1.soft hx trivial nedF know hrun nex.th.there nex.laz
+    hl2 g2 x g1.soft hx trivial nedF know env.ring pes hrun hps nex.th.there nex.laz
     (comp_coerce_lazy_allS h7 x g1.soft hx nedF nex.th.there nex.laz less g2)
     (fun u st h g' x' p hp => seTry_gate h7 g' x' p.1 p.2 (hok nm nex g1 hrunL ord nedF g2 hnoar less u st h p hp))
     (fun _ _ _ _ => trivial)

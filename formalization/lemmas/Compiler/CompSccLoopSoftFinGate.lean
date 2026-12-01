@@ -1,6 +1,8 @@
 import lemmas.Compiler.CompSccLoopSoftEmitAll
 import lemmas.Compiler.CompSccSixBake
 import lemmas.Compiler.TreapList
+import lemmas.Compiler.CompCoerceSoft
+import lemmas.Compiler.CompStraightRunIn
 
 /-! # The gate `finish` with soft calls (README Gaps 21.17)
 
@@ -207,16 +209,19 @@ set_option linter.unusedVariables false
 /-! ## The model -/
 
 /-- The part of `finishLFCS` / `finishLFCS2` after `+need-ord-alloc-regs`: `+coerce-lazy` with soft
-calls, `+soft-done` with the per-entry model `E`, the baked immediates at `o`, `+to-straight`. -/
+calls, `+soft-done` with the per-entry model `E`, the baked immediates at `o`, then the end of
+`finish` at `pes` (`finPes`: `+to-straight` at `~`, the default; `+coerce-soft` in the door of
+the bell, whose ring is `ring b`, at a pessimized need). -/
 noncomputable def finTailS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
     (tapS : TreapMap mugF SoftCall → List (Nat × SoftCall)) (nedF : Need) (less : Cape)
-    (o : Nat) (laz : Lazy CSet) (bake : Need → Need × List (Nat × Noun)) (st : GenSf (TreapMap mugF)) :
+    (o : Nat) (laz : Lazy CSet) (bake : Need → Need × List (Nat × Noun)) (st : GenSf (TreapMap mugF))
+    (ring : Bell → Option Noun := fun _ => Option.none) (pes : Option (Bell × NeedOrd) := Option.none) :
     Option (Straight (TreapMap mugF)) :=
   let bak := bake nedF
   (coerceLazyLS nedF less o laz st).bind fun (_, g3) =>
     (softDone E tapS g3).bind fun g3' =>
     (addOps o (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
-      toStraightF g4.cond g4.blocks bak.1 o
+      finPes ring pes bak.1 o g4
 
 /-- **`finishLFCS` is the run with soft calls, the check of `args`, `+need-ord-alloc-regs`,
 then `finTailS`.** -/
@@ -306,9 +311,14 @@ theorem sd_treeS (E : Nat → SoftCall → CM (TreapMap mugF) Unit) (ctx : Noun)
 
 /-! ## The gate `finish` -/
 
-/-- **The gate `finish` with soft calls** (`fin_gate_ts_B` with `soft.gen`): given the
-`+coerce-lazy` link with soft calls (`hcz`), the pill's `+soft-emit` as `E` on every entry of the soft
-map after it (`hE`) and `Q` kept by `softDone E` (`hQE`), the gate returns `finTailS E TreapMap.tap`. -/
+/-- **The gate `finish` with soft calls, on `~` and on a pessimized need** (`fin_gate_ts_B` with
+`soft.gen`): given the `+coerce-lazy` link with soft calls (`hcz`), the pill's `+soft-emit` as `E` on
+every entry of the soft map after it (`hE`) and `Q` kept by `softDone E` (`hQE`), the gate on the
+sample `pessimized` (`~`, or `[~ np]`) returns `finTailS E TreapMap.tap .. ring pes`.  On `~`
+the registers of the baked need are a run (`hrun`) and `+to-straight` is `hT`; on `[~ np]` the bell
+is the door's (`slot? 223 ctx`), its entry in `call.cole` is `ring b` (`ColeIs`, a ring noun),
+`+coerce-soft` is `cos_gate` and `+to-straight` of the coerced subject (not a run of registers:
+the map branch with the state of `rer`) is `tsAny_holds` (`CompStraightRunIn.lean`). -/
 theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
     (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
     (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
@@ -316,7 +326,11 @@ theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
     (hless : slot? 496 REST = some less.toNoun) (hl2 : slot? 0x3ffffff REST = some layer2)
     (g : Gen (TreapMap mugF)) (x : GenRest) (sf : TreapMap mugF SoftCall) (hx : x.soft = softMapNoun sf)
     (hQ : Q g.cond) (nedF : Need) (know : Sock)
-    (hrun : isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true)
+    (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd))
+    (hrun : pes = Option.none →
+      isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true)
+    (hps : ∀ b np, pes = some (b, np) →
+      slot? 223 ctx = some b.toNoun ∧ ColeIs ctx b (ring b) ∧ RinOk (ring b))
     (o : Nat) (laz : Lazy CSet)
     (hcz : nock (C czBody (C (C nedF.toNoun (C (A o) (C laz.toNoun less.toNoun))) (compCore g x ctx))) czBody
       = (coerceLazyLS nedF less o laz ⟨g, sf⟩).map fun p => genNoun p.2.g { x with soft := softMapNoun p.2.soft })
@@ -324,9 +338,10 @@ theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
       ∀ (g' : Gen (TreapMap mugF)) (x' : GenRest) p, p ∈ TreapMap.tap st.soft →
         nock (compCore g' x' ctx) (seCall (sfPairN p)) = (E p.1 p.2 g').map fun q => genNoun q.2 x')
     (hQE : ∀ st g3, softDone E TreapMap.tap st = some g3 → Q st.g.cond → Q g3.cond) :
-    nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
-        (immNoun (bakeNeed nedF know).2) o SUR (genNoun g x) REST))) finBody
-      = (finTailS E TreapMap.tap nedF less o laz (fun n => bakeNeed n know) ⟨g, sf⟩).map Straight.toNoun := by
+    nock (C finBody (C (unitNoun NeedOrd.toNoun (pes.map Prod.snd)) (finCtx c2 c6 c14 NEWN laz.toNoun nedF.toNoun
+        (bakeNeed nedF know).1.toNoun (immNoun (bakeNeed nedF know).2) o SUR (genNoun g x) REST))) finBody
+      = (finTailS E TreapMap.tap nedF less o laz (fun n => bakeNeed n know) ⟨g, sf⟩ ring pes).map
+          Straight.toNoun := by
   have hc := (comp_ctx_pill ctx h7).1
   have hczat := comp_cz_at
   have hsdat := sd_at
@@ -337,6 +352,7 @@ theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
   generalize bakeNeed nedF know = bak at hrun ⊢
   obtain ⟨nedB, imm⟩ := bak
   simp only at hrun ⊢
+  generalize hPS : unitNoun NeedOrd.toNoun (pes.map Prod.snd) = PS
   cases e1 : coerceLazyLS nedF less o laz ⟨g, sf⟩ with
   | none =>
     rw [e1] at hcz
@@ -380,16 +396,55 @@ theorem fin_gate_ts_BS (E : Nat → SoftCall → CM (TreapMap mugF) Unit)
         obtain ⟨u2, g4⟩ := r2
         rw [e2] at hao
         have kc4 := (KC.addOps' o (imm.map fun (r, v) => Pole.imm v r)).keep g3 u2 g4 e2
-        have hts := hT ctx h7 g4 { x with soft := softMapNoun st3.soft } o nedB
-          (by rw [kc4]; exact kc35 (by rw [kc3]; exact hQ)) hrun
-        simp only [compCore, Option.map_some, tsSampleN] at hcz hsd hao hts
-        conv => { lhs; arg 2; unfold finBody }
-        simp only [finCtx, Option.bind_some]
-        generalize comp.door = Dr at hcz hczat hsdat haoat htsat hcomp hsd hao hts
-        generalize sdArm = SD at hsdat hsd
-        simp [nock_exec, hcomp, hdone, hless, hl2, hczat, comp_cz_arm, hcz, hsdat, hsd, haoat, comp_add_ops_arm,
-          turn.arm_at, turn_arm, fin_turn_imm, hao, htsat, comp_ts_arm, hts, e2]
-        all_goals exact hts
+        cases pes with
+        | none =>
+          have ePS : PS = A 0 := hPS.symm
+          subst ePS
+          have hts := hT ctx h7 g4 { x with soft := softMapNoun st3.soft } o nedB
+            (by rw [kc4]; exact kc35 (by rw [kc3]; exact hQ)) (hrun rfl)
+          simp only [compCore, Option.map_some, tsSampleN] at hcz hsd hao hts
+          conv => { lhs; arg 2; unfold finBody }
+          simp only [finCtx, Option.bind_some, finPes_none]
+          generalize comp.door = Dr at hcz hczat hsdat haoat htsat hcomp hsd hao hts
+          generalize sdArm = SD at hsdat hsd
+          simp [nock_exec, hcomp, hdone, hless, hl2, hczat, comp_cz_arm, hcz, hsdat, hsd, haoat, comp_add_ops_arm,
+            turn.arm_at, turn_arm, fin_turn_imm, hao, htsat, comp_ts_arm, hts, e2]
+          all_goals exact hts
+        | some bp =>
+          obtain ⟨b, np⟩ := bp
+          have ePS : PS = C (A 0) np.toNoun := hPS.symm
+          subst ePS
+          obtain ⟨hb, hco, hri⟩ := hps b np rfl
+          have h1 : slot? 7 ctx = slot? 1 compK := h7
+          have hl255 : slot? 255 ctx = some lib := by
+            have h5 := slot_spine (by omega) (by omega) h1 5
+            simp only [show 2 ^ 5 * (7 + 1) - 1 = 255 from rfl, show 2 ^ 5 * (1 + 1) - 1 = 63 from rfl] at h5
+            rw [h5]
+            exact compK_lib
+          have hcsat := cos_at
+          have hcs := cos_gate { x with soft := softMapNoun st3.soft } hc hl255 b (ring b) hb hco hri np nedB o g4
+          cases e3 : coerceSoftM b (ring b) np nedB o g4 with
+          | none =>
+            rw [e3] at hcs
+            simp only [compCore, Option.map_some, Option.map_none, tsSampleN] at hcz hsd hao hcs
+            conv => { lhs; arg 2; unfold finBody }
+            simp only [finCtx, Option.bind_some, finPes, e3, Option.bind_none, Option.map_none]
+            generalize comp.door = Dr at hcz hczat hsdat haoat htsat hcsat hcomp hsd hao hcs
+            generalize sdArm = SD at hsdat hsd
+            simp [nock_exec, hcomp, hdone, hless, hl2, hczat, comp_cz_arm, hcz, hsdat, hsd, haoat, comp_add_ops_arm,
+              turn.arm_at, turn_arm, fin_turn_imm, hao, hcsat, cos_arm, hcs, e2]
+          | some r3 =>
+            obtain ⟨⟨nd, first⟩, g5⟩ := r3
+            rw [e3] at hcs
+            have hts := tsAny_holds ctx h7 g5 { x with soft := softMapNoun st3.soft } first nd
+            simp only [compCore, Option.map_some, tsSampleN] at hcz hsd hao hcs hts
+            conv => { lhs; arg 2; unfold finBody }
+            simp only [finCtx, Option.bind_some, finPes, e3]
+            generalize comp.door = Dr at hcz hczat hsdat haoat htsat hcsat hcomp hsd hao hcs hts
+            generalize sdArm = SD at hsdat hsd
+            simp [nock_exec, hcomp, hdone, hless, hl2, hczat, comp_cz_arm, hcz, hsdat, hsd, haoat, comp_add_ops_arm,
+              turn.arm_at, turn_arm, fin_turn_imm, hao, hcsat, cos_arm, hcs, htsat, comp_ts_arm, hts, e2]
+            all_goals exact hts
 
 /-- **The gate `finish` returns the noun of `finishLFCS`** (`fin_gate_finishLF_six_B` with soft
 calls): given the run with soft calls of the final pass (`runLCS` from `gen0`), the shape `ord`
@@ -420,7 +475,8 @@ theorem fin_gate_finishLFCS_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT
   rw [finishLFCS_tail, hrunL]
   simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
   exact fin_gate_ts_BS (fun _ => softEmitT) Q hT h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g2 x
-    g1.soft hx (by rw [kc2]; exact hQ) nedF know hrun nex.th.there nex.laz hcz
+    g1.soft hx (by rw [kc2]; exact hQ) nedF know (fun _ => Option.none) Option.none (fun _ => hrun)
+    (fun _ _ h => nomatch h) nex.th.there nex.laz hcz
     (fun u st h g' x' p hp => se_emit ctx h7 g' x' p.1 p.2 (hreq u st h p hp))
     (fun st g3 h hq => by rw [kc_softDone _ (fun _ s => kc_softEmitT s) _ _ _ h]; exact hq)
 

@@ -100,7 +100,10 @@ theorem cfgRealSS2_member_sweep (r : RealCfg) (xs : ShapeX) (snd : Nomm → Need
 /-- **The loop's gate for a real SCC on the fixed soft model, no `RunAgree`**: the sweeps' calls
 from `SweepLeft` (track A's branch), the `%done` calls from `MemDoneCallS2` (`runLCS2`,
 `finishLFCS2`), the pill's `finish` with tries (`FinGateS2`) from the rings of `r.env`
-(`finGateS2_of`: every value of `call.cole` is a ring noun, P's `reach_ringVals`). -/
+(`finGateS2_of`: every value of `call.cole` is a ring noun, P's `reach_ringVals`), on `~` and,
+since track I7, on a pessimized need: `+coerce-soft` is linked (`cos_gate`), the bell's entry in
+`call.cole` is `r.env.ring` (`hcs`, `hcole`), and `+to-straight` of the coerced subject is
+`tsAny_holds`. -/
 theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
     (rk : Ranked (cfgRealSS2 r xs snd order kids)) (nout : Noun → NeedOrd)
@@ -114,6 +117,8 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hrs : r.scc = tapList SCC) (hPS : ∀ k ∈ tapList SCC, ¬ P k) (hre : r.env = env)
     (hring : ∀ b, RinOk (r.env.ring b))
+    (COLE : Noun) (hcs : slot? 190 (C JETS CALLS) = some COLE)
+    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b)))
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))) (hcn : CodeNomms xs.cod CODE)
     (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
       LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x) st.ml st.sure ML CACHE →
@@ -150,7 +155,20 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
       (fun st keep b ML CACHE hb hR =>
         memSweepCall_of_A (Or.inr rfl) hrs hPS hre hset hcn topH_nil hR (hleftMay st b ML CACHE hb hR)))
   have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env SC0 inl P SCC
-    CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st _ _ => finGateS2_of _ snd rfl hring
+    CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st bl ML pes =>
+      finGateS2_of (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd rfl hring
+          (pes.map fun np => (bl, np)) fun b np h => by
+        have hbl : b = bl := by
+          cases pes with
+          | none => cases h
+          | some np' => simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h; exact h.1.symm
+        subst hbl
+        have hc6 : slot? 6846 (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some COLE := by
+          have h0 := hcs
+          simp only [nock_exec] at h0
+          simp only [memDCtx, nock_exec]
+          exact h0
+        exact ⟨by simp only [memDCtx, nock_exec], ⟨COLE, hc6, hcole b⟩⟩
   have hmust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP →
       MemGate (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x))
         (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
