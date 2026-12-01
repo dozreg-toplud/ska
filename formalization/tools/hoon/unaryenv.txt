@@ -1,3 +1,8 @@
+:: output of unaryenv.hoon (runhoon.sh unaryenv.hoon 600, 2026-12-01, G4; about 100 s), the first of the two runs
+[%run 0 %keys 2 %code [2 0 0] %need [1 0 0] %sure [1 0] %nary 3 0]
+[%run 1 %keys 3 %code [3 0 0] %need [1 0 0] %sure [1 0] %nary 4 0]
+[%run 2 %keys 5 %code [5 0 0] %need [3 0 0] %sure [3 0] %nary 7 0]
+[%run 3 %keys 7 %code [7 0 0] %need [5 0 0] %sure [5 0] %nary 10 0]
 [%entries 7 %hintfree 7 %keys-with-direct-call 5 %calls 5 %hot0 %.y]
 [ %distinct-callee-needs
   ~[
@@ -12,4 +17,4 @@
     [1.752.461.154 [1.701.736.302 0] [1.936.287.860 0] 1.936.287.860 0]
   ]
 ]
-[%entries 7 %hintfree 7 %keys-with-direct-call 5 %calls 5 %hot0 %.y]
+[%doc %differs 3 %same 0 %crash 0 %no-other-need 0]

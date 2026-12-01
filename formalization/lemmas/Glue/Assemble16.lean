@@ -56,9 +56,9 @@ structure PokeLeaves16 (Ar : ArmsP) : Prop where
 theorem reachOn16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hP : PokeLeaves16 Ar) : ReachOn Ar I14 (Rd14 Ar) where
-  now := fun st _ hi => ⟨hi.2, Or.inl (hP.good st hi.1)⟩
+  now := fun st _ hi => ⟨hi.2, Or.inl ⟨hi.1, hP.good st hi.1⟩⟩
   ana := fun st s f r hi hr =>
-    ⟨invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hr, Or.inr ⟨st, s, f, r, hP.good st hi.1, hr, rfl, rfl⟩⟩
+    ⟨invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hr, Or.inr ⟨st, s, f, r, ⟨hi.1, hP.good st hi.1⟩, hr, rfl, rfl⟩⟩
   kept := by
     intro st ov p st' hi hh h
     refine ⟨?_, pokeS_invK hR.skaPoke st ov p st' hi.2 h⟩
@@ -71,13 +71,32 @@ theorem reachOn16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 
 /-! ## `+compile-unary` up to rings -/
 
-/-- **Leaf (K, I): `+compile-unary` at a key of a `PGood6` state gives the reference form up to
-rings, and keeps the cache up to rings** (at `hz = true` only where `jets-hot = ~`).  K's `GateRest8` gives "+compile-unary IS
-`finishLUCMR (envOf CODE COLE ..)` of the key's nomm" at hint-free keys (its hinted twin at
-hinted keys, misfit 10); `UnaryEnvIsR` (K, I) carries `envOf` to `D.env`; `UnaryCacheOKR` (I, K)
-is the second half. -/
+/-- **Where the pill's pokes run `+compile-unary`** (G4, 2026-12-01): at a reached state `st1`
+(the `%dire` path) or at the state of `%full` after `+ska-poke` from a reached state, at its
+root bell, in both cases after `+scc-of` put its `sccs`.  So the cache of such a state is one
+the compiler itself built.  The leaves of `+compile-unary` are asked at these states only: at
+an arbitrary `PGood6` state the cache is arbitrary (`PGood6` has no clause on the straights of
+`nary.cache` nor on the values of `sure.cache`), `+compile-unary` reads the callees' needs from
+it, and so no reference, a function of the table, has its code at every cache
+(`unaryOutD_cacheBlind`, `Glue/Instance17.lean`). -/
+def UnaryRun (Ar : ArmsP) (st : PSt) (b : Bell) : Prop :=
+  ∃ (st1 : PSt) (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)),
+    (PokeReach (enc flagsOf st1) ∨ ∃ (st0 : PSt) (s f : Noun) (r : Bell × LongB FinMap × Noun × Noun),
+      PokeReach (enc flagsOf st0) ∧ Ar.skaPoke s f st0.long st0.jets st0.hot = some r ∧ st1 = midSt st0 r ∧ b = r.1) ∧
+    Ar.sccOf b st1.long st1.cache.sccs = some q ∧ st = { st1 with cache := { st1.cache with sccs := q.2 } }
+
+/-- `UnaryRun` at an `Rd14` state after `+scc-of`. -/
+theorem unaryRun_of_rd {Ar : ArmsP} {st : PSt} {b : Bell} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
+    (hrd : Rd14 Ar st b) (hq : Ar.sccOf b st.long st.cache.sccs = some q) :
+    UnaryRun Ar { st with cache := { st.cache with sccs := q.2 } } b :=
+  ⟨st, q, hrd.2.imp (·.1) (fun ⟨st0, s, f, r, hg, e1, h1, h2⟩ => ⟨st0, s, f, r, hg.1, e1, h1, h2⟩), hq, rfl⟩
+
+/-- **Leaf (K, I): `+compile-unary` at a key of a `PGood6` state where the pokes run it
+(`UnaryRun`) gives the reference form up to rings, and keeps the cache up to rings** (at
+`hz = true` only where `jets-hot = ~`).  From `UnaryOutD` (the pill's `+compile-unary` is the
+model at `D.env`) and `UnaryCacheOKR` (I, K), `unaryAtR_of`. -/
 def UnaryAtR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (hz : Bool) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) →
+  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) → UnaryRun Ar st b →
     FinMap.get st.long.code b = some e →
     Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     (∃ s', ref st.long st.jets st.hot b true = some s' ∧ SameO Ar r.1.1 s') ∧
@@ -89,7 +108,9 @@ theorem unaryMid16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     {hz : Bool} (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref hz) {st0 : PSt} {s f : Noun}
     {r : Bell × LongB FinMap × Noun × Noun} (hg : PGood6 OptTotal st0) (hh : hz = true → st0.hot = A 0)
     (e1 : Ar.skaPoke s f st0.long st0.jets st0.hot = some r) {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
-    (e3 : Ar.sccOf r.1 r.2.1 st0.cache.sccs = some q) {s' : Straight (TreapMap mugF)}
+    (e3 : Ar.sccOf r.1 r.2.1 st0.cache.sccs = some q)
+    (hrun : UnaryRun Ar { st0 with long := r.2.1, jets := r.2.2.1, cache := { st0.cache with sccs := q.2 } } r.1)
+    {s' : Straight (TreapMap mugF)}
     {n : FinMap Bell (Straight (TreapMap mugF))} {c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hu : Ar.compileUnary r.1 q.1 r.2.1 r.2.2.1 st0.hot { st0.cache with sccs := q.2 } = some ((s', n), c')) :
     (∃ x, ref r.2.1 r.2.2.1 st0.hot r.1 true = some x ∧ SameO Ar s' x) ∧
@@ -99,21 +120,21 @@ theorem unaryMid16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
   have hm := good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
     st0 s f hg r e1 q e3
   rw [hq] at hu
-  exact hU _ r.1 eb _ hm hh heb hu
+  exact hU _ r.1 eb _ hm hh hrun heb hu
 
 /-- **`unary` on the `%dire` path, up to rings**, from P's `DireGood6`. -/
 theorem unaryDireR_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {hz : Bool} (hDG : DireGood6 Ar)
     (hU : UnaryAtR Ar ref hz) :
     ∀ (st : PSt) b q s n c', PGood6 OptTotal st → (hz = true → st.hot = A 0) → InvK libP st.long →
-      Ar.sccOf b st.long st.cache.sccs = some q →
+      Ar.sccOf b st.long st.cache.sccs = some q → UnaryRun Ar { st with cache := { st.cache with sccs := q.2 } } b →
       Ar.compileUnary b q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some ((s, n), c') →
       (∃ x, ref st.long st.jets st.hot b true = some x ∧ SameO Ar s x) ∧
         (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c') := by
-  intro st b q s n c' hg hh hk hq hu
+  intro st b q s n c' hg hh hk hq hrun hu
   obtain ⟨⟨eb, heb⟩, hq1, hm⟩ := hDG st b q _ hg hk hq hu
   have hu' : Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot { st.cache with sccs := q.2 } =
       some ((s, n), c') := by rw [← hq1]; exact hu
-  exact hU _ b eb _ hm hh heb hu'
+  exact hU _ b eb _ hm hh hrun heb hu'
 
 /-! ## `UnaryAtR` from what K's `GateRest8` must give -/
 
@@ -135,51 +156,54 @@ def UnaryOutR (Ar : ArmsP) (hz : Bool) : Prop :=
         Comp.finishLUCH (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing (snP st.long)
           e.nomm = some s')
 
-/-- **Leaf (K, I): the `env` of K's record gives what `D.env` gives** (`UnaryEnvIs14` on the
-ring model). -/
-def UnaryEnvIsR (D : CompData FinMap (TreapMap mugF) Noun Noun) (hz : Bool) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) COLE (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (s : Straight (TreapMap mugF)),
-    PGood6 OptTotal st → (hz = true → st.hot = A 0) → FinMap.get st.long.code b = some e → slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+/-- **Leaf (K, I): the pill's `+compile-unary`, where the pokes run it, is the model at `D.env`**
+(G3 / G4, 2026-12-01): the ring model `finishLUCMR` at a hint-free key, the hinted model
+`finishLUCH` without rings, up to rings, at a hinted one.  `UnaryOutR` with `D.env` in place of
+the existential environment; from K's gate record and the ONE condition `UnaryEnvIsR` that ties
+the record's environment to `D`'s (`unaryOutD_of_gate`, `Assemble17.lean`).
+
+HISTORY.  Until G4 the pair was `UnaryOutR` (the code at SOME environment) and
+`UnaryEnvIsR D hz : ∀ st b e COLE need sure sof s, PGood6 .. → .. → (finishLUCMR (envOf CODE COLE
+need sure sof) e.nomm = some s → finishLUCMR (D.env ..) e.nomm = some s) ∧ ..`, at EVERY `need`,
+`sure`, `sof` (the premise `GateRest6Sw` of `UnaryEnvIs14`, which tied them to the gate's, had
+been dropped).  That is unsatisfiable: two needs of a callee give two codes at a key with a
+direct call (`Glue/Instance17Check.lean`, `tools/hoon/unaryenv.hoon`), so `full17` was vacuous. -/
+def UnaryOutD (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (hz : Bool) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) → UnaryRun Ar st b →
+    FinMap.get st.long.code b = some e →
+    Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     (e.nomm.noHint = true →
-      Comp.finishLUCMR (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm = some s →
-      Comp.finishLUCMR (S := CSet) (D.env st.long st.jets st.hot b true) e.nomm = some s) ∧
-    (e.nomm.noHint = false →
-      Comp.finishLUCH (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing (snP st.long)
-        e.nomm = some s →
-      Comp.finishLUCH (S := CSet) (D.env st.long st.jets st.hot b true).noRing (snP st.long) e.nomm = some s)
+      Comp.finishLUCMR (S := CSet) (D.env st.long st.jets st.hot b true) e.nomm = some r.1.1) ∧
+    (e.nomm.noHint = false → ∃ s', RingSameN r.1.1 s' ∧ RingUniform r.1.1 ∧ RingUniform s' ∧
+      Comp.finishLUCH (S := CSet) (D.env st.long st.jets st.hot b true).noRing (snP st.long) e.nomm = some s')
 
 /-- **Leaf (I, K): the cache `+compile-unary` returns keeps `CacheOKR`** (`UnaryCacheOK14` up to
-rings). -/
+rings), where the pokes run it. -/
 def UnaryCacheOKR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (hz : Bool) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) →
+  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) → UnaryRun Ar st b →
     FinMap.get st.long.code b = some e →
     Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot r.2
 
-/-- **`UnaryAtR` from K's `UnaryOutR`, `UnaryEnvIsR` and `UnaryCacheOKR`** (with the optimizer
-leaf for the hinted keys), at any reference whose whole-subject forms are `refDHR`'s (`refR`,
-and the soft reference `refS` of `gap17`). -/
+/-- **`UnaryAtR` from `UnaryOutD` and `UnaryCacheOKR`** (with the optimizer leaf for the hinted
+keys), at any reference whose whole-subject forms are `refDHR`'s (`refR`, and the soft reference
+`refS` of `gap17`). -/
 theorem unaryAtR_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool}
     {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     (hm : ∀ long jets hot b, ref long jets hot b true = refDHR CSet D snP long jets hot b true) (hO : OptRing Ar)
-    (hK : UnaryOutR Ar hz) (hE : UnaryEnvIsR D hz) (hC : UnaryCacheOKR Ar ref hz) :
-    UnaryAtR Ar ref hz := by
-  intro st b e r hg hz' he hu
-  refine ⟨?_, hC st b e r hg hz' he hu⟩
-  obtain ⟨COLE, need, sure, sof, hcole, h1, h2⟩ := hK st b e r hg hz' he hu
-  obtain ⟨hE1, -⟩ := hE st b e COLE need sure sof r.1.1 hg hz' he hcole
+    (hK : UnaryOutD Ar D hz) (hC : UnaryCacheOKR Ar ref hz) : UnaryAtR Ar ref hz := by
+  intro st b e r hg hz' hrun he hu
+  refine ⟨?_, hC st b e r hg hz' hrun he hu⟩
+  obtain ⟨h1, h2⟩ := hK st b e r hg hz' hrun he hu
   have he' : Treap.get st.long.code b = some e := he
   rw [hm]
   simp only [refDHR, if_true, realOf, he', Option.map_some, Option.bind_some]
   by_cases hh : e.nomm.noHint = true
   · rw [if_pos hh]
-    exact ⟨r.1.1, hE1 hh (h1 hh), sameO_refl Ar _⟩
+    exact ⟨r.1.1, h1 hh, sameO_refl Ar _⟩
   · rw [if_neg hh]
-    have hf : e.nomm.noHint = false := by simpa using hh
-    obtain ⟨s', hs, hu1, hu2, hl⟩ := h2 hf
-    obtain ⟨-, hE2'⟩ := hE st b e COLE need sure sof s' hg hz' he hcole
-    exact ⟨s', hE2' hf hl, hO _ _ hu1 hu2 hs⟩
+    obtain ⟨s', hs, hu1, hu2, hl⟩ := h2 (by simpa using hh)
+    exact ⟨s', hl, hO _ _ hu1 hu2 hs⟩
 
 /-! ## The leaves of `CompHypOnR` at `refDHR` -/
 
@@ -258,9 +282,10 @@ theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   unary := by
     intro st b q s n c' hrd hq hu
     obtain ⟨hrd, hh⟩ := hRd st b hrd
-    rcases hrd.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
-    · exact unaryDireR_of hDG hU st b q s n c' hg hh hrd.1 hq hu
-    · exact unaryMid16 hR hU hg hh e1 hq hu
+    have hrun := unaryRun_of_rd hrd hq
+    rcases hrd.2 with ⟨-, hg⟩ | ⟨st0, s0, f0, r, ⟨-, hg⟩, e1, rfl, rfl⟩
+    · exact unaryDireR_of hDG hU st b q s n c' hg hh hrd.1 hq hrun hu
+    · exact unaryMid16 hR hU hg hh e1 hq hrun hu
   scc := hC.scc
   answers := hC.answers
   stable := hS.stable

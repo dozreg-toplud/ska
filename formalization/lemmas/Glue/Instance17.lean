@@ -52,16 +52,23 @@ and bell).  NO MODEL of it exists (`envP` of `Compiler/CompSccOfAny.lean` is ove
 every `T`.  `T` does not take the jets noun: at `jets-hot = ~` (every reached state) the needs
 do not depend on it.
 
-FINDING 2.  **`UnaryEnvIsR D hz` (`UnaryLeaves17.env`) is unsatisfiable**: it quantifies over
-EVERY `need`, `sure`, `sof` (the premise `GateRest6Sw ..` of `UnaryEnvIs14` that tied them to the
-cache was dropped), so `D.env` would have to give the code of every environment at once:
-`unaryEnvIsR_blind`.  A direct call compiles differently at two needs of the callee
-(`Glue/Instance17Check.lean`), so the leaf is false for every `D` as soon as a reached state has
-a hint-free key with a live direct call, and then `full17` is vacuous.  On the real compiler
-(`tools/hoon/unaryenv.hoon`): 5 of 7 reached hint-free keys hold such a call, and the callees'
-needs in `nary.cache` have three shapes.  The truthful leaf is
-`UnaryOutD` (K's `UnaryOutR` at `D.env`); `unaryAtR_of_outD` derives `UnaryAtR` from it, and
-`unaryOutD_of` shows it is implied by the old pair.
+FINDING 2 (G3), REPAIRED (G4).  **`UnaryEnvIsR D hz` (`UnaryLeaves17.env`) as stated until G4 was
+unsatisfiable**: it quantified over EVERY `need`, `sure`, `sof` (the premise `GateRest6Sw ..` of
+`UnaryEnvIs14` that tied them to the cache had been dropped), so `D.env` would have had to give
+the code of every environment at once.  A direct call compiles differently at two needs of the
+callee (`Glue/Instance17Check.lean`), so the leaf was false for every `D` as soon as a reached
+state has a hint-free key with a live direct call, and `full17` was vacuous.  On the real
+compiler (`tools/hoon/unaryenv.hoon`): 5 of 7 reached hint-free keys hold such a call, and the
+callees' needs in `nary.cache` have three shapes.  The repair (`Assemble16.lean`,
+`Assemble17.lean`): `UnaryAtR` is derived from `UnaryOutD` (K's `UnaryOutR` at `D.env`), and
+`UnaryOutD` from K's gate record and the restated `UnaryEnvIsR Ar D`, whose premise is the
+record itself (`unaryOutD_of_gate`).
+
+FINDING 4 (G4).  **The same leaves were asked at every `PGood6` state, and that too is
+unsatisfiable**: `+compile-unary` reads the callees' needs from `nary.cache`, `PGood6` says
+nothing of the straights there, and the reference is a function of the table alone
+(`unaryOutD_cacheBlind`; `unaryenv.hoon`, `%doc`).  They are now asked where the pokes run
+`+compile-unary` (`UnaryRun`; `Rd14` says "reached").
 
 FINDING 3.  **`StableDR` needs a masked `env`**: `PiecesEq.env` compares the two environments
 as FUNCTIONS of the callee, so a `D` whose `env` is the table's at every bell (`envOf CODE ..`)
@@ -294,78 +301,75 @@ theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun →
     simp [realOf, h0'] at hb
   exact piecesEq_of_frame (reach_frame hp' hC hb') (H st s f r b nb hi hp hb)
 
-/-! ## FINDING 2: `UnaryEnvIsR` and its truthful form -/
+/-! ## FINDING 2 (G3) and its repair (G4): the leaves of `+compile-unary` -/
 
-/-- **`UnaryEnvIsR` makes the whole-subject compile blind to the environment**: at a hint-free
-key of a `PGood6` state, any two `need`, `sure`, `sof` at which `finishLUCMR` answers give the
-same code.  False at a key with a live direct call (`Glue/Instance17Check.lean`: two needs of
-the callee, two codes), so no `D` has `UnaryEnvIsR D hz` once such a key is reached. -/
-theorem unaryEnvIsR_blind {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool} (hE : UnaryEnvIsR D hz)
-    {st : PSt} {b : Bell} {e : VarEntry FinMap} {COLE : Noun} (need need' : Bell → Option NeedOrd)
-    (sure sure' : Bell → NeedOrd) (sof sof' : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
-    {s s' : Straight (TreapMap mugF)} (hg : PGood6 OptTotal st) (hh : hz = true → st.hot = A 0)
-    (he : FinMap.get st.long.code b = some e) (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
-    (hn : e.nomm.noHint = true)
-    (h1 : Comp.finishLUCMR (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm = some s)
-    (h2 : Comp.finishLUCMR (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need' sure' sof') e.nomm = some s') :
-    s = s' :=
-  Option.some.inj (((hE st b e COLE need sure sof s hg hh he hc).1 hn h1).symm.trans
-    ((hE st b e COLE need' sure' sof' s' hg hh he hc).1 hn h2))
+/-- **`UnaryOutD` asked at every `PGood6` state is blind to the cache** (G4): if the pill's
+`+compile-unary` at a hint-free key were the model at `D.env` at EVERY `PGood6` state (as
+`UnaryOutD`, `UnaryAtR`, `UnaryCacheOKR` and `CompStateOnR.unary` at `Rd17` asked until G4),
+two states with the same table, jets noun and `jets-hot` and two caches would give the same
+code.  False on the real compiler: `+compile-unary` reads a callee's need from `nary.cache`, and
+`PGood6` has no clause on the straights of `nary.cache` (`tools/hoon/unaryenv.hoon`, `%doc`: the
+callee's entry replaced by another bell's, the caller's code differs).  So those leaves are now
+asked where the pokes run `+compile-unary` (`UnaryRun`, `Assemble16.lean`). -/
+theorem unaryOutD_cacheBlind {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
+    (hK : ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → FinMap.get st.long.code b = some e →
+      Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r → e.nomm.noHint = true →
+      Comp.finishLUCMR (S := CSet) (D.env st.long st.jets st.hot b true) e.nomm = some r.1.1)
+    {st : PSt} {b : Bell} {e : VarEntry FinMap} {c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    {r r' : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hg : PGood6 OptTotal st) (hg' : PGood6 OptTotal { st with cache := c' })
+    (he : FinMap.get st.long.code b = some e) (hn : e.nomm.noHint = true)
+    (h1 : Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r)
+    (h2 : Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot c' = some r') : r.1.1 = r'.1.1 :=
+  Option.some.inj ((hK st b e r hg he h1 hn).symm.trans (hK { st with cache := c' } b e r' hg' he h2 hn))
 
-/-- **The truthful leaf** (K, I; replaces the pair `UnaryOutR`, `UnaryEnvIsR`): the pill's
-`+compile-unary` at a key of a `PGood6` state is the ring model under `D.env` at a hint-free
-key, and the hinted model under `D.env` without rings, up to rings, at a hinted one. -/
-def UnaryOutD (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (hz : Bool) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) →
-    FinMap.get st.long.code b = some e →
-    Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
-    (e.nomm.noHint = true →
-      Comp.finishLUCMR (S := CSet) (D.env st.long st.jets st.hot b true) e.nomm = some r.1.1) ∧
-    (e.nomm.noHint = false → ∃ s', RingSameN r.1.1 s' ∧ RingUniform r.1.1 ∧ RingUniform s' ∧
-      Comp.finishLUCH (S := CSet) (D.env st.long st.jets st.hot b true).noRing (snP st.long) e.nomm = some s')
+/-! ## What the final data `T` must satisfy, in ONE record -/
 
-/-- The old pair gives the truthful leaf. -/
-theorem unaryOutD_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool}
-    (hK : UnaryOutR Ar hz) (hE : UnaryEnvIsR D hz) : UnaryOutD Ar D hz := by
-  intro st b e r hg hz' he hu
-  obtain ⟨COLE, need, sure, sof, hcole, h1, h2⟩ := hK st b e r hg hz' he hu
-  refine ⟨fun hh => (hE st b e COLE need sure sof r.1.1 hg hz' he hcole).1 hh (h1 hh), fun hf => ?_⟩
-  obtain ⟨s', hs, hu1, hu2, hl⟩ := h2 hf
-  exact ⟨s', hs, hu1, hu2, (hE st b e COLE need sure sof s' hg hz' he hcole).2 hf hl⟩
-
-/-- **`UnaryAtR` from the truthful leaf** (what `unaryAtR_of` proves from the old pair). -/
-theorem unaryAtR_of_outD {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {hz : Bool}
-    {ref : Ref FinMap (TreapMap mugF) Noun Noun}
-    (hm : ∀ long jets hot b, ref long jets hot b true = refDHR CSet D snP long jets hot b true) (hO : OptRing Ar)
-    (hK : UnaryOutD Ar D hz) (hC : UnaryCacheOKR Ar ref hz) : UnaryAtR Ar ref hz := by
-  intro st b e r hg hz' he hu
-  refine ⟨?_, hC st b e r hg hz' he hu⟩
-  obtain ⟨h1, h2⟩ := hK st b e r hg hz' he hu
-  have he' : Treap.get st.long.code b = some e := he
-  rw [hm]
-  simp only [refDHR, if_true, realOf, he', Option.map_some, Option.bind_some]
-  by_cases hh : e.nomm.noHint = true
-  · rw [if_pos hh]
-    exact ⟨r.1.1, h1 hh, sameO_refl Ar _⟩
-  · rw [if_neg hh]
-    obtain ⟨s', hs, hu1, hu2, hl⟩ := h2 (by simpa using hh)
-    exact ⟨s', hl, hO _ _ hu1 hu2 hs⟩
+/-- **What `T` must satisfy** (G4): every hypothesis of `full17` at `ArP`, `DOf T` that reads
+`T`, each a field.  `T` is the final data of the SCC loop (`need`, `sure`, `sof`, `ord` per
+table, `jets-hot` and bell); a `T` DEFINED from a model of the loop (track I's `compileSccIn`,
+`Ska/SccLoop.lean`, is over an abstract member compile `Cfg`; its instance at the real compile
+does not exist yet) would make each field a statement about that model.
+* `env`: the tie of K's gate to `DOf T` (`UnaryEnvIsR`): the needs the caches hold where the
+  pokes run `+compile-unary` are `T`'s.
+* `cache`, `scc`, `answers`, `root`: the pill's compiles against the reference at `DOf T`.
+* `callee`: the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed point
+  of the loop: the equation that pins `T.need`).
+* `inFrag`, `optPill`, `ring`, `soft`: the model's forms at `DOf T` are in the classes, are
+  optimized by the pill, erase their rings; the soft forms.
+* `frame`: `T` at an old bell is kept by `+ska-poke` (`StableDR` by `stableDR_of_frame`). -/
+structure FinTabOK (T : FinTab) (FM : MonoClassH) (FN : NaryClass) : Prop where
+  env : UnaryEnvIsR ArP (DOf T)
+  cache : UnaryCacheOKR ArP (refS (DOf T)) true
+  scc : ∀ (st : PSt) b q m c', I17 st → ArP.sccOf b st.long st.cache.sccs = some q →
+    ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    (∀ b' s, Treap.get m b' = some s → ∃ s', refS (DOf T) st.long st.jets st.hot b' false = some s' ∧ SameO ArP s s') ∧
+      (CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache → CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot c')
+  answers : ∀ (st : PSt) b m s, Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
+    refS (DOf T) st.long st.jets st.hot b m = some s → (compileStep ArP st b m).isSome
+  inFrag : InFragOnH CSet ArP libP (noRingD (DOf T)) snP (refN ArP (refS (DOf T))) FM FN Tr14
+  optPill : ∀ long jets hot b m s, InvB libP long → Tr14 long jets hot → ref0 (DOf T) long jets hot b m = some s →
+    nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
+  callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
+    Comp.CalleeNeeds ((DOf T).env long jets hot b m) (refN ArP (refS (DOf T)) long jets hot)
+  ring : RingLeaves CSet libP (DOf T) snP Tr14
+  frame : FramePoke ArP T
+  soft : SoftLeaves ArP (DOf T)
+  root : RootAnswersOnR ArP libP (refS (DOf T)) I17
 
 /-! ## The top theorem at the concrete arms and data -/
 
 /-- **`Full` at the concrete arms `ArP` and data `DOf T`**: `full17` with the route
-(`route17`), `RingBlindD` (`ringBlind_DOf`) and `StableDR` (from the frame `FramePoke`)
-discharged.  What it still asks: the poke side `hP`, the `+compile-unary` leaves `hU` (whose
-field `env` is unsatisfiable as stated, FINDING 2), the compile leaves `hC` (whose `inlPill` is
-`inlPill_DOf T`), the frame `hF`, Q's `hQ`, the soft leaves, the class leaves, the halting
-leaves. -/
+(`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`) and `StableDR` (from the
+frame) discharged.  What it still asks, in two groups: what does NOT read `T` (the poke side
+`hP`, K's gate `hG` and P's flags `hFl`, H's `hO`, Q's `hQ`, the class leaves `hK`), and what
+`T` must satisfy (`hT : FinTabOK T FM FN`). -/
 theorem full17_inst (T : FinTab) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
-    (hU : UnaryLeaves17 ArP (DOf T))
-    (hC : CompLeaves16 ArP (refS (DOf T)) (DOf T) FM FN I17 (Rd17 ArP)) (hF : FramePoke ArP T)
-    (hQ : SndFrame ArP) (hSo : SoftLeaves ArP (DOf T)) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 ArP (refS (DOf T)) I17) : Ska.Full :=
-  full17 ArP (DOf T) route17 hP hU hC
-    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hU.gate8 hU.flags).good9 hF, hQ⟩ hSo hK hH
+    (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN) (hT : FinTabOK T FM FN) : Ska.Full :=
+  full17 ArP (DOf T) route17 hP ⟨hG, hFl, hT.env, hT.cache⟩
+    ⟨hT.scc, hT.answers, hT.inFrag, hT.optPill, inlPill_DOf T, hT.callee, hT.ring, hO⟩
+    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 hT.frame, hQ⟩ hT.soft hK ⟨hT.root⟩
 
 end Glue
 end SkaModel

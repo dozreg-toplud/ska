@@ -113,10 +113,13 @@ theorem good6_of_reach14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → 
 /-- **The invariant of reached states**: reached by the pill's own pokes, and track Q's `InvK`. -/
 def I14 (st : PSt) : Prop := PokeReach (enc flagsOf st) ∧ InvK libP st.long
 
-/-- **Where the compile step runs**: `InvK`, and a `PGood6` state at any bell, or the state of
-`%full` after `+ska-poke` from a `PGood6` state at the root bell. -/
+/-- **Where the compile step runs**: `InvK`, and a REACHED `PGood6` state at any bell, or the
+state of `%full` after `+ska-poke` from a reached `PGood6` state at the root bell.  (Until G4,
+2026-12-01, it did not say "reached": the leaves of `+compile-unary` were then asked at every
+`PGood6` state, where the cache is arbitrary, and no reference has the code of every cache.) -/
 def Rd14 (Ar : ArmsP) (st : PSt) (b : Bell) : Prop :=
-  InvK libP st.long ∧ (PGood6 OptTotal st ∨ ∃ (st0 : PSt) (s f : Noun) (r : Bell × LongB FinMap × Noun × Noun), PGood6 OptTotal st0 ∧
+  InvK libP st.long ∧ ((PokeReach (enc flagsOf st) ∧ PGood6 OptTotal st) ∨
+    ∃ (st0 : PSt) (s f : Noun) (r : Bell × LongB FinMap × Noun × Noun), (PokeReach (enc flagsOf st0) ∧ PGood6 OptTotal st0) ∧
     Ar.skaPoke s f st0.long st0.jets st0.hot = some r ∧ st = midSt st0 r ∧ b = r.1)
 
 /-- The reached tables. -/
@@ -187,9 +190,9 @@ theorem issued_noun {ov : Ovum} (h : ¬ JetsOvum ov) : Ska.Issued ov.toNoun := b
 theorem reachOn14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hP : PokeLeaves14 Ar env jet fold frozen bf) : ReachOn Ar I14 (Rd14 Ar) where
-  now := fun st _ hi => ⟨hi.2, Or.inl (good6_of_reach14 hR hP hi.1)⟩
+  now := fun st _ hi => ⟨hi.2, Or.inl ⟨hi.1, good6_of_reach14 hR hP hi.1⟩⟩
   ana := fun st s f r hi hr =>
-    ⟨invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hr, Or.inr ⟨st, s, f, r, good6_of_reach14 hR hP hi.1, hr, rfl, rfl⟩⟩
+    ⟨invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hr, Or.inr ⟨st, s, f, r, ⟨hi.1, good6_of_reach14 hR hP hi.1⟩, hr, rfl, rfl⟩⟩
   kept := by
     intro st ov p st' hi hh h
     refine ⟨?_, pokeS_invK hR.skaPoke st ov p st' hi.2 h⟩
@@ -336,7 +339,7 @@ theorem compState14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
     (hC : CompLeaves14 Ar D FM FN) : CompStateOn Ar libP (refD CSet D) I14 (Rd14 Ar) where
   unary := by
     intro st b q s n c' hrd hq hu
-    rcases hrd.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
+    rcases hrd.2 with ⟨-, hg⟩ | ⟨st0, s0, f0, r, ⟨-, hg⟩, e1, rfl, rfl⟩
     · exact hC.unaryDire st b q s n c' hg hrd.1 hq hu
     · exact unaryMid14 hR hP hC.unaryEnv hC.unaryCache hg e1 hq hu
   scc := hC.scc

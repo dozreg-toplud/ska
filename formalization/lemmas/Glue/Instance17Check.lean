@@ -3,8 +3,8 @@ import lemmas.Ska.CompRingCheck
 /-!
 # FINDING 2 of `Glue/Instance17.lean`, checked: a direct call compiles differently at two needs
 
-`UnaryEnvIsR D hz` (`Glue/Assemble16.lean`) holds only if `finishLUCMR` gives the same code under
-every `need` at which it answers (`unaryEnvIsR_blind`).  Here the whole-subject compile of the
+`UnaryEnvIsR D hz` as stated until G4 (2026-12-01; `Glue/Assemble16.lean`, `UnaryOutD`, HISTORY)
+held only if `finishLUCMR` gives the same code under every `need` at which it answers.  Here the whole-subject compile of the
 direct call `[2 [0 1] [1 4 0 1] [~ b ~]]` (no memo key, the callee not pure) under the callee's
 need `[%this ~]` and under `[%none ~]`: both answer, with different blocks (on the executable
 instances `LS`, `FM` of `Ska/CompRingCheck.lean`).
