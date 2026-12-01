@@ -133,3 +133,4 @@ pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools
 hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
 bakecut	python3 tools/gen/bakecut.py		-=>lemmas/Compiler/BakeCut.lean
 tabdata	python3 tools/hoon/tabdump.py --lean tools/hoon/tabdump.txt > lemmas/Ska/TabModelData.lean	lemmas/Ska/TabModelData.lean	
+tabseq	python3 tools/hoon/tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt > lemmas/Ska/TabModelSeqData.lean	lemmas/Ska/TabModelSeqData.lean	
