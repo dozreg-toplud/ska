@@ -255,4 +255,22 @@ than `[%none ~]`. -/
 #guard ((cases.map (needsOk srcNoSof)).flatten.filter (!·)).length = 87
 #guard (cases.filter fun c => (needsOk srcNoSof c).any (!·)).length = 54
 
+/-! ## The test `sof`, as a function, reads the code table where no compile calls it
+
+`FrameTab.sof` (`Glue/Instance17.lean`) asks `T.sof L' h b = T.sof L h b` as functions.  With the
+compiler's test (`sofTest` on `+sound-far` of the table) that fails when the table gains an entry:
+at a `made` nomm that is a direct call of a bell `cW`, `+sound-far` has no code entry before (the
+model reads `|`) and answers `&` once `cW` has a nomm that is a cons (the need `[this this]`). -/
+
+def cW : Bell := ⟨Sock.mk Cape.no (A 0), C (A 0) (A 0)⟩
+def madeW : Nomm := Nomm.n2 (Nomm.n0 1) (Nomm.n1 (A 0)) (some (cW, none))
+def sndW (cod : Bell → Option Nomm) (m : Nomm) (d : NeedOrd) : Bool := (soundFar cod 3 m d).getD false
+
+-- before: no entry at `cW`; the test holds
+#guard sofTest (sndW fun _ => none) (fun _ => none) (fun _ => NeedOrd.none) madeW (Nomm.n0 1) (Nomm.n1 (A 0)) cW
+  (NeedOrd.pair NeedOrd.this NeedOrd.this) = true
+-- after: `cW` has the nomm `[[0 2] [0 3]]`; `+sound` holds, the test does not
+#guard sofTest (sndW fun b => if b = cW then some (Nomm.cons (Nomm.n0 2) (Nomm.n0 3)) else none) (fun _ => none)
+  (fun _ => NeedOrd.none) madeW (Nomm.n0 1) (Nomm.n1 (A 0)) cW (NeedOrd.pair NeedOrd.this NeedOrd.this) = false
+
 end Formalization.SkaModel.SccLoop.TabCheck

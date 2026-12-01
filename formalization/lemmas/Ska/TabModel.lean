@@ -25,8 +25,10 @@ recursion on that relation.  At a bell `b`, with the table known at every bell b
 The recursion is `tabRun` (on a fuel, the depth of the nesting), `tabAt s rk` is `tabRun` at the
 fuel `rk b + 1` for a rank `rk` that falls along `below`.  PROVED: `tabRun_stable` (every larger
 fuel gives the same), `tabAt_eq` (THE FIXED POINT EQUATION: the table at `b` is the loop on `b`'s
-SCC at the table below `b`), `tabAt_rank` (it does not depend on the rank).  No congruence of the
-member compile is used: the environment is masked to the bells below, so two fuels give the SAME
+SCC at the table below `b`), `tabAt_rank` (it does not depend on the rank), `tabRun_congr` /
+`tabAt_congr` (two sources whose SCC runs agree on a set closed under `below` give the same table
+there), `compileSccIn_congr` (the loop reads a configuration at the members only: `CfgAgree`).  No
+congruence of the member compile is used: the environment is masked to the bells below, so two fuels give the SAME
 environment, as functions.
 
 The configuration is a parameter (`TabSrc.cfg`), so the same recursion runs on the pill's sets
@@ -117,6 +119,71 @@ theorem final_sure (c : Cfg B N) (st : St B N) (h : ∀ b ∈ c.scc, (st.sure b)
     have e : ∀ x, (member c (fun _ => c.none) b Mode.done true st').2.sure x = st'.sure x := fun x =>
       member_keep_sure c _ b Mode.done st' x fun _ => hl b (List.mem_cons_self ..)
     rw [ih _ (fun x hx => by rw [e x]; exact hl x (List.mem_cons_of_mem _ hx)), e k]
+
+/-! ## The loop reads a configuration at the members only -/
+
+/-- **Two configurations agree at the members**: the same SCC, order and `[%none ~]`, the same
+`kids` along the order, and the same `msg` and compile at every bell of the SCC or of the order. -/
+structure CfgAgree (c1 c2 : Cfg B N) : Prop where
+  scc : c1.scc = c2.scc
+  order : c1.order = c2.order
+  none : c1.none = c2.none
+  kids : ∀ b ∈ c1.order, c1.kids b = c2.kids b
+  msg : ∀ b, (b ∈ c1.scc ∨ b ∈ c1.order) → c1.msg b = c2.msg b
+  comp : ∀ b, (b ∈ c1.scc ∨ b ∈ c1.order) → c1.comp b = c2.comp b
+
+theorem foldl_congr_mem {α β : Type} (f g : β → α → β) :
+    ∀ (l : List α) (x : β), (∀ y, ∀ a ∈ l, f y a = g y a) → l.foldl f x = l.foldl g x
+  | [], _, _ => rfl
+  | a :: l, x, h => by
+    simp only [List.foldl_cons]
+    rw [h x a (List.mem_cons_self ..)]
+    exact foldl_congr_mem f g l _ fun y a' ha => h y a' (List.mem_cons_of_mem _ ha)
+
+/-- `member` reads the configuration through `none` and through `msg` and the compile of its bell. -/
+theorem member_congr (c1 c2 : Cfg B N) (top : B → N) (b : B) (mode : Mode) (keep : Bool) (st : St B N)
+    (hn : c1.none = c2.none) (hm : c1.msg b = c2.msg b) (hc : c1.comp b = c2.comp b) :
+    member c1 top b mode keep st = member c2 top b mode keep st := by
+  have hv : viewS c1 st = viewS c2 st := by funext k; simp only [viewS, hn]
+  simp only [member, hv, hn, hm, hc]
+
+theorem sweepStep_congr {c1 c2 : Cfg B N} (h : CfgAgree c1 c2) (top : B → N) (st : St B N) (b : B)
+    (hb : b ∈ c1.order) : sweepStep c1 top st b = sweepStep c2 top st b := by
+  have hd : dirty c1 st b = dirty c2 st b := by unfold dirty; rw [h.kids b hb]
+  have hmem : ∀ keep, member c1 top b Mode.must keep st = member c2 top b Mode.must keep st := fun keep =>
+    member_congr c1 c2 top b Mode.must keep st h.none (h.msg b (Or.inr hb)) (h.comp b (Or.inr hb))
+  simp only [sweepStep, hd, h.scc, hmem]
+
+theorem loop_congr {c1 c2 : Cfg B N} (h : CfgAgree c1 c2) (top : B → N) :
+    ∀ (n : Nat) (st : St B N), loop c1 top n st = loop c2 top n st
+  | 0, _ => rfl
+  | n + 1, st => by
+    have hs : sweep c1 top st = sweep c2 top st := by
+      unfold sweep
+      rw [← h.order]
+      exact foldl_congr_mem _ _ _ _ fun y a ha => sweepStep_congr h top y a ha
+    simp only [loop, hs, loop_congr h top n]
+
+theorem final_congr_cfg {c1 c2 : Cfg B N} (h : CfgAgree c1 c2) (keep : Bool) (st : St B N) :
+    final c1 keep st = final c2 keep st := by
+  unfold final
+  rw [← h.scc, ← h.none]
+  exact foldl_congr_mem _ _ _ _ fun y a ha =>
+    congrArg Prod.snd (member_congr c1 c2 _ a Mode.done keep y h.none (h.msg a (Or.inl ha)) (h.comp a (Or.inl ha)))
+
+/-- **The loop gives the same on two configurations that agree at the members.** -/
+theorem compileSccIn_congr {c1 c2 : Cfg B N} (h : CfgAgree c1 c2) (done : Bool) (n : Nat) (st0 : St B N) :
+    compileSccIn c1 done n st0 = compileSccIn c2 done n st0 := by
+  have hm : maySweep c1 st0 = maySweep c2 st0 := by
+    unfold maySweep
+    rw [← h.order, ← h.none]
+    exact foldl_congr_mem _ _ _ _ fun y a ha =>
+      congrArg Prod.snd (member_congr c1 c2 _ a Mode.may false y h.none (h.msg a (Or.inr ha)) (h.comp a (Or.inr ha)))
+  have ht : ∀ sm : St B N, topOf c1 sm = topOf c2 sm := fun sm => by
+    funext k; simp only [topOf, h.none]
+  have hf : final c1 true = final c2 true := funext fun st => final_congr_cfg h true st
+  unfold compileSccIn
+  simp only [final_congr_cfg h false, hm, ht, loop_congr h, hf]
 
 end Loop
 
@@ -215,6 +282,26 @@ theorem tabAt_rank (s : TabSrc) {rk rk' : Bell → Nat} (h : s.Rk rk) (h' : s.Rk
   funext b
   rw [← tabRun_stable s h (rk b) b (Nat.le_refl _) (rk b + rk' b + 1) (by omega),
     ← tabRun_stable s h' (rk' b) b (Nat.le_refl _) (rk b + rk' b + 1) (by omega)]
+
+/-- **The table gives the same on two sources whose SCC runs agree** on a set `P` of bells closed
+under `below`: where the runs at the bells below agree, the loop on the SCC of a bell of `P` gives
+the same on both sources.  (The frame of the table across a poke, from the frame of one SCC's run.) -/
+theorem tabRun_congr (s s' : TabSrc) (P : Bell → Prop) (hP : ∀ b c, P b → s.below b c = true → P c)
+    (hrun : ∀ b, P b → ∀ run run' : Bell → Option (St Noun NeedOrd), (∀ c, s.below b c = true → run c = run' c) →
+      sccRun s b (envBelow s b run) = sccRun s' b (envBelow s' b run')) :
+    ∀ (n : Nat) (b : Bell), P b → tabRun s n b = tabRun s' n b
+  | 0, _, _ => rfl
+  | n + 1, b, hb => hrun b hb _ _ fun c hc => tabRun_congr s s' P hP hrun n c (hP b c hb hc)
+
+/-- The same at ranks. -/
+theorem tabAt_congr (s s' : TabSrc) {rk rk' : Bell → Nat} (hr : s.Rk rk) (hr' : s'.Rk rk') (P : Bell → Prop)
+    (hP : ∀ b c, P b → s.below b c = true → P c)
+    (hrun : ∀ b, P b → ∀ run run' : Bell → Option (St Noun NeedOrd), (∀ c, s.below b c = true → run c = run' c) →
+      sccRun s b (envBelow s b run) = sccRun s' b (envBelow s' b run'))
+    (b : Bell) (hb : P b) : tabAt s rk b = tabAt s' rk' b := by
+  rw [← tabRun_stable s hr (rk b) b (Nat.le_refl _) (rk b + rk' b + 1) (by omega),
+    ← tabRun_stable s' hr' (rk' b) b (Nat.le_refl _) (rk b + rk' b + 1) (by omega)]
+  exact tabRun_congr s s' P hP hrun _ b hb
 
 /-- **The environment of the bells below `b`, at the table.** -/
 def envT (s : TabSrc) (rk : Bell → Nat) (b : Bell) : CallEnv := envBelow s b (tabAt s rk)

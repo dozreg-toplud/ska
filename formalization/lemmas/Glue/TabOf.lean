@@ -53,6 +53,18 @@ COMPILER: `tools/hoon/tabdump.py --hist`, two histories of compiles per table gi
   final need and sure need at every member of the SCC) holds for `tabOf cf` BY DEFINITION, at the
   configuration `tabCfg cf L b` whose outside environment is the table's at the bells below.
 * `tabOf_below`: that environment IS the table's at every bell below `b`.
+* `tabOf_frame_of`: the fields `need`, `sure`, `pes` of `FrameTab` at `tabOf cf`, from the frame of
+  the loop on one SCC (`tabAt_congr`).
+
+FINDING (read off the definitions; not run, and not proved in Lean): **`FrameTab.sof` is false at
+`tabOf cf`, and at any table whose `sof` is the compiler's test as a function.**  The field asks
+`T.sof L' h b = T.sof L h b` as functions of every `(made, p, q, callee, need)`.  The test reads
+`+sound` on the code table (`snP L`: `+sound-far` at depth 3) and the callee's sure need.  After a
+poke that adds a bell `c'`, at a `made` nomm that is a direct call of `c'`, `+sound-far` has no code
+entry on `L` (the model reads `|`) and may answer `&` on `L'`; so the two functions differ at an
+argument that no compile of `b` passes.  The runs read `sof` only at the calls of the nomm they
+compile (`Comp.runLCS2_congr` under `EnvOn`), so the frame should ask `sof` there, as `fix` does;
+`PiecesEq.env` asks the whole record instead.
 -/
 
 set_option linter.unusedSectionVars false
@@ -335,6 +347,36 @@ theorem tabOf_agree (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {n : Nat
     rw [e]; rfl
   · show (((tabAt (tabSrc cf L) (rkT L) b').bind fun x => x.sure b'.toNoun).getD NeedOrd.none) = v
     rw [e]; simp [hv]
+
+/-! ## The frame of the table, reduced to the frame of one SCC's run -/
+
+open Classical in
+/-- **The table at the bells an old bell `b` reaches is kept from `L` to `L'`** (the fields `need`,
+`sure` and `pes` of `FrameTab`) **when the loop on each of their SCCs is**: for every bell `c` that
+`b` reaches, the loop on the SCC of `c` gives the same on the two tables, at environments that agree
+at the bells below `c`.  (`tabAt_congr`.  What is left, the hypothesis `hrun`, is the congruence of
+the member compile in the code table: Gaps 35 (d), F1 to F3.) -/
+theorem tabOf_frame_of (cf : Nat) {L L' : LongB FinMap} (b : Bell)
+    (hrun : ∀ c, Compiler.Reach L.code b c → ∀ run run' : Bell → Option (St Noun NeedOrd),
+      (∀ x, (tabSrc cf L).below c x = true → run x = run' x) →
+      sccRun (tabSrc cf L) c (envBelow (tabSrc cf L) c run) =
+        sccRun (tabSrc cf L') c (envBelow (tabSrc cf L') c run'))
+    (h : Noun) (c : Bell) (hc : Compiler.Reach L.code b c) :
+    (tabOf cf).need L' h c = (tabOf cf).need L h c ∧ (tabOf cf).sure L' h c = (tabOf cf).sure L h c ∧
+      (tabOf cf).pes L' h c = (tabOf cf).pes L h c := by
+  have e : tabAt (tabSrc cf L) (rkT L) c = tabAt (tabSrc cf L') (rkT L') c :=
+    tabAt_congr (tabSrc cf L) (tabSrc cf L') (tabSrc_rk cf L) (tabSrc_rk cf L')
+      (fun x => Compiler.Reach L.code b x)
+      (fun x y hx hy => hx.trans (of_decide_eq_true (p := Compiler.Reach L.code x y ∧ ¬ Compiler.Reach L.code y x) hy).1)
+      hrun c hc
+  refine ⟨?_, ?_, ?_⟩
+  · show ((tabAt (tabSrc cf L') (rkT L') c).bind fun x => x.ml c.toNoun) = ((tabAt (tabSrc cf L) (rkT L) c).bind _)
+    rw [e]
+  · show (((tabAt (tabSrc cf L') (rkT L') c).bind fun x => x.sure c.toNoun).getD NeedOrd.none) =
+      (((tabAt (tabSrc cf L) (rkT L) c).bind _).getD NeedOrd.none)
+    rw [e]
+  · show ((tabAt (tabSrc cf L') (rkT L') c).bind fun x => finPes x c.toNoun) = ((tabAt (tabSrc cf L) (rkT L) c).bind _)
+    rw [e]
 
 end Glue
 end SkaModel
