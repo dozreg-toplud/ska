@@ -3,18 +3,21 @@ import lemmas.Compiler.CompSccLoopSoftTryCons
 import lemmas.Compiler.CompSccLoopSoftTryFree
 import lemmas.Compiler.CompSccLoopSoftTryLast
 import lemmas.Compiler.CompSccLoopSoftTryFlagLink
+import lemmas.Compiler.CompSccLoopSoftTryMean
 
 /-! # The try path of `+soft-emit`, composed (README Gaps 21.22)
 
 The pushes of `seTryPath` (`tp0`, `CompSccLoopSoftTryCut.lean`) composed: `tl_lat`, `tl_flag`,
 `tl_tom` (`CompSccLoopSoftTryLat.lean`), `tc_push` (`+soft-cons`), `tz_mean`, `tz_pes`, `tz_fail`
-(`CompSccLoopSoftTryPes.lean`), `tf_def`, `tf_test` (`+soft-free`), `tw_last` (the tries last).
+(`CompSccLoopSoftTryPes.lean`), `tf_def`, `tf_test` (`+soft-free`), `tw_last` (the tries last); at a
+`%mean` (kind 2) the branch after `+soft-cons` is `tm_mean` (`CompSccLoopSoftTryMean.lean`).
 
 * `taTail fuel`: the tail of `softEmit` after `?~ tries` (`softEmit` has `fuel g = softFuel g.blocks`,
   `ta_tail_eq`), the fuel of `+soft-free` a function of the state;
 * `TaFlag`: the `|` side of `+soft-free` (`tpYNN0`, `+:(flag(gen gen) fail)`) is `softFlag`;
   **`ta_flag`** proves it (the battery of `flag` by `ty_flag`, `CompSccLoopSoftTryFlagLink.lean`);
-* **`ta_and`**: the pill on `tp0` is `taTail fuel` (a `%tail` / `%call`, its ring any: `RinOk`), for
+* **`ta_and`**: the pill on `tp0` is `taTail fuel` (a `%tail` / `%call`, its ring any: `RinOk`, or a
+  `%mean`, kind 2), for
   every fuel above the potential of the walk
   (`softPot`; `softFuel` is, `softPot_start`): where the model's `+soft-free` is `none` the pill's test
   crashes too (`tf_test`). -/
@@ -119,14 +122,13 @@ block of the bond, `tries` the `softTriesP` of `tops`, `ops` and `cut`, the pill
 `softPot_start`). -/
 theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
     (h15 : slot? 15 ctx = some compTypes) (h7 : slot? 7 ctx = some compK) (x : GenRest) (fuel : Gen (TreapMap mugF) → Nat) (o : Nat)
-    (s : SoftCall) (hk : s.kin = 0 ∨ s.kin = 1) (hu : RinOk s.rin) (hed : Blob) (ht : Jmp)
+    (s : SoftCall) (hkr : ((s.kin = 0 ∨ s.kin = 1) ∧ RinOk s.rin) ∨ s.kin = 2) (hed : Blob) (ht : Jmp)
     (ops cops : List Pole) (tops : List (Nat × Nat × Need)) (AXS : Noun) (g : Gen (TreapMap mugF))
     (hfu : ∀ g : Gen (TreapMap mugF), softPot g.blocks [o] [] < fuel g)
     (hhf : hed.fin = Termin.hop ht) :
     nock (tpS0 hed.toNoun (listNoun seTopN (softTriesP tops)) (listNoun Pole.toNoun ops) (seCutN (cops, tops))
         AXS o s g x ctx) tp0
       = (taTail fuel o s ops tops hed ht g).map fun p => genNoun p.2 x := by
-  have hk2 : ¬ s.kin = 2 := by rcases hk with h | h <;> rw [h] <;> decide
   obtain ⟨TOM, hT, htom⟩ := tl_tom ctx hc g x o s hed.toNoun (listNoun seTopN (softTriesP tops))
     (listNoun Pole.toNoun ops) AXS cops tops
   rw [tl_lat ctx hc g x o s]
@@ -138,10 +140,18 @@ theorem ta_and {ctx : Noun} (hc : CompIn ctx) (hl : slot? 255 ctx = some lib)
     simp only [Option.bind_some]
     rw [tl_flag, htom, tc_push x hc hl hT]
     cases hS : softConsM ((tops.map fun t => (t.1, t.2.1)).reverse) s.ned 1 s.b.less g with
-    | none => simp [taTail, hk2, hL, hS, bind, StateT.bind]
+    | none => simp [taTail, hL, hS, bind, StateT.bind]
     | some q =>
       obtain ⟨⟨kon, rub⟩, g1⟩ := q
       simp only [Option.bind_some]
+      rcases hkr with ⟨hk, hu⟩ | hk2
+      rotate_left
+      · have hm := tm_mean hc kon rub TOM (seCutN (cops, tops)) AXS o s x h7 hed lat ht lt hhf hlf ops
+          (softTriesP tops) hk2 g g1
+        simp only [tzS] at hm
+        rw [hm]
+        simp [taTail, hk2, hL, hS, bind, StateT.bind]
+      have hk2 : ¬ s.kin = 2 := by rcases hk with h | h <;> rw [h] <;> decide
       have hm := tz_mean kon rub TOM (tpFlagN (C lat.toNoun (tpS0 hed.toNoun (listNoun seTopN (softTriesP tops))
         (listNoun Pole.toNoun ops) (seCutN (cops, tops)) AXS o s g x ctx))) lat.toNoun hed.toNoun
         (listNoun seTopN (softTriesP tops)) (listNoun Pole.toNoun ops) (seCutN (cops, tops)) AXS o s g1 x ctx hk

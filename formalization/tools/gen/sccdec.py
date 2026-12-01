@@ -42,6 +42,7 @@ RENAME = {
     'calleeCompiled_sccA': 'calleeCompiled_sccD', 'eM_step': 'eMD_step', 'eM_start': 'eMD_start',
     'memDoneCall_of': 'memDoneCall_ofD', 'MemDoneRest': 'MemDoneRestD', 'memDoneCall_of_rest': 'memDoneCall_of_restD',
     'sccLoopAtA_real': 'sccLoopAtD_real', 'calleeCompiled_oneKA': 'calleeCompiled_oneKD',
+    'calleeOne_put': 'calleeOne_putD',
     'CCBelow': 'CCBelowD', 'cCBelow_mono': 'cCBelowD_mono', 'SccLoopData': 'SccLoopDataD', 'CalleeH': 'CalleeHD',
     'calleeCompiled_stepH': 'calleeCompiled_stepHD', 'calleeCompiled_heights': 'calleeCompiled_heightsD', 'calleeCompiled_heights0': 'calleeCompiled_heights0D',
     'callOkTN_outW': 'callOkTN_outD', 'callOkTN_memOk': 'callOkTN_memOkD', 'MemDoneRestS': 'MemDoneRestSD',
@@ -105,13 +106,21 @@ F_START = [
      '      fun N hN k hk => hPf N ((hs2 N).1 hN) k hk⟩, hD1⟩', 1),
     ('    ⟨(hRK _ _).1, fun N hN k hk => ?_⟩,', '    ⟨⟨(hRK _ _).1.1, fun N hN k hk => ?_⟩, hD1⟩,', 1),
 ]
+F_PUT = [
+    ('obtain ⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩ := hR',
+     'obtain ⟨⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩, hD0⟩ := hR', 1),
+    ('  · refine ⟨⟨⟨NRU, M1, I1, SUU, rfl, hil, hin⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
+     '      fun N hN k hk => ?_⟩',
+     '  · refine ⟨⟨⟨⟨NRU, M1, I1, SUU, rfl, hil, hin⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
+     '      fun N hN k hk => ?_⟩, cacheDec_put (b := b) hD0 hpn⟩', 1),
+]
 F_ONE = [
     ('obtain ⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩ := hR',
      'obtain ⟨⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩, hD0⟩ := hR', 1),
-    ('  · refine ⟨⟨⟨NRU, MO, INL\', SUU, rfl, hil\', hin\'⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
-     '      fun N hN k hk => ?_⟩',
-     '  · refine ⟨⟨⟨⟨NRU, MO, INL\', SUU, rfl, hil\', hin\'⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
-     '      fun N hN k hk => ?_⟩, cacheDec_put (b := ⟨Sock.mk cape DATA, FOL⟩) hD0 hpn⟩', 1),
+    ('    ⟨⟨⟨NR, MO, INL\', SU, rfl, hil\', hin\'⟩, NR, by simp [cacheN, nock_exec], hcl⟩,\n'
+     '      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩',
+     '    ⟨⟨⟨⟨NR, MO, INL\', SU, rfl, hil\', hin\'⟩, NR, by simp [cacheN, nock_exec], hcl⟩,\n'
+     '      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩, cacheDec_cacheN hD0⟩', 1),
 ]
 
 DEC_HEAD = '''import lemmas.Compiler.CompSccOfDecDefs
@@ -126,7 +135,8 @@ kept at `MO0` and `nary` a map of straights, `CacheDec`) in place of `RKP SC0 in
 `EMD` (`EM` at `RKD`).  What changed in the proofs: the rest predicate is taken apart and built
 with its `CacheDec` field; `calleeCompiled_sccD` asks of the loop, next to `SccLoopAtA`, the
 decoding (a) `CsiDec` of its map and gets `CacheDec` of the union by `cacheDec_uni`;
-`eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeCompiled_oneKD` through the
+`eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeOne_putD` (the end of
+`calleeCompiled_oneKD`, shared with the soft one-bell callee `calleeCompiled_oneS`) through the
 `+put:by` of the one straight by `cacheDec_put`.
 -/
 
@@ -150,6 +160,7 @@ DEC = [
     (ANYK, 'MemDoneRest', []),
     (ANYK, 'memDoneCall_of_rest', []),
     (ANYK, 'sccLoopAtA_real', []),
+    (ONE, 'calleeOne_put', F_PUT),
     (ONE, 'calleeCompiled_oneKA', F_ONE),
 ]
 

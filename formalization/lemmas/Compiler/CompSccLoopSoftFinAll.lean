@@ -30,7 +30,7 @@ theorem fin_gate_ts_BSC (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsO
       = (finTailS (fun _ => softEmitT) TreapMap.tap nedF less o laz (fun n => bakeNeed n know) ⟨g, sf⟩).map
           Straight.toNoun :=
   fin_gate_ts_BS (fun _ => softEmitT) Q hT h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g x sf hx hQ
-    nedF know (fun _ => Option.none) Option.none (fun _ => hrun) (fun _ _ h => nomatch h) o laz
+    nedF know (fun _ => Option.none) Option.none (fun _ _ h => nomatch h) o laz
     (comp_coerce_lazy_allS h7 x sf hx nedF o laz less g)
     (fun u st h g' x' p hp => se_emit ctx h7 g' x' p.1 p.2 (hreq u st h p hp))
     (fun st g3 h hq => by rw [kc_softDone _ (fun _ s => kc_softEmitT s) _ _ _ h]; exact hq)
