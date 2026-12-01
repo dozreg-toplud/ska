@@ -1,0 +1,258 @@
+import lemmas.Ska.TabModel
+import lemmas.Ska.TabModelData
+import lemmas.Ska.SccLoopSoft2Check
+import lemmas.Glue.Inline
+
+/-! # The model of the final table against the real compiler (track M, 2026-12-01)
+
+`tools/hoon/tabdump.py` runs the real compiler on 73 formulas (the 18 of `sccloop.py`, the cases
+`EXTRA`, `FLAG`, `HINT` and `FASTCK` of `sccreal.py`, the two of `pessfinal.py`), each from the
+state the core is built with, and after `+ska-poke` compiles EVERY key of the code table (241 keys).
+`TabModelData.lean` has, per case, the code table (bell, nomm, `pure`, `calls`), the SCC and the
+`kids` of every key in `+tap:in` order, and what the compiler ends with at every key: the need of its
+`nary.cache` entry, its `sure.cache` entry, its `inl.cache` nomm, the `ord` of `+shape-collapse` in
+its `%done` compile, and the pessimized need that `finish` got (or none).
+
+Here the table of `Ska/TabModel.lean` is EVALUATED from the code table alone and compared with those,
+at every key.  The configuration is `cfgRealSS2` of `Ska/SccLoopSoft2Shape.lean` with the computable
+sets `LS` and maps `FM` in place of the pill's (`cfgChk`: the same polymorphic `runLCS2`, `runShape`,
+`shapeCol`, `lazeCollapse`, `lazeMay`, `bakeNeed`, `bakeNeedOrd`, `msgOrdKept`, `dfsOrder`; `sureOfS`
+for `sureOf`), under `cfgSof`.  Read from the dump and not computed: the SCC of a key and its `kids`
+as lists in `+tap:in` order (their ORDER depends on the mugs).  The inlined nomm is computed
+(`inlinedM`, `Glue/Inline.lean`) and compared too.  No ring is given to the model (the table does
+not take the jets noun): 3 keys of the corpus have a ring in `call.cole`.
+
+The evaluation is bottom-up: the list `tab` holds, for the keys in the order of the number of keys
+they reach (the bells below a bell come first), `sccRun src b (envBelow src b (look tab))`, which is
+`tabAt` by THE FIXED POINT EQUATION `tabAt_eq`.  (`tabRun` itself recomputes the table below at every
+call of the environment.) -/
+
+namespace Formalization.SkaModel.SccLoop.TabCheck
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
+open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.Soft2Check
+open Formalization.SkaModel.SccLoop.TabData Formalization.SkaModel.Glue
+
+/-- A decoded key. -/
+structure Key where
+  bell : Bell
+  nm : Nomm
+  pure : Bool
+  calls : List Nat
+  scc : List Nat
+  kids : List Nat
+  ring : Bool
+  inl : Nomm
+  need : NeedOrd
+  sure : NeedOrd
+  ord : NeedOrd
+  pes : Option NeedOrd
+
+def decKey (r : KeyRec) : Option Key :=
+  (bellOf (nounOfStr r.bell)).bind fun b =>
+  (nommOf (nounOfStr r.nomm)).bind fun nm =>
+  (nommOf (nounOfStr r.inl)).bind fun inl =>
+  (ordOf (nounOfStr r.need)).bind fun need =>
+  (ordOf (nounOfStr r.sure)).bind fun sure =>
+  (ordOf (nounOfStr r.ord)).bind fun ord =>
+  (match nounOfStr r.pes with
+    | Noun.atom 0 => some none
+    | Noun.cell (Noun.atom 0) p => (ordOf p).map some
+    | _ => none).map fun pes =>
+  ⟨b, nm, r.pure, r.calls, r.scc, r.kids, r.ring, inl, need, sure, ord, pes⟩
+
+def decCase (c : CaseRec) : Option (List Key) := c.keys.mapM decKey
+
+/-- The decoders invert the nouns of the bells and of the nomms. -/
+def decOk (c : CaseRec) : Bool :=
+  match decCase c with
+  | none => false
+  | some ks => (ks.zip c.keys).all fun (k, r) => k.bell.toNoun == nounOfStr r.bell &&
+      k.nm.toNoun == nounOfStr r.nomm && k.inl.toNoun == nounOfStr r.inl
+
+section Table
+
+variable (ks : List Key)
+
+def idx (b : Bell) : Option Nat := ks.findIdx? fun k => k.bell == b
+def idxN (n : Noun) : Option Nat := ks.findIdx? fun k => k.bell.toNoun == n
+def key? (b : Bell) : Option Key := ks.find? fun k => k.bell == b
+def nounsOf (l : List Nat) : List Noun := l.filterMap fun i => (ks[i]?).map fun k => k.bell.toNoun
+
+/-- The keys a key reaches through `calls` (itself included), by `n` rounds. -/
+def reachN : Nat → List Nat → List Nat
+  | 0, l => l
+  | n + 1, l => reachN n ((l ++ l.flatMap fun i => ((ks[i]?).map (·.calls)).getD []).eraseDups)
+
+def reach (i : Nat) : List Nat := reachN ks ks.length [i]
+
+/-- `b` reaches `c` and `c` does not reach `b`. -/
+def belowB (b c : Bell) : Bool :=
+  match idx ks b, idx ks c with
+  | some i, some j => (reach ks i).contains j && !(reach ks j).contains i
+  | _, _ => false
+
+/-- The nomm of the code table. -/
+def codN (b : Bell) : Option Nomm := (key? ks b).map (·.nm)
+
+/-- `+sound`: `+sound-far` at depth 3 on the code table. -/
+def sndT (n : Nomm) (d : NeedOrd) : Bool := (soundFar (codN ks) 3 n d).getD false
+
+/-- **`+inlined` as the model** on the table: no hot jet, `single` from the dumped SCC. -/
+def inlM (b : Bell) : Option Nomm :=
+  inlinedM (codN ks)
+    (fun c d => match key? ks c, idx ks d with
+      | some k, some j => k.calls.contains j
+      | _, _ => false)
+    (fun _ => false) (fun c => ((key? ks c).map fun k => k.scc.length == 1).getD false) (ks.length + 1) b
+
+/-- The member data: the inlined nomm, `less`, and the fuel `64` of `+shape-collapse`. -/
+def infoC (n : Noun) : MemInfo :=
+  match (idxN ks n).bind fun i => ks[i]? with
+  | some k => match k.bell.less with
+    | Sock.mk cape data => ⟨(inlM ks k.bell).getD (Nomm.n0 0), cape, data, 64⟩
+    | Sock.void => ⟨Nomm.n0 0, Cape.no, A 0, 64⟩
+  | none => ⟨Nomm.n0 0, Cape.no, A 0, 64⟩
+
+def kidsC (n : Noun) : List Noun :=
+  match (idxN ks n).bind fun i => ks[i]? with
+  | some k => nounsOf ks k.kids
+  | none => []
+
+def xC : ShapeX := ⟨fun _ => false, codN ks⟩
+
+/-- `memDoneMS2` over `LS`, `FM` (`memDoneLSS2` of `SccLoopSoft2Check.lean`): the `Out`. -/
+def doneC (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) :=
+  match memDoneLSS2 env (sndT ks) m.nm m.cape m.data m.fuel with
+  | some (_, _, _, o, _) => some o
+  | none => none
+
+/-- **`cfgRealSS2` over `LS`, `FM`** for the SCC `scc` at the environment `e`. -/
+def cfgChk (scc : List Noun) (e : CallEnv) : Cfg Noun NeedOrd :=
+  ⟨scc, dfsOrder (kidsC ks) scc, kidsC ks, NeedOrd.none, fun b a p => msgOrdKept a p (infoC ks b).cape,
+   fun b mode vn vs =>
+    let env := envView e scc vn vs
+    let m := infoC ks b
+    (match mode with
+      | Mode.done => doneC ks env m
+      | _ => sweepM ⟨scc, infoC ks, e, lazeRealG (S := LS) (xC ks)⟩ mode env m).getD ⟨NeedOrd.none, NeedOrd.none⟩⟩
+
+def sccOf (b : Bell) : List Noun := nounsOf ks (((key? ks b).map (·.scc)).getD [])
+
+def doneB (b : Bell) : Bool := (sccOf ks b).length == 1 && !(kidsC ks b.toNoun).contains b.toNoun
+
+/-- The environment outside: `pure` and the code entry from the table, no ring. -/
+def baseC : CallEnv :=
+  ⟨fun _ => none, fun _ => NeedOrd.none, fun b => ((key? ks b).map (·.pure)).getD false, fun _ => none,
+   fun b => (key? ks b).map (·.pure), fun _ _ _ _ _ => false⟩
+
+/-- **The source of the table of a case.** -/
+def srcC : TabSrc where
+  cfg b env := cfgSof (sccOf ks b) (sndT ks) (cfgChk ks (sccOf ks b)) (doneB ks b) 200 env
+  done := doneB ks
+  fuel _ _ := 200
+  base := baseC ks
+  below := belowB ks
+
+/-- What the model gives at a key: the final state of the loop on its SCC, and the `ord` of
+`+shape-collapse` of its `%done` compile (rerun at the views the state recorded). -/
+def keyOut (tab : List (Bell × Option (St Noun NeedOrd))) (b : Bell) :
+    Option (St Noun NeedOrd) × Option NeedOrd :=
+  let run : Bell → Option (St Noun NeedOrd) := fun c => (tab.find? fun p => p.1 == c).bind (·.2)
+  let env := envBelow (srcC ks) b run
+  let scc := sccOf ks b
+  let e2 := envSof scc (sndT ks) (cfgChk ks scc) (doneB ks b) 200 env
+  let s := compileSccIn (cfgChk ks scc e2) (doneB ks b) 200 St.empty
+  let m := infoC ks b.toNoun
+  let ord := s.bind fun x => (x.rd b.toNoun).bind fun r =>
+    match memDoneLSS2 (envView e2 scc r.1 r.2.1) (sndT ks) m.nm m.cape m.data m.fuel with
+    | some (_, ord, _, _, _) => some ord
+    | none => none
+  (s, ord)
+
+/-- The keys in the order of the number of keys they reach. -/
+def order : List Nat :=
+  ((List.range ks.length).map fun i => ((reach ks i).length, i)).mergeSort (fun a b => a.1 ≤ b.1) |>.map (·.2)
+
+/-- **The table of the case, bottom-up.** -/
+def table : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd) :=
+  (order ks).foldl (fun acc i => match ks[i]? with
+    | some k =>
+      let o := keyOut ks (acc.map fun p => (p.1, p.2.1)) k.bell
+      acc ++ [(k.bell, o.1, o.2)]
+    | none => acc) []
+
+/-- Per key, `0` where the model agrees with the compiler, else the first that differs: `1` no
+state, `2` the need of the entry, `3` the sure need, `4` `ord`, `5` the pessimized need, `6` the
+inlined nomm. -/
+def keyOk (t : List (Bell × Option (St Noun NeedOrd) × Option NeedOrd)) (k : Key) : Nat :=
+  match (t.find? fun p => p.1 == k.bell).map (·.2) with
+  | some (some s, ord) =>
+    if s.ml k.bell.toNoun != some k.need then 2 else
+    if (s.sure k.bell.toNoun).getD NeedOrd.none != k.sure then 3 else
+    if ord != some k.ord then 4 else
+    if finPes s k.bell.toNoun != k.pes then 5 else
+    if (inlM ks k.bell).map (·.toNoun) != some k.inl.toNoun then 6 else 0
+  | _ => 1
+
+end Table
+
+/-- The check of a case: per key, `keyOk`. -/
+def caseOk (c : CaseRec) : List Nat :=
+  match decCase c with
+  | none => [9]
+  | some ks => let t := table ks; ks.map (keyOk ks t)
+
+/-- The fixed point equation one level up, by `tabRun` itself (slow: used on small cases). -/
+def runOk (c : CaseRec) : Bool :=
+  match decCase c with
+  | none => false
+  | some ks => ks.all fun k =>
+      match tabRun (srcC ks) (ks.length + 1) k.bell with
+      | some s => s.ml k.bell.toNoun == some k.need && (s.sure k.bell.toNoun).getD NeedOrd.none == k.sure
+      | none => false
+
+/-- Every decoded key of the corpus. -/
+def allKeys : List Key := (cases.filterMap decCase).flatten
+
+/-- The source without `cfgSof`: the test `sof` always `|`. -/
+def srcNoSof (ks : List Key) : TabSrc := { srcC ks with cfg := fun b env => cfgChk ks (sccOf ks b) env }
+
+/-- Need and sure need of every key by `tabRun` on a source. -/
+def needsOk (src : List Key → TabSrc) (c : CaseRec) : List Bool :=
+  match decCase c with
+  | none => []
+  | some ks => ks.map fun k =>
+      match tabRun (src ks) (ks.length + 1) k.bell with
+      | some s => s.ml k.bell.toNoun == some k.need && (s.sure k.bell.toNoun).getD NeedOrd.none == k.sure
+      | none => false
+
+/-! ## The checks
+
+73 cases, 241 keys (every key of every table).  Of them: 64 in SCCs of two bells or more, 49 alone
+in their SCC and calling themselves, 4 that the final pass pessimizes (`r4-9`, `r5-57` and the same
+two as `%fast`-registered gates), 3 with a ring in `call.cole`, 19 whose inlined nomm holds a hint,
+50 whose inlined nomm is not the table's nomm (a callee was inlined), 196 with a sure need other
+than `[%none ~]`. -/
+
+#guard cases.length = 73
+#guard cases.all decOk
+#guard allKeys.length = 241
+#guard (allKeys.filter (·.scc.length > 1)).length = 64
+#guard (allKeys.filter fun k => k.scc.length == 1 && k.kids.length == 1).length = 49
+#guard (allKeys.filter (·.pes.isSome)).length = 4
+#guard (allKeys.filter (·.ring)).length = 3
+#guard (allKeys.filter fun k => !k.inl.noHint).length = 19
+#guard (allKeys.filter fun k => k.inl.toNoun != k.nm.toNoun).length = 50
+#guard (allKeys.filter fun k => k.sure != NeedOrd.none).length = 196
+-- THE CHECK: at every key of every case the model, evaluated from the code table alone, gives the
+-- compiler's need (`nary.cache`), sure need (`sure.cache`), `ord`, pessimized need and inlined nomm
+#guard cases.all fun c => (caseOk c).length == c.keys.length && (caseOk c).all (· == 0)
+-- the same need and sure need by the recursion `tabRun` itself, on the first 12 cases
+#guard (cases.take 12).all runOk
+-- the test `sof` is read: with `sof` always `|` (no `cfgSof`) 87 keys of 54 cases get another need
+-- or sure need
+#guard ((cases.map (needsOk srcNoSof)).flatten.filter (!·)).length = 87
+#guard (cases.filter fun c => (needsOk srcNoSof c).any (!·)).length = 54
+
+end Formalization.SkaModel.SccLoop.TabCheck
