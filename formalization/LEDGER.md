@@ -1622,46 +1622,62 @@ true (each a link of P's).
 `compileUnary`, `jetsPoke`, `fastPoke`, `compileScc`).  Each is an equation that defines an arm
 of `Ar`; believed true (each a link of P's).  `jetsPoke` now serves no step.
 
-`hP : PokeParts17 Ar` (K, P, N), on the issued pokes only:
-- `full` (K): the pill's `%full` poke is the model's on every `CorIn` core (a core `PokeReach`
-  reaches).  Believed true; open (`pokeModel_fullReachP9W`'s `%full` part: `spLeaves` (P),
-  `GateRest8All` (K), `restKeys` (K), `unaryKeeps` (D)).
-- `dire : DireParts Ar` (replaces `direJets : PokeDireJets Ar`; `PokeDire` is the theorem
-  `pokeDire_of`): the hypotheses of P's `direPokeAt` that `UnaryLeaves17` does not hold, and
-  what is left of the leaf off the keys:
-  - `unaryKeeps` (D): `UnaryKeeps Ar OptTotal`, `+compile-unary` gives a straight of the class
-    and keeps the class of BOTH caches (`CacheIn`; until P11 `MonoIn`, the mono cache alone:
-    the nary half is what `naryHit` asked), at every `PGood` state.  Believed true; open.
-  - `cacheKeeps` (K / Q): `UnaryCacheKeeps6 Ar OptTotal`, `+compile-unary` keeps `CacheGood`
-    at a key of a `PGood6` state; since P11 `CacheGood` has the clauses `monoKeys`, `naryKeys`
-    (the keys of both caches are keys of `code`).  Believed true (`%mkey`, `%nkey` of
-    `tools/hoon/direoff.hoon`); open.
-  - `sccsIs` (K / Q): `UnarySccsIs6 Ar OptTotal`, `+compile-unary` keeps `SccsIs` there.
-    Believed true; open.
-  - `leaves : DireLeaves Ar OptTotal`, on a `+compile-scc` that returns at the SCC of a key of
-    a `PGood6` state with `jets-hot = ~`: `naryCls` (D: the key's straight in the map it
-    returns and every straight of the `nary` cache it returns are `OptTotal`; the analogue of
-    `UnaryKeeps`), `naryKeys` (K: every key of `sure.cache` is a bell, every entry of
+`hP : PokeParts17 Ar` (P, D, K), on the issued pokes only; since P12 (2026-12-01) every field
+is asked where the assembly uses it (a reached state, or `UnaryRun Ar`: a reached state, or the
+state of a `%full` after `+ska-poke` from one, after `+scc-of`; `Glue/Assemble16.lean`):
+- `spRest : SpRestReach Ar` (P; replaces `full`, K): at a reached `PGood9` state the baking half
+  of the pill's `+ska-poke` (`spRest`, after the callgraph: `+bake-graph`, `new-code`, the SCC
+  loop, `+ska-cole-update`) returns exactly when the model's `+ska-poke` does, with its root, its
+  registrations and its `long-ska` (`SpRestAt`, `Compiler/PokeLinkSka.lean`).  Believed true;
+  OPEN.  Its links, by `spRestAt_of_leaves` (`Compiler/PokeLinkGlue.lean`, with the proved
+  `newCodeLinkAt`, `loopLinkAt_good6`, `tailLinkAt_of`, `spRest_of_parts`): `BakeLinkAt` (the
+  pill's `+bake-graph` is `bakeGraph` at the model's fuel; first blocker: the Nock of the
+  worklist, `+know` and `+pick` are not linked, and the equation also says the model ends
+  within its fuel, `BakeEnds`, LEDGER 3.3; checked on the pill's library:
+  `bakehalt-same.hoon`, `sprestdump.hoon`), and `TailEndAt` (the jets tail; from `SrEndAt` and
+  `AnaRegsGood` by `tailEndAt_of_end`, `Compiler/PokeLinkTailEnd.lean`; first blocker:
+  `+ska-cole-update` at the regs of the poke, `AnaRegsGood` is the analysis keeping `RegsOK`
+  and `NewOK`).  THE PILL'S `%full` IS THE MODEL'S on every `CorIn` core is the THEOREM
+  `pokeFull_of` (`fullPokeAt` at a reached state: K's `pokeModel_fullGood6K`, `+scc-of`,
+  `+jet-root`, `+optimize` the route's, `+compiled-mono` at the mid state `cmpLinkAt_key` from
+  `GateRest8All`, the analysis half `skaLinkAt_of`).
+- `dire : DireParts Ar`:
+  - `unaryKeeps` (D): `UnaryKeeps Ar OptTotal (UnaryRun Ar)`, `+compile-unary` gives a straight
+    of the class and keeps the class of both caches (`CacheIn`; the `mono` half is the
+    invariant's, the cache's `mono` is the state's).  Believed true; pill half (`+optimize`
+    returns) checked, also at planted caches (`tools/hoon/plantcache.hoon`); open.
+  - `restKeys` (K): `UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar)`: `RestKeys` of the cache
+    `+compile-unary` returns at a key (every key of `sure.cache` is a bell, every entry of
     `inl.cache` is a key of the table with a nomm value, every key of `nary.cache` is a key of
-    the table; the analogue of `UnaryRestKeys6`).  Believed true; open.
-  - `keysValid : SkaKeysValid Ar` (P, the analysis; a statement on the MODEL alone): at a
-    `PGood9` state whose code keys are bells `+validate-bell` keeps (`KeysValid`), the model's
-    `+ska-poke` returns a table with such keys.  Believed true: a new key is `[bake fol]` of
-    the root (`[less.root fol]`, `fol` a cell by `anaArmP`) or of the bell of a direct call
-    (`callStep`: a cell formula, a code requirement that is no `%void`), and a bake is under
-    its code requirement or is it (`bakes_ok`).  CHECKED: `%kval` of `tools/hoon/direoff.hoon`
-    (31 pokes) and `tools/hoon/keysvalid.hoon` (18 `%full` pokes that call on crashed subjects
-    and atom formulas).  Open: it needs "the memo's formulas are cells and its code
-    requirements are no `%void`" across the pokes, which no clause of `InvB` says.
-  THEOREMS since P11 (2026-12-01), no longer fields: `fullKeeps` (`fullStep9`: `full`, then
-  `good9_full_step` on K's `good6_full_stepK`), `onKeys : DireOnKeys` (`direOnKeys`: off the
-  keys the caches miss, `+scc-of` returns `[b ~ ~]`, `+compile-unary` and `+compile-scc` crash,
-  `Compiler/CompUnaryMiss.lean`, `CompSccMiss.lean`; a rejected bell crashes the pill,
-  `pokeDireBad`, and is no key, `KeysValid`), `leaves.naryHit` (`PGood.inCls`), `leaves.imageH`
-  (`imagesAt` at a hinted key from `GateRestH`), `leaves.naryMiss` (`naryMiss_of_gate`, from
-  `rest`, `dec`, `agree` of K's record and the two fields above).
-  GONE: `direJets` (`PokeDireJets`: its `%jets` half served no admitted poke, its `%dire` half
-  is `pokeDire_of`), `JetsSettle9`, `JetsAtom9`, `NonJets9` (inside `reach`).
+    the table).  Believed true; checked (`%mkey`, `%nkey` of `direoff.hoon`, `%keys` of
+    `plantcache.hoon`); open (first blocker: the gate keeps `AgreeE` and `RK`, which speak of
+    bells only; the keys of the maps `+compile-scc-in` and the mono run write need the member
+    gate's puts, `Compiler/CompScc*.lean`).
+  - `leaves : DireLeaves Ar OptTotal (UnaryRun Ar)`, on a `+compile-scc` that returns at the SCC
+    of a key (`jets-hot = ~`): `naryCls` (D: the key's straight in the map it returns and every
+    straight of the `nary` cache it returns are `OptTotal`), `naryKeys` (K: `RestKeys` of the
+    cache it returns, the same statement as `restKeys` at the other gate).  Believed true;
+    checked as above; open.
+  THEOREMS since P12 (2026-12-01), no longer fields: `full` (`pokeFull_of`, above);
+  `cacheKeeps : UnaryCacheKeeps6` and `sccsIs : UnarySccsIs6` (`unaryCacheKeeps_of_gate8`,
+  `unarySccsIs_of_gate8`, `Glue/PokeDireReach.lean`: K's record gives `AgreeE`, `RK`, `CacheDec`
+  of the cache `+compile-unary` returns at both kinds of key, `unaryCache_of_gate8`);
+  `keysValid : SkaKeysValid` (`skaKeysValid`, `Compiler/PokeLinkHot.lean`; `KeysValid` and
+  `MemoCells` are clauses of `PGood9`: `skaPokeB_keys`, `Ska/PokeBake.lean`, and
+  `skaPoke_cells`, `Ska/IdentCell.lean`).
+  TRUTH AT UNREACHED STATES (P12): until P12 the compile leaves were asked at every `PGood` /
+  `PGood6` state, where `nary.cache`, `sure.cache`, `inl.cache` are constrained in their keys
+  only.  The compile reads them in three ways: the callee's need (`need` of its `nary`
+  straight), a Boolean of `+need-soft` on its `sure` entry, and the nomm of `inl.cache` (ANY
+  nomm at a key, for the invariant).  `tools/hoon/plantcache.hoon` (12 keys, 96 planted caches,
+  both gates): no plant refutes `+optimize` returning, the keys or `sccs`; the model half of
+  `OptTotal` (the pill's `+optimize` is `optimizeF`) cannot be run in Hoon, so "true at every
+  `PGood6` state" is UNKNOWN for `unaryKeeps` / `naryCls` and believed for the keys; they are
+  asked at `UnaryRun` now.
+  THEOREMS since P11 (2026-12-01): `fullKeeps` (`fullStep9`), `onKeys : DireOnKeys`
+  (`direOnKeys`), `leaves.naryHit` (`PGood.inCls`), `leaves.imageH` (`imagesAt`),
+  `leaves.naryMiss` (`naryMiss_of_gate`).
+  GONE: `direJets` (`PokeDireJets`), `JetsSettle9`, `JetsAtom9`, `NonJets9` (inside `reach`).
 
 `ClassLeavesH CSet libP FM FN` (C, D, G, H, J); in `gap17_plainH` it is `ClassLeaves15 CSet libP
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),

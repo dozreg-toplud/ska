@@ -472,16 +472,25 @@ variable {R : Type} {envR : Env R}
   {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat} {regOf : Noun → R}
   {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
 
-/-- **`pokeModel` on every `%full` at a `PGood6` state**, with `MonoLinkGood6K` (P's
-`pokeModel_fullGood6`, the `+compiled-mono` link at the mid state through `mid_key`). -/
+/-- **`pokeModel` on every `%full` at a `PGood6` state** (P's `pokeModel_fullGood6`, the
+`+compiled-mono` link at the mid state through `mid_key`).  Since P12 (2026-12-01) the two links
+are asked AT THE STATE: `hR` (the baking half `SpRestAt` at `st`; was `SpRestGood6`, every
+`PGood6` state) and `hM` (`MonoLinkAt` at the mid state, at the root and its SCC; was
+`MonoLinkGood6K`), so that `Glue.fullPokeAt` can give them at a reached state. -/
 theorem pokeModel_fullGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env.threshold = 32)
     (hsoft : env.softSpot = softSpotF) (hrf : env.registerFast = registerFastP)
     (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf) (hSA : Ar.sccOf = sccOfP)
-    (hJA : Ar.jetRoot = jetRootP) (hR : SpRestGood6 fl Ar Cls env) (hC : SccLink fl Ar sccP)
-    (hM : MonoLinkGood6K fl Ar Cls) (hO : OptLinkOn Cls Ar optP) (hK : SkaKeeps Ar) {W : PSt → Bell → Prop}
+    (hJA : Ar.jetRoot = jetRootP) (hC : SccLink fl Ar sccP)
+    (hO : OptLinkOn Cls Ar optP) (hK : SkaKeeps Ar) {W : PSt → Bell → Prop}
     (hU : UnaryKeeps Ar Cls W)
     (hSc : SccOfKeeps Ar) (hSI : SccOfIsK Ar) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
     (hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none) (st : PSt) (hg : PGood6 Cls st) (s f : Noun)
+    (hR : ∀ f₁ f₂ r1 r2 r3 r4 jRest key, f = C f₁ f₂ → st.jets = C r1 (C r2 (C r3 (C r4 jRest))) →
+      keyRaw (enc fl st) = some key → SpRestAt fl Ar env st s (C f₁ f₂) r1 r2 r3 r4 jRest key)
+    (hM : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) eb, Ar.skaPoke s f st.long st.jets st.hot = some r →
+      Ar.sccOf r.1 r.2.1 st.cache.sccs = some q → FinMap.get r.2.1.code r.1 = some eb →
+      MonoLinkAt fl Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1
+        (sccSet r.2.1.code r.1))
     (hW : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
       Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
       W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1) :
@@ -496,12 +505,12 @@ theorem pokeModel_fullGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env
     · obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -⟩ := hg2.good.maps
       obtain ⟨key, hk, -, -⟩ := keyRaw_enc fl st hg2.good.jets.2
       exact skaLinkAt_of fl Ar env hhe hth hsoft hrf st s (C f₁ f₂) r1 r2 r3 r4 (C pd (C ca bk)) key hj hk
-        (hR st s f₁ f₂ r1 r2 r3 r4 _ key hg hj hk)
+        (hR f₁ f₂ r1 r2 r3 r4 _ key rfl hj hk)
     · obtain ⟨_, hj'⟩ := hK st s _ r hg2.good.maps hg2.good.jets e
       exact jetRootLinkG_of fl Ar hJA st s _ r e hj'
     · obtain ⟨⟨eb, heb⟩, hq⟩ := mid_key hA hSA st s _ hg.good5 r e q e3
       rw [hq]
-      exact hM _ r.1 eb (good6_mid hA hK hSc hSI hTE hJC st s _ hg r e q e3) heb
+      exact hM r q eb e e3 heb
 
 /-- **Every core the pill reaches is an encoded `PGood6` state**, with the restricted links (P's
 `pokeReachGood6`). -/
@@ -522,8 +531,10 @@ theorem pokeReachGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env.thre
     obtain ⟨st, hg, rfl⟩ := ih
     by_cases e : ∃ s f, ovo = (Ovum.full s f).toNoun
     · obtain ⟨s, f, rfl⟩ := e
-      rw [pokeModel_fullGood6K fl Ar Cls env hhe hth hsoft hrf hA hSA hJA hR hC hM hO hK hU hSc hSI hTE hJC hAt st hg
-        s f (fun _ _ _ _ => trivial), liftPoke_enc_fl] at hp
+      rw [pokeModel_fullGood6K fl Ar Cls env hhe hth hsoft hrf hA hSA hJA hC hO hK hU hSc hSI hTE hJC hAt st hg
+        s f (fun f₁ f₂ r1 r2 r3 r4 jRest key _ hj hk => hR st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk)
+        (fun r q eb e1 e3 heb => hM _ r.1 eb (good6_mid hA hK hSc hSI hTE hJC st s f hg r e1 q e3) heb)
+        (fun _ _ _ _ => trivial), liftPoke_enc_fl] at hp
       cases e' : pokeS Ar st (Ovum.full s f) with
       | none => rw [e'] at hp; cases hp
       | some q =>
@@ -561,8 +572,11 @@ theorem pokeModel_fullReachP6K (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) No
   intro cr hc s f
   obtain ⟨st, hg, rfl⟩ := pokeReachGood6K fl Ar OptTotal env hhe hth hsoft hrf lib hA hSA hJA hR (sccLink_of fl hSA hI)
     hM (optLinkOn_optimizeP hOA) hK hU hSc hCK hSI hUS hTE hJC hAt hX cr hc.2.2
-  exact pokeModel_fullGood6K fl Ar OptTotal env hhe hth hsoft hrf hA hSA hJA hR (sccLink_of fl hSA hI) hM
-    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f (fun _ _ _ _ => trivial)
+  exact pokeModel_fullGood6K fl Ar OptTotal env hhe hth hsoft hrf hA hSA hJA (sccLink_of fl hSA hI)
+    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f
+    (fun f₁ f₂ r1 r2 r3 r4 jRest key _ hj hk => hR st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk)
+    (fun r q eb e1 e3 heb => hM _ r.1 eb (good6_mid hA hK hSc hSI hTE hJC st s f hg r e1 q e3) heb)
+    (fun _ _ _ _ => trivial)
 
 /-- **THE TOP: `pokeModel` on `%full` at every reachable core, over `PGood6`, at the flags
 `flagsOf`, with track K's record `GateRest6Sw`**: track P's `pokeModel_fullReachP6L` with `hG`
