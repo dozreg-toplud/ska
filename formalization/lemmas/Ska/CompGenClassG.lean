@@ -286,13 +286,13 @@ structure ConsSemPre (lib : Lib) (K : Noun → Noun → Option Noun) (L : Lazy S
   agP : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun) (s0 s : Noun),
       (∀ x, NMem ned x → g1.re ≤ x) →
-      (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
-      ∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g2 g3 np.laz s0 s
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g2 g3 np.laz s0 s
   agQ : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun) (s0 s : Noun) (dp : Need) (wp : Noun),
       (∀ x, NMem ned x → g1.re ≤ x) → (∀ x, NMem dp x → g2.re ≤ x ∧ x < g3.re) →
-      (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
-      ∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf (Need.pair ned dp) gS g2 nq.laz (C s0 wp) s
+      (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+      ∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf (Need.pair ned dp) gS g2 nq.laz (C s0 wp) s
   re0 : g0.re ≤ gS.re
   c3 : ∀ k, k < g3.re → HoonMap.get g1.cond k = HoonMap.get g3.cond k
   c2 : ∀ k, k < g2.re → HoonMap.get g1.cond k = HoonMap.get g2.cond k
