@@ -10,7 +10,7 @@ Finding F3 (track I7): the n-ary reference models had no hint case, so they were
 member whose `+inlined` nomm holds a hint, where the compiler returns a straight.  Since track I8
 `runLCS2` has the hint cases of `+run` (`tools/gen/runlch.py`, the text of `runLCHR` at `mono`
 `|`).  Here: the 21 `%done` compiles of the 7 cases of `HINT` (`tools/hoon/sccreal.py OUT --hint`,
-dump `tools/hoon/hintdump.txt`, data `SccLoopHintData.lean` by the MANIFEST row `hintdata`):
+dump `tools/hoon/scchintdump.txt`, data `SccLoopHintData.lean` by the MANIFEST row `hintdata`):
 
 * `hs1`, `hs2`: `!:` (a `%spot` at every node, a dynamic hint with a constant clue; one loop, and
   a two-member SCC);

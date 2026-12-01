@@ -130,4 +130,4 @@ runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeTwoCut.
 memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/Ska/CompMemoCheck.lean	lemmas/Ska/CompMemoCheck.lean	
 cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
 pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
-hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/hintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
+hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
