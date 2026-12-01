@@ -19,7 +19,7 @@
 #   tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt > lemmas/Ska/TabModelSeqData.lean
 #                                     (MANIFEST row `tabseq`)
 # Every OUTDIR also gets lib-assert.hoon: lib.hoon with `shape-check` DEFINED, which switches on the
-# compiler's two debug asserts of `member` (lines 3552 to 3561 and 3604 to 3610).  A run with it as
+# compiler's two debug asserts of `member` (lines 3552 to 3561 and 3603 to 3610).  A run with it as
 # RUNHOON_LIB crashes with %shape-mismatch or %shape-moved where an assert fails, and otherwise
 # prints what the run with lib.hoon prints.
 #
