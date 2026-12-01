@@ -114,8 +114,8 @@ G6 (2026-12-01): EVERY FIELD IS ASKED WHERE THE ASSEMBLY USES IT, and only at th
   (until then: every `InvK` table, any jets noun, any `jets-hot`).
 * `agree`, `softStable`, `softJets` from the reached states `I17` (until then: every table).
 * G7 (2026-12-01): `answers` and `root` are GONE from the record (theorems of `Answers17.lean`
-  from the returns leaves: `hSt : StraightReturns` and `hA : CalleeNeedsAlloc (UnaryRunAt ArP)`,
-  which do not read `T`, and the field `naryReturns`); `softStable` is asked at the pessimized
+  from the returns leaf `hA : CalleeNeedsAlloc (UnaryRunAt ArP)`, which does not read `T`
+  (`StraightReturns`, a hypothesis `hSt` until T5, is the theorem `straightReturns`), and the field `naryReturns`); `softStable` is asked at the pessimized
   forms only (`softR_poke_moves` where nothing pessimizes, from Q's `SndFrame.nary`), as
   `softJets`; the poke side is `hSp` at `route17` and `hD : DireParts ArP`.
 * `full17_inst` takes the record at `X := TabReach ArP`, the tables the pokes pass through (of a
@@ -886,8 +886,8 @@ and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
   subject version).
 * `agree` (R): `SoftAgree` at the reached states, where nothing pessimizes.
 * `naryReturns` (I): `+compile-scc` returns where the reference has an n-ary form (`NaryReturns`).
-  (`answers` and `root`, fields until G7, are theorems from it and the two leaves of
-  `full17_inst` that do not read `T`: `StraightReturns`, `CalleeNeedsAlloc`.)
+  (`answers` and `root`, fields until G7, are theorems from it and the leaf of
+  `full17_inst` that does not read `T`, `CalleeNeedsAlloc` (`StraightReturns` is proved, T5).)
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
   point of the loop: the equation that pins `T.need`).
 * `softHinted` (I, C, J; NEW, track I8): the contract of the n-ary code of a HINTED nomm (finding
@@ -1134,8 +1134,8 @@ theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
 (`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`), `StableDR` (from the
 frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
 still asks, in two groups: what does NOT read `T` (the poke side at `route17`: P's `hSp`, and
-`hD`; K's gate `hG`; H's `hO`; Q's `hQ`; the class leaves `hK`; T's two
-returns leaves `hSt`, `hA`), and what `T` and the final pass's data `F` must satisfy
+`hD`; K's gate `hG`; H's `hO`; Q's `hQ`; the class leaves `hK`; the
+returns leaf `hA`), and what `T` and the final pass's data `F` must satisfy
 (`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states where the assembly
 uses it, G6).  LEDGER section 10 is the table of all of them, one row per hypothesis and field.
 
@@ -1148,7 +1148,7 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     (hSp : SpLeavesReach envP jetP true false bakeFuel) (hD : DireParts ArP)
     (hG : GateRest8All flagsOf OptTotal)
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
-    (hSt : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
+    (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
   have hXt : ∀ long jets hot, TrOf (Rd17 ArP) long jets hot → TabReach ArP long :=
     fun _ _ _ h => tabReach_of_trOf (fun _ _ h => h.1) h
@@ -1180,7 +1180,7 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
           rcases hsa with h0 | h0
           · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets j' hpe h0 hs
           · exact absurd hpe h0⟩
-    hK ⟨hSt, hA, fun st b s q _ hrd => hT.naryReturns st b s q (tabReach_of_rd hrd.1) hrd⟩
+    hK ⟨hA, fun st b s q _ hrd => hT.naryReturns st b s q (tabReach_of_rd hrd.1) hrd⟩
 
 /-! ## SATISFIABILITY: the whole record holds at the tables with no key (G5) -/
 

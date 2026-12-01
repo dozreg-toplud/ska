@@ -43,8 +43,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
   where the reference answers" (`AnswersOn`; the field `CompLeaves16.answers` until then) is
   T's theorem `answers17_refS`, and "the root bell has a whole-subject form" (`RootAnswersOnR`;
   the record `HaltLeaves16` until then) is T's `rootAnswers17` (`Glue/Answers17.lean`), both from
-  the three returns leaves `ReturnLeaves17`: `StraightReturns` (`+to-straight` returns on what the
-  top run and `+kerf` leave), `CalleeNeedsAlloc (UnaryRunAt Ar)` (the needs `+callee-need` hands
+  the two returns leaves `ReturnLeaves17` (`StraightReturns`, `+to-straight` returns on what the
+  top run and `+kerf` leave, is T5's theorem `straightReturns` since 2026-12-01): `CalleeNeedsAlloc (UnaryRunAt Ar)` (the needs `+callee-need` hands
   out pass `+need-ord-alloc-regs`), `NaryReturns Ar (refS D)` (`+compile-scc` returns), through
   `unaryReturnsOn_run`;
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
@@ -265,9 +265,6 @@ theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
 where the reference answers" and "the root bell has a whole-subject form" reduce to
 (`Glue/Answers17.lean`: `unaryReturnsOn_run`, `rootAnswers17`, `answers17_refS`). -/
 structure ReturnLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
-  /-- T: `+to-straight` returns on what the top run and `+kerf` leave (a statement of the model
-  alone: no state, no table). -/
-  straight : StraightReturns
   /-- T, I: where the pokes run `+compile-unary`, every need `+callee-need` hands out for a callee
   of the key's run is one `+need-ord-alloc-regs` accepts. -/
   alloc : CalleeNeedsAlloc (UnaryRunAt Ar)
@@ -296,7 +293,7 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
   have hP' := hP.leaves hR hU.gate8 flagsLoob_good
   have hUA := unaryAtS_of hR hC.optRing hU
-  have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 flagsLoob_good hRt.straight hRt.alloc
+  have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 flagsLoob_good straightReturns hRt.alloc
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR hUA (direGood6_route hR) hC (answers17_refS hR hT hRt.nary)
       (pokeState17 hR hP' hS hC.optRing hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)
