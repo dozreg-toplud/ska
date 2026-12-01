@@ -1,6 +1,7 @@
 import lemmas.Glue.Assemble17
 import lemmas.Compiler.PokeLinkFlags
 import lemmas.Glue.SccLeaf
+import lemmas.Glue.RingSoftR
 import lemmas.Compiler.PokeLinkLoopTotal
 import lemmas.Compiler.PokeLinkTop5
 
@@ -918,7 +919,7 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     InvB libP st.long → SoftAt (DOf T) st.long st.jets st.hot b →
     softR (DOf T) st.long st.jets st.hot b false = some x →
     ∃ x', refS (DOf T) r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO ArP x x'
-  softJets : ∀ (st : PSt) (j' : Noun) b x, X st.long → I17 st → SoftAt (DOf T) st.long st.jets (A 0) b →
+  softJets : ∀ (st : PSt) (j' : Noun) b np x, X st.long → I17 st → T.pes st.long (A 0) b = some np →
     softR (DOf T) st.long st.jets (A 0) b false = some x →
     ∃ x', refS (DOf T) st.long j' (A 0) b false = some x' ∧ SameO ArP x x'
   root : ∀ (st : PSt) s f r, X r.2.1 → I17 st → InvSR ArP libP (refS (DOf T)) st →
@@ -984,6 +985,63 @@ theorem scc_DOf (hX : ∀ st, I17 st → X st.long) (hT : FinTabOK T F FM FN X) 
   fun st b q m c' hi => sccAt17_of hT.fin (dFix_DOf hT)
     (fun st b x s hi => hT.agree st b x s hi.2 hi.1) st b q m c' ⟨hi, hX st hi⟩
 
+/-! ## The soft move across the jets nouns, where nothing pessimizes (G6) -/
+
+/-- The soft model answers only at bells of the table. -/
+theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : softR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  cases e : realOf L.code b with
+  | some nb => exact ⟨nb, rfl⟩
+  | none =>
+    exfalso
+    unfold softR at hx
+    split at hx
+    · cases hx
+    · split at hx
+      · simp [e] at hx
+      · cases hx
+
+/-- **At `jets-hot = ~` the soft code of a form that is not pessimized moves to any jets noun, a
+THEOREM** (G6; the leaf `SoftLeaves.jets` there): the soft model erases its rings to the soft
+model at `noRingD D` with uniform rings (track R2's `softR_rings`), which does not depend on the
+jets noun (`RingBlindD`), and H's `OptRing` carries `RingSameN` to `SameO`.  `refR` stays `none`
+at the other jets noun (`refR_jets_moves` backwards). -/
+theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
+    (hO : OptRing Ar) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) {b : Bell} {x : Straight (TreapMap mugF)}
+    (hp : D.pes L j (A 0) b = none) (h0 : refR D L j (A 0) b false = none)
+    (hs : softR D L j (A 0) b false = some x) :
+    ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x' := by
+  obtain ⟨nb, hnb⟩ := softR_realOf hs
+  have hP := hB L j j' b nb hK hnb
+  have hp' : D.pes L j' (A 0) b = none := hP.pes ▸ hp
+  have e0 : softR (noRingD D) L j (A 0) b false = softR (noRingD D) L j' (A 0) b false := by
+    simp only [softR, Bool.false_eq_true, if_false, noRingD, hP.env false, hP.inl, hP.ord, hP.bake, hP.pes]
+  have r1 := softR_rings D L j (A 0) b false hp
+  have r2 := softR_rings D L j' (A 0) b false hp'
+  obtain ⟨s0, hs0, hsame⟩ := ringRel_some r1.1 hs
+  rw [e0] at hs0
+  cases e1 : softR D L j' (A 0) b false with
+  | none =>
+    have h1 := r2.1
+    rw [e1, hs0] at h1
+    exact absurd h1 (by simp [Comp.RingRel])
+  | some x' =>
+    obtain ⟨s1, hs1, hsame'⟩ := ringRel_some r2.1 e1
+    rw [hs0] at hs1
+    cases hs1
+    refine ⟨x', ?_, hO _ _ (softR_uniform D L j (A 0) b false hp x hs) (softR_uniform D L j' (A 0) b false hp' x' e1)
+      (ringSameN_trans hsame (ringSameN_symm hsame'))⟩
+    have hr' : refR D L j' (A 0) b false = none := by
+      cases e : refR D L j' (A 0) b false with
+      | none => rfl
+      | some y =>
+        obtain ⟨y', e', -⟩ := refR_jets_moves hB hO hK j' j b false y e
+        rw [h0] at e'
+        cases e'
+    unfold refS
+    rw [if_neg (fun hc => hc.2 hp'), hr']
+    exact e1
+
 /-! ## The top theorem at the concrete arms and data -/
 
 /-- **`Full` at the concrete arms `ArP` and data `DOf T`**: `full17` with the route
@@ -1011,7 +1069,13 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     ⟨fun long jets hot b s hI ht => hT.softContract long jets hot b s (hXt _ _ _ ht) hI ht,
       fun long jets hot b np s hI ht => hT.softPess long jets hot b np s (hXt _ _ _ ht) hI ht,
       fun st s f r b x hi => hT.softStable st s f r b x (tabReach_of_i14 hi.1) hi,
-      fun st j' b x hi _ => hT.softJets st j' b x (tabReach_of_i14 hi.1) hi⟩
+      fun st j' b x hi _ hsa hs => by
+        cases hpe : T.pes st.long (A 0) b with
+        | some np => exact hT.softJets st j' b np x (tabReach_of_i14 hi.1) hi hpe hs
+        | none =>
+          rcases hsa with h0 | h0
+          · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets j' hpe h0 hs
+          · exact absurd hpe h0⟩
     hK ⟨fun st s f r hi hI hk => hT.root st s f r (tabReach_of_poke hi.1 hk) hi hI hk⟩
 
 /-! ## SATISFIABILITY: the whole record holds at the tables with no key (G5) -/
@@ -1025,20 +1089,6 @@ theorem noKeys_empty : NoKeys emptySt.long := fun b => by
 theorem realOf_noKeys {L : LongB FinMap} (h : NoKeys L) (b : Bell) : realOf L.code b = none := by
   have h0 : Treap.get L.code b = none := h b
   simp [realOf, h0]
-
-/-- The soft model answers only at bells of the table. -/
-theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
-    {m : Bool} {x : Straight (TreapMap mugF)} (hx : softR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
-  cases e : realOf L.code b with
-  | some nb => exact ⟨nb, rfl⟩
-  | none =>
-    exfalso
-    unfold softR at hx
-    split at hx
-    · cases hx
-    · split at hx
-      · simp [e] at hx
-      · cases hx
 
 /-- The soft reference answers only at bells of the table. -/
 theorem refS_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
@@ -1134,7 +1184,7 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
   softStable := fun st s f r b x hX _ _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
-  softJets := fun st j' b x hX _ _ hs => by
+  softJets := fun st j' b np x hX _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
   root := fun st s f r hX _ _ hk _ => by
