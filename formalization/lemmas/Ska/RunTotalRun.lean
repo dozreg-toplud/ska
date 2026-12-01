@@ -41,30 +41,35 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 parameter and ends in a `%hop`. -/
 def Lab (g : Gen Map) (o : Nat) : Prop := HasB g o ∧ HasT g o ∧ o < g.bo ∧ HopB g o
 
-theorem Lab.up {g g' : Gen Map} {o : Nat} (h : Lab g o) (u : Up g g') : Lab g' o :=
+theorem Lab.up {P : Gen Map → Prop} {g g' : Gen Map} {o : Nat} (h : Lab g o) (u : Up g g' P) : Lab g' o :=
   ⟨u.blocks _ h.1, u.tags _ h.2.1, Nat.lt_of_lt_of_le h.2.2.1 u.bo, u.hop _ h.2.2.1 h.2.1 h.2.2.2⟩
 
 /-- **A good lazy need at a state**, with the fork pairs `π`. -/
 def LOK (π : Nat → Nat) (g : Gen Map) (l : Lazy S) : Prop := LWf (SOK g.re) (Lab g) π l
 
-/-- **The state grew, and the pairs below the old label counter are kept.** -/
-def UpW (g : Gen Map) (π : Nat → Nat) (g' : Gen Map) (π' : Nat → Nat) : Prop :=
-  Up g g' ∧ ∀ o, o < g.bo → π' o = π o
+/-- **The state grew, and the pairs below the old label counter are kept** (`P` as in `Up`). -/
+def UpW (g : Gen Map) (π : Nat → Nat) (g' : Gen Map) (π' : Nat → Nat) (P : Gen Map → Prop := GX) : Prop :=
+  Up g g' P ∧ ∀ o, o < g.bo → π' o = π o
 
-theorem UpW.refl (g : Gen Map) (π : Nat → Nat) : UpW g π g π := ⟨Up.refl g, fun _ _ => rfl⟩
+section UpWGen
+variable {P : Gen Map → Prop}
 
-theorem UpW.of_up {g g' : Gen Map} (u : Up g g') (π : Nat → Nat) : UpW g π g' π := ⟨u, fun _ _ => rfl⟩
+theorem UpW.refl (g : Gen Map) (π : Nat → Nat) : UpW g π g π P := ⟨Up.refl g, fun _ _ => rfl⟩
 
-theorem UpW.trans {a b c : Gen Map} {π1 π2 π3 : Nat → Nat} (h1 : UpW a π1 b π2) (h2 : UpW b π2 c π3) :
-    UpW a π1 c π3 :=
+theorem UpW.of_up {g g' : Gen Map} (u : Up g g' P) (π : Nat → Nat) : UpW g π g' π P := ⟨u, fun _ _ => rfl⟩
+
+theorem UpW.trans {a b c : Gen Map} {π1 π2 π3 : Nat → Nat} (h1 : UpW a π1 b π2 P) (h2 : UpW b π2 c π3 P) :
+    UpW a π1 c π3 P :=
   ⟨h1.1.trans h2.1, fun o ho => (h2.2 o (Nat.lt_of_lt_of_le ho h1.1.bo)).trans (h1.2 o ho)⟩
 
-theorem LOK.upw {π π' : Nat → Nat} {g g' : Gen Map} {l : Lazy S} (h : LOK π g l) (w : UpW g π g' π') :
+theorem LOK.upw {π π' : Nat → Nat} {g g' : Gen Map} {l : Lazy S} (h : LOK π g l) (w : UpW g π g' π' P) :
     LOK π' g' l :=
   LWf.mono (fun s hs => hs.mono w.1.re) (fun o ho => ho.up w.1) (fun o ho => w.2 o ho.2.2.1) l h
 
-theorem LOK.up {π : Nat → Nat} {g g' : Gen Map} {l : Lazy S} (h : LOK π g l) (u : Up g g') : LOK π g' l :=
+theorem LOK.up {π : Nat → Nat} {g g' : Gen Map} {l : Lazy S} (h : LOK π g l) (u : Up g g' P) : LOK π g' l :=
   h.upw (UpW.of_up u π)
+
+end UpWGen
 
 theorem lok_ofSure {π : Nat → Nat} {g : Gen Map} {s : Sure S} (h : SOK g.re s) : LOK π g (ofSure s) :=
   lwf_ofSure h
@@ -81,10 +86,11 @@ structure NOK (π : Nat → Nat) (g : Gen Map) (nex : NextL S) : Prop where
   th : HasB g nex.th.there
   laz : LOK π g nex.laz
 
-theorem NOK.upw {π π' : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex) (w : UpW g π g' π') :
-    NOK π' g' nex := ⟨h.args, w.1.blocks _ h.th, h.laz.upw w⟩
+theorem NOK.upw {P : Gen Map → Prop} {π π' : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex)
+    (w : UpW g π g' π' P) : NOK π' g' nex := ⟨h.args, w.1.blocks _ h.th, h.laz.upw w⟩
 
-theorem NOK.up {π : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex) (u : Up g g') : NOK π g' nex :=
+theorem NOK.up {P : Gen Map → Prop} {π : Nat → Nat} {g g' : Gen Map} {nex : NextL S} (h : NOK π g nex)
+    (u : Up g g' P) : NOK π g' nex :=
   h.upw (UpW.of_up u π)
 
 /-- **A good goal.** -/
@@ -93,8 +99,8 @@ def GOK (π : Nat → Nat) (g : Gen Map) : CGoalL S → Prop
   | CGoalL.pick z o => (z.args = [] ∧ HasB g z.there) ∧ (o.args = [] ∧ HasB g o.there)
   | CGoalL.done => True
 
-theorem GOK.upw {π π' : Nat → Nat} {g g' : Gen Map} {goal : CGoalL S} (h : GOK π g goal) (w : UpW g π g' π') :
-    GOK π' g' goal := by
+theorem GOK.upw {P : Gen Map → Prop} {π π' : Nat → Nat} {g g' : Gen Map} {goal : CGoalL S} (h : GOK π g goal)
+    (w : UpW g π g' π' P) : GOK π' g' goal := by
   cases goal with
   | next laz th => exact NOK.upw (nex := ⟨laz, th⟩) h w
   | pick z o => exact ⟨⟨h.1.1, w.1.blocks _ h.1.2⟩, ⟨h.2.1, w.1.blocks _ h.2.2⟩⟩
@@ -139,8 +145,9 @@ theorem setTag_ret (o : Nat) (region : List Nat) (g : Gen Map) :
       · exact h
     refine ⟨(), { g with tags := HoonMap.put g.tags o region }, by simp [setTag, hd],
       fun g0 u h0 h1 => Up.step u (k := o) h0 rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ h => h) (fun _ _ => rfl)
-        (fun _ h => Or.inl h) (ht) (fun o' h => ?_)
-        (fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h)), rfl, rfl, fun _ => ?_, rfl, ht⟩
+        (fun _ h => Or.inl h) (ht) (fun o' h => ?_) (fun _ _ h => h)
+        (fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h))
+        (fun _ h => gx_sub rfl (fun _ _ h => h) (fun _ h => h) h), rfl, rfl, fun _ => ?_, rfl, ht⟩
     · unfold HasT at h ⊢
       simp only [HoonMap.get_put] at h
       split at h
