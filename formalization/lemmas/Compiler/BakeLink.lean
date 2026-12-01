@@ -168,5 +168,188 @@ theorem nmBat_run (X : Noun) (s : Sock) :
 theorem nm_arm (c : Noun) : nock c nmArm = some (C nmBat (C (C (A 1) (A 0)) c)) := by
   rw [nmArm_eq]; simp [nock_exec]
 
+/-! ## `+uni-sock` -/
+
+/-- The arm `+uni-sock` builds its gate (under `~%`). -/
+theorem us_arm (c : Noun) : nock c usArm = some (C usBat (C (C (C (A 1) (A 0)) (C (A 1) (A 0))) c)) := by
+  rw [usArm_eq]; simp [nock_exec]
+
+set_option maxHeartbeats 2000000 in
+/-- **The gate `+uni-sock`** slammed on two socks, in `ana`: `uniSock` (the
+`~+` is a hint; `all:ca`, `hed:so`, `tel:so`, `knit:so` are the library's). -/
+theorem usBat_run : ∀ (n : Nat) (a b : Sock), So.depth a + So.depth b < n →
+    nock (C usBat (C (C a.toNoun b.toNoun) ana)) usBat = some (uniSock a b).toNoun := by
+  intro n
+  induction n with
+  | zero => intro _ _ h; omega
+  | succ n ih =>
+  intro a b hn
+  rw [uniSock.eq_def]
+  by_cases hab : a = b
+  · subst hab
+    rw [if_pos rfl, congrArg (nock (C usBat _)) usBat_eq]
+    simp [nock_exec]
+  rw [if_neg hab]
+  have h5 : eqCode a.toNoun b.toNoun = A 1 := by
+    unfold eqCode; rw [if_neg fun h => hab (Sock.toNoun_inj _ _ h)]
+  rcases a with _ | ⟨c1, d1⟩ <;> rcases b with _ | ⟨c2, d2⟩
+  · exact absurd rfl hab
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    simp only [Sock.toNoun] at h5 ⊢
+    simp [nock_exec, h5, Tag.void]
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    simp only [Sock.toNoun] at h5 ⊢
+    simp [nock_exec, h5, Tag.void]
+  have tm : ∀ (c : Cape) (d : Noun), (Sock.mk c d).toNoun = C c.toNoun d := fun _ _ => rfl
+  simp only [tm] at h5 ⊢
+  have a1 := ca_all_gate (C ca.battery lib) c1
+  have a2 := ca_all_gate (C ca.battery lib) c2
+  by_cases h1 : Ca.all c1 = true
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    rw [h1] at a1
+    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+      ca.all.arm_at, ca_all_arm, a1, h1, loob]
+  by_cases h2 : Ca.all c2 = true
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    rw [Bool.not_eq_true] at h1
+    rw [h1] at a1; rw [h2] at a2
+    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+      ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob]
+  rw [Bool.not_eq_true] at h1 h2
+  rw [h1] at a1; rw [h2] at a2
+  rcases c1 with _ | _ | ⟨ah, aT⟩
+  · exact absurd h1 (by simp [Ca.all])
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    simp only [Cape.toNoun] at h5 a1
+    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+      ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob, Cape.toNoun]
+  rcases c2 with _ | _ | ⟨bh, bT⟩
+  · exact absurd h2 (by simp [Ca.all])
+  · rw [congrArg (nock (C usBat _)) usBat_eq]
+    simp only [Cape.toNoun] at h5 a1 a2
+    simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+      ca.all.arm_at, ca_all_arm, a1, a2, h1, h2, loob, Cape.toNoun]
+  have e1 := So.depth_hed_lt (ch := ah) (ct := aT) (d := d1)
+  have e2 := So.depth_hed_lt (ch := bh) (ct := bT) (d := d2)
+  have e3 := So.depth_tel_lt (ch := ah) (ct := aT) (d := d1)
+  have e4 := So.depth_tel_lt (ch := bh) (ct := bT) (d := d2)
+  have i1 := ih (So.hed (Sock.mk (Cape.cell ah aT) d1)) (So.hed (Sock.mk (Cape.cell bh bT) d2)) (by omega)
+  have i2 := ih (So.tel (Sock.mk (Cape.cell ah aT) d1)) (So.tel (Sock.mk (Cape.cell bh bT) d2)) (by omega)
+  have g1 := so_hed_gate (C so.battery lib) (Sock.mk (Cape.cell ah aT) d1)
+  have g2 := so_hed_gate (C so.battery lib) (Sock.mk (Cape.cell bh bT) d2)
+  have g3 := so_tel_gate (C so.battery lib) (Sock.mk (Cape.cell ah aT) d1)
+  have g4 := so_tel_gate (C so.battery lib) (Sock.mk (Cape.cell bh bT) d2)
+  have gk := so_knit_pill (uniSock (So.hed (Sock.mk (Cape.cell ah aT) d1)) (So.hed (Sock.mk (Cape.cell bh bT) d2)))
+    (uniSock (So.tel (Sock.mk (Cape.cell ah aT) d1)) (So.tel (Sock.mk (Cape.cell bh bT) d2)))
+  simp only [tm, Cape.toNoun] at g1 g2 g3 g4 h5 a1 a2
+  simp only [h1, h2, Bool.false_eq_true, if_false, reduceCtorEq]
+  rw [congrArg (nock (C usBat _)) usBat_eq]
+  simp [nock_exec, h5, Tag.void, tm, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm,
+    ca.all.arm_at, ca_all_arm, a1, a2, loob, Cape.toNoun, so.lib.arm_at, so_lib_arm,
+    so.hed.arm_at, so_hed_arm, so.tel.arm_at, so_tel_arm, so.knit.arm_at, so_knit_arm, g1, g2, g3, g4,
+    i1, i2, gk]
+
+/-! ## The subject of the worklist -/
+
+/-- The gate of `+bake-graph` on its sample: the subject `pick`, `idc` and
+the worklist are built on (`gb` its battery). -/
+def bgG0 (gb rootN datN jetN varsN : Noun) : Noun := C gb (C (C rootN (C datN (C jetN varsN))) ana)
+
+/-- The subject of the worklist `|-`: `[work qs q st frozen idc pick gate]`,
+with the state `[bak fix out inn evals grew]`. -/
+def bgW (wb qsN qN stN frN idcN pb g0 : Noun) : Noun :=
+  C wb (C qsN (C qN (C stN (C frN (C idcN (C (C bgPickBat (C pb g0)) g0))))))
+
+/-- The noun of the lists `new` holds: what the sites of a callee know. -/
+noncomputable def socksN (ks : List Sock) : Noun := listNoun Sock.toNoun ks
+
+set_option maxHeartbeats 2000000 in
+/-- **The gate `res` of the final pass**, slammed on a site `[c k]` in the
+subject of the worklist: an existing variant `pick` finds, or the bake of
+`c` (a crash if it has none): `bakeRes`. -/
+theorem bg_res (wb qsN qN stR frN idcN pb gb rootN datN jetN : Noun) (E : BEnv FinMap) (st : BSt FinMap)
+    (c : Bell) (k : Sock) :
+    nock (C bgResBat (C (C c.toNoun k.toNoun)
+        (bgW wb qsN qN (C (st.bak.toNoun Sock.toNoun) stR) frN idcN pb
+          (bgG0 gb rootN datN jetN (E.vars.toNoun FinMap.setNoun))))) bgResBat
+      = (bakeRes E st c k).map Bell.toNoun := by
+  have hp := bg_pick gb rootN datN jetN E.vars c k
+  have hg := FinMap.getF_toNoun Sock.toNoun st.bak c
+  have hc : (TKey.enc c : Noun) = C c.less.toNoun c.fol := rfl
+  rw [hc] at hg
+  rw [congrArg (nock (C bgResBat _)) bgResBat_eq]
+  unfold bakeRes
+  simp only [Bell.toNoun] at hp
+  rcases e1 : Bake.pick E.vars c k with _ | (_ | v)
+  · rw [e1] at hp
+    simp [nock_exec, bgW, bgG0, hp, Bell.toNoun]
+  · rw [e1] at hp
+    simp only [Option.map_some, unitNoun] at hp
+    rcases e2 : FinMap.get st.bak c with _ | s
+    · rw [e2] at hg
+      have e2' : Treap.get st.bak c = none := e2
+      have hgot := got_gate_nil (mug := mugF) layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+        _ (st.bak.toNoun Sock.toNoun) hg
+      simp [nock_exec, bgW, bgG0, hp, e2', ana_l2, by.arm_at, by_arm, by.got.arm_at, got_arm, hgot,
+        Bell.toNoun]
+    · rw [e2] at hg
+      have e2' : Treap.get st.bak c = some s := e2
+      have hgot := got_gate (mug := mugF) layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+        _ (st.bak.toNoun Sock.toNoun) s.toNoun hg
+      simp [nock_exec, bgW, bgG0, hp, e2', ana_l2, by.arm_at, by_arm, by.got.arm_at, got_arm, hgot,
+        Bell.toNoun]
+  · rw [e1] at hp
+    simp only [Option.map_some, unitNoun] at hp
+    simp [nock_exec, bgW, bgG0, hp, Bell.toNoun]
+
+set_option maxHeartbeats 2000000 in
+/-- **The gate of the `roll` over the sites**, on a site and the map so far,
+in the step of the worklist (`sites`, `rest`, `cur` pushed): a site that
+`pick` sends to no variant adds what it knows to its callee's list: `newStep`. -/
+theorem bg_newGate (sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN : Noun)
+    (vars : FinMap Bell (FinMap Bell Unit)) (s : Site) (new : FinMap Bell (List Sock)) :
+    nock (C bgNewGB (C (C (C s.1.toNoun s.2.toNoun) (new.toNoun socksN))
+        (C sitesN (C restN (C curN (bgW wb qsN qN stN frN idcN pb
+          (bgG0 gb rootN datN jetN (vars.toNoun FinMap.setNoun)))))))) bgNewGB
+      = (newStep vars (some new) s).map fun m => m.toNoun socksN := by
+  have hp := bg_pick gb rootN datN jetN vars s.1 s.2
+  have hc : (TKey.enc s.1 : Noun) = C s.1.less.toNoun s.1.fol := rfl
+  rw [congrArg (nock (C bgNewGB _)) bgNewGB_eq]
+  unfold newStep
+  simp only [Option.bind_some]
+  simp only [Bell.toNoun] at hp
+  rcases e1 : Bake.pick vars s.1 s.2 with _ | (_ | v)
+  · rw [e1] at hp
+    simp [nock_exec, bgW, bgG0, hp, Bell.toNoun]
+  · rw [e1] at hp
+    simp only [Option.map_some, unitNoun] at hp
+    have eg : (Treap.gut new s.1 [] : List Sock) = (FinMap.get new s.1).getD [] := rfl
+    have hg := FinMap.getF_toNoun socksN new s.1
+    have hput := put_gate (mug := mugF) layer2 gorIn_morIn_layer2 (C s.1.less.toNoun s.1.fol)
+      (socksN (s.2 :: Treap.gut new s.1 [])) (new.toNoun socksN) _
+      (FinMap.putF_toNoun socksN new s.1 (s.2 :: Treap.gut new s.1 []))
+    rw [hc] at hg
+    rw [eg] at hput ⊢
+    rcases e2 : FinMap.get new s.1 with _ | ks
+    · rw [e2] at hg hput
+      simp only [unitNoun] at hg
+      have hgut := gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+        _ (A 0) (new.toNoun socksN) _ hg (Or.inl rfl)
+      simp only [if_true, Option.getD_none, socksN, listNoun] at hgut hput
+      simp [nock_exec, bgW, bgG0, hp, ana_l2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut,
+        by.put.arm_at, put_arm, hput, Bell.toNoun, socksN]
+      rfl
+    · rw [e2] at hg hput
+      simp only [unitNoun] at hg
+      have hgut := gut_gate (mug := mugF) layer2 ⟨fall.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+        _ (A 0) (new.toNoun socksN) _ hg (Or.inr ⟨_, rfl⟩)
+      simp only [reduceCtorEq, if_false, Option.getD_some, socksN, listNoun] at hgut hput
+      simp [nock_exec, bgW, bgG0, hp, ana_l2, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut,
+        by.put.arm_at, put_arm, hput, Bell.toNoun, socksN]
+      rfl
+  · rw [e1] at hp
+    simp only [Option.map_some, unitNoun] at hp
+    simp [nock_exec, bgW, bgG0, hp, Bell.toNoun]
+
 end Compiler
 end Formalization
