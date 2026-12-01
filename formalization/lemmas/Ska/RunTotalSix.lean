@@ -20,6 +20,16 @@ with its thread.  Each returns, as a step of `Up`:
   `sectFold_grow` for the thread of `+sect`), and **`toStraight_of_run`**: `+to-straight` returns
   on what `+kerf` leaves of a run's result, from `BG`, the presence of every jump's block and the
   ending chains of passed blocks.
+* Since T5: `Up` keeps the complete graph `GX` (`RunTotal.lean`).  `+oo` does not, so `oo_ret`,
+  `emir_ret`, `copyTag_ret`, `insertHop_ret`, `forkNeed_ret`, `forkSure_ret` and the mutual
+  `forkLoop_ret` / `forkForks_ret` / `forkBonds_ret` are on `Up g g' NoG`, with conjuncts: the
+  labels they make and `o0`, `o1` have blocks at the end; under `BG g` and `ChainsEnd g.blocks`
+  (and no passed block hopping to `o0`, `o1`) the chains still end, and no label made before but
+  the join's target `o` gets a passed block hopping to it.  `insertHop_ret` asks that `o1` does not
+  end in a `%hop` and gives `ChainsEnd` when the old target of `a` does not reach `o2`
+  (`rch_frame`: it stays among the labels made before the six, or stops at a `%brz`).  `forkL_ret`
+  and `sixSimpleT` put the pieces together (`Up.cond`): **the whole `+fork` is a step of `Up`**.
+  `gx_put`, `gx_gen0`.
 -/
 
 set_option linter.unusedSectionVars false

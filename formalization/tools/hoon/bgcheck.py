@@ -13,8 +13,8 @@
 # T5: the clauses `runEnds` rests on (`Full`, `ChainsEnd`, the fields `nh` and `byp` of `Up`,
 # `lemmas/Ska/RunTotal.lean`) are hole, missing, cycle, nothop-changed, byp-frame, lost; the block
 # of `%bom [~ x]` counts as a jump.  On the wider driver (`--gen`, below: calls, hints, `%12`,
-# `%mean`, `[0 0]`; 660 formulas, 64,400 runs) none of them is violated; `body-shrunk` IS (36
-# runs: `+insert-hop` moves the body of a lazy block that has ops to the label it fills), and
+# `%mean`, `[0 0]`; 660 formulas, 65,534 runs, 1,476 of a direct call) none of them is violated;
+# `body-shrunk` IS (28 runs: `+insert-hop` moves the body of a lazy block that has ops to the label it fills), and
 # nothing rests on it.
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -143,8 +143,9 @@ def main(path):
 # in the part before the fork, and in the branches.  `bgcheck.py --gen OUTDIR K N` writes
 # OUTDIR/lib.hoon and OUTDIR/ck.hoon with the formulas whose index is K modulo N (several runs).
 def call(x):
-    """a direct call of the arm `x` (the formula is known: `[9 2 ..]` of a constant battery)"""
-    return '[7 [[1 [7 [0 3] %s]] [0 1]] [9 2 [0 1]]]' % x
+    """a direct call of an arm that runs `x` on the caller's subject (`[9 2 ..]` of a constant
+    battery).  The arm calls itself, so that `+inlined` leaves the call in the nomm."""
+    return '[7 [[1 [6 [3 [0 6]] [9 2 [10 [6 [0 13]] [0 1]]] [7 [0 3] %s]]] [0 1]] [9 2 [0 1]]]' % x
 
 WRAP = [lambda x: '[11 7.303.014 %s]' % x,                      # static hint
         lambda x: '[11 [7.303.014 [4 [0 1]]] %s]' % x,          # dynamic hint

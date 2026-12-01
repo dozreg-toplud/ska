@@ -1565,6 +1565,9 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Ska/RunTotalRun.lean` | SINCE T4: `copyN_ret`, `splitN_ret`, `intoN_ret`, `kerfN_ret`, `medeN_ret` take `NOK` (they emit a hop to the jump's block), `bombL_ret` takes the block of `%bom [~ x]`, `emitRunT` takes `BlkN`, `forl_ret` takes the block and returns its two, `doneBlocks_ret` returns its two, `monoTryLoop_ret` takes the block of `fail`, `collapseN_ret` says the block it returns is there. |
 | `Ska/RunTotalSix.lean` | SINCE T4: `Up.put` takes the step of `BG`; `emir_ret` takes `1 ≤ o` and `BlkG` of the block, `insertHop_ret` the block of `o1` and `1 ≤ o2`, `forkNeed_ret` / `forkSure_ret` / `forkLoop_ret` the join's target (a block or a made label) and `1 ≤ o0`, `1 ≤ o1`; `forkNeedGo_ret` gives the lengths; `AccGrow`, `sectStep_grow`, `sectFold_grow`, `BG.put_args` (the thread of `+sect` keeps `BG`); **`toStraight_of_run`** (`+to-straight` returns on what `+kerf` leaves of a run's result, from `BG`, the presence of every jump's block and the ending chains), `bg_gen0`. |
 | `Glue/Answers17.lean` | SINCE T4: **`RunEnds`** (at the state the top run leaves, every jump's block is there and the chains of passed blocks end) and **`straightReturns_of : RunEnds → StraightReturns`**. |
+| `Ska/RunTotal.lean` | SINCE T5 (2026-12-01, Gaps 34 item 11): `Up g g'` is `UpP P g g'` at `P := GX` (`Up g g' P` otherwise; `Lab.up`, `LOK.upw`, `NOK.upw`, `GOK.upw`, `UpW` take any `P`), with the new fields `gx : BG g → P g → P g'`, `nh` (a block that does not end in a `%hop` stays so) and `byp` (a passed block that was there keeps its target or hops to a block that does not end in a `%hop`).  **`GX`** = `Full` (every made label has a block) and `ChainsEnd` (the chains of passed blocks end): the complete graph, what `+to-straight` asks beyond `BG`.  `NoG` (no condition: the steps inside `+fork`), `Up.cond`, `Up.weak`.  `Rch`, `NoIn`, **`ends_put`** (one block written: the chains end when the new block's target does not reach its label in the old graph), `ends_sub`, `rch_noin`, `rch_nothop`, `noin_put`, `byp_tgt`, `byp_get`, `byp_of`, `BG.noin`, `gx_sub`, **`gx_emit`**, **`rch_frame`**.  `Up.step` takes the steps of `nh` and of `P`; `Up.body` asks that an empty body was empty and takes the step of `P`; `Up.of_eq` asks the label counter equal. |
+| `Ska/RunTotalSix.lean` | SINCE T5: `Up.put` takes the steps of `nh`, `byp` and `P`; `gx_put`.  On `Up g g' NoG`: `oo_ret`, `emir_ret`, `copyTag_ret`, `insertHop_ret` (it asks `NotHop` of `o1`; gives `HasB` of `o2`, `ChainsEnd` when the old target of `a` does not reach `o2`, and the frame of `NoIn`), `forkNeed_ret` / `forkSure_ret` (they ask `o ≠ o0`, `o ≠ o1`; give `ChainsEnd` and the frame of `NoIn` under `BG`), the mutual **`forkLoop_ret`** / `forkForks_ret` / `forkBonds_ret` (new conjuncts: `o0`, `o1` and every label made have blocks; under `BG g` and `ChainsEnd g.blocks` the chains end and no label made before but `o` gets a passed block hopping to it).  **`forkL_ret`** and `sixSimpleT` return `Up` again: the whole `+fork` keeps `GX`.  The three jabs of `sectThread_ret` keep `GX` (no new passed hop).  `gx_gen0`. |
+| `Glue/Answers17.lean` | SINCE T5: **`runEnds : RunEnds`** and **`straightReturns : StraightReturns`**, no hypothesis.  `unaryReturnsOn_run` and `ReturnLeaves17.straight` (`Assemble17.lean`) take `straightReturns`. |
 | `Ska/RunTotalLeap.lean` | Track T3 (Gaps 34, 2026-12-01): phase L.  `needCut_total`, `needCut_nb`, `lzS_sok`, **`lazyLeap_wf`** / `leapForks_wf` / `leapBonds_wf` (`+lazy-leap` at a part with two axes that are not `0` returns two `LWf (SOK k)` needs), `leapLoop_wf`, `noAx0_of_runPre`, **`leapOK_of`** (`LeapOK S q r` from `Bake.NoAx0` of the branches: `pbt_gate`, `leap_twice`), `leapOK_runPre`. |
 | `Ska/RunTotalSix.lean` | Track T3 (Gaps 34, 2026-12-01): `%6` under `%next`.  `Up.put` (one block written), `oo_ret`, `emir_ret`, `copyTag_ret`, `insertHop_ret`, `forkNeedGo_ret`, `forkNeed_ret`, `forkSure_ret`, `OnlyRC`, `sectStep_ret`, `sectFold_ret`, `jabBlock_ret`, **`sectThread_ret`** (the thread of `+sect` returns when the two ends hop to one untagged block), **`sect_ret`**, `below_fresh`, `branchesT` (the two branches and `+sect`, shared by phases S and F), **`sixSimpleT`** (phase S), `proxy_same`, **`forkLoop_ret`** / `forkForks_ret` / `forkBonds_ret` (the loop of `+fork` with `+copy-tag`, `+proxy`, `+insert-hop`: the new labels in pairs by a `π'`), `forkL_ret`, **`sixForkT`** (phase F), **`sixT`** (`SixT` at every `env`, `snd`, `mono`). |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
@@ -9312,8 +9315,8 @@ import only its theorems.  So:
        whose pairs come from `+cons-need` (track I's SCC loop: an invariant of `nary.cache`,
        "every entry's need is `OrdAlloc`", kept by `+compile-scc-in`, then `NeedRead` of K's
        record reads it).
-       (b) `StraightReturns` is REDUCED (T4, item 10) to `RunEnds`; before T4 it was not started.
-       What it needs is an invariant of ALL blocks
+       (b) `StraightReturns` is PROVED (T5, item 11; T4, item 10, reduced it to `RunEnds`).
+       Before T4 it was not started.  What it needs is an invariant of ALL blocks
        (every jump's block is there after block `o` moves to `0`; no `%lti`; a jump with
        arguments does not meet a bypassable block; `+chase` ENDS: no cycle of bypassable `%hop`
        blocks, where `+insert-hop` re-points a block to a higher label, so "jumps go down" is
@@ -9352,3 +9355,27 @@ import only its theorems.  So:
        that is not a `%hop`", and for "every jump's block is there" a conjunct of
        `forkLoop_ret` / `forkForks_ret` / `forkBonds_ret` (the join's target is the only
        missing one) with `Up` asking it of every other step.
+    11. *T5 (2026-12-01): `RunEnds` and `StraightReturns` are PROVED* (`runEnds`,
+       `straightReturns`, `Glue/Answers17.lean`), by a design simpler than the one of item 10:
+       no `LB`, no hole clause, no hard premise of `RunT`.  (i) What fails in the middle of
+       `+fork` is ONE thing, "every made label has a block" (`Full`), and ONE step breaks it,
+       `+oo`.  Under `Full`, `BG` gives that every jump's block is there, and a label with no
+       block has no jump to it; so `+emit` keeps "the chains of passed blocks end"
+       (`ChainsEnd`, `gx_emit`: no passed block hops to the new label) and `+emir` /
+       `+insert-hop` keep `Full ∧ ChainsEnd` vacuously.  So `Up` carries the complete graph
+       `GX = Full ∧ ChainsEnd` as a field (`gx`, under `BG`), `Up` is `UpP P` at `P := GX`, and
+       only the arms between `+oo` and the fill run on `Up g g' NoG`.  (ii) Those arms say what
+       they do to the graph, as conjuncts under `BG g`: `forkNeed_ret` (the join is new; `o0`,
+       `o1` had no passed block hopping to them: `rch_noin`), `insertHop_ret` (the block at `o2`
+       takes the old hop of `a`: fine when the old target does not reach `o2`; `a` hops to a
+       `%brz`: `rch_nothop`), and the mutual fork lemmas (every label made is filled; the frame
+       "no label made before but the join's target gets a passed block hopping to it", which
+       hands `o0`, `o1` of the no branch through the yes branch).  The old target of the lazy
+       block does not reach the label `+insert-hop` fills by the frame field `byp` of `Up` over
+       the whole iteration and `BG` at its start (`rch_frame`): a passed block that was there
+       hops as before, to a label made before the six, or to a block that does not end in a
+       `%hop`.  (iii) `forkL_ret` and `sixSimpleT` put it together with `Up.cond`.
+       Checked FIRST on a wider driver (`tools/hoon/bgcheck.py --gen`): 660 formulas (the phase F formulas with a static and a dynamic `%11`, `%mean` with a constant trap and with a trap over the subject, `%12`, a direct call of an arm that calls itself, so that `+inlined` leaves it, and `[0 0]`, at the top, before the fork and in the branches), 65,534 runs in mode `%run`, 1,476 of them of a direct call: every made label has a block, every jump's block is there, no cycle of passed blocks, an end that is not a `%hop` stays, a passed block that was there keeps its target or hops to a block that is not a `%hop`, before and after every run, no violation.  The clause "bodies do not shrink" of T4's check IS violated (28 runs: `+insert-hop` moves the ops of a lazy block), and nothing rests on it.
+       What "the root compile answers" still asks of track T: `CalleeNeedsAlloc (UnaryRunAt Ar)`
+       alone (item 9 (c)); `Assemble17.lean` still has the field `ReturnLeaves17.straight`, which
+       `straightReturns` fills.

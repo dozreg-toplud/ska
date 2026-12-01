@@ -21,9 +21,18 @@ the BLOCKS of its labels, stated here once for every `S` and `Map`:
 * Since T4, `Up` also keeps the block graph: `gr : BG g → BG g'`.  `BG g`: the label counter is at
   least `1`, every block is at a made label, has no `%lti`, jumps to made labels, and a jump with
   arguments meets a block with parameters (`BlkG`).  `BG.step` is its one step lemma; `+emit`
-  takes `BlkN` of the new block.  What `+to-straight` asks beyond `BG` (every jump's block is
-  there, the chains of passed blocks end) fails in the middle of `+fork` and is not here.
-  `Bod g g'`: parameters and ends kept, ops in front (what `+kern` does).
+  takes `BlkN` of the new block.  `Bod g g'`: parameters and ends kept, ops in front (what `+kern`
+  does).
+* Since T5, `Up g g'` is `UpP P g g'` at `P := GX` (`Up g g' P` for another `P`), and has three more
+  fields: `gx : BG g → P g → P g'`, `nh` (a block that does not end in a `%hop` stays so) and `byp`
+  (a passed block that was there keeps its target or hops to a block that does not end in a
+  `%hop`: `+insert-hop`).  **`GX g`**, the complete graph, is what `+to-straight` asks beyond `BG`:
+  `Full g` (every made label has a block) and `ChainsEnd g.blocks` (`Acc` of `Byp`).  Every step
+  keeps it but `+oo`, so `+fork` runs on `Up g g' NoG` between `+oo` and the fill (`Up.weak`,
+  `Up.cond`).  `Rch` (reached through passed blocks), `NoIn` (no passed block hops to a label),
+  **`ends_put`** (one block written: the chains end when the new block's target does not reach
+  its label), `rch_noin`, `rch_nothop`, `ends_sub`, `noin_put`, `gx_sub`, **`gx_emit`**,
+  **`rch_frame`** (a re-pointed old block reaches no label made since that has no block).
 * `lookPath_some` (no condition), `sureRequireLook_some` (no look at axis `0`).
 * `kernLoop_ret`: `+kern-need` returns when the source register is not in the need and both are
   below the counter (its asserts `?< =(r d)`).
