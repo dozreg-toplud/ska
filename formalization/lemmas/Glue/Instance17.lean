@@ -366,7 +366,6 @@ structure FinTabOK (T : FinTab) (FM : MonoClassH) (FN : NaryClass) : Prop where
     nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
   callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
     Comp.CalleeNeeds ((DOf T).env long jets hot b m) (refN ArP (refS (DOf T)) long jets hot)
-  ring : RingLeaves CSet libP (DOf T) snP Tr14
   frame : FramePoke ArP T
   soft : SoftLeaves ArP (DOf T)
   root : RootAnswersOnR ArP libP (refS (DOf T)) I17
@@ -382,7 +381,7 @@ theorem full17_inst (T : FinTab) {FM : MonoClassH} {FN : NaryClass} (hP : PokePa
     (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN) (hT : FinTabOK T FM FN) : Ska.Full :=
   full17 ArP (DOf T) route17 hP ⟨hG, hFl, hT.env, hT.cache⟩
-    ⟨hT.scc, hT.answers, hT.inFrag, hT.optPill, inlPill_DOf T, hT.callee, hT.ring, hO⟩
+    ⟨hT.scc, hT.answers, hT.inFrag, hT.optPill, inlPill_DOf T, hT.callee, hO⟩
     ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 hT.frame, hQ⟩ hT.soft hK ⟨hT.root⟩
 
 end Glue

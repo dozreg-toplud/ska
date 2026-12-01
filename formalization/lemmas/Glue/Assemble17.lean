@@ -154,8 +154,10 @@ theorem unaryOut_of_rest {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fla
       simp only [cuResNoun, Noun.cell.injEq] at e'
       have hss : s' = s := straight_toNoun_inj e'.1.1
       subst hss
-      obtain ⟨s0, hs0, hsame⟩ := ringRel_some H.erase hs'
-      exact ⟨s0, hsame, H.uniform.1 s' hs', H.uniform.2 s0 hs0, hs0⟩
+      have hRg := Comp.ringsH (S := CSet) keysCongr_treap (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+        (sfSnd (codeNoun flagsOf st.long.code)) e.nomm
+      obtain ⟨s0, hs0, hsame⟩ := ringRel_some hRg.1 hs'
+      exact ⟨s0, hsame, ringUniform_of_ok (hRg.2.1 s' hs'), ringUniform_of_ok (hRg.2.2 s0 hs0), hs0⟩
   · cases hr
 
 /-- **THE ONE CONDITION THAT TIES K'S GATE TO `D`** (K, I; G picks `D`; restated G4, 2026-12-01).
