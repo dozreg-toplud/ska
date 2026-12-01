@@ -1,19 +1,24 @@
 import lemmas.Ska.CollapseArms
 
-/-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (track M3)
+/-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3, M4)
 
-**`SimAt R R'`**: wherever the run `R` of `runLCS2` on a goal and the run `R'` of `runShape` on a
-related goal both answer, from states that bound a one to one correspondence `ρ` of lazy blocks and
-identifiers (`Inv`), the lazy need and the `laze` they return are related (`LzRel`) through a
-correspondence that extends `ρ` and is bounded by the new states.
+**`SimAt nxt R R'`**: wherever the run `R` of `runLCS2` on a goal and the run `R'` of `runShape` on a
+related goal both answer, from states that meet `SInv` (a one to one correspondence `ρ` of lazy
+blocks and identifiers bounded by `bo-gen` and `id-gen`, `Inv`; no block in `soft.gen` and no
+identifier in `sofs`, `SfRel`), the lazy need and the `laze` they return are related (`LzRel`)
+through a correspondence that extends `ρ`, and `SInv` holds of the new states.  `nxt = false` asks
+it under `%done` and `%pick` only.
 
-**`sim_run`**: `SimAt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every nomm
-`n` of the fragment `simFrag` (cons, `%0`, `%1`, `%2` with no known callee, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`) (ONE induction on the nomm, every goal and `sup`), and
-**`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in the fragment.
+**`sim_run`**: `SimAt nxt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every
+nomm `n` of the fragment `simFrag nxt`: cons, `%0`, `%1`, `%2` with no known callee, THE DIRECT `%2`
+WITH KEY `~`, `%3`, `%4`, `%5`, `%7`, `%10`, `%12`, and `%6` where its goal is `%done` or `%pick`
+(ONE induction on the nomm, every goal and `sup`), under `CallsOK`: at every direct call the NAMED
+HYPOTHESES `CodPure` (the callee has a code entry) and `NoSoftAt` (both soft tests are false).
+**`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in `simFrag false`.
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
-`%done`) matter here only in that they do not lower `bo-gen`: `BoUp` / `BoUpS` and the tactic
-`bo_up`. -/
+`%done`, `+kern`) matter here only in that they do not lower `bo-gen` and keep the keys of
+`soft.gen`: `StUp`, `BoUp` / `BoUpS` and the tactic `bo_up`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
