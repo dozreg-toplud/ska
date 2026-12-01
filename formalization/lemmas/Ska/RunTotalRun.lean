@@ -318,32 +318,210 @@ end Arms
 
 /-! ## The tail of a case with two parts -/
 
-/-- **The shape most cases end in**: the run of the second part under `%next Lq thq`, `+past`
-over the first part, the run of the first part under `%next Lp` into it, `+copy`. -/
-def tailL (cod : Bell → Option Bool) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p : Nomm)
-    (region : List Nat) (Lq : Lazy S) (thq : Jmp) (Lp : Lazy S) : CM Map (NextL S) := do
-  let nexB ← rq (CGoalL.next Lq thq) region
+/-- **The shape most cases end in**: a first step `mq` (the run of the second part), `+past` over
+the first part, the run of the first part under `%next Lp` into it, `+copy`. -/
+def tailM (cod : Bell → Option Bool) (rp : CGoalL S → List Nat → CM Map (NextL S)) (p : Nomm)
+    (region : List Nat) (mq : CM Map (NextL S)) (Lp : Lazy S) : CM Map (NextL S) := do
+  let nexB ← mq
   let nexB ← pastL cod nexB p region
   let nexA ← rp (CGoalL.next Lp nexB.th) region
   copyL nexA nexB.laz
 
-/-- **The tail returns**, from the totality of its two runs: the need of the first part, kept
-aside across the second run, is still good (`LOK.upw`), and so is the second's across the
-first. -/
-theorem tailT {cod : Bell → Option Bool} {rp rq : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
-    (hp : RunT rp) (hq : RunT rq) (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : Gen Map}
-    {region : List Nat} {Lq Lp : Lazy S} {thq : Jmp} (hd : g.drop = false) (nq : NOK π g ⟨Lq, thq⟩)
-    (np : LOK π g Lp) : Ret (tailL cod rp rq p region Lq thq Lp) g (Post π g) := by
-  unfold tailL
-  refine Ret.bind (hq π (CGoalL.next Lq thq) region g hd nq) fun nexB g1 h1 => ?_
+/-- A run into a good `next`, then `+copy` of a good need kept aside. -/
+theorem runCopyT {rp : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunT rp) {π : Nat → Nat} {g : Gen Map}
+    {region : List Nat} {Lp Lb : Lazy S} {th : Jmp} (hd : g.drop = false) (np : NOK π g ⟨Lp, th⟩) (nb : LOK π g Lb) :
+    Ret (rp (CGoalL.next Lp th) region >>= fun nexA => copyL nexA Lb) g (Post π g) := by
+  refine Ret.bind (hp π (CGoalL.next Lp th) region g hd np) fun nexA g3 h3 => ?_
+  obtain ⟨π2, w3, d3, n3⟩ := h3
+  refine (copyN_ret d3 n3.laz (nb.upw w3)).mono fun nex g4 h4 => ?_
+  exact ⟨π2, w3.trans (UpW.of_up h4.1 π2), h4.2.1, h4.2.2⟩
+
+/-- **The tail returns**, from the totality of its first step and of the run of the first part:
+the need of the first part, kept aside across the first step, is still good (`LOK.upw`), and so
+is the second's across the first's run. -/
+theorem tailT {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → CM Map (NextL S)} {p : Nomm}
+    (hp : RunT rp) (hh : (hinted cod p).isSome = true) {π : Nat → Nat} {g : Gen Map}
+    {region : List Nat} {mq : CM Map (NextL S)} {Lp : Lazy S} (hd : g.drop = false) (hq : Ret mq g (Post π g))
+    (np : LOK π g Lp) : Ret (tailM cod rp p region mq Lp) g (Post π g) := by
+  unfold tailM
+  refine Ret.bind hq fun nexB g1 h1 => ?_
   obtain ⟨π1, w1, d1, n1⟩ := h1
   refine Ret.bind (pastL_ret d1 n1 hh) fun nexB' g2 h2 => ?_
   obtain ⟨u2, d2, n2⟩ := h2
   have w2 : UpW g π g2 π1 := w1.trans (UpW.of_up u2 π1)
-  refine Ret.bind (hp π1 (CGoalL.next Lp nexB'.th) region g2 d2 ⟨n2.args, n2.th, np.upw w2⟩) fun nexA g3 h3 => ?_
-  obtain ⟨π2, w3, d3, n3⟩ := h3
-  refine (copyN_ret d3 n3.laz (n2.laz.upw w3)).mono fun nex g4 h4 => ?_
-  exact ⟨π2, (w2.trans w3).trans (UpW.of_up h4.1 π2), h4.2.1, h4.2.2⟩
+  exact (runCopyT (Lp := Lp) (th := nexB'.th) hp d2 ⟨n2.args, n2.th, np.upw w2⟩ n2.laz).mono
+    fun nex g' h => Post.trans w2 h
+
+/-- A fresh register. -/
+theorem ret_re' (g : Gen Map) :
+    Ret (re : CM Map Nat) g fun r g' => r = g.re ∧ Up g g' ∧ g'.re = g.re + 1 ∧ g'.drop = g.drop :=
+  ⟨_, _, rfl, rfl, (OnlyRe.succ g).up, rfl, rfl⟩
+
+/-- A block, then a run into it for one register. -/
+theorem emitRunT {rp : CGoalL S → List Nat → CM Map (NextL S)} (hp : RunT rp) {π : Nat → Nat} {g : Gen Map}
+    {region : List Nat} (hd : g.drop = false) {r : Nat} (hr : r < g.re) (b : Blob) :
+    Ret (emit b >>= fun o => rp (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) g (Post π g) := by
+  refine Ret.bind (emit_ret b hd) fun o g1 h1 => ?_
+  obtain ⟨rfl, u1, b1, r1, -⟩ := h1
+  exact (hp π (CGoalL.next (ofSure (lazyReg r)) (jmp0 g.bo)) region g1 (u1.drop.trans hd)
+    (show NOK π g1 ⟨_, _⟩ from ⟨rfl, b1, lok_ofSure (sok_reg (by omega))⟩)).mono
+    fun nex g' h => Post.trans (UpW.of_up u1 π) h
+
+/-- `+forl` returns. -/
+theorem forl_ret (r o : Nat) {g : Gen Map} (hd : g.drop = false) :
+    Ret (forl r o : CM Map (Nat × Nat)) g fun _ g' => Up g g' ∧ g'.drop = false := by
+  unfold forl
+  refine Ret.bind (ret_re' g) fun r0 g1 h1 => ?_
+  obtain ⟨-, u1, -, d1⟩ := h1
+  refine Ret.bind (ret_re' g1) fun r1 g2 h2 => ?_
+  obtain ⟨-, u2, -, d2⟩ := h2
+  have dd2 : g2.drop = false := d2.trans (d1.trans hd)
+  refine Ret.bind (emit_ret _ dd2) fun barg g3 h3 => ?_
+  refine Ret.bind (emit_ret _ (h3.2.1.drop.trans dd2)) fun if0 g4 h4 => ?_
+  refine Ret.bind (emit_ret _ (h4.2.1.drop.trans (h3.2.1.drop.trans dd2))) fun if1 g5 h5 => ?_
+  exact Ret.pure ⟨(((u1.trans u2).trans h3.2.1).trans h4.2.1).trans h5.2.1,
+    h5.2.1.drop.trans (h4.2.1.drop.trans (h3.2.1.drop.trans dd2))⟩
+
+/-- The two `%done` blocks of a loobean. -/
+theorem doneBlocks_ret {g : Gen Map} (hd : g.drop = false) :
+    Ret (doneBlocks : CM Map (Nat × Nat)) g fun _ g' => Up g g' ∧ g'.drop = false := by
+  unfold doneBlocks
+  refine Ret.bind (ret_re' g) fun r0 g1 h1 => ?_
+  obtain ⟨-, u1, -, d1⟩ := h1
+  refine Ret.bind (ret_re' g1) fun r1 g2 h2 => ?_
+  obtain ⟨-, u2, -, d2⟩ := h2
+  have dd2 : g2.drop = false := d2.trans (d1.trans hd)
+  refine Ret.bind (emit_ret _ dd2) fun o0 g3 h3 => ?_
+  refine Ret.bind (emit_ret _ (h3.2.1.drop.trans dd2)) fun o1 g4 h4 => ?_
+  exact Ret.pure ⟨((u1.trans u2).trans h3.2.1).trans h4.2.1, h4.2.1.drop.trans (h3.2.1.drop.trans dd2)⟩
+
+/-- **The frame of a kept hint**: the epilogue block, the run of the hinted formula into it,
+`+lazy-bound`, the prologue block, then what the case does with the two (`K`). -/
+theorem hintFrameT {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : RunT rq) {π : Nat → Nat} {g : Gen Map}
+    {region : List Nat} {nex : NextL S} (hd : g.drop = false) (hn : NOK π g nex) (eops pops : List Pole)
+    {K : NextL S → Nat → CM Map (NextL S)}
+    (hK : ∀ (π' : Nat → Nat) (g' : Gen Map) (nexFol : NextL S) (prol : Nat), UpW g π g' π' → g'.drop = false →
+      NOK π' g' nexFol → HasB g' prol → Ret (K nexFol prol) g' (Post π' g')) :
+    Ret (emit ⟨[], eops, Termin.hop nex.th⟩ >>= fun epil =>
+      rq (CGoalL.next nex.laz (jmp0 epil)) region >>= fun nexFol1 =>
+      lazyBound nexFol1 region >>= fun nexFol2 =>
+      emit ⟨[], pops, Termin.hop nexFol2.th⟩ >>= fun prol => K nexFol2 prol) g (Post π g) := by
+  refine Ret.bind (emit_ret _ hd) fun epil g1 h1 => ?_
+  obtain ⟨rfl, u1, b1, r1, -⟩ := h1
+  have d1 := u1.drop.trans hd
+  refine Ret.bind (hq π (CGoalL.next nex.laz (jmp0 g.bo)) region g1 d1
+    (show NOK π g1 ⟨_, _⟩ from ⟨rfl, b1, hn.laz.up u1⟩)) fun nexFol1 g2 h2 => ?_
+  obtain ⟨π1, w2, d2, n2⟩ := h2
+  refine Ret.bind (lazyBound_ret d2 n2) fun nexFol2 g3 h3 => ?_
+  obtain ⟨u3, d3, n3⟩ := h3
+  refine Ret.bind (emit_ret _ d3) fun prol g4 h4 => ?_
+  obtain ⟨rfl, u4, b4, r4, -⟩ := h4
+  have W : UpW g π g4 π1 := ((UpW.of_up u1 π).trans w2).trans (UpW.of_up (u3.trans u4) π1)
+  exact (hK π1 g4 nexFol2 g3.bo W (u4.drop.trans d3) (n3.up u4) b4).mono fun nex' g' h => Post.trans W h
+
+/-! ## The case `%2` -/
+
+/-- **`+need-ord-alloc-regs` accepts the ordered need**: no pair and no `%both` with two `[%none
+~]` parts (the Hoon's two `?<`). -/
+def OrdAlloc : NeedOrd → Prop
+  | NeedOrd.none => True
+  | NeedOrd.this => True
+  | NeedOrd.pair p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
+  | NeedOrd.both p q => OrdAlloc p ∧ OrdAlloc q ∧ ¬ (p = NeedOrd.none ∧ q = NeedOrd.none)
+
+/-- **`+need-ord-alloc-regs` returns** on such a need, with registers below the new counter. -/
+theorem needOrdAllocRegs_ret : ∀ (ord : NeedOrd) (g : Gen Map), OrdAlloc ord →
+    Ret (needOrdAllocRegs ord : CM Map Need) g fun ned g' =>
+      OnlyRe g g' ∧ NB g'.re ned ∧ (ned = Need.none ↔ ord = NeedOrd.none) := by
+  intro ord
+  induction ord with
+  | none => intro g _; exact Ret.pure ⟨OnlyRe.refl g, nb_none _, by simp⟩
+  | this => intro g _; exact ⟨_, _, rfl, OnlyRe.succ g, nb_this (Nat.lt_succ_self _), by simp⟩
+  | pair p q ihp ihq =>
+    intro g ha
+    unfold needOrdAllocRegs
+    refine Ret.bind (ihp g ha.1) fun h g1 h1 => ?_
+    refine Ret.bind (ihq g1 ha.2.1) fun t g2 h2 => ?_
+    rw [if_neg (fun hc => ha.2.2 ⟨h1.2.2.mp hc.1, h2.2.2.mp hc.2⟩)]
+    refine Ret.pure ⟨h1.1.trans h2.1, fun x hx => ?_, by simp⟩
+    rcases hx with hx | hx
+    · exact Nat.lt_of_lt_of_le (h1.2.1 x hx) h2.1.le
+    · exact h2.2.1 x hx
+  | both p q ihp ihq =>
+    intro g ha
+    unfold needOrdAllocRegs
+    refine Ret.bind (ret_re g) fun r g0 e => ?_
+    obtain ⟨rfl, hg0⟩ := e
+    have o0 : OnlyRe g g0 := by rw [hg0]; exact OnlyRe.succ g
+    have r0 : g0.re = g.re + 1 := by rw [hg0]
+    clear hg0
+    refine Ret.bind (ihp g0 ha.1) fun h g1 h1 => ?_
+    refine Ret.bind (ihq g1 ha.2.1) fun t g2 h2 => ?_
+    rw [if_neg (fun hc => ha.2.2 ⟨h1.2.2.mp hc.1, h2.2.2.mp hc.2⟩)]
+    refine Ret.pure ⟨(o0.trans h1.1).trans h2.1, fun x hx => ?_, by simp⟩
+    have l1 := h1.1.le
+    have l2 := h2.1.le
+    rcases hx with hx | hx | hx
+    · omega
+    · exact Nat.lt_of_lt_of_le (h1.2.1 x hx) l2
+    · exact h2.2.1 x hx
+
+/-- **`+mono-try-call` returns** when the register it takes apart is not in the need and the
+need is below the counter (its asserts `?< =(r rn)`); its block is there. -/
+theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen Map), g.drop = false → HasB g o →
+    ¬ NMem ned r → NB g.re ned →
+    Ret (monoTryLoop fail ned r o : CM Map Nat) g fun o' g' => Up g g' ∧ g'.drop = false ∧ HasB g' o' := by
+  intro ned
+  induction ned with
+  | none => intro r o g hd hb _ _; unfold monoTryLoop; exact Ret.pure ⟨Up.refl g, hd, hb⟩
+  | this rn =>
+    intro r o g hd hb hn _
+    unfold monoTryLoop
+    rw [if_neg (fun e => hn (by simp [NMem, e]))]
+    refine (emit_ret _ hd).mono fun o' g' h => ?_
+    obtain ⟨rfl, u, b, -⟩ := h
+    exact ⟨u, u.drop.trans hd, b⟩
+  | pair h t ihh iht =>
+    intro r o g hd hb hn hnb
+    unfold monoTryLoop
+    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
+    obtain ⟨rfl, u1, r1, d1⟩ := h1
+    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
+    obtain ⟨rfl, u2, r2, d2⟩ := h2
+    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
+    refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb)
+      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr hm))) (fun x hx => by have := hnb x (Or.inr hx); omega))
+      fun ot g3 h3 => ?_
+    obtain ⟨u3, d3, b3⟩ := h3
+    refine Ret.bind (ihh g1.re ot g3 d3 b3 (fun hm => by have := hnb _ (Or.inl hm); omega)
+      (fun x hx => by have := hnb x (Or.inl hx); have := u3.re; omega)) fun oh g4 h4 => ?_
+    obtain ⟨u4, d4, b4⟩ := h4
+    refine Ret.bind (emit_ret _ d4) fun os g5 h5 => ?_
+    obtain ⟨rfl, u5, b5, -⟩ := h5
+    refine (emit_ret _ (u5.drop.trans d4)).mono fun o' g' h => ?_
+    obtain ⟨rfl, u6, b6, -⟩ := h
+    exact ⟨((((u1.trans u2).trans u3).trans u4).trans u5).trans u6, u6.drop.trans (u5.drop.trans d4), b6⟩
+  | both rn h t ihh iht =>
+    intro r o g hd hb hn hnb
+    unfold monoTryLoop
+    refine Ret.bind (ret_re' g) fun rt g1 h1 => ?_
+    obtain ⟨rfl, u1, r1, d1⟩ := h1
+    refine Ret.bind (ret_re' g1) fun rh g2 h2 => ?_
+    obtain ⟨rfl, u2, r2, d2⟩ := h2
+    have dd2 : g2.drop = false := d2.trans (d1.trans hd)
+    refine Ret.bind (iht g.re o g2 dd2 ((u1.trans u2).blocks _ hb)
+      (fun hm => Nat.lt_irrefl _ (hnb _ (Or.inr (Or.inr hm))))
+      (fun x hx => by have := hnb x (Or.inr (Or.inr hx)); omega)) fun ot g3 h3 => ?_
+    obtain ⟨u3, d3, b3⟩ := h3
+    refine Ret.bind (ihh g1.re ot g3 d3 b3 (fun hm => by have := hnb _ (Or.inr (Or.inl hm)); omega)
+      (fun x hx => by have := hnb x (Or.inr (Or.inl hx)); have := u3.re; omega)) fun oh g4 h4 => ?_
+    obtain ⟨u4, d4, b4⟩ := h4
+    rw [if_neg (fun e => hn (by simp [NMem, e]))]
+    refine Ret.bind (emit_ret _ d4) fun os g5 h5 => ?_
+    obtain ⟨rfl, u5, b5, -⟩ := h5
+    refine (emit_ret _ (u5.drop.trans d4)).mono fun o' g' h => ?_
+    obtain ⟨rfl, u6, b6, -⟩ := h
+    exact ⟨((((u1.trans u2).trans u3).trans u4).trans u5).trans u6, u6.drop.trans (u5.drop.trans d4), b6⟩
 
 end Comp
 end SkaModel
