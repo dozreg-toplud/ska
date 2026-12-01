@@ -248,6 +248,116 @@ theorem bg_step (H : BgHyp E datB datC jetB jetC datF) (cur : Bell) (rest : List
     simp [tailCore_op7, tailCore_op8, tailCore_call, nock_exec, hdel, hsites, hnw, hnf, hkey, hprev, hout, htouched, hrl,
       hrf, hfresh, hweld, hgas]
 
+/-! ## The worklist -/
+
+theorem bgStep_tail : TailShape bgStep := by
+  rw [bgStep_eq, bgTail_eq]
+  repeat constructor
+
+/-- The worklist on an empty queue is the end: the print and the final pass. -/
+theorem bg_work_nil (qs : FinMap Bell Unit) (st : BSt FinMap) (datG jetG : Noun) :
+    nock (bgWS E idcS idcC pb gb datG jetG [] qs st) bgWork
+      = nock (bgWS E idcS idcC pb gb datG jetG [] qs st) bgEnd := by
+  rw [bgWork_eq]
+  simp [nock_exec, bgWS, bgW, eqCode]
+
+/-- The worklist on a queue `cur :: rest` is its step. -/
+theorem bg_work_cons (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit) (st : BSt FinMap) (datG jetG : Noun) :
+    nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st) bgWork
+      = nock (bgWS E idcS idcC pb gb datG jetG (cur :: rest) qs st) bgStep := by
+  rw [bgWork_eq]
+  simp [nock_exec, bgWS, bgW, eqCode]
+
+/-- **One turn of the worklist**: the worklist again on the state of
+`bakeStep`, a crash where `bakeStep` crashes. -/
+theorem bg_work_step (H : BgHyp E datB datC jetB jetC datF) (cur : Bell) (rest : List Bell) (qs : FinMap Bell Unit)
+    (st : BSt FinMap) :
+    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st) bgWork
+      = (bakeStep E cur rest qs st).bind fun r =>
+          nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) r.1 r.2.1 r.2.2) bgWork := by
+  rw [bg_work_cons, nock_tail bgStep_tail, bg_step H]
+  cases bakeStep E cur rest qs st with
+  | none => rfl
+  | some r => simp [bgWS, bgW, nock_exec]
+
+/-- **Where the model's worklist ends, the pill's is the end `bgEnd` on its
+state** (the `if` half; induction on the model's fuel). -/
+theorem bg_work (H : BgHyp E datB datC jetB jetC datF) : ∀ (m : Nat) (q : List Bell) (qs : FinMap Bell Unit)
+    (st st' : BSt FinMap), bakeLoop E m q qs st = some st' →
+    ∃ qs', nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st) bgWork
+      = nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs' st') bgEnd
+  | 0, _, _, _, _, h => by simp [bakeLoop] at h
+  | m + 1, [], qs, st, st', h => by
+    simp only [bakeLoop, Option.some.injEq] at h
+    subst h
+    exact ⟨qs, bg_work_nil qs st _ _⟩
+  | m + 1, cur :: rest, qs, st, st', h => by
+    simp only [bakeLoop, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨q1, qs1, st1⟩, hs, hl⟩ := h
+    obtain ⟨qs', hq⟩ := bg_work H m q1 qs1 st1 st' hl
+    refine ⟨qs', ?_⟩
+    rw [bg_work_step H, hs]
+    exact hq
+
+/-- **Where the pill's worklist returns, the model's ends at some fuel** (the
+`only if` half; induction on the pill's evaluation). -/
+theorem bg_work_ends (H : BgHyp E datB datC jetB jetC datF) : ∀ (n : Nat) (q : List Bell) (qs : FinMap Bell Unit)
+    (st : BSt FinMap) (X : Noun),
+    Fu n (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) q qs st) bgWork X →
+    ∃ m st', bakeLoop E m q qs st = some st' := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | _ n ih =>
+    intro q qs st X hf
+    cases q with
+    | nil => exact ⟨1, st, rfl⟩
+    | cons cur rest =>
+      rw [bgWork_eq] at hf
+      obtain ⟨k, s', rfl, hs', hk⟩ := fu_op7 hf
+      rw [nock_op0, slot?_one, Option.some.injEq] at hs'
+      subst hs'
+      obtain ⟨j, rfl, hj⟩ := fu_op6 hk
+      have htest : nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) (cur :: rest) qs st)
+          (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) = some (A 1) := by
+        simp [nock_exec, bgWS, bgW, eqCode]
+      rcases hj with ⟨h0, -⟩ | ⟨-, hstep⟩
+      · rw [htest] at h0; cases h0
+      obtain ⟨core, arm, n', hc, ha, hlt, hx⟩ := tail_fu bgStep_tail _ _ _ hstep
+      rw [bg_step H] at hc
+      rcases hb : bakeStep E cur rest qs st with _ | ⟨q1, qs1, st1⟩ <;> rw [hb] at hc
+      · cases hc
+      simp only [Option.map_some, Option.some.injEq] at hc
+      subst hc
+      have harm : arm = bgWork := by
+        simp only [bgWS, bgW, nock_exec, Option.some.injEq] at ha
+        exact ha.symm
+      subst harm
+      obtain ⟨m, st', hm⟩ := ih n' (by omega) q1 qs1 st1 X hx
+      exact ⟨m + 1, st', by simp [bakeLoop, hb, hm]⟩
+
+/-- **The worklist of `+bake-graph`, from the gate's start**, given the end
+`fin` (`bgEnd` on the state the loop ends in, whatever `qs` is left): the
+model's loop at the fuel `bakeFuel`, then `fin`.  An equation of options:
+the pill's worklist returns exactly where the model's ends. -/
+theorem bg_work_bakeFuel (H : BgHyp E datB datC jetB jetC datF) (fin : BSt FinMap → Option Noun)
+    (hfin : ∀ qs st, nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgEnd
+      = fin st) :
+    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [E.root]
+        (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork
+      = (bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)).bind fin := by
+  rcases hl : bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) with _ | st'
+  · rcases hn : nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [E.root]
+        (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork with _ | X
+    · rfl
+    obtain ⟨n, hf⟩ := fu_of_nock hn
+    obtain ⟨m, st', hm⟩ := bg_work_ends H n _ _ _ X hf
+    rw [bakeLoop_bakeFuel E m st' hm] at hl
+    cases hl
+  · obtain ⟨qs', hq⟩ := bg_work H _ _ _ _ st' hl
+    rw [hq, hfin]
+    rfl
+
+
 end Step
 
 end Compiler
