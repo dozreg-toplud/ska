@@ -1137,7 +1137,8 @@ theorem cm2_done_n6 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
   exact ⟨six_doneGD lib env M (fun goal hg b0 d0 hu hcl hcb hr => (Hc goal hg b0 d0 hu hcl hcb hr).1)
         (fun goal hg b0 d0 hu hcl hcb hr => (Ha goal hg b0 d0 hu hcl hcb hr).1)
         (fun goal hg b0 d0 hu hcl hcb hr => (Hb goal hg b0 d0 hu hcl hcb hr).1)
-        (Or.inl fun goal hg b0 d0 hu hcl hcb hr => (Hc goal hg b0 d0 hu hcl hcb hr).2.2.1)
+        (Or.inl fun goal hg b0 d0 hu hcl hcb hr =>
+          ⟨(Hc goal hg b0 d0 hu hcl hcb hr).2.2.1, (Hc goal hg b0 d0 hu hcl hcb hr).2.2.2.2.1⟩)
         goal hg b0 d0 hu hcl hcb hr,
       six_done_res lib N env Hc Ha Hb hg b0 d0 hu hcl hcb hr⟩
 
