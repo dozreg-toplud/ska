@@ -910,6 +910,242 @@ theorem coerceForks_sim (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
     simp only [coerceForks]; cmsim
 end
 
+/-! ## The relation of the rings -/
+
+/-- A block whose rings are those of `rg` (a plain call: none). -/
+def BlobOk (rg : Bell → Option Ring) (b : Blob) : Prop := (∀ p ∈ b.body, OpRing rg p) ∧ FinRing rg b.fin
+
+/-- **Two blocks equal up to rings, the first with the rings of `rg`, the second of `rg'`.** -/
+def BRing (rg rg' : Bell → Option Ring) (b b' : Blob) : Prop := eraseB b = eraseB b' ∧ BlobOk rg b ∧ BlobOk rg' b'
+
+theorem eraseT_hop {x : Termin} {t : Jmp} : eraseT x = Termin.hop t ↔ x = Termin.hop t := by
+  cases x <;> simp [eraseT]
+
+theorem opRing_of_plain (rg : Bell → Option Ring) {p : Pole} (h : plainP p = true) : OpRing rg p := by
+  cases p <;> first | trivial | cases h
+
+theorem finRing_of_plain (rg : Bell → Option Ring) {t : Termin} (h : plainT t = true) : FinRing rg t := by
+  cases t <;> first | trivial | cases h
+
+theorem eraseP_of_plain {p : Pole} (h : plainP p = true) : eraseP p = p := by
+  cases p <;> first | rfl | cases h
+
+instance (rg rg' : Bell → Option Ring) : BlobRel (BRing rg rg') where
+  par {b b'} h := by
+    have e : (eraseB b).par = (eraseB b').par := congrArg Blob.par h.1
+    exact e
+  hop {b b'} h t := by
+    have e : eraseT b.fin = eraseT b'.fin := congrArg Blob.fin h.1
+    rw [← eraseT_hop, e, eraseT_hop]
+  plain par body fin hb hf :=
+    ⟨rfl, ⟨fun p hp => opRing_of_plain rg (hb p hp), finRing_of_plain rg hf⟩,
+      ⟨fun p hp => opRing_of_plain rg' (hb p hp), finRing_of_plain rg' hf⟩⟩
+  body ops h ho := by
+    obtain ⟨e, ⟨h1, h2⟩, ⟨h3, h4⟩⟩ := h
+    simp only [eraseB, Blob.mk.injEq] at e
+    refine ⟨by simp only [eraseB, List.map_append, e.1, e.2.1, e.2.2], ⟨fun p hp => ?_, h2⟩, ⟨fun p hp => ?_, h4⟩⟩
+    · rcases List.mem_append.mp hp with hp | hp
+      · exact opRing_of_plain rg (ho p hp)
+      · exact h1 p hp
+    · rcases List.mem_append.mp hp with hp | hp
+      · exact opRing_of_plain rg' (ho p hp)
+      · exact h3 p hp
+  setPar p h := by
+    obtain ⟨e, h1, h2⟩ := h
+    simp only [eraseB, Blob.mk.injEq] at e
+    exact ⟨by simp only [eraseB, e.2.1, e.2.2], h1, h2⟩
+  setFin t h ht := by
+    obtain ⟨e, h1, h2⟩ := h
+    simp only [eraseB, Blob.mk.injEq] at e
+    exact ⟨by simp only [eraseB, e.1, e.2.1], ⟨h1.1, finRing_of_plain rg ht⟩, ⟨h2.1, finRing_of_plain rg' ht⟩⟩
+
+/-- The rings an environment gives the callees. -/
+def CallEnv.rings (env : CallEnv) : Bell → Option Ring := fun b => (env.ring b).map ringOfNoun
+
+theorem opRing_callOpR {rg : Bell → Option Ring} {b : Bell} {rin : Option Noun} (h : rg b = rin.map ringOfNoun)
+    (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) : OpRing rg (callOpR b rin key pes subV pro) := by
+  rcases key with _ | (a | ⟨x, y⟩) <;> rcases rin with _ | u <;> rcases pes with _ | s <;>
+    first | trivial | exact h
+
+theorem finRing_jumpOpR {rg : Bell → Option Ring} {b : Bell} {rin : Option Noun} (h : rg b = rin.map ringOfNoun)
+    (pes : Option Nat) (subV : List Nat) : FinRing rg (jumpOpR b rin pes subV) := by
+  rcases rin with _ | u <;> rcases pes with _ | s <;> exact h
+
+/-- **The call blocks of an environment and of the one with no ring are related by the rings.** -/
+theorem callRel_rings (env : CallEnv) (b : Bell) : CallRel (BRing env.rings fun _ => Option.none) b (env.ring b) := by
+  have hr : env.rings b = (env.ring b).map ringOfNoun := rfl
+  have h0 : (fun _ : Bell => (Option.none : Option Ring)) b = (Option.none : Option Noun).map ringOfNoun := rfl
+  constructor
+  · intro pes subV
+    refine ⟨?_, ⟨(fun p hp => nomatch hp), finRing_jumpOpR (rg := env.rings) hr pes subV⟩,
+      ⟨(fun p hp => nomatch hp), finRing_jumpOpR (rg := fun _ => Option.none) (b := b) h0 pes subV⟩⟩
+    simp only [eraseB, eraseT_jumpOpR, List.map_nil]
+  · intro key pes subV pro j
+    refine ⟨?_, ⟨fun p hp => ?_, trivial⟩, ⟨fun p hp => ?_, trivial⟩⟩
+    · simp only [eraseB, eraseP_callOpR, List.map_cons, List.map_nil, eraseT]
+    · rw [List.mem_singleton.mp hp]
+      exact opRing_callOpR (rg := env.rings) hr key pes subV pro
+    · rw [List.mem_singleton.mp hp]
+      exact opRing_callOpR (rg := fun _ => Option.none) (b := b) h0 key pes subV pro
+
+section Keys
+variable [HoonMapKeys Map]
+
+/-- **The run through rings and the run with no ring**: from states related by the rings they
+both crash, or return the same value at states whose blocks are equal up to rings, the first
+with the rings of `env`, the second with none. -/
+theorem runLCMR_rings (env : CallEnv) (mono : Bool) (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    CMSim (Map := Map) (BRing env.rings fun _ => Option.none) (runLCMR env mono sup nm goal region)
+      (runLCM env.noRing mono sup nm goal region) := by
+  rw [← runLCMR_eq env.noRing mono nm (ringFreeN_of_none (fun _ => rfl) nm)]
+  exact runLCMR_sim env (callRel_rings env) mono nm sup goal region
+
+/-- The start state is related to itself. -/
+theorem genRel_gen0 : GenRel (Map := Map) B gen0 gen0 :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun k => by
+    show OptRel B (HoonMap.get (HoonMap.empty : Map Blob) k) (HoonMap.get (HoonMap.empty : Map Blob) k)
+    rw [HoonMap.get_empty]; exact True.intro⟩
+
+/-- Blocks related by the rings have the same erasures. -/
+theorem OptRel.erase {rg rg' : Bell → Option Ring} {x y : Option Blob} (h : OptRel (BRing rg rg') x y) :
+    x.map eraseB = y.map eraseB := by
+  rcases x with _ | x <;> rcases y with _ | y
+  · rfl
+  · exact h.elim
+  · exact h.elim
+  · exact congrArg some h.1
+
+/-- **What `RingEraseU` / `RingEraseF` still ask: `+to-straight` commutes with the erasure of the
+rings** (on block maps with the same erasures at every label it gives straights related by
+`RingRel`).  Not proved: its folds visit the labels in the order of `HoonMapKeys.keys`, which the
+class does not tie to the set of the labels. -/
+def StraightErase (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
+  ∀ (cond : Map (Nat × List Nat)) (bl bl' : Map Blob) (ned : Need) (o : Nat),
+    (∀ k, (HoonMap.get bl k).map eraseB = (HoonMap.get bl' k).map eraseB) →
+    RingRel (toStraightF cond bl ned o) (toStraightF cond bl' ned o)
+
+/-- **The states `+to-straight` reads in the two mono compiles are related by the rings**: both
+compiles crash, or return the same label and register at states whose blocks are equal up to
+rings, those of the ring compile with the rings of `env`, those of the other with none. -/
+theorem preStraightU (env : CallEnv) (nm : Nomm) :
+    ResRel (Map := Map) (BRing env.rings fun _ => Option.none)
+      ((runLCMR env true Option.none nm (CGoalL.done : CGoalL S) [] >>= kerf) gen0)
+      ((runLCM env.noRing true Option.none nm (CGoalL.done : CGoalL S) [] >>= kerf) gen0) :=
+  CMSim.bind' (runLCMR_rings env true nm Option.none CGoalL.done []) (fun nex => kerf_sim nex) gen0 gen0 genRel_gen0
+
+/-- The steps of the n-ary final pass before `+to-straight`. -/
+def preF (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    CM Map (NextL S × Need) := do
+  let nex ← R
+  if nex.th.args ≠ [] then fun _ => Option.none else do
+  let nf ← needOrdAllocRegs ord
+  coerceLazyL nf less nex.th.there nex.laz
+  addOps nex.th.there ((bake nf).2.map fun (r, v) => Pole.imm v r)
+  pure (nex, nf)
+
+/-- **The same for the n-ary final pass.** -/
+theorem preStraightF (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    ResRel (Map := Map) (BRing env.rings fun _ => Option.none)
+      (preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0)
+      (preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0) := by
+  have hR : CMSim (Map := Map) (BRing env.rings fun _ => Option.none) (runLCR env Option.none nm (CGoalL.done : CGoalL S) [])
+      (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) := by
+    have h := runLCMR_rings (S := S) (Map := Map) env false nm Option.none CGoalL.done []
+    rw [runLCM_false] at h
+    exact h
+  refine (?_ : CMSim (BRing env.rings fun _ => Option.none) _ _) gen0 gen0 genRel_gen0
+  unfold preF
+  refine CMSim.bind' hR fun nex => ?_
+  split
+  · exact CMSim.crash
+  · refine CMSim.bind' (needOrdAllocRegs_sim ord) fun nf => CMSim.bind' (coerceLazyL_sim nf less _ _) fun _ =>
+      CMSim.bind' (addOps_sim _ _ (PlainOps.map _ (fun _ => rfl) _)) fun _ => CMSim.pure' _
+
+/-- **`RingEraseU` from `StraightErase`**: the run (`runLCMR_rings`) and `+kerf` simulate over
+the rings (`preStraightU`). -/
+theorem ringEraseU_of_straight {env : CallEnv} (nm : Nomm) (hT : StraightErase Map) :
+    RingEraseU (S := S) (Map := Map) env nm := by
+  have h := preStraightU (S := S) (Map := Map) env nm
+  unfold RingEraseU finishLUCMR finishLUCM
+  rw [bind_apply, bind_apply] at h
+  generalize runLCMR env true Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r1 at h ⊢
+  generalize runLCM env.noRing true Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r0 at h ⊢
+  rcases r1 with _ | ⟨nex, g1⟩ <;> rcases r0 with _ | ⟨nex0, g0⟩ <;> simp only [Option.bind_some, Option.bind_none] at h ⊢
+  · trivial
+  · generalize kerf nex0 g0 = k0 at h ⊢
+    rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
+    · trivial
+    · exact h.elim
+  · generalize kerf nex g1 = k1 at h ⊢
+    rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩
+    · trivial
+    · exact h.elim
+  generalize kerf nex g1 = k1 at h ⊢
+  generalize kerf nex0 g0 = k0 at h ⊢
+  rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩ <;> rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
+  · trivial
+  · exact h.elim
+  · exact h.elim
+  obtain ⟨he, hg2⟩ := h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+  simp only [Option.bind_some]
+  rw [hg2.cond]
+  exact hT _ _ _ _ _ fun k => (hg2.blocks k).erase
+
+/-- The n-ary final pass is `preF`, then `+to-straight`. -/
+theorem finishF_pre (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    ((R gen0).bind fun (nex, g1) =>
+      if nex.th.args ≠ [] then Option.none else
+      (needOrdAllocRegs ord g1).bind fun (nedFinal, g2) =>
+        let bak := bake nedFinal
+        (coerceLazyL nedFinal less nex.th.there nex.laz g2).bind fun (_, g3) =>
+          (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3).bind fun (_, g4) =>
+            toStraightF g4.cond g4.blocks bak.1 nex.th.there) =
+      (preF R ord less bake gen0).bind fun (x, g4) => toStraightF g4.cond g4.blocks (bake x.2).1 x.1.th.there := by
+  unfold preF
+  rw [bind_apply]
+  cases R gen0 with
+  | none => rfl
+  | some p =>
+    rcases p with ⟨nex, g1⟩
+    simp only [Option.bind_some]
+    by_cases ha : nex.th.args ≠ []
+    · simp only [if_pos ha]; rfl
+    · simp only [if_neg ha, bind_apply]
+      cases needOrdAllocRegs ord g1 with
+      | none => rfl
+      | some q =>
+        rcases q with ⟨nf, g2⟩
+        simp only [Option.bind_some]
+        cases coerceLazyL nf less nex.th.there nex.laz g2 with
+        | none => rfl
+        | some u =>
+          rcases u with ⟨_, g3⟩
+          simp only [Option.bind_some]
+          cases addOps nex.th.there ((bake nf).2.map fun (r, v) => Pole.imm v r) g3 with
+          | none => rfl
+          | some w => rfl
+
+/-- **`RingEraseF` from `StraightErase`** (`preStraightF`). -/
+theorem ringEraseF_of_straight {env : CallEnv} (nm : Nomm) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) (hT : StraightErase Map) :
+    RingEraseF (S := S) (Map := Map) env nm ord less bake := by
+  have h := preStraightF (S := S) (Map := Map) env nm ord less bake
+  unfold RingEraseF finishLFCR finishLFC
+  rw [finishF_pre, finishF_pre]
+  generalize preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r1 at h ⊢
+  generalize preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r0 at h ⊢
+  rcases r1 with _ | ⟨x, g1⟩ <;> rcases r0 with _ | ⟨x0, g0⟩
+  · trivial
+  · exact h.elim
+  · exact h.elim
+  obtain ⟨rfl, hg⟩ := h
+  simp only [Option.bind_some]
+  rw [hg.cond]
+  exact hT _ _ _ _ _ fun k => (hg.blocks k).erase
+
+end Keys
+
 end Comp
 end SkaModel
 end Formalization

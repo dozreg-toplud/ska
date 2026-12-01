@@ -66,27 +66,11 @@ theorem sameO_trans {s1 s2 s3 : Straight Map} (h1 : SameO A s1 s2) (h2 : SameO A
 
 variable (A)
 
-/-- An op's ring is the one `rg` gives its callee (a plain call: none). -/
-def OpRing (rg : Bell → Option Ring) : Pole → Prop
-  | Pole.cal a _ _ => rg a = none
-  | Pole.caf a _ _ n => rg a = some n
-  | Pole.csl a _ _ => rg a = none
-  | Pole.csf a _ _ n => rg a = some n
-  | _ => True
-
-/-- An end's ring is the one `rg` gives its callee. -/
-def FinRing (rg : Bell → Option Ring) : Termin → Prop
-  | Termin.jmp a _ => rg a = none
-  | Termin.jmf a _ n => rg a = some n
-  | Termin.jsp a _ => rg a = none
-  | Termin.jsf a _ n => rg a = some n
-  | _ => True
-
 /-- **The rings of a straight are uniform per callee**: one ring function `rg` gives the ring
 of every call op and end (what one compile at one `call.cole` emits: `callOpR b (env.ring b)`). -/
 def RingUniform (s : Straight Map) : Prop :=
   ∃ rg : Bell → Option Ring, ∀ k blk, HoonMap.get s.blocks k = some blk →
-    (∀ p ∈ blk.body, OpRing rg p) ∧ FinRing rg blk.fin
+    (∀ p ∈ blk.body, Comp.OpRing rg p) ∧ Comp.FinRing rg blk.fin
 
 /-- **Leaf (H): `+optimize` keeps `RingSameN` on straights with uniform rings** (the passes
 treat the ring ops as the plain ones, Hoon lines 7160 to 7234 and 8619 to 8742; uniformity
