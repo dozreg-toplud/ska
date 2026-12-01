@@ -729,6 +729,51 @@ theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : t
     exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
   · exact congrFun hpu c
 
+/-! ## `+sound` of the run and of `+run-shape` read one code table (track M3) -/
+
+/-- **The nomm `nommOf` reads off the noun of `code.long-ska` is the entry's nomm**: `ShapeEnv.cod`
+of the sweeps (`xT L`: `realOf L.code`) and the code table `snP L` asks (`sfSnd` on `codeNoun`,
+through `Compiler.nommOf`) are one function. -/
+theorem nommOf_codeNoun (fl : Flags) (code : FinMap Bell (VarEntry FinMap)) :
+    Compiler.nommOf (codeNoun fl code) = realOf code := by
+  funext b
+  have hg := codeNoun_getF fl code b
+  show _ = (code.get b).map (·.nomm)
+  cases e : code.get b with
+  | none =>
+    rw [e] at hg
+    cases h : Compiler.nommOf (codeNoun fl code) b with
+    | none => rfl
+    | some m =>
+      obtain ⟨V, hV, -⟩ := Compiler.nommOf_entry h
+      rw [show b.toNoun = TKey.enc b from rfl, hg] at hV
+      cases hV
+  | some en =>
+    rw [e] at hg
+    have h2 : slot? 2 (C en.nomm.toNoun (fl code b)) = some en.nomm.toNoun := by simp [nock_exec]
+    exact Compiler.nommOf_eq hg h2
+
+/-- `+sound` as the run asks it (`snP L`) is `+sound` as `+run-shape` asks it (`soundS` at the
+`ShapeEnv` of the sweeps, `xT L`), a crash read as `|`. -/
+theorem snP_soundS (L : LongB FinMap) (env : Comp.CallEnv) (nom : Nomm) (ned : NeedOrd) :
+    snP L nom ned = (Comp.soundS (shapeEnvOf (xT L) env) nom ned).getD false := by
+  show (Comp.soundFar (Compiler.nommOf (codeNoun flagsOf L.code)) 3 nom ned).getD false = _
+  rw [nommOf_codeNoun]
+  rfl
+
+/-- **THE MASK changes nothing where the bell's compiles ask** (model level): the table's test
+`sofT L b` is the unmasked test (`sofTest` with `snP L` and the flags of the whole code noun) at
+every argument whose direct calls `b` reaches: the nomm `m` that `+sound` is asked about, the two
+formulas of the call, and the callee.  `hcl`: what `b` reaches is closed under the direct calls of
+the nomms of the code table (the `calls` of an entry hold the direct calls of its nomm). -/
+theorem sofT_eq (L : LongB FinMap) (b : Bell) (sure : Bell → NeedOrd)
+    (hcl : ∀ c n, reachB L b c = true → Compiler.nommOf (codeNoun flagsOf L.code) c = some n →
+      ∀ c' ∈ Comp.callBells n, reachB L b c' = true) {m p q : Nomm} {c : Bell}
+    (hm : ∀ c ∈ Comp.callBells m, reachB L b c = true) (hp : ∀ c ∈ Comp.callBells p, reachB L b c = true)
+    (hq : ∀ c ∈ Comp.callBells q, reachB L b c = true) (hc : reachB L b c = true) (nd : NeedOrd) :
+    sofT L b sure m p q c nd = sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) sure m p q c nd :=
+  sofMask_eq _ _ _ sure hcl hm hp hq hc nd
+
 end Glue
 end SkaModel
 end Formalization

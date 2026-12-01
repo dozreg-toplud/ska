@@ -21,9 +21,11 @@ sweeps' compile (`sweepM_nn`), and the shape equation is what is left inside
 (**`shape_of_collapse`**): `+shape-collapse` of the lazy need of `+run` is `+laze-collapse` of the
 `laze` of `+run-shape`.
 
-NOT proved: that inner equation (`CollapseAgree`).  It is a simulation of `runLCS2` by `runShape`
-(one induction on the nomm, over every goal and `sup`; see README Gaps 35 (g) for what it needs
-and what is in the way at soft calls and hints). -/
+The inner equation (`CollapseAgree`) is a simulation of `runLCS2` by `runShape` (one induction on
+the nomm, over every goal and `sup`).  It is PROVED for the nomms built from cons, `%0`, `%1`,
+`%2` with no known callee, `%3`, `%4`, `%5`, `%7`, `%10`, `%12` (`collapseAgree_frag`,
+`Ska/CollapseRun.lean`, track M3) and NOT proved at the direct `%2`, `%6`, the hints `%11` and
+`%mean` (README Gaps 35 (g), (h)). -/
 
 namespace Formalization
 namespace SkaModel
@@ -159,8 +161,9 @@ theorem sweepM_nn {r : RealCfg} {x : ShapeX} {env : CallEnv} {m : MemInfo} {o : 
 
 /-- **The inner equation of the shape check**: where the two runs of a member answer,
 `+shape-collapse` of the lazy need of `+run` is `+laze-collapse` of the `laze` of `+run-shape`.
-NOT proved (executed: `Ska/RunShapeAgree.lean`, the two lazy needs are equal up to registers and
-identifiers on 380 hint-free nomms; `Ska/TabModelCheck.lean`, the whole equation at every key). -/
+Proved on a fragment of nomms (`collapseAgree_frag`, `Ska/CollapseRun.lean`), not proved in general
+(executed: `Ska/RunShapeAgree.lean`, the two lazy needs are equal up to registers and identifiers
+on 380 hint-free nomms; `Ska/TabModelCheck.lean`, the whole equation at every key). -/
 def CollapseAgree (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m : MemInfo) : Prop :=
   ∀ nex g1 l st, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)
       = some (nex, g1) →
