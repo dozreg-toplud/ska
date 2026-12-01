@@ -131,3 +131,4 @@ memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/S
 cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
 pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
 hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
+bakecut	python3 tools/gen/bakecut.py		-=>lemmas/Compiler/BakeCut.lean
