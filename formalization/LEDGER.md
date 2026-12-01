@@ -1650,22 +1650,36 @@ of `Ar`; believed true (each a link of P's).  `jetsPoke` now serves no step.
 `hP : PokeParts17 Ar` (P, D, K), on the issued pokes only; since P12 (2026-12-01) every field
 is asked where the assembly uses it (a reached state, or `UnaryRun Ar`: a reached state, or the
 state of a `%full` after `+ska-poke` from one, after `+scc-of`; `Glue/Assemble16.lean`):
-- `spRest : SpRestReach Ar` (P; replaces `full`, K): at a reached `PGood9` state the baking half
-  of the pill's `+ska-poke` (`spRest`, after the callgraph: `+bake-graph`, `new-code`, the SCC
-  loop, `+ska-cole-update`) returns exactly when the model's `+ska-poke` does, with its root, its
-  registrations and its `long-ska` (`SpRestAt`, `Compiler/PokeLinkSka.lean`).  Believed true;
-  OPEN.  Its links, by `spRestAt_of_leaves` (`Compiler/PokeLinkGlue.lean`, with the proved
-  `newCodeLinkAt`, `loopLinkAt_good6`, `tailLinkAt_of`, `spRest_of_parts`): `BakeLinkAt` (the
-  pill's `+bake-graph` is `bakeGraph` at the model's fuel; first blocker: the Nock of the
-  worklist, `+know` and `+pick` are not linked, and the equation also says the model ends
-  within its fuel, `BakeEnds`, LEDGER 3.3; checked on the pill's library:
-  `bakehalt-same.hoon`, `sprestdump.hoon`), and `TailEndAt` (the jets tail; from `SrEndAt` and
-  `AnaRegsGood` by `tailEndAt_of_end`, `Compiler/PokeLinkTailEnd.lean`; first blocker:
-  `+ska-cole-update` at the regs of the poke, `AnaRegsGood` is the analysis keeping `RegsOK`
-  and `NewOK`).  THE PILL'S `%full` IS THE MODEL'S on every `CorIn` core is the THEOREM
-  `pokeFull_of` (`fullPokeAt` at a reached state: K's `pokeModel_fullGood6K`, `+scc-of`,
-  `+jet-root`, `+optimize` the route's, `+compiled-mono` at the mid state `cmpLinkAt_key` from
-  `GateRest8All`, the analysis half `skaLinkAt_of`).
+- `spRest` (P; since P13, 2026-12-01): `∃ env jet fold frozen bf, Route14 Ar env jet fold frozen bf ∧
+  SpLeavesReach env jet fold frozen bf` (at the instance the route is `route17`: `jetP`, `fold = &`,
+  `frozen = |`, `bakeFuel`; the existential is there because this leaf alone reads `jet`, `fold`, `frozen`,
+  `bf`).  `SpLeavesReach` (`Glue/PokeDireReach.lean`) is, at a reached `PGood9` state, for the analysis'
+  `gr`, `r` and `E := spE jet fold frozen st root r` (`SpLeavesAt8`):
+  - `BakeLinkAt .. E (bf E)`: `nock (srS3 ..) srBake = (bakeGraph E (bf E)).map [baked vars']`.  OPEN,
+    NOTHING OF `+bake-graph` IS LINKED (P13 did not get to it).  The cores, by Hoon path
+    (`tools/pillarms/armtab.json`; none is in `cited.json` yet, and there is no generator): `s8/bake-graph`
+    (the gate), `s8/bake-graph/$/^0` (`pick`, with its `rep:in` gate `^0/$/^0`: two `huge:so`), `^1` (`idc`),
+    `^2` (the `|-` of the worklist) with five inner cores `^2/$/^0` .. `^2/$/^4` (the print trap, `res`, the
+    gate of the final `rep:by`, the two `roll` gates; which is which is not yet read off the Nock), `s8/know`
+    (`$`, `$/^0`, `$/^0/$/^0`), `s8/norm-sock`, `s8/uni-sock`, `s10/so/huge` (linked: `so_huge_gate`,
+    `Compiler/Lib.lean`), `s10/so/purr`.  The model is `Bake.bakeGraph` (`Ska/BakeGraph.lean`: `pick`,
+    `pickGate`, `newStep`, `touchStep`, `bakeStep`, `bakeLoop` with fuel, `finalStep`).  Order for the next
+    agent: `pickGate` against `^0/$/^0` (25 cells without the shared nouns), `pick` (`get:ju`, `rep:in`;
+    `rep_gateP` of `Compiler/PokeLinkTailJets.lean` is the `rep:by` run over `repO`), `+know` (the large
+    one), then the two rolls, one step of the worklist, the loop by induction on the model's fuel, the final
+    pass.  The equation also says the model ends within `bf E` where the pill ends (`BakeEnds`, LEDGER 3.3).
+    Checked on the pill's library: `bakehalt-same.hoon`, `sprestdump.hoon`.
+  - `SrEndAt` (where the poke's regs are `RegsOK` and `new` is a list of `[p s *]`): `srEnd` (`+flop`,
+    `+ska-cole-update` on the keys of `new-code`) gives `jetsOfP` and `newOfP`.  OPEN; `srEndAt_of`
+    (`Compiler/PokeLinkColeUpd.lean`) reduces it to the gate fact of `+cole-match` and a fact of the model.
+  - `regs : AnaRegsGood env`: the model of the analysis keeps `RegsOK` and `NewOK` of the regs.  OPEN, a fact
+    of the model alone: F's `allRG` (`Ska/RegsKeep.lean`) gives it from `FastKeep env (RegsOK ∧ NewOK)`,
+    which needs `+register-fast` to keep `RegsOK` (`registerTemplateP_regsOK` is there, the summary of the
+    run as in `regFast_keeps` is not).
+  `SpRestReach Ar` (the field until P13: `SpRestAt` at the reached states) is the THEOREM
+  `spRestReach_of_leaves` (`spRestAt_of_leaves` with the proved `newCodeLinkAt`, `loopLinkAt_good6`,
+  `tailLinkAt_of`, `spLeavesAt7_of_8At`; the `env` of `SpRestReach` is the route's, an `Env` being its four
+  fields).  THE PILL'S `%full` IS THE MODEL'S on every `CorIn` core is the THEOREM `pokeFull_of`.
 - `dire : DireParts Ar`:
   - `unaryKeeps` (D): `UnaryKeeps Ar OptTotal (UnaryRun Ar)`, `+compile-unary` gives a straight
     of the class and keeps the class of both caches (`CacheIn`; the `mono` half is the
@@ -1675,14 +1689,48 @@ state of a `%full` after `+ska-poke` from one, after `+scc-of`; `Glue/Assemble16
     `+compile-unary` returns at a key (every key of `sure.cache` is a bell, every entry of
     `inl.cache` is a key of the table with a nomm value, every key of `nary.cache` is a key of
     the table).  Believed true; checked (`%mkey`, `%nkey` of `direoff.hoon`, `%keys` of
-    `plantcache.hoon`); open (first blocker: the gate keeps `AgreeE` and `RK`, which speak of
-    bells only; the keys of the maps `+compile-scc-in` and the mono run write need the member
-    gate's puts, `Compiler/CompScc*.lean`).
+    `plantcache.hoon`); open.  SINCE P13 (2026-12-01) `RestKeys` HAS TWO CLAUSES (every key of
+    `sure.cache` is a bell; every entry of `inl.cache` is a nomm at a key of the table): the third,
+    "every key of `nary.cache` is a key of the table", is the theorem `naryKeys_of_closed`
+    (`Compiler/CompMonoLinkTop6.lean`) from the gate's `RK` and the state's `SccsIs`.  The two left are
+    ONE rest predicate, `KeysR code` at the rest of the returned cache (`restKeys_iff`), which the
+    state's cache has (`keysR_of_good`) and which the only two writes of these maps keep: the member
+    gate's `=.  sure.cache  (~(put by sure.cache) b sur)` (Hoon 3550) at a member of an SCC of
+    `sccs.cache`, a bell (`keysR_put_sure`), and `+inlined`'s `cache(inl (~(put by inl.cache) b new))`
+    (Hoon 3325, called at the member, 3492, and at inlined callees, 3350) of a nomm at a bell where
+    `(~(got by code.long-ska) b)` returned (`keysR_put_inl`).  WHAT THE SCC FILES MUST EXPORT (track
+    I / K; P13 did not edit them): (i) the rest predicate `R` of `QK`, `CalleeCompiledP`, `SccLoopAt`
+    is `RK SC0 inl` everywhere, and the member gates ask `R` to be BLIND to `sure.cache` (`hRR` of
+    `memGate_done_real`, `mem_done_step`, `Compiler/CompSccLoopMemStep.lean`; the same hypothesis,
+    word for word, in `CompSccLoopSweepStep`, `CompSccLoopSoftMemDone{,2}`, `CompSccLoopStrGen`):
+    weaken `hRR` to "kept by `putF mugF b v` into `sure.cache` at a member `b`
+    of `S`" (`rKP_sure` gives it for `RKP`, `keysR_put_sure` for `KeysR`: the members of `S` are
+    bells, `hbell`); (ii) carry `RK SC0 inl ∧ KeysR code` through `calleeCompiled_one`,
+    `calleeCompiled_oneK`, `calleeCompiled_scc[A]` (where they re-prove `RInl` across `+inlined`, `keysR_put_inl` is
+    the extra step; `KeysR` ignores `nary`, `mono`, `sccs`: `keysR_congr`) and out
+    of `cu_gate_dir_sccDS`, `cu_gate_hint_sccDS`; (iii) the field `rest` of `GateRest8` /
+    `GateRestH` (the cache after `+compile-scc-in`) then reads `RK .. ∧ KeysR code`.  With (i) to
+    (iii) `restKeys` is `restKeys_iff` at the gate's output, and `naryKeys` the same at
+    `naryMiss_of_gate`'s cache: both leaves go.
   - `leaves : DireLeaves Ar OptTotal (UnaryRun Ar)`, on a `+compile-scc` that returns at the SCC
     of a key (`jets-hot = ~`): `naryCls` (D: the key's straight in the map it returns and every
     straight of the `nary` cache it returns are `OptTotal`), `naryKeys` (K: `RestKeys` of the
     cache it returns, the same statement as `restKeys` at the other gate).  Believed true;
     checked as above; open.
+  THE GAP OF `unaryKeeps` / `naryCls` (P13, 2026-12-01), ONE STATEMENT, NOT PROVED: `OptTotalRing`
+  (`Glue/PokeDireReach.lean`): `RingUniform s → RingUniform s' → RingSameN s s' → OptTotal s' →
+  OptTotal s`.  `+optimize` is proved total (`optTotal_of_inv`: `StInv`, `DInvR`, `ReadsIn`) only on
+  raw RING-FREE forms: `FragX` outright, the assembly's classes as the leaves
+  `ClassLeavesH.totalMono` / `totalNary`.  The compile gives the key's straight WITH rings
+  (`finishLUCMR env nm`, or `RingSameN` to `finishLUCH env.noRing ..`: `unaryOut_of_rest`), and ties
+  the `nary` entries it adds to the reference only by `SameO` (of the optimized forms,
+  `UnaryCacheOKR`), which does not carry totality.  So the two leaves would follow from
+  `OptTotalRing` (owner H, the sibling of the leaf `OptRing`), the raw tie `CacheOKRaw` for the added
+  `nary` entries (I / K), and the class membership `inFrag` at the `UnaryRun` tables; this derivation
+  is NOT written.  First blocker: no theorem moves the pill's `+optimize` across `RingSame`.  The
+  `mono` half of `unaryKeeps` cannot be dropped the way `restKeys` lost its `mono` clause:
+  `UnaryKeeps` is asked at `PGood` and any `sc`, and the gate's record needs `PGood6`, a key and
+  `jets-hot = ~`, which at a `UnaryRun` state come from `reach9_of`, which uses `unaryKeeps`.
   THEOREMS since P12 (2026-12-01), no longer fields: `full` (`pokeFull_of`, above);
   `cacheKeeps : UnaryCacheKeeps6` and `sccsIs : UnarySccsIs6` (`unaryCacheKeeps_of_gate8`,
   `unarySccsIs_of_gate8`, `Glue/PokeDireReach.lean`: K's record gives `AgreeE`, `RK`, `CacheDec`

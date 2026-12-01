@@ -1,6 +1,7 @@
 import lemmas.Glue.UnaryGate8
 import lemmas.Compiler.PokeLinkFastKeep
 import lemmas.Compiler.CompSccMiss
+import lemmas.Compiler.PokeLinkHotTop
 
 /-!
 # The interpreter's own `%dire` at a reached state (track P, README Gaps 23)
@@ -627,6 +628,52 @@ def SpRestReach (Ar : ArmsP) : Prop :=
     st.jets = C r1 (C r2 (C r3 (C r4 jRest))) → keyRaw (enc flagsOf st) = some key →
     SpRestAt flagsOf Ar env st s (C f₁ f₂) r1 r2 r3 r4 jRest key
 
+/-- **Leaf (P): the two open links of the baking half, at the reached states, on the route's
+parameters** (P13, 2026-12-01; the hypothesis `PokeParts17.spRest` asks this, `SpRestReach` is
+the theorem `spRestReach_of_leaves`).  At a reached `PGood9` state, for the analysis' graph `gr`
+and result `r`, and `E := spE jet fold frozen st root r` (`SpLeavesAt8`):
+
+* `BakeLinkAt`: the pill's call of `+bake-graph` (the gates `dat`, `jetted` slammed inside it)
+  returns the noun of `bakeGraph E (bf E)` (an equation of options: the pill's worklist ends
+  exactly when the model's does within the fuel `bf E`).  OPEN, nothing of it linked: the Nock
+  of the worklist (`s8/bake-graph/$/^2` and its gates), of `+pick` (`s8/bake-graph/$/^0`), of
+  `+know` (`s8/know`) and of the final pass;
+* `SrEndAt` (where the poke's regs are `RegsOK` with `new` a list of `[p s *]`): `srEnd`
+  (`+flop` and `+ska-cole-update` on the keys of `new-code`) gives the model's jets `jetsOfP`
+  and registrations `newOfP`.
+
+`regs` (`AnaRegsGood env`, a fact of the MODEL of the analysis alone): the analysis keeps the
+regs' maps and `new` a list of `[p s *]`; with it `SrEndAt` is `TailEndAt`
+(`spLeavesAt7_of_8At`). -/
+structure SpLeavesReach (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
+    (fold frozen : Bool) (bf : BEnv FinMap → Nat) : Prop where
+  leaves : ∀ (st : PSt) s f₁ f₂ r1 r2 r3 r4 jRest key, PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+    st.jets = C r1 (C r2 (C r3 (C r4 jRest))) → keyRaw (enc flagsOf st) = some key →
+    SpLeavesAt8 env jet fold frozen bf jetsOfP newOfP st s (C f₁ f₂) r1 r2 r3 r4 jRest key
+  regs : AnaRegsGood env
+
+/-- **`SpRestReach` from the two links at the reached states** (`spRestAt_of_leaves` on
+`spLeavesAt7_of_8At`; the `env` of `SpRestReach` is the route's: an `Env` is its four fields). -/
+theorem spRestReach_of_leaves {Ar : ArmsP} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hL : SpLeavesReach env jet fold frozen bf) : SpRestReach Ar := by
+  intro env' st s f₁ f₂ r1 r2 r3 r4 jRest key h1 h2 h3 h4 hr hg hj hk
+  have ee : env' = env := by
+    obtain ⟨a1, a2, a3, a4⟩ := env'
+    obtain ⟨b1, b2, b3, b4⟩ := env
+    have e1 := hR.he; have e2 := hR.threshold; have e3 := hR.softSpot; have e4 := hR.registerFast
+    simp only at h1 h2 h3 h4 e1 e2 e3 e4
+    subst h1 h2 h3 h4 e1 e2 e3 e4
+    rfl
+  subst ee
+  have g7 := hg.good8.good7
+  have H := spLeavesAt7_of_8At hL.regs st s f₁ f₂ r1 r2 r3 r4 jRest key g7 hj
+    (hL.leaves st s f₁ f₂ r1 r2 r3 r4 jRest key hr hg hj hk)
+  exact spRestAt_of_leaves Ar OptTotal env' hR.skaPoke (fuelOK_anaFuel env' regOfP) regOfP_shape st g7.good6 s f₁ f₂
+    r1 r2 r3 r4 jRest key hj fun n gr r hcg hsp =>
+      ⟨(H n gr r hcg hsp).1,
+        (H n gr r hcg hsp).2 (hL.regs _ _ _ _ r (regsOK_start g7 hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
+
 /-- **The pill's `%full` is the model's at a reached `PGood9` state** (was the leaf
 `PokeParts17.full`, K): K's `pokeModel_fullGood6K` with its two links at the state: the baking
 half is the leaf `SpRestReach`, and `+compiled-mono` at the mid state is `cmpLinkAt_key` (K's
@@ -727,6 +774,36 @@ theorem pokeDire_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   intro cr hc b m
   obtain ⟨st, hg, rfl⟩ := reach9_of hR hGR hFL hD hS cr hc.2.2
   exact (direStep9 hR hGR hFL hD hc.2.2 hg b m).1
+
+/-- **The gap of the two class leaves `unaryKeeps` / `naryCls`, as ONE statement** (P13,
+2026-12-01; owner H, beside `OptRing`): THE CLASS `OptTotal` DOES NOT READ THE RINGS.  NOT
+proved, and not a hypothesis of anything yet.
+
+What the tree proves of `+optimize` returning: `optTotal_of_inv` (`StInv`, `DInvR`, `ReadsIn` of
+the blocks, H's `gateTotalN`), reached from the compile only for the RAW, RING-FREE forms: the
+call-free `FragX` outright (`optTotal_finishLUX`, `optTotal_finishLFX`), and the classes of the
+assembly as its leaves `ClassLeavesH.totalMono` / `totalNary` (`OptTotalMonoH` at
+`finishLUCH env snd nm`, `OptTotalNary` at `finishLFC`).  What the compile is known to produce:
+K's gate gives the key's straight as `finishLUCMR env nm` (hint-free) or `RingSameN` to
+`finishLUCH env.noRing ..` between ring-uniform straights (hinted), `unaryOut_of_rest`; the
+`nary` straights the gate adds are tied to the reference only by `SameO` (`UnaryCacheOKR`: of
+the OPTIMIZED forms).  So between "total on the ring-free reference form" and "the straight in
+the cache is in `OptTotal`" stand (a) this statement, and (b) the raw tie `CacheOKRaw`
+(`Glue/PokeOnR.lean`) in place of `CacheOKR` for the `nary` entries a gate adds (`SameO` does
+not carry totality: `optimizeP` is the identity where the pill crashes).
+
+First blocker of (a): no theorem moves the pill's `+optimize` (nor `optimizeF`) across
+`RingSame`; H's `OptRing`, its sibling on the products, is itself a leaf
+(`CompLeaves16.optRing`).  The pill half (`+optimize` returns on every straight of `mono` and
+`nary`, ring code included) is checked on the real compiler (`tools/hoon/direoff.hoon`,
+`plantcache.hoon`). -/
+def OptTotalRing : Prop :=
+  ∀ s s' : Straight (TreapMap mugF), RingUniform s → RingUniform s' → RingSameN s s' → OptTotal s' → OptTotal s
+
+/-- Under `OptTotalRing` the class is the same on both sides of a ring change. -/
+theorem optTotal_ring_iff (h : OptTotalRing) {s s' : Straight (TreapMap mugF)} (hu : RingUniform s)
+    (hu' : RingUniform s') (hs : RingSameN s s') : OptTotal s ↔ OptTotal s' :=
+  ⟨h s' s hu' hu (ringSameN_symm hs), h s s' hu hu' hs⟩
 
 end Glue
 end SkaModel

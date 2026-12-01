@@ -73,19 +73,30 @@ def UnaryCacheKeeps6 (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
 
 /-- **The keys of a cache a gate returns** (P12, 2026-12-01: ONE statement for the two gates,
 `UnaryRestKeys6` of `+compile-unary` and `Glue.DireLeaves.naryKeys` of `+compile-scc`): every
-key of `sure.cache` is a bell, every entry of `inl.cache` is a key of the table with a nomm
-value, every key of `nary.cache` is a key of the table. -/
+key of `sure.cache` is a bell, and every entry of `inl.cache` is a key of the table with a nomm
+value.  (Until P13 it had a third clause, "every key of `nary.cache` is a key of the table":
+now the THEOREM `naryKeys_of_closed`, from the gate's `RK` and the state's `SccsIs`.)
+
+WHAT IT IS, AS ONE FACT ABOUT THE PUTS (P13): `RestKeys code c` is `KeysR code` at the rest of
+`cacheNoun c` (`restKeys_iff`), and `KeysR code` is a REST PREDICATE in the sense of the SCC
+files (`R` of `CalleeCompiledP`, `QK`, `SccLoopAt`, `cu_gate_keyEG`): it reads `sure.cache` and
+`inl.cache` only, and a `+put:by` keeps it when the key is a bell (`sure`), resp. a key of the
+table with a nomm value (`inl`): `keysR_put_sure`, `keysR_put_inl`.  The only writes of the two
+maps in `desk/lib/nock-compilation.hoon` are the member gate's `sure.cache` put at the member
+`b` (line 3550; a member of an SCC of `sccs.cache` is a bell, `SccsGood`) and `+inlined`'s put
+at the callee `b` of `nomm:(~(got by code.long-ska) b)` or its inlining (line 3325; `+got`
+crashes off the table).  So BOTH leaves follow once the gates carry `KeysR code` beside
+`RK SC0 inl` (`restKeys_of_keysR`); what the SCC files must export for that is in LEDGER 10. -/
 def RestKeys (code : FinMap Bell (VarEntry FinMap)) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
   (∀ kn v, Get c.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun) ∧
   (∀ kn v, Get c.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
-    kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun) ∧
-  (∀ b' s, FinMap.get c.nary b' = some s → ∃ e', FinMap.get code b' = some e')
+    kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
 
 /-- **The leaf of `CacheGood` the gate does not keep** (K): on the pill's `+compile-unary` at a
-`PGood6` state, a key and its SCC, every key of `sure.cache` is a bell, every entry of
-`inl.cache` is a key of the table with a nomm value, and (since 2026-12-01, the clause
-`naryKeys` of `CacheGood`) every key of `nary.cache` is a key of the table (`RestKeys`; the keys
-of `mono.cache` are the state's, by the gate's `CacheDec`: `cacheGood_of_rest`).  Asked where
+`PGood6` state, a key and its SCC, every key of `sure.cache` is a bell and every entry of
+`inl.cache` is a key of the table with a nomm value (`RestKeys`; the keys of `mono.cache` are
+the state's, by the gate's `CacheDec`, and those of `nary.cache` are keys of the table by the
+gate's `RK`: `cacheGood_of_rest`).  Asked where
 `W` holds (default: every such state). -/
 def UnaryRestKeys6 (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
   ∀ (st : PSt) b e r, W st b → PGood6 Cls st → FinMap.get st.long.code b = some e →
@@ -224,6 +235,103 @@ theorem cu_cache_of_gateS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell U
     exact ⟨hA, hR, hD⟩
   · cases hr
 
+/-- **Every key of `nary.cache` is a key of the table** (P13; until then the third clause of
+the leaf `RestKeys`), from what the gates keep: `nary.cache` is a union of whole SCCs of
+`sccs.cache` (`NaryClosed`, of the gate's `RK`), an SCC of `sccs.cache` holds its bell
+(`SccsGoodM`) and is the SCC of the table at it (`SccsIs`), whose members are keys. -/
+theorem naryKeys_of_closed {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hR : NaryClosed (sccsNoun c.sccs) (cuRest (cacheNoun c))) (hsg : SccsGoodM c.sccs) (hsi : SccsIs code c.sccs) :
+    ∀ b' s, FinMap.get c.nary b' = some s → ∃ e', FinMap.get code b' = some e' := by
+  intro k s hk
+  obtain ⟨NR2, hNR2, hcl⟩ := hR
+  have eNR2 : NR2 = c.nary.toNoun Straight.toNoun := by
+    have : slot? 2 (cacheNoun c) = some (c.nary.toNoun Straight.toNoun) := by
+      simp only [cacheNoun]; rw [slot?_step 2 (by omega)]; simp [child]
+    exact Option.some.inj (hNR2.symm.trans this)
+  subst eNR2
+  have hn : getF mugF k.toNoun (c.nary.toNoun Straight.toNoun) = some (C (A 0) s.toNoun) := by
+    have e := FinMap.getF_toNoun Straight.toNoun c.nary k
+    rw [show c.nary.get k = some s from hk] at e
+    exact e
+  obtain ⟨S, hS, -⟩ := hcl k.toNoun s.toNoun hn
+  obtain ⟨b', S', hb', hkb, rfl⟩ := getF_toNoun_some FinMap.setNoun c.sccs k.toNoun S hS
+  have : k = b' := TKey.enc_inj _ _ hkb
+  subst this
+  have h1 : FinMap.get S' k = some () := (hsg k S' hb').1
+  rw [hsi k S' hb'] at h1
+  exact (sccSet_get.1 h1).1
+
+/-- **The rest predicate of the keys** (P13): every key of `sure.cache` is a bell, and every
+entry of `inl.cache` is a key of the table with a nomm value.  `RestKeys` is this at the noun
+of a cache (`restKeys_iff`); it reads `sure.cache` and `inl.cache` only (`keysR_congr`), and a
+put at such a key keeps it (`keysR_put_sure`, `keysR_put_inl`).  It is what the member gate and
+`+inlined` have to keep, beside `RK`, for the two key leaves (see `RestKeys`). -/
+def KeysR (code : FinMap Bell (VarEntry FinMap)) (x : GenRest) : Prop :=
+  ∃ NR MO SC INL SU, x.cache = cacheN NR MO SC INL SU ∧
+    (∀ kn v, Get SU kn v → ∃ b' : Bell, kn = b'.toNoun) ∧
+    (∀ kn v, Get INL kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
+      kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
+
+/-- **`RestKeys` is the rest predicate `KeysR` at the noun of the cache.** -/
+theorem restKeys_iff {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)} :
+    RestKeys code c ↔ KeysR code (cuRest (cacheNoun c)) := by
+  constructor
+  · exact fun h => ⟨_, _, _, _, _, rfl, h.1, h.2⟩
+  · rintro ⟨NR, MO, SC, INL, SU, hc, h1, h2⟩
+    change cacheNoun c = cacheN NR MO SC INL SU at hc
+    simp only [cacheNoun, cacheN, Noun.cell.injEq] at hc
+    obtain ⟨-, -, -, rfl, rfl⟩ := hc
+    exact ⟨h1, h2⟩
+
+/-- `KeysR` reads `inl.cache` and `sure.cache` only. -/
+theorem keysR_congr {code : FinMap Bell (VarEntry FinMap)} {NR MO SC INL SU NR' MO' SC' s f s' f' : Noun}
+    (h : KeysR code ⟨cacheN NR MO SC INL SU, s, f⟩) : KeysR code ⟨cacheN NR' MO' SC' INL SU, s', f'⟩ := by
+  obtain ⟨NR1, MO1, SC1, INL1, SU1, hc, h1, h2⟩ := h
+  simp only [cacheN, Noun.cell.injEq] at hc
+  obtain ⟨-, -, -, rfl, rfl⟩ := hc
+  exact ⟨_, _, _, _, _, rfl, h1, h2⟩
+
+/-- **The member gate's put** (`=.  sure.cache  (~(put by sure.cache) b sur)`, at a bell)
+**keeps `KeysR`.** -/
+theorem keysR_put_sure {code : FinMap Bell (VarEntry FinMap)} {NR MO SC INL SU SU' v s f : Noun} {b : Bell}
+    (h : KeysR code ⟨cacheN NR MO SC INL SU, s, f⟩) (hm : IsMap mugF SU)
+    (hp : putF mugF b.toNoun v SU = some SU') : KeysR code ⟨cacheN NR MO SC INL SU', s, f⟩ := by
+  obtain ⟨NR1, MO1, SC1, INL1, SU1, hc, h1, h2⟩ := h
+  simp only [cacheN, Noun.cell.injEq] at hc
+  obtain ⟨-, -, -, rfl, rfl⟩ := hc
+  obtain ⟨out, hput, -, hget⟩ := putF_spec mugF SU b.toNoun v hm
+  rw [hp] at hput
+  cases hput
+  refine ⟨_, _, _, _, _, rfl, fun kn w hw => ?_, h2⟩
+  rcases (hget kn w).1 hw with ⟨rfl, -⟩ | ⟨-, hw'⟩
+  · exact ⟨b, rfl⟩
+  · exact h1 kn w hw'
+
+/-- **`+inlined`'s put** (`cache(inl (~(put by inl.cache) b new))`, at a key of the table,
+of a nomm) **keeps `KeysR`.** -/
+theorem keysR_put_inl {code : FinMap Bell (VarEntry FinMap)} {NR MO SC INL SU INL' s f : Noun} {b : Bell}
+    {e : VarEntry FinMap} {nm : Nomm} (h : KeysR code ⟨cacheN NR MO SC INL SU, s, f⟩) (hm : IsMap mugF INL)
+    (he : FinMap.get code b = some e) (hp : putF mugF b.toNoun nm.toNoun INL = some INL') :
+    KeysR code ⟨cacheN NR MO SC INL' SU, s, f⟩ := by
+  obtain ⟨NR1, MO1, SC1, INL1, SU1, hc, h1, h2⟩ := h
+  simp only [cacheN, Noun.cell.injEq] at hc
+  obtain ⟨-, -, -, rfl, rfl⟩ := hc
+  obtain ⟨out, hput, -, hget⟩ := putF_spec mugF INL b.toNoun nm.toNoun hm
+  rw [hp] at hput
+  cases hput
+  refine ⟨_, _, _, _, _, rfl, h1, fun kn w hw => ?_⟩
+  rcases (hget kn w).1 hw with ⟨rfl, rfl⟩ | ⟨-, hw'⟩
+  · exact ⟨b, e, nm, rfl, he, rfl⟩
+  · exact h2 kn w hw'
+
+/-- **`KeysR` at the start of a gate**: the state's cache has it (`CacheGood`: `sureKeys`,
+`inlKeys`). -/
+theorem keysR_of_good {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (h : CacheGood code c) : KeysR code (cuRest (cacheNoun c)) :=
+  restKeys_iff.1 ⟨fun kn v hv => by
+    obtain ⟨b', -, hk, -⟩ := (h.sureKeys kn).1 ⟨v, hv⟩
+    exact ⟨b', hk⟩, h.inlKeys⟩
+
 /-- **`CacheGood` from what the gate keeps and the leaf's two key clauses.** -/
 theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     {env : Comp.CallEnv} {inl : Noun → Option Nomm}
@@ -233,8 +341,9 @@ theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinM
     (hin : ∀ kn v, Get c.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
       kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
     (hmk : ∀ b' s, FinMap.get c.mono b' = some s → ∃ e', FinMap.get code b' = some e')
-    (hnk : ∀ b' s, FinMap.get c.nary b' = some s → ∃ e', FinMap.get code b' = some e') :
+    (hsi : SccsIs code c.sccs) :
     CacheGood code c := by
+  have hnk := naryKeys_of_closed hR.2 hsg hsi
   obtain ⟨-, NR, MO, SC, INL, SU, hc, hNR, hSU, h1, h2⟩ := hA
   change cacheNoun c = cacheN NR MO SC INL SU at hc
   simp only [cacheNoun, cacheN, Noun.cell.injEq] at hc
@@ -305,8 +414,8 @@ theorem cacheGood_of_rest {Cls : Straight (TreapMap mugF) → Prop} {st : PSt}
     exact FinMap.toNoun_inj' (fun _ _ h => straight_toNoun_inj h) (Option.some.inj (h6.symm.trans hD.1))
   refine ⟨hs, hm, fun hK => ?_⟩
   rw [← hs] at hR
-  exact cacheGood_of_gate hA hR (hs ▸ g2.cache.sccs) hK.1 hK.2.1
-    (fun b' s hb' => g2.cache.monoKeys b' s (by rw [← hm]; exact hb')) hK.2.2
+  exact cacheGood_of_gate hA hR (hs ▸ g2.cache.sccs) hK.1 hK.2
+    (fun b' s hb' => g2.cache.monoKeys b' s (by rw [← hm]; exact hb')) (hs ▸ hg.good5.sccsIs)
 
 /-- **`UnaryCacheKeeps6` from the record and the leaf `UnaryRestKeys6`.** -/
 theorem unaryCacheKeeps6_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
