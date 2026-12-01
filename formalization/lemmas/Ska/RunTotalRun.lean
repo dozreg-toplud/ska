@@ -263,12 +263,12 @@ theorem bombL_ret (miss : Option Nat) (hd : g.drop = false) :
   obtain ⟨rfl, u1, b1, -⟩ := h1
   exact Ret.pure ⟨u1, u1.drop.trans hd, rfl, b1, lok_ofSure (sok_bunt _)⟩
 
-/-- **`+kerf` at the invariant**: a block that is there and a register. -/
+/-- **`+kerf` at the invariant**: a block that is there and a register below the counter. -/
 theorem kerfN_ret {nex : NextL S} (hd : g.drop = false) (hn : LOK π g nex.laz) :
-    Ret (kerf nex : CM Map (Nat × Nat)) g fun p g' => Up g g' ∧ g'.drop = false ∧ HasB g' p.1 := by
+    Ret (kerf nex : CM Map (Nat × Nat)) g fun p g' => Up g g' ∧ g'.drop = false ∧ HasB g' p.1 ∧ p.2 < g'.re := by
   refine (kerf_ret hd (lok_nodes hn).1 (lok_nodes hn).2).mono fun p g' h => ?_
-  obtain ⟨rfl, d, u, b⟩ := h
-  exact ⟨u, d, b⟩
+  obtain ⟨rfl, d, u, b, lt⟩ := h
+  exact ⟨u, d, b, lt⟩
 
 /-- **`+mede` at the invariant.** -/
 theorem medeN_ret (th : Jmp) (som : Noun) {laz : Lazy S} (hd : g.drop = false) (hn : LOK π g laz) :

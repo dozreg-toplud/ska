@@ -20,6 +20,10 @@ import lemmas.Ska.RunShapeTotal
   under `%done` and `%pick` (the fork's pair is given to the NEW yes label), `%7`, `%10`, the
   hints `%11` static and dynamic, kept or not, `%mean`, `%12`.
 * **`runLCHR_kerfPre`**: so the top run on `%done` from `gen0` returns a result with `KerfPre`.
+* The case `%6` under `%next` by its phases: `LeapOK` (phase L: `+leap` returns well-formed needs,
+  and a second leap finds nothing), `SixSimpleT` (phase S), `SixForkT` (phase F), and **`sixT_of`**:
+  `SixT` from the three (phase K, `+kerf` then phase S at one register, and the fuel `3` are
+  proved here: `sixNextLC_sure`, `copyAll_ret`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -755,6 +759,106 @@ theorem runLCHR_kerfPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
   obtain ⟨nex, g1, e, π', -, d, n⟩ :=
     runLCHR_ret env snd mono h6 nm Option.none hpre (fun o => o) CGoalL.done [] gen0 gen0_drop trivial
   exact ⟨nex, g1, e, d, (lok_nodes n.laz).1, (lok_nodes n.laz).2⟩
+
+/-! ## The case `%6` under `%next`, by its phases -/
+
+/-- `+copy` of each need of a list, at the invariant. -/
+theorem copyAll_ret : ∀ (bys : List (Lazy S)) {π : Nat → Nat} {g : Gen Map} {nex : NextL S}, g.drop = false →
+    NOK π g nex → (∀ b ∈ bys, LOK π g b) →
+    Ret (copyAll nex bys : CM Map (NextL S)) g fun nex' g' => Up g g' ∧ g'.drop = false ∧ NOK π g' nex'
+  | [], π, g, nex, hd, hn, _ => by unfold copyAll; exact Ret.pure ⟨Up.refl g, hd, hn⟩
+  | b :: rest, π, g, nex, hd, hn, hb => by
+    unfold copyAll
+    refine Ret.bind (copyN_ret hd hn.laz (hb b List.mem_cons_self)) fun nex1 g1 h1 => ?_
+    exact (copyAll_ret rest h1.2.1 h1.2.2 (fun b' hb' => (hb b' (List.mem_cons_of_mem _ hb')).up h1.1)).mono
+      fun nex' g' h => ⟨h1.1.trans h.1, h.2.1, h.2.2⟩
+
+/-- **Phase L**: `+leap` returns on a well-formed need, what it returns is well-formed (the rest
+and each part's need), and a second `+leap` of the rest finds nothing (`leap_twice`: the fuel). -/
+def LeapOK (S : Type) [HoonSet S] (q r : Nomm) : Prop :=
+  ∀ (k : Nat) (Pl : Nat → Prop) (π : Nat → Nat) (laz : Lazy S), LWf (SOK k) Pl π laz →
+    ∃ res, leap laz q r = some res ∧ ∀ rest bys, res = some (rest, bys) →
+      LWf (SOK k) Pl π rest ∧ (∀ b ∈ bys, LWf (SOK k) Pl π b) ∧ leap rest q r = some Option.none
+
+/-- **Phase S** (the goal's forks and bonds ask nothing): `+fork-sure`, the branches, `+sect`, the
+test under `%pick`. -/
+def SixSimpleT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (mono : Bool) : Prop :=
+  ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd mono sup (Nomm.n6 p q r) →
+    RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
+    RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
+    ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
+      NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true →
+      Ret (sixNextSimpleC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
+        (runLCHR env snd mono sup r) p laz th region) g (Post π g)
+
+/-- **Phase F** (a fork or bond of the goal asks something, and `+kerf` is not taken): `+fork`,
+the branches, `+sect`, the test into the branch block. -/
+def SixForkT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (mono : Bool) : Prop :=
+  ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd mono sup (Nomm.n6 p q r) →
+    RunT (runLCHR (S := S) (Map := Map) env snd mono sup p) → RunT (runLCHR (S := S) (Map := Map) env snd mono sup q) →
+    RunT (runLCHR (S := S) (Map := Map) env snd mono sup r) →
+    ∀ (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map), g.drop = false →
+      NOK π g ⟨laz, th⟩ → noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false →
+      Ret (sixNextForkC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q)
+        (runLCHR env snd mono sup r) p laz th region) g (Post π g)
+
+/-- On a fork-free goal the case takes phase S (the `sixNextL_ofSure` of `sixNextLC`). -/
+theorem sixNextLC_sure (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CM Map (NextL S)) (p q r : Nomm)
+    (fuel : Nat) (s : Sure S) (th : Jmp) (region : List Nat) :
+    sixNextLC cod rp rq rr p q r (fuel + 1) (ofSure s) th region =
+      sixNextSimpleC cod rp rq rr p (ofSure s) th region := by
+  have hl : leap (ofSure s) q r = some Option.none := by simp [leap, ofSure]
+  have hs : HoonSet.small (HoonSet.empty : S) = true :=
+    (HoonSet.small_iff _).mpr (fun x hx => absurd hx (HoonSet.mem_empty x))
+  have hn : noneEquivalentL (mk (Sure.bunt : Sure S) (ofSure s).fork (ofSure s).bond) = true := by
+    simp [noneEquivalentL, ofSure, Sure.bunt, noneForks, noneBonds, hs]
+  simp only [sixNextLC, hl, hn, Bool.not_true, Bool.false_eq_true, if_false]
+
+/-- **The case `%6` under `%next` from its three phases**: phase K is proved (`+kerf`, then
+phase S at one register), the fuel `3` is enough by `LeapOK`. -/
+theorem sixT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool}
+    (hl : ∀ sup p q r, RunPre env snd mono sup (Nomm.n6 p q r) → LeapOK S q r)
+    (hs : SixSimpleT S Map env snd mono) (hf : SixForkT S Map env snd mono) : SixT S Map env snd mono := by
+  intro sup p q r hpre hp hq hr
+  have base : ∀ (k : Nat) (π : Nat → Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) (g : Gen Map),
+      g.drop = false → NOK π g ⟨laz, th⟩ → leap laz q r = some Option.none →
+      Ret (sixNextLC env.cod (runLCHR env snd mono sup p) (runLCHR env snd mono sup q) (runLCHR env snd mono sup r)
+        p q r (k + 2) laz th region) g (Post π g) := by
+    intro k π laz th region g hd hn hleap
+    unfold sixNextLC
+    simp only [hleap]
+    split
+    · rename_i c1
+      have c1' : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false := by simpa using c1
+      split
+      · refine Ret.bind (kerfN_ret (nex := ⟨laz, th⟩) hd hn.laz) fun x g1 h1 => ?_
+        obtain ⟨out, pro⟩ := x
+        obtain ⟨u1, d1, b1, lt1⟩ := h1
+        rw [sixNextLC_sure]
+        have hs' : HoonSet.small (HoonSet.empty : S) = true :=
+          (HoonSet.small_iff _).mpr (fun x hx => absurd hx (HoonSet.mem_empty x))
+        exact (hs sup p q r hpre hp hq hr π _ (jmp0 out) region g1 d1
+          ⟨rfl, b1, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y), nb_this lt1⟩⟩
+          (by simp [noneEquivalentL, ofSure, Sure.bunt, noneForks, noneBonds, hs'])).mono
+          fun nex g' h => Post.trans (UpW.of_up u1 π) h
+      · exact hf sup p q r hpre hp hq hr π laz th region g hd hn c1'
+    · rename_i c1
+      exact hs sup p q r hpre hp hq hr π laz th region g hd hn (by simpa using c1)
+  intro π laz th region g hd hn
+  obtain ⟨res, el, hres⟩ := hl sup p q r hpre g.re (Lab g) π laz hn.laz
+  cases res with
+  | none => exact base 1 π laz th region g hd hn el
+  | some x =>
+    obtain ⟨rest, bys⟩ := x
+    obtain ⟨wr, wb, e2⟩ := hres rest bys rfl
+    unfold sixNextLC
+    simp only [el]
+    refine Ret.bind (base 0 π rest th region g hd ⟨hn.args, hn.th, wr⟩ e2) fun nex g1 h1 => ?_
+    obtain ⟨π1, w1, d1, n1⟩ := h1
+    exact (copyAll_ret bys d1 n1 (fun b hb => LOK.upw (wb b hb) w1)).mono
+      fun nex' g' h => ⟨π1, w1.trans (UpW.of_up h.1 π1), h.2.1, h.2.2⟩
 
 end Comp
 end SkaModel

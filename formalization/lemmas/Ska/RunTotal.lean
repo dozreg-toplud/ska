@@ -392,7 +392,7 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
     (hn : Nodes (fun _ s => LokOK s ∧ ∀ x, NMem s.ned x → x < g.re) 0 nex.laz)
     (hb : ∀ e ∈ entries nex.laz, HasB g e.1 ∧ HasT g e.1) :
     Ret (kerf nex : CM Map (Nat × Nat)) g fun p g' =>
-      p = (g.bo, g.re) ∧ g'.drop = false ∧ Up g g' ∧ HasB g' g.bo := by
+      p = (g.bo, g.re) ∧ g'.drop = false ∧ Up g g' ∧ HasB g' g.bo ∧ g.re < g'.re := by
   unfold kerf
   refine Ret.bind (emit_ret _ hd) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := h1
@@ -400,8 +400,8 @@ theorem kerf_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false)
   refine Ret.bind (kern_ret (o := g.bo) (laz := nex.laz) d1 ⟨⟨hn.1.1, by rw [r1]; exact hn.1.2, b1,
       fun h => absurd rfl h⟩, fun e he => ⟨(hn.2 e he).1, by rw [r1]; exact (hn.2 e he).2,
       u1.blocks _ (hb e he).1, fun _ => u1.tags _ (hb e he).2⟩⟩) fun r g2 h2 => ?_
-  obtain ⟨rfl, d2, _, u2⟩ := h2
-  exact Ret.pure ⟨by rw [r1], d2, u1.trans u2, u2.blocks _ b1⟩
+  obtain ⟨rfl, d2, lt2, u2⟩ := h2
+  exact Ret.pure ⟨by rw [r1], d2, u1.trans u2, u2.blocks _ b1, by omega⟩
 
 /-! ## `+mede` -/
 
