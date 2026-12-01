@@ -105,8 +105,21 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
 * `UnaryRunAt Ar` is the set of states where a poke runs `+compile-unary` (`UnaryRun`), and
   `rootAnswers17`, `answers17` take `UnaryReturnsOn Ar (UnaryRunAt
   Ar)`, which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
-  Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (open, not started),
+  Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (since T4 from `RunEnds`, below),
   `CalleeNeedsAlloc (UnaryRunAt Ar)` (open; checked), and for `answers` also `NaryReturns`.
+
+## Since T4 (2026-12-01): `+to-straight` returns, given `RunEnds`
+
+* `straightReturns_of : RunEnds → StraightReturns`.  `RunEnds`: at the state the top run leaves,
+  every jump's block is there and the chains of the blocks `+chase` passes end.  It is the part of
+  the block graph that fails in the middle of `+fork`, so it is not a clause of `Comp.Up`.
+* Proved under it: `+to-straight` of the whole-subject code is one statement about blocks
+  (`Ska/StraightTotal.lean`: `Comp.ChaseOK`, `Comp.toStraightF_isSome`); the run keeps the rest of
+  the block graph (`Comp.BG`: no `%lti`, every jump to a made label, a jump with arguments to a
+  block with parameters; the field `gr` of `Comp.Up`); `+kerf` adds the entry block and ops in
+  front of bodies (`Comp.toStraight_of_run`).
+* Checked on the real compiler (`tools/hoon/bgcheck.py`, before and after each of 8,024 runs):
+  every made label has a block, no cycle of passed blocks, the label certificate `Comp.LB`.
 
 Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
 41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at

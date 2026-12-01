@@ -16,6 +16,10 @@ with its thread.  Each returns, as a step of `Up`:
   returns when the two ends hop to one block, which is there and has no tag.
 * **`sect_ret`**: `+sect` returns the fork of the two branches' needs at two new labels.
 * **`sixSimpleT`**: phase S (`SixSimpleT`).
+* Since T4: every step here keeps the block graph `BG` (`Up.put` takes its step; `BG.put_args`,
+  `sectFold_grow` for the thread of `+sect`), and **`toStraight_of_run`**: `+to-straight` returns
+  on what `+kerf` leaves of a run's result, from `BG`, the presence of every jump's block and the
+  ending chains of passed blocks.
 -/
 
 set_option linter.unusedSectionVars false

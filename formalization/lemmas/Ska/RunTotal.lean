@@ -18,6 +18,12 @@ the BLOCKS of its labels, stated here once for every `S` and `Map`:
   parameter that ends in a `%hop` stays so (`hop`), an untagged block keeps where it hops
   (`same`).  `Below g`: every block and tag is below the label counter (`Up.below`).  `Up.step`,
   `Up.body`, `Up.of_eq`: the three kinds of step.  `OnlyRe g g'`: only `re` grew.
+* Since T4, `Up` also keeps the block graph: `gr : BG g → BG g'`.  `BG g`: the label counter is at
+  least `1`, every block is at a made label, has no `%lti`, jumps to made labels, and a jump with
+  arguments meets a block with parameters (`BlkG`).  `BG.step` is its one step lemma; `+emit`
+  takes `BlkN` of the new block.  What `+to-straight` asks beyond `BG` (every jump's block is
+  there, the chains of passed blocks end) fails in the middle of `+fork` and is not here.
+  `Bod g g'`: parameters and ends kept, ops in front (what `+kern` does).
 * `lookPath_some` (no condition), `sureRequireLook_some` (no look at axis `0`).
 * `kernLoop_ret`: `+kern-need` returns when the source register is not in the need and both are
   below the counter (its asserts `?< =(r d)`).
