@@ -611,5 +611,50 @@ theorem know_gate (dat : Bell → Option Datum) (res : Bell → Sock → Option 
   · simp [nock_exec, h]
   · simp [nock_exec, h, kwOut]
 
+/-! ## The sites of `cur`, in the step of the worklist -/
+
+/-- **The gate `idc`** is the model's `idc`. -/
+theorem bg_idc (ctx : Noun) (b : Bell) (k : Sock) :
+    nock (C bgIdcBat (C (C b.toNoun k.toNoun) ctx)) bgIdcBat = (idc b k).map Bell.toNoun := by
+  rw [bgIdcBat_eq]
+  simp [nock_exec, idc]
+
+set_option maxHeartbeats 4000000 in
+/-- **`(know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc)`** in the
+step of the worklist, with `rest` and `cur` pushed: the model's `know` on the
+nomm of `cur`'s datum under its bake (a crash without a datum or a bake), as
+`[nomm sites]`.  `hK`: the trap of `+know` on that nomm (`kw_trap`). -/
+theorem bg_sites (restN wb qsN qN stR frN idcS idcC pb gb rootN datB datS datC jetN varsN : Noun)
+    (dat : Bell → Option Datum) (datF : Bell → Option (FDatum FinMap))
+    (hdat : ∀ b : Bell, nock (C datB (C b.toNoun datC)) datB = some (unitNoun FDatum.toNoun (datF b)))
+    (hd : ∀ b, dat b = (datF b).map fun d => d.core)
+    (bak : FinMap Bell Sock) (cur : Bell)
+    (hK : ∀ (d : FDatum FinMap) (s : Sock), datF cur = some d → Treap.get bak cur = some s →
+      KwAt true dat idc s.toNoun (C datB (C datS datC)) (C bgIdcBat (C idcS idcC)) d.nomm) :
+    nock (C restN (C cur.toNoun (bgW wb qsN qN (C (bak.toNoun Sock.toNoun) stR) frN (C bgIdcBat (C idcS idcC)) pb
+        (bgG0 gb rootN (C datB (C datS datC)) jetN varsN)))) bgSites
+      = ((dat cur).bind fun d => (Treap.get bak cur).bind fun s => know true d.nomm s dat idc).map
+          fun r => C r.1.toNoun (listN (r.2.map siteN)) := by
+  have hdc := hdat cur
+  have hg := FinMap.getF_toNoun Sock.toNoun bak cur
+  have hc : (TKey.enc cur : Noun) = C cur.less.toNoun cur.fol := rfl
+  rw [hc] at hg
+  rw [hd, bgSites_eq]
+  simp only [Bell.toNoun] at hdc
+  rcases hdf : datF cur with _ | d <;> rw [hdf] at hdc
+  · simp [nock_exec, bgW, bgG0, Bell.toNoun, ana_kwArm, kwArm_eq, need.arm_at, need_gate_nil, hdc, unitNoun]
+  rcases hb : FinMap.get bak cur with _ | s <;> rw [hb] at hg
+  · have hb' : Treap.get bak cur = none := hb
+    have hgot := got_gate_nil (mug := mugF) layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+      _ (bak.toNoun Sock.toNoun) hg
+    simp [nock_exec, bgW, bgG0, Bell.toNoun, ana_kwArm, kwArm_eq, need.arm_at, hdc, unitNoun, by.arm_at, by_arm,
+      by.got.arm_at, got_arm, hgot, hb', FDatum.toNoun]
+  · have hb' : Treap.get bak cur = some s := hb
+    have hgot := got_gate (mug := mugF) layer2 ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+      _ (bak.toNoun Sock.toNoun) s.toNoun hg
+    have hk := know_gate dat idc (C datB (C datS datC)) (C bgIdcBat (C idcS idcC)) d.nomm s (hK d s hdf hb')
+    simp [nock_exec, bgW, bgG0, Bell.toNoun, ana_kwArm, kwArm_eq, need.arm_at, hdc, unitNoun, by.arm_at, by_arm,
+      by.got.arm_at, got_arm, hgot, hb', FDatum.toNoun, FDatum.core, hk]
+
 end Compiler
 end Formalization
