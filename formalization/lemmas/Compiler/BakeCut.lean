@@ -17,7 +17,8 @@ is never run (`ps_run`), so it has no equation; the nouns that hold it
 (`bgArm`, `bgBat`, `bgWork`, `bgEnd`) are named, never written out.
 
 The links are in `Compiler/BakeLink.lean`, `Compiler/BakeTouch.lean` (the
-touched gate) and `Compiler/BakeKnow.lean` (`+know`).
+touched gate), `Compiler/BakeKnow.lean` (`+know`), `Compiler/BakeStep.lean` (the
+step, the worklist) and `Compiler/BakeFinal.lean` (the final pass, the gate).
 -/
 
 namespace Formalization

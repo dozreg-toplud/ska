@@ -17,7 +17,8 @@ lemma takes "this gate noun computes this function" as two hypotheses:
 
 `KwAt n`: the trap on the nomm `n`, any subject sock-anno and any sites so
 far, is `knowGo` on `n`.  One lemma per case of the `?-`, each from `KwAt` of
-the sub-nomms.
+the sub-nomms; `kw_trap` is the induction, on the nomms with no `%10` at axis
+`0` (`NoAx0`: every nomm of the analysis).
 -/
 
 namespace Formalization

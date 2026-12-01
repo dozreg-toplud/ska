@@ -207,7 +207,137 @@ theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF) (resS qsN qN frN idcN 
       ju_put_arm, hju]
     rfl
 
+/-! ## The end of the worklist -/
+
+/-- The bunt of the sample of the gate `res` (a site `[*bell *sock]`). -/
+def bgResS : Noun := C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))
+
+theorem finalFold_foldlM (st : BSt FinMap) (L : List (Bell × Sock))
+    (s : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)) :
+    L.foldl (finalStep E st) (some s) = L.foldlM (fun r e => finalStep E st (some r) e) s := by
+  rw [← foldl_bind_eq_foldlM]
+  congr 1
+
+set_option maxHeartbeats 4000000 in
+/-- **The end of the worklist** (`bgEnd`: the print, then the final pass), on
+the state the loop ends in and any `qs`: the fold of `finalStep` over
+`bak.st`, as `[baked vars]`. -/
+theorem bg_end (H : BgHyp E datB datC jetB jetC datF) (qs : FinMap Bell Unit) (st : BSt FinMap) :
+    nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgEnd
+      = ((Treap.rap st.bak).foldl (finalStep E st) (some (Treap.empty, E.vars))).map fun r =>
+          C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun) := by
+  have hpr := rf_print (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgPrTrap bgFin
+    131070 0 (by unfold bgWS bgW bgG0; rf_ps)
+  have hbunt := bg_finBunt (C (C bgResBat (C bgResS
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st)))
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st))
+    (E.vars.toNoun FinMap.setNoun)
+    (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl) (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl)
+    (by simp only [nock_exec, bgWS, bgW, bgG0]; try kernel_rfl) (by simp only [nock_exec, bgWS, bgW, bgG0])
+  have hrep := rep_gate_list (fun e : Bell × Sock => C (TKey.enc e.1) e.2.toNoun)
+    (fun r : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit) =>
+      C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun))
+    (fun e r => finalStep E st (some r) e) by.battery layer2 bgFinGB (C bellBunt (C (A 1) (A 0)))
+    (C (C bgResBat (C bgResS (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st)))
+      (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st))
+    (st.bak.toNoun Sock.toNoun) (Tree.of_isMap (FinMap.isMap_toNoun Sock.toNoun st.bak)) (FinMap.rap st.bak)
+    (FinMap.preorder_toNoun Sock.toNoun st.bak) (Treap.empty, E.vars)
+    (fun e _ r => bg_finGate H bgResS (FinMap.setNoun qs) (listN []) (loob E.frozen) (C bgIdcBat (C idcS idcC)) pb gb
+      E.root.toNoun (C jetB (C jetS jetC)) st e.1 e.2 r.1 r.2)
+  have he : FinMap.toNoun varEntryNoun (Treap.empty : FinMap Bell (VarEntry FinMap)) = A 0 := FinMap.toNoun_empty _
+  rw [bgEnd_eq, hpr, bgFin_eq, bgFinDoor_eq, finalFold_foldlM]
+  obtain ⟨bak, fix, sout, inn, evals, grew⟩ := st
+  simp only [bgWS, bstN, bgW, bgG0, bgResS, he, List.map_nil, listN_nil] at hbunt hrep ⊢
+  simp [nock_exec, by.arm_at, by_arm, by.rep.arm_at, rep_arm, hbunt, hrep]
+  rfl
+
+/-! ## The gate of `+bake-graph` -/
+
+set_option maxHeartbeats 4000000 in
+/-- **The gate of `+bake-graph`** runs its worklist from the start: `pick`,
+`idc`, `frozen` (`|` in this pill), the state with the root's bake fixed, the
+queue `~[root]`. -/
+theorem bg_start (datG jetG : Noun) (hfr : E.frozen = false) :
+    nock (C bgBat (C (C E.root.toNoun (C datG (C jetG (E.vars.toNoun FinMap.setNoun)))) ana)) bgBat
+      = nock (bgWS E bgResS (C (C bgPickBat (C bgResS (bgG0 bgBat E.root.toNoun datG jetG
+            (E.vars.toNoun FinMap.setNoun)))) (bgG0 bgBat E.root.toNoun datG jetG (E.vars.toNoun FinMap.setNoun)))
+          bgResS bgBat datG jetG [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)) bgWork := by
+  have hc : (TKey.enc E.root : Noun) = C E.root.less.toNoun E.root.fol := rfl
+  have hbak := by_put_toNoun Sock.toNoun (Treap.empty : FinMap Bell Sock) E.root E.root.less
+  rw [show FinMap.toNoun Sock.toNoun (Treap.empty : FinMap Bell Sock) = A 0 from FinMap.toNoun_empty _, hc] at hbak
+  have hfix : nock (C in.put.battery (C (C E.root.less.toNoun E.root.fol) (C in.battery (C (A 0) layer2))))
+      in.put.battery = some (FinMap.setNoun (Treap.put (Treap.empty : FinMap Bell Unit) E.root ())) := by
+    have h := put_in_gate layer2 gorIn_morIn_layer2 _ _ _
+      (FinMap.putInF_setNoun (Treap.empty : FinMap Bell Unit) E.root)
+    rw [show FinMap.setNoun (Treap.empty : FinMap Bell Unit) = A 0 from FinMap.setNoun_empty, hc] at h
+    exact h
+  have h1 : FinMap.toNoun FinMap.setNoun (Treap.empty : FinMap Bell (FinMap Bell Unit)) = A 0 := FinMap.toNoun_empty _
+  have h2 : FinMap.toNoun (fun m : FinMap Bell (List Sock) => m.toNoun socksN)
+      (Treap.empty : FinMap Bell (FinMap Bell (List Sock))) = A 0 := FinMap.toNoun_empty _
+  have h3 : FinMap.setNoun (Treap.put (Treap.empty : FinMap Bell Unit) E.root ()) = C E.root.toNoun (C (A 0) (A 0)) :=
+    setNoun_single E.root
+  rw [congrArg (nock (C bgBat _)) bgBat_eq, bgBak0_eq, bgFix0_eq]
+  simp only [bgWS, bstN, bgW, bgG0, bgResS, bakeInit, Bell.toNoun, h1, h2, h3, hfr, List.map_cons, List.map_nil,
+    listN_cons, listN_nil] at hbak hfix ⊢
+  simp [nock_exec, by.arm_at, by_arm, by.put.arm_at, put_arm, hbak, in.arm_at, in_arm, in.put.arm_at, put_in_arm, hfix]
+  rfl
+
+/-- **The gate of `+bake-graph`** on `[root dat jetted vars]`, in `ana`: the
+model's `bakeGraph` at the fuel `bakeFuel`, as `[baked vars]`.  An equation of
+options: the pill's gate returns exactly where the model's worklist ends. -/
+theorem bg_gate (H : BgHyp E datB datC jetB jetC datF) (hfr : E.frozen = false) :
+    nock (C bgBat (C (C E.root.toNoun (C (C datB (C datS datC)) (C (C jetB (C jetS jetC))
+        (E.vars.toNoun FinMap.setNoun)))) ana)) bgBat
+      = (bakeGraph E (bakeFuel E)).map fun bg => C (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun) := by
+  rw [bg_start _ _ hfr, bg_work_bakeFuel H _ (fun qs st => bg_end H qs st)]
+  unfold bakeGraph
+  cases bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) <;> rfl
+
+/-- The arm `+bake-graph` builds its gate (under `~%`). -/
+theorem bg_arm_run (c : Noun) : ∃ B, nock c bgArm = some (C bgBat (C B c)) := by
+  have h : nock c bgArm = nock c bgArm := rfl
+  conv at h => rhs; arg 2; rw [bgArm_eq]
+  simp only [nock_exec] at h
+  exact ⟨_, h⟩
+
 end Final
+
+/-! ## The call of `+bake-graph` in `+ska-poke` -/
+
+set_option maxHeartbeats 4000000 in
+/-- **`BakeLinkAt` from the link of the gate `jetted`.**  The pill's call of
+`+bake-graph` in the baking half of `+ska-poke` returns the noun of the
+model's `bakeGraph E (bakeFuel E)`, for every environment `E` of the poke
+(`root-bell`, `dat` of the poke's datums and memo, `vars.lon`) with `fold`
+`&` and `frozen` `|` whose datums have no `%10` at axis `0`, given that the
+gate `jetted` computes `E.jetted` (`JetLinkAt`, open).  The gate `dat` is
+`datLinkAt`. -/
+theorem bakeLinkAt_of (root : Ident) (r1 r2 r3 r4 jRest codeN callsN seekN hotN : Noun)
+    (gr : Callgraph FinMap × Noun)
+    (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
+    (E : BEnv FinMap) (hroot : E.root = ⟨r.2.2.2.1.less, root.2⟩) (hdat : E.dat = pokeDat r.2.1 r.2.2.1)
+    (hfold : E.fold = true) (hfr : E.frozen = false) (hn : NoAx0Dat E)
+    (hjet : JetLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r E.jetted) :
+    BakeLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r E (bakeFuel E) := by
+  have H : BgHyp E srDatBat (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r)
+      srJetBat (C (srRootN root r) (C (datG (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun)
+        seekN hotN gr r)) (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r)))
+      (pokeDatF r.2.1 r.2.2.1) :=
+    ⟨datLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r,
+      fun b => by rw [hdat]; exact pokeDat_eq _ _ b, hjet, hfold, hn⟩
+  have hg := bg_gate (datS := srDatBunt) (jetS := srJetBunt) H hfr
+  have hr : E.root.toNoun = srRootN root r := by rw [hroot]; rfl
+  rw [hr] at hg
+  have ha := ana_bgArm
+  obtain ⟨B, hB⟩ := bg_arm_run ana
+  unfold BakeLinkAt
+  rw [← hg]
+  simp only [srBake, srS3, srS3x, datG, jetG, srS0, spAfter, spT0]
+  revert ha hB
+  generalize ana = K
+  intro ha hB
+  simp only [nock_exec, ha, hB, Option.bind_some]
+
 
 end Compiler
 end Formalization

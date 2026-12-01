@@ -417,15 +417,19 @@ theorem sweep_loop_iff (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = som
     rw [hr] at he
     exact evS_le_nock n _ _ _ he
 
-/-- The set `[id ~ ~]`. -/
-theorem setNoun_single (id : Ident) :
-    Treap.setNoun (Treap.ins (Treap.empty : FinMap Ident Unit) id) = C (identNoun id) (C (A 0) (A 0)) := by
-  have h := FinMap.putInF_setNoun (FinMap.empty : FinMap Ident Unit) id
+/-- The set `[id ~ ~]`, for any type of keys (an identity: `TKey.enc id` is
+`identNoun id`, `identEnc`). -/
+theorem setNoun_single {κ : Type} [DecidableEq κ] [TKey κ] (id : κ) :
+    Treap.setNoun (Treap.ins (Treap.empty : FinMap κ Unit) id) = C (TKey.enc id) (C (A 0) (A 0)) := by
+  have h := FinMap.putInF_setNoun (FinMap.empty : FinMap κ Unit) id
   rw [FinMap.setNoun_empty] at h
   have h2 : putInF mugF (TKey.enc id) (A 0) = some (C (TKey.enc id) (C (A 0) (A 0))) := by
     simp [putInF]
   rw [h2] at h
   exact (Option.some.inj h).symm.trans rfl
+
+/-- The key of an identity is its noun. -/
+theorem identEnc (id : Ident) : (TKey.enc id : Noun) = identNoun id := rfl
 
 /-- `+sweep` (arm `93` of `K`): the gate returns exactly what `Ana.sweep`
 returns at some fuel, on every state, in every context `K` with `ana` at
@@ -438,7 +442,7 @@ theorem sweep_gate (regsNoun : R → Noun) (K : Noun) (hK : slot? 31 K = some an
   have hrun : nock (sweepS0 regsNoun K id was st) ska_cg.sweep.battery
       = nock (sweepSubj regsNoun K id was st (Treap.ins Treap.empty id) [(id, kids st id)] [])
           ska_cg.sweep.loop := by
-    simp only [sweepSubj, stackNoun, listNoun, setNoun_single]
+    simp only [sweepSubj, stackNoun, listNoun, setNoun_single, identEnc]
     unfold sweepS0
     nock_open ska_cg.sweep.battery
     simp only [nock_exec, hkids]

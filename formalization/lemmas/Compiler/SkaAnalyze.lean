@@ -328,7 +328,7 @@ theorem sweep_batteryW (c : Noun → Noun → Option Noun) (hcf : ∀ s f, FFar 
     nockW c (sweepS0 regsNoun K id was st) ska_cg.sweep.battery
       = c (sweepSubj regsNoun K id was st (Treap.ins Treap.empty id) [(id, kids st id)] []) ska_cg.sweep.loop := by
   have hkids := kids_gate regsNoun K hK ska_cg.sweep.battery (identNoun id) (Treap.setNoun was) st
-  simp only [sweepSubj, stackNoun, listNoun, setNoun_single]
+  simp only [sweepSubj, stackNoun, listNoun, setNoun_single, identEnc]
   unfold sweepS0
   nockW_open ska_cg.sweep.battery
   simp (disch := ffar_disch) [nock_exec, hcf, hkids]
