@@ -13,7 +13,10 @@
 ::  %dire pokes and the return to the fresh state (1: every case alone);
 ::  `wipe` empties nary, mono, inl and sure of the cache before each %dire
 ::  (as %fast does when call.cole changes), so that every %dire compiles:
-::  without it the n-ary form of a key that %full compiled is a cache hit.
+::  without it the n-ary form of a key that %full compiled is a cache hit;
+::  `ring` starts from the state after %fast registers the core `cor` (/mm,
+::  the core of ringcall.hoon: its arms get rings at the first %full) and
+::  takes `cor` as the subject and calls of its arms as the leaves.
 ::  Formulas: `us` (contexts) applied to `ls` (leaves), and with `deep` the
 ::  contexts `vs` around those.  The leaves and contexts aim at the crash
 ::  sites of +run: an axis into a known atom, a constant where an atom or a
@@ -27,11 +30,22 @@
 =/  deep=?  |
 =/  keep=@ud  1
 =/  wipe=?  |
+=/  ring=?  |
+=/  ma=*  [6 [3 [0 3]] [9 5 [10 [3 [0 7]] [0 1]]] [1 0]]
+=/  mb=*  [6 [3 [0 3]] [9 4 [10 [3 [0 7]] [0 1]]] [1 1]]
+=/  cor=*  [[ma mb] [1 2 3 4 5 6 0]]
 =/  dec=*
   [8 [1 0] [8 [1 [6 [5 [4 [0 6]] [0 7]] [0 6] [9 2 [10 [6 [4 [0 6]]] [0 1]]]]] [9 2 [0 1]]]]
 =/  gat=*  [8 [1 [[4 [0 6]] 0 0]] [9 2 [10 [6 [0 3]] [0 2]]]]
 =/  unk=*  [4 [0 1]]
 =/  ls=(list *)
+  ?:  ring
+    :~  [9 4 [0 1]]
+        [9 5 [0 1]]
+        [[9 4 [0 1]] [9 5 [0 1]]]
+        [9 4 [10 [3 unk] [0 1]]]
+        [9 4 [10 [6 unk] [0 1]]]
+    ==
   :~  [0 1]
       [0 2]
       [0 3]
@@ -145,13 +159,14 @@
   %+  turn  one
   |=  f=*
   (turn vs |=(v=$-(* *) (v f)))
-=/  subs=(list *)  ~[0 [1 2] [[1 2] 3 4]]
+=/  subs=(list *)  ?:(ring ~[cor] ~[0 [1 2] [[1 2] 3 4]])
 =/  cases=(list [sub=* fol=*])
   %-  zing
   %+  turn  fols
   |=  f=*
   (turn subs |=(s=* [s f]))
 ~&  [%cases (lent cases)]
+=?  ..poke  ring  +:(poke [%fast | ~[[/mm [& cor]]]])
 =/  start  ..poke
 =/  n=@ud  0
 =/  dires=@ud  0

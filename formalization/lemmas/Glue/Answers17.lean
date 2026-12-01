@@ -62,7 +62,8 @@ are carried to the compile step itself:
 Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
 41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at
 every key of `code`, mono and n-ary (135,476 pokes; the same with the cache emptied before each
-`%dire`, so that each compiles, and in rows of 40 `%full` pokes on one state).
+`%dire`, so that each compiles, and in rows of 40 `%full` pokes on one state), and 2,300 formulas
+calling the arms of a core registered by `%fast` (direct callees with rings) with 14,040 `%dire`.
 -/
 
 set_option linter.unusedSectionVars false

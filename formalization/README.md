@@ -8865,6 +8865,7 @@ import only its theorems.  So:
        `mono` at every key of `code` (12,416 and 135,476 `%dire` pokes), and the 56,580 again in
        rows of 40 on one state (43,670 `%dire` pokes), and the 56,580 with `nary`, `mono`, `inl`,
        `sure` of the cache emptied before each `%dire` (135,476 compiles from an empty cache; without
-       that the n-ary form of a key `%full` compiled is a cache hit): every poke returns.  Not
-       covered: callees with rings (K's `hintcalls.hoon`, `ringdump.hoon`), `PGood6` states that no
-       poke reaches.
+       that the n-ary form of a key `%full` compiled is a cache hit), and 2,300 formulas that call
+       the arms of a core registered by `%fast` (rings `[/mm 4]`, `[/mm 5]` in `call.cole`,
+       `jets-hot` `~`; 14,040 `%dire` pokes, with and without the emptied cache): every poke
+       returns.  Not covered: `PGood6` states that no poke reaches, hot jets (not admitted).
