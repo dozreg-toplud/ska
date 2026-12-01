@@ -223,11 +223,16 @@ leaves (K) and the optimizer leaf (H).  The four leaves across the pokes (`stabl
 (`DireGood6`) are hypotheses of their own (`gap17` derives both). -/
 structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
     (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop) : Prop where
-  /-- I: `+compile-scc` on the `%dire` path, up to rings. -/
+  /-- I: `+compile-scc` on the `%dire` path, up to rings, FROM A CACHE THAT IS THE REFERENCE'S
+  (`CacheOKR` of the start in front of both conjuncts since G5, 2026-12-01: track I's finding F2,
+  `Glue/SccLeaf.lean`, `SccAt`.  On a hit `+compile-scc-in` returns entries of the cache it was
+  given, so "the returned forms are the reference's" without that premise is `CacheOKR` at the
+  state, which only the assembly's induction has; the one use, `compileStep_specOnR`, has it). -/
   scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    CacheOKR Ar ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
-      (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c')
+      CacheOKR Ar ref st.long st.jets st.hot c'
   /-- I + no owner: the compile returns where it runs. -/
   answers : ∀ (st : PSt) b m s, Rd st b → InvSR Ar libP ref st →
     ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome

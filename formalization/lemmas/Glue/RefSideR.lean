@@ -67,6 +67,16 @@ structure RingLeaves (S : Type) [Comp.HoonSet S] (lib : Lib) (D : CompData FinMa
   uni0 : ∀ long jets hot b m s, InvB lib long → Tr long jets hot → refDH S (noRingD D) sn long jets hot b m = some s →
     RingUniform s
 
+/-- **`RingLeaves` is antitone in the tables it is asked at** (G5). -/
+theorem RingLeaves.mono {S : Type} [Comp.HoonSet S] {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun}
+    {sn : LongB FinMap → SndT} {Tr Tr' : LongB FinMap → Noun → Noun → Prop}
+    (hT : ∀ long jets hot, Tr' long jets hot → Tr long jets hot) (P : RingLeaves S lib D sn Tr) :
+    RingLeaves S lib D sn Tr' where
+  eraseU := fun long jets hot b nm hB ht => P.eraseU long jets hot b nm hB (hT _ _ _ ht)
+  eraseF := fun long jets hot b nb nm cape data hB ht => P.eraseF long jets hot b nb nm cape data hB (hT _ _ _ ht)
+  uniR := fun long jets hot b m s hB ht => P.uniR long jets hot b m s hB (hT _ _ _ ht)
+  uni0 := fun long jets hot b m s hB ht => P.uni0 long jets hot b m s hB (hT _ _ _ ht)
+
 variable {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun} {sn : LongB FinMap → SndT}
   {Tr : LongB FinMap → Noun → Noun → Prop}
 

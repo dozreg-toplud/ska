@@ -327,6 +327,15 @@ structure InFragOnH (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib) (D : Co
     b.less = Sock.mk cape data → (refDH S D sn long jets hot b false).isSome →
     FN (D.env long jets hot b false) (N long jets hot) b cape (D.bake long jets hot b) nm
 
+/-- **`InFragOnH` is antitone in the tables it is asked at** (G5): asked at more tables, it holds
+at fewer. -/
+theorem InFragOnH.mono {Ar : ArmsP} {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun}
+    {sn : LongB FinMap → SndT} {N : LongB FinMap → Noun → Noun → Needs} {FM : MonoClassH} {FN : NaryClass}
+    {Tr' : LongB FinMap → Noun → Noun → Prop} (hT : ∀ long jets hot, Tr' long jets hot → Tr long jets hot)
+    (P : InFragOnH S Ar lib D sn N FM FN Tr) : InFragOnH S Ar lib D sn N FM FN Tr' where
+  inFragM := fun long jets hot b nm hB ht => P.inFragM long jets hot b nm hB (hT _ _ _ ht)
+  inFragN := fun long jets hot b nm cape data hB ht => P.inFragN long jets hot b nm cape data hB (hT _ _ _ ht)
+
 theorem refSideMOnH_refDH {Ar : ArmsP} {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     {sn : LongB FinMap → SndT} {N : LongB FinMap → Noun → Noun → Needs} {FM : MonoClassH} {FN : NaryClass}
     (P : InFragOnH S Ar lib D sn N FM FN Tr) : RefSideMOnH S Ar lib (refDH S D sn) N D sn FM FN Tr where

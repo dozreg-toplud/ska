@@ -150,8 +150,9 @@ structure CompStateOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR �
       (CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long st.jets st.hot c')
   scc : ∀ (st : CSt M Map J H CR) b q m c', I st → A.sccOf b st.long st.cache.sccs = some q →
     A.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    CacheOKR A ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO A s s') ∧
-      (CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long st.jets st.hot c')
+      CacheOKR A ref st.long st.jets st.hot c'
   answers : ∀ (st : CSt M Map J H CR) b m s, Rd st b → InvSR A lib ref st →
     ref st.long st.jets st.hot b m = some s → (compileStep A st b m).isSome
   stable : ∀ (st : CSt M Map J H CR) s f r b m x, I st → A.skaPoke s f st.long st.jets st.hot = some r →
@@ -195,8 +196,8 @@ theorem compStateOnR_of (hC : CompStateOn A lib ref I Rd)
     CompStateOnR A lib ref I Rd where
   unary := fun st b q s n c' hrd hq hu' =>
     ⟨⟨s, (hC.unary st b q s n c' hrd hq hu').1, sameO_refl A s⟩, hu st b q s n c' hrd hq hu'⟩
-  scc := fun st b q m c' hi hq hs' =>
-    ⟨fun b' s h => ⟨s, (hC.scc st b q m c' hi hq hs').1 b' s h, sameO_refl A s⟩, hs st b q m c' hi hq hs'⟩
+  scc := fun st b q m c' hi hq hs' hok =>
+    ⟨fun b' s h => ⟨s, (hC.scc st b q m c' hi hq hs').1 b' s h, sameO_refl A s⟩, hs st b q m c' hi hq hs' hok⟩
   answers := ha
   stable := fun st s f r b m x hi hr hB hx => ⟨x, hC.stable st s f r b m x hi hr hB hx, sameO_refl A x⟩
   jetRoot := hC.jetRoot
@@ -247,8 +248,8 @@ theorem compileStep_specOnR (hC : CompStateOnR A lib ref I Rd) {st st' : CSt M M
       obtain ⟨⟨m1, c1⟩, hu, s1, hs1, he⟩ := hc
       simp only [Prod.mk.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
-      obtain ⟨hr, hk⟩ := hC.scc st b (scc, sccs) m1 c1 (hi rfl) hq hu
-      exact ⟨hr b _ hs1, hk hok⟩
+      obtain ⟨hr, hk⟩ := hC.scc st b (scc, sccs) m1 c1 (hi rfl) hq hu hok
+      exact ⟨hr b _ hs1, hk⟩
 
 /-- `needOf_eqOn` up to rings (the need is kept by `SameO`). -/
 theorem needOf_eqOnR (hC : CompStateOnR A lib ref I Rd) {st : CSt M Map J H CR} (hrd : ∀ b, Rd st b)

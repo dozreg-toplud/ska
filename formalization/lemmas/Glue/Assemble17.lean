@@ -7,6 +7,7 @@ import lemmas.Glue.RefSoft
 import lemmas.Glue.UnaryGate8
 import lemmas.Glue.PokeOtherFast
 import lemmas.Glue.PokeDireReach
+import lemmas.Ska.CompEnvCongr
 
 /-!
 # The assembly, seventeenth pass (track G): the leaves across the pokes derived
@@ -99,7 +100,7 @@ theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun �
     exact hg
 
 /-- **K's gate at ONE record** (G4, 2026-12-01): the pill's `+compile-unary` at a key of a
-`PGood6` state with `jets-hot = ~` is the model AT THE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)IRONMENT OF THE RECORD `GateRestAt`
+`PGood6` state with `jets-hot = ~` is the model AT THE ENVIRONMENT OF THE RECORD `GateRestAt`
 (`finishLUCMR` at a hint-free key; at a hinted one the hinted model without rings, up to rings).
 K's `unaryOut_of_gate8` and `unaryOutH_of_gateH` (`UnaryGate8.lean`) are this at the record that
 `GateRest8All` gives, with the environment left existential; the tie to `D` (`UnaryEnvIsR`)
@@ -157,30 +158,34 @@ theorem unaryOut_of_rest {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fla
       exact ⟨s0, hsame, H.uniform.1 s' hs', H.uniform.2 s0 hs0, hs0⟩
   · cases hr
 
-/-- **THE ONE CONDITION THAT TIES K'S GATE TO `D`** (K, I; G picks `D`; restated G4, 2026-12-01).
-At a state where the pill's pokes run `+compile-unary` (`UnaryRun`: the cache is the compiler's
-own), an environment `envOf CODE COLE need sure sof` AT WHICH K'S RECORD HOLDS (`GateRestAt`:
-its `agree` says that `need` and `sure` are those of `nary.cache` and `sure.cache` after
-`+compile-scc-in`, its `callees` / `table` that the callees the run compiles get them) compiles
-the key's nomm as `D.env` does.  It holds when `D.env` gives, at the callees the compile of the
-key reads, the needs the caches hold there; so it says that those are a function of the table,
-`jets-hot` and the bell, not of the history of the cache.  On the real compiler:
-`tools/hoon/unaryenv.hoon` (the code, the needs of the callees and the `nary` forms a `%dire`
-gives at a reached state are those of a cold cache at the same table, at every key after every
-poke).
+/-- **THE ONE CONDITION THAT TIES K'S GATE TO `D`** (K, I; G picks `D`; restated G4, CALLEE-WISE
+since G5, 2026-12-01).  At a state where the pill's pokes run `+compile-unary` (`UnaryRun`: the
+cache is the compiler's own), an environment `envOf CODE COLE need sure sof` AT WHICH K'S RECORD
+HOLDS (`GateRestAt`: its `agree` says that `need` and `sure` are those of `nary.cache` and
+`sure.cache` after `+compile-scc-in`, its `callees` / `table` that the callees the run compiles
+get them) AGREES WITH `D.env` AT THE DIRECT CALLEES OF THE KEY'S NOMM (`Comp.EnvOnC` at `mono`
+`&`: the need, the purity, the code entry and, at a hint-free key, the ring of each callee; at a
+hinted key also the purity of the traps of its constant `%mean`s, `Comp.EnvOn`).  The unary run
+reads nothing else of an environment (`Comp.finishLUCMR_congr`, `Comp.finishLUCH_congr`), so the
+two compile the nomm alike (`unaryOutD_of_gate`).  It says that the needs the caches hold at the
+callees are a function of the table, `jets-hot` and the bell, not of the history of the cache.
+On the real compiler: `tools/hoon/unaryenv.hoon` (the code, the needs of the callees and the
+`nary` forms a `%dire` gives at a reached state are those of a cold cache at the same table, at
+every key after every poke).
 
-The statement this replaces (`Assemble16.lean`, `UnaryOutD`, HISTORY) had no premise on `need`,
-`sure`, `sof` and was unsatisfiable. -/
+HISTORY.  Until G4 it had no premise on `need`, `sure`, `sof` and was unsatisfiable
+(`Assemble16.lean`, `UnaryOutD`).  G4's form asked the two finishers to be equal; this one is
+the condition on the environments that implies it, bell by bell. -/
 def UnaryEnvIsR (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool),
     PGood6 OptTotal st → st.hot = A 0 → UnaryRun Ar st b → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
-    (e.nomm.noHint = true → Comp.finishLUCMR (S := CSet) (Map := TreapMap mugF) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm =
-      Comp.finishLUCMR (S := CSet) (Map := TreapMap mugF) (D.env st.long st.jets st.hot b true) e.nomm) ∧
-    (e.nomm.noHint = false → Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing (snP st.long) e.nomm =
-      Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) (D.env st.long st.jets st.hot b true).noRing (snP st.long) e.nomm)
+    (e.nomm.noHint = true → Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (D.env st.long st.jets st.hot b true) e.nomm) ∧
+    (e.nomm.noHint = false → Comp.EnvOn true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing
+      (D.env st.long st.jets st.hot b true).noRing e.nomm)
 
 /-- **`UnaryOutD` from K's gate record and the tie `UnaryEnvIsR`.** -/
 theorem unaryOutD_of_gate {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
@@ -192,9 +197,9 @@ theorem unaryOutD_of_gate {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg (hz' rfl) he hcole
   obtain ⟨h1, h2⟩ := unaryOut_of_rest hUA hg (hz' rfl) (hFL st hg) he hcole H hu
   obtain ⟨t1, t2⟩ := hE st b e COLE NM CA need sure sof hg (hz' rfl) hrun he hcole H
-  refine ⟨fun hn => (t1 hn) ▸ h1 hn, fun hn => ?_⟩
+  refine ⟨fun hn => (Comp.finishLUCMR_congr (S := CSet) (Map := TreapMap mugF) (t1 hn)) ▸ h1 hn, fun hn => ?_⟩
   obtain ⟨s', a1, a2, a3, a4⟩ := h2 hn
-  exact ⟨s', a1, a2, a3, (t2 hn) ▸ a4⟩
+  exact ⟨s', a1, a2, a3, (Comp.finishLUCH_congr (S := CSet) (Map := TreapMap mugF) (snP st.long) (t2 hn)) ▸ a4⟩
 
 /-- **The `+compile-unary` leaves of `gap17`** (K, P, I).  (The hinted keys are in `GateRest8All`
 since K's record over both halves, 2026-12-01: `GateRestH`.) -/
@@ -204,8 +209,8 @@ structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun N
   gate8 : GateRest8All flagsOf OptTotal
   /-- P: the flags of the code table are loobs at `PGood6` states. -/
   flags : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code
-  /-- K, I: where the pokes run `+compile-unary`, the environment of K's record compiles the
-  key's nomm as `D.env` does. -/
+  /-- K, I: where the pokes run `+compile-unary`, the environment of K's record is `D.env` at
+  the direct callees of the key's nomm. -/
   env : UnaryEnvIsR Ar D
   /-- I, K: `+compile-unary` keeps the cache up to rings, at `refS`, where the pokes run it. -/
   cache : UnaryCacheOKR Ar (refS D) true

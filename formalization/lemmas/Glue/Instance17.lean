@@ -1,5 +1,6 @@
 import lemmas.Glue.Assemble17
 import lemmas.Compiler.PokeLinkFlags
+import lemmas.Glue.SccLeaf
 
 /-!
 # The top theorem at CONCRETE arms and data (track G3, 2026-12-01)
@@ -275,10 +276,11 @@ theorem piecesEq_of_frame {T : FinTab} {L L' : LongB FinMap} {j j' h : Noun} {b 
   ord := H.ord.symm
   bake := rfl
 
-/-- **The frame of `+ska-poke`** (the smaller statement `StableDR` reduces to at `DOf T`). -/
-def FramePoke (Ar : ArmsP) (T : FinTab) : Prop :=
-  ∀ (st : PSt) s f r b nb, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → realOf st.long.code b = some nb →
-    FrameAt T st.long st.jets st.hot r.2.1 r.2.2.1 b
+/-- **The frame of `+ska-poke`** (the smaller statement `StableDR` reduces to at `DOf T`), at the
+states whose table is in `X`. -/
+def FramePoke (Ar : ArmsP) (T : FinTab) (X : LongB FinMap → Prop) : Prop :=
+  ∀ (st : PSt) s f r b nb, X st.long → I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+    realOf st.long.code b = some nb → FrameAt T st.long st.jets st.hot r.2.1 r.2.2.1 b
 
 /-- **An old bell reaches the same bells after the poke**: an old bell of a closed table reaches after `+ska-poke`
 what it reached before (P's `reach_old`, `reach_mono_old` on `addCode`). -/
@@ -304,7 +306,7 @@ theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → 
 states are `PGood9` (the table is closed: `PGood2.closed`). -/
 theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {T : FinTab} (hR : Route14 Ar env jet fold frozen bf)
-    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (H : FramePoke Ar T) :
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (H : FramePoke Ar T fun _ => True) :
     StableDR Ar (DOf T) := by
   intro st s f r b nb hi hp hb
   have hp' := hp
@@ -313,7 +315,7 @@ theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun →
   have hb' : FinMap.get st.long.code b ≠ none := fun h0 => by
     have h0' : Treap.get st.long.code b = none := h0
     simp [realOf, h0'] at hb
-  exact piecesEq_of_frame (reach_frame hp' hC hb') (H st s f r b nb hi hp hb)
+  exact piecesEq_of_frame (reach_frame hp' hC hb') (H st s f r b nb trivial hi hp hb)
 
 /-! ## FINDING 2 (G3) and its repair (G4): the leaves of `+compile-unary` -/
 
@@ -337,53 +339,500 @@ theorem unaryOutD_cacheBlind {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) N
     (h2 : Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot c' = some r') : r.1.1 = r'.1.1 :=
   Option.some.inj ((hK st b e r hg he h1 hn).symm.trans (hK { st with cache := c' } b e r' hg' he h2 hn))
 
+/-! ## The mask of `envD` is harmless (G5): the runs read `env` at the bells `b` reaches -/
+
+/-- The direct callees of a nomm are among its `%2` info bells. -/
+theorem callBells_sub_infos : ∀ (nm : Nomm) (c : Bell), c ∈ Comp.callBells nm → c ∈ nommInfos nm := by
+  intro nm
+  induction nm with
+  | n0 _ => intro c h; simp [Comp.callBells] at h
+  | n1 _ => intro c h; simp [Comp.callBells] at h
+  | n3 p ihp => intro c h; exact ihp c h
+  | n4 p ihp => intro c h; exact ihp c h
+  | n11s _ q _ ihq => intro c h; exact ihq c h
+  | cons p q ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n5 p q ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n7 p q ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n10 _ p q ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n11d _ p q _ ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n12 p q ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | mean p _ q _ _ ihp ihq =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+  | n6 p q r ihp ihq ihr =>
+    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (fun h => h.imp (ihp c) (ihq c)) (ihr c)
+  | n2 p q info ihp ihq =>
+    intro c h
+    rcases info with _ | ⟨b, k⟩
+    · simp only [Comp.callBells, nommInfos, List.mem_append, List.nil_append, List.append_nil] at h ⊢
+      exact h.imp (ihp c) (ihq c)
+    · simp only [Comp.callBells, nommInfos, List.mem_append, List.mem_singleton] at h ⊢
+      rcases h with (h | h) | h
+      · exact Or.inr h
+      · exact Or.inl (Or.inl (ihp c h))
+      · exact Or.inl (Or.inr (ihq c h))
+
+/-- **A direct callee of a key's nomm is reached from the key** (P's `InfoCalls` and
+`CodeClosed`: the info bells are among the `calls`, which are keys). -/
+theorem reach_callee {T : FinMap Bell (VarEntry FinMap)} (hC : CodeClosed T) (hI : InfoCalls T) {b c : Bell}
+    {e : VarEntry FinMap} (he : FinMap.get T b = some e) (hc : c ∈ Comp.callBells e.nomm) : Compiler.Reach T b c :=
+  have hi := callBells_sub_infos _ _ hc
+  Compiler.Reach.step ⟨e, he, hI b e he c hi, (hC b e he).2 c hi⟩ (Compiler.Reach.refl c)
+
+/-- What `+inlined` can make a direct callee of its product from the callees `l` of the nomm it
+walks: one of `l`, or a direct callee of the product of the recursion at one of `l`. -/
+def InlFrom (go : Bell → Option Nomm) (l : List Bell) (c : Bell) : Prop :=
+  c ∈ l ∨ ∃ c0 ∈ l, ∃ m0, go c0 = some m0 ∧ c ∈ Comp.callBells m0
+
+theorem InlFrom.mono {go : Bell → Option Nomm} {l l' : List Bell} {c : Bell} (h : ∀ x ∈ l, x ∈ l')
+    (H : InlFrom go l c) : InlFrom go l' c :=
+  H.elim (fun h1 => Or.inl (h c h1)) fun ⟨c0, h0, m0, hg, hm⟩ => Or.inr ⟨c0, h c0 h0, m0, hg, hm⟩
+
+/-- A case of `inlWalk_calls` with two parts whose callees are appended. -/
+local macro "inl_bin " ihp:ident ihq:ident : tactic => `(tactic| (
+    intro m h c hc
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, d, hd, hm⟩ := h
+    subst hm
+    simp only [Comp.callBells, List.mem_append] at hc
+    rcases hc with hc | hc
+    · exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+    · exact ($ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])))
+
+/-- A case with one part. -/
+local macro "inl_un " ihp:ident : tactic => `(tactic| (
+    intro m h c hc
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, hm⟩ := h
+    subst hm
+    simp only [Comp.callBells] at hc
+    exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])))
+
+/-- **The direct callees of what the walk of `+inlined` gives**: those of the nomm, and those
+of the nomms it puts in place of a call. -/
+theorem inlWalk_calls {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go : Bell → Option Nomm} :
+    ∀ (nm m : Nomm), inlWalk calls hot single go nm = some m →
+      ∀ c ∈ Comp.callBells m, InlFrom go (Comp.callBells nm) c := by
+  intro nm
+  induction nm with
+  | n0 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callBells] at hc
+  | n1 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callBells] at hc
+  | n3 p ihp => inl_un ihp
+  | n4 p ihp => inl_un ihp
+  | n11s _ q _ ihq => inl_un ihq
+  | cons p q ihp ihq => inl_bin ihp ihq
+  | n5 p q ihp ihq => inl_bin ihp ihq
+  | n7 p q ihp ihq => inl_bin ihp ihq
+  | n10 _ p q ihp ihq => inl_bin ihp ihq
+  | n11d _ p q _ ihp ihq => inl_bin ihp ihq
+  | n12 p q ihp ihq => inl_bin ihp ihq
+  | mean p _ q _ _ ihp ihq => inl_bin ihp ihq
+  | n6 p q r ihp ihq ihr =>
+    intro m h c hc
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, d, hd, e, he, rfl⟩ := h
+    simp only [Comp.callBells, List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+    · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+    · exact (ihr e he c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+  | n2 p q info ihp ihq =>
+    intro m h c hc
+    rcases info with _ | ⟨c0, k⟩
+    · simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+      obtain ⟨a, ha, d, hd, rfl⟩ := h
+      simp only [Comp.callBells, List.mem_append, List.nil_append] at hc
+      rcases hc with hc | hc
+      · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+      · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+    · simp only [inlWalk, Option.bind_eq_some_iff] at h
+      obtain ⟨a, ha, d, hd, h⟩ := h
+      have key : ∀ c, c ∈ Comp.callBells (Nomm.n2 a d (some (c0, k))) →
+          InlFrom go (Comp.callBells (Nomm.n2 p q (some (c0, k)))) c := by
+        intro c hc
+        simp only [Comp.callBells, List.mem_append, List.mem_singleton] at hc
+        rcases hc with (hc | hc) | hc
+        · exact Or.inl (by simp [Comp.callBells, hc])
+        · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+        · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+      split at h
+      · obtain ⟨m0, hg, h⟩ := Option.bind_eq_some_iff.1 h
+        obtain rfl := Option.some.inj h
+        split at hc
+        · exact key c hc
+        · simp only [Comp.callBells, List.mem_append] at hc
+          rcases hc with hc | hc
+          · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+          · exact Or.inr ⟨c0, by simp [Comp.callBells], m0, hg, hc⟩
+      · obtain rfl := Option.some.inj h
+        exact key c hc
+
+/-- **Every direct callee of the nomm `+inlined` gives for `b` is reached from `b`.** -/
+theorem reach_inlinedM {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {hot single : Bell → Bool} :
+    ∀ (fuel : Nat) (b : Bell) (m : Nomm), inlinedM (realOf L.code) (callsP L) hot single fuel b = some m →
+      ∀ c ∈ Comp.callBells m, Compiler.Reach L.code b c := by
+  intro fuel
+  induction fuel with
+  | zero => intro b m h; simp [inlinedM] at h
+  | succ f ih =>
+    intro b m h c hc
+    simp only [inlinedM, Option.bind_eq_some_iff] at h
+    obtain ⟨nb, hnb, hw⟩ := h
+    have hnb' : (Treap.get L.code b).map (·.nomm) = some nb := hnb
+    obtain ⟨e, he', rfl⟩ := Option.map_eq_some_iff.1 hnb'
+    have he : FinMap.get L.code b = some e := he'
+    rcases inlWalk_calls _ _ hw c hc with h1 | ⟨c0, h0, m0, hg, hm⟩
+    · exact reach_callee hC hI he h1
+    · exact (reach_callee hC hI he h0).trans (ih c0 m0 hg c hm)
+
+/-- The same for `inlP`. -/
+theorem reach_inl {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {j h : Noun} {b : Bell}
+    {nm : Nomm} (hn : inlP L j h b = some nm) : ∀ c ∈ Comp.callBells nm, Compiler.Reach L.code b c := by
+  have h' : inlOf L (hotP j h) b = some nm := hn
+  unfold inlOf at h'
+  split at h'
+  · exact reach_inlinedM hC hI _ b nm h'
+  · cases h'
+
+/-- `call.cole` of the jets noun of a `PGood6` state is the `COLE` the gates read. -/
+theorem coleP_of_good {st : PSt} (hg : PGood6 OptTotal st) {COLE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) : coleP st.jets = COLE := by
+  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, hca⟩ := gateCole_of_good hg
+  rw [hca] at hc
+  obtain rfl := Option.some.inj hc
+  have e : slot? 126 (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) = some ca := by simp [nock_exec]
+  simp [coleP, hj, e]
+
+open Classical in
+/-- **THE MASK OF `envD` IS HARMLESS AT A BELL `b` REACHES**: there `envD T` is the environment
+of the state's nouns (`envOf`) at any `need`, `sure`, `sof` that are `T`'s at that bell.  With
+`reach_callee` (the key's nomm) and `reach_inl` (the nomm of `+inlined`) every bell a run reads
+`env` at is such a bell (`Comp.runLCMR_congr` ..), so the mask cuts nothing the compile reads. -/
+theorem envAt_envD (T : FinTab) {mono : Bool} {L : LongB FinMap} {j h : Noun} {b c : Bell}
+    {need : Bell → Option NeedOrd} {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hr : Compiler.Reach L.code b c) (hn : need c = T.need L h c)
+    (hs : mono = false → sure c = T.sure L h c ∧ ∀ x p q nd, sof x p q c nd = T.sof L h b x p q c nd) :
+    Comp.EnvAt mono (envOf (codeNoun flagsOf L.code) (coleP j) need sure sof) (envD T L j h b) c where
+  need := by
+    show need c = (if Compiler.Reach L.code b c then T.need L h c else none)
+    rw [if_pos hr, hn]
+  pure := by
+    show (Compiler.codeOf (codeNoun flagsOf L.code) c).getD false =
+      (if Compiler.Reach L.code b c then (Compiler.codeOf (codeNoun flagsOf L.code) c).getD false else false)
+    rw [if_pos hr]
+  ring := rfl
+  cod := by
+    show Compiler.codeOf (codeNoun flagsOf L.code) c =
+      (if Compiler.Reach L.code b c then Compiler.codeOf (codeNoun flagsOf L.code) c else none)
+    rw [if_pos hr]
+  nary := fun hm => by
+    refine ⟨?_, (hs hm).2⟩
+    show sure c = (if Compiler.Reach L.code b c then T.sure L h c else NeedOrd.none)
+    rw [if_pos hr, (hs hm).1]
+
 /-! ## What the final data `T` must satisfy, in ONE record -/
 
-/-- **What `T` must satisfy** (G4): every hypothesis of `full17` at `ArP`, `DOf T` that reads
-`T`, each a field.  `T` is the final data of the SCC loop (`need`, `sure`, `sof`, `ord` per
-table, `jets-hot` and bell); a `T` DEFINED from a model of the loop (track I's `compileSccIn`,
-`Ska/SccLoop.lean`, is over an abstract member compile `Cfg`; its instance at the real compile
-does not exist yet) would make each field a statement about that model.
-* `env`: the tie of K's gate to `DOf T` (`UnaryEnvIsR`): the needs the caches hold where the
-  pokes run `+compile-unary` are `T`'s.
-* `cache`, `scc`, `answers`, `root`: the pill's compiles against the reference at `DOf T`.
-* `callee`: the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed point
-  of the loop: the equation that pins `T.need`).
-* `inFrag`, `optPill`, `ring`, `soft`: the model's forms at `DOf T` are in the classes, are
-  optimized by the pill, erase their rings; the soft forms.
-* `frame`: `T` at an old bell is kept by `+ska-poke` (`StableDR` by `stableDR_of_frame`). -/
-structure FinTabOK (T : FinTab) (FM : MonoClassH) (FN : NaryClass) : Prop where
-  env : UnaryEnvIsR ArP (DOf T)
-  cache : UnaryCacheOKR ArP (refS (DOf T)) true
-  scc : ∀ (st : PSt) b q m c', I17 st → ArP.sccOf b st.long st.cache.sccs = some q →
-    ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
-    (∀ b' s, Treap.get m b' = some s → ∃ s', refS (DOf T) st.long st.jets st.hot b' false = some s' ∧ SameO ArP s s') ∧
-      (CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache → CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot c')
-  answers : ∀ (st : PSt) b m s, Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
+/-- **Leaf (P, the analysis; a clause of the table like `InfoCalls`)**: the trap of a `%mean`
+with a constant is among the `calls` of the entry (`+fol-loop` analyses the trap as a direct
+call, `desk/lib/nock-compilation.hoon` 2714 to 2724, `defer &`).  The hinted `+compile-unary`
+reads the purity of the trap (`+mean-konst`, 4631); this makes the trap a bell the key reaches.
+Checked: `tools/hoon/meancalls.hoon`. -/
+def MeanCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
+  ∀ b e, FinMap.get T b = some e → ∀ c ∈ Comp.meanBells e.nomm, FinMap.get e.calls c = some ()
+
+/-- **What `T` must satisfy** (G4; ONE record with track I's `SccFinal` / `DFix` since G5,
+2026-12-01): every hypothesis of `full17` at `ArP`, `DOf T` that reads `T`, each a field, asked
+at the states whose table is in `X` (`full17_inst` takes `X` everything; `finTabOK_noKeys` proves
+the whole record at the tables with no key).  `T` is the final data of the SCC loop (`need`,
+`sure`, `sof`, `ord` per table, `jets-hot` and bell) and `F` the data of the pill's final pass
+(track I's `FinData`: environment, nomm of `+inlined`, shape of `+collapse-shape`).
+
+Since the runs read an environment at the direct callees only (`Ska/CompEnvCongr.lean`), `T` is
+read CALLEE-WISE, and these were fields or hidden assumptions and are THEOREMS now:
+`UnaryEnvIsR` (`unaryEnvIsR_DOf`, from `env` and `means`), track I's `DFix` (`dFix_DOf`, from
+`fix`), the leaf `CompLeaves16.scc` (`scc_DOf`, from `fin`, `fix`, `agree` by I's `sccAt17_of`),
+and that the mask of `envD` cuts nothing the compile reads (`envAt_envD`, `reach_callee`,
+`reach_inl`).  What stays a leaf:
+* `env` (K, I): the needs K's gate reads at the direct callees of a key are `T`'s (so they are a
+  function of the table, not of the cache's history: `tools/hoon/unaryenv.hoon`, `%run`).
+* `means` (P): `MeanCalls` of the table.
+* `cache` (I, K): `+compile-unary` keeps `CacheOKR` (`UnaryCacheOKR`).
+* `fin` (I, K, A, P): the pill's `+compile-scc` writes the soft model's straights at the final
+  pass's data `F` (`SccFinal`).  KNOWN FALSE where the final pass pessimizes (I5's F1); THE PLACE
+  OF THE PESSIMIZED PASS: when `finishLFCS2` / `SccFinal` take `D.pes` (track I), `FinTab` gets
+  the field `pes` and `fix` its equation; `T.need` already is the need the callers read.
+* `fix` (I; G on `T`): the final pass's data is `T`'s: the nomm is `+inlined`'s model, the shape
+  is `T.ord`, the environment is the table's at `T` at the direct callees of that nomm.
+* `agree` (R): `SoftAgree`.
+* `answers`, `root` (I, no owner): the compiles return where the reference answers.
+* `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
+  point of the loop: the equation that pins `T.need`).
+* `inFrag`, `optPill`, `ring`, `softContract`, `softStable`, `softJets`: the model's forms at
+  `DOf T` are in the classes, are optimized by the pill, erase their rings; the soft forms.
+* `frame`: `T` at an old bell is kept by `+ska-poke` (`StableDR` by `stableDR_of_frame`).
+
+NO MODEL OF `T` (the brief's aim 2): the loop model `compileSccIn` (`Ska/SccLoop.lean`) at the
+real member compile `compRealS` (`Ska/SccLoopSoft.lean`) takes `RealCfg.laze`, the sweeps'
+compile (`+run-shape`, `+laze-collapse`, `+laze-may`), as a PARAMETER: it has no model, so the
+loop's final needs cannot be defined from the table yet.  What the record needs of `T` is
+exactly: `T.need` at the direct callees of the keys' nomms and of the nomms of `+inlined`,
+`T.sure` and `T.sof` at the latter, `T.ord` at the bell. -/
+structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass) (X : LongB FinMap → Prop) :
+    Prop where
+  env : ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd)
+    (sure : Bell → NeedOrd) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), X st.long →
+    PGood6 OptTotal st → st.hot = A 0 → UnaryRun ArP st b → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
+    ∀ c ∈ Comp.callBells e.nomm, need c = T.need st.long st.hot c
+  means : ∀ (st : PSt) b, X st.long → PGood6 OptTotal st → UnaryRun ArP st b → MeanCalls st.long.code
+  cache : ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
+    UnaryRun ArP st b → FinMap.get st.long.code b = some e →
+    ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+    CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
+    CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2
+  fin : SccFinal ArP F fun st => I17 st ∧ X st.long
+  fix : ∀ (st : PSt) b env nm ord, I17 st → X st.long → F st b env nm ord →
+    inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧
+    Comp.EnvOnC false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
+      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm
+  agree : ∀ long jets hot b x s, X long → refR (DOf T) long jets hot b false = some x →
+    softR (DOf T) long jets hot b false = some s → SameO ArP s x
+  answers : ∀ (st : PSt) b m s, X st.long → Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
     refS (DOf T) st.long st.jets st.hot b m = some s → (compileStep ArP st b m).isSome
-  inFrag : InFragOnH CSet ArP libP (noRingD (DOf T)) snP (refN ArP (refS (DOf T))) FM FN Tr14
-  optPill : ∀ long jets hot b m s, InvB libP long → Tr14 long jets hot → ref0 (DOf T) long jets hot b m = some s →
-    nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
-  callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
+  inFrag : InFragOnH CSet ArP libP (noRingD (DOf T)) snP (refN ArP (refS (DOf T))) FM FN
+    fun long jets hot => Tr14 long jets hot ∧ X long
+  optPill : ∀ long jets hot b m s, X long → InvB libP long → Tr14 long jets hot →
+    ref0 (DOf T) long jets hot b m = some s → nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
+  callee : ∀ long jets hot b m, X long → InvB libP long → Tr14 long jets hot →
     Comp.CalleeNeeds ((DOf T).env long jets hot b m) (refN ArP (refS (DOf T)) long jets hot)
-  ring : RingLeaves CSet libP (DOf T) snP Tr14
-  frame : FramePoke ArP T
-  soft : SoftLeaves ArP (DOf T)
-  root : RootAnswersOnR ArP libP (refS (DOf T)) I17
+  ring : RingLeaves CSet libP (DOf T) snP fun long jets hot => Tr14 long jets hot ∧ X long
+  frame : FramePoke ArP T X
+  softContract : ∀ long jets hot b s, X long → InvB libP long → Tr14 long jets hot →
+    refR (DOf T) long jets hot b false = none → softR (DOf T) long jets hot b false = some s →
+    BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
+  softStable : ∀ (st : PSt) s f r b x, X st.long → I14 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
+    InvB libP st.long → refR (DOf T) st.long st.jets st.hot b false = none →
+    softR (DOf T) st.long st.jets st.hot b false = some x →
+    ∃ x', refS (DOf T) r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO ArP x x'
+  softJets : ∀ (L : LongB FinMap) (j j' : Noun) b x, X L → InvK libP L → refR (DOf T) L j (A 0) b false = none →
+    softR (DOf T) L j (A 0) b false = some x → ∃ x', refS (DOf T) L j' (A 0) b false = some x' ∧ SameO ArP x x'
+  root : ∀ (st : PSt) s f r, X r.2.1 → I17 st → InvSR ArP libP (refS (DOf T)) st →
+    ArP.skaPoke s f st.long st.jets st.hot = some r → ArP.jetRoot r.2.2.1 st.hot r.1 = none →
+    ∃ x, refS (DOf T) r.2.1 r.2.2.1 st.hot r.1 true = some x
+
+variable {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass} {X : LongB FinMap → Prop}
+
+open Classical in
+/-- **`UnaryEnvIsR` at `DOf T`, a THEOREM** from the callee-wise field `env` (and `means` at the
+hinted keys): the gate's environment agrees with the masked `envD T` at every bell the unary
+run reads (`reach_callee`, `envAt_envD`). -/
+theorem unaryEnvIsR_DOf (hT : FinTabOK T F FM FN fun _ => True) : UnaryEnvIsR ArP (DOf T) := by
+  intro st b e COLE NM CA need sure sof hg hh hrun he hcole H
+  have g2 := hg.good5.good4.good3.good2
+  have hN := hT.env st b e COLE NM CA need sure sof trivial hg hh hrun he hcole H
+  obtain rfl := coleP_of_good hg hcole
+  have hC : Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) need sure sof)
+      (envD T st.long st.jets st.hot b) e.nomm := fun c hc =>
+    envAt_envD T (reach_callee g2.closed hg.good5.good4.info he hc) (hN c hc) (fun h => absurd h (by simp))
+  refine ⟨fun _ => hC, fun _ => ⟨hC.noRing, fun c hc => ?_⟩⟩
+  have hm := hT.means st b trivial hg hrun b e he c hc
+  have hr : Compiler.Reach st.long.code b c :=
+    Compiler.Reach.step ⟨e, he, hm, (g2.closed b e he).1 c hm⟩ (Compiler.Reach.refl c)
+  show (Compiler.codeOf (codeNoun flagsOf st.long.code) c).getD false =
+    (if Compiler.Reach st.long.code b c then (Compiler.codeOf (codeNoun flagsOf st.long.code) c).getD false else false)
+  rw [if_pos hr]
+
+/-- **Track I's `DFix` at `DOf T`, a THEOREM** from the callee-wise field `fix`: the soft model
+at `DOf T`'s pieces is the soft model at the final pass's data (`Comp.finishLFCS2_congr`,
+`reach_inl`, `envAt_envD`). -/
+theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long := by
+  intro st b env nm ord cape data hi hf hl
+  obtain ⟨hinl, hord, henv⟩ := hT.fix st b env nm ord hi.1 hi.2 hf
+  have g4 := hi.1.2.good8.good7.good6.good5.good4
+  have hC : Comp.EnvOnC false (envD T st.long st.jets st.hot b) env nm := fun c hc =>
+    ((henv c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
+      (fun _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
+  show ((inlP st.long st.jets st.hot b).bind fun nm' =>
+    Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
+      (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)) = _
+  rw [hinl, Option.bind_some, hord, hl]
+  exact Comp.finishLFCS2_congr (snP st.long) TreapMap.tap hC ord cape _
+
+/-- **The leaf `CompLeaves16.scc` at `refS (DOf T)`, a THEOREM** from the record (track I's
+`sccAt17_of`: the pill's loop `fin`, `DFix` by `dFix_DOf`, `agree`). -/
+theorem scc_DOf (hT : FinTabOK T F FM FN fun _ => True) : SccAt ArP (refS (DOf T)) I17 :=
+  fun st b q m c' hi => sccAt17_of hT.fin (dFix_DOf hT)
+    (fun long jets hot b x s => hT.agree long jets hot b x s trivial) st b q m c' ⟨hi, trivial⟩
 
 /-! ## The top theorem at the concrete arms and data -/
 
 /-- **`Full` at the concrete arms `ArP` and data `DOf T`**: `full17` with the route
-(`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`) and `StableDR` (from the
-frame) discharged.  What it still asks, in two groups: what does NOT read `T` (the poke side
-`hP`, K's gate `hG` and P's flags `hFl`, H's `hO`, Q's `hQ`, the class leaves `hK`), and what
-`T` must satisfy (`hT : FinTabOK T FM FN`). -/
-theorem full17_inst (T : FinTab) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
+(`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`), `StableDR` (from the
+frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
+still asks, in two groups: what does NOT read `T` (the poke side `hP`, K's gate `hG` and P's
+flags `hFl`, H's `hO`, Q's `hQ`, the class leaves `hK`), and what `T` and the final pass's data
+`F` must satisfy (`hT : FinTabOK T F FM FN ..`, at every table). -/
+theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
     (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN) (hT : FinTabOK T FM FN) : Ska.Full :=
-  full17 ArP (DOf T) route17 hP ⟨hG, hFl, hT.env, hT.cache⟩
-    ⟨hT.scc, hT.answers, hT.inFrag, hT.optPill, inlPill_DOf T, hT.callee, hT.ring, hO⟩
-    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 hT.frame, hQ⟩ hT.soft hK ⟨hT.root⟩
+    (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN)
+    (hT : FinTabOK T F FM FN fun _ => True) : Ska.Full :=
+  full17 ArP (DOf T) route17 hP
+    ⟨hG, hFl, unaryEnvIsR_DOf hT, fun st b e r hg hz => hT.cache st b e r trivial hg (hz rfl)⟩
+    ⟨scc_DOf hT, fun st b m s => hT.answers st b m s trivial, hT.inFrag.mono fun _ _ _ h => ⟨h, trivial⟩,
+      fun long jets hot b m s => hT.optPill long jets hot b m s trivial, inlPill_DOf T,
+      fun long jets hot b m => hT.callee long jets hot b m trivial, hT.ring.mono fun _ _ _ h => ⟨h, trivial⟩, hO⟩
+    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 hT.frame, hQ⟩
+    ⟨fun long jets hot b s => hT.softContract long jets hot b s trivial,
+      fun st s f r b x => hT.softStable st s f r b x trivial, fun L j j' b x => hT.softJets L j j' b x trivial⟩
+    hK ⟨fun st s f r => hT.root st s f r trivial⟩
+
+/-! ## SATISFIABILITY: the whole record holds at the tables with no key (G5) -/
+
+/-- The tables with no key (the pill's start state `emptySt` has one). -/
+def NoKeys (L : LongB FinMap) : Prop := ∀ b, FinMap.get L.code b = none
+
+theorem noKeys_empty : NoKeys emptySt.long := fun b => by
+  simp [emptySt, FinMap.get, Treap.empty, FinMap.empty]
+
+theorem realOf_noKeys {L : LongB FinMap} (h : NoKeys L) (b : Bell) : realOf L.code b = none := by
+  have h0 : Treap.get L.code b = none := h b
+  simp [realOf, h0]
+
+/-- The soft model answers only at bells of the table. -/
+theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : softR D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  cases e : realOf L.code b with
+  | some nb => exact ⟨nb, rfl⟩
+  | none =>
+    exfalso
+    unfold softR at hx
+    split at hx
+    · cases hx
+    · split at hx
+      · simp [e] at hx
+      · cases hx
+
+/-- The soft reference answers only at bells of the table. -/
+theorem refS_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : refS D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  rcases refS_cases hx with e | ⟨-, -, e⟩
+  · exact refR_realOf e
+  · exact softR_realOf e
+
+/-- The no-ring reference answers only at bells of the table. -/
+theorem ref0_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
+    {m : Bool} {x : Straight (TreapMap mugF)} (hx : ref0 D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
+  cases e : realOf L.code b with
+  | some nb => exact ⟨nb, rfl⟩
+  | none =>
+    exfalso
+    cases m with
+    | true => simp [ref0, refDH, e] at hx
+    | false =>
+      simp only [ref0, refDH, refD, Bool.false_eq_true, if_false] at hx
+      split at hx
+      · simp [e] at hx
+      · cases hx
+
+/-- **The pill's `+compile-scc` crashes at a bell that is no key** (P's `cscG_noKey` read
+through `compileSccP`). -/
+theorem compileScc_noKey {st : PSt} {b : Bell} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
+    (hg : PGood6 OptTotal st) (hb : FinMap.get st.long.code b = none)
+    (hq : ArP.sccOf b st.long st.cache.sccs = some q) :
+    ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none := by
+  have hG := cscG_noKey hg.good5.good4.good3.good2.cache hg.good5.sccsIs hb hq
+  show compileSccP flagsOf q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none
+  unfold compileSccP
+  split
+  · rename_i hx
+    obtain ⟨r, hr⟩ := hx
+    rw [hG] at hr
+    cases hr
+  · rfl
+
+open Classical in
+/-- **SATISFIABILITY, machine-checked at the tables with no key**: the WHOLE record `FinTabOK`
+holds there, at the concrete arms `ArP` and data `DOf T`, for every `T` that gives no need on
+such a table and every `F` that is empty there (e.g. `T` all `none`, `F` empty), and any classes.
+So the hypotheses that read `T` do not contradict each other at the pill's start state
+(`noKeys_empty`).  Every field is met for want of a key: the references answer only at bells of
+the table (`refS_realOf`, `ref0_realOf`), the pill's `+compile-scc` crashes at a bell that is no
+key (`compileScc_noKey`), and `+ska-poke` returns a table with a key (`anaArmP_root`).  It says
+nothing of a table with a key: there the record is the open problem. -/
+theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
+    (hT : ∀ L h c, NoKeys L → T.need L h c = none) (hF : ∀ st b env nm ord, NoKeys st.long → ¬ F st b env nm ord) :
+    FinTabOK T F FM FN NoKeys where
+  env := fun st b e _ _ _ _ _ _ hX _ _ _ he => absurd he (by rw [hX b]; simp)
+  means := fun st _ hX _ _ b e he => absurd he (by rw [hX b]; simp)
+  cache := fun st b e _ hX _ _ _ he => absurd he (by rw [hX b]; simp)
+  fin :=
+    { mono := fun st b q m c' hi hq hs => by
+        rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs
+      ret := fun st b q m c' hi hq hs => by
+        rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs
+      nary := fun st b q m c' hi hq hs => by
+        rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs }
+  fix := fun st b env nm ord _ hX hf => absurd hf (hF st b env nm ord hX)
+  agree := fun long jets hot b x s hX hx _ => by
+    obtain ⟨nb, hn⟩ := refR_realOf hx
+    rw [realOf_noKeys hX] at hn; cases hn
+  answers := fun st b m s hX _ _ hs => by
+    obtain ⟨nb, hn⟩ := refS_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  inFrag :=
+    { inFragM := fun long jets hot b nm _ ht hn => by rw [realOf_noKeys ht.2] at hn; cases hn
+      inFragN := fun long jets hot b nm cape data _ ht _ _ hs => by
+        obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hs
+        obtain ⟨nb, hn⟩ := ref0_realOf (D := DOf T) hx
+        rw [realOf_noKeys ht.2] at hn; cases hn }
+  optPill := fun long jets hot b m s hX _ _ hs => by
+    obtain ⟨nb, hn⟩ := ref0_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  callee := fun long jets hot b m hX _ _ c nd hn => by
+    have h1 : (envD T long jets hot b).need c = some nd := hn
+    have h2 : (envD T long jets hot b).need c = none := by
+      show (if Compiler.Reach long.code b c then T.need long hot c else none) = none
+      split
+      · exact hT long hot c hX
+      · rfl
+    rw [h2] at h1; cases h1
+  ring :=
+    { eraseU := fun long jets hot b nm _ ht hn => by rw [realOf_noKeys ht.2] at hn; cases hn
+      eraseF := fun long jets hot b nb nm cape data _ ht hn => by rw [realOf_noKeys ht.2] at hn; cases hn
+      uniR := fun long jets hot b m s _ ht hs => by
+        obtain ⟨nb, hn⟩ := refR_realOf (D := DOf T) hs
+        rw [realOf_noKeys ht.2] at hn; cases hn
+      uni0 := fun long jets hot b m s _ ht hs => by
+        obtain ⟨nb, hn⟩ := ref0_realOf (D := DOf T) hs
+        rw [realOf_noKeys ht.2] at hn; cases hn }
+  frame := fun st s f r b nb hX _ _ hb => by rw [realOf_noKeys hX] at hb; cases hb
+  softContract := fun long jets hot b s hX _ _ _ hs => by
+    obtain ⟨nb, hn⟩ := softR_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  softStable := fun st s f r b x hX _ _ _ _ hs => by
+    obtain ⟨nb, hn⟩ := softR_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  softJets := fun L j j' b x hX _ _ hs => by
+    obtain ⟨nb, hn⟩ := softR_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  root := fun st s f r hX _ _ hk _ => by
+    obtain ⟨e, he⟩ := anaArmP_root (show anaArmP envP jetP true false (anaFuel envP regOfP) bakeFuel regOfP jetsOfP
+      newOfP s f st.long st.jets st.hot = some r from hk)
+    rw [hX r.1] at he; cases he
+
+/-- **The witness**: the record holds at the tables with no key for the table that gives no
+need and the empty final data. -/
+theorem finTabOK_witness (FM : MonoClassH) (FN : NaryClass) :
+    FinTabOK ⟨fun _ _ _ => none, fun _ _ _ => NeedOrd.none, fun _ _ _ _ _ _ _ _ => false, fun _ _ _ => NeedOrd.none⟩
+      (fun _ _ _ _ _ => False) FM FN NoKeys :=
+  finTabOK_noKeys _ _ FM FN (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ h => h)
 
 end Glue
 end SkaModel
