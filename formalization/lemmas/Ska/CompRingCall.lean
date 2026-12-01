@@ -58,7 +58,7 @@ key changes `b-ned` (`memoNeed`), `sof` (false), the ops, and the tail call (non
   read, the memo is transparent there.
 * `env.need` and `env.sure` are the model's `+callee-need` and `+callee-sure`; with a hot
   driver the Hoon gives the driver's need and `[%none ~]` (out of scope: the top statement admits
-  no `%jets` poke that names a jet, `core/Statement.lean` `Hot`); with none they are read as
+  no `%jets` poke at all: `core/Statement.lean` `Outer`); with none they are read as
   without a ring, so an environment built from the state needs no change there
   (`CompRingRun.lean`, `EnvNoHot`).
 * The agreement: where `env.ring b = none` and the call has no memo key (`InfoNoRing`),

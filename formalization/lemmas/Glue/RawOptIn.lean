@@ -122,7 +122,7 @@ structure CompRestO (S : Type) [Comp.HoonSet S] (M' : Type → Type → Type) [T
     out.nargs = 1 ∧ out.need = NeedOrd.this ∧
       ContractFwd lib (refN A ref r.2.1 r.2.2.1 hot) s f [s] out ∧
       ContractBwd lib (refN A ref r.2.1 r.2.2.1 hot) s f [s] out
-  jets : ∀ st p r, ¬ HotOvum (Ovum.jets p) → A.jetsPoke st p = some r →
+  jets : ∀ st p r, ¬ JetsOvum (Ovum.jets p) → A.jetsPoke st p = some r →
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.2.1 r.2.2.1 r.2.2.2
   fast : ∀ st rs p r, A.fastPoke st rs p = some r →
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.1 st.hot r.2

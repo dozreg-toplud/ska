@@ -175,16 +175,13 @@ theorem pokeS_invK {Ar : ArmsP} {R : Type} {env : Env R} {jet : Noun → Noun �
     cases he
     exact hm
 
-theorem not_hot_noun {ov : Ovum} (h : ¬ HotOvum ov) : ¬ Ska.Hot ov.toNoun := by
-  rintro ⟨hd, tl, e⟩
+/-- An ovum that is no `%jets` poke is issued. -/
+theorem issued_noun {ov : Ovum} (h : ¬ JetsOvum ov) : Ska.Issued ov.toNoun := by
   cases ov with
-  | jets p =>
-    cases p with
-    | atom n => simp [Ovum.toNoun] at e
-    | cell a b => exact h trivial
-  | full s f => simp [Ovum.toNoun, Tag.full, Ska.jets] at e
-  | dire b m => simp [Ovum.toNoun, Tag.dire, Ska.jets] at e
-  | fast r p => simp [Ovum.toNoun, Tag.fast, Ska.jets] at e
+  | jets p => exact (h trivial).elim
+  | full s f => exact iss_full s f
+  | dire b m => exact iss_dire b m
+  | fast r p => exact iss_fast r p
 
 /-- **The reached states, as `ReachOn` asks.** -/
 theorem reachOn14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
@@ -198,7 +195,7 @@ theorem reachOn14 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     refine ⟨?_, pokeS_invK hR.skaPoke st ov p st' hi.2 h⟩
     have hc : CorIn (enc flagsOf st) :=
       corIn_of_tail Assembly.corIn_cor (by simp only [cor_enc flagsOf, enc_slot15]) hi.1
-    have hn := not_hot_noun hh
+    have hn := issued_noun hh
     have hpk := pokeModel14 hR hP (enc flagsOf st) hc ov hn
     rw [liftPoke_enc (enc_inj flagsOf), h] at hpk
     exact PokeReach.poke hi.1 hpk hn
@@ -316,7 +313,7 @@ structure CompLeaves14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
       ContractFwd libP (refN Ar (refD CSet D) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
       ContractBwd libP (refN Ar (refD CSet D) r.2.1 r.2.2.1 st.hot) s f [s] out
   /-- no owner: `%jets ~` keeps the cache, at reached states. -/
-  jets : ∀ st p r, I14 st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+  jets : ∀ st p r, I14 st → ¬ JetsOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
     CacheOK (refD CSet D) st.long st.jets st.hot st.cache → CacheOK (refD CSet D) st.long r.2.1 r.2.2.1 r.2.2.2
   /-- no owner: `%fast` keeps the cache, at reached states. -/
   fast : ∀ st rs p r, I14 st → Ar.fastPoke st rs p = some r →
@@ -395,7 +392,7 @@ theorem gap14 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
       contract := hG.1
       halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
-      invKept := hG.2.1
+      invKept := fun t r q p t' hi hp => hG.2.1 t (Ovum.fast r q) p t' hi id hp
       libSlam := libP_slam
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }

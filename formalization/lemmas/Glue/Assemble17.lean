@@ -6,6 +6,7 @@ import lemmas.Glue.LibPillFormat
 import lemmas.Glue.RefSoft
 import lemmas.Glue.UnaryGate8
 import lemmas.Glue.PokeOtherFast
+import lemmas.Glue.PokeDireReach
 
 /-!
 # The assembly, seventeenth pass (track G): the leaves across the pokes derived
@@ -21,9 +22,12 @@ finding, `tools/hoon/softopt.hoon`), and
 It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of P's `PGood9`:
 `I17`, `Rd17`, `hz = true` (`Wire17.lean`), with `CompHypOnR` by `compHypS`, from
 
-* the poke side `PokeParts17` (`full`: the `%full` poke is the model's (K); `reach`: every
-  reached core is a `PGood9` state's; `direJets` (P)): `PokeLeaves17` by `pokeModel_of_fast`
-  (the `%fast` case proved, P);
+* the poke side `PokeParts17`, on the issued pokes only (`%full`, `%fast`, the interpreter's
+  `%dire`; `PokeReach` has no other step since 2026-12-01): `full` (the `%full` poke is the
+  model's, K), `fullKeeps` (`%full` keeps `PGood9` at a reached state, K), `dire` (`DireParts`:
+  the hypotheses of P's `direPokeAt` and the leaf `DireOnKeys`).  `PokeLeaves17` by
+  `pokeModel_of_fast` (the `%fast` case proved, P), `reach9_of` (every reached core is a `PGood9`
+  state's) and `pokeDire_of` (the `%dire` case);
 * the `+compile-unary` leaf `UnaryAtR` derived (`unaryAtS_of`: `unaryAtR_of` with K's
   `unaryOutR_of_gate8` from `UnaryLeaves17`), and `DireGood6` derived (P's `direGood6_route`: the
   route's `+scc-of` and the theorem `direKey_of`);
@@ -62,23 +66,39 @@ structure StableLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   /-- Q: `+sound` of the new table answers as the old one on the old hinted nomms. -/
   sndFrame : SndFrame Ar
 
-/-- **The poke leaves of `gap17`** (K, P): `PokeLeaves17` with its `%fast` case proved. -/
+/-- **The poke leaves of `gap17`** (K, P), on the pokes that are issued: `%full` (K), the
+interpreter's `%dire` (`DireParts`); `%fast` is proved (P), and no `%jets` poke and no
+malformed ovum is a step of `PokeReach`. -/
 structure PokeParts17 (Ar : ArmsP) : Prop where
   /-- K: the pill's `%full` poke is the model's on every `CorIn` core. -/
   full : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
     (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2
-  /-- K (P's chain): every reached core is the core of a `PGood9` state. -/
-  reach : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr
-  /-- P: the `%dire` and `%jets` pokes are the model's (`PokeDireJets`). -/
-  direJets : PokeDireJets Ar
+  /-- K (P's chain): the pill's `%full` keeps `PGood9`, at a reached state.  (Until 2026-12-01
+  the field was `reach`, every reached core is a `PGood9` state's, which also asked the keep
+  across `%dire`, `%fast` and the `%jets` pokes: now `reach9_of`.) -/
+  fullKeeps : ∀ (st : PSt) s f p c', PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+    pokeN (enc flagsOf st) (Ovum.full s f).toNoun = some (C p c') →
+    ∃ st', PGood9 OptTotal st' ∧ enc flagsOf st' = c'
+  /-- P, D, K, I, N: what the interpreter's `%dire` asks (the hypotheses of `direPokeAt` and the
+  leaf `DireOnKeys`). -/
+  dire : DireParts Ar
 
-/-- **`PokeLeaves17` from `PokeParts17`** (P's `pokeModel_of_fast`; `good9` from `reach`). -/
+/-- **Every reached core is the core of a `PGood9` state** (`reach9_of`). -/
+theorem PokeParts17.reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (h : PokeParts17 Ar) : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr :=
+  reach9_of hR hGR hFL h.dire h.fullKeeps
+
+/-- **`PokeLeaves17` from `PokeParts17`** (P's `pokeModel_of_fast` with `pokeDire_of`; `good9`
+from `reach`). -/
 theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
-    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf) (h : PokeParts17 Ar) :
-    PokeLeaves17 Ar where
-  model := pokeModel_of_fast hR h.full h.reach h.direJets
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (h : PokeParts17 Ar) : PokeLeaves17 Ar where
+  model := pokeModel_of_fast hR h.full (h.reach hR hGR hFL) (pokeDire_of hR hGR hFL h.dire (h.reach hR hGR hFL))
   good9 := fun st hst => by
-    obtain ⟨st', hg, he⟩ := h.reach _ hst
+    obtain ⟨st', hg, he⟩ := h.reach hR hGR hFL _ hst
     rw [enc_inj flagsOf st' st he] at hg
     exact hg
 
@@ -120,7 +140,7 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
-  have hP' := hP.leaves hR
+  have hP' := hP.leaves hR hU.gate8 hU.flags
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
       (pokeState17 hR hP' hS hC.optRing hC.ring hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)

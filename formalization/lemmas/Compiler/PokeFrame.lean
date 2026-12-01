@@ -66,7 +66,7 @@ def PokeFrame (cr : Noun) : Prop :=
 poke. -/
 theorem pokeIs_of_frame {pk : Noun → Ovum → Option (SkaModel.Prod (TreapMap mugF) × Noun)}
     {cr : Noun} (hc : CorIn cr) (hf : PokeFrame cr)
-    (hpk : ∀ ov, ¬ Ska.Hot ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) :
+    (hpk : ∀ ov, Ska.Issued ov.toNoun → pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2) :
     PokeIs pk cr := by
   refine ⟨hpk, fun ov r e hh => ?_⟩
   have h := hpk ov hh

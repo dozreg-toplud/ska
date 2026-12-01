@@ -5,15 +5,15 @@ import lemmas.Compiler.CompUnaryMiss
 /-!
 # `PokeOther13` with its `%fast` case proved (track P, README Gaps 23)
 
-`pokeOther13_of_fast`: the leaf `PokeOther13` (P) from its `%dire` and `%jets` cases alone
-(`PokeDireJets`, open), for every `Ar` whose `fastPoke` is the model `fastPokeP` (the route's
+`pokeOther13_of_fast`: `PokeOther13` (P) from its `%dire` case alone
+(`PokeDire`, derived in `Glue/PokeDireReach.lean`), for every `Ar` whose `fastPoke` is the model `fastPokeP` (the route's
 `Route14.fastPoke`), at the reached states of P's `PGood9` (whose regs have `RegCore`: the
 field `regsOK` of `PGood7`; the `+cole-match` shape is `cmShape`): the `%fast` case is
 `pokeOther_fast` (`PokeLinkDifJu.lean`), the pill's branch linked by Hoon path.
 
 `pokeModel_of_fast`: the poke leaf `PokeLeaves17.model` (`Assembly.PokeModel` of the pill's
 poke) from its `%full` part (K), the route, `PGood9` at the reached cores and
-`PokeDireJets`, through `pokeOther13_of_fast` and `pokeModel_of_fullOther`.
+`PokeDire`, through `pokeOther13_of_fast` and `pokeModel_of_fullOther`.
 
 `direGood6_of`: the leaf `DireGood6` (P) from the route's `+scc-of` and `DireKey` (`%dire`
 compiles keys only; checked: `tools/hoon/direkey.hoon`): `q.1` is the bell's SCC by
@@ -31,23 +31,24 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.PokeM FinMap
 
-/-- **Leaf (P): the `%dire` and `%jets` cases of `PokeOther13`**: every poke other than `%full`
-and `%fast` is the model's on every `CorIn` core. -/
-def PokeDireJets (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : Prop :=
-  ∀ cr, CorIn cr → ∀ ov : Ovum, ¬ Ska.Hot ov.toNoun → (∀ s f, ov ≠ Ovum.full s f) →
-    (∀ rs p, ov ≠ Ovum.fast rs p) →
-    pokeN cr ov.toNoun = (liftPoke (enc flagsOf) (pokeS Ar) cr ov).map fun r => C r.1.toNoun r.2
+/-- **The `%dire` case of `PokeOther13`**: the interpreter's `%dire` is the model's on every
+`CorIn` core.  Derived: `pokeDire_of` (`Glue/PokeDireReach.lean`).  (Until `PokeReach` was narrowed
+to the issued pokes this was the leaf `PokeDireJets`, with the `%jets` pokes; no `%jets` poke is
+a step now.) -/
+def PokeDire (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : Prop :=
+  ∀ cr, CorIn cr → ∀ (b : Bell) (m : Bool), pokeN cr (Ovum.dire b m).toNoun =
+    (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.dire b m)).map fun r => C r.1.toNoun r.2
 
-/-- **`PokeOther13` from its `%dire` and `%jets` cases** and the `%fast` case proved. -/
+/-- **`PokeOther13` from its `%dire` case** and the `%fast` case proved. -/
 theorem pokeOther13_of_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
     {Cls : Straight (TreapMap mugF) → Prop} (hF : Ar.fastPoke = fastPokeP)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hN : PokeDireJets Ar) : PokeOther13 Ar := by
+    (hN : PokeDire Ar) : PokeOther13 Ar := by
   intro cr hc ov hh hf
-  by_cases e : ∃ rs p, ov = Ovum.fast rs p
-  · obtain ⟨rs, p, rfl⟩ := e
-    exact pokeOther_fast hF hG cr hc rs p
-  · exact hN cr hc ov hh hf fun rs p h => e ⟨rs, p, h⟩
+  rcases iss_cases hh with ⟨s, f, rfl⟩ | ⟨rs, p, rfl⟩ | ⟨b, m, rfl⟩
+  · exact absurd rfl (hf s f)
+  · exact pokeOther_fast hF hG cr hc rs p
+  · exact hN cr hc b m
 
 end Compiler
 
@@ -57,14 +58,13 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The poke leaf `PokeLeaves17.model` with `%fast` proved**: from its `%full` part (K), the
-route (its `fastPoke`), `PGood9` at the reached cores and `PokeDireJets` (P,
-open). -/
+route (its `fastPoke`), `PGood9` at the reached cores and `PokeDire` (P: `pokeDire_of`). -/
 theorem pokeModel_of_fast {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hF : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr)
-    (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
+    (hN : PokeDire Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
   pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hN)
 
 /-- **`%dire` compiles keys only** (proved: `direKey_of`): where `+scc-of` returns `q` and

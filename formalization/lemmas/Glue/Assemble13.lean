@@ -48,11 +48,11 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeF SkaModel.PokeM FinMap
 
-/-- **Leaf (P): every poke other than `%full` is the model's** on every
-`CorIn` core (`%dire`, `%fast`, `%jets ~`; P's `OtherKeeps6` says only that
-they keep `PGood6`). -/
+/-- **Every issued poke other than `%full` is the model's** on every
+`CorIn` core (`%dire`, `%fast`; P's `OtherKeeps6` says only that
+they keep `PGood6`).  No `%jets` poke is issued (`Ska.Issued`). -/
 def PokeOther13 (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : Prop :=
-  ∀ cr, CorIn cr → ∀ ov : Ovum, ¬ Ska.Hot ov.toNoun → (∀ s f, ov ≠ Ovum.full s f) →
+  ∀ cr, CorIn cr → ∀ ov : Ovum, Ska.Issued ov.toNoun → (∀ s f, ov ≠ Ovum.full s f) →
     pokeN cr ov.toNoun = (liftPoke (enc flagsOf) (pokeS Ar) cr ov).map fun r => C r.1.toNoun r.2
 
 /-- **`PokeModel` from its `%full` part and the other pokes.** -/
@@ -224,7 +224,7 @@ structure CompLeaves13 (S : Type) [Comp.HoonSet S] (Ar : ArmsP) (lib : Lib) (ref
       ContractFwd lib (refN Ar ref r.2.1 r.2.2.1 hot) s f [s] out ∧
       ContractBwd lib (refN Ar ref r.2.1 r.2.2.1 hot) s f [s] out
   /-- no owner: `%jets ~` keeps the cache. -/
-  jets : ∀ st p r, ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+  jets : ∀ st p r, ¬ JetsOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
     CacheOK ref st.long st.jets st.hot st.cache → CacheOK ref st.long r.2.1 r.2.2.1 r.2.2.2
   /-- no owner: `%fast` keeps the cache. -/
   fast : ∀ st rs p r, Ar.fastPoke st rs p = some r →
@@ -310,7 +310,7 @@ theorem gap13 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : Com
       contract := hG.1
       halting := halting_of_cgMP Ar hCH hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
-      invKept := hG.2.1
+      invKept := fun t r q p t' hi hp => hG.2.1 t (Ovum.fast r q) p t' hi id hp
       libSlam := libP_slam
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }

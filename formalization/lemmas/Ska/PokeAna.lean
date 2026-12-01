@@ -167,7 +167,7 @@ theorem pokeS_invKept_of_meet (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M M
     {newOf : R → Noun}
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
     (hs : PokeSites lib env jet fold frozen fuel regOf) :
-    ∀ st ov p st', InvS lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
+    ∀ st ov p st', InvS lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
   pokeS_invKept A hC (anaHyp_of_meet A hA hs)
 
 /-- **The shapes of `Gap.contract`, `Gap.invKept` and `Gap.invStart`** from
@@ -180,7 +180,7 @@ theorem gap_of_meet (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {e
     (hs : PokeSites lib env jet fold frozen fuel regOf)
     (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
     Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
-    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ JetsOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
       liftInv enc (InvS lib ref) t') ∧
     ∀ jets hot rest, liftInv enc (InvS lib ref)
       (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=
@@ -221,7 +221,7 @@ theorem pokeS_invKept_of_comp (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M M
     {fuel : Noun → Noun → LongB M → J → Nat} {bf : BEnv M → Nat} {regOf : J → R} {jetsOf : J → R → J}
     {newOf : R → Noun}
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf) :
-    ∀ st ov p st', InvS lib ref st → ¬ HotOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
+    ∀ st ov p st', InvS lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' :=
   pokeS_invKept A hC (anaHyp_of_arm A hA)
 
 /-- **The shapes of `Gap.contract`, `Gap.invKept` and `Gap.invStart`** from
@@ -233,7 +233,7 @@ theorem gap_of_comp (A : Arms M Map J H CR) {lib : Lib} {ref : Ref M Map J H} {e
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArm env jet fold frozen fuel bf regOf jetsOf newOf)
     (enc : CSt M Map J H CR → Noun) (henc : ∀ a b, enc a = enc b → a = b) :
     Sound lib (liftPoke enc (pokeS A)) (liftInv enc (InvS lib ref)) ∧
-    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ HotOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
+    (∀ t ov p t', liftInv enc (InvS lib ref) t → ¬ JetsOvum ov → liftPoke enc (pokeS A) t ov = some (p, t') →
       liftInv enc (InvS lib ref) t') ∧
     ∀ jets hot rest, liftInv enc (InvS lib ref)
       (enc ⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, jets, hot, ⟨Treap.empty, Treap.empty, Treap.empty, rest⟩⟩) :=

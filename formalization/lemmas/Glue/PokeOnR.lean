@@ -162,7 +162,7 @@ structure CompStateOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR �
     out.nargs = 1 ∧ out.need = NeedOrd.this ∧
       ContractFwd lib (refN A ref r.2.1 r.2.2.1 st.hot) s f [s] out ∧
       ContractBwd lib (refN A ref r.2.1 r.2.2.1 st.hot) s f [s] out
-  jets : ∀ st p r, I st → ¬ HotOvum (Ovum.jets p) → A.jetsPoke st p = some r →
+  jets : ∀ st p r, I st → ¬ JetsOvum (Ovum.jets p) → A.jetsPoke st p = some r →
     CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long r.2.1 r.2.2.1 r.2.2.2
   fast : ∀ st rs p r, I st → A.fastPoke st rs p = some r →
     CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long r.1 st.hot r.2
@@ -188,7 +188,7 @@ theorem compStateOnR_of (hC : CompStateOn A lib ref I Rd)
       CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long st.jets st.hot c')
     (ha : ∀ (st : CSt M Map J H CR) b m s, Rd st b → InvSR A lib ref st →
       ref st.long st.jets st.hot b m = some s → (compileStep A st b m).isSome)
-    (hj : ∀ st p r, I st → ¬ HotOvum (Ovum.jets p) → A.jetsPoke st p = some r →
+    (hj : ∀ st p r, I st → ¬ JetsOvum (Ovum.jets p) → A.jetsPoke st p = some r →
       CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long r.2.1 r.2.2.1 r.2.2.2)
     (hf : ∀ st rs p r, I st → A.fastPoke st rs p = some r →
       CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long r.1 st.hot r.2) :
@@ -287,7 +287,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
     Sound lib (pokeS A) (fun st => InvSR A lib ref st ∧ I st) where
   dire := by
     intro st b m p st' hI h
-    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_hot_dire b m) h
+    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_jets_dire b m) h
     simp only [pokeS, Option.map_eq_some_iff] at h
     obtain ⟨⟨c, st2⟩, hs, he⟩ := h
     simp only [Prod.mk.injEq] at he
@@ -301,7 +301,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
     exact Needs.le_refl _
   full := by
     intro st s f p st' hI h
-    have hI' : I st' := hR.kept st _ p st' hI.2 (not_hot_full s f) h
+    have hI' : I st' := hR.kept st _ p st' hI.2 (not_jets_full s f) h
     simp only [pokeS, Option.bind_eq_some_iff] at h
     obtain ⟨r, hr, h⟩ := h
     obtain ⟨hB, -, -⟩ := hA.ana s f st.long st.jets st.hot r hr hI.1.1
@@ -331,7 +331,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
       exact ⟨⟨hI2, hI'⟩, hle st2 hl hj hh hI' hI2⟩
   dire_code := by
     intro st b m p st' hI h
-    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_hot_dire b m) h
+    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_jets_dire b m) h
     simp only [pokeS, Option.map_eq_some_iff] at h
     obtain ⟨⟨c, st2⟩, hs, he⟩ := h
     simp only [Prod.mk.injEq] at he
@@ -344,7 +344,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
     exact bellContract_sameO _ hso (hC.contract st b m s (hR.now st b hI.2) hI.1.1 hr).1
   full_code := by
     intro st s f p st' hI h
-    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_hot_full s f) h
+    have hI'' : I st' := hR.kept st _ p st' hI.2 (not_jets_full s f) h
     simp only [pokeS, Option.bind_eq_some_iff] at h
     obtain ⟨r, hr, h⟩ := h
     obtain ⟨hB, hfol, hfit⟩ := hA.ana s f st.long st.jets st.hot r hr hI.1.1
@@ -376,7 +376,7 @@ theorem pokeS_soundOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h
 
 /-- **`pokeS_invKept` over the reached states, the cache up to rings.** -/
 theorem pokeS_invKeptOnR (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (hA : AnaHyp A lib) :
-    ∀ st ov p st', (InvSR A lib ref st ∧ I st) → ¬ HotOvum ov → pokeS A st ov = some (p, st') →
+    ∀ st ov p st', (InvSR A lib ref st ∧ I st) → ¬ JetsOvum ov → pokeS A st ov = some (p, st') →
       (InvSR A lib ref st' ∧ I st') := by
   intro st ov p st' hI hhot h
   have hS := pokeS_soundOnR hC hR hA
@@ -461,7 +461,7 @@ theorem gap_of_armPMOnR (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun
     (hC : CompHypOnR A lib ref I Rd) (hR : ReachOn A I Rd) (h0 : I emptySt)
     (hA : A.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf) (fl : Flags) :
     Sound lib (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvSMIR A lib ref I)) ∧
-    (∀ t ov p t', liftInv (enc fl) (InvSMIR A lib ref I) t → ¬ HotOvum ov →
+    (∀ t ov p t', liftInv (enc fl) (InvSMIR A lib ref I) t → ¬ JetsOvum ov →
       liftPoke (enc fl) (pokeS A) t ov = some (p, t') → liftInv (enc fl) (InvSMIR A lib ref I) t') ∧
     liftInv (enc fl) (InvSMIR A lib ref I) cor := by
   have hAna := anaHyp_of_armP A (lib := lib) hA
@@ -470,7 +470,7 @@ theorem gap_of_armPMOnR (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun
   have e : (fun st : PSt => (InvSR A lib ref st ∧ I st) ∧ MemoNoCallees st.long.memo) = InvSMIR A lib ref I :=
     funext fun st => propext ⟨fun ⟨⟨a, b⟩, c⟩ => ⟨⟨a, c⟩, b⟩, fun ⟨⟨a, c⟩, b⟩ => ⟨⟨a, b⟩, c⟩⟩
   have hS : Sound lib (pokeS A) (InvSMIR A lib ref I) := e ▸ hS0
-  have hK : ∀ st ov p st', InvSMIR A lib ref I st → ¬ HotOvum ov → pokeS A st ov = some (p, st') →
+  have hK : ∀ st ov p st', InvSMIR A lib ref I st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') →
       InvSMIR A lib ref I st' := fun st ov p st' hI hh hp =>
     have k := pokeS_invKeptOnR hC hR hAna st ov p st' ⟨hI.1.1, hI.2⟩ hh hp
     ⟨⟨k.1, pokeS_memoP A hA st ov p st' hI.1.2 hp⟩, k.2⟩

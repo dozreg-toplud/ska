@@ -157,7 +157,7 @@ structure CompLeaves15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
       ContractFwd libP (refN Ar (refDH CSet D snP) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
       ContractBwd libP (refN Ar (refDH CSet D snP) r.2.1 r.2.2.1 st.hot) s f [s] out
   /-- no owner: `%jets ~` keeps the cache, at reached states. -/
-  jets : ∀ st p r, I14 st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
+  jets : ∀ st p r, I14 st → ¬ JetsOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
     CacheOK (refDH CSet D snP) st.long st.jets st.hot st.cache →
       CacheOK (refDH CSet D snP) st.long r.2.1 r.2.2.1 r.2.2.2
   /-- no owner: `%fast` keeps the cache, at reached states. -/
@@ -240,7 +240,7 @@ theorem gap15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
       contract := hG.1
       halting := halting_of_cgMPOn Ar hCH hRO hR.skaPoke hH.cg (fun _ _ => trivial) hH.bake hH.root flagsOf
       invStart := hG.2.2
-      invKept := hG.2.1
+      invKept := fun t r q p t' hi hp => hG.2.1 t (Ovum.fast r q) p t' hi id hp
       libSlam := libP_slam
       libFormat := libP_format hF.rendRest hF.softTank hF.skipMsg
       mookFormat := libP_evalMook hF.evalMook hF.skipMsg }

@@ -24,10 +24,10 @@ The way through:
 3. Every core that `Reach` allows is `[ob [interp.battery cr]]` with `CorIn cr`
    and `cr` reached by the model (`ReachI`) from the pill's `cor`
    (`reach_model`), by induction on `Reach` with `poke_iff`, `top_iff` and
-   `mook_iff`.  `Reach` pokes any noun that is not a hot `%jets` and runs
-   `+eval-mook` on any noun: `pokeValid` (from `OvumMold`) and `MookOther`
-   say that the pill
-   does nothing there that the model cannot follow.
+   `mook_iff`.  `Reach` pokes the nouns `Outer` (`[%full s f]`, `[%fast reset p]`) and
+   runs `+eval-mook` on any noun: `pokeValid` (from `OvumMold`: a `%fast` whose `reset` is
+   no flag crashes) and `MookOther` say that the pill does nothing there that the model
+   cannot follow.
 4. On such cores the statements are the model's (`meek_reach` and
    `meek_conv_reach` for the two directions of `NockEquivalence`, the second
    with the scry gate `~`; `weak_reach` and `converse_reach` for those of
@@ -141,11 +141,12 @@ theorem cueRoot : CueRoot := Pill.Cue.cue_pill
 
 /-- The inner `+poke` of every compiler's core that the pill's `cor` reaches by
 pokes and that keeps what the interpreter reads (`CorIn`) computes the model
-`pk` on every ovum but a `%jets` that names a jet.  Owner: pill to model
+`pk` on every ovum that is issued (`Ska.Issued`: `%full` and `%fast` from outside, `%full`
+and `%dire` by the interpreter; nothing is asked of a `%jets` poke).  Owner: pill to model
 (`lemmas/Compiler/`): `+poke` and the arms it calls, `+ska-poke`,
 `+compiled-mono`, `+compiled-nary`, `+optimize` and the arms of the jets. -/
 def PokeModel : Prop :=
-  ∀ cr, CorIn cr → ∀ ov : Ovum, ¬ Ska.Hot ov.toNoun →
+  ∀ cr, CorIn cr → ∀ ov : Ovum, Ska.Issued ov.toNoun →
     pokeN cr ov.toNoun = (pk cr ov).map fun r => C r.1.toNoun r.2
 
 /-- The mold `ovum` of the pill (arm `685` of `vcore`, which `+validate-ovum`
@@ -205,11 +206,10 @@ def Halting : Prop := FullAnswers pk InvC
 the analysis track. -/
 def InvStart : Prop := InvC cor
 
-/-- Every poke that is not a `%jets` poke naming a jet keeps the invariant:
-`%full` and `%dire` (also in `Contract`), `%fast`, and `%jets ~`.  Owner: the
-analysis track. -/
+/-- `%fast` keeps the invariant.  (`%full` and `%dire` keep it by `Contract`; no other poke
+is issued.)  Owner: the analysis track. -/
 def InvKept : Prop :=
-  ∀ st ov p st', InvC st → ¬ HotOvum ov → pk st ov = some (p, st') → InvC st'
+  ∀ st r q p st', InvC st → pk st (Ovum.fast r q) = some (p, st') → InvC st'
 
 /-- `Lib.slam` slams as Nock does.  Owner: whoever fixes `lib`; it holds of a
 `lib` whose `slam` is `slamGate nock`. -/
@@ -263,13 +263,16 @@ theorem corIn_cor : CorIn cor := by
   obtain ⟨_, _, h⟩ := core_shape
   exact h
 
-theorem hot_of {ov : Ovum} (h : HotOvum ov) : Ska.Hot ov.toNoun := by
+/-- An ovum that the statement admits (`Outer`) is a `%full` or a `%fast`. -/
+theorem outer_ovum {ov : Ovum} (h : Ska.Outer ov.toNoun) :
+    (∃ s f, ov = Ovum.full s f) ∨ ∃ r p, ov = Ovum.fast r p := by
   cases ov with
+  | full s f => exact Or.inl ⟨s, f, rfl⟩
+  | fast r p => exact Or.inr ⟨r, p, rfl⟩
   | jets p =>
-    cases p with
-    | atom n => exact h.elim
-    | cell a b => exact ⟨a, b, rfl⟩
-  | _ => exact h.elim
+    rcases h with ⟨s, f, e⟩ | ⟨r, q, e⟩ <;> simp [Ovum.toNoun, T3, Tag.jets, Ska.full, Ska.fast] at e
+  | dire b m =>
+    rcases h with ⟨s, f, e⟩ | ⟨r, q, e⟩ <;> simp [Ovum.toNoun, T3, Tag.dire, Ska.full, Ska.fast] at e
 
 /-- `Mook` of `core/Statement.lean` on any noun leaves a core that it also
 leaves on some tone. -/
@@ -313,19 +316,21 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) (hpm : PokeModel pk)
   induction h with
   | id => exact ⟨cor, core_eq, corIn_cor, ReachI.start⟩
   | @poke c ovo prod core' _ hp hout ih =>
-    have hhot : ¬ Ska.Hot ovo := Ska.not_hot_of_outer hout
+    have hiss := Ska.issued_of_outer hout
     obtain ⟨cr, rfl, hc, hr⟩ := ih
     obtain ⟨cr', hn, rfl⟩ := (poke_iff cr ovo prod core').1 hp
     obtain ⟨ov, rfl⟩ := pokeValid hpv cr hc ovo _ hn
-    have e := (hpk cr hc).1 ov hhot
+    have e := (hpk cr hc).1 ov hiss
     rw [hn] at e
     cases e1 : pk cr ov with
     | none => rw [e1] at e; cases e
     | some r =>
       rw [e1, Option.map_some, Option.some.injEq, Noun.cell.injEq] at e
       obtain ⟨-, rfl⟩ := e
-      exact ⟨r.2, rfl, (hpk cr hc).2 ov r e1 hhot,
-        ReachI.poke hr (p := r.1) e1 fun hh => hhot (hot_of hh)⟩
+      refine ⟨r.2, rfl, (hpk cr hc).2 ov r e1 hiss, ?_⟩
+      rcases outer_ovum hout with ⟨s, f, rfl⟩ | ⟨rs, q, rfl⟩
+      · exact ReachI.full hr (p := r.1) e1
+      · exact ReachI.fast hr (p := r.1) e1
   | @top c s f gul ton core' _ ht ih =>
     obtain ⟨cr, rfl, hc, hr⟩ := ih
     obtain ⟨t, cr', -, rfl, he⟩ := (top_iff lib hslam pk hpk ob cr hc s f gul ton core').1 ht
@@ -429,7 +434,7 @@ theorem halts_of (g : Gap lib pk InvC) : Ska.Halts := by
   intro core₀ c s f₁ f₂ h0 hr
   obtain ⟨cr, rfl, hc, hI⟩ := g.reach h0 hr
   obtain ⟨r, hr1⟩ := g.halting cr s f₁ f₂ hI
-  have e := g.pokeModel cr hc (Ovum.full s (C f₁ f₂)) (nh_full _ _)
+  have e := g.pokeModel cr hc (Ovum.full s (C f₁ f₂)) (iss_full _ _)
   rw [hr1, Option.map_some] at e
   exact ⟨r.1.toNoun, C ob (icore r.2), (poke_iff cr _ _ _).2 ⟨r.2, e, rfl⟩⟩
 

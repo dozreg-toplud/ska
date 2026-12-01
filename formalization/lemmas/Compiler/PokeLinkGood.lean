@@ -304,6 +304,7 @@ theorem pokeReachGood (env : Env Noun) (hhe : env.he = heSock) (hth : env.thresh
   induction h with
   | start => exact ⟨emptySt, good_empty Cls, (cor_enc fl).symm⟩
   | @poke c ovo p c' _ hp hh ih =>
+    have hh := Ska.not_hot_of_issued hh
     obtain ⟨st, hg, rfl⟩ := ih
     by_cases e : ∃ s f, ovo = (Ovum.full s f).toNoun
     · obtain ⟨s, f, rfl⟩ := e

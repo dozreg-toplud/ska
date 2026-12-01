@@ -118,7 +118,7 @@ theorem gap_of_armP (A : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) {
     (hC : CompHyp A lib ref) (hA : A.skaPoke = anaArmP env jet fold frozen fuel bf regOf jetsOf newOf)
     (fl : Flags) :
     Sound lib (liftPoke (enc fl) (pokeS A)) (liftInv (enc fl) (InvS lib ref)) ∧
-    (∀ t ov p t', liftInv (enc fl) (InvS lib ref) t → ¬ HotOvum ov →
+    (∀ t ov p t', liftInv (enc fl) (InvS lib ref) t → ¬ JetsOvum ov →
       liftPoke (enc fl) (pokeS A) t ov = some (p, t') → liftInv (enc fl) (InvS lib ref) t') ∧
     liftInv (enc fl) (InvS lib ref) cor := by
   obtain ⟨h1, h2, h3⟩ := gap_of A hC (anaHyp_of_armP A hA) (enc fl) (enc_inj fl)
