@@ -33,7 +33,7 @@ and `-- END gen cmcut`.
       template-loop(templates r.templates)
     =/  template=sock  n.templates
     ?:  ?&  ?=(^ template)  !=(~ (yea:ca (int:ca seek cape.template)))  ==
-                                              cmTest
+                                              cmTmplTest
       ~
     =/  nest=?  (huge:so less.b template)    cmNest
     ?.  |(nest (jibe:so less.b template))  ~
@@ -102,12 +102,12 @@ T = cut('cmTlBat', L['cmTlBat'],
          8, (8, (0, '*'), 'cmBody'), 6, ifat, (8, rec(3), 6, ifat, rec(7), 0, 2), 0, 2),
         [('cmBody', '`matching-axe`: the work on the template `n.templates`')], 'cmTlBat')
 T = cut('cmBody', T['cmBody'],
-        (6, 'cmTest', (1, 0), 8, 'cmNest',
+        (6, 'cmTmplTest', (1, 0), 8, 'cmNest',
          6, (6, (0, 2), (1, 0), 6, 'cmJibe', (1, 0), 1, 1),
          (8, 'cmHed', 8, (1, 2), 8, (8, (1, 'cmFlBat'), 9, 2, 0, 1),
           6, (6, (0, '*'), (1, 0), 6, (5, (1, 0), 0, 2), (1, 0), 1, 1), (0, 2), 6, 'cmHot', (0, 2), 1, 0),
          1, 0),
-        [('cmTest', 'the test `?&(?=(^ template) !=(~ (yea:ca (int:ca seek cape.template))))`'),
+        [('cmTmplTest', 'the test `?&(?=(^ template) !=(~ (yea:ca (int:ca seek cape.template))))`'),
          ('cmNest', '`(huge:so less.b template)`'), ('cmJibe', '`(jibe:so less.b template)`'),
          ('cmHed', '`(hed:so template)`'), ('cmFlBat', 'the battery of the formula loop'),
          ('cmHot', '`(~(has in hot) [p.n.core u.axe])`')], 'cmBody')

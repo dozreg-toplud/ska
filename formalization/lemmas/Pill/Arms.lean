@@ -1989,6 +1989,7 @@ abbrev «s8/index-arms».bax : Nat := 222
 abbrev «s8/index-arms».cax : Nat := 350
 
 theorem «s8/index-arms».arm_at : slot? «s8/index-arms».bax «s8».bat = some «s8/index-arms».arm := by kernel_rfl
+
 def «s6/sure-at».arm : Noun := ((slot? 14 nh1bf68ee81ddc).getD (A 0))
 
 /-- `s6/sure-at`: its axis in the battery of its core. -/
