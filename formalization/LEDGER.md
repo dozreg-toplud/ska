@@ -1448,7 +1448,10 @@ contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged
 of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
 `SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
-KNOWN FALSE OF THE REAL COMPILER: none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
+KNOWN FALSE OF THE REAL COMPILER (I5, 2026-12-01): `CompLeaves16.scc` and `callee`, at an SCC whose
+FINAL pass pessimizes (`tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself; `member` on `%done`
+puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not `need-new`; `refR` /
+`softR` are `(finish ~)`; 5 of 349 members of `sccfall`'s corpus); see `scc` below.  Otherwise none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
 keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
 to `GateRestH` OR `HintGateAt`; since K13 `GateRestH` is the hinted twin of `GateRest8`, no escape
 clause, its fields on the nomm, the cache and the straight checked at all 206 hinted keys.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
@@ -1669,6 +1672,15 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
   `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
   Ring+soft: no longer false (the soft model has the ring, I3/I4).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
   `SweepLeft`, `MemDoneCallS2` = `FinGateS2` + K's run link), `D` the loop's fixed point.
+  I5 (2026-12-01, `Glue/SccLeaf.lean`): **FALSE where the final pass pessimizes** (F1, above): the
+  reference needs `(finish `need-pessimized)` (one more piece of `D`; model, pill link and contract of
+  `+coerce-soft`: none exists).  F2: the first conjunct has no `CacheOKR` premise, and on a hit the
+  returned entries are old ones: restate with `hok` in front (`SccAt`; `compileStep_specOnR` has it).
+  `scc17_of`: the field from `SccFinal Ar F I17` (I, K, A, P: the pill's loop, per new `nary` entry
+  `finishLFCS2` at the final pass's data `F`; false at F1), `DFix D F I17` (the ONE condition on `D`:
+  its pieces are the final pass's data, so that data does not depend on the cache the compile starts
+  from), `SoftAgree Ar D` (R) and `hReach` (`CacheOKR` at `I17` states, F2 only).  `hring` of
+  `csi_gate_ranked_soft2F` is `rinOk_cole17`.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
 - `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`:
@@ -1679,6 +1691,8 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
 - `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  TRUE at callers of soft
   members now (was KNOWN FALSE at `refN` of `ref0`), and at callers of ring+soft members (the
   soft model has the ring, I3/I4).
+  I5: FALSE at the callers of a member the final pass pessimizes (they read `need-pessimized`,
+  the reference's need is `need-new`; `pessfinal.py`), `r4-9` itself included (it calls itself).
 - `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).  Believed
   true (all 10 memo roots pass, `Ska/CompMemoCheck.lean`); open.
 - `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
@@ -1726,7 +1740,7 @@ where not), the bake leaf (`PokeBakeOK` = F's `pokeBakeOK`, Q's `BakeDrops`), `F
 (M's `formatLeaves13`), `CueLink` (U's `Assembly.cueLink`), the registrations' `RegsGood`
 (P's `PGood7.regsOK`), `FastSub` (`fastSub_of`), `IdxSets` (P).
 
-KNOWN FALSE OF THE REAL COMPILER: none at `refS` since the ring in the soft model (I3/I4): the
+KNOWN FALSE OF THE REAL COMPILER: `scc` and `callee` where the final pass pessimizes (I5, above).  Otherwise none at `refS` since the ring in the soft model (I3/I4): the
 ring+soft exceptions of `scc`, `callee`, `UnaryLeaves17.cache` and `SoftLeaves.jets` are gone.  `CompLeaves16.scc` and
 `callee` at the soft members (track I's finding) are repaired by `refS`.
 
