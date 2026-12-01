@@ -413,12 +413,12 @@ set_option maxHeartbeats 4000000 in
 /-- **The gate of the `roll` over the touched callees**, on a callee `c` and
 the accumulator `[changed st]`, in the step of the worklist (`touched`,
 `prev`, `new-bells`, `new`, `sites`, `rest`, `cur` pushed): `touchStep`.
-`hjet`: the gate noun passed as `jetted` computes `E.jetted` (the shape of
-`JetLinkAt`). -/
+`hj`: the gate noun passed as `jetted` computes `E.jetted` at `c` (the shape of
+`JetLinkAt`; the gate is slammed only where `c` is not the root). -/
 theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jetC varsN : Noun)
-    (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock))
-    (hjet : ∀ b : Bell, nock (C jetB (C b.toNoun jetC)) jetB = some (A (if E.jetted b then 0 else 1)))
-    (c : Bell) (changed : List Bell) (st : BSt FinMap) :
+    (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock)) (c : Bell)
+    (hj : nock (C jetB (C c.toNoun jetC)) jetB = some (A (if E.jetted c then 0 else 1)))
+    (changed : List Bell) (st : BSt FinMap) :
     nock (C bgTouchGB (C (C c.toNoun (C (listN (changed.map Bell.toNoun)) (bstN st)))
         (tgS a1 a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
           (bgW wb qsN qN stN (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))))
@@ -454,7 +454,6 @@ theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jet
       unfold eqCode
       exact if_neg fun h => hr (bell_toNoun_inj h)
     rw [if_neg hr]
-    have hj := hjet c
     have hpf : nock (C in.put.battery (C (C c.less.toNoun c.fol) (C in.battery (C (FinMap.setNoun fix) layer2))))
         in.put.battery = some (FinMap.setNoun (Treap.put fix c ())) :=
       put_in_gate layer2 gorIn_morIn_layer2 _ _ _ (FinMap.putInF_setNoun fix c)
@@ -595,11 +594,13 @@ set_option maxHeartbeats 2000000 in
 /-- **The `roll` over the touched callees**, in the step of the worklist with
 `touched`, `prev`, `new-bells`, `new`, `sites`, `rest`, `cur` pushed: the fold
 of `touchStep` over `~(tap in touched)` from `[~ st]`.  `hjet` as in
-`bg_touchGate`. -/
+`bg_touchGate`, at the touched callees. -/
 theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN : Noun)
     (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock))
-    (hjet : ∀ b : Bell, nock (C jetB (C b.toNoun jetC)) jetB = some (A (if E.jetted b then 0 else 1)))
-    (touched : FinMap Bell Unit) (st : BSt FinMap) :
+    (touched : FinMap Bell Unit)
+    (hjet : ∀ b ∈ (Treap.tap touched).map Prod.fst,
+      nock (C jetB (C b.toNoun jetC)) jetB = some (A (if E.jetted b then 0 else 1)))
+    (st : BSt FinMap) :
     nock (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
         (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
         bgTouchRoll
@@ -610,8 +611,8 @@ theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN
     (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
       (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
     ((Treap.tap touched).map Prod.fst) ([], st)
-    (fun c _ r => bg_touchGate _ a2 a3 a5 a6 wb qsN qN (bstN st) idcN pb gb datN jetB jetS jetC varsN E cur new hjet
-      c r.1 r.2)
+    (fun c hc r => bg_touchGate _ a2 a3 a5 a6 wb qsN qN (bstN st) idcN pb gb datN jetB jetS jetC varsN E cur new c
+      (hjet c hc) r.1 r.2)
   have hfold : ((Treap.tap touched).map Prod.fst).foldl (touchStep E cur new) (some ([], st))
       = ((Treap.tap touched).map Prod.fst).foldlM (fun r c => touchStep E cur new (some r) c) ([], st) := by
     rw [← foldl_bind_eq_foldlM]

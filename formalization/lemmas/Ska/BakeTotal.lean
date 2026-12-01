@@ -555,83 +555,103 @@ structure StepInv (E : BEnv M) (q : List Bell) (st : BSt M) : Prop where
   tidy : BTidy st
   out : ∀ b c, Treap.has (Treap.gut st.out b Treap.empty) c = true → ∃ d, E.dat b = some d ∧ c ∈ siteBells d.nomm
 
+/-- **A step from a `StepInv` state**: `cur` has a datum `d`, its sites and the map of what they
+tell return, every callee the step touches is a site bell of `d`, the fold of the touches
+returns, and the step ends in `StepInv` (whatever `qs` is). -/
+theorem stepInv_step {E : BEnv M} (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn : NoAx0Dat E) {cur : Bell}
+    {rest : List Bell} {st : BSt M} (hR : StepInv E (cur :: rest) st) :
+    ∃ d sites new changed st3, E.dat cur = some d ∧ sitesOf E st cur = some sites ∧
+      sites.foldl (newStep E.vars) (some Treap.empty) = some new ∧
+      (∀ c ∈ (Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst,
+        c ∈ siteBells d.nomm) ∧
+      ((Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst).foldl
+        (touchStep E cur new) (some ([], { st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) }))
+          = some (changed, st3) ∧
+      ∀ qs : M Bell Unit, StepInv E (rest ++ changed.filter fun c => !Treap.has (Treap.del qs cur) c) st3 := by
+  have hless : ∀ b d, E.dat b = some d → ∀ c ∈ siteBells d.nomm, Tidy c.less := fun b d hd c hc => by
+    obtain ⟨d', hd'⟩ := hE.calls.2 b d hd c hc
+    exact (hE.tp c d' hd').1
+  obtain ⟨⟨d, hd⟩, ⟨s, hs⟩⟩ := hR.queue cur List.mem_cons_self
+  obtain ⟨r, hr⟩ := knowGo_nf_some E.fold E.dat d.nomm (hn cur d hd) ⟨s, A 1⟩ []
+  have hsites : sitesOf E st cur = some r.2 := by simp [sitesOf, hd, hs, know, hr]
+  have hS : SitesIn [] r.2 (siteBells d.nomm) :=
+    (knowGo_tp E.fold idc (fun b d hb => (hE.tp b d hb).2) d.nomm _ [] r hr
+      ⟨hR.tidy.1 cur s hs, piNorm_atom 1⟩).2
+  have hS' : ∀ x ∈ r.2, x.1 ∈ siteBells d.nomm ∧ Tidy x.2 := fun x hx =>
+    (hS x hx).resolve_left (List.not_mem_nil)
+  obtain ⟨new, hnew, hkeys⟩ := newFold_some E.vars hv r.2 Treap.empty
+    (fun x hx => ⟨hless cur d hd x.1 (hS' x hx).1, (hS' x hx).2⟩)
+  have hnewT : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k := by
+    intro b ks hb k hk
+    rcases newFold_back E.vars r.2 Treap.empty new hnew b ks hb k hk with ⟨_, h0, _⟩ | hm
+    · simp [Treap.get_empty] at h0
+    · exact (hS' _ hm).2
+  have hnewK : ∀ b ks, Treap.get new b = some ks → b ∈ siteBells d.nomm := by
+    intro b ks hb
+    rcases hkeys b ks hb with h0 | ⟨k, hm⟩
+    · simp [Treap.get_empty] at h0
+    · exact (hS' _ hm).1
+  have hL : ∀ c ∈ (Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst,
+      c ∈ siteBells d.nomm := by
+    intro c hc
+    rw [mem_tap_keys, has_uniIn] at hc
+    rcases hc with hc | hc
+    · obtain ⟨d', hd', hc'⟩ := hR.out cur c hc
+      rw [hd] at hd'; cases hd'; exact hc'
+    · obtain ⟨ks, hks⟩ := (has_keySet new c).mp hc
+      exact hnewK c ks hks
+  have hT2 : BTidy ({ st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) } : BSt M) :=
+    hR.tidy
+  obtain ⟨changed, st3, hfold, hT3, hout3, hpers, hch⟩ :=
+    touchFold_some hnewT _ [] _ hT2 (fun c hc _ => hless cur d hd c (hL c hc))
+  refine ⟨d, r.2, new, changed, st3, hd, hsites, hnew, hL, hfold, fun qs => ⟨fun c hc => ?_, hT3, fun b c hb => ?_⟩⟩
+  · rcases List.mem_append.mp hc with hc | hc
+    · obtain ⟨hdc, ⟨s', hs'⟩⟩ := hR.queue c (List.mem_cons_of_mem _ hc)
+      exact ⟨hdc, hpers c s' hs'⟩
+    · rcases hch c (List.mem_filter.mp hc).1 with h0 | ⟨hm, hb⟩
+      · cases h0
+      · exact ⟨hE.calls.2 cur d hd c (hL c hm), hb⟩
+  · rw [hout3] at hb
+    simp only [Treap.gut, Treap.get_put] at hb
+    by_cases e : b = cur
+    · subst e
+      simp only [if_true, Option.getD_some] at hb
+      obtain ⟨ks, hks⟩ := (has_keySet new c).mp hb
+      exact ⟨d, hd, hnewK c ks hks⟩
+    · rw [if_neg e] at hb
+      exact hR.out b c hb
+
+/-- `StepInv` of the first state: the root has a datum and its bake is its tidy code
+requirement. -/
+theorem stepInv_init {E : BEnv M} (hE : BakeEnvOK E) : StepInv E [E.root] (bakeInit E) := by
+  obtain ⟨d0, hd0⟩ := hE.calls.1
+  refine ⟨fun c hc => ?_, ⟨fun c s hs => ?_, fun c b ks hb => ?_⟩, fun b c hb => ?_⟩
+  · rw [List.mem_singleton.mp hc]
+    exact ⟨⟨d0, hd0⟩, E.root.less, by simp [bakeInit, Treap.get_put]⟩
+  · simp only [bakeInit, Treap.get_put, Treap.get_empty] at hs
+    split at hs
+    · rename_i e; cases hs; subst e; exact (hE.tp _ d0 hd0).1
+    · cases hs
+  · simp [bakeInit, Treap.gut, Treap.get_empty] at hb
+  · simp [bakeInit, Treap.gut, Treap.has, Treap.get_empty] at hb
+
 /-- **The measure of the worklist drops at every step**, given the facts
 `BakeEnvOK` and `NoAx0Dat` of the analysis, `VarsTidy` of the variants and a
 finite list `D` of the bells with a datum. -/
 theorem bakeDropsAt_of {E : BEnv M} {D : List Bell} (hD : ∀ b d, E.dat b = some d → b ∈ D)
     (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn : NoAx0Dat E) : BakeDropsAt E := by
-  have hless : ∀ b d, E.dat b = some d → ∀ c ∈ siteBells d.nomm, Tidy c.less := fun b d hd c hc => by
-    obtain ⟨d', hd'⟩ := hE.calls.2 b d hd c hc
-    exact (hE.tp c d' hd').1
   refine ⟨D.flatMap (fun b => match E.dat b with
       | some d => siteBells d.nomm
-      | none => []), fun q _ st => StepInv E q st, ?_, ?_⟩
-  · obtain ⟨d0, hd0⟩ := hE.calls.1
-    refine ⟨fun c hc => ?_, ⟨fun c s hs => ?_, fun c b ks hb => ?_⟩, fun b c hb => ?_⟩
-    · rw [List.mem_singleton.mp hc]
-      exact ⟨⟨d0, hd0⟩, E.root.less, by simp [bakeInit, Treap.get_put]⟩
-    · simp only [bakeInit, Treap.get_put, Treap.get_empty] at hs
-      split at hs
-      · rename_i e; cases hs; subst e; exact (hE.tp _ d0 hd0).1
-      · cases hs
-    · simp [bakeInit, Treap.gut, Treap.get_empty] at hb
-    · simp [bakeInit, Treap.gut, Treap.has, Treap.get_empty] at hb
-  · intro cur rest qs st hR _
-    obtain ⟨⟨d, hd⟩, ⟨s, hs⟩⟩ := hR.queue cur List.mem_cons_self
-    obtain ⟨r, hr⟩ := knowGo_nf_some E.fold E.dat d.nomm (hn cur d hd) ⟨s, A 1⟩ []
-    have hsites : sitesOf E st cur = some r.2 := by simp [sitesOf, hd, hs, know, hr]
-    have hS : SitesIn [] r.2 (siteBells d.nomm) :=
-      (knowGo_tp E.fold idc (fun b d hb => (hE.tp b d hb).2) d.nomm _ [] r hr
-        ⟨hR.tidy.1 cur s hs, piNorm_atom 1⟩).2
-    have hS' : ∀ x ∈ r.2, x.1 ∈ siteBells d.nomm ∧ Tidy x.2 := fun x hx =>
-      (hS x hx).resolve_left (List.not_mem_nil)
-    obtain ⟨new, hnew, hkeys⟩ := newFold_some E.vars hv r.2 Treap.empty
-      (fun x hx => ⟨hless cur d hd x.1 (hS' x hx).1, (hS' x hx).2⟩)
-    have hnewT : ∀ b ks, Treap.get new b = some ks → ∀ k ∈ ks, Tidy k := by
-      intro b ks hb k hk
-      rcases newFold_back E.vars r.2 Treap.empty new hnew b ks hb k hk with ⟨_, h0, _⟩ | hm
-      · simp [Treap.get_empty] at h0
-      · exact (hS' _ hm).2
-    have hnewK : ∀ b ks, Treap.get new b = some ks → b ∈ siteBells d.nomm := by
-      intro b ks hb
-      rcases hkeys b ks hb with h0 | ⟨k, hm⟩
-      · simp [Treap.get_empty] at h0
-      · exact (hS' _ hm).1
-    have hL : ∀ c ∈ (Treap.tap (uniIn (Treap.gut st.out cur Treap.empty) (keySet new))).map Prod.fst,
-        c ∈ siteBells d.nomm := by
-      intro c hc
-      rw [mem_tap_keys, has_uniIn] at hc
-      rcases hc with hc | hc
-      · obtain ⟨d', hd', hc'⟩ := hR.out cur c hc
-        rw [hd] at hd'; cases hd'; exact hc'
-      · obtain ⟨ks, hks⟩ := (has_keySet new c).mp hc
-        exact hnewK c ks hks
-    have hT2 : BTidy ({ st with evals := st.evals + 1, out := Treap.put st.out cur (keySet new) } : BSt M) :=
-      hR.tidy
-    obtain ⟨changed, st3, hfold, hT3, hout3, hpers, hch⟩ :=
-      touchFold_some hnewT _ [] _ hT2 (fun c hc _ => hless cur d hd c (hL c hc))
-    refine ⟨_, _, _, bakeStep_of hsites hnew hfold, ⟨fun c hc => ?_, hT3, fun b c hb => ?_⟩, ?_⟩
-    · rcases List.mem_append.mp hc with hc | hc
-      · obtain ⟨hdc, ⟨s', hs'⟩⟩ := hR.queue c (List.mem_cons_of_mem _ hc)
-        exact ⟨hdc, hpers c s' hs'⟩
-      · rcases hch c (List.mem_filter.mp hc).1 with h0 | ⟨hm, hb⟩
-        · cases h0
-        · exact ⟨hE.calls.2 cur d hd c (hL c hm), hb⟩
-    · rw [hout3] at hb
-      simp only [Treap.gut, Treap.get_put] at hb
-      by_cases e : b = cur
-      · subst e
-        simp only [if_true, Option.getD_some] at hb
-        obtain ⟨ks, hks⟩ := (has_keySet new c).mp hb
-        exact ⟨d, hd, hnewK c ks hks⟩
-      · rw [if_neg e] at hb
-        exact hR.out b c hb
-    · intro sites' new' hs' hn'
-      rw [hsites] at hs'; cases hs'
-      rw [hnew] at hn'; cases hn'
-      refine foldW_of_mem _ _ fun c hc => List.mem_flatMap.mpr ⟨cur, hD cur d hd, ?_⟩
-      simp only [hd]
-      exact hL c hc
+      | none => []), fun q _ st => StepInv E q st, stepInv_init hE, ?_⟩
+  intro cur rest qs st hR _
+  obtain ⟨d, sites, new, changed, st3, hd, hsites, hnew, hL, hfold, hI⟩ := stepInv_step hE hv hn hR
+  refine ⟨_, _, _, bakeStep_of hsites hnew hfold, hI qs, ?_⟩
+  intro sites' new' hs' hn'
+  rw [hsites] at hs'; cases hs'
+  rw [hnew] at hn'; cases hn'
+  refine foldW_of_mem _ _ fun c hc => List.mem_flatMap.mpr ⟨cur, hD cur d hd, ?_⟩
+  simp only [hd]
+  exact hL c hc
 
 /-! ## Every poke -/
 

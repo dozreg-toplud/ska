@@ -36,8 +36,11 @@ theorem bakeLinkAt_reach {lib : Lib} {env : Env Noun}
   obtain ⟨pr, dats, memo', rd, reg'⟩ := r
   have hn : NoAx0Dat (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) :=
     (poke_datFacts (jet := jet) (fold := true) (frozen := false) (j := st.jets) (hot := st.hot) hI hsp).2.2
+  have hE : BakeEnvOK (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) :=
+    pokeBakeOK (jet := jet) (fold := true) (frozen := false) (fuel := fun _ _ _ _ => n) (regOf := fun _ : Noun => reg)
+      s f st.long st.jets st.hot pr dats memo' rd reg' hI hsp
   exact bakeLinkAt_of (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest codeN callsN seekN hotN gr (pr, dats, memo', rd, reg')
-    (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) rfl rfl rfl rfl hn hjet
+    (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) rfl rfl rfl rfl hn hE hI.varsTidy hjet
 
 /-- `SpLeavesAt8` at `fold = &`, `frozen = |` and the fuel `bakeFuel`, with the link of the
 gate `jetted` (`JetLinkAt` at the model's `jetted`) in the place of `BakeLinkAt`. -/
