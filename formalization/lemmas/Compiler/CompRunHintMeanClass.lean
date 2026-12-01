@@ -276,8 +276,8 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.2.2.2.1
     have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2.2.2.2
-    exact partH_mean h7 hcode b body k hd.1 P Q hs.1 hs.2.1 hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1)
-      (callCode_of_hintM q h.2 msup hd.2.2)
+    exact partH_iff.2 (partH_mean h7 hcode (yOk_eq _) b body k hd.1 (partH_iff.1 P) (partH_iff.1 Q) hs.1 hs.2.1
+      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2))
 
 /-- **`HintSoundM` from a closed table**: every nomm with `Bake.NoAx0` whose
 callees (under hints too) have entries, in a table closed for `+sound-far`,

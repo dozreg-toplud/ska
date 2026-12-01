@@ -63,8 +63,8 @@ sub1("  | Nomm.mean _ _ _ _ _, h, _, _, _, hs => by simp [HintOkM] at h",
      "    simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs\n"
      "    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.2.2.2.1\n"
      "    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2.2.2.2\n"
-     "    exact partH_mean h7 hcode b body k hd.1 P Q hs.1 hs.2.1 hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1)\n"
-     "      (callCode_of_hintM q h.2 msup hd.2.2)")
+     "    exact partH_iff.2 (partH_mean h7 hcode (yOk_eq _) b body k hd.1 (partH_iff.1 P) (partH_iff.1 Q) hs.1 hs.2.1\n"
+     "      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2))")
 # the table
 sub1("  | Nomm.mean _ _ _ _ _, _, _ => by simp only [HintSoundM]",
      "  | Nomm.mean p b q _ k, ha, hb => by\n"
