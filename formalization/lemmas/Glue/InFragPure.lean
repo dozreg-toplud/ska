@@ -9,7 +9,8 @@ the shape `Comp.shapeOK`.  So the whole-subject half of the class leaf
 `InFragOnH` at `FM15` needs to be asked only of the nomms that are NOT in
 it: a nomm with a hint or a call, a `[7 p q]` whose `q` holds a `%6` and
 whose `p` holds a `%3`, `%4`, `%5`, `%6` or `%10`, a `%10` that holds a `%6`
-(**`inFragOnH_of_rest`**).
+(**`inFragOnH_of_rest`**), at any needs `N` (the record takes the needs as a
+parameter since the soft reference).
 -/
 
 namespace Formalization
@@ -24,14 +25,14 @@ variable {S : Type} [Comp.HoonSet S]
 that is `pure` and `shapeOK` is in `FM15` by `Frag0B`. -/
 theorem inFragOnH_of_rest {Ar : ArmsP} {lib : Lib} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     {sn : LongB FinMap → SndT} {HC : (Nomm → NeedOrd → Bool) → Lib → MonoClass} {FN : NaryClass}
-    {Tr : LongB FinMap → Noun → Noun → Prop}
+    {Tr : LongB FinMap → Noun → Noun → Prop} {N : LongB FinMap → Noun → Noun → Needs}
     (hM : ∀ long jets hot b nm, InvB lib long → Tr long jets hot → realOf long.code b = some nm →
       (refDH S D sn long jets hot b true).isSome → ¬ (nm.pure = true ∧ Comp.shapeOK nm = true) →
-      FM15 S lib HC (sn long) (D.env long jets hot b true) (refN Ar (refDH S D sn) long jets hot) b nm)
+      FM15 S lib HC (sn long) (D.env long jets hot b true) (N long jets hot) b nm)
     (hN : ∀ long jets hot b nm cape data, InvB lib long → Tr long jets hot → D.inl long jets hot b = some nm →
       b.less = Sock.mk cape data → (refDH S D sn long jets hot b false).isSome →
-      FN (D.env long jets hot b false) (refN Ar (refDH S D sn) long jets hot) b cape (D.bake long jets hot b) nm) :
-    InFragOnH S Ar lib D sn (FM15 S lib HC) FN Tr where
+      FN (D.env long jets hot b false) (N long jets hot) b cape (D.bake long jets hot b) nm) :
+    InFragOnH S Ar lib D sn N (FM15 S lib HC) FN Tr where
   inFragM := fun long jets hot b nm hI hT hr hs => by
     by_cases h : nm.pure = true ∧ Comp.shapeOK nm = true
     · exact Or.inr (Or.inl h)
