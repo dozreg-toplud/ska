@@ -1453,7 +1453,9 @@ section 10a (`gap16`).
   `StableLeaves.fastSub` is GONE: `FastSub Ar` is `fastSub_of hR.fastPoke` (`fastPokeP_sub`:
   the model's cache is kept or has `nary mono inl sure` emptied).
 
-KNOWN FALSE OF THE REAL COMPILER: none.  (Until 2026-11-30 `PokeLeaves17.model` was, through
+KNOWN FALSE OF THE REAL COMPILER: none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
+keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
+to `GateRestH` OR `HintGateAt`.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
 P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
 the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
 changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
@@ -1512,6 +1514,13 @@ THE HYPOTHESES (record, field, owner, one line each):
   callees, `desk/lib/nock-compilation.hoon` 3402-3420), so this may hold, except where the mono run
   calls a callee the n-ary run did not compile; it is false where a callee has a ring (`calls` asks
   the `call.cole` entry `~`).  Its `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
+  Since K11 (2026-12-01, `tools/hoon/hintcalls.hoon`): `GateRestH.calls` is FALSE at a reached
+  state at 8 of 206 hinted keys: a MISS (a direct callee that `+inlined` put into the n-ary form,
+  e.g. `[%full 5 [11 %bout [7 [[1 A] [0 1]] [9 2 [0 1]]]]]` with `A` a non-recursive arm calling a
+  loop: `+compile-scc-in` does not compile `A`, the mono run does) and a RING (an arm of a
+  `%fast`-registered core called directly under a hint).  `GateRestAt` at a hinted key is now
+  `GateRestH` OR `HintGateAt` (the hinted gate itself at that key, OPEN: asked at the miss and ring
+  keys); the rest of `unaryOutH_of_gateH` is unchanged.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.

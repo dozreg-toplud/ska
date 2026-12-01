@@ -1486,7 +1486,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake16_of_drops` (Q's `BakeDrops`), `consFragB_fragX`. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`RingBlindD` G, `StableDR` G, `SndFrame` Q; `FastSub` is P's `fastSub_of` from `Route14.fastPoke`), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
-| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key; its field `dir` is `DirOk`, which holds the memo-keyed calls since K8, 2026-12-01), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the hinted keys); since K10 (2026-12-01): `GateRestH` (the record at a hinted key: `csi`, `start`, `HintOkM`, `CodeAna`, `HintCallsM` at `env.noRing`, `RingUniform` of the result), `GateRestAt` (by the hint flag), `GateRest8All` ONE record over both halves, **`unaryOutH_of_gateH`**, **`unaryOutR_of_gate8`** (from `GateRest8All` and `FlagsLoob` only). |
+| `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key; its field `dir` is `DirOk`, which holds the memo-keyed calls since K8, 2026-12-01), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the hinted keys); since K10 (2026-12-01): `GateRestH` (the record at a hinted key: `csi`, `start`, `HintOkM`, `CodeAna`, `HintCallsM` at `env.noRing`, `RingUniform` of the result), `GateRestAt` (by the hint flag), `GateRest8All` ONE record over both halves, **`unaryOutH_of_gateH`**, **`unaryOutR_of_gate8`** (from `GateRest8All` and `FlagsLoob` only); since K11 (2026-12-01): `HintGateAt` (the hinted gate at one key), and `GateRestAt` at a hinted key is `GateRestH` or `HintGateAt` (`GateRestH.calls` is false at a miss or a ring key, `tools/hoon/hintcalls.hoon`). |
 | `Glue/AuditGlue17.lean` | Track G: `#print axioms` of `gap17`, `full17`, `gap17_plainH`, `pokeState17` and the `Wire17` lemmas (3500M as a single target). |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
 | `NockSmallStep.lean`, `Nomm.lean`, `DecExample.lean`, `NOMM_PROOF.md` | The earlier work: small-step semantics, a model of `nomm-1`, a toy decrement. |
@@ -6445,6 +6445,20 @@ import only its theorems.  So:
     needs a hinted run with rings (`runLCH`'s call case is `callDM`) and the hinted `RingEraseU`;
     (3) `uniform` (`RingUniform` of `finishLUCH env.noRing`'s straight: every op ring-free) is
     unproved.
+    **2026-12-01 (K11): `GateRestH.calls` is FALSE on the real compiler at miss and ring keys.**
+    `tools/hoon/hintcalls.hoon` (21 pokes, every hinted key at the state `+compile-unary` sees inside
+    each `%full`, 206 keys): `calls` holds at 198 (the callee is in the SCC or compiled by
+    `+compile-scc-in`, and `+compile-unary` leaves the cache `+compile-scc-in` left) and FAILS at 8.
+    (a) A MISS, 5 keys: `[%full 5 [11 %bout C]]` with `C = [7 [[1 A] [0 1]] [9 2 [0 1]]]`, `A` a
+    non-recursive arm that calls a loop (and its `%spot`, `%12`, `%mean` and unused-product twins):
+    the analysis keeps the call (`A` has a `%9`, not `+inlineable`), `+inlined` inlines it into the
+    n-ary form, so `+compile-scc-in` never compiles `A` and the mono run does (`+callee-compiled`,
+    `%added A`).  (b) A RING, 3 keys: an arm of a core registered by `%fast` called directly under
+    `%bout` / `%spot` (`call.cole` entry `[/mm 4]`, `[/mm 5]`; its need is read-only there).  So
+    `GateRestAt` at a hinted key is now `GateRestH` OR `HintGateAt` (the hinted gate at that key, the
+    conclusion of `UnaryOutH` there): the second is what a miss or ring key asks, OPEN; removing it
+    needs the threaded hint cases (`PartRTR .. runLCH`, the miss as in `AnyCalleeH` / `table` of
+    `GateRest8`) and a hinted run through rings (`callDMR`, `RingEraseU`'s hinted twin).
 20. **`+to-straight` with proxies: the map path** (track I, 2026-11-27,
     `Compiler/CompStraightMap*.lean`, nouns cut by `tools/gen/tsmap.py`).
     The map first.
