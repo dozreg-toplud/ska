@@ -21,7 +21,8 @@ The statement admits only `%full` and `%fast` from outside; the only `%dire` pok
   `compileScc`);
 * `cmp_good`: the callee's straight is in the class, and the cache it returns keeps the class
   of both caches (`CacheIn`), `CacheGood` and `SccsIs` (`compiledMono_good`, `UnaryCacheKeeps6`,
-  `UnarySccsIs6` at `&`; the invariant's `CacheIn` at a hit and the leaf's `naryMiss` at `|`);
+  `UnarySccsIs6` at `&`; the invariant's `CacheIn` at a hit and `naryMiss_of_gate` at `|`: the
+  record's `rest`, `dec`, `agree` with the leaves `DireLeaves.naryCls`, `naryKeys`);
   `good7_cache`: a cache write with those keeps `PGood7`;
 * **`direPokeAt`**: the pill's `%dire` is the model's, and it keeps `PGood7`, `long` and
   `jets-hot = ~` (the `%dire` case of `NonJets9`, at a key);
@@ -50,18 +51,28 @@ namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF FinMap Tarjan
 
-/-- **The open leaf of the interpreter's `%dire`**, at a key `b` of a `PGood6` state with
-`jets-hot = ~` (owners in the field comment).  (The fields `imageH` and `naryHit` are theorems
-since 2026-12-01: `imagesAt` at a hinted key, the nary half of `PGood.inCls`.) -/
+/-- **The open leaves of the interpreter's `%dire`**: what K's record does not say of the miss
+of `+compile-scc` at the SCC of a key `b` of a `PGood6` state with `jets-hot = ~` (owners in the
+field comments).  (Until 2026-12-01 the record had `imageH`, `naryHit` and one field `naryMiss`
+that also asked `mono`'s class, `SccsIs` and all of `CacheGood`: now `imagesAt` at a hinted key,
+the nary half of `PGood.inCls`, and `naryMiss_of_gate`.) -/
 structure DireLeaves (Ar : ArmsP) (Cls : Straight (TreapMap mugF) → Prop) : Prop where
-  /-- D / K: `+compile-scc` on a key's SCC gives the key a straight of the class, and the cache it
-  returns keeps the class of both caches (`CacheIn`; the field `naryHit` is now the nary half of
-  `PGood.inCls`), `CacheGood` (with the clauses `monoKeys`, `naryKeys`) and `SccsIs` -/
-  naryMiss : ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 Cls st → st.hot = A 0 →
+  /-- D: `+compile-scc` on a key's SCC gives the key a straight of the class, and every straight
+  of the `nary` cache it returns is in the class (the analogue of `UnaryKeeps`) -/
+  naryCls : ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 Cls st → st.hot = A 0 →
     FinMap.get st.long.code b = some e →
     Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
-    (∀ s, FinMap.get r.1 b = some s → Cls s) ∧ CacheIn Cls r.2 ∧ CacheGood st.long.code r.2 ∧
-      SccsIs st.long.code r.2.sccs
+    (∀ s, FinMap.get r.1 b = some s → Cls s) ∧ ∀ b' s, FinMap.get r.2.nary b' = some s → Cls s
+  /-- K: the keys of the cache `+compile-scc` returns (the analogue of `UnaryRestKeys6`): every
+  key of `sure.cache` is a bell, every entry of `inl.cache` is a key of the table with a nomm
+  value, every key of `nary.cache` is a key of the table -/
+  naryKeys : ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 Cls st → st.hot = A 0 →
+    FinMap.get st.long.code b = some e →
+    Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+    (∀ kn v, Get r.2.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun) ∧
+    (∀ kn v, Get r.2.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
+      kn = b'.toNoun ∧ FinMap.get st.long.code b' = some e' ∧ v = nm.toNoun) ∧
+    (∀ b' s, FinMap.get r.2.nary b' = some s → ∃ e', FinMap.get st.long.code b' = some e')
 
 /-- **The image of `+compile-scc` from K's record** at the key's SCC: from the fields `csi`,
 `top`, `dec`, `rest`, which `GateRest8` and its hinted twin `GateRestH` share. -/
@@ -123,9 +134,67 @@ theorem cmpLinkAt_key {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
   · exact naryLinkAt_of flagsOf Ar hR.compileScc st b _ hN
   · exact (cmpLinkAt_true flagsOf Ar st b _).2 (monoLinkAt_of flagsOf Ar hR.compileUnary st b _ hU (monoMissAt_of flagsOf st b _))
 
+/-- **The miss of `+compile-scc` at a key's SCC** (was the leaf `DireLeaves.naryMiss`; P9's
+point 7.1, at every key since `GateRest8` and `GateRestH` share the fields read here): the
+product of `compileSccP` is the `[NM CA]` of the record's `csi` (`cscG_iff`, `cu_csi_eq`), so
+`rest` gives the state's `sccs` (`SccsIs`), `dec` the state's `mono` (its class and its keys),
+and `agree`, `rest` with the leaf's keys give `CacheGood` (`cacheGood_of_gate`); the class of
+the `nary` straights is the leaf's. -/
+theorem naryMiss_of_gate {Ar : ArmsP} (hCA : Ar.compileScc = compileSccP flagsOf) (hGR : GateRest8All flagsOf Cls)
+    (hX : DireLeaves Ar Cls) {st : PSt} {b : Bell} {e : VarEntry FinMap}
+    {r : FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
+    (hr : Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
+    (∀ s, FinMap.get r.1 b = some s → Cls s) ∧ CacheIn Cls r.2 ∧ CacheGood st.long.code r.2 ∧
+      SccsIs st.long.code r.2.sccs := by
+  have g2 := hg.good5.good4.good3.good2
+  obtain ⟨hc1, hc2⟩ := hX.naryCls st b e r hg hh he hr
+  obtain ⟨hsu, hin, hnk⟩ := hX.naryKeys st b e r hg hh he hr
+  obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨inl, hcsi, hagree, hrest, hdec⟩ : ∃ inl : Noun → Option Nomm,
+      nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+        (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) ∧
+      AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest CA) ∧
+      Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA) ∧
+      CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := by
+    cases hd : e.nomm.noHint
+    · rw [hd] at H
+      obtain ⟨inl, D, H⟩ := H
+      exact ⟨inl, H.csi, H.agree, H.rest, H.dec⟩
+    · rw [hd] at H
+      obtain ⟨inl, D, H⟩ := H
+      exact ⟨inl, H.csi, H.agree, H.rest, H.dec⟩
+  have eCA : CA = cacheNoun r.2 := by
+    rw [hCA] at hr
+    unfold compileSccP at hr
+    split at hr
+    · rename_i hx
+      have hspec := Classical.choose_spec hx
+      rw [Option.some.inj hr, cscG_iff, ← cu_csi_eq b.toNoun, hcsi] at hspec
+      simp only [cscResNoun, Option.some.injEq, Noun.cell.injEq] at hspec
+      exact hspec.2
+    · cases hr
+  subst eCA
+  have hs : r.2.sccs = st.cache.sccs := by
+    obtain ⟨⟨NR, MO, INL, SU, hc, -⟩, -⟩ := hrest
+    change cacheNoun r.2 = cacheN NR MO (sccsNoun st.cache.sccs) INL SU at hc
+    simp only [cacheNoun, cacheN, Noun.cell.injEq] at hc
+    exact sccsNoun_inj hc.2.2.1
+  have hm : r.2.mono = st.cache.mono := by
+    have h6 : slot? 6 (cacheNoun r.2) = some (r.2.mono.toNoun Straight.toNoun) := by
+      simp [cacheNoun, nock_exec]
+    exact FinMap.toNoun_inj' (fun _ _ h => straight_toNoun_inj h) (Option.some.inj (h6.symm.trans hdec.1))
+  rw [← hs] at hrest
+  exact ⟨hc1, ⟨fun b' s hb' => g2.good.inCls.1 b' s (by rw [← hm]; exact hb'), hc2⟩,
+    cacheGood_of_gate hagree hrest (hs ▸ g2.cache.sccs) hsu hin
+      (fun b' s hb' => g2.cache.monoKeys b' s (by rw [← hm]; exact hb')) hnk,
+    hs ▸ hg.good5.sccsIs⟩
+
 /-- **What the callee returns at a key**: its straight is in the class, and its cache keeps
 the class of both caches, `CacheGood` and `SccsIs`. -/
-theorem cmp_good {Ar : ArmsP} (hU : UnaryKeeps Ar Cls) (hCK : UnaryCacheKeeps6 Ar Cls) (hUS : UnarySccsIs6 Ar Cls)
+theorem cmp_good {Ar : ArmsP} (hCA : Ar.compileScc = compileSccP flagsOf) (hGR : GateRest8All flagsOf Cls)
+    (hU : UnaryKeeps Ar Cls) (hCK : UnaryCacheKeeps6 Ar Cls) (hUS : UnarySccsIs6 Ar Cls)
     (hX : DireLeaves Ar Cls) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (m : Bool)
     {p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
@@ -142,7 +211,7 @@ theorem cmp_good {Ar : ArmsP} (hU : UnaryKeeps Ar Cls) (hCK : UnaryCacheKeeps6 A
       exact ⟨g2.good.inCls.2 b s hs, g2.good.inCls, g2.cache, hg.good5.sccsIs⟩
     · obtain ⟨r, hr, hp⟩ := Option.bind_eq_some_iff.1 hp
       obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hp
-      obtain ⟨h1, h2, h3, h4⟩ := hX.naryMiss st b e r hg hh he hr
+      obtain ⟨h1, h2, h3, h4⟩ := naryMiss_of_gate hCA hGR hX hg hh he hr
       exact ⟨h1 s hs, h2, h3, h4⟩
   · simp only [if_true] at hp
     obtain ⟨c1, c2⟩ := compiledMono_good hU st g2.good b _ p hp
@@ -191,7 +260,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     (fun q p hq hp => by
       obtain ⟨hq1, hm⟩ := dire_mid hR.sccOf hg.good6 he hq
       rw [hq1] at hp
-      exact optLinkOn_optimizeP hR.optimize _ (cmp_good hU hCK hUS hX hm hh he m hp).1)
+      exact optLinkOn_optimizeP hR.optimize _ (cmp_good hR.compileScc hGR hU hCK hUS hX hm hh he m hp).1)
   refine ⟨h1, fun p c' hp => ?_⟩
   rw [h1, liftPoke_enc_fl] at hp
   simp only [pokeS, compileStep] at hp
@@ -205,7 +274,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     | some pc =>
       simp only [hq, hc, Option.bind_some, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
       rw [hq1] at hc
-      obtain ⟨-, h2, h3, h4⟩ := cmp_good hU hCK hUS hX hm hh he m hc
+      obtain ⟨-, h2, h3, h4⟩ := cmp_good hR.compileScc hGR hU hCK hUS hX hm hh he m hc
       exact ⟨_, good7_cache ⟨hm, hg.backSets, hg.pendSets, hg.regsOK⟩ h2 h3 h4, rfl, hh, hp.2⟩
 
 /-! ## A `%dire` off the keys -/
@@ -442,7 +511,8 @@ structure DireParts (Ar : ArmsP) : Prop where
   cacheKeeps : UnaryCacheKeeps6 Ar OptTotal
   /-- K / Q (the `%full` chain's): `+compile-unary` keeps `SccsIs` at a key. -/
   sccsIs : UnarySccsIs6 Ar OptTotal
-  /-- D / K: the miss of `+compile-scc` at a key's SCC. -/
+  /-- D, K: the miss of `+compile-scc` at a key's SCC: the class of its straights, the keys of
+  the cache it returns. -/
   leaves : DireLeaves Ar OptTotal
   /-- P (the analysis, on the model alone): `+ska-poke` adds only bells `+validate-bell` keeps. -/
   keysValid : SkaKeysValid Ar
