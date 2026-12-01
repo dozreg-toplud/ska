@@ -13,7 +13,10 @@ the BLOCKS of its labels, stated here once for every `S` and `Map`:
   in the state).  `Ret.bind`, `Ret.pure`, `Ret.spec` (a totality with a partial-correctness
   lemma of the library gives the strong postcondition).
 * `Up g g'`: the mode stays, the counters grow, a block that is there stays, a tag that is there
-  stays.  `OnlyRe g g'`: only `re` grew.
+  stays; a new tag is at a new label or at one with no block (`tnew`), a tagged block with no
+  parameter that ends in a `%hop` stays so (`hop`), an untagged block keeps where it hops
+  (`same`).  `Below g`: every block and tag is below the label counter (`Up.below`).  `Up.step`,
+  `Up.body`, `Up.of_eq`: the three kinds of step.  `OnlyRe g g'`: only `re` grew.
 * `lookPath_some` (no condition), `sureRequireLook_some` (no look at axis `0`).
 * `kernLoop_ret`: `+kern-need` returns when the source register is not in the need and both are
   below the counter (its asserts `?< =(r d)`).
@@ -87,20 +90,142 @@ def HasB (g : Gen Map) (o : Nat) : Prop := (HoonMap.get g.blocks o).isSome = tru
 /-- Block `o` has a tag. -/
 def HasT (g : Gen Map) (o : Nat) : Prop := (HoonMap.get g.tags o).isSome = true
 
+/-- Block `o` has no parameter and ends in a `%hop` (what `+insert-hop` asks of a lazy block). -/
+def HopB (g : Gen Map) (o : Nat) : Prop :=
+  ∃ b, HoonMap.get g.blocks o = some b ∧ b.par = [] ∧ ∃ t, b.fin = Termin.hop t
+
+/-- Block `o` ends in a `%hop` to block `t` (what `+sect`'s thread asks of the two ends of the
+branches). -/
+def HopTo (g : Gen Map) (o t : Nat) : Prop :=
+  ∃ b, HoonMap.get g.blocks o = some b ∧ ∃ j, b.fin = Termin.hop j ∧ j.there = t
+
+/-- Where block `o` of `g` hops, block `o` of `g'` hops. -/
+def SameB (g g' : Gen Map) (o : Nat) : Prop := ∀ t, HopTo g o t → HopTo g' o t
+
+/-- **Every block and every tag is at a label that is made** (below the label counter). -/
+def Below (g : Gen Map) : Prop := ∀ o, HasB g o ∨ HasT g o → o < g.bo
+
 /-- **The state grows**: the mode stays, the counters do not fall, a block that is there stays,
-a tag that is there stays. -/
+a tag that is there stays, a new tag or block is at a made label, and a new tag at a new label or
+at one that had no block (`tnew`); below the old label counter, a tagged block with no parameter
+that ends in a `%hop` stays so (`hop`: `+insert-hop` re-points it), and an untagged block that
+hops keeps hopping to the same block (`same`). -/
 structure Up (g g' : Gen Map) : Prop where
   drop : g'.drop = g.drop
   re : g.re ≤ g'.re
   bo : g.bo ≤ g'.bo
   blocks : ∀ o, HasB g o → HasB g' o
   tags : ∀ o, HasT g o → HasT g' o
+  bnew : ∀ o, HasB g' o → HasB g o ∨ o < g'.bo
+  tnew : ∀ o, HasT g' o → HasT g o ∨ (o < g'.bo ∧ (g.bo ≤ o ∨ ¬ HasB g o))
+  hop : ∀ o, o < g.bo → HasT g o → HopB g o → HopB g' o
+  same : ∀ o, o < g.bo → ¬ HasT g o → SameB g g' o
 
-theorem Up.refl (g : Gen Map) : Up g g := ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h⟩
+theorem Up.refl (g : Gen Map) : Up g g :=
+  ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun _ h => h, fun _ h => Or.inl h, fun _ h => Or.inl h,
+    fun _ _ _ h => h, fun _ _ _ _ h => h⟩
+
+theorem HopTo.hasB {g : Gen Map} {o t : Nat} (h : HopTo g o t) : HasB g o := by
+  obtain ⟨b, e, -⟩ := h
+  unfold HasB; rw [e]; rfl
+
+theorem HopB.hasB {g : Gen Map} {o : Nat} (h : HopB g o) : HasB g o := by
+  obtain ⟨b, e, -⟩ := h
+  unfold HasB; rw [e]; rfl
+
+/-- An untagged block below the old label counter is untagged still. -/
+theorem Up.untag {g g' : Gen Map} (u : Up g g') {o : Nat} (ho : o < g.bo) (hb : HasB g o) (h : ¬ HasT g o) :
+    ¬ HasT g' o := fun h' => by
+  rcases u.tnew o h' with h1 | ⟨-, h1 | h1⟩
+  · exact h h1
+  · omega
+  · exact h1 hb
 
 theorem Up.trans {a b c : Gen Map} (h1 : Up a b) (h2 : Up b c) : Up a c :=
   ⟨h2.drop.trans h1.drop, Nat.le_trans h1.re h2.re, Nat.le_trans h1.bo h2.bo, fun o h => h2.blocks o (h1.blocks o h),
-    fun o h => h2.tags o (h1.tags o h)⟩
+    fun o h => h2.tags o (h1.tags o h),
+    fun o h => by
+      rcases h2.bnew o h with h' | h'
+      · rcases h1.bnew o h' with h'' | h''
+        · exact Or.inl h''
+        · exact Or.inr (Nat.lt_of_lt_of_le h'' h2.bo)
+      · exact Or.inr h',
+    fun o h => by
+      rcases h2.tnew o h with h' | ⟨l', h'⟩
+      · rcases h1.tnew o h' with h'' | ⟨l'', h''⟩
+        · exact Or.inl h''
+        · exact Or.inr ⟨Nat.lt_of_lt_of_le l'' h2.bo, h''⟩
+      · refine Or.inr ⟨l', ?_⟩
+        rcases h' with h' | h'
+        · exact Or.inl (Nat.le_trans h1.bo h')
+        · exact Or.inr fun hb => h' (h1.blocks o hb),
+    fun o ho ht hh => h2.hop o (Nat.lt_of_lt_of_le ho h1.bo) (h1.tags o ht) (h1.hop o ho ht hh),
+    fun o ho ht t hb =>
+      h2.same o (Nat.lt_of_lt_of_le ho h1.bo) (h1.untag ho hb.hasB ht) t (h1.same o ho ht t hb)⟩
+
+theorem Up.below {g g' : Gen Map} (u : Up g g') (h : Below g) : Below g' := fun o ho => by
+  rcases ho with ho | ho
+  · rcases u.bnew o ho with h1 | h1
+    · exact Nat.lt_of_lt_of_le (h o (Or.inl h1)) u.bo
+    · exact h1
+  · rcases u.tnew o ho with h1 | h1
+    · exact Nat.lt_of_lt_of_le (h o (Or.inr h1)) u.bo
+    · exact h1.1
+
+/-- **A step that changes blocks and tags only at labels from `k` on** extends any growth from a
+state whose label counter is at most `k` (a new block, a tag on a new block). -/
+theorem Up.step {g0 g g' : Gen Map} (u : Up g0 g) {k : Nat} (hk : g0.bo ≤ k) (hd : g'.drop = g.drop)
+    (hre : g.re ≤ g'.re) (hbo : g.bo ≤ g'.bo) (hb : ∀ o, HasB g o → HasB g' o)
+    (hbk : ∀ o, o < k → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) (hbn : ∀ o, HasB g' o → HasB g o ∨ o < g'.bo)
+    (ht : ∀ o, HasT g o → HasT g' o) (htk : ∀ o, HasT g' o → HasT g o ∨ (k ≤ o ∧ o < g'.bo)) : Up g0 g' :=
+  ⟨hd.trans u.drop, Nat.le_trans u.re hre, Nat.le_trans u.bo hbo, fun o h => hb o (u.blocks o h),
+    fun o h => ht o (u.tags o h),
+    fun o h => by
+      rcases hbn o h with h' | h'
+      · rcases u.bnew o h' with h'' | h''
+        · exact Or.inl h''
+        · exact Or.inr (Nat.lt_of_lt_of_le h'' hbo)
+      · exact Or.inr h',
+    fun o h => by
+      rcases htk o h with h' | h'
+      · rcases u.tnew o h' with h'' | ⟨l'', h''⟩
+        · exact Or.inl h''
+        · exact Or.inr ⟨Nat.lt_of_lt_of_le l'' hbo, h''⟩
+      · exact Or.inr ⟨h'.2, Or.inl (Nat.le_trans hk h'.1)⟩,
+    fun o ho ht' hh => by
+      obtain ⟨b, e, p⟩ := u.hop o ho ht' hh
+      exact ⟨b, by rw [hbk o (Nat.lt_of_lt_of_le ho hk)]; exact e, p⟩,
+    fun o ho ht' t hb' => by
+      obtain ⟨b1, e1, p1⟩ := u.same o ho ht' t hb'
+      exact ⟨b1, by rw [hbk o (Nat.lt_of_lt_of_le ho hk)]; exact e1, p1⟩⟩
+
+/-- **A step that keeps the tags and, of every block that is there, the parameters and the end**
+(ops put in front of a body). -/
+theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) (hbo : g.bo ≤ g'.bo)
+    (ht : g'.tags = g.tags)
+    (hs : ∀ o b, HoonMap.get g.blocks o = some b → ∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin)
+    (hn : ∀ o, HasB g' o → HasB g o) : Up g g' :=
+  ⟨hd, hre, hbo,
+    fun o h => by
+      obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp h
+      obtain ⟨b', e', -⟩ := hs o b e
+      unfold HasB; rw [e']; rfl,
+    fun o h => by unfold HasT at h ⊢; rw [ht]; exact h,
+    fun o h => Or.inl (hn o h),
+    fun o h => Or.inl (by unfold HasT at h ⊢; rw [ht] at h; exact h),
+    fun o _ _ hh => by
+      obtain ⟨b, e, p, t, f⟩ := hh
+      obtain ⟨b', e', p', f'⟩ := hs o b e
+      exact ⟨b', e', p'.trans p, t, f'.trans f⟩,
+    fun o _ _ t hh => by
+      obtain ⟨b, e, j, f, hj⟩ := hh
+      obtain ⟨b', e', p', f'⟩ := hs o b e
+      exact ⟨b', e', j, f'.trans f, hj⟩⟩
+
+/-- A step that keeps the blocks and the tags. -/
+theorem Up.of_eq {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) (hbo : g.bo ≤ g'.bo)
+    (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags) : Up g g' :=
+  Up.body hd hre hbo ht (fun o b h => ⟨b, by rw [hb]; exact h, rfl, rfl⟩) (fun o h => by unfold HasB at h ⊢; rw [hb] at h; exact h)
 
 /-- **Only `re` grew.** -/
 def OnlyRe (g g' : Gen Map) : Prop := ∃ k, g' = { g with re := k } ∧ g.re ≤ k
@@ -119,7 +244,7 @@ theorem OnlyRe.le {g g' : Gen Map} (h : OnlyRe g g') : g.re ≤ g'.re := by
 
 theorem OnlyRe.up {g g' : Gen Map} (h : OnlyRe g g') : Up g g' := by
   obtain ⟨k, rfl, l⟩ := h
-  exact ⟨rfl, l, Nat.le_refl _, fun _ h => h, fun _ h => h⟩
+  exact Up.of_eq rfl l (Nat.le_refl _) rfl rfl
 
 /-! ## `+sure-require-look` -/
 
@@ -231,12 +356,20 @@ theorem addOps_ret {g : Gen Map} {o : Nat} (hb : HasB g o) (ops : List Pole) :
   · exact ⟨(), g, by simp [addOps, hd], Up.refl g, rfl⟩
   · obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } }, by simp [addOps, hd, e],
-      ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun o' h => ?_, fun _ h => h⟩, rfl⟩
-    unfold HasB at h ⊢
-    simp only [HoonMap.get_put]
-    split
-    · rfl
-    · exact h
+      Up.body rfl (Nat.le_refl _) (Nat.le_refl _) rfl (fun o' b' h => ?_) (fun o' h => ?_), rfl⟩
+    · simp only [HoonMap.get_put]
+      split
+      · rename_i ho
+        subst ho
+        rw [e] at h
+        cases h
+        exact ⟨_, rfl, rfl, rfl⟩
+      · exact ⟨b', h, rfl, rfl⟩
+    · unfold HasB at h ⊢
+      simp only [HoonMap.get_put] at h
+      split at h
+      · rename_i ho; rw [ho, e]; rfl
+      · exact h
 
 /-- **`+proxy` returns** where the lazy block has a tag (`~(got by tags)`); its register is the
 counter. -/
@@ -244,27 +377,43 @@ theorem proxy_ret {g : Gen Map} {o : Nat} (ht : HasT g o) (r : Nat) :
     Ret (proxy r o : CM Map Nat) g fun p g' => p = g.re ∧ Up g g' ∧ g'.re = g.re + 1 := by
   by_cases hd : g.drop = true
   · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], rfl,
-      ⟨rfl, Nat.le_succ _, Nat.le_refl _, fun _ h => h, fun _ h => h⟩, rfl⟩
+      Up.of_eq rfl (Nat.le_succ _) (Nat.le_refl _) rfl rfl, rfl⟩
   · obtain ⟨t, e⟩ := Option.isSome_iff_exists.mp ht
     exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) }, by simp [proxy, hd, e], rfl,
-      ⟨rfl, Nat.le_succ _, Nat.le_refl _, fun _ h => h, fun _ h => h⟩, rfl⟩
+      Up.of_eq rfl (Nat.le_succ _) (Nat.le_refl _) rfl rfl, rfl⟩
 
-/-- **`+emit` returns** the label counter, in `%run` mode with its block there. -/
+/-- **`+emit` returns** the label counter, in `%run` mode with its block there: the block itself,
+every other block as it was. -/
 theorem emit_ret (b : Blob) {g : Gen Map} (hd : g.drop = false) :
     Ret (emit b : CM Map Nat) g fun o g' =>
-      o = g.bo ∧ Up g g' ∧ HasB g' o ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags := by
+      o = g.bo ∧ Up g g' ∧ HasB g' o ∧ g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags ∧
+        HoonMap.get g'.blocks g.bo = some b ∧ ∀ o', o' ≠ g.bo → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o' := by
   refine ⟨g.bo, _, emit_apply b g, rfl, ?_⟩
   rcases g with ⟨re, bo, id, drop, blocks, tags, cond⟩
   simp only at hd
   subst hd
-  refine ⟨⟨rfl, Nat.le_refl _, Nat.le_succ _, fun o' h => ?_, fun _ h => h⟩, ?_, rfl, rfl, rfl⟩
-  · unfold HasB at h ⊢
-    simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]
-    split
-    · rfl
-    · exact h
+  have hne : ∀ o', o' ≠ bo → HoonMap.get (HoonMap.put blocks bo b) o' = HoonMap.get blocks o' := fun o' h => by
+    simp only [HoonMap.get_put, if_neg h]
+  refine ⟨?_, ?_, rfl, rfl, rfl, ?_, ?_⟩
+  · refine Up.step (Up.refl _) (k := bo) (Nat.le_refl _) rfl (Nat.le_refl _) (Nat.le_succ _) (fun o' h => ?_)
+      (fun o' h => ?_) (fun o' h => ?_) (fun _ h => h) (fun _ h => Or.inl h)
+    · unfold HasB at h ⊢
+      simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put]
+      split
+      · rfl
+      · exact h
+    · simp only [Gen.emitted, Bool.false_eq_true, if_false]
+      exact hne o' (Nat.ne_of_lt h)
+    · unfold HasB at h ⊢
+      simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put] at h
+      split at h
+      · rename_i e; exact Or.inr (by simp only [Gen.emitted]; omega)
+      · exact Or.inl h
   · unfold HasB
     simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put, if_true, Option.isSome_some]
+  · simp only [Gen.emitted, Bool.false_eq_true, if_false, HoonMap.get_put, if_true]
+  · simp only [Gen.emitted, Bool.false_eq_true, if_false]
+    exact hne
 
 /-! ## `+walk-lazy` -/
 
