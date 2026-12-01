@@ -225,11 +225,13 @@ optimizer leaf (H); the ring leaves (K) are the theorem `ringLeaves` since track
 (`DireGood6`) are hypotheses of their own (`gap17` derives both). -/
 structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
     (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop) : Prop where
-  /-- I: `+compile-scc` on the `%dire` path, up to rings. -/
+  /-- I: `+compile-scc` on the `%dire` path, up to rings; `CacheOKR` of the start in front of
+  both conjuncts (finding F2 of track I5: `Glue.SccAt`, `Glue/SccLeaf.lean`). -/
   scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    CacheOKR Ar ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
-      (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c')
+      CacheOKR Ar ref st.long st.jets st.hot c'
   /-- I + no owner: the compile returns where it runs. -/
   answers : ∀ (st : PSt) b m s, Rd st b → InvSR Ar libP ref st →
     ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome

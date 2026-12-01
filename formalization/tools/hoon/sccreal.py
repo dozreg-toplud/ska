@@ -27,6 +27,27 @@
 #   [%dz S b need n-args blocks] the straight of (finish ~), its blocks as ~(tap by blocks)
 #   [%fin S entries]             the needs of the entries the final pass returns (as mugs)
 #   [%rs tag]                    (with --tally) each case of +run-shape entered
+# The final pass pessimizes (track I6, LEDGER 10 `scc`, 2026-12-01; the model `coerceSoftM` /
+# `finPes` of lemmas/Ska/CoerceSoft.lean):
+#   sccreal.py OUTDIR --pess         the two cases of pessfinal.py (`r4-9`, `r5-57`), the prints
+#                                    above and
+#   [%cs S b words]                  in finish around +coerce-soft, the jam (+rip 10) of [b u.pessimized ned.bak
+#                                    o re-gen bo-gen rin coerced re-gen' bo-gen' blocks']: the bell,
+#                                    the inputs, the counters of gen before, the ring of the bell
+#                                    in call.cole, the product, the counters after and the blocks
+#                                    the arm emitted (those with a label from bo-gen on)
+#   [%dq S b need n-args blocks]     the straight of (finish `need-pessimized)
+#   sccreal.py OUTDIR --pess-real    `ream` as tools/hoon/pessreal.hoon pokes it, with the print
+#                                    [%cs ..] only, at the two members PESS_REAL of its eight
+#                                    (the bells hold the parser: half a megabyte of jam, and
+#                                    313 billion cells as a tree: --pess-lean writes them as a
+#                                    table of shared nodes; pessdump-ream.txt is the output of
+#                                    the first of the two evaluations of runhoon.sh)
+#   RUNHOON_LIB=OUTDIR/lib.hoon tools/hoon/runhoon.sh OUTDIR/ck.hoon 900 > tools/hoon/pessdump.txt
+#   (the same with --pess-real > tools/hoon/pessdump-ream.txt; both committed dumps are the
+#   output of the first of the two evaluations of runhoon.sh), then (MANIFEST row `pessdata`)
+#   tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt
+#                                    > lemmas/Ska/SccLoopPessData.lean
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 W = os.path.abspath(os.path.join(D, '..', '..', '..'))
@@ -164,6 +185,175 @@ def lazen(l):
     return ((ned, tset(lok)), (mk(fs), mk(bs)))
 
 
+def cue(a):
+    """The noun of a jam (an int), without recursion on the depth of lists."""
+    m = {}
+
+    def mat(pos):
+        if (a >> pos) & 1:
+            return 0, 1
+        c = 0
+        while (a >> (pos + c)) & 1 == 0:
+            c += 1
+        b = pos + c + 1
+        ln = ((a >> b) & ((1 << (c - 1)) - 1)) | (1 << (c - 1)) if c > 1 else 1
+        b2 = b + c - 1
+        return (a >> b2) & ((1 << ln) - 1), 2 * c + ln
+
+    def rd(pos):
+        if (a >> pos) & 1 == 0:
+            v, w = mat(pos + 1); m[pos] = v; return v, w + 1
+        if (a >> (pos + 1)) & 1 == 0:
+            h, wh = rd(pos + 2); t, wt = rd(pos + 2 + wh); v = (h, t); m[pos] = v
+            return v, 2 + wh + wt
+        p, w = mat(pos + 2); return m[p], w + 2
+    return rd(0)[0]
+
+
+def unrip(ws):
+    """The atom of its words of 1024 bits (+rip 10), least significant first."""
+    a = 0
+    for i, w in enumerate(lst(ws)):
+        a |= w << (1024 * i)
+    return a
+
+
+def collect(evs):
+    """The %done compiles of a dump, in order: %dn with its %ds, %dc, %dz, %dp, and, at a
+    pessimized member, %cs (the call of +coerce-soft, cued) and %dq."""
+    case = None; recs = []; pend = {}
+    for e in evs:
+        tag = cord(e[0])
+        if tag == 'case':
+            case = cord(e[1]); continue
+        if tag == 'dn':
+            S, (b, (less, (nomm, (laz, (ord_, (nedf, (nn, (sur, (o, (nosoft, (mem, out))))))))))) = e[1]
+            recs.append(dict(case=case, b=b, less=less, nomm=nomm, laz=laz, ord=ord_, nedf=nedf,
+                             nn=nn, sur=sur, o=o, nosoft=nosoft, mem=lst(mem), out=lst(out)))
+            pend[(S, b)] = recs[-1]
+        elif tag == 'ds':
+            S, (b, sl) = e[1]
+            pend[(S, b)]['soft'] = lst(sl)
+        elif tag == 'dc':
+            S, (b, (sl, _)) = e[1]
+            for r in reversed(recs):
+                if r['b'] == b and 'csoft' not in r:
+                    r['csoft'] = lst(sl); break
+        elif tag == 'dz':
+            S, (b, (zn, (za, zb))) = e[1]
+            for r in reversed(recs):
+                if r['b'] == b and 'zneed' not in r:
+                    r['zneed'] = zn; r['znargs'] = za; r['zblocks'] = lst(zb); break
+        elif tag == 'cs':
+            S, (b, j) = e[1]
+            for r in reversed(recs):
+                if r['b'] == b and 'cs' not in r:
+                    r['cs'] = cue(unrip(j)); break
+        elif tag == 'dq':
+            S, (b, (bel, (pz, (qn, (qa, qb))))) = e[1]
+            for r in reversed(recs):
+                if r['b'] == b and 'qneed' not in r:
+                    r['bell'] = bel; r['pes'] = pz; r['qneed'] = qn; r['qnargs'] = qa; r['qblocks'] = lst(qb); break
+        elif tag == 'dp':
+            S, (b, (prev, np)) = e[1]
+            r = pend.pop((S, b))
+            r['prev'] = prev; r['np'] = np
+    return recs
+
+
+def putrec(nm, r):
+    """One `DoneRec`."""
+    cal = callees(r['nomm'], [])
+    out = [x for x in r['out'] if x[0] in cal]
+    print('def %s : DoneRec where' % nm)
+    print('  cs := "%s"\n  b := %d' % (r['case'], r['b']))
+    for k in ('less', 'nomm', 'laz', 'ord', 'nedf', 'nn', 'sur'):
+        print('  %s := "%s"' % (k, ns(r[k])))
+    print('  o := %d\n  nosoft := %s' % (r['o'], 'true' if r['nosoft'] == 0 else 'false'))
+    print('  mem := [%s]' % ', '.join('"%s"' % ns(x) for x in r['mem']))
+    print('  out := [%s]' % ', '.join('"%s"' % ns(x) for x in out))
+    print('  prev := "%s"\n  np := "%s"' % (ns(r['prev']), ns(r['np'])))
+    print('  soft := [%s]' % ', '.join('"%s"' % ns(x) for x in r.get('soft', [])))
+    print('  csoft := [%s]' % ', '.join('"%s"' % ns(x) for x in r.get('csoft', [])))
+    print('  zneed := "%s"\n  znargs := %d' % (ns(r.get('zneed', 0)), r.get('znargs', 0)))
+    print('  zblocks := [%s]\n' % ', '.join('"%s"' % ns(x) for x in r.get('zblocks', [])))
+
+
+class Tab:
+    """The shared nodes of big nouns (hash-consed): entry k is an atom or a pair of earlier
+    entries.  `ref(n)` is the string of a noun, with `#k` for a subnoun of more than `lim` cells."""
+    def __init__(self, lim=64):
+        self.lim = lim; self.idx = {}; self.ents = []; self.byid = {}; self.size = {}; self.keep = []
+
+    def add(self, n):
+        """The entry of `n` (iterative, memoized on the object and on the structure)."""
+        st = [(n, False)]
+        while st:
+            x, done = st.pop()
+            if isinstance(x, tuple):
+                if id(x) in self.byid:
+                    continue
+                if not done:
+                    st.append((x, True)); st.append((x[1], False)); st.append((x[0], False)); continue
+                key = (self.add(x[0]), self.add(x[1]))
+                sz = 1 + self.size[key[0]] + self.size[key[1]]
+            else:
+                key = ('a', x); sz = 1
+            k = self.idx.get(key)
+            if k is None:
+                k = len(self.ents); self.idx[key] = k; self.ents.append(key); self.size[k] = sz
+            if isinstance(x, tuple):
+                self.byid[id(x)] = k; self.keep.append(x)
+        return self.byid[id(n)] if isinstance(n, tuple) else self.idx[('a', n)]
+
+    def ref(self, n):
+        out = []; st = [n]
+        while st:
+            x = st.pop()
+            if isinstance(x, str):
+                out.append(x); continue
+            if isinstance(x, tuple):
+                k = self.add(x)
+                if self.size[k] > self.lim:
+                    self.used.add(k); out.append('#%d' % k); continue
+                out.append('[')
+                st.append(']'); st.append(x[1]); st.append(' '); st.append(x[0])
+            else:
+                out.append(str(x))
+        return ''.join(out)
+
+    used = set()
+
+    def text(self):
+        """The entries the `#k` reach, renumbered in order: `N ` an atom, `i.j ` a cell."""
+        need = set(); st = list(self.used)
+        while st:
+            k = st.pop()
+            if k in need:
+                continue
+            need.add(k)
+            if self.ents[k][0] != 'a':
+                st.extend(self.ents[k])
+        new = {}; out = []
+        for k in sorted(need):
+            new[k] = len(out)
+            e = self.ents[k]
+            out.append(str(e[1]) if e[0] == 'a' else '%d.%d' % (new[e[0]], new[e[1]]))
+        return new, ' '.join(out) + ' '
+
+
+def putcs(nm, case, c, ns=ns):
+    """One `CsRec`, from the cued noun of a %cs print (`ns`: the string of a noun)."""
+    b, (pz, (ned, (o, (re0, (bo0, (rin, (coe, (re1, (bo1, blocks))))))))) = c
+    nxt, (((cned, z0), (z1, z2)), (z3, first)) = coe
+    assert cord(nxt) == 'next' and (z0, z1, z2, z3) == (0, 0, 0, 0), coe
+    print('def %s : CsRec where' % nm)
+    print('  cs := "%s"\n  bell := "%s"\n  np := "%s"\n  ned := "%s"' % (case, ns(b), ns(pz), ns(ned)))
+    print('  o := %d\n  re := %d\n  bo := %d\n  rin := "%s"' % (o, re0, bo0, ns(rin)))
+    print('  cned := "%s"\n  first := %d\n  re1 := %d\n  bo1 := %d' % (ns(cned), first, re1, bo1))
+    print('  blocks := [%s]\n' % ', '.join('"%s"' % ns(x) for x in lst(blocks)))
+
+
 if sys.argv[1] == '--shape-lean':
     evs = records(sys.argv[2])
     case = None; recs = []; pend = {}; codes = {}
@@ -233,6 +423,56 @@ if sys.argv[1] == '--shape-lean':
     print('end Formalization.SkaModel.SccLoop.ShapeData')
     sys.exit(0)
 
+if sys.argv[1] == '--pess-lean':
+    recs = [r for r in collect(records(sys.argv[2])) if 'cs' in r]
+    real = []
+    for e in records(sys.argv[3]):
+        if cord(e[0]) == 'cs':
+            real.append((e[1][1][0], cue(unrip(e[1][1][1]))))
+    print('import lemmas.Ska.SccLoopRealData\n')
+    print('/-! Generated by `tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt`')
+    print('    from the dumps of `sccreal.py OUT --pess` and `--pess-real` (the `%done` compiles that')
+    print('    `member` finishes with a PESSIMIZED need, through `+coerce-soft`; LEDGER 10 `scc`). -/\n')
+    print('namespace Formalization.SkaModel.SccLoop.PessData\n')
+    print('open Formalization.SkaModel.SccLoop.RealData\n')
+    print('/-- One call of `+coerce-soft` in `finish`: the case, the bell, `u.pessimized`, `ned.bak`, the')
+    print('block `o`, `re-gen` and `bo-gen` before, the ring of the bell in `call.cole` (`~` or `[~ ring]`),')
+    print('the need and the block of the product, the counters after, and the blocks the arm emitted')
+    print('(`[o blob]`, those with a label from `bo-gen` on). -/')
+    print('structure CsRec where\n  cs : String\n  bell : String\n  np : String\n  ned : String\n  o : Nat')
+    print('  re : Nat\n  bo : Nat\n  rin : String\n  cned : String\n  first : Nat\n  re1 : Nat\n  bo1 : Nat')
+    print('  blocks : List String\n')
+    print('/-- A pessimized `%done` compile: the compile (`DoneRec`, with no `(finish ~)`), its call of')
+    print('`+coerce-soft`, and the straight of ``(finish `need-pessimized)``: need, `n-args`, the blocks. -/')
+    print('structure PessRec where\n  d : DoneRec\n  c : CsRec\n  qneed : String\n  qnargs : Nat')
+    print('  qblocks : List String\n')
+    names = []
+    for i, r in enumerate(recs):
+        putrec('d%d' % i, r)
+        putcs('c%d' % i, r['case'], r['cs'])
+        assert r['cs'][0] == r['bell'] and r['cs'][1][0] == r['pes']
+        print('def p%d : PessRec where\n  d := d%d\n  c := c%d' % (i, i, i))
+        print('  qneed := "%s"\n  qnargs := %d' % (ns(r['qneed']), r['qnargs']))
+        print('  qblocks := [%s]\n' % ', '.join('"%s"' % ns(x) for x in r['qblocks']))
+        names.append('p%d' % i)
+    print('def recs : List PessRec := [%s]\n' % ', '.join(names))
+    # the records of `ream`: the big subnouns as `#k`, entry k of the table of shared nodes
+    import io
+    tab = Tab(); rn = []; buf = io.StringIO(); so = sys.stdout; sys.stdout = buf
+    for i, (b, c) in enumerate(real):
+        putcs('q%d' % i, 'ream', c, tab.ref); rn.append('q%d' % i)
+    sys.stdout = so
+    new, text = tab.text()
+    print('/-- The shared nodes of the nouns of `real`, in order: `N` an atom, `i.j` the cell of the')
+    print('entries `i` and `j`; a `#k` in a string of `real` is the entry `k`.  (The bell of a function of')
+    print('`ream` holds the parser: 183 thousand nodes, 313 billion cells as a tree.) -/')
+    print('def tabStr : String := "%s"\n' % text)
+    print(re.sub(r'#(\d+)', lambda m: '#%d' % new[int(m.group(1))], buf.getvalue()), end='')
+    print('/-- The calls of `+coerce-soft` in the compile of `ream`. -/')
+    print('def real : List CsRec := [%s]\n' % ', '.join(rn))
+    print('end Formalization.SkaModel.SccLoop.PessData')
+    sys.exit(0)
+
 if sys.argv[1] in ('--lean', '--tally'):
     evs = records(sys.argv[2])
     if sys.argv[1] == '--tally':
@@ -252,33 +492,7 @@ if sys.argv[1] in ('--lean', '--tally'):
         for k in sorted(tot, key=lambda k: -tot[k]):
             print('%-8s %6d  %s' % (k, tot[k], ' '.join(sorted(tal[k]))))
         sys.exit(0)
-    case = None; recs = []; pend = {}
-    for e in evs:
-        tag = cord(e[0])
-        if tag == 'case':
-            case = cord(e[1]); continue
-        if tag == 'dn':
-            S, (b, (less, (nomm, (laz, (ord_, (nedf, (nn, (sur, (o, (nosoft, (mem, out))))))))))) = e[1]
-            recs.append(dict(case=case, b=b, less=less, nomm=nomm, laz=laz, ord=ord_, nedf=nedf,
-                             nn=nn, sur=sur, o=o, nosoft=nosoft, mem=lst(mem), out=lst(out)))
-            pend[(S, b)] = recs[-1]
-        elif tag == 'ds':
-            S, (b, sl) = e[1]
-            pend[(S, b)]['soft'] = lst(sl)
-        elif tag == 'dc':
-            S, (b, (sl, _)) = e[1]
-            for r in reversed(recs):
-                if r['b'] == b and 'csoft' not in r:
-                    r['csoft'] = lst(sl); break
-        elif tag == 'dz':
-            S, (b, (zn, (za, zb))) = e[1]
-            for r in reversed(recs):
-                if r['b'] == b and 'zneed' not in r:
-                    r['zneed'] = zn; r['znargs'] = za; r['zblocks'] = lst(zb); break
-        elif tag == 'dp':
-            S, (b, (prev, np)) = e[1]
-            r = pend.pop((S, b))
-            r['prev'] = prev; r['np'] = np
+    recs = collect(evs)
     if '--flag' in sys.argv:
         print('import lemmas.Ska.SccLoopRealData\n')
         print('/-! Generated by `tools/hoon/sccreal.py --lean OUT --flag` from the dump of `sccreal.py OUT --flag`:')
@@ -313,21 +527,8 @@ if sys.argv[1] in ('--lean', '--tally'):
         print('  znargs : Nat := 0\n  zblocks : List String := []\n')
     names = []
     for i, r in enumerate(recs):
-        cal = callees(r['nomm'], [])
-        out = [x for x in r['out'] if x[0] in cal]
         nm = 'r%d' % i; names.append(nm)
-        print('def %s : DoneRec where' % nm)
-        print('  cs := "%s"\n  b := %d' % (r['case'], r['b']))
-        for k in ('less', 'nomm', 'laz', 'ord', 'nedf', 'nn', 'sur'):
-            print('  %s := "%s"' % (k, ns(r[k])))
-        print('  o := %d\n  nosoft := %s' % (r['o'], 'true' if r['nosoft'] == 0 else 'false'))
-        print('  mem := [%s]' % ', '.join('"%s"' % ns(x) for x in r['mem']))
-        print('  out := [%s]' % ', '.join('"%s"' % ns(x) for x in out))
-        print('  prev := "%s"\n  np := "%s"' % (ns(r['prev']), ns(r['np'])))
-        print('  soft := [%s]' % ', '.join('"%s"' % ns(x) for x in r.get('soft', [])))
-        print('  csoft := [%s]' % ', '.join('"%s"' % ns(x) for x in r.get('csoft', [])))
-        print('  zneed := "%s"\n  znargs := %d' % (ns(r['zneed']), r['znargs']))
-        print('  zblocks := [%s]\n' % ', '.join('"%s"' % ns(x) for x in r['zblocks']))
+        putrec(nm, r)
     print('def recs : List DoneRec := [%s]\n' % ', '.join(names))
     print('end Formalization.SkaModel.SccLoop.%s' % ('FlagData' if '--flag' in sys.argv else
                                                      'MedeData' if '--extra' in sys.argv else 'RealData'))
@@ -439,6 +640,59 @@ def ins(anchor, lines, after=True, lo=None, hi=None):
     i = k[0] + 1 if after else k[0]
     src[i:i] = lines
 
+
+# the members of `ream` whose +coerce-soft is dumped (mugs of their bells, two of the eight of
+# pessreal.txt): the one whose bell is small (no try: the pessimized need is wider only where
+# the code reads nothing) and one with tries (seven blocks).  A bell holds the parser: 6 million
+# cells as a tree for the first, 313 billion for the second, 183 thousand as a DAG
+PESS_REAL = [136055873, 84246344]
+
+
+def ins_cs(straight, only=None):
+    """In finish, around +coerce-soft: [%cs ..] (at the bells with the mugs `only`, when given),
+    and with `straight` [%dq ..].  The jam is printed in words of 1024 bits (+rip 10): the
+    printer of one atom of a megabyte takes minutes."""
+    k = [i for i in range(a, src.index('++  bake-need')) if src[i] == '      =^  coerced=next-resolved  gen']
+    assert len(k) == 1 and src[k[0] + 1] == '        (~(coerce-soft comp gen) u.pessimized res)'
+    assert src[k[0] + 3] == '      (~(to-straight comp gen) coerced)'
+    src[k[0]:k[0] + 4] = [
+        '      =/  gen-was  gen',
+        '      =^  coerced=next-resolved  gen',
+        '        (~(coerce-soft comp gen) u.pessimized res)',
+        '      ~?  ' + ('&' if only is None else '(lien `(list @)`~[%s] |=(m=@ =(m (mug b))))' % ' '.join('{:,}'.format(m).replace(',', '.') for m in only)),
+        '        ^-  *',
+        '        :^  %cs  (mug scc)  (mug b)',
+        '        %+  rip  10',
+        '        %-  jam  ^-  *',
+        '        :*  b  u.pessimized  ned.bak  o  re-gen.gen-was  bo-gen.gen-was',
+        '            (~(get by call.cole.jets.long-ska) b)',
+        '            coerced  re-gen.gen  bo-gen.gen',
+        '            (skim ~(tap by blocks.gen) |=([k=@uwoo v=blob] (gte k bo-gen.gen-was)))',
+        '        ==',
+        '      ::',
+    ] + ([
+        '      =/  z  (~(to-straight comp gen) coerced)',
+        '      ~&  ^-(* [%dq (mug scc) (mug b) b u.pessimized need.z n-args.z ~(tap by blocks.z)])',
+        '      z',
+    ] if straight else ['      (~(to-straight comp gen) coerced)'])
+
+
+if '--pess-real' in sys.argv:
+    ins_cs(False, PESS_REAL)
+    open(os.path.join(out, 'lib.hoon'), 'w').write('\n'.join(src))
+    open(os.path.join(out, 'ck.hoon'), 'w').write(r'''=.  nary.cache.state  ~
+=.  mono.cache.state  ~
+=.  sure.cache.state  ~
+=.  inl.cache.state  ~
+=/  fol=*  [8 [1 ream] [9 2 [10 [6 [0 7]] [0 2]]]]
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [[| ~] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+~(wyt by nary.cache.state)
+''')
+    sys.exit(0)
 
 ENT = [
     '                :*  k',
@@ -554,7 +808,17 @@ if '--flag' in sys.argv:
     k = [i for i in range(len(src)) if src[i] == '    ?.  (soft-free o last.s def)  +:(flag(gen gen) fail)']
     assert len(k) == 1
     src[k[0]:k[0]] = ['    ~&  ^-(* [%sf o (soft-free o last.s def) (lent tries)])']
+if '--pess' in sys.argv:
+    ins_cs(True)
 open(os.path.join(out, 'lib.hoon'), 'w').write('\n'.join(src))
+
+if '--pess' in sys.argv:
+    sys.path.insert(0, D)
+    import sccfall
+    pf = open(os.path.join(D, 'pessfinal.py')).read()
+    open(os.path.join(out, 'cases.txt'), 'w').write(re.search(r"CASES = '''(.*?)'''", pf, re.S).group(1))
+    open(os.path.join(out, 'ck.hoon'), 'w').write(sccfall.driver(sccfall.readcases(os.path.join(out, 'cases.txt'))))
+    sys.exit(0)
 
 cs = open(os.path.join(D, 'sccloop.py')).read()
 CASES = re.search(r"CASES = r'''(.*?)'''", cs, re.S).group(1)
