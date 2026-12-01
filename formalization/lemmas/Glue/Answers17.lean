@@ -236,7 +236,9 @@ theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
     st s f hg r hk q e3
   obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb hm hh heb)
   rw [← hq1] at hu
-  obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hu
+  have hrun : UnaryRun Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 :=
+    ⟨midSt st r, q, Or.inr ⟨st, s, f, r, hi.1.1, hk, rfl, rfl⟩, e3, rfl⟩
+  obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hrun hu
   exact ⟨x, hx⟩
 
 /-- **The halting record of `gap17`** from the leaf `UnaryReturns` (`root` is its only field). -/
@@ -301,7 +303,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
   | true =>
     obtain ⟨e, he⟩ := hKey _ _ _ _ _ hr
     have key : q.1 = sccSet st.long.code b ∧ PGood6 OptTotal { st with cache := { st.cache with sccs := q.2 } } := by
-      rcases hrd.1.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
+      rcases hrd.1.2 with ⟨-, hg⟩ | ⟨st0, s0, f0, r, ⟨-, hg⟩, e1, rfl, rfl⟩
       · exact dire_mid hR.sccOf hg he e3
       · have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
         exact ⟨(mid_key hR.skaPoke hR.sccOf st0 s0 f0 hg.good5 r e1 q e3).2,
