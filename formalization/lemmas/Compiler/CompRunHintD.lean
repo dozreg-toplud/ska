@@ -11,7 +11,7 @@ The branch `cr11NDyn` of `crK11` is written out as `cr11Nd`
 
 * `cr11_nd`: `crK11` on a cell tag that is not `hint-dynamic` is `cr11Nd`.
 * **`comp_run_n11d_nd`**: the case on every goal against any model `R` that
-  runs it as above, from the links of `q` and `h` (`CompRunAtX`), `+past`
+  runs it as above, from the links of `q` and `h` (threaded: `CompRunAtXT`, `YOk`, K12), `+past`
   over `h` (`PastAt`) and the `CopyH` of the `+copy`.
 * `runLCH_n11d_nd`: `runLCH` runs it so.
 -/
@@ -68,8 +68,8 @@ theorem runLCH_n11d_nd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono :
 it as `runLCH` does. -/
 theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
     {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {cod : Bell → Option Bool} {tag : Nat}
-    (hdy : hintDynamic tag = false) (h q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat)
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y) {cod : Bell → Option Bool}
+    {tag : Nat} (hdy : hintDynamic tag = false) (h q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF))
     (hR : R (Nomm.n11d tag h q body) goal region g = (do
         let nexFol ← R q goal region
@@ -77,17 +77,19 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
         let nexFol ← pastL cod nexFol h region
         let nexToke ← R h (CGoalL.next (Lazy.ofSure Sure.bunt) nexFol.th) region
         copyL nexToke nexFol.laz : CM (TreapMap mugF) (NextL CSet)) g)
-    (hq : CompRunAtX R ctx X q goal region g) (hpa : PastAt ctx cod h)
+    (hq : CompRunAtXT R ctx X Y q goal region g) (hpa : PastAt ctx cod h)
     (hh : ∀ n1 g1 n2 g2, R q goal region g = some (n1, g1) → pastL cod n1 h region g1 = some (n2, g2) →
-      CompRunAtX R ctx X h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2)
+      CompRunAtXT R ctx X Y h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2)
     (hcp : ∀ n1 g1 n2 g2 n3 g3, R q goal region g = some (n1, g1) → pastL cod n1 h region g1 = some (n2, g2) →
       R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2 = some (n3, g3) → CopyH g3.re n3.laz n2.laz) :
-    CompRunAtX R ctx X (Nomm.n11d tag h q body) goal region g := by
+    CompRunAtXT R ctx X Y (Nomm.n11d tag h q body) goal region g := by
   intro x mono sup hx hX
   rw [hR]
   simp only [Nomm.toNoun]
   rw [cr_disp_n11, cr11_nd hdy]
-  have hq1 := hq x mono sup hx hX
+  obtain ⟨x1, hy1, hq1⟩ := hq x mono sup hx hX
+  have hx1 := hYk.soft hx hy1
+  have hX1 := hYk.pres hX hy1
   simp only [crSubj, compCore] at hq1
   have h63 := crd_ctx63 h7
   have hsa := safe_nomm.arm_at
@@ -97,6 +99,7 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
   simp only [compCore]
   cases e1 : R q goal region g with
   | none =>
+    refine ⟨x1, hy1, ?_⟩
     rw [e1] at hq1
     generalize comp.door = Dr at hq1 hD1 hD2 ⊢
     unfold cr11Nd
@@ -107,15 +110,17 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
     simp only [Option.map_some] at hq1
     cases hs : safeNomm h with
     | true =>
+      refine ⟨x1, hy1, ?_⟩
       generalize comp.door = Dr at hq1 hD1 hD2 ⊢
       unfold cr11Nd
       simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
         pure, StateT.pure]
     | false =>
-      have hpa1 := hpa x g1 n1 region
+      have hpa1 := hpa x1 g1 n1 region
       simp only [cr_next_nounL, compCore] at hpa1
       cases e2 : pastL (S := CSet) (Map := TreapMap mugF) cod n1 h region g1 with
       | none =>
+        refine ⟨x1, hy1, ?_⟩
         rw [e2] at hpa1
         generalize comp.door = Dr at hq1 hD1 hD2 hpa1 ⊢
         unfold cr11Nd
@@ -125,7 +130,8 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
         obtain ⟨n2, g2⟩ := r2
         rw [e2] at hpa1
         simp only [Option.map_some, cr_next_nounL] at hpa1
-        have hh1 := hh n1 g1 n2 g2 e1 e2 x mono sup hx hX
+        obtain ⟨x2, hy2, hh1⟩ := hh n1 g1 n2 g2 e1 e2 x1 mono sup hx1 hX1
+        refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
         simp only [crSubj, compCore, cgl_next_noun, cr_bunt_noun] at hh1
         cases e3 : R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2 with
         | none =>
@@ -138,7 +144,7 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
           obtain ⟨n3, g3⟩ := r3
           rw [e3] at hh1
           simp only [Option.map_some, cr_next_nounL] at hh1
-          have hcpy := comp_copy_all h7 x g3 n3 n2.laz (hcp n1 g1 n2 g2 n3 g3 e1 e2 e3)
+          have hcpy := comp_copy_all h7 x2 g3 n3 n2.laz (hcp n1 g1 n2 g2 n3 g3 e1 e2 e3)
           simp only [compCore, cr_next_nounL] at hcpy
           generalize comp.door = Dr at hq1 hD1 hD2 hpa1 hh1 hcpy ⊢
           unfold cr11Nd
@@ -153,13 +159,16 @@ theorem gres_self {g1 : Gen (TreapMap mugF)} {n1 : NextL CSet} (hG : GInv g1 n1.
     GRes g1 (CGoalL.next n1.laz n1.th) g1 n1 :=
   ⟨Nat.le_refl _, Nat.le_refl _, hG, fun r hr => Or.inr (by simpa [gregs] using hr)⟩
 
-/-- **The dropped dynamic tag as a part**: `PartH` of `q` and of `h` give
-`PartH` of `[11 [tag h] q]` (`tag` not `hint-dynamic`). -/
+/-- **The dropped dynamic tag as a threaded part**: the threaded parts of `q` and of `h` (against
+`runLCH env snd true msup`, any `Y` with `YOk`, K12) give that of `[11 [tag h] q]` (`tag` not
+`hint-dynamic`); `PartH` by `partH_iff` at `Y = (· = ·)`. -/
 theorem partH_n11d_nd (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
-    {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {tag : Nat} (hdy : hintDynamic tag = false)
-    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartH env snd msup ctx X q region)
-    (H : PartH env snd msup ctx X h region) (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
-    PartH env snd msup ctx X (Nomm.n11d tag h q body) region := by
+    {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
+    {tag : Nat} (hdy : hintDynamic tag = false)
+    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
+    (H : PartRTR env msup ctx X Y h region (runLCH env snd true msup))
+    (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
+    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCH env snd true msup) := by
   have hG2 : ∀ goal g n1 g1 n2 g2, GInv g goal →
       runLCH env snd true msup q goal region g = some (n1, g1) → pastL env.cod n1 h region g1 = some (n2, g2) →
       GInv g2 (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) := by
@@ -171,7 +180,7 @@ theorem partH_n11d_nd (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nom
     intro g1 n1 hG1
     rw [lregs_bunt, List.nil_append]; exact hG1.1.2.1
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
-  · refine comp_run_n11d_nd h7 hdy h q body goal region g (by rw [runLCH_n11d_nd env snd true hdy])
+  · refine comp_run_n11d_nd h7 hYk hdy h q body goal region g (by rw [runLCH_n11d_nd env snd true hdy])
       (Q.link goal g hi) H.past (fun n1 g1 n2 g2 e1 e2 => H.link _ g2 (hG2 goal g n1 g1 n2 g2 hi e1 e2))
       (fun n1 g1 n2 g2 n3 g3 e1 e2 e3 => ?_)
     have hG1 := (Q.res goal g g1 n1 hi e1).2.2.1

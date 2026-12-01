@@ -14,10 +14,13 @@ is `[6 cr11T cr11St cr11Dy]` (`cr11_eq`, the parts cut by
 * `cr_disp_n11`: `crDol` on a nomm `[11 t]` is `crK11`.
 * **`comp_run_n11s_ns`**: a static hint whose tag is not `hint-static`, on
   every goal, against any model `R` that runs it as its formula, from the
-  link of `q` at a rest predicate (`CompRunAtX`); `res_n11s_ns`: its result.
+  link of `q` at a rest predicate, threaded (`CompRunAtXT`, any `Y`: the rest
+  `q`'s run leaves; `CompRunAtX` is the instance `Y = (· = ·)`, K12); `res_n11s_ns`: its result.
 * `runLCH_n11s_ns`: `runLCH` runs it as its formula; **`comp_run_n11sH`**,
   **`res_n11sH`**: the case against `runLCH env snd true msup`.
-* `PartH`: what a hint case takes of a part (`PartR` with `runLCH`).
+* `PartH`: what a hint case takes of a part (`PartR` with `runLCH`); `partH_iff`: it is the
+  threaded part `PartRTR .. (runLCH env snd true msup)` at `Y = (· = ·)`.
+* **`partH_n11s`**: the dropped static tag as a threaded part (`PartRTR`, any `Y`, K12).
 -/
 
 namespace Formalization
@@ -84,13 +87,15 @@ theorem cr11_ns {tag : Nat} (hs : hintStatic tag = false) (q : Noun) (mono body 
 link of `q` at a rest predicate gives the link of `[11 tag q]` against any
 model that runs it as `q`. -/
 theorem comp_run_n11s_ns {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {tag : Nat} (hs : hintStatic tag = false) (q : Nomm) (body : Noun)
-    (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {tag : Nat} (hs : hintStatic tag = false)
+    (q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
     (hR : R (Nomm.n11s tag q body) goal region g = R q goal region g)
-    (hq : CompRunAtX R ctx X q goal region g) :
-    CompRunAtX R ctx X (Nomm.n11s tag q body) goal region g := by
+    (hq : CompRunAtXT R ctx X Y q goal region g) :
+    CompRunAtXT R ctx X Y (Nomm.n11s tag q body) goal region g := by
   intro x mono sup hx hX
-  rw [hR, ← hq x mono sup hx hX]
+  obtain ⟨x', hy, e⟩ := hq x mono sup hx hX
+  refine ⟨x', hy, ?_⟩
+  rw [hR, ← e]
   simp only [Nomm.toNoun]
   rw [cr_disp_n11, cr11_ns hs]
 
@@ -116,10 +121,10 @@ theorem runLCH_n11s_ns (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono :
 /-- **The dropped static tag against `runLCH env snd true msup`**, on every
 goal, for every rest predicate. -/
 theorem comp_run_n11sH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm)
-    {X : GenRest → Noun → Noun → Prop} {tag : Nat} (hs : hintStatic tag = false) (q : Nomm) (body : Noun)
-    (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
-    (hq : CompRunAtX (runLCH env snd true msup) ctx X q goal region g) :
-    CompRunAtX (runLCH env snd true msup) ctx X (Nomm.n11s tag q body) goal region g :=
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {tag : Nat} (hs : hintStatic tag = false)
+    (q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
+    (hq : CompRunAtXT (runLCH env snd true msup) ctx X Y q goal region g) :
+    CompRunAtXT (runLCH env snd true msup) ctx X Y (Nomm.n11s tag q body) goal region g :=
   comp_run_n11s_ns hs q body goal region g (by rw [runLCH_n11s_ns env snd true hs]) hq
 
 theorem res_n11sH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {tag : Nat}
@@ -150,11 +155,19 @@ theorem partH_of_partR {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup :
     rw [e]; exact h.link goal g hg x mono sup hx hX
   · rw [e] at he; exact h.res goal g g' nex hg he
 
-/-- **The dropped static tag from a `PartH`.** -/
+/-- **`PartH` is the threaded part against `runLCH env snd true msup` at `Y = (· = ·)`.** -/
+theorem partH_iff {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm}
+    {X : GenRest → Noun → Noun → Prop} {n : Nomm} {region : List Nat} :
+    PartH env snd msup ctx X n region ↔ PartRTR env msup ctx X (· = ·) n region (runLCH env snd true msup) :=
+  ⟨fun P => ⟨fun goal g hi => crxt_of_x (fun _ => rfl) (P.link goal g hi), P.res, P.past⟩,
+   fun P => ⟨fun goal g hi => crx_of_xt_eq (P.link goal g hi), P.res, P.past⟩⟩
+
+/-- **The dropped static tag as a threaded part** (any `Y`; `PartH` by `partH_iff` at `Y = (· = ·)`). -/
 theorem partH_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm}
-    {X : GenRest → Noun → Noun → Prop} {tag : Nat} (hs : hintStatic tag = false) {q : Nomm} (body : Noun)
-    {region : List Nat} (hq : PartH env snd msup ctx X q region) (hpa : PastAt ctx env.cod (Nomm.n11s tag q body)) :
-    PartH env snd msup ctx X (Nomm.n11s tag q body) region :=
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {tag : Nat} (hs : hintStatic tag = false)
+    {q : Nomm} (body : Noun) {region : List Nat} (hq : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
+    (hpa : PastAt ctx env.cod (Nomm.n11s tag q body)) :
+    PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCH env snd true msup) :=
   ⟨fun goal g hg => comp_run_n11sH env snd msup hs q body goal region g (hq.link goal g hg),
    res_n11sH env snd msup hs q body region hq.res, hpa⟩
 

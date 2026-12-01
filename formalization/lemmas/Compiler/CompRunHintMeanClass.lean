@@ -253,16 +253,19 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     simp only [HintOkM] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     have Q := comp_run_hintM h7 hcode env snd E q h msup region hd hs.2
     cases ht : hintStatic tag with
-    | false => exact partH_n11s ht body Q (pastAt_code h7 hcode env hc)
-    | true => exact partH_n11s_kept h7 ht body Q (hs.1 ht) (pastAt_code h7 hcode env hc)
+    | false => exact partH_iff.2 (partH_n11s ht body (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
+    | true => exact partH_iff.2 (partH_n11s_kept h7 (fun _ => rfl) ht body (partH_iff.1 Q) (hs.1 ht)
+        (pastAt_code h7 hcode env hc))
   | Nomm.n11d tag h q body, hn, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ hn msup hd
     simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     have H := comp_run_hintM h7 hcode env snd E h hn.1 msup region hd.1 hs.2.1
     have Q := comp_run_hintM h7 hcode env snd E q hn.2 msup region hd.2 hs.2.2
     cases ht : hintDynamic tag with
-    | false => exact partH_n11d_nd h7 ht body Q H (pastAt_code h7 hcode env hc)
-    | true => exact partH_n11d_kept h7 ht body Q H (hs.1 ht) (pastAt_code h7 hcode env hc)
+    | false => exact partH_iff.2 (partH_n11d_nd h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H)
+        (pastAt_code h7 hcode env hc))
+    | true => exact partH_iff.2 (partH_n11d_kept h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H) (hs.1 ht)
+        (pastAt_code h7 hcode env hc))
   | Nomm.n12 p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs

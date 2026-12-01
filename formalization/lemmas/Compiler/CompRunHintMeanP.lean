@@ -139,7 +139,8 @@ theorem partH_mean_yes (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     (hsq : SoundAt ctx snd q) (hcp : CallCode cod env p) (hcq : CallCode cod env q) :
     PartH env snd msup ctx (XM E msup) (Nomm.mean p b q body k) region := by
   have hdy : hintDynamic Tag.mean = true := by decide
-  have K := partH_n11d_kept h7 hdy body Q P hsq (pastAt_code h7 hcode env ⟨hcp, hcq⟩)
+  have K := partH_iff.2 (partH_n11d_kept h7 (yOk_eq _) hdy body (partH_iff.1 Q) (partH_iff.1 P) hsq
+    (pastAt_code h7 hcode env ⟨hcp, hcq⟩))
   refine ⟨fun goal g hi => comp_run_mean_yes h7 hcode env snd msup p q b body k goal region g hk hcd (K.link goal g hi),
     fun goal g g' nex hi he => K.res goal g g' nex hi (by rwa [runLCH_mean_none env snd msup hk] at he),
     pastAt_code h7 hcode env trivial⟩
