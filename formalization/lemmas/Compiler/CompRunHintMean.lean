@@ -129,12 +129,14 @@ theorem comp_run_mean_yes (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : 
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {E : GenRest → Prop}
     (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hk : meanKonst env b k = Option.none) (hcd : k.isSome = true → CodePure cod env b)
-    (hD : CompRunAtX (runLCH env snd true msup) ctx (XM E msup) (Nomm.n11d Tag.mean p q body) goal region g) :
-    CompRunAtX (runLCH env snd true msup) ctx (XM E msup) (Nomm.mean p b q body k) goal region g := by
+    {Y : GenRest → GenRest → Prop}
+    (hD : CompRunAtXT (runLCH env snd true msup) ctx (XM E msup) Y (Nomm.n11d Tag.mean p q body) goal region g) :
+    CompRunAtXT (runLCH env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
   obtain ⟨hE, rfl, rfl⟩ := hX
-  have hd := hD x (A 0) (unitNoun Nomm.toNoun msup) hx ⟨hE, rfl, rfl⟩
+  obtain ⟨x', hy, hd⟩ := hD x (A 0) (unitNoun Nomm.toNoun msup) hx ⟨hE, rfl, rfl⟩
+  refine ⟨x', hy, ?_⟩
   rw [runLCH_mean_none env snd msup hk]
   rw [← hd]
   simp only [Nomm.toNoun]

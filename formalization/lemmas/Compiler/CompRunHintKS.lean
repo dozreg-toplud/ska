@@ -13,7 +13,7 @@ prol]`.  The branch `cr11Kept` is cut at its pushes (`ckHead`, `ckP1` from
 * `ck_p3`, `ck_p1`: the parts, against any model `R` of `q`.
 * **`comp_run_n11s_kept`**: the case on every goal against `runLCH env snd
   true msup`, from `SoundAt` of `q` and the link of `q` at the goal it
-  gets.
+  gets; threaded (`CompRunAtXT`, any reflexive `Y`: the rest `q`'s run leaves, K12).
 -/
 
 namespace Formalization
@@ -66,14 +66,16 @@ noncomputable def ckTail (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap
 
 /-- **From the run of `q` on**: `q`, `+lazy-bound`, the prologue, the result. -/
 theorem ck_p3 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} (tag : Nat) (q : Nomm) (body : Noun) (region : List Nat) (x : GenRest)
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (tag : Nat) (q : Nomm) (body : Noun)
+    (region : List Nat) (x : GenRest)
     (hx : x.NoSoft) (mono goalN sup nex0N : Noun) (nex1 : NextL CSet) (epil : Nat) (g3 : Gen (TreapMap mugF))
-    (hq : CompRunAtX R ctx X q (CGoalL.next nex1.laz (jmp0 epil)) region g3) (hX : X x mono sup) :
-    nock (C (A epil) (C nex1.goal.toNoun (C nex0N (crSubj mono (Nomm.n11s tag q body).toNoun goalN
+    (hq : CompRunAtXT R ctx X Y q (CGoalL.next nex1.laz (jmp0 epil)) region g3) (hX : X x mono sup) :
+    ∃ x', Y x x' ∧ nock (C (A epil) (C nex1.goal.toNoun (C nex0N (crSubj mono (Nomm.n11s tag q body).toNoun goalN
       (listNoun A region) sup (compCore g3 x ctx))))) ckP3
-      = (ckTail R q tag body nex1.laz epil region g3).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+      = (ckTail R q tag body nex1.laz epil region g3).map fun p => C p.1.goal.toNoun (genNoun p.2 x') := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have hq1 := hq x mono sup hx hX
+  obtain ⟨x1, hy1, hq1⟩ := hq x mono sup hx hX
+  refine ⟨x1, hy1, ?_⟩
   simp only [crSubj, compCore, cgl_next_noun, cr_jmp0] at hq1
   have hD1 := comp_lb_at
   have hD2 := comp_emit_at
@@ -88,7 +90,7 @@ theorem ck_p3 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
     obtain ⟨n1, g4⟩ := r1
     rw [e1] at hq1
     simp only [Option.map_some, cr_next_nounL] at hq1
-    have hlb := comp_lazy_bound hc x g4 n1 region
+    have hlb := comp_lazy_bound hc x1 g4 n1 region
     simp only [compCore, cr_next_nounL] at hlb
     cases e2 : lazyBound (S := CSet) (Map := TreapMap mugF) n1 region g4 with
     | none =>
@@ -100,7 +102,7 @@ theorem ck_p3 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
       obtain ⟨n2, g5⟩ := r2
       rw [e2] at hlb
       simp only [Option.map_some, cr_next_nounL] at hlb
-      have he := cf_emit (x := x) hc g5 ⟨[], [Pole.hsp tag body], Termin.hop n2.th⟩
+      have he := cf_emit (x := x1) hc g5 ⟨[], [Pole.hsp tag body], Termin.hop n2.th⟩
       simp only [Blob.toNoun, listNoun, Termin.toNoun, Pole.toNoun, Tag.hop, Tag.hsp] at he
       generalize comp.door = Dr at hq1 hD1 hD2 hlb he ⊢
       unfold ckP3
@@ -123,12 +125,13 @@ theorem ck_p1 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
     {X : GenRest → Noun → Noun → Prop} {snd : Nomm → NeedOrd → Bool} (tag : Nat) (q : Nomm) (body : Noun)
     (region : List Nat) (x : GenRest) (hx : x.NoSoft) (mono goalN sup : Noun) (nex0 : NextL CSet)
     (g1 : Gen (TreapMap mugF)) (hs : SoundAt ctx snd q)
+    {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x)
     (hq : ∀ nex1 g2, pastIfL snd nex0 q region g1 = some (nex1, g2) →
-      CompRunAtX R ctx X q (CGoalL.next nex1.laz (jmp0 g2.bo)) region (cfEmitG (ckEpil tag body nex1.th) g2))
+      CompRunAtXT R ctx X Y q (CGoalL.next nex1.laz (jmp0 g2.bo)) region (cfEmitG (ckEpil tag body nex1.th) g2))
     (hX : X x mono sup) :
-    nock (C nex0.goal.toNoun (crSubj mono (Nomm.n11s tag q body).toNoun goalN (listNoun A region) sup
+    ∃ x', Y x x' ∧ nock (C nex0.goal.toNoun (crSubj mono (Nomm.n11s tag q body).toNoun goalN (listNoun A region) sup
       (compCore g1 x ctx))) ckP1
-      = (ckFrom R snd q tag body region nex0 g1).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+      = (ckFrom R snd q tag body region nex0 g1).map fun p => C p.1.goal.toNoun (genNoun p.2 x') := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   have hpi := comp_past_if h7 x g1 nex0 q region hs
   simp only [compCore, cr_next_nounL] at hpi ⊢
@@ -136,6 +139,7 @@ theorem ck_p1 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
   have hD2 := comp_emit_at
   cases e1 : pastIfL snd nex0 q region g1 with
   | none =>
+    refine ⟨x, hYr x, ?_⟩
     rw [e1] at hpi
     generalize comp.door = Dr at hpi hD1 hD2 ⊢
     nock_open ckP1
@@ -146,7 +150,8 @@ theorem ck_p1 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
     simp only [Option.map_some, cr_next_nounL] at hpi
     have he := cf_emit (x := x) hc g2 (ckEpil tag body nex1.th)
     simp only [ckEpil, Blob.toNoun, listNoun, Termin.toNoun, Pole.toNoun, Tag.hop, Tag.hse] at he
-    have ht := ck_p3 h7 tag q body region x hx mono goalN sup nex0.goal.toNoun nex1 g2.bo _ (hq nex1 g2 e1) hX
+    obtain ⟨x1, hy1, ht⟩ := ck_p3 h7 tag q body region x hx mono goalN sup nex0.goal.toNoun nex1 g2.bo _ (hq nex1 g2 e1) hX
+    refine ⟨x1, hy1, ?_⟩
     simp only [crSubj, compCore, cr_next_nounL, Nomm.toNoun] at ht
     generalize comp.door = Dr at hpi hD1 hD2 he ht ⊢
     nock_open ckP1
@@ -166,13 +171,14 @@ theorem runLCH_n11s_kept (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup
 `runLCH env snd true msup`: from `SoundAt` of `q` and the link of `q` at the
 goal it gets (`[%next laz ~ epil]` after `+simple-next` and `+past-if`). -/
 theorem comp_run_n11s_kept (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (msup : Option Nomm) {X : GenRest → Noun → Noun → Prop} {tag : Nat} (hst : hintStatic tag = true)
+    (msup : Option Nomm) {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x)
+    {tag : Nat} (hst : hintStatic tag = true)
     (q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
     (hs : SoundAt ctx snd q)
     (hq : ∀ nex0 g1 nex1 g2, simpleNextL goal g = some (nex0, g1) → pastIfL snd nex0 q region g1 = some (nex1, g2) →
-      CompRunAtX (runLCH env snd true msup) ctx X q (CGoalL.next nex1.laz (jmp0 g2.bo)) region
+      CompRunAtXT (runLCH env snd true msup) ctx X Y q (CGoalL.next nex1.laz (jmp0 g2.bo)) region
         (cfEmitG (ckEpil tag body nex1.th) g2)) :
-    CompRunAtX (runLCH env snd true msup) ctx X (Nomm.n11s tag q body) goal region g := by
+    CompRunAtXT (runLCH env snd true msup) ctx X Y (Nomm.n11s tag q body) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
   rw [runLCH_n11s_kept env snd msup hst]
@@ -182,6 +188,7 @@ theorem comp_run_n11s_kept (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd 
   rw [bind_apply]
   cases e : simpleNextL (S := CSet) (Map := TreapMap mugF) goal g with
   | none =>
+    refine ⟨x, hYr x, ?_⟩
     rw [e] at hsn
     simp only [Option.map_none] at hsn
     simp only [crSubj, compCore] at hsn ⊢
@@ -192,7 +199,9 @@ theorem comp_run_n11s_kept (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd 
     obtain ⟨nex0, g1⟩ := r
     rw [e] at hsn
     simp only [Option.map_some] at hsn
-    have hk := ck_p1 h7 tag q body region x hx mono goal.toNoun sup nex0 g1 hs (fun nex1 g2 e1 => hq nex0 g1 nex1 g2 e e1) hX
+    obtain ⟨x1, hy1, hk⟩ := ck_p1 h7 tag q body region x hx mono goal.toNoun sup nex0 g1 hs hYr
+      (fun nex1 g2 e1 => hq nex0 g1 nex1 g2 e e1) hX
+    refine ⟨x1, hy1, ?_⟩
     simp only [crSubj, compCore, Nomm.toNoun] at hsn hk ⊢
     generalize comp.door = Dr at hsn hk ⊢
     nock_open ckHead

@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompRunHintDir
 import lemmas.Compiler.CompRunHint12
 import lemmas.Compiler.CompRunKeyPlain
+import lemmas.Compiler.CompRunTClass
 
 /-!
 # The run link with hints inside direct calls: the class `HintOkC` (README Gaps 25)
@@ -19,7 +20,7 @@ three also take `[12 p q]` (`partH_n12`, `CompRunHint12.lean`).
 * `partRTR_of_partH`, `caseDMR_runLCH`, **`partH_n2_key`** (track K, 2026-12-01): the direct
   call at ANY memo key with hinted parts, from the ring link generic in the run
   (`comp_run_n2_directXTTG`, `res_n2_directMR`) at `R = runLCH env snd true msup`, `rin = ~`,
-  `Y = (· = ·)`.
+  threaded since K12 (any `Y` with `YOk`, `CallOkT`: the call may miss).
 * **`comp_run_hintC`**: every member whose direct calls meet `CallOk` (at their memo key) and
   whose kept hints meet `SoundAt` is a `PartH` at `XM E msup`; the call case by
   `partH_n2_key`.
@@ -64,24 +65,25 @@ theorem caseDMR_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup :
     CaseDMR env (runLCH env snd true msup) p q b key := fun goal region => by
   rw [runLCH_n2_direct, callDMR_eq env _ _ p q b key hri]
 
-/-- **The direct call at any memo key with hinted parts** (README Gaps 19 (h)): the ring link
-generic in the run (`comp_run_n2_directXTTG`, `res_n2_directMR`) at `R = runLCH env snd true
-msup`, `rin = ~` and `Y = (· = ·)`; `p` and `q` as `PartH`, the call's `CallOk` at its key. -/
+/-- **The direct call at any memo key with hinted parts, threaded** (README Gaps 19 (h)): the ring
+link generic in the run (`comp_run_n2_directXTTG`, `res_n2_directMR`) at `R = runLCH env snd true
+msup` and `rin = ~`, any `Y` with `YOk` (K12: the call may miss, `CallOkT`); `p` and `q` as threaded
+parts. The old `PartH` statement: `partH_iff` at `Y = (· = ·)` and `callOkT_of`. -/
 theorem partH_n2_key {E : GenRest → Prop} (h7 : slot? 7 ctx = some compK) {cod : Noun}
     (hcode : slot? 52 ctx = some cod) {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm}
-    {p q : Nomm} {region : List Nat} {b : Bell} {key : Option Noun}
-    (P : PartH env snd msup ctx (XM E msup) p region) (Q : PartH env snd msup ctx (XM E msup) q region)
-    (hok : CallOk env cod ctx E msup p q b key) (hpast : PastAt ctx env.cod (Nomm.n2 p q (some (b, key)))) :
-    PartH env snd msup ctx (XM E msup) (Nomm.n2 p q (some (b, key))) region := by
+    {p q : Nomm} {region : List Nat} {b : Bell} {key : Option Noun} {Y : GenRest → GenRest → Prop}
+    (hYk : YOk (XM E msup) Y)
+    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCH env snd true msup))
+    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCH env snd true msup))
+    (hok : CallOkT env cod ctx E Y msup p q b key) (hpast : PastAt ctx env.cod (Nomm.n2 p q (some (b, key)))) :
+    PartRTR env msup ctx (XM E msup) Y (Nomm.n2 p q (some (b, key))) region (runLCH env snd true msup) := by
   obtain ⟨hcd, -, hri, nb, hnb, hE⟩ := hok
   have hR := caseDMR_runLCH env snd msup p q b key hri
-  have P' := partRTR_of_partH (Y := (· = ·)) (fun _ => rfl) P
-  have Q' := partRTR_of_partH (Y := (· = ·)) (fun _ => rfl) Q
-  refine ⟨fun goal g hi => crx_of_xt_eq (comp_run_n2_directXTTG (yOk_eq _) h7 hcode env p q P' Q' b hcd
-      Option.none hri trivial key hR nb (fun x _ hEx => ?_) hnb goal g hi),
-    res_n2_directMR hR P'.res Q'.res hnb, hpast⟩
-  obtain ⟨sur, SOF, hn⟩ := hE x hEx
-  exact ⟨x, sur, SOF, rfl, callNounMTG_of_mt (callNounMT_of_m hn)⟩
+  refine ⟨fun goal g hi => comp_run_n2_directXTTG hYk h7 hcode env p q P Q b hcd
+      Option.none hri trivial key hR nb (fun x hx hEx => ?_) hnb goal g hi,
+    res_n2_directMR hR P.res Q.res hnb, hpast⟩
+  obtain ⟨x', sur, SOF, hy, hT, -⟩ := hE x hx hEx
+  exact ⟨x', sur, SOF, hy, callNounMTG_of_mt hT⟩
 
 /-- **The class with hints inside direct calls**: `HintOk` whose direct
 calls (at any memo key) have parts in the class. -/
@@ -237,8 +239,10 @@ theorem comp_run_hintC (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have hc := callCode_of_hintC (ctx := ctx) _ h msup hd
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hd
     simp only [HintSoundC] at hs
-    exact partH_n2_key h7 hcode (comp_run_hintC h7 hcode env snd E p h.1 msup region hd.2.1 hs.1)
-      (comp_run_hintC h7 hcode env snd E q h.2 msup region hd.2.2 hs.2) hd.1 (pastAt_code h7 hcode env hc)
+    exact partH_iff.2 (partH_n2_key h7 hcode (yOk_eq _)
+      (partH_iff.1 (comp_run_hintC h7 hcode env snd E p h.1 msup region hd.2.1 hs.1))
+      (partH_iff.1 (comp_run_hintC h7 hcode env snd E q h.2 msup region hd.2.2 hs.2)) (callOkT_of (fun _ => rfl) hd.1)
+      (pastAt_code h7 hcode env hc))
   | Nomm.n3 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hintC (ctx := ctx) _ h msup hd
     simp only [HintOkC] at h; simp only [HintCallsC] at hd
@@ -301,22 +305,25 @@ theorem comp_run_hintC (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     simp only [HintOkC] at h; simp only [HintCallsC] at hd; simp only [HintSoundC] at hs
     have Q := comp_run_hintC h7 hcode env snd E q h msup region hd hs.2
     cases ht : hintStatic tag with
-    | false => exact partH_n11s ht body Q (pastAt_code h7 hcode env hc)
-    | true => exact partH_n11s_kept h7 ht body Q (hs.1 ht) (pastAt_code h7 hcode env hc)
+    | false => exact partH_iff.2 (partH_n11s ht body (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
+    | true => exact partH_iff.2 (partH_n11s_kept h7 (fun _ => rfl) ht body (partH_iff.1 Q) (hs.1 ht)
+        (pastAt_code h7 hcode env hc))
   | Nomm.n11d tag h q body, hn, msup, region, hd, hs => by
     have hc := callCode_of_hintC (ctx := ctx) _ hn msup hd
     simp only [HintOkC, Bool.and_eq_true] at hn; simp only [HintCallsC] at hd; simp only [HintSoundC] at hs
     have H := comp_run_hintC h7 hcode env snd E h hn.1 msup region hd.1 hs.2.1
     have Q := comp_run_hintC h7 hcode env snd E q hn.2 msup region hd.2 hs.2.2
     cases ht : hintDynamic tag with
-    | false => exact partH_n11d_nd h7 ht body Q H (pastAt_code h7 hcode env hc)
-    | true => exact partH_n11d_kept h7 ht body Q H (hs.1 ht) (pastAt_code h7 hcode env hc)
+    | false => exact partH_iff.2 (partH_n11d_nd h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H)
+        (pastAt_code h7 hcode env hc))
+    | true => exact partH_iff.2 (partH_n11d_kept h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H) (hs.1 ht)
+        (pastAt_code h7 hcode env hc))
   | Nomm.n12 p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintC (ctx := ctx) _ h msup hd
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hd; simp only [HintSoundC] at hs
     have P := comp_run_hintC h7 hcode env snd E p h.1 msup region hd.1 hs.1
     have Q := comp_run_hintC h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact partH_n12 h7 hcode P Q (pastAt_code h7 hcode env hc)
+    exact partH_iff.2 (partH_n12 h7 hcode (yOk_eq _) (partH_iff.1 P) (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
   | Nomm.mean _ _ _ _ _, h, _, _, _, hs => by simp [HintOkC] at h
 
 end Compiler

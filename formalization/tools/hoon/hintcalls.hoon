@@ -14,6 +14,18 @@
 ::  left, i.e. the mono run compiled nothing) and the bells it added to
 ::  nary.cache.  Then the real poke.  Gates take the state as an argument.
 ::  A %call line is printed only where the field fails at that call.
+::  K12 (2026-12-01): HintGateAt, the escape at the keys where `calls`
+::  fails, checked at every hinted key: the reference is +compile-unary
+::  itself at a state where GateRestH.calls holds (cu_gate_hintM: there it
+::  IS finishLUCH env.noRing): call.cole emptied (env.noRing) and the cache
+::  the real run left (every callee's need read-only, the miss filled).
+::  %gate lines: %ro (the reference run leaves the cache unchanged: no
+::  compile, no miss), %rall (the field at every direct call of the
+::  reference), %erase (the real straight with %caf %csf %jmf %jsf erased
+::  IS the reference straight: blocks, need, n-args), %plain (the
+::  reference has no ring op), %uni (one ring per callee in the real
+::  straight: RingUniform), %ring-ops (the real straight's ring ops),
+::  %ok all of these.
 ::  Output hintcalls.txt (2026-12-01, 15 s; one line per print, the run of
 ::  runhoon.sh, which evaluates twice, cut to the first): 206 hinted keys, the field
 ::  holds at 198; it FAILS at 8: (1) a MISS at %hp %hq %hs %ht %hu (static,
@@ -24,6 +36,11 @@
 ::  %added the callee); (2) a RING at %hm %hn (3 keys): the callee, an arm
 ::  of the core registered by %fast, has the call.cole entry [/mm 4] or
 ::  [/mm 5]; its need is read-only there (%nary &, %same &).
+::  The %gate check (K12, 30 s): %ok at ALL 206 keys, the 8 above included
+::  (the ring keys: 2 ring ops each in the real straight, erased equal to
+::  the reference's; the miss keys: the reference at the filled cache
+::  gives the same straight).  So HintGateAt holds there, given the
+::  other fields of GateRestH at the reference state.
 ::
 =/  lp  |=(n=@ [6 [5 [0 3] [1 n]] [1 n] [9 2 [10 [3 [4 0 3]] [0 1]]]])
 =/  cl  |=(n=@ [7 [[1 (lp n)] [0 1]] [9 2 [0 1]]])
@@ -77,6 +94,77 @@
     %12  |
     %mean  |
   ==
+::  ring erasure (as optring.hoon) and the rings of a straight per callee,
+::  on raw nouns (the library's types fuse-loop in the test's own ?= and
+::  +turn): a map is a tree [[k v] l r], a blob [par body fin]; %caf %csf
+::  [tag a v-or-s d n], %jmf %jsf [tag a v-or-s n]
+=/  ep
+  |=  p=*
+  ^-  *
+  ?@  p  p
+  ?+  -.p  p
+    %caf  [%cal +<.p +>-.p +>+<.p]
+    %csf  [%csl +<.p +>-.p +>+<.p]
+  ==
+=/  et
+  |=  t=*
+  ^-  *
+  ?@  t  t
+  ?+  -.t  t
+    %jmf  [%jmp +<.t +>-.t]
+    %jsf  [%jsp +<.t +>-.t]
+  ==
+=/  erm
+  |=  m=*
+  ^-  *
+  ?@  m  m
+  =/  bl=*  ->.m
+  =/  bo=*  +<.bl
+  =/  nb=*  |-(^-(* ?@(bo bo [(ep -.bo) $(bo +.bo)])))
+  [[-<.m [-.bl nb (et +>.bl)]] $(m +<.m) $(m +>.m)]
+=/  er
+  |=  s=*
+  ^-  *
+  ?@  s  s
+  ?@  +.s  s
+  [-.s +<.s (erm +>.s)]
+=/  rp
+  |=  p=*
+  ^-  (list [* *])
+  ?@  p  ~
+  ?+  -.p  ~
+    %cal  ~[[+<.p ~]]
+    %csl  ~[[+<.p ~]]
+    %caf  ~[[+<.p [~ +>+>.p]]]
+    %csf  ~[[+<.p [~ +>+>.p]]]
+  ==
+=/  rt
+  |=  t=*
+  ^-  (list [* *])
+  ?@  t  ~
+  ?+  -.t  ~
+    %jmp  ~[[+<.t ~]]
+    %jsp  ~[[+<.t ~]]
+    %jmf  ~[[+<.t [~ +>+.t]]]
+    %jsf  ~[[+<.t [~ +>+.t]]]
+  ==
+=/  rings
+  |=  m=*
+  ^-  (list [* *])
+  ?@  m  ~
+  =/  bl=*  ->.m
+  =/  bo=*  +<.bl
+  =/  r1=(list [* *])  |-(^-((list [* *]) ?@(bo ~ (weld (rp -.bo) $(bo +.bo)))))
+  :(weld r1 (rt +>.bl) $(m +<.m) $(m +>.m))
+=/  uni
+  |=  l=(list [* *])
+  ^-  ?
+  =|  m=(map * *)
+  |-  ^-  ?
+  ?~  l  &
+  =/  o=(unit *)  (~(get by m) -.i.l)
+  ?:  &(?=(^ o) !=(u.o +.i.l))  |
+  $(l t.l, m (~(put by m) -.i.l +.i.l))
 ::  the direct calls HintCallsM visits: [bell key]
 =/  dcalls
   |=  n=*
@@ -101,10 +189,10 @@
   ==
 =/  check
   |=  [nam=@tas st=_state b=bell]
-  ^-  ?
+  ^-  [? ?]
   =^  sc=(set bell)  sccs.cache.st  (scc-of b calls.long-ska.st sccs.cache.st)
   =/  r1  (mule |.((compile-scc-in sc [code jets calls]:long-ska.st jets-hot.st cache.st)))
-  ?:  ?=(%| -.r1)  ~&([nam %csi-crash fol.b] |)
+  ?:  ?=(%| -.r1)  ~&([nam %csi-crash fol.b] [| |])
   =/  c1  cache.p.r1
   =/  nk=(list *)  (turn ~(tap in ~(key by nary.c1)) |=(k=bell `*`k))
   =/  sk=(list *)  (turn ~(tap in sc) |=(k=bell `*`k))
@@ -121,31 +209,51 @@
     ~?  !ok  [nam %call fol.b %callee ?@(b.i.ds ~ +.b.i.ds) %key kind %scc ins %nary inn %cole rin %ok ok]
     &(ok $(ds t.ds))
   =/  r2  (mule |.((compile-unary b sc [code jets calls]:long-ska.st jets-hot.st cache.st)))
-  ?:  ?=(%| -.r2)  ~&([nam %cu-crash fol.b] |)
+  ?:  ?=(%| -.r2)  ~&([nam %cu-crash fol.b] [| |])
   =/  c2  cache.p.r2
   =/  added=(list *)
     %+  skip  (turn ~(tap in ~(key by nary.c2)) |=(k=bell `*`k))
     |=(k=* (lien nk |=(j=* =(j k))))
   ~&  [nam %key fol.b %all all %same =(c1 c2) %added (turn added |=(k=* ?@(k ~ +.k)))]
-  all
+  ::  the reference: call.cole emptied, the cache the real run left
+  =/  s2=*  -.-.p.r2
+  =/  st2  st
+  =.  call.cole.jets.long-ska.st2  ~
+  =/  r3  (mule |.((compile-unary b sc [code jets calls]:long-ska.st2 jets-hot.st2 c2)))
+  ?:  ?=(%| -.r3)  ~&([nam %ref-crash fol.b] [all |])
+  =/  c3  cache.p.r3
+  =/  s3=*  -.-.p.r3
+  =/  ro=?  =(c2 c3)
+  =/  nk2=(list *)  (turn ~(tap in ~(key by nary.c2)) |=(k=bell `*`k))
+  =/  rall=?
+    %+  levy  ds
+    |=  [c=* k=*]
+    |(?@(k | ?@(+.k | &)) (lien sk |=(j=* =(j c))) (lien nk2 |=(j=* =(j c))))
+  =/  eq=?  =((er s2) s3)
+  =/  pl=?  =((er s3) s3)
+  =/  un=?  ?@(s2 | ?@(+.s2 | (uni (rings +>.s2))))
+  =/  g=?  &(ro rall eq pl un)
+  =/  ro2=@ud  ?@(s2 0 ?@(+.s2 0 (lent (skim (rings +>.s2) |=([* r=*] ?=(^ r))))))
+  ~&  [nam %gate fol.b %ro ro %rall rall %erase eq %plain pl %uni un %ring-ops ro2 %ok g]
+  [all g]
 =/  sweep
   |=  [nam=@tas st=_state]
-  ^-  [@ud @ud]
+  ^-  [@ud @ud @ud]
   =/  ent=(list [b=bell e=code-entry])
     (skip ~(tap by code.long-ska.st) |=([b=bell e=code-entry] (noh `*`nomm.e)))
-  =|  [n=@ud f=@ud]
-  |-  ^-  [@ud @ud]
-  ?~  ent  [n f]
-  =/  ok=?  (check nam st b.i.ent)
-  $(ent t.ent, n +(n), f ?:(ok f +(f)))
-=|  tot=[n=@ud f=@ud]
+  =|  [n=@ud f=@ud g=@ud]
+  |-  ^-  [@ud @ud @ud]
+  ?~  ent  [n f g]
+  =/  [ok=? gk=?]  (check nam st b.i.ent)
+  $(ent t.ent, n +(n), f ?:(ok f +(f)), g ?:(gk g +(g)))
+=|  tot=[n=@ud f=@ud g=@ud]
 |-
 ?~  cmds
-  ~&  [%total %hinted-keys n.tot %failing f.tot %hot0 =(~ jets-hot.state)]
+  ~&  [%total %hinted-keys n.tot %failing f.tot %gate-failing g.tot %hot0 =(~ jets-hot.state)]
   0
 =/  c  i.cmds
-=/  r=[n=@ud f=@ud]
-  ?.  ?=([%full * ^] ovo.c)  [0 0]
+=/  r=[n=@ud f=@ud g=@ud]
+  ?.  ?=([%full * ^] ovo.c)  [0 0 0]
   =/  st  state
   =/  sub=*  +<.ovo.c
   =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.st
@@ -153,4 +261,4 @@
   (sweep nam.c st)
 ~&  [nam.c %swept r]
 =^  p  ..poke  (poke ovo.c)
-$(cmds t.cmds, tot [(add n.tot n.r) (add f.tot f.r)])
+$(cmds t.cmds, tot [(add n.tot n.r) (add f.tot f.r) (add g.tot g.r)])
