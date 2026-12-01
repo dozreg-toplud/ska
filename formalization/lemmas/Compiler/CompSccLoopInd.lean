@@ -92,13 +92,15 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
     (hmust : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
     (hdone : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64))
     (hkids : KidsN c p.KIDS) (hscc : SccN c p.SCC)
-    (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc) (hpr : PrintId p) :
+    (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc) (hpr : PrintId p)
+    (J : DoneInv c R p.ctx := DoneInv.triv c R p.ctx) :
     ∀ (n : Nat) (st s : St Noun N) (k : Nat) (ST ML CA : Noun), st.any = false →
       loop c top n st = some s → StN st ST → R st.ml st.sure ML CA →
       ∃ ML' CA', R (final c true s).ml (final c true s).sure ML' CA' ∧
-        ∀ NARY REST NARYU, CA' = C NARY REST →
+        (∀ NARY REST NARYU, CA' = C NARY REST →
           nock (C by.uni.battery (C ML' (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
-          nock (p.core (A k) ST ML CA) csfTrap = some (C ML' (C NARYU REST)) := by
+          nock (p.core (A k) ST ML CA) csfTrap = some (C ML' (C NARYU REST))) ∧
+        J.I c.scc.reverse ML' := by
   intro n
   induction n with
   | zero => intro st s k ST ML CA _ h; simp [loop] at h
@@ -113,9 +115,9 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
       simp only [ha, if_true] at hl
       have htr := csf_trap_rec (A k) ST (C p.TOP (C p.MAY (C p.ORD (p.subj ML CA))))
         (A (sweep c top st).tick) RAN CHG (C ML1 CA1) (by rw [ha] at hsw; exact hsw)
-      obtain ⟨ML', CA', hR', hgo⟩ := ih _ s (k + 1) (C (A 1) (C (A (sweep c top st).tick) (C RAN CHG)))
+      obtain ⟨ML', CA', hR', hgo, hJ⟩ := ih _ s (k + 1) (C (A 1) (C (A (sweep c top st).tick) (C RAN CHG)))
         ML1 CA1 rfl hl ⟨RAN, CHG, rfl, hran, hchg⟩ hR1
-      refine ⟨ML', CA', hR', fun NARY REST NARYU hc hu => ?_⟩
+      refine ⟨ML', CA', hR', fun NARY REST NARYU hc hu => ?_, hJ⟩
       have e1 : nock (p.core (A k) ST ML CA) csfTrap
           = nock (C (C (C (A 0) (C (A (sweep c top st).tick) (C RAN CHG))) (C ML1 CA1))
               (p.core (A k) ST ML CA)) csfRec := htr
@@ -126,8 +128,9 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
       cases hl
       obtain ⟨hsame, _⟩ := foldl_noany c top c.order st h0 ha
       have hsw' : sweep c top st = st := hsame
-      obtain ⟨ML', CA', hR', hfin, -⟩ := fin_scc_gate c R p hdone hscc true st ML CA hR
-      refine ⟨ML', CA', ?_, fun NARY REST NARYU hc hu => ?_⟩
+      obtain ⟨ML', CA', hR', hfin, hJ⟩ := fin_scc_gate c R p hdone hscc true st ML CA hR J.I J.step []
+        (J.nil ML)
+      refine ⟨ML', CA', ?_, fun NARY REST NARYU hc hu => ?_, by simpa using hJ⟩
       · obtain ⟨e1, e2⟩ := final_congr c true
           { sweep c top st with any := false, sw := (sweep c top st).sw ++ [false] } st
           (show (sweep c top st).ml = st.ml from congrArg St.ml hsw')
@@ -162,10 +165,10 @@ theorem csf_fix_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
     (hdfs : nock (p.subj (A 0) p.CA0) csfOrder = some p.ORD)
     (hpr : ∀ TOP MAY, PrintId { p with TOP := TOP, MAY := MAY })
     (hR : R st0.ml st0.sure (A 0) p.CA0) (fuel : Nat) (s : St Noun N)
-    (hs : compileSccIn c false fuel st0 = some s) :
-    ∃ ML' CA', R s.ml s.sure ML' CA' ∧ ∀ NARY REST NARYU, CA' = C NARY REST →
+    (hs : compileSccIn c false fuel st0 = some s) (J : DoneInv c R p.ctx := DoneInv.triv c R p.ctx) :
+    ∃ ML' CA', R s.ml s.sure ML' CA' ∧ (∀ NARY REST NARYU, CA' = C NARY REST →
       nock (C by.uni.battery (C ML' (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
-      nock (p.subj (A 0) p.CA0) csiFix = some (C ML' (C NARYU REST)) := by
+      nock (p.subj (A 0) p.CA0) csiFix = some (C ML' (C NARYU REST))) ∧ J.I c.scc.reverse ML' := by
   obtain ⟨MAY, CA1, hm1, hR1⟩ := may_roll c R p hmay hord hsub st0 p.CA0 hR
   obtain ⟨TOP, htop, hmust'⟩ := hmust MAY CA1 hR1
   have hput : nock (C (C MAY CA1) (C p.ORD (p.subj (A 0) p.CA0))) csfPut
@@ -178,10 +181,10 @@ theorem csf_fix_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
   unfold compileSccIn at hs
   simp only [Bool.false_eq_true, if_false, Option.map_eq_some_iff] at hs
   obtain ⟨s', hl, rfl⟩ := hs
-  obtain ⟨ML', CA', hR', hgo⟩ := trap_loop c R { p with TOP := TOP, MAY := MAY }
-    (topOf c (maySweep c st0)) hmust' hdone hkids hscc hord hsub (hpr TOP MAY) fuel _ s' 0 csfSt0
+  obtain ⟨ML', CA', hR', hgo, hJ⟩ := trap_loop c R { p with TOP := TOP, MAY := MAY }
+    (topOf c (maySweep c st0)) hmust' hdone hkids hscc hord hsub (hpr TOP MAY) J fuel _ s' 0 csfSt0
     (A 0) CA1 rfl hl (stN_st0 _ rfl rfl rfl rfl) (hR0 _ _ _ _ hR1)
-  exact ⟨ML', CA', hR', fun NARY REST NARYU hc hu => by rw [hfix]; exact hgo NARY REST NARYU hc hu⟩
+  exact ⟨ML', CA', hR', fun NARY REST NARYU hc hu => by rw [hfix]; exact hgo NARY REST NARYU hc hu, hJ⟩
 
 /-! ## The gate `+compile-scc-in` -/
 
@@ -228,15 +231,16 @@ theorem csi_gate_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Op
     (hdfs : nock (p.subj (A 0) CA0) csfOrder = some ORD)
     (hpr : ∀ TOP MAY, PrintId { p with TOP := TOP, MAY := MAY })
     (hR : R st0.ml st0.sure (A 0) CA0) (fuel : Nat) (s : St Noun N)
-    (hs : compileSccIn c false fuel st0 = some s) :
-    ∃ M CA', R s.ml s.sure M CA' ∧ ∀ NARY REST NARYU, CA' = C NARY REST →
+    (hs : compileSccIn c false fuel st0 = some s) (J : DoneInv c R p.ctx := DoneInv.triv c R p.ctx) :
+    ∃ M CA', R s.ml s.sure M CA' ∧ (∀ NARY REST NARYU, CA' = C NARY REST →
       nock (C by.uni.battery (C M (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
-      nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST)) := by
+      nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST))) ∧
+      J.I c.scc.reverse M := by
   subst hp
-  obtain ⟨M, CA', hR', hgo⟩ := csf_fix_loop c R _ hR0 hmay hdone st0 hmust hkids hscc hord hsub hdfs
-    hpr hR fuel s hs
+  obtain ⟨M, CA', hR', hgo, hJ⟩ := csf_fix_loop c R _ hR0 hmay hdone st0 hmust hkids hscc hord hsub hdfs
+    hpr hR fuel s hs J
   exact ⟨M, CA', hR', fun NARY REST NARYU hc hu => by
-    rw [csi_to_fix SCC LONG JH CA0 KIDS (A 0) (A 0) ORD hlevy hkidsP hdn]; exact hgo NARY REST NARYU hc hu⟩
+    rw [csi_to_fix SCC LONG JH CA0 KIDS (A 0) (A 0) ORD hlevy hkidsP hdn]; exact hgo NARY REST NARYU hc hu, hJ⟩
 
 end Compiler
 end Formalization

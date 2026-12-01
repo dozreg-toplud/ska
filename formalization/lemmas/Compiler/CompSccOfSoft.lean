@@ -315,14 +315,18 @@ facts as `MemDoneCallS2` has them for a member (the run answers, `+shape-collaps
 no argument left, the registers of the need, `+sure-of` gives
 what `env` reads), the rings of `envb` those of `call.cole` (ring nouns), and `OneRunS` at every
 `(P, Pf)` that does not hold the bell: the gate `+inlined` (track A) and K's threaded run link
-`CompRunAtXTS (runLCS2 ..)`, which has no hint case yet.  Those two are what is still OPEN. -/
+`CompRunAtXTS (runLCS2 ..)`, which has no hint case yet.  Those two are what is still OPEN.
+Track I11: the conjuncts are CHECKED on the compiler one by one at the 33 one-bell compiles of
+`sccreal.py --hint` (`Ska/SccLoopHintCheck.lean`, `oneConj`; `tools/hoon/onecallee.txt`).  One was
+FALSE at 14 of them and is REMOVED: "the `code` entry of `b` holds `nm`" (copied from `OneCalleeA`,
+where `SixOk` leaves `+inlined` nothing to put in; here `nm` is what `+inlined` returns, with the
+small one-bell callees inlined, line 3352).  No proof used it. -/
 def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (fuel : Nat)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF)), b = ⟨Sock.mk cape DATA, FOL⟩ ∧
     getF mugF b.toNoun SC0 = some (C (A 0) (setOne b.toNoun)) ∧
     inl b.toNoun = some nm ∧ NoSelfCall b.toNoun CALLS ∧
-    (∃ V, getF mugF b.toNoun CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun) ∧
     runLCS2 envb snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
     shapeCol fuel nex.laz cape = some ord ∧ nex.th.args = [] ∧
     needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
@@ -361,7 +365,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   obtain ⟨h7, hl, hj, h107⟩ := hctx
   have hnPf : ∀ k, Pf k → ht k ≠ ht b.toNoun := fun k hk e => Nat.lt_irrefl _ (e ▸ hab.2 k hk)
-  rcases hT with (hone | ⟨cape, DATA, FOL, nm, envb, snd, fuel, nex, g1, ord, nedF, g2, st, rfl, hsc, -, hcalls, -, hrunL,
+  rcases hT with (hone | ⟨cape, DATA, FOL, nm, envb, snd, fuel, nex, g1, ord, nedF, g2, st, rfl, hsc, -, hcalls, hrunL,
     hcol, hargs, hnoar, hsur, hfin, hne, hring, ⟨COLE, hcs, hcole⟩, hlink⟩) | ⟨S, hsc, hnd, hdat⟩
   · obtain ⟨cape, DATA, FOL, nm, fuel, envb, p, st, rfl, hsc, hinl, hcalls, hcode, hn, hax, hfix, hone⟩ := hone
     have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)

@@ -251,16 +251,20 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
     (hpr : ∀ TOP MAY, PrintId ⟨A 1, kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR), SCC,
       C CODE (C JETS CALLS), JH, C NARY CR, TOP, MAY, listN c.order⟩)
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
-    (fuel : Nat) (s : St Noun NeedOrd) (hs : compileSccIn c false fuel st0 = some s) :
+    (fuel : Nat) (s : St Noun NeedOrd) (hs : compileSccIn c false fuel st0 = some s)
+    (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
     (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
     ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
       IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
       nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-        = some (C M (C NARYU REST)) := by
+        = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M := by
   obtain ⟨KIDS, hK, -, hspec⟩ := csi_kids SCC CODE JETS CALLS JH (C NARY CR) hsam.scc hsam.calls hsam.jug
   have hKo : kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR) = KIDS := by
     unfold kidsOf; rw [hK]; rfl
-  rw [hKo] at hcfg hmay hdone hmust hpr
+  revert J
+  rw [hKo] at hcfg hmay hdone hmust hpr ⊢
+  intro J
   have htree : Tree SCC := Tree.of_isSet hsam.scc
   obtain ⟨b0, hb0, hm0⟩ := hmiss
   have hlevy := csi_levy_miss SCC (C CODE (C JETS CALLS)) JH NARY CR htree hsam.nary b0 hb0 hm0
@@ -282,16 +286,16 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
   have hml0' : st0.ml = fun _ => none := funext hml0
   have hR : LoopRS bs outC nout Q st0.ml st0.sure (A 0) (C NARY CR) :=
     ⟨⟨hml0' ▸ mlExact_none, hsu0, fun b hb => by rw [hml0'] at hb; simp at hb, hq0⟩, mlStr_nil⟩
-  obtain ⟨M, CA', hR', hgo⟩ := csi_gate_loop c (LoopRS bs outC nout Q) SCC (C CODE (C JETS CALLS)) JH
+  obtain ⟨M, CA', hR', hgo, hJ⟩ := csi_gate_loop c (LoopRS bs outC nout Q) SCC (C CODE (C JETS CALLS)) JH
     (C NARY CR) KIDS (listN c.order) hlevy hK hdn p rfl (loopRS_reset bs outC nout Q) hmay hdone st0
     (fun MAY CA1 hR1 => by
       obtain ⟨TOP, ht, htn⟩ := top_of_exact p (listN c.order) CA1 hR1.1.1
       exact ⟨TOP, ht, hmust TOP htn⟩)
-    hkN hscc rfl hsub hdfs hpr hR fuel s hs
+    hkN hscc rfl hsub hdfs hpr hR fuel s hs J
   obtain ⟨NR, REST, rfl, hNR⟩ := hQ CA' hR'.1.2.2.2
   obtain ⟨NARYU, hu, hum, hus⟩ := uni_by (mug := mugF) layer2 gorIn_morIn_layer2 NR M hNR hR'.1.1.1
   exact ⟨compileSccIn_ml_some c fuel st0 s hs, compileSccIn_ml_out c hsub fuel st0 s hs,
-    M, NR, REST, NARYU, hR', hNR, hum, hus, hgo NR REST NARYU rfl hu⟩
+    M, NR, REST, NARYU, hR', hNR, hum, hus, hgo NR REST NARYU rfl hu, hJ⟩
 
 theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
@@ -310,16 +314,18 @@ theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
     (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR)
     (hpr : ∀ TOP MAY, PrintId ⟨A 1, kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR), SCC,
       C CODE (C JETS CALLS), JH, C NARY CR, TOP, MAY, listN c.order⟩)
-    (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) :
+    (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
+    (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
     ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-          = some (C M (C NARYU REST)) := by
+          = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M := by
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (compileSccIn_total r false st0 _ (Nat.le_refl _))
   exact ⟨s, hs, csi_gate_loop_dStr c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam ⟨_, hmiss.choose_spec.1,
-    hmiss.choose_spec.2⟩ hnd hcfg hmay hdone st0 hmust hQ hpr hml0 hsu0 hq0 _ s hs⟩
+    hmiss.choose_spec.2⟩ hnd hcfg hmay hdone st0 hmust hQ hpr hml0 hsu0 hq0 _ s hs J⟩
 
 end Compiler
 end Formalization

@@ -183,6 +183,7 @@ step = step[:a] + '''    (hans : ∀ (prev : NeedOrd), st.ml (C (C cape.toNoun D
 ''' + step[b:]
 step = rep(step, "        ML' CA' := by\n  obtain ⟨hR, hRS⟩ := hR", '''        ML' CA' ∧
       ∃ (s : Straight (TreapMap mugF)) (pes : Option NeedOrd),
+        pes = pesOf (st.ml (C (C cape.toNoun DATA) FOL)) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape ∧
         finishLFCS (S := CSet) (Map := TreapMap mugF)
           ''' + ENVS + ''' snd
           TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA))
@@ -192,10 +193,10 @@ step = rep(step, "        ML' CA' := by\n  obtain ⟨hR, hRS⟩ := hR", '''     
 step = rep(step, "refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩", "refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_, ?_⟩", 3)
 step = rep(step, "      exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' nn, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩\n",
            "      exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' nn, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩\n"
-           "    · exact ⟨s, Option.none, hs, hp⟩\n", 1)
+           "    · exact ⟨s, Option.none, by simp [pesOf, hm], hs, hp⟩\n", 1)
 step = rep(step, "        exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩\n",
            "        exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩\n"
-           "      · exact ⟨s, Option.none, hs, hp⟩\n", 1)
+           "      · exact ⟨s, Option.none, by simp [pesOf, hm, hnp], hs, hp⟩\n", 1)
 step = rep(step, '''      obtain ⟨t', ⟨s', hs'⟩, ht'⟩ := hcs prev SURE' hm hnp
       rw [ht'] at hg2
       obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrdKept nn prev cape).toNoun t') hml
@@ -208,7 +209,7 @@ step = rep(step, '''      obtain ⟨t', ⟨s', hs'⟩, ht'⟩ := hcs prev SURE' 
 ''', 1)
 step = rep(step, "        exact ⟨⟨csMlExact_put hR.1 hp, hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s', hs'⟩ hml hp⟩\n",
            "        exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s', rfl⟩ hml hp⟩\n"
-           "      · exact ⟨s', some (msgOrdKept nn prev cape), hs', hp⟩\n", 1)
+           "      · exact ⟨s', some (msgOrdKept nn prev cape), by simp [pesOf, hm, hnp], hs', hp⟩\n", 1)
 # MemDoneCallS: the last conjunct is "the model answers at the pessimized need"
 a = step.index("      ∀ (x1 : GenRest) (C1 C2 C3 C4 SURE' : Noun) (prev : NeedOrd), st.ml b = some prev →")
 b = step.index("\n\ntheorem memGate_done_realS ", a)
@@ -252,7 +253,7 @@ step = rep(step, '''hnoar hrun hreq sur hsur hfin
 ''', '''hnoar hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
-  exact ⟨st, cape, DATA, FOL, nm, fuel, ord, pes, s, rfl, hinfo, hs, rfl⟩
+  exact ⟨st, cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
 ''', 1)
 # track I7: the gate with the entry (`memDoneEnt_realS2`), `MemGate` its corollary
 a = step.index('theorem memGate_done_realS ')
@@ -260,14 +261,29 @@ b = step.index('    MemGate (cfgRealS r snd order kids) (LoopRS (cfgRealS r snd 
 c = step.index(' := by\n  intro st keep b ML CA hb hR', b)
 BIND = step[a + len('theorem memGate_done_realS '):b]
 CONC = step[b:c]
-FINENT = '''/-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
+FINENT = '''/-- **The data of the `%done` compile of a member** on the state `st` of the final pass (track
+I11): in the environment `env` of the views at that moment the run on the nomm `nm` answers,
+`+shape-collapse` of its lazy need is `ord`, the registers of `ord` are allocated, and `pes` is the
+finish `member` takes (`pesOf` at the entry of the member). -/
+def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
+    (st : St Noun NeedOrd) (k : Noun) (cape : Cape) (DATA : Noun) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd) :
+    Prop :=
+  ∃ (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (nedF : Need) (g2 : Gen (TreapMap mugF)),
+    r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
+    runLCS (envDoneS r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
+      = some (nex, g1) ∧
+    shapeCol fuel nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
+
+/-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
 `finishLFCS2` at the data of the member's `%done` compile, at SOME state `st` of the pass (the
-views of the members at that moment), finished at `~` or at a pessimized need. -/
+views of the members at that moment), finished at `~` or at a pessimized need.  Track I11: the
+shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any. -/
 def FinEnt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (k v : Noun) : Prop :=
-  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat) (ord : NeedOrd)
+  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd) (s : Straight (TreapMap mugF)), k = C (C cape.toNoun DATA) FOL ∧
-    r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
+    FinAt r snd order kids st k cape DATA nm ord pes ∧
     finishLFCS (S := CSet) (Map := TreapMap mugF) (envDoneS r snd order kids st) snd TreapMap.tap nm ord cape
       (fun n => bakeNeed n (Sock.mk cape DATA)) (pes.map fun np => ((⟨Sock.mk cape DATA, FOL⟩ : Bell), np)) = some s ∧
     v = s.toNoun
@@ -296,7 +312,7 @@ theorem memGate_done_realS ''' + BIND + CONC + ''' :=
     exact ⟨ML', CA', h1, h2⟩'''
 step = step[:a] + FINENT + 'theorem memDoneEnt_realS2 ' + BIND + STRONG + step[c:d] + COR + step[d:]
 step = rep(step, "  obtain ⟨ML', CA', hm1, hm2, -⟩ := mem_done_stepS r snd order kids",
-           "  obtain ⟨ML', CA', hm1, hm2, s, pes, hs, hp⟩ := mem_done_stepS r snd order kids", 1)
+           "  obtain ⟨ML', CA', hm1, hm2, s, pes, hpes, hs, hp⟩ := mem_done_stepS r snd order kids", 1)
 
 out = pre + NEED2 + gate + step
 # track I10: no premise that the registers of the baked need are a run (`fin_gate_ts_BS` has none)
@@ -332,5 +348,18 @@ out = out.replace('runLCS22', 'runLCS2').replace('memDoneMS22', 'memDoneMS2').re
 # the header names the old model once, by design
 out = out.replace('(no try) is gone: the gate', '(no try) is gone: the gate')
 assert 'finishLFCS (S' not in out
+# track I11: `pesOf` (the finish `member` takes) before the step that exports it
+PES = '''/-- **The pessimized need `member` finishes with on `%done`** (lines 3594 to 3615 of the Hoon, read:
+`(finish ~)` without an entry `s-previous`, or when `need-pessimized`, the `+msg-need-ord-kept` of
+`need-new` with the entry's need, is `need-new`; else ``(finish `need-pessimized)``): none, or that
+kept join.  `mem_done_stepS2` proves that the pill's `member` takes it. -/
+def pesOf (prev : Option NeedOrd) (nn : NeedOrd) (cape : Cape) : Option NeedOrd :=
+  match prev with
+  | Option.none => Option.none
+  | some p => if msgOrdKept nn p cape = nn then Option.none else some (msgOrdKept nn p cape)
+
+'''
+assert out.count('theorem mem_done_stepS2 ') == 1
+out = out.replace('theorem mem_done_stepS2 ', PES + 'theorem mem_done_stepS2 ')
 assert 'runLCS ' not in out and 'runLCS)' not in out
 sys.stdout.write(out)

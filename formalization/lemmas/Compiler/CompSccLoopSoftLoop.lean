@@ -87,8 +87,10 @@ theorem csi_gate_ranked_soft (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd
       (fun _ h => h) (fun b keep st _ => cfgRealSS_member_sweep r xs snd order kids _ b Mode.must (by decide) keep st)
       (memGate_must_K r xs order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
         (maySweep (cfgRealSS r xs snd order kids) st0) TOP hT (hcallMust TOP hT))
-  exact csi_gate_ranked_dec (cfgRealSS r xs snd order kids) rk r.scc outC nout (QK env (RK SC0 inl) P SCC x)
-    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay hdone st0 hmust hQ hml0 hsu0 hq0
+  obtain ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9, -⟩ :=
+    csi_gate_ranked_dec (cfgRealSS r xs snd order kids) rk r.scc outC nout (QK env (RK SC0 inl) P SCC x)
+      SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay hdone st0 hmust hQ hml0 hsu0 hq0
+  exact ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9⟩
 
 end Compiler
 end Formalization

@@ -166,19 +166,8 @@ theorem calleeCompiled_oneS {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
   have hfg : ∀ pes : Option NeedOrd, FinGateS2 envb snd
       (memDCtx (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH (A 0) (A 0) (C (C cape.toNoun DATA) FOL))
       (pes.map fun np => ((⟨Sock.mk cape DATA, FOL⟩ : Bell), np)) := fun pes =>
-    finGateS2_of envb snd rfl hring (pes.map fun np => ((⟨Sock.mk cape DATA, FOL⟩ : Bell), np)) fun b np h => by
-      have hbl : b = ⟨Sock.mk cape DATA, FOL⟩ := by
-        cases pes with
-        | none => cases h
-        | some np' => simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h; exact h.1.symm
-      subst hbl
-      have hc6 : slot? 6846 (memDCtx (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH (A 0) (A 0)
-          (C (C cape.toNoun DATA) FOL)) = some COLE := by
-        have h0' := hcs
-        simp only [nock_exec] at h0'
-        simp only [memDCtx, nock_exec]
-        exact h0'
-      exact ⟨by simp only [memDCtx, nock_exec]; rfl, ⟨COLE, hc6, hcole _⟩⟩
+    finGateS2_cole envb snd hring hcs hcole (setOne (C (C cape.toNoun DATA) FOL)) CODE JH (A 0)
+      ⟨Sock.mk cape DATA, FOL⟩ pes
   have hcsi := csi_gate_one_soft cape DATA FOL CODE JETS CALLS JH NR (C MO (C SC RS)) h0 hcalls nm CA1 hinlG envb snd
     nex g1 hrunL { x1 with soft := softMapNoun g1.soft } heq C1 C2 SC C4 SURE hx1 rfl ord (sc_gate _ _ _ _ hcol) hargs
     nedF g2 hnoar (hfg Option.none) (fun np => hfg (some np)) sur hsur hs0 hmaps.1 SUU hps

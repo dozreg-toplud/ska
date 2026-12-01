@@ -199,4 +199,55 @@ def hardSome (r : DoneRec) : Bool :=
 #guard (HintData.recs[19]?.map fun r => oneNoSelf r && r.soft.isEmpty && plainNone r && hardSome r &&
   finOkH sndT r == 0 && r.zblocks.length > 0) == some true
 
+/-! ## The conjuncts of `Compiler.OneCalleeS`, one by one (track I11, a debt of I10)
+
+`OneCalleeS` (`Compiler/CompSccOfSoft.lean`, a disjunct of the gate record's `table`) asks, of a
+callee alone in its SCC with no self call, the model's facts of its compile one by one, not only the
+straight of `finishLFCS2` (`finOkH` above).  Here each is compared with what the compiler computed
+at the same compile (the dump's `laz`, `o`, `ord`, `ned-final`, `sur`, `soft.gen` after the run), at
+all 47 compiles, 33 of them of a one-bell SCC with no self call (`oneNoSelf`; with a hint: indices 1,
+2, 19; with a soft call: 1, 2, 5, 7, 8, ..).  What only the compiler can say (the `sccs` entry, the
+cache after the run and after the compile, the code entry) is the Hoon test `sccreal.py OUT --hint
+--one`, output `tools/hoon/onecallee.txt`.
+
+FINDING (I11): the conjunct "the `code` entry of the bell holds the nomm `nm`" was FALSE at 14 of the
+33 one-bell compiles: `nm` is the nomm `+inlined` returns (`OneRunS` says so), and `+inlined` puts a
+small one-bell callee in (`[%2 p q info]` becomes `[%7 p m]`, line 3352), so `nm` is not the `nomm`
+of `code.long-ska` there (`inCode` below; on the compiler `=(nomm nomm:(~(got by code.long-ska) b))`
+is `|`, column 3 of `onecallee.txt`).  The conjunct was not used by any proof and is removed from
+`OneCalleeS`. -/
+
+/-- Per compile: the run `runLCS2` answers; its `laz` and `o` are the compiler's; `shapeCol` (fuel
+64) of its `laz` is the compiler's `+shape-collapse`; no argument is left; `needOrdAllocRegs` gives
+the compiler's `ned-final`; `+sure-of` gives the compiler's raw `sur`; the soft map after the run is
+the compiler's `soft.gen`. -/
+def oneConj (r : DoneRec) : List Bool :=
+  match decode r with
+  | none => []
+  | some d =>
+    match runLCS2 (S := LS) (Map := FM) (envT r d) sndT Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    | none => [false]
+    | some (nex, g1) =>
+      [true, lazyN nex.laz == lazyN d.laz, nex.th.there == r.o, shapeCol 64 nex.laz d.cape == some d.ord,
+       nex.th.args.isEmpty, ((needOrdAllocRegs d.ord g1.g).map (·.1)) == some d.nedF,
+       sureOfS (needToOrd nex.laz.sure.ned) nex.laz.sure.lok d.cape == some d.sur, softList g1.soft == softDump r]
+
+/-- The nomm of the compile (what `+inlined` returned) is the nomm of some entry of the code table. -/
+def inCode (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d => codeTab.any fun x => x.2.1.toNoun == d.nm.toNoun
+
+#guard (HintData.recs.filter oneNoSelf).length = 33
+-- every conjunct of the model's side, at every compile
+#guard HintData.recs.all fun r => oneConj r == [true, true, true, true, true, true, true, true]
+-- the need the callers read (`env.need b = some st.need`): the dumped views of the outside callees
+-- (`out`, the keys of `nary.cache`) are read by `envT`, and `finOkH = 0` above compares `st.need`
+-- with the need of the compiler's straight; that `nary.cache` and `sure.cache` hold them after the
+-- case is columns 6 and 7 of `onecallee.txt`
+-- THE FINDING: at 14 of the 33 one-bell compiles the nomm of `+inlined` is in no code entry
+#guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && !inCode r).map (·.2) =
+  [1, 7, 10, 13, 17, 23, 27, 31, 34, 35, 37, 38, 41, 45]
+#guard (HintData.recs.filter fun r => !oneNoSelf r).all inCode
+
 end Formalization.SkaModel.SccLoop.HintCheck

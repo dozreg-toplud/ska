@@ -355,5 +355,27 @@ theorem finGateS2_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : No
       intro b np h; cases h) : FinGateS2 env snd ctx pes :=
   finGateS2 env snd h7 (softOkS2_of env snd hring) pes fun b np h => ⟨(hps b np h).1, (hps b np h).2, hring b⟩
 
+/-- **`FinGateS2` in the door of a member, from `call.cole`** (track I11: cut out of
+`csi_gate_ranked_soft2F` and `calleeCompiled_oneS`, which had it inline): in the door `memDCtx` of
+the bell `bl`, on `~` or on a pessimized need of `bl`, when the rings of `env` are ring nouns and
+the entries of `call.cole` (axis 190 of `[jets calls]`). -/
+theorem finGateS2_cole (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hring : ∀ b, RinOk (env.ring b))
+    {JETS CALLS COLE : Noun} (hcs : slot? 190 (C JETS CALLS) = some COLE)
+    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (env.ring b)))
+    (SCC CODE JH ML : Noun) (bl : Bell) (pes : Option NeedOrd) :
+    FinGateS2 env snd (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) bl.toNoun) (pes.map fun np => (bl, np)) :=
+  finGateS2_of env snd rfl hring (pes.map fun np => (bl, np)) fun b np h => by
+    have hbl : b = bl := by
+      cases pes with
+      | none => cases h
+      | some np' => simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h; exact h.1.symm
+    subst hbl
+    have hc6 : slot? 6846 (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some COLE := by
+      have h0 := hcs
+      simp only [nock_exec] at h0
+      simp only [memDCtx, nock_exec]
+      exact h0
+    exact ⟨by simp only [memDCtx, nock_exec], ⟨COLE, hc6, hcole b⟩⟩
+
 end Compiler
 end Formalization

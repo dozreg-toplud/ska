@@ -130,6 +130,31 @@ theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
   simp [nock_exec, hL, fRoll, roll.arm_at, roll_arm, fTap, in.arm_at, in_arm, in.tap.arm_at, tap_arm, tap_loop,
     htap, fRBunt, hbb, hr, fUni, by.arm_at, by_arm, by.uni.arm_at, uni_by_arm, huni]
 
+/-! ## The invariant of the final pass, as one parameter of the loop's gates -/
+
+/-- **A list-indexed invariant of `map-local` for the final pass** (track I11): `I done ML` speaks of
+the members `done` so far.  It holds of any `map-local` at no member (`nil`: the final pass starts on
+the `map-local` of the sweeps), and a step of the member gate on `%done` with `keep` `&` at `b`, from
+`R` and `I done`, gives `I (b :: done)` (`step`: the hypothesis `hI` of `fin_fold` and `fin_scc_gate`).
+Every gate above `fin_scc_gate` (`trap_loop`, `csf_fix_loop`, `csi_gate_loop`, `csi_gate_loop_d`,
+`csi_gate_ranked` and their copies, `csi_gate_ranked_dec`, `csi_gate_ranked_soft2F`) takes one as a
+trailing parameter, `DoneInv.triv` by default, and returns `J.I c.scc.reverse M` of the map `M` it
+returns as its last conjunct. -/
+structure DoneInv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
+    (ctx : Noun) where
+  I : List Noun → Noun → Prop
+  nil : ∀ ML, I [] ML
+  step : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
+    I done ML →
+    nock (C memBody (C (memSam b (A 0x656e6f64) (loob true) ML (A 0) CA) ctx)) memBody
+      = some (C CHG (C ML' CA')) →
+    I (b :: done) ML'
+
+/-- The trivial invariant: the default of every gate. -/
+def DoneInv.triv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
+    (ctx : Noun) : DoneInv c R ctx :=
+  ⟨fun _ _ => True, fun _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
+
 /-! ## The `%may` sweep -/
 
 /-- The bunt of `(map bell straight)`, as `csfMayBunt` computes it, on `compK`. -/

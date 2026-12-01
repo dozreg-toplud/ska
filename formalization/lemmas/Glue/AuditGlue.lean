@@ -91,6 +91,7 @@ import lemmas.Glue.SplitDefBase
 import lemmas.Glue.SplitDefRun
 import lemmas.Glue.GuardNaryPlain
 import lemmas.Glue.ProxCalls
+import lemmas.Glue.SccFinalOf
 
 /-!
 # Audit of `formalization/LEDGER.md`
@@ -660,5 +661,9 @@ namespace Formalization
 #print axioms SkaModel.Glue.proxEndC_of
 #print axioms SkaModel.Glue.guardMonoC_noSixN
 #print axioms SkaModel.Glue.entryMono_noSixN
+#print axioms SkaModel.Glue.sccFinal_of
+#print axioms SkaModel.Glue.sccGate_hit
+#print axioms SkaModel.Glue.sccGate_loop
+#print axioms SkaModel.Glue.sccFinal_of_cases
 
 end Formalization

@@ -85,7 +85,7 @@ F_SCC = [
      'SccLoopAtA env (RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR) :', 1),
     ('obtain ⟨⟨c, r, outC, nout, hcfg, hmay, hdone, hmust, henv⟩, hdec⟩ :=',
      'obtain ⟨c, r, outC, nout, hcfg, hmay, hdone, hmust, henv⟩ :=', 1),
-    ('obtain ⟨s, hs, hsome, hout, M, NR\', REST, NARYU, hLR, hNR\', hNU, hus, hgate⟩ :=\n    csi_gate_ranked c r',
+    ('obtain ⟨s, hs, hsome, hout, M, NR\', REST, NARYU, hLR, hNR\', hNU, hus, hgate, -⟩ :=\n    csi_gate_ranked c r',
      'obtain ⟨s, hs, hsome, hout, M, NR\', REST, NARYU, ⟨hLR, -⟩, hNR\', hNU, hus, hgate, mD, hmD, -⟩ :=\n'
      '    csi_gate_ranked_dec c r', 1),
     ('⟨hSset, hcj.1, hcj.2, hnr⟩ ⟨_, hbS, h0⟩ hnd hcfg\n      hmay hdone',
