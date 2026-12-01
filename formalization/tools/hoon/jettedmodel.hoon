@@ -15,7 +15,9 @@
 ::  whose less is not Tidy (lemmas/Ska/PassMeasureK.lean), %nodat those with
 ::  no datum, %tem / %temu the templates of core.regs and those that are not
 ::  tidy cells, %newk / %newu the keys of baked that code.lon lacks and the
-::  untidy ones, %cole the size of call.cole before the poke.
+::  untidy ones, %cole the size of call.cole before the poke, %rels / %relu
+::  the elements of the sets of root.regs and batt.regs and those that are
+::  not a non-empty list of atoms (the clause of RegsOK added by P17).
 =/  fk=*
   !=
   =>  ~
@@ -191,6 +193,36 @@
   =/  model  |=(c=bell |((has-m c) (cm-m c)))
   =/  tems=(list sock)
     (zing (turn ~(val by core.regs) |=(s=(set sock) ~(tap in s))))
+  =/  is-lest
+    |=  p=*
+    ^-  ?
+    ?@  p  |
+    =/  h=*  -.p
+    =/  t=*  +.p
+    ?^  h  |
+    |-  ^-  ?
+    ?@  t  =(0 t)
+    =/  h2=*  -.t
+    ?^  h2  |
+    $(t +.t)
+  =/  vals
+    |=  m=*
+    ^-  (list *)
+    ?@  m  ~
+    =/  n=*  -.m
+    =/  lr=*  +.m
+    ?@  n  ~
+    ?@  lr  ~
+    [+.n (weld $(m -.lr) $(m +.lr))]
+  =/  elems
+    |=  s=*
+    ^-  (list *)
+    ?@  s  ~
+    =/  lr=*  +.s
+    ?@  lr  ~
+    [-.s (weld $(s -.lr) $(s +.lr))]
+  =/  rels=(list *)
+    (zing (turn (weld (vals `*`root.regs) (vals `*`batt.regs)) elems))
   =/  newk=(list bell)
     (skip ~(tap in ~(key by baked)) |=(b=bell (~(has by code.old) b)))
   :*  %nb  (lent bl)
@@ -205,6 +237,8 @@
       %newk  (lent newk)
       %newu  (lent (skip newk |=(b=bell (tidy less.b))))
       %cole  ~(wyt by call.cole.jets.old)
+      %rels  (lent rels)
+      %relu  (lent (skip rels is-lest))
   ==
 ~?  ?=(%f -.c)  [%j n res]
 =^  p  ..poke  (poke ovo)

@@ -1,18 +1,18 @@
-%j 1 %nb 1 %diff 0 %jet 0 %has 0 %cm 0 %untidy 0 %nodat 0 %tem 1 %temu 0 %newk 1 %newu 0 %cole 0
-%j 3 %nb 2 %diff 0 %jet 0 %has 0 %cm 0 %untidy 0 %nodat 0 %tem 1 %temu 0 %newk 1 %newu 0 %cole 0
-%j 4 %nb 4 %diff 0 %jet 1 %has 0 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 2 %newu 0 %cole 0
-%j 5 %nb 5 %diff 0 %jet 1 %has 1 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 1 %newu 0 %cole 1
-%j 6 %nb 8 %diff 0 %jet 1 %has 1 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 3 %newu 0 %cole 1
-%j 10 %nb 10 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 2 %tem 3 %temu 0 %newk 2 %newu 0 %cole 3
-%j 11 %nb 13 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 2 %tem 3 %temu 0 %newk 3 %newu 0 %cole 3
-%j 14 %nb 13 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 0 %newu 0 %cole 3
-%j 16 %nb 14 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 1 %newu 0 %cole 3
-%j 17 %nb 16 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 2 %newu 0 %cole 3
-%j 21 %nb 19 %diff 0 %jet 4 %has 2 %cm 2 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2
-%j 22 %nb 18 %diff 0 %jet 3 %has 2 %cm 1 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 0 %newu 0 %cole 2
-%j 23 %nb 18 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2
-%j 26 %nb 19 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2
-%j 30 %nb 20 %diff 0 %jet 4 %has 4 %cm 0 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 1 %newu 0 %cole 4
-%j 32 %nb 21 %diff 0 %jet 5 %has 4 %cm 1 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 0 %newu 0 %cole 4
-%j 38 %nb 20 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 0 %newu 0 %cole 2
-%j 40 %nb 21 %diff 0 %jet 3 %has 2 %cm 1 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 0 %newu 0 %cole 2
+%j 1 %nb 1 %diff 0 %jet 0 %has 0 %cm 0 %untidy 0 %nodat 0 %tem 1 %temu 0 %newk 1 %newu 0 %cole 0 %rels 1 %relu 0
+%j 3 %nb 2 %diff 0 %jet 0 %has 0 %cm 0 %untidy 0 %nodat 0 %tem 1 %temu 0 %newk 1 %newu 0 %cole 0 %rels 1 %relu 0
+%j 4 %nb 4 %diff 0 %jet 1 %has 0 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 2 %newu 0 %cole 0 %rels 2 %relu 0
+%j 5 %nb 5 %diff 0 %jet 1 %has 1 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 1 %newu 0 %cole 1 %rels 2 %relu 0
+%j 6 %nb 8 %diff 0 %jet 1 %has 1 %cm 1 %untidy 0 %nodat 0 %tem 2 %temu 0 %newk 3 %newu 0 %cole 1 %rels 2 %relu 0
+%j 10 %nb 10 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 2 %tem 3 %temu 0 %newk 2 %newu 0 %cole 3 %rels 3 %relu 0
+%j 11 %nb 13 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 2 %tem 3 %temu 0 %newk 3 %newu 0 %cole 3 %rels 3 %relu 0
+%j 14 %nb 13 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 0 %newu 0 %cole 3 %rels 3 %relu 0
+%j 16 %nb 14 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 1 %newu 0 %cole 3 %rels 3 %relu 0
+%j 17 %nb 16 %diff 0 %jet 3 %has 3 %cm 1 %untidy 0 %nodat 4 %tem 3 %temu 0 %newk 2 %newu 0 %cole 3 %rels 3 %relu 0
+%j 21 %nb 19 %diff 0 %jet 4 %has 2 %cm 2 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2 %rels 1 %relu 0
+%j 22 %nb 18 %diff 0 %jet 3 %has 2 %cm 1 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 0 %newu 0 %cole 2 %rels 1 %relu 0
+%j 23 %nb 18 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2 %rels 1 %relu 0
+%j 26 %nb 19 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 1 %newu 0 %cole 2 %rels 1 %relu 0
+%j 30 %nb 20 %diff 0 %jet 4 %has 4 %cm 0 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 1 %newu 0 %cole 4 %rels 2 %relu 0
+%j 32 %nb 21 %diff 0 %jet 5 %has 4 %cm 1 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 0 %newu 0 %cole 4 %rels 2 %relu 0
+%j 38 %nb 20 %diff 0 %jet 2 %has 2 %cm 0 %untidy 0 %nodat 4 %tem 1 %temu 0 %newk 0 %newu 0 %cole 2 %rels 1 %relu 0
+%j 40 %nb 21 %diff 0 %jet 3 %has 2 %cm 1 %untidy 0 %nodat 4 %tem 2 %temu 0 %newk 0 %newu 0 %cole 2 %rels 2 %relu 0
