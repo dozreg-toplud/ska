@@ -1481,7 +1481,8 @@ uniform rings).
 THE HYPOTHESES (record, field, owner, one line each):
 
 `Route14 Ar env jet fold frozen bakeFuel` (CHOICES): P's arms at `regOfP`, `jetsOfP`, `newOfP`,
-`anaFuel`, `bakeFuel`, `jetsPoke`, and `fastPoke` (new, P's `fastPokeP`).
+`anaFuel`, `bakeFuel`, `jetsPoke`, `fastPoke` (P's `fastPokeP`), and `compileScc` (P9, 2026-12-01: P's
+`compileSccP`, the pill's `+compile-scc` read back).
 
 `PokeLeaves17` (K):
 - `model` (K): `PokeModel` of the pill's poke (`pokeModel_fullReachP9W` from `spLeaves` (P),
@@ -1489,7 +1490,12 @@ THE HYPOTHESES (record, field, owner, one line each):
   `PokeOther13` by `pokeModel_of_fast` from `PGood9` at reached states and
   `PokeDireJets` (P); its `%dire` half at a state is `pokeN_dire` (P8, `Compiler/PokeLinkDire.lean`) from
   `SccLink`, `CmpLinkAt` (`naryLinkAt_of` at `|`: `compileScc = compileSccP`, `NaryImageAt` open) and
-  `+optimize`).
+  `+optimize`).  Since P9 the interpreter's own `%dire` at a key is ONE theorem, `direPokeAt`
+  (`Glue/PokeDireReach.lean`): at a key of a `PGood7` state with `jets-hot = ~`, both flags, the pill's `%dire`
+  is the model's and keeps `PGood7`, `long`, `jets-hot = ~`, from `GateRest8All` (K), `FlagsLoob` (P),
+  `UnaryKeeps` (D), `UnaryCacheKeeps6`, `UnarySccsIs6` (the `%full` chain's) and the open record `DireLeaves`
+  (`imageH`: both images at a non-`DirOk` key; `naryHit`, `naryMiss`: the class of the nary straight and the
+  cache `+compile-scc` returns).
 - `good9` (K, P's chain): every reached state is `PGood9` (P's `pokeModel_fullReachP14` does not
   fit: its `hG` is the old `UnaryGateAt`, false at ring code and hinted keys).  Its keep across the
   other pokes, `OtherKeeps9`, is `otherKeeps9_of` of `JetsSettle9`, `JetsAtom9`, `NonJets9` (P, open:
