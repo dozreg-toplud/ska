@@ -327,6 +327,35 @@ def FramePoke (Ar : ArmsP) (T : FinTab) (X : LongB FinMap → Prop) : Prop :=
   ∀ (st : PSt) s f r b nb, X st.long → I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
     realOf st.long.code b = some nb → FrameTab T st.long st.hot r.2.1 b
 
+/-- **The table after `+ska-poke`**: the old one with the new code of a bake on its `vars`. -/
+theorem anaArmP_code {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {s f j h : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) :
+    ∃ (E : BEnv FinMap) (n : Nat) (bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)),
+      bakeGraph E n = some bg ∧ E.vars = L.vars ∧ r.2.1.code = addCode L.code (newCode L.code bg.1) := by
+  cases f with
+  | atom _ => simp [anaArmP] at e
+  | cell f1 f2 =>
+    simp only [anaArmP, Option.map_eq_some_iff] at e
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
+    unfold skaPokeB at hk
+    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
+    obtain ⟨bg, hbg, e⟩ := Option.map_eq_some_iff.1 hk
+    cases e
+    exact ⟨_, _, bg, hbg, rfl, rfl⟩
+
+/-- `+ska-poke` only adds to the code table. -/
+theorem anaArmP_adds {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {s f j h : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) :
+    ∃ nc, AddsTo L.code nc r.2.1.code := by
+  obtain ⟨E, n, bg, -, -, hc⟩ := anaArmP_code e
+  exact ⟨_, hc ▸ addsTo_addCode _ _⟩
+
 /-- **An old bell reaches the same bells after the poke**: an old bell of a closed table reaches after `+ska-poke`
 what it reached before (P's `reach_old`, `reach_mono_old` on `addCode`). -/
 theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
@@ -336,16 +365,8 @@ theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → 
     (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) (hC : CodeClosed L.code)
     {b : Bell} (hb : FinMap.get L.code b ≠ none) (c : Bell) :
     Compiler.Reach r.2.1.code b c ↔ Compiler.Reach L.code b c := by
-  cases f with
-  | atom _ => simp [anaArmP] at e
-  | cell f1 f2 =>
-    simp only [anaArmP, Option.map_eq_some_iff] at e
-    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
-    unfold skaPokeB at hk
-    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
-    obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
-    cases e
-    exact ⟨fun hr => (reach_old (addsTo_addCode _ _) hC hr hb).2, reach_mono_old (addsTo_addCode _ _)⟩
+  obtain ⟨nc, hA⟩ := anaArmP_adds e
+  exact ⟨fun hr => (reach_old hA hC hr hb).2, reach_mono_old hA⟩
 
 /-! ## FINDING 2 (G3) and its repair (G4): the leaves of `+compile-unary` -/
 
@@ -547,36 +568,28 @@ theorem code_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → O
   have hN := noAx0_poke hg e
   have g4 := hg.good4
   obtain ⟨F, hF, hFt⟩ := g4.flags
-  cases f with
-  | atom _ => simp [anaArmP] at e
-  | cell f1 f2 =>
-    simp only [anaArmP, Option.map_eq_some_iff] at e
-    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
-    unfold skaPokeB at hk
-    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
-    obtain ⟨bg, hbg, e⟩ := Option.map_eq_some_iff.1 hk
-    cases e
-    have hA := addsTo_addCode st.long.code bg.1
-    have hcl := g4.good3.good2.closed
-    obtain ⟨hC', -, -⟩ := addCode_closed hcl g4.good3.vars hbg
-    have hI' := infoCalls_addCode g4.info hbg
-    obtain ⟨L, hL⟩ := tarjanExists (newCode st.long.code bg.1)
-    obtain ⟨G, hG⟩ := loopTotal_of hA hC' hI' hN hFt L hL
-    have hfl := (flagsOf_loop hA hcl g4.info hC' hI' hL hF hG c).2 hc
-    cases h0 : FinMap.get st.long.code c with
-    | none => exact absurd h0 hc
-    | some e0 =>
-      have h1 := hA.old c e0 h0
-      have k1 := codeNoun_getF flagsOf (addCode st.long.code (newCode st.long.code bg.1)) c
-      have k0 := codeNoun_getF flagsOf st.long.code c
-      rw [show FinMap.get (addCode st.long.code (newCode st.long.code bg.1)) c = some e0 from h1] at k1
-      rw [show FinMap.get st.long.code c = some e0 from h0] at k0
-      rw [hfl] at k1
-      have key : getF mugF c.toNoun (codeNoun flagsOf (addCode st.long.code (newCode st.long.code bg.1))) =
-          getF mugF c.toNoun (codeNoun flagsOf st.long.code) := k1.trans k0.symm
-      show Compiler.codeOf (codeNoun flagsOf (addCode st.long.code (newCode st.long.code bg.1))) c = _
-      unfold Compiler.codeOf
-      rw [key]
+  obtain ⟨E, n, bg, hbg, hEv, hcd⟩ := anaArmP_code e
+  rw [hcd] at hN ⊢
+  have hA := addsTo_addCode st.long.code bg.1
+  have hcl := g4.good3.good2.closed
+  obtain ⟨hC', -, -⟩ := addCode_closed hcl (hEv ▸ g4.good3.vars) hbg
+  have hI' := infoCalls_addCode g4.info hbg
+  obtain ⟨L, hL⟩ := tarjanExists (newCode st.long.code bg.1)
+  obtain ⟨G, hG⟩ := loopTotal_of hA hC' hI' hN hFt L hL
+  have hfl := (flagsOf_loop hA hcl g4.info hC' hI' hL hF hG c).2 hc
+  cases h0 : FinMap.get st.long.code c with
+  | none => exact absurd h0 hc
+  | some e0 =>
+    have h1 := hA.old c e0 h0
+    have k1 := codeNoun_getF flagsOf (addCode st.long.code (newCode st.long.code bg.1)) c
+    have k0 := codeNoun_getF flagsOf st.long.code c
+    rw [show FinMap.get (addCode st.long.code (newCode st.long.code bg.1)) c = some e0 from h1] at k1
+    rw [show FinMap.get st.long.code c = some e0 from h0] at k0
+    rw [hfl] at k1
+    have key : getF mugF c.toNoun (codeNoun flagsOf (addCode st.long.code (newCode st.long.code bg.1))) =
+        getF mugF c.toNoun (codeNoun flagsOf st.long.code) := k1.trans k0.symm
+    unfold Compiler.codeOf
+    rw [key]
 
 
 /-- What the walk of `+inlined` reads at a direct callee: the test `inlOK` and the recursion. -/
@@ -741,24 +754,6 @@ theorem inlOf_adds {L L' : LongB FinMap} {nc : FinMap Bell (VarEntry FinMap)} (h
     cases h' : inlOf L' hot b with
     | none => rfl
     | some nm => rw [bwd nm h'] at h; cases h
-
-/-- `+ska-poke` only adds to the code table. -/
-theorem anaArmP_adds {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
-    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
-    {s f j h : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
-    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) :
-    ∃ nc, AddsTo L.code nc r.2.1.code := by
-  cases f with
-  | atom _ => simp [anaArmP] at e
-  | cell f1 f2 =>
-    simp only [anaArmP, Option.map_eq_some_iff] at e
-    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
-    unfold skaPokeB at hk
-    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
-    obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
-    cases e
-    exact ⟨_, addsTo_addCode _ _⟩
 
 /-- **`+ska-poke` keeps the inlined nomm of an old bell**, at `jets-hot = ~` (no callee is hot,
 whatever the jets noun). -/
