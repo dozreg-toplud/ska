@@ -18,8 +18,9 @@ the model's function:
 * `bg_res`: the gate `res` of the final pass is `bakeRes`.
 
 The touched gate and its roll are in `Compiler/BakeTouch.lean`, `+know` in
-`Compiler/BakeKnow.lean`.  What is not linked yet is listed in README Gaps 23
-and LEDGER 10.
+`Compiler/BakeKnow.lean`, the step and the worklist in `Compiler/BakeStep.lean`,
+the final pass, the gate and `BakeLinkAt` (from `JetLinkAt`) in
+`Compiler/BakeFinal.lean`.
 -/
 
 namespace Formalization

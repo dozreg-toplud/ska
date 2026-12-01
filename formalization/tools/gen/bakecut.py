@@ -28,6 +28,9 @@ WHICH INNER CORE IS WHICH (read off the Nock; `P` = `s8/bake-graph/$`):
     s8/know/$/^0      the trap `|.` of `+know` (its `loop`)   kwTrap
     s8/know/$/^0/$/^0 the trap of the `mole` of its `%10` case (inside kwN10)
     s15/by/val        the arm `+val:by`                       bvArm, its trap bvLoop
+    s15/map           the arm `+map`: mapArm, its builder mapBuilder (`s15/map/$`), the mold
+                      `(map key value)` mapMold (`s15/map/$/^0/$`); `s16/tree` and `s16/pair`
+                      the same: treeArm, treeBuilder, treeMold, pairArm, pairBuilder, pairMold
 
 THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
 `fold` of `+know` is `&`: `[8 [1 0]]`):
@@ -55,7 +58,7 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
       =/  d=datum  (need (dat t))             bgFgNeed
       =/  [=nomm sites=(list site)]  (know nomm.d s dat res)   bgFgKnow
       =/  v=bell  [s fol.t]
-      :-  (~(put by out) v [nomm (silt (turn sites ..)) seek.d])   bgFgOut
+      :-  (~(put by out) v [nomm (silt (turn sites ..)) seek.d])   bgFgOut (the gate of the `turn`: bgFgTurnGB)
       (~(put ju vars) t v)                    bgFgVars
     =/  cur  i.q  =/  rest  t.q               bgStep
     =.  qs  (~(del in qs) cur)                bgDelQs
@@ -95,8 +98,8 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
       the dispatch `?-  nomm`, one part per case: kwCons, kwN0 .. kwN7, kwN10,
       kwN11 (kwN11s the static hint, kwN11d the dynamic one), kwN12, kwMean
       inside the cases: kwN0Fold (the end of `%0`, `prod` pushed), kwN6Gen (the
-      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwMoleTrap
-      (the `lit=(unit)` of `%10`, the rest, the trap of its `+mole`), kwHfS /
+      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwN10Mole / kwMoleTrap
+      (the `lit=(unit)` of `%10`, the rest, the slam of `+mole`, its trap), kwHfS /
       kwHfD (the test `?=(hint-free ..)` of the two `%11`: `hfF` at the tag's axis)
     the touched gate: bgTgRest is what follows `fix.st` (bgTgBake, bgTgOld,
       bgTgRebake, bgTgPut); bgTouchBunt and bgMeetBunt are the bunts of the
@@ -198,6 +201,13 @@ FG = cut('bgFinGB', FN['bgFinGB'],
           ('bgFgOut', '`(~(put by out) v [nomm (silt (turn sites ..)) seek.d])`'),
           ('bgFgVars', '`(~(put ju vars) t v)`')], 'bgFinGB')
 grab(FG['bgFgKnow'], call(arm9('s8/know'), ((0, '*'), (0, '*'), (0, '*'), 0, '*')), 'bgFgKnow')
+FO = cut('bgFgOut', FG['bgFgOut'],
+         call((8, (9, '*', 0, '*'), 9, '*', 10, (6, 0, '*'), 0, 2),
+              ((0, 6), 7, (0, 3), (0, '*'),
+               call((9, '*', 0, '*'), (7, (0, 3), call((9, '*', 0, '*'), ((0, '*'), 7, (0, 3), gt('bgFgTurnGB'))))),
+               0, '*')),
+         [('bgFgTurnGB', 'the battery of the gate `|=(site (res b k))` of the `turn` over the sites')], 'bgFgOut')
+grab(FO['bgFgTurnGB'], call((0, '*'), ((0, 28), 0, 29)), 'bgFgTurnGB')
 
 ST = cut('bgStep', WK['bgStep'],
          (8, (0, '*'), 8, (0, '*'), 7, edit('*', 'bgDelQs'), 8, (7, 'bgSites', 0, 3), 7, edit('*', (4, 0, '*')),
@@ -299,10 +309,13 @@ cut('kwN6', KT['kwN6'], (7, (0, 1)) + rec + (6, '*', '*', 'kwN6Gen'),
 ML = cut('kwN10', KT['kwN10'], (7, (0, 1)) + rec + (7, (0, 1)) + rec + (8, 'kwN10Lit', 'kwN10Rest'),
          [('kwN10Lit', 'the `lit=(unit)` of the case `[%10 *]`: the edit of two literals, by `+mole`'),
           ('kwN10Rest', 'the end of the case `[%10 *]`, with `lit` pushed')], 'kwN10')
-ML.update(cut('kwN10Lit', ML['kwN10Lit'],
-              (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2), 1, 0),
-              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+ML.update(cut('kwN10Lit', ML['kwN10Lit'], (6, '*', 'kwN10Mole', 1, 0),
+              [('kwN10Mole', 'the `(mole |.(..))` of the case `[%10 *]`: `+mole` of layer 4 slammed on the trap')],
               'kwN10Lit'))
+ML.update(cut('kwN10Mole', ML['kwN10Mole'],
+              (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2),
+              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+              'kwN10Mole'))
 same(ML['kwMoleTrap'], 's8/know/$/^0/$/^0/$')
 
 # `+val:by`
@@ -310,6 +323,26 @@ va = root('bvArm', 's15/by/val', 'the arm `+val:by`: its trap, run')
 BV = cut('bvArm', va, (8, (1, 0), 8, (1, 'bvLoop'), 9, 2, 0, 1), [('bvLoop', 'the battery of the trap of `+val:by`')],
          'bvArm')
 same(BV['bvLoop'], 's15/by/val/^0/$')
+
+# the mold `(map key value)` (layer 2) and what its bunt runs: the builders `tree` and `pair`
+# of layer 1 (the bunt of the sample of the final gate runs `$:(map bell MOLD)`)
+gb_ = lambda nm: (8, '*', (1, nm), 0, 1)                   # a mold builder under its default molds
+ma = root('mapArm', 's15/map', 'the arm `+map`: its builder under the default molds')
+MP = cut('mapArm', ma, gb_('mapBuilder'), [('mapBuilder', 'the battery of the builder of `+map`')], 'mapArm')
+same(MP['mapBuilder'], 's15/map/$')
+MB = cut('mapBuilder', MP['mapBuilder'], gt('mapMold'), [('mapMold', 'the battery of the mold `(map key value)`')],
+         'mapBuilder')
+same(MB['mapMold'], 's15/map/$/^0/$')
+ta = root('treeArm', 's16/tree', 'the arm `+tree`: its builder under the default mold')
+TA = cut('treeArm', ta, gb_('treeBuilder'), [('treeBuilder', 'the battery of the builder of `+tree`')], 'treeArm')
+same(TA['treeBuilder'], 's16/tree/$')
+cut('treeBuilder', TA['treeBuilder'], gt('treeMold'), [('treeMold', 'the battery of the mold `(tree node)`')],
+    'treeBuilder')
+pa = root('pairArm', 's16/pair', 'the arm `+pair`: its builder under the default molds')
+PA = cut('pairArm', pa, gb_('pairBuilder'), [('pairBuilder', 'the battery of the builder of `+pair`')], 'pairArm')
+same(PA['pairBuilder'], 's16/pair/$')
+cut('pairBuilder', PA['pairBuilder'], (8, ((0, 50), 0, 54), (1, 'pairMold'), 0, 1),
+    [('pairMold', 'the battery of the mold `(pair p q)`')], 'pairBuilder')
 
 # Lean text, as `cut_text` writes it; the end of the worklist as the print `psF` (its trap is
 # kept whole, with no equation), cell counts capped
@@ -343,4 +376,7 @@ lines.append('theorem bgEnd_eq : bgEnd = psF %d %d bgPrTrap bgFin := by kernel_r
              % (norm(PR['X'][0])[1], norm(PR['n'][0])[1]))
 for nm, path in [('bgArm', P), ('nmArm', 's8/norm-sock'), ('usArm', 's8/uni-sock'), ('kwArm', 's8/know')]:
     lines.append('theorem ana_%s : slot? %s ana = some %s := by kernel_rfl' % (nm, lax(path), nm))
+for nm, path, core in [('mapArm', 's15/map', 'layer2'), ('treeArm', 's16/tree', 'layer1'),
+                       ('pairArm', 's16/pair', 'layer1')]:
+    lines.append('theorem %s_%s : slot? %s %s = some %s := by kernel_rfl' % (core, nm, lax(path), core, nm))
 sys.stdout.write('\n'.join(lines) + '\n')

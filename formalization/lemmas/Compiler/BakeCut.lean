@@ -17,7 +17,8 @@ is never run (`ps_run`), so it has no equation; the nouns that hold it
 (`bgArm`, `bgBat`, `bgWork`, `bgEnd`) are named, never written out.
 
 The links are in `Compiler/BakeLink.lean`, `Compiler/BakeTouch.lean` (the
-touched gate) and `Compiler/BakeKnow.lean` (`+know`).
+touched gate), `Compiler/BakeKnow.lean` (`+know`), `Compiler/BakeStep.lean` (the
+step, the worklist) and `Compiler/BakeFinal.lean` (the final pass, the gate).
 -/
 
 namespace Formalization
@@ -47,6 +48,12 @@ def usArm : Noun := armtab.«s8/uni-sock».arm
 def kwArm : Noun := armtab.«s8/know».arm
 /-- the arm `+val:by`: its trap, run, 36 cells. -/
 def bvArm : Noun := armtab.«s15/by/val».arm
+/-- the arm `+map`: its builder under the default molds, 138 cells. -/
+def mapArm : Noun := armtab.«s15/map».arm
+/-- the arm `+tree`: its builder under the default mold, 110 cells. -/
+def treeArm : Noun := armtab.«s16/tree».arm
+/-- the arm `+pair`: its builder under the default molds, 76 cells. -/
+def pairArm : Noun := armtab.«s16/pair».arm
 /-- the battery of the gate, more than 10^6 cells (it holds the print's trap): axis `109` of `bgArm`. -/
 def bgBat : Noun := (slot? 109 bgArm).getD (A 0)
 /-- the battery of the gate `pick`, 138 cells: axis `493` of `bgBat`. -/
@@ -97,6 +104,8 @@ def bgFgKnow : Noun := (slot? 30 bgFinGB).getD (A 0)
 def bgFgOut : Noun := (slot? 254 bgFinGB).getD (A 0)
 /-- `(~(put ju vars) t v)`, 23 cells: axis `255` of `bgFinGB`. -/
 def bgFgVars : Noun := (slot? 255 bgFinGB).getD (A 0)
+/-- the battery of the gate `|=(site (res b k))` of the `turn` over the sites, 12 cells: axis `68174085885` of `bgFgOut`. -/
+def bgFgTurnGB : Noun := (slot? 68174085885 bgFgOut).getD (A 0)
 /-- `(~(del in qs) cur)`, 21 cells: axis `1013` of `bgStep`. -/
 def bgDelQs : Noun := (slot? 1013 bgStep).getD (A 0)
 /-- `(know nomm:(need (dat cur)) (~(got by bak.st) cur) dat idc)`, 70 cells: axis `2042` of `bgStep`. -/
@@ -213,16 +222,33 @@ def kwN6Gen : Noun := (slot? 4095 kwN6).getD (A 0)
 def kwN10Lit : Noun := (slot? 524286 kwN10).getD (A 0)
 /-- the end of the case `[%10 *]`, with `lit` pushed, 74 cells: axis `524287` of `kwN10`. -/
 def kwN10Rest : Noun := (slot? 524287 kwN10).getD (A 0)
-/-- the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`, 14 cells: axis `30685` of `kwN10Lit`. -/
-def kwMoleTrap : Noun := (slot? 30685 kwN10Lit).getD (A 0)
+/-- the `(mole |.(..))` of the case `[%10 *]`: `+mole` of layer 4 slammed on the trap, 31 cells: axis `14` of `kwN10Lit`. -/
+def kwN10Mole : Noun := (slot? 14 kwN10Lit).getD (A 0)
+/-- the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`, 14 cells: axis `4061` of `kwN10Mole`. -/
+def kwMoleTrap : Noun := (slot? 4061 kwN10Mole).getD (A 0)
 /-- the battery of the trap of `+val:by`, 27 cells: axis `61` of `bvArm`. -/
 def bvLoop : Noun := (slot? 61 bvArm).getD (A 0)
+/-- the battery of the builder of `+map`, 100 cells: axis `29` of `mapArm`. -/
+def mapBuilder : Noun := (slot? 29 mapArm).getD (A 0)
+/-- the battery of the mold `(map key value)`, 94 cells: axis `29` of `mapBuilder`. -/
+def mapMold : Noun := (slot? 29 mapBuilder).getD (A 0)
+/-- the battery of the builder of `+tree`, 89 cells: axis `29` of `treeArm`. -/
+def treeBuilder : Noun := (slot? 29 treeArm).getD (A 0)
+/-- the battery of the mold `(tree node)`, 83 cells: axis `29` of `treeBuilder`. -/
+def treeMold : Noun := (slot? 29 treeBuilder).getD (A 0)
+/-- the battery of the builder of `+pair`, 38 cells: axis `29` of `pairArm`. -/
+def pairBuilder : Noun := (slot? 29 pairArm).getD (A 0)
+/-- the battery of the mold `(pair p q)`, 30 cells: axis `29` of `pairBuilder`. -/
+def pairMold : Noun := (slot? 29 pairBuilder).getD (A 0)
 
 theorem bgArm_eq : bgArm = (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (C (A 0) (A 15)) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0)))) (C (C (C (A 0) (A 15)) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0)))) (A 0))))) (C (C (A 1) bgBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x68706172672d656b6162) (C (C (A 0) (A 4095)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem nmArm_eq : nmArm = (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 1) (A 0))) (C (C (A 1) nmBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6b636f732d6d726f6e) (C (C (A 0) (A 4095)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem usArm_eq : usArm = (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 1) (A 0)))) (C (C (A 1) usBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6b636f732d696e75) (C (C (A 0) (A 4095)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem kwArm_eq : kwArm = (C (A 7) (C (C (A 8) (C (C (A 1) (C (C (A 0) (A 0)) (C (C (A 1) (A 0)) (C (C (C (A 0) (A 15)) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0)))) (C (C (A 0) (A 15)) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))) (C (C (A 1) (A 0)) (C (A 0) (A 0)))))))))) (C (C (A 1) kwBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x776f6e6b) (C (C (A 0) (A 4095)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem bvArm_eq : bvArm = (C (A 8) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 1) bvLoop) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))) := by kernel_rfl
+theorem mapArm_eq : mapArm = (C (A 8) (C (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1)))))) (C (C (A 1) mapBuilder) (C (A 0) (A 1))))) := by kernel_rfl
+theorem treeArm_eq : treeArm = (C (A 8) (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))) (C (C (A 1) treeBuilder) (C (A 0) (A 1))))) := by kernel_rfl
+theorem pairArm_eq : pairArm = (C (A 8) (C (C (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1))))) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 8) (C (C (A 0) (A 6)) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6))))))) (C (A 0) (A 1)))))) (C (C (A 1) pairBuilder) (C (A 0) (A 1))))) := by kernel_rfl
 theorem bgBat_eq : bgBat = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0)))) (C (C (A 1) bgPickBat) (C (A 0) (A 1))))) (C (A 8) (C (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0)))) (C (C (A 1) bgIdcBat) (C (A 0) (A 1))))) (C (A 8) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 1) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (C (A 7) (C (C (A 10) (C (C (A 4) bgBak0) (C (A 0) (A 1)))) (C (A 7) (C (C (A 10) (C (C (A 10) bgFix0) (C (A 0) (A 1)))) (C (A 8) (C (C (C (A 0) (A 252)) (C (A 1) (A 0))) (C (A 8) (C (C (C (A 0) (A 508)) (C (A 1) (C (A 0) (A 0)))) (C (A 8) (C (C (A 1) bgWork) (C (A 9) (C (A 2) (C (A 0) (A 1)))))))))))))))))))))))) := by kernel_rfl
 theorem bgPickBat_eq : bgPickBat = (C (A 6) (C bgPkFit (C (C (A 8) (C bgPkDoor (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0))) (C (C (A 1) bgPkGB) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))) (C (A 1) (A 0))))) := by kernel_rfl
 theorem bgIdcBat_eq : bgIdcBat = (C (A 0) (A 12)) := by kernel_rfl
@@ -244,8 +270,9 @@ theorem bgFinGB_eq : bgFinGB = (C (A 8) (C bgFgNeed (C (A 8) (C bgFgKnow (C (A 8
 theorem bgVarMold_eq : bgVarMold = (C (A 8) (C (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 22) (C (A 0) (A 4095)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 6098) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 382) (C (A 0) (A 4095))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 9) (C (A 10) (C (A 0) (A 0x3fff)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem bgFgNeed_eq : bgFgNeed = (C (A 8) (C (C (A 9) (C (A 1502) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 0) (A 0x7ffa)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem bgFgKnow_eq : bgFgKnow = (C (A 8) (C (C (A 9) (C (A 0x55f6) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 26)) (C (C (A 0) (A 121)) (C (C (A 0) (A 0x1fffa)) (C (A 0) (A 62)))))) (C (A 0) (A 2)))))))) := by kernel_rfl
-theorem bgFgOut_eq : bgFgOut = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 506))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 12)) (C (C (A 8) (C (C (A 9) (C (A 767) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0)))) (C (C (A 1) (C (A 8) (C (C (A 0) (A 510)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 478)))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
+theorem bgFgOut_eq : bgFgOut = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 506))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 12)) (C (C (A 8) (C (C (A 9) (C (A 767) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0)))) (C (C (A 1) bgFgTurnGB) (C (A 0) (A 1))))))))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 478)))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem bgFgVars_eq : bgFgVars = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 0) (A 507))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 504)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))) := by kernel_rfl
+theorem bgFgTurnGB_eq : bgFgTurnGB = (C (A 8) (C (C (A 0) (A 510)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem bgDelQs_eq : bgDelQs = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 94) (C (A 10) (C (C (A 6) (C (A 0) (A 62))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem bgSites_eq : bgSites = (C (A 8) (C (C (A 9) (C (A 0x55f6) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 7) (C (C (A 8) (C (C (A 9) (C (A 1502) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 0) (A 0x3ffa)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 6)))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 508))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (C (A 0) (A 0x7ffa)) (C (A 0) (A 1022)))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem bgNewRoll_eq : bgNewRoll = (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0))) (A 0))) (C (C (A 1) bgNewGB) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) := by kernel_rfl
@@ -302,10 +329,17 @@ theorem kwHfS_eq : kwHfS = (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6b6
 theorem kwHfD_eq : kwHfD = (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6b6e7568)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x646e6168)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6e61656d)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x65736f6c)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x746f7073)) (C (A 0) (A 8164)))))))))))))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x74736166)) (C (A 0) (A 8164)))) (C (C (A 1) (A 0)) (C (A 5) (C (C (A 1) (A 0x6f6d656d)) (C (A 0) (A 8164)))))))))) := by kernel_rfl
 theorem kwN0Fold_eq : kwN0Fold = (C (A 6) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 6) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 20) (C (A 0) (A 1023)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 24))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (C (C (A 1) (A 1)) (C (A 0) (A 9))) (C (C (A 0) (A 4)) (C (A 1) (A 0)))) (C (A 0) (A 62))) (C (C (C (A 0) (A 508)) (C (A 0) (A 2))) (C (A 0) (A 62)))))) := by kernel_rfl
 theorem kwN6Gen_eq : kwN6Gen = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 4070))) (C (A 0) (A 3)))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 252) (C (A 0) (A 8167))) (C (A 0) (A 7)))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (A 1) (A 6)) (C (C (A 0) (A 28)) (C (C (A 0) (A 12)) (C (A 0) (A 4))))) (C (A 8) (C (C (A 9) (C (A 4) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))) (C (A 0) (A 254))))))))))))))))))) := by kernel_rfl
-theorem kwN10Lit_eq : kwN10Lit = (C (A 6) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 24)))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 8)))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 8) (C (C (A 9) (C (A 2811) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) kwMoleTrap) (C (A 0) (A 1)))))) (C (A 0) (A 2)))))))) (C (A 1) (A 0))))) := by kernel_rfl
+theorem kwN10Lit_eq : kwN10Lit = (C (A 6) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 24)))) (C (A 1) (A 1))))) (C (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 4))) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 8)))) (C (A 1) (A 1))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C kwN10Mole (C (A 1) (A 0))))) := by kernel_rfl
 theorem kwN10Rest_eq : kwN10Rest = (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (C (C (C (A 1) (A 10)) (C (C (C (A 0) (A 0x3fe4)) (C (A 0) (A 28))) (C (A 0) (A 12)))) (C (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 11) (C (A 0) (A 4095)))) (C (A 9) (C (A 22) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (C (A 0) (A 0x7fe4)) (C (A 0) (A 122))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 9) (C (A 42) (C (A 0) (A 4095)))) (C (A 9) (C (A 4) (C (A 0) (A 1)))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (C (A 0) (A 0x7fe4)) (C (A 0) (A 123))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 254))) (C (C (C (C (A 1) (A 1)) (C (A 0) (A 5))) (C (C (C (A 1) (A 0)) (C (A 0) (A 5))) (C (A 1) (A 0)))) (C (A 0) (A 254)))))) := by kernel_rfl
+theorem kwN10Mole_eq : kwN10Mole = (C (A 8) (C (C (A 9) (C (A 2811) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) kwMoleTrap) (C (A 0) (A 1)))))) (C (A 0) (A 2)))))))) := by kernel_rfl
 theorem kwMoleTrap_eq : kwMoleTrap = (C (A 2) (C (C (C (A 0) (A 57)) (C (A 0) (A 25))) (C (C (A 1) (A 10)) (C (C (C (A 0) (A 0x3fe4)) (C (A 1) (C (A 0) (A 2)))) (C (A 1) (C (A 0) (A 3))))))) := by kernel_rfl
 theorem bvLoop_eq : bvLoop = (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 30)))) (C (C (A 0) (A 6)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 123))) (C (A 10) (C (C (A 6) (C (C (A 0) (A 121)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 30) (C (A 0) (A 122))) (C (A 0) (A 1)))))))) (C (A 0) (A 1))))))))))) := by kernel_rfl
+theorem mapBuilder_eq : mapBuilder = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) mapMold) (C (A 0) (A 1))))) := by kernel_rfl
+theorem mapMold_eq : mapMold = (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 127)))) (C (A 9) (C (A 3060) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 1))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 2)) (C (A 0) (A 0))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
+theorem treeBuilder_eq : treeBuilder = (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) treeMold) (C (A 0) (A 1))))) := by kernel_rfl
+theorem treeMold_eq : treeMold = (C (A 8) (C (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (C (A 8) (C (C (A 0) (A 30)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 7) (C (C (A 0) (A 7)) (C (A 8) (C (C (A 9) (C (A 1404) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 1) (A 0)) (C (A 0) (A 0)))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
+theorem pairBuilder_eq : pairBuilder = (C (A 8) (C (C (C (A 0) (A 50)) (C (A 0) (A 54))) (C (C (A 1) pairMold) (C (A 0) (A 1))))) := by kernel_rfl
+theorem pairMold_eq : pairMold = (C (A 8) (C (C (C (A 8) (C (C (A 0) (A 60)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 61)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 29))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 5) (C (C (A 0) (A 14)) (C (A 0) (A 2)))) (C (A 0) (A 6)))))) := by kernel_rfl
 theorem kwHfS_ax : kwHfS = hfF 2034 := by kernel_rfl
 theorem kwHfD_ax : kwHfD = hfF 8164 := by kernel_rfl
 theorem bgEnd_eq : bgEnd = psF 131070 0 bgPrTrap bgFin := by kernel_rfl
@@ -313,6 +347,9 @@ theorem ana_bgArm : slot? armtab.«s8/bake-graph».cax ana = some bgArm := by ke
 theorem ana_nmArm : slot? armtab.«s8/norm-sock».cax ana = some nmArm := by kernel_rfl
 theorem ana_usArm : slot? armtab.«s8/uni-sock».cax ana = some usArm := by kernel_rfl
 theorem ana_kwArm : slot? armtab.«s8/know».cax ana = some kwArm := by kernel_rfl
+theorem layer2_mapArm : slot? armtab.«s15/map».cax layer2 = some mapArm := by kernel_rfl
+theorem layer1_treeArm : slot? armtab.«s16/tree».cax layer1 = some treeArm := by kernel_rfl
+theorem layer1_pairArm : slot? armtab.«s16/pair».cax layer1 = some pairArm := by kernel_rfl
 -- END gen bakecut
 
 end Compiler

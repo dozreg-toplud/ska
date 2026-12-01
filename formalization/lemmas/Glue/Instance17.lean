@@ -4,6 +4,7 @@ import lemmas.Glue.SccLeaf
 import lemmas.Glue.RingSoftR
 import lemmas.Compiler.PokeLinkLoopTotal
 import lemmas.Compiler.PokeLinkTop5
+import lemmas.Glue.BakeLeaf
 
 /-!
 # The top theorem at CONCRETE arms and data (track G3, 2026-12-01)
@@ -39,8 +40,10 @@ until P12 the leaf `PokeParts17.full`, "the pill's `%full` IS `pokeS Ar`"): P's
 Hoon: `=/ bake-mode bake=~`, `fold=? !@(off:bake-mode & |)` is `&` since `off:bake-mode` does
 not exist, `frozen=? !@(bake:bake-mode & |)` is `|` since `bake:bake-mode` exists), and `jetP`
 the model of the gate `jetted` of `+ska-poke` (lines 1863 to 1868).  That these are the pill's is
-NOT proved (it is the leaf `hSp : SpLeavesReach envP jetP true false bakeFuel` of `full17_inst`,
-which since G7, 2026-12-01, is asked AT `route17`, not at some route).
+NOT proved (it is the leaf `hSj : SpJetReach envP jetP` of `full17_inst`, asked AT `route17`;
+until P16, 2026-12-01, the leaf was `hSp : SpLeavesReach envP jetP true false bakeFuel`, which
+also asked the link of `+bake-graph`: that link is now a theorem, `bakeLinkAt_reach`, and
+`spLeavesReach_of_jet` gives the old leaf from the link of the gate `jetted` and the jets tail).
 G4: this is NOT a defect of `full17`.  `jet`, `fold`, `frozen` are witnesses: only `hR` and
 `spRest` read them (`BakeDrops` is proved at every triple), and a triple at which `hR` and
 `SpLeavesReach` both hold is, by `pokeFull_of`, one at which the model's poke is the pill's.  `jetP` read against the
@@ -117,7 +120,7 @@ G6 (2026-12-01): EVERY FIELD IS ASKED WHERE THE ASSEMBLY USES IT, and only at th
   from the returns leaf `hA : CalleeNeedsAlloc (UnaryRunAt ArP)`, which does not read `T`
   (`StraightReturns`, a hypothesis `hSt` until T5, is the theorem `straightReturns`), and the field `naryReturns`); `softStable` is asked at the pessimized
   forms only (`softR_poke_moves` where nothing pessimizes, from Q's `SndFrame.nary`), as
-  `softJets`; the poke side is `hSp` at `route17` and `hD : DireParts ArP`.
+  `softJets`; the poke side is `hSj` at `route17` and `hD : DireParts ArP`.
 * `full17_inst` takes the record at `X := TabReach ArP`, the tables the pokes pass through (of a
   reached state, or of `%full` after `+ska-poke` from one).
 * THEOREMS NOW, out of the record: the flags and the inlined nomm of an old bell across
@@ -1133,7 +1136,7 @@ theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
 /-- **`Full` at the concrete arms `ArP` and data `DOf T`**: `full17` with the route
 (`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`), `StableDR` (from the
 frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
-still asks, in two groups: what does NOT read `T` (the poke side at `route17`: P's `hSp`, and
+still asks, in two groups: what does NOT read `T` (the poke side at `route17`: P's `hSj`, and
 `hD`; K's gate `hG`; H's `hO`; Q's `hQ`; the class leaves `hK`; the
 returns leaf `hA`), and what `T` and the final pass's data `F` must satisfy
 (`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states where the assembly
@@ -1145,14 +1148,14 @@ bakeFuel`, not at some route); `softStable` and `softJets` are asked at pessimiz
 (`softR_poke_moves`, `softR_jets_moves` elsewhere); P's flags `hFl` are the theorem
 `flagsLoob_good`. -/
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
-    (hSp : SpLeavesReach envP jetP true false bakeFuel) (hD : DireParts ArP)
+    (hSj : SpJetReach envP jetP) (hD : DireParts ArP)
     (hG : GateRest8All flagsOf OptTotal)
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
     (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
   have hXt : ∀ long jets hot, TrOf (Rd17 ArP) long jets hot → TabReach ArP long :=
     fun _ _ _ h => tabReach_of_trOf (fun _ _ h => h.1) h
-  have hP : PokeParts17 ArP := ⟨⟨envP, jetP, true, false, bakeFuel, route17, hSp⟩, hD⟩
+  have hP : PokeParts17 ArP := ⟨⟨envP, jetP, true, false, bakeFuel, route17, spLeavesReach_of_jet hSj⟩, hD⟩
   have hSD : StableDR ArP (DOf T) :=
     stableDR_of_frame route17 (hP.leaves route17 hG flagsLoob_good).good9 (fun _ h => tabReach_of_i14 h) hT.frame
   full17 ArP (DOf T) route17 hP
