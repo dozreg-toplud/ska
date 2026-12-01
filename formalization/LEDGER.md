@@ -1529,7 +1529,7 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   made after the run, the run's result's SURE registers, and registers made BEFORE the run that are not its
   goal's (a cons's head register in its tail's block), so `sem`'s premise on `ned` gets three disjuncts
   (README Gaps 12 item 12 (u)).  NEW BLOCKER: `GrowU` (`JumpsU`, the rank `upRk` of the top) is false of the
-  whole run of a `[7 p q]` whose `p`'s `+fork` re-points a lazy block of `q` (44 of 576 compiles; two `#guard`s
+  whole run of a `[7 p q]` whose `p`'s `+fork` re-points a lazy block of `q` (44 of 576 compiles; three `#guard`s
   in `CompGenClassCheckX.lean`), so `RunOKGD.grow` and `ClosedXN7` are false as stated there and the top needs
   another measure.
 

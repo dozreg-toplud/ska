@@ -290,6 +290,14 @@ def q7 : Nomm := Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n0 2) (Nomm.n4 (Nomm.n0 1))
   | some (_, g2) => !jnewB gen0 g2 && !jumpsUB g2 5 (Termin.clq 3 (jmp0 3) (jmp0 4)) && upTo g2 3 == some 18
   | Option.none => false
 
+-- The same under `%next` at an entry-free goal (the goals of `NextGXU` and
+-- `NextGC0`), from the two harness states: the whole run does not meet
+-- `JNewG`, from and to `UpBelow` states.
+#guard statesH.all fun g0 =>
+  match runP (Nomm.n7 p7 q7) (CGoalL.next (ofSure (⟨Need.this 1, HoonSet.empty⟩ : Sure LS)) (jmp0 2)) g0 with
+  | some (_, g2) => upBelowB g0 && upBelowB g2 && !jnewB g0 g2
+  | Option.none => false
+
 end CX
 end GenCheck
 end Comp
