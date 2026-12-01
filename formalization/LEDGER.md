@@ -1545,8 +1545,11 @@ predicate `JG`, asked at the states of the invariant):
   (`tools/hoon/fastret.hoon`, 132 adversarial runs at `RegsGood` registrations), the gate is
   cut (`tools/gen/rfcut.py`, `Compiler/RegisterFastCut.lean`), and `+safe`, `+fast-parent`
   and `((sane %tas) b)` return (`sf_run`, `fp_run`, `sane_tas`, `Compiler/RegisterFastRet.lean`);
-  open: `+scot %ud`, the calls of `+so`, `+ca` and the maps at the gate's subject, the return
-  of `+register-template` (normalize trap, `+index-arms`), the two loops, the gate's run.
+  since F8 (2026-12-01) also the label (`rfLabel_run`, `scot_ud`), every call of the gate on
+  its subject in `ana` (`rfAllClue_run` .. `rfDarn_run`, `rfPast_run`, `rfSocks_run`) and the
+  normalize trap of `+register-template` (`rtNormBat_ret`, `rtNorm_ret`); open: `+index-arms`
+  returns (P's cut `idxArm`/`idxBat`/`idxTrap`, on integration) and the tail of
+  `+register-template`, the template of the sock loop not `%void`, the two loops, the gate's run.
 - `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
 - `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
   (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
