@@ -141,7 +141,7 @@ theorem callLS_soft_tail {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap M
         let nexFol ← liftS (pastL env.cod nexFol p region)
         let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
         liftS (copyL nexSub nexFol.laz) : CMS Map (NextL S)) s := by
-  simp only [callLS, hri, hnb, hsof, if_true]
+  simp only [callLS, hri, hnb, hsof, if_true, jumpOpR]
   simp only [bind, StateT.bind, liftS, softNew, withSoft, GenSf.isSoft, pure, StateT.pure]
   cases h1 : needOrdAllocRegs bNed s.g with
   | none => simp [h1]

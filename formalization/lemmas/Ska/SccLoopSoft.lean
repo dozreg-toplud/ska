@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopReal
 import lemmas.Ska.CompRunLC
+import lemmas.Ska.CompRingCall
 
 /-! # Soft calls in the member compile: `runLCS` (README Gaps 21.15)
 
@@ -199,7 +200,10 @@ def sixNextLCS [HoonMapKeys Map] (cod : Bell → Option Bool) (snd : Nomm → Ne
 
 /-- **The case `%2` with soft calls** (`callL` of `Ska/CompCall.lean` plus the direct call with
 `sof`): `+soft-new` at the block of the call, then `+soft-bond` when the block is soft.  A
-memo-keyed call has no `sof` (`callBlockL`, no `+soft-new`). -/
+memo-keyed call has no `sof` (`callBlockL`, no `+soft-new`).  The ring `env.ring b` of the callee
+is a parameter of the direct call with no key (lines 3951, 3985 to 4006): the call block holds
+`jumpOpR` / `callOpR` of it (`%jmf` / `%caf` with a ring, `%jmp` / `%cal` without), and the entry
+of `+soft-new` holds it as `rin` (`tools/hoon/softring.hoon`). -/
 def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     CMS Map (NextL S) :=
@@ -226,21 +230,22 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
           let nexSub ← rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
           liftS (copyL nexSub nexFol.laz)
       | Option.none =>
-          match key, env.ring b, env.need b with
-          | Option.none, Option.none, some bNed => do
+          match key, env.need b with
+          | Option.none, some bNed => do
             let sof := env.sof (made p sup) p q b bNed
             let subNed ← liftS (needOrdAllocRegs bNed)
             let subV := flattenNeed subNed
             let callBlock ← (match goal with
               | CGoalL.done => do
-                  let o ← liftS (emit ⟨[], [], Termin.jmp b subV⟩)
-                  if sof then softNew o 1 b Option.none subNed (env.sure b) 0 0
+                  let o ← liftS (emit ⟨[], [], jumpOpR b (env.ring b) Option.none subV⟩)
+                  if sof then softNew o 1 b (env.ring b) subNed (env.sure b) 0 0
                   pure o
               | g => do
                   let nex ← liftS (simpleNextL g)
                   let (out, pro) ← kerfS nex
-                  let o ← liftS (emit ⟨[], [Pole.cal b subV pro], Termin.hop (jmp0 out)⟩)
-                  if sof then softNew o 0 b Option.none subNed (env.sure b) pro out
+                  let o ← liftS (emit ⟨[], [callOpR b (env.ring b) Option.none Option.none subV pro],
+                    Termin.hop (jmp0 out)⟩)
+                  if sof then softNew o 0 b (env.ring b) subNed (env.sure b) pro out
                   pure o : CMS Map Nat)
             let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
             let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
@@ -249,7 +254,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
             let nexFol ← liftS (pastL env.cod nexFol p region)
             let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
             liftS (copyL nexSub nexFol.laz)
-          | some k, _, need =>
+          | some k, need =>
             match memoNeed (some k) need with
             | some bNed => do
               let subNed ← liftS (needOrdAllocRegs bNed)
@@ -262,7 +267,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
               let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
               liftS (copyL nexSub nexFol.laz)
             | Option.none => fun _ => Option.none
-          | _, _, _ => fun _ => Option.none
+          | Option.none, Option.none => fun _ => Option.none
 
 /-- **`+run` at `mono` `|` with soft calls**: `runLC` with `callLS`, `kernS`, `lazyShutS` and
 `+soft-less` / `+soft-fork` reading `soft.gen`. -/
