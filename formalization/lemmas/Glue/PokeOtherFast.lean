@@ -1,5 +1,6 @@
 import lemmas.Glue.Assemble15
 import lemmas.Compiler.PokeLinkDifJu
+import lemmas.Compiler.CompUnaryMiss
 
 /-!
 # `PokeOther13` with its `%fast` case proved (track P, README Gaps 23)
@@ -14,10 +15,15 @@ field `regsOK` of `PGood7`; the `+cole-match` shape is `cmShape`): the `%fast` c
 poke) from its `%full` part (K), the route, `PGood9` at the reached cores and
 `PokeDireJets`, through `pokeOther13_of_fast` and `pokeModel_of_fullOther`.
 
-`direGood6_of`: the leaf `DireGood6` (P) from the route's `+scc-of` and the smaller leaf
-`DireKey` (`%dire` compiles keys only; checked: `tools/hoon/direkey.hoon`): `q.1` is the bell's
-SCC by `sccOfP_is`, and the state with the new `sccs` is `PGood6` (`+scc-of` keeps `SccsGoodM`
-and the old entries, `cacheGood_sccs`; the rest reads `long`, `jets` and the other caches).
+`direGood6_of`: the leaf `DireGood6` (P) from the route's `+scc-of` and `DireKey` (`%dire`
+compiles keys only; checked: `tools/hoon/direkey.hoon`): `q.1` is the bell's SCC by
+`sccOfP_is`, and the state with the new `sccs` is `PGood6` (`+scc-of` keeps `SccsGoodM` and the
+old entries, `cacheGood_sccs`; the rest reads `long`, `jets` and the other caches).
+
+`direKey_of`: `DireKey` is a theorem on the route's `+compile-unary` (`compileUnaryP_key`,
+`Compiler/CompUnaryMiss.lean`: the sample of `+run` reads `+got:by` of `code` at the bell, which
+crashes at a miss whatever `+compile-scc-in` did).  So `direGood6_route` gives `DireGood6` from
+the route alone, and the leaf `CompLeaves16.direGood` is gone.
 -/
 
 namespace Formalization
@@ -61,14 +67,21 @@ theorem pokeModel_of_fast {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun →
     (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
   pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hN)
 
-/-- **Leaf (P): `%dire` compiles keys only**: where `+scc-of` returns `q` and `+compile-unary`
-returns on it at a `PGood6` state, the bell is a key of the code table.  Checked on the real
-compiler: `tools/hoon/direkey.hoon` (a fresh state, `%dire` on a bell not in `code`: `+scc-of`
-returns its singleton, then the poke crashes on `need`). -/
+/-- **`%dire` compiles keys only** (proved: `direKey_of`): where `+scc-of` returns `q` and
+`+compile-unary` returns on it at a `PGood6` state, the bell is a key of the code table.  Checked
+on the real compiler: `tools/hoon/direkey.hoon` (a fresh state, `%dire` on a bell not in `code`:
+`+scc-of` returns its singleton, then the poke crashes on `need`). -/
 def DireKey (Ar : ArmsP) : Prop :=
   ∀ (st : PSt) b q r, PGood6 OptTotal st → InvK libP st.long → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileUnary b q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some r →
     ∃ e, FinMap.get st.long.code b = some e
+
+/-- **`DireKey` from the route's `+compile-unary`**: the pill's gate crashes at a bell that is
+not a key of `code` (`compileUnaryP_key`). -/
+theorem direKey_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf) : DireKey Ar := by
+  intro st b q r _ _ _ hu
+  rw [hUA] at hu
+  exact compileUnaryP_key flagsOf b q.1 st.long st.jets st.hot _ r hu
 
 /-- **`DireGood6` from `DireKey`** and the route's `+scc-of`. -/
 theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : DireGood6 Ar := by
@@ -82,6 +95,12 @@ theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : 
     ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.mono⟩, g3.good2.closed,
       cacheGood_sccs g3.good2.cache hsg hx⟩, g3.vars⟩
   exact ⟨hb, hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
+
+/-- **`DireGood6` from the route alone** (`+scc-of` is `sccOfP`, `+compile-unary` is
+`compileUnaryP flagsOf`). -/
+theorem direGood6_route {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf) : DireGood6 Ar :=
+  direGood6_of hR.sccOf (direKey_of hR.compileUnary)
 
 end Glue
 end SkaModel

@@ -1,6 +1,7 @@
 import lemmas.Glue.Assemble15
 import lemmas.Glue.RefSideR
 import lemmas.Ska.BakeHaltNorm
+import lemmas.Glue.PokeOtherFast
 
 /-!
 # The assembly, sixteenth pass (track G): the real compiler with rings
@@ -16,7 +17,8 @@ ONE theorem, `gap16`: all eight fields of `Assembly.Gap` (hence `Full`, `full16`
   fresh compile emits `%jmf` after a `%jets ~` is inside the invariant),
 
 from `Route14` at `bf := bakeFuel`, `PokeLeaves16` (K's top and reached-state goodness, with NO
-`ringFree` / `CodeNoRing`: misfit 9 gone), `CompLeaves16`, `PokeStateR`, `ClassLeavesH`
+`ringFree` / `CodeNoRing`: misfit 9 gone), `CompLeaves16` (no `direGood` since P8: `%dire` is
+`direGood6_route` of the route), `PokeStateR`, `ClassLeavesH`
 (unchanged: at the no-ring reference `refDH CSet (noRingD D) snP`), `HaltLeaves16`, the bake
 leaf, `FormatLeaves13`.
 
@@ -189,8 +191,6 @@ structure CompLeaves16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
     (I : PSt → Prop) (Rd : PSt → Bell → Prop) (hz : Bool) : Prop where
   /-- K (`GateRest8`), K / I (env), I / K (cache): `+compile-unary` up to rings. -/
   unaryAt : UnaryAtR Ar (refR D) hz
-  /-- P: `%dire` at a `PGood6` state (the `%dire` twin of `mid_key`, `good6_mid`). -/
-  direGood : DireGood6 Ar
   /-- I: `+compile-scc` on the `%dire` path, up to rings. -/
   scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
@@ -248,7 +248,7 @@ theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
     intro st b q s n c' hrd hq hu
     obtain ⟨hrd, hh⟩ := hRd st b hrd
     rcases hrd.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
-    · exact unaryDireR_of hC.direGood hC.unaryAt st b q s n c' hg hh hrd.1 hq hu
+    · exact unaryDireR_of (direGood6_route hR) hC.unaryAt st b q s n c' hg hh hrd.1 hq hu
     · exact unaryMid16 hR hC.unaryAt hg hh e1 hq hu
   scc := hC.scc
   answers := hC.answers
