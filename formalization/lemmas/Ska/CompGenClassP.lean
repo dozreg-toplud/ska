@@ -61,7 +61,7 @@ def FrontsSGX (Q : Wit) (x : Bool) (g0 g1 : Gen Map) (L : Lazy S) (nex : NextL S
       ∀ cf : Map (Nat × List Nat), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
         FrontSG (Map := Map) Q (gsE x L) g0.re g1.re (suresAt nex.laz a) (F.map (renPole (unproxy cf)))
           (suresAt L a)) ∨
-    (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) g0 g1 nex a (suresAt L a))
+    (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) (GoalReg L) g0 g1 nex a (suresAt L a))
 
 /-- **The widened class `NextGX`**: under every goal of the class, some
 witness and `x` with `RunOKGen`, `GrowG`, `ResG` and `FrontsSGX`. -/

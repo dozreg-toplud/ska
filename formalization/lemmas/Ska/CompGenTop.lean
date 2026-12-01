@@ -240,7 +240,8 @@ theorem FillSemL.perm {Ls Ls' : List (Sure S)} {A : List Pole} (h : FillSemL lib
 the list). -/
 theorem fillSemL_list : ∀ (As : List (Sure S × List Pole)),
     (∀ p ∈ As, FillSem lib O c gul st t ned lo p.1 p.2 s0 s) → (∀ p ∈ As, ∀ x, NMem p.1.ned x → x < lo) →
-    (∀ x, NMem ned x → lo ≤ x) → (As.map Prod.fst).Pairwise (fun L L' => ∀ r, NMem L.ned r → ¬ NMem L'.ned r) →
+    (∀ p ∈ As, ∀ x, NMem ned x → ¬ NMem p.1.ned x) →
+    (As.map Prod.fst).Pairwise (fun L L' => ∀ r, NMem L.ned r → ¬ NMem L'.ned r) →
     FillSemL lib O c gul st t ned lo (As.map Prod.fst) (As.map Prod.snd).flatten s0 s
   | [], _, _, _, _ => fillSemL_nil_nil
   | p :: As, h1, h2, hn, hp => by
@@ -248,8 +249,8 @@ theorem fillSemL_list : ∀ (As : List (Sure S × List Pole)),
     rw [List.map_cons, List.pairwise_cons] at hp
     exact FillSemL.cons (h1 p List.mem_cons_self)
       (fillSemL_list As (fun q hq => h1 q (List.mem_cons_of_mem _ hq)) (fun q hq => h2 q (List.mem_cons_of_mem _ hq))
-        hn hp.2)
-      (h2 p List.mem_cons_self) hn (fun L hL x hx => hp.1 L hL x hx)
+        (fun q hq => hn q (List.mem_cons_of_mem _ hq)) hp.2)
+      (h2 p List.mem_cons_self) (hn p List.mem_cons_self) (fun L hL x hx => hp.1 L hL x hx)
 
 end Fill
 
@@ -283,7 +284,7 @@ theorem kernFill {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul
     (hag : ∀ x, x < hi → HoonMap.get cf x = HoonMap.get cond x)
     (hrange : ∀ x, lo ≤ x → x < hi → unproxy cf x = x ∨ unproxy cf x = r)
     {ned : Need} {s0 s : Noun} (hN : ∀ R : Map (Option Noun), HoldsN ned R s0 → SkaModel.read r R = some s)
-    (hK : ∀ x, NMem ned x → x = r ∨ hi ≤ x) :
+    (hK : ∀ x, NMem ned x → x ≤ r ∨ hi ≤ x) :
     FillSem lib O c gul st t ned r sur (A.map (renPole (unproxy cf))) s0 s := by
   intro R hR
   obtain ⟨S1, S2⟩ := kernPW_fill P hrlo hd hlt hcr hcs hag hrange lib σ O c gul st t R s (hN R hR)
@@ -309,7 +310,7 @@ theorem kernFillL {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gu
     (hag : ∀ x, x < hi → HoonMap.get cf x = HoonMap.get cond x)
     (hrange : ∀ x, lo ≤ x → x < hi → unproxy cf x = x ∨ unproxy cf x = r)
     {ned : Need} {s0 s : Noun} (hN : ∀ R : Map (Option Noun), HoldsN ned R s0 → SkaModel.read r R = some s)
-    (hK : ∀ x, NMem ned x → x = r ∨ hi ≤ x) :
+    (hK : ∀ x, NMem ned x → x = r ∨ hi ≤ x ∨ (x < r ∧ ∀ e ∈ entries laz, ¬ NMem e.2.sure.ned x)) :
     FillSemL lib O c gul st t ned r (suresAt laz k) (((As.map Prod.snd).flatten).map (renPole (unproxy cf)))
       s0 s := by
   have memE : ∀ p ∈ As, ∃ e ∈ entries laz, e.1 = k ∧ e.2.sure = p.1 := fun p hp =>
@@ -324,12 +325,20 @@ theorem kernFillL {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gu
       obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
       obtain ⟨e, hm, -, hes⟩ := memE p hp
       exact kernFill (qA p hp) hrlo (hes ▸ (he e hm).1) (fun x hx => ((he e hm).2 x (hes ▸ hx)).1) hcr
-        (fun x hx => ((he e hm).2 x (hes ▸ hx)).2) hag hrange hN hK)
+        (fun x hx => ((he e hm).2 x (hes ▸ hx)).2) hag hrange hN
+        (fun x hx => (hK x hx).elim (fun h => Or.inl (by omega)) (fun h => h.elim Or.inr (fun h => Or.inl (by omega)))))
     (fun q hq x hx => by
       obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
       obtain ⟨e, hm, -, hes⟩ := memE p hp
       exact ((he e hm).2 x (hes ▸ hx)).1)
-    (fun x hx => by rcases hK x hx with e | e <;> omega)
+    (fun q hq x hx hm => by
+      obtain ⟨p, hp, rfl⟩ := List.mem_map.mp hq
+      obtain ⟨e, hm', -, hes⟩ := memE p hp
+      have := ((he e hm').2 x (hes ▸ hm)).1
+      rcases hK x hx with h | h | h
+      · omega
+      · omega
+      · exact h.2 e hm' (hes ▸ hm))
     (by rw [e1]; exact (pA.pairwise_iff (fun h r a b => h r b a)).mpr (labDisj_at hLD k))
   rw [e1, e2] at F
   exact F.perm pA
@@ -344,9 +353,10 @@ def SemGD (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    NedOK g0.re g1.re (SuOf nex.laz) (GMem goal) ned →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
-    GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
+    GoalSemCM lib O c gul Inv ν (KeepN g0.re (SuOf nex.laz) (GMem goal) ned) st regs t tm nex.th goal r
 
 /-- **The backward `sem` under `%done` with `AgreeGA`** (since C16). -/
 def SemGDB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
@@ -355,11 +365,12 @@ def SemGDB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal 
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    NedOK g0.re g1.re (SuOf nex.laz) (GMem goal) ned →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
-      GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
+      GoalSemCM lib O c gul Inv ν (KeepN g0.re (SuOf nex.laz) (GMem goal) ned) st regs t tm nex.th goal r
 
 /-- **`RunOKGB` at any lazy result**: `LabDisj` for `nodup`, `AgreeG` (per
 label, at every state and trace) for `AgreeUB`. -/
@@ -395,22 +406,38 @@ theorem AgreeG.toUB {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {
 
 /-- **The old relation under `%done` feeds the new one**, at a result
 with no entry (since C16 `sem` assumes `AgreeGA`, which has no block
-equation at a fresh lazy label, and the old tower's `sem` reads one). -/
+equation at a fresh lazy label, and the old tower's `sem` reads one) and
+whose sure registers no fill reads (`hsu`, since C18: the old tower does
+not say that a run keeps the registers of its own sure need).  The old `sem` is taken at the
+cut `Need.ge g1.re ned`, as in `RunOKLS.toGen`. -/
 theorem RunOKGB.toGD {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} {g0 g1 : Gen Map}
-    {nex : NextL S} (R : RunOKGB (Map := Map) lib N P f goal g0 g1 nex) (he : entries nex.laz = []) :
+    {nex : NextL S} (R : RunOKGB (Map := Map) lib N P f goal g0 g1 nex) (he : entries nex.laz = [])
+    (hsu : ∀ r, SuOf nex.laz r → False) :
     RunOKGD lib N P f goal g0 g1 nex := by
   have toUB : ∀ {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-      {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
-      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeUB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
+      {cf : Map (Nat × List Nat)} {ned ned' : Need} {s0 s : Noun},
+      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeUB lib O c gul st t cf ned' g0 g1 nex.laz s0 s :=
     fun h => ⟨h.1, fun e hm => by rw [he] at hm; cases hm⟩
+  have hk : ∀ {ned : Need}, NedOK g0.re g1.re (SuOf nex.laz) (GMem goal) ned → ∀ z,
+      KeepN g0.re (SuOf nex.laz) (GMem goal) ned z →
+      (z < g0.re ∨ NMem (Need.ge g1.re ned) z) ∧ ¬ GMem goal z := fun hned z hz => by
+    rcases hz with ⟨h1, h2⟩ | ⟨_, h2⟩
+    · refine ⟨h1.elim Or.inl (fun hm => ?_), h2⟩
+      rcases hned z hm with h | h | h
+      · exact Or.inr (nmem_ge.mpr ⟨hm, h⟩)
+      · exact (hsu z h).elim
+      · exact Or.inl h.1
+    · exact (hsu z h2).elim
   refine ⟨R.ext, R.grow.toR, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs, R.labs, labDisj_of_nodup R.nodup,
     R.nec, R.ncond, R.econd, ?_, ?_⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-      (fun st' => toUB (ag st' t)) hned regs hh hn
+    exact goalSemCM_monoK (hk hned) goal r
+      (R.sem cf hcf c (Need.ge g1.re ned) σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
+        (fun st' => toUB (ag st' t)) (fun z hz => (nmem_ge.mp hz).2) regs hh hn.ge)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' => toUB (ag st' t)) hned regs hh hn res hres
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c (Need.ge g1.re ned) σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
+      (fun st' => toUB (ag st' t)) (fun z hz => (nmem_ge.mp hz).2) regs hh hn.ge res hres
+    exact ⟨r, hm, goalSemCM_monoK (hk hned) goal r G⟩
 
 /-! ## The top -/
 
@@ -614,13 +641,13 @@ theorem finishLUC_contractGD (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f 
   have F := finishTop_genG lib T (fwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs hN hS hF hm hI htr => by
       obtain ⟨ton, st', -, -, he, hrel⟩ :=
-        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
+        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag (nedOK_of_ge hned) regs hh hn
       exact ⟨ton, st', he, hrel⟩)
     (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
       ⟨Tone.two t, st, rfl, by rw [bad ((R.nec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) hk hts
   have B := finishTop_genG lib T (bwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν tm hs hN hS hB hI htr ton st'' hx => by
-      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
+      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag (nedOK_of_ge hned) regs hh hn _ hx
       obtain ⟨ton', st', -, -, he, hrel⟩ := G
       rw [he] at hx
       cases hx

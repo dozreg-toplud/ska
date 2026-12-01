@@ -491,6 +491,144 @@ theorem RunOKLC.toGC {lib : Lib} {P : Noun → Prop} {f : Noun} {sur : Sure S} {
       (fun st' => (ag st').toL) hned regs hh hn res hres
     exact ⟨r, hm, goalSemCMD_toCM G⟩
 
+/-! ## The registers the fills read, and the registers a run keeps
+
+README Gaps 12 item 12 (u), (w).  The rest of the compile puts ops in front
+of a run's fresh lazy blocks (the fills of the later parts), and `sem` is
+stated for the registers `ned` those ops read.  Read off the real compiler
+(`tools/hoon/fragfdump.py`, 1,176 compiles, 10,336 fresh lazy labels) a
+register they read is one of three kinds for the run: made after it; of
+the run's result's sure need (the fills of `+collapse-lazy-atom`); made
+before it and no register of its goal.  `NedOK` is that premise, ONE
+predicate for the four `sem`s and the fronts; `KeepN` is the set of
+registers a run keeps from its entry to its goal's jump. -/
+
+/-- **The sure registers the fills may read**: the registers of the
+result's sure need.  OFF (`False`) until every producer of a `sem` proves
+that it keeps them (`KeepN`'s second disjunct); a proof that does not yet
+uses `SuOf.off`, and every proof that is ready uses only `SuOf.mem`.  To
+turn the disjunct on: make this `NMem laz.sure.ned x`, delete `SuOf.off`,
+and re-prove its users (the build names them). -/
+def SuOf (_laz : Lazy S) (_x : Nat) : Prop := False
+
+/-- A sure register the fills read is a register of the result's sure need
+(true whether `SuOf` is on or off). -/
+theorem SuOf.mem {laz : Lazy S} {x : Nat} (h : SuOf laz x) : NMem laz.sure.ned x := h.elim
+
+/-- A sure register the fills read, where it is a register of another
+sure need, is one the fills read there (true whether `SuOf` is on or off). -/
+theorem SuOf.to {laz laz' : Lazy S} {x : Nat} (h : SuOf laz x) (_h' : NMem laz'.sure.ned x) : SuOf laz' x :=
+  h.elim
+
+/-- **`SuOf` is off.**  TEMPORARY: each use marks a proof that does not yet
+keep (or does not yet let a fill read) the result's sure registers. -/
+theorem SuOf.off {laz : Lazy S} {x : Nat} (h : SuOf laz x) : False := h
+
+/-- **The premise on the registers `ned` the fills read**, for a run with
+the registers `[lo0, lo)`: each is made after the run (`lo ≤ x`), or is a
+sure register of the run's result that the fills may read (`Su`), or was
+made before the run and is no register of its goal (`Go`). -/
+def NedOK (lo0 lo : Nat) (Su Go : Nat → Prop) (ned : Need) : Prop :=
+  ∀ x, NMem ned x → lo ≤ x ∨ Su x ∨ (x < lo0 ∧ ¬ Go x)
+
+/-- **The registers a run keeps** from its entry to its goal's jump, for
+the registers `ned` the fills read: every register made before the run or
+of `ned` that is no sure register of the goal (`Gs`), and every register of
+`ned` that is a sure register of the run's result (a run writes no register
+of its own sure need, also where it is the goal's: 0 of 18,804 runs). -/
+def KeepN (lo0 : Nat) (Su Gs : Nat → Prop) (ned : Need) (x : Nat) : Prop :=
+  ((x < lo0 ∨ NMem ned x) ∧ ¬ Gs x) ∨ (NMem ned x ∧ Su x)
+
+theorem nedOK_of_ge {lo0 lo : Nat} {Su Go : Nat → Prop} {ned : Need} (h : ∀ x, NMem ned x → lo ≤ x) :
+    NedOK lo0 lo Su Go ned := fun x hx => Or.inl (h x hx)
+
+/-- **The premise passes to a part** (or to a later reading of the same
+run): a later end, an earlier or equal start, and each sure and each goal
+register placed. -/
+theorem NedOK.mono {lo0 lo lo0' lo' : Nat} {Su Go Su' Go' : Nat → Prop} {ned : Need}
+    (h : NedOK lo0 lo Su Go ned) (h1 : lo' ≤ lo) (h0 : lo0 ≤ lo0')
+    (hs : ∀ x, NMem ned x → Su x → lo' ≤ x ∨ Su' x ∨ (x < lo0' ∧ ¬ Go' x))
+    (hg : ∀ x, x < lo0 → Go' x → Go x) : NedOK lo0' lo' Su' Go' ned := fun x hx => by
+  rcases h x hx with h | h | h
+  · exact Or.inl (Nat.le_trans h1 h)
+  · exact hs x hx h
+  · exact Or.inr (Or.inr ⟨Nat.lt_of_lt_of_le h.1 h0, fun hg' => h.2 (hg x h.1 hg')⟩)
+
+theorem NedOK.pair {lo0 lo : Nat} {Su Go : Nat → Prop} {p q : Need} (hp : NedOK lo0 lo Su Go p)
+    (hq : NedOK lo0 lo Su Go q) : NedOK lo0 lo Su Go (Need.pair p q) := fun x hx =>
+  hx.elim (hp x) (hq x)
+
+theorem NedOK.left {lo0 lo : Nat} {Su Go : Nat → Prop} {p q : Need} (h : NedOK lo0 lo Su Go (Need.pair p q)) :
+    NedOK lo0 lo Su Go p := fun x hx => h x (Or.inl hx)
+
+/-- With no sure register to read and none to keep, `KeepN` is the old
+keep clause. -/
+theorem keepN_none {lo0 : Nat} {Gs : Nat → Prop} {ned : Need} {x : Nat} :
+    KeepN lo0 (fun _ => False) Gs ned x ↔ (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x :=
+  ⟨fun h => h.elim id (fun h => h.2.elim), Or.inl⟩
+
+theorem KeepN.old {lo0 : Nat} {Su Gs : Nat → Prop} {ned : Need} {x : Nat} (h : (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x) :
+    KeepN lo0 Su Gs ned x := Or.inl h
+
+/-- While `SuOf` is off `KeepN` at `SuOf` is the old keep clause. -/
+theorem keepN_suOf {lo0 : Nat} {laz : Lazy S} {Gs : Nat → Prop} {ned : Need} {x : Nat} :
+    KeepN lo0 (SuOf laz) Gs ned x ↔ (x < lo0 ∨ NMem ned x) ∧ ¬ Gs x :=
+  ⟨fun h => h.elim id (fun h => h.2.off.elim), Or.inl⟩
+
+/-- While `SuOf` is off `NedOK` at `SuOf` has two disjuncts. -/
+theorem NedOK.two {lo0 lo : Nat} {laz : Lazy S} {Go : Nat → Prop} {ned : Need}
+    (h : NedOK lo0 lo (SuOf laz) Go ned) {x : Nat} (hx : NMem ned x) : lo ≤ x ∨ (x < lo0 ∧ ¬ Go x) :=
+  (h x hx).elim Or.inl (fun h => h.elim (fun h => h.off.elim) Or.inr)
+
+
+/-- **A need cut to its registers from `lo` on.**  A step whose old
+statement asks every register of `ned` after the run takes the cut: the
+registers below the run's start are kept as old registers are. -/
+def Need.ge (lo : Nat) : Need → Need
+  | Need.none => Need.none
+  | Need.this r => if lo ≤ r then Need.this r else Need.none
+  | Need.pair p q => Need.pair (Need.ge lo p) (Need.ge lo q)
+  | Need.both r p q =>
+      if lo ≤ r then Need.both r (Need.ge lo p) (Need.ge lo q) else Need.pair (Need.ge lo p) (Need.ge lo q)
+
+theorem nmem_ge {lo x : Nat} : ∀ {n : Need}, NMem (Need.ge lo n) x ↔ NMem n x ∧ lo ≤ x
+  | Need.none => by simp [Need.ge, NMem]
+  | Need.this r => by
+    by_cases h : lo ≤ r
+    · simp only [Need.ge, if_pos h, NMem]; exact ⟨fun e => ⟨e, e ▸ h⟩, fun e => e.1⟩
+    · simp only [Need.ge, if_neg h, NMem]; exact ⟨False.elim, fun e => h (e.1 ▸ e.2)⟩
+  | Need.pair p q => by
+    simp only [Need.ge, NMem, nmem_ge (n := p), nmem_ge (n := q)]
+    exact ⟨fun e => e.elim (fun e => ⟨Or.inl e.1, e.2⟩) (fun e => ⟨Or.inr e.1, e.2⟩),
+      fun e => e.1.elim (fun h => Or.inl ⟨h, e.2⟩) (fun h => Or.inr ⟨h, e.2⟩)⟩
+  | Need.both r p q => by
+    by_cases h : lo ≤ r
+    · simp only [Need.ge, if_pos h, NMem, nmem_ge (n := p), nmem_ge (n := q)]
+      exact ⟨fun e => e.elim (fun e => ⟨Or.inl e, e ▸ h⟩)
+          (fun e => e.elim (fun e => ⟨Or.inr (Or.inl e.1), e.2⟩) (fun e => ⟨Or.inr (Or.inr e.1), e.2⟩)),
+        fun e => e.1.elim Or.inl (fun e' => e'.elim (fun h => Or.inr (Or.inl ⟨h, e.2⟩))
+          (fun h => Or.inr (Or.inr ⟨h, e.2⟩)))⟩
+    · simp only [Need.ge, if_neg h, NMem, nmem_ge (n := p), nmem_ge (n := q)]
+      exact ⟨fun e => e.elim (fun e => ⟨Or.inr (Or.inl e.1), e.2⟩) (fun e => ⟨Or.inr (Or.inr e.1), e.2⟩),
+        fun e => e.1.elim (fun e' => (h (e' ▸ e.2)).elim) (fun e' => e'.elim (fun h => Or.inl ⟨h, e.2⟩)
+          (fun h => Or.inr ⟨h, e.2⟩))⟩
+
+theorem HoldsN.ge {lo : Nat} {regs : Map (Option Noun)} : ∀ {n : Need} {v : Noun}, HoldsN n regs v →
+    HoldsN (Need.ge lo n) regs v
+  | Need.none, _, _ => trivial
+  | Need.this r, _, h => by
+    by_cases hr : lo ≤ r
+    · simp only [Need.ge, if_pos hr]; exact h
+    · simp only [Need.ge, if_neg hr]; trivial
+  | Need.pair p q, Noun.cell a b, h => ⟨HoldsN.ge h.1, HoldsN.ge h.2⟩
+  | Need.pair _ _, Noun.atom _, h => h.elim
+  | Need.both r p q, Noun.cell a b, h => by
+    by_cases hr : lo ≤ r
+    · simp only [Need.ge, if_pos hr]; exact ⟨h.1, HoldsN.ge h.2.1, HoldsN.ge h.2.2⟩
+    · simp only [Need.ge, if_neg hr]; exact ⟨HoldsN.ge h.2.1, HoldsN.ge h.2.2⟩
+  | Need.both _ _ _, Noun.atom _, h => h.elim
+
+
 end Comp
 end SkaModel
 end Formalization
