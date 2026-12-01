@@ -47,7 +47,7 @@ abbrev NextGC0 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : 
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
     PremG (Map := Map) L th g0 → entries L = [] →
     runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
 
 theorem NextGCS.to0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}

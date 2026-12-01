@@ -746,7 +746,7 @@ theorem cb_labDisj_of_atL {l : Lazy S}
     rw [e1, List.pairwise_cons] at hk
     exact hk.1 e'.2.sure (by rw [heq]; exact cb_mem_atL_ent he') r hr hr'
 
-theorem cb_lab_grow {g g' : Gen Map} (Gr : GrowU g g') {k : Nat} (hk : k < g.bo) {B : List Pole} {j : Jmp}
+theorem cb_lab_grow {g g' : Gen Map} (Gr : GrowR g g') {k : Nat} (hk : k < g.bo) {B : List Pole} {j : Jmp}
     (hb : HoonMap.get g.blocks k = some ⟨[], B, Termin.hop j⟩) :
     ∃ B', HoonMap.get g'.blocks k = some ⟨[], B', Termin.hop j⟩ := by
   obtain ⟨b', h1, h2, h3⟩ := Gr.keep k _ hk hb
@@ -764,7 +764,7 @@ theorem cb_cond_none {L : Lazy S} {th : Jmp} {g0 : Gen Map} (G : PremG (Map := M
 /-- **A half's goal meets the class's premises** at a later state `g`. -/
 theorem cb_premHalf {L h : Lazy S} {th j : Jmp} {g0 g : Gen Map} {hi : Nat} (G : PremG (Map := Map) L th g0)
     (H : HalfOK L g0.re hi h) (hl : ∀ e ∈ entries h, e.1 ∈ (entries L).map Prod.fst) (lu : Raw.LabUniq h)
-    (ld : LabDisj h) (sa : SureApart h) (Gr : GrowU g0 g) (hlo : g0.re ≤ hi) (hre : hi ≤ g.re)
+    (ld : LabDisj h) (sa : SureApart h) (Gr : GrowR g0 g) (hlo : g0.re ≤ hi) (hre : hi ≤ g.re)
     (hj : 1 ≤ j.there ∧ j.there < g.bo) (ta : j.args = [])
     (hcond : ∀ r, r < hi → HoonMap.get g.cond r = HoonMap.get g0.cond r)
     (d : g.drop = false) (cb : CondBelow g) : PremG (Map := Map) h j g := by
@@ -789,7 +789,7 @@ theorem cb_premHalf {L h : Lazy S} {th j : Jmp} {g0 g : Gen Map} {hi : Nat} (G :
     · exact reg r (Or.inr h)
   refine ⟨⟨by omega, hj, fun e he => ?_, fun e he => ⟨H.ed e he, fun r hr => (ereg e he r hr).1⟩, ld, H.sd,
     fun r hr => (reg r (H.sr r hr)).1⟩, fun r hr => (reg r (H.sr r hr)).2, fun e he r hr => (ereg e he r hr).2,
-    lu, H.sc, H.ec, sa, ta, by omega, d, Gr.up G.up, G.clr.growU Gr, cb⟩
+    lu, H.sc, H.ec, sa, ta, by omega, d, Gr.up G.up, G.clr.growR Gr, cb⟩
   obtain ⟨e0, he0, e1⟩ := List.mem_map.mp (hl e he)
   obtain ⟨h1, h2, B, th', hb⟩ := G.goal.lab e0 he0
   obtain ⟨B', hb'⟩ := cb_lab_grow Gr h2 hb
@@ -882,20 +882,20 @@ theorem ConsGAt.boLe (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel 
 /-- **`q`'s goal meets the class's premises.** -/
 theorem premG_tel (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) : PremG (Map := Map) tel (consJq spl th g0.bo) gS :=
-  cb_premHalf G (C.halfT G) C.labT C.lut (C.labDisjT G) (C.sureApartT G) C.growS C.reS (Nat.le_refl _)
+  cb_premHalf G (C.halfT G) C.labT C.lut (C.labDisjT G) (C.sureApartT G) C.growS.toR C.reS (Nat.le_refl _)
     (C.jq G).1 (C.jq G).2 (fun r _ => by rw [C.condS]) C.dS (C.condBelowS G)
 
 /-- **`p`'s goal meets the class's premises**, given `q`'s frame and growth. -/
 theorem premG_hed (C : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0) {Qq : Wit}
-    (F : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowU gS g2) :
+    (F : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowR gS g2) :
     PremG (Map := Map) hed nq.th g2 := by
   have ta : nq.th.args = [] := by
     rcases F.ent with ⟨_, _, _, a⟩ | e
     · exact a
     · simp only [GoalJ] at e; rw [e]; exact (C.jq G).2
   have hre := F.re
-  refine cb_premHalf G (C.halfH G) C.labH C.luh (C.labDisjH G) (C.sureApartH G) (C.growS.trans Gq) C.reS F.re
+  refine cb_premHalf G (C.halfH G) C.labH C.luh (C.labDisjH G) (C.sureApartH G) (C.growS.toR.trans Gq) C.reS F.re
     ⟨F.lo, F.hi⟩ ta (fun r hr => ?_) (F.drop.trans C.dS) (F.cfr.below (C.condBelowS G))
   rcases F.cfr.2 r with e | ⟨h1, _⟩
   · rw [e, C.condS]

@@ -51,7 +51,7 @@ theorem Clear.grow {g g' : Gen Map} (h : Clear g) (G : Grow g g') : Clear g' := 
     · rw [h k (Nat.le_trans G.bo hk)] at hb; cases hb
     · omega
 
-theorem Clear.growU {g g' : Gen Map} (h : Clear g) (G : GrowU g g') : Clear g' := fun k hk => by
+theorem Clear.growR {g g' : Gen Map} (h : Clear g) (G : GrowR g g') : Clear g' := fun k hk => by
   cases e : HoonMap.get g'.blocks k with
   | none => rfl
   | some b' =>
@@ -59,6 +59,8 @@ theorem Clear.growU {g g' : Gen Map} (h : Clear g) (G : GrowU g g') : Clear g' :
     rcases G.new k b' e with ⟨b, hb, _, _⟩ | ⟨_, u, _⟩
     · rw [h k (Nat.le_trans G.bo hk)] at hb; cases hb
     · omega
+
+theorem Clear.growU {g g' : Gen Map} (h : Clear g) (G : GrowU g g') : Clear g' := h.growR G.toR
 
 /-- **The blocks of a run, from a clear state**: every block of `g'` at a
 label from `g.bo` on writes only the footprint and jumps below its label. -/

@@ -41,7 +41,7 @@ abbrev NextGCS (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : 
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
     PremG (Map := Map) L th g0 →
     runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
       (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       FrontsSG (Map := Map) Q g0 g1 L nex
 
@@ -142,7 +142,7 @@ theorem closedS_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {
   have Hp' : PremG (Map := Map) nx.laz nx.th g1 :=
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
-      up := guq.up H.up, clr := H.clr.growU guq, cb := Rq.cfr.below H.cb }
+      up := guq.up H.up, clr := H.clr.growR guq, cb := Rq.cfr.below H.cb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp Hp' h2
   have hre1 := Rq.re
   have hre2 := Rp.re
@@ -233,7 +233,7 @@ theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤
     (M0 : MinkEq lib P f (Nomm.n0 a)) : NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n0 a) := by
   intro sup region g0 g1 L th nex H h
   obtain ⟨L', hf, rfl, rfl⟩ := runLC_n0_move env sup ha h
-  refine ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
+  refine ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowR.refl _, fun _ _ => not_repointG_refl,
     ca_resG_fromL hf H.lu H.cl H.ecl H.sa, fun o ho => ⟨[], fun B fin hb => by simpa using hb, fun cf _ => ?_⟩⟩
   obtain ⟨ps, h1, h2, h3⟩ := hf.ent.2.1 o
   have F := cf_frontSG_n0 (Map := Map) (lo := g0.re) id h3 (fun p hp r hr => by
@@ -387,7 +387,7 @@ theorem closedS_n1 (lib : Lib) (N : Needs) (env : CallEnv) {k : Noun} {P : Noun 
   have FS := cf_frontsSG_n1 H.goal H.nc H.ec H.drop H.cb h id
   obtain ⟨hn, R, hgu, hnr⟩ := runOKGen_n1 (N := N) lib M1 H.goal H.nc H.ec H.drop H.up H.cb H.ta h id
   subst hn
-  exact ⟨_, R, hgu, hnr, ca_resG_ofSure (by simp [Sure.bunt, Clean]), FS⟩
+  exact ⟨_, R, hgu.toR, hnr, ca_resG_ofSure (by simp [Sure.bunt, Clean]), FS⟩
 
 end Comp
 end SkaModel

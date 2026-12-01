@@ -158,17 +158,13 @@ theorem upRk_not {bl : Map Blob} {k : Nat} (h : ∀ t, ¬ UpAt bl k t) : upRk bl
     · rfl
   · rfl
 
-/-- **The blocks of a state that grew from one without blocks go down in
-the rank `upRk`.** -/
-theorem downRk_of_growU {g0 g : Gen Map} (hg : GrowU g0 g) (h0 : ∀ k, HoonMap.get g0.blocks k = Option.none)
-    (hb0 : 1 ≤ g0.bo) : DownRk (upRk g.blocks) g.blocks := by
-  intro k b hk
-  rcases hg.new k b hk with ⟨b0, h0', _⟩ | ⟨l, _, J⟩
-  · rw [h0 k] at h0'; cases h0'
-  refine ⟨by omega, fun j hj => ?_⟩
+/-- **A block that jumps as `JumpsU` says goes down in the rank `upRk`.** -/
+theorem upRk_lt_of_jumpsU {bl : Map Blob} {bo k : Nat} {b : Blob} (hk : HoonMap.get bl k = some b)
+    (J : JumpsU bl bo k b.fin) : ∀ j ∈ finJumps b.fin, 1 ≤ j.there ∧ upRk bl j.there < upRk bl k := by
+  intro j hj
   obtain ⟨h1, h2⟩ := J j hj
   refine ⟨h1, ?_⟩
-  by_cases hup : ∃ t, UpAt g.blocks k t
+  by_cases hup : ∃ t, UpAt bl k t
   · obtain ⟨t, ht⟩ := hup
     rw [upRk_up ht]
     obtain ⟨b', j', hb', hf', ht', hlt'⟩ := ht
@@ -179,11 +175,20 @@ theorem downRk_of_growU {g0 g : Gen Map} (hg : GrowU g0 g) (h0 : ∀ k, HoonMap.
     · rw [upRk_not d]; omega
   · rw [upRk_not (fun t ht => hup ⟨t, ht⟩)]
     rcases h2 with ⟨a, d⟩ | ⟨hf, hlt, _, _⟩
-    · by_cases hup2 : ∃ t, UpAt g.blocks j.there t
+    · by_cases hup2 : ∃ t, UpAt bl j.there t
       · obtain ⟨t, ht⟩ := hup2
         rw [upRk_up ht]; have := d t ht; omega
       · rw [upRk_not (fun t ht => hup2 ⟨t, ht⟩)]; omega
     · exact absurd ⟨_, ⟨b, j, hk, hf, rfl, hlt⟩⟩ hup
+
+/-- **The blocks of a state that grew from one without blocks go down in
+the rank `upRk`.** -/
+theorem downRk_of_growU {g0 g : Gen Map} (hg : GrowU g0 g) (h0 : ∀ k, HoonMap.get g0.blocks k = Option.none)
+    (hb0 : 1 ≤ g0.bo) : DownRk (upRk g.blocks) g.blocks := by
+  intro k b hk
+  rcases hg.new k b hk with ⟨b0, h0', _⟩ | ⟨l, _, J⟩
+  · rw [h0 k] at h0'; cases h0'
+  exact ⟨by omega, upRk_lt_of_jumpsU hk J⟩
 
 /-- Blocks with the terminators of blocks that go down in a rank go down in
 it. -/
@@ -209,6 +214,137 @@ theorem growU_emit {g : Gen Map} {b : Blob} (h : JumpsBelow b.fin g.bo) (hu : Up
 
 theorem growU_addOps {o : Nat} {ops : List Pole} {g g' : Gen Map} {u : Unit}
     (h : addOps o ops g = some (u, g')) (hu : UpBelow g) : GrowU g g' := (grow_addOps h).toU hu
+
+/-! ## Growing in some rank (phase F of `%6`)
+
+`JumpsU` is false of a run that re-points a lazy block (C16, the `#guard`s
+of `CompGenClassCheckX.lean`): in `[7 p q]` a block of `q` jumps down to a
+lazy block of `q` that `p`'s `+fork` re-points to hop up, above it.  What
+stays true is that the blocks have no cycle: they go down in SOME rank
+(after the hop up, the path goes down to the block that got the old body).
+`Ranked g`: the blocks of `g` go down in some rank and jump below `g.bo`.
+`GrowR` is `GrowU` with `JumpsU` replaced by that measure: a new block jumps
+below the new `bo`, and the run keeps `Ranked`.  It is transitive, every
+`GrowU` is one (`GrowU.toR`, in the rank `upRk` above the old ranks), and
+from the empty state it gives the ranked fact the final pass needs
+(`ranked_gen0`; checked on the real compiler: `tools/hoon/fragfdump.py`). -/
+
+/-- **The blocks of `g` go down in some rank, and jump below `g.bo`.** -/
+def Ranked (g : Gen Map) : Prop :=
+  1 ≤ g.bo ∧ (∃ ρ : Nat → Nat, DownRk ρ g.blocks) ∧
+    ∀ k b, HoonMap.get g.blocks k = some b → ∀ j ∈ finJumps b.fin, j.there < g.bo
+
+theorem ranked_gen0 : Ranked (gen0 : Gen Map) :=
+  ⟨by simp [gen0], ⟨id, fun k b hk => by simp [gen0, HoonMap.get_empty] at hk⟩,
+    fun k b hk => by simp [gen0, HoonMap.get_empty] at hk⟩
+
+theorem Ranked.up {g : Gen Map} (h : Ranked g) : UpBelow g := by
+  rintro u t ⟨b, j, hb, hf, ht, _⟩
+  exact ht ▸ h.2.2 u b hb j (by rw [hf]; simp [finJumps])
+
+/-- **`g'` grew from `g`, in some rank**: `GrowU` with the measure
+`Ranked` kept in place of `JumpsU` of the new blocks. -/
+structure GrowR (g g' : Gen Map) : Prop where
+  bo : g.bo ≤ g'.bo
+  drop : g'.drop = g.drop
+  keep : ∀ k b, k < g.bo → HoonMap.get g.blocks k = some b →
+    ∃ b', HoonMap.get g'.blocks k = some b' ∧ b'.par = b.par ∧ b'.fin = b.fin
+  new : ∀ k b', HoonMap.get g'.blocks k = some b' →
+    (∃ b, HoonMap.get g.blocks k = some b ∧ b'.par = b.par ∧ b'.fin = b.fin) ∨
+    (g.bo ≤ k ∧ k < g'.bo ∧ ∀ j ∈ finJumps b'.fin, j.there < g'.bo)
+  rank : Ranked g → Ranked g'
+
+theorem GrowR.refl (g : Gen Map) : GrowR g g :=
+  ⟨Nat.le_refl _, rfl, fun _ b _ hb => ⟨b, hb, rfl, rfl⟩, fun _ b hb => Or.inl ⟨b, hb, rfl, rfl⟩, id⟩
+
+theorem GrowR.trans {g0 g1 g2 : Gen Map} (a : GrowR g0 g1) (b : GrowR g1 g2) : GrowR g0 g2 where
+  bo := Nat.le_trans a.bo b.bo
+  drop := b.drop.trans a.drop
+  keep := fun k x hk hx => by
+    obtain ⟨x1, h1, p1, f1⟩ := a.keep k x hk hx
+    obtain ⟨x2, h2, p2, f2⟩ := b.keep k x1 (Nat.lt_of_lt_of_le hk a.bo) h1
+    exact ⟨x2, h2, p2.trans p1, f2.trans f1⟩
+  new := fun k x hx => by
+    rcases b.new k x hx with ⟨x1, h1, p1, f1⟩ | ⟨l, u, j⟩
+    · rcases a.new k x1 h1 with ⟨x0, h0, p0, f0⟩ | ⟨l', u', j'⟩
+      · exact Or.inl ⟨x0, h0, p1.trans p0, f1.trans f0⟩
+      · exact Or.inr ⟨l', Nat.lt_of_lt_of_le u' b.bo, fun jj hj =>
+          Nat.lt_of_lt_of_le (j' jj (f1 ▸ hj)) b.bo⟩
+    · exact Or.inr ⟨Nat.le_trans a.bo l, u, j⟩
+  rank := fun h => b.rank (a.rank h)
+
+/-- Below the old `bo`, which blocks hop up does not change. -/
+theorem GrowR.upAt_iff {g g' : Gen Map} (hg : GrowR g g') {x t : Nat} (hx : x < g.bo) :
+    UpAt g'.blocks x t ↔ UpAt g.blocks x t := by
+  constructor
+  · rintro ⟨b, j, hb, hf, ht, hlt⟩
+    rcases hg.new x b hb with ⟨b0, h0, _, f0⟩ | ⟨l, _, _⟩
+    · exact ⟨b0, j, h0, f0.symm.trans hf, ht, hlt⟩
+    · omega
+  · rintro ⟨b, j, hb, hf, ht, hlt⟩
+    obtain ⟨b', hb', _, f'⟩ := hg.keep x b hx hb
+    exact ⟨b', j, hb', f'.trans hf, ht, hlt⟩
+
+/-- **`GrowR` keeps `UpBelow`.** -/
+theorem GrowR.up {g g' : Gen Map} (hg : GrowR g g') (hu : UpBelow g) : UpBelow g' := by
+  rintro u t ⟨b, j, hb, hf, ht, hlt⟩
+  rcases hg.new u b hb with ⟨b0, h0, _, f0⟩ | ⟨_, _, J⟩
+  · exact Nat.lt_of_lt_of_le (hu u t ⟨b0, j, h0, f0.symm.trans hf, ht, hlt⟩) hg.bo
+  · exact ht ▸ J j (by rw [hf]; simp [finJumps])
+
+/-- A bound of a rank below a label. -/
+theorem rank_bound (ρ : Nat → Nat) : ∀ n : Nat, ∃ M, ∀ j, j < n → ρ j < M
+  | 0 => ⟨0, fun _ h => absurd h (Nat.not_lt_zero _)⟩
+  | n + 1 => by
+    obtain ⟨M, hM⟩ := rank_bound ρ n
+    refine ⟨max M (ρ n + 1), fun j hj => ?_⟩
+    by_cases e : j < n
+    · exact Nat.lt_of_lt_of_le (hM j e) (Nat.le_max_left _ _)
+    · have : j = n := by omega
+      subst this; exact Nat.lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.le_max_right _ _)
+
+/-- **Every `GrowU` is a `GrowR`**: the old blocks keep their ranks, and
+the new ones get the rank `upRk` above every old rank. -/
+theorem GrowU.toR {g g' : Gen Map} (hg : GrowU g g') : GrowR g g' := by
+  refine ⟨hg.bo, hg.drop, hg.keep, fun k b' hb => ?_, ?_⟩
+  · rcases hg.new k b' hb with old | ⟨l, u, J⟩
+    · exact Or.inl old
+    · refine Or.inr ⟨l, u, fun j hj => ?_⟩
+      rcases (J j hj).2 with ⟨a, _⟩ | ⟨_, _, c, _⟩
+      · omega
+      · exact c
+  · rintro ⟨b1, ⟨ρ, hρ⟩, hJ⟩
+    obtain ⟨M, hM⟩ := rank_bound ρ g.bo
+    refine ⟨Nat.le_trans b1 hg.bo, ⟨fun k => if k < g.bo then ρ k else M + upRk g'.blocks k, ?_⟩, ?_⟩
+    · intro k b' hk
+      rcases hg.new k b' hk with ⟨b, hb, _, hf⟩ | ⟨l, u, J⟩
+      · obtain ⟨k1, D⟩ := hρ k b hb
+        refine ⟨k1, fun j hj => ?_⟩
+        rw [hf] at hj
+        have jl := hJ k b hb j hj
+        refine ⟨(D j hj).1, ?_⟩
+        simp only [jl, if_true]
+        split
+        · exact (D j hj).2
+        · exact Nat.lt_of_lt_of_le (hM _ jl) (Nat.le_add_right _ _)
+      · refine ⟨by omega, fun j hj => ?_⟩
+        have R := upRk_lt_of_jumpsU hk J j hj
+        refine ⟨R.1, ?_⟩
+        simp only [show ¬ k < g.bo by omega, if_false]
+        split
+        · rename_i jl; exact Nat.lt_of_lt_of_le (hM _ jl) (Nat.le_add_right _ _)
+        · exact Nat.add_lt_add_left R.2 _
+    · intro k b' hk j hj
+      rcases hg.new k b' hk with ⟨b, hb, _, hf⟩ | ⟨l, u, J⟩
+      · exact Nat.lt_of_lt_of_le (hJ k b hb j (hf ▸ hj)) hg.bo
+      · rcases (J j hj).2 with ⟨a, _⟩ | ⟨_, _, c, _⟩
+        · omega
+        · exact c
+
+/-- **The ranked fact the final pass needs, from a run that starts at
+`gen0`**: the blocks go down in some rank. -/
+theorem GrowR.downRk_gen0 {g : Gen Map} (hg : GrowR gen0 g) : ∃ ρ : Nat → Nat, DownRk ρ g.blocks :=
+  (hg.rank ranked_gen0).2.1
 
 end Comp
 end SkaModel

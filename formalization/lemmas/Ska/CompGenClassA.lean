@@ -64,7 +64,7 @@ theorem closedN0 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN0 S Map lib N 
   obtain ⟨L', hf, rfl, rfl⟩ := runLC_n0_move env sup ha h
   have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowR.refl _, fun _ _ => not_repointG_refl,
     ca_resG_fromL hf H.lu H.cl H.ecl H.sa⟩
 
 /-- **The result `ofSure s` is in the class's result side** when `s` is
@@ -81,13 +81,13 @@ theorem closedN1 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN1 S Map lib N 
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 k).annot P) hs gul tm r
   obtain ⟨hn, R, hgu, hnr⟩ := runOKGen_n1 (N := N) lib M1 H.goal H.nc H.ec H.drop H.up H.cb H.ta h id
   subst hn
-  exact ⟨_, R, hgu, hnr, ca_resG_ofSure (by simp [Sure.bunt, Clean])⟩
+  exact ⟨_, R, hgu.toR, hnr, ca_resG_ofSure (by simp [Sure.bunt, Clean])⟩
 
 /-- **`GrowU` re-points no goal entry**: the old block of a goal entry hops,
 `GrowU` keeps its `fin`, and below `UpBelow` an old block hops up only below
 `bo`, while a re-pointed one hops to a fresh label. -/
 theorem ca_not_repoint {L : Lazy S} {th : Jmp} {g0 g2 : Gen Map} (G : GoalG (Map := Map) L th g0)
-    (hu : UpBelow g0) (hg : GrowU g0 g2) : ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g2 a := by
+    (hu : UpBelow g0) (hg : GrowR g0 g2) : ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g2 a := by
   intro a ha ⟨B, fin, F, o1, o2, F2, h0, h2, l1, _, _, _, _⟩
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
   obtain ⟨_, hlt, B', th', hb⟩ := G.lab e he
@@ -116,7 +116,7 @@ theorem closedN7 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN7 S Map lib N 
   have Hp' : PremG (Map := Map) nx.laz nx.th g1 :=
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
-      up := guq.up H.up, clr := H.clr.growU guq, cb := Rq.cfr.below H.cb }
+      up := guq.up H.up, clr := H.clr.growR guq, cb := Rq.cfr.below H.cb }
   obtain ⟨Qp, Rp, gup, nrp, Resp⟩ := Hp P Hp' h2
   have hre1 := Rq.re
   have hre2 := Rp.re

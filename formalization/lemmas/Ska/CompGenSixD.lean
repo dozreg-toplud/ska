@@ -722,14 +722,14 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
   have b01 : g0.bo ≤ g1.bo := Rb.ext.2.1
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 b01
-  have cl1 : Clear g1 := hcl0.growU Rb.grow
+  have cl1 : Clear g1 := hcl0.growR Rb.grow
   have cb1 : CondBelow g1 := Rb.cfr.below hcb0
   have Ra := Ha goal (hg.mono b01) b1 d1 u1 cl1 cb1 h2
   have lo0 : 1 ≤ x0.th.there := Ra.lo
   have hi0 : x0.th.there < g2.bo := Ra.hi
   have lo1 : 1 ≤ x1.th.there := Rb.lo
   have hi1 : x1.th.there < g1.bo := Rb.hi
-  have cl2 : Clear g2 := cl1.growU Ra.grow
+  have cl2 : Clear g2 := cl1.growR Ra.grow
   have cb2 : CondBelow g2 := Ra.cfr.below cb1
   have u2 : UpBelow g2 := Ra.grow.up u1
   have d2 : g2.drop = false := Ra.ext.2.2.1.trans d1
@@ -941,8 +941,8 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       fun r hr => by rw [hc43]; exact Rc.ncond r hr, ?_, ?_, ?_⟩
     · -- grow
       have GE := growU_emit (b := ⟨[], [], Termin.hop xc.th⟩) (jumpsBelow_hop Rc.lo Rc.hi) u3
-      exact Rb.grow.trans (Ra.grow.trans (GU.trans
-        (Rc.grow.trans (GE.trans (growU_addOps hadd (GE.up u3))))))
+      exact Rb.grow.trans (Ra.grow.trans (GU.toR.trans
+        (Rc.grow.trans (GE.trans (growU_addOps hadd (GE.up u3))).toR)))
     · -- regs
       have := (Rc.regs r hr).resolve_left (fun e => e); simp only [sixGenL_re] at this
       exact Or.inr ⟨by omega, by omega⟩
@@ -1191,7 +1191,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     refine ⟨⟨by have := E04.1; have := E.re; omega, by have := E04.2.1; rw [E.bo]; omega,
         by rw [E.drop]; exact E04.2.2.1, fun k hk => by
           rw [E.blk k (by have := E04.2.1; omega) (nB k hk)]; exact E04.2.2.2 k hk⟩,
-      RS.grow.trans E.grow, RS.cfr.trans E.cfr, by rw [E.th]; simp only [jmp0]; omega,
+      RS.grow.trans E.grow.toR, RS.cfr.trans E.cfr, by rw [E.th]; simp only [jmp0]; omega,
       by rw [E.th, E.bo]; simp only [jmp0]; omega, ?_, fun r hr => ?_, E.dist, fun e he => ?_, fun e he => ?_,
       ?_, fun s hs hf => RS.nec s hs (fun f => hf (E.fits s f)), E.ncond, fun e he r hr => ?_, ?_, ?_⟩
     · -- ent

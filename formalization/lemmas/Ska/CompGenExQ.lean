@@ -186,7 +186,7 @@ abbrev NextGG (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : N
     Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) → th.args = [] →
     1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
     runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
       ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a
 
 /-- **`[0 axe]` is in the class** (axis at least `2`). -/
@@ -199,7 +199,7 @@ theorem nextGG_n0 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) {a
   obtain ⟨rfl, rfl⟩ := e
   have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
-  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) G hnc hec id, GrowU.refl _, fun _ _ => not_repointG_refl⟩
+  exact ⟨_, runOKGen_n0 (N := N) lib M0 (Or.inl hf) G hnc hec id, GrowR.refl _, fun _ _ => not_repointG_refl⟩
 
 /-- **`[1 k]` is in the class.** -/
 theorem nextGG_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k : Noun) :
@@ -208,7 +208,7 @@ theorem nextGG_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k
   have M1 : MinkEq lib P (quote k) (Nomm.n1 k) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 k).annot P) hs gul tm r
   obtain ⟨-, R, hgu, hnr⟩ := runOKGen_n1 (N := N) lib M1 G hnc hec d0 hu hcb hta h id
-  exact ⟨_, R, hgu, hnr⟩
+  exact ⟨_, R, hgu.toR, hnr⟩
 
 /-- **`[7 p q]` under `%done`**: `q` of `SixDG` (a `%6`, any test, labels of
 its result possibly repeated) whose results are `LabUniq` with `Clean`
@@ -236,8 +236,8 @@ theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     · exact ha
     · exact e.elim
   obtain ⟨Q, Rp, hgu, hnr⟩ := Hp (Rq.goalOut b0 (fun r hr => hr.elim)) Rq.ncond Rq.econd lu cl ecl hta b1
-    (Rq.ext.2.2.1.trans d0) (Rq.grow.up hu) (hcl.growU Rq.grow) (Rq.cfr.below hcb) h2
-  exact runOKGD_sevenG (minkC7_seven lib P fp fq) Rq Rp hgu (fun r hr => hr.elim)
+    (Rq.ext.2.2.1.trans d0) (Rq.grow.up hu) (hcl.growR Rq.grow) (Rq.cfr.below hcb) h2
+  exact runOKGD_sevenG (minkC7_seven lib P fp fq) Rq Rp (Rq.grow.trans hgu) hgu.toG (fun r hr => hr.elim)
 
 /-- **The contract of `[7 p q]`** for `p` of `NextGG` and `q` of `SixDG`
 with `LabUniq` results. -/

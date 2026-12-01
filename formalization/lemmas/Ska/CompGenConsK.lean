@@ -38,7 +38,7 @@ theorem runOKGen_cons00 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} (
     (h : runLC env sup (Nomm.cons (Nomm.n0 a) (Nomm.n0 b)) (CGoalL.next L th) region g0 = some (nex, g1))
     (W : Noun → Noun) :
     RunOKGen lib N P f L th (pureWit (Nomm.cons (Nomm.n0 a) (Nomm.n0 b)) (fun _ => Need.none) W) false g0 g1 nex ∧
-      GrowU g0 g1 ∧ ∀ k ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 k := by
+      GrowR g0 g1 ∧ ∀ k ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 k := by
   obtain ⟨hed, tel, hed', tel', gS, CA⟩ := consAt_of_run env sup ha hb G lu d0 hu h
   have CP := consCopyPre CA G cl ecl
   have CR := CopyOKL.runAt CA.cp
@@ -49,7 +49,7 @@ theorem runOKGen_cons00 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} (
   have F := frameG_cons00 CA G hnc hec hcb CR CP LD W
   have FS := frontsG_cons00 CA G hec hcb CR CP W
   obtain ⟨S1, S2, S3⟩ := semCore_cons00 (N := N) lib M CA G hnc hcb hta CR CP W
-  exact ⟨{ toFrameG := F, nec := S3, front := FS, sem := S1, semB := S2 }, CA.grow, CA.norep⟩
+  exact ⟨{ toFrameG := F, nec := S3, front := FS, sem := S1, semB := S2 }, CA.grow.toR, CA.norep⟩
 
 /-- **`+mink` of the cons of two leaves is the pure evaluation.** -/
 theorem minkEq_cons00 (lib : Lib) (P : Noun → Prop) (a b : Nat) :

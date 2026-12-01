@@ -177,9 +177,9 @@ theorem cd_nq_ent (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS
 no re-pointing, and the copy's per-label spec at its inputs. -/
 theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np)
     (G : PremG (Map := Map) L th g0)
-    (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowU gS g2)
+    (Fq : FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq) (Gq : GrowR gS g2)
     (Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a)
-    (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) (Gp : GrowU g2 g3)
+    (Fp : FrameG (Map := Map) hed nq.th Qp g2 g3 np) (Gp : GrowR g2 g3)
     (Np : ∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a)
     (lup : Raw.LabUniq np.laz) (luq : Raw.LabUniq nq.laz)
     (CR : CopyRunAt (g3.emitted ⟨[], [], Termin.hop np.th⟩) g1 ((g3.bo, np.laz) :: entries np.laz)
@@ -187,7 +187,7 @@ theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
     (CP : CopyPreAt (g3.emitted ⟨[], [], Termin.hop np.th⟩) ((g3.bo, np.laz) :: entries np.laz)
       ((g3.bo, nq.laz) :: entries nq.laz))
     (LD : LabDisj nex.laz) :
-    FrameG (Map := Map) L th (consWit spl.K Qp Qq) g0 g1 nex ∧ GrowU g0 g1 ∧
+    FrameG (Map := Map) L th (consWit spl.K Qp Qq) g0 g1 nex ∧ GrowR g0 g1 ∧
       ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a := by
   have d3 : g3.drop = false := Fp.drop.trans (Fq.drop.trans CA.dS)
   obtain ⟨Pc, PPC, OC, AC⟩ := CR
@@ -202,10 +202,10 @@ theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
   have r1 := Fq.re
   have r2 := Fp.re
   have b0 := G.bo
-  have G3 : GrowU g0 g3 := CA.growS.trans (Gq.trans Gp)
+  have G3 : GrowR g0 g3 := CA.growS.toR.trans (Gq.trans Gp)
   have U3 : UpBelow g3 := G3.up G.up
   have GC : GrowU g3 g1 := (growU_emit (jumpsBelow_hop Fp.lo Fp.hi) U3).trans PPC.growU
-  have G1 : GrowU g0 g1 := G3.trans GC
+  have G1 : GrowR g0 g1 := G3.trans GC.toR
   have CB3 : CondBelow g3 := Fp.cfr.below (Fq.cfr.below (CA.condBelowS G))
   -- the labels
   have hedL : ∀ e ∈ entries hed, e.1 ∈ (entries L).map Prod.fst ∧ e.1 < g0.bo := fun e he => by
@@ -334,7 +334,7 @@ theorem frameG_consG (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel
     rfl
   · obtain ⟨hm, B, j, blk⟩ := QN e he
     have lk := lnL e he
-    refine ⟨hm.imp id fun h => ⟨h.1, by omega⟩, let ⟨B', h'⟩ := cb_lab_grow GC lk blk; ⟨B', j, h'⟩⟩
+    refine ⟨hm.imp id fun h => ⟨h.1, by omega⟩, let ⟨B', h'⟩ := cb_lab_grow GC.toR lk blk; ⟨B', j, h'⟩⟩
   · obtain ⟨vp, vq, dp, wp, dq, wq, hp, hq', -, rfl, rfl⟩ := hq
     rcases hr with h | h
     · have := Fp.dreg s vp dp wp r hp h; exact ⟨by omega, by omega⟩

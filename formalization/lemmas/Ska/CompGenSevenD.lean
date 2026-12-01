@@ -33,17 +33,20 @@ theorem not_repointG_refl {g : Gen Map} {a : Nat} : ¬ RepointG g g a := by
 
 /-- **`[7 p q]` under any goal, in the new relation**: `RunOKGD` of `q`
 (labels possibly repeated) and `RunOKGen` of `p` at `q`'s result, `p`
-reading no goal register and adding blocks as `GrowU` does, give `RunOKGD`
-of the whole.  `q`'s agreement at a label comes from the whole's at that
-label and `p`'s fronts there (`agreeGA_seven`; since C16 `sem` assumes
-`AgreeGA`, so the semantic part asks nothing about re-pointing: the premise
-that `p` re-points none of `q`'s entries is gone, and what keeps a
-re-pointing `p` out is `GrowU g1 g2` alone, the frame). -/
+reading no goal register, give `RunOKGD` of the whole.  `q`'s agreement at
+a label comes from the whole's at that label and `p`'s fronts there
+(`agreeGA_seven`; since C16 `sem` assumes `AgreeGA`, so the semantic part
+asks nothing about re-pointing).  The frame (since C17): the WHOLE run
+grows in some rank (`GrowR g0 g2`; `JumpsU` of the whole is false when `p`
+re-points a lazy block of `q`), and `p`'s run is a `GrowG`, so it may
+re-point `q`'s entries (`GrowR.transG`, `CompGenClassQ.lean`, gives the
+first from `q`'s `GrowR`, `p`'s `GrowG` and `JNewG`; a `p` that re-points
+nothing has `GrowR g1 g2` and `GrowR.trans` does). -/
 theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
     {goal : CGoal S} {Qp : Wit} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGD (Map := Map) lib N (Img lib P fb) fc goal g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hg : ∀ r, GMem goal r → r < g0.re) :
+    (hgr : GrowR g0 g2) (hgg : GrowG nx.laz g1 g2) (hg : ∀ r, GMem goal r → r < g0.re) :
     RunOKGD lib N P f goal g0 g2 nex := by
   have q1 := Rq.ext.1
   have q2 := Rq.ext.2.1
@@ -112,7 +115,7 @@ theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
       · rcases hx.1 with h' | h'
         · omega
         · have := hned x h'; omega
-  refine ⟨⟨by omega, by omega, Rp.drop.trans Rq.ext.2.2.1, fun o ho => ?_⟩, Rq.grow.trans hgu,
+  refine ⟨⟨by omega, by omega, Rp.drop.trans Rq.ext.2.2.1, fun o ho => ?_⟩, hgr,
     Rq.cfr.trans Rp.cfr, Rp.lo, Rp.hi, ?_, fun r hr => ?_, Rp.dist, fun e he => ⟨(Rp.eregs e he).1, fun r hr => ?_⟩,
     fun e he => ?_, Rp.labDisj, fun s hs hf => ?_, Rp.ncond, Rp.econd, ?_, ?_⟩
   · -- ext
@@ -124,7 +127,7 @@ theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
     · have e' : nex.th = nx.th := e
       rw [e']
       rcases Rq.ent with f | e2
-      · exact Or.inl (f.growU Rq.hi hgu)
+      · exact Or.inl (f.growG Rq.hi hgg)
       · exact Or.inr e2
   · -- regs
     rcases Rp.regs r hr with h | h
@@ -254,7 +257,8 @@ theorem seven0_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
   have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
   have Rp := runOKGen_n0_at (N := N) Rq b0 (fun r hr => hr.elim) M0 hf id
-  exact runOKGD_sevenG (minkC7_seven lib P (slot axe) fq) Rq Rp (GrowU.refl _) (fun r hr => hr.elim)
+  exact runOKGD_sevenG (minkC7_seven lib P (slot axe) fq) Rq Rp (Rq.grow.trans (GrowR.refl _)) (GrowR.refl _).toG
+    (fun r hr => hr.elim)
 
 /-- **The contract of `[7 [0 axe] [6 [2 [0 3] [0 2]] [0 2] [0 2]]]`**, the
 first through `[7 p q]` in the new relation: the `%6` with a calling test

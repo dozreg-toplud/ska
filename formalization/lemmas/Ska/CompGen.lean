@@ -288,11 +288,20 @@ structure GrowG (L : Lazy S) (g g' : Gen Map) : Prop where
   new : ∀ k b', HoonMap.get g'.blocks k = some b' →
     (∃ b, HoonMap.get g.blocks k = some b ∧ b'.par = b.par) ∨ (g.bo ≤ k ∧ k < g'.bo)
 
-theorem GrowU.toG {L : Lazy S} {g g' : Gen Map} (h : GrowU g g') : GrowG L g g' :=
+theorem GrowR.toG {L : Lazy S} {g g' : Gen Map} (h : GrowR g g') : GrowG L g g' :=
   ⟨fun k b hk hb => by
     obtain ⟨b', h1, h2, h3⟩ := h.keep k b hk hb
     exact ⟨b', h1, h2, Or.inl h3⟩,
    fun k b' hb => (h.new k b' hb).imp (fun ⟨b, h1, h2, _⟩ => ⟨b, h1, h2⟩) (fun ⟨h1, h2, _⟩ => ⟨h1, h2⟩)⟩
+
+theorem GrowU.toG {L : Lazy S} {g g' : Gen Map} (h : GrowU g g') : GrowG L g g' := h.toR.toG
+
+/-- A block with no parameters stays one under `GrowG` (it keeps `par`). -/
+theorem Fresh.growG {L : Lazy S} {g g' : Gen Map} {j : Jmp} (h : Fresh g j) (hl : j.there < g.bo)
+    (hg : GrowG L g g') : Fresh g' j := by
+  obtain ⟨b, hb, hp, ha⟩ := h
+  obtain ⟨b', hb', hp', _⟩ := hg.keep _ b hl hb
+  exact ⟨b', hb', hp'.trans hp, ha⟩
 
 /-- **The entries at one label have pairwise apart registers.** -/
 def LabDisj (laz : Lazy S) : Prop :=
