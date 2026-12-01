@@ -3,6 +3,7 @@ import lemmas.Glue.BakeLeaf
 import lemmas.Compiler.PokeLinkJetted
 import lemmas.Compiler.PokeLinkSrEnd
 import lemmas.Compiler.PokeLinkAnaRegs
+import lemmas.Compiler.RegisterFastPost
 
 /-!
 # The poke leaf `hSp` of `full17_inst` from `AnaRegsGood` alone (track P, README Gaps 23)
@@ -19,9 +20,12 @@ at every reached `PGood9` state and the route's `jetP` (`Glue/Instance17.lean`):
 * **`spJetReach_of`**: `SpJetReach env jetP` from `AnaRegsGood env`;
 * **`spLeavesReach17_of`**: `hSp` from `AnaRegsGood envP`;
 * **`spLeavesReach17_of_fast`**: `hSp` from `RegFastKeep RegsOK`, a fact of the pill's
-  `+register-fast` alone (`anaRegsGood_of_fast`).
+  `+register-fast` alone (`anaRegsGood_of_fast`);
+* **`spLeavesReach17`**: `hSp`, with no hypothesis (`regFast_keeps_ok`,
+  `Compiler/RegisterFastPost.lean`).
 
-So the poke side of `full17_inst` asks `RegFastKeep RegsOK` and nothing else of `+ska-poke`.
+So the poke side of `full17_inst` asks nothing of `+ska-poke` any more: `hSp` is
+`spLeavesReach17`.
 -/
 
 namespace Formalization
@@ -132,6 +136,12 @@ return of the gate from `RegsOK` registrations has `RegsOK` registrations (`anaR
 `Compiler/PokeLinkAnaRegs.lean`). -/
 theorem spLeavesReach17_of_fast (hK : RegFastKeep RegsOK) : SpLeavesReach envP jetP true false bakeFuel :=
   spLeavesReach17_of (anaRegsGood_of_fast envP rfl hK)
+
+/-- **The poke leaf `hSp` of `full17_inst`, with no hypothesis**: `RegFastKeep RegsOK` is
+`regFast_keeps_ok` (`Compiler/RegisterFastPost.lean`).  This term discharges the argument `hSp`
+of `full17_inst`. -/
+theorem spLeavesReach17 : SpLeavesReach envP jetP true false bakeFuel :=
+  spLeavesReach17_of_fast regFast_keeps_ok
 
 end Glue
 end SkaModel
