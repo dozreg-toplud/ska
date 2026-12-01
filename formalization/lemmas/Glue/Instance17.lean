@@ -1,6 +1,8 @@
 import lemmas.Glue.Assemble17
 import lemmas.Compiler.PokeLinkFlags
 import lemmas.Glue.SccLeaf
+import lemmas.Compiler.PokeLinkLoopTotal
+import lemmas.Compiler.PokeLinkTop5
 
 /-!
 # The top theorem at CONCRETE arms and data (track G3, 2026-12-01)
@@ -259,8 +261,9 @@ theorem ringBlind_DOf (T : FinTab) : RingBlindD (DOf T) := by
   rw [hotP_empty, hotP_empty]
 
 /-- **What `StableDR` asks of a poke at an old bell `b`**, piece by piece, beyond the bells `b`
-reaches (proved: `reach_frame`): their flags (P: `flagsOf_poke`), their final data and `b`'s own
-(I: the loop's frame), and `b`'s inlined nomm (the frame of `inlinedM`). -/
+reaches (proved: `reach_frame`): their flags (PROVED, G6: `code_frame`), their final data and
+`b`'s own (I: the loop's frame; the open part, `FrameTab`), and `b`'s inlined nomm (PROVED, G6:
+`inl_frame`). -/
 structure FrameAt (T : FinTab) (L : LongB FinMap) (j h : Noun) (L' : LongB FinMap) (j' : Noun) (b : Bell) : Prop where
   code : ∀ c, Compiler.Reach L.code b c →
     Compiler.codeOf (codeNoun flagsOf L'.code) c = Compiler.codeOf (codeNoun flagsOf L.code) c
@@ -292,11 +295,22 @@ theorem piecesEq_of_frame {T : FinTab} {L L' : LongB FinMap} {j j' h : Noun} {b 
   bake := rfl
   pes := H.pes.symm
 
+/-- **What the frame of `+ska-poke` still asks, all of it on `T`** (G6, 2026-12-01), at an old
+bell `b`: the final data of the bells `b` reaches and `b`'s own are kept (I: the loop's frame).
+The other two fields of `FrameAt` are theorems now: the flags (`code_frame`, from P's
+`flagsOf_loop` and `loopTotal_of`) and the inlined nomm (`inl_frame`). -/
+structure FrameTab (T : FinTab) (L : LongB FinMap) (h : Noun) (L' : LongB FinMap) (b : Bell) : Prop where
+  need : ∀ c, Compiler.Reach L.code b c → T.need L' h c = T.need L h c
+  sure : ∀ c, Compiler.Reach L.code b c → T.sure L' h c = T.sure L h c
+  sof : T.sof L' h b = T.sof L h b
+  ord : T.ord L' h b = T.ord L h b
+  pes : T.pes L' h b = T.pes L h b
+
 /-- **The frame of `+ska-poke`** (the smaller statement `StableDR` reduces to at `DOf T`), at the
-states whose table is in `X`. -/
+states whose table is in `X`: `FrameTab` at every old bell. -/
 def FramePoke (Ar : ArmsP) (T : FinTab) (X : LongB FinMap → Prop) : Prop :=
   ∀ (st : PSt) s f r b nb, X st.long → I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
-    realOf st.long.code b = some nb → FrameAt T st.long st.jets st.hot r.2.1 r.2.2.1 b
+    realOf st.long.code b = some nb → FrameTab T st.long st.hot r.2.1 b
 
 /-- **An old bell reaches the same bells after the poke**: an old bell of a closed table reaches after `+ska-poke`
 what it reached before (P's `reach_old`, `reach_mono_old` on `addCode`). -/
@@ -317,21 +331,6 @@ theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → 
     obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
     cases e
     exact ⟨fun hr => (reach_old (addsTo_addCode _ _) hC hr hb).2, reach_mono_old (addsTo_addCode _ _)⟩
-
-/-- **`StableDR` at `DOf T` from the frame** (`StableLeaves.stableD`), on a route whose reached
-states are `PGood9` (the table is closed: `PGood2.closed`). -/
-theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
-    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {T : FinTab} (hR : Route14 Ar env jet fold frozen bf)
-    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) {X : LongB FinMap → Prop}
-    (hX : ∀ st, I14 st → X st.long) (H : FramePoke Ar T X) : StableDR Ar (DOf T) := by
-  intro st s f r b nb hi hp hb
-  have hp' := hp
-  rw [hR.skaPoke] at hp'
-  have hC : CodeClosed st.long.code := (hG st hi.1).good8.good7.good6.good5.good4.good3.good2.closed
-  have hb' : FinMap.get st.long.code b ≠ none := fun h0 => by
-    have h0' : Treap.get st.long.code b = none := h0
-    simp [realOf, h0'] at hb
-  exact piecesEq_of_frame (reach_frame hp' hC hb') (H st s f r b nb (hX st hi) hi hp hb)
 
 /-! ## FINDING 2 (G3) and its repair (G4): the leaves of `+compile-unary` -/
 
@@ -517,6 +516,272 @@ theorem reach_inl {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.
   split at h'
   · exact reach_inlinedM hC hI _ b nm h'
   · cases h'
+
+/-! ## The frame of `+ska-poke`: the flags and the inlined nomm of an old bell (G6) -/
+
+/-- **`+ska-poke` keeps the code entry of an old bell as the compile reads it** (its `pure` flag in
+`codeNoun flagsOf`): the entry stays (`addsTo_addCode`) and so do its flags (P's `flagsOf_loop`:
+the SCC loop of the poke returns, `loopTotal_of`, and its solution extends the old one). -/
+theorem code_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {s f : Noun} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f st.long st.jets st.hot = some r)
+    (hg : PGood5 Cls st) {c : Bell} (hc : FinMap.get st.long.code c ≠ none) :
+    Compiler.codeOf (codeNoun flagsOf r.2.1.code) c = Compiler.codeOf (codeNoun flagsOf st.long.code) c := by
+  have hN := noAx0_poke hg e
+  have g4 := hg.good4
+  obtain ⟨F, hF, hFt⟩ := g4.flags
+  cases f with
+  | atom _ => simp [anaArmP] at e
+  | cell f1 f2 =>
+    simp only [anaArmP, Option.map_eq_some_iff] at e
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
+    unfold skaPokeB at hk
+    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
+    obtain ⟨bg, hbg, e⟩ := Option.map_eq_some_iff.1 hk
+    cases e
+    have hA := addsTo_addCode st.long.code bg.1
+    have hcl := g4.good3.good2.closed
+    obtain ⟨hC', -, -⟩ := addCode_closed hcl g4.good3.vars hbg
+    have hI' := infoCalls_addCode g4.info hbg
+    obtain ⟨L, hL⟩ := tarjanExists (newCode st.long.code bg.1)
+    obtain ⟨G, hG⟩ := loopTotal_of hA hC' hI' hN hFt L hL
+    have hfl := (flagsOf_loop hA hcl g4.info hC' hI' hL hF hG c).2 hc
+    cases h0 : FinMap.get st.long.code c with
+    | none => exact absurd h0 hc
+    | some e0 =>
+      have h1 := hA.old c e0 h0
+      have k1 := codeNoun_getF flagsOf (addCode st.long.code (newCode st.long.code bg.1)) c
+      have k0 := codeNoun_getF flagsOf st.long.code c
+      rw [show FinMap.get (addCode st.long.code (newCode st.long.code bg.1)) c = some e0 from h1] at k1
+      rw [show FinMap.get st.long.code c = some e0 from h0] at k0
+      rw [hfl] at k1
+      have key : getF mugF c.toNoun (codeNoun flagsOf (addCode st.long.code (newCode st.long.code bg.1))) =
+          getF mugF c.toNoun (codeNoun flagsOf st.long.code) := k1.trans k0.symm
+      show Compiler.codeOf (codeNoun flagsOf (addCode st.long.code (newCode st.long.code bg.1))) c = _
+      unfold Compiler.codeOf
+      rw [key]
+
+
+/-- What the walk of `+inlined` reads at a direct callee: the test `inlOK` and the recursion. -/
+def InlLe (calls calls' : Bell → Bell → Bool) (hot hot' single single' : Bell → Bool) (go go' : Bell → Option Nomm)
+    (c : Bell) : Prop :=
+  hot c = hot' c ∧ single c = single' c ∧ calls c c = calls' c c ∧ ∀ m, go c = some m → go' c = some m
+
+/-- A case of `inlWalk_le` with two parts. -/
+local macro "inlle_bin " ihp:ident ihq:ident : tactic => `(tactic| (
+    intro m H h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h ⊢
+    obtain ⟨a, ha, d, hd, hm⟩ := h
+    exact ⟨a, $ihp a (fun i hi => H i (by simp [Comp.callInfos, hi])) ha,
+      d, $ihq d (fun i hi => H i (by simp [Comp.callInfos, hi])) hd, hm⟩))
+
+/-- A case with one part. -/
+local macro "inlle_un " ihp:ident : tactic => `(tactic| (
+    intro m H h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h ⊢
+    obtain ⟨a, ha, hm⟩ := h
+    exact ⟨a, $ihp a (fun i hi => H i (by simp [Comp.callInfos, hi])) ha, hm⟩))
+
+/-- **The walk of `+inlined` reads its parameters at the direct callees of the nomm only, and is
+monotone in the recursion**: what it gives stays under parameters that agree there and a
+recursion that answers more. -/
+theorem inlWalk_le {calls calls' : Bell → Bell → Bool} {hot hot' single single' : Bell → Bool}
+    {go go' : Bell → Option Nomm} :
+    ∀ (nm m : Nomm), (∀ i ∈ Comp.callInfos nm, InlLe calls calls' hot hot' single single' go go' i.1) →
+      inlWalk calls hot single go nm = some m → inlWalk calls' hot' single' go' nm = some m := by
+  intro nm
+  induction nm with
+  | n0 _ => intro m _ h; simpa [inlWalk] using h
+  | n1 _ => intro m _ h; simpa [inlWalk] using h
+  | n3 p ihp => inlle_un ihp
+  | n4 p ihp => inlle_un ihp
+  | n11s _ q _ ihq => inlle_un ihq
+  | cons p q ihp ihq => inlle_bin ihp ihq
+  | n5 p q ihp ihq => inlle_bin ihp ihq
+  | n7 p q ihp ihq => inlle_bin ihp ihq
+  | n10 _ p q ihp ihq => inlle_bin ihp ihq
+  | n11d _ p q _ ihp ihq => inlle_bin ihp ihq
+  | n12 p q ihp ihq => inlle_bin ihp ihq
+  | mean p _ q _ _ ihp ihq => inlle_bin ihp ihq
+  | n6 p q r ihp ihq ihr =>
+    intro m H h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h ⊢
+    obtain ⟨a, ha, d, hd, e, he, hm⟩ := h
+    exact ⟨a, ihp a (fun i hi => H i (by simp [Comp.callInfos, hi])) ha,
+      d, ihq d (fun i hi => H i (by simp [Comp.callInfos, hi])) hd,
+      e, ihr e (fun i hi => H i (by simp [Comp.callInfos, hi])) he, hm⟩
+  | n2 p q info ihp ihq =>
+    intro m H h
+    rcases info with _ | ⟨c0, k⟩
+    · simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h ⊢
+      obtain ⟨a, ha, d, hd, hm⟩ := h
+      exact ⟨a, ihp a (fun i hi => H i (by simp [Comp.callInfos, hi])) ha,
+        d, ihq d (fun i hi => H i (by simp [Comp.callInfos, hi])) hd, hm⟩
+    · simp only [inlWalk, Option.bind_eq_some_iff] at h ⊢
+      obtain ⟨a, ha, d, hd, h⟩ := h
+      obtain ⟨h1, h2, h3, h4⟩ := H (c0, k) (by simp [Comp.callInfos])
+      refine ⟨a, ihp a (fun i hi => H i (by simp [Comp.callInfos, hi])) ha,
+        d, ihq d (fun i hi => H i (by simp [Comp.callInfos, hi])) hd, ?_⟩
+      have eok : inlOK calls' hot' single' c0 k q = inlOK calls hot single c0 k q := by
+        simp only [inlOK, h1, h2, h3]
+      rw [eok]
+      by_cases hok : inlOK calls hot single c0 k q = true
+      · rw [if_pos hok] at h ⊢
+        obtain ⟨m0, hg, h⟩ := Option.bind_eq_some_iff.1 h
+        exact Option.bind_eq_some_iff.2 ⟨m0, h4 m0 hg, h⟩
+      · rw [if_neg hok] at h ⊢
+        exact h
+
+/-- **`+inlined` from a bell in `P` reads the table at the bells of `P`, and is monotone in the
+fuel**, for a set `P` closed under the direct calls of its nomms. -/
+theorem inlinedM_le {code code' : Bell → Option Nomm} {calls calls' : Bell → Bell → Bool}
+    {hot hot' single single' : Bell → Bool} {P : Bell → Prop}
+    (hP : ∀ b nb, P b → code b = some nb → code' b = some nb ∧ ∀ i ∈ Comp.callInfos nb,
+      P i.1 ∧ hot i.1 = hot' i.1 ∧ single i.1 = single' i.1 ∧ calls i.1 i.1 = calls' i.1 i.1) :
+    ∀ (f f' : Nat) (b : Bell) (m : Nomm), f ≤ f' → P b → inlinedM code calls hot single f b = some m →
+      inlinedM code' calls' hot' single' f' b = some m := by
+  intro f
+  induction f with
+  | zero => intro f' b m _ _ h; simp [inlinedM] at h
+  | succ f ih =>
+    intro f' b m hle hb h
+    obtain ⟨f'', rfl⟩ : ∃ f'', f' = f'' + 1 := ⟨f' - 1, by omega⟩
+    simp only [inlinedM, Option.bind_eq_some_iff] at h ⊢
+    obtain ⟨nb, hnb, hw⟩ := h
+    obtain ⟨hc', hI⟩ := hP b nb hb hnb
+    exact ⟨nb, hc', inlWalk_le nb m (fun i hi => ⟨(hI i hi).2.1, (hI i hi).2.2.1, (hI i hi).2.2.2,
+      fun m0 hg => ih f'' i.1 m0 (by omega) (hI i hi).1 hg⟩) hw⟩
+
+/-- `inlOf` is what `inlinedM` gives at any fuel where it answers. -/
+theorem inlOf_of {L : LongB FinMap} {hot : Bell → Bool} {b : Bell} {fuel : Nat} {nm : Nomm}
+    (h : inlinedM (realOf L.code) (callsP L) hot (singleP L) fuel b = some nm) : inlOf L hot b = some nm := by
+  have hx : ∃ fuel nm, inlinedM (realOf L.code) (callsP L) hot (singleP L) fuel b = some nm := ⟨fuel, nm, h⟩
+  unfold inlOf
+  rw [dif_pos hx]
+  obtain ⟨nm0, h0⟩ := Classical.choose_spec hx
+  have mono := inlinedM_le (code := realOf L.code) (calls := callsP L) (hot := hot) (single := singleP L)
+    (P := fun _ => True) (fun b nb _ hb => ⟨hb, fun i _ => ⟨trivial, rfl, rfl, rfl⟩⟩)
+  have a := mono _ (max fuel (Classical.choose hx)) b nm (Nat.le_max_left _ _) trivial h
+  have c := mono _ (max fuel (Classical.choose hx)) b nm0 (Nat.le_max_right _ _) trivial h0
+  rw [h0, Option.some.inj (c.symm.trans a)]
+
+/-- `inlOf` carries to a table and a test that agree with the first on a set of bells closed under
+the direct calls of its nomms. -/
+theorem inlOf_le {L L' : LongB FinMap} {hot hot' : Bell → Bool} {P : Bell → Prop}
+    (hP : ∀ b nb, P b → realOf L.code b = some nb → realOf L'.code b = some nb ∧ ∀ i ∈ Comp.callInfos nb,
+      P i.1 ∧ hot i.1 = hot' i.1 ∧ singleP L i.1 = singleP L' i.1 ∧ callsP L i.1 i.1 = callsP L' i.1 i.1)
+    {b : Bell} {nm : Nomm} (hb : P b) (h : inlOf L hot b = some nm) : inlOf L' hot' b = some nm := by
+  unfold inlOf at h
+  split at h
+  · exact inlOf_of (inlinedM_le hP _ _ b nm (Nat.le_refl _) hb h)
+  · cases h
+
+/-- **`+inlined` of an old bell is kept when the table grows** (`AddsTo`; closed, with `InfoCalls`):
+the walk reads the nomms, `calls` and SCCs of the bells the old bell reaches, all old (P's
+`reach_old`, `inScc_old`). -/
+theorem inlOf_adds {L L' : LongB FinMap} {nc : FinMap Bell (VarEntry FinMap)} (hA : AddsTo L.code nc L'.code)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hot : Bell → Bool) {b : Bell}
+    (hb : FinMap.get L.code b ≠ none) : inlOf L' hot b = inlOf L hot b := by
+  have hold : ∀ c, Compiler.Reach L.code b c →
+      ∃ e, FinMap.get L.code c = some e ∧ FinMap.get L'.code c = some e := by
+    intro c hr
+    have hk := (reach_old hA hC (reach_mono_old hA hr) hb).1
+    cases h0 : FinMap.get L.code c with
+    | none => exact absurd h0 hk
+    | some e => exact ⟨e, rfl, hA.old c e h0⟩
+  have hdat : ∀ c, Compiler.Reach L.code b c → realOf L'.code c = realOf L.code c ∧
+      singleP L' c = singleP L c ∧ callsP L' c c = callsP L c c := by
+    intro c hr
+    obtain ⟨e, h0, h1⟩ := hold c hr
+    have h0' : Treap.get L.code c = some e := h0
+    have h1' : Treap.get L'.code c = some e := h1
+    refine ⟨by simp only [realOf, h0', h1'], ?_, by simp only [callsP, h0, h1]⟩
+    have hk : FinMap.get L.code c ≠ none := by rw [h0]; simp
+    have hs : (∀ d, InScc L'.code c d → d = c) ↔ (∀ d, InScc L.code c d → d = c) :=
+      forall_congr' fun d => by rw [inScc_old hA hC hk d]
+    exact decide_eq_decide.2 hs
+  have hcal : ∀ c nb, Compiler.Reach L.code b c → realOf L.code c = some nb →
+      ∀ i ∈ Comp.callInfos nb, Compiler.Reach L.code b i.1 := by
+    intro c nb hr hn i hi
+    obtain ⟨e, h0, -⟩ := hold c hr
+    have h0' : Treap.get L.code c = some e := h0
+    simp only [realOf, h0', Option.map_some, Option.some.injEq] at hn
+    subst hn
+    exact hr.trans (reach_callee hC hI h0 hi)
+  have fwd : ∀ nm, inlOf L hot b = some nm → inlOf L' hot b = some nm := fun nm =>
+    inlOf_le (P := Compiler.Reach L.code b) (fun c nb hr hn => ⟨(hdat c hr).1.trans hn, fun i hi =>
+      have hri := hcal c nb hr hn i hi
+      ⟨hri, rfl, (hdat i.1 hri).2.1.symm, (hdat i.1 hri).2.2.symm⟩⟩) (Compiler.Reach.refl b)
+  have bwd : ∀ nm, inlOf L' hot b = some nm → inlOf L hot b = some nm := fun nm =>
+    inlOf_le (P := Compiler.Reach L.code b) (fun c nb hr hn =>
+      have hn' : realOf L.code c = some nb := (hdat c hr).1.symm.trans hn
+      ⟨hn', fun i hi =>
+        have hri := hcal c nb hr hn' i hi
+        ⟨hri, rfl, (hdat i.1 hri).2.1, (hdat i.1 hri).2.2⟩⟩) (Compiler.Reach.refl b)
+  cases h : inlOf L hot b with
+  | some nm => exact fwd nm h
+  | none =>
+    cases h' : inlOf L' hot b with
+    | none => rfl
+    | some nm => rw [bwd nm h'] at h; cases h
+
+/-- `+ska-poke` only adds to the code table. -/
+theorem anaArmP_adds {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {s f j h : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j h = some r) :
+    ∃ nc, AddsTo L.code nc r.2.1.code := by
+  cases f with
+  | atom _ => simp [anaArmP] at e
+  | cell f1 f2 =>
+    simp only [anaArmP, Option.map_eq_some_iff] at e
+    obtain ⟨⟨rb, L', reg'⟩, hk, rfl⟩ := e
+    unfold skaPokeB at hk
+    obtain ⟨q, -, hk⟩ := Option.bind_eq_some_iff.1 hk
+    obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
+    cases e
+    exact ⟨_, addsTo_addCode _ _⟩
+
+/-- **`+ska-poke` keeps the inlined nomm of an old bell**, at `jets-hot = ~` (no callee is hot,
+whatever the jets noun). -/
+theorem inl_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
+    {regOf : Noun → R} {jetsOf : Noun → Noun → R → LongB FinMap → LongB FinMap → Noun} {newOf : R → Noun}
+    {s f j : Noun} {L : LongB FinMap} {r : Bell × LongB FinMap × Noun × Noun}
+    (e : anaArmP env jet fold frozen fuel bf regOf jetsOf newOf s f L j (A 0) = some r)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) {b : Bell} (hb : FinMap.get L.code b ≠ none) :
+    inlP r.2.1 r.2.2.1 (A 0) b = inlP L j (A 0) b := by
+  obtain ⟨nc, hA⟩ := anaArmP_adds e
+  show inlOf r.2.1 (hotP r.2.2.1 (A 0)) b = inlOf L (hotP j (A 0)) b
+  rw [hotP_empty, hotP_empty]
+  exact inlOf_adds hA hC hI _ hb
+
+/-- **`StableDR` at `DOf T` from the frame** (`StableLeaves.stableD`), on a route whose reached
+states are `PGood9` (the table is closed: `PGood2.closed`; `jets-hot = ~`): `FrameAt` from the
+frame of `T` (`FrameTab`), `code_frame` and `inl_frame`. -/
+theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {T : FinTab} (hR : Route14 Ar env jet fold frozen bf)
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) {X : LongB FinMap → Prop}
+    (hX : ∀ st, I14 st → X st.long) (H : FramePoke Ar T X) : StableDR Ar (DOf T) := by
+  intro st s f r b nb hi hp hb
+  have hp' := hp
+  rw [hR.skaPoke] at hp'
+  have g9 := hG st hi.1
+  have g5 := g9.good8.good7.good6.good5
+  have hC : CodeClosed st.long.code := g5.good4.good3.good2.closed
+  have hb' : FinMap.get st.long.code b ≠ none := fun h0 => by
+    have h0' : Treap.get st.long.code b = none := h0
+    simp [realOf, h0'] at hb
+  have H' := H st s f r b nb (hX st hi) hi hp hb
+  obtain ⟨nc, hA⟩ := anaArmP_adds hp'
+  refine piecesEq_of_frame (reach_frame hp' hC hb')
+    ⟨fun c hr => code_frame hp' g5 (reach_old hA hC (reach_mono_old hA hr) hb').1, H'.need, H'.sure, H'.sof, H'.ord,
+      H'.pes, ?_⟩
+  rw [g9.hot] at hp' ⊢
+  exact inl_frame hp' hC g5.good4.info hb'
 
 /-- `call.cole` of the jets noun of a `PGood6` state is the `COLE` the gates read. -/
 theorem coleP_of_good {st : PSt} (hg : PGood6 OptTotal st) {COLE : Noun}
