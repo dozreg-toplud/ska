@@ -1,4 +1,8 @@
 compiles whose blocks break JumpsU 44 first (case, block, jumps to, which hops up to) ('[%case [7 [6 [5 [0 2] 0 3] [0 2] 0 3] 6 [3 0 1] [0 2] 4 0 1]]', 5, 3, [18])
+measure: runs 8024 Ranked before 8024 Ranked before and not after 0 first None
+measure: runs with a new block out of [bo0, bo1) or jumping to bo1 or above 0
+measure: runs that meet the hypotheses of ranked_insert 8024 (of them re-pointing: 44 ) first that does not None
+measure: runs that change an old terminator (re-point) 44 (at a goal with no entry: 0 ); runs whose new blocks break JumpsU 60 (of them re-pointing: 4 ) first ('[%case [7 [6 [5 [0 2] 0 3] [0 2] 0 3] 6 [3 0 1] [0 2] 4 0 1]]', '%7 p= %6 p= %5 p= %0 p=2 q= %0 p=3 q= %0 p=2 r= %0 p=3 q= %6 p= %3 p= %0 p=1 q= ', 5, 3, [18])
 compiles 576 fresh lazy labels 4176 re-pointed 200 reads {'new': 1508, 'sure': 780, 'ent': 4, 'old': 40, 'goal': 0, 'own': 0}
 first sure [%case [7 [4 0 2] 6 [3 0 1] [0 2] 4 0 1]]
 first new [%case [7 [4 0 2] 6 [3 0 1] [6 [5 [0 2] 0 3] [0 2] 1 1] 0 1]]

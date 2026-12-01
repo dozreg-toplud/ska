@@ -74,6 +74,32 @@ def jnewB (g0 g1 : Gen FM) : Bool :=
     | Option.none, some b => jumpsUB g1 k b.fin
     | _, _ => true
 
+/-- One round of "one more than every jump's target" on a list of ranks. -/
+def rankStep (g : Gen FM) (r : List Nat) : List Nat :=
+  (List.range r.length).map fun k => match blk g k with
+    | some b => ((finJumps b.fin).map fun j => r.getD j.there 0 + 1).foldl max 0
+    | Option.none => 0
+
+def rankIter (g : Gen FM) : Nat → List Nat → List Nat
+  | 0, r => r
+  | n + 1, r => rankIter g n (rankStep g r)
+
+/-- `Ranked g` (`CompGrowU.lean`, the measure of `GrowR` and `JNewG` since
+C17): `1 ≤ bo`, every jump is below `bo`, and the blocks go down in a rank
+(`DownRk`), here the longest path, found by `bo + 1` rounds. -/
+def rankedB (g : Gen FM) : Bool :=
+  let r := rankIter g (g.bo + 1) (List.replicate (g.bo + 4) 0)
+  decide (1 ≤ g.bo) && (List.range (g.bo + 4)).all fun k => match blk g k with
+    | some b => decide (1 ≤ k) && (finJumps b.fin).all fun j =>
+        decide (1 ≤ j.there) && decide (j.there < g.bo) && decide (r.getD j.there 0 < r.getD k 0)
+    | Option.none => true
+
+/-- `JNewG g0 g1`'s first half: a block new in `g1` jumps below `g1.bo`. -/
+def jnewRB (g0 g1 : Gen FM) : Bool :=
+  (List.range (g1.bo + 4)).all fun k => match blk g0 k, blk g1 k with
+    | Option.none, some b => (finJumps b.fin).all fun j => decide (j.there < g1.bo)
+    | _, _ => true
+
 /-- The run-level clauses of the widened class at one run: the frame
 (`oneG`'s 23 clauses: `GrowG`, fronts or re-pointing, ...), `ResG`, and per
 goal label: `loc` (an old result register at the label is a goal entry's
@@ -111,7 +137,9 @@ def oneX (nm : Nomm) (L : Lazy LS) (th : Jmp) (g0 : Gen FM) : List String :=
       | Nomm.n6 _ _ _ => "i:x6" | Nomm.n3 _ => "i:x3" | Nomm.n4 _ => "i:x4" | Nomm.n5 _ _ => "i:x5"
       | Nomm.n7 _ _ => "i:x7" | Nomm.cons _ _ => "i:xc" | _ => "i:xo"
     let up := (if upBelowB g0 && !upBelowB g1 then ["upEnd"] else []) ++
-      (if jnewB g0 g1 then [] else ["jnew"]) ++ (if upBelowB g0 then [] else ["i:upStart"])
+      (if jnewB g0 g1 then [] else ["jnew"]) ++ (if upBelowB g0 then [] else ["i:upStart"]) ++
+      (if rankedB g0 && !(rankedB g1 && jnewRB g0 g1) then ["rank"] else []) ++
+      (if rankedB g0 then [] else ["i:rankStart"])
     frame ++ res ++ up ++ per.eraseDups ++ (if xs.isEmpty then [] else ["i:x", xk])
 
 def getG : CM FM (Gen FM) := fun g => some (g, g)
@@ -229,7 +257,7 @@ def chkX : Nomm → Lazy LS → Jmp → Gen FM → List String
 def tagsX : List String :=
   ["model", "res", "eregsAt", "loc", "locE", "rd", "wr", "eApart", "nofront", "prem:q", "prem:p", "prem:7",
    "prem:5q", "prem:5p", "prem:4", "prem:3", "copy", "copy5", "recon", "recon5", "recon4", "recon3",
-   "i:x", "i:x6", "i:x3", "i:x4", "i:x5", "i:x7", "i:xc", "i:xo", "i:rep", "i:cqxF", "i:cpxF", "i:7pxF", "upEnd", "jnew", "i:upStart"] ++ clauses.map ("frame:" ++ ·)
+   "i:x", "i:x6", "i:x3", "i:x4", "i:x5", "i:x7", "i:xc", "i:xo", "i:rep", "i:cqxF", "i:cpxF", "i:7pxF", "upEnd", "jnew", "i:upStart", "rank", "i:rankStart"] ++ clauses.map ("frame:" ++ ·)
 
 /-- `(top runs, runs failing (or flagged) with each tag)`, call-free nomms
 and the others apart; only goals that meet `premB`. -/
@@ -261,7 +289,12 @@ def famX : List Nomm :=
     [Nomm.n7 a b, Nomm.n7 b a, Nomm.cons a b, Nomm.cons b a, Nomm.n5 b a, Nomm.n4 (Nomm.n7 a b)]
 def flatG := flatGoals LSXCheck.jumps statesH
 
-/-! ## `JNewG` does not compose over `[7 p q]` in phase F (C16)
+/-! ## `JumpsU` of the new blocks does not compose over `[7 p q]` in phase F (C16)
+
+Here `JNewG` is its text until C17, `JumpsU` of the new blocks (`jnewB`);
+since C17 `JNewG` and `GrowR` carry the measure `Ranked` instead
+(`rankedB`, `jnewRB`), which holds of the same runs: the `#guard`s after
+the first two.
 
 `JNewG` holds of each run (`jnew` above), and `NextGXU` asks it of the run
 of `[7 p q]` from its own start.  When `p` is a `%6` whose `+fork`
@@ -273,8 +306,9 @@ and `GrowU g0 g2` (`RunOKGD.grow`, `NextGC0`'s `GrowU`, the rank `upRk` of
 `downRk_of_growU` at the top) are false of the whole run, though `q`'s run
 and `p`'s run each meet `JNewG` and the final state is `UpBelow`.  The real
 compiler makes the same blocks (`tools/hoon/fragfdump.py --check`: 44 of
-576 compiles).  So `ClosedXN7` is false as stated, and phase F needs
-another measure at the top than `upRk` (README Gaps 12 item 12 (u)). -/
+576 compiles).  So `ClosedXN7` was false as stated with that `JNewG`, and
+phase F needs another measure at the top than `upRk` (README Gaps 12 item
+12 (u)); it has one since C17 (item 12 (v)). -/
 
 def p7 : Nomm := Nomm.n6 (Nomm.n5 (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n0 2) (Nomm.n0 3)
 def q7 : Nomm := Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n0 2) (Nomm.n4 (Nomm.n0 1))
@@ -290,6 +324,20 @@ def q7 : Nomm := Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n0 2) (Nomm.n4 (Nomm.n0 1))
   | some (_, g2) => !jnewB gen0 g2 && !jumpsUB g2 5 (Termin.clq 3 (jmp0 3) (jmp0 4)) && upTo g2 3 == some 18
   | Option.none => false
 
+-- The measure that replaces `JumpsU` since C17 (`Ranked`, `GrowR`, `JNewG`) HOLDS of the
+-- same runs: the state after `q`, after `p` and after the whole `[7 p q]` is `Ranked`, and
+-- the blocks new in each run jump below its `bo`.
+#guard rankedB gen0 && match runP q7 CGoalL.done gen0 with
+  | some (nx, g1) => rankedB g1 && jnewRB gen0 g1 &&
+    (match runP p7 (CGoalL.next nx.laz nx.th) g1 with
+      | some (_, g2) => rankedB g2 && jnewRB g1 g2 && jnewRB gen0 g2
+      | Option.none => false)
+  | Option.none => false
+
+#guard match runP (Nomm.n7 p7 q7) CGoalL.done gen0 with
+  | some (_, g2) => rankedB g2 && jnewRB gen0 g2
+  | Option.none => false
+
 -- The same under `%next` at an entry-free goal (the goals of `NextGXU` and
 -- `NextGC0`), from the two harness states: the whole run does not meet
 -- `JNewG`, from and to `UpBelow` states.
@@ -297,6 +345,34 @@ def q7 : Nomm := Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n0 2) (Nomm.n4 (Nomm.n0 1))
   match runP (Nomm.n7 p7 q7) (CGoalL.next (ofSure (⟨Need.this 1, HoonSet.empty⟩ : Sure LS)) (jmp0 2)) g0 with
   | some (_, g2) => upBelowB g0 && upBelowB g2 && !jnewB g0 g2
   | Option.none => false
+
+-- ... and there the new blocks jump below `bo` (`GrowR.new`).  The two harness states are
+-- NOT `Ranked` (their blocks jump to the label 0, which `DownRk` excludes), so `GrowR.rank`
+-- asks nothing of these runs: the measure is checked from `gen0` (above and `famF` below)
+-- and on the real compiler's states (`tools/hoon/fragfdump.py`).
+#guard statesH.all fun g0 =>
+  match runP (Nomm.n7 p7 q7) (CGoalL.next (ofSure (⟨Need.this 1, HoonSet.empty⟩ : Sure LS)) (jmp0 2)) g0 with
+  | some (_, g2) => !rankedB g0 && jnewRB g0 g2
+  | Option.none => false
+
+-- The measure on a small family of phase F: `[7 p q]` with `p` and `q` holding `%6` (and a
+-- nested one), under `%done` from the empty state: every state after is `Ranked`, the new
+-- blocks jump below `bo`, and `JumpsU` of the new blocks fails on some.
+def psF : List Nomm :=
+  [p7, Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n4 (Nomm.n0 3)) (Nomm.n3 (Nomm.n0 1)), Nomm.n4 (Nomm.n0 2),
+   Nomm.cons (Nomm.n4 (Nomm.n0 2)) (Nomm.n3 (Nomm.n0 3))]
+def qsF : List Nomm :=
+  [q7, Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n6 (Nomm.n5 (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n0 2) (Nomm.n1 (A 1))) (Nomm.n0 1),
+   Nomm.cons (Nomm.n0 1) q7, Nomm.n7 p7 q7]
+def famF : List Nomm := psF.flatMap fun p => qsF.map fun q => Nomm.n7 p q
+
+#guard famF.all fun nm => match runP nm CGoalL.done gen0 with
+  | some (_, g2) => rankedB g2 && jnewRB gen0 g2
+  | Option.none => false
+
+#guard (famF.filter fun nm => match runP nm CGoalL.done gen0 with
+  | some (_, g2) => !jnewB gen0 g2
+  | Option.none => false).length != 0
 
 end CX
 end GenCheck

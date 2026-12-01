@@ -46,7 +46,7 @@ theorem RepointG.seven {g0 g1 g2 : Gen Map} {a : Nat} (h : RepointG g0 g1 a) (hb
   rw [hFo _ fin h2, List.append_assoc]
 
 /-- **`GrowG` through a later part that grows as `GrowU`.** -/
-theorem GrowG.seven {L : Lazy S} {g0 g1 g2 : Gen Map} (Gq : GrowG L g0 g1) (hgu : GrowU g1 g2)
+theorem GrowG.seven {L : Lazy S} {g0 g1 g2 : Gen Map} (Gq : GrowG L g0 g1) (hgu : GrowR g1 g2)
     (hbo : g0.bo ≤ g1.bo) (hrp : ∀ k, k < g0.bo → RepointG g0 g1 k → RepointG g0 g2 k) : GrowG L g0 g2 where
   keep := fun k b hk hb => by
     obtain ⟨b', h1, p1, f1⟩ := Gq.keep k b hk hb
@@ -127,7 +127,7 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
+    (hgu : GrowR g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo)
     (hrq : ∀ a ∈ (entries L).map Prod.fst, RepointG g0 g1 a →
@@ -239,7 +239,7 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     · have e' : nex.th = nx.th := e
       rw [e']
       rcases Rq.ent with f | e2
-      · exact Or.inl (f.growU Rq.hi hgu)
+      · exact Or.inl (f.growG (L := nx.laz) Rq.hi hgu.toG)
       · exact Or.inr e2
   · rcases Rp.regs r hr with h | h
     · rcases Rq.regs r h with h' | h'
@@ -371,7 +371,7 @@ theorem runOKGen_sevenG' {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : 
     {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
+    (hgu : GrowR g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
     (hnq : ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo) :
@@ -461,7 +461,7 @@ theorem runOKGen_sevenGF {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : 
     {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
+    (hgu : GrowR g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo) :
     RunOKGen lib N P f L th (sevenWit Qp Qq) x g0 g2 nex := by

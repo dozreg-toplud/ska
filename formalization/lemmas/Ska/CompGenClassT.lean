@@ -58,7 +58,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : ConsWay} 
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
     (CA : ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np) (G : PremG (Map := Map) L th g0)
     (hL : entries L = []) :
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
       ResG (Map := Map) L g0 g1 nex.laz ∧ TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
   have eT : entries tel = [] := by
     cases e : entries tel with
@@ -125,7 +125,7 @@ theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp
     (k5 : pastL env.cod nexF p region g2 = some (nexF', g5))
     (k6 : runLC env sup p (CGoalL.next (ofSure hu) nexF'.th) region g5 = some (nexS, g6))
     (k7 : copyL nexS nexF'.laz g6 = some (nex, g1)) :
-    ∃ Q : Wit, RunOKGen lib N P f (ofSure u) th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P f (ofSure u) th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
       ResG (Map := Map) (ofSure u) g0 g1 nex.laz ∧ TagCS region g0 g1 ∧
       ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
   rw [pastL_pure _ _ hpp, pure_apply] at k5
@@ -207,7 +207,7 @@ theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib
   have Hp' : PremG (Map := Map) nx.laz nx.th g1 :=
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
-      up := guq.up H.up, clr := H.clr.growU guq, cb := Rq.cfr.below H.cb }
+      up := guq.up H.up, clr := H.clr.growR guq, cb := Rq.cfr.below H.cb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, Tp⟩ := Hp Hp' e1 Eq h2
   have hre1 := Rq.re
   have hre2 := Rp.re

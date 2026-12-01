@@ -5,9 +5,9 @@
 #   RUNHOON_LIB=OUTDIR/lib.hoon tools/hoon/runhoon.sh OUTDIR/ck.hoon 900 > out.txt
 #   fragfdump.py --check out.txt
 # The copy prints after EVERY `+run:comp` (mode `%run` only is read by the check)
-#   [%rn mode nomm goal re0 bo0 nex re1 bo1 bl cond]
-# (the goal, the state's counters before, the result, the counters, all blocks and `cond`
-# after), and the driver compiles the whole-subject version of each formula (subject unknown)
+#   [%rn mode nomm goal re0 bo0 nex re1 bo1 bl bl0 cond]
+# (the goal, the state's counters before, the result, the counters, all blocks after, all
+# blocks before and `cond` after), and the driver compiles the whole-subject version of each formula (subject unknown)
 # and prints `[%case fol]` before it.  A case has several compiles (the harness evaluates
 # twice); the counters only grow within one, so a drop starts the next, and a compile's last
 # record is its root's.
@@ -54,6 +54,7 @@ def gen(out):
       ~&  :*  %rn  mode.gen  nomm=nomm  goal=goal  re0=re-gen.g0  bo0=bo-gen.g0  nex=-.res
               re1=re-gen.+.res  bo1=bo-gen.+.res
               bl=(sort ~(tap by blocks.+.res) |=([a=[k=@ *] b=[k=@ *]] (lth k.a k.b)))
+              bl0=(sort ~(tap by blocks.g0) |=([a=[k=@ *] b=[k=@ *]] (lth k.a k.b)))
               cond=~(tap by cond.+.res)
           ==
       res
@@ -210,9 +211,9 @@ def walk_lazy(laz):
     return root, ents
 
 
-def blocks(rec):
+def blocks(rec, key='bl'):
     out = {}
-    for b in get(rec, 'bl') or []:
+    for b in get(rec, key) or []:
         if not isinstance(b, list):
             continue
         k = get(b, 'p'); q = get(b, 'q')
@@ -352,9 +353,139 @@ def check(path):
                     wit = wit or (name, k, j, up(j))
         bad += not ok
     print('compiles whose blocks break JumpsU', bad, 'first (case, block, jumps to, which hops up to)', wit)
+    measure(cases)
     print('compiles', len(cases), 'fresh lazy labels', nlab, 're-pointed', nrep, 'reads', tot)
     for k, v in first.items():
         print('first', k, v)
+
+
+def jumps_of(f):
+    return [uw(a.split('=')[-1]) for a in flat(f, []) if a.split('=')[-1].startswith('0w')]
+
+
+def ranked(fb, bo):
+    """`Ranked` of `CompGrowU.lean`: `1 <= bo`, every block at a label from 1 jumps to labels
+    from 1 and below `bo`, and the blocks go down in some rank (the graph has no cycle; the
+    rank found is the longest path).  Returns (ok, why)."""
+    if bo < 1:
+        return False, 'bo'
+    for k, (_, f) in fb.items():
+        if k < 1:
+            return False, ('label', k)
+        for j in jumps_of(f):
+            if not (1 <= j < bo):
+                return False, ('jump', k, j)
+    rk, on = {}, set()
+    for k0 in fb:
+        st = [(k0, iter(jumps_of(fb[k0][1])))]
+        if k0 in rk:
+            continue
+        on.add(k0)
+        while st:
+            k, it = st[-1]
+            for j in it:
+                if j in on:
+                    return False, ('cycle', k, j)
+                if j in fb and j not in rk:
+                    on.add(j); st.append((j, iter(jumps_of(fb[j][1])))); break
+            else:
+                rk[k] = 1 + max([rk.get(j, 0) for j in jumps_of(fb[k][1])] or [0])
+                on.discard(k); st.pop()
+    return True, None
+
+
+def insert_ok(b0, b1, bo0, bo1):
+    """The hypotheses of `ranked_insert` (`CompGrowU.lean`) for the step from `b0` to `b1`, with
+    `home` found by following the new blocks from each old block whose terminator changed, and
+    `pos` the longest path (so "down in `pos`" is `ranked(b1)`): an old block keeps its
+    terminator or jumps only to new labels (its chain); a new label has at most one home; a
+    chain block jumps to new labels (then of its chain) or to labels its home's OLD block
+    jumped to.  Returns (ok, why)."""
+    home, todo = {}, []
+    for k in b0:
+        if k not in b1:
+            return False, ('gone', k)
+        if b1[k][1] != b0[k][1]:
+            for j in jumps_of(b1[k][1]):
+                if not (bo0 <= j < bo1):
+                    return False, ('old jumps to old', k, j)
+                if home.setdefault(j, k) != k:
+                    return False, ('two homes', j, home[j], k)
+                todo.append(j)
+    while todo:
+        k = todo.pop()
+        if k not in b1:
+            continue
+        a = home[k]
+        for j in jumps_of(b1[k][1]):
+            if j >= bo0:
+                if j in home:
+                    if home[j] != a:
+                        return False, ('two homes', j, home[j], a)
+                else:
+                    home[j] = a; todo.append(j)
+            elif j not in jumps_of(b0[a][1]):
+                return False, ('chain exit', k, j, a)
+    for k in b1:
+        if k not in b0 and not (bo0 <= k < bo1):
+            return False, ('new label', k)
+    return True, len(home)
+
+
+def measure(cases):
+    """The measure that replaces `GrowU.new` / `JumpsU` in phase F (track C17): per run, from
+    the blocks before (`bl0`) to the blocks after (`bl`): `Ranked` before gives `Ranked` after
+    (`GrowR.rank`, `JNewG`), every block new in the run jumps below the new `bo`
+    (`GrowR.new`), and, to show what the old clause loses, whether the blocks new in the run
+    meet `JumpsU` in the state after it and whether the run re-points an old block."""
+    runs = rk0 = bad = badnew = rep = ju = both = repfree = ins = insrep = 0
+    wit = witj = witi = None
+    for name, rs in cases:
+        for X in rs:
+            if get(X, 'bl0') is None:
+                continue
+            runs += 1
+            b0 = blocks(X, 'bl0'); b1 = blocks(X); bo0 = uw(get(X, 'bo0')); bo1 = uw(get(X, 'bo1'))
+            ok0, _ = ranked(b0, bo0)
+            ok1, why = ranked(b1, bo1)
+            rk0 += ok0
+            if ok0 and not ok1:
+                bad += 1
+                wit = wit or (name, ' '.join(flat(get(X, 'nomm'), []))[:80], why)
+            new = [k for k in b1 if k not in b0]
+            if any(not (j < bo1) for k in new for j in jumps_of(b1[k][1])) or any(not (bo0 <= k < bo1) for k in new):
+                badnew += 1
+            r = any(b1[k][1] != b0[k][1] for k in b0 if k in b1)
+            rep += r
+            goal = get(X, 'goal')
+            free = not (isinstance(goal, list) and goal[0] == '%next' and walk_lazy(get(goal, 'laz'))[1])
+            repfree += r and free
+            oki, whyi = insert_ok(b0, b1, bo0, bo1)
+            ins += oki
+            insrep += oki and r
+            if not oki:
+                witi = witi or (name, ' '.join(flat(get(X, 'nomm'), []))[:80], whyi)
+
+            def up(k):
+                f = b1[k][1]
+                return [j for j in jumps_of(f) if f[0] == '%hop' and j > k] if k in b1 else []
+            j_ok = True
+            for k in new:
+                f = b1[k][1]
+                for j in jumps_of(f):
+                    down = j < k and all(u < k for u in up(j))
+                    hopup = f[0] == '%hop' and k < j and not up(j)
+                    if not (down or hopup):
+                        j_ok = False
+                        witj = witj or (name, ' '.join(flat(get(X, 'nomm'), []))[:80], k, j, up(j))
+            ju += not j_ok
+            both += (not j_ok) and r
+    print('measure: runs', runs, 'Ranked before', rk0, 'Ranked before and not after', bad, 'first', wit)
+    print('measure: runs with a new block out of [bo0, bo1) or jumping to bo1 or above', badnew)
+    print('measure: runs that meet the hypotheses of ranked_insert', ins, '(of them re-pointing:', insrep,
+          ') first that does not', witi)
+    print('measure: runs that change an old terminator (re-point)', rep, '(at a goal with no entry:', repfree,
+          '); runs whose new blocks break JumpsU', ju, '(of them re-pointing:', both, ') first', witj)
 
 
 if __name__ == '__main__':

@@ -39,9 +39,9 @@ def ConsSemPreOf (lib : Lib) : Prop :=
   ∀ {spl : ConsWay} {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
     ConsGAt spl L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
-    FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq → GrowU gS g2 →
+    FrameG (Map := Map) tel (consJq spl th g0.bo) Qq gS g2 nq → GrowR gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
-    FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowU g2 g3 →
+    FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowR g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
     ConsSemPre (Map := Map) lib spl.K L th (consJq spl th g0.bo) hed tel g0 gS g2 g3 g1 nq np nex
 
@@ -50,10 +50,10 @@ def FrontsSGConsOf : Prop :=
   ∀ {L : Lazy S} {th : Jmp} {p q : Nomm} {env : CallEnv} {sup : Option Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S} {Qq Qp : Wit},
     ConsGAt ConsWay.split L th p q env sup region g0 g1 nex hed tel gS g2 g3 nq np → PremG (Map := Map) L th g0 →
-    FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowU gS g2 →
+    FrameG (Map := Map) tel (jmp0 g0.bo) Qq gS g2 nq → GrowR gS g2 →
     (∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a) → ResG (Map := Map) tel gS g2 nq.laz →
     FrontsSG (Map := Map) Qq gS g2 tel nq →
-    FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowU g2 g3 →
+    FrameG (Map := Map) hed nq.th Qp g2 g3 np → GrowR g2 g3 →
     (∀ a ∈ (entries hed).map Prod.fst, ¬ RepointG g2 g3 a) → ResG (Map := Map) hed g2 g3 np.laz →
     FrontsSG (Map := Map) Qp g2 g3 hed np →
     FrontsSG (Map := Map) (consWit consK Qp Qq) g0 g1 L nex

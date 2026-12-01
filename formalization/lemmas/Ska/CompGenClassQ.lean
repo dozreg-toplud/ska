@@ -6,14 +6,18 @@ import lemmas.Ska.CompGenClassM
 
 README Gaps 12.39, item 12 (g).  `NextGX` (`CompGenClassP.lean`) cannot
 close its own `[7 p q]` and cons: the second part's `PremG` asks `UpBelow`
-of the state after the first part, and the top's `RunOKGD` asks `GrowU`;
-`NextGCS` got both from `GrowU` (`guq.up H.up`, `closedS_n7`), and `GrowG`
-drops `GrowU.new`'s hops-up half (`JumpsU` of the new blocks).  `NextGXU`
-puts it back as its own clause `JNewG` (checked: `CompGenClassCheckX.lean`,
-clauses `jnew`, `upEnd`).  From it, with `Clear` and the re-pointings'
-targets, the state after a run is `UpBelow` and `Clear` again
-(`upBelow_growG`, `clear_growG`), and under a goal with no entry the run
-grows as `GrowU` (`growU_of_growG`).
+of the state after the first part, and the top's `RunOKGD` asks a measure
+(`GrowR` since C17; it was `GrowU`); `NextGCS` got both from its growth
+(`guq.up H.up`, `closedS_n7`), and `GrowG` has no measure.  `NextGXU`
+carries it as its own clause `JNewG`: every new block jumps below the new
+`bo`, and the run keeps `Ranked` (the blocks go down in some rank;
+`CompGrowU.lean`).  Until C17 `JNewG` was `JumpsU` of the new blocks, which
+is false of a whole run that re-points a lazy block of an earlier part
+(`CompGenClassCheckX.lean`, clauses `jnew`, `rank`).  From it, with `Clear`
+and the re-pointings' targets, the state after a run is `UpBelow` and
+`Clear` again (`upBelow_growG`, `clear_growG`), under a goal with no entry
+the run grows as `GrowR` (`growR_of_growG`), and it composes
+(`JNewG.trans`, `GrowR.transG`).
 
 `GenFrag6`: `GenFrag` with `[6 c a b]`, the test `%6`-free (`GenFrag`: it
 runs under `%pick`, whose class is `PickD`), the branches any.  The closures
@@ -37,16 +41,20 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## The hops-up clause -/
 
-/-- **`GrowU.new`'s hops-up half**: every block that is new in `g1`
-meets `JumpsU`. -/
+/-- **`GrowR`'s measure, beside `GrowG`** (since C17; it was `JumpsU` of
+the new blocks, which is false of a run that re-points a lazy block of an
+earlier part, `CompGenClassCheckX.lean`): every block that is new in `g1`
+jumps below `g1.bo`, and the run keeps `Ranked` (the blocks go down in some
+rank). -/
 def JNewG (g0 g1 : Gen Map) : Prop :=
-  ∀ k b', HoonMap.get g1.blocks k = some b' → HoonMap.get g0.blocks k = Option.none →
-    JumpsU g1.blocks g1.bo k b'.fin
+  (∀ k b', HoonMap.get g1.blocks k = some b' → HoonMap.get g0.blocks k = Option.none →
+    ∀ j ∈ finJumps b'.fin, j.there < g1.bo) ∧ (Ranked g0 → Ranked g1)
 
-theorem GrowU.jnew {g0 g1 : Gen Map} (h : GrowU g0 g1) : JNewG g0 g1 := fun k b' hb h0 => by
-  rcases h.new k b' hb with ⟨b, hb0, _, _⟩ | ⟨_, _, hj⟩
-  · rw [h0] at hb0; cases hb0
-  · exact hj
+theorem GrowR.jnew {g0 g1 : Gen Map} (h : GrowR g0 g1) : JNewG g0 g1 :=
+  ⟨fun k b' hb h0 => by
+    rcases h.new k b' hb with ⟨b, hb0, _, _⟩ | ⟨_, _, hj⟩
+    · rw [h0] at hb0; cases hb0
+    · exact hj, h.rank⟩
 
 /-- **The state after a run is `Clear`.** -/
 theorem clear_growG {L : Lazy S} {g0 g1 : Gen Map} (hc : Clear g0) (G : GrowG L g0 g1) (hbo : g0.bo ≤ g1.bo) :
@@ -68,10 +76,8 @@ theorem upBelow_growG {L : Lazy S} {g0 g1 : Gen Map} (hu : UpBelow g0) (hc : Cle
   obtain ⟨b', j, hb', hf, ht, hlt⟩ := hup
   cases e0 : HoonMap.get g0.blocks u with
   | none =>
-    have hj := (J u b' hb' e0) j (by rw [hf]; simp [finJumps])
-    rcases hj.2 with ⟨h1, _⟩ | ⟨_, _, h3, _⟩
-    · omega
-    · omega
+    have hj := (J.1 u b' hb' e0) j (by rw [hf]; simp [finJumps])
+    omega
   | some b =>
     have hu0 : u < g0.bo := Classical.byContradiction fun hn => by rw [hc u (by omega)] at e0; cases e0
     obtain ⟨b'', hb'', _, hfin⟩ := G.keep u b hu0 e0
@@ -87,9 +93,9 @@ theorem upBelow_growG {L : Lazy S} {g0 g1 : Gen Map} (hu : UpBelow g0) (hc : Cle
       simp at ht
       omega
 
-/-- **Under a goal with no entry, `GrowG` and `JNewG` are `GrowU`.** -/
-theorem growU_of_growG {L : Lazy S} {g0 g1 : Gen Map} (hL : entries L = []) (hc : Clear g0) (G : GrowG L g0 g1)
-    (J : JNewG g0 g1) (hbo : g0.bo ≤ g1.bo) (hd : g1.drop = g0.drop) : GrowU g0 g1 where
+/-- **Under a goal with no entry, `GrowG` and `JNewG` are `GrowR`.** -/
+theorem growR_of_growG {L : Lazy S} {g0 g1 : Gen Map} (hL : entries L = []) (hc : Clear g0) (G : GrowG L g0 g1)
+    (J : JNewG g0 g1) (hbo : g0.bo ≤ g1.bo) (hd : g1.drop = g0.drop) : GrowR g0 g1 where
   bo := hbo
   drop := hd
   keep := fun k b hk hb => by
@@ -103,7 +109,7 @@ theorem growU_of_growG {L : Lazy S} {g0 g1 : Gen Map} (hL : entries L = []) (hc 
     | none =>
       rcases G.new k b' hb with ⟨b, h0, _⟩ | ⟨l, u⟩
       · rw [e0] at h0; cases h0
-      · exact Or.inr ⟨l, u, J k b' hb e0⟩
+      · exact Or.inr ⟨l, u, J.1 k b' hb e0⟩
     | some b =>
       have hk : k < g0.bo := Classical.byContradiction fun hn => by rw [hc k (by omega)] at e0; cases e0
       obtain ⟨b'', h1, h2, h3⟩ := G.keep k b hk e0
@@ -112,6 +118,69 @@ theorem growU_of_growG {L : Lazy S} {g0 g1 : Gen Map} (hL : entries L = []) (hc 
       rcases h3 with h3 | ⟨hm, _⟩
       · exact Or.inl ⟨b, (by first | rfl | exact e0), h2, h3⟩
       · rw [hL] at hm; cases hm
+  rank := J.2
+
+/-- **A run that grows in some rank, then a run that re-points only its
+fresh lazy blocks, grows in some rank** (the frame of a whole `[7 p q]` in
+phase F: `q` from `g0`, then `p` under `q`'s result `L`, whose entries'
+labels are from `g0.bo`).  With `JumpsU` for the measure this was false
+(`CompGenClassCheckX.lean`). -/
+theorem GrowR.transG {L : Lazy S} {g0 g1 g2 : Gen Map} (a : GrowR g0 g1) (hc : Clear g1) (G : GrowG L g1 g2)
+    (J : JNewG g1 g2) (hbo : g1.bo ≤ g2.bo) (hd : g2.drop = g1.drop)
+    (hl : ∀ k ∈ (entries L).map Prod.fst, g0.bo ≤ k) : GrowR g0 g2 where
+  bo := Nat.le_trans a.bo hbo
+  drop := hd.trans a.drop
+  keep := fun k b hk hb => by
+    obtain ⟨b1, h1, p1, f1⟩ := a.keep k b hk hb
+    obtain ⟨b2, h2, p2, f2⟩ := G.keep k b1 (Nat.lt_of_lt_of_le hk a.bo) h1
+    refine ⟨b2, h2, p2.trans p1, ?_⟩
+    rcases f2 with f2 | ⟨hm, _⟩
+    · exact f2.trans f1
+    · have := hl k hm; omega
+  new := fun k b' hb => by
+    cases e1 : HoonMap.get g1.blocks k with
+    | none =>
+      rcases G.new k b' hb with ⟨b, h1, _⟩ | ⟨l, u⟩
+      · rw [e1] at h1; cases h1
+      · exact Or.inr ⟨Nat.le_trans a.bo l, u, J.1 k b' hb e1⟩
+    | some b1 =>
+      have hk : k < g1.bo := Classical.byContradiction fun hn => by rw [hc k (by omega)] at e1; cases e1
+      obtain ⟨b2, h2, p2, f2⟩ := G.keep k b1 hk e1
+      rw [hb] at h2
+      cases h2
+      rcases f2 with f2 | ⟨hm, B, fin, F, o1, o2, F2, _, hr, _, u1, _⟩
+      · rcases a.new k b1 e1 with ⟨b0, h0, p0, f0⟩ | ⟨l, u, j⟩
+        · exact Or.inl ⟨b0, h0, p2.trans p0, f2.trans f0⟩
+        · exact Or.inr ⟨l, Nat.lt_of_lt_of_le u hbo, fun jj hj => Nat.lt_of_lt_of_le (j jj (f2 ▸ hj)) hbo⟩
+      · rw [hb] at hr
+        cases hr
+        refine Or.inr ⟨hl k hm, Nat.lt_of_lt_of_le hk hbo, fun jj hj => ?_⟩
+        simp only [finJumps, List.mem_singleton] at hj
+        subst hj
+        exact u1
+  rank := fun h => J.2 (a.rank h)
+
+/-- **`JNewG` composes through a run that re-points** (the measure of two
+parts in a row under a goal with entries: the cons, `[7 p q]`). -/
+theorem JNewG.trans {L : Lazy S} {g0 g1 g2 : Gen Map} (a : JNewG g0 g1) (hc : Clear g1) (G : GrowG L g1 g2)
+    (b : JNewG g1 g2) (hbo : g1.bo ≤ g2.bo) : JNewG g0 g2 :=
+  ⟨fun k b' hb h0 => by
+    cases e1 : HoonMap.get g1.blocks k with
+    | none => exact b.1 k b' hb e1
+    | some b1 =>
+      have hk : k < g1.bo := Classical.byContradiction fun hn => by rw [hc k (by omega)] at e1; cases e1
+      obtain ⟨b2, h2, _, f2⟩ := G.keep k b1 hk e1
+      rw [hb] at h2
+      cases h2
+      intro j hj
+      rcases f2 with f2 | ⟨_, B, fin, F, o1, o2, F2, _, hr, _, u1, _⟩
+      · exact Nat.lt_of_lt_of_le (a.1 k b1 e1 h0 j (f2 ▸ hj)) hbo
+      · rw [hb] at hr
+        cases hr
+        simp only [finJumps, List.mem_singleton] at hj
+        subst hj
+        exact u1,
+   fun h => b.2 (a.2 h)⟩
 
 /-! ## The class -/
 
@@ -256,7 +325,7 @@ theorem doneGS_of_nextGXU {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
   rw [runLC_done_next env sup hs region g0] at hr
   have PG := cm2_premDon (S := S) (fin := Termin.don g0.re) b0 d0 hu hcl hcb (fun j hj => by simp [finJumps] at hj)
   obtain ⟨Q, x, R, gg, J, Res, FS⟩ := H PG hr
-  have GU := growU_of_growG (entries_ofSure _) PG.clr gg J R.bo R.drop
+  have GU := growR_of_growG (entries_ofSure _) PG.clr gg J R.bo R.drop
   exact ⟨runOKGD_done_of_gen (pk := false) (goal := CGoal.done) rfl hu hcb d0 R GU, Res.lu, Res.cl, Res.ecl, Res.sa⟩
 
 /-- **THE UNARY CONTRACT ON `GenFrag6` at a cons or `[0 a]` root, from the

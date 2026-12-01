@@ -366,7 +366,7 @@ label, at every state and trace) for `AgreeUB`. -/
 structure RunOKGD (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
     Prop where
   ext : Ext g0 g1
-  grow : GrowU g0 g1
+  grow : GrowR g0 g1
   cfr : CondFresh g0 g1
   lo : 1 ≤ nex.th.there
   hi : nex.th.there < g1.bo
@@ -403,7 +403,7 @@ theorem RunOKGB.toGD {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goa
       {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
       AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeUB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
     fun h => ⟨h.1, fun e hm => by rw [he] at hm; cases hm⟩
-  refine ⟨R.ext, R.grow, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs, R.labs, labDisj_of_nodup R.nodup,
+  refine ⟨R.ext, R.grow.toR, R.cfr, R.lo, R.hi, R.ent, R.regs, R.dist, R.eregs, R.labs, labDisj_of_nodup R.nodup,
     R.nec, R.ncond, R.econd, ?_, ?_⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
@@ -417,7 +417,7 @@ theorem RunOKGB.toGD {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goa
 /-- **`TopSB` with `LabDisj` for `nodup`.** -/
 structure TopSG (g1 : Gen Map) (nex : NextL S) : Prop where
   ext : Ext gen0 g1
-  grow : GrowU gen0 g1
+  grow : GrowR gen0 g1
   cfr : CondFresh gen0 g1
   lo : 1 ≤ nex.th.there
   hi : nex.th.there < g1.bo
@@ -505,8 +505,8 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
   let c1 : Straight Map := ⟨NeedOrd.none, 0, mapVals (unproxyBlob g4.cond) g4.blocks⟩
   have hag : ∀ k, HoonMap.get c1.blocks k = (HoonMap.get g4.blocks k).map (unproxyBlob g4.cond) :=
     fun k => get_mapVals _ _ k
-  have D1 := downRk_gen0 (R.grow.trans (growU_emit (b := ⟨[], [], Termin.hop nex.th⟩)
-    (fun j hj => by simp [finJumps] at hj; subst hj; exact ⟨R.lo, lt0⟩) (upBelow_of_growU R.grow)))
+  obtain ⟨ρ, D1⟩ := (R.grow.trans (growU_emit (b := ⟨[], [], Termin.hop nex.th⟩)
+    (fun j hj => by simp [finJumps] at hj; subst hj; exact ⟨R.lo, lt0⟩) (R.grow.rank ranked_gen0).up).toR).downRk_gen0
   have D4 := downRk_of_fins D1 (bs' := g4.blocks) fun k b' hk => by
     by_cases e1 : k = g1.bo
     · subst e1; rw [hB0] at hk; cases hk; exact ⟨⟨[], [], Termin.hop nex.th⟩, by rw [eblk]; simp, rfl⟩
@@ -515,7 +515,7 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
       rw [h4'] at hk; cases hk
       exact ⟨⟨[], B, Termin.hop th⟩, by rw [eblk, if_neg e1]; exact h1', rfl⟩
     · rw [hO k e1 e2] at hk; exact ⟨b', by rw [eblk, if_neg e1]; exact hk, rfl⟩
-  have Dc : DownRk (upRk (g1.emitted ⟨[], [], Termin.hop nex.th⟩).blocks) c1.blocks := by
+  have Dc : DownRk ρ c1.blocks := by
     intro k b hk
     rw [hag k] at hk
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hk

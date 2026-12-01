@@ -55,7 +55,7 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
     (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond)
     (ha : ∀ r, NMem u.ned r → g0.re ≤ r ∧ r < g'.re)
     (ho : o < g'.bo) (hfr : Fresh g' (jmp0 o))
-    (hp : RunOKGen lib N P fb (ofSure u) (jmp0 o) Q x g' g1 nexp) (Gu : GrowU g' g1)
+    (hp : RunOKGen lib N P fb (ofSure u) (jmp0 o) Q x g' g1 nexp) (Gu : GrowR g' g1)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
     (hblk : ∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
@@ -72,7 +72,7 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
     fun o' h => hp.keep o' h (by rw [e0]; simp)
   have lab' : ∀ e ∈ entries nexp.laz, g'.bo ≤ e.1 := fun e he =>
     (hp.labs e he).1.elim (fun h => by rw [e0] at h; cases h) (fun h => h.1)
-  refine ⟨hpre.trans ⟨l1, b1, hp.drop, hkb⟩, hgr.trans Gu, (condFresh_of_eq hpre.1 hcnd).trans hp.cfr, hp.lo,
+  refine ⟨hpre.trans ⟨l1, b1, hp.drop, hkb⟩, hgr.toR.trans Gu, (condFresh_of_eq hpre.1 hcnd).trans hp.cfr, hp.lo,
     hp.hi, ?_, fun r hr => ?_, hp.dist, fun e he => ⟨(hp.eregs e he).1, fun r hr => ?_⟩,
     fun e he => ⟨by have := lab' e he; omega,
       (hp.labs e he).1.elim (fun h => by rw [e0] at h; cases h) (fun h => h.2), (hp.labs e he).2⟩,
@@ -82,7 +82,7 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
   · rcases hp.ent with fr | e
     · exact Or.inl fr
     · simp only [GoalJ] at e
-      rw [e]; exact Or.inl (hfr.growU ho Gu)
+      rw [e]; exact Or.inl (hfr.growG (L := ofSure u) ho Gu.toG)
   · rcases hp.regs r hr with h | h
     · have := ha r h; exact Or.inr ⟨this.1, by omega⟩
     · exact Or.inr ⟨by omega, h.2⟩
@@ -118,7 +118,7 @@ theorem runOKGD_done_of_gen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Nou
     (hu : UpBelow g0) (hcb : CondBelow g0) (d0 : g0.drop = false)
     (R : RunOKGen lib N P f (ofSure (lazyReg g0.re : Sure S)) (jmp0 g0.bo) Q x
       ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) g' nex)
-    (Gu : GrowU ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) g') :
+    (Gu : GrowR ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) g') :
     RunOKGD lib N P f goal g0 g' nex := by
   have core : ∀ (fin : Termin), JumpsBelow fin g0.bo →
       FinIn (fun r => HoonMap.get g0.cond r = Option.none) fin → FinIn (· < g0.re + 1) fin →
@@ -130,7 +130,7 @@ theorem runOKGD_done_of_gen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Nou
           (jmp0 g0.bo) goal (Tone.zero x)) →
       RunOKGen lib N P f (ofSure (lazyReg g0.re : Sure S)) (jmp0 g0.bo) Q x
         ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) g' nex →
-      GrowU ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) g' → RunOKGD lib N P f goal g0 g' nex := by
+      GrowR ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], fin⟩) g' → RunOKGD lib N P f goal g0 g' nex := by
     intro fin hjb hA hB hblk R Gu
     refine unaryGD_ok (T := fun _ r => r) (u := lazyReg g0.re) (fun _ _ _ => rfl)
       (fun _ hm => ⟨_, Nat.le_refl _, _, hm, rfl⟩) (fun _ h => h) (fun _ x h => absurd (fitsS_lazyReg _ x) h)
@@ -270,7 +270,7 @@ abbrev NextG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (env : CallEnv) (P :
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
     PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
     runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowR g0 g1 ∧
       (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
       TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
 
@@ -310,9 +310,9 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
   have Hp' : PremG (Map := Map) nx.laz nx.th g1 :=
     { goal := Rq.goalOut b0 (fun r hr => absurd hr (hg.noMem r)), nc := Rq.ncond, ec := Rq.econd, lu := lu, cl := cl,
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
-      up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
+      up := Rq.grow.up hu, clr := hcl.growR Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, T2, E2⟩ := Hp Hp' (hE h1) Eq h2
-  exact ⟨runOKGD_sevenG M Rq Rp gup (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
+  exact ⟨runOKGD_sevenG M Rq Rp (Rq.grow.trans gup) gup.toG (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
     Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
 
 /-- **`ConsFrag` is in `CallTreeA`**, so it meets `TagCA`

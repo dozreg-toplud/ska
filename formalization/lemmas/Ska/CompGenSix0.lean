@@ -229,13 +229,13 @@ theorem runOKGen_shut {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
     (hW : W.sure = ⟨X.sure.ned, HoonSet.uni X.sure.lok HoonSet.empty⟩)
     (hEE : entries W = entries X ++ entries (mk (Sure.bunt : Sure S) F B))
     (hXl : ∀ e ∈ entries X, e.1 ∉ (entries (mk (Sure.bunt : Sure S) F B)).map Prod.fst)
-    (G : GrowU g0 g1) (hL : entries L = []) (hLs : ∀ x, NMem L.sure.ned x → x < g0.re) (hcl : Clean X.sure.ned)
+    (G : GrowR g0 g1) (hL : entries L = []) (hLs : ∀ x, NMem L.sure.ned x → x < g0.re) (hcl : Clean X.sure.ned)
     (luX : Raw.LabUniq X) (eclX : ∀ e ∈ entries X, Clean e.2.sure.ned) (saX : SureApart X)
     (hs1 : ∀ x, NMem X.sure.ned x → g0.re ≤ x ∧ x < gE.re)
     (hadd : addOps o [] gE = some ((), g1)) (hdE : gE.drop = false) (cbE : CondBelow gE) (uE : UpBelow gE)
     (hk : kern o (mk Sure.bunt F B) gE = some (r, gK))
     (hc : copyL ⟨X, jmp0 o⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) gK = some (nex, g9)) :
-    RunOKGen lib N P f L th noWit false g0 g9 nex ∧ GrowU g0 g9 ∧ ResG L g0 g9 nex.laz ∧
+    RunOKGen lib N P f L th noWit false g0 g9 nex ∧ GrowR g0 g9 ∧ ResG L g0 g9 nex.laz ∧
       entries nex.laz = entries X ∧
       ∀ Rg : List Nat, (∀ e ∈ entries W, TagOK Rg g1 e.1) →
         TagCS Rg g1 g9 ∧ ∀ e ∈ entries nex.laz, TagOK Rg g9 e.1 := by
@@ -287,7 +287,7 @@ theorem runOKGen_shut {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
               rw [E.blk k (by have := R.bo; omega) (fun hm => by
                 obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm; have := (labs e (inF e he)).1; omega)]
               exact R.keep k hk hn
-            grow := (G.trans E.grow).toG
+            grow := (G.trans E.grow.toR).toG
             cfr := R.cfr.trans E.cfr
             lo := by rw [E.th]; simp only [jmp0]; omega
             hi := by rw [E.th, E.bo]; simp only [jmp0]; omega
@@ -322,7 +322,7 @@ theorem runOKGen_shut {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
             nec := fun s hs hf => R.nec s hs (fun f6 => hf (E.fits s f6))
             front := fun a ha => absurd ha (by simp [hL])
             sem := ?_
-            semB := ?_ }, G.trans E.grow,
+            semB := ?_ }, G.trans E.grow.toR,
     ⟨lu9, E.clean, fun e he => by rw [E.ent] at he; exact eclX e he,
       fun e he x hx hx' => by
         have he' := he
@@ -499,7 +499,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
       (fun r hr => ⟨(r01 r (Or.inr hr)).2, nkF r (r01 r (Or.inr hr)).1⟩) (cp1.clean H.cl) dF uF clF cbF)
     (entries_ofSure u1) hR
   have dR : gR.drop = false := Rb.drop.trans dF
-  have clR : Clear gR := clF.growU GUb
+  have clR : Clear gR := clF.growR GUb
   have cbR : CondBelow gR := Rb.cfr.below cbF
   have uR : UpBelow gR := GUb.up uF
   have bFR : gF.bo ≤ gR.bo := Rb.bo
@@ -535,7 +535,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
     (jumpsBelow_hop Rb.lo (by have := Rb.hi; omega))).toU uQ).trans
     (growU_same SB.2.1 SB.2.2.2.1 SB.2.2.2.2.2.2)
   have uS : UpBelow gS := GQS.up uQ
-  have clS : Clear gS := (clR.growU GUa).growU GQS
+  have clS : Clear gS := (clR.growR GUa).growU GQS
   have cbS : CondBelow gS := fun k hk => by
     rw [cS] at hk; rw [reS]; exact Ra.cfr.below cbR k hk
   -- the test
@@ -630,8 +630,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   have h9R : ∀ k, k < gR.bo → HoonMap.get g9'.blocks k = HoonMap.get gR.blocks k := ER9.2.2.2
   have h9F : ∀ k, k < gF.bo → HoonMap.get g9'.blocks k = HoonMap.get gF.blocks k := EF9.2.2.2
   have GE := growU_emit (b := ⟨[], [], Termin.hop xc.th⟩) (jumpsBelow_hop Rc.lo Rc.hi) uC
-  have G09 : GrowU g0 g9' := GF'.trans (GUb.trans (GUa.trans (GQS.trans (Rc.grow.trans (GE.trans
-    (growU_addOps hadd (GE.up uC)))))))
+  have G09 : GrowR g0 g9' := GF'.toR.trans (GUb.trans (GUa.trans (GQS.toR.trans (Rc.grow.trans (GE.trans
+    (growU_addOps hadd (GE.up uC))).toR))))
   have hxca : xc.th.args = [] := by
     rcases Rc.ent with ⟨_, _, _, e⟩ | e
     · exact e

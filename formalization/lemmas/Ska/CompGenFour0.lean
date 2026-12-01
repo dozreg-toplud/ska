@@ -69,7 +69,7 @@ theorem incG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
     {g2 g3 g' : Gen Map} {nex : NextL S} {th' pro : Nat} {Q : Wit} {x y : Bool}
     (hpro : pro < g2.re) (hpk : HoonMap.get g2.cond pro = Option.none) (cb2 : CondBelow g2)
     (r3 : g3.re = g2.re + 1) (b3 : g3.bo = g2.bo + 1) (cn3 : g3.cond = g2.cond) (E3 : Ext g2 g3)
-    (G3 : GrowU g2 g3) (Gu : GrowU g3 g')
+    (G3 : GrowU g2 g3) (Gu : GrowR g3 g')
     (k3o : HoonMap.get g3.blocks g2.bo = some ⟨[], [Pole.inc g2.re pro], Termin.hop (jmp0 th')⟩)
     (R : RunOKGen lib N P fb (ofSure (lazyReg g2.re)) (jmp0 g2.bo) Q x g3 g' nex) :
     RunOKGen lib N P f (ofSure (lazyReg pro)) (jmp0 th') atomWit y g2 g' nex := by
@@ -86,7 +86,7 @@ theorem incG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
   have hn2 : g2.bo ∉ (entries nex.laz).map Prod.fst := fun hm => by
     obtain ⟨e, he, ee⟩ := List.mem_map.mp hm; have := lab' e he; omega
   refine { re := by omega, bo := by omega, drop := R.drop.trans E3.2.2.1, keep := fun o ho hn => ?_,
-           grow := (G3.trans Gu).toG, cfr := (condFresh_of_eq (by omega) cn3).trans R.cfr, lo := R.lo,
+           grow := (G3.toR.trans Gu).toG, cfr := (condFresh_of_eq (by omega) cn3).trans R.cfr, lo := R.lo,
            hi := R.hi, ent := ?_, regs := fun r hr => ?_, dist := R.dist,
            eregs := fun e he => ⟨(R.eregs e he).1, fun r hr => ?_⟩,
            labs := fun e he => ⟨Or.inr ⟨(by have := lab' e he; omega),
@@ -130,7 +130,7 @@ entry-free goal** (`collLS` for the new relation, there with no entry):
 any flag. -/
 theorem collG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {g0 g2 g1 gL : Gen Map}
     {r there : Nat} {nex : NextL S} {x : Bool} (CP : CollPre L th g0 g2 r there) (hL : entries L = [])
-    (hu : UpBelow g0) (Gu : GrowU g2 g1)
+    (hu : UpBelow g0) (Gu : GrowR g2 g1)
     (hLbo : gL.bo = g2.bo) (hLbl : gL.blocks = g2.blocks) (hLd : gL.drop = g2.drop) (hL0 : g0.re ≤ gL.re)
     (hre : g2.re ≤ g1.re) (hcfr : CondFresh g2 g1)
     (R : RunOKGen lib N P f (ofSure (lazyReg r)) (jmp0 there) atomWit false gL g1 nex) :
@@ -149,7 +149,7 @@ theorem collG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S
     (R.labs e he).1.elim (fun h => by rw [e2] at h; cases h) (fun h => by rw [← hLbo]; exact h.1)
   refine { re := by omega, bo := by omega, drop := Re.2.2.1.trans CP.drop,
            keep := fun o ho hn' => (by rw [Re.2.2.2 o (by omega), CP.other o ho hn']),
-           grow := ((CP.grow.toU hu).trans Gu).toG, cfr := CP.pfor.1.trans hcfr, lo := R.lo, hi := R.hi,
+           grow := ((CP.grow.toU hu).toR.trans Gu).toG, cfr := CP.pfor.1.trans hcfr, lo := R.lo, hi := R.hi,
            ent := ?_, regs := fun y hy => ?_, dist := R.dist,
            eregs := fun e he => ⟨(R.eregs e he).1, fun y hy => ?_⟩,
            labs := fun e he => ⟨Or.inr ⟨by have := lab' e he; omega,
@@ -216,7 +216,7 @@ theorem closed0_n4 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N4 S Map lib
       trivial hdE (GU.up hu2) ((H.clr.growU GU2).growU GU) cbE
   obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := Hp Pp (entries_ofSure _) h
   have RA := incG (y := false) M CP.rlt CP.rkey cb2 hreE hboE hcnE E2E GU gup hbE Rp
-  have RS := collG (x := false) CP hL H.up (GU.trans gup) rfl rfl rfl CP.le RA.re RA.cfr RA
+  have RS := collG (x := false) CP hL H.up (GU.toR.trans gup) rfl rfl rfl CP.le RA.re RA.cfr RA
   -- the tags of the steps before the operand's run
   have Sa := TagCS.of_st (R := region) (collapseL_tag hc2 (fun e he => by rw [hL] at he; cases he))
   have Sb : TagCS region gA g2 := TagCS.of_k (by unfold collPick; kt) (by unfold collPick; kc)
@@ -226,7 +226,7 @@ theorem closed0_n4 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N4 S Map lib
     (emit_apply ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ { g2 with re := g2.re + 1 })
   rw [← hgE] at Sd
   have hre1 := Rp.re
-  refine ⟨_, RS, GU2.trans (GU.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+  refine ⟨_, RS, GU2.toR.trans (GU.toR.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
     Sa.trans (Sb.trans (Sc.trans (Sd.trans Tp))), Ep⟩
   rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
   · rw [entries_ofSure] at h0; cases h0
@@ -267,7 +267,7 @@ theorem clqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
     (hr : r < g2.re) (hrk : HoonMap.get g2.cond r = Option.none) (cb2 : CondBelow g2) (d2 : g2.drop = false)
     (hF : (forl r there : CM Map (Nat × Nat)) g2 = some ((z, o'), g3)) (c3 : g3.cond = g2.cond)
     (rE : gE.re = g3.re + 1) (bE : gE.bo = g3.bo + 1) (cE : gE.cond = g3.cond) (E3 : Ext g3 gE)
-    (G : GrowU g2 gE) (Gu : GrowU gE g')
+    (G : GrowU g2 gE) (Gu : GrowR gE g')
     (kc : HoonMap.get gE.blocks g3.bo = some ⟨[], [], Termin.clq g3.re (jmp0 z) (jmp0 o')⟩)
     (R : RunOKGen lib N P fb (ofSure (lazyReg g3.re)) (jmp0 g3.bo) Q x gE g' nex) :
     RunOKGen lib N P f (ofSure (lazyReg r)) (jmp0 there) atomWit y g2 g' nex := by
@@ -286,7 +286,7 @@ theorem clqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Mink
     · rw [e0] at h; cases h
     · exact h.1
   refine { re := by omega, bo := by omega, drop := R.drop.trans E2E.2.2.1, keep := fun o ho hn => ?_,
-           grow := (G.trans Gu).toG, cfr := (condFresh_of_eq (by omega) (cE.trans c3)).trans R.cfr, lo := R.lo,
+           grow := (G.toR.trans Gu).toG, cfr := (condFresh_of_eq (by omega) (cE.trans c3)).trans R.cfr, lo := R.lo,
            hi := R.hi, ent := ?_, regs := fun r' hr' => ?_, dist := R.dist,
            eregs := fun e he => ⟨(R.eregs e he).1, fun r' hr' => ?_⟩,
            labs := fun e he => ⟨Or.inr ⟨(by have := lab' e he; omega),
@@ -335,7 +335,7 @@ theorem eqqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     (hLd : gL.drop = g2.drop)
     (hF : (forl r there : CM Map (Nat × Nat)) g2 = some ((z, o'), g3)) (c3 : g3.cond = g2.cond)
     (rE : gE.re = g3.re) (bE : gE.bo = g3.bo + 1) (cE : gE.cond = g3.cond) (E3 : Ext g3 gE)
-    (G : GrowU g2 gE) (Gu : GrowU gE g')
+    (G : GrowU g2 gE) (Gu : GrowR gE g')
     (kc : HoonMap.get gE.blocks g3.bo = some ⟨[], [], Termin.eqq a (a + 1) (jmp0 z) (jmp0 o')⟩)
     (R : RunOKGen lib N P (C fb fc) (ofSure (pairReg a)) (jmp0 g3.bo) Q x gE g' nex) :
     RunOKGen lib N P f (ofSure (lazyReg r)) (jmp0 there) atomWit y gL g' nex := by
@@ -355,7 +355,7 @@ theorem eqqG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     · exact h.1
   have GL : GrowU gL gE := growU_congrL hLbo hLbl hLd G
   refine { re := by omega, bo := by omega, drop := R.drop.trans (E2E.2.2.1.trans hLd.symm),
-           keep := fun o ho hn => ?_, grow := (GL.trans Gu).toG,
+           keep := fun o ho hn => ?_, grow := (GL.toR.trans Gu).toG,
            cfr := condFresh_low ((condFresh_of_eq (by omega) (cE.trans c3)).trans R.cfr) hLc (by omega),
            lo := R.lo, hi := R.hi, ent := ?_, regs := fun r' hr' => ?_, dist := R.dist,
            eregs := fun e he => ⟨(R.eregs e he).1, fun r' hr' => ?_⟩,
@@ -409,7 +409,7 @@ theorem equG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     (hfb : ∃ a b, fb = C a b) {L : Lazy S} {th : Jmp} {g0 g3 g' : Gen Map} {nex : NextL S} {Q : Wit} {x y : Bool}
     (hn : noneEquivalentL L = true) (hL : entries L = []) (hta : th.args = []) (cb0 : CondBelow g0)
     (r3 : g3.re = g0.re + 2) (b3 : g3.bo = g0.bo + 1) (cn3 : g3.cond = g0.cond) (E3 : Ext g0 g3)
-    (G3 : GrowU g0 g3) (Gu : GrowU g3 g')
+    (G3 : GrowU g0 g3) (Gu : GrowR g3 g')
     (k3o : HoonMap.get g3.blocks g0.bo = some ⟨[], [Pole.equ g0.re (g0.re + 1)], Termin.hop (jmp0 th.there)⟩)
     (R : RunOKGen lib N P (C fb fc) (ofSure (pairReg g0.re)) (jmp0 g0.bo) Q x g3 g' nex) :
     RunOKGen lib N P f L th atomWit y g0 g' nex := by
@@ -424,7 +424,7 @@ theorem equG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : M
     · rw [e0] at h; cases h
     · exact h.1
   refine { re := by omega, bo := by omega, drop := R.drop.trans E3.2.2.1, keep := fun o ho hn' => ?_,
-           grow := (G3.trans Gu).toG, cfr := (condFresh_of_eq (by omega) cn3).trans R.cfr, lo := R.lo,
+           grow := (G3.toR.trans Gu).toG, cfr := (condFresh_of_eq (by omega) cn3).trans R.cfr, lo := R.lo,
            hi := R.hi, ent := ?_, regs := fun r hr => ?_, dist := R.dist,
            eregs := fun e he => ⟨(R.eregs e he).1, fun r hr => ?_⟩,
            labs := fun e he => ⟨Or.inr ⟨(by have := lab' e he; omega),
@@ -501,7 +501,7 @@ theorem closed0_n3 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N3 S Map lib
       trivial hdE (GU.up huA) ((H.clr.growU GUA).growU GU) cbE
   obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := Hp Pp (entries_ofSure _) h
   have RA := clqG (y := false) M CP.rlt CP.rkey cbA d2 h3 c3 hreE hboE hcnE E3E GU gup hbE Rp
-  have RS := collG (x := false) CP hL H.up (GU.trans gup) rfl rfl rfl CP.le RA.re RA.cfr RA
+  have RS := collG (x := false) CP hL H.up (GU.toR.trans gup) rfl rfl rfl CP.le RA.re RA.cfr RA
   -- the tags of the steps before the operand's run
   have Sa := TagCS.of_st (R := region) (collapseL_tag hc2 (fun e he => by rw [hL] at he; cases he))
   have Sb := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) h3
@@ -510,7 +510,7 @@ theorem closed0_n3 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N3 S Map lib
     (emit_apply ⟨[], [], Termin.clq g3.re (jmp0 z) (jmp0 o')⟩ { g3 with re := g3.re + 1 })
   rw [← hgE] at Sd
   have hre1 := Rp.re
-  refine ⟨_, RS, GUA.trans (GU.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+  refine ⟨_, RS, GUA.toR.trans (GU.toR.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
     Sa.trans (Sb.trans (Sc.trans (Sd.trans Tp))), Ep⟩
   rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
   · rw [entries_ofSure] at h0; cases h0
@@ -580,7 +580,7 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
     obtain ⟨Qp, Rp, gup, Resp, Tp, Ep⟩ := pairG0 lib N env (minkCC_cons lib P hfb _) hpp Mp Mq Hp Hq (Or.inl ⟨_, rfl, rfl, rfl⟩) Pp k4 k5 k6 k7
     have RS := equG (x := false) (y := false) M hfb en hL hta H.cb reE boE cnE EE GU gup (by rw [kE, hblk]) Rp
     have hre1 := Rp.re
-    refine ⟨_, RS, GU.trans gup, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+    refine ⟨_, RS, GU.toR.trans gup, ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
       Sa.trans (Sd.trans Tp), Ep⟩
     rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
     · rw [entries_ofSure] at h0; cases h0
@@ -640,9 +640,9 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
       (by rw [hgL]; exact Nat.le_refl _) (by rw [hgL]) (by rw [hgL]) (by rw [hgL]) (by rw [hgL]) h3 c3 reE boE cnE
       E3E GU gup (by rw [kE, hblk]) Rp
     have hre1 := Rp.re
-    have RS := collG (x := false) CP hL H.up (GU.trans gup) (by rw [hgL]) (by rw [hgL]) (by rw [hgL])
+    have RS := collG (x := false) CP hL H.up (GU.toR.trans gup) (by rw [hgL]) (by rw [hgL]) (by rw [hgL])
       (by rw [hgL]; exact Nat.le_refl _) (by omega) ((condFresh_of_eq (by omega) (cnE.trans c3)).trans Rp.cfr) RA
-    refine ⟨_, RS, GUA.trans (GU.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
+    refine ⟨_, RS, GUA.toR.trans (GU.toR.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, fun e he y hy => ?_⟩,
       Sa.trans (Sb.trans (Sc.trans (Sd.trans Tp))), Ep⟩
     rcases Resp.eat e he y hy with ⟨e0, h0, _⟩ | h | h
     · rw [entries_ofSure] at h0; cases h0
@@ -870,7 +870,7 @@ theorem nextGC0_leaf (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
   have e0 : entries nex.laz = [] := entries_pure_any env hp h6 (goal := CGoal.next L.sure th) hr'
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
   have T := tagCS_leaf env hp h6 (CGoal.next L.sure th) ⟨fun r hr => H.goal.sregs r hr, jmpIn_nil H.ta⟩ H.drop hr'
-  exact ⟨Q, R.toGen (by simp [hL]) (fun e he => absurd he (nE e)), R.grow,
+  exact ⟨Q, R.toGen (by simp [hL]) (fun e he => absurd he (nE e)), R.grow.toR,
     ⟨by rw [eq_ofSure_of_entries e0]; exact Raw.labUniq_ofSure _, E.clean hL H.cl hr, fun e he => absurd he (nE e),
       fun e he => absurd he (nE e), fun e he => absurd he (nE e)⟩, T.1, fun e he => absurd he (nE e)⟩
 
@@ -916,7 +916,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 Rb.ext.2.1
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
   have u1 : UpBelow g1 := Rb.grow.up hu
-  have cl1 : Clear g1 := hcl0.growU Rb.grow
+  have cl1 : Clear g1 := hcl0.growR Rb.grow
   have cb1 : CondBelow g1 := Rb.cfr.below hcb0
   obtain ⟨Ra, lua, cla, ecla, -, T2, E2⟩ := Ha goal (hg.mono Rb.ext.2.1) b1 d1 u1 cl1 cb1 h2
   have u2 : UpBelow g2 := Ra.grow.up u1
@@ -929,7 +929,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
   obtain ⟨Rc, luc, clc, eclc, sac, T3, E3⟩ := Hc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)))
     ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩
-    (by simp only [sixGenL_bo]; omega) (by simp [d2]) (GU.up u2) ((cl1.growU Ra.grow).growU GU)
+    (by simp only [sixGenL_bo]; omega) (by simp [d2]) (GU.up u2) ((cl1.growR Ra.grow).growU GU)
     (fun k hk => by simp only [sixGenL_cond, sixGenL_re] at hk ⊢; exact cb2 k hk) h3
   have re01 : g0.re ≤ g1.re := Rb.ext.1
   have re12 : g1.re ≤ g2.re := Ra.ext.1
@@ -1136,7 +1136,7 @@ theorem closedS_bomb (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
       econd := fun e he => (by rw [e0] at he; cases he),
       fronts := fun e he => Or.inl ⟨[], fb e.1 (List.mem_map_of_mem he)⟩,
       nec := fun s hs _ => necC_of_pure M0 hs (Or.inl (hpe s)), front := ?_, sem := ?_, semB := ?_ },
-    GU, ca_not_repoint H.goal H.up GU, ca_resG_ofSure (by simp [Sure.bunt, Clean]), ?_⟩
+    GU.toR, ca_not_repoint H.goal H.up GU.toR, ca_resG_ofSure (by simp [Sure.bunt, Clean]), ?_⟩
   · intro a ha
     exact Or.inl ⟨[], fb a ha, fun cf _ lib σ O c gul st t ned A s0 s v d w _ hq _ => hq.elim⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
