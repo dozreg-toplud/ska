@@ -15,7 +15,9 @@ when the kept join keeps the entry's need although the compile found a finer one
   nouns are read from a table of shared nodes (`tabOf`, `nounOfT`: `#k` is the entry `k`) and
   compared with `nounEq`, which stops at one shared node on both sides;
 * `pesOk`: the whole straight, `finishLFCS2` at `pes := some (bell, need-pessimized)`: its need
-  (the pessimized one), `n-args`, every block. -/
+  (the pessimized one), `n-args`, every block;
+* the `%jsf` branch (the bell has a ring: `%fast`-registered gates, `--pess-fast`) and the
+  `dropping` branch (the arm called at `mode.gen = %drop`), track I7. -/
 
 namespace Formalization.SkaModel.SccLoop.PessCheck
 
@@ -96,33 +98,45 @@ def sortBlocksT (tab : Array Noun) (bs : List String) : List Noun :=
 
 def sortBlocks (bs : List String) : List Noun := sortBlocksT #[] bs
 
-/-- `+coerce-soft` alone, the nouns read over the table `tab`.  `0` agrees; `1` decode, `2` the
-model crashes, `3` the need, `4` the first block, `5` the counters, `6` the blocks. -/
-def csOk (tab : Array Noun) (c : CsRec) : Nat :=
+/-- The blocks of a map over the treaps, `[o blob]`, sorted by label. -/
+def blockListT (m : TreapMap mugF Blob) : List Noun :=
+  ((TreapMap.tap m).mergeSort fun a b => a.1 ≤ b.1).map fun (k, b) => C (A k) b.toNoun
+
+/-- `+coerce-soft` alone, over the TREAPS of the compiler, the nouns read over the table `tab`, at
+`mode.gen` `%run` or (`drop`) `%drop`.  `0` agrees; `1` decode, `2` the model crashes, `3` the
+need, `4` the first block, `5` the counters, `6` the blocks. -/
+def csOk (tab : Array Noun) (c : CsRec) (drop : Bool := false) : Nat :=
   match bellOf (nounOfT tab c.bell), ordOf (nounOfStr c.np), RealCheck.needOf (nounOfStr c.ned) with
   | some b, some np, some ned =>
     let rin : Option Noun := match nounOfT tab c.rin with
       | Noun.cell (Noun.atom 0) u => some u
       | _ => none
-    match coerceSoftM (Map := FM) b rin np ned c.o { (gen0 : Comp.Gen FM) with re := c.re, bo := c.bo } with
+    match coerceSoftM (Map := TreapMap mugF) b rin np ned c.o
+        { (gen0 : Comp.Gen (TreapMap mugF)) with re := c.re, bo := c.bo, drop := drop } with
     | none => 2
     | some ((nd, first), g) =>
       if nd.toNoun != nounOfStr c.cned then 3 else if first != c.first then 4 else
       if g.re != c.re1 || g.bo != c.bo1 then 5 else
-      if !nounsEq (blockList g.blocks) (sortBlocksT tab c.blocks) then 6 else 0
+      if !nounsEq (blockListT g.blocks) (sortBlocksT tab c.blocks) then 6 else 0
   | _, _, _ => 1
 
-/-- The blocks of a straight over the treaps, `[o blob]`, sorted by label. -/
-def blockListT (m : TreapMap mugF Blob) : List Noun :=
-  ((TreapMap.tap m).mergeSort fun a b => a.1 ≤ b.1).map fun (k, b) => C (A k) b.toNoun
+/-- The ring of a bell in a dumped `call.cole` (`[bell ring]` each). -/
+def ringOfCole (cole : List Noun) (b : Bell) : Option Noun :=
+  cole.findSome? fun
+    | Noun.cell k r => if k == b.toNoun then some r else none
+    | _ => none
 
 /-- `finishLFCS2` of a dumped compile at `pes`, over the TREAPS of the compiler (`TreapMap mugF`):
 `+to-straight` of a coerced subject renumbers the registers in the order in which `~(rep by
 blocks)` meets them, and `+soft-done` runs in the order of `~(tap by soft.gen)`; the list maps `FM`
-of the other checks have neither order. -/
-def finT (r : DoneRec) (d : Dec) (pes : Option (Bell × NeedOrd)) : Option (Straight (TreapMap mugF)) :=
-  finishLFCS2 (S := LS) (Map := TreapMap mugF) (sofOf r (envOf d.mem d.out)) (fun _ _ => true) TreapMap.tap
-    d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data)) pes
+of the other checks have neither order.  With `cole` (the `%fast` cases) the rings of the callees
+are those of the dumped `call.cole`. -/
+def finT (r : DoneRec) (d : Dec) (pes : Option (Bell × NeedOrd)) (cole : List String := []) :
+    Option (Straight (TreapMap mugF)) :=
+  let e := sofOf r (envOf d.mem d.out)
+  let cn := cole.map nounOfStr
+  finishLFCS2 (S := LS) (Map := TreapMap mugF) (if cole.isEmpty then e else { e with ring := ringOfCole cn })
+    (fun _ _ => true) TreapMap.tap d.nm d.ord d.cape (fun ned => bakeNeed ned (Sock.mk d.cape d.data)) pes
 
 /-- The pessimized finish.  `0` agrees; `1` decode, `2` `finishLFCS2` fails, `3` the need is not
 the pessimized one, `4` `n-args`, `5` the blocks, `6` the compile did not pessimize. -/
@@ -130,7 +144,7 @@ def pesOk (p : PessRec) : Nat :=
   match decode p.d, bellOf (nounOfStr p.c.bell), ordOf (nounOfStr p.c.np) with
   | some d, some b, some np =>
     if np == d.nn then 6 else
-    match finT p.d d (some (b, np)) with
+    match finT p.d d (some (b, np)) p.cole with
     | none => 2
     | some st =>
       if st.need.toNoun != nounOfStr p.qneed || st.need != np then 3 else if st.nargs != p.qnargs then 4 else
@@ -158,5 +172,16 @@ def plainNeed (p : PessRec) : Bool :=
 #guard (tabOf PessData.tabStr).size = 186420
 #guard let tab := tabOf PessData.tabStr; PessData.real.map (csOk tab) = [0, 0]
 #guard PessData.real.map (·.blocks.length) = [0, 7]
+-- the same two SCCs as `%fast`-registered gates (`sccreal.py OUT --pess-fast`, track I7): the bell
+-- has a ring in `call.cole`, so the arm falls to the subject version by `%jsf` with that ring, and
+-- the members call one another by ring (`%caf` / `%jmf`): the arm alone, and the whole straight
+#guard PessData.fast.map (·.d.cs) = ["fast-r4-9", "fast-r5-57"]
+#guard PessData.fast.all fun p => p.c.rin != "0" && p.cole.length > 0
+#guard PessData.fast.map (fun p => csOk #[] p.c) = [0, 0]
+-- PENDING #guard PessData.fast.map pesOk = [0, 0]
+-- the arm at `mode.gen = %drop` (the `dropping` branch: no compile reaches it, the instrumented
+-- library calls the arm on the sample of the real call): the walk allocates, nothing is emitted
+#guard PessData.drops.map (fun c => csOk #[] c true) = [0, 0]
+#guard PessData.drops.all fun c => c.blocks.isEmpty && c.first == c.o && c.re1 > c.re
 
 end Formalization.SkaModel.SccLoop.PessCheck
