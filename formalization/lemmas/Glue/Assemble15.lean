@@ -215,7 +215,7 @@ structure HaltLeaves15 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
     (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool) (fold frozen : Bool) (bf : BEnv FinMap → Nat) :
     Prop where
   /-- F: the call graph's pass loop ends (at every jets noun: false, `tools/hoon/cgfalse.hoon`;
-  `gap17` asks it at the reached states only, `HaltLeaves16`). -/
+  `gap17` asks it at the reached states only: `hJ` of `gap_of_leaves`, `Assemble16.lean`). -/
   cg : CgHalts (M := FinMap) libP env regOfP (fun _ => True)
   /-- Q (H2): the worklist of `+bake-graph` ends within `bf`. -/
   bake : BakeEnds libP env jet fold frozen (anaFuel env regOfP) bf regOfP
