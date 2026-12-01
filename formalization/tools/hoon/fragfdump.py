@@ -44,7 +44,8 @@ QS = ['[6 [3 [0 1]] [0 2] [4 [0 1]]]',
       '[8 [4 [0 1]] [6 [3 [0 3]] [0 2] [[0 2] [0 3]]]]']
 
 
-def gen(out):
+def gen(out, fols=None):
+    """`fols`: the driver's formula list (default: the 156 phase F formulas)."""
     os.makedirs(out, exist_ok=True)
     lib = open(W + '/desk/lib/nock-compilation.hoon').read()
     old = "    |^  ^-  [next _gen]\n    ?-    nomm\n"
@@ -62,9 +63,10 @@ def gen(out):
 """
     assert lib.count(old) == 1
     open(out + '/lib.hoon', 'w').write(lib.replace(old, new))
-    fols = ['[7 %s %s]' % (p, q) for p in PS for q in QS]
-    fols += ['[[7 %s %s] [0 1]]' % (p, QS[0]) for p in PS[:6]]
-    fols += ['[6 [3 [7 %s %s]] [1 0] [0 1]]' % (p, QS[0]) for p in PS[:6]]
+    if fols is None:
+        fols = ['[7 %s %s]' % (p, q) for p in PS for q in QS]
+        fols += ['[[7 %s %s] [0 1]]' % (p, QS[0]) for p in PS[:6]]
+        fols += ['[6 [3 [7 %s %s]] [1 0] [0 1]]' % (p, QS[0]) for p in PS[:6]]
     open(out + '/ck.hoon', 'w').write("""=/  cases=(list *)
   :~  %s
   ==

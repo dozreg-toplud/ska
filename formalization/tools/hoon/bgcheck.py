@@ -10,6 +10,12 @@
 # shrink, a passed block that was there keeps its target or hops to a block that is not a %hop.
 # Prints the count of runs and, per violated clause, the count and a witness (none on 8,024 runs;
 # `info:fin-changed` counts the runs that re-point an old block).
+# T5: the clauses `runEnds` rests on (`Full`, `ChainsEnd`, the fields `nh` and `byp` of `Up`,
+# `lemmas/Ska/RunTotal.lean`) are hole, missing, cycle, nothop-changed, byp-frame, lost; the block
+# of `%bom [~ x]` counts as a jump.  On the wider driver (`--gen`, below: calls, hints, `%12`,
+# `%mean`, `[0 0]`; 660 formulas, 64,400 runs) none of them is violated; `body-shrunk` IS (36
+# runs: `+insert-hop` moves the body of a lazy block that has ops to the label it fills), and
+# nothing rests on it.
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fragfdump as F
@@ -27,6 +33,10 @@ def jumps(fin):
             for y in x:
                 walk(y)
     walk(fin)
+    if isinstance(fin, list) and fin and fin[0] == '%bom':   # `[%bom o=[~ 0wx]]`: chased as a jump
+        for y in fin[1:]:
+            if isinstance(y, list) and len(y) == 2 and y[0] == '~' and isinstance(y[1], str) and y[1].startswith('0w'):
+                out.append((0, F.uw(y[1])))
     return out
 
 def blocks(rec, key):
@@ -51,8 +61,9 @@ def state(bl, bo):
     for k, b in bl.items():
         if not (1 <= k < bo): bad.add('label')
         if b[2][0] == '%lti': bad.add('lti')
-        if b[2][0] == '%bom' and len(b[2]) > 1 and b[2][1] != '~' and not jumps(b[2]):
-            bad.add('bomsome')
+        if b[2][0] == '%bom' and b[2][1:] != ['o=~']:
+            bad.add('info:bom-some')
+            if not jumps(b[2]): bad.add('bom-unread')
         for (n, t) in jumps(b[2]):
             if not (1 <= t < bo): bad.add('jb')
             if t not in bl: bad.add('missing')
@@ -127,4 +138,38 @@ def main(path):
     for k in sorted(cnt):
         print(k, cnt[k], wit[k])
 
-main(sys.argv[1])
+# The wider driver (track T5): the phase F formulas with direct calls, hints (`%11` static and
+# dynamic, `%12`, `%mean` with a constant trap and with a computed one) and `[0 0]`, at the top,
+# in the part before the fork, and in the branches.  `bgcheck.py --gen OUTDIR K N` writes
+# OUTDIR/lib.hoon and OUTDIR/ck.hoon with the formulas whose index is K modulo N (several runs).
+def call(x):
+    """a direct call of the arm `x` (the formula is known: `[9 2 ..]` of a constant battery)"""
+    return '[7 [[1 [7 [0 3] %s]] [0 1]] [9 2 [0 1]]]' % x
+
+WRAP = [lambda x: '[11 7.303.014 %s]' % x,                      # static hint
+        lambda x: '[11 [7.303.014 [4 [0 1]]] %s]' % x,          # dynamic hint
+        lambda x: '[11 [1.851.876.717 [1 [[1 7] 0]]] %s]' % x,  # %mean, a constant trap
+        lambda x: '[11 [1.851.876.717 [[1 [4 [0 3]]] [0 1]]] %s]' % x,  # %mean, a trap over the subject
+        lambda x: '[12 [1 0] %s]' % x,                          # %12
+        call,
+        lambda x: '[6 [3 [0 1]] [0 0] %s]' % x,                 # [0 0] in a branch
+        lambda x: '[7 %s [0 1]]' % x]
+
+def wide():
+    PS, QS = F.PS, F.QS
+    fols = []
+    for i, p in enumerate(PS):
+        for j, q in enumerate(QS):
+            w = WRAP[(i + j) % len(WRAP)]; v = WRAP[(i + 2 * j + 3) % len(WRAP)]
+            fols.append('[7 %s %s]' % (w(p), q))            # in the part before the fork
+            fols.append('[7 %s %s]' % (p, w(q)))            # around the fork
+            fols.append(w('[7 %s %s]' % (p, q)))            # at the top
+            fols.append('[7 %s [6 [3 [0 1]] %s %s]]' % (v(p), w(q), v(QS[(j + 1) % len(QS)])))  # in the branches
+            fols.append('[7 %s [6 [3 %s] %s [0 0]]]' % (p, call('[0 1]'), w(q)))
+    return fols
+
+if sys.argv[1] == '--gen':
+    k, n = int(sys.argv[3]), int(sys.argv[4])
+    F.gen(sys.argv[2], [f for i, f in enumerate(wide()) if i % n == k])
+else:
+    main(sys.argv[1])
