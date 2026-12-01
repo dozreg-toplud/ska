@@ -192,6 +192,11 @@ theorem LestOf.listOf {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ListO
 theorem LestOf.cell {Q : Noun → Prop} : ∀ {n : Noun}, LestOf Q n → ∃ i t, n = C i t
   | Noun.cell i t, _ => ⟨i, t, rfl⟩
 
+/-- A list that is a cell is a `lest`. -/
+theorem lestOf_of_cell {Q : Noun → Prop} : ∀ {n : Noun}, ListOf Q n → (∃ i t, n = C i t) → LestOf Q n
+  | Noun.cell _ _, h, _ => h
+  | Noun.atom _, _, ⟨_, _, e⟩ => by cases e
+
 /-- A `path` the mold keeps: a list of atoms. -/
 def PathN : Noun → Prop := ListOf AtomN
 
@@ -219,13 +224,15 @@ theorem jugElems_nil (P : Noun → Prop) : JugElems P (A 0) := fun _ _ _ _ h => 
 /-- **The registrations as `+register-fast` needs them** (the guard of `jetsOfP`, widened in
 place from the four maps `RegsMaps`): on the regs noun `[root core batt arms new]`, the four
 maps are jugs of sets, the keys of `core` paths (`RegCore`), the elements of `root` and `batt`
-cells (paths that are not empty), those of `core` tidy sock cells.  It is track F's `RegsGood`
-(`Compiler/RegisterFastOK.lean` on F's branch) with path keys in `core`: `JugCells` is
-`JugElems CellN`, the condition on `core` is `JugElems TidyCell`.  A field of `PGood7` at
+paths that are not empty (`LestOf AtomN`), those of `core` tidy sock cells.  It is track F's
+`RegsGood` (`Compiler/RegisterFastOK.lean`) with path keys in `core` and, since P17
+(2026-12-01), paths in `root` and `batt` where `RegsGood` has cells: `+register-fast` makes
+the key `[label i.past]` of `core` from an element `i.past` of `root` or `batt` (lines 1178 to
+1199), so with cells only the path keys of `core` are not kept.  A field of `PGood7` at
 `regOfP` of the jets. -/
 def RegsOK (reg : Noun) : Prop :=
   ∃ ro co ba ar nw, reg = C ro (C co (C ba (C ar nw))) ∧ JugSets ro ∧ JugSets co ∧ JugSets ba ∧ JugSets ar ∧
-    PathKeys co ∧ JugElems CellN ro ∧ JugElems CellN ba ∧ JugElems TidyCell co
+    PathKeys co ∧ JugElems (LestOf AtomN) ro ∧ JugElems (LestOf AtomN) ba ∧ JugElems TidyCell co
 
 /-- The empty regs `[~ ~ ~ ~ ~]` have `RegsOK`. -/
 theorem regsOK_nil : RegsOK (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))) :=

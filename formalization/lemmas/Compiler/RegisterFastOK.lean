@@ -16,8 +16,8 @@ keeps `RG`) and `RegFastRet RG` (the gate returns on tidy socks).
 registrations `[root core batt arms new]`: the four maps are jugs of sets
 (`JugSets`), every path that `root` or `batt` lists is a cell (`JugElems
 CellN`: not empty), and every sock that `core` lists is a tidy cell
-(`JugElems TidyCell`).  Track P's invariant `RegsOK` is the same facts and
-path keys in `core` (`regsGood_of_ok`).  `tools/hoon/fastok.hoon`
+(`JugElems TidyCell`).  Track P's invariant `RegsOK` is the same facts with
+path keys in `core` and paths in `root` and `batt` (`regsGood_of_ok`).  `tools/hoon/fastok.hoon`
 (2026-11-30, `runhoon.sh`): from the empty registrations, 35 runs of the gate
 on tidy socks (root, child and grandchild registrations, partly known
 products, hinted parents, every rejected clue and product) all return, and
@@ -66,7 +66,8 @@ def RegsGood (r : Noun) : Prop :=
 /-- Track P's `RegsOK` is `RegsGood` with path keys in `core`. -/
 theorem regsGood_of_ok {r : Noun} (h : RegsOK r) : RegsGood r := by
   obtain ⟨root, co, batt, ar, nw, rfl, hR, hS, hB, hA, -, hRc, hBc, hT⟩ := h
-  exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, hRc, hBc, hT⟩
+  exact ⟨_, _, _, _, _, rfl, hR, hS, hB, hA, fun k s x v hk hx => (hRc k s x v hk hx).cell,
+    fun k s x v hk hx => (hBc k s x v hk hx).cell, hT⟩
 
 /-- **`+register-template` keeps `RegsGood`** at a path that is a cell, given
 P's open fact `IdxSets` on its part `+index-arms` (`NormTidy` is P's `normTidy`).
