@@ -167,7 +167,8 @@ def rel(inner, outer):
     k = a.bit_length() - b.bit_length()
     assert a >> k == b, (inner, outer)
     return (1 << k) | (a & ((1 << k) - 1))
-extra += ['theorem scot_at : slot? %s layer4 = some scotArm := by kernel_rfl' % lax('s13/scot'),
+extra += ['theorem sane_at : slot? %s layer4 = some snaArm := by kernel_rfl' % lax('s13/sane'),
+          'theorem scot_at : slot? %s layer4 = some scotArm := by kernel_rfl' % lax('s13/scot'),
           'theorem ana_layer4 : slot? %d ana = some layer4 := by kernel_rfl' % rel('s13', 's8')]
 
 # Lean text, as `cut_text` writes it, the prints as `psF`

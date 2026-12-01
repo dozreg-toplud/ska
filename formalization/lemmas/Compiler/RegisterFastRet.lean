@@ -1,5 +1,7 @@
 import lemmas.Compiler.RegisterFastCut
 import lemmas.Hoon.ScowUd
+import lemmas.Compiler.Lib
+import lemmas.Compiler.CapeSize
 
 /-!
 # The links of `+register-fast`'s return (track F, `RegFastRet`)
@@ -22,7 +24,7 @@ of `RegisterFastCut.lean` (`tools/gen/rfcut.py`).
 namespace Formalization
 namespace Compiler
 
-open Nock Pill Hoon
+open Nock Pill Hoon SkaModel
 
 /-- What `+safe` returns: `~`, or `[~ nomm prod]`. -/
 def SfOut (r : Noun) : Prop := r = A 0 ∨ ∃ n p, r = C (A 0) (C n p)
@@ -254,6 +256,113 @@ theorem rfLabel_run {ctx l4 l3 l2 l1 : Noun} (h4 : slot? 2047 ctx = some l4) (h 
 theorem rfLabel_ana (name rest gen bat sam : Noun) (hn : ClueName name) :
     ∃ x, nock (C (C name rest) (C gen (C bat (C sam ana)))) rfLabel = some (A x) :=
   rfLabel_run ana_layer4 scowIn_layer4 scot_at (by kernel_rfl) mugNeeds_layer2.2.2.2 name rest gen bat sam hn
+
+/-! ## The calls of the gate, each on the subject where the gate runs it
+
+The gate's core is `[bat [clue prod reg] ana]`; the battery pushes `gen`, `data.clue`, the label,
+the parent; the child registration pushes the parent's axis `p`, `batt`, `fore`, and the loops
+`past` (with their batteries) and `pax`, `socks`. -/
+
+/-- **`(all:ca cape.clue)`**: `+ca` and its `all` from the library core in `ana`. -/
+theorem rfAllClue_run (gen bat f r d : Noun) (c : Cape) :
+    nock (C gen (C bat (C (C (C c.toNoun d) (C f r)) ana))) rfAllClue = some (loob (Ca.all c)) := by
+  rw [rfAllClue_eq]
+  simp [nock_exec, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at, ca_all_arm,
+    ca_all_gate]
+
+/-- **`((sane %tas) label)` returns a flag**: `+sane` of layer 4 in `ana`. -/
+theorem rfSane_run (lab : Nat) (data gen bat sam : Noun) :
+    ∃ x, nock (C (A lab) (C data (C gen (C bat (C sam ana))))) rfSane = some x ∧ FlagN x := by
+  obtain ⟨x, e, hx⟩ := sane_tas saneIn_layer4 lab
+  refine ⟨x, ?_, hx⟩
+  have hs := sane_at
+  simp only [armtab.«s13/sane».cax] at hs
+  have hb : nock (C snaBat (C (A 0x736174) layer4)) snaBat =
+      some (C snaIn (C (A 0) (C snaBat (C (A 0x736174) layer4)))) := by
+    rw [congrArg (nock (C snaBat _)) snaBat_eq]; simp [nock_exec]
+  rw [rfSane_eq]
+  simp [nock_exec, ana_layer4, hs, snaArm_eq, hb, e]
+
+/-- **`(fast-parent dad.clue)` returns** `~`, `[~ ~]` or `[~ ~ p]`: `+fast-parent` of `ana`. -/
+theorem rfParent_run (lab name dad rest gen bat sam : Noun) :
+    ∃ x, nock (C lab (C (C name (C dad rest)) (C gen (C bat (C sam ana))))) rfParent = some x ∧
+      FpOut x := by
+  obtain ⟨x, e, hx⟩ := fp_run ana ana_sfeArm dad
+  refine ⟨x, ?_, hx⟩
+  have hf := ana_fpArm
+  simp only [armtab.«s8/fast-parent».cax] at hf
+  rw [rfParent_eq]
+  simp [nock_exec, hf, fpArm_eq, e]
+
+/-- **`&((gth axis 1) =(3 (cap axis)))`**: `+gth`, `+cap` of layer 1 in `ana`; `+cap` runs only
+past `+gth`, so on `p ≥ 2`. -/
+theorem rfAxT_run (p par lab data gen bat sam : Noun) (a : Nat) :
+    nock (C (A a) (C par (C lab (C data (C gen (C bat (C sam ana))))))) rfAxT =
+      some (loob (decide (1 < a ∧ Hoon.capF a = 3))) := by
+  obtain ⟨-, -, -, -, -, -, hgt, -, -, -, hdv, -⟩ := arith_layer1
+  have h1 := ana_layer1
+  simp only [capeSize.layer1.axis] at h1
+  rw [rfAxT_eq]
+  by_cases ha : 1 < a
+  · have hc := cap_gate layer1 hdv a ha
+    by_cases h3 : Hoon.capF a = 3
+    · simp [nock_exec, h1, hgt.1, gth_arm, gth_gate layer1 hgt.2, cap.arm_at, cap_arm, hc, ha, h3, loob]
+    · have h3' : ¬ (3 = Hoon.capF a) := fun e => h3 e.symm
+      simp [nock_exec, h1, hgt.1, gth_arm, gth_gate layer1 hgt.2, cap.arm_at, cap_arm, hc, ha, h3, h3',
+        loob]
+  · simp [nock_exec, h1, hgt.1, gth_arm, gth_gate layer1 hgt.2, ha, loob]
+
+/-- **`(pull:so prod 2)`**: `+so` and its `pull` from the library core in `ana`. -/
+theorem rfBattF_run (p par lab data gen bat h r : Noun) (f : Sock) :
+    nock (C p (C par (C lab (C data (C gen (C bat (C (C h (C f.toNoun r)) ana))))))) rfBattF =
+      (So.pull f 2).map Sock.toNoun := by
+  rw [rfBattF_eq]
+  simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm,
+    so_pull_pill]
+
+/-- **`&(?=(^ batt) (all:ca cape.batt))`**. -/
+theorem rfBattT_run (b : Sock) (p par lab data gen bat sam : Noun) :
+    nock (C b.toNoun (C p (C par (C lab (C data (C gen (C bat (C sam ana)))))))) rfBattT =
+      some (loob (match b with | .void => false | .mk c _ => Ca.all c)) := by
+  rw [rfBattT_eq]
+  rcases b with _ | ⟨c, d⟩
+  · simp [nock_exec, Sock.toNoun, loob]
+  · cases hc : Ca.all c <;>
+      simp [nock_exec, Sock.toNoun, knit_anno.lib.arm_at, ca.lib.arm_at, ca_lib_arm, ca.all.arm_at,
+        ca_all_arm, ca_all_gate, hc, loob]
+
+/-- **`(pull:so prod axis)`**. -/
+theorem rfFore_run (b par lab data gen bat h r : Noun) (a : Nat) (f : Sock) :
+    nock (C b (C (A a) (C par (C lab (C data (C gen (C bat (C (C h (C f.toNoun r)) ana)))))))) rfFore =
+      (So.pull f a).map Sock.toNoun := by
+  rw [rfFore_eq]
+  simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.pull.arm_at, so_pull_arm,
+    so_pull_pill]
+
+/-- The subject of the sock loop: its battery `l2`, `socks`, `pax`, the battery `l1` of the past
+loop, `past`, `fore`, `batt`, the parent's axis, the parent, the label, `data.clue`, `gen`, the
+gate's core. -/
+abbrev rfT2 (l2 socks pax l1 past fore batt p par lab data gen bat sam : Noun) : Noun :=
+  C l2 (C socks (C pax (C l1 (C past (C fore (C batt (C p (C par (C lab (C data (C gen
+    (C bat (C sam ana)))))))))))))
+
+/-- **`(huge:so i.socks fore)`**. -/
+theorem rfHuge_run (l2 st pax l1 past batt p par lab data gen bat sam : Noun) (s fore : Sock) :
+    nock (rfT2 l2 (C s.toNoun st) pax l1 past fore.toNoun batt p par lab data gen bat sam) rfHuge =
+      (So.huge s fore).map loob := by
+  rw [rfHuge_eq]
+  simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.huge.arm_at, so_huge_arm,
+    so_huge_gate]
+
+/-- **`(darn:so [[& |] data.batt ~] axis i.socks)`**. -/
+theorem rfDarn_run (l2 st pax l1 past fore cb db par lab data gen bat sam : Noun) (a : Nat)
+    (s : Sock) :
+    nock (rfT2 l2 (C s.toNoun st) pax l1 past fore (C cb db) (A a) par lab data gen bat sam) rfDarn =
+      (So.darn (.mk (.cell .yes .no) (C db (A 0))) a s).map Sock.toNoun := by
+  rw [rfDarn_eq]
+  have e := so_darn_pill (.mk (.cell .yes .no) (C db (A 0))) a s
+  simp only [sock_toNoun_mk, Cape.toNoun] at e
+  simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.darn.arm_at, so_darn_arm, e]
 
 end Compiler
 end Formalization

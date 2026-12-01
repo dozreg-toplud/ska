@@ -206,6 +206,7 @@ theorem rfPrMatched_eq : rfPrMatched = psF 8388606 1 rfTrMatched (C (A 7) (C (C 
 theorem rfBat_pill : rfBat = register_fast.battery := by kernel_rfl
 theorem ana_fpArm : slot? armtab.«s8/fast-parent».cax ana = some fpArm := by kernel_rfl
 theorem ana_sfeArm : slot? armtab.«s8/safe».cax ana = some sfeArm := by kernel_rfl
+theorem sane_at : slot? armtab.«s13/sane».cax layer4 = some snaArm := by kernel_rfl
 theorem scot_at : slot? armtab.«s13/scot».cax layer4 = some scotArm := by kernel_rfl
 theorem ana_layer4 : slot? 2047 ana = some layer4 := by kernel_rfl
 -- END gen rfcut
