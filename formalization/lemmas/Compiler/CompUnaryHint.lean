@@ -1,52 +1,329 @@
 import lemmas.Compiler.CompUnaryDirG
 import lemmas.Compiler.CompRunHintMeanClass
+import lemmas.Compiler.CompMonoLinkSoft
 
 /-!
-# The gate of `+compile-unary` at a hinted key, against `finishLUCH` (track K, README Gaps 19 (h))
+# The gate of `+compile-unary` at a hinted key, threaded and through rings (track K, README Gaps 19 (h))
 
 The trap and the gate of `+compile-unary` are proved once against `finishLUR R` of a run `R` with a
 threaded part (`cu_trap_dirTG`, `cu_gate_dirTG`, `CompUnaryDirG.lean`).  The hint-free keys take
-`R = runLCMR env true ~` (`comp_run_dirTG`); here the hinted keys take `R = runLCH env snd true ~`,
-the part from the hinted class with `%mean` (`comp_run_hint_anaM`, a `PartH`, threaded at
-`Y = (· = ·)` by `partRTR_of_partH`).
+`R = runLCMR env true ~` (`comp_run_dirTG`); here the hinted keys take the hinted run through rings
+`R = runLCHR env snd true ~` (`Ska/CompRingRunH.lean`), the part from the hinted class with `%mean`
+(`comp_run_hint_anaM`: threaded, a call may miss and its callee may have a ring, K13).
 
-* `finishLUCH_run`: `finishLUCH` is `finishLUR` at the hinted run.
+* `finishLUCH_run`: `finishLUCH` is `finishLUR` at the old hinted run `runLCH env snd true ~`
+  (the no-ring instance of `runLCHR`: `finishLUR_noRing`).
 * **`cu_gate_hintM`**: on a nomm of `HintOkM` whose direct calls (under hints too, at any memo key)
-  meet `CallOk` at the start, with `CodeAna` of the code table, the pill's `+compile-unary` is
-  `finishLUCH env (sfSnd CODE) n` with the cache of `+compile-scc-in` unchanged.  `CallOk` asks
-  `env.ring b = ~` and the `call.cole` entry `~` of every direct callee (`CallNounM.cole`): at
-  `env.noRing` the first is free, the second is the ring fact of the gate.
+  meet `CallOkTG` (`HintCallsM .. E Y`, any `Y` with `YOk`), with `CodeAna` of the code table, the
+  pill's `+compile-unary` is `finishLUR (runLCHR env (sfSnd CODE) true ~) n` with the cache the run
+  leaves (`Y (cuRest CA) x'`).  The old statement (no miss, no ring, `finishLUCH`) is the instance
+  `Y = (· = ·)`, `callOkTG_of_T`, `finishLUR_noRing`.
+* `hintKeyBells` (the callees whose need the call reads, under hints too: `keyBells` with the hint
+  cases), `meanBells` (the trap bells of the constant `%mean`s), `hintBells_sub_infos` (every callee
+  under a hint is a `%2` info bell, so it has a code entry in a closed table).
+* **`hintCallsM_of_E`**: `HintCallsM` at `EnvE` / `ExtE` from the callees' facts through rings
+  (the code entry, `RingAtG`, the ring equation at every callee of `hintBells`), the code entries of
+  the constant `%mean` traps, the need and `CallAt` of the callees of `hintKeyBells`; the push of
+  `sof` at every rest from `CodeAna` (`sof_pushG`, `soundFarRet_of` on the hinted subject formula).
+  It is `dirCallsTG_of_E` with `sofAllG_of_arms` and `sofArms_code` on the hinted class.
+* **`cu_gate_hint_sccDS`**: the hinted twin of `cu_gate_dir_sccDS`: the gate with the misses
+  discharged from the table of callees (`CalleeHSDS`, `AnyCalleeH` of `hintKeyBells`).
 -/
 
 namespace Formalization
 namespace Compiler
 
-open Nock Pill Hoon SkaModel SkaModel.Comp
+open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.Comp SkaModel.SccLoop SkaModel.PokeM
 
 set_option linter.unusedSectionVars false
+set_option linter.unusedSimpArgs false
+set_option linter.unusedVariables false
 
-/-- `finishLUCH` is `finishLUR` at the hinted run `runLCH env snd true ~`. -/
+/-- `finishLUCH` is `finishLUR` at the old hinted run `runLCH env snd true ~`. -/
 theorem finishLUCH_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
     finishLUCH (S := CSet) (Map := TreapMap mugF) env snd nm
       = finishLUR (S := CSet) (runLCH env snd true Option.none) nm := rfl
 
-/-- **The gate of `+compile-unary` at a hinted key** (`cu_gate_dirTG` at the hinted run): a nomm of
-`HintOkM` whose direct calls meet `CallOk` (`HintCallsM`, the rest predicate `E` true at the start),
-the code table with `CodeAna`; the result is `finishLUCH env (sfSnd CODE) n`, the cache after
-`+compile-scc-in` kept (no miss). -/
+/-- **The gate of `+compile-unary` at a hinted key, threaded, through rings** (`cu_gate_dirTG` at
+the hinted run): a nomm of `HintOkM` whose direct calls meet `CallOkTG` (`HintCallsM`, the rest
+predicate `E` true at the start, any `Y` with `YOk`), the code table with `CodeAna`; the result is
+`finishLUR (runLCHR env (sfSnd CODE) true ~) n`, with the cache `x'.cache` the run leaves. -/
 theorem cu_gate_hintM (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
     (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
-    (E : GenRest → Prop) (hE0 : E (cuRest CA)) (hn : HintOkM n = true) (hana : CodeAna CODE)
-    (hd : HintCallsM env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Option.none n) :
-    nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCH (S := CSet) (Map := TreapMap mugF) env (sfSnd CODE) n).map
-          fun st => C (C st.toNoun NM) CA := by
+    (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XM E msup) Y) (hE0 : E (cuRest CA))
+    (hn : HintOkM n = true) (hana : CodeAna CODE)
+    (hd : HintCallsM env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Y Option.none n) :
+    ∃ x', Y (cuRest CA) x' ∧ nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
+      = (finishLUR (S := CSet) (Map := TreapMap mugF) (runLCHR env (sfSnd CODE) true Option.none) n).map
+          fun st => C (C st.toNoun NM) x'.cache := by
   have h7 : slot? 7 (cuCtx FUNC SCC CODE LSR JH NM) = some compK := rfl
   have hcode : slot? 52 (cuCtx FUNC SCC CODE LSR JH NM) = some CODE := by simp [cuCtx, nock_exec]
-  obtain ⟨x', rfl, h⟩ := cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E (· = ·) (yOk_eq _) hE0
-    (partRTR_of_partH (fun _ => rfl) (comp_run_hint_anaM h7 hcode hana env E n hn Option.none [] hd)) hcsi hgot hv
-  exact h
+  exact cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E Y (hY Option.none) hE0
+    (comp_run_hint_anaM h7 hcode hana env E Y hY n hn Option.none [] hd) hcsi hgot hv
+
+/-! ## The callees under hints -/
+
+/-- **The callees of the direct calls of `n` whose need the compiler reads, under hints too**
+(`keyBells` with the hint cases, as `hintBells` is `dirBells` with them). -/
+def hintKeyBells : Nomm → List Bell
+  | Nomm.cons p q => hintKeyBells p ++ hintKeyBells q
+  | Nomm.n0 _ => []
+  | Nomm.n1 _ => []
+  | Nomm.n2 p q Option.none => hintKeyBells p ++ hintKeyBells q
+  | Nomm.n2 p q (some (b, k)) => keyHead b k ++ (hintKeyBells p ++ hintKeyBells q)
+  | Nomm.n3 p => hintKeyBells p
+  | Nomm.n4 p => hintKeyBells p
+  | Nomm.n5 p q => hintKeyBells p ++ hintKeyBells q
+  | Nomm.n6 p q r => hintKeyBells p ++ hintKeyBells q ++ hintKeyBells r
+  | Nomm.n7 p q => hintKeyBells p ++ hintKeyBells q
+  | Nomm.n10 _ v q => hintKeyBells v ++ hintKeyBells q
+  | Nomm.n11s _ q _ => hintKeyBells q
+  | Nomm.n11d _ h q _ => hintKeyBells h ++ hintKeyBells q
+  | Nomm.n12 p q => hintKeyBells p ++ hintKeyBells q
+  | Nomm.mean p _ q _ _ => hintKeyBells p ++ hintKeyBells q
+
+/-- **The trap bells of the constant `%mean`s of `n`** (`k` is `some`: the compiler reads the code
+entry of the trap's arm, `+mean-konst`). -/
+def meanBells : Nomm → List Bell
+  | Nomm.cons p q => meanBells p ++ meanBells q
+  | Nomm.n0 _ => []
+  | Nomm.n1 _ => []
+  | Nomm.n2 p q _ => meanBells p ++ meanBells q
+  | Nomm.n3 p => meanBells p
+  | Nomm.n4 p => meanBells p
+  | Nomm.n5 p q => meanBells p ++ meanBells q
+  | Nomm.n6 p q r => meanBells p ++ meanBells q ++ meanBells r
+  | Nomm.n7 p q => meanBells p ++ meanBells q
+  | Nomm.n10 _ v q => meanBells v ++ meanBells q
+  | Nomm.n11s _ q _ => meanBells q
+  | Nomm.n11d _ h q _ => meanBells h ++ meanBells q
+  | Nomm.n12 p q => meanBells p ++ meanBells q
+  | Nomm.mean p b q _ k => (if k.isSome then [b] else []) ++ (meanBells p ++ meanBells q)
+
+/-- Every callee of a direct call, under hints too, is a `%2` info bell (so it has a code entry in
+a closed table, `CodeClosed`). -/
+theorem hintBells_sub_infos : ∀ (n : Nomm) (b : Bell), b ∈ hintBells n → b ∈ nommInfos n
+  | Nomm.cons p q, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)
+  | Nomm.n0 _, _, h => by simp [hintBells] at h
+  | Nomm.n1 _, _, h => by simp [hintBells] at h
+  | Nomm.n2 p q Option.none, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact Or.inl (h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b))
+  | Nomm.n2 p q (some (b0, k)), b, h => by
+    simp only [hintBells, nommInfos, List.mem_append, List.mem_cons, List.mem_singleton] at h ⊢
+    rcases h with h | h | h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inl (Or.inl (hintBells_sub_infos p b h))
+    · exact Or.inl (Or.inr (hintBells_sub_infos q b h))
+  | Nomm.n3 p, b, h => hintBells_sub_infos p b h
+  | Nomm.n4 p, b, h => hintBells_sub_infos p b h
+  | Nomm.n5 p q, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)
+  | Nomm.n6 p q r, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (Or.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)) (hintBells_sub_infos r b)
+  | Nomm.n7 p q, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)
+  | Nomm.n10 _ v q, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos v b) (hintBells_sub_infos q b)
+  | Nomm.n11s _ q _, b, h => hintBells_sub_infos q b h
+  | Nomm.n11d _ hh q _, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos hh b) (hintBells_sub_infos q b)
+  | Nomm.n12 p q, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)
+  | Nomm.mean p _ q _ _, b, h => by
+    simp only [hintBells, nommInfos, List.mem_append] at h ⊢
+    exact h.imp (hintBells_sub_infos p b) (hintBells_sub_infos q b)
+
+/-! ## The calls of a hinted nomm, discharged from the cache -/
+
+/-- **`HintCallsM` at `EnvE` from the callees' facts through rings** (`dirCallsTG_of_E` on the
+hinted class, with the push of `sof` from `CodeAna`): every callee of `hintBells` has a code entry,
+the ring facts `RingAtG` and the ring equation; every trap of a constant `%mean` has a code entry;
+every callee whose need the call reads (`hintKeyBells`) has a need and `CallAt` (readable at the
+start, or compiled by the call); `msup`, if any, has `NoAx0` and callees with code entries. -/
+theorem hintCallsM_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE JH : Noun}
+    (hcode : slot? 52 ctx = some CODE) (hana : CodeAna CODE)
+    (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE)
+    (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} :
+    ∀ (ms : Option Nomm) (n : Nomm), HintOkM n = true →
+      (∀ b ∈ hintBells n, (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b) →
+      (∀ b ∈ meanBells n, ∃ c, codeOf CODE b = some c) →
+      (∀ b ∈ hintKeyBells n, ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb) →
+      (∀ m, ms = some m → Bake.NoAx0 m ∧ ∀ b ∈ hintBells m, ∃ c, codeOf CODE b = some c) →
+      HintCallsM env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
+  | ms, Nomm.cons p q, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | _, Nomm.n0 _, _, _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_cons, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    have P := hintCallsM_of_E h7 hcode hana he hcl hjh (R := R) (x0 := x0) ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
+      (fun b h => hm b (Or.inl h)) (fun b h => hk b (Or.inr (Or.inl h))) hms
+    have Q := hintCallsM_of_E h7 hcode hana he hcl hjh (R := R) (x0 := x0) ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h)))
+      (fun b h => hm b (Or.inr h)) (fun b h => hk b (Or.inr (Or.inr h))) hms
+    have ent : ∀ b, (∃ c, codeOf CODE b = some c) → ∃ m, nommOf CODE b = some m := fun b ⟨c, hc⟩ => by
+      obtain ⟨V, hg⟩ := entry_of_codeOf hc
+      exact (sofBell_code hana hg).1
+    obtain ⟨⟨c, hc⟩, hrg, hre⟩ := hb b0 (Or.inl rfl)
+    obtain ⟨hcd, hcod⟩ := codePure_of he hc
+    have hra := rinAt_of_ringAtG hcl hjh hrg
+    rw [← hre] at hra
+    have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
+    have hcp := callCode_of_hintM (ctx := ctx) p hn.1 ms P
+    have hcq := callCode_of_hintM (ctx := ctx) q hn.2 ms Q
+    obtain ⟨V, hg⟩ := entry_of_codeOf hc
+    have hsb := sofBell_code hana hg
+    have hsf : ∀ nb, SoundFarRet (made p ms) nb CODE := fun nb => by
+      rcases made_cases p ms with e | ⟨m, rfl, e⟩
+      · rw [e]
+        exact soundFarRet_of (sfClosed_of_table (sfTable_code hana) 3 p (sfNoAx0_of_noAx0 p (noAx0_of_hintM p hn.1))
+          fun b mem => ent b (hb b (Or.inr (Or.inl (sfBells_hint p b mem)))).1) nb
+      · rw [e]
+        exact soundFarRet_of (sfClosed_of_table (sfTable_code hana) 3 m (sfNoAx0_of_noAx0 m (hms m rfl).1)
+          fun b mem => ent b ((hms m rfl).2 b (sfBells_hint m b mem))) nb
+    have hcall : CallOkTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms p q b0 k := by
+      by_cases hkc : ∃ c d, k = some (C c d)
+      · obtain ⟨c, d, rfl⟩ := hkc
+        exact callOkTG_of_E (nb := NeedOrd.this) h7 hcd hcod hro hra (fun e => by cases e)
+          (fun h => absurd rfl (h c d))
+      · have hk' : ∀ c d, k ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+        obtain ⟨nb, hnb, hca⟩ := hk b0 (Or.inl (by rw [keyHead_of_ne hk']; exact List.mem_singleton_self _))
+        exact callOkTG_of_E h7 hcd hcod hro hra
+          (fun e x => sof_pushG h7 hcode env ms p q b0 nb x _ hcp hcq (hsf nb) (needSoftRet_of nb (env.sure b0) hsb.2))
+          (fun _ => ⟨hnb, hca⟩)
+    exact ⟨hcall, P, Q⟩
+  | ms, Nomm.n3 p, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn hb hm hk hms
+  | ms, Nomm.n4 p, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn hb hm hk hms
+  | ms, Nomm.n5 p q, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.n6 p q r, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
+        (fun b h => hm b (Or.inl (Or.inl h))) (fun b h => hk b (Or.inl (Or.inl h))) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h)))
+        (fun b h => hm b (Or.inl (Or.inr h))) (fun b h => hk b (Or.inl (Or.inr h))) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms r hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.n7 p q, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh (some p) q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) fun m e => by
+          cases e; exact ⟨noAx0_of_hintM p hn.1, fun b h => (hb b (Or.inl h)).1⟩⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms v hn.1.2 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.n11s _ q _, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn hb hm hk hms
+  | ms, Nomm.n11d _ hh q _, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms hh hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.n12 p q, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms⟩
+  | ms, Nomm.mean p b0 q _ k, hn, hb, hm, hk, hms => by
+    simp only [HintOkM, Bool.and_eq_true] at hn
+    simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
+    simp only [hintKeyBells, List.mem_append] at hk
+    refine ⟨fun hks => ?_,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hm b (Or.inr (Or.inl h))) (fun b h => hk b (Or.inl h)) hms,
+      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hm b (Or.inr (Or.inr h))) (fun b h => hk b (Or.inr h)) hms⟩
+    obtain ⟨c, hc⟩ := hm b0 (Or.inl (by simp [hks]))
+    exact (codePure_of he hc).1
+
+/-! ## The hinted gate with the misses discharged -/
+
+/-- **The gate of `+compile-unary` at a hinted key with the misses discharged, through rings** (the
+hinted twin of `cu_gate_dir_sccDS`): against `finishLUR (runLCHR env (sfSnd CODE) true ~) n`, the
+callees' rings by their facts (`RingAtG` at every callee of `hintBells`), the misses by the table of
+callees (`CalleeHSDS`) and `AnyCalleeH` of the callees whose need the call reads (`hintKeyBells`). -/
+theorem cu_gate_hint_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0 : Noun) (env : CallEnv)
+    (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
+    (hcl : slot? 190 (C JETS CALLS) = some COLE)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE)) cuCsi = some (C NM CA))
+    (hE0 : AgreeE env (cuRest CA)) (hR0 : RK SC0 inl (cuRest CA)) (hD0 : CacheDec MO0 CA)
+    (hn : HintOkM n = true) (he : EnvFrom env CODE COLE)
+    (hcr : ∀ b ∈ hintBells n, (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
+    (hmean : ∀ b ∈ meanBells n, ∃ c, codeOf CODE b = some c) (hana : CodeAna CODE)
+    (hsg : SccsGood SC0) (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
+    (hht : HtScc SC0 ht) (hT : ∀ b, D b → CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hcal : ∀ b ∈ hintKeyBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
+    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
+      nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
+        = (finishLUR (S := CSet) (Map := TreapMap mugF) (runLCHR env (sfSnd CODE) true Option.none) n).map
+            fun st => C (C st.toNoun NM) CA' := by
+  have h7 : slot? 7 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some compK := rfl
+  have hcode : slot? 52 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some CODE := by simp [cuCtx, nock_exec]
+  have hd := hintCallsM_of_E h7 hcode hana he (cuCtx_cole hcl) (cuCtx_hot FUNC SCC CODE (C JETS CALLS) JH NM)
+    (R := RKD SC0 MO0 inl (fun _ => False)) (x0 := cuRest CA) Option.none n hn hcr hmean
+    (fun b hb => by
+      rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
+      · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
+      · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
+          calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hsg hht (hT b' hD')) hD
+            (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩)
+    (fun m e => by cases e)
+  have hE : EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA) (cuRest CA) :=
+    ⟨hE0, ext_refl _, rKP_empty.2 hR0, hD0⟩
+  obtain ⟨x', ⟨hext, hEE⟩, h⟩ := cu_gate_hintM FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V env n hgot hv hcsi
+    (EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA)) (ExtE _) (yOk_extE _) hE hn hana hd
+  have hx := ext_cuRest hext
+  have hE' := hEE hE
+  rw [hx] at hE' hext
+  exact ⟨x'.cache, hext, hE'.1, rKP_empty.1 hE'.2.2.1, hE'.2.2.2, h⟩
 
 end Compiler
 end Formalization

@@ -9,8 +9,10 @@ class), `HintCallsM` (also the code entry of `b` when `k` is `some`),
 `HintSoundM` (also `SoundAt` of `q` and `p` under a `%mean`, and `snd p
 [%none ~]` on a constant), every name `nC` as `nM`.
 
-* **`comp_run_hintM`**: every member of `HintOkM` is a `PartH` at `XM E
-  msup` (the case `%mean` by `partH_mean`).
+* **`comp_run_hintM`**: every member of `HintOkM` is a threaded part at `XM E
+  msup` against the run through rings `runLCHR env snd true msup` (`PartRTR`, any
+  `Y` with `YOk`; `HintCallsM` asks `CallOkTG`: a call may miss and its callee may
+  have a ring, K13); the case `%mean` by `partH_mean`.
 * `sfSnd_none`, **`hintSound_of_tabM`**, `entries_of_callsM`,
   **`comp_run_hint_tabM`**, **`comp_run_hint_anaM`**, `comp_run_hint_anaXM`:
   `HintSoundM` from the code table, as in `CompRunHintTab.lean`.
@@ -50,23 +52,24 @@ def HintOkM : Nomm → Bool
 
 /-- **`CallOk` of every direct call**, also under a hint, each at the
 `msup` its run gets. -/
-def HintCallsM (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) : Option Nomm → Nomm → Prop
-  | ms, Nomm.cons p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
-  | ms, Nomm.n2 p q Option.none => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
+def HintCallsM (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) :
+    Option Nomm → Nomm → Prop
+  | ms, Nomm.cons p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
+  | ms, Nomm.n2 p q Option.none => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
   | ms, Nomm.n2 p q (some (b, k)) =>
-      CallOk env cod ctx E ms p q b k ∧ HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
-  | ms, Nomm.n3 p => HintCallsM env cod ctx E ms p
-  | ms, Nomm.n4 p => HintCallsM env cod ctx E ms p
-  | ms, Nomm.n5 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
+      CallOkTG env cod ctx E Y ms p q b k ∧ HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
+  | ms, Nomm.n3 p => HintCallsM env cod ctx E Y ms p
+  | ms, Nomm.n4 p => HintCallsM env cod ctx E Y ms p
+  | ms, Nomm.n5 p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
   | ms, Nomm.n6 p q r =>
-      HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q ∧ HintCallsM env cod ctx E ms r
-  | ms, Nomm.n7 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E (some p) q
-  | ms, Nomm.n10 _ v q => HintCallsM env cod ctx E ms v ∧ HintCallsM env cod ctx E ms q
-  | ms, Nomm.n11s _ q _ => HintCallsM env cod ctx E ms q
-  | ms, Nomm.n11d _ h q _ => HintCallsM env cod ctx E ms h ∧ HintCallsM env cod ctx E ms q
-  | ms, Nomm.n12 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
+      HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q ∧ HintCallsM env cod ctx E Y ms r
+  | ms, Nomm.n7 p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y (some p) q
+  | ms, Nomm.n10 _ v q => HintCallsM env cod ctx E Y ms v ∧ HintCallsM env cod ctx E Y ms q
+  | ms, Nomm.n11s _ q _ => HintCallsM env cod ctx E Y ms q
+  | ms, Nomm.n11d _ h q _ => HintCallsM env cod ctx E Y ms h ∧ HintCallsM env cod ctx E Y ms q
+  | ms, Nomm.n12 p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
   | ms, Nomm.mean p b q _ k =>
-      (k.isSome = true → CodePure cod env b) ∧ HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
+      (k.isSome = true → CodePure cod env b) ∧ HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q
   | _, _ => True
 
 /-- **`+sound` returns `snd` on the formula under every kept hint**
@@ -88,8 +91,8 @@ def HintSoundM (env : CallEnv) (ctx : Noun) (snd : Nomm → NeedOrd → Bool) : 
       HintSoundM env ctx snd p ∧ HintSoundM env ctx snd q
   | _ => True
 
-theorem callCode_of_hintM {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
-    ∀ (n : Nomm), HintOkM n = true → ∀ (ms : Option Nomm), HintCallsM env cod ctx E ms n → CallCode cod env n
+theorem callCode_of_hintM {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} :
+    ∀ (n : Nomm), HintOkM n = true → ∀ (ms : Option Nomm), HintCallsM env cod ctx E Y ms n → CallCode cod env n
   | Nomm.cons p q, h, ms, hd => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [CallCode]
     exact ⟨callCode_of_hintM p h.1 ms hd.1, callCode_of_hintM q h.2 ms hd.2⟩
@@ -159,69 +162,71 @@ theorem noAx0_of_hintM : ∀ (n : Nomm), HintOkM n = true → Bake.NoAx0 n
 /-- **The run link with hints inside direct calls, at `mono` `&`**: every
 nomm of `HintOkM` whose direct calls meet `CallOk` (also under hints) and
 whose kept hints meet `SoundAt` is a `PartH` at `XM E msup` (link against
-`runLCH env snd true msup` on every goal with `GInv`, result, `+past`),
+`runLCHR env snd true msup` on every goal with `GInv`, result, `+past`),
 every `snd`, `msup` and region. -/
 theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (E : GenRest → Prop) :
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XM E msup) Y) :
     ∀ (n : Nomm), HintOkM n = true → ∀ (msup : Option Nomm) (region : List Nat),
-      HintCallsM env cod ctx E msup n → HintSoundM env ctx snd n → PartH env snd msup ctx (XM E msup) n region
+      HintCallsM env cod ctx E Y msup n → HintSoundM env ctx snd n →
+      PartRTR env msup ctx (XM E msup) Y n region (runLCHR env snd true msup)
   | Nomm.cons p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact ⟨fun goal g hi => comp_run_consLRH h7 hcode env msup p q P Q goal g hi, res_consRH P.res Q.res,
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2 hs.2
+    exact ⟨fun goal g hi => comp_run_consLRH (hY msup) h7 hcode env msup p q P Q goal g hi, res_consRH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n0 ax, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n0 ax) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dirTG h7 hcode env E Y hY (Nomm.n0 ax) rfl msup region trivial)
   | Nomm.n1 k, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n1 k) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dirTG h7 hcode env E Y hY (Nomm.n1 k) rfl msup region trivial)
   | Nomm.n2 p q Option.none, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact ⟨fun goal g hi => comp_run_n2LRH h7 hcode env msup p q P Q goal g hi, res_n2RH P.res Q.res,
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2 hs.2
+    exact ⟨fun goal g hi => comp_run_n2LRH (hY msup) h7 hcode env msup p q P Q goal g hi, res_n2RH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n2 p q (some (b, k)), h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    exact partH_iff.2 (partH_n2_key h7 hcode (yOk_eq _)
-      (partH_iff.1 (comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.1))
-      (partH_iff.1 (comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2)) (callOkT_of (fun _ => rfl) hd.1)
-      (pastAt_code h7 hcode env hc))
+    exact partH_n2_key h7 hcode (hY msup)
+      (comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.2.1 hs.1)
+      (comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2.2 hs.2) hd.1
+      (pastAt_code h7 hcode env hc)
   | Nomm.n3 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h msup region hd hs
-    exact ⟨fun goal g hi => comp_run_n3LRH h7 env msup p goal region g hi P.link, res_n3RH P.res,
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h msup region hd hs
+    exact ⟨fun goal g hi => comp_run_n3LRH (hY msup) h7 env msup p goal region g hi P.link, res_n3RH P.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n4 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h msup region hd hs
-    exact ⟨fun goal g hi => comp_run_n4LRH h7 env msup p goal region g hi P.link, res_n4RH P.res,
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h msup region hd hs
+    exact ⟨fun goal g hi => comp_run_n4LRH (hY msup) h7 env msup p goal region g hi P.link, res_n4RH P.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n5 p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact ⟨fun goal g hi => comp_run_n5LRH h7 hcode env msup p q P Q goal g hi, res_n5RH P.res Q.res,
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2 hs.2
+    exact ⟨fun goal g hi => comp_run_n5LRH (hY msup) h7 hcode env msup p q P Q goal g hi, res_n5RH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n7 p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 (some p) region hd.2 hs.2
-    exact ⟨fun goal g hi => comp_run_n7CRH env msup p q goal region g (Q.link goal g hi)
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 (some p) region hd.2 hs.2
+    exact ⟨fun goal g hi => comp_run_n7CRH (hY msup) env msup p q goal region g (Q.link goal g hi)
         (fun x mono sup hX => ⟨hX.1, hX.2.1, rfl⟩)
         (fun nex g1 e => P.link nex.goal g1 (Q.res goal g g1 nex hi e).2.2.1),
       res_n7RH Q.res P.res, pastAt_code h7 hcode env hc⟩
@@ -229,9 +234,9 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true, bne_iff_ne, ne_eq] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    have V := comp_run_hintM h7 hcode env snd E v h.1.2 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact ⟨fun goal g hi => comp_run_n10LRH h7 hcode env msup a h.1.1 v q V Q goal g hi,
+    have V := comp_run_hintM h7 hcode env snd E Y hY v h.1.2 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2 hs.2
+    exact ⟨fun goal g hi => comp_run_n10LRH (hY msup) h7 hcode env msup a h.1.1 v q V Q goal g hi,
       res_n10RH h.1.1 V.res Q.res, pastAt_code h7 hcode env hc⟩
   | Nomm.n6 p q r, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
@@ -240,10 +245,10 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have hc' := hc
     simp only [CallCode] at hc'
     simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1.1 msup region hd.1 hs.1
-    have Q := fun rg => comp_run_hintM h7 hcode env snd E q h.1.2 msup rg hd.2.1 hs.2.1
-    have R := fun rg => comp_run_hintM h7 hcode env snd E r h.2 msup rg hd.2.2 hs.2.2
-    exact ⟨fun goal g hi => comp_run_n6_allRH h7 hcode env msup p q r region (sixRH_of h7 hcode P hc'.1)
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1.1 msup region hd.1 hs.1
+    have Q := fun rg => comp_run_hintM h7 hcode env snd E Y hY q h.1.2 msup rg hd.2.1 hs.2.1
+    have R := fun rg => comp_run_hintM h7 hcode env snd E Y hY r h.2 msup rg hd.2.2 hs.2.2
+    exact ⟨fun goal g hi => comp_run_n6_allRH (hY msup) h7 hcode env msup p q r region (sixRH_of h7 hcode P hc'.1)
         (sixRH_of h7 hcode (Q region) hc'.2.1) (sixRH_of h7 hcode (R region) hc'.2.2)
         (fun rid => sixRH_of h7 hcode (Q (rid :: region)) hc'.2.1)
         (fun rid => sixRH_of h7 hcode (R (rid :: region)) hc'.2.2) ha.2.1 ha.2.2 goal g hi,
@@ -253,33 +258,30 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
   | Nomm.n11s tag q body, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    have Q := comp_run_hintM h7 hcode env snd E q h msup region hd hs.2
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h msup region hd hs.2
     cases ht : hintStatic tag with
-    | false => exact partH_iff.2 (partH_n11s ht body (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
-    | true => exact partH_iff.2 (partH_n11s_kept h7 (fun _ => rfl) ht body (partH_iff.1 Q) (hs.1 ht)
-        (pastAt_code h7 hcode env hc))
+    | false => exact partH_n11s ht body Q (pastAt_code h7 hcode env hc)
+    | true => exact partH_n11s_kept h7 (hY msup).refl ht body Q (hs.1 ht) (pastAt_code h7 hcode env hc)
   | Nomm.n11d tag h q body, hn, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ hn msup hd
     simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    have H := comp_run_hintM h7 hcode env snd E h hn.1 msup region hd.1 hs.2.1
-    have Q := comp_run_hintM h7 hcode env snd E q hn.2 msup region hd.2 hs.2.2
+    have H := comp_run_hintM h7 hcode env snd E Y hY h hn.1 msup region hd.1 hs.2.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q hn.2 msup region hd.2 hs.2.2
     cases ht : hintDynamic tag with
-    | false => exact partH_iff.2 (partH_n11d_nd h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H)
-        (pastAt_code h7 hcode env hc))
-    | true => exact partH_iff.2 (partH_n11d_kept h7 (yOk_eq _) ht body (partH_iff.1 Q) (partH_iff.1 H) (hs.1 ht)
-        (pastAt_code h7 hcode env hc))
+    | false => exact partH_n11d_nd h7 (hY msup) ht body Q H (pastAt_code h7 hcode env hc)
+    | true => exact partH_n11d_kept h7 (hY msup) ht body Q H (hs.1 ht) (pastAt_code h7 hcode env hc)
   | Nomm.n12 p q, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.1 hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact partH_iff.2 (partH_n12 h7 hcode (yOk_eq _) (partH_iff.1 P) (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.1 hs.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2 hs.2
+    exact partH_n12 h7 hcode (hY msup) P Q (pastAt_code h7 hcode env hc)
   | Nomm.mean p b q body k, h, msup, region, hd, hs => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.2.2.2.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2.2.2.2
-    exact partH_iff.2 (partH_mean h7 hcode (yOk_eq _) b body k hd.1 (partH_iff.1 P) (partH_iff.1 Q) hs.1 hs.2.1
-      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2))
+    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.2.1 hs.2.2.2.1
+    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2.2 hs.2.2.2.2
+    exact partH_mean h7 hcode (hY msup) b body k hd.1 P Q hs.1 hs.2.1
+      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2)
 
 /-- **`HintSoundM` from a closed table**: every nomm with `Bake.NoAx0` whose
 callees (under hints too) have entries, in a table closed for `+sound-far`,
@@ -347,8 +349,9 @@ theorem hintSound_of_tabM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : 
 
 /-- **The callees of a member of the class have nomm entries**, from
 `CodeAna` and the code entries of its calls (`CallOk` in `HintCallsM`). -/
-theorem entries_of_callsM {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (hana : CodeAna cod) :
-    ∀ (n : Nomm), HintOkM n = true → ∀ (ms : Option Nomm), HintCallsM env cod ctx E ms n →
+theorem entries_of_callsM {cod : Noun} {env : CallEnv} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    (hana : CodeAna cod) :
+    ∀ (n : Nomm), HintOkM n = true → ∀ (ms : Option Nomm), HintCallsM env cod ctx E Y ms n →
       ∀ b ∈ hintBells n, ∃ m, nommOf cod b = some m
   | Nomm.cons p q, h, ms, hc, b, hb => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hc
@@ -415,31 +418,34 @@ theorem entries_of_callsM {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (h
 closed for `+sound-far` and nomm entries for the callees of `n` in place of
 `HintSoundM`. -/
 theorem comp_run_hint_tabM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (ht : SfTable (nommOf cod)) (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : HintOkM n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E msup n)
+    (ht : SfTable (nommOf cod)) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkM n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E Y msup n)
     (he : ∀ b ∈ hintBells n, ∃ m, nommOf cod b = some m) :
-    PartH env (sfSnd cod) msup ctx (XM E msup) n region :=
-  comp_run_hintM h7 hcode env (sfSnd cod) E n hn msup region hd
+    PartRTR env msup ctx (XM E msup) Y n region (runLCHR env (sfSnd cod) true msup) :=
+  comp_run_hintM h7 hcode env (sfSnd cod) E Y hY n hn msup region hd
     (hintSound_of_tabM h7 hcode ht n (noAx0_of_hintM n hn) he)
 
 /-- **The run link with hints, from the facts of the analysis**: every
 member of `HintOkM` whose direct calls (under hints too) meet `CallOk` is a
-`PartH` at `XM E msup` against `runLCH env (sfSnd cod) true msup`, given
+a threaded part (`PartRTR`, any `Y` with `YOk`) at `XM E msup` against `runLCHR env (sfSnd cod) true msup`, given
 `CodeAna cod` of the code table. -/
 theorem comp_run_hint_anaM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : HintOkM n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E msup n) :
-    PartH env (sfSnd cod) msup ctx (XM E msup) n region :=
-  comp_run_hint_tabM h7 hcode (sfTable_code hana) env E n hn msup region hd
+    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkM n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E Y msup n) :
+    PartRTR env msup ctx (XM E msup) Y n region (runLCHR env (sfSnd cod) true msup) :=
+  comp_run_hint_tabM h7 hcode (sfTable_code hana) env E Y hY n hn msup region hd
     (entries_of_callsM hana n hn msup hd)
 
 /-- **`comp_run_hint_ana` on every goal with `GInv`.** -/
 theorem comp_run_hint_anaXM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (n : Nomm) (hn : HintOkM n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E msup n)
+    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkM n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsM env cod ctx E Y msup n)
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtX (runLCH env (sfSnd cod) true msup) ctx (XM E msup) n goal region g :=
-  (comp_run_hint_anaM h7 hcode hana env E n hn msup region hd).link goal g hi
+    CompRunAtXT (runLCHR env (sfSnd cod) true msup) ctx (XM E msup) Y n goal region g :=
+  (comp_run_hint_anaM h7 hcode hana env E Y hY n hn msup region hd).link goal g hi
 
 end Compiler
 end Formalization

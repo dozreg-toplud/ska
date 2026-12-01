@@ -41,6 +41,22 @@
 ::  the reference's; the miss keys: the reference at the filled cache
 ::  gives the same straight).  So HintGateAt holds there, given the
 ::  other fields of GateRestH at the reference state.
+::  K13 (2026-12-01): HintGateAt is gone: GateRestAt at a hinted key is ONE
+::  record, GateRestH (the hinted twin of GateRest8), and the gate is proved
+::  from it (cu_gate_hint_sccDS: threaded, through rings).  %rec lines: its
+::  fields that are facts of the nomm, the cache and the straight, at every
+::  hinted key: %hint (HintOkM: no %10 at axis 0, under hints too), %means
+::  (the trap bell of every constant %mean has a code entry: +mean-konst
+::  reads it), %callees (AnyCalleeH of hintKeyBells: every callee called at
+::  a key that is not a cell is in the key's SCC, or has a nary.cache entry
+::  after the run: read at the start or compiled by the call, the MISS),
+::  %erase (the field `erase`: the real straight, which is the hinted run
+::  through rings by the proved gate, erased of its ring ops IS the
+::  reference straight, the run at call.cole ~ : finishLUCH env.noRing),
+::  %uniform (the field `uniform`: one ring per callee in the real
+::  straight, no ring op in the reference), %ok all of these.  The fields
+::  csi, agree, rest, dec, top, ana, table are those of GateRest8 (tracks
+::  I, P, A), not checked here.  Result: %rec %ok at ALL 206 keys.
 ::
 =/  lp  |=(n=@ [6 [5 [0 3] [1 n]] [1 n] [9 2 [10 [3 [4 0 3]] [0 1]]]])
 =/  cl  |=(n=@ [7 [[1 (lp n)] [0 1]] [9 2 [0 1]]])
@@ -187,12 +203,52 @@
     %12  (weld $(n +<.n) $(n +>.n))
     %mean  (weld $(n +<.n) $(n +>+<.n))
   ==
+::  HintOkM: no [%10 [0 v] q], under hints too
+=/  hok
+  |=  n=*
+  ^-  ?
+  ?@  n  &
+  ?^  -.n  &($(n -.n) $(n +.n))
+  ?+  -.n  &
+    %2   &($(n +<.n) $(n +>-.n))
+    %3   $(n +.n)
+    %4   $(n +.n)
+    %5   &($(n +<.n) $(n +>.n))
+    %6   &($(n +<.n) $(n +>-.n) $(n +>+.n))
+    %7   &($(n +<.n) $(n +>.n))
+    %10  &(!=(0 +<-.n) $(n +<+.n) $(n +>.n))
+    %11  ?@  +<.n  $(n +>-.n)
+         &($(n +<+.n) $(n +>-.n))
+    %12  &($(n +<.n) $(n +>.n))
+    %mean  &($(n +<.n) $(n +>+<.n))
+  ==
+::  meanBells: the trap bell of every [%mean p b q body k] with k a unit
+=/  mbells
+  |=  n=*
+  ^-  (list *)
+  ?@  n  ~
+  ?^  -.n  (weld $(n -.n) $(n +.n))
+  ?+  -.n  ~
+    %2   (weld $(n +<.n) $(n +>-.n))
+    %3   $(n +.n)
+    %4   $(n +.n)
+    %5   (weld $(n +<.n) $(n +>.n))
+    %6   (weld $(n +<.n) (weld $(n +>-.n) $(n +>+.n)))
+    %7   (weld $(n +<.n) $(n +>.n))
+    %10  (weld $(n +<+.n) $(n +>.n))
+    %11  ?@  +<.n  $(n +>-.n)
+         (weld $(n +<+.n) $(n +>-.n))
+    %12  (weld $(n +<.n) $(n +>.n))
+    %mean  =/  r  (weld $(n +<.n) $(n +>+<.n))
+           ?@  +>+>+.n  r
+           [+>-.n r]
+  ==
 =/  check
   |=  [nam=@tas st=_state b=bell]
-  ^-  [? ?]
+  ^-  [? ? ?]
   =^  sc=(set bell)  sccs.cache.st  (scc-of b calls.long-ska.st sccs.cache.st)
   =/  r1  (mule |.((compile-scc-in sc [code jets calls]:long-ska.st jets-hot.st cache.st)))
-  ?:  ?=(%| -.r1)  ~&([nam %csi-crash fol.b] [| |])
+  ?:  ?=(%| -.r1)  ~&([nam %csi-crash fol.b] [| | |])
   =/  c1  cache.p.r1
   =/  nk=(list *)  (turn ~(tap in ~(key by nary.c1)) |=(k=bell `*`k))
   =/  sk=(list *)  (turn ~(tap in sc) |=(k=bell `*`k))
@@ -209,7 +265,7 @@
     ~?  !ok  [nam %call fol.b %callee ?@(b.i.ds ~ +.b.i.ds) %key kind %scc ins %nary inn %cole rin %ok ok]
     &(ok $(ds t.ds))
   =/  r2  (mule |.((compile-unary b sc [code jets calls]:long-ska.st jets-hot.st cache.st)))
-  ?:  ?=(%| -.r2)  ~&([nam %cu-crash fol.b] [| |])
+  ?:  ?=(%| -.r2)  ~&([nam %cu-crash fol.b] [| | |])
   =/  c2  cache.p.r2
   =/  added=(list *)
     %+  skip  (turn ~(tap in ~(key by nary.c2)) |=(k=bell `*`k))
@@ -220,7 +276,7 @@
   =/  st2  st
   =.  call.cole.jets.long-ska.st2  ~
   =/  r3  (mule |.((compile-unary b sc [code jets calls]:long-ska.st2 jets-hot.st2 c2)))
-  ?:  ?=(%| -.r3)  ~&([nam %ref-crash fol.b] [all |])
+  ?:  ?=(%| -.r3)  ~&([nam %ref-crash fol.b] [all | |])
   =/  c3  cache.p.r3
   =/  s3=*  -.-.p.r3
   =/  ro=?  =(c2 c3)
@@ -235,25 +291,33 @@
   =/  g=?  &(ro rall eq pl un)
   =/  ro2=@ud  ?@(s2 0 ?@(+.s2 0 (lent (skim (rings +>.s2) |=([* r=*] ?=(^ r))))))
   ~&  [nam %gate fol.b %ro ro %rall rall %erase eq %plain pl %uni un %ring-ops ro2 %ok g]
-  [all g]
+  ::  the fields of the final record GateRestH (K13)
+  =/  nm=*  `*`nomm:(~(got by code.long-ska.st) b)
+  =/  ck=(list *)  (turn ~(tap in ~(key by code.long-ska.st)) |=(k=bell `*`k))
+  =/  hi=?  (hok nm)
+  =/  mb=(list *)  (mbells nm)
+  =/  me=?  (levy mb |=(m=* (lien ck |=(j=* =(j m)))))
+  =/  rec=?  &(hi me rall eq pl un)
+  ~&  [nam %rec fol.b %hint hi %means me %mean-traps (lent mb) %callees rall %erase eq %uniform &(un pl) %ok rec]
+  [all g rec]
 =/  sweep
   |=  [nam=@tas st=_state]
-  ^-  [@ud @ud @ud]
+  ^-  [@ud @ud @ud @ud]
   =/  ent=(list [b=bell e=code-entry])
     (skip ~(tap by code.long-ska.st) |=([b=bell e=code-entry] (noh `*`nomm.e)))
-  =|  [n=@ud f=@ud g=@ud]
-  |-  ^-  [@ud @ud @ud]
-  ?~  ent  [n f g]
-  =/  [ok=? gk=?]  (check nam st b.i.ent)
-  $(ent t.ent, n +(n), f ?:(ok f +(f)), g ?:(gk g +(g)))
-=|  tot=[n=@ud f=@ud g=@ud]
+  =|  [n=@ud f=@ud g=@ud h=@ud]
+  |-  ^-  [@ud @ud @ud @ud]
+  ?~  ent  [n f g h]
+  =/  [ok=? gk=? rk=?]  (check nam st b.i.ent)
+  $(ent t.ent, n +(n), f ?:(ok f +(f)), g ?:(gk g +(g)), h ?:(rk h +(h)))
+=|  tot=[n=@ud f=@ud g=@ud h=@ud]
 |-
 ?~  cmds
-  ~&  [%total %hinted-keys n.tot %failing f.tot %gate-failing g.tot %hot0 =(~ jets-hot.state)]
+  ~&  [%total %hinted-keys n.tot %failing f.tot %gate-failing g.tot %rec-failing h.tot %hot0 =(~ jets-hot.state)]
   0
 =/  c  i.cmds
-=/  r=[n=@ud f=@ud g=@ud]
-  ?.  ?=([%full * ^] ovo.c)  [0 0 0]
+=/  r=[n=@ud f=@ud g=@ud h=@ud]
+  ?.  ?=([%full * ^] ovo.c)  [0 0 0 0]
   =/  st  state
   =/  sub=*  +<.ovo.c
   =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.st
@@ -261,4 +325,4 @@
   (sweep nam.c st)
 ~&  [nam.c %swept r]
 =^  p  ..poke  (poke ovo.c)
-$(cmds t.cmds, tot [(add n.tot n.r) (add f.tot f.r) (add g.tot g.r)])
+$(cmds t.cmds, tot [(add n.tot n.r) (add f.tot f.r) (add g.tot g.r) (add h.tot h.r)])

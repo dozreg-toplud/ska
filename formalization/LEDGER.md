@@ -1450,7 +1450,8 @@ of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE r
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
 KNOWN FALSE OF THE REAL COMPILER: none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
 keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
-to `GateRestH` OR `HintGateAt`.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
+to `GateRestH` OR `HintGateAt`; since K13 `GateRestH` is the hinted twin of `GateRest8`, no escape
+clause, its fields on the nomm, the cache and the straight checked at all 206 hinted keys.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
 P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
 the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
 changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
@@ -1545,6 +1546,23 @@ THE HYPOTHESES (record, field, owner, status):
   `partH_n2_key` over `PartRTR .. runLCH`, any `Y`); open for the miss keys: the threaded structural
   cases against `runLCH` (the H tower of `runhintr.py` copies the non-threaded `CompRunR*`), the
   threaded class induction, gate and record; for the ring keys: a hinted run whose `%2` is `callDMR`.
+  Since K13 (2026-12-01): **`HintGateAt` is GONE, the hinted gate is proved at every key.**  The H
+  tower is threaded in place (`runhintr.py` copies the threaded `CompRunT*`), against the hinted
+  run through rings `runLCHR` (`Ska/CompRingRunH.lean`, by `runlch.py`; `runLCH` is its no-ring
+  instance, `runLCHR_noRing`); the classes are threaded over `CallOkTG` (`comp_run_hintM` at any
+  `Y`); `cu_gate_hintM`, `hintCallsM_of_E`, `cu_gate_hint_sccDS` (`Compiler/CompUnaryHint.lean`);
+  `GateRestAt` at a hinted key is ONE record, `GateRestH`, the hinted twin of `GateRest8`:
+  - `csi`, `agree`, `rest`, `dec`, `top`, `ana`, `table`: as `GateRest8` (I, P, A): believed;
+  - `hint` (`HintOkM`: no `%10` at axis 0), `means` (the trap of a constant `%mean` has a code
+    entry), `callees` (`AnyCalleeH` of `hintKeyBells`): checked true on the compiler at all 206
+    hinted keys (`hintcalls.hoon` `%rec`; `callees` up to `D` and the need, which are `table`'s);
+  - `erase` (`RingRel (finishLUR (runLCHR env ..)) (finishLUCH env.noRing ..)`, the hinted
+    `RingEraseU`) and `uniform` (both straights `RingUniform`): checked true on the compiler at all
+    206 keys (`%erase`, `%uniform`: the real straight, which is the run through rings by the proved
+    gate, erased of its ring ops is the run at `call.cole ~`); as theorems they are the hinted twins
+    of `RingLeaves.eraseU` / `uniR` / `uni0` (`RunSim` between `runLCHR env` and `runLCH
+    env.noRing`, track R): unproved.
+  `unaryOutH_of_gateH` is proved from the record (it takes `FlagsLoob` as `unaryOut_of_gate8` does).
 - `direGood` (P): `DireGood6 Ar`.
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
   link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /

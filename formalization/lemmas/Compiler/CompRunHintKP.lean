@@ -6,7 +6,7 @@ import lemmas.Compiler.CompRunHintKR
 * `cd_steps`: the goals of `q` and of the clue `h` in the kept dynamic case
   meet `GInv`, and the `+copy` meets `CopyH`, from a goal with `GInv` and
   what `q` and `h` return (`GRes`).
-* **`partH_n11d_kept`**: the threaded parts (`PartRTR .. runLCH`, any `Y` with `YOk`, K12) of `q`
+* **`partH_n11d_kept`**: the threaded parts (`PartRTR .. runLCHR`, any `Y` with `YOk`, K12) of `q`
   and `h`, `SoundAt` of `q` and `+past` over the hint give that of `[11 [tag h] q]` with `tag`
   `hint-dynamic` (`PartH` by `partH_iff` at `Y = (· = ·)`).
 * `ck_steps`, **`partH_n11s_kept`**: the same for the kept static tag.
@@ -101,16 +101,16 @@ theorem cd_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (
 theorem partH_n11d_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
     {tag : Nat} (hdy : hintDynamic tag = true)
-    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
-    (H : PartRTR env msup ctx X Y h region (runLCH env snd true msup)) (hs : SoundAt ctx snd q)
+    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
+    (H : PartRTR env msup ctx X Y h region (runLCHR env snd true msup)) (hs : SoundAt ctx snd q)
     (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
-    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCH env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd true msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
   · refine comp_run_n11d_kept h7 env snd msup hYk hdy h q body goal region g hs (fun nex0 g1 nex1 g2 e0 e1 => ?_)
     obtain ⟨iq, K⟩ := cd_steps Q.res H.res hi e0 e1
     exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => H.link _ _ (K n1 g5 n2 g6 e3 e4).1,
       fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4).2 n3 g8 e5).1⟩
-  · rw [runLCH_n11d_kept env snd msup hdy] at he
+  · rw [runLCHR_n11d_kept env snd msup hdy] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
     simp only [cdFrom] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he
@@ -178,13 +178,13 @@ theorem ck_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (
 theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x)
     {tag : Nat} (hst : hintStatic tag = true)
-    {q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
+    {q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
     (hs : SoundAt ctx snd q) (hpa : PastAt ctx env.cod (Nomm.n11s tag q body)) :
-    PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCH env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCHR env snd true msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
   · exact comp_run_n11s_kept h7 env snd msup hYr hst q body goal region g hs (fun nex0 g1 nex1 g2 e0 e1 =>
       Q.link _ _ (ck_steps (tag := tag) (body := body) Q.res hi e0 e1).1)
-  · rw [runLCH_n11s_kept env snd msup hst] at he
+  · rw [runLCHR_n11s_kept env snd msup hst] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
     simp only [ckFrom] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he

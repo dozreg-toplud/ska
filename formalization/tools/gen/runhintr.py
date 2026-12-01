@@ -2,7 +2,7 @@
 """Write lemmas/Compiler/CompRunHint{Res,Leaf,Cons,Five,Ten,SixS,SixN,SixF,
 SixL,SixAll}.lean: copies of track K's case lemmas of +run against
 `runLCM env true msup` (`CompRunR*.lean`, themselves made by `runr.py`)
-against the model with hints `runLCH env snd true msup` (README Gaps 25).
+against the model with hints `runLCHR env snd true msup` (README Gaps 25).
 The case lemmas of the hint-free constructors are then usable on parts that
 hold hints.  The originals are not changed; rerun after they change.  Run
 from formalization/.
@@ -12,14 +12,25 @@ uses).  The rules are textual and each asserts its count per file
 (`--counts` prints them, to update `EXPECT` after a change upstream):
 
 * model: `runLCM (S := ..) (Map := ..) env true` and `runLCM env true` ->
-  the same with `runLCH .. env snd true`; `runLCM` in simp sets and
-  `unfold` -> `runLCH`; the two model equations of `CompRunRBase.lean`
-  (`runLCM_n2_none`, `runLCM_cons_done`) are copied as `runLCH_n2_none`,
-  `runLCH_cons_done` at the head of the first file;
+  the same with `runLCHR .. env snd true`; `runLCM` in simp sets and
+  `unfold` -> `runLCHR`; the two model equations of `CompRunRBase.lean`
+  (`runLCM_n2_none`, `runLCM_cons_done`) are copied as `runLCHR_n2_none`,
+  `runLCHR_cons_done` at the head of the first file;
 * parts: `PartR env msup` -> `PartH env snd msup` (`CompRunHintS.lean`),
   `SixPartsR env msup` -> `SixPartsRH env snd msup` (the structure gets the
   parameter `snd`);
 * every file gets `variable {snd : Nomm → NeedOrd → Bool}`.
+
+THREADED IN PLACE (K13, 2026-12-01, README Gaps 19 (h)): the link lemmas are
+copied from their THREADED forms (`CompRunT*.lean`, made by `runt.py` from the
+same `CompRunR*.lean`; `comp_run_n7T` of `CompRunTClass.lean` for
+`comp_run_n7CR`), so the copies thread the rest (`CompRunAtXT .. X Y`, a first
+binder `hYk : YOk X Y`), under the same names `nH`: each declaration of `TN`
+is replaced by the chunk of its `nT` before the renaming, `PartRT env msup ctx
+X Y p region` becomes `PartRTR env msup ctx X Y p region (runLCHR env snd true
+msup)`, and the run-free threaded steps (`cr6s_s01T`, `cr6s_s01_gT`,
+`cr6f_s03T`, `cr6l_eqT`) are used from `CompRunTSix*.lean`.  A caller with no
+miss takes `Y = (· = ·)` (`yOk_eq`, `partH_iff`).  Rerun after `runt.py`.
 """
 import re, sys
 
@@ -27,6 +38,69 @@ D = 'lemmas/Compiler/'
 COUNTS = '--counts' in sys.argv
 FILES = ['Res', 'Leaf', 'Cons', 'Five', 'Ten', 'SixS', 'SixN', 'SixF', 'SixL', 'SixAll']
 SRC = {f: open(D + 'CompRunR%s.lean' % f).read() for f in FILES}
+
+# the threaded link lemmas: R name -> the chunk of its threaded copy (`runt.py`)
+TN = {
+    'Leaf': ['hp_toLR', 'comp_run_n4CR', 'comp_run_n3CR', 'comp_run_n4_nextR', 'comp_run_n4LR',
+             'comp_run_n3_nextR', 'comp_run_n3LR'],
+    'Cons': ['crc_ntailLR', 'crc_nextLR', 'crc_pickLR', 'comp_run_consLR'],
+    'Five': ['cr5_tailLR', 'comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'],
+    'Ten': ['cr10_tailLR', 'comp_run_n10LR'],
+    'SixS': ['SixPartsR', 'cr6s_pR', 'cr6s_lyn_dpR', 'cr6s_midR', 'comp_run_n6_dpR'],
+    'SixN': ['cr6s_lyn_nR', 'comp_run_n6_nfR', 'cr6k_eqR', 'comp_run_n6_kR'],
+    'SixF': ['cr6f_pR', 'cr6f_lynR', 'cr6f_midR', 'comp_run_n6_fR'],
+    'SixL': ['comp_run_n6_lR', 'comp_run_n6_l_nfR', 'comp_run_n6_l_kR', 'comp_run_n6_l_twR',
+             'comp_run_n6_l_nf_twR', 'comp_run_n6_l_k_twR'],
+    'SixAll': ['comp_run_n6_neR', 'comp_run_n6_nlR', 'comp_run_n6_l_fR', 'comp_run_n6_l_neR',
+               'comp_run_n6_nextR', 'comp_run_n6_allR'],
+}
+# (file, R name) -> (source file, its name there), outside the T file of the same part
+TX = {('Leaf', 'comp_run_n7CR'): ('CompRunTClass', 'comp_run_n7T')}
+
+TOP = re.compile(r'^(?:/--|/-!|theorem |def |noncomputable def |structure |end |example|@\[|abbrev |variable |open |namespace |set_option )', re.M)
+CDECL = re.compile(r'^(?:/--.*?-/\s*)?(?:theorem|def|noncomputable def|structure) (\S+)', re.S)
+
+def chunks(src):
+    """The top-level chunks of a file (a doc comment goes with its declaration); their join is the file."""
+    st = [m.start() for m in TOP.finditer(src)]
+    cs = [src[:st[0]]] + [src[a:b] for a, b in zip(st, st[1:] + [len(src)])]
+    out = []
+    i = 0
+    while i < len(cs):
+        if cs[i].startswith('/--') and i + 1 < len(cs):
+            out.append(cs[i] + cs[i + 1]); i += 2
+        else:
+            out.append(cs[i]); i += 1
+    return out
+
+def chunk_of(src, name):
+    got = [c for c in chunks(src) if (CDECL.match(c) and CDECL.match(c).group(1) == name)]
+    assert len(got) == 1, (name, len(got))
+    return got[0]
+
+def thread(f, s):
+    """The file `s` (CompRunR<f>) with each link lemma of TN replaced by its threaded copy, under its R name."""
+    want = {n: ('CompRunT' + f, n + 'T') for n in TN.get(f, [])}
+    want.update({n: v for (ff, n), v in TX.items() if ff == f})
+    if not want:
+        return s, 0
+    cs = chunks(s)
+    done = 0
+    for i, c in enumerate(cs):
+        m = CDECL.match(c)
+        if m and m.group(1) in want:
+            tf, tn = want[m.group(1)]
+            t = chunk_of(open(D + tf + '.lean').read(), tn)
+            cs[i] = t.rstrip() + '\n\n'
+            done += 1
+    assert done == len(want), (f, done, len(want))
+    s = ''.join(cs)
+    for ff in TN:
+        for n in TN[ff]:
+            s = re.sub(r"(?<![\w.])" + re.escape(n) + r"T(?![\w'])", n, s)
+    for (ff, n), (tf, tn) in TX.items():
+        s = re.sub(r"(?<![\w.])" + re.escape(tn) + r"(?![\w'])", n, s)
+    return s, done
 
 DECL = re.compile(r'^(?:theorem|def|noncomputable def|structure|abbrev) ([^\s(:{\[]+)', re.M)
 names = set()
@@ -50,31 +124,32 @@ def rename(s):
     return s
 
 RULES = [
-    ('modelS', r'\brunLCM((?: \((?:S|Map) := [^)]*\))+) env true\b', r'runLCH\1 env snd true'),
-    ('model', r'\brunLCM env true\b', 'runLCH env snd true'),
-    ('modelM', r'\brunLCM env mono\b', 'runLCH env snd mono'),
-    ('bare', r'\brunLCM\b', 'runLCH'),
-    ('n2none', r'\brunLCM_n2_none\b', 'runLCH_n2_none'),
-    ('consdone', r'\brunLCM_cons_done\b', 'runLCH_cons_done'),
+    ('modelS', r'\brunLCM((?: \((?:S|Map) := [^)]*\))+) env true\b', r'runLCHR\1 env snd true'),
+    ('model', r'\brunLCM env true\b', 'runLCHR env snd true'),
+    ('modelM', r'\brunLCM env mono\b', 'runLCHR env snd mono'),
+    ('bare', r'\brunLCM\b', 'runLCHR'),
+    ('n2none', r'\brunLCM_n2_none\b', 'runLCHR_n2_none'),
+    ('consdone', r'\brunLCM_cons_done\b', 'runLCHR_cons_done'),
     ('part', r'\bPartR env msup\b', 'PartH env snd msup'),
+    ('partT', r'\bPartRT env msup ctx X Y (\w+) region\b', r'PartRTR env msup ctx X Y \1 region (runLCHR env snd true msup)'),
     ('six', r'\bSixPartsRH env msup\b', 'SixPartsRH env snd msup'),
     ('sixdef', r'structure SixPartsRH \(env : CallEnv\) \(msup', 'structure SixPartsRH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup'),
-    ('var', r'^variable \{ctx : Noun\}', 'variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool}'),
+    ('var', r'^variable \{ctx : Noun\}', 'variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {Y : GenRest → GenRest → Prop}'),
 ]
 EXPECT = {
-    'Res': {'modelS': 0, 'model': 45, 'modelM': 0, 'bare': 12, 'n2none': 2, 'consdone': 1, 'part': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0},
-    'Leaf': {'modelS': 4, 'model': 24, 'modelM': 0, 'bare': 23, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0},
-    'Cons': {'modelS': 4, 'model': 18, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 1, 'part': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0},
-    'Five': {'modelS': 4, 'model': 23, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 0, 'part': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 3},
-    'Ten': {'modelS': 2, 'model': 12, 'modelM': 0, 'bare': 1, 'n2none': 0, 'consdone': 0, 'part': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0},
-    'SixS': {'modelS': 3, 'model': 24, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 3, 'sixdef': 1, 'var': 1, 'snddefs': 7},
-    'SixN': {'modelS': 1, 'model': 23, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 6, 'sixdef': 0, 'var': 1, 'snddefs': 8},
-    'SixF': {'modelS': 3, 'model': 31, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 3, 'sixdef': 0, 'var': 1, 'snddefs': 10},
-    'SixL': {'modelS': 0, 'model': 21, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 12, 'sixdef': 0, 'var': 1, 'snddefs': 0},
-    'SixAll': {'modelS': 0, 'model': 29, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'six': 20, 'sixdef': 0, 'var': 1, 'snddefs': 3},
+    'Res': {'modelS': 0, 'model': 45, 'modelM': 0, 'bare': 12, 'n2none': 2, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
+    'Leaf': {'modelS': 4, 'model': 24, 'modelM': 0, 'bare': 22, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 8},
+    'Cons': {'modelS': 4, 'model': 18, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 1, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 4},
+    'Five': {'modelS': 4, 'model': 23, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 5},
+    'Ten': {'modelS': 2, 'model': 12, 'modelM': 0, 'bare': 1, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
+    'SixS': {'modelS': 3, 'model': 24, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 1, 'var': 1, 'snddefs': 7, 'threaded': 5},
+    'SixN': {'modelS': 1, 'model': 23, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 6, 'sixdef': 0, 'var': 1, 'snddefs': 8, 'threaded': 4},
+    'SixF': {'modelS': 3, 'model': 31, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 0, 'var': 1, 'snddefs': 10, 'threaded': 4},
+    'SixL': {'modelS': 0, 'model': 21, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 12, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 6},
+    'SixAll': {'modelS': 0, 'model': 29, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 20, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 6},
 }
 IMPORT = {
-    'Res': ['lemmas.Compiler.CompRunHintS'],
+    'Res': ['lemmas.Compiler.CompRunHintS', 'lemmas.Compiler.CompRunTSixAll'],
     'Leaf': ['lemmas.Compiler.CompRunHintRes'],
     'Cons': ['lemmas.Compiler.CompRunHintLeaf'],
     'Five': ['lemmas.Compiler.CompRunHintCons'],
@@ -89,6 +164,7 @@ counts = {}
 for f in FILES:
     s = SRC[f]
     s = re.sub(r'^import .*\n', '', s, flags=re.M)
+    s, nthr = thread(f, s)
     s = rename(s)
     if f == 'Res':
         k = s.index('variable {ctx : Noun}')
@@ -107,10 +183,11 @@ for f in FILES:
         assert left == 0, (f, d, left)
         nd += n1 + n2
     c['snddefs'] = nd
+    c['threaded'] = nthr
     counts[f] = c
     assert 'runLCM' not in s.replace('runLCM_true', ''), (f, s[s.index('runLCM') - 80:s.index('runLCM') + 80])
     hdr = ''.join('import %s\n' % m for m in IMPORT[f])
-    hdr += '\n/-! Generated by `tools/gen/runhintr.py` from `CompRunR%s.lean` (README Gaps 25):\nthe same lemmas against `runLCH env snd true msup`, every name `n` as `nH`. -/\n' % f
+    hdr += '\n/-! Generated by `tools/gen/runhintr.py` from `CompRunR%s.lean` (README Gaps 25):\nthe same lemmas against `runLCHR env snd true msup`, every name `n` as `nH`; the link lemmas from their threaded\nforms (`CompRunT*.lean`): `CompRunAtXT .. X Y`, `hYk : YOk X Y`. -/\n' % f
     if not COUNTS:
         open(D + 'CompRunHint%s.lean' % f, 'w').write(hdr + s)
 if COUNTS:

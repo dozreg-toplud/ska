@@ -13,13 +13,13 @@ crashes, around the body `c12Ind`, which has the pushes of the indirect call
 `(lazy-from-reg r-ref)`, `+copy`.
 
 * `cr_disp_n12`, `c12_head`: `crDol` on `[12 p q]` runs `c12Ind`.
-* `c12KfM`, `runLCH_n12`: the model of the case from `+kerf` on.
+* `c12KfM`, `runLCHR_n12`: the model of the case from `+kerf` on.
 * `c12_tail`, `c12_kf`: the pushes from the run of `q` and from `+kerf` on
   (the proofs of `cr2_tailLRH`, `cr2_kfLRH` with the `%spy` block and
   `+lazy-from-reg`, `ct_lfr_gate`).
-* **`comp_run_n12H`**: the case on every goal with `GInv`, against `runLCH
+* **`comp_run_n12H`**: the case on every goal with `GInv`, against `runLCHR
   env snd true msup` at a rest predicate, threaded (`CompRunAtXT`, any `Y` with `YOk`, K12), from
-  the threaded parts (`PartRTR .. runLCH`) of `p` and `q`; `res_n12H` its `GRes`; **`partH_n12`**.
+  the threaded parts (`PartRTR .. runLCHR`) of `p` and `q`; `res_n12H` its `GRes`; **`partH_n12`**.
 -/
 
 namespace Formalization
@@ -91,13 +91,13 @@ noncomputable def c12KfM (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup
   let rPath ← re
   let rRef ← re
   let o ← emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩
-  let nexF ← runLCH env snd true msup q (CGoal.toL (CGoal.next (lazyReg rPath) (jmp0 o))) region
+  let nexF ← runLCHR env snd true msup q (CGoal.toL (CGoal.next (lazyReg rPath) (jmp0 o))) region
   let nexF ← pastL env.cod nexF p region
-  let nexS ← runLCH env snd true msup p (CGoal.toL (CGoal.next (lazyReg rRef) nexF.th)) region
+  let nexS ← runLCHR env snd true msup p (CGoal.toL (CGoal.next (lazyReg rRef) nexF.th)) region
   copyL nexS nexF.laz
 
-theorem runLCH_n12 (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) :
-    (runLCH env snd true msup (Nomm.n12 p q) goal region : CM (TreapMap mugF) (NextL CSet)) =
+theorem runLCHR_n12 (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) :
+    (runLCHR env snd true msup (Nomm.n12 p q) goal region : CM (TreapMap mugF) (NextL CSet)) =
       simpleNextL goal >>= c12KfM env snd msup p q region := by
   rfl
 
@@ -110,22 +110,22 @@ theorem c12_tail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (hpn : PastAt ctx env.cod p) (hYk : YOk X Y)
     (region : List Nat) (x : GenRest) (hx : x.NoSoft) (mono goalN sup nexN : Noun) (out pro rPath rRef o : Nat)
     (g1 : Gen (TreapMap mugF))
-    (hq : CompRunAtXT (runLCH env snd true msup) ctx X Y q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o)))
+    (hq : CompRunAtXT (runLCHR env snd true msup) ctx X Y q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o)))
       region g1)
-    (hp : ∀ nexF g2 nexF' g3, runLCH env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o))) region g1
+    (hp : ∀ nexF g2 nexF' g3, runLCHR env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o))) region g1
       = some (nexF, g2) → pastL env.cod nexF p region g2 = some (nexF', g3) →
-      CompRunAtXT (runLCH env snd true msup) ctx X Y p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF'.th))
+      CompRunAtXT (runLCHR env snd true msup) ctx X Y p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF'.th))
         region g3)
-    (hcp : ∀ nexF g2 nexF' g3 nexS g4, runLCH env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o)))
+    (hcp : ∀ nexF g2 nexF' g3 nexS g4, runLCHR env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o)))
       region g1 = some (nexF, g2) → pastL env.cod nexF p region g2 = some (nexF', g3) →
-      runLCH env snd true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF'.th)) region g3 = some (nexS, g4) →
+      runLCHR env snd true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF'.th)) region g3 = some (nexS, g4) →
       CopyH g4.re nexS.laz nexF'.laz) (hX : X x mono sup) :
     ∃ x', Y x x' ∧ nock (C (A o) (C (A rRef) (C (A rPath) (C (C (A out) (A pro)) (C nexN
       (crSubj mono (Nomm.n12 p q).toNoun goalN (listNoun A region) sup (compCore g1 x ctx))))))) c12Tail
       = ((do
-          let nexF ← runLCH env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o))) region
+          let nexF ← runLCHR env snd true msup q (CGoal.toL (CGoal.next (lazyReg (S := CSet) rPath) (jmp0 o))) region
           let nexF ← pastL env.cod nexF p region
-          let nexS ← runLCH env snd true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF.th)) region
+          let nexS ← runLCHR env snd true msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) rRef) nexF.th)) region
           copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) g1).map
           fun p => C p.1.goal.toNoun (genNoun p.2 x') := by
   have h15 := cr_ctx15 h7
@@ -137,7 +137,7 @@ theorem c12_tail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
   have hD1 := cr_past_at
   have hD2 := comp_cp_at
   simp only [compCore]
-  cases eq : runLCH (S := CSet) (Map := TreapMap mugF) env snd true msup q (CGoal.toL (CGoal.next (lazyReg rPath) (jmp0 o)))
+  cases eq : runLCHR (S := CSet) (Map := TreapMap mugF) env snd true msup q (CGoal.toL (CGoal.next (lazyReg rPath) (jmp0 o)))
       region g1 with
   | none =>
     refine ⟨x1, hy1, ?_⟩
@@ -168,7 +168,7 @@ theorem c12_tail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
       refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
       rw [cr_goal_reg'] at hp1
       simp only [crSubj, compCore] at hp1
-      cases eq2 : runLCH (S := CSet) (Map := TreapMap mugF) env snd true msup p (CGoal.toL (CGoal.next (lazyReg rRef) nexF'.th))
+      cases eq2 : runLCHR (S := CSet) (Map := TreapMap mugF) env snd true msup p (CGoal.toL (CGoal.next (lazyReg rRef) nexF'.th))
           region g3 with
       | none =>
         rw [eq2] at hp1
@@ -194,8 +194,8 @@ theorem c12_tail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
 two registers, the `%spy` block and `c12_tail`. -/
 theorem c12_kf (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (hYk : YOk X Y)
-    (P : PartRTR env msup ctx X Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
+    (P : PartRTR env msup ctx X Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
     (x : GenRest) (hx : x.NoSoft) (mono goalN sup : Noun) (nex0 : NextL CSet)
     (g1 : Gen (TreapMap mugF)) (hd : g1.drop = false) (hlok : LAll CrLok nex0.laz) (hX : X x mono sup) :
     ∃ x', Y x x' ∧ nock (C nex0.goal.toNoun
@@ -250,18 +250,18 @@ theorem c12_kf (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ct
 
 /-! ## The case -/
 
-/-- **The case `%12` of `+run` on every goal with `GInv`**, against `runLCH
+/-- **The case `%12` of `+run` on every goal with `GInv`**, against `runLCHR
 env snd true msup` at a rest predicate, threaded (any `Y` with `YOk`, K12), `p` and `q` as threaded
 parts. -/
 theorem comp_run_n12H (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (hYk : YOk X Y)
-    (P : PartRTR env msup ctx X Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup))
+    (P : PartRTR env msup ctx X Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
-    CompRunAtXT (runLCH env snd true msup) ctx X Y (Nomm.n12 p q) goal region g := by
+    CompRunAtXT (runLCHR env snd true msup) ctx X Y (Nomm.n12 p q) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
-  rw [runLCH_n12, c12_noun, cr_disp_n12, c12_head]
+  rw [runLCHR_n12, c12_noun, cr_disp_n12, c12_head]
   have hsn := comp_simple_next hc x g goal mono (C (A 12) (C p.toNoun q.toNoun)) (listNoun A region) sup
   rw [bind_apply]
   cases e : simpleNextL (S := CSet) (Map := TreapMap mugF) goal g with
@@ -289,11 +289,11 @@ theorem comp_run_n12H (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
 
 /-- What `%12` returns (`GRes`). -/
 theorem res_n12H {env : CallEnv} {msup : Option Nomm} {p q : Nomm}
-    (ihp : ResForR (runLCH env snd true msup) p region) (ihq : ResForR (runLCH env snd true msup) q region) :
-    ResForR (runLCH env snd true msup) (Nomm.n12 p q) region := by
+    (ihp : ResForR (runLCHR env snd true msup) p region) (ihq : ResForR (runLCHR env snd true msup) q region) :
+    ResForR (runLCHR env snd true msup) (Nomm.n12 p q) region := by
   intro goal g g' nex hi h
   have hd := ginv_drop hi
-  rw [runLCH_n12] at h
+  rw [runLCHR_n12] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   unfold c12KfM at h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
@@ -320,13 +320,13 @@ theorem res_n12H {env : CallEnv} {msup : Option Nomm} {p q : Nomm}
   · simp [lregs_reg] at e; omega
   · omega
 
-/-- **`%12` from the threaded parts of its parts** (against `runLCH env snd true msup`, any `Y` with
+/-- **`%12` from the threaded parts of its parts** (against `runLCHR env snd true msup`, any `Y` with
 `YOk`, K12; `PartH` by `partH_iff` at `Y = (· = ·)`). -/
 theorem partH_n12 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     {env : CallEnv} {msup : Option Nomm} {p q : Nomm} (hYk : YOk X Y)
-    (P : PartRTR env msup ctx X Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx X Y q region (runLCH env snd true msup)) (hpa : PastAt ctx env.cod (Nomm.n12 p q)) :
-    PartRTR env msup ctx X Y (Nomm.n12 p q) region (runLCH env snd true msup) :=
+    (P : PartRTR env msup ctx X Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup)) (hpa : PastAt ctx env.cod (Nomm.n12 p q)) :
+    PartRTR env msup ctx X Y (Nomm.n12 p q) region (runLCHR env snd true msup) :=
   ⟨fun goal g hi => comp_run_n12H h7 hcode env msup p q hYk P Q goal g hi, res_n12H P.res Q.res, hpa⟩
 
 end Compiler

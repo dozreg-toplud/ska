@@ -141,13 +141,13 @@ theorem flagsLoob_flagsOf {T : FinMap Bell (VarEntry FinMap)} (hex : ∃ F, Flag
   obtain ⟨p, hp⟩ := hall _ hs b e hb
   exact ⟨p, by simp only [flagsOf, hp]⟩
 
-/-- **The first half of `CodeNoRing` from the state**: in a closed table whose flags start with a
-loobean, every direct callee of an entry has a code entry with its `pure`. -/
-theorem codeKeys_of_closed {fl : Flags} {code : FinMap Bell (VarEntry FinMap)} (hc : CodeClosed code)
+/-- **Every `%2` info bell of an entry has a code entry with its `pure`**, in a closed table
+whose flags start with a loobean (under hints too: `nommInfos` looks under them). -/
+theorem codeInfos_of_closed {fl : Flags} {code : FinMap Bell (VarEntry FinMap)} (hc : CodeClosed code)
     (hfl : FlagsLoob fl code) {b : Bell} {e : VarEntry FinMap} (he : FinMap.get code b = some e) :
-    ∀ b' ∈ dirBells e.nomm, ∃ c, codeOf (codeNoun fl code) b' = some c := by
+    ∀ b' ∈ nommInfos e.nomm, ∃ c, codeOf (codeNoun fl code) b' = some c := by
   intro b' hb'
-  obtain ⟨e', he'⟩ := (hc b e he).2 b' (dirBells_sub_infos e.nomm b' hb')
+  obtain ⟨e', he'⟩ := (hc b e he).2 b' hb'
   obtain ⟨c, hcv⟩ := hfl b' e' he'
   have hg : getF mugF b'.toNoun (codeNoun fl code) = some (C (A 0) (C e'.nomm.toNoun (fl code b'))) := by
     have hc := codeNoun_getF fl code b'
@@ -157,6 +157,13 @@ theorem codeKeys_of_closed {fl : Flags} {code : FinMap Bell (VarEntry FinMap)} (
   unfold codeOf
   rw [hg]
   simpa [nock_exec] using hcv
+
+/-- **The first half of `CodeNoRing` from the state**: in a closed table whose flags start with a
+loobean, every direct callee of an entry has a code entry with its `pure` (`codeInfos_of_closed`). -/
+theorem codeKeys_of_closed {fl : Flags} {code : FinMap Bell (VarEntry FinMap)} (hc : CodeClosed code)
+    (hfl : FlagsLoob fl code) {b : Bell} {e : VarEntry FinMap} (he : FinMap.get code b = some e) :
+    ∀ b' ∈ dirBells e.nomm, ∃ c, codeOf (codeNoun fl code) b' = some c :=
+  fun b' hb' => codeInfos_of_closed hc hfl he b' (dirBells_sub_infos e.nomm b' hb')
 
 /-! ## The record with `noRing` split -/
 

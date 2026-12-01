@@ -144,3 +144,48 @@ end Formalization
 out = head + run + tail
 open('lemmas/Ska/CompRunLCH.lean', 'w').write(out)
 print('wrote lemmas/Ska/CompRunLCH.lean', len(out.splitlines()), 'lines')
+
+# runLCHR: the same text with the case %2 as `callLMR` (rings; K13, README Gaps 19 (h)).  Why a
+# second definition and not a parameter of runLCH: as for runLCMR (runlcmr.py), the case %2 of the
+# text is fixed, and 79 files unfold `runLCH` by name; `callLMR` is `callLM` where the callee has no
+# ring (`callLMR_eq`), so runLCH is runLCHR in an environment with no ring (`runLCHR_noRing`).
+runr = rep(run, 'def runLCH [HoonMapKeys Map]', 'def runLCHR [HoonMapKeys Map]', 1)
+runr = rep(runr, 'callLM env mono (runLCH env snd mono sup p) (runLCH env snd mono sup q)',
+           'callLMR env mono (runLCH env snd mono sup p) (runLCH env snd mono sup q)', 1)
+n = runr.count('runLCH env snd mono ')
+assert n == 37, n
+runr = runr.replace('runLCH env snd mono ', 'runLCHR env snd mono ')
+assert 'runLCH ' not in runr and 'callLM ' not in runr
+headr = '''import lemmas.Ska.CompRunLCH
+import lemmas.Ska.CompRingCall
+
+/-!
+# `run` with hints and calls through rings: `runLCHR` (generated)
+
+Written by `tools/gen/runlch.py` from the text of `runLCH` (`CompRunLCH.lean`, the same script);
+do not edit by hand.  Track K, README Gaps 19 (h).
+
+* `runLCHR env snd mono sup`: `runLCH env snd mono sup` with the case `%2` as `callLMR env mono`
+  (`CompRingCall.lean`): a direct call to a callee with a ring, also under a hint, emits `%caf` /
+  `%csf` / `%jmf` / `%jsf` where `callLM` fails.  It is the run the pill's `+run` is linked to at
+  `mono` `&` on nomms with hints (`Compiler/CompRunHint*.lean`).
+
+On nomms without hints it is `runLCMR` (`runLCHR_noHint`), and in an environment with no ring it
+is `runLCH` (`runLCHR_noRing`, both `CompRingRunHEq.lean`).
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
+
+'''
+outr = headr + runr + tail
+open('lemmas/Ska/CompRingRunH.lean', 'w').write(outr)
+print('wrote lemmas/Ska/CompRingRunH.lean', len(outr.splitlines()), 'lines')

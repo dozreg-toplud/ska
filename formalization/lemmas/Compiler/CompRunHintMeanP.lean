@@ -4,7 +4,7 @@ import lemmas.Compiler.CompRunHintKP
 /-!
 # The case `%mean` of `+run` on every goal, as a part (README Gaps 25)
 
-* `runLCH_mean_konst`: on a constant `n` (and `snd p [%none ~]`) the model
+* `runLCHR_mean_konst`: on a constant `n` (and `snd p [%none ~]`) the model
   at `mono` `&` is `+simple-next`, then `cmFrom`.
 * **`comp_run_mean_no`**: the case on a constant, on every goal, from
   `SoundAt` of `p` and `q`, `snd p [%none ~]`, the code entry of `b`, and
@@ -31,12 +31,12 @@ variable {ctx : Noun}
 theorem cmGoal_bunt (prol : Nat) : cmGoal Need.none prol = CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 prol) := rfl
 
 /-- On a constant the model at `mono` `&` is `+simple-next`, then `cmFrom`. -/
-theorem runLCH_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {p q : Nomm} {b : Bell}
+theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun} {n : Noun} (hk : meanKonst env b k = some n) (hsp : snd p NeedOrd.none = true)
     (goal : CGoalL CSet) (region : List Nat) :
-    (runLCH env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      simpleNextL goal >>= cmFrom (runLCH env snd true msup) snd p q n body Need.none region := by
-  simp only [runLCH, hk, hsp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, cmFrom, cmTail7,
+    (runLCHR env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
+      simpleNextL goal >>= cmFrom (runLCHR env snd true msup) snd p q n body Need.none region := by
+  simp only [runLCHR, hk, hsp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, cmFrom, cmTail7,
     cmTail11, cmEpil, cmProl, cmGoal]
   rfl
 
@@ -48,14 +48,14 @@ theorem comp_run_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
     {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
     (hR : ∀ nex4 g1 nex5 g2, simpleNextL goal g = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest (runLCH env snd true msup) ctx (XM E msup) Y p q n body region Need.none nex5.laz g2.bo
+      CmRest (runLCHR env snd true msup) ctx (XM E msup) Y p q n body region Need.none nex5.laz g2.bo
         (cfEmitG (cmEpil n body nex5.th) g2)) :
-    CompRunAtXT (runLCH env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
+    CompRunAtXT (runLCHR env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
   have hX' := hX
   obtain ⟨hE, rfl, rfl⟩ := hX
-  rw [runLCH_mean_konst env snd msup hk hsp]
+  rw [runLCHR_mean_konst env snd msup hk hsp]
   obtain ⟨x', hy, hno⟩ := cm_no h7 p q b body k n goal region x hx (A 0) (unitNoun Nomm.toNoun msup) g hsq hs hsp hYk
     hR hX'
   refine ⟨x', hy, ?_⟩
@@ -139,14 +139,14 @@ theorem partH_mean_yes (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
     (b : Bell) (body : Noun) (k : Option Noun) {region : List Nat} (hk : meanKonst env b k = Option.none)
     (hcd : k.isSome = true → CodePure cod env b)
-    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCH env snd true msup))
+    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCHR env snd true msup))
     (hsq : SoundAt ctx snd q) (hcp : CallCode cod env p) (hcq : CallCode cod env q) :
-    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCH env snd true msup) := by
+    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd true msup) := by
   have hdy : hintDynamic Tag.mean = true := by decide
   have K := partH_n11d_kept h7 hYk hdy body Q P hsq (pastAt_code h7 hcode env ⟨hcp, hcq⟩)
   refine ⟨fun goal g hi => comp_run_mean_yes h7 hcode env snd msup p q b body k goal region g hk hcd (K.link goal g hi),
-    fun goal g g' nex hi he => K.res goal g g' nex hi (by rwa [runLCH_mean_none env snd msup hk] at he),
+    fun goal g g' nex hi he => K.res goal g g' nex hi (by rwa [runLCHR_mean_none env snd msup hk] at he),
     pastAt_code h7 hcode env trivial⟩
 
 /-- **A constant, as a part.** -/
@@ -154,17 +154,17 @@ theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm} {E : GenRest → Prop} {p q : Nomm}
     (b : Bell) (body : Noun) (k : Option Noun) (n : Noun) {region : List Nat} (hk : meanKonst env b k = some n)
     (hcd : CodePure cod env b) {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
-    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCH env snd true msup))
+    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCHR env snd true msup))
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true) :
-    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCH env snd true msup) := by
+    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd true msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, pastAt_code h7 hcode env trivial⟩
   · refine comp_run_mean_no h7 hcode env snd msup p q b body k n goal region g hk hcd hsq hs hsp hYk
       (fun nex4 g1 nex5 g2 e0 e1 => ?_)
     obtain ⟨iq, K⟩ := cm_steps (n := n) (body := body) Q.res P.res hi e0 e1
     exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => P.link _ _ (K n1 g5 n2 g6 e3 e4).1,
       fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4).2 n3 g8 e5).1⟩
-  · rw [runLCH_mean_konst env snd msup hk hsp] at he
+  · rw [runLCHR_mean_konst env snd msup hk hsp] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
     simp only [cmFrom] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he
@@ -199,12 +199,12 @@ theorem partH_mean (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
     {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
     (b : Bell) (body : Noun) (k : Option Noun) {region : List Nat}
     (hcd : k.isSome = true → CodePure cod env b)
-    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCH env snd true msup))
-    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCH env snd true msup))
+    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCHR env snd true msup))
+    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCHR env snd true msup))
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p)
     (hsp : (meanKonst env b k).isSome = true → snd p NeedOrd.none = true)
     (hcp : CallCode cod env p) (hcq : CallCode cod env q) :
-    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCH env snd true msup) := by
+    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd true msup) := by
   cases hk : meanKonst env b k with
   | none => exact partH_mean_yes h7 hcode hYk b body k hk hcd P Q hsq hcp hcq
   | some n =>

@@ -8,7 +8,7 @@ At `mono` `&` the branch `NO` of `crKmean` runs only on a constant
 `[%none ~]`, `+need-ord-alloc-regs` allocates no register, the ops are
 `[%hcp n body]`/`[%hce n body]`, and the soft calls (`+soft-new`,
 `+soft-bond`) run only when `+sound p [%none ~]` is `|`, where the model
-`runLCH` is `none`: with `snd p [%none ~]` (which `+sound-far` always
+`runLCHR` is `none`: with `snd p [%none ~]` (which `+sound-far` always
 gives, `CompRunHintMeanCheck.lean`, `konstOK`) they are never reached and
 need no link.  The parts, from the last (nouns `cmN11` to `cmNo`,
 `tools/gen/runhintm.py`), each against any model `R` of `p` and `q`:

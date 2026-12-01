@@ -15,7 +15,7 @@ branch `cr11DKept` is cut at its pushes (`cdHead`, `cdP1` from `+past-if`,
 
 * `cr11_dkept`: `crK11` on a dynamic tag is `cr11DKept`.
 * `cd_p7`, `cd_p4`, `cd_p1`: the parts, against any model `R` of `q`, `h`.
-* **`comp_run_n11d_kept`**: the case on every goal against `runLCH env snd
+* **`comp_run_n11d_kept`**: the case on every goal against `runLCHR env snd
   true msup`, from `SoundAt` of `q`, the links of `q` and `h` at the
   goals they get and the `CopyH` of the `+copy`.
 -/
@@ -246,15 +246,15 @@ theorem cd_p1 (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List
 
 /-! ## The case -/
 
-theorem runLCH_n11d_kept (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {tag : Nat}
+theorem runLCHR_n11d_kept (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {tag : Nat}
     (hd : hintDynamic tag = true) (h q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) :
-    (runLCH env snd true msup (Nomm.n11d tag h q body) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      simpleNextL goal >>= cdFrom (runLCH env snd true msup) snd q h tag body region := by
-  simp only [runLCH, hd, Bool.not_true, Bool.false_eq_true, if_false]
+    (runLCHR env snd true msup (Nomm.n11d tag h q body) goal region : CM (TreapMap mugF) (NextL CSet)) =
+      simpleNextL goal >>= cdFrom (runLCHR env snd true msup) snd q h tag body region := by
+  simp only [runLCHR, hd, Bool.not_true, Bool.false_eq_true, if_false]
   rfl
 
 /-- **The kept dynamic tag on every goal** (`%spot`, `%slog`, `%hunk`, ...),
-against `runLCH env snd true msup`: from `SoundAt` of `q` and, after
+against `runLCHR env snd true msup`: from `SoundAt` of `q` and, after
 `+simple-next` and `+past-if`, what the part from the run of `q` takes
 (`CdRest`: the links of `q` and `h` at their goals, the `CopyH`). -/
 theorem comp_run_n11d_kept (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
@@ -263,11 +263,11 @@ theorem comp_run_n11d_kept (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd 
     (h q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF))
     (hs : SoundAt ctx snd q)
     (hR : ∀ nex0 g1 nex1 g2, simpleNextL goal g = some (nex0, g1) → pastIfL snd nex0 q region g1 = some (nex1, g2) →
-      CdRest (runLCH env snd true msup) ctx X Y q h tag body region nex1.laz g2.re g2.bo (cdG4 tag body nex1.th g2)) :
-    CompRunAtXT (runLCH env snd true msup) ctx X Y (Nomm.n11d tag h q body) goal region g := by
+      CdRest (runLCHR env snd true msup) ctx X Y q h tag body region nex1.laz g2.re g2.bo (cdG4 tag body nex1.th g2)) :
+    CompRunAtXT (runLCHR env snd true msup) ctx X Y (Nomm.n11d tag h q body) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
-  rw [runLCH_n11d_kept env snd msup hd]
+  rw [runLCHR_n11d_kept env snd msup hd]
   simp only [Nomm.toNoun]
   rw [cr_disp_n11, cr11_dkept hd, cd_eq]
   have hsn := comp_simple_next hc x g goal mono (C (A 11) (C (C (A tag) h.toNoun) (C q.toNoun body)))
