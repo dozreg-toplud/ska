@@ -392,5 +392,44 @@ theorem naryLinkAt_of (hA : Ar.compileScc = compileSccP fl) (st : PSt) (b : Bell
         obtain ⟨r, rfl⟩ := hI out hc
         exact absurd ⟨r, hc⟩ hx
 
+/-! ## The image of `+compile-scc` is that of `+compile-scc-in` -/
+
+/-- **`+compile-scc` is `road-pure` of `+compile-scc-in` on its own sample**: the gate returns
+`y` exactly when `+compile-scc-in` does (`cu_rp_iff`, `csi_arm`).  The trap of `+compile-unary`
+makes the same call on the same sample (`cu_csi_eq`). -/
+theorem cscG_iff (SCC CODE LSR JH CACHE y : Noun) :
+    cscG (cscSam SCC CODE LSR JH CACHE) = some y ↔
+      nock (C csiBody (C (csiSam SCC (C CODE LSR) JH CACHE) compK)) csiBody = some y := by
+  have hrp := cu_rp_in_K
+  have hI := cu_rp_iff
+  have ha := csi_at
+  unfold armtab.«s6/compile-scc-in».cax at ha
+  unfold cscG cscSam
+  conv => { lhs; lhs; arg 2; rw [cscBat_eq] }
+  generalize rpBat = RB at hrp hI ⊢
+  generalize rpCtx = RC at hrp hI ⊢
+  generalize rpSam = RS at hrp
+  generalize compK = KC at hrp ha ⊢
+  generalize cscBat = G
+  simp only [nock_exec, hrp, Option.bind_some]
+  rw [hI]
+  unfold rpK csiSam
+  simp [nock_exec, ha, csi_arm]
+
+/-- **`NaryImageAt` from `+compile-scc-in`** (the way `unaryImageAt_of_gate` reads the gate of
+`+compile-unary`): where `+compile-scc-in` returns `[NM CA]` on the state's sample, `NM` the noun
+of a map of straights and `CA` the noun of a cache, the image holds. -/
+theorem naryImageAt_of_csi {st : PSt} {sc : FinMap Bell Unit} {NM CA : Noun}
+    (hcsi : nock (C csiBody (C (csiSam (FinMap.setNoun sc) (C (codeNoun fl st.long.code)
+      (C st.jets (callsNoun st.long))) st.hot (cacheNoun st.cache)) compK)) csiBody = some (C NM CA))
+    (hNM : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun)
+    (hCA : ∃ c : Cache FinMap (TreapMap mugF) (Noun × Noun), CA = cacheNoun c) : NaryImageAt fl st sc := by
+  intro out ho
+  rw [cscG_iff, hcsi] at ho
+  obtain rfl := Option.some.inj ho
+  obtain ⟨m, rfl⟩ := hNM
+  obtain ⟨c, rfl⟩ := hCA
+  exact ⟨(m, c), rfl⟩
+
 end Compiler
 end Formalization
