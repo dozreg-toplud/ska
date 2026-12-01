@@ -533,6 +533,32 @@ theorem collapse_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false) (ha : n
       ⟨d2, Up.refl _⟩) fun _ g3 h3 => ?_
     exact Ret.pure ⟨h3.1, u2.trans h3.2⟩
 
+/-! ## `+compile-unary` after the run -/
+
+/-- **What a run's result has to meet for `+kerf` at the top** (the first half of step 5): the
+state is in `%run` mode, no sure need of the result looks at axis `0`, its registers are below
+the counter, and the block of every entry is there and has a tag. -/
+structure KerfPre (g : Gen Map) (nex : NextL S) : Prop where
+  drop : g.drop = false
+  nodes : Nodes (fun _ s => LokOK s ∧ ∀ x, NMem s.ned x → x < g.re) 0 nex.laz
+  labs : ∀ e ∈ entries nex.laz, HasB g e.1 ∧ HasT g e.1
+
+/-- **`+compile-unary` on a run `R` answers** when the run on `%done` returns a result with
+`KerfPre`, and `+to-straight` returns on what `+kerf` leaves (the block `g1.bo`, there, from the
+register `g1.re`): `+kerf` itself returns (`kerf_ret`). -/
+theorem finishLUR_isSome [HoonMapKeys Map] {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {nm : Nomm}
+    {nex : NextL S} {g1 : Gen Map} (hr : R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1))
+    (hk : KerfPre g1 nex)
+    (hs : ∀ g2 : Gen Map, Up g1 g2 → g2.drop = false → HasB g2 g1.bo →
+      (toStraightF g2.cond g2.blocks (Need.this g1.re) g1.bo).isSome = true) :
+    (finishLUR R nm).isSome = true := by
+  obtain ⟨p, g2, e2, rfl, d2, u2, b2⟩ := kerf_ret hk.drop hk.nodes hk.labs
+  unfold finishLUR
+  rw [hr, Option.bind_some]
+  show ((kerf nex g1).bind _).isSome = true
+  rw [e2, Option.bind_some]
+  exact hs g2 u2 d2 b2
+
 end Comp
 end SkaModel
 end Formalization

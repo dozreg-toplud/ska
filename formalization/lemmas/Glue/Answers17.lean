@@ -1,4 +1,5 @@
 import lemmas.Glue.Assemble17
+import lemmas.Ska.RunTotal
 
 /-!
 # The two "it answers" leaves of `full17` (track T, 2026-12-01)
@@ -96,6 +97,34 @@ noncomputable def monoRun (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool)
     Option (Straight (TreapMap mugF)) :=
   if nm.noHint then Comp.finishLUCMR (S := CSet) env nm
   else Comp.finishLUR (S := CSet) (Comp.runLCHR env snd true Option.none) nm
+
+/-- **`monoRun` is ONE run**: `+compile-unary` on the hinted run through rings, at every nomm (the
+hint-free run is its instance, `runLCHR_noHint`).  So what is proved of `runLCHR` (the asserts
+that cannot fire, `Ska/RunAsserts.lean`; the walks that return, `Ska/RunTotal.lean`) is proved of
+both halves of `MonoRunTotal`. -/
+theorem monoRun_eq (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
+    monoRun env snd nm = Comp.finishLUR (S := CSet) (Comp.runLCHR env snd true Option.none) nm := by
+  unfold monoRun
+  split
+  · rename_i h
+    rw [Comp.finishLUCMR_run]
+    unfold Comp.finishLUR
+    rw [Comp.runLCHR_noHint env snd true nm h Option.none Comp.CGoalL.done []]
+  · rfl
+
+/-- **What `MonoRunTotal` asks of one key, after `+kerf`** (`finishLUR_isSome`): the run on
+`%done` returns a result with `KerfPre` (mode `%run`, no look at axis `0`, registers below the
+counter, the entries' blocks there with tags), and `+to-straight` returns on what `+kerf`
+leaves. -/
+theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : Comp.NextL CSet}
+    {g1 : Comp.Gen (TreapMap mugF)}
+    (hr : Comp.runLCHR env snd true Option.none nm (Comp.CGoalL.done : Comp.CGoalL CSet) [] Comp.gen0 = some (nex, g1))
+    (hk : Comp.KerfPre g1 nex)
+    (hs : ∀ g2 : Comp.Gen (TreapMap mugF), Comp.Up g1 g2 → g2.drop = false → Comp.HasB g2 g1.bo →
+      (Comp.toStraightF g2.cond g2.blocks (Comp.Need.this g1.re) g1.bo).isSome = true) :
+    (monoRun env snd nm).isSome = true := by
+  rw [monoRun_eq]
+  exact Comp.finishLUR_isSome hr hk hs
 
 /-- **The gate of `+compile-unary` IS the model run, with a product that decodes**, at a key of a
 `PGood6` state with `jets-hot = ~` under K's record at that key (either half). -/

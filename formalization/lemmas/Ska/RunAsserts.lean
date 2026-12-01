@@ -12,14 +12,14 @@ mono sup` is its instance on a hint-free nomm (`runLCHR_noHint`), the n-ary run 
 * `Ends Q m`: every result of `m` meets `Q` (the state is not read: `bind'` looks at the last
   step only).  The tactic `ends`.
 * **Step 1, the `args` asserts** (`?> =(~ args.then.goal)` at `%4`, `%5`, the branches of `%6`,
-  `+sect`, `+fork`, `+lazy-bound`, and the first line of `+collapse-lazy-atom`): `GoalA goal` (the
+  `+sect`, `+fork`, `+lazy-bound`, and the first line of `+collapse-lazy-atom`): `GoalNoArgs goal` (the
   goal's jumps pass no argument), `NoArgs nex` (the result's jump passes none), and
-  **`runLCHR_args`**: from a goal with `GoalA` every run returns `NoArgs`.  Every case but four
+  **`runLCHR_args`**: from a goal with `GoalNoArgs` every run returns `NoArgs`.  Every case but four
   ends in `+copy`, `+bomb`, `+mede` or a fresh block (`jmp0 o`): `copyL_ends`, `sixNextLC_ends`
   (the whole case `%6` under `%next`, no hypothesis on the runs of its parts), `callLMR_ends` (the
   whole case `%2`).  The four that hand a jump on: `%1` under `%pick` (the goal's), `[0 axe]` under
   `%next` (the goal's), `[3 p]` at a goal that asks nothing and `[7 p q]` (a sub-run's), and a
-  `%11` that is not kept.  The induction also shows that the goal of every sub-run has `GoalA`
+  `%11` that is not kept.  The induction also shows that the goal of every sub-run has `GoalNoArgs`
   (each case hands its parts a fresh block, the goal's jump or a sub-run's).
 * **Step 2, `?~ a !!` at `%3`**: `collapse_ne_none`: where the need is not none-equivalent,
   `+collapse-lazy-atom` never returns `~` (it crashes or returns a register), so the `none` of the
@@ -89,7 +89,7 @@ end Ends
 /-! ## Step 1: no jump of a goal or of a result passes an argument -/
 
 /-- **The jumps of a goal pass no argument.** -/
-def GoalA : CGoalL S → Prop
+def GoalNoArgs : CGoalL S → Prop
   | CGoalL.next _ th => th.args = []
   | CGoalL.pick z o => z.args = [] ∧ o.args = []
   | CGoalL.done => True
@@ -97,7 +97,7 @@ def GoalA : CGoalL S → Prop
 /-- **The jump of a result passes no argument.** -/
 abbrev NoArgs (nex : NextL S) : Prop := nex.th.args = []
 
-theorem goalA_of_noArgs {nex : NextL S} (h : NoArgs nex) : GoalA nex.goal := h
+theorem goalNoArgs_of {nex : NextL S} (h : NoArgs nex) : GoalNoArgs nex.goal := h
 
 /-- `+copy` returns a fresh block. -/
 theorem copyL_ends (first : NextL S) (second : Lazy S) : Ends NoArgs (copyL first second : CM Map (NextL S)) := by
@@ -122,7 +122,7 @@ theorem lazyBound_ends (nex : NextL S) (region : List Nat) :
   unfold lazyBound; ends
 
 /-- `+simple-next` hands the goal's jump on, or returns a fresh block. -/
-theorem simpleNextL_ends {goal : CGoalL S} (h : GoalA goal) : Ends NoArgs (simpleNextL goal : CM Map (NextL S)) := by
+theorem simpleNextL_ends {goal : CGoalL S} (h : GoalNoArgs goal) : Ends NoArgs (simpleNextL goal : CM Map (NextL S)) := by
   cases goal with
   | next laz th => exact Ends.pure' h
   | done => unfold simpleNextL; ends
@@ -210,15 +210,15 @@ theorem callLMR_ends (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Na
 
 /-- **Every run of `R` from a goal whose jumps pass no argument returns a jump that passes
 none.** -/
-def RunA (R : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
-  ∀ (goal : CGoalL S) (region : List Nat), GoalA goal → Ends NoArgs (R goal region)
+def RunNoArgs (R : CGoalL S → List Nat → CM Map (NextL S)) : Prop :=
+  ∀ (goal : CGoalL S) (region : List Nat), GoalNoArgs goal → Ends NoArgs (R goal region)
 
 /-- **Step 1: the run never returns a jump with arguments from a goal that has none**, at every
 `env`, `snd`, `mono`, `sup` and nomm.  So the asserts `?> =(~ args.then.goal)` (at `%4`, `%5`, the
 branches of `%6`, `+sect`, `+fork`, `+lazy-bound`, `+collapse-lazy-atom`) do not fire in a run
 from `%done`. -/
 theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) :
-    ∀ (nm : Nomm) (sup : Option Nomm), RunA (runLCHR (S := S) (Map := Map) env snd mono sup nm) := by
+    ∀ (nm : Nomm) (sup : Option Nomm), RunNoArgs (runLCHR (S := S) (Map := Map) env snd mono sup nm) := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
