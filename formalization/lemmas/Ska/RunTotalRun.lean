@@ -162,17 +162,6 @@ theorem intoN_ret {axe : Nat} (ha : axe ≠ 0) {nex : NextL S} (hd : g.drop = fa
   exact ⟨u, u.drop.trans hd, LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w1,
     LWf.mono (fun _ h => h) (fun o ho => ho.up u) (fun _ _ => rfl) _ w2, by rw [e]; exact b'⟩
 
-/-- A block under a fresh label, then its tag: the label is a `Lab`. -/
-theorem emitTag_ret (b : Blob) (region : List Nat) (hd : g.drop = false) :
-    Ret (emit b >>= fun o => setTag o region >>= fun _ => (pure o : CM Map Nat)) g fun o g' =>
-      o = g.bo ∧ Up g g' ∧ g'.drop = false ∧ Lab g' g.bo := by
-  refine Ret.bind (emit_ret b hd) fun o g1 h1 => ?_
-  obtain ⟨rfl, u1, b1, r1, bo1, -⟩ := h1
-  refine Ret.bind (setTag_ret g.bo region g1) fun _ g2 h2 => ?_
-  obtain ⟨u2, r2, bo2, t2⟩ := h2
-  exact Ret.pure ⟨rfl, u1.trans u2, u2.drop.trans (u1.drop.trans hd),
-    u2.blocks _ b1, t2 (u1.drop.trans hd), by omega⟩
-
 /-- **`+past` at the invariant**, where `+hinted` returns on the formula: the `next` itself, or
 its need parked in a bond behind a new tagged block. -/
 theorem pastL_ret {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm} {region : List Nat} (hd : g.drop = false)
