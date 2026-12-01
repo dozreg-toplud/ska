@@ -144,7 +144,7 @@ theorem noHint_of_pure : ∀ {nm : Nomm}, nm.pure = true → nm.noHint = true
     simp only [Nomm.pure] at h; cases h
 
 theorem frag0_pure {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.pure = true :=
-  Comp.genFrag6_pure h.to6
+  h.pure
 
 /-- **The nomms of `Frag0` make no direct call** (they are pure). -/
 theorem noDirect_of_frag0 {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.noDirect = true :=
