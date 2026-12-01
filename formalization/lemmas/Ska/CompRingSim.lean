@@ -9,6 +9,7 @@ PLACEHOLDER HEADER
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
+set_option linter.unusedSimpArgs false
 
 namespace Formalization
 namespace SkaModel
@@ -222,6 +223,11 @@ theorem emir_rel (o : Nat) {b b' : Blob} (hb : B b b') : CMSim (Map := Map) B (e
   · exact ⟨rfl, h⟩
   · exact ⟨rfl, ⟨h.re, h.bo, h.id, rfl, h.tags, h.cond, OptRel.put h.blocks o hb⟩⟩
 
+/-- `+emir` of a block of plain ops. -/
+theorem emir_sim (o : Nat) (par : List Nat) (body : List Pole) (fin : Termin) (hb : PlainOps body) (hf : plainT fin = true) :
+    CMSim (Map := Map) B (emir o ⟨par, body, fin⟩) (emir o ⟨par, body, fin⟩) :=
+  emir_rel o (BlobRel.plain par body fin hb hf)
+
 /-- `+emit` of related blocks. -/
 theorem emit_rel {b b' : Blob} (hb : B b b') : CMSim (Map := Map) B (emit b) (emit b') :=
   CMSim.bind' oo_sim fun o => CMSim.bind' (emir_rel o hb) fun _ => CMSim.pure' _
@@ -355,14 +361,15 @@ elab "cmsim_step" : tactic => withMainContext do
     evalTactic (← `(tactic| first
       | plain_side
       | exact lensHop_rel _ (by assumption)
-      | exact BlobRel.setPar _ (by assumption)))
+      | exact BlobRel.setPar _ (by assumption)
+      | apply_assumption))
     return
   let args := t.getAppArgs
   let m := args[args.size - 2]!.headBeta.consumeMData
   if m.isLet then
     evalTactic (← `(tactic| dsimp only))
   else if m.isLambda then
-    evalTactic (← `(tactic| exact CMSim.crash))
+    evalTactic (← `(tactic| first | exact CMSim.crash | exact liftO_sim _))
   else if m.isAppOf ``Pure.pure then
     evalTactic (← `(tactic| exact CMSim.pure' _))
   else if m.isAppOf ``crashM then
@@ -382,12 +389,16 @@ elab "cmsim_step" : tactic => withMainContext do
   else match m.getAppFn.constName? with
     | some c =>
       if (← isMatcher c) then
-        evalTactic (← `(tactic| split))
+        -- a discriminant that is itself a `match` is rewritten on the other side by the equation
+        evalTactic (← `(tactic| split <;> try (rename_i heq; simp only [heq])))
       else
         let thm := c.appendAfter "_sim"
+        let hc := mkIdent `hc
         if (← getEnv).contains thm then
-          let gs ← g.apply (← mkConstWithFreshMVarLevels thm)
-          replaceMainGoal gs
+          evalTactic (← `(tactic| first
+            | apply $(mkIdent thm)
+            | exact emit_rel (($hc _).1 _ _)
+            | exact emit_rel (($hc _).2 _ _ _ _ _)))
         else
           evalTactic (← `(tactic| apply_assumption))
     | none => evalTactic (← `(tactic| apply_assumption))
@@ -407,11 +418,15 @@ elab "cm_sim " id:ident " by " tac:tacticSeq : command => do
       let e := mkAppN (mkConst n lvls) xs
       -- a constant that does not use the map laws has no `[HoonMap Map]`: add one
       let mut hasInst := false
+      let mut hasSet := false
       let mut mapV : Option Expr := none
+      let mut setV : Option Expr := none
       for x in xs do
         let tx ← inferType x
         if tx.isAppOf ``HoonMap then hasInst := true
+        if tx.isAppOf ``HoonSet then hasSet := true
         if tx.isArrow && mapV.isNone then mapV := some x
+        if tx.isSort && setV.isNone then setV := some x
       let k (xs : Array Expr) : TermElabM (Expr × Expr) := do
         let blob := mkConst ``Blob
         withLocalDecl `B BinderInfo.implicit (← mkArrow blob (← mkArrow blob (mkSort Level.zero))) fun B => do
@@ -429,9 +444,14 @@ elab "cm_sim " id:ident " by " tac:tacticSeq : command => do
             let value ← instantiateMVars mvar
             let fvars := xs ++ #[B, hB] ++ hs
             return (← mkForallFVars fvars t, ← mkLambdaFVars fvars value)
+      let k1 (xs : Array Expr) : TermElabM (Expr × Expr) :=
+        match hasSet, setV with
+        | false, some sv => do
+          withLocalDecl `instSet BinderInfo.instImplicit (← mkAppM ``HoonSet #[sv]) fun i => k (xs.push i)
+        | _, _ => k xs
       match hasInst, mapV with
-      | false, some mv => withLocalDecl `instMap BinderInfo.instImplicit (← mkAppM ``HoonMap #[mv]) fun i => k (xs.push i)
-      | _, _ => k xs
+      | false, some mv => withLocalDecl `instMap BinderInfo.instImplicit (← mkAppM ``HoonMap #[mv]) fun i => k1 (xs.push i)
+      | _, _ => k1 xs
   liftCoreM <| addDecl (Declaration.thmDecl { name := thmName, levelParams := ci.levelParams, type, value })
 
 /-! ## The arms of the needs -/
@@ -702,6 +722,194 @@ cm_sim collapseLazyAtomL by unfold collapseLazyAtomL; cmsim
 cm_sim kern by unfold kern; cmsim
 cm_sim kerf by unfold kerf; cmsim
 cm_sim lazyShut by unfold lazyShut; cmsim
+
+/-! ## The arms of `%6` under `%next` -/
+
+cm_sim forkNeedGo by
+  rename_i ned
+  fun_induction forkNeedGo (Map := Map) ned <;> cmsim
+cm_sim forkNeed by unfold forkNeed; cmsim
+cm_sim forkSure by unfold forkSure; cmsim
+
+mutual
+theorem forkLoop_sim (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat), CMSim (Map := Map) B (forkLoop rc l o o0 o1) (forkLoop rc l o o0 o1)
+  | mk sur fk bd, o, o0, o1 => by
+    have h1 := forkForks_sim rc fk
+    have h2 := forkBonds_sim rc bd
+    simp only [forkLoop]; cmsim
+theorem forkForks_sim (rc : Nat) : ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), CMSim (Map := Map) B (forkForks rc l) (forkForks rc l)
+  | [] => by simp only [forkForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := fun a b c => forkLoop_sim rc y a b c
+    have h2 := fun a b c => forkLoop_sim rc n a b c
+    have h3 := forkForks_sim rc rest
+    simp only [forkForks]; cmsim
+theorem forkBonds_sim (rc : Nat) : ∀ (l : List (Nat × Lazy S)), CMSim (Map := Map) B (forkBonds rc l) (forkBonds rc l)
+  | [] => by simp only [forkBonds]; cmsim
+  | (ob, lb) :: rest => by
+    have h1 := fun a b c => forkLoop_sim rc lb a b c
+    have h2 := forkBonds_sim rc rest
+    simp only [forkBonds]; cmsim
+end
+
+cm_sim forkL by unfold forkL; cmsim
+
+section Keys
+variable [HoonMapKeys Map]
+
+/-- The threading of `+sect`: it reads the two ends' `%hop`s and the join's parameters. -/
+theorem sectThread_sim (rid o0end o1end : Nat) (condBefore condBetween : Map (Nat × List Nat)) :
+    CMSim (Map := Map) B (sectThread rid o0end o1end condBefore condBetween)
+      (sectThread rid o0end o1end condBefore condBetween) := by
+  intro g g' h
+  unfold sectThread
+  dsimp only
+  rw [← h.cond]
+  generalize difM g.cond condBetween = made0
+  generalize difM condBetween condBefore = made1
+  have hk0 := h.blocks o0end
+  generalize HoonMap.get g.blocks o0end = x0 at hk0 ⊢
+  generalize HoonMap.get g'.blocks o0end = y0 at hk0 ⊢
+  rcases x0 with _ | b0 <;> rcases y0 with _ | b0'
+  · exact True.intro
+  · exact hk0.elim
+  · exact hk0.elim
+  simp only [Option.bind_some]
+  have hk1 := h.blocks o1end
+  generalize HoonMap.get g.blocks o1end = x1 at hk1 ⊢
+  generalize HoonMap.get g'.blocks o1end = y1 at hk1 ⊢
+  rcases x1 with _ | b1 <;> rcases y1 with _ | b1'
+  · exact True.intro
+  · exact hk1.elim
+  · exact hk1.elim
+  simp only [Option.bind_some]
+  rcases BlobRel.hopCases hk0 with ⟨t0, e0, e0'⟩ | ⟨n0, n0'⟩
+  · rcases BlobRel.hopCases hk1 with ⟨t1, e1, e1'⟩ | ⟨n1, n1'⟩
+    · simp only [e0, e0', e1, e1']
+      split
+      · exact True.intro
+      · have hkt := h.blocks t0.there
+        generalize HoonMap.get g.blocks t0.there = xt at hkt ⊢
+        generalize HoonMap.get g'.blocks t0.there = yt at hkt ⊢
+        rcases xt with _ | bt <;> rcases yt with _ | bt'
+        · exact True.intro
+        · exact hkt.elim
+        · exact hkt.elim
+        simp only [Option.bind_some, ← BlobRel.par hkt]
+        refine (?_ : CMSim B _ _) g g' h
+        cmsim
+    · repeat (first | exact True.intro | exact absurd ‹_› (n1 _) | exact absurd ‹_› (n1' _) | split)
+  · repeat (first | exact True.intro | exact absurd ‹_› (n0 _) | exact absurd ‹_› (n0' _) | split)
+
+cm_sim sect by unfold sect; cmsim
+
+theorem sixNextForkC_sim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r))
+    (hr : ∀ g r, CMSim B (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    CMSim B (sixNextForkC cod rp rq rr p laz th region) (sixNextForkC cod rp0 rq0 rr0 p laz th region) := by
+  unfold sixNextForkC; cmsim
+
+theorem sixNextSimpleC_sim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r))
+    (hr : ∀ g r, CMSim B (rr g r) (rr0 g r)) (p : Nomm) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    CMSim B (sixNextSimpleC cod rp rq rr p laz th region) (sixNextSimpleC cod rp0 rq0 rr0 p laz th region) := by
+  unfold sixNextSimpleC; cmsim
+
+theorem sixNextLC_sim (cod : Bell → Option Bool) {rp rq rr rp0 rq0 rr0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r))
+    (hr : ∀ g r, CMSim B (rr g r) (rr0 g r)) (p q r : Nomm) (fuel : Nat) (laz : Lazy S) (th : Jmp) (region : List Nat) :
+    CMSim B (sixNextLC cod rp rq rr p q r fuel laz th region) (sixNextLC cod rp0 rq0 rr0 p q r fuel laz th region) := by
+  induction fuel generalizing laz th region with
+  | zero => simp only [sixNextLC]; cmsim
+  | succ fuel ih => simp only [sixNextLC]; cmsim
+
+end Keys
+
+/-! ## The call -/
+
+cm_sim needOrdAllocRegs by
+  rename_i nb
+  fun_induction needOrdAllocRegs (Map := Map) nb <;> cmsim
+cm_sim monoTryLoop by
+  rename_i ned a b
+  fun_induction monoTryLoop (Map := Map) fail ned a b <;> cmsim
+cm_sim monoTryCall by unfold monoTryCall; cmsim
+
+/-- **The call blocks of a callee with the ring `rin` and with none are related**: the tail call
+ends and the blocks of one call op. -/
+def CallRel (B : Blob → Blob → Prop) (b : Bell) (rin : Option Noun) : Prop :=
+  (∀ (pes : Option Nat) (subV : List Nat),
+    B ⟨[], [], jumpOpR b rin pes subV⟩ ⟨[], [], jumpOpR b Option.none pes subV⟩) ∧
+  ∀ (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) (j : Jmp),
+    B ⟨[], [callOpR b rin key pes subV pro], Termin.hop j⟩ ⟨[], [callOpR b Option.none key pes subV pro], Termin.hop j⟩
+
+theorem monoBlocksR_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (b : Bell) (key : Option Noun) (subNed : Need)
+    (goal : CGoalL S) :
+    CMSim (Map := Map) B (monoBlocksR b (env.ring b) key subNed goal) (monoBlocksR b Option.none key subNed goal) := by
+  unfold monoBlocksR; cmsim
+
+theorem callDMR_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (goal : CGoalL S) (region : List Nat) :
+    CMSim B (callDMR env rp rq p q b key goal region) (callDMR env.noRing rp0 rq0 p q b key goal region) := by
+  unfold callDMR CallEnv.noRing
+  dsimp only
+  cmsim
+
+theorem callLR_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r)) (p q : Nomm)
+    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    CMSim B (callLR env rp rq p q info sup goal region) (callLR env.noRing rp0 rq0 p q info sup goal region) := by
+  unfold callLR CallEnv.noRing
+  dsimp only
+  cmsim
+
+theorem callLMR_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (mono : Bool)
+    {rp rq rp0 rq0 : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : ∀ g r, CMSim B (rp g r) (rp0 g r)) (hq : ∀ g r, CMSim B (rq g r) (rq0 g r)) (p q : Nomm)
+    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    CMSim B (callLMR env mono rp rq p q info sup goal region) (callLMR env.noRing mono rp0 rq0 p q info sup goal region) := by
+  unfold callLMR; cmsim
+
+/-- **The run through rings simulates the run with no ring over `B`**, when `B` relates the
+call blocks of every callee (`CallRel`): one induction over the nomm, every case by `cmsim`. -/
+theorem runLCMR_sim [HoonMapKeys Map] (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (mono : Bool) :
+    ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
+      CMSim (Map := Map) B (runLCMR env mono sup nm goal region) (runLCMR env.noRing mono sup nm goal region) := by
+  intro nm
+  induction nm <;> intro sup goal region <;> simp only [runLCMR, noRing_cod] <;> cmsim
+
+/-! ## `+coerce-lazy` -/
+
+cm_sim sureLoop by
+  rename_i ned tgt
+  fun_induction sureLoop (Map := Map) o ned tgt <;> cmsim
+cm_sim coerceLazy by unfold coerceLazy; cmsim
+
+mutual
+theorem coerceLazyL_sim (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
+    CMSim (Map := Map) B (coerceLazyL ned less o l) (coerceLazyL ned less o l)
+  | o, mk s f b => by
+    have h1 := coerceBonds_sim ned less b
+    have h2 := coerceForks_sim ned less f
+    simp only [coerceLazyL]; cmsim
+theorem coerceBonds_sim (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
+    CMSim (Map := Map) B (coerceBonds ned less l) (coerceBonds ned less l)
+  | [] => by simp only [coerceBonds]; cmsim
+  | (o, l) :: rest => by
+    have h1 := coerceLazyL_sim ned less o l
+    have h2 := coerceBonds_sim ned less rest
+    simp only [coerceBonds]; cmsim
+theorem coerceForks_sim (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
+    CMSim (Map := Map) B (coerceForks ned less l) (coerceForks ned less l)
+  | [] => by simp only [coerceForks]; cmsim
+  | ((oy, y), (on, n)) :: rest => by
+    have h1 := coerceLazyL_sim ned less oy y
+    have h2 := coerceLazyL_sim ned less on n
+    have h3 := coerceForks_sim ned less rest
+    simp only [coerceForks]; cmsim
+end
+
 end Comp
 end SkaModel
 end Formalization
