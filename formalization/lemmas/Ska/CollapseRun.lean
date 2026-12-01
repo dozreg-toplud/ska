@@ -709,6 +709,22 @@ theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd 
   obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm hf Option.none CGoalL.done GoalS.done [] _ _ _ _ _ _ _ trivial h0 hrun hrs
   exact shapeCol_rel r m.fuel m.cape
 
+/-- **The shape equation of `member` on the fragment**, in the form `finalStill_of` asks it of the
+configuration `cfgRealSS2`: where the `%done` compile and the `%must` compile of a member whose nomm
+is in `simFrag` both answer at a view, they have the same `need-new`.  (A compile that does not
+answer reads as `[%none ~]` in `compRealS2`: that both answer is not proved here.) -/
+theorem compRealS2_shape_frag (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (b : Noun)
+    (vn vs : Noun → NeedOrd) (hf : simFrag (r.info b).nm = true) {od om : Out NeedOrd}
+    (hd : memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b) = some od)
+    (hm : sweepM { r with laze := lazeReal x } Mode.must (envView r.env r.scc vn vs) (r.info b) = some om) :
+    (compRealS2 { r with laze := lazeReal x } snd b Mode.done vn vs).nn =
+      (compRealS2 { r with laze := lazeReal x } snd b Mode.must vn vs).nn := by
+  show ((memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn =
+    ((sweepM { r with laze := lazeReal x } Mode.must (envView r.env r.scc vn vs) (r.info b)).getD
+      ⟨NeedOrd.none, NeedOrd.none⟩).nn
+  rw [hd, hm]
+  exact shape_of_collapse hd hm (collapseAgree_frag x _ snd _ hf)
+
 end SccLoop
 end SkaModel
 end Formalization
