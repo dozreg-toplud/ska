@@ -1,5 +1,5 @@
 import lemmas.Glue.Assemble17
-import lemmas.Ska.RunTotalCases
+import lemmas.Ska.RunTotalSix
 
 /-!
 # The two "it answers" leaves of `full17` (track T, 2026-12-01)
@@ -264,19 +264,27 @@ theorem unaryReturnsOn_of {Ar : ArmsP} {D : PSt → Prop} (hUA : Ar.compileUnary
   rw [hUA, compileUnaryP_isSome hFL hg hh he hcole H]
   exact hT st b e COLE NM CA need sure sof hD hg hh he hcole H
 
+/-- The leaf at every state gives it at the states of `D`. -/
+theorem unaryReturnsOn_all {Ar : ArmsP} (hT : UnaryReturns Ar) (D : PSt → Prop) : UnaryReturnsOn Ar D :=
+  fun st b e _ => hT st b e
+
 /-- The model form gives the pill form, with K's record at every key. -/
 theorem unaryReturns_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hT : MonoRunTotal) : UnaryReturns Ar :=
   fun st b e => unaryReturnsOn_of hUA hGR hFL (monoRunTotal_iff.mp hT) st b e trivial
 
-/-! ## What `MonoRunTotal` still asks: three leaves -/
+/-! ## What `MonoRunTotal` still asks: `+to-straight`, and one invariant of the cache -/
 
-/-- **Leaf (a): the case `%6` under `%next`** returns and keeps the invariant of the run
-(`Comp.SixT`: the arms `+leap`, `+fork`, `+sect`, `+insert-hop`, `+copy-tag`).  Every other case of
-the run is proved (`Comp.runLCHR_ret`). -/
+/-- **The case `%6` under `%next`** returns and keeps the invariant of the run (`Comp.SixT`: the
+arms `+leap`, `+fork`, `+sect`, `+insert-hop`, `+copy-tag`), as every other case does
+(`Comp.runLCHR_ret`). -/
 def SixNextReturns : Prop :=
   ∀ (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool), Comp.SixT CSet (TreapMap mugF) env snd true
+
+/-- **`SixNextReturns` holds** (`Comp.sixT`, `Ska/RunTotalSix.lean`: phase L `Comp.leapOK_of`, phase S
+`Comp.sixSimpleT`, phase F `Comp.sixForkT`). -/
+theorem sixNextReturns : SixNextReturns := fun env snd => Comp.sixT env snd true
 
 /-- **Leaf (b): `+to-straight` returns** on what the top run and `+kerf` leave (`+kerf` itself
 returns, `Comp.kerf_ret`). -/
@@ -287,11 +295,10 @@ def StraightReturns : Prop :=
     Comp.kerf nex g1 = some ((o, sub), g2) →
     (Comp.toStraightF g2.cond g2.blocks (Comp.Need.this sub) o).isSome = true
 
-/-- **Leaf (c): K's record gives what the run reads** (`Comp.RunPre`) at the states of `D`: `%10`
-axes not `0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, `table`, `means`),
+/-- **K's record gives what the run reads** (`Comp.RunPre`) at the states of `D`: `%10` axes not
+`0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, and `CodeClosed` of `PGood6`),
 and for each direct callee a need that `+need-ord-alloc-regs` accepts (`Comp.OrdAlloc`), which NO
-field of the record gives: it is a fact of the cache (each need `+callee-need` hands out was
-allocated at its own compile), so `D` has to be states whose cache is the compiler's own. -/
+field of the record gives (`CalleeNeedsAlloc`, `recordRunPre_of`). -/
 def RecordRunPre (D : PSt → Prop) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
@@ -301,21 +308,226 @@ def RecordRunPre (D : PSt → Prop) : Prop :=
     Comp.RunPre (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (sfSnd (codeNoun flagsOf st.long.code))
       true Option.none e.nomm
 
-/-- **The model run answers on a nomm with `RunPre`**, given the case `%6` under `%next` and
-`+to-straight`: the run on `%done` returns a result `+kerf` takes (`Comp.runLCHR_kerfPre`), `+kerf`
-returns (`Comp.finishLUR_isSome`). -/
-theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
-    (h6 : Comp.SixT CSet (TreapMap mugF) env snd true) (hs : StraightReturns)
+/-- **Leaf (c), THE CACHE INVARIANT: every need `+callee-need` hands out is one
+`+need-ord-alloc-regs` accepts** (`Comp.OrdAlloc`: no pair and no `%both` of two `[%none ~]`), at
+the states of `D`: for every callee whose need the run of a key reads (`hintKeyBells`), the need K's
+record has for it.  With `jets-hot = ~` that need is the `need` of an entry of `nary.cache` (the
+finished n-ary map of the key's SCC, or a callee outside it, read from the cache or compiled into
+it), and `+bake-need-ord` / `+need-to-ordered` give no such pair; no field of `PGood6` or of the
+record says so.  Checked on the real compiler (`tools/hoon/ordalloc.hoon`): after every poke of
+102,120 cases with 262,444 `%dire` (and 2,300 cases through rings, 40 `%full` in a row), every need
+of `nary.cache` and `mono.cache` passes the two asserts (341,166 needs, 27,334 with a `[%none ~]`
+part). -/
+def CalleeNeedsAlloc (D : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
+    ∀ b' ∈ hintKeyBells e.nomm, ∀ nb, need b' = some nb → Comp.OrdAlloc nb
+
+/-- A hint-free nomm of the class `DirOk` is of the class `HintOkM`, with the same callees read. -/
+theorem dirOk_hint : ∀ n : Nomm, DirOk n = true → HintOkM n = true ∧ hintKeyBells n = keyBells n
+  | Nomm.cons p q, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, ep, eq]
+  | Nomm.n0 _, _ => by simp [HintOkM, hintKeyBells, keyBells]
+  | Nomm.n1 _, _ => by simp [HintOkM, hintKeyBells, keyBells]
+  | Nomm.n2 p q Option.none, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, ep, eq]
+  | Nomm.n2 p q (some (b, k)), h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, ep, eq]
+  | Nomm.n3 p, h => by
+    simp only [DirOk] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h
+    simp [HintOkM, hintKeyBells, keyBells, hp, ep]
+  | Nomm.n4 p, h => by
+    simp only [DirOk] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h
+    simp [HintOkM, hintKeyBells, keyBells, hp, ep]
+  | Nomm.n5 p q, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, ep, eq]
+  | Nomm.n6 p q r, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.1.2
+    obtain ⟨hr, er⟩ := dirOk_hint r h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, hr, ep, eq, er]
+  | Nomm.n7 p q, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hp, ep⟩ := dirOk_hint p h.1
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hp, hq, ep, eq]
+  | Nomm.n10 a v q, h => by
+    simp only [DirOk, Bool.and_eq_true] at h
+    obtain ⟨hv, ev⟩ := dirOk_hint v h.1.2
+    obtain ⟨hq, eq⟩ := dirOk_hint q h.2
+    simp [HintOkM, hintKeyBells, keyBells, hv, hq, ev, eq, h.1.1]
+  | Nomm.n11s _ _ _, h => by simp [DirOk] at h
+  | Nomm.n11d _ _ _ _, h => by simp [DirOk] at h
+  | Nomm.n12 _ _, h => by simp [DirOk] at h
+  | Nomm.mean _ _ _ _ _, h => by simp [DirOk] at h
+
+/-- **`RunPre` of the whole-subject run** (`mono` `&`) on a nomm of the class `HintOkM`, from the
+code entries of its direct callees and, for each whose need the run reads, a need that
+`+need-ord-alloc-regs` accepts; `snd` answers `&` at `[%none ~]` (`sfSnd_none`). -/
+theorem runPre_of_hint {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : ∀ n, snd n NeedOrd.none = true) :
+    ∀ (nm : Nomm) (sup : Option Nomm), HintOkM nm = true → (∀ b ∈ hintBells nm, (env.cod b).isSome = true) →
+      (∀ b ∈ hintKeyBells nm, ∃ nb, env.need b = some nb ∧ Comp.OrdAlloc nb) → Comp.RunPre env snd true sup nm
+  | Nomm.cons p q, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n0 _, _, _, _, _ => by rw [Comp.RunPre]; trivial
+  | Nomm.n1 _, _, _, _, _ => by rw [Comp.RunPre]; trivial
+  | Nomm.n2 p q Option.none, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨fun b key e => (by cases e),
+      runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n2 p q (some (b, k)), sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append, List.mem_cons] at hc hk
+    rw [Comp.RunPre]
+    refine ⟨fun b' key e => ?_,
+      runPre_of_hint hs p sup h.1 (fun x hx => hc x (Or.inr (Or.inl hx))) (fun x hx => hk x (Or.inr (Or.inl hx))),
+      runPre_of_hint hs q sup h.2 (fun x hx => hc x (Or.inr (Or.inr hx))) (fun x hx => hk x (Or.inr (Or.inr hx)))⟩
+    cases e
+    refine ⟨hc b (Or.inl rfl), ?_⟩
+    rcases k with _ | (a | ⟨c, d⟩)
+    · obtain ⟨nb, e, ha⟩ := hk b (Or.inl (by simp [keyHead]))
+      exact ⟨nb, e, ha, fun h => by cases h⟩
+    · obtain ⟨nb, e, ha⟩ := hk b (Or.inl (by simp [keyHead]))
+      exact ⟨nb, e, ha, fun h => by cases h⟩
+    · exact ⟨NeedOrd.this, rfl, trivial, fun h => by cases h⟩
+  | Nomm.n3 p, sup, h, hc, hk => by
+    simp only [HintOkM] at h
+    rw [Comp.RunPre]
+    exact runPre_of_hint hs p sup h hc hk
+  | Nomm.n4 p, sup, h, hc, hk => by
+    simp only [HintOkM] at h
+    rw [Comp.RunPre]
+    exact runPre_of_hint hs p sup h hc hk
+  | Nomm.n5 p q, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n6 p q r, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs p sup h.1.1 (fun b hb => hc b (Or.inl (Or.inl hb))) (fun b hb => hk b (Or.inl (Or.inl hb))),
+      runPre_of_hint hs q sup h.1.2 (fun b hb => hc b (Or.inl (Or.inr hb))) (fun b hb => hk b (Or.inl (Or.inr hb))),
+      runPre_of_hint hs r sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n7 p q, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q (some p) h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n10 a v q, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨h.1.1, runPre_of_hint hs v sup h.1.2 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n11s _ q _, sup, h, hc, hk => by
+    simp only [HintOkM] at h
+    rw [Comp.RunPre]
+    exact runPre_of_hint hs q sup h hc hk
+  | Nomm.n11d _ hh q _, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs hh sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.n12 p q, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+  | Nomm.mean p _ q _ _, sup, h, hc, hk => by
+    simp only [HintOkM, Bool.and_eq_true] at h
+    simp only [hintBells, hintKeyBells, List.mem_append] at hc hk
+    rw [Comp.RunPre]
+    exact ⟨⟨fun _ => rfl, fun _ => hs p⟩,
+      runPre_of_hint hs p sup h.1 (fun b hb => hc b (Or.inl hb)) (fun b hb => hk b (Or.inl hb)),
+      runPre_of_hint hs q sup h.2 (fun b hb => hc b (Or.inr hb)) (fun b hb => hk b (Or.inr hb))⟩
+
+/-- **`RecordRunPre D` from the cache invariant**: the class and the callees with a need are in K's
+record (`hint` / `dir`, `callees`), the callees' code entries are `CodeClosed` of `PGood6`. -/
+theorem recordRunPre_of {D : PSt → Prop} (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hA : CalleeNeedsAlloc D) : RecordRunPre D := by
+  intro st b e COLE NM CA need sure sof hD hg hh he hcole H
+  have hA' := hA st b e COLE NM CA need sure sof hD hg hh he hcole H
+  have hcode : ∀ b' ∈ hintBells e.nomm,
+      ((envOf (codeNoun flagsOf st.long.code) COLE need sure sof).cod b').isSome = true := fun b' hb' => by
+    obtain ⟨c, hc⟩ := codeInfos_of_closed hg.good5.good4.good3.good2.closed (hFL st hg) he b'
+      (hintBells_sub_infos _ _ hb')
+    show (Compiler.codeOf (codeNoun flagsOf st.long.code) b').isSome = true
+    rw [hc]; rfl
+  have need_of : ∀ {SCC : Noun} {D' : Bell → Prop} {ctx : Noun} {x0 : GenRest} {b' : Bell},
+      AnyCalleeH (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) SCC D' ctx x0 b' →
+      ∃ nb, need b' = some nb := fun h => h.elim (fun ⟨nb, e, _⟩ => ⟨nb, e⟩) (fun ⟨_, _, nb, e⟩ => ⟨nb, e⟩)
+  cases hd : e.nomm.noHint with
+  | true =>
+    rw [hd] at H
+    obtain ⟨inl, D', H⟩ := H
+    obtain ⟨hk, ek⟩ := dirOk_hint e.nomm H.dir
+    exact runPre_of_hint (sfSnd_none _) e.nomm Option.none hk hcode fun b' hb' => by
+      obtain ⟨nb, enb⟩ := need_of (H.callees b' (ek ▸ hb'))
+      exact ⟨nb, enb, hA' b' hb' nb enb⟩
+  | false =>
+    rw [hd] at H
+    obtain ⟨inl, D', H⟩ := H
+    exact runPre_of_hint (sfSnd_none _) e.nomm Option.none H.hint hcode fun b' hb' => by
+      obtain ⟨nb, enb⟩ := need_of (H.callees b' hb')
+      exact ⟨nb, enb, hA' b' hb' nb enb⟩
+
+/-- **The model run answers on a nomm with `RunPre`**, given `+to-straight`: the run on `%done`
+returns a result `+kerf` takes (`Comp.runLCHR_kerfPre`, with `Comp.sixT`), `+kerf` returns
+(`Comp.finishLUR_isSome`). -/
+theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} (hs : StraightReturns)
     (hpre : Comp.RunPre env snd true Option.none nm) : (monoRun env snd nm).isSome = true := by
-  obtain ⟨nex, g1, e, hk⟩ := Comp.runLCHR_kerfPre (S := CSet) (Map := TreapMap mugF) env snd true h6 hpre
+  obtain ⟨nex, g1, e, hk⟩ :=
+    Comp.runLCHR_kerfPre (S := CSet) (Map := TreapMap mugF) env snd true (Comp.sixT env snd true) hpre
   rw [monoRun_eq]
   exact Comp.finishLUR_isSome e hk fun o sub g2 e2 => hs env snd nm nex g1 g2 o sub hpre e e2
 
-/-- **`MonoRunTotal` at the states of `D` from the three leaves.** -/
-theorem monoRunTotalOn_of_leaves {D : PSt → Prop} (h6 : SixNextReturns) (hs : StraightReturns)
-    (hr : RecordRunPre D) : MonoRunTotalOn D :=
+/-- **`MonoRunTotal` at the states of `D` from the two leaves** (`+to-straight` returns, K's record
+gives `RunPre`). -/
+theorem monoRunTotalOn_of_leaves {D : PSt → Prop} (hs : StraightReturns) (hr : RecordRunPre D) : MonoRunTotalOn D :=
   fun st b e COLE NM CA need sure sof hD hg hh he hcole H =>
-    monoRun_isSome (h6 _ _) hs (hr st b e COLE NM CA need sure sof hD hg hh he hcole H)
+    monoRun_isSome hs (hr st b e COLE NM CA need sure sof hD hg hh he hcole H)
+
+/-- **The states at which a poke runs `+compile-unary`** (`UnaryRun` at some bell): where the top
+theorem uses `UnaryReturnsOn`. -/
+def UnaryRunAt (Ar : ArmsP) (st : PSt) : Prop := ∃ b, UnaryRun Ar st b
+
+/-- **`UnaryReturnsOn` at the states where a poke runs `+compile-unary`**, from `+to-straight` and
+the cache invariant there (and K's record at every key). -/
+theorem unaryReturnsOn_run {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hs : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt Ar)) : UnaryReturnsOn Ar (UnaryRunAt Ar) :=
+  unaryReturnsOn_of hUA hGR hFL (monoRunTotalOn_of_leaves hs (recordRunPre_of hFL hA))
 
 /-- The pill form gives the model form (at every record: the gate is the run). -/
 theorem monoRunTotal_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
@@ -332,7 +544,7 @@ theorem monoRunTotal_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flag
 returns there, and its straight is the reference's up to `SameO` (`unaryMid16`). -/
 theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
-    (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref true) (hT : UnaryReturns Ar) :
+    (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref true) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) :
     RootAnswersOnR Ar libP ref I17 := by
   intro st s f r hi _ hk _
   have hg := hi.2.good8.good7.good6
@@ -343,18 +555,18 @@ theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
   obtain ⟨⟨eb, heb⟩, hq1⟩ := mid_key hR.skaPoke hR.sccOf st s f hg.good5 r hk q e3
   have hm := good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
     st s f hg r hk q e3
-  obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb hm hh heb)
-  rw [← hq1] at hu
   have hrun : UnaryRun Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 :=
     ⟨midSt st r, q, Or.inr ⟨st, s, f, r, hi.1.1, hk, rfl, rfl⟩, e3, rfl⟩
+  obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb ⟨_, hrun⟩ hm hh heb)
+  rw [← hq1] at hu
   obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hrun hu
   exact ⟨x, hx⟩
 
 /-- **The halting record of `gap17`** from the leaf `UnaryReturns` (`root` is its only field). -/
 theorem haltLeaves17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) (hT : UnaryReturns Ar) :
-    HaltLeaves16 Ar (refS D) I17 :=
+    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D)
+    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) : HaltLeaves16 Ar (refS D) I17 :=
   ⟨rootAnswers17 hR (unaryAtS_of hR hO hU) hT⟩
 
 /-- **`Full` with `HaltLeaves16.root` replaced by `UnaryReturns`** (`full17`, `haltLeaves17`). -/
@@ -362,7 +574,7 @@ theorem full17_root (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun)
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
     (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
-    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hT : UnaryReturns Ar) : Ska.Full :=
+    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) : Ska.Full :=
   full17 Ar D hR hP hU hC hS hSo hK (haltLeaves17 hR hC.optRing hU hT)
 
 /-! ## `answers` -/
@@ -395,7 +607,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     (hR : Route14 Ar env jet fold frozen bf)
     (hKey : ∀ (L : LongB FinMap) (j h : Noun) b s, ref L j h b true = some s → ∃ e, FinMap.get L.code b = some e)
-    (hT : UnaryReturns Ar) (hN : NaryReturns Ar ref) :
+    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar ref) :
     ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP ref st →
       ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome := by
   intro st b m s hrd hI hr
@@ -419,7 +631,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
           good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
             st0 s0 f0 hg r e1 q e3⟩
     obtain ⟨u, hu⟩ := Option.isSome_iff_exists.1
-      (hT { st with cache := { st.cache with sccs := q.2 } } b e key.2 hrd.2 he)
+      (hT { st with cache := { st.cache with sccs := q.2 } } b e ⟨b, unaryRun_of_rd hrd.1 e3⟩ key.2 hrd.2 he)
     rw [← key.1] at hu
     simp only [compileStep, e3, Option.bind_some, if_true, compiledMono]
     cases hm : Treap.get st.cache.mono b with
@@ -429,7 +641,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 /-- **`CompLeaves16.answers` at `refS D`** from the two leaves. -/
 theorem answers17_refS {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturns Ar) (hN : NaryReturns Ar (refS D)) :
+    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar (refS D)) :
     ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP (refS D) st →
       refS D st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome :=
   answers17 hR (fun _ _ _ _ _ h => refS_key h) hT hN
