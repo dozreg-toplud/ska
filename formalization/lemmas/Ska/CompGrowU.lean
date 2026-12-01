@@ -346,6 +346,98 @@ theorem GrowU.toR {g g' : Gen Map} (hg : GrowU g g') : GrowR g g' := by
 theorem GrowR.downRk_gen0 {g : Gen Map} (hg : GrowR gen0 g) : ∃ ρ : Nat → Nat, DownRk ρ g.blocks :=
   (hg.rank ranked_gen0).2.1
 
+/-- **Blocks put between the ranks keep `Ranked`** (the frame of a step
+that re-points old blocks, `+fork`): every new label has a `home`, an old
+label `a` whose re-pointed block leads to it (`some a`: the label is of
+`a`'s chain) or none (a block of the run proper), and a position `pos`.  An
+old block keeps its terminator or jumps into its own chain; a chain block
+jumps down in `pos` within its chain, or to a label that `a`'s OLD block
+jumped to (the block that got the old body); a proper block jumps to old
+labels, into chains, or down in `pos` to proper blocks.  The rank: the old
+ranks scaled, each chain between its `a` and what `a` jumped to, the proper
+blocks above all. -/
+theorem ranked_insert {g g' : Gen Map} (hbo : g.bo ≤ g'.bo) (home : Nat → Option Nat) (pos : Nat → Nat)
+    (hh : ∀ k a, home k = some a → a < g.bo)
+    (hold : ∀ k b', k < g.bo → HoonMap.get g'.blocks k = some b' → ∃ b, HoonMap.get g.blocks k = some b ∧
+      (b'.fin = b.fin ∨ ∀ j ∈ finJumps b'.fin, 1 ≤ j.there ∧ g.bo ≤ j.there ∧ j.there < g'.bo ∧
+        home j.there = some k))
+    (hnew : ∀ k b', g.bo ≤ k → HoonMap.get g'.blocks k = some b' → k < g'.bo ∧
+      ∀ j ∈ finJumps b'.fin, 1 ≤ j.there ∧ j.there < g'.bo ∧
+        (g.bo ≤ j.there → (home j.there = home k ∧ pos j.there < pos k) ∨
+          (home k = Option.none ∧ (home j.there).isSome)) ∧
+        (j.there < g.bo → ∀ a, home k = some a → ∃ b, HoonMap.get g.blocks a = some b ∧ j ∈ finJumps b.fin))
+    (h : Ranked g) : Ranked g' := by
+  obtain ⟨b1, ⟨ρ, hρ⟩, hJ⟩ := h
+  obtain ⟨N, hN⟩ := rank_bound pos g'.bo
+  obtain ⟨M, hM⟩ := rank_bound ρ g.bo
+  obtain ⟨W, hW⟩ : ∃ W, W = N + 2 := ⟨_, rfl⟩
+  obtain ⟨ρ', hρ'⟩ : ∃ ρ' : Nat → Nat, ∀ k, ρ' k = (if k < g.bo then W * (ρ k + 1) else
+      match home k with
+      | some a => W * ρ a + 1 + pos k
+      | Option.none => W * (M + 1) + 1 + pos k) := ⟨_, fun _ => rfl⟩
+  have old : ∀ k, k < g.bo → ρ' k = W * (ρ k + 1) := fun k hk => by rw [hρ', if_pos hk]
+  have chain : ∀ k a, g.bo ≤ k → home k = some a → ρ' k = W * ρ a + 1 + pos k := fun k a hk ha => by
+    rw [hρ', if_neg (by omega), ha]
+  have prop : ∀ k, g.bo ≤ k → home k = Option.none → ρ' k = W * (M + 1) + 1 + pos k := fun k hk ha => by
+    rw [hρ', if_neg (by omega), ha]
+  have mul : ∀ x y, x < y → W * (x + 1) ≤ W * y := fun x y hxy => Nat.mul_le_mul_left W hxy
+  have mulS : ∀ x, W * (x + 1) = W * x + N + 2 := fun x => by rw [Nat.mul_succ]; omega
+  refine ⟨Nat.le_trans b1 hbo, ⟨ρ', fun k b' hk => ?_⟩, fun k b' hk j hj => ?_⟩
+  · by_cases kl : k < g.bo
+    · obtain ⟨b, hb, hf⟩ := hold k b' kl hk
+      obtain ⟨k1, D⟩ := hρ k b hb
+      refine ⟨k1, fun j hj => ?_⟩
+      rcases hf with hf | hf
+      · rw [hf] at hj
+        have jl := hJ k b hb j hj
+        refine ⟨(D j hj).1, ?_⟩
+        have := mul _ _ (D j hj).2
+        rw [old k kl, old _ jl, mulS (ρ k)]
+        omega
+      · obtain ⟨j1, jl, ju, jh⟩ := hf j hj
+        refine ⟨j1, ?_⟩
+        have := hN _ ju
+        rw [old k kl, chain _ k jl jh, mulS (ρ k)]
+        omega
+    · have kl' : g.bo ≤ k := by omega
+      obtain ⟨ku, hjs⟩ := hnew k b' kl' hk
+      refine ⟨by omega, fun j hj => ?_⟩
+      obtain ⟨j1, ju, hA, hB⟩ := hjs j hj
+      refine ⟨j1, ?_⟩
+      by_cases jl : j.there < g.bo
+      · rw [old _ jl]
+        cases hk' : home k with
+        | some a =>
+          obtain ⟨b, hb, hjb⟩ := hB jl a hk'
+          have := mul _ _ ((hρ a b hb).2 j hjb).2
+          rw [chain k a kl' hk']
+          omega
+        | none =>
+          have := mul _ _ (hM _ jl)
+          rw [prop k kl' hk', mulS M]
+          omega
+      · have jl' : g.bo ≤ j.there := by omega
+        rcases hA jl' with ⟨e, pl⟩ | ⟨e, s⟩
+        · cases hk' : home k with
+          | some a =>
+            rw [chain k a kl' hk', chain _ a jl' (e.trans hk')]
+            omega
+          | none =>
+            rw [prop k kl' hk', prop _ jl' (e.trans hk')]
+            omega
+        · obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp s
+          have h1 := mul _ _ (hM _ (hh _ a ha))
+          have h2 := hN _ ju
+          rw [mulS (ρ a)] at h1
+          rw [prop k kl' e, chain _ a jl' ha, mulS M]
+          omega
+  · by_cases kl : k < g.bo
+    · obtain ⟨b, hb, hf⟩ := hold k b' kl hk
+      rcases hf with hf | hf
+      · exact Nat.lt_of_lt_of_le (hJ k b hb j (hf ▸ hj)) hbo
+      · exact (hf j hj).2.2.1
+    · exact ((hnew k b' (by omega) hk).2 j hj).2.1
+
 end Comp
 end SkaModel
 end Formalization

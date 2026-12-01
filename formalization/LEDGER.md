@@ -1532,6 +1532,14 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   whole run of a `[7 p q]` whose `p`'s `+fork` re-points a lazy block of `q` (44 of 576 compiles; three `#guard`s
   in `CompGenClassCheckX.lean`), so `RunOKGD.grow` and `ClosedXN7` are false as stated there and the top needs
   another measure.
+  SINCE C17 (2026-12-01): the class is UNCHANGED (`shapeOK` still has its one clause).  The new blocker of C16
+  is removed: the measure is `Ranked` (the blocks go down in SOME rank, every jump below `bo`), carried by
+  `GrowR` (`GrowU` with `Ranked` kept in place of `JumpsU`) in `RunOKGD`, `TopSG`, `NextGC`, `NextGCS`,
+  `NextGC0`, `NextG7`, and by `JNewG` beside `GrowG`; checked on the real compiler first (8,024 runs of 576
+  compiles, 0 failures) and on the model (`#guard`s); `GrowR.transG` is the frame of a whole `[7 p q]` of
+  phase F, `ranked_insert` the tool for `+fork`.  Still open: `sem`'s three-disjunct premise on `ned`, `p` at
+  any `x`, `FrontRG` of the fork, `+collapse-lazy-atom` per label, the cons with re-pointing parts, `+into`
+  over trees (README Gaps 12 item 12 (v)).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,

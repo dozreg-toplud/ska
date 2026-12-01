@@ -52,6 +52,13 @@ open Formalization SkaModel Glue
 #print axioms Comp.entA_runK
 #print axioms Comp.agreeGA_seven
 #print axioms Comp.runOKGD_sevenG
+#print axioms Comp.GrowU.toR
+#print axioms Comp.GrowR.trans
+#print axioms Comp.GrowR.transG
+#print axioms Comp.JNewG.trans
+#print axioms Comp.GrowR.downRk_gen0
+#print axioms Comp.ranked_insert
+#print axioms Comp.growR_of_growG
 #print axioms Comp.RunOKLS.toGen
 #print axioms Comp.RunOKGB.toGD
 #print axioms Comp.sixBlk_fwdG

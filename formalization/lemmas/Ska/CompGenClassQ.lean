@@ -6,14 +6,18 @@ import lemmas.Ska.CompGenClassM
 
 README Gaps 12.39, item 12 (g).  `NextGX` (`CompGenClassP.lean`) cannot
 close its own `[7 p q]` and cons: the second part's `PremG` asks `UpBelow`
-of the state after the first part, and the top's `RunOKGD` asks `GrowU`;
-`NextGCS` got both from `GrowU` (`guq.up H.up`, `closedS_n7`), and `GrowG`
-drops `GrowU.new`'s hops-up half (`JumpsU` of the new blocks).  `NextGXU`
-puts it back as its own clause `JNewG` (checked: `CompGenClassCheckX.lean`,
-clauses `jnew`, `upEnd`).  From it, with `Clear` and the re-pointings'
-targets, the state after a run is `UpBelow` and `Clear` again
-(`upBelow_growG`, `clear_growG`), and under a goal with no entry the run
-grows as `GrowU` (`growU_of_growG`).
+of the state after the first part, and the top's `RunOKGD` asks a measure
+(`GrowR` since C17; it was `GrowU`); `NextGCS` got both from its growth
+(`guq.up H.up`, `closedS_n7`), and `GrowG` has no measure.  `NextGXU`
+carries it as its own clause `JNewG`: every new block jumps below the new
+`bo`, and the run keeps `Ranked` (the blocks go down in some rank;
+`CompGrowU.lean`).  Until C17 `JNewG` was `JumpsU` of the new blocks, which
+is false of a whole run that re-points a lazy block of an earlier part
+(`CompGenClassCheckX.lean`, clauses `jnew`, `rank`).  From it, with `Clear`
+and the re-pointings' targets, the state after a run is `UpBelow` and
+`Clear` again (`upBelow_growG`, `clear_growG`), under a goal with no entry
+the run grows as `GrowR` (`growR_of_growG`), and it composes
+(`JNewG.trans`, `GrowR.transG`).
 
 `GenFrag6`: `GenFrag` with `[6 c a b]`, the test `%6`-free (`GenFrag`: it
 runs under `%pick`, whose class is `PickD`), the branches any.  The closures
@@ -155,6 +159,28 @@ theorem GrowR.transG {L : Lazy S} {g0 g1 g2 : Gen Map} (a : GrowR g0 g1) (hc : C
         subst hj
         exact u1
   rank := fun h => J.2 (a.rank h)
+
+/-- **`JNewG` composes through a run that re-points** (the measure of two
+parts in a row under a goal with entries: the cons, `[7 p q]`). -/
+theorem JNewG.trans {L : Lazy S} {g0 g1 g2 : Gen Map} (a : JNewG g0 g1) (hc : Clear g1) (G : GrowG L g1 g2)
+    (b : JNewG g1 g2) (hbo : g1.bo ≤ g2.bo) : JNewG g0 g2 :=
+  ⟨fun k b' hb h0 => by
+    cases e1 : HoonMap.get g1.blocks k with
+    | none => exact b.1 k b' hb e1
+    | some b1 =>
+      have hk : k < g1.bo := Classical.byContradiction fun hn => by rw [hc k (by omega)] at e1; cases e1
+      obtain ⟨b2, h2, _, f2⟩ := G.keep k b1 hk e1
+      rw [hb] at h2
+      cases h2
+      intro j hj
+      rcases f2 with f2 | ⟨_, B, fin, F, o1, o2, F2, _, hr, _, u1, _⟩
+      · exact Nat.lt_of_lt_of_le (a.1 k b1 e1 h0 j (f2 ▸ hj)) hbo
+      · rw [hb] at hr
+        cases hr
+        simp only [finJumps, List.mem_singleton] at hj
+        subst hj
+        exact u1,
+   fun h => b.2 (a.2 h)⟩
 
 /-! ## The class -/
 

@@ -394,14 +394,52 @@ def ranked(fb, bo):
     return True, None
 
 
+def insert_ok(b0, b1, bo0, bo1):
+    """The hypotheses of `ranked_insert` (`CompGrowU.lean`) for the step from `b0` to `b1`, with
+    `home` found by following the new blocks from each old block whose terminator changed, and
+    `pos` the longest path (so "down in `pos`" is `ranked(b1)`): an old block keeps its
+    terminator or jumps only to new labels (its chain); a new label has at most one home; a
+    chain block jumps to new labels (then of its chain) or to labels its home's OLD block
+    jumped to.  Returns (ok, why)."""
+    home, todo = {}, []
+    for k in b0:
+        if k not in b1:
+            return False, ('gone', k)
+        if b1[k][1] != b0[k][1]:
+            for j in jumps_of(b1[k][1]):
+                if not (bo0 <= j < bo1):
+                    return False, ('old jumps to old', k, j)
+                if home.setdefault(j, k) != k:
+                    return False, ('two homes', j, home[j], k)
+                todo.append(j)
+    while todo:
+        k = todo.pop()
+        if k not in b1:
+            continue
+        a = home[k]
+        for j in jumps_of(b1[k][1]):
+            if j >= bo0:
+                if j in home:
+                    if home[j] != a:
+                        return False, ('two homes', j, home[j], a)
+                else:
+                    home[j] = a; todo.append(j)
+            elif j not in jumps_of(b0[a][1]):
+                return False, ('chain exit', k, j, a)
+    for k in b1:
+        if k not in b0 and not (bo0 <= k < bo1):
+            return False, ('new label', k)
+    return True, len(home)
+
+
 def measure(cases):
     """The measure that replaces `GrowU.new` / `JumpsU` in phase F (track C17): per run, from
     the blocks before (`bl0`) to the blocks after (`bl`): `Ranked` before gives `Ranked` after
     (`GrowR.rank`, `JNewG`), every block new in the run jumps below the new `bo`
     (`GrowR.new`), and, to show what the old clause loses, whether the blocks new in the run
     meet `JumpsU` in the state after it and whether the run re-points an old block."""
-    runs = rk0 = bad = badnew = rep = ju = both = repfree = 0
-    wit = witj = None
+    runs = rk0 = bad = badnew = rep = ju = both = repfree = ins = insrep = 0
+    wit = witj = witi = None
     for name, rs in cases:
         for X in rs:
             if get(X, 'bl0') is None:
@@ -422,6 +460,11 @@ def measure(cases):
             goal = get(X, 'goal')
             free = not (isinstance(goal, list) and goal[0] == '%next' and walk_lazy(get(goal, 'laz'))[1])
             repfree += r and free
+            oki, whyi = insert_ok(b0, b1, bo0, bo1)
+            ins += oki
+            insrep += oki and r
+            if not oki:
+                witi = witi or (name, ' '.join(flat(get(X, 'nomm'), []))[:80], whyi)
 
             def up(k):
                 f = b1[k][1]
@@ -439,6 +482,8 @@ def measure(cases):
             both += (not j_ok) and r
     print('measure: runs', runs, 'Ranked before', rk0, 'Ranked before and not after', bad, 'first', wit)
     print('measure: runs with a new block out of [bo0, bo1) or jumping to bo1 or above', badnew)
+    print('measure: runs that meet the hypotheses of ranked_insert', ins, '(of them re-pointing:', insrep,
+          ') first that does not', witi)
     print('measure: runs that change an old terminator (re-point)', rep, '(at a goal with no entry:', repfree,
           '); runs whose new blocks break JumpsU', ju, '(of them re-pointing:', both, ') first', witj)
 
