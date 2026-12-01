@@ -1,0 +1,48 @@
+r4-9   39385 may       need-new [none [[[%both [%both this none] this] [%both this none]] none]]
+                      prev     ~
+                      pessim.  [none [[[%both [%both this none] this] [%both this none]] none]]
+r4-9   39385 must      need-new [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+                      prev     ~
+                      pessim.  [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+r4-9   39385 must      need-new [none [[[%both [%both this none] [%both this none]] [%both [%both this none] this]] none]]
+                      prev     [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+                      pessim.  [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+r4-9   39385 done keep need-new [none [[[%both [%both this none] [%both this none]] [%both [%both this none] this]] none]]
+                      prev     [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+                      pessim.  [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]   PESSIMIZED
+r4-9   39385 fin       entry    [none [[[%both [%both this none] this] [%both [%both this none] this]] none]]
+r4-9   28285 done      need-new [[[%both this none] this] [[%both this none] this]]
+                      prev     ~
+                      pessim.  [[[%both this none] this] [[%both this none] this]]
+r4-9   28285 fin       entry    [[[%both this none] this] [[%both this none] this]]
+r5-57  82928 may       need-new [none [[%both [[%both this none] this] [this this]] none]]
+                      prev     ~
+                      pessim.  [none [[%both [[%both this none] this] [this this]] none]]
+r5-57  21458 may       need-new [none [[[[%both this none] this] [[%both this none] this]] none]]
+                      prev     ~
+                      pessim.  [none [[[[%both this none] this] [[%both this none] this]] none]]
+r5-57  82928 must      need-new [none [[%both [[%both this none] this] [this this]] none]]
+                      prev     ~
+                      pessim.  [none [[%both [[%both this none] this] [this this]] none]]
+r5-57  21458 must      need-new [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+                      prev     ~
+                      pessim.  [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+r5-57  82928 must      need-new [none [[%both [[%both this none] [%both this none]] [this this]] none]]
+                      prev     [none [[%both [[%both this none] this] [this this]] none]]
+                      pessim.  [none [[%both [[%both this none] this] [this this]] none]]
+r5-57  21458 must      need-new [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+                      prev     [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+                      pessim.  [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+r5-57  21458 done keep need-new [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+                      prev     [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+                      pessim.  [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+r5-57  82928 done keep need-new [none [[%both [[%both this none] [%both this none]] [this this]] none]]
+                      prev     [none [[%both [[%both this none] this] [this this]] none]]
+                      pessim.  [none [[%both [[%both this none] this] [this this]] none]]   PESSIMIZED
+r5-57  21458 fin       entry    [none [[[[%both this none] [%both this none]] [[%both this none] this]] none]]
+r5-57  82928 fin       entry    [none [[%both [[%both this none] this] [this this]] none]]
+r5-57  69711 done      need-new [[[%both this none] this] [this this]]
+                      prev     ~
+                      pessim.  [[[%both this none] this] [this this]]
+r5-57  69711 fin       entry    [[[%both this none] this] [this this]]
+%done compiles: 5, pessimized: 2
