@@ -124,6 +124,24 @@ theorem refS_cases {L : LongB FinMap} {j h : Noun} {b : Bell} {m : Bool} {x : St
       | true => simp [softR] at e
       | false => exact Or.inr ⟨rfl, Or.inl eR, e⟩
 
+/-- **At a pessimized n-ary form the straight of the soft model has the pessimized need**
+(`Comp.finishLFCS2_pes_need`: `+coerce-soft` returns a need of the pessimized shape). -/
+theorem softR_pes_need {L : LongB FinMap} {j h : Noun} {b : Bell} {np : NeedOrd} {s : Straight (TreapMap mugF)}
+    (hp : D.pes L j h b = some np) (hs : softR D L j h b false = some s) : s.need = np := by
+  simp only [softR, Bool.false_eq_true, if_false, hp, Option.map_some] at hs
+  split at hs
+  · obtain ⟨_, -, hs⟩ := Option.bind_eq_some_iff.1 hs
+    obtain ⟨nm, -, hs⟩ := Option.bind_eq_some_iff.1 hs
+    exact Comp.finishLFCS2_pes_need hs
+  · cases hs
+
+/-- **The need of the reference at a pessimized n-ary form is the pessimized need**: what the
+callers of the member read (`CalleeNeeds` at `refN Ar (refS D)`, through `+optimize`, which
+keeps the need). -/
+theorem refS_pes_need {L : LongB FinMap} {j h : Noun} {b : Bell} {np : NeedOrd} {s : Straight (TreapMap mugF)}
+    (hp : D.pes L j h b = some np) (hs : refS D L j h b false = some s) : s.need = np :=
+  softR_pes_need hp ((refS_pes (by rw [hp]; exact Option.some_ne_none np)).symm.trans hs)
+
 /-- `refS` has `refR`'s whole-subject forms. -/
 theorem refS_true (L : LongB FinMap) (j h : Noun) (b : Bell) :
     refS D L j h b true = refDHR CSet D snP L j h b true := by
