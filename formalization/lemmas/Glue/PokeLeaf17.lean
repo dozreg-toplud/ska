@@ -2,6 +2,7 @@ import lemmas.Glue.Instance17
 import lemmas.Glue.BakeLeaf
 import lemmas.Compiler.PokeLinkJetted
 import lemmas.Compiler.PokeLinkSrEnd
+import lemmas.Compiler.PokeLinkAnaRegs
 
 /-!
 # The poke leaf `hSp` of `full17_inst` from `AnaRegsGood` alone (track P, README Gaps 23)
@@ -16,9 +17,11 @@ at every reached `PGood9` state and the route's `jetP` (`Glue/Instance17.lean`):
 * **`srEndAt_reach`**: the `SrEndAt` clause, by `srEndAt_jetsOfP` (`Compiler/PokeLinkSrEnd.lean`);
   the variants of `baked` are tidy (`bakeGraph_tidy`, `pokeBakeOK`);
 * **`spJetReach_of`**: `SpJetReach env jetP` from `AnaRegsGood env`;
-* **`spLeavesReach17_of`**: `hSp` from `AnaRegsGood envP`.
+* **`spLeavesReach17_of`**: `hSp` from `AnaRegsGood envP`;
+* **`spLeavesReach17_of_fast`**: `hSp` from `RegFastKeep RegsOK`, a fact of the pill's
+  `+register-fast` alone (`anaRegsGood_of_fast`).
 
-So the poke side of `full17_inst` asks `AnaRegsGood envP` and nothing else of `+ska-poke`.
+So the poke side of `full17_inst` asks `RegFastKeep RegsOK` and nothing else of `+ska-poke`.
 -/
 
 namespace Formalization
@@ -123,6 +126,12 @@ theorem spJetReach_of {env : Env Noun} (hRG : AnaRegsGood env) : SpJetReach env 
 /-- **The poke leaf `hSp` of `full17_inst`** from `AnaRegsGood envP`. -/
 theorem spLeavesReach17_of (hRG : AnaRegsGood envP) : SpLeavesReach envP jetP true false bakeFuel :=
   spLeavesReach_of_jet (spJetReach_of hRG)
+
+/-- **The poke leaf `hSp` of `full17_inst` from one fact of the pill's `+register-fast`**: every
+return of the gate from `RegsOK` registrations has `RegsOK` registrations (`anaRegsGood_of_fast`,
+`Compiler/PokeLinkAnaRegs.lean`). -/
+theorem spLeavesReach17_of_fast (hK : RegFastKeep RegsOK) : SpLeavesReach envP jetP true false bakeFuel :=
+  spLeavesReach17_of (anaRegsGood_of_fast envP rfl hK)
 
 end Glue
 end SkaModel
