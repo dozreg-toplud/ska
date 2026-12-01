@@ -35,6 +35,8 @@ set_option linter.unusedVariables false
 -- BEGIN gen direcut
 /-- the arm `+compiled-nary`, 117 cells. -/
 def nyArm : Noun := armtab.«s3/compiled-nary».arm
+/-- the arm `+compile-scc`, 61 cells. -/
+def cscArm : Noun := armtab.«s6/compile-scc».arm
 /-- the `%dire` branch, 122 cells: axis `4095` of `fsPoke`. -/
 def dsB : Noun := (slot? 4095 fsPoke).getD (A 0)
 /-- `(scc-of b.ovo calls.long-ska.state sccs.cache.state)`, 19 cells: axis `126` of `dsB`. -/
@@ -59,8 +61,11 @@ def nyMiss : Noun := (slot? 62 nyBat).getD (A 0)
 def nyCsc : Noun := (slot? 30 nyMiss).getD (A 0)
 /-- `(~(got by m) b)`, 21 cells: axis `1022` of `nyMiss`. -/
 def nyGot : Noun := (slot? 1022 nyMiss).getD (A 0)
+/-- the battery of the gate `+compile-scc`, 30 cells: axis `109` of `cscArm`. -/
+def cscBat : Noun := (slot? 109 cscArm).getD (A 0)
 
 theorem nyArm_eq : nyArm = (C (A 8) (C (C (A 1) (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (A 0))) (C (C (A 1) nyBat) (C (A 0) (A 1))))) := by kernel_rfl
+theorem cscArm_eq : cscArm = (C (A 7) (C (C (A 8) (C (C (A 1) (C (A 0) (C (C (A 0) (C (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))) (A 0))) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (C (A 0) (A 0))))))))) (C (C (A 1) cscBat) (C (A 0) (A 1))))) (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x6363732d656c69706d6f63) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1)))))) := by kernel_rfl
 theorem dsB_eq : dsB = (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x65726964)) (C (A 0) (A 4))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C dsScc (C (A 7) (C (C (A 10) (C (C (A 0x3fbe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 11) (C (A 0x616b73) (C (A 6) (C (C (A 0) (A 27)) (C dsMono dsNary))))))) (C (A 7) (C (C (A 10) (C (C (A 4087) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C dsOpt dsOut)))))))))))))))))))) := by kernel_rfl
 theorem dsScc_eq : dsScc = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x1777f) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 26)) (C (C (A 0) (A 0x3fae)) (C (A 0) (A 0x3fbe))))) (C (A 0) (A 2)))))))))) := by kernel_rfl
 theorem dsMono_eq : dsMono = (C (A 8) (C (C (A 9) (C (A 10) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 0) (A 6)))) (C (A 0) (A 2)))))))) := by kernel_rfl
@@ -73,7 +78,10 @@ theorem nyHit_eq : nyHit = (C (C (A 0) (A 5)) (C (A 0) (A 503))) := by kernel_rf
 theorem nyMiss_eq : nyMiss = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C nyCsc (C (A 7) (C (C (A 10) (C (C (A 1015) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C nyGot (C (A 0) (A 1015))))))))))) := by kernel_rfl
 theorem nyCsc_eq : nyCsc = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x1777e) (C (A 0) (A 255)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 29)) (C (C (A 7) (C (C (A 0) (A 250)) (C (C (A 0) (A 14)) (C (C (A 0) (A 2)) (C (A 0) (A 30)))))) (C (C (A 0) (A 502)) (C (A 0) (A 503)))))))) (C (A 0) (A 2)))))))))) := by kernel_rfl
 theorem nyGot_eq : nyGot = (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) := by kernel_rfl
+theorem cscBat_eq : cscBat = (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 0) (A 2046)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (C (A 8) (C (C (A 9) (C (A 2732) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))) (C (A 0) (A 2)))))))))) := by kernel_rfl
 theorem bDire_dsB : bDire = dsB := by kernel_rfl
+theorem compK_cscArm : slot? armtab.«s6/compile-scc».cax compK = some cscArm := by kernel_rfl
+theorem corB6_nyArm : slot? armtab.«s3/compiled-nary».cax (C corB6 (A 0)) = some nyArm := by kernel_rfl
 -- END gen direcut
 
 /-! ## The callee at the flag -/
@@ -235,6 +243,154 @@ theorem pokeN_dire (st : PSt) (b : Bell) (m : Bool) (hb : Bell.ofNoun? b.toNoun 
       have ho : slamAt optC armtab.«s5/optimize».cax p.1.toNoun = optP p.1.toNoun := rfl
       simp only [Option.map_some, Option.bind_some, ho, hO q p e3 e4]
       simp [Prod.toNoun]
+
+/-! ## `+compiled-nary` linked -/
+
+/-- The gate of `+compile-scc` slammed on a sample. -/
+def cscG (SAM : Noun) : Option Noun := nock (C cscBat (C SAM compK)) cscBat
+
+/-- The sample `[scc [code jets calls]:long-ska jets-hot cache]` of `+compile-scc`. -/
+def cscSam (SCC CODE LSR JH CACHE : Noun) : Noun := C SCC (C (C CODE LSR) (C JH CACHE))
+
+/-- The noun of a result of `+compile-scc`: `[(map bell straight) cache]`. -/
+noncomputable def cscResNoun (r : FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    Noun :=
+  C (r.1.toNoun Straight.toNoun) (cacheNoun r.2)
+
+/-- **`+compile-scc` read back** (as `compileUnaryP` reads `+compile-unary`): the model result
+whose noun the gate returns on the encoded sample, when there is one. -/
+noncomputable def compileSccP (fl : Flags) (sc : FinMap Bell Unit) (L : LongB FinMap) (j h : Noun)
+    (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    Option (FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)) :=
+  open Classical in
+  if hx : ∃ r, cscG (cscSam (FinMap.setNoun sc) (codeNoun fl L.code) (C j (callsNoun L)) h (cacheNoun c)) =
+      some (cscResNoun r) then some (Classical.choose hx) else none
+
+/-- **The image of `+compile-scc` at a state** (open; the analogue of `UnaryImageAt`): the
+gate's product on the encoded sample, when it returns, is the noun of a model result. -/
+def NaryImageAt (st : PSt) (sc : FinMap Bell Unit) : Prop :=
+  ∀ out, cscG (cscSam (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot
+    (cacheNoun st.cache)) = some out → ∃ r, out = cscResNoun r
+
+/-- The arm `+compiled-nary` on an encoded state is its battery on `[func sc]`. -/
+theorem naryRaw_enc (st : PSt) (func sc : Noun) :
+    naryRaw (enc fl st) func sc = nock (C nyBat (C (C func sc) (C corB6 (C (stNoun fl st) corLib)))) nyBat := by
+  have ha : slot? armtab.«s3/compiled-nary».cax (C corB6 (C (stNoun fl st) corLib)) = some nyArm := corB6_nyArm
+  simp only [naryRaw, enc_slot3, Option.bind_some, gateAt, ha]
+  rw [nyArm_eq]
+  unfold slamG
+  simp [nock_exec]
+
+/-- **The hit**: `nary.cache` has `u` for `func`. -/
+theorem naryRaw_hit (st : PSt) (func sc u : Noun)
+    (h : getF mugF func (st.cache.nary.toNoun Straight.toNoun) = some (C (A 0) u)) :
+    naryRaw (enc fl st) func sc = some (C u (cacheNoun st.cache)) := by
+  have hgc : SomeIn layer2 ∧ GorIn mugF layer2 := ⟨someIn_layer2, gorIn_morIn_layer2.1⟩
+  have hg := get_gate layer2 hgc func _ _ h
+  have hL := corLib_hoon
+  rw [naryRaw_enc, nyBat_eq]
+  simp [nock_exec, nyGet_eq, nyHit_eq, stNoun, cacheNoun, by.arm_at, by_arm, by.get.arm_at, get_arm, hg, hL]
+
+/-- **The slam of `+compile-scc`** in the miss, on the subject `[s battery sample core]`. -/
+theorem ny_slam (st : PSt) (func sc s : Noun) :
+    nock (C s (C nyBat (C (C func sc) (C corB6 (C (stNoun fl st) corLib))))) nyCsc =
+      cscG (cscSam sc (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache)) := by
+  have hK := corLib_compK
+  have ha := compK_cscArm
+  rw [cscArm_eq] at ha
+  unfold armtab.«s6/compile-scc».cax at ha
+  unfold cscG cscSam
+  rw [nyCsc_eq]
+  generalize cscBat = G at ha ⊢
+  generalize compK = KC at hK ha ⊢
+  generalize nyBat = NB
+  generalize corLib = LIB at hK ⊢
+  simp [nock_exec, stNoun, longNoun, callsNoun, hK, ha]
+
+/-- **The miss**: `nary.cache` has nothing for `b`; the arm crashes where `+compile-scc` does,
+and where it returns the noun of `r`, it returns the straight `r.1` has for `b` (a crash where
+it has none: `+got:by`) with the cache `r.2`. -/
+theorem naryRaw_miss (st : PSt) (b : Bell) (sc : Noun)
+    (h : getF mugF b.toNoun (st.cache.nary.toNoun Straight.toNoun) = some (A 0)) :
+    (cscG (cscSam sc (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache)) = none →
+      naryRaw (enc fl st) b.toNoun sc = none) ∧
+    ∀ r, cscG (cscSam sc (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache)) =
+        some (cscResNoun r) →
+      naryRaw (enc fl st) b.toNoun sc = (FinMap.get r.1 b).map fun s => C s.toNoun (cacheNoun r.2) := by
+  have hgc : SomeIn layer2 ∧ GorIn mugF layer2 := ⟨someIn_layer2, gorIn_morIn_layer2.1⟩
+  have hg := get_gate layer2 hgc _ _ _ h
+  have hL := corLib_hoon
+  have hs := ny_slam fl st b.toNoun sc (A 0)
+  rw [naryRaw_enc]
+  refine ⟨fun hn => ?_, fun r hr => ?_⟩ <;> conv => { lhs; arg 2; rw [nyBat_eq] }
+  · rw [hn] at hs
+    simp only [stNoun, cacheNoun] at hs
+    simp [nock_exec, nyGet_eq, nyMiss_eq, stNoun, cacheNoun, by.arm_at, by_arm, by.get.arm_at, get_arm, hg, hL, hs]
+  · rw [hr] at hs
+    simp only [stNoun, cacheNoun] at hs
+    have hgc2 : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
+      ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩
+    have hgot := FinMap.getF_toNoun Straight.toNoun r.1 b
+    cases e : FinMap.get r.1 b with
+    | none =>
+      rw [e] at hgot
+      have hn : nock (C by.got.battery (C b.toNoun (C by.battery (C (r.1.toNoun Straight.toNoun) layer2))))
+          by.got.battery = none := got_gate_nil layer2 hgc2 _ _ hgot
+      simp [nock_exec, nyGet_eq, nyMiss_eq, nyGot_eq, stNoun, cacheNoun, cscResNoun, by.arm_at, by_arm,
+        by.get.arm_at, get_arm, by.got.arm_at, got_arm, hg, hL, hs, hn]
+    | some x =>
+      rw [e] at hgot
+      have hy : nock (C by.got.battery (C b.toNoun (C by.battery (C (r.1.toNoun Straight.toNoun) layer2))))
+          by.got.battery = some x.toNoun := got_gate layer2 hgc2 _ _ _ hgot
+      simp [nock_exec, nyGet_eq, nyMiss_eq, nyGot_eq, stNoun, cacheNoun, cscResNoun, by.arm_at, by_arm,
+        by.get.arm_at, get_arm, by.got.arm_at, got_arm, hg, hL, hs, hy]
+
+/-- **`+compiled-nary` linked at a state** (`CmpLinkAt` at `!m`): for every `Ar` whose
+`compileScc` is the pill's read back, from the image of `+compile-scc` there. -/
+theorem naryLinkAt_of (hA : Ar.compileScc = compileSccP fl) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
+    (hI : NaryImageAt fl st sc) : CmpLinkAt fl Ar false st b sc := by
+  unfold CmpLinkAt cmpP compiledNary
+  simp only [Bool.false_eq_true, if_false]
+  have hgt := FinMap.getF_toNoun Straight.toNoun st.cache.nary b
+  cases e : Treap.get st.cache.nary b with
+  | some s =>
+    have e' : FinMap.get st.cache.nary b = some s := e
+    rw [e'] at hgt
+    rw [naryRaw_hit fl st b.toNoun (FinMap.setNoun sc) s.toNoun hgt]
+    simp only [Option.bind_some, Option.map_some]
+    rw [enc_edit119]
+    rfl
+  | none =>
+    have e' : FinMap.get st.cache.nary b = none := e
+    rw [e'] at hgt
+    obtain ⟨hN, hS⟩ := naryRaw_miss fl st b (FinMap.setNoun sc) hgt
+    rw [hA]
+    unfold compileSccP
+    by_cases hx : ∃ r, cscG (cscSam (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long))
+        st.hot (cacheNoun st.cache)) = some (cscResNoun r)
+    · rw [dif_pos hx]
+      have hr := Classical.choose_spec hx
+      generalize Classical.choose hx = r at hr
+      rw [hS r hr]
+      simp only [Option.bind_some]
+      cases e2 : Treap.get r.1 b with
+      | none =>
+        have e2' : FinMap.get r.1 b = none := e2
+        rw [e2']
+        rfl
+      | some x =>
+        have e2' : FinMap.get r.1 b = some x := e2
+        rw [e2']
+        simp only [Option.map_some, Option.bind_some]
+        rw [enc_edit119]
+        rfl
+    · rw [dif_neg hx]
+      cases hc : cscG (cscSam (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long))
+          st.hot (cacheNoun st.cache)) with
+      | none => rw [hN hc]; rfl
+      | some out =>
+        obtain ⟨r, rfl⟩ := hI out hc
+        exact absurd ⟨r, hc⟩ hx
 
 end Compiler
 end Formalization

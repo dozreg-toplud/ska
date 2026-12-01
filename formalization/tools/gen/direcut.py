@@ -21,6 +21,8 @@ fails here.  Prints the Lean text that goes between `-- BEGIN gen direcut` and
       =^  m  cache.state  (compile-scc [scc [code jets calls]:long-ska.state jets-hot.state cache.state])
                                                                     nyMiss: nyCsc, then nyGot
       [(~(got by m) b) cache.state]
+
+    +compile-scc                             cscArm, the gate cscBat (under `%fast`)
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -59,7 +61,14 @@ M = cut('nyMiss', C['nyMiss'], (7, (0, 1), 8, 'nyCsc', 7, (10, ('*', 0, 5), 0, 1
          ('nyGot', '`(~(got by m) b)`')], 'nyMiss')
 grab(M['nyCsc'], (7, (0, 1), 8, (9, cax('s6/compile-scc'), 0, '*'), 9, 2, 10, (6, '*'), 0, 2), 'nyCsc')
 
+# +compile-scc: the gate under its %fast hint
+cs = root('cscArm', 's6/compile-scc', 'the arm `+compile-scc`')
+cut('cscArm', cs, (7, (8, (1, '*'), (1, 'cscBat'), 0, 1), 11, '*', 0, 1),
+    [('cscBat', 'the battery of the gate `+compile-scc`')], 'cscArm')
+
 assert cells(g['dsB']) == 122, cells(g['dsB'])
 text = K.text()
 text += 'theorem bDire_dsB : bDire = dsB := by kernel_rfl\n'
+text += 'theorem compK_cscArm : slot? %s compK = some cscArm := by kernel_rfl\n' % lax('s6/compile-scc')
+text += 'theorem corB6_nyArm : slot? %s (C corB6 (A 0)) = some nyArm := by kernel_rfl\n' % lax('s3/compiled-nary')
 sys.stdout.write(text)
