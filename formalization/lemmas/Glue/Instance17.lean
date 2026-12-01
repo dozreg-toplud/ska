@@ -97,15 +97,29 @@ nomm, by P's `InfoCalls` and `CodeClosed`; `reach_inl` for the nomm of `+inlined
 one bell the hinted run reads that `InfoCalls` does not cover is the trap of a constant `%mean`
 (`+mean-konst` reads its purity): the leaf `MeanCalls` (`FinTabOK.means`, P).
 
-## 3. The record, and what is proved of it (G5)
+## 3. The record, and what is proved of it (G5, G6)
 
 `FinTabOK T F FM FN X` is everything `full17` asks at `ArP`, `DOf T` that reads `T`, with track
-I's `SccFinal` (the pill's loop at the final pass's data `F`) in it and each field asked at the
-tables in `X`.  `T` is read callee-wise.  Theorems from the record: `unaryEnvIsR_DOf`,
-`dFix_DOf` (I's `DFix`), `scc_DOf` (the leaf `CompLeaves16.scc`, restated with `CacheOKR` of the
-start in front: I's finding F2).  `full17_inst T F ..` takes the record at every table.
+I's `SccFinal` (the pill's loop at the final pass's data `F`) in it.  `T` is read callee-wise.
+Theorems from the record: `unaryEnvIsR_DOf`, `dFix_DOf` (I's `DFix`), `scc_DOf` (the leaf
+`CompLeaves16.scc`, restated with `CacheOKR` of the start in front: I's finding F2).
 SATISFIABILITY: `finTabOK_noKeys` proves the whole record at the tables with no key (the pill's
 start state), so the hypotheses on `T` do not contradict each other there.
+
+G6 (2026-12-01): EVERY FIELD IS ASKED WHERE THE ASSEMBLY USES IT, and only at the tables in `X`.
+* The contract side (`inFrag`, `optPill`, `callee`, `softContract`, `softPess`) at
+  `TrOf (Rd17 ArP)`: the table, jets noun and `jets-hot` of a state where the compile step runs
+  (until then: every `InvK` table, any jets noun, any `jets-hot`).
+* `agree`, `softStable`, `softJets` from the reached states `I17` (until then: every table).
+* `full17_inst` takes the record at `X := TabReach ArP`, the tables the pokes pass through (of a
+  reached state, or of `%full` after `+ska-poke` from one).
+* THEOREMS NOW, out of the record: the flags and the inlined nomm of an old bell across
+  `+ska-poke` (`code_frame`, `inl_frame`: `frame` asks only `FrameTab`, the final data); the soft
+  move across the jets nouns where nothing pessimizes (`softR_jets_moves`: `softJets` is asked at
+  the pessimized forms only).
+* `env` asks that ONE record of K's gate agrees with `T`, not every record (`UnaryEnvIsR`,
+  `Assemble17.lean`: the record pins the need of a callee the run drops only where the loop
+  model returns).
 -/
 
 set_option linter.unusedSectionVars false
@@ -833,47 +847,55 @@ Checked: `tools/hoon/meancalls.hoon`. -/
 def MeanCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
   ∀ b e, FinMap.get T b = some e → ∀ c ∈ Comp.meanBells e.nomm, FinMap.get e.calls c = some ()
 
-/-- **What `T` must satisfy** (G4; ONE record with track I's `SccFinal` / `DFix` since G5,
-2026-12-01): every hypothesis of `full17` at `ArP`, `DOf T` that reads `T`, each a field, asked
-at the states whose table is in `X` (`full17_inst` takes `X` everything; `finTabOK_noKeys` proves
-the whole record at the tables with no key).  `T` is the final data of the SCC loop (`need`,
-`sure`, `sof`, `ord` per table, `jets-hot` and bell) and `F` the data of the pill's final pass
-(track I's `FinData`: environment, nomm of `+inlined`, shape of `+collapse-shape`).
+/-- **What `T` must satisfy** (G4; ONE record with track I's `SccFinal` / `DFix` since G5; each
+field where the assembly uses it since G6, 2026-12-01): every hypothesis of `full17` at `ArP`,
+`DOf T` that reads `T`, each a field, asked at reached states (`UnaryRun`, `I17`, `Rd17`,
+`TrOf (Rd17 ArP)`) whose table is in `X` (`full17_inst` takes `X := TabReach ArP`;
+`finTabOK_noKeys` proves the whole record at the tables with no key).  `T` is the final data of
+the SCC loop (`need`, `sure`, `sof`, `ord`, `pes` per table, `jets-hot` and bell) and `F` the
+data of the pill's final pass (track I's `FinData`: environment, nomm of `+inlined`, shape of
+`+collapse-shape`, the pessimized need or none).
 
 Since the runs read an environment at the direct calls only (`Ska/CompEnvCongr.lean`), `T` is
 read CALLEE-WISE, and these were fields or hidden assumptions and are THEOREMS now:
 `UnaryEnvIsR` (`unaryEnvIsR_DOf`, from `env` and `means`), track I's `DFix` (`dFix_DOf`, from
 `fix`), the leaf `CompLeaves16.scc` (`scc_DOf`, from `fin`, `fix`, `agree` by I's `sccAt17_of`),
-and that the mask of `envD` cuts nothing the compile reads (`envAt_envD`, `reach_callee`,
-`reach_inl`).  What stays a leaf:
-* `env` (K, I): the needs K's gate reads at the direct calls of a key WHOSE MEMO KEY IS NOT A CELL
-  are `T`'s (so they are a function of the table, not of the cache's history:
-  `tools/hoon/unaryenv.hoon`, `%run`).  At a cell key the run does not read the callee's need
-  (`b-ned` is `this`, `Comp.memoNeed`), the callee is not compiled and K's record does not pin
-  its need (`GateRest8.callees` is on `keyBells`): asking it there would be unsatisfiable, as
-  `UnaryEnvIsR` was before G4.
+that the mask of `envD` cuts nothing the compile reads (`envAt_envD`, `reach_callee`,
+`reach_inl`), the flags and the inlined nomm of an old bell across `+ska-poke` (`code_frame`,
+`inl_frame`), the soft move across the jets nouns where nothing pessimizes (`softR_jets_moves`),
+and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
+* `env` (K, I): where the pokes run `+compile-unary`, K's record holds at an environment whose
+  needs at the direct calls of the key WHOSE MEMO KEY IS NOT A CELL are `T`'s (so they are a
+  function of the table, not of the cache's history: `tools/hoon/unaryenv.hoon`, `%run`).  At a
+  cell key the run does not read the callee's need (`b-ned` is `this`, `Comp.memoNeed`), the
+  callee is not compiled and K's record does not pin its need (`GateRest8.callees` is on
+  `keyBells`).  ONE record, not every record (G6): at a callee the run DROPS and never compiles,
+  K's record pins the need only where the loop model returns (`UnaryEnvIsR`).
 * `means` (P): `MeanCalls` of the table.
 * `cache` (I, K): `+compile-unary` keeps `CacheOKR` (`UnaryCacheOKR`).
 * `fin` (I, K, A, P): the pill's `+compile-scc` writes the soft model's straights at the final
-  pass's data `F` (`SccFinal`).  KNOWN FALSE where the final pass pessimizes (I5's F1); THE PLACE
-  OF THE PESSIMIZED PASS: when `finishLFCS2` / `SccFinal` take `D.pes` (track I), `FinTab` gets
-  the field `pes` and `fix` its equation; `T.need` already is the need the callers read.
+  pass's data `F`, pessimized finish included (`SccFinal`).
 * `fix` (I; G on `T`): the final pass's data is `T`'s: the nomm is `+inlined`'s model, the shape
-  is `T.ord`, the environment is the table's at `T` at the direct calls of that nomm (`EnvOnC`).
-* `agree` (R): `SoftAgree`.
+  is `T.ord`, the pessimized need is `T.pes`, the environment is the table's at `T` at the direct
+  calls of that nomm (`EnvOnC`), and at a pessimized finish its ring of the bell itself is
+  `call.cole`'s (`+coerce-soft` jumps to the bell's own subject version).
+* `agree` (R): `SoftAgree` at the reached states, where nothing pessimizes.
 * `answers`, `root` (I, no owner): the compiles return where the reference answers.
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
   point of the loop: the equation that pins `T.need`).
-* `inFrag`, `optPill`, `ring`, `softContract`, `softStable`, `softJets`: the model's forms at
-  `DOf T` are in the classes, are optimized by the pill, erase their rings; the soft forms.
-* `frame`: `T` at an old bell is kept by `+ska-poke` (`StableDR` by `stableDR_of_frame`).
+* `inFrag`, `optPill`, `softContract`, `softPess`: the model's forms at `DOf T` are in the
+  classes and are optimized by the pill; the contracts of the soft forms.
+* `softStable`, `softJets` (the latter at pessimized forms only): the soft forms move across the
+  pokes.
+* `frame`: the final data `T` at an old bell is kept by `+ska-poke` (`FrameTab`; `StableDR` by
+  `stableDR_of_frame`).
 
-NO MODEL OF `T` (the brief's aim 2): the loop model `compileSccIn` (`Ska/SccLoop.lean`) at the
-real member compile `compRealS` (`Ska/SccLoopSoft.lean`) takes `RealCfg.laze`, the sweeps'
-compile (`+run-shape`, `+laze-collapse`, `+laze-may`), as a PARAMETER: it has no model, so the
-loop's final needs cannot be defined from the table yet.  What the record needs of `T` is
-exactly: `T.need` at the direct calls with no cell key of the keys' nomms and of the nomms of
-`+inlined`, `T.sure` and `T.sof` at the keyless calls of the latter, `T.ord` at the bell. -/
+NO MODEL OF `T`: the loop model `compileSccIn` (`Ska/SccLoop.lean`) at the real member compile
+`compRealS` (`Ska/SccLoopSoft.lean`) takes `RealCfg.laze`, the sweeps' compile (`+run-shape`,
+`+laze-collapse`, `+laze-may`), as a PARAMETER: it has no model, so the loop's final needs
+cannot be defined from the table yet.  What the record needs of `T` is exactly: `T.need` at the
+direct calls with no cell key of the keys' nomms and of the nomms of `+inlined`, `T.sure` and
+`T.sof` at the keyless calls of the latter, `T.ord` and `T.pes` at the bell. -/
 structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass) (X : LongB FinMap → Prop) :
     Prop where
   env : ∀ (st : PSt) b (e : VarEntry FinMap) (COLE : Noun), X st.long →
@@ -1049,7 +1071,8 @@ theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
 frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
 still asks, in two groups: what does NOT read `T` (the poke side `hP`, K's gate `hG` and P's
 flags `hFl`, H's `hO`, Q's `hQ`, the class leaves `hK`), and what `T` and the final pass's data
-`F` must satisfy (`hT : FinTabOK T F FM FN ..`, at every table). -/
+`F` must satisfy (`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states
+where the assembly uses it, G6). -/
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
     (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN)

@@ -34,3 +34,13 @@ open Formalization SkaModel Glue
 #print axioms Glue.compileScc_noKey
 #print axioms Glue.finTabOK_noKeys
 #print axioms Glue.finTabOK_witness
+#print axioms Glue.code_frame
+#print axioms Glue.inlWalk_le
+#print axioms Glue.inlinedM_le
+#print axioms Glue.inlOf_adds
+#print axioms Glue.inl_frame
+#print axioms Glue.softR_jets_moves
+#print axioms Glue.refS_jets_moves
+#print axioms Glue.pokeStateS
+#print axioms Glue.compHypS
+#print axioms Glue.sccAt17_of
