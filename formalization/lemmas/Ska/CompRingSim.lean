@@ -2,9 +2,43 @@ import lemmas.Ska.CompRingContract
 import Lean
 
 /-!
-# The arms of `+comp` do not read the ops of the blocks: a simulation over a relation of blocks (track R)
+# The arms of `+comp` do not read the ops of the blocks: a simulation over a relation of blocks (tracks K11, R)
 
-PLACEHOLDER HEADER
+`RingEraseU env nm` (`CompRingContract.lean`, the leaf `RingLeaves.eraseU`) asks that the mono
+compile through rings and the one at `env.noRing` agree up to the erasure of the ring ops.  The
+two compiles differ only in the call ops of `callOpR` / `jumpOpR`; every other arm reads of a
+block only its parameters and whether it ends in a `%hop`, puts plain ops in front of its body,
+and replaces its parameters or its end by a plain one.  So the proof is ONE simulation, over any
+relation of blocks that such steps keep, and the rings are an instance.
+
+* `plainP`, `plainT`, `PlainOps`: ops and ends that are no call.
+* `BlobRel B` (class): what the arms need of a relation of blocks.  `GenRel B g g'`: two states
+  with `B`-related blocks, every other field equal.  `CMSim B m m0`: two steps that, from related
+  states, both crash or return the same value at related states.  `CMPost P m`: a fact of the
+  value a step returns (`copyNeed_post`, `kernLoop_post`: the op lists are plain).
+* The primitives that touch the state (`re_sim` .. `sectStep_sim`, `emir_rel`, `emit_rel`,
+  `addOps_sim`, `insertHop_sim`, `jabBlock_sim`, `lensHop_rel`, `sectThread_sim`).
+* The tactic `cmsim`: one step by the head of the goal's first step (`pure`, a crash, `bind`,
+  `get` followed by the test of `drop`, `if` / `match`, a constant `c` by its theorem `c_sim`, a
+  hypothesis).  The command `cm_sim c by tac` states `c_sim : CMSim B (c ..) (c ..)` from the
+  type of `c` (a list of ops among the arguments is assumed plain) and proves it by `tac`.
+* Every arm the run reaches, by `cmsim` (68 constants; the mutual walks by structural recursion).
+* `CallRel B b rin`: `B` relates the call blocks of a callee with the ring `rin` and with none.
+  **`runLCMR_sim`**: under it `runLCMR env` simulates `runLCMR env.noRing`, by one induction over
+  the nomm.
+* `BRing rg rg'`: equal erasures, the rings of `rg` in the first block (`BlobOk`, with `OpRing` /
+  `FinRing` of `CompRingSem.lean`), of `rg'` in the second; a `BlobRel`.  `callRel_rings`,
+  **`runLCMR_rings`**: the run through rings against `runLCM env.noRing`, over `BRing env.rings
+  none`.  **`preStraightU`**, **`preStraightF`**: the states `+to-straight` reads in the two
+  compiles are related by it (so the ring compile's blocks have the rings `env.rings`, the other's
+  none, before `+to-straight`).
+* `StraightErase Map`: `+to-straight` commutes with the erasure.  NOT proved, and not a
+  consequence of the class laws: `renameBlocks` and `mapBlocks` fold in the order of
+  `HoonMapKeys.keys`, which the class ties to the set of labels only up to order (the map path
+  numbers the registers in that order).  It needs "the order of `keys` depends only on the set of
+  the keys" (true of the treap) and the commutation of the two folds with `eraseB`.
+* **`ringEraseU_of_straight`**, **`ringEraseF_of_straight`**: `RingEraseU`, `RingEraseF` from
+  `StraightErase Map` alone.
 -/
 
 set_option linter.unusedSectionVars false
