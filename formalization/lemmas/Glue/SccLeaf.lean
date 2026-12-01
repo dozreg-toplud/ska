@@ -1,0 +1,258 @@
+import lemmas.Glue.RefSoft
+import lemmas.Compiler.PokeLinkDire
+import lemmas.Compiler.PokeLinkTop7
+
+/-!
+# The leaf `scc` of `CompLeaves16` from named leaves (track I5, 2026-12-01)
+
+`CompLeaves16.scc` (`Glue/Assemble16.lean`), at the reference `refS D` and the reached states
+`I17` of `gap17`: what the pill's `+compile-scc` returns and writes into `nary.cache` is the
+reference's, up to `SameO`, and it keeps `CacheOKR`.
+
+## Two findings on the statement
+
+* **F1, the final pass pessimizes** (`tools/hoon/pessfinal.py`, `pessfinal.txt`; the SCC `r4-9`
+  of one gate calling itself, and `r5-57` of two gates).  On `%done`, `member` puts `(finish ~)`
+  only when `need-pessimized = need-new`; otherwise it puts `(finish `need-pessimized)`, the
+  `+coerce-soft` branch, and the entry of `nary.cache` has the need `need-pessimized`.  At `r4-9`
+  the last `%must` compile finds a finer shape than the entry, the kept join keeps the entry, the
+  loop ends, and the final pass pessimizes.  The references `refR D` / `softR D` are `(finish ~)`
+  (`finishLFCR` / `finishLFCS2`, need `need-new`), and no model has `+coerce-soft`.  So with `D`
+  the compiler's data (`D.ord` the shape of `+collapse-shape` in the final pass) the field `scc`
+  is FALSE there (`SameO` keeps the need), and so is `callee` (the callers read
+  `need-pessimized`).  Smallest honest restatement: the reference's n-ary form takes the
+  pessimized need of the final pass (one more piece of `D`) and ends in `+coerce-soft` when
+  there is one.  The theorem below is therefore stated over ANY written reference `W`
+  (`sccAt_of`), and at `softR D` where the final pass does not pessimize (`SccFinal`).
+* **F2, the hit**: when every member of the SCC is already in `nary.cache`, `+compile-scc-in`
+  returns those entries.  The field's first conjunct asks them to be the reference's with NO
+  `CacheOKR` premise, and with no premise that `b` misses.  That is `CacheOKR` at a reached state:
+  true only by the induction of the assembly, not provable of the leaf alone.  The one use
+  (`compileStep_specOnR`, `Glue/PokeOnR.lean`) has both `hok : CacheOKR .. st.cache` and the miss
+  of `b`.  Honest restatement: `hok` in front of both conjuncts (`SccAt`).  `scc_of` gives the
+  field as stated from the extra leaf `hReach`.
+
+## The theorem and its leaves
+
+`sccAt_of`: `SccAt Ar ref I` from `SccWrites Ar W I` and `WritesLe Ar W ref`, for any `W`.
+`scc17_of`: the field `CompLeaves16.scc` at `refS D`, `I17`, from
+
+1. `SccFinal Ar F I17` (I, K, A, P: the pill's loop): the returned map is inside the new
+   `nary.cache`, `mono.cache` is kept, and every NEW entry of `nary.cache` is `finishLFCS2` of
+   the final pass's data `F st b env nm ord` (the environment, the nomm of `+inlined`, the shape
+   of `+collapse-shape`) under the table's `+sound` and the bake of `less.b`.  FALSE where the
+   final pass pessimizes (F1); open items (a), (c), (g) of the brief are inside it, (b) is
+   `rinOk_cole17` below;
+2. `DFix D F I17` (ONE condition on `D`, item (d)): `D.env`, `D.inl`, `D.ord`, `D.bake` at a
+   bell ARE the final pass's data, at every reached state that compiles it.  It says the data
+   does not depend on the cache the compile starts from;
+3. `SoftAgree Ar D` (R, item (f)): where the ring model `refR D` answers, the soft model's
+   straight is the same up to `SameO`;
+4. `hReach` (F2 only): `CacheOKR` at reached states.
+
+`compileSccP_csi`: the route's `+compile-scc` IS `+compile-scc-in` on the same sample (the nock
+run the loop gates `csi_hit`, `csi_gate_ranked_soft2F` speak of).
+`rinOk_cole17` (item (b)): at an `I17` state every ring the environment reads of `call.cole` is a
+ring noun, the hypothesis `hring` of `csi_gate_ranked_soft2F`.
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
+
+variable {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
+
+/-! ## The field, restated (F2), over any written reference -/
+
+/-- **The field `scc`, with `CacheOKR` of the start in front** (finding F2). -/
+def SccAt (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    CacheOKR Ar ref st.long st.jets st.hot st.cache →
+    (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
+      CacheOKR Ar ref st.long st.jets st.hot c'
+
+/-- **What `+compile-scc` writes, exactly**, against a reference `W` of the written n-ary forms:
+`mono.cache` is kept, the returned map is inside the new `nary.cache`, and every entry of the new
+`nary.cache` is an old one or `W`'s. -/
+structure SccWrites (Ar : ArmsP) (W : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
+  mono : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get c'.mono b' = some s → Treap.get st.cache.mono b' = some s
+  ret : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get m b' = some s → Treap.get c'.nary b' = some s
+  nary : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get c'.nary b' = some s →
+      Treap.get st.cache.nary b' = some s ∨ W st.long st.jets st.hot b' false = some s
+
+/-- **The written n-ary forms are the reference's, up to `SameO`.** -/
+def WritesLe (Ar : ArmsP) (W ref : Ref FinMap (TreapMap mugF) Noun Noun) : Prop :=
+  ∀ long jets hot b s, W long jets hot b false = some s →
+    ∃ s', ref long jets hot b false = some s' ∧ SameO Ar s s'
+
+/-- **The restated field from what the compile writes**, for any written reference `W`. -/
+theorem sccAt_of {W ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (hWr : SccWrites Ar W I)
+    (hW : WritesLe Ar W ref) : SccAt Ar ref I := by
+  intro st b q m c' hi hq hs hok
+  have hk : CacheOKR Ar ref st.long st.jets st.hot c' :=
+    ⟨fun b' s h => hok.1 b' s (hWr.mono st b q m c' hi hq hs b' s h), fun b' s h => by
+      rcases hWr.nary st b q m c' hi hq hs b' s h with h1 | h1
+      · exact hok.2 b' s h1
+      · exact hW _ _ _ _ _ h1⟩
+  exact ⟨fun b' s h => hk.2 b' s (hWr.ret st b q m c' hi hq hs b' s h), hk⟩
+
+/-- **The field as `CompLeaves16` states it**, from the restated one and `CacheOKR` at the
+reached states (finding F2: the first conjunct has no `CacheOKR` premise). -/
+theorem scc_of {ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (h : SccAt Ar ref I)
+    (hReach : ∀ st : PSt, I st → CacheOKR Ar ref st.long st.jets st.hot st.cache) :
+    ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+      Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+      (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
+        (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c') :=
+  fun st b q m c' hi hq hs =>
+    ⟨(h st b q m c' hi hq hs (hReach st hi)).1, fun hok => (h st b q m c' hi hq hs hok).2⟩
+
+/-! ## At the soft model: the final pass's data, and `D` its fixed point -/
+
+/-- **The data of the final pass**: `F st b env nm ord` says that the `%done` compile of the
+member `b`, in a `+compile-scc` that starts at the state `st` (the SCC of the call, or the SCC of
+a callee its runs compile), runs in the environment `env` on the nomm `nm` of `+inlined`, and
+that `+collapse-shape` gives the shape `ord`. -/
+abbrev FinData := PSt → Bell → Comp.CallEnv → Nomm → NeedOrd → Prop
+
+/-- **Leaf (I, K, A, P): the pill's `+compile-scc` on the soft model.**  As `SccWrites`, with
+every new entry of `nary.cache` the soft model's straight (`finishLFCS2`, which is `(finish ~)`)
+at the final pass's data, under the table's `+sound` and the bake of `less.b`.  FALSE where the
+final pass pessimizes (finding F1). -/
+structure SccFinal (Ar : ArmsP) (F : FinData) (I : PSt → Prop) : Prop where
+  mono : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get c'.mono b' = some s → Treap.get st.cache.mono b' = some s
+  ret : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get m b' = some s → Treap.get c'.nary b' = some s
+  nary : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    ∀ b' s, Treap.get c'.nary b' = some s → Treap.get st.cache.nary b' = some s ∨
+      ∃ env nm ord cape data, F st b' env nm ord ∧ b'.less = Sock.mk cape data ∧
+        (realOf st.long.code b').isSome ∧
+        Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) = some s
+
+/-- **`D` is the loop's fixed point** (the ONE condition on `D`): at every reached state, the
+pieces of `D` at a bell are the data of the final pass that compiles it.  So that data is a
+function of `long-ska`, the jets and `jets-hot`, not of the cache the compile starts from. -/
+def DFix (D : CompData FinMap (TreapMap mugF) Noun Noun) (F : FinData) (I : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b env nm ord, I st → F st b env nm ord →
+    D.env st.long st.jets st.hot b false = env ∧ D.inl st.long st.jets st.hot b = some nm ∧
+      D.ord st.long st.jets st.hot b = ord ∧ D.bake st.long st.jets st.hot b = fun n => Comp.bakeNeed n b.less
+
+/-- **What the compile writes is `softR D`**, when `D` is the fixed point of the final pass's data. -/
+theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I) :
+    SccWrites Ar (softR D) I where
+  mono := hF.mono
+  ret := hF.ret
+  nary := by
+    intro st b q m c' hi hq hs b' s h
+    rcases hF.nary st b q m c' hi hq hs b' s h with h1 | ⟨env, nm, ord, cape, data, hf, hl, hr, hfin⟩
+    · exact Or.inl h1
+    · right
+      obtain ⟨e1, e2, e3, e4⟩ := hD st b' env nm ord hi hf
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hr
+      simp only [softR, Bool.false_eq_true, if_false, hl, hx, Option.bind_some, e1, e2, e3, e4]
+      exact hfin
+
+/-- **Leaf (R): where the ring model answers, the soft model's straight is the same up to
+`SameO`** (`RingEraseF` of `finishLFCS2` against `finishLFCR`, with `OptRing`). -/
+def SoftAgree (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
+  ∀ long jets hot b x s, refR D long jets hot b false = some x → softR D long jets hot b false = some s →
+    SameO Ar s x
+
+/-- `softR D` is `refS D` up to `SameO`. -/
+theorem writesLe_softR (hE : SoftAgree Ar D) : WritesLe Ar (softR D) (refS D) := by
+  intro long jets hot b s hs
+  cases e : refR D long jets hot b false with
+  | some x => exact ⟨x, refS_of_refR e, hE long jets hot b x s e hs⟩
+  | none =>
+    refine ⟨s, ?_, sameO_refl Ar s⟩
+    unfold refS
+    rw [e]
+    exact hs
+
+/-- **The restated leaf at `refS D`** (no `hReach`). -/
+theorem sccAt17_of {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I)
+    (hE : SoftAgree Ar D) : SccAt Ar (refS D) I :=
+  sccAt_of (sccWrites_softR hF hD) (writesLe_softR hE)
+
+/-- **The leaf `CompLeaves16.scc` at `refS D`, `I17`**, from the pill's loop on the soft model
+(`SccFinal`), `D` its fixed point (`DFix`), the ring erasure of the soft model (`SoftAgree`) and
+`CacheOKR` at the reached states (`hReach`, finding F2).  It is the term for the field `scc` of
+`CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`. -/
+theorem scc17_of {F : FinData} (hF : SccFinal Ar F I17) (hD : DFix D F I17) (hE : SoftAgree Ar D)
+    (hReach : ∀ st : PSt, I17 st → CacheOKR Ar (refS D) st.long st.jets st.hot st.cache) :
+    ∀ (st : PSt) b q m c', I17 st → Ar.sccOf b st.long st.cache.sccs = some q →
+      Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+      (∀ b' s, Treap.get m b' = some s →
+        ∃ s', refS D st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
+        (CacheOKR Ar (refS D) st.long st.jets st.hot st.cache → CacheOKR Ar (refS D) st.long st.jets st.hot c') :=
+  scc_of (sccAt17_of hF hD hE) hReach
+
+/-! ## The pill side: the route's `+compile-scc` is `+compile-scc-in`; the rings (item (b)) -/
+
+/-- **`compileSccP` returns what `+compile-scc-in` returns on the same sample**: the nock run
+of `csi_hit` and of the loop gate `csi_gate_ranked_soft2F`. -/
+theorem compileSccP_csi {fl : Flags} {sc : FinMap Bell Unit} {L : LongB FinMap} {j h : Noun}
+    {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    {r : FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hs : compileSccP fl sc L j h c = some r) :
+    nock (C csiBody (C (csiSam (FinMap.setNoun sc) (C (codeNoun fl L.code) (C j (callsNoun L))) h (cacheNoun c))
+      compK)) csiBody = some (C (r.1.toNoun Straight.toNoun) (cacheNoun r.2)) := by
+  unfold compileSccP at hs
+  split at hs
+  · rename_i hx
+    obtain rfl := Option.some.inj hs
+    exact (cscG_iff _ _ _ _ _ _).1 (Classical.choose_spec hx)
+  · cases hs
+
+/-- A map of ring nouns gives ring nouns to `ringOf`. -/
+theorem rinOk_ringOf {cm : Noun} (hm : IsMap mugF cm) (h : ∀ k v, Get cm k v → ∃ n : Ring, v = n.toNoun)
+    (b : Bell) : RinOk (ringOf cm b) := by
+  unfold ringOf
+  split
+  · rename_i r hg
+    obtain ⟨n, rfl⟩ := h _ _ (getF_get_map hm hg)
+    exact Comp.ringNoun_toNoun n
+  · trivial
+
+/-- **Item (b): the rings of `call.cole` at a reached state are ring nouns** (P's `PGood9`), so
+an environment that reads `ringOf COLE` (`envOf CODE COLE ..`, `EnvFrom`) meets `hring` of
+`csi_gate_ranked_soft2F`. -/
+theorem rinOk_cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (b : Bell) : RinOk (ringOf COLE b) := by
+  have hg := hi.2.good8.good7.good6
+  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, hca⟩ := gateCole_of_good hg
+  obtain ⟨cm, h1, h2, h3⟩ := hg.good5.good4.good3.good2.good.jets.1
+  rw [hca] at hc
+  obtain rfl := Option.some.inj hc
+  rw [hj] at h1
+  have e : slot? 126 (C r1 (C r2 (C r3 (C r4 (C pd (C ca bk)))))) = some ca := by simp [nock_exec]
+  rw [e] at h1
+  obtain rfl := Option.some.inj h1
+  exact rinOk_ringOf h2 h3 b
+
+/-- The same for the environment of the samples. -/
+theorem rinOk_envOf17 {st : PSt} (hi : I17 st) {COLE CODE : Noun}
+    (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (need : Bell → Option NeedOrd)
+    (sure : Bell → NeedOrd) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) :
+    RinOk ((envOf CODE COLE need sure sof).ring b) :=
+  rinOk_cole17 hi hc b
+
+end Glue
+end SkaModel
+end Formalization
