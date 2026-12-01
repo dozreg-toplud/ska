@@ -193,12 +193,57 @@ def tyF1 : Noun :=
 def tyF0 : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) tyF1))
 
+def tyLTrap : Noun :=
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 14)))) (C (C (C (C (A 0) (A 62)) (C (A 0) (A 254))) (C (A 0) (A 0xffffe))) (C (A 6) (C (C (A 3) (C (A 0) (A 6))) (C (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 0) (A 254)) (C (A 0) (A 26))))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x555df7) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 498)) (C (C (A 0) (A 499)) (C (C (A 0) (A 6)) (C (C (A 0) (A 60)) (C (A 0) (A 254))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 0x3ffffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 62) (C (A 0) (A 2))) (C (A 10) (C (C (A 14) (C (A 0) (A 125))) (C (A 10) (C (C (A 6) (C (A 0) (A 61))) (C (A 0) (A 7)))))))))))) (C (A 7) (C (C (A 10) (C (C (A 0x7ffffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 0) (A 4)) (C (A 0) (A 124))) (C (A 0) (A 0x7ffffe))))))))))))))))))))) (C (A 0) (A 0))))))))
+
+def tyNTrap : Noun :=
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (C (A 1) (A 0)) (C (A 0) (A 0x3fffe))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 0xffff)))))) (C (A 7) (C (C (A 10) (C (C (A 0x7fffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 8) (C (C (A 9) (C (A 2398) (C (A 0) (A 0x1fffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2))))))))) (C (A 0) (A 3)))))))) (C (A 7) (C (C (A 10) (C (C (A 0xffffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 0) (A 6)) (C (A 0) (A 2))) (C (A 0) (A 0xffffe))))))))))))))))))))))
+
+def tyNLent : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 0x2fbd5) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2))))))))
+
+def tyXH4 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C tyNLent (C (A 8) (C (C (A 1) tyNTrap) (C (A 9) (C (A 2) (C (A 0) (A 1))))))))))
+
+def tyXH9 : Noun :=
+  (C (A 1) tyLTrap)
+
+def tyX9 : Noun :=
+  (C (A 8) (C tyXH9 (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+
+def tyX8 : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 14))) (C (A 0) (A 2)))))))) tyX9))
+
+def tyX7 : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))) tyX8))
+
+def tyX6 : Noun :=
+  (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tyX7))
+
+def tyX5 : Noun :=
+  (C (A 7) (C (C (A 10) (C (C (A 0x1fffe) (C (A 0) (A 5))) (C (A 0) (A 1)))) tyX6))
+
+def tyX4 : Noun :=
+  (C (A 8) (C tyXH4 tyX5))
+
+def tyX3 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tyX4))
+
+def tyX2 : Noun :=
+  (C (A 8) (C (C (A 0) (A 2031)) tyX3))
+
+def tyX1 : Noun :=
+  (C (A 8) (C (C (A 0) (A 126)) tyX2))
+
+def tyX0 : Noun :=
+  (C (A 7) (C (C (A 0) (A 1)) tyX1))
+
 -- END softflag
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-theorem ty_st_at : slot? 3497463 comp.door = some tyStArm := by kernel_rfl
+theorem ty_st_at : slot? armtab.«s6/comp/$/soft-try».bax comp.door = some tyStArm := by kernel_rfl
 
 theorem ty_st_arm (d : Noun) : nock d tyStArm = some (C tyT0 (C tyStBunt d)) := by
   unfold tyStArm; simp only [nock_exec]

@@ -30,14 +30,14 @@ set_option linter.unusedSectionVars false
 variable {ctx : Noun}
 
 /-- **The class with hints**: `DirOk` with the dropped static tag, nested in
-any way; a direct call is hint-free. -/
+any way; a direct call is hint-free, at any memo key (as in `DirOk`, since 2026-12-01). -/
 def HintOk : Nomm → Bool
   | Nomm.cons p q => HintOk p && HintOk q
   | Nomm.n0 _ => true
   | Nomm.n1 _ => true
   | Nomm.n2 p q Option.none => HintOk p && HintOk q
-  | Nomm.n2 p q (some (b, Option.none)) =>
-      DirOk (Nomm.n2 p q (some (b, Option.none))) && (Nomm.n2 p q (some (b, Option.none))).noHint
+  | Nomm.n2 p q (some (b, k)) =>
+      DirOk (Nomm.n2 p q (some (b, k))) && (Nomm.n2 p q (some (b, k))).noHint
   | Nomm.n3 p => HintOk p
   | Nomm.n4 p => HintOk p
   | Nomm.n5 p q => HintOk p && HintOk q
@@ -90,10 +90,9 @@ theorem callCode_of_hint {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
   | Nomm.n2 p q Option.none, h, ms, hd => by
     simp only [HintOk, Bool.and_eq_true] at h; simp only [HintCalls] at hd; simp only [CallCode]
     exact ⟨trivial, callCode_of_hint p h.1 ms hd.1, callCode_of_hint q h.2 ms hd.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, ms, hd => by
+  | Nomm.n2 p q (some (b, k)), h, ms, hd => by
     simp only [HintOk, Bool.and_eq_true] at h; simp only [HintCalls] at hd
     exact callCode_of_dir _ h.1 ms hd
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [HintOk] at h
   | Nomm.n3 p, h, ms, hd => by
     simp only [HintOk] at h; simp only [HintCalls] at hd; simp only [CallCode]; exact callCode_of_hint p h ms hd
   | Nomm.n4 p, h, ms, hd => by
@@ -126,9 +125,8 @@ theorem noAx0_of_hint : ∀ (n : Nomm), HintOk n = true → Bake.NoAx0 n
   | Nomm.n1 _, _ => trivial
   | Nomm.n2 p q Option.none, h => by
     simp only [HintOk, Bool.and_eq_true] at h; exact ⟨noAx0_of_hint p h.1, noAx0_of_hint q h.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h => by
+  | Nomm.n2 p q (some (b, k)), h => by
     simp only [HintOk, Bool.and_eq_true] at h; exact noAx0_of_dir _ h.1
-  | Nomm.n2 _ _ (some (_, some _)), h => by simp [HintOk] at h
   | Nomm.n3 p, h => by simp only [HintOk] at h; exact noAx0_of_hint p h
   | Nomm.n4 p, h => by simp only [HintOk] at h; exact noAx0_of_hint p h
   | Nomm.n5 p q, h => by
@@ -172,9 +170,9 @@ theorem comp_run_hint (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     exact ⟨fun goal g hi => comp_run_consLRH h7 hcode env msup p q P Q goal g hi, res_consRH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n0 ax, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n0 ax) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n0 ax) rfl msup region trivial)
   | Nomm.n1 k, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n1 k) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n1 k) rfl msup region trivial)
   | Nomm.n2 p q Option.none, h, msup, region, hd, hs => by
     have hc := callCode_of_hint (ctx := ctx) _ h msup hd
     simp only [HintOk, Bool.and_eq_true] at h; simp only [HintCalls] at hd
@@ -183,10 +181,9 @@ theorem comp_run_hint (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     have Q := comp_run_hint h7 hcode env snd E q h.2 msup region hd.2 hs.2
     exact ⟨fun goal g hi => comp_run_n2LRH h7 hcode env msup p q P Q goal g hi, res_n2RH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, msup, region, hd, hs => by
+  | Nomm.n2 p q (some (b, k)), h, msup, region, hd, hs => by
     simp only [HintOk, Bool.and_eq_true] at h; simp only [HintCalls] at hd
     exact partH_of_partR h.2 (comp_run_dir h7 hcode env E _ h.1 msup region hd)
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _, hs => by simp [HintOk] at h
   | Nomm.n3 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hint (ctx := ctx) _ h msup hd
     simp only [HintOk] at h; simp only [HintCalls] at hd

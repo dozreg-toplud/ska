@@ -65,7 +65,7 @@ theorem four_doneT (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun 
     (h : runLC env sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
     ∃ nexU : NextL S, nexU.th = nex.th ∧ WalkEq (Map := Map) nex.laz nexU.laz ∧
       RunOKGB lib N P f (CGoal.done : CGoal S) g0 g1 nexU := by
-  obtain ⟨g', h, E, GU, hc, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre d0 hu hcb h
+  obtain ⟨g', h, E, GU, hc, -, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (goal := CGoal.done) rfl d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨Qp, nexU, eth, unw, -, Rp⟩ := Sp (sur := lazyReg _) (th := jmp0 _) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
@@ -87,7 +87,7 @@ theorem three_doneT (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun
     (h : runLC env sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
     ∃ nexU : NextL S, nexU.th = nex.th ∧ WalkEq (Map := Map) nex.laz nexU.laz ∧
       RunOKGB lib N P f (CGoal.done : CGoal S) g0 g1 nexU := by
-  obtain ⟨g', a, o, h, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre b0 d0 hu hcb h
+  obtain ⟨g', a, o, h, E, GU, hc, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (goal := CGoal.done) rfl b0 d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨Qp, nexU, eth, unw, -, Rp⟩ := Sp (sur := lazyReg _) (th := jmp0 _) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)

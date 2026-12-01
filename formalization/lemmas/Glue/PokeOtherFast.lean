@@ -1,5 +1,6 @@
-import lemmas.Glue.Assemble14
+import lemmas.Glue.Assemble15
 import lemmas.Compiler.PokeLinkDifJu
+import lemmas.Compiler.CompUnaryMiss
 
 /-!
 # `PokeOther13` with its `%fast` case proved (track P, README Gaps 23)
@@ -7,12 +8,22 @@ import lemmas.Compiler.PokeLinkDifJu
 `pokeOther13_of_fast`: the leaf `PokeOther13` (P) from its `%dire` and `%jets` cases alone
 (`PokeDireJets`, open), for every `Ar` whose `fastPoke` is the model `fastPokeP` (the route's
 `Route14.fastPoke`), at the reached states of P's `PGood9` (whose regs have `RegCore`: the
-field `regsOK` of `PGood7`), and the `+cole-match` shape `CmShape` (open): the `%fast` case is
+field `regsOK` of `PGood7`; the `+cole-match` shape is `cmShape`): the `%fast` case is
 `pokeOther_fast` (`PokeLinkDifJu.lean`), the pill's branch linked by Hoon path.
 
 `pokeModel_of_fast`: the poke leaf `PokeLeaves17.model` (`Assembly.PokeModel` of the pill's
-poke) from its `%full` part (K), the route, `PGood9` at the reached cores, `CmShape` and
+poke) from its `%full` part (K), the route, `PGood9` at the reached cores and
 `PokeDireJets`, through `pokeOther13_of_fast` and `pokeModel_of_fullOther`.
+
+`direGood6_of`: the leaf `DireGood6` (P) from the route's `+scc-of` and `DireKey` (`%dire`
+compiles keys only; checked: `tools/hoon/direkey.hoon`): `q.1` is the bell's SCC by
+`sccOfP_is`, and the state with the new `sccs` is `PGood6` (`+scc-of` keeps `SccsGoodM` and the
+old entries, `cacheGood_sccs`; the rest reads `long`, `jets` and the other caches).
+
+`direKey_of`: `DireKey` is a theorem on the route's `+compile-unary` (`compileUnaryP_key`,
+`Compiler/CompUnaryMiss.lean`: the sample of `+run` reads `+got:by` of `code` at the bell, which
+crashes at a miss whatever `+compile-scc-in` did).  So `direGood6_route` gives `DireGood6` from
+the route alone, and the leaf `CompLeaves16.direGood` is gone.
 -/
 
 namespace Formalization
@@ -31,11 +42,11 @@ def PokeDireJets (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : P
 theorem pokeOther13_of_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
     {Cls : Straight (TreapMap mugF) → Prop} (hF : Ar.fastPoke = fastPokeP)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hM : CmShape) (hN : PokeDireJets Ar) : PokeOther13 Ar := by
+    (hN : PokeDireJets Ar) : PokeOther13 Ar := by
   intro cr hc ov hh hf
   by_cases e : ∃ rs p, ov = Ovum.fast rs p
   · obtain ⟨rs, p, rfl⟩ := e
-    exact pokeOther_fast hF hG hM cr hc rs p
+    exact pokeOther_fast hF hG cr hc rs p
   · exact hN cr hc ov hh hf fun rs p h => e ⟨rs, p, h⟩
 
 end Compiler
@@ -43,18 +54,53 @@ end Compiler
 namespace SkaModel
 namespace Glue
 
-open Nock Ana Bake PokeM Compiler Pill Hoon
+open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The poke leaf `PokeLeaves17.model` with `%fast` proved**: from its `%full` part (K), the
-route (its `fastPoke`), `PGood9` at the reached cores, `CmShape` and `PokeDireJets` (P,
+route (its `fastPoke`), `PGood9` at the reached cores and `PokeDireJets` (P,
 open). -/
 theorem pokeModel_of_fast {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hF : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2)
     (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr)
-    (hM : CmShape) (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
-  pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hM hN)
+    (hN : PokeDireJets Ar) : Assembly.PokeModel (liftPoke (enc flagsOf) (pokeS Ar)) :=
+  pokeModel_of_fullOther hF (pokeOther13_of_fast hR.fastPoke hG hN)
+
+/-- **`%dire` compiles keys only** (proved: `direKey_of`): where `+scc-of` returns `q` and
+`+compile-unary` returns on it at a `PGood6` state, the bell is a key of the code table.  Checked
+on the real compiler: `tools/hoon/direkey.hoon` (a fresh state, `%dire` on a bell not in `code`:
+`+scc-of` returns its singleton, then the poke crashes on `need`). -/
+def DireKey (Ar : ArmsP) : Prop :=
+  ∀ (st : PSt) b q r, PGood6 OptTotal st → InvK libP st.long → Ar.sccOf b st.long st.cache.sccs = some q →
+    Ar.compileUnary b q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some r →
+    ∃ e, FinMap.get st.long.code b = some e
+
+/-- **`DireKey` from the route's `+compile-unary`**: the pill's gate crashes at a bell that is
+not a key of `code` (`compileUnaryP_key`). -/
+theorem direKey_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf) : DireKey Ar := by
+  intro st b q r _ _ _ hu
+  rw [hUA] at hu
+  exact compileUnaryP_key flagsOf b q.1 st.long st.jets st.hot _ r hu
+
+/-- **`DireGood6` from `DireKey`** and the route's `+scc-of`. -/
+theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : DireGood6 Ar := by
+  intro st b q r hg hk hq hu
+  have hb := hK st b q r hg hk hq hu
+  have g3 := hg.good5.good4.good3
+  obtain ⟨hsg, hx⟩ := sccOfKeeps_of hSA b st.long st.cache.sccs q g3.good2.cache.sccs hq
+  rw [hSA] at hq
+  obtain ⟨hsi, hq1⟩ := sccOfP_is g3.good2.closed hg.good5.sccsIs g3.good2.cache.sccs hb hq
+  have h3 : PGood3 OptTotal { st with cache := { st.cache with sccs := q.2 } } :=
+    ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.mono⟩, g3.good2.closed,
+      cacheGood_sccs g3.good2.cache hsg hx⟩, g3.vars⟩
+  exact ⟨hb, hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
+
+/-- **`DireGood6` from the route alone** (`+scc-of` is `sccOfP`, `+compile-unary` is
+`compileUnaryP flagsOf`). -/
+theorem direGood6_route {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf) : DireGood6 Ar :=
+  direGood6_of hR.sccOf (direKey_of hR.compileUnary)
 
 end Glue
 end SkaModel

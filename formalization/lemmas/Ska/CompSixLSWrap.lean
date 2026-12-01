@@ -201,56 +201,75 @@ theorem finishLUC_contractSixDW (lib : Lib) {N : Needs} (env : CallEnv) {P : Nou
 theorem entries_wrap (y : Nat) (a : Lazy S) : entries (mk (Sure.bunt : Sure S) [] [(y, a)]) = (y, a) :: entries a := by
   simp [entries, bondEntries, forkEntries]
 
-/-- **`[6 c a b]` under `%done` taken apart, with any test**: `+past-fork`
-leaves the fork (`hinted` false) or wraps each branch's need in a bond at
-its label (`hinted` true). -/
+/-- **`[6 c a b]` under `%done` or `%pick z o` taken apart, with any
+test** (the one `| _` branch of the run's `%6`; the branches run under the
+same goal): `+past-fork` leaves the fork (`hinted` false) or wraps each
+branch's need in a bond at its label (`hinted` true); the end is `+copy` of
+the test with the fork, or, past `+lazy-max`, `+lazy-shut` behind the test
+and then `+copy`. -/
 theorem runLC_six_done_apartW (env : CallEnv) (sup : Option Nomm) {c a b : Nomm}
-    {region : List Nat} {g0 g4 : Gen Map} {nex : NextL S}
-    (h : runLC env sup (Nomm.n6 c a b) (CGoalL.done : CGoalL S) region g0 = some (nex, g4)) :
+    {region : List Nat} {g0 g4 : Gen Map} {nex : NextL S} {goal : CGoalL S}
+    (hg : goal = CGoalL.done ∨ ∃ z o, goal = CGoalL.pick z o)
+    (h : runLC env sup (Nomm.n6 c a b) goal region g0 = some (nex, g4)) :
     ∃ (x1 x0 xc : NextL S) (g1 g2 g3 : Gen Map) (l0 l1 : Lazy S),
-      runLC env sup b CGoalL.done region g0 = some (x1, g1) ∧ runLC env sup a CGoalL.done region g1 = some (x0, g2) ∧
+      runLC env sup b goal region g0 = some (x1, g1) ∧ runLC env sup a goal region g1 = some (x0, g2) ∧
       x0.th.args = [] ∧ x1.th.args = [] ∧
       runLC env sup c (CGoalL.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1))) region (sixGenL g2 x0.th x1.th region) =
         some (xc, g3) ∧
       ((l0 = x0.laz ∧ l1 = x1.laz) ∨
         (l0 = mk (Sure.bunt : Sure S) [] [(g2.bo, x0.laz)] ∧ l1 = mk (Sure.bunt : Sure S) [] [(g2.bo + 1, x1.laz)])) ∧
-      (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false →
-        copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) g3 = some (nex, g4)) := by
-  simp only [runLC] at h
-  obtain ⟨x1, g1, h1, h⟩ := bind_some h
-  obtain ⟨x0, g2, h2, h⟩ := bind_some h
-  simp only [bind_apply, emit_apply, setTag_apply, Option.bind_some] at h
-  by_cases a0' : x0.th.args ≠ []
-  · simp [a0'] at h
-  have a0 : x0.th.args = [] := by simpa using a0'
-  by_cases a1' : x1.th.args ≠ []
-  · simp [a0, a1'] at h
-  have a1 : x1.th.args = [] := by simpa using a1'
-  simp only [a0, a1, ne_eq, not_true_eq_false, if_false] at h
-  obtain ⟨lz, gl, hl, h⟩ := bind_some h
-  simp only [liftO] at hl
-  obtain ⟨lz', hpf, e⟩ := Option.map_eq_some_iff.mp hl
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨xc, g3, h3, h⟩ := bind_some h
-  have hlz : ∃ l0 l1, lz' = mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [] ∧
-      ((l0 = x0.laz ∧ l1 = x1.laz) ∨
-        (l0 = mk (Sure.bunt : Sure S) [] [(g2.bo, x0.laz)] ∧ l1 = mk (Sure.bunt : Sure S) [] [(g2.bo + 1, x1.laz)])) := by
-    unfold pastFork at hpf
-    split at hpf
-    · cases hpf
-    · simp only [Option.some.injEq] at hpf
-      subst hpf
-      exact ⟨_, _, by simp only [emitted_bo], Or.inl ⟨rfl, rfl⟩⟩
-    · simp only [Option.some.injEq] at hpf
-      subst hpf
-      exact ⟨_, _, by simp [fork_mk, sure_mk, bond_mk, emitted_bo], Or.inr ⟨rfl, rfl⟩⟩
-  obtain ⟨l0, l1, rfl, hl01⟩ := hlz
-  refine ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, a0, a1, h3, hl01, fun hbig => ?_⟩
-  have hcond : (!(lazyBig (softLess noSoft (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])))) = true := by
-    rw [softLess_noSoft, hbig]; rfl
-  rw [if_pos hcond] at h
-  exact h
+      (if !(lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])) then
+          copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])
+        else (do
+          let o ← emit ⟨[], [], Termin.hop xc.th⟩
+          let lazy ← lazyShut o (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [])
+          copyL ⟨xc.laz, jmp0 o⟩ lazy : CM Map (NextL S))) g3 = some (nex, g4) := by
+  rcases hg with rfl | ⟨z, o, rfl⟩
+  all_goals
+    simp only [runLC] at h
+    obtain ⟨x1, g1, h1, h⟩ := bind_some h
+    obtain ⟨x0, g2, h2, h⟩ := bind_some h
+    simp only [bind_apply, emit_apply, setTag_apply, Option.bind_some] at h
+    by_cases a0' : x0.th.args ≠ []
+    · simp [a0'] at h
+    have a0 : x0.th.args = [] := by simpa using a0'
+    by_cases a1' : x1.th.args ≠ []
+    · simp [a0, a1'] at h
+    have a1 : x1.th.args = [] := by simpa using a1'
+    simp only [a0, a1, ne_eq, not_true_eq_false, if_false] at h
+    obtain ⟨lz, gl, hl, h⟩ := bind_some h
+    simp only [liftO] at hl
+    obtain ⟨lz', hpf, e⟩ := Option.map_eq_some_iff.mp hl
+    simp only [Prod.mk.injEq] at e
+    obtain ⟨rfl, rfl⟩ := e
+    obtain ⟨xc, g3, h3, h⟩ := bind_some h
+    have hlz : ∃ l0 l1, lz' = mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [] ∧
+        ((l0 = x0.laz ∧ l1 = x1.laz) ∨
+          (l0 = mk (Sure.bunt : Sure S) [] [(g2.bo, x0.laz)] ∧ l1 = mk (Sure.bunt : Sure S) [] [(g2.bo + 1, x1.laz)])) := by
+      unfold pastFork at hpf
+      split at hpf
+      · cases hpf
+      · simp only [Option.some.injEq] at hpf
+        subst hpf
+        exact ⟨_, _, by simp only [emitted_bo], Or.inl ⟨rfl, rfl⟩⟩
+      · simp only [Option.some.injEq] at hpf
+        subst hpf
+        exact ⟨_, _, by simp [fork_mk, sure_mk, bond_mk, emitted_bo], Or.inr ⟨rfl, rfl⟩⟩
+    obtain ⟨l0, l1, rfl, hl01⟩ := hlz
+    refine ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, a0, a1, h3, hl01, ?_⟩
+    rw [softLess_noSoft] at h
+    exact h
+
+/-- **The end of a `%6` run when the fork is small**: `+copy` of the test
+with the fork. -/
+theorem sixTail_small {xc : NextL S} {lw : Lazy S} {g3 g4 : Gen Map} {nex : NextL S}
+    (h : (if !(lazyBig lw) then copyL xc lw else (do
+          let o ← emit ⟨[], [], Termin.hop xc.th⟩
+          let lazy ← lazyShut o lw
+          copyL ⟨xc.laz, jmp0 o⟩ lazy : CM Map (NextL S))) g3 = some (nex, g4))
+    (hb : lazyBig lw = false) : copyL xc lw g3 = some (nex, g4) := by
+  rw [hb] at h
+  simpa only [Bool.not_false, ↓reduceIte] using h
 
 /-- **`[6 c a b]` under `%done` with any test of `PickD` and branches of
 `SixDW`** (`six_doneGB` on the unwrapped need): the test may call, so
@@ -265,7 +284,7 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     (hk : ka + kb + 5 ≤ lazyMax) :
     SixDW (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) (kc + ka + kb + 4) := by
   intro sup region g0 g4 nex b0 d0 hu hcl0 hcb0 h
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup h
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
   obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩ := Hb b0 d0 hu hcl0 hcb0 h1
   have u1 : UpBelow g1 := Rb.grow.up hu
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
@@ -313,7 +332,7 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ g2.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)
     have := (Rc.labs _ hm).1; simp only [sixGenL_bo] at this; omega
-  have hcp' := hrest hbig
+  have hcp' := sixTail_small hrest hbig
   rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 hap] at hcp'
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp'
   simp only [Prod.mk.injEq] at e4

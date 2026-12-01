@@ -24,7 +24,8 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun}
 
-/-- **`DirCallsTN` gives `SofOff`**: each call's `CallOkTN` holds `sof` false at the callee's need. -/
+/-- **`DirCallsTN` gives `SofOff`**: each call's `CallOkTN` holds `sof` false at the callee's need
+(asked at a call with no memo key). -/
 theorem sofOff_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} :
     ∀ (n : Nomm) (ms : Option Nomm), DirOk n = true → DirCallsTN env cod ctx E Y ms n → SofOff env ms n
   | Nomm.cons p q, ms, hn, hd => by
@@ -35,15 +36,15 @@ theorem sofOff_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y :
   | Nomm.n2 p q Option.none, ms, hn, hd => by
     simp only [DirOk, Bool.and_eq_true] at hn; simp only [DirCallsTN] at hd; simp only [SofOff]
     exact ⟨sofOff_of_dirTN p ms hn.1 hd.1, sofOff_of_dirTN q ms hn.2 hd.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), ms, hn, hd => by
+  | Nomm.n2 p q (some (b, k)), ms, hn, hd => by
     simp only [DirOk, Bool.and_eq_true] at hn; simp only [DirCallsTN] at hd; simp only [SofOff]
-    refine ⟨fun nb' hnb' => ?_, sofOff_of_dirTN p ms hn.1 hd.2.1, sofOff_of_dirTN q ms hn.2 hd.2.2⟩
+    refine ⟨fun hk nb' hnb' => ?_, sofOff_of_dirTN p ms hn.1 hd.2.1, sofOff_of_dirTN q ms hn.2 hd.2.2⟩
+    subst hk
     obtain ⟨nb, hnb, hsf, -⟩ := hd.1.2.2.2
     rw [memoNeed_none] at hnb
     rw [hnb] at hnb'
     cases hnb'
-    exact hsf
-  | Nomm.n2 _ _ (some (_, some _)), _, hn, _ => by simp [DirOk] at hn
+    simpa using hsf
   | Nomm.n3 p, ms, hn, hd => by
     simp only [DirOk, Bool.and_eq_true] at hn; simp only [DirCallsTN] at hd; simp only [SofOff]
     exact sofOff_of_dirTN p ms hn hd

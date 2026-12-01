@@ -22,7 +22,7 @@ turned into the glue's raw whole-subject contract `RawMonoD`:
 * `rawMonoD_ofOwn`: the step shared by both, for any class read at the
   bell's formula (`F bl.fol nm`) on `noDirect` nomms.
 * `Frag0B`, `rawMonoD_frag0B`, `rawMonoH_frag0B`: the class `Frag0` at the
-  bell's formula, no `%6` on its `%done` spine (`Frag0At`), with no
+  bell's formula (a `%6` on its `%done` spine included), with no
   premise, from `contract_frag0_of6` (`CompGenFour0.lean`).  Unlike `ConsFrag` it is not
   inside `FragX` (`[7 p q]` with a `%6` in `q`, and no bound on the `%6`
   count), so it widens the class `FM15` of `gap17_plainH` (`Assemble15.lean`).
@@ -144,28 +144,24 @@ theorem noHint_of_pure : ∀ {nm : Nomm}, nm.pure = true → nm.noHint = true
     simp only [Nomm.pure] at h; cases h
 
 theorem frag0_pure {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.pure = true :=
-  Comp.genFrag6_pure h.to6
+  h.pure
 
 /-- **The nomms of `Frag0` make no direct call** (they are pure). -/
 theorem noDirect_of_frag0 {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.noDirect = true :=
   Nomm.noDirect_of_noCall nm (Nomm.noCall_of_pure nm (frag0_pure h))
 
-/-- **`Frag0` at the roots of `contract_frag0_of6`**: no `%6` on the `%done` spine (the
-root, and the `q` of a `[7 p q]` root, recursively). -/
-def Frag0At (f : Noun) (nm : Nomm) : Prop := Comp.Frag0 f nm ∧ ¬ Comp.OpenAtDone nm
-
-/-- **The class `Frag0` at the bell's formula**, no `%6` on the `%done` spine. -/
-def Frag0B : MonoClass := fun _ _ bl nm => Frag0At bl.fol nm
+/-- **The class `Frag0` at the bell's formula** (a `%6` on the `%done` spine included since C9). -/
+def Frag0B : MonoClass := fun _ _ bl nm => Comp.Frag0 bl.fol nm
 
 /-- **The raw contract on `Frag0B`, no premise** (`contract_frag0_of6`). -/
 theorem rawMonoD_frag0B (lib : Lib) : RawMonoD S Map lib Frag0B :=
-  rawMonoD_ofOwn lib Frag0At (fun hf => noDirect_of_frag0 hf.1)
-    (fun env N _ _ hf _ hs => (Comp.contract_frag0_of6 lib env N hf.1 hf.2 hs).2)
+  rawMonoD_ofOwn lib Comp.Frag0 (fun hf => noDirect_of_frag0 hf)
+    (fun env N _ _ hf _ hs => (Comp.contract_frag0_of6 lib env N hf hs).2)
 
 /-- **The raw contract on `Frag0B` at `finishLUCH`** (its nomms are hint-free). -/
 theorem rawMonoH_frag0B (lib : Lib) (snd : SndT) : RawMonoH S Map lib snd Frag0B :=
   fun code bl nm env s N hok hA hf hc hs =>
-    rawMonoH_of_D snd (rawMonoD_frag0B lib) code bl nm env s N hok hA ⟨hf, noHint_of_pure (frag0_pure hf.1)⟩ hc hs
+    rawMonoH_of_D snd (rawMonoD_frag0B lib) code bl nm env s N hok hA ⟨hf, noHint_of_pure (frag0_pure hf)⟩ hc hs
 
 /-- **The three model facts of `HintLeaves` are closed under union.** -/
 theorem HintLeaves.or {lib : Lib} {HC HD : SndT → Lib → MonoClass} (h : HintLeaves S lib HC)

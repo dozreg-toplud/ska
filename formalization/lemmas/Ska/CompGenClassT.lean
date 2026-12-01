@@ -46,6 +46,27 @@ theorem genFrag6_minkEq {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) (lib : Lib) (
 theorem genFrag6_cell {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) : ∃ a b, f = C a b := by
   cases h <;> exact ⟨_, _, rfl⟩
 
+/-- **`Frag0` is annotated** at every subject predicate, for any code. -/
+theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm} (h : Frag0 f nm) :
+    ∀ P, Annot lib code P f nm := by
+  induction h with
+  | n0 _ => exact fun _ => Annot.n0
+  | n1 k => exact fun _ => Annot.n1
+  | cons hp _ ihp ihq =>
+    intro P
+    cases hp <;> exact Annot.cons (ihp P) (ihq P)
+  | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
+  | n6 _ _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
+  | n6g hc _ _ iha ihb => exact fun P => Annot.n6 (ck2_annot hc P) (iha P) (ihb P)
+  | n4 _ ih => exact fun P => Annot.n4 (ih P)
+  | n3 _ ih => exact fun P => Annot.n3 (ih P)
+  | n5 _ _ ihp ihq => exact fun P => Annot.n5 (ihp P) (ihq P)
+
+/-- **`+mink` on a `Frag0` formula is its nomm's pure value.** -/
+theorem frag0_minkEq {f : Noun} {nm : Nomm} (h : Frag0 f nm) (lib : Lib) (P : Noun → Prop) :
+    MinkEq lib P f nm := fun s hs gul tm r =>
+  mink_pure (codeOK_none lib) h.pure (h.annot P) hs gul tm r
+
 /-- **A cons taken apart at an entry-free goal, its parts in `NextGC0`**:
 the halves split (`true`: the cons) or given (`false`: the pair of `[5 p
 q]`), the parts' `NextGC0` at the halves, the copy (`resG_copy`,
@@ -93,8 +114,8 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {fp
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG (genFrag6_cell hp.to6) (genFrag6_minkEq hp.to6 lib P)
-    (genFrag6_minkEq hq.to6 lib P) Rq Rp X
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG hp.cell (frag0_minkEq hp lib P)
+    (frag0_minkEq hq lib P) Rq Rp X
   refine ⟨consWit Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
     S1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
   intro a ha
@@ -104,7 +125,7 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {fp
 theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map lib N env := by
   intro fp fq p q hp hq Hp Hq P sup region g0 g1 L th nex G hL h
   obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ :=
-    consGAt_of_run env sup (genFrag6_pure hp.to6) (genFrag6_pure hq.to6) G h
+    consGAt_of_run env sup hp.pure hq.pure G h
   exact runOKGen_consG0 lib N env hp hq Hp Hq P CA G hL
 
 /-- **The pair of `[5 p q]` at its goal `[this a this a+1]`, no premise**:
@@ -123,7 +144,7 @@ theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nom
     ∃ Q : Wit, RunOKGen lib N P (C fp fq) (ofSure (pairReg a)) th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
       ResG (Map := Map) (ofSure (pairReg a)) g0 g1 nex.laz ∧ TagCS region g0 g1 ∧
       ∀ e ∈ entries nex.laz, TagOK region g1 e.1 := by
-  rw [pastL_pure _ _ (genFrag6_pure hp.to6), pure_apply] at k5
+  rw [pastL_pure _ _ hp.pure, pure_apply] at k5
   simp only [Option.some.injEq, Prod.mk.injEq] at k5
   obtain ⟨rfl, rfl⟩ := k5
   exact runOKGen_consG0 lib N env hp hq Hp Hq P (consGAt_given G.drop k4 k6 k7) G (entries_ofSure _)

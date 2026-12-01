@@ -1,4 +1,4 @@
-import lemmas.Compiler.PokeLinkRegTem
+import lemmas.Compiler.PokeLinkColeMatch
 import lemmas.Compiler.OptLinkAlJInfo
 
 /-!
@@ -32,9 +32,10 @@ The cut (`tools/gen/fastcut.py`): `djBatB` the gate on `b`, `djRep` the `+rep:by
   jugs of sets is the model `difJuO` (`+dif:by`, `+int:by`, the `+rep:by` of `difJuStep`),
   and `difJuO_sets`: it answers a jug of sets.  `difJuP_sets`: what `%fast` asks of
   `+dif-ju` holds where the rolled core and the old core are jugs of sets.
-* `pokeOther_fast`, the `%fast` case of `PokeOther13` (here since `difJuP_sets`): it asks
-  `RegCore` of the reached states' regs (`PokeLinkRegTem.lean`) and the `+cole-match` shape
-  `CmShape` (open).
+* `pokeN_fast_good`: the pill's `%fast` is `fastPokeP` on every `PGood7` state with
+  `jets-hot = ~` (here since `difJuP_sets`: it asks `RegCore` of the state's regs,
+  `PokeLinkRegTem.lean`; the `+cole-match` shape is `cmShape`, `PokeLinkColeMatch.lean`);
+  `pokeOther_fast`, the `%fast` case of `PokeOther13`, from it.
 -/
 
 namespace Formalization
@@ -283,21 +284,17 @@ theorem difJuP_sets {a b d : Noun} (ha : JugSets a) (hb : JugSets b) (h : difJuP
 
 /-! ## The `%fast` case of `PokeOther13` -/
 
-/-- **The `%fast` case of `PokeOther13`**, for every `Ar` whose `fastPoke` is the model:
-on every reached core (all `PGood9`) whose state's regs have `RegCore` (the rolled `core` is then
-a jug of sets with path keys, `fastRegO_regCore`, and the pill's `+dif-ju` answers a jug of sets,
-`difJuP_sets`), where `+cole-match` has its shape (`CmShape`), the pill's `%fast` is the lifted
-model. -/
-theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
-    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr)
-    (hM : CmShape) :
-    ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
-      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
-  intro cr hc rs p
-  obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
-  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, -, -, -, hpm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.maps
-  have hpd : JugSets pd := ⟨hpm, hg.good8.good7.pendSets r1 r2 r3 r4 pd ca bk hj⟩
-  have hR := hg.good8.good7.regsOK.regCore
+/-- **The pill's `%fast` on a `PGood7` state with `jets-hot = ~` is the model's `fastPokeP`**
+(`pokeN_fast` with its premises from the state: the regs have `RegCore`, so the rolled `core`
+is a jug of sets with path keys, `fastRegO_regCore`, and the pill's `+dif-ju` answers a jug of
+sets, `difJuP_sets`; `+cole-match` has its shape by `cmShape`). -/
+theorem pokeN_fast_good {Cls : Straight (TreapMap mugF) → Prop} (fl : Flags) {st : PSt} (hg : PGood7 Cls st)
+    (hh : st.hot = A 0) (rs : Bool) (p : Noun) :
+    pokeN (enc fl st) (Ovum.fast rs p).toNoun =
+      (fastPokeP st rs p).map fun q => C (A 0) (enc fl { st with jets := q.1, cache := q.2 }) := by
+  obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, -, -, -, hpm, -, -⟩ := hg.good6.good5.good4.good3.good2.good.maps
+  have hpd : JugSets pd := ⟨hpm, hg.pendSets r1 r2 r3 r4 pd ca bk hj⟩
+  have hR := hg.regsOK.regCore
   have hr2 : JugSets r2 := (regCore_regOfP (by rw [hj] at hR; exact hR)).1
   have hco : FastListN p → ∀ ro co ba ar nw, fastRegO st.jets rs p = some (C ro (C co (C ba (C ar nw)))) →
       JugSets co ∧ PathKeys co := by
@@ -306,10 +303,20 @@ theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun
     simp only [Noun.cell.injEq] at e
     obtain ⟨-, rfl, -⟩ := e
     exact ⟨hs, hk⟩
-  rw [pokeN_fast flagsOf st rs p hg.hot hj hpd (fun _ hf ro co ba ar nw d hr hd =>
+  exact pokeN_fast fl st rs p hh hj hpd (fun _ hf ro co ba ar nw d hr hd =>
     difJuP_sets (hco hf ro co ba ar nw hr).1 hr2 hd)
-    (fun _ hf ro co ba ar nw hr x _ sek => hM x sek co ar (hco hf ro co ba ar nw hr).1 (hco hf ro co ba ar nw hr).2),
-    liftPoke_enc_fl]
+    (fun _ hf ro co ba ar nw hr x _ sek => cmShape x sek co ar (hco hf ro co ba ar nw hr).1 (hco hf ro co ba ar nw hr).2)
+
+/-- **The `%fast` case of `PokeOther13`**, for every `Ar` whose `fastPoke` is the model:
+on every reached core (all `PGood9`) the pill's `%fast` is the lifted model
+(`pokeN_fast_good`). -/
+theorem pokeOther_fast {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} {Cls : Straight (TreapMap mugF) → Prop}
+    (hF : Ar.fastPoke = fastPokeP) (hG : ∀ cr, PokeReach cr → ∃ st, PGood9 Cls st ∧ enc flagsOf st = cr) :
+    ∀ cr, CorIn cr → ∀ (rs : Bool) (p : Noun), pokeN cr (Ovum.fast rs p).toNoun =
+      (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.fast rs p)).map fun r => C r.1.toNoun r.2 := by
+  intro cr hc rs p
+  obtain ⟨st, hg, rfl⟩ := hG cr hc.2.2
+  rw [pokeN_fast_good flagsOf hg.good8.good7 hg.hot, liftPoke_enc_fl]
   simp only [pokeS, hF, Option.map_map]
   rfl
 

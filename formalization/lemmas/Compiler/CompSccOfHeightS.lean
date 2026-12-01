@@ -29,11 +29,12 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 /-- **`DirCallsTN`'s recursion with a per-call predicate `Ok`** (each direct call at the `msup`
-its run gets). -/
+its run gets).  A call must have no memo key: the member compile's `CallOkTN` at a memo key
+(`callOkTN_memOk` at a key, as `callOkT_of_E` has it for `+compile-unary`) is not proved. -/
 def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n2 p q Option.none => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
-  | ms, Nomm.n2 p q (some (b, _)) => Ok ms p q b ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
+  | ms, Nomm.n2 p q (some (b, k)) => (k = Option.none ∧ Ok ms p q b) ∧ DirCallsP Ok ms p ∧ DirCallsP Ok ms q
   | ms, Nomm.n3 p => DirCallsP Ok ms p
   | ms, Nomm.n4 p => DirCallsP Ok ms p
   | ms, Nomm.n5 p q => DirCallsP Ok ms p ∧ DirCallsP Ok ms q
@@ -42,8 +43,8 @@ def DirCallsP (Ok : Option Nomm → Nomm → Nomm → Bell → Prop) : Option No
   | ms, Nomm.n10 _ v q => DirCallsP Ok ms v ∧ DirCallsP Ok ms q
   | _, _ => True
 
-/-- **`DirCallsTN` from per-call facts** on `DirOk` (no memo key: the per-call facts are at
-key `~`). -/
+/-- **`DirCallsTN` from per-call facts** on `DirOk` (`DirCallsP` asks a call with no memo key:
+the per-call facts are at key `~`). -/
 theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
     {Ok : Option Nomm → Nomm → Nomm → Bell → Prop}
     (hok : ∀ ms p q b, Ok ms p q b → CallOkTN env cod ctx E Y ms p q b) :
@@ -56,10 +57,10 @@ theorem dirCallsTN_of {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y
   | ms, Nomm.n2 p q Option.none, hn, h => by
     simp only [DirOk, Bool.and_eq_true] at hn
     exact ⟨dirCallsTN_of hok ms p hn.1 h.1, dirCallsTN_of hok ms q hn.2 h.2⟩
-  | ms, Nomm.n2 p q (some (b0, Option.none)), hn, h => by
+  | ms, Nomm.n2 p q (some (b0, k)), hn, h => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    exact ⟨hok ms p q b0 h.1, dirCallsTN_of hok ms p hn.1 h.2.1, dirCallsTN_of hok ms q hn.2 h.2.2⟩
-  | _, Nomm.n2 _ _ (some (_, some _)), hn, _ => by simp [DirOk] at hn
+    obtain ⟨⟨rfl, h1⟩, h2, h3⟩ := h
+    exact ⟨hok ms p q b0 h1, dirCallsTN_of hok ms p hn.1 h2, dirCallsTN_of hok ms q hn.2 h3⟩
   | ms, Nomm.n3 p, hn, h => dirCallsTN_of hok ms p hn h
   | ms, Nomm.n4 p, hn, h => dirCallsTN_of hok ms p hn h
   | ms, Nomm.n5 p q, hn, h => by

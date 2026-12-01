@@ -134,7 +134,7 @@ theorem ringFreeN_of_dirCallsTN {env : CallEnv} {cod : Noun} {E : GenRest → Pr
   | _, Nomm.mean _ _ _ _ _, _ => trivial
 
 theorem callCode_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
-    {memo : Bool} : ∀ (n : Nomm), DirOk n memo = true → ∀ (ms : Option Nomm), DirCallsTN env cod ctx E Y ms n →
+    : ∀ (n : Nomm), DirOk n = true → ∀ (ms : Option Nomm), DirCallsTN env cod ctx E Y ms n →
       CallCode cod env n
   | Nomm.cons p q, h, ms, hd => by
     simp only [DirOk, Bool.and_eq_true] at h; simp only [DirCallsTN] at hd; simp only [CallCode]
@@ -180,7 +180,7 @@ every nomm of `DirOk` whose direct calls meet `CallOkTN` is a `PartRTN` at
 a preorder keeping `NoSoft` and `E` (`YOk`). -/
 theorem comp_run_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y)
-    {memo : Bool} : ∀ (n : Nomm), DirOk n memo = true → ∀ (msup : Option Nomm) (region : List Nat),
+    : ∀ (n : Nomm), DirOk n = true → ∀ (msup : Option Nomm) (region : List Nat),
       DirCallsTN env cod ctx E Y msup n → PartRTN env msup ctx (XN E msup) Y n region
   | Nomm.cons p q, h, msup, region, hd => by
     have hc := callCode_of_dirTN (ctx := ctx) _ h msup hd
@@ -273,7 +273,7 @@ theorem comp_run_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
 /-- **The threaded run link on every goal with `GInv`**. -/
 theorem comp_run_dirXTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y)
-    {memo : Bool} (n : Nomm) (hn : DirOk n memo = true) (msup : Option Nomm) (region : List Nat)
+    (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
     (hd : DirCallsTN env cod ctx E Y msup n) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtXT (runLCM env false msup) ctx (XN E msup) Y n goal region g :=
   (comp_run_dirTN h7 hcode env E Y hY n hn msup region hd).link goal g hi
@@ -281,7 +281,7 @@ theorem comp_run_dirXTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : sl
 /-- What a run of the class returns (threaded hypotheses). -/
 theorem res_dirTN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XN E msup) Y)
-    {memo : Bool} (n : Nomm) (hn : DirOk n memo = true) (msup : Option Nomm) (region : List Nat)
+    (n : Nomm) (hn : DirOk n = true) (msup : Option Nomm) (region : List Nat)
     (hd : DirCallsTN env cod ctx E Y msup n) : ResForR (runLCM env false msup) n region :=
   (comp_run_dirTN h7 hcode env E Y hY n hn msup region hd).res
 

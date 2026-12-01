@@ -142,8 +142,9 @@ PATCHES = {
         ("""    exact partRT_n2_key (hY msup) h7 hcode env hrf P Q hcd hnb (fun x hx hEx => by
       obtain ⟨x', sur, SOF, hy, hT, -⟩ := hE x hx hEx
       exact ⟨x', sur, SOF, hy, hT⟩) (pastAt_code h7 hcode env hc)""",
-         """    exact ⟨fun goal g hi => comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro key nb hE hnb
-        goal g hi, res_n2_directMR P.res Q.res hnb, pastAt_code h7 hcode env hc⟩"""),
+         """    have hR := runLCMR_n2_directM env msup p q b key
+    exact ⟨fun goal g hi => comp_run_n2_directXTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) rfl hro key hR nb
+        hE hnb goal g hi, res_n2_directMR hR P.res Q.res hnb, pastAt_code h7 hcode env hc⟩"""),
     ],
 }
 

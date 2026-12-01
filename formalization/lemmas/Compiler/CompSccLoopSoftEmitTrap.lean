@@ -2,16 +2,15 @@ import lemmas.Compiler.CompSccLoopSoftEmitBase
 
 /-! # `+soft-emit`: the push `seCut` on `%this` / `%none` requirements (README Gaps 21.17)
 
-The push `seCut` of `seBat` is the trap over `req.s` that calls `+soft-cut` (line 5604, battery
-axis 220588 of the door, `skArm`) at each requirement and welds its lists in front of `acc`.
-`+soft-cut` first calls `+soft-axis` (line 5552, battery axis 4062, `sxArm`), which on `%this r`
+The push `seCut` of `seBat` is the trap over `req.s` that calls `+soft-cut` (line 5601, `s6/comp/$/soft-cut`,
+`skArm`) at each requirement and welds its lists in front of `acc`.
+`+soft-cut` first calls `+soft-axis` (line 5549, `s6/comp/$/soft-axis`, `sxArm`), which on `%this r`
 is `+get:by` of `r` in `axs`.  On a need `%none` or `%this` (the case of the corpus) neither
 `+sure-at` nor the cell paths are reached:
 
 * `sx_none`, `sx_this`: `+soft-axis` gives `%any`, or `[%at q]` / `%no` from the lookup;
-* **`sk_gate`**: `+soft-cut` is `softCutT`, `gen` unchanged;
-* `sk_trap`: the trap, by induction on the list;
-* **`se_cut`**: the push on the subject `seS1`, against `softCuts`.
+* the nouns of `+soft-cut` (`skBat`, `skCell`, the trap `skTrap`); `sk_gate`, `sk_trap` and `se_cut`
+  (every need, against `softCutM` / `softCutsM`) are in `CompSccLoopSoftCutAll.lean`.
 
 The parts are cut by a generator (`softcut.py` of track I's scratch, from `comp.door` and the
 literal of `seCut`). -/
@@ -77,8 +76,8 @@ def skBat : Noun :=
 /-- `+soft-cut`: the gate. -/
 def skArm : Noun := C (A 8) (C (C (A 1) skBunt) (C (C (A 1) skBat) (C (A 0) (A 1))))
 
-theorem sx_at : slot? 4062 comp.door = some sxArm := by kernel_rfl
-theorem sk_at : slot? 220588 comp.door = some skArm := by kernel_rfl
+theorem sx_at : slot? armtab.«s6/comp/$/soft-axis».bax comp.door = some sxArm := by kernel_rfl
+theorem sk_at : slot? armtab.«s6/comp/$/soft-cut».bax comp.door = some skArm := by kernel_rfl
 
 /-- The trap of `seCut`. -/
 def skTrap : Noun :=
@@ -125,87 +124,8 @@ theorem sx_this {ctx : Noun} (hc : CompIn ctx) (Dr G M : Noun) {axs : List (Nat 
     simp [nock_exec, sxBat, sxThis, Need.toNoun, Tag.none, Tag.this, hc, by_arm, by.arm_at, by.get.arm_at,
       get_arm, hg]
 
-/-! ## `+soft-cut` -/
-
-/-- **`+soft-cut` on a need `%none` or `%this`**: `softCutT`, `gen` unchanged. -/
-theorem sk_gate {ctx : Noun} (hc : CompIn ctx) (Dr G M : Noun) (hsa : slot? 4062 Dr = some sxArm)
-    {axs : List (Nat × Nat)} (hM : AxsRel M axs) (src : Nat) (ned : Need)
-    (hned : ned = Need.none ∨ ∃ r, ned = Need.this r) (SK : Noun) :
-    nock (C skBat (C (C (A src) (C ned.toNoun (C M SK))) (C Dr (C G ctx)))) skBat
-      = (softCutT src ned axs).map fun c => C (seCutN c) G := by
-  rcases hned with rfl | ⟨r, rfl⟩
-  · have h := sx_none Dr G ctx M
-    simp [nock_exec, skBat, skAx, sxArm, hsa, h, skNil, softCutT, seCutN, listNoun, Need.toNoun, Tag.none]
-  · have h := sx_this hc Dr G M hM r
-    cases hl : axs.lookup r with
-    | none =>
-      simp only [hl] at h
-      by_cases e : src = r
-      · subst e
-        simp [nock_exec, skBat, skAx, sxArm, hsa, h, skNil, skT2, skThis, softCutT, hl, Need.toNoun, Tag.none,
-          Tag.this]
-      · simp [nock_exec, skBat, skAx, sxArm, hsa, h, skNil, skT2, skThis, softCutT, hl, e, seCutN, listNoun,
-          Pole.toNoun, Tag.mov, Need.toNoun, Tag.none, Tag.this]
-    | some q =>
-      simp only [hl] at h
-      simp [nock_exec, skBat, skAx, sxArm, hsa, h, skNil, skT2, skTop, softCutT, hl, seCutN, listNoun,
-        seTopN, Need.toNoun, Tag.none, Tag.this]
-
-/-! ## The trap -/
-
-/-- **The trap of `seCut`** over a list of requirements `%none` / `%this`, from any `acc`. -/
-theorem sk_trap {ctx : Noun} (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s : SoftCall)
-    (M : Noun) {axs : List (Nat × Nat)} (hM : AxsRel M axs) :
-    ∀ (req : List (Nat × Need)) (acc : List Pole × List (Nat × Nat × Need)),
-    (∀ p ∈ req, p.2 = Need.none ∨ ∃ r, p.2 = Need.this r) →
-    nock (C skTrap (C (skReqN req) (C (seCutN acc) (seS1 M g x ctx o s)))) skTrap
-      = (softCuts axs req acc).map fun c => C (seCutN c) (genNoun g x)
-  | [], (a1, a2), _ => by
-    conv => { lhs; arg 2; unfold skTrap }
-    simp only [skReqN_nil, seS1, seS0, compCore, sk_sNoun]
-    generalize comp.door = Dr
-    generalize genNoun g x = GN
-    simp [nock_exec, softCuts, seCutN]
-  | (src, ned) :: rest, (a1, a2), hr => by
-    have hned := hr (src, ned) (List.mem_cons_self ..)
-    have ih := sk_trap hc g x o s M hM rest
-    have hsa := sx_at
-    have hsk := sk_at
-    conv => { lhs; arg 2; unfold skTrap }
-    simp only [skReqN_cons, seS1, seS0, compCore, sk_sNoun] at ih ⊢
-    generalize comp.door = Dr at hsa hsk ih ⊢
-    generalize genNoun g x = GN at ih ⊢
-    cases hct : softCutT src ned axs with
-    | none =>
-      have hs : ∀ SK, nock (C skBat (C (C (A src) (C ned.toNoun (C M SK))) (C Dr (C GN ctx)))) skBat
-          = Option.none := fun SK => by rw [sk_gate hc Dr GN M hsa hM src ned hned SK, hct]; rfl
-      simp [nock_exec, skCall, skArm, hsk, hs, softCuts, hct]
-    | some c =>
-      obtain ⟨co, ct⟩ := c
-      have hs : ∀ SK, nock (C skBat (C (C (A src) (C ned.toNoun (C M SK))) (C Dr (C GN ctx)))) skBat
-          = some (C (seCutN (co, ct)) GN) := fun SK => by
-        rw [sk_gate hc Dr GN M hsa hM src ned hned SK, hct]; rfl
-      have ih' := ih (co ++ a1, ct ++ a2) (fun p hp => hr p (List.mem_cons_of_mem _ hp))
-      have hw1 := cd_weld Pole.toNoun co a1
-      have hw2 := cd_weld seTopN ct a2
-      simp only [seCutN] at hs ih' ⊢
-      simp [nock_exec, skCall, skArm, hsk, hs, skWelds, hc, weld_arm, weld.arm_at, hw1, hw2, softCuts, hct,
-        ih', seCutN]
-
-/-- **The push `seCut`**: on the subject after `seAxs` (`axs` the map of `M`), with every
-requirement `%none` or `%this`, the product of the `=^` is `[[ops tops] gen]` of `softCuts`. -/
-theorem se_cut (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s : SoftCall)
-    (M : Noun) (axs : List (Nat × Nat)) (hM : AxsRel M axs)
-    (hreq : ∀ p ∈ s.req, p.2 = Need.none ∨ ∃ r, p.2 = Need.this r) :
-    nock (seS1 M g x ctx o s) seCut = (softCuts axs s.req ([], [])).map fun c => C (seCutN c) (genNoun g x) := by
-  have htr := sk_trap hc g x o s M hM s.req ([], []) hreq
-  have e0 : seCutN (([] : List Pole), ([] : List (Nat × Nat × Need))) = C (A 0) (A 0) := rfl
-  rw [e0] at htr
-  rw [seCut_eq]
-  simp only [seS1, seS0, compCore, sk_sNoun] at htr ⊢
-  generalize comp.door = Dr at htr ⊢
-  generalize genNoun g x = GN at htr ⊢
-  simp [nock_exec, htr]
+/-! `+soft-cut` itself (`sk_gate`), its trap (`sk_trap`) and the push `seCut` (`se_cut`) are linked on
+every need in `CompSccLoopSoftCutAll.lean`. -/
 
 end Compiler
 end Formalization

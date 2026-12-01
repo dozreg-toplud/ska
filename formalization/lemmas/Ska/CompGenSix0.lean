@@ -11,11 +11,11 @@ README Gaps 12.39, item 12 (g).  At a goal with no entry a `%6` is phase S
 `u1` with the fork blocks `o0`, `o1` and the join, the branches run under
 `%next (ofSure u1) o1` and `%next (ofSure u0) o0` (goals with no entry, so
 `NextGC0` of the branches applies), `+sect` threads nothing (the branches'
-tag clause), the test (call-free, `%6`-free: `GenFrag`) runs under
+tag clause), the test (call-free, a `%6` of `%6`s: `PickFrag`) runs under
 `%pick yes nuh` and `+copy` puts the plain fork `[[yes x0] [nuh x1]]` in front
 of the test's result (`+past-fork` of a pure test is the identity).
 
-* `genFrag_frag`, `genFrag_sixCount`, `TagCS.mono`, `premG_ofSure`.
+* `genFrag_frag`, `genFrag_sixCount`, `genFrag_noSix`, `TagCS.mono`, `premG_ofSure`.
 * `sixBrG_fwd`, `sixBrG_bwd`: a lazy block of the fork, with a branch in
   `RunOKGen` under `%next (ofSure u) ob`, goes on through the fork block and
   the join to the goal (`sixBlkN_fwd`, `sixBlkN_bwd` of `CompSixNxRun.lean`
@@ -26,16 +26,21 @@ of the test's result (`+past-fork` of a pure test is the identity).
   nothing walks the entries only), `WalkOKL.growU`, `kern_tagCS`, `copy_blk`,
   `bind_eq_of`, `sixNextSimpleC_tail` (the end of the run, the fork small or
   big).
-* **`runOKGen_shut`**: a run whose lazy result is too big, behind
-  `+lazy-shut` (`+kern` fills the lazy blocks from one register `r` through
-  proxies) and `+copy` (adds `r` to the sure part), is in `RunOKGen` with no
-  entry: its own `sem` is taken with the input need `[ned r]` for `[s0 s]`,
+* **`runOKGen_shut`**: a run whose fork is too big, behind
+  `+lazy-shut` (`+kern` fills the fork's lazy blocks from one register `r`
+  through proxies) and `+copy` (adds `r` to the test's sure part), is in
+  `RunOKGen` with the test's entries: its own `sem` is taken with the input need `[ned r]` for `[s0 s]`,
   the kern's ops filling each lazy block from `r` (`kernFillL`).
+* `TagSG`, `tagSG_genFrag`: a `GenFrag` test under `%pick` sets only tags
+  and `cond` keys with its region as a suffix, and its result's entries'
+  blocks have such tags (the tag clause of `DoneGS` at a leaf).
 * **`closed0_n6_ent`**: `%6` at an entry-free goal is in `NextGC0`, with the
-  test in `GenFrag` and the branches in `NextGC0`: when the fork is small
-  the result is `+copy` of the test with the fork, when it is big
-  `runOKGen_shut` of that same run.  `closed0_n6 : Closed0N6`; the
-  contract on `Frag0` (`contract_frag0_of6`) is in `CompGenFour0.lean`.
+  test of `Frag0` in `DoneGS … true` (its result's entries kept, their tags
+  from `DoneGS`'s tag clause) and the
+  branches in `NextGC0`: when the fork is small the result is `+copy` of the
+  test with the fork, when it is big `runOKGen_shut` of that same run.
+  `closed0_n6 : Closed0N6` and the contract on `Frag0`
+  (`contract_frag0_of6`) are in `CompGenFour0.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -71,6 +76,16 @@ theorem genFrag_sixCount {f : Noun} {nm : Nomm} (h : GenFrag f nm) : sixCount nm
   | n5 _ _ ihp ihq => simp only [sixCount, ihp, ihq]
   | cons _ _ ihp ihq => simp only [sixCount, ihp, ihq]
   | n7 _ _ ihp ihq => simp only [sixCount, ihp, ihq]
+
+theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = true := by
+  induction h with
+  | n0 _ => rfl
+  | n1 _ => rfl
+  | n3 _ ih => simp only [noSix, ih]
+  | n4 _ ih => simp only [noSix, ih]
+  | n5 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | cons _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
 
 theorem TagCS.mono {R R' : List Nat} (hR : ∀ t, Sfx R' t → Sfx R t) {g0 g1 : Gen Map} (h : TagCS R' g0 g1) :
     TagCS R g0 g1 :=
@@ -207,68 +222,6 @@ end Blk
 
 /-! ## The fork past `+lazy-max`: `+lazy-shut` behind the run -/
 
-/-- **The gate of `+kern` does nothing on a need that asks nothing.** -/
-theorem kernGate_bunt (r o oL : Nat) (g : Gen Map) :
-    (kernGate r o oL (Sure.bunt : Sure S) : CM Map Unit) g = some ((), g) := by
-  unfold kernGate
-  rw [bind_apply, sureRequireLook_bunt]
-  simp [pure_apply]
-
-/-- **`+kern` on a lazy need whose sure part asks nothing**: the walk over
-the entries only, the block `o` untouched (`kern_specL` without the root). -/
-theorem kern_specBunt {o : Nat} {F : List (ForkE S)} {B : List (Nat × Lazy S)} {g g' : Gen Map} {r : Nat}
-    (h : kern o (mk Sure.bunt F B) g = some (r, g')) (hd : g.drop = false) (hI : CondBelow g) :
-    r = g.re ∧ WalkOKL (ProxyFor r) (KernPW (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
-      (entries (mk Sure.bunt F B : Lazy S)) := by
-  obtain ⟨rfl, h3⟩ := kern_walk h hd
-  have hI1 : CondBelow ({ g with re := g.re + 1 } : Gen Map) := fun k hk => by
-    have := hI k hk; simp only; omega
-  refine ⟨rfl, ?_⟩
-  unfold walkLazy at h3
-  rw [bind_apply, kernGate_bunt, Option.bind_some] at h3
-  split at h3
-  · rename_i hfb
-    simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
-    obtain ⟨rfl, rfl⟩ := hfb
-    have h' : some ((), ({ g with re := g.re + 1 } : Gen Map)) = some ((), g') := h3
-    cases h'
-    have e : entries (mk (Sure.bunt : Sure S) [] [] : Lazy S) = [] := by simp [entries, bondEntries, forkEntries]
-    rw [e]; exact WalkOKL.nil (ProxyFor.refl g.re) _ _
-  · obtain ⟨u2, g2, h2, h4⟩ := bind_some h3
-    have WF := walkForks_okL (ProxyFor.refl g.re) (fun _ _ _ a b => ProxyFor.trans a b)
-      (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernPW_mono g.re)
-      (kernGate_okW g.re o) F _ g2 h2 hd hI1
-    have WB := walkBonds_okL (ProxyFor.refl g.re) (fun _ _ _ a b => ProxyFor.trans a b)
-      (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernPW_mono g.re)
-      (kernGate_okW g.re o) B g2 g' h4 (WF.drop.trans hd) (WF.cnd.1.below hI1)
-    refine (WalkOKL.trans (C := ProxyFor g.re) (fun _ _ _ a b => ProxyFor.trans a b)
-      (fun _ _ h _ hk => ProxyFor.get_lt h hk) (kernPW_mono g.re) WF WB).perm ?_
-    simp only [entries]
-    exact List.perm_append_comm
-
-/-- **A walk that puts ops in front of lazy blocks grows the state**, the
-blocks at its labels being `[[] B fin]`. -/
-theorem WalkOKL.growU {C : Gen Map → Gen Map → Prop}
-    {P : Map (Nat × List Nat) → Nat → Nat → Nat → Sure S → List Pole → Prop} {g g' : Gen Map}
-    {es : List (Nat × Lazy S)} (W : WalkOKL C P g g' es)
-    (hb : ∀ e ∈ es, ∃ B fin, HoonMap.get g.blocks e.1 = some ⟨[], B, fin⟩) : GrowU g g' := by
-  have key : ∀ k, (HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∨
-      ∃ B fin A, HoonMap.get g.blocks k = some ⟨[], B, fin⟩ ∧ HoonMap.get g'.blocks k = some ⟨[], A, fin⟩ := by
-    intro k
-    by_cases hm : k ∈ es.map Prod.fst
-    · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
-      obtain ⟨B, fin, hB⟩ := hb e he
-      obtain ⟨As, hA, -, -⟩ := W.at_ e.1
-      exact Or.inr ⟨B, fin, _, hB, hA B fin hB⟩
-    · exact Or.inl (W.other k hm)
-  refine ⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ h => ?_, fun k b' h => ?_⟩
-  · rcases key k with e | ⟨B, fin, A, h1, h2⟩
-    · exact ⟨b, e.trans h, rfl, rfl⟩
-    · rw [h1] at h; cases h; exact ⟨_, h2, rfl, rfl⟩
-  · rcases key k with e | ⟨B, fin, A, h1, h2⟩
-    · exact Or.inl ⟨b', e.symm.trans h, rfl, rfl⟩
-    · rw [h2] at h; cases h; exact Or.inl ⟨_, h1, rfl, rfl⟩
-
 /-- **`+kern` adds keys with the tags of the lazy blocks of the need.** -/
 theorem kern_tagCS {R : List Nat} {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
     (h : kern o laz g = some (r, g')) (hd : g.drop = false) (he : ∀ e ∈ entries laz, TagOK R g e.1) :
@@ -278,291 +231,146 @@ theorem kern_tagCS {R : List Nat} {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r :
   exact TagCS.of_st (s3.trans (walkLazy_tag (kernGate_tag R g.re o) o laz _ g' h3 (Or.inl rfl)
     (fun e hm => (he e hm).st s3)))
 
-/-- **The block of `+copy`**: its ops, on registers of the two needs or
-fresh ones, in front of the hop; and the copy grows the state. -/
-theorem copy_blk {first : Next S} {second : Sure S} {g g' : Gen Map} {nex : Next S}
-    (h : copy first second g = some (nex, g')) (hd : g.drop = false) (h1 : NB g.re first.laz.ned)
-    (h2 : NB g.re second.ned) (hj : JumpsBelow (Termin.hop first.th) g.bo) (hu : UpBelow g) :
-    (∃ A, HoonMap.get g'.blocks g.bo = some ⟨[], A, Termin.hop first.th⟩ ∧
-      RegsIn (fun y => NMem first.laz.ned y ∨ NMem second.ned y ∨ (g.re ≤ y ∧ y < g'.re)) A) ∧
-    GrowU g g' ∧ g'.cond = g.cond := by
-  simp only [copy] at h
-  obtain ⟨o, g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨laz, g3, h1', h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  simp only [copyLazy] at h1'
-  obtain ⟨⟨n1, o1⟩, g2, h2', h1'⟩ := bind_some h1'
-  obtain ⟨_, g4, h3, h1'⟩ := bind_some h1'
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1'
-  obtain ⟨rfl, rfl⟩ := h1'
-  obtain ⟨Aops, eA, O⟩ := copyNeed_spec _ _ _ _ _ _ h2'
-  have RA := copyNeed_regsA (P := fun y => NMem first.laz.ned y ∨ NMem second.ned y ∨ g.re ≤ y) _ _ _ _ _ _ h2'
-    (fun y hy => Or.inr (Or.inr hy)) (fun y hy => Or.inl hy) (fun y hy => Or.inr (Or.inl hy)) (RegsIn.nil _)
-  have RB := copyNeed_regs _ _ _ _ _ _ h2' h1 h2 (RegsIn.nil _)
-  have dE : (g.emitted ⟨[], [], Termin.hop first.th⟩).drop = false := by simp [Gen.emitted, hd]
-  have d2 : g2.drop = false := by rw [O.gen]; exact dE
-  have GE := growU_emit (b := ⟨[], [], Termin.hop first.th⟩) hj hu
-  have G2 : GrowU (g.emitted ⟨[], [], Termin.hop first.th⟩) g2 := by
-    rw [O.gen]; exact growU_same rfl rfl (fun _ => rfl)
-  have G3 := growU_addOps h3 (G2.up (GE.up hu))
-  obtain ⟨b, hb, rfl⟩ := addOps_spec h3 d2
-  have hb' : b = ⟨[], [], Termin.hop first.th⟩ := by
-    rw [O.gen] at hb
-    have e := emitted_get g ⟨[], [], Termin.hop first.th⟩ hd
-    have e' : HoonMap.get ({ g.emitted ⟨[], [], Termin.hop first.th⟩ with re := g2.re } : Gen Map).blocks g.bo =
-      some ⟨[], [], Termin.hop first.th⟩ := e
-    rw [e'] at hb; cases hb; rfl
-  subst hb'
-  refine ⟨⟨o1, by simp [HoonMap.get_put], fun p hp x hx => ?_⟩, GE.trans (G2.trans G3), ?_⟩
-  · simp only at RA RB
-    rcases RA p hp x hx with e | e | e
-    · exact Or.inl e
-    · exact Or.inr (Or.inl e)
-    · exact Or.inr (Or.inr ⟨e, RB p hp x hx⟩)
-  · show g2.cond = g.cond
-    rw [O.gen]; unfold Gen.emitted; split <;> rfl
-
-/-- **A run behind `+lazy-shut`**: when the lazy need `mk s6 F []` of a run
-into `o` (the state `g1`, `+copy`'s `addOps o []` of `gE`) is too big,
-`+kern` fills the lazy blocks of `F` from one register `r` through proxies
-and `+copy` adds `r` to the sure part `s1`; the whole is in `RunOKGen` with
-no entry.  The run's own `sem` is taken with the input need `[ned r]` for
-the noun `[s0 s]`: the kern's ops fill each lazy block from `r`
-(`kernFillL`), and the copy block puts the subject in `r`. -/
+/-- **A run behind `+lazy-shut`**: when the fork `mk bunt F B` of a run into
+`o` (the state `g1`, `+copy`'s `addOps o []` of `gE`; its result `W` is the
+test's need `X` with the fork added) is too big, `+kern` fills the fork's
+lazy blocks from one register `r` through proxies and `+copy` adds `r` to
+`X`'s sure part; the whole is in `RunOKGen` with `X`'s entries.  The run's
+own `sem` is taken with the input need `[ned r]` for the noun `[s0 s]`: the
+kern's ops fill each lazy block of the fork from `r` (`kernFillL`), and the
+copy block puts the subject in `r`: the part shared with `six_doneGD` is
+`shutEnd_of`. -/
 theorem runOKGen_shut {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp}
-    {g0 g1 gE gK g9 : Gen Map} {s1 : Sure S} {F F' : List (ForkE S)} {B B' : List (Nat × Lazy S)} {o r : Nat}
+    {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : List (ForkE S)} {B : List (Nat × Lazy S)} {o r : Nat}
     {nex : NextL S}
-    (R : RunOKGen lib N P f L th noWit false g0 g1
-      ⟨mk ⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ F B, jmp0 o⟩)
-    (hEE : entries (mk (Sure.bunt : Sure S) F' B') = entries (mk (⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ : Sure S) F B))
-    (G : GrowU g0 g1) (hL : entries L = []) (hLs : ∀ x, NMem L.sure.ned x → x < g0.re) (hcl : Clean s1.ned)
-    (hs1 : ∀ x, NMem s1.ned x → g0.re ≤ x ∧ x < gE.re)
+    (R : RunOKGen lib N P f L th noWit false g0 g1 ⟨W, jmp0 o⟩)
+    (hW : W.sure = ⟨X.sure.ned, HoonSet.uni X.sure.lok HoonSet.empty⟩)
+    (hEE : entries W = entries X ++ entries (mk (Sure.bunt : Sure S) F B))
+    (hXl : ∀ e ∈ entries X, e.1 ∉ (entries (mk (Sure.bunt : Sure S) F B)).map Prod.fst)
+    (G : GrowU g0 g1) (hL : entries L = []) (hLs : ∀ x, NMem L.sure.ned x → x < g0.re) (hcl : Clean X.sure.ned)
+    (luX : Raw.LabUniq X) (eclX : ∀ e ∈ entries X, Clean e.2.sure.ned) (saX : SureApart X)
+    (hs1 : ∀ x, NMem X.sure.ned x → g0.re ≤ x ∧ x < gE.re)
     (hadd : addOps o [] gE = some ((), g1)) (hdE : gE.drop = false) (cbE : CondBelow gE) (uE : UpBelow gE)
-    (hk : kern o (mk Sure.bunt F' B') gE = some (r, gK))
-    (hc : copyL ⟨ofSure s1, jmp0 o⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) gK = some (nex, g9)) :
-    RunOKGen lib N P f L th noWit false g0 g9 nex ∧ GrowU g0 g9 ∧ ResG L g0 g9 nex.laz ∧ entries nex.laz = [] ∧
-      ∀ Rg : List Nat, (∀ e ∈ entries (mk (Sure.bunt : Sure S) F' B'), TagOK Rg g1 e.1) → TagCS Rg g1 g9 := by
-  have cl9 : Clean nex.laz.sure.ned := clean_copyL hc (by simpa [ofSure] using hcl) (by simp [ofSure, Clean])
-  have tg9 := fun Rg => (copyL_tagC (R := Rg) hc (noEntries_ofSure s1) (noEntries_ofSure _)).1
+    (hk : kern o (mk Sure.bunt F B) gE = some (r, gK))
+    (hc : copyL ⟨X, jmp0 o⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) gK = some (nex, g9)) :
+    RunOKGen lib N P f L th noWit false g0 g9 nex ∧ GrowU g0 g9 ∧ ResG L g0 g9 nex.laz ∧
+      entries nex.laz = entries X ∧
+      ∀ Rg : List Nat, (∀ e ∈ entries W, TagOK Rg g1 e.1) →
+        TagCS Rg g1 g9 ∧ ∀ e ∈ entries nex.laz, TagOK Rg g9 e.1 := by
   obtain ⟨A1, r1, b1, d1⟩ := addOps_nil hadd
   have c1 : g1.cond = gE.cond := (KC.addOps' _ _).keep _ _ _ hadd
   have t1 : g1.tags = gE.tags := (KT.addOps' _ _).keep _ _ _ hadd
-  obtain ⟨rfl, W⟩ := kern_specBunt hk hdE cbE
-  have cbE1 : CondBelow ({ gE with re := gE.re + 1 } : Gen Map) := fun k hk => by
-    have := cbE k hk; simp only; omega
-  have cbK : CondBelow gK := W.cnd.1.below cbE1
-  have reK : gE.re + 1 ≤ gK.re := W.le
-  have g0E : g0.re ≤ gE.re := by have := R.re; omega
-  have boK : gK.bo = gE.bo := W.bo
-  have dK : gK.drop = false := W.drop.trans hdE
-  have eE := hEE
-  have labs : ∀ e ∈ entries (mk (Sure.bunt : Sure S) F' B'), g0.bo ≤ e.1 ∧ e.1 < g1.bo ∧
-      ∃ B th', HoonMap.get g1.blocks e.1 = some ⟨[], B, Termin.hop th'⟩ := fun e he => by
-    obtain ⟨h1, B, th', h2⟩ := R.labs e (eE ▸ he)
+  have inX : ∀ e ∈ entries X, e ∈ entries W := fun e he => by rw [hEE]; exact List.mem_append_left _ he
+  have inF : ∀ e ∈ entries (mk (Sure.bunt : Sure S) F B), e ∈ entries W := fun e he => by
+    rw [hEE]; exact List.mem_append_right _ he
+  have TAG : ∀ Rg : List Nat, (∀ e ∈ entries W, TagOK Rg g1 e.1) →
+      TagCS Rg g1 g9 ∧ ∀ e ∈ entries nex.laz, TagOK Rg g9 e.1 := fun Rg he => by
+    have T1 : TagCS Rg g1 gE := TagCS.of_eqs t1.symm c1.symm d1.symm
+    have TK := kern_tagCS (R := Rg) hk hdE (fun e hm => (he e (inF e hm)).cs T1)
+    obtain ⟨T9, E9⟩ := copyL_tagC (R := Rg) hc (fun e hm => ((he e (inX e hm)).cs T1).cs TK)
+      (noEntries_ofSure _)
+    exact ⟨T1.trans (TK.trans T9), E9⟩
+  have hWn : W.sure.ned = X.sure.ned := by rw [hW]
+  have labs : ∀ e ∈ entries W, g0.bo ≤ e.1 ∧
+      e.1 < g1.bo ∧ ∃ B th', HoonMap.get g1.blocks e.1 = some ⟨[], B, Termin.hop th'⟩ := fun e he => by
+    obtain ⟨h1, B, th', h2⟩ := R.labs e he
     rcases h1 with h1 | h1
     · rw [hL] at h1; cases h1
     · exact ⟨h1.1, h1.2, B, th', h2⟩
-  have GK0 := W.growU (fun e he => by
-    obtain ⟨_, _, B, th', h2⟩ := labs e he
-    exact ⟨B, _, (A1 e.1).symm.trans h2⟩)
-  have GK : GrowU gE gK := ⟨GK0.bo, GK0.drop, GK0.keep, GK0.new⟩
-  have G1E : GrowU g1 gE := growU_same b1.symm d1.symm (fun k => (A1 k).symm)
-  have TK := fun Rg (he : ∀ e ∈ entries (mk (Sure.bunt : Sure S) F' B'), TagOK Rg g1 e.1) =>
-    kern_tagCS (R := Rg) hk hdE (fun e hm => (he e hm).cs (TagCS.of_eqs t1.symm c1.symm d1.symm))
-  -- `+copy`
-  rw [show (⟨ofSure s1, jmp0 o⟩ : NextL S) = Next.toL ⟨s1, jmp0 o⟩ from rfl, copyL_toL, map_apply] at hc
-  obtain ⟨⟨nexO, g9'⟩, hcO, e9⟩ := Option.map_eq_some_iff.mp hc
-  simp only [Prod.mk.injEq] at e9
-  obtain ⟨rfl, e9b⟩ := e9
-  obtain rfl := e9b.symm
-  obtain ⟨EK9, thO, bo9, regO, CP⟩ := copy_ok hcO
-  have e9re : gK.re ≤ g9.re := EK9.1
-  have ho : 1 ≤ o ∧ o < gE.bo := ⟨R.lo, by have := R.hi; simp only [jmp0] at this ⊢; omega⟩
-  obtain ⟨⟨A9, hA9, rA9⟩, GK9, cK9⟩ := copy_blk hcO dK (fun y hy => by have := hs1 y hy; omega)
-    (fun y hy => by simp only [NMem] at hy; omega) (jumpsBelow_hop ho.1 (by simp only [jmp0]; omega)) (GK.up uE)
-  have CPre : CopyPre s1.ned (Need.this gE.re) gK.re :=
-    ⟨hcl, trivial, ⟨R.dist, trivial, fun x hx hx' => by
-      have := hs1 x hx; simp only [NMem] at hx'; omega⟩, fun y hy => by
-      rcases hy with hy | hy
-      · have := hs1 y hy; omega
-      · simp only [NMem] at hy; omega⟩
-  obtain ⟨Dist9, FitsIff, Sem9⟩ := CP CPre
-  have eN : entries (Next.toL nexO).laz = [] := entries_ofSure _
-  -- `cond` along the way
-  have cE : ∀ k, k < gE.re + 1 → HoonMap.get gK.cond k = HoonMap.get gE.cond k := fun k hk =>
-    W.cnd.get_lt hk
-  have nE : ∀ x, NMem s1.ned x → HoonMap.get g9.cond x = Option.none := fun x hx => by
-    rw [cK9, cE x (by have := hs1 x hx; omega), ← c1]; exact R.ncond x hx
-  have nr : HoonMap.get g9.cond gE.re = Option.none := by
-    rw [cK9, cE _ (Nat.lt_succ_self _)]; exact condBelow_none cbE (Nat.le_refl _)
-  have nK : ∀ x, gK.re ≤ x → HoonMap.get g9.cond x = Option.none := fun x hx => by
-    rw [cK9]; exact condBelow_none cbK hx
-  -- the copy block, unproxied
-  have blk9 : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g9.re → HoonMap.get cf k = HoonMap.get g9.cond k) →
-      (HoonMap.get g9.blocks gK.bo).map (unproxyBlob cf) = HoonMap.get g9.blocks gK.bo := fun cf hcf => by
-    rw [hA9, Option.map_some]
-    congr 1
-    refine unproxyBlob_fix (P := fun y => NMem s1.ned y ∨ y = gE.re ∨ (gK.re ≤ y ∧ y < g9.re))
-      (b := ⟨[], A9, Termin.hop (jmp0 o)⟩) (fun x hx => ?_)
-      ⟨fun x hx => absurd hx List.not_mem_nil, fun p hp x hx => ?_, jmpIn_jmp0 _ _⟩
-    · rcases hx with hx | rfl | ⟨h1, h2⟩
-      · rw [hcf x (by have := hs1 x hx; have := EK9.1; omega)]; exact nE x hx
-      · rw [hcf _ (by have := EK9.1; omega)]; exact nr
-      · rw [hcf x h2]; exact nK x h1
-    · rcases rA9 p hp x hx with e | e | e
-      · exact Or.inl e
-      · exact Or.inr (Or.inl e)
-      · exact Or.inr (Or.inr e)
-  -- the agreement the run asks, from the program's
-  have ag6 : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g9.re → HoonMap.get cf k = HoonMap.get g9.cond k) →
-      ∀ (cc : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun) (s0 s : Noun) (st : σ) (t : Trace),
-      (∀ x, NMem ned x → g9.re ≤ x) →
-      AgreeG lib O cc gul st t cf ned g0 g9 (Next.toL nexO).laz s0 s →
-      AgreeG lib O cc gul st t cf (Need.pair ned (Need.this gE.re)) g0 g1
-        (mk ⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ F B) (C s0 s) s := by
-    intro cf hcf cc ned σ O gul s0 s st t hned ag
-    have hcfK : ∀ k, k < gK.re → HoonMap.get cf k = HoonMap.get gK.cond k := fun k hk => by
-      rw [hcf k (by have := EK9.1; omega), cK9]
-    refine ⟨fun k h0 h1 hnl => ?_, fun k hk h0 => ?_⟩
-    · rw [ag.1 k h0 (by omega) (by rw [eN]; simp), EK9.2.2.2 k (by omega),
-        W.other k (by rw [eE]; exact hnl), A1 k]
-    · obtain ⟨As, hA, pA, qA⟩ := W.at_ k
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hk
-      obtain ⟨_, he1, Bb, th', hB⟩ := labs e (eE.symm ▸ he)
-      have pA' : (As.map Prod.fst).Perm
-          (suresAt (mk (⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ : Sure S) F B) e.1) := by
-        have e2 : suresAt (mk (⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ : Sure S) F B) e.1 =
-            atL (entries (mk (Sure.bunt : Sure S) F' B')) e.1 := by rw [eE]; rfl
-        rw [e2]; exact pA
-      have hen : ∀ e' ∈ entries (mk (⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ : Sure S) F B),
-          Distinct e'.2.sure.ned ∧ ∀ x, NMem e'.2.sure.ned x → x < gE.re ∧ HoonMap.get cf x = Option.none :=
-        fun e' he' => ⟨(R.eregs e' he').1, fun x hx => by
-          have hlt : x < gE.re := by
-            rcases (R.eregs e' he').2 x hx with ⟨e0, he0, _⟩ | h | h
-            · rw [hL] at he0; cases he0
-            · have := hLs x h; omega
-            · omega
-          refine ⟨hlt, ?_⟩
-          rw [hcfK x (by omega), cE x (by omega), ← c1]; exact R.econd e' he' x hx⟩
-      have hK6 : ∀ x, NMem (Need.pair ned (Need.this gE.re)) x → x = gE.re ∨ gK.re ≤ x := fun x hx => by
-        rcases hx with hx | hx
-        · exact Or.inr (by have := hned x hx; omega)
-        · exact Or.inl hx
-      have hcr : HoonMap.get cf gE.re = Option.none := by rw [hcf _ (by omega)]; exact nr
-      refine ⟨_, Bb, th', hB, ?_, (kernFillL pA' qA R.labDisj hen (Nat.lt_succ_self _) (by omega) hcr hcfK
-        (W.cnd.unproxy_range cbE1 hcfK)
-        (fun R (hR : HoldsN (Need.pair ned (Need.this gE.re)) R (C s0 s)) => hR.2) hK6).mono (Nat.le_of_eq r1)⟩
-      rw [ag.1 e.1 (by omega) (by omega) (by rw [eN]; simp), EK9.2.2.2 e.1 (by omega),
-        hA Bb _ ((A1 e.1).symm.trans hB)]
-      simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, List.map_append]
-  -- the keeps
-  have kK : ∀ (ned : Need), (∀ x, NMem ned x → g9.re ≤ x) → ∀ (R0 R' : Map (Option Noun)),
-      (∀ y, ¬ NMem s1.ned y → ¬ NMem (Need.this gE.re) y → SkaModel.read y R' = SkaModel.read y R0) →
-      ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) → SkaModel.read x R' = SkaModel.read x R0 := by
-    intro ned hned R0 R' k x hx
-    refine k x (fun hm => ?_) (fun hm => ?_)
-    · have := hs1 x hm
-      rcases hx.1 with h | h
-      · omega
-      · have := hned x h; have := EK9.1; omega
-    · simp only [NMem] at hm
-      rcases hx.1 with h | h
-      · have := R.re; omega
-      · have := hned x h; have := EK9.1; omega
-  have hcf1 : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g9.re → HoonMap.get cf k = HoonMap.get g9.cond k) →
-      ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun cf hcf k hk => by
-    rw [hcf k (by have := EK9.1; omega), cK9, cE k (by omega), c1]
-  have agK : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g9.re → HoonMap.get cf k = HoonMap.get g9.cond k) →
-      ∀ (cc : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun) (s0 s : Noun) (st : σ) (t : Trace),
-      AgreeG lib O cc gul st t cf ned g0 g9 (Next.toL nexO).laz s0 s → Agree cc gK g9 :=
-    fun cf hcf cc ned σ O gul s0 s st t ag k h0 h1 => by
-      have ek : k = gK.bo := by omega
-      subst ek
-      rw [ag.1 gK.bo (by have := R.bo; omega) h1 (by rw [eN]; simp), blk9 cf hcf]
-  have lu9 : Raw.LabUniq (Next.toL nexO).laz := Raw.labUniq_ofSure _
-  have nE9 : ∀ {Q : Nat × Lazy S → Prop}, ∀ e ∈ entries (Next.toL nexO).laz, Q e := fun e he => by
-    rw [eN] at he; cases he
-  have fitsE : ∀ s, FitsS (⟨Need.this gE.re, HoonSet.empty⟩ : Sure S) s :=
-    fun s => ⟨trivial, fun a ha => by rw [toList_empty] at ha; cases ha⟩
-  refine ⟨{ re := by have := R.re; have := EK9.1; omega
-            bo := by have := R.bo; omega
-            drop := EK9.2.2.1.trans (dK.trans (hdE.symm.trans (d1.symm.trans R.drop)))
-            keep := fun k hk hn => ?_
-            grow := (G.trans (G1E.trans (GK.trans GK9))).toG
-            cfr := ?_
-            lo := by simp only [Next.toL, thO, jmp0]; omega
-            hi := by simp only [Next.toL, thO, jmp0]; omega
-            ent := Or.inl ⟨_, by simp only [Next.toL, thO, jmp0]; exact hA9, rfl, by simp only [Next.toL, thO, jmp0]⟩
+  have eW : ∀ e ∈ entries W, ∀ x, NMem e.2.sure.ned x → NMem L.sure.ned x ∨ (g0.re ≤ x ∧ x < g1.re) :=
+    fun e he x hx => by
+      rcases (R.eregs e he).2 x hx with ⟨e0, he0, _⟩ | h | h
+      · rw [hL] at he0; cases he0
+      · exact Or.inl h
+      · exact Or.inr h
+  have E := shutEnd_of lib (X := X) (W := W) hW hEE hXl labs
+    (fun e he => ⟨(R.eregs e he).1, fun x hx => by
+      rcases eW e he x hx with h | h
+      · have := hLs x h; have := R.re; omega
+      · omega⟩)
+    R.econd R.labDisj (hWn ▸ R.dist) hcl (fun x hx => R.ncond x (hWn ▸ hx)) hs1 (by have := R.re; omega) R.bo
+    ⟨R.lo, R.hi⟩ hadd hdE cbE uE hk hc
+  have hX : ∀ e ∈ entries nex.laz, e ∈ entries W := fun e he => by rw [E.ent] at he; exact inX e he
+  have lu9 : Raw.LabUniq nex.laz := by
+    intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · rw [E.laz]; exact luX (0, X) List.mem_cons_self
+    · rw [E.ent] at he; exact luX e (List.mem_cons_of_mem _ he)
+  obtain ⟨A9, hA9⟩ := E.hop
+  have ho : 1 ≤ o ∧ o < g1.bo := ⟨R.lo, R.hi⟩
+  refine ⟨{ re := by have := R.re; have := E.re; omega
+            bo := by have := R.bo; rw [E.bo]; omega
+            drop := by rw [E.drop]; exact R.drop
+            keep := fun k hk hn => by
+              rw [E.blk k (by have := R.bo; omega) (fun hm => by
+                obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm; have := (labs e (inF e he)).1; omega)]
+              exact R.keep k hk hn
+            grow := (G.trans E.grow).toG
+            cfr := R.cfr.trans E.cfr
+            lo := by rw [E.th]; simp only [jmp0]; omega
+            hi := by rw [E.th, E.bo]; simp only [jmp0]; omega
+            ent := Or.inl ⟨⟨[], A9, Termin.hop (jmp0 o)⟩, by rw [E.th]; exact hA9, rfl, by rw [E.th]; rfl⟩
             regs := fun y hy => by
-              rcases regO y hy with h | h | h
-              · exact Or.inr ⟨(hs1 y h).1, by have := (hs1 y h).2; have := EK9.1; omega⟩
-              · simp only [NMem] at h; exact Or.inr ⟨by have := R.re; omega, by have := EK9.1; omega⟩
+              rcases E.regs y hy with h | h
+              · exact Or.inr ⟨(hs1 y h).1, by have := (hs1 y h).2; have := E.re; omega⟩
               · exact Or.inr ⟨by have := R.re; omega, h.2⟩
-            dist := Dist9
-            eregs := fun e he => by rw [eN] at he; cases he
-            labs := fun e he => by rw [eN] at he; cases he
-            labDisj := by unfold LabDisj; rw [eN]; exact List.Pairwise.nil
+            dist := E.dist
+            eregs := fun e he => ⟨(R.eregs e (hX e he)).1, fun x hx => by
+              rcases eW e (hX e he) x hx with h | h
+              · exact Or.inr (Or.inl h)
+              · exact Or.inr (Or.inr ⟨h.1, by have := E.re; omega⟩)⟩
+            labs := fun e he => by
+              obtain ⟨l0, l1, B, th', hB⟩ := labs e (hX e he)
+              refine ⟨Or.inr ⟨l0, by rw [E.bo]; omega⟩, B, th', ?_⟩
+              rw [E.blk e.1 l1 (by rw [E.ent] at he; exact hXl e he)]; exact hB
+            labDisj := by
+              have hd := R.labDisj
+              unfold LabDisj at hd ⊢
+              rw [hEE] at hd; rw [E.ent]
+              exact (List.pairwise_append.mp hd).1
             dreg := fun s v d w r hq hr => by simp only [noWit] at hq; subst hq; exact hr.elim
-            ncond := fun y hy => by
-              rcases regO y hy with h | h | h
-              · exact nE y h
-              · simp only [NMem] at h; subst h; exact nr
-              · exact nK y h.1
-            econd := fun e he => by rw [eN] at he; cases he
+            ncond := E.ncond
+            econd := fun e he x hx => by
+              have hlt : x < g1.re := by
+                rcases eW e (hX e he) x hx with h | h
+                · have := hLs x h; have := R.re; omega
+                · exact h.2
+              rw [E.cond x hlt]; exact R.econd e (hX e he) x hx
             fronts := fun e he => absurd he (by simp [hL])
-            nec := fun s hs hf => R.nec s hs (fun f6 => hf ((FitsIff s).mpr
-              ⟨⟨f6.1, (looks_uni_empty _ _).mp f6.2⟩, fitsE s⟩))
+            nec := fun s hs hf => R.nec s hs (fun f6 => hf (E.fits s f6))
             front := fun a ha => absurd ha (by simp [hL])
             sem := ?_
-            semB := ?_ }, G.trans (G1E.trans (GK.trans GK9)),
-    ⟨lu9, cl9, nE9, nE9, nE9⟩, eN,
-    fun Rg he => (TagCS.of_eqs t1.symm c1.symm d1.symm).trans ((TK Rg he).trans (tg9 Rg))⟩
-  · rw [EK9.2.2.2 k (by have := R.bo; omega), W.other k (fun hm => by
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm; have := (labs e he).1; omega)]
-    exact (A1 k).symm.trans (R.keep k hk hn)
-  · exact R.cfr.trans ((condFresh_of_eq (by omega) c1.symm).trans
-      ((condFresh_of_eq (g0 := gE) (g1 := { gE with re := gE.re + 1 }) (Nat.le_succ _) rfl).trans
-        (W.cnd.1.trans (condFresh_of_eq EK9.1 cK9))))
+            semB := ?_ }, G.trans E.grow,
+    ⟨lu9, E.clean, fun e he => by rw [E.ent] at he; exact eclX e he,
+      fun e he x hx hx' => by
+        have he' := he
+        rw [E.ent] at he'
+        rcases E.regs x hx' with h | h
+        · exact saX e he' x hx h
+        · rcases eW e (hX e he) x hx with h' | h'
+          · have := hLs x h'; have := R.re; omega
+          · omega,
+      fun e he x hx => by
+        rcases eW e (hX e he) x hx with h | h
+        · exact Or.inr (Or.inl h)
+        · exact Or.inr (Or.inr ⟨h.1, by have := E.re; omega⟩)⟩, E.ent, TAG⟩
   · -- forward
     intro cf hcf cc ned σ Inv ν O n gul hN hSt hFw st t tm s0 s rt hI htr hs hm ag hned regs hh hn
-    obtain ⟨R', hR1, hR2, kR, eJ⟩ := Sem9 dK cc (agK cf hcf cc ned σ O gul s0 s st t (ag st t)) lib σ O st regs t
-      gul s hh
-    have G6 := R.sem cf (hcf1 cf hcf) cc (Need.pair ned (Need.this gE.re)) σ Inv ν O n gul hN hSt hFw st t tm
-      (C s0 s) s rt hI htr hs hm (fun st' t' => ag6 cf hcf cc ned σ O gul s0 s st' t' hned (ag st' t'))
-      (fun x hx => by
-        rcases hx with hx | hx
-        · have := hned x hx; have := EK9.1; omega
-        · simp only [NMem] at hx; omega) R' ⟨hR1.1, (looks_uni_empty _ _).mpr hR1.2⟩
-      ⟨HoldsN.agree ned (fun y hy => (kK ned hned regs R' kR y ⟨Or.inr hy, fun e => by
-          have := hned y hy; have := hLs y e; have := R.re; have := EK9.1; omega⟩)) hn, hR2.1⟩
+    obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s hned ag
+    obtain ⟨R', hW', hN', kK, eJ⟩ := K st t regs hh hn
+    have G6 := R.sem cf hcf1 cc _ σ Inv ν O n gul hN hSt hFw st t tm (C s0 s) s rt hI htr hs hm ag6 hb6 R' hW' hN'
     refine goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) ?_
-    exact goalSemCM_step (Needs.le_refl _) (kK ned hned regs R' kR) eJ _ rt
+    exact goalSemCM_step (Needs.le_refl _) (fun x hx => kK x hx.1) eJ _ rt
       (goalSemCM_monoK (fun x hx => ⟨hx.1.imp id Or.inl, hx.2⟩) _ _ (goalSemCMD_toCM G6))
   · -- backward
     intro cf hcf cc ned σ Inv ν O gul hN hSt hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨R', hR1, hR2, kR, eJ⟩ := Sem9 dK cc (agK cf hcf cc ned σ O gul s0 s st t (ag st t)) lib σ O st regs t
-      gul s hh
-    obtain ⟨rt, hrt, G6⟩ := R.semB cf (hcf1 cf hcf) cc (Need.pair ned (Need.this gE.re)) σ Inv ν O gul hN hSt hB
-      st t tm (C s0 s) s hI htr hs (fun st' t' => ag6 cf hcf cc ned σ O gul s0 s st' t' hned (ag st' t'))
-      (fun x hx => by
-        rcases hx with hx | hx
-        · have := hned x hx; have := EK9.1; omega
-        · simp only [NMem] at hx; omega) R' ⟨hR1.1, (looks_uni_empty _ _).mpr hR1.2⟩
-      ⟨HoldsN.agree ned (fun y hy => (kK ned hned regs R' kR y ⟨Or.inr hy, fun e => by
-          have := hned y hy; have := hLs y e; have := R.re; have := EK9.1; omega⟩)) hn, hR2.1⟩
-      res (eJ.symm.trans hres)
+    obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s hned ag
+    obtain ⟨R', hW', hN', kK, eJ⟩ := K st t regs hh hn
+    obtain ⟨rt, hrt, G6⟩ := R.semB cf hcf1 cc _ σ Inv ν O gul hN hSt hB st t tm (C s0 s) s hI htr hs ag6 hb6
+      R' hW' hN' res (eJ.symm.trans hres)
     refine ⟨rt, hrt, goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) ?_⟩
-    exact goalSemCM_step (Needs.le_refl _) (kK ned hned regs R' kR) eJ _ rt
+    exact goalSemCM_step (Needs.le_refl _) (fun x hx => kK x hx.1) eJ _ rt
       (goalSemCM_monoK (fun x hx => ⟨hx.1.imp id Or.inl, hx.2⟩) _ _ (goalSemCMD_toCM G6))
-
-/-- **A bind whose first step is known.** -/
-theorem bind_eq_of {α β : Type} {x : CM Map α} {f : α → CM Map β} {g g' : Gen Map} {a : α} {r : β × Gen Map}
-    (hx : x g = some (a, g')) (h : (x >>= f) g = some r) : f a g' = some r := by
-  rw [bind_apply, hx] at h; exact h
 
 /-- **The end of `sixNextSimpleC`** from the steps `sixNextSimpleC_apart`
 names: `+copy` of the fork when it is small, `+lazy-shut` first when it is
@@ -599,20 +407,43 @@ theorem sixNextSimpleC_tail {cod : Bell → Option Bool} {rp rq rr : CGoalL S �
   have h11 := bind_eq_of hC h10
   exact h11
 
+/-! ## The tags of a test under `%pick` -/
+
+/-- **The tag clause of a run under `%done` or `%pick` with arg-free jumps**
+(the goals of `SixGoal`, without the bound on labels): the run sets only
+tags and adds only `cond` keys with its region as a suffix, and its result's
+entries' blocks have such tags (`TagCA` at the goals that are not `%next`). -/
+abbrev TagSG (env : CallEnv) (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S),
+    NotNext goal → GoalIn 0 goal → g0.drop = false →
+    runLC env sup nm goal.toL region g0 = some (nex, g1) →
+    TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+
+/-- **A `GenFrag` leaf meets `TagSG`** (`runX_tags`, and `runX_keeps` for
+`cond`). -/
+theorem tagSG_genFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : GenFrag f nm) :
+    TagSG (S := S) (Map := Map) env nm := by
+  intro sup region g0 g1 nex goal _ gi d0 hr
+  have hfx : FragX (S := S) nm := FragX.frag (genFrag_frag h)
+  rw [runLC_eq env nm (Nomm.noCall_of_pure nm (genFrag_pure h))] at hr
+  have h6 : sixCount nm ≤ 255 := by rw [genFrag_sixCount h]; omega
+  have K := runX_keeps hfx d0 (gi.mono (Nat.zero_le _)) h6 hr
+  have T := runX_tags hfx d0 (gi.mono (Nat.zero_le _)) h6 hr
+  exact ⟨⟨T.step, CondTag.of_eq K.cnd, K.keeps.drop⟩, T.ent⟩
+
 /-! ## `%6` at an entry-free goal -/
 
 /-- **`[6 c a b]` under `%next` at an entry-free goal is in `NextGC0`**,
-with the test in `GenFrag`, the branches in `NextGC0`, and their entries
-bounded so that the fork stays below `+lazy-max`. -/
+with the test of `PickFrag` (in the class at `%pick`: `DoneGS … true`, and
+`TagSG`), the branches in `NextGC0`: the result is the test's with the fork
+added (`+copy`), or past `+lazy-max` the test's with the shut register
+(`runOKGen_shut`); the test's entries keep their labels, fills and tags. -/
 theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c a b : Nomm}
-    (hcg : GenFrag fc c)
+    (hcp : c.pure = true) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
     (Ha : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a)
     (Hb : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) :
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
   intro P sup region g0 g9 L th nex H hL h
-  have hcp : c.pure = true := genFrag_pure hcg
-  have h6c : sixCount c = 0 := genFrag_sixCount hcg
-  have hfx : FragX (S := S) c := FragX.frag (genFrag_frag hcg)
   rw [runLC_six_nextE env sup c a b hL th region] at h
   obtain ⟨u0, u1, x1, x0, xc, lz, lw, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hw, hC, hrest⟩ :=
     sixNextSimpleC_apart h
@@ -685,33 +516,20 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have cbS : CondBelow gS := fun k hk => by
     rw [cS] at hk; rw [reS]; exact Ra.cfr.below cbR k hk
   -- the test
-  have Hc : PickD (S := S) (Map := Map) lib N env P fc c (2 * sixCount c) :=
-    pickD_of_uok lib env (uok_x lib hfx) (genFrag_minkEq hcg lib P) (by omega)
-  obtain ⟨Rc, sc⟩ := Hc (region := region) (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) rfl rfl
-    ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
-      by simp only [jmp0]; omega⟩ (by omega) dS uS clS cbS hC
-  have exc : entries xc.laz = [] := List.eq_nil_of_length_eq_zero (by rw [h6c] at sc; omega)
+  have hgc : SixGoal true gS.bo (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) :=
+    ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
+      by simp only [jmp0]; omega⟩
+  obtain ⟨Rc, luc, cxc, eclc, sac, TSC, Ec⟩ := Hc P _ hgc (by omega) dS uS clS cbS hC
   have uC : UpBelow gC := Rc.grow.up uS
   have dC : gC.drop = false := Rc.ext.2.2.1.trans dS
   have bSC : gQ.bo + 2 ≤ gC.bo := by have := Rc.ext.2.1; omega
   have rSC : gQ.re ≤ gC.re := by have := Rc.ext.1; omega
-  have hCL := hC
-  rw [show (CGoalL.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoalL S) =
-      CGoal.toL (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) from rfl,
-    runLC_eq env c (Nomm.noCall_of_pure c hcp)] at hCL
-  have Kc0 : KeepX S Map c := runX_keeps hfx
-  have Tc0 : TagX S Map c := runX_tags hfx
-  have Cc0 : CleanA S Map c := runX_clean hfx
-  have Kc := Kc0 (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) dS
-    ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by omega) hCL
-  have Tc := Tc0 (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1))) dS
-    ⟨jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩ (by omega) hCL
-  have cxc : Clean xc.laz.sure.ned := Cc0 (goal := CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)))
-    trivial hCL
+  have lc : ∀ e ∈ entries xc.laz, gQ.bo + 2 ≤ e.1 ∧ e.1 < gC.bo := fun e he =>
+    ⟨by have := (Rc.labs e he).1; omega, (Rc.labs e he).2.1⟩
   -- `+copy` of the test with the fork: the result when the fork is small
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ gQ.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)
-    rw [exc] at hm; cases hm
+    have := lc _ hm; omega
   have dE : (gC.emitted ⟨[], [], Termin.hop xc.th⟩).drop = false := by simp [Gen.emitted, dC]
   obtain ⟨nexV, g9V, hcp9⟩ : ∃ nexV g9V, copyL xc (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] [])
       gC = some (nexV, g9V) := by
@@ -727,13 +545,12 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have TQS : TagCS region gQ gS :=
     ⟨fun o t e => by rw [tS] at e; exact tagStep_sixGenL ⟨[gF.id], rfl⟩ gQ x0.th x1.th o t e,
       CondTag.of_eq cS, dS.trans dQ.symm⟩
-  have TSC : TagCS region gS gC := ⟨Tc.step, CondTag.of_eq Kc.cnd, Kc.keeps.drop⟩
   have ty := tags_sixGenL_y (g2 := gQ) x0.th x1.th (gF.id :: region) dQ
   have tyS : TagOK region gS gQ.bo := fun t e => by
     rw [tS, ty.1] at e; cases e; exact ⟨[gF.id], rfl⟩
   have tnS : TagOK region gS (gQ.bo + 1) := fun t e => by
     rw [tS, ty.2] at e; cases e; exact ⟨[gF.id], rfl⟩
-  obtain ⟨Scp, Ecp⟩ := copyL_tagC (R := region) hcp9 (fun e he => by rw [exc] at he; cases he)
+  obtain ⟨Scp, Ecp⟩ := copyL_tagC (R := region) hcp9 Ec
     (fun e he => by
       rw [entries_six] at he
       rcases List.mem_append.mp he with h' | h'
@@ -805,14 +622,18 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have w1 : WrapL (gQ.bo + 1) x1.laz x1.laz := Or.inl rfl
   have en := entries_copy_six xc.laz (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
     gQ.bo (gQ.bo + 1) x0.laz x1.laz
-  rw [exc, List.nil_append] at en
-  have memK : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), e ∈ (gQ.bo, x0.laz) :: entries x0.laz ∨
-      e ∈ (gQ.bo + 1, x1.laz) :: entries x1.laz := fun e he => by
-    rw [en] at he; exact List.mem_append.mp he
-  have in0 : ∀ e ∈ (gQ.bo, x0.laz) :: entries x0.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := fun e he => by
+  have memK : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), e ∈ entries xc.laz ∨
+      e ∈ (gQ.bo, x0.laz) :: entries x0.laz ∨ e ∈ (gQ.bo + 1, x1.laz) :: entries x1.laz := fun e he => by
+    rw [en] at he
+    rcases List.mem_append.mp he with h' | h'
+    · exact Or.inl h'
+    · exact Or.inr (List.mem_append.mp h')
+  have inC : ∀ e ∈ entries xc.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := fun e he => by
     rw [en]; exact List.mem_append_left _ he
+  have in0 : ∀ e ∈ (gQ.bo, x0.laz) :: entries x0.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := fun e he => by
+    rw [en]; exact List.mem_append_right _ (List.mem_append_left _ he)
   have in1 : ∀ e ∈ (gQ.bo + 1, x1.laz) :: entries x1.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := fun e he => by
-    rw [en]; exact List.mem_append_right _ he
+    rw [en]; exact List.mem_append_right _ (List.mem_append_right _ he)
   have hd0 : ∀ e ∈ (gQ.bo, x0.laz) :: entries x0.laz, e.1 = gQ.bo ∨ (gR.bo ≤ e.1 ∧ e.1 < gQ.bo) := fun e he => by
     rcases List.mem_cons.mp he with rfl | h'
     · exact Or.inl rfl
@@ -822,35 +643,44 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       rcases List.mem_cons.mp he with rfl | h'
       · exact Or.inl rfl
       · exact Or.inr (lb e h')
-  have labW : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), gF.bo ≤ e.1 ∧ e.1 < gQ.bo + 2 := fun e he => by
-    rcases memK e he with h' | h'
+  have labW : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), gF.bo ≤ e.1 ∧ e.1 < gC.bo := fun e he => by
+    rcases memK e he with h' | h' | h'
+    · have := lc e h'; omega
     · rcases hd0 e h' with h'' | h'' <;> omega
     · rcases hd1 e h' with h'' | h'' <;> omega
+  have nC0 : ∀ e ∈ (gQ.bo, x0.laz) :: entries x0.laz, ∀ o, gQ.bo + 2 ≤ o → e.1 ≠ o := fun e he o ho => by
+    rcases hd0 e he with h | h <;> omega
+  have nC1 : ∀ e ∈ (gQ.bo + 1, x1.laz) :: entries x1.laz, ∀ o, gQ.bo + 2 ≤ o → e.1 ≠ o := fun e he o ho => by
+    rcases hd1 e he with h | h <;> omega
   have hsW : ∀ o, suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o =
-      atL ((gQ.bo, x0.laz) :: entries x0.laz) o ++ atL ((gQ.bo + 1, x1.laz) :: entries x1.laz) o :=
+      atL (entries xc.laz) o ++ (atL ((gQ.bo, x0.laz) :: entries x0.laz) o ++
+        atL ((gQ.bo + 1, x1.laz) :: entries x1.laz) o) :=
     fun o => by
       show atL _ o = _
-      rw [en, atL_append]
+      rw [en, atL_append, atL_append]
   have sC : ∀ o, gQ.bo + 2 ≤ o → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = suresAt xc.laz o := fun o h0 => by
-    rw [hsW, atL_none (es := (gQ.bo, x0.laz) :: entries x0.laz) (fun e he => by rcases hd0 e he with h | h <;> omega),
-      atL_none (es := (gQ.bo + 1, x1.laz) :: entries x1.laz) (fun e he => by rcases hd1 e he with h | h <;> omega)]
-    show [] ++ [] = atL _ o
-    rw [exc]; rfl
-  have sA : ∀ o, gR.bo ≤ o → o < gQ.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = suresAt x0.laz o := fun o h0 h1 => by
-    rw [hsW, w0.atL_ne (by omega),
-      atL_none (es := (gQ.bo + 1, x1.laz) :: entries x1.laz) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+    rw [hsW, atL_none (fun e he => nC0 e he o h0), atL_none (fun e he => nC1 e he o h0)]
     simp only [List.append_nil]; rfl
+  have nCx : ∀ o, o < gQ.bo + 2 → ∀ e ∈ entries xc.laz, e.1 ≠ o := fun o ho e he => by
+    have := lc e he; omega
+  have sA : ∀ o, gR.bo ≤ o → o < gQ.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = suresAt x0.laz o := fun o h0 h1 => by
+    rw [hsW, atL_none (nCx o (by omega)), w0.atL_ne (by omega),
+      atL_none (es := (gQ.bo + 1, x1.laz) :: entries x1.laz) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+    simp only [List.append_nil, List.nil_append]; rfl
   have sB : ∀ o, gF.bo ≤ o → o < gR.bo → suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) o = suresAt x1.laz o := fun o h0 h1 => by
-    rw [hsW, atL_none (es := (gQ.bo, x0.laz) :: entries x0.laz) (fun e he => by rcases hd0 e he with h | h <;> omega),
+    rw [hsW, atL_none (nCx o (by omega)),
+      atL_none (es := (gQ.bo, x0.laz) :: entries x0.laz) (fun e he => by rcases hd0 e he with h | h <;> omega),
       w1.atL_ne (by omega)]
     simp only [List.nil_append]; rfl
   have sY : suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) gQ.bo = [x0.laz.sure] ∨ suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) gQ.bo = [Sure.bunt, x0.laz.sure] := by
-    rw [hsW, atL_none (es := (gQ.bo + 1, x1.laz) :: entries x1.laz) (fun e he => by rcases hd1 e he with h | h <;> omega)]
-    simp only [List.append_nil]
+    rw [hsW, atL_none (nCx gQ.bo (by omega)),
+      atL_none (es := (gQ.bo + 1, x1.laz) :: entries x1.laz) (fun e he => by rcases hd1 e he with h | h <;> omega)]
+    simp only [List.append_nil, List.nil_append]
     exact w0.atL_self (fun e he => by have := la e he; omega)
   have sN : suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) (gQ.bo + 1) = [x1.laz.sure] ∨
       suresAt (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) (gQ.bo + 1) = [Sure.bunt, x1.laz.sure] := by
-    rw [hsW, atL_none (es := (gQ.bo, x0.laz) :: entries x0.laz) (fun e he => by rcases hd0 e he with h | h <;> omega)]
+    rw [hsW, atL_none (nCx (gQ.bo + 1) (by omega)),
+      atL_none (es := (gQ.bo, x0.laz) :: entries x0.laz) (fun e he => by rcases hd0 e he with h | h <;> omega)]
     simp only [List.nil_append]
     exact w1.atL_self (fun e he => by have := lb e he; omega)
   -- what the program gives the parts
@@ -859,7 +689,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       (∀ k, k < g9'.re → HoonMap.get cf k = HoonMap.get g9'.cond k) →
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned g0 g9' (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) s0 s) →
       HoonMap.get cc.blocks gC.bo = some ⟨[], [], Termin.hop xc.th⟩ ∧
-      (∀ st' : σ, AgreeUB lib O cc gul st' t cf ned gS gC xc.laz s0 s) ∧
+      (∀ st' : σ, AgreeG lib O cc gul st' t cf ned gS gC xc.laz s0 s) ∧
       (∀ st' : σ, ∃ A, HoonMap.get cc.blocks gQ.bo = some ⟨[], A, Termin.hop x0.th⟩ ∧
         FillSem lib O cc gul st' t ned g9'.re x0.laz.sure A s0 s) ∧
       (∀ st' : σ, AgreeG lib O cc gul st' t cf ned gR gQ x0.laz s0 s) ∧
@@ -904,10 +734,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         have := (labW e he).2; omega
       rw [(ag st).1 gC.bo (by omega) (by omega) hn, h9o]
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, renJmp_nil _ hxca]
-    · refine AgreeG.toUB (AgreeG.part (ag st') (by omega) (by omega) (by omega)
-        (fun o h0 h1 => h9k o (by omega)) (fun e he => by rw [exc] at he; cases he)
-        (fun e he => by rw [exc] at he; cases he) (fun o h0 h1 => sC o (by omega))) (by rw [exc]; simp)
-        (fun e he => by rw [exc] at he; cases he)
+    · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
+        (fun o h0 h1 => h9k o (by omega)) (fun e he => (lc e he).2) inC (fun o h0 h1 => sC o (by omega))
     · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h9Q o h1) (fun e he => (la e he).2) (fun e he => in0 e (List.mem_cons_of_mem _ he)) sA
     · exact AgreeG.part (ag st') (by show g0.bo ≤ gF.bo; omega) (by omega) (by omega)
@@ -972,32 +800,38 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
     · simp [entries_ofSure] at he0
     · have := r01 r (Or.inr e); omega
     · simp only at e; omega
-  have eRegs : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), ∀ r, NMem e.2.sure.ned r → g0.re ≤ r ∧ r < gQ.re := fun e he r hr => by
-    rcases memK e he with h' | h'
+  have cRegs : ∀ r, NMem xc.laz.sure.ned r → gS.re ≤ r ∧ r < gC.re := fun r hr =>
+    (Rc.regs r hr).resolve_left (fun e => e)
+  have cE : ∀ e ∈ entries xc.laz, ∀ r, NMem e.2.sure.ned r → gS.re ≤ r ∧ r < gC.re := fun e he r hr =>
+    ⟨((Rc.eregs e he).2 r hr).1.resolve_left (fun e => e), ((Rc.eregs e he).2 r hr).2⟩
+  have eRegs : ∀ e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond), ∀ r, NMem e.2.sure.ned r → g0.re ≤ r ∧ r < gC.re := fun e he r hr => by
+    rcases memK e he with h' | h' | h'
+    · have := cE e h' r hr; omega
     · rcases List.mem_cons.mp h' with rfl | h'
-      · exact raR r hr
-      · exact raE e h' r hr
+      · have := raR r hr; omega
+      · have := raE e h' r hr; omega
     · rcases List.mem_cons.mp h' with rfl | h'
       · have := rbR r hr; omega
       · have := rbE e h' r hr; omega
-  have cRegs : ∀ r, NMem xc.laz.sure.ned r → gS.re ≤ r ∧ r < gC.re := fun r hr =>
-    (Rc.regs r hr).resolve_left (fun e => e)
   have lu9 : Raw.LabUniq (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := by
-    rcases hx : xc.laz with ⟨s', F', B'⟩
-    rw [hx] at exc
-    have hF0 : F' = [] := by
-      cases F' with
-      | nil => rfl
-      | cons e F'' => simp [entries, forkEntries] at exc
-    have hB0 : B' = [] := by
-      cases B' with
-      | nil => rfl
-      | cons e B'' => cases e; simp [entries, bondEntries, hF0] at exc
-    subst hF0 hB0
-    refine (Raw.labUniq_mk _ _ _).mpr ⟨by simp [bond_mk], by simp [fork_mk], by simp [bond_mk], fun x hx' => ?_⟩
-    simp only [fork_mk, List.nil_append, List.mem_singleton] at hx'
-    subst hx'
-    exact ⟨Resa.lu, Resb.lu⟩
+    intro e he
+    rcases List.mem_cons.mp he with rfl | he
+    · obtain ⟨n1, n2⟩ := luc (0, xc.laz) List.mem_cons_self
+      refine ⟨n1, ?_⟩
+      show ((xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]).map (·.1.1)).Nodup
+      rw [List.map_append]
+      refine List.nodup_append.mpr ⟨n2, by simp, fun x hx y hy => ?_⟩
+      obtain ⟨e, he, rfl⟩ := List.mem_map.mp hx
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hy
+      rw [hy]; exact hap e he
+    · rcases memK e he with h | h | h
+      · exact luc e (List.mem_cons_of_mem _ h)
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact Resa.lu (0, x0.laz) List.mem_cons_self
+        · exact Resa.lu e (List.mem_cons_of_mem _ h)
+      · rcases List.mem_cons.mp h with rfl | h
+        · exact Resb.lu (0, x1.laz) List.mem_cons_self
+        · exact Resb.lu e (List.mem_cons_of_mem _ h)
   have RR : RunOKGen lib N P (n4 (A 6) fc fa fb) L th noWit false g0 g9' ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond, jmp0 gC.bo⟩ ∧
       ResG (Map := Map) L g0 g9' (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := by
     refine ⟨
@@ -1026,7 +860,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
     · -- eregs
       intro e he
       refine ⟨?_, fun r hr => Or.inr (Or.inr (by have := eRegs e he r hr; omega))⟩
-      rcases memK e he with h' | h'
+      rcases memK e he with h' | h' | h'
+      · exact (Rc.eregs e h').1
       · rcases List.mem_cons.mp h' with rfl | h'
         · exact Ra.dist
         · exact (Ra.eregs e h').1
@@ -1035,7 +870,10 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         · exact (Rb.eregs e h').1
     · -- labs
       intro e he
-      rcases memK e he with h' | h'
+      rcases memK e he with h' | h' | h'
+      · obtain ⟨_, _, B, th', hth'⟩ := Rc.labs e h'
+        have := lc e h'
+        exact ⟨Or.inr ⟨by omega, by omega⟩, B, th', (h9k _ (by omega)).trans hth'⟩
       · rcases List.mem_cons.mp h' with rfl | h'
         · exact ⟨Or.inr ⟨by dsimp only; omega, by dsimp only; omega⟩, [], x0.th, h9y⟩
         · obtain ⟨_, B, th', hth'⟩ := Ra.labs e h'
@@ -1049,13 +887,20 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
     · -- labDisj
       unfold LabDisj
       rw [en]
-      exact pairwise_apart (w0.pairwise Ra.labDisj (fun e he => by have := la e he; omega))
-        (w1.pairwise Rb.labDisj (fun e he => by have := lb e he; omega))
-        (fun e he e' he' => by rcases hd0 e he with h | h <;> rcases hd1 e' he' with h' | h' <;> omega)
+      refine pairwise_apart Rc.labDisj
+        (pairwise_apart (w0.pairwise Ra.labDisj (fun e he => by have := la e he; omega))
+          (w1.pairwise Rb.labDisj (fun e he => by have := lb e he; omega))
+          (fun e he e' he' => by rcases hd0 e he with h | h <;> rcases hd1 e' he' with h' | h' <;> omega))
+        (fun e he e' he' => by
+          have := lc e he
+          rcases List.mem_append.mp he' with h | h
+          · rcases hd0 e' h with h' | h' <;> omega
+          · rcases hd1 e' h with h' | h' <;> omega)
     · -- econd
       intro e he r hr
       have := eRegs e he r hr
-      rcases memK e he with h' | h'
+      rcases memK e he with h' | h' | h'
+      · rw [hc9]; exact Rc.econd e h' r hr
       · rcases List.mem_cons.mp h' with rfl | h'
         · rw [cfQ9.get_lt (raR r hr).2]; exact Ra.ncond r hr
         · rw [cfQ9.get_lt (raE e h' r hr).2]; exact Ra.econd e h' r hr
@@ -1088,7 +933,9 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
     · -- forward
       intro cf hcf cc ned σ Inv ν O n gul hN hSt hFw st t tm s0 s r hI htr hs hm ag hned regs hh hn
       refine goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) ?_
-      obtain ⟨hc3, agC, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
+      obtain ⟨hc3, -, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
+        (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.1 st'
       have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.1 st'
       have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
@@ -1134,7 +981,9 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         exact returnsC_step (Needs.le_refl _) e0 (G2 h0 h1)
     · -- backward
       intro cf hcf cc ned σ Inv ν O gul hN hSt hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-      obtain ⟨hc3, agC, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
+      obtain ⟨hc3, -, yesB, -, nuhB, -, hob0, hob1, hbarg⟩ := core cf cc ned σ O gul t s0 s st hcf (fun st' => ag st' t)
+      have agC : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gS gC xc.laz s0 s := fun st' t' =>
+        (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.1 st'
       have agA : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned gR gQ x0.laz s0 s := fun st' t' =>
         (core cf cc ned σ O gul t' s0 s st hcf (fun st'' => ag st'' t')).2.2.2.1 st'
       have agB : ∀ (st' : σ) (t' : Trace), AgreeG lib O cc gul st' t' cf ned { gF with id := gF.id + 1 } gR x1.laz
@@ -1188,7 +1037,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       | two q => exact ⟨_, MB.1 (fun _ e => by cases e), returnsC_step (Needs.le_refl _) e0 Gc⟩
     · -- ecl
       intro e he
-      rcases memK e he with h' | h'
+      rcases memK e he with h' | h' | h'
+      · exact eclc e h'
       · rcases List.mem_cons.mp h' with rfl | h'
         · exact Resa.cl
         · exact Resa.ecl e h'
@@ -1197,7 +1047,15 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         · exact Resb.ecl e h'
     · -- sa
       intro e he r hr hr'
-      have := eRegs e he r hr; have := cRegs r hr'; omega
+      have := cRegs r hr'
+      rcases memK e he with h' | h' | h'
+      · exact sac e h' r hr hr'
+      · rcases List.mem_cons.mp h' with rfl | h'
+        · have := raR r hr; omega
+        · have := raE e h' r hr; omega
+      · rcases List.mem_cons.mp h' with rfl | h'
+        · have := rbR r hr; omega
+        · have := rbE e h' r hr; omega
     · -- eat
       intro e he r hr
       exact Or.inr (Or.inr (by have := eRegs e he r hr; omega))
@@ -1223,27 +1081,18 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
     obtain ⟨rk, gK, hK, hP⟩ := bind_some hL'
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
     obtain ⟨rfl, rfl⟩ := hP
-    have hfx : xc.laz.fork = [] ∧ xc.laz.bond = [] := by
-      rcases hx : xc.laz with ⟨s', F', B'⟩
-      rw [hx] at exc
-      refine ⟨?_, ?_⟩
-      · cases F' with
-        | nil => rfl
-        | cons e F'' => simp [entries, forkEntries] at exc
-      · cases B' with
-        | nil => rfl
-        | cons e B'' => cases e; simp [entries, bondEntries] at exc
-    have hxo : xc.laz = ofSure xc.laz.sure := by
-      have hfx' := hfx
-      rcases hx : xc.laz with ⟨s', F', B'⟩
-      rw [hx] at hfx'
-      simp only [fork_mk, bond_mk] at hfx'
-      obtain ⟨rfl, rfl⟩ := hfx'
-      rfl
-    have hEE : entries (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) =
-        entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := by
-      rw [hfx.1, hfx.2]; rfl
-    rw [hxo] at h13
+    have hEE : entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) = entries xc.laz ++
+        entries (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] []) := by
+      rw [en, entries_six]
+    have hXl : ∀ e ∈ entries xc.laz,
+        e.1 ∉ (entries (mk (Sure.bunt : Sure S) [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))] [])).map Prod.fst :=
+      fun e he hm => by
+        obtain ⟨e', he', heq⟩ := List.mem_map.mp hm
+        have := lc e he
+        rw [entries_six] at he'
+        rcases List.mem_append.mp he' with h' | h'
+        · rcases hd0 e' h' with h'' | h'' <;> omega
+        · rcases hd1 e' h' with h'' | h'' <;> omega
     have cbC : CondBelow gC := Rc.cfr.below cbS
     have cbE : CondBelow (gC.emitted ⟨[], [], Termin.hop xc.th⟩) := fun k hk => by
       rw [emitted_cond] at hk; rw [emitted_re]; exact cbC k hk
@@ -1258,14 +1107,10 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       simp only at e4 e5 e6
       refine ⟨by omega, ?_⟩
       rw [emitted_re]; exact (cRegs x hx).2
-    obtain ⟨RB, GB, ResB, eB, TB⟩ := runOKGen_shut RR.1 hEE G09 hL (fun x hx => H.goal.sregs x hx) cxc hs1
-      hadd dE cbE (GE.up uC) hK h13
-    exact ⟨noWit, RB, GB, ResB, Tall.trans (TB region (fun e he => Ecp e (hEE ▸ he))),
-      fun e he => by rw [eB] at he; cases he⟩
-
-/-- **`%6` under `%next` at an entry-free goal, no premise.** -/
-theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib N env :=
-  fun hc _ _ Ha Hb => closed0_n6_ent lib N env hc Ha Hb
+    obtain ⟨RB, GB, ResB, -, TB⟩ := runOKGen_shut RR.1 rfl hEE hXl G09 hL (fun x hx => H.goal.sregs x hx) cxc
+      luc eclc sac hs1 hadd dE cbE (GE.up uC) hK h13
+    obtain ⟨TB1, EB⟩ := TB region Ecp
+    exact ⟨noWit, RB, GB, ResB, Tall.trans TB1, EB⟩
 
 end Comp
 end SkaModel

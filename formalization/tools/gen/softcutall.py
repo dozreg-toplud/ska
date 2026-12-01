@@ -1,6 +1,5 @@
 """The nouns of `+soft-cut` on every need (README Gaps 21.22), for `CompSccLoopSoftCutAll.lean`:
-`+sure-at` (line 7682, arm `0x2bbe` of the core `compK`), `+soft-pair` (line 5582, battery slot
-13652 of `comp.door`), and the cell parts of `+soft-axis` (`sxCell`) and `+soft-cut` (`skCell`,
+`+sure-at` (line 7701, the arm `s6/sure-at`), `+soft-pair` (line 5573, `s6/comp/$/soft-pair`), and the cell parts of `+soft-axis` (`sxCell`) and `+soft-cut` (`skCell`,
 `CompSccLoopSoftEmitTrap.lean`) cut at their pushes.  Prints the Lean definitions to paste between
 `-- BEGIN softcutall` and `-- END softcutall` (with OUTFILE: writes them there).
 
@@ -64,14 +63,14 @@ def chain(pre, cur):
 
 
 # +sure-at
-sa = sl(0x2bbe, ('C', kbat, ('A', 0)))  # arm 0x2bbe of compK: battery slot of the head
+sa = norm(nouns.arm('s6/sure-at'))
 sa_bunt, sa_bat = gate('sa', sa)
 assert cells(sa_bat) < 200, cells(sa_bat)
 emit('sqSaBunt', sa_bunt)
 emit('sqSaBat', sa_bat)
 emit('sqSaArm', sa)
 # +soft-pair
-sp = sl(13652, door)
+sp = norm(nouns.arm('s6/comp/$/soft-pair'))
 sp_bunt, sp_bat = gate('sp', sp)
 emit('sqSpBunt', sp_bunt)
 # sp_bat = [6 T [1 no] [8 QH [8 QT FIN]]]
@@ -87,17 +86,27 @@ emit('sqSpFin', sl(7, r2))
 emit('sqSpBat', sp_bat)
 emit('sqSpArm', sp)
 # +soft-axis, cells: sxCell = [6 [3 0 24] PAIR [11 HINT BOTH]]
-sxbat = sl(29, sl(4062, door))
+sxbat = sl(29, nouns.arm('s6/comp/$/soft-axis'))
 sxcell = sl(127, sxbat)
 assert sl(2, sxcell) == ('A', 6) and sl(30, sxcell) == ('A', 11)
 emit('sqSxPair', sl(14, sxcell))
 emit('sqSxHint', sl(62, sxcell))
 chain('sqSxB', sl(63, sxcell))
 # +soft-cut: skT2 at 254 of the battery, skCell at 32767
-skbat = sl(29, sl(220588, door))
+skbat = sl(29, nouns.arm('s6/comp/$/soft-cut'))
 skcell = sl(32767, skbat)
 assert sl(2, skcell) == ('A', 6) and sl(30, skcell) == ('A', 11)
 emit('sqCHint', sl(62, skcell))
+# the two sides of the last push of the cell branches (the same in both): the samples of the
+# first +weld, `?:  &(?=(~ ops) ?=(~ tops))  ~  [[%hed src r] ops]` and its `%tal` twin
+last = sl(14, skcell)
+while sl(2, last) in (('A', 7), ('A', 8)) and norm(sl(3, last))[0] == 'C':
+    last = sl(7, last)
+wops = sl(9, last)
+for ax, nm in ((506, 'sqSideH'), (507, 'sqSideT')):
+    s = sl(ax, wops)
+    assert sl(2, s) == ('A', 7) and sl(6, s) == ('C', ('A', 0), ('A', 3)), nm
+    emit(nm, sl(7, s))
 print('-- pair pushes', chain('sqCP', sl(14, skcell)), file=sys.stderr)
 both = sl(63, skcell)
 assert sl(2, both) == ('A', 6) and sl(14, both) == ('C', ('A', 0), ('A', 0))

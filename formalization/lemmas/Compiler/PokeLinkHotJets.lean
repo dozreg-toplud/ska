@@ -137,18 +137,24 @@ compiler: `tools/hoon/hotatom.hoon` crashes on `[%jets 5]`). -/
 def JetsAtom9 (fl : Flags) : Prop :=
   ∀ (st : PSt) (a : Nat), a ≠ 0 → pokeN (enc fl st) (C (A Tag.jets) (A a)) = none
 
-/-- **Open (P)**: the pokes whose head is neither `%jets` nor a `%full`
-(`%dire`, `%fast`, and the heads `+validate-ovum` crashes on) keep `PGood7`,
-`long` and `jets-hot = ~`. -/
+/-- **The `%fast` case** (proved: `fastStep9`, `Compiler/PokeLinkFastKeep.lean`): a `%fast`
+with a flag keeps `PGood7`, `long` and `jets-hot = ~`. -/
+def FastStep9 (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
+  ∀ (st : PSt) rs q p c', PGood7 Cls st → st.hot = A 0 → pokeN (enc fl st) (Ovum.fast rs q).toNoun = some (C p c') →
+    ∃ st', PGood7 Cls st' ∧ st'.long = st.long ∧ st'.hot = A 0 ∧ enc fl st' = c'
+
+/-- **Open (P)**: the pokes whose head is neither `%jets` nor a `%full` nor a `%fast` with a flag
+(`%dire`, and the heads `+validate-ovum` crashes on) keep `PGood7`, `long` and `jets-hot = ~`. -/
 def NonJets9 (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
   ∀ (st : PSt) ovo p c', PGood7 Cls st → st.hot = A 0 → pokeN (enc fl st) ovo = some (C p c') →
     (∀ tl, ovo ≠ C (A Tag.jets) tl) → (∀ s f, ovo ≠ (Ovum.full s f).toNoun) →
+    (∀ rs q, ovo ≠ (Ovum.fast rs q).toNoun) →
     ∃ st', PGood7 Cls st' ∧ st'.long = st.long ∧ st'.hot = A 0 ∧ enc fl st' = c'
 
-/-- **`OtherKeeps9` from its three open cases**: the `[%jets ~]` case with
-`pend` empty is `jetsIdle_keeps`, a `%jets` whose list is a cell is `Hot`. -/
-theorem otherKeeps9_of {fl : Flags} (hS : JetsSettle9 fl Cls) (hA : JetsAtom9 fl) (hO : NonJets9 fl Cls) :
-    OtherKeeps9 fl Cls := by
+/-- **`OtherKeeps9` from its cases**: the `[%jets ~]` case with `pend` empty is
+`jetsIdle_keeps`, a `%jets` whose list is a cell is `Hot`, `%fast` is `FastStep9`. -/
+theorem otherKeeps9_of {fl : Flags} (hS : JetsSettle9 fl Cls) (hA : JetsAtom9 fl) (hF : FastStep9 fl Cls)
+    (hO : NonJets9 fl Cls) : OtherKeeps9 fl Cls := by
   intro st ovo p c' hg hh hp hH hf
   by_cases ej : ∃ tl, ovo = C (A Tag.jets) tl
   · obtain ⟨tl, rfl⟩ := ej
@@ -162,7 +168,10 @@ theorem otherKeeps9_of {fl : Flags} (hS : JetsSettle9 fl Cls) (hA : JetsAtom9 fl
         · exact hS st r1 r2 r3 r4 pd (C ca bk) p c' hg hh hj hpd hp
       · rw [hA st a ha] at hp; cases hp
     · exact absurd ⟨x, y, rfl⟩ hH
-  · exact hO st ovo p c' hg hh hp (fun tl e => ej ⟨tl, e⟩) hf
+  · by_cases ef : ∃ rs q, ovo = (Ovum.fast rs q).toNoun
+    · obtain ⟨rs, q, rfl⟩ := ef
+      exact hF st rs q p c' hg hh hp
+    · exact hO st ovo p c' hg hh hp (fun tl e => ej ⟨tl, e⟩) hf fun rs q e => ef ⟨rs, q, e⟩
 
 end Compiler
 end Formalization

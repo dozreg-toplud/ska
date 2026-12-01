@@ -60,7 +60,7 @@ theorem finishLFCS_need (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     | none => simp [e1] at h
     | some r1 =>
       simp only [e1, Option.bind_some] at h
-      cases e2 : softDone tapS r1.2 with
+      cases e2 : softDone (fun _ => softEmitT) tapS r1.2 with
       | none => simp [e2] at h
       | some g3 =>
         simp only [e2, Option.bind_some] at h

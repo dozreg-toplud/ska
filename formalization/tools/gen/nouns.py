@@ -286,3 +286,31 @@ def cut_text(roots, parts):
         kids = [(k, N[k]) for k in N if par.get(k) == nm]
         lines.append('theorem %s_eq : %s = %s := by kernel_rfl' % (nm, nm, lean(N[nm], kids)))
     return '\n'.join(lines) + '\n'
+
+
+class Cut:
+    """The roots and parts of a cut by Hoon path (fastcut.py, direcut.py): `root(nm, path, doc)`
+    names an arm's formula, `cut(parent, pn, shape, docs, what)` the parts of `parent` (noun
+    `pn`) that `shape` names (in the order of `docs`), `gate(parent, pn, bnm, doc)` the battery
+    of a gate `[8 [1 bunt] [1 bat] 0 1]`; `text()` is `cut_text` of them."""
+
+    def __init__(self):
+        self.roots, self.parts = [], []
+
+    def root(self, nm, path, doc, eq=True):
+        n = arm(path)
+        self.roots.append((nm, 'armtab.«%s».arm' % path, n, doc, eq))
+        return n
+
+    def cut(self, parent, pn, shape, docs, what):
+        g = grab(pn, shape, what)
+        for nm, doc in docs:
+            n, ax = g[nm]
+            self.parts.append((nm, parent, ax, n, doc))
+        return {k: v[0] for k, v in g.items()}
+
+    def gate(self, parent, pn, bnm, doc, bunt='*'):
+        return self.cut(parent, pn, (8, (1, bunt), (1, bnm), 0, 1), [(bnm, doc)], parent)[bnm]
+
+    def text(self):
+        return cut_text(self.roots, self.parts)

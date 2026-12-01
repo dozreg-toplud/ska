@@ -12,6 +12,7 @@ csifix	python3 tools/gen/csifix.py  > lemmas/Compiler/CompSccLoopNouns.lean	lemm
 csiloop	python3 tools/gen/csiloop.py  > lemmas/Compiler/CompSccLoopParts.lean	lemmas/Compiler/CompSccLoopParts.lean	
 cucut	python3 tools/gen/cucut.py lemmas/Compiler/PokeLinkColeUpd.lean	lemmas/Compiler/PokeLinkColeUpd.lean	
 direct	python3 tools/gen/direct.py $OUT		kc.lean=>lemmas/Compiler/CompRunDirectKN.lean,kd.lean=>lemmas/Compiler/CompRunDirectN.lean
+direcut	python3 tools/gen/direcut.py		-=>lemmas/Compiler/PokeLinkDire.lean
 efcut	python3 tools/gen/efcut.py lemmas/Compiler/PokeLinkEvalCut.lean	lemmas/Compiler/PokeLinkEvalCut.lean	
 fastcut	python3 tools/gen/fastcut.py		-=>lemmas/Compiler/PokeLinkFast.lean
 fivev	python3 tools/gen/fivev.py	lemmas/Ska/CompFiveV.lean	
@@ -84,6 +85,7 @@ softarms	python3 tools/gen/softarms.py		-=>lemmas/Compiler/CompRunSoftArms.lean
 softask	python3 tools/gen/softask.py		-=>lemmas/Compiler/CompSccLoopSoftCoerce.lean
 softcons	python3 tools/gen/softcons.py lemmas/Compiler/CompSccLoopSoftTryCons.lean	lemmas/Compiler/CompSccLoopSoftTryCons.lean	
 softcutall	python3 tools/gen/softcutall.py		-=>lemmas/Compiler/CompSccLoopSoftCutAll.lean
+softflag	python3 tools/gen/softflag.py lemmas/Compiler/CompSccLoopSoftTryFlag.lean	lemmas/Compiler/CompSccLoopSoftTryFlag.lean	
 softemit	python3 tools/gen/softemit.py $OUT		softemit.lean=>lemmas/Compiler/CompSccLoopSoftEmitCut.lean
 softmede	python3 tools/gen/softmede.py	lemmas/Compiler/CompRunSoftMede.lean	
 softmem	python3 tools/gen/softmem.py  > lemmas/Compiler/CompSccLoopSoftMemDone.lean	lemmas/Compiler/CompSccLoopSoftMemDone.lean	
@@ -126,3 +128,4 @@ runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeSplitCu
 runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeThisOnlyCut.lean lto s6/comp/$/laze-this-only - Bunt=13 Gate=29 GF=502710013 GB=4021731069	lemmas/Compiler/CompRunShapeThisOnlyCut.lean	
 runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeTwoCut.lean rsd s6/comp/$/run-shape@28835838 - I=14 D=15 Pu=254 Dr=1022 Fol=16382 Pa=4194302 Sub=1073741822 ND=34359738335 Ned=549755813374 Sur=35184372056062 St=140737488224254 Sy=281474976448510 Sn=281474976448511 End=4294967295	lemmas/Compiler/CompRunShapeTwoCut.lean	
 memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/Ska/CompMemoCheck.lean	lemmas/Ska/CompMemoCheck.lean	
+cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean

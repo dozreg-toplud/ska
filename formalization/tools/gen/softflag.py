@@ -1,11 +1,11 @@
 """The `|` side of `+soft-free` (README Gaps 21.22) for `CompSccLoopSoftTryFlag.lean`: the arm of `+soft-try`
-(line 5517, battery slot 3497463 of `comp.door`, `ty_st_at` checks it by `kernel_rfl`) and the battery of the
+(line 5517, the arm `s6/comp/$/soft-try`, `ty_st_at` checks it by `kernel_rfl`) and the battery of the
 gate `flag` (`tpYH0Bat` of `CompSccLoopSoftTryCut.lean`, line 5370), cut at their pushes with the chain
 cutter of `softtrycut.py` (`tyT` the battery of `+soft-try`, `tyF` that of `flag`, `tyX` the head that makes
 `[first f]`, `tyN` / `tyL` the traps of `fla` and of the tries); writes the definitions between
 `-- BEGIN softflag` and `-- END softflag` of OUTFILE.
 
-    tools/capped.sh -m 3G python3 tools/gen/softflag.py lemmas/Compiler/CompSccLoopSoftTryFlag.lean
+    tools/heavy.sh 4G python3 tools/gen/softflag.py lemmas/Compiler/CompSccLoopSoftTryFlag.lean
 """
 import os, re, sys
 sys.setrecursionlimit(100000)
@@ -19,7 +19,6 @@ d = dict(re.findall(r'def (\w+) : Noun :=\n  (.*)\n', cut))
 parse_text, show, cells, chain = ns['parse_text'], ns['show'], ns['cells'], ns['chain']
 sys.path.insert(0, HERE)
 import nouns
-door = nouns.get('comp.door')
 
 
 def conv(n):
@@ -29,7 +28,7 @@ def conv(n):
     return ('c', conv(n[1]), conv(n[2]))
 
 
-arm = conv(nouns.slot(3497463, door))
+arm = conv(nouns.arm('s6/comp/$/soft-try'))
 # the gate literal [8 [1 bunt] [1 bat] [0 1]]
 assert arm[1] == ('a', 8) and arm[2][1][1] == ('a', 1) and arm[2][2][1][1] == ('a', 1) and arm[2][2][2] == ('c', ('a', 0), ('a', 1))
 bunt, bat = arm[2][1][2], arm[2][2][1][2]

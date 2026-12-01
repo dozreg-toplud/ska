@@ -136,6 +136,15 @@ def JetsOfSets {R : Type} (jetsOf : Noun → Noun → R → LongB FinMap → Lon
   ∀ hot j reg (L L' : LongB FinMap), BackSets j → PendSets j → RegsOK (regOfP j) →
     BackSets (jetsOf hot j reg L L') ∧ PendSets (jetsOf hot j reg L L') ∧ RegsOK (regOfP (jetsOf hot j reg L L'))
 
+/-- **`+uni-ju` of two jugs of sets is a jug of sets.** -/
+theorem uniJuO_sets {a b out : Noun} (ha : JugSets a) (hb : JugSets b) (e : uniJuO a b = some out) :
+    JugSets out :=
+  repO_keeps_on uniJuStep JugSets (fun n => ∃ p q, n = C p q ∧ IsSet mugF q)
+    (fun _ _ _ hq h e => uniJuStep_sets h hq e) b a out
+    (fun n hn => by
+      obtain ⟨k, v, rfl, hk⟩ := (mem_preorder hb.1 n).1 hn
+      exact ⟨k, v, rfl, hb.2 k v hk⟩) ha e
+
 /-- **`jetsOfP` keeps `back` and `pend` jugs of sets, and `RegsOK` of the regs.** -/
 theorem jetsOfSets_P : JetsOfSets jetsOfP := by
   intro hot j reg L L' hb hp hr
@@ -155,12 +164,7 @@ theorem jetsOfSets_P : JetsOfSets jetsOfP := by
       have hP0 : JugSets pd := ⟨hpd, hp _ _ _ _ _ _ _ rfl⟩
       have hB0 : ColeBack (C ca bk) := ⟨ca, bk, rfl, hbk, hb _ _ _ _ _ _ _ rfl⟩
       have hN := newCoresO_sets hnco
-      have hP1 : JugSets pd' :=
-        repO_keeps_on uniJuStep JugSets (fun n => ∃ p q, n = C p q ∧ IsSet mugF q)
-          (fun _ _ _ hq h e => uniJuStep_sets h hq e) nco pd pd'
-          (fun n hn => by
-            obtain ⟨k, v, rfl, hk⟩ := (mem_preorder hN.1 n).1 hn
-            exact ⟨k, v, rfl, hN.2 k v hk⟩) hP0 hpd'
+      have hP1 : JugSets pd' := uniJuO_sets hP0 hN hpd'
       obtain ⟨ca', bk', rfl, hB1⟩ :=
         repO_keeps _ ColeBack (fun _ _ _ h e => coleStepO_back h e) _ _ _ hB0 hc'
       refine ⟨fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_, fun x1 x2 x3 x4 xp xc xb hx k v hk => ?_,

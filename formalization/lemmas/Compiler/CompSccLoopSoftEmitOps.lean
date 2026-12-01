@@ -1,11 +1,12 @@
 import lemmas.Compiler.CompSccLoopSoftEmitBase
+import lemmas.Ska.SccLoopSoftTry
 
 /-! # `+soft-emit`: the pushes `seOps`, `seTries`, `seHed` and the `?>` (README Gaps 21.17)
 
 On the subject after the `=^` (`seS4`, `cut` the noun of `[ops tops]`):
 
 * **`se_ops`**: `ops` is `(weld ops.cut (murn tops.cut ..))`, the model's `ops ++ softMoves tops`;
-* **`se_tries`**: `tries` is `~` when every entry of `tops` has a need `%this`;
+* **`se_tries`**: `tries` is `softTriesP tops` (`seTryF`: a cell need, a `%both` as its pair);
 * **`se_hed`**: `hed` is `(~(got by blocks.gen) head.s)` (a crash on a missing block);
 * **`se_bad`**: the `?>  ?=([~ ~ %hop ~ *] hed)` crashes on any other head block. -/
 
@@ -120,27 +121,39 @@ theorem se_ops (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : Gen
 
 /-! ## `tries` -/
 
-theorem se_tries_body (S : Noun) (t : Nat × Nat × Need) (h : ∃ r, t.2.2 = Need.this r) :
-    nock (C seTriesB (C (seTopN t) S)) seTriesB = some (A 0) := by
-  obtain ⟨q, r, ned⟩ := t
-  obtain ⟨d, hd⟩ := h
-  simp only at hd
-  subst hd
-  simp [nock_exec, seTriesB, seTopN, Need.toNoun, Tag.this, Tag.none]
+/-- The function of the `+murn` of `tries` (`softTriesP`): a cell need, a `%both` as its pair. -/
+def seTryF : Nat × Nat × Need → Option (Nat × Nat × Need)
+  | (_, _, Need.none) => none
+  | (_, _, Need.this _) => none
+  | (q, r, Need.both _ h t) => some (q, r, Need.pair h t)
+  | (q, r, Need.pair h t) => some (q, r, Need.pair h t)
 
-/-- **`tries`** is `~` when every entry of `tops` has a need `%this`. -/
+theorem softTriesP_eq (tops : List (Nat × Nat × Need)) : softTriesP tops = tops.filterMap seTryF := by
+  unfold softTriesP
+  congr 1
+  funext t
+  obtain ⟨q, r, ned⟩ := t
+  cases ned <;> rfl
+
+theorem se_tries_body (S : Noun) (t : Nat × Nat × Need) :
+    nock (C seTriesB (C (seTopN t) S)) seTriesB = some (unitNoun seTopN (seTryF t)) := by
+  obtain ⟨q, r, ned⟩ := t
+  cases ned with
+  | pair p p' =>
+    obtain ⟨a, b, hab⟩ := se_toNoun_cell p
+    simp [nock_exec, seTriesB, seTopN, Need.toNoun, hab, seTryF, unitNoun]
+  | both d h t => simp [nock_exec, seTriesB, seTopN, Need.toNoun, Tag.both, Tag.none, Tag.this, seTryF, unitNoun]
+  | this d => simp [nock_exec, seTriesB, seTopN, Need.toNoun, Tag.this, Tag.none, seTryF, unitNoun]
+  | none => simp [nock_exec, seTriesB, seTopN, Need.toNoun, Tag.none, seTryF, unitNoun]
+
+/-- **`tries`**: the `+murn` of `tops` is `softTriesP` (a `%both` cut to its pair). -/
 theorem se_tries (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s : SoftCall)
-    (M OPS : Noun) (ops : List Pole) (tops : List (Nat × Nat × Need)) (htops : ∀ t ∈ tops, ∃ r, t.2.2 = Need.this r) :
-    nock (C OPS (seS4 (seCutN (ops, tops)) M g x ctx o s)) seTries = some (A 0) := by
-  have hM := se_murn_gate seTopN (fun n : Noun => n) layer2 homoIn_layer2 seTriesB seMurnBunt
-    (C OPS (seS4 (seCutN (ops, tops)) M g x ctx o s)) (fun _ => (Option.none : Option Noun)) tops
-    (fun t ht => by rw [se_tries_body _ t (htops t ht)]; rfl)
-  have h0 : ∀ l : List (Nat × Nat × Need), l.filterMap (fun _ => (Option.none : Option Noun)) = [] := by
-    intro l; induction l with
-    | nil => rfl
-    | cons a l ih => simp [List.filterMap_cons, ih]
-  rw [seTries_eq]
-  simp only [seS4, seS1, seS0, seCutN, compCore, cd_listNoun_listN, h0, List.map_nil, listN] at hM ⊢
+    (M OPS : Noun) (ops : List Pole) (tops : List (Nat × Nat × Need)) :
+    nock (C OPS (seS4 (seCutN (ops, tops)) M g x ctx o s)) seTries = some (listNoun seTopN (softTriesP tops)) := by
+  have hM := se_murn_gate seTopN seTopN layer2 homoIn_layer2 seTriesB seMurnBunt
+    (C OPS (seS4 (seCutN (ops, tops)) M g x ctx o s)) seTryF tops (fun t _ => se_tries_body _ t)
+  rw [seTries_eq, softTriesP_eq]
+  simp only [seS4, seS1, seS0, seCutN, compCore, cd_listNoun_listN] at hM ⊢
   generalize comp.door = Dr at hM
   generalize genNoun g x = GN at hM
   generalize Compiler.SoftCall.toNoun s = SN at hM
@@ -150,8 +163,8 @@ theorem se_tries (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : G
 
 /-- **`hed`**: `(~(got by blocks.gen) head.s)`. -/
 theorem se_hed (ctx : Noun) (hc : CompIn ctx) (g : Gen (TreapMap mugF)) (x : GenRest) (o : Nat) (s : SoftCall)
-    (CUT M OPS : Noun) :
-    nock (C (A 0) (C OPS (seS4 CUT M g x ctx o s))) seHed = (HoonMap.get g.blocks s.head).map Blob.toNoun := by
+    (CUT M OPS TR : Noun) :
+    nock (C TR (C OPS (seS4 CUT M g x ctx o s))) seHed = (HoonMap.get g.blocks s.head).map Blob.toNoun := by
   have hget := getF_hoonMap Blob.toNoun g.blocks s.head
   have hgc : NeedIn layer2 ∧ SomeIn layer2 ∧ GorIn mugF layer2 :=
     ⟨need.arm_at, someIn_layer2, gorIn_morIn_layer2.1⟩

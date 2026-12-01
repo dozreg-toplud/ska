@@ -242,10 +242,16 @@ theorem nextGXU_all_of {lib : Lib} {N : Needs} {env : CallEnv}
 
 /-- **A cons or `[0 a]` under `%done`**, from `NextGXU` at the goal into
 `[don re]` (`cm2_done_of_next` for the widened class: the goal has no
-entry, so the run grows as `GrowU`). -/
+entry, so the run grows as `GrowU`): `DoneGS` at `%done` without its tag
+clause (which `NextGXU` does not carry). -/
 theorem doneGS_of_nextGXU {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGXU (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm := by
+    (H : NextGXU (S := S) (Map := Map) lib N env P f nm) :
+    ∀ {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S},
+      1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+      runLC env sup nm CGoalL.done region g0 = some (nex, g2) →
+      RunOKGD (Map := Map) lib N P f CGoal.done g0 g2 nex ∧ Raw.LabUniq nex.laz ∧
+        Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧ SureApart nex.laz := by
   intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
   rw [runLC_done_next env sup hs region g0] at hr
   have PG := cm2_premDon (S := S) b0 d0 hu hcl hcb

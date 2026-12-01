@@ -34,27 +34,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nouns import *
 
 FAST, JETS = cord('fast'), cord('jets')
-roots, parts = [], []
-
-
-def root(nm, path, doc, eq=True):
-    n = arm(path)
-    roots.append((nm, 'armtab.«%s».arm' % path, n, doc, eq))
-    return n
-
-
-def cut(parent, pn, shape, docs, what):
-    """the parts of `parent` (noun `pn`) that `shape` names, in the order of `docs`"""
-    g = grab(pn, shape, what)
-    for nm, doc in docs:
-        n, ax = g[nm]
-        parts.append((nm, parent, ax, n, doc))
-    return {k: v[0] for k, v in g.items()}
-
-
-def gate(parent, pn, bnm, doc, bunt='*'):
-    """`[8 [1 bunt] [1 bat] 0 1]`: a gate built with its battery `bnm`"""
-    return cut(parent, pn, (8, (1, bunt), (1, bnm), 0, 1), [(bnm, doc)], parent)[bnm]
+K = Cut()
+root, cut, gate = K.root, K.cut, K.gate
 
 
 # the %fast branch of +poke
@@ -154,7 +135,7 @@ grab(CB, (8, (6, (3, 0, 6), ((8, (7, (0, 7), 9, cax('s11/cape'), 0, 1), 9, 2, 10
           8, (5, (0, 14), 0, 2), 0, 6), 'capeBat')
 
 assert cells(g['fsB']) == 288, cells(g['fsB'])
-text = cut_text(roots, parts)
+text = K.text()
 lib = slot(15, ('R', 'cor'))
 
 

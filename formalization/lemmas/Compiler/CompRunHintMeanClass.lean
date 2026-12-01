@@ -36,7 +36,7 @@ def HintOkM : Nomm → Bool
   | Nomm.n0 _ => true
   | Nomm.n1 _ => true
   | Nomm.n2 p q Option.none => HintOkM p && HintOkM q
-  | Nomm.n2 p q (some (_, Option.none)) => HintOkM p && HintOkM q
+  | Nomm.n2 p q (some _) => HintOkM p && HintOkM q
   | Nomm.n3 p => HintOkM p
   | Nomm.n4 p => HintOkM p
   | Nomm.n5 p q => HintOkM p && HintOkM q
@@ -47,15 +47,14 @@ def HintOkM : Nomm → Bool
   | Nomm.n11d _ h q _ => HintOkM h && HintOkM q
   | Nomm.n12 p q => HintOkM p && HintOkM q
   | Nomm.mean p _ q _ _ => HintOkM p && HintOkM q
-  | _ => false
 
 /-- **`CallOk` of every direct call**, also under a hint, each at the
 `msup` its run gets. -/
 def HintCallsM (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) : Option Nomm → Nomm → Prop
   | ms, Nomm.cons p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
   | ms, Nomm.n2 p q Option.none => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
-  | ms, Nomm.n2 p q (some (b, _)) =>
-      CallOk env cod ctx E ms p q b ∧ HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      CallOk env cod ctx E ms p q b k ∧ HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
   | ms, Nomm.n3 p => HintCallsM env cod ctx E ms p
   | ms, Nomm.n4 p => HintCallsM env cod ctx E ms p
   | ms, Nomm.n5 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q
@@ -99,10 +98,9 @@ theorem callCode_of_hintM {env : CallEnv} {cod : Noun} {E : GenRest → Prop} :
   | Nomm.n2 p q Option.none, h, ms, hd => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [CallCode]
     exact ⟨trivial, callCode_of_hintM p h.1 ms hd.1, callCode_of_hintM q h.2 ms hd.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, ms, hd => by
+  | Nomm.n2 p q (some (b, _)), h, ms, hd => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [CallCode]
     exact ⟨⟨hd.1.1, hd.1.2.1⟩, callCode_of_hintM p h.1 ms hd.2.1, callCode_of_hintM q h.2 ms hd.2.2⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _ => by simp [HintOkM] at h
   | Nomm.n3 p, h, ms, hd => by
     simp only [HintOkM] at h; simp only [HintCallsM] at hd; simp only [CallCode]; exact callCode_of_hintM p h ms hd
   | Nomm.n4 p, h, ms, hd => by
@@ -135,9 +133,8 @@ theorem noAx0_of_hintM : ∀ (n : Nomm), HintOkM n = true → Bake.NoAx0 n
   | Nomm.n1 _, _ => trivial
   | Nomm.n2 p q Option.none, h => by
     simp only [HintOkM, Bool.and_eq_true] at h; exact ⟨noAx0_of_hintM p h.1, noAx0_of_hintM q h.2⟩
-  | Nomm.n2 p q (some (b, Option.none)), h => by
+  | Nomm.n2 p q (some _), h => by
     simp only [HintOkM, Bool.and_eq_true] at h; exact ⟨noAx0_of_hintM p h.1, noAx0_of_hintM q h.2⟩
-  | Nomm.n2 _ _ (some (_, some _)), h => by simp [HintOkM] at h
   | Nomm.n3 p, h => by simp only [HintOkM] at h; exact noAx0_of_hintM p h
   | Nomm.n4 p, h => by simp only [HintOkM] at h; exact noAx0_of_hintM p h
   | Nomm.n5 p q, h => by
@@ -177,9 +174,9 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     exact ⟨fun goal g hi => comp_run_consLRH h7 hcode env msup p q P Q goal g hi, res_consRH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
   | Nomm.n0 ax, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n0 ax) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n0 ax) rfl msup region trivial)
   | Nomm.n1 k, h, msup, region, hd, hs =>
-    partH_of_partR rfl (comp_run_dir h7 hcode env E (memo := false) (Nomm.n1 k) rfl msup region trivial)
+    partH_of_partR rfl (comp_run_dir h7 hcode env E (Nomm.n1 k) rfl msup region trivial)
   | Nomm.n2 p q Option.none, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
@@ -188,17 +185,12 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2 hs.2
     exact ⟨fun goal g hi => comp_run_n2LRH h7 hcode env msup p q P Q goal g hi, res_n2RH P.res Q.res,
       pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 p q (some (b, Option.none)), h, msup, region, hd, hs => by
+  | Nomm.n2 p q (some (b, k)), h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    obtain ⟨⟨hcd, -, hri, nb, hnb, hE⟩, hdp, hdq⟩ := hd
-    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hdp hs.1
-    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hdq hs.2
-    exact ⟨fun goal g hi => crx_iff_mmH.2 (comp_run_n2_directMMH h7 hcode env msup p q P.past
-        (partLMH_of_partH P) (partLMH_of_partH Q) b hcd nb hE hri hnb goal g hi),
-      res_n2_directMonoH P.res Q.res hri hnb, pastAt_code h7 hcode env hc⟩
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _, hs => by simp [HintOkM] at h
+    exact partH_n2_key h7 hcode (comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.1)
+      (comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2) hd.1 (pastAt_code h7 hcode env hc)
   | Nomm.n3 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM] at h; simp only [HintCallsM] at hd
@@ -363,7 +355,7 @@ theorem entries_of_callsM {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (h
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hc
     simp only [hintBells, List.mem_append] at hb
     exact hb.elim (entries_of_callsM hana p h.1 ms hc.1 b) (entries_of_callsM hana q h.2 ms hc.2 b)
-  | Nomm.n2 p q (some (b0, Option.none)), h, ms, hc, b, hb => by
+  | Nomm.n2 p q (some (b0, _)), h, ms, hc, b, hb => by
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hc
     simp only [hintBells, List.mem_cons, List.mem_append] at hb
     rcases hb with e | e | e
@@ -372,7 +364,6 @@ theorem entries_of_callsM {cod : Noun} {env : CallEnv} {E : GenRest → Prop} (h
       exact (sofBell_code hana hg).1
     · exact entries_of_callsM hana p h.1 ms hc.2.1 b e
     · exact entries_of_callsM hana q h.2 ms hc.2.2 b e
-  | Nomm.n2 _ _ (some (_, some _)), h, _, _, _, _ => by simp [HintOkM] at h
   | Nomm.n3 p, h, ms, hc, b, hb => by
     simp only [HintOkM] at h; simp only [HintCallsM] at hc; simp only [hintBells] at hb
     exact entries_of_callsM hana p h ms hc b hb

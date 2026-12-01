@@ -1,5 +1,5 @@
 """The nouns of `+soft-free` (line 5490) in `CompSccLoopSoftTryFree.lean` (README Gaps 21.22): the arm at
-battery slot 882367 of `comp.door` (`tf_at`) and its parts `tfBunt` .. `tfRec2`, `tfG1Bat`, `tfG1Bunt`, printed
+the arm `s6/comp/$/soft-free` (`tf_at`) and its parts `tfBunt` .. `tfRec2`, `tfG1Bat`, `tfG1Bunt`, printed
 as Lean definitions for that file (paste over the old ones after a pill switch; `tf_at` checks the slot).
 
     tools/capped.sh -m 3G python3 tools/gen/softfree.py
@@ -9,7 +9,7 @@ sys.path.insert(0,'/home/kirill/work/ska-scratch/wt/ska-formalization-i/formaliz
 import nouns
 from nouns import slot, norm, lean
 door=nouns.get('comp.door')
-arm=norm(slot(882367,door))
+arm=norm(nouns.arm('s6/comp/$/soft-free'))
 def sl(a,n): 
     r=slot(a,n); return norm(r)
 P={}

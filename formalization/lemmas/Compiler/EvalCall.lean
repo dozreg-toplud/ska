@@ -5,6 +5,7 @@ import lemmas.Compiler.TreapList
 import lemmas.Compiler.MinkPill
 import lemmas.Ska.Interp
 import core.Statement
+import lemmas.Hot
 import lemmas.Spec
 
 /-!
