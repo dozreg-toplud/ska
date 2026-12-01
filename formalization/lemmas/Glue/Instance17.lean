@@ -1119,7 +1119,7 @@ theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
 (`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`), `StableDR` (from the
 frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
 still asks, in two groups: what does NOT read `T` (the poke side at `route17`: P's `hSp`, and
-`hD`; K's gate `hG` and P's flags `hFl`; H's `hO`; Q's `hQ`; the class leaves `hK`; T's two
+`hD`; K's gate `hG`; H's `hO`; Q's `hQ`; the class leaves `hK`; T's two
 returns leaves `hSt`, `hA`), and what `T` and the final pass's data `F` must satisfy
 (`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states where the assembly
 uses it, G6).  LEDGER section 10 is the table of all of them, one row per hypothesis and field.
@@ -1127,10 +1127,11 @@ uses it, G6).  LEDGER section 10 is the table of all of them, one row per hypoth
 G7 (2026-12-01): `root` and `answers` are no longer asked (`rootAnswers17`, `answers17_refS`
 inside `gap17`); the poke side is asked at `route17` (`SpLeavesReach envP jetP true false
 bakeFuel`, not at some route); `softStable` and `softJets` are asked at pessimized forms only
-(`softR_poke_moves`, `softR_jets_moves` elsewhere). -/
+(`softR_poke_moves`, `softR_jets_moves` elsewhere); P's flags `hFl` are the theorem
+`flagsLoob_good`. -/
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hSp : SpLeavesReach envP jetP true false bakeFuel) (hD : DireParts ArP)
-    (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hG : GateRest8All flagsOf OptTotal)
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
     (hSt : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
@@ -1138,9 +1139,9 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     fun _ _ _ h => tabReach_of_trOf (fun _ _ h => h.1) h
   have hP : PokeParts17 ArP := ⟨⟨envP, jetP, true, false, bakeFuel, route17, hSp⟩, hD⟩
   have hSD : StableDR ArP (DOf T) :=
-    stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 (fun _ h => tabReach_of_i14 h) hT.frame
+    stableDR_of_frame route17 (hP.leaves route17 hG flagsLoob_good).good9 (fun _ h => tabReach_of_i14 h) hT.frame
   full17 ArP (DOf T) route17 hP
-    ⟨hG, hFl, unaryEnvIsR_DOf (fun _ _ h => tabReach_of_run h) hT,
+    ⟨hG, unaryEnvIsR_DOf (fun _ _ h => tabReach_of_run h) hT,
       fun st b e r hg hz hrun => hT.cache st b e r (tabReach_of_run hrun) hg (hz rfl) hrun⟩
     ⟨scc_DOf (fun _ h => tabReach_of_i14 h.1) hT,
       hT.inFrag.mono fun _ _ _ h => ⟨h, hXt _ _ _ h⟩,

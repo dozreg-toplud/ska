@@ -40,6 +40,12 @@ open Formalization SkaModel Glue
 #print axioms Glue.inlOf_adds
 #print axioms Glue.inl_frame
 #print axioms Glue.softR_jets_moves
+#print axioms Glue.softR_moves
+#print axioms Glue.softR_poke_moves
+#print axioms Glue.flagsLoob_good
+#print axioms Glue.rootAnswers17
+#print axioms Glue.answers17_refS
+#print axioms Glue.unaryReturnsOn_run
 #print axioms Glue.refS_jets_moves
 #print axioms Glue.pokeStateS
 #print axioms Glue.compHypS

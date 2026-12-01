@@ -241,14 +241,13 @@ theorem unaryOutD_of_gate {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun
   obtain ⟨s', a1, a2, a3, a4⟩ := h2 hn
   exact ⟨s', a1, a2, a3, (Comp.finishLUCH_congr (S := CSet) (Map := TreapMap mugF) (snP st.long) (t2 hn)) ▸ a4⟩
 
-/-- **The `+compile-unary` leaves of `gap17`** (K, P, I).  (The hinted keys are in `GateRest8All`
-since K's record over both halves, 2026-12-01: `GateRestH`.) -/
+/-- **The `+compile-unary` leaves of `gap17`** (K, I).  (The hinted keys are in `GateRest8All`
+since K's record over both halves, 2026-12-01: `GateRestH`.  The field `flags`, "the flags of the
+code table are loobs at `PGood6` states", is the theorem `flagsLoob_good` since G7.) -/
 structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
   /-- K: `+compile-unary` is the ring model at the hint-free keys (`GateRest8`) and the hinted
   reference at the hinted keys (`GateRestH`), at SOME environment: `GateRest8All`. -/
   gate8 : GateRest8All flagsOf OptTotal
-  /-- P: the flags of the code table are loobs at `PGood6` states. -/
-  flags : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code
   /-- K, I: where the pokes run `+compile-unary`, K's record holds at an environment that is
   `D.env` at the direct calls of the key's nomm. -/
   env : UnaryEnvIsR Ar D
@@ -260,7 +259,7 @@ theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) :
     UnaryAtR Ar (refS D) true :=
-  unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary hU.flags hU.env) hU.cache
+  unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary flagsLoob_good hU.env) hU.cache
 
 /-- **The returns leaves of `gap17`** (T, I; G7, 2026-12-01): what "the compile step returns
 where the reference answers" and "the root bell has a whole-subject form" reduce to
@@ -295,9 +294,9 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     (hRt : ReturnLeaves17 Ar D) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
-  have hP' := hP.leaves hR hU.gate8 hU.flags
+  have hP' := hP.leaves hR hU.gate8 flagsLoob_good
   have hUA := unaryAtS_of hR hC.optRing hU
-  have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 hU.flags hRt.straight hRt.alloc
+  have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 flagsLoob_good hRt.straight hRt.alloc
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR hUA (direGood6_route hR) hC (answers17_refS hR hT hRt.nary)
       (pokeState17 hR hP' hS hC.optRing hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)

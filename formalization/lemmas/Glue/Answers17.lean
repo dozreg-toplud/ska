@@ -123,6 +123,20 @@ namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
+/-! ## The flags of the table are loobs (was the hypothesis `UnaryLeaves17.flags`) -/
+
+/-- **The flags of the code table are loobs at a `PGood6` state** (G7, 2026-12-01; until then the
+hypothesis `hFl` of `full17_inst` and the field `UnaryLeaves17.flags`): the invariant holds a
+solution of the SCC loop that is total on the keys (`PGood4.flags`), the solution is unique on a
+closed table with `InfoCalls` (P's `flagSol_uniq`), and `flagsOf` of a table whose solutions are
+total gives loobs (`flagsLoob_flagsOf`). -/
+theorem flagsLoob_good (st : PSt) (hg : PGood6 OptTotal st) : FlagsLoob flagsOf st.long.code := by
+  have g4 := hg.good5.good4
+  obtain ⟨F, hF, hFt⟩ := g4.flags
+  refine flagsLoob_flagsOf ⟨F, hF⟩ fun G hG b e hb => ?_
+  rw [flagSol_uniq g4.good3.good2.closed g4.info hG hF]
+  exact hFt b e hb
+
 /-! ## `+scc-of` returns -/
 
 /-- **`+scc-of` returns** on every bell, table and `sccs` map: the hit returns the entry, the miss
