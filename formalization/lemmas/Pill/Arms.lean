@@ -2270,6 +2270,26 @@ abbrev «s6/comp/$/laze-this-only».cax : Nat := 11258
 
 theorem «s6/comp/$/laze-this-only».arm_at : slot? «s6/comp/$/laze-this-only».bax «s6/comp/$».bat = some «s6/comp/$/laze-this-only».arm := by kernel_rfl
 
+def «s8/norm-sock».arm : Noun := ((slot? 10 nh7da32ca87b23).getD (A 0))
+
+/-- `s8/norm-sock`: its axis in the battery of its core. -/
+abbrev «s8/norm-sock».bax : Nat := 506
+
+/-- `s8/norm-sock`: its axis in its core (the `[9 cax ..]` of a caller); axis 1048314 of `core`. -/
+abbrev «s8/norm-sock».cax : Nat := 762
+
+theorem «s8/norm-sock».arm_at : slot? «s8/norm-sock».bax «s8».bat = some «s8/norm-sock».arm := by kernel_rfl
+
+def «s8/uni-sock».arm : Noun := ((slot? 122 nh4b276e3b4f1e).getD (A 0))
+
+/-- `s8/uni-sock`: its axis in the battery of its core. -/
+abbrev «s8/uni-sock».bax : Nat := 122
+
+/-- `s8/uni-sock`: its axis in its core (the `[9 cax ..]` of a caller); axis 262074 of `core`. -/
+abbrev «s8/uni-sock».cax : Nat := 186
+
+theorem «s8/uni-sock».arm_at : slot? «s8/uni-sock».bax «s8».bat = some «s8/uni-sock».arm := by kernel_rfl
+
 def «s6/axe-in-need».arm : Noun := ((slot? 4 nhe5fe92ff81b6).getD (A 0))
 
 /-- `s6/axe-in-need`: its axis in the battery of its core. -/
