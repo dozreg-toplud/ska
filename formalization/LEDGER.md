@@ -1430,7 +1430,9 @@ M20 (eighth pass, track I [281]). `runLC` / `runLCM` do NOT cover SOFT
 
 ## 10. THE HYPOTHESES OF `full17`, one open leaf each (seventeenth pass, soft reference since 2026-12-01)
 
-`full17 Ar D hR hP hU hDK hC hS hSo hK hH : Ska.Full` (`Glue/Assemble17.lean`), through `gap17 ..
+`full17 Ar D hR hP hU hC hS hSo hK hH : Ska.Full` (`hDK : DireKey Ar` is GONE since 2026-12-01: P8's theorem `direKey_of`, `direGood6_route`)
+
+(old header:) `full17 … hDK …` (`Glue/Assemble17.lean`), through `gap17 ..
 : Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar)) (liftInv (enc flagsOf) (InvSMIR Ar libP
 (refS D) I17))`; `gap17_plainH` is the instance on `gap15`'s classes with J's `HintClsBX` (`hK`
 from `ClassLeaves15 CSet libP HintClsBX`).  Axioms: `propext`, `Classical.choice`, `Quot.sound`.
