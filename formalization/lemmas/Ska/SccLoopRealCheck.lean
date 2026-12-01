@@ -137,6 +137,12 @@ def nommOf : Noun → Option Nomm
   | Noun.cell (Noun.atom 11) (Noun.cell (Noun.cell (Noun.atom tag) h) (Noun.cell q body)) =>
     (nommOf h).bind fun x => (nommOf q).map fun y => Nomm.n11d tag x y body
   | Noun.cell (Noun.atom 12) (Noun.cell p q) => (nommOf p).bind fun x => (nommOf q).map fun y => Nomm.n12 x y
+  | Noun.cell (Noun.atom 0x6e61656d) (Noun.cell p (Noun.cell b (Noun.cell q (Noun.cell body k)))) =>
+    (nommOf p).bind fun x => (bellOf b).bind fun bl => (nommOf q).bind fun y =>
+      match k with
+      | Noun.atom 0 => some (Nomm.mean x bl y body none)
+      | Noun.cell (Noun.atom 0) v => some (Nomm.mean x bl y body (some v))
+      | _ => none
   | _ => none
 
 /-- An entry `[bell need sure pure jet]` of the views or of the outside callees. -/

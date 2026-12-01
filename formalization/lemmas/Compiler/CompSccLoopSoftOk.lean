@@ -290,7 +290,32 @@ theorem kcs_runLCS2 (snd : Nomm → NeedOrd → Bool) :
     generalize (runLCS2 (S := S) (Map := Map) env snd sup v) = rp at hrp ⊢
     generalize (runLCS2 (S := S) (Map := Map) env snd sup q) = rq at hrq ⊢
     kcs_run
-  | _ => intro sup goal region; simp only [runLCS2]; exact KCS.none'
+  | n11s tag q body ihq =>
+    intro sup goal region; simp only [runLCS2]
+    refine KCS.ite' _ (ihq _ _ _) ?_
+    exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+      KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.pure' _
+  | n11d tag h q body ihh ihq =>
+    intro sup goal region; simp only [runLCS2]
+    refine KCS.ite' _ ?_ ?_
+    · refine KCS.bind' (ihq _ _ _) fun nexFol => KCS.ite' _ (KCS.pure' _) ?_
+      exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihh _ _ _) fun _ => hI.lift _
+    · exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+        KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+        KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihh _ _ _) fun _ => hI.lift _
+  | mean p b q body k ihp ihq =>
+    intro sup goal region; simp only [runLCS2]
+    split
+    · exact KCS.none'
+    · exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+        KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+        KCS.bind' (hI.lift _) fun _ => KCS.ite' _ KCS.none' (KCS.bind' (ihp _ _ _) fun _ => hI.lift _)
+  | n12 p q ihp ihq =>
+    intro sup goal region; simp only [runLCS2]
+    refine KCS.bind' (hI.lift _) fun _ => KCS.bind' (kcs_kerfS hI _) fun x => ?_
+    obtain ⟨out, pro⟩ := x
+    exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
+      KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihp _ _ _) fun _ => hI.lift _
 
 end run
 

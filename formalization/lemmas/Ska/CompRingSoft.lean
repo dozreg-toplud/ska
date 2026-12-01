@@ -1,4 +1,5 @@
 import lemmas.Ska.CompRingStraight
+import lemmas.Ska.CompRingHint
 import lemmas.Ska.SccLoopSoftTry
 
 /-!
@@ -302,7 +303,7 @@ theorem runLCS2_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd
       (runLC env.noRing sup (Nomm.n0 ax) goal region) := fun sup ax => runLC_leaf_sim env sup _ (Or.inl ⟨ax, rfl⟩)
   have h1 : ∀ sup k (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n1 k) goal region)
       (runLC env.noRing sup (Nomm.n1 k) goal region) := fun sup k => runLC_leaf_sim env sup _ (Or.inr ⟨k, rfl⟩)
-  induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod] <;> cmsim
+  induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod, meanKonst_noRing] <;> cmsim
 
 end Keys
 

@@ -68,7 +68,7 @@ structure EnvAt (mono : Bool) (env env' : CallEnv) (b : Bell) (key : Option Noun
     env.sure b = env'.sure b ∧ ∀ x p q nd, env.sof x p q b nd = env'.sof x p q b nd
 
 /-- **Two environments agree at the direct calls of `nm`** (`callInfos`, under hints too): all
-that a run without hint cases reads (`runLCMR`, `runLCS2`). -/
+that a run without hint cases reads (`runLCMR`). -/
 def EnvOnC (mono : Bool) (env env' : CallEnv) (nm : Nomm) : Prop :=
   ∀ i ∈ callInfos nm, EnvAt mono env env' i.1 i.2
 
@@ -328,9 +328,10 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     funext goal region; env_case
   | _ => intro _ sup; funext goal region; simp only [runLCHR] <;> rfl
 
-/-- **THE CONGRUENCE of the soft run** (`mono` `|`). -/
+/-- **THE CONGRUENCE of the soft run** (`mono` `|`), under `EnvOn`: since track I8 `runLCS2` has
+the hint cases of `+run`, so it reads the purity at the traps of the constant `%mean`s too. -/
 theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → NeedOrd → Bool) :
-    ∀ (nm : Nomm), EnvOnC false env env' nm → ∀ (sup : Option Nomm),
+    ∀ (nm : Nomm), EnvOn false env env' nm → ∀ (sup : Option Nomm),
       (runLCS2 env snd sup nm : CGoalL S → List Nat → CMS Map (NextL S)) = runLCS2 env' snd sup nm := by
   intro nm
   induction nm with
@@ -340,6 +341,9 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
   | n5 p q ihp ihq => env2 ihp ihq p q
   | n7 p q ihp ihq => env2 ihp ihq p q
   | n10 a v q ihv ihq => env2 ihv ihq v q
+  | n11s tag q body ihq => env1 ihq q
+  | n11d tag hn q body ihh ihq => env2 ihh ihq hn q
+  | n12 p q ihp ihq => env2 ihp ihq p q
   | n6 p q r ihp ihq ihr =>
     intro h sup
     have ep := ihp (sub% h); have eq := ihq (sub% h); have er := ihr (sub% h)
@@ -351,7 +355,15 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCS2, ep, eq]
-    exact callLS_congr (fun b k e => h (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+    exact callLS_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+  | mean p b q body k ihp ihq =>
+    intro h sup
+    have ep := ihp (sub% h); have eq := ihq (sub% h)
+    have mk : meanKonst env b k = meanKonst env' b k := by
+      rcases k with _ | n
+      · rfl
+      · simp only [meanKonst, h.2 b (by simp [meanBells])]
+    funext goal region; env_case
   | _ => intro _ sup; funext goal region; simp only [runLCS2, runLC] <;> rfl
 
 /-! ## The finishers -/
@@ -398,7 +410,7 @@ theorem finishLFCR_congr {env env' : CallEnv} {nm : Nomm} (h : EnvOnC false env 
 
 /-- **The final pass with soft calls**, the same. -/
 theorem finishLFCS2_congr {env env' : CallEnv} (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
-    {nm : Nomm} (h : EnvOnC false env env' nm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
+    {nm : Nomm} (h : EnvOn false env env' nm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
     (pes : Option (Bell × NeedOrd)) (hp : ∀ x ∈ pes, env.ring x.1 = env'.ring x.1) :
     finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes =
       finishLFCS2 (S := S) env' snd tapS nm ord less bake pes := by
