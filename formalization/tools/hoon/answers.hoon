@@ -8,7 +8,12 @@
 ::  +mule (its +mink would run the compiler interpreted): a crash ends the
 ::  run (exit 1) and the last line printed names the case, [%c n] the %full
 ::  poke, [%d n i m] the %dire of the i-th key with mono m.  `from` and
-::  `skip` restart after a crash; `deep` adds the two-level formulas.
+::  `skip` restart after a crash; `deep` adds the two-level formulas;
+::  `keep` is the number of %full pokes in a row on one state before the
+::  %dire pokes and the return to the fresh state (1: every case alone);
+::  `wipe` empties nary, mono, inl and sure of the cache before each %dire
+::  (as %fast does when call.cole changes), so that every %dire compiles:
+::  without it the n-ary form of a key that %full compiled is a cache hit.
 ::  Formulas: `us` (contexts) applied to `ls` (leaves), and with `deep` the
 ::  contexts `vs` around those.  The leaves and contexts aim at the crash
 ::  sites of +run: an axis into a known atom, a constant where an atom or a
@@ -20,6 +25,8 @@
 =/  from=@ud  0
 =/  skip=(list @ud)  ~
 =/  deep=?  |
+=/  keep=@ud  1
+=/  wipe=?  |
 =/  dec=*
   [8 [1 0] [8 [1 [6 [5 [4 [0 6]] [0 7]] [0 6] [9 2 [10 [6 [4 [0 6]]] [0 1]]]]] [9 2 [0 1]]]]
 =/  gat=*  [8 [1 [[4 [0 6]] 0 0]] [9 2 [10 [6 [0 3]] [0 2]]]]
@@ -153,16 +160,25 @@
 ?:  |((lth n from) ?=(^ (find ~[n] skip)))
   $(cases t.cases, n +(n))
 ~&  [%c n]
-=.  ..poke  start
+=?  ..poke  =(0 (mod n keep))  start
 =^  p  ..poke  (poke [%full sub.i.cases fol.i.cases])
+?.  =(0 (mod +(n) keep))  $(cases t.cases, n +(n))
 =/  keys=(list bell)  ~(tap in ~(key by code.long-ska.state))
 =/  i=@ud  0
 =^  k=@ud  ..poke
   |-  ^-  [@ud _..poke]
   ?~  keys  [i ..poke]
   ~&  [%d n i &]
+  =?  nary.cache.state  wipe  ~
+  =?  mono.cache.state  wipe  ~
+  =?  inl.cache.state  wipe  ~
+  =?  sure.cache.state  wipe  ~
   =^  q  ..poke  (poke [%dire i.keys &])
   ~&  [%d n i |]
+  =?  nary.cache.state  wipe  ~
+  =?  mono.cache.state  wipe  ~
+  =?  inl.cache.state  wipe  ~
+  =?  sure.cache.state  wipe  ~
   =^  r  ..poke  (poke [%dire i.keys |])
   $(keys t.keys, i +(i))
 $(cases t.cases, n +(n), dires (add dires (mul 2 k)))

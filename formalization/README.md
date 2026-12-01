@@ -1519,6 +1519,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s)): THE ASSEMBLY, seventeenth pass.  `StableLeaves` (`FastSub` P, `RingBlindD` G, `StableDR` G, `SndFrame` Q), **`pokeState17`** (`PokeStateR` at `I17` by track A's `stable16_of`, `jetRoot16_of`, `jets16_of`, `fast16_of`), **`gap17`** (`gap_of_leaves` at `I17`, `Rd17`, `true`; bake leaf `BakeDrops`), **`full17`** (with `CueLink`), `gap17_plainH` (J's wider `HintClsBW`). `LEDGER.md` section 10 lists every hypothesis. |
 | `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key; its field `dir` is `DirOk`, which holds the memo-keyed calls since K8, 2026-12-01), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the hinted keys); since K10 (2026-12-01): `GateRestH` (the record at a hinted key: `csi`, `start`, `HintOkM`, `CodeAna`, `HintCallsM` at `env.noRing`, `RingUniform` of the result), `GateRestAt` (by the hint flag), `GateRest8All` ONE record over both halves, **`unaryOutH_of_gateH`**, **`unaryOutR_of_gate8`** (from `GateRest8All` and `FlagsLoob` only); since K11 (2026-12-01): `HintGateAt` (the hinted gate at one key), and `GateRestAt` at a hinted key is `GateRestH` or `HintGateAt` (`GateRestH.calls` is false at a miss or a ring key, `tools/hoon/hintcalls.hoon`). Since K13 (2026-12-01): `HintGateAt` is GONE; `GateRestH` is the hinted twin of `GateRest8` (`hint : HintOkM`, `callees` over `hintKeyBells`, `means`, `erase` = the hinted `RingEraseU` `RingRel (finishLUR (runLCHR env ..)) (finishLUCH env.noRing ..)`, `uniform`), `GateRestAt` at a hinted key is that ONE record, **`unaryOutH_of_gateH`** is proved from it by `cu_gate_hint_sccDS` (threaded: the miss; through rings: `ringAtG_of_good`, the ring facts of every bell at `PGood6`, `codeInfos_of_closed`); the record's `hint`, `means`, `callees`, `erase`, `uniform` are checked on the real compiler at all 206 hinted keys (`tools/hoon/hintcalls.hoon`, `%rec`). |
 | `Glue/AuditGlue17.lean` | Track G: `#print axioms` of `gap17`, `full17`, `gap17_plainH`, `pokeState17` and the `Wire17` lemmas (3500M as a single target). |
+| `Glue/Answers17.lean` | Track T (Gaps 34, 2026-12-01): the two "it answers" leaves of `full17` carried to the compile step.  **`sccOfP_total`** (`+scc-of` returns on every bell, table and `sccs`: no hypothesis), `monoRun` (the model of `+compile-unary`'s own run: `finishLUCMR` at a hint-free nomm, `finishLUR (runLCHR ..)` at a hinted one), **`cuG_run`** (under K's record `GateRestAt` at a key of a `PGood6` state with `jets-hot = ~` the gate of `+compile-unary` IS `monoRun` mapped to a product that decodes, `cuResNoun`), **`compileUnaryP_isSome`** (the pill's `+compile-unary` returns exactly where the model run does), `UnaryReturns Ar` (THE LEAF, pill form: `+compile-unary` returns at every key of a `PGood6` state with `jets-hot = ~`), `MonoRunTotal` (the same leaf, model form: under K's record the model run answers), `unaryReturns_of`, `monoRunTotal_of` (each gives the other), **`rootAnswers17`** (`RootAnswersOnR Ar libP ref I17` from the route, `UnaryAtR` and `UnaryReturns`), `haltLeaves17` (the record `HaltLeaves16 Ar (refS D) I17`), **`full17_root`** (`Ska.Full` with `hH` replaced by `UnaryReturns Ar`), `NaryReturns Ar ref` (ONE leaf, track I's: `+compile-scc` returns and holds the bell where the reference has an n-ary form), `refS_key`, **`answers17`** (the statement of `CompLeaves16.answers` from the route, `UnaryReturns` and `NaryReturns`), `answers17_refS`.  The header lists every cause of a `none` in the model run and what excludes it. |
 | `Glue/GuardFinalTop.lean` | Track G (Gaps 22 (e)): **`guardFinalU`**, **`guardFinalF`** (the two final-pass leaves are theorems), `guardMonoX`, `guardNaryX`, **`compHyp_of_fragX₃`** (`CompHyp` on `FragX` from `CompRestOE` alone, no guard leaf); two `example`s on `[6 [0 2] [6 [0 6] [0 3] [0 1]] [1 0]]`. |
 | `NockSmallStep.lean`, `Nomm.lean`, `DecExample.lean`, `NOMM_PROOF.md` | The earlier work: small-step semantics, a model of `nomm-1`, a toy decrement. |
 
@@ -8831,3 +8832,39 @@ import only its theorems.  So:
     `tape_mold`, `cord_mold`) says `+tank` returns the noun on a tank and `[%2 t]` else.  So
     **`formatLeaves13 : FormatLeaves13`** with no hypothesis, and `gap17`, `full17` no longer
     take `hF`.
+
+34. **The two "it answers" leaves: `HaltLeaves16.root`, `CompLeaves16.answers`** (track T,
+    2026-12-01, `Glue/Answers17.lean`, `tools/hoon/answers.hoon`).
+    1. *What they are for.*  `root` then `answers` at the root give "the `%full` poke returns"
+       (`fullAnswers_of_cgMPOnR`); `answers` at every bell gives "the needs the poke answers with
+       are the reference's" (`needOf_eqOnR`).  Neither can be proved of the reference alone:
+       `refS D` reads the call environment through the parameter `D`, of which the assembly knows
+       only the one-way link `UnaryEnvIsR` (from the gate's `envOf` to `D.env`).
+    2. *Proved.*  `sccOfP_total` (`+scc-of` returns, no hypothesis); `cuG_run` and
+       `compileUnaryP_isSome` (under K's record at a key, `+compile-unary` returns exactly where
+       the model run `monoRun` does, and its product decodes); `rootAnswers17` (`root` from the
+       route, `UnaryAtR` and `UnaryReturns`); `full17_root` (`Ska.Full` without `hH`);
+       `answers17` (`answers` from the route, `UnaryReturns` and `NaryReturns`).
+    3. *Left* (two leaves in place of the two):
+       `UnaryReturns Ar` (`+compile-unary` returns at every key of a `PGood6` state with
+       `jets-hot = ~`; equivalently `MonoRunTotal`: under K's record `GateRestAt` the model run
+       answers) and `NaryReturns Ar (refS D)` (track I: `+compile-scc` returns and holds the bell
+       where `refS` has an n-ary form).  K's record already assumes that `+compile-scc-in`
+       returns inside `+compile-unary` (its field `csi`).
+    4. *The causes of `none` in the model run* (header of `Answers17.lean`): a constructor
+       without a case (excluded by the run chosen on `noHint`), `%10` at axis `0` and a malformed
+       `%2` (`DirOk` / `HintOkM`), a callee without need or code entry (`callees`, `table`,
+       `means`, `ana`), and the generator's own asserts, which no invariant excludes yet:
+       `fromL`, `collapseLazyAtomL` at `%3`, a `%next` goal with entries at `%4` / `%5` / `%6`
+       (`?> =(~ args.then.goal)`), `walkLazy` / `addOps` / `proxy` at a missing block, `noSoft` in
+       `kern`, `+to-straight`.  The first step of a proof: every `NextL` the run returns has
+       `th.args = []` when the goal's `then` has none (each case returns `jmp0 o`, the goal's
+       `then`, or a sub-run's).
+    5. *Checked on the real compiler* (`tools/hoon/answers.hoon`, 2026-12-01): 5,658 one-level and
+       56,580 two-level formulas, each `%full` on the fresh state then `%dire` with and without
+       `mono` at every key of `code` (12,416 and 135,476 `%dire` pokes), and the 56,580 again in
+       rows of 40 on one state (43,670 `%dire` pokes), and the 56,580 with `nary`, `mono`, `inl`,
+       `sure` of the cache emptied before each `%dire` (135,476 compiles from an empty cache; without
+       that the n-ary form of a key `%full` compiled is a cache hit): every poke returns.  Not
+       covered: callees with rings (K's `hintcalls.hoon`, `ringdump.hoon`), `PGood6` states that no
+       poke reaches.

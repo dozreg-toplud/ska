@@ -1655,6 +1655,10 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
   `SweepLeft`, `MemDoneCallS2` = `FinGateS2` + K's run link), `D` the loop's fixed point.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
+  Since T (2026-12-01): its statement is `answers17_refS` from the route and TWO leaves: `UnaryReturns Ar`
+  (as `root`) and `NaryReturns Ar (refS D)` (I: `+compile-scc` returns and holds the bell where `refS` has
+  an n-ary form and `nary.cache` none); `+scc-of` returns by `sccOfP_total`.  The field stays in the record
+  until `Assemble16.lean` is free (replace it by the two leaves).
 - `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`:
   `ref0`'s compiled nomms are in the class, with the needs of `refS` (at a soft member `ref0` is
   `none`: vacuous there).  Believed true on the classes' nomms; open.
@@ -1698,6 +1702,10 @@ is `regFastOK_of idxSets regFastRet`):
   (`Compiler/RegisterFastHalts.lean`); the field is gone from `HaltLeaves16`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
   `refR` there).  Believed true; open.
+  Since T (2026-12-01, `Glue/Answers17.lean`): DERIVED by `rootAnswers17` / `haltLeaves17` from the route,
+  `UnaryLeaves17`, `optRing` and ONE leaf, `UnaryReturns Ar` (`+compile-unary` returns at every key of a
+  `PGood6` state with `jets-hot = ~`; the same as `MonoRunTotal`: under K's record the model run answers);
+  `full17_root` is `full17` with `hH` replaced by it.  Checked: `tools/hoon/answers.hoon` (README Gaps 34).
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
 
 DERIVED, no longer hypotheses: `PokeLeaves17` (`PokeParts17.leaves`), `UnaryAtR`
