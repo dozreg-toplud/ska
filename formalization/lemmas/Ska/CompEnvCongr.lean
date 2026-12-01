@@ -18,9 +18,10 @@ A run of the compiler model on a nomm `nm` reads its environment `env : CallEnv`
 they do at every direct callee of `nm`, `EnvOn` that they also agree on the purity of the traps.
 **The congruence**: under `EnvOnC` the runs without hint cases are equal, `runLCMR_congr`,
 `runLCS2_congr` (the soft run), and under `EnvOn` the hinted run through rings, `runLCHR_congr`
-(`runLCH` is its no-ring instance), each ONE induction on the nomm whose cases are one tactic
-(`env_case`: the `%2` case is `callLMR_congr` / `callLS_congr`, generic in the run of the parts,
-the `%6` case `sixNextLC_congr` / `sixNextLCS_congr`).  Hence the finishers:
+(`runLCH` is its no-ring instance), each ONE induction on the nomm whose structural cases are
+the tactics `env1` / `env2` (shared by the three runs; they end in `env_case`), the `%2` case
+`callLMR_congr` / `callLS_congr`, generic in the run of the parts, the `%6` case
+`sixNextLC_congr` / `sixNextLCS_congr`.  Hence the finishers:
 `finishLUR_congr` (any of the unary runs), `finishLUCMR_congr`, `finishLUCH_congr`,
 `finishLFCR_congr`, `finishLFCS2_congr`.
 -/
@@ -106,10 +107,6 @@ theorem EnvOn.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn m
     EnvOn mono env.noRing env'.noRing nm :=
   ⟨fun b hb => (h.1 b hb).noRing, h.2⟩
 
-/-- `EnvOn` of a nomm gives `EnvOn` of a part (the lists of the part are sublists). -/
-local macro "esub% " h:term : term =>
-  `(⟨fun b hb => ($h).1 b (by simp [callBells, hb]), fun b hb => ($h).2 b (by simp [meanBells, hb])⟩)
-
 /-- **`+hinted` reads the code table at the direct callees.** -/
 theorem hinted_congr {cod cod' : Bell → Option Bool} :
     ∀ nm : Nomm, (∀ b ∈ callBells nm, cod b = cod' b) → hinted cod nm = hinted cod' nm := by
@@ -155,9 +152,6 @@ theorem EnvOnC.hinted {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC
 
 theorem EnvOn.hinted {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) :
     hinted env.cod nm = hinted env'.cod nm := h.1.hinted
-
-/-- `EnvOnC` of a nomm gives `EnvOnC` of a part. -/
-local macro "csub% " h:term : term => `(fun b hb => $h b (by simp [callBells, hb]))
 
 /-! ## The cases generic in the run of the parts -/
 
@@ -209,10 +203,37 @@ theorem callLS_congr {env env' : CallEnv} {p q : Nomm} {info : Option (Bell × O
 
 /-! ## The runs -/
 
-/-- One case of the inductions below: the parts by the induction hypotheses (in the context, as
-equations of functions), `+hinted` of the parts, then both sides are the same text. -/
+/-- `EnvOnC` or `EnvOn` of a part from that of the nomm. -/
+local macro "sub% " h:term : term =>
+  `(by first
+      | exact fun b hb => $h b (by simp [callBells, hb])
+      | exact ⟨fun b hb => ($h).1 b (by simp [callBells, hb]), fun b hb => ($h).2 b (by simp [meanBells, hb])⟩)
+
+/-- `EnvOnC` of a part from `EnvOnC` or `EnvOn` of the nomm. -/
+local macro "subc% " h:term : term =>
+  `(by first
+      | exact fun b hb => $h b (by simp [callBells, hb])
+      | exact fun b hb => ($h).1 b (by simp [callBells, hb]))
+
+/-- The end of every case of the inductions below: the parts by the induction hypotheses (in
+the context, as equations of functions), `+hinted` of the parts, then both sides are the same
+text. -/
 local macro "env_case" : tactic =>
   `(tactic| (simp only [runLCMR, runLCHR, runLCS2, runLC, pastL, pastFork, *] <;> rfl))
+
+/-- A case with one part `p` (induction hypothesis `ihp`). -/
+local macro "env1 " ihp:ident p:ident : tactic => `(tactic| (
+  intro h sup
+  have ep := $ihp (sub% h)
+  have cp := EnvOnC.hinted (nm := $p) (subc% h)
+  funext goal region; env_case))
+
+/-- A case with two parts. -/
+local macro "env2 " ihp:ident ihq:ident p:ident q:ident : tactic => `(tactic| (
+  intro h sup
+  have ep := $ihp (sub% h); have eq := $ihq (sub% h)
+  have cp := EnvOnC.hinted (nm := $p) (subc% h); have cq := EnvOnC.hinted (nm := $q) (subc% h)
+  funext goal region; env_case))
 
 /-- **THE CONGRUENCE of the run with rings**: two environments that agree at the direct callees
 of the nomm give the same run, for every `mono`, `sup`, goal and region. -/
@@ -220,39 +241,24 @@ theorem runLCMR_congr [HoonMapKeys Map] {env env' : CallEnv} (mono : Bool) : ∀
     ∀ (sup : Option Nomm), (runLCMR env mono sup nm : CGoalL S → List Nat → CM Map (NextL S)) = runLCMR env' mono sup nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq =>
+  | cons p q ihp ihq => env2 ihp ihq p q
+  | n3 p ihp => env1 ihp p
+  | n4 p ihp => env1 ihp p
+  | n5 p q ihp ihq => env2 ihp ihq p q
+  | n7 p q ihp ihq => env2 ihp ihq p q
+  | n10 a v q ihv ihq => env2 ihv ihq v q
+  | n6 p q r ihp ihq ihr =>
     intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h); have cq := EnvOnC.hinted (nm := q) (csub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h); have er := ihr (sub% h)
+    have cp := EnvOnC.hinted (nm := p) (subc% h)
+    have s6 := fun rp rq rr => sixNextLC_congr (S := S) (Map := Map) cp rp rq rr q r
     funext goal region; env_case
   | n2 p q info ihp ihq =>
     intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCMR, ep, eq]
-    exact callLMR_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (csub% h)) _ _ sup goal region
-  | n3 p ihp => intro h sup; have ep := ihp (csub% h); funext goal region; env_case
-  | n4 p ihp => intro h sup; have ep := ihp (csub% h); funext goal region; env_case
-  | n5 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h)
-    funext goal region; env_case
-  | n6 p q r ihp ihq ihr =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h); have er := ihr (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h)
-    have s6 := fun rp rq rr => sixNextLC_congr (S := S) (Map := Map) cp rp rq rr q r
-    funext goal region; env_case
-  | n7 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    funext goal region; env_case
-  | n10 a v q ihv ihq =>
-    intro h sup
-    have ev := ihv (csub% h); have eq := ihq (csub% h)
-    have cv := EnvOnC.hinted (nm := v) (csub% h); have cq := EnvOnC.hinted (nm := q) (csub% h)
-    funext goal region; env_case
+    exact callLMR_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | _ => intro _ sup; funext goal region; simp only [runLCMR] <;> rfl
 
 /-- **THE CONGRUENCE of the hinted run through rings** (`runLCH` is its instance without
@@ -262,53 +268,30 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
       (runLCHR env snd mono sup nm : CGoalL S → List Nat → CM Map (NextL S)) = runLCHR env' snd mono sup nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq =>
+  | cons p q ihp ihq => env2 ihp ihq p q
+  | n3 p ihp => env1 ihp p
+  | n4 p ihp => env1 ihp p
+  | n5 p q ihp ihq => env2 ihp ihq p q
+  | n7 p q ihp ihq => env2 ihp ihq p q
+  | n10 a v q ihv ihq => env2 ihv ihq v q
+  | n11s tag q body ihq => env1 ihq q
+  | n11d tag hn q body ihh ihq => env2 ihh ihq hn q
+  | n12 p q ihp ihq => env2 ihp ihq p q
+  | n6 p q r ihp ihq ihr =>
     intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
-    have cp := EnvOn.hinted (nm := p) (esub% h); have cq := EnvOn.hinted (nm := q) (esub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h); have er := ihr (sub% h)
+    have cp := EnvOnC.hinted (nm := p) (subc% h)
+    have s6 := fun rp rq rr => sixNextLC_congr (S := S) (Map := Map) cp rp rq rr q r
     funext goal region; env_case
   | n2 p q info ihp ihq =>
     intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCHR, ep, eq]
-    exact callLMR_congr (fun b k e => h.1 b (by simp [callBells, e])) (EnvOn.hinted (nm := p) (esub% h)) _ _ sup goal region
-  | n3 p ihp => intro h sup; have ep := ihp (esub% h); funext goal region; env_case
-  | n4 p ihp => intro h sup; have ep := ihp (esub% h); funext goal region; env_case
-  | n5 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
-    have cp := EnvOn.hinted (nm := p) (esub% h)
-    funext goal region; env_case
-  | n6 p q r ihp ihq ihr =>
-    intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h); have er := ihr (esub% h)
-    have cp := EnvOn.hinted (nm := p) (esub% h)
-    have s6 := fun rp rq rr => sixNextLC_congr (S := S) (Map := Map) cp rp rq rr q r
-    funext goal region; env_case
-  | n7 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
-    funext goal region; env_case
-  | n10 a v q ihv ihq =>
-    intro h sup
-    have ev := ihv (esub% h); have eq := ihq (esub% h)
-    have cv := EnvOn.hinted (nm := v) (esub% h); have cq := EnvOn.hinted (nm := q) (esub% h)
-    funext goal region; env_case
-  | n11s tag q body ihq => intro h sup; have eq := ihq (esub% h); funext goal region; env_case
-  | n11d tag hn q body ihh ihq =>
-    intro h sup
-    have eh := ihh (esub% h); have eq := ihq (esub% h)
-    have ch := EnvOn.hinted (nm := hn) (esub% h)
-    funext goal region; env_case
-  | n12 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
-    have cp := EnvOn.hinted (nm := p) (esub% h)
-    funext goal region; env_case
+    exact callLMR_congr (fun b k e => h.1 b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | mean p b q body k ihp ihq =>
     intro h sup
-    have ep := ihp (esub% h); have eq := ihq (esub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h)
     have mk : meanKonst env b k = meanKonst env' b k := by
       rcases k with _ | n
       · rfl
@@ -322,39 +305,24 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
       (runLCS2 env snd sup nm : CGoalL S → List Nat → CMS Map (NextL S)) = runLCS2 env' snd sup nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq =>
+  | cons p q ihp ihq => env2 ihp ihq p q
+  | n3 p ihp => env1 ihp p
+  | n4 p ihp => env1 ihp p
+  | n5 p q ihp ihq => env2 ihp ihq p q
+  | n7 p q ihp ihq => env2 ihp ihq p q
+  | n10 a v q ihv ihq => env2 ihv ihq v q
+  | n6 p q r ihp ihq ihr =>
     intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h); have cq := EnvOnC.hinted (nm := q) (csub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h); have er := ihr (sub% h)
+    have cp := EnvOnC.hinted (nm := p) (subc% h)
+    have s6 := fun rp rq rr => sixNextLCS_congr (S := S) (Map := Map) cp snd rp rq rr q r
     funext goal region; env_case
   | n2 p q info ihp ihq =>
     intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
+    have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCS2, ep, eq]
-    exact callLS_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (csub% h)) _ _ sup goal region
-  | n3 p ihp => intro h sup; have ep := ihp (csub% h); funext goal region; env_case
-  | n4 p ihp => intro h sup; have ep := ihp (csub% h); funext goal region; env_case
-  | n5 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h)
-    funext goal region; env_case
-  | n6 p q r ihp ihq ihr =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h); have er := ihr (csub% h)
-    have cp := EnvOnC.hinted (nm := p) (csub% h)
-    have s6 := fun rp rq rr => sixNextLCS_congr (S := S) (Map := Map) cp snd rp rq rr q r
-    funext goal region; env_case
-  | n7 p q ihp ihq =>
-    intro h sup
-    have ep := ihp (csub% h); have eq := ihq (csub% h)
-    funext goal region; env_case
-  | n10 a v q ihv ihq =>
-    intro h sup
-    have ev := ihv (csub% h); have eq := ihq (csub% h)
-    have cv := EnvOnC.hinted (nm := v) (csub% h); have cq := EnvOnC.hinted (nm := q) (csub% h)
-    funext goal region; env_case
+    exact callLS_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | _ => intro _ sup; funext goal region; simp only [runLCS2, runLC] <;> rfl
 
 /-! ## The finishers -/

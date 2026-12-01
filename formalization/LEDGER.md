@@ -1934,8 +1934,46 @@ no hypothesis below is proved satisfiable in Lean (that needs the model of the S
   jets nouns: at `DOf T` only the rings and `hotP` (empty at `~`) read the jets noun, so the two
   sides differ in ring ops only.  No contradiction found.
 - `hH.root`: at reached states.  Believed.
-At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T FM FN`
-(`Glue/Instance17.lean`), and `full17_inst T hP hG hFl hO hQ hK hT : Ska.Full`.
+At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T F FM FN X`
+(`Glue/Instance17.lean`), and `full17_inst T F hP hG hFl hO hQ hK hT : Ska.Full`.
+
+CALLEE-WISE, AND ONE MACHINE-CHECKED WITNESS (G5, 2026-12-01).
+1. The runs read an environment at the direct callees of the nomm only (`Ska/CompEnvCongr.lean`:
+   `runLCMR_congr`, `runLCHR_congr`, `runLCS2_congr`, the finishers `finishLUCMR_congr`,
+   `finishLUCH_congr`, `finishLFCR_congr`, `finishLFCS2_congr`; the unary run reads neither `sof`
+   nor `sure`; the hinted run also the purity of the traps of its constant `%mean`s).  So
+   `hU.env : UnaryEnvIsR Ar D` is restated callee-wise (`Comp.EnvOnC` / `Comp.EnvOn` between the
+   environment of K's record and `D.env` on the key's nomm), and at `DOf T` it is a THEOREM
+   (`unaryEnvIsR_DOf`) from the field `FinTabOK.env` (the needs K's gate reads at the direct
+   callees of the key are `T`'s) and the new leaf `means`.  The mask of `envD` is proved harmless
+   (`envAt_envD`, `reach_callee`, `reach_inl`: every bell a run reads is reached from the bell).
+2. `hC.scc` is restated with `CacheOKR` of the start in front of both conjuncts (I5's F2; the one
+   use, `compileStep_specOnR`, had it), and at `DOf T` it is a THEOREM (`scc_DOf`) from track I's
+   `SccFinal ArP F I17` (field `fin`), the callee-wise `fix` (track I's `DFix` is `dFix_DOf`) and
+   `agree` (R's `SoftAgree`).  `hReach` is gone.
+3. `FinTabOK T F FM FN X`, the fields and their owners: `env` (K, I), `means` (P, NEW:
+   `MeanCalls`, the trap of a constant `%mean` is among the `calls` of the entry; believed true,
+   checked `tools/hoon/meancalls.hoon`, 60 of 60 traps after 52 pokes), `cache` (I, K), `fin` (I,
+   K, A, P; KNOWN FALSE where the final pass pessimizes, F1: the place of `D.pes`), `fix` (I; G on
+   `T`), `agree` (R), `answers`, `root` (I, no owner), `inFrag` (C, J, K, A), `optPill` (P),
+   `callee` (I, J), `ring` (K), `frame` (G; P for `code`), `softContract`, `softStable`,
+   `softJets` (I; C, J).  Each is asked at the tables in `X`; `full17_inst` takes `X` everything.
+4. SATISFIABLE IN LEAN AT THE TABLES WITH NO KEY: `finTabOK_noKeys` (for every `T` that gives no
+   need there and every `F` empty there), `finTabOK_witness` (`T` all `none`, `F` empty), at
+   `ArP`, `DOf T`, any classes; the pill's start state has such a table (`noKeys_empty`).  It is
+   the first hypothesis record of `full17_inst` with a machine-checked witness; it says nothing
+   of a table with a key.  The other records (`hP`, `hG`, `hFl`, `hO`, `hQ`, `hK`) have none.
+5. STILL ASKED OFF THE REACHED STATES.  Glue side: `inFrag`, `optPill`, `callee`, `ring`,
+   `softContract`, `softJets` at every `InvK` table (model-internal; `Tr14` is `InvK` by
+   definitional unfolding in `Glue/LeafStable.lean` and `Glue/RefSoft.lean`, which also use
+   `ring` at ANY jets noun for the moves across `%fast`: a parameter `Tr` in `CompLeaves16`,
+   `SoftLeaves`, `refR_jets_moves` is needed first); `hU.gate8 : GateRest8All` at every `PGood6`
+   state with `jets-hot = ~` (its users `reach9_of`, `pokeDire_of` are P's).  Poke side (another
+   track's, listed only): `DireParts.unaryKeeps` (`UnaryKeeps`, every `PGood` state, any bell and
+   set), `cacheKeeps` (`UnaryCacheKeeps6`) and `sccsIs` (`UnarySccsIs6`) (every `PGood6` state, at
+   a key), `DireLeaves.naryCls`, `naryKeys` (every `PGood6` state with `jets-hot = ~`, at a key),
+   `keysValid` (`SkaKeysValid`, the model alone, every `PGood9` state with valid keys); `imageH`
+   and `naryMiss` are theorems from `GateRest8All` since P11, so they inherit its range.
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 

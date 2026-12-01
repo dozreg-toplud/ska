@@ -86,12 +86,23 @@ at the new bell).  `envD` therefore answers only at the bells `b` reaches (`Comp
 which an old bell keeps across `+ska-poke` (`reach_frame`, from P's `reach_old`).  What is left
 of `StableDR` is the record `FrameAt` (the flags, the final data and the inlined nomm of an old
 bell are kept), asked at every poke as `FramePoke`.
-G4: that the mask cuts nothing the compile reads is no longer a hidden assumption: it is inside
-the leaves `FinTabOK.env` (the code under the gate's environment is the code under the masked
-`envD`) and `FinTabOK.scc`.  Its proof is the congruence of the runs in the environment (they
-read `env` at the `%2` info bells of the nomm they compile, which are among the callees
-(`InfoCalls`) and, for the inlined nomm, among the bells `b` reaches); that lemma does not exist
-yet, and it would also turn `UnaryEnvIsR` into a callee-wise equation.
+G5 (2026-12-01): THE MASK CUTS NOTHING THE COMPILE READS, PROVED.  The runs read `env` at the
+direct callees of the nomm they compile (`Ska/CompEnvCongr.lean`: `runLCMR_congr`,
+`runLCHR_congr`, `runLCS2_congr`); those are bells `b` reaches (`reach_callee` for the key's
+nomm, by P's `InfoCalls` and `CodeClosed`; `reach_inl` for the nomm of `+inlined`, by
+`inlWalk_calls`), and there `envD T` is `envOf` of the state's nouns at `T` (`envAt_envD`).  The
+one bell the hinted run reads that `InfoCalls` does not cover is the trap of a constant `%mean`
+(`+mean-konst` reads its purity): the leaf `MeanCalls` (`FinTabOK.means`, P).
+
+## 3. The record, and what is proved of it (G5)
+
+`FinTabOK T F FM FN X` is everything `full17` asks at `ArP`, `DOf T` that reads `T`, with track
+I's `SccFinal` (the pill's loop at the final pass's data `F`) in it and each field asked at the
+tables in `X`.  `T` is read callee-wise.  Theorems from the record: `unaryEnvIsR_DOf`,
+`dFix_DOf` (I's `DFix`), `scc_DOf` (the leaf `CompLeaves16.scc`, restated with `CacheOKR` of the
+start in front: I's finding F2).  `full17_inst T F ..` takes the record at every table.
+SATISFIABILITY: `finTabOK_noKeys` proves the whole record at the tables with no key (the pill's
+start state), so the hypotheses on `T` do not contradict each other there.
 -/
 
 set_option linter.unusedSectionVars false
