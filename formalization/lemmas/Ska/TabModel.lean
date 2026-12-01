@@ -340,6 +340,25 @@ theorem final_still (c : Cfg B N) (sl : St B N) (hF : FinalStill c sl) (hs : ∀
         rw [this, List.append_nil]
         exact hb2
 
+/-- The final pass compiles every member: its views are recorded. -/
+theorem final_rd (c : Cfg B N) (keep : Bool) (st : St B N) {b : B} (hb : b ∈ c.scc) :
+    ((final c keep st).rd b).isSome := by
+  unfold final
+  suffices H : ∀ (l : List B) (st : St B N), (b ∈ l ∨ (st.rd b).isSome) →
+      ((l.foldl (fun st b => (member c (fun _ => c.none) b Mode.done keep st).2) st).rd b).isSome from
+    H c.scc st (Or.inl hb)
+  intro l
+  induction l with
+  | nil => intro st h; exact h.elim (fun h => absurd h (by simp)) id
+  | cons a l ih =>
+    intro st h
+    refine ih _ ?_
+    by_cases hba : b = a
+    · subst hba; right; rw [member_rd]; simp
+    · rcases h with h | h
+      · exact Or.inl ((List.mem_cons.1 h).resolve_left hba)
+      · right; rw [member_rd, upd_ne _ _ hba]; exact h
+
 end Loop
 
 /-! ## The recursion over the bells below -/
