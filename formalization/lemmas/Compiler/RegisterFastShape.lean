@@ -1,6 +1,7 @@
 import lemmas.Compiler.RegisterFast
 import lemmas.Compiler.SkaPoke
 import lemmas.Compiler.FrameCall
+import lemmas.Compiler.RegisterFastCut
 
 /-!
 # Every return of `+register-fast` is `[miss regs]` with a flag `miss`
@@ -18,9 +19,8 @@ from the base `S = [battery [[clue prod reg] ana]]` (shape `sub []`), with:
    pulls (`[8 [1 0] [1 0 6] 0 1]`), and the battery `[0 6]` of the gate that
    `same` builds.  So `%-  (print-ska n |.(...))  gen` returns the shape of
    `gen`, and the trap of the print is never run;
-3. two summaries, one for each loop, `past-loop` (`rfL1`, the battery at
-   axis `1123630016355293` of the gate's battery) and `sock-loop` (`rfL2`, at
-   axis `4602388546991284221`): on a core of the shape that the gate builds
+3. two summaries, one for each loop, `past-loop` (`rfL1`) and `sock-loop`
+   (`rfL2`), the traps of the cut `RegisterFastCut.lean`: on a core of the shape that the gate builds
    for the loop (`rfPre1`, `rfPre2`, with `gen` as `[%.n reg]`, that is
    `[1 reg]`, at its axis), every run returns `[0 reg]`, `[1 reg]`, or
    `[0 x]`, `[1 x]` with `x` a return of `+register-template` (`pr 0`);
@@ -71,10 +71,6 @@ def rfRtBat : Noun := gateBat rfRtArm
 
 /-- The formulas whose calls the run follows. -/
 def rfFol (g : Noun) : Bool := g == C (A 0) (A 6) || g == rfSameF || g == rfPsBat || g == rfRtArm
-
-/-- The batteries of `past-loop` and `sock-loop`. -/
-def rfL1 : Noun := (slot? 1123630016355293 register_fast.battery).getD (A 0)
-def rfL2 : Noun := (slot? 4602388546991284221 register_fast.battery).getD (A 0)
 
 /-- `gen` as the gate builds it, `[%.n reg]`. -/
 def rfGen : Ab := .cell (.lit (A 1)) (.sub [true, false, true, true])

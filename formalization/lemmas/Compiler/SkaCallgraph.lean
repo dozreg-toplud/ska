@@ -41,14 +41,19 @@ def cgA : Noun :=
     (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 120)) (C (A 0) (A 121)))))
       (C (A 0) (A 14)))) (C (A 0) (A 2)))))))
 
+/-- **A print** `%-  (print-ska n |.(..))  gen`: the gate `print-ska` (at axis `X` of the
+subject) slammed with `[n trap]`, and what it returns slammed with the product of `g`, for any
+trap `t` (`ps_run`; `tools/gen/rfcut.py` writes the prints of `+register-fast` so). -/
+def psF (X n : Nat) (t g : Noun) : Noun :=
+  C (A 8) (C (C (A 8) (C (C (A 0) (A X)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6)
+      (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A n)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) t) (C (A 0) (A 1)))))))
+      (C (A 0) (A 2))))))))
+    (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) g) (C (A 0) (A 2)))))))
+
 /-- The print: `print-ska` slammed with `[0 trap]`, and what it returns
 slammed with `[g.st.res regs.st.res]`, for any trap `t`. -/
 def cgTF (t : Noun) : Noun :=
-  C (A 8) (C (C (A 8) (C (C (A 0) (A 8190)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6)
-      (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) t) (C (A 0) (A 1)))))))
-      (C (A 0) (A 2))))))))
-    (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 10)) (C (A 0) (A 3070))))))
-      (C (A 0) (A 2)))))))
+  psF 8190 0 t (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 10)) (C (A 0) (A 3070)))))
 
 /-- The print of `+ska-callgraph`. -/
 noncomputable def cgT : Noun := cgTF cgTrap
@@ -74,6 +79,19 @@ def sameArm : Noun := C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (A 0) (A 6))) (C
 
 theorem same_at : slot? 97710 layer2 = some sameArm := by kernel_rfl
 
+/-- **A print returns what `g` returns**, whatever the trap, for a gate `print-ska` (at axis
+`X`) whose battery pulls `same` from its context: `g` runs on the subject with the gate `same`
+pushed. -/
+theorem ps_run (S sam ctx l2 t g : Noun) (X n : Nat)
+    (h : slot? X S = some (C (C (A 9) (C (A 97710) (C (A 0) (A 255)))) (C sam ctx)))
+    (hc : slot? 63 ctx = some l2) (hs : slot? 97710 l2 = some sameArm) :
+    nock S (psF X n t g) = nock (C (C (C (A 0) (A 6)) (C (A 0) l2)) S) g := by
+  unfold psF
+  simp only [nock_exec, h, Option.bind_some, hc, hs]
+  unfold sameArm
+  simp only [nock_exec, Option.bind_some]
+  cases hg : nock (C (C (C (A 0) (A 6)) (C (A 0) l2)) S) g <;> simp [nock_exec]
+
 /-- **The print** returns `[g.st.res regs.st.res]`, whatever the trap, for a
 gate `print-ska` whose battery pulls `same` from its context. -/
 theorem cg_print (S sam ctx l2 t : Noun)
@@ -81,10 +99,8 @@ theorem cg_print (S sam ctx l2 t : Noun)
     (hc : slot? 63 ctx = some l2) (hs : slot? 97710 l2 = some sameArm) :
     nock S (cgTF t) = (slot? 10 S).bind fun a => (slot? 3070 S).bind fun b => some (C a b) := by
   unfold cgTF
-  simp only [nock_exec, h, Option.bind_some, hc, hs]
-  unfold sameArm
-  simp only [nock_exec, Option.bind_some]
-  cases h10 : slot? 10 S <;> cases h3070 : slot? 3070 S <;> simp [nock_exec]
+  rw [ps_run S sam ctx l2 t _ 8190 0 h hc hs]
+  cases h10 : slot? 10 S <;> cases h3070 : slot? 3070 S <;> simp [nock_exec, h10, h3070]
 
 theorem slot8190 (a b c d e X : Noun) :
     slot? 8190 (C a (C b (C c (C d (C e X))))) = slot? 254 X := by
