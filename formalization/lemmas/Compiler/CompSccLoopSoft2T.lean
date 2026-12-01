@@ -27,7 +27,8 @@ inside the sweeps**: the sweeps' calls from `SweepLeftT` (track A's threaded bra
 (`finGateS2_of`: every value of `call.cole` is a ring noun, P's `reach_ringVals`), on `~` and,
 since track I7, on a pessimized need: `+coerce-soft` is linked (`cos_gate`), the bell's entry in
 `call.cole` is `r.env.ring` (`hcs`, `hcole`), and `+to-straight` of the coerced subject is
-`tsAny_holds`. -/
+`tsAny_holds`.  Track I11: with the invariant `J` of the final pass (`DoneInv`, trivial by default);
+its `I` at all members holds of the returned map `M`. -/
 theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
     (rk : Ranked (cfgRealSS2 r xs snd order kids)) (nout : Noun → NeedOrd)
@@ -61,7 +62,10 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         SCC CODE (C JETS CALLS) JH b ML CACHE)
     (hQ : ∀ CA, QK env (RK SC0 inl) P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR)
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds r.scc st0.sure (C NARY CR))
-    (hq0 : QK env (RK SC0 inl) P SCC x (C NARY CR)) :
+    (hq0 : QK env (RK SC0 inl) P SCC x (C NARY CR))
+    (J : DoneInv (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x))
+      (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) :=
+      DoneInv.triv _ _ _) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
         (4 * (cfgRealSS2 r xs snd order kids).scc.length + (cfgRealSS2 r xs snd order kids).order.length * (rk.H + 1) + 2)
         st0 = some s ∧
@@ -72,7 +76,8 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
           = some (C M (C NARYU REST)) ∧
         ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun ∧
-          ∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun := by
+          (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧
+          J.I (cfgRealSS2 r xs snd order kids).scc.reverse M := by
   have hmay := memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.may _
     (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.may (by decide) keep st)
     (memGate_may_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
@@ -105,7 +110,7 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         (fun st keep b ML CACHE hb hR =>
           memSweepCall_of_AT (Or.inl rfl) hrs hPS hre hset hcn (topH_of_topN hT) hR (hleftMust TOP hT st b ML CACHE hb hR)))
   exact csi_gate_ranked_dec (cfgRealSS2 r xs snd order kids) rk r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x)
-    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay hdone st0 hmust hQ hml0 hsu0 hq0
+    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay hdone st0 hmust hQ hml0 hsu0 hq0 J
 
 end Compiler
 end Formalization

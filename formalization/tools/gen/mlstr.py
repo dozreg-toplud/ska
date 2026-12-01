@@ -88,6 +88,7 @@ gl = rep(gl, '''  have hR : LoopR bs outC nout Q st0.ml st0.sure (A 0) (C NARY C
          '''  have hR : LoopRS bs outC nout Q st0.ml st0.sure (A 0) (C NARY CR) :=
     ⟨⟨hml0' ▸ mlExact_none, hsu0, fun b hb => by rw [hml0'] at hb; simp at hb, hq0⟩, mlStr_nil⟩''')
 gl = rep(gl, 'csi_gate_loop c (LoopR bs outC nout Q)', 'csi_gate_loop c (LoopRS bs outC nout Q)')
+gl = rep(gl, '(J : DoneInv c (LoopR bs outC nout Q)', '(J : DoneInv c (LoopRS bs outC nout Q)')
 gl = rep(gl, '(loopR_reset bs outC nout Q)', '(loopRS_reset bs outC nout Q)')
 gl = rep(gl, 'top_of_exact p (listN c.order) CA1 hR1.1', 'top_of_exact p (listN c.order) CA1 hR1.1.1')
 gl = rep(gl, "hQ CA' hR'.2.2.2", "hQ CA' hR'.1.2.2.2")
@@ -100,6 +101,7 @@ gr = rep(gr, 'MemGate c (LoopR bs outC nout Q)', 'MemGate c (LoopRS bs outC nout
 gr = rep(gr, '∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST)',
          '∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST)')
 gr = rep(gr, 'csi_gate_loop_d c bs', 'csi_gate_loop_dStr c bs')
+gr = rep(gr, '(J : DoneInv c (LoopR bs outC nout Q)', '(J : DoneInv c (LoopRS bs outC nout Q)')
 
 HEAD = '''import lemmas.Compiler.CompSccLoopStr
 

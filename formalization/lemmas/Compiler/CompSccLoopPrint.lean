@@ -61,38 +61,41 @@ theorem printId_pill (p : LoopP) : PrintId p := by
 theorem csi_gate_loop_np {N : Type} [DecidableEq N] (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) (SCC LONG JH CA0 KIDS ORD : Noun) (hlevy : nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiLevy = some (A 1)) (hkidsP : nock (C (A 0) (C csiBody (C (csiSam SCC LONG JH CA0) compK))) csiKids = some KIDS) (hdn : nock (C KIDS (C (A 0) (C csiBody (C (csiSam SCC LONG JH CA0) compK)))) csiDone
       = some (A 1)) (p : LoopP) (hp : p = ⟨A 1, KIDS, SCC, LONG, JH, CA0, A 0, A 0, ORD⟩) (hR0 : ∀ ml sure ML CA, R ml sure ML CA → R (fun _ => none) sure (A 0) CA) (hmay : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d)) (hdone : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)) (st0 : St Noun N) (hmust : ∀ MAY CA1, R (maySweep c st0).ml (maySweep c st0).sure MAY CA1 →
       ∃ TOP, nock (C MAY (C ORD (p.subj (A 0) CA1))) csfTop = some TOP ∧
-        MemGate c R p.ctx (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hkids : KidsN c KIDS) (hscc : SccN c SCC) (hord : ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc) (hdfs : nock (p.subj (A 0) CA0) csfOrder = some ORD) (hR : R st0.ml st0.sure (A 0) CA0) (fuel : Nat) (s : St Noun N) (hs : compileSccIn c false fuel st0 = some s) :
-    ∃ M CA', R s.ml s.sure M CA' ∧ ∀ NARY REST NARYU, CA' = C NARY REST →
+        MemGate c R p.ctx (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hkids : KidsN c KIDS) (hscc : SccN c SCC) (hord : ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc) (hdfs : nock (p.subj (A 0) CA0) csfOrder = some ORD) (hR : R st0.ml st0.sure (A 0) CA0) (fuel : Nat) (s : St Noun N) (hs : compileSccIn c false fuel st0 = some s) (J : DoneInv c R p.ctx := DoneInv.triv c R p.ctx) :
+    ∃ M CA', R s.ml s.sure M CA' ∧ (∀ NARY REST NARYU, CA' = C NARY REST →
       nock (C by.uni.battery (C M (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
-      nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST)) :=
-  csi_gate_loop c R SCC LONG JH CA0 KIDS ORD hlevy hkidsP hdn p hp hR0 hmay hdone st0 hmust hkids hscc hord hsub hdfs (fun _ _ => printId_pill _) hR fuel s hs
+      nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST))) ∧
+      J.I c.scc.reverse M :=
+  csi_gate_loop c R SCC LONG JH CA0 KIDS ORD hlevy hkidsP hdn p hp hR0 hmay hdone st0 hmust hkids hscc hord hsub hdfs (fun _ _ => printId_pill _) hR fuel s hs J
 
 /-- `csi_gate_loop_d` with `PrintId` discharged (`printId_pill`). -/
 theorem csi_gate_loop_d_np (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop) (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY) (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)) (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))) (hmay : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d)) (hdone : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)) (st0 : St Noun NeedOrd) (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → MemGate c (LoopR bs outC nout Q)
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR) (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) (fuel : Nat) (s : St Noun NeedOrd) (hs : compileSccIn c false fuel st0 = some s) :
+      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR) (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) (fuel : Nat) (s : St Noun NeedOrd) (hs : compileSccIn c false fuel st0 = some s) (J : DoneInv c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
     (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
     ∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
       IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
       nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-        = some (C M (C NARYU REST)) :=
-  csi_gate_loop_d c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 fuel s hs
+        = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M :=
+  csi_gate_loop_d c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 fuel s hs J
 
 /-- `csi_gate_ranked` with `PrintId` discharged (`printId_pill`). -/
 theorem csi_gate_ranked_np (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop) (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY) (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)) (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))) (hmay : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.may (A 0x79616d)) (hdone : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)) (st0 : St Noun NeedOrd) (hmust : ∀ TOP, TopN (maySweep c st0).ml TOP → MemGate c (LoopR bs outC nout Q)
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
-      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR) (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) :
+      (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d)) (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR) (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) (J : DoneInv c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
     ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-          = some (C M (C NARYU REST)) :=
-  csi_gate_ranked c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0
+          = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M :=
+  csi_gate_ranked c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J
 
 /-- `hcsi_of_loop` with `PrintId` discharged (`printId_pill`). -/
 theorem hcsi_of_loop_np {N : Type} [DecidableEq N] (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) (FUNC SCC CODE LSR JH CA0 KIDS ORD : Noun) (hlevy : nock (C csiBody (C (csiSam SCC (C CODE LSR) JH CA0) compK)) csiLevy = some (A 1)) (hkidsP : nock (C (A 0) (C csiBody (C (csiSam SCC (C CODE LSR) JH CA0) compK))) csiKids

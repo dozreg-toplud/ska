@@ -19,7 +19,8 @@ open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop SkaModel.Ana
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-/-- **The loop's gate with its `M` decoded.** -/
+/-- **The loop's gate with its `M` decoded.**  Track I11: with the invariant `J` of the final pass
+(`DoneInv`, trivial by default), whose `I` at all members holds of `M` (the last conjunct). -/
 theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
     (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY)
@@ -36,7 +37,9 @@ theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Nou
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d))
     (hQ : ∀ CA, Q CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR)
-    (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR)) :
+    (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
+    (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+      SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
     ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
@@ -44,14 +47,15 @@ theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Nou
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
           = some (C M (C NARYU REST)) ∧
         ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun ∧
-          ∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun := by
-  obtain ⟨s, hs, hin, hout, M, NR, REST, NARYU, hR, hNR, hU, hus, hgo⟩ :=
+          (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧ J.I c.scc.reverse M := by
+  obtain ⟨s, hs, hin, hout, M, NR, REST, NARYU, hR, hNR, hU, hus, hgo, hJ⟩ :=
     csi_gate_rankedStr c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0
-      hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0
-  refine ⟨s, hs, hin, hout, M, NR, REST, NARYU, hR, hNR, hU, hus, hgo, ml_decode hR.1.1 hR.2 fun k hk => ?_⟩
-  have hk' : k ∈ c.scc := Classical.byContradiction fun h => by rw [hout k h] at hk; cases hk
-  rw [hcfg.scc] at hk'
-  exact hbell k hk'
+      hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J
+  obtain ⟨m, hm, hneed⟩ := ml_decode hR.1.1 hR.2 fun k hk => by
+    have hk' : k ∈ c.scc := Classical.byContradiction fun h => by rw [hout k h] at hk; cases hk
+    rw [hcfg.scc] at hk'
+    exact hbell k hk'
+  exact ⟨s, hs, hin, hout, M, NR, REST, NARYU, hR, hNR, hU, hus, hgo, m, hm, hneed, hJ⟩
 
 /-- **Track K's `CsiDec`, restated** (`CompSccOfDecDefs.lean` is not on this base; the body is
 the same, so at the merge `CsiDecI = CsiDec` by `rfl`): the map `+compile-scc-in` returns on the

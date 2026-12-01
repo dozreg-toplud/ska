@@ -130,7 +130,7 @@ theorem calleeCompiled_sccA {ctx CODE JETS CALLS JH SC0 : Noun} (h7 : slot? 7 ct
     ⟨agreeIP_mono (fun k h => Or.inl h) hA0, ext_refl _, hR0, NR, _, rfl, hmissS⟩
   have hsu0 : SureHolds c.scc (St.empty : St Noun NeedOrd).sure (C NR (C MO (C SC0 (C INL1 SU1)))) :=
     ⟨SU1, by simp [nock_exec], fun k hk => Or.inr ⟨rfl, hsuS k (hcs ▸ hk)⟩⟩
-  obtain ⟨s, hs, hsome, hout, M, NR', REST, NARYU, hLR, hNR', hNU, hus, hgate⟩ :=
+  obtain ⟨s, hs, hsome, hout, M, NR', REST, NARYU, hLR, hNR', hNU, hus, hgate, -⟩ :=
     csi_gate_ranked c r c.scc outC nout (QK env (RKP SC0 inl Pf) P S ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩)
       S CODE JETS CALLS JH NR (C MO (C SC0 (C INL1 SU1))) ⟨hSset, hcj.1, hcj.2, hnr⟩ ⟨_, hbS, h0⟩ hnd hcfg
       hmay hdone St.empty hmust
