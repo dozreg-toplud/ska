@@ -66,7 +66,7 @@ unsatisfiable**: it quantified over EVERY `need`, `sure`, `sof` (the premise `Ga
 the code of every environment at once.  A direct call compiles differently at two needs of the
 callee (`Glue/Instance17Check.lean`), so the leaf was false for every `D` as soon as a reached
 state has a hint-free key with a live direct call, and `full17` was vacuous.  On the real
-compiler (`tools/hoon/unaryenv.hoon`): 5 of 7 reached hint-free keys hold such a call, and the
+compiler (`tools/hoon/unaryenv.hoon`): 6 of 8 reached hint-free keys hold such a call, and the
 callees' needs in `nary.cache` have three shapes.  The repair (`Assemble16.lean`,
 `Assemble17.lean`): `UnaryAtR` is derived from `UnaryOutD` (K's `UnaryOutR` at `D.env`), and
 `UnaryOutD` from K's gate record and the restated `UnaryEnvIsR Ar D`, whose premise is the
