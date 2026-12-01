@@ -1,5 +1,5 @@
 import lemmas.Glue.Assemble17
-import lemmas.Ska.RunTotal
+import lemmas.Ska.RunTotalCases
 
 /-!
 # The two "it answers" leaves of `full17` (track T, 2026-12-01)
@@ -112,20 +112,6 @@ theorem monoRun_eq (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : 
     rw [Comp.runLCHR_noHint env snd true nm h Option.none Comp.CGoalL.done []]
   · rfl
 
-/-- **What `MonoRunTotal` asks of one key, after `+kerf`** (`finishLUR_isSome`): the run on
-`%done` returns a result with `KerfPre` (mode `%run`, no look at axis `0`, registers below the
-counter, the entries' blocks there with tags), and `+to-straight` returns on what `+kerf`
-leaves. -/
-theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : Comp.NextL CSet}
-    {g1 : Comp.Gen (TreapMap mugF)}
-    (hr : Comp.runLCHR env snd true Option.none nm (Comp.CGoalL.done : Comp.CGoalL CSet) [] Comp.gen0 = some (nex, g1))
-    (hk : Comp.KerfPre g1 nex)
-    (hs : ∀ g2 : Comp.Gen (TreapMap mugF), Comp.Up g1 g2 → g2.drop = false → Comp.HasB g2 g1.bo →
-      (Comp.toStraightF g2.cond g2.blocks (Comp.Need.this g1.re) g1.bo).isSome = true) :
-    (monoRun env snd nm).isSome = true := by
-  rw [monoRun_eq]
-  exact Comp.finishLUR_isSome hr hk hs
-
 /-- **The gate of `+compile-unary` IS the model run, with a product that decodes**, at a key of a
 `PGood6` state with `jets-hot = ~` under K's record at that key (either half). -/
 theorem cuG_run (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
@@ -227,15 +213,90 @@ def MonoRunTotal : Prop :=
     (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
       (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).isSome
 
-/-- The model form gives the pill form, with K's record at every key. -/
-theorem unaryReturns_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+/-- **The model leaf at the states of `D`** (`MonoRunTotal` is it at every state).  The run reads
+the callees' needs from the cache, and at a `PGood6` state that no poke reaches nothing bounds
+them (`Comp.call_unalloc`), so the leaf is to be asked where the cache is the compiler's own. -/
+def MonoRunTotalOn (D : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
+    (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).isSome
+
+theorem monoRunTotal_iff : MonoRunTotal ↔ MonoRunTotalOn fun _ => True :=
+  ⟨fun h st b e COLE NM CA need sure sof _ => h st b e COLE NM CA need sure sof,
+    fun h st b e COLE NM CA need sure sof => h st b e COLE NM CA need sure sof trivial⟩
+
+/-- **The pill leaf at the states of `D`** (`UnaryReturns Ar` is it at every state). -/
+def UnaryReturnsOn (Ar : ArmsP) (D : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap), D st → PGood6 OptTotal st → st.hot = A 0 →
+    FinMap.get st.long.code b = some e →
+    (Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache).isSome
+
+/-- The model form gives the pill form at the states of `D`, with K's record at every key. -/
+theorem unaryReturnsOn_of {Ar : ArmsP} {D : PSt → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hT : MonoRunTotal) : UnaryReturns Ar := by
-  intro st b e hg hh he
+    (hT : MonoRunTotalOn D) : UnaryReturnsOn Ar D := by
+  intro st b e hD hg hh he
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
   rw [hUA, compileUnaryP_isSome hFL hg hh he hcole H]
-  exact hT st b e COLE NM CA need sure sof hg hh he hcole H
+  exact hT st b e COLE NM CA need sure sof hD hg hh he hcole H
+
+/-- The model form gives the pill form, with K's record at every key. -/
+theorem unaryReturns_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hT : MonoRunTotal) : UnaryReturns Ar :=
+  fun st b e => unaryReturnsOn_of hUA hGR hFL (monoRunTotal_iff.mp hT) st b e trivial
+
+/-! ## What `MonoRunTotal` still asks: three leaves -/
+
+/-- **Leaf (a): the case `%6` under `%next`** returns and keeps the invariant of the run
+(`Comp.SixT`: the arms `+leap`, `+fork`, `+sect`, `+insert-hop`, `+copy-tag`).  Every other case of
+the run is proved (`Comp.runLCHR_ret`). -/
+def SixNextReturns : Prop :=
+  ∀ (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool), Comp.SixT CSet (TreapMap mugF) env snd true
+
+/-- **Leaf (b): `+to-straight` returns** on what the top run and `+kerf` leave (`+kerf` itself
+returns, `Comp.kerf_ret`). -/
+def StraightReturns : Prop :=
+  ∀ (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : Comp.NextL CSet)
+    (g1 g2 : Comp.Gen (TreapMap mugF)) (o sub : Nat), Comp.RunPre env snd true Option.none nm →
+    Comp.runLCHR env snd true Option.none nm (Comp.CGoalL.done : Comp.CGoalL CSet) [] Comp.gen0 = some (nex, g1) →
+    Comp.kerf nex g1 = some ((o, sub), g2) →
+    (Comp.toStraightF g2.cond g2.blocks (Comp.Need.this sub) o).isSome = true
+
+/-- **Leaf (c): K's record gives what the run reads** (`Comp.RunPre`) at the states of `D`: `%10`
+axes not `0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, `table`, `means`),
+and for each direct callee a need that `+need-ord-alloc-regs` accepts (`Comp.OrdAlloc`), which NO
+field of the record gives: it is a fact of the cache (each need `+callee-need` hands out was
+allocated at its own compile), so `D` has to be states whose cache is the compiler's own. -/
+def RecordRunPre (D : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
+    Comp.RunPre (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (sfSnd (codeNoun flagsOf st.long.code))
+      true Option.none e.nomm
+
+/-- **The model run answers on a nomm with `RunPre`**, given the case `%6` under `%next` and
+`+to-straight`: the run on `%done` returns a result `+kerf` takes (`Comp.runLCHR_kerfPre`), `+kerf`
+returns (`Comp.finishLUR_isSome`). -/
+theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (h6 : Comp.SixT CSet (TreapMap mugF) env snd true) (hs : StraightReturns)
+    (hpre : Comp.RunPre env snd true Option.none nm) : (monoRun env snd nm).isSome = true := by
+  obtain ⟨nex, g1, e, hk⟩ := Comp.runLCHR_kerfPre (S := CSet) (Map := TreapMap mugF) env snd true h6 hpre
+  rw [monoRun_eq]
+  exact Comp.finishLUR_isSome e hk fun o sub g2 e2 => hs env snd nm nex g1 g2 o sub hpre e e2
+
+/-- **`MonoRunTotal` at the states of `D` from the three leaves.** -/
+theorem monoRunTotalOn_of_leaves {D : PSt → Prop} (h6 : SixNextReturns) (hs : StraightReturns)
+    (hr : RecordRunPre D) : MonoRunTotalOn D :=
+  fun st b e COLE NM CA need sure sof hD hg hh he hcole H =>
+    monoRun_isSome (h6 _ _) hs (hr st b e COLE NM CA need sure sof hD hg hh he hcole H)
 
 /-- The pill form gives the model form (at every record: the gate is the run). -/
 theorem monoRunTotal_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)

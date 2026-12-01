@@ -1,4 +1,5 @@
 import lemmas.Ska.RunTotalRun
+import lemmas.Ska.RunShapeTotal
 
 /-!
 # The run returns: every case of `runLCHR` but `%6` under `%next` (track T, README Gaps 34)
@@ -62,47 +63,43 @@ def RunPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : Opt
         ((meanKonst env b k).isSome = true → snd p NeedOrd.none = true)) ∧
       RunPre env snd mono sup p ∧ RunPre env snd mono sup q
 
-theorem orB_some {a b : Option Bool} (ha : a.isSome = true) (hb : b.isSome = true) : (orB a b).isSome = true := by
-  cases a with
-  | none => cases ha
-  | some x => cases x <;> simp [orB, hb]
-
-/-- **`+hinted` returns** on a nomm with `RunPre` (every direct callee has a code entry). -/
-theorem hinted_some {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool} :
-    ∀ (nm : Nomm) (sup : Option Nomm), RunPre env snd mono sup nm → (hinted env.cod nm).isSome = true := by
+/-- Every direct callee on the walk of `+hinted` has a code entry. -/
+theorem pureKnown_of_runPre {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool} :
+    ∀ (nm : Nomm) (sup : Option Nomm), RunPre env snd mono sup nm → PureKnown env.cod nm := by
   intro nm
   induction nm with
-  | cons p q ihp ihq => intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some (ihp sup h.1) (ihq sup h.2)
-  | n0 _ => intro _ _; rfl
-  | n1 _ => intro _ _; rfl
+  | cons p q ihp ihq => intro sup h; rw [RunPre] at h; exact ⟨ihp sup h.1, ihq sup h.2⟩
+  | n0 _ => intro _ _; trivial
+  | n1 _ => intro _ _; trivial
   | n2 p q info ihp ihq =>
     intro sup h
     rw [RunPre] at h
-    unfold hinted
     cases info with
-    | none => rfl
+    | none => trivial
     | some bk =>
       obtain ⟨b, key⟩ := bk
-      refine orB_some ?_ (orB_some (ihp sup h.2.1) (ihq sup h.2.2))
+      refine ⟨fun e => ?_, ihp sup h.2.1, ihq sup h.2.2⟩
       have := (h.1 b key rfl).1
-      cases e : env.cod b with
-      | none => rw [e] at this; cases this
-      | some x => rfl
-  | n3 p ihp => intro sup h; rw [RunPre] at h; unfold hinted; exact ihp sup h
-  | n4 p ihp => intro sup h; rw [RunPre] at h; unfold hinted; exact ihp sup h
-  | n5 p q ihp ihq => intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some (ihp sup h.1) (ihq sup h.2)
-  | n6 p q r ihp ihq ihr =>
-    intro sup h; rw [RunPre] at h; unfold hinted
-    exact orB_some (ihp sup h.1) (orB_some (ihq sup h.2.1) (ihr sup h.2.2))
-  | n7 p q ihp ihq =>
-    intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some (ihp sup h.1) (ihq (some p) h.2)
-  | n10 a v q ihv ihq =>
-    intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some (ihv sup h.2.1) (ihq sup h.2.2)
-  | n11s tag q body ihq => intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some rfl (ihq sup h)
-  | n11d tag hh q body ihh ihq =>
-    intro sup h; rw [RunPre] at h; unfold hinted; exact orB_some rfl (orB_some (ihh sup h.1) (ihq sup h.2))
-  | n12 p q ihp ihq => intro _ _; rfl
-  | mean p b q body k ihp ihq => intro _ _; rfl
+      rw [e] at this
+      cases this
+  | n3 p ihp => intro sup h; rw [RunPre] at h; exact ihp sup h
+  | n4 p ihp => intro sup h; rw [RunPre] at h; exact ihp sup h
+  | n5 p q ihp ihq => intro sup h; rw [RunPre] at h; exact ⟨ihp sup h.1, ihq sup h.2⟩
+  | n6 p q r ihp ihq ihr => intro sup h; rw [RunPre] at h; exact ⟨ihp sup h.1, ihq sup h.2.1, ihr sup h.2.2⟩
+  | n7 p q ihp ihq => intro sup h; rw [RunPre] at h; exact ⟨ihp sup h.1, ihq (some p) h.2⟩
+  | n10 a v q ihv ihq => intro sup h; rw [RunPre] at h; exact ⟨ihv sup h.2.1, ihq sup h.2.2⟩
+  | n11s tag q body ihq => intro sup h; rw [RunPre] at h; exact ihq sup h
+  | n11d tag hh q body ihh ihq => intro sup h; rw [RunPre] at h; exact ⟨ihh sup h.1, ihq sup h.2⟩
+  | n12 p q ihp ihq => intro _ _; trivial
+  | mean p b q body k ihp ihq => intro _ _; trivial
+
+/-- **`+hinted` returns** on a nomm with `RunPre` (`hinted_total`, `RunShapeTotal.lean`). -/
+theorem hinted_some {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool} (nm : Nomm) (sup : Option Nomm)
+    (h : RunPre env snd mono sup nm) : (hinted env.cod nm).isSome = true := by
+  have := hinted_total env.cod nm (pureKnown_of_runPre nm sup h)
+  cases e : hinted env.cod nm with
+  | none => exact absurd e this
+  | some x => rfl
 
 /-! ## The case `%2` -/
 
@@ -320,7 +317,7 @@ end Call
 /-! ## The run -/
 
 /-- `+past-fork` returns where `+hinted` does. -/
-theorem pastFork_some {cod : Bell → Option Bool} {nom : Nomm} (hh : (hinted cod nom).isSome = true) (laz : Lazy S) :
+theorem pastFork_isSome {cod : Bell → Option Bool} {nom : Nomm} (hh : (hinted cod nom).isSome = true) (laz : Lazy S) :
     ∃ l', pastFork cod laz nom = some l' := by
   unfold pastFork
   split
@@ -601,7 +598,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         show LWf _ _ _ _
         rw [lwf_mk, FWf, FWf, BWf]
         exact ⟨sok_bunt _, ⟨⟨labY, labN, hy3.symm⟩, n0.laz.upw w26, n1'.laz.upw w26, trivial⟩, trivial⟩
-      obtain ⟨lz, elz⟩ := pastFork_some hhp (mk Sure.bunt [((g2.bo, nex0.laz), (g3.bo, nex1.laz))] [])
+      obtain ⟨lz, elz⟩ := pastFork_isSome hhp (mk Sure.bunt [((g2.bo, nex0.laz), (g3.bo, nex1.laz))] [])
       refine Ret.bind (liftO_ret elz g6) fun lazy g6' e6 => ?_
       rw [e6.1, e6.2]
       have Lz : LOK π3 g6 lz := pastFork_wf L0 elz

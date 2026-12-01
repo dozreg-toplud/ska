@@ -545,20 +545,21 @@ structure KerfPre (g : Gen Map) (nex : NextL S) : Prop where
   labs : ∀ e ∈ entries nex.laz, HasB g e.1 ∧ HasT g e.1
 
 /-- **`+compile-unary` on a run `R` answers** when the run on `%done` returns a result with
-`KerfPre`, and `+to-straight` returns on what `+kerf` leaves (the block `g1.bo`, there, from the
-register `g1.re`): `+kerf` itself returns (`kerf_ret`). -/
+`KerfPre`, and `+to-straight` returns on what `+kerf` leaves: `+kerf` itself returns
+(`kerf_ret`). -/
 theorem finishLUR_isSome [HoonMapKeys Map] {R : Nomm → CGoalL S → List Nat → CM Map (NextL S)} {nm : Nomm}
     {nex : NextL S} {g1 : Gen Map} (hr : R nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1))
     (hk : KerfPre g1 nex)
-    (hs : ∀ g2 : Gen Map, Up g1 g2 → g2.drop = false → HasB g2 g1.bo →
-      (toStraightF g2.cond g2.blocks (Need.this g1.re) g1.bo).isSome = true) :
+    (hs : ∀ (o sub : Nat) (g2 : Gen Map), kerf nex g1 = some ((o, sub), g2) →
+      (toStraightF g2.cond g2.blocks (Need.this sub) o).isSome = true) :
     (finishLUR R nm).isSome = true := by
-  obtain ⟨p, g2, e2, rfl, d2, u2, b2⟩ := kerf_ret hk.drop hk.nodes hk.labs
+  obtain ⟨p, g2, e2, -⟩ := kerf_ret hk.drop hk.nodes hk.labs
+  obtain ⟨o, sub⟩ := p
   unfold finishLUR
   rw [hr, Option.bind_some]
   show ((kerf nex g1).bind _).isSome = true
   rw [e2, Option.bind_some]
-  exact hs g2 u2 d2 b2
+  exact hs o sub g2 e2
 
 end Comp
 end SkaModel
