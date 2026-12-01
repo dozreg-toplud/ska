@@ -17,10 +17,11 @@ at it).
   at the whole-subject forms.
 * **`refS D`**: `refR D` where it answers, `softR D` where it does not.  So `refS` is `refR` at
   every bell whose compile makes no soft call, the soft model at the members that make one.
-  The soft model has no ring (`callLS` crashes at a callee with a ring and no memo key,
-  `softEmit` at `rin`): at a member that makes a soft call AND calls a callee with a ring,
-  `refS` is `none` while the real compiler emits `%csf` / `%jsf` / `%caf`.  That is the one
-  model gap left in the leaves at `refS` (LEDGER section 10).
+  The ring is a parameter of the soft model (track I3: `callLS` emits `jumpOpR` / `callOpR` of
+  `env.ring b` and gives `+soft-new` that `rin`, `softEmit` emits the ops of `rin`), so `softR`
+  answers also at a member that makes a soft call AND calls a callee with a ring, where the real
+  compiler emits `%csf` / `%jsf` / `%caf` (`tools/hoon/softring.hoon`; the "ring+soft" gap of
+  LEDGER section 10, closed).
 * **`SoftLeaves`** (owner I; `contract` also C / J: soft calls are not in the contract class):
   the three facts the assembly needs at a soft-only bell (`refR` none, `softR` some): its
   contract (`contract`), and that it moves across `+ska-poke` (`stable`) and to another jets
