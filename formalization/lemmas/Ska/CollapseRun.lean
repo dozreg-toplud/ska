@@ -444,6 +444,164 @@ theorem pair_tail {env : CallEnv} {x : SccLoop.ShapeX}
   obtain ⟨l1, st3, f3, hs3⟩ := st_bind hs2
   exact pair_steps hA hB ra rb (hi.up hB') e1 e2 e3 hr3 f1 f2 f3 hs3
 
+/-! ## `%6` -/
+
+theorem GoRel.mono {ρ ρ' : Nat → Nat → Prop} (hρ : ∀ o i, ρ o i → ρ' o i) {gL : CGoalL CSet} {gS : GoalS CSet}
+    (h : GoRel ρ gL gS) : GoRel ρ' gL gS := by
+  rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim h)
+  · trivial
+  · trivial
+  · exact LzRel.mono hρ _ _ h
+
+/-- **`+lazy-shut` against the test `+laze-big` of `+run-shape`**, where no block and no identifier
+is soft: a big need is shut into one register (`this`), another one is kept. -/
+theorem lazyShutS_rel {ρ : Nat → Nat → Prop} {o : Nat} {laz laz' : Lazy CSet} {lz : Laze CSet}
+    {s s' : GenSf (TreapMap mugF)} {so : Nat → Bool} (hsf : ∀ o, s.isSoft o = false) (hso : ∀ i, so i = false)
+    (hr : LzRel ρ laz lz) (h : lazyShutS o laz s = some (laz', s')) :
+    StUp s s' ∧ LzRel ρ laz' (if lazeBig so lz then thisL else lz) := by
+  have hsf' : s.isSoft = Lazy.noSoft := funext hsf
+  have hso' : so = Lazy.noSoft := funext hso
+  have hb : Lazy.lazyBig laz = lazeBig Lazy.noSoft lz := lazyBig_rel hr
+  unfold lazyShutS at h
+  simp only [withSoft, hsf', Lazy.softLess_noSoft] at h
+  rw [hso', ← hb]
+  cases hbig : Lazy.lazyBig laz
+  · rw [hbig] at h
+    simp only [Bool.not_false, ↓reduceIte] at h
+    cases st_pure h
+    refine ⟨StUp.refl _, ?_⟩
+    simp only [Bool.false_eq_true, ↓reduceIte]
+    exact hr
+  · rw [hbig] at h
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+    obtain ⟨r, s1, e1, h⟩ := st_bind h
+    cases st_pure h
+    refine ⟨(boUpS_kernS _ _).le _ _ _ e1, ?_⟩
+    simp only [↓reduceIte]
+    exact lzRel_this r
+
+/-- **`%6` where the branches run under the goal itself** (`%done`, `%pick`: lines 4153 to 4183
+against `sixBranch`): the two branches, two new blocks against the two identifiers of
+`+laze-sect`, `+past-fork`, the test under `%pick`, `+lazy-shut` of a big need, `+copy`. -/
+theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
+    {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt rp rp') (hq : SimAt rq rq') (hrr : SimAt rr rr')
+    (p : Nomm) {gL : CGoalL CSet} {gS : GoalS CSet} {region : List Nat} {ρ : Nat → Nat → Prop}
+    {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {nex : NextL CSet} {l : Laze CSet}
+    (hg : GoRel ρ gL gS) (hi : SInv ρ s st)
+    (hr : (do
+      let nex1 ← rr gL region
+      let nex0 ← rq gL region
+      let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
+      let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
+      liftS (setTag yes region)
+      liftS (setTag nuh region)
+      if nex0.th.args ≠ [] then fun _ => Option.none else
+      if nex1.th.args ≠ [] then fun _ => Option.none else
+      let lazy ← liftS (liftO (Lazy.pastFork env.cod (Lazy.mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
+      let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+      withSoft fun sf => if !(Lazy.lazyBig (Lazy.softLess sf lazy)) then liftS (copyL nexCond lazy) else do
+        let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
+        let lazy ← lazyShutS o lazy
+        liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)) s = some (nex, s'))
+    (hs : sixBranch (SccLoop.shapeEnvOf x env) rp' rq' rr' p gS st = some (l, st')) :
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
+  obtain ⟨nex1, s1, e1, hr1⟩ := st_bind hr
+  obtain ⟨nex0, s2, e2, hr2⟩ := st_bind hr1
+  obtain ⟨yes, s3, e3, hr3⟩ := st_bind hr2
+  obtain ⟨nuh, s4, e4, hr4⟩ := st_bind hr3
+  obtain ⟨u5, s5, e5, hr5⟩ := st_bind hr4
+  obtain ⟨u6, s6, e6, hr6⟩ := st_bind hr5
+  clear hr hr1 hr2 hr3 hr4 hr5
+  split at hr6
+  · cases hr6
+  split at hr6
+  · cases hr6
+  obtain ⟨lazy, s7, e7, hr7⟩ := st_bind hr6
+  obtain ⟨nexCond, s8, e8, hr8⟩ := st_bind hr7
+  clear hr6 hr7
+  unfold sixBranch at hs
+  obtain ⟨l1, st1, f1, hs1⟩ := st_bind hs
+  obtain ⟨l0, st2, f2, hs2⟩ := st_bind hs1
+  obtain ⟨lz, st3, f3, hs3⟩ := st_bind hs2
+  obtain ⟨lz2, st4, f4, hs4⟩ := st_bind hs3
+  obtain ⟨stg, st5, f5, hs5⟩ := st_bind hs4
+  obtain ⟨lc, st6, f6, hs6⟩ := st_bind hs5
+  clear hs hs1 hs2 hs3 hs4 hs5
+  -- the branches
+  obtain ⟨ρ1, le1, i1, r1⟩ := hrr gL gS _ _ _ _ _ _ _ _ hg hi e1 f1
+  obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ (hg.mono le1) i1 e2 f2
+  -- the two blocks and the two identifiers
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  obtain ⟨g4, e4', rfl⟩ := liftS_some e4
+  obtain ⟨g5, e5', rfl⟩ := liftS_some e5
+  obtain ⟨g6, e6', rfl⟩ := liftS_some e6
+  obtain ⟨rfl, bo3⟩ := emit_bo e3'
+  obtain ⟨rfl, bo4⟩ := emit_bo e4'
+  have bo5 := setTag_bo e5'
+  have bo6 := setTag_bo e6'
+  unfold lazeSect at f3
+  obtain ⟨o0, sa, ea, f3⟩ := st_bind f3
+  obtain ⟨o1, sb, eb, f3⟩ := st_bind f3
+  cases ea
+  cases eb
+  cases st_pure f3
+  have i3 : SInv (ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1)) ⟨g6, s2.soft⟩
+      ⟨st2.idg + 1 + 1, st2.sofs⟩ := by
+    refine ⟨?_, i2.sf.mono⟩
+    have h1 := i2.inv.ext (Nat.le_refl _) (Nat.le_refl _)
+    have h2 := h1.ext (Nat.le_of_eq bo3.symm) (Nat.le_refl _)
+    have e : g6.bo = g3.bo + 1 := by rw [bo6, bo5, bo4]
+    show Inv _ g6.bo (st2.idg + 1 + 1)
+    rw [e]
+    exact h2
+  have le3 : ∀ o i, ρ2 o i → ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1) o i :=
+    fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)
+  have rsect : LzRel (ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1))
+      (Lazy.mk Sure.bunt [((s2.g.bo, nex0.laz), (g3.bo, nex1.laz))] [])
+      (Laze.mk SureO.bunt [((st2.idg, l0), (st2.idg + 1, l1))] []) := by
+    refine lzRel_mk.2 ⟨trivial, rfl, rfl, ?_, bdRel_nil⟩
+    simp only [FkRel]
+    exact ⟨_, _, _, _, _, rfl, ext1_le _ _ _ _ _ (ext1_new _ _ _), ext1_new _ _ _, LzRel.mono le3 _ _ r2,
+      LzRel.mono (fun o i h => le3 _ _ (le2 _ _ h)) _ _ r1, rfl⟩
+  -- `+past-fork`
+  obtain ⟨g7, e7', rfl⟩ := liftS_some e7
+  obtain ⟨a1, ea1, eg7⟩ : ∃ a1, Lazy.pastFork env.cod
+      (Lazy.mk Sure.bunt [((s2.g.bo, nex0.laz), (g3.bo, nex1.laz))] []) p = some a1 ∧ (a1, g6) = (lazy, g7) := by
+    unfold liftO at e7'
+    obtain ⟨a1, h1, h2⟩ := Option.map_eq_some_iff.1 e7'
+    exact ⟨a1, h1, h2⟩
+  cases eg7
+  obtain ⟨f4', rfl⟩ := shLift_some f4
+  obtain ⟨b1, eb1, rpf⟩ := pastFork_rel (env := SccLoop.shapeEnvOf x env) rfl rsect ea1
+  rw [eb1] at f4'
+  cases f4'
+  cases f5
+  -- the test
+  obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ trivial i3 e8 f6
+  have rl := LzRel.mono le4 _ _ rpf
+  have hso : ∀ i, sofsHas st2.sofs i = false := i2.sf.idn
+  -- `+lazy-shut` and `+copy`
+  have hsf8 : s8.isSoft = Lazy.noSoft := funext i4.sf.blk
+  simp only [withSoft, hsf8, Lazy.softLess_noSoft] at hr8
+  have hb : Lazy.lazyBig lazy = lazeBig Lazy.noSoft lz2 := lazyBig_rel rpf
+  have hso' : sofsHas st2.sofs = Lazy.noSoft := funext hso
+  refine ⟨ρ4, fun o i h => le4 _ _ (le3 _ _ (le2 _ _ (le1 _ _ h))), ?_⟩
+  cases hbig : Lazy.lazyBig lazy
+  · rw [hbig] at hr8
+    simp only [Bool.not_false, ↓reduceIte] at hr8
+    have hs7 : (shLiftS (lazeCopy lc lz2) : SM CSet (Laze CSet)) st6 = some (l, st') := by
+      have h0 : lazeBig (sofsHas st2.sofs) lz2 = false := by rw [hso', ← hb, hbig]
+      simpa only [h0, Bool.false_eq_true, ↓reduceIte] using hs6
+    exact copyS_rel i4 r4 rl hr8 hs7
+  · rw [hbig] at hr8
+    simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr8
+    obtain ⟨o, s9, e9, hr9⟩ := st_bind hr8
+    obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
+    have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
+    obtain ⟨u10, rl'⟩ := lazyShutS_rel (so := sofsHas st2.sofs) (fun o => by rw [u9.sf]; exact i4.sf.blk o) hso rl e10
+    exact copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 rl' hr10 hs6
+
 /-! ## The direct call -/
 
 /-- **NAMED HYPOTHESIS 1 of the fragment, `CodPure`**: the flag `pure` of the callee as `+run`

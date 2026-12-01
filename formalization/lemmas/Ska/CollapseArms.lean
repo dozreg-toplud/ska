@@ -13,6 +13,7 @@ results are related.  Each lemma also says the arm of `+run` does not lower `bo-
 * `+from` / `+laze-from`: `fromL_rel`;
 * `+past` / `+laze-past`: `pastL_rel` (a new bond: `ρ` gains the pair of the new block and the new
   identifier; it keeps `SfRel`, the correspondence of the soft blocks and the soft identifiers);
+* `+past-fork` / `+laze-past-fork`: `pastFork_rel` (the bonds carry the names of the branches);
 * `+copy` / `+laze-copy`: `copyLazyL_rel`, `copyL_rel` (needs `ρ` one to one: the two arms merge
   the forks and bonds that carry the same name);
 * `+into` / `+laze-into`: `intoLoop_ord`, `intoLok_ord`, `intoSure_ord`, `intoLoopL_rel`, `intoL_rel`. -/
@@ -455,6 +456,42 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
         simp only [BdRel]
         exact ⟨_, _, _, rfl, ext1_new ρ _ _,
           lzRel_mk.2 ⟨hn, e1, e2, FkRel.mono (ext1_le ρ _ _) _ _ rf, bdRel_nil⟩, BdRel.mono (ext1_le ρ _ _) _ _ rb⟩
+
+/-- **`+past-fork` against `+laze-past-fork`**: where the test is hinted, each branch goes behind a
+bond that carries the name of the branch (no new name). -/
+theorem pastFork_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {env : ShapeEnv} {a a1 : Lazy CSet}
+    {b : Laze CSet} {nom : Nomm} (hc : env.pure = cod) (h : LzRel ρ a b)
+    (hp : Lazy.pastFork cod a nom = some a1) : ∃ b1, lazePastFork env b nom = some b1 ∧ LzRel ρ a1 b1 := by
+  cases a with
+  | mk s f bd =>
+  cases b with
+  | mk s' f' b' =>
+  obtain ⟨hn, e1, e2, rf, rb⟩ := lzRel_mk.1 h
+  unfold Lazy.pastFork at hp
+  unfold lazePastFork
+  rw [hc]
+  cases hh : hinted cod nom with
+  | none => rw [hh] at hp; cases hp
+  | some v =>
+    rw [hh] at hp
+    cases v with
+    | false =>
+      have hp' : some (Lazy.mk s f bd) = some a1 := hp
+      cases hp'
+      exact ⟨_, rfl, h⟩
+    | true =>
+      have hp' : some (Lazy.mk s (f.map fun e => ((e.1.1, Lazy.mk Sure.bunt [] [(e.1.1, e.1.2)]),
+          (e.2.1, Lazy.mk Sure.bunt [] [(e.2.1, e.2.2)]))) bd) = some a1 := hp
+      cases hp'
+      refine ⟨_, rfl, lzRel_mk.2 ⟨hn, e1, e2, fkRel_iff.2 (forall2_map ?_ (fkRel_iff.1 rf)), rb⟩⟩
+      intro e e' he
+      have hb1 : ∀ (o i : Nat) (y : Lazy CSet) (y' : Laze CSet), ρ o i → LzRel ρ y y' →
+          LzRel ρ (Lazy.mk Sure.bunt [] [(o, y)]) (Laze.mk SureO.bunt [] [(i, y')]) := by
+        intro o i y y' h1 h2
+        refine (lzRel_mk (ρ := ρ)).2 ⟨trivial, rfl, rfl, fkRel_nil (ρ := ρ), ?_⟩
+        simp only [BdRel]
+        exact ⟨_, _, _, rfl, h1, h2, bdRel_nil (ρ := ρ)⟩
+      exact ⟨he.1, he.2.1, hb1 _ _ _ _ he.1 he.2.2.1, hb1 _ _ _ _ he.2.1 he.2.2.2⟩
 
 /-! ## `+copy` -/
 
