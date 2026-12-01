@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccLoopSweepA
 import lemmas.Compiler.CompSccLoopSoftLoop
 import lemmas.Ska.SccLoopSoft2Shape
 import lemmas.Compiler.CompSccLoopSoftMemDone2
+import lemmas.Compiler.CompSccLoopSoftOk
 
 /-! # The loop for a real SCC on the fixed soft model, the sweeps from track A (README Gaps 21.21)
 
@@ -98,7 +99,8 @@ theorem cfgRealSS2_member_sweep (r : RealCfg) (xs : ShapeX) (snd : Nomm → Need
 
 /-- **The loop's gate for a real SCC on the fixed soft model, no `RunAgree`**: the sweeps' calls
 from `SweepLeft` (track A's branch), the `%done` calls from `MemDoneCallS2` (`runLCS2`,
-`finishLFCS2`, the pill's `finish` with tries `FinGateS2`). -/
+`finishLFCS2`), the pill's `finish` with tries (`FinGateS2`) from the rings of `r.env`
+(`finGateS2_of`: every value of `call.cole` is a ring noun, P's `reach_ringVals`). -/
 theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
     (rk : Ranked (cfgRealSS2 r xs snd order kids)) (nout : Noun → NeedOrd)
@@ -111,6 +113,7 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
     (hS : ∀ b ∈ r.scc, b ∈ tapList SCC)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hrs : r.scc = tapList SCC) (hPS : ∀ k ∈ tapList SCC, ¬ P k) (hre : r.env = env)
+    (hring : ∀ b, RinOk (r.env.ring b))
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))) (hcn : CodeNomms xs.cod CODE)
     (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
       LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x) st.ml st.sure ML CACHE →
@@ -147,7 +150,7 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
       (fun st keep b ML CACHE hb hR =>
         memSweepCall_of_A (Or.inr rfl) hrs hPS hre hset hcn topH_nil hR (hleftMay st b ML CACHE hb hR)))
   have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env SC0 inl P SCC
-    CODE JETS CALLS JH x NARY CR hS hxS hcallDone
+    CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st _ _ => finGateS2_of _ snd rfl hring
   have hmust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP →
       MemGate (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x))
         (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))

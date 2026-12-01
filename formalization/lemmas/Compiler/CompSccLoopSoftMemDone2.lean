@@ -341,7 +341,6 @@ def MemDoneCallS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List 
     ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
       isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
         ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧
-      FinGateS2 (envDoneS2 r snd order kids st) snd (memDCtx SCC (C CODE LSR) JH ML (A 0) b) ∧
     ∃ sur, sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur ∧
       (∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
         (fun n => bakeNeed n (Sock.mk cape DATA)) = some s) ∧
@@ -364,13 +363,16 @@ theorem memGate_done_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
     (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 : Noun)
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
       LoopR r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE →
-      MemDoneCallS2 r snd order kids outC nout envK RR P S x st keep DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE) :
+      MemDoneCallS2 r snd order kids outC nout envK RR P S x st keep DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE)
+    (hfg : ∀ (st : St Noun NeedOrd) (b ML : Noun),
+      FinGateS2 (envDoneS2 r snd order kids st) snd (memDCtx SCC (C CODE LSR) JH ML (A 0) b)) :
     MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK envK RR P S x))
       (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done
       (A 0x656e6f64) := by
   intro st keep b ML CA hb hR
+  have hfin2 := hfg st b ML
   obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
-    nedF, g2, hnoar, hrun, hfin2, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
+    nedF, g2, hnoar, hrun, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
   obtain ⟨x1, hY1, heq⟩ := hXT (cuRest CA1) (A 1) (A 0) (softMapNoun_empty).symm hX
   have hge : (genEntry : Gen (TreapMap mugF)) = gen0 := rfl
   rw [hge, hrunL] at heq
@@ -388,12 +390,14 @@ theorem memGate_done_KS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order 
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
       LoopR r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
       MemDoneCallS2 r snd order kids outC nout env (RK SC0 inl) P S x st keep (A 1)
-        (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
+        (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE)
+    (hfg : ∀ (st : St Noun NeedOrd) (b ML : Noun),
+      FinGateS2 (envDoneS2 r snd order kids st) snd (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b)) :
     MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK env (RK SC0 inl) P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done (A 0x656e6f64) :=
   memGate_done_realS2 r snd order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS (A 1) _ (A 0) csiBody S CODE
-    (C JETS CALLS) JH (C NR CR) hcall
+    (C JETS CALLS) JH (C NR CR) hcall hfg
 
 end Compiler
 end Formalization
