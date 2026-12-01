@@ -1,6 +1,7 @@
 import lemmas.Glue.UnaryGate8
 import lemmas.Compiler.PokeLinkFastKeep
 import lemmas.Compiler.CompSccMiss
+import lemmas.Compiler.PokeLinkHotTop
 
 /-!
 # The interpreter's own `%dire` at a reached state (track P, README Gaps 23)
@@ -626,6 +627,51 @@ def SpRestReach (Ar : ArmsP) : Prop :=
     env.softSpot = softSpotF → env.registerFast = registerFastP → PokeReach (enc flagsOf st) → PGood9 OptTotal st →
     st.jets = C r1 (C r2 (C r3 (C r4 jRest))) → keyRaw (enc flagsOf st) = some key →
     SpRestAt flagsOf Ar env st s (C f₁ f₂) r1 r2 r3 r4 jRest key
+
+/-- **Leaf (P): the two open links of the baking half, at the reached states, on the route's
+parameters** (P13, 2026-12-01; the hypothesis `PokeParts17.spRest` asks this, `SpRestReach` is
+the theorem `spRestReach_of_leaves`).  At a reached `PGood9` state, for the analysis' graph `gr`
+and result `r`, and `E := spE jet fold frozen st root r` (`SpLeavesAt8`):
+
+* `BakeLinkAt`: the pill's call of `+bake-graph` (the gates `dat`, `jetted` slammed inside it)
+  returns the noun of `bakeGraph E (bf E)` (an equation of options: the pill's worklist ends
+  exactly when the model's does within the fuel `bf E`).  OPEN: the Nock of the worklist, of
+  `+know` and of the final pass; `+pick` is linked (`Compiler/BakePickLink.lean`);
+* `SrEndAt` (where the poke's regs are `RegsOK` with `new` a list of `[p s *]`): `srEnd`
+  (`+flop` and `+ska-cole-update` on the keys of `new-code`) gives the model's jets `jetsOfP`
+  and registrations `newOfP`.
+
+`regs` (`AnaRegsGood env`, a fact of the MODEL of the analysis alone): the analysis keeps the
+regs' maps and `new` a list of `[p s *]`; with it `SrEndAt` is `TailEndAt`
+(`spLeavesAt7_of_8At`). -/
+structure SpLeavesReach (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
+    (fold frozen : Bool) (bf : BEnv FinMap → Nat) : Prop where
+  leaves : ∀ (st : PSt) s f₁ f₂ r1 r2 r3 r4 jRest key, PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+    st.jets = C r1 (C r2 (C r3 (C r4 jRest))) → keyRaw (enc flagsOf st) = some key →
+    SpLeavesAt8 env jet fold frozen bf jetsOfP newOfP st s (C f₁ f₂) r1 r2 r3 r4 jRest key
+  regs : AnaRegsGood env
+
+/-- **`SpRestReach` from the two links at the reached states** (`spRestAt_of_leaves` on
+`spLeavesAt7_of_8At`; the `env` of `SpRestReach` is the route's: an `Env` is its four fields). -/
+theorem spRestReach_of_leaves {Ar : ArmsP} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hL : SpLeavesReach env jet fold frozen bf) : SpRestReach Ar := by
+  intro env' st s f₁ f₂ r1 r2 r3 r4 jRest key h1 h2 h3 h4 hr hg hj hk
+  have ee : env' = env := by
+    obtain ⟨a1, a2, a3, a4⟩ := env'
+    obtain ⟨b1, b2, b3, b4⟩ := env
+    have e1 := hR.he; have e2 := hR.threshold; have e3 := hR.softSpot; have e4 := hR.registerFast
+    simp only at h1 h2 h3 h4 e1 e2 e3 e4
+    subst h1 h2 h3 h4 e1 e2 e3 e4
+    rfl
+  subst ee
+  have g7 := hg.good8.good7
+  have H := spLeavesAt7_of_8At hL.regs st s f₁ f₂ r1 r2 r3 r4 jRest key g7 hj
+    (hL.leaves st s f₁ f₂ r1 r2 r3 r4 jRest key hr hg hj hk)
+  exact spRestAt_of_leaves Ar OptTotal env' hR.skaPoke (fuelOK_anaFuel env' regOfP) regOfP_shape st g7.good6 s f₁ f₂
+    r1 r2 r3 r4 jRest key hj fun n gr r hcg hsp =>
+      ⟨(H n gr r hcg hsp).1,
+        (H n gr r hcg hsp).2 (hL.regs _ _ _ _ r (regsOK_start g7 hj) ⟨r1, r2, r3, r4, A 0, rfl, A 0, rfl⟩ hsp).1⟩
 
 /-- **The pill's `%full` is the model's at a reached `PGood9` state** (was the leaf
 `PokeParts17.full`, K): K's `pokeModel_fullGood6K` with its two links at the state: the baking

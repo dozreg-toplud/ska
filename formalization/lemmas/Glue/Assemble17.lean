@@ -24,9 +24,9 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 `I17`, `Rd17`, `hz = true` (`Wire17.lean`), with `CompHypOnR` by `compHypS`, from
 
 * the poke side `PokeParts17`, on the issued pokes only (`%full`, `%fast`, the interpreter's
-  `%dire`; `PokeReach` has no other step since 2026-12-01): `spRest` (the baking half of
-  `+ska-poke` at a reached state, P; the `%full` poke is the model's by P's theorem
-  `pokeFull_of`), `dire` (`DireParts`: the hypotheses of P's `direPokeAt`, asked at the
+  `%dire`; `PokeReach` has no other step since 2026-12-01): `spRest` (the two open links of the baking
+  half of `+ska-poke` at a reached state, `BakeLinkAt` and `SrEndAt`, P; the `%full` poke is the
+  model's by P's theorems `spRestReach_of_leaves`, `pokeFull_of`), `dire` (`DireParts`: the hypotheses of P's `direPokeAt`, asked at the
   `UnaryRun` states; `%full` keeps `PGood9` by P's theorem `fullStep9`).  `PokeLeaves17` by
   `pokeModel_of_fast` (the `%fast` case proved, P), `reach9_of` (every reached core is a `PGood9`
   state's) and `pokeDire_of` (the `%dire` case);
@@ -76,20 +76,30 @@ structure StableLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
 half), the interpreter's `%dire` (`DireParts`); `%fast` is proved (P), and no `%jets` poke and no
 malformed ovum is a step of `PokeReach`. -/
 structure PokeParts17 (Ar : ArmsP) : Prop where
-  /-- P: the baking half of `+ska-poke` at a reached state (`SpRestReach`: `+bake-graph`, the
-  new code, the SCC loop, the jets tail).  Until P12 (2026-12-01) the field was `full` (K: the
-  pill's `%full` is the model's on every `CorIn` core), now the theorem `pokeFull_of`. -/
-  spRest : SpRestReach Ar
+  /-- P: the two open links of the baking half of `+ska-poke` at the reached states, on a route's
+  parameters (`SpLeavesReach`: `BakeLinkAt`, the pill's `+bake-graph` is `bakeGraph`; `SrEndAt`,
+  the jets tail; `AnaRegsGood`).  Stated over SOME route of `Ar` (at the instance: `route17`),
+  because `jet`, `fold`, `frozen`, `bf` are read by this leaf only.  Until P13 (2026-12-01) the
+  field was `SpRestReach Ar` (now the theorem `spRestReach_of_leaves`: the new code and the SCC
+  loop are linked); until P12 it was `full` (K), now the theorem `pokeFull_of`. -/
+  spRest : ∃ (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool) (fold frozen : Bool)
+    (bf : BEnv FinMap → Nat), Route14 Ar env jet fold frozen bf ∧ SpLeavesReach env jet fold frozen bf
   /-- D, K: what the interpreter's `%dire` and the `%full` chain ask of the two compile gates
   (the hypotheses of `direPokeAt`), at the `UnaryRun` states. -/
   dire : DireParts Ar
+
+/-- **The baking half of `+ska-poke` at a reached state** (`SpRestReach`), from the field
+`spRest` (`spRestReach_of_leaves` at its route). -/
+theorem PokeParts17.spRestReach {Ar : ArmsP} (h : PokeParts17 Ar) : SpRestReach Ar := by
+  obtain ⟨env, jet, fold, frozen, bf, hR, hL⟩ := h.spRest
+  exact spRestReach_of_leaves hR hL
 
 /-- **Every reached core is the core of a `PGood9` state** (`reach9_of`). -/
 theorem PokeParts17.reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr :=
-  reach9_of hR hGR hFL h.dire h.spRest
+  reach9_of hR hGR hFL h.dire h.spRestReach
 
 /-- **`PokeLeaves17` from `PokeParts17`** (P's `pokeModel_of_fast` with `pokeDire_of`; `good9`
 from `reach`). -/
@@ -97,8 +107,8 @@ theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun �
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : PokeLeaves17 Ar where
-  model := pokeModel_of_fast hR (pokeFull_of hR hGR hFL h.dire h.spRest) (h.reach hR hGR hFL)
-    (pokeDire_of hR hGR hFL h.dire h.spRest)
+  model := pokeModel_of_fast hR (pokeFull_of hR hGR hFL h.dire h.spRestReach) (h.reach hR hGR hFL)
+    (pokeDire_of hR hGR hFL h.dire h.spRestReach)
   good9 := fun st hst => by
     obtain ⟨st', hg, he⟩ := h.reach hR hGR hFL _ hst
     rw [enc_inj flagsOf st' st he] at hg
