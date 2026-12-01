@@ -115,23 +115,26 @@ theorem skaKeeps_of_armP {R : Type} {env : Env R}
 /-- **`+compile-unary` keeps the class**: on a `PGood` state its straight
 and every straight of the mono and nary caches it returns are in `Cls` (track D's
 `OptTotalMono` on the class of the compile, for `Cls = OptTotal`; the nary half, since
-2026-12-01, is what `DireLeaves.naryHit` asked at reached states). -/
-def UnaryKeeps : Prop :=
-  ∀ (st : PSt) b sc r, PGood Cls st →
+2026-12-01, is what `DireLeaves.naryHit` asked at reached states).  It is asked at the states and
+bells of `W` only (P12, 2026-12-01: the default is every state, the assembly's instance is where
+the pokes run `+compile-unary`, `Glue.UnaryRun`: at an arbitrary `PGood` state the caches are
+not the compiler's, `tools/hoon/plantcache.hoon`). -/
+def UnaryKeeps (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
+  ∀ (st : PSt) b sc r, W st b → PGood Cls st →
     Ar.compileUnary b sc st.long st.jets st.hot st.cache = some r → Cls r.1.1 ∧ CacheIn Cls r.2
 
-variable {Ar Cls}
+variable {Ar Cls} {W : PSt → Bell → Prop}
 
-theorem compiledMono_good (hU : UnaryKeeps Ar Cls) (st : PSt) (hg : PGood Cls st) (b : Bell)
+theorem compiledMono_good (hU : UnaryKeeps Ar Cls W) (st : PSt) (hg : PGood Cls st) (b : Bell)
     (sc : FinMap Bell Unit) (p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun))
-    (h : compiledMono Ar st b sc = some p) : Cls p.1 ∧ CacheIn Cls p.2 := by
+    (h : compiledMono Ar st b sc = some p) (hw : W st b) : Cls p.1 ∧ CacheIn Cls p.2 := by
   unfold compiledMono at h
   split at h
   · rename_i s hs
     cases h
     exact ⟨hg.inCls.1 b s hs, hg.inCls⟩
   · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 h
-    obtain ⟨h1, h2⟩ := hU st b sc r hg hr
+    obtain ⟨h1, h2⟩ := hU st b sc r hw hg hr
     refine ⟨h1, fun b' s' hs' => ?_, h2.2⟩
     have e : Treap.get (Treap.put r.2.mono b r.1.1) b' = some s' := hs'
     rw [Treap.get_put] at e
@@ -140,9 +143,13 @@ theorem compiledMono_good (hU : UnaryKeeps Ar Cls) (st : PSt) (hg : PGood Cls st
     · exact h2.1 b' s' e
 
 /-- **The model's `%full` keeps `PGood`.** -/
-theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s f : Noun)
+theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W) (st : PSt) (s f : Noun)
     (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt) (hg : PGood Cls st)
-    (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) : PGood Cls st' := by
+    (h : pokeS Ar st (Ovum.full s f) = some (pr, st'))
+    (hW : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
+      Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
+      W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1) :
+    PGood Cls st' := by
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨hm', hj'⟩ := hK st s f r hg.maps hg.jets e1
@@ -152,20 +159,24 @@ theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s
   · obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
     cases e
     unfold compileStep at hp
-    obtain ⟨q, _, hp⟩ := Option.bind_eq_some_iff.1 hp
+    obtain ⟨q, e3, hp⟩ := Option.bind_eq_some_iff.1 hp
     obtain ⟨p', hp', e⟩ := Option.map_eq_some_iff.1 hp
     cases e
     simp only [if_true] at hp'
     have hg1 : PGood Cls { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } :=
       ⟨hm', hj', hg.inCls⟩
-    exact ⟨hm', hj', (compiledMono_good hU _ hg1 r.1 q.1 p' hp').2⟩
+    exact ⟨hm', hj', (compiledMono_good hU _ hg1 r.1 q.1 p' hp' (hW r q e1 e3)).2⟩
 
-/-- **`OptInAt` at every `PGood` state.** -/
-theorem optInAt_of_good (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s f : Noun)
-    (hg : PGood Cls st) : OptInAt Ar Cls st s f := by
-  intro r q p e1 _ _ e4
+/-- **`OptInAt` at every `PGood` state** (where `W` holds of the mid state). -/
+theorem optInAt_of_good (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W) (st : PSt) (s f : Noun)
+    (hg : PGood Cls st)
+    (hW : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
+      Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
+      W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1) :
+    OptInAt Ar Cls st s f := by
+  intro r q p e1 _ e3 e4
   obtain ⟨hm', hj'⟩ := hK st s f r hg.maps hg.jets e1
-  refine (compiledMono_good hU _ ?_ r.1 q.1 p e4).1
+  refine (compiledMono_good hU _ ?_ r.1 q.1 p e4 (hW r q e1 e3)).1
   exact ⟨hm', hj', hg.inCls⟩
 
 end Keep
@@ -259,7 +270,7 @@ theorem pokeModel_fullGood (env : Env Noun) (hhe : env.he = heSock) (hth : env.t
   | atom a => rw [pokeN_full_atom, liftPoke_enc_fl]; simp [pokeS, hAt]
   | cell f₁ f₂ =>
     refine pokeN_fullAt3 fl Ar Cls hC hO st s f₁ f₂ (skaLinkAt_good fl Ar Cls env hhe hth hsoft hrf hR st s f₁ f₂ hg)
-      (fun r e => ?_) (fun r q e => ?_) (optInAt_of_good hK hU st s _ hg)
+      (fun r e => ?_) (fun r q e => ?_) (optInAt_of_good hK hU st s _ hg (fun _ _ _ _ => trivial))
     · obtain ⟨_, hj'⟩ := hK st s _ r hg.maps hg.jets e
       exact jetRootLinkG_of fl Ar hJA st s _ r e hj'
     · obtain ⟨hm', hj'⟩ := hK st s _ r hg.maps hg.jets e
@@ -294,7 +305,7 @@ theorem full_step_good (env : Env Noun) (hhe : env.he = heSock) (hth : env.thres
   | some q =>
     rw [e] at hp
     simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
-    exact ⟨q.2, good_full_step hK hU st s f q.1 q.2 hg e, hp.2⟩
+    exact ⟨q.2, good_full_step hK hU st s f q.1 q.2 hg e (fun _ _ _ _ => trivial), hp.2⟩
 
 /-- **`PokeReachGood`**: the start by `good_empty` and `cor_enc`, the `%full`
 pokes by `full_step_good`, the others by `OtherKeeps`. -/
