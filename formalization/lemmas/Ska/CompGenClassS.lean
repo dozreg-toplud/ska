@@ -14,8 +14,9 @@ under it (`ConsGAt.labH`, `labT`) and `q` of a `[7 p q]` under it; `p` runs
 at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 `NextGCS`.
 
-`Frag0`: `[0 a]`, `[1 k]`, the cons, `[7 p q]` with `p` of `ConsFrag`,
-`[6 c a b]` with a test of `Frag0` of the shape `PickFrag`, `[4 p]`, `[3 p]`, `[5 p q]`.  It is NOT in `FragX`:
+`Frag0` (ONE class since C13: no `PickFrag`, no `GenFrag` test): `[0 a]`,
+`[1 k]`, the cons, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of its nomms, and
+`[7 p q]` with `p` of `ConsFrag` or `q` without `%6`.  It is NOT in `FragX`:
 `[[7 [1 0] [6 [1 0] [1 1] [1 2]]] [1 0]]` is in `Frag0`, and `FragX` has a
 `%6` under the `q` of a `%7` only when `p` is `[0 axe]` (`FragX.sevenFrom`).
 The closures of the cons, `%7` and `%6` are exact `Prop`s here
@@ -55,33 +56,39 @@ theorem NextGCS.to0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} 
     let T := ht H.drop (fun e he => absurd he (by simp [hL])) hr
     ⟨Q, R, g, r, T.1, T.2⟩
 
-/-- **The shape of the tests of `%6` that `%pick` takes** (`frag0_all`; a
-test is a `Frag0` nomm of this shape): a `GenFrag` test, a `%6` of such tests
-(whose branches run under the same `%pick`), a `[7 p q]` with `p` of
-`ConsFrag` and `q` such a test (`q` under the same `%pick`, `p` under `%next`
-at `q`'s result), or a `%4`, `%3`, `%5` of anything (its operands run under
-`%next`, its block turns their product into the pick). -/
-inductive PickFrag : Noun → Nomm → Prop
-  | gen {f : Noun} {nm : Nomm} : GenFrag f nm → PickFrag f nm
-  | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → PickFrag fa a → PickFrag fb b →
-      PickFrag (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
-  | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → PickFrag fc q → PickFrag (n3 (A 7) fb fc) (Nomm.n7 p q)
-  | n4 {f : Noun} {p : Nomm} : PickFrag (C (A 4) f) (Nomm.n4 p)
-  | n3 {f : Noun} {p : Nomm} : PickFrag (C (A 3) f) (Nomm.n3 p)
-  | n5 {fp fq : Noun} {p q : Nomm} : PickFrag (n3 (A 5) fp fq) (Nomm.n5 p q)
+theorem NextGC0.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : NextGC0 (S := S) (Map := Map) lib N env P f nm) :
+    NextG7 (S := S) (Map := Map) (fun L => entries L = []) lib N env P f nm :=
+  fun H hL _ hr =>
+    let ⟨Q, R, g, r, T, E⟩ := h H hL hr
+    ⟨Q, R, g, fun a ha => absurd ha (by simp [hL]), r, T, E⟩
 
-/-- **The fragment beyond `FragX`.** -/
+theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = true := by
+  induction h with
+  | n0 _ => rfl
+  | n1 _ => rfl
+  | n3 _ ih => simp only [noSix, ih]
+  | n4 _ ih => simp only [noSix, ih]
+  | n5 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | cons _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+  | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
+
+/-- **The fragment beyond `FragX`, ONE class** (since C13; `ConsFrag` and
+`GenFrag` are in it: `ConsFrag.to0`, `GenFrag.to0`): a LEAF is any
+hint-free, call-free nomm without `%6` (`pure`, `noSix`: `[0 a]` with
+`[0 0]`, `[1 k]`, `%3`, `%4`, `%5`, the cons, `%7`, `%10` of such), with a
+formula that is a cell and annotated by it; over the leaves the cons,
+`[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of any of its nomms, and `[7 p q]`
+of two of them when `p` is of `ConsFrag` (it runs at `q`'s result, which may
+have entries: `NextGCS`) or `q` holds no `%6` (its result has no entry, `p`
+runs in `NextGC0`). -/
 inductive Frag0 : Noun → Nomm → Prop
-  | n0 {a : Nat} : 1 ≤ a → Frag0 (slot a) (Nomm.n0 a)
-  | n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k)
+  | leaf {f : Noun} {nm : Nomm} : nm.pure = true → noSix nm = true → (∃ a b, f = C a b) →
+      (∀ (lib : Lib) (code : Bell → Option Nomm) (P : Noun → Prop), Annot lib code P f nm) → Frag0 f nm
   | cons {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (C fp fq) (Nomm.cons p q)
-  | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → Frag0 fc q → Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
-  | n6 {fc fa fb : Noun} {c a b : Nomm} : Frag0 fc c → PickFrag fc c → Frag0 fa a → Frag0 fb b →
-      Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
-  /-- A `%6` whose test is any `GenFrag` nomm (a `[7 p q]` test with `p` not
-  of `ConsFrag` is in `GenFrag`, not in `Frag0`); kept apart from `n6`,
-  whose test needs the induction hypothesis. -/
-  | n6g {fc fa fb : Noun} {c a b : Nomm} : GenFrag fc c → Frag0 fa a → Frag0 fb b →
+  | n7 {fb fc : Noun} {p q : Nomm} : Frag0 fb p → Frag0 fc q → (ConsFrag fb p ∨ noSix q = true) →
+      Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
+  | n6 {fc fa fb : Noun} {c a b : Nomm} : Frag0 fc c → Frag0 fa a → Frag0 fb b →
       Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
   | n4 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 4) f) (Nomm.n4 p)
   | n3 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 3) f) (Nomm.n3 p)
@@ -89,25 +96,41 @@ inductive Frag0 : Noun → Nomm → Prop
 
 theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := by
   induction h with
-  | n0 _ => rfl
-  | n1 _ => rfl
+  | leaf hp _ _ _ => exact hp
   | cons _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
-  | n7 hp _ ihq => simp [Nomm.pure, genFrag_pure hp.toGen, ihq]
-  | n6 _ _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
-  | n6g hc _ _ iha ihb => simp [Nomm.pure, genFrag_pure hc, iha, ihb]
+  | n7 _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+  | n6 _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
   | n4 _ ih => simp [Nomm.pure, ih]
   | n3 _ ih => simp [Nomm.pure, ih]
   | n5 _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
 
 theorem Frag0.cell {f : Noun} {nm : Nomm} (h : Frag0 f nm) : ∃ a b, f = C a b := by
-  cases h <;> exact ⟨_, _, rfl⟩
+  cases h <;> first | assumption | exact ⟨_, _, rfl⟩
+
+/-- **`[0 a]`, any axis** (`[0 0]`, the crash, included): a leaf. -/
+theorem Frag0.n0 (a : Nat) : Frag0 (slot a) (Nomm.n0 a) :=
+  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n0
+
+theorem Frag0.n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k) :=
+  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n1
 
 theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
   induction h with
-  | n0 ha => exact Frag0.n0 (by omega)
+  | n0 ha => exact Frag0.n0 _
   | n1 k => exact Frag0.n1 k
   | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
-  | n7 hp _ _ ihq => exact Frag0.n7 hp ihq
+  | n7 hp _ ihp ihq => exact Frag0.n7 ihp ihq (Or.inl hp)
+
+/-- **`GenFrag` is in `Frag0`**: the `q` of its `[7 p q]` holds no `%6`. -/
+theorem GenFrag.to0 {f : Noun} {nm : Nomm} (h : GenFrag f nm) : Frag0 f nm := by
+  induction h with
+  | n0 ha => exact Frag0.n0 _
+  | n1 k => exact Frag0.n1 k
+  | n3 _ ih => exact Frag0.n3 ih
+  | n4 _ ih => exact Frag0.n4 ih
+  | n5 _ _ ihp ihq => exact Frag0.n5 ihp ihq
+  | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
+  | n7 _ hq ihp ihq => exact Frag0.n7 ihp ihq (Or.inr (genFrag_noSix hq))
 
 section Ifaces
 variable (S Map)
@@ -117,9 +140,13 @@ def Closed0Cons (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
     (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C fp fq) (Nomm.cons p q)
 
+/-- **`[7 p q]` at an entry-free goal**: `q` in `NextGC0`, `p` in `NextG7`
+at `q`'s results (`E`). -/
 def Closed0N7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fb fc : Noun} {p q : Nomm}, ConsFrag fb p → Frag0 fc q →
-    (∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fc q) →
+  ∀ {fb fc : Noun} {p q : Nomm} {E : Lazy S → Prop}, (∀ P, NextG7 (S := S) (Map := Map) E lib N env P fb p) →
+    (∀ {sup : Option Nomm} {goal : CGoal S} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+      runLC env sup q goal.toL region g0 = some (nex, g1) → E nex.laz) →
+    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fc q) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q)
 
 /-- **`%6` under `%next` at an entry-free goal**: the test pure and in the
