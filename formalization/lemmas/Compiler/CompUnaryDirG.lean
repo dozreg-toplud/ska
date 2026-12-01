@@ -11,7 +11,10 @@ have no `call.cole` entry (`CodeNoRing`).  Here a callee may have a ring with no
 and the gate is `finishLUCMR env n` (`Ska/CompRingRunEq.lean`), through the run link
 `comp_run_dirXTG` (`CompRunTGClass.lean`):
 
-* `cu_trap_dirTG`, `cu_gate_dirTG`, `cu_gate_dirExtG`: the copies on `DirCallsTG`.
+* `cu_trap_dirTG`, `cu_gate_dirTG`: the trap and the gate against `finishLUR R` of ANY run `R`
+  with a threaded part (`PartRTR .. R`: the link at the entry goal and what the run returns), so
+  `finishLUCMR` (`comp_run_dirTG`) and the hinted `finishLUCH` (`partRTR_of_partH`) alike;
+  `cu_gate_dirExtG`: the instance on `DirCallsTG`.
 * `SofRetG`, `sof_pushG`, `SofAllG`, `sofAllG_of_arms`: the push of `sof` on the subject with
   `rin` the noun `RIN` (`sof` does not read `rin`; the proofs are the old ones).
 * **`callOkTG_of_E`**: `CallOkTG` of one call from `CallAt`, the code entry, `RinOk` and
@@ -42,34 +45,36 @@ set_option linter.unusedSectionVars false
 
 /-! ## The trap and the gate on `DirCallsTG` -/
 
-/-- **The trap of `+compile-unary` on `DirOk` through rings, threaded** (`cu_trap_dirT`). -/
-theorem cu_trap_dirTG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm) (hn : DirOk n = true)
-    (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XM E msup) Y) (hE0 : E (cuRest CA))
-    (hd : DirCallsTG env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Y Option.none n)
+/-- **The trap of `+compile-unary` on a run `R`, threaded** (`cu_trap_dirT`): from a threaded part
+`P` of the key's nomm against `R` at `msup ~` (the link and what the run returns), the trap is
+`finishLUR R n`.  `R` is `runLCMR env true ~` on `DirOk` (`comp_run_dirTG`) or the hinted
+`runLCH env snd true ~` (`partRTR_of_partH`). -/
+theorem cu_trap_dirTG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm)
+    {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : YOk (XM E Option.none) Y) (hE0 : E (cuRest CA))
+    (P : PartRTR env Option.none (cuCtx FUNC SCC CODE LSR JH NM) (XM E Option.none) Y n [] R)
     (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     ∃ x', Y (cuRest CA) x' ∧ nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuTrap
-      = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) x'.cache := by
+      = (finishLUR (S := CSet) (Map := TreapMap mugF) R n).map fun st => C (C st.toNoun NM) x'.cache := by
   have h7 : slot? 7 (cuCtx FUNC SCC CODE LSR JH NM) = some compK := rfl
-  have hcode : slot? 52 (cuCtx FUNC SCC CODE LSR JH NM) = some CODE := by simp [cuCtx, nock_exec]
   obtain ⟨hc, hl, hm⟩ := comp_ctx_pill _ h7
-  obtain ⟨x', hy, hrun⟩ := comp_run_dirXTG h7 hcode env E Y hY n hn Option.none [] hd (CGoal.toL CGoal.done) genEntry
+  obtain ⟨x', hy, hrun⟩ := P.link (CGoal.toL CGoal.done) genEntry
     (show genEntry.drop = false from rfl) (cuRest CA) (A 0) (unitNoun Nomm.toNoun Option.none) (cu_entry_nosoft CA)
     ⟨hE0, rfl, rfl⟩
-  have hx' : x'.NoSoft := (hY Option.none).soft (cu_entry_nosoft CA) hy
+  have hx' : x'.NoSoft := hY.soft (cu_entry_nosoft CA) hy
   refine ⟨x', hy, ?_⟩
   simp only [unitNoun] at hrun
-  have hres := res_dirTG h7 hcode env E Y hY n hn Option.none [] hd
+  have hres := P.res
   rw [cu_trap_entry FUNC SCC CODE LSR JH CACHE NM CA hcsi,
     cu_trap_run FUNC SCC CODE LSR JH CACHE NM CA V n hgot hv, hrun]
-  have hf : finishLUCMR (S := CSet) (Map := TreapMap mugF) env n
-      = ((runLCMR env true Option.none n (CGoal.toL (CGoal.done : CGoal CSet)) [] genEntry).bind
+  have hf : finishLUR (S := CSet) (Map := TreapMap mugF) R n
+      = ((R n (CGoal.toL (CGoal.done : CGoal CSet)) [] genEntry).bind
           fun p => kerf p.1 p.2).bind
           fun q => toStraightF q.2.cond q.2.blocks (Need.this q.1.2) q.1.1 := by
     rw [Option.bind_assoc]; rfl
   rw [hf]
-  cases e : runLCMR (S := CSet) (Map := TreapMap mugF) env true Option.none n (CGoal.toL (CGoal.done : CGoal CSet)) []
-      genEntry with
+  cases e : R n (CGoal.toL (CGoal.done : CGoal CSet)) [] genEntry with
   | none => simp
   | some p =>
     obtain ⟨nex, g1⟩ := p
@@ -93,15 +98,16 @@ theorem cu_trap_dirTG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv
       rw [cu_trap_end, tsSample_eq, h, cu_gen_cache]
       cases toStraightF g2.cond g2.blocks (Need.this sub) o <;> rfl
 
-/-- **The gate of `+compile-unary` on `DirOk` through rings, threaded** (`cu_gate_dirT`). -/
-theorem cu_gate_dirTG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm) (hn : DirOk n = true)
-    (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XM E msup) Y) (hE0 : E (cuRest CA))
-    (hd : DirCallsTG env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Y Option.none n)
+/-- **The gate of `+compile-unary` on a run `R`, threaded** (`cu_gate_dirT`): `cu_trap_dirTG`. -/
+theorem cu_gate_dirTG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv) (n : Nomm)
+    {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : YOk (XM E Option.none) Y) (hE0 : E (cuRest CA))
+    (P : PartRTR env Option.none (cuCtx FUNC SCC CODE LSR JH NM) (XM E Option.none) Y n [] R)
     (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     ∃ x', Y (cuRest CA) x' ∧ nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
-      = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) x'.cache := by
-  obtain ⟨x', hy, ht⟩ := cu_trap_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n hn E Y hY hE0 hd hcsi hgot hv
+      = (finishLUR (S := CSet) (Map := TreapMap mugF) R n).map fun st => C (C st.toNoun NM) x'.cache := by
+  obtain ⟨x', hy, ht⟩ := cu_trap_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E Y hY hE0 P hcsi hgot hv
   refine ⟨x', hy, ?_⟩
   rw [cu_gate_rp, ← ht]
   apply Option.ext
@@ -123,7 +129,8 @@ theorem cu_gate_dirExtG (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallE
       nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
         = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
   obtain ⟨x', ⟨he, hEE⟩, h⟩ :=
-    cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n hn E (ExtE E) (yOk_extE E) hE0 hd hcsi hgot hv
+    cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E (ExtE E) (yOk_extE E Option.none) hE0
+      (comp_run_dirTG rfl (by simp [cuCtx, nock_exec]) env E (ExtE E) (yOk_extE E) n hn Option.none [] hd) hcsi hgot hv
   have hx := ext_cuRest he
   refine ⟨x'.cache, hx ▸ he, hx ▸ hEE hE0, h⟩
 
