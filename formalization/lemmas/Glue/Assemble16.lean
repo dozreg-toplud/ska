@@ -1,5 +1,6 @@
 import lemmas.Glue.Assemble15
 import lemmas.Glue.RefSideR
+import lemmas.Glue.RingLeavesR
 import lemmas.Ska.BakeHaltNorm
 import lemmas.Ska.PokeLeavesF
 import lemmas.Compiler.RegisterFastOK
@@ -193,8 +194,9 @@ noncomputable abbrev ref0 (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref 
 
 /-- **The compile leaves** at the reference `ref` (`refR D` in `gap16`, at `I14`, `Rd14`; the
 soft reference `refS D` in `gap17`, at `I17`, `Rd17`): the state leaves up to rings at `ref`,
-the contract-side leaves at the no-ring reference `ref0 D` with the needs of `ref`, the ring
-leaves (K) and the optimizer leaf (H).  The four leaves across the pokes (`stable`, `jetRoot`,
+the contract-side leaves at the no-ring reference `ref0 D` with the needs of `ref`, and the
+optimizer leaf (H); the ring leaves (K) are the theorem `ringLeaves` since track R2
+(`RingLeavesR.lean`), no longer a field.  The four leaves across the pokes (`stable`, `jetRoot`,
 `jets`, `fast`) are the record `PokeStateR`; the `+compile-unary` leaf (`UnaryAtR`) and `%dire`
 (`DireGood6`) are hypotheses of their own (`gap17` derives both). -/
 structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
@@ -219,8 +221,6 @@ structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
   `need`). -/
   callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
     Comp.CalleeNeeds (D.env long jets hot b m) (refN Ar ref long jets hot)
-  /-- K: `RingEraseU` / `RingEraseF` at the reached tables' nomms. -/
-  ring : RingLeaves CSet libP D snP Tr14
   /-- H: `+optimize` keeps `RingSameN` on straights with uniform rings. -/
   optRing : OptRing Ar
 
@@ -286,7 +286,7 @@ theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     (hC : CompLeaves16 Ar (refR D) D FM FN I Rd) (hS : PokeStateR Ar (refR D) I)
     (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
     (hK : ClassLeavesH CSet libP FM FN) : CompHypOnR Ar libP (refR D) I Rd :=
-  compHypOnR_of (compState16 hR hU hDG hC hS hRd) (contractLeaves16 hC) hK hC.optRing hC.ring
+  compHypOnR_of (compState16 hR hU hDG hC hS hRd) (contractLeaves16 hC) hK hC.optRing (ringLeaves CSet libP D snP Tr14)
     fun st b hrd => (hRd st b hrd).1.1
 
 /-! ## THE ASSEMBLY -/

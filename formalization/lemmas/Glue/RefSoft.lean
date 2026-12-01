@@ -148,7 +148,7 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
       intro st b m s hrd hI hr
       have hT := (hRd st b hrd).1.1
       rcases refS_cases hr with e | ⟨rfl, e0, es⟩
-      · exact contractR_of hC.optRing hC.ring (contractOnH_of (contractLeaves16 hC) hK)
+      · exact contractR_of hC.optRing (ringLeaves CSet libP D snP Tr14) (contractOnH_of (contractLeaves16 hC) hK)
           st.long st.jets st.hot b m s hI hT e
       · exact ⟨hSo.contract st.long st.jets st.hot b s hI hT e0 es, fun h => absurd h Bool.false_ne_true⟩ }
 
