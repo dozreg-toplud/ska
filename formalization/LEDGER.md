@@ -2077,3 +2077,16 @@ To widen the class (each step adds a union by `classLeaves_or`):
 Not a field of `gap13` (kept from the twelfth pass): M16 (hints, J, Q, G),
 M20 and the `+mede` model fix (I), `split-max` (S), `PrintId` (CLOSED),
 the state restriction of `CompHyp` (misfit 4, G).
+
+### 2026-12-01: `Reach.poke` narrowed to `Outer` (the author's decision)
+
+`core/Statement.lean`: a reach step by a poke now asks `Outer ovo` (`[%full s f]` or
+`[%fast reset p]`) where it asked `¬ Hot ovo`.  A `%jets` poke of any shape, a `%dire` poke
+from outside and a malformed ovum are no longer reach steps; the only `%dire` pokes are the
+interpreter's own, inside `Top`.  `Hot` and `jets` moved to `lemmas/Hot.lean`
+(`not_hot_of_outer`); `reach_model` (`lemmas/Assembly.lean`) is the one lemma that
+eliminates `Reach`.  NOT YET DONE: the lemma-side reach relations (`ReachI`, `PokeReach`)
+and the poke leaves still speak of every non-`Hot` ovum, so `full17` still assumes the
+leaves that serve only the pokes no longer admitted (`JetsSettle9`, `JetsAtom9`, the
+malformed ovums of `NonJets9`, the `%jets` half of `PokeDireJets`, `OvumMold` outside
+`%full` / `%fast` / `%dire`).  They are to be dropped by narrowing those relations.
