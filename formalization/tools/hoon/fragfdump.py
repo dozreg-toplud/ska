@@ -43,6 +43,11 @@ QS = ['[6 [3 [0 1]] [0 2] [4 [0 1]]]',
       '[10 [2 [6 [3 [0 1]] [0 3] [1 9]]] [6 [3 [0 1]] [0 1] [[0 1] [0 1]]]]',
       '[8 [4 [0 1]] [6 [3 [0 3]] [0 2] [[0 2] [0 3]]]]']
 
+PASS_X = ['[[0 1] %s]' % QS[0], '[%s [0 1]]' % QS[0], '[7 [0 1] [[0 1] %s]]' % QS[0],
+          '[[0 1] [7 [0 1] %s]]' % QS[1], '[[0 1] [[0 1] %s]]' % QS[0]]
+PASS_Z = ['[4 [0 2]]', '[[0 3] [0 2]]', '[5 [0 2] [0 3]]', '[3 [0 3]]', '[4 [0 6]]',
+          '[6 [3 [0 2]] [0 3] [4 [0 2]]]']
+
 
 def gen(out):
     os.makedirs(out, exist_ok=True)
@@ -65,6 +70,12 @@ def gen(out):
     fols = ['[7 %s %s]' % (p, q) for p in PS for q in QS]
     fols += ['[[7 %s %s] [0 1]]' % (p, QS[0]) for p in PS[:6]]
     fols += ['[6 [3 [7 %s %s]] [1 0] [0 1]]' % (p, QS[0]) for p in PS[:6]]
+    # C18, the open case of (u): a part with fresh lazy blocks that passes a register of its
+    # goal's need through as its own sure need (the head [0 1] of a cons whose tail holds the %6,
+    # [7 [0 1] _] around it), under an atom-making first part
+    for z in PASS_Z:
+        for x in PASS_X:
+            fols += ['[7 %s [7 %s %s]]' % (p, x, z) for p in PS[:4] + PS[9:10]]
     open(out + '/ck.hoon', 'w').write("""=/  cases=(list *)
   :~  %s
   ==
@@ -244,6 +255,9 @@ def check(path):
                 cur[1].append(rec)
     tot = {'new': 0, 'sure': 0, 'ent': 0, 'old': 0, 'goal': 0, 'own': 0}
     nlab = nrep = 0
+    both = [0]
+    wsure = [0]
+    nrun = [0]
     shown = {'old': 0, 'goal': 0, 'own': 0}
     first = {}
     for name, rs in cases:
@@ -279,6 +293,31 @@ def check(path):
             for _, r in gents:
                 greg |= r
             xb = blocks(X)
+            # C18: the run writes no register of its own result's sure need (the keep clause
+            # of `sem` for the registers of `NedOK`'s second disjunct): over the blocks the
+            # run made or changed, unproxied by the final `cond`
+            xb0 = blocks(X, 'bl0')
+            nrun[0] += 1
+            pars = {}
+            for bb in get(X, 'bl') or []:
+                if isinstance(bb, list) and get(bb, 'p') is not None:
+                    pars[uw(get(bb, 'p'))] = regs_of(get(get(bb, 'q'), 'par') or [])
+            for k, (body, fin) in xb.items():
+                if xb0.get(k) == (body, fin):
+                    continue
+                old = xb0[k][0] if k in xb0 else []
+                if k not in xb0 and {unp(x) for x in pars.get(k, set())} & sure:
+                    wsure[0] += 1       # a new block's parameter (written by the jump into it)
+                for op in body:
+                    if not isinstance(op, list) or op in old:
+                        continue
+                    _, w = reads_writes(op)
+                    hit = {unp(x) for x in w} & sure
+                    if hit:
+                        wsure[0] += 1
+                        if wsure[0] <= 3:
+                            print('writes-sure', name, ' '.join(flat(get(X, 'nomm'), []))[:80], 'block', k,
+                                  sorted(hit))
             for (o, need) in ents:
                 if o < bo0 or o not in xb:
                     continue
@@ -313,6 +352,12 @@ def check(path):
                                 kind = 'new'
                             elif y in sure:
                                 kind = 'sure'
+                                if y in greg:       # the open case of (u): X's sure AND X's goal's
+                                    both[0] += 1
+                                    if both[0] <= 3:
+                                        print('both', name, 'run', ' '.join(flat(get(X, 'nomm'), []))[:80],
+                                              'label', o, 'reads', y, 're0', re0, 're1', re1, 'sure',
+                                              sorted(sure), 'goal sure', sorted(gsure), 'goal', sorted(greg))
                             elif y in rent:
                                 kind = 'ent'
                             elif y < re0 and y not in greg:
@@ -355,6 +400,8 @@ def check(path):
     print('compiles whose blocks break JumpsU', bad, 'first (case, block, jumps to, which hops up to)', wit)
     measure(cases)
     print('compiles', len(cases), 'fresh lazy labels', nlab, 're-pointed', nrep, 'reads', tot)
+    print('reads of a register both of the result sure need and of the goal (the open case)', both[0])
+    print('runs', nrun[0], 'with a result under %next; of them writing a register of the result sure need', wsure[0])
     for k, v in first.items():
         print('first', k, v)
 
