@@ -83,18 +83,28 @@ theorem direKey_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf) 
   rw [hUA] at hu
   exact compileUnaryP_key flagsOf b q.1 st.long st.jets st.hot _ r hu
 
-/-- **`DireGood6` from `DireKey`** and the route's `+scc-of`. -/
-theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : DireGood6 Ar := by
-  intro st b q r hg hk hq hu
-  have hb := hK st b q r hg hk hq hu
+/-- **The state `+scc-of` returns at a key** (the `%dire` analogue of `mid_key` and `good6_mid`):
+`q.1` is the key's SCC (`sccOfP_is`), and the state with the new `sccs` is `PGood6` (`+scc-of`
+keeps `SccsGoodM` and the old entries, `cacheGood_sccs`; the rest reads `long`, `jets` and the
+other caches). -/
+theorem dire_mid {Ar : ArmsP} {Cls : Straight (TreapMap mugF) → Prop} (hSA : Ar.sccOf = sccOfP) {st : PSt}
+    {b : Bell} {e : VarEntry FinMap} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hg : PGood6 Cls st)
+    (hb : FinMap.get st.long.code b = some e) (hq : Ar.sccOf b st.long st.cache.sccs = some q) :
+    q.1 = sccSet st.long.code b ∧ PGood6 Cls { st with cache := { st.cache with sccs := q.2 } } := by
   have g3 := hg.good5.good4.good3
   obtain ⟨hsg, hx⟩ := sccOfKeeps_of hSA b st.long st.cache.sccs q g3.good2.cache.sccs hq
   rw [hSA] at hq
-  obtain ⟨hsi, hq1⟩ := sccOfP_is g3.good2.closed hg.good5.sccsIs g3.good2.cache.sccs hb hq
-  have h3 : PGood3 OptTotal { st with cache := { st.cache with sccs := q.2 } } :=
+  obtain ⟨hsi, hq1⟩ := sccOfP_is g3.good2.closed hg.good5.sccsIs g3.good2.cache.sccs ⟨e, hb⟩ hq
+  have h3 : PGood3 Cls { st with cache := { st.cache with sccs := q.2 } } :=
     ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.mono⟩, g3.good2.closed,
       cacheGood_sccs g3.good2.cache hsg hx⟩, g3.vars⟩
-  exact ⟨hb, hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
+  exact ⟨hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
+
+/-- **`DireGood6` from `DireKey`** and the route's `+scc-of` (`dire_mid`). -/
+theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : DireGood6 Ar := by
+  intro st b q r hg hk hq hu
+  obtain ⟨e, hb⟩ := hK st b q r hg hk hq hu
+  exact ⟨⟨e, hb⟩, dire_mid hSA hg hb hq⟩
 
 /-- **`DireGood6` from the route alone** (`+scc-of` is `sccOfP`, `+compile-unary` is
 `compileUnaryP flagsOf`). -/
