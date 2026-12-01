@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenConsK
 import lemmas.Ska.CompGenSevenN
+import lemmas.Ska.CompMinkC
 
 /-!
 # The class of the one induction (interface)
@@ -91,10 +92,11 @@ structure HalvesApart (hed tel : Lazy S) (lo : Nat) : Prop where
   tlo : (∀ r, NMem tel.sure.ned r → r < lo) ∧ ∀ e ∈ entries tel, ∀ r, NMem e.2.sure.ned r → r < lo
 
 /-- **The witness relation of the cons** (`CompGenClassD.lean`,
-`CompGenClassE.lean`): both parts' at the same subject, the product the
-pair of theirs, `d = pair dp dq`, `w = C wp wq`. -/
-def consWit (Qp Qq : Wit) : Wit :=
-  fun s v d w => ∃ vp vq dp wp dq wq, Qp s vp dp wp ∧ Qq s vq dq wq ∧ v = C vp vq ∧ d = Need.pair dp dq ∧
+`CompGenClassE.lean`): both parts' at the same subject, the product `K` of
+theirs (the pair for a cons, `consK`; the edit for `[10 [a v] q]`,
+`editK a`), `d = pair dp dq`, `w = C wp wq`. -/
+def consWit (K : Noun → Noun → Option Noun) (Qp Qq : Wit) : Wit :=
+  fun s v d w => ∃ vp vq dp wp dq wq, Qp s vp dp wp ∧ Qq s vq dq wq ∧ K vp vq = some v ∧ d = Need.pair dp dq ∧
     w = C wp wq
 
 /-- **The fragment of the induction**, with the formulas: `[0 a]` (`a ≥ 1`),

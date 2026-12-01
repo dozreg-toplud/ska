@@ -41,8 +41,8 @@ theorem MinkEq.as {lib : Lib} {P : Noun → Prop} {f' f : Noun} {nm : Nomm} (A :
   fun s hs gul tm r => ⟨fun ⟨_, hn⟩ => let ⟨n', _, h'⟩ := A.fwd hs hn; (M s hs gul tm r).mp ⟨n', h'⟩,
     fun e => A.bwd hs ((M s hs gul tm r).mpr e)⟩
 
-theorem MinkCC.as {lib : Lib} {P : Noun → Prop} {f' f fh ft : Noun} (A : MinkAsP lib P f' f)
-    (M : MinkCC lib P f fh ft) : MinkCC lib P f' fh ft where
+theorem MinkCC.as {lib : Lib} {P : Noun → Prop} {K : Noun → Noun → Option Noun} {f' f fh ft : Noun}
+    (A : MinkAsP lib P f' f) (M : MinkCC lib P K f fh ft) : MinkCC lib P K f' fh ft where
   fwd := fun hs hm => by
     obtain ⟨n', hn, h'⟩ := A.fwd hs hm
     obtain ⟨n1, h1, H⟩ := M.fwd hs h'
@@ -109,7 +109,7 @@ theorem Frag0.as {lib : Lib} {P : Noun → Prop} {f' f : Noun} {nm : Nomm} (h : 
   cases h with
   | n0 M => exact Frag0.n0 (M.as A)
   | n1 M => exact Frag0.n1 (M.as A)
-  | n10 M hv hq h6v h6q => exact Frag0.n10 (M.as A) hv hq h6v h6q
+  | n10 E ha M hv hq => exact Frag0.n10 (E.as A) ha (M.as A) hv hq
   | cons E M hp hq => exact Frag0.cons (E.as A) (M.as A) hp hq
   | n7 E M hp hq hs => exact Frag0.n7 (E.as A) (M.as A) hp hq hs
   | n6 E M hc ha hb => exact Frag0.n6 (E.as A) (M.as A) hc ha hb
@@ -127,7 +127,7 @@ theorem Frag0.mono {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : F
   induction h with
   | n0 M => exact fun h => Frag0.n0 (fun s hs => M s (h s hs))
   | n1 M => exact fun h => Frag0.n1 (fun s hs => M s (h s hs))
-  | n10 M hv hq h6v h6q => exact fun h => Frag0.n10 (fun s hs => M s (h s hs)) hv hq h6v h6q
+  | n10 E ha M _ _ ihv ihq => exact fun h => Frag0.n10 (fun s hs => E s (h s hs)) ha (M.mono h) (ihv h) (ihq h)
   | cons E M _ _ ihp ihq => exact fun h => Frag0.cons (fun s hs => E s (h s hs)) (M.mono h) (ihp h) (ihq h)
   | n7 E M _ _ hs ihp ihq =>
     exact fun h => Frag0.n7 (fun s hs => E s (h s hs)) (M.mono h) (ihp h) (ihq (img_mono h _)) hs
@@ -240,7 +240,8 @@ theorem MinkC5.atomHead {lib : Lib} {P : Noun → Prop} {f fq : Noun} {k : Nat} 
 
 /-- **An atom formula as the head of a pair**: `+mink` on any atom is the
 cons of an atom formula and anything, both crash at once. -/
-theorem minkCC_atom (lib : Lib) (P : Noun → Prop) (j k : Nat) (ft : Noun) : MinkCC lib P (A j) (A k) ft where
+theorem minkCC_atom (lib : Lib) (P : Noun → Prop) {K : Noun → Noun → Option Noun} (j k : Nat) (ft : Noun) :
+    MinkCC lib P K (A j) (A k) ft where
   fwd := fun {s gul n tm r} _ hm => by
     obtain ⟨m, rfl⟩ := minkF_pos hm
     rw [minkF_atom] at hm
@@ -265,16 +266,16 @@ theorem frag0_eight {lib : Lib} {P : Noun → Prop} {b c : Noun} {p r q : Nomm}
     Frag0 lib P (n3 (A 8) b c) (Nomm.n7 (Nomm.cons p r) q) := by
   cases b with
   | atom k =>
-    have Mc : MinkCC lib P (A 0) (A k) (slot 1) := minkCC_atom lib P 0 k _
+    have Mc : MinkCC lib P consK (A 0) (A k) (slot 1) := minkCC_atom lib P 0 k _
     refine Frag0.n7 E (minkC7_eightAtom lib P k c)
-      (Frag0.cons (cs_minkEq_cons Mc hb.minkEq hr.minkEq) Mc hb hr) (hq.mono ?_) hs
+      (Frag0.cons (cs_minkEq_cons (pureK_cons p r) Mc hb.minkEq hr.minkEq) Mc hb hr) (hq.mono ?_) hs
     rintro y ⟨x, gul, _, hm⟩
     have := mink_atom.mp hm
     cases this
   | cell a1 a2 =>
-    have Mc : MinkCC lib P (C (C a1 a2) (slot 1)) (C a1 a2) (slot 1) := minkCC_cons lib P ⟨a1, a2, rfl⟩ _
+    have Mc : MinkCC lib P consK (C (C a1 a2) (slot 1)) (C a1 a2) (slot 1) := minkCC_cons lib P ⟨a1, a2, rfl⟩ _
     refine Frag0.n7 E (minkC7_eight lib P a1 a2 c)
-      (Frag0.cons (cs_minkEq_cons Mc hb.minkEq hr.minkEq) Mc hb hr) (hq.mono ?_) hs
+      (Frag0.cons (cs_minkEq_cons (pureK_cons p r) Mc hb.minkEq hr.minkEq) Mc hb hr) (hq.mono ?_) hs
     rintro y ⟨x, gul, hx, n, hm⟩
     obtain ⟨n', _, rh, eh, H⟩ := Mc.fwd hx hm
     rcases H with ⟨hnz, e⟩ | ⟨x1, rfl, rt, et, ⟨hnz, e⟩ | ⟨y1, rfl, e⟩⟩
@@ -282,6 +283,7 @@ theorem frag0_eight {lib : Lib} {P : Noun → Prop} {b c : Noun} {p r q : Nomm}
     · exact absurd e.symm (hnz y)
     · obtain ⟨m, rfl⟩ := minkF_pos et
       rw [minkF_slot1'] at et
+      have e : Tone.zero y = Tone.zero (C x1 y1) := e
       simp only [Option.some.injEq, Tone.zero.injEq] at et e
       subst et e
       exact ⟨x, x1, gul, hx, ⟨m + 1, eh⟩, rfl⟩
@@ -290,8 +292,8 @@ theorem frag0_eight {lib : Lib} {P : Noun → Prop} {b c : Noun} {p r q : Nomm}
 
 /-- **What the class still asks of a hint-free, call-free nomm**: a
 `[7 p q]` has `p` of `consShape` or `q` without `%6` (else `p` runs at a
-goal with entries: phase F), and a `%10` holds no `%6` (`+into` is not in
-the new relation). -/
+goal with entries: phase F).  Nothing else: since C15 a `%10` may hold a
+`%6` (`+into` of a sure goal is the third way of `ConsHow`). -/
 def shapeOK : Nomm → Bool
   | Nomm.cons p q => shapeOK p && shapeOK q
   | Nomm.n3 p => shapeOK p
@@ -299,7 +301,7 @@ def shapeOK : Nomm → Bool
   | Nomm.n5 p q => shapeOK p && shapeOK q
   | Nomm.n6 c a b => shapeOK c && shapeOK a && shapeOK b
   | Nomm.n7 p q => shapeOK p && shapeOK q && (consShape p || noSix q)
-  | Nomm.n10 _ v q => noSix v && noSix q
+  | Nomm.n10 _ v q => shapeOK v && shapeOK q
   | _ => true
 
 /-- A nomm without `%6` has the shape. -/
@@ -316,7 +318,7 @@ theorem shapeOK_of_noSix : ∀ (nm : Nomm), noSix nm = true → shapeOK nm = tru
   | Nomm.n6 _ _ _, h => by simp [noSix] at h
   | Nomm.n10 _ v q, h => by
     simp only [noSix, Bool.and_eq_true] at h
-    simp only [shapeOK, h.1, h.2, Bool.and_self]
+    simp only [shapeOK, shapeOK_of_noSix v h.1, shapeOK_of_noSix q h.2, Bool.and_self]
   | Nomm.n0 _, _ | Nomm.n1 _, _ | Nomm.n2 _ _ _, _ | Nomm.n11s _ _ _, _ | Nomm.n11d _ _ _ _, _ | Nomm.n12 _ _, _
   | Nomm.mean _ _ _ _ _, _ => rfl
 
@@ -390,7 +392,7 @@ theorem frag0_of_annot {lib : Lib} {code : Bell → Option Nomm} (hok : CodeOK l
     have E := minkEq_annot hok hp (Annot.n10 ha h1 h2)
     simp only [Nomm.pure, Bool.and_eq_true] at hp
     simp only [shapeOK, Bool.and_eq_true] at hs
-    exact Frag0.n10 E hp.1 hp.2 hs.1 hs.2
+    exact Frag0.n10 E ha (minkCC_ten lib P ha v t) (ih1 hp.1 hs.1) (ih2 hp.2 hs.2)
   | n11s _ _ => simp [Nomm.pure] at hp
   | n11d _ _ _ _ => simp [Nomm.pure] at hp
   | n11c _ _ _ _ => simp [Nomm.pure] at hp
@@ -426,7 +428,7 @@ theorem Frag0.shapeOK {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (h 
   induction h with
   | n0 _ => rfl
   | n1 _ => rfl
-  | n10 _ _ _ h6v h6q => simp [Comp.shapeOK, h6v, h6q]
+  | n10 _ _ _ _ _ ihv ihq => simp [Comp.shapeOK, ihv, ihq]
   | cons _ _ _ _ ihp ihq => simp [Comp.shapeOK, ihp, ihq]
   | n7 _ _ _ _ hs ihp ihq =>
     rcases hs with hs | hs <;> simp [Comp.shapeOK, ihp, ihq, hs]

@@ -147,7 +147,7 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
       (R : Map (Option Noun)) (x y : Noun), (∀ H ∈ Lh, HoldsN H.ned R x) → (∀ T ∈ Lt, HoldsN T.ned R y) →
       ∃ R', Runs lib O c gul st' t Ps R R' ∧ (∀ L ∈ Ls, HoldsN L.ned R' (C x y)) ∧
         ∀ y, (∀ L ∈ Ls, ¬ NMem L.ned y) → SkaModel.read y R' = SkaModel.read y R) :
-    FrontSG (Map := Map) (consWit Qp Qq) Need.none lo0 lo4 Ms (Pc ++ Fp ++ Fq ++ Ps) Ls := by
+    FrontSG (Map := Map) (consWit consK Qp Qq) Need.none lo0 lo4 Ms (Pc ++ Fp ++ Fq ++ Ps) Ls := by
   -- the witnesses are apart from both parts' result needs
   have dpA : ∀ s vp dp wp, Qp s vp dp wp → ∀ r, NMem dp r → ∀ F ∈ Lp ++ Lq, ¬ NMem F.ned r := by
     intro s vp dp wp qp r hr F hF hm
@@ -175,7 +175,8 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
         exact (hLt T hT r hmT).2 h
     · exact ⟨b, fun h => by omega⟩
   · -- dis
-    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, rfl, rfl, rfl⟩ := hq
+    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
+    obtain rfl : C vp vq = v := Option.some.inj ek
     rcases hM M hMm r hm with ⟨F, hF, hmF⟩ | ⟨a, b⟩
     · rcases hd with hd | hd
       · exact dpA s vp dp wp qp r hd F hF hmF
@@ -184,12 +185,14 @@ theorem frontSG_consG {Qp Qq : Wit} {lo0 lo1 lo2 lo3 lo4 : Nat} {Ms Lp Lq Lh Lt 
       · have := (hdp s vp dp wp r qp hd).2; omega
       · have := (hdq s vq dq wq r qq hd).2; omega
   · -- fit
-    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, rfl, rfl, rfl⟩ := hq
+    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
+    obtain rfl : C vp vq = v := Option.some.inj ek
     obtain ⟨fh, ft⟩ := (Sfit vp vq).mp fit
     exact (Cfit s).mpr ⟨FP.fit s vp dp wp qp fh, FQ.fit s vq dq wq qq ft⟩ M hMm
   · -- run
     intro lib σ O c gul st t R s v d w hq hMs hd hE
-    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, rfl, rfl, rfl⟩ := hq
+    obtain ⟨vp, vq, dp, wp, dq, wq, qp, qq, ek, rfl, rfl⟩ := hq
+    obtain rfl : C vp vq = v := Option.some.inj ek
     have hd0p : HoldsN dp R wp := hd.1
     have hd0q : HoldsN dq R wq := hd.2
     have fM : ∀ M ∈ Ms, FitsS M s := fun M hM => ce_holdsS_fits (hMs M hM)

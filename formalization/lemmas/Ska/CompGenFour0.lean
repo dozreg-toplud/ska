@@ -727,7 +727,7 @@ def cellTone (tm : Trace) : Tone → Tone
   | r => r
 
 theorem cellTone_cons {lib : Lib} {P : Noun → Prop} {gul : Noun} {n : Nat} {tm : Trace} {s f fh ft : Noun}
-    {r : Tone} (M : MinkCC lib P f fh ft) (hs : P s) (h : minkF lib gul n tm s f = some r) :
+    {r : Tone} (M : MinkCC lib P consK f fh ft) (hs : P s) (h : minkF lib gul n tm s f = some r) :
     cellTone tm r = r := by
   obtain ⟨n', _, rh, _, H⟩ := M.fwd hs h
   rcases H with ⟨hnz, rfl⟩ | ⟨x, rfl, rt, _, ⟨hnz, rfl⟩ | ⟨y, rfl, rfl⟩⟩
@@ -747,7 +747,7 @@ that asks nothing into it (`pairG0` with the given halves that ask nothing),
 `unaryGD_ok` with `cellTone` (the product is a cell, the pick of a cell is a
 crash, the bomb crashes). -/
 theorem cm2_pick_cons (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}
-    (M : MinkCC lib P f fp fq) (hpp : p.pure = true) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+    (M : MinkCC lib P consK f fp fq) (hpp : p.pure = true) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
     DoneGS S Map lib N env P f (Nomm.cons p q) true := by
   intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
@@ -1164,7 +1164,7 @@ theorem nextGCS_shape (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop
   | n1 M =>
     intro sup region g0 g1 L th nex H h
     exact closedS_n1 (S := S) (Map := Map) lib N env M H h
-  | n10 _ _ _ _ _ => simp [consShape] at hs
+  | n10 _ _ _ _ _ _ _ => simp [consShape] at hs
   | cons _ M hp hq ihp ihq =>
     simp only [consShape, Bool.and_eq_true] at hs
     intro sup region g0 g1 L th nex H h
@@ -1208,8 +1208,9 @@ theorem tagCA_shape (env : CallEnv) {nm : Nomm} (h : consShape nm = true) : TagC
 at entry-free goals (`NextGC0`: the closures `closed0_cons`, `closed0_n7`,
 `closed0_n6`, `closed0_n4`, `closed0_n3`, `closed0_n5`), under `%done`, and
 under `%pick`, on the subjects of `P` and with its formula read through
-`+mink` only (a leaf, `[0 a]`, `[1 k]` or a `%10` without `%6`, by
-`nextGC0_leaf` and `doneGS_leaf`, the old tower's unary relation; the cons
+`+mink` only (a leaf, `[0 a]` or `[1 k]`, by `nextGC0_leaf` and
+`doneGS_leaf`, the old tower's unary relation; `[10 [a v] q]` by
+`closed0_n10` and, under `%done` and `%pick`, `doneGS_of_simple`; the cons
 under `%done` from `NextGC0` at `[don re]`, under `%pick` by
 `cm2_pick_cons`; `[7 p q]`, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` at both
 goals by `cm2_done_n7`, `cm2_done_n6`, `cm2_done_n4`, `cm2_done_n3`,
@@ -1224,10 +1225,11 @@ theorem frag0_all (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
   induction hf with
   | n0 M => exact ⟨nextGC0_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M⟩
   | n1 M => exact ⟨nextGC0_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M, doneGS_leaf lib N env rfl rfl M⟩
-  | @n10 P f a v q M hv hq h6v h6q =>
-    have hp : (Nomm.n10 a v q).pure = true := by simp [Nomm.pure, hv, hq]
-    have h6 : noSix (Nomm.n10 a v q) = true := by simp [noSix, h6v, h6q]
-    exact ⟨nextGC0_leaf lib N env hp h6 M, doneGS_leaf lib N env hp h6 M, doneGS_leaf lib N env hp h6 M⟩
+  | @n10 P f fv fq a v q _ ha M hv hq ihv ihq =>
+    have H : NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) :=
+      closed0_n10 lib N env ha M hv.pure hq.pure hv.minkEq hq.minkEq ihv.1 ihq.1
+    exact ⟨H, doneGS_of_simple (fun sup region g0 goal hg => runLC_n10_simple env sup a v q region g0 goal hg) H,
+      doneGS_of_simple (fun sup region g0 goal hg => runLC_n10_simple env sup a v q region g0 goal hg) H⟩
   | @cons P f fp fq p q _ M hp hq ihp ihq =>
     have H : NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q) :=
       closed0_cons lib N env M hp.pure hq.pure hp.minkEq hq.minkEq ihp.1 ihq.1

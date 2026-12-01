@@ -104,15 +104,17 @@ the products of `p`; `p` of `consShape`, since it runs at `q`'s result,
 which may have entries (`NextGCS`), or `q` without `%6`, whose result has
 no entry), `[6 c a b]` (`MinkC6`), `[4 p]`, `[3 p]`, `[5 p q]` (`MinkC4`,
 `MinkC3`, `MinkC5`; the first formula of `%5` a cell: its pair is compiled
-as a cons); the leaves `[0 a]` (any axis), `[1 k]` and `[10 [a v] q]` of
-parts without `%6` ask `MinkEq` only (the old tower's unary relation). -/
+as a cons), `[10 [a v] q]` (C15: `MinkCC` at the edit `editK a`, the edited
+noun first, any parts of the class); the leaves `[0 a]` (any axis) and
+`[1 k]` ask `MinkEq` only (the old tower's unary relation). -/
 inductive Frag0 (lib : Lib) : (Noun → Prop) → Noun → Nomm → Prop
   | n0 {P : Noun → Prop} {f : Noun} {a : Nat} : MinkEq lib P f (Nomm.n0 a) → Frag0 lib P f (Nomm.n0 a)
   | n1 {P : Noun → Prop} {f k : Noun} : MinkEq lib P f (Nomm.n1 k) → Frag0 lib P f (Nomm.n1 k)
-  | n10 {P : Noun → Prop} {f : Noun} {a : Nat} {v q : Nomm} : MinkEq lib P f (Nomm.n10 a v q) →
-      v.pure = true → q.pure = true → noSix v = true → noSix q = true → Frag0 lib P f (Nomm.n10 a v q)
+  | n10 {P : Noun → Prop} {f fv fq : Noun} {a : Nat} {v q : Nomm} : MinkEq lib P f (Nomm.n10 a v q) →
+      a ≠ 0 → MinkCC lib P (editK a) f fq fv → Frag0 lib P fv v → Frag0 lib P fq q →
+      Frag0 lib P f (Nomm.n10 a v q)
   | cons {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} : MinkEq lib P f (Nomm.cons p q) →
-      MinkCC lib P f fp fq → Frag0 lib P fp p → Frag0 lib P fq q → Frag0 lib P f (Nomm.cons p q)
+      MinkCC lib P consK f fp fq → Frag0 lib P fp p → Frag0 lib P fq q → Frag0 lib P f (Nomm.cons p q)
   | n7 {P : Noun → Prop} {f fb fc : Noun} {p q : Nomm} : MinkEq lib P f (Nomm.n7 p q) →
       MinkC7 lib P f fb fc → Frag0 lib P fb p → Frag0 lib (Img lib P fb) fc q →
       (consShape p = true ∨ noSix q = true) → Frag0 lib P f (Nomm.n7 p q)
@@ -132,7 +134,7 @@ theorem Frag0.pure {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : F
   induction h with
   | n0 _ => rfl
   | n1 _ => rfl
-  | n10 _ hv hq _ _ => simp [Nomm.pure, hv, hq]
+  | n10 _ _ _ _ _ ihv ihq => simp [Nomm.pure, ihv, ihq]
   | cons _ _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
   | n7 _ _ _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
   | n6 _ _ _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
@@ -170,7 +172,7 @@ variable (S Map)
 /-- **The cons at an entry-free goal**: the parts pure, in `NextGC0`, and
 the formula a cons of theirs for `+mink` (`MinkCC`). -/
 def Closed0Cons (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}, MinkCC lib P f fp fq → p.pure = true → q.pure = true →
+  ∀ {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}, MinkCC lib P consK f fp fq → p.pure = true → q.pure = true →
     MinkEq lib P fp p → MinkEq lib P fq q →
     NextGC0 (S := S) (Map := Map) lib N env P fp p → NextGC0 (S := S) (Map := Map) lib N env P fq q →
     NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q)
@@ -215,17 +217,63 @@ def Closed0N5 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
 
 end Ifaces
 
+/-- The jumps of `+simple-next`'s block are the goal's. -/
+theorem simpleFin_below {pk : Bool} {bo r : Nat} {goal : CGoal S} (hg : SixGoal pk bo goal) :
+    JumpsBelow (simpleFin r goal) bo := by
+  cases goal with
+  | next _ _ => exact hg.elim
+  | done => intro j hj; simp [simpleFin, finJumps] at hj
+  | pick z o =>
+    obtain ⟨-, -, -, hj⟩ := hg
+    intro j hj'
+    simp only [simpleFin, finJumps, List.mem_cons, List.mem_nil_iff, or_false] at hj'
+    rcases hj' with h | h
+    · rw [h]; exact hj.1
+    · rw [h]; exact hj.2
+
+/-- **Under `%done` or `%pick` through `+simple-next`** (`pk`): a nomm whose
+run under the goal is its run under `%next (lazy-from-reg re)` into the
+block of `+simple-next` (`hs`: the cons, `[0 a]`, the indirect call under
+`%done`; `[10 [a v] q]` under both) is in the class there, from `NextGC0`
+at that goal (`runOKGD_done_of_gen`). -/
+theorem doneGS_of_simple {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} {pk : Bool}
+    (hs : ∀ (sup : Option Nomm) (region : List Nat) (g0 : Gen Map) (goal : CGoal S), SixGoal pk g0.bo goal →
+      (runLC env sup nm goal.toL region g0 : Option (NextL S × Gen Map)) =
+        runLC env sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+          ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩))
+    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm pk := by
+  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
+  rw [hs sup region g0 goal hg] at hr
+  obtain ⟨Q, R, gu, Res, T1, E1⟩ :=
+    H (cm2_premDon (S := S) b0 d0 hu hcl hcb (simpleFin_below hg)) (entries_ofSure _) hr
+  exact ⟨runOKGD_done_of_gen hg hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa,
+    TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1, E1⟩
+
 /-- **A cons or `[0 a]` under `%done`** from `NextGC0` at `[don re]`. -/
 theorem doneGS_of_nextGC0 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false := by
-  intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
-  obtain rfl := hg.done
-  simp only [CGoal.toL] at hr
-  rw [runLC_done_next env sup hs region g0] at hr
-  obtain ⟨Q, R, gu, Res, T1, E1⟩ := H (cm2_premDon (S := S) b0 d0 hu hcl hcb) (entries_ofSure _) hr
-  exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1,
-    E1⟩
+    (H : NextGC0 (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false :=
+  doneGS_of_simple (fun sup region g0 goal hg => by
+    obtain rfl := hg.done
+    exact runLC_done_next env sup hs region g0) H
+
+/-- **`[10 [a v] q]` under `%done` or `%pick` is its run under `%next
+(lazy-from-reg re)`** into the block of `+simple-next`. -/
+theorem runLC_n10_simple (env : CallEnv) (sup : Option Nomm) (a : Nat) (v q : Nomm) (region : List Nat)
+    (g0 : Gen Map) {pk : Bool} (goal : CGoal S) (hg : SixGoal pk g0.bo goal) :
+    (runLC env sup (Nomm.n10 a v q) goal.toL region g0 : Option (NextL S × Gen Map)) =
+      runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], simpleFin g0.re goal⟩) := by
+  cases goal with
+  | next _ _ => exact hg.elim
+  | done =>
+    simp only [CGoal.toL, runLC, bind_apply]
+    rw [simpleNextL_done]
+    simp only [Option.bind_some, simpleNextL, pure_apply, simpleFin]
+  | pick z o =>
+    simp only [CGoal.toL, runLC, bind_apply]
+    rw [simpleNextL_pick]
+    simp only [Option.bind_some, simpleNextL, pure_apply, simpleFin]
 
 end Comp
 end SkaModel

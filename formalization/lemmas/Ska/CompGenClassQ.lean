@@ -254,10 +254,10 @@ theorem doneGS_of_nextGXU {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
         Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧ SureApart nex.laz := by
   intro sup region g0 g2 nex b0 d0 hu hcl hcb hr
   rw [runLC_done_next env sup hs region g0] at hr
-  have PG := cm2_premDon (S := S) b0 d0 hu hcl hcb
+  have PG := cm2_premDon (S := S) (fin := Termin.don g0.re) b0 d0 hu hcl hcb (fun j hj => by simp [finJumps] at hj)
   obtain ⟨Q, x, R, gg, J, Res, FS⟩ := H PG hr
   have GU := growU_of_growG (entries_ofSure _) PG.clr gg J R.bo R.drop
-  exact ⟨runOKGD_done_of_gen hu hcb d0 R GU, Res.lu, Res.cl, Res.ecl, Res.sa⟩
+  exact ⟨runOKGD_done_of_gen (pk := false) (goal := CGoal.done) rfl hu hcb d0 R GU, Res.lu, Res.cl, Res.ecl, Res.sa⟩
 
 /-- **THE UNARY CONTRACT ON `GenFrag6` at a cons or `[0 a]` root, from the
 closures**: the whole-subject code that `+comp`'s model makes has the need

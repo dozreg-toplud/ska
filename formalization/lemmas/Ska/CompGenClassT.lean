@@ -50,8 +50,9 @@ theorem genFrag6_cell {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) : ∃ a b, f = 
 the halves split (`true`: the cons) or given (`false`: the pair of `[5 p
 q]`), the parts' `NextGC0` at the halves, the copy (`resG_copy`,
 `frameG_consG`, `consSemPre_of`, `semCoreG_consG`). -/
-theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {P : Noun → Prop} {f fp fq : Noun}
-    {p q : Nomm} (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : ConsWay} {P : Noun → Prop} {f fp fq : Noun}
+    {nm p q : Nomm} (hpe : PureK spl.K nm p q) (M : MinkCC lib P spl.K f fp fq) (Mp : MinkEq lib P fp p)
+    (Mq : MinkEq lib P fq q)
     (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q)
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp}
     {nex : NextL S} {hed tel : Lazy S} {gS g2 g3 : Gen Map} {nq np : NextL S}
@@ -73,8 +74,11 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {P 
       rw [hL] at this; cases this
   have S1 : TagCS region g0 gS := by
     cases spl with
-    | true => exact (splitL_tagC (R := region) CA.split.hs (fun e he => absurd he (by simp [hL]))).1
-    | false => obtain ⟨rfl, -⟩ := CA.given; exact TagCS.refl _ _
+    | split => exact (splitL_tagC (R := region) CA.split.hs (fun e he => absurd he (by simp [hL]))).1
+    | given => obtain ⟨rfl, -⟩ := CA.given; exact TagCS.refl _ _
+    | edit a =>
+      obtain ⟨u, hu, tu, -, -, -, hi⟩ := CA.edit
+      exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
   have Pq := premG_tel CA G
   obtain ⟨Qq, Rq, Gq, Resq, Tq, Eq⟩ := Hq Pq eT CA.rq
   have Nq : ∀ a ∈ (entries tel).map Prod.fst, ¬ RepointG gS g2 a := by rw [eT]; simp
@@ -93,8 +97,8 @@ theorem runOKGen_consG0 (lib : Lib) (N : Needs) (env : CallEnv) {spl : Bool} {P 
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := consSemPre_of lib CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp X
-  refine ⟨consWit Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG hpe M Mp Mq Rq Rp X
+  refine ⟨consWit spl.K Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, RG,
     S1.trans (Tq.trans (Tp.trans Sc)), Ec⟩
   intro a ha
   rw [hL] at ha; simp at ha
@@ -104,7 +108,7 @@ theorem closed0_cons (lib : Lib) (N : Needs) (env : CallEnv) : Closed0Cons S Map
   intro P f fp fq p q M hpp hqp Mp Mq Hp Hq sup region g0 g1 L th nex G hL h
   obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ :=
     consGAt_of_run env sup hpp hqp G h
-  exact runOKGen_consG0 lib N env M Mp Mq Hp Hq CA G hL
+  exact runOKGen_consG0 lib N env (spl := ConsWay.split) (pureK_cons p q) M Mp Mq Hp Hq CA G hL
 
 /-- **A pair with given halves at its sure goal, no premise** (`GivenHalves`:
 the pair of `[5 p q]` at `[this a this a+1]`, and the cons under `%pick` at
@@ -112,7 +116,7 @@ the goal that asks nothing): the cons with given halves (`consGAt_given`,
 `runOKGen_consG0`): `q` under `%next tu th`, `+past` (nothing, `p` is
 pure), `p` under `%next hu nq.th`, `+copy`. -/
 theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}
-    (M : MinkCC lib P f fp fq) (hpp : p.pure = true) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+    (M : MinkCC lib P consK f fp fq) (hpp : p.pure = true) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Hp : NextGC0 (S := S) (Map := Map) lib N env P fp p) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q)
     {sup : Option Nomm} {region : List Nat} {g0 g2 g5 g6 g1 : Gen Map} {u hu tu : Sure S}
     (gh : GivenHalves u hu tu) {th : Jmp}
@@ -127,7 +131,62 @@ theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fp
   rw [pastL_pure _ _ hpp, pure_apply] at k5
   simp only [Option.some.injEq, Prod.mk.injEq] at k5
   obtain ⟨rfl, rfl⟩ := k5
-  exact runOKGen_consG0 lib N env M Mp Mq Hp Hq (consGAt_given gh G.drop k4 k6 k7) G (entries_ofSure _)
+  exact runOKGen_consG0 lib N env (spl := ConsWay.given) (pureK_cons p q) M Mp Mq Hp Hq
+    (consGAt_given gh G.drop k4 k6 k7) G (entries_ofSure _)
+
+/-- **`[10 [a v] q]` of two call-free parts under `%next` of a sure goal,
+taken apart**: `+into`, the new part `v`, the edited noun `q`, `+copy`. -/
+theorem runLC_ten_apart (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : Nomm} (hv : v.pure = true)
+    (hq : q.pure = true) {u : Sure S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure u) th) region g0 = some (nex, g1)) :
+    ∃ (hu tu : Sure S) (gS g2 g3 : Gen Map) (nq np : NextL S),
+      into ⟨u, th⟩ a g0 = some ((tu, hu, g0.bo), gS) ∧
+      runLC env sup v (CGoalL.next (ofSure tu) (jmp0 g0.bo)) region gS = some (nq, g2) ∧
+      runLC env sup q (CGoalL.next (ofSure hu) nq.th) region g2 = some (np, g3) ∧
+      copyL np nq.laz g3 = some (nex, g1) := by
+  have e : (runLC env sup (Nomm.n10 a v q) (CGoalL.next (ofSure u) th) region : CM Map (NextL S)) = (do
+        let (don, rec, o) ← intoL ⟨ofSure u, th⟩ a
+        let nexR ← pastL env.cod ⟨rec, jmp0 o⟩ v region
+        let nexDon ← runLC env sup v (CGoalL.next don nexR.th) region
+        let nexDon ← pastL env.cod nexDon q region
+        let nexRec ← runLC env sup q (CGoalL.next nexR.laz nexDon.th) region
+        copyL nexRec nexDon.laz) := rfl
+  rw [e] at h
+  obtain ⟨⟨don', rec', o⟩, gS, hs, h⟩ := bind_some h
+  rw [intoL_mk, map_apply] at hs
+  obtain ⟨⟨⟨tu, hu, o'⟩, gS'⟩, hi, e2⟩ := Option.map_eq_some_iff.mp hs
+  simp only [Prod.mk.injEq] at e2
+  obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := e2
+  obtain rfl : o' = g0.bo := (into_okK hi).2.1
+  simp only at h
+  obtain ⟨nexR, gb, hph, h⟩ := bind_some h
+  rw [pastL_pure _ _ hv, pure_apply] at hph
+  simp only [Option.some.injEq, Prod.mk.injEq] at hph
+  obtain ⟨rfl, rfl⟩ := hph
+  obtain ⟨nq, g2, h3, h⟩ := bind_some h
+  obtain ⟨nq', g2', hp2, h⟩ := bind_some h
+  rw [pastL_pure _ _ hq, pure_apply] at hp2
+  simp only [Option.some.injEq, Prod.mk.injEq] at hp2
+  obtain ⟨rfl, rfl⟩ := hp2
+  obtain ⟨np, g3, h4, hcp⟩ := bind_some h
+  exact ⟨hu, tu, gS', g2, g3, nq, np, hi, h3, h4, hcp⟩
+
+/-- **`[10 [a v] q]` at entry-free goals, no premise** (C15): the parts in
+`NextGC0`, the formula an edit of theirs for `+mink` (`MinkCC` at
+`editK a`).  It is the binary product whose halves `+into` makes
+(`consGAt_edit`): the new part `v` runs as the second part of a cons does,
+the edited noun `q` as the first, and the product is the edit
+(`runOKGen_consG0`). -/
+theorem closed0_n10 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fv fq : Noun} {a : Nat}
+    {v q : Nomm} (ha : a ≠ 0) (M : MinkCC lib P (editK a) f fq fv) (hvp : v.pure = true) (hqp : q.pure = true)
+    (Mv : MinkEq lib P fv v) (Mq : MinkEq lib P fq q)
+    (Hv : NextGC0 (S := S) (Map := Map) lib N env P fv v) (Hq : NextGC0 (S := S) (Map := Map) lib N env P fq q) :
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n10 a v q) := by
+  intro sup region g0 g1 L th nex G hL h
+  obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
+  obtain ⟨hu, tu, gS, g2, g3, nq, np, hi, h3, h4, hcp⟩ := runLC_ten_apart env sup hvp hqp h
+  exact runOKGen_consG0 lib N env (spl := ConsWay.edit a) (pureK_ten ha v q) M Mq Mv Hq Hv
+    (consGAt_edit G hi h3 h4 hcp) G hL
 
 /-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextG7`
 at `q`'s result. -/
