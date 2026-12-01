@@ -872,8 +872,11 @@ and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
   pass's data `F`, pessimized finish included (`SccFinal`).
 * `fix` (I; G on `T`): the final pass's data is `T`'s: the nomm is `+inlined`'s model, the shape
   is `T.ord`, the pessimized need is `T.pes`, the environment is the table's at `T` at the direct
-  calls of that nomm (`EnvOnC`), and at a pessimized finish its ring of the bell itself is
-  `call.cole`'s (`+coerce-soft` jumps to the bell's own subject version).
+  calls of that nomm and, for the purity, at the traps of its constant `%mean`s (`EnvOn`; `EnvOnC`
+  until track I8 gave the soft run the hint cases of `+run`), those traps are reached from the
+  bell (as its callees are, `reach_inl`; so `envD`'s mask keeps their purity), and at a pessimized
+  finish its ring of the bell itself is `call.cole`'s (`+coerce-soft` jumps to the bell's own
+  subject version).
 * `agree` (R): `SoftAgree` at the reached states, where nothing pessimizes.
 * `answers`, `root` (I, no owner): the compiles return where the reference answers.
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
@@ -910,8 +913,9 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   fix : ∀ (st : PSt) b env nm ord pes, I17 st → X st.long → F st b env nm ord pes →
     inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
     (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOnC false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
-      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm
+    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
+      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm ∧
+    ∀ c ∈ Comp.meanBells nm, Compiler.Reach st.long.code b c
   agree : ∀ (st : PSt) b x s, X st.long → I17 st → T.pes st.long st.hot b = none →
     refR (DOf T) st.long st.jets st.hot b false = some x →
     softR (DOf T) st.long st.jets st.hot b false = some s → SameO ArP s x
@@ -979,11 +983,13 @@ at `DOf T`'s pieces is the soft model at the final pass's data (`Comp.finishLFCS
 `reach_inl`, `envAt_envD`). -/
 theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long := by
   intro st b env nm ord pes cape data hi hf hl
-  obtain ⟨hinl, hord, hpes, hring, henv⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
+  obtain ⟨hinl, hord, hpes, hring, henv, hmean⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
   have g4 := hi.1.2.good8.good7.good6.good5.good4
-  have hC : Comp.EnvOnC false (envD T st.long st.jets st.hot b) env nm := fun c hc =>
-    ((henv c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
-      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
+  have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) env nm := ⟨fun c hc =>
+    ((henv.1 c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
+      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm, fun c hc =>
+    ((envAt_envD T (mono := true) (key := none) (hmean c hc) rfl (fun h => absurd h (by simp))).pure).symm.trans
+      (henv.2 c hc).symm⟩
   show ((inlP st.long st.jets st.hot b).bind fun nm' =>
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
