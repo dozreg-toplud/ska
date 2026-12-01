@@ -1,0 +1,341 @@
+import lemmas.Glue.Instance17
+import lemmas.Ska.TabModel
+
+/-!
+# `tabOf`: the final table of the SCC loop, on the pill's sets (track M, 2026-12-01)
+
+`full17_inst T F ..` (`Glue/Instance17.lean`) is stated for every table `T : FinTab` that meets
+`FinTabOK`.  Here is a DEFINED table: `tabOf cf`, the model `tabAt` of `Ska/TabModel.lean` at the
+source `tabSrc cf L` read off a code table `L`:
+
+| piece | here | the Hoon |
+|---|---|---|
+| the SCC of `b` | `sccL L b`: `+tap:in` of the set noun of `sccSet L.code b` | `~(tap in scc)`, 3630, 3654 |
+| `kids` | `kidsT L b m`: `+tap:in` of the members of the SCC among `calls` of `m` | 3466 to 3469 |
+| `order` | `dfsOrder` (`Ska/SccLoopDfs.lean`) of them | 3651 to 3672 |
+| `done` | `doneT L b`: the SCC is `b` alone and `b` is not among its own `calls` | 3473 |
+| the nomm of a member | `inlOf L (fun _ => false)`: `+inlined` with no hot jet | 3492 |
+| `less.b` | the bell's sock | 3519, 3529 |
+| the member compile | `cfgRealSS2`: `+run-shape`, `+laze-collapse` / `+laze-may`, `+bake-need-ord` in the sweeps; `runLCS2`, `+shape-collapse`, `+bake-need` on `%done` | 3525 to 3545 |
+| `+sound` | `snP L` | `+sound-far` at depth 3 |
+| the test `sof` of the final pass | `sofTest` at what the members read first thing after the sweeps (`cfgSof`) | 3976 to 3983 |
+| a callee outside the SCC | the table at a bell below (`envBelow`) | 4621 to 4629, 4601 to 4604 |
+| the start | no entry of `map-local`, no entry of `sure.cache` at the members (`St.empty`) | 3463; see below |
+
+`cf` is the fuel of the fixed point of `+inter2-collapse` (`MemInfo.fuel`), the same at every
+member compile.  It is a PARAMETER: where the model's collapse does not return on it, `compRealS2`
+reads `[%none ~]`, which is wrong, so every statement that links `tabOf cf` to the pill must ask
+that it returns (as the gates of tracks I and K do).  The fuel of the sweep loop is not a parameter:
+`loopFuel` is a fuel at which the loop answers when one exists, and every such fuel gives the same
+(`compileSccIn_fuel`).
+
+WHAT THE TABLE DOES NOT TAKE: the jets noun and `jets-hot`.  It is the table at `jets-hot = ~` (no
+callee is a hot jet: `hot` of `+inlined` and `jet` of `+run-shape` are `|`), and it gives the model no
+ring (`COLE = ~`).  The fields of `FinTabOK` are asked at `jets-hot = ~`.  That the needs do not
+depend on the rings is checked on the compiler at 3 keys (`Ska/TabModelCheck.lean`) and not proved
+here.
+
+WHY `St.empty` IS THE START.  `member` reads `sure.cache` at the member itself (`was`, 3548) and at
+its callees (`+callee-sure`).  An entry of `sure.cache` at a member is written by `member` only, and
+`nary.cache` gets the whole SCC at the end of the same `+compile-scc-in` (3629); `%fast` empties
+both or neither (9686 to 9689) and `%jets` deletes the same bells from both (9647 to 9653).  So
+where the SCC misses in `nary.cache`, its members miss in `sure.cache`.  This is `hsuS` in the proof
+of `calleeCompiled_scc` (`Compiler/CompSccOfAny.lean`), from K's invariant `AgreeIP`.  RUN ON THE
+COMPILER: `tools/hoon/tabdump.py --hist`, two histories of compiles per table give the same
+`nary.cache` needs, `sure.cache`, `inl.cache` and `%done` data at all 241 keys.
+
+## What is proved here (all at the model; no statement of another file is changed)
+
+* `tabOf_run`: the table's state at `b` is the loop on `b`'s SCC at the table below `b`
+  (`tabAt_eq`), at ANY fuel where the loop answers.
+* `tabAt_scc`: the members of one SCC have the same state.
+* **`tabOf_agree`**: the clause `henv` of K's `SccLoopAt` / `SccLoopData` (`env` reads the model's
+  final need and sure need at every member of the SCC) holds for `tabOf cf` BY DEFINITION, at the
+  configuration `tabCfg cf L b` whose outside environment is the table's at the bells below.
+* `tabOf_below`: that environment IS the table's at every bell below `b`.
+-/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Glue
+
+open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
+
+/-! ## The pieces of the source -/
+
+open Classical in
+/-- The bell of a noun. -/
+noncomputable def bellN (k : Noun) : Option Bell :=
+  if h : ∃ b : Bell, TKey.enc b = k then some (Classical.choose h) else none
+
+theorem bellN_toNoun (b : Bell) : bellN b.toNoun = some b := by
+  have h : ∃ b' : Bell, TKey.enc b' = b.toNoun := ⟨b, rfl⟩
+  unfold bellN
+  rw [dif_pos h]
+  exact congrArg some (TKey.enc_inj _ _ (Classical.choose_spec h))
+
+/-- **`~(tap in scc)`** of the SCC of `b`. -/
+noncomputable def sccL (L : LongB FinMap) (b : Bell) : List Noun := tapList (FinMap.setNoun (sccSet L.code b))
+
+open Classical in
+/-- The members of the SCC of `b` among `calls` of `m`: `(~(int in (~(gut by calls) m ~)) scc)`. -/
+noncomputable def kidSet (L : LongB FinMap) (b m : Bell) : FinMap Bell Unit :=
+  ⟨fun c => if InScc L.code b c ∧ callsP L m c = true then some () else none, by
+    obtain ⟨l, hl⟩ := L.code.2
+    refine ⟨l, fun k hk => hl k ?_⟩
+    by_cases h : InScc L.code b k ∧ callsP L m k = true
+    · obtain ⟨⟨⟨e, he⟩, -⟩, -⟩ := h
+      intro h0
+      have : FinMap.get L.code k = none := h0
+      rw [this] at he; cases he
+    · simp [h] at hk⟩
+
+/-- **`kids`** of a member, as a list in `+tap:in` order. -/
+noncomputable def kidsT (L : LongB FinMap) (b : Bell) (k : Noun) : List Noun :=
+  match bellN k with
+  | some m => tapList (FinMap.setNoun (kidSet L b m))
+  | none => []
+
+/-- **What the compile reads of a member**: the nomm of `+inlined` with no hot jet, `less`, and
+the fuel `cf` of the collapse.  (A bell with the sock `%void` crashes `member`, line 3490; the
+model has `[0 0]` there.) -/
+noncomputable def infoT (cf : Nat) (L : LongB FinMap) (k : Noun) : MemInfo :=
+  match bellN k with
+  | some ⟨Sock.mk cape data, fol⟩ =>
+    ⟨(inlOf L (fun _ => false) ⟨Sock.mk cape data, fol⟩).getD (Nomm.n0 0), cape, data, cf⟩
+  | _ => ⟨Nomm.n0 0, Cape.no, A 0, cf⟩
+
+/-- What `+run-shape` reads beside the environment: no hot jet, the nomms of the table. -/
+noncomputable def xT (L : LongB FinMap) : ShapeX := ⟨fun _ => false, realOf L.code⟩
+
+/-- **The configuration of the loop on the SCC of `b`** at an environment: `cfgRealSS2`. -/
+noncomputable def cfgT (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) : Cfg Noun NeedOrd :=
+  cfgRealSS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (xT L) (snP L) (dfsOrder (kidsT L b) (sccL L b)) (kidsT L b)
+
+/-- **`done`** (line 3473): the SCC is `b` alone and `b` does not call itself. -/
+noncomputable def doneT (L : LongB FinMap) (b : Bell) : Bool := decide (sccL L b = [b.toNoun]) && !(callsP L b b)
+
+open Classical in
+/-- **A fuel at which the loop answers**, when there is one. -/
+noncomputable def loopFuel (c : Cfg Noun NeedOrd) (done : Bool) : Nat :=
+  if h : ∃ n, (compileSccIn c done n St.empty).isSome = true then Classical.choose h else 0
+
+/-- The loop answers at `loopFuel` what it answers at any fuel. -/
+theorem loopFuel_spec {c : Cfg Noun NeedOrd} {done : Bool} {n : Nat} {s : St Noun NeedOrd}
+    (h : compileSccIn c done n St.empty = some s) : compileSccIn c done (loopFuel c done) St.empty = some s := by
+  have hx : ∃ n, (compileSccIn c done n St.empty).isSome = true := ⟨n, by rw [h]; rfl⟩
+  unfold loopFuel
+  rw [dif_pos hx]
+  obtain ⟨s', hs'⟩ := Option.isSome_iff_exists.1 (Classical.choose_spec hx)
+  rw [hs', compileSccIn_fuel c done St.empty hs' h]
+
+/-- The fuel of the first run of `cfgSof`. -/
+noncomputable def fuel1 (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Nat :=
+  loopFuel (cfgT cf L b { env with sof := sofTest (snP L) env.cod env.sure }) (doneT L b)
+
+/-- **The configuration of the SCC of `b`**, with the test `sof` of the final pass. -/
+noncomputable def tabCfg (cf : Nat) (L : LongB FinMap) (b : Bell) (env : Comp.CallEnv) : Cfg Noun NeedOrd :=
+  cfgSof (sccL L b) (snP L) (cfgT cf L b) (doneT L b) (fuel1 cf L b env) env
+
+open Classical in
+/-- **The source of the table of `L`.**  `base` is the environment of the state's code noun with no
+ring; `below b c`: `b` reaches `c` through `calls` and `c` does not reach `b`. -/
+noncomputable def tabSrc (cf : Nat) (L : LongB FinMap) : TabSrc where
+  cfg := tabCfg cf L
+  done := doneT L
+  fuel b env := loopFuel (tabCfg cf L b env) (doneT L b)
+  base := envOf (codeNoun flagsOf L.code) (A 0) (fun _ => none) (fun _ => NeedOrd.none) (fun _ _ _ _ _ => false)
+  below b c := decide (Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b)
+
+/-- The rank: how many keys a bell reaches (P's `reachCnt`). -/
+noncomputable def rkT (L : LongB FinMap) : Bell → Nat := reachCnt L.code (FinMap.supp L.code)
+
+open Classical in
+theorem tabSrc_rk (cf : Nat) (L : LongB FinMap) : (tabSrc cf L).Rk (rkT L) := by
+  intro b c h
+  have h' : Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b := of_decide_eq_true h
+  refine reachCnt_lt _ h'.1 h'.2 ?_
+  cases h'.1 with
+  | refl => exact absurd (Compiler.Reach.refl b) h'.2
+  | step he _ =>
+    obtain ⟨e, he, -⟩ := he
+    exact FinMap.mem_supp _ (by rw [show L.code.1 b = some e from he]; simp)
+
+/-! ## The table -/
+
+/-- The final state of the loop on the SCC of `b`. -/
+noncomputable def tabSt (cf : Nat) (L : LongB FinMap) (b : Bell) : Option (St Noun NeedOrd) :=
+  tabAt (tabSrc cf L) (rkT L) b
+
+/-- The environment of the callees outside the SCC of `b`: the table at the bells below `b`. -/
+noncomputable def tabEnv (cf : Nat) (L : LongB FinMap) (b : Bell) : Comp.CallEnv := envT (tabSrc cf L) (rkT L) b
+
+/-- **The environment of the `%done` compile of `b`**: the views it read at the members, the table
+below, the test `sof` of the final pass. -/
+noncomputable def envFinT (cf : Nat) (L : LongB FinMap) (b : Bell) : Option Comp.CallEnv :=
+  ((tabSrc cf L).views (rkT L) b).map fun v =>
+    envView (envSof (sccL L b) (snP L) (cfgT cf L b) (doneT L b) (fuel1 cf L b (tabEnv cf L b)) (tabEnv cf L b))
+      (sccL L b) v.1 v.2
+
+/-- **The shape of `+shape-collapse` in the `%done` compile of `b`** (`[%none ~]` where the model
+does not answer). -/
+noncomputable def ordT (cf : Nat) (L : LongB FinMap) (b : Bell) : NeedOrd :=
+  ((envFinT cf L b).bind fun envb =>
+    match b.less with
+    | Sock.mk cape _ => (inlOf L (fun _ => false) b).bind fun nm =>
+        (Comp.runLCS2 (S := CSet) (Map := TreapMap mugF) envb (snP L) Option.none nm Comp.CGoalL.done []
+          (Comp.GenSf.ofGen Comp.gen0)).bind fun r => Comp.shapeCol cf r.1.laz cape
+    | Sock.void => Option.none).getD NeedOrd.none
+
+/-- **THE TABLE**: the need of the `nary.cache` entry, the `sure.cache` entry, the test `sof` at
+the table's sure needs, the shape and the pessimized need of the `%done` compile. -/
+noncomputable def tabOf (cf : Nat) : FinTab where
+  need L _ c := (tabSrc cf L).need (rkT L) c
+  sure L _ c := (tabSrc cf L).sure (rkT L) c
+  sof L _ _ := sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) ((tabSrc cf L).sure (rkT L))
+  ord L _ b := ordT cf L b
+  pes L _ b := (tabSrc cf L).pes (rkT L) b
+
+/-! ## The fixed point, on the pill's sets -/
+
+/-- **The table's state at `b` is the loop on the SCC of `b` at the table below `b`**, at any
+fuel where the loop answers. -/
+theorem tabOf_run (cf : Nat) (L : LongB FinMap) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
+    (h : compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b) n St.empty = some s) : tabSt cf L b = some s := by
+  have e := tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b
+  exact e.trans (loopFuel_spec h)
+
+/-- Where the table has a state, it is the loop's at `loopFuel`. -/
+theorem tabOf_run_iff (cf : Nat) (L : LongB FinMap) (b : Bell) :
+    tabSt cf L b = compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b)
+      (loopFuel (tabCfg cf L b (tabEnv cf L b)) (doneT L b)) St.empty :=
+  tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b
+
+open Classical in
+/-- **The environment below is the table**: at a bell `c` that `b` reaches and that does not reach
+`b`, `tabEnv cf L b` reads the table's need and sure need. -/
+theorem tabOf_below (cf : Nat) (L : LongB FinMap) (h : Noun) {b c : Bell} (hr : Compiler.Reach L.code b c)
+    (hn : ¬ Compiler.Reach L.code c b) :
+    (tabEnv cf L b).need c = (tabOf cf).need L h c ∧ (tabEnv cf L b).sure c = (tabOf cf).sure L h c :=
+  envT_need (tabSrc cf L) (rkT L) b c (decide_eq_true ⟨hr, hn⟩)
+
+/-! ## The members of one SCC -/
+
+theorem inScc_iff {T : FinMap Bell (VarEntry FinMap)} {b b' : Bell} (h : InScc T b b') (c : Bell) :
+    InScc T b' c ↔ InScc T b c :=
+  ⟨fun hc => ⟨hc.1, h.2.1.trans hc.2.1, hc.2.2.trans h.2.2⟩,
+   fun hc => ⟨hc.1, h.2.2.trans hc.2.1, hc.2.2.trans h.2.1⟩⟩
+
+open Classical in
+theorem sccSet_eq {T : FinMap Bell (VarEntry FinMap)} {b b' : Bell} (h : InScc T b b') : sccSet T b' = sccSet T b := by
+  apply Subtype.ext
+  funext c
+  show (if InScc T b' c then some () else none) = (if InScc T b c then some () else none)
+  by_cases hc : InScc T b c
+  · rw [if_pos hc, if_pos ((inScc_iff h c).2 hc)]
+  · rw [if_neg hc, if_neg fun h' => hc ((inScc_iff h c).1 h')]
+
+open Classical in
+theorem kidSet_eq {L : LongB FinMap} {b b' : Bell} (h : InScc L.code b b') (m : Bell) : kidSet L b' m = kidSet L b m := by
+  apply Subtype.ext
+  funext c
+  show (if InScc L.code b' c ∧ callsP L m c = true then some () else none) =
+    (if InScc L.code b c ∧ callsP L m c = true then some () else none)
+  by_cases hc : InScc L.code b c ∧ callsP L m c = true
+  · rw [if_pos hc, if_pos ⟨(inScc_iff h c).2 hc.1, hc.2⟩]
+  · rw [if_neg hc, if_neg fun h' => hc ⟨(inScc_iff h c).1 h'.1, h'.2⟩]
+
+/-- A member of the list `sccL L b` is a bell of the SCC of `b`. -/
+theorem mem_sccL {L : LongB FinMap} {b b' : Bell} : b'.toNoun ∈ sccL L b ↔ InScc L.code b b' := by
+  unfold sccL
+  constructor
+  · intro hm
+    obtain ⟨c, hc, he⟩ := (FinMap.has_setNoun _ _).1 ((mem_tapList_set (FinMap.isSet_setNoun _) _).1 hm)
+    have e : b' = c := TKey.enc_inj _ _ he
+    subst e
+    exact sccSet_get.1 hc
+  · intro h
+    exact (mem_tapList_set (FinMap.isSet_setNoun _) _).2 ((FinMap.has_setNoun _ _).2 ⟨b', sccSet_get.2 h, rfl⟩)
+
+/-- A bell with a member in its SCC is in its own SCC (it is a key). -/
+theorem inScc_self {T : FinMap Bell (VarEntry FinMap)} {b b' : Bell} (h : InScc T b b') : InScc T b b := by
+  refine ⟨?_, Compiler.Reach.refl b, Compiler.Reach.refl b⟩
+  cases h.2.1 with
+  | refl => exact h.1
+  | step he _ => obtain ⟨e, he, -⟩ := he; exact ⟨e, he⟩
+
+open Classical in
+/-- **The members of one SCC have the same source**: the same configuration at every environment,
+the same `done`, the same bells below. -/
+theorem tabSrc_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') :
+    (tabSrc cf L).cfg b' = (tabSrc cf L).cfg b ∧ (tabSrc cf L).done b' = (tabSrc cf L).done b ∧
+      (tabSrc cf L).fuel b' = (tabSrc cf L).fuel b ∧ (tabSrc cf L).below b' = (tabSrc cf L).below b := by
+  have hs : sccL L b' = sccL L b := by unfold sccL; rw [sccSet_eq h]
+  have hk : kidsT L b' = kidsT L b := by
+    funext k
+    unfold kidsT
+    cases bellN k with
+    | none => rfl
+    | some m => show tapList (FinMap.setNoun (kidSet L b' m)) = _; rw [kidSet_eq h m]
+  have hc : cfgT cf L b' = cfgT cf L b := by funext e; unfold cfgT; rw [hs, hk]
+  have hd : doneT L b' = doneT L b := by
+    unfold doneT
+    rw [hs]
+    by_cases h1 : sccL L b = [b.toNoun]
+    · have hm : b'.toNoun ∈ sccL L b := mem_sccL.2 h
+      rw [h1] at hm
+      obtain rfl : b' = b := TKey.enc_inj _ _ (List.mem_singleton.1 hm)
+      rfl
+    · have h2 : sccL L b ≠ [b'.toNoun] := by
+        intro h2
+        have hm : b.toNoun ∈ sccL L b := mem_sccL.2 (inScc_self h)
+        rw [h2] at hm
+        obtain rfl : b = b' := TKey.enc_inj _ _ (List.mem_singleton.1 hm)
+        exact h1 h2
+      simp [h1, h2]
+  have hf1 : fuel1 cf L b' = fuel1 cf L b := by funext env; unfold fuel1; rw [hc, hd]
+  have ht : tabCfg cf L b' = tabCfg cf L b := by funext env; unfold tabCfg; rw [hs, hc, hd, hf1]
+  refine ⟨ht, hd, ?_, ?_⟩
+  · funext env
+    show loopFuel (tabCfg cf L b' env) (doneT L b') = loopFuel (tabCfg cf L b env) (doneT L b)
+    rw [ht, hd]
+  · funext c
+    show decide (Compiler.Reach L.code b' c ∧ ¬ Compiler.Reach L.code c b') =
+      decide (Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b)
+    have : (Compiler.Reach L.code b' c ∧ ¬ Compiler.Reach L.code c b') ↔
+        (Compiler.Reach L.code b c ∧ ¬ Compiler.Reach L.code c b) :=
+      ⟨fun x => ⟨h.2.1.trans x.1, fun y => x.2 (y.trans h.2.1)⟩,
+       fun x => ⟨h.2.2.trans x.1, fun y => x.2 (y.trans h.2.2)⟩⟩
+    simp only [this]
+
+/-- **The members of one SCC have the same state.** -/
+theorem tabAt_scc (cf : Nat) (L : LongB FinMap) {b b' : Bell} (h : InScc L.code b b') : tabSt cf L b' = tabSt cf L b := by
+  obtain ⟨h1, h2, h3, h4⟩ := tabSrc_scc cf L h
+  unfold tabSt
+  rw [tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b', tabAt_eq (tabSrc cf L) (tabSrc_rk cf L) b]
+  have he : envBelow (tabSrc cf L) b' (tabAt (tabSrc cf L) (rkT L)) =
+      envBelow (tabSrc cf L) b (tabAt (tabSrc cf L) (rkT L)) := by
+    unfold envBelow
+    rw [h4]
+  unfold sccRun
+  rw [he, h1, h2, h3]
+
+/-- **The clause `henv` of K's loop data holds for `tabOf` by definition**: where the loop on the
+SCC of `b`, at the table below `b`, answers `s` (at any fuel), every member `b'` of that SCC reads in
+the table the model's final need, and its final sure need. -/
+theorem tabOf_agree (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {n : Nat} {s : St Noun NeedOrd}
+    (hs : compileSccIn (tabCfg cf L b (tabEnv cf L b)) (doneT L b) n St.empty = some s) (b' : Bell)
+    (hb : b'.toNoun ∈ sccL L b) :
+    (tabOf cf).need L h b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → (tabOf cf).sure L h b' = v := by
+  have e : tabAt (tabSrc cf L) (rkT L) b' = some s := (tabAt_scc cf L (mem_sccL.1 hb)).trans (tabOf_run cf L b hs)
+  refine ⟨?_, fun v hv => ?_⟩
+  · show ((tabAt (tabSrc cf L) (rkT L) b').bind fun x => x.ml b'.toNoun) = _
+    rw [e]; rfl
+  · show (((tabAt (tabSrc cf L) (rkT L) b').bind fun x => x.sure b'.toNoun).getD NeedOrd.none) = v
+    rw [e]; simp [hv]
+
+end Glue
+end SkaModel
+end Formalization
