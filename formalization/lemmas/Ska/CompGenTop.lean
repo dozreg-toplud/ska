@@ -336,7 +336,7 @@ theorem kernFillL {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gu
 
 /-! ## The relation under `%done` -/
 
-/-- **The forward `sem` under `%done` with `AgreeG`.** -/
+/-- **The forward `sem` under `%done` with `AgreeGA`** (since C16). -/
 def SemGD (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
     Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
@@ -348,7 +348,7 @@ def SemGD (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
 
-/-- **The backward `sem` under `%done` with `AgreeG`.** -/
+/-- **The backward `sem` under `%done` with `AgreeGA`** (since C16). -/
 def SemGDB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
     Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →

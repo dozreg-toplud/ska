@@ -312,7 +312,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, T2, E2⟩ := Hp Hp' (hE h1) Eq h2
-  exact ⟨runOKGD_sevenG M Rq Rp gup nrp (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
+  exact ⟨runOKGD_sevenG M Rq Rp gup (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
     Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
 
 /-- **`ConsFrag` is in `CallTreeA`**, so it meets `TagCA`

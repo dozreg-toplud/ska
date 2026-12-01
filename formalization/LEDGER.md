@@ -1522,6 +1522,16 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   the leaf `frag0` are asked, among hint-free call-free nomms, exactly of those that contain a `[7 p q]`
   (formula `[7 b c]`, `[8 b c]`, `[9 a c]` or an inlined `[2 b c]`) whose `q` holds a `%6` and whose `p` holds
   a `%3`, `%4`, `%5`, `%6` or `%10` (phase F, not started: its blockers are README Gaps 12 item 12 (t)).
+  SINCE C16 (2026-12-01): the class is UNCHANGED (`shapeOK` still has its one clause).  Done: `sem` assumes
+  `AgreeGA` (blocker 1; `SemG`, `SemGW`, `SemGD`, `SemGDB` in place), and phase F was run on the real compiler
+  (`tools/hoon/fragf.hoon`, 13,608 cases, all same).  The statement of blocker 2 is read off the compiler
+  (`tools/hoon/fragfdump.py`, 4,176 fresh lazy labels): the fills of a run's fresh lazy block read registers
+  made after the run, the run's result's SURE registers, and registers made BEFORE the run that are not its
+  goal's (a cons's head register in its tail's block), so `sem`'s premise on `ned` gets three disjuncts
+  (README Gaps 12 item 12 (u)).  NEW BLOCKER: `GrowU` (`JumpsU`, the rank `upRk` of the top) is false of the
+  whole run of a `[7 p q]` whose `p`'s `+fork` re-points a lazy block of `q` (44 of 576 compiles; two `#guard`s
+  in `CompGenClassCheckX.lean`), so `RunOKGD.grow` and `ClosedXN7` are false as stated there and the top needs
+  another measure.
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,

@@ -207,10 +207,11 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
         · exact hnl h
         · omega
       rw [(ag st'' t'').1 o l (by omega) hn2, Rp.keep o u' hnl]
-    · exact ((agreeGA_seven Rp.toFrameG Rp.front q2
+    · exact (((agreeGA_seven Rp.toFrameG Rp.front q2
         (fun o' ho' _ => by
           obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho'
-          exact ⟨qlt e.1 ho', (Rq.labs e he).2⟩) hcf hned hqp ag st'' t'').2 o ho l)
+          exact ⟨qlt e.1 ho', (Rq.labs e he).2⟩) hcf hned hqp ag st'' t'').conv (N1 := Need.pair ned dp) (x1 := C s0 wp)
+          (fun R hR => ⟨hR, by simp [gsE, HoldsN]⟩) (fun z hz => Or.inl (Or.inl hz))).2 o ho l)
     · have G' := goalSemCMD_pair (Q' := sevenWit Qp Qq s) (dp := dp) (wp := wp)
         (fun x hx => ⟨Or.inr (Or.inr hx), fun hm => by have := hL x hm; have := (hdp s u dp wp x hqp hx).1; omega⟩)
         hD1 (fun v d w hq => ⟨u, dp, wp, d, w, hqp, hq, rfl, rfl⟩) G
@@ -415,12 +416,13 @@ theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nx nex : N
   have hdp : ∀ r, NMem dp r → g1.re ≤ r ∧ r < g2.re := fun r hr => Fp.dreg s u dp wp r hp hr
   have hned1 : ∀ r, NMem (Need.pair ned dp) r → g1.re ≤ r := fun r hr =>
     hr.elim (fun h => by have := hned r h; omega) (fun h => (hdp r h).1)
-  have agq := agreeGA_seven Fp Sp hbo qlab hcf hned hp ag
   have hE : ∀ R : Map (Option Noun), HoldsN (Need.pair ned dp) R (C s0 wp) →
       HoldsN (Need.pair (Need.pair ned dp) (gsE false nx.laz)) R (C (C s0 wp) u) :=
     fun R hR => ⟨hR, by simp [gsE, HoldsN]⟩
   have hm : ∀ z, NMem (Need.pair ned dp) z → NMem (Need.pair (Need.pair ned dp) (gsE false nx.laz)) z ∨ z < g1.re :=
     fun z hz => Or.inl (Or.inl hz)
+  have agq : ∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u :=
+    fun st' t' => (agreeGA_seven Fp Sp hbo qlab hcf hned hp ag st' t').conv hE hm
   have hentq : ∀ (st' : σ) (t' : Trace), ∃ b, HoonMap.get g1.blocks a = some b ∧
       EntA lib O c gul st' t' (Need.pair ned dp) g1.re (suresAt nx.laz a) a (unproxyBlob cf b).body
         (unproxyBlob cf b).fin (C s0 wp) u := fun st' t' => by

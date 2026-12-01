@@ -23,9 +23,11 @@ semantic core apart:
 * `SemCoreG`, the semantic core: `nec`, the fronts' semantics `FrontsG`
   (the ops in front of a goal entry's block fill its need after ANY ops that
   fill the CONJUNCTION of the result's needs at that label, `FillSemL`), and
-  `sem`/`semB` assuming `AgreeG`: the result's fresh lazy blocks hold, in
-  front of the run's body, ops that fill the conjunction of the needs of
-  ALL the entries at that label (`suresAt`, any depth).  Two entries at one
+  `sem`/`semB` assuming `AgreeGA` (since C16; `AgreeG` before): a jump into
+  one of the result's fresh lazy blocks runs as ops that fill the conjunction
+  of the needs of ALL the entries at that label (`suresAt`, any depth) and
+  then the run's body (`EntA`; a block that is fill ++ body, `AgreeG`, is the
+  case no later part re-pointed).  Two entries at one
   label are filled by the same block, so they need not have one need (that
   candidate fails: `CompGenCheck.lean`), only fills that do not clobber each
   other, which `LabDisj` gives the final pass.
@@ -214,10 +216,10 @@ into one runs as a fill of the needs of all the entries at its label and
 then its body in the final state.  `AgreeG` gives it (`AgreeG.toA`); it is
 what a part whose own fresh lazy block a later part re-pointed gets (the
 `q` of `[7 p q]` with `p` in phase F, `agreeGA_seven` in
-`CompGenSeven.lean`).  `sem` still takes `AgreeG`, which the old tower's
-`sem` clauses read (`RunOKLS.toGen`); handing `sem` this form instead is a
-port of the clauses that jump into their own fresh lazy blocks (Gaps
-12.39, item 8). -/
+`CompGenSeven.lean`).  Since C16 `sem` takes this form (`SemG`, `SemGW`,
+and `SemGD`, `SemGDB` of `CompGenTop.lean`); the old tower's `sem` clauses
+read the block equation, so `RunOKLS.toGen` asks a result without fresh
+entries, where the two forms coincide (Gaps 12 item 12 (u)). -/
 def AgreeGA (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
     (cond : Map (Nat × List Nat)) (ned : Need) (g0 g1 : Gen Map) (laz : Lazy S) (s0 s : Noun) : Prop :=
   (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries laz).map Prod.fst →
@@ -387,7 +389,7 @@ def FrontsG (Q : Wit) (x : Bool) (g0 g1 : Gen Map) (L : Lazy S) (nex : NextL S) 
           (suresAt L a)) ∨
     (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) g0 g1 nex a (suresAt L a))
 
-/-- **The forward `sem`** (`SemLB` with `AgreeG`), the agreement handed at
+/-- **The forward `sem`** (`SemLB` with `AgreeGA`), the agreement handed at
 EVERY state and trace: a kept dynamic hint runs its bond block's fill after
 the push, at `(tag, v) :: t` (track J, `RunOKGBT`), and the top builds the
 agreement for any trace. -/
@@ -403,7 +405,7 @@ def SemG (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th
     GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm nex.th
       L.sure th (Q s) r
 
-/-- **The backward `sem`** (`SemLBB` with `AgreeG`). -/
+/-- **The backward `sem`** (`SemLBB` with `AgreeGA`). -/
 def SemGW (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th : Jmp) (Q : Wit) (g0 g1 : Gen Map)
     (nex : NextL S) : Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
@@ -440,8 +442,9 @@ structure OutG (L : Lazy S) (th : Jmp) (g0 : Gen Map) (nex : NextL S) : Prop whe
 /-! ## The old tower feeds the new relation -/
 
 /-- **`RunOKLS` is `RunOKGen`** at a goal with distinct labels (the premise
-`Nodup` of `LOKS.run`): `nodup` gives `LabDisj` and turns `AgreeG` into
-`AgreeLB`, `GrowU` is `GrowG`, and the fronts read one need per label. -/
+`Nodup` of `LOKS.run`) and a result without fresh entries (`hfr`: there
+`AgreeGA` is `AgreeLB`, which the old `sem` reads): `nodup` gives `LabDisj`,
+`GrowU` is `GrowG`, and the fronts read one need per label. -/
 theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
     {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
     (hg : ((entries L).map Prod.fst).Nodup) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo) :

@@ -33,15 +33,17 @@ theorem not_repointG_refl {g : Gen Map} {a : Nat} : ¬ RepointG g g a := by
 
 /-- **`[7 p q]` under any goal, in the new relation**: `RunOKGD` of `q`
 (labels possibly repeated) and `RunOKGen` of `p` at `q`'s result, `p`
-reading no goal register, adding blocks as `GrowU` does and re-pointing none
-of `q`'s entries, give `RunOKGD` of the whole.  `q`'s agreement at a label
-comes from the whole's at that label and `p`'s `FrontLG` there. -/
+reading no goal register and adding blocks as `GrowU` does, give `RunOKGD`
+of the whole.  `q`'s agreement at a label comes from the whole's at that
+label and `p`'s fronts there (`agreeGA_seven`; since C16 `sem` assumes
+`AgreeGA`, so the semantic part asks nothing about re-pointing: the premise
+that `p` re-points none of `q`'s entries is gone, and what keeps a
+re-pointing `p` out is `GrowU g1 g2` alone, the frame). -/
 theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
     {goal : CGoal S} {Qp : Wit} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGD (Map := Map) lib N (Img lib P fb) fc goal g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
-    (hg : ∀ r, GMem goal r → r < g0.re) :
+    (hgu : GrowU g1 g2) (hg : ∀ r, GMem goal r → r < g0.re) :
     RunOKGD lib N P f goal g0 g2 nex := by
   have q1 := Rq.ext.1
   have q2 := Rq.ext.2.1
@@ -63,14 +65,6 @@ theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
     · have := hg r h; omega
     · exact h.2
   have hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r ∧ r < g2.re := Rp.dreg
-  -- `p` only fronts `q`'s labels
-  have pfr : ∀ o ∈ (entries nx.laz).map Prod.fst, ∃ F : List Pole, FrontBlk g1 g2 o F ∧
-      ∀ cf : Map (Nat × List Nat), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) →
-        FrontLG (Map := Map) Qp (gsE false nx.laz) g1.re g2.re (suresAt nex.laz o)
-          (F.map (renPole (unproxy cf))) (suresAt nx.laz o) := fun o ho => by
-    rcases Rp.front o ho with h | ⟨h, _⟩
-    · exact h
-    · exact absurd h (hnr o ho)
   -- the shared part of the two `sem` clauses
   have core : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
@@ -105,11 +99,12 @@ theorem runOKGD_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
         · exact hnl h
         · omega
       rw [(ag st'' t'').1 o l (by omega) hn2, Rp.keep o u' hnl]
-    · exact ((agreeGA_seven Rp.toFrameG Rp.front q2
+    · exact (((agreeGA_seven Rp.toFrameG Rp.front q2
         (fun o' ho' _ => by
           obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho'
           obtain ⟨_, hlt, blk⟩ := Rq.labs e he
-          exact ⟨hlt, blk⟩) hcf hned hqp ag st'' t'').2 o ho l)
+          exact ⟨hlt, blk⟩) hcf hned hqp ag st'' t'').conv (N1 := Need.pair ned dp) (x1 := C s0 wp)
+          (fun R hR => ⟨hR, by simp [gsE, HoldsN]⟩) (fun z hz => Or.inl (Or.inl hz))).2 o ho l)
     · refine goalSemCM_step hν (fun x hx => k1 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun hm => ?_⟩) e1
         goal r (goalSemCM_monoK (fun x hx => ⟨hx.1.elim Or.inl (fun h => Or.inr (Or.inl h)), hx.2⟩) goal r G)
       rcases Rq.regs x hm with h | h
@@ -259,8 +254,7 @@ theorem seven0_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop
   have M0 : MinkEq lib P (slot axe) (Nomm.n0 axe) := fun s hs gul tm r =>
     mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 axe).annot P) hs gul tm r
   have Rp := runOKGen_n0_at (N := N) Rq b0 (fun r hr => hr.elim) M0 hf id
-  exact runOKGD_sevenG (minkC7_seven lib P (slot axe) fq) Rq Rp (GrowU.refl _)
-    (fun _ _ => not_repointG_refl) (fun r hr => hr.elim)
+  exact runOKGD_sevenG (minkC7_seven lib P (slot axe) fq) Rq Rp (GrowU.refl _) (fun r hr => hr.elim)
 
 /-- **The contract of `[7 [0 axe] [6 [2 [0 3] [0 2]] [0 2] [0 2]]]`**, the
 first through `[7 p q]` in the new relation: the `%6` with a calling test
