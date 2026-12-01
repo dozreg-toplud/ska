@@ -1288,6 +1288,24 @@ theorem leap_rel {ρ : Nat → Nat → Prop} {a : Lazy CSet} {b : Laze CSet} {q 
       lzRel_mk.2 ⟨trivial, rfl, rfl, hf, hb⟩
     exact leapLoop_rel hn e1 e2 pas _ _ [] [] hlab Forall2.nil res hl1
 
+/-- **`+copy` of every part of `+leap`** (`copyAll`) against the fold of `+laze-copy`. -/
+theorem copyAll_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) : ∀ {bys : List (Lazy CSet)}
+    {bys' : List (Laze CSet)}, Forall2 (LzRel ρ) bys bys' → ∀ (nex nex1 : NextL CSet) (l : Laze CSet)
+    (g g' : Gen (TreapMap mugF)), LzRel ρ nex.laz l → copyAll nex bys g = some (nex1, g') →
+    ∃ l1, bys'.foldlM (fun acc by_ => lazeCopy acc by_) l = some l1 ∧ LzRel ρ nex1.laz l1 ∧ g.bo ≤ g'.bo
+  | _, _, Forall2.nil, nex, nex1, l, g, g', hl, h => by
+    simp only [copyAll] at h
+    cases st_pure h
+    exact ⟨l, rfl, hl, Nat.le_refl _⟩
+  | _, _, Forall2.cons hb ht, nex, nex1, l, g, g', hl, h => by
+    simp only [copyAll] at h
+    obtain ⟨nx, g1, e1, h⟩ := st_bind h
+    obtain ⟨c', ec, rc, bo1⟩ := copyL_rel hi hl hb e1
+    obtain ⟨l1, el, r1, bo2⟩ := copyAll_rel hi ht nx nex1 c' g1 g' rc h
+    refine ⟨l1, ?_, r1, Nat.le_trans bo1 bo2⟩
+    simp only [List.foldlM_cons, ec, Option.bind_eq_bind, Option.bind_some]
+    exact el
+
 end Comp
 end SkaModel
 end Formalization

@@ -319,6 +319,74 @@ theorem lazyPrune_rel {ρ : Nat → Nat → Prop} {a : Lazy S} {b : Laze S} (h :
       · intro e e' he
         rw [lazyEmpty_rel he.2]
 
+/-! ## The tests of `%6` under `%next` that do not read the names (track M4) -/
+
+mutual
+/-- `+this-only` is `+laze-this-only`. -/
+theorem thisOnly_rel {ρ : Nat → Nat → Prop} : ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b → thisOnly a = thisOnlyS b
+  | Lazy.mk ⟨ned, lok⟩ f bd, Laze.mk ⟨ned', lok'⟩ f' b', h => by
+    obtain ⟨-, e1, e2, hf, hb⟩ := lzRel_mk.1 h
+    have e1' : ned' = needToOrd ned := e1
+    have e2' : lok' = lok := e2
+    subst e1'
+    subst e2'
+    cases ned <;> simp only [thisOnly, thisOnlyS, needToOrd, thisOnlyF_rel f f' hf, thisOnlyB_rel bd b' hb]
+theorem thisOnlyF_rel {ρ : Nat → Nat → Prop} : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S)))
+    (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' → thisOnlyForks f = thisOnlyF f'
+  | [], f', h => by simp only [FkRel] at h; subst h; rfl
+  | ((oy, y), (on, n)) :: r, f', h => by
+    simp only [FkRel] at h
+    obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hr⟩ := h
+    simp only [thisOnlyForks, thisOnlyF, thisOnly_rel y y' hy, thisOnly_rel n n' hn, thisOnlyF_rel r r' hr]
+theorem thisOnlyB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)),
+    BdRel ρ b b' → thisOnlyBonds b = thisOnlyB b'
+  | [], b', h => by simp only [BdRel] at h; subst h; rfl
+  | (o, l) :: r, b', h => by
+    simp only [BdRel] at h
+    obtain ⟨i, l', r', rfl, -, hl, hr⟩ := h
+    simp only [thisOnlyBonds, thisOnlyB, thisOnly_rel l l' hl, thisOnlyB_rel r r' hr]
+end
+
+mutual
+/-- `+soft-fork` is `|` where no block is soft. -/
+theorem softFork_noSoft (uns : Need → Bool) : ∀ (l : Lazy S), softFork Lazy.noSoft uns l = false
+  | Lazy.mk s f b => by
+    simp only [softFork, softForkBonds_noSoft uns b, softForkForks_noSoft uns f, Bool.or_false]
+theorem softForkBonds_noSoft (uns : Need → Bool) : ∀ (b : List (Nat × Lazy S)),
+    softForkBonds Lazy.noSoft uns b = false
+  | [] => rfl
+  | (o, l) :: rest => by
+    simp only [softForkBonds, Lazy.noSoft, Bool.false_and, softFork_noSoft uns l, softForkBonds_noSoft uns rest,
+      Bool.or_false]
+theorem softForkForks_noSoft (uns : Need → Bool) : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S))),
+    softForkForks Lazy.noSoft uns f = false
+  | [] => rfl
+  | ((_, a), (_, b)) :: rest => by
+    simp only [softForkForks, softFork_noSoft uns a, softFork_noSoft uns b, softForkForks_noSoft uns rest,
+      Bool.or_false]
+end
+
+mutual
+/-- `+laze-soft-fork` is `|` where no identifier is soft. -/
+theorem softForkS_noSoft (uns : NeedOrd → Option Bool) : ∀ (l : Laze S), softForkS Lazy.noSoft uns l = some false
+  | Laze.mk s f b => by
+    simp only [softForkS, softForkSB_noSoft uns b, softForkSF_noSoft uns f]
+    rfl
+theorem softForkSB_noSoft (uns : NeedOrd → Option Bool) : ∀ (b : List (Nat × Laze S)),
+    softForkSB Lazy.noSoft uns b = some false
+  | [] => rfl
+  | (o, l) :: rest => by
+    simp only [softForkSB, Lazy.noSoft, Bool.false_eq_true, if_false, softForkS_noSoft uns l,
+      softForkSB_noSoft uns rest]
+    rfl
+theorem softForkSF_noSoft (uns : NeedOrd → Option Bool) : ∀ (f : List ((Nat × Laze S) × (Nat × Laze S))),
+    softForkSF Lazy.noSoft uns f = some false
+  | [] => rfl
+  | ((_, a), (_, b)) :: rest => by
+    simp only [softForkSF, softForkS_noSoft uns a, softForkS_noSoft uns b, softForkSF_noSoft uns rest]
+    rfl
+end
+
 end Comp
 end SkaModel
 end Formalization
