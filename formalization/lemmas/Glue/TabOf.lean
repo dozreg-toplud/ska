@@ -20,7 +20,7 @@ source `tabSrc cf L` read off a code table `L`:
 | `less.b` | the bell's sock | 3519, 3529 |
 | the member compile | `cfgRealSS2`: `+run-shape`, `+laze-collapse` / `+laze-may`, `+bake-need-ord` in the sweeps; `runLCS2`, `+shape-collapse`, `+bake-need` on `%done` | 3525 to 3545 |
 | `+sound` | `snP L` | `+sound-far` at depth 3 |
-| the test `sof` of the final pass | `sofTest` at what the members read first thing after the sweeps (`cfgSof`) | 3976 to 3983 |
+| the test `sof` of the final pass | `sofT L b`: `sofMask` (`sofTest` on the part of the table `b` reaches) at what the members read first thing after the sweeps (`cfgSof`) | 3976 to 3983 |
 | a callee outside the SCC | the table at a bell below (`envBelow`) | 4621 to 4629, 4601 to 4604 |
 | the start | no entry of `map-local`, no entry of `sure.cache` at the members (`St.empty`) | 3463; see below |
 
@@ -58,15 +58,34 @@ COMPILER: `tools/hoon/tabdump.py --hist`, two histories of compiles per table gi
 * `tabOf_frame_of`: the fields `need`, `sure`, `pes` of `FrameTab` at `tabOf cf`, from the frame of
   the loop on one SCC (`tabAt_congr`).
 
-FINDING (read off the definitions; not run, and not proved in Lean): **`FrameTab.sof` is false at
-`tabOf cf`, and at any table whose `sof` is the compiler's test as a function.**  The field asks
-`T.sof L' h b = T.sof L h b` as functions of every `(made, p, q, callee, need)`.  The test reads
-`+sound` on the code table (`snP L`: `+sound-far` at depth 3) and the callee's sure need.  After a
-poke that adds a bell `c'`, at a `made` nomm that is a direct call of `c'`, `+sound-far` has no code
-entry on `L` (the model reads `|`) and may answer `&` on `L'`; so the two functions differ at an
-argument that no compile of `b` passes.  The runs read `sof` only at the calls of the nomm they
-compile (`Comp.runLCS2_congr` under `EnvOn`), so the frame should ask `sof` there, as `fix` does;
-`PiecesEq.env` asks the whole record instead.
+`FrameTab.sof` AND THE MASK (M2, 2026-12-01).  Track M1 took the table's test to be `sofTest` on
+the whole table and found `FrameTab.sof` false at it: the field asks `T.sof L' h b = T.sof L h b`
+as functions, and at a `made` nomm that calls a bell the poke adds, `+sound-far` has no entry on `L`
+and one on `L'` (the two `#guard`s on `madeW` in `Ska/TabModelCheck.lean`).  No compile of `b`
+passes such an argument.  So the table's test of `b` is now masked to the bells `b` reaches (`sofT`:
+`sofMask`; `envD` masks `need`, `sure`, `pure`, `cod` the same way), the model of the final pass
+uses that test, and the check evaluates it (the compiler's data at every key, as before).  With the
+mask the field holds AS STATED: `tabOf_frame_sof`.  `Glue/Instance17.lean` is not edited.
+
+## Track M2 (2026-12-01)
+
+* **`tabOf_sof`** (L2): the test of the environment of the final pass (`envSofT`) is `T.sof` at
+  every callee of `b` (`CalleeOf`: a member of a loop SCC, or a bell below), on every argument.  From
+  `tabOf_sureIn`: the two runs of `cfgSof` leave the same sure needs (`compileSccIn_sure_congr`; the
+  sweeps do not read the test, `cfgT_sweeps`).
+* `FinalStillT` (L1 at the table, a NAMED HYPOTHESIS): the final pass moves no entry.
+  `finalStillT_of`: it follows from `Hyp.kidsOnly` on `%must` (`cfgT_kidsOnly`, from
+  `Comp.runShape_congr`, given that the calls of the inlined nomm inside the SCC are `kids`) and the
+  shape equation at the views of the state the sweeps left; the laws of the join are proved
+  (`Comp.kept_self`, `Comp.kept_abs`).
+* **`tabOf_views`**, `envFinT_at`: under L1 the views of `b`'s `%done` compile are `T.need` /
+  `T.sure` at the members, and its environment is the table's at every callee.
+* **`tabOf_fix`**: the field `fix` of `FinTabOK` at `tabOf cf` with `F := finT cf` (the model's
+  final data, with the state's rings), from L1.
+* **`tabOf_frame_sof`**: `FrameTab.sof` at `tabOf cf`.
+NOT proved: L1 itself (its open part is `CollapseAgree`, `Ska/ShapeDone.lean`), that the table
+answers, `CalleeOf` at the calls of the nomm of `+inlined`, and the hypothesis `hrun` of
+`tabOf_frame_of` (the frame of `need`, `sure`, `pes`).
 -/
 
 set_option linter.unusedSectionVars false
