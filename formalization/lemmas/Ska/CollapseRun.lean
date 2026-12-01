@@ -335,29 +335,40 @@ theorem SInv.up {ρ : Nat → Nat → Prop} {s s' : GenSf (TreapMap mugF)} {st :
     (u : StUp s s') : SInv ρ s' st :=
   ⟨h.inv.mono u.bo (Nat.le_refl _), by rw [u.sf]; exact h.sf⟩
 
+/-- The goals a simulation is asked at: every goal (`nxt = true`), or `%done` and `%pick` only
+(`nxt = false`: the place of a `%6` whose case under `%next` is not proved). -/
+def GoOK (nxt : Bool) (gL : CGoalL CSet) : Prop := nxt = false → ∀ laz th, gL ≠ CGoalL.next laz th
+
+theorem goOK_true (gL : CGoalL CSet) : GoOK true gL := fun h => Bool.noConfusion h
+
+theorem goOK_pick (nxt : Bool) (z o : Jmp) : GoOK nxt (CGoalL.pick z o : CGoalL CSet) := fun _ _ _ h => by cases h
+
+theorem goOK_done (nxt : Bool) : GoOK nxt (CGoalL.done : CGoalL CSet) := fun _ _ _ h => by cases h
+
 /-- **The simulation of one run**: related goals, the invariant of the two states; the results are
-related through an extension of the correspondence, and the invariant holds of the new states. -/
-def SimAt (R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)) (R' : GoalS CSet → SM CSet (Laze CSet)) :
-    Prop :=
+related through an extension of the correspondence, and the invariant holds of the new states.
+`nxt = false` asks it under `%done` and `%pick` only. -/
+def SimAt (nxt : Bool) (R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
+    (R' : GoalS CSet → SM CSet (Laze CSet)) : Prop :=
   ∀ (gL : CGoalL CSet) (gS : GoalS CSet) (region : List Nat) (s s' : GenSf (TreapMap mugF)) (st st' : RSt CSet)
-    (ρ : Nat → Nat → Prop) (nex : NextL CSet) (l : Laze CSet), GoRel ρ gL gS → SInv ρ s st →
+    (ρ : Nat → Nat → Prop) (nex : NextL CSet) (l : Laze CSet), GoOK nxt gL → GoRel ρ gL gS → SInv ρ s st →
     R gL region s = some (nex, s') → R' gS st = some (l, st') →
     ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l
 
 /-- The run of a subformula under one register: the goal `[%next this]` of `+run-shape`. -/
 theorem SimAt.this {R : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {R' : GoalS CSet → SM CSet (Laze CSet)} (h : SimAt R R') {r : Nat} {th : Jmp} {region : List Nat}
+    {R' : GoalS CSet → SM CSet (Laze CSet)} (h : SimAt true R R') {r : Nat} {th : Jmp} {region : List Nat}
     {s0 s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {ρ : Nat → Nat → Prop} {nex : NextL CSet} {l : Laze CSet}
     (hi : SInv ρ s0 st) (hB : StUp s0 s)
     (hr : R (CGoalL.next (Lazy.ofSure (lazyReg r)) th) region s = some (nex, s'))
     (hs : R' (GoalS.next thisL) st = some (l, st')) :
     ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l :=
-  h (CGoalL.next (Lazy.ofSure (lazyReg r)) th) (GoalS.next thisL) _ _ _ _ _ _ _ _ (lzRel_this r) (hi.up hB) hr hs
+  h (CGoalL.next (Lazy.ofSure (lazyReg r)) th) (GoalS.next thisL) _ _ _ _ _ _ _ _ (goOK_true _) (lzRel_this r) (hi.up hB) hr hs
 
 /-- A run that is skipped (`+safe-fol-fol` of the formula of a call): the goal `[%none ~]` comes
 back. -/
-theorem simAt_const (th : Jmp) : SimAt (fun _ _ => pure ⟨Lazy.ofSure (Sure.bunt (S := CSet)), th⟩) (fun _ => pure noneL) := by
-  intro gL gS region s s' st st' ρ nex l hg hi hr hs
+theorem simAt_const (th : Jmp) : SimAt true (fun _ _ => pure ⟨Lazy.ofSure (Sure.bunt (S := CSet)), th⟩) (fun _ => pure noneL) := by
+  intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
   cases st_pure hr
   cases st_pure hs
   exact ⟨ρ, fun _ _ h => h, hi, lzRel_none⟩
@@ -397,7 +408,7 @@ theorem copyS_rel {ρ : Nat → Nat → Prop} {first nex : NextL CSet} {second :
 second, the second under its goal, `+copy`. -/
 theorem pair_steps {env : CallEnv} {x : SccLoop.ShapeX}
     {rA rB : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} (hA : SimAt rA rA') (hB : SimAt rB rB') {nomB : Nomm}
+    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} (hA : SimAt true rA rA') (hB : SimAt true rB rB') {nomB : Nomm}
     {region : List Nat} {lzA lzB : Lazy CSet} {thA : Jmp} {mA mB : Laze CSet} {ρ : Nat → Nat → Prop}
     {s s1 s2 s3 s' : GenSf (TreapMap mugF)} {st st1 st2 st3 st' : RSt CSet} {nex2 nex2' nex1 nex : NextL CSet}
     {l2 l2' l1 l : Laze CSet}
@@ -411,17 +422,17 @@ theorem pair_steps {env : CallEnv} {x : SccLoop.ShapeX}
     (f3 : rB' (GoalS.next mB) st2 = some (l1, st3))
     (f4 : (shLiftS (lazeCopy l1 l2') : SM CSet (Laze CSet)) st3 = some (l, st')) :
     ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
-  obtain ⟨ρ1, le1, i1, r1⟩ := hA (CGoalL.next lzA thA) (GoalS.next mA) _ _ _ _ _ _ _ _ ra hi e1 f1
+  obtain ⟨ρ1, le1, i1, r1⟩ := hA (CGoalL.next lzA thA) (GoalS.next mA) _ _ _ _ _ _ _ _ (goOK_true _) ra hi e1 f1
   obtain ⟨ρ2, le2, i2, r2⟩ := pastS_rel r1 i1 e2 f2
   have rb2 : LzRel ρ2 lzB mB := LzRel.mono (fun o i h => le2 _ _ (le1 _ _ h)) _ _ rb
-  obtain ⟨ρ3, le3, i3, r3⟩ := hB (CGoalL.next lzB _) (GoalS.next mB) _ _ _ _ _ _ _ _ rb2 i2 e3 f3
+  obtain ⟨ρ3, le3, i3, r3⟩ := hB (CGoalL.next lzB _) (GoalS.next mB) _ _ _ _ _ _ _ _ (goOK_true _) rb2 i2 e3 f3
   obtain ⟨i4, rc⟩ := copyS_rel i3 r3 (LzRel.mono le3 _ _ r2) e4 f4
   exact ⟨ρ3, fun o i h => le3 _ _ (le2 _ _ (le1 _ _ h)), i4, rc⟩
 
 /-- **The tail of every case with two subformulas**, as the two runs write it. -/
 theorem pair_tail {env : CallEnv} {x : SccLoop.ShapeX}
     {rA rB : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} (hA : SimAt rA rA') (hB : SimAt rB rB') (nomB : Nomm)
+    {rA' rB' : GoalS CSet → SM CSet (Laze CSet)} (hA : SimAt true rA rA') (hB : SimAt true rB rB') (nomB : Nomm)
     {region : List Nat} {lzA lzB : Lazy CSet} {thA : Jmp} {mA mB : Laze CSet} {ρ : Nat → Nat → Prop}
     {s0 s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {nex : NextL CSet} {l : Laze CSet}
     (ra : LzRel ρ lzA mA) (rb : LzRel ρ lzB mB) (hi : SInv ρ s0 st) (hB' : StUp s0 s)
@@ -485,10 +496,10 @@ against `sixBranch`): the two branches, two new blocks against the two identifie
 `+laze-sect`, `+past-fork`, the test under `%pick`, `+lazy-shut` of a big need, `+copy`. -/
 theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt rp rp') (hq : SimAt rq rq') (hrr : SimAt rr rr')
-    (p : Nomm) {gL : CGoalL CSet} {gS : GoalS CSet} {region : List Nat} {ρ : Nat → Nat → Prop}
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt false rp rp') {nxt : Bool} (hq : SimAt nxt rq rq')
+    (hrr : SimAt nxt rr rr') (p : Nomm) {gL : CGoalL CSet} {gS : GoalS CSet} {region : List Nat} {ρ : Nat → Nat → Prop}
     {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {nex : NextL CSet} {l : Laze CSet}
-    (hg : GoRel ρ gL gS) (hi : SInv ρ s st)
+    (hgo : GoOK nxt gL) (hg : GoRel ρ gL gS) (hi : SInv ρ s st)
     (hr : (do
       let nex1 ← rr gL region
       let nex0 ← rq gL region
@@ -529,8 +540,8 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   obtain ⟨lc, st6, f6, hs6⟩ := st_bind hs5
   clear hs hs1 hs2 hs3 hs4 hs5
   -- the branches
-  obtain ⟨ρ1, le1, i1, r1⟩ := hrr gL gS _ _ _ _ _ _ _ _ hg hi e1 f1
-  obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ (hg.mono le1) i1 e2 f2
+  obtain ⟨ρ1, le1, i1, r1⟩ := hrr gL gS _ _ _ _ _ _ _ _ hgo hg hi e1 f1
+  obtain ⟨ρ2, le2, i2, r2⟩ := hq gL gS _ _ _ _ _ _ _ _ hgo (hg.mono le1) i1 e2 f2
   -- the two blocks and the two identifiers
   obtain ⟨g3, e3', rfl⟩ := liftS_some e3
   obtain ⟨g4, e4', rfl⟩ := liftS_some e4
@@ -578,7 +589,7 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   cases f4'
   cases f5
   -- the test
-  obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ trivial i3 e8 f6
+  obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ (goOK_pick _ _ _) trivial i3 e8 f6
   have rl := LzRel.mono le4 _ _ rpf
   have hso : ∀ i, sofsHas st2.sofs i = false := i2.sf.idn
   -- `+lazy-shut` and `+copy`
@@ -684,7 +695,7 @@ theorem boUp_simpleNextL (gL : CGoalL CSet) : BoUp (simpleNextL gL : CM (TreapMa
 subject under the need of the call (`nexArg`, related to `la`), `+copy`. -/
 theorem call_tail {env : CallEnv} {x : SccLoop.ShapeX}
     {rp rq : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rp' rq' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt rp rp') (hq : SimAt rq rq') (p q : Nomm)
+    {rp' rq' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt true rp rp') (hq : SimAt true rq rq') (p q : Nomm)
     {region : List Nat} {nexArg : NextL CSet} {la : Laze CSet} {ρ : Nat → Nat → Prop}
     {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {nex : NextL CSet} {l : Laze CSet}
     (ra : LzRel ρ nexArg.laz la) (hi : SInv ρ s st)
@@ -721,32 +732,36 @@ theorem boUpS_n4pre (a : Option (Nat × Nat)) (th : Jmp) : BoUpS (match a with
         if th.args = [] then pure (r, th.there) else fun _ => Option.none : CMS (TreapMap mugF) (Nat × Nat)) := by
   bo_up
 
-/-- The nomms the simulation is proved for. -/
-def simFrag : Nomm → Bool
-  | Nomm.cons p q => simFrag p && simFrag q
-  | Nomm.n0 _ => true
-  | Nomm.n1 _ => true
-  | Nomm.n3 p => simFrag p
-  | Nomm.n4 p => simFrag p
-  | Nomm.n5 p q => simFrag p && simFrag q
-  | Nomm.n7 p q => simFrag p && simFrag q
-  | Nomm.n10 _ v q => simFrag v && simFrag q
-  | Nomm.n2 p q Option.none => simFrag p && simFrag q
-  | Nomm.n2 p q (some (_, Option.none)) => simFrag p && simFrag q
-  | Nomm.n12 p q => simFrag p && simFrag q
-  | _ => false
+/-- **The nomms the simulation is proved for.**  `nxt` says whether the goal may be `[%next laz]`:
+a `%6` is in the fragment only where its goal is `%done` or `%pick` (`nxt = false`: at the top of
+a member, in a branch of such a `%6`, in its test, or as the second part of a `%7` there). -/
+def simFrag : Bool → Nomm → Bool
+  | _, Nomm.cons p q => simFrag true p && simFrag true q
+  | _, Nomm.n0 _ => true
+  | _, Nomm.n1 _ => true
+  | _, Nomm.n3 p => simFrag true p
+  | _, Nomm.n4 p => simFrag true p
+  | _, Nomm.n5 p q => simFrag true p && simFrag true q
+  | false, Nomm.n6 p q r => simFrag false p && simFrag false q && simFrag false r
+  | nxt, Nomm.n7 p q => simFrag true p && simFrag nxt q
+  | _, Nomm.n10 _ v q => simFrag true v && simFrag true q
+  | _, Nomm.n2 p q Option.none => simFrag true p && simFrag true q
+  | _, Nomm.n2 p q (some (_, Option.none)) => simFrag true p && simFrag true q
+  | _, Nomm.n12 p q => simFrag true p && simFrag true q
+  | _, _ => false
 
 /-- **`+run` against `+run-shape`**, on the fragment: ONE induction on the nomm, over every goal
 and `sup`. -/
-theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.ShapeX) : ∀ (n : Nomm), simFrag n = true →
-    ∀ (sup : Option Nomm), CallsOK x env sup n → SimAt (runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup n)
+theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.ShapeX) : ∀ (n : Nomm) (nxt : Bool),
+    simFrag nxt n = true → ∀ (sup : Option Nomm), CallsOK x env sup n →
+    SimAt nxt (runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup n)
       (runShape (S := CSet) (SccLoop.shapeEnvOf x env) sup n)
-  | Nomm.cons p q, hf, sup, hc => by
+  | Nomm.cons p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 sup hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hc.1
+    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
@@ -796,8 +811,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rh i3 e4 f2
       obtain ⟨ρ2, le2, i2, r2⟩ := pair_tail ihq ihp p (LzRel.mono le1 _ _ rt) r1 i1 (StUp.refl _) hr2 hs2
       exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
-  | Nomm.n0 ax, hf, sup, hc => by
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+  | Nomm.n0 ax, nxt, hf, sup, hc => by
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     obtain ⟨g1, hr1, rfl⟩ := liftS_some hr
@@ -836,8 +851,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           rw [eb] at ef
           cases ef
           exact ⟨ρ, fun _ _ h => h, hi.up (StUp.gen b2), rb⟩
-  | Nomm.n1 k, hf, sup, hc => by
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+  | Nomm.n1 k, nxt, hf, sup, hc => by
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runShape] at hs
     cases st_pure hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
@@ -872,11 +887,11 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨o, s1, e1, hr⟩ := st_bind hr
       cases st_pure hr
       exact ⟨ρ, fun _ _ h => h, hi.up ((boUpS_medeLS _ _ _).le _ _ _ e1), lzRel_none⟩
-  | Nomm.n3 p, hf, sup, hc => by
+  | Nomm.n3 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf sup hc
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf sup hc
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
@@ -897,7 +912,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       by_cases hn : Lazy.noneEquivalentL laz = true
       · rw [if_pos hn] at hr
         rw [if_pos (hne ▸ hn)] at hs
-        exact ihp (CGoalL.next laz th) (GoalS.next l0) _ _ _ _ _ _ _ _ hg hi hr hs
+        exact ihp (CGoalL.next laz th) (GoalS.next l0) _ _ _ _ _ _ _ _ (goOK_true _) hg hi hr hs
       · rw [if_neg hn] at hr
         rw [if_neg (fun h => hn (hne ▸ h))] at hs
         obtain ⟨a, s0, e0, hr⟩ := st_bind hr
@@ -913,11 +928,11 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
           have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
           exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
-  | Nomm.n4 p, hf, sup, hc => by
+  | Nomm.n4 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf sup hc
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf sup hc
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
@@ -944,12 +959,12 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
       have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
       exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
-  | Nomm.n5 p q, hf, sup, hc => by
+  | Nomm.n5 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 sup hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hc.1
+    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     obtain ⟨rp, s1, e1, hr⟩ := st_bind hr
@@ -964,25 +979,25 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       bo_up
       all_goals first | exact hc _ | exact hfl _ _ | skip) _ _ _ e3
     exact pair_tail ihq ihp p (lzRel_this rq) (lzRel_this rp) hi (b1.trans (b2.trans b3)) hr hs
-  | Nomm.n7 p q, hf, sup, hc => by
+  | Nomm.n7 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 (some p) hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hc.1
+    have ihq := sim_run env snd x q nxt hf.2 (some p) hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     obtain ⟨nx, s1, e1, hr⟩ := st_bind hr
     obtain ⟨l1, st1, f1, hs⟩ := st_bind hs
-    obtain ⟨ρ1, le1, i1, r1⟩ := ihq _ _ _ _ _ _ _ _ _ _ hg hi e1 f1
-    obtain ⟨ρ2, le2, i2, r2⟩ := ihp (NextL.goal nx) (GoalS.next l1) _ _ _ _ _ _ _ _ r1 i1 hr hs
+    obtain ⟨ρ1, le1, i1, r1⟩ := ihq _ _ _ _ _ _ _ _ _ _ hgo hg hi e1 f1
+    obtain ⟨ρ2, le2, i2, r2⟩ := ihp (NextL.goal nx) (GoalS.next l1) _ _ _ _ _ _ _ _ (goOK_true _) r1 i1 hr hs
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
-  | Nomm.n2 p q Option.none, hf, sup, hc => by
+  | Nomm.n2 p q Option.none, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 sup hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hc.1
+    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2, callLS] at hr
     simp only [runShape] at hs
     obtain ⟨nx, s1, e1, hr1⟩ := st_bind hr
@@ -997,13 +1012,13 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
     exact pair_tail ihq ihp p (lzRel_this rb) (lzRel_this ra) hi
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
-  | Nomm.n2 p q (some (b, Option.none)), hf, sup, hc => by
+  | Nomm.n2 p q (some (b, Option.none)), nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
     obtain ⟨hcp, hcq, hcod, hns⟩ := hc
-    have ihp := sim_run env snd x p hf.1 sup hcp
-    have ihq := sim_run env snd x q hf.2 sup hcq
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hcp
+    have ihq := sim_run env snd x q true hf.2 sup hcq
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runShape] at hs
     -- the flag of the callee
     obtain ⟨pu, st0, f0, hs⟩ := st_bind hs
@@ -1125,14 +1140,27 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
           exact main bNed subNed _ _ hnn hord
             ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans (u2.trans u3))) hs hr2
-  | Nomm.n2 _ _ (some (_, some _)), hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n6 _ _ _, hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n10 a v q, hf, sup, hc => by
+  | Nomm.n2 _ _ (some (_, some _)), _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.n6 p q r, false, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihv := sim_run env snd x v hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 sup hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p false hf.1.1 sup hc.1
+    have ihq := sim_run env snd x q false hf.1.2 sup hc.2.1
+    have ihr := sim_run env snd x r false hf.2 sup hc.2.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
+    simp only [runLCS2] at hr
+    simp only [runShape] at hs
+    rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
+    · exact six_branch ihp ihq ihr p hgo hg hi hr hs
+    · exact six_branch ihp ihq ihr p hgo hg hi hr hs
+    · exact absurd rfl (hgo rfl laz th)
+  | Nomm.n6 _ _ _, true, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.n10 a v q, nxt, hf, sup, hc => by
+    simp only [simFrag, Bool.and_eq_true] at hf
+    simp only [CallsOK] at hc
+    have ihv := sim_run env snd x v true hf.1 sup hc.1
+    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     obtain ⟨next, s1, e1, hr1⟩ := st_bind hr
@@ -1152,14 +1180,14 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨ρ1, le1, i1, r1⟩ := pastS_rel (x := x) rr i2 e3 f2
     obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1 _ _ rd) r1 i1 (StUp.refl _) hr3 hs2
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2', r2⟩
-  | Nomm.n11s _ _ _, hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n11d _ _ _ _, hf, _, _ => by simp [simFrag] at hf
-  | Nomm.n12 p q, hf, sup, hc => by
+  | Nomm.n11s _ _ _, _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.n11d _ _ _ _, _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.n12 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
     simp only [CallsOK] at hc
-    have ihp := sim_run env snd x p hf.1 sup hc.1
-    have ihq := sim_run env snd x q hf.2 sup hc.2
-    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    have ihp := sim_run env snd x p true hf.1 sup hc.1
+    have ihq := sim_run env snd x q true hf.2 sup hc.2
+    intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     obtain ⟨nx, s1, e1, hr1⟩ := st_bind hr
@@ -1174,7 +1202,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
     exact pair_tail ihq ihp p (lzRel_this ra) (lzRel_this rb) hi
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
-  | Nomm.mean _ _ _ _ _, hf, _, _ => by simp [simFrag] at hf
+  | Nomm.mean _ _ _ _ _, _, hf, _, _ => by simp [simFrag] at hf
 
 end Comp
 
@@ -1186,7 +1214,7 @@ open Nock Formalization.Hoon Formalization.SkaModel.Comp Formalization.Compiler
 `+shape-collapse` of the lazy need of its `%done` run is `+laze-collapse` of the `laze` of its
 `+run-shape`. -/
 theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m : MemInfo)
-    (hf : simFrag m.nm = true) (hc : CallsOK x env Option.none m.nm) : CollapseAgree x env snd m := by
+    (hf : simFrag false m.nm = true) (hc : CallsOK x env Option.none m.nm) : CollapseAgree x env snd m := by
   intro nex g1 l st hrun hrs
   have h0 : Comp.SInv (fun _ _ => False) (GenSf.ofGen (Map := TreapMap mugF) gen0) (rsSt0 (S := CSet)) :=
     ⟨⟨fun _ _ h => h.elim, fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩,
@@ -1194,7 +1222,7 @@ theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd 
       fun i => by
         simp only [sofsHas, rsSt0, List.contains_eq_mem, decide_eq_false_iff_not]
         exact HoonSet.mem_empty i⟩⟩
-  obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ trivial h0 hrun hrs
+  obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm false hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ (goOK_done _) trivial h0 hrun hrs
   exact shapeCol_rel r m.fuel m.cape
 
 /-- **The shape equation of `member` on the fragment**, in the form `finalStill_of` asks it of the
@@ -1202,7 +1230,7 @@ configuration `cfgRealSS2`: where the `%done` compile and the `%must` compile of
 is in `simFrag` both answer at a view, they have the same `need-new`.  (A compile that does not
 answer reads as `[%none ~]` in `compRealS2`: that both answer is not proved here.) -/
 theorem compRealS2_shape_frag (r : RealCfg) (x : ShapeX) (snd : Nomm → NeedOrd → Bool) (b : Noun)
-    (vn vs : Noun → NeedOrd) (hf : simFrag (r.info b).nm = true)
+    (vn vs : Noun → NeedOrd) (hf : simFrag false (r.info b).nm = true)
     (hc : CallsOK x (envView r.env r.scc vn vs) Option.none (r.info b).nm) {od om : Out NeedOrd}
     (hd : memDoneMS2 (envView r.env r.scc vn vs) snd (r.info b) = some od)
     (hm : sweepM { r with laze := lazeReal x } Mode.must (envView r.env r.scc vn vs) (r.info b) = some om) :
