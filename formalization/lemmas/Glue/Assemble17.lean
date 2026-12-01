@@ -36,8 +36,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 * `SoftLeaves` (I; its `contract` also C, J): the soft code's contract and its moves across the
   pokes;
 * the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
-* `HaltLeaves16` at `refS D`, `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
-  and P's theorem `idxSets`; the registrations' `RegsGood` is P's `PGood7.regsOK`;
+* `HaltLeaves16` at `refS D`, `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `fast`,
+  W's theorem `kruskalBT` and P's theorem `idxSets`; the registrations' `RegsGood` is P's `PGood7.regsOK`;
 * the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`.
 
 `gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,

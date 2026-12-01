@@ -1541,7 +1541,7 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
 `cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
 predicate `JG`, asked at the states of the invariant):
-- `kruskal` (F, no proof planned): `KruskalBT`.
+- `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
 - `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
   `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
   `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
@@ -1619,7 +1619,7 @@ a `%6` on its `%done` spine; `Closed0N6` with a `PickFrag` test open).  Believed
 
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`; `RegFastOK RegsGood`
 is `regFastOK_of idxSets fast`):
-- `kruskal` (F, no proof planned): `KruskalBT`.  True (Kruskal's tree theorem).
+- `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
 - `fast` (F): `RegFastRet RegsGood`.  Believed true; open (F is changing this field).
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
   `refR` there).  Believed true; open.

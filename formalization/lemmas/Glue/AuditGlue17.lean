@@ -61,3 +61,4 @@ open Formalization SkaModel Glue
 #print axioms Comp.tagSG_pickFrag
 #print axioms Comp.cm2_done_n7
 #print axioms Comp.frag0_minkEq
+#print axioms Formalization.SkaModel.Ana.kruskalBT
