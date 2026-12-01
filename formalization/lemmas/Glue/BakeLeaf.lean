@@ -13,7 +13,11 @@ link of ONE gate, `jetted` (`JetLinkAt`, `Compiler/PokeLinkRest.lean`):
   `BakeLinkAt` at the route's environment `spE jet & | st root r` and the fuel `bakeFuel`.
   The datums' `NoAx0` is `poke_datFacts`, the gate `dat` is `datLinkAt`.
 * `SpJetAt8`, `SpJetReach`: `SpLeavesAt8`, `SpLeavesReach` with `JetLinkAt` in the place of
-  `BakeLinkAt`; **`spLeavesReach_of_jet`**: `SpLeavesReach env jet & | bakeFuel` from it.
+  `BakeLinkAt` (both are `SpLeavesAtL` of `Compiler/PokeLinkTailEnd.lean`, at two links);
+  **`spLeavesReach_of_jet`**: `SpLeavesReach env jet & | bakeFuel` from it.
+* The gate `jetted` is linked on the bells with a tidy code requirement (`JetLinkAt`); the
+  worklist slams it only on such bells (`bgInv_stepInv`, from `BakeEnvOK` of the poke,
+  `pokeBakeOK`).  `Glue/PokeLeaf17.lean` proves `SpJetReach envP jetP`.
 -/
 
 namespace Formalization
@@ -36,29 +40,21 @@ theorem bakeLinkAt_reach {lib : Lib} {env : Env Noun}
   obtain ⟨pr, dats, memo', rd, reg'⟩ := r
   have hn : NoAx0Dat (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) :=
     (poke_datFacts (jet := jet) (fold := true) (frozen := false) (j := st.jets) (hot := st.hot) hI hsp).2.2
+  have hE : BakeEnvOK (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) :=
+    pokeBakeOK (jet := jet) (fold := true) (frozen := false) (fuel := fun _ _ _ _ => n) (regOf := fun _ : Noun => reg)
+      s f st.long st.jets st.hot pr dats memo' rd reg' hI hsp
   exact bakeLinkAt_of (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest codeN callsN seekN hotN gr (pr, dats, memo', rd, reg')
-    (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) rfl rfl rfl rfl hn hjet
+    (spE jet true false st (Sock.mk Cape.yes s, f) (pr, dats, memo', rd, reg')) rfl rfl rfl rfl hn hE hI.varsTidy hjet
 
 /-- `SpLeavesAt8` at `fold = &`, `frozen = |` and the fuel `bakeFuel`, with the link of the
-gate `jetted` (`JetLinkAt` at the model's `jetted`) in the place of `BakeLinkAt`. -/
+gate `jetted` (`JetLinkAt` at the model's `jetted`) in the place of `BakeLinkAt`: `SpLeavesAtL`
+(`Compiler/PokeLinkTailEnd.lean`) at that link. -/
 def SpJetAt8 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
     (jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun) (newOf : Noun → Noun)
     (st : PSt) (s f r1 r2 r3 r4 jRest key : Noun) : Prop :=
-  ∀ n gr r, Ana.skaCallgraph env n (Sock.mk Cape.yes s, f) st.long.memo (C r1 (C r2 (C r3 (C r4 (A 0))))) = some gr →
-    Ana.skaPoke env n (Sock.mk Cape.yes s, f) st.long.memo (C r1 (C r2 (C r3 (C r4 (A 0))))) = some r →
-    JetLinkAt (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest (codeNoun flagsOf st.long.code)
-        (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
-        (st.long.code.toNoun fun e => e.seek.toNoun) key gr r
-        (spE jet true false st (Sock.mk Cape.yes s, f) r).jetted ∧
-    ∀ ro co ba ar nw pd cole nco pd', r.2.2.2.2 = C ro (C co (C ba (C ar nw))) → RegsOK r.2.2.2.2 →
-      jRest = C pd cole → newCoresO nw = some nco → uniJuO pd nco = some pd' →
-      ∀ bg, bakeGraph (spE jet true false st (Sock.mk Cape.yes s, f) r)
-        (bakeFuel (spE jet true false st (Sock.mk Cape.yes s, f) r)) = some bg →
-      SrEndAt (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest (codeNoun flagsOf st.long.code)
-        (st.long.vars.toNoun FinMap.setNoun) key gr r flagsOf st.long.code (newCode st.long.code bg.1)
-        (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun)
-        (jetsOf st.hot st.jets r.2.2.2.2 st.long (spL st r bg)) (newOf r.2.2.2.2) nco
-        (C ro (C co (C ba (C ar (C pd' cole)))))
+  SpLeavesAtL (fun E root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r =>
+      JetLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r E.jetted)
+    env jet true false bakeFuel jetsOf newOf st s f r1 r2 r3 r4 jRest key
 
 /-- **`SpLeavesAt8` from `SpJetAt8`** at a state with `InvB`. -/
 theorem spLeavesAt8_of_jet {lib : Lib} {env : Env Noun}

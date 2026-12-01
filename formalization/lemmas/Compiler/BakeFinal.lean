@@ -1,4 +1,5 @@
 import lemmas.Compiler.BakeStep
+import lemmas.Ska.BakeTotal
 import lemmas.Compiler.RegisterFastHalts
 
 /-!
@@ -128,7 +129,7 @@ theorem bg_turnGate (Y resS resC : Noun) (res : Bell → Sock → Option Bell)
 section Final
 
 variable {E : BEnv FinMap} {idcS idcC pb gb datB datS datC jetB jetS jetC : Noun}
-  {datF : Bell → Option (FDatum FinMap)}
+  {datF : Bell → Option (FDatum FinMap)} {J : Bell → Prop}
 
 /-- `+silt` of a list of bells is the noun of `Treap.silt`. -/
 theorem silt_bells (vs : List Bell) :
@@ -142,7 +143,7 @@ set_option maxHeartbeats 8000000 in
 /-- **The gate of the final `~(rep by bak.st)`**, on an entry `[t s]` of
 `bak.st` and the accumulator `[out vars]`, in the subject of the end with
 the gate `res` pushed: `finalStep`. -/
-theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF) (resS qsN qN frN idcN pb gb rootN jetN : Noun)
+theorem bg_finGate (H : BgHyp E datB datC jetB jetC datF J) (resS qsN qN frN idcN pb gb rootN jetN : Noun)
     (st : BSt FinMap) (t : Bell) (s : Sock) (out : FinMap Bell (VarEntry FinMap))
     (vars : FinMap Bell (FinMap Bell Unit)) :
     nock (C bgFinGB (C (C (C t.toNoun s.toNoun) (C (out.toNoun varEntryNoun) (vars.toNoun FinMap.setNoun)))
@@ -222,7 +223,7 @@ set_option maxHeartbeats 4000000 in
 /-- **The end of the worklist** (`bgEnd`: the print, then the final pass), on
 the state the loop ends in and any `qs`: the fold of `finalStep` over
 `bak.st`, as `[baked vars]`. -/
-theorem bg_end (H : BgHyp E datB datC jetB jetC datF) (qs : FinMap Bell Unit) (st : BSt FinMap) :
+theorem bg_end (H : BgHyp E datB datC jetB jetC datF J) (qs : FinMap Bell Unit) (st : BSt FinMap) :
     nock (bgWS E idcS idcC pb gb (C datB (C datS datC)) (C jetB (C jetS jetC)) [] qs st) bgEnd
       = ((Treap.rap st.bak).foldl (finalStep E st) (some (Treap.empty, E.vars))).map fun r =>
           C (r.1.toNoun varEntryNoun) (r.2.toNoun FinMap.setNoun) := by
@@ -285,11 +286,12 @@ theorem bg_start (datG jetG : Noun) (hfr : E.frozen = false) :
 /-- **The gate of `+bake-graph`** on `[root dat jetted vars]`, in `ana`: the
 model's `bakeGraph` at the fuel `bakeFuel`, as `[baked vars]`.  An equation of
 options: the pill's gate returns exactly where the model's worklist ends. -/
-theorem bg_gate (H : BgHyp E datB datC jetB jetC datF) (hfr : E.frozen = false) :
+theorem bg_gate (H : BgHyp E datB datC jetB jetC datF J) {Rs : List Bell → FinMap Bell Unit → BSt FinMap → Prop}
+    (hI : BgInv E J Rs) (h0 : Rs [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E)) (hfr : E.frozen = false) :
     nock (C bgBat (C (C E.root.toNoun (C (C datB (C datS datC)) (C (C jetB (C jetS jetC))
         (E.vars.toNoun FinMap.setNoun)))) ana)) bgBat
       = (bakeGraph E (bakeFuel E)).map fun bg => C (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun) := by
-  rw [bg_start _ _ hfr, bg_work_bakeFuel H _ (fun qs st => bg_end H qs st)]
+  rw [bg_start _ _ hfr, bg_work_bakeFuel H hI h0 _ (fun qs st => bg_end H qs st)]
   unfold bakeGraph
   cases bakeLoop E (bakeFuel E) [E.root] (Treap.put Treap.empty E.root ()) (bakeInit E) <;> rfl
 
@@ -299,6 +301,23 @@ theorem bg_arm_run (c : Noun) : ∃ B, nock c bgArm = some (C bgBat (C B c)) := 
   conv at h => rhs; arg 2; rw [bgArm_eq]
   simp only [nock_exec] at h
   exact ⟨_, h⟩
+
+/-- **The invariant of the worklist at a poke's environment**: `StepInv` (track Q,
+`Ska/BakeTotal.lean`) is kept by every step, and from it every callee a step touches is a site
+bell of the datum of `cur`, so it has a datum and a tidy code requirement (`BakeEnvOK`). -/
+theorem bgInv_stepInv (hE : BakeEnvOK E) (hv : VarsTidy E.vars) (hn : NoAx0Dat E) :
+    BgInv E (fun c => Tidy c.less) (fun q _ st => StepInv E q st) where
+  touch := fun cur rest _ st hR sites new hs hnw c hc => by
+    obtain ⟨d, sites', new', changed, st3, hd, hsites, hnew, hL, -, -⟩ := stepInv_step hE hv hn hR
+    rw [hsites] at hs; cases hs
+    rw [hnew] at hnw; cases hnw
+    obtain ⟨d', hd'⟩ := hE.calls.2 cur d hd c (hL c hc)
+    exact (hE.tp c d' hd').1
+  step := fun cur rest qs st r hR hb => by
+    obtain ⟨d, sites, new, changed, st3, hd, hsites, hnew, hL, hfold, hI⟩ := stepInv_step hE hv hn hR
+    rw [bakeStep_of hsites hnew hfold] at hb
+    cases hb
+    exact hI qs
 
 end Final
 
@@ -310,22 +329,24 @@ set_option maxHeartbeats 4000000 in
 model's `bakeGraph E (bakeFuel E)`, for every environment `E` of the poke
 (`root-bell`, `dat` of the poke's datums and memo, `vars.lon`) with `fold`
 `&` and `frozen` `|` whose datums have no `%10` at axis `0`, given that the
-gate `jetted` computes `E.jetted` (`JetLinkAt`, open).  The gate `dat` is
-`datLinkAt`. -/
+gate `jetted` computes `E.jetted` on the bells with a tidy code requirement
+(`JetLinkAt`).  The gate `dat` is `datLinkAt`; the callees the worklist touches
+are tidy by `BakeEnvOK E` and `VarsTidy` (`bgInv_stepInv`). -/
 theorem bakeLinkAt_of (root : Ident) (r1 r2 r3 r4 jRest codeN callsN seekN hotN : Noun)
     (gr : Callgraph FinMap × Noun)
     (r : Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun)
     (E : BEnv FinMap) (hroot : E.root = ⟨r.2.2.2.1.less, root.2⟩) (hdat : E.dat = pokeDat r.2.1 r.2.2.1)
-    (hfold : E.fold = true) (hfr : E.frozen = false) (hn : NoAx0Dat E)
+    (hfold : E.fold = true) (hfr : E.frozen = false) (hn : NoAx0Dat E) (hE : BakeEnvOK E)
+    (hv : VarsTidy E.vars)
     (hjet : JetLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r E.jetted) :
     BakeLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r E (bakeFuel E) := by
   have H : BgHyp E srDatBat (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r)
       srJetBat (C (srRootN root r) (C (datG (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun)
         seekN hotN gr r)) (srS0 root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r)))
-      (pokeDatF r.2.1 r.2.2.1) :=
+      (pokeDatF r.2.1 r.2.2.1) (fun c => Tidy c.less) :=
     ⟨datLinkAt root r1 r2 r3 r4 jRest codeN callsN (E.vars.toNoun FinMap.setNoun) seekN hotN gr r,
       fun b => by rw [hdat]; exact pokeDat_eq _ _ b, hjet, hfold, hn⟩
-  have hg := bg_gate (datS := srDatBunt) (jetS := srJetBunt) H hfr
+  have hg := bg_gate (datS := srDatBunt) (jetS := srJetBunt) H (bgInv_stepInv hE hv hn) (stepInv_init hE) hfr
   have hr : E.root.toNoun = srRootN root r := by rw [hroot]; rfl
   rw [hr] at hg
   have ha := ana_bgArm

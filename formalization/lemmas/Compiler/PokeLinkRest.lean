@@ -157,9 +157,12 @@ def DatLinkAt : Prop :=
 
 /-- **The gate `jetted`** (push 2, 86 cells: `has:by` on `call.cole`, the gate
 `dat`, `+cole-match` on `core.regs`, `arms.regs` and `hot`) slammed on a bell
-is the loobean of `jt`. -/
+whose code requirement is `Tidy` is the loobean of `jt`.  On another bell the
+pill's `+cole-match` may crash in `huge:so` where the model's `jetted` is a
+total function; `+bake-graph` slams the gate only on site bells of datums,
+which are tidy (`BakeEnvOK`). -/
 def JetLinkAt (jt : Bell → Bool) : Prop :=
-  ∀ b : Bell, nock (C srJetBat (C b.toNoun (C (srRootN root r) (C (datG (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r))
+  ∀ b : Bell, Tidy b.less → nock (C srJetBat (C b.toNoun (C (srRootN root r) (C (datG (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r))
       (srS0 root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r))))) srJetBat =
     some (A (if jt b then 0 else 1))
 

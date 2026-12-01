@@ -495,9 +495,11 @@ theorem registerTemplateP_regsOK {pax tem clue reg out : Noun} (hp : PathN pax)
         cases pax with
         | atom a => simp [nock_exec] at hw
         | cell y z => exact ⟨y, z, rfl⟩
-      exact ⟨_, _, _, _, _, rfl, jugSets_put hR e, hSK.1, hB, hA', hSK.2, jugElems_put hR hRc hpx e, hBc, hT'⟩
+      exact ⟨_, _, _, _, _, rfl, jugSets_put hR e, hSK.1, hB, hA', hSK.2,
+        jugElems_put hR hRc (lestOf_of_cell hp hpx) e, hBc, hT'⟩
     · obtain ⟨bc, bd, rfl, e⟩ := rtBatt_run hB hr3
-      exact ⟨_, _, _, _, _, rfl, hR, hSK.1, jugSets_put hB e, hA', hSK.2, hRc, jugElems_put hB hBc hne e, hT'⟩
+      exact ⟨_, _, _, _, _, rfl, hR, hSK.1, jugSets_put hB e, hA', hSK.2, hRc,
+        jugElems_put hB hBc (lestOf_of_cell hp hne) e, hT'⟩
 
 /-- **The regs after the roll of `%fast` keep `RegsOK`** on every `p` the mold keeps (its paths
 are not empty). -/
