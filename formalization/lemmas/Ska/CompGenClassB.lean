@@ -508,6 +508,15 @@ structure HalfOK (L : Lazy S) (lo hi : Nat) (h : Lazy S) : Prop where
     (∃ e0 ∈ entries L, e0.1 = e.1 ∧ NMem e0.2.sure.ned r) ∨ (lo ≤ r ∧ r < hi)
   ec : ∀ e ∈ entries h, Clean e.2.sure.ned
 
+/-- A register of a half below the split's start is a register of the goal. -/
+theorem HalfOK.goalReg {L h : Lazy S} {lo hi : Nat} (H : HalfOK L lo hi h) (x : Nat) (hx : x < lo)
+    (hm : GoalReg h x) : GoalReg L x := by
+  rcases hm with hm | ⟨e, he, hm⟩
+  · exact (H.sr x hm).elim Or.inl (fun h => by omega)
+  · rcases H.er e he x hm with ⟨e0, he0, -, h⟩ | h
+    · exact Or.inr ⟨e0, he0, h⟩
+    · omega
+
 theorem cb_halfOK {L h : Lazy S} {th : Jmp} {g0 : Gen Map} {hi : Nat} (G : PremG (Map := Map) L th g0)
     (hl : ∀ e ∈ entries h, e.1 ∈ (entries L).map Prod.fst)
     (pc : ∀ k (H : Sure S), H ∈ atL ((g0.bo, h) :: entries h) k → ∃ p : SplitE S,

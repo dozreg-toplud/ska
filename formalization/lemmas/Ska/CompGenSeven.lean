@@ -68,13 +68,14 @@ theorem AgreeGA.restrict {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight M
 the witness `sevenWit`. -/
 theorem frontRG_seven {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nex : NextL S} {a : Nat} {Fq B : List Pole}
     {fin : Termin} {Lp Lq : List (Sure S)}
-    (hbo : g0.bo ≤ g1.bo) (cfr : CondFresh g1 g2)
+    {Suq Gop Gow : Nat → Prop} (hbo : g0.bo ≤ g1.bo) (hre : g0.re ≤ g1.re) (cfr : CondFresh g1 g2)
+    (hgp : ∀ r, r < g0.re → Gop r → Gow r) (hsu : ∀ r, SuOf nex.laz r → g1.re ≤ r ∨ Suq r)
     (hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r)
     (hb0 : HoonMap.get g0.blocks a = some ⟨[], B, fin⟩) (hFq : FrontBlk g0 g1 a Fq)
     (FQ : ∀ cf : Map (Nat × List Nat), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
-      FrontLG (Map := Map) Qq E g0.re g1.re Lp (Fq.map (renPole (unproxy cf))) Lq)
-    (FP : FrontRG (Map := Map) Qp Need.none g1 g2 nex a Lp) :
-    FrontRG (Map := Map) (sevenWit Qp Qq) E g0 g2 nex a Lq := by
+      FrontLG (Map := Map) Qq Suq Gow E g0.re g1.re Lp (Fq.map (renPole (unproxy cf))) Lq)
+    (FP : FrontRG (Map := Map) Qp Need.none Gop g1 g2 nex a Lp) :
+    FrontRG (Map := Map) (sevenWit Qp Qq) E Gow g0 g2 nex a Lq := by
   obtain ⟨Bp, finp, hb1, FP⟩ := FP
   have hb1' := hFq B fin hb0
   rw [hb1] at hb1'
@@ -84,7 +85,9 @@ theorem frontRG_seven {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nex : NextL
   obtain ⟨u, dp, wp, dq, wq, hp, hqq, rfl, rfl⟩ := hq
   have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk =>
     (hcf k (Nat.lt_of_lt_of_le hk cfr.1)).trans (cfr.get_lt hk)
-  have E1 := FP cf hcf lib σ O c gul ned s0 s u dp wp hned hp (fun st' t' => (ag st' t').restrict hbo) hc st t
+  have E1 := FP cf hcf lib σ O c gul ned s0 s u dp wp
+    (hned.mono (Nat.le_refl _) hre (fun _ _ h => Or.inr (Or.inl h)) hgp) hp
+    (fun st' t' => (ag st' t').restrict hbo) hc st t
   simp only [unproxyBlob, renBlob, List.map_append] at E1 ⊢
   refine E1.front (fun A hA => ?_)
     (fun R (hR : HoldsN (Need.pair (Need.pair ned (Need.pair dp dq)) E) R (C (C s0 (C wp wq)) v)) =>
@@ -92,8 +95,11 @@ theorem frontRG_seven {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nex : NextL
   have h1 := FQ cf hcf1 lib σ O c gul st t (Need.pair (Need.pair ned dp) Need.none) A (C (C s0 wp) u) u v dq wq
     (fun r hr => by
       rcases hr with (hr | hr) | hr
-      · exact Nat.le_trans cfr.1 (hned r hr)
-      · exact hdp s u dp wp r hp hr
+      · rcases hned r hr with h | h | h
+        · exact Or.inl (Nat.le_trans cfr.1 h)
+        · exact (hsu r h).imp id Or.inl
+        · exact Or.inr (Or.inr h)
+      · exact Or.inl (hdp s u dp wp r hp hr)
       · exact hr.elim) hqq hA
   refine h1.conv
     (fun R (hR : HoldsN (Need.pair (Need.pair ned (Need.pair dp dq)) E) R (C (C s0 (C wp wq)) v)) =>
@@ -129,7 +135,8 @@ theorem agreeGA_seven {Qp : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL
       o < g1.bo ∧ ∃ B th, HoonMap.get g1.blocks o = some ⟨[], B, Termin.hop th⟩)
     {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {cf : Map (Nat × List Nat)} {ned : Need}
     {s0 s u : Noun} {dp : Need} {wp : Noun}
-    (hcf : ∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) (hned : ∀ r, NMem ned r → g2.re ≤ r)
+    (hcf : ∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k)
+    (hned : NedOK g1.re g2.re (SuOf nex.laz) (GoalReg nx.laz) ned)
     (hp : Qp s u dp wp) (ag : ∀ (st : σ) (t : Trace), AgreeGA lib O c gul st t cf ned g0 g2 nex.laz s0 s) :
     ∀ (st : σ) (t : Trace), AgreeGA lib O c gul st t cf (Need.pair (Need.pair ned dp) (gsE x nx.laz)) g0 g1 nx.laz
       (C (C s0 wp) u) u := by

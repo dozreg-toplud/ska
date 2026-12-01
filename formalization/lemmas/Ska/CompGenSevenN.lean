@@ -75,16 +75,21 @@ theorem FillSemL.nil_subj {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight 
 
 /-- **The fronts compose per label** (`frontLB_seven` between conjunctions),
 `p` reading no goal register. -/
-theorem frontLG_sevenG {Qp Qq : Wit} {E : Need} {lo0 lo1 lo2 : Nat} {Lp Lq M : List (Sure S)} {Fp Fq : List Pole}
-    (hdp : ∀ s v d w r, Qp s v d w → NMem d r → lo1 ≤ r) (h12 : lo1 ≤ lo2)
-    (FP : FrontLG (Map := Map) Qp Need.none lo1 lo2 Lp Fp Lq) (FQ : FrontLG (Map := Map) Qq E lo0 lo1 Lq Fq M) :
-    FrontLG (Map := Map) (sevenWit Qp Qq) E lo0 lo2 Lp (Fp ++ Fq) M := by
+theorem frontLG_sevenG {Qp Qq : Wit} {Su Suq Gop Gow : Nat → Prop} {E : Need} {lo0 lo1 lo2 : Nat}
+    {Lp Lq M : List (Sure S)} {Fp Fq : List Pole}
+    (hdp : ∀ s v d w r, Qp s v d w → NMem d r → lo1 ≤ r) (h01 : lo0 ≤ lo1) (h12 : lo1 ≤ lo2)
+    (hgp : ∀ r, r < lo0 → Gop r → Gow r) (hsu : ∀ r, Su r → lo1 ≤ r ∨ Suq r)
+    (FP : FrontLG (Map := Map) Qp Su Gop Need.none lo1 lo2 Lp Fp Lq)
+    (FQ : FrontLG (Map := Map) Qq Suq Gow E lo0 lo1 Lq Fq M) :
+    FrontLG (Map := Map) (sevenWit Qp Qq) Su Gow E lo0 lo2 Lp (Fp ++ Fq) M := by
   intro lib σ O c gul st t ned A0 s0 s v d w hned hq hfill
   obtain ⟨u, dp, wp, dq, wq, hp, hqq, rfl, rfl⟩ := hq
-  have h1 := (FP lib σ O c gul st t ned A0 s0 s u dp wp hned hp hfill).conv (x1 := C s0 wp)
+  have h1 := (FP lib σ O c gul st t ned A0 s0 s u dp wp
+    (hned.mono (Nat.le_refl _) h01 (fun _ _ h => Or.inr (Or.inl h)) hgp) hp hfill).conv (x1 := C s0 wp)
     (N1 := Need.pair ned dp) (fun R hR => ⟨hR, trivial⟩) (fun z hz => Or.inl (Or.inl hz))
   have h2 := FQ lib σ O c gul st t (Need.pair ned dp) (A0 ++ Fp) (C s0 wp) u v dq wq
-    (fun r hr => hr.elim (fun h => Nat.le_trans h12 (hned r h)) (fun h => hdp s u dp wp r hp h)) hqq h1
+    (NedOK.pair (hned.mono h12 (Nat.le_refl _) (fun r _ h => (hsu r h).imp id Or.inl) (fun _ _ h => h))
+      (nedOK_of_ge (fun r h => hdp s u dp wp r hp h))) hqq h1
   rw [← List.append_assoc]
   refine h2.conv (fun R hR => ⟨⟨⟨hR.1.1, hR.1.2.1⟩, hR.1.2.2⟩, hR.2⟩) (fun z hz => ?_)
   rcases hz with (hz | hz | hz) | hz
@@ -95,17 +100,20 @@ theorem frontLG_sevenG {Qp Qq : Wit} {E : Need} {lo0 lo1 lo2 : Nat} {Lp Lq M : L
 
 /-- **A front of `q` at a label that `p` does not see** (no entry of `q`'s
 result there, `p` keeps the block). -/
-theorem frontLG_seven_nil {Qp Qq : Wit} {E : Need} {lo0 lo1 lo2 : Nat} {M : List (Sure S)} {Fq : List Pole}
+theorem frontLG_seven_nil {Qp Qq : Wit} {Su Suq Gow : Nat → Prop} {E : Need} {lo0 lo1 lo2 : Nat}
+    {M : List (Sure S)} {Fq : List Pole}
     (hdp : ∀ s v d w r, Qp s v d w → NMem d r → lo1 ≤ r ∧ r < lo2) (h12 : lo1 ≤ lo2)
-    (FQ : FrontLG (Map := Map) Qq E lo0 lo1 [] Fq M) :
-    FrontLG (Map := Map) (sevenWit Qp Qq) E lo0 lo2 [] Fq M := by
+    (hsu : ∀ r, Su r → lo1 ≤ r ∨ Suq r)
+    (FQ : FrontLG (Map := Map) Qq Suq Gow E lo0 lo1 [] Fq M) :
+    FrontLG (Map := Map) (sevenWit Qp Qq) Su Gow E lo0 lo2 [] Fq M := by
   intro lib σ O c gul st t ned A0 s0 s v d w hned hq hfill
   obtain ⟨u, dp, wp, dq, wq, hp, hqq, rfl, rfl⟩ := hq
   have h1 : FillSemL lib O c gul st t (Need.pair ned dp) lo1 [] A0 (C s0 wp) u :=
     ((hfill.conv (N1 := Need.pair ned dp) (x1 := C s0 wp) (fun R hR => hR.1)
       (fun z hz => hz.elim Or.inl (fun h => Or.inr (hdp s u dp wp z hp h).2))).mono h12).nil_subj
   have h2 := FQ lib σ O c gul st t (Need.pair ned dp) A0 (C s0 wp) u v dq wq
-    (fun r hr => hr.elim (fun h => Nat.le_trans h12 (hned r h)) (fun h => (hdp s u dp wp r hp h).1)) hqq h1
+    (NedOK.pair (hned.mono h12 (Nat.le_refl _) (fun r _ h => (hsu r h).imp id Or.inl) (fun _ _ h => h))
+      (nedOK_of_ge (fun r h => (hdp s u dp wp r hp h).1))) hqq h1
   refine h2.conv (fun R hR => ⟨⟨⟨hR.1.1, hR.1.2.1⟩, hR.1.2.2⟩, hR.2⟩) (fun z hz => ?_)
   rcases hz with (hz | hz | hz) | hz
   · exact Or.inl (Or.inl (Or.inl (Or.inl hz)))
@@ -131,8 +139,8 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo)
     (hrq : ∀ a ∈ (entries L).map Prod.fst, RepointG g0 g1 a →
-      FrontRG (Map := Map) Qq (gsE x L) g0 g1 nx a (suresAt L a) →
-      FrontRG (Map := Map) (sevenWit Qp Qq) (gsE x L) g0 g2 nex a (suresAt L a)) :
+      FrontRG (Map := Map) Qq (gsE x L) (GoalReg L) g0 g1 nx a (suresAt L a) →
+      FrontRG (Map := Map) (sevenWit Qp Qq) (gsE x L) (GoalReg L) g0 g2 nex a (suresAt L a)) :
     RunOKGen lib N P f L th (sevenWit Qp Qq) x g0 g2 nex := by
   have q1 := Rq.re
   have q2 := Rq.bo
@@ -158,10 +166,18 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     · have := hL r h; omega
     · exact h.2
   have hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r ∧ r < g2.re := Rp.dreg
+  -- a register of `q`'s result below the whole's start is the goal's
+  have hgq : ∀ x, x < g0.re → GoalReg nx.laz x → GoalReg L x := fun x hx hm => by
+    rcases hm with hm | ⟨e, he, hm⟩
+    · exact (Rq.regs x hm).elim Or.inl (fun h => by omega)
+    · exact Rq.toFrameG.ereg_lt he hm hx
+  -- a sure register of the whole is `q`'s or made by `p`
+  have hsuq : ∀ r, SuOf nex.laz r → g1.re ≤ r ∨ SuOf nx.laz r := fun r h =>
+    (Rp.regs r h.mem).elim (fun h' => Or.inr (h.to h')) (fun h' => Or.inl h'.1)
   -- `p` only fronts `q`'s labels, and keeps every other old block
   have pfr : ∀ o ∈ (entries nx.laz).map Prod.fst, ∃ F : List Pole, FrontBlk g1 g2 o F ∧
       ∀ cf : Map (Nat × List Nat), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) →
-        FrontLG (Map := Map) Qp (gsE false nx.laz) g1.re g2.re (suresAt nex.laz o)
+        FrontLG (Map := Map) Qp (SuOf nex.laz) (GoalReg nx.laz) (gsE false nx.laz) g1.re g2.re (suresAt nex.laz o)
           (F.map (renPole (unproxy cf))) (suresAt nx.laz o) := fun o ho => by
     rcases Rp.front o ho with h | ⟨h, _⟩
     · exact h
@@ -178,29 +194,41 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
         (st : σ) (t tm : Trace) (s0 s : Noun),
       (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g2 nex.laz s0 s) →
-      (∀ x, NMem ned x → g2.re ≤ x) →
+      NedOK g0.re g2.re (SuOf nex.laz) (GoalReg L) ned →
       ∀ regs, HoldsN ned regs s0 →
+      NedOK g1.re g2.re (SuOf nex.laz) (GoalReg nx.laz) ned ∧
       (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g1 g2 nex.laz s0 s) ∧
       ∀ (u : Noun) (st' : σ) (R1 : Map (Option Noun)) (dp : Need) (wp : Noun), Qp s u dp wp → Inv st' →
         ν st ≤ ν st' → FitsS nx.laz.sure u → HoldsN nx.laz.sure.ned R1 u → HoldsN dp R1 wp →
-        (∀ x, ((x < g1.re ∨ NMem ned x) ∧ ¬ NMem nx.laz.sure.ned x) →
+        (∀ x, KeepN g1.re (SuOf nex.laz) (fun x => NMem nx.laz.sure.ned x) ned x →
           SkaModel.read x R1 = SkaModel.read x regs) →
         (∀ (st'' : σ) (t'' : Trace), AgreeGA lib O c gul st'' t'' cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u) ∧
-        (∀ x, NMem (Need.pair ned dp) x → g1.re ≤ x) ∧ HoldsS nx.laz.sure R1 u ∧
+        NedOK g0.re g1.re (SuOf nx.laz) (GoalReg L) (Need.pair ned dp) ∧ HoldsS nx.laz.sure R1 u ∧
         HoldsN (Need.pair ned dp) R1 (C s0 wp) ∧
-        ∀ r, GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem (Need.pair ned dp) x) ∧
-            ¬ NMem L.sure.ned x) st' R1 t tm nx.th L.sure th (Qq u) r →
+        ∀ r, GoalSemCMD lib O c gul Inv ν (KeepN g0.re (SuOf nx.laz) (fun x => NMem L.sure.ned x)
+            (Need.pair ned dp)) st' R1 t tm nx.th L.sure th (Qq u) r →
           goJ lib O c gul st regs t nex.th = goJ lib O c gul st' R1 t nx.th →
-          GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm
+          GoalSemCMD lib O c gul Inv ν (KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned) st regs t tm
             nex.th L.sure th (sevenWit Qp Qq s) r := by
     intro cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    refine ⟨fun st' t' => ⟨fun o l u hnl => (ag st' t').1 o (by omega) u hnl,
+    have nqs : ∀ x, x < g0.re → ¬ GoalReg L x → ¬ NMem nx.laz.sure.ned x := fun x hx hn hm =>
+      hn (hgq x hx (Or.inl hm))
+    -- `p` keeps every register of `ned`
+    have kp : ∀ x, NMem ned x → KeepN g1.re (SuOf nex.laz) (fun x => NMem nx.laz.sure.ned x) ned x :=
+      fun x hx => by
+        rcases hned x hx with h | h | h
+        · exact Or.inl ⟨Or.inr hx, fun hm => by have := nxL x hm; omega⟩
+        · exact Or.inr ⟨hx, h⟩
+        · exact Or.inl ⟨Or.inr hx, nqs x h.1 h.2⟩
+    have hnedP : NedOK g1.re g2.re (SuOf nex.laz) (GoalReg nx.laz) ned :=
+      hned.mono (Nat.le_refl _) (by omega) (fun _ _ h => Or.inr (Or.inl h)) hgq
+    refine ⟨hnedP, fun st' t' => ⟨fun o l u hnl => (ag st' t').1 o (by omega) u hnl,
       fun o ho l => (ag st' t').2 o ho (by omega)⟩,
       fun u st' R1 dp wp hqp hI' hν fit h1 hD1 k1 => ?_⟩
-    have hn1 : HoldsN ned R1 s0 := HoldsN.agree ned (fun x hx => k1 x ⟨Or.inr hx, fun hm => by
-      have := nxL x hm; have := hned x hx; omega⟩) hn
+    have hn1 : HoldsN ned R1 s0 := HoldsN.agree ned (fun x hx => k1 x (kp x hx)) hn
     refine ⟨fun st'' t'' => ⟨fun o l u' hnl => ?_, fun o ho l => ?_⟩,
-      fun r hr => hr.elim (fun h => by have := hned r h; omega) (fun h => (hdp s u dp wp r hqp h).1),
+      NedOK.pair (hned.mono (by omega) (Nat.le_refl _) (fun r _ h => (hsuq r h).imp id Or.inl) (fun _ _ h => h))
+        (nedOK_of_ge (fun r h => (hdp s u dp wp r hqp h).1)),
       ⟨h1, fit.2⟩, ⟨hn1, hD1⟩, fun r G e1 => ?_⟩
     · have hn2 : o ∉ (entries nex.laz).map Prod.fst := fun hm => by
         rcases plab o hm with h | h
@@ -210,19 +238,22 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     · exact (((agreeGA_seven Rp.toFrameG Rp.front q2
         (fun o' ho' _ => by
           obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho'
-          exact ⟨qlt e.1 ho', (Rq.labs e he).2⟩) hcf hned hqp ag st'' t'').conv (N1 := Need.pair ned dp) (x1 := C s0 wp)
+          exact ⟨qlt e.1 ho', (Rq.labs e he).2⟩) hcf hnedP hqp ag st'' t'').conv (N1 := Need.pair ned dp) (x1 := C s0 wp)
           (fun R hR => ⟨hR, by simp [gsE, HoldsN]⟩) (fun z hz => Or.inl (Or.inl hz))).2 o ho l)
     · have G' := goalSemCMD_pair (Q' := sevenWit Qp Qq s) (dp := dp) (wp := wp)
-        (fun x hx => ⟨Or.inr (Or.inr hx), fun hm => by have := hL x hm; have := (hdp s u dp wp x hqp hx).1; omega⟩)
+        (fun x hx => Or.inl ⟨Or.inr (Or.inr hx), fun hm => by
+          have := hL x hm; have := (hdp s u dp wp x hqp hx).1; omega⟩)
         hD1 (fun v d w hq => ⟨u, dp, wp, d, w, hqp, hq, rfl, rfl⟩) G
-      refine goalSemCMD_step hν (fun r hr => ?_) e1
-        (GoalSemCMD.mono (fun x hx => ⟨hx.1.elim Or.inl (fun h => Or.inr (Or.inl h)), hx.2⟩) (fun _ _ _ h => h) G')
-      refine k1 r ⟨hr.1.elim (fun h => Or.inl (by omega)) Or.inr, fun hm => ?_⟩
-      rcases Rq.regs r hm with h | h
-      · exact hr.2 h
-      · rcases hr.1 with h' | h'
-        · omega
-        · have := hned r h'; omega
+      refine goalSemCMD_step hν (fun x hx => k1 x ?_) e1 (GoalSemCMD.mono (fun x hx => ?_) (fun _ _ _ h => h) G')
+      · rcases hx with ⟨h1 | h1, h2⟩ | ⟨h1, h2⟩
+        · exact Or.inl ⟨Or.inl (by omega), fun hm => (Rq.regs x hm).elim h2 (fun h => by omega)⟩
+        · exact kp x h1
+        · exact Or.inr ⟨h1, h2⟩
+      · rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact Or.inl ⟨h1.imp id Or.inl, h2⟩
+        · rcases Rp.regs x h2.mem with h' | h'
+          · exact Or.inr ⟨Or.inl h1, h2.to h'⟩
+          · exact Or.inl ⟨Or.inr (Or.inl h1), fun hm => by have := hL x hm; omega⟩
   refine { re := by omega, bo := by omega, drop := Rp.drop.trans Rq.drop, keep := fun o ho hn => ?_,
            grow := Rq.grow.seven hgu q2 hrp, cfr := Rq.cfr.trans Rp.cfr, lo := Rp.lo, hi := Rp.hi, ent := ?_,
            regs := fun r hr => ?_, dist := Rp.dist, eregs := fun e he => ⟨(Rp.eregs e he).1, fun r hr => ?_⟩,
@@ -305,7 +336,8 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
       · obtain ⟨Fp, hFp, FP⟩ := pfr e.1 hk
         refine Or.inl ⟨Fp ++ Fq, hFq.trans hFp, fun cf hcf => ?_⟩
         simp only [List.map_append]
-        exact frontLG_sevenG (fun s v d w r hq hr => (hdp s v d w r hq hr).1) p1 (FP cf hcf) (FQ cf (hcf1 cf hcf))
+        exact frontLG_sevenG (fun s v d w r hq hr => (hdp s v d w r hq hr).1) q1 p1 hgq hsuq (FP cf hcf)
+          (FQ cf (hcf1 cf hcf))
       · have hne : e.1 ∉ (entries nex.laz).map Prod.fst := fun hm => by
           rcases plab e.1 hm with h | h
           · exact hk h
@@ -315,20 +347,20 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
         · have FQ' := FQ cf (hcf1 cf hcf)
           rw [suresAt_nil hk] at FQ'
           rw [suresAt_nil hne]
-          exact frontLG_seven_nil hdp p1 FQ'
+          exact frontLG_seven_nil hdp p1 hsuq FQ'
     · exact Or.inr ⟨hrp e.1 (hlab e he) hr, hrq e.1 ha hr FR⟩
   · -- forward
     intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk' =>
       (hcf k (by omega)).trans (Rp.cfr.get_lt hk')
-    obtain ⟨agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
+    obtain ⟨hnedP, agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
     obtain ⟨n', hn', rb, hb, h | ⟨u, rfl, n2, hn2, hc⟩⟩ := M.fwd hs hm
     · have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI
-        htr hs hb agP hned regs hh hn
+        htr hs hb agP hnedP regs hh hn
       obtain ⟨hnz, rfl⟩ := h
       exact goalSemCMD_ret hnz (returnsC_of_goalSemCMD hnz Gp)
     have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s _ hI
-      htr hs hb agP hned regs hh hn
+      htr hs hb agP hnedP regs hh hn
     by_cases fit : FitsS nx.laz.sure u
     · obtain ⟨st', R1, dp, wp, hI', hν, hqp, h1, hD1, k1, e1⟩ := Gp.1 fit
       obtain ⟨agQ, hnQ, hsQ, hnQ', fin⟩ := K u st' R1 dp wp hqp hI' hν fit h1 hD1 k1
@@ -342,8 +374,8 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : N
     intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk' =>
       (hcf k (by omega)).trans (Rp.cfr.get_lt hk')
-    obtain ⟨agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    obtain ⟨rb, hb, Gp⟩ := Rp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs agP hned regs hh hn
+    obtain ⟨hnedP, agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
+    obtain ⟨rb, hb, Gp⟩ := Rp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs agP hnedP regs hh hn
       res hres
     cases rb with
     | one q =>
@@ -397,14 +429,15 @@ whole's, with the witness `sevenWit`.  `q`'s agreement comes from
 `agreeGA_seven`; `q`'s entry semantics at the label from the whole's, through
 `p`'s front there (`EntA.front`), or unchanged when `p`'s goal has no entry
 there. -/
-theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nx nex : NextL S} {a : Nat}
-    {Ls : List (Sure S)}
+theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {Go : Nat → Prop} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
+    {a : Nat} {Ls : List (Sure S)}
     (Fp : FrameG (Map := Map) nx.laz nx.th Qp g1 g2 nex) (Sp : FrontsG (Map := Map) Qp false g1 g2 nx.laz nex)
     (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a) (hbo : g0.bo ≤ g1.bo)
     (qlab : ∀ o ∈ (entries nx.laz).map Prod.fst, g0.bo ≤ o →
       o < g1.bo ∧ ∃ B th, HoonMap.get g1.blocks o = some ⟨[], B, Termin.hop th⟩)
-    (hr : RepointG g0 g1 a) (ha : a < g1.bo) (FR : FrontRG (Map := Map) Qq E g0 g1 nx a Ls) :
-    FrontRG (Map := Map) (sevenWit Qp Qq) E g0 g2 nex a Ls := by
+    (hre : g0.re ≤ g1.re) (hgp : ∀ r, r < g0.re → GoalReg nx.laz r → Go r)
+    (hr : RepointG g0 g1 a) (ha : a < g1.bo) (FR : FrontRG (Map := Map) Qq E Go g0 g1 nx a Ls) :
+    FrontRG (Map := Map) (sevenWit Qp Qq) E Go g0 g2 nex a Ls := by
   have p1 := Fp.re
   have p2 := Fp.bo
   obtain ⟨B, fin, hb0, FR⟩ := FR
@@ -414,15 +447,19 @@ theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nx nex : N
   have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk =>
     (hcf k (by omega)).trans (Fp.cfr.get_lt hk)
   have hdp : ∀ r, NMem dp r → g1.re ≤ r ∧ r < g2.re := fun r hr => Fp.dreg s u dp wp r hp hr
-  have hned1 : ∀ r, NMem (Need.pair ned dp) r → g1.re ≤ r := fun r hr =>
-    hr.elim (fun h => by have := hned r h; omega) (fun h => (hdp r h).1)
+  have hnedP : NedOK g1.re g2.re (SuOf nex.laz) (GoalReg nx.laz) ned :=
+    hned.mono (Nat.le_refl _) hre (fun _ _ h => Or.inr (Or.inl h)) hgp
+  have hned1 : NedOK g0.re g1.re (SuOf nx.laz) Go (Need.pair ned dp) :=
+    NedOK.pair (hned.mono p1 (Nat.le_refl _) (fun r _ h => (Fp.regs r h.mem).elim
+        (fun h' => Or.inr (Or.inl (h.to h'))) (fun h' => Or.inl h'.1)) (fun _ _ h => h))
+      (nedOK_of_ge (fun r h => (hdp r h).1))
   have hE : ∀ R : Map (Option Noun), HoldsN (Need.pair ned dp) R (C s0 wp) →
       HoldsN (Need.pair (Need.pair ned dp) (gsE false nx.laz)) R (C (C s0 wp) u) :=
     fun R hR => ⟨hR, by simp [gsE, HoldsN]⟩
   have hm : ∀ z, NMem (Need.pair ned dp) z → NMem (Need.pair (Need.pair ned dp) (gsE false nx.laz)) z ∨ z < g1.re :=
     fun z hz => Or.inl (Or.inl hz)
   have agq : ∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u :=
-    fun st' t' => (agreeGA_seven Fp Sp hbo qlab hcf hned hp ag st' t').conv hE hm
+    fun st' t' => (agreeGA_seven Fp Sp hbo qlab hcf hnedP hp ag st' t').conv hE hm
   have hentq : ∀ (st' : σ) (t' : Trace), ∃ b, HoonMap.get g1.blocks a = some b ∧
       EntA lib O c gul st' t' (Need.pair ned dp) g1.re (suresAt nx.laz a) a (unproxyBlob cf b).body
         (unproxyBlob cf b).fin (C s0 wp) u := fun st' t' => by
@@ -433,7 +470,7 @@ theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nx nex : N
       · rw [hF F1 _ hb1] at hb2
         cases hb2
         simp only [unproxyBlob, renBlob, renFin, List.map_append] at E2 ⊢
-        exact E2.front (fun A hA => (FP cf hcf lib σ O c gul st' t' ned A s0 s u dp wp hned hp hA).conv hE hm)
+        exact E2.front (fun A hA => (FP cf hcf lib σ O c gul st' t' ned A s0 s u dp wp hnedP hp hA).conv hE hm)
           (fun R hR => hR.1)
       · exact absurd hrp (hnr a hk)
     · have hne : a ∉ (entries nex.laz).map Prod.fst := fun hm' => by
@@ -470,7 +507,10 @@ theorem runOKGen_sevenGF {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : 
   have hal : a < g0.bo := by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
     exact hlab e he
-  refine frontRG_sevenQ Rp.toFrameG Rp.front hnr q2 (fun o ho l => ?_) hr (by omega) FR
+  refine frontRG_sevenQ Rp.toFrameG Rp.front hnr q2 (fun o ho l => ?_) Rq.re (fun x hx hm => by
+    rcases hm with hm | ⟨e, he, hm⟩
+    · exact (Rq.regs x hm).elim Or.inl (fun h => by omega)
+    · exact Rq.toFrameG.ereg_lt he hm hx) hr (by omega) FR
   obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
   obtain ⟨h, blk⟩ := Rq.labs e he
   refine ⟨?_, blk⟩

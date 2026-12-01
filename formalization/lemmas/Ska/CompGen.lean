@@ -59,6 +59,9 @@ order of `entries`. -/
 def suresAt (laz : Lazy S) (o : Nat) : List (Sure S) :=
   ((entries laz).filter fun e => decide (e.1 = o)).map fun e => e.2.sure
 
+/-- A register of one of the needs `Ls`. -/
+def InSures (Ls : List (Sure S)) (r : Nat) : Prop := ∃ L ∈ Ls, NMem L.ned r
+
 theorem filter_fst_nil {α : Type} (l : List (Nat × α)) (o : Nat) (h : o ∉ l.map Prod.fst) :
     l.filter (fun x => decide (x.1 = o)) = [] :=
   List.filter_eq_nil_iff.mpr fun x hx hd => h (List.mem_map.mpr ⟨x, hx, of_decide_eq_true hd⟩)
@@ -121,14 +124,14 @@ theorem FillSemL.nil (h : FillSemL (S := S) lib O c gul st t ned lo [] A s0 s) :
 
 /-- **Fills at one label compose** (the final pass puts the fill of each
 entry at a label in front of the block): with the registers of `L1` below
-`lo` and apart from those of `Ls`, and the input registers from `lo`. -/
+`lo` and apart from those of `Ls` and from the input registers. -/
 theorem FillSemL.cons {L1 : Sure S} {Ls : List (Sure S)} {A1 A2 : List Pole}
     (h1 : FillSem lib O c gul st t ned lo L1 A1 s0 s) (h2 : FillSemL lib O c gul st t ned lo Ls A2 s0 s)
-    (hl : ∀ x, NMem L1.ned x → x < lo) (hn : ∀ x, NMem ned x → lo ≤ x)
+    (hl : ∀ x, NMem L1.ned x → x < lo) (hn : ∀ x, NMem ned x → ¬ NMem L1.ned x)
     (hap : ∀ L ∈ Ls, ∀ x, NMem L1.ned x → ¬ NMem L.ned x) :
     FillSemL lib O c gul st t ned lo (L1 :: Ls) (A1 ++ A2) s0 s := by
   intro R hR
-  have nd : ∀ x, NMem ned x → ¬ NMem L1.ned x := fun x hx hm => by have := hl x hm; have := hn x hx; omega
+  have nd : ∀ x, NMem ned x → ¬ NMem L1.ned x := hn
   refine ⟨fun f => ?_, fun ⟨L, hL, nf⟩ => ?_⟩
   · obtain ⟨R1, r1, hh1, k1⟩ := (h1 R hR).1 (f L1 (by simp))
     have hR1 : HoldsN ned R1 s0 := HoldsN.agree ned (fun x hx => k1 x (Or.inl hx) (nd x hx)) hR
@@ -233,6 +236,9 @@ theorem AgreeG.toA {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {g
     (h : AgreeG lib O c gul st t cond ned g0 g1 laz s0 s) : AgreeGA lib O c gul st t cond ned g0 g1 laz s0 s :=
   ⟨h.1, fun o ho l => let ⟨A, B, th, h1, h2, h3⟩ := h.2 o ho l; ⟨B, th, h1, EntA.ofBlock h2 h3⟩⟩
 
+/-- **The registers of a lazy goal**: its sure need's and its entries'. -/
+def GoalReg (L : Lazy S) (x : Nat) : Prop := NMem L.sure.ned x ∨ ∃ e ∈ entries L, NMem e.2.sure.ned x
+
 /-- **The semantics of a goal entry's block that `+fork` re-pointed** (phase
 F of a `%6`, and L into F): for every program that agrees with the run's
 final state at every state and trace (`AgreeGA`, so a jump into a kid
@@ -245,11 +251,12 @@ entries at `a` and then `a`'s old body.  The precondition on a register that
 is not an input (the test's register, which `brz` reads) is the witness:
 `Q s v d w` with `d` fresh (`FrameG.dreg`) and held where the goal's jump is
 reached (`GoalSemCMD`).  Checked on the interpreter: `CompGenFCheck.lean`. -/
-def FrontRG (Q : Wit) (E : Need) (g0 g1 : Gen Map) (nex : NextL S) (a : Nat) (Ls : List (Sure S)) : Prop :=
+def FrontRG (Q : Wit) (E : Need) (Go : Nat → Prop) (g0 g1 : Gen Map) (nex : NextL S) (a : Nat)
+    (Ls : List (Sure S)) : Prop :=
   ∃ B fin, HoonMap.get g0.blocks a = some ⟨[], B, fin⟩ ∧
   ∀ cf : Map (Nat × List Nat), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
   ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (ned : Need) (s0 s v : Noun) (d : Need)
-    (w : Noun), (∀ r, NMem ned r → g1.re ≤ r) → Q s v d w →
+    (w : Noun), NedOK g0.re g1.re (SuOf nex.laz) Go ned → Q s v d w →
     (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
     (∀ (st' : σ) (t' : Trace), ∃ b, HoonMap.get g1.blocks a = some b ∧
       EntA lib O c gul st' t' ned g1.re (suresAt nex.laz a) a (unproxyBlob cf b).body (unproxyBlob cf b).fin s0 s) →
@@ -370,6 +377,15 @@ theorem FrameG.goalOut {L : Lazy S} {th : Jmp} {Q : Wit} {g0 g1 : Gen Map} {nex 
     · have := G.sregs r h; omega
     · exact h.2
 
+/-- A register of a result entry below the run's start is a goal register. -/
+theorem FrameG.ereg_lt {L : Lazy S} {th : Jmp} {Q : Wit} {g0 g1 : Gen Map} {nex : NextL S}
+    (F : FrameG (Map := Map) L th Q g0 g1 nex) {e : Nat × Lazy S} (he : e ∈ entries nex.laz) {r : Nat}
+    (hr : NMem e.2.sure.ned r) (hlt : r < g0.re) : GoalReg L r := by
+  rcases (F.eregs e he).2 r hr with h | h | h
+  · exact Or.inr h
+  · exact Or.inl h
+  · omega
+
 /-! ## The semantic core -/
 
 /-- **`FrontLB` between conjunctions**: after any ops `A` that fill the
@@ -378,10 +394,11 @@ ops `F` fill the needs `Ls` of ALL the goal's entries at that label.  Per
 goal entry (`FillSem` of one need) it would be false at a goal whose label
 holds two needs: for `[0 1]` (`F = []`) the fill `A` crashes when the
 subject fits one of them and not the other. -/
-def FrontLG (Q : Wit) (E : Need) (lo0 lo : Nat) (Ls' : List (Sure S)) (F : List Pole) (Ls : List (Sure S)) :
-    Prop :=
+def FrontLG (Q : Wit) (Su Go : Nat → Prop) (E : Need) (lo0 lo : Nat) (Ls' : List (Sure S)) (F : List Pole)
+    (Ls : List (Sure S)) : Prop :=
   ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace) (ned : Need)
-    (A : List Pole) (s0 s v : Noun) (d : Need) (w : Noun), (∀ r, NMem ned r → lo ≤ r) → Q s v d w →
+    (A : List Pole) (s0 s v : Noun) (d : Need) (w : Noun),
+    NedOK lo0 lo Su Go ned → Q s v d w →
     FillSemL (Map := Map) lib O c gul st t ned lo Ls' A s0 s →
     FillSemL lib O c gul st t (Need.pair (Need.pair ned d) E) lo0 Ls (A ++ F) (C (C s0 w) v) v
 
@@ -394,11 +411,14 @@ def FrontsG (Q : Wit) (x : Bool) (g0 g1 : Gen Map) (L : Lazy S) (nex : NextL S) 
   ∀ a ∈ (entries L).map Prod.fst,
     (∃ F : List Pole, FrontBlk g0 g1 a F ∧
       ∀ cf : Map (Nat × List Nat), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
-        FrontLG (Map := Map) Q (gsE x L) g0.re g1.re (suresAt nex.laz a) (F.map (renPole (unproxy cf)))
+        FrontLG (Map := Map) Q (SuOf nex.laz) (GoalReg L) (gsE x L) g0.re g1.re (suresAt nex.laz a)
+          (F.map (renPole (unproxy cf)))
           (suresAt L a)) ∨
-    (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) g0 g1 nex a (suresAt L a))
+    (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) (GoalReg L) g0 g1 nex a (suresAt L a))
 
-/-- **The forward `sem`** (`SemLB` with `AgreeGA`), the agreement handed at
+/-- **The forward `sem`** (`SemLB` with `AgreeGA`), for the registers `ned`
+of `NedOK` (made after the run, or made before it and not its goal's; the
+result's sure ones once `SuOf` is on), keeping `KeepN`; the agreement handed at
 EVERY state and trace: a kept dynamic hint runs its bond block's fill after
 the push, at `(tag, v) :: t` (track J, `RunOKGBT`), and the top builds the
 agreement for any trace. -/
@@ -409,9 +429,10 @@ def SemG (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm nex.th
+    GoalSemCMD lib O c gul Inv ν (KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned) st regs t tm nex.th
       L.sure th (Q s) r
 
 /-- **The backward `sem`** (`SemLBB` with `AgreeGA`). -/
@@ -421,11 +442,12 @@ def SemGW (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (t
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) →
+    NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
-      GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm
+      GoalSemCMD lib O c gul Inv ν (KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned) st regs t tm
         nex.th L.sure th (Q s) r
 
 /-- **The semantic core of a run at any lazy goal.** -/
@@ -448,44 +470,75 @@ structure OutG (L : Lazy S) (th : Jmp) (g0 : Gen Map) (nex : NextL S) : Prop whe
   jne : nex.th.there ∉ (entries nex.laz).map Prod.fst
   jgn : nex.th = th ∨ g0.bo ≤ nex.th.there
 
+/-! ## The old tower's tail steps at a cut need
+
+A step of the old tower that runs behind a part (`incConv`, `collConv`,
+`clqConv`, `eqqConv`, `equConv`, `unaryConv`) asks every register of `ned`
+after the run and keeps `(x < lo0 ∨ NMem ned x) ∧ ¬ Gs x`.  The new tower
+calls it at the cut `Need.ge lo ned`: what the part keeps for `ned` it keeps
+for the cut (`keepN_of_cut`), and what the step keeps for the cut is what
+the whole owes for `ned` (`keepN_to_cut`: a register of `ned` below the
+run's start is kept as an old one). -/
+
+theorem keepN_of_cut {lo0 lo : Nat} {Su Gs : Nat → Prop} {ned : Need} {x : Nat}
+    (h : (x < lo0 ∨ NMem (Need.ge lo ned) x) ∧ ¬ Gs x) : KeepN lo0 Su Gs ned x :=
+  Or.inl ⟨h.1.imp id (fun h => (nmem_ge.mp h).1), h.2⟩
+
+/-- (No sure register yet: `keepN_suOf`, `NedOK.two`.  With `SuOf` on, the
+step itself must keep the sure registers of the part.) -/
+theorem keepN_to_cut {lo0 lo : Nat} {laz : Lazy S} {Go Gs : Nat → Prop} {ned : Need}
+    (hned : NedOK lo0 lo (SuOf laz) Go ned) {x : Nat} (h : KeepN lo0 (SuOf laz) Gs ned x) :
+    (x < lo0 ∨ NMem (Need.ge lo ned) x) ∧ ¬ Gs x := by
+  obtain ⟨h1, h2⟩ := keepN_suOf.mp h
+  exact ⟨h1.elim Or.inl (fun hm => (hned.two hm).elim (fun h' => Or.inr (nmem_ge.mpr ⟨hm, h'⟩))
+    (fun h' => Or.inl h'.1)), h2⟩
+
 /-! ## The old tower feeds the new relation -/
 
-/-- **`RunOKLS` is `RunOKGen`** at a goal with distinct labels (the premise
-`Nodup` of `LOKS.run`) and a result without fresh entries (`hfr`: there
-`AgreeGA` is `AgreeLB`, which the old `sem` reads): `nodup` gives `LabDisj`,
-`GrowU` is `GrowG`, and the fronts read one need per label. -/
+/-- **`RunOKLS` is `RunOKGen`** at a goal without entries (`hL`: the old
+fronts ask every register of `ned` after the run) and a result without
+fresh entries (`hfr`: there `AgreeGA` is `AgreeLB`, which the old `sem`
+reads) and whose sure registers no fill reads (`hsu`: the old tower does not
+say that a run keeps the registers of its own sure need; a result without
+sure registers meets it by `SuOf.mem`).  The old `sem` asks every
+register of `ned` after the run, so it is taken at the cut `Need.ge g1.re
+ned`: the registers of `ned` below the run's start are kept as old ones
+are.  Since C18 the only callers are the leaves `[1 k]` and `[0 0]`. -/
 theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
     {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
-    (hg : ((entries L).map Prod.fst).Nodup) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo) :
+    (hL : entries L = []) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo)
+    (hsu : ∀ r, SuOf nex.laz r → False) :
     RunOKGen lib N P f L th Q x g0 g1 nex := by
   have hnd := R.nodup
   have toLB : ∀ {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-      {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
-      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeLB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
+      {cf : Map (Nat × List Nat)} {ned ned' : Need} {s0 s : Noun},
+      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeLB lib O c gul st t cf ned' g0 g1 nex.laz s0 s :=
     fun h => ⟨h.1, fun e he l => absurd (hfr e he) (by omega)⟩
+  have hk : ∀ {ned : Need}, NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned → ∀ z,
+      KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned z →
+      (z < g0.re ∨ NMem (Need.ge g1.re ned) z) ∧ ¬ NMem L.sure.ned z := fun hned z hz => by
+    rcases hz with ⟨h1, h2⟩ | ⟨_, h2⟩
+    · refine ⟨h1.elim Or.inl (fun hm => ?_), h2⟩
+      rcases hned z hm with h | h | h
+      · exact Or.inr (nmem_ge.mpr ⟨hm, h⟩)
+      · exact (hsu z h).elim
+      · exact Or.inl h.1
+    · exact (hsu z h2).elim
   refine { re := R.re, bo := R.bo, drop := R.drop, keep := R.keep, grow := R.grow.toG, cfr := R.cfr, lo := R.lo,
            hi := R.hi, ent := R.ent, regs := R.regs, dist := R.dist, eregs := R.eregs, labs := R.labs,
            labDisj := labDisj_of_nodup hnd, dreg := R.dreg, ncond := R.ncond, econd := R.econd,
            fronts := fun e he => Or.inl (let ⟨F, hb, _⟩ := R.front e he; ⟨F, hb⟩),
            nec := R.nec, front := ?_, sem := ?_, semB := ?_ }
   · intro a ha
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
-    obtain ⟨F, hb, hf⟩ := R.front e he
-    refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩
-    rw [suresAt_single hg he]
-    rcases hf cf hcf with ⟨L', hm, fs⟩ | ⟨hn, fs⟩
-    · rw [show e.1 = (e.1, L').1 from rfl, suresAt_single hnd hm]
-      intro lib σ O c gul st t ned A s0 s v d w hn hq hA
-      exact (fs lib σ O c gul st t ned A s0 s v d w hn hq hA.single).toL
-    · rw [suresAt_nil hn]
-      intro lib σ O c gul st t ned A s0 s v d w hn' hq hA
-      exact (fs lib σ O c gul st t ned A s0 s v d w hn' hq hA.nil).toL
+    rw [hL] at ha; cases ha
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => toLB (ag st' t))
-      hned regs hh hn
+    exact GoalSemCMD.mono (hk hned) (fun _ _ _ h => h)
+      (R.sem cf hcf c (Need.ge g1.re ned) σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
+        (fun st' => toLB (ag st' t)) (fun z hz => (nmem_ge.mp hz).2) regs hh hn.ge)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => toLB (ag st' t))
-      hned regs hh hn res hres
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c (Need.ge g1.re ned) σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
+      (fun st' => toLB (ag st' t)) (fun z hz => (nmem_ge.mp hz).2) regs hh hn.ge res hres
+    exact ⟨r, hm, GoalSemCMD.mono (hk hned) (fun _ _ _ h => h) G⟩
 
 end Comp
 end SkaModel

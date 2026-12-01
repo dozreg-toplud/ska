@@ -61,12 +61,17 @@ theorem ce_holdsS_fits {L : Sure S} {R : Map (Option Noun)} {s : Noun} (h : Hold
 
 /-- **`FrontSG` gives `FrontLG`**, when the goal's registers `E` lie below
 the run's start and apart from the result's needs, and the witness in the
-run's range (`FrontS.toLB` for conjunctions). -/
+run's range (`FrontS.toLB` for conjunctions); the goal's needs at the label
+are goal registers (`hGo`), and a sure register the fills read lies out of
+the run's range and in no need of the result at the label (`hsu`: what the
+state-level front does not say yet of the sure registers the run makes). -/
 theorem FrontSG.toLG {Q : Wit} {E : Need} {lo0 lo : Nat} {Ls' : List (Sure S)} {F : List Pole}
     {Ls : List (Sure S)} (h : FrontSG (Map := Map) Q E lo0 lo Ls' F Ls) (hl : lo0 ≤ lo)
     (hE : ∀ r, NMem E r → r < lo0 ∧ ∀ L' ∈ Ls', ¬ NMem L'.ned r)
-    (hd : ∀ s v d w r, Q s v d w → NMem d r → lo0 ≤ r ∧ r < lo) :
-    FrontLG (Map := Map) Q E lo0 lo Ls' F Ls := by
+    (hd : ∀ s v d w r, Q s v d w → NMem d r → lo0 ≤ r ∧ r < lo) {Su Go : Nat → Prop}
+    (hGo : ∀ L ∈ Ls, ∀ r, NMem L.ned r → Go r)
+    (hsu : ∀ x, Su x → (x < lo0 ∨ lo ≤ x) ∧ ∀ L' ∈ Ls', ¬ NMem L'.ned x) :
+    FrontLG (Map := Map) Q Su Go E lo0 lo Ls' F Ls := by
   intro lib σ O c gul st t ned A s0 s v d w hn hq hf R hR
   have hR0 : HoldsN ned R s0 := hR.1.1
   have hRd : HoldsN d R w := hR.1.2
@@ -100,14 +105,21 @@ theorem FrontSG.toLG {Q : Wit} {E : Need} {lo0 lo : Nat} {Ls' : List (Sure S)} {
       · intro L' hL' hm
         rcases hx' with hx' | hx'
         · rcases hx' with hx' | hx' | hx'
-          · have := (h.loc L' hL' x hm).1; have := hn x hx'; omega
+          · rcases hn x hx' with h' | h' | h'
+            · have := (h.loc L' hL' x hm).1; omega
+            · exact (hsu x h').2 L' hL' hm
+            · obtain ⟨L, hL, hm'⟩ := (h.loc L' hL' x hm).2 h'.1
+              exact h'.2 (hGo L hL x hm')
           · exact h.dis s v d w hq x hx' L' hL' hm
           · exact (hE x hx').2 L' hL' hm
         · obtain ⟨L, hL, hm'⟩ := (h.loc L' hL' x hm).2 hx'
           exact hnx L hL hm'
     · rcases hx' with hx' | hx'
       · rcases hx' with hx' | hx' | hx'
-        · exact Or.inr (Or.inl (hn x hx'))
+        · rcases hn x hx' with h' | h' | h'
+          · exact Or.inr (Or.inl h')
+          · exact (hsu x h').1.elim Or.inl (fun h => Or.inr (Or.inl h))
+          · exact Or.inl h'.1
         · exact Or.inr (Or.inr hx')
         · exact Or.inl (hE x hx').1
       · exact Or.inl hx'

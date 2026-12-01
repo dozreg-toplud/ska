@@ -166,11 +166,12 @@ theorem semCore_cons00 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {a
       simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, List.append_nil, fixO _ regsS, renFin,
         renJmp_nil _ hta]
   -- the registers kept
-  have hK : ∀ (ned : Need), (∀ x, NMem ned x → g1.re ≤ x) → ∀ y,
-      ((y < g0.re ∨ NMem ned y) ∧ ¬ NMem L.sure.ned y) →
+  have hK : ∀ (ned : Need), NedOK g0.re g1.re (SuOf nex.laz) (GoalReg L) ned → ∀ y,
+      KeepN g0.re (SuOf nex.laz) (fun x => NMem L.sure.ned x) ned y →
       ¬ NMem L.sure.ned y ∧ ¬ NMem hed'.sure.ned y ∧ ¬ NMem tel'.sure.ned y := by
-    intro ned hned y ⟨h1, h2⟩
-    have hy : y < g0.re ∨ g1.re ≤ y := h1.imp id (hned y)
+    intro ned hned y hy
+    obtain ⟨h1, h2⟩ := keepN_suOf.mp hy
+    have hy : y < g0.re ∨ g1.re ≤ y := h1.elim Or.inl (fun h => (hned.two h).elim Or.inr (fun h => Or.inl h.1))
     refine ⟨h2, fun hm => ?_, fun hm => ?_⟩
     · rcases rH y (hm1 y hm) with h | h
       · exact h2 h

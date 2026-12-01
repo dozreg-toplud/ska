@@ -382,7 +382,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       have hk : ∀ x, (NMem ned x ∨ x < g3.re) → (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) :=
         fun x hx => by
           rcases hx with h | h
-          · have := hned x h; exact ⟨Or.inl h, by omega⟩
+          · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
           · exact ⟨Or.inr (by omega), by omega⟩
       by_cases hm : e.1 ∈ (entries nex.laz).map Prod.fst
       · obtain ⟨B, th1, hg1, hE⟩ := ag2 e.1 hm (by omega)
@@ -427,7 +427,7 @@ theorem consSemPre_of (lib : Lib) : ConsSemPreOf S Map lib := by
       have hk : ∀ x, (NMem (Need.pair ned dp) x ∨ x < g2.re) →
           (NMem ned x ∨ x < g1.re) ∧ ¬ (g3.re ≤ x ∧ x < g1.re) := fun x hx => by
         rcases hx with (h | h) | h
-        · have := hned x h; exact ⟨Or.inl h, by omega⟩
+        · exact ⟨Or.inl h, by rcases hned.two h with h' | h' <;> omega⟩
         · have := hdp x h; exact ⟨Or.inr (by omega), by omega⟩
         · exact ⟨Or.inr (by omega), by omega⟩
       have hN : ∀ R : Map (Option Noun), HoldsN (Need.pair ned dp) R (C s0 wp) → HoldsN ned R s0 :=

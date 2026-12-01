@@ -83,7 +83,7 @@ variable {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun}
 walk's registers, the constant `k` into the piece's need. -/
 theorem medePiece_fill {N : Need} {lo hi o : Nat} {sur : Sure S} {A : List Pole} {k x : Noun}
     (hP : MedeP (Map := Map) k lo hi o sur A) (hd : Distinct sur.ned) (hr : ∀ r, NMem sur.ned r → r < lo)
-    (hN : ∀ y, NMem N y → hi ≤ y) :
+    (hN : ∀ y, NMem N y → hi ≤ y ∨ y < lo) :
     FillSem lib O c gul st t N lo sur A x k := by
   intro R _
   obtain ⟨S1, S2⟩ := hP lib σ O c gul st t R hd hr
@@ -91,7 +91,7 @@ theorem medePiece_fill {N : Need} {lo hi o : Nat} {sur : Sure S} {A : List Pole}
   obtain ⟨R', r, hh, kp⟩ := S1 f
   refine ⟨R', r, hh, fun y hy hn => kp y hn (fun ⟨a, b⟩ => ?_)⟩
   rcases hy with hy | hy
-  · have := hN y hy; omega
+  · rcases hN y hy with h | h <;> omega
   · omega
 
 /-- **An earlier part's fill of nothing in front of a fill.** -/
@@ -237,7 +237,8 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
   have frontAt : ∀ a ∈ (entries L).map Prod.fst, ∀ (As : List (Sure S × List Pole)),
       (As.map Prod.fst).Perm (suresAt L a) → (∀ p ∈ As, MedePR (Map := Map) k gE.re g3.re a p.1 p.2) →
       ∀ cf : Map (Nat × List Nat), (∀ kk, kk < g3.re → HoonMap.get cf kk = HoonMap.get g3.cond kk) →
-      FrontLG (Map := Map) (pureWit (Nomm.n1 k) (fun _ => Need.none) W) (gsE false L) g0.re g3.re
+      FrontLG (Map := Map) (pureWit (Nomm.n1 k) (fun _ => Need.none) W) (SuOf (ofSure (Sure.bunt : Sure S)))
+        (GoalReg L) (gsE false L) g0.re g3.re
         (suresAt (ofSure (Sure.bunt : Sure S)) a) (((As.map Prod.snd).flatten).map (renPole (unproxy cf)))
         (suresAt L a) := by
     intro a ha As pA qA cf hcf
@@ -249,9 +250,15 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
     obtain ⟨hv, rfl, rfl⟩ := hq
     simp only [pureEval, Option.some.injEq] at hv
     subst hv
-    have hNx : ∀ y, NMem (Need.pair (Need.pair ned Need.none) (gsE false L)) y → g3.re ≤ y := fun y hy => by
+    have hNx : ∀ y, NMem (Need.pair (Need.pair ned Need.none) (gsE false L)) y →
+        g3.re ≤ y ∨ (y < g0.re ∧ ¬ InSures (suresAt L a) y) := fun y hy => by
       rcases hy with (hy | hy) | hy
-      · exact hn y hy
+      · rcases hn y hy with h | h | h
+        · exact Or.inl h
+        · exact absurd h.mem (nb y)
+        · refine Or.inr ⟨h.1, fun ⟨L', hL', hm⟩ => h.2 (Or.inr ?_)⟩
+          obtain ⟨e, he, _, rfl⟩ := mem_suresAt hL'
+          exact ⟨e, he, hm⟩
       · exact hy.elim
       · exact hy.elim
     have FL := fillSemL_list (lib := lib) (O := O) (c := c) (gul := gul) (st := st) (t := t)
@@ -262,11 +269,15 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
         have hP : MedeP (Map := Map) k g0.re g3.re a p.1 p.2 := by
           have := (qA p hp).1; rw [reE] at this; exact this
         rw [← h2] at hP ⊢
-        exact medePiece_fill hP d.1 (fun r hr => d.2 r hr) hNx)
+        exact medePiece_fill hP d.1 (fun r hr => d.2 r hr) (fun y hy => (hNx y hy).imp id (·.1)))
       (fun p hp x hx => by
         obtain ⟨e, he, _, h2⟩ := memE p hp
         rw [← h2] at hx; exact (G.eregs e he).2 x hx)
-      (fun y hy => by have := hNx y hy; omega)
+      (fun p hp y hy hm => by
+        obtain ⟨e, he, _, h2⟩ := memE p hp
+        rcases hNx y hy with h | h
+        · have := (G.eregs e he).2 y (h2 ▸ hm); omega
+        · exact h.2 ⟨p.1, pA.mem_iff.mp (List.mem_map_of_mem hp), hm⟩)
       ((List.Perm.pairwise_iff (fun {L1 L2} hr r h1 h2 => hr r h2 h1) pA).mpr (labDisj_at G.labDisj a))
     exact FillSemL.preOne hA (FL.perm pA) (fun R hR => hR.1.1) (fun y hy => by
       rcases hy with ((hy | hy) | hy) | hy
@@ -312,10 +323,15 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
     rw [goJ_jmp0 _ _ _ _ hc]
     refine ⟨fun f => ?_, fun nf => S2 nf [] _⟩
     obtain ⟨R2, r2, hh2, k2⟩ := S1 f
-    refine ⟨R2, hh2.1, trivial, fun r hr => k2 r hr.2 (fun ⟨a, b⟩ => ?_), by rw [r2 [] _, execBlob_hop]⟩
-    rcases hr.1 with x | x
+    refine ⟨R2, hh2.1, trivial, fun r hr => ?_, by rw [r2 [] _, execBlob_hop]⟩
+    have hr' : (r < g0.re ∨ NMem ned r) ∧ ¬ NMem L.sure.ned r := hr.elim id (fun h => absurd h.2.mem (nb r))
+    refine k2 r hr'.2 (fun ⟨a, b⟩ => ?_)
+    rcases hr'.1 with x | x
     · omega
-    · have := hned r x; omega
+    · rcases hned r x with h | h | h
+      · omega
+      · exact nb r h.mem
+      · omega
   · -- the backward `sem`
     intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs' ag hned regs hh hn res hres
     refine ⟨_, (M s hs' gul tm _).mpr rfl, goalSemCMD_of_goalSemD hI htr (fun p hp => ⟨hp, rfl, rfl⟩) ?_⟩
@@ -330,10 +346,15 @@ theorem runOKGen_n1 (lib : Lib) {N : Needs} {P : Noun → Prop} {f : Noun} {k : 
     rw [goJ_jmp0 _ _ _ _ hc]
     refine ⟨fun f => ?_, fun nf => S2 nf [] _⟩
     obtain ⟨R2, r2, hh2, k2⟩ := S1 f
-    refine ⟨R2, hh2.1, trivial, fun r hr => k2 r hr.2 (fun ⟨a, b⟩ => ?_), by rw [r2 [] _, execBlob_hop]⟩
-    rcases hr.1 with x | x
+    refine ⟨R2, hh2.1, trivial, fun r hr => ?_, by rw [r2 [] _, execBlob_hop]⟩
+    have hr' : (r < g0.re ∨ NMem ned r) ∧ ¬ NMem L.sure.ned r := hr.elim id (fun h => absurd h.2.mem (nb r))
+    refine k2 r hr'.2 (fun ⟨a, b⟩ => ?_)
+    rcases hr'.1 with x | x
     · omega
-    · have := hned r x; omega
+    · rcases hned r x with h | h | h
+      · omega
+      · exact nb r h.mem
+      · omega
   · -- no re-pointing
     intro a ha hr
     obtain ⟨B, fin, F, o1, o2, F2, hb0', hb1, l1, u1, l2, u2, hb2⟩ := hr

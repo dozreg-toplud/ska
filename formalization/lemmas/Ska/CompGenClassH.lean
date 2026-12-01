@@ -123,13 +123,16 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG (pureK_cons p q) M Mp Mq Rq Rp X
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG (pureK_cons p q) M Mp Mq Rq Rp (CA.halfH G).goalReg
+    (CA.halfT G).goalReg X
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
   refine ⟨consWit consK Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha
   obtain ⟨F, hb, hf⟩ := FS a ha
   refine Or.inl ⟨F, hb, fun cf hcf => ?_⟩
   exact (hf cf hcf).toLG Fr.re (fun r hr => by simp [gsE, NMem] at hr) Fr.dreg
+    (fun L' hL' r hr => by obtain ⟨e, he, _, rfl⟩ := mem_suresAt hL'; exact Or.inr ⟨e, he, hr⟩)
+    (fun _ h => h.off.elim)
 
 end Comp
 end SkaModel

@@ -68,6 +68,12 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
   have b1 := hp.bo
   have r0 := hpre.1
   have b0 := hpre.2.1
+  have hnedP : ∀ {ned : Need}, NedOK g0.re g1.re (SuOf nexp.laz) (GMem goal) ned →
+      NedOK g'.re g1.re (SuOf nexp.laz) (GoalReg (ofSure u)) ned := fun hned =>
+    hned.mono (Nat.le_refl _) r0 (fun _ _ h => Or.inr (Or.inl h)) (fun x hx hm => by
+      rcases hm with hm | ⟨e, he, _⟩
+      · have := ha x hm; omega
+      · rw [e0] at he; cases he)
   have hkb : ∀ o', o' < g'.bo → HoonMap.get g1.blocks o' = HoonMap.get g'.blocks o' :=
     fun o' h => hp.keep o' h (by rw [e0]; simp)
   have lab' : ∀ e ∈ entries nexp.laz, g'.bo ≤ e.1 := fun e he =>
@@ -92,15 +98,20 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
     · exact ⟨Or.inr (by omega), h.2⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
     obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
-    exact unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned htr
-      (goalSemCMD_toCM (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' t' => (ag st' t').restrict b0) hned regs hh hn))
+    exact goalSemCM_monoK (fun x hx => keepN_to_cut hned hx) _ _
+      (unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1
+        (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2) htr
+        (goalSemCM_monoK (fun x hx => keepN_of_cut hx) _ _
+          (goalSemCMD_toCM (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr
+            hs hb (fun st' t' => (ag st' t').restrict b0) (hnedP hned) regs hh hn))))
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').restrict b0) hned regs hh hn res hres
-    exact ⟨_, bw hs hmb, unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned
+      (fun st' t' => (ag st' t').restrict b0) (hnedP hned) regs hh hn res hres
+    exact ⟨_, bw hs hmb, goalSemCM_monoK (fun x hx => keepN_to_cut hned hx) _ _ <|
+      unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1
+      (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2)
       htr
-      (goalSemCMD_toCM G)⟩
+      (goalSemCM_monoK (fun x hx => keepN_of_cut hx) _ _ (goalSemCMD_toCM G))⟩
 
 /-- The terminator of the block `+simple-next` makes for a goal `%done`
 (`[don r]`) or `%pick` (`[brn r z o]`). -/
@@ -255,7 +266,9 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
     rw [← hr.2]; exact TagCS.of_eqs rfl rfl rfl
   have e0 : entries nex.laz = [] := by rw [hl]; exact entries_ofSure _
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
-  refine ⟨(R.toB (N := N)).toGD e0, (by rw [hl]; exact Raw.labUniq_ofSure _), ?_, (fun e he => absurd he (nE e)),
+  refine ⟨(R.toB (N := N)).toGD e0 (fun r h => by
+      have := h.mem; rw [hl] at this; simp [ofSure, Sure.bunt, NMem] at this),
+    (by rw [hl]; exact Raw.labUniq_ofSure _), ?_, (fun e he => absurd he (nE e)),
     (fun e he => absurd he (nE e)), T2, fun e he => absurd he (nE e)⟩
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]

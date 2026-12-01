@@ -76,9 +76,9 @@ theorem frontLG_cons00 {a b : Nat} {W : Noun → Noun} {lo0 hi1 : Nat} {Ms Fs Ts
       ∃ R', Runs lib O c gul st' t Ps R R' ∧ (∀ L ∈ Es, HoldsN L.ned R' (C x y)) ∧
         ∀ y, (∀ L ∈ Es, ¬ NMem L.ned y) → SkaModel.read y R' = SkaModel.read y R)
     (hreg : ∀ y, (∃ M ∈ Ms ++ Hs ++ Ts', NMem M.ned y) → (∃ L ∈ Es, NMem L.ned y) ∨ (lo0 ≤ y ∧ y < hi1))
-    (hlo : lo0 ≤ hi1) :
-    FrontLG (Map := Map) (pureWit (Nomm.cons (Nomm.n0 a) (Nomm.n0 b)) (fun _ => Need.none) W) Need.none lo0 hi1
-      Ms (Pc ++ Ps) Es := by
+    (hlo : lo0 ≤ hi1) {Su Go : Nat → Prop} (hsu : ∀ z, Su z → ∀ M ∈ Ms ++ Hs ++ Ts', ¬ NMem M.ned z) :
+    FrontLG (Map := Map) (pureWit (Nomm.cons (Nomm.n0 a) (Nomm.n0 b)) (fun _ => Need.none) W) Su Go Need.none
+      lo0 hi1 Ms (Pc ++ Ps) Es := by
   intro lib σ O c gul st t ned A s0 s v d w hn hq hA
   obtain ⟨hv, rfl, rfl⟩ := hq
   obtain ⟨x, y, hx, hy, rfl⟩ := ch_pure_cons hv
@@ -105,7 +105,10 @@ theorem frontLG_cons00 {a b : Nat} {W : Noun → Noun} {lo0 hi1 : Nat} {Ms Fs Ts
         rcases hreg z ⟨M, hM, hm⟩ with ⟨L, hL, hl⟩ | ⟨h1', h2'⟩
         · exact hnE L hL hl
         · rcases hz with hz | hz
-          · have := hn z hz; omega
+          · rcases hn z hz with h | h | h
+            · omega
+            · exact hsu z h M hM hm
+            · omega
           · omega
       have outF : ∀ F ∈ Fs ++ Ts, ¬ NMem F.ned z := fun F hF hm => by
         rcases List.mem_append.mp hF with hF | hF
@@ -323,6 +326,7 @@ theorem frontsG_cons00 {L : Lazy S} {th : Jmp} {a b : Nat} {g0 g1 : Gen Map} {ne
         (fun x hx => unproxy_none (by rw [hcf x hx.1, CA.cond]; exact hx.2)) (regsC.append regsS)
     rw [ren]
     exact frontLG_cons00 ph1 ph2 ph3 pt1 pt2 pt3 Cfit Crun Sfit Srun hregC (Nat.le_trans rS rC)
+      (fun _ h => h.off.elim)
 
 end Comp
 end SkaModel
