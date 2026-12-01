@@ -14,7 +14,8 @@
 ::  left, i.e. the mono run compiled nothing) and the bells it added to
 ::  nary.cache.  Then the real poke.  Gates take the state as an argument.
 ::  A %call line is printed only where the field fails at that call.
-::  Output hintcalls.txt (2026-12-01, 15 s): 206 hinted keys, the field
+::  Output hintcalls.txt (2026-12-01, 15 s; one line per print, the run of
+::  runhoon.sh, which evaluates twice, cut to the first): 206 hinted keys, the field
 ::  holds at 198; it FAILS at 8: (1) a MISS at %hp %hq %hs %ht %hu (static,
 ::  dynamic, %12, %mean hint, and a call whose product is unused): the
 ::  callee (cn n) is not in nary.cache after +compile-scc-in (+inlined
