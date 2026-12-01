@@ -85,19 +85,8 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         memSweepCall_of_AT (Or.inr rfl) hrs hPS hre hset hcn topH_nil hR (hleftMay st b ML CACHE hb hR)))
   have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env SC0 inl P SCC
     CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st bl ML pes =>
-      finGateS2_of (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd rfl hring
-          (pes.map fun np => (bl, np)) fun b np h => by
-        have hbl : b = bl := by
-          cases pes with
-          | none => cases h
-          | some np' => simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h; exact h.1.symm
-        subst hbl
-        have hc6 : slot? 6846 (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some COLE := by
-          have h0 := hcs
-          simp only [nock_exec] at h0
-          simp only [memDCtx, nock_exec]
-          exact h0
-        exact ⟨by simp only [memDCtx, nock_exec], ⟨COLE, hc6, hcole b⟩⟩
+      finGateS2_cole (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd hring hcs hcole SCC CODE JH ML
+        bl pes
   have hmust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) st0).ml TOP →
       MemGate (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P SCC x))
         (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
