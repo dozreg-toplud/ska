@@ -37,6 +37,8 @@ and `-- END gen rfcut`.
                                                 ana_fpArm, ana_sfeArm)
     +sane (layer 4)                             snaArm, snaBat, snaIn: snaEnd, snaMet, the loops
                                                 snaTas, snaTa, snaUtf
+    +scot (layer 4), for the label              scotArm, scotBat (scot_at); layer 4 in `ana`
+                                                (ana_layer4)
 """
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -105,6 +107,14 @@ K = cut('rfChild', B['rfChild'],
          ('rfL1', 'the battery of `past-loop`'),
          ('rfPrAtomBatt', 'the print `fast-atom-batt`'), ('rfPrLostBatt', 'the print `fast-lost-batt`'),
          ('rfPrWeird', 'the print `fast-weird-axis`')], 'rfChild')
+# `past`: `~(tap in (~(uni in A) B))`, the two sets cut out: A of `root`, B of `batt`, both on the
+# subject `[fore batt axis ..]`
+cut('rfPast', K['rfPast'],
+    (8, '*', 9, '*', (10, (6, 7, (0, 3), 8, (8, '*', 9, '*', (10, (6, 7, (0, 3), 'rfPastA'), 0, 2)),
+                       9, 2, 10, (6, 7, (0, 3), 'rfPastB'), 0, 2), 0, 2)),
+    [('rfPastA', '`?.  (~(has by root.gen) data.fore)  ~  ?.  (all:ca cape.fore)  ~  (~(get ju root.gen) data.fore)`'),
+     ('rfPastB', 'the parents in `batt.gen`: `(~(get ju batt.gen) data.batt-fore)` of `(pull:so fore 2)`')],
+    'rfPast')
 L1 = cut('rfL1', K['rfL1'],
          (7, (0, 1), 6, (5, (1, 0), 0, 6), 'rfPrMissParent', 8, ((0, 254), 0, 12), 8, 'rfSocks',
           8, (1, 'rfL2'), 9, 2, 0, 1),
@@ -149,6 +159,25 @@ cut('snaIn', SB['snaIn'],
      ('snaTa', 'the battery of the loop of `%ta`'), ('snaUtf', 'the battery of the loop of other bases')], 'snaIn')
 extra = ['theorem ana_%sArm : slot? %s ana = some %sArm := by kernel_rfl' % (nm, lax(path), nm)
          for nm, path in [('fp', 's8/fast-parent'), ('sfe', 's8/safe')]]
+# the label `(cat 3 -.name (scot %ud +.name))`: +scot (layer 4), its `rent` of the door `co` is
+# `~+  `@ta`(rap 3 rend)` (checked here, run through `coDoorBat`); +rap is `rapBat` of
+# Compiler/MookTon.lean
+sc = arm('s13/scot')
+roots.append(('scotArm', 'armtab.«s13/scot».arm', sc, 'the arm `scot` of layer 4: its gate'))
+cut('scotArm', sc, (7, (8, (1, '*'), (1, 'scotBat'), 0, 1), 11, '*', 0, 1),
+    [('scotBat', 'the battery of `scot` of layer 4')], 's13/scot')
+grab(arm('s13/co/rent'), (11, '*', 11, (cord('memo'), 1, 0), '*'), 's13/co/rent')
+# the axis of a layer in `ana`, from the axes of the cores in the pill's core
+_cores = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'pillarms', 'armtab.json')))['cores']
+def rel(inner, outer):
+    """the axis of the core `inner` in the core `outer` (both spines of the pill's core)"""
+    a, b = _cores[inner]['abs'], _cores[outer]['abs']
+    k = a.bit_length() - b.bit_length()
+    assert a >> k == b, (inner, outer)
+    return (1 << k) | (a & ((1 << k) - 1))
+extra += ['theorem sane_at : slot? %s layer4 = some snaArm := by kernel_rfl' % lax('s13/sane'),
+          'theorem scot_at : slot? %s layer4 = some scotArm := by kernel_rfl' % lax('s13/scot'),
+          'theorem ana_layer4 : slot? %d ana = some layer4 := by kernel_rfl' % rel('s13', 's8')]
 
 # Lean text, as `cut_text` writes it, the prints as `psF`
 N = {r[0]: r[2] for r in roots}

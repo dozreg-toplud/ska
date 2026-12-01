@@ -43,10 +43,11 @@ pill (`HaltLeaves16.regs`).
   assumed entry `rfRtSumm`), every return of the gate is `[miss reg]` or
   `[miss reg']` with `reg'` a return of `+register-template` on `reg` at a
   cell path.
-* `RegFastRet RegsGood` is not proved: the gate reads maps (`+has:by`,
-  `+get:ju`, `+put:ju`, `+tap:in`, `+uni:in`), `+huge:so`, `+darn:so`,
-  `+sane`, `+scot %ud` and the normalizing loop of `+register-template`, none
-  of which an abstract run of shapes shows to return.
+* `RegFastRet RegsGood` is proved in `RegisterFastHalts.lean` (`regFastRet`,
+  F9 2026-12-01), on the cut of the gate by Hoon path (`RegisterFastCut.lean`)
+  and the links of `RegisterFastRet.lean`: an abstract run of shapes does not
+  show that the maps, `+huge:so`, `+darn:so`, `+sane`, `+scot %ud` and the
+  loops return.
 -/
 
 namespace Formalization

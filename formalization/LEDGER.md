@@ -1609,7 +1609,11 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
 predicate `JG`, asked at the states of the invariant):
 - `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
+- `fast`: NO LONGER A HYPOTHESIS (F9, 2026-12-01): `regFastRet : RegFastRet RegsGood` is proved
+  (`Compiler/RegisterFastHalts.lean`: `+index-arms` and `+register-template` return, `idxTrap_ret`,
+  `rtBat_ret`; `huge:so` and `darn:so` answer, `hugeMk_some`, `darn_child`; the loops, `rfL1_ret`,
+  `rfL2_ret`); the field is gone from `HaltLeaves16`, which now asks `root` only.  History:
+  `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
   `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
   `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
   RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
@@ -1617,8 +1621,11 @@ predicate `JG`, asked at the states of the invariant):
   (`tools/hoon/fastret.hoon`, 132 adversarial runs at `RegsGood` registrations), the gate is
   cut (`tools/gen/rfcut.py`, `Compiler/RegisterFastCut.lean`), and `+safe`, `+fast-parent`
   and `((sane %tas) b)` return (`sf_run`, `fp_run`, `sane_tas`, `Compiler/RegisterFastRet.lean`);
-  open: `+scot %ud`, the calls of `+so`, `+ca` and the maps at the gate's subject, the return
-  of `+register-template` (normalize trap, `+index-arms`), the two loops, the gate's run.
+  since F8 (2026-12-01) also the label (`rfLabel_run`, `scot_ud`), every call of the gate on
+  its subject in `ana` (`rfAllClue_run` .. `rfDarn_run`, `rfPast_run`, `rfSocks_run`) and the
+  normalize trap of `+register-template` (`rtNormBat_ret`, `rtNorm_ret`); open: `+index-arms`
+  returns (P's cut `idxArm`/`idxBat`/`idxTrap`, on integration) and the tail of
+  `+register-template`, the template of the sock loop not `%void`, the two loops, the gate's run.
 - `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
 - `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
   (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
@@ -1685,9 +1692,10 @@ CSet libP HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D
 a `%6` on its `%done` spine; `Closed0N6` with a `PickFrag` test open).  Believed true; open.
 
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`; `RegFastOK RegsGood`
-is `regFastOK_of idxSets fast`):
+is `regFastOK_of idxSets regFastRet`):
 - `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood`.  Believed true; open (F is changing this field).
+- `fast`: NO LONGER A HYPOTHESIS (F9, 2026-12-01): `regFastRet : RegFastRet RegsGood` is proved
+  (`Compiler/RegisterFastHalts.lean`); the field is gone from `HaltLeaves16`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
   `refR` there).  Believed true; open.
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
