@@ -1528,7 +1528,10 @@ THE HYPOTHESES (record, field, owner, one line each):
 - `optPill` (P): the pill's `+optimize` on `ref0`'s forms.
 - `inlPill` (no owner): `+inlined` is `inlinedM`.
 - `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (ref0 D) ..)`.
-- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`); since K11 the first blocker of
+  `eraseU` / `eraseF` is ONE statement, `RunSim` (`Ska/CompRingSim.lean`: the run through rings simulates
+  the plain run at `env.noRing` up to `GenRing`), the leaves follow by `ringEraseU_of_sim` /
+  `ringEraseF_of_sim` with three ring-blind steps (`+kerf`, `coerceLazyL`, `toStraightF`).
 - `optRing` (H): `OptRing Ar`.
 
 `StableLeaves Ar D` (the small leaves of A's four theorems):
