@@ -181,7 +181,7 @@ theorem compState15 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
     (hC : CompLeaves15 Ar D FM FN) : CompStateOn Ar libP (refDH CSet D snP) I14 (Rd14 Ar) where
   unary := by
     intro st b q s n c' hrd hq hu
-    rcases hrd.2 with hg | ⟨st0, s0, f0, r, hg, e1, rfl, rfl⟩
+    rcases hrd.2 with ⟨-, hg⟩ | ⟨st0, s0, f0, r, ⟨-, hg⟩, e1, rfl, rfl⟩
     · exact hC.unaryDire st b q s n c' hg hrd.1 hq hu
     · exact unaryMid15 hR hP hC.unaryEnv hC.unaryCache hg e1 hq hu
   scc := hC.scc

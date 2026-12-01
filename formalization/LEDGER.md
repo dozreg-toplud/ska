@@ -1727,10 +1727,13 @@ also feed `direPokeAt`):
   only the soft branch of `table` can hold (K9, `tools/hoon/memoscc.hoon`).
 - `flags` (P): `FlagsLoob flagsOf` at `PGood6` states.  Believed true (`flagsLoob_flagsOf` from
   `FlagSol`, not wired).
-- `env` (K, I; G picks `D`): `UnaryEnvIsR D true`.  Believed true for the `D` of the real
-  compiler; waits on a concrete `D`.
-- `cache` (I, K): `UnaryCacheOKR Ar (refS D) true`.  Believed true (the ring+soft exception is
-  gone with the ring in the soft model, I3/I4).
+- `env` (K, I; G picks `D`): `UnaryEnvIsR Ar D` (RESTATED, G4, 2026-12-01, `Assemble17.lean`):
+  where the pokes run `+compile-unary` (`UnaryRun`), an environment at which K's record
+  `GateRestAt` holds compiles the key's nomm as `D.env` does.  Until G4 it had no premise on
+  `need`, `sure`, `sof` and was UNSATISFIABLE (see THE INSTANCE below).  Believed true for a `D`
+  that is the loop's fixed point; checked, `tools/hoon/unaryenv.hoon` `%run`.
+- `cache` (I, K): `UnaryCacheOKR Ar (refS D) true`, since G4 at `UnaryRun` states.  Believed true
+  (the ring+soft exception is gone with the ring in the soft model, I3/I4).
 
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
 - `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
@@ -1845,11 +1848,95 @@ is `full17` at the concrete arms `ArP` and data `DOf T` (`T : FinTab`, the SCC l
   FINDING: `PiecesEq.env` compares environments as functions, so `D.env` must answer only at
   the bells a bell reaches (`envD` is masked); an unmasked `envOf CODE ..` fails `StableDR`.
 - `hC.inlPill`: true by definition at `DOf T` (`inlPill_DOf`); the record `hC` is still asked whole.
-- `hU.env : UnaryEnvIsR (DOf T) true`: **UNSATISFIABLE AS STATED, for every `D`** (it quantifies
-  over every `need`, `sure`, `sof`; `unaryEnvIsR_blind`; `Glue/Instance17Check.lean`;
-  `tools/hoon/unaryenv.hoon`: 5 of 7 reached hint-free keys hold a direct call, three shapes of
-  callee need).  So `full17` is vacuous until `unaryAtS_of` takes `UnaryOutD` (K's `UnaryOutR` at
-  `D.env`) in place of the pair `UnaryOutR`, `UnaryEnvIsR`: `unaryAtR_of_outD` is that proof.
+- `hU.env : UnaryEnvIsR (DOf T) true` WAS **UNSATISFIABLE AS STATED, for every `D`** (it quantified
+  over every `need`, `sure`, `sof`; `Glue/Instance17Check.lean`; `tools/hoon/unaryenv.hoon`: 5 of 7
+  reached hint-free keys hold a direct call, three shapes of callee need).  So `full17` was vacuous.
+  REPAIRED (G4): see SATISFIABILITY below.
+
+SATISFIABILITY (G4, 2026-12-01): `full17` WAS VACUOUS, twice over, and both are repaired.
+1. `UnaryLeaves17.env` (above).  Now `UnaryAtR` comes from `UnaryOutD` (the pill's
+   `+compile-unary` is the model at `D.env`) and `UnaryCacheOKR` (`unaryAtR_of`), and `UnaryOutD`
+   from K's gate at one record (`unaryOut_of_rest`) and the tie `UnaryEnvIsR Ar D`, whose premise
+   is the record (`unaryOutD_of_gate`).
+2. THE SAME DEFECT ONE LEVEL UP: `UnaryAtR`, `UnaryCacheOKR`, `CompStateOnR.unary` and
+   `CompLeaves16.answers` at `Rd17` were asked at EVERY `PGood6` state (`Rd14` did not say
+   "reached").  `PGood6` has no clause on the straights of `nary.cache` nor on the values of
+   `sure.cache`; `+compile-unary` reads the callees' needs there; the reference is a function of
+   the table.  So two `PGood6` states with one table and two caches refute, for every reference,
+   the half that had no premise on the cache: "the code is the reference's" of `UnaryAtR` and of
+   `CompStateOnR.unary` (and `UnaryOutD` at every `PGood6` state: `unaryOutD_cacheBlind`,
+   `Glue/Instance17.lean`; on the real compiler `unaryenv.hoon` `%doc`: the callee's `nary.cache`
+   entry replaced by another bell's, the caller's code differs at 4 of 4, no crash).  The halves
+   with the premise `CacheOKR` (`UnaryCacheOKR`, `answers`) are not refuted by that cache (it
+   breaks the premise); `CacheOKR` does not bind `sure.cache`, which the compile also reads, so
+   they were UNKNOWN there.  Now `Rd14` says "reached" (`reachOn14` / `reachOn16` had the fact in
+   hand) and all four are asked at `UnaryRun` states (a reached state, or the state of `%full`
+   after `+ska-poke` from one, after `+scc-of`).
+What a satisfying `D` needs is that the code, the callees' needs and the `nary` forms a run of
+`+compile-unary` gives at a reached state are a function of the table, `jets-hot` and the bell,
+not of the cache's history: `unaryenv.hoon` `%run` (the warm run against the empty cache at the
+same table, at every key after each of 9 pokes, 4 of the 12 keys hinted: code 67 of 67, needs
+36 of 36, `sure` 36 of 36, `nary` forms 99 of 99 equal), and A's `stable.hoon` (every cache entry against a cold compile, 1,394
+pairs).
+
+EVERY HYPOTHESIS OF `full17`, READ FOR THE SAME DEFECT (a quantifier over an environment, a need,
+a class, a table or a state that nothing ties to the compiler's own).  "Shape" is what was read;
+no hypothesis below is proved satisfiable in Lean (that needs the model of the SCC loop).
+- `hR : Route14`: SATISFIABLE, proved (`route17`).  `jet`, `fold`, `frozen` are witnesses, not
+  free parameters: nothing but `hR` reads them, `BakeDrops` is proved at every triple, and a
+  triple at which `hR` and `hP.full` both hold is one at which the model's poke is the pill's.
+  At `ArP` they are `jetP`, `&`, `|`; `jetP` is read against the Hoon (1863 to 1868; the molds
+  `regs` 712 and `jets` 757: `core` second and `arms` fourth of the registrations, `call.cole`
+  at axis 126, the seek `&` when `dat` has no entry); it cannot be run (`coleMatchP` is the
+  pill's gate read back).
+- `hP.full`: shape sound (every `CorIn` core is a reached one).  Unknown; believed.
+- `hP.fullKeeps`, `hP.dire.onKeys`, `DireLeaves.naryHit`: at reached states.  Believed.
+- `hP.dire.unaryKeeps` (every `PGood` state, ANY bell and ANY set `sc`), `cacheKeeps`, `sccsIs`,
+  `leaves.imageH`, `leaves.naryMiss` (every `PGood6` state): UNKNOWN at unreached states.  They
+  speak of the class and the shape of what `+compile-unary` / `+compile-scc` RETURN, not of its
+  equality with a reference, so an arbitrary cache does not refute them by the argument of 2;
+  not refuted, not checked off the reached states (`naryMiss`: N's note above).  The same
+  restriction to `UnaryRun` / reached states would make them safe; they are P's and K's.
+- `hU.gate8 : GateRest8All` (every `PGood6` state with `jets-hot = ~`): shape sound, the
+  environment is existential, so `agree` can take the needs of whatever cache is there.  Its
+  fields `csi`, `table`, `callees` at an unreached state with an arbitrary cache: UNKNOWN.
+- `hU.flags`: a fact of the table.  Believed (P's `flagsLoob_flagsOf`, not wired).
+- `hU.env`, `hU.cache`: repaired (1, 2).  Satisfiable iff a run's output is a function of the
+  table; checked (`%run`).
+- `hC.scc`, `hC.answers` (at `I17` / `Rd17`, reached since 2): shape sound.  Believed.
+- `hC.callee`: at EVERY `InvK` table, EVERY jets noun and EVERY `jets-hot`.  Alone it is
+  satisfied by `need = none`; with the others it is the fixed-point equation of the loop.  At
+  `DOf T` the jets noun enters only through the rings and `hotP`, and `T.need` does not read it:
+  at `jets-hot = ~` nothing but the rings depends on it (`ringBlind_DOf`); at `jets-hot ≠ ~` two
+  jets nouns can give a callee two inlined nomms, so `T.need` must be `none` wherever they
+  differ, which costs nothing (no pill-side leaf is asked at `jets-hot ≠ ~`).  No contradiction
+  found; UNKNOWN at unreached `InvK` tables (model-internal: no pill statement there).
+- `hC.inFrag` (any `N`: here `refN Ar (refS D)`), `hK : ClassLeavesH` (every `snd`, `env`, `N`,
+  under the class premise `FM snd env N bl nm`): the class is a predicate OF `env` and `N`, so
+  the quantifiers are tied by it.  `hK` alone holds at the empty class, `inFrag` alone at the
+  full one; that ONE pair of classes has both is the open contract of the compile (C, D, G, H,
+  J).  UNKNOWN; not the defect.
+- `hC.optPill`, `hC.ring`: model-internal, at every `InvK` table, jets noun, `jets-hot`.
+  `optimizeP` is the pill's gate read back, so `optPill` says the pill's `+optimize` returns on
+  the model's forms; `callOpR` / `jumpOpR` are total in the ring noun (`ringOfNoun`), so an
+  arbitrary jets noun cannot crash the ring run alone.  Believed.
+- `hC.inlPill`: true by definition at `DOf T`.
+- `hC.optRing : OptRing Ar`: over ALL pairs of straights, untied to the compile.  `TreapMap` is
+  the subtype of canonical maps, so `RingSameN` ties the two block by block; where the pill's
+  `+optimize` crashes `optimizeP` is the identity, so the leaf also asks that it crashes on both
+  or neither.  UNKNOWN off the compiler's image; believed (H).
+- `hS.ringBlind`: proved at `DOf T`.  `hS.stableD`: at reached states; at `DOf T` it is
+  `FramePoke`.  Believed (`stable.hoon`).
+- `hS.sndFrame : SndFrame Ar`: over EVERY `env`.  Not the defect: the two sides are one function
+  at two `+sound`s that agree on every nomm of an old entry whatever the need asked (a closed
+  table whose old entries are kept), so the environment does not matter.  Believed.
+- `hSo : SoftLeaves`: `contract` at every `InvK` table, jets noun, `jets-hot` (model-internal,
+  the soft twin of `hK` with `inFrag`: UNKNOWN); `stable` at reached states; `jets` at ANY two
+  jets nouns: at `DOf T` only the rings and `hotP` (empty at `~`) read the jets noun, so the two
+  sides differ in ring ops only.  No contradiction found.
+- `hH.root`: at reached states.  Believed.
+At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T FM FN`
+(`Glue/Instance17.lean`), and `full17_inst T hP hG hFl hO hQ hK hT : Ska.Full`.
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 
