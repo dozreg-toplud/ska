@@ -62,6 +62,17 @@
 #   [%cd S b words]                  the record of [%cs ..] for a call of +coerce-soft on the same
 #                                    sample with mode.gen = %drop (pessdump-fast.txt: the first of
 #                                    the two evaluations)
+#   sccreal.py OUTDIR --hint --one   (track I11) the conjuncts of `Compiler.OneCalleeS` that the compiler can
+#                                    check by execution: the prints of --hint and
+#   [%oc S b one noself sccs code inl nary sure sur]
+#                                    in member on the %done path, after the run: the SCC is [b ~ ~];
+#                                    b is not among its own calls; sccs.cache holds [~ scc] at b; the
+#                                    nomm +inlined returned is the nomm of the code entry; inl.cache
+#                                    holds it; b is not a key of nary.cache; nor of sure.cache (loobeans,
+#                                    0 is yes); the raw sur
+#   [%oe entries]                    after each case: [mug-of-bell need (unit sure)] of every key of
+#                                    nary.cache (what a later caller reads)
+#   sccreal.py --one-check OUT.txt   one line per %done compile and a summary (tools/hoon/onecallee.txt)
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 W = os.path.abspath(os.path.join(D, '..', '..', '..'))
@@ -526,9 +537,53 @@ if sys.argv[1] == '--pess-lean':
     sys.exit(0)
 
 if sys.argv[1] == '--hint-dump':
-    # the records of a run, the first evaluation, one per line (what `records` reads back)
+    # the records of a run, the first evaluation, one per line (what `records` reads back); the
+    # records of --one are left out, so the dump of a --hint --one run is the dump of a --hint run
     for e in records(sys.argv[2]):
-        print(ns(e))
+        if cord(e[0]) not in ('oc', 'oe'):
+            print(ns(e))
+    sys.exit(0)
+
+if sys.argv[1] == '--one-check':
+    # track I11: the conjuncts of `OneCalleeS` the compiler checks by execution, per %done compile
+    evs = records(sys.argv[2])
+    case = None; rows = []; cur = {}
+    for e in evs:
+        tag = cord(e[0])
+        if tag == 'case':
+            case = cord(e[1]); cur = {}
+        elif tag == 'oc':
+            S, (b, (one, (noself, (sccs, (code, (inl, (nary, (sure, sur)))))))) = e[1]
+            cur[b] = dict(case=case, b=b, one=one, noself=noself, sccs=sccs, code=code, inl=inl, nary=nary,
+                          sure=sure, sur=sur)
+            rows.append(cur[b])
+        elif tag == 'dz':
+            S, (b, (zn, _)) = e[1]
+            cur[b]['zneed'] = zn
+        elif tag == 'oe':
+            ents = {x[0]: x[1] for x in lst(e[1])}
+            for b, r in cur.items():
+                r['fin'] = ents.get(b)
+    y = lambda v: 'yes' if v == 0 else 'NO'
+    print('# case bell(mug): one-bell no-self-call | sccs entry | code entry holds the nomm of +inlined | '
+          'inl.cache holds it | b missing in nary, sure after the run | nary.cache need after the case is the '
+          "straight's | sure.cache after the case is sur")
+    tot = [0] * 8; n1 = 0
+    for r in rows:
+        o = r['one'] == 0 and r['noself'] == 0
+        fin = r.get('fin')
+        nd = fin is not None and fin[0] == r.get('zneed')
+        su = fin is not None and fin[1] == (0, r['sur'])
+        cols = [r['sccs'] == 0, r['code'] == 0, r['inl'] == 0, r['nary'] == 0, r['sure'] == 0, nd, su]
+        print('%-4s %10d  %s | %s' % (r['case'], r['b'], 'one' if o else 'scc',
+                                      ' | '.join('yes' if c else 'NO' for c in cols)))
+        if o:
+            n1 += 1
+            for i, c in enumerate(cols):
+                tot[i] += c
+    print('# %d %%done compiles, %d of a one-bell SCC with no self call; of those: sccs %d, code %d, inl %d, '
+          'nary missing %d, sure missing %d, need read %d, sure read %d'
+          % (len(rows), n1, tot[0], tot[1], tot[2], tot[3], tot[4], tot[5], tot[6]))
     sys.exit(0)
 
 if sys.argv[1] in ('--lean', '--tally'):
@@ -902,6 +957,21 @@ ins('      [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]', [
 ins('      [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]', [
     '      ~&  ^-(* [%ds (mug scc) (mug b) ~(tap by soft.gen)])',
 ], after=False)
+if '--one' in sys.argv:
+    # track I11: what `OneCalleeS` says of the compile and of the cache after the run (0 is yes)
+    ins('      [[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]', [
+        '      ~&  ^-  *',
+        '          :*  %oc  (mug scc)  (mug b)',
+        '              ?=([* ~ ~] scc)',
+        '              !(~(has in (~(gut by calls.long-ska) b ~)) b)',
+        '              =((~(get by sccs.cache.gen) b) `scc)',
+        '              =(nomm nomm:(~(got by code.long-ska) b))',
+        '              =((~(get by inl.cache.gen) b) `nomm)',
+        '              !(~(has by nary.cache.gen) b)',
+        '              !(~(has by sure.cache.gen) b)',
+        '              sur',
+        '          ==',
+    ], after=False)
 ins('    ?~  s-previous=(~(get by map-local) b)', [
     '    ~&  ^-  *',
     '        ?.  done  ~',
@@ -1041,6 +1111,10 @@ if '--hint' in sys.argv:
     assert ck.count('?~  cases  0\n') == 1
     ck = ck.replace('?~  cases  0\n', '?~  cases\n  ~&  ^-  *\n      :-  %code\n      %+  turn  ~(tap by code.long-ska.state)\n'
                     '      |=([k=bell v=code-entry] [k nomm.v pure.v])\n  0\n')
+if '--one' in sys.argv:
+    assert ck.count('$(cases t.cases)\n') == 1
+    ck = ck.replace('$(cases t.cases)\n', '~&  ^-  *\n    :-  %oe\n    %+  turn  ~(tap by nary.cache.state)\n'
+                    '    |=([k=bell s=straight] [(mug k) need.s (~(get by sure.cache.state) k)])\n$(cases t.cases)\n')
 if shape:
     # the code table after each case: [bell nomm pure] of every entry (for +sound-far, +hinted)
     ck = ck.replace('$(cases t.cases)\n', '~&  ^-  *\n    :-  %code\n    %+  turn  ~(tap by code.long-ska.state)\n'
