@@ -18,14 +18,17 @@ takes the tail blocks, and `call-op` emits `%cam` / `%csm` (`opt`) and `%csm` (`
 * `crd_blkMR_done`, `crd_blkMR_next`: the pill's step `7` with `rin` is `crdBlockMMR`.
 * `crd_7to9MR`, `crdCallMMR`, `crd_from7MTR`: steps `7` to `14`, `rin` never read again.
 * **`crd_callMTG`**: the call (`crDCall`) through a ring, the rest threaded, against any `R`.
-* `crd_model_callMR`, `runLCMR_n2_directM`, `crd_model_n2MR`: the model `callDMR`.
-* **`comp_run_n2_callMonoTTG`**: the case `%2` on a direct call not dropped, against
-  `runLCMR env true msup`, with `env.ring b = rin`.
+* `crd_model_callMR`, `CaseDMR` (the case `%2` of a run `R` on the call is `callDMR`),
+  `runLCMR_n2_directM`, `crd_model_n2MR`: the model `callDMR`.
+* **`comp_run_n2_callMonoTTG`**: the case `%2` on a direct call not dropped, against any run `R`
+  with `CaseDMR` (`runLCMR env true msup`, or the hinted `runLCH` with no ring), with
+  `env.ring b = rin`.
 * `km_crdBlockMMR`, `km_monoBlocksR`, `crdBlockMMR_sub`, `monoBlocksR_sub`, `crd_goalsMR`: the
   blocks with a ring keep the counters, `sub-pes` fresh, the goals of `q` and `p`.
-* `PartRTR` (a threaded part against `runLCMR`), `crd_hpqMTR`, `crd_model_dropMR`,
-  `comp_run_n2_dropMonoTR` (the dropped call, which never reads `rin`), **`comp_run_n2_directXTTG`**
-  (the case `%2` dropped or not, parts threaded, against `runLCMR env true msup`).
+* `PartRTR` (a threaded part against a run `R`, by default `runLCMR env true msup`), `crd_hpqMTR`,
+  `crd_model_dropMR`, `comp_run_n2_dropMonoTR` (the dropped call, which never reads `rin`),
+  **`comp_run_n2_directXTTG`** (the case `%2` dropped or not, parts threaded, against any `R` with
+  `CaseDMR`).
 -/
 
 namespace Formalization
@@ -627,6 +630,14 @@ theorem crd_model_callMR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat 
     unfold crdCallMMR crdTailMR crdFqR
     rfl
 
+/-- **The case `%2` of the run `R` on a direct call is `callDMR`**, the runs of `p` and `q` by
+`R`: `runLCMR env true msup` (`runLCMR_n2_directM`), or the hinted `runLCH env snd true msup` where
+`b` has no ring (`callDMR_eq`). -/
+def CaseDMR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (p q : Nomm)
+    (b : Bell) (key : Option Noun) : Prop :=
+  ∀ goal region, (R (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
+    = callDMR env (R p) (R q) p q b key goal region
+
 /-- `runLCMR env true` on a direct call is `callDMR`. -/
 theorem runLCMR_n2_directM (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
     (goal : CGoalL CSet) (region : List Nat) :
@@ -634,56 +645,57 @@ theorem runLCMR_n2_directM (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b 
       = callDMR env (runLCMR env true msup p) (runLCMR env true msup q) p q b key goal region := by
   rw [runLCMR]; rfl
 
-/-- **The model of the case at `mono` `&` through a ring**: `crdCallMMR` with the runs
-`runLCMR env true msup`. -/
-theorem crd_model_n2MR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
+/-- **The model of the case at `mono` `&` through a ring**: `crdCallMMR` with the runs `R`, any
+run whose case `%2` on the call is `callDMR` (`CaseDMR`). -/
+theorem crd_model_n2MR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (hR : CaseDMR env R p q b key)
     (nb : NeedOrd) (goal : CGoalL CSet) (region : List Nat) (hdr : crdDrop (env.pure b) goal = false)
     (hnb : memoNeed key (env.need b) = some nb) :
-    (runLCMR env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
+    (R (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = needOrdAllocRegs nb >>= fun subNed =>
-          crdCallMMR (runLCMR env true msup) env.cod p q b (env.ring b) key subNed goal region := by
-  rw [runLCMR_n2_directM]
-  exact crd_model_callMR env (runLCMR env true msup) p q b key nb goal region hdr hnb
+          crdCallMMR R env.cod p q b (env.ring b) key subNed goal region := by
+  rw [hR goal region]
+  exact crd_model_callMR env R p q b key nb goal region hdr hnb
 
 /-- **The case `%2` on a direct call through a ring under `mono` `&`, threaded**
-(`comp_run_n2_callMonoTT` against `runLCMR`): a callee at the memo key `key` (`b-ned` by
+(`comp_run_n2_callMonoTT` against any run `R` with `CaseDMR`): a callee at the memo key `key` (`b-ned` by
 `memoNeed`), not dropped, its ring
 `env.ring b = rin` a ring noun with no hot driver (`CallNounMTG`), the need step from `x` to
 `x'`, then the tail from `x'` with the blocks of `monoBlocksR b rin`. -/
 theorem comp_run_n2_callMonoTTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q : Nomm)
+    (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (msup : Option Nomm) (p q : Nomm)
     (hpn : PastAt ctx env.cod p) (b : Bell) (hcd : CodePure cod env b) (nb : NeedOrd) (sur SOF : Noun)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hinv : GInv g goal)
     (hdr : crdDrop (env.pure b) goal = false) (rin : Option Noun) (hri : env.ring b = rin) (hro : RinOk rin)
-    (key : Option Noun) (hnb : memoNeed key (env.need b) = some nb)
+    (key : Option Noun) (hR : CaseDMR env R p q b key) (hnb : memoNeed key (env.need b) = some nb)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (x x' : GenRest) (hy : Y x x') (hx' : x'.NoSoft) (hT : CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF rin key)
     (hq : ∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      RunAtRT (runLCMR env true msup) ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q
+      RunAtRT R ctx Y x' (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2)
     (hp : ∀ x1, Y x' x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
+      crdFqR R q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
-      RunAtRT (runLCMR env true msup) ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
+      RunAtRT R ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4)
     (hcp : ∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
+      crdFqR R q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
-      runLCMR env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
+      R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
       CopyH g5.re nexS.laz nexF'.laz) :
     ∃ x'', Y x x'' ∧ nock (crSubj (A 0) (Nomm.n2 p q (some (b, key))).toNoun goal.toNoun (listNoun A region)
         (unitNoun Nomm.toNoun msup) (compCore g x ctx)) crDol
-      = (runLCMR env true msup (Nomm.n2 p q (some (b, key))) goal region g).map
+      = (R (Nomm.n2 p q (some (b, key))) goal region g).map
           fun r => C r.1.goal.toNoun (genNoun r.2 x'') := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
-  obtain ⟨x'', hy2, hcall⟩ := crd_callMTG h7 hcode (runLCMR env true msup) env.cod msup p q hpn b nb sur SOF rin hro
+  obtain ⟨x'', hy2, hcall⟩ := crd_callMTG h7 hcode R env.cod msup p q hpn b nb sur SOF rin hro
     key hr ht x x' hy hx' hT (loob (env.pure b)) goal region g (fun _ _ e => ginv_noar hinv e) hq hp hcp
   refine ⟨x'', hy2, ?_⟩
-  rw [crd_model_n2MR env msup p q b key nb goal region hdr hnb, hri, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
+  rw [crd_model_n2MR env R p q b key hR nb goal region hdr hnb, hri, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
   have hpure := crd_pure hc hcode p.toNoun q.toNoun b.toNoun (unitNoun id key) V _ (A 0)
     goal.toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) g x hgot hv
   have ht0 := crd_test_all h7 (C (A 2) (C p.toNoun (C q.toNoun (C (A 0) (C b.toNoun (unitNoun id key))))))
@@ -762,34 +774,36 @@ theorem crd_goalsMR {nb : NeedOrd} {b : Bell} {rin key : Option Noun} {goal : CG
 
 /-! ## Threaded parts against `runLCMR`, the dropped call, and the case `%2` dropped or not -/
 
-/-- **A threaded part against `runLCMR`** (`PartRT` with the runs through rings). -/
+/-- **A threaded part against the run `R`**, by default `runLCMR env true msup` (`PartRT` with the
+runs through rings); the hinted run `runLCH env snd true msup` is the other instance. -/
 structure PartRTR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest → Noun → Noun → Prop)
-    (Y : GenRest → GenRest → Prop) (n : Nomm) (region : List Nat) : Prop where
+    (Y : GenRest → GenRest → Prop) (n : Nomm) (region : List Nat)
+    (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet) := runLCMR env true msup) : Prop where
   link : ∀ (goal : CGoalL CSet) (g : Gen (TreapMap mugF)), GInv g goal →
-    CompRunAtXT (runLCMR env true msup) ctx X Y n goal region g
-  res : ResForR (runLCMR env true msup) n region
+    CompRunAtXT R ctx X Y n goal region g
+  res : ResForR R n region
   past : PastAt ctx env.cod n
 
 theorem crd_hpqMTR {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {msup : Option Nomm}
-    (hYk : YOk (XM E msup) Y) (env : CallEnv) (p q : Nomm) {region : List Nat}
-    (P : PartRTR env msup ctx (XM E msup) Y p region) (Q : PartRTR env msup ctx (XM E msup) Y q region) (b : Bell) (rin key : Option Noun)
+    (hYk : YOk (XM E msup) Y) (env : CallEnv) {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} (p q : Nomm) {region : List Nat}
+    (P : PartRTR env msup ctx (XM E msup) Y p region R) (Q : PartRTR env msup ctx (XM E msup) Y q region R) (b : Bell) (rin key : Option Noun)
     (nb : NeedOrd) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) (x : GenRest) (hx : x.NoSoft)
     (hE : E x) :
     (∀ subNed g1 s o g2, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      RunAtRT (runLCMR env true msup) ctx Y x (A 0) (unitNoun Nomm.toNoun msup) q
+      RunAtRT R ctx Y x (A 0) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region g2) ∧
     (∀ x1, Y x x1 → ∀ subNed g1 s o g2 nexF g3 nexF' g4, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
+      crdFqR R q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
-      RunAtRT (runLCMR env true msup) ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
+      RunAtRT R ctx Y x1 (A 0) (unitNoun Nomm.toNoun msup) p
         (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4) ∧
     (∀ subNed g1 s o g2 nexF g3 nexF' g4 nexS g5, needOrdAllocRegs nb g = some (subNed, g1) →
       monoBlocksR b rin key subNed goal g1 = some ((s, o), g2) →
-      crdFqR (runLCMR env true msup) q (jmp0 o) region g2 = some (nexF, g3) →
+      crdFqR R q (jmp0 o) region g2 = some (nexF, g3) →
       pastL env.cod nexF p region g3 = some (nexF', g4) →
-      runLCMR env true msup p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
+      R p (CGoalL.next (Lazy.ofSure (lazyReg s)) nexF'.th) region g4 = some (nexS, g5) →
       CopyH g5.re nexS.laz nexF'.laz) := by
   have hX : XM E msup x (A 0) (unitNoun Nomm.toNoun msup) := ⟨hE, rfl, rfl⟩
   refine ⟨fun subNed g1 s o g2 e eb => Q.link _ g2 (crd_goalsMR hinv e eb).1 x _ _ hx hX,
@@ -804,38 +818,39 @@ theorem crd_hpqMTR {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {ms
       rw [lregs_bunt, List.append_nil]; exact hp2.2.1
     exact (tail_copyH hq2 hp2 ap R2 e3 (P.res _ _ _ _ (tail_pgoal hq2 hp2 R2 e3).1 e4)).1
 
-theorem crd_model_dropMR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
+theorem crd_model_dropMR (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (hR : CaseDMR env R p q b key)
     (laz : Lazy CSet) (th : Jmp) (region : List Nat) (hpu : env.pure b = true)
     (hne : Lazy.noneEquivalentL laz = true) :
-    (runLCMR env true msup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
+    (R (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
         : CM (TreapMap mugF) (NextL CSet))
-      = crdTailMR (runLCMR env true msup) env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
-  rw [runLCMR_n2_directM]
+      = crdTailMR R env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
+  rw [hR (CGoalL.next laz th) region]
   simp only [callDMR, hpu, hne, Bool.and_self, if_true, callPathDM]
   unfold crdTailMR crdFqR
   rfl
 
 theorem comp_run_n2_dropMonoTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q : Nomm)
-    (hpn : PastAt ctx env.cod p) (b : Bell) (key : Option Noun) (hcd : CodePure cod env b)
+    (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (p q : Nomm)
+    (hpn : PastAt ctx env.cod p) (b : Bell) (key : Option Noun) (hR : CaseDMR env R p q b key) (hcd : CodePure cod env b)
     (laz : Lazy CSet) (th : Jmp) (region : List Nat) (g : Gen (TreapMap mugF)) (hpu : env.pure b = true)
     (hne : Lazy.noneEquivalentL laz = true) (x : GenRest) (mono sup : Noun) {Y : GenRest → GenRest → Prop}
     (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
-    (hq : RunAtRT (runLCMR env true msup) ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
-    (hp : ∀ x1, Y x x1 → ∀ nexF g2 nexF' g3, crdFqR (runLCMR env true msup) q th region g = some (nexF, g2) →
+    (hq : RunAtRT R ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
+    (hp : ∀ x1, Y x x1 → ∀ nexF g2 nexF' g3, crdFqR R q th region g = some (nexF, g2) →
       pastL env.cod nexF p region g2 = some (nexF', g3) →
-      RunAtRT (runLCMR env true msup) ctx Y x1 mono sup p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3)
-    (hcp : ∀ nexF g2 nexF' g3 nexS g4, crdFqR (runLCMR env true msup) q th region g = some (nexF, g2) →
+      RunAtRT R ctx Y x1 mono sup p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3)
+    (hcp : ∀ nexF g2 nexF' g3 nexS g4, crdFqR R q th region g = some (nexF, g2) →
       pastL env.cod nexF p region g2 = some (nexF', g3) →
-      runLCMR env true msup p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3 = some (nexS, g4) →
+      R p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3 = some (nexS, g4) →
       CopyH g4.re nexS.laz nexF'.laz) :
-    RunAtRT (runLCMR env true msup) ctx Y x mono sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region g := by
+    RunAtRT R ctx Y x mono sup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
-  obtain ⟨x', hy, hdr⟩ := crd_dropRT h7 hcode (runLCMR env true msup) env.cod p q hpn region x mono
+  obtain ⟨x', hy, hdr⟩ := crd_dropRT h7 hcode R env.cod p q hpn region x mono
     (C (A 0) (C b.toNoun (unitNoun id key))) sup laz th g hr ht hq hp hcp
   refine ⟨x', hy, ?_⟩
-  rw [crd_model_dropMR env msup p q b key laz th region hpu hne, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
+  rw [crd_model_dropMR env R p q b key hR laz th region hpu hne, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
   have hpure := crd_pure hc hcode p.toNoun q.toNoun b.toNoun (unitNoun id key) V _ mono
     (CGoalL.next laz th).toNoun (listNoun A region) sup g x hgot hv
   rw [hpu] at hpure
@@ -846,19 +861,21 @@ theorem comp_run_n2_dropMonoTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hco
   simp [nock_exec, hpure, ht0, loob, hdr]
 
 /-- **The direct call under `mono` `&` through a ring, threaded through its parts**
-(`comp_run_n2_directXTT` against `runLCMR`): dropped (`comp_run_n2_dropMonoTR`) or not (the need
-step to `x'`, then `comp_run_n2_callMonoTTG`), its ring `env.ring b = rin` a ring noun, `p` and
-`q` threaded parts against `runLCMR` (`PartRTR`). -/
+(`comp_run_n2_directXTT` against any run `R` with `CaseDMR`): dropped (`comp_run_n2_dropMonoTR`)
+or not (the need step to `x'`, then `comp_run_n2_callMonoTTG`), its ring `env.ring b = rin` a ring
+noun, `p` and `q` threaded parts against `R` (`PartRTR`). -/
 theorem comp_run_n2_directXTTG {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {msup : Option Nomm}
+    {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
     (hYk : YOk (XM E msup) Y) (h7 : slot? 7 ctx = some compK) {cod : Noun}
     (hcode : slot? 52 ctx = some cod) (env : CallEnv) (p q : Nomm) {region : List Nat}
-    (P : PartRTR env msup ctx (XM E msup) Y p region) (Q : PartRTR env msup ctx (XM E msup) Y q region) (b : Bell)
-    (hcd : CodePure cod env b) (rin : Option Noun) (hri : env.ring b = rin) (hro : RinOk rin) (key : Option Noun)
+    (P : PartRTR env msup ctx (XM E msup) Y p region R) (Q : PartRTR env msup ctx (XM E msup) Y q region R)
+    (b : Bell) (hcd : CodePure cod env b) (rin : Option Noun) (hri : env.ring b = rin) (hro : RinOk rin)
+    (key : Option Noun) (hR : CaseDMR env R p q b key)
     (nb : NeedOrd) (hE : ∀ x, x.NoSoft → E x → ∃ x' sur SOF, Y x x' ∧
       CallNounMTG msup ctx p q b nb sur x x' (A 0) SOF rin key)
     (hnb : memoNeed key (env.need b) = some nb)
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
-    CompRunAtXT (runLCMR env true msup) ctx (XM E msup) Y (Nomm.n2 p q (some (b, key))) goal region g := by
+    CompRunAtXT R ctx (XM E msup) Y (Nomm.n2 p q (some (b, key))) goal region g := by
   cases hdr : crdDrop (env.pure b) goal with
   | false =>
     rintro x mono sup hx ⟨hEx, rfl, rfl⟩
@@ -866,7 +883,8 @@ theorem comp_run_n2_directXTTG {E : GenRest → Prop} {Y : GenRest → GenRest �
     have hx' := hYk.soft hx hy
     have hE' : E x' := (hYk.pres (show XM E msup x (A 0) (unitNoun Nomm.toNoun msup) from ⟨hEx, rfl, rfl⟩) hy).1
     obtain ⟨hq, hp, hcp⟩ := crd_hpqMTR hYk env p q P Q b rin key nb goal g hinv x' hx' hE'
-    exact comp_run_n2_callMonoTTG h7 hcode env msup p q P.past b hcd nb sur SOF goal region g hinv hdr rin hri hro key hnb
+    exact comp_run_n2_callMonoTTG h7 hcode env R msup p q P.past b hcd nb sur SOF goal region g hinv hdr rin hri hro key
+      hR hnb
       hYk.refl hYk.trans x x' hy hx' hT hq hp hcp
   | true =>
     cases goal with
@@ -879,7 +897,7 @@ theorem comp_run_n2_directXTTG {E : GenRest → Prop} {Y : GenRest → GenRest �
       have hj : JmpIn (· < g.re) th := hinv.2.2
       rintro x mono sup hx ⟨hEx, rfl, rfl⟩
       have hX : XM E msup x (A 0) (unitNoun Nomm.toNoun msup) := ⟨hEx, rfl, rfl⟩
-      exact comp_run_n2_dropMonoTR h7 hcode env msup p q P.past b key hcd laz th region g hpu hne x _ _
+      exact comp_run_n2_dropMonoTR h7 hcode env R p q P.past b key hR hcd laz th region g hpu hne x _ _
         hYk.refl hYk.trans
         (Q.link _ g (ginv_bunt_j hd hj) x _ _ hx hX)
         (fun x1 hy1 nexF g2 nexF' g3 e e3 =>
