@@ -107,6 +107,14 @@ K = cut('rfChild', B['rfChild'],
          ('rfL1', 'the battery of `past-loop`'),
          ('rfPrAtomBatt', 'the print `fast-atom-batt`'), ('rfPrLostBatt', 'the print `fast-lost-batt`'),
          ('rfPrWeird', 'the print `fast-weird-axis`')], 'rfChild')
+# `past`: `~(tap in (~(uni in A) B))`, the two sets cut out: A of `root`, B of `batt`, both on the
+# subject `[fore batt axis ..]`
+cut('rfPast', K['rfPast'],
+    (8, '*', 9, '*', (10, (6, 7, (0, 3), 8, (8, '*', 9, '*', (10, (6, 7, (0, 3), 'rfPastA'), 0, 2)),
+                       9, 2, 10, (6, 7, (0, 3), 'rfPastB'), 0, 2), 0, 2)),
+    [('rfPastA', '`?.  (~(has by root.gen) data.fore)  ~  ?.  (all:ca cape.fore)  ~  (~(get ju root.gen) data.fore)`'),
+     ('rfPastB', 'the parents in `batt.gen`: `(~(get ju batt.gen) data.batt-fore)` of `(pull:so fore 2)`')],
+    'rfPast')
 L1 = cut('rfL1', K['rfL1'],
          (7, (0, 1), 6, (5, (1, 0), 0, 6), 'rfPrMissParent', 8, ((0, 254), 0, 12), 8, 'rfSocks',
           8, (1, 'rfL2'), 9, 2, 0, 1),

@@ -2,6 +2,8 @@ import lemmas.Compiler.RegisterFastCut
 import lemmas.Hoon.ScowUd
 import lemmas.Compiler.Lib
 import lemmas.Compiler.CapeSize
+import lemmas.Compiler.PokeLinkJetsP
+import lemmas.Hoon.TapIn
 
 /-!
 # The links of `+register-fast`'s return (track F, `RegFastRet`)
@@ -363,6 +365,55 @@ theorem rfDarn_run (l2 st pax l1 past fore cb db par lab data gen bat sam : Noun
   have e := so_darn_pill (.mk (.cell .yes .no) (C db (A 0))) a s
   simp only [sock_toNoun_mk, Cape.toNoun] at e
   simp [nock_exec, knit_anno.lib.arm_at, so.lib.arm_at, so_lib_arm, so.darn.arm_at, so_darn_arm, e]
+
+/-- **`?=([name=$@(@tas [@tas @]) dad=^ *] clue)`** on `data.clue`: a flag, and when it is `&`
+the data is `[name dad rest]` with a `ClueName` and a cell `dad`. -/
+theorem rfClueT_run (S data : Noun) :
+    ∃ b : Bool, nock (C data S) rfClueT = some (loob b) ∧
+      (b = true → ∃ name dad rest, data = C name (C dad rest) ∧ ClueName name ∧ CellN dad) := by
+  rw [rfClueT_eq]
+  rcases data with a | ⟨nm, t | ⟨d | ⟨d1, d2⟩, rest⟩⟩
+  · exact ⟨false, by simp [nock_exec, loob], by simp⟩
+  · refine ⟨false, ?_, by simp⟩
+    rcases nm with _ | ⟨_ | _, _ | _⟩ <;> simp [nock_exec, loob]
+  · refine ⟨false, ?_, by simp⟩
+    rcases nm with _ | ⟨_ | _, _ | _⟩ <;> simp [nock_exec, loob]
+  rcases nm with x | ⟨x | ⟨_, _⟩, y | ⟨_, _⟩⟩
+  · exact ⟨true, by simp [nock_exec, loob], fun _ => ⟨_, _, _, rfl, Or.inl ⟨x, rfl⟩, ⟨_, _, rfl⟩⟩⟩
+  · exact ⟨true, by simp [nock_exec, loob], fun _ => ⟨_, _, _, rfl, Or.inr ⟨x, y, rfl⟩, ⟨_, _, rfl⟩⟩⟩
+  all_goals exact ⟨false, by simp [nock_exec, loob], by simp⟩
+
+/-- The pill's layer 2 holds `+by`, `+in`, `+ju` and what they read. -/
+theorem rfJuIn : JuIn mugF layer2 :=
+  ⟨by.arm_at, in.arm_at, someIn_layer2, gorIn_morIn_layer2.1, gorIn_morIn_layer2.2⟩
+
+/-- `~(tap in s)` of the pill on a set. -/
+theorem rfTap (s : Noun) (hs : IsSet mugF s) :
+    nock (C in.battery (C s layer2)) by.tap.arm = some (listN (tapList s)) := by
+  rw [tap_arm, tap_loop, show A 0 = listN [] from rfl, tapF_list (Tree.of_isSet hs), List.append_nil]
+
+/-- **`socks`: `~(tap in (~(get ju core.gen) i.past))`**, on the subject `[pax past-loop]`: a list of
+the elements of the set of `core` under `i.past` (empty when there is none). -/
+theorem rfSocks_run (pax l1 pt past fore batt p par lab data miss root co rest bat sam : Noun)
+    (hS : JugSets co) :
+    ∃ l, nock (C pax (C l1 (C (C pt past) (C fore (C batt (C p (C par (C lab (C data
+      (C (C miss (C root (C co rest))) (C bat (C sam ana)))))))))))) rfSocks = some (listN l) ∧
+      ∀ x ∈ l, ∃ s, Get co pt s ∧ Has s x := by
+  have h2 := ana_layer2
+  simp only [gitG.layer2.axis] at h2
+  obtain ⟨hg1, hg2⟩ := ju_get layer2 rfJuIn co pt hS.1
+  rw [rfSocks_eq]
+  by_cases hx : ∃ s, Get co pt s
+  · obtain ⟨s, hs⟩ := hx
+    have hset := hS.2 _ _ hs
+    have hju := nock_of_eval (hg1 s hs)
+    refine ⟨tapList s, ?_, fun x hx => ⟨s, hs, (mem_tapList_set hset x).1 hx⟩⟩
+    simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap s hset, ju.arm_at, ju_arm,
+      ju.get.arm_at, ju_get_arm, hju]
+  · have hju := nock_of_eval (hg2 (fun s hs => hx ⟨s, hs⟩))
+    refine ⟨tapList (A 0), ?_, fun x hx => absurd ((mem_tapList_set (isSet_nil (mug := mugF)) x).1 hx) not_has_atom⟩
+    simp [nock_exec, h2, in.arm_at, in_arm, in.tap.arm_at, rfTap (A 0) (isSet_nil (mug := mugF)), ju.arm_at, ju_arm,
+      ju.get.arm_at, ju_get_arm, hju]
 
 end Compiler
 end Formalization
