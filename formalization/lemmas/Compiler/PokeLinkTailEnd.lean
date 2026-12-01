@@ -15,7 +15,7 @@ computes `new-cores`, at the 16 `%full` pokes of `jetsmodel.hoon`).
 * `repO_some`, **`uniJuO_some`**: `+uni-ju` answers on jugs of sets;
 * `NewOK`, `AnaRegsGood`, `SrEndAt`;
 * **`tailEndAt_of_end`**: `TailEndAt` from `SrEndAt`;
-* `SpLeavesAt8`, `SpLeavesGood8` (the jets leaf is `SrEndAt`),
+* `SpLeavesAtL`, `SpLeavesAt8`, `SpLeavesGood8` (the jets leaf is `SrEndAt`),
   `spLeavesGood7_of_8`;
 * **`pokeModel_fullReachP11`**: the top with `SpLeavesGood8` and
   `AnaRegsGood`.
@@ -122,19 +122,22 @@ end Parts
 
 /-! ## The leaves with the jets leaf `SrEndAt` -/
 
-/-- The leaves of `spRest` at a state: `BakeLinkAt`, and `SrEndAt` where the
-regs are maps with `new` a list of `[p s *]`, at the model's `new-cores`
-and edit. -/
-def SpLeavesAt8 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
+/-- The leaves of `spRest` at a state, over the link `Lk` asked of the environment `E` of
+`+bake-graph` (`BakeLinkAt` in `SpLeavesAt8`; the link of the gate `jetted` in `SpJetAt8`,
+`Glue/BakeLeaf.lean`): `Lk`, and `SrEndAt` where the regs are maps with `new` a list of
+`[p s *]`, at the model's `new-cores` and edit. -/
+def SpLeavesAtL (Lk : BEnv FinMap → Ident → Noun → Noun → Noun → Noun → Noun → Noun → Noun → Noun → Noun → Noun →
+      Callgraph FinMap × Noun →
+      Callgraph FinMap × FinMap Bell (FDatum FinMap) × Memo FinMap × FDatum FinMap × Noun → Prop)
+    (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
     (fold frozen : Bool) (bf : BEnv FinMap → Nat)
     (jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun) (newOf : Noun → Noun)
     (st : PSt) (s f r1 r2 r3 r4 jRest key : Noun) : Prop :=
   ∀ n gr r, Ana.skaCallgraph env n (Sock.mk Cape.yes s, f) st.long.memo (C r1 (C r2 (C r3 (C r4 (A 0))))) = some gr →
     Ana.skaPoke env n (Sock.mk Cape.yes s, f) st.long.memo (C r1 (C r2 (C r3 (C r4 (A 0))))) = some r →
-    BakeLinkAt (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest (codeNoun flagsOf st.long.code)
-        (st.long.code.toNoun fun e => FinMap.setNoun e.calls) (st.long.vars.toNoun FinMap.setNoun)
-        (st.long.code.toNoun fun e => e.seek.toNoun) key gr r
-        (spE jet fold frozen st (Sock.mk Cape.yes s, f) r) (bf (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)) ∧
+    Lk (spE jet fold frozen st (Sock.mk Cape.yes s, f) r) (Sock.mk Cape.yes s, f) r1 r2 r3 r4 jRest
+        (codeNoun flagsOf st.long.code) (st.long.code.toNoun fun e => FinMap.setNoun e.calls)
+        (st.long.vars.toNoun FinMap.setNoun) (st.long.code.toNoun fun e => e.seek.toNoun) key gr r ∧
     ∀ ro co ba ar nw pd cole nco pd', r.2.2.2.2 = C ro (C co (C ba (C ar nw))) → RegsOK r.2.2.2.2 →
       jRest = C pd cole → newCoresO nw = some nco → uniJuO pd nco = some pd' →
       ∀ bg, bakeGraph (spE jet fold frozen st (Sock.mk Cape.yes s, f) r)
@@ -144,6 +147,17 @@ def SpLeavesAt8 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum
         (bg.1.toNoun varEntryNoun) (bg.2.toNoun FinMap.setNoun)
         (jetsOf st.hot st.jets r.2.2.2.2 st.long (spL st r bg)) (newOf r.2.2.2.2) nco
         (C ro (C co (C ba (C ar (C pd' cole)))))
+
+/-- The leaves of `spRest` at a state: `BakeLinkAt`, and `SrEndAt` where the
+regs are maps with `new` a list of `[p s *]`, at the model's `new-cores`
+and edit (`SpLeavesAtL` at the link `BakeLinkAt`). -/
+def SpLeavesAt8 (env : Env Noun) (jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool)
+    (fold frozen : Bool) (bf : BEnv FinMap → Nat)
+    (jetsOf : Noun → Noun → Noun → LongB FinMap → LongB FinMap → Noun) (newOf : Noun → Noun)
+    (st : PSt) (s f r1 r2 r3 r4 jRest key : Noun) : Prop :=
+  SpLeavesAtL (fun E root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r =>
+      BakeLinkAt root r1 r2 r3 r4 jRest codeN callsN varsN seekN hotN gr r E (bf E))
+    env jet fold frozen bf jetsOf newOf st s f r1 r2 r3 r4 jRest key
 
 /-- **The leaves on `PGood7` states, the jets leaf `SrEndAt`** (P). -/
 def SpLeavesGood8 (Cls : Straight (TreapMap mugF) → Prop) (env : Env Noun)
