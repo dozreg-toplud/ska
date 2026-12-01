@@ -4,8 +4,10 @@ import lemmas.Compiler.PokeLinkGood8
 # `PGood9`: `PGood8` with `jets-hot` empty (track P, README Gaps 23)
 
 The only write of `jets-hot.state` in the pill's `+poke` is in the `%jets`
-branch (`=/ hot (malt p.ovo)`, then `jets-hot.state hot`), and `Reach` (and
-`PokeReach`) admit only a `%jets` whose list is not a cell (`¬ Hot`): the
+branch (`=/ hot (malt p.ovo)`, then `jets-hot.state hot`).  Since 2026-12-01
+`Reach` and `PokeReach` admit no `%jets` poke at all (`Ska.Issued`); the keep
+lemmas here are older and wider: they hold of every noun that is not `Hot`,
+so also of a `%jets` whose list is not a cell: the
 validated ovum is then `[%jets ~]` (`+validate-ovum` crashes on `[%jets 5]`:
 `tools/hoon/hotatom.hoon`), so `hot = ~`.  `%full`, `%dire` and `%fast` only
 read it, and the pill starts from the bunt.  Checked on the real compiler:

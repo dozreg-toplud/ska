@@ -324,8 +324,8 @@ theorem pokeS_sound {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (
       rw [needOf_eq A hC hI2, hl, hj, hh, ← hfol]
       exact this
 
-/-- **Every poke that names no jet keeps the invariant** (`Gap.invKept`'s
-shape). -/
+/-- **Every poke that is no `%jets` keeps the invariant** (`Gap.invKept` is its
+`%fast` case). -/
 theorem pokeS_invKept {lib : Lib} {ref : Ref M Map J H} (hC : CompHyp A lib ref) (hA : AnaHyp A lib) :
     ∀ st ov p st', InvS lib ref st → ¬ JetsOvum ov → pokeS A st ov = some (p, st') → InvS lib ref st' := by
   intro st ov p st' hI hhot h

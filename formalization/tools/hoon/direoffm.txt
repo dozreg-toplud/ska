@@ -1,0 +1,7 @@
+[ %n 0 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[ %n 1 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[ %n 2 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[ %n 3 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[ %n 4 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[ %n 5 ~[ [[1.684.631.414 0 1] %scc %.y %mono %.n %nary %.n] [[[0 0] 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 0] %scc %.y %mono %.n %nary %.n] [[1.684.631.414 4 0 1] %scc %.y %mono %.n %nary %.n] ]
+[%done %returned 0]

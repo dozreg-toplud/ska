@@ -8,7 +8,7 @@ table that meets `InvB` (and every cache), but the pill facts that discharge the
 the states the compiler reaches (track K's record at `PGood6` states, track Q's `inlAnnot_of_inv`
 on the states of an invariant).  Here the chain is re-proved relative to two predicates:
 
-* `I`, an invariant of states (true of the bunt state, kept by every poke that names no jet:
+* `I`, an invariant of states (true of the bunt state, kept by every poke that is no `%jets`:
   the record `ReachOn`, field `kept`);
 * `Rd st b`, "the compile step runs on `st` at the bell `b`": every `I` state at every bell
   (`ReachOn.now`), and the state after `+ska-poke` in `%full` at the root bell (`ReachOn.ana`).
@@ -39,7 +39,7 @@ variable (A : Arms M Map J H CR)
 abbrev midSt (st : CSt M Map J H CR) (r : Bell × LongB M × J × Noun) : CSt M Map J H CR :=
   { st with long := r.2.1, jets := r.2.2.1 }
 
-/-- **The reached states**: `I` is kept by every poke that names no jet, and the compile step
+/-- **The reached states**: `I` is kept by every poke that is no `%jets`, and the compile step
 runs on `Rd` states only (`I` states at every bell; the state after `+ska-poke` at its root). -/
 structure ReachOn (I : CSt M Map J H CR → Prop) (Rd : CSt M Map J H CR → Bell → Prop) : Prop where
   now : ∀ st b, I st → Rd st b

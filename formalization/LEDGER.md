@@ -480,8 +480,10 @@ imports `Ska/PokeEnc.lean` and uses track P's `Compiler.straight_toNoun_inj`
 
 ## 1. `pokeModel : PokeModel pk`
 
-Statement: on every compiler core `cr` with `CorIn cr`, and every ovum but a
-hot `%jets`, the pill's inner `+poke` (`pokeN`) returns
+Statement (narrowed by track N, 2026-12-01, see section 10): on every compiler core `cr` with
+`CorIn cr` (a core that `PokeReach` reaches by issued pokes), and every ISSUED ovum (`%full`,
+`%fast`, `%dire`: `Ska.Issued`; before, every ovum but a
+hot `%jets`), the pill's inner `+poke` (`pokeN`) returns
 `(pk cr ov).map fun r => C r.1.toNoun r.2`.  OWNER: track P (since
 2026-11-27).
 
@@ -1269,6 +1271,9 @@ the third component of `Glue.gap_of_armPM` on `InvSM` (`invSM_init`).
 
 ## 5. `invKept : InvKept pk InvC`
 
+Statement (narrowed by track N, 2026-12-01): `%fast` keeps `InvC` (`%full` and `%dire` keep it
+by the contract; no other poke is issued).  It is the `%fast` case of:
+
 `(gap_of_armPM …).2.1` on `InvSM` (`pokeS_invKept` and `pokeS_memoP`), the
 same hypotheses as section 2 (or `gap_of_compM` for `anaArm`).
 
@@ -1519,7 +1524,10 @@ of `Ar`; believed true (each a link of P's).  `jetsPoke` now serves no step.
     `tools/hoon/direoff.hoon` (`direoff.txt`): after each of 31 pokes (`%full`, `%fast`, `%dire`
     at keys) every key of `code` is kept by `+validate-bell`, every key of `mono.cache` and of
     `nary.cache` is a key of `code`, and all 926 `%dire` pokes at valid bells that are not keys
-    (463 bells, both flags) crash; a bell `+validate-bell` rejects crashes.  Proved parts: the
+    (463 bells, both flags) crash; a bell `+validate-bell` rejects crashes.  The model's half at
+    a rejected bell (the model does not validate): `tools/hoon/direoffm.hoon`, `+compiled-mono`
+    and `+compiled-nary` slammed untyped on `%void` socks and atom formulas off the keys crash
+    at all 24 (6 states).  Proved parts: the
     pill at a rejected bell (`pokeDireBad`), the model's `+compile-unary` at a miss
     (`compileUnaryP_key`).  Open: the pill and `+compile-scc` at a valid bell off the keys
     (the caches hold keys only: no invariant says it yet), the model at a rejected bell (keys
