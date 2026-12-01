@@ -56,7 +56,7 @@ structure GateRest5Sw (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
     ∀ b', D b' → CalleeHSDSw env (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
       (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot inl ht D b'
   /-- each callee readable at the start or outside, in `D`, with a need (P/I) -/
-  callees : ∀ b' ∈ dirBells n, AnyCalleeH env (FinMap.setNoun sc) D
+  callees : ∀ b' ∈ keyBells n, AnyCalleeH env (FinMap.setNoun sc) D
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
 

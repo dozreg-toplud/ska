@@ -283,6 +283,72 @@ def dirBells : Nomm → List Bell
   | Nomm.n10 _ v q => dirBells v ++ dirBells q
   | _ => []
 
+/-- The callee `b` of a direct call at the memo key `k`, when `+run` reads its need there: at every
+key but a cell (`?:  ?=([~ ^] key)  [this+~ gen]`: a cell key is persistent memoization, the call
+is a `%csm` on the whole subject and `+callee-need` is not called). -/
+def keyHead (b : Bell) : Option Noun → List Bell
+  | some (Noun.cell _ _) => []
+  | _ => [b]
+
+/-- **The callees of the direct calls of `n` whose need the compiler reads**: `dirBells` without
+the calls at a cell key (a callee called only there is not compiled, `tools/hoon/memomiss.hoon`,
+`memoscc.hoon` `%sd`). -/
+def keyBells : Nomm → List Bell
+  | Nomm.cons p q => keyBells p ++ keyBells q
+  | Nomm.n2 p q Option.none => keyBells p ++ keyBells q
+  | Nomm.n2 p q (some (b, k)) => keyHead b k ++ (keyBells p ++ keyBells q)
+  | Nomm.n3 p => keyBells p
+  | Nomm.n4 p => keyBells p
+  | Nomm.n5 p q => keyBells p ++ keyBells q
+  | Nomm.n6 p q r => keyBells p ++ keyBells q ++ keyBells r
+  | Nomm.n7 p q => keyBells p ++ keyBells q
+  | Nomm.n10 _ v q => keyBells v ++ keyBells q
+  | _ => []
+
+theorem keyHead_of_ne {b : Bell} {k : Option Noun} (hk : ∀ c d, k ≠ some (C c d)) : keyHead b k = [b] := by
+  rcases k with _ | (a | ⟨c, d⟩)
+  · rfl
+  · rfl
+  · exact absurd rfl (hk c d)
+
+theorem keyHead_sub {b b' : Bell} {k : Option Noun} (h : b' ∈ keyHead b k) : b' = b := by
+  rcases k with _ | (a | ⟨c, d⟩) <;> simp_all [keyHead]
+
+/-- A callee whose need the compiler reads is a direct callee. -/
+theorem keyBells_sub : ∀ (n : Nomm) {b : Bell}, b ∈ keyBells n → b ∈ dirBells n
+  | Nomm.cons p q, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (keyBells_sub p) (keyBells_sub q)
+  | Nomm.n0 _, _, h => by simp [keyBells] at h
+  | Nomm.n1 _, _, h => by simp [keyBells] at h
+  | Nomm.n2 p q Option.none, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (keyBells_sub p) (keyBells_sub q)
+  | Nomm.n2 p q (some (b0, k)), b, h => by
+    simp only [keyBells, dirBells, List.mem_append, List.mem_cons] at h ⊢
+    rcases h with h | h | h
+    · exact Or.inl (keyHead_sub h)
+    · exact Or.inr (Or.inl (keyBells_sub p h))
+    · exact Or.inr (Or.inr (keyBells_sub q h))
+  | Nomm.n3 p, b, h => keyBells_sub p h
+  | Nomm.n4 p, b, h => keyBells_sub p h
+  | Nomm.n5 p q, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (keyBells_sub p) (keyBells_sub q)
+  | Nomm.n6 p q r, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (Or.imp (keyBells_sub p) (keyBells_sub q)) (keyBells_sub r)
+  | Nomm.n7 p q, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (keyBells_sub p) (keyBells_sub q)
+  | Nomm.n10 _ v q, b, h => by
+    simp only [keyBells, dirBells, List.mem_append] at h ⊢
+    exact h.imp (keyBells_sub v) (keyBells_sub q)
+  | Nomm.n11s _ _ _, _, h => by simp [keyBells] at h
+  | Nomm.n11d _ _ _ _, _, h => by simp [keyBells] at h
+  | Nomm.n12 _ _, _, h => by simp [keyBells] at h
+  | Nomm.mean _ _ _ _ _, _, h => by simp [keyBells] at h
+
 /-- (f) **The push of `sof` returns at every direct call of `n`**, each at
 the `msup` its run gets. -/
 def SofAll (env : CallEnv) (ctx : Noun) (x : GenRest) : Option Nomm → Nomm → Prop

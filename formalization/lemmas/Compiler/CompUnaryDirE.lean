@@ -191,67 +191,94 @@ theorem callOkT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv
     · obtain ⟨hr, hs⟩ := hit_of_agree hS hin hnb hE.1 hNR hu
       exact hit hr hs
 
-/-- What a callee of `n` takes in the gate: a code entry, no ring in
-`call.cole`, its need, and `CallAt` at the start. -/
-def BellE (env : CallEnv) (R : GenRest → Prop) (CODE COLE ctx : Noun) (x0 : GenRest) (b : Bell) : Prop :=
-  (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0) ∧
-    ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb
-
-/-- **`DirCallsT` at `EnvE` from the callees' facts** and the push of `sof`
-at every rest. -/
+/-- **`DirCallsT` at `EnvE` from the callees' facts** and the push of `sof` at every rest: every
+direct callee has a code entry and no ring in `call.cole`; a callee whose need the call reads
+(`keyBells`: called at a key that is not a cell) has its need and `CallAt` at the start.  A callee
+called only at a cell key is asked nothing more: there `b-ned` is `this` and the call reads only
+`sure.cache` (`callOkT_of_E`; `tools/hoon/memomiss.hoon`, `memoscc.hoon`). -/
 theorem dirCallsT_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE : Noun}
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE) (hhot : ∃ jh, slot? 54 ctx = some jh)
     {R : GenRest → Prop} {x0 : GenRest} : ∀ (ms : Option Nomm) (n : Nomm), DirOk n = true →
-      (∀ b ∈ dirBells n, BellE env R CODE COLE ctx x0 b) →
+      (∀ b ∈ dirBells n, (∃ c, codeOf CODE b = some c) ∧ getF mugF b.toNoun COLE = some (A 0)) →
+      (∀ b ∈ keyBells n, ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb) →
       (∀ x, SofAll env ctx x ms n) → DirCallsT env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
-  | ms, Nomm.cons p q, hn, hb, hs => by
+  | ms, Nomm.cons p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n0 _, _, _, _ => trivial
-  | _, Nomm.n1 _, _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hn, hb, hs => by
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hk b (Or.inl h))
+        fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2⟩
+  | _, Nomm.n0 _, _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hs => by
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hk b (Or.inl h))
+        fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2⟩
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [SofAll] at hs
-    obtain ⟨⟨c, hc⟩, hr, nb, hnb, hca⟩ := hb b0 (Or.inl rfl)
+    simp only [dirBells, List.mem_cons, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    obtain ⟨⟨c, hc⟩, hr⟩ := hb b0 (Or.inl rfl)
     obtain ⟨hcd, hcod⟩ := codePure_of he hc
-    exact ⟨callOkT_of_E h7 hcd hcod (he.ring b0 hr) ⟨COLE, hcl, hr⟩ hhot
-        (fun e x => by subst e; exact (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩),
-      dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
-  | ms, Nomm.n3 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
-  | ms, Nomm.n4 p, hn, hb, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hs
-  | ms, Nomm.n5 p q, hn, hb, hs => by
+    refine ⟨?_,
+      dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
+        (fun b h => hk b (Or.inr (Or.inl h))) fun x => (hs x).2.1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h)))
+        (fun b h => hk b (Or.inr (Or.inr h))) fun x => (hs x).2.2⟩
+    by_cases hkc : ∃ c d, k = some (C c d)
+    · obtain ⟨c, d, rfl⟩ := hkc
+      exact callOkT_of_E (nb := NeedOrd.this) h7 hcd hcod (he.ring b0 hr) ⟨COLE, hcl, hr⟩ hhot
+        (fun e => by cases e) (fun h => absurd rfl (h c d))
+    · have hk' : ∀ c d, k ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+      obtain ⟨nb, hnb, hca⟩ := hk b0 (Or.inl (by rw [keyHead_of_ne hk']; exact List.mem_singleton_self _))
+      exact callOkT_of_E h7 hcd hcod (he.ring b0 hr) ⟨COLE, hcl, hr⟩ hhot
+        (fun e x => by subst e; exact (hs x).1 nb hnb) (fun _ => ⟨hnb, hca⟩)
+  | ms, Nomm.n3 p, hn, hb, hk, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hk hs
+  | ms, Nomm.n4 p, hn, hb, hk, hs => dirCallsT_of_E h7 he hcl hhot ms p hn hb hk hs
+  | ms, Nomm.n5 p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n6 p q r, hn, hb, hs => by
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hk b (Or.inl h))
+        fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2⟩
+  | ms, Nomm.n6 p q r, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h))) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
-      dirCallsT_of_E h7 he hcl hhot ms r hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2.2⟩
-  | ms, Nomm.n7 p q, hn, hb, hs => by
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
+        (fun b h => hk b (Or.inl (Or.inl h))) fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h)))
+        (fun b h => hk b (Or.inl (Or.inr h))) fun x => (hs x).2.1,
+      dirCallsT_of_E h7 he hcl hhot ms r hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2.2⟩
+  | ms, Nomm.n7 p q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot (some p) q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | ms, Nomm.n10 _ v q, hn, hb, hs => by
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hk b (Or.inl h))
+        fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot (some p) q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hk, hs => by
     simp only [DirOk, Bool.and_eq_true] at hn
-    simp only [dirBells, List.mem_append] at hb; simp only [SofAll] at hs
-    exact ⟨dirCallsT_of_E h7 he hcl hhot ms v hn.1.2 (fun b h => hb b (Or.inl h)) fun x => (hs x).1,
-      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) fun x => (hs x).2⟩
-  | _, Nomm.n11s _ _ _, _, _, _ => trivial
-  | _, Nomm.n11d _ _ _ _, _, _, _ => trivial
-  | _, Nomm.n12 _ _, _, _, _ => trivial
-  | _, Nomm.mean _ _ _ _ _, _, _, _ => trivial
+    simp only [dirBells, List.mem_append] at hb; simp only [keyBells, List.mem_append] at hk
+    simp only [SofAll] at hs
+    exact ⟨dirCallsT_of_E h7 he hcl hhot ms v hn.1.2 (fun b h => hb b (Or.inl h)) (fun b h => hk b (Or.inl h))
+        fun x => (hs x).1,
+      dirCallsT_of_E h7 he hcl hhot ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hk b (Or.inr h))
+        fun x => (hs x).2⟩
+  | _, Nomm.n11s _ _ _, _, _, _, _ => trivial
+  | _, Nomm.n11d _ _ _ _, _, _, _, _ => trivial
+  | _, Nomm.n12 _ _, _, _, _, _ => trivial
+  | _, Nomm.mean _ _ _ _ _, _, _, _, _ => trivial
 
 /-- **A callee readable at the start from `+compile-scc-in`'s product**:
 `SccNeed` (what `CsiNeeds` gives) and `SureNoun` at `cuRest CA` (what
@@ -268,7 +295,8 @@ groups.  State nouns: the code entry of `func` (`hgot`, `hv`), `call.cole`
 at its cache (`hE0 : AgreeE env (cuRest CA)`).  The class: `DirOk n`.  Facts
 of the code table: `EnvFrom`, `CodeNoRing`, `CodeAna`.  Per callee of `n`:
 its need and `CallAt` (readable at the start, from `CsiNeeds` and `CsiSures`,
-or outside the SCC with `CalleeCompiled`).  The product carries a cache `CA'`
+or outside the SCC with `CalleeCompiled`), asked only of the callees whose need the call reads
+(`keyBells`).  The product carries a cache `CA'`
 that extends `CA` and has `AgreeE` (and `R`, when `R` held at `CA` and
 every `CalleeCompiled` keeps it). -/
 theorem cu_gate_dirE (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : CallEnv) (R : GenRest → Prop) (n : Nomm)
@@ -278,7 +306,7 @@ theorem cu_gate_dirE (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Cal
     (hE0 : AgreeE env (cuRest CA)) (hR0 : R (cuRest CA))
     (hn : DirOk n = true)
     (he : EnvFrom env CODE COLE) (hcr : CodeNoRing CODE COLE n) (hana : CodeAna CODE)
-    (hcall : ∀ b ∈ dirBells n, ∃ nb, env.need b = some nb ∧
+    (hcall : ∀ b ∈ keyBells n, ∃ nb, env.need b = some nb ∧
       CallAt env R (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) b nb) :
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ R (cuRest CA') ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
@@ -292,10 +320,7 @@ theorem cu_gate_dirE (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env : Cal
   have hsof : ∀ x, SofAll env (cuCtx FUNC SCC CODE LSR JH NM) x Option.none n := fun x =>
     sofAll_of_arms rfl (by simp [cuCtx, nock_exec]) he x Option.none n hn (fun b m => (hcr b m).1) harm
   have hd := dirCallsT_of_E h7 he (cuCtx_cole hcl) ⟨JH, cuCtx_hot FUNC SCC CODE LSR JH NM⟩ Option.none n hn
-    (fun b hb => by
-      obtain ⟨hc, hr⟩ := hcr b hb
-      obtain ⟨nb, hnb, hca⟩ := hcall b hb
-      exact ⟨hc, hr, nb, hnb, hca⟩) hsof
+    hcr hcall hsof
   obtain ⟨CA', hx, hE, h⟩ := cu_gate_dirExt FUNC SCC CODE LSR JH CACHE NM CA V env n hn (EnvE env R (cuRest CA))
     ⟨hE0, ext_refl _, hR0⟩ hd hcsi hgot hv
   exact ⟨CA', hx, hE.1, hE.2.2, h⟩
@@ -314,8 +339,8 @@ theorem cu_gate_dirE_csi (FUNC SCC CODE LSR JH CACHE NM CA V COLE : Noun) (env :
         = (finishLUCM (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
   obtain ⟨CA', hx, hA, -, h⟩ := cu_gate_dirE FUNC SCC CODE LSR JH CACHE NM CA V COLE env (fun _ => True) n hgot hv hcl
     hcsi hE0 trivial hn he hcr hana fun b hb => by
-    obtain ⟨nb, hnb, hs⟩ := hneed b hb
-    exact ⟨nb, hnb, callAt_of_scc hs (hsure b hb)⟩
+    obtain ⟨nb, hnb, hs⟩ := hneed b (keyBells_sub n hb)
+    exact ⟨nb, hnb, callAt_of_scc hs (hsure b (keyBells_sub n hb))⟩
   exact ⟨CA', hx, hA, h⟩
 
 end Compiler

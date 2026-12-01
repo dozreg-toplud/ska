@@ -9,6 +9,9 @@
 ::  subjects (the %full poke, then at run time %csm goes to %csl, whose
 ::  [%dire b &] compiles the callee), against .*, and whether nary.cache /
 ::  mono.cache hold the callee before and after.
+::  2026-12-01 (K9): +has takes the state as an argument; before, it read
+::  the state of its own context (the fresh one), so part A's %before /
+::  %after lines did not see the pokes (memoscc.hoon %sd checks it again).
 ::
 =/  memo=@  %memo
 =/  cases=(list [nam=@tas fol=*])
@@ -27,14 +30,14 @@
   ~&  [tag %raw `*`i.bl]
   $(bl t.bl)
 =/  has
-  |=  [nam=@tas tag=@tas cs=(set bell)]
+  |=  [nam=@tas tag=@tas cs=(set bell) st=_state]
   =/  l  ~(tap in cs)
   |-  ^-  @
   ?~  l  0
   ~&  :*  nam  tag  fol.i.l
-          %nary  (~(has by nary.cache.state) i.l)
-          %mono  (~(has by mono.cache.state) i.l)
-          %sure  (~(get by sure.cache.state) i.l)
+          %nary  (~(has by nary.cache.st) i.l)
+          %mono  (~(has by mono.cache.st) i.l)
+          %sure  (~(get by sure.cache.st) i.l)
       ==
   $(l t.l)
 ~&  [%fresh %nary ~(wyt by nary.cache.state) %sure ~(wyt by sure.cache.state)]
@@ -46,13 +49,13 @@
     (ska-poke [[| 0] ?>(?=(^ fol.i.cs) fol.i.cs)] long-ska.state ~(key by jets-hot.state))
   =/  cal=(set bell)  (~(gut by calls.long-ska.state) func ~)
   ~&  [nam.i.cs %nomm nomm:(~(got by code.long-ska.state) func)]
-  =/  h0  (has nam.i.cs %before cal)
+  =/  h0  (has nam.i.cs %before cal state)
   =^  scc=(set bell)  sccs.cache.state
     (scc-of func calls.long-ska.state sccs.cache.state)
   =^  raw=straight  cache.state  (compiled-mono func scc)
-  =/  h1  (has nam.i.cs %after-mono cal)
+  =/  h1  (has nam.i.cs %after-mono cal state)
   =^  nar=straight  cache.state  (compiled-nary func scc)
-  =/  h2  (has nam.i.cs %after-nary cal)
+  =/  h2  (has nam.i.cs %after-nary cal state)
   =/  m  (dump (cat 3 nam.i.cs '-mono') raw)
   =/  n  (dump (cat 3 nam.i.cs '-nary') nar)
   $(cs t.cs)
