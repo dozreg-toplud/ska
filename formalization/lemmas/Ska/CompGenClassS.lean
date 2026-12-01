@@ -76,10 +76,10 @@ theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = tru
   | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
 
 /-- **The shape of a nomm that runs in `NextGCS`** (at a goal with
-entries, with no re-pointing): `[0 a]` with `a ≥ 1`, `[1 k]`, the cons and
-`[7 p q]` of such. -/
+entries, with no re-pointing): `[0 a]` (`[0 0]`, the bomb, included),
+`[1 k]`, the cons and `[7 p q]` of such. -/
 def consShape : Nomm → Bool
-  | Nomm.n0 a => decide (1 ≤ a)
+  | Nomm.n0 _ => true
   | Nomm.n1 _ => true
   | Nomm.cons p q => consShape p && consShape q
   | Nomm.n7 p q => consShape p && consShape q

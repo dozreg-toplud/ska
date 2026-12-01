@@ -1073,17 +1073,94 @@ theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib
 
 /-! ## The contract on `Frag0` -/
 
+/-- **`[0 0]`, the bomb, is in `NextGCS`** (at any goal, for any formula
+that crashes as `[0 0]` does, an atom formula included): the run emits the
+block `[bom]` and touches no goal entry; its result asks nothing and has no
+entry; it never returns a product, so its witness is empty and the fronts
+of the goal's entries (no op) are vacuous. -/
+theorem closedS_bomb (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f : Noun}
+    (M0 : MinkEq lib P f (Nomm.n0 0)) : NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n0 0) := by
+  intro sup region g0 g1 L th nex H h
+  rw [runLC_n0_nextT, if_pos rfl] at h
+  unfold bombL at h
+  obtain ⟨o, g', h1, h2⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
+  obtain ⟨rfl, rfl⟩ := h2
+  rw [emit_apply] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.bom (some th.there)⟩ := ⟨_, rfl⟩
+  rw [← hblk]
+  have d0 := H.drop
+  have hb0 := H.bo
+  have hj := H.goal.jmp
+  have GU : GrowU g0 (g0.emitted blk) :=
+    (grow_emit (g := g0) (b := blk) (fun j hj' => by
+      rw [hblk] at hj'
+      first
+        | (simp [finJumps] at hj'; done)
+        | (simp only [finJumps, List.mem_singleton] at hj'; subst hj'; exact ⟨hj.1, hj.2⟩))).toU H.up
+  have bE : HoonMap.get (g0.emitted blk).blocks g0.bo = some blk := by simp [Gen.emitted, d0, HoonMap.get_put]
+  have oE : ∀ o, o ≠ g0.bo → HoonMap.get (g0.emitted blk).blocks o = HoonMap.get g0.blocks o := fun o ho => by
+    simp [Gen.emitted, d0, HoonMap.get_put, ho]
+  have boE : (g0.emitted blk).bo = g0.bo + 1 := emitted_bo _ _
+  have e0 : entries (ofSure (Sure.bunt : Sure S)) = [] := entries_ofSure _
+  have nb : ∀ r, ¬ NMem (Sure.bunt : Sure S).ned r := fun r hr => by simp [Sure.bunt, NMem] at hr
+  have nlab : ∀ e ∈ entries L, e.1 ≠ g0.bo := fun e he => by have := (H.goal.lab e he).2.1; omega
+  have fb : ∀ a ∈ (entries L).map Prod.fst, FrontBlk g0 (g0.emitted blk) a [] := fun a ha B fin hb => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
+    rw [oE _ (nlab e he)]; simpa using hb
+  have hld : LabDisj (ofSure (Sure.bunt : Sure S)) := by unfold LabDisj; rw [e0]; exact List.Pairwise.nil
+  have hpe : ∀ s, pureEval (Nomm.n0 0) s = none := fun s => slot?_zero s
+  -- a jump to the new block is a crash with the trace as it is
+  have ret : ∀ (cf : Map (Nat × List Nat)) (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs)
+      (O : Oracle σ) (gul : Noun) (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm →
+      (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 (g0.emitted blk) (ofSure (Sure.bunt : Sure S)) s0 s) →
+      ∀ regs, ReturnsC lib O c gul Inv ν st regs t (jmp0 g0.bo) (Tone.two tm) := by
+    intro cf c ned σ Inv ν O gul st t tm s0 s hI htr ag regs
+    have hc : HoonMap.get c.blocks g0.bo = some ⟨[], [], Termin.bom (some th.there)⟩ := by
+      rw [(ag st t).1 g0.bo (Nat.le_refl _) (by omega) (by rw [e0]; simp), bE, hblk]
+      rfl
+    refine ⟨Tone.two t, st, hI, Needs.le_refl _, ?_, ToneRel.two htr⟩
+    rw [goJ_jmp0 _ _ _ _ hc, execBlob_bom']
+  refine ⟨fun _ _ _ _ => False,
+    { re := Nat.le_refl _, bo := by omega, drop := emitted_drop _ _, keep := fun o ho _ => oE o (by omega),
+      grow := GU.toG, cfr := condFresh_of_eq (Nat.le_refl _) rfl, lo := hb0, hi := by simp only [jmp0]; omega,
+      ent := Or.inl ⟨blk, bE, by rw [hblk], rfl⟩, regs := fun r hr => absurd hr (nb r), dist := trivial,
+      eregs := fun e he => (by rw [e0] at he; cases he), labs := fun e he => (by rw [e0] at he; cases he),
+      labDisj := hld, dreg := fun s v d w r hq _ => hq.elim, ncond := fun r hr => absurd hr (nb r),
+      econd := fun e he => (by rw [e0] at he; cases he),
+      fronts := fun e he => Or.inl ⟨[], fb e.1 (List.mem_map_of_mem he)⟩,
+      nec := fun s hs _ => necC_of_pure M0 hs (Or.inl (hpe s)), front := ?_, sem := ?_, semB := ?_ },
+    GU, ca_not_repoint H.goal H.up GU, ca_resG_ofSure (by simp [Sure.bunt, Clean]), ?_⟩
+  · intro a ha
+    exact Or.inl ⟨[], fb a ha, fun cf _ lib σ O c gul st t ned A s0 s v d w _ hq _ => hq.elim⟩
+  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
+    have er : r = Tone.two tm := by rw [(M0 s hs gul tm r).mp ⟨n, hm⟩, hpe s]; rfl
+    subst er
+    exact goalSemCMD_ret (fun _ e => by cases e) (ret cf c ned σ Inv ν O gul st t tm s0 s hI htr ag regs)
+  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
+    refine ⟨Tone.two tm, (M0 s hs gul tm _).mpr (by rw [hpe s]; rfl), ?_⟩
+    exact goalSemCMD_ret (fun _ e => by cases e) (ret cf c ned σ Inv ν O gul st t tm s0 s hI htr ag regs)
+  · intro a ha
+    refine ⟨[], fb a ha, fun cf _ => ?_⟩
+    rw [suresAt_nil (by rw [e0]; simp)]
+    exact ⟨fun _ h => by simp at h, fun _ _ _ _ hq => hq.elim, fun _ _ _ _ hq => hq.elim,
+      fun _ _ _ _ _ _ _ _ _ _ _ _ hq => hq.elim⟩
+
 /-- **A nomm of the class with `consShape` is in `NextGCS`** (at any goal,
-no re-pointing): `closedS_n0`, `closedS_n1`, `closedS_cons_of`,
+no re-pointing): `closedS_n0`, `closedS_bomb`, `closedS_n1`, `closedS_cons_of`,
 `closedS_n7`, each for any formula that runs as the nomm. -/
 theorem nextGCS_shape (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hf : Frag0 lib P f nm) (hs : consShape nm = true) : NextGCS (S := S) (Map := Map) lib N env P f nm := by
   have HX : ConsSemPreOf S Map lib := consSemPre_of lib
   have HF : FrontsSGConsOf S Map := frontsSG_consG
   induction hf with
-  | n0 M =>
+  | @n0 P f a M =>
     intro sup region g0 g1 L th nex H h
-    exact closedS_n0 (S := S) (Map := Map) lib N env (by simpa [consShape] using hs) M H h
+    by_cases ha : a = 0
+    · subst ha; exact closedS_bomb (S := S) (Map := Map) lib N env M H h
+    · exact closedS_n0 (S := S) (Map := Map) lib N env (by omega) M H h
   | n1 M =>
     intro sup region g0 g1 L th nex H h
     exact closedS_n1 (S := S) (Map := Map) lib N env M H h
