@@ -1,4 +1,5 @@
 import lemmas.Ska.CollapseArms
+import lemmas.Ska.CompEnvCongr
 
 /-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3, M4)
 
@@ -634,99 +635,169 @@ def NoSoftAt (x : SccLoop.ShapeX) (env : CallEnv) (sup : Option Nomm) (p q : Nom
     softTest (SccLoop.shapeEnvOf x env) p q b Option.none bNed
       (if (SccLoop.shapeEnvOf x env).jet b then NeedOrd.none else (SccLoop.shapeEnvOf x env).sure b) sup = some false
 
-/-- **The hypotheses of the fragment over a nomm**: `CodPure` and `NoSoftAt` at every direct call
-(`sup` as `+run` threads it: the first part of a `%7` for its second). -/
-def CallsOK (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Prop
-  | sup, Nomm.cons p q => CallsOK x env sup p ∧ CallsOK x env sup q
+/-- **A property of every direct call of a nomm** (`sup` as `+run` threads it: the first part of a
+`%7` for its second): `P sup p q b` at every `[%2 p q [~ b k]]`. -/
+def CallsAll (P : Option Nomm → Nomm → Nomm → Bell → Prop) : Option Nomm → Nomm → Prop
+  | sup, Nomm.cons p q => CallsAll P sup p ∧ CallsAll P sup q
   | _, Nomm.n0 _ => True
   | _, Nomm.n1 _ => True
-  | sup, Nomm.n2 p q Option.none => CallsOK x env sup p ∧ CallsOK x env sup q
-  | sup, Nomm.n2 p q (some (b, _)) => CallsOK x env sup p ∧ CallsOK x env sup q ∧ CodPure env b ∧ NoSoftAt x env sup p q b
-  | sup, Nomm.n3 p => CallsOK x env sup p
-  | sup, Nomm.n4 p => CallsOK x env sup p
-  | sup, Nomm.n5 p q => CallsOK x env sup p ∧ CallsOK x env sup q
-  | sup, Nomm.n6 p q r => CallsOK x env sup p ∧ CallsOK x env sup q ∧ CallsOK x env sup r
-  | sup, Nomm.n7 p q => CallsOK x env sup p ∧ CallsOK x env (some p) q
-  | sup, Nomm.n10 _ v q => CallsOK x env sup v ∧ CallsOK x env sup q
-  | sup, Nomm.n11s _ q _ => CallsOK x env sup q
-  | sup, Nomm.n11d _ h q _ => CallsOK x env sup h ∧ CallsOK x env sup q
-  | sup, Nomm.mean p _ q _ _ => CallsOK x env sup p ∧ CallsOK x env sup q
-  | sup, Nomm.n12 p q => CallsOK x env sup p ∧ CallsOK x env sup q
+  | sup, Nomm.n2 p q Option.none => CallsAll P sup p ∧ CallsAll P sup q
+  | sup, Nomm.n2 p q (some (b, _)) => CallsAll P sup p ∧ CallsAll P sup q ∧ P sup p q b
+  | sup, Nomm.n3 p => CallsAll P sup p
+  | sup, Nomm.n4 p => CallsAll P sup p
+  | sup, Nomm.n5 p q => CallsAll P sup p ∧ CallsAll P sup q
+  | sup, Nomm.n6 p q r => CallsAll P sup p ∧ CallsAll P sup q ∧ CallsAll P sup r
+  | sup, Nomm.n7 p q => CallsAll P sup p ∧ CallsAll P (some p) q
+  | sup, Nomm.n10 _ v q => CallsAll P sup v ∧ CallsAll P sup q
+  | sup, Nomm.n11s _ q _ => CallsAll P sup q
+  | sup, Nomm.n11d _ h q _ => CallsAll P sup h ∧ CallsAll P sup q
+  | sup, Nomm.mean p _ q _ _ => CallsAll P sup p ∧ CallsAll P sup q
+  | sup, Nomm.n12 p q => CallsAll P sup p ∧ CallsAll P sup q
+
+/-- `CallsAll`, decided. -/
+def callsAllB (P : Option Nomm → Nomm → Nomm → Bell → Bool) : Option Nomm → Nomm → Bool
+  | sup, Nomm.cons p q => callsAllB P sup p && callsAllB P sup q
+  | _, Nomm.n0 _ => true
+  | _, Nomm.n1 _ => true
+  | sup, Nomm.n2 p q Option.none => callsAllB P sup p && callsAllB P sup q
+  | sup, Nomm.n2 p q (some (b, _)) => callsAllB P sup p && callsAllB P sup q && P sup p q b
+  | sup, Nomm.n3 p => callsAllB P sup p
+  | sup, Nomm.n4 p => callsAllB P sup p
+  | sup, Nomm.n5 p q => callsAllB P sup p && callsAllB P sup q
+  | sup, Nomm.n6 p q r => callsAllB P sup p && callsAllB P sup q && callsAllB P sup r
+  | sup, Nomm.n7 p q => callsAllB P sup p && callsAllB P (some p) q
+  | sup, Nomm.n10 _ v q => callsAllB P sup v && callsAllB P sup q
+  | sup, Nomm.n11s _ q _ => callsAllB P sup q
+  | sup, Nomm.n11d _ h q _ => callsAllB P sup h && callsAllB P sup q
+  | sup, Nomm.mean p _ q _ _ => callsAllB P sup p && callsAllB P sup q
+  | sup, Nomm.n12 p q => callsAllB P sup p && callsAllB P sup q
+
+/-- From one property of the direct calls to another, `Q` with a property `R` of the callee among
+the direct calls of the nomm (`callInfos`). -/
+theorem CallsAll.imp {P Q : Option Nomm → Nomm → Nomm → Bell → Prop} {R : Bell → Prop}
+    (h : ∀ sup p q b, R b → P sup p q b → Q sup p q b) : ∀ (n : Nomm) (sup : Option Nomm),
+    (∀ i ∈ callInfos n, R i.1) → CallsAll P sup n → CallsAll Q sup n
+  | Nomm.cons p q, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n0 _, _, _, _ => trivial
+  | Nomm.n1 _, _, _, _ => trivial
+  | Nomm.n2 p q Option.none, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n2 p q (some (b, k)), sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2.1,
+     h sup p q b (hr (b, k) (by simp [callInfos])) hc.2.2⟩
+  | Nomm.n3 p, sup, hr, hc => CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc
+  | Nomm.n4 p, sup, hr, hc => CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc
+  | Nomm.n5 p q, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n6 p q r, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2.1,
+     CallsAll.imp h r sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2.2⟩
+  | Nomm.n7 p q, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q (some p) (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n10 _ v q, sup, hr, hc =>
+    ⟨CallsAll.imp h v sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n11s _ q _, sup, hr, hc => CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc
+  | Nomm.n11d _ hh q _, sup, hr, hc =>
+    ⟨CallsAll.imp h hh sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.mean p _ q _ _, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+  | Nomm.n12 p q, sup, hr, hc =>
+    ⟨CallsAll.imp h p sup (fun i hi => hr i (by simp [callInfos, hi])) hc.1,
+     CallsAll.imp h q sup (fun i hi => hr i (by simp [callInfos, hi])) hc.2⟩
+
+theorem callsAll_of_B {P : Option Nomm → Nomm → Nomm → Bell → Prop} {PB : Option Nomm → Nomm → Nomm → Bell → Bool}
+    (h : ∀ sup p q b, PB sup p q b = true → P sup p q b) : ∀ (n : Nomm) (sup : Option Nomm),
+    callsAllB PB sup n = true → CallsAll P sup n
+  | Nomm.cons p q, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.n0 _, _, _ => trivial
+  | Nomm.n1 _, _, _ => trivial
+  | Nomm.n2 p q Option.none, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.n2 p q (some (b, k)), sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1.1, callsAll_of_B h q sup hb.1.2, h sup p q b hb.2⟩
+  | Nomm.n3 p, sup, hb => by
+    simp only [callsAllB] at hb
+    exact callsAll_of_B h p sup hb
+  | Nomm.n4 p, sup, hb => by
+    simp only [callsAllB] at hb
+    exact callsAll_of_B h p sup hb
+  | Nomm.n5 p q, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.n6 p q r, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1.1, callsAll_of_B h q sup hb.1.2, callsAll_of_B h r sup hb.2⟩
+  | Nomm.n7 p q, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q (some p) hb.2⟩
+  | Nomm.n10 _ v q, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h v sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.n11s _ q _, sup, hb => by
+    simp only [callsAllB] at hb
+    exact callsAll_of_B h q sup hb
+  | Nomm.n11d _ hh q _, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h hh sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.mean p _ q _ _, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
+  | Nomm.n12 p q, sup, hb => by
+    simp only [callsAllB, Bool.and_eq_true] at hb
+    exact ⟨callsAll_of_B h p sup hb.1, callsAll_of_B h q sup hb.2⟩
+
+/-- **The hypotheses of the fragment over a nomm**: `CodPure` and `NoSoftAt` at every direct call. -/
+def CallsOK (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Prop :=
+  CallsAll fun sup p q b => CodPure env b ∧ NoSoftAt x env sup p q b
+
+/-- `NoSoftAt`, decided over a computable environment. -/
+def noSoftB (x : SccLoop.ShapeX) (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (b : Bell) : Bool :=
+  match env.need b with
+  | Option.none => true
+  | some bNed => !(env.sof (made p sup) p q b bNed) &&
+      (softTest (SccLoop.shapeEnvOf x env) p q b Option.none bNed
+        (if (SccLoop.shapeEnvOf x env).jet b then NeedOrd.none else (SccLoop.shapeEnvOf x env).sure b) sup ==
+          some false)
+
+theorem noSoftAt_of_B {x : SccLoop.ShapeX} {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell}
+    (h : noSoftB x env sup p q b = true) : NoSoftAt x env sup p q b := by
+  intro bNed hn
+  unfold noSoftB at h
+  rw [hn] at h
+  simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h
+  exact h
 
 /-- **The hypotheses of the fragment, decided** (`CodPure` and `NoSoftAt` at every direct call, as a
 Bool over a computable environment: the corpus count of `Ska/CollapseCheck.lean`). -/
-def callsOKB (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Bool
-  | sup, Nomm.cons p q => callsOKB x env sup p && callsOKB x env sup q
-  | _, Nomm.n0 _ => true
-  | _, Nomm.n1 _ => true
-  | sup, Nomm.n2 p q Option.none => callsOKB x env sup p && callsOKB x env sup q
-  | sup, Nomm.n2 p q (some (b, _)) => callsOKB x env sup p && callsOKB x env sup q &&
-      (env.cod b == some (env.pure b)) &&
-      (match env.need b with
-        | Option.none => true
-        | some bNed => !(env.sof (made p sup) p q b bNed) &&
-            (softTest (SccLoop.shapeEnvOf x env) p q b Option.none bNed
-              (if (SccLoop.shapeEnvOf x env).jet b then NeedOrd.none else (SccLoop.shapeEnvOf x env).sure b) sup ==
-                some false))
-  | sup, Nomm.n3 p => callsOKB x env sup p
-  | sup, Nomm.n4 p => callsOKB x env sup p
-  | sup, Nomm.n5 p q => callsOKB x env sup p && callsOKB x env sup q
-  | sup, Nomm.n6 p q r => callsOKB x env sup p && callsOKB x env sup q && callsOKB x env sup r
-  | sup, Nomm.n7 p q => callsOKB x env sup p && callsOKB x env (some p) q
-  | sup, Nomm.n10 _ v q => callsOKB x env sup v && callsOKB x env sup q
-  | sup, Nomm.n11s _ q _ => callsOKB x env sup q
-  | sup, Nomm.n11d _ h q _ => callsOKB x env sup h && callsOKB x env sup q
-  | sup, Nomm.mean p _ q _ _ => callsOKB x env sup p && callsOKB x env sup q
-  | sup, Nomm.n12 p q => callsOKB x env sup p && callsOKB x env sup q
+def callsOKB (x : SccLoop.ShapeX) (env : CallEnv) : Option Nomm → Nomm → Bool :=
+  callsAllB fun sup p q b => (env.cod b == some (env.pure b)) && noSoftB x env sup p q b
 
-theorem callsOK_of_B (x : SccLoop.ShapeX) (env : CallEnv) : ∀ (n : Nomm) (sup : Option Nomm),
-    callsOKB x env sup n = true → CallsOK x env sup n
-  | Nomm.cons p q, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.n0 _, _, _ => trivial
-  | Nomm.n1 _, _, _ => trivial
-  | Nomm.n2 p q Option.none, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.n2 p q (some (b, k)), sup, h => by
-    simp only [callsOKB, Bool.and_eq_true, beq_iff_eq] at h
-    obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
-    refine ⟨callsOK_of_B x env p sup h1, callsOK_of_B x env q sup h2, h3, ?_⟩
-    intro bNed hn
-    rw [hn] at h4
-    simp only [Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at h4
-    exact h4
-  | Nomm.n3 p, sup, h => by
-    simp only [callsOKB] at h
-    exact callsOK_of_B x env p sup h
-  | Nomm.n4 p, sup, h => by
-    simp only [callsOKB] at h
-    exact callsOK_of_B x env p sup h
-  | Nomm.n5 p q, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.n6 p q r, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1.1, callsOK_of_B x env q sup h.1.2, callsOK_of_B x env r sup h.2⟩
-  | Nomm.n7 p q, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q (some p) h.2⟩
-  | Nomm.n10 _ v q, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env v sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.n11s _ q _, sup, h => by
-    simp only [callsOKB] at h
-    exact callsOK_of_B x env q sup h
-  | Nomm.n11d _ hh q _, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env hh sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.mean p _ q _ _, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
-  | Nomm.n12 p q, sup, h => by
-    simp only [callsOKB, Bool.and_eq_true] at h
-    exact ⟨callsOK_of_B x env p sup h.1, callsOK_of_B x env q sup h.2⟩
+theorem callsOK_of_B (x : SccLoop.ShapeX) (env : CallEnv) (n : Nomm) (sup : Option Nomm)
+    (h : callsOKB x env sup n = true) : CallsOK x env sup n :=
+  callsAll_of_B (fun sup p q b hb => by
+    simp only [Bool.and_eq_true, beq_iff_eq] at hb
+    exact ⟨hb.1, noSoftAt_of_B hb.2⟩) n sup h
+
+/-- **`CallsOK` with `CodPure` discharged**: where every callee of a direct call has a code entry
+(`CodPure`: at the table, the first fact on `+inlined`), what is left is `NoSoftAt` at every direct
+call. -/
+theorem callsOK_of_soft {x : SccLoop.ShapeX} {env : CallEnv} {n : Nomm} {sup : Option Nomm}
+    (hcod : ∀ i ∈ callInfos n, CodPure env i.1) (hs : CallsAll (NoSoftAt x env) sup n) : CallsOK x env sup n :=
+  CallsAll.imp (R := CodPure env) (fun _ _ _ _ hr hp => ⟨hr, hp⟩) n sup hcod hs
 
 /-- `+need-ord-alloc-regs` answers with an `NN` need (it crashes with `?<` before it builds a cell
 or a `%both` of two `%none`, lines 6788 and 6795) and keeps `bo-gen`. -/
@@ -838,7 +909,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       (runShape (S := CSet) (SccLoop.shapeEnvOf x env) sup n)
   | Nomm.cons p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf.1 sup hc.1
     have ihq := sim_run env snd x q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -969,7 +1040,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       exact ⟨ρ, fun _ _ h => h, hi.up ((boUpS_medeLS _ _ _).le _ _ _ e1), lzRel_none⟩
   | Nomm.n3 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
@@ -1010,7 +1081,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
   | Nomm.n4 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf sup hc
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
     simp only [runLCS2] at hr
@@ -1041,7 +1112,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
   | Nomm.n5 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf.1 sup hc.1
     have ihq := sim_run env snd x q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -1061,7 +1132,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     exact pair_tail ihq ihp p (lzRel_this rq) (lzRel_this rp) hi (b1.trans (b2.trans b3)) hr hs
   | Nomm.n7 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf.1 sup hc.1
     have ihq := sim_run env snd x q nxt hf.2 (some p) hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -1074,7 +1145,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
   | Nomm.n2 p q Option.none, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf.1 sup hc.1
     have ihq := sim_run env snd x q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -1094,7 +1165,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
   | Nomm.n2 p q (some (b, Option.none)), nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     obtain ⟨hcp, hcq, hcod, hns⟩ := hc
     have ihp := sim_run env snd x p true hf.1 sup hcp
     have ihq := sim_run env snd x q true hf.2 sup hcq
@@ -1223,7 +1294,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n2 _ _ (some (_, some _)), _, hf, _, _ => by simp [simFrag] at hf
   | Nomm.n6 p q r, false, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p false hf.1.1 sup hc.1
     have ihq := sim_run env snd x q false hf.1.2 sup hc.2.1
     have ihr := sim_run env snd x r false hf.2 sup hc.2.2
@@ -1237,7 +1308,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n6 _ _ _, true, hf, _, _ => by simp [simFrag] at hf
   | Nomm.n10 a v q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihv := sim_run env snd x v true hf.1 sup hc.1
     have ihq := sim_run env snd x q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs
@@ -1264,7 +1335,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
   | Nomm.n11d _ _ _ _, _, hf, _, _ => by simp [simFrag] at hf
   | Nomm.n12 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
-    simp only [CallsOK] at hc
+    simp only [CallsOK, CallsAll] at hc
     have ihp := sim_run env snd x p true hf.1 sup hc.1
     have ihq := sim_run env snd x q true hf.2 sup hc.2
     intro gL gS region s s' st st' ρ nex l hgo hg hi hr hs

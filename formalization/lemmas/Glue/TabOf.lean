@@ -567,7 +567,7 @@ views of the state the sweeps left, the `%done` compile finds the `need-new` of 
 (`hsh`: the compiler's assert `%shape-mismatch`, lines 3552 to 3561).  The two facts on the join are
 proved for `+msg-need-ord-kept` (`Comp.kept_self`, `Comp.kept_abs`). -/
 theorem finalStillT_of (cf : Nat) (L : LongB FinMap) (b : Bell)
-    (hk : ∀ k vn vs vn' vs', (∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) →
+    (hk : ∀ k ∈ sccL L b, ∀ vn vs vn' vs', (∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) →
       (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn vs = (tabCfg cf L b (tabEnv cf L b)).comp k Mode.must vn' vs')
     (hsh : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
       ((tabCfg cf L b (tabEnv cf L b)).comp k Mode.done (viewN (fun _ => NeedOrd.none) sl)
@@ -700,36 +700,6 @@ def finT (cf : Nat) : FinData := fun st b env nm ord pes =>
   ∃ e, envFinT cf st.long b = some e ∧ env = { e with ring := ringOf (coleP st.jets) } ∧
     inlP st.long st.jets st.hot b = some nm ∧ ord = ordT cf st.long b ∧ pes = (tabOf cf).pes st.long st.hot b
 
-open Classical in
-/-- **The field `fix` of `FinTabOK` at `tabOf cf`, with `F` the model's final data `finT cf`, FROM
-L1**: where the table answers at `b` (a key: it is in its own SCC), the final pass on its SCC
-moves no entry (`FinalStillT`), and every direct call and trap of the nomm of `+inlined` is a callee
-of `b` (`CalleeOf`), the final pass's data is the table's at the calls of that nomm (`Comp.EnvOn`).
-What is NOT proved: L1, that the table answers, and `CalleeOf` at the calls of the inlined nomm. -/
-theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt cf st.long b = some s)
-    (hb : b.toNoun ∈ sccL st.long b) (hL1 : FinalStillT cf st.long b) (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd)
-    (pes : Option NeedOrd) (hF : finT cf st b env nm ord pes)
-    (hcal : ∀ c k, (c, k) ∈ Comp.callInfos nm → CalleeOf cf st.long b c)
-    (htrap : ∀ c ∈ Comp.trapBells nm, CalleeOf cf st.long b c) :
-    inlP st.long st.jets st.hot b = some nm ∧ (tabOf cf).ord st.long st.hot b = ord ∧
-    (tabOf cf).pes st.long st.hot b = pes ∧ (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) ((tabOf cf).need st.long st.hot)
-      ((tabOf cf).sure st.long st.hot) ((tabOf cf).sof st.long st.hot b)) nm ∧
-    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c := by
-  obtain ⟨e, he, rfl, hinl, rfl, rfl⟩ := hF
-  obtain ⟨e', he', hpu, hco, hat⟩ := envFinT_at cf st.long st.hot b hs hb hL1
-  obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
-  have hreach : ∀ c, CalleeOf cf st.long b c → Compiler.Reach st.long.code b c := by
-    intro c hc
-    rcases hc with ⟨hc, -⟩ | hc
-    · exact (mem_sccL.1 hc).2.1
-    · exact (of_decide_eq_true (p := Compiler.Reach st.long.code b c ∧ ¬ Compiler.Reach st.long.code c b) hc).1
-  refine ⟨hinl, rfl, rfl, fun _ => rfl, ⟨fun i hi => ?_, fun c _ => ?_, fun _ c hc => (hat c (htrap c hc)).1⟩,
-    fun c hc => hreach c (htrap c hc)⟩
-  · obtain ⟨hn, hsu, hso⟩ := hat i.1 (hcal i.1 i.2 hi)
-    exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
-  · exact congrFun hpu c
-
 /-! ## `+sound` of the run and of `+run-shape` read one code table (track M3) -/
 
 /-- **The nomm `nommOf` reads off the noun of `code.long-ska` is the entry's nomm**: `ShapeEnv.cod`
@@ -775,20 +745,487 @@ theorem sofT_eq (L : LongB FinMap) (b : Bell) (sure : Bell → NeedOrd)
     sofT L b sure m p q c nd = sofTest (snP L) (Compiler.codeOf (codeNoun flagsOf L.code)) sure m p q c nd :=
   sofMask_eq _ _ _ sure hcl hm hp hq hc nd
 
-/-- **L1 at the table for an SCC whose members are in the fragment** (track M4): the final pass on
-the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and the shape
-equation on the fragment (`compRealS2_shape_frag`).  NAMED HYPOTHESES, none proved here: `hin` (a
-fact on `+inlined`: the direct calls and traps of a member's nomm inside the SCC are its `kids`);
-`hfr` (every member's nomm is in `simFrag false`); `hco` (`CallsOK` at the views the sweeps left:
-every callee of a direct call has a code entry and BOTH soft tests are false there); `hans` (at
-those views the `%done` compile and the `%must` compile of every member answer). -/
+/-! ## The two facts on `+inlined` (track M5)
+
+`+inlined` (lines 3312 to 3401) puts, in place of a direct call `[%2 p q [~ c ~]]` whose callee `c`
+is alone in its SCC, the inlined nomm of `c`.  So a direct call (or the trap of a `%mean`) of the
+inlined nomm of `b` is one of the nomm of `b`, or one of the nomm of a bell reached from `b`
+through a chain of such callees (`InlCh`), and every bell of that chain other than `b` is BELOW `b`
+(`inlCh_below`: a callee alone in its SCC that reaches `b` back is `b`).  From it (`inl_calls`):
+(a) every direct call and trap of the inlined nomm of `b` is a callee of `b` in the table's sense
+(`calleeOf_inl`: a member of the SCC of `b`, which then goes through the loop, or a bell below `b`),
+and has a code entry; (b) those inside the SCC of a member are among `calls` of that member, its
+`kids` (`inl_kids`). -/
+
+/-- **NAMED HYPOTHESIS `TrapCalls`**: the bell of the trap of every `%mean` of an entry is among
+the entry's `calls`.  (`+fol-loop` finds that bell by scanning the call `[%2 [%0 1] %0 2]` of the
+trap, line 2718, READ: a call of the scan, registered as any other.  The invariant `InfoCalls` of
+the poke track says it of the `%2` infos only.) -/
+def TrapCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
+  ∀ b e, FinMap.get T b = some e → ∀ c ∈ Comp.trapBells e.nomm, FinMap.get e.calls c = some ()
+
+/-- A chain of callees that `+inlined` enters: each is a direct callee of the nomm of the one
+before, alone in its SCC. -/
+inductive InlCh (L : LongB FinMap) : Bell → Bell → Prop
+  | refl (b : Bell) : InlCh L b b
+  | step {b b' : Bell} {c : Bell × Option Noun} {e : VarEntry FinMap} : FinMap.get L.code b = some e →
+      c ∈ Comp.callInfos e.nomm → singleP L c.1 = true → InlCh L c.1 b' → InlCh L b b'
+
+/-- What the walk of `+inlined` takes from the callee of one of the calls `l` it replaces. -/
+def InlVia (single : Bell → Bool) (go : Bell → Option Nomm) (l : List (Bell × Option Noun)) (P : Nomm → Prop) : Prop :=
+  ∃ c0 ∈ l, single c0.1 = true ∧ ∃ m0, go c0.1 = some m0 ∧ P m0
+
+theorem InlVia.or_mono {single : Bell → Bool} {go : Bell → Option Nomm} {l l' : List (Bell × Option Noun)}
+    {P : Nomm → Prop} {A A' : Prop} (hA : A → A') (hl : ∀ x ∈ l, x ∈ l') (h : A ∨ InlVia single go l P) :
+    A' ∨ InlVia single go l' P :=
+  h.imp hA fun ⟨c0, h0, hs, m0, hg, hp⟩ => ⟨c0, hl c0 h0, hs, m0, hg, hp⟩
+
+/-- A case of `inlWalk_from` with two parts. -/
+local macro "inlf_bin " ihp:ident ihq:ident : tactic => `(tactic| (
+    intro m h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, d, hd, hm⟩ := h
+    subst hm
+    refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+    · simp only [Comp.callInfos, List.mem_append] at hc
+      rcases hc with hc | hc
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          (($ihp a ha).1 c hc)
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          (($ihq d hd).1 c hc)
+    · simp only [Comp.trapBells, List.mem_append] at ht
+      rcases ht with ht | ht
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          (($ihp a ha).2 t ht)
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          (($ihq d hd).2 t ht)))
+
+/-- A case with one part. -/
+local macro "inlf_un " ihp:ident : tactic => `(tactic| (
+    intro m h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, hm⟩ := h
+    subst hm
+    refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+    · simp only [Comp.callInfos] at hc
+      exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+        (($ihp a ha).1 c hc)
+    · simp only [Comp.trapBells] at ht
+      exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+        (($ihp a ha).2 t ht)))
+
+/-- **The direct calls and the traps of what the walk of `+inlined` gives**: those of the nomm, and
+those of the nomms it puts in place of a call whose callee is alone in its SCC.  (`inlWalk_calls` of
+`Glue/Instance17.lean` is the first half without `single`; that file is not this track's to edit.) -/
+theorem inlWalk_from {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go : Bell → Option Nomm} :
+    ∀ (nm m : Nomm), inlWalk calls hot single go nm = some m →
+      (∀ c ∈ Comp.callInfos m, c ∈ Comp.callInfos nm ∨
+        InlVia single go (Comp.callInfos nm) (fun m0 => c ∈ Comp.callInfos m0)) ∧
+      (∀ t ∈ Comp.trapBells m, t ∈ Comp.trapBells nm ∨
+        InlVia single go (Comp.callInfos nm) (fun m0 => t ∈ Comp.trapBells m0)) := by
+  intro nm
+  induction nm with
+  | n0 _ =>
+    intro m h; simp only [inlWalk, Option.some.injEq] at h; subst h
+    exact ⟨fun c hc => by simp [Comp.callInfos] at hc, fun t ht => by simp [Comp.trapBells] at ht⟩
+  | n1 _ =>
+    intro m h; simp only [inlWalk, Option.some.injEq] at h; subst h
+    exact ⟨fun c hc => by simp [Comp.callInfos] at hc, fun t ht => by simp [Comp.trapBells] at ht⟩
+  | n3 p ihp => inlf_un ihp
+  | n4 p ihp => inlf_un ihp
+  | n11s _ q _ ihq => inlf_un ihq
+  | cons p q ihp ihq => inlf_bin ihp ihq
+  | n5 p q ihp ihq => inlf_bin ihp ihq
+  | n7 p q ihp ihq => inlf_bin ihp ihq
+  | n10 _ p q ihp ihq => inlf_bin ihp ihq
+  | n11d _ p q _ ihp ihq => inlf_bin ihp ihq
+  | n12 p q ihp ihq => inlf_bin ihp ihq
+  | mean p tb q _ _ ihp ihq =>
+    intro m h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, d, hd, hm⟩ := h
+    subst hm
+    refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+    · simp only [Comp.callInfos, List.mem_append] at hc
+      rcases hc with hc | hc
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihp a ha).1 c hc)
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihq d hd).1 c hc)
+    · simp only [Comp.trapBells, List.mem_cons, List.mem_append] at ht
+      rcases ht with ht | ht | ht
+      · exact Or.inl (by simp [Comp.trapBells, ht])
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihp a ha).2 t ht)
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihq d hd).2 t ht)
+  | n6 p q r ihp ihq ihr =>
+    intro m h
+    simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+    obtain ⟨a, ha, d, hd, e, he, rfl⟩ := h
+    refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+    · simp only [Comp.callInfos, List.mem_append] at hc
+      rcases hc with (hc | hc) | hc
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihp a ha).1 c hc)
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihq d hd).1 c hc)
+      · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihr e he).1 c hc)
+    · simp only [Comp.trapBells, List.mem_append] at ht
+      rcases ht with (ht | ht) | ht
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihp a ha).2 t ht)
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihq d hd).2 t ht)
+      · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+          ((ihr e he).2 t ht)
+  | n2 p q info ihp ihq =>
+    intro m h
+    rcases info with _ | ⟨c0, k⟩
+    · simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
+      obtain ⟨a, ha, d, hd, rfl⟩ := h
+      refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+      · simp only [Comp.callInfos, List.mem_append, List.nil_append] at hc
+        rcases hc with hc | hc
+        · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihp a ha).1 c hc)
+        · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihq d hd).1 c hc)
+      · simp only [Comp.trapBells, List.mem_append] at ht
+        rcases ht with ht | ht
+        · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihp a ha).2 t ht)
+        · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihq d hd).2 t ht)
+    · simp only [inlWalk, Option.bind_eq_some_iff] at h
+      obtain ⟨a, ha, d, hd, h⟩ := h
+      -- the call that is kept
+      have keyC : ∀ c, c ∈ Comp.callInfos (Nomm.n2 a d (some (c0, k))) →
+          c ∈ Comp.callInfos (Nomm.n2 p q (some (c0, k))) ∨
+            InlVia single go (Comp.callInfos (Nomm.n2 p q (some (c0, k)))) (fun m0 => c ∈ Comp.callInfos m0) := by
+        intro c hc
+        simp only [Comp.callInfos, List.mem_append, List.mem_singleton] at hc
+        rcases hc with (hc | hc) | hc
+        · exact Or.inl (by simp [Comp.callInfos, hc])
+        · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihp a ha).1 c hc)
+        · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihq d hd).1 c hc)
+      have keyT : ∀ t, t ∈ Comp.trapBells (Nomm.n2 a d (some (c0, k))) →
+          t ∈ Comp.trapBells (Nomm.n2 p q (some (c0, k))) ∨
+            InlVia single go (Comp.callInfos (Nomm.n2 p q (some (c0, k)))) (fun m0 => t ∈ Comp.trapBells m0) := by
+        intro t ht
+        simp only [Comp.trapBells, List.mem_append] at ht
+        rcases ht with ht | ht
+        · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihp a ha).2 t ht)
+        · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+            ((ihq d hd).2 t ht)
+      split at h
+      · rename_i hok
+        have hsg : single c0 = true := by
+          simp only [inlOK, Bool.and_eq_true] at hok
+          exact hok.1.2
+        obtain ⟨m0, hg, h⟩ := Option.bind_eq_some_iff.1 h
+        obtain rfl := Option.some.inj h
+        split
+        · exact ⟨keyC, keyT⟩
+        · refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+          · simp only [Comp.callInfos, List.mem_append] at hc
+            rcases hc with hc | hc
+            · exact InlVia.or_mono (fun h => by simp [Comp.callInfos, h]) (fun x hx => by simp [Comp.callInfos, hx])
+                ((ihp a ha).1 c hc)
+            · exact Or.inr ⟨(c0, k), by simp [Comp.callInfos], hsg, m0, hg, hc⟩
+          · simp only [Comp.trapBells, List.mem_append] at ht
+            rcases ht with ht | ht
+            · exact InlVia.or_mono (fun h => by simp [Comp.trapBells, h]) (fun x hx => by simp [Comp.callInfos, hx])
+                ((ihp a ha).2 t ht)
+            · exact Or.inr ⟨(c0, k), by simp [Comp.callInfos], hsg, m0, hg, ht⟩
+      · obtain rfl := Option.some.inj h
+        exact ⟨keyC, keyT⟩
+
+/-- A nomm of the chain of `+inlined` from `b` has the property `P`. -/
+def InlAt (L : LongB FinMap) (b : Bell) (P : Nomm → Prop) : Prop :=
+  ∃ b' e', InlCh L b b' ∧ FinMap.get L.code b' = some e' ∧ P e'.nomm
+
+/-- **Every direct call and every trap of the nomm `+inlined` gives for `b` is one of the nomm of a
+bell of the chain from `b`.** -/
+theorem inlinedM_from {L : LongB FinMap} {hot : Bell → Bool} :
+    ∀ (fuel : Nat) (b : Bell) (m : Nomm), inlinedM (realOf L.code) (callsP L) hot (singleP L) fuel b = some m →
+      (∀ c ∈ Comp.callInfos m, InlAt L b (fun n => c ∈ Comp.callInfos n)) ∧
+      (∀ t ∈ Comp.trapBells m, InlAt L b (fun n => t ∈ Comp.trapBells n)) := by
+  intro fuel
+  induction fuel with
+  | zero => intro b m h; simp [inlinedM] at h
+  | succ f ih =>
+    intro b m h
+    simp only [inlinedM, Option.bind_eq_some_iff] at h
+    obtain ⟨nb, hnb, hw⟩ := h
+    have hnb' : (Treap.get L.code b).map (·.nomm) = some nb := hnb
+    obtain ⟨e, he', rfl⟩ := Option.map_eq_some_iff.1 hnb'
+    have he : FinMap.get L.code b = some e := he'
+    obtain ⟨w1, w2⟩ := inlWalk_from _ _ hw
+    refine ⟨fun c hc => ?_, fun t ht => ?_⟩
+    · rcases w1 c hc with h1 | ⟨c0, h0, hs, m0, hg, hm⟩
+      · exact ⟨b, e, InlCh.refl b, he, h1⟩
+      · obtain ⟨b', e', ch, he1, hc1⟩ := (ih c0.1 m0 hg).1 c hm
+        exact ⟨b', e', InlCh.step he h0 hs ch, he1, hc1⟩
+    · rcases w2 t ht with h1 | ⟨c0, h0, hs, m0, hg, hm⟩
+      · exact ⟨b, e, InlCh.refl b, he, h1⟩
+      · obtain ⟨b', e', ch, he1, hc1⟩ := (ih c0.1 m0 hg).2 t hm
+        exact ⟨b', e', InlCh.step he h0 hs ch, he1, hc1⟩
+
+open Classical in
+/-- **A bell of the chain of `+inlined` from `b` is `b` or is below `b`**: a callee alone in its
+SCC that reaches `b` back is `b`. -/
+theorem inlCh_below {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {b b' : Bell}
+    (h : InlCh L b b') : b' = b ∨ (Compiler.Reach L.code b b' ∧ ¬ Compiler.Reach L.code b' b) := by
+  induction h with
+  | refl b => exact Or.inl rfl
+  | @step b b' c e he hc hs ch ih =>
+    have hi := callInfos_sub_infos _ _ hc
+    have hed : Compiler.Edge L.code b c.1 := ⟨e, he, hI b e he c.1 hi, (hC b e he).2 c.1 hi⟩
+    have hbc : Compiler.Reach L.code b c.1 := Compiler.Reach.step hed (Compiler.Reach.refl _)
+    have hsg : ∀ d, InScc L.code c.1 d → d = c.1 := of_decide_eq_true hs
+    by_cases hr : Compiler.Reach L.code b' b
+    · rcases ih with e1 | ⟨r1, r2⟩
+      · left
+        rw [e1] at hr ⊢
+        exact (hsg b ⟨⟨e, he⟩, hr, hbc⟩).symm
+      · exact absurd (hr.trans hbc) r2
+    · right
+      refine ⟨?_, hr⟩
+      rcases ih with e1 | ⟨r1, -⟩
+      · rw [e1]; exact hbc
+      · exact hbc.trans r1
+
+/-- **The first fact on `+inlined`, in the form both uses take**: a direct call or a trap of the
+inlined nomm of `b` is among `calls` of `b`, or of a bell below `b`. -/
+theorem inl_calls {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    {hot : Bell → Bool} {b : Bell} {nm : Nomm} (hn : inlOf L hot b = some nm) {c : Bell}
+    (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
+    ∃ b', (b' = b ∨ (Compiler.Reach L.code b b' ∧ ¬ Compiler.Reach L.code b' b)) ∧ Compiler.Edge L.code b' c := by
+  have hm : ∃ fuel, inlinedM (realOf L.code) (callsP L) hot (singleP L) fuel b = some nm := by
+    unfold inlOf at hn
+    split at hn
+    · exact ⟨_, hn⟩
+    · cases hn
+  obtain ⟨fuel, hm⟩ := hm
+  obtain ⟨w1, w2⟩ := inlinedM_from fuel b nm hm
+  rcases hc with ⟨key, hc⟩ | hc
+  · obtain ⟨b', e', ch, he', hc'⟩ := w1 _ hc
+    have hi := callInfos_sub_infos _ _ hc'
+    exact ⟨b', inlCh_below hC hI ch, e', he', hI b' e' he' c hi, (hC b' e' he').2 c hi⟩
+  · obtain ⟨b', e', ch, he', hc'⟩ := w2 _ hc
+    exact ⟨b', inlCh_below hC hI ch, e', he', hT b' e' he' c hc', (hC b' e' he').1 c (hT b' e' he' c hc')⟩
+
+theorem callsP_edge {L : LongB FinMap} {b c : Bell} (h : Compiler.Edge L.code b c) : callsP L b c = true := by
+  obtain ⟨e, he, hc, -⟩ := h
+  simp only [callsP, he, hc, Option.isSome_some]
+
+open Classical in
+/-- **(a) Every direct call and every trap of the inlined nomm of `b` is a callee of `b`**
+(`CalleeOf`: a member of the SCC of `b`, which then goes through the loop, or a bell below `b`),
+and is a key of the code table. -/
+theorem calleeOf_inl (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hT : TrapCalls L.code) {hot : Bell → Bool} {b : Bell} {nm : Nomm} (hn : inlOf L hot b = some nm) {c : Bell}
+    (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
+    CalleeOf cf L b c ∧ ∃ e, FinMap.get L.code c = some e := by
+  obtain ⟨b', hb', hed⟩ := inl_calls hC hI hT hn hc
+  have hkey : ∃ e, FinMap.get L.code c = some e := by
+    obtain ⟨_, _, _, h⟩ := hed
+    exact h
+  have hbc' : Compiler.Reach L.code b' c := Compiler.Reach.step hed (Compiler.Reach.refl _)
+  have hr : Compiler.Reach L.code b c := by
+    rcases hb' with e1 | ⟨r, -⟩
+    · rw [← e1]; exact hbc'
+    · exact r.trans hbc'
+  refine ⟨?_, hkey⟩
+  by_cases hcb : Compiler.Reach L.code c b
+  · have e1 : b' = b := by
+      rcases hb' with e1 | ⟨-, nr⟩
+      · exact e1
+      · exact absurd (hbc'.trans hcb) nr
+    subst e1
+    refine Or.inl ⟨mem_sccL.2 ⟨hkey, hr, hcb⟩, ?_⟩
+    unfold doneT
+    by_cases h1 : sccL L b' = [b'.toNoun]
+    · have hm : c.toNoun ∈ sccL L b' := mem_sccL.2 ⟨hkey, hr, hcb⟩
+      rw [h1] at hm
+      obtain rfl : c = b' := TKey.enc_inj _ _ (List.mem_singleton.1 hm)
+      simp [callsP_edge hed]
+    · simp [h1]
+  · exact Or.inr (decide_eq_true ⟨hr, hcb⟩)
+
+/-- The nomm the compile reads of a bell is `[0 0]` or the nomm of `+inlined`. -/
+theorem infoT_inl (cf : Nat) (L : LongB FinMap) (m : Bell) :
+    (infoT cf L m.toNoun).nm = Nomm.n0 0 ∨ inlOf L (fun _ => false) m = some (infoT cf L m.toNoun).nm := by
+  unfold infoT
+  rw [bellN_toNoun]
+  obtain ⟨less, fol⟩ := m
+  cases less with
+  | void => exact Or.inl rfl
+  | mk cape data =>
+    cases h : inlOf L (fun _ => false) ⟨Sock.mk cape data, fol⟩ with
+    | none => left; simp only [h]; rfl
+    | some nm => right; simp only [h]; rfl
+
+/-- A member of the list `sccL L b` is the noun of a bell. -/
+theorem sccL_bell {L : LongB FinMap} {b : Bell} {k : Noun} (hk : k ∈ sccL L b) : ∃ m : Bell, k = m.toNoun := by
+  obtain ⟨m, -, he⟩ := (FinMap.has_setNoun _ _).1 ((mem_tapList_set (FinMap.isSet_setNoun _) _).1 hk)
+  exact ⟨m, he⟩
+
+open Classical in
+/-- **(b) The direct calls and the traps of the inlined nomm of a member that are inside the SCC
+are its `kids`** (`hin` of `cfgT_kidsOnly`): one that came from a callee below the member is not in
+the SCC. -/
+theorem inl_kids (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code)
+    (hT : TrapCalls L.code) (b : Bell) {k : Noun} (hk : k ∈ sccL L b) (c : Bell)
+    (hc : (∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm)
+    (hm : c.toNoun ∈ sccL L b) : c.toNoun ∈ kidsT L b k := by
+  obtain ⟨m, rfl⟩ := sccL_bell hk
+  have hmS : InScc L.code b m := mem_sccL.1 hk
+  have hcS : InScc L.code b c := mem_sccL.1 hm
+  rcases infoT_inl cf L m with h0 | hn
+  · rw [h0] at hc
+    simp [Comp.callInfos, Comp.trapBells] at hc
+  · obtain ⟨b', hb', hed⟩ := inl_calls hC hI hT hn hc
+    have e1 : b' = m := by
+      rcases hb' with e1 | ⟨-, nr⟩
+      · exact e1
+      · exact absurd ((Compiler.Reach.step hed (Compiler.Reach.refl _)).trans (hcS.2.2.trans hmS.2.1)) nr
+    subst e1
+    unfold kidsT
+    rw [bellN_toNoun]
+    refine (mem_tapList_set (FinMap.isSet_setNoun _) _).2 ((FinMap.has_setNoun _ _).2 ⟨c, ?_, rfl⟩)
+    show (if InScc L.code b c ∧ callsP L b' c = true then some () else none) = some ()
+    rw [if_pos ⟨hcS, callsP_edge hed⟩]
+
+/-- **`CodPure` at the table**: a key of the code table has its flag in the environment of every
+compile of the table, where the flags of every key start with a loobean (`FlagsLoob`: P's
+`flagsLoob_flagsOf`). -/
+theorem codPure_key {L : LongB FinMap} (hFL : FlagsLoob flagsOf L.code) {c : Bell}
+    (hk : ∃ e, FinMap.get L.code c = some e) {env : Comp.CallEnv}
+    (hcod : env.cod = Compiler.codeOf (codeNoun flagsOf L.code))
+    (hpu : env.pure = fun b => (Compiler.codeOf (codeNoun flagsOf L.code) b).getD false) : Comp.CodPure env c := by
+  obtain ⟨e, he⟩ := hk
+  obtain ⟨v, hv⟩ := hFL c e he
+  have hg : getF mugF c.toNoun (codeNoun flagsOf L.code) = some (C (A 0) (C e.nomm.toNoun (flagsOf L.code c))) := by
+    have h := codeNoun_getF flagsOf L.code c
+    rw [he] at h
+    exact h
+  have key : ∀ fv : Noun, (slot? 2 fv).bind unLoob = some v → (slot? 6 (C e.nomm.toNoun fv)).bind unLoob = some v :=
+    fun fv h => by simpa [nock_exec] using h
+  have hcv : Compiler.codeOf (codeNoun flagsOf L.code) c = some v := by
+    unfold Compiler.codeOf
+    rw [hg]
+    exact key _ hv
+  show env.cod c = some (env.pure c)
+  rw [hcod, hpu]
+  show Compiler.codeOf (codeNoun flagsOf L.code) c = some ((Compiler.codeOf (codeNoun flagsOf L.code) c).getD false)
+  rw [hcv]
+  rfl
+
+open Classical in
+/-- The bells of the direct calls are the callees of `callInfos`. -/
+theorem callBells_infos : ∀ (n : Nomm) (c : Bell), c ∈ Comp.callBells n → ∃ k, (c, k) ∈ Comp.callInfos n := by
+  intro n
+  induction n with
+  | n0 _ => intro c h; simp [Comp.callBells] at h
+  | n1 _ => intro c h; simp [Comp.callBells] at h
+  | n3 p ihp => intro c h; exact ihp c h
+  | n4 p ihp => intro c h; exact ihp c h
+  | n11s _ q _ ihq => intro c h; exact ihq c h
+  | cons p q ihp ihq | n5 p q ihp ihq | n7 p q ihp ihq | n10 _ p q ihp ihq | n11d _ p q _ ihp ihq
+  | n12 p q ihp ihq | mean p _ q _ _ ihp ihq =>
+    intro c h
+    simp only [Comp.callBells, List.mem_append] at h
+    rcases h with h | h
+    · obtain ⟨k, hk⟩ := ihp c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+    · obtain ⟨k, hk⟩ := ihq c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+  | n6 p q r ihp ihq ihr =>
+    intro c h
+    simp only [Comp.callBells, List.mem_append] at h
+    rcases h with (h | h) | h
+    · obtain ⟨k, hk⟩ := ihp c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+    · obtain ⟨k, hk⟩ := ihq c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+    · obtain ⟨k, hk⟩ := ihr c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+  | n2 p q info ihp ihq =>
+    intro c h
+    rcases info with _ | ⟨c0, k0⟩
+    · simp only [Comp.callBells, List.mem_append, List.nil_append] at h
+      rcases h with h | h
+      · obtain ⟨k, hk⟩ := ihp c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+      · obtain ⟨k, hk⟩ := ihq c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+    · simp only [Comp.callBells, List.mem_append, List.mem_singleton] at h
+      rcases h with (h | h) | h
+      · exact ⟨k0, by simp [Comp.callInfos, h]⟩
+      · obtain ⟨k, hk⟩ := ihp c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+      · obtain ⟨k, hk⟩ := ihq c h; exact ⟨k, by simp [Comp.callInfos, hk]⟩
+
+open Classical in
+/-- **The hypothesis `hcl` of `sofT_eq`**: what `b` reaches is closed under the direct calls of the
+nomms of the code table. -/
+theorem reachB_closed {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) (b : Bell) :
+    ∀ c n, reachB L b c = true → Compiler.nommOf (codeNoun flagsOf L.code) c = some n →
+      ∀ c' ∈ Comp.callBells n, reachB L b c' = true := by
+  intro c n hr hn c' hc'
+  obtain ⟨k, hi⟩ := callBells_infos n c' hc'
+  rw [nommOf_codeNoun] at hn
+  have hn' : (Treap.get L.code c).map (·.nomm) = some n := hn
+  obtain ⟨e, he', rfl⟩ := Option.map_eq_some_iff.1 hn'
+  have he : FinMap.get L.code c = some e := he'
+  exact decide_eq_true ((of_decide_eq_true hr : Compiler.Reach L.code b c).trans (reach_callee (c := (c', k)) hC hI he hi))
+
+open Classical in
+/-- **The field `fix` of `FinTabOK` at `tabOf cf`, with `F` the model's final data `finT cf`, FROM
+L1**: where the table answers at `b` (a key: it is in its own SCC), the final pass on its SCC
+moves no entry (`FinalStillT`), the final pass's data is the table's at the calls of the nomm of
+`+inlined` (`Comp.EnvOn`).  That every direct call and trap of that nomm is a callee of `b`
+(`CalleeOf`) is `calleeOf_inl` (track M5), from `CodeClosed`, `InfoCalls` and the named hypothesis
+`TrapCalls`.  What is NOT proved: L1, and that the table answers. -/
+theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt cf st.long b = some s)
+    (hb : b.toNoun ∈ sccL st.long b) (hL1 : FinalStillT cf st.long b) (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd)
+    (pes : Option NeedOrd) (hF : finT cf st b env nm ord pes)
+    (hC : CodeClosed st.long.code) (hI : InfoCalls st.long.code) (hT : TrapCalls st.long.code) :
+    inlP st.long st.jets st.hot b = some nm ∧ (tabOf cf).ord st.long st.hot b = ord ∧
+    (tabOf cf).pes st.long st.hot b = pes ∧ (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
+    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) ((tabOf cf).need st.long st.hot)
+      ((tabOf cf).sure st.long st.hot) ((tabOf cf).sof st.long st.hot b)) nm ∧
+    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c := by
+  obtain ⟨e, he, rfl, hinl, rfl, rfl⟩ := hF
+  have hcal : ∀ c k, (c, k) ∈ Comp.callInfos nm → CalleeOf cf st.long b c := fun c k hc =>
+    (calleeOf_inl cf hC hI hT hinl (Or.inl ⟨k, hc⟩)).1
+  have htrap : ∀ c ∈ Comp.trapBells nm, CalleeOf cf st.long b c := fun c hc =>
+    (calleeOf_inl cf hC hI hT hinl (Or.inr hc)).1
+  obtain ⟨e', he', hpu, hco, hat⟩ := envFinT_at cf st.long st.hot b hs hb hL1
+  obtain rfl : e' = e := Option.some.inj (he'.symm.trans he)
+  have hreach : ∀ c, CalleeOf cf st.long b c → Compiler.Reach st.long.code b c := by
+    intro c hc
+    rcases hc with ⟨hc, -⟩ | hc
+    · exact (mem_sccL.1 hc).2.1
+    · exact (of_decide_eq_true (p := Compiler.Reach st.long.code b c ∧ ¬ Compiler.Reach st.long.code c b) hc).1
+  refine ⟨hinl, rfl, rfl, fun _ => rfl, ⟨fun i hi => ?_, fun c _ => ?_, fun _ c hc => (hat c (htrap c hc)).1⟩,
+    fun c hc => hreach c (htrap c hc)⟩
+  · obtain ⟨hn, hsu, hso⟩ := hat i.1 (hcal i.1 i.2 hi)
+    exact ⟨congrArg (Comp.memoNeed i.2) hn, congrFun hpu i.1, rfl, congrFun hco i.1, fun _ _ => ⟨hsu, hso⟩⟩
+  · exact congrFun hpu c
+
+/-- **L1 at the table for an SCC whose members are in the fragment** (tracks M4, M5): the final
+pass on the SCC of `b` moves no entry (`FinalStillT`), from `finalStillT_of`, `cfgT_kidsOnly` and
+the shape equation on the fragment (`compRealS2_shape_frag`).  The facts on `+inlined` are PROVED
+(`inl_kids`: `hin`; `calleeOf_inl`, `codPure_key`: `CodPure`) from the invariants of the code table
+`CodeClosed`, `InfoCalls`, `FlagsLoob` and the NAMED HYPOTHESIS `TrapCalls`.  NAMED HYPOTHESES left:
+`hfr` (every member's nomm is in `simFrag false`); `hso` (at the views the sweeps left BOTH soft
+tests are false at every direct call: `NoSoftAt`); `hans` (at those views the `%done` compile and
+the `%must` compile of every member answer). -/
 theorem finalStillT_frag (cf : Nat) (L : LongB FinMap) (b : Bell)
-    (hin : ∀ k (c : Bell), ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
-      c.toNoun ∈ sccL L b → c.toNoun ∈ kidsT L b k)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
     (hfr : ∀ k ∈ sccL L b, Comp.simFrag false (infoT cf L k).nm = true)
-    (hco : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
-      Comp.CallsOK (xT L) (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
-        (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) Option.none (infoT cf L k).nm)
+    (hso : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
+      Comp.CallsAll (Comp.NoSoftAt (xT L) (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
+        (viewS (tabCfg cf L b (tabEnv cf L b)) sl))) Option.none (infoT cf L k).nm)
     (hans : ∀ n sl, sweepsOf (tabCfg cf L b (tabEnv cf L b)) n St.empty = some sl → ∀ k ∈ sccL L b,
       ∃ od om, memDoneMS2 (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
           (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (snP L) (infoT cf L k) = some od ∧
@@ -796,11 +1233,17 @@ theorem finalStillT_frag (cf : Nat) (L : LongB FinMap) (b : Bell)
           (envView (envSofT cf L b) (sccL L b) (viewN (fun _ => NeedOrd.none) sl)
             (viewS (tabCfg cf L b (tabEnv cf L b)) sl)) (infoT cf L k) = some om) :
     FinalStillT cf L b := by
-  refine finalStillT_of cf L b (fun k vn vs vn' vs' h => cfgT_kidsOnly cf L b _ k (hin k) vn vs vn' vs' h) ?_
+  refine finalStillT_of cf L b
+    (fun k hk vn vs vn' vs' h => cfgT_kidsOnly cf L b _ k (fun c hc hm => inl_kids cf hC hI hT b hk c hc hm) vn vs vn' vs' h) ?_
   intro n sl h k hk
   obtain ⟨od, om, hd, hm⟩ := hans n sl h k hk
-  exact compRealS2_shape_frag ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
-    (hfr k hk) (hco n sl h k hk) hd hm
+  refine compRealS2_shape_frag ⟨sccL L b, infoT cf L, envSofT cf L b, lazeReal (xT L)⟩ (xT L) (snP L) k _ _
+    (hfr k hk) (Comp.callsOK_of_soft (fun i hi => ?_) (hso n sl h k hk)) hd hm
+  obtain ⟨m, rfl⟩ := sccL_bell hk
+  rcases infoT_inl cf L m with h0 | hn
+  · rw [h0] at hi
+    simp [Comp.callInfos] at hi
+  · exact codPure_key hFL (calleeOf_inl cf hC hI hT hn (Or.inl ⟨i.2, hi⟩)).2 rfl rfl
 
 end Glue
 end SkaModel

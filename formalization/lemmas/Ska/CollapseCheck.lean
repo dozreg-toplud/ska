@@ -50,6 +50,11 @@ def inFragK (ks : List Key) (k : Key) : Bool :=
 #guard (tabs.filter fun ks => ks.any fun k => loopK k && inFragK ks k).length = 26
 -- the hypotheses alone (a soft call somewhere at 152 keys)
 #guard cnt (fun ks k => callsOKB (xC ks) (envF ks k) none k.inl) = 89
+-- `CodPure` alone (track M5: proved at the table, `codPure_key` with `calleeOf_inl`): every direct
+-- call of every inlined nomm has a code entry, so what `callsOKB` loses is exactly the soft calls
+#guard cnt (fun ks k => callsAllB (fun _ _ _ b => (envF ks k).cod b == some ((envF ks k).pure b)) none k.inl) = 241
+#guard cnt (fun ks k => callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 89
+#guard cnt (fun ks k => loopK k && simFrag false k.inl && callsAllB (noSoftB (xC ks) (envF ks k)) none k.inl) = 49
 -- outside `simFrag false`: 20 keys, 18 of them with a kept hint
 #guard cnt (fun _ k => !simFrag false k.inl && !k.inl.noHint) = 18
 
