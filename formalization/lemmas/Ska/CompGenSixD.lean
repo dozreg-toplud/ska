@@ -170,47 +170,10 @@ theorem pairwise_apart {l1 l2 : List (Nat × Lazy S)}
 
 /-! ## The relation -/
 
-/-- **The goals of the `| _` branch of `runLC`'s `%6`** at a state whose
-labels start at `bo`: `%done` (`pk` false), or `%pick z o` with jumps without
-arguments below `bo` (`pk` true, a test).  A `%6` under one of them runs its
-branches under the same goal and its test under `%pick`. -/
-def SixGoal (pk : Bool) (bo : Nat) : CGoal S → Prop
-  | CGoal.done => pk = false
-  | CGoal.pick z o => pk = true ∧ z.args = [] ∧ o.args = [] ∧ GJ bo (CGoal.pick z o : CGoal S)
-  | CGoal.next _ _ => False
-
-theorem SixGoal.mono {pk : Bool} {a b : Nat} {goal : CGoal S} (h : SixGoal pk a goal) (hab : a ≤ b) :
-    SixGoal pk b goal := by
-  cases goal with
-  | done => exact h
-  | pick z o => exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.mono hab⟩
-  | next _ _ => exact h.elim
-
-theorem SixGoal.noMem {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) (r : Nat) :
-    ¬ GMem goal r := by
-  cases goal with
-  | done => exact fun e => e
-  | pick _ _ => exact fun e => e
-  | next _ _ => exact h.elim
-
 theorem SixGoal.notNext {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) : NotNext goal := by
   cases goal with
   | done => trivial
   | pick _ _ => trivial
-  | next _ _ => exact h.elim
-
-/-- The `CGoalL` of a goal of `SixGoal`, as `runLC_six_done_apartW` takes it. -/
-theorem SixGoal.toL {pk : Bool} {bo : Nat} {goal : CGoal S} (h : SixGoal pk bo goal) :
-    goal.toL = CGoalL.done ∨ ∃ z o, goal.toL = CGoalL.pick z o := by
-  cases goal with
-  | done => exact Or.inl rfl
-  | pick z o => exact Or.inr ⟨z, o, rfl⟩
-  | next _ _ => exact h.elim
-
-theorem SixGoal.done {bo : Nat} {goal : CGoal S} (h : SixGoal false bo goal) : goal = CGoal.done := by
-  cases goal with
-  | done => rfl
-  | pick _ _ => exact absurd h.1 (by decide)
   | next _ _ => exact h.elim
 
 /-- **`SixDW` on the real result**: every run under a goal of `SixGoal pk`

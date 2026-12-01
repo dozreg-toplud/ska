@@ -46,14 +46,6 @@ theorem genFrag6_minkEq {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) (lib : Lib) (
 theorem genFrag6_cell {f : Noun} {nm : Nomm} (h : GenFrag6 f nm) : ∃ a b, f = C a b := by
   cases h <;> exact ⟨_, _, rfl⟩
 
-/-- **A `PickFrag` test is annotated** (its `GenFrag` leaves by `ck2_annot`). -/
-theorem PickFrag.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm} (h : PickFrag f nm) :
-    ∀ P, Annot lib code P f nm := by
-  induction h with
-  | gen hc => exact ck2_annot hc
-  | n6 _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
-  | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
-
 /-- **`Frag0` is annotated** at every subject predicate, for any code. -/
 theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm} (h : Frag0 f nm) :
     ∀ P, Annot lib code P f nm := by
@@ -64,7 +56,8 @@ theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : N
     intro P
     cases hp <;> exact Annot.cons (ihp P) (ihq P)
   | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
-  | n6 hc _ _ iha ihb => exact fun P => Annot.n6 (hc.annot P) (iha P) (ihb P)
+  | n6 _ _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
+  | n6g hc _ _ iha ihb => exact fun P => Annot.n6 (ck2_annot hc P) (iha P) (ihb P)
   | n4 _ ih => exact fun P => Annot.n4 (ih P)
   | n3 _ ih => exact fun P => Annot.n3 (ih P)
   | n5 _ _ ihp ihq => exact fun P => Annot.n5 (ihp P) (ihq P)

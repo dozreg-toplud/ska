@@ -1,4 +1,5 @@
 import lemmas.Ska.CompGenClassL
+import lemmas.Ska.CompSixNxTag
 
 /-!
 # The `%done` top on `ConsFrag`: the unary contract with no premise
@@ -172,13 +173,16 @@ variable (S Map)
 /-- **The class under `%done`** (`pk` false), or **under `%pick` as a test**
 (`pk` true; the goals of `SixGoal`): from a state as a compile has it, a run
 meets `RunOKGD`, and its result `LabUniq`, `Clean` needs and `SureApart`
-(what a later part's `PremG` reads, and what a `%6` reads of its test). -/
+(what a later part's `PremG` reads, and what a `%6` reads of its test), and
+the tag clause (`TagCS`, the result's entries' blocks tagged with the region
+as a suffix: what `+sect` of a `%6` reads of its test). -/
 def DoneGS (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) (pk : Bool) : Prop :=
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g2 : Gen Map} {nex : NextL S} (goal : CGoal S),
     SixGoal pk g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
     runLC env sup nm goal.toL region g0 = some (nex, g2) →
     RunOKGD (Map := Map) lib N P f goal g0 g2 nex ∧ Raw.LabUniq nex.laz ∧
-      Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧ SureApart nex.laz
+      Clean nex.laz.sure.ned ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) ∧ SureApart nex.laz ∧
+      TagCS region g0 g2 ∧ ∀ e ∈ entries nex.laz, TagOK region g2 e.1
 
 end Done
 
@@ -186,13 +190,16 @@ end Done
 at the goal into `[don re]`. -/
 theorem cm2_done_of_next {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
-    (H : NextGCS (S := S) (Map := Map) lib N env P f nm) : DoneGS S Map lib N env P f nm false := by
+    (H : NextGCS (S := S) (Map := Map) lib N env P f nm) (T : TagCA (S := S) (Map := Map) env nm) :
+    DoneGS S Map lib N env P f nm false := by
   intro sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   obtain rfl := hg.done
   simp only [CGoal.toL] at hr
   rw [runLC_done_next env sup hs region g0] at hr
   obtain ⟨Q, R, gu, nr, Res, FS⟩ := H (cm2_premDon b0 d0 hu hcl hcb) hr
-  exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa⟩
+  obtain ⟨T1, E1⟩ := T (by simpa [Gen.emitted] using d0) (fun e he => by simp [entries_ofSure] at he) hr
+  exact ⟨runOKGD_done_of_gen hu hcb d0 R gu, Res.lu, Res.cl, Res.ecl, Res.sa, TagCS.trans (by exact TagCS.of_eqs rfl rfl rfl) T1,
+    E1⟩
 
 /-- **`[1 k]` under `%done`** (the old tower's `UOKC`). -/
 theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (k : Noun) :
@@ -209,22 +216,27 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
     simp only [runLC, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at hr
     rw [← hr.1]
+  have T2 : TagCS region g0 g2 := by
+    simp only [runLC, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
+      Prod.mk.injEq] at hr
+    rw [← hr.2]; exact TagCS.of_eqs rfl rfl rfl
   have e0 : entries nex.laz = [] := by rw [hl]; exact entries_ofSure _
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
   refine ⟨(R.toB (N := N)).toGD, (by rw [hl]; exact Raw.labUniq_ofSure _), ?_, (fun e he => absurd he (nE e)),
-    (fun e he => absurd he (nE e))⟩
+    (fun e he => absurd he (nE e)), T2, fun e he => absurd he (nE e)⟩
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
 
 /-- **`[7 p q]` under `%done` or `%pick`** (`pk`): `q` at the goal, `p` in
 `NextGCS` at `q`'s result (which may have entries under `%pick`). -/
 theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm} {pk : Bool}
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Hq : ∀ P, DoneGS S Map lib N env P fc q pk) :
+    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Tp : TagCA (S := S) (Map := Map) env p)
+    (Hq : ∀ P, DoneGS S Map lib N env P fc q pk) :
     ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
   rw [runLC_n7] at hr
   obtain ⟨nx, g1, h1, h2⟩ := bind_some hr
-  obtain ⟨Rq, lu, cl, ecl, sa⟩ := Hq (Img lib P fb) goal hg b0 d0 hu hcl hcb h1
+  obtain ⟨Rq, lu, cl, ecl, sa, Tq, Eq⟩ := Hq (Img lib P fb) goal hg b0 d0 hu hcl hcb h1
   simp only [NextL.goal] at h2
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
@@ -241,19 +253,36 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q 
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp P Hp' h2
+  obtain ⟨T2, E2⟩ := Tp (Rq.ext.2.2.1.trans d0) Eq h2
   exact ⟨runOKGD_sevenG (minkC7_seven lib P fb fc) Rq Rp gup nrp (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
-    Resp.cl, Resp.ecl, Resp.sa⟩
+    Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
+
+/-- **`ConsFrag` is in `CallTreeA`**, so it meets `TagCA`
+(`tagCA_callTreeA`). -/
+theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA true f nm := by
+  induction h with
+  | n0 _ => exact CallTreeA.n0 _
+  | n1 k => exact CallTreeA.n1 k
+  | cons hp hq ihp ihq =>
+    obtain ⟨a1, a2, rfl⟩ := genFrag_cell hp.toGen
+    have := CallTreeA.cons ihp ihq
+    simpa using this
+  | n7 _ _ ihp ihq => exact CallTreeA.seven ihp ihq
 
 /-- **Every nomm of `ConsFrag` is in the class under `%done`**, at every `P`. -/
 theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :
     ∀ P, DoneGS S Map lib N env P f nm false := by
   induction hf with
-  | n0 ha => intro P; exact cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
+  | n0 ha =>
+    intro P
+    exact cm2_done_of_next (Or.inr (Or.inr ⟨_, by omega, rfl⟩)) (closedS_n0 lib N env ha P)
+      (tagCA_callTreeA env (CallTreeA.n0 _))
   | n1 k => intro P; exact cm2_done_n1 lib N env P k
   | cons hp hq ihp ihq =>
     intro P
     exact cm2_done_of_next (Or.inl ⟨_, _, rfl⟩) (nextGCS_consFrag lib N env (ConsFrag.cons hp hq) P)
-  | n7 hp hq ihp ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
+      (tagCA_callTreeA env (ConsFrag.cons hp hq).callTree)
+  | n7 hp hq ihp ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) (tagCA_callTreeA env hp.callTree) ihq
 
 /-- **THE UNARY CONTRACT ON `ConsFrag`, no premise**: the whole-subject code
 that `+comp`'s model makes of a nomm built of `[0 a]` (`a ≥ 1`), `[1 k]`,
