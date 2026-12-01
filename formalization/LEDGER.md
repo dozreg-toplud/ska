@@ -1452,10 +1452,14 @@ contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged
 of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
 `SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
-KNOWN FALSE OF THE REAL COMPILER (since I7, 2026-12-01): `CompLeaves16.scc` at an SCC with a member
-whose `+inlined` nomm holds a HINT (finding F3, `scc` below: every n-ary reference runs a model with no
-hint case and is `none` there; a `~/` gate that calls a sibling arm has the arm's `%fast` hint in its
-nomm; `tools/hoon/sccreal.py --pess-fast`, `Ska/SccLoopPessCheck.lean`).  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
+KNOWN FALSE OF THE REAL COMPILER (I8, 2026-12-01, the residue of F3): `CompLeaves16.scc` (through
+`SccFinal.nary`) at an SCC with a member whose `+inlined` nomm holds a DEFERRED `%mean` (the nomm
+`%mean` with no constant from `+mean-konst`: a `~_` / `~|` whose trap reads the subject): no run models
+`%hmp` / `%hme` and `+soft-new` of kind `%mean`, so `softR` is `none` there and the compiler compiles the
+member (exact input: case `hm3` of `tools/hoon/sccreal.py --hint`, `Ska/SccLoopHintCheck.lean` index 16).
+REPAIRED by I8 at every other hint (F3 of I7: every n-ary reference ran a model with no hint case; a
+`~/` gate that calls a sibling arm has the arm's `%fast` hint in its nomm, `!:` code a `%spot` at every
+node): the soft run `runLCS2` has the hint cases of `+run`, checked block for block (`scc` below).  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
 at an SCC whose FINAL pass pessimizes (I5, `tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself;
 `member` on `%done` puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not
 `need-new`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of `ream` of
@@ -1821,6 +1825,25 @@ also feed `direPokeAt`):
   pessimized need" (`hans`) and exports the entry it writes; `csi_gate_ranked_soft2F` takes the bell's
   `call.cole` entry (`cole_envOf17` at an `I17` state).  The `%jsf` and `dropping` branches were checked
   on the compiler first (`sccreal.py --pess-fast`).
+  **F3 REPAIRED but for the deferred `%mean` (I8, 2026-12-01).**  `runLCS2` (`Ska/SccLoopSoft2.lean`)
+  has the hint cases of `+run` (`%11` static and dynamic, `%12`, the constant `%mean`), written by
+  `tools/gen/runlch.py` from the ONE text of `runLCH` / `runLCHR` at `mono` `|` (steps of `CM` lifted,
+  `+kerf` as `kerfS`), so `softR` and `refS` answer at a hinted member; `refR` stays K's hint-free ring
+  model (`none` at a hint), so `refS` is `softR` there (`SoftAt` by its first disjunct).  CHECKED on
+  the compiler, the whole straight: `PessData.fast.map pesOk = [0, 0]` on the nomm as dumped
+  (`fast-r4-9`, `fast-r5-57`: `%fast`), `w15` of the extra cases (`~>(%xx ..)`), and the 19 `%done`
+  compiles of `sccreal.py --hint` (`Ska/SccLoopHintCheck.lean`, `+sound` as `soundFar` on the dumped
+  code table): `%spot` under `!:` (one loop with a soft call under 8 `%spot`s, a two-member SCC),
+  `~|  %boom` (dynamic `%mean`), `~_` of a constant trap (`%hcp` / `%hce`), a scry (`%12`): 18 agree.
+  The one that does not is the member of `hm3`, the DEFERRED `%mean`: the model is `none`.  PROVED
+  with the cases: `runLCS2_ssim` (hence `ringsS`, `softR_rings`), `kcs_runLCS2`, `runLCS2_congr` /
+  `finishLFCS2_congr` (now under `EnvOn`: the purity at the traps of the constant `%mean`s),
+  `dFix_DOf` (the field `FinTabOK.fix` asks `EnvOn` and that those traps are reached).  NEW LEAF
+  `SoftLeaves.hinted`: the contract of the n-ary code of a hinted nomm (no class has it); `contract`
+  and `pess` are asked at hint-free nomms.  NOT done: K's soft run link `CompRunAtXTS (runLCS2 ..)` at
+  a hint case (K's hint links `partH_*` are against `runLCHR env snd true`: they need `mono` as a
+  parameter first, then the lift into the soft shape), and the deferred `%mean` (a `SoftCall` of kind
+  `%mean` with `aux`, the `%mean` branch of `+soft-emit`, `%hmp` / `%hme`).  The text of I7 follows.
   **FINDING F3 (I7): `scc` is FALSE at a hinted n-ary member.**  `refR D .. b false` is `finishLFCR`
   (`runLCMR env false`) and `softR D` is `finishLFCS2` (`runLCS2`): neither run has a hint case
   (`| _ => none`), so `refS D .. b false = none` when the nomm of `+inlined` holds a hint, while the

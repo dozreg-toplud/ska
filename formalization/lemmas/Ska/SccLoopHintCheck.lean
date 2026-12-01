@@ -88,6 +88,9 @@ where add5 (a b : List Nat) : List Nat := List.zipWith (· + ·) a b
    [0, 1, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0],
    [0, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0],
    [0, 0, 0, 0, 0]]
+-- hints and soft calls meet: the run leaves a soft call at 15 of the compiles (in `hs1` under the
+-- `%spot`s, in `hm3` two, one of them the deferred `%mean`)
+#guard HintData.recs.map (·.soft.length) = [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 1, 1]
 -- THE CHECK: the soft model with the hint cases gives the compiler's straight at every compile but
 -- the member of `hm3` (index 16: the deferred `%mean`, not modelled: `2`)
 #guard HintData.recs.map (finOkH sndT) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0]

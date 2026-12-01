@@ -50,6 +50,32 @@ the pessimized need).  So:
 * **`SoftLeaves.pess`**: the ONE new leaf, the contract of the code that ends in `+coerce-soft`
   (the tries on the entry registers and the fall to the bell's own subject version, `%jsp`).
   `stable` and `jets` are asked at `SoftAt`.
+
+## Hinted n-ary members (track I8, 2026-12-01; finding F3 of track I7)
+
+The n-ary models had no hint case: `refR`, `softR`, `refS` were `none` at an SCC member whose
+`+inlined` nomm holds a hint, where the compiler returns a straight (`CompLeaves16.scc` and
+`callee` FALSE there).  Now:
+
+* `softR D` (the run `Comp.runLCS2`) has the hint cases of `+run` (`%11` static and dynamic,
+  `%12`, the constant `%mean`; the text of `runLCHR` at `mono` `|`, `tools/gen/runlch.py`), checked
+  against the compiler block for block at `%fast`, `%spot`, `%mean`, `%12` members
+  (`Ska/SccLoopPessCheck.lean`, `Ska/SccLoopHintCheck.lean`);
+* `refR D` is UNCHANGED: K's ring model `finishLFCR` on `runLCMR env false`, `none` at a hint.
+  So `refS D` is `softR D` at every hinted n-ary member (`SoftAt` holds there by its first
+  disjunct), and nothing of A's and K's theorems on `refR` is touched.  The other choice, the
+  hinted run `runLCHR env snd false` inside `finishLFCR`, also moves the no-ring reference
+  `finishLFC` and the n-ary class chain of `ContractLeavesOnH` (about forty files of other
+  tracks) for the same leaves: the contract of hinted n-ary code has no class either way;
+* **`SoftLeaves.hinted`**: the ONE new leaf, the contract of the code of a hinted n-ary member
+  (pessimized or not).  `contract` and `pess` are asked at hint-free nomms only, so the three
+  contract leaves are disjoint.  `stable` and `jets` are asked at `SoftAt`, hence at the hinted
+  members too;
+* NOT covered, the residue of F3: the DEFERRED `%mean` (the nomm `%mean` with no constant from
+  `+mean-konst`; `%hmp` / `%hme` on the need of the trap's arm, `+soft-new` of kind `%mean`,
+  the `%mean` branch of `+soft-emit`) is modelled by no run, at either `mono`: `softR` is `none`
+  at a member that holds one (exact input: case `hm3` of `sccreal.py --hint`, a `~_` whose trap
+  reads the sample), and `SccFinal.nary` is false there.
 -/
 
 set_option linter.unusedSectionVars false
@@ -62,7 +88,8 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The n-ary soft model at `D`'s pieces** (`finishLFCS2` of `D.inl` under the table's
 `+sound`, ending at `D.pes`: `(finish ~)`, or `+coerce-soft` at the pessimized need of the final
-pass); no whole-subject form. -/
+pass); no whole-subject form.  Since track I8 its run `Comp.runLCS2` has the hint cases of
+`+run`, so it answers at a hinted nomm too (not at a deferred `%mean`). -/
 noncomputable def softR (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref FinMap (TreapMap mugF) Noun Noun :=
   fun long jets hot b m =>
     if m then none else match b.less with
@@ -80,8 +107,8 @@ noncomputable def refS (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref Fin
     | some x => some x
     | none => softR D long jets hot b m
 
-/-- **Where the n-ary form is the soft model's**: `refR` does not answer (a soft call), or the
-final pass pessimizes. -/
+/-- **Where the n-ary form is the soft model's**: `refR` does not answer (a soft call, or a
+hint in the nomm: `refR` is the hint-free ring model), or the final pass pessimizes. -/
 def SoftAt (D : CompData FinMap (TreapMap mugF) Noun Noun) (L : LongB FinMap) (j h : Noun) (b : Bell) : Prop :=
   refR D L j h b false = none ∨ D.pes L j h b ≠ none
 
@@ -135,6 +162,16 @@ theorem softR_pes_need {L : LongB FinMap} {j h : Noun} {b : Bell} {np : NeedOrd}
     exact Comp.finishLFCS2_pes_need hs
   · cases hs
 
+/-- The soft model answers at the nomm of `+inlined` only. -/
+theorem softR_inl {L : LongB FinMap} {j h : Noun} {b : Bell} {s : Straight (TreapMap mugF)}
+    (hs : softR D L j h b false = some s) : ∃ nm, D.inl L j h b = some nm := by
+  simp only [softR, Bool.false_eq_true, if_false] at hs
+  split at hs
+  · obtain ⟨_, -, hs⟩ := Option.bind_eq_some_iff.1 hs
+    obtain ⟨nm, hn, -⟩ := Option.bind_eq_some_iff.1 hs
+    exact ⟨nm, hn⟩
+  · cases hs
+
 /-- **The need of the reference at a pessimized n-ary form is the pessimized need**: what the
 callers of the member read (`CalleeNeeds` at `refN Ar (refS D)`, through `+optimize`, which
 keeps the need). -/
@@ -161,9 +198,10 @@ theorem refN_refS_le (L : LongB FinMap) (j h : Noun) (hp : ∀ b, D.pes L j h b 
   | none => rw [e] at hx; cases hx
   | some y => rw [e] at hx; rw [refS_of_refR (Or.inr (hp b)) e]; exact hx
 
-/-- **The soft leaves (owner I; `contract`, `pess` also C, J)**: at a bell where the n-ary form
-is the soft model's (`SoftAt`: `refR` does not answer, a member whose compile makes a soft call;
-or the final pass pessimizes), its contract (`contract` without a pessimized need, `pess` with
+/-- **The soft leaves (owner I; `contract`, `pess`, `hinted` also C, J)**: at a bell where the
+n-ary form is the soft model's (`SoftAt`: `refR` does not answer, a member whose compile makes a
+soft call or whose nomm holds a hint; or the final pass pessimizes), its contract (`hinted` when
+the nomm of `+inlined` holds a hint; else `contract` without a pessimized need, `pess` with
 one), and that it moves across `+ska-poke` and to another jets noun at `jets-hot = ~`.
 ASKED WHERE THE ASSEMBLY USES THEM (G6, 2026-12-01): the contracts at the tables, jets nouns
 and `jets-hot` in `Tr` (in `gap17`: `TrOf (Rd17 Ar)`, where the compile step runs), the moves
@@ -171,15 +209,26 @@ from the states in `I` (in `gap17`: `I17`, the reached states).  Until then: eve
 any jets noun, any `jets-hot`. -/
 structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop)
     (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
-  /-- I, C, J: the contract of the soft code (soft calls are not in the contract class yet). -/
-  contract : ∀ long jets hot b s, InvB libP long → Tr long jets hot → refR D long jets hot b false = none →
-    D.pes long jets hot b = none → softR D long jets hot b false = some s →
-      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
-  /-- I, C, J (NEW, track I6): the contract of the code finished with a pessimized need, which
-  ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and the bell's own
-  subject version where one is not a cell).  No model of its run and no class has it yet. -/
-  pess : ∀ long jets hot b np s, InvB libP long → Tr long jets hot → D.pes long jets hot b = some np →
+  /-- I, C, J: the contract of the soft code of a hint-free nomm (soft calls are not in the
+  contract class yet). -/
+  contract : ∀ long jets hot b nm s, InvB libP long → Tr long jets hot → refR D long jets hot b false = none →
+    D.pes long jets hot b = none → D.inl long jets hot b = some nm → nm.noHint = true →
     softR D long jets hot b false = some s →
+      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
+  /-- I, C, J (track I6): the contract of the code of a hint-free nomm finished with a pessimized
+  need, which ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and the
+  bell's own subject version where one is not a cell).  No model of its run and no class has it
+  yet. -/
+  pess : ∀ long jets hot b np nm s, InvB libP long → Tr long jets hot → D.pes long jets hot b = some np →
+    D.inl long jets hot b = some nm → nm.noHint = true → softR D long jets hot b false = some s →
+      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
+  /-- I, C, J (NEW, track I8; finding F3): THE contract of the n-ary code of a HINTED nomm (the
+  nomm of `+inlined` holds a `%11`, a `%12` or a constant `%mean`), pessimized or not.  The n-ary
+  contract class (`NaryClass`, `InFragOnH.inFragN`) has no hinted nomm, and neither has the class
+  of the soft calls: no class covers this code.  The whole-subject side has the hinted class
+  (`MonoClassH`); its n-ary twin is this leaf. -/
+  hinted : ∀ long jets hot b nm s, InvB libP long → Tr long jets hot → D.inl long jets hot b = some nm →
+    nm.noHint = false → softR D long jets hot b false = some s →
       BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I (G on `D`): the soft code is kept by `+ska-poke`, up to `SameO`. -/
   stable : ∀ (st : PSt) s f r b x, I st → Ar.skaPoke s f st.long st.jets st.hot = some r → InvB libP st.long →
@@ -226,8 +275,8 @@ theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Da
 
 /-- **`CompHypOnR` at `refS`**: the state leaves at `refS`, the contract where `refR` answers
 and the final pass does not pessimize by K's `contractR_of` (the contract-side leaves at `ref0`
-with the needs of `refS`), `SoftLeaves.pess` where it pessimizes, and `SoftLeaves.contract` at
-the other soft forms. -/
+with the needs of `refS`); at a soft form `SoftLeaves.hinted` where the nomm of `+inlined` holds
+a hint, else `SoftLeaves.pess` where it pessimizes and `SoftLeaves.contract` at the others. -/
 theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {FM : MonoClassH} {FN : NaryClass} {I : PSt → Prop}
     {Rd : PSt → Bell → Prop} {I' : PSt → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
@@ -243,12 +292,16 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
       · exact contractR_of hC.optRing (ringLeaves CSet libP D snP Tr) (contractOnH_of (contractLeaves16 hTK hC) hK)
           st.long st.jets st.hot b m s hI hT e
       · refine ⟨?_, fun h => absurd h Bool.false_ne_true⟩
-        cases hpe : D.pes st.long st.jets st.hot b with
-        | some np => exact hSo.pess st.long st.jets st.hot b np s hI hT hpe es
-        | none =>
-          rcases e0 with e0 | e0
-          · exact hSo.contract st.long st.jets st.hot b s hI hT e0 hpe es
-          · exact absurd hpe e0 }
+        obtain ⟨nm, hnm⟩ := softR_inl es
+        cases hh : nm.noHint with
+        | false => exact hSo.hinted st.long st.jets st.hot b nm s hI hT hnm hh es
+        | true =>
+          cases hpe : D.pes st.long st.jets st.hot b with
+          | some np => exact hSo.pess st.long st.jets st.hot b np nm s hI hT hpe hnm hh es
+          | none =>
+            rcases e0 with e0 | e0
+            · exact hSo.contract st.long st.jets st.hot b nm s hI hT e0 hpe hnm hh es
+            · exact absurd hpe e0 }
 
 end Glue
 end SkaModel
