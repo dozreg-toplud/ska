@@ -60,8 +60,8 @@ theorem genFrag_minkEq {f : Noun} {nm : Nomm} (h : GenFrag f nm) (lib : Lib) (P 
 /-- **The cons is closed in `NextGCS`**, given the two plumbing interfaces. -/
 theorem closedS_cons_gen (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
     (HF : FrontsSGConsOf S Map) : ClosedSCons S Map lib N env :=
-  fun hp hq Hp Hq => closedS_cons_of lib N env HX HF (genFrag_pure hp) (genFrag_pure hq) (genFrag_cell hp)
-    (genFrag_minkEq hp lib) (genFrag_minkEq hq lib) Hp Hq
+  fun hp hq Hp Hq P => closedS_cons_of lib N env HX HF (genFrag_pure hp) (genFrag_pure hq)
+    (minkCC_cons lib P (genFrag_cell hp) _) (genFrag_minkEq hp lib P) (genFrag_minkEq hq lib P) (Hp P) (Hq P)
 
 end Comp
 end SkaModel

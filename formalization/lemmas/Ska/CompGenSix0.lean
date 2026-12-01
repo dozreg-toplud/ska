@@ -469,12 +469,12 @@ with the test of `PickFrag` (in the class at `%pick`: `DoneGS … true`, and
 `TagSG`), the branches in `NextGC0`: the result is the test's with the fork
 added (`+copy`), or past `+lazy-max` the test's with the shut register
 (`runOKGen_shut`); the test's entries keep their labels, fills and tags. -/
-theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c a b : Nomm}
-    (hcp : c.pure = true) (Hc : ∀ P, DoneGS S Map lib N env P fc c true)
-    (Ha : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a)
-    (Hb : ∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) :
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) := by
-  intro P sup region g0 g9 L th nex H hL h
+theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm}
+    (M : MinkC6 lib P f fc fa fb) (hcp : c.pure = true) (Hc : DoneGS S Map lib N env P fc c true)
+    (Ha : NextGC0 (S := S) (Map := Map) lib N env P fa a)
+    (Hb : NextGC0 (S := S) (Map := Map) lib N env P fb b) :
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n6 c a b) := by
+  intro sup region g0 g9 L th nex H hL h
   rw [runLC_six_nextE env sup c a b hL th region] at h
   obtain ⟨u0, u1, x1, x0, xc, lz, lw, yes, nuh, gF, gR, gQ, gS, gC, hF, hR, hQ, hS, hw, hC, hrest⟩ :=
     sixNextSimpleC_apart h
@@ -501,7 +501,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have nkF : ∀ r, g0.re ≤ r → HoonMap.get gF.cond r = Option.none := fun r hr => by
     rw [cnF]; exact condBelow_none hcb0 hr
   -- the no branch
-  obtain ⟨Qb, Rb, GUb, Resb, Tb, Eb⟩ := Hb P (sup := sup) (region := gF.id :: region)
+  obtain ⟨Qb, Rb, GUb, Resb, Tb, Eb⟩ := Hb (sup := sup) (region := gF.id :: region)
     (premG_ofSure (g := { gF with id := gF.id + 1 }) (by show 1 ≤ gF.bo; omega) (by omega)
       (by show g0.bo + 1 < gF.bo; omega) du1
       (fun r hr => ⟨(r01 r (Or.inr hr)).2, nkF r (r01 r (Or.inr hr)).1⟩) (cp1.clean H.cl) dF uF clF cbF)
@@ -513,7 +513,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have bFR : gF.bo ≤ gR.bo := Rb.bo
   have rFR : gF.re ≤ gR.re := Rb.re
   -- the yes branch
-  obtain ⟨Qa, Ra, GUa, Resa, Ta, Ea⟩ := Ha P (sup := sup) (region := gF.id :: region)
+  obtain ⟨Qa, Ra, GUa, Resa, Ta, Ea⟩ := Ha (sup := sup) (region := gF.id :: region)
     (premG_ofSure (g := gR) (by omega) (by omega) (by omega) du0
       (fun r hr => ⟨by have := (r01 r (Or.inl hr)).2; omega, by
         rw [Rb.cfr.get_lt (show r < ({ gF with id := gF.id + 1 } : Gen Map).re from (r01 r (Or.inl hr)).2)]
@@ -550,7 +550,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
   have hgc : SixGoal true gS.bo (CGoal.pick (jmp0 gQ.bo) (jmp0 (gQ.bo + 1)) : CGoal S) :=
     ⟨rfl, rfl, rfl, ⟨by simp only [jmp0]; omega, by simp only [jmp0]; omega⟩, by simp only [jmp0]; omega,
       by simp only [jmp0]; omega⟩
-  obtain ⟨Rc, luc, cxc, eclc, sac, TSC, Ec⟩ := Hc P _ hgc (by omega) dS uS clS cbS hC
+  obtain ⟨Rc, luc, cxc, eclc, sac, TSC, Ec⟩ := Hc _ hgc (by omega) dS uS clS cbS hC
   have uC : UpBelow gC := Rc.grow.up uS
   have dC : gC.drop = false := Rc.ext.2.2.1.trans dS
   have bSC : gQ.bo + 2 ≤ gC.bo := by have := Rc.ext.2.1; omega
@@ -863,7 +863,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       · rcases List.mem_cons.mp h with rfl | h
         · exact Resb.lu (0, x1.laz) List.mem_cons_self
         · exact Resb.lu e (List.mem_cons_of_mem _ h)
-  have RR : RunOKGen lib N P (n4 (A 6) fc fa fb) L th noWit false g0 g9' ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond, jmp0 gC.bo⟩ ∧
+  have RR : RunOKGen lib N P f L th noWit false g0 g9' ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond, jmp0 gC.bo⟩ ∧
       ResG (Map := Map) L g0 g9' (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((gQ.bo, x0.laz), (gQ.bo + 1, x1.laz))]) xc.laz.bond) := by
     refine ⟨
       { re := by omega
@@ -943,7 +943,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       have fo' : ¬ FitsS xc.laz.sure s := fun f => hfs ⟨f.1, (looks_uni_empty _ _).mpr f.2⟩
       obtain ⟨N1, N2⟩ := Rc.nec s hs fo'
       refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-      · obtain ⟨n', hn', rb, hb, hcase⟩ := minkF_sixC hm
+      · obtain ⟨n', hn', rb, hb, hcase⟩ := M.fwd hs hm
         have e2 : rb = Tone.two tm := by
           rcases N1 gul n' tm rb hb with e | ⟨p, _, hp⟩
           · exact e
@@ -960,7 +960,7 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
           · exact e
           · exact hp.elim
         subst e2
-        exact ⟨_, (mink_sixC_bwd (fc := fa) (fd := fb) hb).1 (fun _ e => by cases e), Or.inl rfl⟩
+        exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), Or.inl rfl⟩
     · -- forward
       intro cf hcf cc ned σ Inv ν O n gul hN hSt hFw st t tm s0 s r hI htr hs hm ag hned regs hh hn
       refine goalSemCM_toCMD (fun _ => ⟨A 0, rfl⟩) ?_
@@ -978,8 +978,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         (hcf k (by omega)).trans (cfQ9.get_lt hk)
       have hcfR : ∀ k, k < gR.re → HoonMap.get cf k = HoonMap.get gR.cond k := fun k hk =>
         (hcf k (by omega)).trans (cfR9.get_lt hk)
-      obtain ⟨n', hn', rb, hb, hcase⟩ := minkF_sixC hm
-      have Gc := Rc.sem cf hcf3 cc ned σ Inv ν O n' gul hN hSt (oracleFwd_le hFw (Nat.le_of_lt hn')) st t tm s0 s rb
+      obtain ⟨n', hn', rb, hb, hcase⟩ := M.fwd hs hm
+      have Gc := Rc.sem cf hcf3 cc ned σ Inv ν O n' gul hN hSt (oracleFwd_le hFw (hn')) st t tm s0 s rb
         hI htr hs hb agC (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn
       have e0 : goJ lib O cc gul st regs t (jmp0 gC.bo) = goJ lib O cc gul st regs t xc.th := by
         rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
@@ -998,14 +998,14 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
         exact goalSemCM_step hν (kc regs' k2) (e0.trans e2) _ r
           (sixBrG_fwd Ra (fun y hy => by have := (r01 y (Or.inl hy)).2; omega) hN hSt
-            (oracleFwd_le hFw (Nat.le_of_lt hn')) hcfQ (by omega) hned hs yesB agA H.ta H.goal.dist hbarg hob0 l0 cp0
+            (oracleFwd_le hFw (hn')) hcfQ (by omega) hned hs yesB agA H.ta H.goal.dist hbarg hob0 l0 cp0
             ujs0 (kA ned hned) hI' (frames_mono hν htr)
             (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ha)
       · obtain ⟨-, G1, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
         exact goalSemCM_step hν (kc regs' k2) (e0.trans e2) _ r
           (sixBrG_fwd Rb (fun y hy => (r01 y (Or.inr hy)).2) hN hSt
-            (oracleFwd_le hFw (Nat.le_of_lt hn')) hcfR (by omega) hned hs nuhB agB H.ta H.goal.dist hbarg hob1 l1 cp1
+            (oracleFwd_le hFw (hn')) hcfR (by omega) hned hs nuhB agB H.ta H.goal.dist hbarg hob1 l1 cp1
             ujs1 (kB ned hned) hI' (frames_mono hν htr)
             (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) hb')
       · obtain ⟨-, -, G2⟩ := Gc
@@ -1036,8 +1036,8 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun}
       obtain ⟨rb, hmb, Gc⟩ := Rc.semB cf hcf3 cc ned σ Inv ν O gul hN hSt hB st t tm s0 s hI htr hs agC
         (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn res
         (e0.symm.trans hres)
-      have MB := mink_sixC_bwd (fc := fa) (fd := fb) hmb
-      suffices hG : ∃ r, Mink lib gul tm s (n4 (A 6) fc fa fb) r ∧
+      have MB := M.bwd hs hmb
+      suffices hG : ∃ r, Mink lib gul tm s f r ∧
           GoalSemCM lib O cc gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm
             (jmp0 gC.bo) (CGoal.next L.sure th) r by
         obtain ⟨r, hr, G⟩ := hG

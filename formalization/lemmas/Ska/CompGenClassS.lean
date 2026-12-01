@@ -14,15 +14,17 @@ under it (`ConsGAt.labH`, `labT`) and `q` of a `[7 p q]` under it; `p` runs
 at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 `NextGCS`.
 
-`Frag0` (ONE class since C13: no `PickFrag`, no `GenFrag` test): `[0 a]`,
-`[1 k]`, the cons, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of its nomms, and
-`[7 p q]` with `p` of `ConsFrag` or `q` without `%6`.  It is NOT in `FragX`:
-`[[7 [1 0] [6 [1 0] [1 1] [1 2]]] [1 0]]` is in `Frag0`, and `FragX` has a
-`%6` under the `q` of a `%7` only when `p` is `[0 axe]` (`FragX.sevenFrom`).
-The closures of the cons, `%7` and `%6` are exact `Prop`s here
-(`Closed0Cons`, `Closed0N7`, `Closed0N6`); the induction is `frag0_all`
-(`CompGenFour0.lean`), and `doneGS_of_nextGC0` (a cons or `[0 a]` under `%done`); the contract is
-`contract_frag0_of6` (`CompGenFour0.lean`).
+`Frag0 lib P f nm` (ONE class; since C14 on the subjects of `P` and for any
+formula that `+mink` runs as the nomm's parts: `MinkCC`, `MinkC7`, `MinkC6`,
+`MinkC4`, `MinkC3`, `MinkC5`): `[0 a]`, `[1 k]`, a `%10` without `%6`, the
+cons, `[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of its nomms, and `[7 p q]`
+with `p` of `consShape` or `q` without `%6`.  The closures of the cons, `%7`
+and `%6` are exact `Prop`s here (`Closed0Cons`, `Closed0N7`, `Closed0N6`);
+the induction is `frag0_all` (`CompGenFour0.lean`), and
+`doneGS_of_nextGC0` (a cons or `[0 a]` under `%done`); the contract is
+`contract_frag0_of6` (`CompGenFour0.lean`), and every hint-free, call-free
+nomm of the shape `shapeOK` is in the class with the formula that annotates
+it (`frag0_of_annot`, `CompGenAnnot0.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -73,108 +75,143 @@ theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = tru
   | cons _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
   | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
 
-/-- **The fragment beyond `FragX`, ONE class** (since C13; `ConsFrag` and
-`GenFrag` are in it: `ConsFrag.to0`, `GenFrag.to0`): a LEAF is any
-hint-free, call-free nomm without `%6` (`pure`, `noSix`: `[0 a]` with
-`[0 0]`, `[1 k]`, `%3`, `%4`, `%5`, the cons, `%7`, `%10` of such), with a
-formula that is a cell and annotated by it; over the leaves the cons,
-`[6 c a b]`, `[4 p]`, `[3 p]`, `[5 p q]` of any of its nomms, and `[7 p q]`
-of two of them when `p` is of `ConsFrag` (it runs at `q`'s result, which may
-have entries: `NextGCS`) or `q` holds no `%6` (its result has no entry, `p`
-runs in `NextGC0`). -/
-inductive Frag0 : Noun → Nomm → Prop
-  | leaf {f : Noun} {nm : Nomm} : nm.pure = true → noSix nm = true → (∃ a b, f = C a b) →
-      (∀ (lib : Lib) (code : Bell → Option Nomm) (P : Noun → Prop), Annot lib code P f nm) → Frag0 f nm
-  | cons {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (C fp fq) (Nomm.cons p q)
-  | n7 {fb fc : Noun} {p q : Nomm} : Frag0 fb p → Frag0 fc q → (ConsFrag fb p ∨ noSix q = true) →
-      Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
-  | n6 {fc fa fb : Noun} {c a b : Nomm} : Frag0 fc c → Frag0 fa a → Frag0 fb b →
-      Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
-  | n4 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 4) f) (Nomm.n4 p)
-  | n3 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 3) f) (Nomm.n3 p)
-  | n5 {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (n3 (A 5) fp fq) (Nomm.n5 p q)
+/-- **The shape of a nomm that runs in `NextGCS`** (at a goal with
+entries, with no re-pointing): `[0 a]` (`[0 0]`, the bomb, included),
+`[1 k]`, the cons and `[7 p q]` of such. -/
+def consShape : Nomm → Bool
+  | Nomm.n0 _ => true
+  | Nomm.n1 _ => true
+  | Nomm.cons p q => consShape p && consShape q
+  | Nomm.n7 p q => consShape p && consShape q
+  | _ => false
 
-theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := by
+theorem noSix_consShape : ∀ {nm : Nomm}, consShape nm = true → noSix nm = true
+  | Nomm.n0 _, _ | Nomm.n1 _, _ => rfl
+  | Nomm.cons p q, h | Nomm.n7 p q, h => by
+    simp only [consShape, Bool.and_eq_true] at h
+    simp only [noSix, noSix_consShape h.1, noSix_consShape h.2, Bool.and_self]
+  | Nomm.n2 _ _ _, h | Nomm.n3 _, h | Nomm.n4 _, h | Nomm.n5 _ _, h | Nomm.n6 _ _ _, h | Nomm.n10 _ _ _, h
+  | Nomm.n11s _ _ _, h | Nomm.n11d _ _ _ _, h | Nomm.n12 _ _, h | Nomm.mean _ _ _ _ _, h => by
+    simp [consShape] at h
+
+/-- **The class of the contract at `%done`, ONE class, on the subjects of
+`P`** (since C14: it reads the formula only through how `+mink` runs it, so
+a nomm is in it with ANY formula that annotates it, `frag0_of_annot`,
+`CompGenAnnot0.lean`).  `Frag0 lib P f nm`: `+mink` on `f` is the pure value
+of `nm` on `P` (`MinkEq`, every constructor), and `f` runs as the nomm's
+parts with no more fuel: the cons (`MinkCC`), `[7 p q]` (`MinkC7`, `q` on
+the products of `p`; `p` of `consShape`, since it runs at `q`'s result,
+which may have entries (`NextGCS`), or `q` without `%6`, whose result has
+no entry), `[6 c a b]` (`MinkC6`), `[4 p]`, `[3 p]`, `[5 p q]` (`MinkC4`,
+`MinkC3`, `MinkC5`; the first formula of `%5` a cell: its pair is compiled
+as a cons); the leaves `[0 a]` (any axis), `[1 k]` and `[10 [a v] q]` of
+parts without `%6` ask `MinkEq` only (the old tower's unary relation). -/
+inductive Frag0 (lib : Lib) : (Noun → Prop) → Noun → Nomm → Prop
+  | n0 {P : Noun → Prop} {f : Noun} {a : Nat} : MinkEq lib P f (Nomm.n0 a) → Frag0 lib P f (Nomm.n0 a)
+  | n1 {P : Noun → Prop} {f k : Noun} : MinkEq lib P f (Nomm.n1 k) → Frag0 lib P f (Nomm.n1 k)
+  | n10 {P : Noun → Prop} {f : Noun} {a : Nat} {v q : Nomm} : MinkEq lib P f (Nomm.n10 a v q) →
+      v.pure = true → q.pure = true → noSix v = true → noSix q = true → Frag0 lib P f (Nomm.n10 a v q)
+  | cons {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} : MinkEq lib P f (Nomm.cons p q) →
+      MinkCC lib P f fp fq → Frag0 lib P fp p → Frag0 lib P fq q → Frag0 lib P f (Nomm.cons p q)
+  | n7 {P : Noun → Prop} {f fb fc : Noun} {p q : Nomm} : MinkEq lib P f (Nomm.n7 p q) →
+      MinkC7 lib P f fb fc → Frag0 lib P fb p → Frag0 lib (Img lib P fb) fc q →
+      (consShape p = true ∨ noSix q = true) → Frag0 lib P f (Nomm.n7 p q)
+  | n6 {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm} : MinkEq lib P f (Nomm.n6 c a b) →
+      MinkC6 lib P f fc fa fb → Frag0 lib P fc c → Frag0 lib P fa a → Frag0 lib P fb b →
+      Frag0 lib P f (Nomm.n6 c a b)
+  | n4 {P : Noun → Prop} {f fb : Noun} {p : Nomm} : MinkEq lib P f (Nomm.n4 p) → MinkC4 lib P f fb →
+      Frag0 lib P fb p → Frag0 lib P f (Nomm.n4 p)
+  | n3 {P : Noun → Prop} {f fb : Noun} {p : Nomm} : MinkEq lib P f (Nomm.n3 p) → MinkC3 lib P f fb →
+      Frag0 lib P fb p → Frag0 lib P f (Nomm.n3 p)
+  | n5 {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} : MinkEq lib P f (Nomm.n5 p q) →
+      MinkC5 lib P f fp fq → (∃ a b, fp = C a b) → Frag0 lib P fp p → Frag0 lib P fq q →
+      Frag0 lib P f (Nomm.n5 p q)
+
+theorem Frag0.pure {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : Frag0 lib P f nm) :
+    nm.pure = true := by
   induction h with
-  | leaf hp _ _ _ => exact hp
-  | cons _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
-  | n7 _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
-  | n6 _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
-  | n4 _ ih => simp [Nomm.pure, ih]
-  | n3 _ ih => simp [Nomm.pure, ih]
-  | n5 _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+  | n0 _ => rfl
+  | n1 _ => rfl
+  | n10 _ hv hq _ _ => simp [Nomm.pure, hv, hq]
+  | cons _ _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+  | n7 _ _ _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+  | n6 _ _ _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
+  | n4 _ _ _ ih => simp [Nomm.pure, ih]
+  | n3 _ _ _ ih => simp [Nomm.pure, ih]
+  | n5 _ _ _ _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
 
-theorem Frag0.cell {f : Noun} {nm : Nomm} (h : Frag0 f nm) : ∃ a b, f = C a b := by
-  cases h <;> first | assumption | exact ⟨_, _, rfl⟩
+/-- **`+mink` on a `Frag0` formula is its nomm's pure value** on `P`. -/
+theorem Frag0.minkEq {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (h : Frag0 lib P f nm) :
+    MinkEq lib P f nm := by
+  cases h <;> assumption
 
-/-- **`[0 a]`, any axis** (`[0 0]`, the crash, included): a leaf. -/
-theorem Frag0.n0 (a : Nat) : Frag0 (slot a) (Nomm.n0 a) :=
-  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n0
-
-theorem Frag0.n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k) :=
-  Frag0.leaf rfl rfl ⟨_, _, rfl⟩ fun _ _ _ => Annot.n1
-
-theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
+/-- **`GenFrag` is in `Frag0`** at every `P`, with its own formula: the `q`
+of its `[7 p q]` holds no `%6`. -/
+theorem GenFrag.to0 {f : Noun} {nm : Nomm} (h : GenFrag f nm) (lib : Lib) :
+    ∀ P, Frag0 lib P f nm := by
   induction h with
-  | n0 ha => exact Frag0.n0 _
-  | n1 k => exact Frag0.n1 k
-  | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
-  | n7 hp _ ihp ihq => exact Frag0.n7 ihp ihq (Or.inl hp)
-
-/-- **`GenFrag` is in `Frag0`**: the `q` of its `[7 p q]` holds no `%6`. -/
-theorem GenFrag.to0 {f : Noun} {nm : Nomm} (h : GenFrag f nm) : Frag0 f nm := by
-  induction h with
-  | n0 ha => exact Frag0.n0 _
-  | n1 k => exact Frag0.n1 k
-  | n3 _ ih => exact Frag0.n3 ih
-  | n4 _ ih => exact Frag0.n4 ih
-  | n5 _ _ ihp ihq => exact Frag0.n5 ihp ihq
-  | cons _ _ ihp ihq => exact Frag0.cons ihp ihq
-  | n7 _ hq ihp ihq => exact Frag0.n7 ihp ihq (Or.inr (genFrag_noSix hq))
+  | n0 ha => exact fun P => Frag0.n0 (minkEq_n0 lib P _)
+  | n1 k => exact fun P => Frag0.n1 (minkEq_n1 lib P k)
+  | n3 hp ih => exact fun P => Frag0.n3 (genFrag_minkEq (GenFrag.n3 hp) lib P) (minkC3_three lib P _) (ih P)
+  | n4 hp ih => exact fun P => Frag0.n4 (genFrag_minkEq (GenFrag.n4 hp) lib P) (minkC4_four lib P _) (ih P)
+  | n5 hp hq ihp ihq =>
+    exact fun P => Frag0.n5 (genFrag_minkEq (GenFrag.n5 hp hq) lib P) (minkC5_five lib P _ _) (genFrag_cell hp)
+      (ihp P) (ihq P)
+  | cons hp hq ihp ihq =>
+    exact fun P => Frag0.cons (genFrag_minkEq (GenFrag.cons hp hq) lib P) (minkCC_cons lib P (genFrag_cell hp) _)
+      (ihp P) (ihq P)
+  | n7 hp hq ihp ihq =>
+    exact fun P => Frag0.n7 (genFrag_minkEq (GenFrag.n7 hp hq) lib P) (minkC7_seven lib P _ _) (ihp P) (ihq _)
+      (Or.inr (genFrag_noSix hq))
 
 section Ifaces
 variable (S Map)
 
+/-- **The cons at an entry-free goal**: the parts pure, in `NextGC0`, and
+the formula a cons of theirs for `+mink` (`MinkCC`). -/
 def Closed0Cons (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fp fq : Noun} {p q : Nomm}, Frag0 fp p → Frag0 fq q →
-    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C fp fq) (Nomm.cons p q)
+  ∀ {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}, MinkCC lib P f fp fq → p.pure = true → q.pure = true →
+    MinkEq lib P fp p → MinkEq lib P fq q →
+    NextGC0 (S := S) (Map := Map) lib N env P fp p → NextGC0 (S := S) (Map := Map) lib N env P fq q →
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.cons p q)
 
-/-- **`[7 p q]` at an entry-free goal**: `q` in `NextGC0`, `p` in `NextG7`
-at `q`'s results (`E`). -/
+/-- **`[7 p q]` at an entry-free goal**: `q` in `NextGC0` on the products
+of `p`, `p` in `NextG7` at `q`'s results (`E`). -/
 def Closed0N7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fb fc : Noun} {p q : Nomm} {E : Lazy S → Prop}, (∀ P, NextG7 (S := S) (Map := Map) E lib N env P fb p) →
+  ∀ {P : Noun → Prop} {f fb fc : Noun} {p q : Nomm} {E : Lazy S → Prop}, MinkC7 lib P f fb fc →
+    NextG7 (S := S) (Map := Map) E lib N env P fb p →
     (∀ {sup : Option Nomm} {goal : CGoal S} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
       runLC env sup q goal.toL region g0 = some (nex, g1) → E nex.laz) →
-    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fc q) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q)
+    NextGC0 (S := S) (Map := Map) lib N env (Img lib P fb) fc q →
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n7 p q)
 
 /-- **`%6` under `%next` at an entry-free goal**: the test pure and in the
 class at `%pick`, the branches in the class. -/
 def Closed0N6 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fc fa fb : Noun} {c a b : Nomm}, c.pure = true → (∀ P, DoneGS S Map lib N env P fc c true) →
-    Frag0 fa a → Frag0 fb b →
-    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+  ∀ {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm}, MinkC6 lib P f fc fa fb → c.pure = true →
+    DoneGS S Map lib N env P fc c true →
+    NextGC0 (S := S) (Map := Map) lib N env P fa a → NextGC0 (S := S) (Map := Map) lib N env P fb b →
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n6 c a b)
 
 /-- **`[4 p]` under `%next` at an entry-free goal**, the operand in the
 class (`closed0_n4`, `CompGenFour0.lean`). -/
 def Closed0N4 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {f : Noun} {p : Nomm}, Frag0 f p → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P f p) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C (A 4) f) (Nomm.n4 p)
+  ∀ {P : Noun → Prop} {f fb : Noun} {p : Nomm}, MinkC4 lib P f fb →
+    NextGC0 (S := S) (Map := Map) lib N env P fb p → NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n4 p)
 
 /-- **`[3 p]` under `%next` at an entry-free goal**, the operand in the
 class (`closed0_n3`, `CompGenFour0.lean`). -/
 def Closed0N3 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {f : Noun} {p : Nomm}, Frag0 f p → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P f p) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (C (A 3) f) (Nomm.n3 p)
+  ∀ {P : Noun → Prop} {f fb : Noun} {p : Nomm}, MinkC3 lib P f fb →
+    NextGC0 (S := S) (Map := Map) lib N env P fb p → NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n3 p)
 
 /-- **`[5 p q]` under `%next` at an entry-free goal**, the parts in the
 class (`closed0_n5`, `CompGenFour0.lean`). -/
 def Closed0N5 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fp fq : Noun} {p q : Nomm}, Frag0 fp p → Frag0 fq q →
-    (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fp p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fq q) →
-    ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 5) fp fq) (Nomm.n5 p q)
+  ∀ {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm}, MinkC5 lib P f fp fq → (∃ a b, fp = C a b) →
+    p.pure = true → q.pure = true → MinkEq lib P fp p → MinkEq lib P fq q →
+    NextGC0 (S := S) (Map := Map) lib N env P fp p → NextGC0 (S := S) (Map := Map) lib N env P fq q →
+    NextGC0 (S := S) (Map := Map) lib N env P f (Nomm.n5 p q)
 
 end Ifaces
 

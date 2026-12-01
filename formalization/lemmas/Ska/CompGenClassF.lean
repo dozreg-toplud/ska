@@ -125,14 +125,14 @@ theorem frontSG_seven {Qp Qq : Wit} {lo0 lo1 lo2 : Nat} {Lp Lm Ls : List (Sure S
         exact Crashes.append_left (R1spec.2 this)
 
 /-- **`[7 p q]` is in `NextGCS`** when both parts are, at every `P`. -/
-theorem closedS_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm}
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p)
-    (Hq : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fc q) :
-    ∀ P, NextGCS (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) := by
-  intro P sup region g0 g2 L th nex H h
+theorem closedS_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f fb fc : Noun} {p q : Nomm}
+    (M : MinkC7 lib P f fb fc) (Hp : NextGCS (S := S) (Map := Map) lib N env P fb p)
+    (Hq : NextGCS (S := S) (Map := Map) lib N env (Img lib P fb) fc q) :
+    NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n7 p q) := by
+  intro sup region g0 g2 L th nex H h
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
-  obtain ⟨Qq, Rq, guq, nrq, Resq, FSq⟩ := Hq (Img lib P fb) H h1
+  obtain ⟨Qq, Rq, guq, nrq, Resq, FSq⟩ := Hq H h1
   simp only [NextL.goal] at h2
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
@@ -143,11 +143,11 @@ theorem closedS_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q :
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
       up := guq.up H.up, clr := H.clr.growU guq, cb := Rq.cfr.below H.cb }
-  obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp P Hp' h2
+  obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp Hp' h2
   have hre1 := Rq.re
   have hre2 := Rp.re
   have hbo1 := Rq.bo
-  refine ⟨sevenWit Qp Qq, runOKGen_sevenGF Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
+  refine ⟨sevenWit Qp Qq, runOKGen_sevenGF M Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
     guq.trans gup, ca_not_repoint H.goal H.up (guq.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩, ?_⟩
   · intro e he r hr
     rcases Resp.eat e he r hr with ⟨e0, he0, hl0, hm0⟩ | hs | hf
@@ -220,14 +220,19 @@ theorem cf_frontSG_n0 {axe : Nat} {ps : List (Sure S × Sure S)} {lo : Nat} (W :
     refine ⟨fun _ => ⟨R, Runs.nil R, hold, fun _ _ _ => rfl⟩, fun ⟨L, hL, nf⟩ => ?_⟩
     exact absurd (ce_holdsS_fits (hold L hL)) nf
 
-/-- **`[0 axe]` is in `NextGCS`** (`axe ≥ 1`: at `1` the goal itself), at
-every `P`. -/
-theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) :
-    ∀ P, NextGCS (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a) := by
-  intro P sup region g0 g1 L th nex H h
+/-- `+mink` on `[0 a]` and on `[1 k]` is the nomm's pure value. -/
+theorem minkEq_n0 (lib : Lib) (P : Noun → Prop) (a : Nat) : MinkEq lib P (slot a) (Nomm.n0 a) :=
+  fun s hs gul tm r => mink_pure (codeOK_none lib) rfl Annot.n0 hs gul tm r
+
+theorem minkEq_n1 (lib : Lib) (P : Noun → Prop) (k : Noun) : MinkEq lib P (quote k) (Nomm.n1 k) :=
+  fun s hs gul tm r => mink_pure (codeOK_none lib) rfl Annot.n1 hs gul tm r
+
+/-- **`[0 axe]` is in `NextGCS`** (`axe ≥ 1`: at `1` the goal itself), for
+any formula that `+mink` runs as the nomm on the subjects of `P`. -/
+theorem closedS_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) {P : Noun → Prop} {f : Noun}
+    (M0 : MinkEq lib P f (Nomm.n0 a)) : NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n0 a) := by
+  intro sup region g0 g1 L th nex H h
   obtain ⟨L', hf, rfl, rfl⟩ := runLC_n0_move env sup ha h
-  have M0 : MinkEq lib P (slot a) (Nomm.n0 a) := fun s hs gul tm r =>
-    mink_pure (codeOK_none lib) rfl ((CallTreeA.n0 a).annot P) hs gul tm r
   refine ⟨_, runOKGen_n0 (N := N) lib M0 hf H.goal H.nc H.ec id, GrowU.refl _, fun _ _ => not_repointG_refl,
     ca_resG_fromL hf H.lu H.cl H.ecl H.sa, fun o ho => ⟨[], fun B fin hb => by simpa using hb, fun cf _ => ?_⟩⟩
   obtain ⟨ps, h1, h2, h3⟩ := hf.ent.2.1 o
@@ -376,11 +381,9 @@ theorem cf_frontsSG_n1 {k : Noun} {env : CallEnv} {sup : Option Nomm} {L : Lazy 
     exact ⟨p, hp, nf⟩
 
 /-- **`[1 k]` is in `NextGCS`**, at every `P`. -/
-theorem closedS_n1 (lib : Lib) (N : Needs) (env : CallEnv) (k : Noun) :
-    ∀ P, NextGCS (S := S) (Map := Map) lib N env P (quote k) (Nomm.n1 k) := by
-  intro P sup region g0 g1 L th nex H h
-  have M1 : MinkEq lib P (quote k) (Nomm.n1 k) := fun s hs gul tm r =>
-    mink_pure (codeOK_none lib) rfl ((CallTreeA.n1 k).annot P) hs gul tm r
+theorem closedS_n1 (lib : Lib) (N : Needs) (env : CallEnv) {k : Noun} {P : Noun → Prop} {f : Noun}
+    (M1 : MinkEq lib P f (Nomm.n1 k)) : NextGCS (S := S) (Map := Map) lib N env P f (Nomm.n1 k) := by
+  intro sup region g0 g1 L th nex H h
   have FS := cf_frontsSG_n1 H.goal H.nc H.ec H.drop H.cb h id
   obtain ⟨hn, R, hgu, hnr⟩ := runOKGen_n1 (N := N) lib M1 H.goal H.nc H.ec H.drop H.up H.cb H.ta h id
   subst hn

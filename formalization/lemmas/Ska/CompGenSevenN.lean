@@ -123,8 +123,8 @@ re-pointed stays re-pointed (frame); its semantic clause, the whole's
 `FrontRG` from `q`'s, is the premise `hrq` (`hrq` holds vacuously when `q`
 re-points nothing: `runOKGen_sevenG'`).  The agreement is handed at every
 state and trace. -/
-theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Noun} {L : Lazy S} {th : Jmp}
-    {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
+theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+    {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
     (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
@@ -133,7 +133,7 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
     (hrq : ∀ a ∈ (entries L).map Prod.fst, RepointG g0 g1 a →
       FrontRG (Map := Map) Qq (gsE x L) g0 g1 nx a (suresAt L a) →
       FrontRG (Map := Map) (sevenWit Qp Qq) (gsE x L) g0 g2 nex a (suresAt L a)) :
-    RunOKGen lib N P (n3 (A 7) fb fc) L th (sevenWit Qp Qq) x g0 g2 nex := by
+    RunOKGen lib N P f L th (sevenWit Qp Qq) x g0 g2 nex := by
   have q1 := Rq.re
   have q2 := Rq.bo
   have p1 := Rp.re
@@ -297,18 +297,18 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
       · exact Or.inl e
       · exact absurd e (hn q)
     refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-    · obtain ⟨n', _, rb, hb, h | ⟨u, rfl, hc⟩⟩ := minkF_sevenC hm
+    · obtain ⟨n', _, rb, hb, h | ⟨u, rfl, n2, _, hc⟩⟩ := M.fwd hs hm
       · exact step (N1 gul n' tm rb hb) h
       · rcases N1 gul n' tm _ hb with e | ⟨q, e, hq⟩
         · cases e
         · cases e
-          exact (Rq.nec u (img_of hs hb) hq).1 gul n' tm r hc
+          exact (Rq.nec u (img_of hs hb) hq).1 gul n2 tm r hc
     · obtain ⟨rb, hb, hbad⟩ := N2 gul tm
       rcases hbad with e | ⟨u, rfl, hq⟩
       · subst e
-        exact ⟨_, (mink_sevenC_bwd (fc := fc) hb).1 (fun _ e => by cases e), Or.inl rfl⟩
+        exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), Or.inl rfl⟩
       · obtain ⟨r, hr, hbr⟩ := (Rq.nec u ⟨s, gul, hs, mink_nil_of_mink_zero hb⟩ hq).2 gul tm
-        exact ⟨r, (mink_sevenC_bwd hb).2 u r rfl hr, hbr⟩
+        exact ⟨r, (M.bwd hs hb).2 u r rfl hr, hbr⟩
   · -- the fronts' semantics, per label
     intro a ha
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
@@ -338,20 +338,20 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
     have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk' =>
       (hcf k (by omega)).trans (Rp.cfr.get_lt hk')
     obtain ⟨agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    obtain ⟨n', hn', rb, hb, h | ⟨u, rfl, hc⟩⟩ := minkF_sevenC hm
-    · have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) st t tm s0 s rb hI
+    obtain ⟨n', hn', rb, hb, h | ⟨u, rfl, n2, hn2, hc⟩⟩ := M.fwd hs hm
+    · have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI
         htr hs hb agP hned regs hh hn
       obtain ⟨hnz, rfl⟩ := h
       exact goalSemCMD_ret hnz (returnsC_of_goalSemCMD hnz Gp)
-    have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) st t tm s0 s _ hI
+    have Gp := Rp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s _ hI
       htr hs hb agP hned regs hh hn
     by_cases fit : FitsS nx.laz.sure u
     · obtain ⟨st', R1, dp, wp, hI', hν, hqp, h1, hD1, k1, e1⟩ := Gp.1 fit
       obtain ⟨agQ, hnQ, hsQ, hnQ', fin⟩ := K u st' R1 dp wp hqp hI' hν fit h1 hD1 k1
-      exact fin r (Rq.sem cf hcf1 c (Need.pair ned dp) σ Inv ν O n' gul hN hS (oracleFwd_le hF (Nat.le_of_lt hn'))
+      exact fin r (Rq.sem cf hcf1 c (Need.pair ned dp) σ Inv ν O n2 gul hN hS (oracleFwd_le hF hn2)
         st' t tm (C s0 wp) u r hI' (frames_mono hν htr) (img_of hs hb) hc agQ hnQ R1 hsQ hnQ') e1
     · have R2 := Gp.2 fit
-      rcases (Rq.nec u (img_of hs hb) fit).1 gul n' tm r hc with e | ⟨v, rfl, nf⟩
+      rcases (Rq.nec u (img_of hs hb) fit).1 gul n2 tm r hc with e | ⟨v, rfl, nf⟩
       · subst e; exact R2
       · exact ⟨fun f => absurd f nf, fun _ => R2⟩
   · -- backward
@@ -363,9 +363,9 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
       res hres
     cases rb with
     | one q =>
-      exact ⟨_, (mink_sevenC_bwd hb).1 (fun _ e => by cases e), goalSemCMD_ret (fun _ e => by cases e) Gp⟩
+      exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), goalSemCMD_ret (fun _ e => by cases e) Gp⟩
     | two t' =>
-      exact ⟨_, (mink_sevenC_bwd hb).1 (fun _ e => by cases e), goalSemCMD_ret (fun _ e => by cases e) Gp⟩
+      exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), goalSemCMD_ret (fun _ e => by cases e) Gp⟩
     | zero u =>
       have hu : Img lib P fb u := ⟨s, gul, hs, mink_nil_of_mink_zero hb⟩
       by_cases fit : FitsS nx.laz.sure u
@@ -373,26 +373,26 @@ theorem runOKGen_sevenG {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Nou
         obtain ⟨agQ, hnQ, hsQ, hnQ', fin⟩ := K u st' R1 dp wp hqp hI' hν fit h1 hD1 k1
         obtain ⟨r, hr, Gq⟩ := Rq.semB cf hcf1 c (Need.pair ned dp) σ Inv ν O gul hN hS hB st' t tm (C s0 wp) u hI'
           (frames_mono hν htr) hu agQ hnQ R1 hsQ hnQ' res (by rw [← e1]; exact hres)
-        exact ⟨r, (mink_sevenC_bwd hb).2 u r rfl hr, fin r Gq e1⟩
+        exact ⟨r, (M.bwd hs hb).2 u r rfl hr, fin r Gq e1⟩
       · have R2 := Gp.2 fit
         obtain ⟨r, hr, hbad⟩ := (Rq.nec u hu fit).2 gul tm
-        refine ⟨r, (mink_sevenC_bwd hb).2 u r rfl hr, ?_⟩
+        refine ⟨r, (M.bwd hs hb).2 u r rfl hr, ?_⟩
         rcases hbad with e | ⟨v, rfl, nf⟩
         · subst e; exact R2
         · exact ⟨fun f => absurd f nf, fun _ => R2⟩
 
 /-- **`[7 p q]` under `%next L th` when `q` re-points none of the goal's
 entries** (no `%6` of `q` in phase F). -/
-theorem runOKGen_sevenG' {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Noun} {L : Lazy S} {th : Jmp}
-    {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
+theorem runOKGen_sevenG' {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+    {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
     (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
     (hnq : ∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo) :
-    RunOKGen lib N P (n3 (A 7) fb fc) L th (sevenWit Qp Qq) x g0 g2 nex :=
-  runOKGen_sevenG Rq Rp hgu hnr hL hlab (fun a ha hr _ => absurd hr (hnq a ha))
+    RunOKGen lib N P f L th (sevenWit Qp Qq) x g0 g2 nex :=
+  runOKGen_sevenG M Rq Rp hgu hnr hL hlab (fun a ha hr _ => absurd hr (hnq a ha))
 
 /-! ## A goal entry that `q` re-pointed -/
 
@@ -472,16 +472,16 @@ theorem frontRG_sevenQ {Qp Qq : Wit} {E : Need} {g0 g1 g2 : Gen Map} {nx nex : N
 /-- **`[7 p q]` under `%next L th` in `RunOKGen`, `q` in any phase**
 (re-pointed goal entries included): `runOKGen_sevenG` with its premise `hrq`
 from `frontRG_sevenQ`. -/
-theorem runOKGen_sevenGF {lib : Lib} {N : Needs} {P : Noun → Prop} {fb fc : Noun} {L : Lazy S} {th : Jmp}
-    {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
+theorem runOKGen_sevenGF {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+    {L : Lazy S} {th : Jmp} {Qp Qq : Wit} {x : Bool} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGen (Map := Map) lib N (Img lib P fb) fc L th Qq x g0 g1 nx)
     (Rp : RunOKGen (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
     (hgu : GrowU g1 g2) (hnr : ∀ a ∈ (entries nx.laz).map Prod.fst, ¬ RepointG g1 g2 a)
     (hL : ∀ r, NMem L.sure.ned r → r < g0.re)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo) :
-    RunOKGen lib N P (n3 (A 7) fb fc) L th (sevenWit Qp Qq) x g0 g2 nex := by
+    RunOKGen lib N P f L th (sevenWit Qp Qq) x g0 g2 nex := by
   have q2 := Rq.bo
-  refine runOKGen_sevenG Rq Rp hgu hnr hL hlab (fun a ha hr FR => ?_)
+  refine runOKGen_sevenG M Rq Rp hgu hnr hL hlab (fun a ha hr FR => ?_)
   have hal : a < g0.bo := by
     obtain ⟨e, he, rfl⟩ := List.mem_map.mp ha
     exact hlab e he

@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenTop
 import lemmas.Ska.CompSixLSClass
+import lemmas.Ska.CompMinkC
 
 /-!
 # `[6 c a b]` under `%done` with any test, on the REAL result (`RunOKGD`)
@@ -691,12 +692,12 @@ relation on the REAL result (`six_doneGBW` without `nexU`):
 past `+lazy-max`, `+lazy-shut` runs `+kern` on it behind the test and `+copy`
 adds its register (`shutEnd_of`): this asks the test's sure need clean
 (`PickClean`), unless the branches' counts keep the fork small. -/
-theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fc fa fb : Noun} {c a b : Nomm}
-    {pk : Bool} (Hc : SixDG (S := S) (Map := Map) lib N env P fc c true)
+theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f fc fa fb : Noun} {c a b : Nomm}
+    {pk : Bool} (M : MinkC6 lib P f fc fa fb) (Hc : SixDG (S := S) (Map := Map) lib N env P fc c true)
     (Ha : SixDG (S := S) (Map := Map) lib N env P fa a pk) (Hb : SixDG (S := S) (Map := Map) lib N env P fb b pk)
     (hcs : PickClean (S := S) (Map := Map) env c ∨ ∃ ka kb, DoneCount (S := S) (Map := Map) env a pk ka ∧
       DoneCount (S := S) (Map := Map) env b pk kb ∧ ka + kb + 5 ≤ lazyMax) :
-    SixDG (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) pk := by
+    SixDG (S := S) (Map := Map) lib N env P f (Nomm.n6 c a b) pk := by
   intro sup region g0 g4 nex goal hg b0 d0 hu hcl0 hcb0 h
   have gm : ∀ r, ¬ GMem goal r := hg.noMem
   obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup hg.toL h
@@ -919,7 +920,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         (fun o h0 h1 => h42 o h1) (fun e he => (la e he).2) (fun e he => in0 e (w0.mem_of he)) sA
     · exact AgreeG.part (ag st') (by omega) (by omega) (by omega)
         (fun o h0 h1 => h41 o h1) (fun e he => (lb e he).2) (fun e he => in1 e (w1.mem_of he)) sB
-  have RS : RunOKGD lib N P (n4 (A 6) fc fa fb) goal g0 g4'
+  have RS : RunOKGD lib N P f goal g0 g4'
       ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond, jmp0 g3.bo⟩ := by
     refine ⟨E04, ?_, Rb.cfr.trans cf14, by simp only [jmp0]; omega, by simp only [jmp0]; omega,
       Or.inl ⟨⟨[], [], Termin.hop xc.th⟩, h4o, rfl, rfl⟩, fun r hr => ?_, Rc.dist, ?_, ?_, ?_, fun s hs hfs => ?_,
@@ -986,7 +987,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       have fo' : ¬ FitsS xc.laz.sure s := fun f => hfs ⟨f.1, (looks_uni_empty _ _).mpr f.2⟩
       obtain ⟨N1, N2⟩ := Rc.nec s hs fo'
       refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-      · obtain ⟨n', hn', rb, hb, hcase⟩ := minkF_sixC hm
+      · obtain ⟨n', hn', rb, hb, hcase⟩ := M.fwd hs hm
         have e2 : rb = Tone.two tm := by
           rcases N1 gul n' tm rb hb with e | ⟨p, _, hp⟩
           · exact e
@@ -1003,7 +1004,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
           · exact e
           · exact hp.elim
         subst e2
-        exact ⟨_, (mink_sixC_bwd (fc := fa) (fd := fb) hb).1 (fun _ e => by cases e), Or.inl rfl⟩
+        exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), Or.inl rfl⟩
     · -- econd
       intro e he r hr
       rcases memK e he with h | h | h
@@ -1031,8 +1032,8 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         (hcf k (by omega)).trans (cf24.get_lt hk)
       have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk =>
         (hcf k (by omega)).trans (cf14.get_lt hk)
-      obtain ⟨n', hn', rb, hb, hcase⟩ := minkF_sixC hm
-      have Gc := Rc.sem cf hcf3 cc ned σ Inv ν O n' gul hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) st t tm s0 s rb
+      obtain ⟨n', hn', rb, hb, hcase⟩ := M.fwd hs hm
+      have Gc := Rc.sem cf hcf3 cc ned σ Inv ν O n' gul hN hS (oracleFwd_le hF (hn')) st t tm s0 s rb
         hI htr hs hb agC (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn
       have e0 : goJ lib O cc gul st regs t (jmp0 g3.bo) = goJ lib O cc gul st regs t xc.th := by
         rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
@@ -1049,13 +1050,13 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
         exact goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r
           (goalSemCM_monoK (fun x hx => ⟨hx.1.imp (fun h => by omega) id, hx.2⟩) goal r
-            (sixBlk_fwdG hg.notNext Ra hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf2
+            (sixBlk_fwdG hg.notNext Ra hN hS (oracleFwd_le hF (hn')) hcf2
               (by omega) hned hs yesB agA hI' (frames_mono hν htr)
               (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) ha))
       · obtain ⟨-, G1, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
         exact goalSemCM_step hν (fun x hx => k2 x (kW x hx)) (e0.trans e2) goal r
-          (sixBlk_fwdG hg.notNext Rb hN hS (oracleFwd_le hF (Nat.le_of_lt hn')) hcf1
+          (sixBlk_fwdG hg.notNext Rb hN hS (oracleFwd_le hF (hn')) hcf1
             (by omega) hned hs nuhB agB hI' (frames_mono hν htr)
             (HoldsN.agree ned (fun x hx => k2 x ⟨Or.inr hx, fun e => e⟩) hn) hb')
       · obtain ⟨-, -, G2⟩ := Gc
@@ -1080,7 +1081,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       obtain ⟨rb, hmb, Gc⟩ := Rc.semB cf hcf3 cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs agC
         (fun x hx => by have := hned x hx; omega) regs ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn res
         (e0.symm.trans hres)
-      have MB := mink_sixC_bwd (fc := fa) (fd := fb) hmb
+      have MB := M.bwd hs hmb
       have kW : ∀ x, ((x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) →
           (x < (sixGenL g2 x0.th x1.th region).re ∨ NMem ned x) ∧ ¬ GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) x :=
         fun x hx => ⟨hx.1.imp (fun h => by simp only [sixGenL_re]; omega) id, fun e => e⟩
@@ -1223,7 +1224,7 @@ theorem sixDG_callTest (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Pro
       (Nomm.n6 (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) Option.none) (Nomm.n0 2) (Nomm.n0 2)) false :=
   have H : SixD (S := S) (Map := Map) lib N env P (slot 2) (Nomm.n0 2) 0 :=
     sixD_of_callTreeA lib env (CallTreeA.n0 2) (NoEntF.pure rfl rfl) P
-  six_doneGD lib env (PickD.toG (sixTest_pickD lib env P sixTest_ind)) (SixD.toG H) (SixD.toG H)
+  six_doneGD lib env (minkC6_six lib P _ _ _) (PickD.toG (sixTest_pickD lib env P sixTest_ind)) (SixD.toG H) (SixD.toG H)
     (Or.inr ⟨0, 0, SixD.count H, SixD.count H, by decide⟩)
 
 /-- **The contract from `SixDG`** (through `finishLUC_contractGD`). -/

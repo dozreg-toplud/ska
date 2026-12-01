@@ -1,5 +1,5 @@
 import lemmas.Glue.RefSideH
-import lemmas.Ska.CompGenFour0
+import lemmas.Ska.CompGenAnnot0
 
 /-!
 # Glue: the unary contract of track C's one induction, in the glue's form
@@ -21,7 +21,7 @@ turned into the glue's raw whole-subject contract `RawMonoD`:
 
 * `rawMonoD_ofOwn`: the step shared by both, for any class read at the
   bell's formula (`F bl.fol nm`) on `noDirect` nomms.
-* `Frag0B`, `rawMonoD_frag0B`, `rawMonoH_frag0B`: the class `Frag0` at the
+* `Frag0B`, `rawMonoD_frag0B`, `rawMonoH_frag0B`: the class of the `pure` nomms of `shapeOK` (C14), once `Frag0` at the
   bell's formula (a `%6` on its `%done` spine included), with no
   premise, from `contract_frag0_of6` (`CompGenFour0.lean`).  Unlike `ConsFrag` it is not
   inside `FragX` (`[7 p q]` with a `%6` in `q`, and no bound on the `%6`
@@ -143,25 +143,30 @@ theorem noHint_of_pure : ∀ {nm : Nomm}, nm.pure = true → nm.noHint = true
   | Nomm.n2 _ _ _, h | Nomm.n11s _ _ _, h | Nomm.n11d _ _ _ _, h | Nomm.n12 _ _, h | Nomm.mean _ _ _ _ _, h => by
     simp only [Nomm.pure] at h; cases h
 
-theorem frag0_pure {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.pure = true :=
-  h.pure
+/-- **The class of every hint-free, call-free nomm of the shape `shapeOK`**
+(since C14 a property of the NOMM alone: `Comp.frag0_of_annot` puts it in
+`Comp.Frag0` with the bell's formula, on the subjects that fit the bell,
+from the annotation that `RawMonoD` hands; before it was `Comp.Frag0` at the
+bell's formula, structurally).  `shapeOK` (`CompGenAnnot0.lean`): a `[7 p
+q]` has `p` built of `[0 a]` (`a ≥ 1`), `[1 k]`, cons and `%7`, or `q`
+without `%6`; a `%10` holds no `%6`. -/
+def Frag0B : MonoClass := fun _ _ _ nm => nm.pure = true ∧ Comp.shapeOK nm = true
 
-/-- **The nomms of `Frag0` make no direct call** (they are pure). -/
-theorem noDirect_of_frag0 {f : Noun} {nm : Nomm} (h : Comp.Frag0 f nm) : nm.noDirect = true :=
-  Nomm.noDirect_of_noCall nm (Nomm.noCall_of_pure nm (frag0_pure h))
-
-/-- **The class `Frag0` at the bell's formula** (a `%6` on the `%done` spine included since C9). -/
-def Frag0B : MonoClass := fun _ _ bl nm => Comp.Frag0 bl.fol nm
-
-/-- **The raw contract on `Frag0B`, no premise** (`contract_frag0_of6`). -/
-theorem rawMonoD_frag0B (lib : Lib) : RawMonoD S Map lib Frag0B :=
-  rawMonoD_ofOwn lib Comp.Frag0 (fun hf => noDirect_of_frag0 hf)
-    (fun env N _ _ hf _ hs => (Comp.contract_frag0_of6 lib env N hf hs).2)
+/-- **The raw contract on `Frag0B`, no premise** (`frag0_of_annot`,
+`contract_frag0_of6`). -/
+theorem rawMonoD_frag0B (lib : Lib) : RawMonoD S Map lib Frag0B := by
+  intro code bl nm env s N hok hA hf hc hs
+  rw [Comp.finishLUCM_eq env (Nomm.noDirect_of_noCall nm (Nomm.noCall_of_pure nm hf.1))] at hs
+  have H := (Comp.contract_frag0_of6 lib env N (Comp.frag0_of_annot hok hA hf.1 hf.2) hs).2
+  intro x hx args hargs
+  simp only [if_true, Option.some.injEq] at hargs
+  subst hargs
+  exact H x hx
 
 /-- **The raw contract on `Frag0B` at `finishLUCH`** (its nomms are hint-free). -/
 theorem rawMonoH_frag0B (lib : Lib) (snd : SndT) : RawMonoH S Map lib snd Frag0B :=
   fun code bl nm env s N hok hA hf hc hs =>
-    rawMonoH_of_D snd (rawMonoD_frag0B lib) code bl nm env s N hok hA ⟨hf, noHint_of_pure (frag0_pure hf)⟩ hc hs
+    rawMonoH_of_D snd (rawMonoD_frag0B lib) code bl nm env s N hok hA ⟨hf, noHint_of_pure hf.1⟩ hc hs
 
 /-- **The three model facts of `HintLeaves` are closed under union.** -/
 theorem HintLeaves.or {lib : Lib} {HC HD : SndT → Lib → MonoClass} (h : HintLeaves S lib HC)

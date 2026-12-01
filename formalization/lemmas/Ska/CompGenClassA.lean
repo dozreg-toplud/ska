@@ -120,7 +120,7 @@ theorem closedN7 (lib : Lib) (N : Needs) (env : CallEnv) : ClosedN7 S Map lib N 
   obtain ⟨Qp, Rp, gup, nrp, Resp⟩ := Hp P Hp' h2
   have hre1 := Rq.re
   have hre2 := Rp.re
-  refine ⟨sevenWit Qp Qq, runOKGen_sevenGF Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
+  refine ⟨sevenWit Qp Qq, runOKGen_sevenGF (minkC7_seven lib P _ _) Rq Rp gup nrp H.goal.sregs (fun e he => (H.goal.lab e he).2.1),
     guq.trans gup, ca_not_repoint H.goal H.up (guq.trans gup), ⟨Resp.lu, Resp.cl, Resp.ecl, Resp.sa, ?_⟩⟩
   intro e he r hr
   rcases Resp.eat e he r hr with ⟨e0, he0, hl0, hm0⟩ | hs | hf
