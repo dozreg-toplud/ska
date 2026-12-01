@@ -77,16 +77,6 @@ theorem genFrag_sixCount {f : Noun} {nm : Nomm} (h : GenFrag f nm) : sixCount nm
   | cons _ _ ihp ihq => simp only [sixCount, ihp, ihq]
   | n7 _ _ ihp ihq => simp only [sixCount, ihp, ihq]
 
-theorem genFrag_noSix {f : Noun} {nm : Nomm} (h : GenFrag f nm) : noSix nm = true := by
-  induction h with
-  | n0 _ => rfl
-  | n1 _ => rfl
-  | n3 _ ih => simp only [noSix, ih]
-  | n4 _ ih => simp only [noSix, ih]
-  | n5 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
-  | cons _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
-  | n7 _ _ ihp ihq => simp only [noSix, ihp, ihq, Bool.and_self]
-
 theorem TagCS.mono {R R' : List Nat} (hR : ∀ t, Sfx R' t → Sfx R t) {g0 g1 : Gen Map} (h : TagCS R' g0 g1) :
     TagCS R g0 g1 :=
   ⟨TagStep.mono hR h.tags, CondTag.mono hR h.cond, h.drop⟩

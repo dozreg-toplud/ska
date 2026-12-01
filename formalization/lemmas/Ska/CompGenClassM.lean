@@ -227,10 +227,35 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
 
+/-- **What `[7 p q]` asks of `p`**, at the goals `E` allows (`q`'s
+results): the run meets `RunOKGen`, grows as `GrowU`, re-points no goal
+entry, meets `ResG`, and the tag clause from the goal's entries' tags.  At
+every goal it is `NextGCS` with `TagCA` (`NextGCS.to7`); at the entry-free
+goals it is `NextGC0` (`NextGC0.to7`, `CompGenClassS.lean`). -/
+abbrev NextG7 (E : Lazy S → Prop) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
+    Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {L : Lazy S} {th : Jmp} {nex : NextL S},
+    PremG (Map := Map) L th g0 → E L → (∀ e ∈ entries L, TagOK region g0 e.1) →
+    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
+    ∃ Q : Wit, RunOKGen lib N P f L th Q false g0 g1 nex ∧ GrowU g0 g1 ∧
+      (∀ a ∈ (entries L).map Prod.fst, ¬ RepointG g0 g1 a) ∧ ResG (Map := Map) L g0 g1 nex.laz ∧
+      TagCS region g0 g1 ∧ ∀ e ∈ entries nex.laz, TagOK region g1 e.1
+
+theorem NextGCS.to7 {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (h : NextGCS (S := S) (Map := Map) lib N env P f nm) (ht : TagCA (S := S) (Map := Map) env nm) :
+    NextG7 (S := S) (Map := Map) (fun _ => True) lib N env P f nm :=
+  fun H _ hE hr =>
+    let ⟨Q, R, g, n, r, _⟩ := h H hr
+    let T := ht H.drop hE hr
+    ⟨Q, R, g, n, r, T.1, T.2⟩
+
 /-- **`[7 p q]` under `%done` or `%pick`** (`pk`): `q` at the goal, `p` in
-`NextGCS` at `q`'s result (which may have entries under `%pick`). -/
+`NextG7` at `q`'s results (`E`: any, with `p` in `NextGCS`, since a result
+may have entries; or entry-free, with `p` in `NextGC0`). -/
 theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm} {pk : Bool}
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Tp : TagCA (S := S) (Map := Map) env p)
+    {E : Lazy S → Prop} (Hp : ∀ P, NextG7 (S := S) (Map := Map) E lib N env P fb p)
+    (hE : ∀ {sup : Option Nomm} {goal : CGoal S} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+      runLC env sup q goal.toL region g0 = some (nex, g1) → E nex.laz)
     (Hq : ∀ P, DoneGS S Map lib N env P fc q pk) :
     ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
@@ -252,8 +277,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q 
     { goal := Rq.goalOut b0 (fun r hr => absurd hr (hg.noMem r)), nc := Rq.ncond, ec := Rq.econd, lu := lu, cl := cl,
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
-  obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp P Hp' h2
-  obtain ⟨T2, E2⟩ := Tp (Rq.ext.2.2.1.trans d0) Eq h2
+  obtain ⟨Qp, Rp, gup, nrp, Resp, T2, E2⟩ := Hp P Hp' (hE h1) Eq h2
   exact ⟨runOKGD_sevenG (minkC7_seven lib P fb fc) Rq Rp gup nrp (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
     Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
 
@@ -282,7 +306,9 @@ theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm :
     intro P
     exact cm2_done_of_next (Or.inl ⟨_, _, rfl⟩) (nextGCS_consFrag lib N env (ConsFrag.cons hp hq) P)
       (tagCA_callTreeA env (ConsFrag.cons hp hq).callTree)
-  | n7 hp hq ihp ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) (tagCA_callTreeA env hp.callTree) ihq
+  | n7 hp hq ihp ihq =>
+    exact cm2_done_n7 (E := fun _ => True) lib N env
+      (fun P => NextGCS.to7 (nextGCS_consFrag lib N env hp P) (tagCA_callTreeA env hp.callTree)) (fun _ => trivial) ihq
 
 /-- **THE UNARY CONTRACT ON `ConsFrag`, no premise**: the whole-subject code
 that `+comp`'s model makes of a nomm built of `[0 a]` (`a ≥ 1`), `[1 k]`,

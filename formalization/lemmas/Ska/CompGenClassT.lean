@@ -55,9 +55,8 @@ theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : N
   | cons hp _ ihp ihq =>
     intro P
     cases hp <;> exact Annot.cons (ihp P) (ihq P)
-  | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
-  | n6 _ _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
-  | n6g hc _ _ iha ihb => exact fun P => Annot.n6 (ck2_annot hc P) (iha P) (ihb P)
+  | @n7 fb fc p q _ _ _ ihp ihq => exact fun P => Annot.n7 (ihp P) (ihq (Img lib P fb))
+  | n6 _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
   | n4 _ ih => exact fun P => Annot.n4 (ih P)
   | n3 _ ih => exact fun P => Annot.n3 (ih P)
   | n5 _ _ ihp ihq => exact fun P => Annot.n5 (ihp P) (ihq P)
@@ -151,15 +150,17 @@ theorem pairG0 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q : Nom
   obtain ⟨rfl, rfl⟩ := k5
   exact runOKGen_consG0 lib N env hp hq Hp Hq P (consGAt_given gh G.drop k4 k6 k7) G (entries_ofSure _)
 
-/-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextGCS`
+/-- **`[7 p q]` at entry-free goals**: `q` in `NextGC0`, `p` in `NextG7`
 at `q`'s result. -/
 theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib N env := by
-  intro fb fc p q hp _ Hp Hq P sup region g0 g2 L th nex H hL h
+  intro fb fc p q E Hp hE Hq P sup region g0 g2 L th nex H hL h
   rw [runLC_n7] at h
   obtain ⟨nx, g1, h1, h2⟩ := bind_some h
   obtain ⟨Qq, Rq, guq, Resq, Tq, Eq⟩ := Hq (Img lib P fb) H hL h1
   simp only [NextL.goal] at h2
-  have Tp := tagCA_callTreeA (S := S) (Map := Map) env hp.callTree (Rq.drop.trans H.drop) Eq h2
+  have e1 : E nx.laz := hE (goal := CGoal.next L.sure th) (by
+    have e := eq_ofSure_of_entries hL
+    simp only [CGoal.toL]; rw [← e]; exact h1)
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
     · exact ha
@@ -169,7 +170,7 @@ theorem closed0_n7 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N7 S Map lib
     { goal := Rq.toFrameG.goalOut H.goal, nc := Rq.ncond, ec := Rq.econd, lu := Resq.lu, cl := Resq.cl,
       ecl := Resq.ecl, sa := Resq.sa, ta := hta, bo := Nat.le_trans H.bo Rq.bo, drop := Rq.drop.trans H.drop,
       up := guq.up H.up, clr := H.clr.growU guq, cb := Rq.cfr.below H.cb }
-  obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp P Hp' h2
+  obtain ⟨Qp, Rp, gup, nrp, Resp, Tp⟩ := Hp P Hp' e1 Eq h2
   have hre1 := Rq.re
   have hre2 := Rp.re
   have hbo1 := Rq.bo
