@@ -8,14 +8,17 @@ import lemmas.Ska.CompRingSem
 
 A run of the compiler model on a nomm `nm` reads its environment `env : CallEnv`
 
-* at the bell `b` of a direct call `[%2 p q `[b key]]` of `nm` (`callBells`): `env.need b`,
-  `env.pure b`, `env.ring b`, and, when `mono` is `|` (the n-ary run), `env.sof .. b ..` and (the
-  soft run) `env.sure b`; the unary run (`mono` `&`: `callDMR`) reads neither `sof` nor `sure`;
+* at a direct call `[%2 p q `[b key]]` of `nm` (`callInfos`): `env.pure b`, `env.ring b`, the
+  need `env.need b` UNLESS THE KEY IS A CELL (`memoNeed`: `b-ned` is `this` there, and the callee
+  of such a call is not compiled), and, when `mono` is `|` (the n-ary run) and there is no key,
+  `env.sof .. b ..` and (the soft run) `env.sure b`; the unary run (`mono` `&`: `callDMR`) reads
+  neither `sof` nor `sure`;
 * `env.cod` through `+hinted` (`pastL`, `pastFork`), which reads it at the same bells;
 * `env.pure` at the trap of a `%mean` with a constant (`meanBells`, `meanKonst`).
 
-`EnvAt mono env env' b` says two environments agree in that at `b`, `EnvOnC mono env env' nm` that
-they do at every direct callee of `nm`, `EnvOn` that they also agree on the purity of the traps.
+`EnvAt mono env env' b key` says two environments agree in that at a call, `EnvOnC mono env env'
+nm` that they do at every direct call of `nm`, `EnvOn` that they also agree on the purity of the
+traps.
 **The congruence**: under `EnvOnC` the runs without hint cases are equal, `runLCMR_congr`,
 `runLCS2_congr` (the soft run), and under `EnvOn` the hinted run through rings, `runLCHR_congr`
 (`runLCH` is its no-ring instance), each ONE induction on the nomm whose structural cases are
@@ -37,50 +40,71 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **Two environments agree at the callee `b`** in what a run with the flag `mono` reads there:
-the need, the purity, the ring, the code entry, and at `mono` `|` also `sure` and `sof`. -/
-structure EnvAt (mono : Bool) (env env' : CallEnv) (b : Bell) : Prop where
-  need : env.need b = env'.need b
+/-- **The direct calls of a nomm**, under hints too: the callee and the memo key. -/
+def callInfos : Nomm → List (Bell × Option Noun)
+  | Nomm.cons p q => callInfos p ++ callInfos q
+  | Nomm.n2 p q info => (match info with | some i => [i] | Option.none => []) ++ callInfos p ++ callInfos q
+  | Nomm.n3 p => callInfos p
+  | Nomm.n4 p => callInfos p
+  | Nomm.n5 p q => callInfos p ++ callInfos q
+  | Nomm.n6 p q r => callInfos p ++ callInfos q ++ callInfos r
+  | Nomm.n7 p q => callInfos p ++ callInfos q
+  | Nomm.n10 _ v q => callInfos v ++ callInfos q
+  | Nomm.n11s _ q _ => callInfos q
+  | Nomm.n11d _ h q _ => callInfos h ++ callInfos q
+  | Nomm.n12 p q => callInfos p ++ callInfos q
+  | Nomm.mean p _ q _ _ => callInfos p ++ callInfos q
+  | _ => []
+
+/-- **Two environments agree at the direct call of `b` with the memo key `key`** in what a run
+with the flag `mono` reads there: the need unless the key is a cell (`memoNeed`), the purity,
+the ring, the code entry, and at `mono` `|` with no key also `sure` and `sof`. -/
+structure EnvAt (mono : Bool) (env env' : CallEnv) (b : Bell) (key : Option Noun) : Prop where
+  need : memoNeed key (env.need b) = memoNeed key (env'.need b)
   pure : env.pure b = env'.pure b
   ring : env.ring b = env'.ring b
   cod : env.cod b = env'.cod b
-  nary : mono = false → env.sure b = env'.sure b ∧ ∀ x p q nd, env.sof x p q b nd = env'.sof x p q b nd
+  nary : mono = false → key = Option.none →
+    env.sure b = env'.sure b ∧ ∀ x p q nd, env.sof x p q b nd = env'.sof x p q b nd
 
-/-- **Two environments agree at the direct callees of `nm`** (`callBells`, under hints too):
-all that a run without hint cases reads (`runLCMR`, `runLCS2`). -/
+/-- **Two environments agree at the direct calls of `nm`** (`callInfos`, under hints too): all
+that a run without hint cases reads (`runLCMR`, `runLCS2`). -/
 def EnvOnC (mono : Bool) (env env' : CallEnv) (nm : Nomm) : Prop :=
-  ∀ b ∈ callBells nm, EnvAt mono env env' b
+  ∀ i ∈ callInfos nm, EnvAt mono env env' i.1 i.2
 
-/-- **Two environments agree where a hinted run on `nm` reads them**: at the direct callees of
+/-- **Two environments agree where a hinted run on `nm` reads them**: at the direct calls of
 `nm` and, for the purity, at the traps of its constant `%mean`s. -/
 def EnvOn (mono : Bool) (env env' : CallEnv) (nm : Nomm) : Prop :=
   EnvOnC mono env env' nm ∧ (∀ b ∈ meanBells nm, env.pure b = env'.pure b)
 
-theorem EnvAt.refl (mono : Bool) (env : CallEnv) (b : Bell) : EnvAt mono env env b :=
-  ⟨rfl, rfl, rfl, rfl, fun _ => ⟨rfl, fun _ _ _ _ => rfl⟩⟩
+theorem EnvAt.refl (mono : Bool) (env : CallEnv) (b : Bell) (key : Option Noun) : EnvAt mono env env b key :=
+  ⟨rfl, rfl, rfl, rfl, fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩⟩
 
-theorem EnvAt.symm {mono : Bool} {env env' : CallEnv} {b : Bell} (h : EnvAt mono env env' b) : EnvAt mono env' env b :=
-  ⟨h.need.symm, h.pure.symm, h.ring.symm, h.cod.symm, fun hm => ⟨(h.nary hm).1.symm, fun x p q nd => ((h.nary hm).2 x p q nd).symm⟩⟩
+theorem EnvAt.symm {mono : Bool} {env env' : CallEnv} {b : Bell} {key : Option Noun} (h : EnvAt mono env env' b key) :
+    EnvAt mono env' env b key :=
+  ⟨h.need.symm, h.pure.symm, h.ring.symm, h.cod.symm,
+    fun hm hk => ⟨(h.nary hm hk).1.symm, fun x p q nd => ((h.nary hm hk).2 x p q nd).symm⟩⟩
 
-theorem EnvAt.trans {mono : Bool} {e1 e2 e3 : CallEnv} {b : Bell} (h : EnvAt mono e1 e2 b) (h' : EnvAt mono e2 e3 b) :
-    EnvAt mono e1 e3 b :=
+theorem EnvAt.trans {mono : Bool} {e1 e2 e3 : CallEnv} {b : Bell} {key : Option Noun} (h : EnvAt mono e1 e2 b key)
+    (h' : EnvAt mono e2 e3 b key) : EnvAt mono e1 e3 b key :=
   ⟨h.need.trans h'.need, h.pure.trans h'.pure, h.ring.trans h'.ring, h.cod.trans h'.cod,
-    fun hm => ⟨(h.nary hm).1.trans (h'.nary hm).1, fun x p q nd => ((h.nary hm).2 x p q nd).trans ((h'.nary hm).2 x p q nd)⟩⟩
+    fun hm hk => ⟨(h.nary hm hk).1.trans (h'.nary hm hk).1,
+      fun x p q nd => ((h.nary hm hk).2 x p q nd).trans ((h'.nary hm hk).2 x p q nd)⟩⟩
 
-/-- Agreement at a callee survives dropping the rings. -/
-theorem EnvAt.noRing {mono : Bool} {env env' : CallEnv} {b : Bell} (h : EnvAt mono env env' b) :
-    EnvAt mono env.noRing env'.noRing b :=
+/-- Agreement at a call survives dropping the rings. -/
+theorem EnvAt.noRing {mono : Bool} {env env' : CallEnv} {b : Bell} {key : Option Noun} (h : EnvAt mono env env' b key) :
+    EnvAt mono env.noRing env'.noRing b key :=
   ⟨h.need, h.pure, rfl, h.cod, h.nary⟩
 
 theorem EnvOnC.symm {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mono env env' nm) : EnvOnC mono env' env nm :=
-  fun b hb => (h b hb).symm
+  fun i hi => (h i hi).symm
 
 theorem EnvOnC.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mono env env' nm) :
     EnvOnC mono env.noRing env'.noRing nm :=
-  fun b hb => (h b hb).noRing
+  fun i hi => (h i hi).noRing
 
 theorem EnvOn.symm {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) : EnvOn mono env' env nm :=
-  ⟨fun b hb => (h.1 b hb).symm, fun b hb => (h.2 b hb).symm⟩
+  ⟨h.1.symm, fun b hb => (h.2 b hb).symm⟩
 
 /-- A nomm with no hint has no trap: there `EnvOnC` is `EnvOn`. -/
 theorem meanBells_noHint : ∀ nm : Nomm, nm.noHint = true → meanBells nm = [] := by
@@ -105,11 +129,11 @@ theorem EnvOnC.on {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mon
 
 theorem EnvOn.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) :
     EnvOn mono env.noRing env'.noRing nm :=
-  ⟨fun b hb => (h.1 b hb).noRing, h.2⟩
+  ⟨h.1.noRing, h.2⟩
 
 /-- **`+hinted` reads the code table at the direct callees.** -/
 theorem hinted_congr {cod cod' : Bell → Option Bool} :
-    ∀ nm : Nomm, (∀ b ∈ callBells nm, cod b = cod' b) → hinted cod nm = hinted cod' nm := by
+    ∀ nm : Nomm, (∀ i ∈ callInfos nm, cod i.1 = cod' i.1) → hinted cod nm = hinted cod' nm := by
   intro nm
   induction nm with
   | n0 _ => intro _; rfl
@@ -121,34 +145,34 @@ theorem hinted_congr {cod cod' : Bell → Option Bool} :
   | n11s _ q _ ihq => intro h; simp only [hinted, ihq h]
   | cons p q ihp ihq =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi])]
   | n5 p q ihp ihq =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi])]
   | n7 p q ihp ihq =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi])]
   | n10 _ p q ihp ihq =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi])]
   | n11d _ p q _ ihp ihq =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi])]
   | n6 p q r ihp ihq ihr =>
     intro h
-    simp only [hinted, ihp fun b hb => h b (by simp [callBells, hb]), ihq fun b hb => h b (by simp [callBells, hb]),
-      ihr fun b hb => h b (by simp [callBells, hb])]
+    simp only [hinted, ihp fun i hi => h i (by simp [callInfos, hi]), ihq fun i hi => h i (by simp [callInfos, hi]),
+      ihr fun i hi => h i (by simp [callInfos, hi])]
   | n2 p q info ihp ihq =>
     intro h
-    have ep := ihp fun b hb => h b (by simp [callBells, hb])
-    have eq := ihq fun b hb => h b (by simp [callBells, hb])
+    have ep := ihp fun i hi => h i (by simp [callInfos, hi])
+    have eq := ihq fun i hi => h i (by simp [callInfos, hi])
     rcases info with _ | ⟨b, k⟩
     · rfl
-    · simp only [hinted, ep, eq, h b (by simp [callBells])]
+    · simp only [hinted, ep, eq, h (b, k) (by simp [callInfos])]
 
 theorem EnvOnC.hinted {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mono env env' nm) :
     hinted env.cod nm = hinted env'.cod nm :=
-  hinted_congr nm fun b hb => (h b hb).cod
+  hinted_congr nm fun i hi => (h i hi).cod
 
 theorem EnvOn.hinted {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) :
     hinted env.cod nm = hinted env'.cod nm := h.1.hinted
@@ -175,10 +199,10 @@ theorem sixNextLCS_congr [HoonMapKeys Map] {cod cod' : Bell → Option Bool} {p 
   | zero => intro _ _ _; rfl
   | succ n ih => intro laz th region; simp only [sixNextLCS, sixNextForkCS, sixNextSimpleCS, pastFork, hp, ih]
 
-/-- **The case `%2` reads the environment at its callee** (and `+hinted` of the subject part),
+/-- **The case `%2` reads the environment at its call** (and `+hinted` of the subject part),
 for any runs `rp`, `rq` of the parts. -/
 theorem callLMR_congr {env env' : CallEnv} {mono : Bool} {p q : Nomm} {info : Option (Bell × Option Noun)}
-    (hi : ∀ b k, info = some (b, k) → EnvAt mono env env' b) (hp : hinted env.cod p = hinted env'.cod p)
+    (hi : ∀ b k, info = some (b, k) → EnvAt mono env env' b k) (hp : hinted env.cod p = hinted env'.cod p)
     (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     (callLMR env mono rp rq p q info sup goal region : CM Map (NextL S)) =
       callLMR env' mono rp rq p q info sup goal region := by
@@ -186,34 +210,39 @@ theorem callLMR_congr {env env' : CallEnv} {mono : Bool} {p q : Nomm} {info : Op
   · cases mono <;> simp only [callLMR, callLR, pastL, hp]
   · obtain ⟨hn, hpu, hr, -, hs⟩ := hi b key rfl
     cases mono
-    · obtain ⟨-, hs⟩ := hs rfl
-      simp only [callLMR, callLR, pastL, hp, hn, hpu, hr, hs]
+    · rcases key with _ | k
+      · obtain ⟨-, hs⟩ := hs rfl rfl
+        simp only [callLMR, callLR, pastL, hp, hn, hpu, hr, hs]
+      · simp only [callLMR, callLR, pastL, hp, hn, hpu, hr, Option.isNone_some, Bool.false_and]
     · simp only [callLMR, callDMR, pastL, hp, hn, hpu, hr]
 
-/-- The same for the soft call (`mono` `|`: it reads `sure` and `sof` too). -/
+/-- The same for the soft call (`mono` `|`: with no key it reads `sure` and `sof` too). -/
 theorem callLS_congr {env env' : CallEnv} {p q : Nomm} {info : Option (Bell × Option Noun)}
-    (hi : ∀ b k, info = some (b, k) → EnvAt false env env' b) (hp : hinted env.cod p = hinted env'.cod p)
+    (hi : ∀ b k, info = some (b, k) → EnvAt false env env' b k) (hp : hinted env.cod p = hinted env'.cod p)
     (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     (callLS env rp rq p q info sup goal region : CMS Map (NextL S)) = callLS env' rp rq p q info sup goal region := by
   rcases info with _ | ⟨b, key⟩
   · simp only [callLS, pastL, hp]
   · obtain ⟨hn, hpu, hr, -, hs⟩ := hi b key rfl
-    obtain ⟨hsu, hs⟩ := hs rfl
-    simp only [callLS, pastL, hp, hn, hpu, hr, hs, hsu]
+    rcases key with _ | k
+    · obtain ⟨hsu, hs⟩ := hs rfl rfl
+      simp only [memoNeed_none] at hn
+      simp only [callLS, pastL, hp, hn, hpu, hr, hs, hsu]
+    · simp only [callLS, pastL, hp, hn, hpu, hr]
 
 /-! ## The runs -/
 
 /-- `EnvOnC` or `EnvOn` of a part from that of the nomm. -/
 local macro "sub% " h:term : term =>
   `(by first
-      | exact fun b hb => $h b (by simp [callBells, hb])
-      | exact ⟨fun b hb => ($h).1 b (by simp [callBells, hb]), fun b hb => ($h).2 b (by simp [meanBells, hb])⟩)
+      | exact fun i hi => $h i (by simp [callInfos, hi])
+      | exact ⟨fun i hi => ($h).1 i (by simp [callInfos, hi]), fun b hb => ($h).2 b (by simp [meanBells, hb])⟩)
 
 /-- `EnvOnC` of a part from `EnvOnC` or `EnvOn` of the nomm. -/
 local macro "subc% " h:term : term =>
   `(by first
-      | exact fun b hb => $h b (by simp [callBells, hb])
-      | exact fun b hb => ($h).1 b (by simp [callBells, hb]))
+      | exact fun i hi => $h i (by simp [callInfos, hi])
+      | exact fun i hi => ($h).1 i (by simp [callInfos, hi]))
 
 /-- The end of every case of the inductions below: the parts by the induction hypotheses (in
 the context, as equations of functions), `+hinted` of the parts, then both sides are the same
@@ -258,7 +287,7 @@ theorem runLCMR_congr [HoonMapKeys Map] {env env' : CallEnv} (mono : Bool) : ∀
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCMR, ep, eq]
-    exact callLMR_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+    exact callLMR_congr (fun b k e => h (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | _ => intro _ sup; funext goal region; simp only [runLCMR] <;> rfl
 
 /-- **THE CONGRUENCE of the hinted run through rings** (`runLCH` is its instance without
@@ -288,7 +317,7 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCHR, ep, eq]
-    exact callLMR_congr (fun b k e => h.1 b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+    exact callLMR_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | mean p b q body k ihp ihq =>
     intro h sup
     have ep := ihp (sub% h); have eq := ihq (sub% h)
@@ -322,7 +351,7 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
     simp only [runLCS2, ep, eq]
-    exact callLS_congr (fun b k e => h b (by simp [callBells, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
+    exact callLS_congr (fun b k e => h (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | _ => intro _ sup; funext goal region; simp only [runLCS2, runLC] <;> rfl
 
 /-! ## The finishers -/

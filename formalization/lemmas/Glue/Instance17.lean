@@ -352,56 +352,58 @@ theorem unaryOutD_cacheBlind {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) N
 
 /-! ## The mask of `envD` is harmless (G5): the runs read `env` at the bells `b` reaches -/
 
-/-- The direct callees of a nomm are among its `%2` info bells. -/
-theorem callBells_sub_infos : ∀ (nm : Nomm) (c : Bell), c ∈ Comp.callBells nm → c ∈ nommInfos nm := by
+/-- The callees of the direct calls of a nomm are among its `%2` info bells. -/
+theorem callInfos_sub_infos : ∀ (nm : Nomm) (c : Bell × Option Noun), c ∈ Comp.callInfos nm → c.1 ∈ nommInfos nm := by
   intro nm
   induction nm with
-  | n0 _ => intro c h; simp [Comp.callBells] at h
-  | n1 _ => intro c h; simp [Comp.callBells] at h
+  | n0 _ => intro c h; simp [Comp.callInfos] at h
+  | n1 _ => intro c h; simp [Comp.callInfos] at h
   | n3 p ihp => intro c h; exact ihp c h
   | n4 p ihp => intro c h; exact ihp c h
   | n11s _ q _ ihq => intro c h; exact ihq c h
   | cons p q ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n5 p q ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n7 p q ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n10 _ p q ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n11d _ p q _ ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n12 p q ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | mean p _ q _ _ ihp ihq =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢; exact h.imp (ihp c) (ihq c)
   | n6 p q r ihp ihq ihr =>
-    intro c h; simp only [Comp.callBells, nommInfos, List.mem_append] at h ⊢
+    intro c h; simp only [Comp.callInfos, nommInfos, List.mem_append] at h ⊢
     exact h.imp (fun h => h.imp (ihp c) (ihq c)) (ihr c)
   | n2 p q info ihp ihq =>
     intro c h
     rcases info with _ | ⟨b, k⟩
-    · simp only [Comp.callBells, nommInfos, List.mem_append, List.nil_append, List.append_nil] at h ⊢
+    · simp only [Comp.callInfos, nommInfos, List.mem_append, List.nil_append, List.append_nil] at h ⊢
       exact h.imp (ihp c) (ihq c)
-    · simp only [Comp.callBells, nommInfos, List.mem_append, List.mem_singleton] at h ⊢
+    · simp only [Comp.callInfos, nommInfos, List.mem_append, List.mem_singleton] at h ⊢
       rcases h with (h | h) | h
-      · exact Or.inr h
+      · exact Or.inr (by subst h; rfl)
       · exact Or.inl (Or.inl (ihp c h))
       · exact Or.inl (Or.inr (ihq c h))
 
-/-- **A direct callee of a key's nomm is reached from the key** (P's `InfoCalls` and
+/-- **The callee of a direct call of a key's nomm is reached from the key** (P's `InfoCalls` and
 `CodeClosed`: the info bells are among the `calls`, which are keys). -/
-theorem reach_callee {T : FinMap Bell (VarEntry FinMap)} (hC : CodeClosed T) (hI : InfoCalls T) {b c : Bell}
-    {e : VarEntry FinMap} (he : FinMap.get T b = some e) (hc : c ∈ Comp.callBells e.nomm) : Compiler.Reach T b c :=
-  have hi := callBells_sub_infos _ _ hc
-  Compiler.Reach.step ⟨e, he, hI b e he c hi, (hC b e he).2 c hi⟩ (Compiler.Reach.refl c)
+theorem reach_callee {T : FinMap Bell (VarEntry FinMap)} (hC : CodeClosed T) (hI : InfoCalls T) {b : Bell}
+    {c : Bell × Option Noun} {e : VarEntry FinMap} (he : FinMap.get T b = some e)
+    (hc : c ∈ Comp.callInfos e.nomm) : Compiler.Reach T b c.1 :=
+  have hi := callInfos_sub_infos _ _ hc
+  Compiler.Reach.step ⟨e, he, hI b e he c.1 hi, (hC b e he).2 c.1 hi⟩ (Compiler.Reach.refl c.1)
 
-/-- What `+inlined` can make a direct callee of its product from the callees `l` of the nomm it
-walks: one of `l`, or a direct callee of the product of the recursion at one of `l`. -/
-def InlFrom (go : Bell → Option Nomm) (l : List Bell) (c : Bell) : Prop :=
-  c ∈ l ∨ ∃ c0 ∈ l, ∃ m0, go c0 = some m0 ∧ c ∈ Comp.callBells m0
+/-- What `+inlined` can make a direct call of its product from the calls `l` of the nomm it
+walks: one of `l`, or a direct call of the product of the recursion at the callee of one of `l`. -/
+def InlFrom (go : Bell → Option Nomm) (l : List (Bell × Option Noun)) (c : Bell × Option Noun) : Prop :=
+  c ∈ l ∨ ∃ c0 ∈ l, ∃ m0, go c0.1 = some m0 ∧ c ∈ Comp.callInfos m0
 
-theorem InlFrom.mono {go : Bell → Option Nomm} {l l' : List Bell} {c : Bell} (h : ∀ x ∈ l, x ∈ l')
+theorem InlFrom.mono {go : Bell → Option Nomm} {l l' : List (Bell × Option Noun)} {c : Bell × Option Noun}
+    (h : ∀ x ∈ l, x ∈ l')
     (H : InlFrom go l c) : InlFrom go l' c :=
   H.elim (fun h1 => Or.inl (h c h1)) fun ⟨c0, h0, m0, hg, hm⟩ => Or.inr ⟨c0, h c0 h0, m0, hg, hm⟩
 
@@ -411,10 +413,10 @@ local macro "inl_bin " ihp:ident ihq:ident : tactic => `(tactic| (
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨a, ha, d, hd, hm⟩ := h
     subst hm
-    simp only [Comp.callBells, List.mem_append] at hc
+    simp only [Comp.callInfos, List.mem_append] at hc
     rcases hc with hc | hc
-    · exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-    · exact ($ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])))
+    · exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+    · exact ($ihq d hd c hc).mono (fun x hx => by simp [Comp.callInfos, hx])))
 
 /-- A case with one part. -/
 local macro "inl_un " ihp:ident : tactic => `(tactic| (
@@ -422,18 +424,18 @@ local macro "inl_un " ihp:ident : tactic => `(tactic| (
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨a, ha, hm⟩ := h
     subst hm
-    simp only [Comp.callBells] at hc
-    exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])))
+    simp only [Comp.callInfos] at hc
+    exact ($ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])))
 
-/-- **The direct callees of what the walk of `+inlined` gives**: those of the nomm, and those
+/-- **The direct calls of what the walk of `+inlined` gives**: those of the nomm, and those
 of the nomms it puts in place of a call. -/
 theorem inlWalk_calls {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go : Bell → Option Nomm} :
     ∀ (nm m : Nomm), inlWalk calls hot single go nm = some m →
-      ∀ c ∈ Comp.callBells m, InlFrom go (Comp.callBells nm) c := by
+      ∀ c ∈ Comp.callInfos m, InlFrom go (Comp.callInfos nm) c := by
   intro nm
   induction nm with
-  | n0 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callBells] at hc
-  | n1 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callBells] at hc
+  | n0 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callInfos] at hc
+  | n1 _ => intro m h c hc; simp only [inlWalk, Option.some.injEq] at h; subst h; simp [Comp.callInfos] at hc
   | n3 p ihp => inl_un ihp
   | n4 p ihp => inl_un ihp
   | n11s _ q _ ihq => inl_un ihq
@@ -448,46 +450,46 @@ theorem inlWalk_calls {calls : Bell → Bell → Bool} {hot single : Bell → Bo
     intro m h c hc
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
     obtain ⟨a, ha, d, hd, e, he, rfl⟩ := h
-    simp only [Comp.callBells, List.mem_append] at hc
+    simp only [Comp.callInfos, List.mem_append] at hc
     rcases hc with (hc | hc) | hc
-    · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-    · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-    · exact (ihr e he c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+    · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+    · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+    · exact (ihr e he c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
   | n2 p q info ihp ihq =>
     intro m h c hc
     rcases info with _ | ⟨c0, k⟩
     · simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at h
       obtain ⟨a, ha, d, hd, rfl⟩ := h
-      simp only [Comp.callBells, List.mem_append, List.nil_append] at hc
+      simp only [Comp.callInfos, List.mem_append, List.nil_append] at hc
       rcases hc with hc | hc
-      · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-      · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+      · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+      · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
     · simp only [inlWalk, Option.bind_eq_some_iff] at h
       obtain ⟨a, ha, d, hd, h⟩ := h
-      have key : ∀ c, c ∈ Comp.callBells (Nomm.n2 a d (some (c0, k))) →
-          InlFrom go (Comp.callBells (Nomm.n2 p q (some (c0, k)))) c := by
+      have key : ∀ c, c ∈ Comp.callInfos (Nomm.n2 a d (some (c0, k))) →
+          InlFrom go (Comp.callInfos (Nomm.n2 p q (some (c0, k)))) c := by
         intro c hc
-        simp only [Comp.callBells, List.mem_append, List.mem_singleton] at hc
+        simp only [Comp.callInfos, List.mem_append, List.mem_singleton] at hc
         rcases hc with (hc | hc) | hc
-        · exact Or.inl (by simp [Comp.callBells, hc])
-        · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-        · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callBells, hx])
+        · exact Or.inl (by simp [Comp.callInfos, hc])
+        · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+        · exact (ihq d hd c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
       split at h
       · obtain ⟨m0, hg, h⟩ := Option.bind_eq_some_iff.1 h
         obtain rfl := Option.some.inj h
         split at hc
         · exact key c hc
-        · simp only [Comp.callBells, List.mem_append] at hc
+        · simp only [Comp.callInfos, List.mem_append] at hc
           rcases hc with hc | hc
-          · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callBells, hx])
-          · exact Or.inr ⟨c0, by simp [Comp.callBells], m0, hg, hc⟩
+          · exact (ihp a ha c hc).mono (fun x hx => by simp [Comp.callInfos, hx])
+          · exact Or.inr ⟨(c0, k), by simp [Comp.callInfos], m0, hg, hc⟩
       · obtain rfl := Option.some.inj h
         exact key c hc
 
 /-- **Every direct callee of the nomm `+inlined` gives for `b` is reached from `b`.** -/
 theorem reach_inlinedM {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {hot single : Bell → Bool} :
     ∀ (fuel : Nat) (b : Bell) (m : Nomm), inlinedM (realOf L.code) (callsP L) hot single fuel b = some m →
-      ∀ c ∈ Comp.callBells m, Compiler.Reach L.code b c := by
+      ∀ c ∈ Comp.callInfos m, Compiler.Reach L.code b c.1 := by
   intro fuel
   induction fuel with
   | zero => intro b m h; simp [inlinedM] at h
@@ -500,11 +502,11 @@ theorem reach_inlinedM {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCal
     have he : FinMap.get L.code b = some e := he'
     rcases inlWalk_calls _ _ hw c hc with h1 | ⟨c0, h0, m0, hg, hm⟩
     · exact reach_callee hC hI he h1
-    · exact (reach_callee hC hI he h0).trans (ih c0 m0 hg c hm)
+    · exact (reach_callee hC hI he h0).trans (ih c0.1 m0 hg c hm)
 
 /-- The same for `inlP`. -/
 theorem reach_inl {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {j h : Noun} {b : Bell}
-    {nm : Nomm} (hn : inlP L j h b = some nm) : ∀ c ∈ Comp.callBells nm, Compiler.Reach L.code b c := by
+    {nm : Nomm} (hn : inlP L j h b = some nm) : ∀ c ∈ Comp.callInfos nm, Compiler.Reach L.code b c.1 := by
   have h' : inlOf L (hotP j h) b = some nm := hn
   unfold inlOf at h'
   split at h'
@@ -522,16 +524,19 @@ theorem coleP_of_good {st : PSt} (hg : PGood6 OptTotal st) {COLE : Noun}
 
 open Classical in
 /-- **THE MASK OF `envD` IS HARMLESS AT A BELL `b` REACHES**: there `envD T` is the environment
-of the state's nouns (`envOf`) at any `need`, `sure`, `sof` that are `T`'s at that bell.  With
+of the state's nouns (`envOf`) at any `need`, `sure`, `sof` that are `T`'s at that bell where the
+call with the key `key` reads them (the need unless the key is a cell, `sure` and `sof` with no
+key).  With
 `reach_callee` (the key's nomm) and `reach_inl` (the nomm of `+inlined`) every bell a run reads
 `env` at is such a bell (`Comp.runLCMR_congr` ..), so the mask cuts nothing the compile reads. -/
-theorem envAt_envD (T : FinTab) {mono : Bool} {L : LongB FinMap} {j h : Noun} {b c : Bell}
+theorem envAt_envD (T : FinTab) {mono : Bool} {L : LongB FinMap} {j h : Noun} {b c : Bell} {key : Option Noun}
     {need : Bell → Option NeedOrd} {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
-    (hr : Compiler.Reach L.code b c) (hn : need c = T.need L h c)
-    (hs : mono = false → sure c = T.sure L h c ∧ ∀ x p q nd, sof x p q c nd = T.sof L h b x p q c nd) :
-    Comp.EnvAt mono (envOf (codeNoun flagsOf L.code) (coleP j) need sure sof) (envD T L j h b) c where
+    (hr : Compiler.Reach L.code b c) (hn : Comp.memoNeed key (need c) = Comp.memoNeed key (T.need L h c))
+    (hs : mono = false → key = none →
+      sure c = T.sure L h c ∧ ∀ x p q nd, sof x p q c nd = T.sof L h b x p q c nd) :
+    Comp.EnvAt mono (envOf (codeNoun flagsOf L.code) (coleP j) need sure sof) (envD T L j h b) c key where
   need := by
-    show need c = (if Compiler.Reach L.code b c then T.need L h c else none)
+    show Comp.memoNeed key (need c) = Comp.memoNeed key (if Compiler.Reach L.code b c then T.need L h c else none)
     rw [if_pos hr, hn]
   pure := by
     show (Compiler.codeOf (codeNoun flagsOf L.code) c).getD false =
@@ -542,10 +547,10 @@ theorem envAt_envD (T : FinTab) {mono : Bool} {L : LongB FinMap} {j h : Noun} {b
     show Compiler.codeOf (codeNoun flagsOf L.code) c =
       (if Compiler.Reach L.code b c then Compiler.codeOf (codeNoun flagsOf L.code) c else none)
     rw [if_pos hr]
-  nary := fun hm => by
-    refine ⟨?_, (hs hm).2⟩
+  nary := fun hm hk => by
+    refine ⟨?_, (hs hm hk).2⟩
     show sure c = (if Compiler.Reach L.code b c then T.sure L h c else NeedOrd.none)
-    rw [if_pos hr, (hs hm).1]
+    rw [if_pos hr, (hs hm hk).1]
 
 /-! ## What the final data `T` must satisfy, in ONE record -/
 
@@ -570,8 +575,12 @@ read CALLEE-WISE, and these were fields or hidden assumptions and are THEOREMS n
 `fix`), the leaf `CompLeaves16.scc` (`scc_DOf`, from `fin`, `fix`, `agree` by I's `sccAt17_of`),
 and that the mask of `envD` cuts nothing the compile reads (`envAt_envD`, `reach_callee`,
 `reach_inl`).  What stays a leaf:
-* `env` (K, I): the needs K's gate reads at the direct callees of a key are `T`'s (so they are a
-  function of the table, not of the cache's history: `tools/hoon/unaryenv.hoon`, `%run`).
+* `env` (K, I): the needs K's gate reads at the direct calls of a key WHOSE MEMO KEY IS NOT A CELL
+  are `T`'s (so they are a function of the table, not of the cache's history:
+  `tools/hoon/unaryenv.hoon`, `%run`).  At a cell key the run does not read the callee's need
+  (`b-ned` is `this`, `Comp.memoNeed`), the callee is not compiled and K's record does not pin
+  its need (`GateRest8.callees` is on `keyBells`): asking it there would be unsatisfiable, as
+  `UnaryEnvIsR` was before G4.
 * `means` (P): `MeanCalls` of the table.
 * `cache` (I, K): `+compile-unary` keeps `CacheOKR` (`UnaryCacheOKR`).
 * `fin` (I, K, A, P): the pill's `+compile-scc` writes the soft model's straights at the final
@@ -579,7 +588,7 @@ and that the mask of `envD` cuts nothing the compile reads (`envAt_envD`, `reach
   OF THE PESSIMIZED PASS: when `finishLFCS2` / `SccFinal` take `D.pes` (track I), `FinTab` gets
   the field `pes` and `fix` its equation; `T.need` already is the need the callers read.
 * `fix` (I; G on `T`): the final pass's data is `T`'s: the nomm is `+inlined`'s model, the shape
-  is `T.ord`, the environment is the table's at `T` at the direct callees of that nomm.
+  is `T.ord`, the environment is the table's at `T` at the direct calls of that nomm (`EnvOnC`).
 * `agree` (R): `SoftAgree`.
 * `answers`, `root` (I, no owner): the compiles return where the reference answers.
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
@@ -592,8 +601,8 @@ NO MODEL OF `T` (the brief's aim 2): the loop model `compileSccIn` (`Ska/SccLoop
 real member compile `compRealS` (`Ska/SccLoopSoft.lean`) takes `RealCfg.laze`, the sweeps'
 compile (`+run-shape`, `+laze-collapse`, `+laze-may`), as a PARAMETER: it has no model, so the
 loop's final needs cannot be defined from the table yet.  What the record needs of `T` is
-exactly: `T.need` at the direct callees of the keys' nomms and of the nomms of `+inlined`,
-`T.sure` and `T.sof` at the latter, `T.ord` at the bell. -/
+exactly: `T.need` at the direct calls with no cell key of the keys' nomms and of the nomms of
+`+inlined`, `T.sure` and `T.sof` at the keyless calls of the latter, `T.ord` at the bell. -/
 structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass) (X : LongB FinMap → Prop) :
     Prop where
   env : ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd)
@@ -601,7 +610,7 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     PGood6 OptTotal st → st.hot = A 0 → UnaryRun ArP st b → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
-    ∀ c ∈ Comp.callBells e.nomm, need c = T.need st.long st.hot c
+    ∀ c k, (c, k) ∈ Comp.callInfos e.nomm → (∀ x y, k ≠ some (Noun.cell x y)) → need c = T.need st.long st.hot c
   means : ∀ (st : PSt) b, X st.long → PGood6 OptTotal st → UnaryRun ArP st b → MeanCalls st.long.code
   cache : ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
     UnaryRun ArP st b → FinMap.get st.long.code b = some e →
@@ -649,9 +658,16 @@ theorem unaryEnvIsR_DOf (hT : FinTabOK T F FM FN fun _ => True) : UnaryEnvIsR Ar
   have g2 := hg.good5.good4.good3.good2
   have hN := hT.env st b e COLE NM CA need sure sof trivial hg hh hrun he hcole H
   obtain rfl := coleP_of_good hg hcole
+  have hn : ∀ (c : Bell) (k : Option Noun), (c, k) ∈ Comp.callInfos e.nomm →
+      Comp.memoNeed k (need c) = Comp.memoNeed k (T.need st.long st.hot c) := by
+    intro c k hi
+    rcases k with _ | (a | ⟨x, y⟩)
+    · exact congrArg _ (hN c none hi (fun _ _ h => by cases h))
+    · exact congrArg _ (hN c _ hi (fun _ _ h => by cases h))
+    · rfl
   have hC : Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) need sure sof)
       (envD T st.long st.jets st.hot b) e.nomm := fun c hc =>
-    envAt_envD T (reach_callee g2.closed hg.good5.good4.info he hc) (hN c hc) (fun h => absurd h (by simp))
+    envAt_envD T (reach_callee g2.closed hg.good5.good4.info he hc) (hn c.1 c.2 hc) (fun h => absurd h (by simp))
   refine ⟨fun _ => hC, fun _ => ⟨hC.noRing, fun c hc => ?_⟩⟩
   have hm := hT.means st b trivial hg hrun b e he c hc
   have hr : Compiler.Reach st.long.code b c :=
@@ -669,7 +685,7 @@ theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st �
   have g4 := hi.1.2.good8.good7.good6.good5.good4
   have hC : Comp.EnvOnC false (envD T st.long st.jets st.hot b) env nm := fun c hc =>
     ((henv c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
-      (fun _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
+      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
   show ((inlP st.long st.jets st.hot b).bind fun nm' =>
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)) = _
