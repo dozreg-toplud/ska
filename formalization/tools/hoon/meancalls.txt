@@ -1,0 +1,18 @@
+[ %total
+  %pokes
+  52
+  %keys
+  87
+  %entries-with-mean
+  52
+  %traps
+  60
+  %constant
+  39
+  %in-calls
+  60
+  %constant-in-calls
+  39
+  %missing
+  0
+]

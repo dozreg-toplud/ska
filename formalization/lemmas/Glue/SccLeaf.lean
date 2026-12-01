@@ -38,7 +38,7 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
 
 ## The theorem and its leaves
 
-`sccAt_of`: `SccAt Ar ref I` from `SccWrites Ar W I` and `WritesLe Ar W ref`, for any `W`.
+`sccAt_of`: `SccAt Ar ref I` from `SccWrites Ar W I` and `WritesLe Ar W ref I`, for any `W`.
 `sccAt17_of`: the field `CompLeaves16.scc` at `refS D` (`SccAt Ar (refS D) I17`), from
 
 1. `SccFinal Ar F I17` (I, K, A, P: the pill's loop): the returned map is inside the new
@@ -55,8 +55,8 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
    compiles it (the straights, not the environments as functions).  It says the straight does
    not depend on the cache the compile starts from (`tools/hoon/sccwrites.hoon`: 7 SCCs, three
    starting caches each, one straight);
-3. `SoftAgree Ar D` (R, item (f)): where the ring model `refR D` answers, the soft model's
-   straight is the same up to `SameO`;
+3. `SoftAgree Ar D I17` (R, item (f)): where the ring model `refR D` answers at a reached state,
+   the soft model's straight is the same up to `SameO`;
 
 `compileSccP_csi`: the route's `+compile-scc` IS `+compile-scc-in` on the same sample (the nock
 run the loop gates `csi_hit`, `csi_gate_ranked_soft2F` speak of).
@@ -100,20 +100,21 @@ structure SccWrites (Ar : ArmsP) (W : Ref FinMap (TreapMap mugF) Noun Noun) (I :
     ∀ b' s, Treap.get c'.nary b' = some s →
       Treap.get st.cache.nary b' = some s ∨ W st.long st.jets st.hot b' false = some s
 
-/-- **The written n-ary forms are the reference's, up to `SameO`.** -/
-def WritesLe (Ar : ArmsP) (W ref : Ref FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ long jets hot b s, W long jets hot b false = some s →
-    ∃ s', ref long jets hot b false = some s' ∧ SameO Ar s s'
+/-- **The written n-ary forms are the reference's, up to `SameO`**, at the states in `I` (where
+the compile writes them: G6, 2026-12-01; until then at every table, jets noun and `jets-hot`). -/
+def WritesLe (Ar : ArmsP) (W ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b s, I st → W st.long st.jets st.hot b false = some s →
+    ∃ s', ref st.long st.jets st.hot b false = some s' ∧ SameO Ar s s'
 
 /-- **The restated field from what the compile writes**, for any written reference `W`. -/
 theorem sccAt_of {W ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (hWr : SccWrites Ar W I)
-    (hW : WritesLe Ar W ref) : SccAt Ar ref I := by
+    (hW : WritesLe Ar W ref I) : SccAt Ar ref I := by
   intro st b q m c' hi hq hs hok
   have hk : CacheOKR Ar ref st.long st.jets st.hot c' :=
     ⟨fun b' s h => hok.1 b' s (hWr.mono st b q m c' hi hq hs b' s h), fun b' s h => by
       rcases hWr.nary st b q m c' hi hq hs b' s h with h1 | h1
       · exact hok.2 b' s h1
-      · exact hW _ _ _ _ _ h1⟩
+      · exact hW st b' s hi h1⟩
   exact ⟨fun b' s h => hk.2 b' s (hWr.ret st b q m c' hi hq hs b' s h), hk⟩
 
 /-! ## At the soft model: the final pass's data, and `D` its fixed point -/
@@ -179,19 +180,19 @@ theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) 
 /-- **Leaf (R): where the ring model answers and the final pass does not pessimize, the soft
 model's straight is the same up to `SameO`** (`RingEraseF` of `finishLFCS2` against `finishLFCR`,
 with `OptRing`; at a pessimized form the two have different needs, and `refS` is the soft
-model). -/
-def SoftAgree (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ long jets hot b x s, D.pes long jets hot b = none → refR D long jets hot b false = some x →
-    softR D long jets hot b false = some s → SameO Ar s x
+model).  Asked at the states in `I` (G6: where the compile writes the forms). -/
+def SoftAgree (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop :=
+  ∀ (st : PSt) b x s, I st → D.pes st.long st.jets st.hot b = none → refR D st.long st.jets st.hot b false = some x →
+    softR D st.long st.jets st.hot b false = some s → SameO Ar s x
 
 /-- `softR D` is `refS D` up to `SameO`. -/
-theorem writesLe_softR (hE : SoftAgree Ar D) : WritesLe Ar (softR D) (refS D) := by
-  intro long jets hot b s hs
-  cases hp : D.pes long jets hot b with
+theorem writesLe_softR {I : PSt → Prop} (hE : SoftAgree Ar D I) : WritesLe Ar (softR D) (refS D) I := by
+  intro st b s hi hs
+  cases hp : D.pes st.long st.jets st.hot b with
   | some np => exact ⟨s, (refS_pes (by rw [hp]; exact Option.some_ne_none np)).trans hs, sameO_refl Ar s⟩
   | none =>
-    cases e : refR D long jets hot b false with
-    | some x => exact ⟨x, refS_of_refR (Or.inr hp) e, hE long jets hot b x s hp e hs⟩
+    cases e : refR D st.long st.jets st.hot b false with
+    | some x => exact ⟨x, refS_of_refR (Or.inr hp) e, hE st b x s hi hp e hs⟩
     | none =>
       refine ⟨s, ?_, sameO_refl Ar s⟩
       unfold refS
@@ -203,7 +204,7 @@ of `CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`, which is `SccAt Ar (refS D)
 from the pill's loop on the soft model (`SccFinal`), `D` its fixed point (`DFix`) and the ring
 erasure of the soft model (`SoftAgree`). -/
 theorem sccAt17_of {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I)
-    (hE : SoftAgree Ar D) : SccAt Ar (refS D) I :=
+    (hE : SoftAgree Ar D I) : SccAt Ar (refS D) I :=
   sccAt_of (sccWrites_softR hF hD) (writesLe_softR hE)
 
 /-! ## The pill side: the route's `+compile-scc` is `+compile-scc-in`; the rings (item (b)) -/

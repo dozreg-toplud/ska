@@ -2003,8 +2003,138 @@ no hypothesis below is proved satisfiable in Lean (that needs the model of the S
   jets nouns: at `DOf T` only the rings and `hotP` (empty at `~`) read the jets noun, so the two
   sides differ in ring ops only.  No contradiction found.
 - `hH.root`: at reached states.  Believed.
-At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T FM FN`
-(`Glue/Instance17.lean`), and `full17_inst T hP hG hFl hO hQ hK hT : Ska.Full`.
+At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T F FM FN X`
+(`Glue/Instance17.lean`), and `full17_inst T F hP hG hFl hO hQ hK hT : Ska.Full`.
+
+CALLEE-WISE, AND ONE MACHINE-CHECKED WITNESS (G5, 2026-12-01).
+1. The runs read an environment at the direct calls of the nomm only (`Ska/CompEnvCongr.lean`:
+   `runLCMR_congr`, `runLCHR_congr`, `runLCS2_congr`, the finishers `finishLUCMR_congr`,
+   `finishLUCH_congr`, `finishLFCR_congr`, `finishLFCS2_congr`; the unary run reads neither `sof`
+   nor `sure`; the hinted run also the purity of the traps of its constant `%mean`s; at a call
+   with a CELL memo key the need is not read, `memoNeed`, and is not asked: K's record does not
+   pin it there, so asking it would be unsatisfiable).  So
+   `hU.env : UnaryEnvIsR Ar D` is restated callee-wise (`Comp.EnvOnC` / `Comp.EnvOn` between the
+   environment of K's record and `D.env` on the key's nomm), and at `DOf T` it is a THEOREM
+   (`unaryEnvIsR_DOf`) from the field `FinTabOK.env` (the needs K's gate reads at the direct
+   calls of the key whose memo key is not a cell are `T`'s) and the new leaf `means`.  The mask of `envD` is proved harmless
+   (`envAt_envD`, `reach_callee`, `reach_inl`: every bell a run reads is reached from the bell).
+2. `hC.scc` is restated with `CacheOKR` of the start in front of both conjuncts (I5's F2; the one
+   use, `compileStep_specOnR`, had it), and at `DOf T` it is a THEOREM (`scc_DOf`) from track I's
+   `SccFinal ArP F I17` (field `fin`), the callee-wise `fix` (track I's `DFix` is `dFix_DOf`) and
+   `agree` (R's `SoftAgree`).  `hReach` is gone.
+3. `FinTabOK T F FM FN X`, the fields and their owners: `env` (K, I), `means` (P, NEW:
+   `MeanCalls`, the trap of a constant `%mean` is among the `calls` of the entry; believed true,
+   checked `tools/hoon/meancalls.hoon`, 60 of 60 traps after 52 pokes), `cache` (I, K), `fin` (I,
+   K, A, P; KNOWN FALSE where the final pass pessimizes, F1: the place of `D.pes`), `fix` (I; G on
+   `T`), `agree` (R), `answers`, `root` (I, no owner), `inFrag` (C, J, K, A), `optPill` (P),
+   `callee` (I, J), `ring` (K), `frame` (G; P for `code`), `softContract`, `softStable`,
+   `softJets` (I; C, J).  Each is asked at the tables in `X`; `full17_inst` takes `X` everything.
+4. SATISFIABLE IN LEAN AT THE TABLES WITH NO KEY: `finTabOK_noKeys` (for every `T` that gives no
+   need there and every `F` empty there), `finTabOK_witness` (`T` all `none`, `F` empty), at
+   `ArP`, `DOf T`, any classes; the pill's start state has such a table (`noKeys_empty`).  It is
+   the first hypothesis record of `full17_inst` with a machine-checked witness; it says nothing
+   of a table with a key.  The other records (`hP`, `hG`, `hFl`, `hO`, `hQ`, `hK`) have none.
+5. STILL ASKED OFF THE REACHED STATES.  Glue side: `inFrag`, `optPill`, `callee`, `ring`,
+   `softContract`, `softJets` at every `InvK` table (model-internal; `Tr14` is `InvK` by
+   definitional unfolding in `Glue/LeafStable.lean` and `Glue/RefSoft.lean`, which also use
+   `ring` at ANY jets noun for the moves across `%fast`: a parameter `Tr` in `CompLeaves16`,
+   `SoftLeaves`, `refR_jets_moves` is needed first); `hU.gate8 : GateRest8All` at every `PGood6`
+   state with `jets-hot = ~` (its users `reach9_of`, `pokeDire_of` are P's).  Poke side (another
+   track's, listed only): `DireParts.unaryKeeps` (`UnaryKeeps`, every `PGood` state, any bell and
+   set), `cacheKeeps` (`UnaryCacheKeeps6`) and `sccsIs` (`UnarySccsIs6`) (every `PGood6` state, at
+   a key), `DireLeaves.naryCls`, `naryKeys` (every `PGood6` state with `jets-hot = ~`, at a key),
+   `keysValid` (`SkaKeysValid`, the model alone, every `PGood9` state with valid keys); `imageH`
+   and `naryMiss` are theorems from `GateRest8All` since P11, so they inherit its range.
+
+EVERY LEAF WHERE THE ASSEMBLY USES IT (G6, 2026-12-01; on integration 9897de60: `Reach.run`,
+track R2's `ringLeaves`, track I6's `pes`).  This block SUPERSEDES items 3 and 5 above.
+
+1. THE EXACT HYPOTHESES OF `full17_inst` (`Glue/Instance17.lean`):
+   ```
+   theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
+       (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+       (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN)
+       (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full
+   ```
+   `TabReach Ar L` (`Assemble14.lean`): `L` is the table of a reached state, or of `%full` after
+   `+ska-poke` from one.  `TrOf Rd L j h`: `L`, `j`, `h` are the table, jets noun and `jets-hot`
+   of a state where the compile step runs (`Rd`).  The fields of `FinTabOK T F FM FN X`, each
+   also under `X` of its table: `env`, `means`, `cache` at `UnaryRun` states; `fin`, `fix`,
+   `agree`, `softStable`, `softJets`, `root` from `I17` states; `answers` at `Rd17` states;
+   `inFrag`, `optPill`, `callee`, `softContract`, `softPess` at `TrOf (Rd17 ArP)`; `frame` from
+   `I14` states.  NO field is asked at an unreached table any more.
+2. WHAT CHANGED IN THE GENERAL THEOREM (`full17`, `gap17`): `CompLeaves16 .. I Rd Tr` and
+   `SoftLeaves Ar D I Tr` take the tables `Tr` of the contract-side leaves (`gap17`:
+   `TrOf (Rd17 Ar)`; `gap16`: `Tr14`), `SoftLeaves` / `SoftAgree` / `WritesLe` the states `I` of
+   the soft moves and of the agreement.  `refR_sameO_of_ref0`, `refR_jets_moves`, `stable16_of`
+   have no `RingLeaves` hypothesis (R2's theorem at `Tr := True`) and `InvB` for `InvK`;
+   `jets16_of` / `fast16_of` move the reference from the jets noun of a reached state to the
+   jets noun after the poke (that one is any noun still: `softJets` at a pessimized form is the
+   one leaf that reads it, and where nothing pessimizes it is a theorem, item 5).
+3. `env`, RESTATED (the caveat of G5's point 5; `UnaryEnvIsR`, `Assemble17.lean`).  Question: does
+   K's record pin the need at a call the run DROPS (pure callee, product unused,
+   `nock-compilation.hoon` 3940: `+callee-need` is not called, the callee is not compiled)?
+   ANSWER: K's record does speak of such a callee (`GateRest8.callees` / `GateRestH.callees` are
+   on `keyBells` / `hintKeyBells`, syntactic lists: every direct call with no cell key), but it
+   pins the need outright only (i) where the callee is readable at the start (`NeedRead`: the
+   entry of `nary.cache`, `map-local` or `top`) and (ii) at a one-bell callee with no call
+   (`OneCalleeA` / `CompOne`: `env.need b = some st.need` of a run that the record gives).  At an
+   SCC that goes through the loop the pin is `∀ s, compileSccIn .. = some s → env.need b' = s.ml
+   b'` (`SccLoopDataSDSw`, `SccLoopDataDSSw`, `Compiler/CompSccOfSweep.lean`): CONDITIONAL on the
+   loop model returning, which no hypothesis gives at a callee the pill never compiles.  So "every
+   environment at which the record holds agrees with `D.env`" (G5's form) could be unsatisfiable
+   there (two records, two needs).  SMALLEST HONEST RESTATEMENT, done: SOME record holds and
+   agrees with `D.env` (`∃ NM CA need sure sof, GateRestAt .. ∧ ..`).  Where the record pins the
+   needs the two forms are the same; `unaryOutD_of_gate` no longer takes `GateRest8All` (the
+   record comes with the agreement).  No Hoon test: nothing here is a claim about the compiler.
+4. THE FRAME, PROVED: `code_frame` (the code entry of an old bell, as the compile reads it, is
+   kept by `+ska-poke`: `addsTo_addCode`, P's `flagsOf_loop`, `loopTotal_of`, `noAx0_poke`,
+   `tarjanExists`) and `inl_frame` (its inlined nomm is kept at `jets-hot = ~`: `inlWalk_le`,
+   the walk reads its parameters at the direct callees only and is monotone in the recursion;
+   `inlinedM_le`, monotone in the fuel; `inlOf_adds`, by P's `reach_old`, `inScc_old`).
+   `FramePoke Ar T X` asks only `FrameTab`: `T.need`, `T.sure` at the bells an old bell reaches,
+   `T.sof`, `T.ord`, `T.pes` at the bell.
+5. `softR_jets_moves`, PROVED: at `jets-hot = ~` the soft code of a form that is not pessimized
+   moves to any jets noun (R2's `softR_rings` and `softR_uniform`, `RingBlindD`, H's `OptRing`).
+   `FinTabOK.softJets` is asked at the pessimized forms only.
+6. NOT DONE.  (a) `UnaryReturnsOn Ar D` (track T2): `Glue/Answers17.lean` on integration 9897de60
+   is T1's (`UnaryReturns Ar` at every `PGood6` state, which T2 showed unprovable), so `root` and
+   `answers` are fields as before.  (b) A second witness of `FinTabOK` at a table with ONE key:
+   every field there is one of the open leaves at a concrete nomm (`inFrag`: the contract class;
+   `optPill`: the pill's `+optimize` on the form; `fin`: the pill's loop), none of which has a
+   proof at any key.  (c) `softStable` where nothing pessimizes: it needs the frame of `snP` for
+   `finishLFCS2` on the inlined nomm (`SndFrame` is for `finishLUCH` on the table's nomm).
+
+SATISFIABILITY (G6):
+
+| hypothesis | where asked | status |
+|---|---|---|
+| route (`route17`) | n/a | proved |
+| `hP.full` | `CorIn` cores | believed, no witness |
+| `hP.dire.*` | off reached states (P's list, item 5 of G5 above) | unknown there; P's |
+| `hG : GateRest8All` | every `PGood6` state with `jets-hot = ~` | unknown off reached states; its users `reach9_of`, `pokeDire_of` are in closed files |
+| `hFl` | `PGood6` states | believed (a fact of the table) |
+| `hO : OptRing` | all pairs of straights with uniform rings | unknown off the compiler's image |
+| `hQ : SndFrame` | reached, every `env` | believed |
+| `hK : ClassLeavesH` | tied by the class | open contract |
+| `hT.env` | `UnaryRun` states, calls with no cell key | ONE record (G6): satisfiable whenever some record of K's gate has `T`'s needs; believed (`unaryenv.hoon` `%run`) |
+| `hT.means` | `UnaryRun` states | checked true, 60 of 60 (`meancalls.hoon`) |
+| `hT.cache` | `UnaryRun` states | believed |
+| `hT.fin` | `I17` states | believed since track I6 (the pessimized finish is in `SccFinal`); the pill link of `+coerce-soft` is open |
+| `hT.fix` | `I17` states | the fixed-point condition, callee-wise, with `T.pes` and the ring of a pessimized bell |
+| `hT.agree` | `I17` states, where nothing pessimizes | G6: reached only (was every table); R's, open |
+| `hT.answers`, `root` | `Rd17` / `I17` | believed (`answers.hoon`); to be `UnaryReturnsOn` (T2) |
+| `hT.callee` | `TrOf (Rd17 ArP)` | G6: reached only; the equation that pins `T.need` |
+| `hT.inFrag`, `optPill`, `softContract`, `softPess` | `TrOf (Rd17 ArP)` | G6: reached only (was every `InvK` table, any jets noun and `jets-hot`); open |
+| `hT.frame` | `I14` states | G6: only the final data `T` (`FrameTab`); the flags and the inlined nomm are PROVED |
+| `hT.softStable` | `I17` states | believed (`stable.hoon`) |
+| `hT.softJets` | `I17` states, pessimized forms, any new jets noun | G6: PROVED where nothing pessimizes; open at a pessimized form |
+| `ring` (was a field) | n/a | PROVED by track R2 (`ringLeaves`) |
+| the whole record `hT` | tables with no key | PROVED: `finTabOK_noKeys`, `finTabOK_witness` |
+
+The record `hT` has ONE machine-checked witness (the tables with no key); a second one at a
+table with a key is not within reach (item 6 (b)).  The other records (`hP`, `hG`, `hFl`, `hO`,
+`hQ`, `hK`) have none.
 
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 
