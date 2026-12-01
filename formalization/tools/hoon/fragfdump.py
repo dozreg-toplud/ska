@@ -49,7 +49,8 @@ PASS_Z = ['[4 [0 2]]', '[[0 3] [0 2]]', '[5 [0 2] [0 3]]', '[3 [0 3]]', '[4 [0 6
           '[6 [3 [0 2]] [0 3] [4 [0 2]]]']
 
 
-def gen(out):
+def gen(out, fols=None):
+    """`fols`: the driver's formula list (default: the 156 phase F formulas)."""
     os.makedirs(out, exist_ok=True)
     lib = open(W + '/desk/lib/nock-compilation.hoon').read()
     old = "    |^  ^-  [next _gen]\n    ?-    nomm\n"
@@ -67,15 +68,16 @@ def gen(out):
 """
     assert lib.count(old) == 1
     open(out + '/lib.hoon', 'w').write(lib.replace(old, new))
-    fols = ['[7 %s %s]' % (p, q) for p in PS for q in QS]
-    fols += ['[[7 %s %s] [0 1]]' % (p, QS[0]) for p in PS[:6]]
-    fols += ['[6 [3 [7 %s %s]] [1 0] [0 1]]' % (p, QS[0]) for p in PS[:6]]
-    # C18, the open case of (u): a part with fresh lazy blocks that passes a register of its
-    # goal's need through as its own sure need (the head [0 1] of a cons whose tail holds the %6,
-    # [7 [0 1] _] around it), under an atom-making first part
-    for z in PASS_Z:
-        for x in PASS_X:
-            fols += ['[7 %s [7 %s %s]]' % (p, x, z) for p in PS[:4] + PS[9:10]]
+    if fols is None:
+        fols = ['[7 %s %s]' % (p, q) for p in PS for q in QS]
+        fols += ['[[7 %s %s] [0 1]]' % (p, QS[0]) for p in PS[:6]]
+        fols += ['[6 [3 [7 %s %s]] [1 0] [0 1]]' % (p, QS[0]) for p in PS[:6]]
+        # C18, the open case of (u): a part with fresh lazy blocks that passes a register of
+        # its goal's need through as its own sure need (the head [0 1] of a cons whose tail
+        # holds the %6, [7 [0 1] _] around it), under an atom-making first part
+        for z in PASS_Z:
+            for x in PASS_X:
+                fols += ['[7 %s [7 %s %s]]' % (p, x, z) for p in PS[:4] + PS[9:10]]
     open(out + '/ck.hoon', 'w').write("""=/  cases=(list *)
   :~  %s
   ==

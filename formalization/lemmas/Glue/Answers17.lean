@@ -121,6 +121,18 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
 * Checked on the real compiler (`tools/hoon/bgcheck.py`, before and after each of 8,024 runs):
   every made label has a block, no cycle of passed blocks, the label certificate `Comp.LB`.
 
+## Since T5 (2026-12-01): `RunEnds` and `StraightReturns` are theorems
+
+* **`runEnds : RunEnds`**, **`straightReturns : StraightReturns`** (no hypothesis).  `Comp.Up` now
+  keeps the complete graph `Comp.GX` (the field `gx`): every made label has a block (`Comp.Full`)
+  and the chains of passed blocks end (`Comp.ChainsEnd`).  `+oo` is the one step that breaks it, so
+  the arms of `+fork` between `+oo` and the fill of the label run on `Comp.Up g g' Comp.NoG` and
+  say what they fill and that the chains still end (`Comp.forkLoop_ret`, `Comp.forkL_ret`,
+  `Ska/RunTotalSix.lean`).
+* So `root` and `answers` ask of this file's leaves only `CalleeNeedsAlloc (UnaryRunAt Ar)` (and
+  `NaryReturns` for `answers`): a caller passes `straightReturns` where `unaryReturnsOn_run` and
+  `ReturnLeaves17.straight` take `StraightReturns`.
+
 Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
 41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at
 every key of `code`, mono and n-ary (135,476 pokes; the same with the cache emptied before each
@@ -351,7 +363,7 @@ def StraightReturns : Prop :=
     Comp.kerf nex g1 = some ((o, sub), g2) →
     (Comp.toStraightF g2.cond g2.blocks (Comp.Need.this sub) o).isSome = true
 
-/-- **What `StraightReturns` still asks** (README Gaps 34, T4): at the state the top run leaves,
+/-- **What `StraightReturns` asks of the run** (README Gaps 34, T4; a theorem since T5, `runEnds`): at the state the top run leaves,
 every jump's block is there and the chains of the blocks `+chase` passes (`Comp.Byp`: no parameter,
 no op, a `%hop`) end.  The first holds where every made label has a block (`+fork` reserves labels
 and fills them later, so it fails in the middle of `+fork`); for the second `Comp.acc_of_lb` gives a
@@ -380,6 +392,25 @@ theorem straightReturns_of (h : RunEnds) : StraightReturns := by
   cases e'
   obtain ⟨pres, ends⟩ := h env snd nm nex g1 hpre e1
   exact Comp.toStraight_of_run (w.1.gr Comp.bg_gen0) n d pres ends e2
+
+/-- **`RunEnds` holds** (T5): the run from the empty state keeps the complete graph (`Comp.GX`, the
+field `gx` of `Comp.Up`: every made label has a block, the chains of passed blocks end), and with
+the block graph (`Comp.BG`: every jump leads to a made label) every jump's block is there. -/
+theorem runEnds : RunEnds := by
+  intro env snd nm nex g1 hpre e1
+  obtain ⟨nex', g1', e', π', w, d, n⟩ :=
+    Comp.runLCHR_ret (S := CSet) (Map := TreapMap mugF) env snd true (Comp.sixT env snd true) nm Option.none hpre
+      (fun o => o) Comp.CGoalL.done [] Comp.gen0 Comp.gen0_drop Comp.gen0_below trivial
+  rw [e1] at e'
+  cases e'
+  have bg := w.1.gr Comp.bg_gen0
+  have gx := w.1.gx Comp.bg_gen0 Comp.gx_gen0
+  refine ⟨fun k b hk j hj => ?_, gx.2⟩
+  obtain ⟨j1, j2, -⟩ := (bg.blk k b hk).2.2.2 j hj
+  exact gx.1 _ j1 j2
+
+/-- **Leaf (b) holds: `+to-straight` returns** on what the top run and `+kerf` leave. -/
+theorem straightReturns : StraightReturns := straightReturns_of runEnds
 
 /-- **K's record gives what the run reads** (`Comp.RunPre`) at the states of `D`: `%10` axes not
 `0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, and `CodeClosed` of `PGood6`),
