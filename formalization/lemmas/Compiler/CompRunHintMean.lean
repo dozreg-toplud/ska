@@ -17,7 +17,7 @@ calls (`mono` `|`), `CompRunHintMeanNo.lean`.
   entry of `b` has `pure` `env.pure b` (`CodePure`, needed only when `k`
   is `some`).
 * `cr_disp_mean`: `crDol` on `[%mean ..]` is `crKmean`.
-* `runLCH_mean_none`: with no constant the model at `mono` `&` is that of
+* `runLCHR_mean_none`: with no constant the model at `mono` `&` is that of
   `n11d %mean p q body`.
 * **`comp_run_mean_yes`**: with no constant, the case on every goal from
   the link of `n11d %mean p q body` at the same goal; **`partH_mean_yes`**:
@@ -114,12 +114,12 @@ theorem cr_disp_mean (t mono goal region sup D : Noun) :
   simp [nock_exec, crSubj, crTc, crT, Tag.mean]
 
 /-- With no constant the model at `mono` `&` is that of `n11d %mean`. -/
-theorem runLCH_mean_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {p q : Nomm} {b : Bell}
+theorem runLCHR_mean_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun} (hk : meanKonst env b k = Option.none) (goal : CGoalL CSet) (region : List Nat) :
-    (runLCH env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      runLCH env snd true msup (Nomm.n11d Tag.mean p q body) goal region := by
+    (runLCHR env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
+      runLCHR env snd true msup (Nomm.n11d Tag.mean p q body) goal region := by
   have hd : hintDynamic Tag.mean = true := by decide
-  simp only [runLCH, hk, hd, Bool.not_true, Bool.false_eq_true, if_false, if_true]
+  simp only [runLCHR, hk, hd, Bool.not_true, Bool.false_eq_true, if_false, if_true]
 
 /-! ## The branch `YES` -/
 
@@ -130,14 +130,14 @@ theorem comp_run_mean_yes (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : 
     (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hk : meanKonst env b k = Option.none) (hcd : k.isSome = true → CodePure cod env b)
     {Y : GenRest → GenRest → Prop}
-    (hD : CompRunAtXT (runLCH env snd true msup) ctx (XM E msup) Y (Nomm.n11d Tag.mean p q body) goal region g) :
-    CompRunAtXT (runLCH env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
+    (hD : CompRunAtXT (runLCHR env snd true msup) ctx (XM E msup) Y (Nomm.n11d Tag.mean p q body) goal region g) :
+    CompRunAtXT (runLCHR env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
   obtain ⟨hE, rfl, rfl⟩ := hX
   obtain ⟨x', hy, hd⟩ := hD x (A 0) (unitNoun Nomm.toNoun msup) hx ⟨hE, rfl, rfl⟩
   refine ⟨x', hy, ?_⟩
-  rw [runLCH_mean_none env snd msup hk]
+  rw [runLCHR_mean_none env snd msup hk]
   rw [← hd]
   simp only [Nomm.toNoun]
   rw [cr_disp_mean, cm_eq]

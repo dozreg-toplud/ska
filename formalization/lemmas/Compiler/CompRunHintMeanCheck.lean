@@ -2,7 +2,7 @@ import lemmas.Ska.CompHintCheck
 import lemmas.Compiler.CompRunHintMeanData
 
 /-!
-# `%mean` on the real compiler against `runLCH` (README Gaps 25)
+# `%mean` on the real compiler against `runLCHR` (README Gaps 25)
 
 The data (`CompRunHintMeanData.lean`, `tools/gen/runhintmean.py --lean`) is
 the output of `tools/hoon/hintmean.hoon`: 36 entries of `code.long-ska`

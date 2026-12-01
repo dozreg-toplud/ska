@@ -7,7 +7,7 @@ import lemmas.Compiler.CompRunHintClass
 at depth `3`); `soundAt_sf`: `SoundAt` of every nomm closed for it.  The
 examples are what `!:` emits: the dynamic `%spot` with a constant clue around
 a cons, the same in a branch of a `%6`, and two nested spots, each on every
-goal with `GInv`, against `runLCH env (sfSnd cod) true msup`.
+goal with `GInv`, against `runLCHR env (sfSnd cod) true msup`.
 -/
 
 namespace Formalization
@@ -31,21 +31,21 @@ theorem soundAt_sf (h7 : slot? 7 ctx = some compK) {CODE : Noun} (hcode : slot? 
 example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
     (E : GenRest → Prop) (msup : Option Nomm) (s k body : Noun)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtX (runLCH env (sfSnd cod) true msup) ctx (XM E msup)
+    CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup)
       (Nomm.n11d 0x746f7073 (Nomm.n1 s) (Nomm.cons (Nomm.n0 2) (Nomm.n1 k)) body) goal region g :=
 by
-  refine comp_run_hintX h7 hcode env _ E _ rfl msup region (by simp [HintCalls]) ?_ goal g hi
+  refine crx_of_xt_eq (comp_run_hintX h7 hcode env _ E (· = ·) (fun _ => yOk_eq _) _ rfl msup region (by simp [HintCalls]) ?_ goal g hi)
   exact ⟨fun _ => soundAt_sf h7 hcode (by simp [SfClosed, SfNoAx0, sfBells]), by simp [HintSound]⟩
 
 /-- **`!:` in a branch of a `%6`**: `[6 [0 2] [11 [%spot [1 s]] [[0 2] [1 k]]] [1 k]]`. -/
 example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
     (E : GenRest → Prop) (msup : Option Nomm) (s k body : Noun)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtX (runLCH env (sfSnd cod) true msup) ctx (XM E msup)
+    CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup)
       (Nomm.n6 (Nomm.n0 2) (Nomm.n11d 0x746f7073 (Nomm.n1 s) (Nomm.cons (Nomm.n0 2) (Nomm.n1 k)) body) (Nomm.n1 k))
       goal region g :=
 by
-  refine comp_run_hintX h7 hcode env _ E _ rfl msup region (by simp [HintCalls]) ?_ goal g hi
+  refine crx_of_xt_eq (comp_run_hintX h7 hcode env _ E (· = ·) (fun _ => yOk_eq _) _ rfl msup region (by simp [HintCalls]) ?_ goal g hi)
   exact ⟨trivial, ⟨fun _ => soundAt_sf h7 hcode (by simp [SfClosed, SfNoAx0, sfBells]), by simp [HintSound]⟩,
     trivial⟩
 
@@ -53,11 +53,11 @@ by
 example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
     (E : GenRest → Prop) (msup : Option Nomm) (s t k body body' : Noun)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtX (runLCH env (sfSnd cod) true msup) ctx (XM E msup)
+    CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup)
       (Nomm.n11d 0x746f7073 (Nomm.n1 s)
         (Nomm.n11d 0x746f7073 (Nomm.n1 t) (Nomm.cons (Nomm.n0 2) (Nomm.n1 k)) body') body) goal region g :=
 by
-  refine comp_run_hintX h7 hcode env _ E _ rfl msup region (by simp [HintCalls]) ?_ goal g hi
+  refine crx_of_xt_eq (comp_run_hintX h7 hcode env _ E (· = ·) (fun _ => yOk_eq _) _ rfl msup region (by simp [HintCalls]) ?_ goal g hi)
   exact ⟨fun _ => soundAt_sf h7 hcode (by simp [SfClosed, SfNoAx0, sfBells]), trivial,
     ⟨fun _ => soundAt_sf h7 hcode (by simp [SfClosed, SfNoAx0, sfBells]), by simp [HintSound]⟩⟩
 

@@ -39,16 +39,16 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     (env : CallEnv) (E : GenRest → Prop) (bat body : Noun) (b : Bell) (k : Option Noun)
     (hcd : k.isSome = true → CodePure cod env b) (msup : Option Nomm) (region : List Nat) :
     PartH env (sfSnd cod) msup ctx (XM E msup) (meanEx bat b body k) region :=
-  comp_run_hint_anaM h7 hcode hana env E (meanEx bat b body k) rfl msup region
-    ⟨hcd, ⟨trivial, trivial⟩, ⟨trivial, trivial, trivial, trivial⟩⟩
+  partH_iff.2 (comp_run_hint_anaM h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) (meanEx bat b body k) rfl msup region
+    ⟨hcd, ⟨trivial, trivial⟩, ⟨trivial, trivial, trivial, trivial⟩⟩)
 
 /-- The same at its goal, a `%done` one included. -/
 example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (hana : CodeAna cod)
     (env : CallEnv) (E : GenRest → Prop) (bat body n : Noun) (b : Bell) (hcd : CodePure cod env b)
     (msup : Option Nomm) (region : List Nat) (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtX (runLCH env (sfSnd cod) true msup) ctx (XM E msup) (meanEx bat b body (some n)) goal region g :=
-  comp_run_hint_anaXM h7 hcode hana env E (meanEx bat b body (some n)) rfl msup region
-    ⟨fun _ => hcd, ⟨trivial, trivial⟩, ⟨trivial, trivial, trivial, trivial⟩⟩ goal g hi
+    CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup) (meanEx bat b body (some n)) goal region g :=
+  crx_of_xt_eq (comp_run_hint_anaXM h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) (meanEx bat b body (some n)) rfl msup region
+    ⟨fun _ => hcd, ⟨trivial, trivial⟩, ⟨trivial, trivial, trivial, trivial⟩⟩ goal g hi)
 
 /-- The entries of the dump whose nomm is in `HintOkM`. -/
 def inClass : List String :=

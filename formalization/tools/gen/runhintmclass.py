@@ -39,10 +39,10 @@ def sub1(a, b):
 # the definitions
 sub1("  | Nomm.n12 p q => HintOkM p && HintOkM q\n  | _ => false",
      "  | Nomm.n12 p q => HintOkM p && HintOkM q\n  | Nomm.mean p _ q _ _ => HintOkM p && HintOkM q")
-sub1("  | ms, Nomm.n12 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q\n  | _, _ => True",
-     "  | ms, Nomm.n12 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q\n"
+sub1("  | ms, Nomm.n12 p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q\n  | _, _ => True",
+     "  | ms, Nomm.n12 p q => HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q\n"
      "  | ms, Nomm.mean p b q _ k =>\n"
-     "      (k.isSome = true → CodePure cod env b) ∧ HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q\n"
+     "      (k.isSome = true → CodePure cod env b) ∧ HintCallsM env cod ctx E Y ms p ∧ HintCallsM env cod ctx E Y ms q\n"
      "  | _, _ => True")
 sub1("def HintSoundM (ctx : Noun)", "def HintSoundM (env : CallEnv) (ctx : Noun)")
 sub1("  | Nomm.n12 p q => HintSoundM env ctx snd p ∧ HintSoundM env ctx snd q\n  | _ => True",
@@ -61,10 +61,10 @@ sub1("  | Nomm.mean _ _ _ _ _, h => by simp [HintOkM] at h",
 sub1("  | Nomm.mean _ _ _ _ _, h, _, _, _, hs => by simp [HintOkM] at h",
      "  | Nomm.mean p b q body k, h, msup, region, hd, hs => by\n"
      "    simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd; simp only [HintSoundM] at hs\n"
-     "    have P := comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.2.2.2.1\n"
-     "    have Q := comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2.2.2.2\n"
-     "    exact partH_iff.2 (partH_mean h7 hcode (yOk_eq _) b body k hd.1 (partH_iff.1 P) (partH_iff.1 Q) hs.1 hs.2.1\n"
-     "      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2))")
+     "    have P := comp_run_hintM h7 hcode env snd E Y hY p h.1 msup region hd.2.1 hs.2.2.2.1\n"
+     "    have Q := comp_run_hintM h7 hcode env snd E Y hY q h.2 msup region hd.2.2 hs.2.2.2.2\n"
+     "    exact partH_mean h7 hcode (hY msup) b body k hd.1 P Q hs.1 hs.2.1\n"
+     "      hs.2.2.1 (callCode_of_hintM p h.1 msup hd.2.1) (callCode_of_hintM q h.2 msup hd.2.2)")
 # the table
 sub1("  | Nomm.mean _ _ _ _ _, _, _ => by simp only [HintSoundM]",
      "  | Nomm.mean p b q _ k, ha, hb => by\n"
@@ -90,8 +90,10 @@ class), `HintCallsM` (also the code entry of `b` when `k` is `some`),
 `HintSoundM` (also `SoundAt` of `q` and `p` under a `%mean`, and `snd p
 [%none ~]` on a constant), every name `nC` as `nM`.
 
-* **`comp_run_hintM`**: every member of `HintOkM` is a `PartH` at `XM E
-  msup` (the case `%mean` by `partH_mean`).
+* **`comp_run_hintM`**: every member of `HintOkM` is a threaded part at `XM E
+  msup` against the run through rings `runLCHR env snd true msup` (`PartRTR`, any
+  `Y` with `YOk`; `HintCallsM` asks `CallOkTG`: a call may miss and its callee may
+  have a ring, K13); the case `%mean` by `partH_mean`.
 * `sfSnd_none`, **`hintSound_of_tabM`**, `entries_of_callsM`,
   **`comp_run_hint_tabM`**, **`comp_run_hint_anaM`**, `comp_run_hint_anaXM`:
   `HintSoundM` from the code table, as in `CompRunHintTab.lean`.
