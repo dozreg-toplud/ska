@@ -1516,6 +1516,12 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   (`inFragOnH_of_rest`, `Glue/InFragPure.lean`).  `shapeOK` fails on: a `[7 p q]` whose `q` holds a `%6` and
   whose `p` holds a `%3`, `%4`, `%5`, `%6` or `%10` (phase F, `NextGXU`), and a `%10` that holds a `%6`.
   The leaf `frag0 : HintLeaves .. Frag0B` (D, G, H) is now on this wider class.
+  SINCE C15 (2026-12-01): a `%10` that holds a `%6` is in `Frag0` (`Frag0.n10` structural, `closed0_n10`,
+  `doneGS_of_simple`: `+into` of a sure goal is the third way of `ConsHow`, the product of a binary nomm the
+  parameter `K` of `MinkCC` / `ConsSemPre`).  `shapeOK` has ONE clause left, so `inFrag`'s whole-subject half and
+  the leaf `frag0` are asked, among hint-free call-free nomms, exactly of those that contain a `[7 p q]`
+  (formula `[7 b c]`, `[8 b c]`, `[9 a c]` or an inlined `[2 b c]`) whose `q` holds a `%6` and whose `p` holds
+  a `%3`, `%4`, `%5`, `%6` or `%10` (phase F, not started: its blockers are README Gaps 12 item 12 (t)).
 
 `HaltLeaves16 Ar D env I17`:
 - `cg` (F): `CgHalts`; F's `passLoop_returns_wc` has NO width since 2026-11-30; open: `RunHalts`,

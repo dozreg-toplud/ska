@@ -13,6 +13,12 @@ both halves over all labels (`cb_split_count`, a count without the
 definitions of `SCR`), so the halves are apart across labels
 (`halvesApart_split`), and each part's goal meets the class's premises
 (`premG_tel`, `premG_hed`).
+
+C15: the halves arise in three ways (`ConsWay`): `+split` of the goal, given
+(`GivenHalves`), or `+into` of a sure goal (`edit a`: `[10 [a v] q]` at an
+entry-free goal, `cb_into`, `consGAt_edit`); the product of the two values
+is `ConsWay.K` (the pair, or the edit).  `+into` over forks and bonds is not
+here: it is needed only at a goal with entries (phase F).
 -/
 
 set_option linter.unusedSectionVars false

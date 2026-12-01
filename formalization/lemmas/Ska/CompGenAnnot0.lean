@@ -20,8 +20,9 @@ atom formula (nomm `[0 0]` by `Annot.crash`) is a leaf, and as the first
 operand of a `%5` it runs as `[0 0]` (`MinkC5.atomHead`).
 
 `shapeOK`: what the class still asks of the NOMM (no formula premise is
-left): a `[7 p q]` has `p` of `consShape` or `q` without `%6`, and a `%10`
-holds no `%6`.  **`frag0_iff`**: for an annotated nomm, `Frag0` holds
+left): a `[7 p q]` has `p` of `consShape` or `q` without `%6` (the one
+clause since C15: a `%10` may hold a `%6`, `Frag0.n10` is structural by
+`minkCC_ten`).  **`frag0_iff`**: for an annotated nomm, `Frag0` holds
 exactly when the nomm is `pure` and `shapeOK`.
 -/
 

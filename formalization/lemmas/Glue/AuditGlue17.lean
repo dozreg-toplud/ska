@@ -61,4 +61,8 @@ open Formalization SkaModel Glue
 #print axioms Comp.nextGCS_shape
 #print axioms Comp.Frag0.as
 #print axioms Comp.closedS_bomb
+#print axioms Comp.minkCC_ten
+#print axioms Comp.consGAt_edit
+#print axioms Comp.closed0_n10
+#print axioms Comp.doneGS_of_simple
 #print axioms Glue.inFragOnH_of_rest

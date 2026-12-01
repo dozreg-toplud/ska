@@ -148,8 +148,8 @@ theorem noHint_of_pure : ∀ {nm : Nomm}, nm.pure = true → nm.noHint = true
 `Comp.Frag0` with the bell's formula, on the subjects that fit the bell,
 from the annotation that `RawMonoD` hands; before it was `Comp.Frag0` at the
 bell's formula, structurally).  `shapeOK` (`CompGenAnnot0.lean`): a `[7 p
-q]` has `p` built of `[0 a]` (`a ≥ 1`), `[1 k]`, cons and `%7`, or `q`
-without `%6`; a `%10` holds no `%6`. -/
+q]` has `p` built of `[0 a]`, `[1 k]`, cons and `%7`, or `q` without `%6`
+(the one clause since C15: a `%10` may hold a `%6`). -/
 def Frag0B : MonoClass := fun _ _ _ nm => nm.pure = true ∧ Comp.shapeOK nm = true
 
 /-- **The raw contract on `Frag0B`, no premise** (`frag0_of_annot`,

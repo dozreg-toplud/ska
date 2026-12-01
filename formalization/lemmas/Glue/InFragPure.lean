@@ -7,8 +7,9 @@ README Gaps 12.39, item 12 (s).  `Frag0B` (`GlueConsFragC.lean`) is since
 C14 a property of the nomm alone: hint-free and call-free (`pure`) and of
 the shape `Comp.shapeOK`.  So the whole-subject half of the class leaf
 `InFragOnH` at `FM15` needs to be asked only of the nomms that are NOT in
-it: a nomm with a hint or a call, a `[7 p q]` whose `q` holds a `%6` and
-whose `p` holds a `%3`, `%4`, `%5`, `%6` or `%10`, a `%10` that holds a `%6`
+it: a nomm with a hint or a call, and (the one clause of `shapeOK` left
+since C15, phase F) a nomm that contains a `[7 p q]` whose `q` holds a `%6`
+and whose `p` holds a `%3`, `%4`, `%5`, `%6` or `%10`
 (**`inFragOnH_of_rest`**).
 -/
 
