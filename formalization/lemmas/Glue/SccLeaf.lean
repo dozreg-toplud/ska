@@ -32,13 +32,14 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
   `CacheOKR` premise, and with no premise that `b` misses.  That is `CacheOKR` at a reached state:
   true only by the induction of the assembly, not provable of the leaf alone.  The one use
   (`compileStep_specOnR`, `Glue/PokeOnR.lean`) has both `hok : CacheOKR .. st.cache` and the miss
-  of `b`.  Honest restatement: `hok` in front of both conjuncts (`SccAt`).  `scc_of` gives the
-  field as stated from the extra leaf `hReach`.
+  of `b`.  Honest restatement: `hok` in front of both conjuncts (`SccAt`).  DONE (track I6): the
+  fields `CompStateOnR.scc` (`Glue/PokeOnR.lean`) and `CompLeaves16.scc` are `SccAt` now, and the
+  leaf `hReach` (`CacheOKR` at the reached states, circular with the assembly) is gone.
 
 ## The theorem and its leaves
 
 `sccAt_of`: `SccAt Ar ref I` from `SccWrites Ar W I` and `WritesLe Ar W ref`, for any `W`.
-`scc17_of`: the field `CompLeaves16.scc` at `refS D`, `I17`, from
+`sccAt17_of`: the field `CompLeaves16.scc` at `refS D` (`SccAt Ar (refS D) I17`), from
 
 1. `SccFinal Ar F I17` (I, K, A, P: the pill's loop): the returned map is inside the new
    `nary.cache`, `mono.cache` is kept, and every NEW entry of `nary.cache` is `finishLFCS2` of
@@ -56,7 +57,6 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
    starting caches each, one straight);
 3. `SoftAgree Ar D` (R, item (f)): where the ring model `refR D` answers, the soft model's
    straight is the same up to `SameO`;
-4. `hReach` (F2 only): `CacheOKR` at reached states.
 
 `compileSccP_csi`: the route's `+compile-scc` IS `+compile-scc-in` on the same sample (the nock
 run the loop gates `csi_hit`, `csi_gate_ranked_soft2F` speak of).
@@ -76,7 +76,8 @@ variable {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
 
 /-! ## The field, restated (F2), over any written reference -/
 
-/-- **The field `scc`, with `CacheOKR` of the start in front** (finding F2). -/
+/-- **The field `scc`** (of `CompLeaves16` and `CompStateOnR`, at `PSt`), `CacheOKR` of the start
+in front of both conjuncts (finding F2). -/
 def SccAt (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop :=
   ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
@@ -114,17 +115,6 @@ theorem sccAt_of {W ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Pro
       · exact hok.2 b' s h1
       · exact hW _ _ _ _ _ h1⟩
   exact ⟨fun b' s h => hk.2 b' s (hWr.ret st b q m c' hi hq hs b' s h), hk⟩
-
-/-- **The field as `CompLeaves16` states it**, from the restated one and `CacheOKR` at the
-reached states (finding F2: the first conjunct has no `CacheOKR` premise). -/
-theorem scc_of {ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (h : SccAt Ar ref I)
-    (hReach : ∀ st : PSt, I st → CacheOKR Ar ref st.long st.jets st.hot st.cache) :
-    ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
-      Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
-      (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
-        (CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long st.jets st.hot c') :=
-  fun st b q m c' hi hq hs =>
-    ⟨(h st b q m c' hi hq hs (hReach st hi)).1, fun hok => (h st b q m c' hi hq hs hok).2⟩
 
 /-! ## At the soft model: the final pass's data, and `D` its fixed point -/
 
@@ -208,23 +198,13 @@ theorem writesLe_softR (hE : SoftAgree Ar D) : WritesLe Ar (softR D) (refS D) :=
       rw [if_neg (fun hc => hc.2 hp), e]
       exact hs
 
-/-- **The restated leaf at `refS D`** (no `hReach`). -/
+/-- **The leaf `CompLeaves16.scc` at `refS D`** (at `I := I17` it is the term for the field `scc`
+of `CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`, which is `SccAt Ar (refS D) I17` unfolded),
+from the pill's loop on the soft model (`SccFinal`), `D` its fixed point (`DFix`) and the ring
+erasure of the soft model (`SoftAgree`). -/
 theorem sccAt17_of {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I)
     (hE : SoftAgree Ar D) : SccAt Ar (refS D) I :=
   sccAt_of (sccWrites_softR hF hD) (writesLe_softR hE)
-
-/-- **The leaf `CompLeaves16.scc` at `refS D`, `I17`**, from the pill's loop on the soft model
-(`SccFinal`), `D` its fixed point (`DFix`), the ring erasure of the soft model (`SoftAgree`) and
-`CacheOKR` at the reached states (`hReach`, finding F2).  It is the term for the field `scc` of
-`CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`. -/
-theorem scc17_of {F : FinData} (hF : SccFinal Ar F I17) (hD : DFix D F I17) (hE : SoftAgree Ar D)
-    (hReach : ∀ st : PSt, I17 st → CacheOKR Ar (refS D) st.long st.jets st.hot st.cache) :
-    ∀ (st : PSt) b q m c', I17 st → Ar.sccOf b st.long st.cache.sccs = some q →
-      Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
-      (∀ b' s, Treap.get m b' = some s →
-        ∃ s', refS D st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
-        (CacheOKR Ar (refS D) st.long st.jets st.hot st.cache → CacheOKR Ar (refS D) st.long st.jets st.hot c') :=
-  scc_of (sccAt17_of hF hD hE) hReach
 
 /-! ## The pill side: the route's `+compile-scc` is `+compile-scc-in`; the rings (item (b)) -/
 
