@@ -54,4 +54,8 @@ open Formalization SkaModel Glue
 #print axioms Comp.closed0_n6
 #print axioms Comp.cm2_done_n4
 #print axioms Comp.cm2_done_n7
-#print axioms Comp.frag0_minkEq
+#print axioms Comp.Frag0.minkEq
+#print axioms Comp.frag0_of_annot
+#print axioms Comp.frag0_iff
+#print axioms Comp.nextGCS_shape
+#print axioms Comp.Frag0.as

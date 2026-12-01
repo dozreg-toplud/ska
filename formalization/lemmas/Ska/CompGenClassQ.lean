@@ -215,12 +215,12 @@ end Ifaces
 /-- **`[0 a]` in `NextGXU`.** -/
 theorem closedX_n0 (lib : Lib) (N : Needs) (env : CallEnv) {a : Nat} (ha : 1 ≤ a) :
     ∀ P, NextGXU (S := S) (Map := Map) lib N env P (slot a) (Nomm.n0 a) :=
-  fun P => NextGCS.toGXU (closedS_n0 lib N env ha P)
+  fun P => NextGCS.toGXU (closedS_n0 lib N env ha (minkEq_n0 lib P _))
 
 /-- **`[1 k]` in `NextGXU`.** -/
 theorem closedX_n1 (lib : Lib) (N : Needs) (env : CallEnv) (k : Noun) :
     ∀ P, NextGXU (S := S) (Map := Map) lib N env P (quote k) (Nomm.n1 k) :=
-  fun P => NextGCS.toGXU (closedS_n1 lib N env k P)
+  fun P => NextGCS.toGXU (closedS_n1 lib N env (minkEq_n1 lib P k))
 
 /-- **The one induction in `NextGXU`, from the closures.** -/
 theorem nextGXU_all_of {lib : Lib} {N : Needs} {env : CallEnv}

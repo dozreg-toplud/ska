@@ -87,13 +87,13 @@ theorem nextGCS_all_of {lib : Lib} {N : Needs} {env : CallEnv}
     (hc : ClosedSCons S Map lib N env) {f : Noun} {nm : Nomm} (hf : GenFrag f nm) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P f nm := by
   induction hf with
-  | n0 ha => exact closedS_n0 lib N env ha
-  | n1 k => exact closedS_n1 lib N env k
+  | n0 ha => exact fun P => closedS_n0 lib N env ha (minkEq_n0 lib P _)
+  | n1 k => exact fun P => closedS_n1 lib N env (minkEq_n1 lib P k)
   | n3 hp ih => exact h3 hp ih
   | n4 hp ih => exact h4 hp ih
   | n5 hp hq ihp ihq => exact h5 hp hq ihp ihq
   | cons hp hq ihp ihq => exact hc hp hq ihp ihq
-  | n7 hp hq ihp ihq => exact closedS_n7 lib N env ihp ihq
+  | n7 hp hq ihp ihq => exact fun P => closedS_n7 lib N env (minkC7_seven lib P _ _) (ihp P) (ihq _)
 
 /-! ## The cons, assembled -/
 
@@ -101,17 +101,17 @@ theorem nextGCS_all_of {lib : Lib} {N : Needs} {env : CallEnv}
 the two plumbing interfaces and the parts' `MinkEq` (the head's formula a
 cell). -/
 theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPreOf S Map lib)
-    (HF : FrontsSGConsOf S Map) {fp fq : Noun} {p q : Nomm} (hpp : p.pure = true) (hqp : q.pure = true)
-    (hfh : ∃ a b, fp = C a b) (Mp : ∀ P, MinkEq lib P fp p) (Mq : ∀ P, MinkEq lib P fq q)
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fp p)
-    (Hq : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fq q) :
-    ∀ P, NextGCS (S := S) (Map := Map) lib N env P (C fp fq) (Nomm.cons p q) := by
-  intro P sup region g0 g1 L th nex G h
+    (HF : FrontsSGConsOf S Map) {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (hpp : p.pure = true)
+    (hqp : q.pure = true) (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+    (Hp : NextGCS (S := S) (Map := Map) lib N env P fp p)
+    (Hq : NextGCS (S := S) (Map := Map) lib N env P fq q) :
+    NextGCS (S := S) (Map := Map) lib N env P f (Nomm.cons p q) := by
+  intro sup region g0 g1 L th nex G h
   obtain ⟨hed, tel, gS, g2, g3, nq, np, CA⟩ := consGAt_of_run env sup hpp hqp G h
   have Pq := premG_tel CA G
-  obtain ⟨Qq, Rq, Gq, Nq, Resq, FSq⟩ := Hq P Pq CA.rq
+  obtain ⟨Qq, Rq, Gq, Nq, Resq, FSq⟩ := Hq Pq CA.rq
   have Pp := premG_hed CA G Rq.toFrameG Gq
-  obtain ⟨Qp, Rp, Gp, Np, Resp, FSp⟩ := Hp P Pp CA.rp
+  obtain ⟨Qp, Rp, Gp, Np, Resp, FSp⟩ := Hp Pp CA.rp
   have d3 : g3.drop = false := Rp.drop.trans (Rq.drop.trans CA.dS)
   have CO := CA.copyOK d3 Resp.lu Resq.lu
   have HA := halvesApart_split CA G
@@ -123,7 +123,7 @@ theorem closedS_cons_of (lib : Lib) (N : Needs) (env : CallEnv) (HX : ConsSemPre
   obtain ⟨Fr, GU, NR⟩ := frameG_consG CA G Rq.toFrameG Gq Nq Rp.toFrameG Gp Np Resp.lu Resq.lu
     (CopyOKL.runAt CO) CP LD
   have X := HX CA G Rq.toFrameG Gq Nq Resq Rp.toFrameG Gp Np Resp
-  obtain ⟨sem, semB, nec⟩ := semCoreG_consG hfh (Mp P) (Mq P) Rq Rp X
+  obtain ⟨sem, semB, nec⟩ := semCoreG_consG M Mp Mq Rq Rp X
   have FS := HF CA G Rq.toFrameG Gq Nq Resq FSq Rp.toFrameG Gp Np Resp FSp
   refine ⟨consWit Qp Qq, { toFrameG := Fr, nec := nec, front := ?_, sem := sem, semB := semB }, GU, NR, RG, FS⟩
   intro a ha

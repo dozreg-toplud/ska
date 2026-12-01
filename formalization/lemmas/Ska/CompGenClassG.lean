@@ -1,5 +1,6 @@
 import lemmas.Ska.CompGenClassD
 import lemmas.Ska.CompGenClassC
+import lemmas.Ska.CompMinkC
 
 /-!
 # The general cons: the sure part (`sem`, `semB`, `nec`), the run composed
@@ -34,12 +35,12 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-- **`+mink` of a cons whose head is a cell** is the pure evaluation of the
 cons when both parts' `+mink` are theirs. -/
-theorem cs_minkEq_cons {lib : Lib} {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} (hfh : ∃ a b, fp = C a b)
-    (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q) : MinkEq lib P (C fp fq) (Nomm.cons p q) := by
+theorem cs_minkEq_cons {lib : Lib} {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (M : MinkCC lib P f fp fq)
+    (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q) : MinkEq lib P f (Nomm.cons p q) := by
   intro s hs gul tm r
   constructor
   · rintro ⟨n, hm⟩
-    obtain ⟨n', _, rh, eh, H⟩ := minkF_consG hfh hm
+    obtain ⟨n', _, rh, eh, H⟩ := M.fwd hs hm
     have e1 := (Mp s hs gul tm rh).mp ⟨n', eh⟩
     rcases H with ⟨hne, rfl⟩ | ⟨x, rfl, rt, et, H2⟩
     · cases hp : pureEval p s with
@@ -60,7 +61,7 @@ theorem cs_minkEq_cons {lib : Lib} {P : Noun → Prop} {fp fq : Noun} {p q : Nom
           | some y' => rw [hq] at e2; cases e2; rfl
         simp [pureEval, hp, hq, toneOf]
   · rintro rfl
-    have B := mink_consG_bwd (ft := fq) hfh ((Mp s hs gul tm _).mpr rfl)
+    have B := M.bwd hs ((Mp s hs gul tm _).mpr rfl)
     cases hp : pureEval p s with
     | none =>
       rw [hp] at B
@@ -191,16 +192,16 @@ theorem cs_nec_pure {lib : Lib} {P : Noun → Prop} {f : Noun} {nm : Nomm} (M : 
 
 /-- **`nec` of the cons** from the parts' `nec`: the merged sure need fits
 iff both parts' do (the copy), the goal's iff both halves do (the split). -/
-theorem nec_consG {lib : Lib} {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} (hfh : ∃ a b, fp = C a b)
+theorem nec_consG {lib : Lib} {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} (M : MinkCC lib P f fp fq)
     (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q) {Msure Psure Qsure Lsure Hsure Tsure : Sure S}
     {th jp jq : Jmp}
     (Np : ∀ s, P s → ¬ FitsS Psure s → NecC lib fp (CGoal.next Hsure jp) s)
     (Nq : ∀ s, P s → ¬ FitsS Qsure s → NecC lib fq (CGoal.next Tsure jq) s)
     (Cfit : ∀ z, FitsS Msure z ↔ FitsS Psure z ∧ FitsS Qsure z)
     (Sfit : ∀ x y, FitsS Lsure (C x y) ↔ FitsS Hsure x ∧ FitsS Tsure y) :
-    ∀ s, P s → ¬ FitsS Msure s → NecC lib (C fp fq) (CGoal.next Lsure th) s := by
+    ∀ s, P s → ¬ FitsS Msure s → NecC lib f (CGoal.next Lsure th) s := by
   intro s hs hnf
-  refine necC_of_pure (cs_minkEq_cons hfh Mp Mq) hs ?_
+  refine necC_of_pure (cs_minkEq_cons M Mp Mq) hs ?_
   have hpq : ¬ FitsS Psure s ∨ ¬ FitsS Qsure s := by
     by_cases h1 : FitsS Psure s
     · exact Or.inr fun h2 => hnf ((Cfit s).mpr ⟨h1, h2⟩)
@@ -271,7 +272,7 @@ structure ConsSemPre (lib : Lib) (L : Lazy S) (th jq : Jmp) (hed tel : Lazy S) (
     NMem L.sure.ned x
 
 section Asm
-variable {lib : Lib} {N : Needs} {P : Noun → Prop} {fp fq : Noun} {p q : Nomm} {L hed tel : Lazy S} {th jq : Jmp}
+variable {lib : Lib} {N : Needs} {P : Noun → Prop} {f fp fq : Noun} {p q : Nomm} {L hed tel : Lazy S} {th jq : Jmp}
   {g0 gS g2 g3 g1 : Gen Map} {nq np nex : NextL S} {Qp Qq : Wit}
 
 theorem cs_hc {cf : Map (Nat × List Nat)} {g : Gen Map} (hcf : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k)
@@ -292,17 +293,18 @@ theorem cs_keep (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 
     fun m => h (Or.inr (Or.inr (Or.inr m)))⟩
 
 /-- **`SemG` of the general cons.** -/
-theorem semG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+theorem semG_consG (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Sp : SemG lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemG lib N P fq tel jq Qq gS g2 nq)
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
     (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
-    SemG lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex := by
+    SemG lib N P f L th (consWit Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-  rw [(cs_minkEq_cons hfh Mp Mq s hs gul tm r).mp ⟨n, hm⟩]
-  obtain ⟨n', hn', rh, eh, H⟩ := minkF_consG hfh hm
+  have hm0 := hm
+  rw [(cs_minkEq_cons M Mp Mq s hs gul tm r).mp ⟨n, hm⟩]
+  obtain ⟨n', hn', rh, eh, H⟩ := M.fwd hs hm0
   have erh := (Mp s hs gul tm rh).mp ⟨n', eh⟩
-  have hF' := oracleFwd_le hF (Nat.le_of_lt hn')
+  have hF' := oracleFwd_le hF hn'
   have re1 := X.re3; have re2 := X.re2; have reS := X.reS; have re0 := X.re0
   obtain ⟨regs1, hj, hP1, hQ1, hk1⟩ := X.copy cf hcf c (ag st t).1 σ O gul st t regs s hh
   have hn1 : HoldsN ned regs1 s0 := HoldsN.agree _ (fun z hz => hk1 z
@@ -337,14 +339,14 @@ theorem semG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : Mi
     exact ⟨⟨hz.1.imp (fun h => by omega) id, n3⟩, hz.1.imp (fun h => by omega) id, n4, hz.2⟩
 
 /-- **`SemGW` of the general cons.** -/
-theorem semGW_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+theorem semGW_consG (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     (Sp : SemGW lib N P fp hed nq.th Qp g2 g3 np) (Sq : SemGW lib N P fq tel jq Qq gS g2 nq)
     (dp3 : ∀ s v d w r, Qp s v d w → NMem d r → g2.re ≤ r ∧ r < g3.re)
     (dq2 : ∀ s v d w r, Qq s v d w → NMem d r → gS.re ≤ r ∧ r < g2.re)
     (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
-    SemGW lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex := by
+    SemGW lib N P f L th (consWit Qp Qq) g0 g1 nex := by
   intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-  refine ⟨_, (cs_minkEq_cons hfh Mp Mq s hs gul tm _).mpr rfl, ?_⟩
+  refine ⟨_, (cs_minkEq_cons M Mp Mq s hs gul tm _).mpr rfl, ?_⟩
   have re1 := X.re3; have re2 := X.re2; have reS := X.reS; have re0 := X.re0
   obtain ⟨regs1, hj, hP1, hQ1, hk1⟩ := X.copy cf hcf c (ag st t).1 σ O gul st t regs s hh
   have hn1 : HoldsN ned regs1 s0 := HoldsN.agree _ (fun z hz => hk1 z
@@ -377,15 +379,15 @@ theorem semGW_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : M
 
 /-- **The sure part of the general cons**: `SemG`, `SemGW` and `nec` from the
 parts' `RunOKGen` and `ConsSemPre`. -/
-theorem semCoreG_consG (hfh : ∃ a b, fp = C a b) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
+theorem semCoreG_consG (M : MinkCC lib P f fp fq) (Mp : MinkEq lib P fp p) (Mq : MinkEq lib P fq q)
     {xq xp : Bool} (Rq : RunOKGen (Map := Map) lib N P fq tel jq Qq xq gS g2 nq)
     (Rp : RunOKGen (Map := Map) lib N P fp hed nq.th Qp xp g2 g3 np)
     (X : ConsSemPre (Map := Map) lib L th jq hed tel g0 gS g2 g3 g1 nq np nex) :
-    SemG lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex ∧
-    SemGW lib N P (C fp fq) L th (consWit Qp Qq) g0 g1 nex ∧
-    ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib (C fp fq) (CGoal.next L.sure th) s :=
-  ⟨semG_consG hfh Mp Mq Rp.sem Rq.sem Rp.dreg Rq.dreg X, semGW_consG hfh Mp Mq Rp.semB Rq.semB Rp.dreg Rq.dreg X,
-   nec_consG hfh Mp Mq Rp.nec Rq.nec X.cfit X.sfit⟩
+    SemG lib N P f L th (consWit Qp Qq) g0 g1 nex ∧
+    SemGW lib N P f L th (consWit Qp Qq) g0 g1 nex ∧
+    ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f (CGoal.next L.sure th) s :=
+  ⟨semG_consG M Mp Mq Rp.sem Rq.sem Rp.dreg Rq.dreg X, semGW_consG M Mp Mq Rp.semB Rq.semB Rp.dreg Rq.dreg X,
+   nec_consG M Mp Mq Rp.nec Rq.nec X.cfit X.sfit⟩
 
 end Asm
 

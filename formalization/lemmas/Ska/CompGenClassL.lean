@@ -55,10 +55,10 @@ theorem ConsFrag.toGen {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : GenFrag f nm
 theorem nextGCS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :
     ∀ P, NextGCS (S := S) (Map := Map) lib N env P f nm := by
   induction hf with
-  | n0 ha => exact closedS_n0 lib N env ha
-  | n1 k => exact closedS_n1 lib N env k
+  | n0 ha => exact fun P => closedS_n0 lib N env ha (minkEq_n0 lib P _)
+  | n1 k => exact fun P => closedS_n1 lib N env (minkEq_n1 lib P k)
   | cons hp hq ihp ihq => exact closedS_cons lib N env hp.toGen hq.toGen ihp ihq
-  | n7 _ _ ihp ihq => exact closedS_n7 lib N env ihp ihq
+  | n7 _ _ ihp ihq => exact fun P => closedS_n7 lib N env (minkC7_seven lib P _ _) (ihp P) (ihq _)
 
 /-- **The one induction on `GenFrag`, with the premises only on `[3 p]`,
 `[4 p]`, `[5 p q]`.** -/
