@@ -339,11 +339,11 @@ end
 /-- **`+split` returns** from a state in `%run` mode where the block of every label is there:
 the two halves are `LWf` at the new counter and the block it returns is new and there. -/
 theorem splitL_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false) (hp : ∀ o, Pl o → HasB g o)
-    (hw : LWf (SOK g.re) Pl π nex.laz) :
+    (hw : LWf (SOK g.re) Pl π nex.laz) (hta : nex.th.args = []) (hth : HasB g nex.th.there) :
     Ret (splitL nex : CM Map (Lazy S × Lazy S × Nat)) g fun p g' =>
       Up g g' ∧ LWf (SOK g'.re) Pl π p.1 ∧ LWf (SOK g'.re) Pl π p.2.1 ∧ p.2.2 = g.bo ∧ HasB g' g.bo := by
   unfold splitL
-  refine Ret.bind (emit_ret _ hd) fun o g1 h1 => ?_
+  refine Ret.bind (emit_ret _ hd (blkN_hop hta hth)) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := h1
   refine Ret.bind (splitLoop_ret nex.laz g.bo g1 b1 (fun o h => u1.blocks _ (hp o h))
     (by rw [r1]; exact hw)) fun p g2 h2 => ?_
@@ -544,11 +544,11 @@ end
 /-- **`+into` returns** at an axis that is not `0`, from a state in `%run` mode where the block
 of every label is there. -/
 theorem intoL_ret {nex : NextL S} {g : Gen Map} (hd : g.drop = false) (hp : ∀ o, Pl o → HasB g o)
-    (hw : LWf (SOK g.re) Pl π nex.laz) :
+    (hw : LWf (SOK g.re) Pl π nex.laz) (hta : nex.th.args = []) (hth : HasB g nex.th.there) :
     Ret (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) g fun p g' =>
       Up g g' ∧ LWf (SOK g'.re) Pl π p.1 ∧ LWf (SOK g'.re) Pl π p.2.1 ∧ p.2.2 = g.bo ∧ HasB g' g.bo := by
   unfold intoL
-  refine Ret.bind (emit_ret _ hd) fun o g1 h1 => ?_
+  refine Ret.bind (emit_ret _ hd (blkN_hop hta hth)) fun o g1 h1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := h1
   refine Ret.bind (intoLoopL_ret ha nex.laz g.bo g1 b1 (fun o h => u1.blocks _ (hp o h))
     (by rw [r1]; exact hw)) fun p g2 h2 => ?_
@@ -766,11 +766,12 @@ end
 both needs are `LWf` with one `π`: its need is `LWf` at the new counter, its block new and
 there. -/
 theorem copyL_ret {first : NextL S} {second : Lazy S} {g : Gen Map} (hd : g.drop = false)
-    (hp : ∀ o, Pl o → HasB g o) (h1 : LWf (SOK g.re) Pl π first.laz) (h2 : LWf (SOK g.re) Pl π second) :
+    (hp : ∀ o, Pl o → HasB g o) (h1 : LWf (SOK g.re) Pl π first.laz) (h2 : LWf (SOK g.re) Pl π second)
+    (hta : first.th.args = []) (hth : HasB g first.th.there) :
     Ret (copyL first second : CM Map (NextL S)) g fun nex g' =>
       Up g g' ∧ LWf (SOK g'.re) Pl π nex.laz ∧ nex.th = jmp0 g.bo ∧ HasB g' g.bo := by
   unfold copyL
-  refine Ret.bind (emit_ret _ hd) fun o g1 e1 => ?_
+  refine Ret.bind (emit_ret _ hd (blkN_hop hta hth)) fun o g1 e1 => ?_
   obtain ⟨rfl, u1, b1, r1, -⟩ := e1
   refine Ret.bind (copyLazyL_ret first.laz second g.bo g1 b1 (fun o h => u1.blocks _ (hp o h))
     (by rw [r1]; exact h1) (by rw [r1]; exact h2)) fun laz g2 h => ?_

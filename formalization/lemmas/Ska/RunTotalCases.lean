@@ -120,6 +120,11 @@ theorem optRunT (hq : RunT rq) (hd : g.drop = false) (hf : Below g) {th : Jmp} (
   · exact Ret.pure (Post.of_up ⟨Up.refl g, hd, hn⟩)
   · exact hq π _ region g hd hf hn
 
+/-- The end of a call block has no jump. -/
+theorem blkN_jumpOpR {g : Gen Map} {par : List Nat} {body : List Pole} (b : Bell) (rin : Option Noun)
+    (pes : Option Nat) (subV : List Nat) : BlkN g ⟨par, body, jumpOpR b rin pes subV⟩ := by
+  cases rin <;> cases pes <;> exact blkN_nil rfl rfl
+
 /-- **The call blocks with `mono` `&` return**: the pessimistic register is below the counter and
 the block `+mono-try-call` returns is there. -/
 theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal : CGoalL S} (hd : g.drop = false)
@@ -131,17 +136,17 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
   · refine Ret.bind (ret_re' g) fun subPes g1 h1 => ?_
     obtain ⟨rfl, u1, r1, d1⟩ := h1
     have dd1 : g1.drop = false := d1.trans hd
-    refine Ret.bind (emit_ret _ dd1) fun opt g2 h2 => ?_
+    refine Ret.bind (emit_ret _ dd1 (blkN_jumpOpR _ _ _ _)) fun opt g2 h2 => ?_
     obtain ⟨rfl, u2, b2, r2, -⟩ := h2
-    refine Ret.bind (emit_ret _ (u2.drop.trans dd1)) fun pes g3 h3 => ?_
+    refine Ret.bind (emit_ret _ (u2.drop.trans dd1) (blkN_jumpOpR _ _ _ _)) fun pes g3 h3 => ?_
     obtain ⟨rfl, u3, b3, r3, -⟩ := h3
     unfold monoTryCall
-    refine Ret.bind (monoTryLoop_ret g2.bo subNed g.re g1.bo g3 (u3.drop.trans (u2.drop.trans dd1)) (u3.blocks _ b2)
+    refine Ret.bind (monoTryLoop_ret g2.bo subNed g.re g1.bo g3 (u3.drop.trans (u2.drop.trans dd1)) (u3.blocks _ b2) b3
       (fun hm => Nat.lt_irrefl _ (hn _ hm)) (fun x hx => by have := hn x hx; omega)) fun o g4 h4 => ?_
     exact Ret.pure ⟨((u1.trans u2).trans u3).trans h4.1, h4.2.1, by have := h4.1.re; omega, h4.2.2⟩
   · refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
     obtain ⟨u1, d1, n1⟩ := h1
-    refine Ret.bind (kerfN_ret d1 n1.laz) fun x g2 h2 => ?_
+    refine Ret.bind (kerfN_ret d1 n1) fun x g2 h2 => ?_
     obtain ⟨out, pro⟩ := x
     obtain ⟨u2, d2, b2⟩ := h2
     refine Ret.bind (ret_re' g2) fun merged g3 h3 => ?_
@@ -149,21 +154,24 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
     refine Ret.bind (ret_re' g3) fun subPes g4 h4 => ?_
     obtain ⟨rfl, u4, r4, d4⟩ := h4
     have dd4 : g4.drop = false := d4.trans (d3.trans d2)
-    refine Ret.bind (emit_ret _ dd4) fun merge g5 h5 => ?_
-    obtain ⟨rfl, u5, b5, r5, -⟩ := h5
+    refine Ret.bind (emit_ret _ dd4 (blkN_hop rfl ((u3.trans u4).blocks _ b2.1))) fun merge g5 h5 => ?_
+    obtain ⟨rfl, u5, b5, r5, bo5, -, e5, -⟩ := h5
     have dd5 := u5.drop.trans dd4
-    refine Ret.bind (ret_re' g5) fun proOpt g6 h6 => ?_
-    obtain ⟨rfl, u6, r6, d6⟩ := h6
-    refine Ret.bind (ret_re' g6) fun proPes g7 h7 => ?_
-    obtain ⟨rfl, u7, r7, d7⟩ := h7
+    refine Ret.bind ((ret_re' g5).spec fun _ _ e => re_blocks e) fun proOpt g6 h6 => ?_
+    obtain ⟨⟨rfl, u6, r6, d6⟩, bl6⟩ := h6
+    refine Ret.bind ((ret_re' g6).spec fun _ _ e => re_blocks e) fun proPes g7 h7 => ?_
+    obtain ⟨⟨rfl, u7, r7, d7⟩, bl7⟩ := h7
     have dd7 : g7.drop = false := d7.trans (d6.trans dd5)
-    refine Ret.bind (emit_ret _ dd7) fun opt g8 h8 => ?_
-    obtain ⟨rfl, u8, b8, r8, -⟩ := h8
-    refine Ret.bind (emit_ret _ (u8.drop.trans dd7)) fun pes g9 h9 => ?_
+    rw [← bl6, ← bl7] at e5
+    refine Ret.bind (emit_ret _ dd7 (blkN_hopP e5 (List.cons_ne_nil _ _))) fun opt g8 h8 => ?_
+    obtain ⟨rfl, u8, b8, r8, -, -, -, ne8⟩ := h8
+    have e8 := e5
+    rw [← ne8 g4.bo (by have := u6.bo; have := u7.bo; omega)] at e8
+    refine Ret.bind (emit_ret _ (u8.drop.trans dd7) (blkN_hopP e8 (List.cons_ne_nil _ _))) fun pes g9 h9 => ?_
     obtain ⟨rfl, u9, b9, r9, -⟩ := h9
     have le2 : g.re ≤ g2.re := Nat.le_trans u1.re u2.re
     unfold monoTryCall
-    refine Ret.bind (monoTryLoop_ret g8.bo subNed g3.re g7.bo g9 (u9.drop.trans (u8.drop.trans dd7)) (u9.blocks _ b8)
+    refine Ret.bind (monoTryLoop_ret g8.bo subNed g3.re g7.bo g9 (u9.drop.trans (u8.drop.trans dd7)) (u9.blocks _ b8) b9
       (fun hm => by have := hn _ hm; omega) (fun x hx => by have := hn x hx; omega)) fun o g10 h10 => ?_
     exact Ret.pure ⟨((((((((u1.trans u2).trans u3).trans u4).trans u5).trans u6).trans u7).trans u8).trans u9).trans
       h10.1, h10.2.1, by have := h10.1.re; omega, h10.2.2⟩
@@ -221,7 +229,7 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
   | none =>
     refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
     obtain ⟨u1, d1, n1⟩ := h1
-    refine Ret.bind (kerfN_ret d1 n1.laz) fun x g2 h2 => ?_
+    refine Ret.bind (kerfN_ret d1 n1) fun x g2 h2 => ?_
     obtain ⟨out, pro⟩ := x
     obtain ⟨u2, d2, b2⟩ := h2
     refine Ret.bind (ret_re' g2) fun rSub g3 h3 => ?_
@@ -229,7 +237,7 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
     refine Ret.bind (ret_re' g3) fun rFol g4 h4 => ?_
     obtain ⟨rfl, u4, r4, d4⟩ := h4
     have dd4 : g4.drop = false := d4.trans (d3.trans d2)
-    refine Ret.bind (emit_ret _ dd4) fun o g5 h5 => ?_
+    refine Ret.bind (emit_ret _ dd4 (blkN_hop rfl ((u3.trans u4).blocks _ b2.1))) fun o g5 h5 => ?_
     obtain ⟨rfl, u5, b5, r5, -⟩ := h5
     have d5 := u5.drop.trans dd4
     have f5 := ((((u1.trans u2).trans u3).trans u4).trans u5).below hf
@@ -267,15 +275,15 @@ theorem callLR_ret (hp : RunT rp) (hq : RunT rq) (hh : (hinted env.cod p).isSome
       refine Ret.bind (Q := fun cb g2 => Up g1 g2 ∧ g2.drop = false ∧ HasB g2 cb) ?cb fun callBlock g2 h2 => ?cont2
       case cb =>
         split
-        · refine (emit_ret _ d1).mono fun o g2 h => ?_
+        · refine (emit_ret _ d1 (blkN_jumpOpR _ _ _ _)).mono fun o g2 h => ?_
           obtain ⟨rfl, u, b', -⟩ := h
           exact ⟨u, u.drop.trans d1, b'⟩
         · refine Ret.bind (simpleNextL_ret d1 (hg.upw (UpW.of_up o1.up π))) fun nex g2 h2 => ?_
           obtain ⟨u2, d2, n2⟩ := h2
-          refine Ret.bind (kerfN_ret d2 n2.laz) fun x g3 h3 => ?_
+          refine Ret.bind (kerfN_ret d2 n2) fun x g3 h3 => ?_
           obtain ⟨out, pro⟩ := x
           obtain ⟨u3, d3, b3⟩ := h3
-          refine (emit_ret _ d3).mono fun o g4 h => ?_
+          refine (emit_ret _ d3 (blkN_hop rfl b3.1)).mono fun o g4 h => ?_
           obtain ⟨rfl, u, b', -⟩ := h
           exact ⟨(u2.trans u3).trans u, u.drop.trans d3, b'⟩
       obtain ⟨u2, d2, b2⟩ := h2
@@ -363,13 +371,13 @@ theorem sixTailT {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → CM
   obtain ⟨π4, w7, d7, nC⟩ := h7
   have Lz7 := Lz.upw w7
   split
-  · exact (copyN_ret d7 nC.laz Lz7).mono fun nex g' h => ⟨π4, w7.trans (UpW.of_up h.1 π4), h.2.1, h.2.2⟩
-  · refine Ret.bind (emit_ret _ d7) fun o g8 h8 => ?_
+  · exact (copyN_ret d7 nC Lz7).mono fun nex g' h => ⟨π4, w7.trans (UpW.of_up h.1 π4), h.2.1, h.2.2⟩
+  · refine Ret.bind (emit_ret _ d7 (blkN_hop nC.args nC.th)) fun o g8 h8 => ?_
     obtain ⟨rfl, u8, b8, r8, -⟩ := h8
     have d8 := u8.drop.trans d7
     refine Ret.bind (lazyShut_ret d8 b8 (Lz7.up u8)) fun lz' g9 h9 => ?_
     obtain ⟨u9, d9, l9⟩ := h9
-    exact (copyN_ret (a := ⟨nexC.laz, jmp0 g7.bo⟩) d9 ((nC.laz.up u8).up u9) l9).mono
+    exact (copyN_ret (a := ⟨nexC.laz, jmp0 g7.bo⟩) d9 ⟨rfl, u9.blocks _ b8, (nC.laz.up u8).up u9⟩ l9).mono
       fun nex g' h => ⟨π4, w7.trans (UpW.of_up ((u8.trans u9).trans h.1) π4), h.2.1, h.2.2⟩
 
 /-- **The case `%6` under `%next` returns and keeps the invariant**, from the totality of the
@@ -408,7 +416,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       | done =>
         refine Ret.bind (ret_re' g) fun r g1 e => ?_
         obtain ⟨rfl, u0, r1, d0⟩ := e
-        refine Ret.bind (emit_ret _ (d0.trans hd)) fun o g2 h2 => ?_
+        refine Ret.bind (emit_ret _ (d0.trans hd) (by blk)) fun o g2 h2 => ?_
         obtain ⟨rfl, u2, b2, r2, -⟩ := h2
         exact Ret.pure ⟨u0.trans u2, u2.drop.trans (d0.trans hd),
           (show NOK π g2 ⟨_, _⟩ from ⟨rfl, b2, lok_ofSure (sok_reg (by omega))⟩), fun h => by cases h⟩
@@ -418,7 +426,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     cases goal' with
     | done => exact absurd rfl hne
     | pick z o =>
-      refine Ret.bind (emit_ret _ d1) fun o' g2 h2 => ?_
+      refine Ret.bind (emit_ret _ d1 (by blk)) fun o' g2 h2 => ?_
       obtain ⟨rfl, u2, b2, r2, -⟩ := h2
       have d2 := u2.drop.trans d1
       have f2 := (u1.trans u2).below hf
@@ -428,7 +436,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         (lok_ofSure (sok_bunt _))).mono fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | next laz th =>
       have hn1 : NOK π g1 ⟨laz, th⟩ := hg1
-      refine Ret.bind (splitN_ret (nex := ⟨laz, th⟩) d1 hn1.laz) fun x g2 h2 => ?_
+      refine Ret.bind (splitN_ret (nex := ⟨laz, th⟩) d1 hn1) fun x g2 h2 => ?_
       obtain ⟨hed, tel, o⟩ := x
       obtain ⟨u2, d2, lh, lt, bo⟩ := h2
       refine Ret.bind (pastL_ret (nex := ⟨hed, jmp0 o⟩) d2 ⟨rfl, bo, lh⟩ hhq) fun nexh g3 h3 => ?_
@@ -442,7 +450,11 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     unfold runLCHR
     by_cases h0 : ax = 0
     · rw [if_pos h0]
-      exact (bombL_ret _ hd).mono fun nex g' h => Post.of_up h
+      refine (bombL_ret _ hd fun x e => ?_).mono fun nex g' h => Post.of_up h
+      cases goal with
+      | next laz th => cases e; exact (show NOK π g ⟨laz, th⟩ from hg).th
+      | pick z o => cases e
+      | done => cases e
     · rw [if_neg h0]
       refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
       obtain ⟨u1, d1, n1⟩ := h1
@@ -460,7 +472,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     | done =>
       refine Ret.bind (ret_re' g) fun r g1 e => ?_
       obtain ⟨rfl, u0, r1, d0⟩ := e
-      refine Ret.bind (emit_ret _ (d0.trans hd)) fun o g2 h2 => ?_
+      refine Ret.bind (emit_ret _ (d0.trans hd) (by blk)) fun o g2 h2 => ?_
       obtain ⟨rfl, u2, b2, r2, -⟩ := h2
       exact Ret.pure (Post.of_up ⟨u0.trans u2, u2.drop.trans (d0.trans hd), rfl, b2, lok_ofSure (sok_bunt _)⟩)
     | pick z o =>
@@ -469,10 +481,10 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       · exact Ret.pure (Post.of_up ⟨Up.refl g, hd, hg.1.1, hg.1.2, lok_ofSure (sok_bunt _)⟩)
       · split
         · exact Ret.pure (Post.of_up ⟨Up.refl g, hd, hg.2.1, hg.2.2, lok_ofSure (sok_bunt _)⟩)
-        · exact (bombL_ret _ hd).mono fun nex g' h => Post.of_up h
+        · exact (bombL_ret _ hd (fun _ e => by cases e)).mono fun nex g' h => Post.of_up h
     | next laz th =>
       have hn : NOK π g ⟨laz, th⟩ := hg
-      refine Ret.bind (medeN_ret th k hd hn.laz) fun o g1 h1 => ?_
+      refine Ret.bind (medeN_ret (nex := ⟨laz, th⟩) k hd hn) fun o g1 h1 => ?_
       exact Ret.pure (Post.of_up ⟨h1.1, h1.2.1, rfl, h1.2.2, lok_ofSure (sok_bunt _)⟩)
   | n2 p q info ihp ihq =>
     intro sup hpre π goal region g hd hf hg
@@ -492,29 +504,33 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       · simp only [hne, ↓reduceIte]
         refine Ret.bind ((collapseN_ret (nex := ⟨laz, th⟩) hd hn).spec fun x g' e =>
           collapse_ne_none (nex := ⟨laz, th⟩) (by simpa using hne) g x g' e) fun a g1 h1 => ?_
-        obtain ⟨⟨u1, d1⟩, ha⟩ := h1
+        obtain ⟨⟨u1, d1, hc1⟩, ha⟩ := h1
         cases a with
         | none => exact absurd rfl ha
         | some x =>
           obtain ⟨r, o⟩ := x
-          refine Ret.bind (forl_ret r o d1) fun zo g2 h2 => ?_
+          refine Ret.bind (forl_ret r o d1 (hc1 r o rfl)) fun zo g2 h2 => ?_
           obtain ⟨z, o'⟩ := zo
-          obtain ⟨u2, d2⟩ := h2
+          obtain ⟨u2, d2, bz, bo'⟩ := h2
           refine Ret.bind (ret_re' g2) fun r' g3 h3 => ?_
           obtain ⟨rfl, u3, r3, dd3⟩ := h3
-          exact (emitRunT hp (dd3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _).mono
+          exact (emitRunT hp (dd3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _
+            (blkN_two rfl rfl rfl (u3.blocks _ bz) rfl (u3.blocks _ bo'))).mono
             fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
     | pick z o =>
       refine Ret.bind (ret_re' g) fun r g1 h1 => ?_
       obtain ⟨rfl, u1, r1, d1⟩ := h1
-      exact (emitRunT hp (d1.trans hd) (u1.below hf) (by omega) _).mono fun nex g' h => Post.trans (UpW.of_up u1 π) h
+      exact (emitRunT hp (d1.trans hd) (u1.below hf) (by omega) _
+        (blkN_two rfl rfl hg.1.1 (u1.blocks _ hg.1.2) hg.2.1 (u1.blocks _ hg.2.2))).mono
+        fun nex g' h => Post.trans (UpW.of_up u1 π) h
     | done =>
       refine Ret.bind (doneBlocks_ret hd) fun x g1 h1 => ?_
       obtain ⟨o0, o1⟩ := x
-      obtain ⟨u1, d1⟩ := h1
+      obtain ⟨u1, d1, b0, b1'⟩ := h1
       refine Ret.bind (ret_re' g1) fun r g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans d1) ((u1.trans u2).below hf) (by omega) _).mono
+      exact (emitRunT hp (d2.trans d1) ((u1.trans u2).below hf) (by omega) _
+        (blkN_two rfl rfl rfl (u2.blocks _ b0) rfl (u2.blocks _ b1'))).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
   | n4 p ihp =>
     intro sup hpre π goal region g hd hf hg
@@ -527,33 +543,35 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       obtain ⟨rfl, u1, r1, d1⟩ := h1
       refine Ret.bind (ret_re' g1) fun arg g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _).mono
+      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _ (by blk)).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | pick z o =>
       refine Ret.bind (ret_re' g) fun pro g1 h1 => ?_
       obtain ⟨rfl, u1, r1, d1⟩ := h1
       refine Ret.bind (ret_re' g1) fun arg g2 h2 => ?_
       obtain ⟨rfl, u2, r2, d2⟩ := h2
-      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _).mono
+      exact (emitRunT hp (d2.trans (d1.trans hd)) ((u1.trans u2).below hf) (by omega) _
+        (blkN_two rfl rfl hg.1.1 ((u1.trans u2).blocks _ hg.1.2) hg.2.1 ((u1.trans u2).blocks _ hg.2.2))).mono
         fun nex g' h => Post.trans (UpW.of_up (u1.trans u2) π) h
     | next laz th =>
       have hn : NOK π g ⟨laz, th⟩ := hg
       refine Ret.bind (collapseN_ret (nex := ⟨laz, th⟩) hd hn) fun a g1 h1 => ?_
-      obtain ⟨u1, d1⟩ := h1
-      refine Ret.bind (Q := fun _ g2 => Up g1 g2 ∧ g2.drop = false) ?m4 fun x g2 h2 => ?k4
+      obtain ⟨u1, d1, hc1⟩ := h1
+      refine Ret.bind (Q := fun x g2 => Up g1 g2 ∧ g2.drop = false ∧ HasB g2 x.2) ?m4 fun x g2 h2 => ?k4
       case m4 =>
         cases a with
-        | some x => exact Ret.pure ⟨Up.refl g1, d1⟩
+        | some x => exact Ret.pure ⟨Up.refl g1, d1, hc1 x.1 x.2 rfl⟩
         | none =>
           refine Ret.bind (ret_re' g1) fun r g2 h2 => ?_
           obtain ⟨rfl, u2, r2, d2⟩ := h2
           rw [if_pos hn.args]
-          exact Ret.pure ⟨u2, d2.trans d1⟩
+          exact Ret.pure ⟨u2, d2.trans d1, u2.blocks _ (u1.blocks _ hn.th)⟩
       obtain ⟨pro, th'⟩ := x
-      obtain ⟨u2, d2⟩ := h2
+      obtain ⟨u2, d2, bth⟩ := h2
       refine Ret.bind (ret_re' g2) fun arg g3 h3 => ?_
       obtain ⟨rfl, u3, r3, d3⟩ := h3
-      exact (emitRunT hp (d3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _).mono
+      exact (emitRunT hp (d3.trans d2) (((u1.trans u2).trans u3).below hf) (by omega) _
+        (blkN_hop rfl (u3.blocks _ bth))).mono
         fun nex g' h => Post.trans (UpW.of_up ((u1.trans u2).trans u3) π) h
   | n5 p q ihp ihq =>
     intro sup hpre π goal region g hd hf hg
@@ -572,33 +590,34 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     case m5 =>
       cases goal with
       | pick z o =>
-        refine (emit_ret _ dd2).mono fun o g3 h => ?_
+        refine (emit_ret _ dd2 (blkN_two rfl rfl hg.1.1 (u02.blocks _ hg.1.2) hg.2.1 (u02.blocks _ hg.2.2))).mono
+          fun o g3 h => ?_
         obtain ⟨rfl, u, b', -⟩ := h
         exact ⟨u, u.drop.trans dd2, b'⟩
       | done =>
         refine Ret.bind (doneBlocks_ret dd2) fun x g3 h3 => ?_
         obtain ⟨o0, o1⟩ := x
-        refine (emit_ret _ h3.2).mono fun o g4 h => ?_
+        refine (emit_ret _ h3.2.1 (blkN_two rfl rfl rfl h3.2.2.1 rfl h3.2.2.2)).mono fun o g4 h => ?_
         obtain ⟨rfl, u, b', -⟩ := h
-        exact ⟨h3.1.trans u, u.drop.trans h3.2, b'⟩
+        exact ⟨h3.1.trans u, u.drop.trans h3.2.1, b'⟩
       | next laz th =>
         have hn : NOK π g2 ⟨laz, th⟩ := NOK.up (nex := ⟨laz, th⟩) hg u02
         refine Ret.bind (collapseN_ret (nex := ⟨laz, th⟩) dd2 hn) fun a g3 h3 => ?_
-        obtain ⟨u3, d3⟩ := h3
+        obtain ⟨u3, d3, hc3⟩ := h3
         cases a with
         | none =>
           simp only
           rw [if_pos hn.args]
-          refine (emit_ret _ d3).mono fun o g4 h => ?_
+          refine (emit_ret _ d3 (blkN_hop (th := jmp0 th.there) rfl (u3.blocks _ hn.th))).mono fun o g4 h => ?_
           obtain ⟨rfl, u, b', -⟩ := h
           exact ⟨u3.trans u, u.drop.trans d3, b'⟩
         | some x =>
           obtain ⟨r, o⟩ := x
-          refine Ret.bind (forl_ret r o d3) fun zo g4 h4 => ?_
+          refine Ret.bind (forl_ret r o d3 (hc3 r o rfl)) fun zo g4 h4 => ?_
           obtain ⟨z, o'⟩ := zo
-          refine (emit_ret _ h4.2).mono fun o g5 h => ?_
+          refine (emit_ret _ h4.2.1 (blkN_two rfl rfl rfl h4.2.2.1 rfl h4.2.2.2)).mono fun o g5 h => ?_
           obtain ⟨rfl, u, b', -⟩ := h
-          exact ⟨(u3.trans h4.1).trans u, u.drop.trans h4.2, b'⟩
+          exact ⟨(u3.trans h4.1).trans u, u.drop.trans h4.2.1, b'⟩
     obtain ⟨u3, d3, b3⟩ := h3
     have l3 := u3.re
     have f3 := (u02.trans u3).below hf
@@ -622,10 +641,10 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       refine Ret.bind (hq π1 goal region g1 d1 (w1.1.below hf) (hg.upw w1)) fun nex0 g2 h2 => ?_
       obtain ⟨π2, w2, d2, n0⟩ := h2
       have n1' := n1.upw w2
-      refine Ret.bind (emit_ret _ d2) fun yes g3 h3 => ?_
+      refine Ret.bind (emit_ret _ d2 (blkN_hop n0.args n0.th)) fun yes g3 h3 => ?_
       obtain ⟨rfl, u3, b3, r3, bo3, t3, e3, -⟩ := h3
       have d3 := u3.drop.trans d2
-      refine Ret.bind (emit_ret _ d3) fun nuh g4 h4 => ?_
+      refine Ret.bind (emit_ret _ d3 (blkN_hop n1'.args (u3.blocks _ n1'.th))) fun nuh g4 h4 => ?_
       obtain ⟨rfl, u4, b4, r4, bo4, t4, e4, ne4⟩ := h4
       have d4 := u4.drop.trans d3
       refine Ret.bind (setTag_ret g2.bo region g4) fun _ g5 h5 => ?_
@@ -662,7 +681,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     unfold runLCHR
     refine Ret.bind (simpleNextL_ret hd hg) fun next g1 h1 => ?_
     obtain ⟨u1, d1, n1⟩ := h1
-    refine Ret.bind (intoN_ret hpre.1 d1 n1.laz) fun x g2 h2 => ?_
+    refine Ret.bind (intoN_ret hpre.1 d1 n1) fun x g2 h2 => ?_
     obtain ⟨don, rec, o⟩ := x
     obtain ⟨u2, d2, ld, lr, bo⟩ := h2
     refine Ret.bind (pastL_ret (nex := ⟨rec, jmp0 o⟩) d2 ⟨rfl, bo, lr⟩ (hinted_some v sup hpre.2.1))
@@ -723,7 +742,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     unfold runLCHR
     refine Ret.bind (simpleNextL_ret hd hg) fun nex g1 h1 => ?_
     obtain ⟨u1, d1, n1⟩ := h1
-    refine Ret.bind (kerfN_ret d1 n1.laz) fun x g2 h2 => ?_
+    refine Ret.bind (kerfN_ret d1 n1) fun x g2 h2 => ?_
     obtain ⟨out, pro⟩ := x
     obtain ⟨u2, d2, b2⟩ := h2
     refine Ret.bind (ret_re' g2) fun rPath g3 h3 => ?_
@@ -731,7 +750,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     refine Ret.bind (ret_re' g3) fun rRef g4 h4 => ?_
     obtain ⟨rfl, u4, r4, d4⟩ := h4
     have dd4 : g4.drop = false := d4.trans (d3.trans d2)
-    refine Ret.bind (emit_ret _ dd4) fun o g5 h5 => ?_
+    refine Ret.bind (emit_ret _ dd4 (blkN_hop rfl ((u3.trans u4).blocks _ b2.1))) fun o g5 h5 => ?_
     obtain ⟨rfl, u5, b5, r5, -⟩ := h5
     have d5 := u5.drop.trans dd4
     have f5 := ((((u1.trans u2).trans u3).trans u4).trans u5).below hf
@@ -795,7 +814,7 @@ theorem runLCHR_kerfPre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
       runLCHR env snd mono Option.none nm (CGoalL.done : CGoalL S) [] gen0 = some (nex, g1) ∧ KerfPre g1 nex := by
   obtain ⟨nex, g1, e, π', -, d, n⟩ :=
     runLCHR_ret env snd mono h6 nm Option.none hpre (fun o => o) CGoalL.done [] gen0 gen0_drop gen0_below trivial
-  exact ⟨nex, g1, e, d, (lok_nodes n.laz).1, (lok_nodes n.laz).2⟩
+  exact ⟨nex, g1, e, d, (lok_nodes n.laz).1, (lok_nodes n.laz).2, n.args, n.th⟩
 
 /-! ## The case `%6` under `%next`, by its phases -/
 
@@ -806,7 +825,7 @@ theorem copyAll_ret : ∀ (bys : List (Lazy S)) {π : Nat → Nat} {g : Gen Map}
   | [], π, g, nex, hd, hn, _ => by unfold copyAll; exact Ret.pure ⟨Up.refl g, hd, hn⟩
   | b :: rest, π, g, nex, hd, hn, hb => by
     unfold copyAll
-    refine Ret.bind (copyN_ret hd hn.laz (hb b List.mem_cons_self)) fun nex1 g1 h1 => ?_
+    refine Ret.bind (copyN_ret hd hn (hb b List.mem_cons_self)) fun nex1 g1 h1 => ?_
     exact (copyAll_ret rest h1.2.1 h1.2.2 (fun b' hb' => (hb b' (List.mem_cons_of_mem _ hb')).up h1.1)).mono
       fun nex' g' h => ⟨h1.1.trans h.1, h.2.1, h.2.2⟩
 
@@ -870,7 +889,7 @@ theorem sixT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Bool}
     · rename_i c1
       have c1' : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = false := by simpa using c1
       split
-      · refine Ret.bind (kerfN_ret (nex := ⟨laz, th⟩) hd hn.laz) fun x g1 h1 => ?_
+      · refine Ret.bind (kerfN_ret (nex := ⟨laz, th⟩) hd hn) fun x g1 h1 => ?_
         obtain ⟨out, pro⟩ := x
         obtain ⟨u1, d1, b1, lt1⟩ := h1
         rw [sixNextLC_sure]
