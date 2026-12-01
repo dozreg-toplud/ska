@@ -1519,6 +1519,7 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 | `Glue/Wire17.lean` | Track G (Gaps 22 (s)): the wiring of `gap17`.  `I17` (`I14` and P's `PGood9`), `Rd17` (`Rd14` and `jets-hot = ~`), `invStart17`, `PokeLeaves17` (`model`, `good9`), `pokeLeaves16_of_17`, `pokeLeaves17_of_P14` (P's top as P states it; NOT used: its `hG` is the old `UnaryGateAt`), `reachOn17`, `ringVals_of_good6`, `bake16_of_drops` (Q's `BakeDrops`), `consFragB_fragX`. |
 | `Glue/Assemble17.lean` | Track G (Gaps 22 (s), (t)): THE ASSEMBLY, seventeenth pass, at the SOFT reference `refS D` (since 2026-12-01, G2).  `StableLeaves` (`RingBlindD` G, `StableDR` G, `SndFrame` Q; `FastSub` is P's `fastSub_of`), `PokeParts17` (`full` K, `reach` K, `direJets` P; **`PokeParts17.leaves`**: `PokeLeaves17` by P's `pokeModel_of_fast`), `UnaryLeaves17` (`gate8`, `flags`, `outH`, `env`, `cache`; **`unaryAtS_of`**: `UnaryAtR` at `refS` by `unaryAtR_of` and K's `unaryOutR_of_gate8`, the one place K's gate enters), **`pokeState17`** (`PokeStateR` at `refS`, `I17`, by `pokeStateS`), **`gap17`**, **`full17`**, `gap17_plainH`: `gap_of_leaves` at `refS D` with `compHypS`; `DireGood6` by P's `direGood6_of` from `DireKey`. Track N (2026-12-01, the reach narrowed to the issued pokes): `PokeParts17` is `full` (K), `fullKeeps` (K: `%full` keeps `PGood9` at a reached state; it replaces `reach`, now `reach9_of`) and `dire : DireParts Ar` (it replaces `direJets : PokeDireJets Ar`; `PokeDire` is `pokeDire_of`); `PokeParts17.leaves` takes K's `gate8` and `flags`. |
 | `Glue/RefSoft.lean` | Track G2 (Gaps 22 (t)): the soft reference.  `softR D` (I's `finishLFCS2` of `D.inl`, table's `+sound`), **`refS D`** (`refR D` where it answers, `softR D` where not: the members whose compile makes a soft call, where `refR` is `none`), `refS_of_refR`, `refS_cases`, `refS_true`, `refN_refS_le`; **`SoftLeaves`** (I; `contract` also C, J: `contract`, `stable`, `jets` at soft-only bells); `refS_jets_moves`, **`pokeStateS`** (A's theorems where `refR` answers), **`compHypS`** (`CompHypOnR` at `refS`: `contractR_of` at the needs of `refS`, `SoftLeaves.contract` at soft bells). |
+| `Glue/SccLeaf.lean` | Track I5 (Gaps 21.22 (8), LEDGER 10 `scc`): the leaf `CompLeaves16.scc` from named leaves.  `SccAt` (the field with `CacheOKR` of the start in front: finding F2, the hit), `SccWrites Ar W I` (what `+compile-scc` writes against any written reference `W`), `WritesLe`, **`sccAt_of`**, `scc_of` (the field as stated, from `hReach`); `FinData`, `SccFinal Ar F I` (the pill's loop on the soft model: every new `nary` entry is `finishLFCS2` at the final pass's data; FALSE where the final pass pessimizes: finding F1, `tools/hoon/pessfinal.py`), `DFix D F I` (the ONE condition on `D`: the soft model at its pieces is the soft model at the final pass's data; `tools/hoon/sccwrites.hoon`), `sccWrites_softR`, `SoftAgree` (R), `writesLe_softR`, `sccAt17_of`, **`scc17_of`** (the term for the field at `refS D`, `I17`); `compileSccP_csi` (the route's `+compile-scc` is `+compile-scc-in` on the same sample); `rinOk_ringOf`, **`rinOk_cole17`**, `rinOk_envOf17` (the rings of `call.cole` at an `I17` state are ring nouns: `hring` of `csi_gate_ranked_soft2F`). |
 | `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every `DirOk` key; at every hint-free key it is false: memo-keyed calls, `tools/hoon/dirokdump.hoon`), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the keys that are not `DirOk`, open: the hinted keys, and the memo-keyed keys, whose model case exists, `Ska/CompMemoCheck.lean`, but not their pill link), **`unaryOutR_of_gate8`**. |
 | `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (the hinted half, open), **`unaryOutR_of_gate8`**. |
 | `Glue/UnaryGate8.lean` | (README Gaps 19 (h), track K) `UnaryOutR` from a record with NO ring field: **`codeRingAt_of_good`** (the direct callees' ring facts are state facts at `PGood6`, `jets-hot = ~`, `FlagsLoob`), `GateRest8All` (`GateRest8` at every hint-free key; its field `dir` is `DirOk`, which holds the memo-keyed calls since K8, 2026-12-01), **`unaryOut_of_gate8`** (`+compile-unary` is `finishLUCMR`), `UnaryOutH` (`UnaryOutR` at the hinted keys, open), **`unaryOutR_of_gate8`**. |
@@ -7568,6 +7569,29 @@ import only its theorems.  So:
        (`crd_blk_doneS`, `crd_from7NTS`, `crd_callNTS`, `comp_run_n2_softNT`) still at `rin ~`.
        `MemDoneCallS2` lost its field `FinGateS2`: `csi_gate_ranked_soft2F` takes
        `∀ b, RinOk (r.env.ring b)` (P's `reach_ringVals`) and gives it by `finGateS2_of`.
+       (8) 2026-12-01 (I5): THE LEAF `scc` (`Glue/SccLeaf.lean`).  Two findings.  F1: THE FINAL
+       PASS PESSIMIZES (`tools/hoon/pessfinal.py`, cases `r4-9`, `r5-57`): on `%done` with
+       `need-pessimized` other than `need-new`, `member` puts `(finish `need-pessimized)`, the
+       `+coerce-soft` branch (5 of 349 members of `sccfall`'s corpus, none of `sccreal.py`'s
+       65; on real code 8 of the 839 n-ary functions of `ream`, `tools/hoon/pessreal.hoon`); `refR` / `softR` are `(finish ~)` and no model has `+coerce-soft`, so `scc` and
+       `callee` are FALSE there at a `D` that is the compiler's; the reference needs the
+       pessimized need as one more piece of `D` and a model, pill link and contract of
+       `+coerce-soft`.  F2: the first conjunct of `scc` has no `CacheOKR` premise, and on a hit
+       the returned entries are old ones (`SccAt` is the field with the premise; its one use
+       has it).  THE THEOREM: `scc17_of`, the field at `refS D`, `I17`, from `SccFinal Ar F I17`
+       (the pill's loop on the soft model, per new `nary` entry `finishLFCS2` at the final
+       pass's data `F`), `DFix D F I17` (the one condition on `D`: the straights agree, not the
+       environments as functions; `sccwrites.hoon`), `SoftAgree Ar D` (R) and
+       `hReach` (F2).  `rinOk_cole17`: `hring` of `csi_gate_ranked_soft2F` at an `I17` state.
+       What `SccFinal` still needs, in order: (i) `compileSccP_csi` (done) and the decode of
+       the result nouns; (ii) the hit by `csi_hit`; (iii) on a miss `csi_gate_ranked_soft2F`,
+       whose conclusion keeps only `MlStr` and the needs: `mem_done_stepS2` has the straight
+       (`hs`) and drops it at `mlStr_put`, so `LoopRS` must carry "the final entry is
+       `finishLFCS2 (envDoneS2 ..)`'s" and `RK` the same of the entries a nested miss writes;
+       (iv) its hypotheses: `Ranked`, `SweepLeft` (A), `MemDoneCallS2` (K's
+       `CompRunAtXTS (runLCS2 ..)` is proved on soft-free parts and one corpus tail call only:
+       the soft tail at a ring is a small part of that), `hcs` (`+coerce-soft`, F1), and
+       `Hyp.shape` (`%done` and `%must` agree) for the views of the final pass.
 22. **The ledger** (track G, 2026-11-27, `LEDGER.md`, `lemmas/Glue/`).  `LEDGER.md` traces
     every field of `Gap` (`Assembly.lean`) down to its open leaves, with the mismatches
     between the shapes the fields need and the shapes the tracks prove (M1 to M18), and the
