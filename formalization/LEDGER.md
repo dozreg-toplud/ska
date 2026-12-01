@@ -1734,6 +1734,13 @@ also feed `direPokeAt`):
   (all 145 `sccstress` SCCs end); open.
 - `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`.
   Believed true on the classes' nomms; open.
+  Since T (2026-12-01): its statement is `answers17_refS` from the route and TWO leaves: `UnaryReturns Ar`
+  (as `root`) and `NaryReturns Ar (refS D)` (I: `+compile-scc` returns and holds the bell where `refS` has
+  an n-ary form and `nary.cache` none); `+scc-of` returns by `sccOfP_total`.  The field stays in the record
+  until `Assemble16.lean` is free (replace it by the two leaves).
+- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`:
+  `ref0`'s compiled nomms are in the class, with the needs of `refS` (at a soft member `ref0` is
+  `none`: vacuous there).  Believed true on the classes' nomms; open.
 - `optPill` (P): the pill's `+optimize` on `ref0`'s forms.  Believed true; open.
 - `inlPill` (no owner): `+inlined` is `inlinedM`.  Believed true; open.
 - `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  TRUE at callers of soft
@@ -1780,6 +1787,10 @@ is `regFastOK_of idxSets regFastRet`):
   (`Compiler/RegisterFastHalts.lean`); the field is gone from `HaltLeaves16`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
   `refR` there).  Believed true; open.
+  Since T (2026-12-01, `Glue/Answers17.lean`): DERIVED by `rootAnswers17` / `haltLeaves17` from the route,
+  `UnaryLeaves17`, `optRing` and ONE leaf, `UnaryReturns Ar` (`+compile-unary` returns at every key of a
+  `PGood6` state with `jets-hot = ~`; the same as `MonoRunTotal`: under K's record the model run answers);
+  `full17_root` is `full17` with `hH` replaced by it.  Checked: `tools/hoon/answers.hoon` (README Gaps 34).
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`):
 - `fast` (F): `RegFastRet RegsGood`, the pill's `+register-fast` returns on tidy socks at
