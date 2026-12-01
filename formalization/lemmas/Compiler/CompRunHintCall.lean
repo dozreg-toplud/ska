@@ -14,16 +14,18 @@ call, also those under a hint (`HintCalls` stopped at a direct call with
 `HintSound` with the parts of a direct call; since the same session all
 three also take `[12 p q]` (`partH_n12`, `CompRunHint12.lean`).
 
-* `crx_iff_mmH`, `partLMH_of_partH`: `PartH` at `XM E msup` is what the
-  generated direct call with no memo key (`CompRunHintDir.lean`,
-  `tools/gen/runhintdir.py`) takes of a part.
-* `partRTR_of_partH`, `caseDMR_runLCH`, **`partH_n2_key`** (track K, 2026-12-01): the direct
-  call at ANY memo key with hinted parts, from the ring link generic in the run
-  (`comp_run_n2_directXTTG`, `res_n2_directMR`) at `R = runLCHR env snd true msup`, `rin = ~`,
-  threaded since K12 (any `Y` with `YOk`, `CallOkT`: the call may miss).
-* **`comp_run_hintC`**: every member whose direct calls meet `CallOk` (at their memo key) and
-  whose kept hints meet `SoundAt` is a `PartH` at `XM E msup`; the call case by
-  `partH_n2_key`.
+* `partRTR_of_partH`, `caseDMR_runLCHR`, **`partH_n2_key`** (track K): the direct call at ANY memo
+  key with hinted parts, from the ring link generic in the run (`comp_run_n2_directXTTG`,
+  `res_n2_directMR`) at `R = runLCHR env snd true msup` (the hinted run through rings,
+  `Ska/CompRingRunH.lean`) and `rin = env.ring b`, threaded (any `Y` with `YOk`), `CallOkTG`: the
+  call may miss and its callee may have a ring (K13).
+* **`comp_run_hintC`**: every member whose direct calls meet `CallOkTG` (at their memo key) and
+  whose kept hints meet `SoundAt` is a threaded part (`PartRTR .. (runLCHR env snd true msup)`, any
+  `Y` with `YOk`) at `XM E msup`; the structural cases by the threaded copies of
+  `CompRunHint*.lean` (`tools/gen/runhintr.py`), the call case by `partH_n2_key`.  The old
+  statement (`PartH`, `CallOk`) is the instance `Y = (· = ·)` (`partH_iff`, `callOkT_of`,
+  `callOkTG_of_T`).  The keyless call against the no-ring run (`CompRunHintDir.lean`, track Q) is
+  gone: it was the `callDM` form, superseded by `partH_n2_key` since K10.
 -/
 
 namespace Formalization

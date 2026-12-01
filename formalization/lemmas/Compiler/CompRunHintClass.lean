@@ -15,11 +15,13 @@ hint-free; since 2026-11-27 (second session) also the kept static tag
 `!:`, `%slog`, `%hunk`, ...: `partH_n11d_kept`), with `+sound` returning the
 model's `snd` on the formula under every kept hint (`HintSound`).
 **`comp_run_hint`**: every member whose direct calls meet
-`CallOk` is a `PartH` at `XM E msup` (the link against `runLCHR env snd true
-msup` on every goal with `GInv`, its result, `+past`), by induction: the
-hint-free constructors by the copies of `CompRunHint*.lean`
+`CallOkTG` (`DirCallsTG` at a call) is a threaded part at `XM E msup` (`PartRTR ..
+(runLCHR env snd true msup)`, any `Y` with `YOk`: the link against the hinted run
+through rings on every goal with `GInv`, its result, `+past`), by induction: the
+hint-free constructors by the threaded copies of `CompRunHint*.lean`
 (`tools/gen/runhintr.py`), the hint by `partH_n11s`, a direct call (hint-free)
-by `comp_run_dir` through `runLCH_eq` (`partH_of_partR`).
+by `comp_run_dirTG` through `runLCHR_noHint` (`partH_of_partR`).  The old statement
+(`PartH`, `CallOk`) is the instance `Y = (· = ·)` (K13).
 -/
 
 namespace Formalization
