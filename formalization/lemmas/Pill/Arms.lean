@@ -2310,6 +2310,36 @@ abbrev «s15/by/val».cax : Nat := 702
 
 theorem «s15/by/val».arm_at : slot? «s15/by/val».bax «s15/by».bat = some «s15/by/val».arm := by kernel_rfl
 
+def «s15/map».arm : Noun := ((slot? 934 nha4b3baaed5ba).getD (A 0))
+
+/-- `s15/map`: its axis in the battery of its core. -/
+abbrev «s15/map».bax : Nat := 8102
+
+/-- `s15/map`: its axis in its core (the `[9 cax ..]` of a caller); axis 68719472550 of `core`. -/
+abbrev «s15/map».cax : Nat := 12198
+
+theorem «s15/map».arm_at : slot? «s15/map».bax «s15».bat = some «s15/map».arm := by kernel_rfl
+
+def «s16/tree».arm : Noun := ((slot? 124 nh065deb84a82a).getD (A 0))
+
+/-- `s16/tree`: its axis in the battery of its core. -/
+abbrev «s16/tree».bax : Nat := 892
+
+/-- `s16/tree`: its axis in its core (the `[9 cax ..]` of a caller); axis 17179868540 of `core`. -/
+abbrev «s16/tree».cax : Nat := 1404
+
+theorem «s16/tree».arm_at : slot? «s16/tree».bax «s16».bat = some «s16/tree».arm := by kernel_rfl
+
+def «s16/pair».arm : Noun := ((slot? 28 nh065deb84a82a).getD (A 0))
+
+/-- `s16/pair`: its axis in the battery of its core. -/
+abbrev «s16/pair».bax : Nat := 220
+
+/-- `s16/pair`: its axis in its core (the `[9 cax ..]` of a caller); axis 4294967132 of `core`. -/
+abbrev «s16/pair».cax : Nat := 348
+
+theorem «s16/pair».arm_at : slot? «s16/pair».bax «s16».bat = some «s16/pair».arm := by kernel_rfl
+
 def «s9/bell».arm : Noun := ident_mold.arm
 
 /-- `s9/bell`: its axis in the battery of its core. -/

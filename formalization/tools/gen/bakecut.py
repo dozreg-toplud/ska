@@ -28,6 +28,9 @@ WHICH INNER CORE IS WHICH (read off the Nock; `P` = `s8/bake-graph/$`):
     s8/know/$/^0      the trap `|.` of `+know` (its `loop`)   kwTrap
     s8/know/$/^0/$/^0 the trap of the `mole` of its `%10` case (inside kwN10)
     s15/by/val        the arm `+val:by`                       bvArm, its trap bvLoop
+    s15/map           the arm `+map`: mapArm, its builder mapBuilder (`s15/map/$`), the mold
+                      `(map key value)` mapMold (`s15/map/$/^0/$`); `s16/tree` and `s16/pair`
+                      the same: treeArm, treeBuilder, treeMold, pairArm, pairBuilder, pairMold
 
 THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
 `fold` of `+know` is `&`: `[8 [1 0]]`):
@@ -321,6 +324,26 @@ BV = cut('bvArm', va, (8, (1, 0), 8, (1, 'bvLoop'), 9, 2, 0, 1), [('bvLoop', 'th
          'bvArm')
 same(BV['bvLoop'], 's15/by/val/^0/$')
 
+# the mold `(map key value)` (layer 2) and what its bunt runs: the builders `tree` and `pair`
+# of layer 1 (the bunt of the sample of the final gate runs `$:(map bell MOLD)`)
+gb_ = lambda nm: (8, '*', (1, nm), 0, 1)                   # a mold builder under its default molds
+ma = root('mapArm', 's15/map', 'the arm `+map`: its builder under the default molds')
+MP = cut('mapArm', ma, gb_('mapBuilder'), [('mapBuilder', 'the battery of the builder of `+map`')], 'mapArm')
+same(MP['mapBuilder'], 's15/map/$')
+MB = cut('mapBuilder', MP['mapBuilder'], gt('mapMold'), [('mapMold', 'the battery of the mold `(map key value)`')],
+         'mapBuilder')
+same(MB['mapMold'], 's15/map/$/^0/$')
+ta = root('treeArm', 's16/tree', 'the arm `+tree`: its builder under the default mold')
+TA = cut('treeArm', ta, gb_('treeBuilder'), [('treeBuilder', 'the battery of the builder of `+tree`')], 'treeArm')
+same(TA['treeBuilder'], 's16/tree/$')
+cut('treeBuilder', TA['treeBuilder'], gt('treeMold'), [('treeMold', 'the battery of the mold `(tree node)`')],
+    'treeBuilder')
+pa = root('pairArm', 's16/pair', 'the arm `+pair`: its builder under the default molds')
+PA = cut('pairArm', pa, gb_('pairBuilder'), [('pairBuilder', 'the battery of the builder of `+pair`')], 'pairArm')
+same(PA['pairBuilder'], 's16/pair/$')
+cut('pairBuilder', PA['pairBuilder'], (8, ((0, 50), 0, 54), (1, 'pairMold'), 0, 1),
+    [('pairMold', 'the battery of the mold `(pair p q)`')], 'pairBuilder')
+
 # Lean text, as `cut_text` writes it; the end of the worklist as the print `psF` (its trap is
 # kept whole, with no equation), cell counts capped
 HUGE = {'bgArm', 'bgBat', 'bgWork', 'bgEnd', 'bgPrTrap'}
@@ -353,4 +376,7 @@ lines.append('theorem bgEnd_eq : bgEnd = psF %d %d bgPrTrap bgFin := by kernel_r
              % (norm(PR['X'][0])[1], norm(PR['n'][0])[1]))
 for nm, path in [('bgArm', P), ('nmArm', 's8/norm-sock'), ('usArm', 's8/uni-sock'), ('kwArm', 's8/know')]:
     lines.append('theorem ana_%s : slot? %s ana = some %s := by kernel_rfl' % (nm, lax(path), nm))
+for nm, path, core in [('mapArm', 's15/map', 'layer2'), ('treeArm', 's16/tree', 'layer1'),
+                       ('pairArm', 's16/pair', 'layer1')]:
+    lines.append('theorem %s_%s : slot? %s %s = some %s := by kernel_rfl' % (core, nm, lax(path), core, nm))
 sys.stdout.write('\n'.join(lines) + '\n')
