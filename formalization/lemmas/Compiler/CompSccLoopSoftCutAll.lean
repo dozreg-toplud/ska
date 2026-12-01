@@ -8,8 +8,8 @@ import lemmas.Compiler.CompFrom
 `CompSccLoopSoftEmitTrap.lean` links `+soft-cut` (line 5610) on the needs `%none` / `%this`.  Here
 the rest, against the model of `lemmas/Ska/SccLoopSoftTry.lean`:
 
-* `sq_sa_gate`: `+sure-at` (line 7682, arm `0x2bbe` of `compK`) is `sureAt`;
-* `sq_sp_gate`: `+soft-pair` (line 5582, battery slot 13652 of `comp.door`) is `softPair`;
+* `sq_sa_gate`: `+sure-at` (line 7701, `s6/sure-at`) is `sureAt`;
+* `sq_sp_gate`: `+soft-pair` (line 5573, `s6/comp/$/soft-pair`) is `softPair`;
 * `sq_sx`: `+soft-axis` (line 5558) is `softAxis` on every need;
 * **`sk_gate`**: `+soft-cut` is `softCutM` on every need (`SkOn`): the cell branches after their
   tests are `softCutGo` (`sk_goP`, `sk_goB`: two `re`, the two sides by induction, the last push
@@ -248,7 +248,7 @@ def sqCB0 : Noun :=
 -- END softcutall
 
 theorem sq_sa_at : slot? armtab.«s6/sure-at».cax compK = some sqSaArm := by kernel_rfl
-theorem sq_sp_at : slot? 13652 comp.door = some sqSpArm := by kernel_rfl
+theorem sq_sp_at : slot? armtab.«s6/comp/$/soft-pair».bax comp.door = some sqSpArm := by kernel_rfl
 theorem sq_sxCell_eq : sxCell = C (A 6) (C (C (A 3) (C (A 0) (A 24))) (C sqSxPair (C (A 11) (C sqSxHint sqSxB0)))) := rfl
 theorem sq_skCell_eq : skCell = C (A 6) (C (C (A 3) (C (A 0) (A 116))) (C sqCP0 (C (A 11) (C sqCHint
     (C (A 6) (C sqCBTest (C (C (A 0) (A 0)) sqCB0))))))) := rfl
@@ -443,7 +443,7 @@ theorem sq_sp_arm (d : Noun) : nock d sqSpArm = some (C sqSpBat (C sqSpBunt d)) 
   unfold sqSpArm; generalize sqSpBat = B; generalize sqSpBunt = U; simp [nock_exec]
 
 /-- **`+soft-axis` is `softAxis`**, on every need. -/
-theorem sq_sx {ctx : Noun} (hc : CompIn ctx) (Dr G M : Noun) (hsp : slot? 13652 Dr = some sqSpArm)
+theorem sq_sx {ctx : Noun} (hc : CompIn ctx) (Dr G M : Noun) (hsp : slot? armtab.«s6/comp/$/soft-pair».bax Dr = some sqSpArm)
     {axs : List (Nat × Nat)} (hM : AxsRel M axs) : ∀ ned : Need,
     nock (C sxBat (C (C ned.toNoun M) (C Dr (C G ctx)))) sxBat = some (saxN (softAxis axs ned))
   | Need.none => by

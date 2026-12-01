@@ -2,9 +2,9 @@ import lemmas.Compiler.CompSccLoopSoftEmitBase
 
 /-! # `+soft-emit`: the push `seCut` on `%this` / `%none` requirements (README Gaps 21.17)
 
-The push `seCut` of `seBat` is the trap over `req.s` that calls `+soft-cut` (line 5604, battery
-axis 220588 of the door, `skArm`) at each requirement and welds its lists in front of `acc`.
-`+soft-cut` first calls `+soft-axis` (line 5552, battery axis 4062, `sxArm`), which on `%this r`
+The push `seCut` of `seBat` is the trap over `req.s` that calls `+soft-cut` (line 5601, `s6/comp/$/soft-cut`,
+`skArm`) at each requirement and welds its lists in front of `acc`.
+`+soft-cut` first calls `+soft-axis` (line 5549, `s6/comp/$/soft-axis`, `sxArm`), which on `%this r`
 is `+get:by` of `r` in `axs`.  On a need `%none` or `%this` (the case of the corpus) neither
 `+sure-at` nor the cell paths are reached:
 
@@ -76,8 +76,8 @@ def skBat : Noun :=
 /-- `+soft-cut`: the gate. -/
 def skArm : Noun := C (A 8) (C (C (A 1) skBunt) (C (C (A 1) skBat) (C (A 0) (A 1))))
 
-theorem sx_at : slot? 4062 comp.door = some sxArm := by kernel_rfl
-theorem sk_at : slot? 220588 comp.door = some skArm := by kernel_rfl
+theorem sx_at : slot? armtab.«s6/comp/$/soft-axis».bax comp.door = some sxArm := by kernel_rfl
+theorem sk_at : slot? armtab.«s6/comp/$/soft-cut».bax comp.door = some skArm := by kernel_rfl
 
 /-- The trap of `seCut`. -/
 def skTrap : Noun :=

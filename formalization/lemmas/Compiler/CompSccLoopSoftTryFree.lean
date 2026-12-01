@@ -8,14 +8,14 @@ import lemmas.Compiler.CompLeapPass
 On the subject after `fail` (`tfS`: `fail`, `pes`, then `tzS`):
 * `tf_def`: the push `tpYN8`, `=/  def  (silt (zing (turn tries |=([q r ned] (flatten-need ned)))))`
   (line 5458), a set noun of `softDefs tries` (`SawRel`);
-* `+soft-free` (line 5490, battery slot `882367` of `comp.door`, `tf_at`): the arm `tfArm`, its trap
+* `+soft-free` (line 5481, the arm `s6/comp/$/soft-free`, `tf_at`): the arm `tfArm`, its trap
   `tfTrap` cut at its tests (`tfR1` .. `tfR5`; `tfOr` the test of `las` and `seen`, `tfGot` the
   `+got:by`, `tfLien` the `+lien` over the body with the gate `tfG1Bat`, `tfNex` the successors);
   `tf_trap`: with fuel above the potential `softPot` (`softFuel` is), the trap is the model
   `softFreeF` (`some b` as `loob b`, `none`, a missing block, as the crash of `+got:by`);
 * `tf_test`: the `?.` of `tpYN9` goes to `tpYNY0` (`&`) or `tpYNN0` (`|`) as the model says, and
   crashes where the model is `none`.
-The arm's names were printed from the pill by `tools/gen/nouns.py` (slot `882367` of `comp.door`). -/
+The arm's names were printed from the pill by `tools/gen/nouns.py` (the arm `s6/comp/$/soft-free`). -/
 
 namespace Formalization
 namespace Compiler
@@ -77,8 +77,8 @@ def tfArm : Noun :=
   (C (A 8) (C (C (A 1) tfBunt) (C (C (A 1) tfBat) (C (A 0) (A 1)))))
 
 
-/-- `+soft-free` is at battery slot `882367` of the door (core arm `0x1576bf`). -/
-theorem tf_at : slot? 882367 comp.door = some tfArm := by kernel_rfl
+/-- `+soft-free` is the arm `s6/comp/$/soft-free` of the door. -/
+theorem tf_at : slot? armtab.«s6/comp/$/soft-free».bax comp.door = some tfArm := by kernel_rfl
 
 @[nock_exec] theorem tf_arm (d : Noun) : nock d tfArm = some (C tfBat (C tfBunt d)) := by
   unfold tfArm; generalize tfBat = B; generalize tfBunt = U; simp [nock_exec]

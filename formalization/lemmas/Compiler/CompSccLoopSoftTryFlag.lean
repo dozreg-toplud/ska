@@ -243,7 +243,7 @@ def tyX0 : Noun :=
 set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
-theorem ty_st_at : slot? 3497463 comp.door = some tyStArm := by kernel_rfl
+theorem ty_st_at : slot? armtab.«s6/comp/$/soft-try».bax comp.door = some tyStArm := by kernel_rfl
 
 theorem ty_st_arm (d : Noun) : nock d tyStArm = some (C tyT0 (C tyStBunt d)) := by
   unfold tyStArm; simp only [nock_exec]
