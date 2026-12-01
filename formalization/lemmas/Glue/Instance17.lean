@@ -365,7 +365,7 @@ theorem full17_inst (T : FinTab) {FM : MonoClassH} {FN : NaryClass} (hP : PokePa
     (hQ : SndFrame ArP) (hSo : SoftLeaves ArP (DOf T)) (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 ArP (refS (DOf T)) I17) : Ska.Full :=
   full17 ArP (DOf T) route17 hP hU hC
-    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17).good9 hF, hQ⟩ hSo hK hH
+    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hU.gate8 hU.flags).good9 hF, hQ⟩ hSo hK hH
 
 end Glue
 end SkaModel
