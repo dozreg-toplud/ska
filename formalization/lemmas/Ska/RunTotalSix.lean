@@ -995,6 +995,83 @@ and F). -/
 theorem sixT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : SixT S Map env snd mono :=
   sixT_of leapOK_runPre (sixSimpleT env snd mono) (sixForkT env snd mono)
 
+/-! ## `+to-straight` after the top run -/
+
+theorem bg_gen0 : BG (gen0 : Gen Map) :=
+  ⟨by simp [gen0], fun o b e => by simp [gen0, HoonMap.get_empty] at e⟩
+
+/-- **`+to-straight` returns on what `+kerf` leaves of a run's result**, from the block graph that
+`Up` carries (`BG`) and the two facts it does not: every made label has a block, and the passed
+blocks meet the label certificate `LB` (`StraightTotal.lean`).  `+kerf` makes the entry block, which
+hops down to the result's block and to which nothing jumps, and puts ops in front of bodies. -/
+theorem toStraight_of_run {π : Nat → Nat} {g1 g2 : Gen Map} {nex : NextL S} {o sub : Nat} (hbg : BG g1)
+    (hn : NOK π g1 nex) (hd : g1.drop = false) (full : ∀ x, 1 ≤ x → x < g1.bo → HasB g1 x) (lb : LB g1.blocks)
+    (ek : kerf nex g1 = some ((o, sub), g2)) :
+    (toStraightF g2.cond g2.blocks (Need.this sub) o).isSome = true := by
+  obtain ⟨p, g2', e2, hp, d2, u2, b2, lt2, fr⟩ :=
+    kerf_ret hd (lok_nodes hn.laz).1 (lok_nodes hn.laz).2 hn.args hn.th
+  rw [e2] at ek
+  cases ek
+  cases hp
+  have B2 : BG g2 := u2.gr hbg
+  obtain ⟨start, es⟩ := Option.isSome_iff_exists.mp b2
+  have thl : nex.th.there < g1.bo := by
+    obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hn.th
+    exact (hbg.blk _ b eb).2.1
+  have hop_th : ∀ j : Jmp, j ∈ finTs (Termin.hop nex.th) → j = nex.th := fun j hj => by
+    simpa [finTs, finJumps] using hj
+  -- every jump of the new state leads below the old label counter
+  have tgt : ∀ k b, HoonMap.get g2.blocks k = some b → ∀ j ∈ finTs b.fin, 1 ≤ j.there ∧ j.there < g1.bo :=
+    fun k b hk j hj => by
+      have j1 := ((B2.blk k b hk).2.2.2 j hj).1
+      rcases fr k b hk with ⟨-, -, hf⟩ | ⟨-, b0, e0, -, hf, -⟩
+      · rw [hf] at hj
+        rw [hop_th j hj]
+        exact ⟨by rw [← hop_th j hj]; exact j1, thl⟩
+      · rw [hf] at hj
+        exact ⟨j1, ((hbg.blk k b0 e0).2.2.2 j hj).2.1⟩
+  -- a passed block of the new state is the entry or a passed block of the old one
+  have byp : ∀ x y, Byp g2.blocks x y →
+      (x = g1.bo ∧ y < g1.bo) ∨ (x < g1.bo ∧ y < g1.bo ∧ Byp g1.blocks x y) := fun x y hxy => by
+    obtain ⟨j, ej, rfl⟩ := hxy
+    have jl := (tgt x _ ej j (by simp [finTs, finJumps])).2
+    rcases fr x _ ej with ⟨hx, -, -⟩ | ⟨-, b0, e0, hp0, hf0, hb0⟩
+    · exact Or.inl ⟨hx, jl⟩
+    · refine Or.inr ⟨(hbg.blk x b0 e0).2.1, jl, j, ?_, rfl⟩
+      rcases b0 with ⟨par, body, fin⟩
+      have hp0' : par = [] := hp0.symm
+      have hf0' : fin = Termin.hop j := hf0.symm
+      have hb0' : body = [] := hb0 rfl
+      rw [e0, hp0', hf0', hb0']
+  have nh : ∀ u, NotHop g1.blocks u → NotHop g2.blocks u := fun u ⟨b0, e0, h0⟩ => by
+    obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp (u2.blocks u (by unfold HasB; rw [e0]; rfl))
+    rcases fr u b eb with ⟨hu, -, -⟩ | ⟨-, b0', e0', -, hf, -⟩
+    · have := (hbg.blk u b0 e0).2.1
+      omega
+    · rw [e0] at e0'
+      cases e0'
+      exact ⟨b, eb, fun t ht => h0 t (hf ▸ ht)⟩
+  have lb2 : LB g2.blocks := fun x y hxy => by
+    rcases byp x y hxy with ⟨hx, hy⟩ | ⟨hx, hy, h1⟩
+    · exact ⟨by omega, fun hlt => by omega⟩
+    · obtain ⟨ne, up⟩ := lb x y h1
+      refine ⟨ne, fun hlt z hz => ?_⟩
+      rcases byp y z hz with ⟨hy', -⟩ | ⟨-, hz', h2⟩
+      · omega
+      · rcases up hlt z h2 with zl | ⟨zy, hu⟩
+        · exact Or.inl zl
+        · refine Or.inr ⟨zy, fun u hu2 => ?_⟩
+          rcases byp z u hu2 with ⟨hz'', -⟩ | ⟨-, -, h3⟩
+          · omega
+          · exact (hu u h3).imp id (nh u)
+  refine toStraightF_isSome _ es (chaseOK_moved es (fun k b hk n s z o' e => ?_) (fun k b hk j hj => ?_)
+    (fun k b hk j hj => ((B2.blk k b hk).2.2.2 j hj).2.2) (acc_of_lb lb2))
+  · have := (B2.blk k b hk).2.2.1
+    rw [e] at this
+    cases this
+  · obtain ⟨j1, j2⟩ := tgt k b hk j hj
+    exact ⟨by omega, by omega, u2.blocks _ (full _ j1 j2)⟩
+
 end Comp
 end SkaModel
 end Formalization
