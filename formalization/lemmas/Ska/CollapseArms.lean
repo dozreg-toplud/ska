@@ -300,6 +300,481 @@ theorem splitL_rel {ρ : Nat → Nat → Prop} {nex : NextL CSet} {b : Laze CSet
   obtain ⟨h', t', el, rh, rt, bo⟩ := splitLoop_rel _ _ _ _ _ _ _ hr e2
   exact ⟨h', t', el, rh, rt, by rw [bo, (emit_bo e1).2]; omega⟩
 
+/-! ## `+from` -/
+
+theorem sureO_eq {s : Sure CSet} {s' : SureO CSet} (e1 : s'.ned = needToOrd s.ned) (e2 : s'.lok = s.lok) :
+    s' = ⟨needToOrd s.ned, s.lok⟩ := by
+  cases s' with
+  | mk n l => cases e1; cases e2; rfl
+
+mutual
+/-- **`+from` against `+laze-from`.** -/
+theorem fromL_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (a : Lazy CSet) (b : Laze CSet) (a1 : Lazy CSet),
+    LzRel ρ a b → Lazy.fromL axe a = some a1 → ∃ b1, lazeFrom axe b = some b1 ∧ LzRel ρ a1 b1
+  | Lazy.mk s f bd, Laze.mk s' f' b', a1, hr, hf => by
+    obtain ⟨hn, e1, e2, rf, rb⟩ := lzRel_mk.1 hr
+    have es' := sureO_eq e1 e2
+    simp only [Lazy.fromL] at hf
+    by_cases hemp : (f.isEmpty && bd.isEmpty) = true
+    · simp only [hemp, if_true] at hf
+      obtain ⟨s1, hs1, rfl⟩ := Option.map_eq_some_iff.1 hf
+      obtain ⟨h0, es, n1⟩ := fromSure_ord hs1 hn
+      simp only [lazeFrom, if_neg h0, es', es, Option.bind_some, ← fkRel_isEmpty rf, ← bdRel_isEmpty rb, hemp, if_true]
+      exact ⟨_, rfl, lzRel_ofSure n1 rfl rfl⟩
+    · simp only [hemp, if_false, Bool.false_eq_true] at hf
+      obtain ⟨s1, hs1, hf⟩ := Option.bind_eq_some_iff.1 hf
+      obtain ⟨f1, hf1, hf⟩ := Option.bind_eq_some_iff.1 hf
+      obtain ⟨b1, hb1, rfl⟩ := Option.map_eq_some_iff.1 hf
+      obtain ⟨h0, es, n1⟩ := fromSure_ord hs1 hn
+      obtain ⟨f1', ef, rf1⟩ := fromForks_rel f f' f1 rf hf1
+      obtain ⟨b1', eb, rb1⟩ := fromBonds_rel bd b' b1 rb hb1
+      simp only [lazeFrom, if_neg h0, es', es, Option.bind_some, ← fkRel_isEmpty rf, ← bdRel_isEmpty rb, hemp, if_false,
+        Bool.false_eq_true, ef, eb, Option.map_some]
+      exact ⟨_, rfl, lzRel_mk.2 ⟨n1, rfl, rfl, rf1, rb1⟩⟩
+theorem fromForks_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (f : List (Lazy.ForkE CSet))
+    (f' : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (f1 : List (Lazy.ForkE CSet)), FkRel ρ f f' →
+    Lazy.fromForks axe f = some f1 → ∃ f1', fromF axe f' = some f1' ∧ FkRel ρ f1 f1'
+  | [], f', f1, hf, hs => by
+    simp only [FkRel] at hf; subst hf
+    simp only [Lazy.fromForks] at hs; cases hs
+    exact ⟨[], rfl, fkRel_nil⟩
+  | ((oy, y), (on, n)) :: r, f', f1, hf, hs => by
+    simp only [FkRel] at hf
+    obtain ⟨iy, y', jn, n', r', rfl, h1, h2, hy, hn, hr⟩ := hf
+    simp only [Lazy.fromForks] at hs
+    obtain ⟨y1, hy1, hs⟩ := Option.bind_eq_some_iff.1 hs
+    obtain ⟨n1, hn1, hs⟩ := Option.bind_eq_some_iff.1 hs
+    obtain ⟨r1, hr1, rfl⟩ := Option.map_eq_some_iff.1 hs
+    obtain ⟨y1', ey, ry⟩ := fromL_rel y y' y1 hy hy1
+    obtain ⟨n1', en, rn⟩ := fromL_rel n n' n1 hn hn1
+    obtain ⟨r1', er, rr⟩ := fromForks_rel r r' r1 hr hr1
+    simp only [fromF, ey, en, er, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_⟩
+    simp only [FkRel]
+    exact ⟨_, _, _, _, _, rfl, h1, h2, ry, rn, rr⟩
+theorem fromBonds_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (bd : List (Nat × Lazy CSet)) (b' : List (Nat × Laze CSet))
+    (b1 : List (Nat × Lazy CSet)), BdRel ρ bd b' → Lazy.fromBonds axe bd = some b1 →
+    ∃ b1', fromB axe b' = some b1' ∧ BdRel ρ b1 b1'
+  | [], b', b1, hb, hs => by
+    simp only [BdRel] at hb; subst hb
+    simp only [Lazy.fromBonds] at hs; cases hs
+    exact ⟨[], rfl, bdRel_nil⟩
+  | (o, l) :: r, b', b1, hb, hs => by
+    simp only [BdRel] at hb
+    obtain ⟨i, l', r', rfl, h1, hl, hr⟩ := hb
+    simp only [Lazy.fromBonds] at hs
+    obtain ⟨l1, hl1, hs⟩ := Option.bind_eq_some_iff.1 hs
+    obtain ⟨r1, hr1, rfl⟩ := Option.map_eq_some_iff.1 hs
+    obtain ⟨l1', el, rl⟩ := fromL_rel l l' l1 hl hl1
+    obtain ⟨r1', er, rr⟩ := fromBonds_rel r r' r1 hr hr1
+    simp only [fromB, el, er, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_⟩
+    simp only [BdRel]
+    exact ⟨_, _, _, rfl, h1, rl, rr⟩
+end
+
+/-! ## `+past` -/
+
+theorem shLift_some {S : Type} [HoonSet S] {α : Type} {o : Option α} {st st' : RSt S} {a : α}
+    (h : (shLiftS o : SM S α) st = some (a, st')) : o = some a ∧ st' = st := by
+  simp only [shLiftS] at h
+  obtain ⟨a', e, h⟩ := Option.map_eq_some_iff.1 h
+  cases h
+  exact ⟨e, rfl⟩
+
+/-- **`+past` against `+laze-past`**: where the nomm is hinted the need goes behind a new bond, at
+a new block on one side and a new identifier on the other. -/
+theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex nex' : NextL CSet} {nom : Nomm}
+    {region : List Nat} {g g' : Gen (TreapMap mugF)} {env : ShapeEnv} {l l' : Laze CSet} {st st' : RSt CSet}
+    (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
+    (hp : pastL cod nex nom region g = some (nex', g')) (hs : lazePast env l nom st = some (l', st')) :
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ LzRel ρ' nex'.laz l' := by
+  obtain ⟨laz, th⟩ := nex
+  cases laz with
+  | mk s f bd =>
+  cases l with
+  | mk s' f' b' =>
+  obtain ⟨hn, e1, e2, rf, rb⟩ := lzRel_mk.1 hr
+  unfold pastL at hp
+  unfold lazePast at hs
+  have hC : (decide (s'.ned = NeedOrd.none) && HoonSet.small s'.lok && f'.isEmpty) = true ↔
+      (s.ned = Need.none ∧ HoonSet.small s.lok = true ∧ f.isEmpty = true) := by
+    simp only [Bool.and_eq_true, decide_eq_true_eq, e1, e2, needToOrd_eq_none, fkRel_isEmpty rf, and_assoc]
+  split at hp
+  · rename_i C
+    have C0 : s.ned = Need.none ∧ HoonSet.small s.lok = true ∧ f.isEmpty = true := C
+    split at hs
+    · cases st_pure hp
+      cases st_pure hs
+      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+    · rename_i C'
+      exact absurd (hC.2 C0) C'
+  · rename_i C
+    have C0 : ¬ (s.ned = Need.none ∧ HoonSet.small s.lok = true ∧ f.isEmpty = true) := C
+    split at hs
+    · rename_i C'
+      exact absurd (hC.1 C') C0
+    obtain ⟨hh, st1, eh, hs⟩ := st_bind hs
+    obtain ⟨eh2, rfl⟩ := shLift_some eh
+    rw [hc] at eh2
+    rw [eh2] at hp
+    cases hh with
+    | false =>
+      simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
+      cases st_pure hp
+      cases st_pure hs
+      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+    | true =>
+      simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
+      obtain ⟨o, g1, eo, hp⟩ := st_bind hp
+      obtain ⟨u, g2, et, hp⟩ := st_bind hp
+      cases st_pure hp
+      obtain ⟨i, st2, ei, hs⟩ := st_bind hs
+      cases ei
+      cases st_pure hs
+      obtain ⟨rfl, bo1⟩ := emit_bo eo
+      have bo2 := setTag_bo et
+      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, ?_⟩
+      · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
+        rw [bo2, bo1]; exact this
+      · refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
+        simp only [BdRel]
+        exact ⟨_, _, _, rfl, ext1_new ρ _ _,
+          lzRel_mk.2 ⟨hn, e1, e2, FkRel.mono (ext1_le ρ _ _) _ _ rf, bdRel_nil⟩, BdRel.mono (ext1_le ρ _ _) _ _ rb⟩
+
+/-! ## `+copy` -/
+
+theorem uniBoth_ne {x y : NeedOrd} (h : ¬ (x = NeedOrd.none ∧ y = NeedOrd.none)) : uniBoth x y = NeedOrd.both x y := by
+  simp [uniBoth, consOrd, h]
+
+/-- **`+copy-need-make-ops` gives the shape of `+uni-need-ord`**, on needs with no cell and no
+`%both` of two `%none` (on `[[%none ~] [%none ~]]` against `[%both r [%none ~] [%none ~]]` the
+first gives a `%both`, the second `[%this ~]`). -/
+theorem copyNeed_ord : ∀ (a b : Need) (ops : List Pole) (g g' : Gen (TreapMap mugF)) (c : Need) (ops' : List Pole),
+    copyNeed a b ops g = some ((c, ops'), g') → NN a → NN b →
+    needToOrd c = uniOrd (needToOrd a) (needToOrd b) ∧ g'.bo = g.bo
+  | Need.none, b, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    exact ⟨(uniOrd_none_left _).symm, rfl⟩
+  | Need.this x, Need.none, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    exact ⟨(uniOrd_none_right _).symm, rfl⟩
+  | Need.pair p q, Need.none, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    exact ⟨(uniOrd_none_right _).symm, rfl⟩
+  | Need.both x p q, Need.none, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    exact ⟨(uniOrd_none_right _).symm, rfl⟩
+  | Need.this x, Need.this y, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    exact ⟨(uniOrd_self _).symm, rfl⟩
+  | Need.this x, Need.both y p q, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    refine ⟨?_, rfl⟩
+    simp only [needToOrd]; rw [uniOrd]; simp
+  | Need.this x, Need.pair p q, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, re, bind, StateT.bind, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    refine ⟨?_, rfl⟩
+    simp only [needToOrd]; rw [uniOrd]; simp
+  | Need.both y p q, Need.this x, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    refine ⟨?_, rfl⟩
+    simp only [needToOrd]; rw [uniOrd]; simp
+  | Need.pair p q, Need.this x, ops, g, g', c, ops', h, ha, hb => by
+    simp [copyNeed, re, bind, StateT.bind, pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    refine ⟨?_, rfl⟩
+    simp only [needToOrd]; rw [uniOrd]; simp
+  | Need.both rl hl tl, Need.both x hr tr, ops, g, g', c, ops', h, ha, hb => by
+    simp only [copyNeed, cra_bind] at h
+    obtain ⟨⟨a1, o1⟩, g1, e1, ⟨b1, o2⟩, g2, e2, h⟩ := h
+    simp [pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    obtain ⟨i1, bo1⟩ := copyNeed_ord hl hr _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨i2, bo2⟩ := copyNeed_ord tl tr _ _ _ _ _ e2 ha.2.1 hb.2.1
+    obtain ⟨-, z1⟩ := nn_copyNeed hl hr _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨-, z2⟩ := nn_copyNeed tl tr _ _ _ _ _ e2 ha.2.1 hb.2.1
+    refine ⟨?_, by rw [bo2, bo1]⟩
+    simp only [needToOrd]
+    rw [uniOrd_bb]
+    by_cases heq : NeedOrd.both (needToOrd hl) (needToOrd tl) = NeedOrd.both (needToOrd hr) (needToOrd tr)
+    · rw [if_pos heq]
+      injection heq with q1 q2
+      rw [i1, i2, ← q1, ← q2, uniOrd_self, uniOrd_self]
+    · rw [if_neg heq, ← i1, ← i2, uniBoth_ne]
+      exact fun ⟨c1, c2⟩ => ha.2.2 ⟨(z1 (needToOrd_eq_none.1 c1)).1, (z2 (needToOrd_eq_none.1 c2)).1⟩
+  | Need.both rl hl tl, Need.pair p q, ops, g, g', c, ops', h, ha, hb => by
+    simp only [copyNeed, cra_bind] at h
+    obtain ⟨x, g0, ex, ⟨a1, o1⟩, g1, e1, ⟨b1, o2⟩, g2, e2, h⟩ := h
+    simp [pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    obtain ⟨i1, bo1⟩ := copyNeed_ord hl p _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨i2, bo2⟩ := copyNeed_ord tl q _ _ _ _ _ e2 ha.2.1 hb.2.1
+    obtain ⟨-, z1⟩ := nn_copyNeed hl p _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨-, z2⟩ := nn_copyNeed tl q _ _ _ _ _ e2 ha.2.1 hb.2.1
+    refine ⟨?_, by rw [bo2, bo1, re_bo ex]⟩
+    simp only [needToOrd]
+    rw [uniOrd_bp, ← i1, ← i2, uniBoth_ne]
+    exact fun ⟨c1, c2⟩ => ha.2.2 ⟨(z1 (needToOrd_eq_none.1 c1)).1, (z2 (needToOrd_eq_none.1 c2)).1⟩
+  | Need.pair pl ql, Need.pair pr qr, ops, g, g', c, ops', h, ha, hb => by
+    simp only [copyNeed, cra_bind] at h
+    obtain ⟨⟨a1, o1⟩, g1, e1, ⟨b1, o2⟩, g2, e2, h⟩ := h
+    simp [pure, StateT.pure] at h
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := h
+    obtain ⟨i1, bo1⟩ := copyNeed_ord pl pr _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨i2, bo2⟩ := copyNeed_ord ql qr _ _ _ _ _ e2 ha.2.1 hb.2.1
+    refine ⟨?_, by rw [bo2, bo1]⟩
+    rw [needToOrd_consNeed]
+    show consOrd _ _ = _
+    simp only [needToOrd]
+    rw [uniOrd_pp, i1, i2]
+    by_cases heq : NeedOrd.pair (needToOrd pl) (needToOrd ql) = NeedOrd.pair (needToOrd pr) (needToOrd qr)
+    · rw [if_pos heq]
+      injection heq with q1 q2
+      rw [← q1, ← q2, uniOrd_self, uniOrd_self]
+      unfold consOrd
+      rw [if_neg]
+      exact fun ⟨c1, c2⟩ => ha.2.2 ⟨needToOrd_eq_none.1 c1, needToOrd_eq_none.1 c2⟩
+    · rw [if_neg heq]
+  | Need.pair pl ql, Need.both x h t, ops, g, g', c, ops', hc, ha, hb => by
+    simp only [copyNeed, cra_bind] at hc
+    obtain ⟨⟨a1, o1⟩, g1, e1, ⟨b1, o2⟩, g2, e2, hc⟩ := hc
+    simp [pure, StateT.pure] at hc
+    obtain ⟨⟨rfl, -⟩, rfl⟩ := hc
+    obtain ⟨i1, bo1⟩ := copyNeed_ord pl h _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨i2, bo2⟩ := copyNeed_ord ql t _ _ _ _ _ e2 ha.2.1 hb.2.1
+    obtain ⟨-, z1⟩ := nn_copyNeed pl h _ _ _ _ _ e1 ha.1 hb.1
+    obtain ⟨-, z2⟩ := nn_copyNeed ql t _ _ _ _ _ e2 ha.2.1 hb.2.1
+    refine ⟨?_, by rw [bo2, bo1]⟩
+    simp only [needToOrd]
+    rw [uniOrd_pb, ← i1, ← i2, uniBoth_ne]
+    exact fun ⟨c1, c2⟩ => ha.2.2 ⟨(z1 (needToOrd_eq_none.1 c1)).1, (z2 (needToOrd_eq_none.1 c2)).1⟩
+
+/-- What `index` finds under a key: the last entry of the list with that key. -/
+theorem get_foldl_put_last {α : Type} (key : α → Nat) (k : Nat) : ∀ (l : List α) (m : TreapMap mugF α),
+    HoonMap.get (l.foldl (fun m e => HoonMap.put m (key e) e) m) k =
+      ((l.filter fun e => key e == k).getLast?).or (HoonMap.get m k)
+  | [], m => by simp
+  | e :: r, m => by
+    rw [List.foldl_cons, get_foldl_put_last key k r, HoonMap.get_put, List.filter_cons]
+    by_cases hk : key e = k
+    · have hk' : (key e == k) = true := by simp [hk]
+      rw [hk', if_pos rfl, if_pos hk.symm, List.getLast?_cons]
+      cases (List.filter (fun e => key e == k) r).getLast? <;> rfl
+    · have hk' : (key e == k) = false := by simp [hk]
+      rw [hk', if_neg (fun e' => hk e'.symm)]
+      rfl
+
+theorem index_last {α : Type} (key : α → Nat) (l : List α) (k : Nat) :
+    HoonMap.get (Lazy.index (Map := TreapMap mugF) key l) k = (l.filter fun e => key e == k).getLast? := by
+  unfold Lazy.index
+  rw [get_foldl_put_last, HoonMap.get_empty, Option.or_none]
+
+theorem seen_any {α : Type} (key : α → Nat) (l : List α) (k : Nat) :
+    Lazy.seen (S := CSet) key l k = l.any fun x => key x == k := by
+  rw [Bool.eq_iff_iff, seen_iff, List.any_eq_true]
+  constructor
+  · intro h
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.1 h
+    exact ⟨x, hx, by simp⟩
+  · rintro ⟨x, hx, hk⟩
+    exact List.mem_map.2 ⟨x, hx, by simpa using hk⟩
+
+/-- Two blocks are the same exactly when their identifiers are. -/
+theorem key_eq {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) {o o' i i' : Nat} (h1 : ρ o i) (h2 : ρ o' i') :
+    (o == o') = (i == i') := by
+  rw [Bool.eq_iff_iff, beq_iff_eq, beq_iff_eq]
+  exact ⟨fun e => hi.fn _ _ _ h1 (e ▸ h2), fun e => hi.inj _ _ _ h1 (e ▸ h2)⟩
+
+mutual
+/-- **`+copy-lazy` against `+laze-copy`.**  The correspondence is one to one, so the two arms merge
+the same forks and bonds. -/
+theorem copyLazyL_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) : ∀ (a b : Lazy CSet) (a' b' : Laze CSet)
+    (o : Nat) (g g' : Gen (TreapMap mugF)) (c : Lazy CSet), LzRel ρ a a' → LzRel ρ b b' →
+    Lazy.copyLazyL o a b g = some (c, g') → ∃ c', lazeCopy a' b' = some c' ∧ LzRel ρ c c' ∧ g'.bo = g.bo
+  | Lazy.mk s1 f1 b1, Lazy.mk s2 f2 b2, Laze.mk s1' f1' b1', Laze.mk s2' f2' b2', o, g, g', c, ha, hb, hc => by
+    obtain ⟨n1, e1, l1, rf1, rb1⟩ := lzRel_mk.1 ha
+    obtain ⟨n2, e2, l2, rf2, rb2⟩ := lzRel_mk.1 hb
+    simp only [Lazy.copyLazyL] at hc
+    obtain ⟨⟨ned, ops⟩, g1, hcn, hc⟩ := st_bind hc
+    obtain ⟨u, g2, hao, hc⟩ := st_bind hc
+    obtain ⟨fork, g3, hfk, hc⟩ := st_bind hc
+    obtain ⟨bond, g4, hbd, hc⟩ := st_bind hc
+    cases st_pure hc
+    obtain ⟨eo, bo1⟩ := copyNeed_ord _ _ _ _ _ _ _ hcn n1 n2
+    have nn := (nn_copyNeed _ _ _ _ _ _ _ hcn n1 n2).1
+    have bo2 := addOps_bo hao
+    have hfk' : ∃ fk', (if f2'.isEmpty then some f1' else if f1'.isEmpty then some f2' else
+        (copyF f1' f2').map fun m => m ++ f2'.filter fun e => !(f1'.any fun x => x.1.1 == e.1.1)) = some fk' ∧
+        FkRel ρ fork fk' ∧ g3.bo = g2.bo := by
+      rw [← fkRel_isEmpty rf2, ← fkRel_isEmpty rf1]
+      split at hfk
+      · rename_i h2
+        have h2' : f2.isEmpty = true := h2
+        rw [if_pos h2']; cases st_pure hfk; exact ⟨_, rfl, rf1, rfl⟩
+      · rename_i h2
+        have h2' : ¬ (f2.isEmpty = true) := h2
+        rw [if_neg h2']
+        split at hfk
+        · rename_i h1
+          have h1' : f1.isEmpty = true := h1
+          rw [if_pos h1']; cases st_pure hfk; exact ⟨_, rfl, rf2, rfl⟩
+        · rename_i h1
+          have h1' : ¬ (f1.isEmpty = true) := h1
+          rw [if_neg h1']
+          obtain ⟨merged, g5, hm, hfk⟩ := st_bind hfk
+          cases st_pure hfk
+          obtain ⟨m', em, rm, bo⟩ := mergeForks_rel hi f1 f2 f1' f2' _ _ merged rf1 rf2 hm
+          rw [em]
+          refine ⟨_, rfl, fkRel_iff.2 (forall2_append (fkRel_iff.1 rm) (forall2_filter ?_ (fkRel_iff.1 rf2))), bo⟩
+          intro e e' he
+          rw [seen_any]
+          congr 1
+          exact forall2_any (fun x x' hx => key_eq hi hx.1 he.1) (fkRel_iff.1 rf1)
+    obtain ⟨fk', efk, rfk, bo3⟩ := hfk'
+    have hbd' : ∃ bd', (if b2'.isEmpty then some b1' else if b1'.isEmpty then some b2' else
+        (copyB b1' b2').map fun m => m ++ b2'.filter fun e => !(b1'.any fun x => x.1 == e.1)) = some bd' ∧
+        BdRel ρ bond bd' ∧ g'.bo = g3.bo := by
+      rw [← bdRel_isEmpty rb2, ← bdRel_isEmpty rb1]
+      split at hbd
+      · rename_i h2
+        have h2' : b2.isEmpty = true := h2
+        rw [if_pos h2']; cases st_pure hbd; exact ⟨_, rfl, rb1, rfl⟩
+      · rename_i h2
+        have h2' : ¬ (b2.isEmpty = true) := h2
+        rw [if_neg h2']
+        split at hbd
+        · rename_i h1
+          have h1' : b1.isEmpty = true := h1
+          rw [if_pos h1']; cases st_pure hbd; exact ⟨_, rfl, rb2, rfl⟩
+        · rename_i h1
+          have h1' : ¬ (b1.isEmpty = true) := h1
+          rw [if_neg h1']
+          obtain ⟨merged, g5, hm, hbd⟩ := st_bind hbd
+          cases st_pure hbd
+          obtain ⟨m', em, rm, bo⟩ := mergeBonds_rel hi b1 b2 b1' b2' _ _ merged rb1 rb2 hm
+          rw [em]
+          refine ⟨_, rfl, bdRel_iff.2 (forall2_append (bdRel_iff.1 rm) (forall2_filter ?_ (bdRel_iff.1 rb2))), bo⟩
+          intro e e' he
+          rw [seen_any]
+          congr 1
+          exact forall2_any (fun x x' hx => key_eq hi hx.1 he.1) (bdRel_iff.1 rb1)
+    obtain ⟨bd', ebd, rbd, bo4⟩ := hbd'
+    simp only [lazeCopy, efk, ebd, Option.bind_some, Option.map_some]
+    exact ⟨_, rfl, lzRel_mk.2 ⟨nn,
+      (by rw [e1, e2] : uniOrd s1'.ned s2'.ned = uniOrd (needToOrd s1.ned) (needToOrd s2.ned)).trans eo.symm,
+      (by rw [l1, l2] : HoonSet.uni s1'.lok s2'.lok = HoonSet.uni s1.lok s2.lok), rfk, rbd⟩, by rw [bo4, bo3, bo2, bo1]⟩
+theorem mergeForks_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) : ∀ (f1 f2 : List (Lazy.ForkE CSet))
+    (f1' f2' : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (g g' : Gen (TreapMap mugF)) (m : List (Lazy.ForkE CSet)),
+    FkRel ρ f1 f1' → FkRel ρ f2 f2' →
+    Lazy.mergeForks (Lazy.index (Map := TreapMap mugF) (fun e : Lazy.ForkE CSet => e.1.1) f2) f1 g = some (m, g') →
+    ∃ m', copyF f1' f2' = some m' ∧ FkRel ρ m m' ∧ g'.bo = g.bo
+  | [], f2, f1', f2', g, g', m, r1, r2, hm => by
+    simp only [FkRel] at r1; subst r1
+    simp only [Lazy.mergeForks] at hm
+    cases st_pure hm
+    exact ⟨[], rfl, fkRel_nil, rfl⟩
+  | ((oy, y), (on, n)) :: rest, f2, f1', f2', g, g', m, r1, r2, hm => by
+    simp only [FkRel] at r1
+    obtain ⟨iy, y', jn, n', rest', rfl, h1, h2, hy, hn, hr⟩ := r1
+    simp only [Lazy.mergeForks] at hm
+    obtain ⟨e, g1, he, hm⟩ := st_bind hm
+    obtain ⟨r, g2, hrm, hm⟩ := st_bind hm
+    cases st_pure hm
+    obtain ⟨r', er, rr, bo2⟩ := mergeForks_rel hi rest f2 rest' f2' _ _ r hr r2 hrm
+    rw [index_last] at he
+    have hlast := forall2_getLast (forall2_filter (p := fun e : Lazy.ForkE CSet => e.1.1 == oy)
+      (q := fun e : (Nat × Laze CSet) × (Nat × Laze CSet) => e.1.1 == iy)
+      (fun x x' hx => key_eq hi hx.1 h1) (fkRel_iff.1 r2))
+    rcases hlast with ⟨q1, q2⟩ | ⟨x, x', q1, q2, hx⟩
+    · rw [q1] at he
+      cases st_pure he
+      simp only [copyF, lastF, q2, er, Option.map_some]
+      refine ⟨_, rfl, ?_, bo2⟩
+      simp only [FkRel]
+      exact ⟨_, _, _, _, _, rfl, h1, h2, hy, hn, rr⟩
+    · obtain ⟨⟨ox, my⟩, ⟨mon, mn⟩⟩ := x
+      obtain ⟨⟨ix, my'⟩, ⟨mon', mn'⟩⟩ := x'
+      rw [q1] at he
+      simp only at he
+      by_cases hon : on = mon
+      · subst hon
+        rw [if_pos rfl] at he
+        obtain ⟨y1, g3, hy1, he⟩ := st_bind he
+        obtain ⟨n1, g4, hn1, he⟩ := st_bind he
+        cases st_pure he
+        obtain ⟨y1', ey, ry, bo3⟩ := copyLazyL_rel hi y my y' my' oy _ _ y1 hy hx.2.2.1 hy1
+        obtain ⟨n1', en, rn, bo4⟩ := copyLazyL_rel hi n mn n' mn' on _ _ n1 hn hx.2.2.2 hn1
+        have hj : jn = mon' := hi.fn _ _ _ h2 hx.2.1
+        simp only [copyF, lastF, q2, er, Option.map_some, hj, ne_eq, not_true_eq_false, if_false, ey, en,
+          Option.bind_some]
+        refine ⟨_, rfl, ?_, by rw [bo2, bo4, bo3]⟩
+        simp only [FkRel]
+        exact ⟨_, _, _, _, _, rfl, h1, hj ▸ h2, ry, rn, rr⟩
+      · rw [if_neg hon] at he
+        cases he
+theorem mergeBonds_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) : ∀ (b1 b2 : List (Nat × Lazy CSet))
+    (b1' b2' : List (Nat × Laze CSet)) (g g' : Gen (TreapMap mugF)) (m : List (Nat × Lazy CSet)),
+    BdRel ρ b1 b1' → BdRel ρ b2 b2' →
+    Lazy.mergeBonds (Lazy.index (Map := TreapMap mugF) (fun e : Nat × Lazy CSet => e.1) b2) b1 g = some (m, g') →
+    ∃ m', copyB b1' b2' = some m' ∧ BdRel ρ m m' ∧ g'.bo = g.bo
+  | [], b2, b1', b2', g, g', m, r1, r2, hm => by
+    simp only [BdRel] at r1; subst r1
+    simp only [Lazy.mergeBonds] at hm
+    cases st_pure hm
+    exact ⟨[], rfl, bdRel_nil, rfl⟩
+  | (ob, l) :: rest, b2, b1', b2', g, g', m, r1, r2, hm => by
+    simp only [BdRel] at r1
+    obtain ⟨i, l', rest', rfl, h1, hl, hr⟩ := r1
+    simp only [Lazy.mergeBonds] at hm
+    obtain ⟨e, g1, he, hm⟩ := st_bind hm
+    obtain ⟨r, g2, hrm, hm⟩ := st_bind hm
+    cases st_pure hm
+    obtain ⟨r', er, rr, bo2⟩ := mergeBonds_rel hi rest b2 rest' b2' _ _ r hr r2 hrm
+    rw [index_last] at he
+    have hlast := forall2_getLast (forall2_filter (p := fun e : Nat × Lazy CSet => e.1 == ob)
+      (q := fun e : Nat × Laze CSet => e.1 == i)
+      (fun x x' hx => key_eq hi hx.1 h1) (bdRel_iff.1 r2))
+    rcases hlast with ⟨q1, q2⟩ | ⟨x, x', q1, q2, hx⟩
+    · rw [q1] at he
+      cases st_pure he
+      simp only [copyB, lastB, q2, er, Option.map_some]
+      refine ⟨_, rfl, ?_, bo2⟩
+      simp only [BdRel]
+      exact ⟨_, _, _, rfl, h1, hl, rr⟩
+    · obtain ⟨ox, ml⟩ := x
+      obtain ⟨ix, ml'⟩ := x'
+      rw [q1] at he
+      simp only at he
+      obtain ⟨l1, g3, hl1, he⟩ := st_bind he
+      cases st_pure he
+      obtain ⟨l1', el, rl, bo3⟩ := copyLazyL_rel hi l ml l' ml' ob _ _ l1 hl hx.2 hl1
+      simp only [copyB, lastB, q2, er, Option.map_some, el, Option.bind_some]
+      refine ⟨_, rfl, ?_, by rw [bo2, bo3]⟩
+      simp only [BdRel]
+      exact ⟨_, _, _, rfl, h1, rl, rr⟩
+end
+
+/-- **`+copy` against `+laze-copy`.** -/
+theorem copyL_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) {first nex : NextL CSet} {second : Lazy CSet}
+    {a' b' : Laze CSet} {g g' : Gen (TreapMap mugF)} (ha : LzRel ρ first.laz a') (hb : LzRel ρ second b')
+    (hc : copyL first second g = some (nex, g')) :
+    ∃ c', lazeCopy a' b' = some c' ∧ LzRel ρ nex.laz c' ∧ g.bo ≤ g'.bo := by
+  unfold copyL at hc
+  obtain ⟨o, g1, eo, hc⟩ := st_bind hc
+  obtain ⟨laz, g2, el, hc⟩ := st_bind hc
+  cases st_pure hc
+  obtain ⟨c', ec, rc, bo⟩ := copyLazyL_rel hi _ _ _ _ _ _ _ _ ha hb el
+  exact ⟨c', ec, rc, by rw [bo, (emit_bo eo).2]; omega⟩
+
 end Comp
 end SkaModel
 end Formalization
