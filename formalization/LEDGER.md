@@ -1505,7 +1505,7 @@ THE HYPOTHESES (record, field, owner, one line each):
 HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard` (G, `SDWEndC`),
 `hint : HintLeaves CSet libP HintClsBX` (`optIn` D, `entry` G / D, `total` H), and since
 2026-11-30 (C) `frag0 : HintLeaves CSet libP (fun _ _ => Frag0B)` (the same three facts on C's
-`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8, a `%6` on its `%done` spine since C9: `cm2_done_n6`; since C10 the `%6` relation is one over `%done` and `%pick`, and a `PickFrag` test (a `%6` of `%6`s) is proved at `%pick` (`doneGS_pickFrag`) but not yet in `Frag0`: `Closed0N6` with such a test is open), now a member of `FM15` with raw contract
+`Frag0B`, `Frag0` (with `%4` since C4, `%3` since C5, `%5` since C6, `[0 1]` since C8, a `%6` on its `%done` spine since C9: `cm2_done_n6`; since C10 the `%6` relation is one over `%done` and `%pick`; since C11 a `%6` whose test is a `PickFrag` (a `%6` of `%6`s, or a `[7 p q]` with `p` of `ConsFrag` around one) is in `Frag0`: `closed0_n6` from `doneGS_pickFrag` and `tagSG_pickFrag`), now a member of `FM15` with raw contract
 `rawMonoH_frag0B`, no premise).
 
 `HaltLeaves16 Ar D env I17`:

@@ -48,3 +48,8 @@ open Formalization SkaModel Glue
 #print axioms Comp.sixBlk_fwdG
 #print axioms Comp.sixBlk_bwdG
 #print axioms Comp.runLC_six_done_apartW
+#print axioms Comp.closed0_n6_ent
+#print axioms Comp.closed0_n6
+#print axioms Comp.tagSG_pickFrag
+#print axioms Comp.cm2_done_n7
+#print axioms Comp.frag0_minkEq
