@@ -1576,7 +1576,11 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
 `cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
 predicate `JG`, asked at the states of the invariant):
 - `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
+- `fast`: NO LONGER A HYPOTHESIS (F9, 2026-12-01): `regFastRet : RegFastRet RegsGood` is proved
+  (`Compiler/RegisterFastHalts.lean`: `+index-arms` and `+register-template` return, `idxTrap_ret`,
+  `rtBat_ret`; `huge:so` and `darn:so` answer, `hugeMk_some`, `darn_child`; the loops, `rfL1_ret`,
+  `rfL2_ret`); the field is gone from `HaltLeaves16`, which now asks `root` only.  History:
+  `RegFastRet RegsGood` (the pill's `+register-fast` returns on tidy socks at
   `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
   `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
   RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
@@ -1655,9 +1659,10 @@ CSet libP HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D
 a `%6` on its `%done` spine; `Closed0N6` with a `PickFrag` test open).  Believed true; open.
 
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`; `RegFastOK RegsGood`
-is `regFastOK_of idxSets fast`):
+is `regFastOK_of idxSets regFastRet`):
 - `kruskal`: NO LONGER A HYPOTHESIS (2026-12-01): `kruskalBT : KruskalBT` is proved, `lemmas/Ska/KruskalBT.lean` (track W, Nash-Williams' minimal bad sequence, Lean core only); the field is gone from `HaltLeaves16`.
-- `fast` (F): `RegFastRet RegsGood`.  Believed true; open (F is changing this field).
+- `fast`: NO LONGER A HYPOTHESIS (F9, 2026-12-01): `regFastRet : RegFastRet RegsGood` is proved
+  (`Compiler/RegisterFastHalts.lean`); the field is gone from `HaltLeaves16`.
 - `root` (no owner): `RootAnswersOnR Ar libP (refS D) I17` (a whole-subject form: `refS` is
   `refR` there).  Believed true; open.
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).

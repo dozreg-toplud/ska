@@ -12,7 +12,7 @@ The pill's gate `+register-fast` returns, with no crash and no loop, on tidy soc
 registrations in `RegsGood`.  The parts, on the cuts of `RegisterFastCut.lean` (the gate) and of
 `PokeLinkRegTem.lean` (P's cut of `+register-template` and `+index-arms`):
 
-* the models answer: `hugeMk_some` (`+huge:so` on tidy socks), `darn_child` (`+darn:so` of the
+* the models answer: `hugeMk_some` (`+huge:so` on tidy socks), `darnDown_up` and `darn_child` (`+darn:so` of the
   child registration, at an axis in the tail: `[[& r] [batt d]]`), `normCD_tem` (the normalize
   trap keeps a known head);
 * **`rtBat_ret`**: `+register-template` returns on a tidy template whose head is a known cell,
@@ -80,20 +80,10 @@ theorem hugeMk_some : ∀ (d1 : Noun) (c1 c2 : Cape) (d2 : Noun), TidyC c1 d1 �
         | false => exact ⟨false, by simp [hl]⟩
         | true => exact ⟨r, by simp [hl, hr]⟩
 
-theorem knit_ne_void {a b : Sock} (ha : a ≠ Sock.void) (hb : b ≠ Sock.void) :
-    So.knit a b ≠ Sock.void := by
-  cases a with
-  | void => exact absurd rfl ha
-  | mk l d1 =>
-    cases b with
-    | void => exact absurd rfl hb
-    | mk r d2 =>
-      simp only [So.knit]
-      split <;> simp [Sock.dunno]
-
 /-- **The downward loop of `+darn:so` answers** at an axis that is not `0`, on socks that are not
-`%void`: the upward loop on a sock that is not `%void`. -/
-theorem darnDown_some : ∀ (ax : Nat) (one two : Sock) (acc : List (Nat × Sock)), 1 ≤ ax →
+`%void`: the upward loop on a sock that is not `%void` (`darnDown_some` of `Ska/KnowMeets.lean`
+says that it answers; this says what). -/
+theorem darnDown_up : ∀ (ax : Nat) (one two : Sock) (acc : List (Nat × Sock)), 1 ≤ ax →
     one ≠ Sock.void → two ≠ Sock.void →
     ∃ x, x ≠ Sock.void ∧ So.darnDown one ax two acc = some (So.darnUp x acc) := by
   intro ax
@@ -126,7 +116,7 @@ theorem darn_child (db d : Noun) (c : Cape) (a : Nat) (h1 : 1 < a) (h3 : Hoon.ca
   have hc : SkaModel.cap a ≠ 2 := by rw [← capF_eq_cap, h3]; decide
   have h1' : a ≠ 1 := by omega
   have h0 : a ≠ 0 := by omega
-  obtain ⟨x, hx, e⟩ := darnDown_some (SkaModel.mas a) (Sock.mk Cape.no (A 0)) (.mk c d)
+  obtain ⟨x, hx, e⟩ := darnDown_up (SkaModel.mas a) (Sock.mk Cape.no (A 0)) (.mk c d)
     [(3, Sock.mk Cape.yes db)] (mas_pos a h1) (by simp) (by simp)
   cases x with
   | void => exact absurd rfl hx
