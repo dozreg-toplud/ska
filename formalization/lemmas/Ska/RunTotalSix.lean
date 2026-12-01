@@ -798,6 +798,80 @@ end
 
 end Fork
 
+/-! ## Phase F -/
+
+/-- **`+fork` returns** two good goals: two untagged blocks that hop to one untagged block. -/
+theorem forkL_ret {π : Nat → Nat} {g : Gen Map} (hd : g.drop = false) (hf : Below g) {nex : NextL S}
+    (hn : NOK π g nex) (rc : Nat) :
+    Ret (forkL nex rc : CM Map (NextL S × NextL S)) g fun x g' =>
+      ∃ (π' : Nat → Nat) (l0 l1 : Lazy S) (o0 o1 t : Nat),
+        x = (⟨l0, jmp0 o0⟩, ⟨l1, jmp0 o1⟩) ∧ UpW g π g' π' ∧ g'.drop = false ∧ LOK π' g' l0 ∧ LOK π' g' l1 ∧
+        HopTo g' o0 t ∧ HopTo g' o1 t ∧ HasB g' t ∧ ¬ HasT g' t ∧ ¬ HasT g' o0 ∧ ¬ HasT g' o1 ∧ o0 < g'.bo ∧
+        o1 < g'.bo ∧ t < g'.bo ∧ o0 ≠ o1 ∧ o0 ≠ t ∧ o1 ≠ t := by
+  unfold forkL
+  refine Ret.bind (oo_ret g) fun o0 g1 h1 => ?_
+  obtain ⟨rfl, u1, bo1, r1, bl1, t1⟩ := h1
+  refine Ret.bind (oo_ret g1) fun o1 g2 h2 => ?_
+  obtain ⟨rfl, u2, bo2, r2, bl2, t2⟩ := h2
+  rw [if_neg (not_not_intro hn.args)]
+  have u02 := u1.trans u2
+  have d2 : g2.drop = false := u02.drop.trans hd
+  have nb : ∀ o, g.bo ≤ o → ¬ HasB g2 o ∧ ¬ HasT g2 o := fun o ho =>
+    below_fresh hf (bl2.trans bl1) (t2.trans t1) ho
+  refine Ret.bind (forkLoop_ret rc nex.laz nex.th.there g.bo g1.bo π g2 d2 (u02.below hf)
+    (LOK.up hn.laz u02) (nb _ (Nat.le_refl _)).1 (by omega) (nb _ (by omega)).1 (by omega) (by omega))
+    fun y g3 h3 => ?_
+  obtain ⟨l0, l1⟩ := y
+  obtain ⟨π1, w3, d3, L0, L1, -, -, hj, -, -⟩ := h3
+  obtain ⟨t, j0, j1, bt, nt, lt, n0t, n1t, nu0, nu1⟩ := hj (nb _ (Nat.le_refl _)).2 (nb _ (by omega)).2
+  exact Ret.pure ⟨π1, l0, l1, g.bo, g1.bo, t, rfl, (UpW.of_up u02 π).trans w3, d3, L0, L1, j0, j1, bt, nt, nu0, nu1,
+    by have := w3.1.bo; omega, by have := w3.1.bo; omega, lt, by omega, n0t, n1t⟩
+
+/-- **Phase F of `%6` under `%next`** (`SixForkT`): `+fork`, the branches, `+sect`, the test into
+the branch block. -/
+theorem sixForkT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : SixForkT S Map env snd mono := by
+  intro sup p q r hpre hp hq hr π laz th region g hd hf hn hne
+  rw [RunPre] at hpre
+  have hhp := hinted_some p sup hpre.1
+  unfold sixNextForkC
+  refine Ret.bind (ret_re' g) fun rCond ga ha => ?_
+  obtain ⟨rfl, ua, ra, da⟩ := ha
+  have fa := ua.below hf
+  refine Ret.bind (forkL_ret (π := π) (da.trans hd) fa (hn.up ua) g.re) fun x g4 h4 => ?_
+  obtain ⟨π1, l0, l1, o0, o1, t, rfl, w4, d4, L0, L1, j0, j1, bt, nt, nu0, nu1, k0, k1, kt, n01, n0t, n1t⟩ := h4
+  refine Ret.bind (idM_ret g4) fun rid g5 h5 => ?_
+  obtain ⟨u5, bo5, r5, bl5, t5⟩ := h5
+  have W5 : UpW g π g5 π1 := (UpW.of_up ua π).trans (w4.trans (UpW.of_up u5 π1))
+  have nt5 : ∀ {o}, ¬ HasT g4 o → ¬ HasT g5 o := fun h h' => h ((hasT_congr t5 _).mp h')
+  have hop5 : ∀ {o t}, HopTo g4 o t → HopTo g5 o t := fun ⟨b, e, r⟩ => ⟨b, by rw [bl5]; exact e, r⟩
+  refine branchesT (π := π1) hq hr (u5.drop.trans d4) (W5.1.below hf) (LOK.up L0 u5) (LOK.up L1 u5) (hop5 j0) (hop5 j1)
+    (u5.blocks _ bt) (nt5 nt) (nt5 nu0) (nt5 nu1) (by omega) (by omega) (by omega) n01 n0t n1t rid region
+    (fun yes nuh m0 m1 π6 g6 w6 d6 labY labN hπ M0 M1 => ?_)
+  have W6 : UpW g π g6 π6 := W5.trans w6
+  have LL : LOK π6 g6 (mk Sure.bunt [((yes, m0), (nuh, m1))] []) := by
+    show LWf _ _ _ _
+    rw [lwf_mk, FWf, FWf, BWf]
+    exact ⟨sok_bunt _, ⟨⟨labY, labN, hπ⟩, M0, M1, trivial⟩, trivial⟩
+  obtain ⟨lz, elz⟩ := pastFork_isSome hhp (mk Sure.bunt [((yes, m0), (nuh, m1))] [])
+  refine Ret.bind (liftO_ret elz g6) fun lazy g' e => ?_
+  rw [e.1, e.2]
+  have Lz : LOK π6 g6 lz := pastFork_wf LL elz
+  refine Ret.bind (emit_ret _ d6) fun o g7 h7 => ?_
+  obtain ⟨rfl, u7, b7, r7, -⟩ := h7
+  have d7 := u7.drop.trans d6
+  refine Ret.bind (lazyShut_ret d7 b7 (Lz.up u7)) fun lz' g8 h8 => ?_
+  obtain ⟨u8, d8, l8⟩ := h8
+  have W8 : UpW g π g8 π6 := W6.trans (UpW.of_up (u7.trans u8) π6)
+  exact (runCopyT (Lp := ofSure ⟨Need.this g.re, HoonSet.empty⟩) (th := jmp0 g6.bo) hp d8 (W8.1.below hf)
+    ⟨rfl, u8.blocks _ b7, lok_ofSure ⟨fun y hy => absurd hy (HoonSet.mem_empty y),
+      nb_this (by have := W8.1.re; have := w4.1.re; have := u5.re; have := w6.1.re; have := u7.re; have := u8.re; omega)⟩⟩
+    l8).mono fun nex g' h => Post.trans W8 h
+
+/-- **The case `%6` under `%next` returns** at every `env`, `snd`, `mono` (`SixT`: phases L, K, S
+and F). -/
+theorem sixT (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : SixT S Map env snd mono :=
+  sixT_of leapOK_runPre (sixSimpleT env snd mono) (sixForkT env snd mono)
+
 end Comp
 end SkaModel
 end Formalization
