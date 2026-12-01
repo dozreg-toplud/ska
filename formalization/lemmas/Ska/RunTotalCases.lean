@@ -11,9 +11,10 @@ import lemmas.Ska.RunShapeTotal
   `mono` `&` only, and one with a constant has `snd p [%none ~]`.  `hinted_some`.
 * `monoBlocksR_ret`, `callDMR_ret`, `callLR_ret`, **`callLMR_ret`**: the case `%2` returns, from
   the totality of the runs of its parts.
+* `sixTailT`: the end of every `%6` (`+past-fork`, the test under `%pick`, `+copy`).
 * `SixT env snd mono`: the case `%6` under `%next` (the arms `+leap`, `+fork`, `+sect`,
-  `+insert-hop`: NOT proved here) returns and keeps the invariant, from the totality of the runs
-  of its parts.
+  `+insert-hop`: proved in `RunTotalLeap.lean` and `RunTotalSix.lean`, `sixT`) returns and keeps
+  the invariant, from the totality of the runs of its parts.
 * **`runLCHR_ret`**: under `SixT`, every run of `runLCHR env snd mono sup nm` on a nomm with
   `RunPre`, from a state in `%run` mode and a good goal, returns a `Post` (`RunT`).  Every case
   is proved: the cons (under `%done`, `%pick`, `%next`), `%0`, `%1`, `%2`, `%3`, `%4`, `%5`, `%6`
@@ -372,8 +373,8 @@ theorem sixTailT {cod : Bell → Option Bool} {rp : CGoalL S → List Nat → CM
       fun nex g' h => ⟨π4, w7.trans (UpW.of_up ((u8.trans u9).trans h.1) π4), h.2.1, h.2.2⟩
 
 /-- **The case `%6` under `%next` returns and keeps the invariant**, from the totality of the
-runs of its parts (NOT proved here: the arms `+leap`, `+fork`, `+sect`, `+insert-hop`,
-`+copy-tag`; README Gaps 34). -/
+runs of its parts (proved in `RunTotalSix.lean`, `sixT`: the arms `+leap`, `+fork`, `+sect`,
+`+insert-hop`, `+copy-tag`; README Gaps 34). -/
 def SixT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (mono : Bool) : Prop :=
   ∀ (sup : Option Nomm) (p q r : Nomm), RunPre env snd mono sup (Nomm.n6 p q r) →

@@ -7,15 +7,16 @@ Steps 1 to 4 of `MonoRunTotal` put together: ONE invariant of the goal and the s
 every case of `runLCHR env snd mono sup` (the hint-free run and the n-ary run are its instances),
 under which the case returns.
 
-* `Lab g o`: block `o` is there, has a tag, and is below the label counter.  `LOK π g l`: the
+* `Lab g o`: block `o` is there, has a tag, is below the label counter, has no parameter and
+  ends in a `%hop` (what `+insert-hop` asks).  `LOK π g l`: the
   lazy need `l` is `LWf` with sure needs that look at no axis `0` and have their registers below
   the counter, labels with `Lab`, and fork pairs by `π`.
 * `UpW g π g' π'`: the state grew and `π` is kept below the old label counter (a later run may
   give a pair to a NEW yes label only).  `LOK.upw`: a need that was good stays good, so the need a
   case keeps aside across a sub-run (the tail's, a parked one) is still good after it.
 * `NOK π g nex`, `GOK π g goal`: the jump passes no argument (step 1), its block is there, the
-  need is `LOK`.  `Post`: what a run returns.  **`RunT R`**: from a state in `%run` mode and a
-  goal with `GOK`, every run of `R` returns a `Post`.
+  need is `LOK`.  `Post`: what a run returns.  **`RunT R`**: from a state in `%run` mode with
+  `Below` and a goal with `GOK`, every run of `R` returns a `Post`.
 * The arms at the invariant: `copyN_ret`, `splitN_ret`, `intoN_ret`, `pastL_ret`, `pastIfL_ret`,
   `lazyBound_ret`, `simpleNextL_ret`, `bombL_ret`, `kerfN_ret`, `medeN_ret`, `collapseN_ret`,
   `lazyShut_ret`, `pastFork_wf`, and **`tailT`** (the shape most cases end in: the run of the

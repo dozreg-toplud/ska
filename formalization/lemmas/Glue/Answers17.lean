@@ -29,7 +29,7 @@ are carried to the compile step itself:
   state with `jets-hot = ~`.  **`MonoRunTotal`** (the same leaf, model form): under K's record the
   model run answers.  `unaryReturns_of`, `monoRunTotal_of`: each gives the other.
 * **`rootAnswers17`**: `RootAnswersOnR Ar libP ref I17` from the route, `UnaryAtR Ar ref true` and
-  `UnaryReturns Ar`: `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
+  `UnaryReturns Ar` (since T3 `UnaryReturnsOn Ar (UnaryRunAt Ar)`): `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
   (`mid_key`), `+compile-unary` returns there, and what it returns is the reference's
   (`unaryMid16`).  **`haltLeaves17`**: the record `HaltLeaves16 Ar (refS D) I17`, and
   **`full17_root`**: `Ska.Full` with `hH` replaced by `UnaryReturns Ar`.
@@ -72,12 +72,27 @@ by `RunPre`: `+need-ord-alloc-regs` on a callee's need with a pair or `%both` of
 `+mono-try-call`, a look at axis `0` in `+split-sure` / `+into-sure` / `+sure-require-look`, the
 merge of `+copy-lazy` at two forks of one yes label.
 
-`MonoRunTotalOn D` (the leaf at the states of `D`) follows from three leaves
-(`monoRunTotalOn_of_leaves`): `SixNextReturns` (the case `%6` under `%next`), `StraightReturns`
+`MonoRunTotalOn D` (the leaf at the states of `D`) followed after T2 from three leaves:
+`SixNextReturns` (the case `%6` under `%next`; since T3 a theorem), `StraightReturns`
 (`+to-straight` after `+kerf`), `RecordRunPre D` (K's record gives `RunPre`).  The last cannot be
 had at every `PGood6` state: `OrdAlloc` of the callees' needs is a fact of the cache that no field
 of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at reached states
 (`MonoRunTotalOn`, `UnaryReturnsOn`, `unaryReturnsOn_of`).
+
+## Since T3 (2026-12-01): `%6` under `%next` returns; one cache invariant; the states
+
+* `SixNextReturns` is a THEOREM (`sixNextReturns`: `Comp.sixT`, `Ska/RunTotalSix.lean`, with phase
+  L in `Ska/RunTotalLeap.lean`), so `monoRunTotalOn_of_leaves` takes two leaves.
+* `RecordRunPre D` follows (`recordRunPre_of`) from ONE named invariant of the cache,
+  **`CalleeNeedsAlloc D`**: every need `+callee-need` hands out for a callee of a key's run is
+  `Comp.OrdAlloc`.  The rest of `RunPre` is K's record (`runPre_of_hint`).  Checked on the real
+  compiler (`tools/hoon/ordalloc.hoon`: every need of `nary.cache` and `mono.cache` after every
+  poke, 341,166 needs).
+* `UnaryRunAt Ar` is the set of states where a poke runs `+compile-unary` (`UnaryRun`), and
+  `rootAnswers17`, `answers17`, `haltLeaves17`, `full17_root` take `UnaryReturnsOn Ar (UnaryRunAt
+  Ar)`, which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
+  Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (open, not started),
+  `CalleeNeedsAlloc (UnaryRunAt Ar)` (open; checked), and for `answers` also `NaryReturns`.
 
 Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
 41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at

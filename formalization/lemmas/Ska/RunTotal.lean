@@ -13,7 +13,10 @@ the BLOCKS of its labels, stated here once for every `S` and `Map`:
   in the state).  `Ret.bind`, `Ret.pure`, `Ret.spec` (a totality with a partial-correctness
   lemma of the library gives the strong postcondition).
 * `Up g g'`: the mode stays, the counters grow, a block that is there stays, a tag that is there
-  stays.  `OnlyRe g g'`: only `re` grew.
+  stays; a new tag is at a new label or at one with no block (`tnew`), a tagged block with no
+  parameter that ends in a `%hop` stays so (`hop`), an untagged block keeps where it hops
+  (`same`).  `Below g`: every block and tag is below the label counter (`Up.below`).  `Up.step`,
+  `Up.body`, `Up.of_eq`: the three kinds of step.  `OnlyRe g g'`: only `re` grew.
 * `lookPath_some` (no condition), `sureRequireLook_some` (no look at axis `0`).
 * `kernLoop_ret`: `+kern-need` returns when the source register is not in the need and both are
   below the counter (its asserts `?< =(r d)`).

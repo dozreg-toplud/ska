@@ -1882,6 +1882,13 @@ is `regFastOK_of idxSets regFastRet`):
   `StraightReturns` (`+to-straight`), `RecordRunPre D` (K's record gives `RunPre`; `OrdAlloc` of the callees'
   needs is a fact of the cache that no field holds, so the leaf is to be asked at reached states, not at every
   `PGood6` state).  `UnaryReturnsOn Ar D` is the pill form (`unaryReturnsOn_of`).
+  Since T3 (2026-12-01, `Ska/RunTotalLeap.lean`, `Ska/RunTotalSix.lean`): `SixNextReturns` is PROVED (`sixNextReturns`,
+  `Comp.sixT`: phases L, K, S, F), and `RecordRunPre D` is reduced (`recordRunPre_of`) to ONE cache invariant,
+  `CalleeNeedsAlloc D` (every need `+callee-need` hands out for a callee of a key's run is `Comp.OrdAlloc`; checked,
+  `tools/hoon/ordalloc.hoon`, 341,166 needs).  `rootAnswers17` / `haltLeaves17` / `full17_root` / `answers17` take
+  `UnaryReturnsOn Ar (UnaryRunAt Ar)` (the leaf at the states where a poke runs `+compile-unary`), which
+  `unaryReturnsOn_run` gives from TWO open leaves: `StraightReturns` (`+to-straight` returns; not started) and
+  `CalleeNeedsAlloc (UnaryRunAt Ar)`.
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`):
 - `fast` (F): `RegFastRet RegsGood`, the pill's `+register-fast` returns on tidy socks at
