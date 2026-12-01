@@ -189,8 +189,10 @@ theorem comp_run_hintM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM, Bool.and_eq_true] at h; simp only [HintCallsM] at hd
     simp only [HintSoundM] at hs
-    exact partH_n2_key h7 hcode (comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.1)
-      (comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2) hd.1 (pastAt_code h7 hcode env hc)
+    exact partH_iff.2 (partH_n2_key h7 hcode (yOk_eq _)
+      (partH_iff.1 (comp_run_hintM h7 hcode env snd E p h.1 msup region hd.2.1 hs.1))
+      (partH_iff.1 (comp_run_hintM h7 hcode env snd E q h.2 msup region hd.2.2 hs.2)) (callOkT_of (fun _ => rfl) hd.1)
+      (pastAt_code h7 hcode env hc))
   | Nomm.n3 p, h, msup, region, hd, hs => by
     have hc := callCode_of_hintM (ctx := ctx) _ h msup hd
     simp only [HintOkM] at h; simp only [HintCallsM] at hd
