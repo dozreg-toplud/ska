@@ -22,8 +22,11 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
   is FALSE there (`SameO` keeps the need), and so is `callee` (the callers read
   `need-pessimized`).  Smallest honest restatement: the reference's n-ary form takes the
   pessimized need of the final pass (one more piece of `D`) and ends in `+coerce-soft` when
-  there is one.  The theorem below is therefore stated over ANY written reference `W`
-  (`sccAt_of`), and at `softR D` where the final pass does not pessimize (`SccFinal`).
+  there is one.  DONE (track I6): `D.pes`, `softR D` ends at it (`Comp.finPes`, the model
+  `coerceSoftM` of `+coerce-soft`, checked on the compiler in `Ska/SccLoopPessCheck.lean`), and
+  `refS D` is `softR D` at a pessimized n-ary form (`Glue/RefSoft.lean`).  The theorem below is
+  stated over ANY written reference `W` (`sccAt_of`), and at `softR D` with the final pass's
+  finish, pessimized or not, as one more piece of the final pass's data (`SccFinal`).
 * **F2, the hit**: when every member of the SCC is already in `nary.cache`, `+compile-scc-in`
   returns those entries.  The field's first conjunct asks them to be the reference's with NO
   `CacheOKR` premise, and with no premise that `b` misses.  That is `CacheOKR` at a reached state:
@@ -39,14 +42,15 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
 
 1. `SccFinal Ar F I17` (I, K, A, P: the pill's loop): the returned map is inside the new
    `nary.cache`, `mono.cache` is kept, and every NEW entry of `nary.cache` is `finishLFCS2` of
-   the final pass's data `F st b env nm ord` (the environment, the nomm of `+inlined`, the shape
-   of `+collapse-shape`) under the table's `+sound` and the bake of `less.b`.  FALSE where the
-   final pass pessimizes (F1); open items (a), (c), (e), (g) of the brief are inside it, (b) is
+   the final pass's data `F st b env nm ord pes` (the environment, the nomm of `+inlined`, the
+   shape of `+collapse-shape`, the pessimized need `member` finishes with or none) under the
+   table's `+sound` and the bake of `less.b`.  Since track I6 it covers the pessimized finish
+   (F1); open items (a), (c), (e), (g) of the brief are inside it, (b) is
    `rinOk_cole17` below.  Its fields `mono`, `ret` and the "old or new" of `nary` are checked on
    the compiler (`tools/hoon/sccwrites.hoon`), the straight of `(finish ~)` against `finishLFCS2`
    by the `#guard`s of `Ska/SccLoopSoftTryCheck.lean` (no ring there);
 2. `DFix D F I17` (ONE condition on `D`, item (d)): the soft model at `D.env`, `D.inl`, `D.ord`,
-   `D.bake` of a bell IS the soft model at the final pass's data, at every reached state that
+   `D.bake`, `D.pes` of a bell IS the soft model at the final pass's data, at every reached state that
    compiles it (the straights, not the environments as functions).  It says the straight does
    not depend on the cache the compile starts from (`tools/hoon/sccwrites.hoon`: 7 SCCs, three
    starting caches each, one straight);
@@ -126,14 +130,16 @@ theorem scc_of {ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (
 
 /-- **The data of the final pass**: `F st b env nm ord` says that the `%done` compile of the
 member `b`, in a `+compile-scc` that starts at the state `st` (the SCC of the call, or the SCC of
-a callee its runs compile), runs in the environment `env` on the nomm `nm` of `+inlined`, and
-that `+collapse-shape` gives the shape `ord`. -/
-abbrev FinData := PSt → Bell → Comp.CallEnv → Nomm → NeedOrd → Prop
+a callee its runs compile), runs in the environment `env` on the nomm `nm` of `+inlined`, that
+`+collapse-shape` gives the shape `ord`, and that `member` finishes it with `(finish pes)`: `~`,
+or the pessimized need (the kept join of the compile's need with the entry's, when it is not
+the compile's). -/
+abbrev FinData := PSt → Bell → Comp.CallEnv → Nomm → NeedOrd → Option NeedOrd → Prop
 
 /-- **Leaf (I, K, A, P): the pill's `+compile-scc` on the soft model.**  As `SccWrites`, with
-every new entry of `nary.cache` the soft model's straight (`finishLFCS2`, which is `(finish ~)`)
-at the final pass's data, under the table's `+sound` and the bake of `less.b`.  FALSE where the
-final pass pessimizes (finding F1). -/
+every new entry of `nary.cache` the soft model's straight (`finishLFCS2` at the final pass's
+finish: `(finish ~)`, or `+coerce-soft` at the pessimized need, finding F1) at the final pass's
+data, under the table's `+sound` and the bake of `less.b`. -/
 structure SccFinal (Ar : ArmsP) (F : FinData) (I : PSt → Prop) : Prop where
   mono : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
@@ -144,10 +150,10 @@ structure SccFinal (Ar : ArmsP) (F : FinData) (I : PSt → Prop) : Prop where
   nary : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get c'.nary b' = some s → Treap.get st.cache.nary b' = some s ∨
-      ∃ env nm ord cape data, F st b' env nm ord ∧ b'.less = Sock.mk cape data ∧
+      ∃ env nm ord pes cape data, F st b' env nm ord pes ∧ b'.less = Sock.mk cape data ∧
         (realOf st.long.code b').isSome ∧
         Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
-          (fun n => Comp.bakeNeed n (Sock.mk cape data)) = some s
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s
 
 /-- **`D` is the loop's fixed point** (the ONE condition on `D`): at every reached state, the
 pieces of `D` at a bell give the straight of the final pass that compiles it.  It does NOT ask
@@ -157,12 +163,13 @@ soft model at `D`'s pieces is the soft model at the run's data.  So the straight
 of `long-ska`, the jets and `jets-hot`, not of the cache the compile starts from (checked on the
 compiler: `tools/hoon/sccwrites.hoon`, `%same`, `%stale`, `%fresh`). -/
 def DFix (D : CompData FinMap (TreapMap mugF) Noun Noun) (F : FinData) (I : PSt → Prop) : Prop :=
-  ∀ (st : PSt) b env nm ord cape data, I st → F st b env nm ord → b.less = Sock.mk cape data →
+  ∀ (st : PSt) b env nm ord pes cape data, I st → F st b env nm ord pes → b.less = Sock.mk cape data →
     ((D.inl st.long st.jets st.hot b).bind fun nm' =>
       Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (D.env st.long st.jets st.hot b false) (snP st.long)
-        TreapMap.tap nm' (D.ord st.long st.jets st.hot b) cape (D.bake st.long st.jets st.hot b))
+        TreapMap.tap nm' (D.ord st.long st.jets st.hot b) cape (D.bake st.long st.jets st.hot b)
+        ((D.pes st.long st.jets st.hot b).map fun np => (b, np)))
       = Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
-          (fun n => Comp.bakeNeed n (Sock.mk cape data))
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b, np))
 
 /-- **What the compile writes is `softR D`**, when `D` is the fixed point of the final pass's data. -/
 theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I) :
@@ -171,30 +178,35 @@ theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) 
   ret := hF.ret
   nary := by
     intro st b q m c' hi hq hs b' s h
-    rcases hF.nary st b q m c' hi hq hs b' s h with h1 | ⟨env, nm, ord, cape, data, hf, hl, hr, hfin⟩
+    rcases hF.nary st b q m c' hi hq hs b' s h with h1 | ⟨env, nm, ord, pes, cape, data, hf, hl, hr, hfin⟩
     · exact Or.inl h1
     · right
-      have e := hD st b' env nm ord cape data hi hf hl
+      have e := hD st b' env nm ord pes cape data hi hf hl
       obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hr
       simp only [softR, Bool.false_eq_true, if_false, hl, hx, Option.bind_some]
       exact e.trans hfin
 
-/-- **Leaf (R): where the ring model answers, the soft model's straight is the same up to
-`SameO`** (`RingEraseF` of `finishLFCS2` against `finishLFCR`, with `OptRing`). -/
+/-- **Leaf (R): where the ring model answers and the final pass does not pessimize, the soft
+model's straight is the same up to `SameO`** (`RingEraseF` of `finishLFCS2` against `finishLFCR`,
+with `OptRing`; at a pessimized form the two have different needs, and `refS` is the soft
+model). -/
 def SoftAgree (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ long jets hot b x s, refR D long jets hot b false = some x → softR D long jets hot b false = some s →
-    SameO Ar s x
+  ∀ long jets hot b x s, D.pes long jets hot b = none → refR D long jets hot b false = some x →
+    softR D long jets hot b false = some s → SameO Ar s x
 
 /-- `softR D` is `refS D` up to `SameO`. -/
 theorem writesLe_softR (hE : SoftAgree Ar D) : WritesLe Ar (softR D) (refS D) := by
   intro long jets hot b s hs
-  cases e : refR D long jets hot b false with
-  | some x => exact ⟨x, refS_of_refR e, hE long jets hot b x s e hs⟩
+  cases hp : D.pes long jets hot b with
+  | some np => exact ⟨s, (refS_pes (by rw [hp]; exact Option.some_ne_none np)).trans hs, sameO_refl Ar s⟩
   | none =>
-    refine ⟨s, ?_, sameO_refl Ar s⟩
-    unfold refS
-    rw [e]
-    exact hs
+    cases e : refR D long jets hot b false with
+    | some x => exact ⟨x, refS_of_refR (Or.inr hp) e, hE long jets hot b x s hp e hs⟩
+    | none =>
+      refine ⟨s, ?_, sameO_refl Ar s⟩
+      unfold refS
+      rw [if_neg (fun hc => hc.2 hp), e]
+      exact hs
 
 /-- **The restated leaf at `refS D`** (no `hReach`). -/
 theorem sccAt17_of {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I)

@@ -66,6 +66,7 @@ structure PiecesEq (D : CompData FinMap (TreapMap mugF) Noun Noun) (L : LongB Fi
   inl : D.inl L j h b = D.inl L' j' h' b
   ord : D.ord L j h b = D.ord L' j' h' b
   bake : D.bake L j h b = D.bake L' j' h' b
+  pes : D.pes L j h b = D.pes L' j' h' b
 
 /-- `refR` answers only at bells of the table. -/
 theorem refR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}

@@ -29,6 +29,27 @@ at it).
   of `refR` (K's ring leaves, A's theorems).
 * `compHypS`: `CompHypOnR` at `refS`; `pokeStateS`: the four leaves across the pokes at `refS`
   from A's theorems and `SoftLeaves`.
+
+## The pessimized finish (track I6, 2026-12-01)
+
+Track I5's finding (`tools/hoon/pessfinal.py`, `pessreal.hoon`): on the final (`%done`) pass
+`member` of `+compile-scc-in` puts ``(finish `need-pessimized)`` when the kept join of the
+compile's need with the entry's is not the compile's: the entry of `nary.cache` then has the
+PESSIMIZED need and ends in the code of `+coerce-soft` (8 of the 839 n-ary functions of `ream`).
+A reference with `(finish ~)` there made `CompLeaves16.scc` and `callee` false (the callers read
+the pessimized need).  So:
+
+* `D.pes` (`CompData.pes`): the pessimized need of the final pass of a bell, or none;
+* `softR D` ends at `D.pes` (`Comp.finPes`: `+coerce-soft` of `Ska/CoerceSoft.lean`, checked
+  against the compiler in `Ska/SccLoopPessCheck.lean`);
+* `refS D` is `softR D` at every n-ary form with a `D.pes` (`SoftAt`: the soft model answers
+  where `refR` does not or the final pass pessimizes), so `refN Ar (refS D)` has the pessimized
+  needs, which `CalleeNeeds` asks the callers to have read;
+* `refR D` is unchanged (`(finish ~)`); it is not read at a pessimized n-ary form.  `PiecesEq`
+  has `pes`, so `RingBlindD` and `StableDR` keep `D.pes` across the jets nouns and the pokes;
+* **`SoftLeaves.pess`**: the ONE new leaf, the contract of the code that ends in `+coerce-soft`
+  (the tries on the entry registers and the fall to the bell's own subject version, `%jsp`).
+  `stable` and `jets` are asked at `SoftAt`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -40,71 +61,110 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The n-ary soft model at `D`'s pieces** (`finishLFCS2` of `D.inl` under the table's
-`+sound`); no whole-subject form. -/
+`+sound`, ending at `D.pes`: `(finish ~)`, or `+coerce-soft` at the pessimized need of the final
+pass); no whole-subject form. -/
 noncomputable def softR (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref FinMap (TreapMap mugF) Noun Noun :=
   fun long jets hot b m =>
     if m then none else match b.less with
       | Sock.mk cape _ => (realOf long.code b).bind fun _ => (D.inl long jets hot b).bind fun nm =>
           Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (D.env long jets hot b false) (snP long) TreapMap.tap nm
-            (D.ord long jets hot b) cape (D.bake long jets hot b)
+            (D.ord long jets hot b) cape (D.bake long jets hot b) ((D.pes long jets hot b).map fun np => (b, np))
       | _ => none
 
-/-- **The soft reference of `gap17`**: `refR D` where it answers, else `softR D`. -/
+/-- **The soft reference of `gap17`**: `softR D` at an n-ary form whose final pass pessimizes;
+elsewhere `refR D` where it answers, else `softR D`. -/
 noncomputable def refS (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref FinMap (TreapMap mugF) Noun Noun :=
   fun long jets hot b m =>
+    if m = false ∧ D.pes long jets hot b ≠ none then softR D long jets hot b m else
     match refR D long jets hot b m with
     | some x => some x
     | none => softR D long jets hot b m
 
+/-- **Where the n-ary form is the soft model's**: `refR` does not answer (a soft call), or the
+final pass pessimizes. -/
+def SoftAt (D : CompData FinMap (TreapMap mugF) Noun Noun) (L : LongB FinMap) (j h : Noun) (b : Bell) : Prop :=
+  refR D L j h b false = none ∨ D.pes L j h b ≠ none
+
 variable {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
 
 theorem refS_of_refR {L : LongB FinMap} {j h : Noun} {b : Bell} {m : Bool} {x : Straight (TreapMap mugF)}
-    (e : refR D L j h b m = some x) : refS D L j h b m = some x := by
-  simp only [refS, e]
+    (hp : m = true ∨ D.pes L j h b = none) (e : refR D L j h b m = some x) : refS D L j h b m = some x := by
+  have hn : ¬ (m = false ∧ D.pes L j h b ≠ none) := by
+    rintro ⟨rfl, h1⟩
+    rcases hp with h0 | h0
+    · cases h0
+    · exact h1 h0
+  simp only [refS, if_neg hn, e]
+
+/-- At a pessimized n-ary form `refS` is the soft model. -/
+theorem refS_pes {L : LongB FinMap} {j h : Noun} {b : Bell} (hp : D.pes L j h b ≠ none) :
+    refS D L j h b false = softR D L j h b false := by
+  unfold refS
+  rw [if_pos ⟨rfl, hp⟩]
 
 theorem refS_cases {L : LongB FinMap} {j h : Noun} {b : Bell} {m : Bool} {x : Straight (TreapMap mugF)}
     (e : refS D L j h b m = some x) :
-    refR D L j h b m = some x ∨ (m = false ∧ refR D L j h b m = none ∧ softR D L j h b false = some x) := by
+    (refR D L j h b m = some x ∧ (m = true ∨ D.pes L j h b = none)) ∨
+      (m = false ∧ SoftAt D L j h b ∧ softR D L j h b false = some x) := by
   unfold refS at e
-  cases eR : refR D L j h b m with
-  | some y => rw [eR] at e; exact Or.inl e
-  | none =>
-    rw [eR] at e
-    cases m with
-    | true => simp [softR] at e
-    | false => exact Or.inr ⟨rfl, rfl, e⟩
+  by_cases hc : m = false ∧ D.pes L j h b ≠ none
+  · obtain ⟨rfl, hp⟩ := hc
+    rw [if_pos ⟨rfl, hp⟩] at e
+    exact Or.inr ⟨rfl, Or.inr hp, e⟩
+  · rw [if_neg hc] at e
+    have hp : m = true ∨ D.pes L j h b = none := by
+      cases m with
+      | true => exact Or.inl rfl
+      | false => exact Or.inr (Classical.byContradiction fun h0 => hc ⟨rfl, h0⟩)
+    cases eR : refR D L j h b m with
+    | some y => rw [eR] at e; exact Or.inl ⟨e, hp⟩
+    | none =>
+      rw [eR] at e
+      cases m with
+      | true => simp [softR] at e
+      | false => exact Or.inr ⟨rfl, Or.inl eR, e⟩
 
 /-- `refS` has `refR`'s whole-subject forms. -/
 theorem refS_true (L : LongB FinMap) (j h : Noun) (b : Bell) :
     refS D L j h b true = refDHR CSet D snP L j h b true := by
   unfold refS
+  rw [if_neg (fun hc => Bool.noConfusion hc.1)]
   cases e : refR D L j h b true with
   | some y => exact e.symm
   | none => simp only [softR, if_true]; exact e.symm
 
-/-- The needs of `refR` are below those of `refS`. -/
-theorem refN_refS_le (L : LongB FinMap) (j h : Noun) : refN Ar (refR D) L j h ≤ refN Ar (refS D) L j h := by
+/-- The needs of `refR` are below those of `refS`, where no final pass pessimizes (at a
+pessimized form the need of `refS` is the pessimized one, not `refR`'s). -/
+theorem refN_refS_le (L : LongB FinMap) (j h : Noun) (hp : ∀ b, D.pes L j h b = none) :
+    refN Ar (refR D) L j h ≤ refN Ar (refS D) L j h := by
   intro b m x hx
   unfold refN at hx ⊢
   cases e : refR D L j h b m with
   | none => rw [e] at hx; cases hx
-  | some y => rw [e] at hx; rw [refS_of_refR e]; exact hx
+  | some y => rw [e] at hx; rw [refS_of_refR (Or.inr (hp b)) e]; exact hx
 
-/-- **The soft leaves (owner I; `contract` also C, J)**: at a bell where `refR` does not answer
-and the soft model does (a member whose compile makes a soft call), its contract, and that it
-moves across `+ska-poke` and to another jets noun at `jets-hot = ~`. -/
+/-- **The soft leaves (owner I; `contract`, `pess` also C, J)**: at a bell where the n-ary form
+is the soft model's (`SoftAt`: `refR` does not answer, a member whose compile makes a soft call;
+or the final pass pessimizes), its contract (`contract` without a pessimized need, `pess` with
+one), and that it moves across `+ska-poke` and to another jets noun at `jets-hot = ~`. -/
 structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
   /-- I, C, J: the contract of the soft code (soft calls are not in the contract class yet). -/
   contract : ∀ long jets hot b s, InvB libP long → Tr14 long jets hot → refR D long jets hot b false = none →
+    D.pes long jets hot b = none → softR D long jets hot b false = some s →
+      BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
+  /-- I, C, J (NEW, track I6): the contract of the code finished with a pessimized need, which
+  ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and the bell's own
+  subject version where one is not a cell).  No model of its run and no class has it yet. -/
+  pess : ∀ long jets hot b np s, InvB libP long → Tr14 long jets hot → D.pes long jets hot b = some np →
     softR D long jets hot b false = some s →
       BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I (G on `D`): the soft code is kept by `+ska-poke`, up to `SameO`. -/
   stable : ∀ (st : PSt) s f r b x, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → InvB libP st.long →
-    refR D st.long st.jets st.hot b false = none → softR D st.long st.jets st.hot b false = some x →
+    SoftAt D st.long st.jets st.hot b → softR D st.long st.jets st.hot b false = some x →
       ∃ x', refS D r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO Ar x x'
   /-- I (G on `D`): at `jets-hot = ~` the soft code does not depend on the jets noun, up to
   `SameO` (for `%jets` and `%fast`). -/
-  jets : ∀ (L : LongB FinMap) (j j' : Noun) b x, InvK libP L → refR D L j (A 0) b false = none →
+  jets : ∀ (L : LongB FinMap) (j j' : Noun) b x, InvK libP L → SoftAt D L j (A 0) b →
     softR D L j (A 0) b false = some x → ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x'
 
 /-- **`refS` moves to any jets noun at `jets-hot = ~`**: `refR_jets_moves` and `SoftLeaves.jets`. -/
@@ -112,9 +172,10 @@ theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hL : RingLeaves C
     (hSo : SoftLeaves Ar D) (L : LongB FinMap) (hK : InvK libP L) (j j' : Noun) :
     RefMoves Ar (refS D) L j (A 0) L j' (A 0) := by
   intro b m x hx
-  rcases refS_cases hx with e | ⟨rfl, e0, es⟩
+  rcases refS_cases hx with ⟨e, hp⟩ | ⟨rfl, e0, es⟩
   · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hL hK j j' b m x e
-    exact ⟨x', refS_of_refR e', hxx⟩
+    obtain ⟨nb, hnb⟩ := refR_realOf e
+    exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB L j j' b nb hK hnb).pes ▸ h0) e', hxx⟩
   · exact hSo.jets L j j' b x hK e0 es
 
 /-- **The leaves across the pokes at `refS`**: track A's theorems where `refR` answers, the
@@ -126,17 +187,19 @@ theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Da
     PokeStateR Ar (refS D) I17 where
   stable := by
     intro st s f r b m x hi hp hI hx
-    rcases refS_cases hx with e | ⟨rfl, e0, es⟩
+    rcases refS_cases hx with ⟨e, hpe⟩ | ⟨rfl, e0, es⟩
     · obtain ⟨x', e', hxx⟩ := stable16_of hR hD hSF hO hL st s f r b m x hi.1 hp hI e
-      exact ⟨x', refS_of_refR e', hxx⟩
+      obtain ⟨nb, hnb⟩ := refR_realOf e
+      exact ⟨x', refS_of_refR (hpe.imp id fun h0 => (hD st s f r b nb hi.1 hp hnb).pes ▸ h0) e', hxx⟩
     · exact hSo.stable st s f r b x hi.1 hp hI e0 es
   jetRoot := fun st s f r out hi => jetRoot16_of (ref := refS D) hR.jetRoot hG st s f r out hi.1
   jets := fun st p r hi => jets16_of hG hR.jetsPoke (refS_jets_moves hB hO hL hSo) st p r hi.1
   fast := fun st rs p r hi => fast16_of hG (fastSub_of hR.fastPoke) (refS_jets_moves hB hO hL hSo) st rs p r hi.1
 
 /-- **`CompHypOnR` at `refS`**: the state leaves at `refS`, the contract where `refR` answers
-by K's `contractR_of` (the contract-side leaves at `ref0` with the needs of `refS`), and
-`SoftLeaves.contract` where it does not. -/
+and the final pass does not pessimize by K's `contractR_of` (the contract-side leaves at `ref0`
+with the needs of `refS`), `SoftLeaves.pess` where it pessimizes, and `SoftLeaves.contract` at
+the other soft forms. -/
 theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {FM : MonoClassH} {FN : NaryClass} {I : PSt → Prop}
     {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
@@ -147,10 +210,16 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
     contract := by
       intro st b m s hrd hI hr
       have hT := (hRd st b hrd).1.1
-      rcases refS_cases hr with e | ⟨rfl, e0, es⟩
+      rcases refS_cases hr with ⟨e, -⟩ | ⟨rfl, e0, es⟩
       · exact contractR_of hC.optRing hC.ring (contractOnH_of (contractLeaves16 hC) hK)
           st.long st.jets st.hot b m s hI hT e
-      · exact ⟨hSo.contract st.long st.jets st.hot b s hI hT e0 es, fun h => absurd h Bool.false_ne_true⟩ }
+      · refine ⟨?_, fun h => absurd h Bool.false_ne_true⟩
+        cases hpe : D.pes st.long st.jets st.hot b with
+        | some np => exact hSo.pess st.long st.jets st.hot b np s hI hT hpe es
+        | none =>
+          rcases e0 with e0 | e0
+          · exact hSo.contract st.long st.jets st.hot b s hI hT e0 hpe es
+          · exact absurd hpe e0 }
 
 end Glue
 end SkaModel

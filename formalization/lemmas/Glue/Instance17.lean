@@ -129,6 +129,8 @@ structure FinTab where
   sure : LongB FinMap → Noun → Bell → NeedOrd
   sof : LongB FinMap → Noun → Bell → Nomm → Nomm → Nomm → Bell → NeedOrd → Bool
   ord : LongB FinMap → Noun → Bell → NeedOrd
+  /-- the pessimized need of the final pass, when it has one (`CompData.pes`) -/
+  pes : LongB FinMap → Noun → Bell → Option NeedOrd
 
 /-- `call.cole` of a jets noun (axis `126`; axis `190` of `[jets calls]`). -/
 def coleP (j : Noun) : Noun := (slot? 126 j).getD (A 0)
@@ -189,6 +191,7 @@ noncomputable def DOf (T : FinTab) : CompData FinMap (TreapMap mugF) Noun Noun w
   env := fun L j h b _ => envD T L j h b
   ord := fun L _ h b => T.ord L h b
   bake := fun _ _ _ b nd => Comp.bakeNeed nd b.less
+  pes := fun L _ h b => T.pes L h b
   optP := ⟨fun _ bl _ _ => some (false, bl), fun bl _ _ => some bl, fun bl => some bl⟩
   sfuel := 0
   optFuel := fun _ => 0
@@ -218,7 +221,7 @@ theorem noRing_ext {e e' : Comp.CallEnv} (h1 : e.need = e'.need) (h2 : e.sure = 
 `DOf T` through the rings (erased) and through `hot`, which is empty at `jets-hot = ~`. -/
 theorem ringBlind_DOf (T : FinTab) : RingBlindD (DOf T) := by
   intro L j j' b nb _ _
-  refine ⟨fun _ => noRing_ext rfl rfl rfl rfl rfl, ?_, rfl, rfl⟩
+  refine ⟨fun _ => noRing_ext rfl rfl rfl rfl rfl, ?_, rfl, rfl, rfl⟩
   show inlOf L (hotP j (A 0)) b = inlOf L (hotP j' (A 0)) b
   rw [hotP_empty, hotP_empty]
 
@@ -232,6 +235,7 @@ structure FrameAt (T : FinTab) (L : LongB FinMap) (j h : Noun) (L' : LongB FinMa
   sure : ∀ c, Compiler.Reach L.code b c → T.sure L' h c = T.sure L h c
   sof : T.sof L' h b = T.sof L h b
   ord : T.ord L' h b = T.ord L h b
+  pes : T.pes L' h b = T.pes L h b
   inl : inlP L' j' h b = inlP L j h b
 
 open Classical in
@@ -253,6 +257,7 @@ theorem piecesEq_of_frame {T : FinTab} {L L' : LongB FinMap} {j j' h : Noun} {b 
   inl := H.inl.symm
   ord := H.ord.symm
   bake := rfl
+  pes := H.pes.symm
 
 /-- **The frame of `+ska-poke`** (the smaller statement `StableDR` reduces to at `DOf T`). -/
 def FramePoke (Ar : ArmsP) (T : FinTab) : Prop :=
