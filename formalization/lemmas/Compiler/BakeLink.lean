@@ -351,5 +351,33 @@ theorem bg_newGate (sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN je
     simp only [Option.map_some, unitNoun] at hp
     simp [nock_exec, bgW, bgG0, hp, Bell.toNoun]
 
+/-- The noun of a site `[b k]`. -/
+def siteN (s : Site) : Noun := C s.1.toNoun s.2.toNoun
+
+set_option maxHeartbeats 1000000 in
+/-- **The `roll` over the sites** (`new`), in the step of the worklist with
+`sites`, `rest`, `cur` pushed: the fold of `newStep` from the empty map. -/
+theorem bg_newRoll (restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN : Noun)
+    (vars : FinMap Bell (FinMap Bell Unit)) (sites : List Site) :
+    nock (C (listN (sites.map siteN)) (C restN (C curN (bgW wb qsN qN stN frN idcN pb
+        (bgG0 gb rootN datN jetN (vars.toNoun FinMap.setNoun)))))) bgNewRoll
+      = (sites.foldl (newStep vars) (some Treap.empty)).map fun m => m.toNoun socksN := by
+  have hr := roll_gate_list siteN (fun m : FinMap Bell (List Sock) => m.toNoun socksN)
+    (fun s new => newStep vars (some new) s) layer2 bgNewGB
+    (C (C (C (A 1) (A 0)) (C (A 0) (A 0))) (C (A 1) (A 0)))
+    (C (listN (sites.map siteN)) (C restN (C curN (bgW wb qsN qN stN frN idcN pb
+      (bgG0 gb rootN datN jetN (vars.toNoun FinMap.setNoun))))))
+    sites Treap.empty
+    (fun s _ new => bg_newGate _ restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN vars s new)
+  have he : FinMap.toNoun socksN (Treap.empty : FinMap Bell (List Sock)) = A 0 := FinMap.toNoun_empty _
+  rw [he] at hr
+  have hfold : sites.foldl (newStep vars) (some Treap.empty)
+      = sites.foldlM (fun new s => newStep vars (some new) s) Treap.empty := by
+    rw [← foldl_bind_eq_foldlM]
+    congr 1
+  rw [hfold, bgNewRoll_eq]
+  simp only [bgW, bgG0] at hr
+  simp [nock_exec, bgW, bgG0, ana_l2, roll.arm_at, roll_arm, hr]
+
 end Compiler
 end Formalization
