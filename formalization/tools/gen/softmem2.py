@@ -74,10 +74,11 @@ theorem compRealS2_done (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b : Nou
 
 /-- **The pill's `finish` gate on the fixed model, tries allowed** (the named hypothesis):
 `fin_gate_finishLFCS_BC` on the fixed model (the run `runLCS2`, the straight `finishLFCS2`), and
-no `hreq`; on the sample `pessimized`: `~` (`pes := none`, the default; the registers of the
-baked need are then a run), or `[~ np]` with `pes := some (b, np)`, `b` the bell of the door
-(track I7: `finGateS2`, from `cos_gate` and `tsAny_holds`; no premise on the registers).  No premise
-on the soft `%mean`s since I10 (the `%mean` branch of `+soft-emit` is linked, `tm_mean`). -/
+no `hreq`; on the sample `pessimized`: `~` (`pes := none`, the default), or `[~ np]` with
+`pes := some (b, np)`, `b` the bell of the door (track I7: `finGateS2`, from `cos_gate` and
+`tsAny_holds`).  Since I10 no premise on the registers of the baked need at `~` either
+(`+to-straight` is `tsAny_holds` there too), and none on the soft `%mean`s (the `%mean` branch of
+`+soft-emit` is linked, `tm_mean`). -/
 def FinGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ctx : Noun)
     (pes : Option (Bell × NeedOrd) := Option.none) : Prop :=
   ∀ (c2 c6 c14 NEWN SUR REST G0 : Noun) (less : Cape), slot? 6 REST = some (C comp.door (C G0 ctx)) →
@@ -87,8 +88,6 @@ def FinGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ctx : Noun)
     runLCS2 (S := CSet) (Map := TreapMap mugF) env snd Option.none nm (CGoalL.done : CGoalL CSet) []
       (GenSf.ofGen gen0) = some (nex, g1) →
     nex.th.args = [] → needOrdAllocRegs ord g1.g = some (nedF, g2) →
-    (pes = Option.none →
-      isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true) →
     nock (C finBody (C (unitNoun NeedOrd.toNoun (pes.map Prod.snd)) (finCtx c2 c6 c14 NEWN nex.laz.toNoun
         nedF.toNoun (bakeNeed nedF know).1.toNoun
         (immNoun (bakeNeed nedF know).2) nex.th.there SUR (genNoun g2 x) REST))) finBody
@@ -139,7 +138,7 @@ gate = rep(gate, '''have hf := fin_gate_finishLFCS_BC (fun _ => True) tsMapAt_ho
     (memMovedN''', '''have hf := hfin2
     (memMovedN''', 1)
 gate = rep(gate, 'hs1 hrunL hargs trivial hnoar hrun hreq',
-           'hs1 hrunL hargs hnoar (fun _ => hrun)\n  simp only [Option.map_none, unitNoun] at hf', 1)
+           'hs1 hrunL hargs hnoar\n  simp only [Option.map_none, unitNoun] at hf', 1)
 # track I7: the gate on `[~ np]` (`hfinP`), so the pessimized branch is the model's too
 BELL = '(⟨Sock.mk cape DATA, FOL⟩ : Bell)'
 KEPT = '(msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape)'
@@ -158,7 +157,7 @@ gate = rep(gate, '''    · rw [if_neg hnp, if_neg hnp]
         (memMovedN keep WAS sur.toNoun) (memSurKN keep WAS sur.toNoun) WAS
         (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
         sur.toNoun _ cuBunt cape hs6 hs14 hs496 hl2 x1 nm ord nex g1 g2
-        nedF (Sock.mk cape DATA) hs1 hrunL hargs hnoar (fun h => nomatch h))
+        nedF (Sock.mk cape DATA) hs1 hrunL hargs hnoar)
 ''', 1)
 gate = rep(gate, '`runLCS env snd ~` and the gate `fin_gate_finishLFCS_BC`.', '`runLCS2 env snd ~` and the gate `FinGateS2`.', 1)
 
@@ -166,7 +165,7 @@ gate = rep(gate, '`runLCS env snd ~` and the gate `fin_gate_finishLFCS_BC`.', '`
 step = rep(step, HREQ, '''(hfin2 : FinGateS2 (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st))
       snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))''', 1)
 step = rep(step, 'hnoar hrun hreq sur hsur (wasN',
-           'hnoar hrun (by rw [hB]; exact hfin2) (by rw [hB]; exact hfinP) sur hsur (wasN', 1)
+           'hnoar (by rw [hB]; exact hfin2) (by rw [hB]; exact hfinP) sur hsur (wasN', 1)
 ENVS = '(envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS r snd order kids) st))'
 step = rep(step, '''      snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))
     (sur : NeedOrd)''', '''      snd (memDCtx SCC (C CODE LSR) JH ML (A 0) (C (C cape.toNoun DATA) FOL)))
@@ -228,7 +227,7 @@ step = rep(step, '''  intro st keep b ML CA hb hR
     nedF, g2, hnoar, hrun, hreq, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
 ''', '''  intro st keep b ML CA hb hR
   obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
-    nedF, g2, hnoar, hrun, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
+    nedF, g2, hnoar, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
   have hfin2 := hfg st ⟨Sock.mk cape DATA, FOL⟩ ML Option.none
   have hfinP := fun np : NeedOrd => hfg st ⟨Sock.mk cape DATA, FOL⟩ ML (some np)
 ''', 1)
@@ -250,7 +249,7 @@ step = rep(step, '''    (C JETS CALLS) JH (C NR CR) hcall
 ''', 1)
 step = rep(step, '''hnoar hrun hreq sur hsur hfin
     (fun prev SURE' hm hnp => hcs _ C1 C2 C3 C4 SURE' prev hm hnp)
-''', '''hnoar hrun hfin2 hfinP sur hsur hfin hcs
+''', '''hnoar hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
   exact ⟨st, cape, DATA, FOL, nm, fuel, ord, pes, s, rfl, hinfo, hs, rfl⟩
@@ -300,6 +299,20 @@ step = rep(step, "  obtain ⟨ML', CA', hm1, hm2, -⟩ := mem_done_stepS r snd o
            "  obtain ⟨ML', CA', hm1, hm2, s, pes, hs, hp⟩ := mem_done_stepS r snd order kids", 1)
 
 out = pre + NEED2 + gate + step
+# track I10: no premise that the registers of the baked need are a run (`fin_gate_ts_BS` has none)
+RUNP = '''    (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
+      ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true)
+'''
+assert out.count(RUNP) == 2, out.count(RUNP)
+out = out.replace(RUNP, '')
+RUNC = '''    ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+      isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
+        ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true ∧
+'''
+assert out.count(RUNC) == 1, out.count(RUNC)
+out = out.replace(RUNC, '''    ∃ (nedF : Need) (g2 : Gen (TreapMap mugF)), needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+''')
+assert 'isRun' not in out and 'hrun ' not in out, 'isRun left'
 assert 'hreq' not in out.replace('`hreq`', ''), 'hreq left'
 assert 'fin_gate_finishLFCS_BC' not in out.replace('`fin_gate_finishLFCS_BC', '')
 

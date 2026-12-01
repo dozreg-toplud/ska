@@ -36,12 +36,11 @@ theorem finGateS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) {ctx : Noun}
       slot? 223 ctx = some b.toNoun ∧ ColeIs ctx b (env.ring b) ∧ RinOk (env.ring b) := by
         intro b np h; cases h) : FinGateS2 env snd ctx pes := by
   intro c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 x nm ord nex g1 g2 nedF know hx hrunL hargs hnoar
-    hrun
   unfold finishLFCS2
   rw [hrunL]
   simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
   exact fin_gate_ts_BS softEmit (fun _ => True) tsMapAt_holds h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless
-    hl2 g2 x g1.soft hx trivial nedF know env.ring pes hrun hps nex.th.there nex.laz
+    hl2 g2 x g1.soft hx trivial nedF know env.ring pes hps nex.th.there nex.laz
     (comp_coerce_lazy_allS h7 x g1.soft hx nedF nex.th.there nex.laz less g2)
     (fun u st h g' x' p hp => seTry_gate h7 g' x' p.1 p.2
       (Or.inl (hok nm nex g1 hrunL ord nedF g2 hnoar less u st h p hp)))
