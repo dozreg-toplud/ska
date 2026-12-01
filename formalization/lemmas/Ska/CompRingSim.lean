@@ -1166,6 +1166,7 @@ theorem ringEraseF_of_straight {env : CallEnv} (nm : Nomm) (ord : NeedOrd) (less
     RingEraseF (S := S) (Map := Map) env nm ord less bake := by
   have h := preStraightF (S := S) (Map := Map) env nm ord less bake
   unfold RingEraseF finishLFCR finishLFC
+  simp only [finPes_none]
   rw [finishF_pre, finishF_pre]
   generalize preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r1 at h ⊢
   generalize preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r0 at h ⊢

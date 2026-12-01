@@ -1,5 +1,6 @@
 import lemmas.Ska.CompRingRun
 import lemmas.Ska.CompDirectMEq
+import lemmas.Ska.CoerceSoft
 
 /-!
 # `runLCMR` is `runLCM` where no direct callee has a ring (track K, README Gaps 19 (h))
@@ -162,22 +163,26 @@ theorem finishLUCMR_eq (env : CallEnv) {nm : Nomm} (h : RingFreeN env nm) :
   unfold finishLUCMR finishLUCM
   rw [runLCMR_eq env true nm h]
 
-/-- **The final pass of `+compile-scc-in` with rings**: `finishLFC` on `runLCR env`. -/
+/-- **The final pass of `+compile-scc-in` with rings**: `finishLFC` on `runLCR env`, ending at
+`pes` (`finPes` of `Ska/CoerceSoft.lean`: `(finish ~)` at `none`, the default; `+coerce-soft` at
+the bell and its pessimized need). -/
 def finishLFCR (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) : Option (Straight Map) :=
+    (bake : Need → Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd) := Option.none) :
+    Option (Straight Map) :=
   (runLCR env Option.none nm (CGoalL.done : CGoalL S) [] gen0).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
     (needOrdAllocRegs ord g1).bind fun (nedFinal, g2) =>
       let bak := bake nedFinal
       (coerceLazyL nedFinal less nex.th.there nex.laz g2).bind fun (_, g3) =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3).bind fun (_, g4) =>
-          toStraightF g4.cond g4.blocks bak.1 nex.th.there
+          finPes env.ring pes bak.1 nex.th.there g4
 
 theorem finishLFCR_eq (env : CallEnv) {nm : Nomm} (h : RingFreeN env nm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun)) :
     finishLFCR (S := S) (Map := Map) env nm ord less bake = finishLFC (S := S) env nm ord less bake := by
   unfold finishLFCR finishLFC
   rw [runLCR_eq env h]
+  rfl
 
 end Comp
 end SkaModel

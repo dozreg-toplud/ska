@@ -3,6 +3,7 @@ import lemmas.Ska.SccLoopSoftFin
 import lemmas.Ska.CompDirectM
 import lemmas.Ska.SofModel
 import lemmas.Ska.Opt
+import lemmas.Ska.CoerceSoft
 
 /-! # `+soft-emit` with tries, `finishLFCS2` (README Gaps 21.20)
 
@@ -13,8 +14,9 @@ and `rin` are not modelled: `none`), line by line:
   (line 7682): a cell or `%both` that is not under one place of the callee's subject, or that
   the callee reads first thing, is fetched with `%cel` / `%hed` / `%tal` (registers by `re`);
 * the moves of `tops` (`softMoves`) and the tries (`softTriesP`: `%both` cut to its pair);
-* `+soft-cons` (line 5674): the callee's subject in `rub`, from `tops` (`+malt`: the last entry
-  wins), the registers of the need, and the sock's data where the need is `%none`;
+* `+soft-cons` (`softConsM` of `Ska/CoerceSoft.lean`): the callee's subject in `rub`, from `tops`
+  (`+malt`: the last entry wins), the registers of the need, and the sock's data where the need is
+  `%none`;
 * the subject-version call `pes` (`%jsp` for `%tail`; for `%call` the merge block, `%cal` into
   `plain`, `%csl`), `fail` (`+emit`, a plain `+oo` label);
 * `+soft-free` (line 5490; fuel `softFuel`, `2 K + 2` for the `K` blocks of `gen`, which the walk
@@ -180,24 +182,6 @@ def softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)
   emir s.last ⟨[], [], Termin.brz f lt (jmp0 fail)⟩
   pure f
 
-/-- **`+soft-cons`** (line 5674): the callee's subject from `tom`, the need and the sock. -/
-def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List Pole × Nat)
-  | ned, axe, k => match tom.lookup axe with
-    | some r => pure ([], r)
-    | none => match ned with
-      | Need.this r => pure ([], r)
-      | Need.both r _ _ => pure ([], r)
-      | Need.none => do
-        let r ← re
-        match k with
-        | Sock.mk _ d => pure ([Pole.imm d r], r)
-        | Sock.void => crashM
-      | Need.pair h t => do
-        let (oh, rh) ← softConsM tom h (Hoon.pegF axe 2) (So.hed k)
-        let (ot, rt) ← softConsM tom t (Hoon.pegF axe 3) (So.tel k)
-        let r ← re
-        pure (oh ++ ot ++ [Pole.con rh rt r], r)
-
 /-- The successors `+soft-free` follows. -/
 def finNext : Termin → List Nat
   | Termin.hop t => [t.there]
@@ -358,10 +342,12 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
     emir s.last ⟨[], [], Termin.hop (jmp0 first)⟩
 
 /-- **The final pass with soft calls, fixed**: `finishLFCS` with `runLCS2` and `+soft-done` by
-`softEmit` (`softDone softEmit`). -/
+`softEmit` (`softDone softEmit`), ending at `pes` (`finPes`: `(finish ~)` at `none`, the default;
+`+coerce-soft` at the bell and its pessimized need). -/
 def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) : Option (Straight Map) :=
+    (bake : Need → Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd) := Option.none) :
+    Option (Straight Map) :=
   (runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
@@ -369,7 +355,7 @@ def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bo
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
         (softDone softEmit tapS g3).bind fun g3' =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
-          toStraightF g4.cond g4.blocks bak.1 nex.th.there
+          finPes env.ring pes bak.1 nex.th.there g4
 
 end Comp
 end SkaModel
