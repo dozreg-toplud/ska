@@ -7,6 +7,8 @@ measure: runs that change an old terminator (re-point) 44 (at a goal with no ent
 compiles 1176 fresh lazy labels 10336 re-pointed 200 reads {'new': 1708, 'sure': 4560, 'ent': 4, 'old': 1460, 'goal': 0, 'own': 0}
 reads of a register both of the result sure need and of the goal (the open case) 940
 runs 18804 with a result under %next; of them writing a register of the result sure need 0
+blocks with parameters seen by the check 18424 (new in their run: 6220 )
+result entries 13184 sharing a register with the result sure need 0 ; goal entries sharing one with the goal sure need 0
 first sure [%case [7 [4 0 2] 6 [3 0 1] [0 2] 4 0 1]]
 first new [%case [7 [4 0 2] 6 [3 0 1] [6 [5 [0 2] 0 3] [0 2] 1 1] 0 1]]
 first old [%case [7 [4 0 2] [0 1] 6 [3 0 1] [0 2] 4 0 1]]

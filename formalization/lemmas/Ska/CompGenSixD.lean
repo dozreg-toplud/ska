@@ -1,6 +1,7 @@
 import lemmas.Ska.CompGenTop
 import lemmas.Ska.CompSixLSClass
 import lemmas.Ska.CompMinkC
+import lemmas.Ska.CompRelCopy
 
 /-!
 # `[6 c a b]` under `%done` with any test, on the REAL result (`RunOKGD`)
@@ -215,12 +216,15 @@ abbrev DoneCount (env : CallEnv) (nm : Nomm) (pk : Bool) (k : Nat) : Prop :=
     SixGoal pk g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
     runLC env sup nm goal.toL region g0 = some (nex, g1) → (entries nex.laz).length ≤ k
 
-/-- **A clean sure need** in the result of every run of a test under `%pick`
-(from a state as `SixDG` has it). -/
+/-- **A clean sure need, apart from the entries' needs,** in the result of
+every run of a test under `%pick` (from a state as `SixDG` has it).  The
+second half (`SureApart` of `CompGenClass.lean`) is what `+lazy-shut` asks
+since the fills may read the sure registers (`SuOf`). -/
 abbrev PickClean (env : CallEnv) (nm : Nomm) : Prop :=
   ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (goal : CGoal S),
     SixGoal true g0.bo goal → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLC env sup nm goal.toL region g0 = some (nex, g1) → Clean (nex.laz : Lazy S).sure.ned
+    runLC env sup nm goal.toL region g0 = some (nex, g1) → Clean (nex.laz : Lazy S).sure.ned ∧
+      ∀ e ∈ entries (nex.laz : Lazy S), ∀ r, NMem e.2.sure.ned r → ¬ NMem nex.laz.sure.ned r
 
 theorem SixD.toG {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (H : SixD (S := S) (Map := Map) lib N env P f nm 0) : SixDG (S := S) (Map := Map) lib N env P f nm false :=
@@ -384,7 +388,9 @@ lazy result `W` is the copy of a first `X` with the fork `lw` (labels apart);
 `+kern` fills the lazy blocks of `lw` from one register (`g1.re`) and
 `+copy` adds it to `X`'s sure part.  `sem`: a program that agrees with the
 end agrees with the run at the input need `[ned g1.re]` for `[s0 s]`, and the
-copy block puts the subject in `g1.re`. -/
+copy block puts the subject in `g1.re`; the input need is one of `NedOK`,
+its sure registers kept by the copy block (`copy_okR`) and, where they are
+`X`'s, sure registers of the run's result `W`. -/
 structure ShutEnd (lib : Lib) (g0 g1 g9 : Gen Map) (X W lw : Lazy S) (o : Nat) (nex : NextL S) : Prop where
   re : g1.re + 1 ≤ g9.re
   bo : g9.bo = g1.bo + 1
@@ -404,11 +410,11 @@ structure ShutEnd (lib : Lib) (g0 g1 g9 : Gen Map) (X W lw : Lazy S) (o : Nat) (
   clean : Clean nex.laz.sure.ned
   sem : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g9.re → HoonMap.get cf k = HoonMap.get g9.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul s0 s : Noun),
-    (∀ x, NMem ned x → g9.re ≤ x ∨ (x < g0.re ∧ ∀ e ∈ entries W, ¬ NMem e.2.sure.ned x)) →
+    NedOK g0.re g9.re (SuOf nex.laz) (fun x => ∃ e ∈ entries W, NMem e.2.sure.ned x) ned →
     (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g9 nex.laz s0 s) →
     (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) ∧
     (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf (Need.pair ned (Need.this g1.re)) g0 g1 W (C s0 s) s) ∧
-    (∀ x, NMem (Need.pair ned (Need.this g1.re)) x → g1.re ≤ x ∨ x < g0.re) ∧
+    (∀ x, NMem (Need.pair ned (Need.this g1.re)) x → g1.re ≤ x ∨ SuOf W x ∨ x < g0.re) ∧
     ∀ (st : σ) (t : Trace) (regs : Map (Option Noun)), HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
       ∃ R', HoldsS W.sure R' s ∧ HoldsN (Need.pair ned (Need.this g1.re)) R' (C s0 s) ∧
         (∀ x, (x < g0.re ∨ NMem ned x) → SkaModel.read x R' = SkaModel.read x regs) ∧
@@ -427,6 +433,7 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
     (eregs : ∀ e ∈ entries W, Distinct e.2.sure.ned ∧ ∀ x, NMem e.2.sure.ned x → x < gE.re)
     (econd : ∀ e ∈ entries W, ∀ x, NMem e.2.sure.ned x → HoonMap.get g1.cond x = Option.none)
     (hLD : LabDisj W) (dist : Distinct X.sure.ned) (hcl : Clean X.sure.ned)
+    (hsa : ∀ e ∈ entries W, ∀ x, NMem e.2.sure.ned x → ¬ NMem X.sure.ned x)
     (ncond : ∀ x, NMem X.sure.ned x → HoonMap.get g1.cond x = Option.none)
     (hs1 : ∀ x, NMem X.sure.ned x → g0.re ≤ x ∧ x < gE.re) (hre : g0.re ≤ gE.re) (hbo : g0.bo ≤ g1.bo)
     (ho : 1 ≤ o ∧ o < g1.bo)
@@ -470,7 +477,14 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
       rcases hy with hy | hy
       · have := hs1 y hy; omega
       · simp only [NMem] at hy; omega⟩
-  obtain ⟨Dist9, FitsIff, Sem9⟩ := CP CPre
+  obtain ⟨Dist9, FitsIff, -⟩ := CP CPre
+  have hreg : ∀ y, NMem nex.laz.sure.ned y → NMem X.sure.ned y ∨ y = gE.re ∨ (gK.re ≤ y ∧ y < g9.re) :=
+    fun y hy => by
+      rw [hsu] at hy
+      rcases regO y hy with h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr h)
   have eN : entries nex.laz = entries X := by
     rw [hlz, entries_eq, entries_eq X]; rfl
   -- `cond` along the way
@@ -587,9 +601,13 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
         have hK6 : ∀ x, NMem (Need.pair ned (Need.this gE.re)) x → x = gE.re ∨ gK.re ≤ x ∨
             (x < gE.re ∧ ∀ e ∈ entries W, ¬ NMem e.2.sure.ned x) := fun x hx => by
           rcases hx with hx | hx
-          · rcases hned x hx with h | h
+          · rcases hned x hx with h | h | h
             · exact Or.inr (Or.inl (by omega))
-            · exact Or.inr (Or.inr ⟨by omega, h.2⟩)
+            · rcases hreg x h.mem with h' | h' | h'
+              · exact Or.inr (Or.inr ⟨(hs1 x h').2, fun e he hm => hsa e he x hm h'⟩)
+              · exact Or.inl h'
+              · exact Or.inr (Or.inl h'.1)
+            · exact Or.inr (Or.inr ⟨by omega, fun e he hm => h.2 ⟨e, he, hm⟩⟩)
           · exact Or.inl hx
         have hcr : HoonMap.get cf gE.re = Option.none := by rw [hcf _ (by omega)]; exact nr
         refine ⟨Bb, th', hB, EntA.ofBlock ?_ ((kernFillL pA' qA hLD hen (Nat.lt_succ_self _) (by omega) hcr hcfK
@@ -600,9 +618,13 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
         simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin, List.map_append]
   refine ⟨hcf1 cf hcf, by rw [r1]; exact ag6, fun x hx => by
     rcases hx with hx | hx
-    · rcases hned x hx with h | h
+    · rcases hned x hx with h | h | h
       · exact Or.inl (by omega)
-      · exact Or.inr h.1
+      · rcases hreg x h.mem with h' | h' | h'
+        · exact Or.inr (Or.inl (h.to (by rw [hW]; exact h')))
+        · exact Or.inl (by omega)
+        · exact Or.inl (by omega)
+      · exact Or.inr (Or.inr h.1)
     · simp only [NMem] at hx; exact Or.inl (by omega), fun st t regs hh hn => ?_⟩
   have agK : Agree cc gK g9 := fun k h0 h1 => by
     have ek : k = gK.bo := by omega
@@ -610,17 +632,17 @@ theorem shutEnd_of (lib : Lib) {g0 g1 gE gK g9 : Gen Map} {X W : Lazy S} {F : Li
     rw [(ag st t).1 gK.bo (by omega) h1 (by
       rw [eN]; intro hm; obtain ⟨e, he, heq⟩ := List.mem_map.mp hm
       have := (labs e (by rw [hEE]; exact List.mem_append_left _ he)).2.1; omega), blk9 cf hcf]
-  obtain ⟨R', hR1, hR2, kR, eJ⟩ := Sem9 dK cc agK lib σ O st regs t gul s (by rw [hsu] at hh; exact hh)
-  have kK : ∀ x, (x < g0.re ∨ NMem ned x) → SkaModel.read x R' = SkaModel.read x regs := fun x hx =>
-    kR x (fun hm => by
-      have := hs1 x hm
-      rcases hx with h | h
-      · omega
-      · rcases hned x h with h' | h' <;> omega) (fun hm => by
-      simp only [NMem] at hm
-      rcases hx with h | h
-      · omega
-      · rcases hned x h with h' | h' <;> omega)
+  obtain ⟨R', hR1, hR2, kR, kM, eJ⟩ := copy_okR hcO CPre dK cc agK lib σ O st regs t gul s
+    (by rw [hsu] at hh; exact hh)
+  have kO : ∀ x, (x < g0.re ∨ g9.re ≤ x) → SkaModel.read x R' = SkaModel.read x regs := fun x hx =>
+    kR x (fun hm => by have := hs1 x hm; omega) (fun hm => by simp only [NMem] at hm; omega)
+  have kK : ∀ x, (x < g0.re ∨ NMem ned x) → SkaModel.read x R' = SkaModel.read x regs := fun x hx => by
+    rcases hx with h | h
+    · exact kO x (Or.inl h)
+    · rcases hned x h with h' | h' | h'
+      · exact kO x (Or.inr h')
+      · exact kM x (by rw [← hsu]; exact h'.mem)
+      · exact kO x (Or.inl h'.1)
   refine ⟨R', by rw [hW]; exact ⟨hR1.1, (looks_uni_empty _ _).mpr hR1.2⟩, ?_, kK, by rw [hth]; exact eJ⟩
   rw [r1]
   exact ⟨HoldsN.agree ned (fun y hy => kK y (Or.inr hy)) hn, hR2.1⟩
@@ -634,7 +656,7 @@ theorem sixBlk_fwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {n : Nat} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hF : OracleFwd lib Inv ν O n) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
-    {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → lo ≤ y ∨ y < gA.re) {t : Trace} {s0 s : Noun} (hs : P s)
+    {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → gB.re ≤ y ∨ y < gA.re) {t : Trace} {s0 s : Noun} (hs : P s)
     {o : Nat}
     (hblk : ∀ st' : σ, EntA lib O cc gul st' t ned lo [x.laz.sure] o [] (Termin.hop x.th) s0 s)
     (ag : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gA gB x.laz s0 s)
@@ -654,7 +676,7 @@ theorem sixBlk_fwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
       e3 goal r
       (goalSemCM_monoK (fun y hy => KeepN.old hy) goal r
         (Rx.sem cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag
-          (fun y hy => (hned y hy).elim (fun h => Or.inl (Nat.le_trans hlo h)) (fun h => Or.inr (Or.inr ⟨h, gm y⟩)))
+          (fun y hy => (hned y hy).elim Or.inl (fun h => Or.inr (Or.inr ⟨h, gm y⟩)))
           R3 hh3 hn3))
   · have hb := (Rx.nec s hs fi).1 gul n tm r hm
     have e2 : r = Tone.two tm := by
@@ -672,7 +694,7 @@ theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hB : OracleBwd lib Inv ν O) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
-    {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → lo ≤ y ∨ y < gA.re) {t : Trace} {s0 s : Noun} (hs : P s)
+    {lo : Nat} (hlo : gB.re ≤ lo) (hned : ∀ y, NMem ned y → gB.re ≤ y ∨ y < gA.re) {t : Trace} {s0 s : Noun} (hs : P s)
     {o : Nat}
     (hblk : ∀ st' : σ, EntA lib O cc gul st' t ned lo [x.laz.sure] o [] (Termin.hop x.th) s0 s)
     (ag : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned gA gB x.laz s0 s)
@@ -688,7 +710,7 @@ theorem sixBlk_bwdG {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
   · obtain ⟨R3, hh3, k3, e3⟩ := (entA_runK (hblk st) hR2).1 fi
     have hn3 : HoldsN ned R3 s0 := HoldsN.agree ned (fun y hy => k3 y (Or.inl hy) (dj y hy)) hR2
     obtain ⟨r, hr, G⟩ := Rx.semB cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag
-      (fun y hy => (hned y hy).elim (fun h => Or.inl (Nat.le_trans hlo h)) (fun h => Or.inr (Or.inr ⟨h, gm y⟩)))
+      (fun y hy => (hned y hy).elim Or.inl (fun h => Or.inr (Or.inr ⟨h, gm y⟩)))
       R3 hh3 hn3 res (e3.symm.trans hres)
     exact ⟨r, hr, goalSemCM_step (Needs.le_refl _)
       (fun y hy => k3 y (hy.1.elim (fun h => Or.inr (by have := Rx.ext.1; omega)) Or.inl)
@@ -1043,7 +1065,29 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         · rw [cf14.get_lt ((Rb.eregs e h).2 r hr).2]; exact Rb.econd e h r hr
     · -- forward
       intro cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-      have hned2 : ∀ x, NMem ned x → g4'.re ≤ x ∨ x < g0.re := fun x hx => (hned.two hx).imp id (·.1)
+      have hned2 : ∀ x, NMem ned x → g4'.re ≤ x ∨ x < g0.re ∨
+          ((sixGenL g2 x0.th x1.th region).re ≤ x ∧ SuOf xc.laz x) := fun x hx => by
+        rcases hned x hx with h | h | h
+        · exact Or.inl h
+        · have hm : NMem xc.laz.sure.ned x := h.mem
+          exact Or.inr (Or.inr ⟨((Rc.regs x hm).resolve_left (fun e => e)).1, h.to hm⟩)
+        · exact Or.inr (Or.inl h.1)
+      have hnedC : NedOK (sixGenL g2 x0.th x1.th region).re g3.re (SuOf xc.laz)
+          (GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S)) ned := fun x hx => by
+        rcases hned2 x hx with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr (Or.inr ⟨by simp only [sixGenL_re]; omega, fun e => e⟩)
+        · exact Or.inr (Or.inl h.2)
+      have hnedA : ∀ y, NMem ned y → g2.re ≤ y ∨ y < g1.re := fun y hy => by
+        rcases hned2 y hy with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr (by omega)
+        · exact Or.inl (by have := h.1; simp only [sixGenL_re] at this; omega)
+      have hnedB : ∀ y, NMem ned y → g1.re ≤ y ∨ y < g0.re := fun y hy => by
+        rcases hned2 y hy with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr h
+        · exact Or.inl (by have := h.1; simp only [sixGenL_re] at this; omega)
       obtain ⟨hc3, -, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
       have agC : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz
           s0 s := fun st' t' => (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.1 st'
@@ -1059,8 +1103,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         (hcf k (by omega)).trans (cf14.get_lt hk)
       obtain ⟨n', hn', rb, hb, hcase⟩ := M.fwd hs hm
       have Gc := Rc.sem cf hcf3 cc ned σ Inv ν O n' gul hN hS (oracleFwd_le hF (hn')) st t tm s0 s rb
-        hI htr hs hb agC (fun x hx => (hned2 x hx).elim (fun h => Or.inl (by omega))
-          (fun h => Or.inr (Or.inr ⟨by simp only [sixGenL_re]; omega, fun e => e⟩))) regs
+        hI htr hs hb agC hnedC regs
         ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn
       have e0 : goJ lib O cc gul st regs t (jmp0 g3.bo) = goJ lib O cc gul st regs t xc.th := by
         rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
@@ -1076,22 +1119,44 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
           | two q => exact goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 Gc)
       · obtain ⟨G0, -, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
-        exact goalSemCM_step hν (fun x hx => k2 x (kW x (keepN_suOf.mp hx))) (e0.trans e2) goal r
-          (goalSemCM_monoK (fun x hx => ⟨(keepN_suOf.mp hx).1.imp (fun h => by omega) id, (keepN_suOf.mp hx).2⟩) goal r
+        exact goalSemCM_step hν (fun x hx => k2 x (kW x (hx.noGoal (gm x)))) (e0.trans e2) goal r
+          (goalSemCM_monoK (fun x hx => ⟨(hx.noGoal (gm x)).1.imp (fun h => by omega) id, gm x⟩) goal r
             (sixBlk_fwdG hg.notNext Ra hN hS (oracleFwd_le hF (hn')) hcf2
-              (by omega) (fun y hy => (hned2 y hy).imp id (fun h => by omega)) hs yesB agA hI' (frames_mono hν htr)
+              (by omega) hnedA hs yesB agA hI' (frames_mono hν htr)
               (HoldsN.agree ned (fun x hx => k2 x (KeepN.old ⟨Or.inr hx, fun e => e⟩)) hn) ha))
       · obtain ⟨-, G1, -⟩ := Gc
         obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
-        exact goalSemCM_step hν (fun x hx => k2 x (kW x (keepN_suOf.mp hx))) (e0.trans e2) goal r
-          (goalSemCM_monoK (fun x hx => keepN_suOf.mp hx) goal r <| sixBlk_fwdG hg.notNext Rb hN hS (oracleFwd_le hF (hn')) hcf1
-            (by omega) (fun y hy => (hned2 y hy).imp id (fun h => by omega)) hs nuhB agB hI' (frames_mono hν htr)
+        exact goalSemCM_step hν (fun x hx => k2 x (kW x (hx.noGoal (gm x)))) (e0.trans e2) goal r
+          (goalSemCM_monoK (fun x hx => hx.noGoal (gm x)) goal r <| sixBlk_fwdG hg.notNext Rb hN hS (oracleFwd_le hF (hn')) hcf1
+            (by omega) hnedB hs nuhB agB hI' (frames_mono hν htr)
             (HoldsN.agree ned (fun x hx => k2 x (KeepN.old ⟨Or.inr hx, fun e => e⟩)) hn) hb')
       · obtain ⟨-, -, G2⟩ := Gc
         exact goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 (G2 h0 h1))
     · -- backward
       intro cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-      have hned2 : ∀ x, NMem ned x → g4'.re ≤ x ∨ x < g0.re := fun x hx => (hned.two hx).imp id (·.1)
+      have hned2 : ∀ x, NMem ned x → g4'.re ≤ x ∨ x < g0.re ∨
+          ((sixGenL g2 x0.th x1.th region).re ≤ x ∧ SuOf xc.laz x) := fun x hx => by
+        rcases hned x hx with h | h | h
+        · exact Or.inl h
+        · have hm : NMem xc.laz.sure.ned x := h.mem
+          exact Or.inr (Or.inr ⟨((Rc.regs x hm).resolve_left (fun e => e)).1, h.to hm⟩)
+        · exact Or.inr (Or.inl h.1)
+      have hnedC : NedOK (sixGenL g2 x0.th x1.th region).re g3.re (SuOf xc.laz)
+          (GMem (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S)) ned := fun x hx => by
+        rcases hned2 x hx with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr (Or.inr ⟨by simp only [sixGenL_re]; omega, fun e => e⟩)
+        · exact Or.inr (Or.inl h.2)
+      have hnedA : ∀ y, NMem ned y → g2.re ≤ y ∨ y < g1.re := fun y hy => by
+        rcases hned2 y hy with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr (by omega)
+        · exact Or.inl (by have := h.1; simp only [sixGenL_re] at this; omega)
+      have hnedB : ∀ y, NMem ned y → g1.re ≤ y ∨ y < g0.re := fun y hy => by
+        rcases hned2 y hy with h | h | h
+        · exact Or.inl (by omega)
+        · exact Or.inr h
+        · exact Or.inl (by have := h.1; simp only [sixGenL_re] at this; omega)
       obtain ⟨hc3, -, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => ag st' t)
       have agC : ∀ (st' : σ) (t' : Trace), AgreeGA lib O cc gul st' t' cf ned (sixGenL g2 x0.th x1.th region) g3 xc.laz
           s0 s := fun st' t' => (core cf cc ned σ O gul t' s0 s st (fun st'' => ag st'' t')).2.1 st'
@@ -1108,8 +1173,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       have e0 : goJ lib O cc gul st regs t (jmp0 g3.bo) = goJ lib O cc gul st regs t xc.th := by
         rw [goJ_jmp0 _ _ _ _ hc3, execBlob_hop]
       obtain ⟨rb, hmb, Gc⟩ := Rc.semB cf hcf3 cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs agC
-        (fun x hx => (hned2 x hx).elim (fun h => Or.inl (by omega))
-          (fun h => Or.inr (Or.inr ⟨by simp only [sixGenL_re]; omega, fun e => e⟩))) regs
+        hnedC regs
         ⟨hh.1, (looks_uni_empty _ _).mp hh.2⟩ hn res
         (e0.symm.trans hres)
       have MB := M.bwd hs hmb
@@ -1123,20 +1187,20 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         · subst h0
           obtain ⟨G0, -, -⟩ := Gc
           obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G0 rfl
-          obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Ra hN hS hB hcf2 (by omega) (fun y hy => (hned2 y hy).imp id (fun h => by omega)) hs yesB agA hI'
+          obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Ra hN hS hB hcf2 (by omega) hnedA hs yesB agA hI'
             (frames_mono hν htr) (HoldsN.agree ned (fun x hx => k2 x (KeepN.old ⟨Or.inr hx, fun e => e⟩)) hn)
             ((e0.trans e2).symm.trans hres)
-          exact ⟨r, MB.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x (keepN_suOf.mp hx))) (e0.trans e2) goal r
-            (goalSemCM_monoK (fun x hx => ⟨(keepN_suOf.mp hx).1.imp (fun h => by omega) id, (keepN_suOf.mp hx).2⟩) goal r G)⟩
+          exact ⟨r, MB.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x (hx.noGoal (gm x)))) (e0.trans e2) goal r
+            (goalSemCM_monoK (fun x hx => ⟨(hx.noGoal (gm x)).1.imp (fun h => by omega) id, gm x⟩) goal r G)⟩
         · by_cases h1 : p = A 1
           · subst h1
             obtain ⟨-, G1, -⟩ := Gc
             obtain ⟨st', regs', hI', hν, -, k2, e2⟩ := G1 rfl
-            obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Rb hN hS hB hcf1 (by omega) (fun y hy => (hned2 y hy).imp id (fun h => by omega)) hs nuhB agB hI'
+            obtain ⟨r, hr, G⟩ := sixBlk_bwdG hg.notNext Rb hN hS hB hcf1 (by omega) hnedB hs nuhB agB hI'
               (frames_mono hν htr) (HoldsN.agree ned (fun x hx => k2 x (KeepN.old ⟨Or.inr hx, fun e => e⟩)) hn)
               ((e0.trans e2).symm.trans hres)
-            exact ⟨r, MB.2.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x (keepN_suOf.mp hx))) (e0.trans e2) goal r
-              (goalSemCM_monoK (fun x hx => keepN_suOf.mp hx) goal r G)⟩
+            exact ⟨r, MB.2.2.1 r rfl hr, goalSemCM_step hν (fun x hx => k2 x (kW x (hx.noGoal (gm x)))) (e0.trans e2) goal r
+              (goalSemCM_monoK (fun x hx => hx.noGoal (gm x)) goal r G)⟩
           · obtain ⟨-, -, G2⟩ := Gc
             exact ⟨_, MB.2.2.2 p rfl h0 h1,
               goalSemCM_ret goal _ (fun p e => by cases e) (returnsC_step (Needs.le_refl _) e0 (G2 h0 h1))⟩
@@ -1151,7 +1215,8 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     obtain ⟨rfl, rfl⟩ := e
     exact RS
   · -- `+lazy-shut` runs `+kern` on the fork behind the test, `+copy` adds its register
-    have hcl : Clean xc.laz.sure.ned := by
+    have hcl2 : Clean xc.laz.sure.ned ∧
+        ∀ e ∈ entries xc.laz, ∀ r, NMem e.2.sure.ned r → ¬ NMem xc.laz.sure.ned r := by
       rcases hcs with hcs | ⟨ka, kb, ca, cb, hk⟩
       · exact hcs _ hgc bG dG uG (cl2.growU GU) cbG h3
       · exfalso
@@ -1168,6 +1233,7 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
         have hsm := lazyBig_entries (l := (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] [] : Lazy S))
           (by rw [entries_six]; simp only [List.length_append, List.length_cons]; omega)
         rw [hbg] at hsm; cases hsm
+    have hcl := hcl2.1
     rw [hbg] at hrest
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hrest
     have h12 := bind_eq_of (emit_apply ⟨[], [], Termin.hop xc.th⟩ g3) hrest
@@ -1197,7 +1263,21 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
     have E := shutEnd_of lib (X := xc.laz) (W := mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) rfl hEE hXl RS.labs
       (fun e he => ⟨(RS.eregs e he).1, fun x hx => by
         have := ((RS.eregs e he).2 x hx).2; rw [emitted_re]; omega⟩)
-      RS.econd RS.labDisj Rc.dist hcl RS.ncond hs1 (by rw [emitted_re]; omega) E04.2.1
+      RS.econd RS.labDisj Rc.dist hcl
+      (fun e he x hx hx' => by
+        have hlo := ((Rc.regs x hx').resolve_left (fun e => e)).1
+        simp only [sixGenL_re] at hlo
+        rcases memK e he with h | h | h
+        · exact hcl2.2 e h x hx hx'
+        · rcases c0 e h with ⟨_, hb⟩ | rfl | h
+          · rw [hb] at hx; simp [Sure.bunt, NMem] at hx
+          · have := raR x hx; omega
+          · have := ((Ra.eregs e h).2 x hx).2; omega
+        · rcases c1 e h with ⟨_, hb⟩ | rfl | h
+          · rw [hb] at hx; simp [Sure.bunt, NMem] at hx
+          · have := rbR x hx; omega
+          · have := ((Rb.eregs e h).2 x hx).2; omega)
+      RS.ncond hs1 (by rw [emitted_re]; omega) E04.2.1
       ⟨by omega, by omega⟩ hadd dE3
       (fun k hk => by rw [emitted_cond] at hk; rw [emitted_re]; exact cb3 k hk) (GE.up u3) hK h13
     have Wl : ∀ e ∈ entries nex.laz, e ∈ entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S) (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond) := fun e he => by
@@ -1235,25 +1315,31 @@ theorem six_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {
       intro cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
       have gm : ∀ y, ¬ GMem goal y := fun y => by
         cases goal <;> first | exact fun e => e | exact hg.notNext.elim
-      obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s (fun x hx => (hned.two hx).imp id
-        (fun h => ⟨h.1, fun e he hm => by have := ((RS.eregs e he).2 x hm).1.resolve_left (gm x); omega⟩)) ag
+      obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s
+        (hned.mono (Nat.le_refl _) (Nat.le_refl _) (fun _ _ h => Or.inr (Or.inl h))
+          (fun x hx ⟨e, he, hm⟩ => False.elim (by
+            have := ((RS.eregs e he).2 x hm).1.resolve_left (gm x); omega))) ag
       obtain ⟨R', hW', hN', kK, eJ⟩ := K st t regs hh hn
-      exact goalSemCM_step (Needs.le_refl _) (fun x hx => kK x (keepN_suOf.mp hx).1) eJ _ r
-        (goalSemCM_monoK (fun x hx => KeepN.old ⟨(keepN_suOf.mp hx).1.imp id Or.inl, (keepN_suOf.mp hx).2⟩) _ _
+      exact goalSemCM_step (Needs.le_refl _) (fun x hx => kK x (hx.noGoal (gm x)).1) eJ _ r
+        (goalSemCM_monoK (fun x hx => KeepN.old ⟨(hx.noGoal (gm x)).1.imp id Or.inl, gm x⟩) _ _
           (RS.sem cf hcf1 cc _ σ Inv ν O n gul hN hS hF st t tm (C s0 s) s r hI htr hs hm ag6
-            (fun x hx => (hb6 x hx).elim Or.inl (fun h => Or.inr (Or.inr ⟨h, gm x⟩))) R' hW' hN'))
+            (fun x hx => (hb6 x hx).elim Or.inl (fun h => h.elim (fun h => Or.inr (Or.inl h))
+              (fun h => Or.inr (Or.inr ⟨h, gm x⟩)))) R' hW' hN'))
     · -- backward
       intro cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
       have gm : ∀ y, ¬ GMem goal y := fun y => by
         cases goal <;> first | exact fun e => e | exact hg.notNext.elim
-      obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s (fun x hx => (hned.two hx).imp id
-        (fun h => ⟨h.1, fun e he hm => by have := ((RS.eregs e he).2 x hm).1.resolve_left (gm x); omega⟩)) ag
+      obtain ⟨hcf1, ag6, hb6, K⟩ := E.sem cf hcf cc ned σ O gul s0 s
+        (hned.mono (Nat.le_refl _) (Nat.le_refl _) (fun _ _ h => Or.inr (Or.inl h))
+          (fun x hx ⟨e, he, hm⟩ => False.elim (by
+            have := ((RS.eregs e he).2 x hm).1.resolve_left (gm x); omega))) ag
       obtain ⟨R', hW', hN', kK, eJ⟩ := K st t regs hh hn
       obtain ⟨rt, hrt, G6⟩ := RS.semB cf hcf1 cc _ σ Inv ν O gul hN hS hB st t tm (C s0 s) s hI htr hs ag6
-        (fun x hx => (hb6 x hx).elim Or.inl (fun h => Or.inr (Or.inr ⟨h, gm x⟩)))
+        (fun x hx => (hb6 x hx).elim Or.inl (fun h => h.elim (fun h => Or.inr (Or.inl h))
+              (fun h => Or.inr (Or.inr ⟨h, gm x⟩))))
         R' hW' hN' res (eJ.symm.trans hres)
-      exact ⟨rt, hrt, goalSemCM_step (Needs.le_refl _) (fun x hx => kK x (keepN_suOf.mp hx).1) eJ _ rt
-        (goalSemCM_monoK (fun x hx => KeepN.old ⟨(keepN_suOf.mp hx).1.imp id Or.inl, (keepN_suOf.mp hx).2⟩) _ _ G6)⟩
+      exact ⟨rt, hrt, goalSemCM_step (Needs.le_refl _) (fun x hx => kK x (hx.noGoal (gm x)).1) eJ _ rt
+        (goalSemCM_monoK (fun x hx => KeepN.old ⟨(hx.noGoal (gm x)).1.imp id Or.inl, gm x⟩) _ _ G6)⟩
 
 /-! ## The example's `q` and the contract -/
 

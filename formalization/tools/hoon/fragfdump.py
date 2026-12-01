@@ -260,6 +260,9 @@ def check(path):
     both = [0]
     wsure = [0]
     nrun = [0]
+    npar = [0, 0]           # C19: blocks with parameters the parser found (all, new in their run)
+    nent = [0, 0, 0]        # C19: result entries; of them sharing a register with the result's sure
+                            # need; goal entries sharing one with the goal's sure need (`SureApart`)
     shown = {'old': 0, 'goal': 0, 'own': 0}
     first = {}
     for name, rs in cases:
@@ -304,6 +307,13 @@ def check(path):
             for bb in get(X, 'bl') or []:
                 if isinstance(bb, list) and get(bb, 'p') is not None:
                     pars[uw(get(bb, 'p'))] = regs_of(get(get(bb, 'q'), 'par') or [])
+            for k, ps in pars.items():
+                if ps:
+                    npar[0] += 1
+                    npar[1] += k not in xb0
+            nent[0] += len(ents)
+            nent[1] += sum(1 for _, r in ents if r & sure)
+            nent[2] += sum(1 for _, r in gents if r & gsure)
             for k, (body, fin) in xb.items():
                 if xb0.get(k) == (body, fin):
                     continue
@@ -404,6 +414,9 @@ def check(path):
     print('compiles', len(cases), 'fresh lazy labels', nlab, 're-pointed', nrep, 'reads', tot)
     print('reads of a register both of the result sure need and of the goal (the open case)', both[0])
     print('runs', nrun[0], 'with a result under %next; of them writing a register of the result sure need', wsure[0])
+    print('blocks with parameters seen by the check', npar[0], '(new in their run:', npar[1], ')')
+    print('result entries', nent[0], 'sharing a register with the result sure need', nent[1],
+          '; goal entries sharing one with the goal sure need', nent[2])
     for k, v in first.items():
         print('first', k, v)
 

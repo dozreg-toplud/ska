@@ -50,13 +50,36 @@ theorem forl_fix {r o : Nat} {g g' : Gen Map} {z o' : Nat}
     simp [Gen.emitted, hd, HoonMap.get_put, unproxyBlob, renBlob, renPole, renFin, renJmp, jmp0,
       unproxy_none h0, unproxy_none h1, unproxy_none h2, a1, a2, a3, a1.symm, a2.symm, a3.symm, a4]
 
+/-- **What `clqConv` asks of the keep sets, at the old tower's ones** (every
+register of `ned` made after the run): the blocks of `+forl` write `r` and
+the two registers from `g2.re`, and the operand keeps what the whole keeps. -/
+theorem clqKeep {g2re g3re gEre lim r : Nat} {ned : Need} (r3 : g3re = g2re + 2) (rE : g3re < gEre)
+    (rl : gEre ≤ lim) (hned : ∀ x, NMem ned x → lim ≤ x) (z' : Nat)
+    (hz : (z' < g2re ∨ NMem ned z') ∧ ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned z') :
+    z' ≠ r ∧ z' ≠ g2re ∧ z' ≠ g2re + 1 ∧
+      ((z' < gEre ∨ NMem ned z') ∧ ¬ NMem (ofSure (lazyReg g3re : Sure S)).sure.ned z') := by
+  have nr : z' ≠ r := fun e => hz.2 (by subst e; simp [ofSure, lazyReg, NMem])
+  refine ⟨nr, ?_, ?_, hz.1.imp (fun h => by omega) id, fun hm => ?_⟩
+  · rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+  · rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+  · simp only [ofSure, sure_mk, lazyReg, NMem] at hm
+    rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+
 /-- **`+forl` and the `clq` block, semantically** (the `sem` part of `clqLB`
 and of its `RunOKGen` form `clqG`, as `incConv`): in a program whose blocks
 from `g2.bo` agree with the run's final state `g'` (only the first conjunct
 of `AgreeLB` and of `AgreeG`), where `g'` keeps the blocks of `+forl r there`
 and `[clq g3.re z o']` below `gE.bo`, a result of the operand under `%next
 (lazy-from-reg g3.re) (jmp0 g3.bo)` is the cell test's under `%next
-(lazy-from-reg r) (jmp0 there)`. -/
+(lazy-from-reg r) (jmp0 there)`.  The kept registers are any sets `K3` (the operand's) and `K2` (the
+whole's) with `hK` (`clqKeep` for the old tower's sets; the new tower's are
+`KeepN`). -/
 theorem clqConv {lib : Lib} {g2 g3 gE g' : Gen Map} {laz : Lazy S} {r there z o' : Nat} {Q : Wit}
     (hr : r < g2.re) (hrk : HoonMap.get g2.cond r = Option.none) (cb2 : CondBelow g2) (d2 : g2.drop = false)
     (hF : (forl r there : CM Map (Nat × Nat)) g2 = some ((z, o'), g3)) (c3 : g3.cond = g2.cond)
@@ -68,14 +91,12 @@ theorem clqConv {lib : Lib} {g2 g3 gE g' : Gen Map} {laz : Lazy S} {r there z o'
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g'.cond k)
     {c : Straight Map} (hA : ∀ o, g2.bo ≤ o → o < g'.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g'.blocks o).map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g'.re ≤ x)
+    {K2 K3 : Nat → Prop} (hK : ∀ z', K2 z' → z' ≠ r ∧ z' ≠ g2.re ∧ z' ≠ g2.re + 1 ∧ K3 z')
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} {th0 : Jmp} {rb : Tone}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < gE.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg g3.re : Sure S)).sure.ned x)
+    (G : GoalSemCMD lib O c gul Inv ν K3
         st regs t tm th0 (ofSure (lazyReg g3.re : Sure S)).sure (jmp0 g3.bo) (Q s) rb) :
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < g2.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x)
+    GoalSemCMD lib O c gul Inv ν K2
         st regs t tm th0 (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) (wutTone rb) := by
   obtain ⟨E23, r3, b3, FS⟩ := forl_ok hF hr
   have nk : ∀ x, g2.re ≤ x → HoonMap.get g2.cond x = Option.none := fun x hx => condBelow_none cb2 hx
@@ -95,21 +116,6 @@ theorem clqConv {lib : Lib} {g2 g3 gE g' : Gen Map} {laz : Lazy S} {r there z o'
     simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin,
       renJmp_nil _ (show (jmp0 z).args = [] from rfl), renJmp_nil _ (show (jmp0 o').args = [] from rfl)]
     rw [unproxy_none (by rw [hc _ (by omega)]; exact nk _ (by omega))]
-  have hK : ∀ z', ((z' < g2.re ∨ NMem ned z') ∧ ¬ NMem (lazyReg r : Sure S).ned z') →
-      z' ≠ r ∧ z' ≠ g2.re ∧ z' ≠ g2.re + 1 ∧
-      ((z' < gE.re ∨ NMem ned z') ∧ ¬ NMem (ofSure (lazyReg g3.re : Sure S)).sure.ned z') := fun z' hz => by
-    have nr : z' ≠ r := fun e => hz.2 (by subst e; simp [lazyReg, NMem])
-    refine ⟨nr, ?_, ?_, hz.1.imp (fun h => by omega) id, fun hm => ?_⟩
-    · rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
-    · rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
-    · simp only [ofSure, sure_mk, lazyReg, NMem] at hm
-      rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
   cases rb with
   | one q => exact G
   | two t' => exact G
@@ -194,7 +200,8 @@ theorem clqLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
     have ag3 : ∀ st' : σ, AgreeLB lib O c gul st' t cf ned gE g' nex.laz s0 s :=
       fun st' => agreeLB_mono (ag st') (by omega)
     obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
-    exact clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st).1 hned
+    exact clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st).1
+      (clqKeep (forl_ok hF hr).2.1 (by omega) rl hned)
       (R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hOF hn') st t tm s0 s rb hI htr hs hb ag3 hned
         regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
@@ -202,7 +209,8 @@ theorem clqLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : Min
       fun st' => agreeLB_mono (ag st') (by omega)
     obtain ⟨rb, hmb, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag3 hned regs hh hn
       res hres
-    exact ⟨_, M.bwd hs hmb, clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st).1 hned G⟩
+    exact ⟨_, M.bwd hs hmb, clqConv hr hrk cb2 d2 hF c3 rE bE cE E3 kc rl bl R.cfr hk lab' hcf (ag st).1
+      (clqKeep (forl_ok hF hr).2.1 (by omega) rl hned) G⟩
 
 /-! ## A goal that asks nothing -/
 

@@ -355,11 +355,33 @@ theorem fiveNec {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC5 lib
     (Nc : NecC lib (C fb fc) (CGoal.next (ofSure (pairReg a : Sure S)).sure j) s) : NecC lib f goal s :=
   toneNec (T := eqqTone) (fun _ => rfl) (M.fwdT hfb) (M.bwdT hfb) hs (fun tm x h => eqqTone_noFit tm x h) Nc
 
+/-- **What `eqqConv` asks of the keep sets, at the old tower's ones** (every
+register of `ned` made after the run): the blocks of `+forl` write `r` and
+the two registers from `g2.re`, and the pair keeps what the whole keeps. -/
+theorem eqqKeep {gLre g2re g3re gEre lim r a : Nat} {ned : Need} (ha : a + 2 ≤ g2re) (hLre : gLre ≤ a)
+    (r3 : g3re = g2re + 2) (rE : gEre = g3re) (rl : gEre ≤ lim) (hned : ∀ x, NMem ned x → lim ≤ x) (z' : Nat)
+    (hz : (z' < gLre ∨ NMem ned z') ∧ ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned z') :
+    z' ≠ r ∧ z' ≠ g2re ∧ z' ≠ g2re + 1 ∧
+      ((z' < gEre ∨ NMem ned z') ∧ ¬ NMem (ofSure (pairReg a : Sure S)).sure.ned z') := by
+  have nr : z' ≠ r := fun e => hz.2 (by subst e; simp [ofSure, lazyReg, NMem])
+  refine ⟨nr, ?_, ?_, hz.1.imp (fun h => by omega) id, fun hm => ?_⟩
+  · rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+  · rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+  · simp only [ofSure, sure_mk, pairReg, NMem] at hm
+    rcases hz.1 with h | h
+    · omega
+    · have := hned z' h; omega
+
 /-- **The `sem` of `+forl` and the `eqq` block behind the pair** (shared by
 `eqqLB` and `eqqG`): from the first conjunct of the agreement (`hA`, from
 `gL.bo`), the pair's goal semantics at `[this a this a+1]` with the product
 `[u v]` gives the goal semantics at `(lazy-from-reg r)` with `eqCode u v`,
-the kept registers those below `gL.re`. -/
+the kept registers those below `gL.re`.  The kept registers are any sets `K3` (the pair's) and `K2` (the
+whole's) with `hK` (`eqqKeep` for the old tower's sets). -/
 theorem eqqConv {lib : Lib} {g2 g3 gE g' gL : Gen Map} {laz : Lazy S} {r there z o' a : Nat} {Q : Wit}
     (hr : r < g2.re) (hrk : HoonMap.get g2.cond r = Option.none) (cb2 : CondBelow g2) (d2 : g2.drop = false)
     (ha : a + 2 ≤ g2.re) (hak : HoonMap.get g2.cond a = Option.none)
@@ -373,14 +395,12 @@ theorem eqqConv {lib : Lib} {g2 g3 gE g' gL : Gen Map} {laz : Lazy S} {r there z
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g'.cond k)
     {c : Straight Map} (hA : ∀ o, gL.bo ≤ o → o < g'.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g'.blocks o).map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g'.re ≤ x)
+    {K2 K3 : Nat → Prop} (hK : ∀ z', K2 z' → z' ≠ r ∧ z' ≠ g2.re ∧ z' ≠ g2.re + 1 ∧ K3 z')
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} {th0 : Jmp} {u v : Noun}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < gE.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (pairReg a : Sure S)).sure.ned x)
+    (G : GoalSemCMD lib O c gul Inv ν K3
         st regs t tm th0 (ofSure (pairReg a : Sure S)).sure (jmp0 g3.bo) (Q s) (Tone.zero (C u v))) :
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < gL.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (lazyReg r : Sure S)).sure.ned x)
+    GoalSemCMD lib O c gul Inv ν K2
         st regs t tm th0 (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) (Tone.zero (eqCode u v)) := by
   obtain ⟨E23, r3, b3, FS⟩ := forl_ok hF hr
   have nk : ∀ x, g2.re ≤ x → HoonMap.get g2.cond x = Option.none := fun x hx => condBelow_none cb2 hx
@@ -401,21 +421,6 @@ theorem eqqConv {lib : Lib} {g2 g3 gE g' gL : Gen Map} {laz : Lazy S} {r there z
     simp only [Option.map_some, unproxyBlob, renBlob, List.map_nil, renFin,
       renJmp_nil _ (show (jmp0 z).args = [] from rfl), renJmp_nil _ (show (jmp0 o').args = [] from rfl)]
     rw [unproxy_none (by rw [hc _ (by omega)]; exact hak), unproxy_none (by rw [hc _ (by omega)]; exact hak1)]
-  have hK : ∀ z', ((z' < gL.re ∨ NMem ned z') ∧ ¬ NMem (lazyReg r : Sure S).ned z') →
-      z' ≠ r ∧ z' ≠ g2.re ∧ z' ≠ g2.re + 1 ∧
-      ((z' < gE.re ∨ NMem ned z') ∧ ¬ NMem (ofSure (pairReg a : Sure S)).sure.ned z') := fun z' hz => by
-    have nr : z' ≠ r := fun e => hz.2 (by subst e; simp [lazyReg, NMem])
-    refine ⟨nr, ?_, ?_, hz.1.imp (fun h => by omega) id, fun hm => ?_⟩
-    · rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
-    · rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
-    · simp only [ofSure, sure_mk, pairReg, NMem] at hm
-      rcases hz.1 with h | h
-      · omega
-      · have := hned z' h; omega
   obtain ⟨st1, R1, d, w, hI1, hν1, _, hh1, _, k1, e3⟩ := G.1 (fitsS_pairReg a u v)
   have hx : SkaModel.read a R1 = some u := hh1.1
   have hy : SkaModel.read (a + 1) R1 = some v := hh1.2
@@ -488,7 +493,8 @@ theorem eqqLB {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : 
         st regs t tm nex.th (ofSure (lazyReg r : Sure S)).sure (jmp0 there) (atomWit s) (Tone.zero (eqCode u v)) :=
     fun cf hcf c ned σ Inv ν O gul st t tm s0 s regs ag hned u v G =>
       eqqConv hr hrk cb2 d2 ha hak hak1 hLre hLbo hF c3 rE bE cE E3 kc rl bl R.cfr
-        (fun o ho => R.keep o ho (by rw [e0]; simp)) lab' hcf (ag st).1 hned G
+        (fun o ho => R.keep o ho (by rw [e0]; simp)) lab' hcf (ag st).1
+        (eqqKeep ha hLre (forl_ok hF hr).2.1 rE rl hned) G
   have GL : GrowU gL gE := growU_congrL hLbo hLbl hLd G
   refine ⟨by omega, by omega, R.drop.trans (E2E.2.2.1.trans hLd.symm), fun o ho hn => ?_, GL.trans R.grow,
     condFresh_low ((condFresh_of_eq (by omega) (cE.trans c3)).trans R.cfr) hLc (by omega), R.lo, R.hi, ?_,
@@ -669,11 +675,23 @@ theorem eqCode_atom (u v : Noun) : ∃ m, eqCode u v = A m := by
   · exact ⟨0, by simp only [eqCode, if_pos e]⟩
   · exact ⟨1, by simp only [eqCode, if_neg e]⟩
 
+/-- **What `equConv` asks of the keep sets, at the old tower's ones** (every
+register of `ned` made after the run): the pair keeps what the whole keeps. -/
+theorem equKeep {g0re g3re lim : Nat} {Gs : Nat → Prop} {ned : Need} (r3 : g3re = g0re + 2) (rl : g3re ≤ lim)
+    (hned : ∀ x, NMem ned x → lim ≤ x) (z : Nat) (hz : (z < g0re ∨ NMem ned z) ∧ ¬ Gs z) :
+    (z < g3re ∨ NMem ned z) ∧ ¬ NMem (ofSure (pairReg g0re : Sure S)).sure.ned z :=
+  ⟨hz.1.imp (fun h => by omega) id, fun hm => by
+    simp only [ofSure, sure_mk, pairReg, NMem] at hm
+    rcases hz.1 with h | h
+    · omega
+    · have := hned z h; omega⟩
+
 /-- **The `sem` of the block `[equ a a+1] hop th` behind the pair** (shared
 by `equLS` and `equG`): from the first conjunct of the agreement (`hA`),
 the pair's goal semantics at `[this a this a+1]`, `a = g0.re`, with the
 product `[u v]` gives the goal semantics at `L` (it asks nothing) with
-`eqCode u v`. -/
+`eqCode u v`.  The kept registers are any sets `K3` (the pair's) and `K0` (the
+whole's) with `hK` (`equKeep` for the old tower's sets). -/
 theorem equConv {lib : Lib} {g0 g3 g' : Gen Map} {L laz : Lazy S} {th : Jmp} {Q : Wit}
     (hn : noneEquivalentL L = true) (hta : th.args = []) (cb0 : CondBelow g0)
     (r3 : g3.re = g0.re + 2) (cn3 : g3.cond = g0.cond)
@@ -683,13 +701,12 @@ theorem equConv {lib : Lib} {g0 g3 g' : Gen Map} {L laz : Lazy S} {th : Jmp} {Q 
     {cf : Map (Nat × List Nat)} (hcf : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g'.cond k)
     {c : Straight Map} (hA : ∀ o, g0.bo ≤ o → o < g'.bo → o ∉ (entries laz).map Prod.fst →
       HoonMap.get c.blocks o = (HoonMap.get g'.blocks o).map (unproxyBlob cf))
-    {ned : Need} (hned : ∀ x, NMem ned x → g'.re ≤ x)
+    {K0 K3 : Nat → Prop} (hK : ∀ z, K0 z → K3 z)
     {σ : Type} {Inv : σ → Prop} {ν : σ → Needs} {O : Oracle σ} {gul : Noun} {st : σ} {t tm : Trace}
     {s : Noun} {regs : Map (Option Noun)} {th0 : Jmp} {u v : Noun}
-    (G : GoalSemCMD lib O c gul Inv ν (fun x => (x < g3.re ∨ NMem ned x) ∧
-          ¬ NMem (ofSure (pairReg g0.re : Sure S)).sure.ned x)
+    (G : GoalSemCMD lib O c gul Inv ν K3
         st regs t tm th0 (ofSure (pairReg g0.re : Sure S)).sure (jmp0 g0.bo) (Q s) (Tone.zero (C u v))) :
-    GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x)
+    GoalSemCMD lib O c gul Inv ν K0
         st regs t tm th0 L.sure th (atomWit s) (Tone.zero (eqCode u v)) := by
   obtain ⟨hsn, hsl⟩ := noneEq_sure hn
   have hfitL : ∀ v, FitsS L.sure v := fun v => ⟨by rw [hsn]; trivial, looks_one hsl v⟩
@@ -702,13 +719,6 @@ theorem equConv {lib : Lib} {g0 g3 g' : Gen Map} {L laz : Lazy S} {th : Jmp} {Q 
       renJmp_nil _ (show (jmp0 th.there).args = [] from rfl)]
     rw [unproxy_none (by rw [hc _ (by omega)]; exact condBelow_none cb0 (Nat.le_refl _)),
       unproxy_none (by rw [hc _ (by omega)]; exact condBelow_none cb0 (by omega))]
-  have hK : ∀ z, ((z < g0.re ∨ NMem ned z) ∧ ¬ NMem L.sure.ned z) →
-      ((z < g3.re ∨ NMem ned z) ∧ ¬ NMem (ofSure (pairReg g0.re : Sure S)).sure.ned z) := fun z hz =>
-    ⟨hz.1.imp (fun h => by omega) id, fun hm => by
-      simp only [ofSure, sure_mk, pairReg, NMem] at hm
-      rcases hz.1 with h | h
-      · omega
-      · have := hned z h; omega⟩
   obtain ⟨st1, R1, d, w, hI1, hν1, _, hh1, _, k1, e3⟩ := G.1 (fitsS_pairReg g0.re u v)
   have hx : SkaModel.read g0.re R1 = some u := hh1.1
   have hy : SkaModel.read (g0.re + 1) R1 = some v := hh1.2
@@ -757,7 +767,7 @@ theorem equLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : 
       GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x)
         st regs t tm nex.th L.sure th (atomWit s) (Tone.zero (eqCode u v)) :=
     fun cf hcf c ned σ Inv ν O gul st t tm s0 s regs ag hned u v G =>
-      equConv hn hta cb0 r3 cn3 rl bl R.cfr kN lab' (by omega) hcf (ag st).1 hned G
+      equConv hn hta cb0 r3 cn3 rl bl R.cfr kN lab' (by omega) hcf (ag st).1 (equKeep r3 rl hned) G
   have dreg : ∀ s v d w r, atomWit s v d w → NMem d r → g0.re ≤ r ∧ r < g'.re :=
     fun s v d w r hq hr => by obtain ⟨_, rfl⟩ := hq; exact hr.elim
   have FS : FrontsS (Map := Map) atomWit true g0 g' L nex := by

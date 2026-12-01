@@ -100,7 +100,7 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
     obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
     exact goalSemCM_monoK (fun x hx => keepN_to_cut hned hx) _ _
       (unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1
-        (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2) htr
+        (unaryKeep (o := o) hpre.1 ha l1 (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2)) htr
         (goalSemCM_monoK (fun x hx => keepN_of_cut hx) _ _
           (goalSemCMD_toCM (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr
             hs hb (fun st' t' => (ag st' t').restrict b0) (hnedP hned) regs hh hn))))
@@ -109,7 +109,7 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
       (fun st' t' => (ag st' t').restrict b0) (hnedP hned) regs hh hn res hres
     exact ⟨_, bw hs hmb, goalSemCM_monoK (fun x hx => keepN_to_cut hned hx) _ _ <|
       unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1
-      (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2)
+      (unaryKeep (o := o) hpre.1 ha l1 (ned := Need.ge g1.re ned) (fun x hx => (nmem_ge.mp hx).2))
       htr
       (goalSemCM_monoK (fun x hx => keepN_of_cut hx) _ _ (goalSemCMD_toCM G))⟩
 
