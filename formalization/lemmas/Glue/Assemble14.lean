@@ -2,6 +2,7 @@ import lemmas.Glue.PiecesOn
 import lemmas.Compiler.CompMonoLinkTop6
 import lemmas.Ska.AnnotSInv
 import lemmas.Compiler.PokeLinkOtherModel
+import lemmas.Compiler.PokeLinkDire
 
 /-!
 # The assembly, fourteenth pass (track G): `Full` over REACHED states (misfit 4 bridged)
@@ -59,6 +60,9 @@ structure Route14 (Ar : ArmsP) (env : Env Noun) (jet : Noun → Noun → (Bell �
   jetsPoke : Ar.jetsPoke = jetsPokeP flagsOf
   /-- P's model of `%fast` (`fastPokeP`; used from `gap17` on, for `FastSub` by `fastSub_of`). -/
   fastPoke : Ar.fastPoke = fastPokeP
+  /-- P's read-back of `+compile-scc` (`compileSccP`; the callee of the interpreter's `%dire` at
+  `|`, linked by `naryLinkAt_of`). -/
+  compileScc : Ar.compileScc = compileSccP flagsOf
 
 /-- **The leaves of `pokeModel`** (the hypotheses of K's `pokeModel_fullReachP9U`, and P's
 other pokes). -/
