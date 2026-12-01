@@ -38,7 +38,7 @@ def sub1(a, b):
 
 # the definitions
 sub1("  | Nomm.n12 p q => HintOkM p && HintOkM q\n  | _ => false",
-     "  | Nomm.n12 p q => HintOkM p && HintOkM q\n  | Nomm.mean p _ q _ _ => HintOkM p && HintOkM q\n  | _ => false")
+     "  | Nomm.n12 p q => HintOkM p && HintOkM q\n  | Nomm.mean p _ q _ _ => HintOkM p && HintOkM q")
 sub1("  | ms, Nomm.n12 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q\n  | _, _ => True",
      "  | ms, Nomm.n12 p q => HintCallsM env cod ctx E ms p ∧ HintCallsM env cod ctx E ms q\n"
      "  | ms, Nomm.mean p b q _ k =>\n"

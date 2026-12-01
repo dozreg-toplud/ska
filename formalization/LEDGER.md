@@ -1496,9 +1496,10 @@ THE HYPOTHESES (record, field, owner, one line each):
 
 `CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true` (at `refR D`, the contract side at `ref0 D`):
 - `unaryAt` (K, I): `UnaryAtR Ar (refR D) true`, by `unaryAtR_of` from `UnaryOutR Ar true` (K:
-  `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: the record
-  with no ring field, at hint-free keys where `jets-hot = ~`), `FlagsLoob flagsOf` at `PGood6` (P)
-  and `UnaryOutH Ar true` (K: `UnaryOutR` at the hinted keys, open)),
+  `unaryOutR_of_gate8`, `Glue/UnaryGate8.lean`, from `GateRest8All flagsOf OptTotal` (K: ONE
+  record over both halves where `jets-hot = ~`, since K10: `GateRest8` at a hint-free key,
+  `GateRestH` at a hinted one, `UnaryOutH` by `unaryOutH_of_gateH`) and `FlagsLoob flagsOf` at
+  `PGood6` (P)),
   `UnaryEnvIsR D true` (K, I), `UnaryCacheOKR Ar (refR D) true` (I, K), `OptRing` (H).
   **`UnaryOutR Ar true` is FALSE as stated (K2, 2026-11-30)**: every `~+` with a constant hint
   leaves a hint-free key whose nomm holds a memo-keyed direct call, `+compile-unary` emits
@@ -1522,6 +1523,16 @@ THE HYPOTHESES (record, field, owner, one line each):
   (`MemRunS`'s `DirOk` case, `DirCallsTN` keyed) admits it, unproved at a key (track I).
   `HintOk` holds the memo call; `HintOkC` / `HintOkM` not yet (the hinted direct call
   `CompRunHintDir.lean` is keyless).
+  Since K10 (2026-12-01): the ring link of `%2` is generic in the run (`CaseDMR`, `PartRTR .. R`),
+  so `HintOkC` / `HintOkM` hold the memo-keyed call (`partH_n2_key` at `R = runLCH`); the gate of
+  `+compile-unary` is proved once over the run link (`cu_gate_dirTG` -> `finishLUR R`), the hinted
+  gate `cu_gate_hintM` (-> `finishLUCH`); `UnaryOutH` is PROVED from `GateRestH` (in
+  `GateRest8All`).  `GateRestH` is NOT checked on the real compiler.  Its `calls` reads each direct
+  callee's need and sure at the cache after `+compile-scc-in` (the hinted class is not threaded);
+  `+compile-unary` runs `+compile-scc-in` first (the n-ary forms of the SCC, whose runs compile the
+  callees, `desk/lib/nock-compilation.hoon` 3402-3420), so this may hold, except where the mono run
+  calls a callee the n-ary run did not compile; it is false where a callee has a ring (`calls` asks
+  the `call.cole` entry `~`).  Its `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
 - `direGood` (P): `DireGood6 Ar`.
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
   link, then `DirOk` widens in place.  The plain `callDM` / `callL` have none, so `ring.eraseU` /
