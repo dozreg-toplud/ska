@@ -87,7 +87,7 @@ which an old bell keeps across `+ska-poke` (`reach_frame`, from P's `reach_old`)
 of `StableDR` is the record `FrameAt` (the flags, the final data and the inlined nomm of an old
 bell are kept), asked at every poke as `FramePoke`.
 G5 (2026-12-01): THE MASK CUTS NOTHING THE COMPILE READS, PROVED.  The runs read `env` at the
-direct callees of the nomm they compile (`Ska/CompEnvCongr.lean`: `runLCMR_congr`,
+direct calls of the nomm they compile (`Ska/CompEnvCongr.lean`: `runLCMR_congr`,
 `runLCHR_congr`, `runLCS2_congr`); those are bells `b` reaches (`reach_callee` for the key's
 nomm, by P's `InfoCalls` and `CodeClosed`; `reach_inl` for the nomm of `+inlined`, by
 `inlWalk_calls`), and there `envD T` is `envOf` of the state's nouns at `T` (`envAt_envD`).  The
@@ -486,7 +486,7 @@ theorem inlWalk_calls {calls : Bell → Bell → Bool} {hot single : Bell → Bo
       · obtain rfl := Option.some.inj h
         exact key c hc
 
-/-- **Every direct callee of the nomm `+inlined` gives for `b` is reached from `b`.** -/
+/-- **The callee of every direct call of the nomm `+inlined` gives for `b` is reached from `b`.** -/
 theorem reach_inlinedM {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCalls L.code) {hot single : Bell → Bool} :
     ∀ (fuel : Nat) (b : Bell) (m : Nomm), inlinedM (realOf L.code) (callsP L) hot single fuel b = some m →
       ∀ c ∈ Comp.callInfos m, Compiler.Reach L.code b c.1 := by
@@ -569,7 +569,7 @@ the whole record at the tables with no key).  `T` is the final data of the SCC l
 `sure`, `sof`, `ord` per table, `jets-hot` and bell) and `F` the data of the pill's final pass
 (track I's `FinData`: environment, nomm of `+inlined`, shape of `+collapse-shape`).
 
-Since the runs read an environment at the direct callees only (`Ska/CompEnvCongr.lean`), `T` is
+Since the runs read an environment at the direct calls only (`Ska/CompEnvCongr.lean`), `T` is
 read CALLEE-WISE, and these were fields or hidden assumptions and are THEOREMS now:
 `UnaryEnvIsR` (`unaryEnvIsR_DOf`, from `env` and `means`), track I's `DFix` (`dFix_DOf`, from
 `fix`), the leaf `CompLeaves16.scc` (`scc_DOf`, from `fin`, `fix`, `agree` by I's `sccAt17_of`),

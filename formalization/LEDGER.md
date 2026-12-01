@@ -1938,14 +1938,16 @@ At `ArP`, `DOf T` everything that reads `T` is ONE record, `FinTabOK T F FM FN X
 (`Glue/Instance17.lean`), and `full17_inst T F hP hG hFl hO hQ hK hT : Ska.Full`.
 
 CALLEE-WISE, AND ONE MACHINE-CHECKED WITNESS (G5, 2026-12-01).
-1. The runs read an environment at the direct callees of the nomm only (`Ska/CompEnvCongr.lean`:
+1. The runs read an environment at the direct calls of the nomm only (`Ska/CompEnvCongr.lean`:
    `runLCMR_congr`, `runLCHR_congr`, `runLCS2_congr`, the finishers `finishLUCMR_congr`,
    `finishLUCH_congr`, `finishLFCR_congr`, `finishLFCS2_congr`; the unary run reads neither `sof`
-   nor `sure`; the hinted run also the purity of the traps of its constant `%mean`s).  So
+   nor `sure`; the hinted run also the purity of the traps of its constant `%mean`s; at a call
+   with a CELL memo key the need is not read, `memoNeed`, and is not asked: K's record does not
+   pin it there, so asking it would be unsatisfiable).  So
    `hU.env : UnaryEnvIsR Ar D` is restated callee-wise (`Comp.EnvOnC` / `Comp.EnvOn` between the
    environment of K's record and `D.env` on the key's nomm), and at `DOf T` it is a THEOREM
    (`unaryEnvIsR_DOf`) from the field `FinTabOK.env` (the needs K's gate reads at the direct
-   callees of the key are `T`'s) and the new leaf `means`.  The mask of `envD` is proved harmless
+   calls of the key whose memo key is not a cell are `T`'s) and the new leaf `means`.  The mask of `envD` is proved harmless
    (`envAt_envD`, `reach_callee`, `reach_inl`: every bell a run reads is reached from the bell).
 2. `hC.scc` is restated with `CacheOKR` of the start in front of both conjuncts (I5's F2; the one
    use, `compileStep_specOnR`, had it), and at `DOf T` it is a THEOREM (`scc_DOf`) from track I's

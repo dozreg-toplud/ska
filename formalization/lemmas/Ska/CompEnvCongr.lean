@@ -4,7 +4,7 @@ import lemmas.Ska.CompHintCls
 import lemmas.Ska.CompRingSem
 
 /-!
-# The runs read the environment at the direct callees only (track G5, 2026-12-01)
+# The runs read the environment at the direct calls only (track G5, 2026-12-01)
 
 A run of the compiler model on a nomm `nm` reads its environment `env : CallEnv`
 
@@ -264,7 +264,7 @@ local macro "env2 " ihp:ident ihq:ident p:ident q:ident : tactic => `(tactic| (
   have cp := EnvOnC.hinted (nm := $p) (subc% h); have cq := EnvOnC.hinted (nm := $q) (subc% h)
   funext goal region; env_case))
 
-/-- **THE CONGRUENCE of the run with rings**: two environments that agree at the direct callees
+/-- **THE CONGRUENCE of the run with rings**: two environments that agree at the direct calls
 of the nomm give the same run, for every `mono`, `sup`, goal and region. -/
 theorem runLCMR_congr [HoonMapKeys Map] {env env' : CallEnv} (mono : Bool) : ∀ (nm : Nomm), EnvOnC mono env env' nm →
     ∀ (sup : Option Nomm), (runLCMR env mono sup nm : CGoalL S → List Nat → CM Map (NextL S)) = runLCMR env' mono sup nm := by
@@ -358,7 +358,7 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
 
 variable [HoonMapKeys Map]
 
-/-- **`+compile-unary` with rings reads the environment at the direct callees of the nomm.** -/
+/-- **`+compile-unary` with rings reads the environment at the direct calls of the nomm.** -/
 theorem finishLUCMR_congr {env env' : CallEnv} {nm : Nomm} (h : EnvOnC true env env' nm) :
     finishLUCMR (S := S) (Map := Map) env nm = finishLUCMR (S := S) env' nm := by
   unfold finishLUCMR

@@ -163,8 +163,9 @@ since G5, 2026-12-01).  At a state where the pill's pokes run `+compile-unary` (
 cache is the compiler's own), an environment `envOf CODE COLE need sure sof` AT WHICH K'S RECORD
 HOLDS (`GateRestAt`: its `agree` says that `need` and `sure` are those of `nary.cache` and
 `sure.cache` after `+compile-scc-in`, its `callees` / `table` that the callees the run compiles
-get them) AGREES WITH `D.env` AT THE DIRECT CALLEES OF THE KEY'S NOMM (`Comp.EnvOnC` at `mono`
-`&`: the need, the purity, the code entry and, at a hint-free key, the ring of each callee; at a
+get them) AGREES WITH `D.env` AT THE DIRECT CALLS OF THE KEY'S NOMM (`Comp.EnvOnC` at `mono`
+`&`: the need unless the memo key is a cell (the run does not read it there, and K's record does
+not pin it), the purity, the code entry and, at a hint-free key, the ring of each callee; at a
 hinted key also the purity of the traps of its constant `%mean`s, `Comp.EnvOn`).  The unary run
 reads nothing else of an environment (`Comp.finishLUCMR_congr`, `Comp.finishLUCH_congr`), so the
 two compile the nomm alike (`unaryOutD_of_gate`).  It says that the needs the caches hold at the
@@ -210,7 +211,7 @@ structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun N
   /-- P: the flags of the code table are loobs at `PGood6` states. -/
   flags : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code
   /-- K, I: where the pokes run `+compile-unary`, the environment of K's record is `D.env` at
-  the direct callees of the key's nomm. -/
+  the direct calls of the key's nomm. -/
   env : UnaryEnvIsR Ar D
   /-- I, K: `+compile-unary` keeps the cache up to rings, at `refS`, where the pokes run it. -/
   cache : UnaryCacheOKR Ar (refS D) true
