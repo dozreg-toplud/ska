@@ -98,6 +98,16 @@ skbat = sl(29, sl(220588, door))
 skcell = sl(32767, skbat)
 assert sl(2, skcell) == ('A', 6) and sl(30, skcell) == ('A', 11)
 emit('sqCHint', sl(62, skcell))
+# the two sides of the last push of the cell branches (the same in both): the samples of the
+# first +weld, `?:  &(?=(~ ops) ?=(~ tops))  ~  [[%hed src r] ops]` and its `%tal` twin
+last = sl(14, skcell)
+while sl(2, last) in (('A', 7), ('A', 8)) and norm(sl(3, last))[0] == 'C':
+    last = sl(7, last)
+wops = sl(9, last)
+for ax, nm in ((506, 'sqSideH'), (507, 'sqSideT')):
+    s = sl(ax, wops)
+    assert sl(2, s) == ('A', 7) and sl(6, s) == ('C', ('A', 0), ('A', 3)), nm
+    emit(nm, sl(7, s))
 print('-- pair pushes', chain('sqCP', sl(14, skcell)), file=sys.stderr)
 both = sl(63, skcell)
 assert sl(2, both) == ('A', 6) and sl(14, both) == ('C', ('A', 0), ('A', 0))

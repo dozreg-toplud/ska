@@ -152,14 +152,16 @@ def softEmitT (s : SoftCall) : CM Map Unit := fun g =>
     | _ => none
   else none
 
-/-- **`+soft-done`** (line 5292) on the list `~(tap by soft.gen)`. -/
-def softDoneL : List (Nat × SoftCall) → CM Map Unit
+/-- **`+soft-done`** (line 5299) on the list `~(tap by soft.gen)`, `+soft-emit` of each entry `[o s]`
+by the model `E` (`fun _ => softEmitT` here, `softEmit` of `SccLoopSoftTry.lean`). -/
+def softDoneL (E : Nat → SoftCall → CM Map Unit) : List (Nat × SoftCall) → CM Map Unit
   | [] => pure ()
-  | (_, s) :: rest => do softEmitT s; softDoneL rest
+  | (o, s) :: rest => do E o s; softDoneL E rest
 
 /-- `+soft-done` on a state: nothing when dropping. -/
-def softDone (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) : Option (Gen Map) :=
-  if st.g.drop then some st.g else (softDoneL (tapS st.soft) st.g).map (·.2)
+def softDone (E : Nat → SoftCall → CM Map Unit) (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) :
+    Option (Gen Map) :=
+  if st.g.drop then some st.g else (softDoneL E (tapS st.soft) st.g).map (·.2)
 
 /-! ## `finish` -/
 
@@ -173,7 +175,7 @@ def finishLFCS [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Boo
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
       let bak := bake nedFinal
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
-        (softDone tapS g3).bind fun g3' =>
+        (softDone (fun _ => softEmitT) tapS g3).bind fun g3' =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
           toStraightF g4.cond g4.blocks bak.1 nex.th.there
 

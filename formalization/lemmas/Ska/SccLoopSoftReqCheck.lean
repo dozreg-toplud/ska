@@ -13,7 +13,7 @@ On the 65 `%done` compiles of `SccLoopRealData.lean`, with the FM model of
   the `?>` of `+soft-emit`);
 * `cutsOk`: `softCuts (softAxes s.ned 1 []) s.req ([], [])` is `some` and its `tops` give no
   tries;
-* `emitOk`: `softDone tapFM` on the state succeeds;
+* `emitOk`: `softDone (fun _ => softEmitT) tapFM` on the state succeeds;
 * the counts: exactly 6 compiles have a soft call (the ones with `nosoft` false), one call each,
   with 3 requirements. -/
 
@@ -88,7 +88,7 @@ def cutsOk (r : DoneRec) : Bool :=
 def emitOk (r : DoneRec) : Bool :=
   match stOf r with
   | Option.none => false
-  | some st => (softDone tapFM st).isSome
+  | some st => (softDone (fun _ => softEmitT) tapFM st).isSome
 
 /-- The number of soft calls after `+coerce-lazy`. -/
 def nSoft (r : DoneRec) : Nat :=
