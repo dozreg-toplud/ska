@@ -41,11 +41,15 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
    `nary.cache`, `mono.cache` is kept, and every NEW entry of `nary.cache` is `finishLFCS2` of
    the final pass's data `F st b env nm ord` (the environment, the nomm of `+inlined`, the shape
    of `+collapse-shape`) under the table's `+sound` and the bake of `less.b`.  FALSE where the
-   final pass pessimizes (F1); open items (a), (c), (g) of the brief are inside it, (b) is
-   `rinOk_cole17` below;
-2. `DFix D F I17` (ONE condition on `D`, item (d)): `D.env`, `D.inl`, `D.ord`, `D.bake` at a
-   bell ARE the final pass's data, at every reached state that compiles it.  It says the data
-   does not depend on the cache the compile starts from;
+   final pass pessimizes (F1); open items (a), (c), (e), (g) of the brief are inside it, (b) is
+   `rinOk_cole17` below.  Its fields `mono`, `ret` and the "old or new" of `nary` are checked on
+   the compiler (`tools/hoon/sccwrites.hoon`), the straight of `(finish ~)` against `finishLFCS2`
+   by the `#guard`s of `Ska/SccLoopSoftTryCheck.lean` (no ring there);
+2. `DFix D F I17` (ONE condition on `D`, item (d)): the soft model at `D.env`, `D.inl`, `D.ord`,
+   `D.bake` of a bell IS the soft model at the final pass's data, at every reached state that
+   compiles it (the straights, not the environments as functions).  It says the straight does
+   not depend on the cache the compile starts from (`tools/hoon/sccwrites.hoon`: 7 SCCs, three
+   starting caches each, one straight);
 3. `SoftAgree Ar D` (R, item (f)): where the ring model `refR D` answers, the soft model's
    straight is the same up to `SameO`;
 4. `hReach` (F2 only): `CacheOKR` at reached states.
@@ -146,12 +150,19 @@ structure SccFinal (Ar : ArmsP) (F : FinData) (I : PSt → Prop) : Prop where
           (fun n => Comp.bakeNeed n (Sock.mk cape data)) = some s
 
 /-- **`D` is the loop's fixed point** (the ONE condition on `D`): at every reached state, the
-pieces of `D` at a bell are the data of the final pass that compiles it.  So that data is a
-function of `long-ska`, the jets and `jets-hot`, not of the cache the compile starts from. -/
+pieces of `D` at a bell give the straight of the final pass that compiles it.  It does NOT ask
+`D.env` to be the run's environment as a function (the run's environment reads the cache it
+starts from at bells the compile never calls, so that would be unsatisfiable): only that the
+soft model at `D`'s pieces is the soft model at the run's data.  So the straight is a function
+of `long-ska`, the jets and `jets-hot`, not of the cache the compile starts from (checked on the
+compiler: `tools/hoon/sccwrites.hoon`, `%same`, `%stale`, `%fresh`). -/
 def DFix (D : CompData FinMap (TreapMap mugF) Noun Noun) (F : FinData) (I : PSt → Prop) : Prop :=
-  ∀ (st : PSt) b env nm ord, I st → F st b env nm ord →
-    D.env st.long st.jets st.hot b false = env ∧ D.inl st.long st.jets st.hot b = some nm ∧
-      D.ord st.long st.jets st.hot b = ord ∧ D.bake st.long st.jets st.hot b = fun n => Comp.bakeNeed n b.less
+  ∀ (st : PSt) b env nm ord cape data, I st → F st b env nm ord → b.less = Sock.mk cape data →
+    ((D.inl st.long st.jets st.hot b).bind fun nm' =>
+      Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (D.env st.long st.jets st.hot b false) (snP st.long)
+        TreapMap.tap nm' (D.ord st.long st.jets st.hot b) cape (D.bake st.long st.jets st.hot b))
+      = Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape data))
 
 /-- **What the compile writes is `softR D`**, when `D` is the fixed point of the final pass's data. -/
 theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) (hD : DFix D F I) :
@@ -163,10 +174,10 @@ theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) 
     rcases hF.nary st b q m c' hi hq hs b' s h with h1 | ⟨env, nm, ord, cape, data, hf, hl, hr, hfin⟩
     · exact Or.inl h1
     · right
-      obtain ⟨e1, e2, e3, e4⟩ := hD st b' env nm ord hi hf
+      have e := hD st b' env nm ord cape data hi hf hl
       obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hr
-      simp only [softR, Bool.false_eq_true, if_false, hl, hx, Option.bind_some, e1, e2, e3, e4]
-      exact hfin
+      simp only [softR, Bool.false_eq_true, if_false, hl, hx, Option.bind_some]
+      exact e.trans hfin
 
 /-- **Leaf (R): where the ring model answers, the soft model's straight is the same up to
 `SameO`** (`RingEraseF` of `finishLFCS2` against `finishLFCR`, with `OptRing`). -/

@@ -1678,8 +1678,8 @@ route's `+scc-of`).  Believed true; checked `tools/hoon/direkey.hoon`; open.
   returned entries are old ones: restate with `hok` in front (`SccAt`; `compileStep_specOnR` has it).
   `scc17_of`: the field from `SccFinal Ar F I17` (I, K, A, P: the pill's loop, per new `nary` entry
   `finishLFCS2` at the final pass's data `F`; false at F1), `DFix D F I17` (the ONE condition on `D`:
-  its pieces are the final pass's data, so that data does not depend on the cache the compile starts
-  from), `SoftAgree Ar D` (R) and `hReach` (`CacheOKR` at `I17` states, F2 only).  `hring` of
+  the soft model at its pieces is the soft model at the final pass's data, so the straight does not
+  depend on the cache the compile starts from: `tools/hoon/sccwrites.hoon`, 7 SCCs, three caches each), `SoftAgree Ar D` (R) and `hReach` (`CacheOKR` at `I17` states, F2 only).  `hring` of
   `csi_gate_ranked_soft2F` is `rinOk_cole17`.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
