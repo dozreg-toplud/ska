@@ -9,7 +9,7 @@ import lemmas.Ska.CompEnvCongr
 Finding F3 (track I7): the n-ary reference models had no hint case, so they were `none` at an SCC
 member whose `+inlined` nomm holds a hint, where the compiler returns a straight.  Since track I8
 `runLCS2` has the hint cases of `+run` (`tools/gen/runlch.py`, the text of `runLCHR` at `mono`
-`|`).  Here: the 21 `%done` compiles of the 7 cases of `HINT` (`tools/hoon/sccreal.py OUT --hint`,
+`|`).  Here: the 47 `%done` compiles of the 14 cases of `HINT` (`tools/hoon/sccreal.py OUT --hint`,
 dump `tools/hoon/scchintdump.txt`, data `SccLoopHintData.lean` by the MANIFEST row `hintdata`):
 
 * `hs1`, `hs2`: `!:` (a `%spot` at every node, a dynamic hint with a constant clue; one loop, and
@@ -18,13 +18,19 @@ dump `tools/hoon/scchintdump.txt`, data `SccLoopHintData.lean` by the MANIFEST r
 * `hm2`: `~_` of a constant trap (the nomm `%mean`, `+mean-konst` gives its product: `%hcp` / `%hce`);
 * `hy1`: a scry (`%12`);
 * `hm3`: `~_` of a trap that reads the sample (the nomm `%mean` with NO constant);
-* `ho1`: under `!:` a gate that calls another gate once, no loop (one-bell SCCs, no self call).
+* `ho1`: under `!:` a gate that calls another gate once, no loop (one-bell SCCs, no self call);
+* (track I9) `hm4`, `hm5`, `hm6`: the deferred `%mean` whose trap takes a part of the sample apart
+  (the parts come as arguments: the soft entry makes no try); `hm7`, `hm8`: whose trap takes the
+  PRODUCT OF A CALL apart (a try: the `%mean` branch of `+soft-emit`, `softEmitMean`);
+* (track I9) `ho2`, `ho3`: with no hint a gate that calls a gate around a loop (one-bell SCCs with
+  no self call whose nomm holds a direct call).
 
 `+sound` is `soundFar` at depth 3 on the dumped code table (`sndT`), the purity that `+mean-konst`
-reads is the table's.  The model gives the compiler's straight (need, `n-args`, every block) at 20
-of the 21 compiles.  The one left is the member of `hm3`: the DEFERRED `%mean` (`%hmp` / `%hme`
-on the need of the trap's arm, `+soft-new` of kind `%mean`) is not modelled (`none`, as in
-`runLCH` at `mono` `|`): the residue of F3, an exact input. -/
+reads is the table's, the need of the trap's arm (`+callee-need`, read by the deferred `%mean`) the
+dumped `nary.cache` entry (`out`).  Since track I9 the DEFERRED `%mean` is in the model (`runLCS2`:
+`%hmp` / `%hme` on the need of the trap's arm, `softNew` of kind `%mean` with `aux` where `+sound`
+fails; `softEmit`: `softEmitMean`), and the model gives the compiler's straight (need, `n-args`,
+every block) at ALL 47 compiles; until then the member of `hm3` (index 16) was `2` (`none`). -/
 
 namespace Formalization.SkaModel.SccLoop.HintCheck
 
@@ -96,22 +102,42 @@ def meanSoft (r : DoneRec) : List Nat :=
     | _ + 1, _ => true
   [ms.length, (ms.filter fun q => !tn 64 q).length]
 
-#eval HintData.recs.map (·.cs)
+#guard HintData.recs.map (·.cs) = ["hs1", "hs1", "hs1", "hs2", "hs2", "hs2", "hm1", "hm1", "hm1", "hm2", "hm2",
+  "hm2", "hy1", "hy1", "hy1", "hm3", "hm3", "hm3", "hm3", "ho1", "ho1", "hm4", "hm4", "hm4", "hm4", "hm5", "hm5",
+  "hm5", "hm5", "hm6", "hm6", "hm6", "hm6", "ho2", "ho2", "ho2", "ho3", "ho3", "ho3", "hm7", "hm7", "hm7", "hm7",
+  "hm8", "hm8", "hm8", "hm8"]
 #guard codeTab.length == HintData.codes.length
 -- the hints that `+run` keeps, per compile: 8 / 1 / 1 `%spot`s in `hs1`, 8 / 5 in the two members of
 -- `hs2`, a dynamic `%mean` in `hm1`, the nomm `%mean` in `hm2` and `hm3`, a `%12` in `hy1`, 15 `%spot`s
 -- in the first compile of `ho1`
-#eval (HintData.recs.map fun r => ((decode r).map fun d => hintsOf d.nm).getD [])
+#guard (HintData.recs.map fun r => ((decode r).map fun d => hintsOf d.nm).getD []) = [[8, 0, 0, 0, 0], [1, 0, 0, 0,
+  0], [1, 0, 0, 0, 0], [8, 0, 0, 0, 0], [5, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 1, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0,
+  0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [15, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0,
+  0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0,
+  0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0],
+  [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0,
+  0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]
 -- hints and soft calls meet: the run leaves a soft call at 17 of the compiles (in `hs1` under the
 -- `%spot`s, in `hm3` two, one of them the deferred `%mean`)
-#eval HintData.recs.map (·.soft.length)
-#eval HintData.recs.map meanSoft
--- THE CHECK: the soft model with the hint cases gives the compiler's straight at every compile but
--- the member of `hm3` (index 16: the deferred `%mean`, not modelled: `2`)
-#eval HintData.recs.map (finOkH sndT)
--- `+sound` is read: with `+sound` always `|` the blocks of `+past-if` differ at every kept hint, and
--- the trap of the constant `%mean` is not run (`2`)
-#eval HintData.recs.map (finOkH fun _ _ => false)
+#guard HintData.recs.map (·.soft.length) = [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 1, 1, 0, 1, 0, 2, 1,
+  1, 0, 2, 1, 1, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 1, 0, 2, 1, 1]
+-- the soft entries of kind `%mean` after `+coerce-lazy`, and those that make a try: one entry at the
+-- member of `hm3` to `hm8`; in `hm7`, `hm8` (indices 40, 44) it makes a try, so `finOkH = 0` there
+-- compares the `%mean` branch of `+soft-emit` (`softEmitMean`) with the compiler's blocks; `MeanTN`
+-- (the premise of the proved gate `FinGateS2`) holds at the other four
+#guard HintData.recs.map meanSoft = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
+  [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0],
+  [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0],
+  [0, 0], [0, 0], [1, 1], [0, 0], [0, 0], [0, 0], [1, 1], [0, 0], [0, 0]]
+-- THE CHECK: the soft model with the hint cases gives the compiler's straight at EVERY compile (track
+-- I9: the member of `hm3`, index 16, the deferred `%mean`, was `2`)
+#guard HintData.recs.map (finOkH sndT) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+-- `+sound` is read: with `+sound` always `|` the blocks of `+past-if` differ at every kept hint (and
+-- the push of every `%mean` is soft)
+#guard HintData.recs.map (finOkH fun _ _ => false) = [5, 5, 5, 5, 5, 0, 5, 0, 0, 5, 0, 0, 0, 0, 0, 0, 5, 0, 0, 5, 0,
+  0, 5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 5, 0, 0]
 
 /-! ## The plain n-ary run `runLC` at a hinted one-bell callee (a question of the glue track)
 
@@ -148,12 +174,24 @@ def hardSome (r : DoneRec) : Bool :=
   | some d => (runLCHR (S := LS) (Map := FM) (envT r d) sndT false Option.none d.nm CGoalL.done [] gen0).isSome
 
 -- one-bell SCCs with no self call: 13 of the 21 compiles
-#eval HintData.recs.map oneNoSelf
--- the plain run answers at ONE compile only (index 15: no hint and no soft call)
-#eval HintData.recs.map plainNone
--- the hinted run with no soft call answers where the compile leaves no soft call: 3, 15, 19
-#eval HintData.recs.map hardSome
-#eval HintData.recs.map dirNoHint
+#guard HintData.recs.map oneNoSelf = [false, true, true, false, false, true, false, true, true, false, true, true,
+  false, true, true, true, false, true, true, true, true, true, false, true, true, true, false, true, true, true,
+  false, true, true, false, true, true, false, true, true, true, false, true, true, true, false, true, true]
+-- the plain run answers where the compile has no kept hint and no soft call
+#guard HintData.recs.map plainNone = [true, true, true, true, true, true, true, true, true, true, true, true, true,
+  true, true, false, true, true, true, true, true, false, true, true, true, false, true, true, true, false, true,
+  true, true, false, false, false, false, false, false, false, true, true, true, false, true, true, true]
+-- the hinted run with no soft call answers where the compile leaves no soft call
+#guard HintData.recs.map hardSome = [false, false, false, true, false, false, false, false, false, false, false,
+  false, false, false, false, true, false, false, false, true, false, true, false, false, false, true, false, false,
+  false, true, false, false, false, true, true, true, true, true, true, true, false, false, false, true, false,
+  false, false]
+-- one-bell SCCs with no self call whose nomm holds a direct call and NO kept hint (what `SixOk` of
+-- `OneCalleeA` excludes): the compiler compiles them and the soft model gives the straight
+#guard HintData.recs.map dirNoHint = [false, false, false, false, false, true, false, true, true, false, true, true,
+  false, true, true, false, false, true, true, false, true, false, false, true, true, false, false, true, true,
+  false, false, true, true, false, true, true, false, true, true, false, false, true, true, false, false, true,
+  true]
 -- THE WITNESS (index 19, the first compile of `ho1`): a one-bell SCC, no self call, no soft call,
 -- `%spot`s in the nomm; the compiler compiles it and the soft model gives its straight (`finOkH`
 -- is `0` above), the hinted run answers, the plain run `runLC` of `CompOne` is `none`

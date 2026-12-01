@@ -127,22 +127,6 @@ theorem EnvOn.symm {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mon
   ⟨h.1.symm, fun b hb => (h.2.1 b hb).symm, fun hm b hb => (h.2.2 hm b hb).symm⟩
 
 /-- A nomm with no hint has no trap: there `EnvOnC` is `EnvOn`. -/
-theorem meanBells_noHint : ∀ nm : Nomm, nm.noHint = true → meanBells nm = [] := by
-  intro nm
-  induction nm with
-  | cons p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1, ihq h.2]
-  | n2 p q _ ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1, ihq h.2]
-  | n3 p ihp => intro h; simp only [Nomm.noHint] at h; simp [meanBells, ihp h]
-  | n4 p ihp => intro h; simp only [Nomm.noHint] at h; simp [meanBells, ihp h]
-  | n5 p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1, ihq h.2]
-  | n6 p q r ihp ihq ihr =>
-    intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1.1, ihq h.1.2, ihr h.2]
-  | n7 p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1, ihq h.2]
-  | n10 _ p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [meanBells, ihp h.1, ihq h.2]
-  | n0 _ => intro _; rfl
-  | n1 _ => intro _; rfl
-  | _ => intro h; simp [Nomm.noHint] at h
-
 theorem trapBells_noHint : ∀ nm : Nomm, nm.noHint = true → trapBells nm = [] := by
   intro nm
   induction nm with
@@ -183,6 +167,12 @@ theorem meanBells_sub_trap : ∀ (nm : Nomm) (b : Bell), b ∈ meanBells nm → 
     · exact Or.inr (Or.inr (ihq h))
   | n0 _ => intro h; simp [meanBells] at h
   | n1 _ => intro h; simp [meanBells] at h
+
+theorem meanBells_noHint (nm : Nomm) (h : nm.noHint = true) : meanBells nm = [] :=
+  List.eq_nil_iff_forall_not_mem.2 fun b hb => by
+    have := meanBells_sub_trap nm b hb
+    rw [trapBells_noHint nm h] at this
+    cases this
 
 theorem EnvOnC.on {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mono env env' nm) (hn : nm.noHint = true) :
     EnvOn mono env env' nm :=

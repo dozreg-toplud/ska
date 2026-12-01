@@ -311,12 +311,13 @@ of the table and every `(P, Pf)` that does not hold the bell), NOT proved: it is
 with the `%done` gate `memDoneEnt_realS2` (`FinGateS2`, `MeanTN`) under K's run link
 `CompRunAtXTS (runLCS2 ..)`, which has no hint case yet. -/
 def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) : Prop :=
-  ∃ (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd) (st : Straight (TreapMap mugF)),
+  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd)
+    (st : Straight (TreapMap mugF)), b = ⟨Sock.mk cape DATA, FOL⟩ ∧
     getF mugF b.toNoun SC0 = some (C (A 0) (setOne b.toNoun)) ∧
     inl b.toNoun = some nm ∧ NoSelfCall b.toNoun CALLS ∧
     (∃ V, getF mugF b.toNoun CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun) ∧
-    finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb snd TreapMap.tap nm ord b.less.cape
-      (fun n => bakeNeed n b.less) = some st ∧
+    finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb snd TreapMap.tap nm ord cape
+      (fun n => bakeNeed n (Sock.mk cape DATA)) = some st ∧
     env.need b = some st.need ∧
     ∀ ctx, slot? 7 ctx = some compK → slot? 26 ctx = some (C CODE (C JETS CALLS)) → slot? 54 ctx = some JH →
       slot? 107 ctx = some CALLS → ∀ P Pf : Noun → Prop, ¬ P b.toNoun → ¬ Pf b.toNoun →
@@ -347,7 +348,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   obtain ⟨h7, hl, hj, h107⟩ := hctx
   have hnPf : ∀ k, Pf k → ht k ≠ ht b.toNoun := fun k hk e => Nat.lt_irrefl _ (e ▸ hab.2 k hk)
-  rcases hT with (hone | ⟨nm, envb, snd, ord, st, -, -, -, -, -, hne, hlink⟩) | ⟨S, hsc, hnd, hdat⟩
+  rcases hT with (hone | ⟨cape, DATA, FOL, nm, envb, snd, ord, st, -, -, -, -, -, -, hne, hlink⟩) | ⟨S, hsc, hnd, hdat⟩
   · obtain ⟨cape, DATA, FOL, nm, fuel, envb, p, st, rfl, hsc, hinl, hcalls, hcode, hn, hax, hfix, hone⟩ := hone
     have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)
     subst e

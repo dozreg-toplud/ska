@@ -68,7 +68,7 @@ theorem crd_blk_doneS (hc : CompIn ctx) (gs : GenSf (TreapMap mugF)) (x : GenRes
   simp only [softNew, Option.map_some] at hsn
   have hD2 := comp_sn_at
   have hU := sn_arm
-  simp only [crSubj, compCore, snSample] at he hsn ⊢
+  simp only [crSubj, compCore, snSample, auxNoun] at he hsn ⊢
   generalize comp.door = Dr at he hD hsn hD2 ⊢
   generalize snArm = SA at hD2 hU
   obtain ⟨U, hU⟩ := hU (C Dr (C (genNoun (cfEmitG ⟨[], [], Termin.jmp b (flattenNeed subNed)⟩ gs.g) x) ctx))

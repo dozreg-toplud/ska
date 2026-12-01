@@ -982,7 +982,7 @@ theorem unaryEnvIsR_DOf (hX : ∀ st b, UnaryRun ArP st b → X st.long) (hT : F
   have hC : Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) need sure sof)
       (envD T st.long st.jets st.hot b) e.nomm := fun c hc =>
     envAt_envD T (reach_callee g2.closed hg.good5.good4.info he hc) (hn c.1 c.2 hc) (fun h => absurd h (by simp))
-  refine ⟨fun _ => hC, fun _ => ⟨hC.noRing, fun c hc => ?_⟩⟩
+  refine ⟨fun _ => hC, fun _ => ⟨hC.noRing, fun c hc => ?_, fun h => by cases h⟩⟩
   have hm := hT.means st b (hX st b hrun) hg hrun b e he c hc
   have hr : Compiler.Reach st.long.code b c :=
     Compiler.Reach.step ⟨e, he, hm, (g2.closed b e he).1 c hm⟩ (Compiler.Reach.refl c)

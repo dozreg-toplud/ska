@@ -21,7 +21,7 @@ namespace Formalization.SkaModel.SccLoop.SoftCheck
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop.RealData
 open Formalization.SkaModel.SccLoop.RealCheck
 
-/-- A `soft-call` as the noun the dump prints (`aux` is `~`: no `%mean` here). -/
+/-- A `soft-call` as the noun the dump prints (`aux`: `~`, or `[epil body]` of a `%mean`). -/
 def softNoun (o : Nat) (c : SoftCall) : Noun :=
   C (A o) (C (A (if c.kin = 1 then 1818845556 else if c.kin = 0 then 1819042147 else 1851876717))
     (C c.b.toNoun (C (match c.rin with | none => A 0 | some r => C (A 0) r) (C c.ned.toNoun

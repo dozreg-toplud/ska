@@ -106,9 +106,13 @@ finding F3) the HINT cases of `+run` (lines 4276 to 4366), which `runLCS` answer
 The hint cases are written by `tools/gen/runlch.py` from the one text of `runLCH` / `runLCHR` at
 `mono` `|` (between the markers; do not edit by hand): every step of `CM` lifted, `+kerf` of
 `%12` as `kerfS` (it reads `soft.gen` through `+kern`), nothing else of them reads `soft.gen`
-(`+simple-next`, `+past-if`, `+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  As in `runLCH` at
-`mono` `|`, the case `%mean` with no constant (`+mean-konst` is `~`: the deferred `%mean`, `%hmp` /
-`%hme` on the callee's need and `+soft-new` of kind `%mean`) is NOT modelled: `none`. -/
+(`+simple-next`, `+past-if`, `+lazy-bound`, `+past`, `+copy`, `+re`, `+emit`).  The case `%mean`
+(track I9, lines 4312 to 4352) is the soft run's own text (`MEAN_SOFT` of the generator): the need
+of the trap's arm from `env.need` (`+callee-need`; `[%none ~]` with a constant of `+mean-konst`),
+`%hmp` / `%hme` with its registers (`%hcp` / `%hce` with a constant), and where the trap formula
+does not make that need by conses (`+sound`) the push is a soft call of kind `%mean`: `softNew`
+with `aux := [epil body]`, then `softBond`.  (`runLCH` / `runLCHR` at `mono` `|` have no `soft.gen`
+and stay `none` at a `%mean` with no constant.) -/
 def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     Option Nomm → Nomm → CGoalL S → List Nat → CMS Map (NextL S)
   | sup, Nomm.cons p q, goal, region => do
