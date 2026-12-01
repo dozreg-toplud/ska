@@ -1506,10 +1506,12 @@ THE HYPOTHESES (record, field, owner, one line each):
   so `HintOkC` / `HintOkM` hold the memo-keyed call (`partH_n2_key` at `R = runLCH`); the gate of
   `+compile-unary` is proved once over the run link (`cu_gate_dirTG` -> `finishLUR R`), the hinted
   gate `cu_gate_hintM` (-> `finishLUCH`); `UnaryOutH` is PROVED from `GateRestH` (in
-  `GateRest8All`).  `GateRestH` is NOT checked on the real compiler and is expected false where a
-  hinted key's direct callee is compiled by the run (its `calls` reads need and sure at the start:
-  the hinted class is not threaded) or has a ring (`calls` asks the `call.cole` entry `~`); its
-  `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
+  `GateRest8All`).  `GateRestH` is NOT checked on the real compiler.  Its `calls` reads each direct
+  callee's need and sure at the cache after `+compile-scc-in` (the hinted class is not threaded);
+  `+compile-unary` runs `+compile-scc-in` first (the n-ary forms of the SCC, whose runs compile the
+  callees, `desk/lib/nock-compilation.hoon` 3402-3420), so this may hold, except where the mono run
+  calls a callee the n-ary run did not compile; it is false where a callee has a ring (`calls` asks
+  the `call.cole` entry `~`).  Its `uniform` (`RingUniform` of `finishLUCH env.noRing`) is unproved.
 - `direGood` (P): `DireGood6 Ar`.
 - `scc` (I): `+compile-scc` gives `refR`'s n-ary forms up to rings and keeps `CacheOKR`, at `I17`.
 - `answers` (I + no owner): the compile returns where it runs, at `Rd17`.

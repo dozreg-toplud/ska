@@ -6436,9 +6436,11 @@ import only its theorems.  So:
     record over both halves (`GateRestAt` by the hint flag: `GateRest8`, or `GateRestH` at a hinted
     key: `HintOkM`, `HintCallsM` at `env.noRing` read at the start, `RingUniform` of the result),
     and `unaryOutR_of_gate8` takes no `UnaryOutH` (`unaryOutH_of_gateH`).  Open in `GateRestH`:
-    (1) `calls` reads each callee's need and sure at the start (`CallNounM`: `KeyNeed x x`), so a
-    hinted key whose callee is compiled by the run (a miss) is not covered: the hinted class is not
-    threaded (`PartH` is `CompRunAtX`; the threaded twin of the hint cases is next); (2) `calls`
+    (1) `calls` reads each callee's need and sure at the cache after `+compile-scc-in`
+    (`CallNounM`: `KeyNeed x x`; not checked on the real compiler: `+compile-unary` runs the n-ary
+    forms of the SCC first, which compile the callees, so it may hold; a callee the mono run
+    compiles (a miss) is not covered, the hinted class is not threaded: `PartH` is `CompRunAtX`,
+    the threaded twin of the hint cases would cover it); (2) `calls`
     asks the `call.cole` entry `~` of every direct callee (the ring fact): a callee with a ring
     needs a hinted run with rings (`runLCH`'s call case is `callDM`) and the hinted `RingEraseU`;
     (3) `uniform` (`RingUniform` of `finishLUCH env.noRing`'s straight: every op ring-free) is
