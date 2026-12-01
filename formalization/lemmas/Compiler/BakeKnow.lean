@@ -1,4 +1,6 @@
 import lemmas.Compiler.BakeTouch
+import lemmas.Compiler.RegisterFastCut
+import lemmas.Hoon.SoftTank
 
 /-!
 # `+know`, case by case (track P)
@@ -500,9 +502,118 @@ theorem kw_n2 (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS
     kw_simp [hp, hq, hr, hr2, unitNoun, hv, hrs, hdb, hd, hdf, FDatum.toNoun, FDatum.core, patch_prod.arm_at,
       patch_prod_arm, hpp, pi.lib.arm_at, pi_lib_arm, pi.compose.arm_at, pi_compose_arm, hcm, siteN]
 
+/-! ### `[%10 *]` -/
+
+/-- **The trap of the `+mole` of `[%10 *]`**, `|.(.*([x y] [%10 [a %0 2] %0 3]))`,
+run by `+mink` in the subject of the case with `rec` and `don` pushed: the
+edit of `y` at `a` by `x`, or a crash. -/
+theorem kw_moleTrap (lib : Lib) (gul : Noun) (t : Trace) (a : Nat) (ha : 1 ≤ a)
+    (x y pd pr X1 X2 X3 X4 X5 X6 vN qN : Noun) :
+    minkR lib gul t (C kwMoleTrap (C (C (C (A 1) y) pr) (C (C (C (A 1) x) pd) (C X1 (C X2 (C X3 (C X4 (C X5
+        (C (C (C (A 10) (C (C (A a) vN) qN)) X6) ana)))))))))
+        (C (A 9) (C (A 2) (C (A 0) (A 1))))
+      = some (match edit? a x y with
+          | some u => Tone.zero u
+          | none => Tone.two t) := by
+  have h0 : ¬ (a = 0) := by omega
+  simp only [mink_exec, kwMoleTrap_eq, nock_exec, h0, if_false]
+  cases edit? a x y <;> rfl
+
+/-- **The slam of `+mole`** on the trap, on any subject that holds layer 4
+where the formula reads it: `[~ v]` where `+mink` runs the trap to `v`, `~`
+where it crashes. -/
+theorem kw_mole {l4 vb : Noun} (hS : SoftIn l4 vb) (S : Noun) (hl : slot? 0x7ffff S = some l4) (v : Noun) (b : Bool)
+    (htap : ∀ (lib : Lib) gul t, minkR lib gul t (C kwMoleTrap S) (C (A 9) (C (A 2) (C (A 0) (A 1))))
+      = some (if b then Tone.zero v else Tone.two t)) :
+    nock S kwN10Mole = some (unitN (if b then some v else none)) := by
+  obtain ⟨B, hB⟩ := mole_arm hS
+  have hg := mole_gate hS ⟨slamGate nock, fun _ => none, fun _ _ => none, fun _ => A 0⟩ (fun _ _ => rfl)
+    (C kwMoleTrap S) v b htap
+  rw [kwN10Mole_eq]
+  simp only [nock_exec, hl, hS.mole, hB, hg, Option.bind_some]
+
+set_option maxHeartbeats 4000000 in
+/-- **The `lit=(unit)` of `[%10 *]`**, with `rec` and `don` pushed: the edit
+of two literals where it exists. -/
+theorem kw_n10lit (a : Nat) (ha : 1 ≤ a) (v q nd nr : Nomm) (pd pr : Noun) (s : Sock) (src : Noun) (st : List Site) :
+    nock (C (C nr.toNoun pr) (C (C nd.toNoun pd) (kwT fold s src st (Nomm.n10 a v q).toNoun subN datG resG))) kwN10Lit
+      = some (unitN (match fold, lit nd, lit nr with
+          | true, some x, some y => edit? a x y
+          | _, _, _ => none)) := by
+  rw [kwN10Lit_eq]
+  cases fold <;> simp only [kwT, loob, if_true, Bool.false_eq_true, if_false]
+  · kw_simp [unitN]
+  · rcases lit_cases nd with ⟨x, rfl⟩ | ⟨hl, a1, b1, e, h1⟩
+    · rcases lit_cases nr with ⟨y, rfl⟩ | ⟨hl2, a2, b2, e2, h2⟩
+      · have ht := fun (lib : Lib) gul t => kw_moleTrap lib gul t a ha x y pd pr kwTrap (A 0) (C s.toNoun src)
+          (listN (st.map siteN)) kwBat (C subN (C datG resG)) v.toNoun q.toNoun
+        have hl4 : slot? 0x7ffff (C (C (C (A 1) y) pr) (C (C (C (A 1) x) pd) (C kwTrap (C (A 0) (C (C s.toNoun src)
+            (C (listN (st.map siteN)) (C kwBat (C (C (C (A 10) (C (C (A a) v.toNoun) q.toNoun))
+              (C subN (C datG resG))) ana)))))))) = some layer4 := by
+          simp only [nock_exec]
+        rcases he : edit? a x y with _ | u <;> rw [he] at ht
+        · have hm := kw_mole softIn_layer4 _ hl4 (A 0) false ht
+          kw_simp [lit_n1, hm, he, unitN]
+        · have hm := kw_mole softIn_layer4 _ hl4 u true ht
+          kw_simp [lit_n1, hm, he, unitN]
+      · kw_simp [lit_n1, hl2, e2, h2, unitN]
+    · kw_simp [hl, e, h1, unitN]
+
+set_option maxHeartbeats 4000000 in
+/-- **The end of `[%10 *]`**, with `lit`, `rec` and `don` pushed: the literal,
+or the edit with `+darn:so` of the socks and `+edit:pi` of the provenances. -/
+theorem kw_n10rest (a : Nat) (ha : 1 ≤ a) (v q nd nr : Nomm) (sd sr : Sock) (srcd srcr : Noun) (l : Option Noun)
+    (s : Sock) (src : Noun) (st : List Site) :
+    nock (C (unitN l) (C (C nr.toNoun (C sr.toNoun srcr)) (C (C nd.toNoun (C sd.toNoun srcd))
+        (kwT fold s src st (Nomm.n10 a v q).toNoun subN datG resG)))) kwN10Rest
+      = (match l with
+          | some u => some ((Nomm.n1 u, litAnno u), st)
+          | none => (So.darn sr a sd).map fun s' =>
+              ((Nomm.n10 a nd nr, (⟨s', Pi.edit srcr a srcd⟩ : Anno)), st)).map kwOut := by
+  rw [kwN10Rest_eq]
+  cases l with
+  | some u => kw_simp [unitN]
+  | none =>
+    have hd := so_darn_pill sr a sd
+    have he := pi_edit_pill srcr a ha srcd
+    rcases hdn : So.darn sr a sd with _ | s' <;> rw [hdn] at hd <;>
+      kw_simp [unitN, so.lib.arm_at, so_lib_arm, so.darn.arm_at, so_darn_arm, hd, pi.lib.arm_at, pi_lib_arm,
+        pi.edit.arm_at, pi_edit_arm, he, hdn]
+
+set_option maxHeartbeats 8000000 in
+/-- **`[%10 *]`** at an axis of at least `1`: the edit of two literals is a
+literal (by `+mole`); otherwise `+darn:so` and `+edit:pi`. -/
+theorem kw_n10 (a : Nat) (ha : 1 ≤ a) (v q : Nomm) (hv : KwAt fold dat res subN datG resG v)
+    (hq : KwAt fold dat res subN datG resG q) : KwAt fold dat res subN datG resG (Nomm.n10 a v q) := by
+  intro s src st
+  rw [kw_dispatch]
+  show nock _ kwN10 = _
+  rw [kwN10_eq]
+  simp only [knowGo]
+  rcases hr : knowGo fold dat res v ⟨s, src⟩ st with _ | ⟨⟨nd, ⟨sd, srcd⟩⟩, std⟩
+  · simp only [KwAt, kwT] at hv
+    kw_simp [hv, hr]
+  rcases hr2 : knowGo fold dat res q ⟨s, src⟩ std with _ | ⟨⟨nr, ⟨sr, srcr⟩⟩, str⟩
+  · simp only [KwAt, kwT] at hv hq
+    kw_simp [hv, hq, hr, hr2]
+  have hl := kw_n10lit fold subN datG resG a ha v q nd nr (C sd.toNoun srcd) (C sr.toNoun srcr) s src str
+  have hrest := fun l => kw_n10rest fold subN datG resG a ha v q nd nr sd sr srcd srcr l s src str
+  simp only [KwAt, kwT, Nomm.toNoun] at hv hq hl hrest
+  have hn := hrest none
+  cases fold <;> simp only [loob, if_true, Bool.false_eq_true, if_false] at hv hq hl hrest hn ⊢
+  · kw_simp [hv, hq, hr, hr2, hl, hn]
+  rcases hld : lit nd with _ | x <;> simp only [hld] at hl
+  · kw_simp [hv, hq, hr, hr2, hl, hn, hld]
+  rcases hlr : lit nr with _ | y <;> simp only [hlr] at hl
+  · kw_simp [hv, hq, hr, hr2, hl, hn, hld, hlr]
+  rcases he : edit? a x y with _ | u <;> simp only [he] at hl
+  · kw_simp [hv, hq, hr, hr2, hl, hn, hld, hlr, he]
+  · have hs := hrest (some u)
+    kw_simp [hv, hq, hr, hr2, hl, hs, hld, hlr, he]
+
 end Cases
 
-/-! ## `[%10 *]`: not linked; the model and the pill differ at axis `0`
+/-! ## `[%10 *]` at axis `0`: the model and the pill differ, on no nomm of the analysis
 
 The Hoon's `[%10 *]` case ends in `(edit:pi src.prod.rec p.p.nomm src.prod.don)`,
 and `+edit:pi` at axis `0` runs `(cap 0)` unless both provenances are `~`.
@@ -511,8 +622,15 @@ So on `[%10 [0 [%0 1]] [%0 1]]` under the unknown subject `[| ~]` (both
 operands: sock `[| ~]`, provenance `1`; `+darn:so` returns, both socks being
 unknown) the model returns (`knowGo_ten_zero`) and the real `+know` crashes
 (`tools/hoon/knowten0.hoon`: `[%p15 %ax0 |]`).  `KwAt (Nomm.n10 0 v q)` is
-therefore false in general, and the case is left to a hypothesis at the axes
-`1 ≤ a` (`kw_trap`). -/
+therefore false in general.
+
+It is no difference on the compiler's nomms: `+fol-loop` never makes a `%10`
+at axis `0` (Hoon line 2671, `?:  =(0 a.fol)  [[0+0 dunno |] gen]`; `$nomm`,
+line 655, says `p.p != 0`).  The model of `+fol-loop` mirrors that line
+(`Shape.op10`; `folLoop_noAx0`, `Ska/DatFacts.lean`), every datum `dat` gives
+in a poke has `NoAx0` (`poke_datFacts`, `Ska/KnowMeets.lean`), and `+know`
+keeps the axis.  So the trap is linked on the nomms with `NoAx0`
+(`kw_trap`); `kw_n10` is the case at an axis of at least `1`. -/
 
 /-- The model's `+know` returns on `[%10 [0 [%0 1]] [%0 1]]` under `[| ~]`,
 where the Hoon crashes in `+edit:pi`. -/
@@ -523,11 +641,12 @@ theorem knowGo_ten_zero (dat : Bell → Option Datum) (res : Bell → Sock → O
     unfold Pi.edit
     rw [Pi.editDown]
     simp
-  simp [knowGo, known, Sock.dunno, Ca.all, lit, So.darn, Sock.isNo, Cape.isNo, e]
+  simp [knowGo, known, Sock.dunno, Ca.all, lit, So.darn, Sock.isNo, e]
 
 /-! ## The trap, by induction on the nomm -/
 
-/-- Every `%10` of the nomm edits at an axis of at least `1`. -/
+/-- Every `%10` of the nomm edits at an axis of at least `1`: `NoAx0`
+(`Ska/DatFacts.lean`) as a `Bool`. -/
 def tenPos : Nomm → Bool
   | Nomm.cons p q => tenPos p && tenPos q
   | Nomm.n0 _ => true
@@ -544,54 +663,41 @@ def tenPos : Nomm → Bool
   | Nomm.n12 p q => tenPos p && tenPos q
   | Nomm.mean p _ q _ _ => tenPos p && tenPos q
 
-/-- **The trap of `+know` is `knowGo`** on every nomm whose `%10`s edit at an
-axis of at least `1`, given the three hypotheses: the gates `dat` and `res`
-compute the model's functions, and the case `[%10 *]` at such an axis
-(`h10`, not linked: it needs `+mole` on the trap `kwMoleTrap`). -/
+theorem tenPos_iff_noAx0 (n : Nomm) : tenPos n = true ↔ NoAx0 n := by
+  induction n <;> simp_all [tenPos, NoAx0, and_assoc]
+  intro _ _
+  omega
+
+/-- **The trap of `+know` is `knowGo`** on every nomm with no `%10` at axis
+`0` (`NoAx0`: every nomm of the analysis), given that the gates `dat` and
+`res` compute the model's functions. -/
 theorem kw_trap (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → Option Bell) (subN : Noun)
     (datF : Bell → Option (FDatum FinMap)) (datB datS datC resB resS resC : Noun)
     (hdat : ∀ b : Bell, nock (C datB (C b.toNoun datC)) datB = some (unitNoun FDatum.toNoun (datF b)))
     (hd : ∀ b, dat b = (datF b).map fun d => d.core)
-    (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun)
-    (h10 : ∀ (a : Nat) (v q : Nomm), 1 ≤ a →
-      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) v →
-      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) q →
-      KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) (Nomm.n10 a v q)) :
-    ∀ n : Nomm, tenPos n = true → KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) n := by
+    (hres : ∀ b k, nock (C resB (C (C b.toNoun k.toNoun) resC)) resB = (res b k).map Bell.toNoun) :
+    ∀ n : Nomm, NoAx0 n → KwAt fold dat res subN (C datB (C datS datC)) (C resB (C resS resC)) n := by
   intro n
   induction n with
-  | cons p q ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_cons fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | cons p q ihp ihq => intro h; exact kw_cons fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
   | n0 p => intro _; exact kw_n0 fold dat res subN _ _ p
   | n1 p => intro _; exact kw_n1 fold dat res subN _ _ p
   | n2 p q info ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
+    intro h
     exact kw_n2 fold dat res subN datF datB datS datC resB resS resC hdat hd hres p q info (ihp h.1) (ihq h.2)
   | n3 p ihp => intro h; exact kw_n3 fold dat res subN _ _ p (ihp h)
   | n4 p ihp => intro h; exact kw_n4 fold dat res subN _ _ p (ihp h)
-  | n5 p q ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_n5 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
-  | n6 p q r ihp ihq ihr =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_n6 fold dat res subN _ _ p q r (ihp h.1.1) (ihq h.1.2) (ihr h.2)
-  | n7 p q ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_n7 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n5 p q ihp ihq => intro h; exact kw_n5 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n6 p q r ihp ihq ihr => intro h; exact kw_n6 fold dat res subN _ _ p q r (ihp h.1) (ihq h.2.1) (ihr h.2.2)
+  | n7 p q ihp ihq => intro h; exact kw_n7 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
   | n10 a v q ihv ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h10 a v q h.1.1 (ihv h.1.2) (ihq h.2)
+    intro h
+    exact kw_n10 fold dat res subN _ _ a (Nat.pos_of_ne_zero h.1) v q (ihv h.2.1) (ihq h.2.2)
   | n11s tag q body ihq => intro h; exact kw_n11s fold dat res subN _ _ tag q body (ihq h)
-  | n11d tag hh q body ihh ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_n11d fold dat res subN _ _ tag hh q body (ihh h.1) (ihq h.2)
-  | n12 p q ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_n12 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
+  | n11d tag hh q body ihh ihq => intro h; exact kw_n11d fold dat res subN _ _ tag hh q body (ihh h.1) (ihq h.2)
+  | n12 p q ihp ihq => intro h; exact kw_n12 fold dat res subN _ _ p q (ihp h.1) (ihq h.2)
   | mean p b q body k ihp ihq =>
-    intro h; simp only [tenPos, Bool.and_eq_true] at h
-    exact kw_mean fold dat res subN _ resB resS resC hres p b q body k (ihp h.1) (ihq h.2)
+    intro h; exact kw_mean fold dat res subN _ resB resS resC hres p b q body k (ihp h.1) (ihq h.2)
 
 /-! ## The gate `+know` -/
 

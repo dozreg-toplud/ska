@@ -55,7 +55,7 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
       =/  d=datum  (need (dat t))             bgFgNeed
       =/  [=nomm sites=(list site)]  (know nomm.d s dat res)   bgFgKnow
       =/  v=bell  [s fol.t]
-      :-  (~(put by out) v [nomm (silt (turn sites ..)) seek.d])   bgFgOut
+      :-  (~(put by out) v [nomm (silt (turn sites ..)) seek.d])   bgFgOut (the gate of the `turn`: bgFgTurnGB)
       (~(put ju vars) t v)                    bgFgVars
     =/  cur  i.q  =/  rest  t.q               bgStep
     =.  qs  (~(del in qs) cur)                bgDelQs
@@ -95,8 +95,8 @@ THE GATE (`frozen` is `|` in this pill: `[8 [1 1]]`, `bake:bake-mode` exists;
       the dispatch `?-  nomm`, one part per case: kwCons, kwN0 .. kwN7, kwN10,
       kwN11 (kwN11s the static hint, kwN11d the dynamic one), kwN12, kwMean
       inside the cases: kwN0Fold (the end of `%0`, `prod` pushed), kwN6Gen (the
-      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwMoleTrap
-      (the `lit=(unit)` of `%10`, the rest, the trap of its `+mole`), kwHfS /
+      `%6` whose condition is not known), kwN10Lit / kwN10Rest / kwN10Mole / kwMoleTrap
+      (the `lit=(unit)` of `%10`, the rest, the slam of `+mole`, its trap), kwHfS /
       kwHfD (the test `?=(hint-free ..)` of the two `%11`: `hfF` at the tag's axis)
     the touched gate: bgTgRest is what follows `fix.st` (bgTgBake, bgTgOld,
       bgTgRebake, bgTgPut); bgTouchBunt and bgMeetBunt are the bunts of the
@@ -198,6 +198,13 @@ FG = cut('bgFinGB', FN['bgFinGB'],
           ('bgFgOut', '`(~(put by out) v [nomm (silt (turn sites ..)) seek.d])`'),
           ('bgFgVars', '`(~(put ju vars) t v)`')], 'bgFinGB')
 grab(FG['bgFgKnow'], call(arm9('s8/know'), ((0, '*'), (0, '*'), (0, '*'), 0, '*')), 'bgFgKnow')
+FO = cut('bgFgOut', FG['bgFgOut'],
+         call((8, (9, '*', 0, '*'), 9, '*', 10, (6, 0, '*'), 0, 2),
+              ((0, 6), 7, (0, 3), (0, '*'),
+               call((9, '*', 0, '*'), (7, (0, 3), call((9, '*', 0, '*'), ((0, '*'), 7, (0, 3), gt('bgFgTurnGB'))))),
+               0, '*')),
+         [('bgFgTurnGB', 'the battery of the gate `|=(site (res b k))` of the `turn` over the sites')], 'bgFgOut')
+grab(FO['bgFgTurnGB'], call((0, '*'), ((0, 28), 0, 29)), 'bgFgTurnGB')
 
 ST = cut('bgStep', WK['bgStep'],
          (8, (0, '*'), 8, (0, '*'), 7, edit('*', 'bgDelQs'), 8, (7, 'bgSites', 0, 3), 7, edit('*', (4, 0, '*')),
@@ -299,10 +306,13 @@ cut('kwN6', KT['kwN6'], (7, (0, 1)) + rec + (6, '*', '*', 'kwN6Gen'),
 ML = cut('kwN10', KT['kwN10'], (7, (0, 1)) + rec + (7, (0, 1)) + rec + (8, 'kwN10Lit', 'kwN10Rest'),
          [('kwN10Lit', 'the `lit=(unit)` of the case `[%10 *]`: the edit of two literals, by `+mole`'),
           ('kwN10Rest', 'the end of the case `[%10 *]`, with `lit` pushed')], 'kwN10')
-ML.update(cut('kwN10Lit', ML['kwN10Lit'],
-              (6, '*', (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2), 1, 0),
-              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+ML.update(cut('kwN10Lit', ML['kwN10Lit'], (6, '*', 'kwN10Mole', 1, 0),
+              [('kwN10Mole', 'the `(mole |.(..))` of the case `[%10 *]`: `+mole` of layer 4 slammed on the trap')],
               'kwN10Lit'))
+ML.update(cut('kwN10Mole', ML['kwN10Mole'],
+              (8, (9, cax('s13/mole'), 0, '*'), 9, 2, 10, (6, 7, (0, 3), (1, 'kwMoleTrap'), 0, 1), 0, 2),
+              [('kwMoleTrap', 'the battery of the trap `|.(.*([don rec] [%10 [ax %0 2] %0 3]))` of the `+mole`')],
+              'kwN10Mole'))
 same(ML['kwMoleTrap'], 's8/know/$/^0/$/^0/$')
 
 # `+val:by`
