@@ -420,25 +420,46 @@ theorem addCode_closed {code : FinMap Bell (VarEntry FinMap)} {E : BEnv FinMap} 
     · exact hk v (Or.inl ⟨c, h1⟩)
     · exact hk v (Or.inr h1)
 
+/-- **The root's variant is baked**: the worklist keeps the root's bake
+(`LoopInv.root`) and the final pass gives every bake its variant. -/
+theorem bakeGraph_root {E : BEnv FinMap} {n : Nat} {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)}
+    (h : bakeGraph E n = some bg) : (Treap.get bg.1 E.root).isSome := by
+  unfold bakeGraph at h
+  obtain ⟨st, hl, hf⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨qs', hI⟩ := bakeLoop_inv E n _ _ _ _ (loopInv_init E) hl
+  obtain ⟨out, vars⟩ := bg
+  exact (finalFold_spec E st _ Treap.empty out E.vars vars hf).2.2.1 (E.root, E.root.less)
+    ((Treap.mem_rap _ _ _).2 hI.root)
+
 /-- **`skaPokeB` keeps the table closed**, `vars` on keys, old entries. -/
 theorem skaPokeB_closed {R : Type} (env : Env R) (jet : (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (n : Nat) (bf : BEnv FinMap → Nat) (root : Ident) (L : LongB FinMap) (reg : R)
     (r : Bell × LongB FinMap × R) (hc : CodeClosed L.code) (hv : VarsKeys L.vars L.code)
     (h : skaPokeB env jet fold frozen n bf root L reg = some r) :
     CodeClosed r.2.1.code ∧ VarsKeys r.2.1.vars r.2.1.code ∧
-      ∀ b e, FinMap.get L.code b = some e → FinMap.get r.2.1.code b = some e := by
+      (∀ b e, FinMap.get L.code b = some e → FinMap.get r.2.1.code b = some e) ∧
+      ∃ e, FinMap.get r.2.1.code r.1 = some e := by
   unfold skaPokeB at h
   obtain ⟨a, _, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨bg, hbg, rfl⟩ := Option.map_eq_some_iff.1 h
-  exact addCode_closed hc hv hbg
+  obtain ⟨h1, h2, h3⟩ := addCode_closed hc hv hbg
+  refine ⟨h1, h2, h3, ?_⟩
+  have hroot := bakeGraph_root hbg
+  dsimp only
+  rw [← tget_fin, addCode_get]
+  split
+  · exact ⟨_, rfl⟩
+  · exact Option.isSome_iff_exists.1 hroot
 
 /-- **The model's `+ska-poke` keeps the table closed** (with `vars` on
-keys, and every old entry). -/
+keys, and every old entry), and its root bell is a key of the new table (the bell
+`+compiled-mono` writes `mono.cache` at). -/
 def SkaCodeKeeps (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) : Prop :=
   ∀ (st : PSt) s f r, CodeClosed st.long.code → VarsKeys st.long.vars st.long.code →
     Ar.skaPoke s f st.long st.jets st.hot = some r →
     CodeClosed r.2.1.code ∧ VarsKeys r.2.1.vars r.2.1.code ∧
-      ∀ b e, FinMap.get st.long.code b = some e → FinMap.get r.2.1.code b = some e
+      (∀ b e, FinMap.get st.long.code b = some e → FinMap.get r.2.1.code b = some e) ∧
+      ∃ e, FinMap.get r.2.1.code r.1 = some e
 
 /-- **`SkaCodeKeeps` of `anaArmP`**, with no hypothesis. -/
 theorem skaCodeKeeps_of_armP (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)) {R : Type} {env : Env R}

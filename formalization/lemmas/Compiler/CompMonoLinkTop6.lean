@@ -64,14 +64,18 @@ def UnaryCacheKeeps6 : Prop :=
     CacheGood st.long.code r.2
 
 /-- **The leaf of `CacheGood` the gate does not keep** (K): on the pill's `+compile-unary` at a
-`PGood6` state, a key and its SCC, every key of `sure.cache` is a bell, and every entry of
-`inl.cache` is a key of the table with a nomm value. -/
+`PGood6` state, a key and its SCC, every key of `sure.cache` is a bell, every entry of
+`inl.cache` is a key of the table with a nomm value, and (since 2026-12-01, the clauses
+`monoKeys` and `naryKeys` of `CacheGood`) every key of `mono.cache` and of `nary.cache` is a key
+of the table. -/
 def UnaryRestKeys6 : Prop :=
   ∀ (st : PSt) b e r, PGood6 Cls st → FinMap.get st.long.code b = some e →
     compileUnaryP fl b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     (∀ kn v, Get r.2.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun) ∧
     (∀ kn v, Get r.2.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
-      kn = b'.toNoun ∧ FinMap.get st.long.code b' = some e' ∧ v = nm.toNoun)
+      kn = b'.toNoun ∧ FinMap.get st.long.code b' = some e' ∧ v = nm.toNoun) ∧
+    (∀ b' s, FinMap.get r.2.mono b' = some s → ∃ e', FinMap.get st.long.code b' = some e') ∧
+    (∀ b' s, FinMap.get r.2.nary b' = some s → ∃ e', FinMap.get st.long.code b' = some e')
 
 end Defs
 
@@ -211,7 +215,9 @@ theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinM
     (hsg : SccsGoodM c.sccs)
     (hsu : ∀ kn v, Get c.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun)
     (hin : ∀ kn v, Get c.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
-      kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun) :
+      kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
+    (hmk : ∀ b' s, FinMap.get c.mono b' = some s → ∃ e', FinMap.get code b' = some e')
+    (hnk : ∀ b' s, FinMap.get c.nary b' = some s → ∃ e', FinMap.get code b' = some e') :
     CacheGood code c := by
   obtain ⟨-, NR, MO, SC, INL, SU, hc, hNR, hSU, h1, h2⟩ := hA
   change cacheNoun c = cacheN NR MO SC INL SU at hc
@@ -240,7 +246,7 @@ theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinM
     have e := FinMap.getF_toNoun Straight.toNoun c.nary k
     rw [show c.nary.get k = some s from hk] at e
     exact e
-  refine ⟨hSU, fun kn => ⟨fun ⟨v, hv⟩ => ?_, fun ⟨b', s, hkn, hb'⟩ => ?_⟩, hINL, hin, hsg, ?_⟩
+  refine ⟨hSU, fun kn => ⟨fun ⟨v, hv⟩ => ?_, fun ⟨b', s, hkn, hb'⟩ => ?_⟩, hINL, hin, hsg, ?_, hmk, hnk⟩
   · obtain ⟨b', rfl⟩ := hsu kn v hv
     obtain ⟨-, u, hu⟩ := h2 b' v (getF_some hSU hv)
     obtain ⟨s, hs⟩ := naryOf b' u hu
@@ -269,8 +275,8 @@ theorem unaryCacheKeeps6_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) 
   obtain ⟨hA, hR⟩ := cu_cache_of_gateS H hr
   have hs : r.2.sccs = st.cache.sccs := cu_sccs_of_gateS H hr
   rw [← hs] at hR
-  obtain ⟨hsu, hin⟩ := hRK st b e r hg he hr
-  exact cacheGood_of_gate hA hR (hs ▸ hg.good5.good4.good3.good2.cache.sccs) hsu hin
+  obtain ⟨hsu, hin, hmk, hnk⟩ := hRK st b e r hg he hr
+  exact cacheGood_of_gate hA hR (hs ▸ hg.good5.good4.good3.good2.cache.sccs) hsu hin hmk hnk
 
 /-! ## Track P's theorems with the restricted links -/
 
@@ -322,7 +328,7 @@ theorem good3_full_stepK (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCo
   have hgood := good_full_step hK hU st s f pr st' hg.good2.good h
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨hc', hv', hold⟩ := hS st s f r hg.good2.closed hg.vars e1
+  obtain ⟨hc', hv', hold, e0, hroot⟩ := hS st s f r hg.good2.closed hg.vars e1
   split at h
   · cases h
     exact ⟨⟨hgood, hc', cacheGood_code hg.good2.cache hold⟩, hv'⟩
@@ -340,7 +346,7 @@ theorem good3_full_stepK (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (hS : SkaCo
     · cases hp'; exact hmid.good2.cache
     · obtain ⟨r', hr', e⟩ := Option.map_eq_some_iff.1 hp'
       cases e
-      exact cacheGood_mono _ (hC r q r' e1 e3 hr')
+      exact cacheGood_mono hroot _ (hC r q r' e1 e3 hr')
 
 /-- **The model's `%full` keeps `PGood6`**, with `UnaryCacheKeeps6` and `UnarySccsIs6` (P's
 `good6_full_step`; the two calls at the mid state through `mid_key`). -/

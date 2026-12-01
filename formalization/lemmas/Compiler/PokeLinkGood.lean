@@ -14,7 +14,7 @@ cache holding only straights of the class where `+optimize` returns.  Here:
   encoded state whose `hot` is a map, a set of exactly its keys (`key_by`);
 * `PGood Cls st`: the invariant: `JetsMaps` (the jets noun is `[root core
   batt arms pend [call back]]`, seven `IsMap mugF` nouns), `JetsGood`
-  (`call.cole` a map with ring values, `jets-hot` a map), `MonoIn Cls` (every
+  (`call.cole` a map with ring values, `jets-hot` a map), `CacheIn Cls` (every
   straight of the mono cache is in `Cls`).  Every other map `enc` writes is
   `FinMap.toNoun` or `TreapMap` of the model, so a map for free;
 * `good_empty`: `PGood Cls emptySt`, so `PGood` holds at `cor` (`cor_enc`);
@@ -59,15 +59,17 @@ def JetsMaps (j : Noun) : Prop :=
     IsMap mugF r1 ∧ IsMap mugF r2 ∧ IsMap mugF r3 ∧ IsMap mugF r4 ∧ IsMap mugF pd ∧ IsMap mugF ca ∧
     IsMap mugF bk
 
-/-- Every straight of the mono cache is in `Cls`. -/
-def MonoIn (Cls : Straight (TreapMap mugF) → Prop) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
-  ∀ b s, Treap.get c.mono b = some s → Cls s
+/-- Every straight of the mono cache and of the nary cache is in `Cls`.  (Until 2026-12-01 it
+was `MonoIn`, the mono cache alone; the nary half makes `DireLeaves.naryHit` a clause of the
+invariant.) -/
+def CacheIn (Cls : Straight (TreapMap mugF) → Prop) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
+  (∀ b s, Treap.get c.mono b = some s → Cls s) ∧ ∀ b s, Treap.get c.nary b = some s → Cls s
 
 /-- **The invariant on the model's states** that the per-state links need. -/
 structure PGood (Cls : Straight (TreapMap mugF) → Prop) (st : PSt) : Prop where
   maps : JetsMaps st.jets
   jets : JetsGood st.jets st.hot
-  mono : MonoIn Cls st.cache
+  inCls : CacheIn Cls st.cache
 
 theorem jets0_maps : JetsMaps jets0 :=
   ⟨A 0, A 0, A 0, A 0, A 0, A 0, A 0, rfl, IsMap.nil, IsMap.nil, IsMap.nil, IsMap.nil, IsMap.nil, IsMap.nil,
@@ -77,9 +79,9 @@ theorem jets0_maps : JetsMaps jets0 :=
 theorem good_empty (Cls : Straight (TreapMap mugF) → Prop) : PGood Cls emptySt where
   maps := jets0_maps
   jets := ⟨⟨A 0, rfl, IsMap.nil, fun _ _ h => absurd h Get_atom⟩, IsMap.nil⟩
-  mono := fun b s h => by
-    have e : Treap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) b = none := Treap.get_empty b
-    exact absurd (e.symm.trans h) (by simp)
+  inCls := by
+    have e : ∀ b, Treap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) b = none := Treap.get_empty
+    exact ⟨fun b s h => absurd ((e b).symm.trans h) (by simp), fun b s h => absurd ((e b).symm.trans h) (by simp)⟩
 
 section Keep
 
@@ -111,30 +113,31 @@ theorem skaKeeps_of_armP {R : Type} {env : Env R}
     exact h _ _ _ _ _ hm hg
 
 /-- **`+compile-unary` keeps the class**: on a `PGood` state its straight
-and every straight of the mono cache it returns are in `Cls` (track D's
-`OptTotalMono` on the class of the compile, for `Cls = OptTotal`). -/
+and every straight of the mono and nary caches it returns are in `Cls` (track D's
+`OptTotalMono` on the class of the compile, for `Cls = OptTotal`; the nary half, since
+2026-12-01, is what `DireLeaves.naryHit` asked at reached states). -/
 def UnaryKeeps : Prop :=
   ∀ (st : PSt) b sc r, PGood Cls st →
-    Ar.compileUnary b sc st.long st.jets st.hot st.cache = some r → Cls r.1.1 ∧ MonoIn Cls r.2
+    Ar.compileUnary b sc st.long st.jets st.hot st.cache = some r → Cls r.1.1 ∧ CacheIn Cls r.2
 
 variable {Ar Cls}
 
 theorem compiledMono_good (hU : UnaryKeeps Ar Cls) (st : PSt) (hg : PGood Cls st) (b : Bell)
     (sc : FinMap Bell Unit) (p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun))
-    (h : compiledMono Ar st b sc = some p) : Cls p.1 ∧ MonoIn Cls p.2 := by
+    (h : compiledMono Ar st b sc = some p) : Cls p.1 ∧ CacheIn Cls p.2 := by
   unfold compiledMono at h
   split at h
   · rename_i s hs
     cases h
-    exact ⟨hg.mono b s hs, hg.mono⟩
+    exact ⟨hg.inCls.1 b s hs, hg.inCls⟩
   · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 h
     obtain ⟨h1, h2⟩ := hU st b sc r hg hr
-    refine ⟨h1, fun b' s' hs' => ?_⟩
+    refine ⟨h1, fun b' s' hs' => ?_, h2.2⟩
     have e : Treap.get (Treap.put r.2.mono b r.1.1) b' = some s' := hs'
     rw [Treap.get_put] at e
     split at e
     · cases e; exact h1
-    · exact h2 b' s' e
+    · exact h2.1 b' s' e
 
 /-- **The model's `%full` keeps `PGood`.** -/
 theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s f : Noun)
@@ -145,7 +148,7 @@ theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s
   obtain ⟨hm', hj'⟩ := hK st s f r hg.maps hg.jets e1
   split at h
   · cases h
-    exact ⟨hm', hj', hg.mono⟩
+    exact ⟨hm', hj', hg.inCls⟩
   · obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
     cases e
     unfold compileStep at hp
@@ -154,7 +157,7 @@ theorem good_full_step (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (s
     cases e
     simp only [if_true] at hp'
     have hg1 : PGood Cls { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } :=
-      ⟨hm', hj', hg.mono⟩
+      ⟨hm', hj', hg.inCls⟩
     exact ⟨hm', hj', (compiledMono_good hU _ hg1 r.1 q.1 p' hp').2⟩
 
 /-- **`OptInAt` at every `PGood` state.** -/
@@ -163,7 +166,7 @@ theorem optInAt_of_good (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls) (st : PSt) (
   intro r q p e1 _ _ e4
   obtain ⟨hm', hj'⟩ := hK st s f r hg.maps hg.jets e1
   refine (compiledMono_good hU _ ?_ r.1 q.1 p e4).1
-  exact ⟨hm', hj', hg.mono⟩
+  exact ⟨hm', hj', hg.inCls⟩
 
 end Keep
 
@@ -261,7 +264,7 @@ theorem pokeModel_fullGood (env : Env Noun) (hhe : env.he = heSock) (hth : env.t
       exact jetRootLinkG_of fl Ar hJA st s _ r e hj'
     · obtain ⟨hm', hj'⟩ := hK st s _ r hg.maps hg.jets e
       refine hM _ r.1 q.1 ?_
-      exact ⟨hm', hj', hg.mono⟩
+      exact ⟨hm', hj', hg.inCls⟩
 
 /-! ## The reachable cores -/
 

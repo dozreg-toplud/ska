@@ -92,7 +92,8 @@ theorem pokeReachGood9R (env : Env Noun) (hhe : env.he = heSock) (hth : env.thre
       | some q =>
         rw [e'] at hp
         simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
-        exact ⟨q.2, good9_full_step hA hK hU hSc hCK hSI hUS hTE hJC hJS st s f q.1 q.2 hg e', hp.2⟩
+        exact ⟨q.2, good9_full_step hA hJS st s f q.1 q.2 hg e'
+          (good6_full_step hA hK hU hSc hCK hSI hUS hTE hJC st s f q.1 q.2 hg.good8.good7.good6 e'), hp.2⟩
     · exact otherGood9 hX st ovo p c' hg hp hh fun s f h => e ⟨s, f, h⟩
 
 end Links

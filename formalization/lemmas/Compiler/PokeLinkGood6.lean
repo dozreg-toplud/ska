@@ -64,17 +64,6 @@ theorem addCode_keys (code baked : FinMap Bell (VarEntry FinMap)) (b : Bell) (h 
   obtain ⟨e, he⟩ := Option.ne_none_iff_exists'.1 h
   rw [(addsTo_addCode code baked).1 b e he]; simp
 
-/-- **The root's variant is baked**: the worklist keeps the root's bake
-(`LoopInv.root`) and the final pass gives every bake its variant. -/
-theorem bakeGraph_root {E : BEnv FinMap} {n : Nat} {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)}
-    (h : bakeGraph E n = some bg) : (Treap.get bg.1 E.root).isSome := by
-  unfold bakeGraph at h
-  obtain ⟨st, hl, hf⟩ := Option.bind_eq_some_iff.1 h
-  obtain ⟨qs', hI⟩ := bakeLoop_inv E n _ _ _ _ (loopInv_init E) hl
-  obtain ⟨out, vars⟩ := bg
-  exact (finalFold_spec E st _ Treap.empty out E.vars vars hf).2.2.1 (E.root, E.root.less)
-    ((Treap.mem_rap _ _ _).2 hI.root)
-
 /-- **The root bell of a poke is a key of the new table.** -/
 theorem anaArmP_root {R : Type} {env : Env R}
     {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
