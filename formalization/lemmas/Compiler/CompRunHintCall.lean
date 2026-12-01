@@ -319,7 +319,7 @@ theorem comp_run_hintC (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hd; simp only [HintSoundC] at hs
     have P := comp_run_hintC h7 hcode env snd E p h.1 msup region hd.1 hs.1
     have Q := comp_run_hintC h7 hcode env snd E q h.2 msup region hd.2 hs.2
-    exact partH_n12 h7 hcode P Q (pastAt_code h7 hcode env hc)
+    exact partH_iff.2 (partH_n12 h7 hcode (yOk_eq _) (partH_iff.1 P) (partH_iff.1 Q) (pastAt_code h7 hcode env hc))
   | Nomm.mean _ _ _ _ _, h, _, _, _, hs => by simp [HintOkC] at h
 
 end Compiler
