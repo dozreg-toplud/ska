@@ -137,6 +137,11 @@ def records(path):
     return [parse(l) for l in ls]
 
 
+# with --hint the bell of the trap of a %mean counts as a callee: the deferred %mean reads the
+# need of its arm (+callee-need, line 4326), so the record's `out` must hold it (track I9)
+MEANB = '--hint' in sys.argv
+
+
 def callees(nm, acc):
     """The bells of the direct calls of a nomm (noun), in order."""
     st = [nm]
@@ -170,8 +175,9 @@ def callees(nm, acc):
             st.append(q); continue
         if h == 1851876717:
             # [%mean p b q body k]: the trap and the hinted formula (the body is raw Nock, the
-            # bell of the trap is no direct call)
+            # bell of the trap is no direct call: kept only with --hint, MEANB)
             p, (b, (q, _)) = t
+            if MEANB and b not in acc: acc.append(b)
             st.append(p); st.append(q); continue
         # others: walk every cell (bells found by the %2 shape only)
         st.append(t)
@@ -700,6 +706,11 @@ FLAG = r'''
 # gives the product: %hcp / %hce); `hy1`: a scry (%12); `hm3`: `~_` of a trap that reads the
 # sample (the nomm %mean with NO constant: the deferred %mean, %hmp / %hme, not modelled); `ho1`:
 # under `!:` a gate that calls another gate once, no loop (one-bell SCCs with no self call).
+# Track I9: `hm4`, `hm5`, `hm6`: the deferred %mean whose trap's arm takes a noun of unknown shape
+# apart, from the sample (no try: the parts come as arguments); `hm7`, `hm8`: from the product of a
+# call (the %mean branch of +soft-emit: tries, the trap pushed whole where a part is missing);
+# `ho2`, `ho3`: with NO hint a gate that calls another gate once, the callee a gate around a loop
+# (one-bell SCCs with no self call whose nomm holds a direct call).
 HINT = r"""
 =/  cases=(list [nam=@tas gat=*])
   :~  :-  %hs1  =>  ~  !:  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
@@ -715,6 +726,19 @@ HINT = r"""
         |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) x [x n]))
             ++  b  |=([m=@ y=*] ?:(.=(m 0) y (a .+(m) y)))
         --
+      :-  %hm4  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[-.j.s]] ?:(.=(i.s 9) k.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %hm5  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[-.j.s +<.k.s]] ?:(.=(i.s 9) k.s $(i.s .+(i.s), j.s k.s, k.s [5 j.s])))))
+      :-  %hm6  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[->.j.s i.s]] ?:(.=(i.s 9) [j.s -.j.s] $(i.s .+(i.s), j.s [k.s 5])))))
+      :-  %ho2  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] |-(?:(.=(n 9) x $(n .+(n)))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) y (a .+(m) y)))
+        --
+      :-  %ho3  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] |-(?:(.=(n 9) -.x $(n .+(n), x [x n]))))
+            ++  b  |=([m=@ y=*] [(a m y) m])
+        --
+      :-  %hm7  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) j.s =/(x $(i.s .+(i.s)) ~_([%leaf ~[-.x]] [x i.s])))))
+      :-  %hm8  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) j.s =/(x $(i.s .+(i.s)) ~_([%leaf ~[-.x +<.x]] [x x])))))
   ==
 """
 # The pessimized finish at a bell with a RING (track I7, 2026-12-01): `r4-9` and `r5-57` of

@@ -23,12 +23,18 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
+/-- The noun of `aux` of a `+$soft-call`: `~`, or `[epil body]` (a deferred `%mean`). -/
+def auxNoun : Option (Nat × Noun) → Noun
+  | none => A 0
+  | some (e, body) => C (A e) body
+
 /-- The noun of `+$soft-call`: `[kin b rin ned sur plain head last pro out aux req]`, `kin` the
-cord `%call`, `%tail` or `%mean`, `aux` `~`. -/
+cord `%call`, `%tail` or `%mean`. -/
 def SoftCall.toNoun (c : SoftCall) : Noun :=
   C (A (if c.kin = 1 then 1818845556 else if c.kin = 0 then 1819042147 else 1851876717))
     (C c.b.toNoun (C (match c.rin with | none => A 0 | some r => C (A 0) r) (C c.ned.toNoun
-      (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out) (C (A 0)
+      (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
+        (C (auxNoun c.aux)
         (c.req.foldr (fun (s, n) acc => C (C (A s) n.toNoun) acc) (A 0))))))))))))
 
 /-- The noun of `soft.gen`. -/

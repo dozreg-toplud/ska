@@ -35,6 +35,7 @@ def taTail (fuel : Gen (TreapMap mugF) → Nat) (o : Nat) (s : SoftCall) (ops : 
   let (_, lt) ← hopOf s.last
   let tom := (tops.map fun t => (t.1, t.2.1)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
+  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
   let pes ← softPesM s rub
   let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := softDefs tries

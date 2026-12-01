@@ -100,7 +100,7 @@ theorem skReqN_cons (s : Nat) (n : Need) (l : List (Nat × Need)) :
 theorem sk_sNoun (s : SoftCall) : Compiler.SoftCall.toNoun s =
     C (A (if s.kin = 1 then 1818845556 else if s.kin = 0 then 1819042147 else 1851876717))
     (C s.b.toNoun (C (match s.rin with | Option.none => A 0 | some r => C (A 0) r) (C s.ned.toNoun
-      (C s.sur.toNoun (C (A s.plain) (C (A s.head) (C (A s.last) (C (A s.pro) (C (A s.out) (C (A 0)
+      (C s.sur.toNoun (C (A s.plain) (C (A s.head) (C (A s.last) (C (A s.pro) (C (A s.out) (C (auxNoun s.aux)
         (skReqN s.req))))))))))) := rfl
 
 /-! ## `+soft-axis` -/

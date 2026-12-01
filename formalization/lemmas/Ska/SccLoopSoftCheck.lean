@@ -25,7 +25,8 @@ open Formalization.SkaModel.SccLoop.RealCheck
 def softNoun (o : Nat) (c : SoftCall) : Noun :=
   C (A o) (C (A (if c.kin = 1 then 1818845556 else if c.kin = 0 then 1819042147 else 1851876717))
     (C c.b.toNoun (C (match c.rin with | none => A 0 | some r => C (A 0) r) (C c.ned.toNoun
-      (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out) (C (A 0)
+      (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
+        (C (match c.aux with | none => A 0 | some (e, body) => C (A e) body)
         (c.req.foldr (fun (s, n) acc => C (C (A s) n.toNoun) acc) (A 0)))))))))))))
 
 /-- The entries of a soft map, sorted by block. -/

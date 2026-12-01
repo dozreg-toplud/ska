@@ -45,7 +45,7 @@ second those of the first with the ring dropped, the rings of the first those of
 structure GenSfRel (B : Blob → Blob → Prop) (rg : Bell → Option Noun) (s s' : GenSf Map) : Prop where
   g : GenRel B s.g s'.g
   soft : ∀ k, HoonMap.get s'.soft k = (HoonMap.get s.soft k).map stripS
-  rin : ∀ k c, HoonMap.get s.soft k = some c → c.rin = rg c.b
+  rin : ∀ k c, HoonMap.get s.soft k = some c → c.kin = 2 ∨ c.rin = rg c.b
 
 theorem GenSfRel.drop {s s' : GenSf Map} (h : GenSfRel B rg s s') : s.g.drop = s'.g.drop := h.g.drop
 
@@ -89,7 +89,22 @@ theorem softNew_ssim (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro 
     · exact hs.soft k
   · simp only [HoonMap.get_put] at hc
     split at hc
-    · cases hc; rfl
+    · cases hc; exact Or.inr rfl
+    · exact hs.rin k c hc
+
+/-- `+soft-new` of a deferred `%mean` (kind 2: no ring on either side). -/
+theorem softNew_mean_ssim (o : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (pro out : Nat) (aux : Option (Nat × Noun)) :
+    SSim (Map := Map) B rg (softNew o 2 b Option.none ned sur pro out aux)
+      (softNew o 2 b Option.none ned sur pro out aux) := by
+  intro s s' hs
+  refine ⟨rfl, hs.g, fun k => ?_, fun k c hc => ?_⟩
+  · simp only [HoonMap.get_put]
+    split
+    · rfl
+    · exact hs.soft k
+  · simp only [HoonMap.get_put] at hc
+    split at hc
+    · cases hc; exact Or.inl rfl
     · exact hs.rin k c hc
 
 theorem softAsk_ssim (o src : Nat) (ned : Need) : SSim (Map := Map) B rg (softAsk o src ned) (softAsk o src ned) := by
@@ -303,7 +318,12 @@ theorem runLCS2_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd
       (runLC env.noRing sup (Nomm.n0 ax) goal region) := fun sup ax => runLC_leaf_sim env sup _ (Or.inl ⟨ax, rfl⟩)
   have h1 : ∀ sup k (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n1 k) goal region)
       (runLC env.noRing sup (Nomm.n1 k) goal region) := fun sup k => runLC_leaf_sim env sup _ (Or.inr ⟨k, rfl⟩)
-  induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod, meanKonst_noRing] <;> cmsim
+  induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod, noRing_need, meanKonst_noRing] <;> cmsim
+  -- the case `%mean`: the ops `%hce` / `%hme`, `%hcp` / `%hmp` by the constant, and `+soft-new` of kind `%mean`
+  all_goals (repeat (first
+    | cmsim_step
+    | exact softNew_mean_ssim _ _ _ _ _ _ _
+    | (refine PlainOps.cons ?_ PlainOps.nil; split <;> rfl)))
 
 end Keys
 
@@ -577,15 +597,75 @@ theorem genRel_erase (hE : ∀ b b', B b b' → eraseB b = eraseB b') {g g' : Ge
     | none => rw [e1, e2] at h; exact h.elim
     | some y => rw [e1, e2] at h; exact congrArg some (hE x y h)
 
+/-- A step that reads a block (`+got:by`) and goes on: the two blocks are related. -/
+theorem blobAt_bind_sim {β : Type} (o : Nat) {f f0 : Blob → CM Map β}
+    (h : ∀ b b', B b b' → CMSim (Map := Map) B (f b) (f0 b')) :
+    CMSim (Map := Map) B (blobAt o >>= f) (blobAt o >>= f0) := by
+  intro g g' hg
+  have hb := hg.blocks o
+  rw [bind_apply, bind_apply]
+  unfold blobAt
+  cases e1 : HoonMap.get g.blocks o with
+  | none => cases e2 : HoonMap.get g'.blocks o with
+    | none => exact True.intro
+    | some y => rw [e1, e2] at hb; exact hb.elim
+  | some b => cases e2 : HoonMap.get g'.blocks o with
+    | none => rw [e1, e2] at hb; exact hb.elim
+    | some b' => rw [e1, e2] at hb; exact h b b' hb g g' hg
+
+theorem hopJmp_nohop {fin : Termin} (h : ∀ t, fin ≠ Termin.hop t) : hopJmp fin = Option.none := by
+  cases fin with
+  | hop t => exact absurd rfl (h t)
+  | _ => rfl
+
+/-- Two related blocks end in the same `%hop`, or in none. -/
+theorem hopJmp_rel {b b' : Blob} (h : B b b') : hopJmp b.fin = hopJmp b'.fin := by
+  rcases BlobRel.hopCases h with ⟨t, e1, e2⟩ | ⟨n1, n2⟩
+  · rw [e1, e2]
+  · rw [hopJmp_nohop n1, hopJmp_nohop n2]
+
+/-- **The `%mean` branch of `+soft-emit`** on related states: it reads the prologue's block and the
+epilogue's (parameters, the `%hop`), keeps the body of the first and copies the second. -/
+theorem softEmitMean_sim (aux : Option (Nat × Noun)) (out plain : Nat) {flag flag0 : Nat → CM Map Nat}
+    (hf : ∀ fail, CMSim (Map := Map) B (flag fail) (flag0 fail)) (kon : List Pole) (rub : Nat) (hk : PlainOps kon) :
+    CMSim (Map := Map) B (softEmitMean aux out plain flag kon rub) (softEmitMean aux out plain flag0 kon rub) := by
+  unfold softEmitMean
+  rcases aux with _ | ⟨epil, body⟩
+  · exact CMSim.crashM'
+  · dsimp only
+    refine CMSim.bind' re_sim fun rum => CMSim.bind' (emit_sim _ _ _ PlainOps.nil rfl) fun join =>
+      CMSim.bind' (emit_sim _ _ _ (PlainOps.append hk (PlainOps.cons rfl PlainOps.nil)) rfl) fun fail =>
+      blobAt_bind_sim _ fun pla pla' hp => ?_
+    rw [← BlobRel.par hp, ← hopJmp_rel hp]
+    split
+    · exact CMSim.crashM'
+    · have hpl : B ⟨[], pla.body, Termin.hop ⟨[Option.none], join⟩⟩ ⟨[], pla'.body, Termin.hop ⟨[Option.none], join⟩⟩ :=
+        BlobRel.setFin (B := B) (Termin.hop ⟨[Option.none], join⟩) (BlobRel.setPar (B := B) [] hp) rfl
+      refine CMSim.bind' (emir_rel _ hpl) fun _ => CMSim.bind' (hf fail) fun f => blobAt_bind_sim _ fun epi epi' he => ?_
+      rw [← BlobRel.par he, ← hopJmp_rel he]
+      split
+      · exact CMSim.crashM'
+      · rename_i hn
+        obtain ⟨t, ht⟩ : ∃ t, epi.fin = Termin.hop t := by
+          cases hfin : epi.fin with
+          | hop t => exact ⟨t, rfl⟩
+          | _ => exact absurd (Or.inr (by rw [hfin]; rfl)) hn
+        have ht' : epi'.fin = Termin.hop t := (BlobRel.hop he t).1 ht
+        rw [ht, ht']
+        exact CMSim.bind' (emit_rel he) fun epa =>
+          CMSim.bind' (emit_sim _ _ _ (PlainOps.cons rfl PlainOps.nil) rfl) fun epb =>
+          emir_sim _ _ _ _ PlainOps.nil rfl
+
 section Keys
 variable [HoonMapKeys Map]
 
 /-- **`+soft-emit` of an entry with the ring of `rg` and of the entry with none**: the same but
-for the ring ops of the pessimistic call. -/
+for the ring ops of the pessimistic call (an entry of kind `%mean`, 2, has no call: any `rin`). -/
 theorem softEmit_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b))
-    (o kin : Nat) (b : Bell) (ned : Need) (sur : NeedOrd) (plain head last pro out : Nat) (req : List (Nat × Need)) :
-    CMSim (Map := Map) B (softEmit o ⟨kin, b, rg b, ned, sur, plain, head, last, pro, out, req⟩)
-      (softEmit o ⟨kin, b, Option.none, ned, sur, plain, head, last, pro, out, req⟩) := by
+    (o kin : Nat) (b : Bell) (rin : Option Noun) (hr : kin = 2 ∨ rin = rg b) (ned : Need) (sur : NeedOrd)
+    (plain head last pro out : Nat) (aux : Option (Nat × Noun)) (req : List (Nat × Need)) :
+    CMSim (Map := Map) B (softEmit o ⟨kin, b, rin, ned, sur, plain, head, last, pro, out, aux, req⟩)
+      (softEmit o ⟨kin, b, Option.none, ned, sur, plain, head, last, pro, out, aux, req⟩) := by
   have hhop := hopJ_sim (Map := Map) hE
   have hfree : ∀ (g g' : Gen Map), GenRel B g g' → ∀ (las : Nat) (dfn todo seen : List Nat),
       softFreeF g.blocks las dfn (softFuel g.blocks) todo seen =
@@ -596,25 +676,26 @@ theorem softEmit_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = 
       rw [hK g.blocks g'.blocks fun k => (hg.blocks k).isSome_eq]
     rw [e]
     exact softFreeF_erase (genRel_erase hE hg) las dfn _ todo seen
-  simp only [softEmit, softFlag, hopOf_bind]
-  cmsim
-  apply CMSim.bindGet
-  intro g g' hg
-  rw [hfree g g' hg]
-  cmsim
+  rcases hr with rfl | rfl
+  · simp only [softEmit, softFlag, hopOf_bind, if_true]
+    cmsim
+  · simp only [softEmit, softFlag, hopOf_bind]
+    cmsim
+    apply CMSim.bindGet
+    intro g g' hg
+    rw [hfree g g' hg]
+    cmsim
 
 /-- The loop of `+soft-done`. -/
 theorem softDoneL_sim (hK : KeysCongr Map) (hE : ∀ b b', B b b' → eraseB b = eraseB b') (hc : ∀ b, CallRel B b (rg b)) :
-    ∀ (L : List (Nat × SoftCall)), (∀ x ∈ L, x.2.rin = rg x.2.b) →
+    ∀ (L : List (Nat × SoftCall)), (∀ x ∈ L, x.2.kin = 2 ∨ x.2.rin = rg x.2.b) →
       CMSim (Map := Map) B (softDoneL softEmit L) (softDoneL softEmit (L.map fun x => (x.1, stripS x.2)))
   | [], _ => by simp only [softDoneL, List.map_nil]; exact CMSim.pure' _
   | (o, s) :: rest, h => by
     simp only [softDoneL, List.map_cons]
-    have h1 : s.rin = rg s.b := h (o, s) List.mem_cons_self
-    obtain ⟨kin, b, rin, ned, sur, plain, head, last, pro, out, req⟩ := s
-    simp only at h1
-    subst h1
-    exact CMSim.bind' (softEmit_sim hK hE hc o kin b ned sur plain head last pro out req) fun _ =>
+    have h1 : s.kin = 2 ∨ s.rin = rg s.b := h (o, s) List.mem_cons_self
+    obtain ⟨kin, b, rin, ned, sur, plain, head, last, pro, out, aux, req⟩ := s
+    exact CMSim.bind' (softEmit_sim hK hE hc o kin b rin h1 ned sur plain head last pro out aux req) fun _ =>
       softDoneL_sim hK hE hc rest fun x hx => h x (List.mem_cons_of_mem _ hx)
 
 /-- **What the model asks of the listing of `soft.gen`** (`+tap:by`): it maps with the values,

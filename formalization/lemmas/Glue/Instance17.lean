@@ -926,7 +926,7 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
     Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
       (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm ∧
-    ∀ c ∈ Comp.meanBells nm, Compiler.Reach st.long.code b c
+    ∀ c ∈ Comp.trapBells nm, Compiler.Reach st.long.code b c
   agree : ∀ (st : PSt) b x s, X st.long → I17 st → T.pes st.long st.hot b = none →
     refR (DOf T) st.long st.jets st.hot b false = some x →
     softR (DOf T) st.long st.jets st.hot b false = some s → SameO ArP s x
@@ -1000,8 +1000,10 @@ theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st �
   have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) env nm := ⟨fun c hc =>
     ((henv.1 c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
       (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm, fun c hc =>
-    ((envAt_envD T (mono := true) (key := none) (hmean c hc) rfl (fun h => absurd h (by simp))).pure).symm.trans
-      (henv.2 c hc).symm⟩
+    ((envAt_envD T (mono := true) (key := none) (hmean c (Comp.meanBells_sub_trap _ _ hc)) rfl
+      (fun h => absurd h (by simp))).pure).symm.trans (henv.2.1 c hc).symm, fun _ c hc =>
+    ((henv.2.2 rfl c hc).trans
+      (envAt_envD T (mono := true) (key := none) (hmean c hc) rfl (fun h => absurd h (by simp))).need).symm⟩
   show ((inlP st.long st.jets st.hot b).bind fun nm' =>
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)

@@ -8,8 +8,8 @@ import lemmas.Ska.CoerceSoft
 /-! # `+soft-emit` with tries, `finishLFCS2` (README Gaps 21.20)
 
 `softEmitT` (`SccLoopSoftFin.lean`) gives `none` where `+soft-emit` (line 5323) would make a
-try.  `softEmit` here is the whole arm for `kin` `%tail` and `%call` without a ring (`%mean`
-and `rin` are not modelled: `none`), line by line:
+try.  `softEmit` here is the whole arm (`%tail` and `%call`, with the ring `rin`; since track I9
+the kind `%mean`, `softEmitMean`), line by line:
 * `+soft-cut` (line 5610) with `+soft-axis` / `+soft-pair` (lines 5558, 5584) and `+sure-at`
   (line 7682): a cell or `%both` that is not under one place of the callee's subject, or that
   the callee reads first thing, is fetched with `%cel` / `%hed` / `%tal` (registers by `re`);
@@ -305,9 +305,42 @@ def hopOf (o : Nat) : CM Map (Blob × Jmp) := fun g =>
       | _ => none
     else none
 
-/-- **`+soft-emit`** (line 5323) for `%tail` and `%call`, the ring `rin.s` a parameter of the
-subject-version call: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
-`%caf` / `%csf` with one, lines 5435 to 5453). -/
+/-- A block that is there (`+got:by`). -/
+def blobAt (o : Nat) : CM Map Blob := fun g => (HoonMap.get g.blocks o).map fun b => (b, g)
+
+/-- The jump of a `%hop`. -/
+def hopJmp : Termin → Option Jmp
+  | Termin.hop t => some t
+  | _ => Option.none
+
+/-- **The `%mean` branch of `+soft-emit`** (lines 5411 to 5431): a trap whose arm lacks a part is
+pushed whole.  `join` takes the pushed noun in `rum`; `fail` makes the trap `rub` (`kon`, of
+`+soft-cons`) and pushes it as the plain interpreter does (`%hdp %mean`); the block `plain` of the
+prologue (`%hmp`, asserted `[~ * %hop ~ *]`) goes on to `join` with no noun; the tries always take
+the flag path (`flag`, the arm of line 5361 at the entry: `softFlag`), and the epilogue `epil`
+(asserted `[~ * %hop *]`) takes its pick by the flag: its own block (`epa`, `%hme`) or the pop of
+the trap (`epb`, `%hde %mean`).  `aux`, `out`, `plain` are the entry's. -/
+def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
+    (kon : List Pole) (rub : Nat) : CM Map Unit :=
+  match aux with
+  | Option.none => crashM
+  | some (epil, body) => do
+    let rum ← re
+    let join ← emit ⟨[rum], [], Termin.hop (jmp0 out)⟩
+    let fail ← emit ⟨[], kon ++ [Pole.hdp Tag.mean rub body], Termin.hop ⟨[some rub], join⟩⟩
+    let pla ← blobAt plain
+    if pla.par ≠ [] ∨ (hopJmp pla.fin).map (·.args) ≠ some [] then crashM else do
+    emir plain ⟨[], pla.body, Termin.hop ⟨[Option.none], join⟩⟩
+    let f ← flag fail
+    let epi ← blobAt epil
+    if epi.par ≠ [] ∨ hopJmp epi.fin = Option.none then crashM else do
+    let epa ← emit epi
+    let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
+    emir epil ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩
+
+/-- **`+soft-emit`** (line 5324), the ring `rin.s` a parameter of the subject-version call of
+`%tail` and `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
+`%caf` / `%csf` with one, lines 5435 to 5453); the kind `%mean` (2, track I9) by `softEmitMean`. -/
 def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else do
   let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
@@ -318,6 +351,7 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   let (_, lt) ← hopOf s.last
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
   let (kon, rub) ← softConsM tom s.ned 1 s.b.less
+  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re

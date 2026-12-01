@@ -167,7 +167,8 @@ structure CallEnv where
 /-- `+$soft-call` (line 2999): the kind (`%call` 0, `%tail` 1, `%mean` 2),
 the callee and its ring, its need with the call's registers, what it reads
 first, the blocks `plain`, `head`, `last`, the product and the block after,
-and the nouns to take apart with their needs. -/
+`aux` (the block of the epilogue of a deferred `%mean` and its hint; `~` for
+a call), and the nouns to take apart with their needs. -/
 structure SoftCall where
   kin : Nat
   b : Bell
@@ -179,6 +180,7 @@ structure SoftCall where
   last : Nat
   pro : Nat
   out : Nat
+  aux : Option (Nat × Noun) := Option.none
   req : List (Nat × Need)
 
 /-- **The state of `+comp` with the soft calls**: `Gen` and `soft`, `sofs`.

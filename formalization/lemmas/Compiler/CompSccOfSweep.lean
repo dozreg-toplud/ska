@@ -274,10 +274,13 @@ theorem sccLoopDataDS_of_Sw {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} 
         (hmust TOP hT)), henv, hcall⟩
 
 /-- **The table's data of one callee with the sweeps' calls** (`CalleeHSDS` with
-`SccLoopDataSDSw` / `SccLoopDataDSSw`). -/
+`SccLoopDataSDSw` / `SccLoopDataDSSw`).  Track I9: its first disjunct is a one-bell callee at the
+plain model (`OneCalleeA`: no hint, no direct call) OR at the soft model (`OneCalleeS`,
+`CompSccOfSoft.lean`): with `OneCalleeA` alone the table was false at a one-bell callee with no
+self call whose nomm holds a hint or a direct call. -/
 def CalleeHSDSw (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  OneCalleeA env SC0 CODE CALLS inl b ∨
+  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →

@@ -193,14 +193,40 @@ print('wrote lemmas/Ska/CompRingRunH.lean', len(outr.splitlines()), 'lines')
 # The hint cases of the SOFT run `runLCS2` (lemmas/Ska/SccLoopSoft2.lean, hand-written, monad CMS;
 # track I8, finding F3: the n-ary runs had no hint case): the same text at `mono` `|`, every step of
 # CM lifted by `liftS`, `+kerf` as `kerfS` (it reads `soft.gen` through `+kern`), the recursive runs
-# `runLCS2 env snd`.  The case `%mean` with no constant is `none`, as in `runLCH` at `mono` `|` (the
-# deferred `%mean`, `%hmp` / `%hme` with `+soft-new` of kind `%mean`, is not modelled).  Written to
+# `runLCS2 env snd`.  The case `%mean` is the soft run's own text (track I9, `MEAN_SOFT` below): at
+# `mono` `|` the trap is pushed with the need of its arm (`+callee-need`: `env.need`; `%hmp` / `%hme`
+# with the registers, `%hcp` / `%hce` for a constant), and where the trap formula does not make that
+# need by conses (`+sound`) the push is a soft call of kind `%mean` (`+soft-new` with `aux`, then
+# `+soft-bond`), lines 4319 to 4352; `runLCH` / `runLCHR` have no `soft.gen` and stay `none` at a
+# `%mean` with no constant.  Written to
 # OUT/s2hint.lean when a directory is given (the manifest splices it between the markers
 # `-- BEGIN gen runlch:s2hint` / `-- END gen runlch:s2hint`).
 import re, sys, os
-mean_mono = hint[hint.index('      | Option.none =>\n          if mono then do'):hint.index('      | some n => do')]
-assert mean_mono.rstrip().endswith('else fun _ => Option.none')
-soft = rep(hint, mean_mono, '      | Option.none => fun _ => Option.none\n', 1)
+MEAN_SOFT = '''  | sup, Nomm.mean p b q body k, goal, region =>
+      let konst := meanKonst env b k
+      match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
+      | Option.none => fun _ => Option.none
+      | some bNed => do
+          let subNed ← liftS (needOrdAllocRegs bNed)
+          let subV := flattenNeed subNed
+          let nex ← liftS (simpleNextL goal)
+          let nex ← liftS (pastIfL snd nex q region)
+          let epil ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
+          let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol2 ← liftS (lazyBound nexFol1 region)
+          let prol ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
+          let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
+          let nexArg ← (if snd p bNed then pure nexArg0 else do
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softBond nexArg0 region : CMS Map (NextL S))
+          let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+          liftS (copyL nexTrap nexFol2.laz)
+'''
+mean_all = hint[hint.index('  | sup, Nomm.mean p b q body k, goal, region =>'):hint.index('  | sup, Nomm.n12 p q, goal, region => do')]
+assert mean_all.count(R + ' ') == 4, mean_all.count(R + ' ')
+soft = rep(hint, mean_all, '@MEAN@\n', 1)
 lines = []
 nl = nk = nc = 0
 for ln in soft.split('\n'):
@@ -213,9 +239,10 @@ for ln in soft.split('\n'):
         i = ln.index('copyL')
         ln = ln[:i] + 'liftS (' + ln[i:] + ')'; nc += 1
     lines.append(ln)
-assert (nl, nk, nc) == (23, 1, 4), (nl, nk, nc)
+assert (nl, nk, nc) == (17, 1, 3), (nl, nk, nc)
 soft = '\n'.join(lines)
-soft = rep(soft, R + ' ', 'runLCS2 env snd ', 10)
+soft = rep(soft, R + ' ', 'runLCS2 env snd ', 8)
+soft = rep(soft, '@MEAN@\n', MEAN_SOFT, 1)
 assert 'runLCH' not in soft and 'mono' not in soft
 if len(sys.argv) > 1:
     soft = '-- the hint cases of `+run` (written by tools/gen/runlch.py from the text of `runLCH`)\n' + soft

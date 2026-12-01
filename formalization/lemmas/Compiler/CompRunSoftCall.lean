@@ -48,7 +48,7 @@ theorem crn_hasS (sm : TreapMap mugF SoftCall) (o : Nat) (c : SoftCall) :
 
 /-- The entry `+soft-new` puts for a soft tail call at the block `o`. -/
 abbrev softTailEntry (o : Nat) (b : Bell) (subNed : Need) (sur : NeedOrd) : SoftCall :=
-  ⟨1, b, Option.none, subNed, sur, o, o, o, 0, 0, []⟩
+  ⟨1, b, Option.none, subNed, sur, o, o, o, 0, 0, Option.none, []⟩
 
 /-- **Step `7` on `%done` with `sof` `&`**: one `+emit` of `[~ ~ (jump-op ~)]`, then `+soft-new`
 at the emitted block `o = g.bo` (the model's `emit` then `softNew o 1 b ~ sub-ned b-sur 0 0`). -/
@@ -64,7 +64,7 @@ theorem crd_blk_doneS (hc : CompIn ctx) (gs : GenSf (TreapMap mugF)) (x : GenRes
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.jmp] at he
   have hD := comp_emit_at
   have hsn := comp_soft_new hc ⟨cfEmitG ⟨[], [], Termin.jmp b (flattenNeed subNed)⟩ gs.g, gs.soft⟩ x hx gs.g.bo 1 b
-    Option.none subNed sur 0 0 (A 0x6c696174) b.toNoun (A 0) subNed.toNoun sur.toNoun rfl
+    Option.none subNed sur 0 0 (A 0x6c696174) b.toNoun (A 0) subNed.toNoun sur.toNoun Option.none rfl
   simp only [softNew, Option.map_some] at hsn
   have hD2 := comp_sn_at
   have hU := sn_arm

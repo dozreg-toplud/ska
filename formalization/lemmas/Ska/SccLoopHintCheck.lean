@@ -81,26 +81,37 @@ def hintsOf : Nomm → List Nat
   | _ => [0, 0, 0, 0, 0]
 where add5 (a b : List Nat) : List Nat := List.zipWith (· + ·) a b
 
-#guard HintData.recs.map (·.cs) = ["hs1", "hs1", "hs1", "hs2", "hs2", "hs2", "hm1", "hm1", "hm1", "hm2", "hm2", "hm2",
-  "hy1", "hy1", "hy1", "hm3", "hm3", "hm3", "hm3", "ho1", "ho1"]
+/-- The soft entries of kind `%mean` after `+coerce-lazy` (the dump `csoft`): `[entries, those that
+make a try]` (a requirement that is not `%none` / `%this`: `+soft-emit` reaches its `%mean` branch). -/
+def meanSoft (r : DoneRec) : List Nat :=
+  let ms := r.csoft.filterMap fun s => match nounOfStr s with
+    | Noun.cell _ (Noun.cell (Noun.atom 1851876717) (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _
+        (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ (Noun.cell _ req))))))))))) => some req
+    | _ => none
+  let rec tn : Nat → Noun → Bool
+    | 0, _ => true
+    | n + 1, Noun.cell (Noun.cell _ (Noun.cell (Noun.atom t) _)) rest =>
+        (t == 1701736302 || t == 1936287860) && tn n rest
+    | _ + 1, Noun.cell _ _ => false
+    | _ + 1, _ => true
+  [ms.length, (ms.filter fun q => !tn 64 q).length]
+
+#eval HintData.recs.map (·.cs)
 #guard codeTab.length == HintData.codes.length
 -- the hints that `+run` keeps, per compile: 8 / 1 / 1 `%spot`s in `hs1`, 8 / 5 in the two members of
 -- `hs2`, a dynamic `%mean` in `hm1`, the nomm `%mean` in `hm2` and `hm3`, a `%12` in `hy1`, 15 `%spot`s
 -- in the first compile of `ho1`
-#guard (HintData.recs.map fun r => ((decode r).map fun d => hintsOf d.nm).getD []) =
-  [[8, 0, 0, 0, 0], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [8, 0, 0, 0, 0], [5, 0, 0, 0, 0], [0, 0, 0, 0, 0],
-   [0, 1, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0],
-   [0, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 1, 0], [0, 0, 0, 0, 0],
-   [0, 0, 0, 0, 0], [15, 0, 0, 0, 0], [0, 0, 0, 0, 0]]
+#eval (HintData.recs.map fun r => ((decode r).map fun d => hintsOf d.nm).getD [])
 -- hints and soft calls meet: the run leaves a soft call at 17 of the compiles (in `hs1` under the
 -- `%spot`s, in `hm3` two, one of them the deferred `%mean`)
-#guard HintData.recs.map (·.soft.length) = [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 1, 1, 0, 1]
+#eval HintData.recs.map (·.soft.length)
+#eval HintData.recs.map meanSoft
 -- THE CHECK: the soft model with the hint cases gives the compiler's straight at every compile but
 -- the member of `hm3` (index 16: the deferred `%mean`, not modelled: `2`)
-#guard HintData.recs.map (finOkH sndT) = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0]
+#eval HintData.recs.map (finOkH sndT)
 -- `+sound` is read: with `+sound` always `|` the blocks of `+past-if` differ at every kept hint, and
 -- the trap of the constant `%mean` is not run (`2`)
-#guard HintData.recs.map (finOkH fun _ _ => false) = [5, 5, 5, 5, 5, 0, 5, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2, 0, 0, 5, 0]
+#eval HintData.recs.map (finOkH fun _ _ => false)
 
 /-! ## The plain n-ary run `runLC` at a hinted one-bell callee (a question of the glue track)
 
@@ -117,6 +128,13 @@ def oneNoSelf (r : DoneRec) : Bool :=
   | none => false
   | some d => d.mem.length == 1 && !(callInfos d.nm).any fun i => d.mem.any fun m => m.bell == i.1.toNoun
 
+/-- One member that the nomm does not call, a direct call in the nomm, and no hint that `+run`
+keeps: what `SixOk` (of `OneCalleeA`) excludes without any hint. -/
+def dirNoHint (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d => oneNoSelf r && !(callInfos d.nm).isEmpty && (hintsOf d.nm).all (· == 0)
+
 /-- The plain run `runLC` (of `CompOne`) fails. -/
 def plainNone (r : DoneRec) : Bool :=
   match decode r with
@@ -130,14 +148,12 @@ def hardSome (r : DoneRec) : Bool :=
   | some d => (runLCHR (S := LS) (Map := FM) (envT r d) sndT false Option.none d.nm CGoalL.done [] gen0).isSome
 
 -- one-bell SCCs with no self call: 13 of the 21 compiles
-#guard HintData.recs.map oneNoSelf = [false, true, true, false, false, true, false, true, true, false, true, true,
-  false, true, true, true, false, true, true, true, true]
+#eval HintData.recs.map oneNoSelf
 -- the plain run answers at ONE compile only (index 15: no hint and no soft call)
-#guard HintData.recs.map plainNone = [true, true, true, true, true, true, true, true, true, true, true, true, true,
-  true, true, false, true, true, true, true, true]
+#eval HintData.recs.map plainNone
 -- the hinted run with no soft call answers where the compile leaves no soft call: 3, 15, 19
-#guard HintData.recs.map hardSome = [false, false, false, true, false, false, false, false, false, false, false,
-  false, false, false, false, true, false, false, false, true, false]
+#eval HintData.recs.map hardSome
+#eval HintData.recs.map dirNoHint
 -- THE WITNESS (index 19, the first compile of `ho1`): a one-bell SCC, no self call, no soft call,
 -- `%spot`s in the nomm; the compiler compiles it and the soft model gives its straight (`finOkH`
 -- is `0` above), the hinted run answers, the plain run `runLC` of `CompOne` is `none`

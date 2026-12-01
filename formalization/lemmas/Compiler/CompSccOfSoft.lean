@@ -296,12 +296,39 @@ def SccLoopDataDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Nou
         MemDoneRestDS r snd order kids env SC0 MO0 inl P Pf S x st keep (A 1)
           (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE
 
-/-- **The table's data of one callee with soft members admitted**: a one-bell callee, or an SCC `S`
+/-- **A one-bell callee at the SOFT model** (track I9, 2026-12-01).  `OneCalleeA` asks `SixOk` of
+the callee's nomm (no hint, no direct call) and the plain run `runLC` (`CompOne`), and the other
+disjunct of the table asks an SCC that goes through the loop (more than one bell, or a self call).
+On the real compiler a callee alone in its SCC that does not call itself, whose `+inlined` nomm
+holds a hint (`Ska/SccLoopHintCheck.lean`, `ho1`) or a direct call (`tools/hoon/onecall.hoon`: 4
+witnesses, the arm `(cl n)` that calls a loop, missed by the n-ary run of the key), is compiled by
+`+callee-compiled` all the same: the table was FALSE there.  This is the disjunct for it, at the
+model the compiler's entry really is (`+compile-scc-in` on a one-bell SCC with no self call is the
+final pass alone, `done` of line 3473): the soft final pass `finishLFCS2` on the nomm of `inl`
+answers, at some environment, shape and `+sound`, with a straight whose need is the one the
+caller's `env` reads; `link` is the PILL LINK of that compile (`CalleeCompiledP` at every context
+of the table and every `(P, Pf)` that does not hold the bell), NOT proved: it is `csi_to_final`
+with the `%done` gate `memDoneEnt_realS2` (`FinGateS2`, `MeanTN`) under K's run link
+`CompRunAtXTS (runLCS2 ..)`, which has no hint case yet. -/
+def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) : Prop :=
+  ∃ (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd) (st : Straight (TreapMap mugF)),
+    getF mugF b.toNoun SC0 = some (C (A 0) (setOne b.toNoun)) ∧
+    inl b.toNoun = some nm ∧ NoSelfCall b.toNoun CALLS ∧
+    (∃ V, getF mugF b.toNoun CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun) ∧
+    finishLFCS2 (S := CSet) (Map := TreapMap mugF) envb snd TreapMap.tap nm ord b.less.cape
+      (fun n => bakeNeed n b.less) = some st ∧
+    env.need b = some st.need ∧
+    ∀ ctx, slot? 7 ctx = some compK → slot? 26 ctx = some (C CODE (C JETS CALLS)) → slot? 54 ctx = some JH →
+      slot? 107 ctx = some CALLS → ∀ P Pf : Noun → Prop, ¬ P b.toNoun → ¬ Pf b.toNoun →
+      CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b st.need
+
+/-- **The table's data of one callee with soft members admitted**: a one-bell callee (`OneCalleeA`
+at the plain model, `OneCalleeS` at the soft one), or an SCC `S`
 with, at every `(P, Pf)` above `b`, the loop data at `cfgReal` (`SccLoopDataDStr`) or at
 `cfgRealS` (`SccLoopDataDS`). -/
 def CalleeHDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  OneCalleeA env SC0 CODE CALLS inl b ∨
+  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →
@@ -320,12 +347,15 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   obtain ⟨h7, hl, hj, h107⟩ := hctx
   have hnPf : ∀ k, Pf k → ht k ≠ ht b.toNoun := fun k hk e => Nat.lt_irrefl _ (e ▸ hab.2 k hk)
-  rcases hT with hone | ⟨S, hsc, hnd, hdat⟩
+  rcases hT with (hone | ⟨nm, envb, snd, ord, st, -, -, -, -, -, hne, hlink⟩) | ⟨S, hsc, hnd, hdat⟩
   · obtain ⟨cape, DATA, FOL, nm, fuel, envb, p, st, rfl, hsc, hinl, hcalls, hcode, hn, hax, hfix, hone⟩ := hone
     have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)
     subst e
     exact calleeCompiled_oneKD h7 hl hj h107 env envb cape DATA FOL nm fuel p st inl hsc hinl hcalls hcode hn hax
       hfix hone P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)
+  · have e : nb = st.need := Option.some.inj (hnb.symm.trans hne)
+    subst e
+    exact hlink ctx h7 hl hj h107 P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)
   · have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
@@ -372,7 +402,7 @@ callee, or an SCC with `SccLoopDataSDStr` (no soft call, static calls) or `SccLo
 members, calls under the induction hypothesis). -/
 def CalleeHSDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  OneCalleeA env SC0 CODE CALLS inl b ∨
+  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →
@@ -426,7 +456,7 @@ theorem calleeHSDS_of_Str {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {i
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
     CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
-  · exact Or.inl hone
+  · exact Or.inl (Or.inl hone)
   · exact Or.inr ⟨S, hsc, hnd, fun P Pf hab => Or.inl (hdat P Pf hab)⟩
 
 end Compiler

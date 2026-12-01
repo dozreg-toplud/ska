@@ -72,10 +72,30 @@ that a run without hint cases reads (`runLCMR`). -/
 def EnvOnC (mono : Bool) (env env' : CallEnv) (nm : Nomm) : Prop :=
   ∀ i ∈ callInfos nm, EnvAt mono env env' i.1 i.2
 
+/-- The bell of the trap of every `%mean` of a nomm, with a constant or not (`meanBells` holds
+those with a constant only). -/
+def trapBells : Nomm → List Bell
+  | Nomm.cons p q => trapBells p ++ trapBells q
+  | Nomm.n2 p q _ => trapBells p ++ trapBells q
+  | Nomm.n3 p => trapBells p
+  | Nomm.n4 p => trapBells p
+  | Nomm.n5 p q => trapBells p ++ trapBells q
+  | Nomm.n6 p q r => trapBells p ++ trapBells q ++ trapBells r
+  | Nomm.n7 p q => trapBells p ++ trapBells q
+  | Nomm.n10 _ v q => trapBells v ++ trapBells q
+  | Nomm.n11s _ q _ => trapBells q
+  | Nomm.n11d _ h q _ => trapBells h ++ trapBells q
+  | Nomm.n12 p q => trapBells p ++ trapBells q
+  | Nomm.mean p b q _ _ => b :: (trapBells p ++ trapBells q)
+  | _ => []
+
 /-- **Two environments agree where a hinted run on `nm` reads them**: at the direct calls of
-`nm` and, for the purity, at the traps of its constant `%mean`s. -/
+`nm`, for the purity at the traps of its constant `%mean`s, and at `mono` `|` for the need at the
+traps of all its `%mean`s (track I9: the deferred `%mean` of the n-ary run pushes the trap with the
+need of its arm, `+callee-need`, line 4326). -/
 def EnvOn (mono : Bool) (env env' : CallEnv) (nm : Nomm) : Prop :=
-  EnvOnC mono env env' nm ∧ (∀ b ∈ meanBells nm, env.pure b = env'.pure b)
+  EnvOnC mono env env' nm ∧ (∀ b ∈ meanBells nm, env.pure b = env'.pure b) ∧
+    (mono = false → ∀ b ∈ trapBells nm, env.need b = env'.need b)
 
 theorem EnvAt.refl (mono : Bool) (env : CallEnv) (b : Bell) (key : Option Noun) : EnvAt mono env env b key :=
   ⟨rfl, rfl, rfl, rfl, fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩⟩
@@ -104,7 +124,7 @@ theorem EnvOnC.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC
   fun i hi => (h i hi).noRing
 
 theorem EnvOn.symm {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) : EnvOn mono env' env nm :=
-  ⟨h.1.symm, fun b hb => (h.2 b hb).symm⟩
+  ⟨h.1.symm, fun b hb => (h.2.1 b hb).symm, fun hm b hb => (h.2.2 hm b hb).symm⟩
 
 /-- A nomm with no hint has no trap: there `EnvOnC` is `EnvOn`. -/
 theorem meanBells_noHint : ∀ nm : Nomm, nm.noHint = true → meanBells nm = [] := by
@@ -123,13 +143,55 @@ theorem meanBells_noHint : ∀ nm : Nomm, nm.noHint = true → meanBells nm = []
   | n1 _ => intro _; rfl
   | _ => intro h; simp [Nomm.noHint] at h
 
+theorem trapBells_noHint : ∀ nm : Nomm, nm.noHint = true → trapBells nm = [] := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1, ihq h.2]
+  | n2 p q _ ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1, ihq h.2]
+  | n3 p ihp => intro h; simp only [Nomm.noHint] at h; simp [trapBells, ihp h]
+  | n4 p ihp => intro h; simp only [Nomm.noHint] at h; simp [trapBells, ihp h]
+  | n5 p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1, ihq h.2]
+  | n6 p q r ihp ihq ihr =>
+    intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1.1, ihq h.1.2, ihr h.2]
+  | n7 p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1, ihq h.2]
+  | n10 _ p q ihp ihq => intro h; simp only [Nomm.noHint, Bool.and_eq_true] at h; simp [trapBells, ihp h.1, ihq h.2]
+  | n0 _ => intro _; rfl
+  | n1 _ => intro _; rfl
+  | _ => intro h; simp [Nomm.noHint] at h
+
+/-- The traps with a constant are traps. -/
+theorem meanBells_sub_trap : ∀ (nm : Nomm) (b : Bell), b ∈ meanBells nm → b ∈ trapBells nm := by
+  intro nm b
+  induction nm with
+  | cons p q ihp ihq | n2 p q _ ihp ihq | n5 p q ihp ihq | n7 p q ihp ihq | n12 p q ihp ihq | n10 _ p q ihp ihq
+  | n11d _ p q _ ihp ihq =>
+    simp only [meanBells, trapBells, List.mem_append]
+    exact fun h => h.elim (fun h => Or.inl (ihp h)) (fun h => Or.inr (ihq h))
+  | n3 p ihp | n4 p ihp | n11s _ p _ ihp => simpa only [meanBells, trapBells] using ihp
+  | n6 p q r ihp ihq ihr =>
+    simp only [meanBells, trapBells, List.mem_append]
+    exact fun h => h.elim (fun h => h.elim (fun h => Or.inl (Or.inl (ihp h))) (fun h => Or.inl (Or.inr (ihq h))))
+      (fun h => Or.inr (ihr h))
+  | mean p c q body k ihp ihq =>
+    simp only [meanBells, trapBells, List.mem_append, List.mem_cons]
+    rintro ((h | h) | h)
+    · left
+      split at h
+      · simpa using h
+      · simp at h
+    · exact Or.inr (Or.inl (ihp h))
+    · exact Or.inr (Or.inr (ihq h))
+  | n0 _ => intro h; simp [meanBells] at h
+  | n1 _ => intro h; simp [meanBells] at h
+
 theorem EnvOnC.on {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOnC mono env env' nm) (hn : nm.noHint = true) :
     EnvOn mono env env' nm :=
-  ⟨h, fun b hb => by rw [meanBells_noHint nm hn] at hb; cases hb⟩
+  ⟨h, fun b hb => (by rw [meanBells_noHint nm hn] at hb; cases hb),
+    fun _ b hb => (by rw [trapBells_noHint nm hn] at hb; cases hb)⟩
 
 theorem EnvOn.noRing {mono : Bool} {env env' : CallEnv} {nm : Nomm} (h : EnvOn mono env env' nm) :
     EnvOn mono env.noRing env'.noRing nm :=
-  ⟨h.1.noRing, h.2⟩
+  ⟨h.1.noRing, h.2.1, h.2.2⟩
 
 /-- **`+hinted` reads the code table at the direct callees.** -/
 theorem hinted_congr {cod cod' : Bell → Option Bool} :
@@ -236,7 +298,8 @@ theorem callLS_congr {env env' : CallEnv} {p q : Nomm} {info : Option (Bell × O
 local macro "sub% " h:term : term =>
   `(by first
       | exact fun i hi => $h i (by simp [callInfos, hi])
-      | exact ⟨fun i hi => ($h).1 i (by simp [callInfos, hi]), fun b hb => ($h).2 b (by simp [meanBells, hb])⟩)
+      | exact ⟨fun i hi => ($h).1 i (by simp [callInfos, hi]), fun b hb => ($h).2.1 b (by simp [meanBells, hb]),
+          fun hm b hb => ($h).2.2 hm b (by simp [trapBells, hb])⟩)
 
 /-- `EnvOnC` of a part from `EnvOnC` or `EnvOn` of the nomm. -/
 local macro "subc% " h:term : term =>
@@ -324,7 +387,7 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     have mk : meanKonst env b k = meanKonst env' b k := by
       rcases k with _ | n
       · rfl
-      · simp only [meanKonst, h.2 b (by simp [meanBells])]
+      · simp only [meanKonst, h.2.1 b (by simp [meanBells])]
     funext goal region; env_case
   | _ => intro _ sup; funext goal region; simp only [runLCHR] <;> rfl
 
@@ -362,7 +425,8 @@ theorem runLCS2_congr [HoonMapKeys Map] {env env' : CallEnv} (snd : Nomm → Nee
     have mk : meanKonst env b k = meanKonst env' b k := by
       rcases k with _ | n
       · rfl
-      · simp only [meanKonst, h.2 b (by simp [meanBells])]
+      · simp only [meanKonst, h.2.1 b (by simp [meanBells])]
+    have nb : env.need b = env'.need b := h.2.2 rfl b (by simp [trapBells])
     funext goal region; env_case
   | _ => intro _ sup; funext goal region; simp only [runLCS2, runLC] <;> rfl
 

@@ -265,18 +265,25 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       liftS (copyL nexToke nexFol2.laz)
   | sup, Nomm.mean p b q body k, goal, region =>
-      match meanKonst env b k with
+      let konst := meanKonst env b k
+      match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
       | Option.none => fun _ => Option.none
-      | some n => do
-          let subNed ← liftS (needOrdAllocRegs NeedOrd.none)
+      | some bNed => do
+          let subNed ← liftS (needOrdAllocRegs bNed)
+          let subV := flattenNeed subNed
           let nex ← liftS (simpleNextL goal)
           let nex ← liftS (pastIfL snd nex q region)
-          let epil ← liftS (emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩)
+          let epil ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
           let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← liftS (lazyBound nexFol1 region)
-          let prol ← liftS (emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩)
-          if !(snd p NeedOrd.none) then fun _ => Option.none else do
-          let nexTrap ← runLCS2 env snd sup p (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
+          let prol ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
+          let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
+          let nexArg ← (if snd p bNed then pure nexArg0 else do
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softBond nexArg0 region : CMS Map (NextL S))
+          let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
           liftS (copyL nexTrap nexFol2.laz)
   | sup, Nomm.n12 p q, goal, region => do
       let nex ← liftS (simpleNextL goal)

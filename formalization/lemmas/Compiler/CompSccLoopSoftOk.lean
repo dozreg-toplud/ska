@@ -38,6 +38,8 @@ structure KeptRun (env : CallEnv) (I : GenSf Map → Prop) : Prop where
   bond : ∀ {S : Type} [HoonSet S] (nex : NextL S) (region : List Nat), KCS I (softBond nex region)
   new : ∀ o kin b ned sur pro out, (kin = 0 ∨ kin = 1) →
     KCS I (softNew o kin b (env.ring b) ned sur pro out : CMS Map Unit)
+  mean : ∀ o b ned pro out aux,
+    KCS I (softNew o 2 b Option.none ned NeedOrd.none pro out (some aux) : CMS Map Unit)
 
 theorem KeptRun.keptI {env : CallEnv} {I : GenSf Map → Prop} (h : KeptRun env I) : KeptI I :=
   ⟨fun {_ m} _ => h.lift m, h.ask⟩
@@ -62,8 +64,8 @@ theorem kcs_liftS_soft (P : SoftCall → Prop) {α : Type} (m : CM Map α) : KCS
 /-- **Every soft entry is a `%call` / `%tail` with a ring noun** is kept by the run, when every ring of
 `env` is a ring noun. -/
 theorem keptRun_soft (env : CallEnv) (hring : ∀ b, RinOk (env.ring b)) :
-    KeptRun env (SoftAll (Map := Map) SoftKR) where
-  lift := fun m => kcs_liftS_soft SoftKR m
+    KeptRun env (SoftAll (Map := Map) fun c => SoftKR c ∨ c.kin = 2) where
+  lift := fun m => kcs_liftS_soft _ m
   ask := fun o src ned => by
     constructor
     intro s x s' h hI
@@ -91,7 +93,13 @@ theorem keptRun_soft (env : CallEnv) (hring : ∀ b, RinOk (env.ring b)) :
     intro s x s' h hI
     unfold softNew at h
     cases h
-    exact softAll_put hI o _ ⟨hk, hring b⟩
+    exact softAll_put hI o _ (Or.inl ⟨hk, hring b⟩)
+  mean := fun o b ned pro out aux => by
+    constructor
+    intro s x s' h hI
+    unfold softNew at h
+    cases h
+    exact softAll_put hI o _ (Or.inr rfl)
 
 /-- Closes `KCS I m` for a step `m` made of the combinators of `KCS`, the `KeptRun` in scope named
 `hI`, the runs of the parts `hrp`, `hrq`, `hrr`. -/
@@ -309,7 +317,9 @@ theorem kcs_runLCS2 (snd : Nomm → NeedOrd → Bool) :
     · exact KCS.none'
     · exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ => KCS.bind' (hI.lift _) fun _ =>
         KCS.bind' (hI.lift _) fun _ => KCS.bind' (ihq _ _ _) fun _ => KCS.bind' (hI.lift _) fun _ =>
-        KCS.bind' (hI.lift _) fun _ => KCS.ite' _ KCS.none' (KCS.bind' (ihp _ _ _) fun _ => hI.lift _)
+        KCS.bind' (hI.lift _) fun _ =>
+        KCS.bind' (KCS.ite' _ (KCS.pure' _) (KCS.bind' (hI.mean _ _ _ _ _ _) fun _ => hI.bond _ _)) fun _ =>
+        KCS.bind' (ihp _ _ _) fun _ => hI.lift _
   | n12 p q ihp ihq =>
     intro sup goal region; simp only [runLCS2]
     refine KCS.bind' (hI.lift _) fun _ => KCS.bind' (kcs_kerfS hI _) fun x => ?_
@@ -331,11 +341,11 @@ theorem softOkS2_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (hring : �
     SoftOkS2 env snd := by
   intro nm nex g1 hrun ord nedF g2 halloc less u st hco p hp
   have hK := keptRun_soft (Map := TreapMap mugF) env hring
-  have h1 : SoftAll SoftKR g1 :=
-    (kcs_runLCS2 hK snd nm Option.none CGoalL.done []).keep _ _ _ hrun (softAll_ofGen SoftKR gen0)
-  have h2 : SoftAll SoftKR st :=
+  have h1 : SoftAll (fun c => SoftKR c ∨ c.kin = 2) g1 :=
+    (kcs_runLCS2 hK snd nm Option.none CGoalL.done []).keep _ _ _ hrun (softAll_ofGen _ gen0)
+  have h2 : SoftAll (fun c => SoftKR c ∨ c.kin = 2) st :=
     (kcs_coerceLazyLS hK.keptI nedF less nex.th.there nex.laz).keep ⟨g2, g1.soft⟩ u st hco h1
-  exact Or.inl (h2 p.1 p.2 ((TreapMap.mem_tap st.soft p.1 p.2).1 hp))
+  exact h2 p.1 p.2 ((TreapMap.mem_tap st.soft p.1 p.2).1 hp)
 
 /-- **`FinGateS2` from the rings of `env`** (`softOkS2_of`, `finGateS2`), on `~` and (`pes`) on a
 pessimized need of the door's bell. -/

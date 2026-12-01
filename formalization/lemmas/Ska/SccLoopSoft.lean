@@ -66,10 +66,11 @@ def GenSf.isSoft (s : GenSf Map) (o : Nat) : Bool := (HoonMap.get s.soft o).isSo
 /-- A step that reads the test `~(has by soft.gen)` of the current state. -/
 def withSoft {α : Type} (k : (Nat → Bool) → CMS Map α) : CMS Map α := fun s => k s.isSoft s
 
-/-- `+soft-new` (line 5196): the entry `[kin b rin ned sur o o o pro out ~ ~]` at `o`. -/
-def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
-    CMS Map Unit := fun s =>
-  some ((), ⟨s.g, HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, []⟩⟩)
+/-- `+soft-new` (line 5203): the entry `[kin b rin ned sur o o o pro out aux ~]` at `o` (`aux` is
+`~` for a call, `[epil body]` for a deferred `%mean`). -/
+def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+    (aux : Option (Nat × Noun) := Option.none) : CMS Map Unit := fun s =>
+  some ((), ⟨s.g, HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩⟩)
 
 /-- `+soft-bond` (line 5212): three hops before the call, the entry moved to the middle one
 (`+got:by` crashes on a missing entry). -/

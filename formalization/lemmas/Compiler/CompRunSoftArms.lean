@@ -43,33 +43,36 @@ theorem comp_sn_at : slot? 254 comp.door = some snArm := by kernel_rfl
 /-- `+soft-bond` is at door axis `442`. -/
 theorem comp_sb_at : slot? 442 comp.door = some sbArm := by kernel_rfl
 
-/-- The sample of `+soft-new`: `[o kin b rin ned sur pro out aux]`, `aux` `~`, the fields given as
-nouns `E = [KIN B RIN NED SUR]` (`snEntry` puts them in the entry). -/
-def snSample (o pro out : Nat) (KIN B RIN NED SUR : Noun) : Noun :=
-  C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out) (A 0))))))))
+/-- The sample of `+soft-new`: `[o kin b rin ned sur pro out aux]` (`AUX` the noun of `aux`: `~`
+for a call, the default), the fields given as nouns `E = [KIN B RIN NED SUR]` (`snEntry` puts them
+in the entry). -/
+def snSample (o pro out : Nat) (KIN B RIN NED SUR : Noun) (AUX : Noun := A 0) : Noun :=
+  C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out) AUX)))))))
 
 /-- The entry `+soft-new` builds from its sample. -/
-def snEntry (o pro out : Nat) (KIN B RIN NED SUR : Noun) : Noun :=
-  C KIN (C B (C RIN (C NED (C SUR (C (A o) (C (A o) (C (A o) (C (A pro) (C (A out) (C (A 0) (A 0)))))))))))
+def snEntry (o pro out : Nat) (KIN B RIN NED SUR : Noun) (AUX : Noun := A 0) : Noun :=
+  C KIN (C B (C RIN (C NED (C SUR (C (A o) (C (A o) (C (A o) (C (A pro) (C (A out) (C AUX (A 0)))))))))))
 
 /-- The nouns of the model's fields make the noun of the model's entry. -/
-theorem snEntry_eq (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat) :
+theorem snEntry_eq (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
+    (aux : Option (Nat × Noun) := Option.none) :
     snEntry o pro out (A (if kin = 1 then 1818845556 else if kin = 0 then 1819042147 else 1851876717))
-      b.toNoun (match rin with | none => A 0 | some r => C (A 0) r) ned.toNoun sur.toNoun
-      = SoftCall.toNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, []⟩ := rfl
+      b.toNoun (match rin with | none => A 0 | some r => C (A 0) r) ned.toNoun sur.toNoun (auxNoun aux)
+      = SoftCall.toNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩ := rfl
 
 variable {ctx} in
 /-- **`+soft-new` is `softNew`**: on a rest whose `soft` is `softMapNoun gs.soft`, the gate of
 `+soft-new` gives the noun of the model's `Gen` (unchanged) with `soft` the noun of its map. -/
 theorem comp_soft_new (hc : CompIn ctx) (gs : GenSf (TreapMap mugF)) (x : GenRest)
     (hx : x.soft = softMapNoun gs.soft) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need)
-    (sur : NeedOrd) (pro out : Nat) (KIN B RIN NED SUR : Noun)
-    (hE : snEntry o pro out KIN B RIN NED SUR = SoftCall.toNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, []⟩) :
-    nock (C snBat (C (snSample o pro out KIN B RIN NED SUR) (compCore gs.g x ctx))) snBat
-      = (softNew o kin b rin ned sur pro out gs).map fun p =>
+    (sur : NeedOrd) (pro out : Nat) (KIN B RIN NED SUR : Noun) (aux : Option (Nat × Noun) := Option.none)
+    (hE : snEntry o pro out KIN B RIN NED SUR (auxNoun aux)
+      = SoftCall.toNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩) :
+    nock (C snBat (C (snSample o pro out KIN B RIN NED SUR (auxNoun aux)) (compCore gs.g x ctx))) snBat
+      = (softNew o kin b rin ned sur pro out aux gs).map fun p =>
           genNoun p.2.g { x with soft := softMapNoun p.2.soft } := by
   have hput := put_gate layer2 gorIn_morIn_layer2 (A o) _ _ _
-    (putF_hoonMap SoftCall.toNoun gs.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, []⟩)
+    (putF_hoonMap SoftCall.toNoun gs.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩)
   rw [← hE] at hput
   obtain ⟨c, s, sofs⟩ := x
   simp only at hx
