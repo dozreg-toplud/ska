@@ -8,6 +8,7 @@ import lemmas.Glue.UnaryGate8
 import lemmas.Glue.PokeOtherFast
 import lemmas.Glue.PokeDireReach
 import lemmas.Ska.CompEnvCongr
+import lemmas.Glue.Answers17
 
 /-!
 # The assembly, seventeenth pass (track G): the leaves across the pokes derived
@@ -35,9 +36,17 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
   `UnaryLeaves17`; asked where the pokes run `+compile-unary`, `UnaryRun`, since G4: `Rd14` says
   "reached"), and `DireGood6` derived (P's `direGood6_route`: the
   route's `+scc-of` and the theorem `direKey_of`);
-* `CompLeaves16` at `refS D` (`scc`, `answers` at `refS`; the contract side at `ref0 D` with the
+* `CompLeaves16` at `refS D` (`scc` at `refS`; the contract side at `ref0 D` with the
   needs of `refS`, ASKED WHERE THE COMPILE STEP RUNS: `TrOf (Rd17 Ar)`, the table, jets noun and
   `jets-hot` of an `Rd17` state, since G6, 2026-12-01; until then at every `InvK` table);
+* the two "it answers" statements NO LONGER HYPOTHESES (G7, 2026-12-01): "the compile returns
+  where the reference answers" (`AnswersOn`; the field `CompLeaves16.answers` until then) is
+  T's theorem `answers17_refS`, and "the root bell has a whole-subject form" (`RootAnswersOnR`;
+  the record `HaltLeaves16` until then) is T's `rootAnswers17` (`Glue/Answers17.lean`), both from
+  the three returns leaves `ReturnLeaves17`: `StraightReturns` (`+to-straight` returns on what the
+  top run and `+kerf` leave), `CalleeNeedsAlloc (UnaryRunAt Ar)` (the needs `+callee-need` hands
+  out pass `+need-ord-alloc-regs`), `NaryReturns Ar (refS D)` (`+compile-scc` returns), through
+  `unaryReturnsOn_run`;
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
   derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
   leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
@@ -46,7 +55,7 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 * `SoftLeaves` (I; its `contract` also C, J): the soft code's contract (at `TrOf (Rd17 Ar)`) and
   its moves across the pokes (from the `I17` states);
 * the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
-* `HaltLeaves16` at `refS D`, `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `fast`,
+* `halting`: `CgHalts` derived (`cgHalts_of_rg`), from `fast`,
   W's theorem `kruskalBT` and P's theorem `idxSets`; the registrations' `RegsGood` is P's `PGood7.regsOK`;
 * the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`.
 
@@ -69,8 +78,9 @@ structure StableLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   ringBlind : RingBlindD D
   /-- G (on `D`): `+ska-poke` keeps the ring-erased pieces of `D` at the old bells. -/
   stableD : StableDR Ar D
-  /-- Q: `+sound` of the new table answers as the old one on the old hinted nomms. -/
-  sndFrame : SndFrame Ar
+  /-- Q: `+sound` of the new table answers as the old one on the old hinted nomms and on the
+  nomms `D.inl` gives for the old bells. -/
+  sndFrame : SndFrame Ar D.inl
 
 /-- **The poke leaves of `gap17`** (P, D, K), on the pokes that are issued: `%full` (its baking
 half), the interpreter's `%dire` (`DireParts`); `%fast` is proved (P), and no `%jets` poke and no
@@ -252,6 +262,20 @@ theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     UnaryAtR Ar (refS D) true :=
   unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary hU.flags hU.env) hU.cache
 
+/-- **The returns leaves of `gap17`** (T, I; G7, 2026-12-01): what "the compile step returns
+where the reference answers" and "the root bell has a whole-subject form" reduce to
+(`Glue/Answers17.lean`: `unaryReturnsOn_run`, `rootAnswers17`, `answers17_refS`). -/
+structure ReturnLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
+  /-- T: `+to-straight` returns on what the top run and `+kerf` leave (a statement of the model
+  alone: no state, no table). -/
+  straight : StraightReturns
+  /-- T, I: where the pokes run `+compile-unary`, every need `+callee-need` hands out for a callee
+  of the key's run is one `+need-ord-alloc-regs` accepts. -/
+  alloc : CalleeNeedsAlloc (UnaryRunAt Ar)
+  /-- I: `+compile-scc` returns, and its map holds the bell, where the reference has an n-ary
+  form at a reached state and bell and `nary.cache` has none. -/
+  nary : NaryReturns Ar (refS D)
+
 /-- **The leaves across the pokes, derived** (track A's theorems at `I17` where `refR`
 answers, the soft leaves where it does not). -/
 theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
@@ -268,15 +292,17 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
     (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
     (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar (refS D) I17) :
+    (hRt : ReturnLeaves17 Ar D) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
   have hP' := hP.leaves hR hU.gate8 hU.flags
+  have hUA := unaryAtS_of hR hC.optRing hU
+  have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 hU.flags hRt.straight hRt.alloc
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
-    (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
+    (compHypS (hz := true) hR hUA (direGood6_route hR) hC (answers17_refS hR hT hRt.nary)
       (pokeState17 hR hP' hS hC.optRing hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)
       (fun _ _ _ ⟨_, _, h, e, _, _⟩ => e ▸ h.1.1) (fun _ _ h => trOf_of h) hK hSo)
-    hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
+    (rootAnswers17 hR hUA hT) (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 
 /-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/
@@ -285,8 +311,8 @@ theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM 
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
     (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
     (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar (refS D) I17) : Ska.Full :=
-  Assembly.full_of (gap17 Ar D hR hP hU hC hS hSo hK hH) Assembly.cueLink
+    (hRt : ReturnLeaves17 Ar D) : Ska.Full :=
+  Assembly.full_of (gap17 Ar D hR hP hU hC hS hSo hK hRt) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
 contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15` at it). -/
@@ -295,10 +321,10 @@ theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
     (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) (TrOf (Rd17 Ar)))
     (hS : StableLeaves Ar D) (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hL : ClassLeaves15 CSet libP HintClsBX)
-    (hH : HaltLeaves16 Ar (refS D) I17) :
+    (hRt : ReturnLeaves17 Ar D) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
-  gap17 Ar D hR hP hU hC hS hSo (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
+  gap17 Ar D hR hP hU hC hS hSo (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hRt
 
 end Glue
 end SkaModel

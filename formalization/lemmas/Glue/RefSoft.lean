@@ -208,7 +208,7 @@ theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves 
 soft leaves where it does not. -/
 theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (hD : StableDR Ar D) (hSF : SndFrame Ar)
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (hD : StableDR Ar D) (hSF : SndFrame Ar D.inl)
     (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I17 Tr) :
     PokeStateR Ar (refS D) I17 where
   stable := by
@@ -232,10 +232,10 @@ theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datu
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {FM : MonoClassH} {FN : NaryClass} {I : PSt → Prop}
     {Rd : PSt → Bell → Prop} {I' : PSt → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
     (hU : UnaryAtR Ar (refS D) hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I Rd Tr)
-    (hS : PokeStateR Ar (refS D) I) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
+    (hA : AnswersOn Ar (refS D) Rd) (hS : PokeStateR Ar (refS D) I) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
     (hTK : ∀ long jets hot, Tr long jets hot → InvK libP long) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot)
     (hK : ClassLeavesH CSet libP FM FN) (hSo : SoftLeaves Ar D I' Tr) : CompHypOnR Ar libP (refS D) I Rd :=
-  { toCompStateOnR := compState16 hR hU hDG hC hS hRd
+  { toCompStateOnR := compState16 hR hU hDG hC hA hS hRd
     contract := by
       intro st b m s hrd hI hr
       have hT := hRT st b hrd

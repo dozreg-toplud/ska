@@ -8,7 +8,7 @@ import lemmas.Compiler.PokeLinkTop5
 /-!
 # The top theorem at CONCRETE arms and data (track G3, 2026-12-01)
 
-`full17 Ar D hR hP hU hC hS hSo hK hH : Ska.Full` (`Glue/Assemble17.lean`) is stated for any
+`full17 Ar D hR hP hU hC hS hSo hK hRt : Ska.Full` (`Glue/Assemble17.lean`) is stated for any
 arms `Ar` and any data `D`.  Here: the concrete arms `ArP` with `route17 : Route14 ArP ..` (every
 field `rfl`), the concrete data `DOf T`, the leaves on `D` at it, and `full17_inst`.
 
@@ -16,32 +16,34 @@ field `rfl`), the concrete data `DOf T`, the leaves on `D` at it, and `full17_in
 
 | field | right-hand side | kind | link to the pill |
 |---|---|---|---|
-| `env.he` | `heSock` (`Compiler/HeSock.lean`) | model | used by `pokeModel_fullReachP9W` (`PokeParts17.full`, open) |
+| `env.he` | `heSock` (`Compiler/HeSock.lean`) | model | read by the analysis inside `+ska-poke`; the pill's `%full` is the model's by P's theorem `pokeFull_of`, from the leaf `SpLeavesReach` (`hSp`, open) |
 | `env.threshold` | `32` (`he-threshold`) | constant | same |
 | `env.softSpot` | `softSpotF` (`Compiler/SoftSpot.lean`) | model | same |
 | `env.registerFast` | `registerFastP` (`Compiler/RegisterFast.lean`) | the pill's gate READ BACK (`Classical.choose` on `regFastRun`) | by definition where the gate returns `[flag regs]` (`RegisterFastShape`) |
-| `skaPoke` | `anaArmP env jet fold frozen (anaFuel ..) bakeFuel regOfP jetsOfP newOfP` (`Compiler/PokeLink.lean`) | model (`skaPokeB`: analysis, bake, new code) | `PokeParts17.full` (K's `pokeModel_fullReachP9W` from P's `SpLeavesGood`: `BakeLinkAt`, `TailEndAt`), open |
-| `jetRoot` | `jetRootP` (`Compiler/PokeLinkJet.lean`) | model | inside `PokeParts17.full`; dead at reached states (`jetRoot_none_reach`) |
+| `skaPoke` | `anaArmP env jet fold frozen (anaFuel ..) bakeFuel regOfP jetsOfP newOfP` (`Compiler/PokeLink.lean`) | model (`skaPokeB`: analysis, bake, new code) | P's theorems `spRestReach_of_leaves`, `pokeFull_of` (`Glue/PokeDireReach.lean`) from the leaf `SpLeavesReach envP jetP true false bakeFuel` (`hSp`: `BakeLinkAt`, the pill's `+bake-graph` is `bakeGraph`; `SrEndAt`, the jets tail; `AnaRegsGood`), open |
+| `jetRoot` | `jetRootP` (`Compiler/PokeLinkJet.lean`) | model | inside `pokeFull_of`; dead at reached states (`jetRoot_none_reach`) |
 | `optimize` | `optimizeP` (`Compiler/PokeLinkOpt.lean`) | READ BACK (`OptAnswers`) | `optLinkOn_optimizeP`, by definition |
 | `sccOf` | `sccOfP` (`Compiler/PokeLinkScc.lean`) | READ BACK | `sccLink_of` with the theorem `sccImage` |
 | `compileUnary` | `compileUnaryP flagsOf` (`Compiler/CompMonoLink.lean`) | READ BACK | by definition where the image exists (`GateRest8All`, K) |
 | `compileScc` | `compileSccP flagsOf` (`Compiler/PokeLinkDire.lean`) | READ BACK | `naryLinkAt_of`; `NaryImageAt` open |
-| `jetsPoke` | `jetsPokeP flagsOf` (`Compiler/PokeLinkOtherModel.lean`) | model | `PokeParts17.direJets` (P), open |
+| `jetsPoke` | `jetsPokeP flagsOf` (`Compiler/PokeLinkOtherModel.lean`) | model | no `%jets` poke is a step of `PokeReach` since 2026-12-01 (only `jets16_of` reads the model) |
 | `fastPoke` | `fastPokeP` (same file) | model | `pokeModel_of_fast` (proved, P) |
 
 FINDING 1.  `Route14` has an equation for every field of `Arms` (8) and of `Env` (4), but NONE
 for its parameters `jet`, `fold`, `frozen`: any three values satisfy the route, and no other
 hypothesis of `full17` names them (they are implicit arguments read off `hR`).  They are fixed
-only through `Ar.skaPoke`, by `PokeParts17.full` (the pill's `%full` IS `pokeS Ar`): P's
+only through `Ar.skaPoke`, by the leaf `PokeParts17.spRest` (`SpLeavesReach` at a route of `Ar`;
+until P12 the leaf `PokeParts17.full`, "the pill's `%full` IS `pokeS Ar`"): P's
 `BakeLinkAt` is the place (`Compiler/PokeLinkRest.lean`; its `JetLinkAt` says "the gate
 `jetted` is `jet`").  No concrete `jet` existed.  Here: `fold := true`, `frozen := false` (the
 Hoon: `=/ bake-mode bake=~`, `fold=? !@(off:bake-mode & |)` is `&` since `off:bake-mode` does
 not exist, `frozen=? !@(bake:bake-mode & |)` is `|` since `bake:bake-mode` exists), and `jetP`
 the model of the gate `jetted` of `+ska-poke` (lines 1863 to 1868).  That these are the pill's is
-NOT proved (it is `PokeParts17.full`).
-G4: this is NOT a defect of `full17`.  `jet`, `fold`, `frozen` are witnesses: only `hR` reads
-them (`BakeDrops` is proved at every triple), and a triple at which `hR` and `PokeParts17.full`
-both hold is, by `full`, one at which the model's poke is the pill's.  `jetP` read against the
+NOT proved (it is the leaf `hSp : SpLeavesReach envP jetP true false bakeFuel` of `full17_inst`,
+which since G7, 2026-12-01, is asked AT `route17`, not at some route).
+G4: this is NOT a defect of `full17`.  `jet`, `fold`, `frozen` are witnesses: only `hR` and
+`spRest` read them (`BakeDrops` is proved at every triple), and a triple at which `hR` and
+`SpLeavesReach` both hold is, by `pokeFull_of`, one at which the model's poke is the pill's.  `jetP` read against the
 Hoon once more: `(~(has by call.cole.jets.lon) c)` is the lookup at axis 126 of the OLD jets
 noun (`jets` is `[root core batt arms pend [call back]]`, line 757); `core.regs`, `arms.regs` are
 the second and fourth of `[root core batt arms new]` (line 712); the seek is `&` (`A 0`) when
@@ -111,6 +113,11 @@ G6 (2026-12-01): EVERY FIELD IS ASKED WHERE THE ASSEMBLY USES IT, and only at th
   `TrOf (Rd17 ArP)`: the table, jets noun and `jets-hot` of a state where the compile step runs
   (until then: every `InvK` table, any jets noun, any `jets-hot`).
 * `agree`, `softStable`, `softJets` from the reached states `I17` (until then: every table).
+* G7 (2026-12-01): `answers` and `root` are GONE from the record (theorems of `Answers17.lean`
+  from the returns leaves: `hSt : StraightReturns` and `hA : CalleeNeedsAlloc (UnaryRunAt ArP)`,
+  which do not read `T`, and the field `naryReturns`); `softStable` is asked at the pessimized
+  forms only (`softR_poke_moves` where nothing pessimizes, from Q's `SndFrame.nary`), as
+  `softJets`; the poke side is `hSp` at `route17` and `hD : DireParts ArP`.
 * `full17_inst` takes the record at `X := TabReach ArP`, the tables the pokes pass through (of a
   reached state, or of `%full` after `+ska-poke` from one).
 * THEOREMS NOW, out of the record: the flags and the inlined nomm of an old bell across
@@ -875,13 +882,15 @@ and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
   calls of that nomm (`EnvOnC`), and at a pessimized finish its ring of the bell itself is
   `call.cole`'s (`+coerce-soft` jumps to the bell's own subject version).
 * `agree` (R): `SoftAgree` at the reached states, where nothing pessimizes.
-* `answers`, `root` (I, no owner): the compiles return where the reference answers.
+* `naryReturns` (I): `+compile-scc` returns where the reference has an n-ary form (`NaryReturns`).
+  (`answers` and `root`, fields until G7, are theorems from it and the two leaves of
+  `full17_inst` that do not read `T`: `StraightReturns`, `CalleeNeedsAlloc`.)
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
   point of the loop: the equation that pins `T.need`).
 * `inFrag`, `optPill`, `softContract`, `softPess`: the model's forms at `DOf T` are in the
   classes and are optimized by the pill; the contracts of the soft forms.
-* `softStable`, `softJets` (the latter at pessimized forms only): the soft forms move across the
-  pokes.
+* `softStable`, `softJets` (both at pessimized forms only: `softR_poke_moves`,
+  `softR_jets_moves` where nothing pessimizes): the soft forms move across the pokes.
 * `frame`: the final data `T` at an old bell is kept by `+ska-poke` (`FrameTab`; `StableDR` by
   `stableDR_of_frame`).
 
@@ -915,8 +924,7 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   agree : ∀ (st : PSt) b x s, X st.long → I17 st → T.pes st.long st.hot b = none →
     refR (DOf T) st.long st.jets st.hot b false = some x →
     softR (DOf T) st.long st.jets st.hot b false = some s → SameO ArP s x
-  answers : ∀ (st : PSt) b m s, X st.long → Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
-    refS (DOf T) st.long st.jets st.hot b m = some s → (compileStep ArP st b m).isSome
+  naryReturns : NaryReturns ArP (refS (DOf T)) X
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf T)) snP (refN ArP (refS (DOf T))) FM FN
     fun long jets hot => TrOf (Rd17 ArP) long jets hot ∧ X long
   optPill : ∀ long jets hot b m s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
@@ -932,16 +940,13 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     T.pes long hot b = some np →
     softR (DOf T) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
-  softStable : ∀ (st : PSt) s f r b x, X st.long → I17 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
-    InvB libP st.long → SoftAt (DOf T) st.long st.jets st.hot b →
+  softStable : ∀ (st : PSt) s f r b np x, X st.long → I17 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
+    InvB libP st.long → T.pes st.long st.hot b = some np →
     softR (DOf T) st.long st.jets st.hot b false = some x →
     ∃ x', refS (DOf T) r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO ArP x x'
   softJets : ∀ (st : PSt) (j' : Noun) b np x, X st.long → I17 st → T.pes st.long (A 0) b = some np →
     softR (DOf T) st.long st.jets (A 0) b false = some x →
     ∃ x', refS (DOf T) st.long j' (A 0) b false = some x' ∧ SameO ArP x x'
-  root : ∀ (st : PSt) s f r, X r.2.1 → I17 st → InvSR ArP libP (refS (DOf T)) st →
-    ArP.skaPoke s f st.long st.jets st.hot = some r → ArP.jetRoot r.2.2.1 st.hot r.1 = none →
-    ∃ x, refS (DOf T) r.2.1 r.2.2.1 st.hot r.1 true = some x
 
 variable {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass} {X : LongB FinMap → Prop}
 
@@ -1002,7 +1007,7 @@ theorem scc_DOf (hX : ∀ st, I17 st → X st.long) (hT : FinTabOK T F FM FN X) 
   fun st b q m c' hi => sccAt17_of hT.fin (dFix_DOf hT)
     (fun st b x s hi => hT.agree st b x s hi.2 hi.1) st b q m c' ⟨hi, hX st hi⟩
 
-/-! ## The soft move across the jets nouns, where nothing pessimizes (G6) -/
+/-! ## The soft moves across the jets nouns and across `+ska-poke`, where nothing pessimizes (G6, G7) -/
 
 /-- The soft model answers only at bells of the table. -/
 theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
@@ -1018,26 +1023,22 @@ theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB 
       · simp [e] at hx
       · cases hx
 
-/-- **At `jets-hot = ~` the soft code of a form that is not pessimized moves to any jets noun, a
-THEOREM** (G6; the leaf `SoftLeaves.jets` there): the soft model erases its rings to the soft
-model at `noRingD D` with uniform rings (track R2's `softR_rings`), which does not depend on the
-jets noun (`RingBlindD`), and H's `OptRing` carries `RingSameN` to `SameO`.  `refR` stays `none`
-at the other jets noun (`refR_jets_moves` backwards). -/
-theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
-    (hO : OptRing Ar) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) {b : Bell} {x : Straight (TreapMap mugF)}
-    (hp : D.pes L j (A 0) b = none) (h0 : refR D L j (A 0) b false = none)
-    (hs : softR D L j (A 0) b false = some x) :
-    ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x' := by
-  obtain ⟨nb, hnb⟩ := softR_realOf hs
-  have hP := hB L j j' b nb hK hnb
-  have hp' : D.pes L j' (A 0) b = none := hP.pes ▸ hp
-  have e0 : softR (noRingD D) L j (A 0) b false = softR (noRingD D) L j' (A 0) b false := by
-    simp only [softR, Bool.false_eq_true, if_false, noRingD, hP.env false, hP.inl, hP.ord, hP.bake, hP.pes]
-  have r1 := softR_rings D L j (A 0) b false hp
-  have r2 := softR_rings D L j' (A 0) b false hp'
+/-- **The soft code of a form that is not pessimized moves to any state at which the ring-erased
+soft model is the same** (and `refR` does not answer, nothing pessimizes): the soft model erases
+its rings to the soft model at `noRingD D` with uniform rings on both sides (track R2's
+`softR_rings`, `softR_uniform`), and H's `OptRing` carries `RingSameN` to `SameO`.  The one
+argument of the two moves below. -/
+theorem softR_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
+    {L L' : LongB FinMap} {j h j' h' : Noun} {b : Bell} {x : Straight (TreapMap mugF)}
+    (hp : D.pes L j h b = none) (hp' : D.pes L' j' h' b = none)
+    (e0 : softR (noRingD D) L j h b false = softR (noRingD D) L' j' h' b false)
+    (hr' : refR D L' j' h' b false = none) (hs : softR D L j h b false = some x) :
+    ∃ x', refS D L' j' h' b false = some x' ∧ SameO Ar x x' := by
+  have r1 := softR_rings D L j h b false hp
+  have r2 := softR_rings D L' j' h' b false hp'
   obtain ⟨s0, hs0, hsame⟩ := ringRel_some r1.1 hs
   rw [e0] at hs0
-  cases e1 : softR D L j' (A 0) b false with
+  cases e1 : softR D L' j' h' b false with
   | none =>
     have h1 := r2.1
     rw [e1, hs0] at h1
@@ -1046,47 +1047,115 @@ theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
     obtain ⟨s1, hs1, hsame'⟩ := ringRel_some r2.1 e1
     rw [hs0] at hs1
     cases hs1
-    refine ⟨x', ?_, hO _ _ (softR_uniform D L j (A 0) b false hp x hs) (softR_uniform D L j' (A 0) b false hp' x' e1)
+    refine ⟨x', ?_, hO _ _ (softR_uniform D L j h b false hp x hs) (softR_uniform D L' j' h' b false hp' x' e1)
       (ringSameN_trans hsame (ringSameN_symm hsame'))⟩
-    have hr' : refR D L j' (A 0) b false = none := by
-      cases e : refR D L j' (A 0) b false with
-      | none => rfl
-      | some y =>
-        obtain ⟨y', e', -⟩ := refR_jets_moves hB hO hK j' j b false y e
-        rw [h0] at e'
-        cases e'
     unfold refS
     rw [if_neg (fun hc => hc.2 hp'), hr']
     exact e1
+
+/-- **At `jets-hot = ~` the soft code of a form that is not pessimized moves to any jets noun, a
+THEOREM** (G6; the leaf `SoftLeaves.jets` there): `softR_moves`, where the soft model at
+`noRingD D` does not depend on the jets noun (`RingBlindD`) and `refR` stays `none` at the other
+jets noun (`refR_jets_moves` backwards). -/
+theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
+    (hO : OptRing Ar) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) {b : Bell} {x : Straight (TreapMap mugF)}
+    (hp : D.pes L j (A 0) b = none) (h0 : refR D L j (A 0) b false = none)
+    (hs : softR D L j (A 0) b false = some x) :
+    ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x' := by
+  obtain ⟨nb, hnb⟩ := softR_realOf hs
+  have hP := hB L j j' b nb hK hnb
+  refine softR_moves hO hp (hP.pes ▸ hp) ?_ ?_ hs
+  · simp only [softR, Bool.false_eq_true, if_false, noRingD, hP.env false, hP.inl, hP.ord, hP.bake, hP.pes]
+  · cases e : refR D L j' (A 0) b false with
+    | none => rfl
+    | some y =>
+      obtain ⟨y', e', -⟩ := refR_jets_moves hB hO hK j' j b false y e
+      rw [h0] at e'
+      cases e'
+
+/-- **The soft code of a form that is not pessimized is kept by `+ska-poke`, a THEOREM** (G7,
+2026-12-01; the leaf `SoftLeaves.stable` there): `softR_moves`, where the soft model at
+`noRingD D` is the same after the poke (the table's entry by `anaArmP_realOf_old`, the pieces of
+`D` by `StableDR`, `+sound` on the nomm of `+inlined` by Q's `SndFrame.nary`) and `refR` stays
+`none` (`refR_sameO_of_ref0` backwards, as `stable16_of` forwards). -/
+theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar D.inl) (hO : OptRing Ar)
+    {st : PSt} {s f : Noun} {r : Bell × LongB FinMap × Noun × Noun} {b : Bell} {x : Straight (TreapMap mugF)}
+    (hi : I14 st) (hk : Ar.skaPoke s f st.long st.jets st.hot = some r)
+    (hp : D.pes st.long st.jets st.hot b = none) (h0 : refR D st.long st.jets st.hot b false = none)
+    (hs : softR D st.long st.jets st.hot b false = some x) :
+    ∃ x', refS D r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO Ar x x' := by
+  obtain ⟨nb, hnb⟩ := softR_realOf hs
+  have hk' := hk
+  rw [hR.skaPoke] at hk'
+  have hr : realOf r.2.1.code b = realOf st.long.code b := by rw [anaArmP_realOf_old hk' hnb, hnb]
+  have hP := hD st s f r b nb hi hk hnb
+  refine softR_moves hO hp (hP.pes ▸ hp) ?_ ?_ hs
+  · simp only [softR, Bool.false_eq_true, if_false, noRingD, hr, ← hP.env false, ← hP.inl, ← hP.ord, ← hP.bake,
+      ← hP.pes]
+    obtain ⟨less, fol⟩ := b
+    cases less with
+    | mk cape data =>
+      simp only [hnb, Option.bind_some]
+      cases hin : D.inl st.long st.jets st.hot ⟨Sock.mk cape data, fol⟩ with
+      | none => show (none : Option (Straight (TreapMap mugF))) = none; rfl
+      | some nm =>
+        simp only [Option.bind_some]
+        exact (hS.nary st s f r _ nb nm _ _ cape _ _ hi hk hnb hin).symm
+    | _ => show (none : Option (Straight (TreapMap mugF))) = none; rfl
+  · cases e : refR D r.2.1 r.2.2.1 st.hot b false with
+    | none => rfl
+    | some y =>
+      have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr hP
+        (fun nm env e hh => hS.mono st s f r b nm env hi hk e hh) false
+      obtain ⟨y', e', -⟩ := refR_sameO_of_ref0 hO (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hk).1 hi.2.1 he.symm e
+      rw [h0] at e'
+      cases e'
 
 /-! ## The top theorem at the concrete arms and data -/
 
 /-- **`Full` at the concrete arms `ArP` and data `DOf T`**: `full17` with the route
 (`route17`), `RingBlindD` (`ringBlind_DOf`), `InlPill` (`inlPill_DOf`), `StableDR` (from the
 frame), `UnaryEnvIsR` (`unaryEnvIsR_DOf`) and the leaf `scc` (`scc_DOf`) discharged.  What it
-still asks, in two groups: what does NOT read `T` (the poke side `hP`, K's gate `hG` and P's
-flags `hFl`, H's `hO`, Q's `hQ`, the class leaves `hK`), and what `T` and the final pass's data
-`F` must satisfy (`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states
-where the assembly uses it, G6). -/
-theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass} (hP : PokeParts17 ArP)
+still asks, in two groups: what does NOT read `T` (the poke side at `route17`: P's `hSp`, and
+`hD`; K's gate `hG` and P's flags `hFl`; H's `hO`; Q's `hQ`; the class leaves `hK`; T's two
+returns leaves `hSt`, `hA`), and what `T` and the final pass's data `F` must satisfy
+(`hT : FinTabOK T F FM FN (TabReach ArP)`: each field at the reached states where the assembly
+uses it, G6).  LEDGER section 10 is the table of all of them, one row per hypothesis and field.
+
+G7 (2026-12-01): `root` and `answers` are no longer asked (`rootAnswers17`, `answers17_refS`
+inside `gap17`); the poke side is asked at `route17` (`SpLeavesReach envP jetP true false
+bakeFuel`, not at some route); `softStable` and `softJets` are asked at pessimized forms only
+(`softR_poke_moves`, `softR_jets_moves` elsewhere). -/
+theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
+    (hSp : SpLeavesReach envP jetP true false bakeFuel) (hD : DireParts ArP)
     (hG : GateRest8All flagsOf OptTotal) (hFl : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hO : OptRing ArP) (hQ : SndFrame ArP) (hK : ClassLeavesH CSet libP FM FN)
+    (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
+    (hSt : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
   have hXt : ∀ long jets hot, TrOf (Rd17 ArP) long jets hot → TabReach ArP long :=
     fun _ _ _ h => tabReach_of_trOf (fun _ _ h => h.1) h
+  have hP : PokeParts17 ArP := ⟨⟨envP, jetP, true, false, bakeFuel, route17, hSp⟩, hD⟩
+  have hSD : StableDR ArP (DOf T) :=
+    stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 (fun _ h => tabReach_of_i14 h) hT.frame
   full17 ArP (DOf T) route17 hP
     ⟨hG, hFl, unaryEnvIsR_DOf (fun _ _ h => tabReach_of_run h) hT,
       fun st b e r hg hz hrun => hT.cache st b e r (tabReach_of_run hrun) hg (hz rfl) hrun⟩
     ⟨scc_DOf (fun _ h => tabReach_of_i14 h.1) hT,
-      fun st b m s hrd => hT.answers st b m s (tabReach_of_rd hrd.1) hrd,
       hT.inFrag.mono fun _ _ _ h => ⟨h, hXt _ _ _ h⟩,
       fun long jets hot b m s hI ht => hT.optPill long jets hot b m s (hXt _ _ _ ht) hI ht, inlPill_DOf T,
       fun long jets hot b m hI ht => hT.callee long jets hot b m (hXt _ _ _ ht) hI ht, hO⟩
-    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 (fun _ h => tabReach_of_i14 h)
-      hT.frame, hQ⟩
+    ⟨ringBlind_DOf T, hSD, hQ⟩
     ⟨fun long jets hot b s hI ht => hT.softContract long jets hot b s (hXt _ _ _ ht) hI ht,
       fun long jets hot b np s hI ht => hT.softPess long jets hot b np s (hXt _ _ _ ht) hI ht,
-      fun st s f r b x hi => hT.softStable st s f r b x (tabReach_of_i14 hi.1) hi,
+      fun st s f r b x hi hk hI hsa hs => by
+        cases hpe : T.pes st.long st.hot b with
+        | some np => exact hT.softStable st s f r b np x (tabReach_of_i14 hi.1) hi hk hI hpe hs
+        | none =>
+          rcases hsa with h0 | h0
+          · exact softR_poke_moves route17 hSD hQ hO hi.1 hk hpe h0 hs
+          · exact absurd hpe h0,
       fun st j' b x hi _ hsa hs => by
         cases hpe : T.pes st.long (A 0) b with
         | some np => exact hT.softJets st j' b np x (tabReach_of_i14 hi.1) hi hpe hs
@@ -1094,7 +1163,7 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
           rcases hsa with h0 | h0
           · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets j' hpe h0 hs
           · exact absurd hpe h0⟩
-    hK ⟨fun st s f r hi hI hk => hT.root st s f r (tabReach_of_poke hi.1 hk) hi hI hk⟩
+    hK ⟨hSt, hA, fun st b s q _ hrd => hT.naryReturns st b s q (tabReach_of_rd hrd.1) hrd⟩
 
 /-! ## SATISFIABILITY: the whole record holds at the tables with no key (G5) -/
 
@@ -1153,7 +1222,7 @@ such a table and every `F` that is empty there (e.g. `T` all `none`, `F` empty),
 So the hypotheses that read `T` do not contradict each other at the pill's start state
 (`noKeys_empty`).  Every field is met for want of a key: the references answer only at bells of
 the table (`refS_realOf`, `ref0_realOf`), the pill's `+compile-scc` crashes at a bell that is no
-key (`compileScc_noKey`), and `+ska-poke` returns a table with a key (`anaArmP_root`).  It says
+key (`compileScc_noKey`).  It says
 nothing of a table with a key: there the record is the open problem. -/
 theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     (hT : ∀ L h c, NoKeys L → T.need L h c = none) (hF : ∀ st b env nm ord pes, NoKeys st.long → ¬ F st b env nm ord pes) :
@@ -1172,7 +1241,7 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
   agree := fun st b x s hX _ _ hx _ => by
     obtain ⟨nb, hn⟩ := refR_realOf hx
     rw [realOf_noKeys hX] at hn; cases hn
-  answers := fun st b m s hX _ _ hs => by
+  naryReturns := fun st b s q hX _ _ hs => by
     obtain ⟨nb, hn⟩ := refS_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
   inFrag :=
@@ -1199,16 +1268,12 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
   softPess := fun long jets hot b np s hX _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
-  softStable := fun st s f r b x hX _ _ _ _ hs => by
+  softStable := fun st s f r b np x hX _ _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
   softJets := fun st j' b np x hX _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
-  root := fun st s f r hX _ _ hk _ => by
-    obtain ⟨e, he⟩ := anaArmP_root (show anaArmP envP jetP true false (anaFuel envP regOfP) bakeFuel regOfP jetsOfP
-      newOfP s f st.long st.jets st.hot = some r from hk)
-    rw [hX r.1] at he; cases he
 
 /-- **The witness**: the record holds at the tables with no key for the table that gives no
 need and the empty final data. -/

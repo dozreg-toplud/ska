@@ -1,15 +1,30 @@
-import lemmas.Glue.Assemble17
+import lemmas.Hoon.CueLink
+import lemmas.Glue.Wire17
+import lemmas.Glue.LeafStable
+import lemmas.Ska.BakeTotal
+import lemmas.Glue.LibPillFormat
+import lemmas.Glue.RefSoft
+import lemmas.Glue.UnaryGate8
+import lemmas.Glue.PokeOtherFast
+import lemmas.Glue.PokeDireReach
+import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.RunTotalSix
 
 /-!
-# The two "it answers" leaves of `full17` (track T, 2026-12-01)
+# The two "it answers" statements of the assembly, derived (track T, 2026-12-01)
 
-`full17` (`Assemble17.lean`) assumes that two things ANSWER:
+The assembly (`gap_of_leaves`, `Assemble16.lean`) needs that two things ANSWER:
 
-* `HaltLeaves16.root : RootAnswersOnR Ar libP (refS D) I17`: after `+ska-poke` at a reached state,
-  the reference has a whole-subject form at the root bell;
-* `CompLeaves16.answers`: where the reference answers at a reached state and bell, the compile
-  step returns.
+* `RootAnswersOnR Ar libP (refS D) I17`: after `+ska-poke` at a reached state, the reference has a
+  whole-subject form at the root bell;
+* `AnswersOn Ar (refS D) (Rd17 Ar)`: where the reference answers at a reached state and bell, the
+  compile step returns.
+
+SINCE G7 (2026-12-01) NEITHER IS A HYPOTHESIS OF `gap17` / `full17`: this file comes BEFORE
+`Assemble17.lean`, and `gap17` calls `rootAnswers17` and `answers17_refS` on the three returns
+leaves `StraightReturns`, `CalleeNeedsAlloc (UnaryRunAt Ar)`, `NaryReturns Ar (refS D)` (its
+record `ReturnLeaves17`).  Until then they were the record `HaltLeaves16` and the field
+`CompLeaves16.answers`, and `full17_root` was `full17` with the first replaced.
 
 Both are used for one thing each: `root` then `answers` at the root give "the `%full` poke
 returns" (`fullAnswers_of_cgMPOnR`), and `answers` at every bell gives "the needs the poke answers
@@ -31,8 +46,7 @@ are carried to the compile step itself:
 * **`rootAnswers17`**: `RootAnswersOnR Ar libP ref I17` from the route, `UnaryAtR Ar ref true` and
   `UnaryReturns Ar` (since T3 `UnaryReturnsOn Ar (UnaryRunAt Ar)`): `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
   (`mid_key`), `+compile-unary` returns there, and what it returns is the reference's
-  (`unaryMid16`).  **`haltLeaves17`**: the record `HaltLeaves16 Ar (refS D) I17`, and
-  **`full17_root`**: `Ska.Full` with `hH` replaced by `UnaryReturns Ar`.
+  (`unaryMid16`).
 * **`NaryReturns Ar ref`** (ONE leaf, track I's: the SCC loop's totality): where the reference has
   an n-ary form at a reached state and bell and `nary.cache` has none, `+compile-scc` on the bell's
   SCC returns and its map holds the bell.
@@ -89,7 +103,7 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
   compiler (`tools/hoon/ordalloc.hoon`: every need of `nary.cache` and `mono.cache` after every
   poke, 341,166 needs).
 * `UnaryRunAt Ar` is the set of states where a poke runs `+compile-unary` (`UnaryRun`), and
-  `rootAnswers17`, `answers17`, `haltLeaves17`, `full17_root` take `UnaryReturnsOn Ar (UnaryRunAt
+  `rootAnswers17`, `answers17` take `UnaryReturnsOn Ar (UnaryRunAt
   Ar)`, which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
   Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (open, not started),
   `CalleeNeedsAlloc (UnaryRunAt Ar)` (open; checked), and for `answers` also `NaryReturns`.
@@ -577,30 +591,19 @@ theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
   obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hrun hu
   exact ⟨x, hx⟩
 
-/-- **The halting record of `gap17`** from the leaf `UnaryReturns` (`root` is its only field). -/
-theorem haltLeaves17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
-    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D)
-    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) : HaltLeaves16 Ar (refS D) I17 :=
-  ⟨rootAnswers17 hR (unaryAtS_of hR hO hU) hT⟩
-
-/-- **`Full` with `HaltLeaves16.root` replaced by `UnaryReturns`** (`full17`, `haltLeaves17`). -/
-theorem full17_root (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
-    {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
-    (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN)
-    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) : Ska.Full :=
-  full17 Ar D hR hP hU hC hS hSo hK (haltLeaves17 hR hC.optRing hU hT)
-
 /-! ## `answers` -/
 
 /-- **ONE leaf (track I: the SCC loop's totality)**: where the reference has an n-ary form at a
 reached state and bell and `nary.cache` has no entry, `+compile-scc` on the SCC `+scc-of` gave
-returns, and the map it returns holds the bell.  Checked on the real compiler with
-`UnaryReturns` (`tools/hoon/answers.hoon`: `%dire` without `mono` at every key). -/
-def NaryReturns (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ (st : PSt) b s (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Rd17 Ar st b → InvSR Ar libP ref st →
+returns, and the map it returns holds the bell; asked at the states whose table is in `W` (every
+table by default; `full17_inst` asks it at the tables the pokes pass through).  Checked on the real
+compiler with `UnaryReturns` (`tools/hoon/answers.hoon`: `%dire` without `mono` at every key).
+At a hinted n-ary member the premise is false while the reference has no hint case (track I7's
+finding F3: `refS .. b false = none` there), so the leaf says nothing of those bells. -/
+def NaryReturns (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (W : LongB FinMap → Prop := fun _ => True) :
+    Prop :=
+  ∀ (st : PSt) b s (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), W st.long → Rd17 Ar st b →
+    InvSR Ar libP ref st →
     ref st.long st.jets st.hot b false = some s → Ar.sccOf b st.long st.cache.sccs = some q →
     Treap.get st.cache.nary b = none →
     ∃ r x, Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some r ∧ Treap.get r.1 b = some x
@@ -614,7 +617,7 @@ theorem refS_key {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinM
   | none => rw [e] at hs; cases hs
   | some v => exact ⟨v, e⟩
 
-/-- **The statement of `CompLeaves16.answers`** at any reference whose whole-subject forms are at
+/-- **`AnswersOn Ar ref (Rd17 Ar)`** (the field `answers` of `CompStateOnR`) at any reference whose whole-subject forms are at
 keys, from the route and the two leaves: `+scc-of` returns (`sccOfP_total`); with `mono`, a hit of
 `mono.cache` or `+compile-unary` at the key of a `PGood6` state (`dire_mid` at a reached state,
 `good6_mid` / `mid_key` at the mid state of `%full`); without, a hit of `nary.cache` or
@@ -623,9 +626,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     (hR : Route14 Ar env jet fold frozen bf)
     (hKey : ∀ (L : LongB FinMap) (j h : Noun) b s, ref L j h b true = some s → ∃ e, FinMap.get L.code b = some e)
-    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar ref) :
-    ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP ref st →
-      ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome := by
+    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar ref) : AnswersOn Ar ref (Rd17 Ar) := by
   intro st b m s hrd hI hr
   obtain ⟨q, hq⟩ := sccOfP_total b st.long st.cache.sccs
   have e3 : Ar.sccOf b st.long st.cache.sccs = some q := by rw [hR.sccOf]; exact hq
@@ -635,7 +636,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     cases hn : Treap.get st.cache.nary b with
     | some x => rfl
     | none =>
-      obtain ⟨r, x, h1, h2⟩ := hN st b s q hrd hI hr e3 hn
+      obtain ⟨r, x, h1, h2⟩ := hN st b s q trivial hrd hI hr e3 hn
       simp [h1, h2]
   | true =>
     obtain ⟨e, he⟩ := hKey _ _ _ _ _ hr
@@ -654,12 +655,11 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     | some x => rfl
     | none => simp [hu]
 
-/-- **`CompLeaves16.answers` at `refS D`** from the two leaves. -/
+/-- **`AnswersOn` at `refS D`** from the two leaves. -/
 theorem answers17_refS {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar (refS D)) :
-    ∀ (st : PSt) b m s, Rd17 Ar st b → InvSR Ar libP (refS D) st →
-      refS D st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome :=
+    AnswersOn Ar (refS D) (Rd17 Ar) :=
   answers17 hR (fun _ _ _ _ _ h => refS_key h) hT hN
 
 end Glue

@@ -1,6 +1,7 @@
 import lemmas.Glue.Assemble16
 import lemmas.Compiler.CompJetRoot
 import lemmas.Compiler.PokeLinkOtherModel
+import lemmas.Ska.SccLoopSoftTry
 
 /-!
 # The leaves `jetRoot`, `fast`, `jets`, `stable` of `CompLeaves16` (track A)
@@ -28,7 +29,8 @@ Each theorem fills one field of `CompLeaves16` (`Glue/Assemble16.lean`), at the 
   9637 to 9668), a theorem from the route's model `fastPokeP` (P): `fastSub_of`; `%jets` is
   the route's model `jetsPokeP` (P), which keeps the cache.
 * **`SndFrame`** (owner Q): `+sound` of the new table answers as the old one on the old hinted
-  nomms.
+  nomms (`mono`) and, since G7 (2026-12-01), on the nomms `+inlined` gives for the old bells
+  (`nary`: the n-ary soft model reads `+sound` at the branches of a `%6`).
 * `fast16_of`, `jets16_of` (from `RingBlindD`), `stable16_of` (from `StableDR`, `SndFrame`, and
   the code table that `+ska-poke` only extends: `anaArmP_realOf_old`).
 
@@ -237,17 +239,30 @@ def StableDR (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop
   ∀ (st : PSt) s f r b nb, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → realOf st.long.code b = some nb →
     PiecesEq D st.long st.jets st.hot r.2.1 r.2.2.1 st.hot b
 
-/-- **Leaf (Q): `+sound` of the table after `+ska-poke` answers as before on the old hinted
-nomms** (the frame of `snP`: the poke only adds entries). -/
-def SndFrame (Ar : ArmsP) : Prop :=
-  ∀ (st : PSt) s f r b nm (env : Comp.CallEnv), I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
+/-- **Leaf (Q): `+sound` of the table after `+ska-poke` answers as before where the compiles of
+an old bell read it** (the frame of `snP`: the poke only adds entries, and `+sound` of a nomm
+reads the nomms of the bells it calls, which for an old bell are old).  Two clauses, one per
+finisher that reads `+sound`:
+* `mono`: the hinted whole-subject model `finishLUCH` on the table's hinted nomm of an old bell;
+* `nary` (G7, 2026-12-01): the n-ary soft model `finishLFCS2` on the nomm `inl` gives for an old
+  bell (`D.inl`, the model of `+inlined`; the run asks `+sound` at the branches of a `%6` under
+  `%next`), at every environment, shape and finish.
+Not proved as "`snP` agrees pointwise": no congruence of the runs in `snd` exists yet. -/
+structure SndFrame (Ar : ArmsP) (inl : LongB FinMap → Noun → Noun → Bell → Option Nomm) : Prop where
+  mono : ∀ (st : PSt) s f r b nm (env : Comp.CallEnv), I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
     realOf st.long.code b = some nm → nm.noHint = false →
       Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP r.2.1) nm = Comp.finishLUCH (S := CSet) (Map := TreapMap mugF) env (snP st.long) nm
+  nary : ∀ (st : PSt) s f r b nb nm (env : Comp.CallEnv) (ord : NeedOrd) (cape : Cape)
+      (bake : Comp.Need → Comp.Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd)),
+    I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → realOf st.long.code b = some nb →
+    inl st.long st.jets st.hot b = some nm →
+      Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP r.2.1) TreapMap.tap nm ord cape bake pes =
+        Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape bake pes
 
 /-- **The field `stable` of `CompLeaves16`.** -/
 theorem stable16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar) (hO : OptRing Ar) :
+    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar D.inl) (hO : OptRing Ar) :
     ∀ (st : PSt) s f r b m x, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
       InvB libP st.long → refR D st.long st.jets st.hot b m = some x →
         ∃ x', refR D r.2.1 r.2.2.1 st.hot b m = some x' ∧ SameO Ar x x' := by
@@ -257,7 +272,7 @@ theorem stable16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
   rw [hR.skaPoke] at hp'
   have hr : realOf r.2.1.code b = realOf st.long.code b := by rw [anaArmP_realOf_old hp' hnb, hnb]
   have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr
-    (hD st s f r b nb hi hp hnb) (fun nm env e hh => hS st s f r b nm env hi hp e hh) m
+    (hD st s f r b nb hi hp hnb) (fun nm env e hh => hS.mono st s f r b nm env hi hp e hh) m
   exact refR_sameO_of_ref0 hO hi.2.1 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hp).1 he hx
 
 end Glue
