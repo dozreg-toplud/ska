@@ -470,5 +470,163 @@ theorem bg_touchGate (a1 a2 a3 a5 a6 wb qsN qN stN idcN pb gb datN jetB jetS jet
       simp [nock_exec, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hgut, hupd, by.put.arm_at, put_arm, hinn, h5, hj,
         in.arm_at, in_arm, in.put.arm_at, put_in_arm, hpf, hrest]
 
+/-! ## Sets through their contents -/
+
+theorem finHas_iff {κ : Type} [DecidableEq κ] [TKey κ] (s : FinMap κ Unit) (k : κ) :
+    Treap.has s k = true ↔ s.1 k = some () := by
+  show (s.1 k).isSome = true ↔ _
+  cases s.1 k <;> simp
+
+/-- **A set noun is the noun of the model's set with the same members**: the
+tie between a set the pill builds (`~(key by ..)`, `~(uni in ..)`) and a
+model's set built by a fold of `put` (`keySet`, `uniIn`, `gasIn`). -/
+theorem setNoun_of_has {κ : Type} [DecidableEq κ] [TKey κ] (s : FinMap κ Unit) {N : Noun} (hN : IsSet mugF N)
+    (h : ∀ kn, Has N kn ↔ ∃ k, Treap.has s k = true ∧ kn = TKey.enc k) : N = FinMap.setNoun s := by
+  apply isSet_ext hN (FinMap.isSet_setNoun s)
+  intro kn
+  rw [h, FinMap.has_setNoun]
+  simp only [finHas_iff]
+
+/-- **`~(key by m)` on the noun of a map** is the noun of `keySet m`. -/
+theorem key_by_toNoun {ν : Type} (f : ν → Noun) (m : FinMap Bell ν) :
+    nock (C by.battery (C (m.toNoun f) layer2)) by.key.arm = some (FinMap.setNoun (keySet m)) := by
+  obtain ⟨out, hk, hs, hh⟩ := key_by (mug := mugF) layer2 inIn_layer2 (m.toNoun f) (FinMap.isMap_toNoun f m)
+  rw [nock_of_eval hk]
+  congr 1
+  apply setNoun_of_has _ hs
+  intro kn
+  rw [hh]
+  simp only [FinMap.get_toNoun, has_keySet]
+  constructor
+  · rintro ⟨_, k, v, h1, rfl, rfl⟩
+    exact ⟨k, ⟨v, h1⟩, rfl⟩
+  · rintro ⟨k, ⟨v, h1⟩, rfl⟩
+    exact ⟨f v, k, v, h1, rfl, rfl⟩
+
+/-- **`(~(uni in a) b)` on the nouns of two sets** is the noun of `uniIn a b`. -/
+theorem uni_in_setNoun (a b : FinMap Bell Unit) :
+    nock (C in.uni.battery (C (FinMap.setNoun b) (C in.battery (C (FinMap.setNoun a) layer2)))) in.uni.battery
+      = some (FinMap.setNoun (uniIn a b)) := by
+  obtain ⟨out, hn, hs, hh⟩ := uni_in (mug := mugF) layer2 gorIn_morIn_layer2 _ _ (FinMap.isSet_setNoun a)
+    (FinMap.isSet_setNoun b)
+  rw [hn]
+  congr 1
+  apply setNoun_of_has _ hs
+  intro kn
+  rw [hh, FinMap.has_setNoun, FinMap.has_setNoun]
+  simp only [← finHas_iff, has_uniIn]
+  constructor
+  · rintro (⟨k, h1, rfl⟩ | ⟨k, h1, rfl⟩)
+    · exact ⟨k, Or.inl h1, rfl⟩
+    · exact ⟨k, Or.inr h1, rfl⟩
+  · rintro ⟨k, h1 | h1, rfl⟩
+    · exact Or.inl ⟨k, h1, rfl⟩
+    · exact Or.inr ⟨k, h1, rfl⟩
+
+/-! ## `new-bells`, `prev`, `out.st`, `touched` -/
+
+/-- **`~(key by new)`** in the step of the worklist, with `new` pushed. -/
+theorem bg_key (sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN varsN : Noun)
+    (new : FinMap Bell (List Sock)) :
+    nock (C (new.toNoun socksN) (C sitesN (C restN (C curN (bgW wb qsN qN stN frN idcN pb
+        (bgG0 gb rootN datN jetN varsN)))))) bgKey = some (FinMap.setNoun (keySet new)) := by
+  have hk := key_by_toNoun socksN new
+  rw [bgKey_eq]
+  simp [nock_exec, bgW, bgG0, by.arm_at, by_arm, by.key.arm_at, hk]
+
+/-- **`(~(gut by out.st) cur ~)`** in the step, with `new-bells` and `new` pushed. -/
+theorem bg_prev (nbN newN sitesN restN wb qsN qN bakN fixN stR frN idcN pb gb rootN datN jetN varsN : Noun)
+    (out : FinMap Bell (FinMap Bell Unit)) (cur : Bell) :
+    nock (C nbN (C newN (C sitesN (C restN (C cur.toNoun (bgW wb qsN qN
+        (C bakN (C fixN (C (out.toNoun FinMap.setNoun) stR))) frN idcN pb (bgG0 gb rootN datN jetN varsN))))))) bgPrev
+      = some (FinMap.setNoun (Treap.gut out cur Treap.empty)) := by
+  have hg : nock (C by.gut.battery (C (C (C cur.less.toNoun cur.fol) (A 0)) (C by.battery
+      (C (out.toNoun FinMap.setNoun) layer2)))) by.gut.battery
+      = some (FinMap.setNoun (Treap.gut out cur Treap.empty)) := by
+    have h := by_gut_toNoun FinMap.setNoun out cur FinMap.empty
+    rw [FinMap.setNoun_empty] at h
+    exact h
+  rw [bgPrev_eq]
+  simp [nock_exec, bgW, bgG0, Bell.toNoun, by.arm_at, by_arm, by.gut.arm_at, gut_arm, hg]
+
+/-- **`(~(put by out.st) cur new-bells)`** in the step, with `prev`,
+`new-bells` and `new` pushed. -/
+theorem bg_outPut (prevN newN sitesN restN wb qsN qN bakN fixN stR frN idcN pb gb rootN datN jetN varsN : Noun)
+    (out : FinMap Bell (FinMap Bell Unit)) (cur : Bell) (nb : FinMap Bell Unit) :
+    nock (C prevN (C (FinMap.setNoun nb) (C newN (C sitesN (C restN (C cur.toNoun (bgW wb qsN qN
+        (C bakN (C fixN (C (out.toNoun FinMap.setNoun) stR))) frN idcN pb (bgG0 gb rootN datN jetN varsN))))))))
+        bgOutPut
+      = some ((Treap.put out cur nb : FinMap Bell (FinMap Bell Unit)).toNoun FinMap.setNoun) := by
+  have hp : nock (C by.put.battery (C (C (C cur.less.toNoun cur.fol) (FinMap.setNoun nb)) (C by.battery
+      (C (out.toNoun FinMap.setNoun) layer2)))) by.put.battery
+      = some ((Treap.put out cur nb : FinMap Bell (FinMap Bell Unit)).toNoun FinMap.setNoun) :=
+    by_put_toNoun FinMap.setNoun out cur nb
+  rw [bgOutPut_eq]
+  simp [nock_exec, bgW, bgG0, Bell.toNoun, by.arm_at, by_arm, by.put.arm_at, put_arm, hp]
+
+/-- **`(~(uni in prev) new-bells)`** in the step, with `prev`, `new-bells`
+and `new` pushed. -/
+theorem bg_touched (newN sitesN restN curN wb qsN qN stN frN idcN pb gb rootN datN jetN varsN : Noun)
+    (prev nb : FinMap Bell Unit) :
+    nock (C (FinMap.setNoun prev) (C (FinMap.setNoun nb) (C newN (C sitesN (C restN (C curN (bgW wb qsN qN stN frN
+        idcN pb (bgG0 gb rootN datN jetN varsN)))))))) bgTouched = some (FinMap.setNoun (uniIn prev nb)) := by
+  have hu := uni_in_setNoun prev nb
+  rw [bgTouched_eq]
+  simp [nock_exec, bgW, bgG0, in.arm_at, in_arm, in.uni.arm_at, uni_in_arm, hu]
+
+/-! ## The `roll` over the touched callees -/
+
+/-- `*(list item)`, by the mold, for any item. -/
+theorem list_mold_bunt (X : Noun) : nock (C moldBat (C (A 0) X)) moldBat = some (A 0) := by
+  nock_open moldBat
+  simp [nock_exec]
+
+/-- **The bunt of the sample of the touched gate** `[*bell *(list bell) st]`,
+on any subject that holds the core of the mold `bell`, layer 1 and `st`
+where the formula reads them. -/
+theorem bg_touchBunt (S x : Noun) (h1 : slot? 262143 S = some anaTail) (h2 : slot? 1073741823 S = some layer1)
+    (h3 : slot? 4094 S = some x) : nock S bgTouchBunt = some (C bellBunt (C (A 0) x)) := by
+  rw [bgTouchBunt_eq]
+  simp only [nock_exec, h1, h2, h3, anaTail_bell, bell_mold, bell_mold_bat, bell_mold_bunt, layer1_list,
+    list_arm_run, builder_run, list_mold_bunt]
+
+set_option maxHeartbeats 2000000 in
+/-- **The `roll` over the touched callees**, in the step of the worklist with
+`touched`, `prev`, `new-bells`, `new`, `sites`, `rest`, `cur` pushed: the fold
+of `touchStep` over `~(tap in touched)` from `[~ st]`.  `hjet` as in
+`bg_touchGate`. -/
+theorem bg_touchRoll (a2 a3 a5 a6 wb qsN qN idcN pb gb datN jetB jetS jetC varsN : Noun)
+    (E : BEnv FinMap) (cur : Bell) (new : FinMap Bell (List Sock))
+    (hjet : ∀ b : Bell, nock (C jetB (C b.toNoun jetC)) jetB = some (A (if E.jetted b then 0 else 1)))
+    (touched : FinMap Bell Unit) (st : BSt FinMap) :
+    nock (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
+        (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+        bgTouchRoll
+      = (((Treap.tap touched).map Prod.fst).foldl (touchStep E cur new) (some ([], st))).map
+          fun r => C (listN (r.1.map Bell.toNoun)) (bstN r.2) := by
+  have hr := roll_gate_list Bell.toNoun (fun r : List Bell × BSt FinMap => C (listN (r.1.map Bell.toNoun)) (bstN r.2))
+    (fun c r => touchStep E cur new (some r) c) layer2 bgTouchGB bellBunt
+    (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
+      (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+    ((Treap.tap touched).map Prod.fst) ([], st)
+    (fun c _ r => bg_touchGate _ a2 a3 a5 a6 wb qsN qN (bstN st) idcN pb gb datN jetB jetS jetC varsN E cur new hjet
+      c r.1 r.2)
+  have hfold : ((Treap.tap touched).map Prod.fst).foldl (touchStep E cur new) (some ([], st))
+      = ((Treap.tap touched).map Prod.fst).foldlM (fun r c => touchStep E cur new (some r) c) ([], st) := by
+    rw [← foldl_bind_eq_foldlM]
+    congr 1
+  have htap : nock (C in.battery (C (FinMap.setNoun touched) layer2)) by.tap.arm
+      = some (listN (((Treap.tap touched).map Prod.fst).map Bell.toNoun)) := by
+    rw [List.map_map]; exact tap_in_setNoun touched
+  have hbunt := bg_touchBunt
+    (tgS (FinMap.setNoun touched) a2 a3 (new.toNoun socksN) a5 a6 cur.toNoun
+      (bgW wb qsN qN (bstN st) (loob E.frozen) idcN pb (bgG0 gb E.root.toNoun datN (C jetB (C jetS jetC)) varsN)))
+    (bstN st) (by simp only [nock_exec, tgS, bgW, bgG0]; kernel_rfl) (by simp only [nock_exec, tgS, bgW, bgG0])
+    (by simp only [nock_exec, tgS, bgW, bgG0])
+  rw [hfold, bgTouchRoll_eq, bgTap_eq]
+  generalize (Treap.tap touched).map Prod.fst = L at hr htap ⊢
+  simp only [tgS, bgW, bgG0, List.map_nil, show listN [] = A 0 from rfl] at hr hbunt ⊢
+  simp [nock_exec, roll.arm_at, roll_arm, in.arm_at, in_arm, in.tap.arm_at, htap, hbunt, hr]
+
 end Compiler
 end Formalization
