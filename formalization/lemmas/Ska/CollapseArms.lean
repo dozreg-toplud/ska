@@ -14,7 +14,8 @@ results are related.  Each lemma also says the arm of `+run` does not lower `bo-
 * `+past` / `+laze-past`: `pastL_rel` (a new bond: `ρ` gains the pair of the new block and the new
   identifier);
 * `+copy` / `+laze-copy`: `copyLazyL_rel`, `copyL_rel` (needs `ρ` one to one: the two arms merge
-  the forks and bonds that carry the same name). -/
+  the forks and bonds that carry the same name);
+* `+into` / `+laze-into`: `intoLoop_ord`, `intoLok_ord`, `intoSure_ord`, `intoLoopL_rel`, `intoL_rel`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -774,6 +775,213 @@ theorem copyL_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) {fir
   cases st_pure hc
   obtain ⟨c', ec, rc, bo⟩ := copyLazyL_rel hi _ _ _ _ _ _ _ _ ha hb el
   exact ⟨c', ec, rc, by rw [bo, (emit_bo eo).2]; omega⟩
+
+/-! ## `+into` -/
+
+/-- The `roll` at the end of `+into-need` on the shapes. -/
+theorem rollTack_ord : ∀ (tack : List (Bool × Need)) (acc : Need),
+    needToOrd (tack.foldl (fun acc e => side e.1 acc e.2) acc) =
+      (tack.map fun e => (e.1, needToOrd e.2)).foldl
+        (fun acc (e : Bool × NeedOrd) => if e.1 then consOrd acc e.2 else consOrd e.2 acc) (needToOrd acc)
+  | [], acc => rfl
+  | e :: rest, acc => by
+    rw [List.foldl_cons, rollTack_ord rest, List.map_cons, List.foldl_cons]
+    congr 1
+    unfold side
+    cases e.1
+    · simp only [Bool.false_eq_true, if_false]; exact needToOrd_consNeed _ _
+    · simp only [if_true]; exact needToOrd_consNeed _ _
+
+/-- **The loop of `+into-need` is the trap of `+laze-into` on the shape.** -/
+theorem intoLoop_ord (o : Nat) : ∀ (axe : Nat), axe ≠ 0 → ∀ (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
+    (g g' : Gen (TreapMap mugF)) (d r : Need), intoLoop o axe ned tack ops g = some ((d, r), g') →
+    intoGo axe (needToOrd ned) (tack.map fun e => (e.1, needToOrd e.2)) = some (needToOrd d, needToOrd r) ∧
+      g'.bo = g.bo := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro h0 ned tack ops g g' d r h
+    rw [intoLoop.eq_def] at h
+    rw [intoGo.eq_def]
+    by_cases h1 : axe = 1
+    · have h1' : axe ≤ 1 := by omega
+      rw [dif_pos h1'] at h
+      obtain ⟨u, g1, e1, h⟩ := st_bind h
+      cases st_pure h
+      rw [if_pos h1]
+      exact ⟨by rw [rollTack, rollTack_ord]; rfl, addOps_bo e1⟩
+    · have h1' : ¬ axe ≤ 1 := by omega
+      have hm := mas_lt axe (by omega)
+      have hm0 : mas axe ≠ 0 := by have := mas_pos axe (by omega); omega
+      rw [dif_neg h1'] at h
+      rw [if_neg h1, if_neg h0]
+      cases ned with
+      | none =>
+        obtain ⟨i1, i2⟩ := ih _ hm hm0 _ _ _ _ _ _ _ h
+        exact ⟨i1, i2⟩
+      | this x =>
+        dsimp only at h
+        obtain ⟨l, g1, e1, h⟩ := st_bind h
+        obtain ⟨r', g2, e2, h⟩ := st_bind h
+        obtain ⟨i1, i2⟩ := ih _ hm hm0 _ _ _ _ _ _ _ h
+        exact ⟨i1, by rw [i2, re_bo e2, re_bo e1]⟩
+      | pair p q =>
+        dsimp only at h
+        obtain ⟨i1, i2⟩ := ih _ hm hm0 _ _ _ _ _ _ _ h
+        refine ⟨?_, i2⟩
+        by_cases hc : cap axe = 2
+        · simpa [hc, needToOrd] using i1
+        · simpa [hc, needToOrd] using i1
+      | both x hh t =>
+        dsimp only at h
+        obtain ⟨⟨r1, n1⟩, g1, e1, h⟩ := st_bind h
+        obtain ⟨⟨r2, n2⟩, g2, e2, h⟩ := st_bind h
+        obtain ⟨i1, i2⟩ := ih _ hm hm0 _ _ _ _ _ _ _ h
+        refine ⟨?_, by rw [i2, (must_ord e2).2, (must_ord e1).2]⟩
+        by_cases hc : cap axe = 2
+        · simpa [hc, needToOrd, (must_ord e1).1, (must_ord e2).1] using i1
+        · simpa [hc, needToOrd, (must_ord e1).1, (must_ord e2).1] using i1
+
+/-- The `rep` of `+into-sure` over the looks is that of `+laze-into`. -/
+theorem intoLok_ord {axe : Nat} (h0 : axe ≠ 0) {lok ld lr : CSet} (h : intoLok axe lok = some (ld, lr)) :
+    intoLokS axe lok = some (ld, if axe = 1 then lr else HoonSet.put lr axe) := by
+  unfold intoLok at h
+  unfold intoLokS
+  have key : ∀ (l : List Nat) (init : Option (CSet × CSet)) (F : Option (CSet × CSet) → Nat → Option (CSet × CSet)),
+      (∀ acc a, F acc a = intoStep axe acc a) → l.foldl F init = l.foldl (intoStep axe) init := by
+    intro l
+    induction l with
+    | nil => intros; rfl
+    | cons a r ih => intro init F hF; rw [List.foldl_cons, List.foldl_cons, hF, ih _ F hF]
+  rw [key]
+  · rw [h]; rfl
+  · intro acc l
+    unfold intoStep
+    cases acc with
+    | none => rfl
+    | some pr =>
+      obtain ⟨d, r⟩ := pr
+      simp only [Option.bind_some, if_neg h0]
+      cases gep axe l with
+      | none => rfl
+      | some u =>
+        cases u with
+        | none => rfl
+        | some v =>
+          simp only [Option.map_some]
+          split <;> rfl
+
+/-- `+into-sure` is the sure part of `+laze-into`. -/
+theorem intoSure_ord {axe : Nat} {sur sd sr : Sure CSet} {o : Nat} {g g' : Gen (TreapMap mugF)}
+    (h : intoSure axe sur o g = some ((sd, sr), g')) (hn : NN sur.ned) :
+    axe ≠ 0 ∧ intoLokS axe sur.lok = some (sd.lok, sr.lok) ∧
+      intoNed axe (needToOrd sur.ned) = some (needToOrd sd.ned, needToOrd sr.ned) ∧ NN sd.ned ∧ NN sr.ned ∧
+      g'.bo = g.bo := by
+  unfold intoSure at h
+  obtain ⟨⟨ld, lr⟩, hl, h⟩ := Option.bind_eq_some_iff.1 h
+  obtain ⟨⟨⟨nd, nr⟩, g1⟩, hs, h⟩ := Option.map_eq_some_iff.1 h
+  cases h
+  unfold intoNeed at hs
+  by_cases h0 : axe = 0
+  · rw [if_pos h0] at hs; cases hs
+  · rw [if_neg h0] at hs
+    refine ⟨h0, intoLok_ord h0 hl, ?_⟩
+    unfold intoNed
+    by_cases h1 : axe = 1
+    · rw [if_pos h1] at hs ⊢
+      cases st_pure hs
+      exact ⟨rfl, hn, trivial, rfl⟩
+    · rw [if_neg h1] at hs ⊢
+      obtain ⟨i1, i2⟩ := intoLoop_ord o axe h0 _ _ _ _ _ _ _ hs
+      obtain ⟨n1, n2⟩ := nn_intoLoop o axe _ _ _ _ _ _ _ hs hn (fun e he => by cases he)
+      exact ⟨i1, n1, n2, i2⟩
+
+mutual
+/-- **`+into` against `+laze-into`**, the loop. -/
+theorem intoLoopL_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (a : Lazy CSet) (b : Laze CSet) (o : Nat)
+    (g g' : Gen (TreapMap mugF)) (d r : Lazy CSet), LzRel ρ a b → Lazy.intoLoopL axe a o g = some ((d, r), g') →
+    ∃ d' r', lazeInto axe b = some (d', r') ∧ LzRel ρ d d' ∧ LzRel ρ r r' ∧ g'.bo = g.bo
+  | Lazy.mk s f bd, Laze.mk s' f' b', o, g, g', d, r, hr, hs => by
+    obtain ⟨hn, e1, e2, hf, hb⟩ := lzRel_mk.1 hr
+    simp only [Lazy.intoLoopL] at hs
+    obtain ⟨⟨sd, sr⟩, g1, hss, hs⟩ := st_bind hs
+    obtain ⟨h0, hl, en, nd, nr, bo1⟩ := intoSure_ord hss hn
+    simp only [lazeInto, if_neg h0, e2, hl, Option.bind_some, e1, en, ← fkRel_isEmpty hf, ← bdRel_isEmpty hb]
+    by_cases hemp : (f.isEmpty && bd.isEmpty) = true
+    · simp only [hemp, if_true] at hs ⊢
+      cases st_pure hs
+      exact ⟨_, _, rfl, lzRel_ofSure nd rfl rfl, lzRel_ofSure nr rfl rfl, bo1⟩
+    · simp only [hemp, if_false, Bool.false_eq_true] at hs ⊢
+      obtain ⟨⟨fd, fr⟩, g2, hsf, hs⟩ := st_bind hs
+      obtain ⟨⟨bdd, bdr⟩, g3, hsb, hs⟩ := st_bind hs
+      cases st_pure hs
+      obtain ⟨fs, ef, rfd, rfr, bo2⟩ := intoForks_rel f f' _ _ fd fr hf hsf
+      obtain ⟨bs, eb, rbd, rbr, bo3⟩ := intoBonds_rel bd b' _ _ bdd bdr hb hsb
+      simp only [ef, eb, Option.bind_some, Option.map_some]
+      exact ⟨_, _, rfl, lazyPrune_rel (lzRel_mk.2 ⟨nd, rfl, rfl, rfd, rbd⟩),
+        lazyPrune_rel (lzRel_mk.2 ⟨nr, rfl, rfl, rfr, rbr⟩), by rw [bo3, bo2, bo1]⟩
+theorem intoForks_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (f : List (Lazy.ForkE CSet))
+    (f' : List ((Nat × Laze CSet) × (Nat × Laze CSet))) (g g' : Gen (TreapMap mugF)) (fd fr : List (Lazy.ForkE CSet)),
+    FkRel ρ f f' → Lazy.intoForks axe f g = some ((fd, fr), g') →
+    ∃ fs, intoF axe f' = some fs ∧ FkRel ρ fd (fs.map Prod.fst) ∧ FkRel ρ fr (fs.map Prod.snd) ∧ g'.bo = g.bo
+  | [], f', g, g', fd, fr, hf, hs => by
+    simp only [FkRel] at hf; subst hf
+    simp only [Lazy.intoForks] at hs
+    cases st_pure hs
+    exact ⟨[], rfl, fkRel_nil, fkRel_nil, rfl⟩
+  | ((oy, y), (on, n)) :: r, f', g, g', fd, fr, hf, hs => by
+    simp only [FkRel] at hf
+    obtain ⟨iy, y', jn, n', r', rfl, h1, h2, hy, hn, hr⟩ := hf
+    simp only [Lazy.intoForks] at hs
+    obtain ⟨⟨yd, yr⟩, g1, hsy, hs⟩ := st_bind hs
+    obtain ⟨⟨nd, nr⟩, g2, hsn, hs⟩ := st_bind hs
+    obtain ⟨⟨rd, rr⟩, g3, hsr, hs⟩ := st_bind hs
+    cases st_pure hs
+    obtain ⟨yd', yr', ey, ryd, ryr, bo1⟩ := intoLoopL_rel y y' oy _ _ yd yr hy hsy
+    obtain ⟨nd', nr', en, rnd, rnr, bo2⟩ := intoLoopL_rel n n' on _ _ nd nr hn hsn
+    obtain ⟨fs, ef, rfd, rfr, bo3⟩ := intoForks_rel r r' _ _ rd rr hr hsr
+    simp only [intoF, ey, en, ef, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_, ?_, by rw [bo3, bo2, bo1]⟩
+    · simp only [List.map_cons, FkRel]
+      exact ⟨_, _, _, _, _, rfl, h1, h2, ryd, rnd, rfd⟩
+    · simp only [List.map_cons, FkRel]
+      exact ⟨_, _, _, _, _, rfl, h1, h2, ryr, rnr, rfr⟩
+theorem intoBonds_rel {ρ : Nat → Nat → Prop} {axe : Nat} : ∀ (bd : List (Nat × Lazy CSet)) (b' : List (Nat × Laze CSet))
+    (g g' : Gen (TreapMap mugF)) (bdd bdr : List (Nat × Lazy CSet)), BdRel ρ bd b' →
+    Lazy.intoBonds axe bd g = some ((bdd, bdr), g') →
+    ∃ bs, intoB axe b' = some bs ∧ BdRel ρ bdd (bs.map Prod.fst) ∧ BdRel ρ bdr (bs.map Prod.snd) ∧ g'.bo = g.bo
+  | [], b', g, g', bdd, bdr, hb, hs => by
+    simp only [BdRel] at hb; subst hb
+    simp only [Lazy.intoBonds] at hs
+    cases st_pure hs
+    exact ⟨[], rfl, bdRel_nil, bdRel_nil, rfl⟩
+  | (o, l) :: r, b', g, g', bdd, bdr, hb, hs => by
+    simp only [BdRel] at hb
+    obtain ⟨i, l', r', rfl, h1, hl, hr⟩ := hb
+    simp only [Lazy.intoBonds] at hs
+    obtain ⟨⟨ld, lr⟩, g1, hsl, hs⟩ := st_bind hs
+    obtain ⟨⟨rd, rr⟩, g2, hsr, hs⟩ := st_bind hs
+    cases st_pure hs
+    obtain ⟨ld', lr', el, rld, rlr, bo1⟩ := intoLoopL_rel l l' o _ _ ld lr hl hsl
+    obtain ⟨bs, eb, rbd, rbr, bo2⟩ := intoBonds_rel r r' _ _ rd rr hr hsr
+    simp only [intoB, el, eb, Option.bind_some, Option.map_some]
+    refine ⟨_, rfl, ?_, ?_, by rw [bo2, bo1]⟩
+    · simp only [List.map_cons, BdRel]
+      exact ⟨_, _, _, rfl, h1, rld, rbd⟩
+    · simp only [List.map_cons, BdRel]
+      exact ⟨_, _, _, rfl, h1, rlr, rbr⟩
+end
+
+/-- **`+into` against `+laze-into`.** -/
+theorem intoL_rel {ρ : Nat → Nat → Prop} {nex : NextL CSet} {b : Laze CSet} {axe : Nat} {g g' : Gen (TreapMap mugF)}
+    {d r : Lazy CSet} {o : Nat} (hr : LzRel ρ nex.laz b) (hs : intoL nex axe g = some ((d, r, o), g')) :
+    ∃ d' r', lazeInto axe b = some (d', r') ∧ LzRel ρ d d' ∧ LzRel ρ r r' ∧ g.bo ≤ g'.bo := by
+  unfold intoL at hs
+  obtain ⟨o1, g1, e1, hs⟩ := st_bind hs
+  obtain ⟨⟨d1, r1⟩, g2, e2, hs⟩ := st_bind hs
+  cases st_pure hs
+  obtain ⟨d', r', el, rd, rr, bo⟩ := intoLoopL_rel _ _ _ _ _ _ _ hr e2
+  exact ⟨d', r', el, rd, rr, by rw [bo, (emit_bo e1).2]; omega⟩
 
 end Comp
 end SkaModel

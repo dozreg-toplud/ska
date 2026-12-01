@@ -8,7 +8,7 @@ identifiers (`Inv`), the lazy need and the `laze` they return are related (`LzRe
 correspondence that extends `ρ` and is bounded by the new states.
 
 **`sim_run`**: `SimAt (runLCS2 env snd sup n) (runShape (shapeEnvOf x env) sup n)` for every nomm
-`n` of the fragment `simFrag` (ONE induction on the nomm, every goal and `sup`), and
+`n` of the fragment `simFrag` (cons, `%0`, `%1`, `%3`, `%4`, `%5`, `%7`, `%10`) (ONE induction on the nomm, every goal and `sup`), and
 **`collapseAgree_frag`**: `CollapseAgree x env snd m` where `m.nm` is in the fragment.
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
@@ -334,6 +334,7 @@ def simFrag : Nomm → Bool
   | Nomm.n4 p => simFrag p
   | Nomm.n5 p q => simFrag p && simFrag q
   | Nomm.n7 p q => simFrag p && simFrag q
+  | Nomm.n10 _ v q => simFrag v && simFrag q
   | _ => false
 
 /-- **`+run` against `+run-shape`**, on the fragment: ONE induction on the nomm, over every goal
@@ -576,7 +577,31 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2, r2⟩
   | Nomm.n2 _ _ _, hf, _ => by simp [simFrag] at hf
   | Nomm.n6 _ _ _, hf, _ => by simp [simFrag] at hf
-  | Nomm.n10 _ _ _, hf, _ => by simp [simFrag] at hf
+  | Nomm.n10 a v q, hf, sup => by
+    simp only [simFrag, Bool.and_eq_true] at hf
+    have ihv := sim_run env snd x v hf.1 sup
+    have ihq := sim_run env snd x q hf.2 sup
+    intro gL gS region s s' st st' ρ nex l hg hi hr hs
+    simp only [runLCS2] at hr
+    simp only [runShape] at hs
+    obtain ⟨next, s1, e1, hr1⟩ := st_bind hr
+    obtain ⟨⟨don, rec, o⟩, s2, e2, hr2⟩ := st_bind hr1
+    obtain ⟨nexR, s3, e3, hr3⟩ := st_bind hr2
+    obtain ⟨⟨don', rec'⟩, st1, f1, hs1⟩ := st_bind hs
+    obtain ⟨rec2, st2, f2, hs2⟩ := st_bind hs1
+    clear hr hr1 hr2 hs hs1
+    obtain ⟨g1, e1', rfl⟩ := liftS_some e1
+    obtain ⟨g2, e2', rfl⟩ := liftS_some e2
+    obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+    obtain ⟨f1', rfl⟩ := shLift_some f1
+    obtain ⟨rn, b1⟩ := simpleNextL_rel hg e1'
+    obtain ⟨d', r', ei, rd, rr, b2⟩ := intoL_rel rn e2'
+    rw [ei] at f1'
+    cases f1'
+    have i2 := hi.mono (Nat.le_trans b1 b2) (Nat.le_refl _)
+    obtain ⟨ρ1, le1, i1, r1⟩ := pastL_rel (env := SccLoop.shapeEnvOf x env) rfl rr i2 e3' f2
+    obtain ⟨ρ2, le2, i2', r2⟩ := pair_tail ihv ihq q (LzRel.mono le1 _ _ rd) r1 i1 (Nat.le_refl _) hr3 hs2
+    exact ⟨ρ2, fun o i h => le2 _ _ (le1 _ _ h), i2', r2⟩
   | Nomm.n11s _ _ _, hf, _ => by simp [simFrag] at hf
   | Nomm.n11d _ _ _ _, hf, _ => by simp [simFrag] at hf
   | Nomm.n12 _ _, hf, _ => by simp [simFrag] at hf
