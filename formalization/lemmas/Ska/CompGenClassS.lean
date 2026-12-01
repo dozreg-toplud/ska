@@ -15,7 +15,7 @@ at `q`'s result, which may have entries (`%6`'s fork labels), so `p` needs
 `NextGCS`.
 
 `Frag0`: `[0 a]`, `[1 k]`, the cons, `[7 p q]` with `p` of `ConsFrag`,
-`[6 c a b]` with the test of `GenFrag` (`%6`-free), `[4 p]`, `[3 p]`, `[5 p q]`.  It is NOT in `FragX`:
+`[6 c a b]` with the test of `PickFrag` (`GenFrag` leaves and `%6`s of them), `[4 p]`, `[3 p]`, `[5 p q]`.  It is NOT in `FragX`:
 `[[7 [1 0] [6 [1 0] [1 1] [1 2]]] [1 0]]` is in `Frag0`, and `FragX` has a
 `%6` under the `q` of a `%7` only when `p` is `[0 axe]` (`FragX.sevenFrom`).
 The closures of the cons, `%7` and `%6` are exact `Prop`s here
@@ -68,11 +68,14 @@ theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA
   | n7 _ _ ihp ihq => exact CallTreeA.seven ihp ihq
 
 /-- **The tests of `%6` that `%pick` takes** (`doneGS_pickFrag`): a `GenFrag`
-test, or a `%6` of such tests (whose branches run under the same `%pick`). -/
+test, a `%6` of such tests (whose branches run under the same `%pick`), or a
+`[7 p q]` with `p` of `ConsFrag` and `q` such a test (`q` under the same
+`%pick`, `p` under `%next` at `q`'s result). -/
 inductive PickFrag : Noun → Nomm → Prop
   | gen {f : Noun} {nm : Nomm} : GenFrag f nm → PickFrag f nm
   | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → PickFrag fa a → PickFrag fb b →
       PickFrag (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+  | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → PickFrag fc q → PickFrag (n3 (A 7) fb fc) (Nomm.n7 p q)
 
 /-- **The fragment beyond `FragX`.** -/
 inductive Frag0 : Noun → Nomm → Prop
@@ -80,22 +83,31 @@ inductive Frag0 : Noun → Nomm → Prop
   | n1 (k : Noun) : Frag0 (quote k) (Nomm.n1 k)
   | cons {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (C fp fq) (Nomm.cons p q)
   | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → Frag0 fc q → Frag0 (n3 (A 7) fb fc) (Nomm.n7 p q)
-  | n6 {fc fa fb : Noun} {c a b : Nomm} : GenFrag fc c → Frag0 fa a → Frag0 fb b →
+  | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → Frag0 fa a → Frag0 fb b →
       Frag0 (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
   | n4 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 4) f) (Nomm.n4 p)
   | n3 {f : Noun} {p : Nomm} : Frag0 f p → Frag0 (C (A 3) f) (Nomm.n3 p)
   | n5 {fp fq : Noun} {p q : Nomm} : Frag0 fp p → Frag0 fq q → Frag0 (n3 (A 5) fp fq) (Nomm.n5 p q)
 
-theorem Frag0.to6 {f : Noun} {nm : Nomm} (h : Frag0 f nm) : GenFrag6 f nm := by
+theorem PickFrag.pure {f : Noun} {nm : Nomm} (h : PickFrag f nm) : nm.pure = true := by
   induction h with
-  | n0 ha => exact GenFrag6.n0 ha
-  | n1 k => exact GenFrag6.n1 k
-  | cons _ _ ihp ihq => exact GenFrag6.cons ihp ihq
-  | n7 hp _ ihq => exact GenFrag6.n7 hp.toGen.to6 ihq
-  | n6 hc _ _ iha ihb => exact GenFrag6.n6 hc iha ihb
-  | n4 _ ih => exact GenFrag6.n4 ih
-  | n3 _ ih => exact GenFrag6.n3 ih
-  | n5 _ _ ihp ihq => exact GenFrag6.n5 ihp ihq
+  | gen hc => exact genFrag_pure hc
+  | n6 _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
+  | n7 hp _ ihq => simp [Nomm.pure, genFrag_pure hp.toGen, ihq]
+
+theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := by
+  induction h with
+  | n0 _ => rfl
+  | n1 _ => rfl
+  | cons _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+  | n7 hp _ ihq => simp [Nomm.pure, genFrag_pure hp.toGen, ihq]
+  | n6 hc _ _ iha ihb => simp [Nomm.pure, hc.pure, iha, ihb]
+  | n4 _ ih => simp [Nomm.pure, ih]
+  | n3 _ ih => simp [Nomm.pure, ih]
+  | n5 _ _ ihp ihq => simp [Nomm.pure, ihp, ihq]
+
+theorem Frag0.cell {f : Noun} {nm : Nomm} (h : Frag0 f nm) : ∃ a b, f = C a b := by
+  cases h <;> exact ⟨_, _, rfl⟩
 
 theorem ConsFrag.to0 {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : Frag0 f nm := by
   induction h with
@@ -117,10 +129,10 @@ def Closed0N7 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
     (∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fc q) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q)
 
-/-- **`%6` under `%next` at an entry-free goal**: the test `%6`-free, the
-branches in the class. -/
+/-- **`%6` under `%next` at an entry-free goal**: the test of `PickFrag`,
+the branches in the class. -/
 def Closed0N6 (lib : Lib) (N : Needs) (env : CallEnv) : Prop :=
-  ∀ {fc fa fb : Noun} {c a b : Nomm}, GenFrag fc c → Frag0 fa a → Frag0 fb b →
+  ∀ {fc fa fb : Noun} {c a b : Nomm}, PickFrag fc c → Frag0 fa a → Frag0 fb b →
     (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fa a) → (∀ P, NextGC0 (S := S) (Map := Map) lib N env P fb b) →
     ∀ P, NextGC0 (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
 

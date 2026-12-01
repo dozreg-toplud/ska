@@ -6,6 +6,7 @@ of `+mink` off (the reference).  `RUNHOON_LIB=path` takes another nock-compilati
 needs the harness `~/work/ska-scratch/nocw/nct` and `samx5.hoon` beside it.
 
 * `fix.hoon`        22 formulas, `+eval-top` against `+mock`
+* `six300.hoon`     (track C, 2026-12-01) `+eval-top` against `+mink` on 18 cases: a `%6` whose test holds 300 nested `%6` (in the test's test, in its branch, mixed), at the top (`%done`) and in a cons (`%next`), on `[1 1]`, `[1 2]`, `5`: all the same (`[%done %bad 0]`, 900 s limit, about 30 s).  The bound `sixCount ≤ 255` of `KeepX` / `TagX` is the proofs', not the compiler's
 * `stale.hoon`      the stale entry of `+analyze` (fixed in fefb95d)
 * `sect.hoon`       the threading cases of `+sect` through `+eval-top`
 * `sect2.hoon`      the same on the code before `+optimize`

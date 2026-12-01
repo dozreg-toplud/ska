@@ -34,6 +34,9 @@ goal asks nothing (`wutConv`).
 * `PickRes`, `pickRes_genFrag`, `pickD_genFrag`, `WrapL.res`,
   `six_done_res`, **`cm2_done_n6`**: `[6 c a b]` under `%done` (`six_doneGD`,
   the fork small or past `+lazy-max`, and the result side of `DoneGS`).
+* `doneGS_pickFrag`, **`closed0_n6 : Closed0N6`**: a `PickFrag` test (a `%6`
+  of `%6`s) in the class at `%pick`, so `%6` under `%next` at an entry-free
+  goal with such a test (`closed0_n6_ent`).
 * `doneGS_frag0`, **`contract_frag0_of6`**: the contract on every root of
   `Frag0`, no premise.
 -/
@@ -522,7 +525,7 @@ this r-q]` is the cons with given halves (`pairG0`). -/
 theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib N env := by
   intro fp fq p q hp hq Hp Hq P sup region g0 g1 L th nex H hL hr
   have M : MinkC5 lib P (n3 (A 5) fp fq) fp fq := minkC5_five lib P fp fq
-  have hfb := genFrag6_cell hp.to6
+  have hfb := hp.cell
   have hb0 := H.bo
   have hj := H.goal.jmp
   have hta := H.ta
@@ -703,7 +706,7 @@ theorem cm2_done_n5 (lib : Lib) (N : Needs) (env : CallEnv) {fp fq : Noun} {p q 
   obtain rfl := hg.done
   simp only [CGoal.toL] at hr
   have M : MinkC5 lib P (n3 (A 5) fp fq) fp fq := minkC5_five lib P fp fq
-  have hfb := genFrag6_cell hp.to6
+  have hfb := hp.cell
   obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, hc, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
     five_done_pre (lib := lib) b0 d0 hu hcb hr
   have Pp : PremG (Map := Map) (ofSure (pairReg a : Sure S)) (jmp0 o) g' :=
@@ -933,12 +936,19 @@ theorem cm2_done_n6 (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c
       six_done_res lib N env (Hc P) (Ha P) (Hb P) hg b0 d0 hu hcl hcb hr⟩
 
 /-- **Every test of `PickFrag` is in the class at `%pick`**: a `GenFrag`
-leaf (`doneGS_genFrag_pick`), a `%6` by `cm2_done_n6` at `pk` true. -/
+leaf (`doneGS_genFrag_pick`), a `%6` by `cm2_done_n6`, a `[7 p q]` by
+`cm2_done_n7`, both at `pk` true. -/
 theorem doneGS_pickFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : PickFrag f nm) :
     ∀ P, DoneGS S Map lib N env P f nm true := by
   induction hf with
   | gen h => exact doneGS_genFrag_pick lib N env h
   | n6 _ _ _ ihc iha ihb => exact cm2_done_n6 lib N env ihc iha ihb
+  | n7 hp _ ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
+
+/-- **`%6` under `%next` at an entry-free goal, no premise**: the test of
+`PickFrag` in the class at `%pick` (`doneGS_pickFrag`). -/
+theorem closed0_n6 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N6 S Map lib N env :=
+  fun hc _ _ Ha Hb => closed0_n6_ent lib N env hc (doneGS_pickFrag lib N env hc) Ha Hb
 
 /-! ## The contract on `Frag0` -/
 
@@ -957,7 +967,7 @@ theorem doneGS_frag0 (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : No
         (closed0_n4 lib N env) (closed0_n3 lib N env) (closed0_n5 lib N env) (Frag0.cons hp hq) P)
   | n7 hp _ ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
   | n6 hc _ _ iha ihb =>
-    exact cm2_done_n6 lib N env (doneGS_genFrag_pick lib N env hc) iha ihb
+    exact cm2_done_n6 lib N env (doneGS_pickFrag lib N env hc) iha ihb
   | n5 hp hq _ _ => exact cm2_done_n5 lib N env hp hq (nextGC0_all_of (closed0_cons lib N env)
       (closed0_n7 lib N env) (closed0_n6 lib N env) (closed0_n4 lib N env) (closed0_n3 lib N env)
       (closed0_n5 lib N env) hp) (nextGC0_all_of (closed0_cons lib N env) (closed0_n7 lib N env)
