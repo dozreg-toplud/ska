@@ -22,6 +22,9 @@ field is discharged (and the two former fields of `GateRestH`, `UnaryGate8.lean`
 All rest on `keysCongr_treap` (`Compiler/TreapRing.lean`): the treap lists the labels of two block
 maps with the same labels in the same order, so the two `+to-straight` folds number the registers
 alike.  No hypothesis on `D`, the table or the state is used.
+
+The soft model's twin (`softR D` against `softR (noRingD D)`, `Comp.ringsS`) is `softR_rings` in
+`Glue/RingSoftR.lean`.
 -/
 
 set_option linter.unusedSectionVars false

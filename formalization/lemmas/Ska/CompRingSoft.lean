@@ -286,14 +286,11 @@ theorem callLS_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp r
 section Keys
 variable [HoonMapKeys Map]
 
-/-- `runLC` at a nomm with no call does not read the environment. -/
-theorem runLC_n0_sim (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S) (region : List Nat) :
-    CMSim (Map := Map) B (runLC env sup (Nomm.n0 ax) goal region) (runLC env.noRing sup (Nomm.n0 ax) goal region) := by
-  simp only [runLC]; cmsim
-
-theorem runLC_n1_sim (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat) :
-    CMSim (Map := Map) B (runLC env sup (Nomm.n1 k) goal region) (runLC env.noRing sup (Nomm.n1 k) goal region) := by
-  simp only [runLC]; cmsim
+/-- `runLC` at a leaf (`%0`, `%1`) does not read the environment. -/
+theorem runLC_leaf_sim (env : CallEnv) (sup : Option Nomm) (nm : Nomm)
+    (h : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k) (goal : CGoalL S) (region : List Nat) :
+    CMSim (Map := Map) B (runLC env sup nm goal region) (runLC env.noRing sup nm goal region) := by
+  rcases h with ⟨ax, rfl⟩ | ⟨k, rfl⟩ <;> (simp only [runLC]; cmsim)
 
 /-- **The soft run through rings simulates the soft run with no ring**, the entries of
 `soft.gen` equal but for the ring. -/
@@ -301,8 +298,10 @@ theorem runLCS2_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd
     ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
       SSim (Map := Map) B env.ring (runLCS2 env snd sup nm goal region) (runLCS2 env.noRing snd sup nm goal region) := by
   intro nm
-  have h0 := runLC_n0_sim (S := S) (Map := Map) (B := B) env
-  have h1 := runLC_n1_sim (S := S) (Map := Map) (B := B) env
+  have h0 : ∀ sup ax (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n0 ax) goal region)
+      (runLC env.noRing sup (Nomm.n0 ax) goal region) := fun sup ax => runLC_leaf_sim env sup _ (Or.inl ⟨ax, rfl⟩)
+  have h1 : ∀ sup k (goal : CGoalL S) region, CMSim (Map := Map) B (runLC env sup (Nomm.n1 k) goal region)
+      (runLC env.noRing sup (Nomm.n1 k) goal region) := fun sup k => runLC_leaf_sim env sup _ (Or.inr ⟨k, rfl⟩)
   induction nm <;> intro sup goal region <;> simp only [runLCS2, noRing_cod] <;> cmsim
 
 end Keys
