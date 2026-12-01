@@ -1,5 +1,6 @@
 import lemmas.Ska.CollapseArms
 import lemmas.Ska.CompEnvCongr
+import lemmas.Ska.RunShapeSofs
 
 /-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3, M4)
 
@@ -331,15 +332,32 @@ theorem simpleNextL_rel {ρ : Nat → Nat → Prop} {gL : CGoalL CSet} {gS : Goa
 /-! ## The simulation -/
 
 /-- **The invariant of the two states**: `ρ` is one to one and bounded by `bo-gen` and `id-gen`
-(`Inv`), and the soft blocks correspond to the soft identifiers (`SfRel`: for now, none on either
-side). -/
+(`Inv`), and a block that `ρ` names is in `soft.gen` exactly when its identifier is in `sofs`
+(`SfRel`, with the bounds that keep a new block and a new identifier soft on neither side). -/
 structure SInv (ρ : Nat → Nat → Prop) (s : GenSf (TreapMap mugF)) (st : RSt CSet) : Prop where
   inv : Inv ρ s.g.bo st.idg
-  sf : SfRel ρ s.isSoft (sofsHas st.sofs)
+  sf : SfRel ρ s.g.bo st.idg s.isSoft (sofsHas st.sofs)
 
 theorem SInv.up {ρ : Nat → Nat → Prop} {s s' : GenSf (TreapMap mugF)} {st : RSt CSet} (h : SInv ρ s st)
     (u : StUp s s') : SInv ρ s' st :=
-  ⟨h.inv.mono u.bo (Nat.le_refl _), by rw [u.sf]; exact h.sf⟩
+  ⟨h.inv.mono u.bo (Nat.le_refl _), by rw [u.sf]; exact h.sf.mono u.bo (Nat.le_refl _)⟩
+
+/-- A block emitted after the invariant held is not soft. -/
+theorem SInv.fresh {ρ : Nat → Nat → Prop} {s s1 s2 : GenSf (TreapMap mugF)} {st : RSt CSet} (h : SInv ρ s st)
+    (u1 : StUp s s1) (u2 : StUp s1 s2) {o : Nat} (ho : o = s1.g.bo) : s2.isSoft o = false := by
+  rw [u2.sf, u1.sf]
+  cases e : s.isSoft o with
+  | false => rfl
+  | true =>
+    have h1 := h.sf.blk o e
+    have h2 := u1.bo
+    omega
+
+/-- The block of an `+emit` is `bo-gen`. -/
+theorem emitS_fresh {s s' : GenSf (TreapMap mugF)} {b : Blob} {o : Nat}
+    (h : liftS (emit b) s = some (o, s')) : o = s.g.bo := by
+  obtain ⟨g', e, -⟩ := liftS_some h
+  exact (emit_bo e).1
 
 /-- The goals a simulation is asked at: every goal (`nxt = true`), or `%done` and `%pick` only
 (`nxt = false`: the place of a `%6` whose case under `%next` is not proved). -/
@@ -470,19 +488,18 @@ theorem GoRel.mono {ρ ρ' : Nat → Nat → Prop} (hρ : ∀ o i, ρ o i → ρ
   · trivial
   · exact LzRel.mono hρ _ _ h
 
-/-- **`+lazy-shut` against the test `+laze-big` of `+run-shape`**, where no block and no identifier
-is soft: a big need is shut into one register (`this`), another one is kept. -/
+/-- **`+lazy-shut` against the test `+laze-big` of `+run-shape`**, where a block that `ρ` names is
+in `soft.gen` exactly when its identifier is soft (`so`): a big need is shut into one register
+(`this`), another one is kept. -/
 theorem lazyShutS_rel {ρ : Nat → Nat → Prop} {o : Nat} {laz laz' : Lazy CSet} {lz : Laze CSet}
-    {s s' : GenSf (TreapMap mugF)} {so : Nat → Bool} (hsf : ∀ o, s.isSoft o = false) (hso : ∀ i, so i = false)
+    {s s' : GenSf (TreapMap mugF)} {so : Nat → Bool} (hss : ∀ o i, ρ o i → s.isSoft o = so i)
     (hr : LzRel ρ laz lz) (h : lazyShutS o laz s = some (laz', s')) :
     StUp s s' ∧ LzRel ρ laz' (if lazeBig so lz then thisL else lz) := by
-  have hsf' : s.isSoft = Lazy.noSoft := funext hsf
-  have hso' : so = Lazy.noSoft := funext hso
-  have hb : Lazy.lazyBig laz = lazeBig Lazy.noSoft lz := lazyBig_rel hr
+  have hb : Lazy.lazyBig (Lazy.softLess s.isSoft laz) = lazeBig so lz := lazyBig_rel hss hr
   unfold lazyShutS at h
-  simp only [withSoft, hsf', Lazy.softLess_noSoft] at h
-  rw [hso', ← hb]
-  cases hbig : Lazy.lazyBig laz
+  simp only [withSoft] at h
+  rw [← hb]
+  cases hbig : Lazy.lazyBig (Lazy.softLess s.isSoft laz)
   · rw [hbig] at h
     simp only [Bool.not_false, ↓reduceIte] at h
     cases st_pure h
@@ -502,7 +519,8 @@ against `sixBranch`): the two branches, two new blocks against the two identifie
 `+laze-sect`, `+past-fork`, the test under `%pick`, `+lazy-shut` of a big need, `+copy`. -/
 theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     {rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt false rp rp') {nxt : Bool} (hq : SimAt nxt rq rq')
+    {rp' rq' rr' : GoalS CSet → SM CSet (Laze CSet)} (hp : SimAt false rp rp') (hup : ∀ g, SoUp (rp' g)) {nxt : Bool}
+    (hq : SimAt nxt rq rq')
     (hrr : SimAt nxt rr rr') (p : Nomm) {gL : CGoalL CSet} {gS : GoalS CSet} {region : List Nat} {ρ : Nat → Nat → Prop}
     {s s' : GenSf (TreapMap mugF)} {st st' : RSt CSet} {nex : NextL CSet} {l : Laze CSet}
     (hgo : GoOK nxt gL) (hg : GoRel ρ gL gS) (hi : SInv ρ s st)
@@ -565,13 +583,18 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   cases st_pure f3
   have i3 : SInv (ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1)) ⟨g6, s2.soft⟩
       ⟨st2.idg + 1 + 1, st2.sofs⟩ := by
-    refine ⟨?_, i2.sf.mono⟩
-    have h1 := i2.inv.ext (Nat.le_refl _) (Nat.le_refl _)
-    have h2 := h1.ext (Nat.le_of_eq bo3.symm) (Nat.le_refl _)
     have e : g6.bo = g3.bo + 1 := by rw [bo6, bo5, bo4]
-    show Inv _ g6.bo (st2.idg + 1 + 1)
-    rw [e]
-    exact h2
+    refine ⟨?_, ?_⟩
+    · have h1 := i2.inv.ext (Nat.le_refl _) (Nat.le_refl _)
+      have h2 := h1.ext (Nat.le_of_eq bo3.symm) (Nat.le_refl _)
+      show Inv _ g6.bo (st2.idg + 1 + 1)
+      rw [e]
+      exact h2
+    · have h1 := i2.sf.ext (Nat.le_refl _) (Nat.le_refl _)
+      have h2 := h1.ext (Nat.le_of_eq bo3.symm) (Nat.le_refl _)
+      show SfRel _ g6.bo (st2.idg + 1 + 1) s2.isSoft (sofsHas st2.sofs)
+      rw [e]
+      exact h2
   have le3 : ∀ o i, ρ2 o i → ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1) o i :=
     fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)
   have rsect : LzRel (ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1))
@@ -597,18 +620,19 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
   -- the test
   obtain ⟨ρ4, le4, i4, r4⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 g3.bo)) GoalS.pick _ _ _ _ _ _ _ _ (goOK_pick _ _ _) trivial i3 e8 f6
   have rl := LzRel.mono le4 _ _ rpf
-  have hso : ∀ i, sofsHas st2.sofs i = false := i2.sf.idn
-  -- `+lazy-shut` and `+copy`
-  have hsf8 : s8.isSoft = Lazy.noSoft := funext i4.sf.blk
-  simp only [withSoft, hsf8, Lazy.softLess_noSoft] at hr8
-  have hb : Lazy.lazyBig lazy = lazeBig Lazy.noSoft lz2 := lazyBig_rel rpf
-  have hso' : sofsHas st2.sofs = Lazy.noSoft := funext hso
+  -- the soft identifiers of the need are those of the state BEFORE the test: `+run-shape` tests
+  -- `+laze-big` before it runs the test of the `%6`, `+run` tests `+lazy-big` after
+  have hup6 := (hup GoalS.pick).le _ _ _ f6
+  have hss : ∀ o i, ext1 (ext1 ρ2 s2.g.bo st2.idg) g3.bo (st2.idg + 1) o i → s8.isSoft o = sofsHas st2.sofs i :=
+    fun o i h => (i4.sf.eq o i (le4 o i h)).trans (hup6.2 i (i3.inv.bnd o i h).2)
+  have hb : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy) = lazeBig (sofsHas st2.sofs) lz2 := lazyBig_rel hss rpf
+  simp only [withSoft] at hr8
   refine ⟨ρ4, fun o i h => le4 _ _ (le3 _ _ (le2 _ _ (le1 _ _ h))), ?_⟩
-  cases hbig : Lazy.lazyBig lazy
+  cases hbig : Lazy.lazyBig (Lazy.softLess s8.isSoft lazy)
   · rw [hbig] at hr8
     simp only [Bool.not_false, ↓reduceIte] at hr8
     have hs7 : (shLiftS (lazeCopy lc lz2) : SM CSet (Laze CSet)) st6 = some (l, st') := by
-      have h0 : lazeBig (sofsHas st2.sofs) lz2 = false := by rw [hso', ← hb, hbig]
+      have h0 : lazeBig (sofsHas st2.sofs) lz2 = false := by rw [← hb, hbig]
       simpa only [h0, Bool.false_eq_true, ↓reduceIte] using hs6
     exact copyS_rel i4 r4 rl hr8 hs7
   · rw [hbig] at hr8
@@ -616,8 +640,8 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
     obtain ⟨o, s9, e9, hr9⟩ := st_bind hr8
     obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
     have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
-    obtain ⟨u10, rl'⟩ := lazyShutS_rel (so := sofsHas st2.sofs) (fun o => by rw [u9.sf]; exact i4.sf.blk o) hso rl e10
-    exact copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 rl' hr10 hs6
+    obtain ⟨u10, rl'⟩ := lazyShutS_rel (so := sofsHas st2.sofs) (fun o i h => by rw [u9.sf]; exact hss o i h) rpf e10
+    exact copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4 _ _ rl') hr10 hs6
 
 /-! ## The direct call -/
 
@@ -1183,7 +1207,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     clear f0 f0'
     -- the call that is not dropped, from the block of the call on
     have main : ∀ (bNed : NeedOrd) (subNed : Need) (callBlock : Nat) (s2 : GenSf (TreapMap mugF)),
-        NN subNed → needToOrd subNed = bNed → StUp s s2 →
+        NN subNed → needToOrd subNed = bNed → StUp s s2 → s2.isSoft callBlock = false →
         (do
           let lf ← (if safeFolFol q then pure noneL
             else runShape (SccLoop.shapeEnvOf x env) sup q (GoalS.next noneL) : SM CSet (Laze CSet))
@@ -1201,9 +1225,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
           liftS (copyL nexSub nexFol.laz)) s2 = some (nex, s') →
         ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ SInv ρ' s' st' ∧ LzRel ρ' nex.laz l := by
-      intro bNed subNed callBlock s2 hnn hord hu hs hr
+      intro bNed subNed callBlock s2 hnn hord hu hb hs hr
       obtain ⟨nexArg, s3, e3, hr⟩ := st_bind hr
-      have hb := (hi.up hu).sf.blk callBlock
       simp only [withSoft, hb, Bool.false_eq_true, ↓reduceIte] at e3
       cases st_pure e3
       exact call_tail ihp ihq p q (lzRel_ofSure hnn hord.symm rfl) (hi.up hu) hr hs
@@ -1232,7 +1255,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         have u2 := (boUpS_kerfS _).le _ _ _ a2
         have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
         exact main bNed subNed _ _ hnn hord
-          ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans (u2.trans u3))) hs hr2
+          ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans (u2.trans u3)))
+          (hi.fresh ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans u2)) u3 (emitS_fresh a3)) hs hr2
     · -- `%done`
       simp only [runLCS2, callLS] at hr
       cases hneed : env.need b with
@@ -1253,7 +1277,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         cases st_pure e2
         have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
         exact main bNed subNed _ _ hnn hord
-          ((StUp.gen (Nat.le_of_eq bo1.symm)).trans u3) hs hr2
+          ((StUp.gen (Nat.le_of_eq bo1.symm)).trans u3)
+          (hi.fresh (StUp.gen (Nat.le_of_eq bo1.symm)) u3 (emitS_fresh a3)) hs hr2
     · -- `[%next laz]`
       have hne := noneEq_rel _ _ hg
       by_cases hd : (env.pure b && Lazy.noneEquivalentL laz) = true
@@ -1290,7 +1315,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           have u2 := (boUpS_kerfS _).le _ _ _ a2
           have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
           exact main bNed subNed _ _ hnn hord
-            ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans (u2.trans u3))) hs hr2
+            ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans (u2.trans u3)))
+            (hi.fresh ((StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans u2)) u3 (emitS_fresh a3)) hs hr2
   | Nomm.n2 _ _ (some (_, some _)), _, hf, _, _ => by simp [simFrag] at hf
   | Nomm.n6 p q r, false, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
@@ -1302,8 +1328,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     simp only [runLCS2] at hr
     simp only [runShape] at hs
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
-    · exact six_branch ihp ihq ihr p hgo hg hi hr hs
-    · exact six_branch ihp ihq ihr p hgo hg hi hr hs
+    · exact six_branch ihp (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
+    · exact six_branch ihp (runShape_up _ p sup) ihq ihr p hgo hg hi hr hs
     · exact absurd rfl (hgo rfl laz th)
   | Nomm.n6 _ _ _, true, hf, _, _ => by simp [simFrag] at hf
   | Nomm.n10 a v q, nxt, hf, sup, hc => by
@@ -1369,10 +1395,10 @@ theorem collapseAgree_frag (x : ShapeX) (env : CallEnv) (snd : Nomm → NeedOrd 
   intro nex g1 l st hrun hrs
   have h0 : Comp.SInv (fun _ _ => False) (GenSf.ofGen (Map := TreapMap mugF) gen0) (rsSt0 (S := CSet)) :=
     ⟨⟨fun _ _ h => h.elim, fun _ _ _ h => h.elim, fun _ _ _ h => h.elim⟩,
-     ⟨fun o => by simp [GenSf.isSoft, GenSf.ofGen, HoonMap.get_empty],
-      fun i => by
-        simp only [sofsHas, rsSt0, List.contains_eq_mem, decide_eq_false_iff_not]
-        exact HoonSet.mem_empty i⟩⟩
+     ⟨fun _ _ h => h.elim, fun o h => by simp [GenSf.isSoft, GenSf.ofGen, HoonMap.get_empty] at h,
+      fun i h => by
+        simp only [sofsHas, rsSt0, List.contains_eq_mem, decide_eq_true_eq] at h
+        exact absurd h (HoonSet.mem_empty i)⟩⟩
   obtain ⟨ρ', -, -, r⟩ := sim_run env snd x m.nm false hf Option.none hc CGoalL.done GoalS.done [] _ _ _ _ _ _ _ (goOK_done _) trivial h0 hrun hrs
   exact shapeCol_rel r m.fuel m.cape
 

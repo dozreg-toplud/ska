@@ -66,16 +66,58 @@ theorem Inv.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} (h : Inv ρ B I) (ho
     · have := h.bnd _ _ h2; omega
     · rfl
 
-/-- **The soft blocks of `+run` and the soft identifiers of `+run-shape`** (track M4): `sf` is
-`~(has by soft.gen)` and `so` is `~(has in sofs.gen)`.  FOR NOW there are none on either side (the
-fragment has no soft call).  With soft calls this becomes "a block that `ρ` names is in `soft.gen`
-exactly when its identifier is in `sofs`", which is why it takes `ρ`. -/
-structure SfRel (ρ : Nat → Nat → Prop) (sf so : Nat → Bool) : Prop where
-  blk : ∀ o, sf o = false
-  idn : ∀ i, so i = false
+/-- **The soft blocks of `+run` and the soft identifiers of `+run-shape`** (tracks M4, M5): `sf` is
+`~(has by soft.gen)` and `so` is `~(has in sofs.gen)`.  A block that `ρ` names is in `soft.gen`
+exactly when its identifier is in `sofs`; every soft block is below `bo-gen` (`B`) and every soft
+identifier below `id-gen` (`I`), so that a new block and a new identifier are soft on neither
+side. -/
+structure SfRel (ρ : Nat → Nat → Prop) (B I : Nat) (sf so : Nat → Bool) : Prop where
+  eq : ∀ o i, ρ o i → sf o = so i
+  blk : ∀ o, sf o = true → o < B
+  idn : ∀ i, so i = true → i < I
 
-theorem SfRel.mono {ρ ρ' : Nat → Nat → Prop} {sf so : Nat → Bool} (h : SfRel ρ sf so) : SfRel ρ' sf so :=
-  ⟨h.blk, h.idn⟩
+theorem SfRel.mono {ρ : Nat → Nat → Prop} {B I B' I' : Nat} {sf so : Nat → Bool} (h : SfRel ρ B I sf so)
+    (hB : B ≤ B') (hI : I ≤ I') : SfRel ρ B' I' sf so :=
+  ⟨h.eq, fun o ho => Nat.lt_of_lt_of_le (h.blk o ho) hB, fun i hi => Nat.lt_of_lt_of_le (h.idn i hi) hI⟩
+
+/-- A new block and a new identifier, soft on neither side. -/
+theorem SfRel.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} {sf so : Nat → Bool} (h : SfRel ρ B I sf so)
+    (ho : B ≤ o) (hi : I ≤ i) : SfRel (ext1 ρ o i) (o + 1) (i + 1) sf so := by
+  refine ⟨?_, fun o' ho' => by have := h.blk o' ho'; omega, fun i' hi' => by have := h.idn i' hi'; omega⟩
+  rintro o' i' (h1 | ⟨rfl, rfl⟩)
+  · exact h.eq _ _ h1
+  · have e1 : sf o' = false := by
+      cases e : sf o' with
+      | false => rfl
+      | true => have := h.blk o' e; omega
+    have e2 : so i' = false := by
+      cases e : so i' with
+      | false => rfl
+      | true => have := h.idn i' e; omega
+    rw [e1, e2]
+
+/-- **A new soft block and its new soft identifier** (`+soft-bond` against the identifier that
+`+run-shape` puts in `sofs`): `sf'` is `sf` with the block `o`, `so'` is `so` with `i`. -/
+theorem SfRel.soft {ρ : Nat → Nat → Prop} {B I o i : Nat} {sf so sf' so' : Nat → Bool} (h : SfRel ρ B I sf so)
+    (hρ : Inv ρ B I) (ho : B ≤ o) (hi : I ≤ i) (hsf : ∀ o', sf' o' = (decide (o' = o) || sf o'))
+    (hso : ∀ i', so' i' = (decide (i' = i) || so i')) : SfRel (ext1 ρ o i) (o + 1) (i + 1) sf' so' := by
+  refine ⟨?_, fun o' ho' => ?_, fun i' hi' => ?_⟩
+  · rintro o' i' (h1 | ⟨rfl, rfl⟩)
+    · have hb := hρ.bnd _ _ h1
+      rw [hsf, hso, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.false_or]
+      exact h.eq _ _ h1
+    · rw [hsf, hso, decide_eq_true rfl, decide_eq_true rfl]
+      rfl
+  · rw [hsf] at ho'
+    by_cases e : o' = o
+    · omega
+    · rw [decide_eq_false e, Bool.false_or] at ho'
+      have := h.blk o' ho'; omega
+  · rw [hso] at hi'
+    by_cases e : i' = i
+    · omega
+    · rw [decide_eq_false e, Bool.false_or] at hi'
+      have := h.idn i' hi'; omega
 
 /-! ## The steps of `CM` and `bo-gen` -/
 
@@ -402,9 +444,9 @@ a new block on one side and a new identifier on the other. -/
 theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex nex' : NextL CSet} {nom : Nomm}
     {region : List Nat} {g g' : Gen (TreapMap mugF)} {env : ShapeEnv} {l l' : Laze CSet} {st st' : RSt CSet}
     {sf : Nat → Bool} (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
-    (hsf : SfRel ρ sf (sofsHas st.sofs))
+    (hsf : SfRel ρ g.bo st.idg sf (sofsHas st.sofs))
     (hp : pastL cod nex nom region g = some (nex', g')) (hs : lazePast env l nom st = some (l', st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ SfRel ρ' sf (sofsHas st'.sofs) ∧
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ SfRel ρ' g'.bo st'.idg sf (sofsHas st'.sofs) ∧
       LzRel ρ' nex'.laz l' := by
   obtain ⟨laz, th⟩ := nex
   cases laz with
@@ -451,8 +493,10 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       cases st_pure hs
       obtain ⟨rfl, bo1⟩ := emit_bo eo
       have bo2 := setTag_bo et
-      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, hsf.mono, ?_⟩
+      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, ?_, ?_⟩
       · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
+        rw [bo2, bo1]; exact this
+      · have := hsf.ext (Nat.le_refl _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
       · refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
         simp only [BdRel]
