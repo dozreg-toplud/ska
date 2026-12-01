@@ -125,6 +125,38 @@ def Rd14 (Ar : ArmsP) (st : PSt) (b : Bell) : Prop :=
 /-- The reached tables. -/
 def Tr14 (long : LongB FinMap) (_ _ : Noun) : Prop := InvK libP long
 
+/-- **The table, jets noun and `jets-hot` of a state where the compile step runs** (`Rd`): where
+`gap17` asks the leaves that compare with the reference (G6, 2026-12-01; `Tr14`, every `InvK`
+table at any jets noun and `jets-hot`, asked them where no poke runs). -/
+def TrOf (Rd : PSt → Bell → Prop) (long : LongB FinMap) (jets hot : Noun) : Prop :=
+  ∃ st b, Rd st b ∧ st.long = long ∧ st.jets = jets ∧ st.hot = hot
+
+theorem trOf_of {Rd : PSt → Bell → Prop} {st : PSt} {b : Bell} (h : Rd st b) : TrOf Rd st.long st.jets st.hot :=
+  ⟨st, b, h, rfl, rfl, rfl⟩
+
+/-- **The tables of the states the pokes pass through**: of a reached state, or of the state of
+`%full` after `+ska-poke` from one. -/
+def TabReach (Ar : ArmsP) (L : LongB FinMap) : Prop :=
+  ∃ st : PSt, PokeReach (enc flagsOf st) ∧
+    (st.long = L ∨ ∃ (s f : Noun) (r : Bell × LongB FinMap × Noun × Noun),
+      Ar.skaPoke s f st.long st.jets st.hot = some r ∧ r.2.1 = L)
+
+theorem tabReach_of_i14 {Ar : ArmsP} {st : PSt} (h : I14 st) : TabReach Ar st.long := ⟨st, h.1, Or.inl rfl⟩
+
+theorem tabReach_of_poke {Ar : ArmsP} {st : PSt} {s f : Noun} {r : Bell × LongB FinMap × Noun × Noun} (h : I14 st)
+    (hr : Ar.skaPoke s f st.long st.jets st.hot = some r) : TabReach Ar r.2.1 :=
+  ⟨st, h.1, Or.inr ⟨s, f, r, hr, rfl⟩⟩
+
+theorem tabReach_of_rd {Ar : ArmsP} {st : PSt} {b : Bell} (h : Rd14 Ar st b) : TabReach Ar st.long := by
+  rcases h.2 with ⟨hr, -⟩ | ⟨st0, s, f, r, ⟨hr, -⟩, e1, rfl, -⟩
+  · exact ⟨st, hr, Or.inl rfl⟩
+  · exact ⟨st0, hr, Or.inr ⟨s, f, r, e1, rfl⟩⟩
+
+theorem tabReach_of_trOf {Ar : ArmsP} {Rd : PSt → Bell → Prop} (hRd : ∀ st b, Rd st b → Rd14 Ar st b)
+    {long : LongB FinMap} {jets hot : Noun} (h : TrOf Rd long jets hot) : TabReach Ar long := by
+  obtain ⟨st, b, h, rfl, -, -⟩ := h
+  exact tabReach_of_rd (hRd st b h)
+
 /-- **`InvK` is kept by track P's analysis arm** (Q's `skaPokeB_soundK` at P's root sock). -/
 theorem invK_ana14 {Ar : ArmsP} {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}

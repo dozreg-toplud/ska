@@ -86,6 +86,13 @@ def UnaryRun (Ar : ArmsP) (st : PSt) (b : Bell) : Prop :=
       PokeReach (enc flagsOf st0) ∧ Ar.skaPoke s f st0.long st0.jets st0.hot = some r ∧ st1 = midSt st0 r ∧ b = r.1) ∧
     Ar.sccOf b st1.long st1.cache.sccs = some q ∧ st = { st1 with cache := { st1.cache with sccs := q.2 } }
 
+/-- The table of a `UnaryRun` state is one the pokes pass through. -/
+theorem tabReach_of_run {Ar : ArmsP} {st : PSt} {b : Bell} (h : UnaryRun Ar st b) : TabReach Ar st.long := by
+  obtain ⟨st1, q, h1, -, rfl⟩ := h
+  rcases h1 with hr | ⟨st0, s, f, r, hr, e1, rfl, -⟩
+  · exact ⟨st1, hr, Or.inl rfl⟩
+  · exact ⟨st0, hr, Or.inr ⟨s, f, r, e1, rfl⟩⟩
+
 /-- `UnaryRun` at an `Rd14` state after `+scc-of`. -/
 theorem unaryRun_of_rd {Ar : ArmsP} {st : PSt} {b : Bell} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
     (hrd : Rd14 Ar st b) (hq : Ar.sccOf b st.long st.cache.sccs = some q) :
@@ -218,13 +225,16 @@ noncomputable abbrev ref0 (D : CompData FinMap (TreapMap mugF) Noun Noun) : Ref 
 
 /-- **The compile leaves** at the reference `ref` (`refR D` in `gap16`, at `I14`, `Rd14`; the
 soft reference `refS D` in `gap17`, at `I17`, `Rd17`): the state leaves up to rings at `ref`,
-the contract-side leaves at the no-ring reference `ref0 D` with the needs of `ref`, and the
+the contract-side leaves at the no-ring reference `ref0 D` with the needs of `ref`, asked at
+the tables, jets nouns and `jets-hot` in `Tr` (G6, 2026-12-01: `Tr14`, every `InvK` table, in
+`gap16`; `TrOf (Rd17 Ar)`, where the compile step runs, in `gap17`), and the
 optimizer leaf (H); the ring leaves (K) are the theorem `ringLeaves` since track R2
 (`RingLeavesR.lean`), no longer a field.  The four leaves across the pokes (`stable`, `jetRoot`,
 `jets`, `fast`) are the record `PokeStateR`; the `+compile-unary` leaf (`UnaryAtR`) and `%dire`
 (`DireGood6`) are hypotheses of their own (`gap17` derives both). -/
 structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (D : CompData FinMap (TreapMap mugF) Noun Noun)
-    (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop) : Prop where
+    (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop)
+    (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
   /-- I: `+compile-scc` on the `%dire` path, up to rings; `CacheOKR` of the start in front of
   both conjuncts (finding F2 of track I5: `Glue.SccAt`, `Glue/SccLeaf.lean`). -/
   scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
@@ -237,15 +247,15 @@ structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
     ref st.long st.jets st.hot b m = some s → (compileStep Ar st b m).isSome
   /-- C, J, K, A: every compiled nomm of a reached table is in the class, at the no-ring
   reference (as `gap15`, at `noRingD D`), with the needs of `ref`. -/
-  inFrag : InFragOnH CSet Ar libP (noRingD D) snP (refN Ar ref) FM FN Tr14
+  inFrag : InFragOnH CSet Ar libP (noRingD D) snP (refN Ar ref) FM FN Tr
   /-- P: the pill's `+optimize` on the no-ring reference forms of reached tables. -/
-  optPill : ∀ long jets hot b m s, InvB libP long → Tr14 long jets hot → ref0 D long jets hot b m = some s →
+  optPill : ∀ long jets hot b m s, InvB libP long → Tr long jets hot → ref0 D long jets hot b m = some s →
     nock (C optBody (C s.toNoun optC)) optBody = some (Ar.optimize s).toNoun
   /-- Q (no owner: the pill half): `+inlined` is `inlinedM`. -/
   inlPill : InlPill libP D
   /-- I, J: the needs the compile reads of the callees are those of `ref` (`env.noRing` keeps
   `need`). -/
-  callee : ∀ long jets hot b m, InvB libP long → Tr14 long jets hot →
+  callee : ∀ long jets hot b m, InvB libP long → Tr long jets hot →
     Comp.CalleeNeeds (D.env long jets hot b m) (refN Ar ref long jets hot)
   /-- H: `+optimize` keeps `RingSameN` on straights with uniform rings. -/
   optRing : OptRing Ar
@@ -277,8 +287,9 @@ structure PokeStateR (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (
 theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
-    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
-    (hU : UnaryAtR Ar ref hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar ref D FM FN I Rd) (hS : PokeStateR Ar ref I)
+    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {Tr : LongB FinMap → Noun → Noun → Prop} {hz : Bool}
+    (hR : Route14 Ar env jet fold frozen bf)
+    (hU : UnaryAtR Ar ref hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar ref D FM FN I Rd Tr) (hS : PokeStateR Ar ref I)
     (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0)) :
     CompStateOnR Ar libP ref I Rd where
   unary := by
@@ -295,26 +306,29 @@ theorem compState16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   jets := hS.jets
   fast := hS.fast
 
-/-- **The contract-side leaves at the no-ring reference.** -/
+/-- **The contract-side leaves at the no-ring reference**, at tables with `InvK`. -/
 theorem contractLeaves16 {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
-    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} (hC : CompLeaves16 Ar ref D FM FN I Rd) :
-    ContractLeavesOnH CSet Ar libP (ref0 D) (refN Ar ref) (noRingD D) snP FM FN Tr14 where
+    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {Tr : LongB FinMap → Noun → Noun → Prop}
+    (hTK : ∀ long jets hot, Tr long jets hot → InvK libP long) (hC : CompLeaves16 Ar ref D FM FN I Rd Tr) :
+    ContractLeavesOnH CSet Ar libP (ref0 D) (refN Ar ref) (noRingD D) snP FM FN Tr where
   toRefSideMOnH := refSideMOnH_refDH hC.inFrag
   optPill := hC.optPill
-  inlAnnot := fun long jets hot b nm _ hT hinl => inlAnnot_of_invK hC.inlPill long jets hot b nm hT hinl
+  inlAnnot := fun long jets hot b nm _ hT hinl => inlAnnot_of_invK hC.inlPill long jets hot b nm (hTK _ _ _ hT) hinl
   callee := hC.callee
 
 /-- **`CompHypOnR` at the reached states, on the ring model.** -/
 theorem compHyp16 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {D : CompData FinMap (TreapMap mugF) Noun Noun} {FM : MonoClassH}
-    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
+    {FN : NaryClass} {I : PSt → Prop} {Rd : PSt → Bell → Prop} {Tr : LongB FinMap → Noun → Noun → Prop} {hz : Bool}
+    (hR : Route14 Ar env jet fold frozen bf)
     (hU : UnaryAtR Ar (refR D) hz) (hDG : DireGood6 Ar)
-    (hC : CompLeaves16 Ar (refR D) D FM FN I Rd) (hS : PokeStateR Ar (refR D) I)
+    (hC : CompLeaves16 Ar (refR D) D FM FN I Rd Tr) (hS : PokeStateR Ar (refR D) I)
     (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
+    (hTK : ∀ long jets hot, Tr long jets hot → InvK libP long) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot)
     (hK : ClassLeavesH CSet libP FM FN) : CompHypOnR Ar libP (refR D) I Rd :=
-  compHypOnR_of (compState16 hR hU hDG hC hS hRd) (contractLeaves16 hC) hK hC.optRing (ringLeaves CSet libP D snP Tr14)
-    fun st b hrd => (hRd st b hrd).1.1
+  compHypOnR_of (compState16 hR hU hDG hC hS hRd) (contractLeaves16 hTK hC) hK hC.optRing
+    (ringLeaves CSet libP D snP Tr) hRT
 
 /-! ## THE ASSEMBLY -/
 
@@ -359,7 +373,7 @@ theorem gap_of_leaves (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
 theorem gap16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
-    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar)) (hS : PokeStateR Ar (refR D) I14)
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar) Tr14) (hS : PokeStateR Ar (refR D) I14)
     (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 Ar (refR D) I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
@@ -367,13 +381,14 @@ theorem gap16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I14)) :=
   gap_of_leaves Ar (refR D) hR hP.model (reachOn16 hR hP) invStart14
-    (compHyp16 (hz := false) hR hU hDG hC hS (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩) hK) hH hJ hB hF
+    (compHyp16 (hz := false) hR hU hDG hC hS (fun _ _ h => ⟨h, fun e => absurd e Bool.false_ne_true⟩)
+      (fun _ _ _ h => h) (fun _ _ h => h.1) hK) hH hJ hB hF
 
 /-- **`Full` from the named leaves** (`gap16`). -/
 theorem full16 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
-    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar)) (hS : PokeStateR Ar (refR D) I14)
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D FM FN I14 (Rd14 Ar) Tr14) (hS : PokeStateR Ar (refR D) I14)
     (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 Ar (refR D) I14) (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)
@@ -385,7 +400,7 @@ and J's hinted class; the class leaves `ClassLeaves15`, unchanged). -/
 theorem gap16_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves16 Ar) (hU : UnaryAtR Ar (refR D) false)
-    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar))
+    (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refR D) D (FM15 CSet libP HintClsB) (FN15 CSet libP) I14 (Rd14 Ar) Tr14)
     (hS : PokeStateR Ar (refR D) I14) (hL : ClassLeaves15 CSet libP HintClsB) (hH : HaltLeaves16 Ar (refR D) I14)
     (hJ : ∀ st, I14 st → RegsGood (regOfP st.jets))
     (hB : BakeEnds libP env jet fold frozen (anaFuel env regOfP) (bakeFuel (M := FinMap)) regOfP)

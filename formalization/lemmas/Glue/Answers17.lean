@@ -252,8 +252,9 @@ theorem haltLeaves17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun
 theorem full17_root (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
-    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hT : UnaryReturns Ar) : Ska.Full :=
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN) (hT : UnaryReturns Ar) :
+    Ska.Full :=
   full17 Ar D hR hP hU hC hS hSo hK (haltLeaves17 hR hC.optRing hU hT)
 
 /-! ## `answers` -/

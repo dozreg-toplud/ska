@@ -164,55 +164,65 @@ theorem refN_refS_le (L : LongB FinMap) (j h : Noun) (hp : ∀ b, D.pes L j h b 
 /-- **The soft leaves (owner I; `contract`, `pess` also C, J)**: at a bell where the n-ary form
 is the soft model's (`SoftAt`: `refR` does not answer, a member whose compile makes a soft call;
 or the final pass pessimizes), its contract (`contract` without a pessimized need, `pess` with
-one), and that it moves across `+ska-poke` and to another jets noun at `jets-hot = ~`. -/
-structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
+one), and that it moves across `+ska-poke` and to another jets noun at `jets-hot = ~`.
+ASKED WHERE THE ASSEMBLY USES THEM (G6, 2026-12-01): the contracts at the tables, jets nouns
+and `jets-hot` in `Tr` (in `gap17`: `TrOf (Rd17 Ar)`, where the compile step runs), the moves
+from the states in `I` (in `gap17`: `I17`, the reached states).  Until then: every `InvK` table,
+any jets noun, any `jets-hot`. -/
+structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop)
+    (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
   /-- I, C, J: the contract of the soft code (soft calls are not in the contract class yet). -/
-  contract : ∀ long jets hot b s, InvB libP long → Tr14 long jets hot → refR D long jets hot b false = none →
+  contract : ∀ long jets hot b s, InvB libP long → Tr long jets hot → refR D long jets hot b false = none →
     D.pes long jets hot b = none → softR D long jets hot b false = some s →
       BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I, C, J (NEW, track I6): the contract of the code finished with a pessimized need, which
   ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and the bell's own
   subject version where one is not a cell).  No model of its run and no class has it yet. -/
-  pess : ∀ long jets hot b np s, InvB libP long → Tr14 long jets hot → D.pes long jets hot b = some np →
+  pess : ∀ long jets hot b np s, InvB libP long → Tr long jets hot → D.pes long jets hot b = some np →
     softR D long jets hot b false = some s →
       BellContract libP (refN Ar (refS D) long jets hot) b false (Ar.optimize s)
   /-- I (G on `D`): the soft code is kept by `+ska-poke`, up to `SameO`. -/
-  stable : ∀ (st : PSt) s f r b x, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → InvB libP st.long →
+  stable : ∀ (st : PSt) s f r b x, I st → Ar.skaPoke s f st.long st.jets st.hot = some r → InvB libP st.long →
     SoftAt D st.long st.jets st.hot b → softR D st.long st.jets st.hot b false = some x →
       ∃ x', refS D r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO Ar x x'
-  /-- I (G on `D`): at `jets-hot = ~` the soft code does not depend on the jets noun, up to
-  `SameO` (for `%jets` and `%fast`). -/
-  jets : ∀ (L : LongB FinMap) (j j' : Noun) b x, InvK libP L → SoftAt D L j (A 0) b →
-    softR D L j (A 0) b false = some x → ∃ x', refS D L j' (A 0) b false = some x' ∧ SameO Ar x x'
+  /-- I (G on `D`): at `jets-hot = ~` the soft code of a state in `I` does not depend on the jets
+  noun, up to `SameO` (for `%jets` and `%fast`: `j'` is the jets noun after the poke). -/
+  jets : ∀ (st : PSt) (j' : Noun) b x, I st → st.hot = A 0 → SoftAt D st.long st.jets (A 0) b →
+    softR D st.long st.jets (A 0) b false = some x → ∃ x', refS D st.long j' (A 0) b false = some x' ∧ SameO Ar x x'
 
-/-- **`refS` moves to any jets noun at `jets-hot = ~`**: `refR_jets_moves` and `SoftLeaves.jets`. -/
-theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14)
-    (hSo : SoftLeaves Ar D) (L : LongB FinMap) (hK : InvK libP L) (j j' : Noun) :
-    RefMoves Ar (refS D) L j (A 0) L j' (A 0) := by
+variable {I : PSt → Prop} {Tr : LongB FinMap → Noun → Noun → Prop}
+
+/-- **`refS` of a state in `I` moves to any jets noun at `jets-hot = ~`**: `refR_jets_moves` and
+`SoftLeaves.jets`. -/
+theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I Tr) {st : PSt} (hi : I st)
+    (hh : st.hot = A 0) (hK : InvK libP st.long) (j' : Noun) :
+    RefMoves Ar (refS D) st.long st.jets (A 0) st.long j' (A 0) := by
   intro b m x hx
   rcases refS_cases hx with ⟨e, hp⟩ | ⟨rfl, e0, es⟩
-  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hL hK j j' b m x e
+  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hK st.jets j' b m x e
     obtain ⟨nb, hnb⟩ := refR_realOf e
-    exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB L j j' b nb hK hnb).pes ▸ h0) e', hxx⟩
-  · exact hSo.jets L j j' b x hK e0 es
+    exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB st.long st.jets j' b nb hK hnb).pes ▸ h0) e', hxx⟩
+  · exact hSo.jets st j' b x hi hh e0 es
 
 /-- **The leaves across the pokes at `refS`**: track A's theorems where `refR` answers, the
 soft leaves where it does not. -/
 theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (hD : StableDR Ar D) (hSF : SndFrame Ar)
-    (hB : RingBlindD D) (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) (hSo : SoftLeaves Ar D) :
+    (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I17 Tr) :
     PokeStateR Ar (refS D) I17 where
   stable := by
     intro st s f r b m x hi hp hI hx
     rcases refS_cases hx with ⟨e, hpe⟩ | ⟨rfl, e0, es⟩
-    · obtain ⟨x', e', hxx⟩ := stable16_of hR hD hSF hO hL st s f r b m x hi.1 hp hI e
+    · obtain ⟨x', e', hxx⟩ := stable16_of hR hD hSF hO st s f r b m x hi.1 hp hI e
       obtain ⟨nb, hnb⟩ := refR_realOf e
       exact ⟨x', refS_of_refR (hpe.imp id fun h0 => (hD st s f r b nb hi.1 hp hnb).pes ▸ h0) e', hxx⟩
-    · exact hSo.stable st s f r b x hi.1 hp hI e0 es
+    · exact hSo.stable st s f r b x hi hp hI e0 es
   jetRoot := fun st s f r out hi => jetRoot16_of (ref := refS D) hR.jetRoot hG st s f r out hi.1
-  jets := fun st p r hi => jets16_of hG hR.jetsPoke (refS_jets_moves hB hO hL hSo) st p r hi.1
-  fast := fun st rs p r hi => fast16_of hG (fastSub_of hR.fastPoke) (refS_jets_moves hB hO hL hSo) st rs p r hi.1
+  jets := fun st p r hi => jets16_of hG hR.jetsPoke
+    (fun st' hi' => refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2) st p r hi.1
+  fast := fun st rs p r hi => fast16_of hG (fastSub_of hR.fastPoke)
+    (fun st' hi' => refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2) st rs p r hi.1
 
 /-- **`CompHypOnR` at `refS`**: the state leaves at `refS`, the contract where `refR` answers
 and the final pass does not pessimize by K's `contractR_of` (the contract-side leaves at `ref0`
@@ -220,16 +230,17 @@ with the needs of `refS`), `SoftLeaves.pess` where it pessimizes, and `SoftLeave
 the other soft forms. -/
 theorem compHypS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {FM : MonoClassH} {FN : NaryClass} {I : PSt → Prop}
-    {Rd : PSt → Bell → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
-    (hU : UnaryAtR Ar (refS D) hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I Rd)
+    {Rd : PSt → Bell → Prop} {I' : PSt → Prop} {hz : Bool} (hR : Route14 Ar env jet fold frozen bf)
+    (hU : UnaryAtR Ar (refS D) hz) (hDG : DireGood6 Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I Rd Tr)
     (hS : PokeStateR Ar (refS D) I) (hRd : ∀ st b, Rd st b → Rd14 Ar st b ∧ (hz = true → st.hot = A 0))
-    (hK : ClassLeavesH CSet libP FM FN) (hSo : SoftLeaves Ar D) : CompHypOnR Ar libP (refS D) I Rd :=
+    (hTK : ∀ long jets hot, Tr long jets hot → InvK libP long) (hRT : ∀ st b, Rd st b → Tr st.long st.jets st.hot)
+    (hK : ClassLeavesH CSet libP FM FN) (hSo : SoftLeaves Ar D I' Tr) : CompHypOnR Ar libP (refS D) I Rd :=
   { toCompStateOnR := compState16 hR hU hDG hC hS hRd
     contract := by
       intro st b m s hrd hI hr
-      have hT := (hRd st b hrd).1.1
+      have hT := hRT st b hrd
       rcases refS_cases hr with ⟨e, -⟩ | ⟨rfl, e0, es⟩
-      · exact contractR_of hC.optRing (ringLeaves CSet libP D snP Tr14) (contractOnH_of (contractLeaves16 hC) hK)
+      · exact contractR_of hC.optRing (ringLeaves CSet libP D snP Tr) (contractOnH_of (contractLeaves16 hTK hC) hK)
           st.long st.jets st.hot b m s hI hT e
       · refine ⟨?_, fun h => absurd h Bool.false_ne_true⟩
         cases hpe : D.pes st.long st.jets st.hot b with

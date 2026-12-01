@@ -35,14 +35,15 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
   "reached"), and `DireGood6` derived (P's `direGood6_route`: the
   route's `+scc-of` and the theorem `direKey_of`);
 * `CompLeaves16` at `refS D` (`scc`, `answers` at `refS`; the contract side at `ref0 D` with the
-  needs of `refS`);
+  needs of `refS`, ASKED WHERE THE COMPILE STEP RUNS: `TrOf (Rd17 Ar)`, the table, jets noun and
+  `jets-hot` of an `Rd17` state, since G6, 2026-12-01; until then at every `InvK` table);
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
   derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
   leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
   `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and the theorem `ringLeaves`
   (track R2, `RingLeavesR.lean`; the record's field `ring` until then);
-* `SoftLeaves` (I; its `contract` also C, J): the soft code's contract and its moves across the
-  pokes;
+* `SoftLeaves` (I; its `contract` also C, J): the soft code's contract (at `TrOf (Rd17 Ar)`) and
+  its moves across the pokes (from the `I17` states);
 * the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
 * `HaltLeaves16` at `refS D`, `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `fast`,
   W's theorem `kruskalBT` and P's theorem `idxSets`; the registrations' `RegsGood` is P's `PGood7.regsOK`;
@@ -177,30 +178,42 @@ On the real compiler: `tools/hoon/unaryenv.hoon` (the code, the needs of the cal
 `nary` forms a `%dire` gives at a reached state are those of a cold cache at the same table, at
 every key after every poke).
 
+ONE RECORD, NOT EVERY RECORD (G6, 2026-12-01).  Until then the statement was "every environment
+at which K's record holds agrees with `D.env`".  K's record pins the need of a callee through
+`callees` (on `keyBells`: every direct call with no cell key, whether the run drops it or not)
+and `table`; at a callee the run never compiles (a call it DROPS: pure callee, product unused,
+`desk/lib/nock-compilation.hoon` 3940) the pin is `CalleeHSDSw`, which for an SCC that goes
+through the loop reads `env.need b' = s.ml b'` only UNDER `compileSccIn .. = some s`
+(`SccLoopDataSDSw` / `SccLoopDataDSSw`, `Compiler/CompSccOfSweep.lean`), and no hypothesis says
+the loop model returns at a callee the pill does not compile.  There two records could differ
+in the need, and the old form would have been unsatisfiable.  This form asks that SOME record
+(K's, with its environment) holds and agrees with `D.env`: where the record pins the needs the
+two forms say the same, and where it does not this one stays satisfiable.
+
 HISTORY.  Until G4 it had no premise on `need`, `sure`, `sof` and was unsatisfiable
-(`Assemble16.lean`, `UnaryOutD`).  G4's form asked the two finishers to be equal; this one is
-the condition on the environments that implies it, bell by bell. -/
+(`Assemble16.lean`, `UnaryOutD`).  G4's form asked the two finishers to be equal; G5's the
+condition on the environments that implies it, bell by bell, for every record. -/
 def UnaryEnvIsR (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool),
+  ∀ (st : PSt) b (e : VarEntry FinMap) (COLE : Noun),
     PGood6 OptTotal st → st.hot = A 0 → UnaryRun Ar st b → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
-    GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
-    (e.nomm.noHint = true → Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
-      (D.env st.long st.jets st.hot b true) e.nomm) ∧
-    (e.nomm.noHint = false → Comp.EnvOn true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing
-      (D.env st.long st.jets st.hot b true).noRing e.nomm)
+    ∃ (NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+      (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool),
+      GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint ∧
+      (e.nomm.noHint = true → Comp.EnvOnC true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+        (D.env st.long st.jets st.hot b true) e.nomm) ∧
+      (e.nomm.noHint = false → Comp.EnvOn true (envOf (codeNoun flagsOf st.long.code) COLE need sure sof).noRing
+        (D.env st.long st.jets st.hot b true).noRing e.nomm)
 
 /-- **`UnaryOutD` from K's gate record and the tie `UnaryEnvIsR`.** -/
 theorem unaryOutD_of_gate {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
-    (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf OptTotal)
+    (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code) (hE : UnaryEnvIsR Ar D) :
     UnaryOutD Ar D true := by
   intro st b e r hg hz' hrun he hu
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg (hz' rfl) he hcole
+  obtain ⟨NM, CA, need, sure, sof, H, t1, t2⟩ := hE st b e COLE hg (hz' rfl) hrun he hcole
   obtain ⟨h1, h2⟩ := unaryOut_of_rest hUA hg (hz' rfl) (hFL st hg) he hcole H hu
-  obtain ⟨t1, t2⟩ := hE st b e COLE NM CA need sure sof hg (hz' rfl) hrun he hcole H
   refine ⟨fun hn => (Comp.finishLUCMR_congr (S := CSet) (Map := TreapMap mugF) (t1 hn)) ▸ h1 hn, fun hn => ?_⟩
   obtain ⟨s', a1, a2, a3, a4⟩ := h2 hn
   exact ⟨s', a1, a2, a3, (Comp.finishLUCH_congr (S := CSet) (Map := TreapMap mugF) (snP st.long) (t2 hn)) ▸ a4⟩
@@ -213,8 +226,8 @@ structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun N
   gate8 : GateRest8All flagsOf OptTotal
   /-- P: the flags of the code table are loobs at `PGood6` states. -/
   flags : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code
-  /-- K, I: where the pokes run `+compile-unary`, the environment of K's record is `D.env` at
-  the direct calls of the key's nomm. -/
+  /-- K, I: where the pokes run `+compile-unary`, K's record holds at an environment that is
+  `D.env` at the direct calls of the key's nomm. -/
   env : UnaryEnvIsR Ar D
   /-- I, K: `+compile-unary` keeps the cache up to rings, at `refS`, where the pokes run it. -/
   cache : UnaryCacheOKR Ar (refS D) true
@@ -224,29 +237,32 @@ theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) :
     UnaryAtR Ar (refS D) true :=
-  unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary hU.gate8 hU.flags hU.env) hU.cache
+  unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary hU.flags hU.env) hU.cache
 
 /-- **The leaves across the pokes, derived** (track A's theorems at `I17` where `refR`
 answers, the soft leaves where it does not). -/
 theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    {Tr : LongB FinMap → Noun → Noun → Prop}
     (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves17 Ar) (hS : StableLeaves Ar D) (hO : OptRing Ar)
-    (hL : RingLeaves CSet libP D snP Tr14) (hSo : SoftLeaves Ar D) : PokeStateR Ar (refS D) I17 :=
-  pokeStateS hR hP.good9 hS.stableD hS.sndFrame hS.ringBlind hO hL hSo
+    (hSo : SoftLeaves Ar D I17 Tr) : PokeStateR Ar (refS D) I17 :=
+  pokeStateS hR hP.good9 hS.stableD hS.sndFrame hS.ringBlind hO hSo
 
 /-- **`Gap` from the named leaves of the seventeenth pass** (`gap_of_leaves` at `refS D`,
 `I17`, `Rd17`, `hz = true`; `PokeStateR`, `UnaryAtR`, `DireGood6` derived). -/
 theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
-    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) :
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN)
+    (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
   have hP' := hP.leaves hR hU.gate8 hU.flags
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
-      (pokeState17 hR hP' hS hC.optRing (ringLeaves CSet libP D snP Tr14) hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
+      (pokeState17 hR hP' hS hC.optRing hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)
+      (fun _ _ _ ⟨_, _, h, e, _, _⟩ => e ▸ h.1.1) (fun _ _ h => trOf_of h) hK hSo)
     hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 
@@ -254,8 +270,9 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
-    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) : Ska.Full :=
+    (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar) (TrOf (Rd17 Ar))) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hK : ClassLeavesH CSet libP FM FN)
+    (hH : HaltLeaves16 Ar (refS D) I17) : Ska.Full :=
   Assembly.full_of (gap17 Ar D hR hP hU hC hS hSo hK hH) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
@@ -263,8 +280,8 @@ contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15
 theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
     (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
-    (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar))
-    (hS : StableLeaves Ar D) (hSo : SoftLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX)
+    (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) (TrOf (Rd17 Ar)))
+    (hS : StableLeaves Ar D) (hSo : SoftLeaves Ar D I17 (TrOf (Rd17 Ar))) (hL : ClassLeaves15 CSet libP HintClsBX)
     (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
