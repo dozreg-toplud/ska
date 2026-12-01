@@ -1,6 +1,7 @@
 import lemmas.Glue.Instance17
 import lemmas.Ska.TabModel
 import lemmas.Ska.MsgKeptAbs
+import lemmas.Ska.RunShapeCongr
 
 /-!
 # `tabOf`: the final table of the SCC loop, on the pill's sets (track M, 2026-12-01)
@@ -556,6 +557,37 @@ theorem finalStillT_of (cf : Nat) (L : LongB FinMap) (b : Bell)
   fun n sl h => finalStill_of (tabCfg cf L b (tabEnv cf L b)) h (scc_sub_order cf L b (envSofT cf L b))
     (fun _ k hk' => scc_sub_order cf L b (envSofT cf L b) k (mem_kidsT hk')) hk (hsh n sl h)
     (fun _ n => Comp.kept_self n _) (fun _ n p => Comp.kept_abs n p _)
+
+/-- **`Hyp.kidsOnly` on `%must` for the configuration of the table** (F1, the half in `need` and
+`sure`): the sweeps' compile of a member `k` reads the views at the `kids` of `k` only, where every
+direct call and trap of the nomm of `+inlined` that is in the SCC is among those `kids` (`hin`: a
+fact on `+inlined` and the table, not proved here).  From `Comp.runShape_congr`. -/
+theorem cfgT_kidsOnly (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv) (k : Noun)
+    (hin : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
+      c.toNoun ∈ sccL L b → c.toNoun ∈ kidsT L b k)
+    (vn vs vn' vs' : Noun → NeedOrd) (h : ∀ x ∈ kidsT L b k, vn x = vn' x ∧ vs x = vs' x) :
+    (cfgT cf L b e).comp k Mode.must vn vs = (cfgT cf L b e).comp k Mode.must vn' vs' := by
+  have hat : ∀ c : Bell, ((∃ key, (c, key) ∈ Comp.callInfos (infoT cf L k).nm) ∨ c ∈ Comp.trapBells (infoT cf L k).nm) →
+      (envView e (sccL L b) vn vs).need c = (envView e (sccL L b) vn' vs').need c ∧
+      (envView e (sccL L b) vn vs).sure c = (envView e (sccL L b) vn' vs').sure c := by
+    intro c hc
+    show (if c.toNoun ∈ sccL L b then some (vn c.toNoun) else e.need c) =
+        (if c.toNoun ∈ sccL L b then some (vn' c.toNoun) else e.need c) ∧
+      (if c.toNoun ∈ sccL L b then vs c.toNoun else e.sure c) = (if c.toNoun ∈ sccL L b then vs' c.toNoun else e.sure c)
+    by_cases hm : c.toNoun ∈ sccL L b
+    · obtain ⟨h1, h2⟩ := h _ (hin c hc hm)
+      rw [if_pos hm, if_pos hm, if_pos hm, if_pos hm, h1, h2]
+      exact ⟨rfl, rfl⟩
+    · rw [if_neg hm, if_neg hm, if_neg hm, if_neg hm]
+      exact ⟨rfl, rfl⟩
+  have hrun : Comp.runShape (S := CSet) (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) Option.none (infoT cf L k).nm =
+      Comp.runShape (shapeEnvOf (xT L) (envView e (sccL L b) vn' vs')) Option.none (infoT cf L k).nm :=
+    Comp.runShape_congr (shapeEnvOf (xT L) (envView e (sccL L b) vn vs)) (envView e (sccL L b) vn' vs').need
+      (envView e (sccL L b) vn' vs').sure _ (fun i hi => hat i.1 (Or.inl ⟨i.2, hi⟩))
+      (fun c hc => (hat c (Or.inr hc)).1) Option.none
+  show compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn vs =
+    compRealS2 ⟨sccL L b, infoT cf L, e, lazeReal (xT L)⟩ (snP L) k Mode.must vn' vs'
+  simp only [compRealS2, sweepM, lazeReal, lazeRealG, hrun]
 
 /-- **Under L1 the views of `b`'s `%done` compile are `T.need` / `T.sure` at the members** (an SCC
 that goes through the loop). -/
