@@ -936,12 +936,14 @@ theorem cm2_done_n6 (lib : Lib) (N : Needs) (env : CallEnv) {fc fa fb : Noun} {c
       six_done_res lib N env (Hc P) (Ha P) (Hb P) hg b0 d0 hu hcl hcb hr⟩
 
 /-- **Every test of `PickFrag` is in the class at `%pick`**: a `GenFrag`
-leaf (`doneGS_genFrag_pick`), a `%6` by `cm2_done_n6` at `pk` true. -/
+leaf (`doneGS_genFrag_pick`), a `%6` by `cm2_done_n6`, a `[7 p q]` by
+`cm2_done_n7`, both at `pk` true. -/
 theorem doneGS_pickFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : PickFrag f nm) :
     ∀ P, DoneGS S Map lib N env P f nm true := by
   induction hf with
   | gen h => exact doneGS_genFrag_pick lib N env h
   | n6 _ _ _ ihc iha ihb => exact cm2_done_n6 lib N env ihc iha ihb
+  | n7 hp _ ihq => exact cm2_done_n7 lib N env (nextGCS_consFrag lib N env hp) ihq
 
 /-- **`%6` under `%next` at an entry-free goal, no premise**: the test of
 `PickFrag` in the class at `%pick` (`doneGS_pickFrag`). -/

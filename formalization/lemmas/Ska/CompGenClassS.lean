@@ -68,11 +68,14 @@ theorem ConsFrag.callTree {f : Noun} {nm : Nomm} (h : ConsFrag f nm) : CallTreeA
   | n7 _ _ ihp ihq => exact CallTreeA.seven ihp ihq
 
 /-- **The tests of `%6` that `%pick` takes** (`doneGS_pickFrag`): a `GenFrag`
-test, or a `%6` of such tests (whose branches run under the same `%pick`). -/
+test, a `%6` of such tests (whose branches run under the same `%pick`), or a
+`[7 p q]` with `p` of `ConsFrag` and `q` such a test (`q` under the same
+`%pick`, `p` under `%next` at `q`'s result). -/
 inductive PickFrag : Noun → Nomm → Prop
   | gen {f : Noun} {nm : Nomm} : GenFrag f nm → PickFrag f nm
   | n6 {fc fa fb : Noun} {c a b : Nomm} : PickFrag fc c → PickFrag fa a → PickFrag fb b →
       PickFrag (n4 (A 6) fc fa fb) (Nomm.n6 c a b)
+  | n7 {fb fc : Noun} {p q : Nomm} : ConsFrag fb p → PickFrag fc q → PickFrag (n3 (A 7) fb fc) (Nomm.n7 p q)
 
 /-- **The fragment beyond `FragX`.** -/
 inductive Frag0 : Noun → Nomm → Prop
@@ -90,6 +93,7 @@ theorem PickFrag.pure {f : Noun} {nm : Nomm} (h : PickFrag f nm) : nm.pure = tru
   induction h with
   | gen hc => exact genFrag_pure hc
   | n6 _ _ _ ihc iha ihb => simp [Nomm.pure, ihc, iha, ihb]
+  | n7 hp _ ihq => simp [Nomm.pure, genFrag_pure hp.toGen, ihq]
 
 theorem Frag0.pure {f : Noun} {nm : Nomm} (h : Frag0 f nm) : nm.pure = true := by
   induction h with

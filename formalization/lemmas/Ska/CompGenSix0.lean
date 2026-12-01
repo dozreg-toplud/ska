@@ -433,7 +433,8 @@ theorem tagSG_genFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : GenFrag f nm) 
 /-- **A `PickFrag` test meets `TagSG`**: a leaf by `tagSG_genFrag`; a `%6`
 runs its branches at the goal, tags the fork blocks with the region
 (`sixGenL`), runs its test under `%pick`, and ends in `+copy`, or past
-`+lazy-max` in `+kern` of the fork (`kern_tagCS`) and `+copy`. -/
+`+lazy-max` in `+kern` of the fork (`kern_tagCS`) and `+copy`; a `[7 p q]`
+runs `q` at the goal and `p` under `%next` at `q`'s result (`TagCA`). -/
 theorem tagSG_pickFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : PickFrag f nm) :
     TagSG (S := S) (Map := Map) env nm := by
   induction h with
@@ -495,6 +496,14 @@ theorem tagSG_pickFrag (env : CallEnv) {f : Noun} {nm : Nomm} (h : PickFrag f nm
       have TK := kern_tagCS hK (by simp [Gen.emitted, d3]) (fun e he => (Tf e he).cs TE)
       obtain ⟨T5, E5⟩ := copyL_tagC h13 (fun e he => ((E3 e he).cs TE).cs TK) (noEntries_ofSure _)
       exact ⟨T03.trans (TE.trans (TK.trans T5)), E5⟩
+  | n7 hp _ ihq =>
+    intro sup region g0 g2 nex goal nn gi d0 h
+    rw [runLC_n7] at h
+    obtain ⟨nx, g1, h1, h2⟩ := bind_some h
+    obtain ⟨T1, E1⟩ := ihq goal nn gi d0 h1
+    simp only [NextL.goal] at h2
+    obtain ⟨T2, E2⟩ := tagCA_callTreeA env hp.callTree (T1.drop.trans d0) E1 h2
+    exact ⟨T1.trans T2, E2⟩
 
 /-! ## `%6` at an entry-free goal -/
 

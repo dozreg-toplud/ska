@@ -216,28 +216,33 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
 
-/-- **`[7 p q]` under `%done`**: `q` under `%done`, `p` in `NextGCS` at
-`q`'s result. -/
-theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm}
-    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Hq : ∀ P, DoneGS S Map lib N env P fc q false) :
-    ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) false := by
+/-- **`[7 p q]` under `%done` or `%pick`** (`pk`): `q` at the goal, `p` in
+`NextGCS` at `q`'s result (which may have entries under `%pick`). -/
+theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {fb fc : Noun} {p q : Nomm} {pk : Bool}
+    (Hp : ∀ P, NextGCS (S := S) (Map := Map) lib N env P fb p) (Hq : ∀ P, DoneGS S Map lib N env P fc q pk) :
+    ∀ P, DoneGS S Map lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) pk := by
   intro P sup region g0 g2 nex goal hg b0 d0 hu hcl hcb hr
-  obtain rfl := hg.done
   rw [runLC_n7] at hr
   obtain ⟨nx, g1, h1, h2⟩ := bind_some hr
-  obtain ⟨Rq, lu, cl, ecl, sa⟩ := Hq (Img lib P fb) CGoal.done rfl b0 d0 hu hcl hcb h1
+  obtain ⟨Rq, lu, cl, ecl, sa⟩ := Hq (Img lib P fb) goal hg b0 d0 hu hcl hcb h1
   simp only [NextL.goal] at h2
   have hta : nx.th.args = [] := by
     rcases Rq.ent with ⟨_, _, _, ha⟩ | e
     · exact ha
-    · exact e.elim
+    · cases goal with
+      | done => exact e.elim
+      | pick z o =>
+        rcases e with e | e
+        · rw [e]; exact hg.2.1
+        · rw [e]; exact hg.2.2.1
+      | next _ _ => exact hg.elim
   have Hp' : PremG (Map := Map) nx.laz nx.th g1 :=
-    { goal := Rq.goalOut b0 (fun r hr => hr.elim), nc := Rq.ncond, ec := Rq.econd, lu := lu, cl := cl,
+    { goal := Rq.goalOut b0 (fun r hr => absurd hr (hg.noMem r)), nc := Rq.ncond, ec := Rq.econd, lu := lu, cl := cl,
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, FSp⟩ := Hp P Hp' h2
-  exact ⟨runOKGD_sevenG (minkC7_seven lib P fb fc) Rq Rp gup nrp (fun r hr => hr.elim), Resp.lu, Resp.cl,
-    Resp.ecl, Resp.sa⟩
+  exact ⟨runOKGD_sevenG (minkC7_seven lib P fb fc) Rq Rp gup nrp (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
+    Resp.cl, Resp.ecl, Resp.sa⟩
 
 /-- **Every nomm of `ConsFrag` is in the class under `%done`**, at every `P`. -/
 theorem doneGS_consFrag (lib : Lib) (N : Needs) (env : CallEnv) {f : Noun} {nm : Nomm} (hf : ConsFrag f nm) :

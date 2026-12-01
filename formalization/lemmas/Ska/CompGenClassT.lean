@@ -52,6 +52,7 @@ theorem PickFrag.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm 
   induction h with
   | gen hc => exact ck2_annot hc
   | n6 _ _ _ ihc iha ihb => exact fun P => Annot.n6 (ihc P) (iha P) (ihb P)
+  | @n7 fb fc p q hp _ ihq => exact fun P => Annot.n7 (ck2_annot hp.toGen P) (ihq (Img lib P fb))
 
 /-- **`Frag0` is annotated** at every subject predicate, for any code. -/
 theorem Frag0.annot {lib : Lib} {code : Bell → Option Nomm} {f : Noun} {nm : Nomm} (h : Frag0 f nm) :
