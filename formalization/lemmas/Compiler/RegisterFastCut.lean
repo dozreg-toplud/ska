@@ -37,11 +37,11 @@ open Nock Pill
 -- BEGIN gen rfcut
 /-- the arm `+register-fast`: its gate, 1058554 cells. -/
 def rfArm : Noun := armtab.«s8/register-fast».arm
-/-- the arm `+fast-parent`: its gate, 190 cells. -/
+/-- the arm `fast-parent`: its gate, 190 cells. -/
 def fpArm : Noun := armtab.«s8/fast-parent».arm
-/-- the arm `+safe`: its gate, 347 cells. -/
+/-- the arm `safe`: its gate, 347 cells. -/
 def sfeArm : Noun := armtab.«s8/safe».arm
-/-- the arm `+sane`: its gate on `a=@ta`, 699 cells. -/
+/-- the arm `sane` of layer 4: its gate on `a=@ta`, 699 cells. -/
 def snaArm : Noun := armtab.«s13/sane».arm
 /-- the battery of the gate, 1058530 cells: axis `109` of `rfArm`. -/
 def rfBat : Noun := (slot? 109 rfArm).getD (A 0)
@@ -133,11 +133,11 @@ def rfTrMissPath : Noun := (slot? 28605 rfPrMissPath).getD (A 0)
 def rfTrMatched : Noun := (slot? 28605 rfPrMatched).getD (A 0)
 /-- `(register-template pax template clue +.gen)` in `rfPrMatched`, 18 cells. -/
 def rfRtChild : Noun := (C (A 8) (C (C (A 9) (C (A 5503) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 62)) (C (C (A 0) (A 6)) (C (C (A 0) (A 0x3ffe)) (C (A 0) (A 0xfffd)))))) (C (A 0) (A 2))))))))
-/-- the battery of `+fast-parent`, 183 cells: axis `29` of `fpArm`. -/
+/-- the battery of `fast-parent`, 183 cells: axis `29` of `fpArm`. -/
 def fpBat : Noun := (slot? 29 fpArm).getD (A 0)
-/-- the battery of `+safe`, 340 cells: axis `29` of `sfeArm`. -/
+/-- the battery of `safe`, 340 cells: axis `29` of `sfeArm`. -/
 def sfeBat : Noun := (slot? 29 sfeArm).getD (A 0)
-/-- the battery of `+sane` on `a`, 693 cells: axis `29` of `snaArm`. -/
+/-- the battery of the gate `sane` on `a`, 693 cells: axis `29` of `snaArm`. -/
 def snaBat : Noun := (slot? 29 snaArm).getD (A 0)
 /-- the battery of the gate on `b=@`, 687 cells: axis `29` of `snaBat`. -/
 def snaIn : Noun := (slot? 29 snaBat).getD (A 0)

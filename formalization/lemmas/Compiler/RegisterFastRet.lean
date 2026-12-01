@@ -144,8 +144,8 @@ termination_by fol
 /-- A flag: `&` or `|`. -/
 def FlagN (x : Noun) : Prop := x = A 0 ∨ x = A 1
 
-/-- What `+sane` reads of the core `c` it is an arm of (layer 4): `+end`, `+met`, `+cut` of
-layer 2 at axis `7`, `+gte`, `+lte` of layer 1 at axis `15`. -/
+/-- What `+sane` reads of the core `c` it is an arm of (layer 4): the arms `end`, `met`, `cut`
+of layer 2 (`slot? 7 c`) and `gte`, `lte` of layer 1 (`slot? 15 c`). -/
 def SaneIn (c : Noun) : Prop :=
   (∃ l2, slot? 7 c = some l2 ∧ EndIn l2 ∧ MetIn l2 ∧ CutIn l2) ∧
   (∃ l1, slot? 15 c = some l1 ∧ GteIn l1 ∧ LteIn l1)

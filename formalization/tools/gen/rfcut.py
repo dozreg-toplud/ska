@@ -132,14 +132,14 @@ parts.append(('rfRtChild', 'rfPrMatched', None, g['rfRtChild'][0],
               '`(register-template pax template clue +.gen)` in `rfPrMatched`'))
 
 # the arms the gate calls that no file has cut: +fast-parent and +safe (gates of `ana`)
-for nm, path, a, doc in [('fp', 's8/fast-parent', arm('s8/fast-parent'), '`+fast-parent`'),
-                         ('sfe', 's8/safe', arm('s8/safe'), '`+safe`')]:
+for nm, path, a, doc in [('fp', 's8/fast-parent', arm('s8/fast-parent'), '`fast-parent`'),
+                         ('sfe', 's8/safe', arm('s8/safe'), '`safe`')]:
     roots.append((nm + 'Arm', 'armtab.«%s».arm' % path, a, 'the arm %s: its gate' % doc))
     cut(nm + 'Arm', a, (8, (1, 0, 0), (1, nm + 'Bat'), 0, 1), [(nm + 'Bat', 'the battery of %s' % doc)], path)
 # +sane of layer 4: the gate on `a`, the gate on `b` (snaIn), and its three loops
 sa = arm('s13/sane')
-roots.append(('snaArm', 'armtab.«s13/sane».arm', sa, 'the arm `+sane`: its gate on `a=@ta`'))
-cut('snaArm', sa, (8, (1, 0), (1, 'snaBat'), 0, 1), [('snaBat', 'the battery of `+sane` on `a`')], 's13/sane')
+roots.append(('snaArm', 'armtab.«s13/sane».arm', sa, 'the arm `sane` of layer 4: its gate on `a=@ta`'))
+cut('snaArm', sa, (8, (1, 0), (1, 'snaBat'), 0, 1), [('snaBat', 'the battery of the gate `sane` on `a`')], 's13/sane')
 SB = cut('snaBat', slot(29, sa), (8, (1, 0), (1, 'snaIn'), 0, 1), [('snaIn', 'the battery of the gate on `b=@`')], 'snaBat')
 cut('snaIn', SB['snaIn'],
     (6, (5, (1, cord('t')), 'snaEnd'),
