@@ -57,7 +57,9 @@ EVERY `need`, `sure`, `sof` (the premise `GateRest6Sw ..` of `UnaryEnvIs14` that
 cache was dropped), so `D.env` would have to give the code of every environment at once:
 `unaryEnvIsR_blind`.  A direct call compiles differently at two needs of the callee
 (`Glue/Instance17Check.lean`), so the leaf is false for every `D` as soon as a reached state has
-a hint-free key with a live direct call, and then `full17` is vacuous.  The truthful leaf is
+a hint-free key with a live direct call, and then `full17` is vacuous.  On the real compiler
+(`tools/hoon/unaryenv.hoon`): 5 of 7 reached hint-free keys hold such a call, and the callees'
+needs in `nary.cache` have three shapes.  The truthful leaf is
 `UnaryOutD` (K's `UnaryOutR` at `D.env`); `unaryAtR_of_outD` derives `UnaryAtR` from it, and
 `unaryOutD_of` shows it is implied by the old pair.
 

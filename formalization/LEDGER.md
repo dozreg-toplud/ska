@@ -1688,6 +1688,24 @@ KNOWN FALSE OF THE REAL COMPILER: only at ring+soft (`scc`, `callee`, `UnaryLeav
 NO OWNER: `CompLeaves16.inlPill` (L), `answers` outside I (M), `HaltLeaves16.root` (M).  G owns
 `RingBlindD`, `StableDR` and the env half of `UnaryEnvIsR` (they wait on a concrete `D`).
 
+THE INSTANCE (G3, 2026-12-01, `Glue/Instance17.lean`): `full17_inst T hP hU hC hF hQ hSo hK hH`
+is `full17` at the concrete arms `ArP` and data `DOf T` (`T : FinTab`, the SCC loop's final
+`need`, `sure`, `sof`, `ord`: no model of it exists).
+- `hR`: DISCHARGED (`route17`, 12 fields `rfl`).  FINDING: the route has no equation for `jet`,
+  `fold`, `frozen`; here `jetP` (the gate `jetted`), `&`, `|`, fixed only through `hP.full`.
+- `hS.ringBlind`: DISCHARGED (`ringBlind_DOf`, every `T`).
+- `hS.stableD`: REDUCED to `hF : FramePoke ArP T` (`FrameAt`: `code` the flags of the bells an
+  old bell reaches (P, `flagsOf_poke`), `need`, `sure`, `sof`, `ord` of `T` (I: the loop's
+  frame), `inl` (the frame of `inlinedM`)); the reached bells themselves by `reach_frame`.
+  FINDING: `PiecesEq.env` compares environments as functions, so `D.env` must answer only at
+  the bells a bell reaches (`envD` is masked); an unmasked `envOf CODE ..` fails `StableDR`.
+- `hC.inlPill`: true by definition at `DOf T` (`inlPill_DOf`); the record `hC` is still asked whole.
+- `hU.env : UnaryEnvIsR (DOf T) true`: **UNSATISFIABLE AS STATED, for every `D`** (it quantifies
+  over every `need`, `sure`, `sof`; `unaryEnvIsR_blind`; `Glue/Instance17Check.lean`;
+  `tools/hoon/unaryenv.hoon`: 5 of 7 reached hint-free keys hold a direct call, three shapes of
+  callee need).  So `full17` is vacuous until `unaryAtS_of` takes `UnaryOutD` (K's `UnaryOutR` at
+  `D.env`) in place of the pair `UnaryOutR`, `UnaryEnvIsR`: `unaryAtR_of_outD` is that proof.
+
 ## 10a. THE HYPOTHESES OF `gap16`, one open leaf each (sixteenth pass, superseded by 10)
 
 Since 2026-11-30 `gap16` is `gap_of_leaves` at `I14`, `Rd14`, `hz = false`: its arguments are now
