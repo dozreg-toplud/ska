@@ -44,7 +44,8 @@
 #                                    table of shared nodes; pessdump-ream.txt is the output of
 #                                    the first of the two evaluations of runhoon.sh)
 #   RUNHOON_LIB=OUTDIR/lib.hoon tools/hoon/runhoon.sh OUTDIR/ck.hoon 900 > tools/hoon/pessdump.txt
-#   (the same with --pess-real > tools/hoon/pessdump-ream.txt), then (MANIFEST row `pessdata`)
+#   (the same with --pess-real > tools/hoon/pessdump-ream.txt; both committed dumps are the
+#   output of the first of the two evaluations of runhoon.sh), then (MANIFEST row `pessdata`)
 #   tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt
 #                                    > lemmas/Ska/SccLoopPessData.lean
 import os, re, sys
