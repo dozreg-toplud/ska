@@ -19,8 +19,8 @@ carries a correspondence `ρ` of blocks and identifiers:
 
 Here: the relation, its list form (`fkRel_iff`, `bdRel_iff` over `Forall2`), monotonicity in
 `ρ`, and what does not read the names: `+lazy-to-inter1` (`l2i_rel`, so the two collapses agree:
-`shapeCol_rel`), `+none-equivalent`, `+lazy-empty`, `+lazy-prune`, `+lazy-size` (`size_rel`,
-`lazyBig_rel`: with no soft block and no soft identifier). -/
+`shapeCol_rel`), `+none-equivalent`, `+lazy-empty`, `+lazy-prune`, `+lazy-size` of `+soft-less` (`size_rel`,
+`lazyBig_rel`: a block that `ρ` names is soft exactly when its identifier is). -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -251,36 +251,60 @@ theorem noneEqB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S))
     simp only [Lazy.noneBonds, noneEqB, noneEq_rel l l' hl, noneEqB_rel r r' hr]
 end
 
+/-- `+soft-less` on a node: the forks and the bonds (the test `=(~ fork) & =(~ bond)` of line 5020
+changes nothing). -/
+theorem softLess_mk (sf : Nat → Bool) (s : Sure S) (f : List ((Nat × Lazy S) × (Nat × Lazy S)))
+    (b : List (Nat × Lazy S)) :
+    Lazy.softLess sf (Lazy.mk s f b) = Lazy.mk s (Lazy.softForks sf f) (Lazy.softBonds sf b) := by
+  unfold Lazy.softLess
+  split
+  · rename_i h
+    cases f with
+    | nil =>
+      cases b with
+      | nil => simp only [Lazy.softForks, Lazy.softBonds]
+      | cons _ _ => simp at h
+    | cons _ _ => simp at h
+  · rfl
+
 mutual
-/-- `+lazy-size` is the count of `+laze-big` with no soft identifier. -/
-theorem size_rel {ρ : Nat → Nat → Prop} : ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b →
-    ∀ c, Lazy.lazySizeGo c a = cntGo Lazy.noSoft c b
+/-- **`+lazy-size` of `+soft-less` is the count of `+laze-big`**, where a block that `ρ` names is in
+`soft.gen` (`sf`) exactly when its identifier is in `sofs` (`so`). -/
+theorem size_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i) :
+    ∀ (a : Lazy S) (b : Laze S), LzRel ρ a b → ∀ c, Lazy.lazySizeGo c (Lazy.softLess sf a) = cntGo so c b
   | Lazy.mk s f bd, Laze.mk s' f' b', h, c => by
     obtain ⟨-, -, -, hf, hb⟩ := lzRel_mk.1 h
+    rw [softLess_mk]
     simp only [Lazy.lazySizeGo, cntGo]
     split
     · rfl
-    · rw [sizeF_rel f f' hf, sizeB_rel bd b' hb]
-theorem sizeF_rel {ρ : Nat → Nat → Prop} : ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S)))
-    (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' → ∀ c, Lazy.sizeForks c f = cntF Lazy.noSoft c f'
+    · rw [sizeF_rel hss f f' hf, sizeB_rel hss bd b' hb]
+theorem sizeF_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i) :
+    ∀ (f : List ((Nat × Lazy S) × (Nat × Lazy S))) (f' : List ((Nat × Laze S) × (Nat × Laze S))), FkRel ρ f f' →
+      ∀ c, Lazy.sizeForks c (Lazy.softForks sf f) = cntF so c f'
   | [], f', h, c => by simp only [FkRel] at h; subst h; rfl
   | ((oy, y), (on, n)) :: r, f', h, c => by
     simp only [FkRel] at h
     obtain ⟨iy, y', jn, n', r', rfl, -, -, hy, hn, hr⟩ := h
-    simp only [Lazy.sizeForks, cntF, size_rel y y' hy, size_rel n n' hn, sizeF_rel r r' hr]
-theorem sizeB_rel {ρ : Nat → Nat → Prop} : ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)),
-    BdRel ρ b b' → ∀ c, Lazy.sizeBonds c b = cntB Lazy.noSoft c b'
+    simp only [Lazy.softForks, Lazy.sizeForks, cntF, size_rel hss y y' hy, size_rel hss n n' hn, sizeF_rel hss r r' hr]
+theorem sizeB_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i) :
+    ∀ (b : List (Nat × Lazy S)) (b' : List (Nat × Laze S)), BdRel ρ b b' →
+      ∀ c, Lazy.sizeBonds c (Lazy.softBonds sf b) = cntB so c b'
   | [], b', h, c => by simp only [BdRel] at h; subst h; rfl
   | (o, l) :: r, b', h, c => by
     simp only [BdRel] at h
-    obtain ⟨i, l', r', rfl, -, hl, hr⟩ := h
-    simp only [Lazy.sizeBonds, cntB, Lazy.noSoft, Bool.false_eq_true, if_false, size_rel l l' hl, sizeB_rel r r' hr]
+    obtain ⟨i, l', r', rfl, h1, hl, hr⟩ := h
+    simp only [Lazy.softBonds, cntB, ← hss o i h1]
+    split
+    · exact sizeB_rel hss r r' hr c
+    · simp only [Lazy.sizeBonds, size_rel hss l l' hl, sizeB_rel hss r r' hr]
 end
 
-/-- `+lazy-big` is `+laze-big` where no identifier is soft. -/
-theorem lazyBig_rel {ρ : Nat → Nat → Prop} {a : Lazy S} {b : Laze S} (h : LzRel ρ a b) :
-    Lazy.lazyBig a = lazeBig Lazy.noSoft b := by
-  simp only [Lazy.lazyBig, Lazy.lazySize, lazeBig, size_rel a b h]
+/-- **`+lazy-big` of `+soft-less` is `+laze-big`**, where a block that `ρ` names is soft exactly
+when its identifier is. -/
+theorem lazyBig_rel {ρ : Nat → Nat → Prop} {sf so : Nat → Bool} (hss : ∀ o i, ρ o i → sf o = so i) {a : Lazy S}
+    {b : Laze S} (h : LzRel ρ a b) : Lazy.lazyBig (Lazy.softLess sf a) = lazeBig so b := by
+  simp only [Lazy.lazyBig, Lazy.lazySize, lazeBig, size_rel hss a b h]
 
 theorem fkRel_isEmpty {ρ : Nat → Nat → Prop} {f : List ((Nat × Lazy S) × (Nat × Lazy S))}
     {f' : List ((Nat × Laze S) × (Nat × Laze S))} (h : FkRel ρ f f') : f.isEmpty = f'.isEmpty :=

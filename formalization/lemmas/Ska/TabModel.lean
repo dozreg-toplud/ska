@@ -259,7 +259,7 @@ def FinalStill (c : Cfg B N) (sl : St B N) : Prop :=
     c.msg b (c.comp b Mode.done (viewN (fun _ => c.none) sl) (viewS c sl)).nn p = p
 
 /-- **L1 from what it rests on**, each asked where the proof uses it:
-* `hk`: the `%must` compile of a member reads the views at its `kids` only;
+* `hk`: the `%must` compile of a MEMBER reads the views at its `kids` only;
 * `hsh`: on the views of the state `sl` the sweeps left, the `%done` compile of a member finds the
   `need-new` of its `%must` compile.  This is the compiler's debug assert `%shape-mismatch` (lines
   3552 to 3561), at the one state where the assert runs; `Hyp.shape` of `Ska/SccLoop.lean` asks it
@@ -269,7 +269,7 @@ def FinalStill (c : Cfg B N) (sl : St B N) : Prop :=
 (`Hyp c` gives all four: `finalStill_of_hyp`.) -/
 theorem finalStill_of (c : Cfg B N) {n : Nat} {st0 sl : St B N} (h : sweepsOf c n st0 = some sl)
     (hso : ∀ b ∈ c.scc, b ∈ c.order) (hkids : ∀ b, ∀ k ∈ c.kids b, k ∈ c.order)
-    (hk : ∀ b vn vs vn' vs', (∀ k ∈ c.kids b, vn k = vn' k ∧ vs k = vs' k) →
+    (hk : ∀ b ∈ c.scc, ∀ vn vs vn' vs', (∀ k ∈ c.kids b, vn k = vn' k ∧ vs k = vs' k) →
       c.comp b Mode.must vn vs = c.comp b Mode.must vn' vs')
     (hsh : ∀ b ∈ c.scc, (c.comp b Mode.done (viewN (fun _ => c.none) sl) (viewS c sl)).nn =
       (c.comp b Mode.must (viewN (fun _ => c.none) sl) (viewS c sl)).nn)
@@ -284,7 +284,7 @@ theorem finalStill_of (c : Cfg B N) {n : Nat} {st0 sl : St B N} (h : sweepsOf c 
   simp only [Option.some.injEq, Prod.mk.injEq] at hrd'
   obtain ⟨rfl, rfl, -⟩ := hrd'
   have hcomp : c.comp b Mode.must vn vs = c.comp b Mode.must (viewN (fun _ => c.none) sl) (viewS c sl) := by
-    refine hk b _ _ _ _ fun k hkk => ?_
+    refine hk b hb _ _ _ _ fun k hkk => ?_
     obtain ⟨h1, h2⟩ := hv k hkk
     obtain ⟨y, hy⟩ := Option.isSome_iff_exists.mp (hreads k (hkids b k hkk)).1
     exact ⟨by rw [h1]; simp [viewN, hy], h2⟩
@@ -295,7 +295,7 @@ theorem finalStill_of (c : Cfg B N) {n : Nat} {st0 sl : St B N} (h : sweepsOf c 
 
 theorem finalStill_of_hyp (c : Cfg B N) (hy : Hyp c) {n : Nat} {st0 sl : St B N} (h : sweepsOf c n st0 = some sl)
     (hso : ∀ b ∈ c.scc, b ∈ c.order) (hkids : ∀ b, ∀ k ∈ c.kids b, k ∈ c.order) : FinalStill c sl :=
-  finalStill_of c h hso hkids (fun b => hy.kidsOnly b Mode.must) (fun b _ => hy.shape b _ _) hy.msgSelf hy.msgAbs
+  finalStill_of c h hso hkids (fun b _ => hy.kidsOnly b Mode.must) (fun b _ => hy.shape b _ _) hy.msgSelf hy.msgAbs
 
 /-- One `%done` compile of the final pass under L1: the entries and `sure.cache` stay, the views
 read are those of the state the sweeps left, the event has `prev = some p` and `np = p`. -/
