@@ -11,8 +11,8 @@ namespace Ska
 
 open Nock
 
-abbrev Slot : Noun -> Noun -> Noun -> Prop := Fas
-abbrev Edit : Noun -> Noun -> Noun -> Noun -> Prop := Hax
+abbrev Slot : Noun → Noun → Noun → Prop := Fas
+abbrev Edit : Noun → Noun → Noun → Noun → Prop := Hax
 
 def Pull (core : Noun) (axis : Nat) (arm : Noun) : Prop :=
   Nock core (T3 9 (A axis) (T2 0 (A 1))) arm
@@ -107,14 +107,14 @@ inductive Reach (core₀ : Noun) : Noun → Prop where
       Reach core₀ core → Top core s f gul ton core' →
       Reach core₀ core'
   | run {core s f gul ton core'} :
-      Reach core₀ core → Run core s f gul ton core' ->
+      Reach core₀ core → Run core s f gul ton core' →
       Reach core₀ core'
 
 /-! ## The statements -/
 
 /-- The pill holds the core. -/
 def Loads : Prop :=
-  ∃ core, FromPill core ∧ ∀ core', FromPill core' -> core' = core
+  ∃ core, FromPill core ∧ ∀ core', FromPill core' → core' = core
 
 /-- +cue implementation that we used to deserialize the pill matches the
 implementation in the core built from that pill
