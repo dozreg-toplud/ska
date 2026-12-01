@@ -192,6 +192,15 @@ theorem mem_gate_done_RS2 (cape : Cape) (DATA FOL : Noun) (keep : Bool)
         sur.toNoun _ cuBunt cape hs6 hs14 hs496 hl2 x1 nm ord nex g1 g2
         nedF (Sock.mk cape DATA) hs1 hrunL hargs hnoar)
 
+/-- **The pessimized need `member` finishes with on `%done`** (lines 3594 to 3615 of the Hoon, read:
+`(finish ~)` without an entry `s-previous`, or when `need-pessimized`, the `+msg-need-ord-kept` of
+`need-new` with the entry's need, is `need-new`; else ``(finish `need-pessimized)``): none, or that
+kept join.  `mem_done_stepS2` proves that the pill's `member` takes it. -/
+def pesOf (prev : Option NeedOrd) (nn : NeedOrd) (cape : Cape) : Option NeedOrd :=
+  match prev with
+  | Option.none => Option.none
+  | some p => if msgOrdKept nn p cape = nn then Option.none else some (msgOrdKept nn p cape)
+
 theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop)
     (S : Noun) (x : GenRest)
@@ -244,6 +253,7 @@ theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
         (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) (C (C cape.toNoun DATA) FOL) Mode.done keep st).2.sure
         ML' CA' ∧
       ∃ (s : Straight (TreapMap mugF)) (pes : Option NeedOrd),
+        pes = pesOf (st.ml (C (C cape.toNoun DATA) FOL)) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape ∧
         finishLFCS2 (S := CSet) (Map := TreapMap mugF)
           (envView r.env r.scc (viewN (fun _ => NeedOrd.none) st) (viewS (cfgRealS2 r snd order kids) st)) snd
           TreapMap.tap nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA))
@@ -302,7 +312,7 @@ theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
           = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by simp [member, hnone0, hcomp, hm]
       rw [e1, e2]
       exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' nn, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩
-    · exact ⟨s, Option.none, hs, hp⟩
+    · exact ⟨s, Option.none, by simp [pesOf, hm], hs, hp⟩
   | some prev =>
     obtain ⟨t, ht⟩ := hR.1.2.2 B prev hm
     have hprev : getF mugF B ML = some (C (A 0) (C prev.toNoun t)) := getF_some hml ht
@@ -323,7 +333,7 @@ theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
             = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by simp [member, hnone0, hcomp, hm]
         rw [e1, e2]
         exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s, rfl⟩ hml hp⟩
-      · exact ⟨s, Option.none, hs, hp⟩
+      · exact ⟨s, Option.none, by simp [pesOf, hm, hnp], hs, hp⟩
     · have hne : (msgOrdKept nn prev cape).toNoun ≠ nn.toNoun := fun h => hnp (needOrd_toNoun_inj h)
       rw [if_neg hne] at hg2
       obtain ⟨s', hs'⟩ := hans prev hm hnp
@@ -342,7 +352,7 @@ theorem mem_done_stepS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
             = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by simp [member, hnone0, hcomp, hm]
         rw [e1, e2]
         exact ⟨⟨csMlExact_put hR.1 hp', hSH', hout' _, hQ'⟩, mlStr_put hRS ⟨s', rfl⟩ hml hp⟩
-      · exact ⟨s', some (msgOrdKept nn prev cape), hs', hp⟩
+      · exact ⟨s', some (msgOrdKept nn prev cape), by simp [pesOf, hm, hnp], hs', hp⟩
 
 def MemDoneCallS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
     (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest)
@@ -370,14 +380,29 @@ def MemDoneCallS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List 
         ∃ s, finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
           (fun n => bakeNeed n (Sock.mk cape DATA)) (some ((⟨Sock.mk cape DATA, FOL⟩ : Bell), (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape))) = some s
 
+/-- **The data of the `%done` compile of a member** on the state `st` of the final pass (track
+I11): in the environment `env` of the views at that moment the run on the nomm `nm` answers,
+`+shape-collapse` of its lazy need is `ord`, the registers of `ord` are allocated, and `pes` is the
+finish `member` takes (`pesOf` at the entry of the member). -/
+def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
+    (st : St Noun NeedOrd) (k : Noun) (cape : Cape) (DATA : Noun) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd) :
+    Prop :=
+  ∃ (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (nedF : Need) (g2 : Gen (TreapMap mugF)),
+    r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
+    runLCS2 (envDoneS2 r snd order kids st) snd Option.none nm (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0)
+      = some (nex, g1) ∧
+    shapeCol fuel nex.laz cape = some ord ∧ needOrdAllocRegs ord g1.g = some (nedF, g2) ∧
+    pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
+
 /-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
 `finishLFCS2` at the data of the member's `%done` compile, at SOME state `st` of the pass (the
-views of the members at that moment), finished at `~` or at a pessimized need. -/
+views of the members at that moment), finished at `~` or at a pessimized need.  Track I11: the
+shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any. -/
 def FinEnt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (k v : Noun) : Prop :=
-  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat) (ord : NeedOrd)
+  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd) (s : Straight (TreapMap mugF)), k = C (C cape.toNoun DATA) FOL ∧
-    r.info k = ⟨nm, cape, DATA, fuel⟩ ∧
+    FinAt r snd order kids st k cape DATA nm ord pes ∧
     finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
       (fun n => bakeNeed n (Sock.mk cape DATA)) (pes.map fun np => ((⟨Sock.mk cape DATA, FOL⟩ : Bell), np)) = some s ∧
     v = s.toNoun
@@ -416,12 +441,12 @@ theorem memDoneEnt_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order
   have hge : (genEntry : Gen (TreapMap mugF)) = gen0 := rfl
   rw [hge, hrunL] at heq
   obtain ⟨C1, C2, C3, C4, SURE, hx1, hQ1, hsh1, hout1⟩ := hY x1 hY1
-  obtain ⟨ML', CA', hm1, hm2, s, pes, hs, hp⟩ := mem_done_stepS2 r snd order kids outC nout envK RR P S x hRR st keep cape DATA FOL nm fuel hinfo hb (hS _ hb)
+  obtain ⟨ML', CA', hm1, hm2, s, pes, hpes, hs, hp⟩ := mem_done_stepS2 r snd order kids outC nout envK RR P S x hRR st keep cape DATA FOL nm fuel hinfo hb (hS _ hb)
     (hxS _ hb) ML CA DN KIDS ML0 CB SCC CODE LSR JH CACHE0 hR CA1 hinl nex g1 hrunL { x1 with soft := softMapNoun g1.soft } heq C1 C2 C3 C4 SURE hx1 rfl
     hQ1 hsh1 hout1 ord hcol hargs nedF g2 hnoar hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
-  exact ⟨st, cape, DATA, FOL, nm, fuel, ord, pes, s, rfl, hinfo, hs, rfl⟩
+  exact ⟨st, cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
 
 theorem memGate_done_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
     (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest)

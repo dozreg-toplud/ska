@@ -30,9 +30,9 @@ import lemmas.Compiler.CompSccLoopSoft2Ent
 What is NOT proved here and is a leaf: `LoopHyp.ranked`, `sweepMay`, `sweepMust`, `doneCall`
 (the hypotheses of the loop gate that remain), the side facts of the sample (provable at a
 reached state: K's `sccLoopAtD_realS` proves their like for its own record), `fdata` (`F` holds
-of the data of a `FinEnt`), `nested` (the entries a nested compile writes into `nary.cache`
-during the member runs are old ones or `FinW`s, and `mono.cache` is kept: `RK` does not say it),
-and `SccCase.one`.
+of the data `FinAt` of a member's `%done` compile; `FinS2 D` is the smallest such `F`,
+`finS2_of`), `nested` (the entries a nested compile writes into `nary.cache` during the member
+runs are old ones or `FinW`s, and `mono.cache` is kept: `RK` does not say it), and `SccCase.one`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -179,10 +179,13 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
 /-- **The hypotheses of the loop gate `csi_gate_ranked_soft2F` at a sample, each a named leaf**, and
 the two leaves beyond the gate.  `ranked`, `sweepMay`, `sweepMust`, `doneCall` are the gate's own
 (the model's ranking; track A's sweeps; K's run link and the model's answers per `%done` call);
-`sam` .. `q0` are the side facts of the sample.  `fdata`: `F` admits the data of every entry
-`FinEnt` of the pass, and the bell is a key of `code`.  `nested`: the cache a member run leaves
-keeps `mono.cache`, and every pair of its `nary.cache` is an old one or a `FinW` (the entries a
-nested compile of a callee's SCC wrote: the rest predicate `RK` does not say what they are). -/
+`sam` .. `q0` are the side facts of the sample.  `fdata`: `F` admits the data of the `%done`
+compile of a member at any state of the model (`FinAt`: the run, its shape, the finish), and the
+bell is a key of `code`.  `nested`: the cache the gate returns keeps `mono.cache`, and every pair
+of its `nary.cache` that is no pair of the returned map is an old one or a `FinW` (the entries a
+nested compile of a callee's SCC wrote during the member runs: the rest predicate `RK` does not
+say what they are).  It is stated of the gate's product, not of every cache with `QK`: of those it
+would be false. -/
 structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv) (SC0 : Noun)
     (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop where
@@ -220,13 +223,15 @@ structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR 
   ml0 : ∀ b, st0.ml b = none
   sure0 : SureHolds r.scc st0.sure (C NARY CR)
   q0 : QK env (Compiler.RK SC0 inl) P SCC x (C NARY CR)
-  fdata : ∀ (s : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat) (ord : NeedOrd)
+  fdata : ∀ (s : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd), C (C cape.toNoun DATA) FOL ∈ tapList SCC →
-    ({ r with laze := lazeReal xs } : RealCfg).info (C (C cape.toNoun DATA) FOL) = ⟨nm, cape, DATA, fuel⟩ →
+    FinAt { r with laze := lazeReal xs } (snP st.long) order kids s (C (C cape.toNoun DATA) FOL) cape DATA nm ord pes →
     F st ⟨Sock.mk cape DATA, FOL⟩ (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids s) nm ord pes ∧
       (realOf st.long.code ⟨Sock.mk cape DATA, FOL⟩).isSome
-  nested : ∀ NR REST, QK env (Compiler.RK SC0 inl) P SCC x (C NR REST) →
-    (∃ REST', REST = C MONO REST') ∧ ∀ k v, Get NR k v → Get NARY k v ∨ FinW F st k v
+  nested : ∀ M NARYU REST,
+    nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
+      = some (C M (C NARYU REST)) →
+    (∃ REST', REST = C MONO REST') ∧ ∀ k v, Get NARYU k v → Get M k v ∨ Get NARY k v ∨ FinW F st k v
 
 /-- **THE LOOP: the gate fact on a cache miss of an SCC that goes through the loop**, from
 `LoopHyp`: `csi_gate_ranked_soft2F` at the invariant `doneInvS2`, the entries of the members by
@@ -254,11 +259,11 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
   have e : (some (C M0 CA') : Option Noun) = some (C M (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨⟨REST', rfl⟩, hnest⟩ := h.nested NR REST hLR.1.2.2.2
+  obtain ⟨⟨REST', rfl⟩, hnest⟩ := h.nested M0 NARYU REST hgate
   have hent := soft2_entries hLR hout hJ
-  refine ⟨NARYU, REST', rfl, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
-  rcases (hus k v).1 hg with h1 | ⟨h1, -⟩
-  · obtain ⟨s', cape, DATA, FOL, nm, fuel, ord, pes, sv, rfl, hinfo, hfin, rfl⟩ := hent k v h1
+  have hM : ∀ k v, Get M0 k v → FinW F st k v := by
+    intro k v h1
+    obtain ⟨s', cape, DATA, FOL, nm, ord, pes, sv, rfl, hat, hfin, rfl⟩ := hent k v h1
     have hk : C (C cape.toNoun DATA) FOL ∈ tapList (FinMap.setNoun sc) := by
       obtain ⟨n, t, hml, -⟩ := hLR.1.1.2.1 _ _ h1
       refine Classical.byContradiction fun hk => ?_
@@ -266,9 +271,33 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
         rw [h.cfg.scc]; exact hk
       rw [hout _ hk'] at hml
       cases hml
-    obtain ⟨hF, hr⟩ := h.fdata s' cape DATA FOL nm fuel ord pes hk hinfo
-    exact Or.inr ⟨⟨Sock.mk cape DATA, FOL⟩, _, nm, ord, pes, cape, DATA, sv, rfl, rfl, hF, rfl, hr, hfin⟩
-  · exact hnest k v h1
+    obtain ⟨hF, hr⟩ := h.fdata s' cape DATA FOL nm ord pes hk hat
+    exact ⟨⟨Sock.mk cape DATA, FOL⟩, _, nm, ord, pes, cape, DATA, sv, rfl, rfl, hF, rfl, hr, hfin⟩
+  refine ⟨NARYU, REST', rfl, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
+  rcases hnest k v hg with h1 | h1 | h1
+  · exact Or.inr (hM k v h1)
+  · exact Or.inl h1
+  · exact Or.inr h1
+
+/-! ## The smallest `F` of the loop -/
+
+/-- **The final pass's data, defined from `FinAt`** (the content of `FinEnt`): `F st b env nm ord
+pes` holds when, for a configuration `D` admits at the state, `env` is the environment of the views
+at some state `s` of the model's pass and `nm`, `ord`, `pes` are the nomm, the shape and the finish
+of the `%done` compile of `b` there.  The state `s` is NOT pinned to the states the final pass
+goes through (the invariant `DoneInv` reads no model state): to use this `F` in `FinTabOK.fix` the
+invariant must carry them. -/
+def FinS2 (D : PSt → RealCfg → List Noun → (Noun → List Noun) → Prop) : FinData :=
+  fun st b env nm ord pes => ∃ r order kids s cape data, D st r order kids ∧ b.less = Sock.mk cape data ∧
+    env = envDoneS2 r (snP st.long) order kids s ∧ FinAt r (snP st.long) order kids s b.toNoun cape data nm ord pes
+
+/-- The first half of `LoopHyp.fdata` at `FinS2 D`, for a configuration `D` admits. -/
+theorem finS2_of {D : PSt → RealCfg → List Noun → (Noun → List Noun) → Prop} {st : PSt} {r : RealCfg}
+    {order : List Noun} {kids : Noun → List Noun} (hD : D st r order kids) (s : St Noun NeedOrd) (cape : Cape)
+    (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd)
+    (h : FinAt r (snP st.long) order kids s (C (C cape.toNoun DATA) FOL) cape DATA nm ord pes) :
+    FinS2 D st ⟨Sock.mk cape DATA, FOL⟩ (envDoneS2 r (snP st.long) order kids s) nm ord pes :=
+  ⟨r, order, kids, s, cape, DATA, hD, rfl, rfl, h⟩
 
 /-! ## The three cases, and `SccFinal` -/
 
