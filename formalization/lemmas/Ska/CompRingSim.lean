@@ -32,13 +32,11 @@ relation of blocks that such steps keep, and the rings are an instance.
   none`.  **`preStraightU`**, **`preStraightF`**: the states `+to-straight` reads in the two
   compiles are related by it (so the ring compile's blocks have the rings `env.rings`, the other's
   none, before `+to-straight`).
-* `StraightErase Map`: `+to-straight` commutes with the erasure.  NOT proved, and not a
-  consequence of the class laws: `renameBlocks` and `mapBlocks` fold in the order of
-  `HoonMapKeys.keys`, which the class ties to the set of labels only up to order (the map path
-  numbers the registers in that order).  It needs "the order of `keys` depends only on the set of
-  the keys" (true of the treap) and the commutation of the two folds with `eraseB`.
-* **`ringEraseU_of_straight`**, **`ringEraseF_of_straight`**: `RingEraseU`, `RingEraseF` from
-  `StraightErase Map` alone.
+* `StraightErase Map`: `+to-straight` commutes with the erasure (proved in
+  `CompRingStraight.lean` where the order of `keys` depends only on the set of the keys).
+* **`finishLUR_sim`**, **`finishF_sim`** (`preF_sim`, `finishF_pre`): `+compile-unary` and the
+  n-ary final pass on two runs that simulate over `B` give what `+to-straight` gives on block
+  maps related by `B`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -1049,10 +1047,11 @@ theorem OptRel.erase {rg rg' : Bell → Option Ring} {x y : Option Blob} (h : Op
   · exact h.elim
   · exact congrArg some h.1
 
-/-- **What `RingEraseU` / `RingEraseF` still ask: `+to-straight` commutes with the erasure of the
-rings** (on block maps with the same erasures at every label it gives straights related by
-`RingRel`).  Not proved: its folds visit the labels in the order of `HoonMapKeys.keys`, which the
-class does not tie to the set of the labels. -/
+/-- **`+to-straight` commutes with the erasure of the rings** (on block maps with the same
+erasures at every label it gives straights related by `RingRel`).  Its folds visit the labels in
+the order of `HoonMapKeys.keys`, which the class does not tie to the set of the labels: proved
+where it does (`straightErase_of_keys`, `CompRingStraight.lean`; the treap:
+`Compiler.treapMap_keys_congr`). -/
 def StraightErase (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] : Prop :=
   ∀ (cond : Map (Nat × List Nat)) (bl bl' : Map Blob) (ned : Need) (o : Nat),
     (∀ k, (HoonMap.get bl k).map eraseB = (HoonMap.get bl' k).map eraseB) →
@@ -1067,6 +1066,41 @@ theorem preStraightU (env : CallEnv) (nm : Nomm) :
       ((runLCM env.noRing true Option.none nm (CGoalL.done : CGoalL S) [] >>= kerf) gen0) :=
   CMSim.bind' (runLCMR_rings env true nm Option.none CGoalL.done []) (fun nex => kerf_sim nex) gen0 gen0 genRel_gen0
 
+/-- **`+compile-unary` on two runs that simulate over `B`** (`finishLUR`): what `+to-straight`
+gives on block maps related by `B` (`Q`), the two compiles give. -/
+theorem finishLUR_sim {Q : Option (Straight Map) → Option (Straight Map) → Prop} (hQ : Q Option.none Option.none)
+    (hT : ∀ (cond : Map (Nat × List Nat)) (bl bl' : Map Blob) (ned : Need) (o : Nat),
+      (∀ k, OptRel B (HoonMap.get bl k) (HoonMap.get bl' k)) → Q (toStraightF cond bl ned o) (toStraightF cond bl' ned o))
+    {R R0 : Nomm → CGoalL S → List Nat → CM Map (NextL S)} (nm : Nomm)
+    (hR : CMSim B (R nm CGoalL.done []) (R0 nm CGoalL.done [])) : Q (finishLUR R nm) (finishLUR R0 nm) := by
+  have h : ResRel B ((R nm CGoalL.done [] >>= kerf) gen0) ((R0 nm CGoalL.done [] >>= kerf) gen0) :=
+    CMSim.bind' hR (fun nex => kerf_sim nex) gen0 gen0 genRel_gen0
+  unfold finishLUR
+  rw [bind_apply, bind_apply] at h
+  generalize R nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r1 at h ⊢
+  generalize R0 nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r0 at h ⊢
+  rcases r1 with _ | ⟨nex, g1⟩ <;> rcases r0 with _ | ⟨nex0, g0⟩ <;> simp only [Option.bind_some, Option.bind_none] at h ⊢
+  · exact hQ
+  · generalize kerf nex0 g0 = k0 at h ⊢
+    rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
+    · exact hQ
+    · exact h.elim
+  · generalize kerf nex g1 = k1 at h ⊢
+    rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩
+    · exact hQ
+    · exact h.elim
+  generalize kerf nex g1 = k1 at h ⊢
+  generalize kerf nex0 g0 = k0 at h ⊢
+  rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩ <;> rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
+  · exact hQ
+  · exact h.elim
+  · exact h.elim
+  obtain ⟨he, hg2⟩ := h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
+  simp only [Option.bind_some]
+  rw [hg2.cond]
+  exact hT _ _ _ _ _ hg2.blocks
+
 /-- The steps of the n-ary final pass before `+to-straight`. -/
 def preF (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
     CM Map (NextL S × Need) := do
@@ -1077,17 +1111,9 @@ def preF (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake : Need → N
   addOps nex.th.there ((bake nf).2.map fun (r, v) => Pole.imm v r)
   pure (nex, nf)
 
-/-- **The same for the n-ary final pass.** -/
-theorem preStraightF (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
-    ResRel (Map := Map) (BRing env.rings fun _ => Option.none)
-      (preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0)
-      (preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0) := by
-  have hR : CMSim (Map := Map) (BRing env.rings fun _ => Option.none) (runLCR env Option.none nm (CGoalL.done : CGoalL S) [])
-      (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) := by
-    have h := runLCMR_rings (S := S) (Map := Map) env false nm Option.none CGoalL.done []
-    rw [runLCM_false] at h
-    exact h
-  refine (?_ : CMSim (BRing env.rings fun _ => Option.none) _ _) gen0 gen0 genRel_gen0
+/-- The steps before `+to-straight` of two runs that simulate, simulate. -/
+theorem preF_sim {R R0 : CM Map (NextL S)} (hR : CMSim B R R0) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) : CMSim B (preF R ord less bake) (preF R0 ord less bake) := by
   unfold preF
   refine CMSim.bind' hR fun nex => ?_
   split
@@ -1095,36 +1121,20 @@ theorem preStraightF (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape) (
   · refine CMSim.bind' (needOrdAllocRegs_sim ord) fun nf => CMSim.bind' (coerceLazyL_sim nf less _ _) fun _ =>
       CMSim.bind' (addOps_sim _ _ (PlainOps.map _ (fun _ => rfl) _)) fun _ => CMSim.pure' _
 
-/-- **`RingEraseU` from `StraightErase`**: the run (`runLCMR_rings`) and `+kerf` simulate over
-the rings (`preStraightU`). -/
-theorem ringEraseU_of_straight {env : CallEnv} (nm : Nomm) (hT : StraightErase Map) :
-    RingEraseU (S := S) (Map := Map) env nm := by
-  have h := preStraightU (S := S) (Map := Map) env nm
-  unfold RingEraseU finishLUCMR finishLUCM
-  rw [bind_apply, bind_apply] at h
-  generalize runLCMR env true Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r1 at h ⊢
-  generalize runLCM env.noRing true Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) = r0 at h ⊢
-  rcases r1 with _ | ⟨nex, g1⟩ <;> rcases r0 with _ | ⟨nex0, g0⟩ <;> simp only [Option.bind_some, Option.bind_none] at h ⊢
-  · trivial
-  · generalize kerf nex0 g0 = k0 at h ⊢
-    rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
-    · trivial
-    · exact h.elim
-  · generalize kerf nex g1 = k1 at h ⊢
-    rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩
-    · trivial
-    · exact h.elim
-  generalize kerf nex g1 = k1 at h ⊢
-  generalize kerf nex0 g0 = k0 at h ⊢
-  rcases k1 with _ | ⟨⟨o, sub⟩, g2⟩ <;> rcases k0 with _ | ⟨⟨o0, sub0⟩, g2'⟩
-  · trivial
-  · exact h.elim
-  · exact h.elim
-  obtain ⟨he, hg2⟩ := h
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-  simp only [Option.bind_some]
-  rw [hg2.cond]
-  exact hT _ _ _ _ _ fun k => (hg2.blocks k).erase
+/-- The run of the n-ary final pass through rings and the one with no ring. -/
+theorem runLCR_rings (env : CallEnv) (nm : Nomm) :
+    CMSim (Map := Map) (BRing env.rings fun _ => Option.none) (runLCR env Option.none nm (CGoalL.done : CGoalL S) [])
+      (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) := by
+  have h := runLCMR_rings (S := S) (Map := Map) env false nm Option.none CGoalL.done []
+  rw [runLCM_false] at h
+  exact h
+
+/-- **The same for the n-ary final pass.** -/
+theorem preStraightF (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    ResRel (Map := Map) (BRing env.rings fun _ => Option.none)
+      (preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0)
+      (preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake gen0) :=
+  preF_sim (runLCR_rings env nm) ord less bake gen0 gen0 genRel_gen0
 
 /-- The n-ary final pass is `preF`, then `+to-straight`. -/
 theorem finishF_pre (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
@@ -1160,23 +1170,25 @@ theorem finishF_pre (R : CM Map (NextL S)) (ord : NeedOrd) (less : Cape) (bake :
           | none => rfl
           | some w => rfl
 
-/-- **`RingEraseF` from `StraightErase`** (`preStraightF`). -/
-theorem ringEraseF_of_straight {env : CallEnv} (nm : Nomm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) (hT : StraightErase Map) :
-    RingEraseF (S := S) (Map := Map) env nm ord less bake := by
-  have h := preStraightF (S := S) (Map := Map) env nm ord less bake
-  unfold RingEraseF finishLFCR finishLFC
-  rw [finishF_pre, finishF_pre]
-  generalize preF (runLCR env Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r1 at h ⊢
-  generalize preF (runLC env.noRing Option.none nm (CGoalL.done : CGoalL S) []) ord less bake (gen0 : Gen Map) = r0 at h ⊢
+/-- **The n-ary final pass on two runs that simulate over `B`** (in the form of `finishF_pre`):
+what `+to-straight` gives on block maps related by `B` (`Q`), the two passes give. -/
+theorem finishF_sim {Q : Option (Straight Map) → Option (Straight Map) → Prop} (hQ : Q Option.none Option.none)
+    (hT : ∀ (cond : Map (Nat × List Nat)) (bl bl' : Map Blob) (ned : Need) (o : Nat),
+      (∀ k, OptRel B (HoonMap.get bl k) (HoonMap.get bl' k)) → Q (toStraightF cond bl ned o) (toStraightF cond bl' ned o))
+    {R R0 : CM Map (NextL S)} (hR : CMSim B R R0) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
+    Q ((preF R ord less bake gen0).bind fun (x, g4) => toStraightF g4.cond g4.blocks (bake x.2).1 x.1.th.there)
+      ((preF R0 ord less bake gen0).bind fun (x, g4) => toStraightF g4.cond g4.blocks (bake x.2).1 x.1.th.there) := by
+  have h := preF_sim hR ord less bake gen0 gen0 genRel_gen0
+  generalize preF R ord less bake (gen0 : Gen Map) = r1 at h ⊢
+  generalize preF R0 ord less bake (gen0 : Gen Map) = r0 at h ⊢
   rcases r1 with _ | ⟨x, g1⟩ <;> rcases r0 with _ | ⟨x0, g0⟩
-  · trivial
+  · exact hQ
   · exact h.elim
   · exact h.elim
   obtain ⟨rfl, hg⟩ := h
   simp only [Option.bind_some]
   rw [hg.cond]
-  exact hT _ _ _ _ _ fun k => (hg.blocks k).erase
+  exact hT _ _ _ _ _ hg.blocks
 
 end Keys
 

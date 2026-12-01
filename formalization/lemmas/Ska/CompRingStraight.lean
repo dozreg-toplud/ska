@@ -22,8 +22,13 @@ the ring of every call.
   `+to-straight` fails on both or gives straights with the same need and argument count and
   blocks related by `ERel P P'`.
 * **`straightErase_of_keys`**: `StraightErase Map` (`P`, `P'` trivial).
-* **`ringStraight`**: at `BRing rg rg'`, the two straights are `RingRel`, the first has the
-  rings of `rg` in every block, the second those of `rg'`.
+* `RingsRel rg rg' a b`: two compile results that are `RingRel`, the first with the rings of `rg`
+  in every block (`StraightOk`), the second with those of `rg'`.  **`ringStraight`**:
+  `+to-straight` on block maps related by `BRing rg rg'` gives it.
+* **`finishLUR_rings`**: `+compile-unary` on two runs that simulate over the rings.  **`ringsU`**,
+  **`ringsF`**: `RingsRel env.rings none` of `finishLUCMR env` and `finishLUCM env.noRing`, of
+  `finishLFCR env` and `finishLFC env.noRing` (so `RingEraseU`, `RingEraseF`, and the
+  uniformity of the four).
 -/
 
 set_option linter.unusedSectionVars false
@@ -580,14 +585,22 @@ theorem straightErase_of_keys (hK : KeysCongr Map) : StraightErase Map := fun co
 def StraightOk (rg : Bell → Option Ring) (s : Straight Map) : Prop :=
   ∀ k blk, HoonMap.get s.blocks k = some blk → BlobOk rg blk
 
+/-- **Two compile results equal up to rings, the first with the rings of `rg`, the second with
+those of `rg'`**: `RingRel`, and every block of the first has the rings of `rg`, of the second
+those of `rg'`. -/
+def RingsRel (rg rg' : Bell → Option Ring) (a b : Option (Straight Map)) : Prop :=
+  RingRel a b ∧ (∀ s, a = some s → StraightOk rg s) ∧ ∀ s, b = some s → StraightOk rg' s
+
+theorem ringsRel_none (rg rg' : Bell → Option Ring) : RingsRel (Map := Map) rg rg' Option.none Option.none :=
+  ⟨True.intro, (fun _ h => by cases h), (fun _ h => by cases h)⟩
+
 /-- **`+to-straight` on blocks equal up to rings**, the first with the rings of `rg`, the second
 with those of `rg'`: both fail, or the straights are `RingRel`, the first with the rings of
 `rg`, the second with those of `rg'`. -/
 theorem ringStraight (hK : KeysCongr Map) {rg rg' : Bell → Option Ring} (cond : Map (Nat × List Nat))
-    {bl bl' : Map Blob} (h : ∀ k, OptRel (BRing rg rg') (HoonMap.get bl k) (HoonMap.get bl' k)) (ned : Need) (o : Nat) :
-    RingRel (toStraightF cond bl ned o) (toStraightF cond bl' ned o) ∧
-      (∀ s, toStraightF cond bl ned o = some s → StraightOk rg s) ∧
-      ∀ s, toStraightF cond bl' ned o = some s → StraightOk rg' s := by
+    (bl bl' : Map Blob) (ned : Need) (o : Nat)
+    (h : ∀ k, OptRel (BRing rg rg') (HoonMap.get bl k) (HoonMap.get bl' k)) :
+    RingsRel rg rg' (toStraightF cond bl ned o) (toStraightF cond bl' ned o) := by
   have h1 := toStraightF_rel hK (callKept_blobOk rg) (callKept_blobOk rg') cond h ned o
   refine ⟨ringRel_of_strRel h1, fun s hs k blk hk => ?_, fun s hs k blk hk => ?_⟩
   · rw [hs] at h1
@@ -610,6 +623,33 @@ theorem ringStraight (hK : KeysCongr Map) {rg rg' : Bell → Option Ring} (cond 
       cases e2 : HoonMap.get s'.blocks k with
       | none => rw [e2] at h2; exact h2.elim
       | some b' => rw [e2] at h2; exact h2.2.2
+
+variable {S : Type} [HoonSet S]
+
+/-- **`+compile-unary` on two runs that simulate over the rings** (`finishLUR_sim`). -/
+theorem finishLUR_rings (hK : KeysCongr Map) {rg rg' : Bell → Option Ring}
+    {R R0 : Nomm → CGoalL S → List Nat → CM Map (NextL S)} (nm : Nomm)
+    (hR : CMSim (BRing rg rg') (R nm CGoalL.done []) (R0 nm CGoalL.done [])) :
+    RingsRel rg rg' (finishLUR R nm) (finishLUR R0 nm) :=
+  finishLUR_sim (ringsRel_none rg rg') (ringStraight hK) nm hR
+
+/-- **`+compile-unary` through rings and with none** (`runLCMR_rings`): `RingEraseU`, the ring
+compile has the rings of `env` in every block, the other none. -/
+theorem ringsU (hK : KeysCongr Map) (env : CallEnv) (nm : Nomm) :
+    RingsRel env.rings (fun _ => Option.none) (finishLUCMR (S := S) (Map := Map) env nm)
+      (finishLUCM (S := S) env.noRing nm) :=
+  finishLUR_rings (R := runLCMR env true Option.none) (R0 := runLCM env.noRing true Option.none) hK nm
+    (runLCMR_rings env true nm Option.none CGoalL.done [])
+
+/-- **The n-ary final pass through rings and with none** (`runLCR_rings`): `RingEraseF`, and the
+rings of the two. -/
+theorem ringsF (hK : KeysCongr Map) (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape)
+    (bake : Need → Need × List (Nat × Noun)) :
+    RingsRel env.rings (fun _ => Option.none) (finishLFCR (S := S) (Map := Map) env nm ord less bake)
+      (finishLFC (S := S) env.noRing nm ord less bake) := by
+  unfold finishLFCR finishLFC
+  rw [finishF_pre, finishF_pre]
+  exact finishF_sim (ringsRel_none _ _) (ringStraight hK) (runLCR_rings env nm) ord less bake
 
 end Keys
 
