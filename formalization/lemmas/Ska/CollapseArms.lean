@@ -12,7 +12,7 @@ results are related.  Each lemma also says the arm of `+run` does not lower `bo-
 * `+split` / `+laze-split`: `splitLoop_rel`, `splitL_rel`;
 * `+from` / `+laze-from`: `fromL_rel`;
 * `+past` / `+laze-past`: `pastL_rel` (a new bond: `ρ` gains the pair of the new block and the new
-  identifier);
+  identifier; it keeps `SfRel`, the correspondence of the soft blocks and the soft identifiers);
 * `+copy` / `+laze-copy`: `copyLazyL_rel`, `copyL_rel` (needs `ρ` one to one: the two arms merge
   the forks and bonds that carry the same name);
 * `+into` / `+laze-into`: `intoLoop_ord`, `intoLok_ord`, `intoSure_ord`, `intoLoopL_rel`, `intoL_rel`. -/
@@ -62,6 +62,17 @@ theorem Inv.ext {ρ : Nat → Nat → Prop} {B I o i : Nat} (h : Inv ρ B I) (ho
     · have := h.bnd _ _ h1; omega
     · have := h.bnd _ _ h2; omega
     · rfl
+
+/-- **The soft blocks of `+run` and the soft identifiers of `+run-shape`** (track M4): `sf` is
+`~(has by soft.gen)` and `so` is `~(has in sofs.gen)`.  FOR NOW there are none on either side (the
+fragment has no soft call).  With soft calls this becomes "a block that `ρ` names is in `soft.gen`
+exactly when its identifier is in `sofs`", which is why it takes `ρ`. -/
+structure SfRel (ρ : Nat → Nat → Prop) (sf so : Nat → Bool) : Prop where
+  blk : ∀ o, sf o = false
+  idn : ∀ i, so i = false
+
+theorem SfRel.mono {ρ ρ' : Nat → Nat → Prop} {sf so : Nat → Bool} (h : SfRel ρ sf so) : SfRel ρ' sf so :=
+  ⟨h.blk, h.idn⟩
 
 /-! ## The steps of `CM` and `bo-gen` -/
 
@@ -387,9 +398,11 @@ theorem shLift_some {S : Type} [HoonSet S] {α : Type} {o : Option α} {st st' :
 a new block on one side and a new identifier on the other. -/
 theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex nex' : NextL CSet} {nom : Nomm}
     {region : List Nat} {g g' : Gen (TreapMap mugF)} {env : ShapeEnv} {l l' : Laze CSet} {st st' : RSt CSet}
-    (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
+    {sf : Nat → Bool} (hc : env.pure = cod) (hr : LzRel ρ nex.laz l) (hi : Inv ρ g.bo st.idg)
+    (hsf : SfRel ρ sf (sofsHas st.sofs))
     (hp : pastL cod nex nom region g = some (nex', g')) (hs : lazePast env l nom st = some (l', st')) :
-    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ LzRel ρ' nex'.laz l' := by
+    ∃ ρ', (∀ o i, ρ o i → ρ' o i) ∧ Inv ρ' g'.bo st'.idg ∧ SfRel ρ' sf (sofsHas st'.sofs) ∧
+      LzRel ρ' nex'.laz l' := by
   obtain ⟨laz, th⟩ := nex
   cases laz with
   | mk s f bd =>
@@ -407,7 +420,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
     split at hs
     · cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
     · rename_i C'
       exact absurd (hC.2 C0) C'
   · rename_i C
@@ -424,7 +437,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       cases st_pure hp
       cases st_pure hs
-      exact ⟨ρ, fun _ _ h => h, hi, hr⟩
+      exact ⟨ρ, fun _ _ h => h, hi, hsf, hr⟩
     | true =>
       simp only [Bool.not_false, Bool.not_true, Bool.false_eq_true, if_true, if_false] at hp hs
       obtain ⟨o, g1, eo, hp⟩ := st_bind hp
@@ -435,7 +448,7 @@ theorem pastL_rel {ρ : Nat → Nat → Prop} {cod : Bell → Option Bool} {nex 
       cases st_pure hs
       obtain ⟨rfl, bo1⟩ := emit_bo eo
       have bo2 := setTag_bo et
-      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, ?_⟩
+      refine ⟨ext1 ρ g.bo st1.idg, ext1_le ρ _ _, ?_, hsf.mono, ?_⟩
       · have := hi.ext (Nat.le_refl _) (Nat.le_refl _)
         rw [bo2, bo1]; exact this
       · refine lzRel_mk.2 ⟨trivial, rfl, rfl, fkRel_nil, ?_⟩
