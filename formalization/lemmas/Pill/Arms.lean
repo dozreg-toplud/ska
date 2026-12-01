@@ -1989,6 +1989,45 @@ abbrev «s8/index-arms».bax : Nat := 222
 abbrev «s8/index-arms».cax : Nat := 350
 
 theorem «s8/index-arms».arm_at : slot? «s8/index-arms».bax «s8».bat = some «s8/index-arms».arm := by kernel_rfl
+def «s6/sure-at».arm : Noun := ((slot? 14 nh1bf68ee81ddc).getD (A 0))
+
+/-- `s6/sure-at`: its axis in the battery of its core. -/
+abbrev «s6/sure-at».bax : Nat := 7102
+
+/-- `s6/sure-at`: its axis in its core (the `[9 cax ..]` of a caller); axis 2091966 of `core`. -/
+abbrev «s6/sure-at».cax : Nat := 11198
+
+theorem «s6/sure-at».arm_at : slot? «s6/sure-at».bax «s6».bat = some «s6/sure-at».arm := by kernel_rfl
+
+def «s6/comp/$/soft-pair».arm : Noun := ((slot? 2 comp.h6b2a5ae30440).getD (A 0))
+
+/-- `s6/comp/$/soft-pair`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-pair».bax : Nat := 13652
+
+/-- `s6/comp/$/soft-pair`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-pair».cax : Nat := 21844
+
+theorem «s6/comp/$/soft-pair».arm_at : slot? «s6/comp/$/soft-pair».bax «s6/comp/$».bat = some «s6/comp/$/soft-pair».arm := by kernel_rfl
+
+def «s6/comp/$/soft-axis».arm : Noun := ((slot? 30 comp.h646ab449770c).getD (A 0))
+
+/-- `s6/comp/$/soft-axis`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-axis».bax : Nat := 4062
+
+/-- `s6/comp/$/soft-axis`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-axis».cax : Nat := 6110
+
+theorem «s6/comp/$/soft-axis».arm_at : slot? «s6/comp/$/soft-axis».bax «s6/comp/$».bat = some «s6/comp/$/soft-axis».arm := by kernel_rfl
+
+def «s6/comp/$/soft-cut».arm : Noun := ((slot? 2 comp.h9b3a8c057f16).getD (A 0))
+
+/-- `s6/comp/$/soft-cut`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-cut».bax : Nat := 220588
+
+/-- `s6/comp/$/soft-cut`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-cut».cax : Nat := 351660
+
+theorem «s6/comp/$/soft-cut».arm_at : slot? «s6/comp/$/soft-cut».bax «s6/comp/$».bat = some «s6/comp/$/soft-cut».arm := by kernel_rfl
 
 def «s6/comp/$/soft-try».arm : Noun := ((slot? 15 comp.hb53294a723c0).getD (A 0))
 
@@ -1999,6 +2038,16 @@ abbrev «s6/comp/$/soft-try».bax : Nat := 3497463
 abbrev «s6/comp/$/soft-try».cax : Nat := 5594615
 
 theorem «s6/comp/$/soft-try».arm_at : slot? «s6/comp/$/soft-try».bax «s6/comp/$».bat = some «s6/comp/$/soft-try».arm := by kernel_rfl
+
+def «s6/comp/$/soft-free».arm : Noun := ((slot? 3 comp.h69387b5e8208).getD (A 0))
+
+/-- `s6/comp/$/soft-free`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-free».bax : Nat := 882367
+
+/-- `s6/comp/$/soft-free`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-free».cax : Nat := 1406655
+
+theorem «s6/comp/$/soft-free».arm_at : slot? «s6/comp/$/soft-free».bax «s6/comp/$».bat = some «s6/comp/$/soft-free».arm := by kernel_rfl
 
 def «s6/comp/$/laze-branch».arm : Noun := ((slot? 54 comp.h547da6abdc16).getD (A 0))
 
@@ -2309,16 +2358,6 @@ abbrev «s6/lazy-max».bax : Nat := 215
 abbrev «s6/lazy-max».cax : Nat := 343
 
 theorem «s6/lazy-max».arm_at : slot? «s6/lazy-max».bax «s6».bat = some «s6/lazy-max».arm := by kernel_rfl
-
-def «s6/sure-at».arm : Noun := ((slot? 14 nh1bf68ee81ddc).getD (A 0))
-
-/-- `s6/sure-at`: its axis in the battery of its core. -/
-abbrev «s6/sure-at».bax : Nat := 7102
-
-/-- `s6/sure-at`: its axis in its core (the `[9 cax ..]` of a caller); axis 2091966 of `core`. -/
-abbrev «s6/sure-at».cax : Nat := 11198
-
-theorem «s6/sure-at».arm_at : slot? «s6/sure-at».bax «s6».bat = some «s6/sure-at».arm := by kernel_rfl
 
 def «s6/inter2-fix-round».arm : Noun := ((slot? 31 nhde78c87689ba).getD (A 0))
 

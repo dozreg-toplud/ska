@@ -31,6 +31,7 @@ import lemmas.Compiler.CompSccLoopSoft2Loop
 import lemmas.Compiler.CompSccLoopSoftTryAnd
 import lemmas.Compiler.CompSccLoopSoftTryFlag
 import lemmas.Compiler.CompSccLoopSoftCutAll
+import lemmas.Compiler.CompSccLoopSoftFinS2
 
 /-! The axioms of the theorems of `Ska/SccLoop.lean`, `Ska/SccLoopMsg.lean` and `Ska/SccLoopCycle.lean`
 (README Gaps 21): each must print
@@ -271,3 +272,8 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.sq_sa_gate
 #print axioms Formalization.Compiler.sq_sp_gate
 #print axioms Formalization.Compiler.sq_sx
+#print axioms Formalization.Compiler.sk_goP
+#print axioms Formalization.Compiler.sk_goB
+#print axioms Formalization.Compiler.softEmit_eq_T
+#print axioms Formalization.Compiler.seTry_gate
+#print axioms Formalization.Compiler.finGateS2

@@ -355,16 +355,8 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
     emir s.head ⟨[], ops, hed.fin⟩
     emir s.last ⟨[], [], Termin.hop (jmp0 first)⟩
 
-/-- **`+soft-done`** (line 5298) with `softEmit`. -/
-def softDoneL2 [HoonMapKeys Map] : List (Nat × SoftCall) → CM Map Unit
-  | [] => pure ()
-  | (o, s) :: rest => do softEmit o s; softDoneL2 rest
-
-/-- `+soft-done` on a state: nothing when dropping. -/
-def softDone2 [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) : Option (Gen Map) :=
-  if st.g.drop then some st.g else (softDoneL2 (tapS st.soft) st.g).map (·.2)
-
-/-- **The final pass with soft calls, fixed**: `finishLFCS` with `runLCS2` and `softDone2`. -/
+/-- **The final pass with soft calls, fixed**: `finishLFCS` with `runLCS2` and `+soft-done` by
+`softEmit` (`softDone softEmit`). -/
 def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun)) : Option (Straight Map) :=
@@ -373,7 +365,7 @@ def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bo
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
       let bak := bake nedFinal
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
-        (softDone2 tapS g3).bind fun g3' =>
+        (softDone softEmit tapS g3).bind fun g3' =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
           toStraightF g4.cond g4.blocks bak.1 nex.th.there
 
