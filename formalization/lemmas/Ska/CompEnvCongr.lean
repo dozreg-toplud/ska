@@ -379,19 +379,31 @@ theorem finishLUCH_congr {env env' : CallEnv} (snd : Nomm → NeedOrd → Bool) 
   rw [← finishLUR_noRing env.noRing (fun _ => rfl), ← finishLUR_noRing env'.noRing (fun _ => rfl)]
   exact finishLUR_congr snd h
 
-/-- **The final pass of `+compile-scc-in` with rings**, the same at `mono` `|`. -/
+/-- `finPes` reads the rings at the pessimized bell only. -/
+theorem finPes_ring_congr {ring ring' : Bell → Option Noun} (pes : Option (Bell × NeedOrd))
+    (hp : ∀ x ∈ pes, ring x.1 = ring' x.1) : finPes (Map := Map) ring pes = finPes ring' pes := by
+  funext ned o g
+  rcases pes with _ | ⟨b, np⟩
+  · rfl
+  · simp only [finPes, hp (b, np) rfl]
+
+/-- **The n-ary finish**, the same; at a pessimized finish (`pes`) it also reads the ring of the
+bell itself (`finPes`: the jump of `+coerce-soft` to the bell's own subject version). -/
 theorem finishLFCR_congr {env env' : CallEnv} {nm : Nomm} (h : EnvOnC false env env' nm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) :
-    finishLFCR (S := S) (Map := Map) env nm ord less bake = finishLFCR (S := S) env' nm ord less bake := by
+    (bake : Need → Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd))
+    (hp : ∀ x ∈ pes, env.ring x.1 = env'.ring x.1) :
+    finishLFCR (S := S) (Map := Map) env nm ord less bake pes = finishLFCR (S := S) env' nm ord less bake pes := by
   unfold finishLFCR runLCR
-  rw [runLCMR_congr false nm h]
+  rw [runLCMR_congr false nm h, finPes_ring_congr pes hp]
 
 /-- **The final pass with soft calls**, the same. -/
 theorem finishLFCS2_congr {env env' : CallEnv} (snd : Nomm → NeedOrd → Bool) (tapS : Map SoftCall → List (Nat × SoftCall))
-    {nm : Nomm} (h : EnvOnC false env env' nm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun)) :
-    finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake = finishLFCS2 (S := S) env' snd tapS nm ord less bake := by
+    {nm : Nomm} (h : EnvOnC false env env' nm) (ord : NeedOrd) (less : Cape) (bake : Need → Need × List (Nat × Noun))
+    (pes : Option (Bell × NeedOrd)) (hp : ∀ x ∈ pes, env.ring x.1 = env'.ring x.1) :
+    finishLFCS2 (S := S) (Map := Map) env snd tapS nm ord less bake pes =
+      finishLFCS2 (S := S) env' snd tapS nm ord less bake pes := by
   unfold finishLFCS2
-  rw [runLCS2_congr snd nm h]
+  rw [runLCS2_congr snd nm h, finPes_ring_congr pes hp]
 
 end Comp
 end SkaModel

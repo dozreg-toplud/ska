@@ -1452,11 +1452,14 @@ contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged
 of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
 `SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
 `compHyp16`, `gap17` at `refS D` by `compHypS`).
-KNOWN FALSE OF THE REAL COMPILER (I5, 2026-12-01): `CompLeaves16.scc` and `callee`, at an SCC whose
-FINAL pass pessimizes (`tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself; `member` on `%done`
-puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not `need-new`; `refR` /
-`softR` are `(finish ~)`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of
-`ream` of hoon.hoon, `tools/hoon/pessreal.hoon`); see `scc` below.  Otherwise none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
+KNOWN FALSE OF THE REAL COMPILER: none.  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
+at an SCC whose FINAL pass pessimizes (I5, `tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself;
+`member` on `%done` puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not
+`need-new`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of `ream` of
+hoon.hoon, `tools/hoon/pessreal.hoon`).  Repaired by the reference: `D.pes`, `softR D` ends at it
+(`Comp.finPes`, the model `coerceSoftM` of `+coerce-soft`, `Ska/CoerceSoft.lean`, checked on the compiler
+in `Ska/SccLoopPessCheck.lean`), `refS D` is `softR D` at a pessimized n-ary form, and its need there is
+the pessimized one (`refS_pes_need`); ONE new leaf, `SoftLeaves.pess`; see `scc` below.)  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
 keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
 to `GateRestH` OR `HintGateAt`; since K13 `GateRestH` is the hinted twin of `GateRest8`, no escape
 clause, its fields on the nomm, the cache and the straight checked at all 206 hinted keys.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
@@ -1593,6 +1596,8 @@ THE HYPOTHESES (record, field, owner, status).
     gate, erased of its ring ops is the run at `call.cole ~`); as theorems they are the hinted twins
     of `RingLeaves.eraseU` / `uniR` / `uni0` (`RunSim` between `runLCHR env` and `runLCH
     env.noRing`, track R): unproved.
+    SINCE TRACK R2 (2026-12-01) BOTH ARE THEOREMS (`Comp.ringsH keysCongr_treap`, `Ska/CompRingHint.lean`)
+    and are no longer fields of `GateRestH`.
   `unaryOutH_of_gateH` is proved from the record (it takes `FlagsLoob` as `unaryOut_of_gate8` does).
 - `direGood` (P): `DireGood6 Ar`.
   `callDMR` / `callLR` have the memo-key case (checked, `Ska/CompMemoCheck.lean`); open: its pill
@@ -1612,6 +1617,23 @@ THE HYPOTHESES (record, field, owner, status).
   and `eraseU` / `eraseF` ask ONE statement, `StraightErase (TreapMap mugF)` (`+to-straight` commutes with the
   erasure of the rings; `ringEraseU_of_straight`, `ringEraseF_of_straight`); `uniR` / `uni0` ask that
   `+to-straight` keeps `BlobOk` and, at hinted nomms, the simulation over `runLCH`.
+  GONE (track R2, 2026-12-01): `RingLeaves CSet libP D snP Tr14` is the THEOREM `ringLeaves`
+  (`Glue/RingLeavesR.lean`, at any `D`), and the field `ring` left `CompLeaves16`.  How each field is
+  discharged: `eraseU` = `Comp.ringsU keysCongr_treap env nm` (first part); `eraseF` = `Comp.ringsF
+  keysCongr_treap env nm ord cape bake` (first part); `uniR` = the second parts of `ringsU` (hint-free
+  `m = &`) and `ringsF` (`m = |`), and the third part of `Comp.ringsH keysCongr_treap env snd nm` (hinted
+  `m = &`: `finishLUCH env.noRing`); `uni0` = the third parts of `ringsH` (`m = &`) and `ringsF` (`m = |`).
+  `GateRestH.erase` = `ringsH` first part, `GateRestH.uniform` = `ringsH` second and third parts: both
+  fields REMOVED from the record (`UnaryGate8.lean`).  All rest on ONE fact of the map, `keysCongr_treap`
+  (`Compiler/TreapRing.lean`): two treaps with the same key set list their keys in the same order
+  (`TreapMap.rap_keys_congr`, at any `mug`: no exception at equal mugs), so `+to-straight`'s folds number
+  the registers alike on block maps equal up to rings (`toStraightF_rel`, `Ska/CompRingStraight.lean`).
+  THE SOFT MODEL UP TO RINGS is proved too (`Ska/CompRingSoft.lean`): `Comp.ringsS` (`RingsRel env.rings
+  none` of `finishLFCS2 env snd tapS` and `finishLFCS2 env.noRing snd tapS`, under `KeysCongr` and `TapMap
+  tapS`), on the pill's maps `softR_rings` / `softR_uniform` (`Glue/RingSoftR.lean`): `softR D` and `softR
+  (noRingD D)` agree up to rings, each with the rings of its environment.  This is the "soft model's
+  `RingEraseF`" that `SoftLeaves.jets` names below; it is NOT yet used there (that leaf also needs
+  `RingBlindD`, G's, on a concrete `D`).
 - `optRing` (H): `OptRing Ar`.
 `hR : Route14 Ar env jet fold frozen bakeFuel` (P, CHOICES): the route's arms are P's models
 (`regOfP`, `jetsOfP`, `newOfP`, `anaFuel`, `bakeFuel`, `sccOf = sccOfP`, `compileUnary =
@@ -1684,6 +1706,16 @@ HintClsBX`: `totalPlainM`, `totalPlainN`, `totalPlainDM` (H), `kdm` (D), `guard`
   the leaf `frag0` are asked, among hint-free call-free nomms, exactly of those that contain a `[7 p q]`
   (formula `[7 b c]`, `[8 b c]`, `[9 a c]` or an inlined `[2 b c]`) whose `q` holds a `%6` and whose `p` holds
   a `%3`, `%4`, `%5`, `%6` or `%10` (phase F, not started: its blockers are README Gaps 12 item 12 (t)).
+  SINCE C16 (2026-12-01): the class is UNCHANGED (`shapeOK` still has its one clause).  Done: `sem` assumes
+  `AgreeGA` (blocker 1; `SemG`, `SemGW`, `SemGD`, `SemGDB` in place), and phase F was run on the real compiler
+  (`tools/hoon/fragf.hoon`, 13,608 cases, all same).  The statement of blocker 2 is read off the compiler
+  (`tools/hoon/fragfdump.py`, 4,176 fresh lazy labels): the fills of a run's fresh lazy block read registers
+  made after the run, the run's result's SURE registers, and registers made BEFORE the run that are not its
+  goal's (a cons's head register in its tail's block), so `sem`'s premise on `ned` gets three disjuncts
+  (README Gaps 12 item 12 (u)).  NEW BLOCKER: `GrowU` (`JumpsU`, the rank `upRk` of the top) is false of the
+  whole run of a `[7 p q]` whose `p`'s `+fork` re-points a lazy block of `q` (44 of 576 compiles; three `#guard`s
+  in `CompGenClassCheckX.lean`), so `RunOKGD.grow` and `ClosedXN7` are false as stated there and the top needs
+  another measure.
 
 `HaltLeaves16 Ar D I17` (since 2026-11-30, F5: `CgHalts` is DERIVED in `gap_of_leaves` by
 `cgHalts_of_rg` at `JG := RegsGood ∘ regOfP`; `CgHalts`, `AnaHalts`, `AnaEndsN` take the jets
@@ -1745,10 +1777,15 @@ also feed `direPokeAt`):
   reference needs `(finish `need-pessimized)` (one more piece of `D`; model, pill link and contract of
   `+coerce-soft`: none exists).  F2: the first conjunct has no `CacheOKR` premise, and on a hit the
   returned entries are old ones: restate with `hok` in front (`SccAt`; `compileStep_specOnR` has it).
-  `scc17_of`: the field from `SccFinal Ar F I17` (I, K, A, P: the pill's loop, per new `nary` entry
-  `finishLFCS2` at the final pass's data `F`; false at F1), `DFix D F I17` (the ONE condition on `D`:
+  I6 (2026-12-01): F1 and F2 REPAIRED IN THE STATEMENT.  The reference has the pessimized finish
+  (`D.pes`; `softR`, `refS`, `SoftLeaves.pess`, above), and the field is `SccAt` (`CacheOKR` of the start
+  in front of both conjuncts, in `CompStateOnR.scc` and `CompLeaves16.scc`; `hReach` gone).  Open: the pill
+  link of `+coerce-soft` (the pessimized branch of `mem_gate_done_RS2` is still the pill's `finish` at
+  `[~ np]`), the straights through the loop gate, `DFix` at a concrete `D`.
+  `sccAt17_of`: the field from `SccFinal Ar F I17` (I, K, A, P: the pill's loop, per new `nary` entry
+  `finishLFCS2` at the final pass's data `F`, which has the finish since I6), `DFix D F I17` (the ONE condition on `D`:
   the soft model at its pieces is the soft model at the final pass's data, so the straight does not
-  depend on the cache the compile starts from: `tools/hoon/sccwrites.hoon`, 7 SCCs, three caches each), `SoftAgree Ar D` (R) and `hReach` (`CacheOKR` at `I17` states, F2 only).  `hring` of
+  depend on the cache the compile starts from: `tools/hoon/sccwrites.hoon`, 7 SCCs, three caches each) and `SoftAgree Ar D` (R; where nothing pessimizes).  `hring` of
   `csi_gate_ranked_soft2F` is `rinOk_cole17`.
 - `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
   (all 145 `sccstress` SCCs end); open.
@@ -1774,6 +1811,8 @@ also feed `direPokeAt`):
   members; FALSE at a caller of a ring+soft member.
 - `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`; first
   blocker `RunSim`, `Ska/CompRingSim.lean`).  Believed true (all 10 memo roots pass); open.
+- `ring` (K): GONE (track R2, 2026-12-01): `RingLeaves CSet libP D snP Tr14` is the theorem
+  `ringLeaves` (`Glue/RingLeavesR.lean`); the field left `CompLeaves16`.
 - `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
 
 `hS : StableLeaves Ar D` (A's theorems at `refR`; `PokeStateR` at `refS` by `pokeState17`):
@@ -1781,9 +1820,17 @@ also feed `direPokeAt`):
 - `stableD` (G, on `D`): `StableDR Ar D`.  Believed true; waits on a concrete `D`.
 - `sndFrame` (Q): `SndFrame Ar`.  Believed true; open.
 
-`hSo : SoftLeaves Ar D` (owner I; `contract` also C, J), at a soft-only bell:
-- `contract` (I, C, J): the contract of the soft code.  Believed true; open.
-- `stable` (I, G on `D`): `+ska-poke` keeps the soft code up to `SameO`.  Believed true; open.
+`hSo : SoftLeaves Ar D` (owner I; `contract`, `pess` also C, J), at a bell whose n-ary form is the soft
+model's (`SoftAt`: `refR` does not answer, a soft call; or the final pass pessimizes, `D.pes`):
+- `contract` (I, C, J): the contract of the soft code, at a soft-only bell that is not pessimized.
+  Believed true; open.
+- `pess` (I, C, J; NEW, I6 2026-12-01): the contract of the code finished with a pessimized need, which
+  ends in `+coerce-soft` (`Comp.coerceSoftM`: tries on the entry registers, and where one is not a cell
+  the subject rebuilt by `+soft-cons` into the bell's own subject version, `%jsp` / `%jsf`).  No model of
+  its run and no class has it; the code itself is checked on the compiler (`Ska/SccLoopPessCheck.lean`).
+  Believed true; open.
+- `stable` (I, G on `D`): `+ska-poke` keeps the soft code up to `SameO` (at `SoftAt`; `D.pes` is kept by
+  `StableDR` through `PiecesEq.pes`).  Believed true; open.
 - `jets` (I, G on `D`): at `jets-hot = ~` the soft code moves to another jets noun up to `SameO`
   (`%jets` and `%fast`).  Believed true: a jets noun that gives a callee of a cached soft member
   another ring (K's finding: rings change at `%jets ~`) changes only the ring ops of the soft
@@ -1827,7 +1874,7 @@ DERIVED, no longer hypotheses: `PokeLeaves17` (`PokeParts17.leaves`), every reac
 `FormatLeaves13` (M), `CueLink` (U), the registrations' `RegsGood` (`PGood7.regsOK`), `FastSub`,
 `IdxSets` (P), `KruskalBT` (W), `OvumMold` (`ovumMold`).
 
-KNOWN FALSE OF THE REAL COMPILER: `scc` and `callee` where the final pass pessimizes (I5, above).  Otherwise none at `refS` since the ring in the soft model (I3/I4): the
+KNOWN FALSE OF THE REAL COMPILER: none at `refS` (`scc` and `callee` where the final pass pessimizes, I5, are repaired by `D.pes`, I6, above); since the ring in the soft model (I3/I4) the
 ring+soft exceptions of `scc`, `callee`, `UnaryLeaves17.cache` and `SoftLeaves.jets` are gone.  `CompLeaves16.scc` and
 `callee` at the soft members (track I's finding) are repaired by `refS`.
 

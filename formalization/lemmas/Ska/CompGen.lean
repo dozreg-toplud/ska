@@ -23,9 +23,11 @@ semantic core apart:
 * `SemCoreG`, the semantic core: `nec`, the fronts' semantics `FrontsG`
   (the ops in front of a goal entry's block fill its need after ANY ops that
   fill the CONJUNCTION of the result's needs at that label, `FillSemL`), and
-  `sem`/`semB` assuming `AgreeG`: the result's fresh lazy blocks hold, in
-  front of the run's body, ops that fill the conjunction of the needs of
-  ALL the entries at that label (`suresAt`, any depth).  Two entries at one
+  `sem`/`semB` assuming `AgreeGA` (since C16; `AgreeG` before): a jump into
+  one of the result's fresh lazy blocks runs as ops that fill the conjunction
+  of the needs of ALL the entries at that label (`suresAt`, any depth) and
+  then the run's body (`EntA`; a block that is fill ++ body, `AgreeG`, is the
+  case no later part re-pointed).  Two entries at one
   label are filled by the same block, so they need not have one need (that
   candidate fails: `CompGenCheck.lean`), only fills that do not clobber each
   other, which `LabDisj` gives the final pass.
@@ -214,10 +216,10 @@ into one runs as a fill of the needs of all the entries at its label and
 then its body in the final state.  `AgreeG` gives it (`AgreeG.toA`); it is
 what a part whose own fresh lazy block a later part re-pointed gets (the
 `q` of `[7 p q]` with `p` in phase F, `agreeGA_seven` in
-`CompGenSeven.lean`).  `sem` still takes `AgreeG`, which the old tower's
-`sem` clauses read (`RunOKLS.toGen`); handing `sem` this form instead is a
-port of the clauses that jump into their own fresh lazy blocks (Gaps
-12.39, item 8). -/
+`CompGenSeven.lean`).  Since C16 `sem` takes this form (`SemG`, `SemGW`,
+and `SemGD`, `SemGDB` of `CompGenTop.lean`); the old tower's `sem` clauses
+read the block equation, so `RunOKLS.toGen` asks a result without fresh
+entries, where the two forms coincide (Gaps 12 item 12 (u)). -/
 def AgreeGA (lib : Lib) {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
     (cond : Map (Nat × List Nat)) (ned : Need) (g0 g1 : Gen Map) (laz : Lazy S) (s0 s : Noun) : Prop :=
   (∀ o, g0.bo ≤ o → o < g1.bo → o ∉ (entries laz).map Prod.fst →
@@ -387,7 +389,7 @@ def FrontsG (Q : Wit) (x : Bool) (g0 g1 : Gen Map) (L : Lazy S) (nex : NextL S) 
           (suresAt L a)) ∨
     (RepointG g0 g1 a ∧ FrontRG (Map := Map) Q (gsE x L) g0 g1 nex a (suresAt L a))
 
-/-- **The forward `sem`** (`SemLB` with `AgreeG`), the agreement handed at
+/-- **The forward `sem`** (`SemLB` with `AgreeGA`), the agreement handed at
 EVERY state and trace: a kept dynamic hint runs its bond block's fill after
 the push, at `(tag, v) :: t` (track J, `RunOKGBT`), and the top builds the
 agreement for any trace. -/
@@ -398,19 +400,19 @@ def SemG (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     GoalSemCMD lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ NMem L.sure.ned x) st regs t tm nex.th
       L.sure th (Q s) r
 
-/-- **The backward `sem`** (`SemLBB` with `AgreeG`). -/
+/-- **The backward `sem`** (`SemLBB` with `AgreeGA`). -/
 def SemGW (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (L : Lazy S) (th : Jmp) (Q : Wit) (g0 g1 : Gen Map)
     (nex : NextL S) : Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ (st' : σ) (t' : Trace), AgreeG lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ (st' : σ) (t' : Trace), AgreeGA lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
@@ -440,13 +442,18 @@ structure OutG (L : Lazy S) (th : Jmp) (g0 : Gen Map) (nex : NextL S) : Prop whe
 /-! ## The old tower feeds the new relation -/
 
 /-- **`RunOKLS` is `RunOKGen`** at a goal with distinct labels (the premise
-`Nodup` of `LOKS.run`): `nodup` gives `LabDisj` and turns `AgreeG` into
-`AgreeLB`, `GrowU` is `GrowG`, and the fronts read one need per label. -/
+`Nodup` of `LOKS.run`) and a result without fresh entries (`hfr`: there
+`AgreeGA` is `AgreeLB`, which the old `sem` reads): `nodup` gives `LabDisj`,
+`GrowU` is `GrowG`, and the fronts read one need per label. -/
 theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit}
     {x : Bool} {g0 g1 : Gen Map} {nex : NextL S} (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex)
-    (hg : ((entries L).map Prod.fst).Nodup) :
+    (hg : ((entries L).map Prod.fst).Nodup) (hfr : ∀ e ∈ entries nex.laz, e.1 < g0.bo) :
     RunOKGen lib N P f L th Q x g0 g1 nex := by
   have hnd := R.nodup
+  have toLB : ∀ {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
+      {cf : Map (Nat × List Nat)} {ned : Need} {s0 s : Noun},
+      AgreeGA lib O c gul st t cf ned g0 g1 nex.laz s0 s → AgreeLB lib O c gul st t cf ned g0 g1 nex.laz s0 s :=
+    fun h => ⟨h.1, fun e he l => absurd (hfr e he) (by omega)⟩
   refine { re := R.re, bo := R.bo, drop := R.drop, keep := R.keep, grow := R.grow.toG, cfr := R.cfr, lo := R.lo,
            hi := R.hi, ent := R.ent, regs := R.regs, dist := R.dist, eregs := R.eregs, labs := R.labs,
            labDisj := labDisj_of_nodup hnd, dreg := R.dreg, ncond := R.ncond, econd := R.econd,
@@ -465,10 +472,10 @@ theorem RunOKLS.toGen {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L 
       intro lib σ O c gul st t ned A s0 s v d w hn' hq hA
       exact (fs lib σ O c gul st t ned A s0 s v d w hn' hq hA.nil).toL
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => (ag st' t).toLB hnd)
+    exact R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => toLB (ag st' t))
       hned regs hh hn
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => (ag st' t).toLB hnd)
+    exact R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => toLB (ag st' t))
       hned regs hh hn res hres
 
 end Comp

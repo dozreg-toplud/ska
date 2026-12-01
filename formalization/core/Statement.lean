@@ -83,9 +83,9 @@ def CueHoon (core jammed cued : Noun) : Prop :=
 
 /-! ## The history of a core -/
 
-/-- The pokes issued from outside: `[%full s f]` and `[%fast reset p]`.
-A `%dire` poke is issued only by the interpreter itself, on the bells of the
-code it runs (inside `Top`), never out of thin air. -/
+/-- %full and %fast pokes are permitted to be used from outside of the IR
+interpreter
+-/
 def Outer (ovo : Noun) : Prop :=
   (∃ s f, ovo = T3 full s f) ∨ (∃ reset p, ovo = T3 fast reset p)
 
@@ -106,8 +106,8 @@ inductive Reach (core₀ : Noun) : Noun → Prop where
   | top {core s f gul ton core'} :
       Reach core₀ core → Top core s f gul ton core' →
       Reach core₀ core'
-  | mook {core ton toon core'} :
-      Reach core₀ core → Mook core ton toon core' →
+  | run {core s f gul ton core'} :
+      Reach core₀ core → Run core s f gul ton core' ->
       Reach core₀ core'
 
 /-! ## The statements -/

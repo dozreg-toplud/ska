@@ -162,6 +162,8 @@ structure FinTab where
   sure : LongB FinMap → Noun → Bell → NeedOrd
   sof : LongB FinMap → Noun → Bell → Nomm → Nomm → Nomm → Bell → NeedOrd → Bool
   ord : LongB FinMap → Noun → Bell → NeedOrd
+  /-- the pessimized need of the final pass, when it has one (`CompData.pes`) -/
+  pes : LongB FinMap → Noun → Bell → Option NeedOrd
 
 /-- `call.cole` of a jets noun (axis `126`; axis `190` of `[jets calls]`). -/
 def coleP (j : Noun) : Noun := (slot? 126 j).getD (A 0)
@@ -222,6 +224,7 @@ noncomputable def DOf (T : FinTab) : CompData FinMap (TreapMap mugF) Noun Noun w
   env := fun L j h b _ => envD T L j h b
   ord := fun L _ h b => T.ord L h b
   bake := fun _ _ _ b nd => Comp.bakeNeed nd b.less
+  pes := fun L _ h b => T.pes L h b
   optP := ⟨fun _ bl _ _ => some (false, bl), fun bl _ _ => some bl, fun bl => some bl⟩
   sfuel := 0
   optFuel := fun _ => 0
@@ -251,7 +254,7 @@ theorem noRing_ext {e e' : Comp.CallEnv} (h1 : e.need = e'.need) (h2 : e.sure = 
 `DOf T` through the rings (erased) and through `hot`, which is empty at `jets-hot = ~`. -/
 theorem ringBlind_DOf (T : FinTab) : RingBlindD (DOf T) := by
   intro L j j' b nb _ _
-  refine ⟨fun _ => noRing_ext rfl rfl rfl rfl rfl, ?_, rfl, rfl⟩
+  refine ⟨fun _ => noRing_ext rfl rfl rfl rfl rfl, ?_, rfl, rfl, rfl⟩
   show inlOf L (hotP j (A 0)) b = inlOf L (hotP j' (A 0)) b
   rw [hotP_empty, hotP_empty]
 
@@ -265,6 +268,7 @@ structure FrameAt (T : FinTab) (L : LongB FinMap) (j h : Noun) (L' : LongB FinMa
   sure : ∀ c, Compiler.Reach L.code b c → T.sure L' h c = T.sure L h c
   sof : T.sof L' h b = T.sof L h b
   ord : T.ord L' h b = T.ord L h b
+  pes : T.pes L' h b = T.pes L h b
   inl : inlP L' j' h b = inlP L j h b
 
 open Classical in
@@ -286,6 +290,7 @@ theorem piecesEq_of_frame {T : FinTab} {L L' : LongB FinMap} {j j' h : Noun} {b 
   inl := H.inl.symm
   ord := H.ord.symm
   bake := rfl
+  pes := H.pes.symm
 
 /-- **The frame of `+ska-poke`** (the smaller statement `StableDR` reduces to at `DOf T`), at the
 states whose table is in `X`. -/
@@ -618,11 +623,12 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
     CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2
   fin : SccFinal ArP F fun st => I17 st ∧ X st.long
-  fix : ∀ (st : PSt) b env nm ord, I17 st → X st.long → F st b env nm ord →
-    inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧
+  fix : ∀ (st : PSt) b env nm ord pes, I17 st → X st.long → F st b env nm ord pes →
+    inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
+    (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
     Comp.EnvOnC false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
       (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm
-  agree : ∀ long jets hot b x s, X long → refR (DOf T) long jets hot b false = some x →
+  agree : ∀ long jets hot b x s, X long → T.pes long hot b = none → refR (DOf T) long jets hot b false = some x →
     softR (DOf T) long jets hot b false = some s → SameO ArP s x
   answers : ∀ (st : PSt) b m s, X st.long → Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
     refS (DOf T) st.long st.jets st.hot b m = some s → (compileStep ArP st b m).isSome
@@ -632,16 +638,19 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     ref0 (DOf T) long jets hot b m = some s → nock (C optBody (C s.toNoun optC)) optBody = some (ArP.optimize s).toNoun
   callee : ∀ long jets hot b m, X long → InvB libP long → Tr14 long jets hot →
     Comp.CalleeNeeds ((DOf T).env long jets hot b m) (refN ArP (refS (DOf T)) long jets hot)
-  ring : RingLeaves CSet libP (DOf T) snP fun long jets hot => Tr14 long jets hot ∧ X long
   frame : FramePoke ArP T X
   softContract : ∀ long jets hot b s, X long → InvB libP long → Tr14 long jets hot →
-    refR (DOf T) long jets hot b false = none → softR (DOf T) long jets hot b false = some s →
+    refR (DOf T) long jets hot b false = none → T.pes long hot b = none →
+    softR (DOf T) long jets hot b false = some s →
+    BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
+  softPess : ∀ long jets hot b np s, X long → InvB libP long → Tr14 long jets hot → T.pes long hot b = some np →
+    softR (DOf T) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
   softStable : ∀ (st : PSt) s f r b x, X st.long → I14 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
-    InvB libP st.long → refR (DOf T) st.long st.jets st.hot b false = none →
+    InvB libP st.long → SoftAt (DOf T) st.long st.jets st.hot b →
     softR (DOf T) st.long st.jets st.hot b false = some x →
     ∃ x', refS (DOf T) r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO ArP x x'
-  softJets : ∀ (L : LongB FinMap) (j j' : Noun) b x, X L → InvK libP L → refR (DOf T) L j (A 0) b false = none →
+  softJets : ∀ (L : LongB FinMap) (j j' : Noun) b x, X L → InvK libP L → SoftAt (DOf T) L j (A 0) b →
     softR (DOf T) L j (A 0) b false = some x → ∃ x', refS (DOf T) L j' (A 0) b false = some x' ∧ SameO ArP x x'
   root : ∀ (st : PSt) s f r, X r.2.1 → I17 st → InvSR ArP libP (refS (DOf T)) st →
     ArP.skaPoke s f st.long st.jets st.hot = some r → ArP.jetRoot r.2.2.1 st.hot r.1 = none →
@@ -680,17 +689,23 @@ theorem unaryEnvIsR_DOf (hT : FinTabOK T F FM FN fun _ => True) : UnaryEnvIsR Ar
 at `DOf T`'s pieces is the soft model at the final pass's data (`Comp.finishLFCS2_congr`,
 `reach_inl`, `envAt_envD`). -/
 theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long := by
-  intro st b env nm ord cape data hi hf hl
-  obtain ⟨hinl, hord, henv⟩ := hT.fix st b env nm ord hi.1 hi.2 hf
+  intro st b env nm ord pes cape data hi hf hl
+  obtain ⟨hinl, hord, hpes, hring, henv⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
   have g4 := hi.1.2.good8.good7.good6.good5.good4
   have hC : Comp.EnvOnC false (envD T st.long st.jets st.hot b) env nm := fun c hc =>
     ((henv c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
       (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
   show ((inlP st.long st.jets st.hot b).bind fun nm' =>
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
-      (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)) = _
-  rw [hinl, Option.bind_some, hord, hl]
-  exact Comp.finishLFCS2_congr (snP st.long) TreapMap.tap hC ord cape _
+      (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
+      ((T.pes st.long st.hot b).map fun np => (b, np))) = _
+  rw [hinl, Option.bind_some, hord, hpes, hl]
+  refine Comp.finishLFCS2_congr (snP st.long) TreapMap.tap hC ord cape _ _ fun x hx => ?_
+  cases pes with
+  | none => cases hx
+  | some np =>
+    obtain rfl : (b, np) = x := Option.some.inj hx
+    exact (hring (Option.some_ne_none np)).symm
 
 /-- **The leaf `CompLeaves16.scc` at `refS (DOf T)`, a THEOREM** from the record (track I's
 `sccAt17_of`: the pill's loop `fin`, `DFix` by `dFix_DOf`, `agree`). -/
@@ -714,9 +729,10 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     ⟨hG, hFl, unaryEnvIsR_DOf hT, fun st b e r hg hz => hT.cache st b e r trivial hg (hz rfl)⟩
     ⟨scc_DOf hT, fun st b m s => hT.answers st b m s trivial, hT.inFrag.mono fun _ _ _ h => ⟨h, trivial⟩,
       fun long jets hot b m s => hT.optPill long jets hot b m s trivial, inlPill_DOf T,
-      fun long jets hot b m => hT.callee long jets hot b m trivial, hT.ring.mono fun _ _ _ h => ⟨h, trivial⟩, hO⟩
+      fun long jets hot b m => hT.callee long jets hot b m trivial, hO⟩
     ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17 hG hFl).good9 hT.frame, hQ⟩
     ⟨fun long jets hot b s => hT.softContract long jets hot b s trivial,
+      fun long jets hot b np s => hT.softPess long jets hot b np s trivial,
       fun st s f r b x => hT.softStable st s f r b x trivial, fun L j j' b x => hT.softJets L j j' b x trivial⟩
     hK ⟨fun st s f r => hT.root st s f r trivial⟩
 
@@ -749,7 +765,7 @@ theorem softR_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB 
 /-- The soft reference answers only at bells of the table. -/
 theorem refS_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB FinMap} {j h : Noun} {b : Bell}
     {m : Bool} {x : Straight (TreapMap mugF)} (hx : refS D L j h b m = some x) : ∃ nb, realOf L.code b = some nb := by
-  rcases refS_cases hx with e | ⟨-, -, e⟩
+  rcases refS_cases hx with ⟨e, -⟩ | ⟨-, -, e⟩
   · exact refR_realOf e
   · exact softR_realOf e
 
@@ -794,7 +810,7 @@ the table (`refS_realOf`, `ref0_realOf`), the pill's `+compile-scc` crashes at a
 key (`compileScc_noKey`), and `+ska-poke` returns a table with a key (`anaArmP_root`).  It says
 nothing of a table with a key: there the record is the open problem. -/
 theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
-    (hT : ∀ L h c, NoKeys L → T.need L h c = none) (hF : ∀ st b env nm ord, NoKeys st.long → ¬ F st b env nm ord) :
+    (hT : ∀ L h c, NoKeys L → T.need L h c = none) (hF : ∀ st b env nm ord pes, NoKeys st.long → ¬ F st b env nm ord pes) :
     FinTabOK T F FM FN NoKeys where
   env := fun st b e _ _ _ _ _ _ hX _ _ _ he => absurd he (by rw [hX b]; simp)
   means := fun st _ hX _ _ b e he => absurd he (by rw [hX b]; simp)
@@ -806,8 +822,8 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
         rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs
       nary := fun st b q m c' hi hq hs => by
         rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs }
-  fix := fun st b env nm ord _ hX hf => absurd hf (hF st b env nm ord hX)
-  agree := fun long jets hot b x s hX hx _ => by
+  fix := fun st b env nm ord pes _ hX hf => absurd hf (hF st b env nm ord pes hX)
+  agree := fun long jets hot b x s hX _ hx _ => by
     obtain ⟨nb, hn⟩ := refR_realOf hx
     rw [realOf_noKeys hX] at hn; cases hn
   answers := fun st b m s hX _ _ hs => by
@@ -830,17 +846,11 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
       · exact hT long hot c hX
       · rfl
     rw [h2] at h1; cases h1
-  ring :=
-    { eraseU := fun long jets hot b nm _ ht hn => by rw [realOf_noKeys ht.2] at hn; cases hn
-      eraseF := fun long jets hot b nb nm cape data _ ht hn => by rw [realOf_noKeys ht.2] at hn; cases hn
-      uniR := fun long jets hot b m s _ ht hs => by
-        obtain ⟨nb, hn⟩ := refR_realOf (D := DOf T) hs
-        rw [realOf_noKeys ht.2] at hn; cases hn
-      uni0 := fun long jets hot b m s _ ht hs => by
-        obtain ⟨nb, hn⟩ := ref0_realOf (D := DOf T) hs
-        rw [realOf_noKeys ht.2] at hn; cases hn }
   frame := fun st s f r b nb hX _ _ hb => by rw [realOf_noKeys hX] at hb; cases hb
-  softContract := fun long jets hot b s hX _ _ _ hs => by
+  softContract := fun long jets hot b s hX _ _ _ _ hs => by
+    obtain ⟨nb, hn⟩ := softR_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  softPess := fun long jets hot b np s hX _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
   softStable := fun st s f r b x hX _ _ _ _ hs => by
@@ -857,9 +867,9 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
 /-- **The witness**: the record holds at the tables with no key for the table that gives no
 need and the empty final data. -/
 theorem finTabOK_witness (FM : MonoClassH) (FN : NaryClass) :
-    FinTabOK ⟨fun _ _ _ => none, fun _ _ _ => NeedOrd.none, fun _ _ _ _ _ _ _ _ => false, fun _ _ _ => NeedOrd.none⟩
-      (fun _ _ _ _ _ => False) FM FN NoKeys :=
-  finTabOK_noKeys _ _ FM FN (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ h => h)
+    FinTabOK ⟨fun _ _ _ => none, fun _ _ _ => NeedOrd.none, fun _ _ _ _ _ _ _ _ => false, fun _ _ _ => NeedOrd.none,
+      fun _ _ _ => none⟩ (fun _ _ _ _ _ _ => False) FM FN NoKeys :=
+  finTabOK_noKeys _ _ FM FN (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ h => h)
 
 end Glue
 end SkaModel

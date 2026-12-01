@@ -148,6 +148,9 @@ structure CompStateOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR �
     A.compileUnary b q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some ((s, n), c') →
     (∃ s', ref st.long st.jets st.hot b true = some s' ∧ SameO A s s') ∧
       (CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long st.jets st.hot c')
+  /-- `CacheOKR` of the start is in front of BOTH conjuncts (track I5's finding F2, 2026-12-01):
+  when every member is already in `nary.cache`, `+compile-scc-in` returns those entries, and they
+  are the reference's only because the cache was. -/
   scc : ∀ (st : CSt M Map J H CR) b q m c', I st → A.sccOf b st.long st.cache.sccs = some q →
     A.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     CacheOKR A ref st.long st.jets st.hot st.cache →

@@ -336,13 +336,17 @@ theorem reach_model (hcue : CueRoot) (hslam : LibSlam lib) (hpm : PokeModel pk)
     obtain ⟨t, cr', -, rfl, he⟩ := (top_iff lib hslam pk hpk ob cr hc s f gul ton core').1 ht
     exact ⟨cr', rfl, (eval_top_of_model lib hslam pk hpk cr hc s f gul t cr' he).2,
       ReachI.top hr he⟩
-  | @mook c ton toon core' _ hm' ih =>
+  | @run c s f gul toon core' _ hrun ih =>
+    obtain ⟨ton, c1, ht, hm'⟩ := hrun
     obtain ⟨cr, rfl, hc, hr⟩ := ih
-    obtain ⟨t, z, hm2⟩ := mook_other hmo hc hm'
+    obtain ⟨t1, cr1, -, rfl, he1⟩ := (top_iff lib hslam pk hpk ob cr hc s f gul ton c1).1 ht
+    have hc1 := (eval_top_of_model lib hslam pk hpk cr hc s f gul t1 cr1 he1).2
+    have hr1 := ReachI.top hr he1
+    obtain ⟨t, z, hm2⟩ := mook_other hmo hc1 hm'
     obtain ⟨tn, cr', k, -, rfl, he⟩ :=
-      (mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad ob cr hc t z core').1 hm2
-    exact ⟨cr', rfl, (eval_mook_le lib hslam pk hpk hrb hst hm hlist hmsg cr hc k t _ he).2,
-      ReachI.mook hr he⟩
+      (mook_iff lib hslam pk hpk hrb hst hm hlist hmsg hbad ob cr1 hc1 t z core').1 hm2
+    exact ⟨cr', rfl, (eval_mook_le lib hslam pk hpk hrb hst hm hlist hmsg cr1 hc1 k t _ he).2,
+      ReachI.mook hr1 he⟩
 
 end
 

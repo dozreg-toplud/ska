@@ -39,7 +39,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
   derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
   leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
-  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and `ring` (K);
+  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and the theorem `ringLeaves`
+  (track R2, `RingLeavesR.lean`; the record's field `ring` until then);
 * `SoftLeaves` (I; its `contract` also C, J): the soft code's contract and its moves across the
   pokes;
 * the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
@@ -154,8 +155,10 @@ theorem unaryOut_of_rest {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fla
       simp only [cuResNoun, Noun.cell.injEq] at e'
       have hss : s' = s := straight_toNoun_inj e'.1.1
       subst hss
-      obtain ⟨s0, hs0, hsame⟩ := ringRel_some H.erase hs'
-      exact ⟨s0, hsame, H.uniform.1 s' hs', H.uniform.2 s0 hs0, hs0⟩
+      have hRg := Comp.ringsH (S := CSet) keysCongr_treap (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+        (sfSnd (codeNoun flagsOf st.long.code)) e.nomm
+      obtain ⟨s0, hs0, hsame⟩ := ringRel_some hRg.1 hs'
+      exact ⟨s0, hsame, ringUniform_of_ok (hRg.2.1 s' hs'), ringUniform_of_ok (hRg.2.2 s0 hs0), hs0⟩
   · cases hr
 
 /-- **THE ONE CONDITION THAT TIES K'S GATE TO `D`** (K, I; G picks `D`; restated G4, CALLEE-WISE
@@ -243,7 +246,7 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
   have hP' := hP.leaves hR hU.gate8 hU.flags
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_route hR) hC
-      (pokeState17 hR hP' hS hC.optRing hC.ring hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
+      (pokeState17 hR hP' hS hC.optRing (ringLeaves CSet libP D snP Tr14) hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
     hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 

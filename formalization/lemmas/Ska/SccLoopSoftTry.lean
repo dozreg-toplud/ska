@@ -3,6 +3,7 @@ import lemmas.Ska.SccLoopSoftFin
 import lemmas.Ska.CompDirectM
 import lemmas.Ska.SofModel
 import lemmas.Ska.Opt
+import lemmas.Ska.CoerceSoft
 
 /-! # `+soft-emit` with tries, `finishLFCS2` (README Gaps 21.20)
 
@@ -13,8 +14,9 @@ and `rin` are not modelled: `none`), line by line:
   (line 7682): a cell or `%both` that is not under one place of the callee's subject, or that
   the callee reads first thing, is fetched with `%cel` / `%hed` / `%tal` (registers by `re`);
 * the moves of `tops` (`softMoves`) and the tries (`softTriesP`: `%both` cut to its pair);
-* `+soft-cons` (line 5674): the callee's subject in `rub`, from `tops` (`+malt`: the last entry
-  wins), the registers of the need, and the sock's data where the need is `%none`;
+* `+soft-cons` (`softConsM` of `Ska/CoerceSoft.lean`): the callee's subject in `rub`, from `tops`
+  (`+malt`: the last entry wins), the registers of the need, and the sock's data where the need is
+  `%none`;
 * the subject-version call `pes` (`%jsp` for `%tail`; for `%call` the merge block, `%cal` into
   `plain`, `%csl`), `fail` (`+emit`, a plain `+oo` label);
 * `+soft-free` (line 5490; fuel `softFuel`, `2 K + 2` for the `K` blocks of `gen`, which the walk
@@ -180,24 +182,6 @@ def softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)
   emir s.last ⟨[], [], Termin.brz f lt (jmp0 fail)⟩
   pure f
 
-/-- **`+soft-cons`** (line 5674): the callee's subject from `tom`, the need and the sock. -/
-def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List Pole × Nat)
-  | ned, axe, k => match tom.lookup axe with
-    | some r => pure ([], r)
-    | none => match ned with
-      | Need.this r => pure ([], r)
-      | Need.both r _ _ => pure ([], r)
-      | Need.none => do
-        let r ← re
-        match k with
-        | Sock.mk _ d => pure ([Pole.imm d r], r)
-        | Sock.void => crashM
-      | Need.pair h t => do
-        let (oh, rh) ← softConsM tom h (Hoon.pegF axe 2) (So.hed k)
-        let (ot, rt) ← softConsM tom t (Hoon.pegF axe 3) (So.tel k)
-        let r ← re
-        pure (oh ++ ot ++ [Pole.con rh rt r], r)
-
 /-- The successors `+soft-free` follows. -/
 def finNext : Termin → List Nat
   | Termin.hop t => [t.there]
@@ -358,10 +342,12 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
     emir s.last ⟨[], [], Termin.hop (jmp0 first)⟩
 
 /-- **The final pass with soft calls, fixed**: `finishLFCS` with `runLCS2` and `+soft-done` by
-`softEmit` (`softDone softEmit`). -/
+`softEmit` (`softDone softEmit`), ending at `pes` (`finPes`: `(finish ~)` at `none`, the default;
+`+coerce-soft` at the bell and its pessimized need). -/
 def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) : Option (Straight Map) :=
+    (bake : Need → Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd) := Option.none) :
+    Option (Straight Map) :=
   (runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
@@ -369,7 +355,151 @@ def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bo
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
         (softDone softEmit tapS g3).bind fun g3' =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
-          toStraightF g4.cond g4.blocks bak.1 nex.th.there
+          finPes env.ring pes bak.1 nex.th.there g4
+
+/-! ## The need of a pessimized finish is the pessimized need -/
+
+/-- **The walk of `+coerce-soft` returns a need of the pessimized shape.** -/
+theorem coerceSoftW_need : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Need)) (g : Gen Map)
+    (r : Need × List (Nat × Need)) (g' : Gen Map), coerceSoftW np ned req g = some (r, g') → needToOrd r.1 = np
+  | NeedOrd.none, ned, req, g, r, g', h => by
+    unfold coerceSoftW at h
+    split at h
+    · cases h; rfl
+    · cases h
+  | NeedOrd.this, ned, req, g, r, g', h => by
+    unfold coerceSoftW at h
+    cases ned <;> cases h <;> rfl
+  | NeedOrd.pair p q, ned, req, g, r, g', h => by
+    have go : ∀ (a b : Need) (g0 : Gen Map), ((do
+        let (hed, req1) ← coerceSoftW p a req
+        let (tel, req2) ← coerceSoftW q b req1
+        if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.pair hed tel, req2) :
+          CM Map (Need × List (Nat × Need))) g0 = some (r, g')) → needToOrd r.1 = NeedOrd.pair p q := by
+      intro a b g0 h0
+      rw [bind_apply] at h0
+      cases e1 : coerceSoftW p a req g0 with
+      | none => rw [e1] at h0; cases h0
+      | some x1 =>
+        obtain ⟨⟨hed, req1⟩, g1⟩ := x1
+        rw [e1] at h0
+        simp only [Option.bind_some] at h0
+        rw [bind_apply] at h0
+        cases e2 : coerceSoftW q b req1 g1 with
+        | none => rw [e2] at h0; cases h0
+        | some x2 =>
+          obtain ⟨⟨tel, req2⟩, g2⟩ := x2
+          rw [e2] at h0
+          simp only [Option.bind_some] at h0
+          split at h0
+          · cases h0
+          · cases h0
+            simp only [needToOrd, coerceSoftW_need p a req g0 _ _ e1, coerceSoftW_need q b req1 g1 _ _ e2]
+    unfold coerceSoftW at h
+    cases ned with
+    | none => exact go _ _ _ h
+    | pair a b => exact go _ _ _ h
+    | this _ => cases h
+    | both _ _ _ => cases h
+  | NeedOrd.both p q, ned, req, g, r, g', h => by
+    have go : ∀ (x : Nat) (a b : Need) (g0 : Gen Map), ((do
+        let (hed, req1) ← coerceSoftW p a req
+        let (tel, req2) ← coerceSoftW q b req1
+        if hed = Need.none ∧ tel = Need.none then crashM else pure (Need.both x hed tel, req2) :
+          CM Map (Need × List (Nat × Need))) g0 = some (r, g')) → needToOrd r.1 = NeedOrd.both p q := by
+      intro x a b g0 h0
+      rw [bind_apply] at h0
+      cases e1 : coerceSoftW p a req g0 with
+      | none => rw [e1] at h0; cases h0
+      | some x1 =>
+        obtain ⟨⟨hed, req1⟩, g1⟩ := x1
+        rw [e1] at h0
+        simp only [Option.bind_some] at h0
+        rw [bind_apply] at h0
+        cases e2 : coerceSoftW q b req1 g1 with
+        | none => rw [e2] at h0; cases h0
+        | some x2 =>
+          obtain ⟨⟨tel, req2⟩, g2⟩ := x2
+          rw [e2] at h0
+          simp only [Option.bind_some] at h0
+          split at h0
+          · cases h0
+          · cases h0
+            simp only [needToOrd, coerceSoftW_need p a req g0 _ _ e1, coerceSoftW_need q b req1 g1 _ _ e2]
+    unfold coerceSoftW at h
+    cases ned with
+    | none => exact go _ _ _ _ h
+    | this x => exact go _ _ _ _ h
+    | pair a b => exact go _ _ _ _ h
+    | both x a b => exact go _ _ _ _ h
+
+/-- **`+coerce-soft` returns a need of the pessimized shape.** -/
+theorem coerceSoftM_need (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) (g : Gen Map)
+    (r : Need × Nat) (g' : Gen Map) (h : coerceSoftM b rin np ned o g = some (r, g')) : needToOrd r.1 = np := by
+  unfold coerceSoftM at h
+  rw [bind_apply] at h
+  cases e1 : coerceSoftW np ned [] g with
+  | none => rw [e1] at h; cases h
+  | some x1 =>
+    obtain ⟨⟨nd, req⟩, g1⟩ := x1
+    have hn := coerceSoftW_need np ned [] g _ _ e1
+    rw [e1] at h
+    simp only [Option.bind_some] at h
+    rw [bind_apply] at h
+    simp only [get, getThe, MonadStateOf.get, StateT.get, Option.pure_def, Option.bind_some] at h
+    by_cases hc : req = [] ∨ g1.drop = true
+    · rw [if_pos hc] at h; cases h; exact hn
+    · rw [if_neg hc, bind_apply] at h
+      cases e2 : softConsM [] nd 1 b.less g1 with
+      | none => rw [e2] at h; cases h
+      | some x2 =>
+        rw [e2] at h
+        simp only [Option.bind_some] at h
+        rw [bind_apply] at h
+        cases e3 : emit ⟨[], x2.1.1, jumpOpR b rin (some x2.1.2) []⟩ x2.2 with
+        | none => rw [e3] at h; cases h
+        | some x3 =>
+          rw [e3] at h
+          simp only [Option.bind_some] at h
+          rw [bind_apply] at h
+          cases e4 : (req.foldlM (fun nxt (x : Nat × Need) => monoTryCall x.2 nxt x.1 x3.1) o : CM Map Nat) x3.2 with
+          | none => rw [e4] at h; cases h
+          | some x4 => rw [e4] at h; cases h; exact hn
+
+/-- **The straight of a finish at `pes`**: its need is that of the block at `~`, the pessimized
+need at one. -/
+theorem finPes_need [HoonMapKeys Map] (ring : Bell → Option Noun) (pes : Option (Bell × NeedOrd)) (ned : Need)
+    (o : Nat) (g : Gen Map) (s : Straight Map) (h : finPes ring pes ned o g = some s) :
+    s.need = (pes.map Prod.snd).getD (needToOrd ned) := by
+  cases pes with
+  | none => exact SccLoop.toStraightF_need _ _ _ _ s h
+  | some p =>
+    obtain ⟨b, np⟩ := p
+    change (coerceSoftM b (ring b) np ned o g).bind (fun x => toStraightF x.2.cond x.2.blocks x.1.1 x.1.2) = some s at h
+    cases e : coerceSoftM b (ring b) np ned o g with
+    | none => rw [e] at h; cases h
+    | some x =>
+      rw [e] at h
+      exact (SccLoop.toStraightF_need _ _ _ _ s h).trans (coerceSoftM_need b (ring b) np ned o g _ _ e)
+
+/-- **The straight of `finishLFCS2` at a pessimized need has that need.** -/
+theorem finishLFCS2_pes_need [HoonMapKeys Map] {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    {tapS : Map SoftCall → List (Nat × SoftCall)} {nm : Nomm} {ord : NeedOrd} {less : Cape}
+    {bake : Need → Need × List (Nat × Noun)} {b : Bell} {np : NeedOrd} {s : Straight Map}
+    (h : finishLFCS2 (S := S) env snd tapS nm ord less bake (some (b, np)) = some s) : s.need = np := by
+  unfold finishLFCS2 at h
+  obtain ⟨⟨nex, g1⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+  dsimp only at h
+  by_cases ha : nex.th.args ≠ []
+  · rw [if_pos ha] at h; cases h
+  · rw [if_neg ha] at h
+    obtain ⟨⟨nedF, g2⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+    dsimp only at h
+    obtain ⟨⟨u, g3⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+    dsimp only at h
+    obtain ⟨g3', -, h⟩ := Option.bind_eq_some_iff.1 h
+    obtain ⟨⟨u2, g4⟩, -, h⟩ := Option.bind_eq_some_iff.1 h
+    exact finPes_need _ _ _ _ _ s h
 
 end Comp
 end SkaModel

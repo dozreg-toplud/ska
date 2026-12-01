@@ -237,7 +237,7 @@ theorem seven_doneGD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     · exact e.elim
   obtain ⟨Q, Rp, hgu, hnr⟩ := Hp (Rq.goalOut b0 (fun r hr => hr.elim)) Rq.ncond Rq.econd lu cl ecl hta b1
     (Rq.ext.2.2.1.trans d0) (Rq.grow.up hu) (hcl.growU Rq.grow) (Rq.cfr.below hcb) h2
-  exact runOKGD_sevenG (minkC7_seven lib P fp fq) Rq Rp hgu hnr (fun r hr => hr.elim)
+  exact runOKGD_sevenG (minkC7_seven lib P fp fq) Rq Rp hgu (fun r hr => hr.elim)
 
 /-- **The contract of `[7 p q]`** for `p` of `NextGG` and `q` of `SixDG`
 with `LabUniq` results. -/

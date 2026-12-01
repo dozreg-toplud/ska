@@ -1,0 +1,6 @@
+compiles whose blocks break JumpsU 44 first (case, block, jumps to, which hops up to) ('[%case [7 [6 [5 [0 2] 0 3] [0 2] 0 3] 6 [3 0 1] [0 2] 4 0 1]]', 5, 3, [18])
+compiles 576 fresh lazy labels 4176 re-pointed 200 reads {'new': 1508, 'sure': 780, 'ent': 4, 'old': 40, 'goal': 0, 'own': 0}
+first sure [%case [7 [4 0 2] 6 [3 0 1] [0 2] 4 0 1]]
+first new [%case [7 [4 0 2] 6 [3 0 1] [6 [5 [0 2] 0 3] [0 2] 1 1] 0 1]]
+first old [%case [7 [4 0 2] [0 1] 6 [3 0 1] [0 2] 4 0 1]]
+first ent [%case [7 [10 [2 0 3] 0 1] 6 [3 0 1] [6 [5 [0 2] 0 3] [0 2] 1 1] 0 1]]

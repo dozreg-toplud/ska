@@ -16,9 +16,10 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   loobean flags (`codeKeys_of_closed`, under hints `codeInfos_of_closed`, `FlagsLoob`).
 * `GateRestH`: the record at a HINTED key, since K13 (2026-12-01) the hinted twin of `GateRest8`
   with NO escape clause: `hint : HintOkM` in place of `dir`, `callees` over `hintKeyBells` (under
-  hints too), `means` (the code entry of a constant `%mean`'s trap), and two fields on rings,
+  hints too), `means` (the code entry of a constant `%mean`'s trap).  Its two fields on rings,
   `erase` (the hinted run through rings `finishLUR (runLCHR env ..)` erases to `finishLUCH
-  env.noRing`: the hinted `RingEraseU`) and `uniform`.  History: until K11 it asked `calls`
+  env.noRing`: the hinted `RingEraseU`) and `uniform`, are THEOREMS since track R2 (2026-12-01,
+  `Comp.ringsH keysCongr_treap`, `Ska/CompRingHint.lean`) and left the record.  History: until K11 it asked `calls`
   (`CallOk` of every direct call at `env.noRing` at the start), FALSE on the real compiler at 8 of
   206 hinted keys (`tools/hoon/hintcalls.hoon`): a MISS (5 keys: `[%full 5 [11 %bout (cn 15)]]` and
   the `%spot`, `%12`, `%mean` and unused-product twins, `cn n` a call of a non-recursive arm that
@@ -28,7 +29,7 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   `HintGateAt` (the gate itself at such a key, open).  Now the gate is PROVED at every key from the
   record: the hinted run link is threaded (`CompRunHint*.lean`: a call may miss, as at a hint-free
   key) and runs through rings (`runLCHR`), `cu_gate_hint_sccDS` (`CompUnaryHint.lean`).  The
-  record's fields on the nomm, the cache and the straight (`hint`, `means`, `callees`, `erase`,
+  record's fields on the nomm and the cache (`hint`, `means`, `callees`; and the former `erase`,
   `uniform`) are checked on the real compiler at all 206 keys (`hintcalls.hoon`, `%rec`).
 * `GateRestAt` (the record at a key by its hint flag: `GateRest8` at a hint-free key, `GateRestH`
   at a hinted one), `GateRest8All`: ONE record over both halves, asked at every key of a `PGood6`
@@ -38,7 +39,7 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   (`gateRest5Sw_of_8`, `unaryFinish_of_rest5`, on `cu_gate_keyEG`).
 * `UnaryOutH`: `UnaryOutR` at the HINTED keys; **`unaryOutH_of_gateH`**: it holds by the record
   (`cu_gate_hint_sccDS`: the pill's `+compile-unary` IS `finishLUR (runLCHR env (snP st.long) true
-  ~)`; `erase` and `uniform` give the `RingSameN` straight of `finishLUCH env.noRing`).
+  ~)`; `Comp.ringsH` gives the `RingSameN` straight of `finishLUCH env.noRing`, both uniform).
 * **`unaryOutR_of_gate8`**: `UnaryOutR Ar true` from `GateRest8All` and `FlagsLoob`.
 
 **`DirOk` on the real compiler** (`tools/hoon/dirokdump.hoon`, 2026-11-30).  The record was first
@@ -103,9 +104,10 @@ record, no escape clause): the hinted twin of `GateRest8`.  `csi`, `agree`, `res
 `hintKeyBells` (the callees whose need the call reads, under hints too: a callee the mono run
 compiles itself, a MISS, is its second case); `means`: the trap of every constant `%mean` has a code
 entry.  The gate is then `finishLUR (runLCHR env ..)` (`cu_gate_hint_sccDS`: the hinted run through
-RINGS, the callees' rings state facts as at a hint-free key), and the two fields on rings carry it
-to the no-ring reference: `erase` (the hinted `RingEraseU`: the run through rings erases to
-`finishLUCH env.noRing`) and `uniform` (both have uniform rings, read by H's `OptRing`).  Every
+RINGS, the callees' rings state facts as at a hint-free key), and `Comp.ringsH` (track R2) carries it
+to the no-ring reference: the run through rings erases to `finishLUCH env.noRing` (the hinted
+`RingEraseU`) and both have uniform rings (read by H's `OptRing`); these were the fields `erase`,
+`uniform` until then.  Every
 field is checked on the real compiler at the 206 hinted keys of `tools/hoon/hintcalls.hoon`. -/
 structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
     (env : Comp.CallEnv) (inl : Noun → Option Nomm) (D : Bell → Prop) : Prop where
@@ -135,17 +137,6 @@ structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
     (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long))
       st.hot NM)
     (cuRest CA) b'
-  /-- the hinted run through rings erases to the hinted run with the rings dropped (K / R: the
-  hinted `RingEraseU`) -/
-  erase : Comp.RingRel
-    (Comp.finishLUR (S := CSet) (Map := TreapMap mugF)
-      (Comp.runLCHR env (sfSnd (codeNoun fl st.long.code)) true Option.none) e.nomm)
-    (Comp.finishLUCH (S := CSet) env.noRing (sfSnd (codeNoun fl st.long.code)) e.nomm)
-  /-- both have uniform rings (K / R; read by H's `OptRing`) -/
-  uniform : (∀ s : Straight (TreapMap mugF), Comp.finishLUR (S := CSet)
-      (Comp.runLCHR env (sfSnd (codeNoun fl st.long.code)) true Option.none) e.nomm = some s → RingUniform s) ∧
-    ∀ s : Straight (TreapMap mugF),
-      Comp.finishLUCH (S := CSet) env.noRing (sfSnd (codeNoun fl st.long.code)) e.nomm = some s → RingUniform s
 
 /-- **The record of `+compile-unary` at a key, by its hint flag** (`e.nomm.noHint`): `GateRest8`
 at a hint-free key, its hinted twin `GateRestH` at a hinted one (no escape clause since K13). -/
@@ -214,7 +205,7 @@ def UnaryOutH (Ar : ArmsP) (hz : Bool) : Prop :=
 /-- **`UnaryOutH` from the record at the hinted keys**: there the pill's `+compile-unary` IS
 `finishLUR (runLCHR env (snP st.long) true ~)` of the key's nomm (`cu_gate_hint_sccDS`: threaded, a
 callee may miss, a callee may have a ring; the callees' rings are state facts, `ringAtG_of_good`),
-and the record's `erase` and `uniform` carry it to `finishLUCH env.noRing`. -/
+and `Comp.ringsH` (the former fields `erase`, `uniform`) carries it to `finishLUCH env.noRing`. -/
 theorem unaryOutH_of_gateH {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code) :
     UnaryOutH Ar true := by
@@ -247,8 +238,11 @@ theorem unaryOutH_of_gateH {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP f
     simp only [cuResNoun, Noun.cell.injEq] at e'
     have hss : s' = s := straight_toNoun_inj e'.1.1
     subst hss
-    obtain ⟨s0, hs0, hsame⟩ := ringRel_some H.erase hs'
-    exact ⟨COLE, need, sure, sof, hcole, s0, hsame, H.uniform.1 s' hs', H.uniform.2 s0 hs0, hs0⟩
+    have hR := Comp.ringsH (S := CSet) keysCongr_treap (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sfSnd (codeNoun flagsOf st.long.code)) e.nomm
+    obtain ⟨s0, hs0, hsame⟩ := ringRel_some hR.1 hs'
+    exact ⟨COLE, need, sure, sof, hcole, s0, hsame, ringUniform_of_ok (hR.2.1 s' hs'),
+      ringUniform_of_ok (hR.2.2 s0 hs0), hs0⟩
   · cases hr
 
 /-- **`UnaryOutR Ar true` from the record `GateRest8All`** (the hint-free keys by

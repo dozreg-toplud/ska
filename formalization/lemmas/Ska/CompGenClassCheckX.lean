@@ -261,6 +261,43 @@ def famX : List Nomm :=
     [Nomm.n7 a b, Nomm.n7 b a, Nomm.cons a b, Nomm.cons b a, Nomm.n5 b a, Nomm.n4 (Nomm.n7 a b)]
 def flatG := flatGoals LSXCheck.jumps statesH
 
+/-! ## `JNewG` does not compose over `[7 p q]` in phase F (C16)
+
+`JNewG` holds of each run (`jnew` above), and `NextGXU` asks it of the run
+of `[7 p q]` from its own start.  When `p` is a `%6` whose `+fork`
+re-points a fresh lazy block of `q`, that is FALSE: in
+`[7 [6 [5 [0 2] [0 3]] [0 2] [0 3]] [6 [3 [0 1]] [0 2] [4 [0 1]]]]` from the
+empty state, `q`'s block 5 (`clq`, the test) jumps DOWN to its lazy block 3,
+which after `p` hops UP to 18, above 5: `JumpsU` fails at 5, so `JNewG g0 g2`
+and `GrowU g0 g2` (`RunOKGD.grow`, `NextGC0`'s `GrowU`, the rank `upRk` of
+`downRk_of_growU` at the top) are false of the whole run, though `q`'s run
+and `p`'s run each meet `JNewG` and the final state is `UpBelow`.  The real
+compiler makes the same blocks (`tools/hoon/fragfdump.py --check`: 44 of
+576 compiles).  So `ClosedXN7` is false as stated, and phase F needs
+another measure at the top than `upRk` (README Gaps 12 item 12 (u)). -/
+
+def p7 : Nomm := Nomm.n6 (Nomm.n5 (Nomm.n0 2) (Nomm.n0 3)) (Nomm.n0 2) (Nomm.n0 3)
+def q7 : Nomm := Nomm.n6 (Nomm.n3 (Nomm.n0 1)) (Nomm.n0 2) (Nomm.n4 (Nomm.n0 1))
+
+#guard match runP q7 CGoalL.done gen0 with
+  | some (nx, g1) => jnewB gen0 g1 && upBelowB g1 &&
+    (match runP p7 (CGoalL.next nx.laz nx.th) g1 with
+      | some (_, g2) => jnewB g1 g2 && upBelowB g2 && !jnewB gen0 g2
+      | Option.none => false)
+  | Option.none => false
+
+#guard match runP (Nomm.n7 p7 q7) CGoalL.done gen0 with
+  | some (_, g2) => !jnewB gen0 g2 && !jumpsUB g2 5 (Termin.clq 3 (jmp0 3) (jmp0 4)) && upTo g2 3 == some 18
+  | Option.none => false
+
+-- The same under `%next` at an entry-free goal (the goals of `NextGXU` and
+-- `NextGC0`), from the two harness states: the whole run does not meet
+-- `JNewG`, from and to `UpBelow` states.
+#guard statesH.all fun g0 =>
+  match runP (Nomm.n7 p7 q7) (CGoalL.next (ofSure (⟨Need.this 1, HoonSet.empty⟩ : Sure LS)) (jmp0 2)) g0 with
+  | some (_, g2) => upBelowB g0 && upBelowB g2 && !jnewB g0 g2
+  | Option.none => false
+
 end CX
 end GenCheck
 end Comp

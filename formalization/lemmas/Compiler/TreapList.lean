@@ -229,5 +229,67 @@ instance : Comp.HoonMapKeys (TreapMap mugF) where
 theorem treapMap_keys {ν : Type} (m : TreapMap mugF ν) :
     Comp.HoonMapKeys.keys m = (TreapMap.rap m).map Prod.fst := rfl
 
+/-! ## The order of the keys depends only on the set of the keys
+
+A treap's shape never reads its values (`Tr.mapV` keeps it), and a treap is fixed by its
+lookups (`TreapMap.ext`, at any `mug`: where two keys have one mug, `+gor` and `+mor` fall back
+to `+dor`).  So two treaps with the same key set, of any two value types, list their keys in
+the same order. -/
+
+namespace Tr
+
+variable {ν ν' : Type}
+
+/-- The values of a treap mapped, its shape kept. -/
+def mapV (g : ν → ν') : Tr ν → Tr ν'
+  | nil => nil
+  | node k v l r => node k (g v) (l.mapV g) (r.mapV g)
+
+theorem toNoun_mapV (g : ν → ν') (f : ν' → Noun) : ∀ t : Tr ν, (t.mapV g).toNoun f = t.toNoun (f ∘ g)
+  | nil => rfl
+  | node k v l r => by simp only [mapV, toNoun, toNoun_mapV g f l, toNoun_mapV g f r, Function.comp]
+
+theorem get_mapV (mug : Noun → Nat) (g : ν → ν') (b : Nat) : ∀ t : Tr ν, (t.mapV g).get mug b = (t.get mug b).map g
+  | nil => rfl
+  | node k v l r => by
+    simp only [mapV, get, get_mapV mug g b l, get_mapV mug g b r]
+    split
+    · rfl
+    · split <;> rfl
+
+theorem pre_mapV (g : ν → ν') : ∀ t : Tr ν, (t.mapV g).pre.map Prod.fst = t.pre.map Prod.fst
+  | nil => rfl
+  | node k v l r => by simp only [mapV, pre, List.map_cons, List.map_append, pre_mapV g l, pre_mapV g r]
+
+theorem tapL_mapV (g : ν → ν') : ∀ t : Tr ν, (t.mapV g).tapL = t.tapL.map fun x => (x.1, g x.2)
+  | nil => rfl
+  | node k v l r => by simp only [mapV, tapL, List.map_append, List.map_cons, tapL_mapV g l, tapL_mapV g r]
+
+end Tr
+
+/-- **The key-order law of the treap**: two treaps with the same key set list their keys (in
+the order of `~(rep by ...)`) in the same order, whatever their values, at any `mug`. -/
+theorem TreapMap.rap_keys_congr {mug : Noun → Nat} {ν ν' : Type} (a : TreapMap mug ν) (b : TreapMap mug ν')
+    (h : ∀ k, (TreapMap.get a k).isSome = (TreapMap.get b k).isSome) :
+    (TreapMap.rap a).map Prod.fst = (TreapMap.rap b).map Prod.fst := by
+  let a' : TreapMap mug Unit := ⟨a.1.mapV fun _ => (), fun f => by rw [Tr.toNoun_mapV]; exact a.2 _⟩
+  let b' : TreapMap mug Unit := ⟨b.1.mapV fun _ => (), fun f => by rw [Tr.toNoun_mapV]; exact b.2 _⟩
+  have e : a' = b' := TreapMap.ext a' b' fun k => by
+    have hk := h k
+    simp only [TreapMap.get] at hk
+    show (a.1.mapV fun _ => ()).get mug k = (b.1.mapV fun _ => ()).get mug k
+    rw [Tr.get_mapV, Tr.get_mapV]
+    cases ha : a.1.get mug k <;> cases hb : b.1.get mug k <;> rw [ha, hb] at hk <;> first | rfl | cases hk
+  have e1 : (a.1.mapV fun _ => ()).pre.map Prod.fst = (b.1.mapV fun _ => ()).pre.map Prod.fst :=
+    congrArg (fun m : TreapMap mug Unit => m.1.pre.map Prod.fst) e
+  rw [Tr.pre_mapV, Tr.pre_mapV] at e1
+  exact e1
+
+/-- The same for the keys of the instance. -/
+theorem treapMap_keys_congr {ν ν' : Type} (a : TreapMap mugF ν) (b : TreapMap mugF ν')
+    (h : ∀ k, (HoonMap.get a k).isSome = (HoonMap.get b k).isSome) :
+    Comp.HoonMapKeys.keys a = Comp.HoonMapKeys.keys b :=
+  TreapMap.rap_keys_congr a b h
+
 end Compiler
 end Formalization

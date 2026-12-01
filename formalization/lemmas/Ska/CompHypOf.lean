@@ -165,6 +165,10 @@ structure CompData (M : Type → Type → Type) (Map : Type → Type) [HoonMap M
   ord : LongB M → J → H → Bell → NeedOrd
   /-- `+bake-need` of `less.b` (not modelled). -/
   bake : LongB M → J → H → Bell → Comp.Need → Comp.Need × List (Nat × Noun)
+  /-- The pessimized need of the final pass of the n-ary version, when it has one: `member` of
+  `+compile-scc-in` on `%done` puts ``(finish `need-pessimized)`` (`+coerce-soft`) when the kept
+  join of the compile's need with the entry's is not the compile's (`Ska/CoerceSoft.lean`). -/
+  pes : LongB M → J → H → Bell → Option NeedOrd
   /-- The passes of `+optimize`, the fuel of `+switch-chains`, and the fuel
   of the loop for a straight. -/
   optP : Opt.Passes Map

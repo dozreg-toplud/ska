@@ -10,7 +10,7 @@ the block `[don re]` and run under `%next (lazy-from-reg re)` into it
 `RunOKGen` run there with `GrowU` is `RunOKGD` under `%done`
 (`runOKGD_done_of_gen`, the instance at the identity of `unaryGD_ok`, a
 block behind the operand's run, which also serves `%4`, `%3`, `%5` under
-`%done` in `CompGenFour0.lean`; `AgreeG.mono`).  `[1 k]`
+`%done` in `CompGenFour0.lean`; `AgreeGA.restrict`).  `[1 k]`
 under `%done` is the old tower's (`uokc_of_uok`, `RunOKGC.toB`,
 `RunOKGB.toGD`).  `[7 p q]`: `q` under `%done` (the class itself), `p` under
 `q`'s result in `NextGCS` (its `PremG` from `q`'s `RunOKGD` and the result
@@ -34,12 +34,6 @@ namespace Comp
 open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-theorem AgreeG.mono {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {gul : Noun} {st : σ} {t : Trace}
-    {cf : Map (Nat × List Nat)} {ned : Need} {g0 g0' g1 : Gen Map} {laz : Lazy S} {s0 s : Noun}
-    (h : AgreeG lib O c gul st t cf ned g0 g1 laz s0 s) (hb : g0.bo ≤ g0'.bo) :
-    AgreeG lib O c gul st t cf ned g0' g1 laz s0 s :=
-  ⟨fun o h0 h1 hn => h.1 o (by omega) h1 hn, fun o ho l => h.2 o ho (by omega)⟩
 
 /-- **A block behind the operand's `RunOKGen` run is `RunOKGD`** (the
 `RunOKGen` form of `unaryGTB_ok`, sharing its `sem` `unaryConv`): the
@@ -100,10 +94,10 @@ theorem unaryGD_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T 
     obtain ⟨n', hn', rb, hb, rfl⟩ := fw hs hm
     exact unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned htr
       (goalSemCMD_toCM (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' t' => (ag st' t').mono b0) hned regs hh hn))
+        (fun st' t' => (ag st' t').restrict b0) hned regs hh hn))
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => (ag st' t').mono b0) hned regs hh hn res hres
+      (fun st' t' => (ag st' t').restrict b0) hned regs hh hn res hres
     exact ⟨_, bw hs hmb, unaryConv hT hTf hcnd hpre.1 ha l1 b1 hp.cfr hkb lab' hfix hblk hcf (ag st t).1 hned
       htr
       (goalSemCMD_toCM G)⟩
@@ -261,7 +255,7 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
     rw [← hr.2]; exact TagCS.of_eqs rfl rfl rfl
   have e0 : entries nex.laz = [] := by rw [hl]; exact entries_ofSure _
   have nE : ∀ e, e ∉ entries nex.laz := fun e he => by rw [e0] at he; cases he
-  refine ⟨(R.toB (N := N)).toGD, (by rw [hl]; exact Raw.labUniq_ofSure _), ?_, (fun e he => absurd he (nE e)),
+  refine ⟨(R.toB (N := N)).toGD e0, (by rw [hl]; exact Raw.labUniq_ofSure _), ?_, (fun e he => absurd he (nE e)),
     (fun e he => absurd he (nE e)), T2, fun e he => absurd he (nE e)⟩
   rw [hl]
   first | trivial | simp [Clean, ofSure, Sure.bunt]
@@ -318,7 +312,7 @@ theorem cm2_done_n7 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} 
       ecl := ecl, sa := sa, ta := hta, bo := Nat.le_trans b0 Rq.ext.2.1, drop := Rq.ext.2.2.1.trans d0,
       up := Rq.grow.up hu, clr := hcl.growU Rq.grow, cb := Rq.cfr.below hcb }
   obtain ⟨Qp, Rp, gup, nrp, Resp, T2, E2⟩ := Hp Hp' (hE h1) Eq h2
-  exact ⟨runOKGD_sevenG M Rq Rp gup nrp (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
+  exact ⟨runOKGD_sevenG M Rq Rp gup (fun r hr => absurd hr (hg.noMem r)), Resp.lu,
     Resp.cl, Resp.ecl, Resp.sa, Tq.trans T2, E2⟩
 
 /-- **`ConsFrag` is in `CallTreeA`**, so it meets `TagCA`
