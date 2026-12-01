@@ -1451,7 +1451,7 @@ of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE r
 KNOWN FALSE OF THE REAL COMPILER (I5, 2026-12-01): `CompLeaves16.scc` and `callee`, at an SCC whose
 FINAL pass pessimizes (`tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself; `member` on `%done`
 puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not `need-new`; `refR` /
-`softR` are `(finish ~)`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 838 n-ary functions of
+`softR` are `(finish ~)`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of
 `ream` of hoon.hoon, `tools/hoon/pessreal.hoon`); see `scc` below.  Otherwise none.  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
 keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
 to `GateRestH` OR `HintGateAt`; since K13 `GateRestH` is the hinted twin of `GateRest8`, no escape

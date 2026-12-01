@@ -7568,7 +7568,7 @@ import only its theorems.  So:
        PASS PESSIMIZES (`tools/hoon/pessfinal.py`, cases `r4-9`, `r5-57`): on `%done` with
        `need-pessimized` other than `need-new`, `member` puts `(finish `need-pessimized)`, the
        `+coerce-soft` branch (5 of 349 members of `sccfall`'s corpus, none of `sccreal.py`'s
-       65; on real code 8 of the 838 n-ary functions of `ream`, `tools/hoon/pessreal.hoon`); `refR` / `softR` are `(finish ~)` and no model has `+coerce-soft`, so `scc` and
+       65; on real code 8 of the 839 n-ary functions of `ream`, `tools/hoon/pessreal.hoon`); `refR` / `softR` are `(finish ~)` and no model has `+coerce-soft`, so `scc` and
        `callee` are FALSE there at a `D` that is the compiler's; the reference needs the
        pessimized need as one more piece of `D` and a model, pill link and contract of
        `+coerce-soft`.  F2: the first conjunct of `scc` has no `CacheOKR` premise, and on a hit

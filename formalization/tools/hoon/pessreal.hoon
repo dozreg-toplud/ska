@@ -10,7 +10,7 @@
 ::  on an unknown sample (jets-hot empty: the bodies are compiled), then the
 ::  size of nary.cache.  Result (pessreal.txt, 2026-12-01, 80 s): cue 32
 ::  n-ary functions, jam 31, flop 3, mink 13: none pessimized; ream (the
-::  parser) 838: EIGHT pessimized.
+::  parser) 839: EIGHT pessimized.
 ::
 =/  cases=(list [nam=@tas gat=*])
   :~  [%cue cue]
