@@ -65,7 +65,9 @@ FINDING 3.  **`StableDR` needs a masked `env`**: `PiecesEq.env` compares the two
 as FUNCTIONS of the callee, so a `D` whose `env` is the table's at every bell (`envOf CODE ..`)
 fails it at the first poke that adds a bell (`cod` and `need` are `none` before and `some` after,
 at the new bell).  `envD` therefore answers only at the bells `b` reaches (`Compiler.Reach`),
-which an old bell keeps across `+ska-poke` (`reach_frame`, from P's `reach_old`).
+which an old bell keeps across `+ska-poke` (`reach_frame`, from P's `reach_old`).  What is left
+of `StableDR` is the record `FrameAt` (the flags, the final data and the inlined nomm of an old
+bell are kept), asked at every poke as `FramePoke`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -218,11 +220,10 @@ theorem ringBlind_DOf (T : FinTab) : RingBlindD (DOf T) := by
   show inlOf L (hotP j (A 0)) b = inlOf L (hotP j' (A 0)) b
   rw [hotP_empty, hotP_empty]
 
-/-- **What `StableDR` asks of a poke at an old bell `b`**, piece by piece: the bells `b`
-reaches (P: `reach_frame`), their flags (P: `flagsOf_poke`), their final data and `b`'s own
+/-- **What `StableDR` asks of a poke at an old bell `b`**, piece by piece, beyond the bells `b`
+reaches (proved: `reach_frame`): their flags (P: `flagsOf_poke`), their final data and `b`'s own
 (I: the loop's frame), and `b`'s inlined nomm (the frame of `inlinedM`). -/
 structure FrameAt (T : FinTab) (L : LongB FinMap) (j h : Noun) (L' : LongB FinMap) (j' : Noun) (b : Bell) : Prop where
-  reach : ∀ c, Compiler.Reach L'.code b c ↔ Compiler.Reach L.code b c
   code : ∀ c, Compiler.Reach L.code b c →
     Compiler.codeOf (codeNoun flagsOf L'.code) c = Compiler.codeOf (codeNoun flagsOf L.code) c
   need : ∀ c, Compiler.Reach L.code b c → T.need L' h c = T.need L h c
@@ -232,20 +233,21 @@ structure FrameAt (T : FinTab) (L : LongB FinMap) (j h : Noun) (L' : LongB FinMa
   inl : inlP L' j' h b = inlP L j h b
 
 open Classical in
-/-- **The pieces of `DOf T` agree where the frame holds.** -/
+/-- **The pieces of `DOf T` agree where `b` reaches the same bells and the frame holds.** -/
 theorem piecesEq_of_frame {T : FinTab} {L L' : LongB FinMap} {j j' h : Noun} {b : Bell}
+    (hR : ∀ c, Compiler.Reach L'.code b c ↔ Compiler.Reach L.code b c)
     (H : FrameAt T L j h L' j' b) : PiecesEq (DOf T) L j h L' j' h b where
   env := fun _ => by
     refine noRing_ext (funext fun c => ?_) (funext fun c => ?_) (funext fun c => ?_) (funext fun c => ?_) H.sof.symm
     all_goals
       show (if Compiler.Reach L.code b c then _ else _) = (if Compiler.Reach L'.code b c then _ else _)
       by_cases hr : Compiler.Reach L.code b c
-      · rw [if_pos hr, if_pos ((H.reach c).2 hr)]
+      · rw [if_pos hr, if_pos ((hR c).2 hr)]
         first
           | rw [H.need c hr]
           | rw [H.sure c hr]
           | rw [H.code c hr]
-      · rw [if_neg hr, if_neg fun h' => hr ((H.reach c).1 h')]
+      · rw [if_neg hr, if_neg fun h' => hr ((hR c).1 h')]
   inl := H.inl.symm
   ord := H.ord.symm
   bake := rfl
@@ -255,11 +257,7 @@ def FramePoke (Ar : ArmsP) (T : FinTab) : Prop :=
   ∀ (st : PSt) s f r b nb, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r → realOf st.long.code b = some nb →
     FrameAt T st.long st.jets st.hot r.2.1 r.2.2.1 b
 
-/-- **`StableDR` at `DOf T` from the frame** (`StableLeaves.stableD`). -/
-theorem stableDR_of_frame {Ar : ArmsP} {T : FinTab} (H : FramePoke Ar T) : StableDR Ar (DOf T) :=
-  fun st s f r b nb hi hp hb => piecesEq_of_frame (H st s f r b nb hi hp hb)
-
-/-- **The field `reach` of the frame**: an old bell of a closed table reaches after `+ska-poke`
+/-- **An old bell reaches the same bells after the poke**: an old bell of a closed table reaches after `+ska-poke`
 what it reached before (P's `reach_old`, `reach_mono_old` on `addCode`). -/
 theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB FinMap → Noun → Nat} {bf : BEnv FinMap → Nat}
@@ -278,6 +276,21 @@ theorem reach_frame {R : Type} {env : Env R} {jet : Noun → Noun → (Bell → 
     obtain ⟨bg, -, e⟩ := Option.map_eq_some_iff.1 hk
     cases e
     exact ⟨fun hr => (reach_old (addsTo_addCode _ _) hC hr hb).2, reach_mono_old (addsTo_addCode _ _)⟩
+
+/-- **`StableDR` at `DOf T` from the frame** (`StableLeaves.stableD`), on a route whose reached
+states are `PGood9` (the table is closed: `PGood2.closed`). -/
+theorem stableDR_of_frame {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {T : FinTab} (hR : Route14 Ar env jet fold frozen bf)
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 OptTotal st) (H : FramePoke Ar T) :
+    StableDR Ar (DOf T) := by
+  intro st s f r b nb hi hp hb
+  have hp' := hp
+  rw [hR.skaPoke] at hp'
+  have hC : CodeClosed st.long.code := (hG st hi.1).good8.good7.good6.good5.good4.good3.good2.closed
+  have hb' : FinMap.get st.long.code b ≠ none := fun h0 => by
+    have h0' : Treap.get st.long.code b = none := h0
+    simp [realOf, h0'] at hb
+  exact piecesEq_of_frame (reach_frame hp' hC hb') (H st s f r b nb hi hp hb)
 
 /-! ## FINDING 2: `UnaryEnvIsR` and its truthful form -/
 
@@ -349,7 +362,8 @@ theorem full17_inst (T : FinTab) {FM : MonoClassH} {FN : NaryClass} (hP : PokePa
     (hC : CompLeaves16 ArP (refS (DOf T)) (DOf T) FM FN I17 (Rd17 ArP)) (hF : FramePoke ArP T)
     (hQ : SndFrame ArP) (hSo : SoftLeaves ArP (DOf T)) (hK : ClassLeavesH CSet libP FM FN)
     (hH : HaltLeaves16 ArP (refS (DOf T)) I17) : Ska.Full :=
-  full17 ArP (DOf T) route17 hP hU hC ⟨ringBlind_DOf T, stableDR_of_frame hF, hQ⟩ hSo hK hH
+  full17 ArP (DOf T) route17 hP hU hC
+    ⟨ringBlind_DOf T, stableDR_of_frame route17 (hP.leaves route17).good9 hF, hQ⟩ hSo hK hH
 
 end Glue
 end SkaModel

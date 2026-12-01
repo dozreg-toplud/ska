@@ -1,0 +1,15 @@
+[%entries 7 %hintfree 7 %keys-with-direct-call 5 %calls 5 %hot0 %.y]
+[ %distinct-callee-needs
+  ~[
+    [ [1.701.736.302 0]
+      [1.936.287.860 0]
+      [1.701.736.302 0]
+      [1.936.287.860 0]
+      1.701.736.302
+      0
+    ]
+    [1.701.736.302 0]
+    [1.752.461.154 [1.701.736.302 0] [1.936.287.860 0] 1.936.287.860 0]
+  ]
+]
+[%entries 7 %hintfree 7 %keys-with-direct-call 5 %calls 5 %hot0 %.y]
