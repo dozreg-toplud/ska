@@ -24,15 +24,16 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 
 /-- **The soft model at `D` and at `noRingD D` agree up to rings**, each with the rings of its
-environment. -/
+environment, where the final pass does not pessimize (`D.pes = none`: the pessimized finish
+`+coerce-soft` up to rings is not proved yet). -/
 theorem softR_rings (D : CompData FinMap (TreapMap mugF) Noun Noun) (long : LongB FinMap) (jets hot : Noun)
-    (b : Bell) (m : Bool) :
+    (b : Bell) (m : Bool) (hp : D.pes long jets hot b = none) :
     Comp.RingsRel (D.env long jets hot b false).rings (fun _ => Option.none) (softR D long jets hot b m)
       (softR (noRingD D) long jets hot b m) := by
   cases m with
   | true => exact Comp.ringsRel_none _ _
   | false =>
-    simp only [softR, Bool.false_eq_true, if_false, noRingD]
+    simp only [softR, Bool.false_eq_true, if_false, noRingD, hp, Option.map_none]
     obtain ⟨less, fol⟩ := b
     cases less with
     | mk cape data =>
@@ -50,8 +51,9 @@ theorem softR_rings (D : CompData FinMap (TreapMap mugF) Noun Noun) (long : Long
 
 /-- **The soft reference has uniform rings.** -/
 theorem softR_uniform (D : CompData FinMap (TreapMap mugF) Noun Noun) (long : LongB FinMap) (jets hot : Noun)
-    (b : Bell) (m : Bool) (s : Straight (TreapMap mugF)) (h : softR D long jets hot b m = some s) : RingUniform s :=
-  ringUniform_of_ok ((softR_rings D long jets hot b m).2.1 s h)
+    (b : Bell) (m : Bool) (hp : D.pes long jets hot b = none) (s : Straight (TreapMap mugF))
+    (h : softR D long jets hot b m = some s) : RingUniform s :=
+  ringUniform_of_ok ((softR_rings D long jets hot b m hp).2.1 s h)
 
 end Glue
 end SkaModel

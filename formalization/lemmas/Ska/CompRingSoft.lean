@@ -703,7 +703,7 @@ theorem ringsS (hK : KeysCongr Map) {tapS : Map SoftCall → List (Nat × SoftCa
   · exact h5.elim
   · exact h5.elim
   obtain ⟨-, hg5⟩ := h5
-  simp only [Option.bind_some]
+  simp only [Option.bind_some, finPes_none]
   rw [hg5.cond]
   exact ringStraight hK _ _ _ _ _ hg5.blocks
 

@@ -362,8 +362,9 @@ structure FinTabOK (T : FinTab) (FM : MonoClassH) (FN : NaryClass) : Prop where
   cache : UnaryCacheOKR ArP (refS (DOf T)) true
   scc : ∀ (st : PSt) b q m c', I17 st → ArP.sccOf b st.long st.cache.sccs = some q →
     ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
+    CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', refS (DOf T) st.long st.jets st.hot b' false = some s' ∧ SameO ArP s s') ∧
-      (CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache → CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot c')
+      CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot c'
   answers : ∀ (st : PSt) b m s, Rd17 ArP st b → InvSR ArP libP (refS (DOf T)) st →
     refS (DOf T) st.long st.jets st.hot b m = some s → (compileStep ArP st b m).isSome
   inFrag : InFragOnH CSet ArP libP (noRingD (DOf T)) snP (refN ArP (refS (DOf T))) FM FN Tr14

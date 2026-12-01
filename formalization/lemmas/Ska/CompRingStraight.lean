@@ -648,6 +648,7 @@ theorem ringsF (hK : KeysCongr Map) (env : CallEnv) (nm : Nomm) (ord : NeedOrd) 
     RingsRel env.rings (fun _ => Option.none) (finishLFCR (S := S) (Map := Map) env nm ord less bake)
       (finishLFC (S := S) env.noRing nm ord less bake) := by
   unfold finishLFCR finishLFC
+  simp only [finPes_none]
   rw [finishF_pre, finishF_pre]
   exact finishF_sim (ringsRel_none _ _) (ringStraight hK) (runLCR_rings env nm) ord less bake
 
