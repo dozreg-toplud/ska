@@ -310,7 +310,7 @@ answers, at some environment `envb`, shape and `+sound`, with a straight whose n
 caller's `env` reads.  Track I10: the PILL LINK of that compile is the theorem
 `calleeCompiled_oneS` (`Compiler/CompSccOfSoftOne.lean`: `csi_to_final`, the `%done` gate
 `mem_gate_done_RS2` with the gate `finish` by `finGateS2_of`, `+uni:by` of the one entry, and the
-end `calleeOne_put` shared with `calleeCompiled_oneKD`), from the conjuncts here: the model's
+end `calleeOne_putD` shared with `calleeCompiled_oneKD`), from the conjuncts here: the model's
 facts as `MemDoneCallS2` has them for a member (the run answers, `+shape-collapse` at some fuel,
 no argument left, the registers of the need, `+sure-of` gives
 what `env` reads), the rings of `envb` those of `call.cole` (ring nouns), and `OneRunS` at every

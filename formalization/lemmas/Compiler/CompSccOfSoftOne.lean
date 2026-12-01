@@ -14,7 +14,7 @@ calls, soft calls) that pass is the `%done` gate `mem_gate_done_RS2` under the t
   `CompRunAtXTS (runLCS2 ..)` (track K) with what it keeps (`QK`: the cache after the run agrees
   with `env` with `b` in progress, extends the miss rest, keeps `RKD`, and `b` is still missing);
 * **`calleeCompiled_oneS`**: `CalleeCompiledP` of the callee from `OneRunS` and the model's facts
-  (the shape of `calleeCompiled_oneKD` at the soft model; the end is `calleeOne_put`, shared). -/
+  (the shape of `calleeCompiled_oneKD` at the soft model; the end is `calleeOne_putD`, shared). -/
 
 namespace Formalization
 namespace Compiler
@@ -184,7 +184,7 @@ theorem calleeCompiled_oneS {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
     nedF g2 hnoar (hfg Option.none) (fun np => hfg (some np)) sur hsur hs0 hmaps.1 SUU hps
   rw [hfin] at hcsi
   simp only [Option.bind_some, hpn, Option.map_some] at hcsi
-  exact calleeOne_put h7 hl hj h107 env inl P Pf ⟨Sock.mk cape DATA, FOL⟩ st sur hsc hneed hsure hPfb
+  exact calleeOne_putD h7 hl hj h107 env inl P Pf ⟨Sock.mk cape DATA, FOL⟩ st sur hsc hneed hsure hPfb
     (agreeIP_mono (fun k h => h.imp id fun hk => by rw [tapList_setOne] at hk; exact List.mem_singleton.1 hk) hA1) hE1 hR1 h01 hs0 hpn hps
     hcsi
 

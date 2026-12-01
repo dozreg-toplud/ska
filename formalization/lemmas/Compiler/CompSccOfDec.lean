@@ -10,7 +10,8 @@ kept at `MO0` and `nary` a map of straights, `CacheDec`) in place of `RKP SC0 in
 `EMD` (`EM` at `RKD`).  What changed in the proofs: the rest predicate is taken apart and built
 with its `CacheDec` field; `calleeCompiled_sccD` asks of the loop, next to `SccLoopAtA`, the
 decoding (a) `CsiDec` of its map and gets `CacheDec` of the union by `cacheDec_uni`;
-`eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeCompiled_oneKD` through the
+`eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeOne_putD` (the end of
+`calleeCompiled_oneKD`, shared with the soft one-bell callee `calleeCompiled_oneS`) through the
 `+put:by` of the one straight by `cacheDec_put`.
 -/
 
@@ -398,13 +399,14 @@ theorem sccLoopAtD_real (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option 
     (fun st keep b ML CACHE hb hL => memDoneCall_of_restD hrs hPS hL (hcall st keep b ML CACHE hb hL))
 
 /-- **The end of a one-bell callee's compile** (track I10; the tail of `calleeCompiled_oneKD`, cut
-out so that the soft one-bell callee `calleeCompiled_oneS` shares it): `+compile-scc-in` on `[b ~ ~]`
-at the miss cache returns `[[b st] ~ ~]` and a cache that is some cache `[N1 M1 SC0 I1 S1]` (the miss
-cache after `+inlined` and, at the soft model, after the run's own misses: an `Ext` of the miss
-rest that agrees with `env` with `b` in progress and keeps `RKD`) with `b` put into `nary` (`st`)
-and into `sure` (`sur`), where `env` reads `st`'s need and `sur` at `b`.  Then the miss is
-`CccMiss`, and the rest keeps `Ext`, `AgreeIP env P` and `RKD`. -/
-theorem calleeOne_put {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
+out so that the soft one-bell callee `calleeCompiled_oneS` shares its copy at `RKD`):
+`+compile-scc-in` on `[b ~ ~]` at the miss cache returns `[[b st] ~ ~]` and a cache that is some
+cache `[N1 M1 SC0 I1 S1]` (the miss cache after `+inlined` and, at the soft model, after the run's
+own misses: an `Ext` of the miss rest that agrees with `env` with `b` in progress and keeps the
+rest predicate) with `b` put into `nary` (`st`) and into `sure` (`sur`), where `env` reads `st`'s
+need and `sur` at `b`.  Then the miss is `CccMiss`, and the rest keeps `Ext`, `AgreeIP env P` and the
+rest predicate. -/
+theorem calleeOne_putD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
     (h107 : slot? 107 ctx = some CALLS) (env : CallEnv) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (b : Bell)
     (st : Straight (TreapMap mugF)) (sur : NeedOrd)
@@ -515,7 +517,7 @@ theorem calleeCompiled_oneKD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot?
   obtain ⟨SUU, hps, hms, -⟩ := putF_spec mugF SU (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun hsu
   rw [hrun] at hcsi
   simp only [Option.bind_some, hfin, hpn, hps, Option.map_some] at hcsi
-  exact calleeOne_put h7 hl hj h107 env inl P Pf ⟨Sock.mk cape DATA, FOL⟩ st (sccSur p.1 cape) hsc hneed hsure hPfb
+  exact calleeOne_putD h7 hl hj h107 env inl P Pf ⟨Sock.mk cape DATA, FOL⟩ st (sccSur p.1 cape) hsc hneed hsure hPfb
     (N1 := NR) (M1 := MO) (I1 := INL') (S1 := SU)
     ⟨hns, NR, MO, SC0, INL', SU, rfl, hnr, hsu, hag, fun b' v hv hP => hsa b' v hv fun h => hP (Or.inl h)⟩
     ⟨rfl, rfl, fun N hN => ⟨N, by simpa [cacheN, nock_exec] using hN, mapSub_refl N⟩,
