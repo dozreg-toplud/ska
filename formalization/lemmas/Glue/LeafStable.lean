@@ -13,8 +13,10 @@ Each theorem fills one field of `CompLeaves16` (`Glue/Assemble16.lean`), at the 
 * the one transfer lemma, `refR_sameO_of_ref0`: where the no-ring reference `ref0` of two states
   agrees at a bell, the ring reference `refR` of the first gives that of the second up to
   `SameO` (K's `refDHR_rel` on both sides, H's `OptRing` on the uniform forms of K's `uniR`);
-  `cacheOKR_move`: the cache invariant carries to a sub-cache at a state whose `ref0` is the
-  same at every bell.
+  `cacheOKR_move`: the cache invariant carries to a sub-cache at a state to which the reference
+  moves (`RefMoves`; for `refR` at a new jets noun, `refR_jets_moves`).  `jetRoot16_of`,
+  `fast16_of`, `jets16_of` are over the reference (`gap17`'s is the soft `refS`,
+  `Glue/RefSoft.lean`).
 * the leaves on `D` (owner G, who picks `D`): `PiecesEq` (the ring-erased env, `inl`, `ord`,
   `bake` of `D` agree at a bell between two states); **`RingBlindD`**: at `jets-hot = ~` they do
   not depend on the jets noun (at the bells of an `InvK` table) (the Hoon: `+inlined` and the compile read `call.cole` only
@@ -44,13 +46,13 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF
 /-! ## `jetRoot` -/
 
 /-- **The field `jetRoot` of `CompLeaves16`**: dead at reached states (`jets-hot = ~`). -/
-theorem jetRoot16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+theorem jetRoot16_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
     (hJ : Ar.jetRoot = jetRootP) (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) :
     ∀ (st : PSt) s f r out, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
       InvB libP st.long → Ar.jetRoot r.2.2.1 st.hot r.1 = some out →
       out.nargs = 1 ∧ out.need = NeedOrd.this ∧
-        ContractFwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out ∧
-        ContractBwd libP (refN Ar (refR D) r.2.1 r.2.2.1 st.hot) s f [s] out := by
+        ContractFwd libP (refN Ar ref r.2.1 r.2.2.1 st.hot) s f [s] out ∧
+        ContractBwd libP (refN Ar ref r.2.1 r.2.2.1 st.hot) s f [s] out := by
   intro st s f r out hi _ _ h
   rw [jetRoot_none_reach hJ hG hi.1 r.2.2.1 r.1] at h
   simp at h
@@ -128,19 +130,22 @@ theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Nou
     exact ⟨x', e1, hO _ _ (hL.uniR _ _ _ _ _ _ hK.1 hK hx) (hL.uniR _ _ _ _ _ _ hK'.1 hK' e1)
       (ringSameN_trans hs (ringSameN_symm hs'))⟩
 
-/-- **The cache invariant carries to a sub-cache** at a state of the same table whose `ref0`
-agrees at every bell. -/
-theorem cacheOKR_move {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
-    (hL : RingLeaves CSet libP D snP Tr14) {L : LongB FinMap} {j h j' h' : Noun} (hK : InvK libP L)
-    (he : ∀ b m x, refR D L j h b m = some x → ref0 D L j h b m = ref0 D L j' h' b m)
-    {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+/-- **A reference moves from one state to another up to `SameO`** at every bell where it
+answers. -/
+def RefMoves (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (L : LongB FinMap) (j h : Noun)
+    (L' : LongB FinMap) (j' h' : Noun) : Prop :=
+  ∀ b m x, ref L j h b m = some x → ∃ x', ref L' j' h' b m = some x' ∧ SameO Ar x x'
+
+/-- **The cache invariant carries to a sub-cache** at a state to which the reference moves. -/
+theorem cacheOKR_move {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {L L' : LongB FinMap} {j h j' h' : Noun}
+    (hmv : RefMoves Ar ref L j h L' j' h') {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hsub : (∀ b s, Treap.get c'.mono b = some s → Treap.get c.mono b = some s) ∧
       ∀ b s, Treap.get c'.nary b = some s → Treap.get c.nary b = some s)
-    (hc : CacheOKR Ar (refR D) L j h c) : CacheOKR Ar (refR D) L j' h' c' := by
-  have mv : ∀ b m s, (∃ x, refR D L j h b m = some x ∧ SameO Ar s x) →
-      ∃ x', refR D L j' h' b m = some x' ∧ SameO Ar s x' := by
+    (hc : CacheOKR Ar ref L j h c) : CacheOKR Ar ref L' j' h' c' := by
+  have mv : ∀ b m s, (∃ x, ref L j h b m = some x ∧ SameO Ar s x) →
+      ∃ x', ref L' j' h' b m = some x' ∧ SameO Ar s x' := by
     intro b m s ⟨x, hx, hsx⟩
-    obtain ⟨x', hx', hxx⟩ := refR_sameO_of_ref0 hO hL hK hK (he b m x hx) hx
+    obtain ⟨x', hx', hxx⟩ := hmv b m x hx
     exact ⟨x', hx', sameO_trans hsx hxx⟩
   exact ⟨fun b s hs => mv b true s (hc.1 b s (hsub.1 b s hs)),
     fun b s hs => mv b false s (hc.2 b s (hsub.2 b s hs))⟩
@@ -151,6 +156,13 @@ theorem ref0_jets {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlin
     (hx : refR D L j (A 0) b m = some x) : ref0 D L j (A 0) b m = ref0 D L j' (A 0) b m :=
   have ⟨nb, hnb⟩ := refR_realOf hx
   ref0_eq_of rfl (hB L j j' b nb hK hnb) (fun _ _ _ _ => rfl) m
+
+/-- **At `jets-hot = ~`, `refR` moves to any jets noun** (`RingBlindD`, K's `RingRel`, H's
+`OptRing`). -/
+theorem refR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
+    (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) :
+    RefMoves Ar (refR D) L j (A 0) L j' (A 0) := fun b m x hx =>
+  refR_sameO_of_ref0 hO hL hK hK (ref0_jets hB hK j j' b m x hx) hx
 
 /-! ## `fast` and `jets` -/
 
@@ -167,32 +179,33 @@ theorem fastSub_of {Ar : ArmsP} (h : Ar.fastPoke = fastPokeP) : FastSub Ar := by
   rw [h] at e
   exact fastPokeP_sub st rs p r e
 
-/-- **The field `fast` of `CompLeaves16`.** -/
-theorem fast16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
-    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hF : FastSub Ar) (hB : RingBlindD D)
-    (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) :
+/-- **The field `fast` of `CompLeaves16`**, at any reference that moves to any jets noun at
+`jets-hot = ~` (`refR D` by `refR_jets_moves`). -/
+theorem fast16_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+    (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hF : FastSub Ar)
+    (hmv : ∀ L : LongB FinMap, InvK libP L → ∀ j j' : Noun, RefMoves Ar ref L j (A 0) L j' (A 0)) :
     ∀ st rs p r, I14 st → Ar.fastPoke st rs p = some r →
-      CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.1 st.hot r.2 := by
+      CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long r.1 st.hot r.2 := by
   intro st rs p r hi h hc
   have hh := reach_hotEmpty Cls hG st hi.1
   rw [hh] at hc ⊢
-  exact cacheOKR_move hO hL hi.2 (ref0_jets hB hi.2 st.jets r.1) (hF st rs p r h) hc
+  exact cacheOKR_move (hmv _ hi.2 st.jets r.1) (hF st rs p r h) hc
 
 /-- **The field `jets` of `CompLeaves16`**, on the route's model of `%jets` (`jetsPokeP`: the
-cache kept, `jets-hot := ~`, the settled jets noun). -/
-theorem jets16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
+cache kept, `jets-hot := ~`, the settled jets noun), at any reference that moves to any jets
+noun at `jets-hot = ~` (`refR D` by `refR_jets_moves`). -/
+theorem jets16_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
     (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hJ : Ar.jetsPoke = jetsPokeP flagsOf)
-    (hB : RingBlindD D) (hO : OptRing Ar) (hL : RingLeaves CSet libP D snP Tr14) :
+    (hmv : ∀ L : LongB FinMap, InvK libP L → ∀ j j' : Noun, RefMoves Ar ref L j (A 0) L j' (A 0)) :
     ∀ st p r, I14 st → ¬ HotOvum (Ovum.jets p) → Ar.jetsPoke st p = some r →
-      CacheOKR Ar (refR D) st.long st.jets st.hot st.cache → CacheOKR Ar (refR D) st.long r.2.1 r.2.2.1 r.2.2.2 := by
+      CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long r.2.1 r.2.2.1 r.2.2.2 := by
   intro st p r hi _ h hc
   have hh := reach_hotEmpty Cls hG st hi.1
   rw [hJ, jetsPokeP] at h
   split at h
   · obtain ⟨q, -, rfl⟩ := Option.map_eq_some_iff.1 h
     rw [hh] at hc
-    exact cacheOKR_move hO hL hi.2 (ref0_jets hB hi.2 st.jets q.2)
-      ⟨fun _ _ hs => hs, fun _ _ hs => hs⟩ hc
+    exact cacheOKR_move (hmv _ hi.2 st.jets q.2) ⟨fun _ _ hs => hs, fun _ _ hs => hs⟩ hc
   · exact absurd h (by simp)
 
 /-! ## `stable` -/

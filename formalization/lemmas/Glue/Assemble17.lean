@@ -3,38 +3,42 @@ import lemmas.Glue.Wire17
 import lemmas.Glue.LeafStable
 import lemmas.Ska.BakeTotal
 import lemmas.Glue.LibPillFormat
+import lemmas.Glue.RefSoft
+import lemmas.Glue.UnaryGate8
+import lemmas.Glue.PokeOtherFast
 
 /-!
 # The assembly, seventeenth pass (track G): the leaves across the pokes derived
 
 ONE theorem, `gap17`: all eight fields of `Assembly.Gap` (hence `Full`, `full17` with the
-user's `CueLink`) for `lib := libP`, `pk := liftPoke (enc flagsOf) (pokeS Ar)`, the reference
-`refR D` (K's ring model, as `gap16`), and
-`InvC := liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)`.
+user's `CueLink`) for `lib := libP`, `pk := liftPoke (enc flagsOf) (pokeS Ar)`, and, since
+2026-12-01 (G2), the SOFT reference `refS D` (`Glue/RefSoft.lean`: K's ring model `refR D` where
+it answers, I's soft model `finishLFCS2` at the members whose compile makes a soft call, where
+the real `+compile-scc` emits the pessimistic `%csl` / `%jsp` and `refR` is `none`: track I's
+finding, `tools/hoon/softopt.hoon`), and
+`InvC := liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)`.
 
-It is `gap_of_leaves` (`Assemble16.lean`) at the reached states of P's `PGood9`: `I17`,
-`Rd17`, `hz = true` (`Wire17.lean`), with
+It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of P's `PGood9`:
+`I17`, `Rd17`, `hz = true` (`Wire17.lean`), with `CompHypOnR` by `compHypS`, from
 
-* the poke side `PokeLeaves17` (`model`; `good9`: every reached state is `PGood9`, so
-  `jets-hot = ~`), and the `+compile-unary` leaves asked only where `jets-hot = ~`;
-* the four leaves across the pokes (`PokeStateR`: `stable`, `jetRoot`, `jets`, `fast`) NO
-  LONGER LEAVES: `pokeState17` derives them by track A's `stable16_of`, `jetRoot16_of`,
-  `jets16_of`, `fast16_of` (`LeafStable.lean`) from the small leaves `StableLeaves`
-  (`RingBlindD` (G, on `D`), `StableDR` (G, on `D`), `SndFrame` (Q)), the route
-  (`Route14.jetRoot`, `Route14.jetsPoke`, and `Route14.fastPoke`, from which `fastSub_of` gives
-  `FastSub`), `good9`, and the record's `optRing` (H), `ring` (K);
-* the bake leaf NO LONGER A HYPOTHESIS: `PokeBakeOK` (two facts about each poke's datums,
-  `BakeEnvOK`: `calls` and `tp`) is F's `pokeBakeOK` (`poke_calls`, `poke_bakeTP`; the
-  variants' `VarsTidy` is Q's `InvB.varsTidy`), from which `bakeDrops_of_ok` (`BakeTotal.lean`)
-  proves the strict measure `BakeDrops` (`bake16_of_drops`, no tie hypothesis) on the model's
-  worklist `bakeLoop`, which has the pill's normal floor (`bakeOf`), as the route's `anaArmP` and
-  P's `BakeLinkAt` run it (see LEDGER section 10);
-* `HaltLeaves16` at `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
-  (`RegFastRet RegsGood`: the gate returns; that it keeps `RegsGood` is `regFast_keeps`, from P's
-  `idxSets`), and `root`; the registrations' `RegsGood (regOfP st.jets)` at `I17` is P's
-  `PGood7.regsOK` (`regsGood_of_ok`), so no longer a leaf;
-* the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`
-  (`Glue/LibPillFormat.lean`; its last leaf `SoftTankUnit` by `Hoon.soft_tank`).
+* the poke side `PokeParts17` (`full`: the `%full` poke is the model's (K); `reach`: every
+  reached core is a `PGood9` state's; `direJets` (P)): `PokeLeaves17` by `pokeModel_of_fast`
+  (the `%fast` case proved, P);
+* the `+compile-unary` leaf `UnaryAtR` derived (`unaryAtS_of`: `unaryAtR_of` with K's
+  `unaryOutR_of_gate8` from `UnaryLeaves17`), and `DireGood6` derived (P's `direGood6_of` from
+  the route's `+scc-of` and `DireKey`);
+* `CompLeaves16` at `refS D` (`scc`, `answers` at `refS`; the contract side at `ref0 D` with the
+  needs of `refS`);
+* the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
+  derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
+  leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
+  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and `ring` (K);
+* `SoftLeaves` (I; its `contract` also C, J): the soft code's contract and its moves across the
+  pokes;
+* the bake leaf NO LONGER A HYPOTHESIS (F's `pokeBakeOK`, Q's `BakeDrops`, see LEDGER 10);
+* `HaltLeaves16` at `refS D`, `I17`: `CgHalts` derived (`cgHalts_of_rg`), from `kruskal`, `fast`
+  and P's theorem `idxSets`; the registrations' `RegsGood` is P's `PGood7.regsOK`;
+* the format leaves NO LONGER A HYPOTHESIS: track M's `formatLeaves13`.
 
 `gap17_plainH` is the instance on `gap15`'s classes with J's hinted class `HintClsBX` (`hcX`,
 the battery read from the bell's `less`; `FM15 CSet libP HintClsBX`, raw contract
@@ -58,48 +62,90 @@ structure StableLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun No
   /-- Q: `+sound` of the new table answers as the old one on the old hinted nomms. -/
   sndFrame : SndFrame Ar
 
-/-- **The leaves across the pokes, derived** (track A's theorems at `I17`). -/
+/-- **The poke leaves of `gap17`** (K, P): `PokeLeaves17` with its `%fast` case proved. -/
+structure PokeParts17 (Ar : ArmsP) : Prop where
+  /-- K: the pill's `%full` poke is the model's on every `CorIn` core. -/
+  full : ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
+    (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2
+  /-- K (P's chain): every reached core is the core of a `PGood9` state. -/
+  reach : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr
+  /-- P: the `%dire` and `%jets` pokes are the model's (`PokeDireJets`). -/
+  direJets : PokeDireJets Ar
+
+/-- **`PokeLeaves17` from `PokeParts17`** (P's `pokeModel_of_fast`; `good9` from `reach`). -/
+theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf) (h : PokeParts17 Ar) :
+    PokeLeaves17 Ar where
+  model := pokeModel_of_fast hR h.full h.reach h.direJets
+  good9 := fun st hst => by
+    obtain ⟨st', hg, he⟩ := h.reach _ hst
+    rw [enc_inj flagsOf st' st he] at hg
+    exact hg
+
+/-- **The `+compile-unary` leaves of `gap17`** (K, P, I): what `unaryAtR_of` and K's
+`unaryOutR_of_gate8` ask.  (The hinted keys are in `GateRest8All` since K's record over both
+halves, 2026-12-01: `GateRestH`.) -/
+structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
+  /-- K: `+compile-unary` is the ring model at the hint-free keys (`GateRest8`) and the hinted
+  reference at the hinted keys (`GateRestH`): `GateRest8All`. -/
+  gate8 : GateRest8All flagsOf OptTotal
+  /-- P: the flags of the code table are loobs at `PGood6` states. -/
+  flags : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code
+  /-- K, I: the `env` of K's record gives what `D.env` gives. -/
+  env : UnaryEnvIsR D true
+  /-- I, K: `+compile-unary` keeps the cache up to rings, at `refS`. -/
+  cache : UnaryCacheOKR Ar (refS D) true
+
+/-- **`UnaryAtR` at `refS`** from `UnaryLeaves17` (the one place K's gate enters `gap17`). -/
+theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
+    {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
+    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) :
+    UnaryAtR Ar (refS D) true :=
+  unaryAtR_of refS_true hO (unaryOutR_of_gate8 hR.compileUnary hU.gate8 hU.flags) hU.env hU.cache
+
+/-- **The leaves across the pokes, derived** (track A's theorems at `I17` where `refR`
+answers, the soft leaves where it does not). -/
 theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves17 Ar) (hS : StableLeaves Ar D) (hO : OptRing Ar)
-    (hL : RingLeaves CSet libP D snP Tr14) : PokeStateR Ar D I17 where
-  stable := fun st s f r b m x hi => stable16_of hR hS.stableD hS.sndFrame hO hL st s f r b m x hi.1
-  jetRoot := fun st s f r out hi => jetRoot16_of (D := D) hR.jetRoot hP.good9 st s f r out hi.1
-  jets := fun st p r hi => jets16_of hP.good9 hR.jetsPoke hS.ringBlind hO hL st p r hi.1
-  fast := fun st rs p r hi => fast16_of hP.good9 (fastSub_of hR.fastPoke) hS.ringBlind hO hL st rs p r hi.1
+    (hL : RingLeaves CSet libP D snP Tr14) (hSo : SoftLeaves Ar D) : PokeStateR Ar (refS D) I17 :=
+  pokeStateS hR hP.good9 hS.stableD hS.sndFrame hS.ringBlind hO hL hSo
 
-/-- **`Gap` from the named leaves of the seventeenth pass** (`gap_of_leaves` at `I17`, `Rd17`,
-`hz = true`; `PokeStateR` derived). -/
+/-- **`Gap` from the named leaves of the seventeenth pass** (`gap_of_leaves` at `refS D`,
+`I17`, `Rd17`, `hz = true`; `PokeStateR`, `UnaryAtR`, `DireGood6` derived). -/
 theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
-    (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D I17) :
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
+    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
-      (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
-  gap_of_leaves Ar D hR hP.model (reachOn17 hR hP) invStart17 (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hC
-    (pokeState17 hR hP hS hC.optRing hC.ring) hK hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK)
-    (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
+      (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
+  have hP' := hP.leaves hR
+  gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
+    (compHypS (hz := true) hR (unaryAtS_of hR hC.optRing hU) (direGood6_of hR.sccOf hDK) hC
+      (pokeState17 hR hP' hS hC.optRing hC.ring hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩) hK hSo)
+    hH (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
 
 /-- **`Full` from the named leaves** (`gap17`; `CueCorrect` by track U's `Assembly.cueLink`). -/
 theorem full17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM : MonoClassH} {FN : NaryClass}
     {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
-    (hC : CompLeaves16 Ar D FM FN I17 (Rd17 Ar) true) (hS : StableLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN)
-    (hH : HaltLeaves16 Ar D I17) : Ska.Full :=
-  Assembly.full_of (gap17 Ar D hR hP hC hS hK hH) Assembly.cueLink
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
+    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)) (hS : StableLeaves Ar D)
+    (hSo : SoftLeaves Ar D) (hK : ClassLeavesH CSet libP FM FN) (hH : HaltLeaves16 Ar (refS D) I17) : Ska.Full :=
+  Assembly.full_of (gap17 Ar D hR hP hU hDK hC hS hSo hK hH) Assembly.cueLink
 
 /-- **The assembly on `gap15`'s classes with J's hinted class** (`HintClsBX`, of `hcX`: its raw
 contract is J's `rawMonoH_hintClsX`, no premise; the class leaves `ClassLeaves15` at it). -/
 theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool}
-    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeLeaves17 Ar)
-    (hC : CompLeaves16 Ar D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar) true)
-    (hS : StableLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX) (hH : HaltLeaves16 Ar D I17) :
+    (hR : Route14 Ar env jet fold frozen bakeFuel) (hP : PokeParts17 Ar) (hU : UnaryLeaves17 Ar D)
+    (hDK : DireKey Ar) (hC : CompLeaves16 Ar (refS D) D (FM15 CSet libP HintClsBX) (FN15 CSet libP) I17 (Rd17 Ar))
+    (hS : StableLeaves Ar D) (hSo : SoftLeaves Ar D) (hL : ClassLeaves15 CSet libP HintClsBX)
+    (hH : HaltLeaves16 Ar (refS D) I17) :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
-      (liftInv (enc flagsOf) (InvSMIR Ar libP (refR D) I17)) :=
-  gap17 Ar D hR hP hC hS (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
+      (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
+  gap17 Ar D hR hP hU hDK hC hS hSo (classLeaves15_of (fun snd => rawMonoH_hintClsX libP snd) hL) hH
 
 end Glue
 end SkaModel
