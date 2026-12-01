@@ -1521,7 +1521,7 @@ counterexample is read off the definitions and was not run.  OPEN means that no 
 
 | # | hypothesis | what it says, in one line | asked at | owner | status | reduces to, or the next step |
 |---|---|---|---|---|---|---|
-| 1 | `hSp.leaves` (`SpLeavesAt8`) | The pill's `+bake-graph` is the model `bakeGraph` (`BakeLinkAt`), and the jets tail of `+ska-poke` gives `jetsOfP` and `newOfP` (`SrEndAt`). | Reached `PGood9` states, with the route's `jetP`, `fold = &`, `frozen = \|`, `bakeFuel`. | P | CHECKED on the pill's library for `BakeLinkAt` (`bakehalt-same.hoon`, all 219 runs `%same`, and `sprestdump.hoon`, 21 of 21).  OPEN: nothing of `+bake-graph` is linked. | `SrEndAt` reduces by `srEndAt_of` (`Compiler/PokeLinkColeUpd.lean`) to a gate fact of `+cole-match` and a model fact.  Note 10.4 (b) has the map of the cores of `+bake-graph`. |
+| 1 | `hSp.leaves` (`SpLeavesAt8`) | The pill's `+bake-graph` is the model `bakeGraph` (`BakeLinkAt`), and the jets tail of `+ska-poke` gives `jetsOfP` and `newOfP` (`SrEndAt`). | Reached `PGood9` states, with the route's `jetP`, `fold = &`, `frozen = \|`, `bakeFuel`. | P | CHECKED on the pill's library for `BakeLinkAt` (`bakehalt-same.hoon`, all 219 runs `%same`, and `sprestdump.hoon`, 21 of 21).  OPEN.  Since P14 the cut exists (`Compiler/BakeCut.lean`, `tools/gen/bakecut.py`) and `pick`, `+norm-sock`, `+uni-sock`, the gate `res` and the `roll` over the sites are linked (`Compiler/BakeLink.lean`); `+know`, the touched roll, the step, the loop and the final pass are not (README Gaps 23, P14, lists them with their first blockers).  The loop also needs the model fact `BakeEnds` (3.3). | `SrEndAt` reduces by `srEndAt_of` (`Compiler/PokeLinkColeUpd.lean`) to a gate fact of `+cole-match` and a model fact.  Note 10.4 (b) has the map of the cores of `+bake-graph`. |
 | 2 | `hSp.regs` (`AnaRegsGood envP`) | The model of the analysis keeps `RegsOK` and `NewOK` of the registrations. | The model alone. | P, F | BELIEVED.  OPEN. | F's `allKeep` gives it from `FastKeep env (RegsOK ∧ NewOK)`.  That needs a run summary of `+register-fast` for `RegsOK`, as `regFast_keeps` is for `RegsGood`. |
 | 3 | `hD.unaryKeeps` (`UnaryKeeps ArP OptTotal (UnaryRun ArP)`) | `+compile-unary` returns a straight on which `+optimize` is total, and keeps that class in both caches. | `UnaryRun` states. | D | CHECKED for the pill half, that `+optimize` returns (`direoff.hoon`, `plantcache.hoon`).  The model half cannot be run in Hoon.  OPEN. | It would follow from `OptTotalRing` (owner H, a definition in `Glue/PokeDireReach.lean`, not proved and not a hypothesis), the raw tie `CacheOKRaw` for added `nary` entries, and row 21.  That derivation is not written.  See note 10.4 (c). |
 | 4 | `hD.restKeys` (`UnaryRestKeys6`) | In the cache `+compile-unary` returns, every key of `sure.cache` is a bell and every entry of `inl.cache` is a nomm at a key of the table. | `UnaryRun` states, at a key. | K | CHECKED (`direoff.hoon` `%mkey`, `%nkey`, and `plantcache.hoon` `%keys`).  OPEN. | It is `KeysR code` at the gate's cache (`restKeys_iff`).  It closes in a few lines once the SCC files export what note 10.4 (a) lists. |
@@ -1716,15 +1716,19 @@ blind to `sure.cache` (`hRR` of `memGate_done_real`, `mem_done_step` in
 `cu_gate_dir_sccDS`, `cu_gate_hint_sccDS`.  (iii) The field `rest` of `GateRest8` / `GateRestH`
 then reads `RK .. ∧ KeysR code`.  Both rows then go by `restKeys_iff`.
 
-(b) FOR TRACK P, row 1: the cores of `+bake-graph`, by Hoon path (`tools/pillarms/armtab.json`).
-None is in `cited.json` yet and there is no generator.  `s8/bake-graph` (the gate),
-`s8/bake-graph/$/^0` (`pick`, with its `rep:in` gate `^0/$/^0`: two `huge:so`), `^1` (`idc`), `^2`
-(the `|-` of the worklist) with five inner cores `^2/$/^0` to `^2/$/^4` (the print trap, `res`,
-the gate of the final `rep:by`, the two `roll` gates: which is which is not yet read off the
-Nock), `s8/know` (`$`, `$/^0`, `$/^0/$/^0`), `s8/norm-sock`, `s8/uni-sock`, `s10/so/huge` (linked:
-`so_huge_gate`), `s10/so/purr`.  The model is `Bake.bakeGraph` (`Ska/BakeGraph.lean`).  Order:
-`pickGate` against `^0/$/^0`, then `pick`, `+know`, the two rolls, one step of the worklist, the
-loop by induction on the model's fuel, the final pass.
+(b) FOR TRACK P, row 1: the cores of `+bake-graph`, by Hoon path, read off the Nock (P14; the header of
+`tools/gen/bakecut.py` has the whole map, part by part).  With `P` = `s8/bake-graph/$`: `P/^0` is `pick`
+(`P/^0/$/^0` the gate of its `rep:in`), `P/^1` is `idc`, `P/^2` the worklist `|-`; `P/^2/$/^0` is the trap
+of the print (`sell !>`: it quotes types, more than 10^6 cells, never run), `P/^2/$/^1` the gate `res`,
+`P/^2/$/^2` the MOLD `[=nomm calls=(set bell) seek=cape]` in the bunt of the final gate's sample (built,
+never slammed), `P/^2/$/^3` the gate of the final `rep:by`, `P/^2/$/^4` the gate of the `roll` over the
+sites.  The gate of the `roll` over the touched callees has NO row in the arm table (the generator finds
+it by shape: `bgTouchGB`), nor has the gate of the meet inside it (`bgMeetGB`).  `frozen` is `|` and the
+`fold` of `+know` is `&` in this pill.  `cited.json` is rewritten by `axischeck.py` at every regen, so the
+paths are cited by the generator and by `Compiler/BakeCut.lean` (`armlean.py` reads both), not by hand.
+Linked: `pick`, `+norm-sock`, `+uni-sock`, `res`, the sites `roll` (`Compiler/BakeLink.lean`).  Order for
+the rest: the meet and the bake of the touched gate, the touched gate and its roll, `+know`, one step, the
+loop by induction on the model's fuel (with `BakeEnds`, 3.3), the final pass, the gate.
 
 (c) FOR TRACK H, rows 3 and 5: `OptTotalRing` is `RingUniform s → RingUniform s' → RingSameN s s'
 → OptTotal s' → OptTotal s`.  `+optimize` is proved total only on raw ring-free forms.  The
