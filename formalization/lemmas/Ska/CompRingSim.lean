@@ -137,33 +137,37 @@ theorem OptRel.put {bl bl' : Map Blob} (h : ∀ k, OptRel B (HoonMap.get bl k) (
   · exact hb
   · exact h k
 
-/-- Two results of steps related: both crash, or the same value at related states. -/
-def ResRel {α : Type} (B : Blob → Blob → Prop) : Option (α × Gen Map) → Option (α × Gen Map) → Prop
+/-- Two results of a step of a state monad over `Option`, related by a relation `R` of states:
+both fail, or the same value at related states. -/
+def StRes {σ α : Type} (R : σ → σ → Prop) : Option (α × σ) → Option (α × σ) → Prop
   | Option.none, Option.none => True
-  | some (a, g1), some (a0, g1') => a = a0 ∧ GenRel B g1 g1'
+  | some (a, s1), some (a0, s1') => a = a0 ∧ R s1 s1'
   | _, _ => False
 
-/-- **Two steps of `+comp` simulate each other over `B`**: from related states both crash, or
-both return the same value at related states. -/
-def CMSim {α : Type} (B : Blob → Blob → Prop) (m m0 : CM Map α) : Prop :=
-  ∀ g g', GenRel B g g' → ResRel B (m g) (m0 g')
+/-- **Two steps of a state monad over `Option` simulate each other over `R`**: from related
+states both fail, or both return the same value at related states.  (`CMSim B` is it at `GenRel
+B`; the soft model's `SSim`, `CompRingSoft.lean`, at the states with `soft.gen`.) -/
+def StSim {σ α : Type} (R : σ → σ → Prop) (m m0 : StateT σ Option α) : Prop :=
+  ∀ s s', R s s' → StRes R (m s) (m0 s')
 
 /-- A fact of the value a step returns. -/
-structure CMPost {α : Type} (P : α → Prop) (m : CM Map α) : Prop where
-  post : ∀ g a g1, m g = some (a, g1) → P a
+structure StPost {σ α : Type} (P : α → Prop) (m : StateT σ Option α) : Prop where
+  post : ∀ s a s1, m s = some (a, s1) → P a
 
-namespace CMSim
+namespace StSim
 
-theorem pure' {α : Type} (a : α) : CMSim (Map := Map) B (pure a) (pure a) := fun _ _ h => ⟨rfl, h⟩
+variable {σ : Type} {R : σ → σ → Prop}
+
+theorem pure' {α : Type} (a : α) : StSim R (pure a) (pure a) := fun _ _ h => ⟨rfl, h⟩
 
 /-- `bind`, with a fact `P` of the value the first step returns. -/
-theorem bindPost {α β : Type} {P : α → Prop} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
-    (hp : CMPost P m) (hf : ∀ a, P a → CMSim B (f a) (f0 a)) :
-    CMSim B (m >>= f) (m0 >>= f0) := by
+theorem bindPost {α β : Type} {P : α → Prop} {m m0 : StateT σ Option α} {f f0 : α → StateT σ Option β}
+    (hm : StSim R m m0) (hp : StPost P m) (hf : ∀ a, P a → StSim R (f a) (f0 a)) :
+    StSim R (m >>= f) (m0 >>= f0) := by
   intro g g' hg
   have h := hm g g' hg
   have hp' := hp.post g
-  show ResRel B ((m g).bind fun p => f p.1 p.2) ((m0 g').bind fun p => f0 p.1 p.2)
+  show StRes R ((m g).bind fun p => f p.1 p.2) ((m0 g').bind fun p => f0 p.1 p.2)
   generalize m g = r at h hp' ⊢
   generalize m0 g' = r0 at h ⊢
   rcases r with _ | ⟨a, g1⟩ <;> rcases r0 with _ | ⟨a0, g1'⟩
@@ -173,16 +177,46 @@ theorem bindPost {α β : Type} {P : α → Prop} {m m0 : CM Map α} {f f0 : α 
   obtain ⟨rfl, h1⟩ := h
   exact hf a (hp' a g1 rfl) g1 g1' h1
 
-theorem bind' {α β : Type} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
-    (hf : ∀ a, CMSim B (f a) (f0 a)) : CMSim B (m >>= f) (m0 >>= f0) :=
+theorem bind' {α β : Type} {m m0 : StateT σ Option α} {f f0 : α → StateT σ Option β} (hm : StSim R m m0)
+    (hf : ∀ a, StSim R (f a) (f0 a)) : StSim R (m >>= f) (m0 >>= f0) :=
   bindPost (P := fun _ => True) hm ⟨fun _ _ _ _ => trivial⟩ fun a _ => hf a
 
 /-- `get` and a step that may read the state: the states read are related. -/
+theorem bindGet {β : Type} {f f0 : σ → StateT σ Option β} (hf : ∀ s s', R s s' → StSim R (f s) (f0 s')) :
+    StSim R (get >>= f) (get >>= f0) := fun s s' hs => hf s s' hs s s' hs
+
+theorem crash {α : Type} : StSim R (fun _ => Option.none : StateT σ Option α) (fun _ => Option.none) :=
+  fun _ _ _ => trivial
+
+end StSim
+
+/-- Two results of steps of `+comp` related: both crash, or the same value at related states. -/
+def ResRel {α : Type} (B : Blob → Blob → Prop) : Option (α × Gen Map) → Option (α × Gen Map) → Prop :=
+  StRes (GenRel B)
+
+/-- **Two steps of `+comp` simulate each other over `B`**: from related states both crash, or
+both return the same value at related states. -/
+def CMSim {α : Type} (B : Blob → Blob → Prop) (m m0 : CM Map α) : Prop := StSim (GenRel B) m m0
+
+/-- A fact of the value a step of `+comp` returns. -/
+abbrev CMPost {α : Type} (P : α → Prop) (m : CM Map α) : Prop := StPost P m
+
+namespace CMSim
+
+theorem pure' {α : Type} (a : α) : CMSim (Map := Map) B (pure a) (pure a) := StSim.pure' a
+
+theorem bindPost {α β : Type} {P : α → Prop} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
+    (hp : CMPost P m) (hf : ∀ a, P a → CMSim B (f a) (f0 a)) :
+    CMSim B (m >>= f) (m0 >>= f0) := StSim.bindPost hm hp hf
+
+theorem bind' {α β : Type} {m m0 : CM Map α} {f f0 : α → CM Map β} (hm : CMSim B m m0)
+    (hf : ∀ a, CMSim B (f a) (f0 a)) : CMSim B (m >>= f) (m0 >>= f0) := StSim.bind' hm hf
+
 theorem bindGet {β : Type} {f f0 : Gen Map → CM Map β} (hf : ∀ g g', GenRel B g g' → CMSim B (f g) (f0 g')) :
-    CMSim B (get >>= f) (get >>= f0) := fun g g' hg => hf g g' hg g g' hg
+    CMSim B (get >>= f) (get >>= f0) := StSim.bindGet hf
 
 theorem crash {α : Type} : CMSim (Map := Map) B (fun _ => Option.none : CM Map α) (fun _ => Option.none) :=
-  fun _ _ _ => trivial
+  StSim.crash
 
 theorem crashM' {α : Type} : CMSim (Map := Map) B (crashM : CM Map α) crashM := fun _ _ _ => trivial
 
@@ -365,6 +399,15 @@ theorem PlainOps.ite {c : Prop} [Decidable c] {a b : List Pole} (ha : PlainOps a
   · exact ha
   · exact hb
 
+theorem PlainOps.append {a b : List Pole} (ha : PlainOps a) (hb : PlainOps b) : PlainOps (a ++ b) := fun p hp => by
+  rcases List.mem_append.mp hp with h | h
+  · exact ha p h
+  · exact hb p h
+
+/-- A function whose op lists are plain (an instance lets `plain_side` use it). -/
+class PlainFn {α : Type} (f : α → List Pole) : Prop where
+  plain : ∀ a, PlainOps (f a)
+
 /-- Close a goal `PlainOps ops` or `plainT fin = true`. -/
 macro "plain_side" : tactic => `(tactic| first
   | (show plainT _ = true; rfl)
@@ -374,11 +417,14 @@ macro "plain_side" : tactic => `(tactic| first
              | assumption
              | refine PlainOps.cons rfl ?_
              | refine PlainOps.map _ (fun _ => rfl) _
-             | refine PlainOps.ite ?_ ?_)
+             | refine PlainOps.append ?_ ?_
+             | refine PlainOps.ite ?_ ?_
+             | exact PlainFn.plain _)
            done))
 
 open Lean Elab Meta Tactic in
-/-- One step of `cmsim`, by the head of the first step of the goal `CMSim B m m0`: `pure`, a
+/-- One step of `cmsim`, by the head of the first step of the goal `CMSim B m m0` (or any
+relation that unfolds to `StSim R m m0`): `pure`, a
 crash, a `bind` (after `get`: `CMSim.bindGet`, and the test of `drop` rewritten), an `if` or a
 `match` (split), a constant `c` with a theorem `c_sim` (applied), anything else by a hypothesis.
 A `∀` is introduced; a side goal goes to `plain_side`. -/
@@ -389,7 +435,13 @@ elab "cmsim_step" : tactic => withMainContext do
     let (_, g) ← g.intro1
     replaceMainGoal [g]
     return
-  unless t.isAppOf ``CMSim do
+  -- a goal `X .. m m0` whose `X` unfolds to `StSim R` (`CMSim B`, `SSim B rg`) is a simulation
+  let t ← (do
+    if t.isAppOf ``StSim then return t
+    match ← unfoldDefinition? t with
+    | some t' => return t'.headBeta
+    | Option.none => return t : MetaM Expr)
+  unless t.isAppOf ``StSim do
     evalTactic (← `(tactic| first
       | plain_side
       | exact lensHop_rel _ (by assumption)
@@ -401,21 +453,21 @@ elab "cmsim_step" : tactic => withMainContext do
   if m.isLet then
     evalTactic (← `(tactic| dsimp only))
   else if m.isLambda then
-    evalTactic (← `(tactic| first | exact CMSim.crash | exact liftO_sim _))
+    evalTactic (← `(tactic| first | exact StSim.crash | exact liftO_sim _))
   else if m.isAppOf ``Pure.pure then
-    evalTactic (← `(tactic| exact CMSim.pure' _))
+    evalTactic (← `(tactic| exact StSim.pure' _))
   else if m.isAppOf ``crashM then
     evalTactic (← `(tactic| exact CMSim.crashM'))
   else if m.isAppOf ``Bind.bind then
     let m1 := m.getAppArgs[4]!.consumeMData
     if m1.isAppOf ``MonadState.get || m1.isAppOf ``getThe then
-      evalTactic (← `(tactic| (apply CMSim.bindGet; intro _ _ hgd; simp only [hgd.drop]; clear hgd)))
+      evalTactic (← `(tactic| (apply StSim.bindGet; intro _ _ hgd; simp only [hgd.drop]; clear hgd)))
     else
       let post := (m1.getAppFn.constName?.getD `none).appendAfter "_post"
       if (← getEnv).contains post then
-        evalTactic (← `(tactic| refine CMSim.bindPost ?_ (by apply $(mkIdent post) <;> plain_side) ?_))
+        evalTactic (← `(tactic| refine StSim.bindPost ?_ (by apply $(mkIdent post) <;> plain_side) ?_))
       else
-        evalTactic (← `(tactic| apply CMSim.bind'))
+        evalTactic (← `(tactic| apply StSim.bind'))
   else if m.isAppOf ``ite || m.isAppOf ``dite then
     evalTactic (← `(tactic| split))
   else match m.getAppFn.constName? with
@@ -430,7 +482,8 @@ elab "cmsim_step" : tactic => withMainContext do
           evalTactic (← `(tactic| first
             | apply $(mkIdent thm)
             | exact emit_rel (($hc _).1 _ _)
-            | exact emit_rel (($hc _).2 _ _ _ _ _)))
+            | exact emit_rel (($hc _).2 _ _ _ _ _)
+            | exact emir_rel _ (($hc _).2 _ _ _ _ _)))
         else
           evalTactic (← `(tactic| apply_assumption))
     | none => evalTactic (← `(tactic| apply_assumption))
