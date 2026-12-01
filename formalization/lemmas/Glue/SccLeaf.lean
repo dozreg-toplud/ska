@@ -36,15 +36,19 @@ reference's, up to `SameO`, and it keeps `CacheOKR`.
   fields `CompStateOnR.scc` (`Glue/PokeOnR.lean`) and `CompLeaves16.scc` are `SccAt` now, and the
   leaf `hReach` (`CacheOKR` at the reached states, circular with the assembly) is gone.
 
-* **F3, the n-ary reference has no hint case** (track I7, `tools/hoon/sccreal.py --pess-fast`,
-  `Ska/SccLoopPessCheck.lean`): `finishLFCR` runs `runLCMR env false` and `finishLFCS2` runs
-  `runLCS2`, and both are `none` at a hint.  So `refR`, `softR` and `refS` are `none` at an SCC
-  member whose `+inlined` nomm holds a hint, and the compiler compiles such members (a `~/` gate
-  that calls a sibling arm has the arm's `%fast` hint in its nomm: `fast-r4-9`, 10 hints).  There
-  `SccFinal.nary` below is FALSE (the new entry is no `finishLFCS2 .. = some s`), and so is the
-  field.  NOT repaired: the models need the hint cases of `runLCHR` (`Ska/CompRingRunH.lean`),
-  added in place.  On the nomm without the hints `+run` drops the model agrees with the compiler
-  block for block (`dropHints`, `pesOk`).
+* **F3, the n-ary reference had no hint case** (track I7, `tools/hoon/sccreal.py --pess-fast`):
+  `finishLFCR` runs `runLCMR env false` and `finishLFCS2` runs `runLCS2`, and both were `none`
+  at a hint, so `refR`, `softR` and `refS` were `none` at an SCC member whose `+inlined` nomm
+  holds a hint, and the compiler compiles such members (a `~/` gate that calls a sibling arm has
+  the arm's `%fast` hint in its nomm: `fast-r4-9`, 10 hints; `!:` code has a `%spot` at every
+  node).  REPAIRED (track I8) but for one case: `runLCS2` has the hint cases of `+run` (the text
+  of `runLCHR` at `mono` `|`, `tools/gen/runlch.py`), so `finishLFCS2`, `softR` and `refS` answer
+  there, with the compiler's straight block for block (`Ska/SccLoopPessCheck.lean`,
+  `Ska/SccLoopHintCheck.lean`: `%fast`, `%spot`, `%mean`, `%12`).  `refR` is unchanged (`none`
+  at a hint).  STILL FALSE: `SccFinal.nary` below at a member whose nomm holds a DEFERRED `%mean`
+  (the nomm `%mean` with no constant; `%hmp` / `%hme`, `+soft-new` of kind `%mean`): no run
+  models it, `finishLFCS2` is `none`, the compiler writes an entry (case `hm3` of `sccreal.py
+  --hint`).
 
 ## The theorem and its leaves
 

@@ -42,13 +42,13 @@ def runOkS2 (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Nat :=
 -- `runLCS2` on all 65 of the corpus, with `snd` all `&` and all `|`.
 #guard RealData.recs.all fun r => runOkS2 (fun _ _ => true) r == 0
 #guard RealData.recs.all fun r => runOkS2 (fun _ _ => false) r == 0
--- The 8 extra cases give 24 `%done` compiles; `runLCS2` gives all of them but one: the first
--- of `w15`, whose nomm has the static hint `~>(%xx 5)` (`%11`, not in `runLC`: the run fails).
+-- The 8 extra cases give 24 `%done` compiles; `runLCS2` gives all of them, also the first of
+-- `w15`, whose nomm has the static hint `~>(%xx 5)` (`%11`: `none` until track I8 gave `runLCS2`
+-- the hint cases of `+run`; a tag that is not `$hint-static` is its formula alone).
 #guard MedeData.recs.length = 24
 #guard (MedeData.recs.map (·.cs)).eraseDups = ["w14", "w15", "w17", "w18", "w19", "w20", "w21", "w22"]
 #guard MedeData.recs.zipIdx.all fun (r, i) =>
-  runOkS2 (fun _ _ => true) r == (if i = 3 then 2 else 0) &&
-  runOkS2 (fun _ _ => false) r == (if i = 3 then 2 else 0)
+  runOkS2 (fun _ _ => true) r == 0 && runOkS2 (fun _ _ => false) r == 0
 #guard (MedeData.recs[3]?.map fun r => r.cs == "w15" && (r.nomm.splitOn "[11 [30840 ").length > 1) == some true
 -- The soft compiles whose run records a `req` (the first `%done` compile of each case's soft
 -- member): 8, one per case; `runLCS` fails on exactly these (on 7 by the soft map, the `w15`

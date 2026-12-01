@@ -129,7 +129,7 @@ def ringOfCole (cole : List Noun) (b : Bell) : Option Noun :=
 
 /-- The nomm without the hints that `+run` does not keep: a static hint that is not `$hint-static`
 is its formula, a dynamic hint that is not `$hint-dynamic` with a safe hint formula is its formula
-(the first lines of the cases `%11` of `+run`; `runLCHR` has them, `runLCS2` has NO hint case). -/
+(the first lines of the cases `%11` of `+run`: `runLCHR` and, since track I8, `runLCS2` do the same). -/
 def dropHints : Nomm → Nomm
   | Nomm.cons p q => Nomm.cons (dropHints p) (dropHints q)
   | Nomm.n2 p q i => Nomm.n2 (dropHints p) (dropHints q) i
@@ -198,14 +198,13 @@ def plainNeed (p : PessRec) : Bool :=
 #guard PessData.fast.map (·.d.cs) = ["fast-r4-9", "fast-r5-57"]
 #guard PessData.fast.all fun p => p.c.rin != "0" && p.cole.length > 0
 #guard PessData.fast.map (fun p => csOk #[] p.c) = [0, 0]
--- FINDING (track I7): the nomm of such a member holds the `%fast` hints of the sibling arms that
--- `+inlined` put into it (`[9 2 0 7]` of a `~/` gate), and the soft model `runLCS2` (like the runs
--- of every n-ary reference: `runLCMR env false` of `finishLFCR`) has no hint case: it is `none`
--- where the compiler returns a straight
+-- FINDING F3 (track I7), REPAIRED (track I8): the nomm of such a member holds the `%fast` hints of
+-- the sibling arms that `+inlined` put into it (`[9 2 0 7]` of a `~/` gate).  The soft model
+-- `runLCS2` had no hint case and was `none` there (`pesOk` was `2`); with the hint cases of `+run`
+-- (`runlch.py`, the text of `runLCHR` at `mono` `|`) it agrees block for block on the nomm AS DUMPED
+-- (45 and 75 blocks: the ring calls, the tries, the fall by `%jsf`), and on `dropHints` of it
 #guard PessData.fast.all fun p => (decode p.d).any fun d => !d.nm.noHint && (dropHints d.nm).noHint
-#guard PessData.fast.map (fun p => pesOk p) = [2, 2]
--- on the nomm without the hints that `+run` does not keep the model agrees block for block (45 and
--- 75 blocks: the ring calls, the tries, the fall by `%jsf`)
+#guard PessData.fast.map (fun p => pesOk p) = [0, 0]
 #guard PessData.fast.map (fun p => pesOk p true) = [0, 0]
 -- the arm at `mode.gen = %drop` (the `dropping` branch: no compile reaches it, the instrumented
 -- library calls the arm on the sample of the real call): the walk allocates, nothing is emitted

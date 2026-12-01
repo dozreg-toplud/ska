@@ -879,14 +879,19 @@ and the ring leaves (track R2's `ringLeaves`).  What stays a leaf:
   pass's data `F`, pessimized finish included (`SccFinal`).
 * `fix` (I; G on `T`): the final pass's data is `T`'s: the nomm is `+inlined`'s model, the shape
   is `T.ord`, the pessimized need is `T.pes`, the environment is the table's at `T` at the direct
-  calls of that nomm (`EnvOnC`), and at a pessimized finish its ring of the bell itself is
-  `call.cole`'s (`+coerce-soft` jumps to the bell's own subject version).
+  calls of that nomm and, for the purity, at the traps of its constant `%mean`s (`EnvOn`; `EnvOnC`
+  until track I8 gave the soft run the hint cases of `+run`), those traps are reached from the
+  bell (as its callees are, `reach_inl`; so `envD`'s mask keeps their purity), and at a pessimized
+  finish its ring of the bell itself is `call.cole`'s (`+coerce-soft` jumps to the bell's own
+  subject version).
 * `agree` (R): `SoftAgree` at the reached states, where nothing pessimizes.
 * `naryReturns` (I): `+compile-scc` returns where the reference has an n-ary form (`NaryReturns`).
   (`answers` and `root`, fields until G7, are theorems from it and the two leaves of
   `full17_inst` that do not read `T`: `StraightReturns`, `CalleeNeedsAlloc`.)
 * `callee` (I, J): the needs `T` gives are those of the reference's n-ary forms (`T` IS a fixed
   point of the loop: the equation that pins `T.need`).
+* `softHinted` (I, C, J; NEW, track I8): the contract of the n-ary code of a HINTED nomm (finding
+  F3: no class has it); `softContract` and `softPess` are asked at hint-free nomms.
 * `inFrag`, `optPill`, `softContract`, `softPess`: the model's forms at `DOf T` are in the
   classes and are optimized by the pill; the contracts of the soft forms.
 * `softStable`, `softJets` (both at pessimized forms only: `softR_poke_moves`,
@@ -919,8 +924,9 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   fix : ∀ (st : PSt) b env nm ord pes, I17 st → X st.long → F st b env nm ord pes →
     inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
     (pes ≠ none → env.ring b = ringOf (coleP st.jets) b) ∧
-    Comp.EnvOnC false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
-      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm
+    Comp.EnvOn false env (envOf (codeNoun flagsOf st.long.code) (coleP st.jets) (T.need st.long st.hot)
+      (T.sure st.long st.hot) (T.sof st.long st.hot b)) nm ∧
+    ∀ c ∈ Comp.meanBells nm, Compiler.Reach st.long.code b c
   agree : ∀ (st : PSt) b x s, X st.long → I17 st → T.pes st.long st.hot b = none →
     refR (DOf T) st.long st.jets st.hot b false = some x →
     softR (DOf T) st.long st.jets st.hot b false = some s → SameO ArP s x
@@ -932,12 +938,17 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
   callee : ∀ long jets hot b m, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     Comp.CalleeNeeds ((DOf T).env long jets hot b m) (refN ArP (refS (DOf T)) long jets hot)
   frame : FramePoke ArP T X
-  softContract : ∀ long jets hot b s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
+  softContract : ∀ long jets hot b nm s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
     refR (DOf T) long jets hot b false = none → T.pes long hot b = none →
+    inlP long jets hot b = some nm → nm.noHint = true →
     softR (DOf T) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
-  softPess : ∀ long jets hot b np s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
-    T.pes long hot b = some np →
+  softPess : ∀ long jets hot b np nm s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
+    T.pes long hot b = some np → inlP long jets hot b = some nm → nm.noHint = true →
+    softR (DOf T) long jets hot b false = some s →
+    BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
+  softHinted : ∀ long jets hot b nm s, X long → InvB libP long → TrOf (Rd17 ArP) long jets hot →
+    inlP long jets hot b = some nm → nm.noHint = false →
     softR (DOf T) long jets hot b false = some s →
     BellContract libP (refN ArP (refS (DOf T)) long jets hot) b false (ArP.optimize s)
   softStable : ∀ (st : PSt) s f r b np x, X st.long → I17 st → ArP.skaPoke s f st.long st.jets st.hot = some r →
@@ -984,11 +995,13 @@ at `DOf T`'s pieces is the soft model at the final pass's data (`Comp.finishLFCS
 `reach_inl`, `envAt_envD`). -/
 theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st ∧ X st.long := by
   intro st b env nm ord pes cape data hi hf hl
-  obtain ⟨hinl, hord, hpes, hring, henv⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
+  obtain ⟨hinl, hord, hpes, hring, henv, hmean⟩ := hT.fix st b env nm ord pes hi.1 hi.2 hf
   have g4 := hi.1.2.good8.good7.good6.good5.good4
-  have hC : Comp.EnvOnC false (envD T st.long st.jets st.hot b) env nm := fun c hc =>
-    ((henv c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
-      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm
+  have hC : Comp.EnvOn false (envD T st.long st.jets st.hot b) env nm := ⟨fun c hc =>
+    ((henv.1 c hc).trans (envAt_envD T (reach_inl g4.good3.good2.closed g4.info hinl c hc) rfl
+      (fun _ _ => ⟨rfl, fun _ _ _ _ => rfl⟩))).symm, fun c hc =>
+    ((envAt_envD T (mono := true) (key := none) (hmean c hc) rfl (fun h => absurd h (by simp))).pure).symm.trans
+      (henv.2 c hc).symm⟩
   show ((inlP st.long st.jets st.hot b).bind fun nm' =>
     Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envD T st.long st.jets st.hot b) (snP st.long) TreapMap.tap nm'
       (T.ord st.long st.hot b) cape (fun nd => Comp.bakeNeed nd b.less)
@@ -1148,8 +1161,9 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
       fun long jets hot b m s hI ht => hT.optPill long jets hot b m s (hXt _ _ _ ht) hI ht, inlPill_DOf T,
       fun long jets hot b m hI ht => hT.callee long jets hot b m (hXt _ _ _ ht) hI ht, hO⟩
     ⟨ringBlind_DOf T, hSD, hQ⟩
-    ⟨fun long jets hot b s hI ht => hT.softContract long jets hot b s (hXt _ _ _ ht) hI ht,
-      fun long jets hot b np s hI ht => hT.softPess long jets hot b np s (hXt _ _ _ ht) hI ht,
+    ⟨fun long jets hot b nm s hI ht => hT.softContract long jets hot b nm s (hXt _ _ _ ht) hI ht,
+      fun long jets hot b np nm s hI ht => hT.softPess long jets hot b np nm s (hXt _ _ _ ht) hI ht,
+      fun long jets hot b nm s hI ht => hT.softHinted long jets hot b nm s (hXt _ _ _ ht) hI ht,
       fun st s f r b x hi hk hI hsa hs => by
         cases hpe : T.pes st.long st.hot b with
         | some np => exact hT.softStable st s f r b np x (tabReach_of_i14 hi.1) hi hk hI hpe hs
@@ -1263,10 +1277,13 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
       · rfl
     rw [h2] at h1; cases h1
   frame := fun st s f r b nb hX _ _ hb => by rw [realOf_noKeys hX] at hb; cases hb
-  softContract := fun long jets hot b s hX _ _ _ _ hs => by
+  softContract := fun long jets hot b nm s hX _ _ _ _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
-  softPess := fun long jets hot b np s hX _ _ _ hs => by
+  softPess := fun long jets hot b np nm s hX _ _ _ _ _ hs => by
+    obtain ⟨nb, hn⟩ := softR_realOf hs
+    rw [realOf_noKeys hX] at hn; cases hn
+  softHinted := fun long jets hot b nm s hX _ _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
   softStable := fun st s f r b np x hX _ _ _ _ hs => by

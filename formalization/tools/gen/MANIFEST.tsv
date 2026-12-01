@@ -50,7 +50,7 @@ runhintm	python3 tools/gen/runhintm.py $OUT		kmean.lean=>lemmas/Compiler/CompRun
 runhintmclass	python3 tools/gen/runhintmclass.py	lemmas/Compiler/CompRunHintMeanClass.lean	
 runhintr	python3 tools/gen/runhintr.py	lemmas/Compiler/CompRunHintCons.lean,lemmas/Compiler/CompRunHintFive.lean,lemmas/Compiler/CompRunHintLeaf.lean,lemmas/Compiler/CompRunHintRes.lean,lemmas/Compiler/CompRunHintSixAll.lean,lemmas/Compiler/CompRunHintSixF.lean,lemmas/Compiler/CompRunHintSixL.lean,lemmas/Compiler/CompRunHintSixN.lean,lemmas/Compiler/CompRunHintSixS.lean,lemmas/Compiler/CompRunHintTen.lean	
 runlc	python3 tools/gen/runlc.py	lemmas/Ska/CompRunLC.lean	
-runlch	python3 tools/gen/runlch.py	lemmas/Ska/CompRingRunH.lean,lemmas/Ska/CompRunLCH.lean	
+runlch	python3 tools/gen/runlch.py $OUT	lemmas/Ska/CompRingRunH.lean,lemmas/Ska/CompRunLCH.lean	s2hint.lean=>lemmas/Ska/SccLoopSoft2.lean
 runlcm	python3 tools/gen/runlcm.py	lemmas/Ska/CompRunLCM.lean	
 runlcmr	python3 tools/gen/runlcmr.py	lemmas/Ska/CompRingRun.lean	
 runn	python3 tools/gen/runn.py	lemmas/Compiler/CompRunRNCons.lean,lemmas/Compiler/CompRunRNFive.lean,lemmas/Compiler/CompRunRNLeaf.lean,lemmas/Compiler/CompRunRNRes.lean,lemmas/Compiler/CompRunRNSixAll.lean,lemmas/Compiler/CompRunRNSixF.lean,lemmas/Compiler/CompRunRNSixL.lean,lemmas/Compiler/CompRunRNSixN.lean,lemmas/Compiler/CompRunRNSixS.lean,lemmas/Compiler/CompRunRNTen.lean,lemmas/Compiler/CompRunTNBase.lean,lemmas/Compiler/CompRunTNCons.lean,lemmas/Compiler/CompRunTNFive.lean,lemmas/Compiler/CompRunTNLeaf.lean,lemmas/Compiler/CompRunTNSixAll.lean,lemmas/Compiler/CompRunTNSixF.lean,lemmas/Compiler/CompRunTNSixL.lean,lemmas/Compiler/CompRunTNSixN.lean,lemmas/Compiler/CompRunTNSixS.lean,lemmas/Compiler/CompRunTNTen.lean	
@@ -130,3 +130,4 @@ runshapearm	python3 tools/gen/runshapearm.py lemmas/Compiler/CompRunShapeTwoCut.
 memocheck	python3 tools/gen/ringcheck.py tools/hoon/memodump.txt memo > lemmas/Ska/CompMemoCheck.lean	lemmas/Ska/CompMemoCheck.lean	
 cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
 pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
+hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	

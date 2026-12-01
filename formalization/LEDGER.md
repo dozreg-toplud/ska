@@ -1440,6 +1440,41 @@ leaf, pass by pass) is in git at 7ab5490f.  Sections 10a to 10d below are older:
 hypotheses of `gap16` to `gap13`, which are still in the tree but are not the top theorem.
 
 ### 10.1 The theorem
+THE REFERENCE (G2, 2026-12-01, `Glue/RefSoft.lean`).  Track I found `CompLeaves16.scc` FALSE at
+`refR D` (`tools/hoon/softopt.hoon`, cases `f6`, `q1`, `q5`: an SCC member that makes a soft call
+gets the pessimistic `%csl` / `%jsp` in `nary.cache`; `refR`'s `callLR` crashes where `sof`
+holds, so `refR` is `none` there).  `callee` was false with it (at `refN` of `ref0`, `none` at
+such a member, for every caller of it).  `gap17` is now at `refS D`: `refR D` where it answers,
+I's soft model `softR D` (`finishLFCS2` of `D.inl` under `snP long`) where it does not.  The
+contract side keeps `ref0 D`'s code (no soft call: `inFrag`, `optPill` unchanged) with the needs
+of `refS D` (`callee`, `inFrag` at `refN Ar (refS D)`); the soft bells are ONE record,
+`SoftLeaves`.  `ONE ASSEMBLY`: `gap_of_leaves` over the reference (`gap16` at `refR D` by
+`compHyp16`, `gap17` at `refS D` by `compHypS`).
+KNOWN FALSE OF THE REAL COMPILER (I8, 2026-12-01, the residue of F3): `CompLeaves16.scc` (through
+`SccFinal.nary`) at an SCC with a member whose `+inlined` nomm holds a DEFERRED `%mean` (the nomm
+`%mean` with no constant from `+mean-konst`: a `~_` / `~|` whose trap reads the subject): no run models
+`%hmp` / `%hme` and `+soft-new` of kind `%mean`, so `softR` is `none` there and the compiler compiles the
+member (exact input: case `hm3` of `tools/hoon/sccreal.py --hint`, `Ska/SccLoopHintCheck.lean` index 16).
+REPAIRED by I8 at every other hint (F3 of I7: every n-ary reference ran a model with no hint case; a
+`~/` gate that calls a sibling arm has the arm's `%fast` hint in its nomm, `!:` code a `%spot` at every
+node): the soft run `runLCS2` has the hint cases of `+run`, checked block for block (`scc` below).  (Until I6, 2026-12-01, `CompLeaves16.scc` and `callee` were,
+at an SCC whose FINAL pass pessimizes (I5, `tools/hoon/pessfinal.py`: `r4-9`, one gate calling itself;
+`member` on `%done` puts `(finish `need-pessimized)`, `+coerce-soft`, where `need-pessimized` is not
+`need-new`; 5 of 349 members of `sccfall`'s corpus, and 8 of the 839 n-ary functions of `ream` of
+hoon.hoon, `tools/hoon/pessreal.hoon`).  Repaired by the reference: `D.pes`, `softR D` ends at it
+(`Comp.finPes`, the model `coerceSoftM` of `+coerce-soft`, `Ska/CoerceSoft.lean`, checked on the compiler
+in `Ska/SccLoopPessCheck.lean`), `refS D` is `softR D` at a pessimized n-ary form, and its need there is
+the pessimized one (`refS_pes_need`); ONE new leaf, `SoftLeaves.pess`; see `scc` below.)  (Until K11, 2026-12-01, `GateRest8All` was, at hinted
+keys with a miss or a ring callee, through `GateRestH.calls` (`tools/hoon/hintcalls.hoon`); restated
+to `GateRestH` OR `HintGateAt`; since K13 `GateRestH` is the hinted twin of `GateRest8`, no escape
+clause, its fields on the nomm, the cache and the straight checked at all 206 hinted keys.)  (Until 2026-11-30 `PokeLeaves17.model` was, through
+P's `BakeLinkAt`: the model's bake had the raw floor `less.c` where the pill, since 59ea2b06, has
+the NORMAL floor `norm-sock less.c`, `desk/lib/nock-compilation.hoon` 1804, 1810.  Track Q
+changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaArmP` and
+`BakeLinkAt` are the pill's bake; rerun on the pill's library: `bakehalt-same.hoon` all 219 runs
+`%same`, one variant fewer than the `--unfix` copy from `%p3` on, `bakehalt-tie.hoon` 0 ties,
+`sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
+uniform rings).
 
 ```
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
@@ -1521,6 +1556,106 @@ its fields do not contradict each other there.  They say nothing of a table with
 to 13 have no witness.
 
 ### 10.3 What is KNOWN FALSE, and at which input
+`hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
+- `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
+  `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
+  Ring+soft: no longer false (the soft model has the ring, I3/I4).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
+  `SweepLeft`, `MemDoneCallS2` = `FinGateS2` + K's run link), `D` the loop's fixed point.
+- `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR`.
+  True at the soft members (was known false at `refR`); FALSE at ring+soft.  Open: the loop link
+  `csi_gate_ranked_soft2F`, `D` the loop's fixed point.
+  I5 (2026-12-01, `Glue/SccLeaf.lean`): **FALSE where the final pass pessimizes** (F1, above): the
+  reference needs `(finish `need-pessimized)` (one more piece of `D`; model, pill link and contract of
+  `+coerce-soft`: none exists).  F2: the first conjunct has no `CacheOKR` premise, and on a hit the
+  returned entries are old ones: restate with `hok` in front (`SccAt`; `compileStep_specOnR` has it).
+  I6 (2026-12-01): F1 and F2 REPAIRED IN THE STATEMENT.  The reference has the pessimized finish
+  (`D.pes`; `softR`, `refS`, `SoftLeaves.pess`, above), and the field is `SccAt` (`CacheOKR` of the start
+  in front of both conjuncts, in `CompStateOnR.scc` and `CompLeaves16.scc`; `hReach` gone).  Open: the pill
+  link of `+coerce-soft` (the pessimized branch of `mem_gate_done_RS2` is still the pill's `finish` at
+  `[~ np]`), the straights through the loop gate, `DFix` at a concrete `D`.
+  `sccAt17_of`: the field from `SccFinal Ar F I17` (I, K, A, P: the pill's loop, per new `nary` entry
+  `finishLFCS2` at the final pass's data `F`, which has the finish since I6), `DFix D F I17` (the ONE condition on `D`:
+  the soft model at its pieces is the soft model at the final pass's data, so the straight does not
+  depend on the cache the compile starts from: `tools/hoon/sccwrites.hoon`, 7 SCCs, three caches each) and `SoftAgree Ar D` (R; where nothing pessimizes).  `hring` of
+  `csi_gate_ranked_soft2F` is `rinOk_cole17`.
+  I7 (2026-12-01): **the pill link of `+coerce-soft` is done** (`Compiler/CompCoerceSoft.lean`:
+  `cos_gate`, the arm cut by Hoon path; `fin_gate_ts_BS` / `FinGateS2` / `finGateS2_of` over the sample
+  `pessimized`, `+to-straight` of the coerced subject by `tsAny_holds`; nothing is assumed of
+  `+coerce-soft` or of the registers any more).  `mem_done_stepS2` takes "the model answers at the
+  pessimized need" (`hans`) and exports the entry it writes; `csi_gate_ranked_soft2F` takes the bell's
+  `call.cole` entry (`cole_envOf17` at an `I17` state).  The `%jsf` and `dropping` branches were checked
+  on the compiler first (`sccreal.py --pess-fast`).
+  **F3 REPAIRED but for the deferred `%mean` (I8, 2026-12-01).**  `runLCS2` (`Ska/SccLoopSoft2.lean`)
+  has the hint cases of `+run` (`%11` static and dynamic, `%12`, the constant `%mean`), written by
+  `tools/gen/runlch.py` from the ONE text of `runLCH` / `runLCHR` at `mono` `|` (steps of `CM` lifted,
+  `+kerf` as `kerfS`), so `softR` and `refS` answer at a hinted member; `refR` stays K's hint-free ring
+  model (`none` at a hint), so `refS` is `softR` there (`SoftAt` by its first disjunct).  CHECKED on
+  the compiler, the whole straight: `PessData.fast.map pesOk = [0, 0]` on the nomm as dumped
+  (`fast-r4-9`, `fast-r5-57`: `%fast`), `w15` of the extra cases (`~>(%xx ..)`), and the 21 `%done`
+  compiles of `sccreal.py --hint` (`Ska/SccLoopHintCheck.lean`, `+sound` as `soundFar` on the dumped
+  code table): `%spot` under `!:` (one loop with a soft call under 8 `%spot`s, a two-member SCC),
+  `~|  %boom` (dynamic `%mean`), `~_` of a constant trap (`%hcp` / `%hce`), a scry (`%12`), one-bell SCCs with no self call (`ho1`): 20 agree.
+  The one that does not is the member of `hm3`, the DEFERRED `%mean`: the model is `none`.  PROVED
+  with the cases: `runLCS2_ssim` (hence `ringsS`, `softR_rings`), `kcs_runLCS2`, `runLCS2_congr` /
+  `finishLFCS2_congr` (now under `EnvOn`: the purity at the traps of the constant `%mean`s),
+  `dFix_DOf` (the field `FinTabOK.fix` asks `EnvOn` and that those traps are reached).  NEW LEAF
+  `SoftLeaves.hinted`: the contract of the n-ary code of a hinted nomm (no class has it); `contract`
+  and `pess` are asked at hint-free nomms.  NOT done: K's soft run link `CompRunAtXTS (runLCS2 ..)` at
+  a hint case (K's hint links `partH_*` are against `runLCHR env snd true`: they need `mono` as a
+  parameter first, then the lift into the soft shape), and the deferred `%mean` (a `SoftCall` of kind
+  `%mean` with `aux`, the `%mean` branch of `+soft-emit`, `%hmp` / `%hme`).
+  SAME FAMILY, NOT REPAIRED (a question of the glue track, read and tested by I8): the PLAIN n-ary
+  run `runLC` (and `runLCM`, `runLCMR`) still has no hint case; the in-place change is in the soft
+  run only.  `Compiler.OneCalleeA` (`CompSccOfOneAny.lean`), the only disjunct of `CalleeHSDSw` at a
+  callee alone in its SCC with no self call (the other asks a non-singleton SCC or `CalleeIn CALLS n
+  n`), asks `SixOk nm` (false at any hint AND at any direct call) and `CompOne` (`runLC` and
+  `finishLFC` answer).  So `GateRest8All.table` (`Glue/UnaryGate8.lean`) is false at such a callee in
+  `D` whose `+inlined` nomm holds a hint.  Witness on the compiler: the first compile of `ho1`
+  (`sccreal.py --hint`, index 19 of `Ska/SccLoopHintCheck.lean`): one bell, no self call, no soft
+  call, 15 `%spot`s; the compiler compiles it, the soft model gives its straight, `runLCHR env snd
+  false` answers, `runLC` is `none`.  The text of I7 follows.
+  **FINDING F3 (I7): `scc` is FALSE at a hinted n-ary member.**  `refR D .. b false` is `finishLFCR`
+  (`runLCMR env false`) and `softR D` is `finishLFCS2` (`runLCS2`): neither run has a hint case
+  (`| _ => none`), so `refS D .. b false = none` when the nomm of `+inlined` holds a hint, while the
+  compiler compiles the member and puts it into `nary.cache`: `CacheOKR .. c'` fails.  Exact input:
+  `fast-r4-9` of `sccreal.py`'s `FASTCK` (the gate `p` of I5's `r4-9` as `~/  %p` in a `~%  %rt  ~  ~`
+  core, poked through a formula that holds the core's construction): the member's nomm holds the arm
+  formula of `p` 10 times with its `%fast` hint (`+inlined` puts `[9 2 0 7]` in), the dump has the
+  compiler's straight (45 blocks), the model is `none` (`#guard PessData.fast.map pesOk = [2, 2]`) and
+  agrees block for block on the nomm without the hints `+run` drops (`dropHints`).  It does not need
+  pessimization or a ring: any hint in an n-ary member's nomm does it.  Repair (not done): the hint
+  cases of `runLCHR` added to `runLCS2` and `runLCMR env false` in place.  Still open after it: the
+  entries through the loop (`memDoneEnt_realS2` is the `%done` gate with the entry `FinEnt`, and
+  `MlDone` of `Compiler/CompSccLoopDoneEntries.lean` the invariant of the final fold; the fold itself,
+  `fin_fold` with a list-indexed invariant, is not threaded: README Gaps 21.22 (10)), the
+  gate's hypotheses, `DFix`.  `SoftAgree` does not follow from `ringsS` alone (Gaps 21.22 (10) (iv)).
+- `answers` (I + no owner): the compile returns where `refS` answers, at `Rd17`.  Believed true
+  (all 145 `sccstress` SCCs end); open.
+- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`.
+  Believed true on the classes' nomms; open.
+  Since T (2026-12-01): its statement is `answers17_refS` from the route and TWO leaves: `UnaryReturns Ar`
+  (as `root`) and `NaryReturns Ar (refS D)` (I: `+compile-scc` returns and holds the bell where `refS` has
+  an n-ary form and `nary.cache` none); `+scc-of` returns by `sccOfP_total`.  The field stays in the record
+  until `Assemble16.lean` is free (replace it by the two leaves).
+- `inFrag` (C, J, K, A): `InFragOnH CSet Ar libP (noRingD D) snP (refN Ar (refS D)) FM FN Tr14`:
+  `ref0`'s compiled nomms are in the class, with the needs of `refS` (at a soft member `ref0` is
+  `none`: vacuous there).  Believed true on the classes' nomms; open.
+- `optPill` (P): the pill's `+optimize` on `ref0`'s forms.  Believed true; open.
+- `inlPill` (no owner): `+inlined` is `inlinedM`.  Believed true; open.
+- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  TRUE at callers of soft
+  members now (was KNOWN FALSE at `refN` of `ref0`), and at callers of ring+soft members (the
+  soft model has the ring, I3/I4).
+  I5: FALSE at the callers of a member the final pass pessimizes (they read `need-pessimized`,
+  the reference's need is `need-new`; `pessfinal.py`), `r4-9` itself included (it calls itself).
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`).  Believed
+  true (all 10 memo roots pass, `Ska/CompMemoCheck.lean`); open.
+- `callee` (I, J): `CalleeNeeds (D.env ..) (refN Ar (refS D) ..)`.  True at callers of soft
+  members; FALSE at a caller of a ring+soft member.
+- `ring` (K): `RingLeaves CSet libP D snP Tr14` (`eraseU`, `eraseF`, `uniR`, `uni0`; first
+  blocker `RunSim`, `Ska/CompRingSim.lean`).  Believed true (all 10 memo roots pass); open.
+- `ring` (K): GONE (track R2, 2026-12-01): `RingLeaves CSet libP D snP Tr14` is the theorem
+  `ringLeaves` (`Glue/RingLeavesR.lean`); the field left `CompLeaves16`.
+- `optRing` (H): `OptRing Ar`.  Believed true (on straights with uniform rings); open.
 
 FINDING F3 (track I7, 2026-12-01).  Every n-ary reference is `none` at a member whose `+inlined`
 nomm holds a hint, and the compiler compiles such a member.  The reason is that `refR` runs

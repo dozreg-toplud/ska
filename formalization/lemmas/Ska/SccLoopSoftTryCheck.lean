@@ -71,14 +71,14 @@ def tryInfo (r : DoneRec) : List (Nat × Nat) :=
 #guard RealData.recs.all fun r => (tryInfo r).all (·.1 == 0)
 #guard RealData.recs.all fun r => finOk2 r == 0
 #guard RealData.recs.all csoftOk2
--- The 24 extra compiles: one try in each of the 7 whose run records a `req` (the try path of
+-- The 24 extra compiles: one try in each of the 8 whose run records a `req` (the try path of
 -- `+soft-emit`, with `+soft-free` `&`), none elsewhere; the flag path (`+soft-free` `|`) is not
--- reached.  `finishLFCS2` gives all 23 straights and soft maps but the first `w15` (`%11`).
-#guard (MedeData.recs.map tryInfo) = [[(1, 1)], [(0, 1)], [(0, 1)], [], [(0, 1)], [(0, 1)], [], [(1, 1)],
+-- reached.  `finishLFCS2` gives all 24 straights and soft maps, the first `w15` (`%11`) too (I8).
+#guard (MedeData.recs.map tryInfo) = [[(1, 1)], [(0, 1)], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)], [], [(1, 1)],
   [(0, 1)], [(1, 1)], [], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)], [(1, 1)],
   [(0, 1)], [(0, 1)], [(1, 1)], [(0, 1)], [(0, 1)]]
-#guard MedeData.recs.zipIdx.all fun (r, i) => finOk2 r == (if i = 3 then 2 else 0)
-#guard MedeData.recs.zipIdx.all fun (r, i) => csoftOk2 r == (i != 3)
+#guard MedeData.recs.all fun r => finOk2 r == 0
+#guard MedeData.recs.all csoftOk2
 -- the old `finishLFCS` (no ask, no try) fails on the 7 try compiles
 #guard MedeData.recs.zipIdx.all fun (r, i) => (i == 3 || (tryInfo r).any (·.1 > 0)) == !(finOk r)
 

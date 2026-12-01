@@ -189,3 +189,35 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 outr = headr + runr + tail
 open('lemmas/Ska/CompRingRunH.lean', 'w').write(outr)
 print('wrote lemmas/Ska/CompRingRunH.lean', len(outr.splitlines()), 'lines')
+
+# The hint cases of the SOFT run `runLCS2` (lemmas/Ska/SccLoopSoft2.lean, hand-written, monad CMS;
+# track I8, finding F3: the n-ary runs had no hint case): the same text at `mono` `|`, every step of
+# CM lifted by `liftS`, `+kerf` as `kerfS` (it reads `soft.gen` through `+kern`), the recursive runs
+# `runLCS2 env snd`.  The case `%mean` with no constant is `none`, as in `runLCH` at `mono` `|` (the
+# deferred `%mean`, `%hmp` / `%hme` with `+soft-new` of kind `%mean`, is not modelled).  Written to
+# OUT/s2hint.lean when a directory is given (the manifest splices it between the markers
+# `-- BEGIN gen runlch:s2hint` / `-- END gen runlch:s2hint`).
+import re, sys, os
+mean_mono = hint[hint.index('      | Option.none =>\n          if mono then do'):hint.index('      | some n => do')]
+assert mean_mono.rstrip().endswith('else fun _ => Option.none')
+soft = rep(hint, mean_mono, '      | Option.none => fun _ => Option.none\n', 1)
+lines = []
+nl = nk = nc = 0
+for ln in soft.split('\n'):
+    m = re.match(r'^(\s*let .* ← )(.*)$', ln)
+    if m and m.group(2).startswith('kerf '):
+        ln = m.group(1) + 'kerfS ' + m.group(2)[len('kerf '):]; nk += 1
+    elif m and not m.group(2).startswith(R + ' '):
+        ln = m.group(1) + 'liftS (' + m.group(2) + ')'; nl += 1
+    elif re.match(r'^\s*copyL ', ln):
+        i = ln.index('copyL')
+        ln = ln[:i] + 'liftS (' + ln[i:] + ')'; nc += 1
+    lines.append(ln)
+assert (nl, nk, nc) == (23, 1, 4), (nl, nk, nc)
+soft = '\n'.join(lines)
+soft = rep(soft, R + ' ', 'runLCS2 env snd ', 10)
+assert 'runLCH' not in soft and 'mono' not in soft
+if len(sys.argv) > 1:
+    soft = '-- the hint cases of `+run` (written by tools/gen/runlch.py from the text of `runLCH`)\n' + soft
+    open(os.path.join(sys.argv[1], 's2hint.lean'), 'w').write(soft)
+    print('wrote s2hint.lean', len(soft.splitlines()), 'lines')
