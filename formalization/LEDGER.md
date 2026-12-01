@@ -1791,6 +1791,12 @@ is `regFastOK_of idxSets regFastRet`):
   `UnaryLeaves17`, `optRing` and ONE leaf, `UnaryReturns Ar` (`+compile-unary` returns at every key of a
   `PGood6` state with `jets-hot = ~`; the same as `MonoRunTotal`: under K's record the model run answers);
   `full17_root` is `full17` with `hH` replaced by it.  Checked: `tools/hoon/answers.hoon` (README Gaps 34).
+  Since T2 (2026-12-01, `Ska/RunTotalCases.lean`): the model run returns on every case but `%6` under `%next`
+  (`runLCHR_ret`, class `RunPre`), `+kerf` at the top returns; `MonoRunTotalOn D` (the leaf at the states of `D`)
+  follows from THREE leaves, `monoRunTotalOn_of_leaves`: `SixNextReturns` (the case `%6` under `%next`),
+  `StraightReturns` (`+to-straight`), `RecordRunPre D` (K's record gives `RunPre`; `OrdAlloc` of the callees'
+  needs is a fact of the cache that no field holds, so the leaf is to be asked at reached states, not at every
+  `PGood6` state).  `UnaryReturnsOn Ar D` is the pill form (`unaryReturnsOn_of`).
 - `idxSets`: GONE (G2): P's theorem `idxSets` (`Compiler/PokeLinkRegTem.lean`).
 `hH : HaltLeaves16 Ar (refS D) I17` (`CgHalts` derived by `cgHalts_of_rg`):
 - `fast` (F): `RegFastRet RegsGood`, the pill's `+register-fast` returns on tidy socks at

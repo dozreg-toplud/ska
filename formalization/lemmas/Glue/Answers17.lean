@@ -60,6 +60,25 @@ are carried to the compile step itself:
    `renameBlocks` / `mapBlocks` of `+to-straight`.  This is what `MonoRunTotal` still asks: an
    invariant of `(goal, gen)` kept by every case of the run.
 
+## Since T2 (2026-12-01): the run returns, but for `%6` under `%next`
+
+`monoRun` is ONE run (`monoRun_eq`: `finishLUR (runLCHR env snd true ~)` at every nomm).  The
+invariant of cause 5 exists (`Comp.GOK`, `Ska/RunTotalRun.lean`) and every case of the run keeps
+it and returns (`Comp.runLCHR_ret`, `Ska/RunTotalCases.lean`) on the class `Comp.RunPre`, given
+the case `%6` under `%next`; `+kerf` at the top returns (`Comp.runLCHR_kerfPre`,
+`Comp.finishLUR_isSome`).  Causes the map above did not have, all excluded by the invariant or
+by `RunPre`: `+need-ord-alloc-regs` on a callee's need with a pair or `%both` of two `[%none ~]`
+(`Comp.call_unalloc`; `Comp.OrdAlloc` in `RunPre`), the register asserts of `+kern-need` and
+`+mono-try-call`, a look at axis `0` in `+split-sure` / `+into-sure` / `+sure-require-look`, the
+merge of `+copy-lazy` at two forks of one yes label.
+
+`MonoRunTotalOn D` (the leaf at the states of `D`) follows from three leaves
+(`monoRunTotalOn_of_leaves`): `SixNextReturns` (the case `%6` under `%next`), `StraightReturns`
+(`+to-straight` after `+kerf`), `RecordRunPre D` (K's record gives `RunPre`).  The last cannot be
+had at every `PGood6` state: `OrdAlloc` of the callees' needs is a fact of the cache that no field
+of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at reached states
+(`MonoRunTotalOn`, `UnaryReturnsOn`, `unaryReturnsOn_of`).
+
 Checked on the real compiler (`tools/hoon/answers.hoon`): 56,580 `%full` pokes (46 contexts around
 41 leaves, 10 contexts around those, 3 subjects) all return, and after each `%dire` returns at
 every key of `code`, mono and n-ary (135,476 pokes; the same with the cache emptied before each
