@@ -1940,6 +1940,46 @@ abbrev «s6/inlined».cax : Nat := 24030
 
 theorem «s6/inlined».arm_at : slot? «s6/inlined».bax «s6».bat = some «s6/inlined».arm := by kernel_rfl
 
+def «s8/register-fast».arm : Noun := register_fast.arm
+
+/-- `s8/register-fast`: its axis in the battery of its core. -/
+abbrev «s8/register-fast».bax : Nat := 62
+
+/-- `s8/register-fast`: its axis in its core (the `[9 cax ..]` of a caller); axis 131038 of `core`. -/
+abbrev «s8/register-fast».cax : Nat := 94
+
+theorem «s8/register-fast».arm_at : slot? «s8/register-fast».bax «s8».bat = some «s8/register-fast».arm := by kernel_rfl
+
+def «s8/fast-parent».arm : Noun := ((slot? 4 nh7da32ca87b23).getD (A 0))
+
+/-- `s8/fast-parent`: its axis in the battery of its core. -/
+abbrev «s8/fast-parent».bax : Nat := 252
+
+/-- `s8/fast-parent`: its axis in its core (the `[9 cax ..]` of a caller); axis 524156 of `core`. -/
+abbrev «s8/fast-parent».cax : Nat := 380
+
+theorem «s8/fast-parent».arm_at : slot? «s8/fast-parent».bax «s8».bat = some «s8/fast-parent».arm := by kernel_rfl
+
+def «s8/safe».arm : Noun := ((slot? 2 nhe32e1b71d8b7).getD (A 0))
+
+/-- `s8/safe`: its axis in the battery of its core. -/
+abbrev «s8/safe».bax : Nat := 1786
+
+/-- `s8/safe`: its axis in its core (the `[9 cax ..]` of a caller); axis 4193018 of `core`. -/
+abbrev «s8/safe».cax : Nat := 2810
+
+theorem «s8/safe».arm_at : slot? «s8/safe».bax «s8».bat = some «s8/safe».arm := by kernel_rfl
+
+def «s13/sane».arm : Noun := ((slot? 2 nhbcfaa5aec6fd).getD (A 0))
+
+/-- `s13/sane`: its axis in the battery of its core. -/
+abbrev «s13/sane».bax : Nat := 6014
+
+/-- `s13/sane`: its axis in its core (the `[9 cax ..]` of a caller); axis 17179862910 of `core`. -/
+abbrev «s13/sane».cax : Nat := 10110
+
+theorem «s13/sane».arm_at : slot? «s13/sane».bax «s13».bat = some «s13/sane».arm := by kernel_rfl
+
 def «s6/comp/$/laze-branch».arm : Noun := ((slot? 54 comp.h547da6abdc16).getD (A 0))
 
 /-- `s6/comp/$/laze-branch`: its axis in the battery of its core. -/

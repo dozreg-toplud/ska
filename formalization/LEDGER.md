@@ -1541,6 +1541,12 @@ predicate `JG`, asked at the states of the invariant):
   `RegsGood`).  That it KEEPS `RegsGood` is PROVED since 2026-11-30 (F6, `regFast_keeps`,
   `Compiler/RegisterFastOK.lean`, from the field below and P's `normTidy`), and `RegFastOK
   RegsGood` is `regFastOK_of` (`fastOK_pill` with `Route14.registerFast`).
+  "Returns" is still a field (F7, 2026-12-01): no tidy input crashes the gate
+  (`tools/hoon/fastret.hoon`, 132 adversarial runs at `RegsGood` registrations), the gate is
+  cut (`tools/gen/rfcut.py`, `Compiler/RegisterFastCut.lean`), and `+safe`, `+fast-parent`
+  and `((sane %tas) b)` return (`sf_run`, `fp_run`, `sane_tas`, `Compiler/RegisterFastRet.lean`);
+  open: `+scot %ud`, the calls of `+so`, `+ca` and the maps at the gate's subject, the return
+  of `+register-template` (normalize trap, `+index-arms`), the two loops, the gate's run.
 - `idxSets` (P, new 2026-11-30): `IdxSets`, `+index-arms` keeps `arms` a jug of sets.
 - `regs`: GONE from the record (F6, 2026-11-30): at `I17` it is P's `PGood7.regsOK` (`RegsOK
   (regOfP st.jets)`, on the pill of the non-empty `%fast` path) through `regsGood_of_ok`;
