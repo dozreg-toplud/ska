@@ -2,3 +2,5 @@ ships
 out-*.txt
 profiles
 doc
+formalization/.lake/*
+formalization/tools/**/__pycache__
