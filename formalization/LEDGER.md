@@ -1775,7 +1775,7 @@ field of `PGood9` where `hot` is constant) once the records FIX `inl := inlOf ..
 the `%full` / `%dire` keeper of the clause is the `RK` the gate returns, at that same `inl`.
 
 ### 10.3 What is KNOWN FALSE, and at which input
-**Found on 2026-12-04, all four in hypothesis records of pill links (no model differs from the
+**Found on 2026-12-04, all in hypothesis records of pill links (no model differs from the
 Hoon), each by an executed count.**
 - F4, REPAIRED (track K26, `tools/hoon/softcall.py`, `softcall.txt`).  The read-only conjunct
   `NeedRead` of `SoftCallOk` (the soft tail call of the class `SoftChainOk2`) held at only 9 of the
@@ -1827,6 +1827,41 @@ Hoon), each by an executed count.**
   false at 2,709 of 9,443 sweep calls (111 of the 206 swept SCCs).  Unchanged with rings:
   `sofpush.py`, `sccsclosed.py`, `inlcoh.py`, `gatefields.py`, `softrun.py`.  A hot driver
   stays 0 (`jets-hot = ~`).  Wet gates with a gate in the sample (`turn`, `roll`) get no ring.
+- F8, OPEN (track X4, `tools/hoon/regone.py --loops`, `regone.txt`).  INSIDE THE STATEMENT OF
+  `hG` (and of `hA`, `hT` through it): both loop disjuncts of `CalleeHSDSw` (the field `table`
+  of `GateRest8` / `GateRestH`) ask NO `call.cole` entry at every direct call of every member's
+  `%done` nomm: `MemCallOk` (`Compiler/CompSccOfHeightS.lean`, in `SccLoopDataSDSw`), and
+  `CallOkTN` and the old `SoftCallOk` through `MemRunS` (in `SccLoopDataDSSw`).  False at 781 of
+  2,682 calls, 227 of 545 `%done` compiles, 111 of the 206 swept SCCs of `regcorpus`; smallest
+  input `(add s)` (the ringed `$` of `add` calls itself).  It does NOT refute `hG` as read by
+  X4 (`D` is existential and `callees` forces only one-bell misses into it; whether a key's
+  miss can be a loop bell was not measured).  It makes the loop half UNPROVABLE at those SCCs,
+  and since `OneCallOk` asks `D c` at every callee, only 288 of the 480 one-bell compiles and
+  50 of the 206 swept SCCs stay within what the existing records can state (upper bounds).
+  Cure: the ring form (`RinAt`, `CallOkTNG`) in `MemCallOk` and `MemRunS`, or the loop
+  disjuncts replaced by the loop gate's records (`LoopHyp`, track I).  The audit (X4 3.2: 55
+  definitions with a "no ring" clause, a verdict each) found no other such clause in the
+  statement closure of the seven hypotheses.
+- COVERAGE ON REAL CODE (track X4, `regone.py`): of the 480 one-bell compiles of `regcorpus`,
+  32 have no direct call (`oneRunS_of_noCall`), 426 are in the first disjunct of `OneStat`
+  (190 with a ringed direct callee; every executable conjunct holds at all 1,535 calls), the
+  soft class covers 0, and 22 are outside: 15 a soft call beside another direct call in one
+  nomm (`jam` 5, `scot` 4, `ream` 6; made case `u7`), 4 a `%mean` with no constant (all in
+  `ream`; made `u4`), 3 F7.  Of the 32 soft calls of the 18 soft one-bell compiles 7 are tail
+  calls.  The count "33 of 33" (track K32) is on `sccreal.py`, which registers nothing.
+  `OneStat`, `SoftChainOk2`, `LoopHyp`, `MemDoneCallS2` are in neither the statement nor the
+  proof closure of `full17_top`: they stand beside `hG`, not under it.
+- THE EXECUTED GUARDS OVER LIST SETS (track I20).  A guard that evaluates a model over `LS`
+  (list sets: `put` conses, `uni` appends) folds a set in the order of the model's insertions,
+  the pill and the theorems (`CSet`) fold the canonical treap in pre-order (`+rep:in`).
+  `+inter1-to-inter2` folds the looks with a step that does NOT commute (looks `{2, 4}`:
+  `[[%both this none] none]` in the order `2, 4`, `[[this none] none]` in the order `4, 2`), so
+  `colOk` over `LS` tested another function than `lazeReal`: the pair differs from the
+  compiler's at 16 of 772 sweep compiles over `LS` (1 in `ring`, 15 in `meet`) and at 0 over
+  `TSet` (`Compiler/CompSetTreap.lean`, the computable treap set; `ts_toList_cs`).  The model is
+  the compiler's.  `runOk` / `colOk` are now guarded at `TSet`.  NOT examined: 90 other guard
+  files that run models over `LS` / `FM`; a "CHECKED" of section 10.2 that rests on one of
+  them is a check of the model in another fold order until that file is examined.
 
 
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
