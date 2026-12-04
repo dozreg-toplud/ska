@@ -347,3 +347,12 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.crxts_softFree
 #print axioms Formalization.Compiler.yOkQ_of_S
 #print axioms Formalization.Compiler.comp_run_softChain
+-- track K31 (F7): the soft tail call through the callee's ring
+#check @Formalization.Compiler.softCallOk_of_noRing
+#check @Formalization.Compiler.softCallOk_of_step
+#print axioms Formalization.Compiler.softCallOk_of_noRing
+#print axioms Formalization.Compiler.softCallOk_of_step
+#print axioms Formalization.Compiler.softCallOk_of_read
+#print axioms Formalization.Compiler.comp_run_softChain
+#check @Formalization.Compiler.comp_run_n2_softDrop
+#print axioms Formalization.Compiler.comp_run_n2_softDrop

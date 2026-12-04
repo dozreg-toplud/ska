@@ -13,7 +13,7 @@ import lemmas.Compiler.CompRunStCons
 * **`partH_n11d_kept`**: the threaded parts (`PartRTR .. runLCHR`, any `Y` with `YOk`, K12) of `q`
   and `h`, `SoundAt` of `q` and `+past` over the hint give that of `[11 [tag h] q]` with `tag`
   `hint-dynamic` (`PartH` by `partH_iff` at `Y = (· = ·)`).
-* `ck_steps`, **`partH_n11s_kept`**: the same for the kept static tag.
+* `ck_steps` (on any run state too, track K31), **`partH_n11s_kept`**: the same for the kept static tag.
 -/
 
 namespace Formalization
@@ -193,22 +193,28 @@ theorem partH_n11d_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
   · rw [runLCHR_n11d_kept env snd msup hdy] at he
     exact res_cdFrom Qr Hr goal g nex g' hi he
 
-/-- **The steps of the kept static case** from a goal with `GInv`. -/
-theorem ck_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+/-- **The steps of the kept static case** from a goal with `GInv`, on any run state `M` (track K31,
+as `cd_steps`: the inner state is given by its `Gen`). -/
+theorem ck_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
     {tag : Nat} {q : Nomm} {body : Noun} {region : List Nat}
-    (Qr : ResForR R q region) {goal : CGoalL CSet}
+    (Qr : ResM M (R q) region) {goal : CGoalL CSet}
     {g g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv g goal)
     (e0 : simpleNextL goal g = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
-    GInv (cfEmitG (ckEpil tag body nex1.th) g2) (CGoalL.next nex1.laz (jmp0 g2.bo)) ∧
-    ∀ n1 g4 n2 g5, R q (CGoalL.next nex1.laz (jmp0 g2.bo)) region (cfEmitG (ckEpil tag body nex1.th) g2)
-        = some (n1, g4) → lazyBound n1 region g4 = some (n2, g5) →
+    ∀ t3, M.g t3 = cfEmitG (ckEpil tag body nex1.th) g2 →
+    GInv (M.g t3) (CGoalL.next nex1.laz (jmp0 g2.bo)) ∧
+    ∀ n1 t4 n2 g5, R q (CGoalL.next nex1.laz (jmp0 g2.bo)) region t3 = some (n1, t4) →
+      lazyBound n1 region (M.g t4) = some (n2, g5) →
       GRes g goal (cfEmitG ⟨[], [Pole.hsp tag body], Termin.hop n2.th⟩ g5) ⟨n2.laz, jmp0 g5.bo⟩ := by
+  intro t3 ht3
   obtain ⟨l0, b0, ⟨i0, d0, j0⟩, s0⟩ := simpleNextL_res hi e0
   obtain ⟨r1, b1, d1, i1, j1, m1⟩ := pastIfL_inv i0 j0 e1
-  have iq : GInv (cfEmitG (ckEpil tag body nex1.th) g2) (CGoalL.next nex1.laz (jmp0 g2.bo)) :=
-    ⟨linv_mono i1 (by rw [cf_emitG_re]; exact Nat.le_refl _) (by rw [cf_emitG_bo]; omega), by rw [cf_emitG_drop, d1, d0], jmpIn_jmp0 _ _⟩
-  refine ⟨iq, fun n1 g4 n2 g5 e3 e4 => ?_⟩
+  have iq : GInv (M.g t3) (CGoalL.next nex1.laz (jmp0 g2.bo)) := by
+    rw [ht3]
+    exact ⟨linv_mono i1 (by rw [cf_emitG_re]; exact Nat.le_refl _) (by rw [cf_emitG_bo]; omega), by rw [cf_emitG_drop, d1, d0], jmpIn_jmp0 _ _⟩
+  refine ⟨iq, fun n1 t4 n2 g5 e3 e4 => ?_⟩
   obtain ⟨l3, b3, i3, s3⟩ := Qr _ _ _ _ iq e3
+  rw [ht3] at l3 b3 s3
+  generalize M.g t4 = g4 at l3 b3 i3 s3 e4
   obtain ⟨rfl, r4, b4, d4⟩ := lazyBound_eq e4
   obtain ⟨i3l, d3, -⟩ := i3
   obtain ⟨L4, M4⟩ := linv_bound i3l
@@ -234,10 +240,11 @@ theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
     {q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
     (hs : SoundAt ctx snd q) (hpa : PastAt ctx env.cod (Nomm.n11s tag q body)) :
     PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCHR env snd mo msup) := by
+  have Qr : ResM MT (runLCHR env snd mo msup q) region := fun goal g nex g' hi e => Q.res goal g g' nex hi e
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
   · exact comp_run_n11s_kept MT h7 snd hYr hst q body goal region g
       (by rw [runLCHR_n11s_kept env snd mo msup hst]) hs (fun nex0 g1 nex1 g2 e0 e1 =>
-      Q.link _ _ (ck_steps (tag := tag) (body := body) Q.res hi e0 e1).1)
+      Q.link _ _ (ck_steps (M := MT) (tag := tag) (body := body) Qr hi e0 e1 _ rfl).1)
   · rw [runLCHR_n11s_kept env snd mo msup hst, lift_T] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
     simp only [ckFrom, lift_T] at he
@@ -255,7 +262,7 @@ theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
     obtain ⟨rfl, rfl⟩ := e6
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at he
     obtain ⟨rfl, rfl⟩ := he
-    exact (ck_steps (tag := tag) (body := body) Q.res hi e0 e1).2 n1 g4 n2 g5 e4 e5
+    exact (ck_steps (M := MT) (tag := tag) (body := body) Qr hi e0 e1 _ rfl).2 n1 g4 n2 g5 e4 e5
 
 end Compiler
 end Formalization

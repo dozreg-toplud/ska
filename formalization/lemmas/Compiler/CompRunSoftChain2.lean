@@ -24,12 +24,12 @@ of that shape exists.
 | `%0`                                             | **`crxts_n0`** (K19; every goal, every soft map: the case reads no `soft.gen`, `comp_run_n0A` is the one proof at ANY rest, `comp_run_n0_nextS` is gone); in the induction `comp_run_softChain2` (which runs under `%done`) | `comp_run_dirTNG` |
 | `%1`, `%done` / `%pick` / `%next` (`+mede`)       | **`crxts_n1`** (K19; every goal, every soft map: `%done` / `%pick` by `comp_run_n1A` at any rest, `%next` by `comp_medeS`, `+crash-need` asking at a soft block; asks only that no sure need of the goal looks at axis `0`); in the induction (under `%done`) | `comp_run_dirTNG` |
 | `%2` indirect                                    | MISSING                                   | `comp_run_dirTNG` |
-| `%2` direct, pure call dropped                   | MISSING                                   | `comp_run_dirTNG` (`crd_dropRT`) |
+| `%2` direct, pure call dropped                   | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key (K31: **`comp_run_n2_softDrop`**, at any soft map; nothing of the soft call runs) | `comp_run_dirTNG` (`crd_dropRT`) |
 | `%2` direct, no memo key (`callee-need`), `sof` false, `%done` and other goals | MISSING | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct, memo key an atom or a cell (`this+~`) | MISSING                                 | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct through a ring (`rin`)               | MISSING                                   | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
-| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, `CallNounMT`, as it does at 11 of the corpus's 20) | (a soft event) |
-| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`), for the formula `[%0 1] [%1 f]` with no key; in the induction for a callee that is not pure. MISSING: the dropped call (pure callee, `%next` with a none-equivalent need) at a soft map | (a soft event) |
+| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, as it does at 11 of the corpus's 20; K31: THROUGH THE CALLEE'S RING, `CallNounMTG` with `RinAt`, the block `%jmf` and the entry of `+soft-new` holding the ring) | (a soft event) |
+| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`; K31: through the callee's ring, the op `%caf`), for the formula `[%0 1] [%1 f]` with no key; in the induction for any callee with its code entry (K31: the dropped call is the row above) | (a soft event) |
 | `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
 | `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
 | `%6`, every form (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `past-fork`, `lazy-shut`, the simple form) | MISSING | `comp_run_dirTNG` |
@@ -158,7 +158,39 @@ case of the induction: the link is `crxts_n11d_kept` with `CdRest` from `cdRest_
 place; `partH_n11d_kept` is the instance at `MT`).  COUNT: 22 of 22 (`softclass.txt`; `softCls` of
 `Ska/SccLoopHintCheck.lean` with the shape `softForm true`).  NOT in the class: `%11` with a kept
 atom tag (`crxts_n11s_kept` with `ck_steps`, same edit) and `%mean` with a constant
-(`crxts_mean_konst` with `cm_steps`); none occurs at a soft one-bell compile of the corpus. -/
+(`crxts_mean_konst` with `cm_steps`); none occurs at a soft one-bell compile of the corpus.
+(Track K31 made that edit: `ck_steps` and `cm_steps` are on `M : RunSt`.  The two clauses of the
+class are still to add.)
+
+State after track K31 (2026-12-04, LEDGER 10.3 F7).  THE SOFT CALL TO A REGISTERED BELL.  The
+record `SoftCallOk` asked `env.ring b = none` and `CallNounMT` (no `call.cole` entry), false where
+the callee is a `~/` gate.  The Hoon reads `rin` (line 3977) BEFORE the test `sof` (line 4001);
+`sof` does not read it (`b-sur` does, through `(biff rin ~(get by jets-hot))`, `~` with no hot
+driver); the soft branch hands it to `jump-op` / `call-op` (`%jmf` / `%caf`) and to `+soft-new`,
+and the model `callLS` has had it since track I3.  Now the whole soft tail link is through the
+ring, IN PLACE: `softBlkS`, `softTailEntry`, `softGs1`, `SoftPre` take `rin`; `crd_blk_doneS`,
+`crd_blk_nextS`, `crd_blkS`, `crd_from7NTS`, `crd_callNTS` are on the subject `crdS6mR` with
+`unitNoun id rin` (`crd_head6MTG`); `callLS_soft_tailK`, `comp_run_n2_softNT`,
+`comp_run_n2_softTail`, `comp_run_n2_softTailR` take `CallNounMTG .. (env.ring b)` and no
+`env.ring b = none`; `SoftCallOk` asks `RinOkN (env.ring b)` and `CallNounMTG` (with `RinAt`), as
+`CallOkTNG` does for the call that is not soft.  The old record is the instance
+`softCallOk_of_noRing`; `softCallOk_of_step` gives the record at a ring from `NeedStep`, `SureNoun`
+and `SofRetS` at the ring.  `res_softTail2` never read the ring.  A callee with a HOT driver stays
+outside (`RinAt`).  EXECUTED (`tools/hoon/softcall.py --ring`, tally `softcallring.txt`): of I18's
+22 calls with the soft test `&` to a registered bell, 3 are at `mono` `&` (`+compiled-mono`: no
+`+soft-new`, inside `CallOkTG`) and 19 are soft calls; every conjunct of the record, and the clause
+of `SoftChainOk2` beside it, holds at 19 of 19.
+THE DROPPED SOFT CALL (K30's 7.2) is in the class: the clause beside `SoftCallOk` was
+`dn = true ∨ (env.pure b = false ∧ env.cod b = some false)` and is `dn = true ∨ env.cod b = some
+(env.pure b)`; the case of the induction splits on `crdDrop (env.pure b) goal` and the dropped
+branch is `comp_run_n2_softDrop` (`CompRunSoftTail.lean`).  The test of the drop (line 3966)
+stands before the read of `rin` and before `sof`, the formula `[%1 f]` is skipped and the subject
+`[%0 1]` returns its goal, so the run reads no `soft.gen`: the link is `comp_run_n2_dropNTR` at the
+plain model at any rest, with `hq` of `crd_nfRT` / `crd_dropRT` / `comp_run_n2_dropNTR` now asked
+only when the formula runs (in place), and the model is `callLS_tailK` at the bunt need.  So
+`crd_dropRT` was not restated on `RunSt`: no member of the class has a dropped call whose parts
+change the soft map.  `softChain_form` (`CompSccOfSoftCall.lean`) still takes the impurity `hK`
+(stronger than the clause needs: its type can be `env.cod c = some (env.pure c)`). -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -409,9 +441,9 @@ def MedeKeepS (k : Noun) : Prop :=
 
 /-- **The soft class on `runLCS2`** (track K23: over every goal).  The flag `dn` says that the
 nomm is run under `%done` only (`dn = true`) or under any goal with `GInv` (`dn = false`).  The
-soft call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done`, and (track K27) under any
-goal when its callee is not pure (`env.pure b = false`, so it is never dropped, with the code
-entry `env.cod b = some false` for `+past` over a part that holds it); its result invariant `GRes`
+soft call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done`, and (tracks K27, K31) under
+any goal with the code entry `env.cod b = some (env.pure b)` (for `+past` over a part that holds
+it; a pure callee may be DROPPED, `comp_run_n2_softDrop`); its result invariant `GRes`
 is the theorem `res_softTail2` of track S1, no longer a clause.  `%7 p q` runs `q` under the goal of the whole
 and `p` under the goal `q` returns, so `p` is a member at `dn = false`; no `SoftFree`, no
 `MedeAllAt`, no result hypothesis.  A `%11` whose atom tag is not `hint-static`, or whose cell tag
@@ -423,7 +455,7 @@ that runs under `%next` needs `MedeKeepS`, which is the theorem `medeKeepS_all`)
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) (region : List Nat) : Bool → Option Nomm → Nomm → Prop
   | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧
-      (dn = true ∨ (env.pure b = false ∧ env.cod b = some false))
+      (dn = true ∨ env.cod b = some (env.pure b))
   | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y region dn (some p) q ∧
       SoftChainOk2 env snd cod ctx E Y region false msup p
   | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y region dn msup q
@@ -455,9 +487,9 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n0 _, _, _ => trivial
   | Nomm.n1 _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, ⟨hok, hdn⟩ => by
-    rcases hdn with h | ⟨hp, hc⟩
+    rcases hdn with h | hc
     · cases h
-    · exact ⟨⟨hok.1, by rw [hp]; exact hc⟩, trivial, trivial⟩
+    · exact ⟨⟨hok.1, hc⟩, trivial, trivial⟩
 
 /-- A lifted run in the soft monad: its result on the `Gen`. -/
 theorem liftS_some {α : Type} {m : CM (TreapMap mugF) α} {gs gs1 : GenSf (TreapMap mugF)} {a : α}
@@ -566,16 +598,23 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       exact res_n1 env msup k region _ gs.g gs1.g nex hi (liftS_some (by simpa only [runLCS2] using h))
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hok, hdn⟩, goal, hg => by
     refine ⟨fun gs hi => ?_, res_softTail2 env snd region msup f b goal⟩
-    have hdr : crdDrop (env.pure b) goal = false := by
-      rcases hdn with h | ⟨hp, -⟩
-      · rw [hg h]; rfl
-      · rw [hp]; cases goal <;> rfl
-    obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
+    obtain ⟨hcd, hrin, nb, hnb, hsof, hx⟩ := hok
     refine crxts_congr (by rw [runLCS2_softTail_eq]) ?_
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
-    obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
-    exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb goal region gs
-      (fun _ => hi) hdr hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
+    -- track K31: the call is dropped (a pure callee under `%next` with a none-equivalent need) or not
+    cases hdr : crdDrop (env.pure b) goal with
+    | false =>
+      obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
+      exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb goal region gs
+        (fun _ => hi) hdr hrin hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
+    | true =>
+      cases goal with
+      | done => simp [crdDrop] at hdr
+      | pick z o => simp [crdDrop] at hdr
+      | next laz th =>
+        simp only [crdDrop, Bool.and_eq_true] at hdr
+        exact comp_run_n2_softDrop h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd laz th region gs
+          hdr.1 hdr.2 (hYS msup).refl (hYS msup).trans x hs
 
 end Compiler
 end Formalization

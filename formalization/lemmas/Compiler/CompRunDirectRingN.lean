@@ -485,7 +485,8 @@ theorem crd_model_dropNR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoa
   unfold crdTailMR crdFqR
   rfl
 
-/-- **The case `%2` on a dropped call at `mono` `|` against `runLCMR`, threaded.** -/
+/-- **The case `%2` on a dropped call at `mono` `|` against `runLCMR`, threaded.**  Track K31: `hq`
+(the run of the formula) is asked only when the formula runs (`safeFolFol q = false`). -/
 theorem comp_run_n2_dropNTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (msup : Option Nomm) {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} (p q : Nomm)
     (hpn : PastAt ctx env.cod p) (b : Bell) (key : Option Noun) (hcd : CodePure cod env b)
@@ -494,7 +495,7 @@ theorem comp_run_n2_dropNTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     (hR : R (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
       = crdTailMR R env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region) {Y : GenRest → GenRest → Prop}
     (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
-    (hq : RunAtRT (R) ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
+    (hq : safeFolFol q = false → RunAtRT (R) ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
     (hp : ∀ x1, Y x x1 → ∀ nexF g2 nexF' g3, crdFqR (R) q th region g = some (nexF, g2) →
       pastL env.cod nexF p region g2 = some (nexF', g3) →
       RunAtRT (R) ctx Y x1 mono sup p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3)
@@ -699,7 +700,7 @@ theorem comp_run_n2_directNTTG {E : GenRest → Prop} {Y : GenRest → GenRest �
       have hX : XN E msup x (A 1) (unitNoun Nomm.toNoun msup) := ⟨hEx, rfl, rfl⟩
       exact comp_run_n2_dropNTR h7 hcode env msup p q P.past b key hcd laz th region g hpu hne x _ _ (hRd laz th hpu hne)
         hYk.refl hYk.trans
-        (Q.link _ g (ginv_bunt_j hd hj) x _ _ hx hX)
+        (fun _ => Q.link _ g (ginv_bunt_j hd hj) x _ _ hx hX)
         (fun x1 hy1 nexF g2 nexF' g3 e e3 =>
           P.link _ _ (tail_pgoal (ginv_bunt_j hd hj) (linv_bunt _ _) (crd_fq_resR Q.res hd hj e) e3).1 x1 _ _
             (hYk.soft hx hy1) (hYk.pres hX hy1))

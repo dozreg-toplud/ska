@@ -848,7 +848,7 @@ theorem comp_run_n2_dropMonoTR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hco
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
   obtain ⟨x', hy, hdr⟩ := crd_dropRT h7 hcode R env.cod p q hpn region x mono
-    (C (A 0) (C b.toNoun (unitNoun id key))) sup laz th g hr ht hq hp hcp
+    (C (A 0) (C b.toNoun (unitNoun id key))) sup laz th g hr ht (fun _ => hq) hp hcp
   refine ⟨x', hy, ?_⟩
   rw [crd_model_dropMR env R p q b key hR laz th region hpu hne, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
   have hpure := crd_pure hc hcode p.toNoun q.toNoun b.toNoun (unitNoun id key) V _ mono

@@ -189,7 +189,7 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     rcases hcd rfl with hd | hk
     · subst hd
       exact softChain_call (hQ msup f b hs hq.1)
-    · exact And.intro (hQ msup f b hs hq.1) (Or.inr (hK hk msup f b hq.1))
+    · exact And.intro (hQ msup f b hs hq.1) (Or.inr ((hK hk msup f b hq.1).2.trans (congrArg some (hK hk msup f b hq.1).1.symm)))
   | Nomm.n7 p q, c, dn, msup, hcd, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hQ hK hS q c dn (some p) hcd (fun s e => by cases e; exact h.2) h.1 hq.2)

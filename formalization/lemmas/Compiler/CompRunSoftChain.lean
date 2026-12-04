@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompRunSoftClass
 import lemmas.Compiler.CompRunSoftTail
+import lemmas.Compiler.CompRingNeedStep
 
 /-! # The corpus's soft members: a chain of `%7`s ending in the soft tail call (README Gaps 19 (g))
 
@@ -8,9 +9,10 @@ Five of the six `%done` compiles with a soft call (`swap` twice, `fld` twice, `r
 `pi` soft-free (cons, `%0`, `%1`, `%10`).  `+run` runs the call first (under the member's
 `%done`), then each `pi` from the last to the first, at the soft map the call left.
 
-* `SoftCallOk`: what the call takes (code entry, no ring, the need, `sof` in the model, the
-  `call.cole` entry, `jets-hot`, and at every rest with `E` the need read, `sure.cache`, and the
-  pill's `sof` `&`);
+* `SoftCallOk`: what the call takes (code entry, the callee's ring a ring noun, the need, `sof`
+  in the model, and at every rest with `E` the call's nouns `CallNounMTG` at the ring: the
+  `call.cole` entry and no hot driver (`RinAt`), the need step, `sure.cache`, and the pill's `sof`
+  `&`); `softCallOk_of_noRing`: the form before track K31 (no ring, `CallNounMT`) is an instance;
 * `SoftChainOk`: the chain, with at each `%7` the `GInv` of the goal the run of `q` returns (a
   fact of the model `runLCS`, the result invariant not yet proved for a soft call);
 * `yOkQ_of_S`: `YOkS` gives `YOkQ` at a fixed soft map for `Y` with `soft` kept;
@@ -28,25 +30,69 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun}
 
-/-- **What the corpus's soft tail call takes**, at `msup`, for the rests with `E`: the code
-entry, no ring, the need and `sof` `&` in the model, and at every rest `x` with `E` the call's
-nouns `CallNounMT` from `x` to the rest `x0` that `+callee-need` returns (`Y x x0`, `soft` kept),
-with the push of `sof` giving `&`.
+/-- **What the soft tail call takes**, at `msup`, for the rests with `E`: the code entry, the
+callee's ring a ring noun (`RinOkN`: none, or the noun of a ring), the need and `sof` `&` in the
+model, and at every rest `x` with `E` the call's nouns `CallNounMTG` from `x` to the rest `x0` that
+`+callee-need` returns (`Y x x0`, `soft` kept), THROUGH THE RING `env.ring b`: the callee's
+`call.cole` entry is that unit and a ring has no `jets-hot` entry (`RinAt`), and the push of `sof`,
+on the subject that holds the ring, gives `&`.
 
 K26, FINDING (executed, `tools/hoon/softcall.txt`): the old last conjunct asked the read-only
 `NeedRead ctx x b nb` at EVERY rest with `E`.  At 11 of the 20 soft calls of the corpus the callee
 is missing in `nary.cache` and `+callee-compiled` compiles its SCC, so that conjunct was false
 there.  The rest relation `Y` is a parameter with the default `Eq`: at `Eq` the conjunct is the
 old one (a read, `softCallOk_of_read`), and the old classes `SoftChainOk`, `SoftChainG` keep their
-text. -/
+text.
+
+K31, F7 (I18's finding, executed: 22 of 606 soft direct calls of `+run` go to a REGISTERED bell):
+the record asked `env.ring b = none` and `CallNounMT` (no `call.cole` entry).  The Hoon reads
+`rin` (line 3977) before the test `sof` (line 4001); `sof` itself does not read `rin` (only `b-sur`
+does, through `(biff rin ~(get by jets-hot))`, which is `~` with no hot driver); the soft branch
+hands `rin` to `jump-op` / `call-op` (`%jmf` / `%caf`) and to `+soft-new` (the entry holds it).
+The record is now through the ring, as `CallOkTNG` is for the call that is not soft; the old form
+is the instance `softCallOk_of_noRing`.  A callee with a HOT driver is outside (`RinAt` asks no
+`jets-hot` entry at the ring). -/
 def SoftCallOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (msup : Option Nomm) (f : Noun) (b : Bell)
     (Y : GenRest → GenRest → Prop := Eq) : Prop :=
-  CodePure cod env b ∧ env.ring b = Option.none ∧ ∃ nb, env.need b = some nb ∧
+  CodePure cod env b ∧ RinOkN (env.ring b) ∧ ∃ nb, env.need b = some nb ∧
     env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true ∧
     ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧
-      CallNounMT msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0)
+      CallNounMTG msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0) (env.ring b)
 
-/-- **`SoftCallOk` of a call that reads** (the old statement of `SoftCallOk`, a hit of
+/-- **The record before track K31 is an instance**: a callee with NO ring (`env.ring b = none`)
+whose nouns are `CallNounMT` (the `~` entry of `call.cole`, any `jets-hot`) meets `SoftCallOk`
+(`callNounMTG_of_mt`).  The hypotheses are the conjuncts of the old definition, in their order. -/
+theorem softCallOk_of_noRing {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {msup : Option Nomm} {f : Noun}
+    {b : Bell} {Y : GenRest → GenRest → Prop}
+    (hcd : CodePure cod env b) (hri : env.ring b = Option.none) {nb : NeedOrd} (hnb : env.need b = some nb)
+    (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
+    (hx : ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧
+      CallNounMT msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0)) :
+    SoftCallOk env cod ctx E msup f b Y := by
+  refine ⟨hcd, by rw [hri]; trivial, nb, hnb, hsof, fun x hE => ?_⟩
+  obtain ⟨x0, hy, hs, hn⟩ := hx x hE
+  exact ⟨x0, hy, hs, by rw [hri]; exact callNounMTG_of_mt hn⟩
+
+/-- **`SoftCallOk` THROUGH A RING, from a need step at every rest** (track K31): the callee's ring
+is a ring noun with its `call.cole` entry and no hot driver (`RinOkN`, `RinAt`), and at every rest
+`x` with `E` `+callee-need` steps to a rest `x0` (`NeedStep`: a read, or a miss of `nary.cache`
+that compiles the callee; through a ring it is `cne_stepR`) where `sure.cache` is read
+(`SureNoun`) and the push of `sof`, on the subject that holds the ring, gives `&` (`SofRetS` at
+the ring).  So the record at a registered callee asks what it asked at a callee with no ring. -/
+theorem softCallOk_of_step (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
+    {msup : Option Nomm} {f : Noun} {b : Bell} {Y : GenRest → GenRest → Prop}
+    (hcd : CodePure cod env b) (hro : RinOkN (env.ring b)) (hra : RinAt ctx b (env.ring b))
+    {nb : NeedOrd} (hnb : env.need b = some nb)
+    (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
+    (hx : ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧ NeedStep ctx x b nb x0 ∧ SureNoun env b x0 ∧
+      SofRetS env msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb x0 (env.ring b)) :
+    SoftCallOk env cod ctx E msup f b Y := by
+  refine ⟨hcd, hro, nb, hnb, hsof, fun x hE => ?_⟩
+  obtain ⟨x0, hy, hs, hst, hsu, hso⟩ := hx x hE
+  exact ⟨x0, hy, hs, hra, fun g => cne_stepR h7 b nb x x0 (env.ring b) hra hst g,
+    csu_gate (comp_ctx_pill ctx h7).1 env b x0 hsu, hso⟩
+
+/-- **`SoftCallOk` of a call that reads** (the oldest statement of `SoftCallOk`, a hit of
 `nary.cache` or a member of `scc`): no entry of `call.cole`, and at every rest with `E` the
 read-only `NeedRead`, `SureNoun` and the push of `sof` giving `&`. -/
 theorem softCallOk_of_read (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
@@ -57,8 +103,8 @@ theorem softCallOk_of_read (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod 
     (hhot : ∃ jh, slot? 54 ctx = some jh)
     (hx : ∀ x, E x → NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRetS env msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb x) :
     SoftCallOk env cod ctx E msup f b Y :=
-  ⟨hcd, hri, nb, hnb, hsof, fun x hE => ⟨x, hYr x, rfl,
-    callNounMT_of_m (callNounS_of_read h7 hcole hhot (hx x hE).1 (hx x hE).2.1 (hx x hE).2.2)⟩⟩
+  softCallOk_of_noRing hcd hri hnb hsof fun x hE => ⟨x, hYr x, rfl,
+    callNounMT_of_m (callNounS_of_read h7 hcole hhot (hx x hE).1 (hx x hE).2.1 (hx x hE).2.2)⟩
 
 /-- **The chain of `%7`s ending in the soft tail call**, with the `GInv` of the goal each `q`
 returns. -/
@@ -94,11 +140,11 @@ theorem comp_run_softChain (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
       (fun nex gs1 e => crxts_softFree h7 hcode env snd (XN E) Y gs1 (fun ms => yOkQ_of_S (hYS ms) _)
         (fun ms p' x mono sup hX => ⟨hX.1, hX.2.1, rfl⟩) (L gs1.soft) p hp msup region nex.goal (hres gs nex gs1 e))
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, hok, gs => by
-    obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
+    obtain ⟨hcd, hrin, nb, hnb, hsof, hx⟩ := hok
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
     obtain ⟨x0, rfl, hs0, hn⟩ := hx x hE
     exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb CGoalL.done region gs
-      (fun h => absurd rfl h) rfl hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x ((hYS msup).refl x) hs hn
+      (fun h => absurd rfl h) rfl hrin hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x ((hYS msup).refl x) hs hn
 
 end Compiler
 end Formalization

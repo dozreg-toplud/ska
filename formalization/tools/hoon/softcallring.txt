@@ -1,0 +1,61 @@
+softcall.py --ring: the conjuncts of `SoftCallOk` (lemmas/Compiler/CompRunSoftChain.lean, since
+track K31 through the callee's ring) at every keyless direct call that `+run` compiles with the
+soft test `&` to a callee WITH an entry of `call.cole` (LEDGER 10.3 F7; I18's column d-soft).
+
+The record is asked at a soft CALL: `mono` `|` (at `mono` `&`, in `+compiled-mono`, the test `sof` is
+computed but `+soft-new` is not run: lines 4036 to 4045 of the Hoon).  Columns, `&` is yes:
+  mono|  `mono` is `|`: a soft call (`+soft-new` runs), an INSTANCE of the record
+  shape  the nomm is [%2 [%0 1] [%1 f] ..]                     (the class asks the record there)
+  code   `code.long-ska` has the callee                        (CodePure: the entry)
+  rnok   `rin` is `[~ path axe]`, a ring noun                  (RinOkN (env.ring c))
+  nohot  the ring has no entry of `jets-hot`                   (RinAt; its `call.cole` clause is the read of `rin`)
+  need   `+callee-need` returned (the print stands after it)   (env.need c = some nb; CallNounMTG.need)
+  softeq `soft.gen` after `+callee-need` is what it was before (x0.soft = x.soft)
+  sureq  `b-sur` is `(callee-sure b-callee)` after `+callee-need` (CallNounMTG.sure)
+  sof    the push of `sof` is `&`                              (env.sof .. = true; CallNounMTG.sof at SOF = &)
+  cls    the goal is %done, or the callee is not pure          (the clause of `SoftChainOk2` beside the record)
+and, not conjuncts: done (the goal is %done), inscc (the callee is a member of `scc`), hit (`nary.cache`
+had the callee before `+callee-need`), same (`+callee-need` returned the cache it got), pure (`callee-pure`).
+
+corpus     case             bell      callee  mono|  shape  code   rnok   nohot  need   softeq sureq  sof    cls    | done inscc hit  same pure
+pess-fast  fast-r4-9  1602438284  1602438284  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r4-9  1602438284  1602438284  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r4-9  1602438284  1602438284  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r4-9  1602438284  1602438284  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r4-9  1602438284  1602438284  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r4-9  1888215767  1602438284  &      &      &      &      &      &      &      &      &      &      | &    |     |    |    |   
+pess-fast  fast-r4-9  1888215767  1602438284  |      &      &      &      &      &      &      &      &      &      | &    |     &    &    |   
+pess-fast  fast-r5-57 1426951392  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1426951392  1426951392  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1426951392  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1426951392  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1426951392  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1426951392  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1426951392  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1426951392  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1138686520  1138686520  &      &      &      &      &      &      &      &      &      &      | |    &     |    &    |   
+pess-fast  fast-r5-57 1493434834  1138686520  &      &      &      &      &      &      &      &      &      &      | &    |     |    |    |   
+pess-fast  fast-r5-57 1493434834  1138686520  |      &      &      &      &      &      &      &      &      &      | &    |     &    &    |   
+  (pess-fast: exit 0)
+ring       ring4       874428102   874261580  &      &      &      &      &      &      &      &      &      &      | &    |     |    |    |   
+ring       ring4       874428102   874261580  |      &      &      &      &      &      &      &      &      &      | &    |     &    &    |   
+  (ring: exit 0)
+
+keyless direct calls of `+run` in the corpora: 46; with the soft test `&`: 22; to a callee with a
+`call.cole` entry: 45; both (the rows above): 22
+of the 22, at `mono` `|` (soft CALLS, instances of the record): 19; at `mono` `&` (no `+soft-new`): 3
+at the 19 instances:
+  mono|  & at 19 of 19
+  shape  & at 19 of 19
+  code   & at 19 of 19
+  rnok   & at 19 of 19
+  nohot  & at 19 of 19
+  need   & at 19 of 19
+  softeq & at 19 of 19
+  sureq  & at 19 of 19
+  sof    & at 19 of 19
+  cls    & at 19 of 19
+of the 19 instances: under %done 3; the callee a member of `scc` 16; `+callee-need` compiled the
+callee (a miss of `nary.cache`: the rest changes, `soft.gen` does not) 3
