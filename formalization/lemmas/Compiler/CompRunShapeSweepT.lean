@@ -195,7 +195,9 @@ structure MeanLeftT (scc : List Noun) (env : CallEnv) (RR : GenRest → Prop) (P
 /-- **K's `RinAt` at the context of a member's sweep run, for every bell** (track I17; track I18:
 over any `jets-hot` `JH`): the `call.cole` entry of `b` is the unit `ring b` (`hcs`, `hcole`: the
 side facts `LoopSide.cole`, `coleEnv` of the loop gate), and no ring has a `jets-hot` entry
-(`hhot`; at `JH = ~`, `PGood9.hot` at a state of `I17`, it is `fun _ _ _ => rfl`). -/
+(`hhot`; at `JH = ~`, `PGood9.hot` at a state of `I17`, it is `fun _ _ _ => rfl`).  `ML` and `TOP`
+are any, so it is `RinAt` in the door of a `%done` run too (`memDCtx .. ML (A 0) b`), which is what
+K's record of a non-soft direct call there takes (`CallOkTNG`, `callOkTNG_of_IP`). -/
 theorem rinAt_sweep {SCC CODE JETS CALLS JH ML TOP B COLE : Noun} {ring : Bell → Option Noun}
     (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (ring b)))
