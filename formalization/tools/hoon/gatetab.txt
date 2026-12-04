@@ -1,0 +1,40 @@
+gatetab.py --sum, 2026-12-04 (track N6): the disjunct of `CalleeHSDSw` per (gate, bell of sccs.cache)
+and the class of `OneTabCls` at the one-bell bells (see the header of the script).
+
+== corpus sccreal.py --hint (run: exit 0)
+gates (entries of +compile-unary): 14; pairs (gate, bell of sccs.cache): 355; distinct bells: 50
+the key itself is in sccs.cache at 14 of 14 gates
+  disjunct / class                                       pairs   bells
+  loop                                                     110      14
+  one: IN hinted                                            70      14
+  one: IN soft                                             147      20
+  one: OUT (a soft call, not of the soft shape)             28       2
+  one-bell pairs: no direct call 49, keyless direct calls 196, a call with a memo key 0
+  sof prints (n-ary compiles, first evaluation): 437, of them sof & : 375
+  OUT bells (mug): 129365660 1421064212
+
+== corpus sccreal.py (run: exit 0)
+gates (entries of +compile-unary): 18; pairs (gate, bell of sccs.cache): 632; distinct bells: 70
+the key itself is in sccs.cache at 18 of 18 gates
+  disjunct / class                                       pairs   bells
+  loop                                                     333      41
+  one: IN hinted                                           260      24
+  one: IN soft                                              39       5
+  one-bell pairs: no direct call 0, keyless direct calls 299, a call with a memo key 0
+  sof prints (n-ary compiles, first evaluation): 1058, of them sof & : 63
+
+== corpus calleecomp.py (run: exit 0)
+gates (entries of +compile-unary): 37; pairs (gate, bell of sccs.cache): 208; distinct bells: 208
+the key itself is in sccs.cache at 37 of 37 gates
+  disjunct / class                                       pairs   bells
+  loop                                                     114     114
+  one: IN hinted                                            89      89
+  one: IN soft                                               5       5
+  one-bell pairs: no direct call 0, keyless direct calls 94, a call with a memo key 0
+  sof prints (n-ary compiles, first evaluation): 953, of them sof & : 13
+
+== all corpora, pairs
+  loop                                                     557
+  one: IN hinted                                           419
+  one: IN soft                                             191
+  one: OUT (a soft call, not of the soft shape)             28
