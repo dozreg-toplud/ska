@@ -1457,6 +1457,20 @@ so `hG` would be unsatisfiable.  The clause holds at every reached state: `reach
 `%full`, the gate's own in `%full` and `%dire`).  CHECKED on the compiler by N3 (`tools/hoon/inlcoh.py`,
 112,206 checks).  `gateRestAt_inlSt` gives the record at `inl := inlSt ..` under the clause.
 
+N5 (2026-12-04): `OneStat` IS A THEOREM AT THE TABLE (`Glue/OneStatTab.lean`).  For a bell alone in its
+SCC with no self call, at the callee's environment `envFinT cf L b` (rings of `call.cole`), the callers'
+`envOf CODE COLE T.need T.sure sof` and `inl := inlSt` of the table, `oneStat_tab` gives `OneStat` and
+`oneCalleeS_tab` gives the disjunct `OneCalleeS` of `CalleeHSDSw` (the field `table` of `GateRest8` and
+`GateRestH`).  Derived from state facts of `PGood5`: the code entry and flag of every callee and trap, no
+hot driver, `D c`, `ht c < ht b` at EVERY `ht` with `HtRank` and `HtScc` (`ht_reach`), `envb` reading the
+table at the callee, and `SofIsTest`.  LEFT in `table` for that disjunct, all on the table: `OneTabCls`
+(the class of the nomm, a need at each callee, the VALUE of the test at each keyless direct call, a
+constant at each `%mean`), that the model's compile answers at the table's environment with the table's
+need and sure need of `b`, `TrapCalls`, `FinalStillT`, ring nouns in `call.cole`, and `D` holding the
+bells of `sccs.cache`.  NOT DONE: the records still bind `env`'s `need`, `sure` and `D` under `∃`, so
+the theorem is not yet applied inside a record (it needs the tie `need = T.need`, `sure = T.sure` at
+the bells the key reaches, which `FinTabOK.env` gives only at the keyless direct calls of the key).
+
 THE REFERENCE (G2, 2026-12-01, `Glue/RefSoft.lean`).  Track I found `CompLeaves16.scc` FALSE at
 `refR D` (`tools/hoon/softopt.hoon`, cases `f6`, `q1`, `q5`: an SCC member that makes a soft call
 gets the pessimistic `%csl` / `%jsp` in `nary.cache`; `refR`'s `callLR` crashes where `sof`
