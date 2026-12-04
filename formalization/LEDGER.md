@@ -1879,6 +1879,17 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CLASSES, RESTATED (track N10, 2026-12-04, second session; after X5 below and X6's reruns with
+  rings, `tools/hoon/regport.py`, `regport.txt`: nothing refuted).  Each change weakens a hypothesis
+  of `full17_top`, whose conclusion is unchanged.  `hD.unaryKeeps`: at a key of the code table and
+  the set `sccSet st.long.code b` (`UnaryKeeps` takes the sets `S`; the top's instance is `KeyScc`).
+  `hT.fin`: the three fields of `SccFinal` (and `SccWrites`, `SccAt`, the fields `scc`) at a key with
+  no `nary.cache` entry.  `hA`: `CalleeNeedsAlloc (UnaryRun ArP)`, the poke's own key.
+  `hT.softJets`: at the jets noun after a `%fast` poke of the state.  NOT restated: `hQ` (its
+  consumers need the environment of `noRingD D` at the bell, `SndFrame` takes only `inl`: it would
+  have to read `DOf T`) and `hO` (the consumers have only `RingUniform` of both sides, one side a
+  model form).  STILL LARGER than a poke opens: `unaryKeeps` has no `jets-hot = ~` premise; `hA`
+  takes the record at every `NM CA need sure sof`.  The text of the rows of 10.2 predates this.
 - THE CLASSES OF THE SIX TOP HYPOTHESES (track X5, test only; `tools/hoon/topclass.hoon`,
   `topreg.hoon`, `Glue/TopClassCheck.lean`): NO refutation found, the search was partial.
   Asked at a class larger than the pairs a poke opens: `hD.unaryKeeps` (any set `sc`; run at
