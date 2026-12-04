@@ -135,13 +135,16 @@ theorem good6_full_step {R : Type} {env : Env R}
   have hc' := (addCode_closed hc hv hbg).1
   have hsc := sccsIs_addCode (addsTo_addCode st.long.code bg.1) hc hg.good5.sccsIs
     hg.good5.good4.good3.good2.cache.sccs
-  rw [← hcode] at hi' hG1 hG2 hc' hsc
-  have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 → SccsIs r.2.1.code st''.cache.sccs →
+  have hcl := sccsClosedM_code hg.good5.sccsClosed hg.good5.sccsIs hg.good5.good4.good3.good2.cache.sccs
+    (addsTo_addCode st.long.code bg.1).old
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
+  have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 →
+      SccsIs r.2.1.code st''.cache.sccs ∧ SccsClosedM r.2.1.code st''.cache.sccs →
       PGood3 Cls st'' → PGood6 Cls st'' := fun st'' hl hj hs h3 =>
-    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
+    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
   split at h
   · cases h
-    exact key _ rfl rfl hsc hg3
+    exact key _ rfl rfl ⟨hsc, hcl⟩ hg3
   · obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
     cases e
     unfold compileStep at hp
@@ -151,14 +154,16 @@ theorem good6_full_step {R : Type} {env : Env R}
     simp only [if_true] at hp'
     have hsq : SccsIs r.2.1.code q.2 :=
       hSI _ _ _ q hc' hsc hg.good5.good4.good3.good2.cache.sccs (anaArmP_root e1') e3
+    have hcq : SccsClosedM r.2.1.code q.2 := (hO _ _ _ q hg.good5.good4.good3.good2.cache.sccs e3).2.2 hcl
     refine key _ rfl rfl ?_ hg3
     unfold compiledMono at hp'
     split at hp'
-    · cases hp'; exact hsq
+    · cases hp'; exact ⟨hsq, hcq⟩
     · obtain ⟨r', hr', e⟩ := Option.map_eq_some_iff.1 hp'
       cases e
-      exact hUS { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 r'
+      have hu := hUS { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1 r'
         hc' hsq hr'
+      exact ⟨hu.1, hu.2 hcq⟩
 
 /-- **`PGood6` at the state `+compiled-mono` runs on.** -/
 theorem good6_mid {R : Type} {env : Env R}
@@ -188,9 +193,12 @@ theorem good6_mid {R : Type} {env : Env R}
   have hc' := (addCode_closed hc hv hbg).1
   have hsc := sccsIs_addCode (addsTo_addCode st.long.code bg.1) hc hg.good5.sccsIs
     hg.good5.good4.good3.good2.cache.sccs
-  rw [← hcode] at hi' hG1 hG2 hc' hsc
+  have hcl := sccsClosedM_code hg.good5.sccsClosed hg.good5.sccsIs hg.good5.good4.good3.good2.cache.sccs
+    (addsTo_addCode st.long.code bg.1).old
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
   exact ⟨⟨⟨hg3, hi', ⟨G, hG1, hG2⟩⟩, ⟨lib, hInv'⟩,
-    hSI _ _ _ q hc' hsc hg.good5.good4.good3.good2.cache.sccs (anaArmP_root e1') e3, hcole⟩, hdom⟩
+    hSI _ _ _ q hc' hsc hg.good5.good4.good3.good2.cache.sccs (anaArmP_root e1') e3,
+    (hO _ _ _ q hg.good5.good4.good3.good2.cache.sccs e3).2.2 hcl, hcole⟩, hdom⟩
 
 end Keep
 

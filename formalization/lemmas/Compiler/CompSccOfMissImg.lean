@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccOfMissEnc
 import lemmas.Compiler.PokeLinkSccHit
 import lemmas.Ska.TarjanSccOfSem
 import lemmas.Compiler.PokeLinkGood5
+import lemmas.Compiler.CompSccOfMissIs
 
 /-!
 # `+scc-of` on the encoded state: its image and its read-back (track Q)
@@ -347,14 +348,42 @@ theorem sccOfP_reached {b : Bell} {L : LongB FinMap} {sc : FinMap Bell (FinMap B
   subst e1'
   exact ⟨S', h1⟩
 
+/-- **`+scc-of` keeps `sccs.cache` closed under `calls`**, at EVERY bell (key or not): the hit
+returns the map; on the miss an old key keeps its entry, and a callee of a new key that has no old
+entry is a `ScoKids` step further, so it is reached and gets an entry (`sccOfP_reached`).  This is
+the pill's gate read back (`sccOfP`), so it serves its four call sites. -/
+theorem sccOfP_closed {b : Bell} {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
+    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hc : SccsClosedM L.code sc)
+    (h : sccOfP b L sc = some q) : SccsClosedM L.code q.2 := by
+  cases hb : sc.get b with
+  | some v =>
+    rw [sccOfP_hit hb, Option.some.injEq] at h
+    subst h
+    exact hc
+  | none =>
+    obtain ⟨-, hq⟩ := sccOfP_miss hb h
+    have hkeep : ∀ k S, FinMap.get sc k = some S → FinMap.get q.2 k = some S := fun k S hk =>
+      (hq k S).2 (Or.inl ⟨hk, fun hr => scoReach_fresh (scoOK_enc L sc) (getF_miss hb) hr _ ((sccs_get_iff sc k S).1 hk)⟩)
+    intro k S e c hk he hcc
+    cases hcs : FinMap.get sc c with
+    | some S' => exact ⟨S', hkeep c S' hcs⟩
+    | none =>
+      rcases (hq k S).1 hk with ⟨hold, -⟩ | ⟨hr, -⟩
+      · obtain ⟨S', hS'⟩ := hc k S e c hold he hcc
+        rw [hcs] at hS'; cases hS'
+      · exact sccOfP_reached hb h
+          (hr.trans (ScoReach.step ((scoKids_enc k.toNoun c.toNoun).2 ⟨k, c, e, rfl, rfl, he, hcc, hcs⟩) (ScoReach.refl _)))
+
 /-! ## `SccOfKeeps` -/
 
-/-- **`+scc-of` keeps `SccsGoodM` and every old entry** (track P's
-`SccOfKeeps`), for every `Ar` whose `sccOf` is the pill's. -/
+/-- **`+scc-of` keeps `SccsGoodM`, every old entry and the closure under `calls`** (track P's
+`SccOfKeeps`; the closure is `sccOfP_closed`), for every `Ar` whose `sccOf` is the pill's. -/
 theorem sccOfKeeps_of {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)} (hA : Ar.sccOf = sccOfP) :
     SccOfKeeps Ar := by
   intro b L sc q hg h
   rw [hA] at h
+  suffices h12 : SccsGoodM q.2 ∧ ∀ k S, FinMap.get sc k = some S → FinMap.get q.2 k = some S from
+    ⟨h12.1, h12.2, fun hc => sccOfP_closed hc h⟩
   cases hb : sc.get b with
   | some v =>
     rw [sccOfP_hit hb, Option.some.injEq] at h

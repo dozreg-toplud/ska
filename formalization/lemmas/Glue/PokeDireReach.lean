@@ -151,7 +151,7 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
     (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
     (hr : Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
     (∀ s, FinMap.get r.1 b = some s → Cls s) ∧ CacheIn Cls r.2 ∧ CacheGood st.long.code r.2 ∧
-      SccsIs st.long.code r.2.sccs := by
+      SccsIs st.long.code r.2.sccs ∧ SccsClosedM st.long.code r.2.sccs := by
   have g2 := hg.good5.good4.good3.good2
   obtain ⟨hc1, hc2⟩ := hX.naryCls st b e r hw hg hh he hr
   have hK := hX.naryKeys st b e r hw hg hh he hr
@@ -183,7 +183,7 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
   subst eCA
   obtain ⟨hs, hm, hcg⟩ := cacheGood_of_rest hg hagree hrest hdec
   exact ⟨hc1, ⟨fun b' s hb' => g2.good.inCls.1 b' s (by rw [← hm]; exact hb'), hc2⟩, hcg hK,
-    hs ▸ hg.good5.sccsIs⟩
+    hs ▸ hg.good5.sccsIs, hs ▸ hg.good5.sccsClosed⟩
 
 /-- **The cache of `compileUnaryP` is the `CA'` of the gate's equation** (the lines
 `cu_cache_of_gateS` and `cu_sccs_of_gateS` share, over any option the gate maps). -/
@@ -259,7 +259,7 @@ theorem unarySccsIs_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP
   obtain ⟨env, inl, hA, hR, hD⟩ := unaryCache_of_gate8 hGR hFL hg hh he hr
   obtain ⟨hs, -, -⟩ := cacheGood_of_rest hg hA hR hD
   rw [hs]
-  exact ⟨hg.good5.sccsIs, hg.good5.good4.good3.good2.cache.sccs⟩
+  exact ⟨hg.good5.sccsIs, hg.good5.good4.good3.good2.cache.sccs, hg.good5.sccsClosed⟩
 
 /-- **`+compile-unary` keeps `CacheGood` at a key, at `jets-hot = ~`** (was the leaf
 `DireParts.cacheKeeps : UnaryCacheKeeps6`), from K's record and the keys of the cache it returns
@@ -285,7 +285,8 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     {p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hp : (if m then compiledMono Ar st b (sccSet st.long.code b) else compiledNary Ar st b (sccSet st.long.code b)) =
       some p) :
-    Cls p.1 ∧ CacheIn Cls p.2 ∧ CacheGood st.long.code p.2 ∧ SccsIs st.long.code p.2.sccs := by
+    Cls p.1 ∧ CacheIn Cls p.2 ∧ CacheGood st.long.code p.2 ∧ SccsIs st.long.code p.2.sccs ∧
+      SccsClosedM st.long.code p.2.sccs := by
   have g2 := hg.good5.good4.good3.good2
   cases m
   · simp only [Bool.false_eq_true, if_false] at hp
@@ -293,7 +294,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     split at hp
     · rename_i s hs
       cases hp
-      exact ⟨g2.good.inCls.2 b s hs, g2.good.inCls, g2.cache, hg.good5.sccsIs⟩
+      exact ⟨g2.good.inCls.2 b s hs, g2.good.inCls, g2.cache, hg.good5.sccsIs, hg.good5.sccsClosed⟩
     · obtain ⟨r, hr, hp⟩ := Option.bind_eq_some_iff.1 hp
       obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hp
       obtain ⟨h1, h2, h3, h4⟩ := naryMiss_of_gate hCA hGR hX hw hg hh he hr
@@ -303,20 +304,23 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     unfold compiledMono at hp
     split at hp
     · cases hp
-      exact ⟨c1, c2, g2.cache, hg.good5.sccsIs⟩
+      exact ⟨c1, c2, g2.cache, hg.good5.sccsIs, hg.good5.sccsClosed⟩
     · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 hp
+      have hu := unarySccsIs_of_gate8 hUA hGR hFL st b e r hh hg he hr
       exact ⟨c1, c2, cacheGood_mono he _ (unaryCacheKeeps_of_gate8 hUA hGR hFL hRK st b e r ⟨hw, hh⟩ hg he hr),
-        (unarySccsIs_of_gate8 hUA hGR hFL st b e r hh hg he hr).1⟩
+        hu.1, hu.2.2⟩
 
 /-- **A cache write keeps `PGood7`** when the new cache keeps the class of both caches,
 `CacheGood` and `SccsIs`. -/
 theorem good7_cache {st : PSt} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)} (hg : PGood7 Cls st)
-    (hm : CacheIn Cls c) (hc : CacheGood st.long.code c) (hs : SccsIs st.long.code c.sccs) :
+    (hm : CacheIn Cls c) (hc : CacheGood st.long.code c)
+    (hs : SccsIs st.long.code c.sccs ∧ SccsClosedM st.long.code c.sccs) :
     PGood7 Cls { st with cache := c } := by
   have g3 := hg.good6.good5.good4.good3
   have h3 : PGood3 Cls { st with cache := c } :=
     ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, hm⟩, g3.good2.closed, hc⟩, g3.vars⟩
-  exact ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, hs, hg.good6.good5.cole⟩, hg.good6.coleDom⟩,
+  exact ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, hs.1, hs.2, hg.good6.good5.cole⟩,
+      hg.good6.coleDom⟩,
     hg.backSets, hg.pendSets, hg.regsOK⟩
 
 /-- **The interpreter's `%dire` at a reached state**: at a key `b` of a reached `PGood7` state with

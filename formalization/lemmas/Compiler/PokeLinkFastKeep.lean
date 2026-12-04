@@ -140,11 +140,13 @@ theorem good7_fast {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PG
         ⟨⟨ca', show slot? 126 (C ro (C co (C ba (C ar (C pd' (C ca' bk')))))) = some ca' by simp [nock_exec],
           hca', hrg⟩, g.good.jets.2⟩, ⟨fun b s hb => g.good.inCls.1 b s (hsub.1 b s hb), fun b s hb => g.good.inCls.2 b s (hsub.2 b s hb)⟩⟩,
       g.closed, cacheGood_fast g.cache _ _⟩, hg.good6.good5.good4.good3.vars⟩
-  refine ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, ?_, hcoh⟩, hdom⟩, ?_, ?_, ?_⟩
-  · have hs : (fastCacheP (callOf st.jets) (callOf (C ro (C co (C ba (C ar (C pd' (C ca' bk'))))))) st.cache).sccs =
-        st.cache.sccs := by
-      unfold fastCacheP; split <;> rfl
-    exact hs ▸ hg.good6.good5.sccsIs
+  -- `%fast` writes neither `long` (so `code` and `calls` stay) nor `sccs.cache`
+  have hs : (fastCacheP (callOf st.jets) (callOf (C ro (C co (C ba (C ar (C pd' (C ca' bk'))))))) st.cache).sccs =
+      st.cache.sccs := by
+    unfold fastCacheP; split <;> rfl
+  refine ⟨⟨⟨good4_long hg.good6.good5.good4 h3 rfl, hg.good6.good5.invB, ?_, ?_, hcoh⟩, hdom⟩, ?_, ?_, ?_⟩
+  · exact hs ▸ hg.good6.good5.sccsIs
+  · exact hs ▸ hg.good6.good5.sccsClosed
   · intro _ _ _ _ _ _ _ he k v hk
     simp only [Noun.cell.injEq] at he
     obtain ⟨-, -, -, -, -, -, rfl⟩ := he
