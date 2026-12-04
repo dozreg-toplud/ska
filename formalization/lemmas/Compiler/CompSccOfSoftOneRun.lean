@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccOfSoft
 import lemmas.Compiler.CompInlinedL4
 import lemmas.Compiler.CompRunHintMeanClass
 import lemmas.Compiler.CompSoftOffHint
+import lemmas.Compiler.CompUnaryHint
 
 /-! # `OneRunS` from the gate `+inlined` at a closed `sccs.cache` and the run link (track K17)
 
@@ -27,7 +28,7 @@ from the entry state with `QK` after it.
 namespace Formalization
 namespace Compiler
 
-open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop SkaModel.Glue
+open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Comp SkaModel.SccLoop SkaModel.Glue
 
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
@@ -154,26 +155,51 @@ theorem hrun_hint {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun} (hco
 
 /-- **`OneRunS` at a callee of the class `HintOkM` whose run has no soft event** (K18): `hrun` of
 `oneRunS_of_run` is the class theorem at `mono` `|` (`hrun_hint`) at `E := EMD ..`.  What is left:
-the state facts (`InlGateSt`, `hcoh`), the calls of the nomm at the rests of the loop (`hd`) and the
-kept hints (`hs`).  The model equation `hsim` between `runLCS2` and `runLCHR .. false` is
-`runLCS2_simH` (`CompSoftOffHint.lean`, K20), read from `hd` and `hs` at the miss rest. -/
+the state facts (`InlGateSt`, `hcoh`, `CodeAna` of the code table) and the calls of the nomm at the
+rests of the loop (`hd`).  The model equation `hsim` between `runLCS2` and `runLCHR .. false` is
+`runLCS2_simH` (`CompSoftOffHint.lean`, K20), read from `hd` at the miss rest.  K21: `+sound` is
+`sfSnd CODE`, and the kept hints (`HintSoundM`, the old `hs`) are `hintSoundM_of_ana`. -/
 theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
+    (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
     (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
-    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true)
+    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true) (hana : CodeAna CODE)
     (hd : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
       HintCallsM false envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
         (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
-        Option.none nm)
-    (hs : HintSoundM envb (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) snd nm) :
-    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
+        Option.none nm) :
+    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf := by
   intro x NR CR hA hR hcx h0
-  exact oneRunS_of_run G env envb snd b nm P Pf hPb hsc hinl hcoh st hst _
-    (runLCS2_simH envb snd nm Option.none (hd x hA hR) hs CGoalL.done [] genEntry)
-    (fun x hA hR => hrun_hint rfl (by simp [memDCtx, nock_exec]) envb snd _ nm hn (hd x hA hR) hs) x NR CR hA hR hcx h0
+  have hs := hintSoundM_of_ana (ctx := memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) rfl
+    (by simp [memDCtx, nock_exec]) hana nm hn Option.none (hd x hA hR)
+  exact oneRunS_of_run G env envb (sfSnd CODE) b nm P Pf hPb hsc hinl hcoh st hst _
+    (runLCS2_simH envb (sfSnd CODE) nm Option.none (hd x hA hR) hs CGoalL.done [] genEntry)
+    (fun x hA hR => hrun_hint rfl (by simp [memDCtx, nock_exec]) envb (sfSnd CODE) _ nm hn (hd x hA hR) hs)
+    x NR CR hA hR hcx h0
+
+/-- **`OneRunS` at a callee whose nomm has no direct call** (K21): from the state facts alone
+(`InlGateSt`, `hcoh`, `CodeAna`), on a nomm of `HintOkM` with no direct call anywhere, under hints
+too (`hintBells nm = []`).  `hd` of `oneRunS_of_hint` is `hintCallsM_of_E` at `mono` `|` with a
+vacuous per-call step.  The two facts on `%mean` are what `HintCallsM false` holds there: the code
+entry of the trap of a constant `%mean` (`hmean`) and no soft event (`hns`: with no direct call
+`HintNoSoft` says "a constant at every `%mean`"); on a nomm with no `%mean` (`HintOkC`) both hold by
+`noMean_of_okC`. -/
+theorem oneRunS_of_noCall {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
+    (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
+    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
+    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
+    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true) (hana : CodeAna CODE)
+    (hnc : hintBells nm = []) (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
+    (hns : HintNoSoft envb Option.none nm) :
+    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
+  oneRunS_of_hint G env envb b nm P Pf hPb hsc hinl hcoh st hst hn hana fun x _ _ =>
+    hintCallsM_of_E (mo := false) hana (F := fun _ => False) (K := fun _ => True) (fun _ h => h.elim)
+      (fun _ _ _ _ _ h => h.elim) Option.none nm hn (by rw [hnc]; intro c h; cases h) hmean (fun _ _ => trivial)
+      (fun m e => by cases e) (fun _ => hns)
 
 end Compiler
 end Formalization

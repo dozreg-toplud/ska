@@ -43,6 +43,11 @@ open Formalization Formalization.Compiler
 #print axioms hrun_hint
 #print axioms oneRunS_of_hint
 #print axioms runLCS2_simH
+#print axioms hintSoundM_of_ana
+#print axioms hintCallsM_of_E
+#print axioms callOkTG_of_ana
+#print axioms noMean_of_okC
+#print axioms oneRunS_of_noCall
 #print axioms partH_n2_key
 #print axioms partH_mean
 #print axioms res_n2_directNR
