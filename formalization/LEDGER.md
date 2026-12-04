@@ -1446,6 +1446,19 @@ leaf, pass by pass) is in git at 7ab5490f.  Sections 10a to 10d below are older:
 hypotheses of `gap16` to `gap13`, which are still in the tree but are not the top theorem.
 
 ### 10.1 The theorem
+COORDINATOR, 2026-12-04, AFTER TRACK N7: THE TOP THEOREM `full17_top` TAKES SIX HYPOTHESES
+(`hD`, `hO`, `hQ`, `hK`, `hA`, `hT`).  `hG` is gone from `full17_top` (it remains a hypothesis of
+`full17_inst`).  Two steps: (1) `hG` AS IT WAS STATED WAS FALSE (10.3 F9): it asked the gate
+record at every key of every `PGood6` state, and at a state whose key has no `sccs.cache` entry
+the gate writes one while the field `rest` says the map is unchanged.  N7 restated
+`GateRest8All fl Cls W` with a class `W` of pairs (state, bell) and the top takes it at
+`UnaryRun ArP` (the pairs the poke opens the record at).  (2) At that class `hT.env` asks the
+same record, `gateRest8All_of_finTab` (`Glue/GateTableLeaves.lean`), so `hG` was a second copy
+of a part of `hT` and `Glue/Top17.lean` passes that theorem.  Nothing is PROVED by the removal:
+row 7 of the table below is now a part of rows 18 to 24 (`hT`), and what stands under it is
+`GateLeavesAll` (`gateRest8All_of_leaves`: 14 named leaves per pair).  Until the table is
+rewritten, read "`hG`" in it as "the gate record under `hT.env`".
+
 N4 (2026-12-04): `hG` AND `hT.env` ASK ONE MORE FIELD.  The records `GateRest8` and `GateRestH` have
 the field `inlIs : InlEnt (inlSt st.long.code) st.cache.rest.1 → inl = inlSt st.long.code`: where every
 entry of the state's `inl.cache` is the model's nomm of its key, the record's `inl` is the model of
@@ -1803,7 +1816,7 @@ Hoon), each by an executed count.**
   bells).  The loop model itself holds at rings: `sccloop.py --ring`, 6 formulas, 7 SCCs of
   registered gates, `traceOk` / `bOk` / `detOk` on all 7.  "Jetted" (`xs.jet b`, a hot driver)
   is 0 of the calls and cannot be nonzero in scope.
-- F7, OPEN (track I18, a print in `+run`, `sweepleaf.txt`).  `SoftCallOk` (the soft tail call
+- F7, REPAIRED ON THE RUN SIDE (track K31), OPEN ON THE SCC SIDE (found by track I18, a print in `+run`, `sweepleaf.txt`).  `SoftCallOk` (the soft tail call
   of the class `SoftChainOk2`, `Compiler/CompRunSoftChain.lean`) asks `env.ring b = none` and
   `CallNounMT` (no `call.cole` entry at the callee): 22 of 606 soft direct calls of `+run` go
   to a registered bell (20 in `sccreal.py --pess-fast`, 16 of them in a loop's own `%done`
@@ -1812,6 +1825,11 @@ Hoon), each by an executed count.**
   `real`, whose driver registers nothing, so the 33 one-bell compiles are not touched.  Cure:
   `SoftCallOk` over `CallNounMTG` with `RinAt ctx b (env.ring b)` and `RinOkN`, as `CallOkTNG`
   has (`crd_head6MTG` is already through a ring); then `softCallOk_of_state` / `softCallOk_mem`.
+  K31: `SoftCallOk` now asks `RinOkN (env.ring b)` and `CallNounMTG .. (env.ring b)`; the old
+  record is the instance `softCallOk_of_noRing`.  Executed (`softcall.py --ring`,
+  `softcallring.txt`): every conjunct holds at 19 of 19 (3 of I18's 22 calls are at `mono` `&`,
+  where `+soft-new` does not run: not instances of the record).  STILL ASK `ring = none`:
+  `softCallOk_of_state`, `softCallOk_mem`, `SoftCallStat` (`CompSccOf*`).
   ON REAL CODE (track X3, `tools/hoon/regcorpus.py`, `regcorpus.txt`: the boot poke of
   `hoon.hoon` registers its six layers, then 17 gates of `hoon.hoon` are poked through their
   ARM so that the `~/` hint runs under a registered parent; 200 registrations, 228 ringed code
@@ -1827,6 +1845,20 @@ Hoon), each by an executed count.**
   false at 2,709 of 9,443 sweep calls (111 of the 206 swept SCCs).  Unchanged with rings:
   `sofpush.py`, `sccsclosed.py`, `inlcoh.py`, `gatefields.py`, `softrun.py`.  A hot driver
   stays 0 (`jets-hot = ~`).  Wet gates with a gate in the sample (`turn`, `roll`) get no ring.
+- F9, REPAIRED (found and repaired by track N7; `tools/hoon/gatesccs.py`, `gatesccs.txt`).
+  THE TOP HYPOTHESIS `hG` WAS FALSE AS STATED.  State: the start core poked once with
+  `[%full 0 fc]` (the first case of `plantcache.hoon`), then the cache emptied; 2 code keys,
+  `jets-hot = ~`.  It satisfies `PGood6` .. `PGood9` (`good6_cacheEmpty`,
+  `Glue/UnaryGate8.lean`: no clause gives a key an `sccs.cache` entry), and the gate at the
+  root returns one `sccs.cache` entry where there was none, so the record's `rest` (the map is
+  the state's) and `csi` cannot both hold.  After nine pokes with `sccs` / `nary` / `sure`
+  emptied 7 of 12 gates change the map.  Two writers inside the gate: `+scc-of` in `+inlined`
+  and in `+callee-compiled`.  At the 95 gates the pokes of four corpora (the registered one
+  included) really run, the key has its entry and the map is unchanged at all 190 exits.
+  Repair: `GateRest8All fl Cls W` asks the record at the pairs of `W`; the top takes
+  `W := UnaryRun ArP`.  `UnaryReturnsOn` (`Glue/Answers17.lean`) had been derived from the
+  false part and is now asked at `UnaryRun` too.  Every theorem that took the old `hG` was
+  true and vacuous in that hypothesis.
 - F8, OPEN (track X4, `tools/hoon/regone.py --loops`, `regone.txt`).  INSIDE THE STATEMENT OF
   `hG` (and of `hA`, `hT` through it): both loop disjuncts of `CalleeHSDSw` (the field `table`
   of `GateRest8` / `GateRestH`) ask NO `call.cole` entry at every direct call of every member's
