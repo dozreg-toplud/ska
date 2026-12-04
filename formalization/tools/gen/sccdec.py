@@ -214,17 +214,17 @@ F_STEPH = [
      '      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH, hdec⟩', 1),
     ('    (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D (ht b.toNoun))\n',
      '    (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D (ht b.toNoun))\n'
-     '    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b)\n', 1),
+     '    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b)\n', 1),
     ('(fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)',
      '(fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl) fun x NR CR hLR T hn =>\n'
-     '        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl', 1),
+     '        (hleaf _ P Pf hab x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl', 1),
     ('hPS hPfS hnb fun x NR CR hx => ?_',
-     'hPS hPfS hnb\n      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_', 1),
+     'hPS hPfS hnb\n      (fun x NR CR hx M T hn hm => (hleaf S P Pf hab x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_', 1),
 ]
 F_HTS = [
     ('(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b) :\n',
      '(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b)\n'
-     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) :\n', 1),
+     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) :\n', 1),
     ('(cCBelow_mono (Nat.le_of_lt_succ hlt) ih) hab hctx hnb', '(cCBelow_mono (Nat.le_of_lt_succ hlt) ih) (hleaf b\' hD) hab hctx hnb', 1),
 ]
 F_H0 = [
@@ -234,7 +234,7 @@ F_H0 = [
     ('`CalleeCompiled` with `RK`', '`CalleeCompiled` with `RKD` at no bell in progress', 1),
     ('(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b) {b : Bell}',
      '(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b)\n'
-     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) {b : Bell}', 1),
+     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) {b : Bell}', 1),
     ('calleeCompiled_heights hsg hcj hht hT b', 'calleeCompiled_heights hsg hcj hht hT hleaf b', 1),
 ]
 F_OUTW = [

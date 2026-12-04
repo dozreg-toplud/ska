@@ -273,6 +273,7 @@ structure LoopLeaves (F : FinData) (st : PSt) (q : FinMap Bell Unit × FinMap Be
     (C (st.cache.mono.toNoun Straight.toNoun) (C (q.2.toNoun FinMap.setNoun) (C st.cache.rest.1 st.cache.rest.2)))
     r xs order kids nout r.env inl
     (RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl)
+    (RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl)
     (fun _ => False)
     (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd)
 

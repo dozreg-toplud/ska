@@ -216,7 +216,11 @@ PARAMETER; until then it was `RNest F st NARY MONO SC0 inl` of track I16: `RK`, 
 `+compile-scc-in` runs with the outer SCCs' members in progress, and that set is inert for it
 (the author, digest [466]): its instance is `Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf` at
 any `Pf`, `Glue/SccNestCallee.lean`; `RNest` is the instance `sccGate_loop` and `SccCase.loop`
-take).  `ranked` (the model's ranking), `sweepMay`, `sweepMust` (track
+take).  `Rs` is the rest predicate of the CONCLUSION of the two sweep leaves: `LoopHyp` takes
+`Rs := R`; at `Rs := fun _ => False` K's miss leaf `SweepMissStep` inside `SweepLeftT` is vacuous
+(its premise `SweepMissK` holds `Rs` of a rest), so `LoopOwn` there asks the STATIC part of the
+sweeps only, and `Glue.loopOwn_of_below` gives `Rs := R` at the tower's `RKD .. Pf` from the
+induction hypothesis of the height (`Compiler.sweepLeftT_of_below`).  `ranked` (the model's ranking), `sweepMay`, `sweepMust` (track
 A's sweeps), `doneCall` (K's run link and the model's answers per `%done` call) are the hypotheses
 of `csi_gate_ranked_soft2T`.  `fdata`: `F` admits the data of the `%done`
 compile of a member (`FinAt`: the run, its shape, the finish) at the state the model's final pass
@@ -239,23 +243,42 @@ driver), which the gate proves of every bell from the side facts `cole`, `coleEn
 (`rinAt_sweep`).  So a sweep's direct call or `%mean` to a registered bell is inside the leaves. -/
 structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv)
-    (inl : Noun → Option Nomm) (R : GenRest → Prop) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) : Prop where
+    (inl : Noun → Option Nomm) (Rs R : GenRest → Prop) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) :
+    Prop where
+  /-- MODEL FACT: the model's loop on the configuration ends (`Ranked`: a rank that the sweeps
+  lower; `compileSccIn_total`).  Not derived for a real SCC. -/
   ranked : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids))
+  /-- PILL LINK, static at `Rs := fun _ => False`: a `%may` compile of a member (`+inlined`
+  returns the member's nomm and keeps the cache's invariant, the nomm is in the sweep class
+  `RsClsF`, every callee has a code entry, a callee outside the SCC is not in progress and has a
+  need in `env`, the model's `+run-shape` answers).  At `Rs := R` also K's `SweepMissStep` per
+  outside callee, a theorem from `CCBelowD` (`Compiler.sweepLeftT_of_below`). -/
   sweepMay : ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
     LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
-    SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) s
+    SweepLeftT r xs order kids inl env Rs P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) s
       SCC CODE (C JETS CALLS) JH b ML CACHE
+  /-- PILL LINK, NOT static: the `%done` compile of a member, `MemDoneCallS2`: `+inlined`, the
+  model's run `runLCS2` answers, K's threaded run link `CompRunAtXTS` of the member's nomm from the
+  cache of `+inlined` to caches that keep `QK` at `R` (so the nested compiles of its callees keep
+  `R`: under the tower this takes `CCBelowD` at the height of the SCC), and the model's finish
+  (`shapeCol`, `needOrdAllocRegs`, `sureOf`, `finishLFCS2`).  Theorems that give it at `RKD .. Pf`:
+  `Compiler.memDoneCallS2_of_link`, `memDoneCallS2_of_softChain` (one nomm class each). -/
   doneCall : ∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
     LoopR r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
     MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env R P SCC x s
       keep (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
       b ML CACHE
+  /-- PILL LINK, static at `Rs := fun _ => False`: a `%must` compile of a member, as `sweepMay`,
+  against the `top` of the `%may` sweep. -/
   sweepMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0).ml TOP →
     ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
     LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure ML CACHE →
-    SweepLeftT r xs order kids inl env R P SCC x Mode.must
+    SweepLeftT r xs order kids inl env Rs P SCC x Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0)) TOP s
       SCC CODE (C JETS CALLS) JH b ML CACHE
+  /-- MODEL FACT: `F` admits the data of a member's `%done` compile at the state the model's final
+  pass has reached (`FinS2 D` is the smallest such `F`, `finS2_of`), and the bell is a key of
+  `code`. -/
   fdata : ∀ (n : Nat) (sw : St Noun NeedOrd) (pre post : List Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm)
     (ord : NeedOrd) (pes : Option NeedOrd),
     sweepsOf (cfgRealSS2 r xs (snP st.long) order kids) n st0 = some sw →
@@ -275,7 +298,7 @@ structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY CR : Nou
     (inl : Noun → Option Nomm) (R : GenRest → Prop) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd)
     (COLE : Noun) : Prop
     extends LoopSide (snP st.long) SCC CODE JETS CALLS JH NARY CR r xs order kids env R P x st0 COLE,
-      LoopOwn F st SCC CODE JETS CALLS JH NARY CR r xs order kids nout env inl R P x st0 where
+      LoopOwn F st SCC CODE JETS CALLS JH NARY CR r xs order kids nout env inl R R P x st0 where
   loop : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n
 
 /-- **THE LOOP GATE AT ANY REST PREDICATE, with the entries of the members** (track K35; it was
