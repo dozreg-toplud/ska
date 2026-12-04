@@ -256,7 +256,7 @@ def inCode (r : DoneRec) : Bool :=
 
 `Compiler.oneRunS_of_calls` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
 whose nomm holds a direct call from static facts of each call `[%2 p q [~ c key]]` of the nomm
-(`OneCallOk`, `SofOffTest`, under hints too, at the `sup` its run gets).  Here they are evaluated on
+(`OneCallOk`, `SofAtTest .. false`, under hints too, at the `sup` its run gets).  Here they are evaluated on
 the dump at every direct call of the 47 compiles, the environment `envT` as above (its `sof` is
 the COMPILER's: true at the callees of the dumped soft entries): the callee has a code entry
 (`CodePure`); its flag in the views is the entry's (`envb.cod c = some (envb.pure c)`); it has no
@@ -332,7 +332,7 @@ def callConj (r : DoneRec) : List (List Bool) :=
 
 /-! ## The static facts of the soft call of a one-bell callee of the soft class (track K28)
 
-`Compiler.oneRunS_of_soft` (`Compiler/CompSccOfSoftStat.lean`) gives `OneRunS` at a one-bell callee
+`Compiler.oneRunS_of_soft` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
 whose nomm has the SHAPE of the class `SoftChainOk2 .. true ..` (`softShape true`,
 `Ska/SoftShape.lean`: the very function the theorem takes) from static facts of its soft call
 `[%2 [%0 1] [%1 f] [~ c ~]]`, the soft twin of the facts above (K26's 5.2).  Here they are evaluated
