@@ -1859,7 +1859,7 @@ Hoon), each by an executed count.**
   `W := UnaryRun ArP`.  `UnaryReturnsOn` (`Glue/Answers17.lean`) had been derived from the
   false part and is now asked at `UnaryRun` too.  Every theorem that took the old `hG` was
   true and vacuous in that hypothesis.
-- F8, OPEN (track X4, `tools/hoon/regone.py --loops`, `regone.txt`).  INSIDE THE STATEMENT OF
+- F8, REPAIRED IN THE STATEMENT (found by track X4, repaired by track K33; `tools/hoon/regone.py --loops`, `regone.txt`, `regloopcls.txt`).  INSIDE THE STATEMENT OF
   `hG` (and of `hA`, `hT` through it): both loop disjuncts of `CalleeHSDSw` (the field `table`
   of `GateRest8` / `GateRestH`) ask NO `call.cole` entry at every direct call of every member's
   `%done` nomm: `MemCallOk` (`Compiler/CompSccOfHeightS.lean`, in `SccLoopDataSDSw`), and
@@ -1874,6 +1874,20 @@ Hoon), each by an executed count.**
   disjuncts replaced by the loop gate's records (`LoopHyp`, track I).  The audit (X4 3.2: 55
   definitions with a "no ring" clause, a verdict each) found no other such clause in the
   statement closure of the seven hypotheses.
+  K33, executed first (`regone.py --members` / `--loopcls`): at the 545 `%done` compiles of
+  members of the 206 swept SCCs the ring clause was the SMALLEST of three false clauses:
+  `DirOk` is false at 323 compiles (a `%11` with a cell tag at 322, `%mean` at 58), a ringed
+  callee is at 227, a soft call at 134; the old `SoftChainOk` shape holds at every member of 0
+  SCCs; each old disjunct held at 47 of 206 SCCs (53 with the ring clause cured in place).
+  So the two loop disjuncts were REPLACED: the loop half of `CalleeHDS` (and `CalleeHSDS`,
+  `CalleeHSDSw`: one definition now) is `CCBelowD .. (ht b) → SccLoopGate ..`, the conclusion
+  of the loop gate (`SccLoopOut`) at every `LoopRest` of `RKD .. Pf`.  The hypothesis is
+  WEAKER; the old loop data still give it (`calleeHSDSw_of_data`).  Rerun: swept SCCs outside
+  by their own calls 111 → 0; SCCs inside with everything below 50 → 154 of 206; one-bell
+  compiles inside 288 → 394 of 480.  The conjuncts of `SccLoopOut` themselves were not
+  executed by K33 (`gatefields.py` covers `csi`, `agree`, `dec`).  `SccLoopOut` at
+  `RKD .. Pf` follows from `LoopSide`, `SweepLeftT`, `MemDoneCallS2` and `henv`
+  (`Glue.sccLoopOut_of_soft2T`); `LoopOwn` / `LoopHyp` are still stated at `RNest`.
 - COVERAGE ON REAL CODE (track X4, `regone.py`): of the 480 one-bell compiles of `regcorpus`,
   32 have no direct call (`oneRunS_of_noCall`), 426 are in the first disjunct of `OneStat`
   (190 with a ringed direct callee; every executable conjunct holds at all 1,535 calls), the
