@@ -327,6 +327,17 @@ CASES = OrderedDict([
     ('scot', ('@ud', "(scot %ud s)")),
     ('ream', ('@t', '(ream s)')),
     # not in the default list
+    # u7 (track X4): the smallest one-bell compile with a SOFT tail call AND another direct call
+    #     (`dec`, a ring, `sof` `|`): outside both disjuncts of `OneStat` (regone.py, reason B1)
+    ('u7', ('[i=@ j=* k=*]', '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # u8 (track X4): one soft call that is NOT a tail call (in a cons), no other direct call
+    ('u8', ('[i=@ j=* k=*]', '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      [7 (lop s)]''')),
     ('div', ('[@ @]', '(div s)')),
     ('mod', ('[@ @]', '(mod s)')),
     ('end', ('[[@ @] @]', '(end s)')),
