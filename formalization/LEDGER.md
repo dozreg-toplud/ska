@@ -1879,7 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
-- THE GATE LEAVES AFTER TRACK I23 (2026-12-04, late): 9 stand, and NONE speaks of what the gate
+- THE GATE LEAVES AFTER TRACK I24 (2026-12-04, night): 6 stand.  `GateLeaves`: `scc`, `agree0`,
+  `callees` (left: `∃ nb, (envTab ..).need b' = some nb`, a fact of the table model);
+  `TableLeaves`: `ans`, `oneOut`, `loop` (`ans` / `oneOut` now also serve the gate's own one-bell
+  case).  DERIVED: `inl0` (`inlEnt_of_run`, `gateRest8All_of_inl`; it WAS A CIRCLE: its keeper
+  `reachInl_of` took the gate record at every `UnaryRun` pair; cut by asking the record only at
+  pairs `UnaryRun ∧ InlEnt`: `direPokeAt`, `direStep9`, `fullPokeAt`, `fullStep9` take a class
+  `W`, `inlEnt_mid` cut out of `inl_full_stepK`), `cls` (`cls_of_noAx0` on `invB_noAx0`), the
+  conjunct `InSc` of `callees` (`keyBells_inSc`), and the whole leaf `one`
+  (`sccRet_of_oneCalleeS`: on a one-bell SCC that misses, the gate returns a cache with `RK`
+  that agrees with the table, from K's `OneRunS` at no bell in progress; `hfin` is a conjunct of
+  `OneAnsT`, the leaf `ans`).  Executed first: `tools/hoon/hitone.hoon`, `hitone.txt`: 633 pairs
+  of `regsmall` (54 misses at reached pairs, 579 forced, 201 through the loop) and the pokes of
+  `hitscc.hoon`: no field false.  NOT DONE: `sweepMay`, `sweepMust`, `doneCall` under the loop
+  case of `scc` (no theorem gives `SweepLeftT .. (fun _ => False)` from static facts of a
+  member's nomm; `doneCall` is K35 9.2), the one-bell case of `scc` (`sccGate_one`'s `hF`,
+  `hnest`, `hmono`: K35 9.3).  `scc` asks `LoopHyp` at `RNest` (kind `NestPairs`) and
+  `TableLeaves.loop` gives `LoopOwn` at `RKD` of kind `Noun`: the kind as a parameter of
+  `SccCase.loop` is the cheapest next step.
+- THE GATE LEAVES AFTER TRACK I23 (2026-12-04, late): 9 stood, and NONE speaks of what the gate
   returns any more.  `GateLeaves`: `inl0` (state fact, keeper `reachInl_of`), `agree0` (the cache
   BEFORE the gate agrees with the table: `AgreeE (envTab ..) (cuRest (cacheNoun st.cache))`; no
   keeper yet, a fact of the table model along the pokes), `scc` (at the record's environment;
