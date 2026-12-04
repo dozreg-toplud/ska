@@ -1,5 +1,6 @@
 import lemmas.Glue.SccFinalNested
 import lemmas.Compiler.CompSccOfSweepNest
+import lemmas.Compiler.CompSccOfSoftMem
 
 /-!
 # The callee tower at the loop's rest predicate `RNest` (track K29, LEDGER 10 row 17)
@@ -11,6 +12,7 @@ the kind `NestPairs` (`Compiler/CompSccOfDecDefs.lean`) with no bell in progress
 * `rNest_iff_rKD`: `RNest .. x ↔ RKD SC0 (nestKindOf ..) inl ∅ x`;
 * **`sweepMissStep_rNest`**: the leaf `SweepMissStep` of `SweepLeftT.callee` (`LoopOwn.sweepMay`,
   `sweepMust`) at `RNest`, from `CCBelowD` at the kind `nestKindOf` (`sweepMissStep_of_below`);
+* `memDoneCallS2_rNest`: the leaf `doneCall` at `RNest` from `MemDoneCallS2` at that `RKD`;
 * `kindLeafAt_rNest`: the kind's own leaf `KindLeafAt` (what the height induction
   `calleeCompiled_heightsDS` takes per callee to give `CCBelowD` at this kind): every pair of the
   map a nested `+compile-scc-in` returns is a `FinW`.
@@ -61,6 +63,18 @@ theorem kindLeafAt_rNest {F : FinData} {st : PSt} {NARY MONO SC0 CODE JETS CALLS
       ∀ k v, Get M k v → Get NARY k v ∨ FinW F st k v) :
     KindLeafAt (nestKindOf F st NARY MONO) env SC0 CODE JETS CALLS JH inl b :=
   kindLeafAt_pairs H
+
+/-- **The leaf `doneCall` at `RNest` is `MemDoneCallS2` at the tower's rest predicate of the kind
+`nestKindOf`** (`Compiler.memDoneCallS2_of_link`, `memDoneCallS2_of_softChain` conclude that one). -/
+theorem memDoneCallS2_rNest {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl : Noun → Option Nomm}
+    {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
+    {outC : Noun → List Noun} {nout : Noun → NeedOrd} {env : Comp.CallEnv} {P : Noun → Prop}
+    {S : Noun} {x : GenRest} {ls : St Noun NeedOrd} {keep : Bool} {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
+    (H : MemDoneCallS2 r snd order kids outC nout env (Compiler.RKD SC0 (nestKindOf F st NARY MONO) inl (fun _ => False))
+      P S x ls keep DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE) :
+    MemDoneCallS2 r snd order kids outC nout env (RNest F st NARY MONO SC0 inl) P S x ls keep DN KIDS ML0 CB SCC CODE
+      LSR JH CACHE0 b ML CACHE :=
+  memDoneCallS2_congr rNest_iff_rKD H
 
 end Glue
 end SkaModel
