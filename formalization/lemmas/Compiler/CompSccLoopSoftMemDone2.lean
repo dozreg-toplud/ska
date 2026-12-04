@@ -472,21 +472,22 @@ theorem memGate_done_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
     exact ⟨ML', CA', h1, h2⟩
 
 theorem memGate_done_KS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
-    (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop)
+    (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm} (R : GenRest → Prop)
+    [RestOK SC0 inl R] (P : Noun → Prop)
     (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hS : ∀ b ∈ r.scc, b ∈ tapList S)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopR r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemDoneCallS2 r snd order kids outC nout env (RK SC0 inl) P S x st keep (A 1)
+      LoopR r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →
+      MemDoneCallS2 r snd order kids outC nout env R P S x st keep (A 1)
         (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE)
     (hfg : ∀ (st : St Noun NeedOrd) (bl : Bell) (ML : Noun) (pes : Option NeedOrd),
       FinGateS2 (envDoneS2 r snd order kids st) snd (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) bl.toNoun)
         (pes.map fun np => (bl, np))) :
-    MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK env (RK SC0 inl) P S x))
+    MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK env R P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done (A 0x656e6f64) :=
-  memGate_done_realS2 r snd order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS (A 1) _ (A 0) csiBody S CODE
+  memGate_done_realS2 r snd order kids outC nout env R P S x RestOK.sure hS hxS (A 1) _ (A 0) csiBody S CODE
     (C JETS CALLS) JH (C NR CR) hcall hfg
 
 end Compiler

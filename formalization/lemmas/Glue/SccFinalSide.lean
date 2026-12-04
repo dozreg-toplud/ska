@@ -13,7 +13,8 @@ start state `St.empty`, with no bell in progress (`P := fun _ => False`), at the
   - the choice of the configuration (`r.scc` the `+tap:in` of `SCC`, `kids` the lists of the pill's
     `kids`, `order` the DFS, `xs.cod` the nomms of the code noun),
   - the invariant of the cache the run starts from: `AgreeIP` (no bell in progress) and the
-    rest predicate `RK` (`sccs` fixed, `nary` closed under `sccs`),
+    rest predicate `R` of the gate (track I16: any with `RestOK`, so it implies `RK`: `sccs`
+    fixed, `nary` closed under `sccs`),
   - `sccs` good, with the entry `SCC` at ONE member that misses in `nary.cache`,
   - `call.cole` a map whose rings are ring nouns, and `r.env.ring` its reading.
   Every member then misses in `nary.cache` (`members_miss`) and in `sure.cache`
@@ -21,10 +22,14 @@ start state `St.empty`, with no bell in progress (`P := fun _ => False`), at the
 
 * **`loopSide_at17`** (track I15): the same at a state of `I17`, on the sample after `+scc-of`:
   only `AgreeE` and `RInl` at that cache, one member that misses, and the choice of the
-  configuration stay hypotheses.
+  configuration stay hypotheses; the rest predicate `R` holds there when `RK` does (`hRx`: at
+  `RNest` it is `rNest_start`, the sample's `nary.cache` and `mono.cache` being the state's).
 
 What stays a leaf of `LoopHyp` after this file: `ranked`, `loop` (the case split against the
-one-bell SCC), `sweepMay`, `sweepMust`, `doneCall`, `fdata`, `nested`.
+one-bell SCC), `sweepMay`, `sweepMust`, `doneCall`, `fdata` (`nested` is a theorem since track I16).
+
+* **`loop_or_one`**, **`sccCase_split`** (track I16): the three cases of a run are exhaustive, so
+  `LoopHyp.loop` is the case that is left, with a member that misses (`hk0`, `hm0`).
 
 * **`sccGate_one`**: the gate fact of `SccCase.one` (the SCC of one bell with no self call) from
   the VALUE of the gate as `csi_gate_one_soft` gives it, in the shape of `sccGate_loop`: the entry
@@ -44,19 +49,19 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 /-- **THE SIDE FACTS of the loop gate's sample**, from the invariant of the cache, the `sccs`
 entry of the SCC and the rings of `call.cole`. -/
 theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NARY CR : Noun} {r : RealCfg} {xs : ShapeX}
-    {order : List Noun} {kids : Noun → List Noun} {SC0 : Noun} {inl : Noun → Option Nomm} {x : GenRest}
-    {COLE k0 : Noun}
+    {order : List Noun} {kids : Noun → List Noun} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
+    [RestOK SC0 inl R] {x : GenRest} {COLE k0 : Noun}
     (hS : IsSet mugF SCC) (hbell : ∀ k ∈ tapList SCC, ∃ b' : Bell, b'.toNoun = k)
     (hcalls : IsMap mugF CALLS) (hjug : ∀ k v, Get CALLS k v → IsSet mugF v)
     (hrs : r.scc = tapList SCC) (hkids : kids = kidsL (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)))
     (hord : order = dfsOrder kids r.scc) (hcod : xs.cod = nommOf CODE)
     (hxc : x.cache = C NARY CR)
-    (hA : AgreeIP r.env (fun _ => False) x) (hRK : Compiler.RK SC0 inl x)
+    (hA : AgreeIP r.env (fun _ => False) x) (hRx : R x)
     (hsg : SccsGood SC0) (hk0 : k0 ∈ tapList SCC) (hsc : getF mugF k0 SC0 = some (C (A 0) SCC))
     (hm0 : getF mugF k0 NARY = some (A 0))
     (hcole : slot? 190 (C JETS CALLS) = some COLE) (hcm : IsMap mugF COLE)
     (hring : r.env.ring = ringOf COLE) (hrin : ∀ b, RinOk (ringOf COLE b)) :
-    LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids r.env SC0 inl (fun _ => False) x
+    LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids r.env R (fun _ => False) x
       (St.empty : St Noun NeedOrd) COLE := by
   obtain ⟨hns, NR, MO, SC, INL, SU, hc, hNR, hSU, hn, hsu⟩ := hA
   have hca : C NARY CR = cacheN NR MO SC INL SU := hxc.symm.trans hc
@@ -64,7 +69,7 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
     simp only [cacheN, Noun.cell.injEq] at hca; exact hca.1
   subst e1
   have hNC : SccClosed SC0 NARY := by
-    obtain ⟨NR', h2, hcl⟩ := hRK.2
+    obtain ⟨NR', h2, hcl⟩ := (RestOK.rk x hRx).2
     rw [hc] at h2
     have : NR' = NARY := by simpa [cacheN, nock_exec] using h2.symm
     subst this; exact hcl
@@ -123,7 +128,7 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
     rw [ex]; exact ext_refl x
   · have ex : (⟨C NARY CR, x.soft, x.sofs⟩ : GenRest) = x := by
       cases x; simp only at hxc; subst hxc; rfl
-    rw [ex]; exact hRK
+    rw [ex]; exact hRx
 
 /-! ## At a reached state -/
 
@@ -139,23 +144,26 @@ entries kept), the miss of the member as a noun, the rings of `call.cole` (`cole
 * `hk0`, `hm0`: one member of the SCC misses in `nary.cache` (the case is not `SccCase.hit`);
 * `hA`: `AgreeE r.env` at the cache after `+scc-of` (the field `agree` of K's gate record, at the
   cache the state holds: the values of `sure.cache` are the environment's);
-* `hR`: `RInl` there (the `inl` half of the record's `rest`). -/
+* `hR`: `RInl` there (the `inl` half of the record's `rest`);
+* `hRx`: the gate's rest predicate holds there when `RK` does (`id` at `RK`, `rNest_start` at `RNest`). -/
 theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17 st) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
     {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {inl : Noun → Option Nomm}
-    {COLE : Noun} {k0 : Bell}
+    {R : GenRest → Prop} [RestOK (sccsNoun q.2) inl R] {COLE : Noun} {k0 : Bell}
     (hrs : r.scc = tapList (FinMap.setNoun q.1))
     (hkids : kids = kidsL (kidsOf (FinMap.setNoun q.1) (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)))
       st.hot (cacheNoun { st.cache with sccs := q.2 })))
     (hord : order = dfsOrder kids r.scc) (hcod : xs.cod = nommOf (codeNoun flagsOf st.long.code))
     (hA : AgreeE r.env (cuRest (cacheNoun { st.cache with sccs := q.2 })))
     (hR : RInl (sccsNoun q.2) inl (cuRest (cacheNoun { st.cache with sccs := q.2 })))
+    (hRx : Compiler.RK (sccsNoun q.2) inl (cuRest (cacheNoun { st.cache with sccs := q.2 })) →
+      R (cuRest (cacheNoun { st.cache with sccs := q.2 })))
     (hk0 : FinMap.get q.1 k0 = some ()) (hm0 : FinMap.get st.cache.nary k0 = none)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (hring : r.env.ring = ringOf COLE) :
     LoopSide (snP st.long) (FinMap.setNoun q.1) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
       (st.cache.nary.toNoun Straight.toNoun)
       (C (st.cache.mono.toNoun Straight.toNoun) (C (q.2.toNoun FinMap.setNoun) (C st.cache.rest.1 st.cache.rest.2)))
-      r xs order kids r.env (sccsNoun q.2) inl (fun _ => False)
+      r xs order kids r.env R (fun _ => False)
       (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd) COLE := by
   have hg3 := hi.2.good8.good7.good6.good5.good4.good3
   obtain ⟨hsgM, hx, -⟩ := sccOfKeeps_of hS b st.long st.cache.sccs q hg3.good2.cache.sccs hq
@@ -182,9 +190,58 @@ theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17
       obtain ⟨b', -, rfl⟩ := (FinMap.has_setNoun q.1 _).1 ((mem_tapList_set (FinMap.isSet_setNoun q.1) _).1 hk')
       exact ⟨b', rfl⟩)
     (pgoodK_calls st.long).1 (pgoodK_calls st.long).2 hrs hkids hord hcod rfl
-    (agreeIP_of_E _ hA) ⟨hR, pgoodK_nary (c := { st.cache with sccs := q.2 }) hcg.nary⟩ (pgoodK_sccs hsgM)
+    (agreeIP_of_E _ hA) (hRx ⟨hR, pgoodK_nary (c := { st.cache with sccs := q.2 }) hcg.nary⟩) (pgoodK_sccs hsgM)
     ((mem_tapList_set (FinMap.isSet_setNoun q.1) _).2 ((FinMap.has_setNoun q.1 _).2 ⟨k0, hk0, rfl⟩)) hsc hmn
     hcole (cole17 hi hcole).1 hring (rinOk_cole17 hi hcole)
+
+/-- `hRx` of `loopSide_at17` at the rest predicate `RNest` of `LoopHyp` (the sample's `nary.cache`
+and `mono.cache` are the state's): `rNest_start`. -/
+example {F : FinData} {st : PSt} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} {inl : Noun → Option Nomm}
+    (hk : Compiler.RK (sccsNoun q.2) inl (cuRest (cacheNoun { st.cache with sccs := q.2 }))) :
+    RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl
+      (cuRest (cacheNoun { st.cache with sccs := q.2 })) :=
+  rNest_start hk rfl
+
+/-! ## The case split of a run -/
+
+/-- **`loop` OR `one`** (track I16): an SCC noun is not one bell or is one bell that calls itself
+(the field `LoopHyp.loop`), or it is `setOne n` with `NoSelfCall` (the premises `hone`, `hself` of
+`SccCase.one`): `calls` is a map of sets. -/
+theorem loop_or_one {CALLS : Noun} (hcalls : IsMap mugF CALLS) (hjug : ∀ k v, Get CALLS k v → IsSet mugF v)
+    (SCC : Noun) :
+    ((∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∨
+      ∃ n, SCC = setOne n ∧ NoSelfCall n CALLS := by
+  by_cases h : ∃ n, SCC = C n (C (A 0) (A 0))
+  · obtain ⟨n, rfl⟩ := h
+    by_cases hc : CalleeIn CALLS n n
+    · exact Or.inl (Or.inr ⟨n, rfl, hc⟩)
+    · refine Or.inr ⟨n, rfl, ?_⟩
+      rcases getF_cases (k := n) hcalls with h0 | ⟨CB, hCB⟩
+      · exact Or.inl h0
+      · have hg : Get CALLS n CB := getF_get_map hcalls hCB
+        exact Or.inr ⟨CB, hCB, hjug n CB hg, fun hh => hc ⟨CB, hg, hh⟩⟩
+  · exact Or.inl (Or.inl fun n e => h ⟨n, e⟩)
+
+/-- **THE THREE CASES OF A RUN, EXHAUSTIVE** (track I16): at any state, an SCC and a cache are a hit
+(the premise of `SccCase.hit`), or the SCC is one bell with no self call (`hone`, `hself` of
+`SccCase.one`), or the field `loop` of `LoopHyp` holds and one member misses in `nary.cache` (`hk0`,
+`hm0` of `loopSide_at17`).  So `LoopHyp.loop` is no leaf: it is the case that is left. -/
+theorem sccCase_split (st : PSt) (sc : FinMap Bell Unit) (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
+    (∀ b, sc.1 b = some () → (c0.nary.1 b).isSome) ∨
+      (∃ n, FinMap.setNoun sc = setOne n ∧ NoSelfCall n (callsNoun st.long)) ∨
+      (((∀ n, FinMap.setNoun sc ≠ C n (C (A 0) (A 0))) ∨
+          ∃ n, FinMap.setNoun sc = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) ∧
+        ∃ k0, FinMap.get sc k0 = some () ∧ FinMap.get c0.nary k0 = none) := by
+  by_cases hh : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome
+  · exact Or.inl hh
+  · refine Or.inr ?_
+    rcases loop_or_one (pgoodK_calls st.long).1 (pgoodK_calls st.long).2 (FinMap.setNoun sc) with hl | ho
+    · refine Or.inr ⟨hl, ?_⟩
+      refine Classical.byContradiction fun hno => hh fun b hb => ?_
+      cases e : c0.nary.1 b with
+      | some v => rfl
+      | none => exact absurd ⟨b, hb, e⟩ hno
+    · exact Or.inl ho
 
 /-! ## The one-bell case -/
 

@@ -1,28 +1,27 @@
-import lemmas.Glue.SccFinalSide
+import lemmas.Glue.SccLeaf
+import lemmas.Compiler.CompSccLoopSoft2Ent
 
 /-!
-# The rest predicate that carries the nested writes (track I15, LEDGER 10 row 17)
+# The rest predicate that carries the nested writes (tracks I15, I16, LEDGER 10 row 17)
 
-`LoopHyp.nested` (`Glue/SccFinalOf.lean`) is a leaf because the rest predicate of the loop gate,
-`RK SC0 inl`, says nothing of the CONTENT of `nary.cache` nor of `mono.cache`.  Here is the rest
-predicate that does, with the facts a loop gate over a general rest predicate asks of it, and the
-consumer: `nested` from the gate's own conclusion at this predicate.
+The rest predicate `RK SC0 inl` says nothing of the CONTENT of `nary.cache` nor of `mono.cache`, so
+with the loop gate stated at it the writes of nested compiles were a leaf (`LoopHyp.nested`).  Since
+track I16 the gate `csi_gate_ranked_soft2F` is over any rest predicate with `RestOK`
+(`Compiler/CompSccLoopMemStep.lean`), and here is the one `LoopHyp` (`Glue/SccFinalOf.lean`, which
+imports this file) is stated at:
 
+* `FinW F st k v`: the pair `[k v]` is a bell and the noun of the soft model's straight
+  (`finishLFCS2`) at data `F` admits.
 * `RNest F st NARY MONO SC0 inl x`: `RK SC0 inl x`, `mono.cache` of `x` is `MONO`, and every pair
-  of its `nary.cache` is a pair of `NARY` or a `FinW` (the soft model's straight at data of `F`).
-* `rNest_rk` (it implies `RK`), `rNest_sure` (it does not read `sure.cache`: `hRR` of
-  `memGate_sweep_real`, `memGate_done_realS2`), `rNest_inl` (kept when `inl.cache` is replaced as
-  `+inlined` does, `InlKeep`: the sweeps), `rNest_start` (it holds of the sample).
-* **`nested_of_rNest`**: the statement of `LoopHyp.nested` from the relation `LoopRS .. (QK env
-  (RNest ..) ..)` at the loop's last cache `[NR REST]` and `UniSpec NR M NARYU`, which are in the
-  conclusion of `csi_gate_ranked_soft2F`.
+  of its `nary.cache` is a pair of `NARY` or a `FinW`.
+* `rNest_rk`, `rNest_sure`, `rNest_inl`: the three fields of `RestOK`; the instance `restOK_rNest`.
+  `rNest_start`: it holds of the sample.
+* **`nested_of_rNest`**: what was `LoopHyp.nested`, from the relation `LoopRS .. (QK env (RNest ..)
+  ..)` at the loop's last cache `[NR REST]` and `UniSpec NR M NARYU`, which are in the conclusion of
+  `csi_gate_ranked_soft2F`.
 
-NOT done (the brief's aim 3): the gate `csi_gate_ranked_soft2F` still takes `RK SC0 inl`.  Its
-uses of `RK` are `rK_sure` (through `memGate_may_K`, `memGate_must_K`, `memGate_done_KS2`) and
-`eM_start` under `InlKeep` (through `memSweepCall_of_A`, `memSweepCall_of_KR`): the three facts
-above.  Once the gate is over a rest predicate with them, `nested` is this theorem, and what is
-left of it is in the leaf `doneCall` at `RNest`: a nested compile of a callee's SCC writes `FinW`s
-(K's `CalleeCompiledP` at `RNest`, by induction on heights).
+What is left of `nested` is in the leaf `doneCall` at `RNest`: a nested compile of a callee's SCC
+writes `FinW`s and keeps `mono.cache` (K's `CalleeCompiledP` at `RNest`, by induction on heights).
 -/
 
 set_option linter.unusedVariables false
@@ -32,6 +31,15 @@ namespace SkaModel
 namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
+
+/-- **A pair of the new `nary.cache` that is the soft model's straight at the final pass's data**
+(the right disjunct of `SccFinal.nary`, as nouns). -/
+def FinW (F : FinData) (st : PSt) (k v : Noun) : Prop :=
+  ∃ (b' : Bell) (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd) (cape : Cape) (data : Noun)
+    (s : Straight (TreapMap mugF)), k = b'.toNoun ∧ v = s.toNoun ∧ F st b' env nm ord pes ∧
+    b'.less = Sock.mk cape data ∧ (realOf st.long.code b').isSome ∧
+    Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+      (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s
 
 /-- **The rest predicate with the nested writes**: `RK`, `mono.cache` is `MONO`, and every pair of
 `nary.cache` is a pair of `NARY` (the sample's) or a `FinW`. -/
@@ -65,6 +73,12 @@ theorem rNest_inl {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl : Noun �
   obtain ⟨-, -, rfl, -, -⟩ := hc1
   obtain ⟨rfl, rfl, -⟩ := hc
   exact ⟨⟨⟨_, _, INL', _, rfl, hm, hin⟩, NRc, (cacheN_slot2 _ _ _ _ _).trans e, hcl⟩, _, _, rfl, hw⟩
+
+instance restOK_rNest {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl : Noun → Option Nomm} :
+    RestOK SC0 inl (RNest F st NARY MONO SC0 inl) where
+  rk := fun _ h => rNest_rk h
+  sure := rNest_sure
+  inl := fun _ _ _ _ _ _ _ _ h hm hin => rNest_inl h hm hin
 
 /-- `RNest` holds of the sample: its `nary.cache` is `NARY`, its `mono.cache` is `MONO`. -/
 theorem rNest_start {F : FinData} {st : PSt} {NARY MONO SC0 REST : Noun} {inl : Noun → Option Nomm} {x : GenRest}

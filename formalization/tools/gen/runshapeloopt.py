@@ -25,6 +25,16 @@ REPS = [
      "inside the sweeps**: the sweeps' calls from `SweepLeftT` (track A's threaded branch, K's leaf\n"
      "`SweepMissStep` per outside callee), ", 1),
     ("theorem csi_gate_ranked_soft2F", "theorem csi_gate_ranked_soft2T", 1),
+    # track I16: the source is over a rest predicate `R` with `RestOK`; `memSweepCall_of_AT` is
+    # stated at `RK SC0 inl`, so the copy is the instance there
+    ("final state `s` (the states since track I14).  Track I16: over a rest predicate `R` with `RestOK`\n"
+     "(`RK SC0 inl`, or one that says more of the caches the loop goes through: `Glue.RNest`). -/",
+     "final state `s` (the states since track I14).  At the rest predicate `RK SC0 inl`\n"
+     "(`memSweepCall_of_AT` is stated there). -/", 1),
+    ("    (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm} (R : GenRest → Prop) [RestOK SC0 inl R]\n"
+     "    (P : Noun → Prop) (x : GenRest)\n",
+     "    (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest)\n", 1),
+    ("env R P", "env (RK SC0 inl) P", 13),
     ("SweepLeft r xs order kids inl P Mode.may", "SweepLeftT r xs order kids inl env (RK SC0 inl) P SCC x Mode.may", 1),
     ("SweepLeft r xs order kids inl P Mode.must", "SweepLeftT r xs order kids inl env (RK SC0 inl) P SCC x Mode.must", 1),
     ("memSweepCall_of_A ", "memSweepCall_of_AT ", 2),
@@ -34,7 +44,7 @@ for a, b, n in REPS:
     if c != n:
         sys.exit(f"replacement {a!r}: {c} occurrences, expected {n}")
     body = body.replace(a, b)
-for bad in ["SweepLeft r", "memSweepCall_of_A ", "soft2F"]:
+for bad in ["SweepLeft r", "memSweepCall_of_A ", "soft2F", "RestOK", " R "]:
     if bad in body:
         sys.exit(f"left over: {bad!r}")
 
