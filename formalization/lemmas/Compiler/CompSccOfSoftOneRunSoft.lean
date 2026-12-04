@@ -9,11 +9,10 @@ import lemmas.Compiler.CompSccLoopSweepA
 soft class `SoftChainOk2 .. true ..` (`CompRunSoftChain2.lean`: 20 of the 22 soft one-bell
 compiles of the corpus have that shape, `tools/hoon/softclass.txt`).
 
-* **`oneRunS_of_link`**: `OneRunS` from the gate (`InlGateSt`) and ANY threaded soft-shape link
-  from the entry state, at a pair `X x`, `Y x` per miss rest `x` such that `EMD .. x` at the rest
-  the gate leaves gives `X x` there, and `Y x` from there gives `EMDS .. x` (the finish reads the
-  cache only).  `oneRunS_of_run` (`CompSccOfSoftOneRun.lean`, not this track's file) is its
-  instance at `XN (EMD ..) ~`, `ExtE (EMD ..)` with `crxts_of_xtE`: the `example` below.
+* `oneRunS_of_link` (K26; since K28 in `CompSccOfSoftOneRun.lean`, where `oneRunS_of_run` is its
+  instance): `OneRunS` from the gate (`InlGateSt`) and ANY threaded soft-shape link from the entry
+  state, at a pair `X x`, `Y x` per miss rest `x` such that `EMD .. x` at the rest the gate leaves
+  gives `X x` there, and `Y x` from there gives `EMDS .. x` (the finish reads the cache only).
 * **`oneRunS_of_softChain`**: the instance at `XN (EMDS ..) ~`, `ExtSE (EMDS ..)` with the class
   theorem `comp_run_softChain2`.  What is left is the class itself at every miss rest.
 * `sofRetS_of_test`: the push of `sof` is `&` at every rest, from the MODEL fact
@@ -37,86 +36,6 @@ open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Comp SkaModel.SccLoop SkaMode
 set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
-
-/-- **`OneRunS` from the gate and a threaded soft-shape link**, at any pair `X x`, `Y x` that
-starts at `EMD` and ends in `EMDS`.  `st` is any loop state with no `sure` entry at `b`. -/
-theorem oneRunS_of_link {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
-    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
-    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
-    (X : GenRest → GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → GenRest → Prop)
-    (hX : ∀ x y, EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x y → X x y (A 1) (A 0))
-    (hY : ∀ x y z, EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x y → Y x y z →
-      EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x z)
-    (hlink : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
-      CompRunAtXTS (runLCS2 envb snd Option.none)
-        (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) (X x) (Y x) nm CGoalL.done []
-        (GenSf.ofGen genEntry)) :
-    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
-  intro x NR CR hA hR hcx h0
-  have hI := hcoh_of_entries G x hR
-  have hA' := hA
-  have hR' := hR
-  obtain ⟨hns, NRa, MOa, SCa, INLa, SUa, hc1, hnr, hsu, hag, hsa⟩ := hA'
-  obtain ⟨⟨⟨⟨NR1, MO1, INL1, SU1, hc2, hil, hin⟩, -⟩, -⟩, -⟩ := hR'
-  have e12 := hc2.symm.trans hc1
-  simp only [cacheN, Noun.cell.injEq] at e12
-  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := e12
-  have eNR : NR = NR1 := by
-    have e := hcx.symm.trans hc1; simp only [cacheN, Noun.cell.injEq] at e; exact e.1
-  subst eNR
-  have hsu0 : getF mugF b.toNoun SU1 = some (A 0) := by
-    rcases getF_cases (k := b.toNoun) hsu with h | ⟨v, hv⟩
-    · exact h
-    · obtain ⟨-, u, hu⟩ := hsa b v hv hPb
-      exact absurd (hu.symm.trans h0) (by simp)
-  rw [hc1] at hI
-  obtain ⟨CA1, hn, hik, -⟩ := inlKeep_closed G hI hsc hinl
-  have hPS : ∀ k ∈ tapList (setOne b.toNoun), ¬ P k := by
-    intro k hk; rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact hPb
-  have hQ : QK env (RKD SC0 MO0 inl Pf) P (setOne b.toNoun) x x.cache :=
-    ⟨agreeIP_mono (fun k h => Or.inl h) hA, ext_refl x, hR, NR, CR, hcx, fun k hk => by
-      rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact h0⟩
-  have hsh : SureHolds (tapList (setOne b.toNoun)) st.sure x.cache :=
-    ⟨SU1, by rw [hc1]; exact cacheN_slot31 _ _ _ _ _, fun k hk => by
-      rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact Or.inr ⟨hst, hsu0⟩⟩
-  have hE0 : EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x (cuRest CA1) :=
-    eMD_start hPS hQ hsh (hc1 ▸ hik)
-  refine ⟨CA1, (hcx.symm.trans hc1) ▸ hn, X x, Y x, hlink x hA hR, hX x _ hE0, ?_⟩
-  intro x1 hy
-  obtain ⟨hA1, hR1, hQ1, hS1⟩ := hY x _ x1 hE0 hy
-  obtain ⟨⟨⟨⟨C1, C2, C4, SURE, hc, -, -⟩, -⟩, -⟩, -⟩ := hR1
-  refine ⟨C1, C2, C4, SURE, hc, hc ▸ hQ1, ?_⟩
-  obtain ⟨S0, h31, hall⟩ := hS1
-  rw [hc, cacheN_slot31] at h31
-  obtain rfl := Option.some.inj h31
-  rcases hall b.toNoun (by rw [tapList_setOne]; exact List.mem_singleton.2 rfl) with ⟨v, hv, -⟩ | ⟨-, hg⟩
-  · rw [hst] at hv; cases hv
-  · exact hg
-
-/-- The statement of `oneRunS_of_run` (a callee whose run has no soft event, a plain model `R`) is
-the instance of `oneRunS_of_link` at `XN (EMD ..) ~`, `ExtE (EMD ..)`. -/
-example {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
-    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
-    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
-    (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
-    (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
-      = (R nm CGoalL.done [] genEntry).map embS)
-    (hrun : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
-      CompRunAtXT R (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
-        (XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
-        (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) nm CGoalL.done [] genEntry) :
-    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf :=
-  oneRunS_of_link G env envb snd b nm P Pf hPb hsc hinl st hst
-    (fun x => XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
-    (fun x => ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
-    (fun x y h => ⟨h, rfl, rfl⟩) (fun x y z h hy => eMDS_of (hy.2 h))
-    (fun x hA hR => crxts_of_xtE hsim (fun x x' h0 hy => hy.1.1.trans h0) (hrun x hA hR))
 
 /-- **`OneRunS` at a callee whose nomm is in the soft class** (`SoftChainOk2 .. true ..`: the soft
 tail call `[%2 [%0 1] [%1 f]]` under `%7`, cons, `%0`, `%1`, `%10` and dropped hints): the class

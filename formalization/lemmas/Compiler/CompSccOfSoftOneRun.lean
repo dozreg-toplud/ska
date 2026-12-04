@@ -105,22 +105,22 @@ theorem inlKeep_closed {code : Bell → Option Nomm} {calls : Bell → Bell → 
   obtain ⟨c, f', m, rfl, hm', rfl⟩ := hcoh k v hk
   exact ⟨m, G.inlC c f' m hm', rfl⟩
 
-/-- **`OneRunS` at a callee whose run has no soft event**, from the gate and the run link of a
-plain model.  `st` is any loop state with no `sure` entry at `b` (the state of the one-bell loop
-before its final pass). -/
-theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+/-- **`OneRunS` from the gate and a threaded soft-shape link**, at any pair `X x`, `Y x` that
+starts at `EMD` and ends in `EMDS`.  `st` is any loop state with no `sure` entry at `b`. -/
+theorem oneRunS_of_link {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
-    (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
-    (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
-      = (R nm CGoalL.done [] genEntry).map embS)
-    (hrun : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
-      CompRunAtXT R (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
-        (XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
-        (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) nm CGoalL.done [] genEntry) :
+    (X : GenRest → GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → GenRest → Prop)
+    (hX : ∀ x y, EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x y → X x y (A 1) (A 0))
+    (hY : ∀ x y z, EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x y → Y x y z →
+      EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st x z)
+    (hlink : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
+      CompRunAtXTS (runLCS2 envb snd Option.none)
+        (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) (X x) (Y x) nm CGoalL.done []
+        (GenSf.ofGen genEntry)) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
   intro x NR CR hA hR hcx h0
   have hI := hcoh_of_entries G x hR
@@ -151,11 +151,9 @@ theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → 
       rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact Or.inr ⟨hst, hsu0⟩⟩
   have hE0 : EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x (cuRest CA1) :=
     eMD_start hPS hQ hsh (hc1 ▸ hik)
-  refine ⟨CA1, (hcx.symm.trans hc1) ▸ hn, XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none,
-    ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x),
-    crxts_of_xtE hsim (fun x x' h0 hy => hy.1.1.trans h0) (hrun x hA hR), ⟨hE0, rfl, rfl⟩, ?_⟩
+  refine ⟨CA1, (hcx.symm.trans hc1) ▸ hn, X x, Y x, hlink x hA hR, hX x _ hE0, ?_⟩
   intro x1 hy
-  obtain ⟨hA1, hR1, hQ1, hS1⟩ := hy.2 hE0
+  obtain ⟨hA1, hR1, hQ1, hS1⟩ := hY x _ x1 hE0 hy
   obtain ⟨⟨⟨⟨C1, C2, C4, SURE, hc, -, -⟩, -⟩, -⟩, -⟩ := hR1
   refine ⟨C1, C2, C4, SURE, hc, hc ▸ hQ1, ?_⟩
   obtain ⟨S0, h31, hall⟩ := hS1
@@ -164,6 +162,29 @@ theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → 
   rcases hall b.toNoun (by rw [tapList_setOne]; exact List.mem_singleton.2 rfl) with ⟨v, hv, -⟩ | ⟨-, hg⟩
   · rw [hst] at hv; cases hv
   · exact hg
+
+/-- **`OneRunS` at a callee whose run has no soft event**, from the gate and the run link of a
+plain model.  `st` is any loop state with no `sure` entry at `b` (the state of the one-bell loop
+before its final pass). -/
+theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
+    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
+    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
+    (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
+    (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
+      = (R nm CGoalL.done [] genEntry).map embS)
+    (hrun : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
+      CompRunAtXT R (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
+        (XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
+        (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) nm CGoalL.done [] genEntry) :
+    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf :=
+  oneRunS_of_link G env envb snd b nm P Pf hPb hsc hinl st hst
+    (fun x => XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
+    (fun x => ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
+    (fun x y h => ⟨h, rfl, rfl⟩) (fun x y z h hy => eMDS_of (hy.2 h))
+    (fun x hA hR => crxts_of_xtE hsim (fun x x' h0 hy => hy.1.1.trans h0) (hrun x hA hR))
 
 /-- **`hrun` of `oneRunS_of_run` from the class theorem at `mono` `|`** (K18): on a nomm of the
 class `HintOkM` whose direct calls meet `CallOkTNG` at `E` / `ExtE E` (`HintCallsM false`: `sof`
