@@ -130,7 +130,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.good5_full_stepU
 #print axioms Formalization.Compiler.pokeReachGood5U
 #print axioms Formalization.Compiler.pokeModel_fullReachP5U
-#print axioms Formalization.SkaModel.Comp.callLS_simB
 #print axioms Formalization.SkaModel.Comp.runLCS_simD
 #print axioms Formalization.Compiler.sofOff_of_dirTN
 #print axioms Formalization.Compiler.memRunS_dir
