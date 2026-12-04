@@ -346,7 +346,11 @@ a key `b` with entry `e`: what is NOT a theorem under the fields of `GateRest8` 
 by `sccGate_of_case` and `cacheDec_of_out`, and since track I23 `nmDec` (the field `top` until then,
 false at a hit: `topDecSh_hit_false`) by `maps_of_out`; so `NM` and `CA` are no parameters any more (the
 theorem produces them), and the leaves that speak of the cache after the gate (`agree`, `callees`)
-are asked at whatever the gate returns. -/
+are asked at whatever the gate returns.  Track I23: the field `nmDec` (until then `top`, false at a
+hit of a multi-bell SCC) and the field `agree` are DERIVED too (`maps_of_out`, `sccRet_of_case`); in
+the place of the leaf `agree` stand the state fact `agree0` (the cache BEFORE the gate), the model
+fact `henv` inside `scc`, and the agreement at one bell inside `one`; `callees` alone is asked at
+what the gate returns. -/
 structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- A STATE FACT with a keeper: every entry of `inl.cache` is the model's nomm of its key
@@ -361,23 +365,37 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
   kinds of `UnaryRun` pair) it is `sccCase_run17` (restated by track I23) from `LoopLeaves` at
   `inlSt` at the state itself and the one-bell gate fact.
   What is not a theorem under it: in the loop case `LoopOwn.ranked` and `fdata` (M), `sweepMay`,
-  `sweepMust`, `doneCall` (P), the configuration's `agree` (P with M) and `rinl` (state fact, from
-  `inl0`); in the one-bell case the gate fact `SccGate` (P, `sccGate_one` from `OneRunS`). -/
-  scc : ∃ F : FinData, SccCase F (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) st
-    (sccSet st.long.code b) st.cache
-  /-- On an SCC of ONE bell with no self call the gate returns, and the cache it returns keeps `RK`
-  (`SccRet`).  What is left of the old leaves `csi` and `rest`, and weaker than both (it is their
-  conjunction at one of three cases).  A PILL LINK with one model fact: `csi_gate_one_soft` gives
-  the value, which is a return when the model's finish `finishLFCS2` answers (M); `RK` of the
-  returned cache asks that the member's run keeps `RK` (P, K's `OneRunS`). -/
+  `sweepMust`, `doneCall` (P), the configuration's `agree` (state fact: `agree0`) and `rinl` (state
+  fact, from `inl0`); in the one-bell case the gate fact `SccGate` (P, `sccGate_one` from `OneRunS`).
+  Track I23: the case is at the record's ENVIRONMENT (`envTab ..`, a parameter of `SccCase`), and
+  its loop case carries the MODEL FACT `henv` (`LoopEnvIs`: the table's need and sure need of each
+  member are what the model's loop on the case's configuration ends with; named, not proved; in
+  content `NestLoopLeaves.henv`, LEDGER 10.3 F8). -/
+  scc : ∃ F : FinData, SccCase F (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code)
+    (envTab cf st.long COLE (A 0) sof) st (sccSet st.long.code b) st.cache
+  /-- On an SCC of ONE bell with no self call WHOSE BELL MISSES in `nary.cache` (track I23: at a hit
+  the leaf is not asked, `csi_hit_at`) the gate returns, and the cache it returns keeps `RK` and
+  agrees with the table's needs and sure needs (`SccRet`; the agreement since track I23: what the
+  leaf `agree` asked, at this one case of three).  A PILL LINK with model facts: `sccRet_one` gives
+  it from the value of `csi_gate_one_soft` when the model's finish `finishLFCS2` answers (M), the
+  member's run keeps `RK` and, with the bell in progress, the agreement (P, K's `OneRunS`), and the
+  table reads the need of the model's straight and its `sure` at the bell (M). -/
   one : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
-    SccRet (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) st (sccSet st.long.code b) st.cache
-  /-- The cache the gate returns agrees with the table's needs and sure needs (`AgreeE`).  A PILL
-  LINK at the table's witnesses (tracks I and M: the entries the compile leaves are the table's). -/
-  agree : ∀ NM CA, nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b))
-      (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
-        = some (C NM CA) →
-    AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest CA)
+    (∃ k, (sccSet st.long.code b).1 k = some () ∧ st.cache.nary.1 k = none) →
+    SccRet (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (envTab cf st.long COLE (A 0) sof) st
+      (sccSet st.long.code b) st.cache
+  /-- A STATE FACT (track I23; no keeper proved): the cache the state holds, BEFORE the gate, agrees
+  with the table's needs and sure needs (`AgreeE`: every `nary.cache` entry holds the table's need
+  of its bell and has a `sure.cache` entry, every `sure.cache` entry is the table's sure need and
+  has a `nary.cache` entry).  It stands where the leaf `agree` stood, which asked the same of the
+  cache AFTER the gate: that is now derived (`sccRet_of_case`), from this at a hit (the cache is
+  unchanged), from the pill half `agreeIP_uni` and the model fact `henv` of `scc` in the loop case,
+  from `one` at one bell.  Its content is a fact of the TABLE MODEL against the compiler's caches
+  (tracks I and M: every entry a returned compile left is the table's, also after the table grew:
+  the second kind of `UnaryRun` pair holds the cache of the state before `+ska-poke` and the table
+  after it).  Executed shadow: `tools/hoon/hitfields.txt`, `%same` (the members' entries equal a
+  cold compile at the state's table, 19 pairs, after a later poke too). -/
+  agree0 : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest (cacheNoun st.cache))
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
   OF THE CODE TABLE, decidable on the nomm (track K; false only at a `%10` at axis `0`). -/
   cls : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true
@@ -454,7 +472,7 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     intro k hk
     exact ((pgoodK_sccs hcg.sccs _ _ (sccs_getF hS)).2.2 k hk).1
   obtain ⟨F, hc⟩ := lv.scc
-  obtain ⟨NM, CA, hret, hrest⟩ := sccRet_of_case hc hrk hsc lv.one
+  obtain ⟨NM, CA, hret, hrest, hagr⟩ := sccRet_of_case hc hrk lv.agree0 hsc lv.one
   have hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
     rw [cu_csi_eq]
@@ -462,7 +480,6 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
   have hout := sccGate_of_case hc NM CA hret
   have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := cacheDec_of_out hout
   have hnm : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun := (maps_of_out hout).2
-  have hagr := lv.agree NM CA hcsi
   have hcl := lv.cls
   have hcal := lv.callees NM CA hcsi
   refine ⟨NM, CA, ?_⟩
@@ -485,9 +502,10 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
 class `W` holds, the record of leaves `GateLeaves` at some test `sof`.  At the top theorem's
 class `W := UnaryRun ArP` these are the 9 named hypotheses that stand under `hG` (6 fields of
-`GateLeaves`: `inl0`, `scc`, `one`, `agree`, `cls`, `callees`; 3 of `TableLeaves`: `ans`,
+`GateLeaves`: `inl0`, `scc`, `one`, `agree0`, `cls`, `callees`; 3 of `TableLeaves`: `ans`,
 `oneOut`, `loop`; owners and kinds in the docstrings of the fields).  Track I23: the leaf `top` is
-gone with the field (`nmDec` is derived).  Since I22 `csi`, `rest`, `dec`
+gone with the field (`nmDec` is derived), and the leaf `agree` (the cache AFTER the gate) is derived
+from `agree0` (a state fact, the cache before it), `henv` in `scc` and `one`.  Since I22 `csi`, `rest`, `dec`
 are gone: `scc` (the case of the proved gates), `one` (the one-bell return) and `inl0` (a state
 fact) stand in their place.  Until track N8
 there were 14: `means` and `trap` are clauses of the poke invariant since N8 (`PGood4.sites`),

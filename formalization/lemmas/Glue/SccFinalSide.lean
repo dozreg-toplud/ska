@@ -309,24 +309,27 @@ I23; a state of `I17` until then), for the SCC and the cache
 is no leaf.  `hone`: the gate fact of an SCC of one bell with no self call (`sccGate_one` decodes
 it from `csi_gate_one_soft`).  `hloop`: in the case that is left (`LoopHyp.loop`, and a member that
 misses), a configuration with `LoopLeaves`.  By `sccCase_split`.  Track I22: at ANY model `inl`
-of `inl.cache` (a parameter of `SccCase` now); `hloop` gives the leaves at that `inl`. -/
+of `inl.cache` (a parameter of `SccCase` now); `hloop` gives the leaves at that `inl`.  Track I23:
+at any environment `env` (a parameter of `SccCase` too); `hloop` gives a configuration whose
+environment is `env`, and with `LoopLeaves` the model fact `LoopEnvIs` (`env` reads at the members
+what the model's loop ends with: NAMED, not proved). -/
 theorem sccCase_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData}
     {st : PSt} (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
-    {inl : Noun → Option Nomm}
+    {inl : Noun → Option Nomm} {env : Comp.CallEnv}
     (hone : ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
       SccGate F st q.1 { st.cache with sccs := q.2 })
     (hloop : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
         ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
-      ∃ r xs order kids nout COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
-    SccCase F (sccsNoun q.2) inl st q.1 { st.cache with sccs := q.2 } := by
-  rcases sccCase_split st q.1 { st.cache with sccs := q.2 } with hh | ⟨n, hn, hself⟩ | ⟨hl, k0, hk0, hm0⟩
-  · exact SccCase.hit hh
+      ∃ r xs order kids nout COLE, r.env = env ∧ LoopLeaves F st q r xs order kids nout inl COLE ∧
+        LoopEnvIs env (snP st.long) r xs order kids (St.empty : St Noun NeedOrd)) :
+    SccCase F (sccsNoun q.2) inl env st q.1 { st.cache with sccs := q.2 } := by
+  rcases sccCase_split st q.1 { st.cache with sccs := q.2 } with hh' | ⟨n, hn, hself⟩ | ⟨hl, k0, hk0, hm0⟩
+  · exact SccCase.hit hh'
   · exact SccCase.one n hn hself (hone n hn hself)
-  · obtain ⟨r, xs, order, kids, nout, COLE, L⟩ := hloop hl ⟨k0, hk0, hm0⟩
-    exact SccCase.loop r xs order kids nout r.env (fun _ => False)
-      (cuRest (cacheNoun { st.cache with sccs := q.2 })) St.empty COLE (loopHyp_at17 hS hg6 hh hq L hl hk0 hm0)
+  · obtain ⟨r, xs, order, kids, nout, COLE, rfl, L, henv⟩ := hloop hl ⟨k0, hk0, hm0⟩
+    exact SccCase.loop r xs order kids nout St.empty COLE (loopHyp_at17 hS hg6 hh hq L hl hk0 hm0) henv
 
 /-- **THE CASE AT THE STATE OF THE GATE OF `+compile-unary`** (track I22; restated by track I23):
 the leaf `scc` of `Glue.GateLeaves`, word for word, at ANY pair where the gate record is asked: a
@@ -341,18 +344,19 @@ STATE AND IS ALL THAT IS READ: `PGood6` and `jets-hot = ~` (`loopSide_at17` read
 own "before": the key has its entry `S`, so `+scc-of` is a hit and returns `[S sccs.cache]`
 (`sccOfP_hit`), `S` is `sccSet ..` (`SccsIs`), and the cache with `sccs := sccs` is the cache.  So
 no state before is named, `F` is not weakened to `fun _ => F st`, and `sccCase_cache` is not
-needed. -/
+needed.  Track I23 (aim 4): at the environment `env` of the gate record, with the model fact
+`LoopEnvIs` beside `LoopLeaves` (as `sccCase_at17`). -/
 theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData}
     {st : PSt} (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell} {S : FinMap Bell Unit}
-    (hin : FinMap.get st.cache.sccs b = some S) {inl : Noun → Option Nomm}
+    (hin : FinMap.get st.cache.sccs b = some S) {inl : Noun → Option Nomm} {env : Comp.CallEnv}
     (hone : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
       SccGate F st (sccSet st.long.code b) st.cache)
     (hloop : ((∀ n, FinMap.setNoun (sccSet st.long.code b) ≠ C n (C (A 0) (A 0))) ∨
         ∃ n, FinMap.setNoun (sccSet st.long.code b) = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
       (∃ k0, FinMap.get (sccSet st.long.code b) k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
-      ∃ r xs order kids nout COLE,
-        LoopLeaves F st (sccSet st.long.code b, st.cache.sccs) r xs order kids nout inl COLE) :
-    SccCase F (sccsNoun st.cache.sccs) inl st (sccSet st.long.code b) st.cache := by
+      ∃ r xs order kids nout COLE, r.env = env ∧ LoopLeaves F st (sccSet st.long.code b, st.cache.sccs) r xs order kids nout inl COLE ∧
+        LoopEnvIs env (snP st.long) r xs order kids (St.empty : St Noun NeedOrd)) :
+    SccCase F (sccsNoun st.cache.sccs) inl env st (sccSet st.long.code b) st.cache := by
   have eS : S = sccSet st.long.code b := hg6.good5.sccsIs b S hin
   subst eS
   have hq : Ar.sccOf b st.long st.cache.sccs = some (sccSet st.long.code b, st.cache.sccs) := by
@@ -360,8 +364,10 @@ theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (Tre
     exact sccOfP_hit hin
   exact sccCase_at17 hS hg6 hh hq hone hloop
 
-/-- **`SccFinal` at `I17` from the two leaves** (track I17): `sccFinal_of_cases` with
-`sccCase_at17` at every state. -/
+/-- **`SccFinal` at `I17` from the two leaves** (track I17): `sccFinal_of` with the three gates
+(`sccCase_split`: `sccGate_hit`, the leaf `hone`, `sccGate_loop` at `loopHyp_at17`).  Track I23: no
+longer through `SccCase`, whose loop case now carries the model fact `LoopEnvIs` of the gate
+record's environment, which `SccFinal` does not need; the statement is unchanged. -/
 theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (hS : Ar.sccOf = sccOfP) {F : FinData}
     (hone : ∀ (st : PSt) (b : Bell) q, I17 st → Ar.sccOf b st.long st.cache.sccs = some q →
       ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
@@ -372,15 +378,12 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
       ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
     SccFinal Ar F I17 :=
-  sccFinal_of_cases hAr fun st b _ q hi _ _ hq => by
-    by_cases hp : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
-        ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) ∧
-      ∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none
-    · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop st b q hi hq hp.1 hp.2
-      exact ⟨_, inl, sccCase_at17 hS hi.2.good8.good7.good6 hi.2.hot hq (hone st b q hi hq)
-        fun _ _ => ⟨r, xs, order, kids, nout, COLE, L⟩⟩
-    · exact ⟨_, fun _ => none, sccCase_at17 hS hi.2.good8.good7.good6 hi.2.hot hq (hone st b q hi hq)
-        fun h1 h2 => absurd ⟨h1, h2⟩ hp⟩
+  sccFinal_of hAr fun st b _ q hi _ _ hq => by
+    rcases sccCase_split st q.1 { st.cache with sccs := q.2 } with hh | ⟨n, hn, hself⟩ | ⟨hl, k0, hk0, hm0⟩
+    · exact sccGate_hit F st q.1 _ hh
+    · exact hone st b q hi hq n hn hself
+    · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop st b q hi hq hl ⟨k0, hk0, hm0⟩
+      exact sccGate_loop rfl (loopHyp_at17 hS hi.2.good8.good7.good6 hi.2.hot hq L hl hk0 hm0)
 
 /-! ## The one-bell case -/
 
@@ -435,13 +438,51 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
       · exact Or.inr ⟨⟨Sock.mk cape DATA, FOL⟩, env, nm, ord, none, cape, DATA, s, rfl, rfl, hF, rfl, hreal, hfin⟩
       · exact hnest k v h
 
-/-- **THE ONE-BELL CASE, THE RETURN AND `RK`** (track I22; what the leaf `one` of
+/-- **`AgreeE` after the two puts of the one-bell gate** (track I23; a PILL-SIDE fact of the nouns,
+the one-bell twin of `agreeIP_uni`): the cache `[C1 C2 C3 C4 SURE]` the member's run leaves agrees
+with `env` with the bell `b` in progress (`hag`), the gate puts the straight `s` at `b` in `C1`
+(`hout`, `hmo`: the map `out`) and the bell's `sure` at `b` in `SURE` (`hputS`).  So the returned
+cache agrees with `env` with no bell in progress, PROVIDED `env` reads the need of `s` and that
+`sure` at `b` (`hneed`, `hsure`: facts of the MODEL and of the environment). -/
+theorem agreeE_putOne {env : Comp.CallEnv} {C1 C2 C3 C4 SURE SURE' out : Noun} {b : Bell}
+    {s : Straight (TreapMap mugF)} {sur : NeedOrd}
+    (hag : AgreeIP env (fun k => k = b.toNoun) (cuRest (cacheN C1 C2 C3 C4 SURE)))
+    (hmo : IsMap mugF out)
+    (hout : ∀ k v, Get out k v ↔ (k = b.toNoun ∧ v = s.toNoun) ∨ (k ≠ b.toNoun ∧ Get C1 k v))
+    (hputS : putF mugF b.toNoun sur.toNoun SURE = some SURE')
+    (hneed : env.need b = some s.need) (hsure : env.sure b = sur) :
+    AgreeE env (cuRest (cacheN out C2 C3 C4 SURE')) := by
+  obtain ⟨hns, NR, MO, SC, INL, SU, hc, hNR, hSU, h1, h2⟩ := hag
+  have hc' : cacheN C1 C2 C3 C4 SURE = cacheN NR MO SC INL SU := hc
+  simp only [cacheN, Noun.cell.injEq] at hc'
+  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hc'
+  obtain ⟨SU', hp, hmS, hgS⟩ := putF_spec mugF SURE b.toNoun sur.toNoun hSU
+  obtain rfl : SURE' = SU' := Option.some.inj (hputS.symm.trans hp)
+  refine ⟨hns, out, C2, C3, C4, SURE', rfl, hmo, hmS, fun b' u hu => ?_, fun b' v hv => ?_⟩
+  · rcases (hout _ _).1 (getF_get_map hmo hu) with ⟨hk, rfl⟩ | ⟨hk, hg⟩
+    · obtain rfl := bell_toNoun_inj hk
+      exact ⟨⟨s.need, hneed, by simp [Straight.toNoun, nock_exec]⟩, sur.toNoun,
+        getF_some hmS ((hgS _ _).2 (Or.inl ⟨rfl, rfl⟩))⟩
+    · obtain ⟨hn, v, hv⟩ := h1 b' u (getF_some hNR hg)
+      exact ⟨hn, v, getF_some hmS ((hgS _ _).2 (Or.inr ⟨hk, getF_get_map hSU hv⟩))⟩
+  · rcases (hgS _ _).1 (getF_get_map hmS hv) with ⟨hk, rfl⟩ | ⟨hk, hg⟩
+    · obtain rfl := bell_toNoun_inj hk
+      exact ⟨by rw [hsure], s.toNoun, getF_some hmo ((hout _ _).2 (Or.inl ⟨rfl, rfl⟩))⟩
+    · obtain ⟨e, u, hu⟩ := h2 b' v (getF_some hSU hg) hk
+      exact ⟨e, u, getF_some hmo ((hout _ _).2 (Or.inr ⟨hk, getF_get_map hNR hu⟩))⟩
+
+/-- **THE ONE-BELL CASE: THE RETURN, `RK` AND THE AGREEMENT** (track I22; what the leaf `one` of
 `Glue.GateLeaves` asks, from the VALUE `csi_gate_one_soft` gives, as `sccGate_one`): the gate
 returns when the model's finish answers (`hfin`, a MODEL FACT), and the returned cache `[NARYU C2 C3
 C4 SURE']` keeps `RK` when the cache of the member's run does (`hrk`, a PILL LINK: K's run keeps
 the rest predicate) and the bell's `sccs.cache` entry is the bell alone (`hsc`, a state fact): the
-`+put:by` of the one entry keeps `nary.cache` closed. -/
-theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : FinMap Bell Unit}
+`+put:by` of the one entry keeps `nary.cache` closed.  Track I23: and it agrees with the gate
+record's environment `envT` (`agreeE_putOne`) when the cache of the member's run does with the bell
+in progress (`hag`, a PILL LINK: K's run keeps `QK`), `SURE'` is the `+put:by` of the bell's `sure`
+(`hputS`: the premise `hput` of `csi_gate_one_soft`), and `envT` reads the need of the model's
+straight and that `sure` at the bell (`hneed`, `hsure`: MODEL FACTS, the one-bell twins of
+`LoopEnvIs`; at the table's witnesses they are the last two conjuncts of `Glue.OneAnsT`). -/
+theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {envT : Comp.CallEnv} {st : PSt} {sc : FinMap Bell Unit}
     {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (cape : Cape) (DATA FOL : Noun)
     (hone : FinMap.setNoun sc = setOne (C (C cape.toNoun DATA) FOL))
     (nm : Nomm) (env : Comp.CallEnv) (ord : NeedOrd) (C1 C2 C3 C4 SURE SURE' : Noun)
@@ -455,11 +496,17 @@ theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : Fi
     (hfin : (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).isSome)
     (hrk : Compiler.RK SC0 inl (cuRest (cacheN C1 C2 C3 C4 SURE)))
-    (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL)))) :
-    SccRet SC0 inl st sc c0 := by
+    (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL))))
+    (hag : AgreeIP envT (fun k => k = C (C cape.toNoun DATA) FOL) (cuRest (cacheN C1 C2 C3 C4 SURE)))
+    (sur : NeedOrd) (hputS : putF mugF (C (C cape.toNoun DATA) FOL) sur.toNoun SURE = some SURE')
+    (hneed : ∀ s, Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+      (fun n => Comp.bakeNeed n (Sock.mk cape DATA)) = some s → envT.need ⟨Sock.mk cape DATA, FOL⟩ = some s.need)
+    (hsure : envT.sure ⟨Sock.mk cape DATA, FOL⟩ = sur) :
+    SccRet SC0 inl envT st sc c0 := by
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 hfin
   obtain ⟨out, hput, hmo, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
-  refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_, ?_⟩
+  refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_, ?_,
+    agreeE_putOne (b := ⟨Sock.mk cape DATA, FOL⟩) hag hmo hget hputS (hneed s hs) hsure⟩
   · rw [hone, hgate, hs]
     simp only [Option.bind_some, hput, Option.map_some]
   · obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hrk
@@ -508,3 +555,10 @@ open Formalization SkaModel Glue in
 #check @Glue.sccRet_one
 open Formalization SkaModel Glue in
 #print axioms Glue.sccRet_one
+-- I23 (2026-12-04)
+open Formalization SkaModel Glue in
+#check @Glue.agreeE_putOne
+open Formalization SkaModel Glue in
+#check @Glue.loopSide_at17
+open Formalization SkaModel Glue in
+#check @Glue.loopHyp_at17
