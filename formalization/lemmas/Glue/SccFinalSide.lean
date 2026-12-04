@@ -404,7 +404,14 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
     simp only [Option.bind_some, hput, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hn
     obtain ⟨rfl, rfl⟩ := hn
     subst hmono
-    refine ⟨out, C C3 (C C4 SURE'), rfl, hmo, fun k v hg => ?_, fun k v hg => ?_⟩
+    have hmM : IsMap mugF (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) := by
+      obtain ⟨o1, hp1, hm1, -⟩ := putF_spec mugF (A 0) (C (C cape.toNoun DATA) FOL) s.toNoun IsMap.nil
+      have h0 : putF mugF (C (C cape.toNoun DATA) FOL) s.toNoun (A 0)
+          = some (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) := by simp [putF]
+      rw [h0] at hp1
+      rw [Option.some.inj hp1]
+      exact hm1
+    refine ⟨out, C C3 (C C4 SURE'), rfl, hmo, hmM, fun k v hg => ?_, fun k v hg => ?_⟩
     · rcases Get_node.1 hg with ⟨rfl, rfl⟩ | h | h
       · exact (hget _ _).2 (Or.inl ⟨rfl, rfl⟩)
       · exact absurd h Get_atom
@@ -412,6 +419,55 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
     · rcases (hget k v).1 hg with ⟨rfl, rfl⟩ | ⟨-, h⟩
       · exact Or.inr ⟨⟨Sock.mk cape DATA, FOL⟩, env, nm, ord, none, cape, DATA, s, rfl, rfl, hF, rfl, hreal, hfin⟩
       · exact hnest k v h
+
+/-- **THE ONE-BELL CASE, THE RETURN AND `RK`** (track I22; what the leaf `one` of
+`Glue.GateLeaves` asks, from the VALUE `csi_gate_one_soft` gives, as `sccGate_one`): the gate
+returns when the model's finish answers (`hfin`, a MODEL FACT), and the returned cache `[NARYU C2 C3
+C4 SURE']` keeps `RK` when the cache of the member's run does (`hrk`, a PILL LINK: K's run keeps
+the rest predicate) and the bell's `sccs.cache` entry is the bell alone (`hsc`, a state fact): the
+`+put:by` of the one entry keeps `nary.cache` closed. -/
+theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : FinMap Bell Unit}
+    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (cape : Cape) (DATA FOL : Noun)
+    (hone : FinMap.setNoun sc = setOne (C (C cape.toNoun DATA) FOL))
+    (nm : Nomm) (env : Comp.CallEnv) (ord : NeedOrd) (C1 C2 C3 C4 SURE SURE' : Noun)
+    (hgate : nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL))
+        (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
+      = (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).bind fun s =>
+          (putF mugF (C (C cape.toNoun DATA) FOL) s.toNoun C1).map fun NARYU =>
+            C (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) (cacheN NARYU C2 C3 C4 SURE'))
+    (hmap : IsMap mugF C1)
+    (hfin : (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+      (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).isSome)
+    (hrk : Compiler.RK SC0 inl (cuRest (cacheN C1 C2 C3 C4 SURE)))
+    (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL)))) :
+    SccRet SC0 inl st sc c0 := by
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 hfin
+  obtain ⟨out, hput, hmo, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
+  refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_, ?_⟩
+  · rw [hone, hgate, hs]
+    simp only [Option.bind_some, hput, Option.map_some]
+  · obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hrk
+    have hc' : cacheN C1 C2 C3 C4 SURE = cacheN NR1 MO SC0 INL SU := hc
+    simp only [cacheN, Noun.cell.injEq] at hc'
+    obtain ⟨-, -, e3, e4, -⟩ := hc'
+    have h2' : slot? 2 (cacheN C1 C2 C3 C4 SURE) = some NRc := h2
+    rw [cacheN_slot2] at h2'
+    have eN : C1 = NRc := Option.some.inj h2'
+    rw [← eN] at hcl
+    refine ⟨⟨out, C2, C4, SURE', by rw [e3]; rfl, e4 ▸ hmi, e4 ▸ hE⟩, out, cacheN_slot2 _ _ _ _ _, fun k u hu => ?_⟩
+    have hg : Get out k u := getF_get_map hmo hu
+    rcases (hget k u).1 hg with ⟨rfl, rfl⟩ | ⟨hne, h⟩
+    · refine ⟨_, hsc, fun k' hk' => ?_⟩
+      rw [tapList_setOne] at hk'
+      obtain rfl : k' = C (C cape.toNoun DATA) FOL := by simpa using hk'
+      exact ⟨_, hu⟩
+    · obtain ⟨S, hS, hall⟩ := hcl k u (getF_some hmap h)
+      refine ⟨S, hS, fun k' hk' => ?_⟩
+      obtain ⟨u', hu'⟩ := hall k' hk'
+      by_cases e : k' = C (C cape.toNoun DATA) FOL
+      · exact ⟨s.toNoun, getF_some hmo ((hget _ _).2 (Or.inl ⟨e, rfl⟩))⟩
+      · exact ⟨u', getF_some hmo ((hget _ _).2 (Or.inr ⟨e, getF_get_map hmap hu'⟩))⟩
 
 end Glue
 end SkaModel
@@ -433,3 +489,7 @@ open Formalization SkaModel Glue in
 #check @Glue.sccCase_run17
 open Formalization SkaModel Glue in
 #print axioms Glue.sccCase_run17
+open Formalization SkaModel Glue in
+#check @Glue.sccRet_one
+open Formalization SkaModel Glue in
+#print axioms Glue.sccRet_one

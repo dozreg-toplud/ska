@@ -1,0 +1,26 @@
+hitscc.txt (track I22, 2026-12-04, TEST ONLY): output of `runhoon.sh hitscc.hoon 600` (through heavy.sh, 30 s).
+A REACHED state and a key at which `+compile-scc-in` inside `+compile-unary` HITS `nary.cache` on an SCC
+of TWO bells: one `%full` poke of `(ev s)` on `[5 hc]`, `ev` and `od` two gates that call each other.
+The executed side of `Glue.gateRest8All_false_of_hit` (`lemmas/Glue/GateTableLeaves.lean`): at that pair
+the field `top` (`TopDecSh`) of the gate record is false.  The run prints its records twice (two
+evaluations, equal; the second is given).
+
+[%i22 %keys 4 %in-big-scc 2 %mono-keys 1 %hot-nil %.y]
+[ %i22
+  %key
+  1.999.707.134
+  %scc
+  2
+  %every-member-in-nary
+  %.y
+  %key-of-code
+  %.y
+  %mono-entry
+  %.n
+  %csi-map-size
+  2
+  %csi-cache-unchanged
+  %.y
+]
+[%i22 %dire-poke-returned %.y]
+[%i22 %after-dire %mono-entry %.y %nary-same %.n]

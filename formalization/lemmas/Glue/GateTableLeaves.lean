@@ -273,17 +273,75 @@ theorem sccOut_of_csi {F : FinData} {st : PSt} {b : Bell} {NM CA : Noun}
   exact hG NM CA hcsi
 
 /-- **`CacheDec` from `SccOut`** (track I22): `mono.cache` after the gate is the old one because
-`SccOut` says so, and the new `nary.cache` is the noun of a map of straights because it is a map
-whose pairs are old pairs or `FinW`s (`strMap_of_pairs`). -/
+`SccOut` says so, and the new `nary.cache` is the noun of a map of straights (`maps_of_out`). -/
 theorem cacheDec_of_out {F : FinData} {st : PSt} {nary : FinMap Bell (Straight (TreapMap mugF))} {MONO M CA : Noun}
     (h : SccOut F st (nary.toNoun Straight.toNoun) MONO M CA) : CacheDec MONO CA := by
-  obtain ⟨NARYU, REST, rfl, hm, -, hp⟩ := h
-  obtain ⟨m, rfl⟩ := strMap_of_pairs hm fun k v hg => by
-    rcases hp k v hg with h1 | ⟨b', env, nm, ord, pes, cape, data, s, hk, hv, -⟩
-    · obtain ⟨b, s, -, hk, hv⟩ := (FinMap.get_toNoun _ _ _ _).1 h1
-      exact ⟨b, s, hk, hv⟩
-    · exact ⟨b', s, hk, hv⟩
-  exact ⟨by simp [nock_exec], m, by simp [nock_exec]⟩
+  have hn := (maps_of_out h).1
+  obtain ⟨NARYU, REST, rfl, -⟩ := h
+  exact ⟨by simp [nock_exec], hn⟩
+
+/-- **FINDING (track I22): `TopDecSh` is FALSE at a hit of an SCC of two bells.**  When every
+member of the SCC has a `nary.cache` entry, `+compile-scc-in` returns the map of all their entries
+(`csi_hit_at`).  `TopDecSh` is a disjunction: its loop case (`TopLoopSh`) asks a member with NO
+entry, and its other case (`TopOneS`) says the returned map has ONE entry.  So with two members
+both are false.  The field `top` of the gate records `GateRest8` / `GateRestH` is `TopDecSh` at the
+state's own cache, whatever the witnesses. -/
+theorem topDecSh_hit_false {st : PSt} {sc : FinMap Bell Unit} {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hhit : ∀ c, sc.1 c = some () → (c0.nary.1 c).isSome) {b1 b2 : Bell} (h1 : sc.1 b1 = some ())
+    (h2 : sc.1 b2 = some ()) (hne : b1 ≠ b2) :
+    ¬ TopDecSh (FinMap.setNoun sc) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
+      (cacheNoun c0) := by
+  rintro (⟨NARY, CR, hc, H⟩ | H)
+  · obtain ⟨r, xs, order, kids, rk, nout, env, SC0, inl, P, x, -, ⟨k, hk, hk0⟩, -⟩ := H
+    simp only [cacheNoun, Noun.cell.injEq] at hc
+    obtain ⟨rfl, -⟩ := hc
+    obtain ⟨c, hc', rfl⟩ := (FinMap.has_setNoun sc k).1 ((mem_tapList_set (FinMap.isSet_setNoun sc) k).1 hk)
+    obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 (hhit c hc')
+    have hg := getF_some (FinMap.isMap_toNoun _ _) ((get_strNoun c0.nary c s).2 hs)
+    have h3 := hg.symm.trans hk0
+    simp at h3
+  · obtain ⟨OUT, hh, -, -, hin⟩ := csi_hit_at st sc c0 hhit
+    obtain ⟨B, s, hM⟩ := H OUT _ hh
+    obtain ⟨s1, hs1⟩ := Option.isSome_iff_exists.1 (hhit b1 h1)
+    obtain ⟨s2, hs2⟩ := Option.isSome_iff_exists.1 (hhit b2 h2)
+    have g1 := hin b1 s1 h1 hs1
+    have g2 := hin b2 s2 h2 hs2
+    rw [hM] at g1 g2
+    rcases Get_node.1 g1 with ⟨e1, -⟩ | h | h
+    · rcases Get_node.1 g2 with ⟨e2, -⟩ | h | h
+      · exact hne (bell_toNoun_inj (e1.trans e2.symm))
+      · exact Get_atom h
+      · exact Get_atom h
+    · exact Get_atom h
+    · exact Get_atom h
+
+/-- **FINDING (track I22): the hypothesis `hG` of `full17_top` is false if the pokes reach a hit of
+an SCC of two bells.**  `GateRest8All flagsOf OptTotal (UnaryRun ArP)` asks the gate record at
+every `UnaryRun` pair, a pair being ANY key of a reached state after `+scc-of` (`UnaryRun` does not
+say that a poke runs `+compile-unary` there, and `%dire` does run it at any key with no
+`mono.cache` entry).  At a pair whose SCC has two members, all with a `nary.cache` entry, the
+field `top` is false (`topDecSh_hit_false`).  Such a state is reached by ONE `%full` poke of a
+formula that calls two mutually recursive gates (executed on the compiler: `i22top.hoon`, the
+report of track I22); that the state is `PokeReach` is NOT proved in Lean: `hw`, `hg`, `hh`, `he`,
+`hcole`, `hhit`, `h1`, `h2`, `hne` are the hypotheses here. -/
+theorem gateRest8All_false_of_hit {st : PSt} {b : Bell} {e : VarEntry FinMap} {COLE : Noun}
+    (hw : UnaryRun ArP st b) (hg : PGood6 OptTotal st) (hh : st.hot = A 0)
+    (he : FinMap.get st.long.code b = some e) (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (hhit : ∀ c, (sccSet st.long.code b).1 c = some () → (st.cache.nary.1 c).isSome) {b1 b2 : Bell}
+    (h1 : (sccSet st.long.code b).1 b1 = some ()) (h2 : (sccSet st.long.code b).1 b2 = some ()) (hne : b1 ≠ b2) :
+    ¬ GateRest8All flagsOf OptTotal (UnaryRun ArP) := by
+  intro hG
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hG st b e COLE hw hg hh he hcole
+  have hF := topDecSh_hit_false (st := st) hhit h1 h2 hne
+  cases hd : e.nomm.noHint with
+  | true =>
+    rw [hd] at H
+    obtain ⟨inl, D, R⟩ := H
+    exact hF R.top
+  | false =>
+    rw [hd] at H
+    obtain ⟨inl, D, R⟩ := H
+    exact hF R.top
 
 /-- **After `+scc-of` the key has an `sccs.cache` entry** (track I22): at a `UnaryRun` pair, by the
 two cases of `sccOfP` (`sccOfP_hit`, `sccOfP_miss`). -/
@@ -335,7 +393,10 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
       (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
         = some (C NM CA) →
     AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest CA)
-  /-- The top loop's data with its gates proved.  A PILL LINK (tracks I and A). -/
+  /-- The top loop's data with its gates proved.  A PILL LINK (tracks I and A).  FINDING of track
+  I22: FALSE where the SCC has two members that all have a `nary.cache` entry
+  (`topDecSh_hit_false`): `TopDecSh` has no case for the hit.  Its only use is to decode the
+  returned map (`nmDec_of_top`). -/
   top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long)
     st.hot (cacheNoun st.cache)
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
@@ -495,6 +556,9 @@ end Formalization
 
 #check @Formalization.SkaModel.Glue.sccOut_of_csi
 #check @Formalization.SkaModel.Glue.inSc_of_run
+#check @Formalization.SkaModel.Glue.topDecSh_hit_false
+#check @Formalization.SkaModel.Glue.gateRest8All_false_of_hit
+#print axioms Formalization.SkaModel.Glue.gateRest8All_false_of_hit
 #print axioms Formalization.SkaModel.Glue.inSc_of_run
 #check @Formalization.SkaModel.Glue.cacheDec_of_out
 #print axioms Formalization.SkaModel.Glue.sccOut_of_csi

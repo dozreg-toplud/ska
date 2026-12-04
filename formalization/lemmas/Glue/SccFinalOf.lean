@@ -57,12 +57,12 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 /-! ## The nouns of a run -/
 
 /-- **What one run of `+compile-scc-in` returns, as nouns**: the cache `CA'` is `[NARYU MONO REST]`
-with the old `mono.cache`, `NARYU` is a map (track I22: with the pairs below it decodes,
-`strMap_of_pairs`), the pairs of the returned map `M` are pairs of `NARYU`, and every pair
+with the old `mono.cache`, `NARYU` and the returned map `M` are maps (track I22: with the pairs
+below they decode, `strMap_of_pairs`), the pairs of `M` are pairs of `NARYU`, and every pair
 of `NARYU` is a pair of the old `NARY` or a `FinW`. -/
 def SccOut (F : FinData) (st : PSt) (NARY MONO M CA' : Noun) : Prop :=
-  ∃ NARYU REST, CA' = C NARYU (C MONO REST) ∧ IsMap mugF NARYU ∧ (∀ k v, Get M k v → Get NARYU k v) ∧
-    ∀ k v, Get NARYU k v → Get NARY k v ∨ FinW F st k v
+  ∃ NARYU REST, CA' = C NARYU (C MONO REST) ∧ IsMap mugF NARYU ∧ IsMap mugF M ∧
+    (∀ k v, Get M k v → Get NARYU k v) ∧ ∀ k v, Get NARYU k v → Get NARY k v ∨ FinW F st k v
 
 /-- **The gate fact at a state**: wherever `+compile-scc-in` returns on the encoded sample `[sc
 [code jets calls] jets-hot c0]`, `SccOut` holds of its product. -/
@@ -147,7 +147,7 @@ theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F 
         Get (st.cache.nary.toNoun Straight.toNoun) k v ∨ FinW F st k v := by
     intro st b e q m c' hi he hn hq hs
     rw [hAr] at hs
-    obtain ⟨NARYU, REST, hca, -, hret, hnary⟩ := hG st b e q hi he hn hq _ _ (compileSccP_csi hs)
+    obtain ⟨NARYU, REST, hca, -, -, hret, hnary⟩ := hG st b e q hi he hn hq _ _ (compileSccP_csi hs)
     simp only [cacheNoun, Noun.cell.injEq] at hca
     obtain ⟨e1, e2, -⟩ := hca
     rw [e1]
@@ -185,15 +185,36 @@ theorem lastVal_mem {k v : Noun} : ∀ {l : List (Noun × Noun)}, lastVal k l = 
         exact List.mem_cons_self
       · simp [hk] at h
 
+/-- A key of a list has a last value in the list of the pairs `(b, vals b)`. -/
+theorem lastVal_map_mem (vals : Noun → Noun) {k : Noun} : ∀ {l : List Noun}, k ∈ l →
+    lastVal k (l.map fun b => (b, vals b)) = some (vals k)
+  | [], h => by simp at h
+  | a :: rest, h => by
+    simp only [List.map_cons, lastVal]
+    by_cases hk : k ∈ rest
+    · rw [lastVal_map_mem vals hk]
+    · have e : a = k := by
+        rcases List.mem_cons.1 h with h | h
+        · exact h.symm
+        · exact absurd h hk
+      cases e' : lastVal k (rest.map fun b => (b, vals b)) with
+      | some w =>
+        obtain ⟨k', hk', e2⟩ := List.mem_map.1 (lastVal_mem e')
+        simp only [Prod.mk.injEq] at e2
+        exact absurd (e2.1 ▸ hk') hk
+      | none => simp [e]
+
 /-- **THE HIT, AS A RUN** (track I22: cut out of `sccGate_hit`, which kept only the conditional
 fact): when every member is in `nary.cache` the gate RETURNS (`csi_hit`), a map `OUT` of old
-entries and the cache unchanged. -/
+entries and the cache unchanged, and `OUT` holds the entry of EVERY member (so on an SCC of two
+bells it is no one-entry map: `Glue.topDecSh_hit_false`). -/
 theorem csi_hit_at (st : PSt) (sc : FinMap Bell Unit)
     (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) (hhit : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome) :
     ∃ OUT, nock (C csiBody (C (csiSam (FinMap.setNoun sc)
         (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
-          = some (C OUT (cacheNoun c0)) ∧
-      ∀ k v, Get OUT k v → Get (c0.nary.toNoun Straight.toNoun) k v := by
+          = some (C OUT (cacheNoun c0)) ∧ IsMap mugF OUT ∧
+      (∀ k v, Get OUT k v → Get (c0.nary.toNoun Straight.toNoun) k v) ∧
+      ∀ b s, sc.1 b = some () → c0.nary.1 b = some s → Get OUT b.toNoun s.toNoun := by
   have hmap : IsMap mugF (c0.nary.toNoun Straight.toNoun) := FinMap.isMap_toNoun _ _
   let vals : Noun → Noun := fun k => match getF mugF k (c0.nary.toNoun Straight.toNoun) with
     | some (Noun.cell _ v) => v
@@ -212,18 +233,24 @@ theorem csi_hit_at (st : PSt) (sc : FinMap Bell Unit)
       rw [show TKey.enc b = b.toNoun from rfl, hg]
     rw [e]
     exact hg
-  obtain ⟨OUT, hgas, -, hget⟩ := gasF_spec (mug := mugF)
+  obtain ⟨OUT, hgas, hmO, hget⟩ := gasF_spec (mug := mugF)
     ((tapList (FinMap.setNoun sc)).map fun b => (b, vals b)) (A 0) IsMap.nil
   have hh := csi_hit (FinMap.setNoun sc) (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot
     (c0.nary.toNoun Straight.toNoun) (C (c0.mono.toNoun Straight.toNoun) (C (c0.sccs.toNoun FinMap.setNoun)
       (C c0.rest.1 c0.rest.2))) OUT (Tree.of_isSet (FinMap.isSet_setNoun sc)) vals hv hgas
-  refine ⟨OUT, hh, fun k v hg => ?_⟩
-  rcases (hget k v).1 hg with h1 | ⟨-, h2⟩
-  · obtain ⟨k', hk', e'⟩ := List.mem_map.1 (lastVal_mem h1)
-    simp only [Prod.mk.injEq] at e'
-    obtain ⟨rfl, rfl⟩ := e'
-    exact getF_get_map hmap (hv _ hk')
-  · exact absurd h2 (by simp [get_nil])
+  refine ⟨OUT, hh, hmO, fun k v hg => ?_, fun b s hb hs => ?_⟩
+  · rcases (hget k v).1 hg with h1 | ⟨-, h2⟩
+    · obtain ⟨k', hk', e'⟩ := List.mem_map.1 (lastVal_mem h1)
+      simp only [Prod.mk.injEq] at e'
+      obtain ⟨rfl, rfl⟩ := e'
+      exact getF_get_map hmap (hv _ hk')
+    · exact absurd h2 (by simp [get_nil])
+  · have hk : b.toNoun ∈ tapList (FinMap.setNoun sc) :=
+      (mem_tapList_set (FinMap.isSet_setNoun sc) _).2 ((FinMap.has_setNoun sc _).2 ⟨b, hb, rfl⟩)
+    have h3 := (getF_some hmap ((get_strNoun c0.nary b s).2 hs)).symm.trans (hv _ hk)
+    have e : s.toNoun = vals b.toNoun := (Noun.cell.inj (Option.some.inj h3)).2
+    rw [e]
+    exact (hget _ _).2 (Or.inl (lastVal_map_mem vals hk))
 
 /-- **THE HIT: the gate fact when every member is in `nary.cache`** (`csi_hit_at`): the gate returns
 the old entries of the members and the cache unchanged.  No leaf. -/
@@ -231,11 +258,11 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
     (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) (hhit : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome) :
     SccGate F st sc c0 := by
   intro M CA' hn
-  obtain ⟨OUT, hh, hO⟩ := csi_hit_at st sc c0 hhit
+  obtain ⟨OUT, hh, hmO, hO, -⟩ := csi_hit_at st sc c0 hhit
   have e : (some (C M CA') : Option Noun) = some (C OUT (cacheNoun c0)) := hn.symm.trans hh
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  exact ⟨_, _, rfl, FinMap.isMap_toNoun _ _, hO, fun k v hg => Or.inl hg⟩
+  exact ⟨_, _, rfl, FinMap.isMap_toNoun _ _, hmO, hO, fun k v hg => Or.inl hg⟩
 
 /-! ## The loop -/
 
@@ -417,7 +444,7 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   obtain ⟨⟨REST', rfl⟩, hnest⟩ := nested_of_rNest hLR hus
-  refine ⟨NARYU, REST', rfl, hNU, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
+  refine ⟨NARYU, REST', rfl, hNU, hLR.1.1.1, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
   rcases hnest k v hg with h1 | h1 | h1
   · exact Or.inr (hM k v h1)
   · exact Or.inl h1
@@ -505,6 +532,24 @@ theorem sccCase_cache {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {s
     exact SccCase.loop r xs order kids nout env P x st0 COLE
       ⟨h.toLoopSide, ⟨h.ranked, h.sweepMay, h.doneCall, h.sweepMust, h.fdata⟩, h.loop⟩
   | one n hone hself h => exact SccCase.one n hone hself h
+
+/-- **The maps of `SccOut` decode** (track I22): the new `nary.cache` and the returned map are
+nouns of model maps of straights (`strMap_of_pairs`: they are maps, and their pairs are old pairs
+of the model's `nary.cache` or `FinW`s).  The second is what the field `top` of the gate record of
+`+compile-unary` is used for (`nmDec_of_top`). -/
+theorem maps_of_out {F : FinData} {st : PSt} {nary : FinMap Bell (Straight (TreapMap mugF))} {MONO M CA : Noun}
+    (h : SccOut F st (nary.toNoun Straight.toNoun) MONO M CA) :
+    (∃ m : FinMap Bell (Straight (TreapMap mugF)), slot? 2 CA = some (m.toNoun Straight.toNoun)) ∧
+      ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun := by
+  obtain ⟨NARYU, REST, rfl, hm, hmM, hsub, hp⟩ := h
+  have key : ∀ k v, Get NARYU k v → ∃ (b : Bell) (s : Straight (TreapMap mugF)), k = b.toNoun ∧ v = s.toNoun := by
+    intro k v hg
+    rcases hp k v hg with h1 | ⟨b', env, nm, ord, pes, cape, data, s, hk, hv, -⟩
+    · obtain ⟨b, s, -, hk, hv⟩ := (FinMap.get_toNoun _ _ _ _).1 h1
+      exact ⟨b, s, hk, hv⟩
+    · exact ⟨b', s, hk, hv⟩
+  obtain ⟨m, rfl⟩ := strMap_of_pairs hm key
+  exact ⟨⟨m, by simp [nock_exec]⟩, strMap_of_pairs hmM fun k v hg => key k v (hsub k v hg)⟩
 
 /-! ## The return and the rest of the cache (track I22) -/
 
@@ -605,6 +650,9 @@ end Formalization
 #check @Formalization.SkaModel.Glue.SccOut
 #check @Formalization.SkaModel.Glue.strMap_of_pairs
 #check @Formalization.SkaModel.Glue.csi_hit_at
+#check @Formalization.SkaModel.Glue.maps_of_out
+#print axioms Formalization.SkaModel.Glue.maps_of_out
+#check @Formalization.SkaModel.Glue.lastVal_map_mem
 #check @Formalization.SkaModel.Glue.loopGate_out
 #check @Formalization.SkaModel.Glue.SccCase
 #check @Formalization.SkaModel.Glue.sccCase_cache
