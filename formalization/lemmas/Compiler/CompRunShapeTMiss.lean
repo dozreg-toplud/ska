@@ -1,14 +1,15 @@
 import lemmas.Compiler.CompRunShapeMemberT
-import lemmas.Compiler.CompCalleeComp
+import lemmas.Compiler.CompRingNeedStep
 
 /-!
 # `ShapeCallT` from track K's `NeedStep` on the rests of the bunt `gen` (track A, 2026-11-28)
 
 The sweeps run `+run-shape` on the bunt `gen` with a cache `CA` (the rest `memY CA`).  Its noun is
 track K's `genNoun` of `memG st` (the bunt with `id-gen` from `st`) at the rest `memX CA st`
-(`memY_genNounK`), so K's `cne_step` (`+callee-need` on a read, or on a miss whose compile `CccMiss`
-returns the cache `x'.cache`) is the need push of `ShapeCallT` with `y' = memY x'.cache`, and K's
-`SureNoun` at `x'` is `+callee-sure` there.
+(`memY_genNounK`), so K's `cne_stepR` (`+callee-need` on a read, or on a miss whose compile `CccMiss`
+returns the cache `x'.cache`; track I18: through a ring with no hot driver, `RinAt`, where it was
+`cne_step` at a callee with NO `call.cole` entry) is the need push of `ShapeCallT` with
+`y' = memY x'.cache`, and K's `SureNoun` at `x'` is `+callee-sure` there.
 
 * `memG`, `memX`, `memY_genNounK`, `needStep_rest` (a `NeedStep` keeps `soft` and `sofs`).
 * **`rsNeed_of_step`**: the need push from `NeedStep`.
@@ -52,13 +53,14 @@ theorem memX_of_step {CA : Noun} {st : RSt CSet} {x' : GenRest} {b : Bell} {nb :
   rw [h1, h2]
 
 /-- **The need push from track K's `NeedStep`**: a read keeps the rest, a miss returns the bunt
-`gen` with the cache the compile returned. -/
+`gen` with the cache the compile returned.  The callee's `call.cole` entry is any unit with no hot
+driver (`RinAt`, K's `cne_stepR`). -/
 theorem rsNeed_of_step (h7 : slot? 7 ctx = some compK) (b : Bell) (nb : NeedOrd) (CA : Noun) (st : RSt CSet)
-    {x' : GenRest} (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh) (hs : NeedStep ctx (memX CA st) b nb x') :
+    {x' : GenRest} (hra : ∃ rin, RinAt ctx b rin) (hs : NeedStep ctx (memX CA st) b nb x') :
     nock (C cneBat (C b.toNoun (rsDoor st (memY CA) ctx))) cneBat
       = some (C nb.toNoun (rsGenNoun st (memY x'.cache))) := by
-  have h := cne_step h7 b nb (memX CA st) x' hcole hhot hs (memG st)
+  obtain ⟨rin, hra⟩ := hra
+  have h := cne_stepR h7 b nb (memX CA st) x' rin hra hs (memG st)
   rw [memY_door, h, memY_genNounK, ← memX_of_step hs]
 
 /-- `+callee-sure` on the bunt `gen` with the cache `CA` from track K's `SureNoun` (it reads
@@ -75,8 +77,7 @@ need push is a `NeedStep` (a read, or a miss with its compile) to a rest `x'` wh
 theorem shapeCallT_of_step (h7 : slot? 7 ctx = some compK) {env : CallEnv} {jet : Bell → Bool}
     {xcod : Bell → Option Nomm} {E : RsRest → Prop} {Rl : RsRest → RsRest → Prop} {p q : Nomm} {b : Bell}
     {k : Option Noun} {sup : Option Nomm} {CA : Noun}
-    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh) (hjet : jet b = false)
+    (hra : ∃ rin, RinAt ctx b rin) (hjet : jet b = false)
     (hneed : konstCell k = false → ∃ nb, env.need b = some nb ∧ ∀ st : RSt CSet, ∃ x',
       NeedStep ctx (memX CA st) b nb x' ∧ Rl (memY CA) (memY x'.cache) ∧ E (memY x'.cache) ∧
       ∀ st' : RSt CSet, SureNoun env b (memX x'.cache st'))
@@ -90,11 +91,10 @@ theorem shapeCallT_of_step (h7 : slot? 7 ctx = some compK) {env : CallEnv} {jet 
     obtain ⟨nb, e, hn⟩ := hneed hk
     refine ⟨nb, e, fun st => ?_⟩
     obtain ⟨x', hs, hR, hE, hsu⟩ := hn st
-    exact ⟨memY x'.cache, hR, hE, rsNeed_of_step h7 b nb CA st hcole hhot hs,
+    exact ⟨memY x'.cache, hR, hE, rsNeed_of_step h7 b nb CA st hra hs,
       rsSure_of (comp_ctx_pill ctx h7).1 env b x'.cache hsu⟩
   sureK := hsk
-  cole := hcole
-  hot := hhot
+  rin := hra
   jet := hjet
   soft := hsoft
 

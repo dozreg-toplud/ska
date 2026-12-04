@@ -11,7 +11,10 @@ member of the SCC keeps it), `+callee-sure` and the soft test run at `y2`, the r
 `y1`, where its value does not matter (the soft test is `|`).
 
 * `rsd_nedX`: the need push from the `+callee-need` equation at `y` to `y1`.
-* `rsd_surG`: the push `sur` for any `+callee-sure` value.
+* `rsd_surG`: the push `sur` for any `+callee-sure` value, the callee's `call.cole` entry any unit
+  with no hot driver (`RinAt`, track I18): the Hoon is
+  `=/  rin  (~(get by call.cole.jets.long-ska) b-callee)  ?^  (biff rin ~(get by jets-hot))  [%none ~]
+  (callee-sure b-callee)`, and the `biff` is `~` on `~` and on a ring with no `jets-hot` entry.
 * `rsdNdTail`, `rsd_ndG`: `l-sub` after the need push, from the rest the push returns.
 * **`rsd_ndT`**, `rsd_folT`, `rsd_subT`.
 * **`rs_n2dT`**: the case on `RsAtT`, from `ShapeCallT` at every rest of `E`.
@@ -41,22 +44,30 @@ theorem rsd_nedX (b : Bell) (k : Option Noun) (hk : konstCell k = false) (nb : N
   · simp [nock_exec, rsS, rsCoreG, rsDoor, unitNoun, rsd_cne_at', hne]
   · simp [konstCell] at hk
 
-/-- **The push `sur`** for any value `sur` that `+callee-sure` returns. -/
+/-- **The push `sur`** for any value `sur` that `+callee-sure` returns, the callee's `call.cole`
+entry `rin` any unit with no hot driver (`RinAt`): `(biff rin ~(get by jets-hot))` is `~` on `~`
+(`biff_gate_nil`) and on a ring with no `jets-hot` entry (`biff_gate_some`, `get_gate`). -/
 theorem rsd_surG (hc : CompIn ctx) (b : Bell) (k : Option Noun) (NED L1 L0 DR PU SIM P Q GN SN : Noun)
-    (st : RSt CSet) (y : RsRest) (sur : NeedOrd)
-    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh)
+    (st : RSt CSet) (y : RsRest) (sur : NeedOrd) (hra : ∃ rin, RinAt ctx b rin)
     (hsu : ∀ st : RSt CSet, nock (C csuBat (C b.toNoun (rsDoor st y ctx))) csuBat = some sur.toNoun) :
     nock (C NED (rsdS4 L1 L0 DR PU SIM P Q b k GN SN (rsDoor st y ctx))) rsdSur = some sur.toNoun := by
-  obtain ⟨cole, hc1, hgc⟩ := hcole
-  obtain ⟨jh, hjh⟩ := hhot
-  have hgt := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ b.toNoun cole (A 0) hgc
+  obtain ⟨rin, cole, jh, hc1, hjh, hgc, hu⟩ := hra
+  have hgt := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ b.toNoun cole _ hgc
   have hc' : slot? 262143 ctx = some layer2 := hc
   have hs := hsu st
   simp only [rsDoor] at hs
-  unfold rsdSur rsdS4
-  simp [nock_exec, rsS, rsCoreG, rsDoor, hc', hc1, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hjh, biff_arm,
-    biff.arm_at, biff_gate_nil, rsd_csu_at', hs]
+  cases rin with
+  | none =>
+    simp only [unitNoun, id] at hgt
+    unfold rsdSur rsdS4
+    simp [nock_exec, rsS, rsCoreG, rsDoor, hc', hc1, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hjh, biff_arm,
+      biff.arm_at, biff_gate_nil, rsd_csu_at', hs]
+  | some u =>
+    have hgj := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ u jh _ (hu u rfl)
+    simp only [unitNoun, id] at hgt
+    unfold rsdSur rsdS4
+    simp [nock_exec, rsS, rsCoreG, rsDoor, hc', hc1, by_arm, by.arm_at, by.get.arm_at, get_arm, hgt, hjh, biff_arm,
+      biff.arm_at, biff_gate_some, hgj, rsd_csu_at', hs]
 
 /-- `l-sub` after the need push and the soft test, in the model. -/
 noncomputable def rsdNdTail (env : ShapeEnv) (sup : Option Nomm) (p : Nomm) (ned : NeedOrd) (soft : Bool) :
@@ -78,8 +89,7 @@ theorem rsd_ndG (env : ShapeEnv) (hcn : CodeNomms env.cod cod) (p q : Nomm) (hcp
     (y y1 : RsRest) (ned sur : NeedOrd) (soft : Bool) (L1 L0 DR PU SIM GN : Noun)
     (hned : nock (rsdS4 L1 L0 DR PU SIM p.toNoun q.toNoun b k GN (supNoun sup) (rsDoor st y ctx)) rsdNed
       = some (C ned.toNoun (rsGenNoun st y1)))
-    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh)
+    (hra : ∃ rin, RinAt ctx b rin)
     (hsu : ∀ st : RSt CSet, nock (C csuBat (C b.toNoun (rsDoor st y1 ctx))) csuBat = some sur.toNoun)
     (es : softTest env p q b k ned sur sup = some soft)
     (hp : ∀ l st1, LzNZ l → ∃ y2, Rl y1 y2 ∧ E y2 ∧
@@ -88,7 +98,7 @@ theorem rsd_ndG (env : ShapeEnv) (hcn : CodeNomms env.cod cod) (p q : Nomm) (hcp
     ∃ y2, Rl y1 y2 ∧ E y2 ∧
       nock (rsdS4 L1 L0 DR PU SIM p.toNoun q.toNoun b k GN (supNoun sup) (rsDoor st y ctx)) rsdND
         = (rsdNdTail env sup p ned soft st).map fun r => C r.1.toNoun (rsGenNoun r.2 y2) := by
-  have hsur := rsd_surG hc b k ned.toNoun L1 L0 DR PU SIM p.toNoun q.toNoun GN (supNoun sup) st y1 sur hcole hhot hsu
+  have hsur := rsd_surG hc b k ned.toNoun L1 L0 DR PU SIM p.toNoun q.toNoun GN (supNoun sup) st y1 sur hra hsu
   have hst := rsd_st h7 hcode env hcn p q hcp hcq b k ned sur sup soft es L1 L0 DR PU SIM GN st y1
   simp only [rsdS4, rsS, rsCoreG, rsDoor] at hned hsur hst
   unfold rsdND rsdS4
@@ -133,7 +143,7 @@ theorem rsd_ndT (env : ShapeEnv) (hR : RlPre Rl) (hcn : CodeNomms env.cod cod) (
     obtain ⟨soft, es⟩ := Option.ne_none_iff_exists'.mp
       (hsc.soft nb (fun h => by rw [hk] at h; cases h) (fun _ => e))
     obtain ⟨y2, hR2, hy2, h⟩ := rsd_ndG hc h7 hcode env hcn p q hcp hcq b k sup st y y1 nb (env.sure b) soft
-      L1 L0 DR PU SIM GN hned hsc.cole hsc.hot hsu es (fun l st1 hl => hp l st1 hl y1 hy1)
+      L1 L0 DR PU SIM GN hned hsc.rin hsu es (fun l st1 hl => hp l st1 hl y1 hy1)
     refine ⟨y2, hR.trans hR1 hR2, hy2, ?_⟩
     rw [h]
     have hm : rsdNedM env b k st = some (nb, st) := by
@@ -154,7 +164,7 @@ theorem rsd_ndT (env : ShapeEnv) (hR : RlPre Rl) (hcn : CodeNomms env.cod cod) (
     rw [hm] at hned
     simp only [Option.map_some] at hned
     obtain ⟨y2, hR2, hy2, h⟩ := rsd_ndG hc h7 hcode env hcn p q hcp hcq b (some (C a1 a2)) sup st y y NeedOrd.this
-      sur0 false L1 L0 DR PU SIM GN hned hsc.cole hsc.hot hsu (by simp [softTest])
+      sur0 false L1 L0 DR PU SIM GN hned hsc.rin hsu (by simp [softTest])
       (fun l st1 hl => hp l st1 hl y hy)
     refine ⟨y2, hR2, hy2, ?_⟩
     rw [h]

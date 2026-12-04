@@ -12,13 +12,19 @@
 #   [%out S b mode keep need-new sur-raw sur was moved cape prev need-pessimized]
 #   [%swp S counter any tick]  after each sweep of the loop
 #   [%fin S entries]           the needs of the entries the final pass returns
+#   [%col S mem kids hot]      (track I18) the members with a `call.cole` entry, the kids (callees
+#                              in the SCC, one per calling member) with one, the kids with a hot driver
 # Track I15 (2026-12-04, Hoon 2b315ccb: `keep` of a sweep is `!free`, the kept `sur` is +meet-sure):
 #   sccloop.py OUTDIR --meet   the same library and a driver for the cases of MEET (SCCs on the
 #                              sample [[a b] [c d]] in which a %must compile runs with keep set and
 #                              an entry of sure.cache, so +meet-sure runs: found by search, see
 #                              README), followed by the ARM +meet-sure itself on every pair of the
 #                              shapes of SHAPES:  [%ms a b (meet-sure a b)]
-#   tools/hoon/sccloop.py --lean tools/hoon/sccloopdump.txt tools/hoon/sccloopmeet.txt
+# Track I18 (2026-12-04, LEDGER 10.3 F6):
+#   sccloop.py OUTDIR --ring   the same library and a driver for the cases of RING: SCCs whose
+#                              members are registered (`~/` gates), so every sweep compile has a
+#                              direct call to a bell with a ring (dump: sccloopring.txt)
+#   tools/hoon/sccloop.py --lean tools/hoon/sccloopdump.txt tools/hoon/sccloopmeet.txt tools/hoon/sccloopring.txt
 #                              > lemmas/Ska/SccLoopData.lean      (MANIFEST row `loopdata`; the
 #                              committed dumps are the first of the two evaluations of runhoon.sh)
 import os, re, sys
@@ -128,6 +134,7 @@ if sys.argv[1] == '--lean':
     print('namespace Formalization.SkaModel.SccLoop\nopen Formalization.SkaModel\n')
     n = 0
     names = []
+    rings = []
     for (cs, s) in keys:
         g = groups[(cs, s)]
         scc = [x for t, x in g if t == 'scc']
@@ -156,6 +163,10 @@ if sys.argv[1] == '--lean':
                         % (b, cord(mode), loy(keep), vs, need(nn), need(surr), need(sur),
                            'none' if was == 0 else 'some ' + need(was[1]), loy(moved),
                            'none' if prev == 0 else 'some ' + need(prev[1]), need(np)))
+        col = [x for t, x in g if t == 'col']
+        if col and lst(col[0][1][0]):
+            # track I18: a member has a kid with a `call.cole` entry (a sweep at a registered callee)
+            rings.append('(%d, %s, %s, %s)' % (n, lst(col[0][0]), lst(col[0][1][0]), lst(col[0][1][1])))
         nm = 'd%d' % n; n += 1; names.append(nm)
         print('/-- case `%%%s`, SCC of %d bells, %d sweeps. -/' % (cs, len(mem), len(swps)))
         print('def %s : Dump where' % nm)
@@ -168,6 +179,9 @@ if sys.argv[1] == '--lean':
         print('  sweeps := [%s]' % ', '.join(loy(x[1][0]) for x in swps))
         print('  fin := [%s]\n' % ', '.join('(%d, %s)' % x for x in fin))
     print('def dumps : List Dump := [%s]\n' % ', '.join(names))
+    print('/-- The SCCs in which a member calls a bell with a `call.cole` entry (track I18): the index in')
+    print('`dumps`, the members with an entry, the kids with an entry, the kids with a hot driver. -/')
+    print('def rings : List (Nat × List Nat × List Nat × List Nat) := [\n  %s]\n' % ',\n  '.join(rings))
     print('/-- The arm `+meet-sure` on pairs of shapes: `(a, b, (meet-sure a b))`. -/')
     print('def meets : List (NeedOrd × NeedOrd × NeedOrd) := [\n  %s]\n'
           % ',\n  '.join('(%s, %s, %s)' % (need(a), need(b), need(c)) for a, (b, c) in meets))
@@ -194,6 +208,19 @@ ins('  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju kids) n.scc n.scc))', [
     '      :*  %scc  (mug scc)  done  (turn ~(tap in scc) mug)',
     '          %+  turn  ~(tap in scc)',
     '          |=(b=bell [(mug b) (turn ~(tap in (~(get ju kids) b)) mug)])',
+    '      ==',
+])
+# track I18: the members and their kids that have a `call.cole` entry, the kids with a hot driver
+ins('  =/  done=?  &(?=([* ~ ~] scc) !(~(has ju kids) n.scc n.scc))', [
+    '  ~&  ^-  *',
+    '      =/  ks=(list bell)',
+    '        %-  zing  %+  turn  ~(tap in scc)',
+    '        |=(b=bell ~(tap in (~(get ju kids) b)))',
+    '      =/  cole  call.cole.jets.long-ska',
+    '      :*  %col  (mug scc)',
+    '          (turn (skim ~(tap in scc) |=(b=bell (~(has by cole) b))) mug)',
+    '          (turn (skim ks |=(b=bell (~(has by cole) b))) mug)',
+    '          (turn (skim ks |=(b=bell ?=(^ (biff (~(get by cole) b) ~(get by jets-hot))))) mug)',
     '      ==',
 ])
 ins('    =/  comp  (comp scc long-ska jets-hot map-local top b)', [
@@ -427,6 +454,105 @@ def shapes():
     l2 += ['[%%both %s %s]' % (h, t) for h in pick for t in pick][1::3]
     return l1 + l2
 
+
+# Track I18 (2026-12-04, LEDGER 10.3 F6): SCCs whose members are REGISTERED (`~/` gates of a `~%`
+# core).  The poked formula builds the core, so +ska-poke registers it and `call.cole` holds the
+# members' bells: every direct call of a sweep compile below is a call to a bell with a ring (and no
+# hot driver: `jets-hot` is `~`).  `ring1`, `ring2` are the inputs of `sweepleaf.py --small`.
+RING = r'''
+=/  cases=(list [nam=@tas fol=*])
+  :~  :-  %ring1
+      =>  *
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %ra  ~  ~
+        |%
+        ++  f  ~/  %f  |=(l=* ?@(l 0 (f +.l)))
+        --
+      (f:cor s)
+      :-  %ring2
+      =>  *
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %rb  ~  ~
+        |%
+        ++  f  ~/  %f  |=(l=* ?@(l 0 (f (g +.l))))
+        ++  g  ~/  %g  |=(l=* ?@(l 1 (g -.l)))
+        --
+      (f:cor s)
+      :-  %ring3
+      =>  *
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %rc  ~  ~
+        |%
+        ++  p  ~/  %p  |=(x=* ?@(x 0 (q +.x)))
+        ++  q  ~/  %q  |=(x=* ?@(x 1 (p -.x)))
+        --
+      (p:cor s)
+      :-  %ring4
+      =>  *[* * *]
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %rd  ~  ~
+        |%
+        ++  a  ~/  %a  |=(s=[i=* j=* k=*] ?@(i.s j.s (b [j.s k.s -.i.s])))
+        ++  b  ~/  %b  |=(s=[i=* j=* k=*] ?@(j.s k.s (c [k.s +.j.s i.s])))
+        ++  c  ~/  %c  |=(s=[i=* j=* k=*] ?@(k.s i.s (a [i.s j.s -.k.s])))
+        --
+      (a:cor s)
+      :-  %ring5
+      =>  *
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %re  ~  ~
+        |%
+        ++  f  ~/  %f  |=(x=* ?@(x 0 ?@(-.x (f +.x) (h -.x))))
+        ++  h  |=(x=* ?@(x 1 (f [+.x -.x])))
+        --
+      (f:cor s)
+      :-  %ring6
+      =>  *[[* *] [* *]]
+      !=
+      =/  s  .
+      =/  cor
+        =>  ~
+        ~%  %rf  ~  ~
+        |%
+        ++  p  ~/  %p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (p [[b.s a.s] [+.b.s c.s]])))
+        ++  q  ~/  %q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.d.s (p s)))
+        --
+      (q:cor s)
+  ==
+|-  ^-  @
+?~  cases  0
+~&  ^-(* [%case nam.i.cases])
+=.  nary.cache.state  ~
+=.  mono.cache.state  ~
+=.  sure.cache.state  ~
+=.  inl.cache.state  ~
+=/  fol=*  fol.i.cases
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [[| ~] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+$(cases t.cases)
+'''
+
+if '--ring' in sys.argv:
+    open(os.path.join(out, 'ck.hoon'), 'w').write(RING)
+    sys.exit(0)
 
 if '--meet' in sys.argv:
     sys.path.insert(0, D)

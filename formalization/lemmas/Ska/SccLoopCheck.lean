@@ -6,7 +6,7 @@ import lemmas.Ska.ShapeCol
 The dumps of `SccLoopData.lean` (MANIFEST row `loopdata`, from the committed dumps
 `tools/hoon/sccloopdump.txt` and `sccloopmeet.txt` of `tools/hoon/sccloop.py`: 18 formulas, 23 SCCs that go
 through the loop, and since tracks I15 and X2 the 20 SCCs of `sccloop.py --meet`, where `+meet-sure` runs (in 4 of them on two different arguments), with the arm
-itself on 1156 pairs of shapes (the guards at the end); the 23: self-recursive bells (a decrement, a list walk, a tree walk, a loop that swaps
+itself on 1156 pairs of shapes, and since track I18 the 7 SCCs of `sccloop.py --ring` (`sccloopring.txt`), whose members are registered `~/` gates, so that the sweeps' callees have `call.cole` entries (the guards at the end); the 23: self-recursive bells (a decrement, a list walk, a tree walk, a loop that swaps
 fields, a loop that grows one field, Ackermann), SCCs of two and three bells (even/odd, a cycle
 of three, members that read different parts of a cell, a member that calls itself and another, four members reading shifted parts of a pair, a ring
 rotating a triple).
@@ -88,13 +88,29 @@ def dumps0 : List Dump := dumps.take 23
 /-- The 20 SCCs of the cases `MEET` of `tools/hoon/sccloop.py --meet` (`sccloopmeet.txt`, Hoon
 2b315ccb): in each, a `%must` compile runs with `keep` set and an entry of `sure.cache`, so the
 member's `sur` is `+meet-sure` of what the compile found and the entry. -/
-def dumpsM : List Dump := dumps.drop 23
+def dumpsM : List Dump := (dumps.drop 23).take 20
 
 /-- The 16 of track I15 (found by search): the two arguments of `+meet-sure` are equal there. -/
 def dumpsI : List Dump := dumpsM.take 16
 
 /-- The 4 of track X2 (`x2u`, `x2v`, `x2w`, `x2d`, constructed): the two arguments differ. -/
 def dumpsX : List Dump := dumpsM.drop 16
+
+/-- The 7 SCCs of the cases `RING` of `tools/hoon/sccloop.py --ring` (`sccloopring.txt`, track I18,
+LEDGER 10.3 F6): the members are REGISTERED (`~/` gates of a `~%` core that the poked formula
+builds), so the sweeps' direct calls go to bells with a `call.cole` entry (`rings`). -/
+def dumpsR : List Dump := dumps.drop 43
+
+/-- The sweep compiles (`%may`, `%must`) of the dump `i` that read the view of a kid with a
+`call.cole` entry (`rings`). -/
+def ringSweeps (i : Nat) (kids : List Nat) : List Rec :=
+  ((dumps.drop i).head?.map fun d => d.comps.filter fun r =>
+    r.mode != Mode.done && r.views.any fun v => kids.contains v.1).getD []
+
+/-- The same on `%done`. -/
+def ringDones (i : Nat) (kids : List Nat) : List Rec :=
+  ((dumps.drop i).head?.map fun d => d.comps.filter fun r =>
+    r.mode == Mode.done && r.views.any fun v => kids.contains v.1).getD []
 
 /-- The `%must` compiles of a dump where `+meet-sure` ran. -/
 def Dump.kept (d : Dump) : List Rec :=
@@ -105,7 +121,7 @@ def Dump.kept (d : Dump) : List Rec :=
 def Dump.keptDiff (d : Dump) : List Rec :=
   d.kept.filter fun r => decide (r.was ≠ some r.surRaw)
 
-#guard dumps.length = 43
+#guard dumps.length = 50
 #guard dumps.all traceOk
 #guard dumps.all detOk
 #guard dumps.all bOk
@@ -155,5 +171,31 @@ def Dump.keptDiff (d : Dump) : List Rec :=
 #guard (meets.filter (fun (a, b, _) => decide (a ≠ b))).length = 1114
 #guard meets.all (fun (a, b, c) => decide (Comp.meetSure a b = c))
 #guard (meets.filter (fun (a, b, c) => decide (c ≠ a) && decide (c ≠ b))).length = 478
+
+-- THE LOOP AT A REGISTERED CALLEE (track I18, F6).  The 7 SCCs of `RING`: in each a member calls a
+-- bell with a `call.cole` entry (in `ring1` to `ring4` and `ring6` every member has one; in `ring5`
+-- one of the two), no kid has a hot driver (`jets-hot` is `~`), and the model makes the compiler's
+-- compiles (`traceOk`), `need-pessimized` on `%done` is the entry (`bOk`), a compile is a function
+-- of the views of its kids (`detOk`): `+callee-need` at a ring with no hot driver reads `map-local`
+-- / `top` as at a bell with no ring, which is what the model's views are.
+#guard dumpsR.length = 7
+#guard rings.map (fun x => x.1) = [43, 44, 45, 46, 47, 48, 49]
+#guard rings.all (fun (_, mem, kids, hot) => !mem.isEmpty && !kids.isEmpty && hot.isEmpty)
+#guard rings.all (fun (i, mem, kids, _) => ((dumps.drop i).head?.map fun d =>
+    mem.all d.mem.contains && kids.all d.mem.contains).getD false)
+#guard rings.map (fun (i, mem, _, _) => (((dumps.drop i).head?.map fun d => d.mem.length).getD 0, mem.length)) =
+    [(1, 1), (1, 1), (1, 1), (2, 2), (3, 3), (2, 1), (1, 1)]
+#guard dumpsR.all traceOk
+#guard dumpsR.all bOk
+#guard dumpsR.all detOk
+-- The compiles that read the view of a registered kid: 31 sweep compiles (all of the 7 SCCs'
+-- `%may` / `%must` compiles) and 11 `%done` compiles.
+#guard (rings.map fun (i, _, kids, _) => (ringSweeps i kids).length) = [3, 3, 3, 5, 7, 5, 5]
+#guard (rings.map fun (i, _, kids, _) => (ringSweeps i kids).length).sum = 31
+#guard (dumpsR.map fun d => (d.comps.filter fun r => r.mode != Mode.done).length).sum = 31
+#guard (rings.map fun (i, _, kids, _) => (ringDones i kids).length).sum = 11
+-- `ring6` takes five sweeps and a kept `%must` compile runs `+meet-sure` there (at a ring).
+#guard dumpsR.map (fun d => d.sweeps.length) = [3, 3, 3, 3, 3, 3, 5]
+#guard dumpsR.map (fun d => d.kept.length) = [0, 0, 0, 0, 0, 0, 1]
 
 end Formalization.SkaModel.SccLoop

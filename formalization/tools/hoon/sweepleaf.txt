@@ -5,33 +5,75 @@ comp   sweep compiles;  calls  direct calls and `%mean`s in their `+inlined` nom
 (a)    callee outside the SCC with NO entry of `nary.cache` at the cache `+inlined` leaves
        (`SweepCallLeft.callee` false); of those `key` at a cell memo key, `mean` at a `%mean`
 (a-run) misses `+callee-compiled` COMPILES inside `+run-shape` (asked, no entry at that moment)
-(b)    callee WITH an entry of `call.cole` (`cole` false); `mem` of those the callee is a member
+(b)    callee WITH an entry of `call.cole` (a registered bell; until track I18 the clause
+       `cole` of both records asked for none); `mem` of those the callee is a member
 (b-run) the same at the calls `+run-shape` asks the need of
 (c)    callee whose ring has a hot driver (`jet` false); `jets-hot` is `~` in every run here
+(R)    K's `RinAt` FALSE (what the branch asks since track I18 in place of `cole`: the
+       `call.cole` entry is a unit and a ring has no `jets-hot` entry), at the calls of the
+       nomms and at the calls `+run-shape` asks the need of together
 
-corpus         cases  comp  calls |   (a)  key mean  a-run |   (b)  mem  b-run | (c)
-loop              18   109    177 |     7    0    0      5 |     0    0      0 |   0
-meet              18   111    127 |     0    0    0      0 |     0    0      0 |   0
-flag              29   113    113 |     0    0    0      0 |     0    0      0 |   0
-extra              8    28     28 |     0    0    0      0 |     0    0      0 |   0
-hint              14    41     62 |     9    0    9      6 |     0    0      0 |   0
-pess               2     9     48 |     0    0    0      0 |     0    0      0 |   0
-pess-fast          2     9     48 |     0    0    0      0 |    48   48     48 |   0
-calleecomp        37   321    668 |    59    0    0     51 |     0    0      0 |   0
-real               5  1656   8916 |   858    0  413    284 |     0    0      0 |   0
-small              3    15     21 |     2    0    0      2 |    12    9     12 |   0
-total            136  2412  10208 |   935    0  422    348 |    60   57     60 |   0
+corpus         cases  comp  calls |   (a)  key mean  a-run |   (b)  mem  b-run | (c) | (R)
+loop              18   109    177 |     7    0    0      5 |     0    0      0 |   0 |   0
+meet              18   111    127 |     0    0    0      0 |     0    0      0 |   0 |   0
+flag              29   113    113 |     0    0    0      0 |     0    0      0 |   0 |   0
+extra              8    28     28 |     0    0    0      0 |     0    0      0 |   0 |   0
+hint              14    41     62 |     9    0    9      6 |     0    0      0 |   0 |   0
+pess               2     9     48 |     0    0    0      0 |     0    0      0 |   0 |   0
+pess-fast          2     9     48 |     0    0    0      0 |    48   48     48 |   0 |   0
+calleecomp        37   321    668 |    59    0    0     51 |     0    0      0 |   0 |   0
+real               5  1656   8916 |   858    0  413    284 |     0    0      0 |   0 |   0
+small              3    15     21 |     2    0    0      2 |    12    9     12 |   0 |   0
+ring               6    31     37 |     1    0    0      1 |    34   31     34 |   0 |   0
+total            142  2443  10245 |   936    0  422    349 |    94   88     94 |   0 |   0
+
+The direct calls `+run` compiles (not dropped; `%done` compiles of `member` and `+compiled-mono`):
+run    those calls;  mono  of them in `+compiled-mono`;  soft  the soft test is `&`
+(d)    callee WITH an entry of `call.cole`;  mem  of those the callee is a member of the SCC
+(d-soft) of (d) the SOFT ones: outside K's `SoftCallOk` (`env.ring c = none`, `CallNounMT`)
+(d-hot) callee whose ring has a hot driver (`RinAt` false)
+
+corpus            run  mono  soft |   (d)  mem  d-soft |  d-hot
+loop              108    18     9 |     0    0       0 |      0
+meet               84    18    15 |     0    0       0 |      0
+flag              116    29   109 |     0    0       0 |      0
+extra              32     8    30 |     0    0       0 |      0
+hint               54    14    45 |     0    0       0 |      0
+pess               20     2    20 |     0    0       0 |      0
+pess-fast          20     2    20 |    20   16      20 |      0
+calleecomp        382    37     9 |     0    0       0 |      0
+real             4180     5   347 |     0    0       0 |      0
+small              14     3     0 |     8    3       0 |      0
+ring               26     6     2 |    25   11       2 |      0
+total            5036   142   606 |    53   30      22 |      0
 
 smallest (a): corpus loop, case tree, member 533153466 (%may), callee 1662388351; the member's nomm has 2 calls, its SCC 1 members
 smallest (a-run): corpus loop, case tree, member 533153466 (in +run-shape), callee 1662388351; the member's nomm has 2 calls, its SCC 1 members
+first (d-soft): corpus pess-fast, case fast-r4-9, member 1602438284 (in +run), callee 1602438284
 smallest (b): corpus small, case ring1, member 1675015481 (%may), callee 1675015481; the member's nomm has 1 calls, its SCC 1 members
 
-Run 2026-12-04, Hoon 2b315ccb, every run `exit 0`, through `heavy.sh`.  The corpora: `loop`
+Run 2026-12-04 (track I18: rerun with the field `rin` and the print in `+run`; the columns (a),
+(b), (c) of the ten corpora of track I17 are unchanged), Hoon 2b315ccb, every run `exit 0`, through
+`heavy.sh`.  The corpora: `loop`
 `sccloop.py OUT` (18 formulas), `meet` `sccloop.py OUT --meet` (with them the 43 SCCs of
 `Ska/SccLoopData.lean`), `flag` / `extra` / `hint` / `pess` / `pess-fast` the modes of `sccreal.py`,
 `calleecomp` `calleecomp.py OUT` (37 pokes), `real` `sweepleaf.py --real` (`cue`, `jam`, `flop`,
 `mink`, `ream` of hoon.hoon: 57, 54, 3, 33, 1509 sweep compiles; (a) 65, 68, 0, 42, 683; (a-run)
-18, 17, 0, 10, 239), `small` `sweepleaf.py --small`.
+18, 17, 0, 10, 239), `small` `sweepleaf.py --small`, `ring` `sccloop.py OUT --ring` (track I18: 6
+formulas whose `~/` gates the poke registers; the 7 SCCs `dumpsR` of `Ska/SccLoopCheck.lean`).
+
+Track I18 (LEDGER 10.3 F6).  The clause (b) is GONE from `SweepCallLeftT` / `MeanLeftT`: the branch
+of `+run-shape` takes K's `RinAt` of the callee (any `call.cole` entry, no hot driver), which the
+loop gate proves of every bell (`rinAt_sweep`).  (R) counts the calls where `RinAt` is false: 0 of
+10,245 static calls and of the calls `+run-shape` asks, at the 94 calls to a registered bell too.
+The second table is the `%done` pass: of 5,036 direct calls `+run` compiles, 53 go to a registered
+bell and 22 of those are SOFT (20 in `pess-fast`: 16 in the `%done` compiles of the members of a
+loop, a registered member called softly, 2 in the `%done` compile of the poked formula's bell, 2
+in `+compiled-mono`; 2 in `ring`, case `ring4`: the poked formula's bell, an SCC of one bell, calls
+the registered `a` softly in its `%done` compile and in `+compiled-mono`).  K's record of a soft tail
+call, `SoftCallOk` (`lemmas/Compiler/CompRunSoftChain.lean`), asks `env.ring c = none` and NO
+`call.cole` entry (`CallNounMT`): those 22 of the 606 soft calls are outside it.  His record of a
+non-soft direct call (`CallOkTNG`) takes `RinAt`, so the other 31 are inside.
 
 The smallest inputs (`sweepleaf.py --small`, `--show out.txt CASE`):
 
@@ -52,7 +94,8 @@ The smallest inputs (`sweepleaf.py --small`, `--show out.txt CASE`):
         --
     built by the poked formula, so `+ska-poke` registers `/f/ra` and `call.cole` holds the bell of
     `f`.  `f` is alone in its SCC and calls itself; its one direct call has a `call.cole` entry at
-    all 3 sweep compiles.  So `SweepCallLeft.cole` and `SweepCallLeftT.cole` are false at 3 of 3.
+    all 3 sweep compiles.  So `SweepCallLeft.cole` and (until track I18) `SweepCallLeftT.cole` are
+    false at 3 of 3.
     `ring2` (`f` also calls a second `~/` gate `g`): the call to `g` is false in both clauses at
     the `%may` compile (a miss, compiled inside the run, with a ring).
 (c) none, and none possible in the formalized scope: `jets-hot` is `~` there, so
