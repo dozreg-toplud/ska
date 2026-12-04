@@ -1,3 +1,4 @@
+import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompMonoLinkMiss
 import lemmas.Compiler.CompRunTNClass
 import lemmas.Compiler.CompSccOfAny
@@ -201,3 +202,8 @@ that one's imports light. -/
 #print axioms Formalization.SkaModel.Glue.codeRingAt_of_good
 #print axioms Formalization.SkaModel.Glue.unaryOut_of_gate8
 #print axioms Formalization.SkaModel.Glue.unaryOutR_of_gate8
+#print axioms Formalization.Compiler.kern_gate_all
+#print axioms Formalization.Compiler.comp_kern_walk
+#print axioms Formalization.Compiler.comp_kernS
+#print axioms Formalization.Compiler.comp_kerfS
+#print axioms Formalization.Compiler.crn_hasS

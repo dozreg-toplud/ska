@@ -67,30 +67,55 @@ theorem kern_head (ned : Need) (hn : ned ≠ Need.none) :
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     exact ⟨_, _, by rw [Need.toNoun, hp], by simp [eqCode]⟩
 
-/-- **The gate of `+kern`** at the block `o` it was called with, where `o`
-is not a key of `soft` and no looked-at axis is `0`. -/
+/-- **What the gate of `+kern` reads of `soft.gen` at a block `oLaz`**, from the rest `x`: the
+test `(~(has by soft.gen) o-laz)` (`sf`) and, where it is yes, the product `K` of the gate of
+`+soft-ask` (the arm by its Hoon path) on `[o-laz src ned]`.  `KernSoft.out` is the instance
+where the block is not a key (the old hypothesis `x.SoftOut oLaz`); the instance at the noun of a
+model soft map is `kernSoft_S` (`CompKernSoft.lean`). -/
+structure KernSoft (ctx : Noun) (x : GenRest) (oLaz : Nat) where
+  sf : Bool
+  K : Nat → Need → Gen (TreapMap mugF) → Option Noun
+  has : nock (C by.has.battery (C (A oLaz) (C by.battery (C x.soft layer2)))) by.has.battery
+    = some (if sf then A 0 else A 1)
+  ask : sf = true → ∃ ARM SB BUNT, slot? armtab.«s6/comp/$/soft-ask».bax comp.door = some ARM ∧
+    (∀ d, nock d ARM = some (C SB (C BUNT d))) ∧
+    ∀ src (ned : Need) g, nock (C SB (C (C (A oLaz) (C (A src) ned.toNoun)) (compCore g x ctx))) SB = K src ned g
+
+/-- The block is not a key of `soft`: the test is no, `+soft-ask` is not called. -/
+def KernSoft.out {x : GenRest} {oLaz : Nat} (hs : x.SoftOut oLaz) : KernSoft ctx x oLaz :=
+  ⟨false, fun _ _ _ => none, crn_has x oLaz hs, fun h => by cases h⟩
+
+/-- **The gate of `+kern` as a function to the noun of the state**: `+sure-require-look`, nothing
+on `%none`, the source (`r` at `o`, a proxy elsewhere), then by the test `sf` of `soft.gen` either
+the product `K` of `+soft-ask` or `+kern-need` and `+add-ops`. -/
+noncomputable def kernGN (x : GenRest) (sf : Bool) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun)
+    (r o oLaz : Nat) (sur : Sure CSet) (g : Gen (TreapMap mugF)) : Option Noun :=
+  (sureRequireLook sur g).bind fun p =>
+    if p.1 = Need.none then some (genNoun p.2 x) else
+    ((if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat) p.2).bind fun q =>
+      if sf then K q.1 p.1 q.2 else
+      ((do let ops ← kernNeed q.1 p.1; addOps oLaz ops : CM (TreapMap mugF) Unit) q.2).map fun u =>
+        genNoun u.2 x
+
+/-- **The gate of `+kern`** at the block `o` it was called with, at any answer of `soft.gen`
+(`KernSoft`), with no looked-at axis `0`. -/
 theorem kern_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 LAZ : Noun) (o r : Nat)
-    (sur : Sure CSet) (g : Gen (TreapMap mugF)) (hs : x.SoftOut o)
+    (sur : Sure CSet) (g : Gen (TreapMap mugF)) (ks : KernSoft ctx x o)
     (h0 : ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0) :
     nock (C kernGB (C (C (A o) (C sur.toNoun (genNoun g x)))
       (C (A r) (C kernBat (C (C (A o) LAZ) (C comp.door (C G0 ctx))))))) kernGB
-      = ((do
-          let ned ← sureRequireLook sur
-          if ned = Need.none then pure () else do
-          let ops ← kernNeed r ned
-          addOps o ops : CM (TreapMap mugF) Unit) g).map fun p => genNoun p.2 x := by
+      = kernGN x ks.sf ks.K r o o sur g := by
   have hsrl := comp_sure_require_look (x := x) hc hl g sur h0
   have hD := comp_srl_at
   have hD2 := comp_add_ops_at
   have hD3 := comp_kn_at
-  have hhas := crn_has x o hs
   simp only [compCore] at hsrl
   cases e : sureRequireLook sur g with
   | none =>
     rw [e] at hsrl
     nock_open kernGB
     generalize comp.door = Dr at hD hD2 hD3 hsrl ⊢
-    simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind]
+    simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, kernGN]
   | some p =>
     obtain ⟨ned, g1⟩ := p
     rw [e] at hsrl
@@ -100,8 +125,23 @@ theorem kern_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 LAZ : N
       nock_open kernGB
       generalize comp.door = Dr at hD hD2 hD3 hsrl ⊢
       simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, Need.toNoun, Tag.none, pure,
-        StateT.pure]
+        StateT.pure, kernGN]
     · obtain ⟨a, b, hab, hne⟩ := kern_head ned hn
+      cases hsf : ks.sf
+      case true =>
+        obtain ⟨ARM, SB, BUNT, hD5, harm, hK⟩ := ks.ask hsf
+        have hhas := ks.has
+        rw [hsf] at hhas
+        simp only [if_true] at hhas
+        have hK' := hK r ned g1
+        simp only [compCore, hab] at hK' hsrl
+        nock_open kernGB
+        generalize comp.door = Dr at hD hD2 hD3 hD5 hsrl hK' ⊢
+        simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, hne, hn, hc, by_arm, by.arm_at,
+          by.has.arm_at, has_arm, hhas, hD5, harm, hK', kernGN, hsf, pure, StateT.pure]
+      have hhas := ks.has
+      rw [hsf] at hhas
+      simp only [Bool.false_eq_true, if_false] at hhas
       have hkn := comp_kern_need x ctx r ned g1
       simp only [compCore, hab] at hkn hsrl
       cases e2 : kernNeed r ned g1 with
@@ -110,7 +150,7 @@ theorem kern_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 LAZ : N
         nock_open kernGB
         generalize comp.door = Dr at hD hD2 hD3 hsrl hkn ⊢
         simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, hne, hn, hD3, comp_kn_arm, hkn,
-          e2, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas]
+          e2, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas, kernGN, hsf, pure, StateT.pure]
       | some q =>
         obtain ⟨ops, g2⟩ := q
         rw [e2] at hkn
@@ -121,7 +161,7 @@ theorem kern_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 LAZ : N
         generalize comp.door = Dr at hD hD2 hD3 hsrl hkn hao ⊢
         generalize listNoun Pole.toNoun ops = N at hkn hao ⊢
         simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, hne, hn, hD3, comp_kn_arm, hkn,
-          e2, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao]
+          e2, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, kernGN, hsf, pure, StateT.pure]
 
 /-- The arm `kern` builds its gate. -/
 theorem comp_kern_arm (d : Noun) : nock d kernArm =
@@ -156,6 +196,23 @@ theorem kern_ofSure (o : Nat) (s : Sure CSet) (g : Gen (TreapMap mugF)) :
           | some u => simp [e1, hn, e2, e3, StateT.pure, StateT.bind]
   · simp [kern, re, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, hd]
 
+/-- Where the block is not soft, at the block `o` itself, the gate is the model's inline gate. -/
+theorem kernGN_self (x : GenRest) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun) (r o : Nat)
+    (sur : Sure CSet) (g : Gen (TreapMap mugF)) :
+    kernGN x false K r o o sur g = ((do
+          let ned ← sureRequireLook sur
+          if ned = Need.none then pure () else do
+          let ops ← kernNeed r ned
+          addOps o ops : CM (TreapMap mugF) Unit) g).map fun p => genNoun p.2 x := by
+  unfold kernGN
+  cases e : sureRequireLook sur g with
+  | none => simp [e, bind, StateT.bind]
+  | some p =>
+    obtain ⟨ned, g1⟩ := p
+    by_cases hn : ned = Need.none
+    · simp [e, hn, bind, StateT.bind, pure, StateT.pure]
+    · simp [e, hn, bind, StateT.bind, pure, StateT.pure]
+
 /-- **`+kern` on `lazyNoun s`** is `kern o (ofSure s)`, where `o` is not a
 key of `soft` and no looked-at axis of `s` is `0`. -/
 theorem comp_kern (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
@@ -167,8 +224,8 @@ theorem comp_kern (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x :
   obtain ⟨_, ⟨Q, a2, M2, m2, v2, hQ, ha2, hM2, hm2, hv2⟩⟩ := hm'
   have hre := comp_re' ctx x g
   obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun { g with re := g.re + 1 } x)
-  have hgate := kern_gate hc hl x (genNoun { g with re := g.re + 1 } x) (lazyNoun s) o g.re s
-    { g with re := g.re + 1 } hs h0
+  have hgate := (kern_gate hc hl x (genNoun { g with re := g.re + 1 } x) (lazyNoun s) o g.re s
+    { g with re := g.re + 1 } (KernSoft.out hs) h0).trans (kernGN_self x _ g.re o s _)
   have hD := comp_re_at
   have hD1 := comp_drop_at
   have hD3 := comp_wl_at

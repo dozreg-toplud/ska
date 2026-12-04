@@ -1,0 +1,146 @@
+import lemmas.Compiler.CompSccLoopSoftCoerce
+import lemmas.Compiler.CompKernGen
+import lemmas.Compiler.CompRunSoftCall
+
+/-! # `+kern` and `+kerf` at ANY `soft.gen` (track K15)
+
+The pill links of `+kern` and `+kerf` against the soft model's `kernS` / `kerfS`
+(`Ska/SccLoopSoft.lean`), at a rest whose `soft` is the noun of any model soft map: at a soft
+block the gate of `+kern` calls `+soft-ask` (`sask_gate`) in place of `+kern-need` and `+add-ops`.
+Nothing is proved twice: the gate (`kern_gate_all`), the walk (`comp_walk_lazy_all`), the arm
+(`comp_kern_walk`) and `+kerf` (`comp_kerf_of`) are the lemmas that also give the links on the
+`Gen` alone; here are their instances.
+
+* `walkEqs_S`: `walkLazyS` is a walk (`WalkEqs`);
+* `kernSoft_S`: what the gate reads of `softMapNoun sm` (`KernSoft`): `+has:by` (`crn_hasS`) and
+  the product of `+soft-ask` (`sask_gate`);
+* `kernGS`, `kernS_eq`, `kernGN_S`: the gate of `kernS`, named, is the gate's function;
+* **`comp_kernS`**, **`comp_kerfS`**: the two arms on every lazy need, at any soft map. -/
+
+namespace Formalization
+namespace Compiler
+
+open Nock Pill Hoon SkaModel SkaModel.Comp
+
+set_option linter.unusedSimpArgs false
+
+variable {ctx : Noun}
+
+/-- The walk of the soft model. -/
+theorem walkEqs_S (f : Nat → Sure CSet → CMS (TreapMap mugF) Unit) :
+    WalkEqs f (walkLazyS f) (walkForksS f) (walkBondsS f) :=
+  ⟨fun _ _ _ _ => by rw [walkLazyS], by rw [walkForksS], fun _ _ _ _ _ => by rw [walkForksS],
+    by rw [walkBondsS], fun _ _ _ => by rw [walkBondsS]⟩
+
+/-- **What the gate of `+kern` reads of the noun of a model soft map** at a block: the test is
+`has` of the map, and `+soft-ask` gives the noun of the model's `softAsk`. -/
+noncomputable def kernSoft_S (hc : CompIn ctx) (x : GenRest) (sm : TreapMap mugF SoftCall) (oLaz : Nat) :
+    KernSoft ctx (czSx x sm) oLaz where
+  sf := (HoonMap.get sm oLaz).isSome
+  K := fun src ned g => (softAsk oLaz src ned ⟨g, sm⟩).map fun p => genNoun p.2.g (czSx x p.2.soft)
+  has := crn_hasS sm oLaz
+  ask := fun h => by
+    obtain ⟨c, hget⟩ := Option.isSome_iff_exists.1 h
+    exact ⟨saskArm, saskBody, C (A 0) (C (A 0) (C (A 0x656e6f6e) (A 0))), sask_at,
+      fun d => by unfold saskArm saskBunt; generalize saskBody = B; simp [nock_exec],
+      fun src ned g => sask_gate hc x ⟨g, sm⟩ oLaz src ned c hget⟩
+
+/-- The gate the model's `kernS` walks with. -/
+noncomputable def kernGS (r o : Nat) (oLaz : Nat) (sur : Sure CSet) : CMS (TreapMap mugF) Unit := do
+  let ned ← liftS (sureRequireLook sur)
+  if ned = Need.none then pure () else do
+  let src ← (if oLaz = o then pure r else liftS (proxy r oLaz) : CMS (TreapMap mugF) Nat)
+  withSoft fun sf => if sf oLaz then softAsk oLaz src ned else do
+  let ops ← liftS (kernNeed src ned)
+  liftS (addOps oLaz ops)
+
+/-- The model's `kernS`, with its gate named. -/
+theorem kernS_eq (o : Nat) (laz : Lazy CSet) (gs : GenSf (TreapMap mugF)) :
+    kernS o laz gs = (do
+      let r ← liftS re
+      let s ← get
+      if s.g.drop then pure r else do
+        walkLazyS (kernGS r o) o laz
+        pure r : CMS (TreapMap mugF) Nat) gs := rfl
+
+/-- **The gate's function at the noun of a soft map is the gate of `kernS`.** -/
+theorem kernGN_S (hc : CompIn ctx) (x : GenRest) (r o oLaz : Nat) (sur : Sure CSet)
+    (gs : GenSf (TreapMap mugF)) :
+    kernGN (czSx x gs.soft) (kernSoft_S hc x gs.soft oLaz).sf (kernSoft_S hc x gs.soft oLaz).K r o oLaz sur gs.g
+      = (kernGS r o oLaz sur gs).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+  obtain ⟨g, sm⟩ := gs
+  have hsrc : (if oLaz = o then pure r else liftS (proxy r oLaz) : CMS (TreapMap mugF) Nat)
+      = liftS (if oLaz = o then pure r else proxy r oLaz) := by
+    split
+    · rfl
+    · rfl
+  show kernGN (czSx x sm) (HoonMap.get sm oLaz).isSome
+    (fun src ned g => (softAsk oLaz src ned ⟨g, sm⟩).map fun p => genNoun p.2.g (czSx x p.2.soft)) r o oLaz sur g = _
+  unfold kernGN kernGS
+  rw [hsrc]
+  cases e : sureRequireLook sur g with
+  | none => simp [liftS, e, bind, StateT.bind]
+  | some p =>
+    obtain ⟨ned, g1⟩ := p
+    by_cases hn : ned = Need.none
+    · simp [liftS, e, hn, bind, StateT.bind, pure, StateT.pure, czSx]
+    · cases ep : (if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat) g1 with
+      | none => simp [liftS, e, hn, ep, bind, StateT.bind]
+      | some q =>
+        obtain ⟨src, g2⟩ := q
+        cases hsf : (HoonMap.get sm oLaz).isSome with
+        | true => simp [liftS, withSoft, GenSf.isSoft, e, hn, ep, hsf, bind, StateT.bind]
+        | false =>
+          cases e2 : kernNeed src ned g2 with
+          | none => simp [liftS, withSoft, GenSf.isSoft, e, hn, ep, hsf, e2, bind, StateT.bind]
+          | some q2 =>
+            obtain ⟨ops, g3⟩ := q2
+            cases e3 : addOps oLaz ops g3 <;>
+              simp [liftS, withSoft, GenSf.isSoft, e, hn, ep, hsf, e2, e3, bind, StateT.bind, czSx]
+
+/-- **`+kern` on every lazy need at ANY `soft.gen`** is the soft model's `kernS`: on a rest whose
+`soft` is the noun of the model's soft map, where no sure need looks at axis `0`.  At a soft
+block the walk asks (`+soft-ask`), elsewhere it takes the noun apart there. -/
+theorem comp_kernS (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
+    (gs : GenSf (TreapMap mugF)) (o : Nat) (laz : Lazy CSet) (hP : WalkP lok0 o laz) :
+    nock (C kernBat (C (C (A o) laz.toNoun) (compCore gs.g (czSx x gs.soft) ctx))) kernBat
+      = (kernS o laz gs).map fun p => C (A p.1) (genNoun p.2.g (czSx x p.2.soft)) := by
+  obtain ⟨g, sm⟩ := gs
+  rw [comp_kern_walk hc hm (czSx x sm) g o laz
+    (fun st : GenSf (TreapMap mugF) => genNoun st.g (czSx x st.soft)) (kernGS g.re o) lok0 (walkEqs_S _)
+    ⟨{ g with re := g.re + 1 }, sm⟩ rfl
+    (fun oLaz s st hp => by
+      have h := kern_gate_all hc hl (czSx x st.soft) (genNoun { g with re := g.re + 1 } (czSx x sm)) laz.toNoun
+        o oLaz g.re s st.g (kernSoft_S hc x st.soft oLaz) hp
+      rw [kernGN_S] at h
+      exact h) hP, kernS_eq]
+  cases hdr : g.drop
+  · cases ew : walkLazyS (kernGS g.re o) o laz ⟨{ g with re := g.re + 1 }, sm⟩ with
+    | none =>
+      have ew' := ew
+      simp only [hdr] at ew'
+      simp [liftS, re, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, hdr,
+        ew, ew']
+    | some u =>
+      have ew' := ew
+      simp only [hdr] at ew'
+      simp [liftS, re, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, hdr,
+        ew, ew']
+  · simp [liftS, re, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, hdr]
+
+/-- **`+kerf` on every `next` at ANY `soft.gen`** is the soft model's `kerfS`. -/
+theorem comp_kerfS (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
+    (gs : GenSf (TreapMap mugF)) (n : NextL CSet) (hP : WalkP lok0 gs.g.bo n.laz) :
+    nock (C kerfBat (C (C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun)) (compCore gs.g (czSx x gs.soft) ctx))) kerfBat
+      = (kerfS n gs).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun p.2.g (czSx x p.2.soft)) := by
+  obtain ⟨g, sm⟩ := gs
+  rw [comp_kerf_of hc (czSx x sm) g n
+    ((kernS g.bo n.laz ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩).map fun p => (p.1, genNoun p.2.g (czSx x p.2.soft)))
+    (by
+      rw [comp_kernS hc hl hm x ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩ g.bo n.laz hP]
+      cases kernS g.bo n.laz ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩ <;> rfl)]
+  cases e : kernS g.bo n.laz ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩ <;>
+    simp [kerfS, liftS, cf_emit_g, bind, StateT.bind, e, pure, StateT.pure]
+
+end Compiler
+end Formalization

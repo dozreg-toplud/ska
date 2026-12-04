@@ -48,11 +48,32 @@ State of the T column at `mono` `|` after K14: the tower `CompRunHint{Res,Leaf,C
 hints: `comp_run_hintM` is at `XM`, and the direct call at `mono` `|` (`PartRTNR`,
 `CompRunDirectRingN.lean`) is fixed at `runLCMR env false`, not yet at any `R`.
 
-What the S column rests on that is NOT proved anywhere: the pill links at a non-empty
-`soft.gen` of `+kern` / `+kerf` (`kernS`, `kerfS`), of `+crash-need`'s `+soft-ask`, of
-`+soft-fork`, `+soft-less`, `+lazy-shut` (`lazyShutS`), and of `+soft-new` of kind `%call`.
-The `%0` / `%1` leaves at a soft map are the hypothesis `LeafQ`.  The rows marked K14 are the
-state at the end of that track; every other row is as it was found. -/
+The helper arms under the S column, at ANY model soft map (state after track K15, 2026-12-04;
+"link" is the pill's gate, cited by Hoon path, against the model's operation on `GenSf`):
+
+| helper arm                         | link at any soft map                         | how it is stated once |
+|------------------------------------|----------------------------------------------|-----------------------|
+| `+has:by` on `soft.gen`            | **`crn_hasS`** (K15: any map, any block; it was "at the key just put") | generalized in place |
+| `+soft-new`, every kind (`%call`, `%tail`, `%mean`) | `comp_soft_new` (it held at any `kin` and any map already; `snEntry_eq` gives the entry of kind `%call`) | as found |
+| `+soft-bond`                       | `comp_soft_bond`                             | as found |
+| `+soft-ask`                        | `sask_gate` (`CompSccLoopSoftCoerce.lean`: at a key of the map, or dropping; a missing key is `+jab:by`'s crash, never reached because `+kern` and `+crash-need` test `has` first) | as found |
+| `+walk-lazy`                       | **`comp_walk_lazy_all`** (K15: any state type `σ` with its noun `N`, any walk that meets `WalkEqs`; `walkEqs_T`, `walkEqs_S`) | generalized in place |
+| the gate of `+kern`                | **`kern_gate`**, **`kern_gate_all`** (K15: at any answer of `soft.gen`, `KernSoft`; the soft branch runs `+soft-ask`, arm `s6/comp/$/soft-ask`) | generalized in place; `KernSoft.out` is the old hypothesis, `kernSoft_S` the soft map |
+| `+kern`                            | **`comp_kernS`** (`CompKernSoft.lean`, against `kernS`) | instance of `comp_kern_walk`, as is `comp_kern_all` |
+| `+kerf`                            | **`comp_kerfS`** (`CompKernSoft.lean`, against `kerfS`) | instance of `comp_kerf_of`, as is `comp_kerf_all` |
+| `+crash-need` (its `+soft-ask` branch), `+mede`, `+collapse-lazy-atom` | MISSING (`comp_crash_need` asks `x.SoftOut o`; `crashNeedS`, `medeLS`, `collapseLazyAtomLS` have no link) | next: give `comp_crash_need` a `KernSoft`, as `kern_gate` |
+| `+soft-less`                       | MISSING (`sl_all` is at `x.NoSoft`: the identity) | next: `sl_all` over `sf` with `crn_hasS` |
+| `+soft-fork`                       | MISSING at a soft map                         | |
+| `+lazy-shut`                       | MISSING (`comp_lazy_shut` is at `x.NoSoft`); it is `+soft-less`, `+lazy-big` and `+kern`, so it follows from the row of `+soft-less` and `comp_kernS` | |
+
+No case of `+run` was added to the S column by K15: the rows of the first table are as K14 left
+them.  The `%0` / `%1` leaves at a soft map are still the hypothesis `LeafQ`.  CORRECTION to
+the `%0` row above (K15, from the Hoon, lines 3889 to 3893): the case `%0` calls `+bomb`,
+`+simple-next` and `+from` only, and `%1` under `%done` / `%pick` calls `+re`, `+emit`, `+bomb`
+only; none of them reads `soft.gen` (`+kern` is not called there).  So those leaves need no
+helper, only the existing proofs with the `NoSoft` binder dropped (`comp_run_n0_nextS` is that
+for `%0` under `%next`).  The one leaf that reads `soft.gen` is `%1` under `%next` (`+mede`,
+`+crash-need`): it needs the row of `+crash-need`. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 

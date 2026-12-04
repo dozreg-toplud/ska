@@ -42,13 +42,13 @@ theorem comp_mede_all (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) 
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
   have hd : (cfEmitG ⟨[], [], Termin.hop th⟩ g).drop = g.drop := by unfold cfEmitG; split <;> rfl
   obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x)
-  have hwl := comp_walk_lazy_all (ctx := ctx) hc hm191 x mdGate
+  have hwl := comp_walk_lazy_all (ctx := ctx) hc hm191 (fun g => genNoun g x) mdGate
     (C (A 0) (C v2 (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x)))
     (C (A g.bo) (C mdBat (C (C th.toNoun (C som laz.toNoun))
       (C comp.door (C (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x) ctx)))))
     comp.door (fun o sur => do let ned ← sureRequireLook sur; medeLoop o som ned) (mdP x)
     (fun o s g' hp => md_gate hc hl x _ mdBat th.toNoun laz.toNoun g.bo o som s g' hp.1 hp.2)
-    laz g.bo (cfEmitG ⟨[], [], Termin.hop th⟩ g) hP
+    (walkEqs_T _) laz g.bo (cfEmitG ⟨[], [], Termin.hop th⟩ g) hP
   have hD1 := comp_drop_at
   have hD2 := comp_emit_at
   have hD3 := comp_wl_at
