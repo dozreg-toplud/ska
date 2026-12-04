@@ -325,6 +325,38 @@ theorem topDecSh_hit_false {st : PSt} {sc : FinMap Bell Unit} {c0 : Cache FinMap
     · exact Get_atom h
     · exact Get_atom h
 
+/-- **THE FIRST CASE OF `AnyCalleeH` FROM THE CACHE THE GATE RETURNS** (track I23; the pill-link
+half of the field `callees` of the gate record): a callee `b'` with an entry `u` in the `nary.cache`
+`N` of the cache `CA` the gate returned is READABLE by `+callee-need` of `+compile-unary`, whose
+context holds the returned map `NM` as `map-local`.  The returned cache agrees with `env` (`hA`,
+derived: `sccRet_of_case`), so the entry holds `env.need b'` and `sure.cache` holds `env.sure b'`.
+If `b'` is a member of the SCC, the returned map holds it (`hall`) with the same entry (`hsub`: the
+pairs of `NM` are pairs of `N`), which is the read `NeedRead.loc`; if not, it is the read
+`NeedRead.nary` of `N`. -/
+theorem anyCalleeH_read {env : Comp.CallEnv} {FUNC SCC CODE LSR JH NM CA N u : Noun} {D : Bell → Prop} {b' : Bell}
+    (hS : IsSet mugF SCC) (hA : AgreeE env (cuRest CA)) (hNM : IsMap mugF NM)
+    (hsub : ∀ k v, Get NM k v → Get N k v) (hall : ∀ k ∈ tapList SCC, KIn NM k)
+    (hN : slot? 2 CA = some N) (hu : getF mugF b'.toNoun N = some (C (A 0) u)) :
+    AnyCalleeH env SCC D (cuCtx FUNC SCC CODE LSR JH NM) (cuRest CA) b' := by
+  obtain ⟨-, NR, MO, SC, INL, SU, hc, hNR, hSU, h1, h2⟩ := hA
+  have hc' : CA = cacheN NR MO SC INL SU := hc
+  subst hc'
+  rw [cacheN_slot2] at hN
+  obtain rfl : NR = N := Option.some.inj hN
+  obtain ⟨⟨nb, hnb, h2u⟩, v, hv⟩ := h1 b' u hu
+  have hsv := (h2 b' v hv).1
+  refine Or.inl ⟨nb, hnb, ?_, ⟨SU, cacheN_slot31 _ _ _ _ _, Or.inl (by rw [← hsv]; exact hv)⟩⟩
+  obtain ⟨t, ht, htt⟩ := hasInF_spec mugF SCC b'.toNoun hS
+  cases t with
+  | true =>
+    obtain ⟨u', hu'⟩ := hall _ ((mem_tapList_set hS _).2 (htt.1 rfl))
+    have e : u' = u := by
+      have h3 := (getF_some hNR (hsub _ _ hu')).symm.trans hu
+      simpa using h3
+    subst e
+    exact NeedRead.loc (by simp [cuCtx, nock_exec]) ht (by simp [cuCtx, nock_exec]) (getF_some hNM hu') h2u
+  | false => exact NeedRead.nary (by simp [cuCtx, nock_exec]) ht (cacheN_slot2 _ _ _ _ _) hu h2u
+
 /-- **After `+scc-of` the key has an `sccs.cache` entry** (track I22): at a `UnaryRun` pair, by the
 two cases of `sccOfP` (`sccOfP_hit`, `sccOfP_miss`). -/
 theorem inSc_of_run {st : PSt} {b : Bell} (h : UnaryRun ArP st b) : InSc st.cache.sccs b := by
@@ -349,8 +381,10 @@ theorem produces them), and the leaves that speak of the cache after the gate (`
 are asked at whatever the gate returns.  Track I23: the field `nmDec` (until then `top`, false at a
 hit of a multi-bell SCC) and the field `agree` are DERIVED too (`maps_of_out`, `sccRet_of_case`); in
 the place of the leaf `agree` stand the state fact `agree0` (the cache BEFORE the gate), the model
-fact `henv` inside `scc`, and the agreement at one bell inside `one`; `callees` alone is asked at
-what the gate returns. -/
+fact `henv` inside `scc`, and the agreement at one bell inside `one`.  The first case of the field
+`callees` (the callee is readable in the cache the gate returns) is derived as well
+(`anyCalleeH_read`); the leaf `callees` is what its second case asks, a state fact and a fact of
+the table model, so NO leaf speaks of what the gate returns any more. -/
 structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- A STATE FACT with a keeper: every entry of `inl.cache` is the model's nomm of its key
@@ -399,17 +433,18 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
   OF THE CODE TABLE, decidable on the nomm (track K; false only at a `%10` at axis `0`). -/
   cls : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true
-  /-- Each callee whose need the mono run reads is readable in the cache the gate returns, or is
-  outside the SCC with an `sccs.cache` entry and a need of the table.  A PILL LINK for the first
-  case and a FACT OF THE TABLE MODEL for the need (tracks P, I, M). -/
-  callees : ∀ NM CA, nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b))
-      (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
-        = some (C NM CA) →
-    ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
-    AnyCalleeH (envTab cf st.long COLE (A 0) sof) (FinMap.setNoun (sccSet st.long.code b)) (InSc st.cache.sccs)
-      (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
-        (C st.jets (callsNoun st.long)) st.hot NM)
-      (cuRest CA) b'
+  /-- Each callee whose need the mono run reads has an `sccs.cache` entry (a STATE FACT, not derived
+  here: `SccsClosedM` and the calls of the key's entry) and a need in the table (a FACT OF THE TABLE
+  MODEL, tracks I and M).  Track I23: until then this leaf asked `AnyCalleeH` of the cache the gate
+  returns, whose FIRST case (the callee is readable there: a member of the SCC in the returned map,
+  a bell outside in the returned `nary.cache`) is a PILL LINK; that case is now derived
+  (`anyCalleeH_read`, from the agreement `sccRet_of_case` gives and the members the returned map
+  holds), and where the callee is not readable it is outside the SCC (the members are readable) and
+  the second case is this leaf.  So no statement about the pill's run is left here.  Executed:
+  `tools/hoon/hitfields.txt`, `%cal` (no callee in neither case; at the hit of the two-bell SCC one
+  callee of each member is NOT readable and takes the second case). -/
+  callees : ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
+    InSc st.cache.sccs b' ∧ ∃ nb, (envTab cf st.long COLE (A 0) sof).need b' = some nb
   /-- The leaves of the field `table` (`TableLeaves`). -/
   table : TableLeaves cf st.long st.cache.sccs st.jets COLE (st.cache.mono.toNoun Straight.toNoun) (A 0) sof
 
@@ -472,7 +507,7 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     intro k hk
     exact ((pgoodK_sccs hcg.sccs _ _ (sccs_getF hS)).2.2 k hk).1
   obtain ⟨F, hc⟩ := lv.scc
-  obtain ⟨NM, CA, hret, hrest, hagr⟩ := sccRet_of_case hc hrk lv.agree0 hsc lv.one
+  obtain ⟨NM, CA, hret, hrest, hagr, hmem⟩ := sccRet_of_case hc hrk lv.agree0 hsc lv.one
   have hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
     rw [cu_csi_eq]
@@ -481,7 +516,27 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
   have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := cacheDec_of_out hout
   have hnm : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun := (maps_of_out hout).2
   have hcl := lv.cls
-  have hcal := lv.callees NM CA hcsi
+  -- the field `callees` (track I23): readable in the returned cache, or outside with the leaf
+  have hcal : ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
+      AnyCalleeH (envTab cf st.long COLE (A 0) sof) (FinMap.setNoun (sccSet st.long.code b)) (InSc st.cache.sccs)
+        (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+          (C st.jets (callsNoun st.long)) st.hot NM)
+        (cuRest CA) b' := by
+    obtain ⟨NARYU, REST, hCA, hmN, hmM, hsub, -⟩ := hout
+    intro b' hb'
+    obtain ⟨hD, nb, hnb⟩ := lv.callees b' hb'
+    have hN : slot? 2 CA = some NARYU := by rw [hCA]; simp [nock_exec]
+    rcases getF_cases (k := b'.toNoun) hmN with h0 | ⟨u, hu⟩
+    · refine Or.inr ⟨?_, hD, nb, hnb⟩
+      obtain ⟨t, ht, htt⟩ := hasInF_spec mugF (FinMap.setNoun (sccSet st.long.code b)) b'.toNoun
+        (FinMap.isSet_setNoun _)
+      cases t with
+      | false => exact ht
+      | true =>
+        obtain ⟨u', hu'⟩ := hmem _ ((mem_tapList_set (FinMap.isSet_setNoun _) _).2 (htt.1 rfl))
+        have h3 := (getF_some hmN (hsub _ _ hu')).symm.trans h0
+        simp at h3
+    · exact anyCalleeH_read (FinMap.isSet_setNoun _) hagr hmM hsub hmem hN hu
   refine ⟨NM, CA, ?_⟩
   cases hd : e.nomm.noHint with
   | true =>
@@ -555,6 +610,8 @@ end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Glue.sccOut_of_csi
+#check @Formalization.SkaModel.Glue.anyCalleeH_read
+#print axioms Formalization.SkaModel.Glue.anyCalleeH_read
 #check @Formalization.SkaModel.Glue.inSc_of_run
 #check @Formalization.SkaModel.Glue.topDecSh_hit_false
 #print axioms Formalization.SkaModel.Glue.topDecSh_hit_false

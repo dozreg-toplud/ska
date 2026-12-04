@@ -685,14 +685,17 @@ theorem rk_uni {SC0 : Noun} {inl : Noun → Option Nomm} {NR REST M NARYU SCC a 
     obtain ⟨v, hv⟩ := (uniSpec_kin hus k').2 (Or.inl ⟨u', getF_get_map hNR hu'⟩)
     exact ⟨v, getF_some hNU hv⟩
 
-/-- **The gate RETURNS, the cache it returns keeps `RK` and agrees with `env`** (track I22: the run
-and `RK`, what the leaves `csi` and `rest` of the gate record of `+compile-unary` say of
-`+compile-scc-in` on the sample; track I23: and `AgreeE env`, what its field `agree` says). -/
+/-- **The gate RETURNS, the cache it returns keeps `RK` and agrees with `env`, and the returned map
+holds every member** (track I22: the run and `RK`, what the leaves `csi` and `rest` of the gate
+record of `+compile-unary` say of `+compile-scc-in` on the sample; track I23: and `AgreeE env`,
+what its field `agree` says, and an entry of every member of the SCC in the returned map, from
+which `+compile-unary` reads the need of a callee inside the SCC: `Glue.anyCalleeH_read`). -/
 def SccRet (SC0 : Noun) (inl : Noun → Option Nomm) (env : Comp.CallEnv) (st : PSt) (sc : FinMap Bell Unit)
     (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
   ∃ M CA', nock (C csiBody (C (csiSam (FinMap.setNoun sc)
       (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
-        = some (C M CA') ∧ Compiler.RK SC0 inl (cuRest CA') ∧ AgreeE env (cuRest CA')
+        = some (C M CA') ∧ Compiler.RK SC0 inl (cuRest CA') ∧ AgreeE env (cuRest CA') ∧
+      ∀ k ∈ tapList (FinMap.setNoun sc), KIn M k
 
 /-- **THE RETURN, `RK` AND THE AGREEMENT FROM THE CASE** (track I22; `AgreeE` by track I23): at a
 sample whose cache has `RK SC0 inl` (`hrk`) and agrees with `env` (`hagr`: a STATE FACT, the cache
@@ -715,8 +718,11 @@ theorem sccRet_of_case {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {
       (∃ k, sc.1 k = some () ∧ c0.nary.1 k = none) → SccRet SC0 inl env st sc c0) :
     SccRet SC0 inl env st sc c0 := by
   by_cases hh : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome
-  · obtain ⟨OUT, hh', -⟩ := csi_hit_at st sc c0 hh
-    exact ⟨OUT, _, hh', hrk, hagr⟩
+  · obtain ⟨OUT, hh', -, -, hin⟩ := csi_hit_at st sc c0 hh
+    refine ⟨OUT, _, hh', hrk, hagr, fun k hk => ?_⟩
+    obtain ⟨c, hc', rfl⟩ := (FinMap.has_setNoun sc k).1 ((mem_tapList_set (FinMap.isSet_setNoun sc) k).1 hk)
+    obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 (hh c hc')
+    exact ⟨_, hin c s hc' hs⟩
   have hmiss : ∃ k, sc.1 k = some () ∧ c0.nary.1 k = none := by
     refine Classical.byContradiction fun hno => hh fun b hb => ?_
     cases e : c0.nary.1 b with
@@ -732,19 +738,20 @@ theorem sccRet_of_case {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {
     have hag : AgreeIP env (fun _ => False) (cuRest (C NARYU REST)) :=
       agreeIP_uni (P := fun _ => False) h.scc hLR.1.2.2.2.1 hLR.1.1 hLR.1.2.1 hNU hus hsome hout
         (compileSccIn_sure_some _ _ _ s hs) (henv rk s hs)
-    refine ⟨M, C NARYU REST, hgate, rk_uni (SCC := FinMap.setNoun sc) (rNest_rk hR) hNR hNU hus (fun k v hg => ?_)
-      (fun k hk => ?_) hsc, agreeE_of_IP hag⟩
-    · obtain ⟨n, t, hn, -⟩ := hex.2.1 k v hg
-      have hin : k ∈ r.scc := by
-        apply Classical.byContradiction
-        intro hc
-        rw [hout k hc] at hn
-        cases hn
-      exact h.mem k hin
-    · have hk' : k ∈ r.scc := by rw [h.scc]; exact hk
+    have hall : ∀ k ∈ tapList (FinMap.setNoun sc), KIn M k := fun k hk => by
+      have hk' : k ∈ r.scc := by rw [h.scc]; exact hk
       obtain ⟨n, hn⟩ := Option.isSome_iff_exists.1 (hsome k hk')
       obtain ⟨t, ht⟩ := hex.2.2 k n hn
       exact ⟨_, ht⟩
+    refine ⟨M, C NARYU REST, hgate, rk_uni (SCC := FinMap.setNoun sc) (rNest_rk hR) hNR hNU hus (fun k v hg => ?_)
+      hall hsc, agreeE_of_IP hag, hall⟩
+    obtain ⟨n, t, hn, -⟩ := hex.2.1 k v hg
+    have hin : k ∈ r.scc := by
+      apply Classical.byContradiction
+      intro hc
+      rw [hout k hc] at hn
+      cases hn
+    exact h.mem k hin
 
 /-- **`SccFinal` AS A THEOREM**, from the case of every run at a state of `I` (`SccCase`: the hit
 is proved, the loop is `LoopHyp`, the one-bell compile is a gate fact), for a route whose

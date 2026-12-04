@@ -506,9 +506,13 @@ theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {envT : Comp.CallEn
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 hfin
   obtain ⟨out, hput, hmo, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
   refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_, ?_,
-    agreeE_putOne (b := ⟨Sock.mk cape DATA, FOL⟩) hag hmo hget hputS (hneed s hs) hsure⟩
+    agreeE_putOne (b := ⟨Sock.mk cape DATA, FOL⟩) hag hmo hget hputS (hneed s hs) hsure, fun k hk => ?_⟩
   · rw [hone, hgate, hs]
     simp only [Option.bind_some, hput, Option.map_some]
+  rotate_left
+  · rw [hone, tapList_setOne] at hk
+    obtain rfl : k = C (C cape.toNoun DATA) FOL := by simpa using hk
+    exact ⟨_, Get_node.2 (Or.inl ⟨rfl, rfl⟩)⟩
   · obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hrk
     have hc' : cacheN C1 C2 C3 C4 SURE = cacheN NR1 MO SC0 INL SU := hc
     simp only [cacheN, Noun.cell.injEq] at hc'
