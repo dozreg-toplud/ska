@@ -17,7 +17,7 @@ uses).  The rules are textual and each asserts its count per file
   (`runLCM_n2_none`, `runLCM_cons_done`) are copied as `runLCHR_n2_none`,
   `runLCHR_cons_done` at the head of the first file;
 * parts: `PartR env msup` -> `PartH env snd msup` (`CompRunHintS.lean`),
-  `SixPartsR env msup` -> `SixPartsRH env snd msup` (the structure gets the
+  `SixPartsR env msup` -> `SixPartsRH env snd true msup` (the structure gets the
   parameter `snd`);
 * every file gets `variable {snd : Nomm → NeedOrd → Bool}`.
 
@@ -112,7 +112,18 @@ j = base.index('end\n', i) + 4
 MODEL = base[i:j]
 assert 'runLCM_n2_none' in MODEL and 'runLCM_cons_done' in MODEL
 assert MODEL.count('variable {S : Type} [HoonSet S]') == 1
-MODEL = MODEL.replace('variable {S : Type} [HoonSet S]', 'variable {snd : Nomm → NeedOrd → Bool} {S : Type} [HoonSet S]')
+MODEL = MODEL.replace('variable {S : Type} [HoonSet S]', 'variable {snd : Nomm → NeedOrd → Bool} {mo : Bool} {S : Type} [HoonSet S]')
+
+# the indirect call at either `mono` (track K14: `mono` is a variable of these files)
+CALLNONE = """/-- The indirect call of `callLMR` reads no `mono`. -/
+theorem callLMR_noneH {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] (env : CallEnv) (mono : Bool)
+    (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (sup : Option Nomm) (goal : CGoalL S)
+    (region : List Nat) :
+    (callLMR env mono rp rq p q Option.none sup goal region : CM Map (NextL S)) =
+      callL env rp rq p q Option.none sup goal region := by
+  cases mono <;> rfl
+
+"""
 
 SNDDEFS = set()
 for f in FILES:
@@ -124,29 +135,31 @@ def rename(s):
     return s
 
 RULES = [
-    ('modelS', r'\brunLCM((?: \((?:S|Map) := [^)]*\))+) env true\b', r'runLCHR\1 env snd true'),
-    ('model', r'\brunLCM env true\b', 'runLCHR env snd true'),
+    ('modelS', r'\brunLCM((?: \((?:S|Map) := [^)]*\))+) env true\b', r'runLCHR\1 env snd mo'),
+    ('model', r'\brunLCM env true\b', 'runLCHR env snd mo'),
     ('modelM', r'\brunLCM env mono\b', 'runLCHR env snd mono'),
     ('bare', r'\brunLCM\b', 'runLCHR'),
+    ('callnone', r'\bcallLM_none\b', 'callLM_none, callLMR_noneH'),
+    ('monorfl', r':= by\n    rfl\n  rw \[hmod, cr2_noun', ':= by\n    cases mo <;> rfl\n  rw [hmod, cr2_noun'),
     ('n2none', r'\brunLCM_n2_none\b', 'runLCHR_n2_none'),
     ('consdone', r'\brunLCM_cons_done\b', 'runLCHR_cons_done'),
     ('part', r'\bPartR env msup\b', 'PartH env snd msup'),
-    ('partT', r'\bPartRT env msup ctx X Y (\w+) region\b', r'PartRTR env msup ctx X Y \1 region (runLCHR env snd true msup)'),
-    ('six', r'\bSixPartsRH env msup\b', 'SixPartsRH env snd msup'),
-    ('sixdef', r'structure SixPartsRH \(env : CallEnv\) \(msup', 'structure SixPartsRH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup'),
-    ('var', r'^variable \{ctx : Noun\}', 'variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {Y : GenRest → GenRest → Prop}'),
+    ('partT', r'\bPartRT env msup ctx X Y (\w+) region\b', r'PartRTR env msup ctx X Y \1 region (runLCHR env snd mo msup)'),
+    ('six', r'\bSixPartsRH env msup\b', 'SixPartsRH env snd mo msup'),
+    ('sixdef', r'structure SixPartsRH \(env : CallEnv\) \(msup', 'structure SixPartsRH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo : Bool) (msup'),
+    ('var', r'^variable \{ctx : Noun\}', 'variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {Y : GenRest → GenRest → Prop}'),
 ]
 EXPECT = {
-    'Res': {'modelS': 0, 'model': 45, 'modelM': 0, 'bare': 12, 'n2none': 2, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
-    'Leaf': {'modelS': 4, 'model': 24, 'modelM': 0, 'bare': 22, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 8},
-    'Cons': {'modelS': 4, 'model': 18, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 1, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 4},
-    'Five': {'modelS': 4, 'model': 23, 'modelM': 0, 'bare': 2, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 5},
-    'Ten': {'modelS': 2, 'model': 12, 'modelM': 0, 'bare': 1, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
-    'SixS': {'modelS': 3, 'model': 24, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 1, 'var': 1, 'snddefs': 7, 'threaded': 5},
-    'SixN': {'modelS': 1, 'model': 23, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 6, 'sixdef': 0, 'var': 1, 'snddefs': 8, 'threaded': 4},
-    'SixF': {'modelS': 3, 'model': 31, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 0, 'var': 1, 'snddefs': 10, 'threaded': 4},
-    'SixL': {'modelS': 0, 'model': 21, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 12, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 6},
-    'SixAll': {'modelS': 0, 'model': 29, 'modelM': 0, 'bare': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 20, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 6},
+    'Res': {'modelS': 0, 'model': 45, 'modelM': 0, 'bare': 12, 'callnone': 1, 'monorfl': 0, 'n2none': 2, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
+    'Leaf': {'modelS': 4, 'model': 24, 'modelM': 0, 'bare': 22, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 8},
+    'Cons': {'modelS': 4, 'model': 18, 'modelM': 0, 'bare': 2, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 1, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 4},
+    'Five': {'modelS': 4, 'model': 23, 'modelM': 0, 'bare': 2, 'callnone': 0, 'monorfl': 1, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 5},
+    'Ten': {'modelS': 2, 'model': 12, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
+    'SixS': {'modelS': 3, 'model': 24, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 1, 'var': 1, 'snddefs': 7, 'threaded': 5},
+    'SixN': {'modelS': 1, 'model': 23, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 6, 'sixdef': 0, 'var': 1, 'snddefs': 8, 'threaded': 4},
+    'SixF': {'modelS': 3, 'model': 31, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 3, 'sixdef': 0, 'var': 1, 'snddefs': 10, 'threaded': 4},
+    'SixL': {'modelS': 0, 'model': 21, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 12, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 6},
+    'SixAll': {'modelS': 0, 'model': 29, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 20, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 6},
 }
 IMPORT = {
     'Res': ['lemmas.Compiler.CompRunHintS', 'lemmas.Compiler.CompRunTSixAll'],
@@ -168,7 +181,7 @@ for f in FILES:
     s = rename(s)
     if f == 'Res':
         k = s.index('variable {ctx : Noun}')
-        s = s[:k] + MODEL + '\n' + s[k:]
+        s = s[:k] + CALLNONE + MODEL + '\n' + s[k:]
     c = {}
     for nm, pat, rep in RULES:
         s, n = re.subn(pat, rep, s, flags=re.M)
@@ -177,8 +190,8 @@ for f in FILES:
     nd = 0
     for d in SNDDEFS:
         s, n1 = re.subn(r'def %sH \(env : CallEnv\) \(msup' % d,
-                        'def %sH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup' % d, s)
-        s, n2 = re.subn(r'\b%sH env msup\b' % d, '%sH env snd msup' % d, s)
+                        'def %sH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo : Bool) (msup' % d, s)
+        s, n2 = re.subn(r'\b%sH env msup\b' % d, '%sH env snd mo msup' % d, s)
         left = len(re.findall(r"\b%sH env (?!snd)" % d, s))
         assert left == 0, (f, d, left)
         nd += n1 + n2
@@ -187,7 +200,7 @@ for f in FILES:
     counts[f] = c
     assert 'runLCM' not in s.replace('runLCM_true', ''), (f, s[s.index('runLCM') - 80:s.index('runLCM') + 80])
     hdr = ''.join('import %s\n' % m for m in IMPORT[f])
-    hdr += '\n/-! Generated by `tools/gen/runhintr.py` from `CompRunR%s.lean` (README Gaps 25):\nthe same lemmas against `runLCHR env snd true msup`, every name `n` as `nH`; the link lemmas from their threaded\nforms (`CompRunT*.lean`): `CompRunAtXT .. X Y`, `hYk : YOk X Y`. -/\n' % f
+    hdr += '\n/-! Generated by `tools/gen/runhintr.py` from `CompRunR%s.lean` (README Gaps 25):\nthe same lemmas against `runLCHR env snd mo msup` at EITHER value of `mo` (the `mono` of the pill;\ntrack K14: one text serves `mono` `&` and `|`, no case of these files reads it), every name `n` as `nH`; the link lemmas from their threaded\nforms (`CompRunT*.lean`): `CompRunAtXT .. X Y`, `hYk : YOk X Y`. -/\n' % f
     if not COUNTS:
         open(D + 'CompRunHint%s.lean' % f, 'w').write(hdr + s)
 if COUNTS:

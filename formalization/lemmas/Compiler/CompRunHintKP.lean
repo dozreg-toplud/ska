@@ -20,7 +20,7 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-variable {ctx : Noun}
+variable {ctx : Noun} {mo : Bool}
 
 theorem cdG4_re (tag : Nat) (body : Noun) (th : Jmp) (g2 : Gen (TreapMap mugF)) :
     (cdG4 tag body th g2).re = g2.re + 1 := by simp [cdG4, cf_emitG_re]
@@ -101,10 +101,10 @@ theorem cd_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (
 theorem partH_n11d_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
     {tag : Nat} (hdy : hintDynamic tag = true)
-    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
-    (H : PartRTR env msup ctx X Y h region (runLCHR env snd true msup)) (hs : SoundAt ctx snd q)
+    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
+    (H : PartRTR env msup ctx X Y h region (runLCHR env snd mo msup)) (hs : SoundAt ctx snd q)
     (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
-    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd mo msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
   · refine comp_run_n11d_kept h7 env snd msup hYk hdy h q body goal region g hs (fun nex0 g1 nex1 g2 e0 e1 => ?_)
     obtain ⟨iq, K⟩ := cd_steps Q.res H.res hi e0 e1
@@ -178,21 +178,22 @@ theorem ck_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (
 theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x)
     {tag : Nat} (hst : hintStatic tag = true)
-    {q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
+    {q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
     (hs : SoundAt ctx snd q) (hpa : PastAt ctx env.cod (Nomm.n11s tag q body)) :
-    PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCHR env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.n11s tag q body) region (runLCHR env snd mo msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
-  · exact comp_run_n11s_kept h7 env snd msup hYr hst q body goal region g hs (fun nex0 g1 nex1 g2 e0 e1 =>
+  · exact comp_run_n11s_kept MT h7 snd hYr hst q body goal region g
+      (by rw [runLCHR_n11s_kept env snd mo msup hst]) hs (fun nex0 g1 nex1 g2 e0 e1 =>
       Q.link _ _ (ck_steps (tag := tag) (body := body) Q.res hi e0 e1).1)
-  · rw [runLCHR_n11s_kept env snd msup hst] at he
+  · rw [runLCHR_n11s_kept env snd mo msup hst, lift_T] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
-    simp only [ckFrom] at he
+    simp only [ckFrom, lift_T] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he
     obtain ⟨epil, g3, e3, he⟩ := bind_some he
     rw [cf_emit_g] at e3
     simp only [Option.some.injEq, Prod.mk.injEq] at e3
     obtain ⟨rfl, rfl⟩ := e3
-    simp only [ckTail] at he
+    simp only [ckTail, lift_T] at he
     obtain ⟨n1, g4, e4, he⟩ := bind_some he
     obtain ⟨n2, g5, e5, he⟩ := bind_some he
     obtain ⟨prol, g6, e6, he⟩ := bind_some he
