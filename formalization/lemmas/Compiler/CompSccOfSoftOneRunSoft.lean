@@ -105,7 +105,7 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     (hcc : CalleeCompiledP envA R Pe ctx c nb)
     {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
     SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
-  refine ⟨hcd, hri, nb, hnb, hsf, fun x hE => ?_⟩
+  refine softCallOk_of_noRing hcd hri hnb hsf fun x hE => ?_
   have hx0 := hE0 x hE
   have hnpf : ∀ y NR u, E0 y → slot? 2 y.cache = some NR → getF mugF c.toNoun NR = some (C (A 0) u) →
       ¬ Pf c.toNoun := by

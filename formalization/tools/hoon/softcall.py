@@ -36,6 +36,27 @@ and the `call.cole` entry absent (norin), `env.need c = some nb` and, AT EVERY R
 `NeedRead ctx x c nb` (for `c` outside `scc`: nary at `%k26a`; the need read is the table's:
 need-mug against `%k26e`), `SureNoun env c x` (sureq; sur-mug against `%k26e`), and
 `env.sof .. = true` with the pill's push `&` (sof).
+
+Track K31 (2026-12-04, LEDGER 10.3 F7): `SoftCallOk` is THROUGH THE CALLEE'S RING now
+(`RinOkN (env.ring c)`, `CallNounMTG .. (env.ring c)` with `RinAt`), and the form above is its
+instance `softCallOk_of_noRing`.  A fourth print, at every keyless direct call that `+run`
+compiles, at EITHER `mono`, after the push of `sof`:
+
+  [%k31r scc b c mono sof ring rnok nohot softeq done shape code inscc sureq same pure hit]
+      `mono`; `sof`; the callee HAS an entry of `call.cole` (`rin` is `[~ u]`); `rnok`: `rin` is
+      `~` or `[~ path axe]` with `path` a null-terminated list of atoms and `axe` an atom
+      (`RinOkN`: `RingNoun u`); `nohot`: `?~(rin & !(~(has by jets-hot) u.rin))` (the second
+      clause of `RinAt`; the first, "the `call.cole` entry is the unit `rin`", is how the Hoon
+      gets `rin`); `softeq`: `soft.gen` after `+callee-need` is the noun it was before
+      (`x0.soft = x.soft`); the goal is `%done`; the nomm is `[%2 [%0 1] [%1 f] ..]`; the code
+      entry; the callee is in `scc`; `b-sur` is `(callee-sure b-callee)` read AFTER
+      `+callee-need` (`CallNounMTG.sure`); `same`: `+callee-need` returned the cache it got;
+      `callee-pure`; `hit`: `nary.cache` had the callee BEFORE `+callee-need`.
+
+  sccreal.py OUT1 --pess-fast ; sccloop.py OUT2 --ring         (the two corpora with registered gates)
+  softcall.py OUTi/lib.hoon OUTi/lib-k31.hoon OUTi/ck.hoon OUTi/ck-k31.hoon
+  RUNHOON_LIB=OUTi/lib-k31.hoon runhoon.sh OUTi/ck-k31.hoon 900 > outi.txt     (through heavy.sh)
+  softcall.py --ring pess-fast=out1.txt ring=out2.txt > tools/hoon/softcallring.txt
 """
 import os, re, sys, resource
 
@@ -49,6 +70,8 @@ A_ANCHOR = '''      =^  b-ned=need-ordered  gen
         (callee-need b-callee)
 '''
 A_PRINT = '''      =/  k26-cache  cache.gen
+      =/  k31-soft  soft.gen
+      =/  k31-hit=?  (~(has by nary.cache.gen) b-callee)
       ~?  &(!mono ?=(~ key))
         ^-  *
         :*  %k26a  (mug scc)  (mug b)  (mug b-callee)
@@ -96,6 +119,34 @@ B_PRINT = '''      ~?  &(!mono ?=(~ key))
             =(k26-cache cache.gen)
         ==
 '''
+# track K31: one more print after `%k26b`, at either `mono`
+R_PRINT = '''      =/  k31-rin=*  rin
+      ~?  ?=(~ key)
+        ^-  *
+        :*  %k31r  (mug scc)  (mug b)  (mug b-callee)
+            mono
+            sof
+            ?=(^ rin)
+            ?@  k31-rin  =(~ k31-rin)
+            ?&  =(~ -.k31-rin)
+                ?=([* @] +.k31-rin)
+                =/  p=*  +<.k31-rin
+                |-  ^-  ?
+                ?@  p  =(~ p)
+                &(?=(@ -.p) $(p +.p))
+            ==
+            ?~(rin & !(~(has by jets-hot) u.rin))
+            =(k31-soft soft.gen)
+            ?=(%done -.goal)
+            &(=([%0 1] p.nomm) =(%1 -.q.nomm))
+            (~(has by code.long-ska) b-callee)
+            (~(has in scc) b-callee)
+            =(b-sur (callee-sure b-callee))
+            =(k26-cache cache.gen)
+            callee-pure
+            k31-hit
+        ==
+'''
 E_ANCHOR = '$(cases t.cases)\n'
 E_PRINT = '''~&  ^-  *
     :-  %k26e
@@ -105,12 +156,12 @@ E_PRINT = '''~&  ^-  *
     [(mug k) (mug need.s) ?=(^ u) ?~(u 0 (mug u.u))]
 '''
 
-if sys.argv[1] != '--sum':
+if sys.argv[1] not in ('--sum', '--ring'):
     src = open(sys.argv[1]).read()
     assert src.count(A_ANCHOR) == 1, src.count(A_ANCHOR)
     assert src.count(B_ANCHOR) == 1, src.count(B_ANCHOR)
     assert src.count(P_ANCHOR) == 1, src.count(P_ANCHOR)
-    src = src.replace(A_ANCHOR, A_PRINT + A_ANCHOR).replace(B_ANCHOR, B_ANCHOR + B_PRINT)
+    src = src.replace(A_ANCHOR, A_PRINT + A_ANCHOR).replace(B_ANCHOR, B_ANCHOR + B_PRINT + R_PRINT)
     src = src.replace(P_ANCHOR, P_HEAD + P_PRINT + P_ANCHOR[len(P_HEAD):])
     open(sys.argv[2], 'w').write(src)
     ck = open(sys.argv[3]).read()
@@ -124,6 +175,91 @@ sys.argv = ['x', '--none']
 exec(src[:src.index("\nif sys.argv[1] ==")])
 sys.argv = _argv
 
+yes = lambda v: v == 0
+
+if _argv[1] == '--ring':
+    # Track K31: the conjuncts of `SoftCallOk` (through the ring) at every soft call of `+run` to a
+    # REGISTERED bell (I18's column d-soft of `sweepleaf.txt`: the soft TEST at either `mono`)
+    RN = ['mono|', 'shape', 'code', 'rnok', 'nohot', 'need', 'softeq', 'sureq', 'sof', 'cls']
+    print('softcall.py --ring: the conjuncts of `SoftCallOk` (lemmas/Compiler/CompRunSoftChain.lean, since')
+    print('track K31 through the callee\'s ring) at every keyless direct call that `+run` compiles with the')
+    print('soft test `&` to a callee WITH an entry of `call.cole` (LEDGER 10.3 F7; I18\'s column d-soft).')
+    print()
+    print('The record is asked at a soft CALL: `mono` `|` (at `mono` `&`, in `+compiled-mono`, the test `sof` is')
+    print('computed but `+soft-new` is not run: lines 4036 to 4045 of the Hoon).  Columns, `&` is yes:')
+    print('  mono|  `mono` is `|`: a soft call (`+soft-new` runs), an INSTANCE of the record')
+    print('  shape  the nomm is [%2 [%0 1] [%1 f] ..]                     (the class asks the record there)')
+    print('  code   `code.long-ska` has the callee                        (CodePure: the entry)')
+    print('  rnok   `rin` is `[~ path axe]`, a ring noun                  (RinOkN (env.ring c))')
+    print('  nohot  the ring has no entry of `jets-hot`                   (RinAt; its `call.cole` clause is the read of `rin`)')
+    print('  need   `+callee-need` returned (the print stands after it)   (env.need c = some nb; CallNounMTG.need)')
+    print('  softeq `soft.gen` after `+callee-need` is what it was before (x0.soft = x.soft)')
+    print('  sureq  `b-sur` is `(callee-sure b-callee)` after `+callee-need` (CallNounMTG.sure)')
+    print('  sof    the push of `sof` is `&`                              (env.sof .. = true; CallNounMTG.sof at SOF = &)')
+    print('  cls    the goal is %done, or the callee is not pure          (the clause of `SoftChainOk2` beside the record)')
+    print('and, not conjuncts: done (the goal is %done), inscc (the callee is a member of `scc`), hit (`nary.cache`')
+    print('had the callee before `+callee-need`), same (`+callee-need` returned the cache it got), pure (`callee-pure`).')
+    print()
+    hdr = '%-10s %-10s %10s  %10s  %s | %-4s %-5s %-4s %-4s %-4s' % (
+        'corpus', 'case', 'bell', 'callee', ' '.join('%-6s' % n for n in RN), 'done', 'inscc', 'hit', 'same', 'pure')
+    print(hdr)
+    amp = lambda t: '&' if t else '|'
+    tot = {n: 0 for n in RN}
+    n_all = n_inst = n_reg = n_sofany = n_calls = n_done = n_in = n_miss = 0
+    notinst = []
+    for arg in _argv[2:]:
+        name, path = arg.split('=', 1)
+        case = None
+        ex = [l.strip() for l in open(path) if l.startswith('exit ')]
+        for e in records(path):
+            if not isinstance(e, tuple) or isinstance(e[0], tuple):
+                continue
+            tag = cord(e[0])
+            if tag == 'case':
+                case = cord(e[1])
+            if tag != 'k31r':
+                continue
+            v = []
+            x = e[1]
+            while isinstance(x, tuple):
+                v.append(x[0]); x = x[1]
+            v.append(x)
+            (S, b, c, mono, sof, ring, rnok, nohot, softeq, done, shape, code, inscc, sureq, same, pure, hit) = v
+            n_calls += 1
+            n_sofany += yes(sof)
+            n_reg += yes(ring)
+            if not (yes(ring) and yes(sof)):
+                continue
+            n_all += 1
+            row = {'mono|': not yes(mono), 'shape': yes(shape), 'code': yes(code),
+                   'rnok': yes(rnok), 'nohot': yes(nohot), 'need': True, 'softeq': yes(softeq),
+                   'sureq': yes(sureq), 'sof': yes(sof), 'cls': yes(done) or not yes(pure)}
+            inst = row['mono|']
+            n_inst += inst
+            if inst:
+                for n in RN:
+                    tot[n] += row[n]
+            else:
+                notinst.append((name, case, b, c))
+            print('%-10s %-10s %10d  %10d  %s | %-4s %-5s %-4s %-4s %-4s' % (
+                name, case, b, c, ' '.join('%-6s' % amp(row[n]) for n in RN),
+                amp(yes(done)), amp(yes(inscc)), amp(yes(hit)), amp(yes(same)), amp(yes(pure))))
+            n_done += inst and yes(done); n_in += inst and yes(inscc); n_miss += inst and not yes(same)
+        print('  (%s: %s)' % (name, ', '.join(ex)))
+    print()
+    print('keyless direct calls of `+run` in the corpora: %d; with the soft test `&`: %d; to a callee with a'
+          % (n_calls, n_sofany))
+    print('`call.cole` entry: %d; both (the rows above): %d' % (n_reg, n_all))
+    print('of the %d, at `mono` `|` (soft CALLS, instances of the record): %d; at `mono` `&` (no `+soft-new`): %d'
+          % (n_all, n_inst, n_all - n_inst))
+    print('at the %d instances:' % n_inst)
+    for n in RN:
+        print('  %-6s & at %d of %d' % (n, tot[n], n_inst))
+    print('of the %d instances: under %%done %d; the callee a member of `scc` %d; `+callee-need` compiled the'
+          % (n_inst, n_done, n_in))
+    print('callee (a miss of `nary.cache`: the rest changes, `soft.gen` does not) %d' % n_miss)
+    sys.exit(0)
+
 # the 22 one-bell compiles with a soft event and whether each has the shape of the class
 member = {}
 for l in open(os.path.join(D, 'softclass.txt')):
@@ -131,7 +267,6 @@ for l in open(os.path.join(D, 'softclass.txt')):
     if m:
         member[(m.group(1), int(m.group(2)))] = m.group(3) == 'member'
 
-yes = lambda v: v == 0
 case = None
 calls = {}          # (case, b) -> list of [a-record, b-record]
 pur = {}            # (case, b) -> list of p-records (track K30)

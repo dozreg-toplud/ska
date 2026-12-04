@@ -28,8 +28,8 @@ of that shape exists.
 | `%2` direct, no memo key (`callee-need`), `sof` false, `%done` and other goals | MISSING | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct, memo key an atom or a cell (`this+~`) | MISSING                                 | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct through a ring (`rin`)               | MISSING                                   | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
-| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, `CallNounMT`, as it does at 11 of the corpus's 20) | (a soft event) |
-| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`), for the formula `[%0 1] [%1 f]` with no key; in the induction for a callee that is not pure. MISSING: the dropped call (pure callee, `%next` with a none-equivalent need) at a soft map | (a soft event) |
+| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, as it does at 11 of the corpus's 20; K31: THROUGH THE CALLEE'S RING, `CallNounMTG` with `RinAt`, the block `%jmf` and the entry of `+soft-new` holding the ring) | (a soft event) |
+| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`; K31: through the callee's ring, the op `%caf`), for the formula `[%0 1] [%1 f]` with no key; in the induction for a callee that is not pure. MISSING: the dropped call (pure callee, `%next` with a none-equivalent need) at a soft map | (a soft event) |
 | `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
 | `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
 | `%6`, every form (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `past-fork`, `lazy-shut`, the simple form) | MISSING | `comp_run_dirTNG` |
@@ -158,7 +158,26 @@ case of the induction: the link is `crxts_n11d_kept` with `CdRest` from `cdRest_
 place; `partH_n11d_kept` is the instance at `MT`).  COUNT: 22 of 22 (`softclass.txt`; `softCls` of
 `Ska/SccLoopHintCheck.lean` with the shape `softForm true`).  NOT in the class: `%11` with a kept
 atom tag (`crxts_n11s_kept` with `ck_steps`, same edit) and `%mean` with a constant
-(`crxts_mean_konst` with `cm_steps`); none occurs at a soft one-bell compile of the corpus. -/
+(`crxts_mean_konst` with `cm_steps`); none occurs at a soft one-bell compile of the corpus.
+
+State after track K31 (2026-12-04, LEDGER 10.3 F7).  THE SOFT CALL TO A REGISTERED BELL.  The
+record `SoftCallOk` asked `env.ring b = none` and `CallNounMT` (no `call.cole` entry), false where
+the callee is a `~/` gate.  The Hoon reads `rin` (line 3977) BEFORE the test `sof` (line 4001);
+`sof` does not read it (`b-sur` does, through `(biff rin ~(get by jets-hot))`, `~` with no hot
+driver); the soft branch hands it to `jump-op` / `call-op` (`%jmf` / `%caf`) and to `+soft-new`,
+and the model `callLS` has had it since track I3.  Now the whole soft tail link is through the
+ring, IN PLACE: `softBlkS`, `softTailEntry`, `softGs1`, `SoftPre` take `rin`; `crd_blk_doneS`,
+`crd_blk_nextS`, `crd_blkS`, `crd_from7NTS`, `crd_callNTS` are on the subject `crdS6mR` with
+`unitNoun id rin` (`crd_head6MTG`); `callLS_soft_tailK`, `comp_run_n2_softNT`,
+`comp_run_n2_softTail`, `comp_run_n2_softTailR` take `CallNounMTG .. (env.ring b)` and no
+`env.ring b = none`; `SoftCallOk` asks `RinOkN (env.ring b)` and `CallNounMTG` (with `RinAt`), as
+`CallOkTNG` does for the call that is not soft.  The old record is the instance
+`softCallOk_of_noRing`; `softCallOk_of_step` gives the record at a ring from `NeedStep`, `SureNoun`
+and `SofRetS` at the ring.  `res_softTail2` never read the ring.  A callee with a HOT driver stays
+outside (`RinAt`).  EXECUTED (`tools/hoon/softcall.py --ring`, tally `softcallring.txt`): of I18's
+22 calls with the soft test `&` to a registered bell, 3 are at `mono` `&` (`+compiled-mono`: no
+`+soft-new`, inside `CallOkTG`) and 19 are soft calls; every conjunct of the record, and the clause
+of `SoftChainOk2` beside it, holds at 19 of 19. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -570,12 +589,12 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       rcases hdn with h | ⟨hp, -⟩
       · rw [hg h]; rfl
       · rw [hp]; cases goal <;> rfl
-    obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
+    obtain ⟨hcd, hrin, nb, hnb, hsof, hx⟩ := hok
     refine crxts_congr (by rw [runLCS2_softTail_eq]) ?_
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
     obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
     exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb goal region gs
-      (fun _ => hi) hdr hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
+      (fun _ => hi) hdr hrin hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
 
 end Compiler
 end Formalization
