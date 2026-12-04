@@ -9,10 +9,13 @@ that holds at it, or OUTSIDE every disjunct with the reason:
   D1  the first disjunct of `OneStat`: `HintOkM`, `OneCallOk` at every direct callee, `sof` `|`
       at every direct call with no memo key (`SofAtTest .. false`), a constant at every `%mean`
   D2  the second disjunct: the shape `softShape true` (= `softForm false true`,
-      `lemmas/Ska/SoftShape.lean`) and `SoftCallStat` at its soft call (`OneCallOk`, NO RING,
-      a need, `sof` `&`)
+      `lemmas/Ska/SoftShape.lean`) and `SoftCallStat` at its soft call (`OneCallOk`, a need,
+      `sof` `&`; track K35: THROUGH THE CALLEE'S RING, the reason F7 "the callee of the soft
+      call has a ring" is gone, a hot driver at the ring is reason E)
   D2k the class of track K30 (`softForm true true`: the soft call beneath a kept `%11` with a
-      cell tag; `softChain_static`; not yet a disjunct of `OneStat`), and the callee not pure
+      cell tag; `softChain_static`; since K32 the second disjunct of `OneStat` is at this
+      shape, so D2 and D2k are both inside it).  Track K35: the callee may be pure (K31's
+      `hK-weaken.patch`: the old reason K is gone)
 
   regone.py IN.hoon OUT.hoon CKIN.hoon CKOUT.hoon
       an instrumented copy of a library (it can be applied on top of regcorpus.py, sofpush.py,
@@ -400,8 +403,9 @@ def classify(c, dyn, drop):
     if shk:
         assert len(calls) == 1 and len(dy) == 1 and not dr, (c['b'], len(calls), len(dy))
         f = calls[0][3][1]
-        if f['ring']: why.append('F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)')
-        if not sh and f['pure']: why.append('K. the class with a kept hint, and the callee is pure')
+        # track K35: `SoftCallStat` asks no `envb.ring c = none` (the old reason F7) and no
+        # `envb.pure c = false` (the old reason K) any more; the counts of both are printed in --sum
+        c['f7'] = bool(f['ring']); c['kpure'] = bool(not sh and f['pure'])
         for o in sorted(set(oco)): why.append('E. `OneCallOk`: ' + o)
         if why: return 'OUT', why
         return ('D2' if sh else 'D2k'), []
@@ -441,7 +445,7 @@ def summ(args):
     print('|---|---|---|---|')
     name = {'D0': 'D0 no direct call (`oneRunS_of_noCall`)', 'D1': 'D1 direct calls, no soft event (`OneStat`, first)',
             'D2': 'D2 the soft class `softShape true` (`OneStat`, second)',
-            'D2k': 'D2k the soft class with a kept hint (`softForm true true`, K30; not in `OneStat`)',
+            'D2k': 'D2k the soft class with a kept hint (`softForm true true`, K30; in `OneStat` since K32)',
             'OUT': 'OUTSIDE every disjunct'}
     for k in ('D0', 'D1', 'D2', 'D2k', 'OUT'):
         cs = [c for c in comps.values() if c['cls'] == k]
@@ -449,6 +453,15 @@ def summ(args):
                                          sum(1 for c in cs if c['ringc'])))
     print('| total | %d | %d | %d |' % (tot, sum(1 for c in comps.values() if c['rin'] != 0),
                                         sum(1 for c in comps.values() if c['ringc'])))
+    ins = [c for c in comps.values() if c['cls'] in ('D2', 'D2k')]
+    print()
+    print('track K35 (the SCC side of F7; `SoftCallStat` through the ring, no impurity asked): of the %d compiles in'
+          % len(ins))
+    print('  D2 / D2k, %d have a RINGED soft callee (the old reason F7: D2 %d, D2k %d) and %d a pure callee under a kept'
+          % (sum(1 for c in ins if c.get('f7')), sum(1 for c in ins if c.get('f7') and c['cls'] == 'D2'),
+             sum(1 for c in ins if c.get('f7') and c['cls'] == 'D2k'), sum(1 for c in ins if c.get('kpure'))))
+    print('  hint (the old reason K); a soft compile left OUTSIDE with the old reason F7 beside another: %d'
+          % sum(1 for c in comps.values() if c['cls'] == 'OUT' and c.get('f7')))
     print()
     prim = Counter(c['why'][0] for c in comps.values() if c['cls'] == 'OUT')
     print('OUTSIDE, by the FIRST reason of each compile (a compile has one first reason):')
