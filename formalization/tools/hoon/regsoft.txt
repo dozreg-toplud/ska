@@ -1,7 +1,8 @@
 regsoft.txt (track K34, 2026-12-04, TEST ONLY): the SHAPES of the soft calls on the corpus with registered
 cores, and the cases of `+run` that the induction `comp_run_softChain2` (the class `SoftChainOk2`) lacks at
 the compiles with a soft event.  "INSIDE" is the RUN side: every node of the nomm is a case of the induction.
-The SCC side (`softForm`, `OneStat`: regone.txt) is stricter.
+The SCC side (`softForm`, `OneStat`: regone.txt) is stricter.  State: after case 1 of aim 1 (the direct call
+`[%2 [%0 1] [%1 f]]` that is not soft is a case of the induction); the tally of aim 0 itself is commit 20f92853.
 Rerun (from tools/hoon, OUT any directory, L the library; 60 s):
   regcorpus.py --driver OUT/ck.hoon; sofpush.py L OUT/l1.hoon; softcall.py OUT/l1.hoon OUT/l2.hoon OUT/ck.hoon OUT/ck2.hoon
   regcorpus.py OUT/l2.hoon OUT/l3.hoon; regone.py OUT/l3.hoon OUT/l4.hoon OUT/ck2.hoon OUT/ck-all.hoon
@@ -16,11 +17,11 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
   the form of every direct call: subject {'[%0 1]': 1535}; formula {'[%1 k]': 1535}
   their `%mean`s: with a constant 20; with no constant and `+sound` yes 0; with no constant and `+sound` no (a soft event) 4
   THE COUNT of the 480 one-bell compiles (regone.py for those with no soft event):
-      3  a soft event, INSIDE the class `SoftChainOk2`
-     19  a soft event, OUTSIDE the class (a case of `+run` lacking)
+     10  a soft event, INSIDE the class `SoftChainOk2`
+     12  a soft event, OUTSIDE the class (a case of `+run` lacking)
     426  no soft event, direct calls (D1 of regone.py)
      32  no soft event, no direct call (D0 of regone.py)
-    461  INSIDE in all
+    468  INSIDE in all
 
 ---- A. the soft calls (32), one property at a time
   the goal:
@@ -76,18 +77,16 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
   the soft `%mean`s: 4, by goal: {'%done': 3, '%next': 1}
 
 ---- C. the compiles with a soft event (22): the cases of `+run` in the nomm that the induction lacks
-  inside the class today (no case lacking): 3 of 22
+  inside the class today (no case lacking): 10 of 22
 | case of `+run` | compiles with it | nodes | compiles for which it is the ONLY case lacking |
 |---|---|---|---|
-| a direct call with no key that is not soft (`sof` `|`) | 18 | 98 | 7 |
 | `%5` | 11 | 27 | 0 |
 | `%6` | 11 | 30 | 0 |
 | a `%mean` with a constant (`%hcp` / `%hce`) | 5 | 6 | 0 |
 | a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) | 4 | 4 | 0 |
-| `%4` | 1 | 1 | 0 |
+| `%4` | 1 | 1 | 1 |
 | a direct call with a memo key | 1 | 1 | 0 |
   the cases in the order that puts most compiles inside at each step (greedy):
-    + a direct call with no key that is not soft (`sof` `|`)                       inside: 10 of 22
     + `%4`                                                                         inside: 11 of 22
     + `%5`                                                                         inside: 11 of 22
     + `%6`                                                                         inside: 15 of 22
@@ -109,26 +108,26 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
   the compiles:
     sub    651928218     25 nodes, soft calls 1 (goals done): INSIDE
     ream   818289801     54 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1; a direct call with a memo key x1
-    jam    1968301729    57 nodes, soft calls 1 (goals done): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   564381067     58 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1520867803    58 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1049156652    62 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
+    jam    1968301729    57 nodes, soft calls 1 (goals done): INSIDE
+    ream   564381067     58 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    ream   1520867803    58 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    ream   1049156652    62 nodes, soft calls 0 (goals ): `%5` x1; `%6` x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
     scot   559858818     67 nodes, soft calls 1 (goals done): INSIDE
     ream   510025392     67 nodes, soft calls 1 (goals done): INSIDE
-    ream   344924402     69 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1638456700    84 nodes, soft calls 0 (goals ): `%5` x3; `%6` x3; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
-    scot   471626033     91 nodes, soft calls 1 (goals done): a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1447272066   106 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1691560508   106 nodes, soft calls 1 (goals next): `%5` x3; `%6` x3; a direct call with no key that is not soft (`sof` `|`) x1
-    scot   1110342333   114 nodes, soft calls 1 (goals next): `%4` x1; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1669018860   115 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1483040555   201 nodes, soft calls 1 (goals done): a direct call with no key that is not soft (`sof` `|`) x4
-    jam    1143640407   311 nodes, soft calls 2 (goals next next): a direct call with no key that is not soft (`sof` `|`) x7
-    scot   1348896867   311 nodes, soft calls 2 (goals next next): a direct call with no key that is not soft (`sof` `|`) x7
-    jam    366396171    400 nodes, soft calls 1 (goals next): `%5` x3; `%6` x3; a `%mean` with a constant (`%hcp` / `%hce`) x2; a direct call with no key that is not soft (`sof` `|`) x10
-    jam    1566603227   401 nodes, soft calls 3 (goals next next next): a direct call with no key that is not soft (`sof` `|`) x7
-    scot   1357697749   680 nodes, soft calls 1 (goals next): `%5` x8; `%6` x11; a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x18
-    jam    359558872   1654 nodes, soft calls 11 (goals next next next next next next next next next next next): `%5` x3; `%6` x3; a direct call with no key that is not soft (`sof` `|`) x31
+    ream   344924402     69 nodes, soft calls 1 (goals next): INSIDE
+    ream   1638456700    84 nodes, soft calls 0 (goals ): `%5` x3; `%6` x3; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    scot   471626033     91 nodes, soft calls 1 (goals done): INSIDE
+    ream   1447272066   106 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1691560508   106 nodes, soft calls 1 (goals next): `%5` x3; `%6` x3
+    scot   1110342333   114 nodes, soft calls 1 (goals next): `%4` x1
+    ream   1669018860   115 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1483040555   201 nodes, soft calls 1 (goals done): INSIDE
+    jam    1143640407   311 nodes, soft calls 2 (goals next next): INSIDE
+    scot   1348896867   311 nodes, soft calls 2 (goals next next): INSIDE
+    jam    366396171    400 nodes, soft calls 1 (goals next): `%5` x3; `%6` x3; a `%mean` with a constant (`%hcp` / `%hce`) x2
+    jam    1566603227   401 nodes, soft calls 3 (goals next next next): INSIDE
+    scot   1357697749   680 nodes, soft calls 1 (goals next): `%5` x8; `%6` x11; a `%mean` with a constant (`%hcp` / `%hce`) x1
+    jam    359558872   1654 nodes, soft calls 11 (goals next next next next next next next next next next next): `%5` x3; `%6` x3
 
 ======== FINAL passes of the swept SCCs (a member of a loop): 545 compiles, 140 with a soft event; 330 soft calls, 27 soft `%mean`s, 0 dropped calls whose test of `sof` is `&`
   all their calls: 2657 compiled with no key (`sof` `&` 330, `|` 2327; at a soft map that is not empty: `&` 200, `|` 738), 21 keyed, 4 dropped, 93 `%mean`
@@ -243,23 +242,21 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
   the soft `%mean`s: 27, by goal: {'%done': 17, '%next': 10}
 
 ---- C. the compiles with a soft event (140): the cases of `+run` in the nomm that the induction lacks
-  inside the class today (no case lacking): 15 of 140
+  inside the class today (no case lacking): 23 of 140
 | case of `+run` | compiles with it | nodes | compiles for which it is the ONLY case lacking |
 |---|---|---|---|
-| a direct call with no key that is not soft (`sof` `|`) | 114 | 970 | 8 |
-| `%6` | 113 | 1540 | 1 |
+| `%6` | 113 | 1540 | 3 |
 | `%5` | 107 | 896 | 0 |
 | `%3` | 46 | 496 | 0 |
 | a dropped `%11` with a cell tag and an unsafe clue | 28 | 36 | 0 |
-| a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) | 14 | 27 | 0 |
-| a `%mean` with a constant (`%hcp` / `%hce`) | 8 | 9 | 0 |
+| a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) | 14 | 27 | 1 |
+| a `%mean` with a constant (`%hcp` / `%hce`) | 8 | 9 | 1 |
 | `%4` | 7 | 11 | 0 |
-| a direct call with a memo key | 3 | 4 | 1 |
+| a direct call with a memo key | 3 | 4 | 2 |
 | an indirect `%2` | 2 | 2 | 0 |
 | a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`) | 1 | 4 | 0 |
 | a soft call whose subject is not `[%0 1]` (formula a constant) | 1 | 1 | 0 |
   the cases in the order that puts most compiles inside at each step (greedy):
-    + a direct call with no key that is not soft (`sof` `|`)                       inside: 23 of 140
     + `%6`                                                                         inside: 26 of 140
     + `%5`                                                                         inside: 77 of 140
     + `%3`                                                                         inside: 93 of 140
@@ -340,13 +337,11 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
 | `%6` | 2 | 4 | 0 |
 | a `%mean` with a constant (`%hcp` / `%hce`) | 2 | 2 | 0 |
 | a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) | 2 | 2 | 0 |
-| a direct call with no key that is not soft (`sof` `|`) | 2 | 2 | 0 |
   the cases in the order that puts most compiles inside at each step (greedy):
     + `%5`                                                                         inside: 6 of 8
     + `%6`                                                                         inside: 6 of 8
     + a `%mean` with a constant (`%hcp` / `%hce`)                                  inside: 6 of 8
-    + a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`)        inside: 6 of 8
-    + a direct call with no key that is not soft (`sof` `|`)                       inside: 8 of 8
+    + a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`)        inside: 8 of 8
   the forms of the `%6` in these compiles (a node may give several records: it is re-entered after `+leap` and `+kerf`):
       4  simple, `%next` none-equivalent, `soft.gen` empty
   their 2 direct calls with `sof` `|`: goal {'%next': 2}; `soft.gen` {'empty': 2}; ringed callee 0; pure callee 0; a member 0;
@@ -358,8 +353,8 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
     u3     338081293     39 nodes, soft calls 1 (goals done): INSIDE
     u3b    1545000078    39 nodes, soft calls 1 (goals done): INSIDE
     u3c    1566238353    41 nodes, soft calls 1 (goals done): INSIDE
-    u4     508725752     55 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
-    u6     1198801862    63 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
+    u4     508725752     55 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    u6     1198801862    63 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
 
 ======== FINAL passes of the swept SCCs (a member of a loop): 9 compiles, 4 with a soft event; 4 soft calls, 0 soft `%mean`s, 0 dropped calls whose test of `sof` is `&`
   all their calls: 15 compiled with no key (`sof` `&` 4, `|` 11; at a soft map that is not empty: `&` 0, `|` 1), 0 keyed, 0 dropped, 2 `%mean`
@@ -382,8 +377,8 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
   `soft.gen` when the call is compiled:
       4  empty
   what stands around it (every node from the root to the call, counted once per soft call):
-      4  in the q of a %7
       4  in a branch of a %6
+      4  in the q of a %7
       1  in cons
       0  at the root of the nomm
   the other calls of its nomm (counted once per soft call and kind):
@@ -406,12 +401,10 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
 | `%4` | 4 | 4 | 0 |
 | `%5` | 4 | 4 | 0 |
 | `%6` | 4 | 4 | 0 |
-| a direct call with no key that is not soft (`sof` `|`) | 1 | 1 | 0 |
   the cases in the order that puts most compiles inside at each step (greedy):
     + `%4`                                                                         inside: 0 of 4
     + `%5`                                                                         inside: 0 of 4
-    + `%6`                                                                         inside: 3 of 4
-    + a direct call with no key that is not soft (`sof` `|`)                       inside: 4 of 4
+    + `%6`                                                                         inside: 4 of 4
   the forms of the `%6` in these compiles (a node may give several records: it is re-entered after `+leap` and `+kerf`):
       4  simple, `%done`, `soft.gen` empty
   their 1 direct calls with `sof` `|`: goal {'%next': 1}; `soft.gen` {'not empty': 1}; ringed callee 1; pure callee 0; a member 0;
@@ -432,134 +425,134 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
     ream   386048054     18 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
     ream   286373322     19 nodes, soft calls 1 (goals done): a direct call with a memo key x1
     ream   2110693223    23 nodes, soft calls 1 (goals next): INSIDE
-    ream   1085094815    24 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   2126869704    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   2016230358    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1957891971    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1591094851    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1438780696    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   610965199     24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   300641463     24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    scot   1872282628    28 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
+    ream   1085094815    24 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1
+    ream   2126869704    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   2016230358    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1957891971    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1591094851    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1438780696    24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   610965199     24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   300641463     24 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    scot   1872282628    28 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
     ream   1503658233    28 nodes, soft calls 1 (goals next): `%3` x1; `%6` x2
-    ream   1742127280    31 nodes, soft calls 1 (goals done): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   530021632     37 nodes, soft calls 1 (goals next): a direct call with a memo key x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   600139099     40 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1090103616    40 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   573221676     41 nodes, soft calls 1 (goals done): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   191028204     41 nodes, soft calls 1 (goals done): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x2
-    scot   405025382     43 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1277562211    45 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   507628949     45 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1966468201    45 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1733759271    45 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1029159127    45 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
+    ream   1742127280    31 nodes, soft calls 1 (goals done): INSIDE
+    ream   530021632     37 nodes, soft calls 1 (goals next): a direct call with a memo key x1
+    ream   600139099     40 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1090103616    40 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   573221676     41 nodes, soft calls 1 (goals done): `%5` x2; `%6` x2
+    ream   191028204     41 nodes, soft calls 1 (goals done): `%5` x2; `%6` x2
+    scot   405025382     43 nodes, soft calls 1 (goals next): INSIDE
+    ream   1277562211    45 nodes, soft calls 1 (goals next): INSIDE
+    ream   507628949     45 nodes, soft calls 1 (goals next): INSIDE
+    ream   1966468201    45 nodes, soft calls 1 (goals next): INSIDE
+    ream   1733759271    45 nodes, soft calls 1 (goals next): INSIDE
+    ream   1029159127    45 nodes, soft calls 1 (goals next): INSIDE
     ream   1211323309    47 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x2
-    ream   653270406     47 nodes, soft calls 1 (goals next): a direct call with no key that is not soft (`sof` `|`) x1
-    ream   253738328     48 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   223183729     61 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
+    ream   653270406     47 nodes, soft calls 1 (goals next): INSIDE
+    ream   253738328     48 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   223183729     61 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
     ream   1551470159    62 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
     ream   730251052     63 nodes, soft calls 1 (goals done): INSIDE
     ream   349018698     63 nodes, soft calls 1 (goals done): INSIDE
-    ream   494378655     64 nodes, soft calls 0 (goals ): `%3` x1; `%5` x4; `%6` x4; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   494378655     64 nodes, soft calls 0 (goals ): `%3` x1; `%5` x4; `%6` x4; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x2
     ream   179151855     64 nodes, soft calls 2 (goals done done): `%6` x1
-    ream   1701406587    67 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
+    ream   1701406587    67 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
     ream   43044891      67 nodes, soft calls 1 (goals done): INSIDE
-    ream   196388885     68 nodes, soft calls 1 (goals next): `%5` x2; `%6` x3; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   2009579004    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1943819803    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1549257457    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1240695424    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1066742847    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1914135121    72 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   348411551     72 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1014379955    73 nodes, soft calls 1 (goals next): a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1381865406    74 nodes, soft calls 1 (goals next): `%5` x2; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   253174391     74 nodes, soft calls 2 (goals done next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   2123773921    78 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x2
+    ream   196388885     68 nodes, soft calls 1 (goals next): `%5` x2; `%6` x3
+    ream   2009579004    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1943819803    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1549257457    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1240695424    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1066742847    71 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   1914135121    72 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   348411551     72 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    ream   1014379955    73 nodes, soft calls 1 (goals next): a `%mean` with a constant (`%hcp` / `%hce`) x1
+    ream   1381865406    74 nodes, soft calls 1 (goals next): `%5` x2; `%6` x1; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   253174391     74 nodes, soft calls 2 (goals done next): `%5` x1; `%6` x1
+    ream   2123773921    78 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
     ream   996537155     78 nodes, soft calls 1 (goals done): `%3` x1; `%6` x2
-    ream   1349849941    79 nodes, soft calls 0 (goals ): a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   309691113     80 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   667932162     80 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1708511561    82 nodes, soft calls 2 (goals done next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   937393816     83 nodes, soft calls 1 (goals done): `%5` x5; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x2; a dropped `%11` with a cell tag and an unsafe clue x1; an indirect `%2` x1
+    ream   1349849941    79 nodes, soft calls 0 (goals ): a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    ream   309691113     80 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   667932162     80 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1708511561    82 nodes, soft calls 2 (goals done next): `%5` x1; `%6` x1
+    ream   937393816     83 nodes, soft calls 1 (goals done): `%5` x5; `%6` x4; a dropped `%11` with a cell tag and an unsafe clue x1; an indirect `%2` x1
     ream   1302039921    84 nodes, soft calls 2 (goals next next): `%3` x1; `%5` x2; `%6` x4
-    ream   2061814911    84 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1560260777    88 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x3
-    ream   1615192177    90 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x2
+    ream   2061814911    84 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1560260777    88 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1
+    ream   1615192177    90 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1
     ream   1246639567    92 nodes, soft calls 2 (goals next next): `%3` x3; `%5` x1; `%6` x6
-    ream   382804124     92 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x3
-    ream   1322898667    93 nodes, soft calls 1 (goals next): `%5` x4; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x1
+    ream   382804124     92 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1322898667    93 nodes, soft calls 1 (goals next): `%5` x4; `%6` x4
     ream   923029757    106 nodes, soft calls 3 (goals next next next): `%3` x2; `%5` x3; `%6` x5
-    mink   1098095067   110 nodes, soft calls 1 (goals next): `%3` x1; `%5` x6; `%6` x6; a direct call with no key that is not soft (`sof` `|`) x2; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   929498785    111 nodes, soft calls 3 (goals done next next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1984961966   113 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x6; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   1129607594   117 nodes, soft calls 2 (goals next next): `%3` x3; `%5` x1; `%6` x5; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   83439056     121 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x3
-    ream   1719835095   121 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   482675513    121 nodes, soft calls 1 (goals next): `%3` x2; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x2
-    ream   1077845964   130 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x4
-    ream   1320403398   131 nodes, soft calls 1 (goals done): `%5` x4; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x4; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   28929857     133 nodes, soft calls 2 (goals next next): `%3` x2; `%5` x1; `%6` x6; a direct call with no key that is not soft (`sof` `|`) x3
-    ream   1940698615   135 nodes, soft calls 2 (goals done done): `%3` x1; `%5` x2; `%6` x7; a direct call with no key that is not soft (`sof` `|`) x3; an indirect `%2` x1
+    mink   1098095067   110 nodes, soft calls 1 (goals next): `%3` x1; `%5` x6; `%6` x6; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   929498785    111 nodes, soft calls 3 (goals done next next): `%5` x2; `%6` x2
+    ream   1984961966   113 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x6
+    ream   1129607594   117 nodes, soft calls 2 (goals next next): `%3` x3; `%5` x1; `%6` x5
+    ream   83439056     121 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x2
+    ream   1719835095   121 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   482675513    121 nodes, soft calls 1 (goals next): `%3` x2; `%6` x4
+    ream   1077845964   130 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    ream   1320403398   131 nodes, soft calls 1 (goals done): `%5` x4; `%6` x2; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   28929857     133 nodes, soft calls 2 (goals next next): `%3` x2; `%5` x1; `%6` x6
+    ream   1940698615   135 nodes, soft calls 2 (goals done done): `%3` x1; `%5` x2; `%6` x7; an indirect `%2` x1
     ream   2146638710   135 nodes, soft calls 3 (goals next next next): `%3` x2; `%5` x5; `%6` x8
-    ream   187099714    139 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x4; a direct call with no key that is not soft (`sof` `|`) x2
-    scot   1423815274   146 nodes, soft calls 2 (goals next next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x3
-    jam    571414566    151 nodes, soft calls 2 (goals next next): `%3` x2; `%5` x3; `%6` x8; a direct call with no key that is not soft (`sof` `|`) x3
-    jam    1523555384   155 nodes, soft calls 2 (goals done next): `%4` x2; `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x3
-    ream   1511295601   164 nodes, soft calls 3 (goals next next next): `%5` x4; `%6` x9; a direct call with no key that is not soft (`sof` `|`) x1
-    ream   391638370    166 nodes, soft calls 1 (goals next): `%3` x1; `%5` x3; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x4; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   338120275    171 nodes, soft calls 1 (goals done): `%5` x4; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x5
-    scot   1531531552   175 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x4
-    ream   700872893    198 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x6
-    scot   24097354     221 nodes, soft calls 1 (goals done): `%5` x1; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x6
-    ream   93680073     230 nodes, soft calls 1 (goals done): `%3` x2; `%5` x6; `%6` x7; a direct call with no key that is not soft (`sof` `|`) x7; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   452858501    231 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x2; a direct call with no key that is not soft (`sof` `|`) x5
-    scot   1835702290   234 nodes, soft calls 2 (goals done done): `%6` x1; a direct call with no key that is not soft (`sof` `|`) x6
-    ream   1807913040   265 nodes, soft calls 3 (goals next next next): `%3` x1; `%5` x3; `%6` x7; a direct call with no key that is not soft (`sof` `|`) x6
-    ream   1468275753   268 nodes, soft calls 1 (goals next): `%3` x2; `%5` x3; `%6` x5; a direct call with no key that is not soft (`sof` `|`) x5
-    ream   1290880887   271 nodes, soft calls 2 (goals done done): `%4` x1; `%5` x6; `%6` x5; a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x6; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   1756800602   277 nodes, soft calls 1 (goals done): `%5` x1; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x8
-    ream   1639769948   280 nodes, soft calls 1 (goals next): `%3` x5; `%5` x8; `%6` x18; a direct call with no key that is not soft (`sof` `|`) x9; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1218091756   317 nodes, soft calls 0 (goals ): `%3` x2; `%5` x4; `%6` x14; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x2; a direct call with no key that is not soft (`sof` `|`) x5; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1060486645   322 nodes, soft calls 6 (goals done next done next done done): `%5` x9; `%6` x9; a direct call with no key that is not soft (`sof` `|`) x6
-    ream   1155801237   331 nodes, soft calls 2 (goals done done): `%3` x8; `%5` x10; `%6` x18; a direct call with no key that is not soft (`sof` `|`) x11; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   1904943390   345 nodes, soft calls 3 (goals done next next): `%6` x6; a direct call with no key that is not soft (`sof` `|`) x8
-    ream   147337292    489 nodes, soft calls 1 (goals next): `%3` x2; `%5` x8; `%6` x8; a direct call with no key that is not soft (`sof` `|`) x6
-    ream   1617963722   490 nodes, soft calls 2 (goals next next): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x13
-    ream   74385204     509 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x12; `%6` x20; a direct call with no key that is not soft (`sof` `|`) x6; a dropped `%11` with a cell tag and an unsafe clue x1
-    cue    1168014587   523 nodes, soft calls 2 (goals next next): `%4` x3; `%5` x3; `%6` x3; a direct call with no key that is not soft (`sof` `|`) x12
-    jam    1254052669   525 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x13
-    ream   80476313     528 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x13; `%6` x21; a direct call with no key that is not soft (`sof` `|`) x6; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   1280657869   538 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x12
-    ream   299083135    547 nodes, soft calls 12 (goals next next next next next next next next next next next next): `%3` x2; `%5` x14; `%6` x16; a direct call with no key that is not soft (`sof` `|`) x5; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   1079480017   563 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x11; `%6` x20; a direct call with no key that is not soft (`sof` `|`) x8; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   2146901400   602 nodes, soft calls 3 (goals next next next): `%3` x9; `%5` x12; `%6` x24; a direct call with no key that is not soft (`sof` `|`) x8; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1501745630   605 nodes, soft calls 1 (goals done): `%3` x6; `%5` x5; `%6` x14; a direct call with no key that is not soft (`sof` `|`) x9
-    ream   1953686141   638 nodes, soft calls 1 (goals next): `%3` x29; `%5` x30; `%6` x58; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x24; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   430990477    743 nodes, soft calls 5 (goals next next next next next): `%4` x1; `%5` x1; `%6` x1; a direct call with no key that is not soft (`sof` `|`) x19
-    ream   399516444    756 nodes, soft calls 9 (goals next next next next next next next next next): `%3` x8; `%5` x21; `%6` x29; a direct call with no key that is not soft (`sof` `|`) x6; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   122077252    801 nodes, soft calls 14 (goals next next next next next next next next next next next next next next): `%3` x2; `%5` x15; `%6` x18; a direct call with no key that is not soft (`sof` `|`) x8; a dropped `%11` with a cell tag and an unsafe clue x2
-    jam    2105209942   804 nodes, soft calls 3 (goals next next next): `%3` x2; `%5` x1; `%6` x7; a direct call with no key that is not soft (`sof` `|`) x21
-    ream   1279755316   839 nodes, soft calls 7 (goals next next next next next next next): `%3` x8; `%5` x22; `%6` x30; a direct call with no key that is not soft (`sof` `|`) x7; a dropped `%11` with a cell tag and an unsafe clue x1
-    scot   1944594384   843 nodes, soft calls 9 (goals next next next next next next next next next): `%5` x1; `%6` x4; a direct call with no key that is not soft (`sof` `|`) x15
-    ream   2000274072   850 nodes, soft calls 3 (goals done next done): `%3` x35; `%5` x31; `%6` x72; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x27
-    scot   358583981    858 nodes, soft calls 1 (goals done): `%4` x1; `%5` x3; `%6` x22; a `%mean` with a constant (`%hcp` / `%hce`) x1; a direct call with no key that is not soft (`sof` `|`) x19
-    ream   700967147    892 nodes, soft calls 0 (goals ): `%3` x16; `%5` x23; `%6` x51; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x2; a direct call with no key that is not soft (`sof` `|`) x25; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   536933421   1224 nodes, soft calls 2 (goals next next): `%3` x13; `%5` x18; `%6` x32; a direct call with no key that is not soft (`sof` `|`) x23; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1371580016  1271 nodes, soft calls 2 (goals next next): `%3` x20; `%5` x32; `%6` x52; a direct call with no key that is not soft (`sof` `|`) x39
-    ream   440652737   1403 nodes, soft calls 0 (goals ): `%3` x37; `%5` x49; `%6` x89; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x3; a direct call with no key that is not soft (`sof` `|`) x42
-    scot   1769404978  1415 nodes, soft calls 13 (goals done next next next next next next next next next next next next): `%3` x1; `%4` x2; `%5` x1; `%6` x3; a direct call with no key that is not soft (`sof` `|`) x34
-    ream   724410695   1494 nodes, soft calls 3 (goals next next next): `%3` x12; `%4` x1; `%5` x18; `%6` x32; a direct call with no key that is not soft (`sof` `|`) x31; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   270477651   1526 nodes, soft calls 10 (goals next next next next next next next next next next): `%3` x2; `%5` x45; `%6` x61; a direct call with no key that is not soft (`sof` `|`) x16; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   1008141399  1919 nodes, soft calls 4 (goals next next next next): `%3` x30; `%5` x44; `%6` x74; a direct call with no key that is not soft (`sof` `|`) x52; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1032367286  1936 nodes, soft calls 17 (goals next next next next next next next next next next next next next next next next next): `%3` x18; `%5` x36; `%6` x57; a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`) x4; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x13; a dropped `%11` with a cell tag and an unsafe clue x1; a soft call whose subject is not `[%0 1]` (formula a constant) x1
-    ream   1842715286  2653 nodes, soft calls 24 (goals next next next next next next next next next next next next next next next next next next next next done done done next): `%3` x50; `%5` x57; `%6` x116; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x5; a direct call with no key that is not soft (`sof` `|`) x57; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1208186649  2683 nodes, soft calls 6 (goals next next next next next next): `%3` x89; `%5` x91; `%6` x183; a `%mean` with a constant (`%hcp` / `%hce`) x2; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a direct call with no key that is not soft (`sof` `|`) x33; a dropped `%11` with a cell tag and an unsafe clue x2
-    ream   983783360   3061 nodes, soft calls 21 (goals done done next done done next next done next next next done done done done done done done done done next): `%3` x36; `%5` x60; `%6` x100; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x3; a direct call with no key that is not soft (`sof` `|`) x74
-    scot   1052121718  4005 nodes, soft calls 6 (goals next next next next next next): `%3` x2; `%5` x44; `%6` x56; a direct call with a memo key x2; a direct call with no key that is not soft (`sof` `|`) x82
+    ream   187099714    139 nodes, soft calls 0 (goals ): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x4
+    scot   1423815274   146 nodes, soft calls 2 (goals next next): `%5` x1; `%6` x1
+    jam    571414566    151 nodes, soft calls 2 (goals next next): `%3` x2; `%5` x3; `%6` x8
+    jam    1523555384   155 nodes, soft calls 2 (goals done next): `%4` x2; `%5` x2; `%6` x2
+    ream   1511295601   164 nodes, soft calls 3 (goals next next next): `%5` x4; `%6` x9
+    ream   391638370    166 nodes, soft calls 1 (goals next): `%3` x1; `%5` x3; `%6` x4; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   338120275    171 nodes, soft calls 1 (goals done): `%5` x4; `%6` x4
+    scot   1531531552   175 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2
+    ream   700872893    198 nodes, soft calls 1 (goals next): `%5` x1; `%6` x1
+    scot   24097354     221 nodes, soft calls 1 (goals done): `%5` x1; `%6` x4
+    ream   93680073     230 nodes, soft calls 1 (goals done): `%3` x2; `%5` x6; `%6` x7; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   452858501    231 nodes, soft calls 2 (goals next next): `%5` x2; `%6` x2
+    scot   1835702290   234 nodes, soft calls 2 (goals done done): `%6` x1
+    ream   1807913040   265 nodes, soft calls 3 (goals next next next): `%3` x1; `%5` x3; `%6` x7
+    ream   1468275753   268 nodes, soft calls 1 (goals next): `%3` x2; `%5` x3; `%6` x5
+    ream   1290880887   271 nodes, soft calls 2 (goals done done): `%4` x1; `%5` x6; `%6` x5; a `%mean` with a constant (`%hcp` / `%hce`) x1; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   1756800602   277 nodes, soft calls 1 (goals done): `%5` x1; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1
+    ream   1639769948   280 nodes, soft calls 1 (goals next): `%3` x5; `%5` x8; `%6` x18; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1218091756   317 nodes, soft calls 0 (goals ): `%3` x2; `%5` x4; `%6` x14; a `%mean` with a constant (`%hcp` / `%hce`) x1; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x2; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1060486645   322 nodes, soft calls 6 (goals done next done next done done): `%5` x9; `%6` x9
+    ream   1155801237   331 nodes, soft calls 2 (goals done done): `%3` x8; `%5` x10; `%6` x18; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   1904943390   345 nodes, soft calls 3 (goals done next next): `%6` x6
+    ream   147337292    489 nodes, soft calls 1 (goals next): `%3` x2; `%5` x8; `%6` x8
+    ream   1617963722   490 nodes, soft calls 2 (goals next next): `%5` x1; `%6` x1
+    ream   74385204     509 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x12; `%6` x20; a dropped `%11` with a cell tag and an unsafe clue x1
+    cue    1168014587   523 nodes, soft calls 2 (goals next next): `%4` x3; `%5` x3; `%6` x3
+    jam    1254052669   525 nodes, soft calls 1 (goals next): `%5` x2; `%6` x2; a `%mean` with a constant (`%hcp` / `%hce`) x1
+    ream   80476313     528 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x13; `%6` x21; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   1280657869   538 nodes, soft calls 1 (goals done): `%5` x1; `%6` x1
+    ream   299083135    547 nodes, soft calls 12 (goals next next next next next next next next next next next next): `%3` x2; `%5` x14; `%6` x16; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   1079480017   563 nodes, soft calls 3 (goals next next next): `%3` x8; `%5` x11; `%6` x20; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   2146901400   602 nodes, soft calls 3 (goals next next next): `%3` x9; `%5` x12; `%6` x24; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1501745630   605 nodes, soft calls 1 (goals done): `%3` x6; `%5` x5; `%6` x14
+    ream   1953686141   638 nodes, soft calls 1 (goals next): `%3` x29; `%5` x30; `%6` x58; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   430990477    743 nodes, soft calls 5 (goals next next next next next): `%4` x1; `%5` x1; `%6` x1
+    ream   399516444    756 nodes, soft calls 9 (goals next next next next next next next next next): `%3` x8; `%5` x21; `%6` x29; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   122077252    801 nodes, soft calls 14 (goals next next next next next next next next next next next next next next): `%3` x2; `%5` x15; `%6` x18; a dropped `%11` with a cell tag and an unsafe clue x2
+    jam    2105209942   804 nodes, soft calls 3 (goals next next next): `%3` x2; `%5` x1; `%6` x7
+    ream   1279755316   839 nodes, soft calls 7 (goals next next next next next next next): `%3` x8; `%5` x22; `%6` x30; a dropped `%11` with a cell tag and an unsafe clue x1
+    scot   1944594384   843 nodes, soft calls 9 (goals next next next next next next next next next): `%5` x1; `%6` x4
+    ream   2000274072   850 nodes, soft calls 3 (goals done next done): `%3` x35; `%5` x31; `%6` x72; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1
+    scot   358583981    858 nodes, soft calls 1 (goals done): `%4` x1; `%5` x3; `%6` x22; a `%mean` with a constant (`%hcp` / `%hce`) x1
+    ream   700967147    892 nodes, soft calls 0 (goals ): `%3` x16; `%5` x23; `%6` x51; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x2; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   536933421   1224 nodes, soft calls 2 (goals next next): `%3` x13; `%5` x18; `%6` x32; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1371580016  1271 nodes, soft calls 2 (goals next next): `%3` x20; `%5` x32; `%6` x52
+    ream   440652737   1403 nodes, soft calls 0 (goals ): `%3` x37; `%5` x49; `%6` x89; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x3
+    scot   1769404978  1415 nodes, soft calls 13 (goals done next next next next next next next next next next next next): `%3` x1; `%4` x2; `%5` x1; `%6` x3
+    ream   724410695   1494 nodes, soft calls 3 (goals next next next): `%3` x12; `%4` x1; `%5` x18; `%6` x32; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   270477651   1526 nodes, soft calls 10 (goals next next next next next next next next next next): `%3` x2; `%5` x45; `%6` x61; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   1008141399  1919 nodes, soft calls 4 (goals next next next next): `%3` x30; `%5` x44; `%6` x74; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1032367286  1936 nodes, soft calls 17 (goals next next next next next next next next next next next next next next next next next): `%3` x18; `%5` x36; `%6` x57; a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`) x4; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x1; a soft call whose subject is not `[%0 1]` (formula a constant) x1
+    ream   1842715286  2653 nodes, soft calls 24 (goals next next next next next next next next next next next next next next next next next next next next done done done next): `%3` x50; `%5` x57; `%6` x116; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x5; a dropped `%11` with a cell tag and an unsafe clue x1
+    ream   1208186649  2683 nodes, soft calls 6 (goals next next next next next next): `%3` x89; `%5` x91; `%6` x183; a `%mean` with a constant (`%hcp` / `%hce`) x2; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x2
+    ream   983783360   3061 nodes, soft calls 21 (goals done done next done done next next done next next next done done done done done done done done done next): `%3` x36; `%5` x60; `%6` x100; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x3
+    scot   1052121718  4005 nodes, soft calls 6 (goals next next next next next next): `%3` x2; `%5` x44; `%6` x56; a direct call with a memo key x2
 
-==== 4. regsoft.py --show all.out 1968301729 (jam: the smallest one-bell compile whose only lacking case is the direct call that is not soft)
+==== 4. regsoft.py --show all.out 1968301729 (jam: a one-bell compile with a soft call beside direct calls that are not soft; inside the class since case 1 of aim 1)
 case jam, SCC 1733427764, bell 1968301729, one-bell
 %7
   cons
@@ -619,9 +612,9 @@ case jam, SCC 1733427764, bell 1968301729, one-bell
           [%0 1]
           [%1 _]
   1523555384  kind=call key=0 sof=True goal=0 wyt=0 why=(True, False, False)  case: the soft call `[%2 [%0 1] [%1 f]]`, no key  around: the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7
-  943642454  kind=call key=0 sof=False goal=1 wyt=1 why=None  case: a direct call with no key that is not soft (`sof` `|`)  around: the subject of a %7 > cons > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7
+  943642454  kind=call key=0 sof=False goal=1 wyt=1 why=None  case: the direct call `[%2 [%0 1] [%1 f]]`, no key, not soft (`sof` `|`)  around: the subject of a %7 > cons > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7 > the q of a %7
   %6: 
-  lacking: {'a direct call with no key that is not soft (`sof` `|`)': 1}
+  lacking: {}
 
 ==== 5. regsoft.py --show all.out 564381067 (ream: the smallest one-bell compile with a `%mean` with no constant)
 case ream, SCC 2002787699, bell 564381067, one-bell
@@ -685,6 +678,6 @@ case ream, SCC 2002787699, bell 564381067, one-bell
     [%0 22]
   1019483127  kind=mean konst=False sound=False goal=0 wyt=0 sof=False  case: a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`)  around: the q of a %7 > a branch of a %6
   1753928772  kind=mean konst=True sound=True goal=1 wyt=0 sof=False  case: a `%mean` with a constant (`%hcp` / `%hce`)  around: the q of a %7 > a branch of a %6 > the q of a %mean
-  496545397  kind=call key=0 sof=False goal=1 wyt=1 why=None  case: a direct call with no key that is not soft (`sof` `|`)  around: the subject of a %7 > cons > the q of a %7 > the q of a %7
+  496545397  kind=call key=0 sof=False goal=1 wyt=1 why=None  case: the direct call `[%2 [%0 1] [%1 f]]`, no key, not soft (`sof` `|`)  around: the subject of a %7 > cons > the q of a %7 > the q of a %7
   %6: simple, `%done` (soft.gen 0)
-  lacking: {'a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`)': 1, 'a `%mean` with a constant (`%hcp` / `%hce`)': 1, 'a direct call with no key that is not soft (`sof` `|`)': 1, '`%6`': 1, '`%5`': 1}
+  lacking: {'a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`)': 1, 'a `%mean` with a constant (`%hcp` / `%hce`)': 1, '`%6`': 1, '`%5`': 1}

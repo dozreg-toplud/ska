@@ -342,7 +342,9 @@ def call_case(x):
         if is_soft_form(node): return 'the soft call `[%2 [%0 1] [%1 f]]`, no key', True
         if node[2][0] != 'n1': return 'a soft call whose formula is not a constant', False
         return 'a soft call whose subject is not `[%0 1]` (formula a constant)', False
-    return 'a direct call with no key that is not soft (`sof` `|`)', False
+    # track K34, case 1 of aim 1: the record `SoftCallOk` holds at either value of `sof`
+    if is_soft_form(node): return 'the direct call `[%2 [%0 1] [%1 f]]`, no key, not soft (`sof` `|`)', True
+    return 'a direct call with no key that is not soft, not of the form `[%2 [%0 1] [%1 f]]`', False
 
 
 def node_cases(n):
