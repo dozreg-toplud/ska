@@ -1704,6 +1704,22 @@ reads a crash of the three gates as `|` where the pill crashes: excluded by the 
 on 593 direct calls of four corpora no gate crashes when asked eagerly (`tools/hoon/sofpush.txt`).
 `SofRetN` can now leave `MemCallOk` (the edit is in the K22 report, section 4; not made, the
 `CompSccOf*` files were held).
+K25 (2026-12-04): `OneRunS` AT A ONE-BELL CALLEE WITH A DIRECT CALL IS A THEOREM
+(`Compiler/CompSccOfSoftCall.lean`).  `callOkTNG_of_IP` (`CompSccOfAnyK.lean`): the per-call lemma
+at `mono` `|` inside a loop, through the callee's ring, concluding `CallOkTNG` (and `CallOkTN` at no
+ring: `callOkTN_of_IP` is that instance).  `callOkTNG_one`: the step of `oneRunS_of_step` at `EMD`,
+the nested compile of the callee from the induction hypothesis `CCBelowD` that `OneCalleeS` passes,
+the pill's push of `sof` `|` from `SofOffTest` (`sof` false and `SofIsTest`) by `sof_off_ana`.
+`oneRunS_of_calls`: `OneRunS` at `sfSnd CODE` from `InlGateSt`, `CodeAna`, `HintOkM`, `Above`,
+`CCBelowD` and the static facts of the calls (`OneCallOk` at every callee, a need at every callee
+whose need is read, `SofOffTest` at every direct call, a constant at every `%mean`).
+`oneCalleeS_of_calls`: the disjunct `OneCalleeS` of the table from the model's facts of the
+compile and those static facts.  `OneCalleeS` itself is UNCHANGED: the static facts are premises
+of the theorem that builds it, not conjuncts (no statement of the table changes).  Executed: the
+static facts hold at the 4 one-bell compiles of the corpus with a direct call and no soft event,
+and the compiler's `sof` is `sofTest` at all 40 direct calls of the 47 compiles (`callConj`,
+`Ska/SccLoopHintCheck.lean`).  11 of the 33 one-bell compiles now have `OneRunS` as a theorem.
+Left: the static facts at the table's environment (Glue), the 22 compiles with a soft event.
 
 N3 (2026-12-04): `RInl` now carries it.  Its third conjunct is `InlEnt inl INL` ("every entry of
 `inl.cache` is `inl`'s nomm of its key"; the old conjunct is `InlEnt.cases`), `InlKeep` returns the

@@ -160,26 +160,33 @@ theorem hintBells_sub_infos : ∀ (n : Nomm) (b : Bell), b ∈ hintBells n → b
 
 /-! ## The calls of a hinted nomm, discharged from the cache -/
 
+/-- **A per-call predicate through the recursion of the hinted class** (K25; `DirCallsP` of
+`CompSccOfHeightS.lean` with the hint cases): `Q` at every direct call, under hints too, at the
+`sup` its run gets and at its memo key; `M` at the trap bell and the constant of every `%mean`. -/
+def HintAll (Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop) (M : Bell → Option Noun → Prop) :
+    Option Nomm → Nomm → Prop
+  | ms, Nomm.cons p q => HintAll Q M ms p ∧ HintAll Q M ms q
+  | ms, Nomm.n2 p q Option.none => HintAll Q M ms p ∧ HintAll Q M ms q
+  | ms, Nomm.n2 p q (some (b, k)) => Q ms p q b k ∧ HintAll Q M ms p ∧ HintAll Q M ms q
+  | ms, Nomm.n3 p => HintAll Q M ms p
+  | ms, Nomm.n4 p => HintAll Q M ms p
+  | ms, Nomm.n5 p q => HintAll Q M ms p ∧ HintAll Q M ms q
+  | ms, Nomm.n6 p q r => HintAll Q M ms p ∧ HintAll Q M ms q ∧ HintAll Q M ms r
+  | ms, Nomm.n7 p q => HintAll Q M ms p ∧ HintAll Q M (some p) q
+  | ms, Nomm.n10 _ v q => HintAll Q M ms v ∧ HintAll Q M ms q
+  | ms, Nomm.n11s _ q _ => HintAll Q M ms q
+  | ms, Nomm.n11d _ h q _ => HintAll Q M ms h ∧ HintAll Q M ms q
+  | ms, Nomm.n12 p q => HintAll Q M ms p ∧ HintAll Q M ms q
+  | ms, Nomm.mean p b q _ k => M b k ∧ HintAll Q M ms p ∧ HintAll Q M ms q
+  | _, _ => True
+
 /-- **No soft event at `mono` `|`** (K21; the model facts the n-ary class asks, K18 3.2): `sof` is
 false at every direct call with no memo key, under hints too, at the `made` of the `sup` its run
-gets and at the callee's need; and every `%mean` has a constant (`+mean-konst`). -/
-def HintNoSoft (env : CallEnv) : Option Nomm → Nomm → Prop
-  | ms, Nomm.cons p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | ms, Nomm.n2 p q Option.none => HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | ms, Nomm.n2 p q (some (b, k)) =>
-      (k = Option.none → ∀ nb, env.need b = some nb → env.sof (made p ms) p q b nb = false) ∧
-        HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | ms, Nomm.n3 p => HintNoSoft env ms p
-  | ms, Nomm.n4 p => HintNoSoft env ms p
-  | ms, Nomm.n5 p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | ms, Nomm.n6 p q r => HintNoSoft env ms p ∧ HintNoSoft env ms q ∧ HintNoSoft env ms r
-  | ms, Nomm.n7 p q => HintNoSoft env ms p ∧ HintNoSoft env (some p) q
-  | ms, Nomm.n10 _ v q => HintNoSoft env ms v ∧ HintNoSoft env ms q
-  | ms, Nomm.n11s _ q _ => HintNoSoft env ms q
-  | ms, Nomm.n11d _ h q _ => HintNoSoft env ms h ∧ HintNoSoft env ms q
-  | ms, Nomm.n12 p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | ms, Nomm.mean p b q _ k => (meanKonst env b k).isSome = true ∧ HintNoSoft env ms p ∧ HintNoSoft env ms q
-  | _, _ => True
+gets and at the callee's need; and every `%mean` has a constant (`+mean-konst`).  It is `HintAll`
+at these two predicates (K25). -/
+def HintNoSoft (env : CallEnv) : Option Nomm → Nomm → Prop :=
+  HintAll (fun ms p q b k => k = Option.none → ∀ nb, env.need b = some nb → env.sof (made p ms) p q b nb = false)
+    (fun b k => (meanKonst env b k).isSome = true)
 
 /-- **A nomm of the class with no `%mean`** (`HintOkC`) is in `HintOkM`, has no trap of a constant
 `%mean`, and with no direct call (`hintBells n = []`) it has no soft event at `mono` `|`. -/
@@ -189,8 +196,8 @@ theorem noMean_of_okC : ∀ (n : Nomm), HintOkC n = true →
   induction n with
   | n2 p q info ihp ihq =>
     rcases info with _ | ⟨b, k⟩ <;>
-      simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft]
-  | _ => simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft]
+      simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft, HintAll]
+  | _ => simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft, HintAll]
 
 /-- **The per-call step at `mono` `&` on `EnvE`, through rings** (the step of `hintCallsM_of_E`
 at `&`): the callee's code entry, `RingAtG` and the ring equation; on a key that is not a cell the
@@ -226,27 +233,29 @@ theorem callOkTG_of_ana {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
 (K21: one recursion over `mo`, any `E`, `Y`).  `F` holds at every callee of `hintBells` (it gives a
 code entry), `K` at every callee whose need the call reads (`hintKeyBells`); every trap of a
 constant `%mean` has its code entry; `msup`, if any, has `NoAx0` and callees with code entries; at
-`mono` `|` the nomm has no soft event (`HintNoSoft`: at `|` neither `sof` false nor the constant of
-a `%mean` is derivable).  The step `hstep` gets, for a direct call, `F` and `K` of its callee, the
-code entries of the calls of both parts, `+sound-far` returning on the hinted subject formula
-(from `CodeAna`), and at `|` `sof` false at a call with no memo key.  At `&` on `EnvE` the step is
+`mono` `|` every `%mean` has a constant and every direct call has a per-call fact `Q` (`HintAll`;
+K25: `Q` is free, `HintNoSoft` is the instance "`sof` false at a call with no memo key"; at `|`
+neither that nor the constant of a `%mean` is derivable).  The step `hstep` gets, for a direct
+call, `F` and `K` of its callee, the code entries of the calls of both parts, `+sound-far`
+returning on the hinted subject formula (from `CodeAna`), and at `|` the fact `Q` of the call.  At `&` on `EnvE` the step is
 `callOkTG_of_ana` (the old statement of this lemma); at `|` on a nomm with no direct call it is
 vacuous (`oneRunS_of_noCall`, through `oneRunS_of_step`, `CompSccOfSoftOneRun.lean`). -/
 theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (hana : CodeAna CODE)
     {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {F K : Bell → Prop}
+    {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
     (hF : ∀ b, F b → ∃ c, codeOf CODE b = some c)
     (hstep : ∀ (ms : Option Nomm) (p q : Nomm) (b : Bell) (k : Option Noun), F b →
       ((∀ c d, k ≠ some (C c d)) → K b) → CallCode CODE env p → CallCode CODE env q →
       (∀ nb, SoundFarRet (made p ms) nb CODE) →
-      (mo = false → k = Option.none → ∀ nb, env.need b = some nb → env.sof (made p ms) p q b nb = false) →
+      (mo = false → Q ms p q b k) →
       CallOkMo mo env CODE ctx E Y ms p q b k) :
     ∀ (ms : Option Nomm) (n : Nomm), HintOkM n = true →
       (∀ b ∈ hintBells n, F b) → (∀ b ∈ meanBells n, CodePure CODE env b) → (∀ b ∈ hintKeyBells n, K b) →
       (∀ m, ms = some m → Bake.NoAx0 m ∧ ∀ b ∈ hintBells m, ∃ c, codeOf CODE b = some c) →
-      (mo = false → HintNoSoft env ms n) →
+      (mo = false → HintAll Q (fun b k => (meanKonst env b k).isSome = true) ms n) →
       HintCallsM mo env CODE ctx E Y ms n
   | ms, Nomm.cons p q, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -256,7 +265,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
   | _, Nomm.n0 _, _, _, _, _, _, _ => trivial
   | _, Nomm.n1 _, _, _, _, _, _, _ => trivial
   | ms, Nomm.n2 p q Option.none, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -264,7 +273,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
   | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_cons, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     have P := hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
@@ -289,7 +298,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
   | ms, Nomm.n3 p, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms p hn hb hm hk hms hns
   | ms, Nomm.n4 p, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms p hn hb hm hk hms hns
   | ms, Nomm.n5 p q, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -297,7 +306,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
   | ms, Nomm.n6 p q r, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
@@ -307,7 +316,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep ms r hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2.2)⟩
   | ms, Nomm.n7 p q, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -315,7 +324,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep (some p) q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) (fun m e => by cases e; exact ⟨noAx0_of_hintM p hn.1, fun b h => hF b (hb b (Or.inl h))⟩) (fun e => (hns e).2)⟩
   | ms, Nomm.n10 _ v q, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms v hn.1.2 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -324,7 +333,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
   | ms, Nomm.n11s _ q _, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms q hn hb hm hk hms hns
   | ms, Nomm.n11d _ hh q _, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms hh hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -332,7 +341,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
   | ms, Nomm.n12 p q, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
@@ -340,7 +349,7 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
       hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
         (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
   | ms, Nomm.mean p b0 q _ k, hn, hb, hm, hk, hms, hns => by
-    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintAll] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
     exact ⟨⟨fun hks => hm b0 (Or.inl (by simp [hks])), fun e => (hns e).1⟩,
@@ -373,7 +382,7 @@ theorem cu_gate_hint_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 M
             fun st => C (C st.toNoun NM) CA' := by
   have h7 : slot? 7 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some compK := rfl
   have hcode : slot? 52 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some CODE := by simp [cuCtx, nock_exec]
-  have hd := hintCallsM_of_E (mo := true) hana
+  have hd := hintCallsM_of_E (mo := true) hana (Q := fun _ _ _ _ _ => True)
     (F := fun b => (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
     (K := fun b => ∃ nb, env.need b = some nb ∧ CallAt env (RKD SC0 MO0 inl (fun _ => False))
       (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b nb)
