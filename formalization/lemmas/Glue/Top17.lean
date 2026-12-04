@@ -22,7 +22,7 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF FinMap Tarjan
 /-- **`Ska.Full` with the analysis poke proved**: `full17_inst` at the poke leaf of P17. -/
 theorem full17_top (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hD : DireParts ArP)
-    (hG : GateRest8All flagsOf OptTotal)
+    (hG : GateRest8All flagsOf OptTotal (UnaryRun ArP))
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
     (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=

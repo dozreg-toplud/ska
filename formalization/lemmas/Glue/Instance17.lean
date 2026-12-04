@@ -1149,7 +1149,7 @@ bakeFuel`, not at some route); `softStable` and `softJets` are asked at pessimiz
 `flagsLoob_good`. -/
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hSj : SpJetReach envP jetP) (hD : DireParts ArP)
-    (hG : GateRest8All flagsOf OptTotal)
+    (hG : GateRest8All flagsOf OptTotal (UnaryRun ArP))
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
     (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=

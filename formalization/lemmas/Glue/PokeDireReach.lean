@@ -93,15 +93,17 @@ theorem naryImageAt_of_gate8 {fl : Flags} {st : PSt} {b : Bell} {NM CA : Noun} {
 
 variable {Cls : Straight (TreapMap mugF) → Prop}
 
-/-- **Both images at a key**, from K's record `GateRest8All` and `FlagsLoob`: at a hint-free
+/-- **Both images at a key where the class `W` of the record holds**, from K's record
+`GateRest8All` and `FlagsLoob`: at a hint-free
 key `GateRest8` (the mono image through `unaryGateAtS_of_good5`), at a hinted key `GateRestH`
 (the mono image is K's hinted gate `cu_gate_hint_sccDS`, as in `unaryOutH_of_gateH`). -/
-theorem imagesAt (hGR : GateRest8All flagsOf Cls)
+theorem imagesAt {W : PSt → Bell → Prop} (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) {st : PSt} {b : Bell}
-    {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e) :
+    {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0)
+    (he : FinMap.get st.long.code b = some e) :
     UnaryImageAt flagsOf st b (sccSet st.long.code b) ∧ NaryImageAt flagsOf st (sccSet st.long.code b) := by
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
   cases hd : e.nomm.noHint
   · rw [hd] at H
     obtain ⟨inl, D, H⟩ := H
@@ -129,11 +131,11 @@ theorem imagesAt (hGR : GateRest8All flagsOf Cls)
 
 /-- **The callee's link at a key**, at both flags. -/
 theorem cmpLinkAt_key {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
-    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf Cls) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
-    {st : PSt} {b : Bell} {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0)
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} {W : PSt → Bell → Prop} (hR : Route14 Ar env jet fold frozen bf)
+    (hGR : GateRest8All flagsOf Cls W) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
+    {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (m : Bool) : CmpLinkAt flagsOf Ar m st b (sccSet st.long.code b) := by
-  obtain ⟨hU, hN⟩ := imagesAt hGR hFL hg hh he
+  obtain ⟨hU, hN⟩ := imagesAt hGR hFL hw hg hh he
   cases m
   · exact naryLinkAt_of flagsOf Ar hR.compileScc st b _ hN
   · exact (cmpLinkAt_true flagsOf Ar st b _).2 (monoLinkAt_of flagsOf Ar hR.compileUnary st b _ hU (monoMissAt_of flagsOf st b _))
@@ -145,7 +147,7 @@ product of `compileSccP` is the `[NM CA]` of the record's `csi` (`cscG_iff`, `cu
 and `agree`, `rest` with the leaf's keys give `CacheGood` (`cacheGood_of_rest`); the class of
 the `nary` straights is the leaf's. -/
 theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc = compileSccP flagsOf)
-    (hGR : GateRest8All flagsOf Cls)
+    (hGR : GateRest8All flagsOf Cls W)
     (hX : DireLeaves Ar Cls W) {st : PSt} {b : Bell} {e : VarEntry FinMap}
     {r : FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
@@ -157,7 +159,7 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
   obtain ⟨hc1, hc2⟩ := hX.naryCls st b e r hw hg hh he hr
   have hK := hX.naryKeys st b e r hw hg hh he hr
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
   obtain ⟨inl, hcsi, hagree, hrest, hdec, hT⟩ : ∃ inl : Noun → Option Nomm,
       nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
         (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) ∧
@@ -211,9 +213,10 @@ theorem cu_cache_of_eq {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit
 /-- **What K's record gives of the cache `+compile-unary` returns at a key** (P12, 2026-12-01),
 at both kinds of key: `AgreeE`, `RK` at the state's `sccs` and `CacheDec` at the state's `mono`
 (`cu_gate_dir_sccDS` at a hint-free key, K's hinted gate `cu_gate_hint_sccDS` at a hinted one). -/
-theorem unaryCache_of_gate8 (hGR : GateRest8All flagsOf Cls)
+theorem unaryCache_of_gate8 {W : PSt → Bell → Prop} (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) {st : PSt} {b : Bell}
-    {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
+    {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0)
+    (he : FinMap.get st.long.code b = some e)
     {r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hr : compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
     ∃ (env : Comp.CallEnv) (inl : Noun → Option Nomm), AgreeE env (cuRest (cacheNoun r.2)) ∧
@@ -221,7 +224,7 @@ theorem unaryCache_of_gate8 (hGR : GateRest8All flagsOf Cls)
       CacheDec (st.cache.mono.toNoun Straight.toNoun) (cacheNoun r.2) ∧
       (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
   cases hd : e.nomm.noHint
   · rw [hd] at H
     obtain ⟨inl, D, H⟩ := H
@@ -251,15 +254,15 @@ theorem unaryCache_of_gate8 (hGR : GateRest8All flagsOf Cls)
     subst eCA
     exact ⟨_, inl, hA, hRK, hDec, H.inlIs⟩
 
-/-- **`+compile-unary` keeps `SccsIs` and `SccsGoodM` at a key, at `jets-hot = ~`** (was the
+/-- **`+compile-unary` keeps `SccsIs` and `SccsGoodM` at a key of the class `W`, at `jets-hot = ~`** (was the
 leaf `DireParts.sccsIs : UnarySccsIs6`): the cache it returns has the state's `sccs`
 (`unaryCache_of_gate8`). -/
-theorem unarySccsIs_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf Cls) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) :
-    UnarySccsIs6 Ar Cls (fun st _ => st.hot = A 0) := by
-  intro st b e r hh hg he hr
+theorem unarySccsIs_of_gate8 {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf Cls W) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) :
+    UnarySccsIs6 Ar Cls (fun st b => W st b ∧ st.hot = A 0) := by
+  intro st b e r hw hg he hr
   rw [hUA] at hr
-  obtain ⟨env, inl, hA, hR, hD, -⟩ := unaryCache_of_gate8 hGR hFL hg hh he hr
+  obtain ⟨env, inl, hA, hR, hD, -⟩ := unaryCache_of_gate8 hGR hFL hw.1 hg hw.2 he hr
   obtain ⟨hs, -, -⟩ := cacheGood_of_rest hg hA hR hD
   rw [hs]
   exact ⟨hg.good5.sccsIs, hg.good5.good4.good3.good2.cache.sccs, hg.good5.sccsClosed⟩
@@ -268,25 +271,26 @@ theorem unarySccsIs_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP
 `DireParts.cacheKeeps : UnaryCacheKeeps6`), from K's record and the keys of the cache it returns
 (the leaf `UnaryRestKeys6`). -/
 theorem unaryCacheKeeps_of_gate8 {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf Cls) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf Cls W) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
     (hRK : UnaryRestKeys6 flagsOf Cls W) : UnaryCacheKeeps6 Ar Cls (fun st b => W st b ∧ st.hot = A 0) := by
   intro st b e r hw hg he hr
   rw [hUA] at hr
-  obtain ⟨env, inl, hA, hR, hD, -⟩ := unaryCache_of_gate8 hGR hFL hg hw.2 he hr
+  obtain ⟨env, inl, hA, hR, hD, -⟩ := unaryCache_of_gate8 hGR hFL hw.1 hg hw.2 he hr
   exact (cacheGood_of_rest hg hA hR hD).2.2 (hRK st b e r hw.1 hg he hr)
 
 /-- **`+compile-unary` keeps the state clause of `inl.cache` at a key, at `jets-hot = ~`** (N4;
 the gate's own keeper, N3's 3.1): where every entry of the state's `inl.cache` is the model's nomm
 of its key, the record's `inl` is the model (`inlIs`), and the `RK` of the cache the gate returns
 says the same of every entry of the new `inl.cache` (`inlEnt_of_rest`). -/
-theorem unaryInl_of_gate8 (hGR : GateRest8All flagsOf Cls)
+theorem unaryInl_of_gate8 {W : PSt → Bell → Prop} (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) {st : PSt} {b : Bell}
-    {e : VarEntry FinMap} (hg : PGood6 Cls st) (hh : st.hot = A 0) (he : FinMap.get st.long.code b = some e)
+    {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st) (hh : st.hot = A 0)
+    (he : FinMap.get st.long.code b = some e)
     {r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hr : compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r)
     (hI : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) :
     Compiler.InlEnt (Compiler.inlSt st.long.code) r.2.rest.1 := by
-  obtain ⟨env, inl, -, hR, -, hT⟩ := unaryCache_of_gate8 hGR hFL hg hh he hr
+  obtain ⟨env, inl, -, hR, -, hT⟩ := unaryCache_of_gate8 hGR hFL hw hg hh he hr
   rw [hT hI] at hR
   exact inlEnt_of_rest hR
 
@@ -294,7 +298,7 @@ theorem unaryInl_of_gate8 (hGR : GateRest8All flagsOf Cls)
 the class of both caches, `CacheGood` and `SccsIs`.  The leaves are asked at `W`, which holds of
 the state and the bell (`hw`). -/
 theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc = compileSccP flagsOf)
-    (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf Cls)
+    (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
     (hU : UnaryKeeps Ar Cls W) (hRK : UnaryRestKeys6 flagsOf Cls W)
     (hX : DireLeaves Ar Cls W) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st)
@@ -325,9 +329,9 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     · cases hp
       exact ⟨c1, c2, g2.cache, hg.good5.sccsIs, hg.good5.sccsClosed, id⟩
     · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 hp
-      have hu := unarySccsIs_of_gate8 hUA hGR hFL st b e r hh hg he hr
+      have hu := unarySccsIs_of_gate8 hUA hGR hFL st b e r ⟨hw, hh⟩ hg he hr
       exact ⟨c1, c2, cacheGood_mono he _ (unaryCacheKeeps_of_gate8 hUA hGR hFL hRK st b e r ⟨hw, hh⟩ hg he hr),
-        hu.1, hu.2.2, fun hI => unaryInl_of_gate8 hGR hFL hg hh he (hUA ▸ hr) hI⟩
+        hu.1, hu.2.2, fun hI => unaryInl_of_gate8 hGR hFL hw hg hh he (hUA ▸ hr) hI⟩
 
 /-- **A cache write keeps `PGood7`** when the new cache keeps the class of both caches,
 `CacheGood` and `SccsIs`. -/
@@ -347,11 +351,12 @@ theorem good7_cache {st : PSt} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
 model's (`pokeN_dire`: `SccLink` is `sccLink_of .. sccImage`, `CmpLinkAt` is `cmpLinkAt_key`,
 `+optimize` on the callee's straight is `optLinkOn_optimizeP` on the class), and the state it
 returns is `PGood7` with the same `long` and `jets-hot = ~`.  Leaves: K's record `GateRest8All`,
-P's `FlagsLoob`, D's `UnaryKeeps`, K's `UnaryRestKeys6` and `DireLeaves`, the three asked at the
-`UnaryRun` states (the state is reached, `hr`). -/
+P's `FlagsLoob`, D's `UnaryKeeps`, K's `UnaryRestKeys6` and `DireLeaves`, the record and the last
+three asked at the `UnaryRun` pairs (the state is reached, `hr`, and the record is opened at the
+state after `+scc-of b`, which is `UnaryRun` at `b`: N7, 2026-12-04). -/
 theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar)) (hRK : UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar))
     (hX : DireLeaves Ar OptTotal (UnaryRun Ar)) {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood7 OptTotal st)
     (hh : st.hot = A 0) {b : Bell}
@@ -366,7 +371,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     (fun q hq => by
       obtain ⟨hq1, hm⟩ := dire_mid hR.sccOf hg.good6 he hq
       rw [hq1]
-      exact cmpLinkAt_key hR hGR hFL hm hh he m)
+      exact cmpLinkAt_key hR hGR hFL ⟨st, q, Or.inl hr, hq, rfl⟩ hm hh he m)
     (fun q p hq hp => by
       obtain ⟨hq1, hm⟩ := dire_mid hR.sccOf hg.good6 he hq
       rw [hq1] at hp
@@ -616,7 +621,7 @@ it keeps `PGood9` and `long`.  At a valid key this is `direPokeAt`; elsewhere bo
 (`direOnKeys`). -/
 theorem direStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st)
     (b : Bell) (m : Bool) :
     pokeN (enc flagsOf st) (Ovum.dire b m).toNoun =
@@ -702,12 +707,13 @@ theorem spRestReach_of_leaves {Ar : ArmsP} {env : Env Noun}
 /-- **The pill's `%full` is the model's at a reached `PGood9` state** (was the leaf
 `PokeParts17.full`, K): K's `pokeModel_fullGood6K` with its two links at the state: the baking
 half is the leaf `SpRestReach`, and `+compiled-mono` at the mid state is `cmpLinkAt_key` (K's
-record `GateRest8All`; the mid state is `PGood6` with `jets-hot = ~`, `good6_mid`).  `+scc-of`,
+record `GateRest8All` at the `UnaryRun` pairs; the mid state is `PGood6` with `jets-hot = ~`,
+`good6_mid`, and `UnaryRun` at the root).  `+scc-of`,
 `+jet-root` and `+optimize` are the route's (`sccLink_of`, `jetRootLinkG_of`,
 `optLinkOn_optimizeP` on D's `UnaryKeeps` at the mid state, a `UnaryRun` state). -/
 theorem fullPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar)) (hS : SpRestReach Ar)
     {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st) (s f : Noun) :
     pokeN (enc flagsOf st) (Ovum.full s f).toNoun =
@@ -726,7 +732,8 @@ theorem fullPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     (fun r q e1 e3 => ⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩)
   have hm := good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
     st s f h6 r e1 q e3
-  exact (cmpLinkAt_true flagsOf Ar _ r.1 _).1 (cmpLinkAt_key hR hGR hFL hm hg.hot heb true)
+  exact (cmpLinkAt_true flagsOf Ar _ r.1 _).1
+    (cmpLinkAt_key hR hGR hFL ⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩ hm hg.hot heb true)
 
 /-- **`%full` keeps `PGood9`** (was the leaf `PokeParts17.fullKeeps`): the pill's `%full` is the
 model's (`fullPokeAt`), and the model's keeps `PGood9` (`good9_full_step`,
@@ -735,7 +742,7 @@ state, which is a `UnaryRun` state with `jets-hot = ~`: `UnaryCacheKeeps6` and `
 there are `unaryCacheKeeps_of_gate8` and `unarySccsIs_of_gate8`). -/
 theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) (hS : SpRestReach Ar)
     {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st)
     (s f p c' : Noun) (hp : pokeN (enc flagsOf st) (Ovum.full s f).toNoun = some (C p c')) :
@@ -751,13 +758,13 @@ theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     have h6 := good6_full_stepK (W := fun st b => UnaryRun Ar st b ∧ st.hot = A 0) hR.skaPoke hR.sccOf hK
       (fun st b sc r hw => hD.unaryKeeps st b sc r hw.1) (sccOfKeeps_of hR.sccOf)
       (unaryCacheKeeps_of_gate8 hR.compileUnary hGR hFL hD.restKeys)
-      (sccOfIsK_of hR.sccOf) (fun st b e r hw => unarySccsIs_of_gate8 hR.compileUnary hGR hFL st b e r hw.2)
+      (sccOfIsK_of hR.sccOf) (unarySccsIs_of_gate8 hR.compileUnary hGR hFL)
       tarjanExists jetsOfCole6_P st s f q.1 q.2 hg.good8.good7.good6 e
       (fun r q e1 e3 => ⟨⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩, hg.hot⟩)
     exact ⟨q.2, good9_full_step hR.skaPoke jetsOfSets_P st s f q.1 q.2 hg e h6, hp.2,
       inl_full_stepK (W := fun st b => UnaryRun Ar st b ∧ st.hot = A 0) hR.skaPoke hR.sccOf hK
         (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
-        (fun st b e r hw hg he hr hI => unaryInl_of_gate8 hGR hFL hg hw.2 he (hR.compileUnary ▸ hr) hI)
+        (fun st b e r hw hg he hr hI => unaryInl_of_gate8 hGR hFL hw.1 hg hw.2 he (hR.compileUnary ▸ hr) hI)
         st s f q.1 q.2 hg.good8.good7.good6 e
         (fun r q e1 e3 => ⟨⟨midSt st r, q, Or.inr ⟨st, s, f, r, hr, e1, rfl, rfl⟩, e3, rfl⟩, hg.hot⟩)⟩
 
@@ -769,7 +776,7 @@ is kept or `inl.cache` emptied), `%dire` by `direStep9` (the gate's own keeper a
 `cmp_good`).  All three keep `long` or grow it.  No other poke is a step of `PokeReach`. -/
 theorem reachInl_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) (hS : SpRestReach Ar) :
     ∀ cr, PokeReach cr → ∃ st, (PGood9 OptTotal st ∧ Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) ∧
       enc flagsOf st = cr := by
@@ -794,7 +801,7 @@ theorem reachInl_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
 `reachInl_of` without the clause of `inl.cache`. -/
 theorem reach9_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) (hS : SpRestReach Ar) :
     ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr := fun cr h => by
   obtain ⟨st, ⟨hg, -⟩, he⟩ := reachInl_of hR hGR hFL hD hS cr h
@@ -804,7 +811,7 @@ theorem reach9_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 `fullPokeAt` at the `PGood9` state of the core (`reach9_of`). -/
 theorem pokeFull_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) (hS : SpRestReach Ar) :
     ∀ cr, CorIn cr → ∀ s f, pokeN cr (Ovum.full s f).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) cr (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
@@ -816,7 +823,7 @@ theorem pokeFull_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
 case of `PokeOther13`), from `PGood9` at the reached cores. -/
 theorem pokeDire_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hD : DireParts Ar) (hS : SpRestReach Ar) : PokeDire Ar := by
   intro cr hc b m
   obtain ⟨st, hg, rfl⟩ := reach9_of hR hGR hFL hD hS cr hc.2.2
