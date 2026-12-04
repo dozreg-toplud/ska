@@ -452,7 +452,7 @@ def CalleeHSDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ)
         SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
 
 theorem calleeH_of_SDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
     (H : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
@@ -461,7 +461,7 @@ theorem calleeH_of_SDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {M
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
       Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
     rcases hdat P Pf hab with hd | hd
-    · exact Or.inl (sccLoopData_of_SDStr hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS hd)
+    · exact Or.inl (sccLoopData_of_SDStr hana hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS hd)
     · exact Or.inr hd
 
 /-! ## The sweeps' gates carry over to `cfgRealS` -/

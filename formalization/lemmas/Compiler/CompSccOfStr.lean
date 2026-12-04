@@ -466,7 +466,7 @@ def MemDoneRestSDStr (r : RealCfg) (order : List Noun) (kids : Noun → List Nou
 theorem memDoneRest_of_SDStr {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE JETS CALLS JH CACHE0 b ML CACHE : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hana : CodeAna CODE) (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h) (hml : MlExact st.ml ML)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
@@ -476,7 +476,7 @@ theorem memDoneRest_of_SDStr {r : RealCfg} {order : List Noun} {kids : Noun → 
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOkD hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
+    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOkD hana hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopDataDStr` with static calls** (`MemDoneRestSDStr`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/
@@ -506,14 +506,14 @@ def SccLoopDataSDStr (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0
 
 theorem sccLoopData_of_SDStr {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {P Pf : Noun → Prop} {S : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hana : CodeAna CODE) (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
     (H : SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D h) :
     SccLoopDataDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) := by
   intro x NR CR hx
   obtain ⟨r, order, kids, rk, nout, hre, hcfg, hmay, hmust, henv, hcall⟩ := H x NR CR hx
   exact ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, fun st keep b ML CACHE hb hL hIH =>
-    memDoneRest_of_SDStr hre hcfg.scc hPS hbell hab hS hL.1 hIH (hcall st keep b ML CACHE hb hL)⟩
+    memDoneRest_of_SDStr hana hre hcfg.scc hPS hbell hab hS hL.1 hIH (hcall st keep b ML CACHE hb hL)⟩
 
 /-- **The table's data of one callee with static calls**: `CalleeHDStr` with `SccLoopDataSDStr`. -/
 def CalleeHSDStr (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
@@ -524,7 +524,7 @@ def CalleeHSDStr (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : �
       ∀ P Pf, Above ht (ht b.toNoun) P Pf → SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun)
 
 theorem calleeH_of_SDStr {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
     (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
@@ -532,7 +532,7 @@ theorem calleeH_of_SDStr {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} 
     have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
       Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
-    exact sccLoopData_of_SDStr hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS (hdat P Pf hab)
+    exact sccLoopData_of_SDStr hana hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS (hdat P Pf hab)
 
 end Compiler
 end Formalization

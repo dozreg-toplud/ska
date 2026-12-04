@@ -65,7 +65,8 @@ theorem memCallOk_of_rank {r : RealCfg} {order : List Noun} {kids : Noun → Lis
     {c : Bool} (hc : codeOf CODE b = some c) (hr : getF mugF b.toNoun COLE = some (A 0))
     (hs : key = Option.none → ∀ nb, (envDone r order kids st).need b = some nb →
       (envDone r order kids st).sof (made p ms) p q b nb = false ∧
-        ∀ x, SofRetN (envDone r order kids st) ms (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP B) p q b nb x)
+        SofIsTest (envDone r order kids st) CODE ms p q b nb ∧ SoundFarRet (made p ms) nb CODE ∧
+        CallCode CODE (envDone r order kids st) p ∧ CallCode CODE (envDone r order kids st) q)
     (hrs : r.scc = tapList S) (hsg : SccsGood SC0) (hR : HtRank SC0 CALLS ht)
     (hm : getF mugF m SC0 = some (C (A 0) S)) (hcall : CalleeIn CALLS m b.toNoun) (hkey : InSccs SC0 b)
     (hneed : b.toNoun ∉ tapList S → ∃ nb, memoNeed key (r.env.need b) = some nb) :
