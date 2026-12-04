@@ -1879,7 +1879,30 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
-- THE GATE LEAVES AFTER TRACK I25 (2026-12-04, night): 5 stand.  `GateLeaves`: `agree0` (state
+- THE GATE LEAVES AFTER TRACK K36 (2026-12-04, night): the same 5 names (`agree0`, `callees`,
+  `ans`, `oneOut`, `loop`), but THE THREE PILL LINKS OF THE LOOP ARE THEOREMS INSIDE A CLASS.
+  `NestLoopLeaves.own` is asked under `memDoneCallS2_nest` (so `doneCall` is a theorem at
+  members with `MemDoneStat`) and under `sweepLeftT_nest` (`sweepMay` / `sweepMust` at members
+  with `SweepStat`).  `doneCall`: `OneCallOk` / `SoftCallStat` / `OneStat` are over `(h, S, st)`,
+  the callee below OR A MEMBER (`softCallOk_mem`, `callOkTNG_of_read`, `memDoneCallS2_of_stat`);
+  executed first (`tools/hoon/loopmem.hoon`, SCCs of 2 and 3 members): 15 of 15 direct calls
+  have `sof |`, calls between members among them, no soft event.  Sweeps: `SweepStat`,
+  `sweepLeftT_nest` (`+inlined` with `InlKeep` from `inlKeep_closed` on the cache of `QK`; K's
+  miss leaf vacuous at `Rs := False`); named hypotheses: `RsClsF`, `CallCode` (stated on the
+  model's sweep environment, not derived from the code table), per call `jet` false /
+  `SfClosed` / `less ≠ void`, the callee a member or not in progress with a need,
+  `lazeReal .. isSome`, `inl b` / `r.info b`.  `oneOut`: the field stays at a WIDER class
+  (`OneTabCls`'s soft disjunct lost `ringOf COLE c = none` and `e.pure c = false`, read by
+  nobody); the "28 of 638 outside" was counted with the shape test before K30: with
+  `gatetab.py --kept` 0 of 245 (`sccreal.py --hint`) and 0 of 432 (`regsmall`) one-bell pairs are
+  outside, both bells of `hs1` inside.  It cannot be deleted: `¬ OneCls` is not refutable for
+  an arbitrary nomm.  LEFT ON THE PILL SIDE under the gate: COVERAGE of the classes
+  (`MemDoneStat`, `SweepStat`, `OneStat`, `OneCls`) at reached pairs: no corpus count yet
+  (`loopmem` is three hand-written SCCs); `RsClsF` / `CallCode` from the code table.  Model
+  facts named and left: `hrunL`, `MemFinS2`, `OneStat` on `envDoneS2`, `ranked`, `fdata`, `low`,
+  `henv`, `ans`, the need at a callee, the keeper of `agree0`.  `checks/Glue/GateTabCheck.lean`
+  still tests the two dropped conjuncts (a narrower class: sound, not tight).
+- THE GATE LEAVES AFTER TRACK I25 (2026-12-04, night): 5 stood.  `GateLeaves`: `agree0` (state
   fact against the table model, no keeper), `callees` (model fact: the table has a need at the
   callee).  `TableLeaves`: `ans` (model fact), `oneOut` (pill link, missing), `loop` =
   `NestLoopLeaves` (pill links `sweepMay`, `sweepMust`, `doneCall`; model facts `ranked`, `fdata`,
