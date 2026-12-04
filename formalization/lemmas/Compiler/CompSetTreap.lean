@@ -1,5 +1,5 @@
 import lemmas.Compiler.CompSet
-import lemmas.Compiler.TreapList
+import lemmas.Compiler.CompSetTreapKeys
 import lemmas.Ska.ShapeCol
 
 /-!
@@ -23,41 +23,6 @@ namespace Formalization
 namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
-
-/-- A `(set @)` as the computable canonical treap, with the pill's `+mug`. -/
-abbrev TSet := TreapMap mugF Unit
-
-namespace TSet
-
-/-- The members in the order of `+rep:in`: the node, its left subtree, its right subtree. -/
-def keys (m : TSet) : List Nat := (TreapMap.rap m).map Prod.fst
-
-theorem mem_keys (m : TSet) (x : Nat) : x ∈ m.keys ↔ TreapMap.get m x = some () := by
-  unfold keys
-  rw [List.mem_map]
-  constructor
-  · rintro ⟨⟨k, u⟩, h, rfl⟩
-    exact (TreapMap.mem_rap m k u).1 h
-  · intro h
-    exact ⟨(x, ()), (TreapMap.mem_rap m x ()).2 h, rfl⟩
-
-/-- The set with the members of a list added. -/
-def putAll (a : TSet) (l : List Nat) : TSet := l.foldl (fun acc x => TreapMap.put acc x ()) a
-
-theorem mem_putAll (l : List Nat) :
-    ∀ (a : TSet) (y : Nat), y ∈ (putAll a l).keys ↔ y ∈ a.keys ∨ y ∈ l := by
-  induction l with
-  | nil => intro a y; simp [putAll]
-  | cons x r ih =>
-    intro a y
-    show y ∈ (putAll (TreapMap.put a x ()) r).keys ↔ _
-    rw [ih, mem_keys, mem_keys, TreapMap.get_put]
-    by_cases e : y = x <;> simp [e]
-
-/-- The set of a list. -/
-def ofList (l : List Nat) : TSet := putAll TreapMap.empty l
-
-end TSet
 
 /-- The sets of `+comp` as computable canonical treaps: `toList` is the order of `+rep:in`. -/
 instance tsHoonSet : HoonSet TSet where
