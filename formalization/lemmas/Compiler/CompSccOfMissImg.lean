@@ -218,7 +218,7 @@ theorem sccImageMiss : SccImageMiss := by
   obtain ⟨r, hr, hg⟩ := sccG_miss_eq (L := L) hb
   rw [hg] at hx
   cases hx
-  obtain ⟨S, SC', rfl, hm, hS, hp⟩ := scoMiss_spec (scoOK_enc L sc) hr
+  obtain ⟨S, SC', rfl, hm, hS, -, hp⟩ := scoMiss_spec (scoOK_enc L sc) hr
   have hbell : ∀ k v, Get SC' k v →
       (∃ c : Bell, k = c.toNoun) ∧ IsSet mugF v ∧ ∀ y, Has v y → ∃ c : Bell, y = c.toNoun := by
     intro k v hkv
@@ -301,7 +301,7 @@ theorem sccOfP_miss {b : Bell} {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
   rw [hg] at hg'
   have hr' : r = sccPairNoun q := (Option.some.inj hg').symm
   subst hr'
-  obtain ⟨S, SC', e, -, hS, hp⟩ := scoMiss_spec (scoOK_enc L sc) hr
+  obtain ⟨S, SC', e, -, hS, -, hp⟩ := scoMiss_spec (scoOK_enc L sc) hr
   unfold sccPairNoun at e
   simp only [Noun.cell.injEq] at e
   obtain ⟨e1, e2⟩ := e
@@ -324,6 +324,28 @@ theorem sccOfP_miss {b : Bell} {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
   · rintro (⟨h1, h2⟩ | ⟨h1, h3⟩)
     · exact Or.inl ⟨h2, h1⟩
     · exact Or.inr ⟨h1, FinMap.isSet_setNoun _, hF.2 h3⟩
+
+/-- **The miss gives every bell it reaches an entry** (N1: `scoMiss_spec`'s new conjunct read
+back; with `scoKids_enc` this is what keeps `sccs.cache` closed under `calls`). -/
+theorem sccOfP_reached {b : Bell} {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
+    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hb : sc.get b = none) (h : sccOfP b L sc = some q)
+    {k : Bell} (hk : ScoReach (callsNoun L) (sccsNoun sc) b.toNoun k.toNoun) : ∃ S, FinMap.get q.2 k = some S := by
+  have hg := sccOfP_spec h
+  obtain ⟨r, hr, hg'⟩ := sccG_miss_eq (L := L) hb
+  rw [hg] at hg'
+  have hr' : r = sccPairNoun q := (Option.some.inj hg').symm
+  subst hr'
+  obtain ⟨S, SC', e, -, -, hall, -⟩ := scoMiss_spec (scoOK_enc L sc) hr
+  unfold sccPairNoun at e
+  simp only [Noun.cell.injEq] at e
+  obtain ⟨-, e2⟩ := e
+  subst e2
+  obtain ⟨v, hv⟩ := hall _ hk
+  unfold sccsNoun at hv
+  obtain ⟨k', S', h1, e1, -⟩ := (FinMap.get_toNoun _ q.2 k.toNoun v).1 hv
+  have e1' : k = k' := TKey.enc_inj k k' e1
+  subst e1'
+  exact ⟨S', h1⟩
 
 /-! ## `SccOfKeeps` -/
 

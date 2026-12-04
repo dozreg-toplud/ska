@@ -41,6 +41,12 @@ open Formalization.Tarjan Formalization.Compiler
 #print axioms sccOfP_hit
 #print axioms sccOfP_miss
 #print axioms sccOfKeeps_of
+#print axioms sccOfP_reached
+#print axioms sccOfP_closed
+#print axioms sccsClosedM_code
+#print axioms sccsClosed_of_M
+#print axioms mem_callBells_iff
+#print axioms info_of_infoCalls
 #print axioms scoKids_enc
 #print axioms scoReach_key
 #print axioms reach_sco

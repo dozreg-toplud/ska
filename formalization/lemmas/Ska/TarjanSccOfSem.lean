@@ -230,7 +230,7 @@ theorem scoRoll_spec : ∀ (Ss : List Noun) (SC : Noun), IsMap mugF SC → (∀ 
 the roll. -/
 theorem sco_mid {CA SC B SUB : Noun} (hO : ScoOK CA SC) (hS : SubIs CA SC B SUB) {L : List (List Noun)}
     (hL : tarjanM (scoMiss.tjGraphM SUB) = some L) {Ss : List Noun} (hSs : L.mapM scoSetN = some Ss) :
-    ∃ SC', scoRoll SC Ss = some SC' ∧ IsMap mugF SC' ∧ (∃ S, Get SC' B S) ∧
+    ∃ SC', scoRoll SC Ss = some SC' ∧ IsMap mugF SC' ∧ (∀ k, ScoReach CA SC B k → ∃ S, Get SC' k S) ∧
       ∀ k v, Get SC' k v ↔ (¬ ScoReach CA SC B k ∧ Get SC k v) ∨
         (ScoReach CA SC B k ∧ IsSet mugF v ∧ ∀ x, Has v x ↔ ScoReach CA SC k x ∧ ScoReach CA SC x k) := by
   obtain ⟨L', hL', hspec⟩ := tarjanM_spec _ (sub_ne_nil hS) (sub_keys_nodup hS.map)
@@ -264,9 +264,9 @@ theorem sco_mid {CA SC B SUB : Noun} (hO : ScoOK CA SC) (hS : SubIs CA SC B SUB)
     refine ⟨S, hS', (hr.2 k).2 hkl, hr.1, fun x => ?_⟩
     rw [hr.2 x, (hspec.1 l hl).2 k hkl x]
     exact tjScc_sub hS hk
-  refine ⟨SC', hR, hRm, ?_, fun k v => ?_⟩
-  · obtain ⟨S2, hS2, hk2, -⟩ := setOf B (ScoReach.refl B)
-    exact ⟨S2, (hRg B S2).2 (Or.inl ⟨S2, hS2, hk2, rfl⟩)⟩
+  refine ⟨SC', hR, hRm, fun k hk => ?_, fun k v => ?_⟩
+  · obtain ⟨S2, hS2, hk2, -⟩ := setOf k hk
+    exact ⟨S2, (hRg k S2).2 (Or.inl ⟨S2, hS2, hk2, rfl⟩)⟩
   rw [hRg]
   constructor
   · rintro (⟨S, hS', hk, hv⟩ | ⟨hn, hg⟩)
@@ -302,16 +302,16 @@ theorem scoMiss_total {B CA SC : Noun} (hO : ScoOK CA SC) :
   obtain ⟨L, hL⟩ := tarjanM_total _ (sub_ne_nil hS) (sub_keys_nodup hS.map)
   obtain ⟨Ss, hSs⟩ := mapM_scoSetN_some L
   obtain ⟨SC', hR, hRm, hB, -⟩ := sco_mid hO hS hL hSs
-  obtain ⟨S, hS2⟩ := hB
+  obtain ⟨S, hS2⟩ := hB B (ScoReach.refl B)
   refine ⟨C S SC', ?_⟩
   simp [scoMiss, hsub, hL, hSs, hR, scoGot, getF_some hRm hS2]
 
 /-- **What the miss writes**: whenever it returns, `[S sccs']` with
-`b ↦ S`; the pairs of `sccs'` are the old pairs off the nouns reachable from
+`b ↦ S`; EVERY noun reachable from `b` has a pair (N1: what keeps `sccs` closed under `calls`); the pairs of `sccs'` are the old pairs off the nouns reachable from
 `b`, and on each noun `m` reachable from `b` the set of the `x` with
 `ScoReach m x` and `ScoReach x m`. -/
 theorem scoMiss_spec {B CA SC : Noun} (hO : ScoOK CA SC) {n : Nat} {r : Noun} (h : scoMiss B CA SC n = some r) :
-    ∃ S SC', r = C S SC' ∧ IsMap mugF SC' ∧ Get SC' B S ∧
+    ∃ S SC', r = C S SC' ∧ IsMap mugF SC' ∧ Get SC' B S ∧ (∀ k, ScoReach CA SC B k → ∃ v, Get SC' k v) ∧
       ∀ k v, Get SC' k v ↔ (¬ ScoReach CA SC B k ∧ Get SC k v) ∨
         (ScoReach CA SC B k ∧ IsSet mugF v ∧ ∀ x, Has v x ↔ ScoReach CA SC k x ∧ ScoReach CA SC x k) := by
   unfold scoMiss at h
@@ -320,13 +320,14 @@ theorem scoMiss_spec {B CA SC : Noun} (hO : ScoOK CA SC) {n : Nat} {r : Noun} (h
   obtain ⟨Ss, hSs, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨SC', hR, h⟩ := Option.bind_eq_some_iff.1 h
   have hS := scoSub_ok2 hO n [B] (A 0) SUB (subInv_init CA SC B) hsub
-  obtain ⟨SC'', hR', hRm, ⟨S, hS2⟩, hRg⟩ := sco_mid hO hS hL hSs
+  obtain ⟨SC'', hR', hRm, hall, hRg⟩ := sco_mid hO hS hL hSs
+  obtain ⟨S, hS2⟩ := hall B (ScoReach.refl B)
   rw [hR] at hR'
   cases hR'
   unfold scoGot at h
   rw [getF_some hRm hS2] at h
   simp only [Option.some.injEq] at h
-  exact ⟨S, SC', h.symm, hRm, hS2, hRg⟩
+  exact ⟨S, SC', h.symm, hRm, hS2, hall, hRg⟩
 
 /-- On a miss (`b` not a key of `sccs`), no noun reachable from `b` is a key
 of `sccs`. -/
@@ -339,7 +340,7 @@ theorem scoReach_fresh {B CA SC : Noun} (hO : ScoOK CA SC) (hB : getF mugF B SC 
 /-- **On a miss, every old pair stays.** -/
 theorem scoMiss_keeps {B CA SC : Noun} (hO : ScoOK CA SC) (hB : getF mugF B SC = some (A 0)) {n : Nat}
     {S SC' : Noun} (h : scoMiss B CA SC n = some (C S SC')) : ∀ k v, Get SC k v → Get SC' k v := by
-  obtain ⟨S1, SC1, e, -, -, hg⟩ := scoMiss_spec hO h
+  obtain ⟨S1, SC1, e, -, -, -, hg⟩ := scoMiss_spec hO h
   cases e
   intro k v hv
   exact (hg k v).2 (Or.inl ⟨fun hr => scoReach_fresh hO hB hr v hv, hv⟩)
