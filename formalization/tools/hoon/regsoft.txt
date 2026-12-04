@@ -254,7 +254,6 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
 | `%4` | 7 | 11 | 0 |
 | a direct call with a memo key | 3 | 4 | 2 |
 | an indirect `%2` | 2 | 2 | 0 |
-| a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`) | 1 | 4 | 0 |
 | a soft call whose subject is not `[%0 1]` (formula a constant) | 1 | 1 | 0 |
   the cases in the order that puts most compiles inside at each step (greedy):
     + `%6`                                                                         inside: 26 of 140
@@ -266,7 +265,6 @@ all.out:-u: 1025 `%done` compiles of `member` at `mono` `|`, the output holds tw
     + `%4`                                                                         inside: 134 of 140
     + a direct call with a memo key                                                inside: 137 of 140
     + an indirect `%2`                                                             inside: 139 of 140
-    + a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`)  inside: 139 of 140
     + a soft call whose subject is not `[%0 1]` (formula a constant)               inside: 140 of 140
   the forms of the `%6` in these compiles (a node may give several records: it is re-entered after `+leap` and `+kerf`):
     461  simple, `%done`, `soft.gen` empty
@@ -546,7 +544,7 @@ all.out:+u: 25 `%done` compiles of `member` at `mono` `|`, the output holds two 
     ream   724410695   1494 nodes, soft calls 3 (goals next next next): `%3` x12; `%4` x1; `%5` x18; `%6` x32; a dropped `%11` with a cell tag and an unsafe clue x2
     ream   270477651   1526 nodes, soft calls 10 (goals next next next next next next next next next next): `%3` x2; `%5` x45; `%6` x61; a dropped `%11` with a cell tag and an unsafe clue x2
     ream   1008141399  1919 nodes, soft calls 4 (goals next next next next): `%3` x30; `%5` x44; `%6` x74; a dropped `%11` with a cell tag and an unsafe clue x1
-    ream   1032367286  1936 nodes, soft calls 17 (goals next next next next next next next next next next next next next next next next next): `%3` x18; `%5` x36; `%6` x57; a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`) x4; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x1; a soft call whose subject is not `[%0 1]` (formula a constant) x1
+    ream   1032367286  1936 nodes, soft calls 17 (goals next next next next next next next next next next next next next next next next next): `%3` x18; `%5` x36; `%6` x57; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x1; a soft call whose subject is not `[%0 1]` (formula a constant) x1
     ream   1842715286  2653 nodes, soft calls 24 (goals next next next next next next next next next next next next next next next next next next next next done done done next): `%3` x50; `%5` x57; `%6` x116; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x5; a dropped `%11` with a cell tag and an unsafe clue x1
     ream   1208186649  2683 nodes, soft calls 6 (goals next next next next next next): `%3` x89; `%5` x91; `%6` x183; a `%mean` with a constant (`%hcp` / `%hce`) x2; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x1; a dropped `%11` with a cell tag and an unsafe clue x2
     ream   983783360   3061 nodes, soft calls 21 (goals done done next done done next next done next next next done done done done done done done done done next): `%3` x36; `%5` x60; `%6` x100; a `%mean` with no constant, `+sound` no (`+soft-new` of kind `%mean`) x3

@@ -335,9 +335,11 @@ def call_case(x):
     if d['key']:
         return 'a direct call with a memo key', False
     if d['kind'] == 'drop':
-        if is_soft_form(node) and d['test'] == 0:
-            return 'a DROPPED call `[%2 [%0 1] [%1 f]]` whose test of `sof` is `&`', True
-        return 'a DROPPED direct call (the test of `sof` is `|`, or the call is not `[%2 [%0 1] [%1 f]]`)', False
+        # the test of the drop stands before `sof` (line 3966): since track K34 the record of the
+        # class does not ask the value of `sof`, so the dropped call of the form is a case at either
+        if is_soft_form(node):
+            return 'a DROPPED call `[%2 [%0 1] [%1 f]]` (the test of `sof` `&` or `|`)', True
+        return 'a DROPPED direct call that is not `[%2 [%0 1] [%1 f]]`', False
     if d['sof']:
         if is_soft_form(node): return 'the soft call `[%2 [%0 1] [%1 f]]`, no key', True
         if node[2][0] != 'n1': return 'a soft call whose formula is not a constant', False
