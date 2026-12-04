@@ -32,6 +32,7 @@ lokhu	python3 tools/gen/lokhu.py	lemmas/Ska/CompHintLSU.lean
 loks1	python3 tools/gen/loks1.py	lemmas/Ska/CompSixNxGoal.lean	
 loksm	python3 tools/gen/loksm.py	lemmas/Ska/CompDirectMLS.lean,lemmas/Ska/CompDirectMLSCons.lean,lemmas/Ska/CompNaryTopDN.lean,lemmas/Ska/CompNaryTopSixE.lean,lemmas/Ska/CompNaryTopSixM.lean,lemmas/Ska/CompNaryTopSixN.lean	
 loopcut	python3 tools/gen/loopcut.py lemmas/Compiler/PokeLinkLoopCut.lean	lemmas/Compiler/PokeLinkLoopCut.lean	
+meetsure	python3 tools/gen/meetsure.py $OUT		meetsure.lean=>lemmas/Compiler/CompMeetSure.lean
 member	python3 tools/gen/member.py $OUT		csi.lean=>lemmas/Compiler/CompSccGate.lean,inlined.lean=>lemmas/Compiler/CompMember.lean,member.lean=>lemmas/Compiler/CompMember.lean,sureof.lean=>lemmas/Compiler/CompSureOf.lean
 memshape	python3 tools/gen/memshape.py $OUT		memshape.lean=>lemmas/Compiler/CompSccLoopMemShape.lean
 mlstr	python3 tools/gen/mlstr.py  > lemmas/Compiler/CompSccLoopStrGen.lean	lemmas/Compiler/CompSccLoopStrGen.lean	

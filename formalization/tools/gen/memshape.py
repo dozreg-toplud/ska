@@ -90,12 +90,12 @@ msSur = tl
 parts = [
     ('msRun', msRun, '`(~(run-shape comp gen) nomm [%done ~] ~)` (door arm `0xabee`).'),
     ('msTest', msTest, '`?=(%must mode)`.'),
-    ('msMust', msMust, '`(laze-collapse l cape.less.b)` (arm `0x15d7a` of `K`).'),
+    ('msMust', msMust, '`(laze-collapse l cape.less.b)` (arm `s6/laze-collapse` of `K`).'),
     ('msMay', msMay, '`(laze-may l cape.less.b)` (arm `0x2eeeb` of `K`).'),
     ('msBno', msBno, '`(bake-need-ord collapsed less.b)` (arm `1398` of `K`).'),
     ('msColl', msColl, '`collapsed`: `+laze-collapse` on `%must`, else `+laze-may`.'),
     ('msShape', msShape, '`shape`: `collapsed`, then `+bake-need-ord`.'),
-    ('msSur', msSur, '`(sure-of sure.l cape.less.b)` (arm `0x2bae` of `K`).'),
+    ('msSur', msSur, '`(sure-of sure.l cape.less.b)` (arm `s6/sure-of` of `K`).'),
     ('msTuple', msTuple, '`[[shape *need-lazy *need *baked 0 sur] gen]`.'),
     ('msR3', msR3, 'The push of `shape`, then the tuple.'),
     ('msR2', msR2, 'After the `=^` into `gen`.'),
@@ -127,12 +127,10 @@ rows = [
 ]
 for name, n in rows:
     print('%-45s %6d' % (name, cells(n)))
-for name, ax in [('+laze-collapse K 0x15d7a', 0x15d7a), ('+laze-may K 0x2eeeb', 0x2eeeb),
-                 ('+bake-need-ord K 1398', 1398), ('+bake-need K 0x5ddd4', 0x5ddd4),
-                 ('+sure-of K 0x2bae', 0x2bae), ('+msg-need-ord K 20', 20),
-                 ('+inlined K 0x5dde', 0x5dde), ('+shape-collapse? K (scBody)', None)]:
-    if ax is None:
-        continue
+for name in ['laze-collapse', 'laze-may', 'bake-need-ord', 'bake-need', 'sure-of', 'meet-sure',
+             'msg-need-ord', 'inlined']:
+    ax = cax('s6/' + name)
+    name = '+%s K %d' % (name, ax)
     a = arm(ax)
     print('%-45s %6s' % (name, cells(a) if a else '?'))
 for name, ax in [('+run-shape door 0xabee', 0xabee), ('+run door 3071', 3071),

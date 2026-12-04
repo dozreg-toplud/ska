@@ -1,5 +1,5 @@
 """The nouns of `+laze-to-inter1` (arm `5598` of `K`), `+laze-collapse`
-(arm `0x15d7a`) and `+laze-may` (arm `0x2eeeb`), cut for their links (README
+(arm `s6/laze-collapse`) and `+laze-may` (arm `0x2eeeb`), cut for their links (README
 Gaps 26, track A).
 
 `+laze-to-inter1` has the shape of `+lazy-to-inter1` (`shapecoll2i.py`)
@@ -9,7 +9,7 @@ without `+need-to-ordered`: its body is `[7 [0 1] [6 TEST YES NO]]` with
            [8 [[[1 0] LZB] [0 28] [0 2]] [[1 BG] [0 1]]]]]] [0 2]]]]
 
 `TURN` the `+turn` over `fork.laz` (gate `TG`, sample bunt `TB`), `LZB` the
-bunt of `laze` (arm `0x575ee` of `K`, at axis `15`) and `BG` the gate of the
+bunt of `laze` (arm `s6/this-only` of `K`, at axis `15`) and `BG` the gate of the
 `+roll` over `bond.laz`.  `+laze-collapse` is `+shape-collapse` with arm
 `5598` in place of `6006`.  `+laze-may` is
 
@@ -17,7 +17,7 @@ bunt of `laze` (arm `0x575ee` of `K`, at axis `15`) and `BG` the gate of the
     TRAP = [8 ROLL [9 2 [10 [6 [0 29] [7 [0 3] [8 [[B B] [0 12]] [[1 GATE] [0 1]]]]]] [0 2]]]]
 
 `INTR` the push of `(inter1-to-inter2 (laze-to-inter1 laz) less)`, `B` the
-bunt of `need-inter2` (arm `0x575f` of `K`, at axis `31`), `GATE` the gate of
+bunt of `need-inter2` (arm `s6/need-inter2` of `K`, at axis `31`), `GATE` the gate of
 the `+roll` over `fork.intr`, which runs `TRAP` again at axis `7` of its
 subject on both branches.
 
@@ -134,7 +134,7 @@ assert show(slot(15, mmk), names=False) == '[0 1]'
 mGate = norm(slot(29, mmk))
 assert show(slot(28, mmk), names=False) == '1'
 mdefs = [
-    ('lmyB', mB, 'The bunt of `need-inter2` in the sample of the gate of the `+roll` (arm `0x575f` of `K`, at axis `31`).'),
+    ('lmyB', mB, 'The bunt of `need-inter2` in the sample of the gate of the `+roll` (arm `s6/need-inter2` of `K`, at axis `31`).'),
     ('lmyGate', mGate, 'The gate of the `+roll` over `fork.intr`: `(uni-need-ord (uni-need-ord acc ^$(intr y)) ^$(intr n))`.'),
     ('lmyTrap', mTrap, 'The trap of `+laze-may`: the `+roll` over `fork.intr` from `sure.intr`.'),
     ('lmyBody', mBody, 'The gate body of `+laze-may`.'),

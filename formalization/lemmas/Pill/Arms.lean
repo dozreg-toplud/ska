@@ -1940,6 +1940,16 @@ abbrev «s6/msg-need-ord-kept».cax : Nat := 357878
 
 theorem «s6/msg-need-ord-kept».arm_at : slot? «s6/msg-need-ord-kept».bax «s6».bat = some «s6/msg-need-ord-kept».arm := by kernel_rfl
 
+def «s6/meet-sure».arm : Noun := ((slot? 14 nh8578b64437e9).getD (A 0))
+
+/-- `s6/meet-sure`: its axis in the battery of its core. -/
+abbrev «s6/meet-sure».bax : Nat := 7086
+
+/-- `s6/meet-sure`: its axis in its core (the `[9 cax ..]` of a caller); axis 2091950 of `core`. -/
+abbrev «s6/meet-sure».cax : Nat := 11182
+
+theorem «s6/meet-sure».arm_at : slot? «s6/meet-sure».bax «s6».bat = some «s6/meet-sure».arm := by kernel_rfl
+
 def «s6/inter1-to-inter2».arm : Noun := ((slot? 3 nh80f6ddeeeafe).getD (A 0))
 
 /-- `s6/inter1-to-inter2`: its axis in the battery of its core. -/

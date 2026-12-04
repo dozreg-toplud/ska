@@ -64,7 +64,7 @@ theorem csi_gate_ranked_soft2 (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOr
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds r.scc st0.sure (C NARY CR))
     (hq0 : QK env (RK SC0 inl) P SCC x (C NARY CR)) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
-        (4 * (cfgRealSS2 r xs snd order kids).scc.length + (cfgRealSS2 r xs snd order kids).order.length * (rk.H + 1) + 2)
+        (rk.fuel st0)
         st0 = some s ∧
       (∀ b ∈ (cfgRealSS2 r xs snd order kids).scc, (s.ml b).isSome) ∧
       (∀ k, k ∉ (cfgRealSS2 r xs snd order kids).scc → s.ml k = none) ∧
@@ -93,7 +93,7 @@ theorem cfgRealSS2_member_sweep (r : RealCfg) (xs : ShapeX) (snd : Nomm → Need
     (keep : Bool) (st : St Noun NeedOrd) :
     member (cfgRealSS2 r xs snd order kids) top b mode keep st
       = member (cfgRealShape r xs order kids) top b mode keep st :=
-  member_cfg_congr _ _ top b mode keep st rfl rfl fun vn vs =>
+  member_cfg_congr _ _ top b mode keep st rfl rfl rfl fun vn vs =>
     (cfgRealSS2_comp_sweep r xs snd order kids b mode hm vn vs).trans
       (cfgRealSS_comp_sweep r xs snd order kids b mode hm vn vs)
 
@@ -143,7 +143,7 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) :=
       DoneInv.triv _ _ _) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
-        (4 * (cfgRealSS2 r xs snd order kids).scc.length + (cfgRealSS2 r xs snd order kids).order.length * (rk.H + 1) + 2)
+        (rk.fuel st0)
         st0 = some s ∧
       (∀ b ∈ (cfgRealSS2 r xs snd order kids).scc, (s.ml b).isSome) ∧
       (∀ k, k ∉ (cfgRealSS2 r xs snd order kids).scc → s.ml k = none) ∧

@@ -9,15 +9,17 @@ import lemmas.Ska.SccLoop
 The relation `StN` between a model state of `Ska/SccLoop.lean` (bells are nouns, `B = Noun`) and
 the nouns the trap of the sweeps carries:
 
-* `st = [any tick ran chg]`: `any` a loobean, `tick` an atom, `ran` and `chg` treaps of bells to
-  ticks under `mugF` that hold the model's `ran`, `chg` (`TickMap`, for every key);
+* `st = [any tick ned ran chg]`: `any` a loobean, `tick` and `ned` atoms, `ran` and `chg` treaps
+  of bells to ticks under `mugF` that hold the model's `ran`, `chg` (`TickMap`, for every key);
 * `map-local` and `cache` (the `ML`, `CA` of the trap core `LoopP.core`): any relation `R` of
   the model's `ml` and `sure` to them, a parameter.  What is assumed of it is exactly what the
   member gate hypothesis `MemGate` says: a member run on nouns that `R` relates to the model's
   `ml`, `sure` returns the model's `chg` and nouns that `R` relates to the model's new `ml`,
   `sure`.  The cache threads (each run's product cache is the next run's input); `R` may carry
   any invariant of it (for the reading of Gaps 21.10: the cache extends the one the loop started
-  with, with fresh entries only outside the SCC).
+  with, with fresh entries only outside the SCC).  Since the pill of 2b315ccb the sweep itself
+  reads `map-local` (`nee`: the need of the member's entry before and after its compile), so one
+  more thing is asked of `R`: `MlRead`, the entry of `map-local` at a bell shows the model's need.
 
 The ghost fields of `St` (`rd`, `tr`, `sw`) have no noun. -/
 
@@ -76,10 +78,30 @@ def TickMap (f : Noun → Option Nat) (M : Noun) : Prop :=
 
 variable {N : Type} [DecidableEq N]
 
-/-- **`StN`**: the noun `st = [any tick ran chg]` of a model state. -/
+/-- **`StN`**: the noun `st = [any tick ned ran chg]` of a model state. -/
 def StN (st : St Noun N) (ST : Noun) : Prop :=
-  ∃ RAN CHG, ST = C (loob st.any) (C (A st.tick) (C RAN CHG)) ∧ TickMap st.ran RAN ∧
+  ∃ RAN CHG, ST = C (loob st.any) (C (A st.tick) (C (A st.ned) (C RAN CHG))) ∧ TickMap st.ran RAN ∧
     TickMap st.chg CHG
+
+/-- What `+get:by` of `map-local` at `b` gives for the model's entry `o`: `~`, or a unit of an
+entry whose head (`need`) is the noun `enc n` of the need. -/
+def MlAt (enc : N → Noun) (o : Option N) (b ML : Noun) : Prop :=
+  match o with
+  | none => getF mugF b ML = some (A 0)
+  | some n => ∃ t, getF mugF b ML = some (C (A 0) (C (enc n) t))
+
+/-- **`R` shows the needs of `map-local`**: under some injective reading `enc` of the needs as
+nouns, `+get:by` of `map-local` at every bell gives the model's entry (`MlAt`).  The sweep's
+`nee` (`!=(need.u.s need:(~(got by ray.r) b))`) compares the two nouns. -/
+def MlRead (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) : Prop :=
+  ∃ enc : N → Noun, (∀ a b, enc a = enc b → a = b) ∧
+    ∀ ml sure ML CA, R ml sure ML CA → ∀ b, MlAt enc (ml b) b ML
+
+/-- `MlRead` of a relation that implies one with `MlRead`. -/
+theorem MlRead.mono {R R' : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop} (h : MlRead R)
+    (hi : ∀ ml sure ML CA, R' ml sure ML CA → R ml sure ML CA) : MlRead R' := by
+  obtain ⟨enc, henc, hr⟩ := h
+  exact ⟨enc, henc, fun ml sure ML CA h' => hr ml sure ML CA (hi ml sure ML CA h')⟩
 
 /-- **The member gate, as the one hypothesis about `+run`** (the shape of `hm` of
 `csi_final_one`, for every member, `keep` and state): on the sample `[b MODE keep ML TOP CA]`,
@@ -123,9 +145,9 @@ def PrintId (p : LoopP) : Prop :=
 theorem tickMap_empty : TickMap (fun _ => none) (A 0) :=
   ⟨IsMap.nil, fun k v => by simp [get_nil]⟩
 
-theorem stN_st0 (st : St Noun N) (h0 : st.any = false) (ht : st.tick = 0)
+theorem stN_st0 (st : St Noun N) (h0 : st.any = false) (ht : st.tick = 0) (hn : st.ned = 0)
     (hr : st.ran = fun _ => none) (hc : st.chg = fun _ => none) : StN st csfSt0 :=
-  ⟨A 0, A 0, by simp [csfSt0, csfOrdBunt, h0, ht, loob], hr ▸ tickMap_empty, hc ▸ tickMap_empty⟩
+  ⟨A 0, A 0, by simp [csfSt0, csfOrdBunt, h0, ht, hn, loob], hr ▸ tickMap_empty, hc ▸ tickMap_empty⟩
 
 /-- `+get:by` on a `TickMap`. -/
 theorem tickMap_get {f : Noun → Option Nat} {M : Noun} (h : TickMap f M) (k : Noun) :

@@ -115,8 +115,9 @@ def QK (env : CallEnv) (R : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x 
   AgreeIP env (fun k => P k ∨ k ∈ tapList S) ⟨CA, x.soft, x.sofs⟩ ∧ Ext x ⟨CA, x.soft, x.sofs⟩ ∧
     R ⟨CA, x.soft, x.sofs⟩ ∧ ∃ NR REST, CA = C NR REST ∧ ∀ k ∈ tapList S, getF mugF k NR = some (A 0)
 
-/-- The fuel at which `compileSccIn_total` makes the model return under `Ranked`. -/
-def fuelR (c : Cfg Noun NeedOrd) (r : Ranked c) : Nat := 4 * c.scc.length + c.order.length * (r.H + 1) + 2
+/-- The fuel at which `compileSccIn_total` makes the model return under `Ranked`, from no entry
+(the field `ends` of `Ranked`). -/
+noncomputable def fuelR (c : Cfg Noun NeedOrd) (r : Ranked c) : Nat := r.fuel St.empty
 
 /-- **What track I's loop on the callee's SCC `S` takes**, at the miss rest `x` whose cache is
 `[NR CR]`: a configuration that is the pill's (`CfgOf`), `Ranked`, the member gates (`MemGate` on

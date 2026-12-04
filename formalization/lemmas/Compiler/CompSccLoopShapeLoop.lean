@@ -49,7 +49,7 @@ theorem csi_gate_ranked_shape (r : RealCfg) (xs : ShapeX) (order : List Noun) (k
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds r.scc st0.sure (C NARY CR))
     (hq0 : QK env (RK SC0 inl) P SCC x (C NARY CR)) :
     ∃ s, compileSccIn (cfgRealShape r xs order kids) false
-        (4 * (cfgRealShape r xs order kids).scc.length + (cfgRealShape r xs order kids).order.length * (rk.H + 1) + 2)
+        (rk.fuel st0)
         st0 = some s ∧
       (∀ b ∈ (cfgRealShape r xs order kids).scc, (s.ml b).isSome) ∧
       (∀ k, k ∉ (cfgRealShape r xs order kids).scc → s.ml k = none) ∧

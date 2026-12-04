@@ -90,6 +90,7 @@ gl = rep(gl, '''  have hR : LoopR bs outC nout Q st0.ml st0.sure (A 0) (C NARY C
 gl = rep(gl, 'csi_gate_loop c (LoopR bs outC nout Q)', 'csi_gate_loop c (LoopRS bs outC nout Q)')
 gl = rep(gl, '(J : DoneInv c (LoopR bs outC nout Q)', '(J : DoneInv c (LoopRS bs outC nout Q)')
 gl = rep(gl, '(loopR_reset bs outC nout Q)', '(loopRS_reset bs outC nout Q)')
+gl = rep(gl, '(loopR_read bs outC nout Q)', '(loopRS_read bs outC nout Q)')
 gl = rep(gl, 'top_of_exact p (listN c.order) CA1 hR1.1', 'top_of_exact p (listN c.order) CA1 hR1.1.1')
 gl = rep(gl, "hQ CA' hR'.2.2.2", "hQ CA' hR'.1.2.2.2")
 gl = rep(gl, "NR M hNR hR'.1.1", "NR M hNR hR'.1.1.1")

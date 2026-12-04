@@ -75,8 +75,9 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.tickMap_put
 #print axioms Formalization.Compiler.stN_st0
 #print axioms Formalization.Compiler.sw_dirty
-#print axioms Formalization.Compiler.sw_keep
+#print axioms Formalization.Compiler.sw_free
 #print axioms Formalization.Compiler.sw_mem
+#print axioms Formalization.Compiler.sw_nee
 #print axioms Formalization.Compiler.sw_st
 #print axioms Formalization.Compiler.csSw_gate
 #print axioms Formalization.Compiler.sw_fold
@@ -295,3 +296,14 @@ open Formalization.SkaModel.SccLoop
 #print axioms Formalization.Compiler.finGateS2_cole
 #print axioms Formalization.Compiler.doneInvS2
 #print axioms Formalization.Compiler.soft2_entries
+-- the pill switch of 2026-12-04 (Hoon 2b315ccb: no cap on `sur`, `+meet-sure`)
+#print axioms Formalization.SkaModel.Comp.meetSure_eq
+#print axioms Formalization.Compiler.ms_at
+#print axioms Formalization.Compiler.ms_gate
+#print axioms Formalization.Compiler.ms_gate_K
+#print axioms Formalization.Compiler.memSurKN_meet
+#print axioms Formalization.Compiler.memMovedN_eq
+#print axioms Formalization.Compiler.loopR_read
+#print axioms Formalization.Compiler.loopRS_read
+#print axioms Formalization.SkaModel.SccLoop.cfgRealSS_agree
+#print axioms Formalization.SkaModel.SccLoop.compileSccIn_congr

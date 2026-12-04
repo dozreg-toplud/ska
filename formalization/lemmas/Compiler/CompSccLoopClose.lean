@@ -4,6 +4,7 @@ import lemmas.Compiler.CompSccLoopKids
 import lemmas.Compiler.CompCalleeComp
 import lemmas.Ska.SccLoopTotal
 import lemmas.Ska.SccLoopKeys
+import lemmas.Compiler.CompShapeColUni
 
 /-! # `csi_gate_loop` with its side hypotheses discharged (README Gaps 21.13)
 
@@ -93,6 +94,19 @@ def OutsHeld (outC : Noun → List Noun) (nout : Noun → NeedOrd) (ml : Noun �
 def LoopR (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
     (ml sure : Noun → Option NeedOrd) (ML CA : Noun) : Prop :=
   MlExact ml ML ∧ SureHolds bs sure CA ∧ OutsHeld outC nout ml CA ∧ Q CA
+
+/-- A `map-local` that holds the needs exactly shows them (`MlAt`, read as `NeedOrd.toNoun`). -/
+theorem mlAt_of_exact {ml : Noun → Option NeedOrd} {ML : Noun} (h : MlExact ml ML) (b : Noun) :
+    MlAt NeedOrd.toNoun (ml b) b ML := by
+  rcases e : ml b with _ | n
+  · exact getF_none h.1 fun v hv => by obtain ⟨n, t, hn, -⟩ := h.2.1 b v hv; rw [e] at hn; cases hn
+  · obtain ⟨t, hg⟩ := h.2.2 b n e
+    exact ⟨t, getF_some h.1 hg⟩
+
+/-- **`LoopR` shows the needs of `map-local`** (`MlRead`: what the sweep's `nee` reads). -/
+theorem loopR_read (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd)
+    (Q : Noun → Prop) : MlRead (LoopR bs outC nout Q) :=
+  ⟨NeedOrd.toNoun, nord_inj, fun _ _ _ _ h b => mlAt_of_exact h.1 b⟩
 
 theorem loopR_reset (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd)
     (Q : Noun → Prop) : ∀ ml sure ML CA, LoopR bs outC nout Q ml sure ML CA →
@@ -241,14 +255,14 @@ theorem csi_gate_loop_d (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun →
     (fun MAY CA1 hR1 => by
       obtain ⟨TOP, ht, htn⟩ := top_of_exact p (listN c.order) CA1 hR1.1
       exact ⟨TOP, ht, hmust TOP htn⟩)
-    hkN hscc rfl hsub hdfs hpr hR fuel s hs J
+    hkN hscc (loopR_read bs outC nout Q) rfl hsub hdfs hpr hR fuel s hs J
   obtain ⟨NR, REST, rfl, hNR⟩ := hQ CA' hR'.2.2.2
   obtain ⟨NARYU, hu, hum, hus⟩ := uni_by (mug := mugF) layer2 gorIn_morIn_layer2 NR M hNR hR'.1.1
   exact ⟨compileSccIn_ml_some c fuel st0 s hs, compileSccIn_ml_out c hsub fuel st0 s hs,
     M, NR, REST, NARYU, hR', hNR, hum, hus, hgo NR REST NARYU rfl hu, hJ⟩
 
-/-- **The gate with no model fuel**: under `Ranked` (`compileSccIn_total`), the model returns at
-the fuel `4 * |scc| + |order| * (H + 1) + 2`, so the gate returns, with the conclusion of
+/-- **The gate with no model fuel**: under `Ranked` (`compileSccIn_total`: its field `ends`), the
+model returns at the fuel `r.fuel st0`, so the gate returns, with the conclusion of
 `csi_gate_loop_d` on that run. -/
 theorem csi_gate_ranked (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
@@ -270,7 +284,7 @@ theorem csi_gate_ranked (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
     (J : DoneInv c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
-    ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
+    ∃ s, compileSccIn c false (r.fuel st0) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧

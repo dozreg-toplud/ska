@@ -40,7 +40,7 @@ theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Nou
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
     (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
-    ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
+    ∃ s, compileSccIn c false (r.fuel st0) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧

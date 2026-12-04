@@ -351,10 +351,12 @@ theorem mem_final (GN NM DCTX CAPE DATA FOL KEEP ML TOP CA DN KIDS ML0 CB SCC LO
 
 /-! ## After the final pass: the updates of `sure.cache` and the push of `finish` -/
 
-/-- `sur` of `member` after the pass: `u.was` when `keep` and `was` is
-`[~ u]`, the `sur` of the pass otherwise. -/
-def memSurKN (keep : Bool) (WAS SUR : Noun) : Noun :=
-  if keep then (match WAS with | Noun.cell _ u => u | _ => SUR) else SUR
+/-- `sur` of `member` after the pass: what `keep` leaves of `u.was` when
+`keep` and `was` is `[~ u]`, the `sur` of the pass otherwise.  `meet`: in
+the final pass `u.was` itself (the default), in a sweep `(meet-sure sur
+u.was)` (`mem_afterX` of `CompSccLoopMemSweep.lean`). -/
+def memSurKN (keep : Bool) (WAS SUR : Noun) (meet : Noun → Noun := fun u => u) : Noun :=
+  if keep then (match WAS with | Noun.cell _ u => meet u | _ => SUR) else SUR
 
 /-- `(fall was [%none ~])`. -/
 def fallNone (WAS : Noun) : Noun :=
@@ -363,8 +365,8 @@ def fallNone (WAS : Noun) : Noun :=
   | _ => C (A 0x656e6f6e) (A 0)
 
 /-- `moved`: `!=(sur (fall was [%none ~]))`. -/
-def memMovedN (keep : Bool) (WAS SUR : Noun) : Noun :=
-  if memSurKN keep WAS SUR = fallNone WAS then A 1 else A 0
+def memMovedN (keep : Bool) (WAS SUR : Noun) (meet : Noun → Noun := fun u => u) : Noun :=
+  if memSurKN keep WAS SUR meet = fallNone WAS then A 1 else A 0
 
 /-- The cache `[nary mono sccs inl sure]`. -/
 def cacheN (C1 C2 C3 C4 SURE : Noun) : Noun := C C1 (C C2 (C C3 (C C4 SURE)))

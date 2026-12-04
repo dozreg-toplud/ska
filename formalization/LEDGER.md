@@ -610,8 +610,12 @@ Leaves (all track P now):
     `+compile-scc-in` (2,519 cells on this pill): track I.  The loop is
     modelled (`SccLoop.lean`).  [251]: `Ranked c` (a bounded rank on
     entries that rises whenever `msg nn vn ≠ vn`; a HYPOTHESIS, argued from
-    `+laze-collapse`) gives `loop_total`, `compileSccIn_total` (fuel
-    `4·|scc| + |order|·(H+1) + 2`), `quiet_clean`, `cyc_not_ranked`; on the
+    `+laze-collapse`) gave `loop_total`, `compileSccIn_total` (fuel
+    `4·|scc| + |order|·(H+1) + 2`) for the loop with the cap on `sur`;
+    SINCE 2026-12-04 (Hoon 2b315ccb, no cap, `+meet-sure`; track I13) the
+    end of the loop is the FIELD `ends` of `Ranked`, not a theorem, and
+    `compileSccIn_total` returns at `r.fuel st0`; `quiet_clean`,
+    `cyc_not_ranked` stand, `loop_total` for any measure; on the
     real compiler no split falls to `this` (305 SCCs,
     `tools/hoon/sccfall.py`).  The pill link: `csiFix` cut (`csiFix_cut`,
     `tools/gen/csifix.py`), `csf_fix`, `csf_enter`, `csf_trap`,
@@ -1144,7 +1148,9 @@ WHICH FIELDS OF `CompPiecesM` ARE DISCHARGED on `MonoCalls` / `NaryCalls`:
     in general on the model: track I's `cyc_never` (`Ska/SccLoopCycle.lean`)
     is a member compile meeting `Hyp` under which the loop never returns
     (and it is not `Ranked`: `cyc_not_ranked`; under `Ranked c` the loop
-    ends, `loop_total`, [251]);
+    ends: since 2026-12-04 by the field `ends` of `Ranked`, which ASKS for
+    it, the proof [251] having counted the ticks before the cap on `sur`
+    that the Hoon of 2b315ccb removed);
     on the real compiler 145 SCCs all end (at most 5 sweeps,
     `sccstress.py`).  So `answers` needs a property of the member compile
     (I's candidate: `msg` without the cap a join, the compile monotone, the

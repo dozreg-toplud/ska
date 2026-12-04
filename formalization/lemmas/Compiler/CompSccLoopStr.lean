@@ -9,7 +9,7 @@ model's need.  Every `member` call writes a straight there: on `%done` the strai
 (`placeholder_straight`).  So the loop can carry, beside `LoopR`, that every value is a straight's
 noun:
 
-* `MlStr`, `LoopRS` (`LoopR` and `MlStr`), `mlStr_nil`, `mlStr_put`, `loopRS_reset`;
+* `MlStr`, `LoopRS` (`LoopR` and `MlStr`), `mlStr_nil`, `mlStr_put`, `loopRS_reset`, `loopRS_read`;
 * `placeholder_straight`: the `%may` / `%must` value `[np 0 ~]` is the noun of the straight
   `⟨np, 0, ~⟩`, so those gates keep `MlStr` by `mlStr_put` (the obligation of track A's side);
 * **`ml_decode`**: a map that holds `ml` exactly (`MlExact`) and holds straights (`MlStr`), whose
@@ -54,6 +54,10 @@ theorem loopRS_reset (bs : List Noun) (outC : Noun → List Noun) (nout : Noun �
     (Q : Noun → Prop) : ∀ ml sure ML CA, LoopRS bs outC nout Q ml sure ML CA →
       LoopRS bs outC nout Q (fun _ => none) sure (A 0) CA :=
   fun ml sure ML CA h => ⟨loopR_reset bs outC nout Q ml sure ML CA h.1, mlStr_nil⟩
+
+theorem loopRS_read (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd)
+    (Q : Noun → Prop) : MlRead (LoopRS bs outC nout Q) :=
+  (loopR_read bs outC nout Q).mono fun _ _ _ _ h => h.1
 
 /-- **The placeholder of `finish` off `%done`** (`[need 0 ~]`, the `?.  done` branch of
 `member`) is the noun of a straight with no blocks. -/

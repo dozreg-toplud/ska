@@ -10,7 +10,7 @@ import lemmas.Compiler.CompFinish
   sure:(inter1-to-inter2 [sur ~] less)
 ```
 
-`+sure-of` (arm `0x2bae` of `K`, no `%fast` hint, its gate body `soBody`)
+`+sure-of` (arm `s6/sure-of` of `K`, no `%fast` hint, its gate body `soBody`)
 slams `+inter1-to-inter2` (arm `0xbbbb` of `K`, `%inter1-to-inter2`, its gate
 body `i2Body`) on `[[sur ~] less]` and takes the head.  The gate body of
 `+inter1-to-inter2` is the pair of `i2Rep`, a `+rep:in` over `lok.sure.intr`
@@ -142,7 +142,7 @@ theorem i2_at : slot? armtab.«s6/inter1-to-inter2».cax compK = some i2Arm := b
 /-- The arm `+sure-of`. -/
 def soArm : Noun := C (A 8) (C (C (A 1) soBunt) (C (C (A 1) soBody) (C (A 0) (A 1))))
 
-/-- `+sure-of` is arm `0x2bae` of `K`. -/
+/-- `+sure-of` is arm `s6/sure-of` of `K`. -/
 theorem so_at : slot? armtab.«s6/sure-of».cax compK = some soArm := by kernel_rfl
 
 theorem i2_arm (d : Noun) : nock d i2Arm = some (C i2Body (C i2Bunt d)) := by

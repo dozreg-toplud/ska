@@ -5,7 +5,7 @@ import lemmas.Ska.DatFacts
 /-!
 # `+pass` and its helpers, arms of the core `K` of `+comp`
 
-`+pass-bomb` (K `715742`), `+pass-then` (K `86`), `+pass-edit` (K `48046`),
+`+pass-bomb` (K `s6/pass-bomb`), `+pass-then` (K `86`), `+pass-edit` (K `48046`),
 and the mutual pair `+pass` (K `340`) and `+pass-both` (K `94`), all arms of
 the core `K` in which `+comp` is defined (`compK`).  They read of `K` each
 other, `+gep` (K `5597`) and layer 2 at `65535` (`+turn`, `+murn`, `+zing`,

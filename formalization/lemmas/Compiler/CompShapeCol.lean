@@ -84,7 +84,7 @@ def l2iBunt : Noun :=
 def l2iHint : Noun :=
   (C (A 11) (C (C (A 0x74736166) (C (A 1) (C (A 0x317265746e692d6f742d797a616c) (C (C (A 0) (A 0x7fff)) (A 0))))) (C (A 0) (A 1))))
 
-/-- The bunt of `need-inter2`, from the mold at arm `0x575f` of `K` (axis `63`). -/
+/-- The bunt of `need-inter2`, from the mold at arm `s6/need-inter2` of `K` (axis `63`). -/
 def frBuntF : Noun :=
   (C (A 7) (C (C (A 9) (C (A 0xaebf) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 

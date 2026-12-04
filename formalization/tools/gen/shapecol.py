@@ -91,7 +91,7 @@ _, frRBunt, rpair = seq(rmk, 3)
 frGate = norm(norm(norm(rpair[1])[2]))
 frBuntF = norm(norm(norm(frRBunt[1]))[1])
 defs += [
-    ('frBuntF', frBuntF, 'The bunt of `need-inter2`, from the mold at arm `0x575f` of `K` (axis `63`).'),
+    ('frBuntF', frBuntF, 'The bunt of `need-inter2`, from the mold at arm `s6/need-inter2` of `K` (axis `63`).'),
     ('frGate', frGate, 'The gate of the `+roll` over `kids`.'),
     ('frRBunt', frRBunt, 'Its sample bunt: two bunts of `need-inter2` and `parent`.'),
     ('frUni', frUni, '`=.  parent  (uni-need-ord parent sure.prev)`.'),

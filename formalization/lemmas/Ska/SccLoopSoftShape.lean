@@ -10,7 +10,7 @@ import lemmas.Ska.SccLoopTotal
 (`lazeReal x`) but keeps the `%done` compile of `cfgReal` (`memDoneM`, no soft call).
 
 * **`cfgRealSS r x snd`**: `cfgRealS` with `laze := lazeReal x`: both at once.
-* `member_cfg_congr`: `member` reads the configuration only through `none`, `msg` and the compile of
+* `member_cfg_congr`: `member` reads the configuration only through `none`, `msg`, `meet` and the compile of
   the one mode it runs; so `cfgRealSS_member_sweep`: on `%may` / `%must` the members of `cfgRealSS`
   and of `cfgRealShape` are the same (the `%done` compile is never read there), and
   `ranked_SS`: a `Ranked` for `cfgRealShape` is one for `cfgRealSS` (`Ranked` reads `%must` only). -/

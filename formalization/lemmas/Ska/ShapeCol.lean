@@ -102,6 +102,21 @@ def meetSure : NeedOrd → NeedOrd → NeedOrd
     | NeedOrd.pair p' q' => meetEnd false (meetSure h p') (meetSure t q')
     | NeedOrd.both h' t' => meetEnd true (meetSure h h') (meetSure t t')
 
+/-- The shape is a `%both`. -/
+def ordBoth : NeedOrd → Bool
+  | NeedOrd.both _ _ => true
+  | _ => false
+
+/-- `meetSure` as the Hoon reads: the test `=(a b)`, a `%none` on either side, a `%this` on either
+side, then the two calls on the `+hed-need-ord`s and on the `+tel-need-ord`s. -/
+theorem meetSure_eq (a b : NeedOrd) : meetSure a b =
+    if a = b then a
+    else if a = NeedOrd.none ∨ b = NeedOrd.none then NeedOrd.none
+    else if a = NeedOrd.this ∨ b = NeedOrd.this then NeedOrd.this
+    else meetEnd (ordBoth a && ordBoth b) (meetSure (ordHed a) (ordHed b))
+      (meetSure (ordTel a) (ordTel b)) := by
+  cases a <;> cases b <;> simp only [meetSure, ordHed, ordTel, ordBoth] <;> (try split) <;> simp_all
+
 /-- `hed:ca`. -/
 def capeHed : Cape → Cape
   | Cape.cell h _ => h

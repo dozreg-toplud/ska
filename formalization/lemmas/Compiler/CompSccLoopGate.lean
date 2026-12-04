@@ -5,7 +5,7 @@ import lemmas.Exec
 
 The first links of the cut of `tools/gen/csifix.py` (`CompSccLoopNouns.lean`):
 
-* `csf_enter`: the pushes of `st` (`[| 0 ~ ~]`), `counter` (`0`) and of the trap of the sweeps
+* `csf_enter`: the pushes of `st` (`[| 0 0 ~ ~]`), `counter` (`0`) and of the trap of the sweeps
   enter the trap on the core `[csfTrap 0 csfSt0 X]`.
 * `csf_trap`: one turn of the trap.  The sweep `csfSwRoll` gives `res = [[any ..] ..]`; on
   `any = &` the trap goes on with `csfRec` (the print and the `%=  sweep-loop`), on `any = |`

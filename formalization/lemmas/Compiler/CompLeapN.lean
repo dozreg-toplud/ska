@@ -6,7 +6,7 @@ import lemmas.Compiler.CompCtx
 Written by `tools/gen/leap.py` between the markers; do not edit by hand.
 Each arm is a gate `[8 [1 <p>Bunt] [1 <p>Bat] 0 1]` (`<p>Arm`), tied to the
 pill by the kernel fact `<p>_at`: `+need-from` (door `14`, `ndf`),
-`+need-cut` (door `16375`, `ndc`), `+pass-bomb` (K `715742`, `pbo`), `+pass`
+`+need-cut` (door `16375`, `ndc`), `+pass-bomb` (K `s6/pass-bomb`, `pbo`), `+pass`
 (K `340`, `pas`), `+pass-then` (K `86`, `pth`), `+pass-edit` (K `48046`,
 `ped`), `+pass-both` (K `94`, `pbt`), `+lazy-leap` (door `442366`, `lzl`),
 `+leap` (door `441179`, `lpx`, the nouns of `lp6Arm` cut further).
