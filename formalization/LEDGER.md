@@ -1705,6 +1705,21 @@ on 593 direct calls of four corpora no gate crashes when asked eagerly (`tools/h
 `SofRetN` can now leave `MemCallOk` (the edit is in the K22 report, section 4; not made, the
 `CompSccOf*` files were held).
 
+N3 (2026-12-04): `RInl` now carries it.  Its third conjunct is `InlEnt inl INL` ("every entry of
+`inl.cache` is `inl`'s nomm of its key"; the old conjunct is `InlEnt.cases`), `InlKeep` returns the
+same, `inlKeep_closed` proves it from `InlCoh` (stated at every key now) and the new field
+`InlGateSt.inlC`, the converse of `inlM`.  So `hcoh_of_entries` is a THEOREM from `InlGateSt` at
+every rest with `RKD`, and `oneRunS_of_run` / `_hint` / `_step` / `_noCall` no longer ask `hcoh`.
+`InlGateSt` itself is a theorem with no hypothesis at every `PGood5` state at `inl := inlOf ..`
+(the model as a function of the bell's noun; `inlGateSt_good`, `inlGateSt_reached`).  EXECUTED:
+`tools/hoon/inlcoh.py`, 112,206 checks of "every entry is `+inlined` of its key at its state" on
+ten drivers, none fails.  LEFT: the START of the chain.  The gate records (`GateRestH.rest`,
+`Glue/UnaryGate8.lean`, and its predecessors) ask `RK (sccsNoun st.cache.sccs) inl (cuRest CA)` for
+an `inl` they quantify (`∃ inl`), which is now the claim that every entry of the state's
+`inl.cache` is that `inl`'s.  It becomes a state clause (`InlEnt (inlOf ..) st.cache.rest.1`, a
+field of `PGood9` where `hot` is constant) once the records FIX `inl := inlOf ..` of the state:
+the `%full` / `%dire` keeper of the clause is the `RK` the gate returns, at that same `inl`.
+
 ### 10.3 What is KNOWN FALSE, and at which input
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
 - `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at

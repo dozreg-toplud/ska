@@ -66,3 +66,7 @@ open Formalization Formalization.Compiler
 #print axioms sofRetN_of_test
 #print axioms sof_off_ana
 #print axioms sofRetN_of_ana
+#print axioms inlCoh_of_entries
+#print axioms inlOK_ent
+#print axioms inlOf_M
+#print axioms inlOf_C

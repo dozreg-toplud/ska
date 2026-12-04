@@ -51,12 +51,12 @@ theorem rNest_sure {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl : Noun �
   obtain ⟨rfl, rfl, rfl⟩ := hc
   exact ⟨rK_sure _ _ _ _ _ _ _ _ hk, NR, _, rfl, hw⟩
 
-/-- `RNest` is kept when `inl.cache` is replaced by a map whose entries at the keys of `inl` are
-absent or `inl`'s nomm (what `InlKeep` gives of `+inlined`). -/
+/-- `RNest` is kept when `inl.cache` is replaced by a map whose every entry is `inl`'s nomm of its
+key (`InlEnt`, what `InlKeep` gives of `+inlined`). -/
 theorem rNest_inl {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl : Noun → Option Nomm}
     {NR MO SC INL INL' SU s f : Noun} (h : RNest F st NARY MONO SC0 inl ⟨cacheN NR MO SC INL SU, s, f⟩)
     (hm : IsMap mugF INL')
-    (hin : ∀ k nm, inl k = some nm → getF mugF k INL' = some (A 0) ∨ getF mugF k INL' = some (C (A 0) nm.toNoun)) :
+    (hin : Compiler.InlEnt inl INL') :
     RNest F st NARY MONO SC0 inl ⟨cacheN NR MO SC INL' SU, s, f⟩ := by
   obtain ⟨⟨⟨NR1, MO1, INL1, SU1, hc1, -, -⟩, NRc, hNRc, hcl⟩, NR2, REST, hc, hw⟩ := h
   have e : slot? 2 (cacheN NR MO SC INL SU) = some NRc := hNRc

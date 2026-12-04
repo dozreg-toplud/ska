@@ -149,12 +149,15 @@ theorem inl_getF_cases {M k : Noun} (hm : IsMap mugF M) :
     exact Or.inr ⟨v, getF_some hm hg⟩
   · exact Or.inl (getF_none hm fun v hg => h ⟨v, hg⟩)
 
-/-- **The coherence of the cache** for `+inlined`. -/
+/-- **The coherence of the cache** for `+inlined`: EVERY entry of `inl.cache` sits at the noun of
+a bell and is `inlinedM` of that bell at some fuel (N3: at every key, not only at the nouns of
+bells, so that a cache with `InlCoh` holds nothing else; CHECKED by execution,
+`tools/hoon/inlcoh.py`). -/
 def InlCoh (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot single : Bell → Bool)
     (Q : Noun → Prop) (CA : Noun) (F : Noun → Noun → Noun → Prop := fun _ _ _ => True) : Prop :=
   ∃ C1 C2 C3 INL SURE, CA = cacheN C1 C2 C3 INL SURE ∧ F C1 C2 SURE ∧ Q C3 ∧ IsMap mugF INL ∧
-    ∀ (b : Bell) v, getF mugF b.toNoun INL = some (C (A 0) v) →
-      ∃ f m, inlinedM code calls hot single f b = some m ∧ v = m.toNoun
+    ∀ k v, getF mugF k INL = some (C (A 0) v) →
+      ∃ (b : Bell) (f : Nat) (m : Nomm), k = b.toNoun ∧ inlinedM code calls hot single f b = some m ∧ v = m.toNoun
 
 /-- `+scc-of` under the invariant `Q` of `sccs`: the singleton test is
 `single`, and the new `sccs` keep `Q`.  (K17) Asked at the bells of a domain `D` only (default:
@@ -235,10 +238,10 @@ theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → B
       obtain ⟨D1, D2, D3, DI, DS, rfl, hF', hq', hmap', hcoh'⟩ := hI'
       obtain ⟨DI', hput, hmap'', -⟩ := putF_spec mugF DI b.toNoun m.toNoun hmap'
       refine ⟨cacheN D1 D2 D3 DI' DS, ⟨D1, D2, D3, DI', DS, rfl, hF', hq', hmap'', ?_⟩, ?_⟩
-      · intro b' v hb'
-        rcases getF_put_cases hmap' hput hb' with ⟨hk, rfl⟩ | ⟨-, hold⟩
-        · rw [inl_bell_inj hk]; exact ⟨f + 1, m, hmf, rfl⟩
-        · exact hcoh' b' v hold
+      · intro k v hk'
+        rcases getF_put_cases hmap' hput hk' with ⟨hk, rfl⟩ | ⟨-, hold⟩
+        · exact ⟨b, f + 1, m, hk, hmf, rfl⟩
+        · exact hcoh' k v hold
       · have hL := compK_layer2
         have hoff := inline_off_at
         have hg' := get_gate (mug := mugF) layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ b.toNoun INL (A 0) hmiss
@@ -255,7 +258,8 @@ theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → B
         generalize compK = KC at hL hoff e ⊢
         simp [nock_exec, hL, inlGet, inlMiss, inlInner, inlGot, inlAfter, inlHot_eq, by.arm_at, by_arm, by.get.arm_at,
           get_arm, hg', by.got.arm_at, got_arm, hgt, hoff, e, by.put.arm_at, put_arm, hp]
-    · obtain ⟨f', m', hm', rfl⟩ := hcoh b u hhit
+    · obtain ⟨b', f', m', hk', hm', rfl⟩ := hcoh _ u hhit
+      obtain rfl := inl_bell_inj hk'
       have hmm := inlinedM_det hm' hmf
       subst hmm
       refine ⟨cacheN C1 C2 C3 INL SURE, ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩, ?_⟩

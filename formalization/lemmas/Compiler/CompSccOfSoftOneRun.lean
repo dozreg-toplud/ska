@@ -10,17 +10,21 @@ import lemmas.Compiler.CompUnaryHint
 the gate `+inlined` returns the nomm, and the threaded run link `CompRunAtXTS (runLCS2 ..)` holds
 from the entry state with `QK` after it.
 
-* `InlGateSt`: what the gate asks of the state.  Two fields are STATE INVARIANTS that no `PGood*`
-  carries (`CacheGood` of `PGood2` has `SccsGoodM` only): `closed`, `sccs.cache` is closed under
-  `calls` (`SccsClosed`, kept by the four call sites of `+scc-of`; CHECKED by execution,
-  `tools/hoon/sccsclosed.py`), and `info`, the bells of the direct calls of a code entry are among
-  its `calls` (`InfoCalls` of `PokeLinkFlags.lean`, on functions).  The rest are the hypotheses of
-  `inl_pill_gate` and `inlM`: the chain's `inl` is the model `inlinedM`.
+* `InlGateSt`: what the gate asks of the state.  Two fields are STATE INVARIANTS (`closed`,
+  `sccs.cache` is closed under `calls`: `SccsClosed`, kept by the four call sites of `+scc-of`,
+  CHECKED by execution, `tools/hoon/sccsclosed.py`; and `info`, the bells of the direct calls of a
+  code entry are among its `calls`: `InfoCalls` of `PokeLinkFlags.lean`, on functions; both are
+  theorems at a `PGood5` state, `InlGateState.lean`).  The rest are the hypotheses of
+  `inl_pill_gate`, and `inlM` with its converse `inlC` (N3): the chain's `inl` IS the model
+  `inlinedM` (`inlOf` of `InlGateState.lean` is such an `inl`).
+* `inlCoh_of_entries`, **`hcoh_of_entries`** (N3): `InlCoh` at every rest with `RKD`, from the
+  clause `InlEnt` of `RInl` and `inlM`.  It was the hypothesis `hcoh` of the theorems below.
 * **`inlKeep_closed`**: on a cache with `InlCoh` whose `sccs` is `SC0`, at a bell with an entry,
   the pill's gate returns `inl`'s nomm and a cache with `InlKeep` (the SAME `sccs` noun: every
-  `+scc-of` of the walk takes its hit branch, `inl_pill_closed`) and `InlCoh` again.
+  `+scc-of` of the walk takes its hit branch, `inl_pill_closed`; every entry is `inl`'s by `inlC`)
+  and `InlCoh` again.
 * **`oneRunS_of_run`**: `OneRunS` for a callee whose run has no soft event, from `InlGateSt`,
-  `InlCoh` at the miss rests (`hcoh`: `RInl` does not carry it), the run link of a plain model `R`
+  the run link of a plain model `R`
   at `XN E`, `ExtE E` with `E` the rest predicate `EMD` of the one-bell loop (`hrun`: the class
   theorem at `mono` `|`), and the model equation `runLCS2 .. (ofGen g) = (R ..).map embS`
   (`hsim`).  The cache after the run is read from `EMD` as in `memDoneCall_ofS`. -/
@@ -51,6 +55,32 @@ structure InlGateSt (code : Bell → Option Nomm) (calls : Bell → Bell → Boo
   /-- the chain's `inl` is the model of `+inlined` -/
   inlM : ∀ k nm, inl k = some nm →
     ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls (hotOf CALL JH) single f b = some nm
+  /-- the converse (N3): what the model computes at a bell is the chain's `inl` of its noun -/
+  inlC : ∀ (b : Bell) (f : Nat) (nm : Nomm), inlinedM code calls (hotOf CALL JH) single f b = some nm →
+    inl b.toNoun = some nm
+
+/-- **`InlCoh` from "every entry of `inl.cache` is the chain's `inl` of its key"** (`InlEnt`, the
+clause of `RInl`) and `InlGateSt.inlM`. -/
+theorem inlCoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) {NR MO INL SU : Noun} (hmap : IsMap mugF INL)
+    (hall : InlEnt inl INL) :
+    InlCoh code calls (hotOf CALL JH) single (· = SC0) (cacheN NR MO SC0 INL SU) := by
+  refine ⟨NR, MO, SC0, INL, SU, rfl, trivial, rfl, hmap, fun k v hv => ?_⟩
+  obtain ⟨nm, hnm, rfl⟩ := hall _ v hv
+  obtain ⟨b, f, hk, hm⟩ := G.inlM _ _ hnm
+  exact ⟨b, f, nm, hk, hm, rfl⟩
+
+/-- **`InlCoh` at every rest with `RKD`** (N3; it was the hypothesis `hcoh` of `oneRunS_of_run`):
+`RInl` holds `InlEnt`. -/
+theorem hcoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm} {Pf : Noun → Prop}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) :
+    ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache := by
+  intro x hR
+  obtain ⟨⟨⟨⟨NR, MO, INL, SU, hc, hil, hin⟩, -⟩, -⟩, -⟩ := hR
+  rw [hc]
+  exact inlCoh_of_entries G hil hin
 
 /-- **`InlKeep` from the gate at a closed `sccs.cache`.** -/
 theorem inlKeep_closed {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
@@ -71,13 +101,9 @@ theorem inlKeep_closed {code : Bell → Option Nomm} {calls : Bell → Bell → 
   obtain ⟨C1, C2, C3, C4, C5, he', -, -, hmap, hcoh⟩ := hI'
   simp only [cacheN, Noun.cell.injEq] at he'
   obtain ⟨-, -, -, rfl, -⟩ := he'
-  refine ⟨INL', rfl, hmap, fun k nm' hk => ?_⟩
-  obtain ⟨c, f', rfl, hm'⟩ := G.inlM k nm' hk
-  rcases inl_getF_cases (k := c.toNoun) hmap with h0 | ⟨u, hu⟩
-  · exact Or.inl h0
-  · obtain ⟨f'', m, hm'', rfl⟩ := hcoh c u hu
-    obtain rfl := inlinedM_det hm'' hm'
-    exact Or.inr hu
+  refine ⟨INL', rfl, hmap, fun k v hk => ?_⟩
+  obtain ⟨c, f', m, rfl, hm', rfl⟩ := hcoh k v hk
+  exact ⟨m, G.inlC c f' m hm', rfl⟩
 
 /-- **`OneRunS` at a callee whose run has no soft event**, from the gate and the run link of a
 plain model.  `st` is any loop state with no `sure` entry at `b` (the state of the one-bell loop
@@ -87,7 +113,6 @@ theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → 
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
     (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
     (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
@@ -98,7 +123,7 @@ theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → 
         (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) nm CGoalL.done [] genEntry) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
   intro x NR CR hA hR hcx h0
-  have hI := hcoh x hR
+  have hI := hcoh_of_entries G x hR
   have hA' := hA
   have hR' := hR
   obtain ⟨hns, NRa, MOa, SCa, INLa, SUa, hc1, hnr, hsu, hag, hsa⟩ := hA'
@@ -155,7 +180,7 @@ theorem hrun_hint {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun} (hco
 
 /-- **`OneRunS` at a callee of the class `HintOkM` whose run has no soft event** (K18): `hrun` of
 `oneRunS_of_run` is the class theorem at `mono` `|` (`hrun_hint`) at `E := EMD ..`.  What is left:
-the state facts (`InlGateSt`, `hcoh`), the calls of the nomm at the rests of the loop (`hd`) and the
+the state fact `InlGateSt`, the calls of the nomm at the rests of the loop (`hd`) and the
 kept hints (`hs`).  The model equation `hsim` between `runLCS2` and `runLCHR .. false` is
 `runLCS2_simH` (`CompSoftOffHint.lean`, K20), read from `hd` and `hs` at the miss rest.  `hs` at
 `snd := sfSnd CODE` is `hintSoundM_of_ana` (K21, used in `oneRunS_of_step`). -/
@@ -164,7 +189,6 @@ theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell →
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true)
     (hd : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
       HintCallsM false envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
@@ -173,12 +197,12 @@ theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell →
     (hs : HintSoundM envb (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) snd nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
   intro x NR CR hA hR hcx h0
-  exact oneRunS_of_run G env envb snd b nm P Pf hPb hsc hinl hcoh st hst _
+  exact oneRunS_of_run G env envb snd b nm P Pf hPb hsc hinl st hst _
     (runLCS2_simH envb snd nm Option.none (hd x hA hR) hs CGoalL.done [] genEntry)
     (fun x hA hR => hrun_hint rfl (by simp [memDCtx, nock_exec]) envb snd _ nm hn (hd x hA hR) hs) x NR CR hA hR hcx h0
 
 /-- **`OneRunS` at a callee with no soft event from the per-call step at `mono` `|`** (K21): the
-state facts (`InlGateSt`, `hcoh`, `CodeAna` of the code table), facts `F` / `K` of the callees of
+state facts (`InlGateSt`, `CodeAna` of the code table), facts `F` / `K` of the callees of
 the nomm's direct calls (`hintBells`, `hintKeyBells`), the code entries of the constant `%mean`
 traps, no soft event (`HintNoSoft`), and the step `hstep`: at every miss rest, `CallOkTNG` of one
 direct call at `EMD` / `ExtE EMD` from its callee's facts.  `+sound` is `sfSnd CODE`
@@ -190,7 +214,6 @@ theorem oneRunS_of_step {code : Bell → Option Nomm} {calls : Bell → Bell →
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true) (hana : CodeAna CODE)
     {F K : Bell → Prop} (hF : ∀ c, F c → ∃ v, codeOf CODE c = some v)
     (hstep : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
@@ -209,11 +232,11 @@ theorem oneRunS_of_step {code : Bell → Option Nomm} {calls : Bell → Bell →
       (fun ms p q c k hf hkk hcp hcq hsf hso => hstep x hA hR ms p q c k hf hkk hcp hcq hsf (hso rfl))
       Option.none nm hn hb hmean hk (fun m e => by cases e) (fun _ => hns)
   intro x NR CR hA hR hcx h0
-  exact oneRunS_of_hint G env envb (sfSnd CODE) b nm P Pf hPb hsc hinl hcoh st hst hn hd
+  exact oneRunS_of_hint G env envb (sfSnd CODE) b nm P Pf hPb hsc hinl st hst hn hd
     (hintSoundM_of_ana rfl (by simp [memDCtx, nock_exec]) hana nm hn Option.none (hd x hA hR)) x NR CR hA hR hcx h0
 
 /-- **`OneRunS` at a callee whose nomm has no direct call** (K21): from the state facts alone
-(`InlGateSt`, `hcoh`, `CodeAna`), on a nomm of `HintOkM` with no direct call anywhere, under hints
+(`InlGateSt`, `CodeAna`), on a nomm of `HintOkM` with no direct call anywhere, under hints
 too (`hintBells nm = []`): `oneRunS_of_step` with a vacuous step.  The two facts on `%mean` are what
 `HintCallsM false` holds there: the code entry of the trap of a constant `%mean` (`hmean`) and no
 soft event (`hns`: with no direct call `HintNoSoft` says "a constant at every `%mean`"); on a nomm
@@ -223,12 +246,11 @@ theorem oneRunS_of_noCall {code : Bell → Option Nomm} {calls : Bell → Bell �
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
-    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true) (hana : CodeAna CODE)
     (hnc : hintBells nm = []) (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
     (hns : HintNoSoft envb Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
-  oneRunS_of_step G env envb b nm P Pf hPb hsc hinl hcoh st hst hn hana (F := fun _ => False) (K := fun _ => True)
+  oneRunS_of_step G env envb b nm P Pf hPb hsc hinl st hst hn hana (F := fun _ => False) (K := fun _ => True)
     (fun _ h => h.elim) (fun _ _ _ _ _ _ _ _ h => h.elim) (by rw [hnc]; intro c h; cases h) (fun _ _ => trivial)
     hmean hns
 

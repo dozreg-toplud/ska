@@ -18,14 +18,16 @@ The other fields that read the state alone are proved here too, at the table's o
 `codeN` (`codeN_nmOf`), `callsN` (`callsN_of`), `cole` and `coleMap` (`PGood.jets`), `hotMap`,
 `sing` (`sccsSingle_of_is`, from `SccsIs`).
 
-* **`inlGateSt_good`**: `InlGateSt` at a `PGood5` state, at any `jets-hot` noun that is a map.
+* `inlOf code calls hot single` (N3): the model `inlinedM` as a function of the noun of the bell,
+  the `inl` a chain should fix.  `inlOf_M`, `inlOf_C`: it has `InlGateSt.inlM` and its converse
+  `inlC`, and any `inl` with both is this one.
+* **`inlGateSt_good`**: `InlGateSt` at a `PGood5` state, at any `jets-hot` noun that is a map, at
+  `inl := inlOf ..` of the state: NO hypothesis is left (N3; N2 asked `inlM` of the chain's `inl`).
 * **`inlGateSt_reached`**: `InlGateSt` at a `PGood9` state, where `jets-hot = ~` and the gate
-  `hot` is constantly false (`hotOf_nil`).  The ONE hypothesis left is `inlM`: the chain's `inl`
-  (the `inl` K's records quantify) answers only with the model `inlinedM`.
+  `hot` is constantly false (`hotOf_nil`).
 * `inlGateSt_i17`: the same at `Glue.I17`.
-* `inlCoh_of_entries`, **`hcoh_of_entries`** (aim 3, a reduction): `hcoh` of `oneRunS_of_run`
-  from the one clause the SCC chain must thread, "every entry of `inl.cache` is the chain's `inl`
-  of its key". -/
+`InlCoh` at the rests of the chain (N2's `hcoh_of_entries`) is now a theorem from `RInl`, beside
+`InlGateSt` in `CompSccOfSoftOneRun.lean`. -/
 
 namespace Formalization
 namespace Compiler
@@ -90,14 +92,44 @@ theorem hotOf_nil (CALL : Noun) : hotOf CALL (A 0) = fun _ => false := by
   · simp [getF]
   · rfl
 
-/-- **`InlGateSt` at a `PGood5` state**: `closed` is the invariant's `sccsClosed`, `info` its
-`InfoCalls`; `inlM` is asked of the chain's `inl`. -/
+/-- **The model of `+inlined` as the chain's `inl`** (N3): at the noun of a bell, what `inlinedM`
+answers at the fuels where it answers (`inlinedM_det`: one nomm); `none` elsewhere. -/
+noncomputable def inlOf (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot single : Bell → Bool)
+    (k : Noun) : Option Nomm :=
+  open Classical in
+  if h : ∃ nm : Nomm, ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm
+  then some h.choose else none
+
+/-- `inlOf` answers only with the model (`InlGateSt.inlM`). -/
+theorem inlOf_M {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {k : Noun}
+    {nm : Nomm} (h : inlOf code calls hot single k = some nm) :
+    ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm := by
+  unfold inlOf at h
+  split at h
+  · next hx =>
+    cases h
+    exact hx.choose_spec
+  · cases h
+
+/-- What the model computes at a bell is `inlOf` of its noun (`InlGateSt.inlC`). -/
+theorem inlOf_C {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {b : Bell}
+    {f : Nat} {nm : Nomm} (h : inlinedM code calls hot single f b = some nm) :
+    inlOf code calls hot single b.toNoun = some nm := by
+  have hx : ∃ m : Nomm, ∃ (b' : Bell) (f : Nat), b.toNoun = b'.toNoun ∧ inlinedM code calls hot single f b' = some m :=
+    ⟨nm, b, f, rfl, h⟩
+  unfold inlOf
+  rw [dif_pos hx]
+  obtain ⟨b', f', hk, hm⟩ := hx.choose_spec
+  rw [← inl_bell_inj hk] at hm
+  rw [inlinedM_det hm h]
+
+/-- **`InlGateSt` at a `PGood5` state**, at `inl := inlOf ..` of the state: `closed` is the
+invariant's `sccsClosed`, `info` its `InfoCalls`; `inlM` and `inlC` are `inlOf_M`, `inlOf_C`. -/
 theorem inlGateSt_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood5 Cls st) (fl : Flags)
-    {CALL JH : Noun} (hcole : slot? 126 st.jets = some CALL) (hJH : IsMap mugF JH) {inl : Noun → Option Nomm}
-    (hinl : ∀ k nm, inl k = some nm → ∃ (b : Bell) (f : Nat), k = b.toNoun ∧
-      inlinedM (nmOf st.long.code) (callsOf st.long.code) (hotOf CALL JH) (singleOf st.long.code) f b = some nm) :
+    {CALL JH : Noun} (hcole : slot? 126 st.jets = some CALL) (hJH : IsMap mugF JH) :
     InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun fl st.long.code) st.jets
-      (callsNoun st.long) CALL JH (sccsNoun st.cache.sccs) inl where
+      (callsNoun st.long) CALL JH (sccsNoun st.cache.sccs)
+      (inlOf (nmOf st.long.code) (callsOf st.long.code) (hotOf CALL JH) (singleOf st.long.code)) where
   codeN := codeN_nmOf fl _
   callsN := callsN_of _
   cole := hcole
@@ -110,61 +142,26 @@ theorem inlGateSt_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg 
   sing := sccsSingle_of_is hg.sccsIs
   closed := sccsClosed_of_M hg.sccsClosed hg.sccsIs hg.good4.good3.good2.cache.sccs (callsOf_of _)
   info := info_of_infoCalls hg.good4.info (callsOf_of _)
-  inlM := hinl
+  inlM := fun _ _ h => inlOf_M h
+  inlC := fun _ _ _ h => inlOf_C h
 
 /-- **`InlGateSt` at a `PGood9` state** (every reached state, `PokeLeaves17.good9`): `jets-hot`
 is `~`, so the gate `hot` is constantly false. -/
-theorem inlGateSt_reached {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood9 Cls st) (fl : Flags)
-    {inl : Noun → Option Nomm}
-    (hinl : ∀ k nm, inl k = some nm → ∃ (b : Bell) (f : Nat), k = b.toNoun ∧
-      inlinedM (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code) f b = some nm) :
+theorem inlGateSt_reached {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood9 Cls st) (fl : Flags) :
     ∃ CALL, InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun fl st.long.code)
-      st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs) inl := by
+      st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs)
+      (inlOf (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code)) := by
   obtain ⟨cm, hcm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.jets.1
-  refine ⟨cm, inlGateSt_good hg.good8.good7.good6.good5 fl hcm (by rw [hg.hot]; exact IsMap.nil) ?_⟩
-  rw [hg.hot, hotOf_nil]
-  exact hinl
+  have h := inlGateSt_good hg.good8.good7.good6.good5 fl hcm (JH := st.hot) (by rw [hg.hot]; exact IsMap.nil)
+  rw [show hotOf cm st.hot = fun _ => false by rw [hg.hot, hotOf_nil]] at h
+  exact ⟨cm, h⟩
 
 /-- **`InlGateSt` at the invariant of the reached states** (`Glue.I17`). -/
-theorem inlGateSt_i17 {st : PSt} (hi : I17 st) (fl : Flags) {inl : Noun → Option Nomm}
-    (hinl : ∀ k nm, inl k = some nm → ∃ (b : Bell) (f : Nat), k = b.toNoun ∧
-      inlinedM (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code) f b = some nm) :
+theorem inlGateSt_i17 {st : PSt} (hi : I17 st) (fl : Flags) :
     ∃ CALL, InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun fl st.long.code)
-      st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs) inl :=
-  inlGateSt_reached hi.2 fl hinl
-
-/-! ## `hcoh`: what the SCC chain must thread (aim 3, a reduction)
-
-`oneRunS_of_run` asks `InlCoh` at every miss rest with `RKD` (`hcoh`).  `RInl` (inside `RKD`) says
-that the keys of the chain's `inl` hold nothing or `inl`'s nomm; it does not say that EVERY entry of
-`inl.cache` is at a key of `inl`.  That one clause (`hE` below, no new parameter) is what the chain
-must carry: with `InlGateSt.inlM` it is `InlCoh`. -/
-
-/-- **`InlCoh` from "every entry of `inl.cache` is the chain's `inl` of its key"** and
-`InlGateSt.inlM`. -/
-theorem inlCoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 : Noun} {inl : Noun → Option Nomm}
-    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) {NR MO INL SU : Noun} (hmap : IsMap mugF INL)
-    (hall : ∀ k v, getF mugF k INL = some (C (A 0) v) → ∃ nm, inl k = some nm ∧ v = nm.toNoun) :
-    InlCoh code calls (hotOf CALL JH) single (· = SC0) (cacheN NR MO SC0 INL SU) := by
-  refine ⟨NR, MO, SC0, INL, SU, rfl, trivial, rfl, hmap, fun b v hv => ?_⟩
-  obtain ⟨nm, hnm, rfl⟩ := hall _ v hv
-  obtain ⟨b', f, hk, hm⟩ := G.inlM _ _ hnm
-  obtain rfl := inl_bell_inj hk
-  exact ⟨f, nm, hm, rfl⟩
-
-/-- **`hcoh` of `oneRunS_of_run` from the entries clause at the rests with `RKD`.** -/
-theorem hcoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm} {Pf : Noun → Prop}
-    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl)
-    (hE : ∀ x, RKD SC0 MO0 inl Pf x → ∀ NR MO INL SU, x.cache = cacheN NR MO SC0 INL SU →
-      ∀ k v, getF mugF k INL = some (C (A 0) v) → ∃ nm, inl k = some nm ∧ v = nm.toNoun) :
-    ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache := by
-  intro x hR
-  have hR' := hR
-  obtain ⟨⟨⟨⟨NR, MO, INL, SU, hc, hil, -⟩, -⟩, -⟩, -⟩ := hR'
-  rw [hc]
-  exact inlCoh_of_entries G hil (hE x hR NR MO INL SU hc)
+      st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs)
+      (inlOf (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code)) :=
+  inlGateSt_reached hi.2 fl
 
 end Compiler
 end Formalization

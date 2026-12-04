@@ -225,17 +225,11 @@ theorem inlCoh_of_M {T : FinMap Bell (VarEntry FinMap)} {inl : FinMap Bell Nomm}
     {hot single : Bell → Bool} {Q : Noun → Prop} {C1 C2 C3 SURE : Noun} (hQ : Q C3)
     (h : InlCohM T inl calls hot single) :
     InlCoh (nmOf T) calls hot single Q (cacheN C1 C2 C3 (inl.toNoun Nomm.toNoun) SURE) := by
-  refine ⟨C1, C2, C3, _, SURE, rfl, trivial, hQ, FinMap.isMap_toNoun _ _, fun b v hv => ?_⟩
-  have hg := FinMap.getF_toNoun Nomm.toNoun inl b
-  change getF mugF (TKey.enc b) _ = _ at hv
-  rw [hg] at hv
-  cases e : FinMap.get inl b with
-  | none => rw [e] at hv; simp [unitNoun] at hv
-  | some m =>
-    rw [e] at hv
-    simp only [unitNoun, Option.some.injEq, Noun.cell.injEq] at hv
-    obtain ⟨f, hf⟩ := h b m e
-    exact ⟨f, m, hf, hv.2.symm⟩
+  have hmap := FinMap.isMap_toNoun Nomm.toNoun inl
+  refine ⟨C1, C2, C3, _, SURE, rfl, trivial, hQ, hmap, fun k v hv => ?_⟩
+  obtain ⟨b, m, hb, rfl, rfl⟩ := (FinMap.get_toNoun Nomm.toNoun inl k v).1 (get_of_getF hmap hv)
+  obtain ⟨f, hf⟩ := h b m hb
+  exact ⟨b, f, m, rfl, hf, rfl⟩
 
 /-! ## `%jets`: the stale entries go -/
 
