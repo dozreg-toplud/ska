@@ -1955,6 +1955,23 @@ Hoon), each by an executed count.**
 
 
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
+- THE GUARDS IN THE PILL'S FOLD ORDER (track I21, `tools/gen/guardorder.py`, `guardorder.txt`).
+  Of the 141 guard files 114 (1,046 guards) reach a fold whose step does not commute, 27 (1,074
+  guards) do not.  FIVE fold sites are order-sensitive: `sureOfS` (`+inter1-to-inter2`),
+  `sureRequireLook` (`+sure-require-look`: looks `{2, 4}` take one register in the pill's order
+  `4, 2`, two in the order `2, 4`), `sectThread` (`+sect`: register numbers and the order of the
+  join's parameters), `mapBlocks` (the map path of `+to-straight`), and the optimizer's lists
+  `revCfg` / `readersOf` (consumers read as sets, not proved blind).  MEASURED ON A SCRATCH COPY,
+  NOT COMMITTED: with `LS`, `FM`, `RL`, `TL` folding in the pill's order every guard of 113
+  files passes (K31's `SccLoopHintCheck`, N7's `GateTabCheck` included); the only failures are
+  the 7 control guards of `SccLoopShapeRingCheck.lean` that state the old order.  So NO guard
+  fails in the pill's order, and the COMMITTED guards still run in the insertion order.  Cure
+  not applied: `scratch-2026-12-04/track-i21/cure.patch` (9 lines in `Ska/CompCall.lean`, on
+  `Compiler/CompSetTreapKeys.lean`, which is committed; check files get slower, `CompGenCheckB`
+  over 15 minutes).  NOT re-evaluated: the 4 optimizer check files over `LM` (59 guards; the
+  same change breaks four kernel-evaluated witnesses of `Ska/OptAliasWitness.lean`).  The
+  bridge from `TSet` to the theorems' `CSet` is open (`SetHom`, `ts_hom`, `sureOfS_hom`,
+  `ts_treap_cs` proved; about 30 commutation lemmas of `Ska/RunShape.lean` missing).
 - `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
   `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
   Ring+soft: no longer false (the soft model has the ring, I3/I4).  Open: the loop link `csi_gate_ranked_soft2F` (`Ranked`,
