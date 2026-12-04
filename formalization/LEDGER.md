@@ -1485,6 +1485,18 @@ changed `bakeOf` in place to the normal floor, so `bakeGraph`, the route's `anaA
 `sprestdump.hoon` 21 of 21.)  Truth risks otherwise as 10a (`OptRing` only on straights with
 uniform rings).
 
+K14 (2026-12-04) on row 7 and `OneRunS`.  `OneRunS` is still a hypothesis.  A table of every
+case of the pill's n-ary `+run` against its link to `runLCS2` is at the head of
+`lemmas/Compiler/CompRunSoftChain2.lean`.  It shows that the soft shape `CompRunAtXTS (runLCS2
+..)` is proved at `%7`, at `SoftFree` nomms under unproved leaves, at the corpus soft tail
+call, and since K14 at three hint cases (dropped static tag, dropped dynamic tag, kept static
+tag).  So for a callee whose run has no soft event `OneRunS` needs the class theorem at `mono`
+`|` with hints (a pill link still open: the hint parts are now at either `mono`, the direct
+call at `mono` `|` is not yet at any model `R`), a model equation `runLCS2 = runLCHR .. false`
+on that nomm (a model fact), the gate `+inlined` with `InlKeep` (a pill link still open), and
+the cache facts after the run (state facts).  For a callee with a soft event it needs the soft
+shape of every case its nomm uses, which is MISSING for most cases.
+
 ```
 theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hSp : SpLeavesReach envP jetP true false bakeFuel) (hD : DireParts ArP)

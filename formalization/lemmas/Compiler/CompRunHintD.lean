@@ -24,7 +24,7 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 set_option linter.unusedSectionVars false
 set_option linter.unusedSimpArgs false
 
-variable {ctx : Noun}
+variable {ctx : Noun} {mo : Bool}
 
 def cr11Nd : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5) (C (A 10) (C (C (A 58) (C (A 0) (A 470))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 5494) (C (A 0) (A 4095)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2005))) (C (A 0) (A 2)))))))) (C (C (C (A 0) (A 2)) (C (A 0) (A 126))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x2bfe) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (C (A 0) (A 2005)) (C (A 0) (A 1006))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 254) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 5) (C (A 10) (C (C (A 118) (C (C (A 1) (A 0x7478656e)) (C (C (A 1) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (A 0) (A 11))))) (C (A 10) (C (C (A 58) (C (A 0) (A 2005))) (C (A 0) (A 7)))))))))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 9) (C (A 0x55dae) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 58)))) (C (A 0) (A 2)))))))))))))))))))))))))))))))))))
@@ -65,31 +65,33 @@ theorem runLCHR_n11d_nd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
   simp only [runLCHR, hd, Bool.not_false, if_true]
 
 /-- **The dropped dynamic tag on every goal**, against any model that runs
-it as `runLCHR` does. -/
-theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
-    {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y) {cod : Bell → Option Bool}
+it as `runLCHR` does, at any state of the model (`RunSt`, track K14: one text for
+`CompRunAtXT` and for the soft shape).  The clue `h` is asked only when it is not `safe-nomm`
+(the pill does not run a safe clue). -/
+theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
+    {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkM M X Y) {cod : Bell → Option Bool}
     {tag : Nat} (hdy : hintDynamic tag = false) (h q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat)
-    (g : Gen (TreapMap mugF))
+    (g : M.σ)
     (hR : R (Nomm.n11d tag h q body) goal region g = (do
         let nexFol ← R q goal region
         if safeNomm h then pure nexFol else do
-        let nexFol ← pastL cod nexFol h region
+        let nexFol ← M.lift (pastL cod nexFol h region)
         let nexToke ← R h (CGoalL.next (Lazy.ofSure Sure.bunt) nexFol.th) region
-        copyL nexToke nexFol.laz : CM (TreapMap mugF) (NextL CSet)) g)
-    (hq : CompRunAtXT R ctx X Y q goal region g) (hpa : PastAt ctx cod h)
-    (hh : ∀ n1 g1 n2 g2, R q goal region g = some (n1, g1) → pastL cod n1 h region g1 = some (n2, g2) →
-      CompRunAtXT R ctx X Y h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2)
-    (hcp : ∀ n1 g1 n2 g2 n3 g3, R q goal region g = some (n1, g1) → pastL cod n1 h region g1 = some (n2, g2) →
-      R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2 = some (n3, g3) → CopyH g3.re n3.laz n2.laz) :
-    CompRunAtXT R ctx X Y (Nomm.n11d tag h q body) goal region g := by
+        M.lift (copyL nexToke nexFol.laz) : M.M (NextL CSet)) g)
+    (hq : LinkM M R ctx X Y q goal region g) (hpa : safeNomm h = false → PastAt ctx cod h)
+    (hh : safeNomm h = false → ∀ n1 g1 n2 g2, R q goal region g = some (n1, g1) → pastL cod n1 h region (M.g g1) = some (n2, g2) →
+      LinkM M R ctx X Y h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2))
+    (hcp : safeNomm h = false → ∀ n1 g1 n2 g2 n3 g3, R q goal region g = some (n1, g1) →
+      pastL cod n1 h region (M.g g1) = some (n2, g2) →
+      R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2) = some (n3, g3) →
+      CopyH (M.g g3).re n3.laz n2.laz) :
+    LinkM M R ctx X Y (Nomm.n11d tag h q body) goal region g := by
   intro x mono sup hx hX
   rw [hR]
   simp only [Nomm.toNoun]
   rw [cr_disp_n11, cr11_nd hdy]
   obtain ⟨x1, hy1, hq1⟩ := hq x mono sup hx hX
-  have hx1 := hYk.soft hx hy1
-  have hX1 := hYk.pres hX hy1
   simp only [crSubj, compCore] at hq1
   have h63 := crd_ctx63 h7
   have hsa := safe_nomm.arm_at
@@ -108,6 +110,7 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
     obtain ⟨n1, g1⟩ := r1
     rw [e1] at hq1
     simp only [Option.map_some] at hq1
+    obtain ⟨hx1, hX1, hy1'⟩ := hYk.step g1 hx hX hy1
     cases hs : safeNomm h with
     | true =>
       refine ⟨x1, hy1, ?_⟩
@@ -116,40 +119,42 @@ theorem comp_run_n11d_nd (h7 : slot? 7 ctx = some compK)
       simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
         pure, StateT.pure]
     | false =>
-      have hpa1 := hpa x1 g1 n1 region
+      have hpa1 := hpa hs (M.out g1 x1) (M.g g1) n1 region
       simp only [cr_next_nounL, compCore] at hpa1
-      cases e2 : pastL (S := CSet) (Map := TreapMap mugF) cod n1 h region g1 with
+      cases e2 : pastL (S := CSet) (Map := TreapMap mugF) cod n1 h region (M.g g1) with
       | none =>
         refine ⟨x1, hy1, ?_⟩
         rw [e2] at hpa1
         generalize comp.door = Dr at hq1 hD1 hD2 hpa1 ⊢
         unfold cr11Nd
         simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
-          h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL]
+          h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL, RunSt.lift_apply]
       | some r2 =>
         obtain ⟨n2, g2⟩ := r2
         rw [e2] at hpa1
         simp only [Option.map_some, cr_next_nounL] at hpa1
-        obtain ⟨x2, hy2, hh1⟩ := hh n1 g1 n2 g2 e1 e2 x1 mono sup hx1 hX1
-        refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
-        simp only [crSubj, compCore, cgl_next_noun, cr_bunt_noun] at hh1
-        cases e3 : R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region g2 with
+        obtain ⟨x2, hy2, hh1⟩ := hh hs n1 g1 n2 g2 e1 e2 (M.out g1 x1) mono sup (by rw [M.pre_up]; exact hx1) hX1
+        refine ⟨x2, hYk.trans hy1' hy2, ?_⟩
+        simp only [crSubj, compCore, cgl_next_noun, cr_bunt_noun, M.g_up] at hh1
+        cases e3 : R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2) with
         | none =>
           rw [e3] at hh1
           generalize comp.door = Dr at hq1 hD1 hD2 hpa1 hh1 ⊢
           unfold cr11Nd
           simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
-            h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL, hh1, e3]
+            h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL, hh1, e3, RunSt.lift_apply]
         | some r3 =>
           obtain ⟨n3, g3⟩ := r3
           rw [e3] at hh1
           simp only [Option.map_some, cr_next_nounL] at hh1
-          have hcpy := comp_copy_all h7 x2 g3 n3 n2.laz (hcp n1 g1 n2 g2 n3 g3 e1 e2 e3)
+          have hcpy := comp_copy_all h7 (M.out g3 x2) (M.g g3) n3 n2.laz (hcp hs n1 g1 n2 g2 n3 g3 e1 e2 e3)
           simp only [compCore, cr_next_nounL] at hcpy
           generalize comp.door = Dr at hq1 hD1 hD2 hpa1 hh1 hcpy ⊢
           unfold cr11Nd
           simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
-            h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL, hh1, e3, hD2, cr_cp_arm, hcpy]
+            h7, hD1, cr_past_arm, hpa1, e2, cr_next_nounL, hh1, e3, hD2, cr_cp_arm, hcpy, RunSt.lift_apply,
+            M.g_up, M.out_up]
+          cases copyL (S := CSet) (Map := TreapMap mugF) n3 n2.laz (M.g g3) <;> simp [M.g_up, M.out_up]
 
 /-! ## The dropped dynamic tag from `PartH` -/
 
@@ -160,17 +165,17 @@ theorem gres_self {g1 : Gen (TreapMap mugF)} {n1 : NextL CSet} (hG : GInv g1 n1.
   ⟨Nat.le_refl _, Nat.le_refl _, hG, fun r hr => Or.inr (by simpa [gregs] using hr)⟩
 
 /-- **The dropped dynamic tag as a threaded part**: the threaded parts of `q` and of `h` (against
-`runLCHR env snd true msup`, any `Y` with `YOk`, K12) give that of `[11 [tag h] q]` (`tag` not
+`runLCHR env snd mo msup`, any `Y` with `YOk`, K12) give that of `[11 [tag h] q]` (`tag` not
 `hint-dynamic`); `PartH` by `partH_iff` at `Y = (· = ·)`. -/
 theorem partH_n11d_nd (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
     {tag : Nat} (hdy : hintDynamic tag = false)
-    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd true msup))
-    (H : PartRTR env msup ctx X Y h region (runLCHR env snd true msup))
+    {h q : Nomm} (body : Noun) {region : List Nat} (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
+    (H : PartRTR env msup ctx X Y h region (runLCHR env snd mo msup))
     (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
-    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd mo msup) := by
   have hG2 : ∀ goal g n1 g1 n2 g2, GInv g goal →
-      runLCHR env snd true msup q goal region g = some (n1, g1) → pastL env.cod n1 h region g1 = some (n2, g2) →
+      runLCHR env snd mo msup q goal region g = some (n1, g1) → pastL env.cod n1 h region g1 = some (n2, g2) →
       GInv g2 (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) := by
     intro goal g n1 g1 n2 g2 hi e1 e2
     have hG1 := (Q.res goal g g1 n1 hi e1).2.2.1
@@ -180,13 +185,14 @@ theorem partH_n11d_nd (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nom
     intro g1 n1 hG1
     rw [lregs_bunt, List.nil_append]; exact hG1.1.2.1
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
-  · refine comp_run_n11d_nd h7 hYk hdy h q body goal region g (by rw [runLCHR_n11d_nd env snd true hdy])
-      (Q.link goal g hi) H.past (fun n1 g1 n2 g2 e1 e2 => H.link _ g2 (hG2 goal g n1 g1 n2 g2 hi e1 e2))
-      (fun n1 g1 n2 g2 n3 g3 e1 e2 e3 => ?_)
+  · refine comp_run_n11d_nd MT h7 (yOkM_T hYk) hdy h q body goal region g
+      (by rw [runLCHR_n11d_nd env snd mo hdy]; simp only [lift_T])
+      (Q.link goal g hi) (fun _ => H.past) (fun _ n1 g1 n2 g2 e1 e2 => H.link _ g2 (hG2 goal g n1 g1 n2 g2 hi e1 e2))
+      (fun _ n1 g1 n2 g2 n3 g3 e1 e2 e3 => ?_)
     have hG1 := (Q.res goal g g1 n1 hi e1).2.2.1
     exact (tail_copyH (p := h) hG1 (linv_bunt g1.re g1.bo) (hap g1 n1 hG1) (gres_self hG1) e2
       (H.res _ g2 g3 n3 (hG2 goal g n1 g1 n2 g2 hi e1 e2) e3)).1
-  · rw [runLCHR_n11d_nd env snd true hdy] at he
+  · rw [runLCHR_n11d_nd env snd mo hdy] at he
     obtain ⟨n1, g1, e1, he⟩ := bind_some he
     have R0 := Q.res goal g g1 n1 hi e1
     cases hs : safeNomm h with

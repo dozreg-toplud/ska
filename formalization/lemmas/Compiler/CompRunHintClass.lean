@@ -156,7 +156,7 @@ theorem sixRH_of (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
     {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop}
     {Y : GenRest → GenRest → Prop} {n : Nomm} {region : List Nat}
     (N : PartRTR env msup ctx X Y n region (runLCHR env snd true msup)) (hcc : CallCode cod env n) :
-    SixPartsRH env snd msup ctx X Y n region :=
+    SixPartsRH env snd true msup ctx X Y n region :=
   ⟨N.link, N.res, pastForkAt_code h7 hcode env hcc⟩
 
 /-- **The run link with hints at `mono` `&`**: every nomm of `HintOk` whose
