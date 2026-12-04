@@ -356,8 +356,10 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
   /-- The case of the run of `+compile-scc-in` on the key's SCC at the state's cache (`SccCase`, at
   some final data `F`, at the gate record's `sccs.cache` and `inlSt`): the hypothesis of the PROVED
   gates `sccGate_of_case` and `sccRet_of_case` (the hit is no leaf; the loop is `LoopHyp` at
-  `RNest`; an SCC of one bell with no self call holds the conditional gate fact).  At a `UnaryRun`
-  pair whose state before `+scc-of` is `I17` it is `sccCase_run17` from `LoopLeaves` at `inlSt`.
+  `RNest`; an SCC of one bell with no self call holds the conditional gate fact).  At EVERY pair
+  where this record is asked (a `PGood6` state with `jets-hot = ~`, the key in `sccs.cache`: both
+  kinds of `UnaryRun` pair) it is `sccCase_run17` (restated by track I23) from `LoopLeaves` at
+  `inlSt` at the state itself and the one-bell gate fact.
   What is not a theorem under it: in the loop case `LoopOwn.ranked` and `fdata` (M), `sweepMay`,
   `sweepMust`, `doneCall` (P), the configuration's `agree` (P with M) and `rinl` (state fact, from
   `inl0`); in the one-bell case the gate fact `SccGate` (P, `sccGate_one` from `OneRunS`). -/

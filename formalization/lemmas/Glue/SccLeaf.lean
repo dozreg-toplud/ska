@@ -272,11 +272,12 @@ theorem rinOk_ringOf {cm : Noun} (hm : IsMap mugF cm) (h : ∀ k v, Get cm k v �
     exact Comp.ringNoun_toNoun n
   · trivial
 
-/-- **`call.cole` at a reached state** is a map whose values are ring nouns (P's `PGood9`). -/
-theorem cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
+/-- **`call.cole` at a `PGood6` state** is a map whose values are ring nouns.  Track I23: from
+`PGood6` alone (until then from `I17`, of which only `PGood6` was read), so it holds at the state of
+a `%full` poke after `+ska-poke` too, where the gate record is asked (`UnaryRun`, second kind). -/
+theorem cole17 {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood6 Cls st) {COLE : Noun}
     (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) :
     IsMap mugF COLE ∧ ∀ k v, Get COLE k v → ∃ n : Ring, v = n.toNoun := by
-  have hg := hi.2.good8.good7.good6
   obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -, hca⟩ := gateCole_of_good hg
   obtain ⟨cm, h1, h2, h3⟩ := hg.good5.good4.good3.good2.good.jets.1
   rw [hca] at hc
@@ -290,7 +291,7 @@ theorem cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
 /-- **Item (b): the rings of `call.cole` at a reached state are ring nouns** (P's `PGood9`), so
 an environment that reads `ringOf COLE` (`envOf CODE COLE ..`, `EnvFrom`) meets `hring` of
 `csi_gate_ranked_soft2F`. -/
-theorem rinOk_cole17 {st : PSt} (hi : I17 st) {COLE : Noun}
+theorem rinOk_cole17 {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hi : PGood6 Cls st) {COLE : Noun}
     (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (b : Bell) : RinOk (ringOf COLE b) :=
   rinOk_ringOf (cole17 hi hc).1 (cole17 hi hc).2 b
 
@@ -304,14 +305,14 @@ theorem cole_ringOf {cm : Noun} (hm : IsMap mugF cm) (b : Bell) :
 /-- **The entry of a bell in `call.cole` at a reached state is the environment's ring**: the
 hypothesis `hcole` of `csi_gate_ranked_soft2F` (track I7: the pessimized finish reads the ring of
 the bell itself there, `+coerce-soft`) for an environment `envOf CODE COLE ..`. -/
-theorem cole_envOf17 {st : PSt} (hi : I17 st) {COLE CODE : Noun}
+theorem cole_envOf17 {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hi : PGood6 Cls st) {COLE CODE : Noun}
     (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (need : Bell → Option NeedOrd)
     (sure : Bell → NeedOrd) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) :
     getF mugF b.toNoun COLE = some (unitNoun id ((envOf CODE COLE need sure sof).ring b)) :=
   cole_ringOf (cole17 hi hc).1 b
 
 /-- The same for the environment of the samples. -/
-theorem rinOk_envOf17 {st : PSt} (hi : I17 st) {COLE CODE : Noun}
+theorem rinOk_envOf17 {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hi : PGood6 Cls st) {COLE CODE : Noun}
     (hc : slot? 190 (C st.jets (callsNoun st.long)) = some COLE) (need : Bell → Option NeedOrd)
     (sure : Bell → NeedOrd) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) (b : Bell) :
     RinOk ((envOf CODE COLE need sure sof).ring b) :=

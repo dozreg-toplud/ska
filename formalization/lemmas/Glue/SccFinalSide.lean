@@ -136,7 +136,9 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
 
 /-! ## At a reached state -/
 
-/-- **THE SIDE FACTS AT A REACHED STATE** (track I15): `loopSide_of` at a state of `I17`, on the
+/-- **THE SIDE FACTS AT A REACHED STATE** (track I15): `loopSide_of` at a `PGood6` state with
+`jets-hot = ~` (track I23: until then a state of `I17`, of which only these two were read; so the
+state of a `%full` poke after `+ska-poke` is inside, the second kind of `UnaryRun` pair), on the
 sample of the `+compile-scc-in` that follows `+scc-of` at a bell `b` (the cache is the state's
 with the `sccs` the arm returned, `q.2`; the SCC is `q.1`).  Discharged from the state: the sets
 of the sample, `calls` a jug (`pgoodK_calls`), `sccs` good after `+scc-of` (`sccOfKeeps_of`,
@@ -150,7 +152,8 @@ entries kept), the miss of the member as a noun, the rings of `call.cole` (`cole
   cache the state holds: the values of `sure.cache` are the environment's);
 * `hR`: `RInl` there (the `inl` half of the record's `rest`);
 * `hRx`: the gate's rest predicate holds there when `RK` does (`id` at `RK`, `rNest_start` at `RNest`). -/
-theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17 st) {b : Bell}
+theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt}
+    (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
     {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {inl : Noun → Option Nomm}
     {R : GenRest → Prop} [RestOK (sccsNoun q.2) inl R] {COLE : Noun} {k0 : Bell}
@@ -169,7 +172,7 @@ theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17
       (C (st.cache.mono.toNoun Straight.toNoun) (C (q.2.toNoun FinMap.setNoun) (C st.cache.rest.1 st.cache.rest.2)))
       r xs order kids r.env R (fun _ => False)
       (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd) COLE := by
-  have hg3 := hi.2.good8.good7.good6.good5.good4.good3
+  have hg3 := hg6.good5.good4.good3
   obtain ⟨hsgM, hx, -⟩ := sccOfKeeps_of hS b st.long st.cache.sccs q hg3.good2.cache.sccs hq
   have hcg := cacheGood_sccs hg3.good2.cache hsgM hx
   rw [hS] at hq
@@ -196,7 +199,7 @@ theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17
     (pgoodK_calls st.long).1 (pgoodK_calls st.long).2 hrs hkids hord hcod rfl
     (agreeIP_of_E _ hA) (hRx ⟨hR, pgoodK_nary (c := { st.cache with sccs := q.2 }) hcg.nary⟩) (pgoodK_sccs hsgM)
     ((mem_tapList_set (FinMap.isSet_setNoun q.1) _).2 ((FinMap.has_setNoun q.1 _).2 ⟨k0, hk0, rfl⟩)) hsc hmn
-    hcole (cole17 hi hcole).1 hring (rinOk_cole17 hi hcole) (fun _ _ _ => by rw [hi.2.hot]; rfl)
+    hcole (cole17 hg6 hcole).1 hring (rinOk_cole17 hg6 hcole) (fun _ _ _ => by rw [hh]; rfl)
 
 /-- `hRx` of `loopSide_at17` at the rest predicate `RNest` of `LoopHyp` (the sample's `nary.cache`
 and `mono.cache` are the state's): `rNest_start`. -/
@@ -280,7 +283,8 @@ structure LoopLeaves (F : FinData) (st : PSt) (q : FinMap Bell Unit × FinMap Be
 /-- **`LoopHyp` AT A REACHED STATE from `LoopLeaves`** (track I17): the side facts by
 `loopSide_at17` at the rest predicate `RNest` (`rNest_start`), `loop` and the member that misses
 from the case split. -/
-theorem loopHyp_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : PSt} (hi : I17 st) {b : Bell}
+theorem loopHyp_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData}
+    {st : PSt} (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
     {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd}
     {inl : Noun → Option Nomm} {COLE : Noun} (L : LoopLeaves F st q r xs order kids nout inl COLE)
@@ -294,18 +298,20 @@ theorem loopHyp_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : P
       (RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl)
       (fun _ => False)
       (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd) COLE :=
-  { toLoopSide := loopSide_at17 hS hi hq L.sccEq L.kidsEq L.ordEq L.codEq L.agree L.rinl (fun hk => rNest_start hk rfl)
+  { toLoopSide := loopSide_at17 hS hg6 hh hq L.sccEq L.kidsEq L.ordEq L.codEq L.agree L.rinl (fun hk => rNest_start hk rfl)
       hk0 hm0 L.cole L.ring
     toLoopOwn := L.own
     loop := hl }
 
-/-- **`SccCase` AT A REACHED STATE** (track I17): at a state of `I17`, for the SCC and the cache
+/-- **`SccCase` AT A REACHED STATE** (track I17): at a `PGood6` state with `jets-hot = ~` (track
+I23; a state of `I17` until then), for the SCC and the cache
 `+scc-of` returns at a bell, the case of the run from two NAMED leaves and nothing else.  The hit
 is no leaf.  `hone`: the gate fact of an SCC of one bell with no self call (`sccGate_one` decodes
 it from `csi_gate_one_soft`).  `hloop`: in the case that is left (`LoopHyp.loop`, and a member that
 misses), a configuration with `LoopLeaves`.  By `sccCase_split`.  Track I22: at ANY model `inl`
 of `inl.cache` (a parameter of `SccCase` now); `hloop` gives the leaves at that `inl`. -/
-theorem sccCase_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : PSt} (hi : I17 st) {b : Bell}
+theorem sccCase_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData}
+    {st : PSt} (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
     {inl : Noun → Option Nomm}
     (hone : ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
@@ -320,32 +326,39 @@ theorem sccCase_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : P
   · exact SccCase.one n hn hself (hone n hn hself)
   · obtain ⟨r, xs, order, kids, nout, COLE, L⟩ := hloop hl ⟨k0, hk0, hm0⟩
     exact SccCase.loop r xs order kids nout r.env (fun _ => False)
-      (cuRest (cacheNoun { st.cache with sccs := q.2 })) St.empty COLE (loopHyp_at17 hS hi hq L hl hk0 hm0)
+      (cuRest (cacheNoun { st.cache with sccs := q.2 })) St.empty COLE (loopHyp_at17 hS hg6 hh hq L hl hk0 hm0)
 
-/-- **THE CASE AT THE STATE OF THE GATE OF `+compile-unary`** (track I22): the gate record is asked
-at the state AFTER `+scc-of` (`UnaryRun`: the state with `sccs.cache := q.2`) and on the SCC
-`sccSet st.long.code b`; `sccCase_at17` speaks of the state before it and of `q.1`.  They are the
-same case: `q.1` is `sccSet ..` at a key (`sccOfP_is`), and `SccCase` reads the state through
-`long-ska`, `jets`, `jets-hot` and `F st` only (`sccCase_cache`).  So the leaf `scc` of
-`Glue.GateLeaves` at such a pair follows from the two leaves of `sccCase_at17` at the model `inl`
-the gate record uses. -/
-theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : PSt} (hi : I17 st) {b : Bell}
-    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
-    (hb : ∃ e, FinMap.get st.long.code b = some e) {inl : Noun → Option Nomm}
-    (hone : ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
-      SccGate F st q.1 { st.cache with sccs := q.2 })
-    (hloop : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
-        ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
-      (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
-      ∃ r xs order kids nout COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
-    SccCase (fun _ => F st) (sccsNoun q.2) inl { st with cache := { st.cache with sccs := q.2 } }
-      (sccSet st.long.code b) { st.cache with sccs := q.2 } := by
-  have hg5 := hi.2.good8.good7.good6.good5
-  have hq' := hq
-  rw [hS] at hq'
-  have e := (sccOfP_is hg5.good4.good3.good2.closed hg5.sccsIs hg5.good4.good3.good2.cache.sccs hb hq').2
-  rw [← e]
-  exact sccCase_cache _ (sccCase_at17 hS hi hq hone hloop)
+/-- **THE CASE AT THE STATE OF THE GATE OF `+compile-unary`** (track I22; restated by track I23):
+the leaf `scc` of `Glue.GateLeaves`, word for word, at ANY pair where the gate record is asked: a
+`PGood6` state `st` with `jets-hot = ~` (the two hypotheses the class `GateRest8All` hands over at
+each pair) whose key `b` has an `sccs.cache` entry (`Glue.inSc_of_run` at a `UnaryRun` pair), from
+the two leaves of `sccCase_at17` AT `st` ITSELF and at the model `inl` the record uses.
+Until I23 this asked `I17` of the state BEFORE `+scc-of` and concluded at the state after it; at
+the second kind of `UnaryRun` pair that state is `midSt st0 r` of a `%full` poke, which no poke
+reaches, so `I17` (whose first half is `PokeReach`) was not to be had there.  WHAT HOLDS AT THE MID
+STATE AND IS ALL THAT IS READ: `PGood6` and `jets-hot = ~` (`loopSide_at17` read of `I17` its
+`PGood6`, for `cole17` and the cache clauses, and `hot`).  And the state after `+scc-of` is its
+own "before": the key has its entry `S`, so `+scc-of` is a hit and returns `[S sccs.cache]`
+(`sccOfP_hit`), `S` is `sccSet ..` (`SccsIs`), and the cache with `sccs := sccs` is the cache.  So
+no state before is named, `F` is not weakened to `fun _ => F st`, and `sccCase_cache` is not
+needed. -/
+theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (TreapMap mugF) → Prop} {F : FinData}
+    {st : PSt} (hg6 : PGood6 Cls st) (hh : st.hot = A 0) {b : Bell} {S : FinMap Bell Unit}
+    (hin : FinMap.get st.cache.sccs b = some S) {inl : Noun → Option Nomm}
+    (hone : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
+      SccGate F st (sccSet st.long.code b) st.cache)
+    (hloop : ((∀ n, FinMap.setNoun (sccSet st.long.code b) ≠ C n (C (A 0) (A 0))) ∨
+        ∃ n, FinMap.setNoun (sccSet st.long.code b) = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
+      (∃ k0, FinMap.get (sccSet st.long.code b) k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
+      ∃ r xs order kids nout COLE,
+        LoopLeaves F st (sccSet st.long.code b, st.cache.sccs) r xs order kids nout inl COLE) :
+    SccCase F (sccsNoun st.cache.sccs) inl st (sccSet st.long.code b) st.cache := by
+  have eS : S = sccSet st.long.code b := hg6.good5.sccsIs b S hin
+  subst eS
+  have hq : Ar.sccOf b st.long st.cache.sccs = some (sccSet st.long.code b, st.cache.sccs) := by
+    rw [hS]
+    exact sccOfP_hit hin
+  exact sccCase_at17 hS hg6 hh hq hone hloop
 
 /-- **`SccFinal` at `I17` from the two leaves** (track I17): `sccFinal_of_cases` with
 `sccCase_at17` at every state. -/
@@ -364,8 +377,10 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
         ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) ∧
       ∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none
     · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop st b q hi hq hp.1 hp.2
-      exact ⟨_, inl, sccCase_at17 hS hi hq (hone st b q hi hq) fun _ _ => ⟨r, xs, order, kids, nout, COLE, L⟩⟩
-    · exact ⟨_, fun _ => none, sccCase_at17 hS hi hq (hone st b q hi hq) fun h1 h2 => absurd ⟨h1, h2⟩ hp⟩
+      exact ⟨_, inl, sccCase_at17 hS hi.2.good8.good7.good6 hi.2.hot hq (hone st b q hi hq)
+        fun _ _ => ⟨r, xs, order, kids, nout, COLE, L⟩⟩
+    · exact ⟨_, fun _ => none, sccCase_at17 hS hi.2.good8.good7.good6 hi.2.hot hq (hone st b q hi hq)
+        fun h1 h2 => absurd ⟨h1, h2⟩ hp⟩
 
 /-! ## The one-bell case -/
 
