@@ -38,3 +38,34 @@ the key itself is in sccs.cache at 37 of 37 gates
   one: IN hinted                                           419
   one: IN soft                                             191
   one: OUT (a soft call, not of the soft shape)             28
+
+
+== TRACK K36, 2026-12-04: the same count with the option --kept (the shape test of the instrumented
+library is `softForm true`: a kept dynamic hint around the chain is allowed, as `SoftChainOk2` has had
+it since track K30; the default test is the shape before K30).  The 28 OUT pairs above (2 bells of
+`hs1`, mugs 129365660 and 1421064212) are IN the soft class under it: OUT 0 on both corpora.
+
+== corpus sccreal.py --hint --kept (run: exit 0)
+gates (entries of +compile-unary): 14; pairs (gate, bell of sccs.cache): 355; distinct bells: 50
+the key itself is in sccs.cache at 14 of 14 gates
+  disjunct / class                                       pairs   bells
+  loop                                                     110      14
+  one: IN hinted                                            70      14
+  one: IN soft                                             175      22
+  one-bell pairs: no direct call 49, keyless direct calls 196, a call with a memo key 0
+  sof prints (n-ary compiles, first evaluation): 437, of them sof & : 375
+
+== corpus regsmall (regport.py --plain) --kept (run: exit 0)
+gates (entries of +compile-unary): 21; pairs (gate, bell of sccs.cache): 633; distinct bells: 60
+the key itself is in sccs.cache at 21 of 21 gates
+  disjunct / class                                       pairs   bells
+  loop                                                     201      19
+  one: IN hinted                                           391      34
+  one: IN soft                                              41       7
+  one-bell pairs: no direct call 68, keyless direct calls 364, a call with a memo key 0
+  sof prints (n-ary compiles, first evaluation): 187, of them sof & : 24
+
+== all corpora, pairs
+  loop                                                     311
+  one: IN hinted                                           461
+  one: IN soft                                             216

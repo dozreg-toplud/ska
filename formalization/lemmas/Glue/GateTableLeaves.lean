@@ -112,10 +112,16 @@ structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Be
   reduce to "the table has a state at `b`" (N11; the three things it asks beyond `tabOf_done` are
   in the docstring of `OneAnsT`). -/
   ans : ∀ b, InSc sc b → doneT L b = true → OneCls cf L COLE h b → OneAnsT cf L COLE h b
-  /-- A one-bell callee OUTSIDE the class (`gatetab.txt`: 28 of 638 one-bell pairs, the two bells
-  of `hs1`, a soft call under a kept `%spot`): the disjunct `OneCalleeS` itself.  A PILL LINK that
-  is missing (the soft-run track K, K28's 5.2: the class `SoftChainOk2` has no clause for a kept
-  dynamic hint around the soft call). -/
+  /-- A one-bell callee OUTSIDE the class: the disjunct `OneCalleeS` itself.  A PILL LINK, REACHED
+  AT NO EXECUTED PAIR since track K36: the 28 of 638 one-bell pairs that `gatetab.txt` counted
+  outside (the two bells of `hs1`, a soft call under a kept `%spot`) were counted with the shape
+  before K30; with the clause of the kept dynamic hint that `softForm true` (the shape `OneTabCls`
+  asks) has had since K30, both bells are in the soft class and their test is `&`
+  (`gatetab.py --kept`: 0 outside of 245 and 432 one-bell pairs, section K36 of `gatetab.txt`).
+  K36 also dropped from the soft disjunct of `OneTabCls` two conjuncts that `oneStat_tab` did not
+  read (no ring, a callee not `pure`), so the class is wider and this leaf weaker.  The field stays:
+  `¬ OneCls` cannot be refuted for an arbitrary nomm of the code table (a one-bell bell whose nomm
+  is in neither shape: e.g. a soft call that is not in tail position of the chain). -/
   oneOut : ∀ ht, HtRank (sccsNoun sc) (callsNoun L) ht → HtScc (sccsNoun sc) ht →
     ∀ b, InSc sc b → doneT L b = true → ¬ OneCls cf L COLE h b →
       OneCalleeS (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)

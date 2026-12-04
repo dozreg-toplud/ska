@@ -6,6 +6,8 @@ bell take that the field `table` of the gate record (`GateRest8` / `GateRestH`,
 `OneTabCls`?
 
   gatetab.py IN.hoon OUT.hoon        an instrumented copy of the library IN.hoon
+  gatetab.py --kept IN.hoon OUT.hoon (track K36) the same, `soft` being the shape with kept `%11`
+                                     cell tags (`softForm true`, the shape of `OneTabCls`)
   gatetab.py --sum NAME=out.txt ..   the tally (the committed one is gatetab.txt)
 
 Two prints.
@@ -226,6 +228,18 @@ if sys.argv[1] == '--sum':
         print('  %-52s %7d' % (k, tot[k]))
     sys.exit(0)
 
+# --kept (track K36): the print `soft` is the shape WITH kept `%11` cell tags, `softForm true` of
+# `lemmas/Ska/SoftShape.lean` (K30), which is the shape `OneTabCls` asks; without the option it is
+# the shape of track N6 (`softForm false`: a kept dynamic hint is outside), as committed.
+KEPT = '--kept' in sys.argv
+if KEPT:
+    sys.argv.remove('--kept')
+    OLD11 = '      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
+    NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
+             '          &(?=(hint-dynamic p.p.n) $(n q.n) $(dn |, n q.p.n))\n'
+             '      ==\n')
+    assert GATE_PRINT.count(OLD11) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
 src = open(sys.argv[1]).read()
 assert src.count(GATE_ANCHOR) == 1, src.count(GATE_ANCHOR)
 assert src.count(SOF_ANCHOR) == 1, src.count(SOF_ANCHOR)
