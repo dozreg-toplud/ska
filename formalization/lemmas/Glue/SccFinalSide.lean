@@ -4,7 +4,7 @@ import lemmas.Glue.SccFinalOf
 # The side facts of the loop gate's sample, derived (track I14, LEDGER 10 row 17)
 
 `LoopHyp` (`Glue/SccFinalOf.lean`) extends `LoopSide`: eighteen facts about the nouns of the sample
-of `+compile-scc-in`, the configuration and the start state.  Here ALL of them are derived, at the
+of `+compile-scc-in`, the configuration and the start state (nineteen since track I18: `hot`).  Here ALL of them are derived, at the
 start state `St.empty`, with no bell in progress (`P := fun _ => False`), at the environment
 `r.env` and at a rest `x` whose cache is the sample's:
 
@@ -60,7 +60,8 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
     (hsg : SccsGood SC0) (hk0 : k0 ∈ tapList SCC) (hsc : getF mugF k0 SC0 = some (C (A 0) SCC))
     (hm0 : getF mugF k0 NARY = some (A 0))
     (hcole : slot? 190 (C JETS CALLS) = some COLE) (hcm : IsMap mugF COLE)
-    (hring : r.env.ring = ringOf COLE) (hrin : ∀ b, RinOk (ringOf COLE b)) :
+    (hring : r.env.ring = ringOf COLE) (hrin : ∀ b, RinOk (ringOf COLE b))
+    (hhot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u JH = some (A 0)) :
     LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids r.env R (fun _ => False) x
       (St.empty : St Noun NeedOrd) COLE := by
   obtain ⟨hns, NR, MO, SC, INL, SU, hc, hNR, hSU, hn, hsu⟩ := hA
@@ -95,6 +96,7 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
       ring := fun b => by rw [hring]; exact hrin b
       cole := hcole
       coleEnv := fun b => by rw [hring]; exact cole_ringOf hcm b
+      hot := fun b u h => hhot b u (hring ▸ h)
       set := fun k => ?_
       code := by rw [hcod]; exact codeNomms_nommOf CODE
       cell := fun CA hq => ?_
@@ -192,7 +194,7 @@ theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17
     (pgoodK_calls st.long).1 (pgoodK_calls st.long).2 hrs hkids hord hcod rfl
     (agreeIP_of_E _ hA) (hRx ⟨hR, pgoodK_nary (c := { st.cache with sccs := q.2 }) hcg.nary⟩) (pgoodK_sccs hsgM)
     ((mem_tapList_set (FinMap.isSet_setNoun q.1) _).2 ((FinMap.has_setNoun q.1 _).2 ⟨k0, hk0, rfl⟩)) hsc hmn
-    hcole (cole17 hi hcole).1 hring (rinOk_cole17 hi hcole)
+    hcole (cole17 hi hcole).1 hring (rinOk_cole17 hi hcole) (fun _ _ _ => by rw [hi.2.hot]; rfl)
 
 /-- `hRx` of `loopSide_at17` at the rest predicate `RNest` of `LoopHyp` (the sample's `nary.cache`
 and `mono.cache` are the state's): `rNest_start`. -/
@@ -324,27 +326,6 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
       ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
     SccFinal Ar F I17 :=
   sccFinal_of_cases hAr fun st b q hi hq => sccCase_at17 hS hi hq (hone st b q hi hq) (hloop st b q hi hq)
-
-/-! ## The rings in a sweep -/
-
-/-- **What replaces the clause `cole` of the sweeps at `jets-hot = ~`** (track I17).
-`SweepCallLeftT.cole` asks that a direct callee of a sweep compile has NO entry in `call.cole`,
-which is false where a loop calls a registered gate (`tools/hoon/sweepleaf.txt`, case `ring1`).
-K's predicate for the `%done` runs is `RinAt ctx b rin` (`Compiler/CompRunDirectRing.lean`: the
-entry is the unit `rin`, and a ring has no entry in `jets-hot`).  At the context of a member's
-sweep run it holds of EVERY bell, from the two side facts `LoopSide.cole` and `coleEnv`, once
-`jets-hot` is `~` (`PGood9.hot` at a state of `I17`).  So when the branch `memShape_branchTF`
-takes `RinAt` in place of the clause (its need push by K's `cne_stepR`, its push of `sur` with the
-`biff` on a ring), the clause is no leaf. -/
-theorem rinAt_sweep {SCC CODE JETS CALLS ML TOP B COLE : Noun} {ring : Bell → Option Noun}
-    (hcs : slot? 190 (C JETS CALLS) = some COLE)
-    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (ring b))) (b : Bell) :
-    RinAt (memDCtx SCC (C CODE (C JETS CALLS)) (A 0) ML TOP B) b (ring b) := by
-  refine ⟨COLE, A 0, ?_, by simp only [memDCtx, nock_exec], hcole b, fun _ _ => rfl⟩
-  have h0 := hcs
-  simp only [nock_exec] at h0
-  simp only [memDCtx, nock_exec]
-  exact h0
 
 /-! ## The one-bell case -/
 

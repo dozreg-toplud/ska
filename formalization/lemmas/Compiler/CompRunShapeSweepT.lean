@@ -27,6 +27,11 @@ of `b`.  A member reads `map-local` / `top`; a hit reads the cache (`hit_of_agre
   (`softTest_total`) from `SfClosed (made p sup)` and `less ≠ %void` alone.
 * `ShapeOKQT Q Qm`: `ShapeOKM` with per-call predicates; **`shapeOKM_of_QT`**.
 * `SweepCallee`, `SweepCallLeftT`, `MeanLeftT`: what one direct call / `%mean` takes.
+* **`rinAt_sweep`** (track I17, here and over any `jets-hot` since track I18): K's `RinAt` at the
+  context of a member's sweep run, for EVERY bell, from the rings of `call.cole` and "no ring has a
+  hot driver".  It replaces the clause `cole` of `SweepCallLeftT` / `MeanLeftT` (the callee has NO
+  `call.cole` entry: false at every direct call of a sweep to a registered bell, LEDGER 10.3 F6),
+  which is gone: `shapeCallT_sweep`, `meanNeedT_sweep` and `memSweepCall_of_AT` take `RinAt`.
 * **`needStep_sweep`**, `sureK_sweep`, **`shapeCallT_sweep`**, **`meanNeedT_sweep`**.
 * `SweepLeftT`, **`memSweepCall_of_AT`**: track I's `MemSweepCall` over a rest predicate `R` with
   `RestOK` (track I17; `RK SC0 inl` is the instance; the cache the branch leaves is `CA2`, with
@@ -169,22 +174,38 @@ def SweepCallee (scc : List Noun) (ctx : Noun) (env : CallEnv) (RR : GenRest →
     (x : GenRest) (CA1 : Noun) (b : Bell) : Prop :=
   b.toNoun ∈ scc ∨ (¬ P b.toNoun ∧ ∃ nb, env.need b = some nb ∧ SweepMissStep ctx env RR P S x CA1 b nb)
 
-/-- **What one direct call of a sweep's member run takes**: its callee (`SweepCallee`), no ring
-(`cole`), not jetted (`jet`), and on a key `~` `SfClosed` of `(made p sup)` and `less ≠ %void`
-(the soft test then returns, `softTest_total`). -/
+/-- **What one direct call of a sweep's member run takes**: its callee (`SweepCallee`), not
+jetted (`jet`), and on a key `~` `SfClosed` of `(made p sup)` and `less ≠ %void` (the soft test
+then returns, `softTest_total`).  Track I18: the clause `cole` (the callee has NO `call.cole` entry)
+is gone; the callee may be registered (`RinAt`, a hypothesis of `shapeCallT_sweep` that
+`rinAt_sweep` proves of every bell). -/
 structure SweepCallLeftT (scc : List Noun) (jet : Bell → Bool) (xcod : Bell → Option Nomm) (env : CallEnv)
     (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest) (CA1 ctx : Noun)
     (p q : Nomm) (b : Bell) (k : Option Noun) (sup : Option Nomm) : Prop where
   callee : SweepCallee scc ctx env RR P S x CA1 b
-  cole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)
   jet : jet b = false
   soft : k = Option.none → SfClosed xcod 3 (made p sup) ∧ b.less ≠ Sock.void
 
-/-- **What one `%mean` of a sweep's member run takes**: its callee and no ring. -/
+/-- **What one `%mean` of a sweep's member run takes**: its callee (track I18: the clause `cole`
+is gone, as in `SweepCallLeftT`). -/
 structure MeanLeftT (scc : List Noun) (env : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun)
     (x : GenRest) (CA1 ctx : Noun) (b : Bell) : Prop where
   callee : SweepCallee scc ctx env RR P S x CA1 b
-  cole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)
+
+/-- **K's `RinAt` at the context of a member's sweep run, for every bell** (track I17; track I18:
+over any `jets-hot` `JH`): the `call.cole` entry of `b` is the unit `ring b` (`hcs`, `hcole`: the
+side facts `LoopSide.cole`, `coleEnv` of the loop gate), and no ring has a `jets-hot` entry
+(`hhot`; at `JH = ~`, `PGood9.hot` at a state of `I17`, it is `fun _ _ _ => rfl`). -/
+theorem rinAt_sweep {SCC CODE JETS CALLS JH ML TOP B COLE : Noun} {ring : Bell → Option Noun}
+    (hcs : slot? 190 (C JETS CALLS) = some COLE)
+    (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (ring b)))
+    (hhot : ∀ (b : Bell) (u : Noun), ring b = some u → getF mugF u JH = some (A 0)) (b : Bell) :
+    RinAt (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) b (ring b) := by
+  refine ⟨COLE, JH, ?_, by simp only [memDCtx, nock_exec], hcole b, hhot b⟩
+  have h0 := hcs
+  simp only [nock_exec] at h0
+  simp only [memDCtx, nock_exec]
+  exact h0
 
 section
 variable {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {env : CallEnv}
@@ -282,13 +303,15 @@ theorem sureK_sweep (hrs : r.scc = tapList S) (hQ1 : QK env RR P S x CA1) (hS1 :
       refine ⟨env.sure b, fun st => rsSure_of hc env b CA2 (fun st' => ⟨SU, h31, Or.inl ?_⟩) st⟩
       rw [hv, hv']
 
-/-- **`ShapeCallT` at every rest of `SwE`** from `SweepCallLeftT` and `PureKnown` of the subterms. -/
+/-- **`ShapeCallT` at every rest of `SwE`** from `SweepCallLeftT`, `RinAt` of the callee and
+`PureKnown` of the subterms. -/
 theorem shapeCallT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hml : MlExact ls.ml ML) (hT : TopH top TOP)
     (hQ1 : QK env RR P S x CA1) (hS1 : SureHolds r.scc ls.sure CA1)
     {p q : Nomm} {b : Bell} {k : Option Noun} {sup : Option Nomm}
     (h : SweepCallLeftT r.scc xs.jet xs.cod env RR P S x CA1 (memDCtx SCC LONG JH ML TOP B) p q b k sup)
+    (hrin : ∃ rin, RinAt (memDCtx SCC LONG JH ML TOP B) b rin)
     (hpp : PureKnown (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top ls)).pure p)
     (hpq : PureKnown (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top ls)).pure q) :
     ∀ y, SwE env RR P S x CA1 y →
@@ -296,8 +319,7 @@ theorem shapeCallT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
         (SwE env RR P S x CA1) (fun _ _ => True) p q b k sup y := by
   rintro y ⟨CA2, rfl, hM⟩
   have h7 : slot? 7 (memDCtx SCC LONG JH ML TOP B) = some compK := rfl
-  have hhot : ∃ jh, slot? 54 (memDCtx SCC LONG JH ML TOP B) = some jh := ⟨JH, by simp [memDCtx, nock_exec]⟩
-  refine shapeCallT_of_step h7 h.cole hhot h.jet (fun _ => ?_) (fun _ => sureK_sweep hrs hQ1 hS1 h.callee hM)
+  refine shapeCallT_of_step h7 hrin h.jet (fun _ => ?_) (fun _ => sureK_sweep hrs hQ1 hS1 h.callee hM)
     (fun ned _ _ => softTest_total _ p q b k ned _ sup fun hk => ⟨(h.soft hk).1, (h.soft hk).2, hpp, hpq⟩)
   obtain ⟨nb, hnb, hst⟩ := needStep_sweep (xs := xs) (order := order) (kids := kids) hre hrs hset hml hT hQ1 hS1
     h.callee hM
@@ -305,23 +327,23 @@ theorem shapeCallT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
     obtain ⟨x', h1, h2, h3⟩ := hst st
     exact ⟨x', h1, trivial, ⟨x'.cache, rfl, h2⟩, h3⟩⟩
 
-/-- **`MeanNeedT` at every rest of `SwE`** from `MeanLeftT`. -/
+/-- **`MeanNeedT` at every rest of `SwE`** from `MeanLeftT` and `RinAt` of the callee. -/
 theorem meanNeedT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hml : MlExact ls.ml ML) (hT : TopH top TOP)
     (hQ1 : QK env RR P S x CA1) (hS1 : SureHolds r.scc ls.sure CA1)
-    {b : Bell} (h : MeanLeftT r.scc env RR P S x CA1 (memDCtx SCC LONG JH ML TOP B) b) (k : Option Noun) :
+    {b : Bell} (h : MeanLeftT r.scc env RR P S x CA1 (memDCtx SCC LONG JH ML TOP B) b)
+    (hrin : ∃ rin, RinAt (memDCtx SCC LONG JH ML TOP B) b rin) (k : Option Noun) :
     ∀ y, SwE env RR P S x CA1 y →
       MeanNeedT (memDCtx SCC LONG JH ML TOP B) (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top ls))
         (SwE env RR P S x CA1) (fun _ _ => True) b k y := by
   rintro y ⟨CA2, rfl, hM⟩ _
   have h7 : slot? 7 (memDCtx SCC LONG JH ML TOP B) = some compK := rfl
-  have hhot : ∃ jh, slot? 54 (memDCtx SCC LONG JH ML TOP B) = some jh := ⟨JH, by simp [memDCtx, nock_exec]⟩
   obtain ⟨nb, hnb, hst⟩ := needStep_sweep (xs := xs) (order := order) (kids := kids) hre hrs hset hml hT hQ1 hS1
     h.callee hM
   refine ⟨nb, hnb, fun st => ?_⟩
   obtain ⟨x', h1, h2, -⟩ := hst st
-  exact ⟨memY x'.cache, trivial, ⟨x'.cache, rfl, h2⟩, rsNeed_of_step h7 b nb CA2 st h.cole hhot h1⟩
+  exact ⟨memY x'.cache, trivial, ⟨x'.cache, rfl, h2⟩, rsNeed_of_step h7 b nb CA2 st hrin h1⟩
 
 end
 
@@ -348,7 +370,9 @@ def SweepLeftT (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → 
 `RK SC0 inl` or more, such as `Glue.RNest`; `outC := fun _ => []`): the run's rests are
 `SwE env R P S x CA1` (`QK` at `CA1` by `qK_inlKeep`), `memShape_branchTF` returns at a
 cache `CA2` with `SweepMissK` from `CA1`, and `sweepMiss_keeps` gives `QK` and the members' `sure`
-entries there. -/
+entries there.  `hrin` (track I18): every bell's `call.cole` entry is a unit with no hot driver
+(`RinAt` at the member's context; `rinAt_sweep`), so a direct call or `%mean` to a REGISTERED bell
+is inside the statement. -/
 theorem memSweepCall_of_AT {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
     {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
     [RestOK SC0 inl R] {P : Noun → Prop}
@@ -359,6 +383,7 @@ theorem memSweepCall_of_AT {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hcn : CodeNomms xs.cod CODE) (hT : TopH top TOP)
     (hR : LoopRS r.scc (fun _ => []) nout (QK env R P S x) st.ml st.sure ML CACHE)
+    (hrin : ∀ c : Bell, ∃ rin, RinAt (memDCtx SCC (C CODE LSR) JH ML TOP b) c rin)
     (h : SweepLeftT r xs order kids inl env R P S x mode top TOP st SCC CODE LSR JH b ML CACHE) :
     MemSweepCall r xs order kids (fun _ => []) nout env R P S x mode top TOP st keep DN KIDS ML0 CB
       SCC CODE LSR JH CACHE0 b ML CACHE := by
@@ -370,8 +395,8 @@ theorem memSweepCall_of_AT {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids
   have hml : MlExact st.ml ML := hR.1.1
   obtain ⟨⟨col, sur⟩, hlr'⟩ := Option.isSome_iff_exists.1 hlr
   have hs := shapeOKM_of_QT (E := SwE env R P S x CA1) (Rl := fun _ _ => True)
-    (fun p q b' k sup hq hpp hpq => shapeCallT_sweep hre hrs hset hml hT hQ1 hS1' hq hpp hpq)
-    (fun b' k hq => meanNeedT_sweep hre hrs hset hml hT hQ1 hS1' hq k) nm Option.none hcls hcc hcalls
+    (fun p q b' k sup hq hpp hpq => shapeCallT_sweep hre hrs hset hml hT hQ1 hS1' hq (hrin b') hpp hpq)
+    (fun b' k hq => meanNeedT_sweep hre hrs hset hml hT hQ1 hS1' hq (hrin b') k) nm Option.none hcls hcc hcalls
   obtain ⟨st1, y1, -, ⟨CA2, rfl, hM⟩, hbr⟩ := memShape_branchTF mode hm xs.jet xs.cod (envSw r xs order kids top st)
     cape DATA FOL nm fuel keep SCC (C CODE LSR) JH ML TOP CA1 (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) rfl
     (cod := CODE) (by simp [nock_exec]) hcn hcls hcc (SwE env R P S x CA1) (fun _ _ => True)

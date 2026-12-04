@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunShapeTwo
+import lemmas.Compiler.CompRunDirectRing
 
 /-!
 # `+run-shape` threading the rest of `gen` (track A, 2026-11-28)
@@ -15,8 +16,13 @@ relation `Rl` (track K's `CompRunAtXT` for `+run`).
 * `rsAtT_of_E`: a run that keeps the rest is threaded; `rsAtE_of_T`: a threaded run at `Rl = Eq` keeps it.
 * **`ShapeCallT`**: `ShapeCall` with the need push moving the rest from `y` to `y'` (a miss), and
   `+callee-sure` read at `y'` (it runs after the push); on a cell key (no need push) `+callee-sure`
-  returns some `need-ordered` at `y` (its value is not used: the soft test is `|` there).
-* `shapeCallT_of`: `ShapeCall` (no miss) is `ShapeCallT` with `y' = y`.
+  returns some `need-ordered` at `y` (its value is not used: the soft test is `|` there).  Track
+  I18 (LEDGER 10.3 F6): the callee's `call.cole` entry is any unit `rin` with no hot driver (K's
+  `RinAt`, `CompRunDirectRing.lean`), where the record asked for NO entry: the branch reads
+  `(biff rin ~(get by jets-hot))` at the push of `sur` and inside `+callee-need`, and with no
+  `jets-hot` entry at the ring both go on as with no ring.
+* `shapeCallT_of`: `ShapeCall` (no miss, no ring) is `ShapeCallT` with `y' = y` and `rin = ~`
+  (`rinAt_none`).
 -/
 
 namespace Formalization
@@ -66,7 +72,9 @@ theorem rsT_none {α : Type} {o : Option α} (h : o = Option.none) (f : α → N
 /-- **What the direct call reads of the door, threading the rest**: the need push (`+callee-need`)
 returns `env.need b` and moves the rest from `y` to some `y'` of `E` (a miss compiles the callee and
 returns the bigger cache; a hit keeps `y`), after which `+callee-sure` returns `env.sure b`; on a
-cell key there is no need push and `+callee-sure` returns some `need-ordered` at `y`. -/
+cell key there is no need push and `+callee-sure` returns some `need-ordered` at `y`.  `rin`: the
+callee's `call.cole` entry is a unit `rin`, and a ring has no `jets-hot` entry (`RinAt`; track I18:
+it was `cole`, NO entry, and `hot`, which are `rinAt_none`). -/
 structure ShapeCallT (ctx : Noun) (env : ShapeEnv) (E : RsRest → Prop) (Rl : RsRest → RsRest → Prop)
     (p q : Nomm) (b : Bell) (k : Option Noun) (sup : Option Nomm) (y : RsRest) : Prop where
   need : konstCell k = false → ∃ nb, env.need b = some nb ∧ ∀ st : RSt CSet, ∃ y', Rl y y' ∧ E y' ∧
@@ -74,13 +82,12 @@ structure ShapeCallT (ctx : Noun) (env : ShapeEnv) (E : RsRest → Prop) (Rl : R
     ∀ st' : RSt CSet, nock (C csuBat (C b.toNoun (rsDoor st' y' ctx))) csuBat = some (env.sure b).toNoun
   sureK : konstCell k = true → ∃ sur : NeedOrd, ∀ st : RSt CSet,
     nock (C csuBat (C b.toNoun (rsDoor st y ctx))) csuBat = some sur.toNoun
-  cole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)
-  hot : ∃ jh, slot? 54 ctx = some jh
+  rin : ∃ rin, RinAt ctx b rin
   jet : env.jet b = false
   soft : ∀ ned : NeedOrd, (konstCell k = true → ned = NeedOrd.this) →
     (konstCell k = false → env.need b = some ned) → softTest env p q b k ned (env.sure b) sup ≠ Option.none
 
-/-- **A call with no miss is a threaded call with `y' = y`.** -/
+/-- **A call with no miss and no ring is a threaded call with `y' = y`.** -/
 theorem shapeCallT_of {env : ShapeEnv} {E : RsRest → Prop} {Rl : RsRest → RsRest → Prop} (hR : RlPre Rl)
     {p q : Nomm} {b : Bell} {k : Option Noun} {sup : Option Nomm} {y : RsRest} (hy : E y)
     (h : ShapeCall ctx env p q b k sup y) : ShapeCallT ctx env E Rl p q b k sup y where
@@ -88,8 +95,7 @@ theorem shapeCallT_of {env : ShapeEnv} {E : RsRest → Prop} {Rl : RsRest → Rs
     obtain ⟨nb, e, hn⟩ := h.need hk
     exact ⟨nb, e, fun st => ⟨y, hR.refl y, hy, hn st, h.sure⟩⟩
   sureK _ := ⟨env.sure b, h.sure⟩
-  cole := h.cole
-  hot := h.hot
+  rin := ⟨Option.none, rinAt_none h.cole h.hot⟩
   jet := h.jet
   soft := h.soft
 

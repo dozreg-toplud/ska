@@ -179,7 +179,10 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
 `extends` it): what `csi_gate_ranked_soft2T` asks of the nouns of the sample, of the configuration
 and of the start state, beside its gates.  `loopSide_of` (`Glue/SccFinalSide.lean`) derives all of
 them from the invariant of the cache (`AgreeIP`, the rest predicate), the `sccs` entry of the SCC and
-the rings of `call.cole`.  Track I16: over the rest predicate `R` of the gate (`cell`, `q0`). -/
+the rings of `call.cole`.  Track I16: over the rest predicate `R` of the gate (`cell`, `q0`).
+Track I18: `hot`, no ring of `call.cole` has an entry in `jets-hot` (at a state of `I17` `jets-hot`
+is `~`, `PGood9.hot`): with `cole` and `coleEnv` it gives K's `RinAt` of every bell in a member's
+sweep run (`rinAt_sweep`), which is what the sweeps ask of a callee's `call.cole` entry. -/
 structure LoopSide (snd : Nomm → NeedOrd → Bool) (SCC CODE JETS CALLS JH NARY CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (env : Comp.CallEnv) (R : GenRest → Prop)
     (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop where
@@ -195,6 +198,7 @@ structure LoopSide (snd : Nomm → NeedOrd → Bool) (SCC CODE JETS CALLS JH NAR
   ring : ∀ b, RinOk (r.env.ring b)
   cole : slot? 190 (C JETS CALLS) = some COLE
   coleEnv : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b))
+  hot : ∀ (b : Bell) (u : Noun), r.env.ring b = some u → getF mugF u JH = some (A 0)
   set : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))
   code : CodeNomms xs.cod CODE
   cell : ∀ CA, QK env R P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR
@@ -221,11 +225,12 @@ Track I17: `sweepMay` / `sweepMust` are `SweepLeftT` (`Compiler/CompRunShapeSwee
 `+inlined`; it takes K's leaf `SweepMissStep` at `RNest` (a miss inside `+run-shape` is compiled to
 a cache that keeps `RNest` and the members' keys).  `SweepLeft` was false at reached states: the
 first sweep compiles such a callee (`tools/hoon/sweepleaf.txt`: 513 direct calls of 10,208 on ten
-corpora, 7 on the 18 formulas of `sccloop.py`; the smallest input is its case `miss1`).  Both ask
-that the callee has NO entry in `call.cole` (`SweepCallLeftT.cole`), which is false where a loop
-calls a registered (`~/`) gate, itself included (60 calls there, case `ring1`): the loop link is so
-far a link for SCCs whose sweep nomms call no bell of `call.cole` (what the branch needs to drop
-the clause: `rinAt_sweep`, `Glue/SccFinalSide.lean`). -/
+corpora, 7 on the 18 formulas of `sccloop.py`; the smallest input is its case `miss1`).  Until
+track I18 both asked that the callee has NO entry in `call.cole` (LEDGER 10.3 F6), which is false
+where a loop calls a registered (`~/`) gate, itself included (60 calls there, case `ring1`).  That
+clause is gone from `SweepCallLeftT` / `MeanLeftT`: the branch takes K's `RinAt` (any entry, no hot
+driver), which the gate proves of every bell from the side facts `cole`, `coleEnv`, `hot`
+(`rinAt_sweep`).  So a sweep's direct call or `%mean` to a registered bell is inside the leaves. -/
 structure LoopOwn (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv) (SC0 : Noun)
     (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) : Prop where
@@ -286,7 +291,8 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
     csi_gate_ranked_soft2T r xs (snP st.long) order kids rk nout env
       (RNest F st (c0.nary.toNoun Straight.toNoun) (c0.mono.toNoun Straight.toNoun) SC0 inl) P x (FinMap.setNoun sc)
       (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (c0.nary.toNoun Straight.toNoun) CR h.sam
-      h.miss h.loop h.cfg h.bell h.mem h.fresh h.scc h.prog h.envEq h.ring COLE h.cole h.coleEnv h.set h.code h.sweepMay
+      h.miss h.loop h.cfg h.bell h.mem h.fresh h.scc h.prog h.envEq h.ring COLE h.cole h.coleEnv h.hot h.set h.code
+      h.sweepMay
       h.doneCall st0 h.sweepMust h.cell h.ml0 h.sure0 h.q0
       (doneInvS2 r xs (snP st.long) order kids nout env
         (RNest F st (c0.nary.toNoun Straight.toNoun) (c0.mono.toNoun Straight.toNoun) SC0 inl) P x (FinMap.setNoun sc)
