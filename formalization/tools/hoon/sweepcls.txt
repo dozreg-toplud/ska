@@ -58,3 +58,27 @@ model over `LS` and the compiler give the same needs with the `%both` mark on th
 and the four `%must` compiles of the same member agree.  NOT RESOLVED: it is either the order in
 which `+sure-of` folds over the set `lok` (a list in `LS`, a treap in the pill and in `CSet`), an
 artifact of the evaluation, or a difference of the model.  It is not clause (iv).
+
+RESOLVED (track I20, 2026-12-04): it was the order of the evaluation, not the model.
+`+inter1-to-inter2` folds the looks with `+rep:in` and the step does not commute.  At `ring6`,
+`%may`, the looks are {7, 24, 25, 26, 48, 51}; the need of `[a b]` in three orders:
+    +rep:in (the treap)   24 51 26 7 48 25   [[%both this none] [none this]]        the compiler's
+    sorted                7 24 25 26 48 51   [[%both this none] [%both none this]]
+    LS (insertions)       48 25 24 51 26 7   [[this none] [%both none this]]        the model over LS
+`lemmas/Compiler/CompSetTreap.lean`: `TSet`, the computable set in the pill's order (the order
+of `CSet`: `ts_toList_cs`).  Guard: `lemmas/Ska/SccLoopShapeRingCheck.lean`.
+
+Clause (iv) and the value again, `sweepcls.py --lean4` over `TSet` (the compiler's order) and
+over `LS` (the control), on the shape dumps of track I19:
+
+corpus      comp  (iv) false  pair is not the compiler's, TSet   the same over LS
+loop         109      0            0                               0   (committed guards, `colOk`)
+hint          41      0            0                               0
+small         15      0            0                               0
+ring          31      0            0                               1   (`ring6`, `%may`)
+extra         28      0            0                               0
+flag         113      0            0                               0
+meet         111      0            0                              15   (11 `%may`, 4 `%must`, 10 cases)
+calleecomp   321      0            0                               0
+total        769      0            0                              16
+Not evaluated: pess, pess-fast (18 compiles, no shape dump), real (1,656 compiles).

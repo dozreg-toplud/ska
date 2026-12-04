@@ -88,7 +88,7 @@ def cfgOf (a : Any) : SccCfg :=
   ⟨mem.map (·.bell),
    fun k => ((cs.find? fun a' => bellOf a' == some k).bind decInfo).getD bunt,
    { e with sof := fun _ _ _ b _ => soft.contains b.toNoun },
-   ShapeCheck.shapeXOf a.cs mem out⟩
+   ShapeCheck.shapeXOf ShapeData.codes a.cs mem out⟩
 
 /-- **`compRealS` with `laze := lazeRealG`, over `LS`, `FM`** (the `Option` kept). -/
 def compRealSL (c : SccCfg) (snd : Nomm → NeedOrd → Bool) (b : Noun) (mode : Mode) (vn vs : Noun → NeedOrd) :

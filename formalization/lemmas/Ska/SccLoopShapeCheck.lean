@@ -1,6 +1,7 @@
 import lemmas.Ska.SccLoopShape
 import lemmas.Ska.SccLoopShapeData
 import lemmas.Ska.SccLoopRealCheck
+import lemmas.Compiler.CompSetTreap
 
 /-! # The sweeps' compile of a real member against the real compiler (README Gaps 21.18)
 
@@ -8,8 +9,8 @@ The dumps of `SccLoopShapeData.lean` (`tools/hoon/sccreal.py OUT --shape-lib`: e
 `%may` compile of `member` on the 18 formulas of `tools/hoon/sccloop.py`): per compile the nomm,
 the `laze` of `+run-shape`, `collapsed`, `shape`, the raw `sur`, `id-gen` and `sofs` after the run,
 the views and the outside callees, the code table the compiles reach, and at the product `keep`,
-`was`, the `sur` put, `moved`, the entry, the need put `np` and `chg`.  Checked over the
-computable set `LS`, with the call environment `envOf` of the `%done` check
+`was`, the `sur` put, `moved`, the entry, the need put `np` and `chg`.  Checked over a computable
+set `S` (a parameter of `runOk` and `colOk`), with the call environment `envOf` of the `%done` check
 (`SccLoopRealCheck.lean`: `envView` of the outside callees at the members' views) and the
 `ShapeX` of the dumps (`jet` as `+run-shape` reads it, `cod` the code table's nomms):
 
@@ -17,38 +18,49 @@ computable set `LS`, with the call environment `envOf` of the `%done` check
 * `colOk`: `collapseOf` (fuel `64`) on it gives `collapsed`, `bakeNeedOrd` gives `shape`,
   `sureOfS` gives `sur`: so `lazeRealG` gives `(collapsed, sur)`;
 * `prodOk`: the model's `member` logic (`Ska/SccLoop.lean`) on the compile's `Out` gives the dumped
-  `sur` put, `moved`, `np` and `chg` (`top` the view of the members, `prev` the entry). -/
+  `sur` put, `moved`, `np` and `chg` (`top` the view of the members, `prev` the entry).
+
+THE SET (track I20).  The guards are stated at `S := TSet` (`Compiler/CompSetTreap.lean`), the
+computable canonical treap, whose `toList` is the order of the theorems' `CSet` (`ts_toList_cs`):
+the order of `+rep:in`.  They were stated over the list set `LS`, whose order is that of the
+insertions.  `sureOfS` (the `+rep:in` of `+inter1-to-inter2`) does not commute, so over `LS` the
+guards tested another function than `lazeReal`: on these 109 compiles the two agree (the guards
+over `LS` below), on `ring6` they do not (`Ska/SccLoopShapeRingCheck.lean`). -/
 
 namespace Formalization.SkaModel.SccLoop.ShapeCheck
 
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.SkaModel.SccLoop
 open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.ShapeData
+open Formalization.Compiler (TSet)
 
-/-- A `laze` with its sets sorted, as the dumps print it. -/
-def lazeNL : Laze LS → Noun
-  | Laze.mk s f b => C (C s.ned.toNoun (listNat (norm s.lok.l))) (C (forksN f) (bondsN b))
+/-- A `laze` as the dumps print it, each set as the list `nrm (toList lok)`: `norm` for a dump
+with sorted sets, `id` for a dump that lists a set in the order of `+rep:in`
+(`sccreal.py --shape-lean .. --rep`), which then compares the ORDER of every set too. -/
+def lazeN {S : Type} [HoonSet S] (nrm : List Nat → List Nat) : Laze S → Noun
+  | Laze.mk s f b => C (C s.ned.toNoun (listNat (nrm (HoonSet.toList s.lok)))) (C (forksN f) (bondsN b))
 where
   listNat : List Nat → Noun
     | [] => A 0
     | x :: r => C (A x) (listNat r)
-  forksN : List ((Nat × Laze LS) × (Nat × Laze LS)) → Noun
+  forksN : List ((Nat × Laze S) × (Nat × Laze S)) → Noun
     | [] => A 0
-    | ((oy, ly), (on, ln)) :: rest => C (C (C (A oy) (lazeNL ly)) (C (A on) (lazeNL ln))) (forksN rest)
-  bondsN : List (Nat × Laze LS) → Noun
+    | ((oy, ly), (on, ln)) :: rest =>
+      C (C (C (A oy) (lazeN nrm ly)) (C (A on) (lazeN nrm ln))) (forksN rest)
+  bondsN : List (Nat × Laze S) → Noun
     | [] => A 0
-    | (o, l) :: rest => C (C (A o) (lazeNL l)) (bondsN rest)
+    | (o, l) :: rest => C (C (A o) (lazeN nrm l)) (bondsN rest)
 
-/-- The code table of a case: `[bell nomm pure]`. -/
-def codeOf (cs : String) : List (Noun × Noun) :=
-  (((codes.find? (·.1 == cs)).map (·.2)).getD []).filterMap fun s =>
+/-- The code table of a case of the tables `cds`: `[bell nomm pure]`. -/
+def codeOf (cds : List (String × List String)) (cs : String) : List (Noun × Noun) :=
+  (((cds.find? (·.1 == cs)).map (·.2)).getD []).filterMap fun s =>
     match nounOfStr s with
     | Noun.cell k (Noun.cell n _) => some (k, n)
     | _ => none
 
 /-- The `ShapeX` of a compile: `jet` from the views and the outside callees, `cod` the code table. -/
-def shapeXOf (cs : String) (mem out : List Ent) : ShapeX :=
+def shapeXOf (cds : List (String × List String)) (cs : String) (mem out : List Ent) : ShapeX :=
   ⟨fun b => ((look (mem ++ out) b.toNoun).map (·.jet)).getD false,
-   fun b => ((codeOf cs).find? (·.1 == b.toNoun)).bind fun p => nommOf p.2⟩
+   fun b => ((codeOf cds cs).find? (·.1 == b.toNoun)).bind fun p => nommOf p.2⟩
 
 /-- A decoded sweep compile. -/
 structure Dec where
@@ -88,24 +100,27 @@ def decode (r : ShapeRec) : Option Dec :=
     ⟨if r.must then Mode.must else Mode.may, capeOf c, d, nm, col, sh, sur, mem, out, was, fsur, prev, np⟩
   | _ => none
 
-/-- The model's run of `+run-shape` on a compile. -/
-def runOf (r : ShapeRec) (d : Dec) : Option (Laze LS × RSt LS) :=
-  runShape (S := LS) (shapeEnvOf (shapeXOf r.cs d.mem d.out) (envOf d.mem d.out)) Option.none d.nm GoalS.done rsSt0
+/-- The model's run of `+run-shape` on a compile, over the set `S`, with the code tables `cds`. -/
+def runOf (S : Type) [HoonSet S] (cds : List (String × List String)) (r : ShapeRec) (d : Dec) :
+    Option (Laze S × RSt S) :=
+  runShape (S := S) (shapeEnvOf (shapeXOf cds r.cs d.mem d.out) (envOf d.mem d.out)) Option.none d.nm GoalS.done rsSt0
 
-/-- **The run**: the dumped `laze`, `id-gen` and `sofs`. -/
-def runOk (r : ShapeRec) : Bool :=
+/-- **The run**: the dumped `laze` (its sets through `nrm`, see `lazeN`), `id-gen` and `sofs`. -/
+def runOk (S : Type) [HoonSet S] (nrm : List Nat → List Nat) (cds : List (String × List String))
+    (r : ShapeRec) : Bool :=
   match decode r with
   | none => false
-  | some d => match runOf r d with
+  | some d => match runOf S cds r d with
     | none => false
-    | some (l, st) => lazeNL l == nounOfStr r.l && st.idg == r.idg && norm st.sofs.l == r.sofs
+    | some (l, st) => lazeN nrm l == nounOfStr r.l && st.idg == r.idg && norm (HoonSet.toList st.sofs) == r.sofs
 
-/-- **`lazeRealG` on the compile**: `(collapsed, sur)`, and `shape` its `+bake-need-ord`. -/
-def colOk (r : ShapeRec) : Bool :=
+/-- **`lazeRealG` on the compile**, over the set `S`: `(collapsed, sur)`, and `shape` its
+`+bake-need-ord`. -/
+def colOk (S : Type) [HoonSet S] (cds : List (String × List String)) (r : ShapeRec) : Bool :=
   match decode r with
   | none => false
   | some d =>
-    lazeRealG (S := LS) (shapeXOf r.cs d.mem d.out) d.mode (envOf d.mem d.out) ⟨d.nm, d.cape, d.data, 64⟩
+    lazeRealG (S := S) (shapeXOf cds r.cs d.mem d.out) d.mode (envOf d.mem d.out) ⟨d.nm, d.cape, d.data, 64⟩
         == some (d.col, d.sur) &&
       bakeNeedOrd d.col (Sock.mk d.cape d.data) == d.shape
 
@@ -130,8 +145,12 @@ def prodOk (r : ShapeRec) : Bool :=
 #guard recs.length = 109
 #guard (recs.filter (·.must)).length = 68
 #guard recs.all fun r => (decode r).isSome
-#guard recs.all runOk
-#guard recs.all colOk
+#guard recs.all (runOk TSet norm codes)
+#guard recs.all (colOk TSet codes)
+-- over the list set `LS` (the order of the insertions) the same holds on this corpus: no compile
+-- of the 109 tells the two orders apart (`ring6` does: `Ska/SccLoopShapeRingCheck.lean`)
+#guard recs.all (runOk LS norm codes)
+#guard recs.all (colOk LS codes)
 #guard recs.all prodOk
 
 /-! The corpus: 27 compiles with an entry; `need-pessimized` is `need-new` (`shape`) on every
