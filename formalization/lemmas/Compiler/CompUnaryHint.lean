@@ -21,11 +21,14 @@ threaded part (`cu_trap_dirTG`, `cu_gate_dirTG`, `CompUnaryDirG.lean`).  The hin
 * `hintKeyBells` (the callees whose need the call reads, under hints too: `keyBells` with the hint
   cases), `meanBells` (the trap bells of the constant `%mean`s), `hintBells_sub_infos` (every callee
   under a hint is a `%2` info bell, so it has a code entry in a closed table).
-* **`hintCallsM_of_E`**: `HintCallsM` at `EnvE` / `ExtE` from the callees' facts through rings
-  (the code entry, `RingAtG`, the ring equation at every callee of `hintBells`), the code entries of
-  the constant `%mean` traps, the need and `CallAt` of the callees of `hintKeyBells`; the push of
-  `sof` at every rest from `CodeAna` (`sof_pushG`, `soundFarRet_of` on the hinted subject formula).
-  It is `dirCallsTG_of_E` with `sofAllG_of_arms` and `sofArms_code` on the hinted class.
+* `hintSoundM_of_ana` (K21): `HintSoundM .. (sfSnd CODE)` from `CodeAna`, at either `mono`.
+* **`hintCallsM_of_E`** (K21: ONE recursion over `mono`, any `E`, `Y`): `HintCallsM mo` from the
+  callees' facts (`F` at every callee of `hintBells`, `K` at every callee of `hintKeyBells`), the
+  code entries of the constant `%mean` traps, at `|` `HintNoSoft` (`sof` false at every direct call
+  with no memo key, a constant at every `%mean`), and the per-call step as a hypothesis.  The step
+  at `&` on `EnvE` / `ExtE` is `callOkTG_of_ana` (through rings: the code entry, `RingAtG`, the ring
+  equation, the need and `CallAt`; the push of `sof` at every rest from `CodeAna`, `sof_pushG`,
+  `soundFarRet_of` on the hinted subject formula).
 * **`cu_gate_hint_sccDS`**: the hinted twin of `cu_gate_dir_sccDS`: the gate with the misses
   discharged from the table of callees (`CalleeHSDS`, `AnyCalleeH` of `hintKeyBells`).
 -/
@@ -44,6 +47,17 @@ theorem finishLUCH_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : N
     finishLUCH (S := CSet) (Map := TreapMap mugF) env snd nm
       = finishLUR (S := CSet) (runLCH env snd true Option.none) nm := rfl
 
+/-- **`HintSoundM` from the state's `CodeAna`** (K21), at either `mono`: on a nomm of `HintOkM`
+whose direct calls have code entries (`HintCallsM mo`, any `E`, `Y`, `ms`), `+sound` is
+`sfSnd cod` under every kept hint and at both parts of every `%mean` (`hintSound_of_tabM` on the
+table `sfTable_code`, the callees' nomm entries by `entries_of_callsM`), and `sfSnd cod p [%none ~]`
+holds at a `%mean` (`sfSnd_none`). -/
+theorem hintSoundM_of_ana {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (hana : CodeAna cod) {mo : Bool} {env : CallEnv} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    (n : Nomm) (hn : HintOkM n = true) (ms : Option Nomm) (hd : HintCallsM mo env cod ctx E Y ms n) :
+    HintSoundM env ctx (sfSnd cod) n :=
+  hintSound_of_tabM h7 hcode (sfTable_code hana) n (noAx0_of_hintM n hn) (entries_of_callsM hana n hn ms hd)
+
 /-- **The gate of `+compile-unary` at a hinted key, threaded, through rings** (`cu_gate_dirTG` at
 the hinted run): a nomm of `HintOkM` whose direct calls meet `CallOkTG` (`HintCallsM`, the rest
 predicate `E` true at the start, any `Y` with `YOk`), the code table with `CodeAna`; the result is
@@ -60,7 +74,8 @@ theorem cu_gate_hintM (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv
   have h7 : slot? 7 (cuCtx FUNC SCC CODE LSR JH NM) = some compK := rfl
   have hcode : slot? 52 (cuCtx FUNC SCC CODE LSR JH NM) = some CODE := by simp [cuCtx, nock_exec]
   exact cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E Y (hY Option.none) hE0
-    (comp_run_hint_anaM (mo := true) h7 hcode hana env E Y hY n hn Option.none [] hd) hcsi hgot hv
+    (comp_run_hintM (mo := true) h7 hcode env (sfSnd CODE) E Y hY n hn Option.none [] hd
+      (hintSoundM_of_ana h7 hcode hana n hn Option.none hd)) hcsi hgot hv
 
 /-! ## The callees under hints -/
 
@@ -145,143 +160,194 @@ theorem hintBells_sub_infos : ∀ (n : Nomm) (b : Bell), b ∈ hintBells n → b
 
 /-! ## The calls of a hinted nomm, discharged from the cache -/
 
-/-- **`HintCallsM` at `EnvE` from the callees' facts through rings** (`dirCallsTG_of_E` on the
-hinted class, with the push of `sof` from `CodeAna`): every callee of `hintBells` has a code entry,
-the ring facts `RingAtG` and the ring equation; every trap of a constant `%mean` has a code entry;
-every callee whose need the call reads (`hintKeyBells`) has a need and `CallAt` (readable at the
-start, or compiled by the call); `msup`, if any, has `NoAx0` and callees with code entries. -/
-theorem hintCallsM_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE JH : Noun}
+/-- **No soft event at `mono` `|`** (K21; the model facts the n-ary class asks, K18 3.2): `sof` is
+false at every direct call with no memo key, under hints too, at the `made` of the `sup` its run
+gets and at the callee's need; and every `%mean` has a constant (`+mean-konst`). -/
+def HintNoSoft (env : CallEnv) : Option Nomm → Nomm → Prop
+  | ms, Nomm.cons p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | ms, Nomm.n2 p q Option.none => HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | ms, Nomm.n2 p q (some (b, k)) =>
+      (k = Option.none → ∀ nb, env.need b = some nb → env.sof (made p ms) p q b nb = false) ∧
+        HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | ms, Nomm.n3 p => HintNoSoft env ms p
+  | ms, Nomm.n4 p => HintNoSoft env ms p
+  | ms, Nomm.n5 p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | ms, Nomm.n6 p q r => HintNoSoft env ms p ∧ HintNoSoft env ms q ∧ HintNoSoft env ms r
+  | ms, Nomm.n7 p q => HintNoSoft env ms p ∧ HintNoSoft env (some p) q
+  | ms, Nomm.n10 _ v q => HintNoSoft env ms v ∧ HintNoSoft env ms q
+  | ms, Nomm.n11s _ q _ => HintNoSoft env ms q
+  | ms, Nomm.n11d _ h q _ => HintNoSoft env ms h ∧ HintNoSoft env ms q
+  | ms, Nomm.n12 p q => HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | ms, Nomm.mean p b q _ k => (meanKonst env b k).isSome = true ∧ HintNoSoft env ms p ∧ HintNoSoft env ms q
+  | _, _ => True
+
+/-- **A nomm of the class with no `%mean`** (`HintOkC`) is in `HintOkM`, has no trap of a constant
+`%mean`, and with no direct call (`hintBells n = []`) it has no soft event at `mono` `|`. -/
+theorem noMean_of_okC : ∀ (n : Nomm), HintOkC n = true →
+    HintOkM n = true ∧ meanBells n = [] ∧ ∀ (env : CallEnv) (ms : Option Nomm), hintBells n = [] → HintNoSoft env ms n := by
+  intro n
+  induction n with
+  | n2 p q info ihp ihq =>
+    rcases info with _ | ⟨b, k⟩ <;>
+      simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft]
+  | _ => simp_all [HintOkC, HintOkM, meanBells, hintBells, HintNoSoft]
+
+/-- **The per-call step at `mono` `&` on `EnvE`, through rings** (the step of `hintCallsM_of_E`
+at `&`): the callee's code entry, `RingAtG` and the ring equation; on a key that is not a cell the
+need and `CallAt` (readable at the start, or compiled by the call); the push of `sof` at every rest
+from `CodeAna` (`sof_pushG`, `+sound-far` returning on the hinted subject formula). -/
+theorem callOkTG_of_ana {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {CODE COLE JH : Noun}
     (hcode : slot? 52 ctx = some CODE) (hana : CodeAna CODE)
     (he : EnvFrom env CODE COLE) (hcl : slot? 6846 ctx = some COLE)
-    (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} :
+    (hjh : slot? 54 ctx = some JH) {R : GenRest → Prop} {x0 : GenRest} (ms : Option Nomm) (p q : Nomm) (b0 : Bell)
+    (k : Option Noun)
+    (hb : (∃ c, codeOf CODE b0 = some c) ∧ RingAtG COLE JH b0 ∧ env.ring b0 = ringOf COLE b0)
+    (hk : (∀ c d, k ≠ some (C c d)) → ∃ nb, env.need b0 = some nb ∧ CallAt env R ctx x0 b0 nb)
+    (hcp : CallCode CODE env p) (hcq : CallCode CODE env q) (hsf : ∀ nb, SoundFarRet (made p ms) nb CODE) :
+    CallOkTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms p q b0 k := by
+  obtain ⟨⟨c, hc⟩, hrg, hre⟩ := hb
+  obtain ⟨hcd, hcod⟩ := codePure_of he hc
+  have hra := rinAt_of_ringAtG hcl hjh hrg
+  rw [← hre] at hra
+  have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
+  obtain ⟨V, hg⟩ := entry_of_codeOf hc
+  have hsb := sofBell_code hana hg
+  by_cases hkc : ∃ c d, k = some (C c d)
+  · obtain ⟨c, d, rfl⟩ := hkc
+    exact callOkTG_of_E (nb := NeedOrd.this) h7 hcd hcod hro hra (fun e => by cases e)
+      (fun h => absurd rfl (h c d))
+  · have hk' : ∀ c d, k ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+    obtain ⟨nb, hnb, hca⟩ := hk hk'
+    exact callOkTG_of_E h7 hcd hcod hro hra
+      (fun e x => sof_pushG h7 hcode env ms p q b0 nb x _ hcp hcq (hsf nb) (needSoftRet_of nb (env.sure b0) hsb.2))
+      (fun _ => ⟨hnb, hca⟩)
+
+/-- **`HintCallsM` at either `mono` from the callees' facts, the per-call step a hypothesis**
+(K21: one recursion over `mo`, any `E`, `Y`).  `F` holds at every callee of `hintBells` (it gives a
+code entry), `K` at every callee whose need the call reads (`hintKeyBells`); every trap of a
+constant `%mean` has its code entry; `msup`, if any, has `NoAx0` and callees with code entries; at
+`mono` `|` the nomm has no soft event (`HintNoSoft`: at `|` neither `sof` false nor the constant of
+a `%mean` is derivable).  The step `hstep` gets, for a direct call, `F` and `K` of its callee, the
+code entries of the calls of both parts, `+sound-far` returning on the hinted subject formula
+(from `CodeAna`), and at `|` `sof` false at a call with no memo key.  At `&` on `EnvE` the step is
+`callOkTG_of_ana` (the old statement of this lemma); at `|` on a nomm with no direct call it is
+vacuous (`oneRunS_of_noCall`, through `oneRunS_of_step`, `CompSccOfSoftOneRun.lean`). -/
+theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (hana : CodeAna CODE)
+    {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {F K : Bell → Prop}
+    (hF : ∀ b, F b → ∃ c, codeOf CODE b = some c)
+    (hstep : ∀ (ms : Option Nomm) (p q : Nomm) (b : Bell) (k : Option Noun), F b →
+      ((∀ c d, k ≠ some (C c d)) → K b) → CallCode CODE env p → CallCode CODE env q →
+      (∀ nb, SoundFarRet (made p ms) nb CODE) →
+      (mo = false → k = Option.none → ∀ nb, env.need b = some nb → env.sof (made p ms) p q b nb = false) →
+      CallOkMo mo env CODE ctx E Y ms p q b k) :
     ∀ (ms : Option Nomm) (n : Nomm), HintOkM n = true →
-      (∀ b ∈ hintBells n, (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b) →
-      (∀ b ∈ meanBells n, ∃ c, codeOf CODE b = some c) →
-      (∀ b ∈ hintKeyBells n, ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb) →
+      (∀ b ∈ hintBells n, F b) → (∀ b ∈ meanBells n, CodePure CODE env b) → (∀ b ∈ hintKeyBells n, K b) →
       (∀ m, ms = some m → Bake.NoAx0 m ∧ ∀ b ∈ hintBells m, ∃ c, codeOf CODE b = some c) →
-      HintCallsM true env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
-  | ms, Nomm.cons p q, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+      (mo = false → HintNoSoft env ms n) →
+      HintCallsM mo env CODE ctx E Y ms n
+  | ms, Nomm.cons p q, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | _, Nomm.n0 _, _, _, _, _, _ => trivial
-  | _, Nomm.n1 _, _, _, _, _, _ => trivial
-  | ms, Nomm.n2 p q Option.none, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | _, Nomm.n0 _, _, _, _, _, _, _ => trivial
+  | _, Nomm.n1 _, _, _, _, _, _, _ => trivial
+  | ms, Nomm.n2 p q Option.none, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | ms, Nomm.n2 p q (some (b0, k)), hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_cons, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    have P := hintCallsM_of_E h7 hcode hana he hcl hjh (R := R) (x0 := x0) ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
-      (fun b h => hm b (Or.inl h)) (fun b h => hk b (Or.inr (Or.inl h))) hms
-    have Q := hintCallsM_of_E h7 hcode hana he hcl hjh (R := R) (x0 := x0) ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h)))
-      (fun b h => hm b (Or.inr h)) (fun b h => hk b (Or.inr (Or.inr h))) hms
+    have P := hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inr (Or.inl h)))
+      (fun b h => hm b (Or.inl h)) (fun b h => hk b (Or.inr (Or.inl h))) hms (fun e => (hns e).2.1)
+    have Q := hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr (Or.inr h)))
+      (fun b h => hm b (Or.inr h)) (fun b h => hk b (Or.inr (Or.inr h))) hms (fun e => (hns e).2.2)
     have ent : ∀ b, (∃ c, codeOf CODE b = some c) → ∃ m, nommOf CODE b = some m := fun b ⟨c, hc⟩ => by
       obtain ⟨V, hg⟩ := entry_of_codeOf hc
       exact (sofBell_code hana hg).1
-    obtain ⟨⟨c, hc⟩, hrg, hre⟩ := hb b0 (Or.inl rfl)
-    obtain ⟨hcd, hcod⟩ := codePure_of he hc
-    have hra := rinAt_of_ringAtG hcl hjh hrg
-    rw [← hre] at hra
-    have hro : RinOk (env.ring b0) := by rw [hre]; exact hrg.2.1
-    have hcp := callCode_of_hintM (ctx := ctx) p hn.1 ms P
-    have hcq := callCode_of_hintM (ctx := ctx) q hn.2 ms Q
-    obtain ⟨V, hg⟩ := entry_of_codeOf hc
-    have hsb := sofBell_code hana hg
     have hsf : ∀ nb, SoundFarRet (made p ms) nb CODE := fun nb => by
       rcases made_cases p ms with e | ⟨m, rfl, e⟩
       · rw [e]
         exact soundFarRet_of (sfClosed_of_table (sfTable_code hana) 3 p (sfNoAx0_of_noAx0 p (noAx0_of_hintM p hn.1))
-          fun b mem => ent b (hb b (Or.inr (Or.inl (sfBells_hint p b mem)))).1) nb
+          fun b mem => ent b (hF b (hb b (Or.inr (Or.inl (sfBells_hint p b mem)))))) nb
       · rw [e]
         exact soundFarRet_of (sfClosed_of_table (sfTable_code hana) 3 m (sfNoAx0_of_noAx0 m (hms m rfl).1)
           fun b mem => ent b ((hms m rfl).2 b (sfBells_hint m b mem))) nb
-    have hcall : CallOkTG env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms p q b0 k := by
-      by_cases hkc : ∃ c d, k = some (C c d)
-      · obtain ⟨c, d, rfl⟩ := hkc
-        exact callOkTG_of_E (nb := NeedOrd.this) h7 hcd hcod hro hra (fun e => by cases e)
-          (fun h => absurd rfl (h c d))
-      · have hk' : ∀ c d, k ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
-        obtain ⟨nb, hnb, hca⟩ := hk b0 (Or.inl (by rw [keyHead_of_ne hk']; exact List.mem_singleton_self _))
-        exact callOkTG_of_E h7 hcd hcod hro hra
-          (fun e x => sof_pushG h7 hcode env ms p q b0 nb x _ hcp hcq (hsf nb) (needSoftRet_of nb (env.sure b0) hsb.2))
-          (fun _ => ⟨hnb, hca⟩)
-    exact ⟨hcall, P, Q⟩
-  | ms, Nomm.n3 p, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn hb hm hk hms
-  | ms, Nomm.n4 p, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn hb hm hk hms
-  | ms, Nomm.n5 p q, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hstep ms p q b0 k (hb b0 (Or.inl rfl))
+        (fun hk' => hk b0 (Or.inl (by rw [keyHead_of_ne hk']; exact List.mem_singleton_self _)))
+        (callCode_of_hintM (ctx := ctx) p hn.1 ms P) (callCode_of_hintM (ctx := ctx) q hn.2 ms Q) hsf
+        (fun e => (hns e).1), P, Q⟩
+  | ms, Nomm.n3 p, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms p hn hb hm hk hms hns
+  | ms, Nomm.n4 p, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms p hn hb hm hk hms hns
+  | ms, Nomm.n5 p q, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.n6 p q r, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | ms, Nomm.n6 p q r, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
-        (fun b h => hm b (Or.inl (Or.inl h))) (fun b h => hk b (Or.inl (Or.inl h))) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h)))
-        (fun b h => hm b (Or.inl (Or.inr h))) (fun b h => hk b (Or.inl (Or.inr h))) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms r hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.n7 p q, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1.1 (fun b h => hb b (Or.inl (Or.inl h)))
+        (fun b h => hm b (Or.inl (Or.inl h))) (fun b h => hk b (Or.inl (Or.inl h))) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.1.2 (fun b h => hb b (Or.inl (Or.inr h)))
+        (fun b h => hm b (Or.inl (Or.inr h))) (fun b h => hk b (Or.inl (Or.inr h))) hms (fun e => (hns e).2.1),
+      hintCallsM_of_E hana hF hstep ms r hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2.2)⟩
+  | ms, Nomm.n7 p q, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh (some p) q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) fun m e => by
-          cases e; exact ⟨noAx0_of_hintM p hn.1, fun b h => (hb b (Or.inl h)).1⟩⟩
-  | ms, Nomm.n10 _ v q, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep (some p) q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) (fun m e => by cases e; exact ⟨noAx0_of_hintM p hn.1, fun b h => hF b (hb b (Or.inl h))⟩) (fun e => (hns e).2)⟩
+  | ms, Nomm.n10 _ v q, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms v hn.1.2 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.n11s _ q _, hn, hb, hm, hk, hms => hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn hb hm hk hms
-  | ms, Nomm.n11d _ hh q _, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms v hn.1.2 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | ms, Nomm.n11s _ q _, hn, hb, hm, hk, hms, hns => hintCallsM_of_E hana hF hstep ms q hn hb hm hk hms hns
+  | ms, Nomm.n11d _ hh q _, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms hh hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.n12 p q, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms hh hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | ms, Nomm.n12 p q, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    exact ⟨hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
-        (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
-        (fun b h => hk b (Or.inr h)) hms⟩
-  | ms, Nomm.mean p b0 q _ k, hn, hb, hm, hk, hms => by
-    simp only [HintOkM, Bool.and_eq_true] at hn
+    exact ⟨hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h)) (fun b h => hm b (Or.inl h))
+        (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h)) (fun b h => hm b (Or.inr h))
+        (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2)⟩
+  | ms, Nomm.mean p b0 q _ k, hn, hb, hm, hk, hms, hns => by
+    simp only [HintOkM, Bool.and_eq_true] at hn; simp only [HintNoSoft] at hns
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    refine ⟨⟨fun hks => ?_, nofun⟩,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
-        (fun b h => hm b (Or.inr (Or.inl h))) (fun b h => hk b (Or.inl h)) hms,
-      hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))
-        (fun b h => hm b (Or.inr (Or.inr h))) (fun b h => hk b (Or.inr h)) hms⟩
-    obtain ⟨c, hc⟩ := hm b0 (Or.inl (by simp [hks]))
-    exact (codePure_of he hc).1
+    exact ⟨⟨fun hks => hm b0 (Or.inl (by simp [hks])), fun e => (hns e).1⟩,
+      hintCallsM_of_E hana hF hstep ms p hn.1 (fun b h => hb b (Or.inl h))
+        (fun b h => hm b (Or.inr (Or.inl h))) (fun b h => hk b (Or.inl h)) hms (fun e => (hns e).2.1),
+      hintCallsM_of_E hana hF hstep ms q hn.2 (fun b h => hb b (Or.inr h))
+        (fun b h => hm b (Or.inr (Or.inr h))) (fun b h => hk b (Or.inr h)) hms (fun e => (hns e).2.2)⟩
 
 /-! ## The hinted gate with the misses discharged -/
 
@@ -307,15 +373,21 @@ theorem cu_gate_hint_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 M
             fun st => C (C st.toNoun NM) CA' := by
   have h7 : slot? 7 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some compK := rfl
   have hcode : slot? 52 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some CODE := by simp [cuCtx, nock_exec]
-  have hd := hintCallsM_of_E h7 hcode hana he (cuCtx_cole hcl) (cuCtx_hot FUNC SCC CODE (C JETS CALLS) JH NM)
-    (R := RKD SC0 MO0 inl (fun _ => False)) (x0 := cuRest CA) Option.none n hn hcr hmean
+  have hd := hintCallsM_of_E (mo := true) hana
+    (F := fun b => (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
+    (K := fun b => ∃ nb, env.need b = some nb ∧ CallAt env (RKD SC0 MO0 inl (fun _ => False))
+      (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b nb)
+    (fun b h => h.1)
+    (fun ms p q b k hb hk hcp hcq hsf _ => callOkTG_of_ana h7 hcode hana he (cuCtx_cole hcl)
+      (cuCtx_hot FUNC SCC CODE (C JETS CALLS) JH NM) ms p q b k hb hk hcp hcq hsf)
+    Option.none n hn hcr (fun b hb => by obtain ⟨c, hc⟩ := hmean b hb; exact (codePure_of he hc).1)
     (fun b hb => by
       rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
       · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
       · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
           calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hsg hht (hT b' hD')) hD
             (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩)
-    (fun m e => by cases e)
+    (fun m e => by cases e) (fun e => by cases e)
   have hE : EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA) (cuRest CA) :=
     ⟨hE0, ext_refl _, rKP_empty.2 hR0, hD0⟩
   obtain ⟨x', ⟨hext, hEE⟩, h⟩ := cu_gate_hintM FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V env n hgot hv hcsi

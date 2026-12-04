@@ -1650,7 +1650,18 @@ equation needs it against `callLR`, and the hint cases of `runLCS2` lifted).  On
 (`tools/hoon/scchintdump.txt`, the 33 one-bell compiles of `tools/hoon/onecallee.txt`) 11 of 33
 have a nomm of `HintOkM` with no deferred `%mean` and `soft.gen` empty after the run; the other
 22 have a soft event (a keyless direct call with `sof` yes), so they need the soft shape (K14's
-table).
+table).  K21 (2026-12-04): `hs` IS A THEOREM (`hintSoundM_of_ana`, `Compiler/CompUnaryHint.lean`:
+`HintSoundM .. (sfSnd CODE)` from `CodeAna` and the code entries of the calls), and
+`oneRunS_of_step` gives `OneRunS` at `sfSnd CODE` from `InlGateSt`, `hcoh`, `CodeAna`, `HintNoSoft`
+and the per-call step (`CallOkTNG` of one direct call at `EMD`, a hypothesis).
+`hintCallsM_of_E` is one recursion over `mono` with `E`, `Y` free and the per-call step a
+hypothesis; at `|` it asks `HintNoSoft` (`sof` false at every direct call with no memo key, a
+constant at every `%mean`).  `oneRunS_of_noCall`: `OneRunS` at a callee whose nomm has NO direct
+call (7 of the 11 soft-event-free one-bell compiles) from `InlGateSt`, `hcoh` and `CodeAna`
+alone.  Left: (i) `InlGateSt.inlM` and `hcoh` (N2: the entries clause in `RInl`); (ii) a callee
+WITH a direct call (4 of the 11): `hd` needs the induction hypothesis `CCBelowD`, which
+`OneCalleeS` does not pass to `OneRunS` (the statement change is in the K21 report, section 5),
+and `callOkTN_of_IP` at `CallOkTNG`; (iii) the 22 compiles with a soft event.
 
 
 
