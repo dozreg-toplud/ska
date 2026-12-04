@@ -1879,7 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
-- F11, OPEN (found by track I22, 2026-12-04, second session, while deriving the pill-link leaves;
+- THE GATE LEAVES AFTER TRACK I23 (2026-12-04, late): 9 stand, and NONE speaks of what the gate
+  returns any more.  `GateLeaves`: `inl0` (state fact, keeper `reachInl_of`), `agree0` (the cache
+  BEFORE the gate agrees with the table: `AgreeE (envTab ..) (cuRest (cacheNoun st.cache))`; no
+  keeper yet, a fact of the table model along the pokes), `scc` (at the record's environment;
+  its loop case carries the named model fact `LoopEnvIs`, in content F8), `one` (asked at a miss
+  only), `cls`, `callees` (`InSc st.cache.sccs b' ∧ ∃ nb, (envTab ..).need b' = some nb`, no pill
+  run; `InSc` not derived: it needs `SccsClosedM` and the calls of the entry).  `TableLeaves`:
+  `ans`, `oneOut`, `loop`.  DERIVED since I22: `agree` (`sccRet_of_case`: hit from `agree0`, loop
+  from `agreeIP_uni` and `LoopEnvIs`, one bell by `agreeE_putOne`), `top` (below), the first
+  disjunct of `callees` (`anyCalleeH_read`).  `sccCase_run17` is at the gate's own state
+  (`PGood6`, `st.hot = A 0`, the key in `sccs.cache`): both kinds of `UnaryRun` pair, no `I17`.
+- F11, REPAIRED (track I23, the same day).  THE REPAIR: the field `top : TopDecSh ..` is
+  `nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun` in
+  `UnaryGateAtStr`, `UnaryGateAtS`, `GateRest5`, `GateRest5Sw`, `GateRest8`, `GateRestH` (its
+  readers all went through `nmDec_of_top`), derived by `maps_of_out` at a hit, a loop and a one
+  bell compile.  No field asks `runLC` any more (the second part below).  EVERY OTHER FIELD AT A
+  HIT, executed (`tools/hoon/hitfields.hoon`, `hitfields.txt`: 19 pairs of three reached states,
+  13 hits, 6 of them on the two-bell SCC): `csi`, `rest`, `dec`, `nmDec`, `agree`, `callees` hold;
+  `ana`, `means`, `dir`, `hint` are facts of the code table.  `topDecSh_hit_false` stays as the
+  witness; `gateRest8All_false_of_hit` is deleted (`hitscc.txt` still names it).  AS FOUND:
+- F11, as found (track I22, 2026-12-04, second session, while deriving the pill-link leaves;
   `tools/hoon/hitscc.hoon`, `hitscc.txt`; Lean: `Glue.topDecSh_hit_false`,
   `Glue.gateRest8All_false_of_hit`).  THE FIELD `top` (`TopDecSh`) OF THE GATE RECORD `GateRest8`,
   hence `hT.env`, IS FALSE AT A REACHED `UnaryRun` PAIR: after ONE `%full` poke of two mutually
