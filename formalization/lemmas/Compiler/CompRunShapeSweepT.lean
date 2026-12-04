@@ -28,8 +28,9 @@ of `b`.  A member reads `map-local` / `top`; a hit reads the cache (`hit_of_agre
 * `ShapeOKQT Q Qm`: `ShapeOKM` with per-call predicates; **`shapeOKM_of_QT`**.
 * `SweepCallee`, `SweepCallLeftT`, `MeanLeftT`: what one direct call / `%mean` takes.
 * **`needStep_sweep`**, `sureK_sweep`, **`shapeCallT_sweep`**, **`meanNeedT_sweep`**.
-* `SweepLeftT`, **`memSweepCall_of_AT`**: track I's `MemSweepCall` at `RK` (the cache the branch
-  leaves is `CA2`, with `QK` and the members' `sure` entries by `sweepMiss_keeps`).
+* `SweepLeftT`, **`memSweepCall_of_AT`**: track I's `MemSweepCall` over a rest predicate `R` with
+  `RestOK` (track I17; `RK SC0 inl` is the instance; the cache the branch leaves is `CA2`, with
+  `QK` and the members' `sure` entries by `sweepMiss_keeps`).
 -/
 
 namespace Formalization
@@ -343,38 +344,37 @@ def SweepLeftT (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → 
       (MeanLeftT r.scc env RR P S x CA1 (memDCtx SCC (C CODE LSR) JH ML TOP b)) Option.none nm ∧
     (lazeReal xs mode (envSw r xs order kids top st) ⟨nm, cape, DATA, fuel⟩).isSome
 
-/-- **`MemSweepCall` from the threaded branch** (`RK`, `outC := fun _ => []`): the run's rests are
-`SwE env (RK SC0 inl) P S x CA1` (`QK` at `CA1` by `eM_start`), `memShape_branchTF` returns at a
+/-- **`MemSweepCall` from the threaded branch** (a rest predicate `R` with `RestOK`, track I17:
+`RK SC0 inl` or more, such as `Glue.RNest`; `outC := fun _ => []`): the run's rests are
+`SwE env R P S x CA1` (`QK` at `CA1` by `qK_inlKeep`), `memShape_branchTF` returns at a
 cache `CA2` with `SweepMissK` from `CA1`, and `sweepMiss_keeps` gives `QK` and the members' `sure`
 entries there. -/
 theorem memSweepCall_of_AT {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
-    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {P : Noun → Prop}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
+    [RestOK SC0 inl R] {P : Noun → Prop}
     {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hm : mode = Mode.must ∨ mode = Mode.may)
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k) (hre : r.env = env)
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hcn : CodeNomms xs.cod CODE) (hT : TopH top TOP)
-    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE)
-    (h : SweepLeftT r xs order kids inl env (RK SC0 inl) P S x mode top TOP st SCC CODE LSR JH b ML CACHE) :
-    MemSweepCall r xs order kids (fun _ => []) nout env (RK SC0 inl) P S x mode top TOP st keep DN KIDS ML0 CB
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env R P S x) st.ml st.sure ML CACHE)
+    (h : SweepLeftT r xs order kids inl env R P S x mode top TOP st SCC CODE LSR JH b ML CACHE) :
+    MemSweepCall r xs order kids (fun _ => []) nout env R P S x mode top TOP st keep DN KIDS ML0 CB
       SCC CODE LSR JH CACHE0 b ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc, hcalls, hlr⟩ := h
   subst hb
   have hsh : SureHolds (tapList S) st.sure CACHE := by rw [← hrs]; exact hR.1.2.1
-  have hQ0 : QK env (RKP SC0 inl (fun _ => False)) P S x CACHE :=
-    qK_congr (fun y => rKP_empty.symm) hR.1.2.2.2
-  obtain ⟨-, -, hQ1', hS1⟩ := eM_start (Pf := fun _ => False) hPS hQ0 hsh hik
-  have hQ1 : QK env (RK SC0 inl) P S x CA1 := qK_congr (fun y => rKP_empty) hQ1'
+  obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hR.1.2.2.2 hsh hik
   have hS1' : SureHolds r.scc st.sure CA1 := by rw [hrs]; exact hS1
   have hml : MlExact st.ml ML := hR.1.1
   obtain ⟨⟨col, sur⟩, hlr'⟩ := Option.isSome_iff_exists.1 hlr
-  have hs := shapeOKM_of_QT (E := SwE env (RK SC0 inl) P S x CA1) (Rl := fun _ _ => True)
+  have hs := shapeOKM_of_QT (E := SwE env R P S x CA1) (Rl := fun _ _ => True)
     (fun p q b' k sup hq hpp hpq => shapeCallT_sweep hre hrs hset hml hT hQ1 hS1' hq hpp hpq)
     (fun b' k hq => meanNeedT_sweep hre hrs hset hml hT hQ1 hS1' hq k) nm Option.none hcls hcc hcalls
   obtain ⟨st1, y1, -, ⟨CA2, rfl, hM⟩, hbr⟩ := memShape_branchTF mode hm xs.jet xs.cod (envSw r xs order kids top st)
     cape DATA FOL nm fuel keep SCC (C CODE LSR) JH ML TOP CA1 (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) rfl
-    (cod := CODE) (by simp [nock_exec]) hcn hcls hcc (SwE env (RK SC0 inl) P S x CA1) (fun _ _ => True)
+    (cod := CODE) (by simp [nock_exec]) hcn hcls hcc (SwE env R P S x CA1) (fun _ _ => True)
     ⟨fun _ => trivial, fun _ _ => trivial⟩ ⟨CA1, rfl, sweepMiss_refl hQ1⟩ hs col sur hlr'
   obtain ⟨hQ2, hS2⟩ := sweepMiss_keeps hQ1 hS1 hM
   obtain ⟨-, C1, C2, C3, C4, SU, hc2, -⟩ := hQ2.1
