@@ -57,6 +57,14 @@ def SccsGoodM (sccs : FinMap Bell (FinMap Bell Unit)) : Prop :=
   ∀ k S, FinMap.get sccs k = some S → FinMap.get S k = some () ∧
     ∀ k', FinMap.get S k' = some () → FinMap.get sccs k' = some S
 
+/-- **`sccs.cache` is closed under `calls`** (N1; K17's `SccsClosed` on the model's maps): a callee
+of a key of `code` that has an `sccs` entry has an entry.  CHECKED by execution
+(`tools/hoon/sccsclosed.py`).  Kept by `+scc-of` at every bell (`sccOfP_closed`) and, at a state
+whose entries are SCCs of keys (`SccsIs`), by a table that grows (`sccsClosedM_code`). -/
+def SccsClosedM (code : FinMap Bell (VarEntry FinMap)) (sccs : FinMap Bell (FinMap Bell Unit)) : Prop :=
+  ∀ b S e c, FinMap.get sccs b = some S → FinMap.get code b = some e → FinMap.get e.calls c = some () →
+    ∃ S', FinMap.get sccs c = some S'
+
 /-- `nary.cache` is closed under whole SCCs of `sccs.cache`. -/
 def NaryClosedM (nary : FinMap Bell (Straight (TreapMap mugF))) (sccs : FinMap Bell (FinMap Bell Unit)) : Prop :=
   ∀ k s, FinMap.get nary k = some s → ∃ S, FinMap.get sccs k = some S ∧
