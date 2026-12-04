@@ -1879,6 +1879,22 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE GATE LEAVES AFTER TRACK N11 (2026-12-04, second session): 10 stand (`GateLeaves`: `csi`,
+  `agree`, `rest`, `dec`, `top`, `cls`, `callees`; `TableLeaves`: `ans`, `oneOut`, `loop`).
+  `still` is GONE: at a `doneT` bell `tabRun` is the final pass with no sweep, and every reader
+  asks `FinalStillT` only at `doneT = false`.  `loop` asks `NestLoopLeaves` at every `LoopRest`
+  (`low`, `own`, `henv` and five state or definition facts the theorem could supply) and
+  `table_of_leaves` proves the loop gate's conclusion by `sccLoopOut_nest`.  `ans` is NOT
+  reducible to "the table has a state" (`tabOf_done`: that is vacuous at a `doneT` bell); open
+  there: the compile and the finisher answer.  `henv` (checked by the coordinator against the
+  statement): a fact of the MODELS (the table's `env` against the model's loop), not of the
+  state; `tabOf_agree` is `henv` at the table's own ring-free configuration.  The author's
+  "an entry of `nary.cache` is final" is the keeper of the pill link `agree`, not of `henv`.
+  ONE LEMMA blocks both `ans` and `henv`: a ring changes no need and no sure need (`runLCS2`,
+  `runShape`); executed side: `TabModelRegCheck` (X7).  THE ORDER, the user's, 2026-12-04:
+  PILL LINKS FIRST (`csi`, `rest`, `dec`, `top`, then `agree`, `callees`), the model facts after.
+  LAYOUT since `ba7ae234`: the 35 heavy guard and audit files no proof imports are the library
+  `checks/` (not a default target; `lake build checks` at every merge).
 - THE MODELS AGAINST THE COMPILER WITH RINGS (track X7, 2026-12-04, second session, test only;
   `sccreal.py --reg`, `tabdump.py --reg` through `regport.py`; `Ska/SccLoopHintRegCheck.lean`,
   `TabModelRegCheck`, `SoftAgreeRegCheck`, `CollapseRegCheck`): NO guard fails, no case dropped.

@@ -179,13 +179,15 @@ theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : 
 
 /-- **THE LEAVES OF THE LOOP OF ONE SCC `S` AT A NESTED SAMPLE** (track K35): what the loop gate
 takes at a rest `x` with the cache `[NR CR]` where the tower runs `+compile-scc-in` on `S`
-(`LoopRest` at the kind `nestKindOf F st N MONO`, the bells `(P, Pf)` in progress above the height
+(`LoopRest` at a kind `MO0`: a PARAMETER since track N11, so that the record serves the tower at
+`nestKindOf F st N MONO`, `cCBelowD_rNest`, and the field `table` of the gate record, which is at the
+kind `Noun`, `Glue.table_of_leaves`; the bells `(P, Pf)` in progress above the height
 `h` of `S`), for a configuration `r xs order kids nout` and the noun `COLE` of `call.cole`.  The
 side facts of the sample (`LoopSide`) are NOT fields: `loopHyp_nest` derives them from `LoopRest`,
 `SccsGood` and the fields below (`loopSide_of`).  No field asks the conclusion of the tower:
 `own` takes its induction hypothesis at the height of `S`. -/
-structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MONO CODE JETS CALLS JH : Noun)
-    (inl : Noun → Option Nomm) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun) (P Pf : Noun → Prop)
+structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ)
+    (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun) (P Pf : Noun → Prop)
     (x : GenRest) (NR CR : Noun) (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
     (nout : Noun → NeedOrd) (COLE : Noun) : Prop where
   /-- CHOICE of the configuration: the members are the `+tap:in` of the SCC noun. -/
@@ -220,9 +222,9 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MO
   `%done` run), at the tower's rest predicate with the bells in progress, the start state
   `St.empty`, UNDER the induction hypothesis of the tower at the height of the SCC (what `doneCall`
   needs for the nested compiles of a `%done` run). -/
-  own : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h →
+  own : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
     LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
-      (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P x (St.empty : St Noun NeedOrd)
+      (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd)
   /-- MODEL FACT, NOT DERIVED, rests on an invariant the author was asked about (the entries of
   `nary.cache` / `sure.cache` are final once the `+compile-scc-in` that made them has returned):
   the table's `env` holds, at the members, the need and the `sure` the model's loop ends with.
@@ -237,19 +239,20 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MO
 hypothesis of the tower at the height `h` of the SCC: the side facts by `loopSide_of` (at the
 bells in progress `P`, from `LoopRest` and `SccsGood`), the loop's own leaves by
 `loopOwn_of_below`. -/
-theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun}
     {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
     {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
     {nout : Noun → NeedOrd} {COLE : Noun}
-    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
-    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (L : NestLoopLeaves F st env SC0 MO0 CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
     (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
     (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
     (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
-    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) :
+    (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) :
     LoopHyp F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl
-      (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P x (St.empty : St Noun NeedOrd) COLE := by
+      (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd) COLE := by
   have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
   have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hSh k hk ▸ hab.2 k (hab.1 k hp))
   have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH)
@@ -266,35 +269,37 @@ theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO C
 `hgate` and K33's 3.1): `Compiler.SccLoopOut` at the rest where the tower runs the loop of `S`,
 from `NestLoopLeaves` and the induction hypothesis at the height of `S`: `loopHyp_nest`, then
 `sccLoopOut_of_soft2T`. -/
-theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun}
     {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
     {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
     {nout : Noun → NeedOrd} {COLE : Noun}
-    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
-    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (L : NestLoopLeaves F st env SC0 MO0 CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
     (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
     (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
     (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
-    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) :
-    Compiler.SccLoopOut env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S CODE JETS CALLS JH x NR CR := by
+    (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) :
+    Compiler.SccLoopOut env (Compiler.RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR := by
   have H := loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR
   obtain ⟨rk⟩ := H.ranked
   exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay H.doneCall H.sweepMust (L.henv rk)
 
 /-- **The pairs of the map a nested loop returns are `FinW`s**, from the same leaves (the kind's
 leaf of a loop callee): `loopGate_out` at `loopHyp_nest`. -/
-theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun}
     {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
     {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
     {nout : Noun → NeedOrd} {COLE : Noun}
-    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
-    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (L : NestLoopLeaves F st env SC0 MO0 CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
     (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
     (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
     (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
-    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) {M T : Noun}
+    (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) {M T : Noun}
     (hn : nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T)) :
     ∀ k v, Get M k v → FinW F st k v := by
   obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
@@ -320,8 +325,8 @@ def NestCalleeLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MONO C
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), Above ht (ht b.toNoun) P Pf →
         LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR →
-        ∃ r xs order kids nout COLE, NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D (ht b.toNoun) S P Pf
-          x NR CR r xs order kids nout COLE
+        ∃ r xs order kids nout COLE, NestLoopLeaves F st env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D
+          (ht b.toNoun) S P Pf x NR CR r xs order kids nout COLE
 
 /-- **`CCBelowD` AT THE KIND OF `RNest` FROM THE LEAVES OF THE LOOPS AND OF THE ONE-BELL COMPILES,
 NOTHING CIRCULAR** (track K35; until then it took K32's `hgate`, the pairs of the map a nested
@@ -360,3 +365,12 @@ theorem cCBelowD_rNest {F : FinData} {st : PSt} {N MONO SC0 CODE JETS CALLS JH :
 end Glue
 end SkaModel
 end Formalization
+
+#check @Formalization.SkaModel.Glue.NestLoopLeaves
+#check @Formalization.SkaModel.Glue.loopHyp_nest
+#check @Formalization.SkaModel.Glue.sccLoopOut_nest
+#check @Formalization.SkaModel.Glue.finW_nest
+#check @Formalization.SkaModel.Glue.NestCalleeLeaves
+#check @Formalization.SkaModel.Glue.cCBelowD_rNest
+#print axioms Formalization.SkaModel.Glue.sccLoopOut_nest
+#print axioms Formalization.SkaModel.Glue.cCBelowD_rNest
