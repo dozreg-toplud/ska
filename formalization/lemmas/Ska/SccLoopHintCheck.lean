@@ -287,8 +287,11 @@ def dirCallsL : Option Nomm → Nomm → List (Option Nomm × Nomm × Nomm × Be
   | _, _ => []
 
 /-- Per direct call of the compile's nomm: `[code entry, flag, no ring, not a member, need known,
-SofIsTest, sof is |, no memo key, less.callee is not %void, the call is [%2 [%0 1] [%1 f] ..]]`
-(the last two since track K28: what the soft tail call of the class `SoftChainOk2` asks). -/
+SofIsTest, sof is |, no memo key, less.callee is not %void, the call is [%2 [%0 1] [%1 f] ..],
+the callee is not pure]`
+(the last two since track K28: what the soft tail call of the class `SoftChainOk2` asks), and
+(track K30) `the callee is not pure` (what the class asks of a soft call under another goal than
+`%done`: such a call is never dropped). -/
 def callConj (r : DoneRec) : List (List Bool) :=
   match decode r with
   | none => []
@@ -310,7 +313,8 @@ def callConj (r : DoneRec) : List (List Bool) :=
         c.less != Sock.void,
         match p, q with
         | Nomm.n0 1, Nomm.n1 _ => true
-        | _, _ => false ]
+        | _, _ => false,
+        !(e.pure c) ]
 
 -- the direct calls: 40 at the 47 compiles, one at most per compile
 #guard HintData.recs.map (fun r => (callConj r).length) = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0,
@@ -334,7 +338,8 @@ def callConj (r : DoneRec) : List (List Bool) :=
 
 `Compiler.oneRunS_of_soft` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
 whose nomm has the SHAPE of the class `SoftChainOk2 .. true ..` (`softShape true`,
-`Ska/SoftShape.lean`: the very function the theorem takes) from static facts of its soft call
+`Ska/SoftShape.lean`: the very function the theorem takes; track K30: `softForm true true` with the
+kept `%11` cell tags, the function `Compiler.softChainOk2_of_shape` takes) from static facts of its soft call
 `[%2 [%0 1] [%1 f] [~ c ~]]`, the soft twin of the facts above (K26's 5.2).  Here they are evaluated
 on the dump, at the same environment `envT` (its `sof` is the COMPILER's), with `callConj`: the
 callee has a code entry and its flag is the entry's (`CodePure`), it has no ring, it is outside the
@@ -344,24 +349,31 @@ is the tail form.  What the dump cannot say is said by the Hoon run `tools/hoon/
 (K26): the need and the sure need the call reads are the cache's after the case (`envb` reads what
 `env` reads), at all 20. -/
 
-/-- A one-bell compile with a soft event whose nomm has the shape of the soft class. -/
+/-- A one-bell compile with a soft event whose nomm has the shape of the soft class (track K30:
+with the kept `%11` cell tags, `softForm true`). -/
 def softCls (r : DoneRec) : Bool :=
   match decode r with
   | none => false
-  | some d => oneNoSelf r && !r.soft.isEmpty && softShape true d.nm
+  | some d => oneNoSelf r && !r.soft.isEmpty && softForm true true d.nm
 
--- the one-bell compiles with a soft event: 22; of the shape of the class: 20 (`softclass.txt`, here
--- by the function `softShape` itself); the other two are the gate and the trap of `hs1` (1, 2)
+-- the one-bell compiles with a soft event: 22; of the shape of the class: 22 of 22 (`softclass.txt`,
+-- here by the function `softForm` itself; track K30: the gate and the trap of `hs1`, 1 and 2, hold
+-- the soft call beneath a kept `%spot`)
 #guard (HintData.recs.filter fun r => oneNoSelf r && !r.soft.isEmpty).length = 22
 #guard (HintData.recs.zipIdx.filter fun (r, _) => softCls r).map (·.2) =
+  [1, 2, 5, 7, 8, 10, 11, 13, 14, 17, 18, 20, 23, 24, 27, 28, 31, 32, 41, 42, 45, 46]
+#guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && !r.soft.isEmpty && !softCls r).map (·.2) = []
+-- without the kept clause (`softShape`, K28's shape, the premise of `oneRunS_of_soft`): the 20
+#guard (HintData.recs.zipIdx.filter fun (r, _) =>
+    softCls r && ((decode r).map fun d => softShape true d.nm) == some true).map (·.2) =
   [5, 7, 8, 10, 11, 13, 14, 17, 18, 20, 23, 24, 27, 28, 31, 32, 41, 42, 45, 46]
-#guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && !r.soft.isEmpty && !softCls r).map (·.2) = [1, 2]
--- THE CHECK: each of the 20 has ONE direct call, the soft tail call, and every static fact of
--- `oneRunS_of_soft` holds at it (the seventh column, "`sof` is `|`", is false: `sof` is `&`)
+-- THE CHECK: each of the 22 has ONE direct call, the soft call, and every static fact of
+-- `oneRunS_of_soft` holds at it (the seventh column, "`sof` is `|`", is false: `sof` is `&`), and
+-- the callee is NOT pure (the last column: what `softChainOk2_of_shape` asks at `kp = true`, `hK`)
 #guard (HintData.recs.filter softCls).all fun r =>
-  callConj r == [[true, true, true, true, true, true, false, true, true, true]]
--- the shape is read: at `dn = false` (the soft tail call not allowed) none of the 20 passes
-#guard (HintData.recs.filter softCls).all fun r => ((decode r).map fun d => softShape false d.nm) == some false
+  callConj r == [[true, true, true, true, true, true, false, true, true, true, true]]
+-- the shape is read: at the flag `false` (the soft call not allowed) none of the 22 passes
+#guard (HintData.recs.filter softCls).all fun r => ((decode r).map fun d => softForm true false d.nm) == some false
 -- `less.callee` is not `%void` at every direct call of the corpus
 #guard HintData.recs.all fun r => (callConj r).all fun l => (l.drop 8).take 1 == [true]
 

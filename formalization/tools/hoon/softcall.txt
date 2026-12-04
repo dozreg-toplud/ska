@@ -17,6 +17,8 @@ Per compile (case, mug of the bell) and per keyless direct call that `+run` comp
   nosoft `soft.gen` is `~` when the call is compiled
 
 case        bell      callee  done   shape  code   norin  inscc  HIT    same   need   sureq  sure   nosoft
+hs1    129365660  1538205751  |      &      &      &      |      |      |      &      &      &      &     
+hs1   1421064212  1538205751  |      &      &      &      |      &      &      &      &      &      &     
 hs2   1316669386  1522796146  &      &      &      &      |      |      |      &      &      &      &     
 hm1   2063817775   912584566  &      &      &      &      |      |      |      &      &      &      &     
 hm1    248513146   912584566  &      &      &      &      |      &      &      &      &      &      &     
@@ -38,20 +40,20 @@ hm7    249486256  1345977611  &      &      &      &      |      &      &      &
 hm8   2101709202  1262323931  &      &      &      &      |      |      |      &      &      &      &     
 hm8   1986445681  1262323931  &      &      &      &      |      &      &      &      &      &      &     
 
-compiles of the class: 20; soft calls printed at them: 20 (each compile runs `+run` once per
+compiles of the class: 22; soft calls printed at them: 22 (each compile runs `+run` once per
 evaluation; a dump with both evaluations of runhoon.sh is halved by `records`); keyless direct
 calls with `sof` `|` at them: 0
-  done   & at 20 of 20
-  shape  & at 20 of 20
-  code   & at 20 of 20
-  norin  & at 20 of 20
-  inscc  & at 0 of 20
-  HIT    & at 9 of 20
-  same   & at 9 of 20
-  need   & at 20 of 20
-  sureq  & at 20 of 20
-  sure   & at 20 of 20
-  nosoft & at 20 of 20
+  done   & at 20 of 22
+  shape  & at 22 of 22
+  code   & at 22 of 22
+  norin  & at 22 of 22
+  inscc  & at 0 of 22
+  HIT    & at 10 of 22
+  same   & at 10 of 22
+  need   & at 22 of 22
+  sureq  & at 22 of 22
+  sure   & at 22 of 22
+  nosoft & at 22 of 22
 
 Track K30, the purity of the callee and the test of the drop (line 3966) at every keyless
 direct call that `+run` compiled at `mono` `|`, at ALL the one-bell compiles with a soft event
@@ -64,8 +66,8 @@ direct call that `+run` compiled at `mono` `|`, at ALL the one-bell compiles wit
   K27    the clause K27 wrote holds: the goal is %done, or the callee is not pure
 
 case        bell      callee  class  pure  goal  noneq drop  sof  K27
-hs1    129365660  1538205751  NOT    |     next  |     |     &    &
-hs1   1421064212  1538205751  NOT    |     next  |     |     &    &
+hs1    129365660  1538205751  member |     next  |     |     &    &
+hs1   1421064212  1538205751  member |     next  |     |     &    &
 hs2   1316669386  1522796146  member |     done  |     |     &    &
 hm1   2063817775   912584566  member |     done  |     |     &    &
 hm1    248513146   912584566  member |     done  |     |     &    &
@@ -94,5 +96,3 @@ keyless direct calls at the 22 compiles: 22; under a goal that is not %done: 2
 
 The conjuncts of the first table at the soft calls of the compiles OUTSIDE the class (track K30):
 case        bell      callee  done   shape  code   norin  inscc  HIT    same   need   sureq  sure   nosoft
-hs1    129365660  1538205751  |      &      &      &      |      |      |      &      &      &      &     
-hs1   1421064212  1538205751  |      &      &      &      |      &      &      &      &      &      &     
