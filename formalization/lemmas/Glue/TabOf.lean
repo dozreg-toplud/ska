@@ -758,12 +758,48 @@ through a chain of such callees (`InlCh`), and every bell of that chain other th
 and has a code entry; (b) those inside the SCC of a member are among `calls` of that member, its
 `kids` (`inl_kids`). -/
 
-/-- **NAMED HYPOTHESIS `TrapCalls`**: the bell of the trap of every `%mean` of an entry is among
+/-- **`TrapCalls`** (a named hypothesis until track N8; now a clause of the poke invariant,
+`trapCalls_of_sites`): the bell of the trap of every `%mean` of an entry is among
 the entry's `calls`.  (`+fol-loop` finds that bell by scanning the call `[%2 [%0 1] %0 2]` of the
 trap, line 2718, READ: a call of the scan, registered as any other.  The invariant `InfoCalls` of
 the poke track says it of the `%2` infos only.) -/
 def TrapCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
   ∀ b e, FinMap.get T b = some e → ∀ c ∈ Comp.trapBells e.nomm, FinMap.get e.calls c = some ()
+
+/-- The trap bells of a nomm are among its site bells (`Bake.siteBells`). -/
+theorem trapBells_sub_sites : ∀ (n : Nomm) (c : Bell), c ∈ Comp.trapBells n → c ∈ siteBells n := by
+  intro n
+  induction n with
+  | n0 _ | n1 _ => intro c h; simp [Comp.trapBells] at h
+  | n3 p ih | n4 p ih | n11s _ p _ ih =>
+    intro c h
+    simp only [Comp.trapBells, siteBells] at h ⊢
+    exact ih c h
+  | cons p q ihp ihq | n5 p q ihp ihq | n7 p q ihp ihq | n10 _ p q ihp ihq | n11d _ p q _ ihp ihq
+      | n12 p q ihp ihq =>
+    intro c h
+    simp only [Comp.trapBells, siteBells, List.mem_append] at h ⊢
+    exact h.imp (ihp c) (ihq c)
+  | n2 p q info ihp ihq =>
+    intro c h
+    simp only [Comp.trapBells, siteBells, List.mem_append] at h ⊢
+    exact Or.inl (h.imp (ihp c) (ihq c))
+  | n6 p q r ihp ihq ihr =>
+    intro c h
+    simp only [Comp.trapBells, siteBells, List.mem_append] at h ⊢
+    exact h.imp (fun h => h.imp (ihp c) (ihq c)) (ihr c)
+  | mean p b q _ _ ihp ihq =>
+    intro c h
+    simp only [Comp.trapBells, siteBells, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at h ⊢
+    rcases h with h | h | h
+    · exact Or.inl (Or.inr h)
+    · exact Or.inl (Or.inl (ihp c h))
+    · exact Or.inr (ihq c h)
+
+/-- **`TrapCalls` is a clause of the poke invariant** (track N8): it follows from `SiteCalls`
+(`PGood4.sites`, kept by `siteCalls_addCode`). -/
+theorem trapCalls_of_sites {T : FinMap Bell (VarEntry FinMap)} (h : SiteCalls T) : TrapCalls T :=
+  fun b e hb c hc => h b e hb c (trapBells_sub_sites _ c hc)
 
 /-- A chain of callees that `+inlined` enters: each is a direct callee of the nomm of the one
 before, alone in its SCC. -/

@@ -613,11 +613,12 @@ theorem good6_full_stepK {W : PSt → Bell → Prop}
     hg.good5.good4.good3.good2.cache.sccs
   have hcl := sccsClosedM_code hg.good5.sccsClosed hg.good5.sccsIs hg.good5.good4.good3.good2.cache.sccs
     (addsTo_addCode st.long.code bg.1).old
-  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
+  have hsi' := siteCalls_addCode hg.good5.good4.sites hbg
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl hsi'
   have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 →
       SccsIs r.2.1.code st''.cache.sccs ∧ SccsClosedM r.2.1.code st''.cache.sccs →
       PGood3 Cls st'' → PGood6 Cls st'' := fun st'' hl hj hs h3 =>
-    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
+    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩, hl ▸ hsi'⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
   split at h
   · cases h
     exact key _ rfl rfl ⟨hsc, hcl⟩ hg3

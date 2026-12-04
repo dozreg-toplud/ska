@@ -1,5 +1,6 @@
 import lemmas.Compiler.PokeLinkGood2
 import lemmas.Ska.BakeFinal
+import lemmas.Ska.BakeTotal
 
 /-!
 # The model's `+ska-poke` keeps the table closed
@@ -10,7 +11,7 @@ The new entries are those of `+bake-graph`'s final pass (`finalStep`): the
 nomm is `+know` under `bakeRes`, `calls` is `(silt vs)` for `vs` the
 `bakeRes` of the sites.  So:
 
-* `knowGo_infos`: every info bell of the nomm `+know` returns is `res` of a
+* `knowGo_infos`: every site bell (`siteBells`: info bells and trap bells) of the nomm `+know` returns is `res` of a
   site it lists (the `%2` case puts the site `(b, k)` and the info `v` with
   `res b k = some v`), and the sites only grow;
 * `pick_vars`: the variant `+pick` returns is listed in `vars` for its code
@@ -34,11 +35,45 @@ open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeM
 
 /-! ## `+know` -/
 
-/-- **The info bells of `+know`'s nomm are `res` of its sites.** -/
+/-- The info bells of a nomm are among its site bells (`Bake.siteBells`, `Ska/BakeTotal.lean`: the
+`%2` infos and the `%mean` traps). -/
+theorem nommInfos_sub_sites : ∀ (n : Nomm) (c : Bell), c ∈ nommInfos n → c ∈ siteBells n := by
+  intro n
+  induction n with
+  | n0 _ | n1 _ => intro c h; simp [nommInfos] at h
+  | n3 p ih | n4 p ih | n11s _ p _ ih =>
+    intro c h
+    simp only [nommInfos, siteBells] at h ⊢
+    exact ih c h
+  | cons p q ihp ihq | n5 p q ihp ihq | n7 p q ihp ihq | n10 _ p q ihp ihq | n11d _ p q _ ihp ihq
+      | n12 p q ihp ihq =>
+    intro c h
+    simp only [nommInfos, siteBells, List.mem_append] at h ⊢
+    exact h.imp (ihp c) (ihq c)
+  | n2 p q info ihp ihq =>
+    intro c h
+    simp only [nommInfos, siteBells, List.mem_append] at h ⊢
+    rcases h with h | h
+    · exact Or.inl (h.imp (ihp c) (ihq c))
+    · cases info with
+      | none => simp at h
+      | some i => exact Or.inr (by simpa using h)
+  | n6 p q r ihp ihq ihr =>
+    intro c h
+    simp only [nommInfos, siteBells, List.mem_append] at h ⊢
+    exact h.imp (fun h => h.imp (ihp c) (ihq c)) (ihr c)
+  | mean p b q _ _ ihp ihq =>
+    intro c h
+    simp only [nommInfos, siteBells, List.mem_append] at h ⊢
+    exact h.elim (fun h => Or.inl (Or.inl (ihp c h))) (fun h => Or.inr (ihq c h))
+
+/-- **The site bells of `+know`'s nomm (the info bells of its calls and the trap bells of its
+`%mean`s, `siteBells`) are `res` of its sites.**  (Until track N8 it was stated of the info bells
+only; the `%mean` case puts the site `(b, k)` and the bell `v` with `res b k = some v`.) -/
 theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → Option Bell) :
     ∀ (n : Nomm) (sub : Anno) (st : List Site) (r : (Nomm × Anno) × List Site),
       knowGo fold dat res n sub st = some r →
-      (∀ s ∈ st, s ∈ r.2) ∧ ∀ c ∈ nommInfos r.1.1, ∃ s ∈ r.2, res s.1 s.2 = some c := by
+      (∀ s ∈ st, s ∈ r.2) ∧ ∀ c ∈ siteBells r.1.1, ∃ s ∈ r.2, res s.1 s.2 = some c := by
   intro n
   induction n with
   | cons p q ihp ihq =>
@@ -48,9 +83,9 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨a1, a2⟩ := ihp sub st l hl
     obtain ⟨b1, b2⟩ := ihq sub l.2 r' hr'
     split at h <;> (cases h; refine ⟨fun s hs => b1 s (a1 s hs), ?_⟩)
-    · intro c hc; simp [nommInfos] at hc
+    · intro c hc; simp [siteBells] at hc
     · intro c hc
-      simp only [nommInfos, List.mem_append] at hc
+      simp only [siteBells, List.mem_append] at hc
       rcases hc with hc | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
@@ -58,27 +93,27 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     intro sub st r h
     simp only [knowGo] at h
     split at h
-    · cases h; exact ⟨fun s hs => hs, fun c hc => by simp [nommInfos] at hc⟩
+    · cases h; exact ⟨fun s hs => hs, fun c hc => by simp [siteBells] at hc⟩
     · obtain ⟨prod, _, h⟩ := Option.map_eq_some_iff.1 h
-      split at h <;> (cases h; exact ⟨fun s hs => hs, fun c hc => by simp [nommInfos] at hc⟩)
+      split at h <;> (cases h; exact ⟨fun s hs => hs, fun c hc => by simp [siteBells] at hc⟩)
   | n1 p =>
     intro sub st r h
     simp only [knowGo, Option.some.injEq] at h
-    cases h; exact ⟨fun s hs => hs, fun c hc => by simp [nommInfos] at hc⟩
+    cases h; exact ⟨fun s hs => hs, fun c hc => by simp [siteBells] at hc⟩
   | n2 p q info ihp ihq =>
     intro sub st r h
     simp only [knowGo, Option.bind_eq_some_iff] at h
     obtain ⟨s1, hs1, f, hf, h⟩ := h
     obtain ⟨a1, a2⟩ := ihp sub st s1 hs1
     obtain ⟨b1, b2⟩ := ihq sub s1.2 f hf
-    have hold : ∀ c, c ∈ nommInfos s1.1.1 ∨ c ∈ nommInfos f.1.1 → ∃ s ∈ f.2, res s.1 s.2 = some c := by
+    have hold : ∀ c, c ∈ siteBells s1.1.1 ∨ c ∈ siteBells f.1.1 → ∃ s ∈ f.2, res s.1 s.2 = some c := by
       rintro c (hc | hc)
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
     split at h
     · cases h
       refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩
-      simp only [nommInfos, List.mem_append] at hc
+      simp only [siteBells, List.mem_append] at hc
       rcases hc with (hc | hc) | hc
       · exact hold c (Or.inl hc)
       · exact hold c (Or.inr hc)
@@ -86,11 +121,11 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     · obtain ⟨v, hv, h⟩ := Option.map_eq_some_iff.1 h
       cases h
       refine ⟨fun s hs => List.mem_cons_of_mem _ (b1 s (a1 s hs)), fun c hc => ?_⟩
-      simp only [nommInfos, List.mem_append] at hc
+      simp only [siteBells, List.mem_append] at hc
       rcases hc with (hc | hc) | hc
       · obtain ⟨s, hs, e⟩ := hold c (Or.inl hc); exact ⟨s, List.mem_cons_of_mem _ hs, e⟩
       · obtain ⟨s, hs, e⟩ := hold c (Or.inr hc); exact ⟨s, List.mem_cons_of_mem _ hs, e⟩
-      · simp only [List.mem_singleton] at hc
+      · simp at hc
         subst hc
         exact ⟨_, List.mem_cons_self, hv⟩
   | n3 p ihp =>
@@ -99,16 +134,16 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨r', hr', h⟩ := Option.map_eq_some_iff.1 h
     obtain ⟨a1, a2⟩ := ihp sub st r' hr'
     split at h <;> (cases h; refine ⟨a1, fun c hc => ?_⟩)
-    · simp [nommInfos] at hc
-    · exact a2 c (by simpa [nommInfos] using hc)
+    · simp [siteBells] at hc
+    · exact a2 c (by simpa [siteBells] using hc)
   | n4 p ihp =>
     intro sub st r h
     simp only [knowGo] at h
     obtain ⟨r', hr', h⟩ := Option.map_eq_some_iff.1 h
     obtain ⟨a1, a2⟩ := ihp sub st r' hr'
     split at h <;> (cases h; refine ⟨a1, fun c hc => ?_⟩)
-    · simp [nommInfos] at hc
-    · exact a2 c (by simpa [nommInfos] using hc)
+    · simp [siteBells] at hc
+    · exact a2 c (by simpa [siteBells] using hc)
   | n5 p q ihp ihq =>
     intro sub st r h
     simp only [knowGo, Option.bind_eq_some_iff] at h
@@ -117,8 +152,8 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨a1, a2⟩ := ihp sub st pp hpp
     obtain ⟨b1, b2⟩ := ihq sub pp.2 qq hqq
     split at h <;> (cases h; refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩)
-    · simp [nommInfos] at hc
-    · simp only [nommInfos, List.mem_append] at hc
+    · simp [siteBells] at hc
+    · simp only [siteBells, List.mem_append] at hc
       rcases hc with hc | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
@@ -138,7 +173,7 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
       obtain ⟨c1, c2⟩ := ihr sub qq.2 rr hrr
       cases h
       refine ⟨fun s hs => c1 s (b1 s (a1 s hs)), fun c hc => ?_⟩
-      simp only [nommInfos, List.mem_append] at hc
+      simp only [siteBells, List.mem_append] at hc
       rcases hc with (hc | hc) | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, c1 s (b1 s hs), e⟩
       · obtain ⟨s, hs, e⟩ := b2 c hc; exact ⟨s, c1 s hs, e⟩
@@ -152,7 +187,7 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨b1, b2⟩ := ihq pp.1.2 pp.2 qq hqq
     split at h <;> (cases h; refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩)
     · exact b2 c hc
-    · simp only [nommInfos, List.mem_append] at hc
+    · simp only [siteBells, List.mem_append] at hc
       rcases hc with hc | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
@@ -163,11 +198,11 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨a1, a2⟩ := ihv sub st dn hdn
     obtain ⟨b1, b2⟩ := ihq sub dn.2 rc hrc
     split at h
-    · cases h; exact ⟨fun s hs => b1 s (a1 s hs), fun c hc => by simp [nommInfos] at hc⟩
+    · cases h; exact ⟨fun s hs => b1 s (a1 s hs), fun c hc => by simp [siteBells] at hc⟩
     · obtain ⟨s', _, h⟩ := Option.map_eq_some_iff.1 h
       cases h
       refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩
-      simp only [nommInfos, List.mem_append] at hc
+      simp only [siteBells, List.mem_append] at hc
       rcases hc with hc | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
@@ -178,7 +213,7 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨a1, a2⟩ := ihq sub st qq hqq
     split at h <;> (cases h; refine ⟨a1, fun c hc => ?_⟩)
     · exact a2 c hc
-    · exact a2 c (by simpa [nommInfos] using hc)
+    · exact a2 c (by simpa [siteBells] using hc)
   | n11d tag hn q body ihh ihq =>
     intro sub st r h
     simp only [knowGo, Option.bind_eq_some_iff] at h
@@ -188,7 +223,7 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨b1, b2⟩ := ihq sub hh.2 qq hqq
     split at h <;> (cases h; refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩)
     · exact b2 c hc
-    · simp only [nommInfos, List.mem_append] at hc
+    · simp only [siteBells, List.mem_append] at hc
       rcases hc with hc | hc
       · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
       · exact b2 c hc
@@ -201,28 +236,30 @@ theorem knowGo_infos (fold : Bool) (dat : Bell → Option Datum) (res : Bell →
     obtain ⟨b1, b2⟩ := ihq sub pp.2 qq hqq
     cases h
     refine ⟨fun s hs => b1 s (a1 s hs), fun c hc => ?_⟩
-    simp only [nommInfos, List.mem_append] at hc
+    simp only [siteBells, List.mem_append] at hc
     rcases hc with hc | hc
     · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s hs, e⟩
     · exact b2 c hc
   | mean p b q body k ihp ihq =>
     intro sub st r h
     simp only [knowGo, Option.bind_eq_some_iff] at h
-    obtain ⟨pp, hpp, v, _, h⟩ := h
+    obtain ⟨pp, hpp, v, hv, h⟩ := h
     obtain ⟨qq, hqq, h⟩ := Option.map_eq_some_iff.1 h
     obtain ⟨a1, a2⟩ := ihp sub st pp hpp
     obtain ⟨b1, b2⟩ := ihq sub _ qq hqq
     cases h
     refine ⟨fun s hs => b1 s (List.mem_cons_of_mem _ (a1 s hs)), fun c hc => ?_⟩
-    simp only [nommInfos, List.mem_append] at hc
-    rcases hc with hc | hc
+    simp only [siteBells, List.mem_append, List.mem_singleton] at hc
+    rcases hc with (hc | hc) | hc
     · obtain ⟨s, hs, e⟩ := a2 c hc; exact ⟨s, b1 s (List.mem_cons_of_mem _ hs), e⟩
+    · subst hc
+      exact ⟨_, b1 _ List.mem_cons_self, hv⟩
     · exact b2 c hc
 
 theorem know_infos {fold : Bool} {nm : Nomm} {sub : Sock} {dat : Bell → Option Datum}
     {res : Bell → Sock → Option Bell} {nm' : Nomm} {sites : List Site}
     (h : know fold nm sub dat res = some (nm', sites)) :
-    ∀ c ∈ nommInfos nm', ∃ s ∈ sites, res s.1 s.2 = some c := by
+    ∀ c ∈ siteBells nm', ∃ s ∈ sites, res s.1 s.2 = some c := by
   unfold know at h
   obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 h
   cases e
@@ -354,7 +391,7 @@ theorem bakeGraph_closed {E : BEnv M} {n : Nat} {bg : M Bell (VarEntry M) × M B
     · rw [hcalls, Treap.has_silt] at hc
       obtain ⟨s, _, hs⟩ := mapM_mem _ sites vs hvs c hc
       exact hres _ _ _ hs
-    · obtain ⟨s, _, hs⟩ := know_infos hk c hc
+    · obtain ⟨s, _, hs⟩ := know_infos hk c (nommInfos_sub_sites _ c hc)
       exact hres _ _ _ hs
 
 /-- **The new `vars`**: a variant listed is one of `E.vars` or a key of the

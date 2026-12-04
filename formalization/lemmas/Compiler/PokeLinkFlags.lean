@@ -29,6 +29,16 @@ open Nock SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeF
 def InfoCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
   ∀ b e, FinMap.get T b = some e → ∀ c ∈ nommInfos e.nomm, FinMap.get e.calls c = some ()
 
+/-- **The site bells of an entry are among its callees** (track N8): `InfoCalls` for the info bells
+of the direct calls AND the trap bells of the `%mean`s (`siteBells`).  `+fol-loop` analyses the trap
+of a `%mean` as a direct call (`[%2 [%0 1] %0 2]` with `defer &`, line 2718), `+know` lists its site
+(line 1666) and the bake's `calls` are the variants of the sites. -/
+def SiteCalls (T : FinMap Bell (VarEntry FinMap)) : Prop :=
+  ∀ b e, FinMap.get T b = some e → ∀ c ∈ siteBells e.nomm, FinMap.get e.calls c = some ()
+
+theorem infoCalls_of_sites {T : FinMap Bell (VarEntry FinMap)} (h : SiteCalls T) : InfoCalls T :=
+  fun b e hb c hc => h b e hb c (nommInfos_sub_sites _ c hc)
+
 /-- **`+eval-finalized`'s trap reads the flags of the info bells only.** -/
 theorem efGo_congr (ft ft' : FlagTab) :
     ∀ (n : Nomm) (s : Sock), (∀ c ∈ nommInfos n, ft c = ft' c) → efGo ft s n = efGo ft' s n := by
@@ -672,10 +682,10 @@ theorem mapM_mem_of {α β : Type} (f : α → Option β) :
         · rw [ha] at hy; cases hy; exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (mapM_mem_of f l as has x' hx y hy)
 
-/-- **The info bells of a baked variant are among its callees.** -/
-theorem bakeGraph_infoCalls {E : BEnv FinMap} {n : Nat}
+/-- **The site bells of a baked variant (info bells and trap bells) are among its callees.** -/
+theorem bakeGraph_siteCalls {E : BEnv FinMap} {n : Nat}
     {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)} (h : bakeGraph E n = some bg) :
-    InfoCalls bg.1 := by
+    SiteCalls bg.1 := by
   unfold bakeGraph at h
   obtain ⟨st, _, hf⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨out, vars⟩ := bg
@@ -689,15 +699,36 @@ theorem bakeGraph_infoCalls {E : BEnv FinMap} {n : Nat}
     rw [tget_fin] at hu
     cases u; exact hu
 
+/-- **The info bells of a baked variant are among its callees.** -/
+theorem bakeGraph_infoCalls {E : BEnv FinMap} {n : Nat}
+    {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)} (h : bakeGraph E n = some bg) :
+    InfoCalls bg.1 := infoCalls_of_sites (bakeGraph_siteCalls h)
+
+/-- **A property of every entry is kept by the bake's new code**, if the old entries and the
+bake's entries have it. -/
+theorem addCode_all {code : FinMap Bell (VarEntry FinMap)} {baked : FinMap Bell (VarEntry FinMap)}
+    {P : Bell → VarEntry FinMap → Prop} (hi : ∀ b e, FinMap.get code b = some e → P b e)
+    (hn : ∀ b e, FinMap.get baked b = some e → P b e) :
+    ∀ b e, FinMap.get (addCode code (newCode code baked)) b = some e → P b e := by
+  intro b e hb
+  rcases (addsTo_addCode code baked).cov b e hb with h0 | h1
+  · exact hi b e h0
+  · rw [newCode_getF] at h1
+    split at h1
+    · cases h1
+    · exact hn b e h1
+
 /-- **`InfoCalls` is kept by the bake's new code.** -/
 theorem infoCalls_addCode {code : FinMap Bell (VarEntry FinMap)} {E : BEnv FinMap} {n : Nat}
     {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)}
-    (hi : InfoCalls code) (h : bakeGraph E n = some bg) : InfoCalls (addCode code (newCode code bg.1)) := by
-  intro b e hb
-  rw [← tget_fin, addCode_get, tget_fin] at hb
-  cases h0 : FinMap.get code b with
-  | some e0 => rw [h0] at hb; exact hi b e (h0.trans hb)
-  | none => rw [h0] at hb; exact bakeGraph_infoCalls h b e hb
+    (hi : InfoCalls code) (h : bakeGraph E n = some bg) : InfoCalls (addCode code (newCode code bg.1)) :=
+  addCode_all (P := fun _ e => ∀ c ∈ nommInfos e.nomm, FinMap.get e.calls c = some ()) hi (bakeGraph_infoCalls h)
+
+/-- **`SiteCalls` is kept by the bake's new code.** -/
+theorem siteCalls_addCode {code : FinMap Bell (VarEntry FinMap)} {E : BEnv FinMap} {n : Nat}
+    {bg : FinMap Bell (VarEntry FinMap) × FinMap Bell (FinMap Bell Unit)}
+    (hi : SiteCalls code) (h : bakeGraph E n = some bg) : SiteCalls (addCode code (newCode code bg.1)) :=
+  addCode_all (P := fun _ e => ∀ c ∈ siteBells e.nomm, FinMap.get e.calls c = some ()) hi (bakeGraph_siteCalls h)
 
 /-- The empty table's solution: no flags. -/
 theorem flagSol_none (T : FinMap Bell (VarEntry FinMap)) (hT : ∀ b, FinMap.get T b = none) :
