@@ -22,6 +22,10 @@ loop runs at track I's `cfgRealS r snd` and its `%done` gate is `memGate_done_re
 * `SccLoopDataDS` (the loop data at `cfgRealS`), `CalleeHDS` (an SCC has the loop data of
   `CompSccOfStr.lean` or of this file), `calleeCompiled_stepHDS`, `calleeCompiled_heightsDS`,
   `calleeCompiled_heights0DS`, `CalleeHSDS`, `calleeH_of_SDS`, `calleeHSDS_of_Str`;
+* (track K32) **`cCBelowD_of_tableDS`**: the induction on height over a FAMILY of kinds, where the
+  kind's leaf of a callee takes the induction hypothesis at the callee's height at every kind of
+  the family (the leaf at the loop's kind is the conclusion of the loop gate on the callee's SCC,
+  whose leaves need the callees below); `calleeCompiled_heightsDS` is its instance at one kind;
 * `member_cfgRealS_sweep`, `maySweep_cfgRealS`, **`memGate_cfgRealS_of`**: a `%may` / `%must`
   gate at `cfgReal` is one at `cfgRealS` (`compRealS` differs only on `%done`).
 -/
@@ -398,33 +402,45 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
       exact sccLoopAtD_realS env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r snd order kids rk nout
         hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
 
-/-- **Every callee is compiled, by induction on height, with soft members admitted.** -/
+/-- **The induction on height, over a FAMILY of kinds** (track K32; it was at one kind, with the
+kind's leaf asked of every callee outright): `CCBelowD` at every height and at every kind `m` of
+the family `K`, from the table at every kind of the family and the kind's leaf `KindLeafAt m .. b`
+of each callee `b`, where THE LEAF OF `b` TAKES THE INDUCTION HYPOTHESIS AT THE HEIGHT OF `b`, at
+every kind of the family.  That premise is what makes the leaf provable at a kind other than
+`Noun`: at the loop's kind (`Glue.nestKindOf`) the leaf of `b` says that the pairs of the map a
+nested `+compile-scc-in` returns on the SCC of `b` are `FinW`s, which is the conclusion of the
+loop gate on that SCC, and the gate's sweeps and `%done` runs compile callees BELOW `b`
+(`sweepMissStep_of_below` takes `CCBelowD` at the height of the SCC), at the kind of the nested
+sample.  Without the premise the leaf would need `CCBelowD` at every height, which is the
+conclusion.  `K := (· = MO0)` with a leaf that ignores the premise is the old statement
+(`calleeCompiled_heightsDS`). -/
+theorem cCBelowD_of_tableDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {K : μ → Prop} {CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
+    (hT : ∀ m, K m → ∀ b, D b → CalleeHDS env SC0 m CODE JETS CALLS JH inl ht D b)
+    (hleaf : ∀ m, K m → ∀ b, D b →
+      (∀ m', K m' → CCBelowD env SC0 m' CODE JETS CALLS JH inl ht D (ht b.toNoun)) →
+      KindLeafAt m env SC0 CODE JETS CALLS JH inl b) (h : Nat) :
+    ∀ m, K m → CCBelowD env SC0 m CODE JETS CALLS JH inl ht D h := by
+  induction h with
+  | zero => intro m _ b' P' Pf' ctx' nb' _ hlt; exact absurd hlt (Nat.not_lt_zero _)
+  | succ n ih =>
+    intro m hm b' P' Pf' ctx' nb' hD hlt hab hctx hnb
+    exact calleeCompiled_stepHDS hsg hcj hht (hT m hm b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) (ih m hm))
+      (hleaf m hm b' hD fun m' hm' => cCBelowD_mono (Nat.le_of_lt_succ hlt) (ih m' hm')) hab hctx hnb
+
+/-- **Every callee is compiled, by induction on height, with soft members admitted**, at one kind
+with the leaf of every callee given outright: `cCBelowD_of_tableDS` at the family of that kind. -/
 theorem calleeCompiled_heightsDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
     (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
     (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) :
     ∀ (b : Bell) (P Pf : Noun → Prop) (ctx : Noun) (nb : NeedOrd), D b → Above ht (ht b.toNoun) P Pf →
-      CtxK CODE JETS CALLS JH ctx → env.need b = some nb → CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
-  have H : ∀ m, CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D m := by
-    intro m
-    induction m with
-    | zero => intro b' P' Pf' ctx' nb' _ hlt; exact absurd hlt (Nat.not_lt_zero _)
-    | succ m ih =>
-      intro b' P' Pf' ctx' nb' hD hlt hab hctx hnb
-      exact calleeCompiled_stepHDS hsg hcj hht (hT b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) ih) (hleaf b' hD) hab hctx hnb
-  exact fun b P Pf ctx nb hD hab hctx hnb => H (ht b.toNoun + 1) b P Pf ctx nb hD (Nat.lt_succ_self _) hab hctx hnb
-
-/-- **The induction hypothesis at every height, from the table** (track K29: what
-`sweepMissStep_of_below` and the member's `%done` run take; at any kind). -/
-theorem cCBelowD_of_tableDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun}
-    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
-    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) (h : Nat) :
-    CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h :=
-  fun b' P' Pf' ctx' nb' hD _ hab hctx hnb =>
-    calleeCompiled_heightsDS hsg hcj hht hT hleaf b' P' Pf' ctx' nb' hD hab hctx hnb
+      CtxK CODE JETS CALLS JH ctx → env.need b = some nb → CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb :=
+  fun b P Pf ctx nb hD hab hctx hnb =>
+    cCBelowD_of_tableDS (K := (· = MO0)) hsg hcj hht (fun m hm => hm ▸ hT) (fun m hm b' hD' _ => hm ▸ hleaf b' hD')
+      (ht b.toNoun + 1) MO0 rfl b P Pf ctx nb hD (Nat.lt_succ_self _) hab hctx hnb
 
 /-- **At the gate** (`P = Pf = ∅`), with soft members admitted. -/
 theorem calleeCompiled_heights0DS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
