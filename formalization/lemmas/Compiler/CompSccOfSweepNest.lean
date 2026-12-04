@@ -109,8 +109,9 @@ theorem sweepMissStep_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : 
 
 /-- `ShapeOKQT` of two families of per-call predicates gives it of a third that follows from both
 at every call. -/
-theorem shapeOKQT_and {Q1 Q2 Q3 : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop} {Qm1 Qm2 Qm3 : Bell → Prop}
-    (hQ : ∀ p q b k sup, Q1 p q b k sup → Q2 p q b k sup → Q3 p q b k sup) (hQm : ∀ b, Qm1 b → Qm2 b → Qm3 b) :
+theorem shapeOKQT_and {Q1 Q2 Q3 : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop} {Qm1 Qm2 Qm3 : Bell → Option Noun → Prop}
+    (hQ : ∀ p q b k sup, Q1 p q b k sup → Q2 p q b k sup → Q3 p q b k sup)
+    (hQm : ∀ b k, Qm1 b k → Qm2 b k → Qm3 b k) :
     ∀ (n : Nomm) (sup : Option Nomm), ShapeOKQT Q1 Qm1 sup n → ShapeOKQT Q2 Qm2 sup n → ShapeOKQT Q3 Qm3 sup n
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
@@ -131,8 +132,8 @@ theorem shapeOKQT_and {Q1 Q2 Q3 : Nomm → Nomm → Bell → Option Noun → Opt
   | Nomm.n11d _ hh q _, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ =>
     ⟨shapeOKQT_and hQ hQm hh sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
   | Nomm.n12 p q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ => ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
-  | Nomm.mean p b q _ _, sup, ⟨a0, a1, a2⟩, ⟨b0, b1, b2⟩ =>
-    ⟨hQm b a0 b0, shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.mean p b q _ k, sup, ⟨a0, a1, a2⟩, ⟨b0, b1, b2⟩ =>
+    ⟨hQm b k a0 b0, shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
 
 /-- **A callee of a member's nomm is a member or a bell of the domain below the height `h`** (the
 static fact of the call graph that `sweepMissStep_of_below` takes of an outside callee). -/
@@ -153,7 +154,8 @@ theorem sweepLeftT_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : Nou
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
     (hS : ∀ k ∈ tapList S, ht k = h) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hQ : QK env (RKD SC0 MO0 inl Pf) P S x CACHE) (hsh : SureHolds (tapList S) st.sure CACHE)
-    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none (r.info b).nm)
+    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c) Option.none
+      (r.info b).nm)
     (H : SweepLeftT r xs order kids inl env (fun _ => False) P S x mode top TOP st S CODE (C JETS CALLS) JH b ML CACHE) :
     SweepLeftT r xs order kids inl env (RKD SC0 MO0 inl Pf) P S x mode top TOP st S CODE (C JETS CALLS) JH b ML
       CACHE := by
@@ -172,7 +174,13 @@ theorem sweepLeftT_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : Nou
       · exact Or.inr ⟨hnp, nb, hnb, sweepMissStep_of_below hIH hab hS hbell hD hlt (ctxK_memD _ _ _ _ _ _ _ _) hnb hQ1 hS1⟩
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc,
     shapeOKQT_and (fun p q c k sup h1 h2 => ⟨key c h1 h2.callee, h2.jet, h2.soft⟩)
-      (fun c h1 h2 => ⟨key c h1 h2.callee⟩) nm Option.none hlow hcalls, hlr⟩
+      (fun c k h1 h2 hk => ⟨key c h1 (h2 hk).callee⟩) nm Option.none hlow hcalls, hlr⟩
 
 end Compiler
 end Formalization
+
+-- Track I25 (2026-12-04): `ShapeOKQT`'s `Qm` takes the key of the `%mean`.
+#check @Formalization.Compiler.shapeOKQT_and
+#check @Formalization.Compiler.sweepLeftT_of_below
+#print axioms Formalization.Compiler.shapeOKQT_and
+#print axioms Formalization.Compiler.sweepLeftT_of_below

@@ -112,7 +112,7 @@ theorem pureKnown_of_callCode (cod : Noun) (env : ShapeEnv) :
 /-! ## `ShapeOKM` from per-call predicates -/
 
 /-- `ShapeOKM` with a per-call predicate `Q` (direct calls) and `Qm` (`%mean`). -/
-def ShapeOKQT (Q : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop) (Qm : Bell → Prop) :
+def ShapeOKQT (Q : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop) (Qm : Bell → Option Noun → Prop) :
     Option Nomm → Nomm → Prop
   | sup, Nomm.n2 p q (some (b, k)) => Q p q b k sup ∧ ShapeOKQT Q Qm sup p ∧ ShapeOKQT Q Qm sup q
   | sup, Nomm.n2 p q Option.none => ShapeOKQT Q Qm sup p ∧ ShapeOKQT Q Qm sup q
@@ -126,16 +126,16 @@ def ShapeOKQT (Q : Nomm → Nomm → Bell → Option Noun → Option Nomm → Pr
   | sup, Nomm.n11s _ q _ => ShapeOKQT Q Qm sup q
   | sup, Nomm.n11d _ h q _ => ShapeOKQT Q Qm sup h ∧ ShapeOKQT Q Qm sup q
   | sup, Nomm.n12 p q => ShapeOKQT Q Qm sup p ∧ ShapeOKQT Q Qm sup q
-  | sup, Nomm.mean p b q _ _ => Qm b ∧ ShapeOKQT Q Qm sup p ∧ ShapeOKQT Q Qm sup q
+  | sup, Nomm.mean p b q _ k => Qm b k ∧ ShapeOKQT Q Qm sup p ∧ ShapeOKQT Q Qm sup q
   | _, _ => True
 
 /-- **`ShapeOKM` from the per-call predicates**, on the class `RsClsF` and `CallCode` (which give
 `PureKnown` of the subterms of each direct call). -/
 theorem shapeOKM_of_QT {ctx : Noun} {env : ShapeEnv} {cod : Noun} {E : RsRest → Prop}
-    {Rl : RsRest → RsRest → Prop} {Q : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop} {Qm : Bell → Prop}
+    {Rl : RsRest → RsRest → Prop} {Q : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop} {Qm : Bell → Option Noun → Prop}
     (hQ : ∀ p q b k sup, Q p q b k sup → PureKnown env.pure p → PureKnown env.pure q →
       ∀ y, E y → ShapeCallT ctx env E Rl p q b k sup y)
-    (hQm : ∀ b k, Qm b → ∀ y, E y → MeanNeedT ctx env E Rl b k y) :
+    (hQm : ∀ b k, Qm b k → ∀ y, E y → MeanNeedT ctx env E Rl b k y) :
     ∀ (n : Nomm) (sup : Option Nomm), RsClsF env cod n → CallCode cod (shapeCE env) n → ShapeOKQT Q Qm sup n →
       ShapeOKM ctx env E Rl sup n
   | Nomm.n0 _, _, _, _, _ => trivial
@@ -353,7 +353,14 @@ end
 
 /-- **What one `%must` / `%may` call of `member` takes, a callee compiled inside the run allowed**
 (`SweepLeft` with the class `RsClsF`, and per call `SweepCallLeftT` / `MeanLeftT` at the cache
-`CA1` of `+inlined`). -/
+`CA1` of `+inlined`).
+Track I25 (2026-12-04): `MeanLeftT` is asked of a `%mean` only where the compiler READS the need of
+its trap bell (`meanKonstS .. = some false`: no key, or the bell is not `pure`).  Until then it was
+asked of every `%mean` (`ShapeOKQT`'s `Qm` did not see the key), also where `+mean-konst` pushes the
+trap's constant and `+run-shape` / `+run` call no `+callee-need`: there the clause
+`∃ nb, env.need b = some nb` is no fact of the pill's run (executed, `tools/hoon/loopleaf.txt`: such
+bells are left with NO `nary.cache` entry by the `%done` runs), and its one reader
+(`meanNeedT_sweep`, which proves `MeanNeedT`, a statement under that same premise) never used it. -/
 def SweepLeftT (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun) (inl : Noun → Option Nomm)
     (env : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest)
     (mode : Mode) (top : Noun → NeedOrd) (TOP : Noun) (st : St Noun NeedOrd)
@@ -365,7 +372,8 @@ def SweepLeftT (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → 
     RsClsF (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top st)) CODE nm ∧
     CallCode CODE (shapeCE (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top st))) nm ∧
     ShapeOKQT (SweepCallLeftT r.scc xs.jet xs.cod env RR P S x CA1 (memDCtx SCC (C CODE LSR) JH ML TOP b))
-      (MeanLeftT r.scc env RR P S x CA1 (memDCtx SCC (C CODE LSR) JH ML TOP b)) Option.none nm ∧
+      (fun c k => meanKonstS (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top st)) c k = some false →
+        MeanLeftT r.scc env RR P S x CA1 (memDCtx SCC (C CODE LSR) JH ML TOP b) c) Option.none nm ∧
     (lazeReal xs mode (envSw r xs order kids top st) ⟨nm, cape, DATA, fuel⟩).isSome
 
 /-- **`MemSweepCall` from the threaded branch** (a rest predicate `R` with `RestOK`, track I17:
@@ -398,7 +406,8 @@ theorem memSweepCall_of_AT {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids
   obtain ⟨⟨col, sur⟩, hlr'⟩ := Option.isSome_iff_exists.1 hlr
   have hs := shapeOKM_of_QT (E := SwE env R P S x CA1) (Rl := fun _ _ => True)
     (fun p q b' k sup hq hpp hpq => shapeCallT_sweep hre hrs hset hml hT hQ1 hS1' hq (hrin b') hpp hpq)
-    (fun b' k hq => meanNeedT_sweep hre hrs hset hml hT hQ1 hS1' hq (hrin b') k) nm Option.none hcls hcc hcalls
+    (fun b' k hq y hy hk => meanNeedT_sweep hre hrs hset hml hT hQ1 hS1' (hq hk) (hrin b') k y hy hk)
+    nm Option.none hcls hcc hcalls
   obtain ⟨st1, y1, -, ⟨CA2, rfl, hM⟩, hbr⟩ := memShape_branchTF mode hm xs.jet xs.cod (envSw r xs order kids top st)
     cape DATA FOL nm fuel keep SCC (C CODE LSR) JH ML TOP CA1 (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) rfl
     (cod := CODE) (by simp [nock_exec]) hcn hcls hcc (SwE env R P S x CA1) (fun _ _ => True)

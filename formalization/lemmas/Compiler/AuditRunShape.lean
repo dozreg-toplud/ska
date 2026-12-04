@@ -199,6 +199,11 @@ import lemmas.Compiler.CompSccLoopSoft2T
 #print axioms Formalization.Compiler.shapeCallT_sweep
 #print axioms Formalization.Compiler.meanNeedT_sweep
 #print axioms Formalization.Compiler.memSweepCall_of_AT
+-- Track I25 (2026-12-04): the `%mean` clause of `SweepLeftT` only where the need is read.
+#check @Formalization.Compiler.ShapeOKQT
+#check @Formalization.Compiler.SweepLeftT
+#check @Formalization.Compiler.shapeOKM_of_QT
+#check @Formalization.Compiler.memSweepCall_of_AT
 #print axioms Formalization.Compiler.sweepMissStep_of_P
 #print axioms Formalization.Compiler.rsClsF_of_S
 #print axioms Formalization.Compiler.csi_gate_ranked_soft2T

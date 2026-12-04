@@ -161,7 +161,7 @@ theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : 
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
     (hS : ∀ k ∈ tapList S, ht k = h) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hrs : r.scc = tapList S)
-    (hlow : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none
+    (hlow : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c) Option.none
       (r.info b).nm)
     (H : LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
       (Compiler.RKD SC0 MO0 inl Pf) P x st0) :
@@ -215,7 +215,7 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Typ
   the nomm `+inlined` returns for a member is a member, or a bell of the domain `D` of height below
   `h`.  Executed: an outside callee is compiled before the caller's loop ends and never again
   (`tools/hoon/regwrites.txt`). -/
-  low : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none
+  low : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c) Option.none
     (r.info b).nm
   /-- THE LOOP'S OWN LEAVES (`LoopOwn`, a docstring per field there: `ranked` and `fdata` model
   facts, `sweepMay` and `sweepMust` pill links at their STATIC part, `doneCall` the pill link of the
