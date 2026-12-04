@@ -217,11 +217,11 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
       = (Lazy.walkLazy (collapseGate r o) o (Lazy.mk ⟨Need.this r, lok⟩ fk bd) g2).map
           fun p => genNoun p.2 x := by
     intro r o g2 NED NEX hso
-    have := comp_walk_lazy_all hc hm191 x claG (C (A 0) (C ctSuBunt (genNoun g2 x)))
+    have := comp_walk_lazy_all hc hm191 (fun g => genNoun g x) claG (C (A 0) (C ctSuBunt (genNoun g2 x)))
       (C (A o) (C (A r) (C NED (C claBat (C NEX (C comp.door (C (genNoun g2 x) ctx)))))))
       comp.door (collapseGate r o) (mdP x)
       (fun o' s g' hp => cla_gate hc hl x r o o' s g' (genNoun g2 x) NED claBat NEX hp.1 hp.2)
-      (Lazy.mk ⟨Need.this r, lok⟩ fk bd) o g2 ⟨⟨hso, h0⟩, hF, hB⟩
+      (walkEqs_T _) (Lazy.mk ⟨Need.this r, lok⟩ fk bd) o g2 ⟨⟨hso, h0⟩, hF, hB⟩
     rw [lazy_toNoun_mk] at this
     exact this
   simp only [compCore]

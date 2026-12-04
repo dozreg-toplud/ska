@@ -29,8 +29,8 @@ loop = rep(loop, '''    (hs : x.SoftOut o') : ∀ (ned : Need) (som : Noun) (g :
     nock''', ''' : ∀ (ned : Need) (som : Noun) (g : Gen (TreapMap mugF)), (x.SoftOut o' ∨ MedeFits som ned) →
     nock''', 1)
 loop = rep(loop, '    intro som g\n', '    intro som g hs\n', 4)
-loop = rep(loop, '(Sum.inl n) (Need.pair p q) hs', "(Sum.inl n) (Need.pair p q) (hs.resolve_right (by simp [MedeFits]))", 1)
-loop = rep(loop, '(Sum.inl n) (Need.both r h t) hs', "(Sum.inl n) (Need.both r h t) (hs.resolve_right (by simp [MedeFits]))", 1)
+loop = rep(loop, '(Sum.inl n) (Need.pair p q) (KernSoft.out hs)', "(Sum.inl n) (Need.pair p q) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))", 1)
+loop = rep(loop, '(Sum.inl n) (Need.both r h t) (KernSoft.out hs)', "(Sum.inl n) (Need.both r h t) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))", 1)
 loop = rep(loop, 'have h1 := ihp a g\n', 'have h1 := ihp a g (hs.imp id fun h => by simp only [MedeFits] at h; exact h.1)\n', 1)
 loop = rep(loop, 'have h2 := ihq b g1\n', 'have h2 := ihq b g1 (hs.imp id fun h => by simp only [MedeFits] at h; exact h.2)\n', 1)
 loop = rep(loop, 'have h1 := ihh a g0\n', 'have h1 := ihh a g0 (hs.imp id fun h => by simp only [MedeFits] at h; exact h.1)\n', 1)

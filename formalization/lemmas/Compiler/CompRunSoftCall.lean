@@ -11,7 +11,7 @@ in `soft.gen` when step `9` asks `~(has by soft.gen) call-block` (yes, `crn_hasS
 `+soft-bond`.
 
 * `sn_arm`, `sb_arm`: the arms of `+soft-new` / `+soft-bond` build their gates;
-* **`crn_hasS`**: `+has:by` of `softMapNoun (put sm o c)` at `o` is yes;
+* **`crn_hasS`**: `+has:by` of the noun of any soft map, at any block (K15; yes at a key just put);
 * **`crd_blk_doneS`**: step `7` on `%done` with `sof` `&`: the `+emit` of `crd_blk_done`, then
   `+soft-new` (`comp_soft_new`) at the emitted block with `kin` `%tail` (`1`), no ring, the
   call's `sub-ned` and `b-sur`, `pro` and `out` `0`.
@@ -36,15 +36,14 @@ theorem sn_arm (d : Noun) : ∃ U, nock d snArm = some (C snBat (C U d)) := by
 theorem sb_arm (d : Noun) : ∃ U, nock d sbArm = some (C sbBat (C U d)) := by
   unfold sbArm; generalize sbBat = B; simp [nock_exec]
 
-/-- **`+has:by` on `soft` at the key just put**: yes (`A 0`). -/
-theorem crn_hasS (sm : TreapMap mugF SoftCall) (o : Nat) (c : SoftCall) :
-    nock (C by.has.battery (C (A o) (C by.battery (C (softMapNoun (HoonMap.put sm o c)) layer2)))) by.has.battery
-      = some (A 0) := by
-  have hg := getF_hoonMap SoftCall.toNoun (HoonMap.put sm o c) o
-  rw [HoonMap.get_put] at hg
-  simp only [if_true] at hg
+/-- **`+has:by` on the noun of any model soft map**, at any block: yes (`A 0`) exactly where the
+map has the key (the old statement, "at the key just put", is the instance at `put sm o c`). -/
+theorem crn_hasS (sm : TreapMap mugF SoftCall) (o : Nat) :
+    nock (C by.has.battery (C (A o) (C by.battery (C (softMapNoun sm) layer2)))) by.has.battery
+      = some (if (HoonMap.get sm o).isSome then A 0 else A 1) := by
+  have hg := getF_hoonMap SoftCall.toNoun sm o
   rw [softMapNoun, has_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (A o) _ _ hg]
-  simp [unitNoun, loob]
+  cases HoonMap.get sm o <;> simp [unitNoun, loob]
 
 /-- The entry `+soft-new` puts for a soft tail call at the block `o`. -/
 abbrev softTailEntry (o : Nat) (b : Bell) (subNed : Need) (sur : NeedOrd) : SoftCall :=
@@ -111,7 +110,9 @@ theorem crd_from7NTS (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
   have h15 := cr_ctx15 h7
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   have hblk := crd_blk_doneS hc gs x hx sur V2 PV subNed p q b region sup
-  have hs := crn_hasS gs.soft gs.g.bo (softTailEntry gs.g.bo b subNed sur)
+  have hs := crn_hasS (HoonMap.put gs.soft gs.g.bo (softTailEntry gs.g.bo b subNed sur)) gs.g.bo
+  rw [HoonMap.get_put] at hs
+  simp only [if_true, Option.isSome_some] at hs
   have hsb := comp_soft_bond hc (softGs1 gs b subNed sur)
     { x with soft := softMapNoun (softGs1 gs b subNed sur).soft } rfl (crdArg subNed gs.g.bo) region
   have hD2 := comp_sb_at

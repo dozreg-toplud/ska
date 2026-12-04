@@ -1,3 +1,4 @@
+import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompMonoLinkMiss
 import lemmas.Compiler.CompRunTNClass
 import lemmas.Compiler.CompSccOfAny
@@ -209,3 +210,10 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.comp_run_n2_directNTTG
 #print axioms Formalization.Compiler.comp_run_n2_callNTTG
 #print axioms Formalization.Compiler.comp_run_n2_dropNTR
+#print axioms Formalization.Compiler.kern_gate_all
+#print axioms Formalization.Compiler.comp_kern_walk
+#print axioms Formalization.Compiler.comp_kernS
+#print axioms Formalization.Compiler.comp_kerfS
+#print axioms Formalization.Compiler.crn_hasS
+#print axioms Formalization.Compiler.comp_crash_need
+#print axioms Formalization.Compiler.comp_crashNeedS

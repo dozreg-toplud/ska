@@ -2390,6 +2390,16 @@ abbrev «s6/inline-max».cax : Nat := 24028
 
 theorem «s6/inline-max».arm_at : slot? «s6/inline-max».bax «s6».bat = some «s6/inline-max».arm := by kernel_rfl
 
+def «s6/comp/$/soft-ask».arm : Noun := ((slot? 14 comp.h5a56e6ccb9f1).getD (A 0))
+
+/-- `s6/comp/$/soft-ask`: its axis in the battery of its core. -/
+abbrev «s6/comp/$/soft-ask».bax : Nat := 109246
+
+/-- `s6/comp/$/soft-ask`: its axis in its core (the `[9 cax ..]` of a caller). -/
+abbrev «s6/comp/$/soft-ask».cax : Nat := 174782
+
+theorem «s6/comp/$/soft-ask».arm_at : slot? «s6/comp/$/soft-ask».bax «s6/comp/$».bat = some «s6/comp/$/soft-ask».arm := by kernel_rfl
+
 def «s6/comp/$/need-cut».arm : Noun := comp.h34bb1884f724
 
 /-- `s6/comp/$/need-cut`: its axis in the battery of its core. -/

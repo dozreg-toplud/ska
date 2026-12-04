@@ -239,7 +239,7 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
       obtain ⟨a, b, hp⟩ := cd_need_cell p
       by_cases ho : oLaz = o
       · subst ho
-        have hcr := comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.pair p q) hs
+        have hcr := (comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
         simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
         nock_open claG
         generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
@@ -256,7 +256,7 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
         | some q =>
           obtain ⟨src, g2⟩ := q
           rw [ep] at hpx
-          have hcr := comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.pair p q) hs
+          have hcr := (comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
           simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
@@ -266,7 +266,7 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
     | both rb hh tt =>
       by_cases ho : oLaz = o
       · subst ho
-        have hcr := comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.both rb hh tt) hs
+        have hcr := (comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.both rb hh tt) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
         simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
         nock_open claG
         generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
@@ -283,7 +283,7 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
         | some q =>
           obtain ⟨src, g2⟩ := q
           rw [ep] at hpx
-          have hcr := comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.both rb hh tt) hs
+          have hcr := (comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.both rb hh tt) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
           simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢

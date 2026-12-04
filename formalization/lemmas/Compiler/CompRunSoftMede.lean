@@ -73,7 +73,7 @@ theorem md_loopF (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' 
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (hs.resolve_right (by simp [MedeFits]))
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
       unfold mdT
       nock_open mdLoop
@@ -100,7 +100,7 @@ theorem md_loopF (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' 
     intro som g hs
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (hs.resolve_right (by simp [MedeFits]))
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
       unfold mdT
       nock_open mdLoop
@@ -181,13 +181,13 @@ theorem comp_mede_allF (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx)
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
   have hd : (cfEmitG ⟨[], [], Termin.hop th⟩ g).drop = g.drop := by unfold cfEmitG; split <;> rfl
   obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x)
-  have hwl := comp_walk_lazy_all (ctx := ctx) hc hm191 x mdGate
+  have hwl := comp_walk_lazy_all (ctx := ctx) hc hm191 (fun g => genNoun g x) mdGate
     (C (A 0) (C v2 (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x)))
     (C (A g.bo) (C mdBat (C (C th.toNoun (C som laz.toNoun))
       (C comp.door (C (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x) ctx)))))
     comp.door (fun o sur => do let ned ← sureRequireLook sur; medeLoop o som ned) (mdPF x som)
     (fun o s g' hp => md_gateF hc hl x _ mdBat th.toNoun laz.toNoun g.bo o som s g' (hp.1 g') hp.2)
-    laz g.bo (cfEmitG ⟨[], [], Termin.hop th⟩ g) hP
+    (walkEqs_T _) laz g.bo (cfEmitG ⟨[], [], Termin.hop th⟩ g) hP
   have hD1 := comp_drop_at
   have hD2 := comp_emit_at
   have hD3 := comp_wl_at
