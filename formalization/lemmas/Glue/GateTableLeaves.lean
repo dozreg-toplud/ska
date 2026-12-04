@@ -5,7 +5,8 @@ import lemmas.Compiler.InlGateState
 /-!
 # The field `table` of the gate records AT THE TABLE'S WITNESSES, from named leaves (track N6, 2026-12-04)
 
-`hG : GateRest8All flagsOf OptTotal` (`Glue/UnaryGate8.lean`) is a hypothesis of `full17_top` that is
+`hG : GateRest8All flagsOf OptTotal (UnaryRun ArP)` (`Glue/UnaryGate8.lean`; the class `UnaryRun ArP`
+since N7) is a hypothesis of `full17_top` that is
 to be PROVED, and whoever proves its `∃` chooses the witnesses.  Here the field `table` of
 `GateRest8` and of `GateRestH`,
 
@@ -29,8 +30,11 @@ choice), `JH := ~`, from a record of NAMED LEAVES, as I17 did for `SccFinal` (`L
   disjunct in the class is `oneCalleeS_tab`; the SCC entry and the shape of the loop disjunct
   (more than one bell, or a self call) are `SccsIs` and `doneT`.
 * `GateLeaves`, **`gateRestAt_of_leaves`**: the whole record `GateRestAt` (both halves) at a key of
-  a reached state (`PGood9`) at those witnesses, from a record of leaves; `inlIs` holds by
+  a `PGood6` state with `jets-hot = ~` at those witnesses, from a record of leaves; `inlIs` holds by
   reflexivity, the state facts are the invariant's.
+* `GateLeavesAll`, **`gateRest8All_of_leaves`** (N7): `GateRest8All flagsOf Cls W` from the leaves at
+  every pair of the class `W`; `gateRest8All_top` is it at `hG` of `full17_top`.
+* **`gateRest8All_of_finTab`** (N7): at the class `UnaryRun ArP`, `hG` follows from `hT.env`.
 
 The table model at the callees of the one-bell compiles is the compiler's on the corpus
 (`Glue/GateTabCheck.lean`).
@@ -239,34 +243,39 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM 
   /-- The leaves of the field `table` (`TableLeaves`). -/
   table : TableLeaves cf st.long st.cache.sccs st.jets COLE (st.cache.mono.toNoun Straight.toNoun) (A 0) sof
 
-/-- **The record `GateRestAt` at a key of a reached state (`PGood9`), at the table's witnesses,
-from the record of leaves.**  The state facts are the invariant's: `InlGateSt`
-(`inlGateSt_reached`), `call.cole` a map of ring nouns (`gateCole_of_good`, `ringAtG_of_good`),
+/-- **The record `GateRestAt` at a key of a `PGood6` state with `jets-hot = ~`, at the table's
+witnesses, from the record of leaves.**  The state facts are the invariant's: `InlGateSt`
+(`inlGateSt_good`, at `jets-hot = ~` the gate `hot` is constantly false, as in
+`inlGateSt_reached`), `call.cole` a map of ring nouns (`gateCole_of_good`, `ringAtG_of_good`),
 `CodeClosed`, `InfoCalls`, `SccsIs`, `SccsClosedM`; `FlagsLoob` is a hypothesis as in
-`unaryOutR_of_gate8` (a theorem at `OptTotal`, `flagsLoob_good`).  So `GateRest8All` at a reached
-state is what `GateLeaves` gives, at these `need`, `sure`, `sof`, `inl` and `D`. -/
+`unaryOutR_of_gate8` (a theorem at `OptTotal`, `flagsLoob_good`).  (Until N7 it took `PGood9`; of
+`PGood9` it read only `PGood6` and `jets-hot = ~`, which is what the class of `GateRest8All` gives.) -/
 theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {b : Bell}
     {e : VarEntry FinMap} {NM CA COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
-    (hg : PGood9 Cls st) (hFL : FlagsLoob flagsOf st.long.code)
+    (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
     (lv : GateLeaves cf st b e NM CA COLE sof) :
     GateRestAt flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) e.nomm.noHint := by
-  have hg6 : PGood6 Cls st := hg.good8.good7.good6
   have hg5 := hg6.good5
-  obtain ⟨CALL, G⟩ := inlGateSt_reached hg flagsOf
-  rw [hg.hot] at G
+  obtain ⟨CALL, hcm0, -, -⟩ := hg5.good4.good3.good2.good.jets.1
+  have G : InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun flagsOf st.long.code)
+      st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) := by
+    have h := inlGateSt_good hg5 flagsOf hcm0 (JH := st.hot) (by rw [hh]; exact IsMap.nil)
+    rw [show hotOf CALL st.hot = fun _ => false by rw [hh, hotOf_nil]] at h
+    exact h
+  rw [hh] at G
   obtain ⟨-, -, -, -, -, ca, -, -, hca, h190⟩ := gateCole_of_good hg6
   have hcm : IsMap mugF COLE := by
     have hce : COLE = ca := Option.some.inj (hcole.symm.trans h190)
     rw [hce]
     exact hca
-  have htab := table_of_leaves cf G lv.ana hcole hcm (fun c => (ringAtG_of_good hg6 hg.hot hcole c).2.1) sof
+  have htab := table_of_leaves cf G lv.ana hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
     hg5.good4.good3.good2.closed hg5.good4.info hFL hg5.sccsIs hg5.sccsClosed lv.table
   have htab' : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b', InSc st.cache.sccs b' → CalleeHSDSw (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
         (st.cache.mono.toNoun Straight.toNoun) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
         (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) b' := by
-    rw [hg.hot]
+    rw [hh]
     exact htab
   have hcl := lv.cls
   have hcal := lv.callees
@@ -284,10 +293,59 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
       ⟨lv.csi, lv.agree, lv.rest, lv.dec, fun _ => rfl, lv.top, hcl, lv.ana, lv.means hd, htab', hcal⟩⟩
 
+/-! ## `GateRest8All` from the leaves, at every pair of the class (N7) -/
+
+/-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
+class `W` holds, the record of leaves `GateLeaves` at SOME `NM`, `CA` (what the pill's
+`+compile-scc-in` returns: the leaf `csi` fixes them) and some test `sof`.  At the top theorem's
+class `W := UnaryRun ArP` these are the 14 named hypotheses that stand under `hG` (9 fields of
+`GateLeaves`, 5 of `TableLeaves`; owners and kinds in the docstrings of the fields). -/
+def GateLeavesAll (cf : Nat) (Cls : Straight (TreapMap mugF) → Prop) (W : PSt → Bell → Prop) : Prop :=
+  ∀ st b e COLE, W st b → PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+    slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
+    ∃ (NM CA : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), GateLeaves cf st b e NM CA COLE sof
+
+/-- **`GateRest8All` from the leaves** (N7, 2026-12-04; aim 2): at any class `W`, the record of
+leaves at every pair of the class gives the gate record there, at the table's witnesses
+(`need := (tabOf cf).need st.long ~`, `sure := (tabOf cf).sure st.long ~`, the leaves' `sof`,
+`inl := inlSt st.long.code`, `D := InSc st.cache.sccs`): `gateRestAt_of_leaves` at each pair.  At
+`Cls := OptTotal` the hypothesis `hFL` is the theorem `flagsLoob_good`, and at `W := UnaryRun ArP`
+the conclusion is the hypothesis `hG` of `full17_top` word for word. -/
+theorem gateRest8All_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {W : PSt → Bell → Prop}
+    (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) (lv : GateLeavesAll cf Cls W) :
+    GateRest8All flagsOf Cls W := by
+  intro st b e COLE hw hg hh he hcole
+  obtain ⟨NM, CA, sof, L⟩ := lv st b e COLE hw hg hh he hcole
+  exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof,
+    gateRestAt_of_leaves cf sof hg hh (hFL st hg) hcole L⟩
+
+/-- **`hG` of `full17_top` from the leaves**: `gateRest8All_of_leaves` at `OptTotal` and the class
+of the pokes' gates. -/
+theorem gateRest8All_top (cf : Nat) (lv : GateLeavesAll cf OptTotal (UnaryRun ArP)) :
+    GateRest8All flagsOf OptTotal (UnaryRun ArP) :=
+  gateRest8All_of_leaves cf flagsLoob_good lv
+
+/-- **At its class, `hG` is what `hT.env` already says** (N7): the field `env` of `FinTabOK` asks
+the same record `GateRestAt` at the same pairs (`UnaryRun ArP`, a `PGood6` state, `jets-hot = ~`, a
+key), with one more conjunct (the record's needs are the table's at the direct calls).  So since
+`GateRest8All` is asked at `UnaryRun ArP` only, the hypothesis `hG` of `full17_top` follows from
+its hypothesis `hT`, and the two are not independent. -/
+theorem gateRest8All_of_finTab {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass}
+    (hT : FinTabOK T F FM FN (TabReach ArP)) : GateRest8All flagsOf OptTotal (UnaryRun ArP) := by
+  intro st b e COLE hw hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H, -⟩ := hT.env st b e COLE (tabReach_of_run hw) hg hh hw he hcole
+  exact ⟨NM, CA, need, sure, sof, H⟩
+
 end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.GateLeavesAll
+#check @Formalization.SkaModel.Glue.gateRest8All_of_leaves
+#check @Formalization.SkaModel.Glue.gateRest8All_top
+#check @Formalization.SkaModel.Glue.gateRest8All_of_finTab
+#print axioms Formalization.SkaModel.Glue.gateRest8All_of_leaves
+#print axioms Formalization.SkaModel.Glue.gateRest8All_of_finTab
 #check @Formalization.SkaModel.Glue.OneCls
 #check @Formalization.SkaModel.Glue.OneAnsT
 #check @Formalization.SkaModel.Glue.TableLeaves

@@ -44,7 +44,7 @@ are carried to the compile step itself:
   state with `jets-hot = ~`.  **`MonoRunTotal`** (the same leaf, model form): under K's record the
   model run answers.  `unaryReturns_of`, `monoRunTotal_of`: each gives the other.
 * **`rootAnswers17`**: `RootAnswersOnR Ar libP ref I17` from the route, `UnaryAtR Ar ref true` and
-  `UnaryReturns Ar` (since T3 `UnaryReturnsOn Ar (UnaryRunAt Ar)`): `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
+  `UnaryReturns Ar` (since T3 `UnaryReturnsOn Ar (UnaryRunAt Ar)`, since N7 `UnaryReturnsOn Ar (UnaryRun Ar)`: at the poke's own bell): `+scc-of` returns, the mid state is `PGood6` (`good6_mid`), the root is a key
   (`mid_key`), `+compile-unary` returns there, and what it returns is the reference's
   (`unaryMid16`).
 * **`NaryReturns Ar ref`** (ONE leaf, track I's: the SCC loop's totality): where the reference has
@@ -103,8 +103,8 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
   compiler (`tools/hoon/ordalloc.hoon`: every need of `nary.cache` and `mono.cache` after every
   poke, 341,166 needs).
 * `UnaryRunAt Ar` is the set of states where a poke runs `+compile-unary` (`UnaryRun`), and
-  `rootAnswers17`, `answers17` take `UnaryReturnsOn Ar (UnaryRunAt
-  Ar)`, which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
+  `rootAnswers17`, `answers17` take `UnaryReturnsOn Ar (UnaryRun Ar)` (N7, 2026-12-04: at the
+  bell the poke runs the gate at, where K's record is asked), which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
   Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (since T4 from `RunEnds`, below),
   `CalleeNeedsAlloc (UnaryRunAt Ar)` (open; checked), and for `answers` also `NaryReturns`.
 
@@ -316,31 +316,38 @@ theorem monoRunTotal_iff : MonoRunTotal ↔ MonoRunTotalOn fun _ => True :=
   ⟨fun h st b e COLE NM CA need sure sof _ => h st b e COLE NM CA need sure sof,
     fun h st b e COLE NM CA need sure sof => h st b e COLE NM CA need sure sof trivial⟩
 
-/-- **The pill leaf at the states of `D`** (`UnaryReturns Ar` is it at every state). -/
-def UnaryReturnsOn (Ar : ArmsP) (D : PSt → Prop) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap), D st → PGood6 OptTotal st → st.hot = A 0 →
+/-- **The pill leaf at the pairs (state, key) of `D`** (`UnaryReturns Ar` is it at every pair).
+Since N7 (2026-12-04) `D` reads the key too: K's record `GateRest8All` is asked at the pairs where
+a poke runs the gate (`UnaryRun`), not at every key of such a state (a key other than the poke's
+own may have no `sccs.cache` entry, and there the record is false, `tools/hoon/gatesccs.py`). -/
+def UnaryReturnsOn (Ar : ArmsP) (D : PSt → Bell → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap), D st b → PGood6 OptTotal st → st.hot = A 0 →
     FinMap.get st.long.code b = some e →
     (Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache).isSome
 
-/-- The model form gives the pill form at the states of `D`, with K's record at every key. -/
-theorem unaryReturnsOn_of {Ar : ArmsP} {D : PSt → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hT : MonoRunTotalOn D) : UnaryReturnsOn Ar D := by
+/-- The model form gives the pill form at the pairs of `D`, with K's record at those pairs (the
+model leaf at the states that have such a pair). -/
+theorem unaryReturnsOn_of {Ar : ArmsP} {D : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal D) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hT : MonoRunTotalOn fun st => ∃ b, D st b) : UnaryReturnsOn Ar D := by
   intro st b e hD hg hh he
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hD hg hh he hcole
   rw [hUA, compileUnaryP_isSome hFL hg hh he hcole H]
-  exact hT st b e COLE NM CA need sure sof hD hg hh he hcole H
+  exact hT st b e COLE NM CA need sure sof ⟨b, hD⟩ hg hh he hcole H
 
-/-- The leaf at every state gives it at the states of `D`. -/
-theorem unaryReturnsOn_all {Ar : ArmsP} (hT : UnaryReturns Ar) (D : PSt → Prop) : UnaryReturnsOn Ar D :=
+/-- The leaf at every pair gives it at the pairs of `D`. -/
+theorem unaryReturnsOn_all {Ar : ArmsP} (hT : UnaryReturns Ar) (D : PSt → Bell → Prop) : UnaryReturnsOn Ar D :=
   fun st b e _ => hT st b e
 
-/-- The model form gives the pill form, with K's record at every key. -/
+/-- The model form gives the pill form, with K's record at every pair (`W := fun _ _ => True`,
+the form of `GateRest8All` that the pill refutes: kept as the instance, no user). -/
 theorem unaryReturns_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal fun _ _ => True)
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hT : MonoRunTotal) : UnaryReturns Ar :=
-  fun st b e => unaryReturnsOn_of hUA hGR hFL (monoRunTotal_iff.mp hT) st b e trivial
+  fun st b e => unaryReturnsOn_of hUA hGR hFL
+    (fun st b e COLE NM CA need sure sof _ => hT st b e COLE NM CA need sure sof) st b e trivial
 
 /-! ## What `MonoRunTotal` still asks: `+to-straight`, and one invariant of the cache -/
 
@@ -639,11 +646,12 @@ theorem monoRunTotalOn_of_leaves {D : PSt → Prop} (hs : StraightReturns) (hr :
 theorem uses `UnaryReturnsOn`. -/
 def UnaryRunAt (Ar : ArmsP) (st : PSt) : Prop := ∃ b, UnaryRun Ar st b
 
-/-- **`UnaryReturnsOn` at the states where a poke runs `+compile-unary`**, from `+to-straight` and
-the cache invariant there (and K's record at every key). -/
+/-- **`UnaryReturnsOn` at the pairs where a poke runs `+compile-unary`** (`UnaryRun`), from
+`+to-straight` and the cache invariant at those states (and K's record at those pairs). -/
 theorem unaryReturnsOn_run {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hs : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt Ar)) : UnaryReturnsOn Ar (UnaryRunAt Ar) :=
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar))
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hs : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt Ar)) : UnaryReturnsOn Ar (UnaryRun Ar) :=
   unaryReturnsOn_of hUA hGR hFL (monoRunTotalOn_of_leaves hs (recordRunPre_of hFL hA))
 
 /-- The pill form gives the model form (at every record: the gate is the run). -/
@@ -661,7 +669,7 @@ theorem monoRunTotal_of {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flag
 returns there, and its straight is the reference's up to `SameO` (`unaryMid16`). -/
 theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
-    (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref true) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) :
+    (hR : Route14 Ar env jet fold frozen bf) (hU : UnaryAtR Ar ref true) (hT : UnaryReturnsOn Ar (UnaryRun Ar)) :
     RootAnswersOnR Ar libP ref I17 := by
   intro st s f r hi _ hk _
   have hg := hi.2.good8.good7.good6
@@ -674,7 +682,7 @@ theorem rootAnswers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
     st s f hg r hk q e3
   have hrun : UnaryRun Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 :=
     ⟨midSt st r, q, Or.inr ⟨st, s, f, r, hi.1.1, hk, rfl, rfl⟩, e3, rfl⟩
-  obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb ⟨_, hrun⟩ hm hh heb)
+  obtain ⟨⟨⟨s', n⟩, c'⟩, hu⟩ := Option.isSome_iff_exists.1 (hT _ r.1 eb hrun hm hh heb)
   rw [← hq1] at hu
   obtain ⟨⟨x, hx, -⟩, -⟩ := unaryMid16 hR hU hg (fun _ => hh) hk e3 hrun hu
   exact ⟨x, hx⟩
@@ -714,7 +722,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {ref : Ref FinMap (TreapMap mugF) Noun Noun}
     (hR : Route14 Ar env jet fold frozen bf)
     (hKey : ∀ (L : LongB FinMap) (j h : Noun) b s, ref L j h b true = some s → ∃ e, FinMap.get L.code b = some e)
-    (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar ref) : AnswersOn Ar ref (Rd17 Ar) := by
+    (hT : UnaryReturnsOn Ar (UnaryRun Ar)) (hN : NaryReturns Ar ref) : AnswersOn Ar ref (Rd17 Ar) := by
   intro st b m s hrd hI hr
   obtain ⟨q, hq⟩ := sccOfP_total b st.long st.cache.sccs
   have e3 : Ar.sccOf b st.long st.cache.sccs = some q := by rw [hR.sccOf]; exact hq
@@ -736,7 +744,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
           good6_mid hR.skaPoke hK (sccOfKeeps_of hR.sccOf) (sccOfIsK_of hR.sccOf) tarjanExists jetsOfCole6_P
             st0 s0 f0 hg r e1 q e3⟩
     obtain ⟨u, hu⟩ := Option.isSome_iff_exists.1
-      (hT { st with cache := { st.cache with sccs := q.2 } } b e ⟨b, unaryRun_of_rd hrd.1 e3⟩ key.2 hrd.2 he)
+      (hT { st with cache := { st.cache with sccs := q.2 } } b e (unaryRun_of_rd hrd.1 e3) key.2 hrd.2 he)
     rw [← key.1] at hu
     simp only [compileStep, e3, Option.bind_some, if_true, compiledMono]
     cases hm : Treap.get st.cache.mono b with
@@ -746,7 +754,7 @@ theorem answers17 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
 /-- **`AnswersOn` at `refS D`** from the two leaves. -/
 theorem answers17_refS {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturnsOn Ar (UnaryRunAt Ar)) (hN : NaryReturns Ar (refS D)) :
+    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryReturnsOn Ar (UnaryRun Ar)) (hN : NaryReturns Ar (refS D)) :
     AnswersOn Ar (refS D) (Rd17 Ar) :=
   answers17 hR (fun _ _ _ _ _ h => refS_key h) hT hN
 

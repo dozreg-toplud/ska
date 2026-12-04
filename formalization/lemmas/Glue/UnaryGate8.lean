@@ -33,19 +33,25 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   `uniform`) are checked on the real compiler at all 206 keys (`hintcalls.hoon`, `%rec`).
 * `inlIs` (N4, 2026-12-04; a field of `GateRestH` here and of `GateRest8`): where every entry of the
   state's `inl.cache` is the model's nomm of its key, the record's `inl` IS the model `inlSt` of the
-  state's table.  The binder `∃ inl` of `GateRestAt` stays, because `GateRest8All` is asked at every
-  `PGood6` state and such a state may hold other nomms in `inl.cache` (there `rest` excludes
-  `inl = inlSt ..`); **`gateRestAt_inlSt`** gives the record at `inl := inlSt ..` under the clause.
+  state's table.  The binder `∃ inl` of `GateRestAt` stays (it was needed while `GateRest8All` was
+  asked at every `PGood6` state: such a state may hold other nomms in `inl.cache`, and there `rest`
+  excludes `inl = inlSt ..`); **`gateRestAt_inlSt`** gives the record at `inl := inlSt ..` under the
+  clause.
 * `GateRestAt` (the record at a key by its hint flag: `GateRest8` at a hint-free key, `GateRestH`
-  at a hinted one), `GateRest8All`: ONE record over both halves, asked at every key of a `PGood6`
-  state with `jets-hot = ~` (the field `dir` of `GateRest8` is `DirOk`, which holds the memo-keyed
-  call since 2026-12-01: `callOkT_of_E` at any key).
+  at a hinted one), `GateRest8All fl Cls W`: ONE record over both halves, asked at the keys `b` of
+  the `PGood6` states `st` with `jets-hot = ~` WHERE `W st b` HOLDS (the field `dir` of `GateRest8`
+  is `DirOk`, which holds the memo-keyed call since 2026-12-01: `callOkT_of_E` at any key).  The
+  top theorem asks it at `W := UnaryRun ArP`, the pairs at which a poke runs the gate (N7,
+  2026-12-04).  Until then it was asked at every key of every `PGood6` state, and that was FALSE:
+  `PGood6` allows a state whose cache is empty (**`good6_cacheEmpty`**), there the key has no
+  `sccs.cache` entry, the gate's own `+scc-of` (in `+inlined`, in `+callee-compiled`) writes one,
+  and the field `rest` says `sccs.cache` is unchanged (executed: `tools/hoon/gatesccs.py`).
 * **`unaryOut_of_gate8`**: at a hint-free key `+compile-unary` is `finishLUCMR` of the key's nomm
   (`gateRest5Sw_of_8`, `unaryFinish_of_rest5`, on `cu_gate_keyEG`).
 * `UnaryOutH`: `UnaryOutR` at the HINTED keys; **`unaryOutH_of_gateH`**: it holds by the record
   (`cu_gate_hint_sccDS`: the pill's `+compile-unary` IS `finishLUR (runLCHR env (snP st.long) true
   ~)`; `Comp.ringsH` gives the `RingSameN` straight of `finishLUCH env.noRing`, both uniform).
-* **`unaryOutR_of_gate8`**: `UnaryOutR Ar true` from `GateRest8All` and `FlagsLoob`.
+* **`unaryOutR_of_gate8`**: `UnaryOutR Ar true` from `GateRest8All` at every pair and `FlagsLoob`.
 
 **`DirOk` on the real compiler** (`tools/hoon/dirokdump.hoon`, 2026-11-30).  The record was first
 asked at every HINT-FREE key (`noHint`); that is FALSE at a reached state.  `+fol-loop` turns
@@ -102,6 +108,23 @@ theorem codeRingAt_of_good {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags
     CodeRingAt (envOf (codeNoun fl st.long.code) COLE need sure sof) (codeNoun fl st.long.code) COLE st.hot
       e.nomm :=
   fun b' hb' => ⟨codeKeys_of_closed hg.good5.good4.good3.good2.closed hfl he b' hb', ringAtG_of_good hg hh hcole b', rfl⟩
+
+/-- **`PGood6` allows the empty cache** (N7, 2026-12-04): a `PGood6` state with its cache emptied
+is `PGood6`.  Every clause of the invariant on `sccs.cache` (`SccsGoodM`, `SccsIs`, `SccsClosedM`,
+`NaryClosedM`) is universal over the ENTRIES, and no clause says that a key of the code table has
+one.  So `PGood6` does not exclude a key with no `sccs.cache` entry; at such a state the pill's
+`+compile-unary` returns a cache with another `sccs.cache` (`tools/hoon/gatesccs.txt`), which is why
+`GateRest8All` takes the class `W`. -/
+theorem good6_cacheEmpty {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood6 Cls st) :
+    PGood6 Cls { st with cache := emptySt.cache } := by
+  have g3 := hg.good5.good4.good3
+  have e0 : ∀ {ν : Type} (b : Bell), FinMap.get (Treap.empty : FinMap Bell ν) b = none := fun _ => rfl
+  have h3 : PGood3 Cls { st with cache := emptySt.cache } :=
+    ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, (good_empty Cls).inCls⟩, g3.good2.closed,
+      cacheGood_code (good2_empty Cls).cache (fun b e h => absurd ((e0 b).symm.trans h) (by simp))⟩, g3.vars⟩
+  exact ⟨⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB,
+    fun b S h => absurd ((e0 b).symm.trans h) (by simp),
+    fun b S e c h => absurd ((e0 b).symm.trans h) (by simp), hg.good5.cole⟩, hg.coleDom⟩
 
 /-- **The record of `+compile-unary` at a HINTED key** (K, README Gaps 19 (h); K13, 2026-12-01: one
 record, no escape clause): the hinted twin of `GateRest8`.  `csi`, `agree`, `rest`, `dec`, `top`,
@@ -173,11 +196,22 @@ theorem gateRestAt_inlSt {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap
     refine ⟨fun _ => ⟨D, H.inlIs hI ▸ H⟩, fun h' => ?_⟩
     cases h'
 
-/-- **The record of `+compile-unary` asked at every key of a `PGood6` state with `jets-hot = ~`**
-(K), both halves (`GateRestAt` at the key's hint flag), at the `COLE` of the state's jets and an
-`env` of the samples. -/
-def GateRest8All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
-  ∀ st b e COLE, PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
+/-- **The record of `+compile-unary` asked at the keys `b` of the `PGood6` states `st` with
+`jets-hot = ~` where `W st b` holds** (K; the class `W` since N7, 2026-12-04), both halves
+(`GateRestAt` at the key's hint flag), at the `COLE` of the state's jets and an `env` of the samples.
+
+THE CLASS.  The top theorem asks it at `W := UnaryRun ArP` (`Glue/Assemble16.lean`): `st` is a
+reached state, or the state of a `%full` after `+ska-poke` from one with `b` its root, in both cases
+after `+scc-of b` wrote its `sccs`: the pairs at which the pokes run the gate, and the only ones
+at which a consumer opens the record (`direPokeAt`, `fullPokeAt`, `fullStep9`, `rootAnswers17`,
+`answers17`).  At `W := fun _ _ => True` (the form until N7) the statement is FALSE: the record's
+`rest` says the cache after the gate has the state's `sccs.cache`, and at a `PGood6` state where
+the key has no `sccs.cache` entry (`good6_cacheEmpty`) the gate writes entries
+(`tools/hoon/gatesccs.py`: after `[%full 0 fc]` and with the empty cache, the gate at the root
+returns one entry where there was none).  At a `UnaryRun` pair the key has its entry, and on 95
+gates of four corpora `sccs.cache` is kept at every one. -/
+def GateRest8All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) (W : PSt → Bell → Prop) : Prop :=
+  ∀ st b e COLE, W st b → PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     ∃ (NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
       (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool),
@@ -185,10 +219,10 @@ def GateRest8All (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :
 
 /-- **The pill's `+compile-unary` at a hint-free key of a `PGood6` state with `jets-hot = ~` is
 `finishLUCMR` of the key's nomm** under the `env` of the record (rings included, no field on
-them: `codeRingAt_of_good`). -/
-theorem unaryOut_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    {st : PSt} {b : Bell} {e : VarEntry FinMap} (hg : PGood6 OptTotal st) (hh : st.hot = A 0)
+them: `codeRingAt_of_good`), where the class `W` of the record holds. -/
+theorem unaryOut_of_gate8 {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal W) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 OptTotal st) (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (hd : e.nomm.noHint = true) {s : Straight (TreapMap mugF)}
     {n : FinMap Bell (Straight (TreapMap mugF))} {c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hr : Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some ((s, n), c')) :
@@ -197,7 +231,7 @@ theorem unaryOut_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fl
       slot? 190 (C st.jets (callsNoun st.long)) = some COLE ∧
       Comp.finishLUCMR (S := CSet) (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm = some s := by
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg hh he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
   rw [hd] at H
   obtain ⟨inl, D', H⟩ := H
   have H5 := gateRest5_of_Sw hg.good5
@@ -218,9 +252,9 @@ theorem unaryOut_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP fl
   · cases hr
 
 /-- **`UnaryOutR` at the hinted keys** (K, open): the hinted twin of the record, `finishLUCH`
-with the rings dropped, up to rings. -/
-def UnaryOutH (Ar : ArmsP) (hz : Bool) : Prop :=
-  ∀ (st : PSt) b (e : VarEntry FinMap) r, PGood6 OptTotal st → (hz = true → st.hot = A 0) →
+with the rings dropped, up to rings, where the class `W` holds (`UnaryOutR` is it at every pair). -/
+def UnaryOutH (Ar : ArmsP) (hz : Bool) (W : PSt → Bell → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) r, W st b → PGood6 OptTotal st → (hz = true → st.hot = A 0) →
     FinMap.get st.long.code b = some e → e.nomm.noHint = false →
     Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     ∃ (COLE : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
@@ -234,12 +268,12 @@ def UnaryOutH (Ar : ArmsP) (hz : Bool) : Prop :=
 `finishLUR (runLCHR env (snP st.long) true ~)` of the key's nomm (`cu_gate_hint_sccDS`: threaded, a
 callee may miss, a callee may have a ring; the callees' rings are state facts, `ringAtG_of_good`),
 and `Comp.ringsH` (the former fields `erase`, `uniform`) carries it to `finishLUCH env.noRing`. -/
-theorem unaryOutH_of_gateH {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code) :
-    UnaryOutH Ar true := by
-  intro st b e r hg hh he hd hr
+theorem unaryOutH_of_gateH {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
+    (hGR : GateRest8All flagsOf OptTotal W) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code) :
+    UnaryOutH Ar true W := by
+  intro st b e r hw hg hh he hd hr
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hg (hh rfl) he hcole
+  obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg (hh rfl) he hcole
   rw [hd] at H
   obtain ⟨inl, D, H⟩ := H
   obtain ⟨hgot, hv⟩ := gateGot_of_key flagsOf st b e he
@@ -273,18 +307,22 @@ theorem unaryOutH_of_gateH {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP f
       ringUniform_of_ok (hR.2.2 s0 hs0), hs0⟩
   · cases hr
 
-/-- **`UnaryOutR Ar true` from the record `GateRest8All`** (the hint-free keys by
+/-- **`UnaryOutR Ar true` from the record `GateRest8All` AT EVERY PAIR** (the hint-free keys by
 `unaryOut_of_gate8`, the hinted keys by `unaryOutH_of_gateH`) and `FlagsLoob` at every `PGood6`
-state (P). -/
+state (P).  `UnaryOutR` (`Assemble16.lean`) speaks of every key of every `PGood6` state, so this
+takes the record at `W := fun _ _ => True`, the form that the pill refutes (see `GateRest8All`):
+it is kept as the instance of the two lemmas above and has no user (the assembly takes
+`UnaryOutD` at the `UnaryRun` pairs, `unaryOutD_of_gate`). -/
 theorem unaryOutR_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal fun _ _ => True)
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
  : UnaryOutR Ar true := by
   intro st b e r hg hh he hr
   cases hd : e.nomm.noHint
-  · obtain ⟨COLE, need, sure, sof, hcole, h⟩ := unaryOutH_of_gateH hUA hGR hFL st b e r hg hh he hd hr
+  · obtain ⟨COLE, need, sure, sof, hcole, h⟩ := unaryOutH_of_gateH hUA hGR hFL st b e r trivial hg hh he hd hr
     exact ⟨COLE, need, sure, sof, hcole, (fun h' => by cases h'), fun _ => h⟩
   · obtain ⟨⟨s, n⟩, c'⟩ := r
-    obtain ⟨COLE, need, sure, sof, hcole, h⟩ := unaryOut_of_gate8 hUA hGR hFL hg (hh rfl) he hd hr
+    obtain ⟨COLE, need, sure, sof, hcole, h⟩ := unaryOut_of_gate8 hUA hGR hFL trivial hg (hh rfl) he hd hr
     exact ⟨COLE, need, sure, sof, hcole, fun _ => h, (fun h' => by cases h')⟩
 
 end Glue
@@ -293,3 +331,6 @@ end Formalization
 
 open Formalization SkaModel Glue in
 #print axioms Glue.gateRestAt_inlSt
+#check @Formalization.SkaModel.Glue.good6_cacheEmpty
+#check @Formalization.SkaModel.Glue.GateRest8All
+#print axioms Formalization.SkaModel.Glue.good6_cacheEmpty

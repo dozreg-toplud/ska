@@ -107,7 +107,7 @@ theorem PokeParts17.spRestReach {Ar : ArmsP} (h : PokeParts17 Ar) : SpRestReach 
 /-- **Every reached core is the core of a `PGood9` state** (`reach9_of`). -/
 theorem PokeParts17.reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : ∀ cr, PokeReach cr → ∃ st, PGood9 OptTotal st ∧ enc flagsOf st = cr :=
   reach9_of hR hGR hFL h.dire h.spRestReach
 
@@ -115,7 +115,7 @@ theorem PokeParts17.reach {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun →
 from `reach`). -/
 theorem PokeParts17.leaves {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
-    (hGR : GateRest8All flagsOf OptTotal) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (h : PokeParts17 Ar) : PokeLeaves17 Ar where
   model := pokeModel_of_fast hR (pokeFull_of hR hGR hFL h.dire h.spRestReach) (h.reach hR hGR hFL)
     (pokeDire_of hR hGR hFL h.dire h.spRestReach)
@@ -246,8 +246,9 @@ since K's record over both halves, 2026-12-01: `GateRestH`.  The field `flags`, 
 code table are loobs at `PGood6` states", is the theorem `flagsLoob_good` since G7.) -/
 structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
   /-- K: `+compile-unary` is the ring model at the hint-free keys (`GateRest8`) and the hinted
-  reference at the hinted keys (`GateRestH`), at SOME environment: `GateRest8All`. -/
-  gate8 : GateRest8All flagsOf OptTotal
+  reference at the hinted keys (`GateRestH`), at SOME environment: `GateRest8All`, at the pairs
+  where the pokes run the gate (`UnaryRun`; N7, 2026-12-04). -/
+  gate8 : GateRest8All flagsOf OptTotal (UnaryRun Ar)
   /-- K, I: where the pokes run `+compile-unary`, K's record holds at an environment that is
   `D.env` at the direct calls of the key's nomm. -/
   env : UnaryEnvIsR Ar D
