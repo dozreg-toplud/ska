@@ -960,9 +960,11 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     InvB libP st.long → T.pes st.long st.hot b = some np →
     softR (DOf T) st.long st.jets st.hot b false = some x →
     ∃ x', refS (DOf T) r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO ArP x x'
-  softJets : ∀ (st : PSt) (j' : Noun) b np x, X st.long → I17 st → T.pes st.long (A 0) b = some np →
-    softR (DOf T) st.long st.jets (A 0) b false = some x →
-    ∃ x', refS (DOf T) st.long j' (A 0) b false = some x' ∧ SameO ArP x x'
+  /-- N10 (2026-12-04): asked at the jets noun `r.1` after a `%fast` poke of the state (until
+  then at every noun `j'` as the jets: X5 2.4), as the consumer `fast16_of` has it. -/
+  softJets : ∀ (st : PSt) rs p r b np x, X st.long → I17 st → ArP.fastPoke st rs p = some r →
+    T.pes st.long (A 0) b = some np → softR (DOf T) st.long st.jets (A 0) b false = some x →
+    ∃ x', refS (DOf T) st.long r.1 (A 0) b false = some x' ∧ SameO ArP x x'
 
 variable {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass} {X : LongB FinMap → Prop}
 
@@ -1198,12 +1200,12 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
           rcases hsa with h0 | h0
           · exact softR_poke_moves route17 hSD hQ hO hi.1 hk hpe h0 hs
           · exact absurd hpe h0,
-      fun st j' b x hi _ hsa hs => by
+      fun st rs p r b x hi _ hf hsa hs => by
         cases hpe : T.pes st.long (A 0) b with
-        | some np => exact hT.softJets st j' b np x (tabReach_of_i14 hi.1) hi hpe hs
+        | some np => exact hT.softJets st rs p r b np x (tabReach_of_i14 hi.1) hi hf hpe hs
         | none =>
           rcases hsa with h0 | h0
-          · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets j' hpe h0 hs
+          · exact softR_jets_moves (ringBlind_DOf T) hO hi.1.2 st.jets r.1 hpe h0 hs
           · exact absurd hpe h0⟩
     hK ⟨hA, fun st b s q _ hrd => hT.naryReturns st b s q (tabReach_of_rd hrd.1) hrd⟩
 
@@ -1300,7 +1302,7 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
   softStable := fun st s f r b np x hX _ _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
-  softJets := fun st j' b np x hX _ _ hs => by
+  softJets := fun st rs p r b np x hX _ _ _ hs => by
     obtain ⟨nb, hn⟩ := softR_realOf hs
     rw [realOf_noKeys hX] at hn; cases hn
 
@@ -1348,3 +1350,15 @@ open Formalization SkaModel Glue in
 #print axioms Glue.compileStep_specOnR
 open Formalization SkaModel Glue in
 #print axioms Glue.full17_inst
+
+-- N10 (2026-12-04): `softJets` at the jets noun after a `%fast` poke
+open Formalization SkaModel Glue in
+#check @Glue.SoftLeaves
+open Formalization SkaModel Glue in
+#check @Glue.refS_jets_moves
+open Formalization SkaModel Glue in
+#check @Glue.fast16_of
+open Formalization SkaModel Glue in
+#check @Glue.pokeStateS
+open Formalization SkaModel Glue in
+#print axioms Glue.pokeStateS

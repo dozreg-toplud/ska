@@ -188,13 +188,14 @@ theorem fastSub_of {Ar : ArmsP} (h : Ar.fastPoke = fastPokeP) : FastSub Ar := by
 `jets-hot = ~` (`refR D` by `refR_jets_moves`), FROM THE JETS NOUN OF A REACHED STATE (G6). -/
 theorem fast16_of {Ar : ArmsP} {ref : Ref FinMap (TreapMap mugF) Noun Noun} {Cls : Straight (TreapMap mugF) → Prop}
     (hG : ∀ st : PSt, PokeReach (enc flagsOf st) → PGood9 Cls st) (hF : FastSub Ar)
-    (hmv : ∀ st : PSt, I14 st → ∀ j' : Noun, RefMoves Ar ref st.long st.jets (A 0) st.long j' (A 0)) :
+    (hmv : ∀ st : PSt, I14 st → ∀ rs p r, Ar.fastPoke st rs p = some r →
+      RefMoves Ar ref st.long st.jets (A 0) st.long r.1 (A 0)) :
     ∀ st rs p r, I14 st → Ar.fastPoke st rs p = some r →
       CacheOKR Ar ref st.long st.jets st.hot st.cache → CacheOKR Ar ref st.long r.1 st.hot r.2 := by
   intro st rs p r hi h hc
   have hh := reach_hotEmpty Cls hG st hi.1
   rw [hh] at hc ⊢
-  exact cacheOKR_move (hmv st hi r.1) (hF st rs p r h) hc
+  exact cacheOKR_move (hmv st hi rs p r h) (hF st rs p r h) hc
 
 /-- **The field `jets` of `CompLeaves16`**, on the route's model of `%jets` (`jetsPokeP`: the
 cache kept, `jets-hot := ~`, the settled jets noun), at any reference that moves to any jets

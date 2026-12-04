@@ -235,23 +235,27 @@ structure SoftLeaves (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
     SoftAt D st.long st.jets st.hot b → softR D st.long st.jets st.hot b false = some x →
       ∃ x', refS D r.2.1 r.2.2.1 st.hot b false = some x' ∧ SameO Ar x x'
   /-- I (G on `D`): at `jets-hot = ~` the soft code of a state in `I` does not depend on the jets
-  noun, up to `SameO` (for `%jets` and `%fast`: `j'` is the jets noun after the poke). -/
-  jets : ∀ (st : PSt) (j' : Noun) b x, I st → st.hot = A 0 → SoftAt D st.long st.jets (A 0) b →
-    softR D st.long st.jets (A 0) b false = some x → ∃ x', refS D st.long j' (A 0) b false = some x' ∧ SameO Ar x x'
+  noun, up to `SameO`, ASKED AT THE JETS NOUN AFTER A `%fast` POKE of the state (N10, 2026-12-04;
+  until then at every noun `j'`).  The one consumer is `fast16_of`; the field `jets` of
+  `CompStateOnR` (the `%jets` poke) is vacuous, its premise `¬ JetsOvum (Ovum.jets p)` is false. -/
+  jets : ∀ (st : PSt) rs p r b x, I st → st.hot = A 0 → Ar.fastPoke st rs p = some r →
+    SoftAt D st.long st.jets (A 0) b →
+    softR D st.long st.jets (A 0) b false = some x → ∃ x', refS D st.long r.1 (A 0) b false = some x' ∧ SameO Ar x x'
 
 variable {I : PSt → Prop} {Tr : LongB FinMap → Noun → Noun → Prop}
 
-/-- **`refS` of a state in `I` moves to any jets noun at `jets-hot = ~`**: `refR_jets_moves` and
-`SoftLeaves.jets`. -/
+/-- **`refS` of a state in `I` moves to the jets noun after a `%fast` poke, at `jets-hot = ~`**:
+`refR_jets_moves` (any jets noun) and `SoftLeaves.jets` (N10: the jets noun of the poke). -/
 theorem refS_jets_moves (hB : RingBlindD D) (hO : OptRing Ar) (hSo : SoftLeaves Ar D I Tr) {st : PSt} (hi : I st)
-    (hh : st.hot = A 0) (hK : InvK libP st.long) (j' : Noun) :
-    RefMoves Ar (refS D) st.long st.jets (A 0) st.long j' (A 0) := by
+    (hh : st.hot = A 0) (hK : InvK libP st.long) {rs : Bool} {p : Noun} {r : Noun × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hf : Ar.fastPoke st rs p = some r) :
+    RefMoves Ar (refS D) st.long st.jets (A 0) st.long r.1 (A 0) := by
   intro b m x hx
   rcases refS_cases hx with ⟨e, hp⟩ | ⟨rfl, e0, es⟩
-  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hK st.jets j' b m x e
+  · obtain ⟨x', e', hxx⟩ := refR_jets_moves hB hO hK st.jets r.1 b m x e
     obtain ⟨nb, hnb⟩ := refR_realOf e
-    exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB st.long st.jets j' b nb hK hnb).pes ▸ h0) e', hxx⟩
-  · exact hSo.jets st j' b x hi hh e0 es
+    exact ⟨x', refS_of_refR (hp.imp id fun h0 => (hB st.long st.jets r.1 b nb hK hnb).pes ▸ h0) e', hxx⟩
+  · exact hSo.jets st rs p r b x hi hh hf e0 es
 
 /-- **The leaves across the pokes at `refS`**: track A's theorems where `refR` answers, the
 soft leaves where it does not. -/
@@ -268,10 +272,10 @@ theorem pokeStateS {env : Env Noun} {jet : Noun → Noun → (Bell → Option Da
       exact ⟨x', refS_of_refR (hpe.imp id fun h0 => (hD st s f r b nb hi.1 hp hnb).pes ▸ h0) e', hxx⟩
     · exact hSo.stable st s f r b x hi hp hI e0 es
   jetRoot := fun st s f r out hi => jetRoot16_of (ref := refS D) hR.jetRoot hG st s f r out hi.1
-  jets := fun st p r hi => jets16_of hG hR.jetsPoke
-    (fun st' hi' => refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2) st p r hi.1
+  jets := fun st p r hi hn => absurd (show JetsOvum (Ovum.jets p) from trivial) hn
   fast := fun st rs p r hi => fast16_of hG (fastSub_of hR.fastPoke)
-    (fun st' hi' => refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2) st rs p r hi.1
+    (fun st' hi' rs' p' r' hf =>
+      refS_jets_moves hB hO hSo (st := st') ⟨hi', hG st' hi'.1⟩ (hG st' hi'.1).hot hi'.2 hf) st rs p r hi.1
 
 /-- **`CompHypOnR` at `refS`**: the state leaves at `refS`, the contract where `refR` answers
 and the final pass does not pessimize by K's `contractR_of` (the contract-side leaves at `ref0`
