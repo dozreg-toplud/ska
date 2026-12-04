@@ -1,0 +1,73 @@
+regloopcls.txt (track K33, 2026-12-04, TEST ONLY): the clauses of the two loop disjuncts of `CalleeHSDSw`
+(`lemmas/Compiler/CompSccOfSweep.lean`, as it stood at 4218d10e) at the `%done` compiles of the members of swept SCCs
+of the corpus with registered cores.  Rerun: as regone.txt says, with `--members` after the four files of regone.py (51 s).
+
+==== 1. regone.py --loopcls all.out:-u (the 17 cases of hoon.hoon's own code)
+all.out:-u: `%done` compiles of members of swept SCCs 545, in 206 SCCs; their direct calls 2682
+  (the static calls are the compiled plus the dropped ones at 545 of 545 compiles)
+  clause                                                         FALSE at (compiles)   SCCs with every member inside
+  `DirOk nm` (first disjunct; second class of `MemRunS`)           323 of 545            57 of 206
+      a node outside `DirOk`: %11 cell tag           at  322 compiles
+      a node outside `DirOk`: %mean                  at   58 compiles
+  no ring at every direct call (`MemCallOk`, `CallOkTN`)           227 of 545            95 of 206
+  `sof` `|` at every direct call with no key                       134 of 545            169 of 206   (330 soft calls compiled)
+  a code entry at every direct callee (`CodePure`)                   0 of 545
+  the shape of the old `SoftChainOk` (first class of `MemRunS`)    484 of 545            0 of 206
+      .. and `SoftCallOk` at its tail (no ring, `sof` `&`)         542 of 545            0 of 206
+  FIRST DISJUNCT, every executable clause                          365 of 545            47 of 206
+  .. with the ring clause cured (ring form in place)               352 of 545            53 of 206
+  SECOND DISJUNCT, every executable clause                         362 of 545            47 of 206
+  .. with the ring clause cured                                    349 of 545            53 of 206
+    inside with the ring cured: case dec, SCC 611916182, 1 member(s), bell 1229834176, 14 nodes
+    inside with the ring cured: case weld, SCC 1675586192, 1 member(s), bell 949617339, 14 nodes
+    inside with the ring cured: case ream, SCC 1200197906, 1 member(s), bell 813885638, 14 nodes
+    inside with the ring cured: case lent, SCC 1415318626, 1 member(s), bell 1883250126, 15 nodes
+    inside with the ring cured: case flop, SCC 1985186400, 1 member(s), bell 998494367, 16 nodes
+    inside with the ring cured: case scot, SCC 708682811, 1 member(s), bell 1327021501 (ring /welp/two/one/k135 2), 16 nodes
+    outside with the ring cured: case ream, SCC 182577439, bell 1085094815, 24 nodes: -, a soft call
+    outside with the ring cured: case scot, SCC 1998795292, bell 1872282628, 28 nodes: -, a soft call
+    outside with the ring cured: case ream, SCC 1806957508, bell 1503658233, 28 nodes: %11 cell tag, a soft call
+    outside with the ring cured: case ream, SCC 1344744689, bell 1234876305, 31 nodes: %11 cell tag, %mean
+  by case, SCCs inside the first disjunct with the ring cured: dec 1/1 add 0/1 sub 0/1 mul 0/1 lent 1/1 flop 1/1 weld 1/1 turn 1/1 sum 1/1 arms2 0/1 jam 0/14 cue 0/2 mink 0/5 scot 4/53 ream 43/122
+
+==== 2. regone.py --loopcls all.out:+u (the made cases)
+all.out:+u: `%done` compiles of members of swept SCCs 9, in 9 SCCs; their direct calls 15
+  (the static calls are the compiled plus the dropped ones at 9 of 9 compiles)
+  clause                                                         FALSE at (compiles)   SCCs with every member inside
+  `DirOk nm` (first disjunct; second class of `MemRunS`)             5 of 9            4 of 9
+      a node outside `DirOk`: %11 cell tag           at    5 compiles
+      a node outside `DirOk`: %mean                  at    2 compiles
+  no ring at every direct call (`MemCallOk`, `CallOkTN`)             8 of 9            1 of 9
+  `sof` `|` at every direct call with no key                         4 of 9            5 of 9   (4 soft calls compiled)
+  a code entry at every direct callee (`CodePure`)                   0 of 9
+  the shape of the old `SoftChainOk` (first class of `MemRunS`)      9 of 9            0 of 9
+      .. and `SoftCallOk` at its tail (no ring, `sof` `&`)           9 of 9            0 of 9
+  FIRST DISJUNCT, every executable clause                            9 of 9            0 of 9
+  .. with the ring clause cured (ring form in place)                 8 of 9            1 of 9
+  SECOND DISJUNCT, every executable clause                           9 of 9            0 of 9
+  .. with the ring clause cured                                      8 of 9            1 of 9
+    inside with the ring cured: case u3c, SCC 166296168, 1 member(s), bell 1424649401 (ring /g/xg/pen/qua/tri/two/one/k135 2), 14 nodes
+    outside with the ring cured: case u3, SCC 878695073, bell 587900500 (ring /g/xd/pen/qua/tri/two/one/k135 2), 17 nodes: -, a soft call
+    outside with the ring cured: case u5, SCC 20037756, bell 979197947 (ring /xi/pen/qua/tri/two/one/k135 5), 17 nodes: -, a soft call
+    outside with the ring cured: case u3b, SCC 1495598978, bell 1938958909 (ring /g/xf/pen/qua/tri/two/one/k135 2), 19 nodes: -, a soft call
+    outside with the ring cured: case u3c, SCC 452241468, bell 957569995, 45 nodes: %11 cell tag, a soft call
+  by case, SCCs inside the first disjunct with the ring cured: ucore 0/1 u2 0/2 u3 0/1 u3b 0/1 u3c 1/2 u4 0/1 u5 0/1
+
+==== 3. regone.py --loops all.out:-u (X4's count, the same run)
+all.out:-u: swept SCCs 206; with a direct call to a RINGED bell in a member's `%done` nomm 111 (only to members 10, only outside 90)
+  `%done` compiles of members 545, with such a call 227; their direct calls 2682, to a ringed bell 781 (to a member 299)
+  by case: add 1 sub 1 mul 1 sum 1 arms2 1 jam 13 cue 2 mink 4 scot 28 ream 59
+  one-bell compiles 480: is the table's `CalleeHSDSw` at the bell within the existing disjuncts, with `D` closed
+  under direct callees (`OneCallOk` and `MemCallOk` ask `D c`)?  (for a loop only the ring clause is evaluated)
+     288  inside
+     148  BELOW it: a loop with a ringed callee in a `%done` nomm
+      15  the bell is outside every disjunct (B1)
+      15  BELOW it: the bell is outside every disjunct (B1)
+       5  BELOW it: the bell is outside every disjunct (C)
+       4  the bell is outside every disjunct (C)
+       3  the bell is outside every disjunct (F7)
+       2  BELOW it: the bell is outside every disjunct (F7)
+    smallest blocked from below: case sum, bell 1330062456, 9 nodes
+    smallest blocked from below: case mul, bell 398920169, 13 nodes
+    smallest blocked from below: case mink, bell 1356810218, 13 nodes
+  swept SCCs with no ringed call in a `%done` nomm, in themselves and below: 50 of 206

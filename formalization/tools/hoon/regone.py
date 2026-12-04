@@ -25,6 +25,12 @@ that holds at it, or OUTSIDE every disjunct with the reason:
                                               the one-bell compiles with such an SCC below them
                                               (needs the `%x3m` prints of regcorpus.py in the run)
   regone.py --show out.txt MUG                one compile: its nomm and its records
+  regone.py IN.hoon OUT.hoon CKIN.hoon CKOUT.hoon --members
+      (track K33) the same copy with ONE more print, `%x4l`: the skeleton at the `%done` compile
+      of every OTHER member (a bell of a swept SCC).  Without the flag the copy is the old one
+  regone.py --loopcls out.txt[:-u]            (track K33) the clauses of the two loop disjuncts of
+                                              `CalleeHSDSw` at the `%done` compiles of the members
+                                              of swept SCCs (needs a run with `--members`)
   regone.py --skel out.txt[:-u]               the skeletons as lines (for a Lean guard)
 
 The prints (raw nouns, bells as mugs, a loobean `0` is yes):
@@ -110,6 +116,13 @@ A_MEM = RC.A_MEM
 P_MEM = '''    ~?  &(?=(%done mode) ?=([* ~ ~] scc) !(~(has in (~(gut by calls.long-ska) b ~)) b))
       ^-  *
       :*  %x4m  (mug scc)  (mug b)
+          (~(get by call.cole.jets.long-ska) b)
+          (x4-skel nomm scc code.long-ska call.cole.jets.long-ska nary.cache)
+      ==
+'''
+P_MEML = '''    ~?  &(?=(%done mode) !&(?=([* ~ ~] scc) !(~(has in (~(gut by calls.long-ska) b ~)) b)))
+      ^-  *
+      :*  %x4l  (mug scc)  (mug b)
           (~(get by call.cole.jets.long-ska) b)
           (x4-skel nomm scc code.long-ska call.cole.jets.long-ska nary.cache)
       ==
@@ -307,8 +320,9 @@ def load(path):
     m = re.match(r'(.*):([+-])(\w+)$', path)
     if m:
         path, flt = m.group(1), (m.group(2), m.group(3))
-    for t in ('x4m', 'x4c', 'x4d', 'x4e'):
+    for t in ('x4m', 'x4c', 'x4d', 'x4e', 'x4l'):
         RC.TAGS[RC.dots(RC.atom(t))] = t
+    LOOPM.clear()
     ev, twice = RC.events(path)
     case = None
     comps = OrderedDict(); dyn = defaultdict(list); drop = defaultdict(list); ends = []; pend = []
@@ -321,6 +335,10 @@ def load(path):
             s, (b, (rin, sk)) = n
             if keep:
                 comps[(s, b)] = dict(case=case, s=s, b=b, rin=rin, nm=dec(sk))
+        elif tag == 'x4l':
+            s, (b, (rin, sk)) = n
+            if keep:
+                LOOPM.append(dict(case=case, s=s, b=b, rin=rin, nm=dec(sk)))
         elif tag == 'x4c':
             v = RC.tup(n, 11)
             dyn[(v[0], v[1])].append(dict(c=v[2], key=v[3], sof=Y(v[4]), tail=Y(v[5]), ring=Y(v[6]), hot=Y(v[7]),
@@ -574,6 +592,107 @@ def loops(path):
           % (sum(1 for s in lp if all(good(m[1])[0] for m in lp[s])), len(lp)))
 
 
+LOOPM = []          # the `%x4l` records of the last `load`
+
+
+def dir_ok(n):
+    """`Compiler.DirOk` (`CompRunRClass.lean`); the node kinds outside it."""
+    out = Counter()
+    for x in nodes(n):
+        t = x[0]
+        if t in ('n11s', 'n11d', 'n12', 'mean'):
+            out[{'n11s': '%11 atom tag', 'n11d': '%11 cell tag', 'n12': '%12', 'mean': '%mean'}[t]] += 1
+        elif t == 'n10' and x[1] == 0:
+            out['%10 at axis 0'] += 1
+    return out
+
+
+def soft_free(n):
+    """`Compiler.SoftFree` (`CompRunSoftLift.lean`)."""
+    t = n[0]
+    if t in ('n0', 'n1'): return True
+    if t in ('cons', 'n7'): return soft_free(n[1]) and soft_free(n[2])
+    if t == 'n10': return n[1] != 0 and soft_free(n[2]) and soft_free(n[3])
+    return False
+
+
+def soft_chain(n):
+    """The SHAPE of the old `Compiler.SoftChainOk` (`CompRunSoftChain.lean`): `%7`s with a `SoftFree`
+    `p`, ending in `[%2 [%0 1] [%1 f] b ~]`.  Returns the facts of the tail call, or None."""
+    while n[0] == 'n7':
+        if not soft_free(n[1]): return None
+        n = n[2]
+    return n[3][1] if is_tail(n) else None
+
+
+def loopcls(path):
+    """Track K33: the clauses of the two loop disjuncts of `CalleeHSDSw` (`CompSccOfSweep.lean`) that
+    execution can state, at the `%done` compile of every member of a swept SCC.
+    First disjunct `SccLoopDataSDSw` -> `MemDoneRestSDStr`: `DirOk nm`, and `MemCallOk` at every direct
+    call (a code entry, NO RING, with no key `sof` `|`).  Second disjunct `SccLoopDataDSSw` ->
+    `MemDoneRestDS` -> `MemRunS`: the old `SoftChainOk` (its shape, and `SoftCallOk` at the tail: no
+    ring, `sof` `&`), or `DirOk` with `CallOkTN` at every direct call (the clauses of the first)."""
+    comps, dyn, drop, ends, twice = load(path)
+    L = list(LOOPM)
+    n = len(L)
+    sccs = defaultdict(list)
+    for c in L:
+        sccs[c['s']].append(c)
+    why = Counter(); tot = Counter(); nsoftc = 0; ncall = 0
+    for c in L:
+        nm = c['nm']; ns = nodes(nm)
+        calls = [x for x in ns if x[0] == 'n2' and x[3] is not None]
+        d = dir_ok(nm)
+        dy = dyn.get((c['s'], c['b']), []); dr = drop.get((c['s'], c['b']), [])
+        ncall += len(calls)
+        c['dirok'] = not d
+        c['ring'] = any(x[3][1]['ring'] for x in calls)
+        c['nocode'] = any(not x[3][1]['code'] for x in calls)
+        c['soft'] = any(x['sof'] and x['key'] == 0 for x in dy) or any(x['key'] == 0 and x['test'] != 1 for x in dr)
+        nsoftc += sum(1 for x in dy if x['sof'] and x['key'] == 0)
+        c['count'] = (len(dy) + len(dr) == len(calls))
+        t = soft_chain(nm)
+        c['chain'] = t is not None
+        c['chainok'] = t is not None and not t['ring'] and len(dy) == 1 and dy[0]['sof'] and not dr
+        c['A'] = c['dirok'] and not c['ring'] and not c['soft'] and not c['nocode']
+        c['Ar'] = c['dirok'] and not c['soft'] and not c['nocode']          # with the ring clause cured
+        c['B'] = c['chainok'] or c['A']
+        c['Br'] = (t is not None and len(dy) == 1 and dy[0]['sof'] and not dr) or c['Ar']
+        for k in d: why[k] += 1
+        for k in ('dirok', 'ring', 'nocode', 'soft', 'count', 'chain', 'chainok', 'A', 'Ar', 'B', 'Br'):
+            tot[k] += bool(c[k])
+    S = len(sccs)
+    allm = lambda k: sum(1 for ms in sccs.values() if all(m[k] for m in ms))
+    print('%s: `%%done` compiles of members of swept SCCs %d, in %d SCCs; their direct calls %d' % (path, n, S, ncall))
+    print('  (the static calls are the compiled plus the dropped ones at %d of %d compiles)' % (tot['count'], n))
+    print('  clause                                                         FALSE at (compiles)   SCCs with every member inside')
+    print('  `DirOk nm` (first disjunct; second class of `MemRunS`)          %4d of %d            %d of %d' % (n - tot['dirok'], n, allm('dirok'), S))
+    for k, v in why.most_common():
+        print('      a node outside `DirOk`: %-22s at %4d compiles' % (k, v))
+    print('  no ring at every direct call (`MemCallOk`, `CallOkTN`)          %4d of %d            %d of %d' % (tot['ring'], n, sum(1 for ms in sccs.values() if not any(m['ring'] for m in ms)), S))
+    print('  `sof` `|` at every direct call with no key                      %4d of %d            %d of %d   (%d soft calls compiled)' % (tot['soft'], n, sum(1 for ms in sccs.values() if not any(m['soft'] for m in ms)), S, nsoftc))
+    print('  a code entry at every direct callee (`CodePure`)                %4d of %d' % (tot['nocode'], n))
+    print('  the shape of the old `SoftChainOk` (first class of `MemRunS`)   %4d of %d            %d of %d' % (n - tot['chain'], n, allm('chain'), S))
+    print('      .. and `SoftCallOk` at its tail (no ring, `sof` `&`)        %4d of %d            %d of %d' % (n - tot['chainok'], n, allm('chainok'), S))
+    print('  FIRST DISJUNCT, every executable clause                         %4d of %d            %d of %d' % (n - tot['A'], n, allm('A'), S))
+    print('  .. with the ring clause cured (ring form in place)              %4d of %d            %d of %d' % (n - tot['Ar'], n, allm('Ar'), S))
+    print('  SECOND DISJUNCT, every executable clause                        %4d of %d            %d of %d' % (n - tot['B'], n, allm('B'), S))
+    print('  .. with the ring clause cured                                   %4d of %d            %d of %d' % (n - tot['Br'], n, allm('Br'), S))
+    ins = sorted((ms for ms in sccs.values() if all(m['Ar'] for m in ms)), key=lambda ms: sum(len(nodes(m['nm'])) for m in ms))
+    for ms in ins[:6]:
+        print('    inside with the ring cured: case %s, SCC %d, %d member(s), bell %d%s, %d nodes' % (
+            ms[0]['case'], ms[0]['s'], len(ms), ms[0]['b'], ring(ms[0]), sum(len(nodes(m['nm'])) for m in ms)))
+    out = sorted((ms for ms in sccs.values() if not all(m['Br'] for m in ms)), key=lambda ms: sum(len(nodes(m['nm'])) for m in ms))
+    for ms in out[:4]:
+        m = [x for x in ms if not x['Br']][0]
+        print('    outside with the ring cured: case %s, SCC %d, bell %d%s, %d nodes: %s%s' % (
+            ms[0]['case'], ms[0]['s'], m['b'], ring(m), len(nodes(m['nm'])), ', '.join(dir_ok(m['nm'])) or '-',
+            ', a soft call' if m['soft'] else ''))
+    print('  by case, SCCs inside the first disjunct with the ring cured: %s' % ' '.join(
+        '%s %d/%d' % (k, sum(1 for ms in sccs.values() if ms[0]['case'] == k and all(m['Ar'] for m in ms)), v)
+        for k, v in Counter(ms[0]['case'] for ms in sccs.values()).items()))
+
+
 def ring(c):
     return '' if c['rin'] == 0 else ' (ring %s)' % RC.ringname(c['rin'])
 
@@ -583,6 +702,8 @@ if __name__ == '__main__':
         summ(sys.argv[2:])
     elif sys.argv[1] == '--loops':
         loops(sys.argv[2])
+    elif sys.argv[1] == '--loopcls':
+        loopcls(sys.argv[2])
     elif sys.argv[1] == '--show':
         comps, dyn, drop, ends, twice = load(sys.argv[2])
         for (s, b), c in comps.items():
@@ -601,7 +722,7 @@ if __name__ == '__main__':
             print(c['case'], c['b'], k, c['nsoft'], repr(c['nm']))
     else:
         src = open(sys.argv[1]).read()
-        for anchor, prt, where in PATCHES:
+        for anchor, prt, where in PATCHES + ([(A_MEM, P_MEML, 'a')] if sys.argv[5:] == ['--members'] else []):
             assert src.count(anchor) == 1, (anchor, src.count(anchor))
             src = src.replace(anchor, prt + anchor if where == 'b' else anchor + prt)
         open(sys.argv[2], 'w').write(src)
