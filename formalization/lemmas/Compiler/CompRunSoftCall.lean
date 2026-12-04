@@ -149,21 +149,23 @@ theorem crd_from7NTS (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     simp [nock_exec, hblk, h15, hc, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, by_arm, by.arm_at, by.has.arm_at, has_arm,
       hs, hD2, hU, hsb, ht']
 
-/-- **A soft tail call at `mono` `|`, steps `0` to `14`** (`crd_head6M` with the push of `sof`
-giving `&`, then `crd_from7NTS`). -/
+/-- **A soft tail call at `mono` `|`, steps `0` to `14`** (`crd_head6MT` with the push of `sof`
+giving `&`, then `crd_from7NTS`).  K26: `+callee-need` may change the rest from `x` to `x0` (a miss
+compiles the callee's SCC, `CallNounMT`); the steps after it run at `x0`, whose `soft` is still the
+noun of the model's map. -/
 theorem crd_callNTS (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (cd : Bell → Option Bool)
     (msup : Option Nomm) (p q : Nomm) (hpn : PastAt ctx cd p) (b : Bell) (nb sur : NeedOrd)
-    (gs : GenSf (TreapMap mugF)) (x : GenRest) (hx : x.soft = softMapNoun gs.soft)
-    (hn : CallNounM msup ctx p q b nb sur.toNoun x (A 1) (A 0)) (PV : Noun) (region : List Nat)
+    (gs : GenSf (TreapMap mugF)) (x x0 : GenRest) (hx : x0.soft = softMapNoun gs.soft)
+    (hn : CallNounMT msup ctx p q b nb sur.toNoun x x0 (A 1) (A 0)) (PV : Noun) (region : List Nat)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (hq : safeFolFol q = false → ∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
       softBond (crdArg subNed g1.bo) region (softGs1 ⟨g1, gs.soft⟩ b subNed sur) = some (nexB, gs2) →
-      RunAtRT R ctx Y { x with soft := softMapNoun gs2.soft } (A 1) (unitNoun Nomm.toNoun msup) q
+      RunAtRT R ctx Y { x0 with soft := softMapNoun gs2.soft } (A 1) (unitNoun Nomm.toNoun msup) q
         (CGoalL.next (Lazy.ofSure Sure.bunt) nexB.th) region gs2.g)
     (hp : ∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
       softBond (crdArg subNed g1.bo) region (softGs1 ⟨g1, gs.soft⟩ b subNed sur) = some (nexB, gs2) →
-      ∀ x1, Y { x with soft := softMapNoun gs2.soft } x1 → ∀ nexF g2 nexF' g3,
+      ∀ x1, Y { x0 with soft := softMapNoun gs2.soft } x1 → ∀ nexF g2 nexF' g3,
       crdFqR R q nexB.th region gs2.g = some (nexF, g2) → pastL cd nexF p region g2 = some (nexF', g3) →
       RunAtRT R ctx Y x1 (A 1) (unitNoun Nomm.toNoun msup) p (CGoalL.next nexB.laz nexF'.th) region g3)
     (hcp : ∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
@@ -173,18 +175,18 @@ theorem crd_callNTS (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 
       R p (CGoalL.next nexB.laz nexF'.th) region g3 = some (nexS, g4) → CopyH g4.re nexS.laz nexF'.laz) :
     ∃ x', (∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
         softBond (crdArg subNed g1.bo) region (softGs1 ⟨g1, gs.soft⟩ b subNed sur) = some (nexB, gs2) →
-        Y { x with soft := softMapNoun gs2.soft } x') ∧
+        Y { x0 with soft := softMapNoun gs2.soft } x') ∧
       nock (C PV (crSubj (A 1) (crdN p q b) (CGoalL.done : CGoalL CSet).toNoun (listNoun A region)
         (unitNoun Nomm.toNoun msup) (compCore gs.g x ctx))) crDCall
       = (needOrdAllocRegs nb gs.g).bind fun r =>
           (softBond (crdArg r.1 r.2.bo) region (softGs1 ⟨r.2, gs.soft⟩ b r.1 sur)).bind fun s =>
             (crdTailMR R cd p q s.1 region s.2.g).map fun t => C t.1.goal.toNoun (genNoun t.2 x') := by
-  rw [crd_head6M h7 msup p q b nb sur.toNoun x (A 1) (A 0) hn PV (CGoalL.done : CGoalL CSet).toNoun region gs.g]
+  rw [crd_head6MT h7 msup p q b nb sur.toNoun x x0 (A 1) (A 0) hn PV (CGoalL.done : CGoalL CSet).toNoun region gs.g]
   cases e : needOrdAllocRegs nb gs.g with
-  | none => exact ⟨x, (fun _ _ _ _ h => by cases h), rfl⟩
+  | none => exact ⟨x0, (fun _ _ _ _ h => by cases h), rfl⟩
   | some r =>
     obtain ⟨subNed, g1⟩ := r
-    obtain ⟨x', hy, hc⟩ := crd_from7NTS h7 hcode R cd p q hpn region ⟨g1, gs.soft⟩ x hx sur nb.toNoun PV
+    obtain ⟨x', hy, hc⟩ := crd_from7NTS h7 hcode R cd p q hpn region ⟨g1, gs.soft⟩ x0 hx sur nb.toNoun PV
       (unitNoun Nomm.toNoun msup) subNed b hr ht (fun hs nB g2 h => hq hs subNed g1 nB g2 e h) (hp subNed g1 · · e) (hcp subNed g1 · · e)
     refine ⟨x', (fun s' g' nB g2 h h2 => by cases h; exact hy nB g2 h2), ?_⟩
     simpa only [Option.bind_some] using hc
@@ -233,7 +235,8 @@ theorem callLS_soft_tailK (env : CallEnv) (R : Nomm → CGoalL CSet → List Nat
 /-- **The case `%2` on a soft tail call at `mono` `|`** (README Gaps 19 (g), the corpus shape:
 `safe-fol-fol` holds of the formula `q`, the run of the subject `p` is a lifted `R` that does not
 read `soft.gen`): from a rest whose `soft` is the noun of the model's map, the pill's `$` of
-`+run` is `runLCS env snd msup` on `[2 p q [~ b ~]]` under `%done` (`callLS_soft_tailK`), the
+`+run` is `runLCS env snd msup` on `[2 p q [~ b ~]]` under `%done` (`callLS_soft_tailK`),
+`+callee-need` taking the rest from `x` to `x0` (`CallNounMT`, `Y x x0`, `soft` kept), the
 run of `p` threading the rest at `Y` with `soft` kept (the run of `q` is skipped), the rest returned related
 to `x` by `Y` (blind to `soft`). -/
 theorem comp_run_n2_softNT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
@@ -246,11 +249,11 @@ theorem comp_run_n2_softNT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
     (hri : env.ring b = Option.none) (hnb : env.need b = some nb) (hsof : env.sof (made p msup) p q b nb = true)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (hsY : ∀ {x y : GenRest} (s : Noun), Y x y → Y x { y with soft := s })
-    (x : GenRest) (hx : x.soft = softMapNoun gs.soft)
-    (hn : CallNounM msup ctx p q b nb (env.sure b).toNoun x (A 1) (A 0))
+    (x x0 : GenRest) (hy0 : Y x x0) (hx0 : x0.soft = softMapNoun gs.soft)
+    (hn : CallNounMT msup ctx p q b nb (env.sure b).toNoun x x0 (A 1) (A 0))
     (hp : ∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
       softBond (crdArg subNed g1.bo) region (softGs1 ⟨g1, gs.soft⟩ b subNed (env.sure b)) = some (nexB, gs2) →
-      ∀ x1, (Y { x with soft := softMapNoun gs2.soft } x1 ∧ x1.soft = softMapNoun gs2.soft) →
+      ∀ x1, (Y { x0 with soft := softMapNoun gs2.soft } x1 ∧ x1.soft = softMapNoun gs2.soft) →
       ∀ nexF g2 nexF' g3, crdFqR R q nexB.th region gs2.g = some (nexF, g2) →
       pastL env.cod nexF p region g2 = some (nexF', g3) →
       RunAtRT R ctx (fun a c => Y a c ∧ c.soft = a.soft) x1 (A 1) (unitNoun Nomm.toNoun msup) p
@@ -268,7 +271,7 @@ theorem comp_run_n2_softNT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
   obtain ⟨x', hy, hcall⟩ := crd_callNTS (Y := fun a c => Y a c ∧ c.soft = a.soft) h7 hcode R env.cod msup p q hpn b
-    nb (env.sure b) gs x hx hn (loob (env.pure b)) region (fun a => ⟨hr a, rfl⟩)
+    nb (env.sure b) gs x x0 hx0 hn (loob (env.pure b)) region (fun a => ⟨hr a, rfl⟩)
     (fun h1 h2 => ⟨ht h1.1 h2.1, h2.2.trans h1.2⟩) (fun h => absurd (hsq.symm.trans h) (by decide))
     (fun s g n g2 h h2 x1 hx1 => hp s g n g2 h h2 x1 hx1) hcp
   have hmod : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 p q (some (b, Option.none)))
@@ -307,7 +310,7 @@ theorem comp_run_n2_softNT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
     | some r2 =>
       obtain ⟨nexB, gs2⟩ := r2
       obtain ⟨hy1, hs1⟩ := hy subNed g1 nexB gs2 e1 e2
-      refine ⟨x', ht (hsY _ (hr x)) hy1, ?_⟩
+      refine ⟨x', ht (hsY _ hy0) hy1, ?_⟩
       have hx' : { x' with soft := softMapNoun gs2.soft } = x' := by
         obtain ⟨c', s', f'⟩ := x'
         simp only at hs1 ⊢
@@ -319,8 +322,9 @@ theorem runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL C
 
 /-- **The soft tail call of the corpus** (`[2 [0 1] [1 f] [~ b ~]]` under `%done`, `sof` `&`):
 `comp_run_n2_softNT` with `R := runLC env msup`, the run of `[0 1]` by `comp_run_n0_next` (it
-returns its goal; the rest kept), `[1 f]` skipped by `+safe-fol-fol`.  Left: `CallNounM` at `x`
-with the push of `sof` giving `&`, the lock walk of the lazy need `+soft-bond` returns, and the
+returns its goal; the rest kept), `[1 f]` skipped by `+safe-fol-fol`.  Left: `CallNounMT` from `x`
+to the rest `x0` that `+callee-need` returns (K26: a miss compiles the callee), with the push of
+`sof` giving `&`, the lock walk of the lazy need `+soft-bond` returns, and the
 `+copy` side condition. -/
 theorem comp_run_n2_softTail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (f : Noun)
@@ -330,8 +334,8 @@ theorem comp_run_n2_softTail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
     (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (hsY : ∀ {x y : GenRest} (s : Noun), Y x y → Y x { y with soft := s })
-    (x : GenRest) (hx : x.soft = softMapNoun gs.soft)
-    (hn : CallNounM msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x (A 1) (A 0))
+    (x x0 : GenRest) (hy0 : Y x x0) (hx0 : x0.soft = softMapNoun gs.soft)
+    (hn : CallNounMT msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0))
     (hlok : ∀ subNed g1 nexB gs2, needOrdAllocRegs nb gs.g = some (subNed, g1) →
       softBond (crdArg subNed g1.bo) region (softGs1 ⟨g1, gs.soft⟩ b subNed (env.sure b)) = some (nexB, gs2) →
       WalkP lok0 0 nexB.laz)
@@ -348,7 +352,7 @@ theorem comp_run_n2_softTail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
           region gs).map
           fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) :=
   comp_run_n2_softNT h7 hcode env snd msup (Nomm.n0 1) (Nomm.n1 f) (runLC env msup) (fun _ _ => rfl) rfl hpn b hcd
-    nb region gs hri hnb hsof hr ht hsY x hx hn
+    nb region gs hri hnb hsof hr ht hsY x x0 hy0 hx0 hn
     (fun subNed g1 nexB gs2 e1 e2 x1 hx1 nexF g2 nexF' g3 h3 h4 => ⟨x1, ⟨hr x1, rfl⟩, by
       rw [runLC_n0]; exact comp_run_n0_next h7 1 nexB.laz nexF'.th region g3 (hlok subNed g1 nexB gs2 e1 e2) x1 _ _⟩)
     hcp

@@ -27,7 +27,7 @@ of that shape exists.
 | `%2` direct, no memo key (`callee-need`), `sof` false, `%done` and other goals | MISSING | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct, memo key an atom or a cell (`this+~`) | MISSING                                 | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct through a ring (`rin`)               | MISSING                                   | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
-| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`) | (a soft event) |
+| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, `CallNounMT`, as it does at 11 of the corpus's 20) | (a soft event) |
 | `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | MISSING | (a soft event) |
 | `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
 | `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
@@ -116,7 +116,18 @@ the cell tag `%spot`.  For the 20 the class still asks, per compile: `SoftCallOk
 nouns of the pill's tables), the `GRes` of the model's soft tail call, and `MedeKeepS k` at each
 `%1` of a part (every one of the 20 has one); the last two are the model-only facts above.
 NEXT: the kept hints into the class (`crxts_n11s_kept`, `crxts_n11d_kept`, `crxts_mean_konst`: a
-clause and the `GRes` of the hint's text each), then the soft call under the other goals. -/
+clause and the `GRes` of the hint's text each), then the soft call under the other goals.
+
+State after track K26 (2026-12-04).  EXECUTED (`tools/hoon/softcall.py`, tally `softcall.txt`): at
+the soft call of each of the 20, every decidable conjunct of `SoftCallOk` holds except the
+read-only `NeedRead`, false at 11 (the callee is missing in `nary.cache`: `+callee-compiled`
+compiles its SCC inside the call).  So the soft tail link (`crd_callNTS`, `comp_run_n2_softNT`,
+`comp_run_n2_softTail`, `comp_run_n2_softTailR`) now threads the rest through `+callee-need`
+(`CallNounMT` from `x` to `x0`, as the direct call's `crd_head6MT`), `SoftCallOk` takes the rest
+relation `Y` (default `Eq`: the old read-only form, `softCallOk_of_read`) and `SoftChainOk2` has the
+parameter `Y`.  The class is tied to the one-bell statement in `CompSccOfSoftOneRunSoft.lean`:
+`oneRunS_of_softChain` gives `OneRunS` at a callee whose nomm is in `SoftChainOk2 .. true ..` at
+`E := EMDS ..`, `Y := ExtSE (EMDS ..)`. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -359,20 +370,20 @@ is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` 
 that may run under `%next` asks `MedeKeepS` (model only).  Track K24: `cons p q` and `%10 a v q`
 (`a` not `0`) are members under any goal, their parts at `dn = false`. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
-    (region : List Nat) : Bool → Option Nomm → Nomm → Prop
-  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b ∧
+    (Y : GenRest → GenRest → Prop) (region : List Nat) : Bool → Option Nomm → Nomm → Prop
+  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b Y ∧
       ∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g CGoalL.done →
         runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
           CGoalL.done region gs = some (nex, gs1) → GRes gs.g CGoalL.done gs1.g nex
-  | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E region dn (some p) q ∧
-      SoftChainOk2 env snd cod ctx E region false msup p
-  | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E region dn msup q
+  | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y region dn (some p) q ∧
+      SoftChainOk2 env snd cod ctx E Y region false msup p
+  | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y region dn msup q
   | dn, msup, Nomm.n11d tag h q _ => hintDynamic tag = false ∧ safeNomm h = true ∧
-      SoftChainOk2 env snd cod ctx E region dn msup q
-  | _, msup, Nomm.cons p q => SoftChainOk2 env snd cod ctx E region false msup p ∧
-      SoftChainOk2 env snd cod ctx E region false msup q
-  | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E region false msup v ∧
-      SoftChainOk2 env snd cod ctx E region false msup q
+      SoftChainOk2 env snd cod ctx E Y region dn msup q
+  | _, msup, Nomm.cons p q => SoftChainOk2 env snd cod ctx E Y region false msup p ∧
+      SoftChainOk2 env snd cod ctx E Y region false msup q
+  | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y region false msup v ∧
+      SoftChainOk2 env snd cod ctx E Y region false msup q
   | _, _, Nomm.n0 _ => True
   | dn, _, Nomm.n1 k => dn = true ∨ MedeKeepS k
   | _, _, _ => False
@@ -380,7 +391,7 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
 /-- **A member that may run under any goal has no direct call**, so `+past` over it is `pastL`
 (`pastAt_code`). -/
 theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ctx : Noun} {E : GenRest → Prop}
-    {region : List Nat} : ∀ (n : Nomm) (msup : Option Nomm), SoftChainOk2 env snd cod ctx E region false msup n →
+    {Y : GenRest → GenRest → Prop} {region : List Nat} : ∀ (n : Nomm) (msup : Option Nomm), SoftChainOk2 env snd cod ctx E Y region false msup n →
       CallCode cod env n
   | Nomm.n7 p q, msup, ⟨hq, hp⟩ => ⟨callCode_softChain p msup hp, callCode_softChain q (some p) hq⟩
   | Nomm.cons p q, msup, ⟨hp, hq⟩ => ⟨callCode_softChain p msup hp, callCode_softChain q msup hq⟩
@@ -406,7 +417,7 @@ has the soft-shape link against `runLCS2 env snd msup` and returns a goal with t
 theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
     (hYS : ∀ msup, YOkS (XN E msup) Y) (region : List Nat) :
-    ∀ (n : Nomm) (dn : Bool) (msup : Option Nomm), SoftChainOk2 env snd cod ctx E region dn msup n →
+    ∀ (n : Nomm) (dn : Bool) (msup : Option Nomm), SoftChainOk2 env snd cod ctx E Y region dn msup n →
       ∀ goal : CGoalL CSet, (dn = true → goal = CGoalL.done) →
       (∀ gs, GInv gs.g goal → CompRunAtXTS (runLCS2 env snd msup) ctx (XN E msup) Y n goal region gs) ∧
       (∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g goal → runLCS2 env snd msup n goal region gs = some (nex, gs1) →
@@ -488,12 +499,12 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hdn, hok, hres⟩, goal, hg => by
     cases hg hdn
     refine ⟨fun gs hi => ?_, hres⟩
-    obtain ⟨hcd, hri, nb, hnb, hsof, hcole, hhot, hx⟩ := hok
+    obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
     refine crxts_congr (by rw [runLCS2_softTail_eq]) ?_
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
-    obtain ⟨hrd, hsu, hso⟩ := hx x hE
+    obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
     exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb region gs
-      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x hs hcole hhot hrd hsu hso
+      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
 
 end Compiler
 end Formalization

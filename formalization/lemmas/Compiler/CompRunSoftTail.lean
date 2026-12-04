@@ -162,9 +162,10 @@ theorem copyH_softTail (env : CallEnv) (msup : Option Nomm) (f : Noun) (b : Bell
     simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr
 
 /-- **The soft tail call of the corpus, side conditions discharged** (`[2 [0 1] [1 f] [~ b ~]]`
-under `%done`, `sof` `&`): `comp_run_n2_softTail` with `CallNounM` from the callee's facts at the
-rest (`callNounS_of_read`), the lock walk from `walkP_softBond`, and `CopyH` from
-`copyH_softTail`. -/
+under `%done`, `sof` `&`): `comp_run_n2_softTail` with the lock walk from `walkP_softBond` and
+`CopyH` from `copyH_softTail`.  K26: the call's nouns are `CallNounMT` from the rest `x` to the
+rest `x0` that `+callee-need` returns (`Y x x0`, `soft` kept); on a hit `x0 = x` and they are
+`callNounS_of_read` (`callNounMT_of_m`). -/
 theorem comp_run_n2_softTailR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (f : Noun)
     (hpn : PastAt ctx env.cod (Nomm.n0 1)) (b : Bell) (hcd : CodePure cod env b) (nb : NeedOrd)
@@ -173,18 +174,15 @@ theorem comp_run_n2_softTailR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
     (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (hsY : ∀ {x y : GenRest} (s : Noun), Y x y → Y x { y with soft := s })
-    (x : GenRest) (hx : x.soft = softMapNoun gs.soft)
-    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
-    (hhot : ∃ jh, slot? 54 ctx = some jh) (hrd : NeedRead ctx x b nb) (hsu : SureNoun env b x)
-    (hso : SofRetS env msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb x) :
+    (x x0 : GenRest) (hy0 : Y x x0) (hx0 : x0.soft = softMapNoun gs.soft)
+    (hn : CallNounMT msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0)) :
     ∃ x', Y x x' ∧
       nock (crSubj (A 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))).toNoun
         (CGoalL.done : CGoalL CSet).toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) (compCore gs.g x ctx)) crDol
       = (runLCS (S := CSet) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) CGoalL.done
           region gs).map
           fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) :=
-  comp_run_n2_softTail h7 hcode env snd msup f hpn b hcd nb region gs hri hnb hsof hr ht hsY x hx
-    (callNounS_of_read h7 hcole hhot hrd hsu hso)
+  comp_run_n2_softTail h7 hcode env snd msup f hpn b hcd nb region gs hri hnb hsof hr ht hsY x x0 hy0 hx0 hn
     (fun subNed g1 nexB gs2 _ e2 => walkP_softBond subNed g1.bo e2)
     (copyH_softTail env msup f b nb gs region)
 
