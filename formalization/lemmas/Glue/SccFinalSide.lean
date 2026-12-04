@@ -5,7 +5,8 @@ import lemmas.Glue.SccFinalOf
 
 `LoopHyp` (`Glue/SccFinalOf.lean`) extends `LoopSide`: eighteen facts about the nouns of the sample
 of `+compile-scc-in`, the configuration and the start state (nineteen since track I18: `hot`).  Here ALL of them are derived, at the
-start state `St.empty`, with no bell in progress (`P := fun _ => False`), at the environment
+start state `St.empty`, at any bells in progress `P` that hold no member (track K35: `hPS`; it
+was `P := fun _ => False`, which is the instance of `loopSide_at17`), at the environment
 `r.env` and at a rest `x` whose cache is the sample's:
 
 * **`loopSide_of`**: `LoopSide` from
@@ -50,19 +51,20 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 entry of the SCC and the rings of `call.cole`. -/
 theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NARY CR : Noun} {r : RealCfg} {xs : ShapeX}
     {order : List Noun} {kids : Noun → List Noun} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
-    [RestOK SC0 inl R] {x : GenRest} {COLE k0 : Noun}
+    [RestOK SC0 inl R] {P : Noun → Prop} {x : GenRest} {COLE k0 : Noun}
+    (hPS : ∀ k ∈ tapList SCC, ¬ P k)
     (hS : IsSet mugF SCC) (hbell : ∀ k ∈ tapList SCC, ∃ b' : Bell, b'.toNoun = k)
     (hcalls : IsMap mugF CALLS) (hjug : ∀ k v, Get CALLS k v → IsSet mugF v)
     (hrs : r.scc = tapList SCC) (hkids : kids = kidsL (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)))
     (hord : order = dfsOrder kids r.scc) (hcod : xs.cod = nommOf CODE)
     (hxc : x.cache = C NARY CR)
-    (hA : AgreeIP r.env (fun _ => False) x) (hRx : R x)
+    (hA : AgreeIP r.env P x) (hRx : R x)
     (hsg : SccsGood SC0) (hk0 : k0 ∈ tapList SCC) (hsc : getF mugF k0 SC0 = some (C (A 0) SCC))
     (hm0 : getF mugF k0 NARY = some (A 0))
     (hcole : slot? 190 (C JETS CALLS) = some COLE) (hcm : IsMap mugF COLE)
     (hring : r.env.ring = ringOf COLE) (hrin : ∀ b, RinOk (ringOf COLE b))
     (hhot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u JH = some (A 0)) :
-    LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids r.env R (fun _ => False) x
+    LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids r.env R P x
       (St.empty : St Noun NeedOrd) COLE := by
   obtain ⟨hns, NR, MO, SC, INL, SU, hc, hNR, hSU, hn, hsu⟩ := hA
   have hca : C NARY CR = cacheN NR MO SC INL SU := hxc.symm.trans hc
@@ -76,8 +78,8 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
     subst this; exact hcl
   have hmiss : ∀ k ∈ tapList SCC, getF mugF k NARY = some (A 0) := members_miss hsg hsc hNC hNR hm0
   have hfresh : ∀ k ∈ tapList SCC, ∀ N u, slot? 31 x.cache = some N → getF mugF k N ≠ some (C (A 0) u) :=
-    sure_miss_of_agree (env := r.env) (P := fun _ => False) (S := SCC)
-      ⟨hns, NARY, MO, SC, INL, SU, hc, hNR, hSU, hn, hsu⟩ (fun _ _ h => h)
+    sure_miss_of_agree (env := r.env) (P := P) (S := SCC)
+      ⟨hns, NARY, MO, SC, INL, SU, hc, hNR, hSU, hn, hsu⟩ hPS
       hbell (fun N hN k hk => by
         rw [hc] at hN
         have : N = NARY := by simpa [cacheN, nock_exec] using hN.symm
@@ -91,7 +93,7 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
       mem := fun b hb => hrs ▸ hb
       fresh := fun b hb => hfresh b (hrs ▸ hb)
       scc := hrs
-      prog := fun _ _ h => h
+      prog := hPS
       envEq := rfl
       ring := fun b => by rw [hring]; exact hrin b
       cole := hcole
@@ -124,7 +126,7 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
   · have ex : (⟨C NARY CR, x.soft, x.sofs⟩ : GenRest) = x := by
       cases x; simp only at hxc; subst hxc; rfl
     rw [ex]
-    exact ⟨hns, NARY, MO, SC, INL, SU, hc, hNR, hSU, hn, fun b v hg hP => hsu b v hg fun h => h⟩
+    exact ⟨hns, NARY, MO, SC, INL, SU, hc, hNR, hSU, hn, fun b v hg hP => hsu b v hg fun h => hP (Or.inl h)⟩
   · have ex : (⟨C NARY CR, x.soft, x.sofs⟩ : GenRest) = x := by
       cases x; simp only at hxc; subst hxc; rfl
     rw [ex]; exact ext_refl x
@@ -187,7 +189,7 @@ theorem loopSide_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {st : PSt} (hi : I17
     have e := FinMap.getF_toNoun Straight.toNoun st.cache.nary k0
     rw [show st.cache.nary.get k0 = none from hm0] at e
     exact e
-  exact loopSide_of (FinMap.isSet_setNoun q.1)
+  exact loopSide_of (fun _ _ h => h) (FinMap.isSet_setNoun q.1)
     (fun k hk' => by
       obtain ⟨b', -, rfl⟩ := (FinMap.has_setNoun q.1 _).1 ((mem_tapList_set (FinMap.isSet_setNoun q.1) _).1 hk')
       exact ⟨b', rfl⟩)
@@ -267,9 +269,11 @@ structure LoopLeaves (F : FinData) (st : PSt) (q : FinMap Bell Unit × FinMap Be
   agree : AgreeE r.env (cuRest (cacheNoun { st.cache with sccs := q.2 }))
   rinl : RInl (sccsNoun q.2) inl (cuRest (cacheNoun { st.cache with sccs := q.2 }))
   own : LoopOwn F st (FinMap.setNoun q.1) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
-    (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)
+    (st.cache.nary.toNoun Straight.toNoun)
     (C (st.cache.mono.toNoun Straight.toNoun) (C (q.2.toNoun FinMap.setNoun) (C st.cache.rest.1 st.cache.rest.2)))
-    r xs order kids nout r.env (sccsNoun q.2) inl (fun _ => False)
+    r xs order kids nout r.env inl
+    (RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl)
+    (fun _ => False)
     (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd)
 
 /-- **`LoopHyp` AT A REACHED STATE from `LoopLeaves`** (track I17): the side facts by
@@ -283,9 +287,11 @@ theorem loopHyp_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : P
       ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n)
     {k0 : Bell} (hk0 : FinMap.get q.1 k0 = some ()) (hm0 : FinMap.get st.cache.nary k0 = none) :
     LoopHyp F st (FinMap.setNoun q.1) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
-      (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun)
+      (st.cache.nary.toNoun Straight.toNoun)
       (C (st.cache.mono.toNoun Straight.toNoun) (C (q.2.toNoun FinMap.setNoun) (C st.cache.rest.1 st.cache.rest.2)))
-      r xs order kids nout r.env (sccsNoun q.2) inl (fun _ => False)
+      r xs order kids nout r.env inl
+      (RNest F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) (sccsNoun q.2) inl)
+      (fun _ => False)
       (cuRest (cacheNoun { st.cache with sccs := q.2 })) (St.empty : St Noun NeedOrd) COLE :=
   { toLoopSide := loopSide_at17 hS hi hq L.sccEq L.kidsEq L.ordEq L.codEq L.agree L.rinl (fun hk => rNest_start hk rfl)
       hk0 hm0 L.cole L.ring
