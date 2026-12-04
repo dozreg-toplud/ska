@@ -138,3 +138,4 @@ bakecut	python3 tools/gen/bakecut.py		-=>lemmas/Compiler/BakeCut.lean
 tabdata	python3 tools/hoon/tabdump.py --lean tools/hoon/tabdump.txt > lemmas/Ska/TabModelData.lean	lemmas/Ska/TabModelData.lean	
 tabseq	python3 tools/hoon/tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt > lemmas/Ska/TabModelSeqData.lean	lemmas/Ska/TabModelSeqData.lean	
 hintregdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regscchintdump.txt --hint --reg > lemmas/Ska/SccLoopHintRegData.lean	lemmas/Ska/SccLoopHintRegData.lean	
+tabregdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regtabdump.txt --reg > lemmas/Ska/TabModelRegData.lean	lemmas/Ska/TabModelRegData.lean	
