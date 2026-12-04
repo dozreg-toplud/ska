@@ -532,6 +532,24 @@ theorem good3_full_stepK {W : PSt → Bell → Prop} {S : PSt → Bell → FinMa
       cases e
       exact cacheGood_mono hroot _ (hC r q r' e1 e3 hr')
 
+/-- **`+ska-poke` keeps the state clause of `inl.cache`** (track I24: cut out of the proof of
+`inl_full_stepK`, so that the mid state of a `%full`, the second kind of `Glue.UnaryRun` pair, has
+it by name): the table grows (`inlSt_addsTo`: an entry sits at an old key, `CacheGood.inlKeys`, and
+the model's nomm of an old key is the same on the grown table) and the cache is the old one. -/
+theorem inlEnt_mid (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf)
+    {st : PSt} {s f : Noun} (hg : PGood6 Cls st) {r : Bell × LongB FinMap × Noun × Noun}
+    (e1 : Ar.skaPoke s f st.long st.jets st.hot = some r)
+    (hI : InlEnt (inlSt st.long.code) st.cache.rest.1) : InlEnt (inlSt r.2.1.code) st.cache.rest.1 := by
+  rw [hA] at e1
+  obtain ⟨E, n, bg, reg', hbg, hEv, hcode, -⟩ := anaArmP_bake e1
+  have hAT := addsTo_addCode st.long.code bg.1
+  rw [← hcode] at hAT
+  have g2 := hg.good5.good4.good3.good2
+  intro k v hv
+  obtain ⟨nm, hn, rfl⟩ := hI k v hv
+  obtain ⟨b, e, -, rfl, he, -⟩ := g2.cache.inlKeys k _ (get_of_getF g2.cache.inlMap hv)
+  exact ⟨nm, inlSt_addsTo hAT g2.closed ⟨e, he⟩ hn, rfl⟩
+
 /-- **The model's `%full` keeps the state clause of `inl.cache`** (N4): `InlEnt (inlSt ..)` at the
 new state from the old one.  The table grows (`inlSt_addsTo`: an entry sits at an old key,
 `CacheGood.inlKeys`, and the model's nomm of an old key is the same on the grown table), `+scc-of`
@@ -552,16 +570,7 @@ theorem inl_full_stepK {W : PSt → Bell → Prop}
     (hI : InlEnt (inlSt st.long.code) st.cache.rest.1) : InlEnt (inlSt st'.long.code) st'.cache.rest.1 := by
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
-  have e1' := e1
-  rw [hA] at e1'
-  obtain ⟨E, n, bg, reg', hbg, hEv, hcode, -⟩ := anaArmP_bake e1'
-  have hAT := addsTo_addCode st.long.code bg.1
-  rw [← hcode] at hAT
-  have g2 := hg.good5.good4.good3.good2
-  have hmidI : InlEnt (inlSt r.2.1.code) st.cache.rest.1 := fun k v hv => by
-    obtain ⟨nm, hn, rfl⟩ := hI k v hv
-    obtain ⟨b, e, -, rfl, he, -⟩ := g2.cache.inlKeys k _ (get_of_getF g2.cache.inlMap hv)
-    exact ⟨nm, inlSt_addsTo hAT g2.closed ⟨e, he⟩ hn, rfl⟩
+  have hmidI : InlEnt (inlSt r.2.1.code) st.cache.rest.1 := inlEnt_mid hA hg e1 hI
   split at h
   · cases h
     exact hmidI
@@ -825,3 +834,5 @@ theorem pokeModel_fullReachP9U (Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun
 
 end Compiler
 end Formalization
+#check @Formalization.Compiler.inlEnt_mid
+#print axioms Formalization.Compiler.inlEnt_mid
