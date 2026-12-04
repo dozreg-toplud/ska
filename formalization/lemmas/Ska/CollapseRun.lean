@@ -20,7 +20,9 @@ HYPOTHESES `CodPure` (the callee has a code entry) and `NoSoftAt` (both soft tes
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
 `%done`, `+kern`) matter here only in that they do not lower `bo-gen` and keep the keys of
-`soft.gen`: `StUp`, `BoUp` / `BoUpS` and the tactic `bo_up`. -/
+`soft.gen`: `StUp`, `BoUp` / `BoUpS` and the tactic `bo_up`.  Since track S1 both classes also say
+that the step does not lower the register counter and keeps `drop` (the field `keep`), which
+gives **`medeLS_keep`**: `MedeKeepS k` of the soft class, for every `k`. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -34,9 +36,16 @@ open Nock Compiler Hoon Pill
 
 /-! ## Steps that do not lower `bo-gen` -/
 
-/-- A step of `CM` that does not lower `bo-gen`. -/
+/-- A step of `CM` that does not lower `bo-gen` (`le`), nor the register counter, and leaves
+`drop` as it found it (`keep`, track S1). -/
 structure BoUp {α : Type} (m : CM (TreapMap mugF) α) : Prop where
   le : ∀ g a g', m g = some (a, g') → g.bo ≤ g'.bo
+  keep : ∀ g a g', m g = some (a, g') → g.re ≤ g'.re ∧ g'.drop = g.drop
+
+/-- A step given by all three facts at once. -/
+theorem BoUp.of_gen {α : Type} {m : CM (TreapMap mugF) α}
+    (h : ∀ g a g', m g = some (a, g') → g.bo ≤ g'.bo ∧ g.re ≤ g'.re ∧ g'.drop = g.drop) : BoUp m :=
+  ⟨fun g a g' e => (h g a g' e).1, fun g a g' e => (h g a g' e).2⟩
 
 /-- **`s'` comes after `s`**: `bo-gen` is not lower, and `soft.gen` has the same keys (track M4). -/
 structure StUp (s s' : GenSf (TreapMap mugF)) : Prop where
@@ -52,57 +61,78 @@ theorem StUp.trans {s s1 s2 : GenSf (TreapMap mugF)} (h1 : StUp s s1) (h2 : StUp
 theorem StUp.gen {s : GenSf (TreapMap mugF)} {g' : Gen (TreapMap mugF)} (h : s.g.bo ≤ g'.bo) : StUp s ⟨g', s.soft⟩ :=
   ⟨h, rfl⟩
 
-/-- A step of `CMS` that does not lower `bo-gen` and keeps the keys of `soft.gen`. -/
+/-- A step of `CMS` that does not lower `bo-gen` and keeps the keys of `soft.gen` (`le`), does
+not lower the register counter and leaves `drop` as it found it (`keep`, track S1). -/
 structure BoUpS {α : Type} (m : CMS (TreapMap mugF) α) : Prop where
   le : ∀ s a s', m s = some (a, s') → StUp s s'
+  keep : ∀ s a s', m s = some (a, s') → s.g.re ≤ s'.g.re ∧ s'.g.drop = s.g.drop
 
-theorem BoUp.pure {α : Type} (a : α) : BoUp (pure a) := ⟨fun g a' g' h => by cases st_pure h; exact Nat.le_refl _⟩
+theorem BoUp.pure {α : Type} (a : α) : BoUp (pure a) :=
+  BoUp.of_gen fun g a' g' h => by cases st_pure h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
 
-theorem BoUp.crash {α : Type} : BoUp (fun _ => Option.none : CM (TreapMap mugF) α) := ⟨fun g a g' h => by cases h⟩
+theorem BoUp.crash {α : Type} : BoUp (fun _ => Option.none : CM (TreapMap mugF) α) := BoUp.of_gen fun g a g' h => by cases h
 
 theorem BoUp.bind {α β : Type} {m : CM (TreapMap mugF) α} {f : α → CM (TreapMap mugF) β} (hm : BoUp m)
-    (hf : ∀ a, BoUp (f a)) : BoUp (m >>= f) := ⟨fun g b g' h => by
+    (hf : ∀ a, BoUp (f a)) : BoUp (m >>= f) := BoUp.of_gen fun g b g' h => by
   obtain ⟨a, g1, e1, e2⟩ := st_bind h
-  exact Nat.le_trans (hm.le _ _ _ e1) ((hf a).le _ _ _ e2)⟩
+  obtain ⟨r1, d1⟩ := hm.keep _ _ _ e1
+  obtain ⟨r2, d2⟩ := (hf a).keep _ _ _ e2
+  exact ⟨Nat.le_trans (hm.le _ _ _ e1) ((hf a).le _ _ _ e2), Nat.le_trans r1 r2, d2.trans d1⟩
 
-theorem boUp_re : BoUp (re : CM (TreapMap mugF) Nat) := ⟨fun g a g' h => Nat.le_of_eq (re_bo h).symm⟩
-theorem boUp_oo : BoUp (oo : CM (TreapMap mugF) Nat) := ⟨fun g a g' h => by rw [(oo_bo h).2]; omega⟩
-theorem boUp_emit (b : Blob) : BoUp (emit b : CM (TreapMap mugF) Nat) := ⟨fun g a g' h => by rw [(emit_bo h).2]; omega⟩
+theorem boUp_re : BoUp (re : CM (TreapMap mugF) Nat) :=
+  BoUp.of_gen fun g a g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
+theorem boUp_oo : BoUp (oo : CM (TreapMap mugF) Nat) :=
+  BoUp.of_gen fun g a g' h => by cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl⟩
+theorem boUp_emit (b : Blob) : BoUp (emit b : CM (TreapMap mugF) Nat) :=
+  BoUp.of_gen fun g a g' h => by rw [emit_apply] at h; cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl⟩
 theorem boUp_setTag (o : Nat) (r : List Nat) : BoUp (setTag o r : CM (TreapMap mugF) Unit) :=
-  ⟨fun g a g' h => Nat.le_of_eq (setTag_bo h).symm⟩
+  BoUp.of_gen fun g a g' h => by cases h; split <;> exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
 theorem boUp_addOps (o : Nat) (ops : List Pole) : BoUp (addOps o ops : CM (TreapMap mugF) Unit) :=
-  ⟨fun g a g' h => Nat.le_of_eq (addOps_bo h).symm⟩
-theorem boUp_get : BoUp (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) := ⟨fun g a g' h => by
-  cases h; exact Nat.le_refl _⟩
-theorem boUp_proxy (r o : Nat) : BoUp (proxy r o : CM (TreapMap mugF) Nat) := ⟨fun g a g' h => by
+  BoUp.of_gen fun g a g' h => by
+    unfold addOps at h
+    split at h
+    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
+    · obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.1 h
+      cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
+theorem boUp_get : BoUp (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) := BoUp.of_gen fun g a g' h => by
+  cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
+theorem boUp_proxy (r o : Nat) : BoUp (proxy r o : CM (TreapMap mugF) Nat) := BoUp.of_gen fun g a g' h => by
   unfold proxy at h
   dsimp only at h
   split at h
-  · cases h; exact Nat.le_refl _
+  · cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
   · obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.1 h
-    cases e; exact Nat.le_refl _⟩
+    cases e; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
 
-theorem BoUpS.pure {α : Type} (a : α) : BoUpS (pure a) := ⟨fun s a' s' h => by cases st_pure h; exact StUp.refl _⟩
+theorem BoUpS.pure {α : Type} (a : α) : BoUpS (pure a) :=
+  ⟨fun s a' s' h => (by cases st_pure h; exact StUp.refl _), fun s a' s' h => by cases st_pure h; exact ⟨Nat.le_refl _, rfl⟩⟩
 
-theorem BoUpS.crash {α : Type} : BoUpS (fun _ => Option.none : CMS (TreapMap mugF) α) := ⟨fun s a s' h => by cases h⟩
+theorem BoUpS.crash {α : Type} : BoUpS (fun _ => Option.none : CMS (TreapMap mugF) α) :=
+  ⟨fun s a s' h => (by cases h), fun s a s' h => by cases h⟩
 
 theorem BoUpS.bind {α β : Type} {m : CMS (TreapMap mugF) α} {f : α → CMS (TreapMap mugF) β} (hm : BoUpS m)
-    (hf : ∀ a, BoUpS (f a)) : BoUpS (m >>= f) := ⟨fun s b s' h => by
+    (hf : ∀ a, BoUpS (f a)) : BoUpS (m >>= f) := ⟨fun s b s' h => (by
   obtain ⟨a, s1, e1, e2⟩ := st_bind h
-  exact (hm.le _ _ _ e1).trans ((hf a).le _ _ _ e2)⟩
+  exact (hm.le _ _ _ e1).trans ((hf a).le _ _ _ e2)), fun s b s' h => by
+  obtain ⟨a, s1, e1, e2⟩ := st_bind h
+  obtain ⟨r1, d1⟩ := hm.keep _ _ _ e1
+  obtain ⟨r2, d2⟩ := (hf a).keep _ _ _ e2
+  exact ⟨Nat.le_trans r1 r2, d2.trans d1⟩⟩
 
-theorem BoUpS.liftS {α : Type} {m : CM (TreapMap mugF) α} (hm : BoUp m) : BoUpS (liftS m) := ⟨fun s a s' h => by
+theorem BoUpS.liftS {α : Type} {m : CM (TreapMap mugF) α} (hm : BoUp m) : BoUpS (liftS m) := ⟨fun s a s' h => (by
   obtain ⟨g', e, rfl⟩ := liftS_some h
-  exact StUp.gen (hm.le _ _ _ e)⟩
+  exact StUp.gen (hm.le _ _ _ e)), fun s a s' h => by
+  obtain ⟨g', e, rfl⟩ := liftS_some h
+  exact hm.keep _ _ _ e⟩
 
 theorem BoUpS.withSoft {α : Type} {k : (Nat → Bool) → CMS (TreapMap mugF) α} (hk : ∀ sf, BoUpS (k sf)) :
-    BoUpS (withSoft k) := ⟨fun s a s' h => (hk _).le _ _ _ h⟩
+    BoUpS (withSoft k) := ⟨fun s a s' h => (hk _).le _ _ _ h, fun s a s' h => (hk _).keep _ _ _ h⟩
 
-theorem boUpS_get : BoUpS (get : CMS (TreapMap mugF) (GenSf (TreapMap mugF))) := ⟨fun s a s' h => by
-  cases h; exact StUp.refl _⟩
+theorem boUpS_get : BoUpS (get : CMS (TreapMap mugF) (GenSf (TreapMap mugF))) := ⟨fun s a s' h => (by
+  cases h; exact StUp.refl _), fun s a s' h => by cases h; exact ⟨Nat.le_refl _, rfl⟩⟩
 
 theorem boUpS_softAsk (o src : Nat) (ned : Need) : BoUpS (softAsk o src ned : CMS (TreapMap mugF) Unit) :=
-  ⟨fun s a s' h => by
+  ⟨fun s a s' h => (by
     unfold softAsk at h
     split at h
     · cases h; exact StUp.refl _
@@ -116,7 +146,13 @@ theorem boUpS_softAsk (o src : Nat) (ned : Need) : BoUpS (softAsk o src ned : CM
         subst h1
         rw [hc]
         rfl
-      · rfl⟩
+      · rfl), fun s a s' h => by
+    unfold softAsk at h
+    split at h
+    · cases h; exact ⟨Nat.le_refl _, rfl⟩
+    · obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.1 h
+      cases e
+      exact ⟨Nat.le_refl _, rfl⟩⟩
 
 /-- Take a goal `BoUp m` / `BoUpS m` apart along the binds, the `if`s and the matches of `m`. -/
 macro "bo_up" : tactic => `(tactic| repeat' first
@@ -223,6 +259,15 @@ theorem boUpS_medeLS (th : Jmp) (som : Noun) (laz : Lazy CSet) :
     boUpS_walkLazyS (fun o s => BoUpS.bind (BoUpS.liftS (boUp_sureRequireLook s)) (fun _ => boUpS_medeLoopS _ _ _)) o laz
   bo_up
   all_goals first | exact hw _ | skip
+
+/-- **What `+mede` keeps at a soft map** (track S1): from a state with `drop` off the counters `re`
+and `bo` do not go down and `drop` stays off.  For every `k` this is the statement `MedeKeepS k`
+of `Compiler/CompRunSoftChain2.lean`, text for text. -/
+theorem medeLS_keep (k : Noun) (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (TreapMap mugF)) (o : Nat)
+    (hd : gs.g.drop = false) (h : medeLS th k laz gs = some (o, gs')) :
+    gs.g.re ≤ gs'.g.re ∧ gs.g.bo ≤ gs'.g.bo ∧ gs'.g.drop = false := by
+  obtain ⟨r, d⟩ := (boUpS_medeLS th k laz).keep _ _ _ h
+  exact ⟨r, ((boUpS_medeLS th k laz).le _ _ _ h).bo, d.trans hd⟩
 
 theorem boUpS_collapseGateS (r o oLaz : Nat) (sur : Sure CSet) :
     BoUpS (collapseGateS r o oLaz sur : CMS (TreapMap mugF) Unit) := by
