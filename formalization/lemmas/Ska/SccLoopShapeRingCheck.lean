@@ -28,8 +28,13 @@ Checked here:
   theorems' `CSet` by `ts_toList_cs`) the model's run gives the dumped `laze` with every set IN THE
   COMPILER'S ORDER (`runOk TSet id`), and `lazeRealG` gives the compiler's `(collapsed, sur)` at
   all five compiles (`colOk TSet`);
-* over the list set `LS` the run lists the sets in another order at every compile and `lazeRealG`
-  is NOT the compiler's at the `%may` compile: a guard over `LS` fails here. -/
+* over the list set `LS` the run lists the sets in the same order: since I21's cure (track X7,
+  2026-12-04) `LS`'s `toList` and `FM`'s `keys` are `canonKeys`, the pre-order of the canonical
+  treap, so `LS` folds as `TSet` does.  The seven controls of I20 that stated the INSERTION order
+  of `LS` (the order `2, 4` of the smallest pair, the looks of `LS`, `runOk LS` and `colOk LS`
+  false, `abOf` of the sorted and of the `LS` list, and the last guard's two `!=`) are deleted:
+  over the cured `LS` every list of the same members gives the compiler's value.  The table above
+  is the record of what the insertion order gave. -/
 
 namespace Formalization.SkaModel.SccLoop.ShapeRingCheck
 
@@ -40,9 +45,7 @@ open Formalization.SkaModel.SccLoop.ShapeCheck (runOk colOk decode runOf)
 open Formalization.SkaModel.SccLoop.ShapeRingData
 open Formalization.Compiler (TSet)
 
-/-! The step does not commute: the smallest pair of looks. -/
-#guard sureOfS NeedOrd.none (⟨[2, 4]⟩ : LS) Cape.no
-  = some (NeedOrd.pair (NeedOrd.both NeedOrd.this NeedOrd.none) NeedOrd.none)
+/-! The smallest pair of looks, in the treap's order (`4, 2`): one register. -/
 #guard sureOfS NeedOrd.none (⟨[4, 2]⟩ : LS) Cape.no
   = some (NeedOrd.pair (NeedOrd.pair NeedOrd.this NeedOrd.none) NeedOrd.none)
 
@@ -60,29 +63,17 @@ def loks (S : Type) [HoonSet S] (r : ShapeRec) : Option (List Nat) :=
 
 #guard recs.map (loks TSet) = [some [24, 51, 26, 7, 48, 25], some [26, 7, 48], some [26, 7, 48],
   some [26, 7, 48], some [26, 7, 48]]
-#guard recs.map (loks LS) = [some [48, 25, 24, 51, 26, 7], some [48, 26, 7], some [48, 26, 7],
-  some [48, 26, 7], some [48, 26, 7]]
 
-/-! Over the list set: the same sets in another order, and another value at the `%may` compile. -/
+/-! Over the cured list set: the same sets in the same order. -/
 #guard recs.all fun r => (loks TSet r).map norm == (loks LS r).map norm
-#guard recs.map (runOk LS id codes) = [false, false, false, false, false]
-#guard recs.map (colOk LS codes) = [false, true, true, true, true]
 
 /-- The need of `[a b]` (the head of the sample of the gate) that `+sure-of` gives at the `%may`
 compile with the looks folded in the order `l`. -/
 def abOf (l : List Nat) : Option NeedOrd :=
   (decode s0).bind fun d => (sureOfS NeedOrd.none (⟨l⟩ : LS) d.cape).map fun n => ordHed (ordHed (ordTel n))
 
-/-! The three orders and the three values; the first is the compiler's `sur`. -/
+/-! The compiler's order gives the compiler's `sur`. -/
 #guard abOf [24, 51, 26, 7, 48, 25]
   = some (NeedOrd.pair (NeedOrd.both NeedOrd.this NeedOrd.none) (NeedOrd.pair NeedOrd.none NeedOrd.this))
-#guard abOf [7, 24, 25, 26, 48, 51]
-  = some (NeedOrd.pair (NeedOrd.both NeedOrd.this NeedOrd.none) (NeedOrd.both NeedOrd.none NeedOrd.this))
-#guard abOf [48, 25, 24, 51, 26, 7]
-  = some (NeedOrd.pair (NeedOrd.pair NeedOrd.this NeedOrd.none) (NeedOrd.both NeedOrd.none NeedOrd.this))
-#guard (decode s0).any fun d =>
-  sureOfS NeedOrd.none (⟨[24, 51, 26, 7, 48, 25]⟩ : LS) d.cape == some d.sur &&
-  sureOfS NeedOrd.none (⟨[7, 24, 25, 26, 48, 51]⟩ : LS) d.cape != some d.sur &&
-  sureOfS NeedOrd.none (⟨[48, 25, 24, 51, 26, 7]⟩ : LS) d.cape != some d.sur
 
 end Formalization.SkaModel.SccLoop.ShapeRingCheck
