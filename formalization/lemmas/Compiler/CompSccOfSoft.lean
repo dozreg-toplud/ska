@@ -415,6 +415,17 @@ theorem calleeCompiled_heightsDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 
       exact calleeCompiled_stepHDS hsg hcj hht (hT b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) ih) (hleaf b' hD) hab hctx hnb
   exact fun b P Pf ctx nb hD hab hctx hnb => H (ht b.toNoun + 1) b P Pf ctx nb hD (Nat.lt_succ_self _) hab hctx hnb
 
+/-- **The induction hypothesis at every height, from the table** (track K29: what
+`sweepMissStep_of_below` and the member's `%done` run take; at any kind). -/
+theorem cCBelowD_of_tableDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
+    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) (h : Nat) :
+    CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h :=
+  fun b' P' Pf' ctx' nb' hD _ hab hctx hnb =>
+    calleeCompiled_heightsDS hsg hcj hht hT hleaf b' P' Pf' ctx' nb' hD hab hctx hnb
+
 /-- **At the gate** (`P = Pf = ∅`), with soft members admitted. -/
 theorem calleeCompiled_heights0DS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)

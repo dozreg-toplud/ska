@@ -1,3 +1,4 @@
+import lemmas.Compiler.CompSccOfSweepNest
 import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunStCons
 import lemmas.Compiler.CompMonoLinkMiss
@@ -229,3 +230,9 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.comp_medeS
 #print axioms Formalization.Compiler.crxts_n0
 #print axioms Formalization.Compiler.crxts_n1
+#print axioms Formalization.Compiler.restOK_rKD
+#print axioms Formalization.Compiler.nestKind_pairs
+#print axioms Formalization.Compiler.kindLeafAt_noun
+#print axioms Formalization.Compiler.calleeCompiled_heightsDS
+#print axioms Formalization.Compiler.cCBelowD_of_tableDS
+#print axioms Formalization.Compiler.sweepMissStep_of_below

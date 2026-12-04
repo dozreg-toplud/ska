@@ -23,8 +23,9 @@ members' `sure` entries) follows from
 * `SweepMissK`: these facts, from `CA1` to the cache `CA2` the branch leaves;
 * **`sweepMiss_keeps`**: `QK` and `SureHolds` at `CA1` give them at `CA2`;
 * `MemSweepCallKM`: `MemSweepCallK` with the miss case as a third alternative stated by
-  `SweepMissK`; **`memSweepCall_of_KDM`**: it gives track I's `MemSweepCall` at `RKD`, as
-  `memSweepCall_of_KD` does for the other two.
+  `SweepMissK`; **`memSweepCall_of_KDM`**: it gives track I's `MemSweepCall` over any rest predicate
+  with `RestOK` (track K29; `RKD` is the instance `restOK_rKD`), as `memSweepCall_of_KR` does for
+  the other two.
 -/
 
 namespace Formalization
@@ -83,32 +84,48 @@ def MemSweepCallKM (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun 
         SureHolds r.scc st.sure (cacheN C1 C2 C3 C4 SURE)) ∨
       ∃ CA2, slot? 510 G2 = some CA2 ∧ SweepMissK envK RR P S x CA1 CA2)
 
-/-- **`MemSweepCall` from `MemSweepCallKM` at `RKD`** (`memSweepCall_of_KD` with the miss case:
-`eMD_start` gives `QK` and `sure` at `CA1`, `sweepMiss_keeps` carries them to `CA2`). -/
+/-- **`MemSweepCall` from `MemSweepCallKM` over a rest predicate with `RestOK`** (track K29: it was
+stated at `RKD`, which is the instance `restOK_rKD` at every kind and every bells in progress;
+`memSweepCall_of_KR` with the miss case: `qK_inlKeep` gives `QK` and `sure` at `CA1`,
+`sweepMiss_keeps` carries them to `CA2`). -/
 theorem memSweepCall_of_KDM {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
-    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop} [RestOK SC0 inl R] {P : Noun → Prop}
     {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
-    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S x) st.ml st.sure ML CACHE)
-    (h : MemSweepCallKM r xs order kids nout env (RKD SC0 MO0 inl Pf) inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env R P S x) st.ml st.sure ML CACHE)
+    (h : MemSweepCallKM r xs order kids nout env R inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
       CODE LSR JH CACHE0 b ML CACHE) :
-    MemSweepCall r xs order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S x mode top TOP st keep DN KIDS ML0 CB
+    MemSweepCall r xs order kids (fun _ => []) nout env R P S x mode top TOP st keep DN KIDS ML0 CB
       SCC CODE LSR JH CACHE0 b ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn, hc⟩ := h
   rcases hc with hc | hc | ⟨CA2, hG, hM⟩
-  · exact memSweepCall_of_KD hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
+  · exact memSweepCall_of_KR hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
       Or.inl hc⟩
-  · exact memSweepCall_of_KD hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
+  · exact memSweepCall_of_KR hrs hPS hR ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn,
       Or.inr hc⟩
   · have hsh : SureHolds (tapList S) st.sure CACHE := by rw [← hrs]; exact hR.1.2.1
-    obtain ⟨hA1, -, hQ1, hS1⟩ := eMD_start hPS hR.1.2.2.2 hsh hik
+    obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hR.1.2.2.2 hsh hik
     obtain ⟨hQ2, hS2⟩ := sweepMiss_keeps hQ1 hS1 hM
     obtain ⟨-, C1, C2, C3, C4, SU, hc2, -⟩ := hQ2.1
     change CA2 = cacheN C1 C2 C3 C4 SU at hc2
     subst hc2
     refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, col, sur, G2, hbrn, ?_⟩
     exact ⟨C1, C2, C3, C4, SU, hG, hQ2, by rw [hrs]; exact hS2, fun b' _ k hk => by simp at hk⟩
+
+/-- **`memSweepCall_of_KD` is `memSweepCall_of_KR` at the instance `restOK_rKD`** (track K29, at any
+kind and any bells in progress): the statement of `memSweepCall_of_KD`, proved by the generic lemma. -/
+example {μ : Type} [NestKind μ] {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
+    {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
+    {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
+    (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S x) st.ml st.sure ML CACHE)
+    (h : MemSweepCallK r xs order kids nout env (RKD SC0 MO0 inl Pf) inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
+      CODE LSR JH CACHE0 b ML CACHE) :
+    MemSweepCall r xs order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S x mode top TOP st keep DN KIDS ML0 CB
+      SCC CODE LSR JH CACHE0 b ML CACHE :=
+  memSweepCall_of_KR hrs hPS hR h
 
 end Compiler
 end Formalization
