@@ -1,0 +1,59 @@
+sweepleaf.py --sum: the clauses of `SweepCallLeft` / `SweepCallLeftT` at the direct calls and
+`%mean`s of sweep compiles (`%may` / `%must` runs of `member`), by execution.
+
+comp   sweep compiles;  calls  direct calls and `%mean`s in their `+inlined` nomms
+(a)    callee outside the SCC with NO entry of `nary.cache` at the cache `+inlined` leaves
+       (`SweepCallLeft.callee` false); of those `key` at a cell memo key, `mean` at a `%mean`
+(a-run) misses `+callee-compiled` COMPILES inside `+run-shape` (asked, no entry at that moment)
+(b)    callee WITH an entry of `call.cole` (`cole` false); `mem` of those the callee is a member
+(b-run) the same at the calls `+run-shape` asks the need of
+(c)    callee whose ring has a hot driver (`jet` false); `jets-hot` is `~` in every run here
+
+corpus         cases  comp  calls |   (a)  key mean  a-run |   (b)  mem  b-run | (c)
+loop              18   109    177 |     7    0    0      5 |     0    0      0 |   0
+meet              18   111    127 |     0    0    0      0 |     0    0      0 |   0
+flag              29   113    113 |     0    0    0      0 |     0    0      0 |   0
+extra              8    28     28 |     0    0    0      0 |     0    0      0 |   0
+hint              14    41     62 |     9    0    9      6 |     0    0      0 |   0
+pess               2     9     48 |     0    0    0      0 |     0    0      0 |   0
+pess-fast          2     9     48 |     0    0    0      0 |    48   48     48 |   0
+calleecomp        37   321    668 |    59    0    0     51 |     0    0      0 |   0
+real               5  1656   8916 |   858    0  413    284 |     0    0      0 |   0
+small              3    15     21 |     2    0    0      2 |    12    9     12 |   0
+total            136  2412  10208 |   935    0  422    348 |    60   57     60 |   0
+
+smallest (a): corpus loop, case tree, member 533153466 (%may), callee 1662388351; the member's nomm has 2 calls, its SCC 1 members
+smallest (a-run): corpus loop, case tree, member 533153466 (in +run-shape), callee 1662388351; the member's nomm has 2 calls, its SCC 1 members
+smallest (b): corpus small, case ring1, member 1675015481 (%may), callee 1675015481; the member's nomm has 1 calls, its SCC 1 members
+
+Run 2026-12-04, Hoon 2b315ccb, every run `exit 0`, through `heavy.sh`.  The corpora: `loop`
+`sccloop.py OUT` (18 formulas), `meet` `sccloop.py OUT --meet` (with them the 43 SCCs of
+`Ska/SccLoopData.lean`), `flag` / `extra` / `hint` / `pess` / `pess-fast` the modes of `sccreal.py`,
+`calleecomp` `calleecomp.py OUT` (37 pokes), `real` `sweepleaf.py --real` (`cue`, `jam`, `flop`,
+`mink`, `ream` of hoon.hoon: 57, 54, 3, 33, 1509 sweep compiles; (a) 65, 68, 0, 42, 683; (a-run)
+18, 17, 0, 10, 239), `small` `sweepleaf.py --small`.
+
+The smallest inputs (`sweepleaf.py --small`, `--show out.txt CASE`):
+
+(a) `miss1`: the formula of `(ad:cor s)` on an unknown `s=[@ @]`, `cor` the core
+        ++  ad  |=([a=@ b=@] |-(?:(.=(0 a) b $(a (dc a), b .+(b)))))
+        ++  dc  |=(a=@ =|(b=@ |-(?:(.=(a .+(b)) b $(b .+(b))))))
+    The loop of `ad` is alone in its SCC and calls itself, so it goes through the sweeps; its nomm
+    (`dc` inlined) has two direct calls: itself and the loop of `dc`.  At its `%may` compile the
+    loop of `dc` has no entry of `nary.cache` at the cache `+inlined` leaves: `+run-shape` asks
+    `+callee-need`, `+callee-compiled` misses and compiles the SCC of the loop of `dc` right there
+    (one `%may` and two `%must` compiles nested in the run).  At the two `%must` compiles of the
+    loop of `ad` the callee is a hit.  So `SweepCallLeft.callee` is false at 1 of 3 sweep compiles.
+    The same in the corpus of `Ska/SccLoopData.lean`: the loop of `ad` in case `tree` of `sccloop.py`.
+(b) `ring1`: the formula of `(f:cor s)` on an unknown `s`, `cor` the core
+        ~%  %ra  ~  ~
+        |%
+        ++  f  ~/  %f  |=(l=* ?@(l 0 (f +.l)))
+        --
+    built by the poked formula, so `+ska-poke` registers `/f/ra` and `call.cole` holds the bell of
+    `f`.  `f` is alone in its SCC and calls itself; its one direct call has a `call.cole` entry at
+    all 3 sweep compiles.  So `SweepCallLeft.cole` and `SweepCallLeftT.cole` are false at 3 of 3.
+    `ring2` (`f` also calls a second `~/` gate `g`): the call to `g` is false in both clauses at
+    the `%may` compile (a miss, compiled inside the run, with a ring).
+(c) none, and none possible in the formalized scope: `jets-hot` is `~` there, so
+    `(biff rin ~(get by jets-hot))` is `~` for every ring and the model's `jet` is constantly false.

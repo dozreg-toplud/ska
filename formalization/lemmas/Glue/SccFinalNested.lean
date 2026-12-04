@@ -6,7 +6,8 @@ import lemmas.Compiler.CompSccLoopSoft2Ent
 
 The rest predicate `RK SC0 inl` says nothing of the CONTENT of `nary.cache` nor of `mono.cache`, so
 with the loop gate stated at it the writes of nested compiles were a leaf (`LoopHyp.nested`).  Since
-track I16 the gate `csi_gate_ranked_soft2F` is over any rest predicate with `RestOK`
+track I16 the gate `csi_gate_ranked_soft2F` (and since track I17 the gate `LoopHyp` is stated for,
+`csi_gate_ranked_soft2T`) is over any rest predicate with `RestOK`
 (`Compiler/CompSccLoopMemStep.lean`), and here is the one `LoopHyp` (`Glue/SccFinalOf.lean`, which
 imports this file) is stated at:
 
@@ -18,9 +19,10 @@ imports this file) is stated at:
   `rNest_start`: it holds of the sample.
 * **`nested_of_rNest`**: what was `LoopHyp.nested`, from the relation `LoopRS .. (QK env (RNest ..)
   ..)` at the loop's last cache `[NR REST]` and `UniSpec NR M NARYU`, which are in the conclusion of
-  `csi_gate_ranked_soft2F`.
+  `csi_gate_ranked_soft2F` and of `csi_gate_ranked_soft2T`.
 
-What is left of `nested` is in the leaf `doneCall` at `RNest`: a nested compile of a callee's SCC
+What is left of `nested` is in the leaf `doneCall` at `RNest`, and for a callee a sweep compiles
+in K's leaf `SweepMissStep` at `RNest` (track I17): a nested compile of a callee's SCC
 writes `FinW`s and keeps `mono.cache` (K's `CalleeCompiledP` at `RNest`, by induction on heights).
 -/
 

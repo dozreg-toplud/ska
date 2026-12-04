@@ -1737,6 +1737,33 @@ field of `PGood9` where `hot` is constant) once the records FIX `inl := inlOf ..
 the `%full` / `%dire` keeper of the clause is the `RK` the gate returns, at that same `inl`.
 
 ### 10.3 What is KNOWN FALSE, and at which input
+**Found on 2026-12-04, all three in hypothesis records of pill links (no model differs from the
+Hoon), each by an executed count.**
+- F4, REPAIRED (track K26, `tools/hoon/softcall.py`, `softcall.txt`).  The read-only conjunct
+  `NeedRead` of `SoftCallOk` (the soft tail call of the class `SoftChainOk2`) held at only 9 of the
+  20 corpus soft calls: at the other 11 the callee has no `nary.cache` entry and `+callee-need`
+  compiles its SCC inside the soft call (for example `hs2`, bell 1316669386 calling 1522796146).
+  `SoftCallOk` now threads the rest through `+callee-need` (`CallNounMT` from `x` to `x0`), as the
+  direct call does; `softCallOk_of_read` gives the new form from the old one.
+- F5, REPAIRED (tracks I16, I17, `tools/hoon/sweepleaf.py`, `sweepleaf.txt`).  `LoopHyp.sweepMay`
+  / `sweepMust` were `SweepLeft`, whose per-call record asks a callee outside the SCC to be a HIT
+  of `nary.cache`: false at 935 of 10,208 direct calls and `%mean`s of 2,412 sweep compiles (683
+  on `ream`); `+run-shape` compiles the callee on the spot.  Smallest input `miss1`
+  (`sweepleaf.py --small`; the corpus case `tree`): `ad = |=([a=@ b=@] |-(?:(.=(0 a) b $(a (dc a),
+  b .+(b)))))`.  `LoopHyp` now sits on the gate that allows the miss (`SweepLeftT`,
+  `csi_gate_ranked_soft2T` over a rest predicate, `sccGate_loop`).  Also read off the definitions,
+  not counted: the old class `RsClsE6` was `False` at every `%11`, `%12`, `%mean`.
+- F6, OPEN (track I17, the same script).  `SweepCallLeftT.cole` and `MeanLeftT.cole` ask that a
+  callee of a sweep compile has NO `call.cole` entry: false at 60 direct calls (48 in
+  `sccreal.py --pess-fast`, 57 of the 60 are members).  Smallest input `ring1`:
+  `~% %ra ~ ~ |% ++ f ~/ %f |=(l=* ?@(l 0 (f +.l))) --` (3 of 3 sweep compiles).  So the loop
+  case of `SccCase` holds today only for SCCs whose sweep nomms call no registered bell; a `~/`
+  gate that calls itself is outside.  Cure: `ShapeCallT.cole` / `hot` in
+  `Compiler/CompRunShapeTDefs.lean` become `RinAt`, then `rsd_surG` and `rsNeed_of_step` (K's
+  `cne_stepR`); `rinAt_sweep` (I17) then discharges the clause at `jets-hot = ~`.  "Jetted"
+  (`xs.jet b`, a hot driver) is 0 of 10,208 and cannot be nonzero in scope.
+
+
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
 - `scc` (I): `+compile-scc` gives `refS`'s n-ary forms up to `SameO` and keeps `CacheOKR` at
   `refS`.  TRUE at the soft members now (was KNOWN FALSE at `refR`, I's `softopt.hoon`).
