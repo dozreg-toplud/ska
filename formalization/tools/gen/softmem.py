@@ -133,8 +133,8 @@ mr = rep(mr, 'hR CA1 hinl nex g1 hrunL x1 heq C1 C2 C3 C4 SURE hx1 hs1\n'
          'hR CA1 hinl nex g1 hrunL { x1 with soft := softMapNoun g1.soft } heq C1 C2 C3 C4 SURE hx1 rfl\n'
          '    hQ1 hsh1 hout1 ord hcol hargs nedF g2 hnoar hrun hreq sur hsur hfin\n'
          '    (fun prev SURE\' hm hnp => hcs _ C1 C2 C3 C4 SURE\' prev hm hnp)', 1)
-mr = rep(mr, 'memGate_done_realStr r order kids outC nout env (RK SC0 inl) P S x rK_sure',
-         'memGate_done_realS r snd order kids outC nout env (RK SC0 inl) P S x rK_sure', 1)
+mr = rep(mr, 'memGate_done_realStr r order kids outC nout env R P S x RestOK.sure',
+         'memGate_done_realS r snd order kids outC nout env R P S x RestOK.sure', 1)
 
 HEAD = '''import lemmas.Compiler.CompSccLoopSoftFinAll
 import lemmas.Compiler.CompSccLoopStrGen

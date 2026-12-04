@@ -263,11 +263,11 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
   intro M0 CA' hn
   obtain ⟨rk⟩ := h.ranked
   obtain ⟨s, hs, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, hneed, sw, hsw, hJ⟩ :=
-    csi_gate_ranked_soft2F r xs (snP st.long) order kids rk nout env SC0 inl P x (FinMap.setNoun sc)
+    csi_gate_ranked_soft2F r xs (snP st.long) order kids rk nout env (Compiler.RK SC0 inl) P x (FinMap.setNoun sc)
       (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (c0.nary.toNoun Straight.toNoun) CR h.sam
       h.miss h.loop h.cfg h.bell h.mem h.fresh h.scc h.prog h.envEq h.ring COLE h.cole h.coleEnv h.set h.code h.sweepMay
       h.doneCall st0 h.sweepMust h.cell h.ml0 h.sure0 h.q0
-      (doneInvS2 r xs (snP st.long) order kids nout env SC0 inl P x (FinMap.setNoun sc)
+      (doneInvS2 r xs (snP st.long) order kids nout env (Compiler.RK SC0 inl) P x (FinMap.setNoun sc)
         (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (c0.nary.toNoun Straight.toNoun) CR h.mem
         h.fresh h.ring COLE h.cole h.coleEnv h.doneCall)
   rw [hc] at hn

@@ -17,8 +17,9 @@ the branch's pill computation `MemShapeBranch` (track A) and the cache the branc
   hit of `+callee-compiled`, track A's `ShapeCall`), or a cache that keeps `QK` and the members'
   `sure` entries (the case of a callee compiled from inside `+run-shape`: a miss of
   `+callee-compiled`, not linked);
-* **`memSweepCall_of_KD`** (`RKD`, by `eMD_start`) and **`memSweepCall_of_KR`** (`RK`, by
-  `eM_start` at no bell in progress): the first case discharged from `LoopRS`;
+* **`memSweepCall_of_KD`** (`RKD`, by `eMD_start`) and **`memSweepCall_of_KR`** (a rest predicate
+  with `RestOK`, `RK` or more, by `qK_inlKeep`: `eM_start` at no bell in progress, then
+  `RestOK.inl`): the first case discharged from `LoopRS`;
 * `cfgRealShape_eq`: `cfgRealShape r xs = cfgReal r` when `r.laze = lazeReal xs`;
 * **`memGate_may_KD`**, **`memGate_must_KD`**: the gates of the loop data, from `MemSweepCallK`;
 * `SccLoopDataSDSw` / `SccLoopDataDSSw`: the loop data with `MemSweepCallK` per call in place of
@@ -89,30 +90,48 @@ theorem qK_congr {env : CallEnv} {R R' : GenRest → Prop} {P : Noun → Prop} {
     (hRR : ∀ y, R y ↔ R' y) (h : QK env R P S x CA) : QK env R' P S x CA :=
   ⟨h.1, h.2.1, (hRR _).1 h.2.2.1, h.2.2.2⟩
 
-/-- **`MemSweepCall` from `MemSweepCallK` at `RK`** (the top loop): `eM_start` at no bell in
-progress (`RKP` at `∅` is `RK`, `rKP_empty`). -/
+/-- **The loop's `QK` and the members' `sure` entries at the cache of `+inlined`**, over a rest
+predicate `R` with `RestOK` (track I16): `eM_start` at no bell in progress on the `RK` that `R`
+implies (`RKP` at `∅` is `RK`, `rKP_empty`), and `R` itself by `RestOK.inl` (`InlKeep` replaces
+`inl.cache` only). -/
+theorem qK_inlKeep {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop} [RestOK SC0 inl R]
+    {P : Noun → Prop} {S : Noun} {st : St Noun NeedOrd} {x : GenRest} (hPS : ∀ k ∈ tapList S, ¬ P k)
+    {CACHE CA1 : Noun} (hQ : QK env R P S x CACHE) (hsh : SureHolds (tapList S) st.sure CACHE)
+    (hik : InlKeep inl CACHE CA1) : QK env R P S x CA1 ∧ SureHolds (tapList S) st.sure CA1 := by
+  have hQ0 : QK env (RKP SC0 inl (fun _ => False)) P S x CACHE :=
+    ⟨hQ.1, hQ.2.1, rKP_empty.2 (RestOK.rk _ hQ.2.2.1), hQ.2.2.2⟩
+  obtain ⟨-, -, hQ1, hS1⟩ := eM_start (Pf := fun _ => False) hPS hQ0 hsh hik
+  refine ⟨⟨hQ1.1, hQ1.2.1, ?_, hQ1.2.2.2⟩, hS1⟩
+  obtain ⟨-, NR, MO, SC, INL, SU, hc, -⟩ := hQ.1
+  change CACHE = cacheN NR MO SC INL SU at hc
+  obtain ⟨INL', hc1, hil', hin'⟩ := hik NR MO SC INL SU hc
+  have hRc := hQ.2.2.1
+  rw [hc] at hRc
+  rw [hc1]
+  exact RestOK.inl _ _ _ _ _ _ _ _ hRc hil' hin'
+
+/-- **`MemSweepCall` from `MemSweepCallK` over a rest predicate with `RestOK`** (the top loop; at
+`RK SC0 inl` by the instance `restOK_rK`): `qK_inlKeep`. -/
 theorem memSweepCall_of_KR {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
-    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {P : Noun → Prop}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
+    [RestOK SC0 inl R] {P : Noun → Prop}
     {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
-    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE)
-    (h : MemSweepCallK r xs order kids nout env (RK SC0 inl) inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env R P S x) st.ml st.sure ML CACHE)
+    (h : MemSweepCallK r xs order kids nout env R inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
       CODE LSR JH CACHE0 b ML CACHE) :
-    MemSweepCall r xs order kids (fun _ => []) nout env (RK SC0 inl) P S x mode top TOP st keep DN KIDS ML0 CB
+    MemSweepCall r xs order kids (fun _ => []) nout env R P S x mode top TOP st keep DN KIDS ML0 CB
       SCC CODE LSR JH CACHE0 b ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, col, sur, G2, hbrn, hc⟩ := h
   refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, col, sur, G2, hbrn, ?_⟩
   rcases hc with hc | ⟨C1, C2, C3, C4, SURE, hG, hQ, hS⟩
   · have hsh : SureHolds (tapList S) st.sure CACHE := by rw [← hrs]; exact hR.1.2.1
-    have hQ0 : QK env (RKP SC0 inl (fun _ => False)) P S x CACHE :=
-      qK_congr (fun y => rKP_empty.symm) hR.1.2.2.2
-    obtain ⟨hA1, -, hQ1, hS1⟩ := eM_start (Pf := fun _ => False) hPS hQ0 hsh hik
-    obtain ⟨-, C1, C2, C3, C4, SU, hc1, -⟩ := hA1
+    obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hR.1.2.2.2 hsh hik
+    obtain ⟨-, C1, C2, C3, C4, SU, hc1, -⟩ := hQ1.1
     change CA1 = cacheN C1 C2 C3 C4 SU at hc1
     subst hc1
-    exact ⟨C1, C2, C3, C4, SU, hc, qK_congr (fun y => rKP_empty) hQ1, by rw [hrs]; exact hS1,
-      fun b' _ k hk => by simp at hk⟩
+    exact ⟨C1, C2, C3, C4, SU, hc, hQ1, by rw [hrs]; exact hS1, fun b' _ k hk => by simp at hk⟩
   · exact ⟨C1, C2, C3, C4, SURE, hG, hQ, hS, fun b' _ k hk => by simp at hk⟩
 
 /-! ## The gates of the loop data -/
@@ -344,11 +363,11 @@ theorem topLoopS_of_Sh {SCC CODE JETS CALLS JH NARY CR : Noun} (H : TopLoopSh SC
   have hS : ∀ b ∈ r.scc, b ∈ tapList SCC := fun b hb => hrs ▸ hb
   exact ⟨cfgRealShape r xs order kids, rk, r.scc, fun _ => [], nout, QK env (RK SC0 inl) P SCC x, St.empty, hsam, hmiss,
     hnd, hcfg, hbell,
-    memGate_may_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+    memGate_may_K r xs order kids (fun _ => []) nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
       fun st keep b ML CACHE hb hL => memSweepCall_of_KR hrs hPS hL (hmay st keep b ML CACHE hb hL),
-    memGate_done_KStr { r with laze := lazeReal xs } order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x
+    memGate_done_KStr { r with laze := lazeReal xs } order kids (fun _ => []) nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x
       NARY CR hS hxS hdone,
-    fun TOP hT => memGate_must_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+    fun TOP hT => memGate_must_K r xs order kids (fun _ => []) nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
       _ TOP hT fun st keep b ML CACHE hb hL => memSweepCall_of_KR hrs hPS hL (hmust TOP hT st keep b ML CACHE hb hL),
     hQ, fun _ => rfl, hsu0, hq0⟩
 

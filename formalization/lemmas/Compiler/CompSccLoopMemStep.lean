@@ -213,6 +213,34 @@ theorem rK_sure {SC0 : Noun} {inl : Noun → Option Nomm} :
   obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := hc
   exact ⟨⟨NR, MO, INL, SU', rfl, hil, hin⟩, NRc, hNRc, hcl⟩
 
+/-- **What the loop gate asks of its rest predicate `R`** (track I16; `SC0` and `inl` are read off
+`R`): it implies `RK SC0 inl` (`rk`), it does not read `sure.cache` (`sure`: the `hRR` of the member
+gates), and it is kept when `inl.cache` is replaced by a map every entry of which is `inl`'s nomm of
+its key (`inl`: what `InlKeep` gives of `+inlined` at a sweep's call).  The gates
+(`memGate_done_K`, `memGate_may_K`, `memGate_must_K`, `csi_gate_ranked_soft2F`) are stated over
+such an `R`; `RK SC0 inl` itself is the instance `restOK_rK`. -/
+class RestOK (SC0 : outParam Noun) (inl : outParam (Noun → Option Nomm)) (R : GenRest → Prop) : Prop where
+  rk : ∀ y, R y → RK SC0 inl y
+  sure : ∀ NR MO SC INL SU SU' s f : Noun, R ⟨cacheN NR MO SC INL SU, s, f⟩ → R ⟨cacheN NR MO SC INL SU', s, f⟩
+  inl : ∀ NR MO SC INL INL' SU s f : Noun, R ⟨cacheN NR MO SC INL SU, s, f⟩ → IsMap mugF INL' → InlEnt inl INL' →
+    R ⟨cacheN NR MO SC INL' SU, s, f⟩
+
+/-- `RK` is kept when `inl.cache` is replaced by a map with `InlEnt`. -/
+theorem rK_inl {SC0 : Noun} {inl : Noun → Option Nomm} :
+    ∀ NR MO SC INL INL' SU s f : Noun, RK SC0 inl ⟨cacheN NR MO SC INL SU, s, f⟩ → IsMap mugF INL' →
+      InlEnt inl INL' → RK SC0 inl ⟨cacheN NR MO SC INL' SU, s, f⟩ := by
+  intro NR MO SC INL INL' SU s f ⟨⟨NR1, MO1, INL1, SU1, hc, _, _⟩, NRc, hNRc, hcl⟩ hm hin
+  have e : slot? 2 (cacheN NR MO SC INL SU) = some NRc := hNRc
+  rw [cacheN_slot2] at e
+  simp only [cacheN, Noun.cell.injEq] at hc
+  obtain ⟨-, -, rfl, -, -⟩ := hc
+  exact ⟨⟨NR, MO, INL', SU, rfl, hm, hin⟩, NRc, (cacheN_slot2 _ _ _ _ _).trans e, hcl⟩
+
+instance restOK_rK {SC0 : Noun} {inl : Noun → Option Nomm} : RestOK SC0 inl (RK SC0 inl) where
+  rk := fun _ h => h
+  sure := rK_sure
+  inl := rK_inl
+
 /-! ## The model's `%done` compile -/
 
 /-- **`memDoneM` from the pieces of the run.** -/
@@ -489,21 +517,23 @@ theorem sure_miss_of_agree {env : CallEnv} {P : Noun → Prop} {S : Noun} {x : G
   rw [hmiss NR (by rw [hc, cacheN_slot2]) _ hk] at hu'
   cases hu'
 
-/-- **The `%done` third of track K's `SccLoopAt`** (`R := RK SC0 inl`, the context `csiCtx` of the
-loop on the sample `[S [CODE JETS CALLS] JH [NR CR]]`): `memGate_done_real` with `rK_sure`. -/
+/-- **The `%done` third of track K's `SccLoopAt`** (a rest predicate `R` with `RestOK`: `RK SC0 inl`
+or more; the context `csiCtx` of the loop on the sample `[S [CODE JETS CALLS] JH [NR CR]]`):
+`memGate_done_real` with `RestOK.sure`. -/
 theorem memGate_done_K (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
-    (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop)
+    (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm} (R : GenRest → Prop)
+    [RestOK SC0 inl R] (P : Noun → Prop)
     (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hS : ∀ b ∈ r.scc, b ∈ tapList S)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopR r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemDoneCall r order kids outC nout env (RK SC0 inl) P S x st keep (A 1)
+      LoopR r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →
+      MemDoneCall r order kids outC nout env R P S x st keep (A 1)
         (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
-    MemGate (cfgReal r order kids) (LoopR (cfgReal r order kids).scc outC nout (QK env (RK SC0 inl) P S x))
+    MemGate (cfgReal r order kids) (LoopR (cfgReal r order kids).scc outC nout (QK env R P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (fun _ => (cfgReal r order kids).none) (A 0) Mode.done (A 0x656e6f64) :=
-  memGate_done_real r order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS (A 1) _ (A 0) csiBody S CODE
+  memGate_done_real r order kids outC nout env R P S x RestOK.sure hS hxS (A 1) _ (A 0) csiBody S CODE
     (C JETS CALLS) JH (C NR CR) hcall
 
 end Compiler

@@ -75,8 +75,8 @@ theorem csi_gate_ranked_soft (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd
           ∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun := by
   have hmay := memGate_congr (cfgRealShape r xs order kids) (cfgRealSS r xs snd order kids) _ _ _ _ Mode.may _
     (fun _ h => h) (fun b keep st _ => cfgRealSS_member_sweep r xs snd order kids _ b Mode.may (by decide) keep st)
-    (memGate_may_K r xs order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS hcallMay)
-  have hdone := memGate_done_KS { r with laze := lazeReal xs } snd order kids outC nout env SC0 inl P SCC CODE JETS
+    (memGate_may_K r xs order kids outC nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS hcallMay)
+  have hdone := memGate_done_KS { r with laze := lazeReal xs } snd order kids outC nout env (RK SC0 inl) P SCC CODE JETS
     CALLS JH x NARY CR hS hxS hcallDone
   have hmust : ∀ TOP, TopN (maySweep (cfgRealSS r xs snd order kids) st0).ml TOP →
       MemGate (cfgRealSS r xs snd order kids) (LoopRS r.scc outC nout (QK env (RK SC0 inl) P SCC x))
@@ -85,7 +85,7 @@ theorem csi_gate_ranked_soft (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd
         (A 0x7473756d) := fun TOP hT =>
     memGate_congr (cfgRealShape r xs order kids) (cfgRealSS r xs snd order kids) _ _ _ _ Mode.must _
       (fun _ h => h) (fun b keep st _ => cfgRealSS_member_sweep r xs snd order kids _ b Mode.must (by decide) keep st)
-      (memGate_must_K r xs order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+      (memGate_must_K r xs order kids outC nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
         (maySweep (cfgRealSS r xs snd order kids) st0) TOP hT (hcallMust TOP hT))
   obtain ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9, -⟩ :=
     csi_gate_ranked_dec (cfgRealSS r xs snd order kids) rk r.scc outC nout (QK env (RK SC0 inl) P SCC x)

@@ -222,38 +222,39 @@ theorem memGate_sweep_real (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids
     hinfo hb (hS _ hb) (hxS _ hb) ML CA DN KIDS ML0 CB SCC CODE LSR JH CACHE0 hR CA1 hinl col sur G2 hbrn C1 C2 C3 C4
     SURE hG2 hQ1 hsh1 hout1
 
-/-- **The `%may` third of `SccLoopAt`** (`top` `~`, the loop's context `csiCtx`, `R := RK SC0 inl`). -/
+/-- **The `%may` third of `SccLoopAt`** (`top` `~`, the loop's context `csiCtx`, a rest predicate `R` with
+`RestOK`: `RK SC0 inl` or more). -/
 theorem memGate_may_K (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
-    (outC : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm)
-    (P : Noun → Prop) (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
+    (outC : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm}
+    (R : GenRest → Prop) [RestOK SC0 inl R] (P : Noun → Prop) (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hS : ∀ b ∈ r.scc, b ∈ tapList S)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopRS r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemSweepCall r xs order kids outC nout env (RK SC0 inl) P S x Mode.may (fun _ => NeedOrd.none) (A 0) st keep
+      LoopRS r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →
+      MemSweepCall r xs order kids outC nout env R P S x Mode.may (fun _ => NeedOrd.none) (A 0) st keep
         (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
-    MemGate (cfgRealShape r xs order kids) (LoopRS (cfgRealShape r xs order kids).scc outC nout (QK env (RK SC0 inl) P S x))
+    MemGate (cfgRealShape r xs order kids) (LoopRS (cfgRealShape r xs order kids).scc outC nout (QK env R P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (fun _ => (cfgRealShape r xs order kids).none) (A 0) Mode.may (A 0x79616d) :=
-  memGate_sweep_real r xs order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS Mode.may (by decide)
+  memGate_sweep_real r xs order kids outC nout env R P S x RestOK.sure hS hxS Mode.may (by decide)
     (fun _ => NeedOrd.none) (A 0) topH_nil (A 1) _ (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) hcall
 
 /-- **The `%must` third of `SccLoopAt`**: `top` from the `%may` sweep (`TopN` of its `ml`). -/
 theorem memGate_must_K (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
-    (outC : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm)
-    (P : Noun → Prop) (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
+    (outC : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm}
+    (R : GenRest → Prop) [RestOK SC0 inl R] (P : Noun → Prop) (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hS : ∀ b ∈ r.scc, b ∈ tapList S)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (sm : St Noun NeedOrd) (TOP : Noun) (hT : TopN sm.ml TOP)
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopRS r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemSweepCall r xs order kids outC nout env (RK SC0 inl) P S x Mode.must (topOf (cfgRealShape r xs order kids) sm)
+      LoopRS r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →
+      MemSweepCall r xs order kids outC nout env R P S x Mode.must (topOf (cfgRealShape r xs order kids) sm)
         TOP st keep (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR)
         b ML CACHE) :
-    MemGate (cfgRealShape r xs order kids) (LoopRS (cfgRealShape r xs order kids).scc outC nout (QK env (RK SC0 inl) P S x))
+    MemGate (cfgRealShape r xs order kids) (LoopRS (cfgRealShape r xs order kids).scc outC nout (QK env R P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (topOf (cfgRealShape r xs order kids) sm) TOP Mode.must (A 0x7473756d) :=
-  memGate_sweep_real r xs order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS Mode.must (by decide)
+  memGate_sweep_real r xs order kids outC nout env R P S x RestOK.sure hS hxS Mode.must (by decide)
     _ TOP (topH_of_topN hT) (A 1) _ (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) hcall
 
 end Compiler

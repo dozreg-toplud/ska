@@ -360,18 +360,19 @@ theorem memGate_done_realS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (orde
     (fun prev SURE' hm hnp => hcs _ C1 C2 C3 C4 SURE' prev hm hnp)
 
 theorem memGate_done_KS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
-    (nout : Noun → NeedOrd) (env : CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop)
+    (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm} (R : GenRest → Prop)
+    [RestOK SC0 inl R] (P : Noun → Prop)
     (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hS : ∀ b ∈ r.scc, b ∈ tapList S)
     (hxS : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u))
     (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-      LoopR r.scc outC nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE →
-      MemDoneCallS r snd order kids outC nout env (RK SC0 inl) P S x st keep (A 1)
+      LoopR r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →
+      MemDoneCallS r snd order kids outC nout env R P S x st keep (A 1)
         (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) :
-    MemGate (cfgRealS r snd order kids) (LoopRS (cfgRealS r snd order kids).scc outC nout (QK env (RK SC0 inl) P S x))
+    MemGate (cfgRealS r snd order kids) (LoopRS (cfgRealS r snd order kids).scc outC nout (QK env R P S x))
       (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
       (fun _ => (cfgRealS r snd order kids).none) (A 0) Mode.done (A 0x656e6f64) :=
-  memGate_done_realS r snd order kids outC nout env (RK SC0 inl) P S x rK_sure hS hxS (A 1) _ (A 0) csiBody S CODE
+  memGate_done_realS r snd order kids outC nout env R P S x RestOK.sure hS hxS (A 1) _ (A 0) csiBody S CODE
     (C JETS CALLS) JH (C NR CR) hcall
 
 end Compiler

@@ -62,10 +62,10 @@ theorem csi_gate_ranked_shape (r : RealCfg) (xs : ShapeX) (order : List Noun) (k
   obtain ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9, -⟩ :=
     csi_gate_ranked_dec (cfgRealShape r xs order kids) rk r.scc outC nout (QK env (RK SC0 inl) P SCC x)
       SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell
-      (memGate_may_K r xs order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS hcallMay)
-      (memGate_done_KStr { r with laze := lazeReal xs } order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR
+      (memGate_may_K r xs order kids outC nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS hcallMay)
+      (memGate_done_KStr { r with laze := lazeReal xs } order kids outC nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR
         hS hxS hcallDone)
-      st0 (fun TOP hT => memGate_must_K r xs order kids outC nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+      st0 (fun TOP hT => memGate_must_K r xs order kids outC nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
         _ TOP hT (hcallMust TOP hT))
       hQ hml0 hsu0 hq0
   exact ⟨s, hs, h1, h2, M, NR, REST, NARYU, h3, h4, h5, h6, h7, m, h8, h9⟩

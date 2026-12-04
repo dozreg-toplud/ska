@@ -29,7 +29,8 @@ since track I7, on a pessimized need: `+coerce-soft` is linked (`cos_gate`), the
 `call.cole` is `r.env.ring` (`hcs`, `hcole`), and `+to-straight` of the coerced subject is
 `tsAny_holds`.  Track I11: with the invariant `J` of the final pass (`DoneInv`, trivial by default);
 its `I` at all members holds of the returned map `M`, of the state `sw` the sweeps left and of the
-final state `s` (the states since track I14). -/
+final state `s` (the states since track I14).  At the rest predicate `RK SC0 inl`
+(`memSweepCall_of_AT` is stated there). -/
 theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
     (rk : Ranked (cfgRealSS2 r xs snd order kids)) (nout : Noun → NeedOrd)
@@ -82,10 +83,10 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
             J.I sw (cfgRealSS2 r xs snd order kids).scc.reverse s M := by
   have hmay := memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.may _
     (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.may (by decide) keep st)
-    (memGate_may_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+    (memGate_may_K r xs order kids (fun _ => []) nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
       (fun st keep b ML CACHE hb hR =>
         memSweepCall_of_AT (Or.inr rfl) hrs hPS hre hset hcn topH_nil hR (hleftMay st b ML CACHE hb hR)))
-  have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env SC0 inl P SCC
+  have hdone := memGate_done_KS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env (RK SC0 inl) P SCC
     CODE JETS CALLS JH x NARY CR hS hxS hcallDone fun st bl ML pes =>
       finGateS2_cole (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd hring hcs hcole SCC CODE JH ML
         bl pes
@@ -96,7 +97,7 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         (A 0x7473756d) := fun TOP hT =>
     memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.must _
       (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.must (by decide) keep st)
-      (memGate_must_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS
+      (memGate_must_K r xs order kids (fun _ => []) nout env (RK SC0 inl) P SCC CODE JETS CALLS JH x NARY CR hS hxS
         (maySweep (cfgRealSS2 r xs snd order kids) st0) TOP hT
         (fun st keep b ML CACHE hb hR =>
           memSweepCall_of_AT (Or.inl rfl) hrs hPS hre hset hcn (topH_of_topN hT) hR (hleftMust TOP hT st b ML CACHE hb hR)))

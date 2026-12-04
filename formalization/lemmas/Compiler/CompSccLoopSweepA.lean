@@ -18,7 +18,7 @@ Here they are discharged from the loop's own facts where they are the loop's:
 * **`shapeCall_of_left`**: `ShapeCall` from `SweepCallLeft` and the loop's facts (`need` and `sure`
   by `cne_read` / `csu_gate` with `needRead_memberT` / `hit_of_agreeIP`, `hot` from the context);
 * `SweepLeft`: what ONE sweep call of `member` takes; **`memSweepCall_of_A`**: `MemSweepCall` at
-  `RK` from it (`memShape_branchA6`, then `memSweepCall_of_KR` with the cache `CA1` unchanged,
+  a rest predicate with `RestOK` (`RK` or more) from it (`memShape_branchA6`, then `memSweepCall_of_KR` with the cache `CA1` unchanged,
   `memY_cache`). -/
 
 namespace Formalization
@@ -240,29 +240,29 @@ def SweepLeft (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → L
       (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top st))) Option.none nm ∧
     (lazeReal xs mode (envSw r xs order kids top st) ⟨nm, cape, DATA, fuel⟩).isSome
 
-/-- **`MemSweepCall` from track A's branch** (`RK`, `outC := fun _ => []`): `memShape_branchA6`
+/-- **`MemSweepCall` from track A's branch** (a rest predicate `R` with `RestOK`: `RK SC0 inl` or
+more; `outC := fun _ => []`): `memShape_branchA6`
 gives `MemShapeBranch` with the cache `CA1` unchanged (`memY_cache`), and `memSweepCall_of_KR`
 gives the rest from the loop's `LoopRS`. Its hypotheses: `SweepLeft` per call, the loop-level
 facts `hre` (`r.env` is `QK`'s `env`), `hset` (the noun `SCC` is the set of `r.scc`), `hcn` (the
 code table), `hT` (`top`). -/
 theorem memSweepCall_of_A {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
-    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {P : Noun → Prop}
+    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop}
+    [RestOK SC0 inl R] {P : Noun → Prop}
     {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hm : mode = Mode.must ∨ mode = Mode.may)
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k) (hre : r.env = env)
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hcn : CodeNomms xs.cod CODE) (hT : TopH top TOP)
-    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RK SC0 inl) P S x) st.ml st.sure ML CACHE)
+    (hR : LoopRS r.scc (fun _ => []) nout (QK env R P S x) st.ml st.sure ML CACHE)
     (h : SweepLeft r xs order kids inl P mode top TOP st SCC CODE LSR JH b ML CACHE) :
-    MemSweepCall r xs order kids (fun _ => []) nout env (RK SC0 inl) P S x mode top TOP st keep DN KIDS ML0 CB
+    MemSweepCall r xs order kids (fun _ => []) nout env R P S x mode top TOP st keep DN KIDS ML0 CB
       SCC CODE LSR JH CACHE0 b ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc, hcalls, hlr⟩ := h
   subst hb
   have hsh : SureHolds (tapList S) st.sure CACHE := by rw [← hrs]; exact hR.1.2.1
-  have hQ0 : QK env (RKP SC0 inl (fun _ => False)) P S x CACHE :=
-    qK_congr (fun y => rKP_empty.symm) hR.1.2.2.2
-  obtain ⟨-, -, hQ1, hS1⟩ := eM_start (Pf := fun _ => False) hPS hQ0 hsh hik
+  obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hR.1.2.2.2 hsh hik
   have hml : MlExact st.ml ML := hR.1.1
   obtain ⟨⟨col, sur⟩, hlr'⟩ := Option.isSome_iff_exists.1 hlr
   have hs := shapeOK_of_Q (E := (· = memY CA1))
