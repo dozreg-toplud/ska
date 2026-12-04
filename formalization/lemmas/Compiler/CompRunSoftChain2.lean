@@ -19,7 +19,7 @@ of that shape exists.
 
 | case of `+run`                                   | S link (`runLCS2`, any soft map)          | T link at `mono` `|` (no soft event) |
 |--------------------------------------------------|-------------------------------------------|--------------------------------------|
-| cons, `%done` / `%next` / `%pick`                | `crxts_softFree2` when BOTH sub-runs are `SoftFree` (under `LeafQ`, `MedeAllAt`, `GInv`), else MISSING | `comp_run_dirTNG` |
+| cons, `%done` / `%next` / `%pick`                | **`linkM_cons`** at `MS` (K24, `CompRunStCons.lean`: every goal with `GInv`, every soft map, BOTH sub-runs free to change the soft map; the model text `consM`, `runLCS2_cons`); in the induction `comp_run_softChain2` | `comp_run_dirTNG` |
 | `%0`                                             | **`crxts_n0`** (K19; every goal, every soft map: the case reads no `soft.gen`, `comp_run_n0A` is the one proof at ANY rest, `comp_run_n0_nextS` is gone); in the induction `comp_run_softChain2` (which runs under `%done`) | `comp_run_dirTNG` |
 | `%1`, `%done` / `%pick` / `%next` (`+mede`)       | **`crxts_n1`** (K19; every goal, every soft map: `%done` / `%pick` by `comp_run_n1A` at any rest, `%next` by `comp_medeS`, `+crash-need` asking at a soft block; asks only that no sure need of the goal looks at axis `0`); in the induction (under `%done`) | `comp_run_dirTNG` |
 | `%2` indirect                                    | MISSING                                   | `comp_run_dirTNG` |
@@ -33,7 +33,7 @@ of that shape exists.
 | `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
 | `%6`, every form (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `past-fork`, `lazy-shut`, the simple form) | MISSING | `comp_run_dirTNG` |
 | `%7`                                             | `comp_run_n7TS2` (every goal, the sub-runs may change the soft map); in the induction with the induction hypothesis for BOTH `q` and the subject `p` (K23) | `comp_run_dirTNG` |
-| `%10`                                            | `crxts_softFree2` when both sub-runs are `SoftFree`, else MISSING | `comp_run_dirTNG` |
+| `%10`                                            | **`linkM_ten`** at `MS` (K24, `CompRunStCons.lean`: axis not `0`, every goal with `GInv`, every soft map, both sub-runs free to change the soft map; `tenM`, `runLCS2_n10`); in the induction `comp_run_softChain2` | `comp_run_dirTNG` |
 | `%11` atom tag, not kept (`hint-static` no)      | **`crxts_n11s_drop`** (K14; every goal, every soft map, from the link of `q`); in the induction `comp_run_softChain2` | `partH_n11s`, now at either `mono` |
 | `%11` atom tag, kept (`%hse` / `%hsp`)           | **`crxts_n11s_kept`** (K14; from `SoundAt` and the link of `q` at its `%next` goal, `q` free to change the soft map); NOT in the induction (no S link of a non-`SoftFree` `q` under `%next`) | `partH_n11s_kept`, now at either `mono` |
 | `%11` cell tag, not kept, clue `safe-nomm`       | **`crxts_n11d_drop`** (K14); in the induction `comp_run_softChain2` | `partH_n11d_nd`, now at either `mono` |
@@ -99,13 +99,24 @@ of the MODEL ALONE are asked by the class where it uses them, and are not proved
 `GRes` of the soft tail call under `%done` (at that call, as `SoftCallRes` of
 `CompRunSoftRes.lean` asked its `GInv`), and `MedeKeepS k` at a `%1` that may run under `%next`
 (`medeLS` at a soft map does not lower `re`, `bo` and keeps `drop` off; there is no `KM` class on
-`CMS` yet, `BoUpS` of `Ska/CollapseRun.lean` gives `bo` only).  NOT DONE (context): cons and
-`%10` on `M : RunSt`; rows 1 and `%10` of the table stand.  The plan for them is in
-`reports-2026-12-04/track-K23.md` section 7: a `PartM` (link under `GInv` and `GRes`, on a run
-function `r`, with `LinkM M (fun _ => r)`), the model text `consM` with every `CM` step under
-`M.lift`, the proof of `crc_ntailLRTQ` / `crc_nextLRTQ` / `crc_pickLRTQ` (`CompRunSoftQ.lean`)
-rewritten by K14's recipe, the result from `tail_res` / `tail_pgoal` / `tail_copyH`
-(`CompRunRes.lean`), which are already free of the model. -/
+`CMS` yet, `BoUpS` of `Ska/CollapseRun.lean` gives `bo` only).
+
+State after track K24 (2026-12-04).  Cons and `%10` are stated ONCE on `M : RunSt`
+(`CompRunStCons.lean`: `linkM_cons`, `linkM_ten` against the model texts `consM`, `tenM`, whose
+tail `consTailM` is shared, with the results `res_consM`, `res_tenM`), for parts given as `PartM`
+(a run function with its link under `GInv`, its `GRes` and `+past`), and both are IN the induction:
+`SoftChainOk2` has the clauses `cons p q` (both parts at `dn = false`) and `%10 a v q` (`a` not
+`0`, both parts at `dn = false`); `+past` over a part is `pastL` by `pastAt_code`, because a member
+at `dn = false` has no direct call (`callCode_softChain`).  `runLCS2_cons`, `runLCS2_n10` are the
+model equations at `MS`.  The same two lemmas at the run state `MQ Q` give `comp_run_consLRTQ`,
+`comp_run_n10LRTQ` (`CompRunSoftQ.lean`, no longer copies).  COUNT (`tools/hoon/softclass.py`,
+tally `softclass.txt`): 20 of the corpus's 22 soft one-bell compiles have a nomm of the shape of
+`SoftChainOk2 .. true ..`; the other 2 hold the soft call under `%next` beneath a kept `%11` with
+the cell tag `%spot`.  For the 20 the class still asks, per compile: `SoftCallOk` at the call (the
+nouns of the pill's tables), the `GRes` of the model's soft tail call, and `MedeKeepS k` at each
+`%1` of a part (every one of the 20 has one); the last two are the model-only facts above.
+NEXT: the kept hints into the class (`crxts_n11s_kept`, `crxts_n11d_kept`, `crxts_mean_konst`: a
+clause and the `GRes` of the hint's text each), then the soft call under the other goals. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -119,9 +130,11 @@ asked needs the pill link of that branch, not done).
 * `runLCS2_softTail_eq`: on the soft tail call, `runLCS2` is `runLCS`;
 * `crxts_congr`: the link depends on the model only at its state;
 * `comp_run_n7TS2`: the `%7` link on `runLCS2` (the proof of `comp_run_n7TS`);
-* `SoftChainOk2` (K23: with the flag `dn`, `%done` only or every goal), `MedeKeepS`, `liftS_some`;
+* `SoftChainOk2` (K23: with the flag `dn`, `%done` only or every goal; K24: cons and `%10`),
+  `MedeKeepS`, `liftS_some`, `runLCS2_cons`, `runLCS2_n10`, `callCode_safe`, `callCode_softChain`;
 * **`comp_run_softChain2`** (K23): the class on every goal with `GInv`, link `CompRunAtXTS
-  (runLCS2 env snd msup)` and result `GRes`, `%7` with the induction hypothesis for its subject;
+  (runLCS2 env snd msup)` and result `GRes`, `%7` with the induction hypothesis for its subject,
+  cons and `%10` (K24) by `linkM_cons` / `linkM_ten` at `MS` with the induction hypotheses as `PartM`;
 * (K14) `linkM_S`, `yOkM_S`: the soft shape as a run state of `CompRunSt.lean` (`MS` itself is
   in `CompKernSoft.lean` since K19);
 * (K19) `crxts_of_any`, **`crxts_n0`**, **`crxts_n1`**: the leaves at every goal and soft map;
@@ -343,7 +356,8 @@ invariant on the model (`GRes`, as `SoftCallRes`).  `%7 p q` runs `q` under the 
 and `p` under the goal `q` returns, so `p` is a member at `dn = false`; no `SoftFree`, no
 `MedeAllAt`, no result hypothesis.  A `%11` whose atom tag is not `hint-static`, or whose cell tag
 is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` and `%1`; a `%1`
-that may run under `%next` asks `MedeKeepS` (model only). -/
+that may run under `%next` asks `MedeKeepS` (model only).  Track K24: `cons p q` and `%10 a v q`
+(`a` not `0`) are members under any goal, their parts at `dn = false`. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (region : List Nat) : Bool → Option Nomm → Nomm → Prop
   | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b ∧

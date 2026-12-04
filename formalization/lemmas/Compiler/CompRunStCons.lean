@@ -2,22 +2,26 @@ import lemmas.Compiler.CompRunSt
 import lemmas.Compiler.CompRunTNCons
 import lemmas.Compiler.CompRunTNTen
 
-/-! # The cons case of `+run` on any run state `M : RunSt` (track K23, first part)
+/-! # The cons case and `%10` of `+run` on any run state `M : RunSt` (tracks K23, K24)
 
-The cons case reads nothing of `soft.gen`: it threads the rest to the runs of its parts.  So it is
-stated ONCE on `M : RunSt` (`CompRunSt.lean`), for sub-runs that may change the state (at `MS`:
-the soft map), against the model text with every `CM` step under `M.lift`.
+Neither case reads `soft.gen`: each threads the rest to the runs of its parts.  So each is stated
+ONCE on `M : RunSt` (`CompRunSt.lean`), for sub-runs that may change the state (at `MS`: the soft
+map), against the model text with every `CM` step under `M.lift`.
 
-* `consTailM`: the model of the tail of the `%next` branch, from `+split` on;
-* **`linkM_consTail`**: the pill's tail (`crcNTail`) is `consTailM`, from the links of `q` and `p`
-  as run functions (`LinkM M (fun _ => r)`), `+past` over both and the `+copy` hypothesis.
+* `PartM`: a part as a run function `r` (link under `GInv`, result `GRes`, `+past`); `ResM`;
+* `consTailM`, **`linkM_consTail`**: the tail of the `%next` branch (`+past`, `q`, `+past`, `p`,
+  `+copy`) and the pill's `crcNTail`;
+* `consNextM`, **`linkM_consNext`**: `+split`, then the tail;
+* `consPickM`, **`linkM_consPick`**: the `%pick` branch;
+* `consM`, `consM_done`, **`linkM_cons`**: the case on every goal with `GInv` (under `%done` the
+  `=>` step `crc_done_step`, then the `%next` branch);
+* `res_consTailM`, `res_consNextM`, **`res_consM`**: the result `GRes` (the proof of `res_consRNG`);
+* `tenM`, **`linkM_tenTail`**, **`linkM_ten`**, **`res_tenM`**: `%10` at an axis not `0`; its model
+  tail IS `consTailM` (with `q`, `v` for `p`, `q` and `+into`'s `rec`, `don` for `hed`, `tel`), so
+  the result of the tail is proved once; the pill's tail `cr10Tail` has its own link.
 
-* `PartM`: a part as a run function `r` (link under `GInv`, result `GRes`, `+past`);
-* `consNextM`, **`linkM_consNext`**: the `%next` branch, `+split` then the tail.
-
-NOT here yet (the plan is in `reports-2026-12-04/track-K23.md`, section 7): the `%pick` branch,
-the `%done` step (`crc_done_step`, then `linkM_consNext`), the case itself as a `PartM`, its
-result (`res_consRNG`'s proof on `M`), and `%10`. -/
+Instances: `runLCS2` at `MS` (`runLCS2_cons`, `runLCS2_n10`, the class `comp_run_softChain2`),
+`runLCM` at `mono` `|` at the run state `MQ Q` (`CompRunSoftQ.lean`). -/
 
 namespace Formalization
 namespace Compiler
