@@ -4,7 +4,7 @@ import lemmas.Compiler.PokeLinkLoopRun
 /-!
 # `PGood4`: the invariant that carries the flags (track P, README Gaps 23)
 
-`PGood4` = `PGood3` + `InfoCalls` of `code` + a solution `F` of the SCC loop
+`PGood4` = `PGood3` + `InfoCalls` and `SiteCalls` (track N8) of `code` + a solution `F` of the SCC loop
 on `code` (`FlagSol`) with flags at every key (`FlagTot`), what
 `loopLinkAt_flagsOfT` asks of the state.
 
@@ -32,12 +32,17 @@ structure PGood4 (Cls : Straight (TreapMap mugF) → Prop) (st : PSt) : Prop whe
   good3 : PGood3 Cls st
   info : InfoCalls st.long.code
   flags : ∃ F, FlagSol st.long.code F ∧ FlagTot st.long.code F
+  /-- The site bells of every entry (info bells and the trap bells of its `%mean`s) are among its
+  `calls` (track N8; `TrapCalls` of `Glue/TabOf.lean` follows: `trapCalls_of_sites`).  Kept as
+  `info` is: `siteCalls_addCode`. -/
+  sites : SiteCalls st.long.code
 
 theorem good4_empty (Cls : Straight (TreapMap mugF) → Prop) : PGood4 Cls emptySt where
   good3 := good3_empty Cls
   info := fun b e h => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty] at h
   flags := ⟨fun _ => none, flagSol_none _ (fun b => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty]),
     fun c e h => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty] at h⟩
+  sites := fun b e h => by simp [emptySt, FinMap.get, Treap.empty, FinMap.empty] at h
 
 /-- A poke that keeps `long` keeps the clauses of the flags. -/
 theorem good4_long {Cls : Straight (TreapMap mugF) → Prop} {st st' : PSt} (h : PGood4 Cls st)
@@ -45,6 +50,7 @@ theorem good4_long {Cls : Straight (TreapMap mugF) → Prop} {st st' : PSt} (h :
   good3 := h3
   info := hl ▸ h.info
   flags := hl ▸ h.flags
+  sites := hl ▸ h.sites
 
 /-- **`%full` on the table**: the new table has `InfoCalls`, and the
 loop's flags are a total solution of it. -/

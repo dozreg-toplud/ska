@@ -120,12 +120,13 @@ theorem good5_full_stepU {R : Type} {env : Env R}
   have hsc := sccsIs_addCode (addsTo_addCode st.long.code bg.1) hc hg.sccsIs hg.good4.good3.good2.cache.sccs
   have hcl := sccsClosedM_code hg.sccsClosed hg.sccsIs hg.good4.good3.good2.cache.sccs
     (addsTo_addCode st.long.code bg.1).old
-  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
+  have hsi' := siteCalls_addCode hg.good4.sites hbg
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl hsi'
   have hcole : ColeCoh r.2.2.1 := by rw [hjets]; exact hJC _ _ _ _ _ hg.cole
   have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 →
       SccsIs r.2.1.code st''.cache.sccs ∧ SccsClosedM r.2.1.code st''.cache.sccs →
       PGood3 Cls st'' → PGood5 Cls st'' := fun st'' hl hj hs h3 =>
-    ⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩
+    ⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩, hl ▸ hsi'⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩
   split at h
   · cases h
     exact key _ rfl rfl ⟨hsc, hcl⟩ hg3

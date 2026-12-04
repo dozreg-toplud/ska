@@ -90,10 +90,6 @@ def OneAnsT (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
 `CalleeHSDSw` and per kind of bell that the executed count found (`tools/hoon/gatetab.txt`). -/
 structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Bell Unit))
     (JETS COLE MO0 h : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
-  /-- The trap bell of every `%mean` of a code entry is in the entry's `calls` (the named
-  hypothesis of `inl_calls`, track M5).  A STATE FACT with no keeper yet: the poke track (P, N)
-  owes it as a clause of the invariant; `+fol-loop` registers the call of the scan (line 2718). -/
-  trap : TrapCalls L.code
   /-- L1 at a one-bell callee of the class: the final pass moves no entry (`FinalStillT`).  A FACT
   OF THE TABLE MODEL (track M; `finalStillT_of` reduces it to F1 and the assert `%shape-mismatch`). -/
   still : ∀ b, InSc sc b → doneT L b = true → OneCls cf L COLE h b → FinalStillT cf L b
@@ -128,7 +124,7 @@ leaves**: at `env := envTab cf L COLE h sof`, `inl := inlSt L.code`, `D := InSc 
 the leaves are state facts of a `PGood9` state (`InlGateSt`: `inlGateSt_reached`; `CodeAna`;
 `call.cole` a map of ring nouns; `CodeClosed`, `InfoCalls`, `FlagsLoob`, `SccsIs`, `SccsClosedM`).
 A bell alone in its SCC with no self call (`doneT`) takes the disjunct `OneCalleeS`: in the class
-`OneCls` by `oneCalleeS_tab` (N5) from the leaves `trap`, `still`, `ans`, outside it by the leaf
+`OneCls` by `oneCalleeS_tab` (N5) from the leaves `still`, `ans` (and `TrapCalls`, a state fact since N8), outside it by the leaf
 `oneOut`.  Any other bell takes the loop disjunct: its SCC entry is `sccSet` (`SccsIs`), the
 entry is not a single bell without a self call (`doneT` is false), and the sweep data is the leaf
 `loop`.  The disjunct `OneCalleeA` is not used. -/
@@ -140,7 +136,7 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
     (hcs : slot? 190 (C JETS (callsNoun L)) = some COLE) (hcm : IsMap mugF COLE)
     (hring : ∀ c, RinOk (ringOf COLE c))
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
-    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hFL : FlagsLoob flagsOf L.code)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (htrap : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
     (hsi : SccsIs L.code sc) (hcl : SccsClosedM L.code sc)
     (lv : TableLeaves cf L sc JETS COLE MO0 h sof) :
     ∀ ht, HtRank (sccsNoun sc) (callsNoun L) ht → HtScc (sccsNoun sc) ht → ∀ b', InSc sc b' →
@@ -160,7 +156,7 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
         simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
         exact hd'.1
       obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
-      exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI lv.trap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
+      exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
         hst (lv.still b' ⟨S, hbs⟩ hd hc) he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
         (hc e nm he hn)
     · exact lv.oneOut ht hR hS b' ⟨S, hbs⟩ hd hc
@@ -225,13 +221,12 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM 
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
   OF THE CODE TABLE, decidable on the nomm (track K; false only at a `%10` at axis `0`). -/
   cls : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true
-  /-- `CodeAna` of the code noun.  A STATE FACT with no keeper in `PGood9` yet (the poke track P). -/
+  /-- `CodeAna` of the code noun.  NOT A FACT OF THE REACHED STATES AS IT IS DEFINED (track N8,
+  `tools/hoon/gateleaf.txt`): its conjunct `FolMade` is false of the entries (outputs of `+know`,
+  which folds literals under a hint and keeps the hint's `body`), from the state after `dec` on.
+  All the proofs read of `FolMade` is `NoAx0` (`folMade_noAx0`), which the invariant gives
+  (`InvB.codeOK`); the cure is `NoAx0` for `FolMade` in `CodeAna` (`Compiler/CompSofCode.lean`). -/
   ana : CodeAna (codeNoun flagsOf st.long.code)
-  /-- At a hinted key the trap of every constant `%mean` has a code entry.  A STATE FACT with no
-  keeper yet (the poke track P; it follows from `trap` of `table` and `CodeClosed` once the trap
-  is a callee). -/
-  means : e.nomm.noHint = false →
-    ∀ b' ∈ meanBells e.nomm, ∃ c, Compiler.codeOf (codeNoun flagsOf st.long.code) b' = some c
   /-- Each callee whose need the mono run reads is readable in the cache after `csi`, or is
   outside the SCC with an `sccs.cache` entry and a need of the table.  A PILL LINK for the first
   case and a FACT OF THE TABLE MODEL for the need (tracks P, I, M). -/
@@ -253,10 +248,15 @@ witnesses, from the record of leaves.**  The state facts are the invariant's: `I
 theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {b : Bell}
     {e : VarEntry FinMap} {NM CA COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
+    (he : FinMap.get st.long.code b = some e)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
     (lv : GateLeaves cf st b e NM CA COLE sof) :
     GateRestAt flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) e.nomm.noHint := by
   have hg5 := hg6.good5
+  have htrap : TrapCalls st.long.code := trapCalls_of_sites hg5.good4.sites
+  have hmeans : ∀ b' ∈ meanBells e.nomm, ∃ c, Compiler.codeOf (codeNoun flagsOf st.long.code) b' = some c :=
+    fun b' hb' => codeOf_key hFL
+      ((hg5.good4.good3.good2.closed b e he).1 b' (htrap b e he b' (meanBells_sub _ b' hb')))
   obtain ⟨CALL, hcm0, -, -⟩ := hg5.good4.good3.good2.good.jets.1
   have G : InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun flagsOf st.long.code)
       st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) := by
@@ -270,7 +270,7 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     rw [hce]
     exact hca
   have htab := table_of_leaves cf G lv.ana hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
-    hg5.good4.good3.good2.closed hg5.good4.info hFL hg5.sccsIs hg5.sccsClosed lv.table
+    hg5.good4.good3.good2.closed hg5.good4.info htrap hFL hg5.sccsIs hg5.sccsClosed lv.table
   have htab' : ∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b', InSc st.cache.sccs b' → CalleeHSDSw (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
         (st.cache.mono.toNoun Straight.toNoun) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
@@ -291,15 +291,16 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRestH flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨lv.csi, lv.agree, lv.rest, lv.dec, fun _ => rfl, lv.top, hcl, lv.ana, lv.means hd, htab', hcal⟩⟩
+      ⟨lv.csi, lv.agree, lv.rest, lv.dec, fun _ => rfl, lv.top, hcl, lv.ana, hmeans, htab', hcal⟩⟩
 
 /-! ## `GateRest8All` from the leaves, at every pair of the class (N7) -/
 
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
 class `W` holds, the record of leaves `GateLeaves` at SOME `NM`, `CA` (what the pill's
 `+compile-scc-in` returns: the leaf `csi` fixes them) and some test `sof`.  At the top theorem's
-class `W := UnaryRun ArP` these are the 14 named hypotheses that stand under `hG` (9 fields of
-`GateLeaves`, 5 of `TableLeaves`; owners and kinds in the docstrings of the fields). -/
+class `W := UnaryRun ArP` these are the 12 named hypotheses that stand under `hG` (8 fields of
+`GateLeaves`, 4 of `TableLeaves`; owners and kinds in the docstrings of the fields).  Until track N8
+there were 14: `means` and `trap` are now clauses of the poke invariant (`PGood4.sites`). -/
 def GateLeavesAll (cf : Nat) (Cls : Straight (TreapMap mugF) → Prop) (W : PSt → Bell → Prop) : Prop :=
   ∀ st b e COLE, W st b → PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
@@ -317,7 +318,7 @@ theorem gateRest8All_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Pr
   intro st b e COLE hw hg hh he hcole
   obtain ⟨NM, CA, sof, L⟩ := lv st b e COLE hw hg hh he hcole
   exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof,
-    gateRestAt_of_leaves cf sof hg hh (hFL st hg) hcole L⟩
+    gateRestAt_of_leaves cf sof hg hh (hFL st hg) he hcole L⟩
 
 /-- **`hG` of `full17_top` from the leaves**: `gateRest8All_of_leaves` at `OptTotal` and the class
 of the pokes' gates. -/
