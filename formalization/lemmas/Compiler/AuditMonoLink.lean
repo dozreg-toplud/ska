@@ -161,6 +161,13 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.comp_run_softChain2
 #print axioms Formalization.Compiler.linkM_consTail
 #print axioms Formalization.Compiler.linkM_consNext
+#print axioms Formalization.Compiler.linkM_consPick
+#print axioms Formalization.Compiler.linkM_cons
+#print axioms Formalization.Compiler.res_consM
+#print axioms Formalization.Compiler.linkM_tenTail
+#print axioms Formalization.Compiler.linkM_ten
+#print axioms Formalization.Compiler.res_tenM
+#print axioms Formalization.Compiler.callCode_softChain
 -- K14: the run state as a parameter, and the hint cases on `runLCS2`
 #print axioms Formalization.Compiler.lift_T
 #print axioms Formalization.Compiler.linkM_congr
