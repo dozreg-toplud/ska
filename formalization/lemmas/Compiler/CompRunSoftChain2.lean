@@ -61,7 +61,8 @@ The helper arms under the S column, at ANY model soft map (state after track K15
 | the gate of `+kern`                | **`kern_gate`**, **`kern_gate_all`** (K15: at any answer of `soft.gen`, `KernSoft`; the soft branch runs `+soft-ask`, arm `s6/comp/$/soft-ask`) | generalized in place; `KernSoft.out` is the old hypothesis, `kernSoft_S` the soft map |
 | `+kern`                            | **`comp_kernS`** (`CompKernSoft.lean`, against `kernS`) | instance of `comp_kern_walk`, as is `comp_kern_all` |
 | `+kerf`                            | **`comp_kerfS`** (`CompKernSoft.lean`, against `kerfS`) | instance of `comp_kerf_of`, as is `comp_kerf_all` |
-| `+crash-need` (its `+soft-ask` branch), `+mede`, `+collapse-lazy-atom` | MISSING (`comp_crash_need` asks `x.SoftOut o`; `crashNeedS`, `medeLS`, `collapseLazyAtomLS` have no link) | next: give `comp_crash_need` a `KernSoft`, as `kern_gate` |
+| `+crash-need`                      | **`comp_crash_need`** (K15: at any answer of `soft.gen`, `KernSoft`; the soft branch is `+soft-ask`, for an immediate after `[%imm n r]`), **`comp_crashNeedS`** (`CompKernSoft.lean`, against `crashNeedS`) | generalized in place; the six callers pass `KernSoft.out` |
+| `+mede`, `+collapse-lazy-atom`     | MISSING at a soft block (`md_loop`, `md_loopF`, `cla_gate` call `comp_crash_need` at `KernSoft.out`; `medeLS`, `collapseLazyAtomLS` have no link) | next: give those loops the `KernSoft` of each block, as `kern_gate_all` |
 | `+soft-less`                       | MISSING (`sl_all` is at `x.NoSoft`: the identity) | next: `sl_all` over `sf` with `crn_hasS` |
 | `+soft-fork`                       | MISSING at a soft map                         | |
 | `+lazy-shut`                       | MISSING (`comp_lazy_shut` is at `x.NoSoft`); it is `+soft-less`, `+lazy-big` and `+kern`, so it follows from the row of `+soft-less` and `comp_kernS` | |
@@ -73,7 +74,7 @@ the `%0` row above (K15, from the Hoon, lines 3889 to 3893): the case `%0` calls
 only; none of them reads `soft.gen` (`+kern` is not called there).  So those leaves need no
 helper, only the existing proofs with the `NoSoft` binder dropped (`comp_run_n0_nextS` is that
 for `%0` under `%next`).  The one leaf that reads `soft.gen` is `%1` under `%next` (`+mede`,
-`+crash-need`): it needs the row of `+crash-need`. -/
+`+crash-need`): it needs the row of `+mede`. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 

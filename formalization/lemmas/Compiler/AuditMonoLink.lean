@@ -207,3 +207,5 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.comp_kernS
 #print axioms Formalization.Compiler.comp_kerfS
 #print axioms Formalization.Compiler.crn_hasS
+#print axioms Formalization.Compiler.comp_crash_need
+#print axioms Formalization.Compiler.comp_crashNeedS

@@ -1,3 +1,4 @@
+import lemmas.Ska.SccLoopSoft2
 import lemmas.Compiler.CompSccLoopSoftCoerce
 import lemmas.Compiler.CompKernGen
 import lemmas.Compiler.CompRunSoftCall
@@ -15,7 +16,8 @@ Nothing is proved twice: the gate (`kern_gate_all`), the walk (`comp_walk_lazy_a
 * `kernSoft_S`: what the gate reads of `softMapNoun sm` (`KernSoft`): `+has:by` (`crn_hasS`) and
   the product of `+soft-ask` (`sask_gate`);
 * `kernGS`, `kernS_eq`, `kernGN_S`: the gate of `kernS`, named, is the gate's function;
-* **`comp_kernS`**, **`comp_kerfS`**: the two arms on every lazy need, at any soft map. -/
+* **`comp_kernS`**, **`comp_kerfS`**: the two arms on every lazy need, at any soft map;
+* **`comp_crashNeedS`**: `+crash-need` at any soft map (`comp_crash_need` at `kernSoft_S`). -/
 
 namespace Formalization
 namespace Compiler
@@ -44,6 +46,27 @@ noncomputable def kernSoft_S (hc : CompIn ctx) (x : GenRest) (sm : TreapMap mugF
     exact ⟨saskArm, saskBody, C (A 0) (C (A 0) (C (A 0x656e6f6e) (A 0))), sask_at,
       fun d => by unfold saskArm saskBunt; generalize saskBody = B; simp [nock_exec],
       fun src ned g => sask_gate hc x ⟨g, sm⟩ oLaz src ned c hget⟩
+
+/-- **`+crash-need` at ANY `soft.gen`** is the soft model's `crashNeedS`: at a soft block it asks
+(`+soft-ask`; for an immediate after `[%imm n r]` into a new register), elsewhere `crashNeed`. -/
+theorem comp_crashNeedS (hc : CompIn ctx) (x : GenRest) (gs : GenSf (TreapMap mugF)) (o : Nat)
+    (atom : Sum Nat Nat) (ned : Need) :
+    nock (C crnBat (C (C (A o) (C (crnAtomNoun atom) ned.toNoun)) (compCore gs.g (czSx x gs.soft) ctx))) crnBat
+      = (crashNeedS o atom ned gs).map fun p => genNoun p.2.g (czSx x p.2.soft) := by
+  obtain ⟨g, sm⟩ := gs
+  rw [comp_crash_need hc (czSx x sm) g o atom ned (kernSoft_S hc x sm o)]
+  show crashNeedN (czSx x sm) (HoonMap.get sm o).isSome
+    (fun src ned g => (softAsk o src ned ⟨g, sm⟩).map fun p => genNoun p.2.g (czSx x p.2.soft)) o atom ned g = _
+  unfold crashNeedN crashNeedS
+  cases hsf : (HoonMap.get sm o).isSome <;> cases atom with
+  | inr r =>
+    cases e : crashNeed o (Sum.inr r) ned g <;>
+      simp [liftS, withSoft, GenSf.isSoft, hsf, e, bind, StateT.bind, czSx]
+  | inl n =>
+    cases e : addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 } <;>
+    cases e2 : addOps o (Pole.imm (A n) g.re :: Pole.cel g.re :: (flattenNeed ned).map fun y => Pole.imm (A 0) y)
+      { g with re := g.re + 1 } <;>
+      simp [liftS, withSoft, GenSf.isSoft, hsf, e, e2, re, crashNeed, bind, StateT.bind, czSx]
 
 /-- The gate the model's `kernS` walks with. -/
 noncomputable def kernGS (r o : Nat) (oLaz : Nat) (sur : Sure CSet) : CMS (TreapMap mugF) Unit := do

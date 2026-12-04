@@ -73,7 +73,7 @@ theorem md_loopF (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' 
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (hs.resolve_right (by simp [MedeFits]))
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
       unfold mdT
       nock_open mdLoop
@@ -100,7 +100,7 @@ theorem md_loopF (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' 
     intro som g hs
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (hs.resolve_right (by simp [MedeFits]))
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (KernSoft.out (hs.resolve_right (by simp [MedeFits])))).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
       unfold mdT
       nock_open mdLoop

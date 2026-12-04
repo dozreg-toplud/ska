@@ -103,17 +103,94 @@ theorem crn_has (x : GenRest) (o : Nat) (hs : x.SoftOut o) :
   rw [has_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ (A o) x.soft (A 0) hs]
   rfl
 
-/-- `+crash-need`, where `o` is not a key of `soft`: the model's ops added to
-block `o` (`got` crashes on a missing block, where the model is `none`). -/
+/-- **What the gate of `+kern` reads of `soft.gen` at a block `oLaz`**, from the rest `x`: the
+test `(~(has by soft.gen) o-laz)` (`sf`) and, where it is yes, the product `K` of the gate of
+`+soft-ask` (the arm by its Hoon path) on `[o-laz src ned]`.  `KernSoft.out` is the instance
+where the block is not a key (the old hypothesis `x.SoftOut oLaz`); the instance at the noun of a
+model soft map is `kernSoft_S` (`CompKernSoft.lean`). -/
+structure KernSoft (ctx : Noun) (x : GenRest) (oLaz : Nat) where
+  sf : Bool
+  K : Nat → Need → Gen (TreapMap mugF) → Option Noun
+  has : nock (C by.has.battery (C (A oLaz) (C by.battery (C x.soft layer2)))) by.has.battery
+    = some (if sf then A 0 else A 1)
+  ask : sf = true → ∃ ARM SB BUNT, slot? armtab.«s6/comp/$/soft-ask».bax comp.door = some ARM ∧
+    (∀ d, nock d ARM = some (C SB (C BUNT d))) ∧
+    ∀ src (ned : Need) g, nock (C SB (C (C (A oLaz) (C (A src) ned.toNoun)) (compCore g x ctx))) SB = K src ned g
+
+/-- The block is not a key of `soft`: the test is no, `+soft-ask` is not called. -/
+def KernSoft.out {x : GenRest} {oLaz : Nat} (hs : x.SoftOut oLaz) : KernSoft ctx x oLaz :=
+  ⟨false, fun _ _ _ => none, crn_has x oLaz hs, fun h => by cases h⟩
+
+/-- **`+crash-need` as a function to the noun of the state** (Hoon lines 5950 to 5960): at a soft
+block (`sf`) the product `K` of `+soft-ask`, for an immediate after `+re` and `[%imm n r]` added
+to the block; elsewhere the model's `crashNeed`. -/
+noncomputable def crashNeedN (x : GenRest) (sf : Bool) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun)
+    (o : Nat) (atom : Sum Nat Nat) (ned : Need) (g : Gen (TreapMap mugF)) : Option Noun :=
+  if sf then (match atom with
+    | Sum.inr p => K p ned g
+    | Sum.inl n => (addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 }).bind fun u => K g.re ned u.2)
+  else (crashNeed o atom ned g).map fun p => genNoun p.2 x
+
+/-- Where the block is not soft it is the model's `crashNeed`. -/
+theorem crashNeedN_out (x : GenRest) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun) (o : Nat)
+    (atom : Sum Nat Nat) (ned : Need) (g : Gen (TreapMap mugF)) :
+    crashNeedN x false K o atom ned g = (crashNeed o atom ned g).map fun p => genNoun p.2 x := rfl
+
+/-- **`+crash-need`** at any answer of `soft.gen` (`KernSoft`; the old hypothesis "`o` is not a
+key of `soft`" is `KernSoft.out`): at a soft block `+soft-ask`, elsewhere the model's ops added
+to block `o` (`got` crashes on a missing block, where the model is `none`). -/
 theorem comp_crash_need (hc : CompIn ctx) (x : GenRest) (g : Gen (TreapMap mugF)) (o : Nat)
-    (atom : Sum Nat Nat) (ned : Need) (hs : x.SoftOut o) :
+    (atom : Sum Nat Nat) (ned : Need) (ks : KernSoft ctx x o) :
     nock (C crnBat (C (C (A o) (C (crnAtomNoun atom) ned.toNoun)) (compCore g x ctx))) crnBat
-      = (crashNeed o atom ned g).map fun p => genNoun p.2 x := by
+      = crashNeedN x ks.sf ks.K o atom ned g := by
   have hfn := comp_flatten_need hc (genNoun g x) ned
   have hD1 := comp_fn_at
   have hD2 := comp_add_ops_at
   have hD3 := comp_re_at
-  have hhas := crn_has x o hs
+  cases hsf : ks.sf
+  case true =>
+    obtain ⟨ARM, SB, BUNT, hD5, harm, hK⟩ := ks.ask hsf
+    have hhas := ks.has
+    rw [hsf] at hhas
+    simp only [if_true] at hhas
+    cases atom with
+    | inr r =>
+      have hfill := crn_fill (Sum.inr r) ned
+      simp only [crnAtomNoun] at hfill
+      have hK' := hK r ned g
+      simp only [compCore] at hfn hK' ⊢
+      unfold crnBat
+      generalize comp.door = Dr at hD1 hD2 hD3 hD5 hfn hK' ⊢
+      simp [nock_exec, crnAtomNoun, hD1, comp_fn_arm, hfn, hc, crn_murn_arm, murn.arm_at, hfill, by_arm,
+        by.arm_at, by.has.arm_at, has_arm, hhas, hD5, harm, hK', crashNeedN]
+    | inl n =>
+      have hfill := crn_fill (Sum.inl n) ned
+      simp only [crnAtomNoun, crnFill] at hfill
+      have hre := comp_re' ctx x g
+      have hao := comp_add_ops x hc { g with re := g.re + 1 } o [Pole.imm (A n) g.re]
+      simp only [listNoun, Pole.toNoun, Tag.imm] at hao
+      cases ea : addOps o [Pole.imm (A n) g.re] { g with re := g.re + 1 } with
+      | none =>
+        rw [ea] at hao
+        simp only [compCore] at hfn hao ⊢
+        unfold crnBat
+        generalize comp.door = Dr at hD1 hD2 hD3 hD5 hfn hao hre ⊢
+        simp [nock_exec, crnAtomNoun, hD1, comp_fn_arm, hfn, hc, crn_murn_arm, murn.arm_at, hfill, by_arm,
+          by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, crashNeedN, ea, hD3, hre]
+      | some u =>
+        obtain ⟨u0, g2⟩ := u
+        rw [ea] at hao
+        have hK' := hK g.re ned g2
+        simp only [compCore, Option.map_some] at hfn hao hK' ⊢
+        unfold crnBat
+        generalize comp.door = Dr at hD1 hD2 hD3 hD5 hfn hao hre hK' ⊢
+        simp [nock_exec, crnAtomNoun, hD1, comp_fn_arm, hfn, hc, crn_murn_arm, murn.arm_at, hfill, by_arm,
+          by.arm_at, by.has.arm_at, has_arm, hhas, hD2, comp_add_ops_arm, hao, crashNeedN, ea, hD3, hre,
+          hD5, harm, hK']
+  have hhas := ks.has
+  rw [hsf] at hhas
+  simp only [Bool.false_eq_true, if_false] at hhas
+  rw [crashNeedN_out]
   cases atom with
   | inr r =>
     have hfill := crn_fill (Sum.inr r) ned
@@ -223,7 +300,7 @@ theorem md_loop (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' :
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) hs
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
       unfold mdT
       nock_open mdLoop
@@ -250,7 +327,7 @@ theorem md_loop (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' :
     intro som g
     cases som with
     | atom n =>
-      have hcr := comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) hs
+      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
       simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
       unfold mdT
       nock_open mdLoop

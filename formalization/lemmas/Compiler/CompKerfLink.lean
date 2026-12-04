@@ -67,24 +67,6 @@ theorem kern_head (ned : Need) (hn : ned ≠ Need.none) :
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     exact ⟨_, _, by rw [Need.toNoun, hp], by simp [eqCode]⟩
 
-/-- **What the gate of `+kern` reads of `soft.gen` at a block `oLaz`**, from the rest `x`: the
-test `(~(has by soft.gen) o-laz)` (`sf`) and, where it is yes, the product `K` of the gate of
-`+soft-ask` (the arm by its Hoon path) on `[o-laz src ned]`.  `KernSoft.out` is the instance
-where the block is not a key (the old hypothesis `x.SoftOut oLaz`); the instance at the noun of a
-model soft map is `kernSoft_S` (`CompKernSoft.lean`). -/
-structure KernSoft (ctx : Noun) (x : GenRest) (oLaz : Nat) where
-  sf : Bool
-  K : Nat → Need → Gen (TreapMap mugF) → Option Noun
-  has : nock (C by.has.battery (C (A oLaz) (C by.battery (C x.soft layer2)))) by.has.battery
-    = some (if sf then A 0 else A 1)
-  ask : sf = true → ∃ ARM SB BUNT, slot? armtab.«s6/comp/$/soft-ask».bax comp.door = some ARM ∧
-    (∀ d, nock d ARM = some (C SB (C BUNT d))) ∧
-    ∀ src (ned : Need) g, nock (C SB (C (C (A oLaz) (C (A src) ned.toNoun)) (compCore g x ctx))) SB = K src ned g
-
-/-- The block is not a key of `soft`: the test is no, `+soft-ask` is not called. -/
-def KernSoft.out {x : GenRest} {oLaz : Nat} (hs : x.SoftOut oLaz) : KernSoft ctx x oLaz :=
-  ⟨false, fun _ _ _ => none, crn_has x oLaz hs, fun h => by cases h⟩
-
 /-- **The gate of `+kern` as a function to the noun of the state**: `+sure-require-look`, nothing
 on `%none`, the source (`r` at `o`, a proxy elsewhere), then by the test `sf` of `soft.gen` either
 the product `K` of `+soft-ask` or `+kern-need` and `+add-ops`. -/
