@@ -1761,7 +1761,7 @@ field of `PGood9` where `hot` is constant) once the records FIX `inl := inlOf ..
 the `%full` / `%dire` keeper of the clause is the `RK` the gate returns, at that same `inl`.
 
 ### 10.3 What is KNOWN FALSE, and at which input
-**Found on 2026-12-04, all three in hypothesis records of pill links (no model differs from the
+**Found on 2026-12-04, all four in hypothesis records of pill links (no model differs from the
 Hoon), each by an executed count.**
 - F4, REPAIRED (track K26, `tools/hoon/softcall.py`, `softcall.txt`).  The read-only conjunct
   `NeedRead` of `SoftCallOk` (the soft tail call of the class `SoftChainOk2`) held at only 9 of the
@@ -1777,15 +1777,27 @@ Hoon), each by an executed count.**
   b .+(b)))))`.  `LoopHyp` now sits on the gate that allows the miss (`SweepLeftT`,
   `csi_gate_ranked_soft2T` over a rest predicate, `sccGate_loop`).  Also read off the definitions,
   not counted: the old class `RsClsE6` was `False` at every `%11`, `%12`, `%mean`.
-- F6, OPEN (track I17, the same script).  `SweepCallLeftT.cole` and `MeanLeftT.cole` ask that a
-  callee of a sweep compile has NO `call.cole` entry: false at 60 direct calls (48 in
-  `sccreal.py --pess-fast`, 57 of the 60 are members).  Smallest input `ring1`:
-  `~% %ra ~ ~ |% ++ f ~/ %f |=(l=* ?@(l 0 (f +.l))) --` (3 of 3 sweep compiles).  So the loop
-  case of `SccCase` holds today only for SCCs whose sweep nomms call no registered bell; a `~/`
-  gate that calls itself is outside.  Cure: `ShapeCallT.cole` / `hot` in
-  `Compiler/CompRunShapeTDefs.lean` become `RinAt`, then `rsd_surG` and `rsNeed_of_step` (K's
-  `cne_stepR`); `rinAt_sweep` (I17) then discharges the clause at `jets-hot = ~`.  "Jetted"
-  (`xs.jet b`, a hot driver) is 0 of 10,208 and cannot be nonzero in scope.
+- F6, REPAIRED (found by track I17, repaired by track I18; the same script, column (R)).
+  `SweepCallLeftT.cole` and `MeanLeftT.cole` asked that a callee of a sweep compile has NO
+  `call.cole` entry: false at 60 direct calls (48 in `sccreal.py --pess-fast`, 57 of the 60 are
+  members).  Smallest input `ring1`:
+  `~% %ra ~ ~ |% ++ f ~/ %f |=(l=* ?@(l 0 (f +.l))) --` (3 of 3 sweep compiles).  Now
+  `ShapeCallT` has one field `rin : ∃ rin, RinAt ctx b rin`, the clause `cole` is gone from both
+  records, and the gate `csi_gate_ranked_soft2T` proves `RinAt` of every bell by `rinAt_sweep`
+  from the side fact `LoopSide.hot` (no ring of `call.cole` has a `jets-hot` entry; from
+  `PGood9.hot`).  `RinAt` is false at 0 of 10,245 calls on eleven corpora (94 at registered
+  bells).  The loop model itself holds at rings: `sccloop.py --ring`, 6 formulas, 7 SCCs of
+  registered gates, `traceOk` / `bOk` / `detOk` on all 7.  "Jetted" (`xs.jet b`, a hot driver)
+  is 0 of the calls and cannot be nonzero in scope.
+- F7, OPEN (track I18, a print in `+run`, `sweepleaf.txt`).  `SoftCallOk` (the soft tail call
+  of the class `SoftChainOk2`, `Compiler/CompRunSoftChain.lean`) asks `env.ring b = none` and
+  `CallNounMT` (no `call.cole` entry at the callee): 22 of 606 soft direct calls of `+run` go
+  to a registered bell (20 in `sccreal.py --pess-fast`, 16 of them in a loop's own `%done`
+  pass; 2 in `ring4`, where the poked formula's one-bell SCC calls the registered `a` softly).
+  The count is of soft calls of `+run`, not of instances of the record.  None is in the corpus
+  `real`, whose driver registers nothing, so the 33 one-bell compiles are not touched.  Cure:
+  `SoftCallOk` over `CallNounMTG` with `RinAt ctx b (env.ring b)` and `RinOkN`, as `CallOkTNG`
+  has (`crd_head6MTG` is already through a ring); then `softCallOk_of_state` / `softCallOk_mem`.
 
 
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
