@@ -1,0 +1,149 @@
+inlcoh.py, run 2026-12-04 on nock-compilation.hoon of Hoon commit 2b315ccb (track N3).
+Every count is over both evaluations of runhoon.sh.  No check failed, no [%n3bad ..] line.
+Drivers: gf-* = gatefields.py OUT --set staged|fast|seq|stable (its lib.hoon instrumented);
+hc = hintcalls.hoon; sr = sccreal.py OUT --hint; td = tabdump.py OUT; seq1, seq2 = tabdump.py
+--seq OUT; ream = tabdump.py --ream OUT with --walk-mod 16 (617 s).  The others: plain library
+instrumented, 13 to 89 s each.
+"%n3r off": the driver of gatefields.py calls +inlined itself on *comp-cache (no sccs entry at
+the bell: +scc-of misses and adds); `eq` holds there too, `same` is not asked.
+live-put = hc with --live-put: MUST fail (it does: 1090 of 2166).
+live-staged, live-seq = gf-staged, gf-seq with --live-fast: NO check fails.  With jets-hot = ~
+(every state of this corpus, and every reached state: PGood9.hot) `hot` is constantly false, so
+no entry of inl.cache depends on the rings, and the reset of inl.cache in %fast / the drop in
+%jets is not what keeps the clause there.
+
+gf-staged
+  tag    checks   entries  failed
+  %n3s       12        42       0
+  %n3j       12        42       0
+  %n3m       60       240       0
+  %n3i     1468      4706       0
+  %n3c      304       488       0
+  %n3w     2538      4246       0
+  %n3r     1590         -       0
+  pokes by kind: {'%jets': 12}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 282
+  TOTAL checks 5984, failed 0
+gf-fast
+  tag    checks   entries  failed
+  %n3m       12         0       0
+  %n3i      132       152       0
+  %n3c       30        34       0
+  %n3w      256       232       0
+  %n3r      126         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 556, failed 0
+gf-seq
+  tag    checks   entries  failed
+  %n3m       70      2866       0
+  %n3i    11344    384332       0
+  %n3c     2034      8278       0
+  %n3w    14042    265394       0
+  %n3r    12306         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 2884
+  TOTAL checks 39796, failed 0
+gf-stable
+  tag    checks   entries  failed
+  %n3s       90      1388       0
+  %n3e       82      1266       0
+  %n3j        6       134       0
+  %n3p       74      1058       0
+  %n3m       74      1058       0
+  %n3i     6952     67586       0
+  %n3c     1364      3814       0
+  %n3w     8614     43282       0
+  %n3r     9040         -       0
+  pokes by kind: {'%full': 74, '%fast': 8, '%jets': 8}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 1780
+  TOTAL checks 26296, failed 0
+hc
+  tag    checks   entries  failed
+  %n3s       42       878       0
+  %n3e       42       966       0
+  %n3p       40       798       0
+  %n3m       40       798       0
+  %n3i     1396     36620       0
+  %n3c      120      2494       0
+  %n3w      234      4942       0
+  %n3r      252         -       0
+  pokes by kind: {'%full': 40, '%fast': 2}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 2166, failed 0
+sr
+  tag    checks   entries  failed
+  %n3m       28         0       0
+  %n3i       92       182       0
+  %n3c       64       182       0
+  %n3w       84        58       0
+  %n3r       98         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 366, failed 0
+td
+  tag    checks   entries  failed
+  %n3m     1110      2640       0
+  %n3i      820      1224       0
+  %n3c      332       708       0
+  %n3w     1136      1256       0
+  %n3r      964         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 4362, failed 0
+seq1
+  tag    checks   entries  failed
+  %n3s      182       604       0
+  %n3e      174       810       0
+  %n3j        2         6       0
+  %n3p      166       548       0
+  %n3m     1830      7408       0
+  %n3i     1004      2526       0
+  %n3c      160       360       0
+  %n3w     1052      2744       0
+  %n3r     1060         -       0
+  pokes by kind: {'%full': 166, '%fast': 8, '%jets': 8}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 5630, failed 0
+seq2
+  tag    checks   entries  failed
+  %n3m     3226     37132       0
+  %n3i     1750     13406       0
+  %n3c      548      4242       0
+  %n3w     2296     16084       0
+  %n3r     2022         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 9842, failed 0
+ream
+  tag    checks   entries  failed
+  %n3m     5094   6373666       0
+  %n3i     3812   3516778       0
+  %n3c     2070   1345070       0
+  %n3w     1140    650414       0
+  %n3r     5092         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 17208, failed 0
+live-put
+  tag    checks   entries  failed
+  %n3s       42       878      18
+  %n3e       42       966      20
+  %n3p       40       798      16
+  %n3m       40       798      16
+  %n3i     1396     36620     846
+  %n3c      120      2494      60
+  %n3w      234      4942     114
+  %n3r      252         -       0
+  pokes by kind: {'%full': 40, '%fast': 2}  [%n3bad ..] lines: 1090  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 2166, failed 1090
+live-staged
+  tag    checks   entries  failed
+  %n3s       12        42       0
+  %n3j       12        42       0
+  %n3m       60       240       0
+  %n3i     1468      4706       0
+  %n3c      304       488       0
+  %n3w     2538      4246       0
+  %n3r     1590         -       0
+  pokes by kind: {'%jets': 12}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 282
+  TOTAL checks 5984, failed 0
+live-seq
+  tag    checks   entries  failed
+  %n3m       70      2866       0
+  %n3i    11344    384332       0
+  %n3c     2034      8278       0
+  %n3w    14042    265394       0
+  %n3r    12306         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 2884
+  TOTAL checks 39796, failed 0
