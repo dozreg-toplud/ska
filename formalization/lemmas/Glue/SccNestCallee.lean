@@ -27,6 +27,8 @@ the kind `NestPairs` (`Compiler/CompSccOfDecDefs.lean`) with no bell in progress
   rest predicate is a THEOREM where the member's nomm is in a class of `Compiler.OneStat`
   (`Compiler.memDoneCallS2_of_stat`, calls of members included); `NestLoopLeaves.own` is asked
   UNDER that theorem, so the pill link of a member's `%done` run stands only outside the class;
+* `SweepStat`, **`sweepLeftT_nest`** (track K36): the static part of the sweep leaves from the gate
+  `+inlined` (`inlKeep_closed`) and the state / model facts of the calls; `own` is asked under it too;
 * `NestCalleeLeaves`, **`cCBelowD_rNest`** (track K35; K32's statement took the gate fact `hgate`
   as a hypothesis): `CCBelowD` at the kind `nestKindOf F st N MONO` from the leaves of the loops
   and of the one-bell compiles, nothing circular (the circle is cut at `ht b`, track K32).
@@ -260,6 +262,64 @@ theorem memDoneCallS2_nest {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind
       rw [hre, hring]; exact cole_ringOf hcm c)
     hst nex g1 hrunL hfin
 
+open Comp in
+/-- **WHAT A SWEEP'S COMPILE OF A MEMBER `b` ASKS ONCE `+inlined` IS A THEOREM** (track K36; I25 3.2):
+the static part of `SweepLeftT` (`Rs := fun _ => False`) without its pill link.  With these,
+`SweepLeftT .. (fun _ => False)` is `sweepLeftT_nest`. -/
+structure SweepStat (env : Comp.CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop)
+    (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun) (mode : Mode) (top : Noun → NeedOrd)
+    (s : St Noun NeedOrd) (b : Noun) : Prop where
+  /-- STATE FACT: what the gate `+inlined` asks of the state (`Compiler.InlGateSt`). -/
+  gate : ∃ (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (single : Bell → Bool) (CALL : Noun),
+    InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl
+  /-- The member's nomm and data (`inl`, `r.info`: CHOICE of the configuration; I25's "tie"); the
+  STATE FACTS of the code table: the sweep class `RsClsF` and `CallCode` of the nomm, and per direct
+  call `jet` false (the choice of `xs.jet` at `jets-hot = ~`) and, with no key, `SfClosed` of
+  `(made p sup)` and `less ≠ %void`; the MODEL FACTS, NOT DERIVED: a callee (and a `%mean` bell
+  whose need the compiler reads) is a member, or not in progress with a need in the table's `env`
+  (heights and the leaf `callees`), and the model's `+run-shape` answers (`lazeReal`). -/
+  run : ∃ (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
+    b = C (C cape.toNoun DATA) FOL ∧ inl b = some nm ∧ r.info b = ⟨nm, cape, DATA, fuel⟩ ∧
+    RsClsF (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) CODE nm ∧
+    CallCode CODE (shapeCE (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))) nm ∧
+    ShapeOKQT
+      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) ∧ xs.jet c = false ∧
+        (k = Option.none → SfClosed xs.cod 3 (made p sup) ∧ c.less ≠ Sock.void))
+      (fun c k => meanKonstS (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) c k = some false →
+        (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb))) Option.none nm ∧
+    (lazeReal xs mode (envSw r xs order kids top s) ⟨nm, cape, DATA, fuel⟩).isSome
+
+/-- **THE STATIC PART OF A SWEEP LEAF (`sweepMay`, `sweepMust` of `LoopOwn` at `Rs := fun _ => False`)
+FROM `SweepStat`** (track K36): the one Nock statement of `SweepLeftT`, the gate `+inlined` with
+`InlKeep`, is `Compiler.inlKeep_closed` on the cache of the loop's `QK` (`hcoh_of_entries`); K's
+miss leaf inside `SweepCallee` is vacuous at `Rs := fun _ => False`; a member has its `sccs.cache`
+entry (`SccsGood`).  Executed as stated by track I25 (`tools/hoon/loopleaf.txt`: 0 failing). -/
+theorem sweepLeftT_nest {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm} {S : Noun} {P Pf : Noun → Prop} {x : GenRest} {r : RealCfg}
+    {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {mode : Mode} {top : Noun → NeedOrd}
+    (hrs : r.scc = tapList S) (hsg : SccsGood SC0) {b0 : Bell} (hsc : getF mugF b0.toNoun SC0 = some (C (A 0) S))
+    {s : St Noun NeedOrd} {b CACHE : Noun} (TOP SCC ML : Noun) (hb : b ∈ r.scc)
+    (hQ : QK env (Compiler.RKD SC0 MO0 inl Pf) P S x CACHE)
+    (hm : SweepStat env SC0 CODE JETS CALLS JH inl P r xs order kids mode top s b) :
+    SweepLeftT r xs order kids inl env (fun _ => False) P S x mode top TOP s SCC CODE (C JETS CALLS) JH b ML CACHE := by
+  obtain ⟨⟨code, calls, single, CALL, G⟩, nm, cape, DATA, FOL, fuel, hbe, hinl, hinfo, hcls, hcc, hcalls, hlaze⟩ := hm
+  have hbS : b ∈ tapList S := hrs ▸ hb
+  obtain ⟨bl, rfl⟩ := ((hsg _ _ hsc).2.2 b hbS).2
+  have hRx := hQ.2.2.1
+  have hI := hcoh_of_entries G _ hRx
+  obtain ⟨⟨⟨⟨NR1, MO1, INL1, SU1, hc2, -, -⟩, -⟩, -⟩, -⟩ := hRx
+  have hc2' : CACHE = cacheN NR1 MO1 SC0 INL1 SU1 := hc2
+  subst hc2'
+  obtain ⟨CA1, hn, hik, -⟩ := inlKeep_closed G hI ⟨S, ((hsg _ _ hsc).2.2 _ hbS).1⟩ hinl
+  have hcal : ∀ c : Bell, (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) →
+      SweepCallee r.scc (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP bl.toNoun) env (fun _ => False) P S x CA1 c := by
+    rintro c (hmem | ⟨hp, nb, hnb⟩)
+    · exact Or.inl hmem
+    · exact Or.inr ⟨hp, nb, hnb, fun CA2 st' NR MO SC RS hM _ _ => hM.2.2.1.elim⟩
+  exact ⟨cape, DATA, FOL, nm, fuel, hbe, hinfo, CA1, hn, hik, hcls, hcc,
+    shapeOKQT_and (fun p q c k sup h _ => ⟨hcal c h.1, h.2.1, h.2.2⟩) (fun c k h _ hk => ⟨hcal c (h hk)⟩) nm Option.none
+      hcalls hcalls, hlaze⟩
+
 /-- **THE LEAVES OF THE LOOP OF ONE SCC `S` AT A NESTED SAMPLE** (track K35): what the loop gate
 takes at a rest `x` with the cache `[NR CR]` where the tower runs `+compile-scc-in` on `S`
 (`LoopRest` at a kind `MO0`: a PARAMETER since track N11, so that the record serves the tower at
@@ -309,7 +369,11 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Typ
   So the pill link `doneCall` is asked only at a member whose nomm is in no class of
   `Compiler.OneStat` (a `%6`-free soft chain apart, a nomm with a soft call); inside the classes
   the leaf asks `MemDoneStat`: state facts, the static facts of the nomm on the model's
-  environment, and the model facts `hrunL`, `MemFinS2`. -/
+  environment, and the model facts `hrunL`, `MemFinS2`.  AND UNDER THE THEOREM OF THE SWEEPS
+  (`sweepLeftT_nest`: the static part of `sweepMay` / `sweepMust` holds at every member with
+  `SweepStat`), so the gate `+inlined` of a sweep is asked nowhere: the two sweep fields ask
+  `SweepStat` (state facts, the choice of the configuration, the model-side facts of the callees
+  and `lazeReal`). -/
   own : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
     (∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
       LoopR r.scc (fun _ => []) nout (QK env (Compiler.RKD SC0 MO0 inl Pf) P S x) s.ml s.sure ML CACHE →
@@ -317,6 +381,10 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Typ
       MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env
         (Compiler.RKD SC0 MO0 inl Pf) P S x s keep (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody
         S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) →
+    (∀ (mode : Mode) (top : Noun → NeedOrd) (TOP : Noun) (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      QK env (Compiler.RKD SC0 MO0 inl Pf) P S x CACHE →
+      SweepStat env SC0 CODE JETS CALLS JH inl P r xs order kids mode top s b →
+      SweepLeftT r xs order kids inl env (fun _ => False) P S x mode top TOP s S CODE (C JETS CALLS) JH b ML CACHE) →
     LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
       (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd)
   /-- MODEL FACT, NOT DERIVED, rests on an invariant the author was asked about (the entries of
@@ -349,8 +417,10 @@ theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [
       (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd) COLE := by
   have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
   have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hSh k hk ▸ hab.2 k (hab.1 k hp))
-  have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH fun s keep b' ML CACHE hb' hR hm =>
-    memDoneCallS2_nest L.sccEq L.envEq L.cole L.coleMap L.ring L.rinOk hIH hab hSh hsg hsc keep _ _ _ _ _ hb' hR hm)
+  have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH
+    (fun s keep b' ML CACHE hb' hR hm =>
+      memDoneCallS2_nest L.sccEq L.envEq L.cole L.coleMap L.ring L.rinOk hIH hab hSh hsg hsc keep _ _ _ _ _ hb' hR hm)
+    (fun mode top TOP s b' ML CACHE hb' hQ hm => sweepLeftT_nest L.sccEq hsg hsc TOP S ML hb' hQ hm))
   have hring := L.ring
   have e := L.envEq
   subst e
@@ -497,6 +567,9 @@ end Formalization
 #check @Formalization.SkaModel.Glue.MemDoneStat
 #check @Formalization.SkaModel.Glue.memDoneCallS2_nest
 #print axioms Formalization.SkaModel.Glue.memDoneCallS2_nest
+#check @Formalization.SkaModel.Glue.SweepStat
+#check @Formalization.SkaModel.Glue.sweepLeftT_nest
+#print axioms Formalization.SkaModel.Glue.sweepLeftT_nest
 #check @Formalization.SkaModel.Glue.NestLoopLeaves
 #check @Formalization.SkaModel.Glue.loopHyp_nest
 #check @Formalization.SkaModel.Glue.sccLoopOut_nest
