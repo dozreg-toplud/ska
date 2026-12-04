@@ -44,7 +44,7 @@ and `ExtSE EMDS`, from the entry state under `%done`.  What is left: the state f
 and the class at every miss rest (`hcls`: the shape of the nomm, `SoftCallOk` at the call, and
 the two model-only clauses, the `GRes` of the soft tail call and `MedeKeepS`). -/
 theorem oneRunS_of_softChain {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
@@ -139,7 +139,7 @@ twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`): the instantiation `callOkTN
 the need and `sof` `&` in `envb`, outside `scc`, `envb` reading what `env` reads at `c`), the push
 of `sof` (`sofRetS_of_test`) and the callee's compile at a miss (`CalleeCompiledP`: `CCBelowD` of
 the height induction). -/
-theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {SC0 MO0 : Noun}
+theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {st : St Noun NeedOrd} {xs : GenRest}
     {msup : Option Nomm} {f : Noun} {c : Bell} {nb : NeedOrd}
     (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k) (hPf : ∀ k, P k → Pf k)

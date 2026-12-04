@@ -74,7 +74,7 @@ theorem inlCoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell �
 /-- **`InlCoh` at every rest with `RKD`** (N3; it was the hypothesis `hcoh` of `oneRunS_of_run`):
 `RInl` holds `InlEnt`. -/
 theorem hcoh_of_entries {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm} {Pf : Noun → Prop}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {Pf : Noun → Prop}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) :
     ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache := by
   intro x hR
@@ -108,7 +108,7 @@ theorem inlKeep_closed {code : Bell → Option Nomm} {calls : Bell → Bell → 
 /-- **`OneRunS` from the gate and a threaded soft-shape link**, at any pair `X x`, `Y x` that
 starts at `EMD` and ends in `EMDS`.  `st` is any loop state with no `sure` entry at `b`. -/
 theorem oneRunS_of_link {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
@@ -167,7 +167,7 @@ theorem oneRunS_of_link {code : Bell → Option Nomm} {calls : Bell → Bell →
 plain model.  `st` is any loop state with no `sure` entry at `b` (the state of the one-bell loop
 before its final pass). -/
 theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
@@ -206,7 +206,7 @@ kept hints (`hs`).  The model equation `hsim` between `runLCS2` and `runLCHR .. 
 `runLCS2_simH` (`CompSoftOffHint.lean`, K20), read from `hd` and `hs` at the miss rest.  `hs` at
 `snd := sfSnd CODE` is `hintSoundM_of_ana` (K21, used in `oneRunS_of_step`). -/
 theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
@@ -233,7 +233,7 @@ facts and `Q`.  `+sound` is `sfSnd CODE` (`hintSoundM_of_ana`), `hd` of `oneRunS
 (`CompSccOfSoftCall.lean`, K25), under the induction hypothesis of the height induction
 (`CCBelowD`), which `OneCalleeS` passes. -/
 theorem oneRunS_of_step {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
@@ -267,7 +267,7 @@ too (`hintBells nm = []`): `oneRunS_of_step` with a vacuous step.  The two facts
 soft event (`hns`: with no direct call `HintNoSoft` says "a constant at every `%mean`"); on a nomm
 with no `%mean` (`HintOkC`) both, and `hn`, are `noMean_of_okC`. -/
 theorem oneRunS_of_noCall {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)

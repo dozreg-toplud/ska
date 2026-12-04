@@ -71,7 +71,7 @@ theorem sofOff_of_dirTN {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y :
 /-- **`MemRunS` of a `DirOk` member without the field `sim`**: the soft model equals `runLC` on
 it from `gen0` by `runLCS_eqD`, `sof` false at its calls by `sofOff_of_dirTN`. -/
 theorem memRunS_dir {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
-    {st : St Noun NeedOrd} {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
+    {st : St Noun NeedOrd} {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
     {S : Noun} {xs : GenRest} {CODE : Noun} {nm : Nomm} (hn : DirOk nm = true)
     (hd : DirCallsTN (envDoneS r snd order kids st) CODE ctx (EMD env SC0 MO0 inl P Pf S st xs)
       (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) Option.none nm) :
