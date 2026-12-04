@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompSet
+import lemmas.Compiler.CompCopyLib
 import lemmas.Compiler.CompSetTreapKeys
 import lemmas.Ska.ShapeCol
 
@@ -100,17 +101,6 @@ theorem SetHom.isEmpty {S T : Type} [HoonSet S] [HoonSet T] {φ : S → T} (h : 
 theorem SetHom.small {S T : Type} [HoonSet S] [HoonSet T] {φ : S → T} (h : SetHom φ) (s : S) :
     HoonSet.small (φ s) = HoonSet.small s := by
   rw [Bool.eq_iff_iff, HoonSet.small_iff, HoonSet.small_iff, h.toList]
-
-/-- The members of a set built by `put`s. -/
-theorem mem_foldl_put {S : Type} [HoonSet S] (l : List Nat) :
-    ∀ (a : S) (y : Nat), y ∈ HoonSet.toList (l.foldl HoonSet.put a) ↔ y ∈ HoonSet.toList a ∨ y ∈ l := by
-  induction l with
-  | nil => intro a y; simp
-  | cons x r ih =>
-    intro a y
-    show y ∈ HoonSet.toList (r.foldl HoonSet.put (HoonSet.put a x)) ↔ _
-    rw [ih, HoonSet.mem_put]
-    by_cases e : y = x <;> simp [e]
 
 /-- The theorems' set with the members of a computable one. -/
 noncomputable def TSet.toCS (t : TSet) : CSet := (HoonSet.toList t).foldl HoonSet.put HoonSet.empty
