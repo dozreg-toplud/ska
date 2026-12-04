@@ -87,7 +87,10 @@ twin at rests with `NoSoft` (`EMDS` and `EMD`: `hE0`, `hE1`); the hypotheses on 
 `callOkTN_of_IP`.  A hit of `nary.cache` reads (`hit_of_agreeIP`); a miss compiles the callee at
 the rest with `soft` emptied (`CalleeCompiledP`: the induction hypothesis of the height
 induction), `cccMiss_soft` (K28: the compile of a miss does not read `soft.gen`) carries the compile
-to the rest itself, and the call then reads at the rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_of_test`.
+to the rest itself, and the call then reads at the rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_test`.
+Track K38: AT EITHER VALUE OF `sof` (the hypothesis `envR.sof .. = true` is gone and `hso` is asked at
+the model's value, as `softCallOk_of_step` takes it since K34): the record of a direct call that is
+not soft, at a soft map, is this lemma too.
 Track K35 (the SCC side of F7): THROUGH THE CALLEE'S RING.  The old hypotheses `envR.ring c = none`
 and "the `call.cole` entry of `c` is `~`" are now `RinOkN (envR.ring c)` and `RinAt ctx c (envR.ring c)`
 (the entry is the unit of the ring, a ring has no hot driver), `hso` is asked at the ring, and the
@@ -98,9 +101,9 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     {c : Bell} {nb : NeedOrd}
     (hcd : CodePure cod envR c) (hro : RinOkN (envR.ring c)) (hra : RinAt ctx c (envR.ring c))
     (hnb : envR.need c = some nb)
-    (hsf : envR.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb = true)
     (hhot : ∃ jh, slot? 54 ctx = some jh)
-    (hso : ∀ x, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb x (envR.ring c))
+    (hso : ∀ x, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb x (envR.ring c)
+      (envR.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb))
     {SCC : Noun} (hS : slot? 12 ctx = some SCC) (hin : hasInF mugF c.toNoun SCC = some false)
     (hag : ¬ Pf c.toNoun → envR.need c = envA.need c ∧ envR.sure c = envA.sure c)
     (hE0 : ∀ x, E x → E0 ⟨x.cache, A 0, x.sofs⟩)
@@ -113,8 +116,7 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
     SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
   refine softCallOk_of_step h7 hcd hro hra hnb fun x hE => ?_
-  have hso' : ∀ y, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb y (envR.ring c)
-      (envR.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb) := fun y => by rw [hsf]; exact hso y
+  have hso' := hso
   have hx0 := hE0 x hE
   have hnpf : ∀ y NR u, E0 y → slot? 2 y.cache = some NR → getF mugF c.toNoun NR = some (C (A 0) u) →
       ¬ Pf c.toNoun := by
@@ -143,8 +145,8 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
 /-- **`SoftCallOk` of a soft call at the rest predicate of a member run** (`EMDS` with its
 soft-free twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`).  Left per soft call: the static facts
 of the callee `c` (code entry, its ring with the `call.cole` entry and no hot driver (K35: `RinOkN`,
-`RinAt`, as `callOkTNG_one` has them), the need and `sof` `&` in `envb`), the push of `sof`
-(`sofRetS_of_test`), and ONE OF TWO CASES (`hcase`; track K36: the second is new, until then the
+`RinAt`, as `callOkTNG_one` has them), the need in `envb`), the push of `sof` at the model's value
+(`sofRetS_test`; track K38: `sof` was `&` by hypothesis), and ONE OF TWO CASES (`hcase`; track K36: the second is new, until then the
 callee had to be outside `scc`):
 * `c` OUTSIDE `scc`, `envb` reading what `env` reads at `c`, and the callee's compile at a miss
   (`CalleeCompiledP`: `CCBelowD` of the height induction): `softCallOk_of_state`, the instantiation
@@ -159,8 +161,8 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
     (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k) (hPf : ∀ k, P k → Pf k)
     (hcd : CodePure cod envb c) (hro : RinOkN (envb.ring c))
     (hra : RinAt (memDCtx SCC LONG JH ML (A 0) B) c (envb.ring c)) (hnb : envb.need c = some nb)
-    (hsf : envb.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb = true)
-    (hso : ∀ x, SofRetS envb msup (memDCtx SCC LONG JH ML (A 0) B) (Nomm.n0 1) (Nomm.n1 f) c nb x (envb.ring c))
+    (hso : ∀ x, SofRetS envb msup (memDCtx SCC LONG JH ML (A 0) B) (Nomm.n0 1) (Nomm.n1 f) c nb x (envb.ring c)
+      (envb.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb))
     (hcase : (hasInF mugF c.toNoun SCC = some false ∧
         (¬ PfS Pf S c.toNoun → envb.need c = env.need c ∧ envb.sure c = env.sure c) ∧
         CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) c nb) ∨
@@ -171,7 +173,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
   rcases hcase with ⟨hin, hag, hcc⟩ | ⟨hin, hmem, hml, rfl, hsu⟩
   · exact softCallOk_of_state (E0 := EMD env SC0 MO0 inl P Pf S st xs) (Pe := PeS P S st) (Pf := PfS Pf S) (envA := env) rfl
-      hcd hro hra hnb hsf ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
+      hcd hro hra hnb ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
       (fun x h => ⟨⟨noSoft_of_nil rfl, h.1⟩, h.2.1, h.2.2.1, h.2.2.2⟩)
       (fun x CA' _ h => eMDS_soft ⟨CA', A 0, x.sofs⟩ x.soft (eMDS_of h))
       (fun x h => h.1) (fun x h => h.2.1) (fun x h => h.2.1.1.2)
@@ -181,9 +183,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
         · exact Or.inr h)
       (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc (LONG := LONG) (by simp [memDCtx, nock_exec]) h107
   · refine softCallOk_of_step rfl hcd hro hra hnb fun x hE =>
-      ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read (needRead_member hml hin x), sureNoun_mem hsu hmem hE.2.2.2, ?_⟩
-    rw [hsf]
-    exact hso x
+      ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read (needRead_member hml hin x), sureNoun_mem hsu hmem hE.2.2.2, hso x⟩
 
 end Compiler
 end Formalization

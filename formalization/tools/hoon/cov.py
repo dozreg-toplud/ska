@@ -125,8 +125,9 @@ def onestat(nm, dyn, drop, member, ends):
         keyed_ends.setdefault(d['c'], d['end'])
 
     def sof_all(v):
+        # v None (track K38, the soft disjunct): no VALUE is asked, only that the test returns
         for d in dyn:
-            if d['key'] == 0 and d['sof'] != v:
+            if v is not None and d['key'] == 0 and d['sof'] != v:
                 return 'HintAll: SofAtTest %s (a keyless compiled call with `sof` %s)' % (
                     'false' if not v else 'true', '&' if d['sof'] else '|')
         for d in drop:
@@ -137,7 +138,7 @@ def onestat(nm, dyn, drop, member, ends):
                 continue
             if d['test'] == 3:
                 return 'HintAll: SofAtTest (the test at a dropped call crashes)'
-            if (d['test'] == 0) != v:
+            if v is not None and (d['test'] == 0) != v:
                 return 'HintAll: SofAtTest %s (a dropped call whose test is %s)' % (
                     'false' if not v else 'true', '&' if d['test'] == 0 else '|')
         return None
@@ -174,10 +175,10 @@ def onestat(nm, dyn, drop, member, ends):
     if d2 is None:
         for d in dyn + drop:
             if not need_at(d['c'], d['end']):
-                d2 = 'SoftCallStat: a need at the soft callee'
+                d2 = 'SoftCallStat: a need at the callee'
                 break
     if d2 is None:
-        d2 = sof_all(True)
+        d2 = sof_all(None)      # track K38: `SoftCallStat` asks `SofIsTest`, no value (it asked `&`)
     return (d1 is None or d2 is None), d1, d2, ne
 
 
@@ -448,10 +449,8 @@ def gate(args):
             d2 = None
             if not R1.soft_form(True, True, nm):
                 d2 = 'softForm true true'
-            elif seen and not all(seen):
-                d2 = 'HintAll: the table\'s sof = true at a keyless call (a print `|`)'
-            elif calls:
-                ne['a table need at the soft callee'] += 1
+            elif calls:     # track K38: no value of the table's `sof` is asked in the soft disjunct
+                ne['a table need at a callee of the soft class'] += 1
             r['d1'], r['d2'] = d1, d2
             r['size'] = len(ns)
             if d1 is None:
@@ -473,7 +472,7 @@ def gate(args):
               sum(1 for r in rows if r['kind'] == 'loop'), res['IN hinted'], res['IN soft'], res['OUT'],
               sum(1 for r in ones if r['kind'] == 'one' and not (
                   (r['hint'] and not any(s for (k, s) in sofs.get(r['c'], []) if k)) or
-                  (r['soft'] and all(s for (k, s) in sofs.get(r['c'], []) if k))))))
+                  r['soft']))))
         for (d1, d2), g in sorted(grp.items(), key=lambda kv: -len(kv[1])):
             m = min(g, key=lambda r: r['size'])
             P('  %4d  hinted: %s | soft: %s' % (len(g), d1, d2))
