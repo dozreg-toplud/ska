@@ -356,3 +356,39 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.comp_run_softChain
 #check @Formalization.Compiler.comp_run_n2_softDrop
 #print axioms Formalization.Compiler.comp_run_n2_softDrop
+-- track K34: the direct call `[%2 [%0 1] [%1 f] [~ b ~]]` soft or not (`sof` a parameter of the chain)
+#check @Formalization.Compiler.softArgS
+#check @Formalization.Compiler.softArgS_soft
+#check @Formalization.Compiler.softArgS_hard
+#check @Formalization.Compiler.softArgS_spec
+#check @Formalization.Compiler.walkP_softArg
+#check @Formalization.Compiler.softBlkS
+#check @Formalization.Compiler.softBlkS_done
+#check @Formalization.Compiler.softBlkS_has
+#check @Formalization.Compiler.softBlkS_keep
+#check @Formalization.Compiler.SoftPre
+#check @Formalization.Compiler.SofRetS
+#check @Formalization.Compiler.SoftCallOk
+#check @Formalization.Compiler.crd_blk_doneS
+#check @Formalization.Compiler.crd_blk_nextS
+#check @Formalization.Compiler.crd_blkS
+#check @Formalization.Compiler.crd_from7NTS
+#check @Formalization.Compiler.crd_callNTS
+#check @Formalization.Compiler.callLS_soft_tailK
+#check @Formalization.Compiler.copyH_softTail
+#check @Formalization.Compiler.comp_run_n2_softNT
+#check @Formalization.Compiler.comp_run_n2_softTail
+#check @Formalization.Compiler.comp_run_n2_softTailR
+#check @Formalization.Compiler.softCallOk_of_step
+#print axioms Formalization.Compiler.softArgS_soft
+#print axioms Formalization.Compiler.softArgS_hard
+#print axioms Formalization.Compiler.softArgS_spec
+#print axioms Formalization.Compiler.walkP_softArg
+#print axioms Formalization.Compiler.crd_blk_doneS
+#print axioms Formalization.Compiler.crd_blk_nextS
+#print axioms Formalization.Compiler.crd_blkS
+#print axioms Formalization.Compiler.crd_from7NTS
+#print axioms Formalization.Compiler.callLS_soft_tailK
+#print axioms Formalization.Compiler.copyH_softTail
+#print axioms Formalization.Compiler.comp_run_n2_softTailR
+#print axioms Formalization.Compiler.softCallOk_of_step

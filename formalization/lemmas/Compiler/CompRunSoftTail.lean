@@ -66,15 +66,16 @@ theorem sof_push_val (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     simp [nock_exec, crSubj, Bell.toNoun, h7, hcode, hK, hN, hM, hS, hd_arm, ns_arm, snd_arm, madArm, hsnd,
       hmd, hdp, hdq, ht, loob]
 
-/-- **The push of `sof` gives `&`** at the rest `x` (`mono` `|`): what the soft call asks of the
-pill's `sof` (line 4001), on the subject that holds the callee's ring `rin` (track K31; the default
-is no ring, the old statement: `unitNoun id none` is `A 0`).  It is the field `sof` of
-`CallNounMTG .. (A 1) (A 0) rin`. -/
+/-- **The push of `sof` gives the loobean of `sof`** (default `&`) at the rest `x` (`mono` `|`): what
+the call asks of the pill's `sof` (line 4001), on the subject that holds the callee's ring `rin`
+(track K31; the default is no ring, the old statement: `unitNoun id none` is `A 0`).  It is the
+field `sof` of `CallNounMTG .. (A 1) (loob sof) rin`.  Track K34: the value is a parameter (it was
+`&`, the default; at `|` and no ring it is `SofRetN`). -/
 def SofRetS (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : Bell) (nb : NeedOrd)
-    (x : GenRest) (rin : Option Noun := Option.none) : Prop :=
+    (x : GenRest) (rin : Option Noun := Option.none) (sof : Bool := true) : Prop :=
   ∀ (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id rin) (C PV (crSubj (A 1) (crdN p q b)
-      goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 0)
+      goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (loob sof)
 
 /-- **`SofRetS` from the two arms**: `+sound-far` gives `|` on `(made p sup)` and the callee's
 need, `+need-soft` gives `&` on the need, `b-sur` and `less` of the callee, and the callees of
@@ -126,29 +127,62 @@ theorem walkP_softBond (subNed : Need) (cb : Nat) {region : List Nat} {s s' : Ge
   refine ⟨fun y hy => absurd hy (HoonSet.mem_empty y), trivial,
     ⟨fun y hy => absurd hy (HoonSet.mem_empty y), trivial, trivial⟩, trivial⟩
 
-/-- **Step `7` of a soft call on a `%next` or `%pick` goal** (track K27; `crd_blk_next` with `sof`
-`&` at ANY soft map; K31: through the callee's ring `rin`, a ring noun): the test of `%done` fails,
-`+simple-next` (`comp_simple_next`), `+kerf` at the soft map (`comp_kerfS`: at a soft block of the
-goal's need it asks), one `+emit` of `[~ [(call-op ~ pro)]~ %hop ~ out]` (`[%caf b sub-v pro u]`
-for `rin = [~ u]`), then `+soft-new` of kind `%call` with `rin`, `pro` and `out` (`comp_soft_new`). -/
+/-- **What the need of the callee is after the block** (`softArgS`): `re` kept, and the lazy need
+either the callee's sure need as it is (the block is not soft) or one bond holding it
+(`+soft-bond`). -/
+theorem softArgS_spec {subNed : Need} {cb : Nat} {region : List Nat} {s s' : GenSf (TreapMap mugF)} {r : NextL CSet}
+    (h : softArgS subNed cb region s = some (r, s')) :
+    s'.g.re = s.g.re ∧ (r.laz = (crdArg subNed cb).laz ∨
+      ∃ o, r.laz = Lazy.mk Sure.bunt [] [(o, Lazy.ofSure (crdArg subNed cb).laz.sure)]) := by
+  cases hh : (HoonMap.get s.soft cb).isSome with
+  | false =>
+    rw [softArgS_hard hh] at h
+    cases h
+    exact ⟨rfl, Or.inl rfl⟩
+  | true =>
+    rw [softArgS_soft hh] at h
+    obtain ⟨hre, o, hl⟩ := softBond_spec h
+    exact ⟨hre, Or.inr ⟨o, hl⟩⟩
+
+/-- The lock walk of the lazy need of the callee after the block (`softArgS`): no sure need it
+visits looks at axis `0`. -/
+theorem walkP_softArg (subNed : Need) (cb : Nat) {region : List Nat} {s s' : GenSf (TreapMap mugF)}
+    {r : NextL CSet} (h : softArgS subNed cb region s = some (r, s')) : WalkP lok0 0 r.laz := by
+  cases hh : (HoonMap.get s.soft cb).isSome with
+  | false =>
+    rw [softArgS_hard hh] at h
+    cases h
+    simp only [crdArg, Lazy.ofSure, WalkP, WalkPF, WalkPB, lok0]
+    exact ⟨fun y hy => absurd hy (HoonSet.mem_empty y), trivial, trivial⟩
+  | true =>
+    rw [softArgS_soft hh] at h
+    exact walkP_softBond subNed cb h
+
+/-- **Step `7` of a direct call with no key on a `%next` or `%pick` goal** (track K27; `crd_blk_next`
+at ANY soft map; K31: through the callee's ring `rin`, a ring noun; K34: `sof` a parameter, it was
+`&`): the test of `%done` fails, `+simple-next` (`comp_simple_next`), `+kerf` at the soft map
+(`comp_kerfS`: at a soft block of the goal's need it asks), one `+emit` of
+`[~ [(call-op ~ pro)]~ %hop ~ out]` (`[%caf b sub-v pro u]` for `rin = [~ u]`), then at `sof` `&`
+`+soft-new` of kind `%call` with `rin`, `pro` and `out` (`comp_soft_new`). -/
 theorem crd_blk_nextS (h7 : slot? 7 ctx = some compK) (gs : GenSf (TreapMap mugF)) (x : GenRest)
     (hx : x.soft = softMapNoun gs.soft) (sur : NeedOrd) (V2 PV : Noun) (subNed : Need) (p q : Nomm) (b : Bell)
     (rin : Option Noun) (hrin : RinOkN rin)
-    (region : List Nat) (sup : Noun) (goal : CGoalL CSet) (hgd : goal ≠ CGoalL.done) (hinv : GInv gs.g goal) :
-    nock (crdS6mR (A 0) sur.toNoun (listNoun A (flattenNeed subNed)) subNed.toNoun V2 (unitNoun id rin) PV
+    (region : List Nat) (sup : Noun) (goal : CGoalL CSet) (hgd : goal ≠ CGoalL.done) (hinv : GInv gs.g goal)
+    (sof : Bool) :
+    nock (crdS6mR (loob sof) sur.toNoun (listNoun A (flattenNeed subNed)) subNed.toNoun V2 (unitNoun id rin) PV
       (crSubj (A 1) (crdN p q b) goal.toNoun (listNoun A region) sup (compCore gs.g x ctx))) crDKc7
-      = (softBlkS b rin subNed sur goal gs).map fun r =>
+      = (softBlkS sof b rin subNed sur goal gs).map fun r =>
           C (A r.1) (genNoun r.2.g { x with soft := softMapNoun r.2.soft }) := by
   obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
   obtain ⟨g, sm⟩ := gs
   simp only at hx hinv ⊢
   have hxz : czSx x sm = x := by unfold czSx; rw [← hx]
-  have hmod : softBlkS b rin subNed sur goal = (do
+  have hmod : softBlkS sof b rin subNed sur goal = (do
       let nex ← liftS (simpleNextL goal)
       let (out, pro) ← kerfS nex
       let o ← liftS (emit ⟨[], [callOpR b rin Option.none Option.none (flattenNeed subNed) pro],
         Termin.hop (jmp0 out)⟩)
-      softNew o 0 b rin subNed sur pro out
+      if sof then softNew o 0 b rin subNed sur pro out
       pure o : CMS (TreapMap mugF) Nat) := by
     cases goal with
     | done => exact absurd rfl hgd
@@ -218,46 +252,52 @@ theorem crd_blk_nextS (h7 : slot? 7 ctx = some compK) (gs : GenSf (TreapMap mugF
              rw [crd_blob_caf, hu] at he)
           | (simp only [callOpR] at he
              rw [crd_blob_cal] at he)
+      -- track K34: at `sof` `|` the `=?  gen  sof` is not taken
+      all_goals cases sof
+      all_goals
+        simp only [loob, Bool.false_eq_true, if_false, if_true] at ⊢
         simp only [compCore, snSample, auxNoun, callOpR, unitNoun, id] at he hsn2 hU ⊢
         generalize comp.door = Dr at hsn hkf hD1 hD3 he hsn2 hD2 hU ⊢
         generalize snArm = SA at hD2 hU
         unfold crDKc7 crD7 crD7Op crD7Jop crD7T crD7Nr0 crD7Nc0 crD7Nr1 crD7Nc1 crD7Ne crD7Vr0 crD7Vc0 crD7Vr1
         simp [nock_exec, crdS6mR, hsn, cr_bat_sn, hkd, hkd', hD1, comp_kerf_arm, hkf, bind, StateT.bind, liftS, e, ek,
           hD3, comp_emit_arm, he, cf_emit_g, hD2, hU, hsn2, softNew, pure, StateT.pure]
+        all_goals rfl
 
-/-- **Step `7` of a soft call on every goal, through the callee's ring** (`crd_blk_doneS` under
-`%done`, `crd_blk_nextS` under a goal with the invariant). -/
+/-- **Step `7` of a direct call with no key on every goal, through the callee's ring, soft or not**
+(`crd_blk_doneS` under `%done`, `crd_blk_nextS` under a goal with the invariant). -/
 theorem crd_blkS (h7 : slot? 7 ctx = some compK) (gs : GenSf (TreapMap mugF)) (x : GenRest)
     (hx : x.soft = softMapNoun gs.soft) (sur : NeedOrd) (V2 PV : Noun) (subNed : Need) (p q : Nomm) (b : Bell)
     (rin : Option Noun) (hrin : RinOkN rin)
-    (region : List Nat) (sup : Noun) (goal : CGoalL CSet) (hinv : goal ≠ CGoalL.done → GInv gs.g goal) :
-    nock (crdS6mR (A 0) sur.toNoun (listNoun A (flattenNeed subNed)) subNed.toNoun V2 (unitNoun id rin) PV
+    (region : List Nat) (sup : Noun) (goal : CGoalL CSet) (hinv : goal ≠ CGoalL.done → GInv gs.g goal)
+    (sof : Bool) :
+    nock (crdS6mR (loob sof) sur.toNoun (listNoun A (flattenNeed subNed)) subNed.toNoun V2 (unitNoun id rin) PV
       (crSubj (A 1) (crdN p q b) goal.toNoun (listNoun A region) sup (compCore gs.g x ctx))) crDKc7
-      = (softBlkS b rin subNed sur goal gs).map fun r =>
+      = (softBlkS sof b rin subNed sur goal gs).map fun r =>
           C (A r.1) (genNoun r.2.g { x with soft := softMapNoun r.2.soft }) := by
   by_cases hgd : goal = CGoalL.done
   · subst hgd
-    exact crd_blk_doneS (comp_ctx_pill ctx h7).1 gs x hx sur V2 PV subNed p q b rin hrin region sup
-  · exact crd_blk_nextS h7 gs x hx sur V2 PV subNed p q b rin hrin region sup goal hgd (hinv hgd)
+    exact crd_blk_doneS (comp_ctx_pill ctx h7).1 gs x hx sur V2 PV subNed p q b rin hrin region sup sof
+  · exact crd_blk_nextS h7 gs x hx sur V2 PV subNed p q b rin hrin region sup goal hgd (hinv hgd) sof
 
-/-- The block step of a soft call does not lower the counters and keeps `drop`
-(`softCallBlock_keep` of track S1 at `sof` `&`, any ring). -/
-theorem softBlkS_keep {b : Bell} {rin : Option Noun} {subNed : Need} {sur : NeedOrd} {goal : CGoalL CSet}
+/-- The block step of a direct call does not lower the counters and keeps `drop`
+(`softCallBlock_keep` of track S1, any `sof`, any ring). -/
+theorem softBlkS_keep {sof : Bool} {b : Bell} {rin : Option Noun} {subNed : Need} {sur : NeedOrd} {goal : CGoalL CSet}
     {s s' : GenSf (TreapMap mugF)}
-    {cb : Nat} (h : softBlkS b rin subNed sur goal s = some (cb, s')) :
+    {cb : Nat} (h : softBlkS sof b rin subNed sur goal s = some (cb, s')) :
     s.g.re ≤ s'.g.re ∧ s.g.bo ≤ s'.g.bo ∧ s'.g.drop = s.g.drop := by
   cases goal with
-  | done => exact softCallBlock_keep (sof := true) (rin := rin) (goal := CGoalL.done) h
-  | next laz th => exact softCallBlock_keep (sof := true) (rin := rin) (goal := CGoalL.next laz th) h
-  | pick z o => exact softCallBlock_keep (sof := true) (rin := rin) (goal := CGoalL.pick z o) h
+  | done => exact softCallBlock_keep (sof := sof) (rin := rin) (goal := CGoalL.done) h
+  | next laz th => exact softCallBlock_keep (sof := sof) (rin := rin) (goal := CGoalL.next laz th) h
+  | pick z o => exact softCallBlock_keep (sof := sof) (rin := rin) (goal := CGoalL.pick z o) h
 
-/-- **`CopyH` of the corpus's soft call, on every goal** (K27; it was `%done`): `q = [1 f]` is
-skipped, `+past` over `[0 1]` keeps the bunt, `[0 1]` returns its goal, so `+copy` is of the bond
-need `+soft-bond` returns (the registers of `sub-ned`, below `re`: the block step does not lower
-`re`, `softBlkS_keep`) with the bunt. -/
+/-- **`CopyH` of the corpus's direct call, on every goal** (K27; it was `%done`), **soft or not**
+(K34): `q = [1 f]` is skipped, `+past` over `[0 1]` keeps the bunt, `[0 1]` returns its goal, so
+`+copy` is of the need of the callee, as it is or in the bond `+soft-bond` returns (the registers of
+`sub-ned`, below `re`: the block step does not lower `re`, `softBlkS_keep`), with the bunt. -/
 theorem copyH_softTail (env : CallEnv) (msup : Option Nomm) (f : Noun) (b : Bell) (nb : NeedOrd)
-    (goal : CGoalL CSet) (gs : GenSf (TreapMap mugF)) (region : List Nat) :
-    ∀ subNed nexB gs2, SoftPre nb b (env.ring b) (env.sure b) goal region gs subNed nexB gs2 →
+    (goal : CGoalL CSet) (gs : GenSf (TreapMap mugF)) (region : List Nat) (sof : Bool) :
+    ∀ subNed nexB gs2, SoftPre sof nb b (env.ring b) (env.sure b) goal region gs subNed nexB gs2 →
       ∀ nexF g2 nexF' g3 nexS g4, crdFqR (runLC env msup) (Nomm.n1 f) nexB.th region gs2.g = some (nexF, g2) →
       pastL env.cod nexF (Nomm.n0 1) region g2 = some (nexF', g3) →
       runLC env msup (Nomm.n0 1) (CGoalL.next nexB.laz nexF'.th) region g3 = some (nexS, g4) →
@@ -265,7 +305,7 @@ theorem copyH_softTail (env : CallEnv) (msup : Option Nomm) (f : Noun) (b : Bell
   intro subNed nexB gs2 hpre nexF g2 nexF' g3 nexS g4 e3 e4 e5
   obtain ⟨g1, cb, gs1, e1, eb, e2⟩ := hpre
   obtain ⟨-, -, -, hmem⟩ := needOrdAllocRegs_spec nb gs.g g1 subNed e1
-  obtain ⟨hre, o, hl⟩ := softBond_spec e2
+  obtain ⟨hre, hl⟩ := softArgS_spec e2
   have hsq : safeFolFol (Nomm.n1 f) = true := rfl
   simp only [crdFqR, hsq, if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e3
   obtain ⟨rfl, rfl⟩ := e3
@@ -284,16 +324,22 @@ theorem copyH_softTail (env : CallEnv) (msup : Option Nomm) (f : Noun) (b : Bell
     rw [hre]; exact (softBlkS_keep eb).1
   apply copyH_of_regs
   · intro r hr
-    simp only [hl, lregs, fregs, bregs, crdArg, Lazy.ofSure, Sure.bunt, flattenNeed, List.nil_append,
-      List.append_nil] at hr
-    exact Nat.lt_of_lt_of_le ((hmem r ((mem_flat subNed r).1 hr))).2 hre1
+    rcases hl with hl | ⟨o, hl⟩
+    all_goals
+      simp only [hl, lregs, fregs, bregs, crdArg, Lazy.ofSure, Sure.bunt, flattenNeed, List.nil_append,
+        List.append_nil] at hr
+      exact Nat.lt_of_lt_of_le ((hmem r ((mem_flat subNed r).1 hr))).2 hre1
   · intro r hr
     simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr
   · intro r _ hr
     simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr
 
-/-- **The soft call of the corpus, side conditions discharged, on every goal where it is not
-dropped** (`[2 [0 1] [1 f] [~ b ~]]`, `sof` `&`; K27: the goal was `%done`): `comp_run_n2_softTail`
+/-- **The direct call of real code, soft or not, side conditions discharged, on every goal where it
+is not dropped** (`[2 [0 1] [1 f] [~ b ~]]`; K27: the goal was `%done`; K34: `sof` is the model's
+own value `env.sof ..`, it was `&`, so the call that is NOT soft is linked at ANY soft map, and a
+nomm with a soft call beside direct calls is inside the class; EXECUTED, `tools/hoon/regsoft.txt`:
+every one of the 1,535 direct calls of the 480 one-bell compiles of the registered corpus has this
+form, 32 with `sof` `&`): `comp_run_n2_softTail`
 with step `7` from `crd_blkS` (a goal that is not `%done` has its invariant), the lock walk from
 `walkP_softBond` and `CopyH` from `copyH_softTail`.  K26: the call's nouns are those of a need step
 from the rest `x` to the rest `x0` that `+callee-need` returns (`Y x x0`, `soft` kept); on a hit
@@ -308,24 +354,24 @@ theorem comp_run_n2_softTailR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
     (goal : CGoalL CSet) (region : List Nat) (gs : GenSf (TreapMap mugF))
     (hinv : goal ≠ CGoalL.done → GInv gs.g goal) (hdr : crdDrop (env.pure b) goal = false)
     (hrin : RinOkN (env.ring b)) (hnb : env.need b = some nb)
-    (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
     {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
     (hsY : ∀ {x y : GenRest} (s : Noun), Y x y → Y x { y with soft := s })
     (x x0 : GenRest) (hy0 : Y x x0) (hx0 : x0.soft = softMapNoun gs.soft)
-    (hn : CallNounMTG msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0) (env.ring b)) :
+    (hn : CallNounMTG msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1)
+      (loob (env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb)) (env.ring b)) :
     ∃ x', Y x x' ∧
       nock (crSubj (A 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))).toNoun
         goal.toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) (compCore gs.g x ctx)) crDol
       = (runLCS (S := CSet) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) goal
           region gs).map
           fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) :=
-  comp_run_n2_softTail h7 hcode env snd msup f hpn b hcd nb goal region gs hdr hnb hsof hr ht hsY x x0 hy0 hx0 hn
+  comp_run_n2_softTail h7 hcode env snd msup f hpn b hcd nb goal region gs hdr hnb hr ht hsY x x0 hy0 hx0 hn
     (fun subNed g1 e => crd_blkS h7 ⟨g1, gs.soft⟩ x0 hx0 (env.sure b) nb.toNoun _ subNed _ _ b (env.ring b) hrin region _ goal
-      (fun hgd => ginv_noar (hinv hgd) e))
+      (fun hgd => ginv_noar (hinv hgd) e) _)
     (fun subNed nexB gs2 hpre => by
       obtain ⟨g1, cb, gs1, -, -, e2⟩ := hpre
-      exact walkP_softBond subNed cb e2)
-    (copyH_softTail env msup f b nb goal gs region)
+      exact walkP_softArg subNed cb e2)
+    (copyH_softTail env msup f b nb goal gs region _)
 
 /-- **The DROPPED soft call** (track K31; K30's 7.2: `[2 [0 1] [1 f] [~ b ~]]` with a PURE callee
 under `%next` with a none-equivalent need, lines 3966 to 3975).  The test of the drop stands before
