@@ -9,7 +9,8 @@ Read: the dump `scchintdump.txt` (the `%dn` record of a bell holds the nomm `+ru
 `soft.gen` was empty after the run; `%dz` its blocks) and `onecallee.txt` (the one-bell compiles).
 The run of a one-bell compile is under `%done`, so the question is `SoftChainOk2 .. true msup n`:
 
-  dn  [%2 [%0 1] [%1 f] ~ b ~]   member iff dn (run under `%done` only)
+  dn  [%2 [%0 1] [%1 f] ~ b ~]   member (track K27: under any goal; not under `%done` the class asks
+                                 that the callee is not pure, `env.pure b = false`, counted here)
   dn  [%7 p q]                   q at dn, p at `|`
   dn  [%11 tag q]                tag not `hint-static`, q at dn
   dn  [%11 [tag h] q]            tag not `hint-dynamic`, h `safe-nomm`, q at dn
@@ -19,8 +20,9 @@ The run of a one-bell compile is under `%done`, so the question is `SoftChainOk2
   anything else                  not a member
 
 NOT decided here (hypotheses of the class that are not about the shape of the nomm): at the soft
-call `SoftCallOk` (nouns of the pill's tables) and the `GRes` of its model run; at a `%1` that runs
-at `|` the model fact `MedeKeepS k`.  The script counts the `%1` leaves at `|` per member.
+call `SoftCallOk` (nouns of the pill's tables), and for a soft call not under `%done` that the
+callee is impure.  (Track K27: the `GRes` of the soft call and `MedeKeepS k` at a `%1` are theorems
+of track S1 and no longer clauses.)  The script counts the `%1` leaves at `|` per member.
 """
 import os, re, sys, resource
 
@@ -74,7 +76,9 @@ def ok(dn, n, st):
         if not (p == (0, 1) and not isinstance(q[0], tuple) and q[0] == 1):
             return '%2 direct, not [%0 1] [%1 f]'
         st['call'] += 1
-        return None if dn else 'soft call not under %done'
+        if not dn:
+            st['callnext'] += 1
+        return None
     if h == 7:
         return ok(dn, t[1], st) or ok(False, t[0], st)
     if h == 10:
@@ -122,7 +126,7 @@ inn = 0
 keep = 0
 why = {}
 for k in soft:
-    st = dict(n1next=0, call=0)
+    st = dict(n1next=0, call=0, callnext=0)
     r = ok(True, rows[k][1], st)
     if r is None:
         inn += 1
@@ -134,6 +138,6 @@ for k in soft:
                                                                st['n1next'], st['call']))
 print('one-bell compiles in the dump: %d, with a soft event: %d' % (len(order), len(soft)))
 print('of the shape of SoftChainOk2 at dn = true: %d of %d' % (inn, len(soft)))
-print('  members with a %%1 under a goal that is not %%done (the class asks MedeKeepS there): %d' % keep)
+print('  members with a %%1 under a goal that is not %%done (MedeKeepS there is a theorem, medeKeepS_all): %d' % keep)
 for r, c in sorted(why.items()):
     print('  not a member, %d: %s' % (c, r))

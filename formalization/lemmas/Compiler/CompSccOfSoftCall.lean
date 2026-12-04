@@ -148,16 +148,15 @@ theorem callOkTNG_one {env envb : CallEnv} {SC0 MO0 CODE JETS CALLS JH COLE : No
 
 /-! ## The soft class from static facts (track K28) -/
 
-/-- **The clause of the soft class at the soft tail call**, from `SoftCallOk` alone: its
-model-only part (the `GRes` of the model's soft tail call) is the theorem `res_softTail2`
-(`Ska/SoftRunRes.lean`).  (The alternative is the clause without that part.) -/
+/-- **The clause of the soft class at the soft tail call**, from `SoftCallOk` alone.  Since track
+K27 the class holds no model-only part there (`res_softTail2` is used inside
+`comp_run_softChain2`), and the call is a member under `%done` (`dn = true`) by the first
+disjunct of its clause; the second is the call under another goal, where the callee is not pure. -/
 theorem softChain_call {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ctx : Noun} {E : GenRest → Prop}
     {Y : GenRest → GenRest → Prop} {region : List Nat} {msup : Option Nomm} {f : Noun} {b : Bell}
     (hok : SoftCallOk env cod ctx E msup f b Y) :
-    SoftChainOk2 env snd cod ctx E Y region true msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) := by
-  first
-    | exact And.intro rfl (And.intro hok (res_softTail2 env snd region msup f b))
-    | exact And.intro rfl hok
+    SoftChainOk2 env snd cod ctx E Y region true msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) :=
+  And.intro hok (Or.inl rfl)
 
 /-- **The clause of the soft class at a `%1`**: its model-only part (`MedeKeepS k`) is the theorem
 `medeKeepS_all`.  (The alternative is the clause without it.) -/

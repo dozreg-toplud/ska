@@ -97,8 +97,8 @@ theorem comp_run_softChain (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
     obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
     obtain ⟨x0, rfl, hs0, hn⟩ := hx x hE
-    exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb region gs
-      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x ((hYS msup).refl x) hs hn
+    exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb CGoalL.done region gs
+      (fun h => absurd rfl h) rfl hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x ((hYS msup).refl x) hs hn
 
 end Compiler
 end Formalization

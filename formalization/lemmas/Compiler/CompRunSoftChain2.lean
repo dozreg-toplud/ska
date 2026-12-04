@@ -4,6 +4,7 @@ import lemmas.Compiler.CompRunSoftLift2
 import lemmas.Ska.SccLoopSoft2
 import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunStCons
+import lemmas.Ska.SoftRunRes
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 
@@ -28,7 +29,7 @@ of that shape exists.
 | `%2` direct, memo key an atom or a cell (`this+~`) | MISSING                                 | `comp_run_dirTNG` under `CallOkTNG` |
 | `%2` direct through a ring (`rin`)               | MISSING                                   | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
 | `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, `CallNounMT`, as it does at 11 of the corpus's 20) | (a soft event) |
-| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | MISSING | (a soft event) |
+| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`), for the formula `[%0 1] [%1 f]` with no key; in the induction for a callee that is not pure. MISSING: the dropped call (pure callee, `%next` with a none-equivalent need) at a soft map | (a soft event) |
 | `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
 | `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
 | `%6`, every form (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `past-fork`, `lazy-shut`, the simple form) | MISSING | `comp_run_dirTNG` |
@@ -127,7 +128,24 @@ compiles its SCC inside the call).  So the soft tail link (`crd_callNTS`, `comp_
 relation `Y` (default `Eq`: the old read-only form, `softCallOk_of_read`) and `SoftChainOk2` has the
 parameter `Y`.  The class is tied to the one-bell statement in `CompSccOfSoftOneRunSoft.lean`:
 `oneRunS_of_softChain` gives `OneRunS` at a callee whose nomm is in `SoftChainOk2 .. true ..` at
-`E := EMDS ..`, `Y := ExtSE (EMDS ..)`. -/
+`E := EMDS ..`, `Y := ExtSE (EMDS ..)`.
+
+State after track K27 (2026-12-04).  (1) The two model clauses are gone from `SoftChainOk2`: the
+`GRes` of the soft call is `res_softTail2` (now on every goal) and `MedeKeepS k` is `medeKeepS_all`
+(track S1, `Ska/SoftRunRes.lean`).  (2) The soft call `[%2 [%0 1] [%1 f]]` with no key is linked on
+EVERY goal where it is not dropped: the chain `crd_from7NTS`, `crd_callNTS`, `callLS_soft_tailK`,
+`comp_run_n2_softNT`, `comp_run_n2_softTail`, `comp_run_n2_softTailR`, `copyH_softTail` takes the
+goal as a parameter (it was `%done`), the model of step `7` is `softBlkS` (`CompRunSoftCall.lean`)
+and its pill link `crd_blkS` (`crd_blk_doneS`, and the new `crd_blk_nextS` in `CompRunSoftTail.lean`:
+`+simple-next`, `+kerf` by `comp_kerfS`, the `%cal` block, `+soft-new` of kind `%call`).  The class
+clause of the call is `SoftCallOk` and, when the nomm may run under a goal other than `%done`
+(`dn = false`), `env.pure b = false ∧ env.cod b = some false`: an impure callee is never dropped,
+and `+past` over a part that holds the call needs its code entry (`callCode_softChain`).  NOT done:
+the dropped call at a soft map (`crd_dropRT` is on `RunAtRT` at any rest, so it is the tail
+`callLS_tailK` and the head of `comp_run_n2_dropNT`), and the kept hints in the class
+(`crxts_n11s_kept`, `crxts_n11d_kept`, `crxts_mean_konst`), so the COUNT stays 20 of 22: the 2
+outside are stopped by the kept `%11` with the cell tag `%spot` alone (`softclass.txt`); the soft
+call beneath it, under `%next`, is now of the shape of the class. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -143,6 +161,7 @@ asked needs the pill link of that branch, not done).
 * `comp_run_n7TS2`: the `%7` link on `runLCS2` (the proof of `comp_run_n7TS`);
 * `SoftChainOk2` (K23: with the flag `dn`, `%done` only or every goal; K24: cons and `%10`),
   `MedeKeepS`, `liftS_some`, `runLCS2_cons`, `runLCS2_n10`, `callCode_safe`, `callCode_softChain`;
+* (K27) the soft call is a member under every goal (`comp_run_n2_softTailR` on the goal, `res_softTail2`);
 * **`comp_run_softChain2`** (K23): the class on every goal with `GInv`, link `CompRunAtXTS
   (runLCS2 env snd msup)` and result `GRes`, `%7` with the induction hypothesis for its subject,
   cons and `%10` (K24) by `linkM_cons` / `linkM_ten` at `MS` with the induction hypotheses as `PartM`;
@@ -354,27 +373,28 @@ theorem callCode_safe (cod : Noun) (env : CallEnv) (n : Nomm) : safeNomm n = tru
   | mean => intro _; trivial
   | _ => intro h; simp [safeNomm] at h
 
-/-- **What `+mede` keeps at a soft map** (a fact of the model alone, asked by the class at a
-`%1` that may run under `%next`): the counters do not go down and `drop` stays off. -/
+/-- **What `+mede` keeps at a soft map** (a fact of the model alone): the counters do not go down
+and `drop` stays off.  It is a theorem for every `k` (`medeKeepS_all`, track S1), so the class no
+longer asks it (track K27). -/
 def MedeKeepS (k : Noun) : Prop :=
   ∀ (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (TreapMap mugF)) (o : Nat), gs.g.drop = false →
     medeLS th k laz gs = some (o, gs') → gs.g.re ≤ gs'.g.re ∧ gs.g.bo ≤ gs'.g.bo ∧ gs'.g.drop = false
 
 /-- **The soft class on `runLCS2`** (track K23: over every goal).  The flag `dn` says that the
 nomm is run under `%done` only (`dn = true`) or under any goal with `GInv` (`dn = false`).  The
-soft tail call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done` only, with its result
-invariant on the model (`GRes`, as `SoftCallRes`).  `%7 p q` runs `q` under the goal of the whole
+soft call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done`, and (track K27) under any
+goal when its callee is not pure (`env.pure b = false`, so it is never dropped, with the code
+entry `env.cod b = some false` for `+past` over a part that holds it); its result invariant `GRes`
+is the theorem `res_softTail2` of track S1, no longer a clause.  `%7 p q` runs `q` under the goal of the whole
 and `p` under the goal `q` returns, so `p` is a member at `dn = false`; no `SoftFree`, no
 `MedeAllAt`, no result hypothesis.  A `%11` whose atom tag is not `hint-static`, or whose cell tag
-is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` and `%1`; a `%1`
-that may run under `%next` asks `MedeKeepS` (model only).  Track K24: `cons p q` and `%10 a v q`
+is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` and `%1` (a `%1`
+that runs under `%next` needs `MedeKeepS`, which is the theorem `medeKeepS_all`).  Track K24: `cons p q` and `%10 a v q`
 (`a` not `0`) are members under any goal, their parts at `dn = false`. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) (region : List Nat) : Bool → Option Nomm → Nomm → Prop
-  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b Y ∧
-      ∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g CGoalL.done →
-        runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
-          CGoalL.done region gs = some (nex, gs1) → GRes gs.g CGoalL.done gs1.g nex
+  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧
+      (dn = true ∨ (env.pure b = false ∧ env.cod b = some false))
   | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y region dn (some p) q ∧
       SoftChainOk2 env snd cod ctx E Y region false msup p
   | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y region dn msup q
@@ -385,7 +405,7 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y region false msup v ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
   | _, _, Nomm.n0 _ => True
-  | dn, _, Nomm.n1 k => dn = true ∨ MedeKeepS k
+  | _, _, Nomm.n1 _ => True
   | _, _, _ => False
 
 /-- **A member that may run under any goal has no direct call**, so `+past` over it is `pastL`
@@ -400,7 +420,10 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n11d _ h q _, msup, ⟨_, hsafe, hq⟩ => ⟨callCode_safe cod env h hsafe, callCode_softChain q msup hq⟩
   | Nomm.n0 _, _, _ => trivial
   | Nomm.n1 _, _, _ => trivial
-  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, ⟨hdn, _⟩ => by cases hdn
+  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, ⟨hok, hdn⟩ => by
+    rcases hdn with h | ⟨hp, hc⟩
+    · cases h
+    · exact ⟨⟨hok.1, by rw [hp]; exact hc⟩, trivial, trivial⟩
 
 /-- A lifted run in the soft monad: its result on the `Gen`. -/
 theorem liftS_some {α : Type} {m : CM (TreapMap mugF) α} {gs gs1 : GenSf (TreapMap mugF)} {a : α}
@@ -484,27 +507,28 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) gs.g.bo), fun gs nex gs1 hi h => ?_⟩
     cases goal with
     | next laz th =>
-      rcases hok with hdn | hk
-      · cases hg hdn
-      · simp only [runLCS2] at h
-        obtain ⟨⟨o, gs'⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
-        simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        obtain ⟨l, b, d⟩ := hk th laz gs gs' o hi.2.1 e1
-        exact gres_bunt l b d (jmpIn_jmp0 _ _)
+      simp only [runLCS2] at h
+      obtain ⟨⟨o, gs'⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
+      simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨l, b, d⟩ := medeKeepS_all k th laz gs gs' o hi.2.1 e1
+      exact gres_bunt l b d (jmpIn_jmp0 _ _)
     | pick z o =>
       exact res_n1 env msup k region _ gs.g gs1.g nex hi (liftS_some (by simpa only [runLCS2] using h))
     | done =>
       exact res_n1 env msup k region _ gs.g gs1.g nex hi (liftS_some (by simpa only [runLCS2] using h))
-  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hdn, hok, hres⟩, goal, hg => by
-    cases hg hdn
-    refine ⟨fun gs hi => ?_, hres⟩
+  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hok, hdn⟩, goal, hg => by
+    refine ⟨fun gs hi => ?_, res_softTail2 env snd region msup f b goal⟩
+    have hdr : crdDrop (env.pure b) goal = false := by
+      rcases hdn with h | ⟨hp, -⟩
+      · rw [hg h]; rfl
+      · rw [hp]; cases goal <;> rfl
     obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
     refine crxts_congr (by rw [runLCS2_softTail_eq]) ?_
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
     obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
-    exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb region gs
-      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
+    exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb goal region gs
+      (fun _ => hi) hdr hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x0 hy0 (hs0.trans hs) hn
 
 end Compiler
 end Formalization
