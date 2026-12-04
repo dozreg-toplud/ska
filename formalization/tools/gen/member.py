@@ -134,7 +134,7 @@ with open(os.path.join(OUT, 'member.lean'), 'w') as f:
         ('memFinal', memFinal, 'The final pass: `mode.gen` set to `%run`, the run and the rest.'),
         ('memRes', memRes, 'The `!@` of `dedicated-shape-pass`: `?.  done` with the shape passes and the final pass.'),
         ('memWas', memWas, '`was`: `(~(get by sure.cache) b)`.'),
-        ('memSurK', memSurK, '`sur`: `?:(&(keep ?=(^ was)) u.was sur)`.'),
+        ('memSurK', memSurK, '`sur`: `?~  was  sur`, `?.  keep  sur`, `?:  done  u.was`, `(meet-sure sur u.was)`.'),
         ('memPut', memPut, '`=.  sure.cache  (~(put by sure.cache) b sur)`.'),
         ('memMoved', memMoved, '`moved`: `!=(sur (fall was [%none ~]))`.'),
         ('memNew', memNew, 'The product when `map-local` has no straight of `b`.'),

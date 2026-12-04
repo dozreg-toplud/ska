@@ -1,5 +1,5 @@
 Part A (lemmas/Pill/Facts.lean): 190 ok, 0 mismatched, 8 unmapped
-Part B (texts): 213 distinct (name, axis) mentions: 147 ok, 66 mismatched, 0 with no arm of that name
+Part B (texts): 213 distinct (name, axis) mentions: 146 ok, 67 mismatched, 0 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
 A  ok    add                                  36  s16/add
@@ -356,7 +356,7 @@ B  ok    +walk-lazy                        30  s6/comp/$/walk-lazy bax  (door ax
 B  ok    +proxy                        441178  s6/comp/$/proxy bax  (door axis: lemmas/Compiler/CompMedeLink.lean:427)
 B  ok    +lazy-bound                   884726  s6/comp/$/lazy-bound bax  (door axis: lemmas/Compiler/CompMedeLink.lean:430)
 B  ok    +past-if                      882366  s6/comp/$/past-if bax  (door arm: lemmas/Compiler/CompRunHintPI.lean:8)
-B  ok    +need-to-ordered               44732  s6/need-to-ordered cax  (arm: lemmas/Compiler/CompRunHintPI.lean:13)
+B  MISS  +need-to-ordered               44732  table: s6/need-to-ordered bax 56700 cax 89468  (arm: lemmas/Compiler/CompRunHintPI.lean:13)
 B  MISS  +run-shape                       127  table: s6/comp/$/run-shape bax 27630 cax 44014  (axis: lemmas/Compiler/CompRunShapeBranch.lean:466)
 B  MISS  +laze-into                         0  table: s6/comp/$/laze-into bax 1769469 cax 2818045  (axis: lemmas/Compiler/CompRunShapeInto.lean:543)
 B  MISS  +laze-leap                         0  table: s6/comp/$/laze-leap bax 427 cax 683  (axis: lemmas/Compiler/CompRunShapeLeaps.lean:574)
@@ -370,7 +370,7 @@ B  ok    +soft-bond                       442  s6/comp/$/soft-bond bax  (door ax
 B  ok    +need-ord-alloc-regs             446  s6/comp/$/need-ord-alloc-regs bax  (battery axis: lemmas/Compiler/CompSccIn.lean:96)
 B  ok    +collapse-shape                 1014  s6/comp/$/collapse-shape bax  (battery axis: lemmas/Compiler/CompSccIn.lean:300)
 B  MISS  +tarjan                           15  table: s8/tarjan bax 1791 cax 2815  (axis: lemmas/Compiler/CompSccOfMiss2.lean:203)
-B  MISS  +sure-of                           0  table: s6/sure-of bax 7086 cax 11182  (axis: lemmas/Compiler/CompSccOne.lean:206)
+B  MISS  +sure-of                           0  table: s6/sure-of bax 14174 cax 22366  (axis: lemmas/Compiler/CompSccOne.lean:206)
 B  ok    +inter2-collapse                1406  s6/inter2-collapse cax  (arm: lemmas/Compiler/CompShapeCol.lean:24)
 B  ok    +uni-need-ord                   2794  s6/uni-need-ord cax  (arm: lemmas/Compiler/CompShapeCol.lean:27)
 B  ok    +inter2-orig                    1367  s6/inter2-orig cax  (arm: lemmas/Compiler/CompShapeCol.lean:29)

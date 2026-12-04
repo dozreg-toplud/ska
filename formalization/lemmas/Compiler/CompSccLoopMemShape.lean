@@ -27,7 +27,7 @@ def msTest : Noun :=
 
 /-- `(laze-collapse l cape.less.b)` (arm `0x15d7a` of `K`). -/
 def msMust : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x15d7a) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x2bafa) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2))))))))
 
 /-- `(laze-may l cape.less.b)` (arm `0x2eeeb` of `K`). -/
 def msMay : Noun :=
@@ -47,7 +47,7 @@ def msShape : Noun :=
 
 /-- `(sure-of sure.l cape.less.b)` (arm `0x2bae` of `K`). -/
 def msSur : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x2bae) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 8176)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x575e) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 8176)))) (C (A 0) (A 2))))))))
 
 /-- `[[shape *need-lazy *need *baked 0 sur] gen]`. -/
 def msTuple : Noun :=

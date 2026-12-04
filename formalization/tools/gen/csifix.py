@@ -3,14 +3,14 @@ Lean definitions.
 
     tools/capped.sh -m 3G python3 tools/gen/csifix.py > lemmas/Compiler/CompSccLoopNouns.lean
 
-`csiFix` (957 cells, the `?.  done` branch of the body of arm `2732` of `K`, as cut by
+`csiFix` (the `?.  done` branch of the body of the arm `s6/compile-scc-in`, as cut by
 `tools/gen/member.py`) is
 
     [8 ORDER [7 [0 1] [8 MAY [7 PUT [7 CONS [8 TOP [8 [1 ST0] [8 [1 0] [8 [1 TRAP] [9 2 0 1]]]]]]]]]]
 
 ORDER the DFS postorder (`=|  [vis out]`, `=|  stk`, `=/  roots ~(tap in scc)`, its trap),
 MAY the `=^  may  cache` of the `%may` `+roll` (PUT puts `cache` back at axis 8183, CONS
-reshapes the subject around `may`), TOP `(~(run by may) |=(s=straight need.s))`, ST0 `[| 0 ~ ~]`,
+reshapes the subject around `may`), TOP `(~(run by may) |=(s=straight need.s))`, ST0 `[| 0 0 ~ ~]`,
 `counter` 0, and TRAP the `|-` of the sweeps:
 
     [7 [0 1] [8 SWROLL [6 [0 8] REC FIN]]]
@@ -42,7 +42,7 @@ def op(n, o):
     return norm(n[2])
 
 
-carm = slot(2732, K)
+carm = arm('s6/compile-scc-in')
 _, ccore, _ = seq(carm, 3)
 _, _, cb = seq(ccore, 3)
 cbody = norm(norm(cb[1])[2])
@@ -111,7 +111,7 @@ emit(f, [
     ('csfPut', put, 'The `=^`: `cache` (axis 8183) set to the tail of the pair.'),
     ('csfCons', cons, 'The `=^`: the head of the pair, `may`, pushed on the subject.'),
     ('csfTop', top, '`top`: `(~(run by may) |=(s=straight need.s))`.'),
-    ('csfSt0', st0, '`st`: `[| 0 ~ ~]`.'),
+    ('csfSt0', st0, '`st`: `[| 0 0 ~ ~]`.'),
     ('csfSwRoll', swroll, 'One sweep: the `+roll` over `order` of the step of `dirty` and `member b %must ..`.'),
     ('csfRec', rec, '`any` set: the print and `%=  sweep-loop` with `st.res(any |)`, `m.res`, `c.res`, `+(counter)`.'),
     ('csfFin', fin, 'No `any`: `(final & map-local cache)`.'),

@@ -44,7 +44,7 @@ set_option linter.unusedVariables false
 -- BEGIN gen member:member
 /-- The branch of the shape passes (`?.  done`), not run on the final pass. -/
 def memShape : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 0xabee) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0x656e6f64) (A 0))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7473756d)) (C (A 0) (A 1018)))) (C (C (A 8) (C (C (A 9) (C (A 0x15d7a) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2eeeb) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2))))))))))) (C (A 8) (C (C (A 9) (C (A 1398) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))))) (C (C (C (A 0) (A 2)) (C (C (A 1) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x2bae) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 8176)))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 14)))))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 0xabee) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (C (A 0x656e6f64) (A 0))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 6) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 8) (C (C (A 8) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x7473756d)) (C (A 0) (A 1018)))) (C (C (A 8) (C (C (A 9) (C (A 0x2bafa) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 9) (C (A 0x2eeeb) (C (A 0) (A 8191)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4080)))) (C (A 0) (A 2))))))))))) (C (A 8) (C (C (A 9) (C (A 1398) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 4088)))) (C (A 0) (A 2)))))))))) (C (C (C (A 0) (A 2)) (C (C (A 1) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 0x656e6f6e) (A 0))) (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x575e) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 28)) (C (A 0) (A 8176)))) (C (A 0) (A 2))))))))))))) (C (A 0) (A 14)))))))))))))
 
 /-- `(~(run comp gen) | nomm [%done ~] ~ ~)`. -/
 def memRun : Noun :=
@@ -60,11 +60,11 @@ def memBak : Noun :=
 
 /-- `(sure-of [(need-to-ordered ned.sure.laz) lok.sure.laz] cape.less.b)`. -/
 def memSur : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x2bae) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 232))) (C (A 0) (A 2)))))))) (C (A 0) (A 105))))) (C (A 0) (A 0x3ff0)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x575e) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 0x7fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 232))) (C (A 0) (A 2)))))))) (C (A 0) (A 105))))) (C (A 0) (A 0x3ff0)))) (C (A 0) (A 2))))))))
 
 /-- `[[(need-to-ordered ned.bak) laz ned-final bak o sur] gen]`. -/
 def memTuple : Noun :=
-  (C (C (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 58)) (C (C (A 0) (A 28)) (C (C (A 0) (A 6)) (C (C (A 0) (A 59)) (C (A 0) (A 2))))))) (C (A 0) (A 62)))
+  (C (C (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (C (A 0) (A 58)) (C (C (A 0) (A 28)) (C (C (A 0) (A 6)) (C (C (A 0) (A 59)) (C (A 0) (A 2))))))) (C (A 0) (A 62)))
 
 /-- The `=^` of `+collapse-shape`, `bak`, `sur` and the tuple. -/
 def memF3 : Noun :=
@@ -86,9 +86,9 @@ def memRes : Noun :=
 def memWas : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3fdff))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2))))))))
 
-/-- `sur`: `?:(&(keep ?=(^ was)) u.was sur)`. -/
+/-- `sur`: `?~  was  sur`, `?.  keep  sur`, `?:  done  u.was`, `(meet-sure sur u.was)`. -/
 def memSurK : Noun :=
-  (C (A 6) (C (C (A 6) (C (C (A 0) (A 4086)) (C (C (A 6) (C (C (A 3) (C (A 0) (A 2))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (A 0) (A 5)) (C (A 0) (A 223)))))
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 0) (A 223)) (C (A 6) (C (C (A 0) (A 4086)) (C (C (A 6) (C (C (A 0) (A 126)) (C (C (A 0) (A 5)) (C (A 8) (C (C (A 9) (C (A 0x2bae) (C (A 0) (A 0x3fff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 479)) (C (A 0) (A 13)))) (C (A 0) (A 2))))))))))) (C (A 0) (A 223))))))))
 
 /-- `=.  sure.cache  (~(put by sure.cache) b sur)`. -/
 def memPut : Noun :=
@@ -104,7 +104,7 @@ def memNew : Noun :=
 
 /-- The product when `map-local` has a straight of `b`. -/
 def memOld : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x2baf6) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 508)) (C (C (A 0) (A 26)) (C (A 0) (A 0x1fff0))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffee))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 508)))) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 2)))))) (C (A 0) (A 2))))))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x7ffdf))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x575f6) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 508)) (C (C (A 0) (A 26)) (C (A 0) (A 0x1fff0))))) (C (A 0) (A 2)))))))) (C (A 7) (C (C (A 0) (A 1)) (C (C (A 6) (C (C (A 0) (A 30)) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 26)))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffee))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0xfffc)) (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 508)))) (C (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 14)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 2)))))) (C (A 0) (A 2))))))))))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x7ffdf))))))))
 
 /-- `s-previous`: `(~(get by map-local) b)`. -/
 def memSprev : Noun :=

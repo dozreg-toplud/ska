@@ -55,7 +55,7 @@ def l2iBG : Noun :=
 
 /-- `l2iNo` with its parts named. -/
 def l2iNoN : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C l2iTurn (C (A 8) (C (C (C (A 0) (A 6)) (C (A 0) (A 121))) (C (A 8) (C (C (C (C (A 1) (A 0)) l2iLzb) (C (C (A 0) (A 2)) (C (A 0) (A 6)))) (C (C (A 1) l2iBG) (C (A 0) (A 1))))))))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C l2iTurn (C (A 8) (C (C (C (A 0) (A 6)) (C (A 0) (A 121))) (C (A 8) (C (C (C (C (A 1) (A 0)) l2iLzb) (C (C (A 0) (A 2)) (C (A 0) (A 6)))) (C (C (A 1) l2iBG) (C (A 0) (A 1))))))))))))))) (C (A 0) (A 2))))))))
 -- END gen shapecoll2i:shapecoll2i
 
 theorem l2iNo_eq : l2iNo = l2iNoN := rfl

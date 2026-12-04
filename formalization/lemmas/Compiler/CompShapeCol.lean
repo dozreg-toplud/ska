@@ -66,11 +66,11 @@ def unoHint : Noun :=
 
 /-- `[[(need-to-ordered ned.sure.laz) lok.sure.laz] ~]`. -/
 def l2iYes : Noun :=
-  (C (C (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 0) (A 25))) (C (A 1) (A 0)))
+  (C (C (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 0) (A 25))) (C (A 1) (A 0)))
 
 /-- The `+roll` over the bonds, with forks or bonds. -/
 def l2iNo : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 122)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))))) (C (C (A 1) (C (C (A 8) (C (C (A 0) (A 15)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 57))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 15)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (C (A 0) (A 6)) (C (A 0) (A 121))) (C (A 8) (C (C (C (C (A 1) (A 0)) (C (A 7) (C (C (A 9) (C (A 191) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))) (C (C (A 0) (A 2)) (C (A 0) (A 6)))) (C (C (A 1) (C (A 8) (C (C (A 8) (C (C (A 0) (A 63)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 57))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 2794) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 244)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 174) (C (A 10) (C (C (A 6) (C (A 0) (A 245))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 25))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 9) (C (A 0xbef7f4) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 0) (A 123)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 1))))))))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x2fbdfc) (C (A 0) (A 0x3ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 56))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x7ffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 122)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))) (C (A 0) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0)))))) (C (C (A 1) (C (C (A 8) (C (C (A 0) (A 15)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 57))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 0) (A 15)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 59))) (C (A 0) (A 2)))))))))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (C (A 0) (A 6)) (C (A 0) (A 121))) (C (A 8) (C (C (C (C (A 1) (A 0)) (C (A 7) (C (C (A 9) (C (A 191) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))) (C (C (A 0) (A 2)) (C (A 0) (A 6)))) (C (C (A 1) (C (A 8) (C (C (A 8) (C (C (A 0) (A 63)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 57))) (C (A 0) (A 2)))))))) (C (C (C (A 8) (C (C (A 9) (C (A 2794) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 24)) (C (A 0) (A 244)))) (C (A 0) (A 2)))))))) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 174) (C (A 10) (C (C (A 6) (C (A 0) (A 245))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 25))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 9) (C (A 0xbef7f4) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 13)) (C (A 0) (A 123)))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 1))))))))))))))) (C (A 0) (A 2))))))))
 
 /-- The gate body of `+lazy-to-inter1`. -/
 def l2iBody : Noun :=
@@ -86,7 +86,7 @@ def l2iHint : Noun :=
 
 /-- The bunt of `need-inter2`, from the mold at arm `0x575f` of `K` (axis `63`). -/
 def frBuntF : Noun :=
-  (C (A 7) (C (C (A 9) (C (A 0x575f) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+  (C (A 7) (C (C (A 9) (C (A 0xaebf) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 /-- The gate of the `+roll` over `kids`. -/
 def frGate : Noun :=
@@ -146,7 +146,7 @@ def oiHint : Noun :=
 
 /-- The fixed point loop of `+inter2-collapse`. -/
 def icTrap : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x15d7bf) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2))) (C (A 0) (A 3)))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 0x2bafbf) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 0) (A 125)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 2)) (C (A 0) (A 14)))) (C (C (A 0) (A 2)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 2))) (C (A 0) (A 3)))))))))))
 
 /-- The gate body of `+inter2-collapse`. -/
 def icBody : Noun :=
@@ -208,9 +208,9 @@ theorem ic_arm (d : Noun) : nock d icArm = some (C icBody (C icBunt d)) := by
 
 /-! ## The bunt of `need-inter2` -/
 
-/-- The bunt of `need-inter2` computed from `K`: the mold at arm `0x575f`
+/-- The bunt of `need-inter2` computed from `K`: the mold at the arm `s6/need-inter2`,
 slammed on its own sample. -/
-def i2nBuntF : Noun := C (A 7) (C (C (A 9) (C (A 0x575f) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
+def i2nBuntF : Noun := C (A 7) (C (C (A 9) (C (A armtab.«s6/need-inter2».cax) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 noncomputable def i2nBunt : Noun := (evalFuel 2000 compK i2nBuntF).getD (A 0)
 
