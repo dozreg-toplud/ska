@@ -308,9 +308,12 @@ if sys.argv[1] == '--lean4':
     # SHAPE.lean is the output of `sccreal.py --shape-lean out.txt` for a run of a driver on the
     # library of `sccreal.py OUT --shape-lib` (the driver prints `[%case nam]` before and the code
     # table `[%code ..]` after each case).  CHECK.lean holds the records and one `#eval`: the number
-    # of sweep compiles, those the decoder fails on, those where `lazeRealG` (over `LS`, fuel 64,
-    # the dumped views, outside callees and code table: `colOk` of `SccLoopShapeCheck.lean`) is
-    # `none` (clause (iv) FALSE), those where it is not the compiler's `(collapsed, sur)`, and the
+    # of sweep compiles, those the decoder fails on, those where `lazeRealG` (fuel 64, the dumped
+    # views, outside callees and code table: `colOk` of `SccLoopShapeCheck.lean`) is `none`
+    # (clause (iv) FALSE), those where it is not the compiler's `(collapsed, sur)`, and the
+    # case and bell of each.  Two rows: over `TSet`, the canonical treap, which folds the looks in
+    # the compiler's order (track I20: the row that counts), and over the list set `LS`, the
+    # control (another order: `ring6` differs there).
 # (give `--hint` to `--shape-lean`: it keeps the bell of a `%mean`'s trap among the callees)
     # case and bell of each.  Run: `heavy.sh 3G lake env lean CHECK.lean` (a scratch file).
     t = open(sys.argv[2]).read()
@@ -347,18 +350,21 @@ def envX (cs : String) (mem out : List Ent) : CallEnv :=
 
 /-- `0` the model gives the compiler's `(collapsed, sur)`, `2` it is `none` (clause (iv) false), `3`
 the record does not decode, `11` / `12` / `13` it gives another `collapsed` / `sur` / both. -/
-def lazeK (r : ShapeRec) : Nat :=
+def lazeK (S : Type) [HoonSet S] (r : ShapeRec) : Nat :=
   match decode r with
   | none => 3
   | some d =>
-    match lazeRealG (S := LS) (xOf r.cs d.mem d.out) d.mode (envX r.cs d.mem d.out) ⟨d.nm, d.cape, d.data, 64⟩ with
+    match lazeRealG (S := S) (xOf r.cs d.mem d.out) d.mode (envX r.cs d.mem d.out) ⟨d.nm, d.cape, d.data, 64⟩ with
     | none => 2
     | some p => if p == (d.col, d.sur) then 0 else 10 + (if p.1 == d.col then 0 else 1) + (if p.2 == d.sur then 0 else 2)
 
-#eval
-  let ks := recs.map fun r => (lazeK r, r.cs, r.b, r.must)
-  ("compiles", ks.length, "undecoded", (ks.filter (·.1 == 3)).length, "iv-false", (ks.filter (·.1 == 2)).length,
+def tally (S : Type) [HoonSet S] (nm : String) :=
+  let ks := recs.map fun r => (lazeK S r, r.cs, r.b, r.must)
+  (nm, "compiles", ks.length, "undecoded", (ks.filter (·.1 == 3)).length, "iv-false", (ks.filter (·.1 == 2)).length,
     "differs", (ks.filter (·.1 > 10)).length, ks.filter (·.1 != 0))
+
+#eval tally Formalization.Compiler.TSet "TSet"
+#eval tally LS "LS"
 
 end Formalization.SkaModel.SccLoop.SweepCls""")
     sys.stdout.write(t)

@@ -133,6 +133,7 @@ cmcut	python3 tools/gen/cmcut.py		-=>lemmas/Compiler/PokeLinkColeMatch.lean
 pessdata	python3 tools/hoon/sccreal.py --pess-lean tools/hoon/pessdump.txt tools/hoon/pessdump-ream.txt tools/hoon/pessdump-fast.txt > lemmas/Ska/SccLoopPessData.lean	lemmas/Ska/SccLoopPessData.lean	
 hintdata	python3 tools/hoon/sccreal.py --lean tools/hoon/scchintdump.txt --hint > lemmas/Ska/SccLoopHintData.lean	lemmas/Ska/SccLoopHintData.lean	
 loopdata	python3 tools/hoon/sccloop.py --lean tools/hoon/sccloopdump.txt tools/hoon/sccloopmeet.txt tools/hoon/sccloopring.txt > lemmas/Ska/SccLoopData.lean	lemmas/Ska/SccLoopData.lean	
+shaperingdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/shapering6.txt --hint --rep --ns ShapeRingData > lemmas/Ska/SccLoopShapeRingData.lean	lemmas/Ska/SccLoopShapeRingData.lean	
 bakecut	python3 tools/gen/bakecut.py		-=>lemmas/Compiler/BakeCut.lean
 tabdata	python3 tools/hoon/tabdump.py --lean tools/hoon/tabdump.txt > lemmas/Ska/TabModelData.lean	lemmas/Ska/TabModelData.lean	
 tabseq	python3 tools/hoon/tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt > lemmas/Ska/TabModelSeqData.lean	lemmas/Ska/TabModelSeqData.lean	
