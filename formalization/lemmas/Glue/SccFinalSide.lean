@@ -1,4 +1,5 @@
 import lemmas.Glue.SccFinalOf
+import lemmas.Compiler.CompSccOfDecDefs
 
 /-!
 # The side facts of the loop gate's sample, derived (track I14, LEDGER 10 row 17)
@@ -387,6 +388,15 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
 
 /-! ## The one-bell case -/
 
+/-- **The map of one pair is a map** (cut out of `sccGate_one` by track I25: `sccRet_one` needs it
+too): it is the `+put:by` of the pair into `~`. -/
+theorem isMap_pairOne (k v : Noun) : IsMap mugF (C (C k v) (C (A 0) (A 0))) := by
+  obtain ⟨o1, hp1, hm1, -⟩ := putF_spec mugF (A 0) k v IsMap.nil
+  have h0 : putF mugF k v (A 0) = some (C (C k v) (C (A 0) (A 0))) := by simp [putF]
+  rw [h0] at hp1
+  rw [Option.some.inj hp1]
+  exact hm1
+
 /-- **THE ONE-BELL CASE, DECODED: `SccCase.one`'s gate fact from the value of the gate**
 (`csi_gate_one_soft`, `Compiler/CompSccOfSoftOne.lean`, whose conclusion is `hgate`: on an SCC of
 one bell with no self call the gate is the final pass alone, and returns the one-entry map of the
@@ -422,13 +432,7 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
     simp only [Option.bind_some, hput, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hn
     obtain ⟨rfl, rfl⟩ := hn
     subst hmono
-    have hmM : IsMap mugF (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) := by
-      obtain ⟨o1, hp1, hm1, -⟩ := putF_spec mugF (A 0) (C (C cape.toNoun DATA) FOL) s.toNoun IsMap.nil
-      have h0 : putF mugF (C (C cape.toNoun DATA) FOL) s.toNoun (A 0)
-          = some (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) := by simp [putF]
-      rw [h0] at hp1
-      rw [Option.some.inj hp1]
-      exact hm1
+    have hmM : IsMap mugF (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) := isMap_pairOne _ _
     refine ⟨out, C C3 (C C4 SURE'), rfl, hmo, hmM, fun k v hg => ?_, fun k v hg => ?_⟩
     · rcases Get_node.1 hg with ⟨rfl, rfl⟩ | h | h
       · exact (hget _ _).2 (Or.inl ⟨rfl, rfl⟩)
@@ -484,8 +488,14 @@ straight and that `sure` at the bell (`hneed`, `hsure`: MODEL FACTS, the one-bel
 `LoopEnvIs`; at the table's witnesses they are the last two conjuncts of `Glue.OneAnsT`).
 Track I24: at any `+sound` test `snd` of the model's finish (it was `snP st.long`; K's record
 `OneCalleeS` of the bell names its own), and `hgate`, `hrk`, `hag` are THEOREMS from that record
-(`Glue.sccRet_of_oneCalleeS`: K's run link `OneRunS` at no bell in progress). -/
-theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {envT : Comp.CallEnv} {st : PSt} {sc : FinMap Bell Unit}
+(`Glue.sccRet_of_oneCalleeS`: K's run link `OneRunS` at no bell in progress).
+Track I25: THE KIND IS A PARAMETER.  `hrk` is the tower's rest predicate `RKD SC0 MO0 inl ∅` of the
+cache the member's run leaves (it was `RK`; K's run link gives `RKD`), `hw` says the kind admits the
+one pair (`NestKind.wOk`; no hypothesis at the kind `Noun`), and the returned cache has `RKD` too
+(`NestKind.put`): at the kind `Noun` that is `CacheDec` of the returned cache, which the gate record
+read off the leaf `scc` until then (`sccGate_one`'s `hmono`, `hnest`; its `hF` is not needed at this
+kind).  With it the returned map is a map (`isMap_pairOne`) whose pair is in the new `nary.cache`. -/
+theorem sccRet_one {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {envT : Comp.CallEnv} {st : PSt} {sc : FinMap Bell Unit}
     {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (cape : Cape) (DATA FOL : Noun)
     (hone : FinMap.setNoun sc = setOne (C (C cape.toNoun DATA) FOL))
     (nm : Nomm) (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd) (C1 C2 C3 C4 SURE SURE' : Noun)
@@ -498,25 +508,33 @@ theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {envT : Comp.CallEn
     (hmap : IsMap mugF C1)
     (hfin : (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).isSome)
-    (hrk : Compiler.RK SC0 inl (cuRest (cacheN C1 C2 C3 C4 SURE)))
+    (hrk : Compiler.RKD SC0 MO0 inl (fun _ => False) (cuRest (cacheN C1 C2 C3 C4 SURE)))
+    (hw : ∀ s, Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
+      (fun n => Comp.bakeNeed n (Sock.mk cape DATA)) = some s → NestKind.wOk MO0 (C (C cape.toNoun DATA) FOL) s.toNoun)
     (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL))))
     (hag : AgreeIP envT (fun k => k = C (C cape.toNoun DATA) FOL) (cuRest (cacheN C1 C2 C3 C4 SURE)))
     (sur : NeedOrd) (hputS : putF mugF (C (C cape.toNoun DATA) FOL) sur.toNoun SURE = some SURE')
     (hneed : ∀ s, Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape DATA)) = some s → envT.need ⟨Sock.mk cape DATA, FOL⟩ = some s.need)
     (hsure : envT.sure ⟨Sock.mk cape DATA, FOL⟩ = sur) :
-    SccRet SC0 inl envT st sc c0 := by
+    SccRet (Compiler.RKD SC0 MO0 inl (fun _ => False)) envT st sc c0 := by
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.1 hfin
   obtain ⟨out, hput, hmo, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
-  refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_, ?_,
-    agreeE_putOne (b := ⟨Sock.mk cape DATA, FOL⟩) hag hmo hget hputS (hneed s hs) hsure, fun k hk => ?_⟩
+  refine ⟨C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0)), cacheN out C2 C3 C4 SURE', ?_,
+    ⟨Compiler.rKP_empty.2 ?_, NestKind.put (SC' := C3) (INL' := C4) (SU' := SURE') hrk.2 hmap hput (hw s hs)⟩,
+    agreeE_putOne (b := ⟨Sock.mk cape DATA, FOL⟩) hag hmo hget hputS (hneed s hs) hsure, fun k hk => ?_,
+    isMap_pairOne _ _, fun k v hg => ⟨out, cacheN_slot2 _ _ _ _ _, ?_⟩⟩
   · rw [hone, hgate, hs]
     simp only [Option.bind_some, hput, Option.map_some]
   rotate_left
   · rw [hone, tapList_setOne] at hk
     obtain rfl : k = C (C cape.toNoun DATA) FOL := by simpa using hk
     exact ⟨_, Get_node.2 (Or.inl ⟨rfl, rfl⟩)⟩
-  · obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hrk
+  · rcases Get_node.1 hg with ⟨rfl, rfl⟩ | h | h
+    · exact (hget _ _).2 (Or.inl ⟨rfl, rfl⟩)
+    · exact absurd h Get_atom
+    · exact absurd h Get_atom
+  · obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hrk.1.1
     have hc' : cacheN C1 C2 C3 C4 SURE = cacheN NR1 MO SC0 INL SU := hc
     simp only [cacheN, Noun.cell.injEq] at hc'
     obtain ⟨-, -, e3, e4, -⟩ := hc'
@@ -569,3 +587,7 @@ open Formalization SkaModel Glue in
 #check @Glue.loopSide_at17
 open Formalization SkaModel Glue in
 #check @Glue.loopHyp_at17
+-- I25 (2026-12-04)
+#check @Formalization.SkaModel.Glue.isMap_pairOne
+#check @Formalization.SkaModel.Glue.sccRet_one
+#print axioms Formalization.SkaModel.Glue.sccRet_one

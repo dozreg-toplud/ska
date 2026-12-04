@@ -286,6 +286,39 @@ theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type
   obtain ⟨rk⟩ := H.ranked
   exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay H.doneCall H.sweepMust (L.henv rk)
 
+/-- **THE LOOP GATE'S RETURN AT A SAMPLE WITH NO BELL IN PROGRESS, FROM THE LOOP'S LEAVES, AT ANY
+KIND** (track I25): from `NestLoopLeaves` at `P = Pf = ∅` (`above_empty`) and the induction
+hypothesis at the height of the SCC, the gate RETURNS `[M CA']`, the returned cache has the tower's
+rest predicate `RKD SC0 MO0 inl ∅` (`RK` by `rk_uni`, the kind by `NestKind.uni`, given that the
+kind admits a map of `FinW`s: `huok`, no hypothesis at the kinds `Noun` and `nestKindOf F st N MONO`)
+and agrees with `env` (the leaf `henv`), `M` holds every member and its pairs are pairs of the new
+`nary.cache`.  `loopHyp_nest`, then `loopGate_ret`.  This is the loop case of the gate of
+`+compile-unary` (`Glue.gateRestAt_of_leaves`: the leaf `scc` of `GateLeaves` until then, which
+asked the loop's hypotheses a second time, at `RNest`), read off the SAME leaves as the loop half of
+the field `table` (`sccLoopOut_nest`). -/
+theorem sccRet_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun}
+    {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {COLE : Noun}
+    (L : NestLoopLeaves F st env SC0 MO0 CODE JETS CALLS JH inl ht D h S (fun _ => False) (fun _ => False) x NR CR
+      r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
+    (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl (fun _ => False)) (fun _ => False) S x NR CR)
+    (huok : ∀ M, IsMap mugF M → (∀ k v, Get M k v → FinW F st k v) → NestKind.uOk MO0 M) :
+    ∃ M CA', nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M CA') ∧
+      Compiler.RKD SC0 MO0 inl (fun _ => False) ⟨CA', x.soft, x.sofs⟩ ∧ AgreeE env ⟨CA', x.soft, x.sofs⟩ ∧
+      (∀ k ∈ tapList S, KIn M k) ∧ IsMap mugF M ∧ ∀ k v, Get M k v → ∃ NU, slot? 2 CA' = some NU ∧ Get NU k v := by
+  have H := loopHyp_nest L hIH (above_empty ht h) hSh hsg hcj hsc hnd hLR
+  obtain ⟨M, NR', REST, NARYU, hgate, hR, hus, hNU, hM, hfin, hrk, hag, hall⟩ :=
+    loopGate_ret H (fun rk s hs b' hb' => L.henv rk s hs b' hb') (fun k hk => ((hsg _ _ hsc).2.2 k hk).1)
+  exact ⟨M, C NARYU REST, hgate, ⟨Compiler.rKP_empty.2 hrk, NestKind.uni hR.2 (huok M hM hfin) hNU hus⟩, hag, hall, hM,
+    fun k v hg => ⟨NARYU, by simp [nock_exec], (hus k v).2 (Or.inl hg)⟩⟩
+
 /-- **The pairs of the map a nested loop returns are `FinW`s**, from the same leaves (the kind's
 leaf of a loop callee): `loopGate_out` at `loopHyp_nest`. -/
 theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
@@ -370,6 +403,8 @@ end Formalization
 #check @Formalization.SkaModel.Glue.loopHyp_nest
 #check @Formalization.SkaModel.Glue.sccLoopOut_nest
 #check @Formalization.SkaModel.Glue.finW_nest
+#check @Formalization.SkaModel.Glue.sccRet_nest
+#print axioms Formalization.SkaModel.Glue.sccRet_nest
 #check @Formalization.SkaModel.Glue.NestCalleeLeaves
 #check @Formalization.SkaModel.Glue.cCBelowD_rNest
 #print axioms Formalization.SkaModel.Glue.sccLoopOut_nest
