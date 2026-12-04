@@ -668,6 +668,7 @@ namespace Formalization
 #print axioms SkaModel.Glue.sccGate_loop
 #print axioms SkaModel.Glue.sccFinal_of_cases
 #print axioms SkaModel.Glue.loopSide_of
+#print axioms SkaModel.Glue.loopSide_at17
 #print axioms SkaModel.Glue.fix_of_bridge
 #print axioms SkaModel.Glue.sccGate_one
 
