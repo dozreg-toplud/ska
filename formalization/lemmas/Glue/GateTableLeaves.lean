@@ -261,6 +261,26 @@ theorem codeAna_of_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg
 
 /-! ## The whole record at the table's witnesses -/
 
+/-- **What the gate fact says of the run inside `+compile-unary`** (track I22): the call of
+`+compile-scc-in` in the trap of `+compile-unary` is the gate on `+.args` (`cu_csi_eq`), so where it
+returns `[NM CA]` the gate fact `SccGate` at the state's cache gives `SccOut` of `NM`, `CA`. -/
+theorem sccOut_of_csi {F : FinData} {st : PSt} {b : Bell} {NM CA : Noun}
+    (hG : SccGate F st (sccSet st.long.code b) st.cache)
+    (hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+      (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA)) :
+    SccOut F st (st.cache.nary.toNoun Straight.toNoun) (st.cache.mono.toNoun Straight.toNoun) NM CA := by
+  rw [cu_csi_eq] at hcsi
+  exact hG NM CA hcsi
+
+/-- **`CacheDec` from `SccOut`** (track I22): `mono.cache` after the gate is the old one because
+`SccOut` says so; what `CacheDec` asks beyond it is that the new `nary.cache` is the noun of a map
+of straights. -/
+theorem cacheDec_of_out {F : FinData} {st : PSt} {NARY MONO M CA : Noun} (h : SccOut F st NARY MONO M CA)
+    (hn : ∃ m : FinMap Bell (Straight (TreapMap mugF)), slot? 2 CA = some (m.toNoun Straight.toNoun)) :
+    CacheDec MONO CA := by
+  obtain ⟨NARYU, REST, rfl, -, -⟩ := h
+  exact ⟨by simp [nock_exec], hn⟩
+
 /-- **The leaves of the gate record of `+compile-unary` at the table's witnesses**
 (`env := envTab cf st.long COLE ~ sof`, `inl := inlSt st.long.code`, `D := InSc st.cache.sccs`), at
 a key `b` with entry `e`: the fields of `GateRest8` (hint-free key) and `GateRestH` (hinted key)
@@ -279,8 +299,19 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM 
   /-- The rest of the cache after it (`RK`: `sccs.cache` unchanged, `inl.cache` entries of the
   model `inlSt`, `nary.cache` closed).  A PILL LINK (tracks I and N; executed by `gatefields.py`). -/
   rest : Compiler.RK (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (cuRest CA)
-  /-- `mono.cache` is unchanged by it.  A PILL LINK (track I; executed by `gatefields.py`). -/
-  dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
+  /-- The case of the run of `+compile-scc-in` on the key's SCC at the state's cache (`SccCase`, at
+  some final data `F`): the hypothesis of the PROVED gate `sccGate_of_case` (the hit is
+  `sccGate_hit`, no leaf; the loop is `sccGate_loop` from `LoopHyp` at `RNest`; an SCC of one bell
+  with no self call holds the gate fact, whose pill link is `csi_gate_one_soft`).  Since I22 it
+  stands where the leaf `dec` stood: "`mono.cache` is unchanged by the gate" is `SccOut`
+  (`sccOut_of_csi`, `cacheDec_of_out`).  What is not a theorem under it: in the loop case
+  `LoopOwn.ranked` and `fdata` (M), `sweepMay`, `sweepMust`, `doneCall` (P), in the one-bell case the
+  gate fact (P, from `OneRunS`). -/
+  scc : ∃ F : FinData, SccCase F st (sccSet st.long.code b) st.cache
+  /-- The new `nary.cache` is the noun of a map of straights: the second conjunct of the old leaf
+  `dec` (`CacheDec`), which `SccOut` does not give (it gives the pairs of the new `nary.cache`, not
+  that the noun is a map).  A PILL LINK (executed by `gatefields.py`). -/
+  nary : ∃ m : FinMap Bell (Straight (TreapMap mugF)), slot? 2 CA = some (m.toNoun Straight.toNoun)
   /-- The top loop's data with its gates proved.  A PILL LINK (tracks I and A). -/
   top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long)
     st.hot (cacheNoun st.cache)
@@ -339,6 +370,9 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
         (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) b' := by
     rw [hh]
     exact htab
+  have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := by
+    obtain ⟨F, hc⟩ := lv.scc
+    exact cacheDec_of_out (sccOut_of_csi (sccGate_of_case hc) lv.csi) lv.nary
   have hcl := lv.cls
   have hcal := lv.callees
   cases hd : e.nomm.noHint with
@@ -347,22 +381,23 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRest8 flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨lv.csi, lv.agree, lv.rest, lv.dec, fun _ => rfl, lv.top, hcl, hana, htab', hcal⟩⟩
+      ⟨lv.csi, lv.agree, lv.rest, hdec, fun _ => rfl, lv.top, hcl, hana, htab', hcal⟩⟩
   | false =>
     rw [hd] at hcl hcal
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRestH flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨lv.csi, lv.agree, lv.rest, lv.dec, fun _ => rfl, lv.top, hcl, hana, hmeans, htab', hcal⟩⟩
+      ⟨lv.csi, lv.agree, lv.rest, hdec, fun _ => rfl, lv.top, hcl, hana, hmeans, htab', hcal⟩⟩
 
 /-! ## `GateRest8All` from the leaves, at every pair of the class (N7) -/
 
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
 class `W` holds, the record of leaves `GateLeaves` at SOME `NM`, `CA` (what the pill's
 `+compile-scc-in` returns: the leaf `csi` fixes them) and some test `sof`.  At the top theorem's
-class `W := UnaryRun ArP` these are the 10 named hypotheses that stand under `hG` (7 fields of
+class `W := UnaryRun ArP` these are the 11 named hypotheses that stand under `hG` (8 fields of
 `GateLeaves`, 3 of `TableLeaves`: `ans`, `oneOut`, `loop`; owners and kinds in the docstrings of the
-fields).  Until track N8
+fields; since I22 `dec` is gone and `scc`, `nary` stand: the case of the proved gate `sccGate_of_case`
+and the half of `dec` that the gate fact does not give).  Until track N8
 there were 14: `means` and `trap` are clauses of the poke invariant since N8 (`PGood4.sites`),
 `ana` is a theorem since N9 (`codeAna_of_good`: `CodeAna` reads `NoAx0`, and `InvB.bellNV`), and
 `still` is gone since N11 (`envFinT_at`: no sweep at a `doneT` bell).  Since N11 `loop` is no longer
@@ -407,6 +442,10 @@ end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.sccOut_of_csi
+#check @Formalization.SkaModel.Glue.cacheDec_of_out
+#print axioms Formalization.SkaModel.Glue.sccOut_of_csi
+#print axioms Formalization.SkaModel.Glue.cacheDec_of_out
 #check @Formalization.SkaModel.Glue.GateLeavesAll
 #check @Formalization.SkaModel.Glue.gateRest8All_of_leaves
 #check @Formalization.SkaModel.Glue.gateRest8All_top
