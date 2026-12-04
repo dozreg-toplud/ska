@@ -328,6 +328,11 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.walkP_softBond
 #print axioms Formalization.Compiler.copyH_softTail
 #print axioms Formalization.Compiler.comp_run_n2_softTailR
+#print axioms Formalization.Compiler.softBlkS_has
+#print axioms Formalization.Compiler.callLS_tailK
+#print axioms Formalization.Compiler.crd_blk_nextS
+#print axioms Formalization.Compiler.crd_blkS
+#print axioms Formalization.Compiler.softBlkS_keep
 #print axioms Formalization.Compiler.md_loop
 #print axioms Formalization.Compiler.md_gate
 #print axioms Formalization.Compiler.comp_mede_walk

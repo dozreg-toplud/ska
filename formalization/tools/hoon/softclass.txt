@@ -1,5 +1,5 @@
-hs1       129365660  NOT: %11 cell tag kept (%spot), and beneath it: soft call not under %done  (%1 at |: 0, soft calls: 1)
-hs1      1421064212  NOT: %11 cell tag kept (%spot), and beneath it: soft call not under %done  (%1 at |: 0, soft calls: 1)
+hs1       129365660  NOT: %11 cell tag kept (%spot)  (%1 at |: 1, soft calls: 1)
+hs1      1421064212  NOT: %11 cell tag kept (%spot)  (%1 at |: 1, soft calls: 1)
 hs2      1316669386  member  (%1 at |: 2, soft calls: 1)
 hm1      2063817775  member  (%1 at |: 3, soft calls: 1)
 hm1       248513146  member  (%1 at |: 1, soft calls: 1)
@@ -22,5 +22,5 @@ hm8      2101709202  member  (%1 at |: 3, soft calls: 1)
 hm8      1986445681  member  (%1 at |: 1, soft calls: 1)
 one-bell compiles in the dump: 33, with a soft event: 22
 of the shape of SoftChainOk2 at dn = true: 20 of 22
-  members with a %1 under a goal that is not %done (the class asks MedeKeepS there): 20
-  not a member, 2: %11 cell tag kept (%spot), and beneath it: soft call not under %done
+  members with a %1 under a goal that is not %done (MedeKeepS there is a theorem, medeKeepS_all): 20
+  not a member, 2: %11 cell tag kept (%spot)

@@ -281,15 +281,15 @@ theorem res_callLS {env : CallEnv} {rp rq : CGoalL CSet → List Nat → CMS (Tr
       simp only [callLS, hn] at h
       soft_call_nd CGoalL.done
 
-/-- **The clause of `SoftChainOk2` at the soft tail call** (text for text): the model's run of
-`[%2 [%0 1] [%1 f]]` with the bell `b` and no key under `%done`, from a state with `GInv`, returns
-`GRes`.  The subject `[%0 1]` is the lifted leaf (`res_n0`); the formula `[%1 f]` is
+/-- **The result of the soft call of the class `SoftChainOk2`** (track K27: on every goal; it was
+the clause under `%done`, text for text): the model's run of `[%2 [%0 1] [%1 f]]` with the bell `b`
+and no key, from a state with `GInv` of the goal, returns `GRes`.  The subject `[%0 1]` is the lifted leaf (`res_n0`); the formula `[%1 f]` is
 `+safe-fol-fol`, never run. -/
 theorem res_softTail2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (region : List Nat) (msup : Option Nomm)
-    (f : Noun) (b : Bell) :
-    ∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g CGoalL.done →
+    (f : Noun) (b : Bell) (goal : CGoalL CSet) :
+    ∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g goal →
       runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
-        CGoalL.done region gs = some (nex, gs1) → GRes gs.g CGoalL.done gs1.g nex := by
+        goal region gs = some (nex, gs1) → GRes gs.g goal gs1.g nex := by
   intro gs nex gs1 hi h
   refine res_callLS (rp := runLCS2 env snd msup (Nomm.n0 1)) (rq := runLCS2 env snd msup (Nomm.n1 f))
     (fun goal gs gs1 nex hi h => ?_) (fun hf => ?_) hi (by simpa only [runLCS2] using h)
