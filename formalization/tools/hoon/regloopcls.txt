@@ -53,7 +53,7 @@ all.out:+u: `%done` compiles of members of swept SCCs 9, in 9 SCCs; their direct
     outside with the ring cured: case u3c, SCC 452241468, bell 957569995, 45 nodes: %11 cell tag, a soft call
   by case, SCCs inside the first disjunct with the ring cured: ucore 0/1 u2 0/2 u3 0/1 u3b 0/1 u3c 1/2 u4 0/1 u5 0/1
 
-==== 3. regone.py --loops all.out:-u (X4's count, the same run)
+==== 3. regone.py --loops all.out:-u (X4's count on the same run, then the rerun since the loop half is `SccLoopOut`)
 all.out:-u: swept SCCs 206; with a direct call to a RINGED bell in a member's `%done` nomm 111 (only to members 10, only outside 90)
   `%done` compiles of members 545, with such a call 227; their direct calls 2682, to a ringed bell 781 (to a member 299)
   by case: add 1 sub 1 mul 1 sum 1 arms2 1 jam 13 cue 2 mink 4 scot 28 ream 59
@@ -71,3 +71,40 @@ all.out:-u: swept SCCs 206; with a direct call to a RINGED bell in a member's `%
     smallest blocked from below: case mul, bell 398920169, 13 nodes
     smallest blocked from below: case mink, bell 1356810218, 13 nodes
   swept SCCs with no ringed call in a `%done` nomm, in themselves and below: 50 of 206
+  SINCE TRACK K33 (the loop half is `SccLoopOut`, no clause on the calls of a member): swept SCCs outside
+  the record by a clause on their own calls 0 of 206 (it was 111); the same closure:
+     394  inside
+      45  BELOW it: the bell is outside every disjunct (B1)
+      15  the bell is outside every disjunct (B1)
+      12  BELOW it: a callee with no compile in the run
+       5  BELOW it: the bell is outside every disjunct (C)
+       4  the bell is outside every disjunct (C)
+       3  the bell is outside every disjunct (F7)
+       2  BELOW it: the bell is outside every disjunct (F7)
+  swept SCCs inside, in themselves and below: 154 of 206
+  case add: its swept SCC(s) inside: True
+
+==== 4. regone.py --loops all.out:+u (the made cases)
+all.out:+u: swept SCCs 9; with a direct call to a RINGED bell in a member's `%done` nomm 8 (only to members 5, only outside 2)
+  `%done` compiles of members 9, with such a call 8; their direct calls 15, to a ringed bell 10 (to a member 6)
+  by case: ucore 1 u2 2 u3 1 u3b 1 u3c 2 u5 1
+  one-bell compiles 16: is the table's `CalleeHSDSw` at the bell within the existing disjuncts, with `D` closed
+  under direct callees (`OneCallOk` and `MemCallOk` ask `D c`)?  (for a loop only the ring clause is evaluated)
+       4  the bell is outside every disjunct (F7)
+       3  BELOW it: a callee with no compile in the run
+       3  inside
+       3  BELOW it: a loop with a ringed callee in a `%done` nomm
+       2  the bell is outside every disjunct (C)
+       1  BELOW it: the bell is outside every disjunct (C)
+    smallest blocked from below: case u3c, bell 793329435, 9 nodes
+    smallest blocked from below: case u2, bell 1067344290, 21 nodes
+    smallest blocked from below: case ucore, bell 1810220709, 39 nodes
+  swept SCCs with no ringed call in a `%done` nomm, in themselves and below: 0 of 9
+  SINCE TRACK K33 (the loop half is `SccLoopOut`, no clause on the calls of a member): swept SCCs outside
+  the record by a clause on their own calls 0 of 9 (it was 8); the same closure:
+       5  inside
+       4  BELOW it: a callee with no compile in the run
+       4  the bell is outside every disjunct (F7)
+       2  the bell is outside every disjunct (C)
+       1  BELOW it: the bell is outside every disjunct (C)
+  swept SCCs inside, in themselves and below: 5 of 9

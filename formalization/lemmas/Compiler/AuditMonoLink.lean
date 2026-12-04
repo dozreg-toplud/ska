@@ -124,6 +124,10 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.sccLoopDataSDStr_of_Sw
 #print axioms Formalization.Compiler.sccLoopDataDS_of_Sw
 #print axioms Formalization.Compiler.calleeHSDS_of_Sw
+#print axioms Formalization.Compiler.sccLoopOut_of_at
+#print axioms Formalization.Compiler.sccLoopGate_of_data
+#print axioms Formalization.Compiler.calleeHDS_of_data
+#print axioms Formalization.Compiler.calleeHSDSw_of_data
 #print axioms Formalization.Compiler.topLoopS_of_Sh
 #print axioms Formalization.Compiler.topDec_of_Sh
 #print axioms Formalization.Compiler.gateRest5_of_Sw

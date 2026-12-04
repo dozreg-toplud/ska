@@ -346,18 +346,55 @@ def OneCalleeS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ)
       CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun) →
       OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf
 
-/-- **The table's data of one callee with soft members admitted**: a one-bell callee (`OneCalleeA`
-at the plain model, `OneCalleeS` at the soft one), or an SCC `S`
-with, at every `(P, Pf)` above `b`, the loop data at `cfgReal` (`SccLoopDataDStr`) or at
-`cfgRealS` (`SccLoopDataDS`). -/
+/-- **The loop gate's conclusion at every rest where the loop of `S` runs** (track K33, LEDGER 10.3
+F8): `SccLoopOut` (`CompSccOfStr.lean`) at every rest with the tower's rest predicate `RKD .. Pf`
+and the members of `S` missing (`LoopRest`). -/
+def SccLoopGate (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm)
+    (P Pf : Noun → Prop) (S : Noun) : Prop :=
+  ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR →
+    SccLoopOut env (RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR
+
+/-- **The OLD loop data give the loop gate's conclusion** (what the loop case of
+`calleeCompiled_stepHDS` did before track K33): the loop data at `cfgReal` (`SccLoopDataDStr`) or
+at `cfgRealS` (`SccLoopDataDS`), each `%done` call under the hypothesis `IH`, by
+`sccLoopAtD_realStr` / `sccLoopAtD_realS` and `sccLoopOut_of_at`. -/
+theorem sccLoopGate_of_data {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {P Pf : Noun → Prop} {S : Noun} {IH : Prop} {b : Bell} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hdat : SccLoopDataDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S IH ∨
+      SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S IH) (hIH : IH) :
+    SccLoopGate env SC0 MO0 CODE JETS CALLS JH inl P Pf S := by
+  intro x NR CR hx
+  have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
+  refine sccLoopOut_of_at hsg hcj hsc hnd hPS hx ?_
+  rcases hdat with hd | hd
+  · obtain ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hd x NR CR hx
+    exact sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
+      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
+  · obtain ⟨r, snd, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hd x NR CR hx
+    exact sccLoopAtD_realS env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r snd order kids rk nout
+      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
+
+/-- **The table's data of one callee**: a one-bell callee (`OneCalleeA` at the plain model,
+`OneCalleeS` at the soft one), or an SCC `S` that goes through the loop with, at every `(P, Pf)`
+above `b`, THE LOOP GATE'S CONCLUSION (`SccLoopGate`) under the induction hypothesis at the height
+of `b`.  Track K33 (LEDGER 10.3 F8): the loop half was the disjunction of two loop data
+(`SccLoopDataDStr` at `cfgReal`, `SccLoopDataDS` at `cfgRealS`), whose `%done` records ask `DirOk`
+or the old soft chain of the member's nomm and NO `call.cole` entry at its direct calls: false at
+159 of the 206 swept SCCs of the registered corpus (`tools/hoon/regloopcls.txt`).  The old data
+are now theorems that give this field (`sccLoopGate_of_data`; with static calls
+`sccLoopData_of_SDStr`, with the sweeps' calls `sccLoopDataSDStr_of_Sw`, `sccLoopDataDS_of_Sw`). -/
 def CalleeHDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
   (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →
-        SccLoopDataDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun)) ∨
-        SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+        CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun) →
+        SccLoopGate env SC0 MO0 CODE JETS CALLS JH inl P Pf S
 
 /-- **One step of the induction on height with soft members**: `calleeCompiled_stepHDStr` with
 `sccLoopAtD_realS` for an SCC whose loop runs at `cfgRealS`.  Track K29: at any kind of cache
@@ -392,15 +429,8 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
     have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
     have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
-    refine calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb
-      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_
-    rcases hdat P Pf hab with hd | hd
-    · obtain ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hd x NR CR hx
-      exact sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
-        hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
-    · obtain ⟨r, snd, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hd x NR CR hx
-      exact sccLoopAtD_realS env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r snd order kids rk nout
-        hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
+    exact calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb
+      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) (hdat P Pf hab hIH)
 
 /-- **The induction on height, over a FAMILY of kinds** (track K32; it was at one kind, with the
 kind's leaf asked of every callee outright): `CCBelowD` at every height and at every kind `m` of
@@ -455,27 +485,40 @@ theorem calleeCompiled_heights0DS {env : CallEnv} {μ : Type} [NestKind μ] {SC0
     x NR MO SC RS (agreeIP_of_E _ hA) hR hc h0
   exact ⟨CA', h1, h2, agreeE_of_IP h3, h4, h5⟩
 
-/-- **The table's data of one callee with static calls and soft members admitted**: a one-bell
-callee, or an SCC with `SccLoopDataSDStr` (no soft call, static calls) or `SccLoopDataDS` (soft
-members, calls under the induction hypothesis). -/
+/-- **The table's data of one callee** under the name the key's gates cite (`cu_gate_dir_sccDS`,
+`CompUnaryHint.lean`, `GateRest5`): since track K33 it IS `CalleeHDS` (the loop half is the loop
+gate's conclusion `SccLoopGate`; it was the loop data `SccLoopDataSDStr` with static calls or
+`SccLoopDataDS`, which `calleeHDS_of_data` still turns into it). -/
 def CalleeHSDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
-    ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
-      ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
-      ∀ P Pf, Above ht (ht b.toNoun) P Pf →
-        SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun) ∨
-        SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+  CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b
 
 theorem calleeH_of_SDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
-    (H : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
+    (H : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b :=
+  H
+
+/-- **The table's data of one callee from the OLD loop data** (the body of `CalleeHSDS` before
+track K33): a one-bell callee, or an SCC with `SccLoopDataSDStr` (no soft call, static calls:
+`sccLoopData_of_SDStr`) or `SccLoopDataDS` (soft members, calls under the induction hypothesis),
+by `sccLoopGate_of_data`. -/
+theorem calleeHDS_of_data {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht) {b : Bell}
+    (H : (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
+      ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
+        ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
+        ∀ P Pf, Above ht (ht b.toNoun) P Pf →
+          SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun) ∨
+          SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))) :
+    CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
-  · refine Or.inr ⟨S, hsc, hnd, fun P Pf hab => ?_⟩
+  · refine Or.inr ⟨S, hsc, hnd, fun P Pf hab hIH => ?_⟩
     have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
       Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
+    refine sccLoopGate_of_data hsg hcj hsc hnd hPS ?_ hIH
     rcases hdat P Pf hab with hd | hd
     · exact Or.inl (sccLoopData_of_SDStr hana hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS hd)
     · exact Or.inr hd
@@ -511,11 +554,13 @@ theorem memGate_cfgRealS_of (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
 
 /-- A table without soft members is one with them admitted. -/
 theorem calleeHSDS_of_Str {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht) {b : Bell}
+    (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
     CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
-  · exact Or.inl (Or.inl hone)
-  · exact Or.inr ⟨S, hsc, hnd, fun P Pf hab => Or.inl (hdat P Pf hab)⟩
+  · exact calleeHDS_of_data hana hsg hcj hht (Or.inl (Or.inl hone))
+  · exact calleeHDS_of_data hana hsg hcj hht (Or.inr ⟨S, hsc, hnd, fun P Pf hab => Or.inl (hdat P Pf hab)⟩)
 
 end Compiler
 end Formalization

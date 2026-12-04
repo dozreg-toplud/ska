@@ -12,7 +12,9 @@ takes the loop's gate from `csi_gate_ranked_dec` (its `M` decoded, the members b
 `SccsGood`), so the loop data `SccLoopDataDStr` and `SccLoopDataSDStr` have no `CsiDec` field;
 the `%done` gate is `memGate_done_realStr` (with `rKD_sure`) at track I's `MemDoneCallStr`, whose
 `+coerce-soft` hypothesis also asks that its `t` is a straight's tail (`MemDoneRestDStr`,
-`MemDoneRestSDStr`).  Do not edit by hand.
+`MemDoneRestSDStr`).  Track K33: the loop gate's conclusion is the record `SccLoopOut`;
+`calleeCompiled_sccDStr` takes it at the rests where the loop runs, and `sccLoopOut_of_at` gives
+it from `SccLoopAtAStr`.  Do not edit by hand.
 -/
 
 namespace Formalization
@@ -44,8 +46,73 @@ def SccLoopAtAStr (env : CallEnv) (R : GenRest → Prop) (P : Noun → Prop) (S 
     ∀ (s : St Noun NeedOrd), compileSccIn c false (fuelR c r) St.empty = some s → ∀ b' : Bell, b'.toNoun ∈ c.scc →
       env.need b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → env.sure b' = v
 
+/-- **What the loop gate concludes at one rest where the loop of the SCC `S` runs** (track K33,
+LEDGER 10.3 F8; the conclusion of `csi_gate_ranked_dec`, and of track I's `csi_gate_ranked_soft2T`,
+with `env` the model's at the members): on the sample `[S [CODE JETS CALLS] JH [NR CR]]`
+`+compile-scc-in` returns `[M [NARYU REST]]`, where `M` is the noun of a map of straights that
+holds exactly the members' needs `s.ml` (`MlExact`; `env.need` at a member), `NARYU` is the
+`+uni:by` of `NR'` and `M`, and the loop's last cache `[NR' REST]` holds the members' `sure`
+(`env.sure`) and the loop's `QK` (it agrees with `env` outside the bells in progress and `S`, it
+extends `x`, it keeps the rest predicate `R`, the members are missing in `NR'`).  It names no class
+of nomm, no ring, no `sof` and no model of a run: a member whose `%done` nomm calls a registered
+bell, holds a hint or a soft call is inside. -/
+def SccLoopOut (env : CallEnv) (R : GenRest → Prop) (P : Noun → Prop) (S CODE JETS CALLS JH : Noun)
+    (x : GenRest) (NR CR : Noun) : Prop :=
+  ∃ (scc : List Noun) (s : St Noun NeedOrd), scc = tapList S ∧
+    (∀ b ∈ scc, (s.ml b).isSome) ∧ (∀ k, k ∉ scc → s.ml k = none) ∧ (∀ b ∈ scc, (s.sure b).isSome) ∧
+    (∀ b' : Bell, b'.toNoun ∈ scc →
+      env.need b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → env.sure b' = v) ∧
+    ∃ M NR' REST NARYU, MlExact s.ml M ∧ SureHolds scc s.sure (C NR' REST) ∧ QK env R P S x (C NR' REST) ∧
+      IsMap mugF NR' ∧ IsMap mugF NARYU ∧ UniSpec NR' M NARYU ∧
+      nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody
+        = some (C M (C NARYU REST)) ∧
+      ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun
+
+/-- **The loop gate's conclusion from its hypotheses at the member gates** (`SccLoopAtAStr`: a
+configuration that is the pill's, `Ranked`, the three `MemGate`s), at a rest where the loop runs
+(`LoopRest`): `csi_gate_ranked_dec`, the sample facts from `SccsGood` and `AgreeIP`. -/
+theorem sccLoopOut_of_at {env : CallEnv} {R : GenRest → Prop} {P : Noun → Prop} {SC0 S CODE JETS CALLS JH : Noun}
+    {b : Bell} {x : GenRest} {NR CR : Noun} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hPS : ∀ k ∈ tapList S, ¬ P k) (hx : LoopRest env R P S x NR CR)
+    (H : SccLoopAtAStr env R P S CODE JETS CALLS JH x NR CR) :
+    SccLoopOut env R P S CODE JETS CALLS JH x NR CR := by
+  obtain ⟨hA, hR, hcx, hmissS⟩ := hx
+  obtain ⟨xc, xs, xf⟩ := x
+  simp only at hcx
+  subst hcx
+  have hA0 := hA
+  obtain ⟨hns, NR1, MO1, SC1, INL1, SU1, hc1, hnr, hsu, hag, hsa⟩ := hA
+  simp only [cacheN, Noun.cell.injEq] at hc1
+  obtain ⟨e1, e2⟩ := hc1
+  subst e1 e2
+  obtain ⟨hSset, hbS, hSmem⟩ := hsg _ _ hsc
+  have hsuS : ∀ k ∈ tapList S, getF mugF k SU1 = some (A 0) := by
+    intro k hk
+    rcases getF_cases (k := k) hsu with h | ⟨v, hv⟩
+    · exact h
+    · obtain ⟨b', rfl⟩ := (hSmem k hk).2
+      obtain ⟨-, u, hu⟩ := hsa b' v hv (hPS _ hk)
+      rw [hmissS _ hk] at hu
+      cases hu
+  obtain ⟨c, r, outC, nout, hcfg, hmay, hdone, hmust, henv⟩ := H
+  have hcs : c.scc = tapList S := hcfg.scc
+  obtain ⟨s, hs, hsome, hout, M, NR', REST, NARYU, ⟨hLR, -⟩, hNR', hNU, hus, hgate, mD, hmD, -⟩ :=
+    csi_gate_ranked_dec c r c.scc outC nout (QK env R P S ⟨C NR (C MO1 (C SC1 (C INL1 SU1))), xs, xf⟩)
+      S CODE JETS CALLS JH NR (C MO1 (C SC1 (C INL1 SU1))) ⟨hSset, hcj.1, hcj.2, hnr⟩ ⟨_, hbS, hmissS _ hbS⟩ hnd hcfg
+      (fun k hk => (hSmem k hk).2) hmay hdone St.empty hmust
+      (fun CA h => by
+        obtain ⟨⟨-, NR, MO, SC, INL, SU, hc, hm, -⟩, -⟩ := h
+        exact ⟨NR, _, hc, hm⟩)
+      (fun _ => rfl) ⟨SU1, by simp [nock_exec], fun k hk => Or.inr ⟨rfl, hsuS k (hcs ▸ hk)⟩⟩
+      ⟨agreeIP_mono (fun k h => Or.inl h) hA0, ext_refl _, hR, NR, _, rfl, hmissS⟩
+  exact ⟨c.scc, s, hcs, hsome, hout, compileSccIn_sure_some c _ _ s hs, henv s hs, M, NR', REST, NARYU, hLR.1,
+    hLR.2.1, hLR.2.2.2, hNR', hNU, hus, hgate, mD, hmD⟩
+
 /-- **`CalleeCompiledP` for a callee of any SCC, with `RKD`** (`calleeCompiled_scc` with the loop
-asked only at the rests where it runs, no `PrintId`, and the bells in progress `Pf` kept missing in
+asked only at the rests where it runs, as the gate's conclusion `SccLoopOut` (track K33), no `PrintId`, and the bells in progress `Pf` kept missing in
 `nary.cache`: the new entries are the members of `S`, outside `Pf`). -/
 theorem calleeCompiled_sccDStr {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH SC0 : Noun} {MO0 : μ} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
@@ -59,7 +126,7 @@ theorem calleeCompiled_sccDStr {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH
       nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
       (∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun) → NestKind.uOk MO0 M)
     (hloop : ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR →
-      SccLoopAtAStr env (RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR) :
+      SccLoopOut env (RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   intro x NR MO SC RS hA hR hcx h0
   obtain ⟨xc, xs, xf⟩ := x
@@ -87,26 +154,11 @@ theorem calleeCompiled_sccDStr {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH
       obtain ⟨-, u, hu⟩ := hsa b' v hv (hPS _ hk)
       rw [hmissS _ hk] at hu
       cases hu
-  obtain ⟨c, r, outC, nout, hcfg, hmay, hdone, hmust, henv⟩ :=
+  obtain ⟨scc, s, hcs, hsome, hout, hssome, henv', M, NR', REST, NARYU, hml, hsh,
+      ⟨hAq, hEq, hRq, NRq, RESTq, eq, hmissq⟩, hNR', hNU, hus, hgate, mD, hmD⟩ :=
     hloop ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩ NR (C MO (C SC0 (C INL1 SU1))) ⟨hA0, hR0, rfl, hmissS⟩
-  have hcs : c.scc = tapList S := hcfg.scc
-  have hq0 : QK env (RKD SC0 MO0 inl Pf) P S ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩ (C NR (C MO (C SC0 (C INL1 SU1)))) :=
-    ⟨agreeIP_mono (fun k h => Or.inl h) hA0, ext_refl _, hR0, NR, _, rfl, hmissS⟩
-  have hsu0 : SureHolds c.scc (St.empty : St Noun NeedOrd).sure (C NR (C MO (C SC0 (C INL1 SU1)))) :=
-    ⟨SU1, by simp [nock_exec], fun k hk => Or.inr ⟨rfl, hsuS k (hcs ▸ hk)⟩⟩
-  obtain ⟨s, hs, hsome, hout, M, NR', REST, NARYU, ⟨hLR, -⟩, hNR', hNU, hus, hgate, mD, hmD, -⟩ :=
-    csi_gate_ranked_dec c r c.scc outC nout (QK env (RKD SC0 MO0 inl Pf) P S ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩)
-      S CODE JETS CALLS JH NR (C MO (C SC0 (C INL1 SU1))) ⟨hSset, hcj.1, hcj.2, hnr⟩ ⟨_, hbS, h0⟩ hnd hcfg (fun k hk => (hSmem k hk).2)
-      hmay hdone St.empty hmust
-      (fun CA h => by
-        obtain ⟨⟨-, NR, MO, SC, INL, SU, hc, hm, -⟩, -⟩ := h
-        exact ⟨NR, _, hc, hm⟩)
-      (fun _ => rfl) hsu0 hq0
-  obtain ⟨hml, hsh, -, hAq, hEq, hRq, NRq, RESTq, eq, hmissq⟩ := hLR
   obtain ⟨eq1, eq2⟩ := Noun.cell.inj eq
   subst eq1 eq2
-  have henv' := henv s hs
-  have hssome := compileSccIn_sure_some c _ _ s hs
   have hmemM : ∀ k v, Get M k v → k ∈ tapList S := by
     intro k v hv
     obtain ⟨n, t, hn, -⟩ := hml.2.1 k v hv
@@ -396,8 +448,8 @@ theorem calleeCompiled_stepHDStr {env : CallEnv} {μ : Type} [NestKind μ] {SC0 
     refine calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb
       (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_
     obtain ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hdat P Pf hab x NR CR hx
-    exact sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
-      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
+    exact sccLoopOut_of_at hsg hcj hsc hnd hPS hx (sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
+      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH)
 
 /-- **Every callee is compiled, by induction on height** (README Gaps 19 (g)): for a table
 whose SCCs have heights (`HtScc`) and whose callees of the domain `D` have `CalleeHDStr`, every

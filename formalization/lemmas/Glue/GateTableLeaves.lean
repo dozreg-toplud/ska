@@ -106,16 +106,17 @@ structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Be
       OneCalleeS (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
         (Compiler.inlSt L.code) ht (InSc sc) b
   /-- An SCC that goes through the loop (more than one bell, or a bell that calls itself): the
-  sweep data at every `(P, Pf)` above the SCC, as `CalleeHSDSw` asks it.  A PILL LINK (the loop
-  track I: `SccLoopDataSDSw` / `SccLoopDataDSSw`, I19's `LoopLeaves` side). -/
+  loop gate's conclusion at every `(P, Pf)` above the SCC, under the induction hypothesis at the
+  bell's height, as `CalleeHSDSw` asks it since track K33 (`Compiler.SccLoopGate`; LEDGER 10.3 F8:
+  it was the loop data `SccLoopDataSDSw` / `SccLoopDataDSSw`, false at an SCC with a registered
+  callee, a hint or a soft call; `calleeHSDSw_of_data` still gives the field from them).  A PILL
+  LINK (the loop track I: `csi_gate_ranked_soft2T`, `LoopHyp`). -/
   loop : ∀ ht, HtRank (sccsNoun sc) (callsNoun L) ht → HtScc (sccsNoun sc) ht →
     ∀ b, InSc sc b → doneT L b = false → ∀ P Pf, Above ht (ht b.toNoun) P Pf →
-      SccLoopDataSDSw (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
-        (Compiler.inlSt L.code) P Pf (FinMap.setNoun (sccSet L.code b)) ht (InSc sc) (ht b.toNoun) ∨
-      SccLoopDataDSSw (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+      CCBelowD (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+        (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) →
+      SccLoopGate (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
         (Compiler.inlSt L.code) P Pf (FinMap.setNoun (sccSet L.code b))
-        (CCBelowD (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
-          (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun))
 
 open Classical in
 /-- **The field `table` of `GateRest8` and of `GateRestH` at the table's witnesses, from the

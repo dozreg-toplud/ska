@@ -550,6 +550,7 @@ def loops(path):
         len(fin), sum(1 for c in fin if any(x['ring'] for x in dc(c[4]))), sum(len(dc(c[4])) for c in fin),
         sum(1 for c in fin for x in dc(c[4]) if x['ring']), sum(1 for c in fin for x in dc(c[4]) if x['ring'] and x['ins'])))
     print('  by case: %s' % ' '.join('%s %d' % kv for kv in Counter(ms[0][0] for s, ms in lp.items() if bad[s]).items()))
+    nbad = sum(1 for s in lp if bad[s])
     where = {}
     for (s, b), c in comps.items():
         where[b] = ('one', s)
@@ -590,6 +591,24 @@ def loops(path):
         print('    smallest blocked from below: case %s, bell %d, %d nodes' % (c['case'], c['b'], c['size']))
     print('  swept SCCs with no ringed call in a `%%done` nomm, in themselves and below: %d of %d'
           % (sum(1 for s in lp if all(good(m[1])[0] for m in lp[s])), len(lp)))
+    # Track K33: since the loop half of `CalleeHSDSw` is the loop gate's conclusion (`Compiler.SccLoopOut`,
+    # `SccLoopGate`), the record asks NOTHING of the calls of a member's `%done` nomm.  The same closure
+    # with no loop excluded by its own calls (a loop still needs its outside callees inside, because
+    # whoever proves the gate's conclusion compiles them: the premise `CCBelowD` of the field).
+    for s in lp:
+        bad[s] = []
+    memo.clear()
+    tot = Counter(('inside' if good(b)[0] else good(b)[1]) for (s, b) in comps)
+    print('  SINCE TRACK K33 (the loop half is `SccLoopOut`, no clause on the calls of a member): swept SCCs outside')
+    print('  the record by a clause on their own calls 0 of %d (it was %d); the same closure:' % (len(lp), nbad))
+    for k, v in tot.most_common():
+        print('    %4d  %s' % (v, k))
+    print('  swept SCCs inside, in themselves and below: %d of %d'
+          % (sum(1 for s in lp if all(good(m[1])[0] for m in lp[s])), len(lp)))
+    for nam in ('add', 'ring1'):
+        ms = [(s, m) for s in lp for m in lp[s] if m[0] == nam]
+        if ms:
+            print('  case %s: its swept SCC(s) inside: %s' % (nam, all(good(m[1])[0] for s, m in ms)))
 
 
 LOOPM = []          # the `%x4l` records of the last `load`

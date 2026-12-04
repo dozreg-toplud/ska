@@ -24,8 +24,9 @@ the branch's pill computation `MemShapeBranch` (track A) and the cache the branc
 * **`memGate_may_KD`**, **`memGate_must_KD`**: the gates of the loop data, from `MemSweepCallK`
   (instances of track I's `memGate_may_K`, `memGate_must_K`);
 * `SccLoopDataSDSw` / `SccLoopDataDSSw`: the loop data with `MemSweepCallK` per call in place of
-  the gates, **`sccLoopDataSDStr_of_Sw`**, **`sccLoopDataDS_of_Sw`**; the table `CalleeHSDSw`,
-  **`calleeHSDS_of_Sw`**;
+  the gates, **`sccLoopDataSDStr_of_Sw`**, **`sccLoopDataDS_of_Sw`**; the table `CalleeHSDSw`
+  (since track K33 `CalleeHDS`: the loop half is the loop gate's conclusion `SccLoopGate`, LEDGER
+  10.3 F8), `calleeHSDS_of_Sw`, and **`calleeHSDSw_of_data`** (the old loop data give the table);
 * (track K32) every statement with `RKD SC0 MO0 ..` is at a KIND of cache predicate (`{μ} [NestKind μ]
   (MO0 : μ)`, `CompSccOfDecDefs.lean`); the old statements are the instance `μ := Noun`;
 * `TopLoopSh` (the hypotheses of track I's `csi_gate_ranked_shape` with `MemSweepCallK`),
@@ -286,23 +287,40 @@ theorem sccLoopDataDS_of_Sw {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
       (memGate_must_KD r xs hlz order kids nout env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hrs hPS hxS TOP hT
         (hmust TOP hT)), henv, hcall⟩
 
-/-- **The table's data of one callee with the sweeps' calls** (`CalleeHSDS` with
-`SccLoopDataSDSw` / `SccLoopDataDSSw`).  Track I9: its first disjunct is a one-bell callee at the
-plain model (`OneCalleeA`: no hint, no direct call) OR at the soft model (`OneCalleeS`,
-`CompSccOfSoft.lean`): with `OneCalleeA` alone the table was false at a one-bell callee with no
-self call whose nomm holds a hint or a direct call. -/
+/-- **The table's data of one callee** under the name the gate records cite (the field `table`
+of `GateRest5Sw`, `GateRest8`, `GateRestH`; the top hypothesis `hG`).  Since track K33 (LEDGER 10.3
+F8) it IS `CalleeHDS` (`CompSccOfSoft.lean`): a one-bell callee at the plain model (`OneCalleeA`)
+or at the soft one (`OneCalleeS`, track I9), or an SCC that goes through the loop with, at every
+`(P, Pf)` above the bell, THE LOOP GATE'S CONCLUSION (`SccLoopGate`: `SccLoopOut` at every rest
+where the loop runs) under the induction hypothesis at the bell's height.  It was the disjunction
+of the loop data `SccLoopDataSDSw` and `SccLoopDataDSSw`, whose `%done` records ask a class of the
+member's nomm (`DirOk`, or the old soft chain) and NO `call.cole` entry at every direct call: false
+at 159 of the 206 swept SCCs of the registered corpus, with the ring clause alone cured at 153
+(`tools/hoon/regloopcls.txt`; smallest `(add s)`).  The old data are theorems that give the field:
+`calleeHSDSw_of_data`. -/
 def CalleeHSDSw (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
-    ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
-      ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
-      ∀ P Pf, Above ht (ht b.toNoun) P Pf →
-        SccLoopDataSDSw env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun) ∨
-        SccLoopDataDSSw env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+  CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b
 
 theorem calleeHSDS_of_Sw {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
-    (H : CalleeHSDSw env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
+    (H : CalleeHSDSw env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b :=
+  H
+
+/-- **The table's data of one callee from the OLD loop data with the sweeps' calls** (the body of
+`CalleeHSDSw` before track K33: `SccLoopDataSDSw` or `SccLoopDataDSSw` at every `(P, Pf)` above the
+bell): the gates by `sccLoopDataSDStr_of_Sw`, `sccLoopDataDS_of_Sw`, then `calleeHDS_of_data`. -/
+theorem calleeHSDSw_of_data {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht) {b : Bell}
+    (H : (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
+      ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
+        ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
+        ∀ P Pf, Above ht (ht b.toNoun) P Pf →
+          SccLoopDataSDSw env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun) ∨
+          SccLoopDataDSSw env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))) :
+    CalleeHSDSw env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
+  refine calleeHDS_of_data hana hsg hcj hht ?_
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
   · refine Or.inr ⟨S, hsc, hnd, fun P Pf hab => ?_⟩
