@@ -1812,6 +1812,21 @@ Hoon), each by an executed count.**
   `real`, whose driver registers nothing, so the 33 one-bell compiles are not touched.  Cure:
   `SoftCallOk` over `CallNounMTG` with `RinAt ctx b (env.ring b)` and `RinOkN`, as `CallOkTNG`
   has (`crd_head6MTG` is already through a ring); then `softCallOk_of_state` / `softCallOk_mem`.
+  ON REAL CODE (track X3, `tools/hoon/regcorpus.py`, `regcorpus.txt`: the boot poke of
+  `hoon.hoon` registers its six layers, then 17 gates of `hoon.hoon` are poked through their
+  ARM so that the `~/` hint runs under a registered parent; 200 registrations, 228 ringed code
+  entries): 3 of the 7 class-shaped soft tail calls of one-bell compiles have a ringed callee
+  (7 of 13 with the made cases).  Smallest input: `(sub s)` on an unknown `s=[@ @]`, root bell
+  651928218 tail-calls `/sub/one/k135 2` softly.  So the count "31 of 33" of row 7 is a count
+  on a corpus that registers nothing.
+- The corpus `real` registers NOTHING (its driver pokes each gate as a constant), and every
+  count taken on it before 2026-12-04 is blind to rings.  On `regcorpus` (track X3): ringed
+  callees are 420 of 1,535 direct calls of one-bell compiles, 781 of 2,682 of final passes,
+  2,679 of 9,099 of sweeps; 70 of 480 one-bell compiles are of a ringed bell; `+inlined`
+  replaces 1,620 calls, 1,096 of a ringed callee.  The clause of F6 before its repair was
+  false at 2,709 of 9,443 sweep calls (111 of the 206 swept SCCs).  Unchanged with rings:
+  `sofpush.py`, `sccsclosed.py`, `inlcoh.py`, `gatefields.py`, `softrun.py`.  A hot driver
+  stays 0 (`jets-hot = ~`).  Wet gates with a gate in the sample (`turn`, `roll`) get no ring.
 
 
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:
