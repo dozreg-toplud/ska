@@ -1,4 +1,4 @@
-import lemmas.Glue.SccFinalNested
+import lemmas.Glue.SccFinalOf
 import lemmas.Compiler.CompSccOfSweepNest
 import lemmas.Compiler.CompSccOfSoftMem
 
@@ -121,6 +121,55 @@ theorem memDoneCallS2_rNest {F : FinData} {st : PSt} {NARY MONO SC0 : Noun} {inl
     MemDoneCallS2 r snd order kids outC nout env (RNest F st NARY MONO SC0 inl) P S x ls keep DN KIDS ML0 CB SCC CODE
       LSR JH CACHE0 b ML CACHE :=
   memDoneCallS2_congr rNest_iff_rKD H
+
+/-- **THE TABLE'S LOOP RECORD FROM THE LOOP GATE OF TRACK I, the in-progress set inert** (track
+K33, LEDGER 10.3 F8): `Compiler.SccLoopOut`, the loop half of the field `table` (`SccLoopGate` in
+`CalleeHDS` / `CalleeHSDSw`), at ANY rest predicate `R` with `RestOK` (so at the tower's
+`RKD SC0 (nestKindOf F st N MONO) inl Pf` with bells in progress, the instance `restOK_rKD`, and
+not only at `RNest`, which is `Pf = ∅`), from the hypotheses of `csi_gate_ranked_soft2T` at the
+nested sample: the side facts `LoopSide` at the start state `St.empty`, the model's ranking, the
+sweeps' leaves `SweepLeftT` (through rings, track I18), the `%done` leaf `MemDoneCallS2`, the case
+`loop`, and `henv` (the table's `env` is the model's at the members, as K's loop data ask it).  So
+the one loop link that is through rings, hints and soft calls feeds the record under `hG`.  What
+it does not give: the leaves themselves at `RKD .. Pf` (`sweepMissStep_of_below` at `(P, Pf)` is
+the sweeps' callee, `LoopOwn` is still stated at `RNest`), `LoopSide` at a nested sample, `henv`. -/
+theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} (rk : Ranked (cfgRealSS2 r xs snd order kids)) {nout : Noun → NeedOrd}
+    {env : Comp.CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {R : GenRest → Prop} [RestOK SC0 inl R]
+    {P : Noun → Prop} {x : GenRest} {SCC CODE JETS CALLS JH NARY CR COLE : Noun}
+    (hs : LoopSide snd SCC CODE JETS CALLS JH NARY CR r xs order kids env R P x St.empty COLE)
+    (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
+      SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH
+        b ML CACHE)
+    (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopR r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
+      MemDoneCallS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC x st keep
+        (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
+        b ML CACHE)
+    (hleftMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs snd order kids) (St.empty : St Noun NeedOrd)).ml TOP →
+      ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
+      SweepLeftT r xs order kids inl env R P SCC x Mode.must
+        (topOf (cfgRealSS2 r xs snd order kids) (maySweep (cfgRealSS2 r xs snd order kids) St.empty)) TOP st
+        SCC CODE (C JETS CALLS) JH b ML CACHE)
+    (henv : ∀ (s : St Noun NeedOrd), compileSccIn (cfgRealSS2 r xs snd order kids) false (rk.fuel St.empty) St.empty
+      = some s → ∀ b' : Bell, b'.toNoun ∈ (cfgRealSS2 r xs snd order kids).scc →
+        env.need b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → env.sure b' = v) :
+    Compiler.SccLoopOut env R P SCC CODE JETS CALLS JH x NARY CR := by
+  obtain ⟨s, hsm, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, -⟩ :=
+    csi_gate_ranked_soft2T r xs snd order kids rk nout env R P x SCC CODE JETS CALLS JH NARY CR hs.sam hs.miss hnd
+      hs.cfg hs.bell hs.mem hs.fresh hs.scc hs.prog hs.envEq hs.ring COLE hs.cole hs.coleEnv hs.hot hs.set hs.code
+      hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0
+  exact ⟨(cfgRealSS2 r xs snd order kids).scc, s, hs.cfg.scc, hsome, hout, Compiler.compileSccIn_sure_some _ _ _ s hsm,
+    henv s hsm, M, NR, REST, NARYU, hLR.1.1, hLR.1.2.1, hLR.1.2.2.2, hNR, hNU, hus, hgate, m, hm⟩
+
+/-- `sccLoopOut_of_soft2T` at the tower's rest predicate of the kind `nestKindOf`, any bells in
+progress `Pf`: the instance the table's field asks (`SccLoopGate` is `SccLoopOut` at
+`RKD SC0 MO0 inl Pf`). -/
+example {F : FinData} {st : PSt} {N MONO SC0 : Noun} {inl : Noun → Option Nomm} {Pf : Noun → Prop} :
+    RestOK SC0 inl (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) := inferInstance
 
 end Glue
 end SkaModel

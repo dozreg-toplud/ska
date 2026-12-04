@@ -685,6 +685,7 @@ namespace Formalization
 #print axioms SkaModel.Glue.sweepMissStep_rNest
 #print axioms SkaModel.Glue.kindLeafAt_rNest
 #print axioms SkaModel.Glue.cCBelowD_rNest
+#print axioms SkaModel.Glue.sccLoopOut_of_soft2T
 #print axioms SkaModel.Glue.memDoneCallS2_rNest
 
 end Formalization
