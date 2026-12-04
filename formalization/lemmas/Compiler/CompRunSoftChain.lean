@@ -28,13 +28,37 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun}
 
-/-- **What the corpus's soft tail call takes**, at `msup`, for the rests with `E`. -/
-def SoftCallOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (msup : Option Nomm) (f : Noun) (b : Bell) :
-    Prop :=
+/-- **What the corpus's soft tail call takes**, at `msup`, for the rests with `E`: the code
+entry, no ring, the need and `sof` `&` in the model, and at every rest `x` with `E` the call's
+nouns `CallNounMT` from `x` to the rest `x0` that `+callee-need` returns (`Y x x0`, `soft` kept),
+with the push of `sof` giving `&`.
+
+K26, FINDING (executed, `tools/hoon/softcall.txt`): the old last conjunct asked the read-only
+`NeedRead ctx x b nb` at EVERY rest with `E`.  At 11 of the 20 soft calls of the corpus the callee
+is missing in `nary.cache` and `+callee-compiled` compiles its SCC, so that conjunct was false
+there.  The rest relation `Y` is a parameter with the default `Eq`: at `Eq` the conjunct is the
+old one (a read, `softCallOk_of_read`), and the old classes `SoftChainOk`, `SoftChainG` keep their
+text. -/
+def SoftCallOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (msup : Option Nomm) (f : Noun) (b : Bell)
+    (Y : GenRest → GenRest → Prop := Eq) : Prop :=
   CodePure cod env b ∧ env.ring b = Option.none ∧ ∃ nb, env.need b = some nb ∧
     env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true ∧
-    (∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)) ∧ (∃ jh, slot? 54 ctx = some jh) ∧
-    ∀ x, E x → NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRetS env msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb x
+    ∀ x, E x → ∃ x0, Y x x0 ∧ x0.soft = x.soft ∧
+      CallNounMT msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb (env.sure b).toNoun x x0 (A 1) (A 0)
+
+/-- **`SoftCallOk` of a call that reads** (the old statement of `SoftCallOk`, a hit of
+`nary.cache` or a member of `scc`): no entry of `call.cole`, and at every rest with `E` the
+read-only `NeedRead`, `SureNoun` and the push of `sof` giving `&`. -/
+theorem softCallOk_of_read (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun} {E : GenRest → Prop}
+    {msup : Option Nomm} {f : Noun} {b : Bell} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x)
+    (hcd : CodePure cod env b) (hri : env.ring b = Option.none) {nb : NeedOrd} (hnb : env.need b = some nb)
+    (hsof : env.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) b nb = true)
+    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0))
+    (hhot : ∃ jh, slot? 54 ctx = some jh)
+    (hx : ∀ x, E x → NeedRead ctx x b nb ∧ SureNoun env b x ∧ SofRetS env msup ctx (Nomm.n0 1) (Nomm.n1 f) b nb x) :
+    SoftCallOk env cod ctx E msup f b Y :=
+  ⟨hcd, hri, nb, hnb, hsof, fun x hE => ⟨x, hYr x, rfl,
+    callNounMT_of_m (callNounS_of_read h7 hcole hhot (hx x hE).1 (hx x hE).2.1 (hx x hE).2.2)⟩⟩
 
 /-- **The chain of `%7`s ending in the soft tail call**, with the `GInv` of the goal each `q`
 returns. -/
@@ -70,11 +94,11 @@ theorem comp_run_softChain (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
       (fun nex gs1 e => crxts_softFree h7 hcode env snd (XN E) Y gs1 (fun ms => yOkQ_of_S (hYS ms) _)
         (fun ms p' x mono sup hX => ⟨hX.1, hX.2.1, rfl⟩) (L gs1.soft) p hp msup region nex.goal (hres gs nex gs1 e))
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, hok, gs => by
-    obtain ⟨hcd, hri, nb, hnb, hsof, hcole, hhot, hx⟩ := hok
+    obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
-    obtain ⟨hrd, hsu, hso⟩ := hx x hE
+    obtain ⟨x0, rfl, hs0, hn⟩ := hx x hE
     exact comp_run_n2_softTailR h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b hcd nb region gs
-      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x hs hcole hhot hrd hsu hso
+      hri hnb hsof (hYS msup).refl (hYS msup).trans (fun s h => (hYS msup).softY s h) x x ((hYS msup).refl x) hs hn
 
 end Compiler
 end Formalization

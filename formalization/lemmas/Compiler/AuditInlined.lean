@@ -5,6 +5,7 @@ import lemmas.Compiler.CompTarjanBridge
 import lemmas.Compiler.CompSccOfSoftOneRun
 import lemmas.Compiler.InlGateState
 import lemmas.Compiler.CompSofValue
+import lemmas.Compiler.CompSccOfSoftOneRunSoft
 
 /-! `#print axioms` of the pill link of `+inlined` (track Q, Gaps 28). -/
 
@@ -70,3 +71,10 @@ open Formalization Formalization.Compiler
 #print axioms inlOK_ent
 #print axioms inlOf_M
 #print axioms inlOf_C
+#print axioms oneRunS_of_link
+#print axioms oneRunS_of_softChain
+#print axioms sofRetS_of_test
+#print axioms softCallOk_of_state
+#print axioms softCallOk_of_read
+#print axioms comp_run_softChain2
+#print axioms softCallOk_mem
