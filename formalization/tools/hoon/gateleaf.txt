@@ -1,0 +1,89 @@
+== gateleaf.py --driver gl.hoon ; heavy.sh 4G tools/hoon/runhoonreg.sh gl.hoon 3000 (the plain library; exit 0; the first of the two evaluations)
+gateleaf.py --sum, 2026-12-04 (track N8): the state-fact leaves at every state of the registered corpus
+(one row per state, after the `+ska-poke` of the case; every entry of `code.long-ska` of that state)
+
+case      keys     nt     nk    tin    kin  tcode  kcode    nax    nsf    sfm  nvoid     eh     nh   ebad   nbad
+boot         1      0      0      0      0      0      0      0      0      0      0      0      0      0      0
+dec          5      1      1      1      1      1      1      0      3      0      0      2      2      1      1
+add          7      1      1      1      1      1      1      0      5      0      0      4      4      1      1
+sub         10      2      2      2      2      2      2      0      7      0      0      6      8      2      4
+mul         13      2      2      2      2      2      2      0     10      0      0      8     11      2      4
+lent        16      2      2      2      2      2      2      0     13      0      0      9     12      2      4
+flop        19      2      2      2      2      2      2      0     16      0      0     10     13      2      4
+weld        22      2      2      2      2      2      2      0     19      0      0     11     14      2      4
+turn        25      2      2      2      2      2      2      0     22      0      0     12     15      2      4
+sum         28      2      2      2      2      2      2      0     25      0      0     13     17      2      4
+arms1       29      2      2      2      2      2      2      0     26      0      0     14     20      2      4
+arms2       33      2      2      2      2      2      2      0     31      0      0     16     24      2      4
+ucore       36      2      2      2      2      2      2      0     34      0      0     19     30      2      4
+u1          38      2      2      2      2      2      2      0     35      0      0     21     33      2      4
+u2          41      2      2      2      2      2      2      0     38      0      0     24     38      2      4
+u3          43      2      2      2      2      2      2      0     40      0      0     25     40      2      4
+u3b         45      2      2      2      2      2      2      0     42      0      0     26     42      2      4
+u3c         49      2      2      2      2      2      2      0     47      0      0     28     44      2      4
+u4          55      3      2      3      2      3      2      0     53      0      0     33     51      3      5
+u5          58      3      2      3      2      3      2      0     56      0      0     34     52      3      5
+u6          60      4      2      4      2      4      2      0     57      0      0     35     55      4      6
+jam        104      5      3      5      3      5      3      0    106      0      0     68    214      5      7
+cue        110      5      3      5      3      5      3      0    114      0      0     73    248      5      7
+mink       118      5      3      5      3      5      3      0    126      0      0     79    265      7     14
+scot       290      6      4      6      4      6      4      0    340      0      0    221   1959     66   2719
+ream      1357     57     24     57     24     57     24      0   1575      0      0    738   5015    173   5278
+
+states 26; trap: missing from `calls` (nt - tin), worst state: 0; means: traps with no code entry (nt - tcode), worst state: 0
+ana: `%10` at axis 0, worst state: 0; product-path callees with no entry, worst state: 0; `%void` keys, worst state: 0
+ana (4), the necessary condition of `FolMade`: entries with a hint node whose `q` has not the shape of its `body`: first state with one: dec; last state: 173 of 738 entries with a hint node (5278 places)
+
+`%mean` with NO constant on the last state: 33; trap in `calls`: 33; trap has a code entry: 33
+  bell 2000274072 trap 591368537 in-calls True has-code True
+  bell 1953686141 trap 349018698 in-calls True has-code True
+  bell 1851051239 trap 653049084 in-calls True has-code True
+  bell 1842715286 trap 583660442 in-calls True has-code True
+  bell 1842715286 trap 730251052 in-calls True has-code True
+  bell 1842715286 trap 2051404612 in-calls True has-code True
+  bell 1842715286 trap 1971929070 in-calls True has-code True
+  bell 1842715286 trap 1266871583 in-calls True has-code True
+  bell 1638456700 trap 1019483127 in-calls True has-code True
+  bell 1551470159 trap 996537155 in-calls True has-code True
+  bell 1520867803 trap 1019483127 in-calls True has-code True
+  bell 1349849941 trap 1193477307 in-calls True has-code True
+  bell 1218091756 trap 1652174041 in-calls True has-code True
+  bell 1218091756 trap 1701568753 in-calls True has-code True
+  bell 1208186649 trap 135490301 in-calls True has-code True
+  bell 1198801862 trap 1080860427 in-calls True has-code True
+  bell 1032367286 trap 43044891 in-calls True has-code True
+  bell 983783360 trap 1516586373 in-calls True has-code True
+  bell 983783360 trap 1689453371 in-calls True has-code True
+  bell 983783360 trap 1547879269 in-calls True has-code True
+  bell 700967147 trap 879534126 in-calls True has-code True
+  bell 700967147 trap 1713576824 in-calls True has-code True
+  bell 564381067 trap 1019483127 in-calls True has-code True
+  bell 508725752 trap 2112345324 in-calls True has-code True
+  bell 494378655 trap 2101851104 in-calls True has-code True
+  bell 440652737 trap 1625181978 in-calls True has-code True
+  bell 440652737 trap 2001460734 in-calls True has-code True
+  bell 440652737 trap 1994829586 in-calls True has-code True
+  bell 348411551 trap 1056395532 in-calls True has-code True
+  bell 187099714 trap 153624147 in-calls True has-code True
+  bell 187099714 trap 1400334961 in-calls True has-code True
+  bell 187099714 trap 558293901 in-calls True has-code True
+  bell 187099714 trap 136205440 in-calls True has-code True
+
+the smallest places of (4) on the last state, `[%n8x (mug bell) bytes q body]`:
+  [7.878.766 828.787.160 5 [1 [0 0] 0] 0 10]
+  [7.878.766 828.787.160 5 [1 [0 0] 0] 0 10]
+  [7.878.766 828.787.160 5 [1 [0 0] 0] 0 10] [%x3same %.y]
+
+READING (track N8).
+trap, means: hold at all 26 states, at every `%mean` of every entry, constant or not (57 on the last state,
+33 with no constant; the 4 one-bell compiles of `ream` that X4 found are among them).  At a `%mean` with NO
+constant `means` asks nothing (`meanBells` lists only constant ones) and `trap` asks the same as at a constant
+one (the trap bell is in `calls`): `+fol-loop` registers the trap's call before it looks at the product
+(line 2718, `defer &`), and `+know` puts the site of every `%mean` (line 1666).
+ana (1) (2) (3): hold at all 26 states.
+ana (4): FINDING.  `CodeAna` asks `FolMade e.nomm` of every entry, and that is FALSE from the second state on
+(`dec`, bell 997.096.941, the first `%n8x` line): under the `%mean` of `dec` the hinted formula (`body`) calls
+its loop by `[9 2 0 1]`, which `+fol-loop` turns into `[%7 [%0 1] [%2 [%0 1] [%0 2] info]]`, and the entry has
+`[%2 [%0 1] [%1 f] info]` there: `+know` (line 1548) folded the read `[%0 2]` of the known battery into a
+literal and kept `body`.  A run of `+fol-loop` on `[0 2]` gives `[%0 2]` whatever its state, so no run gives
+this nomm.  The proofs read only `NoAx0` of `FolMade` (`folMade_noAx0`), which holds (column nax).
