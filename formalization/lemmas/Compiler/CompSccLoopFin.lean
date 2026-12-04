@@ -28,7 +28,9 @@ variable {N : Type} [DecidableEq N]
 relates to the model's fold of `member`.  Track I10: with an invariant `I` of `map-local` indexed by
 the LIST of the members done so far (`hI`: a step of the member gate at `b` from `R` and `I done`
 gives `I (b :: done)`; `R` itself reads no list), which the fold carries from `done` to
-`l.reverse ++ done`.  The default `I` is the trivial one, so a caller that has no such invariant
+`l.reverse ++ done`.  Track I14: `I` also reads the MODEL STATE of the fold at that moment (`hI`
+gives it at the state after `member`), so that an invariant can say which state of the pass each
+member was compiled at.  The default `I` is the trivial one, so a caller that has no such invariant
 passes nothing. -/
 theorem fin_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (ctx : Noun) (top : Noun → N) (TOP : Noun) (mode : Mode) (MODE : Noun) (keep : Bool)
@@ -36,17 +38,17 @@ theorem fin_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option 
     (hg : ∀ b ML CA, b ∈ c.scc → ∀ CHG ML' CA',
       nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
       g b (C ML CA) = some (C ML' CA'))
-    (I : List Noun → Noun → Prop := fun _ _ => True)
+    (I : List Noun → St Noun N → Noun → Prop := fun _ _ _ => True)
     (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
-      I done ML →
+      I done st ML →
       nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
-      I (b :: done) ML' := by intros; trivial) :
+      I (b :: done) (member c top b mode keep st).2 ML' := by intros; trivial) :
     ∀ (l : List Noun), (∀ b ∈ l, b ∈ c.scc) → ∀ (st : St Noun N) (ML CA : Noun), R st.ml st.sure ML CA →
-      ∀ (done : List Noun), I done ML →
+      ∀ (done : List Noun), I done st ML →
       ∃ ML' CA', l.foldlM (fun acc x => g x acc) (C ML CA) = some (C ML' CA') ∧
         R (l.foldl (fun st b => (member c top b mode keep st).2) st).ml
           (l.foldl (fun st b => (member c top b mode keep st).2) st).sure ML' CA' ∧
-        I (l.reverse ++ done) ML' := by
+        I (l.reverse ++ done) (l.foldl (fun st b => (member c top b mode keep st).2) st) ML' := by
   intro l
   induction l with
   | nil => intro _ st ML CA hR done hd; exact ⟨ML, CA, rfl, hR, by simpa using hd⟩
@@ -89,18 +91,18 @@ theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
     (p : LoopP) (hm : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64))
     (hscc : SccN c p.SCC) (keep : Bool) (st : St Noun N) (ML CA : Noun)
     (hR : R st.ml st.sure ML CA)
-    (I : List Noun → Noun → Prop := fun _ _ => True)
+    (I : List Noun → St Noun N → Noun → Prop := fun _ _ _ => True)
     (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
-      I done ML →
+      I done st ML →
       nock (C memBody (C (memSam b (A 0x656e6f64) (loob keep) ML (A 0) CA) p.ctx)) memBody
         = some (C CHG (C ML' CA')) →
-      I (b :: done) ML' := by intros; trivial)
-    (done : List Noun := []) (hd : I done ML := by trivial) :
+      I (b :: done) (member c (fun _ => c.none) b Mode.done keep st).2 ML' := by intros; trivial)
+    (done : List Noun := []) (hd : I done st ML := by trivial) :
     ∃ ML' CA', R (final c keep st).ml (final c keep st).sure ML' CA' ∧
       (∀ NARY REST NARYU, CA' = C NARY REST →
         nock (C by.uni.battery (C ML' (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
         nock (C fBody (C (C (loob keep) (C ML CA)) p.sm)) fBody = some (C ML' (C NARYU REST))) ∧
-      I (c.scc.reverse ++ done) ML' := by
+      I (c.scc.reverse ++ done) (final c keep st) ML' := by
   let FC := C fBody (C (C (loob keep) (C ML CA)) p.sm)
   let g : Noun → Noun → Option Noun := fun x acc => nock (C fGate (C (C x acc) FC)) fGate
   have hg : ∀ b ML1 CA1, b ∈ c.scc → ∀ CHG ML' CA',
@@ -132,28 +134,33 @@ theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
 
 /-! ## The invariant of the final pass, as one parameter of the loop's gates -/
 
-/-- **A list-indexed invariant of `map-local` for the final pass** (track I11): `I done ML` speaks of
-the members `done` so far.  It holds of any `map-local` at no member (`nil`: the final pass starts on
-the `map-local` of the sweeps), and a step of the member gate on `%done` with `keep` `&` at `b`, from
-`R` and `I done`, gives `I (b :: done)` (`step`: the hypothesis `hI` of `fin_fold` and `fin_scc_gate`).
-Every gate above `fin_scc_gate` (`trap_loop`, `csf_fix_loop`, `csi_gate_loop`, `csi_gate_loop_d`,
-`csi_gate_ranked` and their copies, `csi_gate_ranked_dec`, `csi_gate_ranked_soft2F`) takes one as a
-trailing parameter, `DoneInv.triv` by default, and returns `J.I c.scc.reverse M` of the map `M` it
-returns as its last conjunct. -/
+/-- **A list-indexed invariant of `map-local` for the final pass** (track I11; the model states since
+track I14): `I s0 done st ML` speaks of the members `done` so far, of the model state `s0` the final
+pass STARTED from (the state the sweeps left) and of the model state `st` it has reached.  It holds
+of any `map-local` at no member and at the start state itself (`nil`: the final pass starts on the
+`map-local` of the sweeps), and a step of the member gate on `%done` with `keep` `&` at `b`, from
+`R` and `I s0 done st`, gives `I s0 (b :: done)` at the state after the model's `member` (`step`: the
+hypothesis `hI` of `fin_fold` and `fin_scc_gate`).  The start state is a parameter because `nil`
+holds at every state: without it the invariant could not say "reached from the state the sweeps
+left".  Every gate above `fin_scc_gate` (`trap_loop`, `csf_fix_loop`, `csi_gate_loop`,
+`csi_gate_loop_d`, `csi_gate_ranked` and their copies, `csi_gate_ranked_dec`,
+`csi_gate_ranked_soft2F`) takes one as a trailing parameter, `DoneInv.triv` by default, and returns
+as its last conjunct `J.I sw c.scc.reverse s M` of the map `M` it returns, the state `sw` the sweeps
+left (`sweepsOf`) and the final state `s`. -/
 structure DoneInv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (ctx : Noun) where
-  I : List Noun → Noun → Prop
-  nil : ∀ ML, I [] ML
-  step : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
-    I done ML →
+  I : St Noun N → List Noun → St Noun N → Noun → Prop
+  nil : ∀ s0 ML, I s0 [] s0 ML
+  step : ∀ (s0 : St Noun N) (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc →
+    R st.ml st.sure ML CA → I s0 done st ML →
     nock (C memBody (C (memSam b (A 0x656e6f64) (loob true) ML (A 0) CA) ctx)) memBody
       = some (C CHG (C ML' CA')) →
-    I (b :: done) ML'
+    I s0 (b :: done) (member c (fun _ => c.none) b Mode.done true st).2 ML'
 
 /-- The trivial invariant: the default of every gate. -/
 def DoneInv.triv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (ctx : Noun) : DoneInv c R ctx :=
-  ⟨fun _ _ => True, fun _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
+  ⟨fun _ _ _ _ => True, fun _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
 
 /-! ## The `%may` sweep -/
 

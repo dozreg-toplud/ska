@@ -65,7 +65,7 @@ theorem csi_gate_loop_np {N : Type} [DecidableEq N] (c : Cfg Noun N) (R : (Noun 
     ∃ M CA', R s.ml s.sure M CA' ∧ (∀ NARY REST NARYU, CA' = C NARY REST →
       nock (C by.uni.battery (C M (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
       nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST))) ∧
-      J.I c.scc.reverse M :=
+      ∃ sw, sweepsOf c fuel st0 = some sw ∧ J.I sw c.scc.reverse s M :=
   csi_gate_loop c R SCC LONG JH CA0 KIDS ORD hlevy hkidsP hdn p hp hR0 hmay hdone st0 hmust hkids hscc hrd hord hsub hdfs (fun _ _ => printId_pill _) hR fuel s hs J
 
 /-- `csi_gate_loop_d` with `PrintId` discharged (`printId_pill`). -/
@@ -79,7 +79,7 @@ theorem csi_gate_loop_d_np (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
     ∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
       IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
       nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-        = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M :=
+        = some (C M (C NARYU REST)) ∧ ∃ sw, sweepsOf c fuel st0 = some sw ∧ J.I sw c.scc.reverse s M :=
   csi_gate_loop_d c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 fuel s hs J
 
 /-- `csi_gate_ranked` with `PrintId` discharged (`printId_pill`). -/
@@ -94,7 +94,8 @@ theorem csi_gate_ranked_np (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
       ∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-          = some (C M (C NARYU REST)) ∧ J.I c.scc.reverse M :=
+          = some (C M (C NARYU REST)) ∧
+          ∃ sw, sweepsOf c (r.fuel st0) st0 = some sw ∧ J.I sw c.scc.reverse s M :=
   csi_gate_ranked c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J
 
 /-- `hcsi_of_loop` with `PrintId` discharged (`printId_pill`). -/

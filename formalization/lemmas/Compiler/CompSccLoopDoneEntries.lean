@@ -22,10 +22,11 @@ real straight at its own bell, so the content is a statement about the members d
   step is `mlDone_step` at `memDoneEnt_realS2`, so after `final` every member has its `FinEnt`
   entry, and every value of `map-local` is one (`mlDone_all`) when the model's keys are members.
 
-NOT done: the parameter is not yet threaded ABOVE `fin_scc_gate` (`trap_loop`, `csf_fix_loop`,
-`csi_gate_loop`, `csi_gate_loop_d` / `csi_gate_ranked` with their `mlstr.py` copies,
-`csi_gate_ranked_dec`, `csi_gate_ranked_soft2F`): each takes `I`, `hI` and returns the conjunct
-`I (c.scc.reverse ++ []) M` beside `R`; `trap_loop` is the one place that calls `fin_scc_gate`. -/
+Track I14: the invariant also reads the model state.  `PassEnt W f s0 l k v`: `k` is in `l` and `W`
+holds at the state the fold of `f` over the members before `k` reaches from `s0`; `PassDone`: the
+state reached is the fold over the members done, each of which has its `PassEnt` value
+(`passDone_nil`, `passDone_step`).  The parameter is threaded above `fin_scc_gate` since track I11
+(`DoneInv`, `CompSccLoopFin.lean`; `doneInvS2`, `CompSccLoopSoft2Ent.lean`). -/
 
 namespace Formalization
 namespace Compiler
@@ -73,11 +74,43 @@ theorem mlDone_all {W : Noun → Noun → Prop} {done : List Noun} {ML : Noun} (
   rw [Get.unique hm hv hw]
   exact hW
 
+/-! ## The entries, each at its state of the pass (track I14) -/
+
+/-- **The entry of `k` in a pass over `l` from the state `s0`**: `k` is in `l`, and `W` relates `k`
+and `v` at the state the fold of `f` over the members BEFORE `k` reaches from `s0`. -/
+def PassEnt {σ : Type} (W : σ → Noun → Noun → Prop) (f : σ → Noun → σ) (s0 : σ) (l : List Noun) (k v : Noun) :
+    Prop :=
+  ∃ pre post, l = pre ++ k :: post ∧ W (pre.foldl f s0) k v
+
+/-- **The invariant of a pass with its states**: the state reached is the fold of `f` over the
+members done so far (in the order of the pass) from `s0`, and each of them has in `map-local` its
+`PassEnt` value. -/
+def PassDone {σ : Type} (W : σ → Noun → Noun → Prop) (f : σ → Noun → σ) (s0 : σ) (done : List Noun) (st : σ)
+    (ML : Noun) : Prop :=
+  st = done.reverse.foldl f s0 ∧ MlDone (PassEnt W f s0 done.reverse) done ML
+
+theorem passDone_nil {σ : Type} (W : σ → Noun → Noun → Prop) (f : σ → Noun → σ) (s0 : σ) (ML : Noun) :
+    PassDone W f s0 [] s0 ML := ⟨rfl, mlDone_nil _ _⟩
+
+/-- **A step that puts at its member the value `W` gives at the state before the step keeps
+`PassDone`**, at the state after the step. -/
+theorem passDone_step {σ : Type} {W : σ → Noun → Noun → Prop} {f : σ → Noun → σ} {s0 st : σ} {done : List Noun}
+    {ML ML' b : Noun} (h : PassDone W f s0 done st ML) (hm : IsMap mugF ML)
+    (hv : ∃ v, putF mugF b v ML = some ML' ∧ W st b v) : PassDone W f s0 (b :: done) (f st b) ML' := by
+  obtain ⟨rfl, hd⟩ := h
+  obtain ⟨v, hp, hw⟩ := hv
+  refine ⟨by simp [List.foldl_append], ?_⟩
+  refine mlDone_step (W := PassEnt W f s0 (b :: done).reverse) (fun k hk => ?_) hm
+    ⟨v, hp, done.reverse, [], by simp, hw⟩
+  obtain ⟨v', hg, pre, post, e, hw'⟩ := hd k hk
+  exact ⟨v', hg, pre, post ++ [b], by simp [e], hw'⟩
+
 /-- **The final pass on the soft model, with its entries** (track I10): `fin_scc_gate` at the
-`%done` gate `memGate_done_realS2` with the list-indexed invariant `MlDone (FinEnt ..)` (the step is
-`mlDone_step` at `memDoneEnt_realS2`).  After `final`, every member has a value in `map-local` that
-is the noun of `finishLFCS2` at the data of its `%done` compile (`FinEnt`), and every value of
-`map-local` is such a noun when the model's map has keys only at members. -/
+`%done` gate `memGate_done_realS2` with the list-indexed invariant `PassDone (FinEnt ..)` (the step
+is `passDone_step` at `memDoneEnt_realS2`).  After `final`, every member has a value in `map-local`
+that is the noun of `finishLFCS2` at the data of its `%done` compile (`FinEnt`) on the state the
+pass had reached at that member (`PassEnt`, track I14), and every value of `map-local` is such a
+noun when the model's map has keys only at members. -/
 theorem fin_scc_entries (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop)
     (S : Noun) (x : GenRest)
@@ -100,14 +133,20 @@ theorem fin_scc_entries (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
         nock (C by.uni.battery (C ML' (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
         nock (C fBody (C (C (loob keep) (C ML CA))
           (⟨DN, KIDS, SCC, C CODE LSR, JH, CACHE0, TOP, MAY, ORD⟩ : LoopP).sm)) fBody = some (C ML' (C NARYU REST))) ∧
-      MlDone (FinEnt r snd order kids) (cfgRealS2 r snd order kids).scc ML' ∧
+      MlDone (PassEnt (FinEnt r snd order kids)
+          (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
+            keep st).2) st (cfgRealS2 r snd order kids).scc) (cfgRealS2 r snd order kids).scc ML' ∧
       ((∀ k, k ∉ (cfgRealS2 r snd order kids).scc → (final (cfgRealS2 r snd order kids) keep st).ml k = none) →
-        ∀ k v, Get ML' k v → FinEnt r snd order kids k v) := by
+        ∀ k v, Get ML' k v → PassEnt (FinEnt r snd order kids)
+          (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
+            keep st).2) st (cfgRealS2 r snd order kids).scc k v) := by
   have hm := memGate_done_realS2 r snd order kids outC nout envK RR P S x hRR hS hxS DN KIDS (A 0) csiBody SCC CODE
     LSR JH CACHE0 hcall hfg
   obtain ⟨ML', CA', hR', hgate, hd⟩ := fin_scc_gate (cfgRealS2 r snd order kids) _
     ⟨DN, KIDS, SCC, C CODE LSR, JH, CACHE0, TOP, MAY, ORD⟩ hm hscc keep st ML CA hR
-    (MlDone (FinEnt r snd order kids))
+    (PassDone (FinEnt r snd order kids)
+      (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
+        keep st).2) st)
     (fun done st b ML CA CHG ML1 CA1 hb hR hJ hn => by
       obtain ⟨ML2, CA2, h1, -, hv⟩ := memDoneEnt_realS2 r snd order kids outC nout envK RR P S x hRR hS hxS DN KIDS
         (A 0) csiBody SCC CODE LSR JH CACHE0 hcall hfg st keep b ML CA hb hR
@@ -116,10 +155,14 @@ theorem fin_scc_entries (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
         simp only [Noun.cell.injEq] at e
         exact e.2.1
       subst e2
-      exact mlDone_step hJ hR.1.1.1 hv)
-    [] (mlDone_nil _ _)
-  have hd' : MlDone (FinEnt r snd order kids) (cfgRealS2 r snd order kids).scc ML' :=
-    fun k hk => hd k (by simpa using hk)
+      exact passDone_step hJ hR.1.1.1 hv)
+    [] (passDone_nil _ _ _ _)
+  have hd' : MlDone (PassEnt (FinEnt r snd order kids)
+      (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
+        keep st).2) st (cfgRealS2 r snd order kids).scc) (cfgRealS2 r snd order kids).scc ML' :=
+    fun k hk => by
+      obtain ⟨v, hg, hw⟩ := hd.2 k (by simpa using hk)
+      exact ⟨v, hg, by simpa using hw⟩
   refine ⟨ML', CA', hR', hgate, hd', fun hout k v hv => ?_⟩
   refine mlDone_all hR'.1.1.1 hd' (fun k v hv => ?_) k v hv
   obtain ⟨n, t, hn, -⟩ := hR'.1.1.2.1 k v hv
