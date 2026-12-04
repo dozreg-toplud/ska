@@ -1593,7 +1593,9 @@ cache the gate returns `[NR MO SC INL' SU]` with the same `SC`; `inlKeep_closed`
 over the reached subgraph; no pill link), at its four call sites; `calls` of an old bell does not
 change.  STILL OPEN for a callee with no soft event (the two other hypotheses of
 `oneRunS_of_run`): `hrun`, the class theorem at `mono` `|` with hints (the direct call of
-`CompRunDirectRingN.lean` at any `R`, `runhintmclass.py` with `mo` a variable), and `hsim`, the
+`CompRunDirectRingN.lean` at any `R`: DONE for the link, `comp_run_n2_directNTTG` with the model
+equations `hRc`, `hRd`, and `PartRTNR` is `PartRTR` at `R`; left: `res_n2_directNR` at `R`,
+`runhintmclass.py` with `mo` a variable, `%mean` at `|` under a constant), and `hsim`, the
 model equation `runLCS2 .. (ofGen g) = (R ..).map embS`.
 
 

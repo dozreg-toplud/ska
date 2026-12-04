@@ -7821,6 +7821,18 @@ import only its theorems.  So:
        asks: `inl_gate_fuel` gives `InlCoh` of the new cache, and `eMD_start` asks `InlKeep`
        (the fields `nary`, `mono`, `sccs`, `sure` unchanged), which `GateP` does not say.
        `OneRunS` is still a hypothesis.
+       K17 (2026-12-04): `OneRunS` is a THEOREM from four named facts, `oneRunS_of_run`
+       (`Compiler/CompSccOfSoftOneRun.lean`).  The gate: `sccs.cache` is closed under `calls`
+       where `+inlined` runs (`SccsClosed`; EXECUTED first, `tools/hoon/sccsclosed.py`: 23 994
+       calls of the `+scc-of` inside `+inlined` all hit and return the same noun), so the gate
+       returns the same `sccs` noun (`inl_pill_closed`, through `sccQ_closed`, the first
+       instance of `SccQ`, on the hit branch only) and `InlKeep` holds as stated
+       (`inlKeep_closed`).  The direct call at `mono` `|` is against any run `R`
+       (`comp_run_n2_directNTTG` with the model equations `hRc`, `hRd`; `PartRTNR` is `PartRTR`
+       at `R`).  OPEN: `SccsClosed` and `InlCoh` at the miss rests as state invariants (no
+       `PGood*` carries them), `res_n2_directNR` at `R`, `runhintmclass.py` with `mo` a
+       variable and `%mean` at `|` under a constant (`hrun`), the model equation with `runLCS2`
+       (`hsim`).
 22. **The ledger** (track G, 2026-11-27, `LEDGER.md`, `lemmas/Glue/`).  `LEDGER.md` traces
     every field of `Gap` (`Assembly.lean`) down to its open leaves, with the mismatches
     between the shapes the fields need and the shapes the tracks prove (M1 to M18), and the

@@ -206,3 +206,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.crxts_mean_konst
 #print axioms Formalization.Compiler.comp_run_mean_no
 #print axioms Formalization.Compiler.partH_mean_no
+#print axioms Formalization.Compiler.comp_run_n2_directNTTG
+#print axioms Formalization.Compiler.comp_run_n2_callNTTG
+#print axioms Formalization.Compiler.comp_run_n2_dropNTR

@@ -188,7 +188,8 @@ theorem comp_run_dirTNG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : sl
     have P := comp_run_dirTNG h7 hcode env E Y hY p h.1 msup region hdp
     have Q := comp_run_dirTNG h7 hcode env E Y hY q h.2 msup region hdq
     exact ⟨fun goal g hi => comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro key nb hE rfl
-        hnb hsof goal g hi, res_n2_directNR P.res Q.res key hnb hsof, pastAt_code h7 hcode env hc⟩
+        hnb hsof (fun goal hdr => crd_model_n2NR env msup p q b key nb goal region hdr hnb hsof)
+        (fun laz th hpu hne => crd_model_dropNR env msup p q b key laz th region hpu hne) goal g hi, res_n2_directNR P.res Q.res key hnb hsof, pastAt_code h7 hcode env hc⟩
   | Nomm.n3 p, h, msup, region, hd => by
     have hc := callCode_of_dirTNG (ctx := ctx) _ h msup hd
     simp only [DirOk] at h; simp only [DirCallsTNG] at hd
