@@ -239,3 +239,6 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.sweepMissStep_of_below
 #print axioms Formalization.Compiler.memDoneCallS2_of_link
 #print axioms Formalization.Compiler.memDoneCallS2_of_softChain
+-- track K34: the value of `sof` at a call, soft or not
+#check @Formalization.Compiler.sofRetS_test
+#print axioms Formalization.Compiler.sofRetS_test
