@@ -21,6 +21,12 @@ start state `St.empty`, with no bell in progress (`P := fun _ => False`), at the
 
 What stays a leaf of `LoopHyp` after this file: `ranked`, `loop` (the case split against the
 one-bell SCC), `sweepMay`, `sweepMust`, `doneCall`, `fdata`, `nested`.
+
+* **`sccGate_one`**: the gate fact of `SccCase.one` (the SCC of one bell with no self call) from
+  the VALUE of the gate as `csi_gate_one_soft` gives it, in the shape of `sccGate_loop`: the entry
+  of the bell is a `FinW` by the leaf `hF`, the other pairs by the leaf `hnest`, `mono.cache` by
+  `hmono`.  The hypotheses of `csi_gate_one_soft` itself (the gate `+inlined`, the run link, the
+  model's answers: `OneRunS`, tracks K18, K19, N2) are not discharged here.
 -/
 
 set_option linter.unusedVariables false
@@ -114,6 +120,52 @@ theorem loopSide_of {snd : Nomm → NeedOrd → Bool} {SCC CODE JETS CALLS JH NA
   · have ex : (⟨C NARY CR, x.soft, x.sofs⟩ : GenRest) = x := by
       cases x; simp only at hxc; subst hxc; rfl
     rw [ex]; exact hRK
+
+/-! ## The one-bell case -/
+
+/-- **THE ONE-BELL CASE, DECODED: `SccCase.one`'s gate fact from the value of the gate**
+(`csi_gate_one_soft`, `Compiler/CompSccOfSoftOne.lean`, whose conclusion is `hgate`: on an SCC of
+one bell with no self call the gate is the final pass alone, and returns the one-entry map of the
+straight of `finishLFCS2` at `(finish ~)`, and the cache `[C1 C2 C3 C4 SURE']` of the run with that
+entry put into `nary`).  As `sccGate_loop`: the entry of the member is a `FinW` by `hF` (the data
+of the `%done` compile is `F`'s, with no pessimized need: the bell has no entry before), and the
+rest of the new `nary.cache` by the leaf `hnest` (the cache `C1` the member's run leaves holds old
+pairs and `FinW`s: the nested compiles) and `hmono` (`mono.cache` kept by the run). -/
+theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
+    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (cape : Cape) (DATA FOL : Noun)
+    (hone : FinMap.setNoun sc = setOne (C (C cape.toNoun DATA) FOL))
+    (nm : Nomm) (env : Comp.CallEnv) (ord : NeedOrd) (C1 C2 C3 C4 SURE' : Noun)
+    (hgate : nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL))
+        (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
+      = (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).bind fun s =>
+          (putF mugF (C (C cape.toNoun DATA) FOL) s.toNoun C1).map fun NARYU =>
+            C (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) (cacheN NARYU C2 C3 C4 SURE'))
+    (hmap : IsMap mugF C1)
+    (hF : F st ⟨Sock.mk cape DATA, FOL⟩ env nm ord none)
+    (hreal : (realOf st.long.code ⟨Sock.mk cape DATA, FOL⟩).isSome)
+    (hmono : C2 = c0.mono.toNoun Straight.toNoun)
+    (hnest : ∀ k v, Get C1 k v → Get (c0.nary.toNoun Straight.toNoun) k v ∨ FinW F st k v) :
+    SccGate F st sc c0 := by
+  intro M CA' hn
+  rw [hone, hgate] at hn
+  cases hfin : Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+      (fun n => Comp.bakeNeed n (Sock.mk cape DATA)) with
+  | none => rw [hfin] at hn; simp at hn
+  | some s =>
+    rw [hfin] at hn
+    obtain ⟨out, hput, -, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
+    simp only [Option.bind_some, hput, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hn
+    obtain ⟨rfl, rfl⟩ := hn
+    subst hmono
+    refine ⟨out, C C3 (C C4 SURE'), rfl, fun k v hg => ?_, fun k v hg => ?_⟩
+    · rcases Get_node.1 hg with ⟨rfl, rfl⟩ | h | h
+      · exact (hget _ _).2 (Or.inl ⟨rfl, rfl⟩)
+      · exact absurd h Get_atom
+      · exact absurd h Get_atom
+    · rcases (hget k v).1 hg with ⟨rfl, rfl⟩ | ⟨-, h⟩
+      · exact Or.inr ⟨⟨Sock.mk cape DATA, FOL⟩, env, nm, ord, none, cape, DATA, s, rfl, rfl, hF, rfl, hreal, hfin⟩
+      · exact hnest k v h
 
 end Glue
 end SkaModel
