@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompMonoLinkSccs
 import lemmas.Compiler.PokeLinkGlue
 import lemmas.Compiler.PokeLinkJetsCole
+import lemmas.Compiler.CompInlinedL6
 
 /-!
 # The gate's record at `PGood6`, and track P's top over `PGood6` with it (README Gaps 19 (g))
@@ -122,6 +123,12 @@ structure GateRest8 (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   agree : AgreeE env (cuRest CA)
   rest : RK (sccsNoun st.cache.sccs) inl (cuRest CA)
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
+  /-- **the chain's `inl` is the state's** (N4): where every entry of the state's `inl.cache` is
+  the model's nomm of its key (`InlEnt (inlSt ..)`: every reached state, `reachInl_of`), `inl` is
+  that model, `inlSt` of the state's table.  At a `PGood6` state that no poke reaches the entries
+  of `inl.cache` are arbitrary nomms, `rest` then excludes `inl = inlSt ..`, and the record keeps
+  its choice of `inl` there -/
+  inlIs : InlEnt (inlSt st.long.code) st.cache.rest.1 → inl = inlSt st.long.code
   /-- the top loop's data with its gates proved (I, A) -/
   top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
     st.hot (cacheNoun st.cache)
@@ -417,6 +424,16 @@ theorem cacheGood_of_rest {Cls : Straight (TreapMap mugF) → Prop} {st : PSt}
   exact cacheGood_of_gate hA hR (hs ▸ g2.cache.sccs) hK.1 hK.2
     (fun b' s hb' => g2.cache.monoKeys b' s (by rw [← hm]; exact hb')) (hs ▸ hg.good5.sccsIs)
 
+/-- **The `inl.cache` of a cache whose rest has `RK`**: every entry is `inl`'s nomm of its key
+(the clause `InlEnt` of `RInl`, read on the model's cache). -/
+theorem inlEnt_of_rest {c : Cache FinMap (TreapMap mugF) (Noun × Noun)} {SC0 : Noun} {inl : Noun → Option Nomm}
+    (hR : RK SC0 inl (cuRest (cacheNoun c))) : InlEnt inl c.rest.1 := by
+  obtain ⟨⟨NR, MO, INL, SU, hc, -, hE⟩, -⟩ := hR
+  change cacheNoun c = cacheN NR MO SC0 INL SU at hc
+  simp only [cacheNoun, cacheN, Noun.cell.injEq] at hc
+  rw [hc.2.2.2.1]
+  exact hE
+
 /-- **`UnaryCacheKeeps6` from the record and the leaf `UnaryRestKeys6`.** -/
 theorem unaryCacheKeeps6_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) Noun Noun (Noun × Noun)}
     {Cls : Straight (TreapMap mugF) → Prop} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP fl)
@@ -500,6 +517,58 @@ theorem good3_full_stepK {W : PSt → Bell → Prop} (hK : SkaKeeps Ar) (hU : Un
     · obtain ⟨r', hr', e⟩ := Option.map_eq_some_iff.1 hp'
       cases e
       exact cacheGood_mono hroot _ (hC r q r' e1 e3 hr')
+
+/-- **The model's `%full` keeps the state clause of `inl.cache`** (N4): `InlEnt (inlSt ..)` at the
+new state from the old one.  The table grows (`inlSt_addsTo`: an entry sits at an old key,
+`CacheGood.inlKeys`, and the model's nomm of an old key is the same on the grown table), `+scc-of`
+and `+jet-root` do not touch `inl.cache`, and `+compile-unary` at the mid state keeps the clause
+(`hUI`, asked where `W` holds; K's gate gives it, `Glue.unaryInl_of_gate8`). -/
+theorem inl_full_stepK {W : PSt → Bell → Prop}
+    (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf)
+    (hSA : Ar.sccOf = sccOfP)
+    (hK : SkaKeeps Ar) (hO : SccOfKeeps Ar) (hSI : SccOfIsK Ar) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
+    (hUI : ∀ (st : PSt) b e r, W st b → PGood6 Cls st → FinMap.get st.long.code b = some e →
+      Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+      InlEnt (inlSt st.long.code) st.cache.rest.1 → InlEnt (inlSt st.long.code) r.2.rest.1)
+    (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
+    (hg : PGood6 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st'))
+    (hW : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
+      Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
+      W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1)
+    (hI : InlEnt (inlSt st.long.code) st.cache.rest.1) : InlEnt (inlSt st'.long.code) st'.cache.rest.1 := by
+  simp only [pokeS] at h
+  obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
+  have e1' := e1
+  rw [hA] at e1'
+  obtain ⟨E, n, bg, reg', hbg, hEv, hcode, -⟩ := anaArmP_bake e1'
+  have hAT := addsTo_addCode st.long.code bg.1
+  rw [← hcode] at hAT
+  have g2 := hg.good5.good4.good3.good2
+  have hmidI : InlEnt (inlSt r.2.1.code) st.cache.rest.1 := fun k v hv => by
+    obtain ⟨nm, hn, rfl⟩ := hI k v hv
+    obtain ⟨b, e, -, rfl, he, -⟩ := g2.cache.inlKeys k _ (get_of_getF g2.cache.inlMap hv)
+    exact ⟨nm, inlSt_addsTo hAT g2.closed ⟨e, he⟩ hn, rfl⟩
+  split at h
+  · cases h
+    exact hmidI
+  · obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
+    cases e
+    unfold compileStep at hp
+    obtain ⟨q, e3, hp⟩ := Option.bind_eq_some_iff.1 hp
+    obtain ⟨p', hp', e⟩ := Option.map_eq_some_iff.1 hp
+    cases e
+    simp only [if_true] at hp'
+    have hmid := good6_mid hA hK hO hSI hTE hJC st s f hg r e1 q e3
+    obtain ⟨⟨eb, heb⟩, hq⟩ := mid_key hA hSA st s f hg.good5 r e1 q e3
+    unfold compiledMono at hp'
+    split at hp'
+    · cases hp'
+      exact hmidI
+    · obtain ⟨r', hr', e⟩ := Option.map_eq_some_iff.1 hp'
+      cases e
+      rw [hq] at hr'
+      exact hUI { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 eb r'
+        (hW r q e1 e3) hmid heb hr' hmidI
 
 /-- **The model's `%full` keeps `PGood6`**, with `UnaryCacheKeeps6` and `UnarySccsIs6` (P's
 `good6_full_step`; the two calls at the mid state through `mid_key`).  The three leaves are

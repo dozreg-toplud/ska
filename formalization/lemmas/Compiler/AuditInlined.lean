@@ -86,3 +86,7 @@ open Formalization Formalization.Compiler
 #print axioms callOkTNG_one
 #print axioms oneRunS_of_calls
 #print axioms oneCalleeS_of_calls
+#print axioms sccSet_addsTo
+#print axioms inlSt_addsTo
+#print axioms inlEnt_of_rest
+#print axioms inl_full_stepK

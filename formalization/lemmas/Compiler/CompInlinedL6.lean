@@ -258,5 +258,83 @@ theorem inlCohM_jets {T : FinMap Bell (VarEntry FinMap)} (hC : CodeClosed T) (hI
     exact hc.trans (Reach.step ⟨e, he, hI c e he c' hc', e', he'⟩ (Reach.refl c'))
   · exact Classical.byContradiction fun hne => h2 (hS b c hc hne)
 
+/-! ## The model of `+inlined` as a function of the state's table (N3; moved here by N4) -/
+
+/-- The table's `calls` as a test: `d` is in the `calls` of the key `c` (false off the keys). -/
+noncomputable def callsOf (T : FinMap Bell (VarEntry FinMap)) (c d : Bell) : Bool :=
+  match FinMap.get T c with
+  | some e => (FinMap.get e.calls d).isSome
+  | none => false
+
+/-- The singleton test `?=([* ~ ~] s)` of the SCC of `c` in the table. -/
+noncomputable def singleOf (T : FinMap Bell (VarEntry FinMap)) (c : Bell) : Bool :=
+  sing (FinMap.setNoun (sccSet T c))
+
+theorem callsOf_of (T : FinMap Bell (VarEntry FinMap)) : CallsOf T (callsOf T) := by
+  intro c e he d
+  cases h : FinMap.get e.calls d <;> simp [callsOf, he, h]
+
+/-- **The model of `+inlined` as the chain's `inl`** (N3): at the noun of a bell, what `inlinedM`
+answers at the fuels where it answers (`inlinedM_det`: one nomm); `none` elsewhere. -/
+noncomputable def inlOf (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot single : Bell → Bool)
+    (k : Noun) : Option Nomm :=
+  open Classical in
+  if h : ∃ nm : Nomm, ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm
+  then some h.choose else none
+
+/-- `inlOf` answers only with the model (`InlGateSt.inlM`). -/
+theorem inlOf_M {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {k : Noun}
+    {nm : Nomm} (h : inlOf code calls hot single k = some nm) :
+    ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm := by
+  unfold inlOf at h
+  split at h
+  · next hx =>
+    cases h
+    exact hx.choose_spec
+  · cases h
+
+/-- What the model computes at a bell is `inlOf` of its noun (`InlGateSt.inlC`). -/
+theorem inlOf_C {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {b : Bell}
+    {f : Nat} {nm : Nomm} (h : inlinedM code calls hot single f b = some nm) :
+    inlOf code calls hot single b.toNoun = some nm := by
+  have hx : ∃ m : Nomm, ∃ (b' : Bell) (f : Nat), b.toNoun = b'.toNoun ∧ inlinedM code calls hot single f b' = some m :=
+    ⟨nm, b, f, rfl, h⟩
+  unfold inlOf
+  rw [dif_pos hx]
+  obtain ⟨b', f', hk, hm⟩ := hx.choose_spec
+  rw [← inl_bell_inj hk] at hm
+  rw [inlinedM_det hm h]
+
+/-- **The `inl` of a state with `jets-hot = ~`** (N4): the model of `+inlined` on the state's code
+table, with the table's own `calls` and SCCs and no hot jet.  It is the `inl` the gate records fix
+where `inl.cache` holds only its nomms (`GateRest8.inlIs`, `GateRestH.inlIs`). -/
+noncomputable def inlSt (T : FinMap Bell (VarEntry FinMap)) : Noun → Option Nomm :=
+  inlOf (nmOf T) (callsOf T) (fun _ => false) (singleOf T)
+
+open Classical in
+/-- The SCC of an old key is the same set on the grown table (`inScc_old`). -/
+theorem sccSet_addsTo {T nc T' : FinMap Bell (VarEntry FinMap)} (hA : AddsTo T nc T') (hC : CodeClosed T) {c : Bell}
+    (hc : ∃ e, FinMap.get T c = some e) : sccSet T' c = sccSet T c := by
+  obtain ⟨e, he⟩ := hc
+  apply Subtype.ext
+  funext x
+  show (if InScc T' c x then some () else none) = (if InScc T c x then some () else none)
+  have h := inScc_old hA hC (b := c) (by rw [he]; simp) x
+  by_cases hx : InScc T c x
+  · rw [if_pos hx, if_pos (h.2 hx)]
+  · rw [if_neg hx, if_neg fun h' => hx (h.1 h')]
+
+/-- **The table growth of `%full` keeps `inlSt` at the old keys** (`inlinedM_addsTo`,
+`callsOf_addsTo`, `sccSet_addsTo`). -/
+theorem inlSt_addsTo {T nc T' : FinMap Bell (VarEntry FinMap)} (hA : AddsTo T nc T') (hC : CodeClosed T) {b : Bell}
+    (hb : ∃ e, FinMap.get T b = some e) {nm : Nomm} (h : inlSt T b.toNoun = some nm) :
+    inlSt T' b.toNoun = some nm := by
+  obtain ⟨b', f, hk, hm⟩ := inlOf_M h
+  rw [← inl_bell_inj hk] at hm
+  refine inlOf_C (f := f) ?_
+  rw [← inlinedM_addsTo hA hC (callsOf_addsTo hA (callsOf_of T) (callsOf_of T')) (fun _ _ => rfl)
+    (fun c hc => by unfold singleOf; rw [sccSet_addsTo hA hC hc]) hb f]
+  exact hm
+
 end Compiler
 end Formalization

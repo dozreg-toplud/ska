@@ -1446,6 +1446,17 @@ leaf, pass by pass) is in git at 7ab5490f.  Sections 10a to 10d below are older:
 hypotheses of `gap16` to `gap13`, which are still in the tree but are not the top theorem.
 
 ### 10.1 The theorem
+N4 (2026-12-04): `hG` AND `hT.env` ASK ONE MORE FIELD.  The records `GateRest8` and `GateRestH` have
+the field `inlIs : InlEnt (inlSt st.long.code) st.cache.rest.1 → inl = inlSt st.long.code`: where every
+entry of the state's `inl.cache` is the model's nomm of its key, the record's `inl` is the model of
+`+inlined` on the state's table.  The binder `∃ inl` stays: `GateRest8All` is asked at every `PGood6`
+state, `PGood6` lets `inl.cache` hold any nomm at a key of the table, and with `inl` fixed outright
+the record would be false there (its `rest` holds `InlEnt inl` of the cache after `+compile-scc-in`),
+so `hG` would be unsatisfiable.  The clause holds at every reached state: `reachInl_of`
+(`Glue/PokeDireReach.lean`), with every keeper proved (empty state, `%fast`, the table growth of
+`%full`, the gate's own in `%full` and `%dire`).  CHECKED on the compiler by N3 (`tools/hoon/inlcoh.py`,
+112,206 checks).  `gateRestAt_inlSt` gives the record at `inl := inlSt ..` under the clause.
+
 THE REFERENCE (G2, 2026-12-01, `Glue/RefSoft.lean`).  Track I found `CompLeaves16.scc` FALSE at
 `refR D` (`tools/hoon/softopt.hoon`, cases `f6`, `q1`, `q5`: an SCC member that makes a soft call
 gets the pessimistic `%csl` / `%jsp` in `nary.cache`; `refR`'s `callLR` crashes where `sof`

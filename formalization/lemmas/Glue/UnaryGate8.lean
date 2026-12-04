@@ -31,6 +31,11 @@ the hinted twin at a hinted key.  Here the hint-free half, from a record with NO
   key) and runs through rings (`runLCHR`), `cu_gate_hint_sccDS` (`CompUnaryHint.lean`).  The
   record's fields on the nomm and the cache (`hint`, `means`, `callees`; and the former `erase`,
   `uniform`) are checked on the real compiler at all 206 keys (`hintcalls.hoon`, `%rec`).
+* `inlIs` (N4, 2026-12-04; a field of `GateRestH` here and of `GateRest8`): where every entry of the
+  state's `inl.cache` is the model's nomm of its key, the record's `inl` IS the model `inlSt` of the
+  state's table.  The binder `∃ inl` of `GateRestAt` stays, because `GateRest8All` is asked at every
+  `PGood6` state and such a state may hold other nomms in `inl.cache` (there `rest` excludes
+  `inl = inlSt ..`); **`gateRestAt_inlSt`** gives the record at `inl := inlSt ..` under the clause.
 * `GateRestAt` (the record at a key by its hint flag: `GateRest8` at a hint-free key, `GateRestH`
   at a hinted one), `GateRest8All`: ONE record over both halves, asked at every key of a `PGood6`
   state with `jets-hot = ~` (the field `dir` of `GateRest8` is `DirOk`, which holds the memo-keyed
@@ -118,6 +123,12 @@ structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   agree : AgreeE env (cuRest CA)
   rest : Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA)
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
+  /-- **the chain's `inl` is the state's** (N4): where every entry of the state's `inl.cache` is
+  the model's nomm of its key (`InlEnt (inlSt ..)`: every reached state, `reachInl_of`), `inl` is
+  that model, `inlSt` of the state's table.  At a `PGood6` state that no poke reaches the entries
+  of `inl.cache` are arbitrary nomms, `rest` then excludes `inl = Compiler.inlSt ..`, and the record keeps
+  its choice of `inl` there -/
+  inlIs : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code
   /-- the top loop's data with its gates proved (I, A) -/
   top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
     st.hot (cacheNoun st.cache)
@@ -144,6 +155,23 @@ def GateRestAt (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA C
     (env : Comp.CallEnv) : Bool → Prop
   | true => ∃ (inl : Noun → Option Nomm) (D : Bell → Prop), GateRest8 fl st b e NM CA COLE env inl D
   | false => ∃ (inl : Noun → Option Nomm) (D : Bell → Prop), GateRestH fl st b e NM CA COLE env inl D
+
+/-- **Where the state clause of `inl.cache` holds, the record is at `inl := inlSt ..`** (N4): the
+record's own `inl` is then the model of `+inlined` on the state's table (`inlIs`), so `rest` and
+`table` read the state and no longer a chosen function.  The clause holds at every reached state
+(`reachInl_of`, `Glue/PokeDireReach.lean`). -/
+theorem gateRestAt_inlSt {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
+    {env : Comp.CallEnv} {h : Bool} (H : GateRestAt fl st b e NM CA COLE env h)
+    (hI : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) :
+    (h = true → ∃ D, GateRest8 fl st b e NM CA COLE env (Compiler.inlSt st.long.code) D) ∧
+    (h = false → ∃ D, GateRestH fl st b e NM CA COLE env (Compiler.inlSt st.long.code) D) := by
+  cases h
+  · obtain ⟨inl, D, H⟩ := H
+    refine ⟨fun h' => ?_, fun _ => ⟨D, H.inlIs hI ▸ H⟩⟩
+    cases h'
+  · obtain ⟨inl, D, H⟩ := H
+    refine ⟨fun _ => ⟨D, H.inlIs hI ▸ H⟩, fun h' => ?_⟩
+    cases h'
 
 /-- **The record of `+compile-unary` asked at every key of a `PGood6` state with `jets-hot = ~`**
 (K), both halves (`GateRestAt` at the key's hint flag), at the `COLE` of the state's jets and an
@@ -262,3 +290,6 @@ theorem unaryOutR_of_gate8 {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP f
 end Glue
 end SkaModel
 end Formalization
+
+open Formalization SkaModel Glue in
+#print axioms Glue.gateRestAt_inlSt
