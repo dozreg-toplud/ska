@@ -39,9 +39,9 @@ scope): a ring changes the op (`%jmf` `%jsf` `%caf` `%csf`), never the callee's 
       ringmove.py's `fast`: `softrun.py OUT --set pess --cases CASES.txt`; `hoon` gates of
       hoon.hoon through their arms after the boot poke: `softrun.py OUT --cases CASES.txt --pre
       PRE.hoon`, runhoonreg.sh
-  regcorpus.py --gatefields-cases CASES.txt
+  regcorpus.py --gatefields-cases CASES.txt [a,b,..]
       one case for `gatefields.py OUT --cases CASES.txt` (runhoonreg.sh): the boot poke, then
-      the cases dec .. u6 as steps
+      the cases dec .. u6 as steps (track X4: or the cases named)
 
 The compile kinds:
   unary    the whole-subject run of `+compile-unary` (`mono` `&`)
@@ -327,6 +327,17 @@ CASES = OrderedDict([
     ('scot', ('@ud', "(scot %ud s)")),
     ('ream', ('@t', '(ream s)')),
     # not in the default list
+    # u7 (track X4): the smallest one-bell compile with a SOFT tail call AND another direct call
+    #     (`dec`, a ring, `sof` `|`): outside both disjuncts of `OneStat` (regone.py, reason B1)
+    ('u7', ('[i=@ j=* k=*]', '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # u8 (track X4): one soft call that is NOT a tail call (in a cons), no other direct call
+    ('u8', ('[i=@ j=* k=*]', '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      [7 (lop s)]''')),
     ('div', ('[@ @]', '(div s)')),
     ('mod', ('[@ @]', '(mod s)')),
     ('end', ('[[@ @] @]', '(end s)')),
@@ -498,11 +509,11 @@ def softrun_cases(kind):
     return out
 
 
-def gatefields_cases():
+def gatefields_cases(names=None):
     """The text for `gatefields.py OUTDIR --cases FILE`: one case, the boot poke as a `%full`,
     then the small cases of this script as steps `%k` (the core known, the sample unknown)."""
     out = '=/  hc  ..ride\n=/  cases=(list [nam=@tas every=@ud steps=(list step)])\n  :~  :+  %regs  1\n      ^-  (list step)\n      :~  [%f 0 hoon-fol]\n'
-    for n in SMALLSET:
+    for n in (names or SMALLSET):
         typ, exp = CASES[n]
         exp = exp.replace('\n      ', '\n          ')
         out += '          :+  %%k  hc\n          =>  [hc s=*%s]\n          !=\n          =>  [s=s -]\n          %s\n' % (typ, exp)
@@ -893,7 +904,7 @@ if __name__ == '__main__':
         if sys.argv[2] == 'hoon':
             open(sys.argv[4], 'w').write(BOOT)
     elif sys.argv[1] == '--gatefields-cases':
-        open(sys.argv[2], 'w').write(gatefields_cases())
+        open(sys.argv[2], 'w').write(gatefields_cases(sys.argv[3].split(',') if len(sys.argv) > 3 else None))
     elif sys.argv[1] == '--sum':
         summ(sys.argv[2:])
     elif sys.argv[1] == '--k26':
