@@ -104,7 +104,8 @@ from `SweepLeft` (track A's branch), the `%done` calls from `MemDoneCallS2` (`ru
 since track I7, on a pessimized need: `+coerce-soft` is linked (`cos_gate`), the bell's entry in
 `call.cole` is `r.env.ring` (`hcs`, `hcole`), and `+to-straight` of the coerced subject is
 `tsAny_holds`.  Track I11: with the invariant `J` of the final pass (`DoneInv`, trivial by default);
-its `I` at all members holds of the returned map `M`. -/
+its `I` at all members holds of the returned map `M`, of the state `sw` the sweeps left and of the
+final state `s` (the states since track I14). -/
 theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
     (rk : Ranked (cfgRealSS2 r xs snd order kids)) (nout : Noun → NeedOrd)
@@ -153,7 +154,8 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
           = some (C M (C NARYU REST)) ∧
         ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun ∧
           (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧
-          J.I (cfgRealSS2 r xs snd order kids).scc.reverse M := by
+          ∃ sw, sweepsOf (cfgRealSS2 r xs snd order kids) (rk.fuel st0) st0 = some sw ∧
+            J.I sw (cfgRealSS2 r xs snd order kids).scc.reverse s M := by
   have hmay := memGate_congr (cfgRealShape r xs order kids) (cfgRealSS2 r xs snd order kids) _ _ _ _ Mode.may _
     (fun _ h => h) (fun b keep st _ => cfgRealSS2_member_sweep r xs snd order kids _ b Mode.may (by decide) keep st)
     (memGate_may_K r xs order kids (fun _ => []) nout env SC0 inl P SCC CODE JETS CALLS JH x NARY CR hS hxS

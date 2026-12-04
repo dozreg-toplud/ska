@@ -253,7 +253,7 @@ step = rep(step, '''hnoar hrun hreq sur hsur hfin
 ''', '''hnoar hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
-  exact ⟨st, cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
+  exact ⟨cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
 ''', 1)
 # track I7: the gate with the entry (`memDoneEnt_realS2`), `MemGate` its corollary
 a = step.index('theorem memGate_done_realS ')
@@ -276,12 +276,15 @@ def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (k
     pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
 
 /-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
-`finishLFCS2` at the data of the member's `%done` compile, at SOME state `st` of the pass (the
+`finishLFCS2` at the data of the member's `%done` compile on the state `st` of the pass (the
 views of the members at that moment), finished at `~` or at a pessimized need.  Track I11: the
-shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any. -/
+shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any.  Track I14:
+the state `st` is a parameter (it was existential): `memDoneEnt_realS2` gives the entry at the
+state its step starts from, so that the invariant of the final pass (`PassDone`,
+`CompSccLoopDoneEntries.lean`) can say which state of the pass it is. -/
 def FinEnt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (k v : Noun) : Prop :=
-  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
+    (st : St Noun NeedOrd) (k v : Noun) : Prop :=
+  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd) (s : Straight (TreapMap mugF)), k = C (C cape.toNoun DATA) FOL ∧
     FinAt r snd order kids st k cape DATA nm ord pes ∧
     finishLFCS (S := CSet) (Map := TreapMap mugF) (envDoneS r snd order kids st) snd TreapMap.tap nm ord cape
@@ -301,7 +304,7 @@ STRONG = '''    ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CA : Noun), b ∈
           (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) b Mode.done keep st).2.ml
           (member (cfgRealS r snd order kids) (fun _ => (cfgRealS r snd order kids).none) b Mode.done keep st).2.sure
           ML' CA' ∧
-        ∃ v, putF mugF b v ML = some ML' ∧ FinEnt r snd order kids b v'''
+        ∃ v, putF mugF b v ML = some ML' ∧ FinEnt r snd order kids st b v'''
 d = step.index('\n\ntheorem memGate_done_KS ', c)
 COR = '''
 

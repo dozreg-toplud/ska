@@ -20,7 +20,8 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedVariables false
 
 /-- **The loop's gate with its `M` decoded.**  Track I11: with the invariant `J` of the final pass
-(`DoneInv`, trivial by default), whose `I` at all members holds of `M` (the last conjunct). -/
+(`DoneInv`, trivial by default), whose `I` at all members holds of `M`, of the state `sw` the
+sweeps left and of the final state `s` (the last conjunct; the states since track I14). -/
 theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun)
     (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop)
     (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY)
@@ -47,7 +48,8 @@ theorem csi_gate_ranked_dec (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Nou
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
           = some (C M (C NARYU REST)) ∧
         ∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun ∧
-          (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧ J.I c.scc.reverse M := by
+          (∀ b : Bell, (m.1 b).map Straight.need = s.ml b.toNoun) ∧
+          ∃ sw, sweepsOf c (r.fuel st0) st0 = some sw ∧ J.I sw c.scc.reverse s M := by
   obtain ⟨s, hs, hin, hout, M, NR, REST, NARYU, hR, hNR, hU, hus, hgo, hJ⟩ :=
     csi_gate_rankedStr c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0
       hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J

@@ -395,12 +395,15 @@ def FinAt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (k
     pes = pesOf (st.ml k) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) cape
 
 /-- **The entry the final pass writes at a member** (track I7): the noun of the straight of
-`finishLFCS2` at the data of the member's `%done` compile, at SOME state `st` of the pass (the
+`finishLFCS2` at the data of the member's `%done` compile on the state `st` of the pass (the
 views of the members at that moment), finished at `~` or at a pessimized need.  Track I11: the
-shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any. -/
+shape `ord` and the finish `pes` are those of that compile (`FinAt`), no longer any.  Track I14:
+the state `st` is a parameter (it was existential): `memDoneEnt_realS2` gives the entry at the
+state its step starts from, so that the invariant of the final pass (`PassDone`,
+`CompSccLoopDoneEntries.lean`) can say which state of the pass it is. -/
 def FinEnt (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (k v : Noun) : Prop :=
-  ∃ (st : St Noun NeedOrd) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
+    (st : St Noun NeedOrd) (k v : Noun) : Prop :=
+  ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd) (s : Straight (TreapMap mugF)), k = C (C cape.toNoun DATA) FOL ∧
     FinAt r snd order kids st k cape DATA nm ord pes ∧
     finishLFCS2 (S := CSet) (Map := TreapMap mugF) (envDoneS2 r snd order kids st) snd TreapMap.tap nm ord cape
@@ -431,7 +434,7 @@ theorem memDoneEnt_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order
           (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done keep st).2.ml
           (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done keep st).2.sure
           ML' CA' ∧
-        ∃ v, putF mugF b v ML = some ML' ∧ FinEnt r snd order kids b v := by
+        ∃ v, putF mugF b v ML = some ML' ∧ FinEnt r snd order kids st b v := by
   intro st keep b ML CA hb hR
   obtain ⟨cape, DATA, FOL, nm, fuel, rfl, hinfo, CA1, hinl, nex, g1, hrunL, X, Y, hXT, hX, hY, ord, hcol, hargs,
     nedF, g2, hnoar, sur, hsur, hfin, hcs⟩ := hcall st keep b ML CA hb hR.1
@@ -446,7 +449,7 @@ theorem memDoneEnt_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order
     hQ1 hsh1 hout1 ord hcol hargs nedF g2 hnoar hfin2 hfinP sur hsur hfin hcs
   refine ⟨ML', CA', hm1, hm2, s.toNoun, hp, ?_⟩
   unfold FinEnt
-  exact ⟨st, cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
+  exact ⟨cape, DATA, FOL, nm, ord, pes, s, rfl, ⟨fuel, nex, g1, nedF, g2, hinfo, hrunL, hcol, hnoar, hpes⟩, hs, rfl⟩
 
 theorem memGate_done_realS2 (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun) (outC : Noun → List Noun)
     (nout : Noun → NeedOrd) (envK : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest)
