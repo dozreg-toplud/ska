@@ -701,6 +701,57 @@ theorem envFinT_at (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St N
     · rw [hd] at hc; cases hc
     · exact ⟨(hbel _ _ c hc).1, (hbel _ _ c hc).2, fun x p q nd => tabOf_sof cf L h b hs (Or.inr hc) x p q nd⟩
 
+/-- **The table at a bell alone in its SCC with no self call (`doneT`), unfolded** (track N11,
+2026-12-04; N6's note 1, N7's 4.2).  There `tabRun` is `sccRun` at `done = true`, which is the
+final pass alone from the empty state (`compileSccIn c true = some (final c false St.empty)`, the
+path `done` of `+compile-scc-in`, line 3473): ONE `%done` compile of `b`, at the views of the empty
+state (`[%none ~]` at the member).  So
+* the table ALWAYS has a state at `b` (`tabSt`), and `envFinT` is the environment below with those
+  views;
+* the table's need and sure need of `b` are the `need-new` and `sur` of the model's `%done` compile
+  `memDoneMS2` at that environment (NO RING: `tabSrc.base`), and `[%none ~]` both where that
+  compile does not answer (`compRealS2` reads a failed compile so).
+"The table has a state at `b`" therefore says nothing of the compile: what the leaf `ans` of the
+gate record asks beyond this lemma is that the compile ANSWERS, at the rings of `call.cole`, with
+the same need and sure need, and that the finisher answers. -/
+theorem tabOf_done (cf : Nat) (L : LongB FinMap) (h : Noun) {b : Bell} (hd : doneT L b = true) :
+    tabSt cf L b = some (final (tabCfg cf L b (tabEnv cf L b)) false St.empty) ∧
+    envFinT cf L b = some (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none) (fun _ => NeedOrd.none)) ∧
+    (tabOf cf).need L h b = some ((memDoneMS2 (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none)
+        (fun _ => NeedOrd.none)) (snP L) (infoT cf L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).nn ∧
+    (tabOf cf).sure L h b = ((memDoneMS2 (envView (envSofT cf L b) (sccL L b) (fun _ => NeedOrd.none)
+        (fun _ => NeedOrd.none)) (snP L) (infoT cf L b.toNoun)).getD ⟨NeedOrd.none, NeedOrd.none⟩).sur := by
+  have hscc : sccL L b = [b.toNoun] := by
+    have hd' := hd
+    unfold doneT at hd'
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
+    exact hd'.1
+  have hst : tabSt cf L b = some (final (tabCfg cf L b (tabEnv cf L b)) false St.empty) := by
+    rw [tabOf_run_iff, hd]
+    simp only [compileSccIn, if_true]
+  have hfin : final (tabCfg cf L b (tabEnv cf L b)) false St.empty =
+      (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 := by
+    show ((sccL L b).foldl (fun st k => (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) k Mode.done false st).2)
+      St.empty) = _
+    rw [hscc]
+    rfl
+  have hat : tabAt (tabSrc cf L) (rkT L) b = some
+      (member (tabCfg cf L b (tabEnv cf L b)) (fun _ => NeedOrd.none) b.toNoun Mode.done false St.empty).2 :=
+    hst.trans (congrArg some hfin)
+  refine ⟨hst, ?_, ?_, ?_⟩
+  · show (((tabAt (tabSrc cf L) (rkT L) b).bind fun x => (x.rd b.toNoun).map fun r => (r.1, r.2.1)).map
+      fun v => envView (envSofT cf L b) (sccL L b) v.1 v.2) = _
+    rw [hat, Option.bind_some, member_rd, upd_same]
+    rfl
+  · show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => x.ml b.toNoun) = _
+    rw [hat, Option.bind_some]
+    simp only [member, St.empty, upd_same]
+    rfl
+  · show ((tabAt (tabSrc cf L) (rkT L) b).bind fun x => x.sure b.toNoun).getD NeedOrd.none = _
+    rw [hat, Option.bind_some]
+    simp only [member, St.empty, upd_same, keptSur_false, Option.getD_some]
+    rfl
+
 /-- **The data of the model's final pass** (track I's `FinData`, the `F` of `FinTabOK`): the
 environment of the `%done` compile (`envFinT`) with the state's rings, the nomm of `+inlined`, the
 shape `ordT` and the table's pessimized need. -/
@@ -1299,3 +1350,7 @@ theorem finalStillT_frag (cf : Nat) (L : LongB FinMap) (b : Bell)
 end Glue
 end SkaModel
 end Formalization
+
+#check @Formalization.SkaModel.Glue.tabOf_done
+#check @Formalization.SkaModel.Glue.envFinT_at
+#print axioms Formalization.SkaModel.Glue.tabOf_done

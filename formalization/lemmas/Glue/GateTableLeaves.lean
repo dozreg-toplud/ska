@@ -67,15 +67,22 @@ def OneCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
 
 open Comp in
 /-- **The model's compile of a one-bell callee answers at the table's environment**: the table has
-a state at `b`, an environment of its `%done` compile and a nomm of `+inlined`, and at that
+an environment of the bell's `%done` compile and a nomm of `+inlined`, and at that
 environment with the rings of `call.cole` the soft run, `+shape-collapse`, the registers of the
 need and the finisher answer, with no argument left, the table's sure need of `b` and a straight
-whose need is the table's need of `b`. -/
+whose need is the table's need of `b`.
+"The table has a state at `b`" is NOT asked (it was until N11): at a `doneT` bell it always has one
+(`tabOf_done`), and that state holds `[%none ~]` where the model's compile fails.  What this asks
+and `tabOf_done` does not give: (1) the model's `%done` compile ANSWERS; (2) the table's compile
+runs with NO ring (`tabSrc.base`) and this one with the rings of `call.cole`, and no lemma says
+that a ring changes no need or sure need (`Comp.EnvOn` asks equal rings at the direct callees;
+executed: `Ska/TabModelRegCheck.lean`, 40 ringed keys of 105); (3) the finisher `finishLFCS2`
+answers (the table does not run it; `finishLFCS2_need` gives its need once it does). -/
 def OneAnsT (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
-  ∃ (cape : Cape) (DATA FOL : Noun) (s : St Noun NeedOrd) (e : CallEnv) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
+  ∃ (cape : Cape) (DATA FOL : Noun) (e : CallEnv) (nm : Nomm) (fuel : Nat) (nex : NextL CSet)
     (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Comp.Need) (g2 : Comp.Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF)),
-    b = ⟨Sock.mk cape DATA, FOL⟩ ∧ tabSt cf L b = some s ∧ envFinT cf L b = some e ∧
+    b = ⟨Sock.mk cape DATA, FOL⟩ ∧ envFinT cf L b = some e ∧
     Compiler.inlSt L.code b.toNoun = some nm ∧
     runLCS2 ({ e with ring := ringOf COLE } : CallEnv) (sfSnd (codeNoun flagsOf L.code)) Option.none nm
       (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
@@ -92,7 +99,9 @@ structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Be
     (JETS COLE MO0 h : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- The model's compile of a one-bell callee of the class answers at the table's environment
   (`OneAnsT`).  A FACT OF THE TABLE MODEL ("the table answers": tracks M and K; the pill's own
-  compile returning does not give it, the link runs from the model to the pill). -/
+  compile returning does not give it, the link runs from the model to the pill).  It does NOT
+  reduce to "the table has a state at `b`" (N11; the three things it asks beyond `tabOf_done` are
+  in the docstring of `OneAnsT`). -/
   ans : ∀ b, InSc sc b → doneT L b = true → OneCls cf L COLE h b → OneAnsT cf L COLE h b
   /-- A one-bell callee OUTSIDE the class (`gatetab.txt`: 28 of 638 one-bell pairs, the two bells
   of `hs1`, a soft call under a kept `%spot`): the disjunct `OneCalleeS` itself.  A PILL LINK that
@@ -147,8 +156,9 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
   | true =>
     refine Or.inl (Or.inr ?_)
     by_cases hc : OneCls cf L COLE h b'
-    · obtain ⟨cape, DATA, FOL, s, e, nm, fuel, nex, g1, ord, nedF, g2, st, hb, hst, he, hn, hrunL, hcol, hargs,
+    · obtain ⟨cape, DATA, FOL, e, nm, fuel, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
         hnoar, hsur, hfin, hneed⟩ := lv.ans b' ⟨S, hbs⟩ hd hc
+      have hst := (tabOf_done cf L h hd).1
       have hd1 : sccL L b' = [b'.toNoun] := by
         have hd' := hd
         unfold doneT at hd'
