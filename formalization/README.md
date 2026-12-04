@@ -21,6 +21,7 @@ is not ported to Lean and no port is trusted.
 cd formalization
 tools/capped.sh -m 3G lake build core              # 3 s
 tools/capped.sh -m 3G lake build                   # about 100 s from scratch, 2.7 GB peak
+tools/heavy.sh 8G lake build checks                # the heavy guards and audits (`checks/`), NOT in the default build: about 35 minutes
 tools/capped.sh -m 3G lake env lean lemmas/Audit.lean  # axioms of the main theorems
 ```
 

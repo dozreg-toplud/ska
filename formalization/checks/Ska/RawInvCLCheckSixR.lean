@@ -1,4 +1,4 @@
-import lemmas.Ska.RawInvCLCheckSix
+import checks.Ska.RawInvCLCheckSix
 
 /-!
 # `%6`: a rank that is not the label, and the specs of `+fork`, `+fork-sure`, `+sect`

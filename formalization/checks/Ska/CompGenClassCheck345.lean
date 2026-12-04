@@ -1,4 +1,4 @@
-import lemmas.Ska.CompGenClassCheck
+import checks.Ska.CompGenClassCheck
 
 /-!
 # The `%3`/`%4`/`%5` check of `NextGCS`'s fronts (README Gaps 12.39, item 12 (e))

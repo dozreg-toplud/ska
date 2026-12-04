@@ -1,5 +1,5 @@
-import lemmas.Glue.StraightRenCheck
-import lemmas.Ska.RawInvCLCheck
+import checks.Glue.StraightRenCheck
+import checks.Ska.RawInvCLCheck
 
 /-!
 # The proxy facts on `PlainN`: executable checks (track G, twelfth pass)

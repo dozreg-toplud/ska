@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the runner text of lemmas/Ska/RawInvCLCheckLab.lean (track D, README
+"""Write the runner text of checks/Ska/RawInvCLCheckLab.lean (track D, README
 Gaps 14 (b)): runLC / runLCH and the helpers that hold a `copyL`
 (copyAll, callL, callDM, callLM, sixNextForkC, sixNextSimpleC, sixNextLC)
 with every copyL replaced by `copyK M`, the parameter M threaded through.

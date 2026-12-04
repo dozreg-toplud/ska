@@ -1,4 +1,4 @@
-import lemmas.Ska.RawInvCLCheckIJ
+import checks.Ska.RawInvCLCheckIJ
 import lemmas.Ska.RawInvCLSARunBase
 import lemmas.Ska.CompDirectMCheck
 

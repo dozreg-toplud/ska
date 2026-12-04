@@ -83,11 +83,11 @@ import lemmas.Glue.InlineCheck
 import lemmas.Glue.GuardCallsMono
 import lemmas.Glue.GuardCallsTop
 import lemmas.Glue.StraightRen
-import lemmas.Glue.StraightRenCheck
+import checks.Glue.StraightRenCheck
 import lemmas.Glue.StraightPlain
 import lemmas.Ska.RawInvCLKIMid
 import lemmas.Glue.ProxPlain
-import lemmas.Glue.ProxPlainCheck
+import checks.Glue.ProxPlainCheck
 import lemmas.Glue.SplitDefBase
 import lemmas.Glue.SplitDefRun
 import lemmas.Glue.GuardNaryPlain

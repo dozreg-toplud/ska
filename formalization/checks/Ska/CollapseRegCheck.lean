@@ -1,5 +1,5 @@
-import lemmas.Ska.CollapseCheck
-import lemmas.Ska.TabModelRegCheck
+import checks.Ska.CollapseCheck
+import checks.Ska.TabModelRegCheck
 
 /-! # How much of the REGISTERED corpus the fragment of `CollapseAgree` covers (track X7)
 

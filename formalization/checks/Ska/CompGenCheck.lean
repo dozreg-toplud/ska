@@ -1,4 +1,4 @@
-import lemmas.Ska.CompSixNxCheck
+import checks.Ska.CompSixNxCheck
 import lemmas.Ska.CompHintNest
 
 /-!

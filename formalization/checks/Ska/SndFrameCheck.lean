@@ -1,4 +1,4 @@
-import lemmas.Ska.SoftAgreeCheck
+import checks.Ska.SoftAgreeCheck
 
 /-! # `SndFrame` (LEDGER 10.2 rows 9 and 10), EXECUTED on the models (track X1, 2026-12-04)
 

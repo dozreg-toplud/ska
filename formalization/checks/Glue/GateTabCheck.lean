@@ -1,4 +1,4 @@
-import lemmas.Ska.TabModelCheck
+import checks.Ska.TabModelCheck
 import lemmas.Ska.SccLoopHintCheck
 
 /-! # The table model at the callees of the one-bell compiles, EXECUTED (track N6, 2026-12-04)

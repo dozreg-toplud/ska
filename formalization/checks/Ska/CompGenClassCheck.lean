@@ -1,5 +1,5 @@
-import lemmas.Ska.CompGenCheckB
-import lemmas.Ska.RawInvCLCheckIJ
+import checks.Ska.CompGenCheckB
+import checks.Ska.RawInvCLCheckIJ
 
 /-!
 # The class `NextGC` of the one induction, checked before any proof

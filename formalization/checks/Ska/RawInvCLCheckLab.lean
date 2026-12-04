@@ -1,6 +1,6 @@
-import lemmas.Ska.CompGenCheckB
+import checks.Ska.CompGenCheckB
 import lemmas.Ska.OptAliasField
-import lemmas.Ska.RawInvCLCheckCopy
+import checks.Ska.RawInvCLCheckCopy
 
 /-!
 # `LabUniq` at every `+copy` beyond `PlainN`, checked

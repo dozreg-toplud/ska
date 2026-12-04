@@ -1,4 +1,4 @@
-import lemmas.Ska.TabModelCheck
+import checks.Ska.TabModelCheck
 import lemmas.Ska.TabModelRegData
 
 /-! # The model of the final table at the REGISTERED corpus (track X7, TEST ONLY)

@@ -21,7 +21,7 @@ import lemmas.Ska.SccLoopSoftReqCheck
 import lemmas.Compiler.CompSccLoopSoftLoop
 import lemmas.Compiler.CompSccLoopSoftReq
 import lemmas.Ska.SccLoopShapeCheck
-import lemmas.Ska.SccLoopSoftShapeCheck
+import checks.Ska.SccLoopSoftShapeCheck
 import lemmas.Ska.SccLoopSoft2Eq
 import lemmas.Ska.SccLoopSoft2Shape
 import lemmas.Ska.SccLoopSoftTry

@@ -1,4 +1,4 @@
-import lemmas.Glue.GuardCallsCheck
+import checks.Glue.GuardCallsCheck
 
 /-!
 # `KIMid` at the end of the run: executable checks (track G, tenth pass)

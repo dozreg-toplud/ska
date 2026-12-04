@@ -1,4 +1,4 @@
-import lemmas.Glue.GuardCallsCheckD
+import checks.Glue.GuardCallsCheckD
 
 /-!
 # The proxy facts of the final pass: executable checks (track G, eleventh pass)

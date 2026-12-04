@@ -1,4 +1,4 @@
-import lemmas.Ska.CompSixNxCheck
+import checks.Ska.CompSixNxCheck
 
 /-!
 # The tag clause of the calling class, checked before any proof

@@ -1,4 +1,4 @@
-import lemmas.Ska.TabModelCheck
+import checks.Ska.TabModelCheck
 import lemmas.Ska.CollapseRun
 
 /-! # How much of the corpus the fragment of `CollapseAgree` covers (track M4)

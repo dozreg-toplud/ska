@@ -1,5 +1,5 @@
-import lemmas.Ska.RawInvCLCheckIJ
-import lemmas.Ska.CompGenCheckB
+import checks.Ska.RawInvCLCheckIJ
+import checks.Ska.CompGenCheckB
 
 /-!
 # The run-level liveness with calls at a `%6`, checked

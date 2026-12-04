@@ -1,4 +1,4 @@
-import lemmas.Glue.EntryCheck
+import checks.Glue.EntryCheck
 import lemmas.Ska.CompDirectMCheck
 import lemmas.Ska.OptAliasWitness
 

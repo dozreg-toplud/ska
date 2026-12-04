@@ -1,4 +1,4 @@
-import lemmas.Ska.CompGenCheck
+import checks.Ska.CompGenCheck
 
 /-!
 # `RunOKG`: the larger families of the check

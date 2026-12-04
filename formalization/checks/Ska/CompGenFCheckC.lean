@@ -1,4 +1,4 @@
-import lemmas.Ska.CompGenFCheck
+import checks.Ska.CompGenFCheck
 
 /-!
 # famC phase 1 of the check of `FrontRG`, explained

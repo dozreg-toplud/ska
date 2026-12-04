@@ -1,4 +1,4 @@
-import lemmas.Ska.TabModelCheck
+import checks.Ska.TabModelCheck
 import lemmas.Ska.SccLoopHintCheck
 import lemmas.Ska.SccLoopSoftFlagCheck
 import lemmas.Ska.CompRingRunEq

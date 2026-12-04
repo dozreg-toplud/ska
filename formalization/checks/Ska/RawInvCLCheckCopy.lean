@@ -1,4 +1,4 @@
-import lemmas.Ska.RawInvCLCheckIJ
+import checks.Ska.RawInvCLCheckIJ
 
 /-!
 # The spec of `+copy` with calls, checked at every copy

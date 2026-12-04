@@ -1,6 +1,6 @@
-import lemmas.Ska.SoftAgreeCheck
+import checks.Ska.SoftAgreeCheck
 import lemmas.Ska.SccLoopHintRegCheck
-import lemmas.Ska.TabModelRegCheck
+import checks.Ska.TabModelRegCheck
 
 /-! # `SoftAgree` at the REGISTERED corpus (track X7, TEST ONLY)
 

@@ -1,4 +1,4 @@
-import lemmas.Ska.CompGenClassCheck
+import checks.Ska.CompGenClassCheck
 
 namespace Formalization
 namespace SkaModel

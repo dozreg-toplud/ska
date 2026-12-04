@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write the runner text `csxRun` of lemmas/Ska/RawInvCLCheckSix.lean (track D,
+"""Write the runner text `csxRun` of checks/Ska/RawInvCLCheckSix.lean (track D,
 README Gaps 14 (b)): `runLC` of lemmas/Ska/CompRunLC.lean with every recursive
 call `runLC env sup x` replaced by `csxWrap M Sel tag x K (csxRun M Sel K env sup x)`,
 `tag` the number of the call site in textual order.

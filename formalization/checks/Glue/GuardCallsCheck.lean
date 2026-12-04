@@ -1,4 +1,4 @@
-import lemmas.Glue.EntryPathCheck
+import checks.Glue.EntryPathCheck
 
 /-!
 # `InvA` at every stage of the direct-call runs: executable checks (track G, ninth pass)

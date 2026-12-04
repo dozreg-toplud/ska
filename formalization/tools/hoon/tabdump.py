@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # usage (track M, 2026-12-01; the model `tabLim` of lemmas/Ska/TabModel.lean and the check
-# lemmas/Ska/TabModelCheck.lean):
+# checks/Ska/TabModelCheck.lean):
 #   tabdump.py OUTDIR                 writes OUTDIR/lib.hoon (the library with two prints in `member`)
 #                                     and OUTDIR/ck.hoon (the driver)
 #   RUNHOON_LIB=OUTDIR/lib.hoon tools/hoon/runhoon.sh OUTDIR/ck.hoon 1800 > OUT.txt
