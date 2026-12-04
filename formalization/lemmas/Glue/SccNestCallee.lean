@@ -13,9 +13,12 @@ the kind `NestPairs` (`Compiler/CompSccOfDecDefs.lean`) with no bell in progress
 * **`sweepMissStep_rNest`**: the leaf `SweepMissStep` of `SweepLeftT.callee` (`LoopOwn.sweepMay`,
   `sweepMust`) at `RNest`, from `CCBelowD` at the kind `nestKindOf` (`sweepMissStep_of_below`);
 * `memDoneCallS2_rNest`: the leaf `doneCall` at `RNest` from `MemDoneCallS2` at that `RKD`;
-* `kindLeafAt_rNest`: the kind's own leaf `KindLeafAt` (what the height induction
-  `calleeCompiled_heightsDS` takes per callee to give `CCBelowD` at this kind): every pair of the
-  map a nested `+compile-scc-in` returns is a `FinW`.
+* `kindLeafAt_rNest`: the kind's own leaf `KindLeafAt` (what the height induction takes per callee
+  to give `CCBelowD` at this kind): every pair of the map a nested `+compile-scc-in` returns is a
+  pair of `NARY`, of the nested sample's own `nary.cache`, or a `FinW`;
+* **`cCBelowD_rNest`** (track K32): `CCBelowD` at the kinds `nestKindOf F st N MONO` from the table at
+  those kinds and that fact of the gate per callee, where the fact of `b` takes `CCBelowD` at the
+  height of `b` (the induction hypothesis: the circle is cut at `ht b`).
 -/
 
 set_option linter.unusedVariables false
@@ -52,17 +55,60 @@ theorem sweepMissStep_rNest {F : FinData} {st : PSt} {NARY MONO SC0 CODE JETS CA
     (sweepMissStep_of_below hIH ⟨fun k hp => (hP k hp).elim, fun k hf => hf.elim⟩ hS hbell hD hlt hctx hnb
       (qK_congr (fun y => (rNest_iff_rKD y).symm) hQ) hsh)
 
-/-- **The leaf of the kind `nestKindOf` for one callee** (`KindLeafAt`): every pair of the map a
-nested `+compile-scc-in` on the callee's SCC returns, at a rest with `RNest` and the bells in
-progress missing, is a `FinW` (or a pair of `NARY`). -/
+/-- **The leaf of the kind `nestKindOf` for one callee** (`KindLeafAt`), from what the gate
+`+compile-scc-in` returns on the callee's SCC at a nested sample `[NR CR]` (a rest with the tower's
+rest predicate at this kind, the SCC's bells missing): every pair of the returned map is a pair of
+`NARY`, or a pair of the nested sample's own `nary.cache` `NR`, or a `FinW`.  Track K32: the middle
+disjunct is new.  It is the form of the conclusion of the loop gate at the nested sample (`SccOut F
+st NR MONO M T` of `Glue/SccFinalOf.lean`, what `sccGate_of_case` proves from `SccCase`: the pairs
+of `M` are pairs of the new `nary.cache`, and those are pairs of `NR` or `FinW`s), and the pairs of
+`NR` are pairs of `NARY` or `FinW`s by the rest predicate itself. -/
 theorem kindLeafAt_rNest {F : FinData} {st : PSt} {NARY MONO SC0 CODE JETS CALLS JH : Noun}
     {inl : Noun → Option Nomm} {env : Comp.CallEnv} {b : Bell}
     (H : ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
       LoopRest env (Compiler.RKD SC0 (nestKindOf F st NARY MONO) inl Pf) P S x NR CR → ∀ M T,
       nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
-      ∀ k v, Get M k v → Get NARY k v ∨ FinW F st k v) :
+      ∀ k v, Get M k v → Get NARY k v ∨ Get NR k v ∨ FinW F st k v) :
     KindLeafAt (nestKindOf F st NARY MONO) env SC0 CODE JETS CALLS JH inl b :=
-  kindLeafAt_pairs H
+  kindLeafAt_pairs fun S P Pf x NR CR hsc hLR M T hn k v hg => by
+    rcases H S P Pf x NR CR hsc hLR M T hn k v hg with h | h | h
+    · exact Or.inl h
+    · obtain ⟨NR1, REST, hc, hw⟩ := hLR.2.1.2
+      rw [hLR.2.2.1] at hc
+      simp only [Noun.cell.injEq] at hc
+      obtain ⟨rfl, -⟩ := hc
+      exact hw k v h
+    · exact Or.inr h
+
+/-- **`CCBelowD` at the kinds of `RNest`, by the induction on height, with the kind's leaf in the
+form the loop gate concludes** (track K32; `cCBelowD_of_tableDS` at the family of the kinds
+`nestKindOf F st N MONO`, `N` in `KN`): from the table at every kind of the family (`hT`) and, per
+callee `b`, what the gate `+compile-scc-in` returns on the SCC of `b` at a nested sample (`hgate`:
+every pair of the returned map is a pair of `N`, of the nested sample's `nary.cache`, or a `FinW`),
+GIVEN the induction hypothesis at the height of `b` at every kind of the family.  That premise is
+where the circle "the leaf needs the loop gate, the loop gate's sweeps and `%done` runs need
+`CCBelowD`" is cut: the sweeps and the `%done` runs of the SCC of `b` compile callees of height
+below `ht b` only (`sweepMissStep_rNest` takes `CCBelowD` at the height of the SCC).  The family is
+needed because the loop gate is stated at `RNest` of the nested sample's own `nary.cache`
+(`LoopHyp`), which is another kind than the outer one; `KN := (· = NARY)` is one kind. -/
+theorem cCBelowD_rNest {F : FinData} {st : PSt} {MONO SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {env : Comp.CallEnv} {ht : Noun → Nat} {D : Bell → Prop} {KN : Noun → Prop} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
+    (hT : ∀ N, KN N → ∀ b, D b → CalleeHDS env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D b)
+    (hgate : ∀ N, KN N → ∀ b, D b →
+      (∀ N', KN N' → CCBelowD env SC0 (nestKindOf F st N' MONO) CODE JETS CALLS JH inl ht D (ht b.toNoun)) →
+      ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
+      LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR → ∀ M T,
+      nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
+      ∀ k v, Get M k v → Get N k v ∨ Get NR k v ∨ FinW F st k v)
+    (h : Nat) (N : Noun) (hN : KN N) :
+    CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h :=
+  cCBelowD_of_tableDS (K := fun m => ∃ N, KN N ∧ m = nestKindOf F st N MONO) hsg hcj hht
+    (fun m hm => by obtain ⟨N', hN', rfl⟩ := hm; exact hT N' hN')
+    (fun m hm b hD hIH => by
+      obtain ⟨N', hN', rfl⟩ := hm
+      exact kindLeafAt_rNest (hgate N' hN' b hD fun N'' hN'' => hIH _ ⟨N'', hN'', rfl⟩))
+    h _ ⟨N, hN, rfl⟩
 
 /-- **The leaf `doneCall` at `RNest` is `MemDoneCallS2` at the tower's rest predicate of the kind
 `nestKindOf`** (`Compiler.memDoneCallS2_of_link`, `memDoneCallS2_of_softChain` conclude that one). -/
