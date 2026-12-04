@@ -317,7 +317,8 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.crd_callNTS
 #print axioms Formalization.Compiler.callLS_soft_tailK
 #print axioms Formalization.Compiler.comp_run_n2_softNT
-#print axioms Formalization.Compiler.comp_run_n0_nextS
+#print axioms Formalization.Compiler.comp_run_n0A
+#print axioms Formalization.Compiler.comp_run_n1A
 #print axioms Formalization.Compiler.comp_run_n2_softTail
 #print axioms Formalization.Compiler.crd_ctailRTQ
 #print axioms Formalization.Compiler.sof_push_val
@@ -327,9 +328,10 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.walkP_softBond
 #print axioms Formalization.Compiler.copyH_softTail
 #print axioms Formalization.Compiler.comp_run_n2_softTailR
-#print axioms Formalization.Compiler.md_loopF
-#print axioms Formalization.Compiler.md_gateF
-#print axioms Formalization.Compiler.comp_mede_allF
+#print axioms Formalization.Compiler.md_loop
+#print axioms Formalization.Compiler.md_gate
+#print axioms Formalization.Compiler.comp_mede_walk
+#print axioms Formalization.Compiler.comp_mede_all
 #print axioms Formalization.Compiler.comp_run_n1_nextF
 #print axioms Formalization.Compiler.comp_run_consLRTQ
 #print axioms Formalization.Compiler.comp_run_n10LRTQ

@@ -78,7 +78,7 @@ theorem comp_run_n7TQ {Qs : GenRest → Prop} {X : GenRest → Noun → Noun →
     simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLCM, e, bind, StateT.bind]
 
 /-- **The two leaves at the rest predicate `Qs`**: `%0` and `%1` on every goal with `GInv`, at
-every `sup` (track K: `comp_run_n0_nextS` and `comp_run_n1_nextF` give the `%next` goals, the
+every `sup` (track K: `comp_run_n0_next` and `comp_run_n1_nextF` give the `%next` goals, the
 latter under `WalkP (mdPF x k)`). -/
 structure LeafQ (Qs : GenRest → Prop) (env : CallEnv) (ctx : Noun) (X : Option Nomm → GenRest → Noun → Noun → Prop)
     (Y : GenRest → GenRest → Prop) : Prop where

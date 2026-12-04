@@ -344,8 +344,9 @@ theorem comp_run_all' (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     have ihq := comp_run_all' h7 hcode q hpu.2 h6.2 ht.2
     exact comp_run_cons h7 hcode p q hpu.1 hpu.2 h6.1 h6.2 gl region g hinv
       (fun s th g1 hi => ihp (CGoal.next s th) region g1 hi) (fun s th g1 hi => ihq (CGoal.next s th) region g1 hi)
-  | Nomm.n0 ax, _, _, _, gl, region, g, hinv => comp_run_n0 h7 ax gl region g hinv.1
-  | Nomm.n1 k, _, _, _, gl, region, g, hinv => comp_run_n1 h7 k gl region g hinv.1
+  | Nomm.n0 ax, _, _, _, gl, region, g, hinv => (comp_run_n0 h7 ax gl region g hinv.1).at
+  | Nomm.n1 k, _, _, _, gl, region, g, hinv => fun x mono sup hx =>
+    comp_run_n1 h7 k gl region g hinv.1 x mono sup (fun _ _ _ => hx g.bo)
   | Nomm.n3 p, hpu, h6, ht, gl, region, g, hinv => by
     have ih := comp_run_all' h7 hcode p hpu h6 ht
     exact comp_run_n3 h7 p gl region g hinv (ih gl region g hinv)

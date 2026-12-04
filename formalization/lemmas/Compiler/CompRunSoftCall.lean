@@ -314,60 +314,11 @@ theorem comp_run_n2_softNT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode :
         rw [hs1]
       simp only [Option.bind_some, e2, Option.map_map, Function.comp_def, hx']
 
-/-- **The case `%0` on a `%next` goal at any `soft`**: `comp_run_n0_next` (copied from
-`CompRunLeafL.lean` with the `NoSoft` binder dropped: the proof never reads `soft`). -/
-theorem comp_run_n0_nextS (h7 : slot? 7 ctx = some compK) (ax : Nat) (laz : Lazy CSet) (th : Jmp)
-    (region : List Nat) (g : Gen (TreapMap mugF)) (hlok : WalkP lok0 0 laz) (x : GenRest) (mono sup : Noun) :
-    nock (crSubj mono (Nomm.n0 ax).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup (compCore g x ctx)) crDol
-      = (runL (Nomm.n0 ax) (CGoalL.next laz th) region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n0]
-  by_cases h0 : ax = 0
-  · subst h0
-    have hD := comp_bomb_at
-    simp only [compCore]
-    have hb := comp_bomb (S := CSet) x hc g (some th.there)
-    simp [compCore, bomb, cd_emit_eq, bind, StateT.bind, pure, StateT.pure, unitNoun, Next.goal,
-      CGoal.toNoun, Jmp.toNoun, jmp0, lazyNoun, Sure.toNoun, Sure.bunt, Need.toNoun, HoonSet.toNoun_empty,
-      listNoun] at hb
-    generalize comp.door = Dr at hb hD ⊢
-    nock_open crK0
-    simp [nock_exec, crSubj, hD, comp_bomb_arm, CGoalL.toNoun, Jmp.toNoun, unitNoun, hb,
-      runL, bombL, cd_emit_eq, NextL.goal, Next.goal, CGoal.toNoun, Lazy.toNoun_ofSure, Functor.map,
-      StateT.map, jmp0, lazyNoun, Sure.toNoun, Sure.bunt, Need.toNoun, HoonSet.toNoun_empty, listNoun]
-  · have h0' : ¬ (0 = ax) := fun h => h0 h.symm
-    have hD2 := comp_from_at
-    have hsn := comp_simple_next hc x g (CGoalL.next laz th) mono (C (A 0) (A ax)) (listNoun A region) sup
-    have e : simpleNextL (CGoalL.next laz th) g = some (⟨laz, th⟩, g) := rfl
-    rw [e] at hsn
-    simp only [crSubj, compCore, Option.map_some] at hsn
-    have hng : (NextL.goal ⟨laz, th⟩ : CGoalL CSet).toNoun = C (A 0x7478656e) (C laz.toNoun th.toNoun) := rfl
-    rw [hng] at hsn
-    have hf := cfr_all hc (genNoun g x) ax laz 0 hlok
-    simp only [compCore]
-    generalize comp.door = Dr at hsn hD2 hf ⊢
-    nock_open crK0
-    by_cases h1 : ax = 1
-    · subst h1
-      simp [nock_exec, crSubj, hsn, cr_bat_sn, runL, e, hng, pure, StateT.pure, bind, StateT.bind]
-    · have h1' : ¬ (1 = ax) := fun h => h1 h.symm
-      cases ef : Lazy.fromL ax laz with
-      | none =>
-        rw [ef] at hf
-        simp [nock_exec, crSubj, h0, h0', h1, h1', hsn, cr_bat_sn, runL, e, hng, pure, StateT.pure, bind,
-          StateT.bind, hD2, comp_from_arm, hf, ef, simpleNextL]
-      | some laz' =>
-        rw [ef] at hf
-        simp [nock_exec, crSubj, h0, h0', h1, h1', hsn, cr_bat_sn, runL, e, hng, pure, StateT.pure, bind,
-          StateT.bind, hD2, comp_from_arm, hf, ef, simpleNextL]
-        simp [NextL.goal, CGoalL.toNoun]
-
 theorem runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL CSet) (region : List Nat) :
     (runLC env sup (Nomm.n0 ax) goal region : CM (TreapMap mugF) (NextL CSet)) = runL (Nomm.n0 ax) goal region := rfl
 
 /-- **The soft tail call of the corpus** (`[2 [0 1] [1 f] [~ b ~]]` under `%done`, `sof` `&`):
-`comp_run_n2_softNT` with `R := runLC env msup`, the run of `[0 1]` by `comp_run_n0_nextS` (it
+`comp_run_n2_softNT` with `R := runLC env msup`, the run of `[0 1]` by `comp_run_n0_next` (it
 returns its goal; the rest kept), `[1 f]` skipped by `+safe-fol-fol`.  Left: `CallNounM` at `x`
 with the push of `sof` giving `&`, the lock walk of the lazy need `+soft-bond` returns, and the
 `+copy` side condition. -/
@@ -399,7 +350,7 @@ theorem comp_run_n2_softTail (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
   comp_run_n2_softNT h7 hcode env snd msup (Nomm.n0 1) (Nomm.n1 f) (runLC env msup) (fun _ _ => rfl) rfl hpn b hcd
     nb region gs hri hnb hsof hr ht hsY x hx hn
     (fun subNed g1 nexB gs2 e1 e2 x1 hx1 nexF g2 nexF' g3 h3 h4 => ⟨x1, ⟨hr x1, rfl⟩, by
-      rw [runLC_n0]; exact comp_run_n0_nextS h7 1 nexB.laz nexF'.th region g3 (hlok subNed g1 nexB gs2 e1 e2) x1 _ _⟩)
+      rw [runLC_n0]; exact comp_run_n0_next h7 1 nexB.laz nexF'.th region g3 (hlok subNed g1 nexB gs2 e1 e2) x1 _ _⟩)
     hcp
 
 end Compiler

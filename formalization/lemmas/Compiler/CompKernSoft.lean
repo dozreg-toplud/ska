@@ -17,7 +17,9 @@ Nothing is proved twice: the gate (`kern_gate_all`), the walk (`comp_walk_lazy_a
   the product of `+soft-ask` (`sask_gate`);
 * `kernGS`, `kernS_eq`, `kernGN_S`: the gate of `kernS`, named, is the gate's function;
 * **`comp_kernS`**, **`comp_kerfS`**: the two arms on every lazy need, at any soft map;
-* **`comp_crashNeedS`**: `+crash-need` at any soft map (`comp_crash_need` at `kernSoft_S`). -/
+* **`comp_crashNeedS`**: `+crash-need` at any soft map (`comp_crash_need` at `kernSoft_S`);
+* (K19) `MS`, `lift_S`: the soft shape as a run state (`RunSt`); `medeLoopM_S`,
+  **`comp_medeS`**: `+mede` at any soft map against `medeLS` (`comp_mede_walk` at `MS`). -/
 
 namespace Formalization
 namespace Compiler
@@ -27,6 +29,15 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 set_option linter.unusedSimpArgs false
 
 variable {ctx : Noun}
+
+/-- The state of `CompRunAtXTS` (track K14; moved here from `CompRunSoftChain2.lean` by K19): the
+`Gen` and the soft map, a rest whose `soft` is the noun of the map, the rest with the noun of the
+final map. -/
+abbrev MS : RunSt := ⟨GenSf (TreapMap mugF), fun s => s.g, fun s g => ⟨g, s.soft⟩,
+  fun s x => x.soft = softMapNoun s.soft, fun s x => { x with soft := softMapNoun s.soft },
+  fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl⟩
+
+theorem lift_S {α : Type} (n : CM (TreapMap mugF) α) : MS.lift n = liftS n := rfl
 
 /-- The walk of the soft model. -/
 theorem walkEqs_S (f : Nat → Sure CSet → CMS (TreapMap mugF) Unit) :
@@ -164,6 +175,36 @@ theorem comp_kerfS (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x 
       cases kernS g.bo n.laz ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩ <;> rfl)]
   cases e : kernS g.bo n.laz ⟨cfEmitG ⟨[], [], Termin.hop n.th⟩ g, sm⟩ <;>
     simp [kerfS, liftS, cf_emit_g, bind, StateT.bind, e, pure, StateT.pure]
+
+/-- The loop of `+mede` on the soft state is the soft model's `medeLoopS`. -/
+theorem medeLoopM_S (o : Nat) : ∀ (ned : Need) (som : Noun),
+    medeLoopM MS (fun n ned => crashNeedS o (Sum.inl n) ned) o som ned = medeLoopS o som ned := by
+  intro ned
+  induction ned with
+  | none => intro som; simp only [medeLoopM, medeLoopS]
+  | this r => intro som; simp only [medeLoopM, medeLoopS, lift_S]
+  | pair p q ihp ihq => intro som; cases som <;> simp only [medeLoopM, medeLoopS, ihp, ihq]
+  | both r h t ihh iht => intro som; cases som <;> simp only [medeLoopM, medeLoopS, ihh, iht, lift_S]
+
+/-- **`+mede` on every lazy need at ANY `soft.gen`** is the soft model's `medeLS` (track K19): the
+instance of `comp_mede_walk` at `MS`, with `+crash-need` asking at a soft block
+(`comp_crashNeedS`), where no sure need looks at axis `0`. -/
+theorem comp_medeS (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x : GenRest)
+    (gs : GenSf (TreapMap mugF)) (th : Jmp) (som : Noun) (laz : Lazy CSet) (hP : WalkP lok0 gs.g.bo laz) :
+    nock (C mdBat (C (C th.toNoun (C som laz.toNoun)) (compCore gs.g (czSx x gs.soft) ctx))) mdBat
+      = (medeLS th som laz gs).map fun p => C (A p.1) (genNoun p.2.g (czSx x p.2.soft)) := by
+  have hf : (fun (o : Nat) (sur : Sure CSet) => (do
+        let ned ← MS.lift (sureRequireLook sur)
+        medeLoopM MS (fun n ned => crashNeedS o (Sum.inl n) ned) o som ned : MS.M Unit))
+      = (fun o sur => do let ned ← liftS (sureRequireLook sur); medeLoopS o som ned) := by
+    funext o sur
+    simp only [medeLoopM_S, lift_S]
+  have hw := walkEqs_S (fun o sur => do
+    let ned ← liftS (sureRequireLook sur); medeLoopS (Map := TreapMap mugF) o som ned)
+  exact comp_mede_walk MS hc hl hm x gs th som laz (fun o n ned => crashNeedS o (Sum.inl n) ned) (fun _ => True)
+    (fun o _ s n ned => comp_crashNeedS hc x s o (Sum.inl n) ned)
+    (W := walkLazyS (fun o sur => do let ned ← liftS (sureRequireLook sur); medeLoopS o som ned))
+    (by rw [hf]; exact hw) (walkP_mono (fun _ _ h => ⟨fun _ _ _ _ => Or.inl trivial, h⟩) _ _ hP)
 
 end Compiler
 end Formalization

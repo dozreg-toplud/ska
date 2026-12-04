@@ -2,6 +2,7 @@ import lemmas.Compiler.CompRunSoftChain
 import lemmas.Compiler.CompRunHintKP
 import lemmas.Compiler.CompRunSoftLift2
 import lemmas.Ska.SccLoopSoft2
+import lemmas.Compiler.CompKernSoft
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 
@@ -18,8 +19,8 @@ of that shape exists.
 | case of `+run`                                   | S link (`runLCS2`, any soft map)          | T link at `mono` `|` (no soft event) |
 |--------------------------------------------------|-------------------------------------------|--------------------------------------|
 | cons, `%done` / `%next` / `%pick`                | `crxts_softFree2` when BOTH sub-runs are `SoftFree` (under `LeafQ`, `MedeAllAt`, `GInv`), else MISSING | `comp_run_dirTNG` |
-| `%0`                                             | `crxts_softFree2`, the leaf itself is the HYPOTHESIS `LeafQ` (no proof at a non-empty soft map: `+kern` walks `soft.gen`) | `comp_run_dirTNG` |
-| `%1`, `%done` / `%pick` / `%next` (`+mede`)       | the same (`LeafQ`, and `MedeAllAt`: `+crash-need`'s `+soft-ask` not asked) | `comp_run_dirTNG` |
+| `%0`                                             | **`crxts_n0`** (K19; every goal, every soft map: the case reads no `soft.gen`, `comp_run_n0A` is the one proof at ANY rest, `comp_run_n0_nextS` is gone); in the induction `comp_run_softChain2` (which runs under `%done`) | `comp_run_dirTNG` |
+| `%1`, `%done` / `%pick` / `%next` (`+mede`)       | **`crxts_n1`** (K19; every goal, every soft map: `%done` / `%pick` by `comp_run_n1A` at any rest, `%next` by `comp_medeS`, `+crash-need` asking at a soft block; asks only that no sure need of the goal looks at axis `0`); in the induction (under `%done`) | `comp_run_dirTNG` |
 | `%2` indirect                                    | MISSING                                   | `comp_run_dirTNG` |
 | `%2` direct, pure call dropped                   | MISSING                                   | `comp_run_dirTNG` (`crd_dropRT`) |
 | `%2` direct, no memo key (`callee-need`), `sof` false, `%done` and other goals | MISSING | `comp_run_dirTNG` under `CallOkTNG` |
@@ -62,19 +63,28 @@ The helper arms under the S column, at ANY model soft map (state after track K15
 | `+kern`                            | **`comp_kernS`** (`CompKernSoft.lean`, against `kernS`) | instance of `comp_kern_walk`, as is `comp_kern_all` |
 | `+kerf`                            | **`comp_kerfS`** (`CompKernSoft.lean`, against `kerfS`) | instance of `comp_kerf_of`, as is `comp_kerf_all` |
 | `+crash-need`                      | **`comp_crash_need`** (K15: at any answer of `soft.gen`, `KernSoft`; the soft branch is `+soft-ask`, for an immediate after `[%imm n r]`), **`comp_crashNeedS`** (`CompKernSoft.lean`, against `crashNeedS`) | generalized in place; the six callers pass `KernSoft.out` |
-| `+mede`, `+collapse-lazy-atom`     | MISSING at a soft block (`md_loop`, `md_loopF`, `cla_gate` call `comp_crash_need` at `KernSoft.out`; `medeLS`, `collapseLazyAtomLS` have no link) | next: give those loops the `KernSoft` of each block, as `kern_gate_all` |
+| `+mede`                            | **`comp_medeS`** (K19, `CompKernSoft.lean`, against `medeLS`, every lazy need with no look at axis `0`) | `md_loop`, `md_gate`, `comp_mede_walk` generalized in place to any `M : RunSt` with the model `cr` of `+crash-need` and its link under `Q`; `comp_mede_all` (`MT`) and `comp_medeS` (`MS`) are the instances; the generated copies `md_loopF`, `md_gateF`, `comp_mede_allF` are gone |
+| `+collapse-lazy-atom`              | MISSING at a soft block (`cla_gate`, `CompClaLink.lean`, calls `comp_crash_need` at `KernSoft.out`; `collapseLazyAtomLS` has no link) | next: `cla_gate` and `comp_collapse_lazy_atom_all` on `M : RunSt` exactly as `md_gate` and `comp_mede_walk` (the gate model `collapseGateS` with `cr`, the head `collapseHead` lifted) |
 | `+soft-less`                       | MISSING (`sl_all` is at `x.NoSoft`: the identity) | next: `sl_all` over `sf` with `crn_hasS` |
 | `+soft-fork`                       | MISSING at a soft map                         | |
 | `+lazy-shut`                       | MISSING (`comp_lazy_shut` is at `x.NoSoft`); it is `+soft-less`, `+lazy-big` and `+kern`, so it follows from the row of `+soft-less` and `comp_kernS` | |
 
-No case of `+run` was added to the S column by K15: the rows of the first table are as K14 left
-them.  The `%0` / `%1` leaves at a soft map are still the hypothesis `LeafQ`.  CORRECTION to
-the `%0` row above (K15, from the Hoon, lines 3889 to 3893): the case `%0` calls `+bomb`,
-`+simple-next` and `+from` only, and `%1` under `%done` / `%pick` calls `+re`, `+emit`, `+bomb`
-only; none of them reads `soft.gen` (`+kern` is not called there).  So those leaves need no
-helper, only the existing proofs with the `NoSoft` binder dropped (`comp_run_n0_nextS` is that
-for `%0` under `%next`).  The one leaf that reads `soft.gen` is `%1` under `%next` (`+mede`,
-`+crash-need`): it needs the row of `+mede`. -/
+State after track K19 (2026-12-04).  Added to the S column: the leaves `%0` and `%1` at every goal
+(`crxts_n0`, `crxts_n1`), both in the induction.  K15's correction holds: `%0`, and `%1` under
+`%done` / `%pick`, read no `soft.gen`, so their old proofs now conclude `CompRunAny` (the link at
+ANY rest; `CompRunAny.at` gives `CompRunAt`, `crxts_of_any` the soft shape); `%1` under `%next`
+goes through `+mede` at `MS`.  The induction `comp_run_softChain2` is still stated under `%done`
+only, and its `%7` case still takes the subject `p` through `crxts_softFree2` (`LeafQ`,
+`MedeAllAt`).  NEXT, in the coordinator's order (track K20 counted the corpus: 20 of its 22 soft
+one-bell compiles are one soft tail call under `%done` with cons, `%0`, `%1`, `%7` around it,
+11 of them also `%10`; 2 are the soft call under another goal beneath a `%11` with a cell tag):
+(1) cons and `%10` over sub-runs that change the soft map, on `M : RunSt` (K14's pattern), which
+needs the induction over EVERY goal with the invariant of the goal (`GInv`, or what `crxts_n1`
+asks: no look at axis `0`), and then `%7` with a general `p` in place of `crxts_softFree2`;
+(2) `crxts_n11s_kept`, K16's `crxts_n11d_kept`, `crxts_mean_konst` into the induction; (3) the
+soft call under the other goals (`comp_kerfS`, `comp_soft_new` of kind `%call`); (4) only then
+`%3`, `%4`, `%5` (after `+collapse-lazy-atom`), `%6` (`+soft-less`, `+lazy-shut`, `+soft-fork`)
+and the keyed forms of `%2`. -/
 
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
@@ -90,7 +100,9 @@ asked needs the pill link of that branch, not done).
 * `comp_run_n7TS2`: the `%7` link on `runLCS2` (the proof of `comp_run_n7TS`);
 * `SoftChainOk2`: `SoftChainOk` with the result invariant on `runLCS2` and `MedeAllAt`;
 * **`comp_run_softChain2`**: the chain in the soft shape `CompRunAtXTS (runLCS2 env snd msup)`;
-* (K14) `MS`, `linkM_S`, `yOkM_S`: the soft shape as a run state of `CompRunSt.lean`;
+* (K14) `linkM_S`, `yOkM_S`: the soft shape as a run state of `CompRunSt.lean` (`MS` itself is
+  in `CompKernSoft.lean` since K19);
+* (K19) `crxts_of_any`, **`crxts_n0`**, **`crxts_n1`**: the leaves at every goal and soft map;
   **`crxts_n11s_drop`**, **`crxts_n11s_kept`**, **`crxts_n11d_drop`**: three hint cases on
   `runLCS2`, each the instance at `MS` of the lemma that also gives the `CompRunAtXT` case. -/
 
@@ -107,18 +119,10 @@ variable {ctx : Noun}
 
 /-! ## The soft shape as a run state (`CompRunSt.lean`), and the hint cases on `runLCS2` -/
 
-/-- The state of `CompRunAtXTS`: the `Gen` and the soft map, a rest whose `soft` is the noun of
-the map, the rest with the noun of the final map. -/
-abbrev MS : RunSt := ⟨GenSf (TreapMap mugF), fun s => s.g, fun s g => ⟨g, s.soft⟩,
-  fun s x => x.soft = softMapNoun s.soft, fun s x => { x with soft := softMapNoun s.soft },
-  fun _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl⟩
-
 theorem linkM_S {R : Nomm → CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
     {region : List Nat} {gs : GenSf (TreapMap mugF)} :
     LinkM MS R ctx X Y n goal region gs ↔ CompRunAtXTS R ctx X Y n goal region gs := Iff.rfl
-
-theorem lift_S {α : Type} (n : CM (TreapMap mugF) α) : MS.lift n = liftS n := rfl
 
 theorem yOkM_S {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkS X Y) : YOkM MS X Y :=
   ⟨h.refl, h.trans, h.pres, fun _ _ _ => rfl, fun _ hy => h.softY _ hy, fun _ hX => h.softX _ hX⟩
@@ -166,6 +170,55 @@ theorem crxts_n11d_drop (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd : N
     CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.n11d tag h q body) goal region gs :=
   comp_run_n11d_nd MS h7 (yOkM_S hYk) hdy h q body goal region gs
     (by simp only [runLCS2, hdy, Bool.not_false, if_true]; rfl) hq hpa hh hcp
+
+/-- **A case that does not read `soft.gen`** (`CompRunAny`) **in the soft shape**: at any soft
+map, where the model is the lift of `runL` (track K19). -/
+theorem crxts_of_any {R : Nomm → CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x) {n : Nomm}
+    {goal : CGoalL CSet} {region : List Nat} {gs : GenSf (TreapMap mugF)}
+    (he : R n goal region gs = liftS (runL n goal region) gs) (h : CompRunAny ctx n goal region gs.g) :
+    CompRunAtXTS R ctx X Y n goal region gs := by
+  intro x mono sup hs hX
+  refine ⟨x, hYr x, ?_⟩
+  rw [h x mono sup, he]
+  cases x
+  simp only at hs
+  subst hs
+  cases e : runL n goal region gs.g <;> simp [liftS, e]
+
+/-- **`%0` on `runLCS2`**, every goal, every soft map (track K19): the case reads no `soft.gen`
+(`comp_run_n0A`). -/
+theorem crxts_n0 (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm)
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x) (ax : Nat)
+    (goal : CGoalL CSet) (region : List Nat) (gs : GenSf (TreapMap mugF))
+    (hlok : ∀ laz th, goal = CGoalL.next laz th → WalkP lok0 0 laz) :
+    CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.n0 ax) goal region gs :=
+  crxts_of_any hYr (by simp only [runLCS2]; rfl) (comp_run_n0A h7 ax goal region gs.g hlok)
+
+/-- **`%1` on `runLCS2`**, every goal, every soft map (track K19).  Under `%done` / `%pick` the
+case reads no `soft.gen` (`comp_run_n1A`); under `%next` it is `+mede` at any soft map
+(`comp_medeS`: at a soft block `+crash-need` asks), where no sure need of the goal looks at axis
+`0`. -/
+theorem crxts_n1 (h7 : slot? 7 ctx = some compK) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm)
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYr : ∀ x, Y x x) (k : Noun)
+    (goal : CGoalL CSet) (region : List Nat) (gs : GenSf (TreapMap mugF))
+    (hlok : ∀ laz th, goal = CGoalL.next laz th → WalkP lok0 gs.g.bo laz) :
+    CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.n1 k) goal region gs := by
+  cases goal with
+  | next laz th =>
+    obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
+    intro x mono sup hs hX
+    refine ⟨x, hYr x, ?_⟩
+    have hx : czSx x gs.soft = x := by unfold czSx; rw [← hs]
+    have hmd := comp_medeS hc hl hm x gs th k laz (hlok laz th rfl)
+    rw [hx] at hmd
+    rw [comp_run_n1_next_of k laz th region gs.g x mono sup
+      ((medeLS th k laz gs).map fun p => (p.1, genNoun p.2.g (czSx x p.2.soft))) (by rw [hmd, Option.map_map]; rfl)]
+    cases e : medeLS th k laz gs <;> simp [runLCS2, e, bind, StateT.bind, pure, StateT.pure, NextL.goal, czSx]
+  | pick z o =>
+    exact crxts_of_any hYr (by simp only [runLCS2]; rfl) (comp_run_n1A h7 k _ region gs.g (fun _ _ h => by cases h))
+  | done =>
+    exact crxts_of_any hYr (by simp only [runLCS2]; rfl) (comp_run_n1A h7 k _ region gs.g (fun _ _ h => by cases h))
 
 /-- **A direct call whose formula is `safeFolFol` never runs `rq`.** -/
 theorem callLS_congr_q {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] (env : CallEnv)
@@ -233,7 +286,8 @@ theorem comp_run_n7TS2 {X : GenRest → Noun → Noun → Prop} {Y : GenRest →
 /-- **The chain on `runLCS2`**: `SoftChainOk` with, at each `%7`, the `GInv` of the goal the run
 of `q` returns on `runLCS2` and `MedeAllAt` of the subject `p` at the soft map it leaves; and
 (track K14) at any depth a `%11` whose atom tag is not `hint-static`, or whose cell tag is not
-`hint-dynamic` with a `safe-nomm` clue (the two hints the pill drops without running anything). -/
+`hint-dynamic` with a `safe-nomm` clue (the two hints the pill drops without running anything);
+and (track K19) the leaves `%0` and `%1` (the class is run under `%done`). -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (region : List Nat) : Option Nomm → Nomm → Prop
   | msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b
@@ -243,6 +297,8 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
   | msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E region msup q
   | msup, Nomm.n11d tag h q _ => hintDynamic tag = false ∧ safeNomm h = true ∧
       SoftChainOk2 env snd cod ctx E region msup q
+  | _, Nomm.n0 _ => True
+  | _, Nomm.n1 _ => True
   | _, _ => False
 
 /-- **The corpus's soft members on the fixed model**: a `SoftChainOk2` nomm under `%done` at every
@@ -270,6 +326,10 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (comp_run_softChain2 h7 hcode env snd E Y hYS L region q msup hq gs)
       (fun hf => by rw [hsafe] at hf; cases hf) (fun hf => by rw [hsafe] at hf; cases hf)
       (fun hf => by rw [hsafe] at hf; cases hf)
+  | Nomm.n0 ax, msup, _, gs =>
+    crxts_n0 h7 env snd msup (hYS msup).refl ax CGoalL.done region gs (fun _ _ h => by cases h)
+  | Nomm.n1 k, msup, _, gs =>
+    crxts_n1 h7 env snd msup (hYS msup).refl k CGoalL.done region gs (fun _ _ h => by cases h)
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), msup, hok, gs => by
     have h1 := comp_run_softChain h7 hcode env snd E Y hYS L region
       (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) msup hok gs

@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunRClass
+import lemmas.Compiler.CompRunStDef
 
 /-! # One text for the two shapes of the run link: the state of the model as a parameter (track K14)
 
@@ -8,6 +9,8 @@ in `CM` (the state is the `Gen`), from a rest with no soft key.  `CompRunAtXTS`
 from a rest whose `soft` is the noun of the model's soft map.  A case of `+run` that does not
 itself read `soft.gen` (a hint, `%7`, the constant `%mean`) has the same proof in both.  So such
 a case is stated ONCE, against a `RunSt`:
+
+(`RunSt`, `RunSt.lift`, `MT`, `lift_T` are defined in `CompRunStDef.lean` since track K19.)
 
 * `RunSt`: the state type `σ` of a model with its `Gen` (`g`, `up`), what the link asks of the
   rest at a state (`pre`) and the rest it gives back at the final state (`out`);
@@ -22,35 +25,6 @@ namespace Formalization
 namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
-
-/-- The state of a model of `+run`, with its `Gen`. -/
-structure RunSt where
-  σ : Type
-  g : σ → Gen (TreapMap mugF)
-  up : σ → Gen (TreapMap mugF) → σ
-  pre : σ → GenRest → Prop
-  out : σ → GenRest → GenRest
-  g_up : ∀ s g', g (up s g') = g'
-  up_up : ∀ s g' g'', up (up s g') g'' = up s g''
-  pre_up : ∀ s g' x, pre (up s g') x = pre s x
-  out_up : ∀ s g' x, out (up s g') x = out s x
-
-/-- The monad of the model. -/
-abbrev RunSt.M (M : RunSt) := StateT M.σ Option
-
-/-- A step on the `Gen` alone, in the model's monad. -/
-def RunSt.lift (M : RunSt) {α : Type} (n : CM (TreapMap mugF) α) : M.M α := fun s =>
-  (n (M.g s)).map fun p => (p.1, M.up s p.2)
-
-theorem RunSt.lift_apply (M : RunSt) {α : Type} (n : CM (TreapMap mugF) α) (s : M.σ) :
-    M.lift n s = (n (M.g s)).map fun p => (p.1, M.up s p.2) := rfl
-
-/-- The state of `CompRunAtXT`: the `Gen`, a rest with no soft key, the rest as it is. -/
-abbrev MT : RunSt := ⟨Gen (TreapMap mugF), id, fun _ g => g, fun _ x => x.NoSoft, fun _ x => x, fun _ _ => rfl,
-  fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ _ => rfl⟩
-
-theorem lift_T {α : Type} (n : CM (TreapMap mugF) α) : MT.lift n = n := by
-  funext s; show Option.map _ (n s) = n s; cases n s <;> rfl
 
 /-- **The run link against a model with the state `M`.** -/
 def LinkM (M : RunSt) (R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)) (ctx : Noun)

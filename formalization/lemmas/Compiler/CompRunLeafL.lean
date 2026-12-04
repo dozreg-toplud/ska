@@ -61,9 +61,9 @@ theorem hp_toL {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Na
 `1`. -/
 theorem comp_run_n0_next (h7 : slot? 7 ctx = some compK) (ax : Nat) (laz : Lazy CSet) (th : Jmp)
     (region : List Nat) (g : Gen (TreapMap mugF)) (hlok : WalkP lok0 0 laz) :
-    CompRunAt ctx (Nomm.n0 ax) (CGoalL.next laz th) region g := by
+    CompRunAny ctx (Nomm.n0 ax) (CGoalL.next laz th) region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  intro x mono sup _
+  intro x mono sup
   simp only [Nomm.toNoun]
   rw [cr_disp_n0]
   by_cases h0 : ax = 0
@@ -106,46 +106,82 @@ theorem comp_run_n0_next (h7 : slot? 7 ctx = some compK) (ax : Nat) (laz : Lazy 
           StateT.bind, hD2, comp_from_arm, hf, ef, simpleNextL]
         simp [NextL.goal, CGoalL.toNoun]
 
-/-- **The case `%0` on every goal with the invariant.** -/
-theorem comp_run_n0L (h7 : slot? 7 ctx = some compK) (ax : Nat) (goal : CGoalL CSet) (region : List Nat)
-    (g : Gen (TreapMap mugF)) (hi : GInv g goal) : CompRunAt ctx (Nomm.n0 ax) goal region g := by
+/-- **The case `%0` on every goal at ANY rest** (track K19; the case reads no `soft.gen`), where a
+`%next` goal's sure needs look at no axis `0`. -/
+theorem comp_run_n0A (h7 : slot? 7 ctx = some compK) (ax : Nat) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) (hlok : ∀ laz th, goal = CGoalL.next laz th → WalkP lok0 0 laz) :
+    CompRunAny ctx (Nomm.n0 ax) goal region g := by
   cases goal with
-  | next laz th => exact comp_run_n0_next h7 ax laz th region g (crInvL_lok (crInvL_of_gInv hi) 0)
+  | next laz th => exact comp_run_n0_next h7 ax laz th region g (hlok laz th rfl)
   | pick z o => exact comp_run_n0 h7 ax (CGoal.pick z o) region g trivial
   | done => exact comp_run_n0 h7 ax CGoal.done region g trivial
 
+/-- **The case `%0` on every goal with the invariant.** -/
+theorem comp_run_n0L (h7 : slot? 7 ctx = some compK) (ax : Nat) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) (hi : GInv g goal) : CompRunAt ctx (Nomm.n0 ax) goal region g :=
+  (comp_run_n0A h7 ax goal region g (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) 0)).at
+
 /-! ## `%1` -/
 
-/-- **The case `%1` of `+run` on a lazy `%next` goal**: `+mede`
-(`comp_mede_all`). -/
-theorem comp_run_n1_next (h7 : slot? 7 ctx = some compK) (k : Noun) (laz : Lazy CSet) (th : Jmp)
-    (region : List Nat) (g : Gen (TreapMap mugF)) (hlok : LAll CrLok laz) :
-    CompRunAt ctx (Nomm.n1 k) (CGoalL.next laz th) region g := by
-  obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
-  intro x mono sup hx
+/-- **The case `%1` of `+run` on a lazy `%next` goal from the product of `+mede`**, at the noun
+level (track K19): whatever state the product `R` of `+mede` stands for, the case returns
+`[[%next [bunt ~ ~] o ~] gen]`.  The instances: `comp_run_n1_nextF` (the `Gen`) and
+`crxts_n1_next` (the soft shape, `CompRunSoftChain2.lean`). -/
+theorem comp_run_n1_next_of (k : Noun) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (g : Gen (TreapMap mugF))
+    (x : GenRest) (mono sup : Noun) (R : Option (Nat × Noun))
+    (hmd : nock (C mdBat (C (C th.toNoun (C k laz.toNoun)) (compCore g x ctx))) mdBat = R.map fun p => C (A p.1) p.2) :
+    nock (crSubj mono (Nomm.n1 k).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup (compCore g x ctx)) crDol
+      = R.map fun p => C (CGoalL.next (Lazy.ofSure (S := CSet) Sure.bunt) (jmp0 p.1)).toNoun p.2 := by
   simp only [Nomm.toNoun]
   rw [cr_disp_n1]
-  have hmd := comp_mede_all hc hl hm x g th k laz (walk_mdP hx g.bo hlok)
   have hD := comp_md_at
   simp only [compCore, Jmp.toNoun] at hmd ⊢
   generalize comp.door = Dr at hmd hD ⊢
   nock_open crK1
-  cases e : medeL th k laz g with
+  cases R with
   | none =>
-    rw [e] at hmd
-    simp [nock_exec, crSubj, hD, comp_md_arm, CGoalL.toNoun, Jmp.toNoun, hmd, runL, e, bind, StateT.bind]
+    simp [nock_exec, crSubj, hD, comp_md_arm, CGoalL.toNoun, Jmp.toNoun, hmd]
   | some r =>
-    rw [e] at hmd
-    simp [nock_exec, crSubj, hD, comp_md_arm, CGoalL.toNoun, Jmp.toNoun, hmd, runL, e, bind, StateT.bind,
-      pure, StateT.pure, NextL.goal, Lazy.toNoun_ofSure, cr_bunt_noun, cr_bunt_lazy, jmp0, listNoun]
+    simp [nock_exec, crSubj, hD, comp_md_arm, CGoalL.toNoun, Jmp.toNoun, hmd, Lazy.toNoun_ofSure, cr_bunt_noun,
+      cr_bunt_lazy, jmp0, listNoun]
+
+/-- **The case `%1` on a `%next` goal at any rest** `x` where every block `+mede` visits is not a
+key of `soft` or the constant fits the need there (`mdPQ x.SoftOut k`, track K's `mdPF`). -/
+theorem comp_run_n1_nextF (h7 : slot? 7 ctx = some compK) (k : Noun) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (g : Gen (TreapMap mugF)) (x : GenRest) (hP : WalkP (mdPQ x.SoftOut k) g.bo laz)
+    (mono sup : Noun) :
+    nock (crSubj mono (Nomm.n1 k).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup (compCore g x ctx)) crDol
+      = (runL (Nomm.n1 k) (CGoalL.next laz th) region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+  obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
+  have hmd := comp_mede_all hc hl hm x g th k laz hP
+  rw [comp_run_n1_next_of k laz th region g x mono sup ((medeL th k laz g).map fun p => (p.1, genNoun p.2 x))
+    (by rw [hmd, Option.map_map]; rfl)]
+  cases e : medeL th k laz g <;> simp [runL, e, bind, StateT.bind, pure, StateT.pure, NextL.goal]
+
+/-- **The case `%1` of `+run` on a lazy `%next` goal**: `+mede` (`comp_mede_all`). -/
+theorem comp_run_n1_next (h7 : slot? 7 ctx = some compK) (k : Noun) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (g : Gen (TreapMap mugF)) (hlok : LAll CrLok laz) :
+    CompRunAt ctx (Nomm.n1 k) (CGoalL.next laz th) region g := fun x mono sup hx =>
+  comp_run_n1_nextF h7 k laz th region g x (walkP_mono (fun _ _ h => mdPQ_of_mdP h) _ _ (walk_mdP hx g.bo hlok))
+    mono sup
+
+/-- **The case `%1` under `%done` / `%pick` at ANY rest** (track K19: `+re`, `+emit`, `+bomb`
+read no `soft.gen`). -/
+theorem comp_run_n1A (h7 : slot? 7 ctx = some compK) (k : Noun) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
+    CompRunAny ctx (Nomm.n1 k) goal region g := by
+  cases goal with
+  | next laz th => exact absurd rfl (hg laz th)
+  | pick z o => exact fun x mono sup => comp_run_n1 h7 k (CGoal.pick z o) region g trivial x mono sup (fun _ _ h => by cases h)
+  | done => exact fun x mono sup => comp_run_n1 h7 k CGoal.done region g trivial x mono sup (fun _ _ h => by cases h)
 
 /-- **The case `%1` on every goal with the invariant.** -/
 theorem comp_run_n1L (h7 : slot? 7 ctx = some compK) (k : Noun) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hi : GInv g goal) : CompRunAt ctx (Nomm.n1 k) goal region g := by
   cases goal with
   | next laz th => exact comp_run_n1_next h7 k laz th region g (lall_mono (fun _ hs => hs.1) hi.1.1)
-  | pick z o => exact comp_run_n1 h7 k (CGoal.pick z o) region g trivial
-  | done => exact comp_run_n1 h7 k CGoal.done region g trivial
+  | pick z o => exact (comp_run_n1A h7 k (CGoalL.pick z o) region g (fun _ _ h => by cases h)).at
+  | done => exact (comp_run_n1A h7 k CGoalL.done region g (fun _ _ h => by cases h)).at
 
 /-! ## `%4` -/
 
