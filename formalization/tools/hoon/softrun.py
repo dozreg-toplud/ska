@@ -1,0 +1,836 @@
+#!/usr/bin/env python3
+"""softrun.py (track X1, 2026-12-04; LEDGER 10.2 rows 25, 26): the CONTRACT of n-ary code with soft
+calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
+
+  softrun.py OUTDIR [--set soft|live|flag|hint|pess|pess0 (a comma list)] [--break] [--slice K N]
+      writes OUTDIR/lib.hoon (the library with four prints, see below) and OUTDIR/ck.hoon (the driver)
+  RUNHOON_LIB=OUTDIR/lib.hoon runhoon.sh OUTDIR/ck.hoon 3000 > out.txt
+  softrun.py --sum out.txt [-v]     the table per kind of bell, and every difference
+  softrun.py --search OUTDIR SEED N, then softrun.py --found out.txt OUTDIR/cases.txt
+      a light driver over N generated gates that return: which of them pessimize (row 26)
+The tallies of 2026-12-04 are in softrun.txt.  The sets `pess` and `pess0` (sample `[[a b] [c d]]`)
+have a formula and 256 more pool nouns of their own and cannot be mixed with the other sets.
+
+The driver.  Per case (a gate, poked as sccreal.py does: `[8 [1 gat] 9 2 10 [6 0 7] 0 2]` on the
+unknown subject `[| ~]`, from empty caches; or a formula of its own), for EVERY new key `b` of the
+code table: its optimized n-ary form (`[%dire b |]`) and its optimized whole-subject form
+(`[%dire b &]`), each run by the library's interpreter `+eval-blob` and compared with
+`(mook (mink [s fol.b] ~))`, as toons (product, or the rendered trace), on up to 360 subjects `s`
+that FIT `less.b`: the known parts are the bell's, each unknown part is filled from a pool of
+nouns (atoms, cells, samples `[n x]`, `[n x y]`, `[n [a b] c d]` of several shapes), so that some
+subjects have every part the callees take apart (the tries of a soft call pass: the optimistic
+path) and some lack one (a try fails: the callee's subject version runs, `%jsp` / `%csl`), and
+some lack a part that this function's own need takes apart (then `split need s` has no answer and
+only the whole-subject form is run: the contract `BellContract` of `Ska/Contract.lean` is asked
+where `split` answers).  A subject on which a fuel-bounded Nock interpreter written in the test
+does not end in 6,000 steps is skipped (`+mink` has no fuel).
+
+The prints of the library copy (nothing else is changed):
+  [%xpess (mug b)]        in `member`: the final pass pessimizes (`need-pessimized` is not `need-new`)
+  [%xsoft (mug b) n m]    in `finish`: `soft.gen` has n entries after +coerce-lazy, m of them with a
+                          requirement (+soft-emit emits tries or fetches for them)
+  %xj, %xc                in the interpreter: a `%jsp` / `%jsf` end, a `%csl` / `%csf` / `%csm` op runs
+                          (the pessimistic path: the callee's subject version)
+`--break` (LIVENESS): the interpreter of the copy gives the subject version `[sub 0]` in place of
+`sub` at `%jsp` and `%csl`; every run that takes a pessimistic path must then differ or crash.
+"""
+import os, re, sys
+
+D = os.path.dirname(os.path.abspath(__file__))
+W = os.path.abspath(os.path.join(D, '..', '..', '..'))
+
+# ---------------------------------------------------------------------------------------------
+# the cases
+SOFT = r'''
+      :-  %swap  =>  ~  |=([a=@ b=@ c=@] |-(?:(.=(a 0) b $(a +(a), b c, c b))))
+      :-  %fld   =>  ~  |=(s=[i=@ j=@ k=*] |-(?:(.=(i.s 0) k.s $(i.s .+(i.s), k.s [j.s k.s]))))
+      :-  %rot3
+        =>  ~  =<  a
+        |%  ++  a  |=(s=[i=* j=* k=*] ?@(i.s j.s (b [j.s k.s -.i.s])))
+            ++  b  |=(s=[i=* j=* k=*] ?@(j.s k.s (c [k.s +.j.s i.s])))
+            ++  c  |=(s=[i=* j=* k=*] ?@(k.s i.s (a [i.s j.s -.k.s])))
+        --
+      :-  %pq2
+        =>  ~  =<  p
+        |%  ++  p  |=(x=* ?@(x 0 ?@(-.x 1 (q +.x))))
+            ++  q  |=(x=* ?@(x 1 (r -.x)))
+            ++  r  |=(x=* ?@(x 2 ?@(+.x (p x) (p +.x))))
+        --
+      :-  %deep
+        =>  ~  =<  a
+        |%  ++  a  |=(x=[p=* q=*] ?@(p.x q.x (b [-.p.x q.x])))
+            ++  b  |=(y=[p=* q=*] ?@(q.y (a [+.y p.y]) (c [q.y p.y])))
+            ++  c  |=(z=[p=* q=*] ?@(p.z (a z) (a [+.p.z q.z])))
+        --
+      :-  %w14  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      :-  %w17  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n 5)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y)))
+        --
+      :-  %w18  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n [5 x])))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.-.y (a .+(m) +.-.y)))
+        --
+      :-  %w19  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s +.j.s] $(i.s .+(i.s), j.s 5, k.s [+.j.s -.j.s]))))
+      :-  %w20  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s .+(i.s), k.s -.j.s))))
+      :-  %w21  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s .=(i.s 3), k.s -.j.s))))
+      :-  %w22  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s .?(k.s), k.s -.j.s))))
+      :-  %x1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] $(i.s .+(i.s), j.s k.s, k.s j.s))))
+      :-  %x2  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.-.j.s +.k.s] $(i.s .+(i.s), j.s [k.s k.s], k.s -.j.s))))
+      :-  %x3  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) -.j.s [$(i.s .+(i.s), j.s +.j.s) $(i.s .+(.+(i.s)), k.s -.k.s)]))))
+      :-  %x4  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x +.w] (b n w x)))
+            ++  b  |=([m=@ y=* z=*] ?:(.=(m 8) [-.-.y z] (a .+(m) +.y -.z)))
+        --
+'''
+# soft calls whose try FAILS on subjects where the function still RETURNS: the callee takes the
+# part apart on one branch only, and the run does not reach that branch (track X1)
+LIVE = r'''
+      :-  %y1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) 0 ?:(.=(i.s 8) -.j.s $(i.s .+(.+(i.s)), j.s k.s, k.s j.s)))))
+      :-  %y2  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) k.s ?:(.=(i.s 8) [-.j.s +.k.s] [1 $(i.s .+(.+(i.s)), j.s k.s, k.s j.s)])))))
+      :-  %y3  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) w ?:(.=(n 8) [-.x -.w] (b n w x))))
+            ++  b  |=([m=@ y=* z=*] ?:(.=(m 9) 0 ?:(.=(m 8) -.-.y (a .+(.+(m)) z y))))
+        --
+      :-  %y4  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) [j.s k.s] ?:(.=(i.s 8) [-.j.s -.-.k.s] [$(i.s .+(.+(i.s)), j.s k.s, k.s j.s) $(i.s 9, j.s -.k.s)])))))
+      :-  %y5  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) k.s ?:(.=(i.s 8) -.+.j.s $(i.s .+(.+(i.s)), j.s [k.s j.s], k.s -.j.s)))))
+'''
+FLAG = r'''
+      :-  %f6  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      :-  %f8  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) -.j.s [0 $(i.s .+(i.s), j.s 5, k.s -.j.s)]))))
+      :-  %f19  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) +.j.s $(i.s .+(i.s), j.s 6, k.s -.j.s))))
+      :-  %h1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.+.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      :-  %h2  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) -.j.s [0 $(i.s .+(i.s), j.s .+(i.s), k.s -.j.s)]))))
+      :-  %h3  =>  ~  |=(s=[i=@ j=* k=*] |-(^-(* ?:(.=(i.s 9) [-.j.s +.j.s] [0 $(i.s .+(i.s), j.s 5, k.s -.j.s)]))))
+      :-  %h4  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s [+.j.s 3]))))
+      :-  %h6  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s ~, k.s -.j.s))))
+      :-  %h7  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      :-  %p1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] $(i.s .+(i.s), j.s +.k.s, k.s +.k.s))))
+      :-  %p3  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s +.k.s] $(i.s .+(i.s), j.s +.k.s, k.s +.k.s))))
+      :-  %p5  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.-.j.s -.k.s] $(i.s .+(i.s), j.s [+.k.s 5], k.s +.k.s))))
+      :-  %p6  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] $(i.s .+(i.s), j.s -.j.s, k.s -.j.s))))
+      :-  %q1  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] ?:(.=(-.j.s 0) 0 $(i.s .+(i.s), j.s +.k.s, k.s +.k.s)))))
+      :-  %q3  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] ?:(.=(-.j.s 0) 0 $(i.s .+(i.s), j.s +.j.s, k.s +.j.s)))))
+      :-  %q6  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [-.j.s -.k.s] ?:(.=(-.j.s -.k.s) 0 $(i.s .+(i.s), j.s 5, k.s 5)))))
+      :-  %g1  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n x x)))
+            ++  b  |=([m=@ y=* z=*] ?:(.=(m 0) [-.y -.z] (a .+(m) +.y)))
+        --
+      :-  %g2  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n [x x])))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) [-.-.y -.+.y] (a .+(m) +.-.y)))
+        --
+      :-  %g3  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n 5 5)))
+            ++  b  |=([m=@ y=* z=*] ?:(.=(m 0) [-.y -.z] (a .+(m) +.y)))
+        --
+      :-  %g5  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n 5)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y [1 (a .+(m) +.y)]))
+        --
+      :-  %p2  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] (b n x)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y +.y)))
+        --
+      :-  %p7  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x +.w] (b n x)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y +.y)))
+        --
+      :-  %p8  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] (b n x)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y [0 (a .+(m) +.y +.y)]))
+        --
+      :-  %q5  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] ?:(.=(-.x -.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y +.y)))
+        --
+      :-  %q7  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] ?:(.=(-.x -.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) 5 5)))
+        --
+      :-  %q8  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] ?:(.=(-.x -.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y [0 (a .+(m) +.y +.y)]))
+        --
+      :-  %q9  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x +.w] ?:(.=(-.x +.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y +.y)))
+        --
+      :-  %q10  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.-.x -.w] ?:(.=(-.-.x -.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y +.y)))
+        --
+      :-  %q11  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=* w=*] ?:(.=(n 9) [-.x -.w] ?:(.=(-.x -.w) 0 (b n x))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) -.y -.y)))
+        --
+'''
+HINT = r"""
+      :-  %hs1  =>  ~  !:  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      :-  %hs2  =>  ~  !:  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n 5)))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y)))
+        --
+      :-  %hm1  =>  ~  |=(s=[i=@ j=* k=*] |-(~|(%boom ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %hm2  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[98 111]] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %hm3  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[i.s]] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %ho1  =>  ~  !:  =<  b
+        |%  ++  a  |=([n=@ x=*] ?:(.=(n 9) x [x n]))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) y (a .+(m) y)))
+        --
+      :-  %hm4  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[-.j.s]] ?:(.=(i.s 9) k.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))))
+      :-  %hm5  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[-.j.s +<.k.s]] ?:(.=(i.s 9) k.s $(i.s .+(i.s), j.s k.s, k.s [5 j.s])))))
+      :-  %hm6  =>  ~  |=(s=[i=@ j=* k=*] |-(~_([%leaf ~[->.j.s i.s]] ?:(.=(i.s 9) [j.s -.j.s] $(i.s .+(i.s), j.s [k.s 5])))))
+      :-  %ho2  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] |-(?:(.=(n 9) x $(n .+(n)))))
+            ++  b  |=([m=@ y=*] ?:(.=(m 0) y (a .+(m) y)))
+        --
+      :-  %ho3  =>  ~  =<  b
+        |%  ++  a  |=([n=@ x=*] |-(?:(.=(n 9) -.x $(n .+(n), x [x n]))))
+            ++  b  |=([m=@ y=*] [(a m y) m])
+        --
+      :-  %hm7  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) j.s =/(x $(i.s .+(i.s)) ~_([%leaf ~[-.x]] [x i.s])))))
+      :-  %hm8  =>  ~  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) j.s =/(x $(i.s .+(i.s)) ~_([%leaf ~[-.x +<.x]] [x x])))))
+"""
+# gates whose FINAL pass pessimizes.  PESS0: the five of sccfall.py's corpus as they are (every
+# path of them calls itself, so no run returns: a run crashes or is skipped by the fuel).  PESS:
+# gates that pessimize AND return (found with `--search` and by hand, 2026-12-04): the need of
+# a join of two branches is split only where both split it, so a base branch that reads deep
+# (`-.+.a.s` ..) and a recursive branch that moves the leaves around (`a <- d <- b <- +.a`)
+# give a need that grows by one leaf per sweep, and the kept join stops it after two sweeps
+PESS0 = r'''
+      :-  %u4-8
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] [-.a.s (p [[d.s a.s] [a.s b.s]])])
+        --
+      :-  %u4-9
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] [[?:(.=(-.s +.s) (p [[c.s a.s] [b.s c.s]]) (p [[c.s a.s] +.s])) ?:(.=(0 (p [[c.s a.s] [b.s c.s]])) ?:(.=(a.s 0) +.s -.a.s) (p [+.s [a.s b.s]]))] (p [[a.s c.s] [a.s c.s]])])
+        --
+      :-  %u4-53
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?:(.=(0 (p [[a.s d.s] [b.s d.s]])) ?:(.=(0 (p [[d.s a.s] [c.s b.s]])) ?:(.=(a.s c.s) +.c.s ?:(.=(+.s 0) [-.s +.s a.s b.s c.s d.s] -.s)) (p [[a.s b.s] [c.s b.s]])) (p [[c.s b.s] [c.s b.s]])))
+        --
+      :-  %u5-41
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] [?:(.=(-.s 0) ?:(.=(-.s 0) (p [[a.s c.s] [b.s d.s]]) -.s) ?:(.=(+.s 0) +.c.s -.a.s)) [?:(.=(0 (p [[b.s c.s] [a.s b.s]])) s -.s) (q [[b.s c.s] [d.s b.s]])]])
+            ++  q  |=(s=[[a=* b=*] [c=* d=*]] (p [[a.s c.s] [c.s b.s]]))
+        --
+      :-  %u5-57
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] [?:(.=(a.s c.s) (p [[a.s d.s] [d.s a.s]]) -.a.s) ?:(.=(0 (q [[a.s b.s] [a.s c.s]])) ?:(.=(s 0) (p [[a.s b.s] [b.s d.s]]) (q [[d.s a.s] [d.s b.s]])) ?:(.=(0 (p [[a.s d.s] [a.s d.s]])) (q [[d.s c.s] [b.s c.s]]) (q [[d.s b.s] [c.s b.s]])))])
+            ++  q  |=(s=[[a=* b=*] [c=* d=*]] [[(p [[c.s a.s] [d.s b.s]]) (p [[c.s d.s] [d.s a.s]])] [[(q [[b.s a.s] [a.s d.s]]) a.s] (p [[a.s d.s] [b.s a.s]])]])
+        --
+'''
+PESS = r'''
+      :-  %k1
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k2
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (p [[d.s +.a.s] [-.c.s b.s]]) (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k4
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s -.+.d.s -.+.+.a.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k5
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?:(.=(c.s 0) [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k6
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [+.a.s +.+.a.s -.b.s -.+.b.s -.d.s] [+.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k7
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(d.s [-.a.s -.b.s -.c.s -.+.a.s -.+.b.s -.+.c.s] [-.b.s (p [[c.s a.s] [+.b.s +.d.s]])]))
+        --
+      :-  %k8
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ~|(%boom ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])])))
+        --
+      :-  %k9
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] ~_([%leaf ~[-.a.s]] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])])))
+        --
+      :-  %k10
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s ~_([%leaf ~[-.+.a.s]] [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s]) ~_([%leaf ~[-.a.s]] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])])))
+        --
+      :-  %k11
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [(p [[d.s +.a.s] [+.c.s b.s]]) -.a.s]))
+        --
+      :-  %k12
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k13
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k14
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.+.a.s -.+.+.a.s] [-.a.s (p [[+.a.s b.s] [+.c.s d.s]])]))
+        --
+      :-  %k15
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.+.a.s -.+.+.a.s -.+.+.+.a.s] [-.a.s (p [[+.a.s b.s] [+.c.s d.s]])]))
+        --
+      :-  %k16
+        =>  ~  !:  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k18
+        =>  ~  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (q [[d.s +.a.s] [+.c.s b.s]])]))
+            ++  q  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.b.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+      :-  %k19
+        =>  ~  !:  =<  p
+        |%  ++  p  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.a.s (q [[d.s +.a.s] [+.c.s b.s]])]))
+            ++  q  |=(s=[[a=* b=*] [c=* d=*]] ?@(c.s [-.a.s -.b.s -.d.s -.+.a.s -.+.b.s] [-.b.s (p [[d.s +.a.s] [+.c.s b.s]])]))
+        --
+'''
+SETS = {'soft': SOFT, 'live': LIVE, 'flag': FLAG, 'hint': HINT, 'pess': PESS, 'pess0': PESS0}
+# the poked formula: the gate slammed on the tail of the subject; for `pess0` on the sample
+# `[[a b] [c d]]` made of four parts of the subject (as sccfall.py), for `pess` on `[n [a b] c d]`
+FOL = '[8 [1 gat.i.cases] [9 2 [10 [6 [0 7]] [0 2]]]]'
+FOLS = {'pess0': '[8 [1 gat.i.cases] [9 2 [10 [6 [[0 12] [0 13]] [[0 14] [0 15]]] [0 2]]]]',
+        'pess': '[8 [1 gat.i.cases] [9 2 [10 [6 [[0 12] [0 13]] [[0 14] [0 15]]] [0 2]]]]'}
+# extra pool nouns for the sets on the sample `[[a b] [c d]]` (a list `c`, deep `a`, `b`, `d`)
+POOLX = {'pess': 'quad', 'pess0': 'quad'}
+
+DRIVER = r'''
+=/  aa=(list *)  ~[0 9 8 5 [1 2] [[1 2] 3] [1 [2 3]] [[1 2] [3 4]]]
+=/  nn=(list *)  ~[0 8 9 7]
+=/  pair
+  |=  f=$-([* *] *)
+  ^-  (list *)
+  =|  out=(list *)
+  =/  ns  nn
+  |-  ^-  (list *)
+  ?~  ns  (flop out)
+  =/  xs  aa
+  |-  ^-  (list *)
+  ?~  xs  ^$(ns t.ns)
+  $(xs t.xs, out [(f i.ns i.xs) out])
+=/  trip=(list *)
+  =|  out=(list *)
+  =/  ns  nn
+  |-  ^-  (list *)
+  ?~  ns  (flop out)
+  =/  xs  aa
+  |-  ^-  (list *)
+  ?~  xs  ^$(ns t.ns)
+  =/  ys  aa
+  |-  ^-  (list *)
+  ?~  ys  ^$(xs t.xs)
+  $(ys t.ys, out [[i.ns i.xs i.ys] out])
+=/  pool=(list *)
+  ;:  weld
+    aa
+    (pair |=([n=* x=*] [n x]))
+    trip
+    (pair |=([n=* x=*] [n [x x] [[1 2] x]]))
+    (pair |=([n=* x=*] [n [[3 4] x] [x 5 6]]))
+  ==
+=/  quad=(list *)
+  =/  dd=(list *)  ~[3 [1 2] [1 2 3 4 5 6 7 8] [[1 2] [3 4] [5 6] [7 8] 9]]
+  =/  cc=(list *)  ~[0 [1 0] [1 2 0] [[1 2] [3 4] 5 0]]
+  =|  out=(list *)
+  =/  cs  cc
+  |-  ^-  (list *)
+  ?~  cs  (flop out)
+  =/  as  dd
+  |-  ^-  (list *)
+  ?~  as  ^$(cs t.cs)
+  =/  bs  dd
+  |-  ^-  (list *)
+  ?~  bs  ^$(as t.as)
+  =/  ds  dd
+  |-  ^-  (list *)
+  ?~  ds  ^$(bs t.bs)
+  $(ds t.ds, out [[[i.as i.bs] [i.cs i.ds]] out])
+=/  pool=(list *)  (weld pool `(list *)`POOLXHERE)
+=/  np=@ud  (lent pool)
+::  the unknown leaves of a cape
+=/  holes
+  |=  cape=*
+  ^-  @ud
+  ?:  =(cape &)  0
+  ?:  =(cape |)  1
+  ?@  cape  0
+  (add $(cape -.cape) $(cape +.cape))
+::  a subject that fits the sock: the known parts, and pool nouns at the unknown leaves
+::  (the first of several unknown leaves is one of the counters `nn` four times in six)
+=/  fill
+  |=  [cape=* data=* idx=@ud many=?]
+  ^-  *
+  =/  k=@ud  0
+  =<  -
+  |-  ^-  [* @ud]
+  ?:  =(cape &)  [data k]
+  ?:  |(=(cape |) ?=(@ cape))
+    ?:  &(many =(0 k) (lth (mod idx 6) 4))  [(snag (mod idx 4) nn) +(k)]
+    [(snag (mod (add idx (mul k (add 37 (mul 11 idx)))) np) pool) +(k)]
+  =/  h  $(cape -.cape, data ?@(data 0 -.data))
+  =/  t  $(cape +.cape, data ?@(data 0 +.data), k +.h)
+  [[-.h -.t] +.t]
+::  `split` of Ska/Contract.lean
+=/  split
+  |=  [ned=* s=*]
+  ^-  (unit (list *))
+  ?@  ned  ~
+  ?:  =([%none ~] ned)  `~
+  ?:  =([%this ~] ned)  `~[s]
+  ?@  s  ~
+  ?:  ?=(%both -.ned)
+    ?@  +.ned  ~
+    =/  a  $(ned +<.ned, s -.s)
+    ?~  a  ~
+    =/  b  $(ned +>.ned, s +.s)
+    ?~  b  ~
+    `[s (weld u.a u.b)]
+  =/  a  $(ned -.ned, s -.s)
+  ?~  a  ~
+  =/  b  $(ned +.ned, s +.s)
+  ?~  b  ~
+  `(weld u.a u.b)
+::  Nock with fuel: [~ u] a crash (u is not 0) or out of fuel (u is 0), [[~ p] u] a product
+=/  fnock
+  |=  [s=* f=* u=@ud]
+  ^-  [r=(unit *) u=@ud]
+  =*  loop  $
+  ?:  =(0 u)  [~ 0]
+  =.  u  (dec u)
+  =/  boom=[r=(unit *) u=@ud]  [~ +(u)]
+  ?@  f  boom
+  ?^  -.f
+    =/  a  loop(f -.f)
+    ?~  r.a  a
+    =/  b  loop(f +.f, u u.a)
+    ?~  r.b  b
+    [`[u.r.a u.r.b] u.b]
+  =/  op=@  -.f
+  =/  ar=*  +.f
+  ?:  =(0 op)
+    ?^  ar  boom
+    ?:  =(0 ar)  boom
+    =/  ax=@  ar
+    |-  ^-  [r=(unit *) u=@ud]
+    ?:  =(1 ax)  [`s u]
+    ?@  s  boom
+    ?:  =(2 (cap ax))  $(ax (mas ax), s -.s)
+    $(ax (mas ax), s +.s)
+  ?:  =(1 op)  [`ar u]
+  ?:  =(2 op)
+    ?@  ar  boom
+    =/  a  loop(f -.ar)
+    ?~  r.a  a
+    =/  b  loop(f +.ar, u u.a)
+    ?~  r.b  b
+    loop(s u.r.a, f u.r.b, u u.b)
+  ?:  =(3 op)
+    =/  a  loop(f ar)
+    ?~  r.a  a
+    [`.?(u.r.a) u.a]
+  ?:  =(4 op)
+    =/  a  loop(f ar)
+    ?~  r.a  a
+    ?^  u.r.a  boom
+    [`+(u.r.a) u.a]
+  ?:  =(5 op)
+    ?@  ar  boom
+    =/  a  loop(f -.ar)
+    ?~  r.a  a
+    =/  b  loop(f +.ar, u u.a)
+    ?~  r.b  b
+    [`=(u.r.a u.r.b) u.b]
+  ?:  =(6 op)
+    ?@  ar  boom
+    ?@  +.ar  boom
+    =/  a  loop(f -.ar)
+    ?~  r.a  a
+    ?:  =(0 u.r.a)  loop(f +<.ar, u u.a)
+    ?:  =(1 u.r.a)  loop(f +>.ar, u u.a)
+    boom
+  ?:  =(7 op)
+    ?@  ar  boom
+    =/  a  loop(f -.ar)
+    ?~  r.a  a
+    loop(s u.r.a, f +.ar, u u.a)
+  ?:  =(8 op)
+    ?@  ar  boom
+    =/  a  loop(f -.ar)
+    ?~  r.a  a
+    loop(s [u.r.a s], f +.ar, u u.a)
+  ?:  =(9 op)
+    ?@  ar  boom
+    ?^  -.ar  boom
+    =/  a  loop(f +.ar)
+    ?~  r.a  a
+    =/  g  loop(s u.r.a, f [0 -.ar], u u.a)
+    ?~  r.g  g
+    loop(s u.r.a, f u.r.g, u u.g)
+  ?:  =(10 op)
+    ?@  ar  boom
+    ?@  -.ar  boom
+    ?^  -<.ar  boom
+    =/  ax=@  -<.ar
+    ?:  =(0 ax)  boom
+    =/  a  loop(f ->.ar)
+    ?~  r.a  a
+    =/  b  loop(f +.ar, u u.a)
+    ?~  r.b  b
+    =/  new=*  u.r.a
+    =/  tgt=*  u.r.b
+    =/  e
+      |-  ^-  (unit *)
+      ?:  =(1 ax)  `new
+      ?@  tgt  ~
+      ?:  =(2 (cap ax))
+        =/  h  $(ax (mas ax), tgt -.tgt)
+        ?~  h  ~
+        `[u.h +.tgt]
+      =/  t  $(ax (mas ax), tgt +.tgt)
+      ?~  t  ~
+      `[-.tgt u.t]
+    ?~  e  boom
+    [e u.b]
+  ?:  =(11 op)
+    ?@  ar  boom
+    ?@  -.ar  loop(f +.ar)
+    =/  a  loop(f ->.ar)
+    ?~  r.a  a
+    loop(f +.ar, u u.a)
+  boom
+::
+=/  bad=@ud  0
+|-  ^-  @
+?~  cases  ~&([%xdone bad] bad)
+~&  [%xcase nam.i.cases]
+=.  nary.cache.state  *(map bell straight)
+=.  mono.cache.state  *(map bell straight)
+=.  sure.cache.state  *(map bell need-ordered)
+=.  inl.cache.state  *(map bell nomm)
+=/  old  code.long-ska.state
+=/  fol=*  FOLHERE
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [[| ~] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+=/  keys=(list bell)
+  %+  murn  ~(tap by code.long-ska.state)
+  |=([k=bell v=*] ?:((~(has by old) k) ~ `k))
+|-  ^-  @
+?~  keys  ^$(cases t.cases)
+=/  b=bell  i.keys
+?.  ?=(^ less.b)  $(keys t.keys)
+=^  pn=prod  ..poke  (poke [%dire b |])
+=^  pm=prod  ..poke  (poke [%dire b &])
+?>  ?=(%ir -.pn)
+?>  ?=(%ir -.pm)
+=/  cn=straight-out  p.pn
+=/  cm=straight-out  p.pm
+=/  nh=@ud  (holes cape.less.b)
+=/  tot=@ud  ?:(=(0 nh) 1 np)
+~&  [%xb nam.i.cases `@ux`(mug b) n-args.cn nh]
+=/  idx=@ud  0
+=|  [runs=@ud skip=@ud nosp=@ud dn=@ud dm=@ud ok=@ud]
+|-  ^-  @
+?:  =(idx tot)
+  ~&  [%xt nam.i.cases `@ux`(mug b) runs skip nosp dn dm ok]
+  ^$(keys t.keys, bad (add bad (add dn dm)))
+=/  s=*  (fill cape.less.b data.less.b idx (gth nh 1))
+=/  ref  (fnock s fol.b 6.000)
+?:  &(?=(~ r.ref) =(0 u.ref))  $(idx +(idx), skip +(skip))
+=/  a=toon  (mook (mink [s fol.b] ~))
+=?  ok  ?=(%0 -.a)  +(ok)
+::  the whole-subject form
+~&  %xm
+=^  tm=tone  ..^poke
+  (eval-blob [[[`@uvre`0 `s] ~ ~] ~] (~(got by blocks.cm) 0w0) cm ~ ~)
+=^  am=toon  ..^poke  (eval-mook tm)
+~&  %xe
+=?  dm  !=(a am)
+  ~&  [%xdiff %mono nam.i.cases `@ux`(mug b) idx]
+  ~&  [%xdetail ^-(* s) mock=a ska=am]
+  +(dm)
+::  the n-ary form, where the subject splits
+=/  args=(unit (list *))  (split need.cn s)
+?~  args  $(idx +(idx), runs +(runs), nosp +(nosp))
+?.  =(n-args.cn (lent u.args))
+  ~&  [%xargs nam.i.cases `@ux`(mug b) n-args.cn (lent u.args)]
+  $(idx +(idx), runs +(runs), dn +(dn))
+=/  regs=(map @uvre (unit *))
+  =|  out=(map @uvre (unit *))
+  =/  r=@uvre  `@`0
+  =/  v=(list *)  u.args
+  |-  ^-  (map @uvre (unit *))
+  ?~  v  out
+  $(out (~(put by out) r `i.v), v t.v, r +(r))
+~&  %xn
+=^  tn=tone  ..^poke
+  (eval-blob [regs ~] (~(got by blocks.cn) 0w0) cn ~ ~)
+=^  an=toon  ..^poke  (eval-mook tn)
+~&  %xe
+=?  dn  !=(a an)
+  ~&  [%xdiff %nary nam.i.cases `@ux`(mug b) idx]
+  ~&  [%xdetail ^-(* s) ^-(* need.cn) mock=a ska=an]
+  +(dn)
+$(idx +(idx), runs +(runs))
+'''
+
+
+# ---------------------------------------------------------------------------------------------
+# the search for gates whose final pass PESSIMIZES and which RETURN (the five of sccfall.py's
+# corpus never return): one or two gates on the sample `[[a b] [c d]]`; every call sits in the
+# cell branch of a test `?@(x.s ..)` and passes the four leaves permuted with `x` replaced by its
+# head or tail, so the size of the sample falls at every call and every run ends
+LEAF = ['a.s', 'b.s', 'c.s', 'd.s']
+
+
+def gen_body(rnd, depth, guard, arms, used=()):
+    # `used`: the leaves a test `?@` above already decided (a second test would be `mint-vain`)
+    def call():
+        x = guard
+        sub = rnd.choice(['-.%s', '+.%s']) % x
+        ls = [sub] + [l for l in LEAF if l != x]
+        rnd.shuffle(ls)
+        return '(%s [[%s %s] [%s %s]])' % tuple([rnd.choice(arms)] + ls)
+    rec = lambda g=guard, u=used: gen_body(rnd, depth - 1, g, arms, u)
+    leaves = LEAF + ['s', '-.s', '+.s', '0', '[a.s d.s]', '[-.s c.s]']
+    if guard:
+        leaves = leaves + ['-.%s' % guard, '+.%s' % guard]
+    if depth == 0:
+        return call() if guard and rnd.random() < 0.6 else rnd.choice(leaves)
+    r = rnd.random()
+    free = [l for l in LEAF if l not in used]
+    if guard and r < 0.25:
+        return call()
+    if guard and r < 0.40:
+        return '?:(.=(0 %s) %s %s)' % (call(), rec(), rec())
+    if r < 0.55 and free:
+        x = rnd.choice(free)
+        return '?@(%s %s %s)' % (x, rec(guard, used + (x,)), rec(x, used + (x,)))
+    if r < 0.70:
+        t = rnd.choice(['.=(a.s 0)', '.=(a.s c.s)', '.=(-.s +.s)', '.=(b.s d.s)', '.=(+.s 0)'])
+        return '?:(%s %s %s)' % (t, rec(), rec())
+    if r < 0.88:
+        return '[%s %s]' % (rec(), rec())
+    return rnd.choice(leaves)
+
+
+def gen_cases(seed, n, pre='s'):
+    import random
+    rnd = random.Random(seed)
+    out = ''
+    k = 0
+    while k < n:
+        arms = ['p'] if rnd.random() < 0.5 else ['p', 'q']
+        bodies = [gen_body(rnd, rnd.choice([2, 3, 3, 4]), None, arms) for _ in arms]
+        if not all('(p ' in b or '(q ' in b for b in bodies) or (len(arms) == 2 and '(q ' not in bodies[0]):
+            continue
+        txt = '      :-  %%%s%d-%d\n        =>  ~  =<  p\n' % (pre, seed, k)
+        for i, (a, b) in enumerate(zip(arms, bodies)):
+            txt += '        %s++  %s  |=(s=[[a=* b=*] [c=* d=*]] %s)\n' % ('|%  ' if i == 0 else '    ', a, b)
+        out += txt + '        --\n'
+        k += 1
+    return out
+
+
+SEARCH = r'''
+|-  ^-  @
+?~  cases  0
+~&  [%xcase nam.i.cases]
+=.  nary.cache.state  ~
+=.  mono.cache.state  ~
+=.  sure.cache.state  ~
+=.  inl.cache.state  ~
+=/  fol=*  FOLHERE
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [[| ~] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+$(cases t.cases)
+'''
+
+
+def lib(brk):
+    src = open(os.path.join(W, 'desk/lib/nock-compilation.hoon')).read().split('\n')
+
+    def ins(anchor, lines, after=False, sub=None):
+        k = [i for i in range(len(src)) if src[i] == anchor]
+        assert len(k) == 1, (anchor, len(k))
+        if sub is not None:
+            src[k[0]] = sub
+        else:
+            i = k[0] + 1 if after else k[0]
+            src[i:i] = lines
+
+    ins('    :+  |(moved !=(need-pessimized need.u.s-previous))',
+        ['    ~?  &(done !=(need-pessimized need-new))  [%xpess `@ux`(mug b)]'])
+    ins('      =.  gen  ~(soft-done comp gen)',
+        ['      ~&  :*  %xsoft  `@ux`(mug b)  ~(wyt by soft.gen)',
+         '              (lent (skim ~(tap by soft.gen) |=([o=@uwoo s=soft-call] ?=(^ req.s))))',
+         '          =='])
+    ins('    =^  p=prod  cor  (poke %dire a.fin.b &)', ['    ~&  %xj'])
+    ins('    =^  p=prod  cor  (poke %dire a.pole &)', ['    ~&  %xc'])
+    if brk:
+        ins('    =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.fin.b)] ~ ~]', None,
+            sub='    =/  regs-new=(map @uvre (unit *))  [[`@`0 `[(load s.fin.b) 0]] ~ ~]')
+        ins('    =/  regs-new=(map @uvre (unit *))  [[`@`0 `(load s.pole)] ~ ~]', None,
+            sub='    =/  regs-new=(map @uvre (unit *))  [[`@`0 `[(load s.pole) 0]] ~ ~]')
+    return '\n'.join(src)
+
+
+def gen(out, which, brk, sl, cases_text=None):
+    os.makedirs(out, exist_ok=True)
+    open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
+    body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
+    # the cases, one per `:-  %name`
+    parts = re.split(r'(?m)^(?=      :-  %)', body)
+    parts = [p for p in parts if p.strip()]
+    if sl:
+        k, n = sl
+        parts = parts[k::n]
+    hd = '=/  cases=(list [nam=@tas gat=*])\n  :~\n' + ''.join(parts) + '  ==\n'
+    fols = set(FOLS.get(w, FOL) for w in which)
+    assert len(fols) == 1, 'sets with different formulas'
+    px = set(POOLX.get(w, '~') for w in which)
+    assert len(px) == 1, 'sets with different pools'
+    drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop())
+    open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
+    print('%d cases' % len(parts))
+
+
+def summ(path, verbose=False):
+    ls = [l.rstrip('\n') for l in open(path, errors='replace')]
+    ls = [l for l in ls if l.startswith('[%x') or l.startswith('%x') or l.startswith('exit')]
+    ex = [l for l in ls if l.startswith('exit')]
+    ls = [l for l in ls if not l.startswith('exit')]
+    h = len(ls) // 2
+    if h and ls[:h] == ls[h:]:
+        ls = ls[:h]
+    else:
+        # the harness evaluates twice: keep the first evaluation (up to the first %xdone)
+        k = [i for i, l in enumerate(ls) if l.startswith('[%xdone')]
+        if k:
+            ls = ls[:k[0] + 1]
+    pess, soft = set(), {}
+    bells = {}   # (case, mug) -> dict
+    cur = None
+    mode = None
+    diffs = []
+    order = []
+    for l in ls:
+        if l.startswith('[%xpess'):
+            pess.add(l.split()[1].rstrip(']'))
+        elif l.startswith('[%xsoft'):
+            f = l.strip('[]').split()
+            m = f[1]
+            a, b = int(f[2].replace('.', '')), int(f[3].replace('.', ''))
+            o = soft.get(m, (0, 0))
+            soft[m] = (max(o[0], a), max(o[1], b))
+        elif l.startswith('[%xb '):
+            f = l.strip('[]').split()
+            cur = (f[1], f[2])
+            bells[cur] = dict(nargs=f[3], holes=f[4], n=0, npess=0, m=0, mpess=0, t=None)
+            order.append(cur)
+        elif l == '%xn':
+            mode = ['n', 0]
+        elif l == '%xm':
+            mode = ['m', 0]
+        elif l in ('%xj', '%xc'):
+            if mode:
+                mode[1] += 1
+        elif l == '%xe':
+            d = bells[cur]
+            d[mode[0]] += 1
+            if mode[1]:
+                d[mode[0] + 'pess'] += 1
+            mode = None
+        elif l.startswith('[%xt '):
+            bells[cur]['t'] = l
+        elif l.startswith('[%xdiff') or l.startswith('[%xargs'):
+            diffs.append(l)
+    kinds = {}
+    noprod = False
+    for key in order:
+        d = bells[key]
+        mug = key[1]
+        kind = 'pess' if mug in pess else 'soft-try' if soft.get(mug, (0, 0))[1] else \
+            'soft' if soft.get(mug, (0, 0))[0] else 'plain'
+        t = d['t'] or ''
+        # [%xt name mug runs skip nosplit differ-n differ-m products] (an older output: `runs=5 ..`)
+        tf = [x.split('=')[-1].replace('.', '') for x in t.strip('[]').split()[3:]]
+        NM = ['runs', 'skip', 'nosplit', 'differ-n', 'differ-m', 'ok']
+        g = lambda nm: int(tf[NM.index(nm)]) if NM.index(nm) < len(tf) else -1
+        row = (g('runs'), g('skip'), g('nosplit'), d['n'], d['npess'], g('differ-n'), d['m'], d['mpess'], g('differ-m'), g('ok'))
+        noprod = noprod or row[9] < 0
+        k = kinds.setdefault(kind, [0] * 11)
+        k[0] += 1
+        for i, v in enumerate(row):
+            k[i + 1] += max(v, 0)
+        if verbose:
+            print(key[0], mug, kind, 'holes', d['holes'], 'nargs', d['nargs'],
+                  'runs %d skip %d nosplit %d | nary %d pess-path %d differ %d | mono %d pess-path %d differ %d | products %d' % row,
+                  '' if d['t'] else 'UNFINISHED')
+    print('kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product')
+    for kind in ('plain', 'soft', 'soft-try', 'pess'):
+        if kind in kinds:
+            k = kinds[kind]
+            print('%-9s %5d %5d %7d %7d | %10d %17d %7d | %9d %17d %7d | %s' %
+                  tuple([kind] + k[:10] + [k[10] if noprod is False else 'not counted']))
+    print('differences: %d' % len(diffs))
+    for l in diffs:
+        print('  ' + l[:600])
+    print(' '.join(ex), '| %xdone:', [l for l in ls if l.startswith('[%xdone')])
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--search':
+        # softrun.py --search OUTDIR SEED N: the light driver over N generated cases; then
+        # softrun.py --found out.txt OUTDIR/cases.txt > found.txt: the cases with a [%xpess ..]
+        out, seed, n = sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+        os.makedirs(out, exist_ok=True)
+        open(os.path.join(out, 'lib.hoon'), 'w').write(lib(False))
+        cs = gen_cases(seed, n)
+        open(os.path.join(out, 'cases.txt'), 'w').write(cs)
+        open(os.path.join(out, 'ck.hoon'), 'w').write(
+            '=/  cases=(list [nam=@tas gat=*])\n  :~\n' + cs + '  ==\n' + SEARCH.replace('FOLHERE', FOLS['pess0']))
+        sys.exit(0)
+    if sys.argv[1] == '--found':
+        cur = None
+        hit = []
+        for l in open(sys.argv[2], errors='replace'):
+            if l.startswith('[%xcase'):
+                cur = l.split()[1].rstrip(']\n')
+            elif l.startswith('[%xpess') and cur not in hit:
+                hit.append(cur)
+        parts = [p for p in re.split(r'(?m)^(?=      :-  %)', open(sys.argv[3]).read()) if p.strip()]
+        for p in parts:
+            if re.match(r'      :-  (%\S+)', p).group(1) in hit:
+                sys.stdout.write(p)
+        sys.stderr.write('%d cases pessimize: %s\n' % (len(hit), ' '.join(hit)))
+        sys.exit(0)
+    if sys.argv[1] == '--sum':
+        summ(sys.argv[2], '-v' in sys.argv)
+        sys.exit(0)
+    which = ['soft']
+    if '--set' in sys.argv:
+        w = sys.argv[sys.argv.index('--set') + 1]
+        which = list(SETS) if w == 'all' else w.split(',')
+    sl = None
+    if '--slice' in sys.argv:
+        i = sys.argv.index('--slice')
+        sl = (int(sys.argv[i + 1]), int(sys.argv[i + 2]))
+    ct = None
+    if '--cases' in sys.argv:
+        ct = open(sys.argv[sys.argv.index('--cases') + 1]).read()
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct)
