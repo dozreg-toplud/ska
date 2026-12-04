@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT CLASS HAS `%6` UNDER `%done`; THE MEASURE AGAINST X8'S GROUPS (track K37, 2026-12-05,
+  `reports-2026-12-05/track-K37.md`).  Proved: the pill's `%6` case of `+run` at ANY soft map,
+  stated once on `M : RunSt` (`Compiler.linkM_six`, `res_sixM`, new file
+  `Compiler/CompRunStSix.lean`; `sl_all`, `lazy_shut_gate`, `six_tail_gate` generalized in place
+  over the answer `sf` of `soft.gen`, the old lemmas are instances); the clause of `softForm` and
+  of `SoftChainOk2`.  `SoftCallStat`, `OneStat`, `MemDoneStat`, `OneTabCls` keep their text at the
+  wider shape.  Counts of `cov.py` on `all`, outside: `OneStat` 21 of 496, `MemDoneStat` 129 of
+  554 (was 130), `SweepStat` 0 of 1,768, `OneTabCls` 62 of 1,651.  CORRECTION of the item below:
+  the clause of `%6` does NOT open "the largest group, 124 pairs"; it opens 1.  Nearly every
+  outside pair needs several missing cases at once.  What-if over X8's prints
+  (`scratch-2026-12-05/track-k37/whatif.py`), member pairs gained of 130: "a tail-form call in a
+  part" (goal `%next`) with "a `sof |` call beside the soft call" 9; with `%6` under `%done` 11;
+  with `%5` 49; with `%6` under `%next` 63.  Needed by pair, counted alone: a call in a part 123,
+  `sof |` beside 115, `%5` 111, `%6` under `%done` 86, `%6` under `%next` 66, `%3` 46, an unsafe
+  dropped cell hint 28, `%mean` with a computed trap 14, `%4` 11.  First blocker of the next
+  clause: the flag `false` of `softForm` forbids every call (`softShape_sf` gives `sfBells n = []`)
+  and `SoftCallStat` asks `SofAtTest .. true` at every call.  `gatetab.py --kept` now tests
+  `meanKonst` at every `%mean` (OUT 62 on `all`, as `cov.py`).  Stale: `tools/hoon/cov.txt`,
+  `gatetab.txt`; `checks/Glue/GateTabCheck.lean` has its own Bool twin of the shape, behind by the
+  `%6` clause.  The classes are to end as "every nomm the compiler makes": each `+run` case
+  linked once on `M : RunSt` (tracks K38 on).
 - COVERAGE OF THE CLASSES OF THE GATE'S PILL LINKS (track X8, 2026-12-05, test only;
   `tools/hoon/cov.py`, `cov.txt`, `covmin.hoon`, the case `u9` of `regcorpus.py`).  Pairs the
   compiler opens, on the set `all` (jam, cue, mink, scot, ream included) / on `regsmall`,
