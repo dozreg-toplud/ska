@@ -1,0 +1,141 @@
+import lemmas.Compiler.CompSccOfSoft
+import lemmas.Compiler.CompInlinedL4
+
+/-! # `OneRunS` from the gate `+inlined` at a closed `sccs.cache` and the run link (track K17)
+
+`OneRunS` (`CompSccOfSoftOne.lean`, LEDGER 10 row 7) asks, at a miss rest `x` of a one-bell callee:
+the gate `+inlined` returns the nomm, and the threaded run link `CompRunAtXTS (runLCS2 ..)` holds
+from the entry state with `QK` after it.
+
+* `InlGateSt`: what the gate asks of the state.  Two fields are STATE INVARIANTS that no `PGood*`
+  carries (`CacheGood` of `PGood2` has `SccsGoodM` only): `closed`, `sccs.cache` is closed under
+  `calls` (`SccsClosed`, kept by the four call sites of `+scc-of`; CHECKED by execution,
+  `tools/hoon/sccsclosed.py`), and `info`, the bells of the direct calls of a code entry are among
+  its `calls` (`InfoCalls` of `PokeLinkFlags.lean`, on functions).  The rest are the hypotheses of
+  `inl_pill_gate` and `inlM`: the chain's `inl` is the model `inlinedM`.
+* **`inlKeep_closed`**: on a cache with `InlCoh` whose `sccs` is `SC0`, at a bell with an entry,
+  the pill's gate returns `inl`'s nomm and a cache with `InlKeep` (the SAME `sccs` noun: every
+  `+scc-of` of the walk takes its hit branch, `inl_pill_closed`) and `InlCoh` again.
+* **`oneRunS_of_run`**: `OneRunS` for a callee whose run has no soft event, from `InlGateSt`,
+  `InlCoh` at the miss rests (`hcoh`: `RInl` does not carry it), the run link of a plain model `R`
+  at `XN E`, `ExtE E` with `E` the rest predicate `EMD` of the one-bell loop (`hrun`: the class
+  theorem at `mono` `|`), and the model equation `runLCS2 .. (ofGen g) = (R ..).map embS`
+  (`hsim`).  The cache after the run is read from `EMD` as in `memDoneCall_ofS`. -/
+
+namespace Formalization
+namespace Compiler
+
+open Nock Pill Hoon SkaModel SkaModel.Comp SkaModel.SccLoop SkaModel.Glue
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+/-- **What the gate `+inlined` asks of the state**, at the `sccs` noun `SC0` the chain fixes
+(`RInl`) and the chain's `inl`. -/
+structure InlGateSt (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (single : Bell → Bool)
+    (CODE JETS CALLS CALL JH SC0 : Noun) (inl : Noun → Option Nomm) : Prop where
+  codeN : CodeN CODE code
+  callsN : CallsN CALLS calls
+  cole : slot? 126 JETS = some CALL
+  coleMap : IsMap mugF CALL
+  hotMap : IsMap mugF JH
+  sing : SccsSingle single SC0
+  /-- THE invariant: a callee of a bell with an `sccs` entry has an entry. -/
+  closed : SccsClosed calls SC0
+  /-- the bells of the direct calls of a code entry are among its `calls` (`InfoCalls`) -/
+  info : ∀ b nb, code b = some nb → ∀ c ∈ callBells nb, calls b c = true
+  /-- the chain's `inl` is the model of `+inlined` -/
+  inlM : ∀ k nm, inl k = some nm →
+    ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls (hotOf CALL JH) single f b = some nm
+
+/-- **`InlKeep` from the gate at a closed `sccs.cache`.** -/
+theorem inlKeep_closed {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) {NR MO INL SU : Noun}
+    (hI : InlCoh code calls (hotOf CALL JH) single (· = SC0) (cacheN NR MO SC0 INL SU))
+    {b : Bell} {nm : Nomm} (hb : SccsHas SC0 b) (hnm : inl b.toNoun = some nm) :
+    ∃ CA1, nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN NR MO SC0 INL SU)))) compK)) inlBody
+        = some (C nm.toNoun CA1) ∧ InlKeep inl (cacheN NR MO SC0 INL SU) CA1 ∧
+      InlCoh code calls (hotOf CALL JH) single (· = SC0) CA1 := by
+  obtain ⟨b', f, hk, hm⟩ := G.inlM _ _ hnm
+  obtain rfl := inl_bell_inj hk
+  obtain ⟨INL', hI', hn⟩ := inl_pill_closed G.codeN G.callsN G.cole G.coleMap G.hotMap G.sing G.closed G.info hI hb hm
+  refine ⟨_, hn, ?_, hI'⟩
+  intro NR' MO' SC' INL'' SU' he
+  simp only [cacheN, Noun.cell.injEq] at he
+  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := he
+  obtain ⟨C1, C2, C3, C4, C5, he', -, -, hmap, hcoh⟩ := hI'
+  simp only [cacheN, Noun.cell.injEq] at he'
+  obtain ⟨-, -, -, rfl, -⟩ := he'
+  refine ⟨INL', rfl, hmap, fun k nm' hk => ?_⟩
+  obtain ⟨c, f', rfl, hm'⟩ := G.inlM k nm' hk
+  rcases inl_getF_cases (k := c.toNoun) hmap with h0 | ⟨u, hu⟩
+  · exact Or.inl h0
+  · obtain ⟨f'', m, hm'', rfl⟩ := hcoh c u hu
+    obtain rfl := inlinedM_det hm'' hm'
+    exact Or.inr hu
+
+/-- **`OneRunS` at a callee whose run has no soft event**, from the gate and the run link of a
+plain model.  `st` is any loop state with no `sure` entry at `b` (the state of the one-bell loop
+before its final pass). -/
+theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
+    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
+    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
+    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none)
+    (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
+    (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
+      = (R nm CGoalL.done [] genEntry).map embS)
+    (hrun : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
+      CompRunAtXT R (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
+        (XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none)
+        (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) nm CGoalL.done [] genEntry) :
+    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf := by
+  intro x NR CR hA hR hcx h0
+  have hI := hcoh x hR
+  have hA' := hA
+  have hR' := hR
+  obtain ⟨hns, NRa, MOa, SCa, INLa, SUa, hc1, hnr, hsu, hag, hsa⟩ := hA'
+  obtain ⟨⟨⟨⟨NR1, MO1, INL1, SU1, hc2, hil, hin⟩, -⟩, -⟩, -⟩ := hR'
+  have e12 := hc2.symm.trans hc1
+  simp only [cacheN, Noun.cell.injEq] at e12
+  obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := e12
+  have eNR : NR = NR1 := by
+    have e := hcx.symm.trans hc1; simp only [cacheN, Noun.cell.injEq] at e; exact e.1
+  subst eNR
+  have hsu0 : getF mugF b.toNoun SU1 = some (A 0) := by
+    rcases getF_cases (k := b.toNoun) hsu with h | ⟨v, hv⟩
+    · exact h
+    · obtain ⟨-, u, hu⟩ := hsa b v hv hPb
+      exact absurd (hu.symm.trans h0) (by simp)
+  rw [hc1] at hI
+  obtain ⟨CA1, hn, hik, -⟩ := inlKeep_closed G hI hsc hinl
+  have hPS : ∀ k ∈ tapList (setOne b.toNoun), ¬ P k := by
+    intro k hk; rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact hPb
+  have hQ : QK env (RKD SC0 MO0 inl Pf) P (setOne b.toNoun) x x.cache :=
+    ⟨agreeIP_mono (fun k h => Or.inl h) hA, ext_refl x, hR, NR, CR, hcx, fun k hk => by
+      rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact h0⟩
+  have hsh : SureHolds (tapList (setOne b.toNoun)) st.sure x.cache :=
+    ⟨SU1, by rw [hc1]; exact cacheN_slot31 _ _ _ _ _, fun k hk => by
+      rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]; exact Or.inr ⟨hst, hsu0⟩⟩
+  have hE0 : EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x (cuRest CA1) :=
+    eMD_start hPS hQ hsh (hc1 ▸ hik)
+  refine ⟨CA1, (hcx.symm.trans hc1) ▸ hn, XN (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) Option.none,
+    ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x),
+    crxts_of_xtE hsim (fun x x' h0 hy => hy.1.1.trans h0) (hrun x hA hR), ⟨hE0, rfl, rfl⟩, ?_⟩
+  intro x1 hy
+  obtain ⟨hA1, hR1, hQ1, hS1⟩ := hy.2 hE0
+  obtain ⟨⟨⟨⟨C1, C2, C4, SURE, hc, -, -⟩, -⟩, -⟩, -⟩ := hR1
+  refine ⟨C1, C2, C4, SURE, hc, hc ▸ hQ1, ?_⟩
+  obtain ⟨S0, h31, hall⟩ := hS1
+  rw [hc, cacheN_slot31] at h31
+  obtain rfl := Option.some.inj h31
+  rcases hall b.toNoun (by rw [tapList_setOne]; exact List.mem_singleton.2 rfl) with ⟨v, hv, -⟩ | ⟨-, hg⟩
+  · rw [hst] at hv; cases hv
+  · exact hg
+
+end Compiler
+end Formalization

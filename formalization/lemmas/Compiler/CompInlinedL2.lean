@@ -76,16 +76,17 @@ theorem sing_test' (S X : Noun) :
   simp only [nock_exec] at h
   exact h
 
-/-- The hypotheses of `inl_b2` on the parts the `%2` branch calls. -/
+/-- The hypotheses of `inl_b2` on the parts the `%2` branch calls.  (K17) `+scc-of` and the gate
+itself are asked only at a callee in the domain `D` (default: every bell). -/
 structure B2Env (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (go : Bell → Option Nomm)
-    (I : Noun → Prop) (HB HC CODE JETS CALLS JH : Noun) : Prop where
+    (I : Noun → Prop) (HB HC CODE JETS CALLS JH : Noun) (D : Bell → Prop := fun _ => True) : Prop where
   hot : ∀ c : Bell, nock (C HB (C c.toNoun HC)) HB = some (loob (hot c))
   calls : ∀ c : Bell, ∃ out S, getF mugF c.toNoun CALLS = some out ∧ (out = A 0 ∧ S = A 0 ∨ out = C (A 0) S) ∧
     hasInF mugF c.toNoun S = some (calls c c)
-  scc : ∀ CA (c : Bell), I CA → ∃ C1 C2 C3 INL SURE S SC', CA = cacheN C1 C2 C3 INL SURE ∧
+  scc : ∀ CA (c : Bell), I CA → D c → ∃ C1 C2 C3 INL SURE S SC', CA = cacheN C1 C2 C3 INL SURE ∧
     nock (C sccBat (C (C c.toNoun (C CALLS C3)) compK)) sccBat = some (C S SC') ∧
     sing S = single c ∧ I (cacheN C1 C2 SC' INL SURE)
-  go : ∀ CA (c : Bell) m, I CA → go c = some m → ∃ CA', I CA' ∧
+  go : ∀ CA (c : Bell) m, I CA → D c → go c = some m → ∃ CA', I CA' ∧
     nock (C inlBodyN (C (C c.toNoun (C (C CODE (C JETS CALLS)) (C JH CA))) compK)) inlBodyN
       = some (C m.toNoun CA')
 
@@ -93,13 +94,13 @@ theorem compK_ana : slot? 15 compK = some ana := by kernel_rfl
 
 /-- **The `%2` branch with an `info`**: `h2` of `inl_trap`. -/
 theorem inl_b2 {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go : Bell → Option Nomm}
-    {I : Noun → Prop} {HB HS HC N B CODE JETS CALLS JH : Noun}
-    (E : B2Env calls hot single go I HB HC CODE JETS CALLS JH) :
-    ∀ p q c k, TrapP I (inlWalk calls hot single go) (C HB (C HS HC)) N inlBodyN B (C CODE (C JETS CALLS)) JH compK p →
+    {I : Noun → Prop} {HB HS HC N B CODE JETS CALLS JH : Noun} {D : Bell → Prop}
+    (E : B2Env calls hot single go I HB HC CODE JETS CALLS JH D) :
+    ∀ p q c k, D c → TrapP I (inlWalk calls hot single go) (C HB (C HS HC)) N inlBodyN B (C CODE (C JETS CALLS)) JH compK p →
       TrapP I (inlWalk calls hot single go) (C HB (C HS HC)) N inlBodyN B (C CODE (C JETS CALLS)) JH compK q →
       TrapP I (inlWalk calls hot single go) (C HB (C HS HC)) N inlBodyN B (C CODE (C JETS CALLS)) JH compK
         (Nomm.n2 p q (some (c, k))) := by
-  intro p q c k ihp ihq CA nm' hI hw
+  intro p q c k hDc ihp ihq CA nm' hI hw
   simp only [inlWalk, Option.bind_eq_some_iff] at hw
   obtain ⟨p', w1, q', w2, hw⟩ := hw
   obtain ⟨CA1, hI1, e1⟩ := ihp CA p' hI w1
@@ -141,7 +142,7 @@ theorem inl_b2 {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go
     · simp only [Bool.not_eq_true] at hs1
       simp [nock_exec, Nomm.toNoun, unitNoun, Tag.mean, inlB2, inlR, cacheN, e1, e2, hL, hL1, hana, hsa, safe_fol_fol_arm, hsf, hhot, loob, ha, sccHint, by.arm_at, by_arm, by.gut.arm_at, gut_arm, in.arm_at, in_arm, in.has.arm_at, has_in_arm, hs1]
   simp only [Bool.and_eq_true, Bool.not_eq_true'] at t1
-  obtain ⟨C1, C2, C3, INL, SURE, S, SC', rfl, hsc, hsing, hI3⟩ := E.scc CA2 c hI2
+  obtain ⟨C1, C2, C3, INL, SURE, S, SC', rfl, hsc, hsing, hI3⟩ := E.scc CA2 c hI2 hDc
   by_cases hs : single c = true
   case neg =>
     have hok : inlOK calls hot single c none q = false := by
@@ -174,7 +175,7 @@ theorem inl_b2 {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {go
     simp [inlOK, t1.1, t1.2, hs, hcc]
   simp only [hok, if_true, Option.bind_eq_some_iff, Option.some.injEq] at hw
   obtain ⟨m, hm, rfl⟩ := hw
-  obtain ⟨CA4, hI4, hg4⟩ := E.go _ c m hI3 hm
+  obtain ⟨CA4, hI4, hg4⟩ := E.go _ c m hI3 hDc hm
   refine ⟨CA4, hI4, ?_⟩
   simp only [cacheN] at hg4
   have hn := nsz_gate m

@@ -87,16 +87,17 @@ answers `calls c c` (`CallsN`), `call.cole.jets.long-ska` (`CALL`) and
 `jets-hot` are maps, and `+scc-of` answers `single` under an invariant `Q`
 of `sccs` (`SccQ`). -/
 theorem inl_pill_gate {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {CODE JETS CALLS CALL JH CA : Noun}
+    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {D : Bell → Prop} {CODE JETS CALLS CALL JH CA : Noun}
     (hcode : CodeN CODE code) (hcalls : CallsN CALLS calls) (hc : slot? 126 JETS = some CALL)
-    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q)
-    (hI : InlCoh code calls (hotOf CALL JH) single Q CA F) {fuel : Nat} {b : Bell} {m : Nomm}
+    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q D)
+    (hD : ∀ b nb, D b → code b = some nb → ∀ c ∈ callBells nb, D c)
+    (hI : InlCoh code calls (hotOf CALL JH) single Q CA F) {fuel : Nat} {b : Bell} {m : Nomm} (hb : D b)
     (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
     ∃ CA', InlCoh code calls (hotOf CALL JH) single Q CA' F ∧
       nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH CA))) compK)) inlBody
         = some (C m.toNoun CA') := by
   rw [inlBody_eq]
-  exact inl_gate_fuel hcode (hotN_of hc h1 h2) hcalls hQ fuel CA b m hI hm
+  exact inl_gate_fuel hcode (hotN_of hc h1 h2) hcalls hQ hD fuel CA b m hI hb hm
 
 /-- **Which cache fields `+inlined` keeps** (K16, read from the Hoon and proved of the pill): on
 a cache `[NR MO SC INL SU]` with `InlCoh`, the gate returns `m` and `[NR MO SC' INL' SU]`: `nary`,
@@ -104,21 +105,48 @@ a cache `[NR MO SC INL SU]` with `InlCoh`, the gate returns `m` and `[NR MO SC' 
 may add entries), and `inl` some `INL'`, with `InlCoh` again.  (`inl_pill_gate` at
 `F := (· = NR ∧ · = MO ∧ · = SU)`.) -/
 theorem inl_pill_keep {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {Q : Noun → Prop} {CODE JETS CALLS CALL JH NR MO SC INL SU : Noun}
+    {Q : Noun → Prop} {D : Bell → Prop} {CODE JETS CALLS CALL JH NR MO SC INL SU : Noun}
     (hcode : CodeN CODE code) (hcalls : CallsN CALLS calls) (hc : slot? 126 JETS = some CALL)
-    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q)
+    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q D)
+    (hD : ∀ b nb, D b → code b = some nb → ∀ c ∈ callBells nb, D c)
     (hI : InlCoh code calls (hotOf CALL JH) single Q (cacheN NR MO SC INL SU)) {fuel : Nat} {b : Bell} {m : Nomm}
-    (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
+    (hb : D b) (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
     ∃ SC' INL', InlCoh code calls (hotOf CALL JH) single Q (cacheN NR MO SC' INL' SU) ∧
       nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN NR MO SC INL SU)))) compK)) inlBody
         = some (C m.toNoun (cacheN NR MO SC' INL' SU)) := by
   obtain ⟨C1, C2, C3, C4, C5, he, -, hq, hmap, hcoh⟩ := hI
   obtain ⟨CA', ⟨D1, D2, D3, D4, D5, rfl, ⟨rfl, rfl, rfl⟩, hq', hmap', hcoh'⟩, hn⟩ :=
-    inl_pill_gate (F := fun a b c => a = NR ∧ b = MO ∧ c = SU) hcode hcalls hc h1 h2 hQ
+    inl_pill_gate (F := fun a b c => a = NR ∧ b = MO ∧ c = SU) hcode hcalls hc h1 h2 hQ hD
       ⟨C1, C2, C3, C4, C5, he, by
         simp only [cacheN, Noun.cell.injEq] at he
-        exact ⟨he.1.symm, he.2.1.symm, he.2.2.2.2.symm⟩, hq, hmap, hcoh⟩ hm
+        exact ⟨he.1.symm, he.2.1.symm, he.2.2.2.2.symm⟩, hq, hmap, hcoh⟩ hb hm
   exact ⟨D3, D4, ⟨_, _, D3, D4, _, rfl, trivial, hq', hmap', hcoh'⟩, hn⟩
+
+/-- **`+inlined` leaves `sccs.cache` as it is when it is closed under `calls`** (K17; the
+invariant is CHECKED by execution, `tools/hoon/sccsclosed.py`).  On a cache `[NR MO SC INL SU]`
+with `InlCoh` whose `sccs` noun `SC` is closed under `calls` (`SccsClosed`) and answers `single`
+(`SccsSingle`), at a bell `b` with an entry in `SC`, with the bells of the direct calls of the
+code among `calls` (`hinfo`: `InfoCalls`): the gate returns `m` and `[NR MO SC INL' SU]`, the
+SAME `sccs` noun, with `InlCoh` again.  Every `+scc-of` of the walk takes its hit branch
+(`sccQ_closed`); this is `inl_pill_keep` at `Q := (· = SC)` on the domain `SccsHas SC`. -/
+theorem inl_pill_closed {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH NR MO SC INL SU : Noun}
+    (hcode : CodeN CODE code) (hcalls : CallsN CALLS calls) (hc : slot? 126 JETS = some CALL)
+    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hs : SccsSingle single SC) (hcl : SccsClosed calls SC)
+    (hinfo : ∀ b nb, code b = some nb → ∀ c ∈ callBells nb, calls b c = true)
+    (hI : InlCoh code calls (hotOf CALL JH) single (· = SC) (cacheN NR MO SC INL SU)) {fuel : Nat} {b : Bell}
+    {m : Nomm} (hb : SccsHas SC b) (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
+    ∃ INL', InlCoh code calls (hotOf CALL JH) single (· = SC) (cacheN NR MO SC INL' SU) ∧
+      nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN NR MO SC INL SU)))) compK)) inlBody
+        = some (C m.toNoun (cacheN NR MO SC INL' SU)) := by
+  obtain ⟨SC', INL', hI', hn⟩ := inl_pill_keep hcode hcalls hc h1 h2 (sccQ_closed (CALLS := CALLS) hs)
+    (sccsHas_calls hcl hinfo) hI hb hm
+  have e : SC' = SC := by
+    obtain ⟨C1, C2, C3, C4, C5, he, -, hq, -, -⟩ := hI'
+    simp only [cacheN, Noun.cell.injEq] at he
+    rw [he.2.2.1, hq]
+  subst e
+  exact ⟨INL', hI', hn⟩
 
 end Compiler
 end Formalization
