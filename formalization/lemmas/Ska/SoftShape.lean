@@ -14,7 +14,7 @@ of the recursion that builds the class.  A new clause of the class is a new line
   nomm runs under `%done` only (the soft tail call `[%2 [%0 1] [%1 f] [~ b ~]]` is allowed),
   `false` under any goal.  At `kp = true` it says where the soft call may stand (beneath a kept
   hint it runs under `%next`, and the class asks there that the callee is not pure).
-* `softShape_sf`: a nomm of the shape at `dn = false` has no `%10` at axis `0` and no callee on
+* `softShape_sf`: a nomm of the shape has no `%10` at axis `0` and, at `dn = false`, no callee on
   its product path, so `+sound-far` returns on it on any code table (`sfClosed_softShape`).
 -/
 
@@ -52,46 +52,47 @@ theorem softShape_n2 {kp dn : Bool} {p q : Nomm} {info : Option (Bell × Option 
   unfold softForm at h
   split at h <;> simp_all
 
-/-- A nomm of the shape at the flag `false` has no `%10` at axis `0` on its product path and no
+/-- A nomm of the shape has no `%10` at axis `0` on its product path, and at the flag `false` no
 callee there (with kept hints or without). -/
-theorem softShape_sf (kp : Bool) : ∀ n : Nomm, softForm kp false n = true → SfNoAx0 n ∧ sfBells n = []
-  | Nomm.n7 p q, h => by
+theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n = true →
+    SfNoAx0 n ∧ (dn = false → sfBells n = [])
+  | dn, Nomm.n7 p q, h => by
     simp only [softForm, Bool.and_eq_true] at h
-    exact softShape_sf kp q h.1
-  | Nomm.n11s tag q _, h => by
+    exact softShape_sf kp dn q h.1
+  | dn, Nomm.n11s tag q _, h => by
     simp only [softForm, Bool.and_eq_true] at h
-    exact softShape_sf kp q h.2
-  | Nomm.n11d tag hh q _, h => by
+    exact softShape_sf kp dn q h.2
+  | dn, Nomm.n11d tag hh q _, h => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     rcases h with h | h
-    · exact softShape_sf kp q h.2
-    · exact softShape_sf kp q h.1.2
-  | Nomm.cons p q, h => by
+    · exact softShape_sf kp dn q h.2
+    · exact softShape_sf kp dn q h.1.2
+  | dn, Nomm.cons p q, h => by
     simp only [softForm, Bool.and_eq_true] at h
-    obtain ⟨hp1, hp2⟩ := softShape_sf kp p h.1
-    obtain ⟨hq1, hq2⟩ := softShape_sf kp q h.2
-    exact ⟨⟨hp1, hq1⟩, by simp only [sfBells, hp2, hq2, List.append_nil]⟩
-  | Nomm.n10 a v q, h => by
+    obtain ⟨hp1, hp2⟩ := softShape_sf kp false p h.1
+    obtain ⟨hq1, hq2⟩ := softShape_sf kp false q h.2
+    exact ⟨⟨hp1, hq1⟩, fun _ => by simp only [sfBells, hp2 rfl, hq2 rfl, List.append_nil]⟩
+  | dn, Nomm.n10 a v q, h => by
     simp only [softForm, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-    obtain ⟨hv1, hv2⟩ := softShape_sf kp v h.1.2
-    obtain ⟨hq1, hq2⟩ := softShape_sf kp q h.2
-    exact ⟨⟨Nat.pos_of_ne_zero h.1.1, hv1, hq1⟩, by simp only [sfBells, hv2, hq2, List.append_nil]⟩
-  | Nomm.n0 _, _ => ⟨trivial, rfl⟩
-  | Nomm.n1 _, _ => ⟨trivial, rfl⟩
-  | Nomm.n2 p q info, h => by cases (softShape_n2 h).1
-  | Nomm.n3 _, h => by simp [softForm] at h
-  | Nomm.n4 _, h => by simp [softForm] at h
-  | Nomm.n5 _ _, h => by simp [softForm] at h
-  | Nomm.n6 _ _ _, h => by simp [softForm] at h
-  | Nomm.n12 _ _, h => by simp [softForm] at h
-  | Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
+    obtain ⟨hv1, hv2⟩ := softShape_sf kp false v h.1.2
+    obtain ⟨hq1, hq2⟩ := softShape_sf kp false q h.2
+    exact ⟨⟨Nat.pos_of_ne_zero h.1.1, hv1, hq1⟩, fun _ => by simp only [sfBells, hv2 rfl, hq2 rfl, List.append_nil]⟩
+  | _, Nomm.n0 _, _ => ⟨trivial, fun _ => rfl⟩
+  | _, Nomm.n1 _, _ => ⟨trivial, fun _ => rfl⟩
+  | dn, Nomm.n2 p q info, h => ⟨trivial, fun e => by have h1 := (softShape_n2 h).1; rw [e] at h1; cases h1⟩
+  | _, Nomm.n3 _, h => by simp [softForm] at h
+  | _, Nomm.n4 _, h => by simp [softForm] at h
+  | _, Nomm.n5 _ _, h => by simp [softForm] at h
+  | _, Nomm.n6 _ _ _, h => by simp [softForm] at h
+  | _, Nomm.n12 _ _, h => by simp [softForm] at h
+  | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
 
 /-- **`+sound-far` is closed on a nomm of the shape at `dn = false`**, at every depth and on every
 code table: nothing is looked up. -/
 theorem sfClosed_softShape (cod : Bell → Option Nomm) {n : Nomm} (h : softShape false n = true) :
     ∀ d, SfClosed cod d n
-  | 0 => (softShape_sf false n h).1
-  | d + 1 => ⟨(softShape_sf false n h).1, fun b hb => by rw [(softShape_sf false n h).2] at hb; cases hb⟩
+  | 0 => (softShape_sf false false n h).1
+  | d + 1 => ⟨(softShape_sf false false n h).1, fun b hb => by rw [(softShape_sf false false n h).2 rfl] at hb; cases hb⟩
 
 end Comp
 end SkaModel

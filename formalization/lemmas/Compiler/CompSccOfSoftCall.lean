@@ -246,6 +246,73 @@ theorem softChainOk2_of_shape {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     SoftChainOk2 env snd cod ctx E Y region dn msup n :=
   softChain_form hQ hK hS n dn dn msup Or.inl hs h hq
 
+/-- **The callees on the product path of a nomm of the soft shape are its soft calls** (track
+K30): what the per-call fact `Q` gives of a callee holds at every bell `+sound-far` looks up. -/
+theorem softChain_bells {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop}
+    {P : Bell → Prop} {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b) :
+    ∀ (n : Nomm) (c : Bool) (ms : Option Nomm), softForm kp c n = true → HintAll Q M ms n → ∀ b ∈ sfBells n, P b
+  | Nomm.n2 p q info, c, ms, h, hq, b, hb => by
+    obtain ⟨-, rfl, f, b', rfl, rfl⟩ := softShape_n2 h
+    simp only [sfBells, List.mem_singleton] at hb
+    subst hb
+    exact hP _ _ _ _ _ hq.1
+  | Nomm.n7 p q, c, ms, h, hq, b, hb => by
+    simp only [softForm, Bool.and_eq_true] at h
+    exact softChain_bells hP q c (some p) h.1 hq.2 b hb
+  | Nomm.n11s tag q _, c, ms, h, hq, b, hb => by
+    simp only [softForm, Bool.and_eq_true] at h
+    exact softChain_bells hP q c ms h.2 hq b hb
+  | Nomm.n11d tag hh q _, c, ms, h, hq, b, hb => by
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
+    rcases h with h | h
+    · exact softChain_bells hP q c ms h.2 hq.2 b hb
+    · exact softChain_bells hP q c ms h.1.2 hq.2 b hb
+  | Nomm.cons p q, c, ms, h, hq, b, hb => by
+    rw [(softShape_sf kp false _ (by simpa only [softForm] using h)).2 rfl] at hb; cases hb
+  | Nomm.n10 a v q, c, ms, h, hq, b, hb => by
+    rw [(softShape_sf kp false _ (by simpa only [softForm] using h)).2 rfl] at hb; cases hb
+  | Nomm.n0 _, _, _, _, _, b, hb => by cases hb
+  | Nomm.n1 _, _, _, _, _, b, hb => by cases hb
+  | Nomm.n3 _, _, _, h, _, _, _ => by simp [softForm] at h
+  | Nomm.n4 _, _, _, h, _, _, _ => by simp [softForm] at h
+  | Nomm.n5 _ _, _, _, h, _, _, _ => by simp [softForm] at h
+  | Nomm.n6 _ _ _, _, _, h, _, _, _ => by simp [softForm] at h
+  | Nomm.n12 _ _, _, _, h, _, _, _ => by simp [softForm] at h
+  | Nomm.mean _ _ _ _ _, _, _, h, _, _, _ => by simp [softForm] at h
+
+/-- **`+sound` on a formula of the soft shape is `sfSnd CODE`, from `CodeAna`** (track K30: the
+static fact `hS` of `softChainOk2_of_shape` at `kp = true`, at `snd := sfSnd CODE`): the shape has
+no `%10` at axis `0` on the product path (`softShape_sf`), the callees there are the soft calls
+(`softChain_bells`), whose code entries the per-call fact gives (`hb`), and the table is closed for
+`+sound-far` (`sfTable_code`). -/
+theorem softChain_sound {ctx : Noun} (h7 : slot? 7 ctx = some compK) {CODE : Noun} (hcode : slot? 52 ctx = some CODE)
+    (hana : CodeAna CODE) {kp c : Bool} {q : Nomm} (hq : softForm kp c q = true)
+    (hb : ∀ b ∈ sfBells q, ∃ V, getF mugF b.toNoun CODE = some (C (A 0) V)) :
+    SoundAt ctx (sfSnd CODE) q :=
+  soundAt_sf h7 hcode (sfClosed_of_table (sfTable_code hana) 3 q (softShape_sf kp c q hq).1 fun b mem => by
+    obtain ⟨V, hg⟩ := hb b mem
+    obtain ⟨m, hv, -⟩ := hana b V hg
+    exact ⟨m, nommOf_eq hg hv⟩)
+
+/-- **The soft class WITH kept `%11` cell tags from static facts** (track K30: the instance of
+`softChainOk2_of_shape` at `kp = true`, `snd := sfSnd cod`, that the 2 compiles of `hs1` need): the
+shape `softForm true true n`, per soft call the fact `Q` giving `SoftCallOk` (`hQ`), the callee's
+code entry (`hE`) and that the callee is not pure (`hK`: the call may run under `%next`, where a
+pure callee could be dropped), and `CodeAna` of the code table (`SoundAt` under each kept hint is
+then `softChain_sound`). -/
+theorem softChain_static {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+    {region : List Nat} {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop}
+    (h7 : slot? 7 ctx = some compK) (hcode : slot? 52 ctx = some cod) (hana : CodeAna cod)
+    (hQ : ∀ ms f c, (∀ s, ms = some s → softForm true false s = true) → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none →
+      SoftCallOk env cod ctx E ms f c Y)
+    (hE : ∀ ms p q c k, Q ms p q c k → ∃ V, getF mugF c.toNoun cod = some (C (A 0) V))
+    (hK : ∀ ms p q c k, Q ms p q c k → env.pure c = false ∧ env.cod c = some false)
+    (n : Nomm) (msup : Option Nomm) (hs : ∀ s, msup = some s → softForm true false s = true)
+    (h : softForm true true n = true) (hq : HintAll Q M msup n) :
+    SoftChainOk2 env (sfSnd cod) cod ctx E Y region true msup n :=
+  softChainOk2_of_shape hQ n true msup hs h hq (fun _ ms f c hc => hK ms _ _ c _ hc)
+    (fun _ ms c q hf ha => softChain_sound h7 hcode hana hf (softChain_bells hE q c ms hf ha))
+
 /-- **The static facts of one soft call `[%2 p q [~ c k]]` of a one-bell callee `b`** (K26's 5.2;
 the soft twin of what `oneRunS_of_calls` asks of a direct call): `OneCallOk` (the code entry with
 its flag, `c` in the table and below `b`, `envb` reading at `c` what `env` reads), no ring, a need,

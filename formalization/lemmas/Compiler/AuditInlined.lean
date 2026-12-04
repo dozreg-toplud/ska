@@ -101,6 +101,9 @@ open Formalization Formalization.Compiler
 #print axioms softChain_n1
 #print axioms softChainOk2_of_shape
 #print axioms softChain_form
+#print axioms softChain_bells
+#print axioms softChain_sound
+#print axioms softChain_static
 #print axioms SkaModel.Comp.softShape_sf
 #print axioms softCallOk_one
 #print axioms oneRunS_of_soft
