@@ -130,7 +130,7 @@ def doneC (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) :=
 
 /-- **`cfgRealSS2` over `LS`, `FM`** for the SCC `scc` at the environment `e`. -/
 def cfgChk (scc : List Noun) (e : CallEnv) : Cfg Noun NeedOrd :=
-  ⟨scc, dfsOrder (kidsC ks) scc, kidsC ks, NeedOrd.none, fun b a p => msgOrdKept a p (infoC ks b).cape,
+  ⟨scc, dfsOrder (kidsC ks) scc, kidsC ks, NeedOrd.none, fun b a p => msgOrdKept a p (infoC ks b).cape, meetSure,
    fun b mode vn vs =>
     let env := envView e scc vn vs
     let m := infoC ks b

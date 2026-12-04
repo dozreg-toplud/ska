@@ -40,6 +40,7 @@ def cfgOf (d : Dump) : Cfg Nat NeedOrd where
   kids := d.kidsOf
   none := NeedOrd.none
   msg := fun b n p => Comp.msgOrd n p (d.capeOf b)
+  meet := Comp.meetSure
   comp := look d
 
 structure Key where

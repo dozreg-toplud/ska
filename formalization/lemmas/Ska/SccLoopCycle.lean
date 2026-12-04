@@ -24,6 +24,7 @@ def cyc : Cfg Nat NeedOrd where
   kids := fun _ => [0]
   none := NeedOrd.none
   msg := fun _ n p => msgOrd n p cape22
+  meet := meetSure
   comp := fun _ _ vn _ => ⟨cycF (vn 0), NeedOrd.none⟩
 
 theorem cyc_hyp : Hyp cyc where
@@ -79,7 +80,7 @@ theorem cyc_never (n : Nat) : compileSccIn cyc false n St.empty = none := by
     simp only [compileSccIn, Bool.false_eq_true, if_false]
     simp only [loop]
     have h1 : (sweep cyc (topOf cyc (maySweep cyc St.empty)) { maySweep cyc St.empty with
-        ml := fun _ => none, tick := 0, ran := fun _ => none, chg := fun _ => none,
+        ml := fun _ => none, tick := 0, ned := 0, ran := fun _ => none, chg := fun _ => none,
         any := false, rd := fun _ => none }).any = true := by decide
     rw [if_pos h1]
     rw [cyc_loop_none _ n _ ?_]

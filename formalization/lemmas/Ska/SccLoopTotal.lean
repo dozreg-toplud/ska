@@ -1,23 +1,34 @@
 import lemmas.Ska.SccLoop
 import lemmas.Ska.SccLoopCycle
 
-/-! # The loop of `+compile-scc-in` ends under `Ranked` (README Gaps 21.8.5)
+/-! # When the loop of `+compile-scc-in` ends: `Ranked` (README Gaps 21.8.5)
 
 `cyc_never` (`Ska/SccLoopCycle.lean`) shows that `Hyp` does not make the sweep loop end: a
 member compile whose `need-new` follows `this ↦ bTT ↦ bBig ↦ this` keeps changing its entry.
 `Ranked` is the hypothesis on the member compile that excludes such a fall: a rank on the
 entries of each member, at most `H`, that `need-pessimized` can only raise, where the entry
 `prev` it is taken with is the member's own view of itself (`+callee-need` reads the entry of
-`map-local`).  Under it the loop returns on the fuel `phi st + 2`
-(`loop_total`), which on the state `compileSccIn` starts the loop from is
-`4 * |scc| + |order| * (H + 1) + 2` (`compileSccIn_total`).
+`map-local`).
 
-The measure: `phi` adds the ticks left before `keep` (`4 * |scc| - tick`) and, over `order`,
-`H + 1` for a member without an entry and `H - rk prev` for one with the entry `prev`.  A
-compile never raises it (`sweepStep_psi`: with the number `nch` of compiles that reported a
-change, `phi + nch` does not grow), a change before `keep` costs a tick, and a change after
-`keep` raises the rank of the entry, since `sur` is then frozen (`moved` is false).  A sweep
-without a change is followed by a sweep that compiles nothing (`quiet_clean`).
+**Since the pill switch of 2026-12-04 (Hoon 2b315ccb) the end of the loop is a FIELD of `Ranked`
+(`ends`), not a theorem.**  Until then `member` kept `sur` after `4 * |scc|` compiles (`keep`),
+and the loop was proved to return on the fuel `4 * |scc| + |order| * (H + 1) + 2`: the measure
+added the ticks left before `keep` (`4 * |scc| - tick`) to the need ranks left, a change before
+`keep` cost a tick, and a change after `keep` raised the rank of the entry, since `sur` was then
+frozen (`moved` false).  The cap is gone: a member that is not `free` meets its `sur` with the
+entry of `sure.cache` (`+meet-sure`), so `sur` can move at any tick, and it moves down in the
+order of `+meet-sure` only between two changes of a need.  What is proved here of the new loop:
+
+* `member_phiB`, `sweepStep_psi`: a compile never raises the need ranks left (`phi`, over
+  `order`: `H + 1` for a member without an entry, `H - rk prev` for one with the entry `prev`), a
+  compile that changes the need of its entry (`nee`) lowers them, and so does a compile that
+  reports a change without a move of `sur`.  So a need changes at most `|order| * (H + 1)` times;
+* `loop_total`: the loop returns on the fuel `mu st + 2` for ANY measure `mu` such that a compile
+  does not raise `mu + nch` (`nch` the number of compiles that reported a change); a sweep without
+  a change is followed by a sweep that compiles nothing (`quiet_clean`).  The measure of the old
+  loop was one such; for the new loop it needs, beside `phi`, a rank on `sur` that `+meet-sure`
+  lowers and a bound on the `sur` a free compile gives (NOT proved, nobody has it);
+* `compileSccIn_total`: the model returns at the fuel `r.fuel st0`, by the field `ends`.
 
 `cyc_not_ranked`: the configuration of `cyc_never` is not `Ranked`. -/
 
@@ -30,13 +41,19 @@ variable {B N : Type} [DecidableEq B] [DecidableEq N]
 bounded by `H`, that a `%must` compile raises whenever its `need-pessimized` (the
 `+msg-need-ord` of `need-new` with the entry `vn b`, which is the member's view of itself)
 differs from the entry.  On the real compiler: README Gaps 21.8.5 (`tools/hoon/sccfall.py`, the
-probe tables). -/
+probe tables).  `ends`: the model returns on some fuel, from every `sure.cache`: with the cap on
+`sur` it followed from the rank (file comment), with `+meet-sure` it is ASKED. -/
 structure Ranked (c : Cfg B N) where
   rk : B → N → Nat
   H : Nat
   le_H : ∀ b p, rk b p ≤ H
   up : ∀ b (vn vs : B → N), c.msg b (c.comp b Mode.must vn vs).nn (vn b) ≠ vn b →
     rk b (vn b) < rk b (c.msg b (c.comp b Mode.must vn vs).nn (vn b))
+  ends : ∀ st0 : St B N, ∃ n, (compileSccIn c false n st0).isSome
+
+/-- A fuel on which the model returns from `st0`. -/
+noncomputable def Ranked.fuel {c : Cfg B N} (r : Ranked c) (st0 : St B N) : Nat :=
+  Classical.choose (r.ends st0)
 
 /-- The part of the measure of one member. -/
 def phiB {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
@@ -44,9 +61,9 @@ def phiB {c : Cfg B N} (r : Ranked c) (st : St B N) (b : B) : Nat :=
   | none => r.H + 1
   | some p => r.H - r.rk b p
 
-/-- The measure of the loop. -/
+/-- The need ranks left. -/
 def phi {c : Cfg B N} (r : Ranked c) (st : St B N) : Nat :=
-  (4 * c.scc.length - st.tick) + (c.order.map (phiB r st)).sum
+  (c.order.map (phiB r st)).sum
 
 /-- The compiles that reported a change (ghost: from the trace). -/
 def nch (st : St B N) : Nat := (st.tr.filter (fun e => e.ch)).length
@@ -95,84 +112,58 @@ theorem member_phiB_ne {c : Cfg B N} (r : Ranked c) (top : B → N) (b : B) (m :
     phiB r (member c top b m keep st).2 x = phiB r st x := by
   unfold phiB; rw [(member_ml_ne c top b m keep st hx).1]
 
-/-- The compile of `b` does not raise its part of the measure, and lowers it when it reports a
-change after `keep` (when an entry of `b` comes with an entry of `sure.cache`). -/
+/-- The compile of `b` does not raise its part of the measure, lowers it when the need of the
+entry changes (`nee`), and lowers it when it reports a change though `sur` is the entry of
+`sure.cache` (`moved` false). -/
 theorem member_phiB {c : Cfg B N} (r : Ranked c) (top : B → N) (b : B) (keep : Bool)
     (st : St B N) :
     phiB r (member c top b Mode.must keep st).2 b ≤ phiB r st b ∧
-    (keep = true → ((st.ml b).isSome → (st.sure b).isSome) →
+    (nee st (member c top b Mode.must keep st).2.ml b = true →
+      phiB r (member c top b Mode.must keep st).2 b < phiB r st b) ∧
+    (keptSur c.meet Mode.must keep (st.sure b) (c.comp b Mode.must (viewN top st) (viewS c st)).sur
+        = (st.sure b).getD c.none →
       (member c top b Mode.must keep st).1 = true →
       phiB r (member c top b Mode.must keep st).2 b < phiB r st b) := by
   rcases hml : st.ml b with _ | prev
-  · simp only [member, phiB, hml, upd_same]
+  · simp only [member, phiB, nee, hml, upd_same]
     have := r.le_H b (c.comp b Mode.must (viewN top st) (viewS c st)).nn
-    constructor
-    · omega
-    · intros; omega
+    exact ⟨by omega, fun _ => by omega, fun _ _ => by omega⟩
   · have hv : viewN top st b = prev := by simp [viewN, hml]
     have hup := r.up b (viewN top st) (viewS c st)
     rw [hv] at hup
-    simp only [member, phiB, hml, upd_same]
+    simp only [member, phiB, nee, hml, upd_same]
     by_cases he : c.msg b (c.comp b Mode.must (viewN top st) (viewS c st)).nn prev = prev
     · rw [he]
-      refine ⟨Nat.le_refl _, fun hk hs hch => ?_⟩
-      subst hk
-      obtain ⟨w, hw⟩ := Option.isSome_iff_exists.mp (hs (by simp))
-      simp [hw] at hch
+      refine ⟨Nat.le_refl _, fun hn => by simp at hn, fun hs hch => ?_⟩
+      simp [hs] at hch
     · have h1 := hup he
       have h2 := r.le_H b (c.msg b (c.comp b Mode.must (viewN top st) (viewS c st)).nn prev)
-      constructor
-      · omega
-      · intros; omega
+      exact ⟨by omega, fun _ => by omega, fun _ _ => by omega⟩
 
-/-- **One step of a sweep** keeps `Ok` and does not raise `phi + nch`. -/
-theorem sweepStep_psi {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
-    (hb : b ∈ c.order) (h : Ok st) :
-    Ok (sweepStep c top st b) ∧
-    phi r (sweepStep c top st b) + nch (sweepStep c top st b) ≤ phi r st + nch st := by
+/-- **One step of a sweep** keeps `Ok`. -/
+theorem sweepStep_ok (c : Cfg B N) (top : B → N) (st : St B N) (b : B) (h : Ok st) :
+    Ok (sweepStep c top st b) := by
   unfold sweepStep
   split
   · next hd =>
-    obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must
-        (decide (4 * c.scc.length < st.tick + 1)) st = (ch, st') := ⟨_, _, rfl⟩
-    have hmp := member_phiB r top b (decide (4 * c.scc.length < st.tick + 1)) st
-    have hmt := member_tr c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hms := member_ml_some c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hne : ∀ x, x ≠ b → phiB r st' x = phiB r st x ∧ st'.ml x = st.ml x ∧
-        st'.sure x = st.sure x := by
+    obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must (!free st b) st = (ch, st') :=
+      ⟨_, _, rfl⟩
+    have hms := member_ml_some c top b Mode.must (!free st b) st
+    have hne : ∀ x, x ≠ b → st'.ml x = st.ml x ∧ st'.sure x = st.sure x := by
       intro x hx
-      have e1 := member_phiB_ne r top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hx
-      have e2 := member_ml_ne c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hx
-      rw [hm] at e1 e2; exact ⟨e1, e2.1, e2.2.1⟩
-    have htk := member_tick c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hcg := member_chg c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+      have e2 := member_ml_ne c top b Mode.must (!free st b) st hx
+      rw [hm] at e2; exact ⟨e2.1, e2.2.1⟩
+    have hcg := member_chg c top b Mode.must (!free st b) st
     simp only
-    rw [hm] at hmp hmt hms htk hcg ⊢
-    simp only at hmp hmt hms htk hcg ⊢
-    have hle : ∀ x ∈ c.order, phiB r st' x ≤ phiB r st x := by
-      intro x _
-      by_cases hx : x = b
-      · subst hx; exact hmp.1
-      · exact Nat.le_of_eq (hne x hx).1
-    have hsum := sum_map_le hle
-    -- `phi` of the record: the ml of `st'`, the tick `t`
-    have hphi : phi r
-          { st' with any := true, tick := st.tick + 1,
-                     ran := upd st'.ran b (some (st.tick + 1)),
-                     chg := (if ch = true then upd st'.chg b (some (st.tick + 1)) else st'.chg) } =
-        (4 * c.scc.length - (st.tick + 1)) + (c.order.map (phiB r st')).sum := rfl
-    have hnch : nch
-          { st' with any := true, tick := st.tick + 1,
-                     ran := upd st'.ran b (some (st.tick + 1)),
-                     chg := (if ch = true then upd st'.chg b (some (st.tick + 1)) else st'.chg) } =
-        nch st' := rfl
-    refine ⟨⟨?_, ?_⟩, ?_⟩
+    rw [hm] at hms hcg ⊢
+    simp only at hms hcg ⊢
+    refine ⟨?_, ?_⟩
     · intro x hx
       by_cases hxb : x = b
       · subst hxb; exact hms.2
       · have hx' : (st'.ml x).isSome = true := hx
         show (st'.sure x).isSome = true
-        rw [(hne x hxb).2.1] at hx'; rw [(hne x hxb).2.2]; exact h.1 x hx'
+        rw [(hne x hxb).1] at hx'; rw [(hne x hxb).2]; exact h.1 x hx'
     · intro k
       show ((if ch = true then upd st'.chg b (some (st.tick + 1)) else st'.chg) k).getD 0 ≤
         st.tick + 1
@@ -184,44 +175,63 @@ theorem sweepStep_psi {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N)
         by_cases hkb : k = b
         · subst hkb; simp
         · rw [upd_ne _ _ hkb, hcg]; omega
-    · rw [hphi, hnch, hmt]
-      unfold phi
-      by_cases hk : 4 * c.scc.length < st.tick + 1
-      · cases ch with
-        | false => simp only [Bool.false_eq_true, ite_false]; omega
-        | true =>
-          have hlt := hmp.2 (by simp [hk]) (h.1 b) rfl
-          have := sum_map_lt hle hb hlt
-          simp only [ite_true]; omega
-      · have : st.tick < 4 * c.scc.length := by omega
-        cases ch <;> simp <;> omega
-  · exact ⟨h, Nat.le_refl _⟩
+  · exact h
 
+/-- **One step of a sweep** does not raise the need ranks left, and lowers them when the need of
+the member's entry changes. -/
+theorem sweepStep_psi {c : Cfg B N} (r : Ranked c) (top : B → N) (st : St B N) (b : B)
+    (hb : b ∈ c.order) :
+    phi r (sweepStep c top st b) ≤ phi r st ∧
+    (dirty c st b = true → nee st (member c top b Mode.must (!free st b) st).2.ml b = true →
+      phi r (sweepStep c top st b) < phi r st) := by
+  have hmp := member_phiB r top b (!free st b) st
+  have hle : ∀ x ∈ c.order, phiB r (member c top b Mode.must (!free st b) st).2 x ≤ phiB r st x := by
+    intro x _
+    by_cases hx : x = b
+    · subst hx; exact hmp.1
+    · exact Nat.le_of_eq (member_phiB_ne r top b Mode.must (!free st b) st hx)
+  unfold sweepStep
+  split
+  · have hphi : ∀ (a : Bool) (t n : Nat) (ran chg : B → Option Nat),
+        phi r { (member c top b Mode.must (!free st b) st).2 with
+                  any := a, tick := t, ned := n, ran := ran, chg := chg } =
+          (c.order.map (phiB r (member c top b Mode.must (!free st b) st).2)).sum :=
+      fun _ _ _ _ _ => rfl
+    simp only [hphi]
+    exact ⟨sum_map_le hle, fun _ hn => sum_map_lt hle hb (hmp.2.1 hn)⟩
+  · next hd => exact ⟨Nat.le_refl _, fun h => absurd h hd⟩
 
 /-! ## A sweep -/
 
-theorem foldl_psi {c : Cfg B N} (r : Ranked c) (top : B → N) (l : List B)
-    (hl : ∀ b ∈ l, b ∈ c.order) (st : St B N) (h : Ok st) :
-    Ok (l.foldl (sweepStep c top) st) ∧
-    phi r (l.foldl (sweepStep c top) st) + nch (l.foldl (sweepStep c top) st) ≤
-      phi r st + nch st := by
+theorem foldl_ok (c : Cfg B N) (top : B → N) (l : List B) (st : St B N) (h : Ok st) :
+    Ok (l.foldl (sweepStep c top) st) := by
   induction l generalizing st with
-  | nil => exact ⟨h, Nat.le_refl _⟩
+  | nil => exact h
+  | cons b l ih => exact ih _ (sweepStep_ok c top st b h)
+
+/-- A sweep does not raise a measure that no step raises. -/
+theorem foldl_psi {c : Cfg B N} (top : B → N) (mu : St B N → Nat)
+    (hmu : ∀ st b, b ∈ c.order → Ok st →
+      mu (sweepStep c top st b) + nch (sweepStep c top st b) ≤ mu st + nch st)
+    (l : List B) (hl : ∀ b ∈ l, b ∈ c.order) (st : St B N) (h : Ok st) :
+    mu (l.foldl (sweepStep c top) st) + nch (l.foldl (sweepStep c top) st) ≤ mu st + nch st := by
+  induction l generalizing st with
+  | nil => exact Nat.le_refl _
   | cons b l ih =>
-    obtain ⟨h1, h2⟩ := sweepStep_psi r top st b (hl b (by simp)) h
-    obtain ⟨h3, h4⟩ := ih (fun x hx => hl x (by simp [hx])) _ h1
+    have h2 := hmu st b (hl b (by simp)) h
+    have h4 := ih (fun x hx => hl x (by simp [hx])) _ (sweepStep_ok c top st b h)
     simp only [List.foldl_cons]
-    exact ⟨h3, by omega⟩
+    omega
 
 theorem sweepStep_nch (c : Cfg B N) (top : B → N) (st : St B N) (b : B) :
     nch st ≤ nch (sweepStep c top st b) ∧
     (nch (sweepStep c top st b) = nch st → (sweepStep c top st b).chg = st.chg) := by
   unfold sweepStep
   split
-  · have hmt := member_tr c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hcg := member_chg c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+  · have hmt := member_tr c top b Mode.must (!free st b) st
+    have hcg := member_chg c top b Mode.must (!free st b) st
     obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must
-        (decide (4 * c.scc.length < st.tick + 1)) st = (ch, st') := ⟨_, _, rfl⟩
+        (!free st b) st = (ch, st') := ⟨_, _, rfl⟩
     simp only
     rw [hm] at hmt hcg ⊢
     simp only at hmt hcg ⊢
@@ -283,8 +293,7 @@ theorem foldl_clean (c : Cfg B N) (top : B → N) (l : List B) (st : St B N) (b 
 
 /-- **A sweep that reports no change leaves every member clean**, so the next sweep compiles
 nothing. -/
-theorem quiet_clean {c : Cfg B N} (r : Ranked c) (top : B → N) (l : List B)
-    (hl : ∀ b ∈ l, b ∈ c.order) (st : St B N) (h : Ok st)
+theorem quiet_clean (c : Cfg B N) (top : B → N) (l : List B) (st : St B N) (h : Ok st)
     (hq : nch (l.foldl (sweepStep c top) st) = nch st) :
     ∀ b ∈ l, dirty c (l.foldl (sweepStep c top) st) b = false := by
   induction l generalizing st with
@@ -293,12 +302,12 @@ theorem quiet_clean {c : Cfg B N} (r : Ranked c) (top : B → N) (l : List B)
     simp only [List.foldl_cons] at hq ⊢
     have h1 := (sweepStep_nch c top st x).1
     have h2 := foldl_nch c top l (sweepStep c top st x)
-    have hok := (sweepStep_psi r top st x (hl x (by simp)) h).1
+    have hok := sweepStep_ok c top st x h
     intro b hb
     rcases List.mem_cons.mp hb with e | hb'
     · subst e
       exact foldl_clean c top l _ b (by omega) (sweepStep_self_clean c top st b h (by omega))
-    · exact ih (fun y hy => hl y (by simp [hy])) _ hok (by omega) b hb'
+    · exact ih _ hok (by omega) b hb'
 
 theorem foldl_clean_id (c : Cfg B N) (top : B → N) (l : List B) (st : St B N)
     (h : ∀ b ∈ l, dirty c st b = false) : l.foldl (sweepStep c top) st = st := by
@@ -315,55 +324,45 @@ theorem loop_clean (c : Cfg B N) (top : B → N) (m : Nat) (s : St B N)
 
 /-! ## The loop ends -/
 
-/-- **The loop returns on the fuel `phi st + 2`**, under `Ranked`, from a state that is `Ok`. -/
-theorem loop_total {c : Cfg B N} (r : Ranked c) (top : B → N) :
-    ∀ n (st : St B N), Ok st → phi r st + 2 ≤ n → (loop c top n st).isSome := by
+/-- **The loop returns on the fuel `mu st + 2`** from a state that is `Ok`, for a measure `mu`
+(of the state the Hoon has: not of `any`, not of the ghost `sw`) such that no step of a sweep
+raises `mu + nch`. -/
+theorem loop_total {c : Cfg B N} (top : B → N) (mu : St B N → Nat)
+    (hgh : ∀ (s : St B N) (a : Bool) (w : List Bool), mu { s with any := a, sw := w } = mu s)
+    (hmu : ∀ st b, b ∈ c.order → Ok st →
+      mu (sweepStep c top st b) + nch (sweepStep c top st b) ≤ mu st + nch st) :
+    ∀ n (st : St B N), Ok st → mu st + 2 ≤ n → (loop c top n st).isSome := by
   intro n
   induction n with
   | zero => intro st _ h; omega
   | succ n ih =>
     intro st hok hn
-    have hps : Ok (sweep c top st) ∧
-        phi r (sweep c top st) + nch (sweep c top st) ≤ phi r st + nch st :=
-      foldl_psi r top c.order (fun b hb => hb) st hok
+    have hps : mu (sweep c top st) + nch (sweep c top st) ≤ mu st + nch st :=
+      foldl_psi top mu hmu c.order (fun b hb => hb) st hok
+    have hok' : Ok (sweep c top st) := foldl_ok c top c.order st hok
     have hm : nch st ≤ nch (sweep c top st) := foldl_nch c top c.order st
     simp only [loop]
     split
     · by_cases hq : nch (sweep c top st) = nch st
       · have hcl : ∀ b ∈ c.order, dirty c (sweep c top st) b = false :=
-          quiet_clean r top c.order (fun b hb => hb) st hok hq
+          quiet_clean c top c.order st hok hq
         cases n with
         | zero => omega
         | succ m =>
           exact loop_clean c top m _ (foldl_clean_id c top c.order _ hcl) rfl
-      · have h3 : phi r (sweep c top st) + 2 ≤ n := by omega
-        exact ih _ hps.1 h3
+      · have e := hgh (sweep c top st) false ((sweep c top st).sw ++ [(sweep c top st).any])
+        have h3 : mu (sweep c top st) + 2 ≤ n := by omega
+        exact ih _ hok' (Nat.le_trans (Nat.le_of_eq (congrArg (fun x => x + 2) e)) h3)
     · simp
 
-theorem sum_map_const (l : List B) (k : Nat) : (l.map (fun _ => k)).sum = l.length * k := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; rw [Nat.succ_mul]; omega
-
-/-- **`+compile-scc-in` returns**, under `Ranked`, on the fuel
-`4 * |scc| + |order| * (H + 1) + 2`, from any state. -/
+/-- **`+compile-scc-in` returns** under `Ranked`, at the fuel `r.fuel st0` and above: the field
+`ends`. -/
 theorem compileSccIn_total {c : Cfg B N} (r : Ranked c) (done : Bool) (st0 : St B N) (n : Nat)
-    (hn : 4 * c.scc.length + c.order.length * (r.H + 1) + 2 ≤ n) :
-    (compileSccIn c done n st0).isSome := by
-  unfold compileSccIn
+    (hn : r.fuel st0 ≤ n) : (compileSccIn c done n st0).isSome := by
   cases done
-  · simp only [Bool.false_eq_true, if_false, Option.isSome_map]
-    apply loop_total r
-    · exact ⟨fun b hb => by simp at hb, fun k => by simp⟩
-    · have e : ∀ st : St B N, (∀ b, st.ml b = none) → st.tick = 0 →
-          phi r st = 4 * c.scc.length + c.order.length * (r.H + 1) := by
-        intro st h1 h2
-        unfold phi
-        have : c.order.map (phiB r st) = c.order.map (fun _ => r.H + 1) :=
-          List.map_congr_left (fun b _ => by simp [phiB, h1 b])
-        rw [this, sum_map_const, h2]; omega
-      rw [e _ (fun _ => rfl) rfl]; exact hn
-  · simp
+  · obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp (Classical.choose_spec (r.ends st0))
+    rw [compileSccIn_mono c false st0 hs hn]; rfl
+  · simp [compileSccIn]
 
 /-- The configuration of `cyc_never` is not `Ranked`: its entries would need
 `rk this < rk bTT < rk bBig < rk this`. -/

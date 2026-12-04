@@ -18,6 +18,8 @@ and the function of the model that stands for it:
   its calls `(msg none+~ h-double ..)`), `+need-ord-regs` (`ordRegs`),
   `+msg-need-ord-fix-aware` (`msgFix`), `+hed-need-ord`, `+tel-need-ord`
   (`ordHed`, `ordTel`), `hed:ca`, `tel:ca` (`capeHed`, `capeTel`);
+* `+meet-sure` (`meetSure`, `meetEnd`): not an arm of `+shape-collapse`; the sweep loop of
+  `+compile-scc-in` meets a member's `sur` with the entry of `sure.cache` (`Ska/SccLoop.lean`);
 * `$need-inter1`, `$need-inter2`: `I1 S`, `I2`;
 * `+lazy-to-inter1` (`l2i`, `l2iForks`, `l2iBonds`): the sure need made
   ordered, each fork's branches converted, then a `+roll` over the bonds
@@ -70,6 +72,35 @@ def ordTel : NeedOrd → NeedOrd
   | NeedOrd.both _ t => t
   | NeedOrd.pair _ q => q
   | _ => NeedOrd.none
+
+/-- The end of `+meet-sure` on two cells: `[%this ~]` when `+cons-need` of the halves is
+`[%none ~]` (a cell in both whose parts have nothing in common: the noun is there), else the
+cell `x`, under a `%both` when both sides were one (`both`). -/
+def meetEnd (both : Bool) (h t : NeedOrd) : NeedOrd :=
+  match consOrd h t with
+  | NeedOrd.pair p q => if both then NeedOrd.both p q else NeedOrd.pair p q
+  | _ => NeedOrd.this
+
+/-- **`+meet-sure`**: what two shapes of first thing reads (`+sure-of`) have in common.  Equal
+shapes give that shape; a `%none` on either side gives `%none`; else a `%this` on either side
+gives `%this`; else the halves are met (`meetEnd`). -/
+def meetSure : NeedOrd → NeedOrd → NeedOrd
+  | NeedOrd.none, _ => NeedOrd.none
+  | NeedOrd.this, b => if b = NeedOrd.none then NeedOrd.none else NeedOrd.this
+  | NeedOrd.pair p q, b =>
+    if NeedOrd.pair p q = b then b else
+    match b with
+    | NeedOrd.none => NeedOrd.none
+    | NeedOrd.this => NeedOrd.this
+    | NeedOrd.pair p' q' => meetEnd false (meetSure p p') (meetSure q q')
+    | NeedOrd.both h' t' => meetEnd false (meetSure p h') (meetSure q t')
+  | NeedOrd.both h t, b =>
+    if NeedOrd.both h t = b then b else
+    match b with
+    | NeedOrd.none => NeedOrd.none
+    | NeedOrd.this => NeedOrd.this
+    | NeedOrd.pair p' q' => meetEnd false (meetSure h p') (meetSure t q')
+    | NeedOrd.both h' t' => meetEnd true (meetSure h h') (meetSure t t')
 
 /-- `hed:ca`. -/
 def capeHed : Cape → Cape

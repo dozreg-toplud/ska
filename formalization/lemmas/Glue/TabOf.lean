@@ -456,6 +456,7 @@ theorem cfgT_sweeps (cf : Nat) (L : LongB FinMap) (b : Bell) (e : Comp.CallEnv)
   none := rfl
   kids := fun _ _ => rfl
   msg := fun _ _ => rfl
+  meet := rfl
   comp := fun k mode hm _ => by
     cases mode with
     | done => exact absurd rfl hm
