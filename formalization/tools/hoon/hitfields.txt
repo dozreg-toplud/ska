@@ -1,0 +1,39 @@
+hitfields.txt (track I23, 2026-12-04, TEST ONLY): output of `runhoon.sh hitfields.hoon 900` (through heavy.sh,
+about 60 s), the second of its two equal evaluations, one record per line.  The fields of the gate record
+`GateRest8` / `GateRestH` that execution can state, at every key of three REACHED states (case %a: the one
+`%full` poke of hitscc.hoon; case %b: that poke, then a second `%full` poke that calls both gates again).
+Columns: case, poke, mug of the key, size of its SCC, then the fields (legend in hitfields.hoon).
+SUMMARY: 19 pairs, 13 of them a HIT of `+compile-scc-in` (6 of those on the SCC of TWO bells, the pair of
+F11, 7 on an SCC of one bell), 6 a miss.  At all 19: `csi` returns; `agree` (nary and sure have the same
+keys), `closed`, `sccs`, `inl` (the three parts of `rest`), `dec`, `nm` (the returned map has exactly the
+members) hold; no direct callee of the key's table nomm is in neither case of `AnyCalleeH` (`non=0`);
+the needs and `sure` entries of the members equal those of a cold compile at the state's table (`same`);
+`+compile-unary` returns and its straight equals the one from the cold cache (`un`).
+AT THE HIT OF THE TWO-BELL SCC one direct callee of each member's TABLE nomm is outside the SCC with NO
+`nary.cache` entry (`scs=1`: the n-ary compile of the SCC inlined it, `+compile-unary` inlines nothing):
+the mono run at a hit compiles it (hitscc.txt: `%nary-same %.n` after the `%dire` poke), through the
+second case of `AnyCalleeH` and the field `table`.  The two members are hinted keys (`GateRestH`).
+
+[%i23 %a 0 %state %keys 6 %nary 4 %mono 1 %hot-nil %.y]
+[ %i23 %a 0 0x7cfe.f1e4 1 %hit %.y %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=1 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %a 0 0x7731.1bfe 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[ %i23 %a 0 0x6a32.7ed6 1 %hit %.n %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=0 cell=0 ins=0 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %a 0 0x49e5.fa41 1 %hit %.n %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %a 0 0x4957.d295 1 %hit %.y %mono %.y %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %a 0 0x26a9.1337 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[%i23 %b 0 %state %keys 6 %nary 4 %mono 1 %hot-nil %.y]
+[ %i23 %b 0 0x7cfe.f1e4 1 %hit %.y %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=1 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 0 0x7731.1bfe 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 0 0x6a32.7ed6 1 %hit %.n %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=0 cell=0 ins=0 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 0 0x49e5.fa41 1 %hit %.n %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 0 0x4957.d295 1 %hit %.y %mono %.y %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 0 0x26a9.1337 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[%i23 %b 1 %state %keys 7 %nary 5 %mono 2 %hot-nil %.y]
+[ %i23 %b 1 0x7cfe.f1e4 1 %hit %.y %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=1 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x7731.1bfe 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x6a32.7ed6 1 %hit %.n %mono %.n %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=0 cell=0 ins=0 nar=0 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x545b.f8f0 1 %hit %.y %mono %.y %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=0 nar=2 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x49e5.fa41 1 %hit %.n %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x4957.d295 1 %hit %.y %mono %.y %hint %.n %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=1 cell=0 ins=0 nar=1 scs=0 non=0] %same %.y %un %.y %.y ]
+[ %i23 %b 1 0x26a9.1337 2 %hit %.y %mono %.n %hint %.y %csi %.y %agree %.y %closed %.y %sccs %.y %inl %.y %dec %.y %nm %.y %cal [all=2 cell=0 ins=1 nar=0 scs=1 non=0] %same %.y %un %.y %.y ]
+[%i23 %done ~]
