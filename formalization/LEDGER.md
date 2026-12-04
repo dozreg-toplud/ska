@@ -1627,8 +1627,13 @@ call at `|` is `partH_n2_key` at `mo := false` through `comp_run_n2_directNTTG` 
 `CaseDMR`; `caseDNR_runLCMR`, `caseDNR_runLCHR`).  So `hrun` of `oneRunS_of_run` is a theorem
 (`hrun_hint`), and `oneRunS_of_hint` gives `OneRunS` at a callee of `HintOkM` from: `InlGateSt`
 and `hcoh` (state, track N1), `HintCallsM false` of the nomm at `EMD` / `ExtE EMD` (the calls:
-`CallOkTNG` of every direct call at the rests of the loop), `HintSoundM`, and `hsim`.  STILL A
-HYPOTHESIS: `hsim`, the model equation `runLCS2 .. (ofGen g) = (runLCHR .. false ..).map embS`
+`CallOkTNG` of every direct call at the rests of the loop), `HintSoundM`, and `hsim`.  K20
+(2026-12-04): `hsim` IS NOW A THEOREM, `runLCS2_simH` (`Compiler/CompSoftOffHint.lean`), under
+`HintCallsM false` and `HintSoundM` themselves, so `oneRunS_of_hint` no longer asks it;
+`callLS_sim` is against `callLR` at any ring.  Left for `OneRunS` at a callee with no soft event:
+`InlGateSt` and `hcoh` (state), `hd` (`CallOkTNG` at `EMD` from the loop state, not started) and
+`hs` (`HintSoundM`, from `soundAt_of` once `+sound-far` returns on the hinted formulas).  Until
+K20 it was A HYPOTHESIS: `hsim`, the model equation `runLCS2 .. (ofGen g) = (runLCHR .. false ..).map embS`
 (no pill in it; `callLS_sim` of `Ska/SccLoopSoftEq.lean` is against `callL` with no ring, the
 equation needs it against `callLR`, and the hint cases of `runLCS2` lifted).  On the dumped corpus
 (`tools/hoon/scchintdump.txt`, the 33 one-bell compiles of `tools/hoon/onecallee.txt`) 11 of 33

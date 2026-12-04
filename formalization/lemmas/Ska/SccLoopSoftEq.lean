@@ -5,8 +5,9 @@ import lemmas.Ska.SccLoopSoft
 `SimS m n`: from every state with an empty `soft.gen`, the step `m` of `CMS` does what the step
 `n` of `CM` does, and leaves `soft.gen` empty.  The arms of `+comp` that read `soft.gen` are
 `SimS` to the model's (`kernS_sim`, `lazyShutS_sim`, `kerfS_sim`, the arms of `%6`), and so is
-`callLS` when `sof` is false at its call and the callee has no ring (`callL` has none, `callLS` calls
-through it); **`runLCS_eq`**: with `sof` false at every call and no ring,
+`callLS` to `callLR` (the call through any ring, `Ska/CompRingCall.lean`) when `sof` is false at its
+call if that is a direct call with no memo key (`callLS_sim`; with no ring `callLR` is `callL`,
+`callLR_eq`); **`runLCS_eq`**: with `sof` false at every call and no ring,
 `runLCS env snd` is `SimS` to `runLC env` (`runLC` of `Ska/CompRunLC.lean` is not changed);
 **`memDoneMS_eq`**: then `memDoneMS` is `memDoneM`. -/
 
@@ -192,13 +193,15 @@ theorem sixNextLCS_sim (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → 
       exact simS_ite _ (simS_bind2 (kerfS_sim _) fun _ _ => sixNextLCS_sim cod snd hp hq hr p q r fuel _ _ _)
         (sixNextForkCS_sim cod hp hq hr p laz th region)
 
+theorem simS_liftS_eq {α : Type} {m n : CM Map α} (h : m = n) : SimS (liftS m) n := h ▸ simS_liftS m
+
 theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map (NextL S)}
     {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
     (hp : ∀ g r, SimS (rp' g r) (rp g r)) (hq : ∀ g r, SimS (rq' g r) (rq g r))
     (p q : Nomm) (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat)
-    (hsof : ∀ b n, env.sof (made p sup) p q b n = false) (hring : ∀ b, env.ring b = Option.none) :
-    SimS (callLS env rp' rq' p q info sup goal region) (callL env rp rq p q info sup goal region) := by
-  unfold callLS callL callPathL
+    (hsof : ∀ b nb, info = some (b, Option.none) → env.need b = some nb → env.sof (made p sup) p q b nb = false) :
+    SimS (callLS env rp' rq' p q info sup goal region) (callLR env rp rq p q info sup goal region) := by
+  unfold callLS callLR
   rcases info with _ | ⟨b, key⟩
   · exact simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
       simS_bind (simS_liftS _) fun rSub => simS_bind (simS_liftS _) fun rFol =>
@@ -217,90 +220,68 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
         copyL nexSub nexFol.laz) := fun th =>
       simS_bind (simS_ite _ (simS_pure _) (hq _ _)) fun nexFol => simS_bind (simS_liftS _) fun nexFol =>
         simS_bind (hp _ _) fun nexSub => simS_liftS _
+    -- the call past its block `c`: no block is soft, so no `+soft-bond`
     have hrest : ∀ (c : Nat) (sn : Need), SimS (Map := Map) (do
-        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, (jmp0 c)⟩
-          else rq' (CGoalL.next (ofSure Sure.bunt) (jmp0 c)) region : CMS Map (NextL S))
+        let nexArg ← withSoft fun sf => if sf c then softBond ⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ region
+          else pure (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else rq' (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
         let nexFol ← liftS (pastL env.cod nexFol p region)
-        let nexSub ← rp' (CGoalL.next (ofSure ⟨sn, HoonSet.empty⟩) nexFol.th) region
+        let nexSub ← rp' (CGoalL.next nexArg.laz nexFol.th) region
         liftS (copyL nexSub nexFol.laz)) (do
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, (jmp0 c)⟩
           else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 c)) region : CM Map (NextL S))
         let nexFol ← pastL env.cod nexFol p region
         let nexSub ← rp (CGoalL.next (ofSure ⟨sn, HoonSet.empty⟩) nexFol.th) region
-        copyL nexSub nexFol.laz) := fun c sn =>
-      simS_bind (simS_ite _ (simS_pure _) (hq _ _)) fun nexFol => simS_bind (simS_liftS _) fun nexFol =>
-        simS_bind (hp _ _) fun nexSub => simS_liftS _
+        copyL nexSub nexFol.laz) := fun c sn => by
+      refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
+      · rw [if_neg (by simp [noSoft])]; exact simS_pure _
+      · exact simS_bind (simS_ite _ (simS_pure _) (hq _ _)) fun nexFol => simS_bind (simS_liftS _) fun nexFol =>
+          simS_bind (hp _ _) fun nexSub => simS_liftS _
     cases goal with
     | next laz th =>
       by_cases hc : (env.pure b && noneEquivalentL laz) = true
       · simp only [hc, if_true]; exact hdrop th
       · simp only [hc, Bool.false_eq_true, if_false]
         rcases key with _ | k
-        · rcases hr : env.ring b with _ | rg
-          · rcases hn : env.need b with _ | bNed
-            · exact simS_none
-            · simp only [hsof, Bool.false_eq_true, if_false]
-              refine simS_bind (simS_liftS _) fun sn => ?_
-              refine simS_bind (simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
-                simS_bind_pure (simS_liftS _) fun o => ?_) fun c => ?_
-              · exact fun _ => rfl
-              · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-                · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-                · exact hrest c sn
-          · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
-        · simp only []
-          rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+        · rcases hn : env.need b with _ | bNed
+          · exact simS_none
+          · simp only [hsof b bNed rfl hn, memoNeed_none, Option.isNone_none, Bool.and_false, Bool.false_eq_true, if_false]
+            refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
+                      simS_bind_pure (simS_liftS _) fun o => ?_) fun c => hrest c sn
+            exact fun _ => rfl
+        · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
           · simp only [hm]; exact simS_none
-          · simp only [hm]
-            refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
-            refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-            · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-            · exact hrest c sn
+          · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
+            refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
+            rcases k with a | ⟨kh, kt⟩ <;> rfl
     | done =>
       simp only []
       rcases key with _ | k
-      · rcases hr : env.ring b with _ | rg
-        · rcases hn : env.need b with _ | bNed
-          · exact simS_none
-          · simp only [hsof, Bool.false_eq_true, if_false]
-            refine simS_bind (simS_liftS _) fun sn => ?_
-            refine simS_bind (simS_bind_pure (simS_liftS _) fun o => ?_) fun c => ?_
-            · exact fun _ => rfl
-            · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-              · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-              · exact hrest c sn
-        · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
-      · simp only []
-        rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+      · rcases hn : env.need b with _ | bNed
+        · exact simS_none
+        · simp only [hsof b bNed rfl hn, memoNeed_none, Option.isNone_none, Bool.and_false, Bool.false_eq_true, if_false]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_bind_pure (simS_liftS _) fun o => ?_) fun c => hrest c sn
+          exact fun _ => rfl
+      · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
-        · simp only [hm]
-          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
-          refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-          · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-          · exact hrest c sn
+        · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
+          rcases k with a | ⟨kh, kt⟩ <;> rfl
     | pick z o =>
       simp only []
       rcases key with _ | k
-      · rcases hr : env.ring b with _ | rg
-        · rcases hn : env.need b with _ | bNed
-          · exact simS_none
-          · simp only [hsof, Bool.false_eq_true, if_false]
-            refine simS_bind (simS_liftS _) fun sn => ?_
-            refine simS_bind (simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
-                simS_bind_pure (simS_liftS _) fun o => ?_) fun c => ?_
-            · exact fun _ => rfl
-            · refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-              · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-              · exact hrest c sn
-        · exact absurd (hr.symm.trans (hring b)) (Option.some_ne_none rg)
-      · simp only []
-        rcases hm : memoNeed (some k) (env.need b) with _ | bNed
+      · rcases hn : env.need b with _ | bNed
+        · exact simS_none
+        · simp only [hsof b bNed rfl hn, memoNeed_none, Option.isNone_none, Bool.and_false, Bool.false_eq_true, if_false]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
+                    simS_bind_pure (simS_liftS _) fun o => ?_) fun c => hrest c sn
+          exact fun _ => rfl
+      · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
-        · simp only [hm]
-          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS _) fun c => ?_
-          refine simS_bind_left (a := (⟨ofSure ⟨sn, HoonSet.empty⟩, jmp0 c⟩ : NextL S)) (simS_withSoft ?_) ?_
-          · rw [if_neg (by simp [noSoft])]; exact simS_pure _
-          · exact hrest c sn
+        · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
+          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
+          rcases k with a | ⟨kh, kt⟩ <;> rfl
 
 /-- **Without soft calls, `runLCS` is `runLC`**: with `sof` false at every call, from a state
 with an empty `soft.gen`, `runLCS env snd` gives what `runLC env` gives and leaves `soft.gen`
@@ -333,8 +314,9 @@ theorem runLCS_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | n2 p q info ihp ihq =>
     intro sup goal region
     simp only [runLCS, runLC]
+    rw [← callLR_eq env _ _ p q (fun b _ _ => hring b) sup goal region]
     exact callLS_sim env (fun g rg => ihp sup g rg) (fun g rg => ihq sup g rg) p q info sup goal region
-      (fun b n => hsof _ _ _ b n) hring
+      (fun b n _ _ => hsof _ _ _ b n)
   | n3 p ihp =>
     intro sup goal region
     simp only [runLCS, runLC]
