@@ -66,7 +66,8 @@ theorem runLCHR_n11d_nd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
 
 /-- **The dropped dynamic tag on every goal**, against any model that runs
 it as `runLCHR` does, at any state of the model (`RunSt`, track K14: one text for
-`CompRunAtXT` and for the soft shape). -/
+`CompRunAtXT` and for the soft shape).  The clue `h` is asked only when it is not `safe-nomm`
+(the pill does not run a safe clue). -/
 theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
     {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkM M X Y) {cod : Bell → Option Bool}
@@ -78,10 +79,11 @@ theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
         let nexFol ← M.lift (pastL cod nexFol h region)
         let nexToke ← R h (CGoalL.next (Lazy.ofSure Sure.bunt) nexFol.th) region
         M.lift (copyL nexToke nexFol.laz) : M.M (NextL CSet)) g)
-    (hq : LinkM M R ctx X Y q goal region g) (hpa : PastAt ctx cod h)
-    (hh : ∀ n1 g1 n2 g2, R q goal region g = some (n1, g1) → pastL cod n1 h region (M.g g1) = some (n2, g2) →
+    (hq : LinkM M R ctx X Y q goal region g) (hpa : safeNomm h = false → PastAt ctx cod h)
+    (hh : safeNomm h = false → ∀ n1 g1 n2 g2, R q goal region g = some (n1, g1) → pastL cod n1 h region (M.g g1) = some (n2, g2) →
       LinkM M R ctx X Y h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2))
-    (hcp : ∀ n1 g1 n2 g2 n3 g3, R q goal region g = some (n1, g1) → pastL cod n1 h region (M.g g1) = some (n2, g2) →
+    (hcp : safeNomm h = false → ∀ n1 g1 n2 g2 n3 g3, R q goal region g = some (n1, g1) →
+      pastL cod n1 h region (M.g g1) = some (n2, g2) →
       R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2) = some (n3, g3) →
       CopyH (M.g g3).re n3.laz n2.laz) :
     LinkM M R ctx X Y (Nomm.n11d tag h q body) goal region g := by
@@ -117,7 +119,7 @@ theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
       simp [nock_exec, crSubj, cr_bat_dol, bind, StateT.bind, hq1, e1, h63, hsa, safe_nomm_arm, hsf, hs, loob,
         pure, StateT.pure]
     | false =>
-      have hpa1 := hpa (M.out g1 x1) (M.g g1) n1 region
+      have hpa1 := hpa hs (M.out g1 x1) (M.g g1) n1 region
       simp only [cr_next_nounL, compCore] at hpa1
       cases e2 : pastL (S := CSet) (Map := TreapMap mugF) cod n1 h region (M.g g1) with
       | none =>
@@ -131,7 +133,7 @@ theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
         obtain ⟨n2, g2⟩ := r2
         rw [e2] at hpa1
         simp only [Option.map_some, cr_next_nounL] at hpa1
-        obtain ⟨x2, hy2, hh1⟩ := hh n1 g1 n2 g2 e1 e2 (M.out g1 x1) mono sup (by rw [M.pre_up]; exact hx1) hX1
+        obtain ⟨x2, hy2, hh1⟩ := hh hs n1 g1 n2 g2 e1 e2 (M.out g1 x1) mono sup (by rw [M.pre_up]; exact hx1) hX1
         refine ⟨x2, hYk.trans hy1' hy2, ?_⟩
         simp only [crSubj, compCore, cgl_next_noun, cr_bunt_noun, M.g_up] at hh1
         cases e3 : R h (CGoalL.next (Lazy.ofSure Sure.bunt) n2.th) region (M.up g1 g2) with
@@ -145,7 +147,7 @@ theorem comp_run_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
           obtain ⟨n3, g3⟩ := r3
           rw [e3] at hh1
           simp only [Option.map_some, cr_next_nounL] at hh1
-          have hcpy := comp_copy_all h7 (M.out g3 x2) (M.g g3) n3 n2.laz (hcp n1 g1 n2 g2 n3 g3 e1 e2 e3)
+          have hcpy := comp_copy_all h7 (M.out g3 x2) (M.g g3) n3 n2.laz (hcp hs n1 g1 n2 g2 n3 g3 e1 e2 e3)
           simp only [compCore, cr_next_nounL] at hcpy
           generalize comp.door = Dr at hq1 hD1 hD2 hpa1 hh1 hcpy ⊢
           unfold cr11Nd
@@ -185,8 +187,8 @@ theorem partH_n11d_nd (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nom
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
   · refine comp_run_n11d_nd MT h7 (yOkM_T hYk) hdy h q body goal region g
       (by rw [runLCHR_n11d_nd env snd mo hdy]; simp only [lift_T])
-      (Q.link goal g hi) H.past (fun n1 g1 n2 g2 e1 e2 => H.link _ g2 (hG2 goal g n1 g1 n2 g2 hi e1 e2))
-      (fun n1 g1 n2 g2 n3 g3 e1 e2 e3 => ?_)
+      (Q.link goal g hi) (fun _ => H.past) (fun _ n1 g1 n2 g2 e1 e2 => H.link _ g2 (hG2 goal g n1 g1 n2 g2 hi e1 e2))
+      (fun _ n1 g1 n2 g2 n3 g3 e1 e2 e3 => ?_)
     have hG1 := (Q.res goal g g1 n1 hi e1).2.2.1
     exact (tail_copyH (p := h) hG1 (linv_bunt g1.re g1.bo) (hap g1 n1 hG1) (gres_self hG1) e2
       (H.res _ g2 g3 n3 (hG2 goal g n1 g1 n2 g2 hi e1 e2) e3)).1

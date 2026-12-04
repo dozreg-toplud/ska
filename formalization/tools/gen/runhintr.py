@@ -2,7 +2,12 @@
 """Write lemmas/Compiler/CompRunHint{Res,Leaf,Cons,Five,Ten,SixS,SixN,SixF,
 SixL,SixAll}.lean: copies of track K's case lemmas of +run against
 `runLCM env true msup` (`CompRunR*.lean`, themselves made by `runr.py`)
-against the model with hints `runLCHR env snd true msup` (README Gaps 25).
+against the model with hints `runLCHR env snd mo msup` (README Gaps 25).
+
+Track K14 (2026-12-04): `mo` (the `mono` of the model) is a VARIABLE of the output, so one
+text serves `mono` `&` and `|`: where the rules below say `env snd true` read `env snd mo`.
+No case of these files reads `mono` but the indirect call, which `callLMR_noneH` (written at
+the head of the first file) and the rule `monorfl` settle at either value.
 The case lemmas of the hint-free constructors are then usable on parts that
 hold hints.  The originals are not changed; rerun after they change.  Run
 from formalization/.
@@ -17,7 +22,7 @@ uses).  The rules are textual and each asserts its count per file
   (`runLCM_n2_none`, `runLCM_cons_done`) are copied as `runLCHR_n2_none`,
   `runLCHR_cons_done` at the head of the first file;
 * parts: `PartR env msup` -> `PartH env snd msup` (`CompRunHintS.lean`),
-  `SixPartsR env msup` -> `SixPartsRH env snd true msup` (the structure gets the
+  `SixPartsR env msup` -> `SixPartsRH env snd mo msup` (the structure gets the
   parameter `snd`);
 * every file gets `variable {snd : Nomm → NeedOrd → Bool}`.
 

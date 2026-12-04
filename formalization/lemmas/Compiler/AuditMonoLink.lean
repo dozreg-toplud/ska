@@ -157,6 +157,17 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.runLCS2_softTail_eq
 #print axioms Formalization.Compiler.comp_run_n7TS2
 #print axioms Formalization.Compiler.comp_run_softChain2
+-- K14: the run state as a parameter, and the hint cases on `runLCS2`
+#print axioms Formalization.Compiler.lift_T
+#print axioms Formalization.Compiler.linkM_congr
+#print axioms Formalization.Compiler.yOkM_T
+#print axioms Formalization.Compiler.YOkM.step
+#print axioms Formalization.Compiler.yOkM_S
+#print axioms Formalization.Compiler.crxts_n11s_drop
+#print axioms Formalization.Compiler.crxts_n11s_kept
+#print axioms Formalization.Compiler.crxts_n11d_drop
+#print axioms Formalization.Compiler.comp_run_n11d_nd
+#print axioms Formalization.Compiler.callLMR_noneH
 #print axioms Formalization.Compiler.medeAllAt_empty
 #print axioms Formalization.SkaModel.Comp.callLR_eq
 #print axioms Formalization.SkaModel.Comp.callDMR_eq
