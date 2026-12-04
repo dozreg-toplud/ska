@@ -1,0 +1,921 @@
+#!/usr/bin/env python3
+"""regcorpus.py (track X3, 2026-12-04, TEST ONLY): a corpus in which the cores ARE registered as a
+boot registers them, and the counts of calls to RINGED bells (bells with an entry of
+`call.cole.jets.long-ska`) at every compile kind.  `jets-hot` is `~` throughout (the formalized
+scope): a ring changes the op (`%jmf` `%jsf` `%caf` `%csf`), never the callee's need.
+
+  regcorpus.py --driver OUT.hoon [--cases a,b,..] [--small]
+      the driver.  Run it with runhoonreg.sh (NOT runhoon.sh: it reads `hoon-fol`, the formula
+      hoon.hoon compiles to).  Case `boot` pokes `hoon-fol` on the known subject `0`
+      (`+ska-poke`, `+scc-of`, `+compiled-mono`: what `[%full 0 hoon-fol]` does before
+      `+optimize`): the analysis walks the `~%` hints of the six layers and registers them
+      (`/k135` .. `/pen/qua/tri/two/one/k135`).  Every other case pokes the formula of an
+      expression over `s`, compiled against `[s=TYPE ..ride]`, on the sock `[[| &] [0 ..ride]]`
+      (the sample unknown, the core of hoon.hoon known), on ONE state, caches kept: the formula
+      evaluates the ARM of the gate (`[9 ax 0 3]`), so the analysis runs the `~/` hint of every
+      gate it reaches, registers the gate's core under its registered parent, and
+      `+ska-cole-update` of the same poke gives the gate's `$` its ring.  (The `real` corpus of
+      sweepleaf.py / pessreal.hoon pokes `[8 [1 gate] ..]` with the gate a constant on a fresh
+      state: no parent is registered, every child registration misses, `call.cole` stays `~`.)
+      Default cases, small first: dec add sub mul lent flop weld turn sum arms1 arms2 ucore u1
+      u2 u3 u3b u3c u4 u5 u6 jam cue mink scot ream (`--small`: without ream).  `ucore`, `u1`..`u6` are
+      cores of the test registered under `/pen/..` (`~%  %xa  +  ~` over `..ride`), written
+      to be the smallest inputs of their kind (see the comments at `CASES`).
+  regcorpus.py IN.hoon OUT.hoon
+      an instrumented copy of a library (prints of raw nouns; bells as mugs; a loobean `0` is
+      yes).  It can be applied on top of sweepleaf.py, sofpush.py, softcall.py, sccsclosed.py
+      (no anchor of theirs is cut), not on top of inlcoh.py (which copies `+inlined`).
+  regcorpus.py --sum NAME=out.txt ..       the table (committed: regcorpus.txt); `out.txt:+u` takes
+                                           only the cases whose name starts with `u`, `:-u` the others
+  regcorpus.py --k26 out.txt               the conjuncts of `SoftCallOk` that softcall.py prints,
+                                           at EVERY soft call of an n-ary compile (needs the
+                                           prints of softcall.py and of this script in one run)
+  regcorpus.py --show out.txt CASE         every record of one case
+  regcorpus.py --softrun-cases small|pess|hoon CASES.txt [PRE.hoon]
+      cases for softrun.py (the CONTRACT of n-ary and whole-subject code executed against
+      `+mink`) with registered cores: `small` eight gates whose body builds a `~%` core (a root
+      registration; the gates of softring.hoon, a registered door, hinted loops, a two-member
+      SCC): `softrun.py OUT --cases CASES.txt`, runhoon.sh; `pess` the six pessimizing cores of
+      ringmove.py's `fast`: `softrun.py OUT --set pess --cases CASES.txt`; `hoon` gates of
+      hoon.hoon through their arms after the boot poke: `softrun.py OUT --cases CASES.txt --pre
+      PRE.hoon`, runhoonreg.sh
+  regcorpus.py --gatefields-cases CASES.txt
+      one case for `gatefields.py OUT --cases CASES.txt` (runhoonreg.sh): the boot poke, then
+      the cases dec .. u6 as steps
+
+The compile kinds:
+  unary    the whole-subject run of `+compile-unary` (`mono` `&`)
+  one      the `%done` compile by `member` of a bell alone in its SCC that does not call itself
+           (no sweep: `done` of `+compile-scc-in`); its nomm is `+inlined`'s
+  final    the `%done` compile by `member` of a member of an SCC that went through the sweeps
+  sweep    the `%may` / `%must` compiles (`+run-shape`)
+  inlined  the walk of `+inlined` on a miss of `inl.cache`: the direct calls it looks at, and
+           those it replaces by the callee's nomm (a one-bell callee with no self call)
+
+The prints:
+  [%x3u S b ring calls]            `+compile-unary` before its run: the bell has a ring; the
+                                   direct calls and `%mean`s of the table nomm, each
+                                   `[c mean key in-scc ring]` (`key`: 0 none, 1 atom, 2 cell)
+  [%x3m S b mode one ring rin calls]
+                                   `member` after `+inlined`: mode, one-bell, the bell has a
+                                   ring, the ring (`(unit [path axe])`); the calls of the nomm
+                                   `+inlined` returned
+  [%x3c mono S b c key sof ring hot in-scc tail rin]
+                                   `+run`, a direct call that is compiled (after the push of
+                                   `sof`): `tail` the goal is `%done`, `rin` the callee's ring
+  [%x3p mono S b c key ring]       `+run`, a direct call DROPPED (pure callee, product unused)
+  [%x3n mono S b c konst ring in-scc]
+                                   `+run`, a `%mean` that reaches `+callee-need` or pushes a
+                                   constant (at `mono` `&` only the constant ones get here)
+  [%x3s S b c key sof ring in-scc] `+run-shape`, a direct call that is not dropped
+  [%x3q S b c key ring]            `+run-shape`, a direct call dropped
+  [%x3t S b c konst ring in-scc]   `+run-shape`, a `%mean`
+  [%x3i b c key safe ring]         `+inlined` (a miss), a direct call
+  [%x3j b c ring]                  `+inlined` replaces that call by the callee's nomm
+The driver: `[%case nam]` before a case (as sweepleaf.py's drivers), `[%x3reg nam new code cole
+root-ring pend]` after its `+ska-poke`, `[%x3end nam nary nary-ringed mono hot]` after its
+compile, `[%x3fin code cole nary nary-ringed rung]` at the end (`rung`: the bells a `[%jets ~]`
+poke would still give a ring, `+ska-cole-settle`).
+"""
+import re
+import sys
+from collections import Counter, OrderedDict, defaultdict
+
+# ---------------------------------------------------------------- the library prints
+WALK = r'''++  x3-calls
+  |=  [n=nomm scc=(set bell) cole=(map bell ring)]
+  ^-  *
+  =/  cs=(list [c=bell mean=? key=@])
+    |-  ^-  (list [c=bell mean=? key=@])
+    ?-    n
+        [^ *]    (weld $(n -.n) $(n +.n))
+        [%0 *]   ~
+        [%1 *]   ~
+        [%2 *]
+      =/  r  (weld $(n p.n) $(n q.n))
+      ?~  info.n  r
+      [[b.u.info.n | ?~(k.u.info.n 0 ?@(u.k.u.info.n 1 2))] r]
+    ::
+        [%3 *]   $(n p.n)
+        [%4 *]   $(n p.n)
+        [%5 *]   (weld $(n p.n) $(n q.n))
+        [%6 *]   :(weld $(n p.n) $(n q.n) $(n r.n))
+        [%7 *]   (weld $(n p.n) $(n q.n))
+        [%10 *]  (weld $(n q.p.n) $(n q.n))
+        [%11 *]
+      ?@  p.n  $(n q.n)
+      (weld $(n q.p.n) $(n q.n))
+    ::
+        [%12 *]  (weld $(n p.n) $(n q.n))
+        [%mean *]
+      [[b.n & ?~(k.n 0 1)] (weld $(n p.n) $(n q.n))]
+    ==
+  %+  turn  cs
+  |=  [c=bell mean=? key=@]
+  [(mug c) mean key (~(has in scc) c) (~(has by cole) c)]
+::
+'''
+A_WALK = '++  inlined\n  ~%  %inlined  ..ride  ~\n'
+
+A_UNARY = '''  =^  nex=next  gen
+    (~(run comp gen) & nomm:(~(got by code.long-ska) func) [%done ~] ~ ~)
+'''
+P_UNARY = '''  ~&  ^-  *
+      :*  %x3u  (mug scc)  (mug func)
+          (~(has by call.cole.jets.long-ska) func)
+          (x3-calls nomm:(~(got by code.long-ska) func) scc call.cole.jets.long-ska)
+      ==
+'''
+A_MEM = '    =^  =nomm  cache  (inlined b long-ska jets-hot cache)\n'
+P_MEM = '''    ~&  ^-  *
+        :*  %x3m  (mug scc)  (mug b)  mode
+            &(?=([* ~ ~] scc) !(~(has in (~(gut by calls.long-ska) b ~)) b))
+            (~(has by call.cole.jets.long-ska) b)
+            (~(get by call.cole.jets.long-ska) b)
+            (x3-calls nomm scc call.cole.jets.long-ska)
+        ==
+'''
+A_CALL = '      =^  call-blocks=$@(@uwoo [opt=@uwoo pes=[sub=@uvre o=@uwoo]])  gen\n'
+P_CALL = '''      ~&  ^-  *
+          :*  %x3c  mono  (mug scc)  (mug b)  (mug b-callee)
+              ?~(key 0 ?@(u.key 1 2))
+              sof
+              ?=(^ rin)
+              ?=(^ (biff rin ~(get by jets-hot)))
+              (~(has in scc) b-callee)
+              ?=(%done -.goal)
+              rin
+          ==
+'''
+A_DROP = '''      ?:  &(callee-pure ?=(%next -.goal) (none-equivalent laz.goal))
+        ::  The product is not used and the function is pure: drop
+        ::
+'''
+P_DROP = '''        ~&  ^-  *
+            :*  %x3p  mono  (mug scc)  (mug b)  (mug b-callee)
+                ?~(key 0 ?@(u.key 1 2))
+                (~(has by call.cole.jets.long-ska) b-callee)
+            ==
+'''
+A_MEAN = '''      =^  b-ned=need-ordered  gen
+        ?^  konst  [[%none ~] gen]
+        (callee-need b.nomm)
+'''
+P_MEAN = '''      ~&  ^-  *
+          :*  %x3n  mono  (mug scc)  (mug b)  (mug b.nomm)
+              ?=(^ konst)
+              (~(has by call.cole.jets.long-ska) b.nomm)
+              (~(has in scc) b.nomm)
+          ==
+'''
+A_SCALL = '''        ?.  ?&  ?=(~ k.u.info.nomm)
+                !(sound (made p.nomm sup) ned)
+                ?|  (need-soft ned sur less.b-callee)
+                    (hinted p.nomm code.long-ska)
+                    (hinted q.nomm code.long-ska)
+                ==
+            ==
+'''
+P_SCALL = '''        ~&  ^-  *
+            :*  %x3s  (mug scc)  (mug b)  (mug b-callee)
+                ?~(k.u.info.nomm 0 ?@(u.k.u.info.nomm 1 2))
+                ?&  ?=(~ k.u.info.nomm)
+                    !(sound (made p.nomm sup) ned)
+                    ?|  (need-soft ned sur less.b-callee)
+                        (hinted p.nomm code.long-ska)
+                        (hinted q.nomm code.long-ska)
+                    ==
+                ==
+                (~(has by call.cole.jets.long-ska) b-callee)
+                (~(has in scc) b-callee)
+            ==
+'''
+A_SDROP = '''      =^  l-sub  gen
+        ?:  drop  $(nomm p.nomm, goal [%next none])
+'''
+P_SDROP = '''      ~?  drop
+        ^-  *
+        :*  %x3q  (mug scc)  (mug b)  (mug b-callee)
+            ?~(k.u.info.nomm 0 ?@(u.k.u.info.nomm 1 2))
+            (~(has by call.cole.jets.long-ska) b-callee)
+        ==
+'''
+A_SMEAN = '''      =^  ned=need-ordered  gen
+        ?^  (mean-konst b.nomm k.nomm)  [[%none ~] gen]
+        (callee-need b.nomm)
+'''
+P_SMEAN = '''      ~&  ^-  *
+          :*  %x3t  (mug scc)  (mug b)  (mug b.nomm)
+              ?=(^ (mean-konst b.nomm k.nomm))
+              (~(has by call.cole.jets.long-ska) b.nomm)
+              (~(has in scc) b.nomm)
+          ==
+'''
+A_INL = '    =/  c=bell  b.u.info.nomm\n'
+P_INL = '''    ~&  ^-  *
+        :*  %x3i  (mug b)  (mug c)
+            ?~(k.u.info.nomm 0 ?@(u.k.u.info.nomm 1 2))
+            (safe-fol-fol q.nomm)
+            (~(has by call.cole.jets.long-ska) c)
+        ==
+'''
+A_INLJ = '    [[%7 p m] cache]\n'
+P_INLJ = '''    ~&  ^-(* [%x3j (mug b) (mug c) (~(has by call.cole.jets.long-ska) c)])
+'''
+#  (anchor, print, where): 'b' before the anchor, 'a' after it
+PATCHES = [(A_WALK, WALK, 'b'), (A_UNARY, P_UNARY, 'b'), (A_MEM, P_MEM, 'a'), (A_CALL, P_CALL, 'b'),
+           (A_DROP, P_DROP, 'a'), (A_MEAN, P_MEAN, 'b'), (A_SCALL, P_SCALL, 'b'),
+           (A_SDROP, P_SDROP, 'b'), (A_SMEAN, P_SMEAN, 'b'), (A_INL, P_INL, 'a'), (A_INLJ, P_INLJ, 'b')]
+
+# ---------------------------------------------------------------- the driver
+#  name -> (type of the sample, the expression): compiled against `[s=TYPE ..ride]`
+CASES = OrderedDict([
+    ('dec', ('@', '(dec s)')),
+    ('add', ('[@ @]', '(add s)')),
+    ('sub', ('[@ @]', '(sub s)')),
+    ('mul', ('[@ @]', '(mul s)')),
+    ('lent', ('(list)', '(lent s)')),
+    ('flop', ('(list)', '(flop s)')),
+    ('weld', ('[(list) (list)]', '(weld s)')),
+    ('turn', ('(list @)', '(turn s |=(a=@ +(a)))')),
+    ('sum', ('(list @)', '(roll s add)')),
+    ('arms1', ('[a=(list) b=@ c=@]', '(mul (lent a.s) (add b.s c.s))')),
+    ('arms2', ('[a=(list @) b=(list @)]', '(weld (flop a.s) (turn b.s |=(x=@ (add x 1))))')),
+    # a core of the test registered under hoon.hoon's last layer, whose arms call jetted gates
+    ('ucore', ('(list @)', '''=/  cor
+        =>  +
+        ~%  %xa  +  ~
+        |%
+        ++  f  ~/  %f  |=(l=(list @) ?~(l 0 (add i.l (f t.l))))
+        ++  g  ~/  %g  |=(l=(list @) (mul 2 (f l)))
+        --
+      (g:cor s)''')),
+    # u1: an unregistered gate calls a `~/` gate that does not loop (one-bell callee with a ring)
+    ('u1', ('@', '''=/  cor
+        =>  +
+        ~%  %xb  +  ~
+        |%
+        ++  h  ~/  %h  |=(a=@ +(a))
+        --
+      =/  w  |=(a=@ [(h:cor a) (h:cor +(a))])
+      (w s)''')),
+    # u2: an unregistered loop calls a `~/` loop outside its SCC (sweep and final pass)
+    ('u2', ('(list @)', '''=/  cor
+        =>  +
+        ~%  %xc  +  ~
+        |%
+        ++  k  ~/  %k  |=(a=@ ?:(.=(a 0) 0 (k (dec a))))
+        --
+      |-  ^-  @
+      ?~  s  0
+      (add (k:cor i.s) $(s t.s))''')),
+    # u3, u3b, u3c: the gates of softring.hoon under hoon.hoon's last layer: a `~/` gate with a
+    # SOFT tail call of itself, one with the soft call in a cons, and an unregistered loop that
+    # calls itself softly and a `~/` loop directly
+    ('u3', ('[i=@ j=* k=*]', '''=/  cor
+        =>  +
+        ~%  %xd  +  ~
+        |%
+        ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))
+        --
+      (g:cor s)''')),
+    ('u3b', ('[i=@ j=* k=*]', '''=/  cor
+        =>  +
+        ~%  %xf  +  ~
+        |%
+        ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s [0 $(i.s .+(i.s), j.s 5, k.s -.j.s)]))
+        --
+      (g:cor s)''')),
+    ('u3c', ('[i=@ j=* k=*]', '''=/  cor
+        =>  +
+        ~%  %xg  +  ~
+        |%
+        ++  g  ~/  %g  |=(n=@ ?:(.=(n 0) 0 [n $(n 0)]))
+        --
+      =/  h  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [(g:cor i.s) -.-.j.s] $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+      (h s)''')),
+    # u4: a `~_` trap that calls a `~/` gate (a `%mean` whose trap bell is unregistered, with a
+    #     ringed callee inside), and a `~/` gate under a hint
+    ('u4', ('@', '''=/  cor
+        =>  +
+        ~%  %xe  +  ~
+        |%
+        ++  t  ~/  %t  |=(a=@ ^-(tank [%leaf (reap a 'x')]))
+        ++  u  ~/  %u  |=(a=@ ~_((t a) ?:(.=(a 3) !! (dec a))))
+        --
+      (u:cor s)''')),
+    # u5: a registered DOOR: the arm `ent` (alone in its SCC, a ring) tail-calls the arm `lop`
+    #     (a loop, a ring) on its whole subject: the call shape `[%2 [%0 1] [%1 f] ..]` of the
+    #     soft class, at a one-bell compile, with a ringed callee
+    ('u5', ('[i=@ j=* k=*]', '''=/  cor
+        =>  +
+        ~%  %xi  +>  ~
+        |_  s=[i=@ j=* k=*]
+        ++  ent  lop
+        ++  lop  ?:(.=(i.s 9) -.-.j.s lop(i.s .+(i.s), j.s 5, k.s -.j.s))
+        --
+      ~(ent cor s)''')),
+    # u6: a `%mean` whose TRAP is a registered core (`~>  %mean.tr`, the trap reads the sample)
+    ('u6', ('@', '''=/  tr
+        ~%  %xj  +>  ~
+        |.  ^-  tank  [%leaf ~[s]]
+      ~>  %mean.tr
+      ?:(.=(s 3) !! (dec s))''')),
+    ('jam', ('*', '(jam s)')),
+    ('cue', ('@', '(cue s)')),
+    ('mink', ('[[* *] $-(^ (unit (unit)))]', '(mink s)')),
+    ('scot', ('@ud', "(scot %ud s)")),
+    ('ream', ('@t', '(ream s)')),
+    # not in the default list
+    ('div', ('[@ @]', '(div s)')),
+    ('mod', ('[@ @]', '(mod s)')),
+    ('end', ('[[@ @] @]', '(end s)')),
+    ('mook', ('tone', '(mook s)')),
+    ('ride', ('[type @]', '(ride s)')),
+])
+DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
+           'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
+
+DRIVER_HEAD = r'''::  Track X3 (2026-12-04): written by regcorpus.py --driver; run with runhoonreg.sh and a
+::  library of regcorpus.py as RUNHOON_LIB.  Case %boot registers hoon.hoon's layers; the
+::  other cases call gates of hoon.hoon through their arms on the known core, one state.
+::
+~&  [%x3same =(ride .*(0 hoon-fol))]
+=/  hc  ..ride
+=/  bus=sock  [[| &] [0 hc]]
+=/  cases=(list [nam=@tas bus=sock fol=*])
+  :~  [%boot [& 0] hoon-fol]
+'''
+DRIVER_TAIL = r'''  ==
+=/  ringed
+  |=  [m=(map bell straight) c=(map bell ring)]
+  ^-  @ud
+  (lent (skim ~(tap by m) |=([b=bell *] (~(has by c) b))))
+|-  ^-  @
+?~  cases
+  =/  rung  -:(ska-cole-settle long-ska.state ~(key by jets-hot.state))
+  ~&  ^-  *
+      :*  %x3fin
+          ~(wyt by code.long-ska.state)
+          ~(wyt by call.cole.jets.long-ska.state)
+          ~(wyt by nary.cache.state)
+          (ringed nary.cache.state call.cole.jets.long-ska.state)
+          ~(wyt in rung)
+      ==
+  0
+~&  ^-(* [%case nam.i.cases])
+=/  fol=*  fol.i.cases
+=^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+  (ska-poke [bus.i.cases ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+~&  [%x3paths nam.i.cases (turn new |=([pax=path tem=sock clue=*] pax))]
+~&  ^-  *
+    :*  %x3reg  nam.i.cases  (lent new)
+        ~(wyt by code.long-ska.state)
+        ~(wyt by call.cole.jets.long-ska.state)
+        (~(has by call.cole.jets.long-ska.state) func)
+        ~(wyt by pend.jets.long-ska.state)
+    ==
+=^  scc=(set bell)  sccs.cache.state
+  (scc-of func calls.long-ska.state sccs.cache.state)
+=^  raw=straight  cache.state  (compiled-mono func scc)
+~&  ^-  *
+    :*  %x3end  nam.i.cases
+        ~(wyt by nary.cache.state)
+        (ringed nary.cache.state call.cole.jets.long-ska.state)
+        ~(wyt by mono.cache.state)
+        ~(wyt by jets-hot.state)
+    ==
+$(cases t.cases)
+'''
+
+
+SMALLSET = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
+            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6']
+#  the boot poke, as text for `softrun.py --pre`
+BOOT = r'''::  regcorpus.py: the boot poke (hoon.hoon's layers registered); needs runhoonreg.sh
+=.  state
+  =/  fol=*  hoon-fol
+  =^  [func=bell new=(list [pax=path tem=sock clue=*])]  long-ska.state
+    (ska-poke [[& 0] ?>(?=(^ fol) fol)] long-ska.state ~(key by jets-hot.state))
+  ~&  [%x3paths %boot (turn new |=([pax=path tem=sock clue=*] pax))]
+  state
+'''
+#  softrun.py cases that need NO boot: the core is a root registration made by the gate's own body
+#  (sample `[i=@ j=* k=*]`, the pool of softrun.py)
+SOFTREG = [
+    ('ra', '''=/  cor
+          =>  ~
+          ~%  %ra  ~  ~
+          |%
+          ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))
+          --
+        (g:cor s)'''),
+    ('rb', '''=/  cor
+          =>  ~
+          ~%  %rb  ~  ~
+          |%
+          ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s [0 $(i.s .+(i.s), j.s 5, k.s -.j.s)]))
+          --
+        (g:cor s)'''),
+    ('rc', '''=/  cor
+          =>  ~
+          ~%  %rc  ~  ~
+          |%
+          ++  g  ~/  %g  |=(n=@ ?:(.=(n 0) 0 [n $(n 0)]))
+          --
+        =/  h  |=(s=[i=@ j=* k=*] |-(?:(.=(i.s 9) [(g:cor i.s) -.-.j.s] $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+        (h s)'''),
+    ('rd', '''=/  rt
+          =>  ~
+          ~%  %rr  ~  ~
+          |%
+          ++  x  0
+          --
+        =/  cor
+          =>  rt
+          ~%  %rd  +>  ~
+          |_  s=[i=@ j=* k=*]
+          ++  ent  lop
+          ++  lop  ?:(.=(i.s 9) -.-.j.s lop(i.s .+(i.s), j.s 5, k.s -.j.s))
+          --
+        ~(ent cor s)'''),
+    ('re', '''=/  cor
+          =>  ~
+          ~%  %re  ~  ~
+          |%
+          ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ~|(%boom ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+          --
+        (g:cor s)'''),
+    ('rf', '''=/  cor
+          =>  ~
+          ~%  %rf  ~  ~
+          |%
+          ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ~_([%leaf ~[i.s]] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))))
+          --
+        (g:cor s)'''),
+    ('rg', '''=/  cor
+          =>  ~
+          !:
+          ~%  %rg  ~  ~
+          |%
+          ++  a  ~/  %a  |=([n=@ x=*] ?:(.=(n 9) 0 (b n 5)))
+          ++  b  ~/  %b  |=([m=@ y=*] ?:(.=(m 0) -.y (a .+(m) +.y)))
+          --
+        (b:cor i.s j.s)'''),
+    ('rh', '''=/  cor
+          =>  ~
+          !:
+          ~%  %rh  ~  ~
+          |%
+          ++  g  ~/  %g  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)))
+          --
+        (g:cor s)'''),
+]
+
+
+def softrun_cases(kind):
+    """The text for `softrun.py OUTDIR --cases FILE`: `small` (root registrations inside the
+    gate, no boot), `pess` (the six pessimizing cores of ringmove.py's set `fast`, for `--set
+    pess --cases`), `hoon` (gates of hoon.hoon and the cases `u..` of this script through their
+    arms: needs `--pre` with the boot poke and runhoonreg.sh)."""
+    out = ''
+    if kind == 'small':
+        for n, body in SOFTREG:
+            out += '      :-  %%%s\n        =>  ~\n        |=  s=[i=@ j=* k=*]\n        %s\n' % (n, body)
+    elif kind == 'pess':
+        import os
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ringmove as RM
+        for nam, lab, arms in RM.CORES:
+            out += '      :-  %%%s\n        =>  ~\n        |=  %s\n        =/  cor\n%s        (p:cor s)\n' % (
+                nam, RM.SAMP, RM.core_src(lab, arms, '          '))
+    else:
+        for n in ('dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'sum', 'arms1', 'arms2', 'ucore', 'u1',
+                  'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6'):
+            typ, exp = CASES[n]
+            exp = exp.replace('\n      ', '\n        ')
+            out += '      :-  %%%s\n        =>  ..ride\n        |=  s=%s\n        =>  [s=s +>]\n        %s\n' % (n, typ, exp)
+    return out
+
+
+def gatefields_cases():
+    """The text for `gatefields.py OUTDIR --cases FILE`: one case, the boot poke as a `%full`,
+    then the small cases of this script as steps `%k` (the core known, the sample unknown)."""
+    out = '=/  hc  ..ride\n=/  cases=(list [nam=@tas every=@ud steps=(list step)])\n  :~  :+  %regs  1\n      ^-  (list step)\n      :~  [%f 0 hoon-fol]\n'
+    for n in SMALLSET:
+        typ, exp = CASES[n]
+        exp = exp.replace('\n      ', '\n          ')
+        out += '          :+  %%k  hc\n          =>  [hc s=*%s]\n          !=\n          =>  [s=s -]\n          %s\n' % (typ, exp)
+    return out + '      ==\n  ==\n'
+
+
+def driver(names):
+    out = DRIVER_HEAD
+    for n in names:
+        typ, exp = CASES[n]
+        out += '      :+  %%%s  bus\n      =>  [s=*%s hc]\n      !=\n      %s\n' % (n, typ, exp)
+    return out + DRIVER_TAIL
+
+
+# ---------------------------------------------------------------- reading a run
+def atom(s):
+    return int.from_bytes(s.encode(), 'little')
+
+
+def dots(n):
+    return f'{n:,}'.replace(',', '.')
+
+
+def cord(n):
+    s = b''
+    while n:
+        s += bytes([n & 255]); n >>= 8
+    return s.decode('latin1')
+
+
+NAMES = ('x3u', 'x3m', 'x3c', 'x3p', 'x3n', 'x3s', 'x3q', 'x3t', 'x3i', 'x3j', 'case', 'x3reg', 'x3end',
+         'x3fin', 'k26a', 'k26b')
+TAGS = {dots(atom(t)): t for t in NAMES}
+
+
+def parse(t):
+    toks = re.findall(r'\[|\]|[0-9.]+|~', t)
+    pos = [0]
+
+    def one():
+        x = toks[pos[0]]; pos[0] += 1
+        if x == '[':
+            xs = []
+            while toks[pos[0]] != ']':
+                xs.append(one())
+            pos[0] += 1
+            r = xs[-1]
+            for y in reversed(xs[:-1]):
+                r = (y, r)
+            return r
+        if x == '~':
+            return 0
+        return int(x.replace('.', ''))
+    return one()
+
+
+def lst(n):
+    out = []
+    while n != 0:
+        out.append(n[0]); n = n[1]
+    return out
+
+
+def tup(n, k):
+    out = []
+    for _ in range(k - 1):
+        out.append(n[0]); n = n[1]
+    return out + [n]
+
+
+def events(path):
+    """The raw records of this script (and `[%case nam]`, `%k26a`, `%k26b`), first evaluation."""
+    ls = []; cur = None; dep = 0; keep = False
+    for l in open(path, errors='replace'):
+        l = l.rstrip('\n')
+        if cur is None:
+            if not l.startswith('['):
+                continue
+            m = re.match(r'\[\s*([0-9.]+)', l)
+            keep = bool(m) and m.group(1) in TAGS
+            cur = ''
+        if keep:
+            cur += ' ' + l.strip()
+        dep += l.count('[') - l.count(']')
+        if dep <= 0:
+            if keep:
+                ls.append(cur.strip())
+            cur = None; dep = 0
+    h = len(ls) // 2
+    twice = bool(h) and len(ls) % 2 == 0 and ls[:h] == ls[h:]
+    if twice:
+        ls = ls[:h]
+    out = []
+    for l in ls:
+        n = parse(l)
+        out.append((TAGS[dots(n[0])], n[1]))
+    return out, twice
+
+
+Y = lambda v: v == 0
+KINDS = ['unary', 'one', 'final', 'sweep', 'inlined']
+
+
+def load(path):
+    """Per kind: compiles [(case, S, b, ring, [static call])] and dynamic records.  `path` may
+    end in `:+P` (only the cases whose name starts with P) or `:-P` (all but those)."""
+    flt = None
+    m = re.match(r'(.*):([+-])(\w+)$', path)
+    if m:
+        path, flt = m.group(1), (m.group(2) == '+', m.group(3))
+    evs, twice = events(path)
+    if flt:
+        keep, out = True, []
+        for tag, a in evs:
+            if tag == 'case':
+                keep = cord(a).startswith(flt[1]) == flt[0]
+            if keep or tag == 'x3fin':
+                out.append((tag, a))
+        evs = out
+    case = '-'
+    R = {'cases': [], 'twice': twice, 'comp': defaultdict(list), 'dyn': defaultdict(list),
+         'drop': defaultdict(list), 'mean': defaultdict(list), 'inl': [], 'inlj': [], 'reg': [],
+         'end': [], 'fin': None, 'k26': [], 'name': {}}
+    one = {}                      # (S, b) -> the bell is compiled as a one-bell SCC
+    pend = []                     # n-ary dynamic records wait for the kind of their compile
+    for tag, a in evs:
+        if tag == 'case':
+            case = cord(a); R['cases'].append(case)
+        elif tag == 'x3u':
+            s, b, ring, calls = tup(a, 4)
+            R['comp']['unary'].append((case, s, b, Y(ring), stat(calls)))
+        elif tag == 'x3m':
+            s, b, mode, o, ring, rin, calls = tup(a, 7)
+            if rin != 0:
+                R['name'][b] = ringname(rin)
+            mode = cord(mode)
+            k = 'sweep' if mode != 'done' else 'one' if Y(o) else 'final'
+            one[(s, b)] = Y(o)
+            R['comp'][k].append((case, s, b, Y(ring), stat(calls)))
+        elif tag == 'x3c':
+            mono, s, b, c, key, sof, ring, hot, ins, tail, rin = tup(a, 11)
+            if rin != 0:
+                R['name'][c] = ringname(rin)
+            d = dict(case=case, S=s, b=b, c=c, key=key, sof=Y(sof), ring=Y(ring), hot=Y(hot),
+                     ins=Y(ins), tail=Y(tail))
+            pend.append(('dyn', Y(mono), d))
+        elif tag == 'x3p':
+            mono, s, b, c, key, ring = tup(a, 6)
+            pend.append(('drop', Y(mono), dict(case=case, S=s, b=b, c=c, key=key, ring=Y(ring))))
+        elif tag == 'x3n':
+            mono, s, b, c, konst, ring, ins = tup(a, 7)
+            pend.append(('mean', Y(mono), dict(case=case, S=s, b=b, c=c, konst=Y(konst), ring=Y(ring),
+                                               ins=Y(ins))))
+        elif tag == 'x3s':
+            s, b, c, key, sof, ring, ins = tup(a, 7)
+            R['dyn']['sweep'].append(dict(case=case, S=s, b=b, c=c, key=key, sof=Y(sof), ring=Y(ring),
+                                          hot=False, ins=Y(ins), tail=False))
+        elif tag == 'x3q':
+            s, b, c, key, ring = tup(a, 5)
+            R['drop']['sweep'].append(dict(case=case, S=s, b=b, c=c, key=key, ring=Y(ring)))
+        elif tag == 'x3t':
+            s, b, c, konst, ring, ins = tup(a, 6)
+            R['mean']['sweep'].append(dict(case=case, S=s, b=b, c=c, konst=Y(konst), ring=Y(ring),
+                                           ins=Y(ins)))
+        elif tag == 'x3i':
+            b, c, key, safe, ring = tup(a, 5)
+            R['inl'].append(dict(case=case, b=b, c=c, key=key, safe=Y(safe), ring=Y(ring)))
+        elif tag == 'x3j':
+            b, c, ring = tup(a, 3)
+            R['inlj'].append(dict(case=case, b=b, c=c, ring=Y(ring)))
+        elif tag == 'x3reg':
+            R['reg'].append(tup(a, 6))
+        elif tag == 'x3end':
+            R['end'].append(tup(a, 5))
+        elif tag == 'x3fin':
+            R['fin'] = tup(a, 5)
+        elif tag in ('k26a', 'k26b'):
+            R['k26'].append((tag, case, a))
+    for what, mono, d in pend:
+        k = 'unary' if mono else 'one' if one.get((d['S'], d['b'])) else 'final'
+        R[what][k].append(d)
+    return R
+
+
+def ringname(rin):
+    """`[~ path axe]` as `/a/b/c 2`."""
+    path, axe = rin[1]
+    return '/' + '/'.join(cord(k) for k in lst(path)) + ' %d' % axe
+
+
+def stat(calls):
+    out = []
+    for c in lst(calls):
+        v = tup(c, 5)
+        out.append(dict(c=v[0], mean=Y(v[1]), key=v[2], ins=Y(v[3]), ring=Y(v[4])))
+    return out
+
+
+def summ(args):
+    print('regcorpus.py --sum: calls to RINGED bells (an entry of `call.cole`) per compile kind, by')
+    print('execution; `jets-hot` is `~` in every run.  Kinds: unary (`+compile-unary`, `mono` `&`),')
+    print('one (`%done` compile of a bell alone in its SCC, no self call), final (`%done` compile of a')
+    print('member of a swept SCC), sweep (`%may` / `%must`), inlined (the walk of `+inlined` on a miss).')
+    print()
+    print('comp    compiles of the kind;  self  of those, the bell compiled has a ring itself;')
+    print('        cw  of those, the nomm has at least one direct call to a ringed bell')
+    print('STATIC  the nomm the compile gets (unary: the table nomm; the others: `+inlined`\'s):')
+    print('  calls   direct calls `[%2 p q [~ c k]]`;  ring  to a ringed c;  k0 k1 k2  of those with')
+    print('          no memo key / an atom key / a cell key;  mem  the ringed c is in the SCC')
+    print('  means   `%mean`s;  ring  the trap bell is ringed')
+    print('COMPILED  what `+run` (`+run-shape` in a sweep) does with the call:')
+    print('  calls   direct calls compiled (not dropped);  ring  to a ringed callee, k0 k1 k2 as above')
+    print('  sof&    ringed, `sof` `&` (unary: the push only; n-ary: a SOFT CALL through a ring,')
+    print('          `+soft-new` gets `rin`);  tail  of those in tail position (`%jsf`)')
+    print('  sof|    ringed, `sof` `|`')
+    print('  drop    direct calls dropped (pure callee, product unused);  ring  ringed')
+    print('  means   `%mean`s that reach `+callee-need` (no constant product);  ring  ringed trap bell')
+    print('inlined: looked = direct calls `+inlined` looks at, ring = to a ringed callee, repl = calls it')
+    print('replaces by the callee\'s nomm, ring = the replaced callee is ringed (its ring is then gone')
+    print('from the caller: the callee\'s `%fast`-free body runs in line)')
+    print()
+    wit = OrderedDict()
+    tot = Counter()
+    lines = []
+    for ix, arg in enumerate(args):
+        name, path = arg.split('=', 1)
+        R = load(path)
+        print('== %s%s' % (name, '' if R['twice'] else '   (one evaluation)'))
+        if R['reg']:
+            print('   case           registered  code  call.cole  root-ringed  nary  nary-ringed  mono')
+            ends = {e[0]: e for e in R['end']}
+            for r in R['reg']:
+                e = ends.get(r[0])
+                print('   %-14s %10d %5d %10d %12s %5s %12s %5s' % (
+                    cord(r[0]), r[1], r[2], r[3], 'yes' if Y(r[4]) else 'no',
+                    e[1] if e else '-', e[2] if e else '-', e[3] if e else '-'))
+            if R['end']:
+                print('   jets-hot entries at the end of every case: %s' % sorted(set(e[4] for e in R['end'])))
+            if R['fin']:
+                f = R['fin']
+                print('   at the end: code %d, call.cole %d, nary %d (%d ringed); a `[%%jets ~]` would ring %d more' % tuple(f))
+        print('   %-8s %5s %5s %5s | %6s %5s %4s %3s %3s %4s %5s %4s | %6s %5s %4s %3s %3s %5s %4s %5s %5s %4s %5s %4s' % (
+            'kind', 'comp', 'self', 'cw', 'calls', 'ring', 'k0', 'k1', 'k2', 'mem', 'means', 'ring',
+            'calls', 'ring', 'k0', 'k1', 'k2', 'sof&', 'tail', 'sof|', 'drop', 'ring', 'means', 'ring'))
+        keyed = {}
+        for k in KINDS[:4]:
+            comps = R['comp'][k]
+            sc = [(c, x) for c in comps for x in c[4]]
+            sd = [x for x in sc if not x[1]['mean']]
+            sdr = [x for x in sd if x[1]['ring']]
+            sm = [x for x in sc if x[1]['mean']]
+            smr = [x for x in sm if x[1]['ring']]
+            dy = R['dyn'][k]
+            dyr = [d for d in dy if d['ring']]
+            dr = R['drop'][k]
+            mn = [d for d in R['mean'][k] if not d['konst']]
+            mnr = [d for d in mn if d['ring']]
+            row = [len(comps), sum(c[3] for c in comps),
+                   sum(any(x['ring'] and not x['mean'] for x in c[4]) for c in comps),
+                   len(sd), len(sdr), sum(x[1]['key'] == 0 for x in sdr), sum(x[1]['key'] == 1 for x in sdr),
+                   sum(x[1]['key'] == 2 for x in sdr), sum(x[1]['ins'] for x in sdr), len(sm), len(smr),
+                   len(dy), len(dyr), sum(d['key'] == 0 for d in dyr), sum(d['key'] == 1 for d in dyr),
+                   sum(d['key'] == 2 for d in dyr), sum(d['sof'] for d in dyr),
+                   sum(d['sof'] and d['tail'] for d in dyr), sum(not d['sof'] for d in dyr),
+                   len(dr), sum(d['ring'] for d in dr), len(mn), len(mnr)]
+            print('   %-8s %5d %5d %5d | %6d %5d %4d %3d %3d %4d %5d %4d | %6d %5d %4d %3d %3d %5d %4d %5d %5d %4d %5d %4d' % ((k,) + tuple(row)))
+            keyed[k] = (sum(x[1]['key'] == 1 for x in sd), sum(x[1]['key'] == 2 for x in sd))
+            for i, v in enumerate(row):
+                tot[(name, k, i)] += v
+            # smallest inputs: the first case of the run, then the fewest calls in the nomm
+            order = {c: i for i, c in enumerate(R['cases'])}
+            size = {}
+            for c in comps:
+                size.setdefault((c[1], c[2]), len(c[4]))
+
+            def note(key, case, s, b, c):
+                kk = (ix, order.get(case, -1), size.get((s, b), 0), name, case, b, c, R['name'].get(b), R['name'].get(c))
+                if (k, key) not in wit or kk < wit[(k, key)]:
+                    wit[(k, key)] = kk
+            for c in comps:
+                if c[3]:
+                    note('the bell compiled has a ring', c[0], c[1], c[2], c[2])
+            for c, x in sdr:
+                note('static direct call to a ringed bell', c[0], c[1], c[2], x['c'])
+            for c, x in smr:
+                note('static `%mean` with a ringed trap bell', c[0], c[1], c[2], x['c'])
+            for d in dyr:
+                note('compiled direct call to a ringed bell, sof %s%s' % (
+                    '&' if d['sof'] else '|', '' if d['key'] == 0 else ', memo key'), d['case'], d['S'], d['b'], d['c'])
+            for d in mnr:
+                note('compiled `%mean` with a ringed trap bell', d['case'], d['S'], d['b'], d['c'])
+            for d in dr:
+                if d['ring']:
+                    note('dropped direct call to a ringed bell', d['case'], d['S'], d['b'], d['c'])
+        print('   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: ' + ', '.join(
+            '%s %d %d' % (k, keyed[k][0], keyed[k][1]) for k in KINDS[:4]))
+        sw = defaultdict(list)
+        for c in R['comp']['sweep']:
+            sw[(c[0], c[1])].append(c)
+        print('   swept SCCs: %d; with a ringed member: %d; with a direct call to a ringed bell in a sweep nomm: %d' % (
+            len(sw), sum(any(c[3] for c in v) for v in sw.values()),
+            sum(any(x['ring'] and not x['mean'] for c in v for x in c[4]) for v in sw.values())))
+        il = R['inl']; ij = R['inlj']
+        print('   inlined: looked %d, ring %d (keyless and safe %d); repl %d, ring %d' % (
+            len(il), sum(d['ring'] for d in il), sum(d['ring'] and d['key'] == 0 and d['safe'] for d in il),
+            len(ij), sum(d['ring'] for d in ij)))
+        order = {c: i for i, c in enumerate(R['cases'])}
+        for d in ij:
+            if d['ring']:
+                kk = (ix, order.get(d['case'], -1), 0, name, d['case'], d['b'], d['c'], R['name'].get(d['b']), R['name'].get(d['c']))
+                if ('inlined', 'a ringed callee replaced by its nomm') not in wit or kk < wit[('inlined', 'a ringed callee replaced by its nomm')]:
+                    wit[('inlined', 'a ringed callee replaced by its nomm')] = kk
+        print()
+    print('first inputs (the first corpus given, its first case, the member with the fewest calls):')
+    for (k, key), kk in wit.items():
+        nm = lambda b, n: '%d%s' % (b, ' (%s)' % n if n else '')
+        print('  %-7s %-58s %s, case %s, bell %s, callee %s' % (k, key + ':', kk[3], kk[4], nm(kk[5], kk[7]), nm(kk[6], kk[8])))
+
+
+def k26(path):
+    """softcall.py's conjuncts at every soft call (`sof` `&`) of an n-ary compile."""
+    R = load(path)
+    kind = {}
+    for k in ('one', 'final'):
+        for c in R['comp'][k]:
+            kind[(c[1], c[2])] = k
+    ring_of = {}
+    for k in ('one', 'final'):
+        for d in R['dyn'][k]:
+            ring_of[(d['S'], d['b'], d['c'])] = d['ring']
+    A = {}
+    rows = []
+    for tag, case, a in R['k26']:
+        if tag == 'k26a':
+            v = tup(a, 10)
+            A[tuple(v[:3])] = v
+        else:
+            v = tup(a, 11)
+            a0 = A.get(tuple(v[:3]))
+            rows.append((case, kind.get((v[0], v[1]), '?'), a0, v))
+    print('regcorpus.py --k26: the prints of softcall.py at every keyless direct call compiled at `mono` `|`')
+    print('(%d), and the conjuncts of `SoftCallOk` at those with `sof` `&` (the soft calls), per compile kind.' % len(rows))
+    for k in ('one', 'final'):
+        soft = [r for r in rows if r[1] == k and Y(r[3][3])]
+        print()
+        print('kind %s: %d keyless calls, %d soft' % (k, sum(r[1] == k for r in rows), len(soft)))
+        if not soft:
+            continue
+        f = lambda p: sum(1 for r in soft if p(r))
+        n = len(soft)
+        print('  the goal is `%%done` (a soft TAIL call)                    %d of %d' % (f(lambda r: Y(r[2][3])), n))
+        print('  the nomm is `[%%2 [%%0 1] [%%1 f] ..]`                        %d' % f(lambda r: Y(r[3][4])))
+        print('  the callee has a code entry                               %d' % f(lambda r: Y(r[2][4])))
+        print('  NO RING (`rin` is `~`, no `call.cole` entry)              %d' % f(lambda r: Y(r[2][5])))
+        print('  the callee is outside `scc`                               %d' % f(lambda r: not Y(r[2][6])))
+        print('  `nary.cache` has the callee before `+callee-need`         %d' % f(lambda r: Y(r[2][7])))
+        print('  `+callee-need` returned the cache it got                  %d' % f(lambda r: Y(r[3][10])))
+        print('  `b-sur` is `+callee-sure` of the callee                   %d' % f(lambda r: Y(r[3][7])))
+        print('  `soft.gen` is `~` when the call is compiled               %d' % f(lambda r: Y(r[2][9])))
+        tailsoft = [r for r in soft if Y(r[2][3]) and Y(r[3][4]) and not Y(r[2][6])]
+        n = len(tailsoft)
+        g = lambda p: sum(1 for r in tailsoft if p(r))
+        print('  of those, soft TAIL calls of the call shape of the class `SoftChainOk2` (goal `%done`,')
+        print('  `[%%2 [%%0 1] [%%1 f] ..]`, callee outside `scc`): %d; at them:' % n)
+        print('    NO RING                                                 %d of %d' % (g(lambda r: Y(r[2][5])), n))
+        print('    `nary.cache` has the callee before `+callee-need`       %d' % g(lambda r: Y(r[2][7])))
+        print('    `b-sur` is `+callee-sure` of the callee                 %d' % g(lambda r: Y(r[3][7])))
+        print('    `soft.gen` is `~` when the call is compiled             %d' % g(lambda r: Y(r[2][9])))
+        for r in tailsoft:
+            if not Y(r[2][5]):
+                print('    with a ring: case %s, bell %d calls %d (%s)' % (r[0], r[3][1], r[3][2], R['name'].get(r[3][2])))
+        for r in soft:
+            if not Y(r[2][5]) and not Y(r[2][6]):
+                print('  soft call with a ring, callee outside `scc`: case %s, bell %d calls %d (%s), tail %s' % (
+                    r[0], r[3][1], r[3][2], R['name'].get(r[3][2]), 'yes' if Y(r[2][3]) else 'no'))
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--driver':
+        names = DEFAULT
+        if '--small' in sys.argv:
+            names = [n for n in DEFAULT if n != 'ream']
+        if '--cases' in sys.argv:
+            names = sys.argv[sys.argv.index('--cases') + 1].split(',')
+        open(sys.argv[2], 'w').write(driver(names))
+    elif sys.argv[1] == '--softrun-cases':
+        open(sys.argv[3], 'w').write(softrun_cases(sys.argv[2]))
+        if sys.argv[2] == 'hoon':
+            open(sys.argv[4], 'w').write(BOOT)
+    elif sys.argv[1] == '--gatefields-cases':
+        open(sys.argv[2], 'w').write(gatefields_cases())
+    elif sys.argv[1] == '--sum':
+        summ(sys.argv[2:])
+    elif sys.argv[1] == '--k26':
+        k26(sys.argv[2])
+    elif sys.argv[1] == '--show':
+        R = load(sys.argv[2])
+        for k in KINDS[:4]:
+            for c in R['comp'][k]:
+                if c[0] == sys.argv[3]:
+                    print('%s compile of %d (SCC %d)%s: %s' % (k, c[2], c[1], ', ringed' if c[3] else '', ' '.join(
+                        '%d%s%s%s' % (x['c'], '/mean' if x['mean'] else '', '/ring' if x['ring'] else '',
+                                      '/mem' if x['ins'] else '') for x in c[4]) or '-'))
+            for what in ('dyn', 'drop', 'mean'):
+                for d in R[what][k]:
+                    if d['case'] == sys.argv[3]:
+                        print('  %s %s: %s' % (k, what, ' '.join('%s=%s' % kv for kv in d.items() if kv[0] != 'case')))
+        for d in R['inl'] + R['inlj']:
+            if d['case'] == sys.argv[3]:
+                print('  inlined: %s' % ' '.join('%s=%s' % kv for kv in d.items() if kv[0] != 'case'))
+    else:
+        src = open(sys.argv[1]).read()
+        for anchor, prt, where in PATCHES:
+            assert src.count(anchor) == 1, (anchor, src.count(anchor))
+            src = src.replace(anchor, prt + anchor if where == 'b' else anchor + prt)
+        open(sys.argv[2], 'w').write(src)

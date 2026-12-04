@@ -1,0 +1,492 @@
+regcorpus.txt (track X3, 2026-12-04, TEST ONLY): the corpus with registered cores
+(regcorpus.py --driver, runhoonreg.sh; jets-hot = ~), the counts of calls to ringed bells at every
+compile kind, and the existing executed checks rerun on it.  Rerun: see the README row of
+regcorpus.py.  The run of all prints (sweepleaf.py, sofpush.py, softcall.py, sccsclosed.py,
+regcorpus.py stacked on one library) takes 46 s.
+
+==== 1. regcorpus.py --sum (hoon: the 17 cases of hoon.hoon's own code; made: the 9 cases u..;
+==== the others: the existing corpora, their library with the %x3 prints added)
+regcorpus.py --sum: calls to RINGED bells (an entry of `call.cole`) per compile kind, by
+execution; `jets-hot` is `~` in every run.  Kinds: unary (`+compile-unary`, `mono` `&`),
+one (`%done` compile of a bell alone in its SCC, no self call), final (`%done` compile of a
+member of a swept SCC), sweep (`%may` / `%must`), inlined (the walk of `+inlined` on a miss).
+
+comp    compiles of the kind;  self  of those, the bell compiled has a ring itself;
+        cw  of those, the nomm has at least one direct call to a ringed bell
+STATIC  the nomm the compile gets (unary: the table nomm; the others: `+inlined`'s):
+  calls   direct calls `[%2 p q [~ c k]]`;  ring  to a ringed c;  k0 k1 k2  of those with
+          no memo key / an atom key / a cell key;  mem  the ringed c is in the SCC
+  means   `%mean`s;  ring  the trap bell is ringed
+COMPILED  what `+run` (`+run-shape` in a sweep) does with the call:
+  calls   direct calls compiled (not dropped);  ring  to a ringed callee, k0 k1 k2 as above
+  sof&    ringed, `sof` `&` (unary: the push only; n-ary: a SOFT CALL through a ring,
+          `+soft-new` gets `rin`);  tail  of those in tail position (`%jsf`)
+  sof|    ringed, `sof` `|`
+  drop    direct calls dropped (pure callee, product unused);  ring  ringed
+  means   `%mean`s that reach `+callee-need` (no constant product);  ring  ringed trap bell
+inlined: looked = direct calls `+inlined` looks at, ring = to a ringed callee, repl = calls it
+replaces by the callee's nomm, ring = the replaced callee is ringed (its ring is then gone
+from the caller: the callee's `%fast`-free body runs in line)
+
+== hoon
+   case           registered  code  call.cole  root-ringed  nary  nary-ringed  mono
+   boot                    6     1          0           no     1            0     1
+   dec                     1     5          1           no     4            1     2
+   add                     1     7          2           no     6            2     3
+   sub                     1    10          3           no     8            3     4
+   mul                     1    13          4           no    11            4     5
+   lent                    1    16          5           no    14            5     6
+   flop                    1    19          6           no    17            6     7
+   weld                    1    22          7           no    20            7     8
+   turn                    1    25          7           no    23            7     9
+   sum                     1    28          7           no    26            7    10
+   arms1                   0    29          7           no    27            7    11
+   arms2                   0    33          7           no    30            7    12
+   jam                    25   104         43           no    87           32    22
+   cue                     4   110         46           no    92           34    23
+   mink                    3   118         49           no    99           37    24
+   scot                   32   290         79           no   229           56    25
+   ream                  102  1357        228           no  1050          131    26
+   jets-hot entries at the end of every case: [0]
+   at the end: code 1357, call.cole 228, nary 1050 (131 ringed); a `[%jets ~]` would ring 0 more
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       17     0    13 |     20    16   16   0   0    0     0    0 |     20    16   16   0   0     1    1    15     0    0     0    0
+   one        480    70   203 |   1535   420  420   0   0    0    24    0 |   1533   418  418   0   0     5    3   413     2    2     4    0
+   final      545    51   227 |   2682   781  781   0   0  299    93    0 |   2678   781  781   0   0    26    7   755     4    0    27    0
+   sweep     1741   158   746 |   9099  2679 2679   0   0 1133   293    0 |   9087  2679 2679   0   0   336    0  2343    12    0    85    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 15 0, final 21 0, sweep 49 0
+   swept SCCs: 206; with a ringed member: 21; with a direct call to a ringed bell in a sweep nomm: 111
+   inlined: looked 5089, ring 2157 (keyless and safe 2157); repl 1620, ring 1096
+
+== made
+   case           registered  code  call.cole  root-ringed  nary  nary-ringed  mono
+   ucore                   3    36          9           no    33            9    13
+   u1                      2    38          9           no    35            9    14
+   u2                      2    41         10           no    38           10    15
+   u3                      2    43         11           no    40           11    16
+   u3b                     2    45         12           no    42           12    17
+   u3c                     2    49         13           no    46           13    18
+   u4                      4    55         16           no    50           14    19
+   u5                      1    58         18           no    53           16    20
+   u6                      1    60         19           no    55           17    21
+   jets-hot entries at the end of every case: [0]
+   at the end: code 1357, call.cole 228, nary 1050 (131 ringed); a `[%jets ~]` would ring 0 more
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        9     0     6 |      9     6    6   0   0    0     1    1 |      9     6    6   0   0     3    3     3     0    0     0    0
+   one         16     4     7 |     15     7    7   0   0    0     4    1 |     15     7    7   0   0     4    4     3     0    0     2    1
+   final        9     6     8 |     15    10   10   0   0    6     2    0 |     15    10   10   0   0     3    2     7     0    0     0    0
+   sweep       27    18    24 |     45    30   30   0   0   18     6    0 |     45    30   30   0   0     7    0    23     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 9; with a ringed member: 6; with a direct call to a ringed bell in a sweep nomm: 8
+   inlined: looked 32, ring 24 (keyless and safe 24); repl 9, ring 8
+
+== real
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        5     0     0 |      5     0    0   0   0    0     0    0 |      5     0    0   0   0     0    0     0     0    0     0    0
+   one        352     0     0 |   1484     0    0   0   0    0    49    0 |   1410     0    0   0   0     0    0     0    74    0     4    0
+   final      566     0     0 |   2773     0    0   0   0    0   156    0 |   2765     0    0   0   0     0    0     0     8    0    23    0
+   sweep     1656     0     0 |   8450     0    0   0   0    0   466    0 |   8427     0    0   0   0     0    0     0    23    0    63    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 12 0, final 23 0, sweep 62 0
+   swept SCCs: 246; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 5158, ring 0 (keyless and safe 0); repl 2114, ring 0
+
+== loop
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       18     0     0 |     18     0    0   0   0    0     0    0 |     18     0    0   0   0     0    0     0     0    0     0    0
+   one         24     0     0 |     24     0    0   0   0    0     0    0 |     24     0    0   0   0     0    0     0     0    0     0    0
+   final       41     0     0 |     66     0    0   0   0    0     0    0 |     66     0    0   0   0     0    0     0     0    0     0    0
+   sweep      109     0     0 |    177     0    0   0   0    0     0    0 |    177     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 23; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 95, ring 0 (keyless and safe 0); repl 16, ring 0
+
+== meet
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       18     0     0 |     18     0    0   0   0    0     0    0 |     18     0    0   0   0     0    0     0     0    0     0    0
+   one         23     0     0 |     31     0    0   0   0    0     0    0 |     31     0    0   0   0     0    0     0     0    0     0    0
+   final       30     0     0 |     35     0    0   0   0    0     0    0 |     35     0    0   0   0     0    0     0     0    0     0    0
+   sweep      111     0     0 |    127     0    0   0   0    0     0    0 |    127     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 20; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 63, ring 0 (keyless and safe 0); repl 4, ring 0
+
+== flag
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       29     0     0 |     29     0    0   0   0    0     0    0 |     29     0    0   0   0     0    0     0     0    0     0    0
+   one         45     0     0 |     45     0    0   0   0    0     0    0 |     45     0    0   0   0     0    0     0     0    0     0    0
+   final       42     0     0 |     42     0    0   0   0    0     0    0 |     42     0    0   0   0     0    0     0     0    0     0    0
+   sweep      113     0     0 |    113     0    0   0   0    0     0    0 |    113     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 29; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 87, ring 0 (keyless and safe 0); repl 16, ring 0
+
+== extra
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        8     0     0 |      8     0    0   0   0    0     0    0 |      8     0    0   0   0     0    0     0     0    0     0    0
+   one         14     0     0 |     14     0    0   0   0    0     0    0 |     14     0    0   0   0     0    0     0     0    0     0    0
+   final       10     0     0 |     10     0    0   0   0    0     0    0 |     10     0    0   0   0     0    0     0     0    0     0    0
+   sweep       28     0     0 |     28     0    0   0   0    0     0    0 |     28     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 8; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 24, ring 0 (keyless and safe 0); repl 6, ring 0
+
+== hint
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       14     0     0 |     14     0    0   0   0    0     0    0 |     14     0    0   0   0     0    0     0     0    0     0    0
+   one         33     0     0 |     26     0    0   0   0    0     0    0 |     26     0    0   0   0     0    0     0     0    0     0    0
+   final       14     0     0 |     14     0    0   0   0    0     7    0 |     14     0    0   0   0     0    0     0     0    0     6    0
+   sweep       41     0     0 |     41     0    0   0   0    0    21    0 |     41     0    0   0   0     0    0     0     0    0    18    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 13; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 42, ring 0 (keyless and safe 0); repl 14, ring 0
+
+== pess
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        2     0     0 |      2     0    0   0   0    0     0    0 |      2     0    0   0   0     0    0     0     0    0     0    0
+   one          2     0     0 |      2     0    0   0   0    0     0    0 |      2     0    0   0   0     0    0     0     0    0     0    0
+   final        3     0     0 |     16     0    0   0   0    0     0    0 |     16     0    0   0   0     0    0     0     0    0     0    0
+   sweep        9     0     0 |     48     0    0   0   0    0     0    0 |     48     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 2; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 18, ring 0 (keyless and safe 0); repl 0, ring 0
+
+== pess-fast
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        2     0     2 |      2     2    2   0   0    0     0    0 |      2     2    2   0   0     2    2     0     0    0     0    0
+   one          2     0     2 |      2     2    2   0   0    0     0    0 |      2     2    2   0   0     2    2     0     0    0     0    0
+   final        3     3     3 |     16    16   16   0   0   16     0    0 |     16    16   16   0   0    16    0     0     0    0     0    0
+   sweep        9     9     9 |     48    48   48   0   0   48     0    0 |     48    48   48   0   0    35    0    13     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 2; with a ringed member: 2; with a direct call to a ringed bell in a sweep nomm: 2
+   inlined: looked 18, ring 18 (keyless and safe 18); repl 0, ring 0
+
+== calleecomp
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       37     0     0 |     37     0    0   0   0    0     0    0 |     37     0    0   0   0     0    0     0     0    0     0    0
+   one         55     0     0 |    109     0    0   0   0    0     0    0 |    109     0    0   0   0     0    0     0     0    0     0    0
+   final      114     0     0 |    236     0    0   0   0    0     0    0 |    236     0    0   0   0     0    0     0     0    0     0    0
+   sweep      321     0     0 |    668     0    0   0   0    0     0    0 |    668     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 89; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 377, ring 0 (keyless and safe 0); repl 141, ring 0
+
+== small
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        3     0     2 |      3     2    2   0   0    0     0    0 |      3     2    2   0   0     0    0     2     0    0     0    0
+   one          4     0     2 |      4     2    2   0   0    0     0    0 |      4     2    2   0   0     0    0     2     0    0     0    0
+   final        5     3     3 |      7     4    4   0   0    3     0    0 |      7     4    4   0   0     0    0     4     0    0     0    0
+   sweep       15     9     9 |     21    12   12   0   0    9     0    0 |     21    12   12   0   0     3    0     9     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 5; with a ringed member: 3; with a direct call to a ringed bell in a sweep nomm: 3
+   inlined: looked 12, ring 6 (keyless and safe 6); repl 2, ring 0
+
+== hintcalls
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary      432     0     5 |    401     5    5   0   0    0    40    0 |    401     5    5   0   0     0    0     5     0    0     0    0
+   one         72     0     6 |     69     6    6   0   0    0     6    0 |     69     6    6   0   0     0    0     6     0    0     0    0
+   final       49     6     6 |     49     6    6   0   0    6     0    0 |     49     6    6   0   0     0    0     6     0    0     0    0
+   sweep      144    15    15 |    144    15   15   0   0   15     0    0 |    144    15   15   0   0     6    0     9     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 25 23, one 3 3, final 0 0, sweep 0 0
+   swept SCCs: 16; with a ringed member: 1; with a direct call to a ringed bell in a sweep nomm: 1
+   inlined: looked 123, ring 12 (keyless and safe 12); repl 19, ring 0
+
+== ringcall
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary        3     0     3 |      3     3    3   0   0    0     0    0 |      3     3    3   0   0     0    0     3     0    0     0    0
+   one          3     0     3 |      3     3    3   0   0    0     0    0 |      3     3    3   0   0     0    0     3     0    0     0    0
+   final        2     2     2 |      2     2    2   0   0    2     0    0 |      2     2    2   0   0     0    0     2     0    0     0    0
+   sweep        5     5     5 |      5     5    5   0   0    5     0    0 |      5     5    5   0   0     2    0     3     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 1; with a ringed member: 1; with a direct call to a ringed bell in a sweep nomm: 1
+   inlined: looked 5, ring 5 (keyless and safe 5); repl 0, ring 0
+
+== ringdump
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       10     0     9 |     10     9    9   0   0    0     0    0 |     10     9    9   0   0     0    0     9     0    0     0    0
+   one         12     2    11 |     14    13   13   0   0    0     0    0 |     14    13   13   0   0     0    0    13     0    0     0    0
+   final       10     9     9 |     10     9    9   0   0    9     0    0 |     10     9    9   0   0     0    0     9     0    0     0    0
+   sweep       30    27    27 |     30    27   27   0   0   27     0    0 |     30    27   27   0   0     9    0    18     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 0 0, one 0 0, final 0 0, sweep 0 0
+   swept SCCs: 2; with a ringed member: 2; with a direct call to a ringed bell in a sweep nomm: 2
+   inlined: looked 14, ring 12 (keyless and safe 12); repl 3, ring 3
+
+== memodump
+   kind      comp  self    cw |  calls  ring   k0  k1  k2  mem means ring |  calls  ring   k0  k1  k2  sof& tail  sof|  drop ring means ring
+   unary       10     0     0 |     10     0    0   0   0    0     0    0 |     10     0    0   0   0     0    0     0     0    0     0    0
+   one         16     0     0 |     10     0    0   0   0    0     0    0 |     10     0    0   0   0     0    0     0     0    0     0    0
+   final        0     0     0 |      0     0    0   0   0    0     0    0 |      0     0    0   0   0     0    0     0     0    0     0    0
+   sweep        0     0     0 |      0     0    0   0   0    0     0    0 |      0     0    0   0   0     0    0     0     0    0     0    0
+   memo-keyed direct calls in the nomms (atom key, cell key), ringed or not: unary 6 4, one 6 4, final 0 0, sweep 0 0
+   swept SCCs: 0; with a ringed member: 0; with a direct call to a ringed bell in a sweep nomm: 0
+   inlined: looked 10, ring 0 (keyless and safe 0); repl 0, ring 0
+
+first inputs (the first corpus given, its first case, the member with the fewest calls):
+  unary   static direct call to a ringed bell:                       hoon, case dec, bell 2040263565, callee 997096941 (/dec/one/k135 2)
+  unary   compiled direct call to a ringed bell, sof |:              hoon, case dec, bell 2040263565, callee 997096941 (/dec/one/k135 2)
+  unary   compiled direct call to a ringed bell, sof &:              hoon, case sub, bell 651928218, callee 452845211 (/sub/one/k135 2)
+  one     the bell compiled has a ring:                              hoon, case dec, bell 997096941 (/dec/one/k135 2), callee 997096941 (/dec/one/k135 2)
+  one     static direct call to a ringed bell:                       hoon, case add, bell 1806612596, callee 1427403569 (/add/one/k135 2)
+  one     compiled direct call to a ringed bell, sof |:              hoon, case add, bell 1806612596, callee 1427403569 (/add/one/k135 2)
+  one     compiled direct call to a ringed bell, sof &:              hoon, case sub, bell 651928218, callee 452845211 (/sub/one/k135 2)
+  one     dropped direct call to a ringed bell:                      hoon, case ream, bell 1274484142 (/vest/pen/qua/tri/two/one/k135 2), callee 1794619662 (/qua/tri/two/one/k135 5586646)
+  final   the bell compiled has a ring:                              hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  final   static direct call to a ringed bell:                       hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  final   compiled direct call to a ringed bell, sof |:              hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  final   compiled direct call to a ringed bell, sof &:              hoon, case scot, bell 405025382, callee 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11)
+  sweep   the bell compiled has a ring:                              hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  sweep   static direct call to a ringed bell:                       hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  sweep   compiled direct call to a ringed bell, sof |:              hoon, case add, bell 1427403569 (/add/one/k135 2), callee 1427403569 (/add/one/k135 2)
+  sweep   compiled direct call to a ringed bell, sof &:              hoon, case jam, bell 1977483372 (/dor/two/one/k135 2), callee 1977483372 (/dor/two/one/k135 2)
+  inlined a ringed callee replaced by its nomm:                      hoon, case dec, bell 2040263565, callee 997096941 (/dec/one/k135 2)
+  unary   static `%mean` with a ringed trap bell:                    made, case u6, bell 1198801862, callee 1080860427 (/xj/pen/qua/tri/two/one/k135 2)
+  one     static `%mean` with a ringed trap bell:                    made, case u6, bell 1198801862, callee 1080860427 (/xj/pen/qua/tri/two/one/k135 2)
+  one     compiled `%mean` with a ringed trap bell:                  made, case u6, bell 1198801862, callee 1080860427 (/xj/pen/qua/tri/two/one/k135 2)
+
+==== 2. regcorpus.py --k26 reg/all.out:-u (the conjuncts of SoftCallOk, hoon.hoon cases)
+regcorpus.py --k26: the prints of softcall.py at every keyless direct call compiled at `mono` `|`
+(4175), and the conjuncts of `SoftCallOk` at those with `sof` `&` (the soft calls), per compile kind.
+
+kind one: 1518 keyless calls, 32 soft
+  the goal is `%done` (a soft TAIL call)                    7 of 32
+  the nomm is `[%2 [%0 1] [%1 f] ..]`                        32
+  the callee has a code entry                               32
+  NO RING (`rin` is `~`, no `call.cole` entry)              27
+  the callee is outside `scc`                               32
+  `nary.cache` has the callee before `+callee-need`         23
+  `+callee-need` returned the cache it got                  23
+  `b-sur` is `+callee-sure` of the callee                   32
+  `soft.gen` is `~` when the call is compiled               18
+  of those, soft TAIL calls of the call shape of the class `SoftChainOk2` (goal `%done`,
+  `[%2 [%0 1] [%1 f] ..]`, callee outside `scc`): 7; at them:
+    NO RING                                                 4 of 7
+    `nary.cache` has the callee before `+callee-need`       3
+    `b-sur` is `+callee-sure` of the callee                 7
+    `soft.gen` is `~` when the call is compiled             7
+    with a ring: case sub, bell 651928218 calls 452845211 (/sub/one/k135 2)
+    with a ring: case scot, bell 559858818 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10)
+    with a ring: case ream, bell 510025392 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11)
+  soft call with a ring, callee outside `scc`: case sub, bell 651928218 calls 452845211 (/sub/one/k135 2), tail yes
+  soft call with a ring, callee outside `scc`: case jam, bell 1143640407 calls 452845211 (/sub/one/k135 2), tail no
+  soft call with a ring, callee outside `scc`: case scot, bell 1348896867 calls 452845211 (/sub/one/k135 2), tail no
+  soft call with a ring, callee outside `scc`: case scot, bell 559858818 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10), tail yes
+  soft call with a ring, callee outside `scc`: case ream, bell 510025392 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail yes
+
+kind final: 2657 keyless calls, 330 soft
+  the goal is `%done` (a soft TAIL call)                    62 of 330
+  the nomm is `[%2 [%0 1] [%1 f] ..]`                        329
+  the callee has a code entry                               330
+  NO RING (`rin` is `~`, no `call.cole` entry)              304
+  the callee is outside `scc`                               86
+  `nary.cache` has the callee before `+callee-need`         86
+  `+callee-need` returned the cache it got                  330
+  `b-sur` is `+callee-sure` of the callee                   330
+  `soft.gen` is `~` when the call is compiled               130
+  of those, soft TAIL calls of the call shape of the class `SoftChainOk2` (goal `%done`,
+  `[%2 [%0 1] [%1 f] ..]`, callee outside `scc`): 15; at them:
+    NO RING                                                 15 of 15
+    `nary.cache` has the callee before `+callee-need`       15
+    `b-sur` is `+callee-sure` of the callee                 15
+    `soft.gen` is `~` when the call is compiled             9
+  soft call with a ring, callee outside `scc`: case ream, bell 536933421 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 536933421 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 1032367286 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 1032367286 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 724410695 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10), tail no
+
+==== 3. regcorpus.py --k26 reg/all.out (all 26 cases)
+regcorpus.py --k26: the prints of softcall.py at every keyless direct call compiled at `mono` `|`
+(4205), and the conjuncts of `SoftCallOk` at those with `sof` `&` (the soft calls), per compile kind.
+
+kind one: 1533 keyless calls, 38 soft
+  the goal is `%done` (a soft TAIL call)                    13 of 38
+  the nomm is `[%2 [%0 1] [%1 f] ..]`                        38
+  the callee has a code entry                               38
+  NO RING (`rin` is `~`, no `call.cole` entry)              29
+  the callee is outside `scc`                               38
+  `nary.cache` has the callee before `+callee-need`         25
+  `+callee-need` returned the cache it got                  25
+  `b-sur` is `+callee-sure` of the callee                   38
+  `soft.gen` is `~` when the call is compiled               24
+  of those, soft TAIL calls of the call shape of the class `SoftChainOk2` (goal `%done`,
+  `[%2 [%0 1] [%1 f] ..]`, callee outside `scc`): 13; at them:
+    NO RING                                                 6 of 13
+    `nary.cache` has the callee before `+callee-need`       5
+    `b-sur` is `+callee-sure` of the callee                 13
+    `soft.gen` is `~` when the call is compiled             13
+    with a ring: case sub, bell 651928218 calls 452845211 (/sub/one/k135 2)
+    with a ring: case u3, bell 338081293 calls 587900500 (/g/xd/pen/qua/tri/two/one/k135 2)
+    with a ring: case u3b, bell 1545000078 calls 1938958909 (/g/xf/pen/qua/tri/two/one/k135 2)
+    with a ring: case u5, bell 680601228 calls 979197947 (/xi/pen/qua/tri/two/one/k135 5)
+    with a ring: case u5, bell 168668719 calls 979197947 (/xi/pen/qua/tri/two/one/k135 5)
+    with a ring: case scot, bell 559858818 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10)
+    with a ring: case ream, bell 510025392 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11)
+  soft call with a ring, callee outside `scc`: case sub, bell 651928218 calls 452845211 (/sub/one/k135 2), tail yes
+  soft call with a ring, callee outside `scc`: case u3, bell 338081293 calls 587900500 (/g/xd/pen/qua/tri/two/one/k135 2), tail yes
+  soft call with a ring, callee outside `scc`: case u3b, bell 1545000078 calls 1938958909 (/g/xf/pen/qua/tri/two/one/k135 2), tail yes
+  soft call with a ring, callee outside `scc`: case u5, bell 680601228 calls 979197947 (/xi/pen/qua/tri/two/one/k135 5), tail yes
+  soft call with a ring, callee outside `scc`: case u5, bell 168668719 calls 979197947 (/xi/pen/qua/tri/two/one/k135 5), tail yes
+  soft call with a ring, callee outside `scc`: case jam, bell 1143640407 calls 452845211 (/sub/one/k135 2), tail no
+  soft call with a ring, callee outside `scc`: case scot, bell 1348896867 calls 452845211 (/sub/one/k135 2), tail no
+  soft call with a ring, callee outside `scc`: case scot, bell 559858818 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10), tail yes
+  soft call with a ring, callee outside `scc`: case ream, bell 510025392 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail yes
+
+kind final: 2672 keyless calls, 334 soft
+  the goal is `%done` (a soft TAIL call)                    65 of 334
+  the nomm is `[%2 [%0 1] [%1 f] ..]`                        333
+  the callee has a code entry                               334
+  NO RING (`rin` is `~`, no `call.cole` entry)              305
+  the callee is outside `scc`                               86
+  `nary.cache` has the callee before `+callee-need`         86
+  `+callee-need` returned the cache it got                  334
+  `b-sur` is `+callee-sure` of the callee                   334
+  `soft.gen` is `~` when the call is compiled               134
+  of those, soft TAIL calls of the call shape of the class `SoftChainOk2` (goal `%done`,
+  `[%2 [%0 1] [%1 f] ..]`, callee outside `scc`): 15; at them:
+    NO RING                                                 15 of 15
+    `nary.cache` has the callee before `+callee-need`       15
+    `b-sur` is `+callee-sure` of the callee                 15
+    `soft.gen` is `~` when the call is compiled             9
+  soft call with a ring, callee outside `scc`: case ream, bell 536933421 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 536933421 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 1032367286 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 1032367286 calls 1954008546 (/co/co-digit/co-base/qua/tri/two/one/k135 11), tail no
+  soft call with a ring, callee outside `scc`: case ream, bell 724410695 calls 1154449930 (/co/co-digit/co-base/qua/tri/two/one/k135 10), tail no
+
+==== 4. sweepleaf.py --sum reg=reg/all.out (clauses (a) (b) (c) of the sweeps, LEDGER F6)
+sweepleaf.py --sum: the clauses of `SweepCallLeft` / `SweepCallLeftT` at the direct calls and
+`%mean`s of sweep compiles (`%may` / `%must` runs of `member`), by execution.
+
+comp   sweep compiles;  calls  direct calls and `%mean`s in their `+inlined` nomms
+(a)    callee outside the SCC with NO entry of `nary.cache` at the cache `+inlined` leaves
+       (`SweepCallLeft.callee` false); of those `key` at a cell memo key, `mean` at a `%mean`
+(a-run) misses `+callee-compiled` COMPILES inside `+run-shape` (asked, no entry at that moment)
+(b)    callee WITH an entry of `call.cole` (`cole` false); `mem` of those the callee is a member
+(b-run) the same at the calls `+run-shape` asks the need of
+(c)    callee whose ring has a hot driver (`jet` false); `jets-hot` is `~` in every run here
+
+corpus         cases  comp  calls |   (a)  key mean  a-run |   (b)  mem  b-run | (c)
+reg               26  1768   9443 |   570    0  226    251 |  2709 1151   2709 |   0
+total             26  1768   9443 |   570    0  226    251 |  2709 1151   2709 |   0
+
+smallest (a): corpus reg, case u3c, member 957569995 (%may), callee 1424649401; the member's nomm has 2 calls, its SCC 1 members
+smallest (b): corpus reg, case u3, member 587900500 (%may), callee 587900500; the member's nomm has 1 calls, its SCC 1 members
+smallest (a-run): corpus reg, case u3c, member 957569995 (in +run-shape), callee 1424649401; the member's nomm has 2 calls, its SCC 1 members
+
+==== 5. sofpush.py --sum reg/all.out (K22)
+sofpush.py --sum: the push of `sof` at every direct call compiled at `mono` `|`, corpus regcorpus.py --driver
+run: exit 0; prints [%k22 ..]: 8482 (both evaluations of runhoon.sh)
+
+The four gates were asked eagerly at every one of them; the run did not crash, so each
+returned at each call (also where the Hoon would not have asked it).
+
+count  nokey sof   s     t     hp    hq    eq    void  hot   sur  
+ 5236  &     |     |     |     |     |     &     |     |     &    
+ 2322  &     |     &     |     |     |     &     |     |     &    
+  742  &     &     |     &     |     |     &     |     |     &    
+  108  &     |     &     &     |     |     &     |     |     &    
+   54  |     |     |     |     |     |     &     |     |     &    
+   10  |     |     |     &     |     |     &     |     |     &    
+    8  |     |     &     |     |     |     &     |     |     &    
+    2  &     &     |     |     &     |     &     |     |     &    
+
+eq  false (sof is not &(nokey !s |(t hp hq))):            0
+void true (less.b-callee is %void):                       0
+hot  true (ring with a hot driver, b-sur [%none ~]):       0
+sur  false (b-sur is not +callee-sure of the callee):     0
+sof | at no key, by +sound & (s):                         2430
+sof | at no key, +sound | and all three | (t hp hq):      5236
+sof & (a soft call):                                      744
+at a memo key (sof | with no test):                       72
+
+==== 6. sccsclosed.py (K17): the prints of reg/all.out, and of the run with --closure (no ream)
+reg/all.out:    2678 [%k17b %.y]    10184 [%k17 %.y %.y]  
+reg/k17c.out:     572 [%k17b %.y]     2214 [%k17 %.y %.y]      572 [%k17c %.y] 
+
+==== 7. inlcoh.py --sum reg/n3.out (N3; inlcoh.py --walk-mod 16, driver of regcorpus.py --driver, real 2m44.612s)
+reg/n3.out
+  tag    checks   entries  failed
+  %n3m       52      2408       0
+  %n3i     1422    856808       0
+  %n3c     1370    854400       0
+  %n3w      532    455004       0
+  %n3r     2678         -       0
+  pokes by kind: {}  [%n3bad ..] lines: 0  %n3r off (no sccs entry at the call): 0
+  TOTAL checks 6054, failed 0
+
+==== 8. softrun.py --sum sr/small/out.txt (cases of regcorpus.py --softrun-cases small)
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         3  1080       0     386 |        694               180       0 |      1080               180       0 | 514
+soft-try     26  9360       0    6384 |       2976              1676       0 |      9360              5540       0 | 530
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+==== 8. softrun.py --sum sr/pess/out.txt (cases of regcorpus.py --softrun-cases pess)
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         1   616       0     424 |        192                 0       0 |       616                 0       0 | 192
+soft-try     14  7534    1090    6790 |        744               314       0 |      7534              4142       0 | 386
+pess          6  3248     448    2816 |        432               300       0 |      3248               516       0 | 108
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+==== 8. softrun.py --sum sr/hoon/out.txt (cases of regcorpus.py --softrun-cases hoon)
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain        52 13425    5295    1388 |      12037                 0       0 |     13425               130       0 | 4086
+soft-try     19  5629    1211    3846 |       1783               798       0 |      5629              3246       0 | 217
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+==== 9. softrun.py --break, liveness: softrun.py --sum sr/small-brk/out.txt (first and last 6 lines)
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         3  1080       0     386 |        694               180     180 |      1080               180     180 | 514
+soft-try     26  9360       0    6384 |       2976              1676     704 |      9360              5540    1974 | 530
+differences: 3038
+  [%xdiff %mono %re 0x2f8f.0b28 4]
+  [%xdiff %mono %re 0x2f8f.0b28 5]
+..
+  [%xdiff %mono %rh 0xfbf.a30e 347]
+  [%xdiff %mono %rh 0xfbf.a30e 352]
+  [%xdiff %mono %rh 0xfbf.a30e 353]
+  [%xdiff %mono %rh 0xfbf.a30e 354]
+  [%xdiff %mono %rh 0xfbf.a30e 355]
+exit 0 | %xdone: ['[%xdone 3.038]']
+
+==== 9. softrun.py --break, liveness: softrun.py --sum sr/hoon-brk/out.txt (first and last 6 lines)
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain        52 13425    5295    1388 |      12037                 0       0 |     13425               130       0 | 4086
+soft-try     19  5629    1211    3846 |       1783               798       0 |      5629              3246      18 | 217
+differences: 18
+  [%xdiff %mono %sub 0x390f.8c09 4]
+  [%xdiff %mono %sub 0x390f.8c09 5]
+..
+  [%xdiff %mono %sub 0x390f.8c09 27]
+  [%xdiff %mono %sub 0x390f.8c09 32]
+  [%xdiff %mono %sub 0x390f.8c09 33]
+  [%xdiff %mono %sub 0x390f.8c09 34]
+  [%xdiff %mono %sub 0x390f.8c09 35]
+exit 0 | %xdone: ['[%xdone 18]']
+
+==== 10. gatefields.py --sum sr/gffast/out.txt (--set fast)
+cases: 6
+gate record at every key of every state (cache: states, keys | csi agree closed sccs inl dec)
+  %b      6     15 |     15     15     15     15     15     15
+  %e      6     15 |     15     15     15     15     15     15
+  %s      6     15 |     15     15     15     15     15     15
+code table (ana): 6 states, 15 entries, 15 with every direct callee and trap in the table
++sound-far, old table against new (steps, old keys, queries, answered yes on the old table, differ)
+  ska-poke (rows 9, 10)      6      0        0        0      0
+row 13, the two asserts of +need-ord-alloc-regs on the needs of nary.cache and mono.cache of every state and of nary of every cold compile: 50 needs, 36 with a [%none ~] part under a cell, 0 FAIL
+  the asserts on two needs that must fail and one that must pass: [%xlive %.n %.n %.y]
+crashes: 0
+
+==== 11. gatefields.py --sum sr/gf/out.txt (--cases of regcorpus.py --gatefields-cases)
+cases: 1
+gate record at every key of every state (cache: states, keys | csi agree closed sccs inl dec)
+  %b     21    633 |    633    633    633    633    633    633
+  %e     21    633 |    633    633    633    633    633    633
+  %s     21    633 |    633    633    633    633    633    633
+code table (ana): 21 states, 633 entries, 633 with every direct callee and trap in the table
++sound-far, old table against new (steps, old keys, queries, answered yes on the old table, differ)
+  ska-poke (rows 9, 10)     21    573   291352    13083      0
+row 13, the two asserts of +need-ord-alloc-regs on the needs of nary.cache and mono.cache of every state and of nary of every cold compile: 2348 needs, 2021 with a [%none ~] part under a cell, 0 FAIL
+  the asserts on two needs that must fail and one that must pass: [%xlive %.n %.n %.y]
+crashes: 0

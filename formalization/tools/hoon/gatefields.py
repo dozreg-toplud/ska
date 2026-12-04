@@ -4,6 +4,9 @@
 states, and `+sound-far` of the table before and after a step, pointwise.
 
   gatefields.py OUTDIR --set seq|staged|stable|fast|pess [--break]
+  gatefields.py OUTDIR --cases FILE [--break]     the cases (`=/  cases=(list [nam every steps])`)
+      from a file (track X3: `regcorpus.py --gatefields-cases`, whose first step pokes
+      `hoon-fol`; that driver is run with runhoonreg.sh)
   RUNHOON_LIB=OUTDIR/lib.hoon runhoon.sh OUTDIR/ck.hoon 3000 > out.txt
   gatefields.py --sum out.txt [out2.txt ..]
 
@@ -276,11 +279,12 @@ $(steps t.steps, n +(n))
 '''
 
 
-def gen(out, which, brk):
+def gen(out, which, brk, cases_text=None):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'lib.hoon'), 'w').write(SR.lib(False))
     open(os.path.join(out, 'ck.hoon'), 'w').write(
-        RM.STEP + RM.cases(which) + DRIVER.replace('BRKHERE', '&' if brk else '|'))
+        RM.STEP + (cases_text if cases_text is not None else RM.cases(which)) +
+        DRIVER.replace('BRKHERE', '&' if brk else '|'))
 
 
 def num(x):
@@ -349,4 +353,8 @@ if __name__ == '__main__':
     if sys.argv[1] == '--sum':
         summ(sys.argv[2:])
         sys.exit(0)
-    gen(sys.argv[1], sys.argv[sys.argv.index('--set') + 1], '--break' in sys.argv)
+    ct = None
+    if '--cases' in sys.argv:
+        ct = open(sys.argv[sys.argv.index('--cases') + 1]).read()
+    gen(sys.argv[1], sys.argv[sys.argv.index('--set') + 1] if '--set' in sys.argv else None,
+        '--break' in sys.argv, ct)

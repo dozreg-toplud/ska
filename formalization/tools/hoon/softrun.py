@@ -4,6 +4,10 @@ calls and of code that ends in +coerce-soft, EXECUTED on the real compiler.
 
   softrun.py OUTDIR [--set soft|live|flag|hint|pess|pess0 (a comma list)] [--break] [--slice K N]
       writes OUTDIR/lib.hoon (the library with four prints, see below) and OUTDIR/ck.hoon (the driver)
+      [--cases FILE] the cases from a file (`      :-  %name  gate`, the formula and pool of --set)
+      [--pre FILE]   Hoon text run once before the first case (track X3: the boot poke of
+                     `regcorpus.py --softrun-cases`, which registers hoon.hoon's layers; the
+                     driver is then run with runhoonreg.sh)
   RUNHOON_LIB=OUTDIR/lib.hoon runhoon.sh OUTDIR/ck.hoon 3000 > out.txt
   softrun.py --sum out.txt [-v]     the table per kind of bell, and every difference
   softrun.py --search OUTDIR SEED N, then softrun.py --found out.txt OUTDIR/cases.txt
@@ -508,7 +512,7 @@ DRIVER = r'''
     loop(f +.ar, u u.a)
   boom
 ::
-=/  bad=@ud  0
+PREHERE=/  bad=@ud  0
 |-  ^-  @
 ?~  cases  ~&([%xdone bad] bad)
 ~&  [%xcase nam.i.cases]
@@ -689,7 +693,7 @@ def lib(brk):
     return '\n'.join(src)
 
 
-def gen(out, which, brk, sl, cases_text=None):
+def gen(out, which, brk, sl, cases_text=None, pre=''):
     os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'lib.hoon'), 'w').write(lib(brk))
     body = cases_text if cases_text is not None else ''.join(SETS[w] for w in which)
@@ -704,7 +708,7 @@ def gen(out, which, brk, sl, cases_text=None):
     assert len(fols) == 1, 'sets with different formulas'
     px = set(POOLX.get(w, '~') for w in which)
     assert len(px) == 1, 'sets with different pools'
-    drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop())
+    drv = DRIVER.replace('FOLHERE', fols.pop()).replace('POOLXHERE', px.pop()).replace('PREHERE', pre)
     open(os.path.join(out, 'ck.hoon'), 'w').write(hd + drv)
     print('%d cases' % len(parts))
 
@@ -833,4 +837,7 @@ if __name__ == '__main__':
     ct = None
     if '--cases' in sys.argv:
         ct = open(sys.argv[sys.argv.index('--cases') + 1]).read()
-    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct)
+    pre = ''
+    if '--pre' in sys.argv:
+        pre = open(sys.argv[sys.argv.index('--pre') + 1]).read()
+    gen(sys.argv[1], which, '--break' in sys.argv, sl, ct, pre)
