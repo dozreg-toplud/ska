@@ -74,27 +74,51 @@ theorem hotN_of {CODE JETS CALLS CALL JH : Noun} (hc : slot? 126 JETS = some CAL
 theorem inlCoh_empty {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool}
     {Q : Noun → Prop} {C1 C2 C3 SURE : Noun} (hq : Q C3) :
     InlCoh code calls hot single Q (cacheN C1 C2 C3 (A 0) SURE) :=
-  ⟨C1, C2, C3, A 0, SURE, rfl, hq, IsMap.nil, fun b v h => by simp [getF] at h⟩
+  ⟨C1, C2, C3, A 0, SURE, rfl, trivial, hq, IsMap.nil, fun b v h => by simp [getF] at h⟩
 
 /-- **The pill's `+inlined` is `inlinedM`** (the pill half of `InlPill`, on
 the nouns of one call): on a cache with `InlCoh`, whenever `inlinedM` with
 `hot := hotOf CALL JH` returns `m` at some fuel, the gate (the slot
-`inlBody` of `CompMember.lean`) returns `m` and a cache with `InlCoh`.
+`inlBody` of `CompMember.lean`) returns `m` and a cache with `InlCoh`,
+at every predicate `F` of the fields `nary`, `mono`, `sure` (K16: the gate writes only `inl`
+and, through `+scc-of`, `sccs`; `inl_pill_keep` is the instance that names the kept fields).
 Hypotheses: `code.long-ska` holds `code` (`CodeN`), `calls.long-ska`
 answers `calls c c` (`CallsN`), `call.cole.jets.long-ska` (`CALL`) and
 `jets-hot` are maps, and `+scc-of` answers `single` under an invariant `Q`
 of `sccs` (`SccQ`). -/
 theorem inl_pill_gate {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {Q : Noun → Prop} {CODE JETS CALLS CALL JH CA : Noun}
+    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {CODE JETS CALLS CALL JH CA : Noun}
     (hcode : CodeN CODE code) (hcalls : CallsN CALLS calls) (hc : slot? 126 JETS = some CALL)
     (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q)
-    (hI : InlCoh code calls (hotOf CALL JH) single Q CA) {fuel : Nat} {b : Bell} {m : Nomm}
+    (hI : InlCoh code calls (hotOf CALL JH) single Q CA F) {fuel : Nat} {b : Bell} {m : Nomm}
     (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
-    ∃ CA', InlCoh code calls (hotOf CALL JH) single Q CA' ∧
+    ∃ CA', InlCoh code calls (hotOf CALL JH) single Q CA' F ∧
       nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH CA))) compK)) inlBody
         = some (C m.toNoun CA') := by
   rw [inlBody_eq]
   exact inl_gate_fuel hcode (hotN_of hc h1 h2) hcalls hQ fuel CA b m hI hm
+
+/-- **Which cache fields `+inlined` keeps** (K16, read from the Hoon and proved of the pill): on
+a cache `[NR MO SC INL SU]` with `InlCoh`, the gate returns `m` and `[NR MO SC' INL' SU]`: `nary`,
+`mono` and `sure` are the same nouns, `sccs` is some `SC'` with the invariant `Q` (`+scc-of`
+may add entries), and `inl` some `INL'`, with `InlCoh` again.  (`inl_pill_gate` at
+`F := (· = NR ∧ · = MO ∧ · = SU)`.) -/
+theorem inl_pill_keep {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {Q : Noun → Prop} {CODE JETS CALLS CALL JH NR MO SC INL SU : Noun}
+    (hcode : CodeN CODE code) (hcalls : CallsN CALLS calls) (hc : slot? 126 JETS = some CALL)
+    (h1 : IsMap mugF CALL) (h2 : IsMap mugF JH) (hQ : SccQ CALLS single Q)
+    (hI : InlCoh code calls (hotOf CALL JH) single Q (cacheN NR MO SC INL SU)) {fuel : Nat} {b : Bell} {m : Nomm}
+    (hm : inlinedM code calls (hotOf CALL JH) single fuel b = some m) :
+    ∃ SC' INL', InlCoh code calls (hotOf CALL JH) single Q (cacheN NR MO SC' INL' SU) ∧
+      nock (C inlBody (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN NR MO SC INL SU)))) compK)) inlBody
+        = some (C m.toNoun (cacheN NR MO SC' INL' SU)) := by
+  obtain ⟨C1, C2, C3, C4, C5, he, -, hq, hmap, hcoh⟩ := hI
+  obtain ⟨CA', ⟨D1, D2, D3, D4, D5, rfl, ⟨rfl, rfl, rfl⟩, hq', hmap', hcoh'⟩, hn⟩ :=
+    inl_pill_gate (F := fun a b c => a = NR ∧ b = MO ∧ c = SU) hcode hcalls hc h1 h2 hQ
+      ⟨C1, C2, C3, C4, C5, he, by
+        simp only [cacheN, Noun.cell.injEq] at he
+        exact ⟨he.1.symm, he.2.1.symm, he.2.2.2.2.symm⟩, hq, hmap, hcoh⟩ hm
+  exact ⟨D3, D4, ⟨_, _, D3, D4, _, rfl, trivial, hq', hmap', hcoh'⟩, hn⟩
 
 end Compiler
 end Formalization

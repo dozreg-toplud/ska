@@ -225,7 +225,7 @@ theorem inlCoh_of_M {T : FinMap Bell (VarEntry FinMap)} {inl : FinMap Bell Nomm}
     {hot single : Bell → Bool} {Q : Noun → Prop} {C1 C2 C3 SURE : Noun} (hQ : Q C3)
     (h : InlCohM T inl calls hot single) :
     InlCoh (nmOf T) calls hot single Q (cacheN C1 C2 C3 (inl.toNoun Nomm.toNoun) SURE) := by
-  refine ⟨C1, C2, C3, _, SURE, rfl, hQ, FinMap.isMap_toNoun _ _, fun b v hv => ?_⟩
+  refine ⟨C1, C2, C3, _, SURE, rfl, trivial, hQ, FinMap.isMap_toNoun _ _, fun b v hv => ?_⟩
   have hg := FinMap.getF_toNoun Nomm.toNoun inl b
   change getF mugF (TKey.enc b) _ = _ at hv
   rw [hg] at hv

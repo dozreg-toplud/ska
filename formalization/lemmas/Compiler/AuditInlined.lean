@@ -19,6 +19,7 @@ open Formalization Formalization.Compiler
 #print axioms hotN_of
 #print axioms inlCoh_empty
 #print axioms inl_pill_gate
+#print axioms inl_pill_keep
 #print axioms inlWalk_some
 #print axioms inlinedM_rank
 #print axioms inlRank_ok

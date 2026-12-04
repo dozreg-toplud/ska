@@ -106,13 +106,14 @@ theorem partH_n11d_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
     (hpa : PastAt ctx env.cod (Nomm.n11d tag h q body)) :
     PartRTR env msup ctx X Y (Nomm.n11d tag h q body) region (runLCHR env snd mo msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, hpa⟩
-  · refine comp_run_n11d_kept h7 env snd msup hYk hdy h q body goal region g hs (fun nex0 g1 nex1 g2 e0 e1 => ?_)
+  · refine comp_run_n11d_kept MT h7 snd (yOkM_T hYk) hdy h q body goal region g
+      (by rw [runLCHR_n11d_kept env snd msup hdy]) hs (fun nex0 g1 nex1 g2 e0 e1 => ?_)
     obtain ⟨iq, K⟩ := cd_steps Q.res H.res hi e0 e1
     exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => H.link _ _ (K n1 g5 n2 g6 e3 e4).1,
       fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4).2 n3 g8 e5).1⟩
-  · rw [runLCHR_n11d_kept env snd msup hdy] at he
+  · rw [runLCHR_n11d_kept env snd msup hdy, lift_T] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
-    simp only [cdFrom] at he
+    simp only [cdFrom, lift_T] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he
     obtain ⟨toke, g3, e2, he⟩ := bind_some he
     rw [re_apply] at e2
@@ -122,14 +123,14 @@ theorem partH_n11d_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
     rw [cf_emit_g] at e3
     simp only [Option.some.injEq, Prod.mk.injEq] at e3
     obtain ⟨rfl, rfl⟩ := e3
-    simp only [cdTail4] at he
+    simp only [cdTail4, lift_T] at he
     obtain ⟨n1, g5, e4, he⟩ := bind_some he
     obtain ⟨n2, g6, e5, he⟩ := bind_some he
     obtain ⟨prol, g7, e6, he⟩ := bind_some he
     rw [cf_emit_g] at e6
     simp only [Option.some.injEq, Prod.mk.injEq] at e6
     obtain ⟨rfl, rfl⟩ := e6
-    simp only [cdTail7] at he
+    simp only [cdTail7, lift_T] at he
     obtain ⟨n3, g8, e7, e8⟩ := bind_some he
     obtain ⟨-, K⟩ := cd_steps (tag := tag) (body := body) Q.res H.res hi e0 e1
     have K2 := (K n1 g5 n2 g6 e4 e5).2 n3 g8 e7

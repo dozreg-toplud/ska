@@ -15,7 +15,11 @@ recursion `inlined-loop` (`B2Env.go` of `inl_b2`).
 `InlCoh Q CA`: `CA` is `cacheN C1 C2 C3 INL SURE`, `Q` holds of the `sccs`
 `C3`, `INL` is a map, and every entry `b ↦ v` of `INL` is `inlinedM` of `b`
 at some fuel.  `Q` is any invariant of `sccs` under which `+scc-of` answers
-the singleton test as `single` does (`SccQ`).
+the singleton test as `single` does (`SccQ`).  (K16) `F` (default: no condition) is any
+predicate of the three fields the gate never writes, `nary`, `mono` and `sure`: the Hoon of
+`+inlined` writes `inl.cache` (the put of a miss) and `sccs.cache` (through `+scc-of`) and
+nothing else, so `inl_gate_fuel` keeps `InlCoh .. F` at every `F`; at `F := (· = NR ∧ · = MO ∧
+· = SU)` the gate's cache is `cacheN NR MO SC' INL' SU`.
 -/
 
 namespace Formalization
@@ -147,8 +151,8 @@ theorem inl_getF_cases {M k : Noun} (hm : IsMap mugF M) :
 
 /-- **The coherence of the cache** for `+inlined`. -/
 def InlCoh (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot single : Bell → Bool)
-    (Q : Noun → Prop) (CA : Noun) : Prop :=
-  ∃ C1 C2 C3 INL SURE, CA = cacheN C1 C2 C3 INL SURE ∧ Q C3 ∧ IsMap mugF INL ∧
+    (Q : Noun → Prop) (CA : Noun) (F : Noun → Noun → Noun → Prop := fun _ _ _ => True) : Prop :=
+  ∃ C1 C2 C3 INL SURE, CA = cacheN C1 C2 C3 INL SURE ∧ F C1 C2 SURE ∧ Q C3 ∧ IsMap mugF INL ∧
     ∀ (b : Bell) v, getF mugF b.toNoun INL = some (C (A 0) v) →
       ∃ f m, inlinedM code calls hot single f b = some m ∧ v = m.toNoun
 
@@ -192,39 +196,41 @@ def GateP (I : Noun → Prop) (LONG JH : Noun) (go : Bell → Option Nomm) : Pro
 /-- **`+inlined` is `inlinedM`**, at every fuel, on every cache with
 `InlCoh`, which it keeps. -/
 theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool}
-    {Q : Noun → Prop} {CODE JETS CALLS JH : Noun}
+    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {CODE JETS CALLS JH : Noun}
     (hcode : CodeN CODE code) (hhot : HotN (C CODE (C JETS CALLS)) JH hot) (hcalls : CallsN CALLS calls)
     (hQ : SccQ CALLS single Q) :
-    ∀ fuel, GateP (InlCoh code calls hot single Q) (C CODE (C JETS CALLS)) JH (inlinedM code calls hot single fuel) := by
+    ∀ fuel, GateP (fun CA => InlCoh code calls hot single Q CA F) (C CODE (C JETS CALLS)) JH
+      (inlinedM code calls hot single fuel) := by
   intro fuel
   induction fuel with
   | zero => intro CA b m _ h; simp [inlinedM] at h
   | succ f ih =>
     intro CA b m hI hm
     have hmf := hm
-    obtain ⟨C1, C2, C3, INL, SURE, rfl, hq, hmap, hcoh⟩ := hI
+    obtain ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩ := hI
     rcases inl_getF_cases (k := b.toNoun) hmap with hmiss | ⟨u, hhit⟩
     · simp only [inlinedM, Option.bind_eq_some_iff] at hm
       obtain ⟨nb, hnb, hw⟩ := hm
       obtain ⟨V, hg, hv⟩ := hcode b nb hnb
-      have E : B2Env calls hot single (inlinedM code calls hot single f) (InlCoh code calls hot single Q) inlHB
+      have E : B2Env calls hot single (inlinedM code calls hot single f) (fun CA => InlCoh code calls hot single Q CA F) inlHB
           (C (A 0) (C inlBodyN (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN C1 C2 C3 INL SURE))))
             compK))) CODE JETS CALLS JH :=
         { hot := fun c => hhot c _ _
           calls := hcalls
           scc := by
             intro CA c hI
-            obtain ⟨D1, D2, D3, DI, DS, rfl, hq, hm, hc⟩ := hI
+            obtain ⟨D1, D2, D3, DI, DS, rfl, hF', hq, hm, hc⟩ := hI
             obtain ⟨S, SC', h1, h2, h3⟩ := hQ D3 c hq
-            exact ⟨D1, D2, D3, DI, DS, S, SC', rfl, h1, h2, ⟨D1, D2, SC', DI, DS, rfl, h3, hm, hc⟩⟩
+            exact ⟨D1, D2, D3, DI, DS, S, SC', rfl, h1, h2, ⟨D1, D2, SC', DI, DS, rfl, hF', h3, hm, hc⟩⟩
           go := ih }
-      have hI0 : InlCoh code calls hot single Q (cacheN C1 C2 C3 INL SURE) := ⟨C1, C2, C3, INL, SURE, rfl, hq, hmap, hcoh⟩
+      have hI0 : InlCoh code calls hot single Q (cacheN C1 C2 C3 INL SURE) F :=
+        ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩
       obtain ⟨CA', hI', e⟩ := inl_trap calls hot single (inlinedM code calls hot single f) _
         (C inlHB (C inlHBunt (C (A 0) (C inlBodyN (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN C1 C2 C3 INL SURE))))
             compK))))) (A 0) inlBodyN b.toNoun (C CODE (C JETS CALLS)) JH compK (inl_b2 E) nb _ m hI0 hw
-      obtain ⟨D1, D2, D3, DI, DS, rfl, hq', hmap', hcoh'⟩ := hI'
+      obtain ⟨D1, D2, D3, DI, DS, rfl, hF', hq', hmap', hcoh'⟩ := hI'
       obtain ⟨DI', hput, hmap'', -⟩ := putF_spec mugF DI b.toNoun m.toNoun hmap'
-      refine ⟨cacheN D1 D2 D3 DI' DS, ⟨D1, D2, D3, DI', DS, rfl, hq', hmap'', ?_⟩, ?_⟩
+      refine ⟨cacheN D1 D2 D3 DI' DS, ⟨D1, D2, D3, DI', DS, rfl, hF', hq', hmap'', ?_⟩, ?_⟩
       · intro b' v hb'
         rcases getF_put_cases hmap' hput hb' with ⟨hk, rfl⟩ | ⟨-, hold⟩
         · rw [inl_bell_inj hk]; exact ⟨f + 1, m, hmf, rfl⟩
@@ -248,7 +254,7 @@ theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → B
     · obtain ⟨f', m', hm', rfl⟩ := hcoh b u hhit
       have hmm := inlinedM_det hm' hmf
       subst hmm
-      refine ⟨cacheN C1 C2 C3 INL SURE, ⟨C1, C2, C3, INL, SURE, rfl, hq, hmap, hcoh⟩, ?_⟩
+      refine ⟨cacheN C1 C2 C3 INL SURE, ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩, ?_⟩
       rw [← inlBody_eq]
       exact inl_gate_hit b.toNoun (C CODE (C JETS CALLS)) JH C1 C2 C3 INL SURE m'.toNoun hhit
 
