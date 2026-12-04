@@ -72,38 +72,47 @@ theorem comp_run_mean_no (M : RunSt) (h7 : slot? 7 ctx = some compK) {cod : Noun
   unfold cmHead cmKonst cmTest
   rcases hXm hX with rfl | rfl <;> simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
 
-/-- **The steps of the constant case** from a goal with `GInv`. -/
-theorem cm_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+/-- **The steps of the constant case** from a goal with `GInv`, on any run state `M` (track K31,
+as `cd_steps`: the inner states are given by their `Gen`). -/
+theorem cm_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
     {p q : Nomm} {n body : Noun} {region : List Nat}
-    (Qr : ResForR R q region) (Pr : ResForR R p region) {goal : CGoalL CSet}
+    (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) {goal : CGoalL CSet}
     {g g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv g goal)
     (e0 : simpleNextL goal g = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
-    GInv (cfEmitG (cmEpil n body nex1.th) g2) (CGoalL.next nex1.laz (jmp0 g2.bo)) ∧
-    ∀ n1 g5 n2 g6, R q (CGoalL.next nex1.laz (jmp0 g2.bo)) region (cfEmitG (cmEpil n body nex1.th) g2)
-        = some (n1, g5) →
-      lazyBound n1 region g5 = some (n2, g6) →
-      GInv (cfEmitG (cmProl n body n2.th) g6) (cmGoal Need.none g6.bo) ∧
-      ∀ n3 g8, R p (cmGoal Need.none g6.bo) region (cfEmitG (cmProl n body n2.th) g6) = some (n3, g8) →
-        CopyH g8.re n3.laz n2.laz ∧ LInv g8.re g8.bo n3.laz ∧ LInv g8.re g8.bo n2.laz ∧
-        (lregs n3.laz ++ lregs n2.laz).Nodup ∧ g8.drop = false ∧ g.re ≤ g8.re ∧ g.bo ≤ g8.bo ∧
+    ∀ t4, M.g t4 = cfEmitG (cmEpil n body nex1.th) g2 →
+    GInv (M.g t4) (CGoalL.next nex1.laz (jmp0 g2.bo)) ∧
+    ∀ n1 t5 n2 g6, R q (CGoalL.next nex1.laz (jmp0 g2.bo)) region t4 = some (n1, t5) →
+      lazyBound n1 region (M.g t5) = some (n2, g6) →
+      ∀ t7, M.g t7 = cfEmitG (cmProl n body n2.th) g6 →
+      GInv (M.g t7) (cmGoal Need.none g6.bo) ∧
+      ∀ n3 t8, R p (cmGoal Need.none g6.bo) region t7 = some (n3, t8) →
+        CopyH (M.g t8).re n3.laz n2.laz ∧ LInv (M.g t8).re (M.g t8).bo n3.laz ∧
+        LInv (M.g t8).re (M.g t8).bo n2.laz ∧
+        (lregs n3.laz ++ lregs n2.laz).Nodup ∧ (M.g t8).drop = false ∧ g.re ≤ (M.g t8).re ∧ g.bo ≤ (M.g t8).bo ∧
         ∀ r ∈ lregs n3.laz ++ lregs n2.laz, g.re ≤ r ∨ r ∈ gregs goal := by
+  intro t4 ht4
   obtain ⟨l0, b0, ⟨i0, d0, j0⟩, s0⟩ := simpleNextL_res hi e0
   obtain ⟨r1, b1, d1, i1, j1, m1⟩ := pastIfL_inv i0 j0 e1
   have rr : (cfEmitG (cmEpil n body nex1.th) g2).re = g2.re := cf_emitG_re _ _
   have bb : (cfEmitG (cmEpil n body nex1.th) g2).bo = g2.bo + 1 := cf_emitG_bo _ _
   have dd : (cfEmitG (cmEpil n body nex1.th) g2).drop = g2.drop := cf_emitG_drop _ _
-  have iq : GInv (cfEmitG (cmEpil n body nex1.th) g2) (CGoalL.next nex1.laz (jmp0 g2.bo)) :=
-    ⟨linv_mono i1 (by omega) (by omega), by rw [dd, d1, d0], jmpIn_jmp0 _ _⟩
-  refine ⟨iq, fun n1 g5 n2 g6 e3 e4 => ?_⟩
+  have iq : GInv (M.g t4) (CGoalL.next nex1.laz (jmp0 g2.bo)) := by
+    rw [ht4]
+    exact ⟨linv_mono i1 (by omega) (by omega), by rw [dd, d1, d0], jmpIn_jmp0 _ _⟩
+  refine ⟨iq, fun n1 t5 n2 g6 e3 e4 t7 ht7 => ?_⟩
   obtain ⟨l3, b3, i3, s3⟩ := Qr _ _ _ _ iq e3
+  rw [ht4] at l3 b3 s3
+  generalize M.g t5 = g5 at l3 b3 i3 s3 e4
   obtain ⟨rfl, r4, b4, d4⟩ := lazyBound_eq e4
   obtain ⟨i3l, d3, -⟩ := i3
   obtain ⟨L4, M4⟩ := linv_bound i3l
-  have ih : GInv (cfEmitG (cmProl n body (jmp0 g5.bo)) g6) (cmGoal Need.none g6.bo) := by
-    rw [cmGoal_bunt]
+  have ih : GInv (M.g t7) (cmGoal Need.none g6.bo) := by
+    rw [ht7, cmGoal_bunt]
     exact ginv_bunt_j (by rw [cf_emitG_drop, d4, d3]) (jmpIn_jmp0 _ _)
-  refine ⟨ih, fun n3 g8 e5 => ?_⟩
+  refine ⟨ih, fun n3 t8 e5 => ?_⟩
   obtain ⟨l5, b5, ⟨i5, d5, -⟩, s5⟩ := Pr _ _ _ _ ih e5
+  rw [ht7] at l5 b5 s5
+  generalize M.g t8 = g8 at l5 b5 i5 d5 s5 ⊢
   rw [cf_emitG_re] at l5
   rw [cf_emitG_bo] at b5
   simp only at M4 L4 ⊢
@@ -161,12 +170,14 @@ theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true) :
     PartRTR env msup ctx X Y (Nomm.mean p b q body k) region (runLCHR env snd mo msup) := by
+  have Qr : ResM MT (runLCHR env snd mo msup q) region := fun goal g nex g' hi e => Q.res goal g g' nex hi e
+  have Pr : ResM MT (runLCHR env snd mo msup p) region := fun goal g nex g' hi e => P.res goal g g' nex hi e
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, pastAt_code h7 hcode env trivial⟩
   · refine comp_run_mean_no MT h7 hcode env snd hXm p q b body k n goal region g hk hcd
       (by rw [runLCHR_mean_konst env snd mo msup hk hsp]) hsq hs hsp (yOkM_T hYk) (fun nex4 g1 nex5 g2 e0 e1 => ?_)
-    obtain ⟨iq, K⟩ := cm_steps (n := n) (body := body) Q.res P.res hi e0 e1
-    exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => P.link _ _ (K n1 g5 n2 g6 e3 e4).1,
-      fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4).2 n3 g8 e5).1⟩
+    obtain ⟨iq, K⟩ := cm_steps (M := MT) (n := n) (body := body) Qr Pr hi e0 e1 _ rfl
+    exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => P.link _ _ (K n1 g5 n2 g6 e3 e4 _ rfl).1,
+      fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4 _ rfl).2 n3 g8 e5).1⟩
   · rw [runLCHR_mean_konst env snd mo msup hk hsp, lift_T] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
     simp only [cmFrom, lift_T] at he
@@ -184,8 +195,8 @@ theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
     obtain ⟨rfl, rfl⟩ := e6
     simp only [cmTail11, lift_T] at he
     obtain ⟨n3, g8, e7, e8⟩ := bind_some he
-    obtain ⟨-, K⟩ := cm_steps (n := n) (body := body) Q.res P.res hi e0 e1
-    have K2 := (K n1 g5 n2 g6 e4 e5).2 n3 g8 e7
+    obtain ⟨-, K⟩ := cm_steps (M := MT) (n := n) (body := body) Qr Pr hi e0 e1 _ rfl
+    have K2 := (K n1 g5 n2 g6 e4 e5 _ rfl).2 n3 g8 e7
     obtain ⟨-, i3, i2, nd, d8, l8, b8, rg⟩ := K2
     obtain ⟨l, b, gi, rs⟩ := copyL_inv i3 i2 nd d8 e8
     exact ⟨by omega, by omega, gi, fun r hr => by

@@ -53,6 +53,7 @@ open Formalization.Compiler
 #print axioms cd_steps
 #print axioms cdRest_of
 #print axioms res_cdFrom
+#check @ck_steps
 #print axioms ck_steps
 #print axioms partH_n11d_kept
 #print axioms partH_n11s_kept
@@ -89,6 +90,7 @@ open Formalization.Compiler
 #print axioms cm_no
 #print axioms runLCHR_mean_konst
 #print axioms comp_run_mean_no
+#check @cm_steps
 #print axioms cm_steps
 #print axioms partH_mean_yes
 #print axioms partH_mean_no

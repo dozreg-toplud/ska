@@ -159,6 +159,8 @@ place; `partH_n11d_kept` is the instance at `MT`).  COUNT: 22 of 22 (`softclass.
 `Ska/SccLoopHintCheck.lean` with the shape `softForm true`).  NOT in the class: `%11` with a kept
 atom tag (`crxts_n11s_kept` with `ck_steps`, same edit) and `%mean` with a constant
 (`crxts_mean_konst` with `cm_steps`); none occurs at a soft one-bell compile of the corpus.
+(Track K31 made that edit: `ck_steps` and `cm_steps` are on `M : RunSt`.  The two clauses of the
+class are still to add.)
 
 State after track K31 (2026-12-04, LEDGER 10.3 F7).  THE SOFT CALL TO A REGISTERED BELL.  The
 record `SoftCallOk` asked `env.ring b = none` and `CallNounMT` (no `call.cole` entry), false where
