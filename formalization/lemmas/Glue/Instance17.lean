@@ -117,7 +117,7 @@ G6 (2026-12-01): EVERY FIELD IS ASKED WHERE THE ASSEMBLY USES IT, and only at th
   (until then: every `InvK` table, any jets noun, any `jets-hot`).
 * `agree`, `softStable`, `softJets` from the reached states `I17` (until then: every table).
 * G7 (2026-12-01): `answers` and `root` are GONE from the record (theorems of `Answers17.lean`
-  from the returns leaf `hA : CalleeNeedsAlloc (UnaryRunAt ArP)`, which does not read `T`
+  from the returns leaf `hA : CalleeNeedsAlloc (UnaryRun ArP)`, which does not read `T`
   (`StraightReturns`, a hypothesis `hSt` until T5, is the theorem `straightReturns`), and the field `naryReturns`); `softStable` is asked at the pessimized
   forms only (`softR_poke_moves` where nothing pessimizes, from Q's `SndFrame.nary`), as
   `softJets`; the poke side is `hSj` at `route17` and `hD : DireParts ArP`.
@@ -1170,7 +1170,7 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
     (hSj : SpJetReach envP jetP) (hD : DireParts ArP)
     (hG : GateRest8All flagsOf OptTotal (UnaryRun ArP))
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
-    (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
+    (hA : CalleeNeedsAlloc (UnaryRun ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
   have hXt : ∀ long jets hot, TrOf (Rd17 ArP) long jets hot → TabReach ArP long :=
     fun _ _ _ h => tabReach_of_trOf (fun _ _ h => h.1) h

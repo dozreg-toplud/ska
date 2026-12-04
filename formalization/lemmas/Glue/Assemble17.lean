@@ -44,7 +44,7 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
   T's theorem `answers17_refS`, and "the root bell has a whole-subject form" (`RootAnswersOnR`;
   the record `HaltLeaves16` until then) is T's `rootAnswers17` (`Glue/Answers17.lean`), both from
   the two returns leaves `ReturnLeaves17` (`StraightReturns`, `+to-straight` returns on what the
-  top run and `+kerf` leave, is T5's theorem `straightReturns` since 2026-12-01): `CalleeNeedsAlloc (UnaryRunAt Ar)` (the needs `+callee-need` hands
+  top run and `+kerf` leave, is T5's theorem `straightReturns` since 2026-12-01): `CalleeNeedsAlloc (UnaryRun Ar)` (the needs `+callee-need` hands
   out pass `+need-ord-alloc-regs`), `NaryReturns Ar (refS D)` (`+compile-scc` returns), through
   `unaryReturnsOn_run`;
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
@@ -267,8 +267,9 @@ where the reference answers" and "the root bell has a whole-subject form" reduce
 (`Glue/Answers17.lean`: `unaryReturnsOn_run`, `rootAnswers17`, `answers17_refS`). -/
 structure ReturnLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) : Prop where
   /-- T, I: where the pokes run `+compile-unary`, every need `+callee-need` hands out for a callee
-  of the key's run is one `+need-ord-alloc-regs` accepts. -/
-  alloc : CalleeNeedsAlloc (UnaryRunAt Ar)
+  of the key's run is one `+need-ord-alloc-regs` accepts (N10, 2026-12-04: at the poke's own key,
+  the pairs `UnaryRun Ar`, not at every key of such a state). -/
+  alloc : CalleeNeedsAlloc (UnaryRun Ar)
   /-- I: `+compile-scc` returns, and its map holds the bell, where the reference has an n-ary
   form at a reached state and bell and `nary.cache` has none. -/
   nary : NaryReturns Ar (refS D)

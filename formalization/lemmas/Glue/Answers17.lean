@@ -22,7 +22,7 @@ The assembly (`gap_of_leaves`, `Assemble16.lean`) needs that two things ANSWER:
 
 SINCE G7 (2026-12-01) NEITHER IS A HYPOTHESIS OF `gap17` / `full17`: this file comes BEFORE
 `Assemble17.lean`, and `gap17` calls `rootAnswers17` and `answers17_refS` on the three returns
-leaves `StraightReturns`, `CalleeNeedsAlloc (UnaryRunAt Ar)`, `NaryReturns Ar (refS D)` (its
+leaves `StraightReturns`, `CalleeNeedsAlloc (UnaryRun Ar)`, `NaryReturns Ar (refS D)` (its
 record `ReturnLeaves17`).  Until then they were the record `HaltLeaves16` and the field
 `CompLeaves16.answers`, and `full17_root` was `full17` with the first replaced.
 
@@ -102,11 +102,12 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
   `Comp.OrdAlloc`.  The rest of `RunPre` is K's record (`runPre_of_hint`).  Checked on the real
   compiler (`tools/hoon/ordalloc.hoon`: every need of `nary.cache` and `mono.cache` after every
   poke, 341,166 needs).
-* `UnaryRunAt Ar` is the set of states where a poke runs `+compile-unary` (`UnaryRun`), and
+* `UnaryRun Ar` is the set of pairs (state, key) where a poke runs `+compile-unary` (`UnaryRunAt Ar`,
+  the states alone, was the class of `CalleeNeedsAlloc` until N10, 2026-12-04), and
   `rootAnswers17`, `answers17` take `UnaryReturnsOn Ar (UnaryRun Ar)` (N7, 2026-12-04: at the
-  bell the poke runs the gate at, where K's record is asked), which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRunAt
+  bell the poke runs the gate at, where K's record is asked), which `unaryReturnsOn_run` gives from `StraightReturns` and `CalleeNeedsAlloc (UnaryRun
   Ar)`.  So `root` and `answers` ask exactly: `StraightReturns` (since T4 from `RunEnds`, below),
-  `CalleeNeedsAlloc (UnaryRunAt Ar)` (open; checked), and for `answers` also `NaryReturns`.
+  `CalleeNeedsAlloc (UnaryRun Ar)` (open; checked), and for `answers` also `NaryReturns`.
 
 ## Since T4 (2026-12-01): `+to-straight` returns, given `RunEnds`
 
@@ -129,7 +130,7 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
   the arms of `+fork` between `+oo` and the fill of the label run on `Comp.Up g g' Comp.NoG` and
   say what they fill and that the chains still end (`Comp.forkLoop_ret`, `Comp.forkL_ret`,
   `Ska/RunTotalSix.lean`).
-* So `root` and `answers` ask of this file's leaves only `CalleeNeedsAlloc (UnaryRunAt Ar)` (and
+* So `root` and `answers` ask of this file's leaves only `CalleeNeedsAlloc (UnaryRun Ar)` (and
   `NaryReturns` for `answers`): a caller passes `straightReturns` where `unaryReturnsOn_run` and
   `ReturnLeaves17.straight` take `StraightReturns`.
 
@@ -302,17 +303,19 @@ def MonoRunTotal : Prop :=
 
 /-- **The model leaf at the states of `D`** (`MonoRunTotal` is it at every state).  The run reads
 the callees' needs from the cache, and at a `PGood6` state that no poke reaches nothing bounds
-them (`Comp.call_unalloc`), so the leaf is to be asked where the cache is the compiler's own. -/
-def MonoRunTotalOn (D : PSt → Prop) : Prop :=
+them (`Comp.call_unalloc`), so the leaf is to be asked where the cache is the compiler's own.
+Since N10 (2026-12-04) `D` reads the key too, as `UnaryReturnsOn`: the one consumer
+(`unaryReturnsOn_of`) calls it at the pair it is given. -/
+def MonoRunTotalOn (D : PSt → Bell → Prop) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st b →
     PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
     (monoRun (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
       (sfSnd (codeNoun flagsOf st.long.code)) e.nomm).isSome
 
-theorem monoRunTotal_iff : MonoRunTotal ↔ MonoRunTotalOn fun _ => True :=
+theorem monoRunTotal_iff : MonoRunTotal ↔ MonoRunTotalOn fun _ _ => True :=
   ⟨fun h st b e COLE NM CA need sure sof _ => h st b e COLE NM CA need sure sof,
     fun h st b e COLE NM CA need sure sof => h st b e COLE NM CA need sure sof trivial⟩
 
@@ -326,15 +329,15 @@ def UnaryReturnsOn (Ar : ArmsP) (D : PSt → Bell → Prop) : Prop :=
     (Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache).isSome
 
 /-- The model form gives the pill form at the pairs of `D`, with K's record at those pairs (the
-model leaf at the states that have such a pair). -/
+model leaf at the same pairs). -/
 theorem unaryReturnsOn_of {Ar : ArmsP} {D : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf OptTotal D) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hT : MonoRunTotalOn fun st => ∃ b, D st b) : UnaryReturnsOn Ar D := by
+    (hT : MonoRunTotalOn D) : UnaryReturnsOn Ar D := by
   intro st b e hD hg hh he
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hD hg hh he hcole
   rw [hUA, compileUnaryP_isSome hFL hg hh he hcole H]
-  exact hT st b e COLE NM CA need sure sof ⟨b, hD⟩ hg hh he hcole H
+  exact hT st b e COLE NM CA need sure sof hD hg hh he hcole H
 
 /-- The leaf at every pair gives it at the pairs of `D`. -/
 theorem unaryReturnsOn_all {Ar : ArmsP} (hT : UnaryReturns Ar) (D : PSt → Bell → Prop) : UnaryReturnsOn Ar D :=
@@ -423,9 +426,9 @@ theorem straightReturns : StraightReturns := straightReturns_of runEnds
 `0` and the callees' code entries (in the record: `HintOkM`, `DirOk`, and `CodeClosed` of `PGood6`),
 and for each direct callee a need that `+need-ord-alloc-regs` accepts (`Comp.OrdAlloc`), which NO
 field of the record gives (`CalleeNeedsAlloc`, `recordRunPre_of`). -/
-def RecordRunPre (D : PSt → Prop) : Prop :=
+def RecordRunPre (D : PSt → Bell → Prop) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st b →
     PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
@@ -441,10 +444,16 @@ it), and `+bake-need-ord` / `+need-to-ordered` give no such pair; no field of `P
 record says so.  Checked on the real compiler (`tools/hoon/ordalloc.hoon`): after every poke of
 102,120 cases with 262,444 `%dire` (and 2,300 cases through rings, 40 `%full` in a row), every need
 of `nary.cache` and `mono.cache` passes the two asserts (341,166 needs, 27,334 with a `[%none ~]`
-part). -/
-def CalleeNeedsAlloc (D : PSt → Prop) : Prop :=
+part).
+
+N10 (2026-12-04): `D` is a class of PAIRS (state, key), and the leaf is asked at the key `b` whose
+run reads the callees' needs.  Until then `D` was a class of states (`UnaryRunAt Ar`: a poke runs
+the gate at SOME bell) and the leaf was asked at EVERY key of such a state (X5 2.2); the consumers
+(`recordRunPre_of`, `monoRunTotalOn_of_leaves`, `unaryReturnsOn_of`) pass the pair on, and the
+last one is called at `UnaryRun Ar st b`. -/
+def CalleeNeedsAlloc (D : PSt → Bell → Prop) : Prop :=
   ∀ (st : PSt) b (e : VarEntry FinMap) (COLE NM CA : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st →
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), D st b →
     PGood6 OptTotal st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
     GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) e.nomm.noHint →
@@ -598,7 +607,7 @@ theorem runPre_of_hint {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} (h
 
 /-- **`RecordRunPre D` from the cache invariant**: the class and the callees with a need are in K's
 record (`hint` / `dir`, `callees`), the callees' code entries are `CodeClosed` of `PGood6`. -/
-theorem recordRunPre_of {D : PSt → Prop} (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+theorem recordRunPre_of {D : PSt → Bell → Prop} (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hA : CalleeNeedsAlloc D) : RecordRunPre D := by
   intro st b e COLE NM CA need sure sof hD hg hh he hcole H
   have hA' := hA st b e COLE NM CA need sure sof hD hg hh he hcole H
@@ -638,12 +647,13 @@ theorem monoRun_isSome {env : Comp.CallEnv} {snd : Nomm → NeedOrd → Bool} {n
 
 /-- **`MonoRunTotal` at the states of `D` from the two leaves** (`+to-straight` returns, K's record
 gives `RunPre`). -/
-theorem monoRunTotalOn_of_leaves {D : PSt → Prop} (hs : StraightReturns) (hr : RecordRunPre D) : MonoRunTotalOn D :=
+theorem monoRunTotalOn_of_leaves {D : PSt → Bell → Prop} (hs : StraightReturns) (hr : RecordRunPre D) : MonoRunTotalOn D :=
   fun st b e COLE NM CA need sure sof hD hg hh he hcole H =>
     monoRun_isSome hs (hr st b e COLE NM CA need sure sof hD hg hh he hcole H)
 
-/-- **The states at which a poke runs `+compile-unary`** (`UnaryRun` at some bell): where the top
-theorem uses `UnaryReturnsOn`. -/
+/-- **The states at which a poke runs `+compile-unary`** (`UnaryRun` at some bell).  Until N10
+(2026-12-04) the class of `CalleeNeedsAlloc` in the top theorem, which now asks it at the pairs
+`UnaryRun Ar`; kept for `Glue/TopClassCheck.lean` (no other user). -/
 def UnaryRunAt (Ar : ArmsP) (st : PSt) : Prop := ∃ b, UnaryRun Ar st b
 
 /-- **`UnaryReturnsOn` at the pairs where a poke runs `+compile-unary`** (`UnaryRun`), from
@@ -651,7 +661,7 @@ def UnaryRunAt (Ar : ArmsP) (st : PSt) : Prop := ∃ b, UnaryRun Ar st b
 theorem unaryReturnsOn_run {Ar : ArmsP} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar))
     (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hs : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRunAt Ar)) : UnaryReturnsOn Ar (UnaryRun Ar) :=
+    (hs : StraightReturns) (hA : CalleeNeedsAlloc (UnaryRun Ar)) : UnaryReturnsOn Ar (UnaryRun Ar) :=
   unaryReturnsOn_of hUA hGR hFL (monoRunTotalOn_of_leaves hs (recordRunPre_of hFL hA))
 
 /-- The pill form gives the model form (at every record: the gate is the run). -/
@@ -761,3 +771,23 @@ theorem answers17_refS {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun No
 end Glue
 end SkaModel
 end Formalization
+
+-- N10 (2026-12-04): the statements changed with `CalleeNeedsAlloc` (a class of pairs)
+open Formalization SkaModel Glue in
+#check @Glue.CalleeNeedsAlloc
+open Formalization SkaModel Glue in
+#check @Glue.RecordRunPre
+open Formalization SkaModel Glue in
+#check @Glue.MonoRunTotalOn
+open Formalization SkaModel Glue in
+#check @Glue.monoRunTotal_iff
+open Formalization SkaModel Glue in
+#check @Glue.unaryReturnsOn_of
+open Formalization SkaModel Glue in
+#check @Glue.recordRunPre_of
+open Formalization SkaModel Glue in
+#check @Glue.monoRunTotalOn_of_leaves
+open Formalization SkaModel Glue in
+#check @Glue.unaryReturnsOn_run
+open Formalization SkaModel Glue in
+#print axioms Glue.unaryReturnsOn_run

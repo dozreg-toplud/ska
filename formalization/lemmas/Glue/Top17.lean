@@ -30,7 +30,7 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF FinMap Tarjan
 theorem full17_top (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass}
     (hD : DireParts ArP)
     (hO : OptRing ArP) (hQ : SndFrame ArP inlP) (hK : ClassLeavesH CSet libP FM FN)
-    (hA : CalleeNeedsAlloc (UnaryRunAt ArP))
+    (hA : CalleeNeedsAlloc (UnaryRun ArP))
     (hT : FinTabOK T F FM FN (TabReach ArP)) : Ska.Full :=
   full17_inst T F (spJetReach_of (anaRegsGood_of_fast envP rfl regFast_keeps_ok)) hD (gateRest8All_of_finTab hT) hO hQ hK hA hT
 
@@ -40,3 +40,5 @@ end Formalization
 
 open Formalization SkaModel Glue in
 #print axioms Glue.full17_top
+open Formalization SkaModel Glue in
+#check @Glue.full17_top
