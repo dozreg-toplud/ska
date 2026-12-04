@@ -204,26 +204,30 @@ theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell →
 /-- **`OneRunS` at a callee with no soft event from the per-call step at `mono` `|`** (K21): the
 state facts (`InlGateSt`, `CodeAna` of the code table), facts `F` / `K` of the callees of
 the nomm's direct calls (`hintBells`, `hintKeyBells`), the code entries of the constant `%mean`
-traps, no soft event (`HintNoSoft`), and the step `hstep`: at every miss rest, `CallOkTNG` of one
-direct call at `EMD` / `ExtE EMD` from its callee's facts.  `+sound` is `sfSnd CODE`
-(`hintSoundM_of_ana`), `hd` of `oneRunS_of_hint` is `hintCallsM_of_E` at `mono` `|`.  For a callee
-WITH a direct call the step needs the induction hypothesis of the height induction (`CCBelowD`),
-which `OneCalleeS` does not pass yet. -/
+traps, a constant at every `%mean` and a per-call fact `Q` at every direct call (`HintAll`; K25:
+`Q` is free, `HintNoSoft` is the instance "`sof` false at a call with no key"), and the step
+`hstep`: at every miss rest, `CallOkTNG` of one direct call at `EMD` / `ExtE EMD` from its callee's
+facts and `Q`.  `+sound` is `sfSnd CODE` (`hintSoundM_of_ana`), `hd` of `oneRunS_of_hint` is
+`hintCallsM_of_E` at `mono` `|`.  For a callee WITH a direct call the step is `callOkTNG_one`
+(`CompSccOfSoftCall.lean`, K25), under the induction hypothesis of the height induction
+(`CCBelowD`), which `OneCalleeS` passes. -/
 theorem oneRunS_of_step {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
     (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true) (hana : CodeAna CODE)
-    {F K : Bell → Prop} (hF : ∀ c, F c → ∃ v, codeOf CODE c = some v)
+    {F K : Bell → Prop} {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
+    (hF : ∀ c, F c → ∃ v, codeOf CODE c = some v)
     (hstep : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
       ∀ (ms : Option Nomm) (p q : Nomm) (c : Bell) (k : Option Noun), F c → ((∀ u v, k ≠ some (C u v)) → K c) →
         CallCode CODE envb p → CallCode CODE envb q → (∀ nb, SoundFarRet (made p ms) nb CODE) →
-        (k = Option.none → ∀ nb, envb.need c = some nb → envb.sof (made p ms) p q c nb = false) →
+        Q ms p q c k →
         CallOkTNG envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
           (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x)) ms p q c k)
     (hb : ∀ c ∈ hintBells nm, F c) (hk : ∀ c ∈ hintKeyBells nm, K c)
-    (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c) (hns : HintNoSoft envb Option.none nm) :
+    (hmean : ∀ c ∈ meanBells nm, CodePure CODE envb c)
+    (hns : HintAll Q (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf := by
   have hd : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
       HintCallsM false envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
@@ -251,6 +255,7 @@ theorem oneRunS_of_noCall {code : Bell → Option Nomm} {calls : Bell → Bell �
     (hns : HintNoSoft envb Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
   oneRunS_of_step G env envb b nm P Pf hPb hsc hinl st hst hn hana (F := fun _ => False) (K := fun _ => True)
+    (Q := fun ms p q c k => k = Option.none → ∀ nb, envb.need c = some nb → envb.sof (made p ms) p q c nb = false)
     (fun _ h => h.elim) (fun _ _ _ _ _ _ _ _ h => h.elim) (by rw [hnc]; intro c h; cases h) (fun _ _ => trivial)
     hmean hns
 
