@@ -3,6 +3,7 @@ import lemmas.Ska.SccLoopHintData
 import lemmas.Ska.SofModel
 import lemmas.Ska.CompRingRunH
 import lemmas.Ska.CompEnvCongr
+import lemmas.Ska.TabModel
 
 /-! # The soft model `finishLFCS2` at HINTED n-ary members, against the real compiler (track I8)
 
@@ -249,5 +250,78 @@ def inCode (r : DoneRec) : Bool :=
 #guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && !inCode r).map (·.2) =
   [1, 7, 10, 13, 17, 23, 27, 31, 34, 35, 37, 38, 41, 45]
 #guard (HintData.recs.filter fun r => !oneNoSelf r).all inCode
+
+/-! ## The static facts of the direct calls of a one-bell callee (track K25)
+
+`Compiler.oneRunS_of_calls` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
+whose nomm holds a direct call from static facts of each call `[%2 p q [~ c key]]` of the nomm
+(`OneCallOk`, `SofOffTest`, under hints too, at the `sup` its run gets).  Here they are evaluated on
+the dump at every direct call of the 47 compiles, the environment `envT` as above (its `sof` is
+the COMPILER's: true at the callees of the dumped soft entries): the callee has a code entry
+(`CodePure`); its flag in the views is the entry's (`envb.cod c = some (envb.pure c)`); it has no
+ring (so `RinAt`'s "no hot driver" asks nothing); it is not a member of the SCC in progress (what
+`ht c < ht b` says on a table whose heights are constant on SCCs); its need is known (`K c`, and
+the `nary.cache` entry `D c` stands for); **`SofIsTest`**: with no key, the compiler's `sof` at the
+callee IS the model's test `sofTest` with `+sound-far` at depth 3 on the dumped code table, the
+flags and the sure needs of the views; `sof` is `|` (no soft event); the call has no memo key.
+What the dump cannot say: that the views are the caller's (`envb.need c = env.need c`, the views
+ARE the cache's entries), and the table's `D` and `ht`. -/
+
+/-- The direct calls of a nomm, under hints too, each with the `sup` its run gets (the recursion of
+`Compiler.HintAll`): `(sup, p, q, callee, key)`. -/
+def dirCallsL : Option Nomm → Nomm → List (Option Nomm × Nomm × Nomm × Bell × Option Noun)
+  | ms, Nomm.cons p q => dirCallsL ms p ++ dirCallsL ms q
+  | ms, Nomm.n2 p q Option.none => dirCallsL ms p ++ dirCallsL ms q
+  | ms, Nomm.n2 p q (some (b, k)) => (ms, p, q, b, k) :: (dirCallsL ms p ++ dirCallsL ms q)
+  | ms, Nomm.n3 p => dirCallsL ms p
+  | ms, Nomm.n4 p => dirCallsL ms p
+  | ms, Nomm.n5 p q => dirCallsL ms p ++ dirCallsL ms q
+  | ms, Nomm.n6 p q r => dirCallsL ms p ++ dirCallsL ms q ++ dirCallsL ms r
+  | ms, Nomm.n7 p q => dirCallsL ms p ++ dirCallsL (some p) q
+  | ms, Nomm.n10 _ v q => dirCallsL ms v ++ dirCallsL ms q
+  | ms, Nomm.n11s _ q _ => dirCallsL ms q
+  | ms, Nomm.n11d _ h q _ => dirCallsL ms h ++ dirCallsL ms q
+  | ms, Nomm.n12 p q => dirCallsL ms p ++ dirCallsL ms q
+  | ms, Nomm.mean p _ q _ _ => dirCallsL ms p ++ dirCallsL ms q
+  | _, _ => []
+
+/-- Per direct call of the compile's nomm: `[code entry, flag, no ring, not a member, need known,
+SofIsTest, sof is |, no memo key]`. -/
+def callConj (r : DoneRec) : List (List Bool) :=
+  match decode r with
+  | none => []
+  | some d =>
+    let e := envT r d
+    (dirCallsL Option.none d.nm).map fun (ms, p, q, c, k) =>
+      [ (codeTab.find? (·.1 == c.toNoun)).isSome,
+        e.cod c == some (e.pure c),
+        (e.ring c).isNone,
+        !(d.mem.any (·.bell == c.toNoun)),
+        (e.need c).isSome,
+        match k, e.need c with
+        | Option.none, some nb => e.sof (made p ms) p q c nb == sofTest sndT e.cod e.sure (made p ms) p q c nb
+        | _, _ => true,
+        match k, e.need c with
+        | Option.none, some nb => !(e.sof (made p ms) p q c nb)
+        | _, _ => true,
+        k.isNone ]
+
+-- the direct calls: 40 at the 47 compiles, one at most per compile
+#guard HintData.recs.map (fun r => (callConj r).length) = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0,
+  1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 1]
+-- the one-bell compiles with a direct call and no soft event (K20's census): four
+#guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && r.soft.isEmpty && !(callConj r).isEmpty).map (·.2)
+  = [34, 35, 37, 38]
+-- THE CHECK: there every static fact of `oneRunS_of_calls` holds at the direct call
+#guard (HintData.recs.filter fun r => oneNoSelf r && r.soft.isEmpty).all fun r =>
+  (callConj r).all (· == [true, true, true, true, true, true, true, true])
+-- at EVERY direct call of the corpus (soft calls and calls of a member too): the code entry, the flag,
+-- no ring, the need, no key, and the compiler's `sof` is the model's test (`true` at the 33 soft
+-- calls: the test is read both ways)
+#guard HintData.recs.all fun r => (callConj r).all fun l =>
+  l.take 3 == [true, true, true] && (l.drop 4).take 2 == [true, true] && l.drop 7 == [true]
+#guard ((HintData.recs.map callConj).flatten.filter fun l => (l.drop 6).take 1 == [false]).length = 33
+-- the callee is outside the SCC at every one-bell compile, a member at the 14 loop compiles
+#guard HintData.recs.all fun r => (callConj r).all fun l => (l.drop 3).take 1 == [oneNoSelf r]
 
 end Formalization.SkaModel.SccLoop.HintCheck

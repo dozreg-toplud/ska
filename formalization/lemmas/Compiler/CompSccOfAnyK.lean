@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccLoopMemStep
 import lemmas.Compiler.CompRunTNClass
 import lemmas.Compiler.CompSccLoopPrint
 import lemmas.Compiler.CompUnaryDirG
+import lemmas.Compiler.CompRunTNGClass
 
 /-!
 # The gate with callees of any SCC, the loop's `hloop` at `AgreeIP` (README Gaps 19 (g))
@@ -366,13 +367,109 @@ theorem sureNoun_agreeIP {env : CallEnv} {P : Noun → Prop} {b : Bell} {x : Gen
   · exact ⟨{ env with sure := fun _ => NeedOrd.none }, SU, h31, Or.inr ⟨h0, rfl⟩⟩
   · exact ⟨env, SU, h31, Or.inl (by rw [hv, (hag b v hv hnp).1])⟩
 
+/-- `CallNounMTG` at no ring is `CallNounMT` (the converse of `callNounMTG_of_mt`: `RinAt` at `~`
+holds the `~` entry of `call.cole` and `jets-hot`). -/
+theorem callNounMT_of_g {ctx : Noun} {msup : Option Nomm} {p q : Nomm} {b : Bell} {nb : NeedOrd} {sur : Noun}
+    {x x' : GenRest} {mono SOF : Noun} {rin key : Option Noun} (hr : rin = Option.none)
+    (h : CallNounMTG msup ctx p q b nb sur x x' mono SOF rin key) :
+    CallNounMT msup ctx p q b nb sur x x' mono SOF key := by
+  subst hr
+  obtain ⟨cole, jh, h1, h2, h3, -⟩ := h.cole
+  exact ⟨⟨cole, h1, h3⟩, ⟨jh, h2⟩, h.need, h.sure, h.sof⟩
+
+
+/-- **`CallOkTNG` of a call outside the SCC at `AgreeIP`, through the callee's ring** (K25: the
+general per-call lemma at `mono` `|` inside a loop; `callOkTG_of_E` is its twin at `&`), at the memo
+key `key`: a hit reads the cache; a miss compiles the callee's SCC (`CalleeCompiledP` at the bells
+in progress `Pe`) and then hits.  The callee's ring is any ring noun with its `call.cole` entry and
+no hot driver (`RinOkN`, `RinAt`; `+callee-need` through a ring is `cne_stepR`).  `E` holds
+`AgreeIP` at `Pe`, the rest predicate `R` and the bells `Pf ⊇ Pe` missing in `nary.cache`, and a
+nested miss keeps it (`hstep`); the run's `envR` agrees with the cache's `envA` at `b` outside `Pf`.
+On a cell key the need is `this` and not read (no miss, no `CalleeCompiledP`), `+callee-sure` reads
+`sure.cache` (`sureNoun_agreeIP`, `b` not in progress).  The push of `sof` is `|` at every key
+(`sof_key`); with no key it is the hypothesis `hsof`, on the subject that holds the ring
+(`sof_off_ana` of `CompSofValue.lean` gives it from the model fact).  The second conjunct is the
+old conclusion `CallOkTN` where the callee has no ring: `CallOkTN` also holds the re-read of the
+callee at the new rest (`CallNounM` at `x'`), which `CallOkTNG` dropped, so it does not follow
+from the first conjunct; the proof has both at every rest (`core`). -/
+theorem callOkTNG_of_IP {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR envA : CallEnv} {cod : Noun}
+    {E : GenRest → Prop} {Pe Pf : Noun → Prop} {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm}
+    {b : Bell} {nb : NeedOrd} {key : Option Noun}
+    (hcd : CodePure cod envR b) (hc : envR.cod b = some (envR.pure b)) (hro : RinOkN (envR.ring b))
+    (hra : RinAt ctx b (envR.ring b))
+    (hnb : memoNeed key (envR.need b) = some nb)
+    (hsf : key = Option.none → envR.sof (made p msup) p q b nb = false)
+    (hsof : key = Option.none → ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
+      nock (C (envR.sure b).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id (envR.ring b)) (C PV (crSubj (A 1)
+        (crdN p q b) goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 1))
+    {SCC : Noun} (hS : slot? 12 ctx = some SCC) (hin : hasInF mugF b.toNoun SCC = some false)
+    (hag : ¬ Pf b.toNoun → envR.need b = envA.need b ∧ envR.sure b = envA.sure b)
+    (hEA : ∀ x, E x → AgreeIP envA Pe x) (hER : ∀ x, E x → R x)
+    (hEf : ∀ x, E x → ∀ NR, slot? 2 x.cache = some NR → ∀ k, Pf k → getF mugF k NR = some (A 0))
+    (hPe : ∀ k, Pe k → Pf k)
+    (hstep : ∀ x x', E x → Ext x x' → AgreeIP envA Pe x' → R x' → E x')
+    (hcc : (∀ c d, key ≠ some (C c d)) → CalleeCompiledP envA R Pe ctx b nb)
+    (hpf : (∃ c d, key = some (C c d)) → ¬ Pf b.toNoun) :
+    CallOkTNG envR cod ctx E (ExtE E) msup p q b key ∧
+      (envR.ring b = Option.none → CallOkTN envR cod ctx E (ExtE E) msup p q b key) := by
+  have hsk : (key.isNone && envR.sof (made p msup) p q b nb) = false := by
+    cases key with
+    | none => simpa using hsf rfl
+    | some k => rfl
+  have core : ∀ x, x.NoSoft → E x → ∃ x' sur, ExtE E x x' ∧
+      CallNounMTG msup ctx p q b nb sur x x' (A 1) (A 1) (envR.ring b) key ∧
+      CallNounMTG msup ctx p q b nb sur x' x' (A 1) (A 1) (envR.ring b) key := by
+    intro x _ hE
+    by_cases hkc : ∃ c d, key = some (C c d)
+    · have hnp := hpf hkc
+      obtain ⟨c, d, rfl⟩ := hkc
+      obtain ⟨env', hsn⟩ := sureNoun_agreeIP (b := b) (hEA x hE) (fun h => hnp (hPe _ h))
+      have hm : CallNounMTG msup ctx p q b nb (env'.sure b).toNoun x x (A 1) (A 1) (envR.ring b) (some (C c d)) :=
+        ⟨hra, ⟨(Option.some.inj hnb).symm, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env' b x hsn,
+          fun g => sof_key (C c d) _ _ _ nb msup p q b g x⟩
+      exact ⟨x, _, ⟨ext_refl x, id⟩, hm, hm⟩
+    have hk : ∀ c d, key ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+    have hnb0 : envR.need b = some nb := by rw [← memoNeed_cne hk (envR.need b)]; exact hnb
+    have hcc := hcc hk
+    have hnpf : ∀ y NR u, E y → slot? 2 y.cache = some NR → getF mugF b.toNoun NR = some (C (A 0) u) →
+        ¬ Pf b.toNoun := by
+      intro y NR u hy hN hu hp
+      rw [hEf y hy NR hN _ hp] at hu; cases hu
+    have hso : ∀ (y : GenRest) (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
+        nock (C (envR.sure b).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id (envR.ring b)) (C PV (crSubj (A 1)
+          (crdN p q b (unitNoun id key)) goalN regionN (unitNoun Nomm.toNoun msup) (compCore g y ctx)))))))) crDKc6
+          = some (A 1) := fun y g => by
+      cases key with
+      | none => exact hsof rfl y g
+      | some k => exact sof_key k _ _ _ nb msup p q b g y
+    have rd : ∀ y, NeedRead ctx y b nb → SureNoun envR b y →
+        CallNounMTG msup ctx p q b nb (envR.sure b).toNoun y y (A 1) (A 1) (envR.ring b) key := fun y hr hs =>
+      ⟨hra, keyNeed_of_cne hk (cne_stepR h7 b nb y y _ hra (NeedStep.read hr)),
+        csu_gate (comp_ctx_pill ctx h7).1 envR b y hs, hso y⟩
+    obtain ⟨_, NR, MO, SC, INL, SU, hcx, hnm, -⟩ := hEA x hE
+    have hNR : slot? 2 x.cache = some NR := by rw [hcx]; simp [cacheN, nock_exec]
+    rcases getF_cases (k := b.toNoun) hnm with h0 | ⟨u, hu⟩
+    · obtain ⟨CA', hmiss, hext, hA', hR', N', u', hN', hu'⟩ :=
+        hcc x NR MO SC (C INL SU) (hEA x hE) (hER x hE) hcx h0
+      have hE' := hstep x _ hE hext hA' hR'
+      have hpf := hnpf _ N' u' hE' hN' hu'
+      obtain ⟨hr', hs'⟩ := hit_of_agreeIP hS hin hnb0 (hag hpf) hA' (fun h => hpf (hPe _ h)) hN' hu'
+      have hm := rd _ hr' hs'
+      exact ⟨_, _, ⟨hext, fun _ => hE'⟩,
+        ⟨hra, keyNeed_of_cne hk (cne_stepR h7 b nb x _ _ hra (NeedStep.miss hS hin hcx h0 hmiss)), hm.sure, hm.sof⟩, hm⟩
+    · have hpf := hnpf x NR u hE hNR hu
+      obtain ⟨hr, hs⟩ := hit_of_agreeIP hS hin hnb0 (hag hpf) (hEA x hE) (fun h => hpf (hPe _ h)) hNR hu
+      exact ⟨x, _, ⟨ext_refl x, id⟩, rd x hr hs, rd x hr hs⟩
+  refine ⟨⟨hcd, hc, hro, nb, hnb, hsk, fun x hx hE => ?_⟩, fun hri => ⟨hcd, hc, hri, nb, hnb, hsk, fun x hx hE => ?_⟩⟩
+  · obtain ⟨x', sur, hY, hT, -⟩ := core x hx hE
+    exact ⟨x', sur, hY, hT⟩
+  · obtain ⟨x', sur, hY, hT, hM⟩ := core x hx hE
+    have hM' := callNounMT_of_g hri hM
+    exact ⟨x', sur, hY, callNounMT_of_g hri hT, ⟨hM'.cole, hM'.hot, hM'.need, hM'.sure, hM'.sof⟩⟩
+
 /-- **`CallOkTN` of a call outside the SCC at `AgreeIP`** (`callOkTN_of_E` inside a loop), at the
-memo key `key`: a hit reads the cache; a miss compiles the callee's SCC (`CalleeCompiledP` at the
-bells in progress `Pe`) and then hits.  `E` holds `AgreeIP` at `Pe`, the rest predicate `R` and
-the bells `Pf ⊇ Pe` missing in `nary.cache`, and a nested miss keeps it (`hstep`); the run's
-`envR` agrees with the cache's `envA` at `b` outside `Pf`.  On a cell key the need is `this` and
-not read (no miss, no `CalleeCompiledP`), `+callee-sure` reads `sure.cache` (`sureNoun_agreeIP`,
-`b` not in progress); the push of `sof` is `|` at every key (`sofN_key`). -/
+memo key `key`: the instance of `callOkTNG_of_IP` at a callee with no ring (`hri`, the `~` entry
+`hcole`, `hhot`), the push of `sof` as `SofRetN`. -/
 theorem callOkTN_of_IP {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR envA : CallEnv} {cod : Noun}
     {E : GenRest → Prop} {Pe Pf : Noun → Prop} {R : GenRest → Prop} {msup : Option Nomm} {p q : Nomm}
     {b : Bell} {nb : NeedOrd} {key : Option Noun}
@@ -389,42 +486,9 @@ theorem callOkTN_of_IP {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR envA :
     (hstep : ∀ x x', E x → Ext x x' → AgreeIP envA Pe x' → R x' → E x')
     (hcc : (∀ c d, key ≠ some (C c d)) → CalleeCompiledP envA R Pe ctx b nb)
     (hpf : (∃ c d, key = some (C c d)) → ¬ Pf b.toNoun) :
-    CallOkTN envR cod ctx E (ExtE E) msup p q b key := by
-  by_cases hkc : ∃ c d, key = some (C c d)
-  · have hnp := hpf hkc
-    obtain ⟨c, d, rfl⟩ := hkc
-    refine ⟨hcd, hc, hri, nb, hnb, rfl, fun x _ hE => ?_⟩
-    obtain ⟨env', hsn⟩ := sureNoun_agreeIP (b := b) (hEA x hE) (fun h => hnp (hPe _ h))
-    have hm : CallNounM msup ctx p q b nb (env'.sure b).toNoun x (A 1) (A 1) (some (C c d)) :=
-      ⟨hcole, hhot, ⟨(Option.some.inj hnb).symm, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env' b x hsn,
-        sofN_key (env := env') fun e => nomatch e⟩
-    exact ⟨x, _, ⟨ext_refl x, id⟩, callNounMT_of_m hm, hm⟩
-  have hk : ∀ c d, key ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
-  have hnb0 : envR.need b = some nb := by rw [← memoNeed_cne hk (envR.need b)]; exact hnb
-  have hcc := hcc hk
-  refine ⟨hcd, hc, hri, nb, hnb, ?_, fun x _ hE => ?_⟩
-  · cases key with
-    | none => simpa using hsf rfl
-    | some k => rfl
-  have hnpf : ∀ y NR u, E y → slot? 2 y.cache = some NR → getF mugF b.toNoun NR = some (C (A 0) u) →
-      ¬ Pf b.toNoun := by
-    intro y NR u hy hN hu hp
-    rw [hEf y hy NR hN _ hp] at hu; cases hu
-  obtain ⟨_, NR, MO, SC, INL, SU, hcx, hnm, -⟩ := hEA x hE
-  have hNR : slot? 2 x.cache = some NR := by rw [hcx]; simp [cacheN, nock_exec]
-  rcases getF_cases (k := b.toNoun) hnm with h0 | ⟨u, hu⟩
-  · obtain ⟨CA', hmiss, hext, hA', hR', N', u', hN', hu'⟩ := hcc x NR MO SC (C INL SU) (hEA x hE) (hER x hE) hcx h0
-    have hE' := hstep x _ hE hext hA' hR'
-    have hpf := hnpf _ N' u' hE' hN' hu'
-    obtain ⟨hr', hs'⟩ := hit_of_agreeIP hS hin hnb0 (hag hpf) hA' (fun h => hpf (hPe _ h)) hN' hu'
-    have hm := callNounN_of_read h7 hcole hhot hk hr' hs' fun e => hsof e ⟨CA', x.soft, x.sofs⟩
-    exact ⟨_, _, ⟨hext, fun _ => hE'⟩,
-      ⟨hcole, hhot, keyNeed_of_cne hk (cne_step h7 b nb x _ hcole hhot (NeedStep.miss hS hin hcx h0 hmiss)),
-        csu_gate (comp_ctx_pill ctx h7).1 envR b _ hs', sofN_key fun e => ⟨rfl, hsof e ⟨CA', x.soft, x.sofs⟩⟩⟩, hm⟩
-  · have hpf := hnpf x NR u hE hNR hu
-    obtain ⟨hr, hs⟩ := hit_of_agreeIP hS hin hnb0 (hag hpf) (hEA x hE) (fun h => hpf (hPe _ h)) hNR hu
-    have hm := callNounN_of_read h7 hcole hhot hk hr hs fun e => hsof e x
-    exact ⟨x, _, ⟨ext_refl x, id⟩, callNounMT_of_m hm, hm⟩
+    CallOkTN envR cod ctx E (ExtE E) msup p q b key :=
+  (callOkTNG_of_IP h7 hcd hc (by rw [hri]; trivial) (by rw [hri]; exact rinAt_none hcole hhot) hnb hsf
+    (fun e x => by rw [hri]; exact hsof e x) hS hin hag hEA hER hEf hPe hstep hcc hpf).2 hri
 
 /-- **`NeedRead` at a member from `MlExact`** (the context `memDCtx` of `member`, `top` `~`): an
 entry of `map-local` is read (`loc`), and with none the `top` `~` gives `[%none ~]`. -/
