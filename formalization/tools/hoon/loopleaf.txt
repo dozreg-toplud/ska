@@ -1,0 +1,28 @@
+loopleaf.py (track I25): the pill-side statements of the loop, executed at every call of
+`member` (fields: the docstring of tools/hoon/loopleaf.py).  A pair is one call of `member`.
+
+== regsmall (two equal evaluations, the first kept)
+`+compile-scc-in`: 0 hits, 55 misses (55 one-member, 0 multi-member; 24 nested under an open one)
+| statement | pairs run | with bells in progress | failing |
+|---|---|---|---|
+| `sweepMay` (static: `inl`, `ikeep`, callees not in progress) | 19 | 19 | 0 |
+| `sweepMust` (the same) | 38 | 38 | 0 |
+| `doneCall` (the `%done` run of a member of a swept SCC) | 19 | 19 | 0 |
+| the `%done` run of a one-bell SCC with no sweep (K's `OneRunS`; not `LoopOwn`) | 36 | 5 | 0 |
+outside callees at the sweeps: 20 (may) + 40 (must); new `nary` keys during `%done` runs: 28
+`%mean` bells outside the SCC with a CONSTANT trap (`mean-konst`: the compiler reads no need of them) at the sweeps: 7 (may) + 14 (must); at the `%done` calls of swept SCCs 7 such bells at 5 calls have NO `nary` entry after the run (one-bell: 4 at 4)
+`sweepcls.py` clauses at 57 sweep compiles (27 with a `%11`, 15 with a `%mean`): ax6 0/75 false, sf6 0/75 false, sf11 0/42 false, sfm 0/21 false, mp 0/21 false, cc 0/96 false, jet 0/96 false, nokey 0/96 false, soft 0/96 false, void 0/96 false
+no field false.
+
+== loopscc (two equal evaluations, the first kept)
+`+compile-scc-in`: 0 hits, 30 misses (18 one-member, 12 multi-member; 12 nested under an open one)
+| statement | pairs run | with bells in progress | failing |
+|---|---|---|---|
+| `sweepMay` (static: `inl`, `ikeep`, callees not in progress) | 33 | 18 | 0 |
+| `sweepMust` (the same) | 54 | 30 | 0 |
+| `doneCall` (the `%done` run of a member of a swept SCC) | 33 | 18 | 0 |
+| the `%done` run of a one-bell SCC with no sweep (K's `OneRunS`; not `LoopOwn`) | 9 | 0 | 0 |
+outside callees at the sweeps: 48 (may) + 72 (must); new `nary` keys during `%done` runs: 18
+`%mean` bells outside the SCC with a CONSTANT trap (`mean-konst`: the compiler reads no need of them) at the sweeps: 24 (may) + 36 (must); at the `%done` calls of swept SCCs 24 such bells at 24 calls have NO `nary` entry after the run (one-bell: 0 at 0)
+`sweepcls.py` clauses at 87 sweep compiles (60 with a `%11`, 60 with a `%mean`): ax6 0/147 false, sf6 0/147 false, sf11 0/88 false, sfm 0/60 false, mp 0/60 false, cc 0/147 false, jet 0/147 false, nokey 0/147 false, soft 0/147 false, void 0/147 false
+no field false.
