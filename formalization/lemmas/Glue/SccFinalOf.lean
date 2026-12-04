@@ -176,25 +176,17 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
 
 /-! ## The loop -/
 
-/-- **The hypotheses of the loop gate `csi_gate_ranked_soft2F` at a sample, each a named leaf**, and
-the two leaves beyond the gate.  `ranked`, `sweepMay`, `sweepMust`, `doneCall` are the gate's own
-(the model's ranking; track A's sweeps; K's run link and the model's answers per `%done` call);
-`sam` .. `q0` are the side facts of the sample.  `fdata`: `F` admits the data of the `%done`
-compile of a member (`FinAt`: the run, its shape, the finish) at the state the model's final pass
-has reached before that member, from the state `sw` the model's sweeps left (track I14: before, at
-any state of the model), and the bell is a key of `code`.  `nested`: the cache the gate returns keeps `mono.cache`, and every pair
-of its `nary.cache` that is no pair of the returned map is an old one or a `FinW` (the entries a
-nested compile of a callee's SCC wrote during the member runs: the rest predicate `RK` does not
-say what they are).  It is stated of the gate's product, not of every cache with `QK`: of those it
-would be false. -/
-structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR : Noun) (r : RealCfg) (xs : ShapeX)
-    (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv) (SC0 : Noun)
+/-- **The side facts of the sample of the loop gate** (track I14: cut out of `LoopHyp`, which
+`extends` it): what `csi_gate_ranked_soft2F` asks of the nouns of the sample, of the configuration
+and of the start state, beside its gates.  `loopSide_of` (`Glue/SccFinalSide.lean`) derives all of
+them from the invariant of the cache (`AgreeIP`, `RK`), the `sccs` entry of the SCC and the rings of
+`call.cole`. -/
+structure LoopSide (snd : Nomm → NeedOrd → Bool) (SCC CODE JETS CALLS JH NARY CR : Noun) (r : RealCfg) (xs : ShapeX)
+    (order : List Noun) (kids : Noun → List Noun) (env : Comp.CallEnv) (SC0 : Noun)
     (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop where
-  ranked : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids))
   sam : SamOK SCC CALLS NARY
   miss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)
-  loop : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n
-  cfg : CfgOf (cfgRealSS2 r xs (snP st.long) order kids) SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
+  cfg : CfgOf (cfgRealSS2 r xs snd order kids) SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
   bell : ∀ k ∈ tapList SCC, ∃ b' : Bell, b'.toNoun = k
   mem : ∀ b ∈ r.scc, b ∈ tapList SCC
   fresh : ∀ b ∈ r.scc, ∀ N u, slot? 31 x.cache = some N → getF mugF b N ≠ some (C (A 0) u)
@@ -206,6 +198,28 @@ structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR 
   coleEnv : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b))
   set : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))
   code : CodeNomms xs.cod CODE
+  cell : ∀ CA, QK env (Compiler.RK SC0 inl) P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR
+  ml0 : ∀ b, st0.ml b = none
+  sure0 : SureHolds r.scc st0.sure (C NARY CR)
+  q0 : QK env (Compiler.RK SC0 inl) P SCC x (C NARY CR)
+
+/-- **The hypotheses of the loop gate `csi_gate_ranked_soft2F` at a sample, each a named leaf**, and
+the two leaves beyond the gate.  `ranked`, `sweepMay`, `sweepMust`, `doneCall` are the gate's own
+(the model's ranking; track A's sweeps; K's run link and the model's answers per `%done` call);
+`sam` .. `q0` are the side facts of the sample (the record `LoopSide` below, which it extends).  `fdata`: `F` admits the data of the `%done`
+compile of a member (`FinAt`: the run, its shape, the finish) at the state the model's final pass
+has reached before that member, from the state `sw` the model's sweeps left (track I14: before, at
+any state of the model), and the bell is a key of `code`.  `nested`: the cache the gate returns keeps `mono.cache`, and every pair
+of its `nary.cache` that is no pair of the returned map is an old one or a `FinW` (the entries a
+nested compile of a callee's SCC wrote during the member runs: the rest predicate `RK` does not
+say what they are).  It is stated of the gate's product, not of every cache with `QK`: of those it
+would be false. -/
+structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR : Noun) (r : RealCfg) (xs : ShapeX)
+    (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv) (SC0 : Noun)
+    (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop
+    extends LoopSide (snP st.long) SCC CODE JETS CALLS JH NARY CR r xs order kids env SC0 inl P x st0 COLE where
+  ranked : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids))
+  loop : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n
   sweepMay : ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
     LoopRS r.scc (fun _ => []) nout (QK env (Compiler.RK SC0 inl) P SCC x) s.ml s.sure ML CACHE →
     SweepLeft r xs order kids inl P Mode.may (fun _ => NeedOrd.none) (A 0) s SCC CODE (C JETS CALLS) JH b ML CACHE
@@ -220,10 +234,6 @@ structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR 
     SweepLeft r xs order kids inl P Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0)) TOP s
       SCC CODE (C JETS CALLS) JH b ML CACHE
-  cell : ∀ CA, QK env (Compiler.RK SC0 inl) P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR
-  ml0 : ∀ b, st0.ml b = none
-  sure0 : SureHolds r.scc st0.sure (C NARY CR)
-  q0 : QK env (Compiler.RK SC0 inl) P SCC x (C NARY CR)
   fdata : ∀ (n : Nat) (sw : St Noun NeedOrd) (pre post : List Noun) (cape : Cape) (DATA FOL : Noun) (nm : Nomm)
     (ord : NeedOrd) (pes : Option NeedOrd),
     sweepsOf (cfgRealSS2 r xs (snP st.long) order kids) n st0 = some sw →
