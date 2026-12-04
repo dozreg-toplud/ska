@@ -302,7 +302,8 @@ theorem cr6tk_eq (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet
   have hwq := wh_gate ana q
   have hwr := wh_gate ana r
   have htho := tho_all laz
-  have hsl := sl_all hc x hx g laz
+  have hsl := sl_all hc x Lazy.noSoft (hhas_noSoft hx) g laz
+  rw [Lazy.softLess_noSoft] at hsl
   have hlg := lg_gate laz
   have hsf := sfk_all hc x hx g laz q.toNoun r.toNoun
   have hD1 := sl_at

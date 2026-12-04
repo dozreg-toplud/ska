@@ -62,29 +62,38 @@ theorem pf_noun (n : NextL CSet) (o : Nat) :
     (⟨n.laz, jmp0 o⟩ : NextL CSet).goal.toNoun = C (A 0x7478656e) (C n.laz.toNoun (C (A 0) (A o))) := by
   simp [NextL.goal, CGoalL.toNoun, Jmp.toNoun, jmp0, listNoun]
 
-/-- **The tail of phase S** (`cr6S9`): the test `(lazy-big (soft-less
-lazy))`, then `+copy`, or `+emit`, `+lazy-shut` and `+copy`, on the subject
-of phase S after the run of the test, given the side conditions of `+copy`
-(the registers of `nex-cond` and `lazy` below the counter and apart) and no
-look at axis `0` in `lazy`. -/
-theorem cr6s_tail (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF))
+/-- **The tail of phase S** (`cr6S9`) **at ANY answer `sf` of `(~(has by soft.gen) o)` and any
+outcome `k` of `+kern`** (track K37: the one text of the tail; `cr6s_tail` is its instance at no
+soft key against `kern`, `linkS_sixTail` of `CompRunStSix.lean` the one at the noun of a model soft
+map against `kernS`): the test `(lazy-big (soft-less lazy))`, then `+copy`, or `+emit`,
+`+lazy-shut` and `+copy`, given the side conditions of `+copy` (the registers of `nex-cond` and
+`lazy` below the counter and apart) and that `+kern` takes the counter as its register. -/
+theorem six_tail_gate (h7 : slot? 7 ctx = some compK) (x : GenRest) (sf : Nat → Bool)
+    (hhas : ∀ o, nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (sf o)))
+    (g : Gen (TreapMap mugF))
     (nexCond : NextL CSet) (lazy : Lazy CSet) (Y V6 V5 V4 V3 V2 V1 V0 B1 B2 SAM : Noun)
     (hf : ∀ r ∈ lregs nexCond.laz, r < g.re) (hs : ∀ r ∈ lregs lazy, r < g.re)
-    (ap : ∀ r ∈ lregs nexCond.laz, r ∉ lregs lazy) (hl : LAll CrLok lazy) :
+    (ap : ∀ r ∈ lregs nexCond.laz, r ∉ lregs lazy)
+    (k : Option (Nat × Gen (TreapMap mugF) × GenRest))
+    (hk : nock (C kernBat (C (C (A g.bo) lazy.toNoun) (compCore (cfEmitG ⟨[], [], Termin.hop nexCond.th⟩ g) x ctx)))
+      kernBat = k.map fun p => C (A p.1) (genNoun p.2.1 p.2.2))
+    (hkr : ∀ r g2 x2, k = some (r, g2, x2) → r = g.re ∧ g.re < g2.re) :
     nock (C nexCond.goal.toNoun (C (C lazy.toNoun Y) (C V6 (C V5 (C V4 (C V3 (C V2 (C V1 (C V0
       (C B1 (C B2 (C SAM (compCore g x ctx))))))))))))) cr6S9
-      = (sixTail nexCond lazy g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+      = if !(Lazy.lazyBig (Lazy.softLess sf lazy)) then
+          (copyL nexCond lazy g).map fun p => C p.1.goal.toNoun (genNoun p.2 x)
+        else k.bind fun q => (copyL ⟨nexCond.laz, jmp0 g.bo⟩
+          (Lazy.ofSure (⟨Need.this q.1, HoonSet.empty⟩ : Sure CSet)) q.2.1).map
+            fun p => C p.1.goal.toNoun (genNoun p.2 q.2.2) := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have hsl := sl_all hc x hx g lazy
-  have hlg := lg_gate lazy
+  have hsl := sl_all hc x sf hhas g lazy
+  have hlg := lg_gate (Lazy.softLess sf lazy)
   have hD1 := sl_at
   have hD2 := comp_cp_at
   have hD3 := comp_emit_at
   have hD4 := lsh_at
-  unfold sixTail
-  rw [Lazy.softLess_noSoft]
   simp only [compCore] at hsl ⊢
-  cases eb : Lazy.lazyBig lazy
+  cases eb : Lazy.lazyBig (Lazy.softLess sf lazy)
   · have hcp := comp_copy_all h7 x g nexCond lazy (copyH_of_regs hf hs ap)
     simp only [compCore] at hcp
     generalize comp.door = Dr at hsl hD1 hD2 hD3 hD4 hcp ⊢
@@ -93,25 +102,24 @@ theorem cr6s_tail (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) 
   · have he := cf_emit (x := x) hc g ⟨[], [], Termin.hop nexCond.th⟩
     simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
     have hre := cf_emitG_re ⟨[], [], Termin.hop nexCond.th⟩ g
-    generalize hg1 : cfEmitG ⟨[], [], Termin.hop nexCond.th⟩ g = g1 at he hre
-    have hsh := comp_lazy_shut h7 x hx g1 g.bo lazy (walk_mdP hx _ hl)
-    simp only [compCore] at hsh
-    unfold lazyShut at hsh
-    rw [Lazy.softLess_noSoft, eb] at hsh
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at hsh
-    cases ek : kern g.bo lazy g1 with
+    generalize hg1 : cfEmitG ⟨[], [], Termin.hop nexCond.th⟩ g = g1 at he hre hk
+    have hsh := lazy_shut_gate h7 x sf hhas g1 g.bo lazy (k.map fun p => (p.1, genNoun p.2.1 p.2.2))
+      (by rw [hk, Option.map_map]; rfl)
+    rw [eb] at hsh
+    simp only [Bool.not_true, Bool.false_eq_true, if_false, compCore, Option.map_map] at hsh
+    cases ek : k with
     | none =>
-      rw [bind_apply, ek] at hsh
+      rw [ek] at hsh
       generalize comp.door = Dr at hsl hD1 hD2 hD3 hD4 he hsh ⊢
       unfold cr6S9
       simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD3, comp_emit_arm, he, hD4,
-        lsh_arm, hsh, cf_emit_g, hg1, bind, StateT.bind, lazyShut, Lazy.softLess_noSoft, ek, NextL.goal, CGoalL.toNoun]
+        lsh_arm, hsh]
     | some rk =>
-      obtain ⟨r, g2⟩ := rk
-      obtain ⟨er, lr⟩ := kern_reg ek
-      rw [bind_apply, ek] at hsh
-      simp only [Option.bind_some, pure_apply, Option.map_some] at hsh
-      have hcp := comp_copy_all h7 x g2 ⟨nexCond.laz, jmp0 g.bo⟩ (Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩)
+      obtain ⟨r, g2, x2⟩ := rk
+      obtain ⟨er, lr⟩ := hkr r g2 x2 ek
+      rw [ek] at hsh
+      simp only [Option.map_some, Function.comp] at hsh
+      have hcp := comp_copy_all h7 x2 g2 ⟨nexCond.laz, jmp0 g.bo⟩ (Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩)
         (copyH_of_regs (fun y hy => by have := hf y hy; omega)
           (fun y hy => by
             have e : lregs (Lazy.ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure CSet)) = [r] := lregs_reg r
@@ -123,8 +131,38 @@ theorem cr6s_tail (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) 
       generalize comp.door = Dr at hsl hD1 hD2 hD3 hD4 he hsh hcp ⊢
       unfold cr6S9
       simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD3, comp_emit_arm, he, hD4,
-        lsh_arm, hsh, cf_emit_g, hg1, bind, StateT.bind, lazyShut, Lazy.softLess_noSoft, ek, hD2, cr_cp_arm, hcp,
-        NextL.goal, CGoalL.toNoun, pure, StateT.pure]
+        lsh_arm, hsh, hD2, cr_cp_arm, hcp, NextL.goal, CGoalL.toNoun]
+
+/-- **The tail of phase S** (`cr6S9`) at no soft key: `sixTail` (the instance of `six_tail_gate`
+against `kern`), given the side conditions of `+copy` (the registers of `nex-cond` and `lazy`
+below the counter and apart) and no look at axis `0` in `lazy`. -/
+theorem cr6s_tail (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF))
+    (nexCond : NextL CSet) (lazy : Lazy CSet) (Y V6 V5 V4 V3 V2 V1 V0 B1 B2 SAM : Noun)
+    (hf : ∀ r ∈ lregs nexCond.laz, r < g.re) (hs : ∀ r ∈ lregs lazy, r < g.re)
+    (ap : ∀ r ∈ lregs nexCond.laz, r ∉ lregs lazy) (hl : LAll CrLok lazy) :
+    nock (C nexCond.goal.toNoun (C (C lazy.toNoun Y) (C V6 (C V5 (C V4 (C V3 (C V2 (C V1 (C V0
+      (C B1 (C B2 (C SAM (compCore g x ctx))))))))))))) cr6S9
+      = (sixTail nexCond lazy g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+  obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
+  rw [six_tail_gate h7 x Lazy.noSoft (hhas_noSoft hx) g nexCond lazy Y V6 V5 V4 V3 V2 V1 V0 B1 B2 SAM hf hs ap
+    ((kern g.bo lazy (cfEmitG ⟨[], [], Termin.hop nexCond.th⟩ g)).map fun p => (p.1, p.2, x))
+    (by rw [comp_kern_all hc hl' hm x _ g.bo lazy (walk_mdP hx _ hl), Option.map_map]; rfl)
+    (fun r g2 x2 e => by
+      obtain ⟨⟨r', g2'⟩, ek, e2⟩ := Option.map_eq_some_iff.1 e
+      cases e2
+      have h := kern_reg ek
+      rw [cf_emitG_re] at h
+      exact h)]
+  unfold sixTail
+  rw [Lazy.softLess_noSoft]
+  cases eb : Lazy.lazyBig lazy
+  · simp
+  · simp only [Bool.not_true, Bool.false_eq_true, if_false, bind_apply, cf_emit_g, Option.bind_some]
+    unfold lazyShut
+    rw [Lazy.softLess_noSoft, eb]
+    simp only [Bool.not_true, Bool.false_eq_true, if_false, bind_apply]
+    cases ek : kern g.bo lazy (cfEmitG ⟨[], [], Termin.hop nexCond.th⟩ g) <;>
+      simp [pure_apply]
 
 /-! ## `+past-fork` keeps the invariant -/
 

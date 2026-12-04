@@ -130,41 +130,86 @@ theorem sl_bat_eq : slBat = C (A 6) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (
     (C (C (A 0) (A 59)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (A 0) lzBunt)) (C (C (A 1) slBG)
     (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))))) := rfl
 
+/-- `+soft-less` on one fork: both needs. -/
+noncomputable def slE (sf : Nat → Bool) (e : Lazy.ForkE CSet) : Lazy.ForkE CSet :=
+  ((e.1.1, Lazy.softLess sf e.1.2), (e.2.1, Lazy.softLess sf e.2.2))
+
+theorem softForks_map (sf : Nat → Bool) : ∀ fk : List (Lazy.ForkE CSet), Lazy.softForks sf fk = fk.map (slE sf)
+  | [] => by rw [Lazy.softForks]; rfl
+  | ((oy, y), (on, n)) :: rest => by rw [Lazy.softForks, softForks_map sf rest]; rfl
+
+/-- The `+murn` of `+soft-less` over the bonds, from what its gate gives at each bond. -/
+theorem softBonds_filterMap (sf : Nat → Bool) (f : Noun → Noun) : ∀ bd : List (Nat × Lazy CSet),
+    (∀ e ∈ bd, f (bondE e) = if sf e.1 then A 0 else C (A 0) (bondE (e.1, Lazy.softLess sf e.2))) →
+    (bd.map bondE).filterMap (fun y => unitVal (f y)) = (Lazy.softBonds sf bd).map bondE
+  | [], _ => by rw [Lazy.softBonds]; rfl
+  | (o, l) :: rest, h => by
+    have h0 := h (o, l) (by simp)
+    have ih := softBonds_filterMap sf f rest (fun e he => h e (by simp [he]))
+    rw [Lazy.softBonds]
+    cases es : sf o
+    · simp only [es, Bool.false_eq_true, if_false] at h0 ⊢
+      rw [List.map_cons, List.filterMap_cons, h0]
+      show bondE (o, Lazy.softLess sf l) :: _ = _
+      rw [ih]; rfl
+    · simp only [es, if_true] at h0 ⊢
+      rw [List.map_cons, List.filterMap_cons, h0]
+      exact ih
+
 section
-variable (hc : CompIn ctx) (x : GenRest) (hx : x.NoSoft) (G0 : Gen (TreapMap mugF))
-include hc hx
+variable (hc : CompIn ctx) (x : GenRest) (sf : Nat → Bool)
+  (hhas : ∀ o, nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (sf o)))
+  (G0 : Gen (TreapMap mugF))
+include hc hhas
 
 mutual
-/-- **`+soft-less` with an empty `soft`** rebuilds the need it is given
-(`softLess noSoft` is the identity, `softLess_noSoft`). -/
+/-- **`+soft-less` at ANY answer `sf` of `(~(has by soft.gen) o)`** (track K37: it was at an
+empty `soft`, where `softLess noSoft` is the identity, `softLess_noSoft`; that is the instance
+`sf := Lazy.noSoft`, `hhas := crn_has`; the noun of a model soft map is `crn_hasS`): the need
+without the bonds at soft blocks, `Lazy.softLess sf`. -/
 theorem sl_all : ∀ (laz : Lazy CSet),
-    nock (C slBat (C laz.toNoun (C comp.door (C (genNoun G0 x) ctx)))) slBat = some laz.toNoun
+    nock (C slBat (C laz.toNoun (C comp.door (C (genNoun G0 x) ctx)))) slBat = some (Lazy.softLess sf laz).toNoun
   | Lazy.mk s fk bd => by
     rw [lazy_toNoun_mk]
-    have hT := turn_gate layer2 homoIn_layer2 slSG (C (C (A 0) lzBunt) (C (A 0) lzBunt))
+    have hT := turn_gate_mapT forkE forkE layer2 homoIn_layer2 slSG (C (C (A 0) lzBunt) (C (A 0) lzBunt))
       (C slBat (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C comp.door (C (genNoun G0 x) ctx))))
-      id (fk.map forkE) (fun y hy => by
-        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy
-        exact sl_forks fk e he _)
+      (fun e => some (slE sf e)) fk (fun e he => sl_forks fk e he _)
     have hM := murn_gate layer2 homoIn_layer2 slBG (C (A 0) lzBunt)
       (C slBat (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C comp.door (C (genNoun G0 x) ctx))))
-      (fun y => C (A 0) y) (bd.map bondE) (fun y hy => by
+      (fun y => (nock (C slBG (C y (C slBat (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE))))
+        (C comp.door (C (genNoun G0 x) ctx)))))) slBG).getD (A 0)) (bd.map bondE) (fun y hy => by
         obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy
-        exact ⟨sl_bonds bd e he _, Or.inr ⟨_, _, rfl⟩⟩)
-    have hfm : ((bd.map bondE).filterMap fun y => unitVal (C (A 0) y)) = bd.map bondE := by
-      simp [unitVal]
-    rw [hfm] at hM
-    simp only [List.map_id] at hT
+        have hb := sl_bonds bd e he (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE))))
+        rw [hb]
+        refine ⟨rfl, ?_⟩
+        cases sf e.1
+        · exact Or.inr ⟨_, _, rfl⟩
+        · exact Or.inl rfl)
+    rw [softBonds_filterMap sf _ bd (fun e he => by
+      rw [sl_bonds bd e he (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE))))]; rfl)] at hM
+    rw [mapM_some_map, Option.map_some, ← softForks_map] at hT
+    have hE : Lazy.softLess sf (Lazy.mk s fk bd)
+        = if fk.isEmpty && bd.isEmpty then Lazy.mk s fk bd
+          else Lazy.mk s (Lazy.softForks sf fk) (Lazy.softBonds sf bd) := by rw [Lazy.softLess]
+    rw [hE]
     conv => { lhs; arg 2; rw [sl_bat_eq] }
     have tF := lz_test forkE fk
     have tB := lz_test bondE bd
-    rcases tF with ⟨t1, t2, t3⟩ | ⟨t1, t2, t3⟩ <;> rcases tB with ⟨t4, t5, t6⟩ | ⟨t4, t5, t6⟩ <;>
-    · first | replace t1 := eq_false t1 | replace t1 := eq_true t1
+    rcases tF with ⟨t1, t2, t3⟩ | ⟨t1, t2, t3⟩ <;> rcases tB with ⟨t4, t5, t6⟩ | ⟨t4, t5, t6⟩
+    · subst t1; subst t4
+      simp [nock_exec, t2, t3, t5, t6, lazy_toNoun_mk]
+    all_goals
+      have hne : (fk.isEmpty && bd.isEmpty) = false := by
+        cases fk <;> cases bd <;> simp_all
+      rw [hne]
+      first | replace t1 := eq_false t1 | replace t1 := eq_true t1
       first | replace t4 := eq_false t4 | replace t4 := eq_true t4
-      simp [nock_exec, t1, t2, t3, t4, t5, t6, hc, turn.arm_at, turn_arm, hT, crn_murn_arm, murn.arm_at, hM]
+      simp [nock_exec, t1, t2, t3, t4, t5, t6, hc, turn.arm_at, turn_arm, hT, crn_murn_arm, murn.arm_at, hM,
+        lazy_toNoun_mk]
 
 theorem sl_forks : ∀ (fk : List (Lazy.ForkE CSet)), ∀ e ∈ fk, ∀ L : Noun,
-    nock (C slSG (C (forkE e) (C slBat (C L (C comp.door (C (genNoun G0 x) ctx)))))) slSG = some (forkE e)
+    nock (C slSG (C (forkE e) (C slBat (C L (C comp.door (C (genNoun G0 x) ctx)))))) slSG
+      = (some (slE sf e)).map forkE
   | [], e, he => absurd he List.not_mem_nil
   | ((oy, y), (on, n)) :: rest, e, he => by
     rcases List.mem_cons.1 he with rfl | he'
@@ -172,25 +217,31 @@ theorem sl_forks : ∀ (fk : List (Lazy.ForkE CSet)), ∀ e ∈ fk, ∀ L : Noun
       have ihy := sl_all y
       have ihn := sl_all n
       unfold slSG
-      simp [nock_exec, forkE, ihy, ihn]
+      simp [nock_exec, forkE, slE, ihy, ihn]
     · exact sl_forks rest e he'
 
 theorem sl_bonds : ∀ (bd : List (Nat × Lazy CSet)), ∀ e ∈ bd, ∀ L : Noun,
     nock (C slBG (C (bondE e) (C slBat (C L (C comp.door (C (genNoun G0 x) ctx)))))) slBG
-      = some (C (A 0) (bondE e))
+      = some (if sf e.1 then A 0 else C (A 0) (bondE (e.1, Lazy.softLess sf e.2)))
   | [], e, he => absurd he List.not_mem_nil
   | (ob, l) :: rest, e, he => by
     rcases List.mem_cons.1 he with rfl | he'
     · intro L
       have ihl := sl_all l
       simp only [genNoun] at ihl
-      have hhas := crn_has x ob (hx ob)
+      have hhas' := hhas ob
       unfold slBG slHas
-      simp [nock_exec, bondE, ihl, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas, genNoun]
+      cases es : sf ob <;> rw [es] at hhas' <;>
+        simp [nock_exec, bondE, ihl, hc, by_arm, by.arm_at, by.has.arm_at, has_arm, hhas', genNoun, loob]
     · exact sl_bonds rest e he'
 end
 
 end
+
+/-- The answer of `(~(has by soft.gen) o)` at a rest with no soft key: no (`crn_has`). -/
+theorem hhas_noSoft {x : GenRest} (hx : x.NoSoft) (o : Nat) :
+    nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (Lazy.noSoft o)) :=
+  crn_has x o (hx o)
 
 /-! ## `+lazy-size`, `+lazy-big` -/
 
@@ -320,42 +371,58 @@ theorem lsh_arm (d : Noun) : nock d lshArm = some (C lshBat (C lshBunt d)) := by
   unfold lshArm; simp only [nock_exec]
 
 
+/-- **`+lazy-shut` at ANY answer `sf` of `(~(has by soft.gen) o)` and any outcome `k` of `+kern`**
+(track K37; it was at an empty `soft` against `kern`: that is the instance `comp_lazy_shut`; the
+soft model's is `comp_lazy_shutS`): the need itself when it is not big without its soft bonds,
+else one register, the outcome of `+kern` at `o`. -/
+theorem lazy_shut_gate (h7 : slot? 7 ctx = some compK) (x : GenRest) (sf : Nat → Bool)
+    (hhas : ∀ o, nock (C by.has.battery (C (A o) (C by.battery (C x.soft layer2)))) by.has.battery = some (loob (sf o)))
+    (g : Gen (TreapMap mugF)) (o : Nat) (laz : Lazy CSet) (k : Option (Nat × Noun))
+    (hk : nock (C kernBat (C (C (A o) laz.toNoun) (compCore g x ctx))) kernBat = k.map fun p => C (A p.1) p.2) :
+    nock (C lshBat (C (C (A o) laz.toNoun) (compCore g x ctx))) lshBat
+      = if !(Lazy.lazyBig (Lazy.softLess sf laz)) then some (C laz.toNoun (genNoun g x))
+        else k.map fun p => C (Lazy.ofSure (⟨Need.this p.1, HoonSet.empty⟩ : Sure CSet)).toNoun p.2 := by
+  obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
+  have h15 := cr_ctx15 h7
+  have hsl := sl_all hc x sf hhas g laz
+  have hlg := lg_gate (Lazy.softLess sf laz)
+  have hD1 := sl_at
+  have hD2 := comp_kern_at
+  simp only [compCore] at hk ⊢
+  cases eb : Lazy.lazyBig (Lazy.softLess sf laz)
+  · generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
+    nock_open lshBat
+    simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl]
+  · cases ek : k with
+    | none =>
+      rw [ek] at hk
+      generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
+      nock_open lshBat
+      simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD2, comp_kern_arm, hk]
+    | some r =>
+      obtain ⟨r, G1⟩ := r
+      rw [ek] at hk
+      generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
+      nock_open lshBat
+      simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD2, comp_kern_arm, hk,
+        h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, Lazy.toNoun_ofSure, lazyNoun,
+        Sure.toNoun, Need.toNoun, Tag.this, HoonSet.toNoun_empty]
+
 /-- **`+lazy-shut`** on every lazy need with an empty `soft`, whose walk from
 `o` looks at no axis `0`: `lazyShut o` (`+kern` at `o` when the need is big,
-else the need itself). -/
+else the need itself).  The instance of `lazy_shut_gate` at no soft key. -/
 theorem comp_lazy_shut (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF))
     (o : Nat) (laz : Lazy CSet) (hP : WalkP (mdP x) o laz) :
     nock (C lshBat (C (C (A o) laz.toNoun) (compCore g x ctx))) lshBat
       = (lazyShut o laz g).map fun p => C p.1.toNoun (genNoun p.2 x) := by
   obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
-  have h15 := cr_ctx15 h7
-  have hsl := sl_all hc x hx g laz
-  have hlg := lg_gate laz
-  have hk := comp_kern_all hc hl hm x g o laz hP
-  have hD1 := sl_at
-  have hD2 := comp_kern_at
-  simp only [compCore] at hk ⊢
+  rw [lazy_shut_gate h7 x Lazy.noSoft (hhas_noSoft hx) g o laz ((kern o laz g).map fun p => (p.1, genNoun p.2 x))
+    (by rw [comp_kern_all hc hl hm x g o laz hP, Option.map_map]; rfl)]
   unfold lazyShut
   rw [Lazy.softLess_noSoft]
   cases eb : Lazy.lazyBig laz
-  · generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
-    nock_open lshBat
-    simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, pure, StateT.pure]
-  · cases ek : kern o laz g with
-    | none =>
-      rw [ek] at hk
-      generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
-      nock_open lshBat
-      simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD2, comp_kern_arm, hk, ek, bind,
-        StateT.bind]
-    | some r =>
-      obtain ⟨r, g1⟩ := r
-      rw [ek] at hk
-      generalize comp.door = Dr at hsl hk hD1 hD2 ⊢
-      nock_open lshBat
-      simp [nock_exec, h7, lg_at, lg_arm, hlg, eb, loob, hD1, sl_arm, hsl, hD2, comp_kern_arm, hk, ek, bind,
-        StateT.bind, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, pure, StateT.pure, Lazy.toNoun_ofSure, lazyNoun,
-        Sure.toNoun, Need.toNoun, Tag.this, HoonSet.toNoun_empty]
+  · simp [pure, StateT.pure]
+  · cases ek : kern o laz g <;> simp [bind, StateT.bind, ek, pure, StateT.pure]
 
 end Compiler
 end Formalization
