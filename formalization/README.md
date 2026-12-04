@@ -7931,6 +7931,13 @@ import only its theorems.  So:
        `CompRunAtXTS (runLCS2 ..)` is proved on soft-free parts and one corpus tail call only:
        the soft tail at a ring is a small part of that), `hcs` (`+coerce-soft`, F1), and
        `Hyp.shape` (`%done` and `%must` agree) for the views of the final pass.
+       (17) 2026-12-04 (I19).  THE OTHER CLAUSES OF `SweepLeftT`, EXECUTED (`tools/hoon/sweepcls.py`,
+       table `sweepcls.txt`): the class `RsClsF`, `CallCode` and the per-call clauses `jet`, `soft`
+       are false at 0 of 2,443 sweep compiles of the eleven corpora (11,396 `%6`, 6,487 `%11`, 487
+       `%mean`, 9,758 direct calls); `(lazeReal ..).isSome` at 0 of the 224 compiles evaluated in
+       Lean (five corpora).  No clause was made a theorem by this track: `r.info` (clause (i)),
+       the class and `lazeReal .. isSome` remain leaves of `sweepMay` / `sweepMust`.  One compile
+       (`ring6`, `%may`) where the model's value over `LS` is not the compiler's is not resolved.
    21.23 *The pill link of `runLCS2` case by case* (track K14, 2026-12-04).  The table at the
        head of `Compiler/CompRunSoftChain2.lean` lists every case of the pill's n-ary `+run`
        against the lemma that concludes `CompRunAtXTS (runLCS2 ..)`.  FOUND: the soft shape was

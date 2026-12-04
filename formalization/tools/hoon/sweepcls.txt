@@ -1,0 +1,60 @@
+sweepcls.py --sum: the clauses of `SweepLeftT` that are facts of the nomm `+inlined` returns and
+of the code table, at the sweep compiles (`%may` / `%must` runs of `member`), by execution.
+Each column: FALSE / asked.  (ii) is `RsClsF` and `CallCode`, (iii) `SweepCallLeftT`.
+
+comp   sweep compiles
+ax6    (ii) `%6` nodes: `Bake.NoAx0` of both branches
+sf6    (ii) `%6` nodes: `SfClosed xcod 3` of both branches
+sf11   (ii) `%11` nodes: `SfClosed xcod 3 q`
+sfm    (ii) `%mean` nodes: `SfClosed xcod 3 q` and `SfClosed xcod 3 p`
+mp     (ii) `%mean` nodes: `MeanPure` (a cell `k` asks a code entry of the trap's bell)
+cc     (ii) direct calls: the callee has a code entry (`CodePure`; `CallCode` and the
+       `CallCode` clauses of `RsClsF` at `%12` / `%mean` together)
+jet    (iii) direct calls: the callee's ring has no hot driver
+soft   (iii) direct calls with key `~`: `SfClosed xcod 3 (made p sup)`
+void   (iii) direct calls with key `~`: `less` of the callee is not `%void`
+
+corpus     cases  comp |       ax6       sf6      sf11       sfm        mp        cc       jet      soft      void
+loop          18   109 |     0/212     0/212       0/0       0/0       0/0     0/177     0/177     0/177     0/177
+meet          18   111 |      0/20      0/20       0/0       0/0       0/0     0/127     0/127     0/127     0/127
+flag          29   113 |     0/139     0/139       0/0       0/0       0/0     0/113     0/113     0/113     0/113
+extra          8    28 |      0/28      0/28       0/3       0/0       0/0      0/28      0/28      0/28      0/28
+hint          14    41 |      0/41      0/41      0/58      0/21      0/21      0/41      0/41      0/41      0/41
+pess           2     9 |      0/21      0/21       0/0       0/0       0/0      0/48      0/48      0/48      0/48
+pess-fast      2     9 |      0/21      0/21      0/48       0/0       0/0      0/48      0/48      0/48      0/48
+calleecomp    37   321 |     0/432     0/432       0/0       0/0       0/0     0/668     0/668     0/668     0/668
+real           5  1656 |   0/10400   0/10400    0/6332     0/466     0/466    0/8450    0/8450    0/8388    0/8388
+small          3    15 |      0/24      0/24      0/12       0/0       0/0      0/21      0/21      0/21      0/21
+ring           6    31 |      0/58      0/58      0/34       0/0       0/0      0/37      0/37      0/37      0/37
+total        142  2443 |   0/11396   0/11396    0/6487     0/487     0/487    0/9758    0/9758    0/9696    0/9696
+
+No clause is false at any sweep compile.
+
+Control (the instrument can fail): with the member's own code entry taken out of the table
+(`cod` := `(~(del by code.long-ska) b)`), corpus `small`: `cc` false at 15 of 21 calls, `sf6` at 15
+of 24 `%6` nodes.
+
+Clause (iv), `(lazeReal xs mode (envSw ..) (r.info b)).isSome`, evaluated IN LEAN (`lazeRealG` over
+the computable sets `LS`, fuel 64, at the dumped views, outside callees and code table), on the
+shape dumps (`sccreal.py OUT --shape-lib`, the drivers of the corpora with a `[%code ..]` print):
+
+corpus   comp  (iv) false  model's pair is not the compiler's `(collapsed, sur)`
+loop      109      0        0     (committed guard: `colOk`, `lemmas/Ska/SccLoopShapeCheck.lean`)
+hint       41      0        0     (`sweepcls.py --lean4`, a scratch file; so the next three)
+small      15      0        0
+ring       31      0        1     (`ring6`, member 199275308, its `%may` compile)
+extra      28      0        0
+total     224      0        1
+Not evaluated: meet, flag, pess, pess-fast, calleecomp, real (2,219 of the 2,443 sweep compiles).
+
+With the `pure` flag of a `%mean`'s trap NOT in the environment (the views hold only compiled
+bells) `lazeRealG` is `none` at 21 of the 41 compiles of `hint` (every one whose nomm holds a
+`%mean`): clause (iv) needs `env.cod` at the trap's bell, which `MeanPure` (clause `mp`) gives.
+
+The one difference (`ring6`, `p = ~/ %p` on `[[a b] [c d]]`, the first compile of the SCC): the
+model over `LS` and the compiler give the same needs with the `%both` mark on the other pair,
+    model     [[%this %none] [%both %none %this]]      (at `[[a b] [c d]]`, in `collapsed` and `sur`)
+    compiler  [[%both %this %none] [%none %this]]
+and the four `%must` compiles of the same member agree.  NOT RESOLVED: it is either the order in
+which `+sure-of` folds over the set `lok` (a list in `LS`, a treap in the pill and in `CSet`), an
+artifact of the evaluation, or a difference of the model.  It is not clause (iv).
