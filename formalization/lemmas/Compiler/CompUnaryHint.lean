@@ -231,7 +231,7 @@ a `%mean` is derivable).  The step `hstep` gets, for a direct call, `F` and `K` 
 code entries of the calls of both parts, `+sound-far` returning on the hinted subject formula
 (from `CodeAna`), and at `|` `sof` false at a call with no memo key.  At `&` on `EnvE` the step is
 `callOkTG_of_ana` (the old statement of this lemma); at `|` on a nomm with no direct call it is
-vacuous (`oneRunS_of_noCall`). -/
+vacuous (`oneRunS_of_noCall`, through `oneRunS_of_step`, `CompSccOfSoftOneRun.lean`). -/
 theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (hana : CodeAna CODE)
     {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} {F K : Bell → Prop}
     (hF : ∀ b, F b → ∃ c, codeOf CODE b = some c)

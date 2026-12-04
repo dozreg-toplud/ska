@@ -47,6 +47,7 @@ open Formalization Formalization.Compiler
 #print axioms hintCallsM_of_E
 #print axioms callOkTG_of_ana
 #print axioms noMean_of_okC
+#print axioms oneRunS_of_step
 #print axioms oneRunS_of_noCall
 #print axioms partH_n2_key
 #print axioms partH_mean
