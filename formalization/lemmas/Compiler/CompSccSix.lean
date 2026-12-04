@@ -612,16 +612,17 @@ theorem folMade_noAx0 {n : Nomm} (h : FolMade n) : Bake.NoAx0 n := by
   obtain ⟨M, _, R, fenv, memoF, k, fol, sub, seat, mk, bc, df, gen, out, gen', e, rfl⟩ := h
   exact Ana.folLoop_noAx0 fenv memoF k fol sub seat mk bc df gen out gen' e
 
-/-- **The top on `SixOk` with `NoAx0` from `+fol-loop`**: `cu_gate_scc_one_six`
-for nomms that `+fol-loop` makes (`FolMade`); on the nomms, nothing but
-the class `SixOk` and the fork-free final pass `FinSure`. -/
+/-- `cu_gate_scc_one_six` under its old name.  It took `FolMade` of the two nomms and read only
+`folMade_noAx0` of it; `FolMade` is FALSE of the entries of `code.long-ska` (they are outputs of
+`+know`: LEDGER 10.3 F10, track N8), so since track N9 it takes `NoAx0`, and the statement is that
+of `cu_gate_scc_one_six`. -/
 theorem cu_gate_scc_one_six_fol (hT : TsMapAt) (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm) (hfs : FinSure env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hfs : FinSure env nm)
     (hbake : NoBakeOneC env nm cape DATA)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
@@ -633,7 +634,7 @@ theorem cu_gate_scc_one_six_fol (hT : TsMapAt) (cape : Cape) (DATA FOL CODE JETS
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
                     (cacheN NARYU MONO SCCS INL' SURE') :=
   cu_gate_scc_one_six hT cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm INL'
-    hinl env hn (folMade_noAx0 hf) hfs hbake FUNC V n hn' (folMade_noAx0 hf')  hgot hv
+    hinl env hn hf hfs hbake FUNC V n hn' hf' hgot hv
 
 /-! ## Examples with `%6` -/
 

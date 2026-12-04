@@ -24,7 +24,7 @@ hq = """    (hQ : ∀ nex g1 q g2, runLC env Option.none n (CGoalL.done : CGoalL
 assert gate.count(hq) == 1 and 'theorem' not in gate
 gate = gate.replace(hq, '')
 fol = stmt('cu_gate_scc_one_six_fol')
-assert top.count('(hax : Bake.NoAx0 nm)') == 1 and fol.count('(hf : FolMade nm)') == 1
+assert top.count('(hax : Bake.NoAx0 nm)') == 1 and fol.count('(hf : Bake.NoAx0 nm)') == 1
 out = '''import lemmas.Compiler.CompSccSix
 import lemmas.Compiler.CompStraightMapAt
 
@@ -53,8 +53,8 @@ theorem cu_gate_scc_one_six_ts ''' + top + ''' :=
   cu_gate_scc_one_six tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls
     nm INL' hinl env hn hax hfs hbake FUNC V n hn' hax' hgot hv
 
-/-- **`cu_gate_scc_one_six_fol` with `TsMapAt` discharged**: on the nomms
-that `+fol-loop` makes, nothing but `SixOk`, `FinSure` and the state nouns. -/
+/-- **`cu_gate_scc_one_six_fol` with `TsMapAt` discharged** (the statement of
+`cu_gate_scc_one_six_ts` since track N9: `NoAx0` in place of `FolMade`, LEDGER 10.3 F10). -/
 theorem cu_gate_scc_one_six_fol_ts ''' + fol + ''' :=
   cu_gate_scc_one_six_fol tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap
     hcalls nm INL' hinl env hn hf hfs hbake FUNC V n hn' hf' hgot hv

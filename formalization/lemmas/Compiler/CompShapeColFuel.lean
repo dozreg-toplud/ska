@@ -180,14 +180,15 @@ example (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     INL' hinl env rfl (by simp [sixBare, Bake.NoAx0]) hnorm (noBakeOneO_no env _ _ DATA) FUNC V sixBare rfl
     (by simp [sixBare, Bake.NoAx0]) hgot hv
 
-/-- `cu_gate_scc_one_six_nf` on the nomms that `+fol-loop` makes (`FolMade`). -/
+/-- `cu_gate_scc_one_six_nf` under its old name (it took `FolMade`, which is false of the table's
+entries, and read only `NoAx0` of it: LEDGER 10.3 F10; since track N9 the statements are equal). -/
 theorem cu_gate_scc_one_six_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun env nm)
     (hbake : NoBakeOneO env nm (fun nex => scOrdR nex cape) cape DATA)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
@@ -199,16 +200,16 @@ theorem cu_gate_scc_one_six_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH NA
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
                     (cacheN NARYU MONO SCCS INL' SURE') :=
   cu_gate_scc_one_six_nf cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm INL'
-    hinl env hn (folMade_noAx0 hf) hnorm hbake FUNC V n hn' (folMade_noAx0 hf') hgot hv
+    hinl env hn hf hnorm hbake FUNC V n hn' hf' hgot hv
 
-/-- `cu_gate_scc_one_six_bake_nf` on the nomms that `+fol-loop` makes (`FolMade`). -/
+/-- `cu_gate_scc_one_six_bake_nf` under its old name (as `cu_gate_scc_one_six_fol_nf`). -/
 theorem cu_gate_scc_one_six_bake_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm) (hnorm : NormRun env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hnorm : NormRun env nm)
     (hbake : BakeRunO env nm (fun nex => scOrdR nex cape) cape DATA)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
@@ -220,7 +221,7 @@ theorem cu_gate_scc_one_six_bake_fol_nf (cape : Cape) (DATA FOL CODE JETS CALLS 
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
                     (cacheN NARYU MONO SCCS INL' SURE') :=
   cu_gate_scc_one_six_bake_nf cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm
-    INL' hinl env hn (folMade_noAx0 hf) hnorm hbake FUNC V n hn' (folMade_noAx0 hf') hgot hv
+    INL' hinl env hn hf hnorm hbake FUNC V n hn' hf' hgot hv
 
 /-- **The top with the real bake on a known head** (`sixHead`, `%s01` of the
 bake check, cape `[& |]`, `CompSccSixBake.lean`) with no fuel hypothesis:

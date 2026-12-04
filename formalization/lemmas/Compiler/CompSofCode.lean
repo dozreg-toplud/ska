@@ -10,8 +10,12 @@ and `SofBell CODE b` per callee.  Both follow from one fact per entry of
 `code.long-ska`, `CodeAna CODE`, in the shape a link of `+ska-poke` (track P's
 `SkaLink`) delivers about the state noun:
 
-* the head of the entry is the noun of a nomm that `+fol-loop` returns
-  (`FolMade`, so `Bake.NoAx0` by `folMade_noAx0`: the axis half of `SfTable`);
+* the head of the entry is the noun of a nomm with no `%10` at axis `0`
+  (`Bake.NoAx0`: the axis half of `SfTable`).  Until track N9 this conjunct
+  was `FolMade` (some run of `+fol-loop` returns the nomm), which is FALSE of
+  the entries at reached states: they are outputs of `+know`, which folds
+  (LEDGER 10.3 F10, `tools/hoon/gateleaf.txt`).  The proofs read only
+  `folMade_noAx0` of it;
 * every callee on the nomm's product path (`sfBells`) has an entry (the calls
   of the analysis are closed: `+ska-poke` puts an entry for every bell it
   calls);
@@ -31,7 +35,7 @@ open Nock Pill Hoon SkaModel SkaModel.Comp
 /-- **The facts of the analysis on `code.long-ska`**, per entry. -/
 def CodeAna (CODE : Noun) : Prop :=
   ∀ (b : Bell) (V : Noun), getF mugF b.toNoun CODE = some (C (A 0) V) →
-    ∃ m : Nomm, slot? 2 V = some m.toNoun ∧ FolMade m ∧
+    ∃ m : Nomm, slot? 2 V = some m.toNoun ∧ Bake.NoAx0 m ∧
       (∀ b' ∈ sfBells m, ∃ V', getF mugF b'.toNoun CODE = some (C (A 0) V')) ∧ b.less ≠ Sock.void
 
 /-- The nomm of an entry is the one `nommOf` chooses. -/
@@ -53,7 +57,7 @@ theorem nommOf_entry {CODE : Noun} {b : Bell} {m : Nomm} (h : nommOf CODE b = so
   codeNomms_nommOf CODE b m h
 
 /-- **`SfTable` of the code table from `CodeAna`**: the axis half by
-`folMade_noAx0` and `sfTable_of`, the entries of the callees from the
+`sfTable_of`, the entries of the callees from the
 closed calls. -/
 theorem sfTable_code {CODE : Noun} (h : CodeAna CODE) : SfTable (nommOf CODE) := by
   apply sfTable_of
@@ -62,7 +66,7 @@ theorem sfTable_code {CODE : Noun} (h : CodeAna CODE) : SfTable (nommOf CODE) :=
   obtain ⟨m', hv', hf, hc, -⟩ := h b V hg
   have e : m' = m := nomm_toNoun_inj (Option.some.inj (hv'.symm.trans hv))
   subst e
-  refine ⟨folMade_noAx0 hf, fun b' mem => ?_⟩
+  refine ⟨hf, fun b' mem => ?_⟩
   obtain ⟨V', hg'⟩ := hc b' mem
   obtain ⟨m'', hv''⟩ : ∃ m'' : Nomm, slot? 2 V' = some m''.toNoun := by
     obtain ⟨m'', h2, -⟩ := h b' V' hg'

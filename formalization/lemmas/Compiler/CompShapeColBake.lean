@@ -12,7 +12,7 @@ through the state `[re-gen m]`).  So the chain of `CompSccSixBake.lean` from
 `TsOn Q` and without the residual of `+bake-need` being a run (`BakeRunO`):
 each theorem is copied as `<name>_any` with the hypothesis `hrun` (and
 `hbake`) dropped.  The top **`cu_gate_scc_one_six_bake_all`** assumes the
-state nouns, `SixOk`, `NoSelfCall` and `NoAx0` (`FolMade` in `_fol_all`).
+state nouns, `SixOk`, `NoSelfCall` and `NoAx0` (`_fol_all` is the same statement since track N9).
 -/
 
 namespace Formalization
@@ -326,15 +326,16 @@ theorem cu_gate_scc_one_six_bake_all (cape : Cape) (DATA FOL CODE JETS CALLS JH 
     (scAt_R env hn hax cape (normRun_six env hn)) (fun _ _ _ => trivial) FUNC V n hn' hax'
     (fun _ _ _ _ _ _ => trivial) hgot hv
 
-/-- `cu_gate_scc_one_six_bake_all` on the nomms that `+fol-loop` makes
-(`FolMade`). -/
+/-- `cu_gate_scc_one_six_bake_all` under its old name (it took `FolMade`, which is false of the
+table's entries, and read only `NoAx0` of it: LEDGER 10.3 F10; since track N9 the statements are
+equal). -/
 theorem cu_gate_scc_one_six_bake_fol_all (cape : Cape)
     (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
@@ -346,7 +347,7 @@ theorem cu_gate_scc_one_six_bake_fol_all (cape : Cape)
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
                     (cacheN NARYU MONO SCCS INL' SURE') :=
   cu_gate_scc_one_six_bake_all cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm
-    INL' hinl env hn (folMade_noAx0 hf) FUNC V n hn' (folMade_noAx0 hf') hgot hv
+    INL' hinl env hn hf FUNC V n hn' hf' hgot hv
 
 /-- `%m01` of `tools/hoon/bakedump.hoon`: `[[0 2] [0 6] [0 7]]` on the bell
 `[[| [& |]] [0 7 0]]` (the middle of the subject known, `7`). -/

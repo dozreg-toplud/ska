@@ -476,15 +476,15 @@ theorem cu_gate_scc_one_six_sc (fuel : Nat) (cape : Cape) (DATA FOL CODE JETS CA
     (scAt_of_scRet env nm cape fuel hret) (fun _ _ _ => trivial) hbake FUNC V n hn' hax' (fun _ _ _ _ _ _ => trivial)
     hgot hv
 
-/-- **`cu_gate_scc_one_six_sc` on the nomms that `+fol-loop` makes**: on the
-nomms, `SixOk`, `FolMade` and `ScRet`. -/
+/-- `cu_gate_scc_one_six_sc` under its old name (it took `FolMade`, which is false of the table's
+entries, and read only `NoAx0` of it: LEDGER 10.3 F10; since track N9 the statements are equal). -/
 theorem cu_gate_scc_one_six_fol_sc (fuel : Nat) (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm) (hret : ScRet env nm cape fuel)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hret : ScRet env nm cape fuel)
     (hbake : NoBakeOneO env nm (fun nex => scOrd fuel nex cape) cape DATA)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
@@ -496,7 +496,7 @@ theorem cu_gate_scc_one_six_fol_sc (fuel : Nat) (cape : Cape) (DATA FOL CODE JET
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
                     (cacheN NARYU MONO SCCS INL' SURE') :=
   cu_gate_scc_one_six_sc fuel cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls nm INL'
-    hinl env hn (folMade_noAx0 hf) hret hbake FUNC V n hn' (folMade_noAx0 hf') hgot hv
+    hinl env hn hf hret hbake FUNC V n hn' hf' hgot hv
 
 /-! ## The bare `%6` as the SCC's nomm -/
 

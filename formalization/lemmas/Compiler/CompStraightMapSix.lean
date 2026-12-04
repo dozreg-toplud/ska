@@ -42,15 +42,15 @@ theorem cu_gate_scc_one_six_ts (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY M
   cu_gate_scc_one_six tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap hcalls
     nm INL' hinl env hn hax hfs hbake FUNC V n hn' hax' hgot hv
 
-/-- **`cu_gate_scc_one_six_fol` with `TsMapAt` discharged**: on the nomms
-that `+fol-loop` makes, nothing but `SixOk`, `FinSure` and the state nouns. -/
+/-- **`cu_gate_scc_one_six_fol` with `TsMapAt` discharged** (the statement of
+`cu_gate_scc_one_six_ts` since track N9: `NoAx0` in place of `FolMade`, LEDGER 10.3 F10). -/
 theorem cu_gate_scc_one_six_fol_ts (cape : Cape) (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
     (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
-    (env : CallEnv) (hn : SixOk nm = true) (hf : FolMade nm) (hfs : FinSure env nm)
+    (env : CallEnv) (hn : SixOk nm = true) (hf : Bake.NoAx0 nm) (hfs : FinSure env nm)
     (hbake : NoBakeOneC env nm cape DATA)
-    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : FolMade n)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hf' : Bake.NoAx0 n)
     (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
     nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
