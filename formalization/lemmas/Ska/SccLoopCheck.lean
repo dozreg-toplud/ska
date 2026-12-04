@@ -5,7 +5,7 @@ import lemmas.Ska.ShapeCol
 
 The dumps of `SccLoopData.lean` (MANIFEST row `loopdata`, from the committed dumps
 `tools/hoon/sccloopdump.txt` and `sccloopmeet.txt` of `tools/hoon/sccloop.py`: 18 formulas, 23 SCCs that go
-through the loop, and since track I15 the 16 SCCs of `sccloop.py --meet`, where `+meet-sure` runs, with the arm
+through the loop, and since tracks I15 and X2 the 20 SCCs of `sccloop.py --meet`, where `+meet-sure` runs (in 4 of them on two different arguments), with the arm
 itself on 1156 pairs of shapes (the guards at the end); the 23: self-recursive bells (a decrement, a list walk, a tree walk, a loop that swaps
 fields, a loop that grows one field, Ackermann), SCCs of two and three bells (even/odd, a cycle
 of three, members that read different parts of a cell, a member that calls itself and another, four members reading shifted parts of a pair, a ring
@@ -85,16 +85,27 @@ def detOk (d : Dump) : Bool :=
 /-- The 23 SCCs of the 18 formulas (`sccloopdump.txt`). -/
 def dumps0 : List Dump := dumps.take 23
 
-/-- The 16 SCCs of the cases `MEET` of `tools/hoon/sccloop.py --meet` (`sccloopmeet.txt`, track
-I15, Hoon 2b315ccb): in each, a `%must` compile runs with `keep` set and an entry of `sure.cache`,
-so the member's `sur` is `+meet-sure` of what the compile found and the entry. -/
+/-- The 20 SCCs of the cases `MEET` of `tools/hoon/sccloop.py --meet` (`sccloopmeet.txt`, Hoon
+2b315ccb): in each, a `%must` compile runs with `keep` set and an entry of `sure.cache`, so the
+member's `sur` is `+meet-sure` of what the compile found and the entry. -/
 def dumpsM : List Dump := dumps.drop 23
+
+/-- The 16 of track I15 (found by search): the two arguments of `+meet-sure` are equal there. -/
+def dumpsI : List Dump := dumpsM.take 16
+
+/-- The 4 of track X2 (`x2u`, `x2v`, `x2w`, `x2d`, constructed): the two arguments differ. -/
+def dumpsX : List Dump := dumpsM.drop 16
 
 /-- The `%must` compiles of a dump where `+meet-sure` ran. -/
 def Dump.kept (d : Dump) : List Rec :=
   d.comps.filter fun r => decide (r.mode = Mode.must) && r.keep && r.was.isSome
 
-#guard dumps.length = 39
+/-- The kept compiles where the two arguments of `+meet-sure` differ: what the compile found
+(`surRaw`) is not the entry (`was`). -/
+def Dump.keptDiff (d : Dump) : List Rec :=
+  d.kept.filter fun r => decide (r.was ≠ some r.surRaw)
+
+#guard dumps.length = 43
 #guard dumps.all traceOk
 #guard dumps.all detOk
 #guard dumps.all bOk
@@ -107,16 +118,36 @@ def Dump.kept (d : Dump) : List Rec :=
 -- `need-pessimized` there is not the previous need.
 #guard (dumps0.filter (fun d => d.comps.any (fun r => r.mode == Mode.must &&
     match r.prev with | some p => decide (p ≠ r.np) | none => false))).length = 3
--- `+meet-sure` runs nowhere on the 23 (no `%must` compile has `keep`), and at 14 compiles of the
--- 16 of `MEET`, one in each SCC but two.  `traceOk` compares `keep` and the `sur` put, so
--- on these the model's `free` (the tick `ned` of the last need change) and `keptSur` are the
--- compiler's.  At ALL 14 the two arguments of the arm are equal (what the compile found is the
--- entry: the arm returns at its first test), on these inputs and on every other input tried
--- (`tools/hoon/README.md`): no input is known on which a sweep's `+meet-sure` changes `sur`.
+-- `+meet-sure` runs nowhere on the 23 (no `%must` compile has `keep`), and at 19 compiles of the
+-- 20 of `MEET`.  `traceOk` compares `keep` and the `sur` put, so on these the model's `free` (the
+-- tick `ned` of the last need change) and `keptSur` are the compiler's.  At every one the `sur` put
+-- is `Comp.meetSure` of what the compile found and the entry.
 #guard dumps0.all (fun d => d.kept.isEmpty)
-#guard (dumpsM.map (fun d => d.kept.length)).sum = 14
-#guard (dumpsM.filter (fun d => !d.kept.isEmpty)).length = 14
-#guard dumpsM.all (fun d => d.kept.all fun r => decide (r.was = some r.surRaw) && decide (r.sur = r.surRaw))
+#guard dumps.all (fun d => d.kept.all fun r =>
+    match r.was with | some w => decide (r.sur = Comp.meetSure r.surRaw w) | none => false)
+-- The 16 of I15: 14 kept compiles, one in each SCC but two, and at ALL 14 the two arguments of
+-- the arm are equal (what the compile found is the entry: the arm returns at its first test).
+#guard dumpsI.length = 16
+#guard (dumpsI.map (fun d => d.kept.length)).sum = 14
+#guard (dumpsI.filter (fun d => !d.kept.isEmpty)).length = 14
+#guard dumpsI.all (fun d => d.keptDiff.isEmpty)
+#guard dumpsI.all (fun d => d.kept.all fun r => decide (r.was = some r.surRaw) && decide (r.sur = r.surRaw))
+-- The 4 of X2: a sweep in which the arm gets two DIFFERENT arguments is EXECUTED, and the model
+-- (`traceOk` above) makes the compiler's compiles through it.  Kept compiles per SCC, and those
+-- with different arguments:
+#guard dumpsX.map (fun d => d.kept.length) = [1, 1, 1, 2]
+#guard dumpsX.map (fun d => d.keptDiff.length) = [1, 1, 1, 1]
+-- `x2u`, `x2v`, `x2w`: the compile found MORE than the entry, the meet is the entry and is not
+-- what the compile found (the arm changes `sur`; the entry does not move).  In `x2u` and `x2v`
+-- the entry is `none`, in `x2w` it is a shape.
+#guard (dumpsX.take 3).all (fun d => d.keptDiff.all fun r =>
+    decide (r.sur ≠ r.surRaw) && decide (some r.sur = r.was) && !r.moved)
+#guard (dumpsX.take 3).map (fun d => d.keptDiff.map fun r => decide (r.was = some NeedOrd.none)) =
+    [[true], [true], [false]]
+-- `x2d`: the compile found LESS than the entry (`none` under a shape): the meet is what the compile
+-- found, and the entry moves at a kept compile.
+#guard (dumpsX.drop 3).all (fun d => d.keptDiff.all fun r =>
+    decide (r.sur = r.surRaw) && decide (some r.sur ≠ r.was) && r.moved && decide (r.surRaw = NeedOrd.none))
 -- THE ARM `+meet-sure` itself, on unequal arguments: the compiler's arm called on every pair of 34
 -- shapes (`sccloop.py --meet`, the records `[%ms a b (meet-sure a b)]`): `Comp.meetSure` gives the
 -- arm's product on all 1156 pairs (1114 of unequal shapes); on 478 of them it is neither argument.

@@ -323,6 +323,19 @@ CASES = r'''
 # member is dirty and no need of the SCC changed at or after its last compile), so +meet-sure runs.
 # `g26` is case g26 of sccstress.py seed 2; `m1`, `m4`, `m7` were written by hand (a self call on
 # the parts rotated, the head of a part read); the rest were found by generated search (README).
+# Track X2 (2026-12-04): in the 14 above the two arguments of +meet-sure are equal at every kept
+# compile.  `x2u`, `x2v`, `x2w`, `x2d` were CONSTRUCTED so that they differ: three members X1, X2, X3
+# in sweep order, X1's first call is to X2, X2's first call is to X3, X2 also calls X1.  X2 takes of
+# X3 what the sweep before left (X3 comes after it), X1 takes of X2 what the sweep before left.  In
+# `x2u` (X1 `p`, X2 `r`, X3 `q`) X3's entry of sure.cache covers its %may need not (the fork) and its
+# %must need does, so X2's call to X3 is soft in the first sweep and not in the second, X2's entry
+# grows there, and X1 finds that one sweep later, at a kept compile: it finds its sample's shape and
+# its entry is `none` (the meet is `none`, not what the compile found).  `x2v`: X2's call to X1 is a
+# tail call.  `x2w`: X1 reads a part first, so its entry is not `none` (the meet is the entry).
+# `x2d` (four members; X1 `p`, X2 `r`, X3 `q`): X3's need gains a cell in the first sweep that its
+# %may need lacks, X2's call to X3 turns soft in the second sweep, and X1's kept compile finds `none`
+# under an entry that is a shape (the meet is what the compile found, and the entry moves).  Every
+# member's own reads fix its need, so no need changes after the first sweep.
 MEET = '''
 g26
   ++  p  |=(s=[[a=* b=*] [c=* d=*]] (p [[+.s s] [0 c.s]]))
@@ -380,6 +393,27 @@ h2-1
 h2-4
   ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (p [[b.s -.a.s] [d.s d.s]])))
   ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=a.s =+(y=(p [[s b.s] [b.s +.d.s]]) [-.d.s d.s x y])))
+
+x2u
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y -.a.s a.s -.b.s b.s c.s d.s]))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) c.s (r s))))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s =+(y=(q s) =+(z=(p s) [y z -.a.s a.s b.s c.s d.s]))))
+
+x2v
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s =+(y=(r s) =+(w=[-.a.s a.s b.s c.s d.s] (q s)))))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(p s) [y -.a.s a.s -.b.s b.s c.s d.s]))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) c.s (p s))))
+
+x2w
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s =+(y=(q s) [y -.a.s a.s -.b.s b.s c.s d.s])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s =+(y=(r s) =+(z=(p s) [y z -.a.s a.s b.s c.s d.s]))))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) c.s (q s))))
+
+x2d
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y a.s b.s c.s d.s]))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) (t s) (r [[b.s a.s] [c.s d.s]]))))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(q s) =+(z=(p s) [y z a.s b.s c.s d.s])))
+  ++  t  |=(s=[[a=* b=*] [c=* d=*]] ?:(.=(c.s 0) -.b.s (q [[b.s a.s] [c.s d.s]])))
 '''
 
 
