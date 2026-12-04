@@ -112,7 +112,9 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     (hcc : CalleeCompiledP envA R Pe ctx c nb)
     {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
     SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
-  refine softCallOk_of_step h7 hcd hro hra hnb hsf fun x hE => ?_
+  refine softCallOk_of_step h7 hcd hro hra hnb fun x hE => ?_
+  have hso' : ∀ y, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb y (envR.ring c)
+      (envR.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb) := fun y => by rw [hsf]; exact hso y
   have hx0 := hE0 x hE
   have hnpf : ∀ y NR u, E0 y → slot? 2 y.cache = some NR → getF mugF c.toNoun NR = some (C (A 0) u) →
       ¬ Pf c.toNoun := by
@@ -131,12 +133,12 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     have hm : CccMiss ctx c nb NR MO SC (C INL SU) x.soft x.sofs CA' :=
       cccMiss_soft h7 hl hhot.choose_spec h107 _ _ hmiss
     exact ⟨⟨CA', x.soft, x.sofs⟩, ⟨⟨rfl, hext.2.2.1, hext.2.2.2⟩, fun _ => hE1 x CA' hE hE'⟩, rfl,
-      NeedStep.miss hS hin hcx' h0 hm, hs, hso _⟩
+      NeedStep.miss hS hin hcx' h0 hm, hs, hso' _⟩
   · have hpf := hnpf _ NR u hx0 hNR hu
     obtain ⟨hr', hs'⟩ := hit_of_agreeIP hS hin hnb (hag hpf) (hEA _ hx0) (fun h => hpf (hPe _ h)) hNR hu
     have hr : NeedRead ctx x c nb := needRead_cache (x := ⟨x.cache, A 0, x.sofs⟩) (x' := x) rfl hr'
     have hs : SureNoun envR c x := hs'
-    exact ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read hr, hs, hso x⟩
+    exact ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read hr, hs, hso' x⟩
 
 /-- **`softCallOk_of_state` at the rest predicate of a member run** (`EMDS` with its soft-free
 twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`): the instantiation `callOkTN_outD` makes of

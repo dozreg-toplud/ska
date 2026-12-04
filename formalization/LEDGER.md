@@ -1816,7 +1816,9 @@ Hoon), each by an executed count.**
   bells).  The loop model itself holds at rings: `sccloop.py --ring`, 6 formulas, 7 SCCs of
   registered gates, `traceOk` / `bOk` / `detOk` on all 7.  "Jetted" (`xs.jet b`, a hot driver)
   is 0 of the calls and cannot be nonzero in scope.
-- F7, REPAIRED ON THE RUN SIDE (track K31), OPEN ON THE SCC SIDE (found by track I18, a print in `+run`, `sweepleaf.txt`).  `SoftCallOk` (the soft tail call
+- F7, REPAIRED (run side: track K31; SCC side: track K35, `softCallOk_of_state`, `softCallOk_mem`,
+  `SoftCallStat`, `softCallOk_one`, `oneRunS_of_soft` through the callee's ring, `RinOkN` / `RinAt`;
+  what follows on the SCC side is the state before K35) (found by track I18, a print in `+run`, `sweepleaf.txt`).  `SoftCallOk` (the soft tail call
   of the class `SoftChainOk2`, `Compiler/CompRunSoftChain.lean`) asks `env.ring b = none` and
   `CallNounMT` (no `call.cole` entry at the callee): 22 of 606 soft direct calls of `+run` go
   to a registered bell (20 in `sccreal.py --pess-fast`, 16 of them in a loop's own `%done`
@@ -1921,6 +1923,24 @@ Hoon), each by an executed count.**
   calls.  The count "33 of 33" (track K32) is on `sccreal.py`, which registers nothing.
   `OneStat`, `SoftChainOk2`, `LoopHyp`, `MemDoneCallS2` are in neither the statement nor the
   proof closure of `full17_top`: they stand beside `hG`, not under it.
+  AFTER TRACKS K34 AND K35 (2026-12-04 evening): `regone.py` gives 461 of 480 inside, 19
+  outside (the 3 of reason F7 are inside).  On the run side the soft chain takes `sof : Bool`
+  and `SoftCallOk` no longer asks `env.sof .. = true` (K34: 468 of 480 by the run-side
+  count); `softForm` is not yet widened on the SCC side.  Shapes (K34, `regsoft.py`): every
+  direct call of the 480 compiles is `[%2 [%0 1] [%1 f] ..]`; 22 compiles have a soft event (18 a
+  soft call, 4 a `%mean` with no constant); of the 32 soft calls 25 are under `%next`, 7 under
+  `%done`, 5 to a ringed callee.  Left: `%4` and `%6` at a soft map, `%mean` with no constant.
+- NO REWRITE OF `nary.cache` / `sure.cache` (track K35, `tools/hoon/regwrites.py`, executed
+  only): on `regcorpus` 711 runs of `+compile-scc-in` (671 nested with a bell in progress),
+  1,050 writes of `nary.cache` to 1,050 distinct keys; `sure.cache` 2,818 writes, 177 of
+  another value, all at `%must` inside the key's own loop, 0 after that loop returned; every
+  read of an outside callee is the entry at that return.  `henv` (K33 3.2) is still a named
+  hypothesis: the author was asked whether the entries are final and has not answered.
+- THE LOOP GATE FROM LEAVES (track K35): `LoopOwn` / `LoopHyp` are at a rest predicate (any
+  bells in progress), `Glue.cCBelowD_rNest` takes `NestLoopLeaves` (`own`, `low`, `envEq`,
+  `ring`, `henv`) and `NestCalleeLeaves` and nothing circular (K32's `hgate` is gone).  NOT
+  connected to `TableLeaves.loop` (`Glue/GateTableLeaves.lean`); still leaves: `KindLeafAt` of
+  the one-bell compiles, `ranked`, `fdata`, `doneCall`.
 - THE EXECUTED GUARDS OVER LIST SETS (track I20).  A guard that evaluates a model over `LS`
   (list sets: `put` conses, `uni` appends) folds a set in the order of the model's insertions,
   the pill and the theorems (`CSet`) fold the canonical treap in pre-order (`+rep:in`).
