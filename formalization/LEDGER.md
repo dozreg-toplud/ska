@@ -1847,7 +1847,22 @@ Hoon), each by an executed count.**
   false at 2,709 of 9,443 sweep calls (111 of the 206 swept SCCs).  Unchanged with rings:
   `sofpush.py`, `sccsclosed.py`, `inlcoh.py`, `gatefields.py`, `softrun.py`.  A hot driver
   stays 0 (`jets-hot = ~`).  Wet gates with a gate in the sample (`turn`, `roll`) get no ring.
-- F10, OPEN (track N8, `tools/hoon/gateleaf.py`, `gateleaf.txt`).  UNDER `hT.env`: the field
+- F10, REPAIRED (found by track N8, `tools/hoon/gateleaf.py`, `gateleaf.txt`; repaired by track N9,
+  2026-12-04, second session).  THE REPAIR: `CodeAna` asks `Bake.NoAx0 m` in place of `FolMade m`
+  (no proof read more of `FolMade` than `folMade_noAx0`); `InvB.bellNV` (no code key has a void
+  sock, kept in `skaPokeB_sound` by `skaPokeB_keys`); `Glue.codeAna_of_good`: `CodeAna` at every
+  `PGood5` state.  The field `ana` left `GateLeaves`: 11 named leaves stand (7 + 4).  Executed
+  first (`tools/hoon/voidkeys.py`, `voidkeys.txt`): 27 cases on one registered state, 75 states,
+  21 inputs built to carry a void sock (the `%2` guard fired 22 times, `+pop` met a void product
+  10 times): 0 void keys in `code`, `calls`, `vars`, `seek`, `call.cole`, `memo`, `nary`, `mono`,
+  `inl`, `sure`, `sccs`.  The author, 2026-12-04: "calls with void socks are not analyzed through
+  and %void products are turned into *sock in +pop when finalizing"; the model has both
+  (`Ska/Analysis.lean` 321, `popGo` 596).  CORRECTION to the text below: a non-void clause did
+  exist, `PGood9.keys : KeysValid` (track P), unusable for `ana` because the gate record is asked
+  at `PGood6` states; `bellNV` overlaps it (both corollaries of `skaPokeB_keys`).  The records
+  that carry `CodeAna` as a field (`GateRest8`, `GateRestH`, the older `CompMonoLink*`) now carry
+  the weaker conjunct.  The nine `_fol*` lemmas have the statements of their base lemmas now
+  (kept: `tsmsix.py` reads one).  AS FOUND: UNDER `hT.env`: the field
   `ana` of the gate records is `CodeAna` (`Compiler/CompSofCode.lean`), which asks `FolMade m`
   of the nomm of every code entry (some run of the model's `+fol-loop` returns `m`).  The
   entries are outputs of `+know`, which (with `fold` on: `!@(off:bake-mode & |)`, and
@@ -1863,7 +1878,7 @@ Hoon), each by an executed count.**
 - The leaves `trap` and `means` of the gate record are invariant clauses since track N8
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
-  of them with no constant).  12 named leaves stand under the gate record.
+  of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
 - THE CLASSES OF THE SIX TOP HYPOTHESES (track X5, test only; `tools/hoon/topclass.hoon`,
   `topreg.hoon`, `Glue/TopClassCheck.lean`): NO refutation found, the search was partial.
   Asked at a class larger than the pairs a poke opens: `hD.unaryKeeps` (any set `sc`; run at
@@ -1935,7 +1950,8 @@ Hoon), each by an executed count.**
   1,050 writes of `nary.cache` to 1,050 distinct keys; `sure.cache` 2,818 writes, 177 of
   another value, all at `%must` inside the key's own loop, 0 after that loop returned; every
   read of an outside callee is the entry at that return.  `henv` (K33 3.2) is still a named
-  hypothesis: the author was asked whether the entries are final and has not answered.
+  hypothesis: the author confirmed on 2026-12-04 that the entries are final ("yeah, it should be
+  final"); `regwrites.py` is the executed side (no rewrite).  It may be built on.
 - THE LOOP GATE FROM LEAVES (track K35): `LoopOwn` / `LoopHyp` are at a rest predicate (any
   bells in progress), `Glue.cCBelowD_rNest` takes `NestLoopLeaves` (`own`, `low`, `envEq`,
   `ring`, `henv`) and `NestCalleeLeaves` and nothing circular (K32's `hgate` is gone).  NOT
