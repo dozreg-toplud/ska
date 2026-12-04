@@ -16,10 +16,12 @@ hypothesis of the height induction (`CCBelowD`, which `OneCalleeS` passes since 
 * `SofAtTest .. v`: at a direct call with no memo key, the model's `sof` is `v` AND is the test
   (`SofIsTest`, K22): at `false` they make the pill's push of `sof` return `|` (`sof_off_ana`), at
   `true` `&` (`sofRetS_of_test`).
-* (K28) **`softChainOk2_of_shape`**: the soft class `SoftChainOk2` from the shape `softShape` of the
-  nomm and a static fact per soft call; `SoftCallStat`, **`softCallOk_one`**, **`oneRunS_of_soft`**:
-  `OneRunS` at a callee of the soft class with NO model-only hypothesis; `OneStat`: the static
-  facts of either class, the premise of `oneRunS_of_calls` and `oneCalleeS_of_calls`.
+* (K28, K30) **`softChainOk2_of_shape`**: the soft class `SoftChainOk2` from the shape `softForm kp`
+  of the nomm and a static fact per soft call; `softChain_static`: its instance with kept `%11` cell
+  tags.  `SoftCallStat`, **`softCallOk_one`**, **`oneRunS_of_soft`** (K32: at the shape
+  `softForm true true`, through `softChain_static`): `OneRunS` at a callee of the soft class with NO
+  model-only hypothesis; `OneStat`: the static facts of either class, the premise of
+  `oneRunS_of_calls` and `oneCalleeS_of_calls`.
 * **`callOkTNG_one`**: `CallOkTNG` of one direct call at the rest predicate `EMD` of the one-bell
   loop: `callOkTNG_of_IP` (`CompSccOfAnyK.lean`) with the nested compile from `CCBelowD`.
 * **`oneRunS_of_calls`**: `OneRunS` from `InlGateSt`, `CodeAna`, the class `HintOkM` and those
@@ -228,8 +230,7 @@ soft tail call `[%2 [%0 1] [%1 f] [~ c ~]]` meets `SoftCallOk` at the `sup` its 
 asked through the per-call recursion `HintAll Q` (`hQ`: the fact `Q` of a call gives its
 `SoftCallOk`, where `sup` is nothing or a nomm of the shape under any goal, which is what the shape
 says of the subject of a `%7`).  Track K30, the shape with kept `%11` cell tags (`kp = true`) asks
-two more static facts, both vacuous at `kp = false` (their default proofs: a caller at `softShape`
-passes nothing): `hK`, the callee of a soft call is not pure (the clause of the class for a call
+two more static facts, both vacuous at `kp = false`: `hK`, the callee of a soft call is not pure (the clause of the class for a call
 under another goal than `%done`; EXECUTED at the corpus, `tools/hoon/softcall.txt`; asked here at
 every soft call of the nomm), and `hS`, `+sound` on the formula under a kept hint is `snd`
 (`SoundAt`).  The recursion is `softChain_form`. -/
@@ -241,8 +242,8 @@ theorem softChainOk2_of_shape {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     (n : Nomm) (dn : Bool) (msup : Option Nomm) (hs : ∀ s, msup = some s → softForm kp false s = true)
     (h : softForm kp dn n = true) (hq : HintAll Q M msup n)
     (hK : kp = true → ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none →
-      env.pure c = false ∧ env.cod c = some false := by intro h; cases h)
-    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q := by intro h; cases h) :
+      env.pure c = false ∧ env.cod c = some false)
+    (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q) :
     SoftChainOk2 env snd cod ctx E Y region dn msup n :=
   softChain_form hQ hK hS n dn dn msup Or.inl hs h hq
 
@@ -316,32 +317,36 @@ theorem softChain_static {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop}
 /-- **The static facts of one soft call `[%2 p q [~ c k]]` of a one-bell callee `b`** (K26's 5.2;
 the soft twin of what `oneRunS_of_calls` asks of a direct call): `OneCallOk` (the code entry with
 its flag, `c` in the table and below `b`, `envb` reading at `c` what `env` reads), no ring, a need,
-and `sof` is `&` and is the test.  EXECUTED at the soft call of each of the 20 corpus compiles of
-the class (`Ska/SccLoopHintCheck.lean`, `softCls`; the last conjunct of `OneCallOk` by
-`tools/hoon/softcall.py`). -/
+`sof` is `&` and is the test, and (track K32, K30's 7.1) the callee is NOT pure: the soft call of
+a nomm with a kept `%11` cell tag runs under `%next`, where a pure callee could be dropped, and the
+class has no clause for the drop.  EXECUTED at the soft call of each of the 22 corpus compiles of
+the class (`Ska/SccLoopHintCheck.lean`, `softCls`, the eleven columns of `callConj`; the last
+conjunct of `OneCallOk` and the impurity before the test of the drop by `tools/hoon/softcall.py`).
+The impurity is asked at every soft call, also at one under `%done`, where the class does not need
+it (K30's 5.3). -/
 def SoftCallStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (b : Bell)
     (ms : Option Nomm) (p q : Nomm) (c : Bell) (k : Option Noun) : Prop :=
   OneCallOk env envb CODE JH ht D b c ∧ envb.ring c = Option.none ∧ (∃ nb, envb.need c = some nb) ∧
-    SofAtTest envb CODE true ms p q c k
+    SofAtTest envb CODE true ms p q c k ∧ envb.pure c = false
 
 /-- **`SoftCallOk` of one soft tail call of a one-bell callee, from static facts** (the soft twin
 of `callOkTNG_one`): `softCallOk_mem` at the rest predicate `EMDS` of the one-bell loop on `b`.
 The nested compile of `c` is the induction hypothesis `CCBelowD` (`oneCall_facts`); the push of
 `sof` returns `&` by `sofRetS_of_test`, where `+sound-far` returns on `(made [%0 1] sup)` because
-`sup` is nothing or a nomm of the shape under any goal (`sfClosed_softShape`), and `less.c` is not
-`%void` by `CodeAna`. -/
+`sup` is nothing or a nomm of the shape under any goal, with kept hints or without (`softShape_sf`
+at any `kp`), and `less.c` is not `%void` by `CodeAna`. -/
 theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
     (hana : CodeAna CODE) (hab : Above ht (ht b.toNoun) P Pf)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
     (hcs : slot? 190 (C JETS CALLS) = some COLE)
-    {ms : Option Nomm} {f : Noun} {c : Bell} (hms : ∀ s, ms = some s → softShape false s = true)
+    {kp : Bool} {ms : Option Nomm} {f : Noun} {c : Bell} (hms : ∀ s, ms = some s → softForm kp false s = true)
     (hcole : getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hst : SoftCallStat env envb CODE JH ht D b ms (Nomm.n0 1) (Nomm.n1 f) c Option.none) :
     SoftCallOk envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
       (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st xs) ms f c
       (ExtSE (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st xs)) := by
-  obtain ⟨⟨hcd, hc, hhot, hD, hlt, hne, hsu⟩, hri, ⟨nb, hnb⟩, hso⟩ := hst
+  obtain ⟨⟨hcd, hc, hhot, hD, hlt, hne, hsu⟩, hri, ⟨nb, hnb⟩, hso, -⟩ := hst
   obtain ⟨hcb, hPS, hbell, hnpf, hcc⟩ := oneCall_facts st hab hIH hD hlt
   obtain ⟨hsf, hte⟩ := hso rfl nb hnb
   have hcd' := hcd
@@ -350,9 +355,12 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     obtain ⟨m, -, -, -, h⟩ := hana c V hg
     exact h
   have hclosed : SfClosed (nommOf CODE) 3 (made (Nomm.n0 1) ms) := by
-    cases ms with
-    | none => exact sfClosed_softShape _ (n := Nomm.n0 1) rfl 3
-    | some s => exact sfClosed_softShape _ (hms s rfl) 3
+    have hf : softForm kp false (made (Nomm.n0 1) ms) = true := by
+      cases ms with
+      | none => rfl
+      | some s => exact hms s rfl
+    obtain ⟨h1, h2⟩ := softShape_sf kp false _ hf
+    exact ⟨h1, fun b hb => by rw [h2 rfl] at hb; cases hb⟩
   exact softCallOk_mem env envb hPS hbell hab.1 hcd hri hnb hsf
     ⟨COLE, slot6846_memD hcs, by rw [hcole, hri]; rfl⟩
     (sofRetS_of_test rfl (by simp [memDCtx, nock_exec]) envb ms _ _ c nb trivial trivial hclosed hless hte hsf)
@@ -361,7 +369,12 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
 /-- **`OneRunS` at a one-bell callee of the soft class, from static facts** (K28: `hcls` of
 `oneRunS_of_softChain` discharged), at every `(P, Pf)` above the bell and under `CCBelowD`: from the
 state facts (`InlGateSt`, `CodeAna`), the rings of `envb` those of `call.cole`, the SHAPE of the
-nomm (`softShape true`) and `SoftCallStat` at its soft call.  No model-only hypothesis is left. -/
+nomm (`softForm true true`: K30's shape with kept `%11` cell tags, which holds at all 22 soft
+one-bell compiles of the corpus) and `SoftCallStat` at its soft call.  The class is
+`softChain_static` at the context `memDCtx ..`: `SoftCallOk` is `softCallOk_one`, the code entry of
+the callee is the first conjunct of `OneCallOk`, and "the callee is not pure" is the last conjunct
+of `SoftCallStat` with `OneCallOk`'s `envb.cod c = some (envb.pure c)`.  No model-only hypothesis
+is left. -/
 theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
     {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
@@ -371,27 +384,29 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm) (hana : CodeAna CODE)
     (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hsh : softShape true nm = true)
+    (hsh : softForm true true nm = true)
     (hq : HintAll (SoftCallStat env envb CODE JH ht D b) (fun _ _ => True) Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
   oneRunS_of_softChain G env envb (sfSnd CODE) b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
     (St.empty : St Noun NeedOrd) rfl
-    (fun x hA hR => softChainOk2_of_shape
+    (fun x hA hR => softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 (by simp [memDCtx, nock_exec]) hana
       (fun ms f c hms h => softCallOk_one hana hab hIH hcs hms (hcole c) h)
-      nm true Option.none (fun s e => by cases e) hsh hq)
+      (fun ms p q c k h => h.1.1.imp fun V hV => hV.1)
+      (fun ms p q c k h => ⟨h.2.2.2.2, by rw [h.1.2.1, h.2.2.2.2]⟩)
+      nm Option.none (fun s e => by cases e) hsh hq)
 
 /-- **The static facts of the nomm of a one-bell callee** under which `OneRunS` is a theorem
 (`oneRunS_of_calls`): EITHER the hinted class with direct calls and no soft event (K25: `HintOkM`,
 `OneCallOk` at every callee, a need where the call reads one, the code entry of every constant
 trap, `sof` `|` and the test at every direct call, a constant at every `%mean`), OR the soft class
-(K28: the shape `softShape true` and `SoftCallStat` at its soft call).  A nomm that holds a direct
+(K28, K30: the shape `softForm true true` and `SoftCallStat` at its soft call).  A nomm that holds a direct
 call with `sof` `|` AND a soft call is in neither: the direct call has no link at a soft map yet. -/
 def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (b : Bell) (nm : Nomm) :
     Prop :=
   (HintOkM nm = true ∧ (∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D b c) ∧
       (∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb) ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
       HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) ∨
-    (softShape true nm = true ∧ HintAll (SoftCallStat env envb CODE JH ht D b) (fun _ _ => True) Option.none nm)
+    (softForm true true nm = true ∧ HintAll (SoftCallStat env envb CODE JH ht D b) (fun _ _ => True) Option.none nm)
 
 /-- **`OneRunS` at a one-bell callee whose nomm holds direct calls or a soft call** (K25: `hstep`
 of `oneRunS_of_step` discharged; K28: the soft class too), at every `(P, Pf)` above the bell and

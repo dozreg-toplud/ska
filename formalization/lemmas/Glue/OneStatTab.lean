@@ -379,18 +379,18 @@ theorem sofIsTest_tab (cf : Nat) {L : LongB FinMap} (COLE h : Noun) {b c : Bell}
 the nomm of `+inlined` and the facts no static derivation gives.  EITHER the hinted class
 (`HintOkM`), a need of the table at each callee whose need the call reads, at each keyless direct
 call the VALUE `|` of the table's test of `b`, and a constant at every `%mean`; OR the soft class
-(`softShape true`) and, at its soft call, no ring at the callee, a need of the table, and the
-value `&` of the test. -/
+(`softForm true true`, with kept `%11` cell tags) and, at its soft call, no ring at the callee, a
+need of the table, the value `&` of the test, and that the callee is not pure. -/
 def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
   (HintOkM nm = true ∧ (∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb) ∧
     HintAll (fun ms p q c k => k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
         (tabOf cf).sof L h b (Comp.made p ms) p q c nb = false)
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
       Option.none nm) ∨
-  (Comp.softShape true nm = true ∧
+  (Comp.softForm true true nm = true ∧
     HintAll (fun ms p q c k => ringOf COLE c = Option.none ∧ (∃ nb, (tabOf cf).need L h c = some nb) ∧
         (k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
-          (tabOf cf).sof L h b (Comp.made p ms) p q c nb = true))
+          (tabOf cf).sof L h b (Comp.made p ms) p q c nb = true) ∧ e.pure c = false)
       (fun _ _ => True) Option.none nm)
 
 open Classical in
@@ -399,9 +399,10 @@ open Classical in
 `nm` of `+inlined`, the callers' environment `envOf CODE COLE T.need T.sure sof` and the callee's
 `envFinT cf L b` with the rings of `call.cole`, at `jets-hot = ~` and every height `ht` with
 `HtRank` and `HtScc`.  What is left of `OneStat` is `hcls`, stated on the TABLE: the class of the
-nomm (`HintOkM` or `softShape true`, decidable), a need of the table at each callee whose need the
+nomm (`HintOkM` or `softForm true true`, decidable), a need of the table at each callee whose need the
 call reads, the VALUE of the table's test at each keyless direct call (`|` in the hinted class,
-`&` at the soft call), a constant at every `%mean`, and no ring at the soft callee.  `OneCallOk`
+`&` at the soft call), a constant at every `%mean`, no ring at the soft callee and the soft callee
+not pure.  `OneCallOk`
 at every callee and trap (`oneCallOk_tab`) and `SofIsTest` at every call (`sofIsTest_tab`) are
 derived. -/
 theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
@@ -454,7 +455,7 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
       (fun ms p q c k hm hp hq hc hval =>
         ⟨hok c (Or.inl (callBells_infos nm c hc)), hval.1,
           hval.2.1.elim fun nb hnb => ⟨nb, (hnd c hc).trans hnb⟩,
-          hsat true ms p q c k hm hp hq hc hval.2.2⟩)
+          hsat true ms p q c k hm hp hq hc hval.2.2.1, hval.2.2.2⟩)
       nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
 
 /-! ## `OneCalleeS` at the table -/
