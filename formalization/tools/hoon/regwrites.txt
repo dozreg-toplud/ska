@@ -1,0 +1,101 @@
+regwrites.txt (track K35, 2026-12-04, TEST ONLY): every write of `nary.cache` and of `sure.cache`
+during the pokes of the corpus with registered cores (`regcorpus.py`, all 26 cases on ONE state,
+caches kept, `jets-hot` `~`), keyed by bell, and every read of a callee's need and `sure` by a
+compile.  The executed side of `henv` (`Glue.sccLoopOut_of_soft2T`) and of `AgreeIP`.
+Rerun (from tools/hoon, OUT any directory, L the library; 36 s):
+  regcorpus.py --driver OUT/ck.hoon; regwrites.py L OUT/lib.hoon OUT/ck.hoon OUT/ck-all.hoon
+  heavy.sh 4G env RUNHOON_LIB=OUT/lib.hoon runhoonreg.sh OUT/ck-all.hoon 3400 > OUT/all.out
+Bells and values are mugs (31 bits; 1,050 keys).  What the corpus does NOT have: a `%jets` or a
+`%fast` poke (they DELETE entries of both maps by the Hoon text, lines 9694 to 9700 and 9733 to
+9736), `+load`, a hot driver, a `%dire` poke, a cache hit of `+compile-scc-in` (0 of 711: every
+caller tests `nary.cache` first).
+
+regwrites.py --sum all.out
+the run printed its records twice (two evaluations, equal; the first is read); 26 cases: boot dec add sub mul lent flop weld turn sum arms1 arms2 ucore u1 u2 u3 u3b u3c u4 u5 u6 jam cue mink scot ream
+
+1. `+compile-scc-in`
+  csi                                                               711
+  csi hit                                                             0
+  csi loop run                                                      711
+  loop runs at the top (the poked bell's SCC)                        26
+  loop runs under a whole-subject run, no bell in progress           14
+  loop runs with a bell in progress (nested)                        671
+  members of loop runs                                             1050
+  whole-subject runs (+compile-unary)                                26
+  member compiles %may                                              554
+  member compiles %must                                            1214
+  member compiles %done                                            1050
+  loop runs by the number of loops open around them              0:40 1:24 2:14 3:18 4:38 5:41 6:39 7:25 8:21 9:25 10:19 11:71 12:140 13:92 14:52 15:28 16:9 17:4 18:5 19:4 20:2
+  loop runs that go through the sweeps                              215
+  .. of them nested (a bell in progress)                            215
+  loop runs of an SCC of more than one bell                          21
+  .. of them nested (a bell in progress)                             21
+
+2. the writes of `nary.cache` (`final`)
+  writes (keys)                                                    1050
+  distinct keys                                                    1050
+  KEYS WRITTEN MORE THAN ONCE                                         0
+  .. with another value                                               0
+  writes over an entry the cache had                                  0
+
+3. the writes of `sure.cache` (`member`)
+  sure.cache writes                                                2818
+  sure.cache writes, first of the key                              1050
+  sure.cache writes, same value (inside the key's own loop)        1591
+  sure.cache writes, ANOTHER value (inside the key's own loop)      177
+  .. of them at mode %may                                             0
+  .. of them at mode %must                                          177
+  .. of them at mode %done                                            0
+  sure.cache writes at a bell whose loop has returned                 0
+  distinct keys                                                    1050
+  keys written with more than one value                             107
+  KEYS WRITTEN BY MORE THAN ONE LOOP RUN                              0
+
+4. an entry after the `+compile-scc-in` that made it returned (keys: 1050)
+  returns at a bell final before (a hit)                              0
+  LOOP RUNS at a bell final before                                    0
+  returns with no sure.cache entry at a member                        0
+  finding NARY-REWRITE                                                0
+  finding NARY-AFTER-RETURN                                           0
+  finding SURE-AFTER-RETURN                                           0
+  finding CHANGED-AFTER-RETURN                                        0
+  finding SECOND-LOOP-RUN                                             0
+  finding HIT-NOT-FINAL                                               0
+  finding NO-ENTRY-AT-RETURN                                          0
+  finding NO-SURE-AT-RETURN                                           0
+  finding RETURN-NOT-REPLAY                                           0
+  finding NARY-OLD                                                    0
+  finding SURE-WAS                                                    0
+  finding SNAPSHOT-NARY                                               0
+  finding SNAPSHOT-SURE                                               0
+  finding SNAPSHOT-FINAL                                              0
+  finding SNAPSHOT-KEYS                                               0
+  members of NESTED loop runs                                      1010
+  .. written again after the nested run returned                      0
+  the snapshots (`nary.cache` keys, `sure.cache` keys) after each case:
+   boot 1/1 dec 4/4 add 6/6 sub 8/8 mul 11/11 lent 14/14 flop 17/17 weld 20/20 turn 23/23 sum 26/26 arms1 27/27 arms2 30/30 ucore 33/33 u1 35/35 u2 38/38 u3 40/40 u3b 42/42 u3c 46/46 u4 50/50 u5 53/53 u6 55/55 jam 87/87 cue 92/92 mink 99/99 scot 229/229 ream 1050/1050
+
+5. the reads by a compile, against the entry at the return of the callee's loop
+  need, member of the SCC, at %done              1482  final   1482  another      0  (no entry yet 0)  no final entry 0
+  need, member of the SCC, at %may               1482  final     26  another   1456  (no entry yet 0)  no final entry 0
+  need, member of the SCC, at %must              3781  final   2048  another   1733  (no entry yet 0)  no final entry 0
+  need, outside callee, at %done                 2792  final   2792  another      0  (no entry yet 0)  no final entry 0
+  need, outside callee, at %may                  1238  final   1238  another      0  (no entry yet 0)  no final entry 0
+  need, outside callee, at %must                 2716  final   2716  another      0  (no entry yet 0)  no final entry 0
+  need, outside callee, at unary                   29  final     29  another      0  (no entry yet 0)  no final entry 0
+  sure, member of the SCC, at %done              1467  final   1467  another      0  (no entry yet 0)  no final entry 0
+  sure, member of the SCC, at %may               1467  final    476  another    991  (no entry yet 831)  no final entry 0
+  sure, member of the SCC, at %must              3748  final   3399  another    349  (no entry yet 0)  no final entry 0
+  sure, outside callee, at %done                 2774  final   2774  another      0  (no entry yet 0)  no final entry 0
+  sure, outside callee, at %may                  1226  final   1226  another      0  (no entry yet 0)  no final entry 0
+  sure, outside callee, at %must                 2691  final   2691  another      0  (no entry yet 0)  no final entry 0
+  sure, outside callee, at unary                   29  final     29  another      0  (no entry yet 0)  no final entry 0
+
+6. VERDICT
+  a key of `nary.cache` written twice with another value:            NONE
+  a key of `nary.cache` written twice at all:                        NONE
+  a key of `sure.cache` written by two loop runs:                    NONE
+  an entry changed after its `+compile-scc-in` returned:             NONE
+  a read of an OUTSIDE callee, or any read at `%done` or in a whole-subject run,
+  that is not the final entry:                                       NONE
+  findings in all: 0
