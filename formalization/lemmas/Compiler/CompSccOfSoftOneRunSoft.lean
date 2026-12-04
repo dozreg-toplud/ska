@@ -21,9 +21,10 @@ compiles of the corpus have that shape, `tools/hoon/softclass.txt`).
 * **`softCallOk_of_state`**: `SoftCallOk` of a soft call of a callee outside `scc` from what the
   direct-call path has (`callOkTN_of_IP`'s hypotheses on the soft-free twin `E0` of the rest
   predicate): a hit reads, a MISS compiles the callee (`CalleeCompiledP`, the height induction)
-  and then reads.  The compile is asked at the rest with `soft` emptied, so ONE pill fact is
-  left as a named hypothesis: `CccSoftBlind`, the gates of `+scc-of` and `+compile-scc-in` in
-  `+callee-compiled` do not read `soft.gen`.
+  and then reads.  The compile is asked at the rest with `soft` emptied; the pill fact that
+  carries it to the rest itself (K26's named hypothesis `CccSoftBlind`: the gates of `+scc-of` and
+  `+compile-scc-in` in `+callee-compiled` do not read `soft.gen`) is the theorem `cccMiss_soft`
+  (`CompSccOfOne.lean`, K28).
 * **`softCallOk_mem`**: its instance at `EMDS` / `EMD` of a member run (the terms of
   `callOkTN_outD`).
 -/
@@ -159,21 +160,13 @@ theorem sofRetS_of_test {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun
   rw [he'] at h
   exact h
 
-/-- **The gates of `+scc-of` and `+compile-scc-in` inside `+callee-compiled` do not read
-`soft.gen`** (they take `b-callee`, `calls.long-ska`, `sccs.cache.gen`, and `new-scc`, `long-ska`,
-`jets-hot`, `cache.gen`).  A fact of the pill's Nock, NOT proved here: `CccMiss` is stated with
-the whole rest in its subjects, and every theorem that gives it (`cccMiss_one`, the loop's) holds
-at any `soft`, but `CalleeCompiledP` asks it at rests with `NoSoft` only. -/
-def CccSoftBlind (ctx : Noun) (b : Bell) (nb : NeedOrd) : Prop :=
-  ∀ NR MO SC RS SO SO' SS CA', CccMiss ctx b nb NR MO SC RS SO SS CA' → CccMiss ctx b nb NR MO SC RS SO' SS CA'
-
 /-- **`SoftCallOk` of a soft call of a callee outside `scc`, from the state** (the soft twin of
 `callOkTN_of_IP`, at `ExtSE E`).  `E` is the soft-blind rest predicate of the class and `E0` its
 twin at rests with `NoSoft` (`EMDS` and `EMD`: `hE0`, `hE1`); the hypotheses on `E0` are those of
 `callOkTN_of_IP`.  A hit of `nary.cache` reads (`hit_of_agreeIP`); a miss compiles the callee at
 the rest with `soft` emptied (`CalleeCompiledP`: the induction hypothesis of the height
-induction), `CccSoftBlind` carries the compile to the rest itself, and the call then reads at the
-rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_of_test`. -/
+induction), `cccMiss_soft` (K28: the compile of a miss does not read `soft.gen`) carries the compile
+to the rest itself, and the call then reads at the rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_of_test`. -/
 theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR envA : CallEnv} {cod : Noun}
     {E E0 : GenRest → Prop} {Pe Pf : Noun → Prop} {R : GenRest → Prop} {msup : Option Nomm} {f : Noun}
     {c : Bell} {nb : NeedOrd}
@@ -190,7 +183,8 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     (hEf : ∀ x, E0 x → ∀ NR, slot? 2 x.cache = some NR → ∀ k, Pf k → getF mugF k NR = some (A 0))
     (hPe : ∀ k, Pe k → Pf k)
     (hstep : ∀ x x', E0 x → Ext x x' → AgreeIP envA Pe x' → R x' → E0 x')
-    (hcc : CalleeCompiledP envA R Pe ctx c nb) (hblind : CccSoftBlind ctx c nb) :
+    (hcc : CalleeCompiledP envA R Pe ctx c nb)
+    {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
     SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
   refine ⟨hcd, hri, nb, hnb, hsf, fun x hE => ?_⟩
   have hx0 := hE0 x hE
@@ -208,7 +202,8 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     obtain ⟨hr', hs'⟩ := hit_of_agreeIP hS hin hnb (hag hpf) hA' (fun h => hpf (hPe _ h)) hN' hu'
     have hr : NeedRead ctx ⟨CA', x.soft, x.sofs⟩ c nb := needRead_cache (x := ⟨CA', A 0, x.sofs⟩) (x' := ⟨CA', x.soft, x.sofs⟩) rfl hr'
     have hs : SureNoun envR c ⟨CA', x.soft, x.sofs⟩ := hs'
-    have hm : CccMiss ctx c nb NR MO SC (C INL SU) x.soft x.sofs CA' := hblind _ _ _ _ _ _ _ _ hmiss
+    have hm : CccMiss ctx c nb NR MO SC (C INL SU) x.soft x.sofs CA' :=
+      cccMiss_soft h7 hl hhot.choose_spec h107 _ _ hmiss
     refine ⟨⟨CA', x.soft, x.sofs⟩, ⟨⟨rfl, hext.2.2.1, hext.2.2.2⟩, fun _ => hE1 x CA' hE hE'⟩, rfl, hcole, hhot, ?_, ?_, ?_⟩
     · exact fun g => cne_step h7 c nb x _ hcole hhot (NeedStep.miss hS hin hcx' h0 hm) g
     · exact csu_gate (comp_ctx_pill ctx h7).1 envR c _ hs
@@ -223,8 +218,8 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
 twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`): the instantiation `callOkTN_outD` makes of
 `callOkTN_of_IP`.  Left per soft call: the static facts of the callee `c` (code entry, no ring,
 the need and `sof` `&` in `envb`, outside `scc`, `envb` reading what `env` reads at `c`), the push
-of `sof` (`sofRetS_of_test`), the callee's compile at a miss (`CalleeCompiledP`: `CCBelowD` of the
-height induction) and `CccSoftBlind`. -/
+of `sof` (`sofRetS_of_test`) and the callee's compile at a miss (`CalleeCompiledP`: `CCBelowD` of
+the height induction). -/
 theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {SC0 MO0 : Noun}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {st : St Noun NeedOrd} {xs : GenRest}
     {msup : Option Nomm} {f : Noun} {c : Bell} {nb : NeedOrd}
@@ -236,7 +231,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {SC0 M
     (hin : hasInF mugF c.toNoun SCC = some false)
     (hag : ¬ PfS Pf S c.toNoun → envb.need c = env.need c ∧ envb.sure c = env.sure c)
     (hcc : CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) c nb)
-    (hblind : CccSoftBlind (memDCtx SCC LONG JH ML (A 0) B) c nb) :
+    {CL : Noun} (h107 : slot? 107 (memDCtx SCC LONG JH ML (A 0) B) = some CL) :
     SoftCallOk envb cod (memDCtx SCC LONG JH ML (A 0) B) (EMDS env SC0 MO0 inl P Pf S st xs) msup f c
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) :=
   softCallOk_of_state (E0 := EMD env SC0 MO0 inl P Pf S st xs) (Pe := PeS P S st) (Pf := PfS Pf S) (envA := env) rfl
@@ -248,7 +243,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {SC0 M
       rintro k (h | ⟨h, -⟩)
       · exact Or.inl (hPf k h)
       · exact Or.inr h)
-    (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc hblind
+    (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc (LONG := LONG) (by simp [memDCtx, nock_exec]) h107
 
 end Compiler
 end Formalization

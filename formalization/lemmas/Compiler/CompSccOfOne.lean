@@ -57,21 +57,48 @@ theorem sccBat_hitN {B CA SC S : Noun} (hg : getF mugF B SC = some (C (A 0) S)) 
 /-- The core of `+scc-of` is `K`, the core of `+comp`. -/
 theorem sccCore_compK : sccCore = compK := by kernel_rfl
 
+/-- **The push of `+scc-of` in the miss branch of `+callee-compiled`** is the gate's battery on
+`[b-callee calls.long-ska sccs.cache.gen]` (track K28): the product does not depend on `nary`,
+`mono`, the rest of `cache`, `soft.gen` or `sofs.gen`.  The context gives `K` at axis `7` and
+`calls` at axis `107`. -/
+theorem ccc_scc_eq {ctx CL : Noun} (h7 : slot? 7 ctx = some compK) (h107 : slot? 107 ctx = some CL)
+    (b : Bell) (NR MO SC RS SO SS : Noun) (g : Gen (TreapMap mugF)) :
+    nock (cccS0 b g (ccRest NR MO SC RS SO SS) ctx) cccSccF
+      = nock (C sccBat (C (C b.toNoun (C CL SC)) sccCore)) sccBat := by
+  have ha := sccCore_arm
+  rw [sccCore_compK] at ha ⊢
+  unfold cccS0 cccSccF
+  simp only [compCore, genNoun, ccRest]
+  generalize compK = KC at ha h7 ⊢
+  simp [nock_exec, ha, h7, h107, sccHint]
+
 /-- **The push of `+scc-of` in the miss branch of `+callee-compiled` on a
 cache hit**: `sccs` (axis `14` of `cache`) has the entry `S` for `b`; the
-product is `[S sccs]`.  The context gives `K` at axis `7` and `calls` at
-axis `107`. -/
+product is `[S sccs]` (`ccc_scc_eq` and `sccBat_hitN`). -/
 theorem ccc_scc_hit {ctx CL : Noun} (h7 : slot? 7 ctx = some compK) (h107 : slot? 107 ctx = some CL)
     (b : Bell) {NR MO SC RS SO SS S : Noun} (hg : getF mugF b.toNoun SC = some (C (A 0) S))
     (g : Gen (TreapMap mugF)) :
     nock (cccS0 b g (ccRest NR MO SC RS SO SS) ctx) cccSccF = some (C S SC) := by
-  have ha := sccCore_arm
-  have hh := sccBat_hitN (CA := CL) hg
-  rw [sccCore_compK] at ha hh
-  unfold cccS0 cccSccF
-  simp only [compCore, genNoun, ccRest]
-  generalize compK = KC at ha hh h7 ⊢
-  simp [nock_exec, ha, h7, h107, sccHint, hh]
+  rw [ccc_scc_eq h7 h107]
+  exact sccBat_hitN hg
+
+/-- **`CccMiss` does not read `soft.gen` or `sofs.gen`** (track K28; it was the named hypothesis
+`CccSoftBlind` of K26): the gates of `+scc-of` and `+compile-scc-in` inside `+callee-compiled`
+take `[b-callee calls.long-ska sccs.cache.gen]` and `[new-scc long-ska jets-hot cache.gen]`
+(`ccc_scc_eq`, `ccc_csi_eq`), so the compile of a miss at one `soft` / `sofs` is the compile at
+any other. -/
+theorem cccMiss_soft {ctx LONG JH CL : Noun} (h7 : slot? 7 ctx = some compK) (hl : slot? 26 ctx = some LONG)
+    (hj : slot? 54 ctx = some JH) (h107 : slot? 107 ctx = some CL) {b : Bell} {nb : NeedOrd}
+    {NR MO SC RS SO SS CA' : Noun} (SO' SS' : Noun) (h : CccMiss ctx b nb NR MO SC RS SO SS CA') :
+    CccMiss ctx b nb NR MO SC RS SO' SS' CA' := by
+  obtain ⟨NS, SC', M, u, h1, h2, h3, h4⟩ := h
+  refine ⟨NS, SC', M, u, fun g => ?_, fun g => ?_, h3, h4⟩
+  · rw [ccc_scc_eq h7 h107, ← ccc_scc_eq h7 h107 b NR MO SC RS SO SS g]
+    exact h1 g
+  · have h := h2 g
+    rw [ccc_csi_eq h7 hl hj] at h
+    rw [ccc_csi_eq h7 hl hj]
+    exact h
 
 /-- **`CccMiss` of a one-bell callee on the cache hit of `+scc-of`**:
 `cccMiss_one` with the `+scc-of` gate discharged by `ccc_scc_hit` (the
