@@ -59,34 +59,10 @@ section Loop
 
 variable {B N : Type} [DecidableEq B] [DecidableEq N]
 
-/-- **The loop on more fuel gives the same.** -/
-theorem loop_mono (c : Cfg B N) (top : B → N) :
-    ∀ (n : Nat) (st s : St B N), loop c top n st = some s → ∀ m, n ≤ m → loop c top m st = some s
-  | 0, _, _, h, _, _ => by simp [loop] at h
-  | n + 1, st, s, h, m, hm => by
-    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-    simp only [loop] at h ⊢
-    split at h
-    · next ha => rw [if_pos ha]; exact loop_mono c top n _ s h m' (by omega)
-    · next ha => rw [if_neg ha]; exact h
-
-/-- **`compileSccIn` on more fuel gives the same.** -/
-theorem compileSccIn_mono (c : Cfg B N) (done : Bool) (st0 : St B N) {n m : Nat} {s : St B N}
-    (h : compileSccIn c done n st0 = some s) (hm : n ≤ m) : compileSccIn c done m st0 = some s := by
-  unfold compileSccIn at h ⊢
-  cases done with
-  | true => exact h
-  | false =>
-    simp only [Bool.false_eq_true, if_false, Option.map_eq_some_iff] at h ⊢
-    obtain ⟨s', h1, h2⟩ := h
-    exact ⟨s', loop_mono c _ n _ s' h1 m hm, h2⟩
-
-/-- Two fuels at which `compileSccIn` answers give the same state. -/
-theorem compileSccIn_fuel (c : Cfg B N) (done : Bool) (st0 : St B N) {n m : Nat} {s s' : St B N}
-    (h : compileSccIn c done n st0 = some s) (h' : compileSccIn c done m st0 = some s') : s = s' := by
-  rcases Nat.le_total n m with hl | hl
-  · exact Option.some.inj ((compileSccIn_mono c done st0 h hl).symm.trans h')
-  · exact Option.some.inj (h.symm.trans (compileSccIn_mono c done st0 h' hl))
+/-! `loop_mono`, `compileSccIn_mono`, `compileSccIn_fuel` (the loop on more fuel gives the same) and
+`CfgAgree`, `member_congr`, `loop_congr`, `sweepsOf`, `sweepsOf_congr`, `compileSccIn_congr` (the loop
+reads a configuration at the members only) are in `Ska/SccLoop.lean` since the pill switch of
+2026-12-04: `ranked_SS` (`Ska/SccLoopSoftShape.lean`) carries the field `ends` of `Ranked` with them. -/
 
 /-! ## What the final pass did at a member, read off the ghost state -/
 
@@ -101,15 +77,16 @@ def finPes (s : St B N) (b : B) : Option N :=
   (finEv s b).bind fun e => if e.prev.isSome && e.np != e.nn then some e.np else none
 
 /-- **The final pass with `keep` does not change `sure.cache` where it has an entry**: `member`
-puts `u.was` back (line 3549). -/
-theorem member_keep_sure (c : Cfg B N) (top : B → N) (b : B) (m : Mode) (st : St B N) (k : B)
-    (h : k = b → (st.sure b).isSome) : (member c top b m true st).2.sure k = st.sure k := by
+puts `u.was` back (line 3556: `?:  done  u.was`; a sweep meets it with what the compile found,
+`+meet-sure`, so this holds on `%done` only). -/
+theorem member_keep_sure (c : Cfg B N) (top : B → N) (b : B) (st : St B N) (k : B)
+    (h : k = b → (st.sure b).isSome) : (member c top b Mode.done true st).2.sure k = st.sure k := by
   by_cases hk : k = b
   · subst hk
     obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 (h rfl)
     simp only [member, upd_same, hw]
     simp
-  · exact (member_ml_ne c top b m true st hk).2.1
+  · exact (member_ml_ne c top b Mode.done true st hk).2.1
 
 theorem final_sure (c : Cfg B N) (st : St B N) (h : ∀ b ∈ c.scc, (st.sure b).isSome) (k : B) :
     (final c true st).sure k = st.sure k := by
@@ -124,95 +101,8 @@ theorem final_sure (c : Cfg B N) (st : St B N) (h : ∀ b ∈ c.scc, (st.sure b)
     intro st' hl
     simp only [List.foldl_cons]
     have e : ∀ x, (member c (fun _ => c.none) b Mode.done true st').2.sure x = st'.sure x := fun x =>
-      member_keep_sure c _ b Mode.done st' x fun _ => hl b (List.mem_cons_self ..)
+      member_keep_sure c _ b st' x fun _ => hl b (List.mem_cons_self ..)
     rw [ih _ (fun x hx => by rw [e x]; exact hl x (List.mem_cons_of_mem _ hx)), e k]
-
-/-! ## The loop reads a configuration at the members only -/
-
-/-- **Two configurations agree at the members, on the modes `P`**: the same SCC, order and
-`[%none ~]`, the same `kids` along the order, the same `msg`, and the same compile on the modes `P`,
-at every bell of the SCC or of the order. -/
-structure CfgAgree (P : Mode → Prop) (c1 c2 : Cfg B N) : Prop where
-  scc : c1.scc = c2.scc
-  order : c1.order = c2.order
-  none : c1.none = c2.none
-  kids : ∀ b ∈ c1.order, c1.kids b = c2.kids b
-  msg : ∀ b, (b ∈ c1.scc ∨ b ∈ c1.order) → c1.msg b = c2.msg b
-  comp : ∀ b mode, P mode → (b ∈ c1.scc ∨ b ∈ c1.order) → c1.comp b mode = c2.comp b mode
-
-theorem foldl_congr_mem {α β : Type} (f g : β → α → β) :
-    ∀ (l : List α) (x : β), (∀ y, ∀ a ∈ l, f y a = g y a) → l.foldl f x = l.foldl g x
-  | [], _, _ => rfl
-  | a :: l, x, h => by
-    simp only [List.foldl_cons]
-    rw [h x a (List.mem_cons_self ..)]
-    exact foldl_congr_mem f g l _ fun y a' ha => h y a' (List.mem_cons_of_mem _ ha)
-
-/-- `member` reads the configuration through `none` and through `msg` and the compile of its bell
-in its mode. -/
-theorem member_congr (c1 c2 : Cfg B N) (top : B → N) (b : B) (mode : Mode) (keep : Bool) (st : St B N)
-    (hn : c1.none = c2.none) (hm : c1.msg b = c2.msg b) (hc : c1.comp b mode = c2.comp b mode) :
-    member c1 top b mode keep st = member c2 top b mode keep st := by
-  have hv : viewS c1 st = viewS c2 st := by funext k; simp only [viewS, hn]
-  simp only [member, hv, hn, hm, hc]
-
-theorem sweepStep_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.must) (top : B → N)
-    (st : St B N) (b : B) (hb : b ∈ c1.order) : sweepStep c1 top st b = sweepStep c2 top st b := by
-  have hd : dirty c1 st b = dirty c2 st b := by unfold dirty; rw [h.kids b hb]
-  have hmem : ∀ keep, member c1 top b Mode.must keep st = member c2 top b Mode.must keep st := fun keep =>
-    member_congr c1 c2 top b Mode.must keep st h.none (h.msg b (Or.inr hb)) (h.comp b Mode.must hP (Or.inr hb))
-  simp only [sweepStep, hd, h.scc, hmem]
-
-theorem loop_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.must) (top : B → N) :
-    ∀ (n : Nat) (st : St B N), loop c1 top n st = loop c2 top n st
-  | 0, _ => rfl
-  | n + 1, st => by
-    have hs : sweep c1 top st = sweep c2 top st := by
-      unfold sweep
-      rw [← h.order]
-      exact foldl_congr_mem _ _ _ _ fun y a ha => sweepStep_congr h hP top y a ha
-    simp only [loop, hs, loop_congr h hP top n]
-
-theorem final_congr_cfg {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.done) (keep : Bool)
-    (st : St B N) : final c1 keep st = final c2 keep st := by
-  unfold final
-  rw [← h.scc, ← h.none]
-  exact foldl_congr_mem _ _ _ _ fun y a ha =>
-    congrArg Prod.snd (member_congr c1 c2 _ a Mode.done keep y h.none (h.msg a (Or.inl ha))
-      (h.comp a Mode.done hP (Or.inl ha)))
-
-/-- **The state the sweeps leave**, before the final pass: the `%may` sweep, then the loop. -/
-def sweepsOf (c : Cfg B N) (fuel : Nat) (st0 : St B N) : Option (St B N) :=
-  let sm := maySweep c st0
-  loop c (topOf c sm) fuel { sm with ml := fun _ => none, tick := 0, ran := fun _ => none,
-                                     chg := fun _ => none, any := false, rd := fun _ => none }
-
-theorem compileSccIn_sweeps (c : Cfg B N) (fuel : Nat) (st0 : St B N) :
-    compileSccIn c false fuel st0 = (sweepsOf c fuel st0).map (final c true) := by
-  simp [compileSccIn, sweepsOf]
-
-/-- **The sweeps read the compile on `%may` and `%must` only.** -/
-theorem sweepsOf_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hm : P Mode.may)
-    (hu : P Mode.must) (n : Nat) (st0 : St B N) : sweepsOf c1 n st0 = sweepsOf c2 n st0 := by
-  have hms : maySweep c1 st0 = maySweep c2 st0 := by
-    unfold maySweep
-    rw [← h.order, ← h.none]
-    exact foldl_congr_mem _ _ _ _ fun y a ha =>
-      congrArg Prod.snd (member_congr c1 c2 _ a Mode.may false y h.none (h.msg a (Or.inr ha))
-        (h.comp a Mode.may hm (Or.inr ha)))
-  have ht : ∀ sm : St B N, topOf c1 sm = topOf c2 sm := fun sm => by
-    funext k; simp only [topOf, h.none]
-  unfold sweepsOf
-  simp only [hms, ht, loop_congr h hu]
-
-/-- **The loop gives the same on two configurations that agree at the members.** -/
-theorem compileSccIn_congr {c1 c2 : Cfg B N} (h : CfgAgree (fun _ => True) c1 c2) (done : Bool) (n : Nat)
-    (st0 : St B N) : compileSccIn c1 done n st0 = compileSccIn c2 done n st0 := by
-  cases done with
-  | true => simp only [compileSccIn, if_true, final_congr_cfg h trivial]
-  | false =>
-    rw [compileSccIn_sweeps, compileSccIn_sweeps, sweepsOf_congr h trivial trivial,
-      funext (final_congr_cfg h trivial true)]
 
 /-- After the sweeps every member has an entry and an entry of `sure.cache`. -/
 theorem sweepsOf_entries (c : Cfg B N) {n : Nat} {st0 sl : St B N} (h : sweepsOf c n st0 = some sl)

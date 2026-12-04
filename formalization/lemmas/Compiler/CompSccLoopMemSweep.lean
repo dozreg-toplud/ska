@@ -1,11 +1,14 @@
 import lemmas.Compiler.CompSccLoopSweepBase
+import lemmas.Compiler.CompMeetSure
 
 /-! # The gate `member` on `%must` and `%may` in the pill (README Gaps 21.18)
 
 The copies, off `%done`, of the steps of `member` on the final pass (`CompMember.lean`,
 `CompSccLoopMemDone.lean`): the push of `done` is `|` (`memS0X (A 1) MODE`), `memRes` takes the
 branch `memShape` (its product the hypothesis `hbr`, `MemShapeBranch`), the `sure.cache` steps
-are as on `%done`, and `finish` returns the placeholder `[np 0 ~]` (`fin_placeholder`).
+are as on `%done` but for `sur` under `keep`, which is `(meet-sure sur u.was)` (the gate of the
+arm `s6/meet-sure`, `CompMeetSure.lean`; its product on `[sur u.was]` the hypothesis `hmeet`), and
+`finish` returns the placeholder `[np 0 ~]` (`fin_placeholder`).
 
 * `mem_entryX`, `mem_resX`, `mem_afterX`, `fin_placeholder`;
 * `mem_prod_newX` (no entry of `b`, `top` any map: `chg` is `memChgTN`); with an entry the
@@ -57,33 +60,46 @@ theorem mem_resX (GN NM DCTX MODE B KEEP ML TOP CA CTX : Noun) :
   generalize memShape = SH
   simp [nock_exec, memS3, memS0X]
 
-/-- **From the branch to the push of `finish`**, any `done` and mode: the copy of `mem_after`. -/
-theorem mem_afterX (DNV MODE NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G2 GN NM DCTX CAPE DATA FOL : Noun) (keep : Bool)
-    (ML TOP CA0 C1 C2 C3 C4 SURE DN KIDS ML0 CB SCC LONG JH CACHE0 WAS SURE' : Noun)
+/-- **From the branch to the push of `finish`**, off `%done` (`done` is `|`): `mem_after` with
+`sur` under `keep` the `+meet-sure` of `sur` and `u.was` (`hmeet`: the gate of the arm
+`s6/meet-sure` of `K` on `[sur u.was]` returns `MEET u.was`). -/
+theorem mem_afterX (MODE NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G2 GN NM DCTX CAPE DATA FOL : Noun) (keep : Bool)
+    (ML TOP CA0 C1 C2 C3 C4 SURE DN KIDS ML0 CB SCC LONG JH CACHE0 WAS SURE' : Noun) (MEET : Noun → Noun)
     (hG2 : slot? 510 G2 = some (cacheN C1 C2 C3 C4 SURE))
     (hwas : getF mugF (C (C CAPE DATA) FOL) SURE = some WAS) (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u)
-    (hput : putF mugF (C (C CAPE DATA) FOL) (memSurKN keep WAS SUR) SURE = some SURE') :
+    (hmeet : ∀ u, WAS = C (A 0) u → keep = true →
+      nock (C msBody (C (C SUR u) compK)) msBody = some (MEET u))
+    (hput : putF mugF (C (C CAPE DATA) FOL) (memSurKN keep WAS SUR MEET) SURE = some SURE') :
     nock (C (C (C NN (C LZ (C NF (C (C NEDB IMM) (C (A o) SUR))))) G2)
-        (C GN (memS3 NM DCTX (memS0X DNV MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP CA0
+        (C GN (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP CA0
           (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))) memAfter
-      = nock (C (C finBody (C (A 0) (finCtx (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS NN LZ NF NEDB IMM
-            o SUR G2 (memS3 NM DCTX (memS0X DNV MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')
-              (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))))
-          (finCtx (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS NN LZ NF NEDB IMM
-            o SUR G2 (memS3 NM DCTX (memS0X DNV MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')
-              (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))) memProd := by
+      = nock (C (C finBody (C (A 0) (finCtx (memMovedN keep WAS SUR MEET) (memSurKN keep WAS SUR MEET) WAS NN LZ NF
+            NEDB IMM o SUR G2 (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP
+              (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))))
+          (finCtx (memMovedN keep WAS SUR MEET) (memSurKN keep WAS SUR MEET) WAS NN LZ NF NEDB IMM
+            o SUR G2 (memS3 NM DCTX (memS0X (A 1) MODE (C (C CAPE DATA) FOL) (loob keep) ML TOP
+              (cacheN C1 C2 C3 C4 SURE') (memCtx DN KIDS ML0 CB SCC LONG JH CACHE0))))) memProd := by
   have hg := get_gate layer2 ⟨someIn_layer2, gorIn_morIn_layer2.1⟩ _ _ _ hwas
   have hL := compK_layer2
   have hfa := fin_arm
+  have hms := ms_at
   unfold memAfter memWas memSurK memPut memMoved
   unfold memS3 memS0X memSam memCtx finCtx cacheN at *
-  generalize compK = KC at hL ⊢
-  rcases hw with rfl | ⟨u, rfl⟩ <;> cases keep <;>
-  simp only [memMovedN, memSurKN, fallNone, Bool.false_eq_true, ↓reduceIte] at hput ⊢ <;>
-  have hp := put_gate layer2 gorIn_morIn_layer2 _ _ _ _ hput <;>
-  (try split) <;>
-  simp_all [nock_exec, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at, put_arm,
-    fall.arm_at, fall_arm, fall_gate_nil, fall_gate_some, loob, nock_ite]
+  generalize compK = KC at hL hms hmeet ⊢
+  rcases hw with rfl | ⟨u, rfl⟩
+  · cases keep <;>
+    simp only [memMovedN, memSurKN, fallNone, Bool.false_eq_true, ↓reduceIte] at hput ⊢ <;>
+    have hp := put_gate layer2 gorIn_morIn_layer2 _ _ _ _ hput <;>
+    (try split) <;>
+    simp_all [nock_exec, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at, put_arm,
+      fall.arm_at, fall_arm, fall_gate_nil, fall_gate_some, loob, nock_ite]
+  · have hmt := hmeet u rfl
+    cases keep <;>
+    simp only [memMovedN, memSurKN, fallNone, Bool.false_eq_true, ↓reduceIte] at hput ⊢ <;>
+    have hp := put_gate layer2 gorIn_morIn_layer2 _ _ _ _ hput <;>
+    (try split) <;>
+    simp_all [nock_exec, by.arm_at, by_arm, by.get.arm_at, get_arm, by.put.arm_at, put_arm,
+      fall.arm_at, fall_arm, fall_gate_nil, fall_gate_some, loob, nock_ite, ms_arm]
 
 /-- **`finish` off `%done`** (`done`, axis `2046` of the core, is `|`): the placeholder
 `[?~(pessimized need-new u.pessimized) 0 ~]`. -/
@@ -143,7 +159,8 @@ theorem mem_prod_newX (MOVED SUR' WAS NN LZ NF NEDB IMM : Noun) (o : Nat) (SUR G
 
 /-- **The gate `member` on `%must` / `%may`** (`top` any map, `map-local` any map), from the
 branch's product `hbr` (`[[SH bunts 0 SUR] G2]`, `G2` with the cache `[C1 C2 C3 C4 SURE]`) and the
-`sure.cache` steps (`hwas`, `hput`): with no entry of `b` the gate puts `[SH 0 ~]` and returns
+`sure.cache` steps (`hwas`, `hmeet` the product of `+meet-sure` on `[SUR u.was]`, `hput`): with no
+entry of `b` the gate puts `[SH 0 ~]` and returns
 `memChgTN` (`top`'s `+gut:by` at `b` is `fallNone TGU`); with an entry `[PREV REST]` it puts
 `[NP 0 ~]`, `NP` the `+msg-need-ord-kept` of `[SH PREV cape]`, and returns `memChgO`. -/
 theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape) (DATA FOL : Noun) (keep : Bool)
@@ -155,31 +172,33 @@ theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape
         (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0)) memShape = some (C (shapeResN SH SUR) G2))
     (C1 C2 C3 C4 SURE : Noun) (hG2 : slot? 510 G2 = some (cacheN C1 C2 C3 C4 SURE))
     (WAS SURE' : Noun) (hwas : getF mugF (C (C cape.toNoun DATA) FOL) SURE = some WAS)
-    (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u)
-    (hput : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN keep WAS SUR) SURE = some SURE')
+    (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u) (MEET : Noun → Noun)
+    (hmeet : ∀ u, WAS = C (A 0) u → keep = true →
+      nock (C msBody (C (C SUR u) compK)) msBody = some (MEET u))
+    (hput : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN keep WAS SUR MEET) SURE = some SURE')
     (hml : IsMap mugF ML) :
     (∀ TGU, getF mugF (C (C cape.toNoun DATA) FOL) TOP = some TGU → (TGU = A 0 ∨ ∃ u, TGU = C (A 0) u) →
       (∃ p q, fallNone TGU = C p q) → getF mugF (C (C cape.toNoun DATA) FOL) ML = some (A 0) →
       nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (modeN mode) (loob keep) ML TOP CACHE)
           (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
         = (putF mugF (C (C cape.toNoun DATA) FOL) (C SH (C (A 0) (A 0))) ML).map fun ML' =>
-            C (memChgTN (memMovedN keep WAS SUR) SH (fallNone TGU)) (C ML' (cacheN C1 C2 C3 C4 SURE'))) ∧
+            C (memChgTN (memMovedN keep WAS SUR MEET) SH (fallNone TGU)) (C ML' (cacheN C1 C2 C3 C4 SURE'))) ∧
     (∀ PREV REST NP, getF mugF (C (C cape.toNoun DATA) FOL) ML = some (C (A 0) (C PREV REST)) →
       nock (C keptBody (C (C SH (C PREV cape.toNoun)) compK)) keptBody = some NP →
       nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (modeN mode) (loob keep) ML TOP CACHE)
           (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
         = (putF mugF (C (C cape.toNoun DATA) FOL) (C NP (C (A 0) (A 0))) ML).map fun ML' =>
-            C (memChgO (memMovedN keep WAS SUR) NP PREV) (C ML' (cacheN C1 C2 C3 C4 SURE'))) := by
-  have hmv : memMovedN keep WAS SUR = A 0 ∨ memMovedN keep WAS SUR = A 1 := by
+            C (memChgO (memMovedN keep WAS SUR MEET) NP PREV) (C ML' (cacheN C1 C2 C3 C4 SURE'))) := by
+  have hmv : memMovedN keep WAS SUR MEET = A 0 ∨ memMovedN keep WAS SUR MEET = A 1 := by
     unfold memMovedN; split <;> simp
   have hto : nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (modeN mode) (loob keep) ML TOP CACHE)
         (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
-      = nock (C (C finBody (C (A 0) (finCtx (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS SH
+      = nock (C (C finBody (C (A 0) (finCtx (memMovedN keep WAS SUR MEET) (memSurKN keep WAS SUR MEET) WAS SH
             (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0)) (A 0)
             0 SUR G2 (memS3 nm.toNoun (memDCtx SCC (C CODE LSR) JH ML TOP (C (C cape.toNoun DATA) FOL))
               (memS0X (A 1) (modeN mode) (C (C cape.toNoun DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')
                 (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))))))
-          (finCtx (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS SH
+          (finCtx (memMovedN keep WAS SUR MEET) (memSurKN keep WAS SUR MEET) WAS SH
             (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0)) (A 0)
             0 SUR G2 (memS3 nm.toNoun (memDCtx SCC (C CODE LSR) JH ML TOP (C (C cape.toNoun DATA) FOL))
               (memS0X (A 1) (modeN mode) (C (C cape.toNoun DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')
@@ -189,14 +208,14 @@ theorem mem_gate_sweep_R (mode : Mode) (hmode : mode ≠ Mode.done) (cape : Cape
     unfold memShapeSubj at hbr
     rw [hbr, Option.bind_some]
     unfold shapeResN
-    exact mem_afterX (A 1) (modeN mode) SH _ _ _ _ 0 SUR G2 _ _ _ _ _ _ keep ML TOP CA1 C1 C2 C3 C4 SURE DN KIDS ML0 CB
-      SCC (C CODE LSR) JH CACHE0 WAS SURE' hG2 hwas hw hput
+    exact mem_afterX (modeN mode) SH _ _ _ _ 0 SUR G2 _ _ _ _ _ _ keep ML TOP CA1 C1 C2 C3 C4 SURE DN KIDS ML0 CB
+      SCC (C CODE LSR) JH CACHE0 WAS SURE' MEET hG2 hwas hw hmeet hput
   refine ⟨fun TGU htop htg htc hnone => ?_, fun PREV REST NP hprev hmsg => ?_⟩
   · rw [hto]
     exact mem_prod_newX _ _ _ _ _ _ _ _ 0 _ _ _ _ _ _ _ _ _ ML TOP _ DN KIDS ML0 CB SCC _ JH CACHE0 TGU hmv hsh hml hnone
       htop htg htc
   · rw [hto, mem_prod_old (hmv := hmv) (hml := hml) (hprev := hprev) (hmsg := hmsg)]
-    obtain ⟨e0, e1⟩ := fin_placeholder (memMovedN keep WAS SUR) (memSurKN keep WAS SUR) WAS SH
+    obtain ⟨e0, e1⟩ := fin_placeholder (memMovedN keep WAS SUR MEET) (memSurKN keep WAS SUR MEET) WAS SH
       (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0x656e6f6e) (A 0)) (C (A 0x656e6f6e) (A 0)) (A 0)
       0 SUR G2 nm.toNoun (memDCtx SCC (C CODE LSR) JH ML TOP (C (C cape.toNoun DATA) FOL)) (modeN mode)
       (C (C cape.toNoun DATA) FOL) (loob keep) ML TOP (cacheN C1 C2 C3 C4 SURE')

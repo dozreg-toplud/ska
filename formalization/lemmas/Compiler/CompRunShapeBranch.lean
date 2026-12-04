@@ -49,7 +49,7 @@ theorem lbr_door (y : Noun) : nock (C comp.door y) (C (A 9) (C (A 0x15576) (C (A
 
 /-! ## The bunt of `laze` -/
 
-/-- The bunt of `laze` from `K`: the mold at arm `0x575ee` of `K`, slammed on its own sample. -/
+/-- The bunt of `laze` from `K`: the mold at arm `s6/this-only` of `K`, slammed on its own sample. -/
 def lbrLzbF : Noun := C (A 7) (C (C (A 9) (C (A armtab.«s6/laze».cax) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 
 noncomputable def lbrLzbV : Noun := (evalFuel 2000 compK lbrLzbF).getD (A 0)

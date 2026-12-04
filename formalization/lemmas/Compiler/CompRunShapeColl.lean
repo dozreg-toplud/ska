@@ -13,7 +13,7 @@ import lemmas.Compiler.CompSccLoopMemShape
 `lztTG`, `lzt_fgate`, `lzt_forks`), the `+roll` over `bond.laz` (gate `lztBG`, `lzt_bstep`,
 `lzt_bonds`) from `[sure.laz fork-new]`; the three are one `mutual` block over `Laze`.
 
-`lco_gate`: `+laze-collapse` (arm `0x15d7a`) on `[laz less]` is `lazeCollapse fuel laz less`
+`lco_gate`: `+laze-collapse` (arm `s6/laze-collapse`) on `[laz less]` is `lazeCollapse fuel laz less`
 whenever the model returns at some fuel (as `sc_gate`: `lzt_gate`, `i12_gate`, `ic_gate`);
 `lco_gate_none`: it crashes when `+inter1-to-inter2` does in the model.  `lco_call`,
 `lco_call_none`: the formula `msMust` of `member` (`CompSccLoopMemShape.lean`), on a subject
@@ -31,7 +31,7 @@ set_option linter.unusedVariables false
 
 /-! ## The bunt of `laze` -/
 
-/-- The bunt of `laze` computed from `K`: the mold at arm `0x575ee` of `K`, slammed on its own
+/-- The bunt of `laze` computed from `K`: the mold at arm `s6/this-only` of `K`, slammed on its own
 sample. -/
 def lztLzbF : Noun := C (A 7) (C (C (A 9) (C (A armtab.«s6/laze».cax) (C (A 0) (A 1)))) (C (A 9) (C (A 2) (C (A 0) (A 1)))))
 

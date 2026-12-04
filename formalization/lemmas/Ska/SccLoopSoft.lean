@@ -431,7 +431,7 @@ noncomputable def compRealS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (b :
 /-- `cfgReal` with `compRealS`. -/
 noncomputable def cfgRealS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) : Cfg Noun NeedOrd :=
-  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, compRealS r snd⟩
+  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, meetSure, compRealS r snd⟩
 
 /-- **`DoneRet` with soft calls**: the `%done` compile returns on every view. -/
 def DoneRetS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) : Prop :=

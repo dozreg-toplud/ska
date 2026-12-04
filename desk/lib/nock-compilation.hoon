@@ -3474,7 +3474,8 @@
   ::  Compile one member against the shapes in .map-local, and against
   ::  what the members read first thing (.sure.cache); produces whether its
   ::  shape changed, or what it reads first thing (not used in the final
-  ::  pass).  .keep: the latter is left as it was found before
+  ::  pass).  .keep: the latter is left as it was found before (the final
+  ::  pass), or met with what was found before (a sweep)
   ::
   =/  member
     ~%  %compile-scc-fn  ..ride  ~
@@ -3546,7 +3547,14 @@
     ::
     =.  cache  cache.gen
     =/  was=(unit need-ordered)  (~(get by sure.cache) b)
-    =/  sur=need-ordered  ?:(&(keep ?=(^ was)) u.was sur)
+    ::  .keep: in the final pass what the sweeps found is left as it is; in
+    ::  a sweep it only shrinks (+meet-sure), so that the sweeps end
+    ::
+    =/  sur=need-ordered
+      ?~  was  sur
+      ?.  keep  sur
+      ?:  done  u.was
+      (meet-sure sur u.was)
     =.  sure.cache  (~(put by sure.cache) b sur)
     =/  moved=?  !=(sur (fall was [%none ~]))
     ::  Debug assert of +run-shape correctenss
@@ -3644,9 +3652,12 @@
   ::  sweeps, and a change of it is a change for the callers: whether a
   ::  call tries decides, at a fork, whether a noun is taken apart in the
   ::  branches (+soft-fork:comp), which the shape shows.  A shape only
-  ::  loses parts from sweep to sweep, and what is read first thing follows
-  ::  the shapes, so it may go back and forth: after four compiles per
-  ::  member it is kept as it is.  Whatever a sweep found of it is true.
+  ::  loses parts from sweep to sweep, so the shapes change a finite number
+  ::  of times.  What is read first thing follows the shapes and could go
+  ::  back and forth: while no shape in the SCC changes, a compile keeps of
+  ::  it only what the compile before found too (+meet-sure), so it only
+  ::  shrinks, and the loop ends.  What is left at the end is read first
+  ::  thing by the member's last compile.
   ::
   =/  order=(list bell)
     =|  [vis=(set bell) out=(list bell)]
@@ -3685,7 +3696,8 @@
   ::  subject version of the callee (\$soft-call), not a crash.
   ::
   ::  .tick counts member compiles; .ran is the tick of a member's last
-  ::  compile, .chg the tick of its last shape change
+  ::  compile, .chg the tick of its last change (of its shape, or of what
+  ::  it reads first thing), .ned the tick of the last change of a shape
   ::
   =^  may=(map bell straight)  cache
     !@  dedicated-shape-pass  [~ cache]
@@ -3694,7 +3706,8 @@
     [ray cache]:(member b %may | m ~ c)
   ::
   =/  top=(map bell need-ordered)  (~(run by may) |=(s=straight need.s))
-  =/  st=[any=? tick=@ud ran=(map bell @ud) chg=(map bell @ud)]  [| 0 ~ ~]
+  =/  st=[any=? tick=@ud ned=@ud ran=(map bell @ud) chg=(map bell @ud)]
+    [| 0 0 ~ ~]
   =/  counter=@ud  0
   |-  ^+  [map-local cache]
   =*  sweep-loop  $
@@ -3708,11 +3721,23 @@
     ::
     ?.  dirty  [st m c]
     =/  t=@ud  +(tick.st)
-    =/  r  (member b %must (gth t (mul 4 ~(wyt in scc))) m top c)
+    ::  what the member reads first thing is taken as the compile finds it
+    ::  if a shape in the SCC changed at or after the member's last compile
+    ::  (.ned), and is met with what was found before otherwise
+    ::
+    =/  free=?
+      ?~  l=(~(get by ran.st) b)  &
+      (gte ned.st u.l)
+    =/  r  (member b %must !free m top c)
+    =/  nee=?
+      ?~  s=(~(get by m) b)  &
+      !=(need.u.s need:(~(got by ray.r) b))
     :_  [ray cache]:r
-    :^  &  t
-      (~(put by ran.st) b t)
-    ?:(chg.r (~(put by chg.st) b t) chg.st)
+    :*  &  t
+        ?:(nee t ned.st)
+        (~(put by ran.st) b t)
+        ?:(chg.r (~(put by chg.st) b t) chg.st)
+    ==
   ::
   ?.  any.st.res  (final & map-local cache)
   %-  (print-comp 0 |.(leaf+"[fixpoint-compilation {(scow %ud counter)}]"))
@@ -7671,6 +7696,12 @@
   :-  (uni-need-ord ned.sure.i ned.sur)
   (~(uni in lok.sur) lok.sure.i)
 ::
+::  +meet-sure: what two shapes of first thing reads (+sure-of) have in
+::  common: a part is a cell in the meet only if it is in both, and a noun
+::  is there in the meet only if it is in both.  With it the sweeps of
+::  +compile-scc-in keep a member's first thing reads below what they found
+::  before, while the shapes stand
+::
 ::  +sure-of: the shape of what a function reads first thing: on every
 ::  path, before any hint that keeps a trace frame or has an effect, and
 ::  before any call that may crash.  It is the sure need of the function's
@@ -7680,6 +7711,22 @@
 ::  crashes on it with the trace stack it was entered with and before any
 ::  effect of its own: so does a fetch of the part by its caller, at the
 ::  call.
+::
+++  meet-sure
+  |=  [a=need-ordered b=need-ordered]
+  ^-  need-ordered
+  ?:  =(a b)  a
+  ?:  |(?=(%none -.a) ?=(%none -.b))  [%none ~]
+  ?:  |(?=(%this -.a) ?=(%this -.b))  [%this ~]
+  =/  x
+    %+  cons-need
+      $(a (hed-need-ord a), b (hed-need-ord b))
+    $(a (tel-need-ord a), b (tel-need-ord b))
+  ::  a cell in both whose parts have nothing in common: the noun is there
+  ::
+  ?@  -.x  [%this ~]
+  ?:  &(?=(%both -.a) ?=(%both -.b))  [%both x]
+  x
 ::
 ++  sure-of
   |=  [sur=sure-ordered less=cape]

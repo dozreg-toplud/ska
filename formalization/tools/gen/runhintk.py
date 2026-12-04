@@ -22,7 +22,7 @@ ckHead` and `cr11DKept = cdHead` are `kernel_rfl` facts.  Every shape is
 asserted."""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from nouns import slot, norm
+from nouns import slot, norm, cax
 SCRATCH = '/tmp/claude-1000/-home-kirill-work-ska-scratch-wt-ska-formalization/f82d372f-f0b4-4933-9658-7b962d5dfef8/scratchpad/track-q'
 OUT = sys.argv[1] if len(sys.argv) > 1 else SCRATCH
 
@@ -93,7 +93,7 @@ LOK, SND, REST = sl(6, PT), sl(14, PT), sl(15, PB)
 assert sl(2, SND) == A(6) and sl(7, SND) == C(C(A(1), A(0)), C(A(1), A(1)))
 SL = sl(6, SND)
 assert sl(6, SL) == C(A(9), C(A(comp(2, 13654)), C(A(0), A(7))))
-assert sl(253, SL) == C(C(A(0), A(58)), C(A(7), C(C(A(0), A(3)), C(A(8), C(C(A(9), C(A(44732), C(A(0), A(127)))),
+assert sl(253, SL) == C(C(A(0), A(58)), C(A(7), C(C(A(0), A(3)), C(A(8), C(C(A(9), C(A(cax('s6/need-to-ordered')), C(A(0), A(127)))),
     C(A(9), C(A(2), C(A(10), C(C(A(6), C(A(0), A(456))), C(A(0), A(2))))))))))), sl(253, SL)
 # kept static
 AK11 = 18011890248581118

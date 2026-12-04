@@ -62,8 +62,8 @@ theorem member_congr (c : Cfg Noun N) (top : Noun → N) (b : Noun) (m : Mode) (
     (s t : St Noun N) (h1 : s.ml = t.ml) (h2 : s.sure = t.sure) :
     (member c top b m keep s).2.ml = (member c top b m keep t).2.ml ∧
       (member c top b m keep s).2.sure = (member c top b m keep t).2.sure := by
-  obtain ⟨ml, sure, _, _, _, _, _, _, _⟩ := s
-  obtain ⟨ml', sure', _, _, _, _, _, _, _⟩ := t
+  obtain ⟨ml, sure, _, _, _, _, _, _, _, _⟩ := s
+  obtain ⟨ml', sure', _, _, _, _, _, _, _, _⟩ := t
   simp only at h1 h2
   subst h1 h2
   exact ⟨rfl, rfl⟩
@@ -91,7 +91,7 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
     (p : LoopP) (top : Noun → N)
     (hmust : MemGate c R p.ctx top p.TOP Mode.must (A 0x7473756d))
     (hdone : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64))
-    (hkids : KidsN c p.KIDS) (hscc : SccN c p.SCC)
+    (hkids : KidsN c p.KIDS) (hscc : SccN c p.SCC) (hrd : MlRead R)
     (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc) (hpr : PrintId p)
     (J : DoneInv c R p.ctx := DoneInv.triv c R p.ctx) :
     ∀ (n : Nat) (st s : St Noun N) (k : Nat) (ST ML CA : Noun), st.any = false →
@@ -107,21 +107,23 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
   | succ n ih =>
     intro st s k ST ML CA h0 hl hst hR
     obtain ⟨ST1, ML1, CA1, hsw, hst1, hR1⟩ :=
-      sw_roll c R p top hmust hkids hscc hord hsub (A k) st ST ML CA hst hR
+      sw_roll c R p top hmust hkids hrd hord hsub (A k) st ST ML CA hst hR
     obtain ⟨RAN, CHG, rfl, hran, hchg⟩ := hst1
     simp only [loop] at hl
     cases ha : (sweep c top st).any with
     | true =>
       simp only [ha, if_true] at hl
       have htr := csf_trap_rec (A k) ST (C p.TOP (C p.MAY (C p.ORD (p.subj ML CA))))
-        (A (sweep c top st).tick) RAN CHG (C ML1 CA1) (by rw [ha] at hsw; exact hsw)
-      obtain ⟨ML', CA', hR', hgo, hJ⟩ := ih _ s (k + 1) (C (A 1) (C (A (sweep c top st).tick) (C RAN CHG)))
+        (A (sweep c top st).tick) (A (sweep c top st).ned) (C RAN CHG) (C ML1 CA1)
+        (by rw [ha] at hsw; exact hsw)
+      obtain ⟨ML', CA', hR', hgo, hJ⟩ := ih _ s (k + 1)
+        (C (A 1) (C (A (sweep c top st).tick) (C (A (sweep c top st).ned) (C RAN CHG))))
         ML1 CA1 rfl hl ⟨RAN, CHG, rfl, hran, hchg⟩ hR1
       refine ⟨ML', CA', hR', fun NARY REST NARYU hc hu => ?_, hJ⟩
       have e1 : nock (p.core (A k) ST ML CA) csfTrap
-          = nock (C (C (C (A 0) (C (A (sweep c top st).tick) (C RAN CHG))) (C ML1 CA1))
-              (p.core (A k) ST ML CA)) csfRec := htr
-      rw [e1, csf_rec p hpr k ST ML CA (A 0) _ RAN CHG ML1 CA1]
+          = nock (C (C (C (A 0) (C (A (sweep c top st).tick) (C (A (sweep c top st).ned) (C RAN CHG))))
+              (C ML1 CA1)) (p.core (A k) ST ML CA)) csfRec := htr
+      rw [e1, csf_rec p hpr k ST ML CA (A 0) _ (A (sweep c top st).ned) (C RAN CHG) ML1 CA1]
       exact hgo NARY REST NARYU hc hu
     | false =>
       simp only [ha] at hl
@@ -137,10 +139,11 @@ theorem trap_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option
           (show (sweep c top st).sure = st.sure from congrArg St.sure hsw')
         rw [e1, e2]; exact hR'
       · have htr := csf_trap_end (A k) ST (C p.TOP (C p.MAY (C p.ORD (p.subj ML CA))))
-          (A (sweep c top st).tick) RAN CHG (C ML1 CA1) (by rw [ha] at hsw; exact hsw)
+          (A (sweep c top st).tick) (A (sweep c top st).ned) (C RAN CHG) (C ML1 CA1)
+          (by rw [ha] at hsw; exact hsw)
         have e3 : nock (p.core (A k) ST ML CA) csfTrap
-            = nock (C (C (C (A 1) (C (A (sweep c top st).tick) (C RAN CHG))) (C ML1 CA1))
-                (p.core (A k) ST ML CA)) csfFin := htr
+            = nock (C (C (C (A 1) (C (A (sweep c top st).tick) (C (A (sweep c top st).ned) (C RAN CHG))))
+                (C ML1 CA1)) (p.core (A k) ST ML CA)) csfFin := htr
         rw [e3, csf_fin]
         exact hfin NARY REST NARYU hc hu
 
@@ -160,7 +163,7 @@ theorem csf_fix_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
     (hmust : ∀ MAY CA1, R (maySweep c st0).ml (maySweep c st0).sure MAY CA1 →
       ∃ TOP, nock (C MAY (C p.ORD (p.subj (A 0) CA1))) csfTop = some TOP ∧
         MemGate c R p.ctx (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d))
-    (hkids : KidsN c p.KIDS) (hscc : SccN c p.SCC)
+    (hkids : KidsN c p.KIDS) (hscc : SccN c p.SCC) (hrd : MlRead R)
     (hord : p.ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc)
     (hdfs : nock (p.subj (A 0) p.CA0) csfOrder = some p.ORD)
     (hpr : ∀ TOP MAY, PrintId { p with TOP := TOP, MAY := MAY })
@@ -182,8 +185,8 @@ theorem csf_fix_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
   simp only [Bool.false_eq_true, if_false, Option.map_eq_some_iff] at hs
   obtain ⟨s', hl, rfl⟩ := hs
   obtain ⟨ML', CA', hR', hgo, hJ⟩ := trap_loop c R { p with TOP := TOP, MAY := MAY }
-    (topOf c (maySweep c st0)) hmust' hdone hkids hscc hord hsub (hpr TOP MAY) J fuel _ s' 0 csfSt0
-    (A 0) CA1 rfl hl (stN_st0 _ rfl rfl rfl rfl) (hR0 _ _ _ _ hR1)
+    (topOf c (maySweep c st0)) hmust' hdone hkids hscc hrd hord hsub (hpr TOP MAY) J fuel _ s' 0 csfSt0
+    (A 0) CA1 rfl hl (stN_st0 _ rfl rfl rfl rfl rfl) (hR0 _ _ _ _ hR1)
   exact ⟨ML', CA', hR', fun NARY REST NARYU hc hu => by rw [hfix]; exact hgo NARY REST NARYU hc hu, hJ⟩
 
 /-! ## The gate `+compile-scc-in` -/
@@ -211,7 +214,8 @@ fuel st0` returns `s`, the gate returns `[M [NARYU REST]]`: `R` relates `s` (the
 `final c true`) to `M` and the cache `[NARY REST]` of the last member run, and `NARYU` is
 `(~(uni by NARY) M)`.  The hypotheses about `+run` are the member gate on `%may`, `%must` and
 `%done` (`MemGate`); the others are on products of pushes not linked here (the cache test,
-`kids`, `done`, the DFS `hdfs`, `top` inside `hmust`) and the print (`PrintId`). -/
+`kids`, `done`, the DFS `hdfs`, `top` inside `hmust`), the print (`PrintId`), and `MlRead R`: the
+sweep reads the need of a member's entry of `map-local` before and after its compile (`nee`). -/
 theorem csi_gate_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (SCC LONG JH CA0 KIDS ORD : Noun)
     (hlevy : nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiLevy = some (A 1))
@@ -226,7 +230,7 @@ theorem csi_gate_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Op
     (hmust : ∀ MAY CA1, R (maySweep c st0).ml (maySweep c st0).sure MAY CA1 →
       ∃ TOP, nock (C MAY (C ORD (p.subj (A 0) CA1))) csfTop = some TOP ∧
         MemGate c R p.ctx (topOf c (maySweep c st0)) TOP Mode.must (A 0x7473756d))
-    (hkids : KidsN c KIDS) (hscc : SccN c SCC)
+    (hkids : KidsN c KIDS) (hscc : SccN c SCC) (hrd : MlRead R)
     (hord : ORD = listN c.order) (hsub : ∀ b ∈ c.order, b ∈ c.scc)
     (hdfs : nock (p.subj (A 0) CA0) csfOrder = some ORD)
     (hpr : ∀ TOP MAY, PrintId { p with TOP := TOP, MAY := MAY })
@@ -237,7 +241,7 @@ theorem csi_gate_loop (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Op
       nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST))) ∧
       J.I c.scc.reverse M := by
   subst hp
-  obtain ⟨M, CA', hR', hgo, hJ⟩ := csf_fix_loop c R _ hR0 hmay hdone st0 hmust hkids hscc hord hsub hdfs
+  obtain ⟨M, CA', hR', hgo, hJ⟩ := csf_fix_loop c R _ hR0 hmay hdone st0 hmust hkids hscc hrd hord hsub hdfs
     hpr hR fuel s hs J
   exact ⟨M, CA', hR', fun NARY REST NARYU hc hu => by
     rw [csi_to_fix SCC LONG JH CA0 KIDS (A 0) (A 0) ORD hlevy hkidsP hdn]; exact hgo NARY REST NARYU hc hu, hJ⟩

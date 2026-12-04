@@ -8,29 +8,37 @@ namespace Compiler
 
 open Nock
 
-/-- `keep`: `(gth t (mul 4 ~(wyt in scc)))`. -/
-def csfSwKeep : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 8) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 4)))) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 92) (C (A 10) (C (C (A 6) (C (A 0) (A 0xffffc))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2))))))))
+/-- The body of the test of `+any:in` in `dirty`: `(gte (~(gut by chg.st) k 0) u.r)`. -/
+def swAnyBody : Noun :=
+  (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 8111))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 61)))) (C (A 0) (A 2))))))))
+
+/-- `free`: `?~  l=(~(get by ran.st) b)  &` then `(gte ned.st u.l)`. -/
+def csfSwFree : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x1ffffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 4014))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 124))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 4054)) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))))))))
 
 /-- `dirty`: `?~  r=(~(get by ran.st) b)  &` then `+any:in` over `(~(get ju kids) b)`. -/
 def csfSwDirty : Noun :=
-  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 470))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) (C (A 8) (C (C (A 9) (C (A 38) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 1531) (C (A 10) (C (C (A 6) (C (A 0) (A 4055))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 14)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))))) (C (A 0) (A 2)))))))))) (C (A 0) (A 61)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))))))
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 942))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) swAnyBody) (C (A 0) (A 1)))))))) (C (A 0) (A 2)))))))))))))
 
-/-- `r`: `(member b %must keep m top c)`. -/
+/-- `r`: `(member b %must !free m top c)`. -/
 def csfSwMem : Noun :=
-  (C (A 8) (C (C (A 0) (A 8190)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x7473756d)))) (C (C (A 7) (C (C (A 0) (A 3)) csfSwKeep)) (C (C (A 0) (A 502)) (C (C (A 0) (A 1022)) (C (A 0) (A 503)))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 0) (A 0x3ffe)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x7473756d)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 6) (C (C (A 0) (A 2)) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))) (C (C (A 0) (A 1014)) (C (C (A 0) (A 2046)) (C (A 0) (A 1015)))))))) (C (A 0) (A 2))))))))
 
-/-- The new `st`: `[& t (~(put by ran.st) b t) ?:(chg.r (~(put by chg.st) b t) chg.st)]`. -/
+/-- `nee`: `?~  s=(~(get by m) b)  &` then `!=(need.u.s need:(~(got by ray.r) b))`. -/
+def csfSwNee : Noun :=
+  (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7ffffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 2038))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 508))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 0) (A 10)) (C (A 7) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffffff)))) (C (A 9) (C (A 701) (C (A 10) (C (C (A 6) (C (A 0) (A 58))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 1020))) (C (A 0) (A 2)))))))) (C (A 0) (A 2)))))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))))))))
+
+/-- The new `st`: `[& t ?:(nee t ned.st) (~(put by ran.st) b t) ?:(chg.r (~(put by chg.st) b t) chg.st)]`. -/
 def csfSwSt : Noun :=
-  (C (C (A 1) (A 0)) (C (C (A 0) (A 6)) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 4054))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 0) (A 4)) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x3ffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 4055))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 14)))) (C (A 0) (A 2)))))))) (C (A 0) (A 2007))))))))
+  (C (C (A 1) (A 0)) (C (C (A 0) (A 30)) (C (C (A 6) (C (C (A 0) (A 2)) (C (C (A 0) (A 30)) (C (A 0) (A 8150))))) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7fae))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 0) (A 12)) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffffff)))) (C (A 9) (C (A 340) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7faf))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 1020)) (C (A 0) (A 62)))) (C (A 0) (A 2)))))))) (C (A 0) (A 0x3faf)))))))))
 
 /-- The new `[st m c]`: `[st [ray cache]:r]`. -/
 def csfSwOut : Noun :=
-  (C csfSwSt (C (A 7) (C (C (A 0) (A 2)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))))
+  (C csfSwSt (C (A 7) (C (C (A 0) (A 6)) (C (C (A 0) (A 6)) (C (A 0) (A 7))))))
 
-/-- A dirty member: `t`, `r`, the new `[st m c]`. -/
+/-- A dirty member: `t`, `free`, `r`, `nee`, the new `[st m c]`. -/
 def csfSwYes : Noun :=
-  (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C csfSwMem csfSwOut))))
+  (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C csfSwFree (C (A 8) (C csfSwMem (C (A 8) (C csfSwNee csfSwOut))))))))
 
 /-- A clean member: `[st m c]` of the sample. -/
 def csfSwNo : Noun :=
@@ -68,9 +76,13 @@ theorem csfSwRoll_eq : csfSwRoll =
 theorem csfSwGate_eq : csfSwGate =
     (C (A 8) (C csfSwDirty (C (A 6) (C (C (A 0) (A 2)) (C csfSwYes csfSwNo))))) := rfl
 
-/-- A dirty member: `t`, `r`, the new `[st m c]`. -/
+/-- `dirty`: `+get:by` of `ran.st`, then the `+any:in` with the gate `swAnyBody`. -/
+theorem csfSwDirty_eq : csfSwDirty =
+    (C (A 8) (C (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0x7fffffff)))) (C (A 9) (C (A 764) (C (A 10) (C (C (A 6) (C (A 0) (A 942))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 28))) (C (A 0) (A 2)))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 4) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 760) (C (A 0) (A 0xffffffff)))) (C (A 9) (C (A 46) (C (A 10) (C (C (A 6) (C (A 0) (A 0x7ffe))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 60))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 0)))) (C (C (A 1) swAnyBody) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))))))))) := rfl
+
+/-- A dirty member: `t`, `free`, `r`, `nee`, the new `[st m c]`. -/
 theorem csfSwYes_eq : csfSwYes =
-    (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C csfSwMem csfSwOut)))) := rfl
+    (C (A 8) (C (C (A 4) (C (A 0) (A 234))) (C (A 8) (C csfSwFree (C (A 8) (C csfSwMem (C (A 8) (C csfSwNee csfSwOut)))))))) := rfl
 
 /-- The `%may` `+roll`. -/
 theorem csfMay_eq : csfMay =

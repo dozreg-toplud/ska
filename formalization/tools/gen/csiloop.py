@@ -7,8 +7,9 @@
   0 1] 0 2]`: the `+roll` over `order` (axis 126 of the trap core) with the gate whose body is
   `csfSwGate` and whose sample bunt is `csfSwBunt` (`[bell-bunt st map-local cache]`).
 * `csfSwGate` is `[8 csfSwDirty 6 [0 2] csfSwYes csfSwNo]`; `csfSwYes` is `[8 [4 0 234] 8
-  csfSwMem csfSwOut]`, `csfSwMem` the call of `member` with `keep` `csfSwKeep`, `csfSwOut` the
-  new `[st m c]` (`csfSwSt` the new `st`).
+  csfSwFree 8 csfSwMem 8 csfSwNee csfSwOut]`: `t`, `free`, `csfSwMem` the call of `member` with
+  `keep` `!free`, `nee`, and `csfSwOut` the new `[st m c]` (`csfSwSt` the new `st`).
+* `csfSwDirty` holds the body `swAnyBody` of the gate of its `+any:in`.
 * `csfMay` is `[7 [0 1] 8 [9 0x2fbdfc 0 0xffffff] 9 2 10 [6 [0 6] 7 [0 3] 8 csfMayBunt [1
   csfMayGate] 0 1] 0 2]`.
 * `csfRec` is `[8 csfRecPrint 9 2 10 [6 7 [0 3] csfRecCall] 0 2]`."""
@@ -40,17 +41,21 @@ swgate = lit(swbodyq)
 swdirty, sg1 = seq(op(swgate, 8), 2)
 _, swyes, swno = seq(op(sg1, 6), 3)
 swinc, sy1 = seq(op(swyes, 8), 2)
+# the gate of the `+any:in` in `dirty`: [8 GET 6 TEST [1 0] 8 ANY 9 2 10 [6 7 [0 3] 8 [1 BUNT] [1 BODY] 0 1] 0 2]
+_, d1 = seq(op(swdirty, 8), 2)
+_, _, d2 = seq(op(d1, 6), 3)
+_, d3 = seq(op(d2, 8), 2)
+d4 = op(norm(op(d3, 9))[2], 10)
+dsam, _ = seq(d4, 2)
+_, dg = seq(op(op(dsam, 6), 7), 2)
+_, dq = seq(op(dg, 8), 2)
+dbodyq, _ = seq(dq, 2)
+swany = lit(dbodyq)
 
-swmem, swout = seq(op(sy1, 8), 2)
+swfree, sy2 = seq(op(sy1, 8), 2)
+swmem, sy3 = seq(op(sy2, 8), 2)
+swnee, swout = seq(op(sy3, 8), 2)
 swst, _ = seq(swout, 2)
-# the keep inside the member call: [8 [0 8190] 9 2 10 [6 [0 124] MUST KEEP ..] 0 2]
-_, sm1 = seq(op(swmem, 8), 2)
-sm2 = op(norm(op(sm1, 9))[2], 10)
-smsam, _ = seq(sm2, 2)
-smsam = op(smsam, 6)
-_, _, smkeep, _, _, _ = seq(smsam, 6)
-swkeep = op(smkeep, 7)
-_, swkeep = seq(swkeep, 2)
 
 # csfMay
 may1 = op(may, 7)
@@ -97,12 +102,14 @@ open Nock
 ''')
 subs = []
 emit(f, [
-    ('csfSwKeep', swkeep, '`keep`: `(gth t (mul 4 ~(wyt in scc)))`.'),
+    ('swAnyBody', swany, 'The body of the test of `+any:in` in `dirty`: `(gte (~(gut by chg.st) k 0) u.r)`.'),
+    ('csfSwFree', swfree, '`free`: `?~  l=(~(get by ran.st) b)  &` then `(gte ned.st u.l)`.'),
     ('csfSwDirty', swdirty, '`dirty`: `?~  r=(~(get by ran.st) b)  &` then `+any:in` over `(~(get ju kids) b)`.'),
-    ('csfSwMem', swmem, '`r`: `(member b %must keep m top c)`.'),
-    ('csfSwSt', swst, 'The new `st`: `[& t (~(put by ran.st) b t) ?:(chg.r (~(put by chg.st) b t) chg.st)]`.'),
+    ('csfSwMem', swmem, '`r`: `(member b %must !free m top c)`.'),
+    ('csfSwNee', swnee, '`nee`: `?~  s=(~(get by m) b)  &` then `!=(need.u.s need:(~(got by ray.r) b))`.'),
+    ('csfSwSt', swst, 'The new `st`: `[& t ?:(nee t ned.st) (~(put by ran.st) b t) ?:(chg.r (~(put by chg.st) b t) chg.st)]`.'),
     ('csfSwOut', swout, 'The new `[st m c]`: `[st [ray cache]:r]`.'),
-    ('csfSwYes', swyes, 'A dirty member: `t`, `r`, the new `[st m c]`.'),
+    ('csfSwYes', swyes, 'A dirty member: `t`, `free`, `r`, `nee`, the new `[st m c]`.'),
     ('csfSwNo', swno, 'A clean member: `[st m c]` of the sample.'),
     ('csfSwGate', swgate, 'The body of the gate of one sweep step.'),
     ('csfSwBunt', swbunt, 'The sample bunt of that gate: `[bell-bunt st map-local cache]` of the trap core.'),
@@ -114,7 +121,8 @@ emit(f, [
 for name, doc, n in [
         ('csfSwRoll', 'The sweep: the `+roll` over `order` with the gate `csfSwGate`.', swroll),
         ('csfSwGate', 'The gate of one sweep step: `dirty`, then the two cases.', swgate),
-        ('csfSwYes', 'A dirty member: `t`, `r`, the new `[st m c]`.', swyes),
+        ('csfSwDirty', '`dirty`: `+get:by` of `ran.st`, then the `+any:in` with the gate `swAnyBody`.', swdirty),
+        ('csfSwYes', 'A dirty member: `t`, `free`, `r`, `nee`, the new `[st m c]`.', swyes),
         ('csfMay', 'The `%may` `+roll`.', may),
         ('csfRec', 'The print and the `%=  sweep-loop`.', rec)]:
     t = lean(n, [s for s in subs if s[0] != name])

@@ -13,7 +13,7 @@ the kids), `+msg-need-ord` is `msgOrd` of `ShapeCol.lean` with the member's cape
 * `traceOk`: the model's compiles are the compiler's, in the same order, with the same `keep`,
   `need-new`, `sur` (after `keep`), previous entry and `need-pessimized`; the sweeps set the same
   `any`; the entries of the final pass have the needs of the compiler's final map.  So the
-  schedule (`dirty`, the ticks, `keep` after `4 * |scc|` compiles), `moved`, `chg` and
+  schedule (`dirty`, the ticks, `keep` when no need changed since the last compile), `moved`, `chg` and
   `+msg-need-ord` agree, and every compile the model asks for is one the compiler made.
 * `bOk`: property (b) on the real compiler: on `%done` `need-new` is that of the member's last
   `%must` compile and `need-pessimized` is the entry found (it never differs).
@@ -40,6 +40,7 @@ def cfgOf (d : Dump) : Cfg Nat NeedOrd where
   kids := d.kidsOf
   none := NeedOrd.none
   msg := fun b n p => Comp.msgOrd n p (d.capeOf b)
+  meet := Comp.meetSure
   comp := look d
 
 structure Key where

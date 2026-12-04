@@ -291,7 +291,7 @@ theorem csi_gate_loop_dStr (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
     (fun MAY CA1 hR1 => by
       obtain ⟨TOP, ht, htn⟩ := top_of_exact p (listN c.order) CA1 hR1.1.1
       exact ⟨TOP, ht, hmust TOP htn⟩)
-    hkN hscc rfl hsub hdfs hpr hR fuel s hs J
+    hkN hscc (loopRS_read bs outC nout Q) rfl hsub hdfs hpr hR fuel s hs J
   obtain ⟨NR, REST, rfl, hNR⟩ := hQ CA' hR'.1.2.2.2
   obtain ⟨NARYU, hu, hum, hus⟩ := uni_by (mug := mugF) layer2 gorIn_morIn_layer2 NR M hNR hR'.1.1.1
   exact ⟨compileSccIn_ml_some c fuel st0 s hs, compileSccIn_ml_out c hsub fuel st0 s hs,
@@ -317,7 +317,7 @@ theorem csi_gate_rankedStr (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds bs st0.sure (C NARY CR)) (hq0 : Q (C NARY CR))
     (J : DoneInv c (LoopRS bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
       SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) := DoneInv.triv _ _ _) :
-    ∃ s, compileSccIn c false (4 * c.scc.length + c.order.length * (r.H + 1) + 2) st0 = some s ∧
+    ∃ s, compileSccIn c false (r.fuel st0) st0 = some s ∧
       (∀ b ∈ c.scc, (s.ml b).isSome) ∧ (∀ k, k ∉ c.scc → s.ml k = none) ∧
       ∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST) ∧ IsMap mugF NR ∧
         IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧

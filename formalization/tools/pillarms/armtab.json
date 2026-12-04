@@ -16876,9 +16876,9 @@
 "kind": "inner"
 },
 "s6/inter2-fix-round": {
-"abs": 267769791,
-"bax": 907199,
-"cax": 1431487,
+"abs": 535539647,
+"bax": 1814463,
+"cax": 2863039,
 "kind": "gate"
 },
 "s6/inter2-fix-round/$": {
@@ -16936,9 +16936,9 @@
 "kind": "value"
 },
 "s6/laze": {
-"abs": 133884894,
-"bax": 453598,
-"cax": 715742,
+"abs": 267769822,
+"bax": 907230,
+"cax": 1431518,
 "kind": "gate"
 },
 "s6/laze-bond": {
@@ -16954,9 +16954,9 @@
 "kind": "value"
 },
 "s6/laze-collapse": {
-"abs": 16735610,
-"bax": 56698,
-"cax": 89466,
+"abs": 33471226,
+"bax": 113402,
+"cax": 178938,
 "kind": "gate"
 },
 "s6/laze-collapse/$": {
@@ -17115,6 +17115,18 @@
 "cax": 2,
 "kind": "inner"
 },
+"s6/meet-sure": {
+"abs": 2091950,
+"bax": 7086,
+"cax": 11182,
+"kind": "gate"
+},
+"s6/meet-sure/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
 "s6/msg-need-ord": {
 "abs": 4084,
 "bax": 12,
@@ -17134,9 +17146,9 @@
 "kind": "value"
 },
 "s6/msg-need-ord-kept": {
-"abs": 33471222,
-"bax": 113398,
-"cax": 178934,
+"abs": 66942454,
+"bax": 226806,
+"cax": 357878,
 "kind": "gate"
 },
 "s6/msg-need-ord-kept/$": {
@@ -17188,9 +17200,9 @@
 "kind": "inner"
 },
 "s6/need-inter2": {
-"abs": 4183903,
-"bax": 14175,
-"cax": 22367,
+"abs": 8367807,
+"bax": 28351,
+"cax": 44735,
 "kind": "gate"
 },
 "s6/need-inter2/$": {
@@ -17266,9 +17278,9 @@
 "kind": "value"
 },
 "s6/need-to-ordered": {
-"abs": 8367804,
-"bax": 28348,
-"cax": 44732,
+"abs": 16735612,
+"bax": 56700,
+"cax": 89468,
 "kind": "gate"
 },
 "s6/need-to-ordered/$": {
@@ -17326,9 +17338,9 @@
 "kind": "gate"
 },
 "s6/pass-bomb": {
-"abs": 267769790,
-"bax": 907198,
-"cax": 1431486,
+"abs": 535539646,
+"bax": 1814462,
+"cax": 2863038,
 "kind": "gate"
 },
 "s6/pass-bomb/$": {
@@ -17542,9 +17554,9 @@
 "kind": "value"
 },
 "s6/sure-of": {
-"abs": 2091950,
-"bax": 7086,
-"cax": 11182,
+"abs": 4183902,
+"bax": 14174,
+"cax": 22366,
 "kind": "gate"
 },
 "s6/sure-of/$": {
@@ -17578,9 +17590,9 @@
 "kind": "value"
 },
 "s6/this-only": {
-"abs": 66942446,
-"bax": 226798,
-"cax": 357870,
+"abs": 133884910,
+"bax": 453614,
+"cax": 715758,
 "kind": "gate"
 },
 "s6/this-only/$": {
@@ -26637,6 +26649,11 @@
 "abs": null,
 "hoon": false,
 "kind": "brts"
+},
+"s6/meet-sure": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
 },
 "s6/msg-need-ord": {
 "abs": null,

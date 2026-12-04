@@ -10,7 +10,7 @@ whose battery `piBat` is `[6 [6 piLok piSnd [1 1]] [[0 12] [0 30]] piRest]`
 (nouns by `tools/gen/runhintk.py`): `piLok` the test
 `?=(?(~ [%1 ~ ~]) lok.sure.laz.nex)`, `piSnd` the slam of `+sound` (door
 arm `13654`) on `[nom (need-to-ordered ned.sure.laz.nex)]`
-(`+need-to-ordered` is arm `44732` of `K`, `nta_gate`), `piRest` the
+(`+need-to-ordered`, the arm `s6/need-to-ordered` of `K`, `nta_gate`), `piRest` the
 `%hop` block, `+set-tag` and the bond `[o [sure ~ ~]]` under `*sure`.
 
 * `SoundAt ctx snd nom`: `+sound` on `nom` returns the model's `snd`, for
@@ -36,7 +36,7 @@ def piLok : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 201)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 3) (C (A 0) (A 201))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 402)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 403))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 806)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 807)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))))))
 
 def piSnd : Noun :=
-  (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0x5556) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 456))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))
+  (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0x5556) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 58)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A armtab.«s6/need-to-ordered».cax) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 456))) (C (A 0) (A 2)))))))))))) (C (A 0) (A 2)))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1)))))
 
 def piRest : Noun :=
   (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x706f68)))) (C (A 0) (A 115)))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 8) (C (C (A 9) (C (A 0x555de) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 123)))) (C (A 0) (A 2))))))))) (C (A 0) (A 1)))) (C (C (C (A 1) (A 0x7478656e)) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 0) (A 458)) (C (C (C (A 0) (A 2)) (C (C (A 0) (A 228)) (C (A 1) (C (A 0) (A 0))))) (C (A 0) (A 459))))) (C (C (A 1) (A 0)) (C (A 0) (A 2))))) (C (A 0) (A 62)))))))))))))

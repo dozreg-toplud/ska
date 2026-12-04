@@ -80,7 +80,7 @@ noncomputable def compReal (r : RealCfg) (b : Noun) (mode : Mode) (vn vs : Noun 
 under the member's cape: `msgOrdKept` (`+msg-need-ord-kept`, since 2a5b618). -/
 noncomputable def cfgReal (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) :
     Cfg Noun NeedOrd :=
-  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, compReal r⟩
+  ⟨r.scc, order, kids, NeedOrd.none, fun b a p => msgOrdKept a p (r.info b).cape, meetSure, compReal r⟩
 
 /-- The `%done` compile returns on every view: what the link asks of the model. -/
 def DoneRet (r : RealCfg) : Prop :=

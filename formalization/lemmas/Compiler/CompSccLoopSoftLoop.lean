@@ -63,7 +63,7 @@ theorem csi_gate_ranked_soft (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds r.scc st0.sure (C NARY CR))
     (hq0 : QK env (RK SC0 inl) P SCC x (C NARY CR)) :
     ∃ s, compileSccIn (cfgRealSS r xs snd order kids) false
-        (4 * (cfgRealSS r xs snd order kids).scc.length + (cfgRealSS r xs snd order kids).order.length * (rk.H + 1) + 2)
+        (rk.fuel st0)
         st0 = some s ∧
       (∀ b ∈ (cfgRealSS r xs snd order kids).scc, (s.ml b).isSome) ∧
       (∀ k, k ∉ (cfgRealSS r xs snd order kids).scc → s.ml k = none) ∧

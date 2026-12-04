@@ -67,7 +67,7 @@ theorem csi_gate_ranked_soft2T (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
       (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) :=
       DoneInv.triv _ _ _) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
-        (4 * (cfgRealSS2 r xs snd order kids).scc.length + (cfgRealSS2 r xs snd order kids).order.length * (rk.H + 1) + 2)
+        (rk.fuel st0)
         st0 = some s ∧
       (∀ b ∈ (cfgRealSS2 r xs snd order kids).scc, (s.ml b).isSome) ∧
       (∀ k, k ∉ (cfgRealSS2 r xs snd order kids).scc → s.ml k = none) ∧

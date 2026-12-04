@@ -112,17 +112,32 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
   -- `sure.cache` at `b`
   have hmS : IsMap mugF SURE := qK_map hQ1
   have hwas := sureHolds_was hsh1 hbr
-  obtain ⟨SURE', hput, -, -⟩ := putF_spec mugF SURE B (memSurKN keep (wasN (st.sure B)) sur.toNoun) hmS
+  -- `sur` under `keep`: `+meet-sure` of `sur` and the entry (`ms_gate_K`)
+  obtain ⟨MEET, hMEET⟩ : ∃ M : Noun → Noun, ∀ v, st.sure B = some v → M v.toNoun = (meetSure sur v).toNoun :=
+    ⟨fun _ => (meetSure sur ((st.sure B).getD sur)).toNoun, fun v hv => by simp [hv]⟩
+  have hsk := memSurKN_meet mode hmode keep (st.sure B) sur MEET hMEET
+  have hmeet : ∀ u, wasN (st.sure B) = C (A 0) u → keep = true →
+      nock (C msBody (C (C sur.toNoun u) compK)) msBody = some (MEET u) := by
+    intro u hu _
+    cases hs : st.sure B with
+    | none => rw [hs] at hu; simp [wasN] at hu
+    | some v =>
+      rw [hs] at hu
+      simp only [wasN, Noun.cell.injEq, true_and] at hu
+      subst hu
+      rw [hMEET v hs]; exact ms_gate_K sur v
+  have hmeet0 : (cfgRealShape r xs order kids).meet = meetSure := rfl
+  obtain ⟨SURE', hput, -, -⟩ := putF_spec mugF SURE B (memSurKN keep (wasN (st.sure B)) sur.toNoun MEET) hmS
   have hput' := hput
-  rw [memSurKN_was] at hput'
+  rw [hsk] at hput'
   have hQ' := (csQK_put hRR hQ1 hput' hbS hxS).1
   have hSH' := csSureHolds_put hsh1 hmS hput'
   have hml := hR.1.1
   have hg := mem_gate_sweep_R mode hmode cape DATA FOL keep ML TOP CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm CA1
     (by rw [hB]; exact hinl) nn.toNoun sur.toNoun G2 (nord_cell nn) hbrn2 C1 C2 C3 C4 SURE hG2
-    (wasN (st.sure B)) SURE' (by rw [hB]; exact hwas) (wasN_shape _) (by rw [hB]; exact hput) hml.1
+    (wasN (st.sure B)) SURE' (by rw [hB]; exact hwas) (wasN_shape _) MEET hmeet (by rw [hB]; exact hput) hml.1
   rw [hB] at hg
-  rw [memMovedN_was] at hg
+  rw [memMovedN_eq keep _ _ MEET _ _ hsk (fallNone_was _)] at hg
   have hout' : ∀ np : NeedOrd, OutsHeld outC nout (upd st.ml B (some np)) (cacheN C1 C2 C3 C4 SURE') := by
     intro np b' hb' k hk
     obtain ⟨NR, u, h2, h3, h4⟩ := hout1 b' (by
@@ -132,8 +147,8 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
     rw [cacheN_slot2] at h2
     exact ⟨NR, u, by rw [cacheN_slot2]; exact h2, h3, h4⟩
   have e2 : (member (cfgRealShape r xs order kids) top B mode keep st).2.sure
-      = upd st.sure B (some (if keep then (st.sure B).getD sur else sur)) := by
-    simp [member, hnone0, hcomp]
+      = upd st.sure B (some (keptSur meetSure mode keep (st.sure B) sur)) := by
+    simp [member, hnone0, hcomp, hmeet0]
   cases hm : st.ml B with
   | none =>
     have hnone : getF mugF B ML = some (A 0) :=
@@ -142,7 +157,7 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
     obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C nn.toNoun (C (A 0) (A 0))) hml.1
     refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩
     · rw [hg.1 TGU htop htg (by rw [htc]; exact nord_cell _) hnone, hp, Option.map_some, htc, memChgTN_loob]
-      simp [member, hnone0, hcomp, hm]
+      simp [member, hnone0, hcomp, hm, hmeet0]
     · have e1 : (member (cfgRealShape r xs order kids) top B mode keep st).2.ml = upd st.ml B (some nn) := by
         simp [member, hnone0, hcomp, hm]
       rw [e1, e2]
@@ -155,7 +170,7 @@ theorem mem_sweep_step (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : N
     obtain ⟨ML', hp, -, -⟩ := putF_spec mugF ML B (C (msgOrdKept nn prev cape).toNoun (C (A 0) (A 0))) hml.1
     refine ⟨ML', cacheN C1 C2 C3 C4 SURE', ?_, ?_⟩
     · rw [hg.2 prev.toNoun t _ hprev hmsg, hp, Option.map_some, memChgO_loob]
-      simp [member, hnone0, hcomp, hm, hmsg']
+      simp [member, hnone0, hcomp, hm, hmsg', hmeet0]
     · have e1 : (member (cfgRealShape r xs order kids) top B mode keep st).2.ml
           = upd st.ml B (some (msgOrdKept nn prev cape)) := by simp [member, hnone0, hcomp, hm, hmsg']
       rw [e1, e2]

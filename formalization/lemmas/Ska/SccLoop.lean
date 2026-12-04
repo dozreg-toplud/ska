@@ -2,17 +2,21 @@ import lemmas.Ska.Types
 
 /-! # `+compile-scc-in` as a loop (README Gaps 21)
 
-The sweep loop of `+compile-scc-in` (`desk/lib/nock-compilation.hoon`, lines 3441 to 3717),
+The sweep loop of `+compile-scc-in` (`desk/lib/nock-compilation.hoon`, lines 3447 to 3749),
 executable, with the compile of one member as a parameter (`Cfg.comp`: the `+run-shape` or
 `+run` of the member and what follows it, up to `need-new` and the raw `sur`; tracks K, C and J
-own that part) and `+msg-need-ord` as a parameter (`Cfg.msg`, `msgOrd` of `Ska/ShapeCol.lean`
-with the member's cape in `SccLoopCheck.lean`).
+own that part), `+msg-need-ord` as a parameter (`Cfg.msg`, `msgOrd` of `Ska/ShapeCol.lean`
+with the member's cape in `SccLoopCheck.lean`) and `+meet-sure` as a parameter (`Cfg.meet`,
+`meetSure` of `Ska/ShapeCol.lean`).
 
-* `member` is the gate `member` after its compile: `keep`, `was`, `moved`, the two branches on
-  `map-local`, `need-pessimized`, `chg`.  The entry's need is `need-pessimized` (which is
+* `member` is the gate `member` after its compile: `keep`, `was`, `sur` (`keptSur`: with `keep`
+  and an entry of `sure.cache`, that entry in the final pass and its `+meet-sure` with what the
+  compile found in a sweep), `moved`, the two branches on `map-local`, `need-pessimized`, `chg`.  The entry's need is `need-pessimized` (which is
   `need-new` when they are equal); off `%done` that is the placeholder `[need 0 ~]`, on `%done`
   it is the need of the straight of `finish`, which `SccLoopCheck.lean` checks on the dumps.
-* `sweep` is the `+roll` of the loop over `order` with the test `dirty`, `loop` the `|-` with
+* `sweep` is the `+roll` of the loop over `order` with the test `dirty`; a member is compiled
+  with `keep` unless it is `free` (it never ran, or a need of the SCC changed at or after its
+  last compile: `ned`, the tick of the last change of a need); `loop` is the `|-` with
   fuel, `maySweep` the `%may` sweep, `final` the final pass, `compileSccIn` the whole.
 * The views of a callee in the SCC are those of `+callee-need` (`viewN`: the entry of
   `map-local`, else `top`, else `none`) and of `+callee-sure` (`viewS`).
@@ -57,6 +61,8 @@ structure Cfg (B N : Type) where
   none : N
   /-- `+msg-need-ord` with the cape of the member. -/
   msg : B → N → N → N
+  /-- `+meet-sure`: what two shapes of first thing reads have in common. -/
+  meet : N → N → N
   /-- The compile of a member, given the views of the needs and of `sure.cache`. -/
   comp : B → Mode → (B → N) → (B → N) → Out N
 
@@ -78,6 +84,8 @@ structure St (B N : Type) where
   /-- `sure.cache` at the members. -/
   sure : B → Option N
   tick : Nat
+  /-- The tick of the last change of a need in the SCC. -/
+  ned : Nat
   ran : B → Option Nat
   chg : B → Option Nat
   any : Bool
@@ -96,14 +104,28 @@ def viewN (top : B → N) (st : St B N) (k : B) : N := (st.ml k).getD (top k)
 /-- `+callee-sure`. -/
 def viewS (c : Cfg B N) (st : St B N) (k : B) : N := (st.sure k).getD c.none
 
-/-- The gate `member` from its compile on (lines 3541 to 3609). -/
+/-- `sur` of `member` after its compile (lines 3553 to 3557): what the compile found (`s`),
+unless `keep` and `sure.cache` has an entry `w` of the member: then `w` in the final pass
+(`%done`), and `+meet-sure` of the two in a sweep. -/
+def keptSur (meet : N → N → N) (mode : Mode) (keep : Bool) (was : Option N) (s : N) : N :=
+  if keep then (was.map fun w => if mode = Mode.done then w else meet s w).getD s else s
+
+/-- In the final pass `keep` leaves an entry as it is. -/
+@[simp] theorem keptSur_done (meet : N → N → N) (keep : Bool) (was : Option N) (s : N) :
+    keptSur meet Mode.done keep was s = if keep then was.getD s else s := by
+  cases was <;> simp [keptSur]
+
+@[simp] theorem keptSur_false (meet : N → N → N) (mode : Mode) (was : Option N) (s : N) :
+    keptSur meet mode false was s = s := by simp [keptSur]
+
+/-- The gate `member` from its compile on (lines 3548 to 3624). -/
 def member (c : Cfg B N) (top : B → N) (b : B) (mode : Mode) (keep : Bool) (st : St B N) :
     Bool × St B N :=
   let vn := viewN top st
   let vs := viewS c st
   let o := c.comp b mode vn vs
   let was := st.sure b
-  let sur := if keep then was.getD o.sur else o.sur
+  let sur := keptSur c.meet mode keep was o.sur
   let moved := sur != was.getD c.none
   let r : Bool × N := match st.ml b with
     | none => (moved || o.nn != c.none || top b != c.none, o.nn)
@@ -118,19 +140,34 @@ def dirty (c : Cfg B N) (st : St B N) (b : B) : Bool :=
   | none => true
   | some r => (c.kids b).any (fun k => decide (r ≤ (st.chg k).getD 0))
 
-/-- One member in a sweep (lines 3696 to 3708). -/
+/-- `free` of the loop: the member never ran, or a need in the SCC changed at or after its last
+compile.  What a free member reads first thing is taken as its compile finds it. -/
+def free (st : St B N) (b : B) : Bool :=
+  match st.ran b with
+  | none => true
+  | some l => decide (l ≤ st.ned)
+
+/-- `nee` of the loop: the member had no entry of `map-local`, or the need of its entry is
+another now (`ml'` the entries after the compile). -/
+def nee (st : St B N) (ml' : B → Option N) (b : B) : Bool :=
+  match st.ml b with
+  | none => true
+  | some p => ml' b != some p
+
+/-- One member in a sweep (lines 3716 to 3740). -/
 def sweepStep (c : Cfg B N) (top : B → N) (st : St B N) (b : B) : St B N :=
   if dirty c st b then
     let t := st.tick + 1
-    let r := member c top b Mode.must (decide (4 * c.scc.length < t)) st
-    { r.2 with any := true, tick := t, ran := upd r.2.ran b (some t),
+    let r := member c top b Mode.must (!free st b) st
+    { r.2 with any := true, tick := t, ned := if nee st r.2.ml b then t else st.ned,
+               ran := upd r.2.ran b (some t),
                chg := if r.1 then upd r.2.chg b (some t) else r.2.chg }
   else st
 
 def sweep (c : Cfg B N) (top : B → N) (st : St B N) : St B N :=
   c.order.foldl (sweepStep c top) st
 
-/-- The sweep loop, with fuel (lines 3692 to 3717): `none` when the fuel runs out. -/
+/-- The sweep loop, with fuel (lines 3712 to 3749): `none` when the fuel runs out. -/
 def loop (c : Cfg B N) (top : B → N) : Nat → St B N → Option (St B N)
   | 0, _ => none
   | n + 1, st =>
@@ -138,16 +175,16 @@ def loop (c : Cfg B N) (top : B → N) : Nat → St B N → Option (St B N)
     let s := { s with sw := s.sw ++ [s.any] }
     if s.any then loop c top n { s with any := false } else some s
 
-/-- The `%may` sweep (lines 3683 to 3687). -/
+/-- The `%may` sweep (lines 3702 to 3706). -/
 def maySweep (c : Cfg B N) (st : St B N) : St B N :=
   c.order.foldl (fun st b => (member c (fun _ => c.none) b Mode.may false st).2) st
 
-/-- The final pass (lines 3618 to 3626), `top` empty. -/
+/-- The final pass (lines 3633 to 3641), `top` empty. -/
 def final (c : Cfg B N) (keep : Bool) (st : St B N) : St B N :=
   c.scc.foldl (fun st b => (member c (fun _ => c.none) b Mode.done keep st).2) st
 
 /-- The empty state. -/
-def St.empty : St B N := ⟨fun _ => none, fun _ => none, 0, fun _ => none, fun _ => none,
+def St.empty : St B N := ⟨fun _ => none, fun _ => none, 0, 0, fun _ => none, fun _ => none,
   false, fun _ => none, [], []⟩
 
 /-- `top`: the needs of the `%may` sweep. -/
@@ -158,7 +195,7 @@ whose `ml` are the needs of the entries.  `done`: one bell that does not call it
 def compileSccIn (c : Cfg B N) (done : Bool) (fuel : Nat) (st0 : St B N) : Option (St B N) :=
   if done then some (final c false st0) else
   let sm := maySweep c st0
-  let st1 : St B N := { sm with ml := fun _ => none, tick := 0, ran := fun _ => none,
+  let st1 : St B N := { sm with ml := fun _ => none, tick := 0, ned := 0, ran := fun _ => none,
                                 chg := fun _ => none, any := false, rd := fun _ => none }
   (loop c (topOf c sm) fuel st1).map (final c true)
 
@@ -247,15 +284,15 @@ theorem sweepStep_inv (c : Cfg B N) (top : B → N) (st : St B N) (b : B)
   · next hd =>
     intro x r hx
     simp only at hx ⊢
-    obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st = (ch, st') := ⟨_, _, rfl⟩
-    have hm1 := member_ml_some c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hrd1 := member_rd c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hran := member_ran c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hchg := member_chg c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
-    have hv' := member_view c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st
+    obtain ⟨ch, st', hm⟩ : ∃ ch st', member c top b Mode.must (!free st b) st = (ch, st') := ⟨_, _, rfl⟩
+    have hm1 := member_ml_some c top b Mode.must (!free st b) st
+    have hrd1 := member_rd c top b Mode.must (!free st b) st
+    have hran := member_ran c top b Mode.must (!free st b) st
+    have hchg := member_chg c top b Mode.must (!free st b) st
+    have hv' := member_view c top b Mode.must (!free st b) st
     have hmn : ∀ y, y ≠ b → st'.ml y = st.ml y ∧ st'.sure y = st.sure y ∧ st'.rd y = st.rd y := by
       intro y hy
-      have := member_ml_ne c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hy
+      have := member_ml_ne c top b Mode.must (!free st b) st hy
       rw [hm] at this; exact this
     rw [hm] at hm1 hrd1 hran hchg hv' hx ⊢
     simp only at hm1 hrd1 hran hchg hv' hx ⊢
@@ -435,11 +472,11 @@ theorem sweepStep_left (c : Cfg B N) (top : B → N) (st : St B N) (b x : B)
   · intro hx
     by_cases hxb : x = b
     · subst hxb
-      obtain ⟨vn, vs, h1, h2⟩ := member_left c top x (decide (4 * c.scc.length < st.tick + 1)) st
+      obtain ⟨vn, vs, h1, h2⟩ := member_left c top x (!free st x) st
       exact ⟨vn, vs, h1, h2⟩
     · simp only [upd_ne _ _ hxb, member_ran] at hx
       obtain ⟨vn, vs, h1, h2⟩ := h hx
-      have hm := member_ml_ne c top b Mode.must (decide (4 * c.scc.length < st.tick + 1)) st hxb
+      have hm := member_ml_ne c top b Mode.must (!free st b) st hxb
       refine ⟨vn, vs, ?_, ?_⟩
       · simp only; rw [hm.2.2]; exact h1
       · simp only; rw [hm.1]; exact h2
@@ -552,6 +589,126 @@ theorem final_keeps (c : Cfg B N) (hy : Hyp c) (top : B → N) (n : Nat) (st s :
         obtain ⟨rfl, rfl, -⟩ := hrd'
         exact hv)
     exact ih _ (fun x hx => hl x (List.mem_cons_of_mem _ hx)) hm.2.1 hm.2.2.1
+
+/-! ## The fuel of the loop does not matter -/
+
+/-- **The loop on more fuel gives the same.** -/
+theorem loop_mono (c : Cfg B N) (top : B → N) :
+    ∀ (n : Nat) (st s : St B N), loop c top n st = some s → ∀ m, n ≤ m → loop c top m st = some s
+  | 0, _, _, h, _, _ => by simp [loop] at h
+  | n + 1, st, s, h, m, hm => by
+    obtain ⟨m', rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
+    simp only [loop] at h ⊢
+    split at h
+    · next ha => rw [if_pos ha]; exact loop_mono c top n _ s h m' (by omega)
+    · next ha => rw [if_neg ha]; exact h
+
+/-- **`compileSccIn` on more fuel gives the same.** -/
+theorem compileSccIn_mono (c : Cfg B N) (done : Bool) (st0 : St B N) {n m : Nat} {s : St B N}
+    (h : compileSccIn c done n st0 = some s) (hm : n ≤ m) : compileSccIn c done m st0 = some s := by
+  unfold compileSccIn at h ⊢
+  cases done with
+  | true => exact h
+  | false =>
+    simp only [Bool.false_eq_true, if_false, Option.map_eq_some_iff] at h ⊢
+    obtain ⟨s', h1, h2⟩ := h
+    exact ⟨s', loop_mono c _ n _ s' h1 m hm, h2⟩
+
+/-- Two fuels at which `compileSccIn` answers give the same state. -/
+theorem compileSccIn_fuel (c : Cfg B N) (done : Bool) (st0 : St B N) {n m : Nat} {s s' : St B N}
+    (h : compileSccIn c done n st0 = some s) (h' : compileSccIn c done m st0 = some s') : s = s' := by
+  rcases Nat.le_total n m with hl | hl
+  · exact Option.some.inj ((compileSccIn_mono c done st0 h hl).symm.trans h')
+  · exact Option.some.inj (h.symm.trans (compileSccIn_mono c done st0 h' hl))
+
+/-! ## The loop reads a configuration at the members only -/
+
+/-- **Two configurations agree at the members, on the modes `P`**: the same SCC, order and
+`[%none ~]`, the same `kids` along the order, the same `msg` and `meet`, and the same compile on the modes `P`,
+at every bell of the SCC or of the order. -/
+structure CfgAgree (P : Mode → Prop) (c1 c2 : Cfg B N) : Prop where
+  scc : c1.scc = c2.scc
+  order : c1.order = c2.order
+  none : c1.none = c2.none
+  kids : ∀ b ∈ c1.order, c1.kids b = c2.kids b
+  msg : ∀ b, (b ∈ c1.scc ∨ b ∈ c1.order) → c1.msg b = c2.msg b
+  meet : c1.meet = c2.meet
+  comp : ∀ b mode, P mode → (b ∈ c1.scc ∨ b ∈ c1.order) → c1.comp b mode = c2.comp b mode
+
+theorem foldl_congr_mem {α β : Type} (f g : β → α → β) :
+    ∀ (l : List α) (x : β), (∀ y, ∀ a ∈ l, f y a = g y a) → l.foldl f x = l.foldl g x
+  | [], _, _ => rfl
+  | a :: l, x, h => by
+    simp only [List.foldl_cons]
+    rw [h x a (List.mem_cons_self ..)]
+    exact foldl_congr_mem f g l _ fun y a' ha => h y a' (List.mem_cons_of_mem _ ha)
+
+/-- `member` reads the configuration through `none`, `meet` and through `msg` and the compile of
+its bell in its mode. -/
+theorem member_congr (c1 c2 : Cfg B N) (top : B → N) (b : B) (mode : Mode) (keep : Bool) (st : St B N)
+    (hn : c1.none = c2.none) (hm : c1.msg b = c2.msg b) (he : c1.meet = c2.meet)
+    (hc : c1.comp b mode = c2.comp b mode) :
+    member c1 top b mode keep st = member c2 top b mode keep st := by
+  have hv : viewS c1 st = viewS c2 st := by funext k; simp only [viewS, hn]
+  simp only [member, hv, hn, hm, he, hc]
+
+theorem sweepStep_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.must) (top : B → N)
+    (st : St B N) (b : B) (hb : b ∈ c1.order) : sweepStep c1 top st b = sweepStep c2 top st b := by
+  have hd : dirty c1 st b = dirty c2 st b := by unfold dirty; rw [h.kids b hb]
+  have hmem : ∀ keep, member c1 top b Mode.must keep st = member c2 top b Mode.must keep st := fun keep =>
+    member_congr c1 c2 top b Mode.must keep st h.none (h.msg b (Or.inr hb)) h.meet (h.comp b Mode.must hP (Or.inr hb))
+  simp only [sweepStep, hd, hmem]
+
+theorem loop_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.must) (top : B → N) :
+    ∀ (n : Nat) (st : St B N), loop c1 top n st = loop c2 top n st
+  | 0, _ => rfl
+  | n + 1, st => by
+    have hs : sweep c1 top st = sweep c2 top st := by
+      unfold sweep
+      rw [← h.order]
+      exact foldl_congr_mem _ _ _ _ fun y a ha => sweepStep_congr h hP top y a ha
+    simp only [loop, hs, loop_congr h hP top n]
+
+theorem final_congr_cfg {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hP : P Mode.done) (keep : Bool)
+    (st : St B N) : final c1 keep st = final c2 keep st := by
+  unfold final
+  rw [← h.scc, ← h.none]
+  exact foldl_congr_mem _ _ _ _ fun y a ha =>
+    congrArg Prod.snd (member_congr c1 c2 _ a Mode.done keep y h.none (h.msg a (Or.inl ha)) h.meet
+      (h.comp a Mode.done hP (Or.inl ha)))
+
+/-- **The state the sweeps leave**, before the final pass: the `%may` sweep, then the loop. -/
+def sweepsOf (c : Cfg B N) (fuel : Nat) (st0 : St B N) : Option (St B N) :=
+  let sm := maySweep c st0
+  loop c (topOf c sm) fuel { sm with ml := fun _ => none, tick := 0, ned := 0, ran := fun _ => none,
+                                     chg := fun _ => none, any := false, rd := fun _ => none }
+
+theorem compileSccIn_sweeps (c : Cfg B N) (fuel : Nat) (st0 : St B N) :
+    compileSccIn c false fuel st0 = (sweepsOf c fuel st0).map (final c true) := by
+  simp [compileSccIn, sweepsOf]
+
+/-- **The sweeps read the compile on `%may` and `%must` only.** -/
+theorem sweepsOf_congr {P : Mode → Prop} {c1 c2 : Cfg B N} (h : CfgAgree P c1 c2) (hm : P Mode.may)
+    (hu : P Mode.must) (n : Nat) (st0 : St B N) : sweepsOf c1 n st0 = sweepsOf c2 n st0 := by
+  have hms : maySweep c1 st0 = maySweep c2 st0 := by
+    unfold maySweep
+    rw [← h.order, ← h.none]
+    exact foldl_congr_mem _ _ _ _ fun y a ha =>
+      congrArg Prod.snd (member_congr c1 c2 _ a Mode.may false y h.none (h.msg a (Or.inr ha)) h.meet
+        (h.comp a Mode.may hm (Or.inr ha)))
+  have ht : ∀ sm : St B N, topOf c1 sm = topOf c2 sm := fun sm => by
+    funext k; simp only [topOf, h.none]
+  unfold sweepsOf
+  simp only [hms, ht, loop_congr h hu]
+
+/-- **The loop gives the same on two configurations that agree at the members.** -/
+theorem compileSccIn_congr {c1 c2 : Cfg B N} (h : CfgAgree (fun _ => True) c1 c2) (done : Bool) (n : Nat)
+    (st0 : St B N) : compileSccIn c1 done n st0 = compileSccIn c2 done n st0 := by
+  cases done with
+  | true => simp only [compileSccIn, if_true, final_congr_cfg h trivial]
+  | false =>
+    rw [compileSccIn_sweeps, compileSccIn_sweeps, sweepsOf_congr h trivial trivial,
+      funext (final_congr_cfg h trivial true)]
 
 /-! ## The dumps of the real compiler (`tools/hoon/sccloop.py`) -/
 

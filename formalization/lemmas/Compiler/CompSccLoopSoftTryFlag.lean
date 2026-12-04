@@ -113,7 +113,7 @@ def tyT7 : Noun :=
   (C (A 7) (C tyTH7 tyT8))
 
 def tyTH6 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 702) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xaebc) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 702) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x15d7c) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 250))) (C (A 0) (A 2))))))))))) (C (A 0) (A 2))))))))))
 
 def tyT6 : Noun :=
   (C (A 8) (C tyTH6 tyT7))

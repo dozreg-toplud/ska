@@ -10,7 +10,7 @@ import lemmas.Ska.PokeEnc
 SccLoop.lean`, `Ska/SccLoopReal.lean`) and the relation of the loop `LoopR` with track K's
 invariant `QK` (`CompSccOfAny.lean`):
 
-* `wasN`, `memSurKN_was`, `memMovedN_was`, `memChgN_loob`, `memChgO_loob`: `sur`, `moved` and
+* `wasN`, `memSurKN_was`, `memMovedN_eq`, `memMovedN_was`, `memSurKN_meet`, `memChgN_loob`, `memChgO_loob`: `sur`, `moved` and
   `chg` of the pill are the model's (`needOrd_toNoun_inj`);
 * `csGetF_put_ne`, `csMlExact_put`, `csSureHolds_put`, `csAgreeIP_put`, `csExt_put`, `csQK_put`:
   the `+put:by` of `sure.cache` at a member `b` keeps `QK` (the write is exactly what `AgreeIP`
@@ -47,13 +47,28 @@ theorem memSurKN_was (keep : Bool) (w : Option NeedOrd) (sur : NeedOrd) :
 theorem fallNone_was (w : Option NeedOrd) : fallNone (wasN w) = (w.getD NeedOrd.none).toNoun := by
   cases w <;> simp [fallNone, wasN, NeedOrd.toNoun, Tag.none]
 
-theorem memMovedN_was (keep : Bool) (w : Option NeedOrd) (sur : NeedOrd) :
-    memMovedN keep (wasN w) sur.toNoun = loob ((if keep then w.getD sur else sur) != w.getD NeedOrd.none) := by
+/-- `moved`, from the shapes of `sur` and of `(fall was [%none ~])`. -/
+theorem memMovedN_eq (keep : Bool) (WAS SUR : Noun) (MEET : Noun → Noun) (x y : NeedOrd)
+    (hx : memSurKN keep WAS SUR MEET = x.toNoun) (hy : fallNone WAS = y.toNoun) :
+    memMovedN keep WAS SUR MEET = loob (x != y) := by
   unfold memMovedN
-  rw [memSurKN_was, fallNone_was]
-  by_cases e : (if keep then w.getD sur else sur) = w.getD NeedOrd.none
+  rw [hx, hy]
+  by_cases e : x = y
   · rw [if_pos (by rw [e]), e]; simp [loob]
   · rw [if_neg (fun h => e (needOrd_toNoun_inj h))]; simp [loob, e]
+
+theorem memMovedN_was (keep : Bool) (w : Option NeedOrd) (sur : NeedOrd) :
+    memMovedN keep (wasN w) sur.toNoun = loob ((if keep then w.getD sur else sur) != w.getD NeedOrd.none) :=
+  memMovedN_eq keep _ _ _ _ _ (memSurKN_was keep w sur) (fallNone_was w)
+
+/-- **`sur` in a sweep** (`%may` / `%must`): with `MEET` the `+meet-sure` of `sur` and the entry of
+`sure.cache`, it is the model's `keptSur`. -/
+theorem memSurKN_meet (mode : Mode) (hmode : mode ≠ Mode.done) (keep : Bool) (w : Option NeedOrd) (sur : NeedOrd)
+    (MEET : Noun → Noun) (hM : ∀ v, w = some v → MEET v.toNoun = (meetSure sur v).toNoun) :
+    memSurKN keep (wasN w) sur.toNoun MEET = (keptSur meetSure mode keep w sur).toNoun := by
+  cases w with
+  | none => cases keep <;> simp [memSurKN, wasN, keptSur]
+  | some v => cases keep <;> simp [memSurKN, wasN, keptSur, hmode, hM v rfl]
 
 theorem memChgN_loob (mv : Bool) (nn : NeedOrd) :
     memChgN (loob mv) nn.toNoun = loob (mv || nn != NeedOrd.none || NeedOrd.none != NeedOrd.none) := by

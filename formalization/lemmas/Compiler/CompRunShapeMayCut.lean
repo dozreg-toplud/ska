@@ -13,9 +13,9 @@ namespace Compiler
 open Nock
 
 -- BEGIN gen runshapecoll:runshapemay
-/-- The bunt of `need-inter2` in the sample of the gate of the `+roll` (arm `0x575f` of `K`, at axis `31`). -/
+/-- The bunt of `need-inter2` in the sample of the gate of the `+roll` (arm `s6/need-inter2` of `K`, at axis `31`). -/
 def lmyB : Noun :=
-  (C (A 7) (C (C (A 9) (C (A 0x575f) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
+  (C (A 7) (C (C (A 9) (C (A 0xaebf) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 0) (A 1))))))
 
 /-- The gate of the `+roll` over `fork.intr`: `(uni-need-ord (uni-need-ord acc ^$(intr y)) ^$(intr n))`. -/
 def lmyGate : Noun :=

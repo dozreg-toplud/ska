@@ -1,0 +1,247 @@
+old pill d43f53fca08c33a4 (794006 bytes), new pill e27a301fa1761317 (794644 bytes)
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  old pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  old pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0 no battery of that shape in the arm
+  old pill: not located s13/stip/^0/swot arm not located
+  old pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  old pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  old pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  old pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s6/laze/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  old pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  old pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  old pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  old pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/item arm not located
+  new pill: not located s12/vast/cram/^1/parse/down/^0/$/^0/$/^0/main/^0 arm not located
+  new pill: not located s12/vast/gasp/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^3/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/gasp/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scad/^0/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^10/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^13/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/scat/^0/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s12/vast/wise/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s13/so/crub/^1/$/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0 no battery of that shape in the arm
+  new pill: not located s13/stip/^0/swot arm not located
+  new pill: not located s15/homo/$/^0 no battery of that shape in the arm
+  new pill: not located s15/limo/$/^0 no battery of that shape in the arm
+  new pill: not located s6/comp/$/sect/$/^4/$ no [[1 bat] 0 1] in the arm
+  new pill: not located s6/compile-scc-in/$/^2/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s6/laze/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter1/^0 no battery of that shape in the arm
+  new pill: not located s6/need-inter2/^0 no battery of that shape in the arm
+  new pill: not located s7/need-lazy/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^2/$/^0 no battery of that shape in the arm
+  new pill: not located s8/bake-graph/$/^2/$/^4/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0 no battery of that shape in the arm
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^0 arm not located
+  new pill: not located s8/tarjan/$/^0/$/^0/$/^1 arm not located
+
+1. Paths: 3197 arms and 1677 batteries in both pills; 4792 unchanged, 82 changed
+   OWN (the arm's formula changed, no changed path inside): 17
+     s6/comp/$/laze-branch/$                                480 ->     480 cells (or distinct cells past 10^7)
+     s6/comp/$/past-if/$                                    172 ->     172 cells (or distinct cells past 10^7)
+     s6/comp/$/run/$/^0/$                                  8028 ->    8028 cells (or distinct cells past 10^7)
+     s6/comp/$/soft-fork/$/^0/$                             102 ->     102 cells (or distinct cells past 10^7)
+     s6/comp/$/soft-try/$                                   400 ->     400 cells (or distinct cells past 10^7)
+     s6/compile-scc-in/$/^2/$                              1050 ->    1065 cells (or distinct cells past 10^7)
+     s6/compile-scc-in/$/^7/$/^0/$/^0/$                      42 ->      42 cells (or distinct cells past 10^7)
+     s6/goal-shape/$                                         86 ->      86 cells (or distinct cells past 10^7)
+     s6/inter2-collapse-nested/$/^0/$                       192 ->     192 cells (or distinct cells past 10^7)
+     s6/inter2-collapse/$/^0/$                               31 ->      31 cells (or distinct cells past 10^7)
+     s6/inter2-fix-round/$/^0/$                             141 ->     141 cells (or distinct cells past 10^7)
+     s6/laze-bond/$                                          42 ->      42 cells (or distinct cells past 10^7)
+     s6/laze-fork/$                                          76 ->      76 cells (or distinct cells past 10^7)
+     s6/laze-may/$/^0/$                                      88 ->      88 cells (or distinct cells past 10^7)
+     s6/laze-to-inter1/$                                    180 ->     180 cells (or distinct cells past 10^7)
+     s6/lazy-to-inter1/$                                    212 ->     212 cells (or distinct cells past 10^7)
+     s6/pass-both/$                                         263 ->     263 cells (or distinct cells past 10^7)
+   HELD (a changed arm or battery inside): 32 arms
+     s5/get-idom
+     s5/get-idom/$
+     s5/get-idom/$/^0/$
+     s5/get-idom/$/^0/nca
+     s5/get-idom/$/^0/nca/$
+     s6/comp
+     s6/comp/$
+     s6/comp/$/laze-branch
+     s6/comp/$/past-if
+     s6/comp/$/run
+     s6/comp/$/run/$
+     s6/comp/$/soft-fork
+     s6/comp/$/soft-fork/$
+     s6/comp/$/soft-try
+     s6/compile-scc-in
+     s6/compile-scc-in/$
+     s6/compile-scc-in/$/^7/$
+     s6/compile-scc-in/$/^7/$/^0/$
+     s6/goal-shape
+     s6/inter2-collapse
+     s6/inter2-collapse-nested
+     s6/inter2-collapse-nested/$
+     s6/inter2-collapse/$
+     s6/inter2-fix-round
+     s6/inter2-fix-round/$
+     s6/laze-bond
+     s6/laze-fork
+     s6/laze-may
+     s6/laze-may/$
+     s6/laze-to-inter1
+     s6/lazy-to-inter1
+     s6/pass-both
+   batteries changed: 33
+     s5
+     s5/get-idom
+     s5/get-idom/$/^0
+     s5/get-idom/$/^0/nca
+     s6
+     s6/comp
+     s6/comp/$
+     s6/comp/$/laze-branch
+     s6/comp/$/past-if
+     s6/comp/$/run
+     s6/comp/$/run/$/^0
+     s6/comp/$/soft-fork
+     s6/comp/$/soft-fork/$/^0
+     s6/comp/$/soft-try
+     s6/compile-scc-in
+     s6/compile-scc-in/$/^2
+     s6/compile-scc-in/$/^7
+     s6/compile-scc-in/$/^7/$/^0
+     s6/compile-scc-in/$/^7/$/^0/$/^0
+     s6/goal-shape
+     s6/inter2-collapse
+     s6/inter2-collapse-nested
+     s6/inter2-collapse-nested/$/^0
+     s6/inter2-collapse/$/^0
+     s6/inter2-fix-round
+     s6/inter2-fix-round/$/^0
+     s6/laze-bond
+     s6/laze-fork
+     s6/laze-may
+     s6/laze-may/$/^0
+     s6/laze-to-inter1
+     s6/lazy-to-inter1
+     s6/pass-both
+   only in the new pill: arm s6/meet-sure
+   only in the new pill: arm s6/meet-sure/$
+   only in the new pill: bat s6/meet-sure
+
+2. Hash names of lemmas/Pill used outside it: 1
+   comp.h50f637450e98 comp.h50f637450e98 =    [lemmas/Compiler/CompDoor.lean]
+   pairs to rename (old new):
+
+3. Noun literals outside lemmas/Pill: 2399 parsed; 80 in the old pill and not in the new one, in 16 files
+   lemmas/Compiler/CompLeapN.lean  (generator: leap.py)
+     pbtArm                       272 cells, in arm s6/pass-both at 1
+     pbtBat                       263 cells, in arm s6/pass-both/$ at 1
+   lemmas/Compiler/CompMember.lean  (generator: member.py)
+     memF2                        125 cells, in arm s6/compile-scc-in/$/^2/$ at 135291467711
+     memF3                         84 cells, in arm s6/compile-scc-in/$/^2/$ at 34634615734271
+     memFinal                     180 cells, in arm s6/compile-scc-in/$/^2/$ at 2113929182
+     memOld                       103 cells, in arm s6/compile-scc-in/$/^2/$ at 554153860399103
+     memProd                      263 cells, in arm s6/compile-scc-in/$/^2/$ at 17317308137471
+     memRes                       323 cells, in arm s6/compile-scc-in/$/^2/$ at 66060286
+     memShape                     136 cells, in arm s6/compile-scc-in/$/^2/$ at 2113929183
+     memSur                        30 cells, in arm s6/compile-scc-in/$/^2/$ at 8866461627973630
+     memSurK                       17 cells, in arm s6/compile-scc-in/$/^2/$ at 67645734910
+     memTuple                      24 cells, in arm s6/compile-scc-in/$/^2/$ at 8866461627973631
+   lemmas/Compiler/CompRunHintPI.lean  (generator: runhintk.py)
+     piArm                        188 cells, in arm s6/comp/$/past-if at 1
+     piBat                        172 cells, in arm s6/comp/$/past-if/$ at 1
+     piSnd                         33 cells, in arm s6/comp/$/past-if/$ at 54
+   lemmas/Compiler/CompRunShapeBranchCut.lean  (generator: runshapearm.py)
+     lbrArm                       500 cells, in arm s6/comp/$/laze-branch at 1
+     lbrBF1                        23 cells, in arm s6/comp/$/laze-branch/$ at 1015678
+     lbrBF2                        12 cells, in arm s6/comp/$/laze-branch/$ at 268402558
+     lbrGate                      480 cells, in arm s6/comp/$/laze-branch/$ at 1
+     lbrLb1                         8 cells, in arm s6/comp/$/laze-branch/$ at 8125425
+     lbrLb2                         8 cells, in arm s6/comp/$/laze-branch/$ at 1073610233
+     lbrR1                        246 cells, in arm s6/comp/$/laze-branch/$ at 31
+     lbrS1                        229 cells, in arm s6/comp/$/laze-branch/$ at 30
+     lbrS2                        132 cells, in arm s6/comp/$/laze-branch/$ at 8190
+   lemmas/Compiler/CompRunShapeCollCut.lean  (generator: runshapecoll.py)
+     lztArm                       200 cells, in arm s6/laze-to-inter1 at 1
+     lztBody                      180 cells, in arm s6/laze-to-inter1/$ at 1
+     lztLzb                         8 cells, in arm s6/laze-to-inter1/$ at 4193273
+     lztNo                        154 cells, in arm s6/laze-to-inter1/$ at 63
+   lemmas/Compiler/CompRunShapeMayCut.lean  (generator: runshapecoll.py)
+     lmyArm                       145 cells, in arm s6/laze-may at 1
+     lmyB                           8 cells, in arm s6/laze-may/$/^0/$ at 32504
+     lmyBody                      124 cells, in arm s6/laze-may/$ at 1
+     lmyTrap                       88 cells, in arm s6/laze-may/$/^0/$ at 1
+   lemmas/Compiler/CompRunSixN.lean  (generator: runsix.py)
+     cr6Head                     1460 cells, in arm s6/comp/$/run/$/^0/$ at 33554430
+     cr6KF                        552 cells, in arm s6/comp/$/run/$/^0/$ at 8589934326
+     cr6NoLep                    1314 cells, in arm s6/comp/$/run/$/^0/$ at 1073741790
+     cr6TK                        104 cells, in arm s6/comp/$/run/$/^0/$ at 34359737306
+   lemmas/Compiler/CompSccGate.lean  (generator: member.py)
+     csiFix                       956 cells, in arm s6/compile-scc-in/$ at 131071
+   lemmas/Compiler/CompSccLoopMemShape.lean  (generator: memshape.py)
+     msColl                        35 cells, in arm s6/compile-scc-in/$/^2/$ at 8658653937658
+     msMust                        14 cells, in arm s6/compile-scc-in/$/^2/$ at 69269231501270
+     msR1                          98 cells, in arm s6/compile-scc-in/$/^2/$ at 33822866943
+     msR2                          91 cells, in arm s6/compile-scc-in/$/^2/$ at 135291467775
+     msR3                          86 cells, in arm s6/compile-scc-in/$/^2/$ at 541165871103
+     msShape                       51 cells, in arm s6/compile-scc-in/$/^2/$ at 2164663484414
+     msSur                         14 cells, in arm s6/compile-scc-in/$/^2/$ at 138538463002591
+     msTuple                       33 cells, in arm s6/compile-scc-in/$/^2/$ at 2164663484415
+   lemmas/Compiler/CompSccLoopNouns.lean  (generator: csifix.py)
+     csfFix                       956 cells, in arm s6/compile-scc-in/$ at 131071
+     csfSwRoll                    315 cells, in arm s6/compile-scc-in/$/^7/$ at 30
+     csfTrap                      502 cells, in arm s6/compile-scc-in/$/^7/$ at 1
+   lemmas/Compiler/CompSccLoopParts.lean  (generator: csiloop.py)
+     csfSwDirty                   128 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 6
+     csfSwGate                    280 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 1
+     csfSwKeep                     47 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 4124603
+     csfSwMem                      72 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 1006
+     csfSwOut                      63 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 1007
+     csfSwSt                       56 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 2014
+     csfSwYes                     141 cells, in arm s6/compile-scc-in/$/^7/$/^0/$ at 62
+   lemmas/Compiler/CompSccLoopSoftTryFlag.lean  (generator: softflag.py)
+     tyStArm                      411 cells, in arm s6/comp/$/soft-try at 1
+     tyT0                         400 cells, in arm s6/comp/$/soft-try/$ at 1
+     tyT1                         386 cells, in arm s6/comp/$/soft-try/$ at 7
+     tyT2                         383 cells, in arm s6/comp/$/soft-try/$ at 31
+     tyT3                         333 cells, in arm s6/comp/$/soft-try/$ at 127
+     tyT4                         326 cells, in arm s6/comp/$/soft-try/$ at 511
+     tyT5                         321 cells, in arm s6/comp/$/soft-try/$ at 2047
+     tyT6                         318 cells, in arm s6/comp/$/soft-try/$ at 8191
+     tyTH6                         29 cells, in arm s6/comp/$/soft-try/$ at 32766
+   lemmas/Compiler/CompSccLoopStep.lean  (generator: none named: by hand)
+     swAnyBody                     42 cells, in arm s6/compile-scc-in/$/^7/$/^0/$/^0/$ at 1
+   lemmas/Compiler/CompShapeCol.lean  (generator: shapecol.py)
+     frArm                        170 cells, in arm s6/inter2-fix-round at 1
+     frBody                       151 cells, in arm s6/inter2-fix-round/$ at 1
+     frBuntF                        8 cells, in arm s6/inter2-fix-round/$/^0/$ at 4177656
+     frRBunt                       19 cells, in arm s6/inter2-fix-round/$/^0/$ at 1044414
+     frRoll                        72 cells, in arm s6/inter2-fix-round/$/^0/$ at 254
+     frTrap                       141 cells, in arm s6/inter2-fix-round/$/^0/$ at 1
+     icArm                         84 cells, in arm s6/inter2-collapse at 1
+     icBody                        65 cells, in arm s6/inter2-collapse/$ at 1
+     icTrap                        31 cells, in arm s6/inter2-collapse/$/^0/$ at 1
+     l2iArm                       232 cells, in arm s6/lazy-to-inter1 at 1
+     l2iBody                      212 cells, in arm s6/lazy-to-inter1/$ at 1
+     l2iNo                        173 cells, in arm s6/lazy-to-inter1/$ at 63
+     l2iYes                        16 cells, in arm s6/lazy-to-inter1/$ at 62
+   lemmas/Compiler/CompShapeColL2i.lean  (generator: shapecoll2i.py)
+     l2iNoN                       173 cells, in arm s6/lazy-to-inter1/$ at 63
+   lemmas/Compiler/CompSixKerf.lean  (generator: none named: by hand)
+     sfkSnd                        61 cells, in arm s6/comp/$/soft-fork/$/^0/$ at 54

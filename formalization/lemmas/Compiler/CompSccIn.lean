@@ -91,7 +91,7 @@ jets-hot cache]` and returns `[(map bell straight) cache]`.
 
 * `sd_empty`, `sd_drop`: `+soft-done` (battery axis `54644` of the door,
   `sdArm`) is the identity on `soft` empty or `mode` `%drop`.
-* `nta_gate`: the gate of `+need-to-ordered` (arm `44732` of `K`, its body
+* `nta_gate`: the gate of `+need-to-ordered` (arm `s6/need-to-ordered` of `K`, its body
   `ntaBody`) is `needToOrd`.
 * `noar_gate`: the gate of `+need-ord-alloc-regs` (battery axis `446` of the
   door, its body `noarBody`) is `needOrdAllocRegs`.
