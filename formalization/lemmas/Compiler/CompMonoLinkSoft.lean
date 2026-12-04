@@ -101,7 +101,7 @@ theorem unaryGateAtS_of_Str {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell
     (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D :=
   ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.top, H.sccs, H.dir, H.envFrom,
     codeRingAt_of_noRing H.envFrom H.noRing, H.ana, H.sccsGood,
-    H.jug, H.heights, fun b' hD => calleeHSDS_of_Str (H.table b' hD), fun b' hb => H.callees b' (keyBells_sub n hb)⟩
+    H.jug, H.heights, fun b' hD => calleeHSDS_of_Str H.ana H.sccsGood H.jug H.heights (H.table b' hD), fun b' hb => H.callees b' (keyBells_sub n hb)⟩
 
 /-- **`UnaryImageAt` from the gate with soft members admitted** (`cu_gate_dir_sccDS`,
 `nmDec_of_top`, `cacheNoun_of_dec`). -/
