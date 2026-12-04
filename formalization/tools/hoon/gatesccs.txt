@@ -1,0 +1,50 @@
+gatesccs.py --sum, 2026-12-04 (track N7), question (a): at every call of `+compile-unary` by a
+poke, has the key an `sccs.cache` entry, and is `sccs.cache` after the gate the one before it?
+(first evaluation of the driver; exits: gates that returned, counted over both evaluations)
+
+corpus                  gates    key has   key has no      code keys with no    exits  sccs kept
+                                an entry        entry   entry (max per gate)                    
+sccreal.py --hint          14         14            0                      0       28         28   (exit 0)
+sccreal.py                 18         18            0                      0       36         36   (exit 0)
+calleecomp.py              37         37            0                    201       74         74   (exit 0)
+regcorpus.py               26         26            0                      0       52         52   (exit 0)
+all                        95         95            0                    201      190        190
+
+(calleecomp.py: its driver empties the whole cache before each case and keeps the code table, so its gates
+run at states no poke reaches: up to 201 of 208 code keys have no entry there, the key itself has one,
+because the driver runs +scc-of on it first.  On the three other corpora the states are the pokes' own.)
+
+== question (b): gatesccs.py --driver, RUNHOON_LIB=desk/lib/nock-compilation.hoon runhoon.sh b.hoon 600
+(the first of the two evaluations; the second is the same)
+exit 0
+ska: 1657 jetted arms
+[%n7w 0 2 0 1 %.n %.n %.y %.y 613.422.405]
+[%n7w 1 1 0 0 %.y %.n %.y %.y 616.649.152]
+[%n7w 2 2 0 1 %.n %.n %.y %.y 181.409.893]
+[%n7w 3 2 0 1 %.n %.n %.y %.y 1.668.898.387]
+[%n7w 4 1 0 0 %.y %.n %.y %.y 1.353.395.120]
+[%n7w 5 2 0 1 %.n %.n %.y %.y 296.737.235]
+[%n7w 6 2 0 1 %.n %.n %.y %.y 1.713.903.176]
+[%n7w 7 2 0 1 %.n %.n %.y %.y 1.904.117.728]
+[%n7w 8 2 0 1 %.n %.n %.y %.y 458.352.986]
+[%keys 12 %hot0 %.y %sccs 12]
+[%n7c %nosccs 1.904.117.728 0 1 %.n]
+[%n7c %empty 1.904.117.728 0 1 %.n]
+[%n7c %nosccs 1.713.903.176 0 1 %.n]
+[%n7c %empty 1.713.903.176 0 1 %.n]
+[%n7c %nosccs 1.668.898.387 0 1 %.n]
+[%n7c %empty 1.668.898.387 0 1 %.n]
+[%n7c %empty 1.229.834.176 0 1 %.y]
+[%n7c %nosccs 613.422.405 0 1 %.n]
+[%n7c %empty 613.422.405 0 1 %.n]
+[%n7c %nosccs 458.352.986 0 1 %.n]
+[%n7c %empty 458.352.986 0 1 %.n]
+[%n7c %nosccs 296.737.235 0 1 %.n]
+[%n7c %empty 296.737.235 0 1 %.n]
+[%n7c %nosccs 181.409.893 0 1 %.n]
+[%n7c %empty 181.409.893 0 1 %.n]
+[%n7c %empty 160.561.140 0 1 %.y]
+[%n7p %own ~[12 12 0 12 0]]
+[%n7p %reach ~[12 12 0 12 0]]
+[%n7p %nosccs ~[12 12 0 0 7]]
+[%n7p %empty ~[12 12 0 0 9]]
