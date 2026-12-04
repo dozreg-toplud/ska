@@ -75,7 +75,7 @@ induction**, for the direct call (`callOkTNG_one`) and the soft call (`softCallO
 is not `b`, the member run of `[b ~ ~]` has no bell in progress among its members and `c` is not
 in progress, and the nested compile of `c` is the induction hypothesis `CCBelowD` at the bells in
 progress of the member run (`above_memS`), at every need `env` reads at `c`. -/
-theorem oneCall_facts {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+theorem oneCall_facts {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} {b c : Bell} {P Pf : Noun → Prop} (st : St Noun NeedOrd)
     (hab : Above ht (ht b.toNoun) P Pf)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
@@ -102,7 +102,7 @@ on `b` (any loop state `st`, any start `xs`), through the callee's ring.  It is 
 at `envR := envb`, `envA := env`, `Pe := PeS P [b ~ ~] st`, `Pf := PfS Pf [b ~ ~]`: the nested
 compile of `c` is the induction hypothesis `CCBelowD` at the bells in progress of the member run
 (`above_memS`), and the push of `sof` returns `|` by `sof_off_ana` from `SofOffTest`. -/
-theorem callOkTNG_one {env envb : CallEnv} {SC0 MO0 CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
+theorem callOkTNG_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
     (hana : CodeAna CODE) (hab : Above ht (ht b.toNoun) P Pf)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
@@ -330,7 +330,7 @@ The nested compile of `c` is the induction hypothesis `CCBelowD` (`oneCall_facts
 `sof` returns `&` by `sofRetS_of_test`, where `+sound-far` returns on `(made [%0 1] sup)` because
 `sup` is nothing or a nomm of the shape under any goal (`sfClosed_softShape`), and `less.c` is not
 `%void` by `CodeAna`. -/
-theorem softCallOk_one {env envb : CallEnv} {SC0 MO0 CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
+theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
     (hana : CodeAna CODE) (hab : Above ht (ht b.toNoun) P Pf)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
@@ -363,7 +363,7 @@ theorem softCallOk_one {env envb : CallEnv} {SC0 MO0 CODE JETS CALLS JH COLE : N
 state facts (`InlGateSt`, `CodeAna`), the rings of `envb` those of `call.cole`, the SHAPE of the
 nomm (`softShape true`) and `SoftCallStat` at its soft call.  No model-only hypothesis is left. -/
 theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 COLE : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) {ht : Noun → Nat} {D : Bell → Prop} (P Pf : Noun → Prop)
     (hab : Above ht (ht b.toNoun) P Pf)
@@ -404,7 +404,7 @@ direct call `SofAtTest .. false`, at every `%mean` a constant (`HintAll`); the s
 `callOkTNG_one`.  In the soft class it is `oneRunS_of_soft`.  `+sound` is `sfSnd CODE`.  With no
 direct call it is `oneRunS_of_noCall`. -/
 theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 COLE : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
     (b : Bell) (nm : Nomm) {ht : Noun → Nat} {D : Bell → Prop} (P Pf : Noun → Prop)
     (hab : Above ht (ht b.toNoun) P Pf)
@@ -431,7 +431,7 @@ theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell �
 no soft event, or in the soft class, the table asks: the state facts `InlGateSt` and `CodeAna`, the
 model's compile, and the static facts `OneStat` of the nomm. -/
 theorem oneCalleeS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
-    {CODE JETS CALLS CALL JH SC0 MO0 COLE : Noun} {inl : Noun → Option Nomm}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
     (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (hana : CodeAna CODE) (env envb : CallEnv)
     (ht : Noun → Nat) (D : Bell → Prop) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))

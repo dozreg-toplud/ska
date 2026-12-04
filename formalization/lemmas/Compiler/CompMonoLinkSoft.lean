@@ -47,7 +47,7 @@ theorem cu_gate_dir_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO
     rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
     · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
     · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-        calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hsg hht (hT b' hD')) hD
+        calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) (fun _ _ => kindLeafAt_noun) hD
           (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩
   exact ⟨CA', h1, h2, rKP_empty.1 h3.1, h3.2, h4⟩
 

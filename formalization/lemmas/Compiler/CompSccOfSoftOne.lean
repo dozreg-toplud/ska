@@ -96,7 +96,7 @@ hint case yet) holds from the entry state on `CA1`, at a pair `X`, `Y` such that
 relates to the start has a cache `[C1 C2 SC0 C4 SURE]` with `QK` (it agrees with `env` with `b` in
 progress, extends `x`, keeps `RKD`, `b` still missing in `nary`) and `b` missing in `sure`.  This
 is the conjunct of `MemDoneCallS2` for the loop, at `S = [b ~ ~]` and the empty state. -/
-def OneRunS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) (nm : Nomm)
+def OneRunS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) (nm : Nomm)
     (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (P Pf : Noun → Prop) : Prop :=
   ∀ (x : GenRest) (NR CR : Noun), AgreeIP env P x → RKD SC0 MO0 inl Pf x → x.cache = C NR CR →
     getF mugF b.toNoun NR = some (A 0) →
@@ -115,8 +115,9 @@ def OneRunS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → 
 `calleeCompiled_oneKD`): the model's facts of the callee's compile (the run `runLCS2` on its own
 `envb`, `+shape-collapse`, the registers, `+sure-of`, the straight `st` of `finishLFCS2`), `env`
 reading `st`'s need and the sure need at `b`, the rings of `envb` those of `call.cole` (`hring`,
-`hcs`, `hcole`: the gate `finish` is then `finGateS2_of`), and `OneRunS`. -/
-theorem calleeCompiled_oneS {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
+`hcs`, `hcole`: the gate `finish` is then `finGateS2_of`), and `OneRunS`.  Track K29: at any kind
+(`NestKind`); `hW` is the kind's leaf for the one pair the compile puts (`KindLeafAt`). -/
+theorem calleeCompiled_oneS {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH SC0 : Noun} {MO0 : μ} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
     (h107 : slot? 107 ctx = some CALLS) (env envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (cape : Cape)
     (DATA FOL : Noun) (nm : Nomm) (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd)
@@ -134,12 +135,19 @@ theorem calleeCompiled_oneS {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
     (hring : ∀ c, RinOk (envb.ring c)) (COLE : Noun) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (P Pf : Noun → Prop) (hPfb : ¬ Pf (C (C cape.toNoun DATA) FOL))
-    (hlink : OneRunS env SC0 MO0 CODE JETS CALLS JH inl ⟨Sock.mk cape DATA, FOL⟩ nm envb snd P Pf) :
+    (hlink : OneRunS env SC0 MO0 CODE JETS CALLS JH inl ⟨Sock.mk cape DATA, FOL⟩ nm envb snd P Pf)
+    (hW : ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P (setOne (C (C cape.toNoun DATA) FOL)) x NR CR → ∀ T,
+      nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH (C NR CR)) compK))
+        csiBody = some (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) T) →
+      NestKind.wOk MO0 (C (C cape.toNoun DATA) FOL) st.toNoun) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx ⟨Sock.mk cape DATA, FOL⟩ st.need := by
   intro x NR MO SC RS hA hR hcx h0
   obtain ⟨xc, xs, xf⟩ := x
   simp only at hcx h0 ⊢
   subst hcx
+  have hW0 := hW _ NR _ ⟨hA, hR, rfl, fun k hk => by
+    have e : k = C (C cape.toNoun DATA) FOL := by simpa [setOne, tapList] using hk
+    rw [e]; exact h0⟩
   have eSC : SC = SC0 := by
     obtain ⟨⟨⟨⟨NR2, MO2, INL2, SU2, hc2, -, -⟩, -⟩, -⟩, -⟩ := hR
     simp only [cacheN, Noun.cell.injEq] at hc2
@@ -175,7 +183,7 @@ theorem calleeCompiled_oneS {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
   simp only [Option.bind_some, hpn, Option.map_some] at hcsi
   exact calleeOne_putD h7 hl hj h107 env inl P Pf ⟨Sock.mk cape DATA, FOL⟩ st sur hsc hneed hsure hPfb
     (agreeIP_mono (fun k h => h.imp id fun hk => by rw [tapList_setOne] at hk; exact List.mem_singleton.1 hk) hA1) hE1 hR1 h01 hs0 hpn hps
-    hcsi
+    hcsi (hW0 _ hcsi)
 
 end Compiler
 end Formalization

@@ -13,6 +13,13 @@ decoding (a) `CsiDec` of its map and gets `CacheDec` of the union by `cacheDec_u
 `eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeOne_putD` (the end of
 `calleeCompiled_oneKD`, shared with the soft one-bell callee `calleeCompiled_oneS`) through the
 `+put:by` of the one straight by `cacheDec_put`.
+
+Track K29: the chain is stated at a KIND of cache predicate (`NestKind`, `CompSccOfDecDefs.lean`):
+`MO0 : μ` is the index of a kind, `RKD SC0 MO0 inl Pf` is `RKP` with `NestKind.dec MO0`, and the
+three facts above are the laws `NestKind.blind`, `.put`, `.uni`.  `μ := Noun` is the chain as it
+was (`CacheDec MO0`).  What a kind asks beyond the old hypotheses is the pair a one-bell compile
+puts (`hW`) and the map a loop returns (`hU`): both come from the leaf `KindLeafAt`, which is
+`kindLeafAt_noun` at `Noun`.
 -/
 
 namespace Formalization
@@ -27,7 +34,7 @@ set_option linter.unusedVariables false
 /-- **`CalleeCompiledP` for a callee of any SCC, with `RKD`** (`calleeCompiled_scc` with the loop
 asked only at the rests where it runs, no `PrintId`, and the bells in progress `Pf` kept missing in
 `nary.cache`: the new entries are the members of `S`, outside `Pf`). -/
-theorem calleeCompiled_sccD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
+theorem calleeCompiled_sccD {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH SC0 : Noun} {MO0 : μ} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
     (h107 : slot? 107 ctx = some CALLS) (env : CallEnv) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
     (b : Bell) (nb : NeedOrd) (S : Noun)
@@ -35,6 +42,9 @@ theorem calleeCompiled_sccD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
     (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
     (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
     (hPS : ∀ k ∈ tapList S, ¬ P k) (hPfS : ∀ k ∈ tapList S, ¬ Pf k) (hnb : env.need b = some nb)
+    (hU : ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR → ∀ M T,
+      nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
+      (∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun) → NestKind.uOk MO0 M)
     (hloop : ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR →
       SccLoopAtA env (RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR ∧ CsiDec S CODE JETS CALLS JH NR CR) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
@@ -125,7 +135,7 @@ theorem calleeCompiled_sccD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
       cases this
   refine ⟨C NARYU REST, cccMiss_of_loop h7 hl hj b nb (fun g => ccc_scc_hit h7 h107 b hsc g) hgate hml hbml,
     ext_trans hEq hE2, ?_, ⟨⟨⟨⟨NARYU, MOb, INLb, SUb, congrArg (C NARYU) (Noun.cell.inj hcb).2, hilb, hinb⟩,
-      NARYU, by simp [nock_exec], fun k u hu => ?_⟩, hPfU⟩, cacheDec_uni hDq (hdec _ _ hgate) hNU hus⟩, ?_⟩
+      NARYU, by simp [nock_exec], fun k u hu => ?_⟩, hPfU⟩, NestKind.uni hDq (hU ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩ NR (C MO (C SC0 (C INL1 SU1))) ⟨hA0, hR0, rfl, hmissS⟩ _ _ hgate (hdec _ _ hgate)) hNU hus⟩, ?_⟩
   · refine ⟨hns', NARYU, MOa, SCa, INLa, S31, congrArg (C NARYU) ea2, hNU, hsua, fun b' u hu => ?_,
       fun b' v hv hP => ?_⟩
     · rcases (hus _ _).1 (getF_get_map hNU hu) with hm | ⟨hn, -⟩
@@ -164,14 +174,14 @@ theorem calleeCompiled_sccD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 
 /-- **The rest predicate of a member run** (on the state `st` of the loop on `S` started at the
 rest `xs`): `AgreeIP` at `PeS`, `RKD` at `PfS` (what a nested miss keeps), and what `MemDoneCall`
 asks at the end: `QK` of the loop and the members' `sure` entries. -/
-def EMD (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun)
+def EMD (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun)
     (st : St Noun NeedOrd) (xs x : GenRest) : Prop :=
   AgreeIP env (PeS P S st) x ∧ RKD SC0 MO0 inl (PfS Pf S) x ∧ QK env (RKD SC0 MO0 inl Pf) P S xs x.cache ∧
     SureHolds (tapList S) st.sure x.cache
 
 /-- **A nested miss keeps `EMD`**: from `Ext`, `AgreeIP` at `PeS` and `RKD` at `PfS` at the new rest
 (what `CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st)` gives). -/
-theorem eMD_step {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
+theorem eMD_step {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {st : St Noun NeedOrd} {xs : GenRest} (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k) {x x' : GenRest}
     (h : EMD env SC0 MO0 inl P Pf S st xs x) (he : Ext x x') (hA : AgreeIP env (PeS P S st) x')
@@ -207,7 +217,7 @@ theorem eMD_step {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {
 
 /-- **`EMD` at the start of a member run**, from the loop's relation at the cache `CACHE` of the call
 and `+inlined` keeping it (`InlKeep`). -/
-theorem eMD_start {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
+theorem eMD_start {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {st : St Noun NeedOrd} {xs : GenRest} (hPS : ∀ k ∈ tapList S, ¬ P k) {CACHE CA1 : Noun}
     (hQ : QK env (RKD SC0 MO0 inl Pf) P S xs CACHE) (hsh : SureHolds (tapList S) st.sure CACHE)
     (hinl : InlKeep inl CACHE CA1) : EMD env SC0 MO0 inl P Pf S st xs (cuRest CA1) := by
@@ -226,8 +236,8 @@ theorem eMD_start {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} 
     intro N; rw [hc, hc1, cacheN_slot2, cacheN_slot2]
   have hs31 : ∀ N, slot? 31 CA1 = some N ↔ slot? 31 CACHE = some N := by
     intro N; rw [hc, hc1, cacheN_slot31, cacheN_slot31]
-  have hD1 : CacheDec MO0 CA1 := by
-    rw [hc1]; rw [hc] at hD; exact cacheDec_cacheN hD
+  have hD1 : NestKind.dec MO0 CA1 := by
+    rw [hc1]; rw [hc] at hD; exact NestKind.blind hD
   have hRK : ∀ s f, RKD SC MO0 inl Pf ⟨CA1, s, f⟩ :=
     fun s f => ⟨⟨⟨⟨NRq, MO, INL', SU, hc1, hil', hin'⟩, NRc, (hs2 NRc).2 hNRc, hcl⟩,
       fun N hN k hk => hPf N ((hs2 N).1 hN) k hk⟩, hD1⟩
@@ -259,7 +269,7 @@ keeping the cache (`InlKeep`), the class `DirOk` and `DirCallsTN` of the member'
 by `callOkTN_member` or `callOkTN_out`), with no outside callees asked of `OutsHeld`
 (`outC := fun _ => []`). -/
 theorem memDoneCall_ofD (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd)
-    (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun) (xs : GenRest)
+    (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun) (xs : GenRest)
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (st : St Noun NeedOrd) (keep : Bool) (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun)
     (hR : LoopR r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S xs) st.ml st.sure ML CACHE)
@@ -313,7 +323,7 @@ theorem memDoneCall_ofD (r : RealCfg) (order : List Noun) (kids : Noun → List 
 /-- **What a `%done` call of `member` still takes** once the run is linked: `MemDoneCall` with
 the threaded run replaced by `+inlined` keeping the cache (`InlKeep`, track A), the class `DirOk`
 and the per-call facts `DirCallsTN` at `EMD` (each by `callOkTN_member` or `callOkTN_out`). -/
-def MemDoneRestD (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (env : CallEnv) (SC0 MO0 : Noun)
+def MemDoneRestD (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ)
     (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun) (xs : GenRest) (st : St Noun NeedOrd) (keep : Bool)
     (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat), b = C (C cape.toNoun DATA) FOL ∧
@@ -344,7 +354,7 @@ def MemDoneRestD (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (
           = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
 
 theorem memDoneCall_of_restD {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd}
-    {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest}
+    {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest}
     (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     {st : St Noun NeedOrd} {keep : Bool} {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hR : LoopR r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S xs) st.ml st.sure ML CACHE)
@@ -362,7 +372,7 @@ theorem memDoneCall_of_restD {r : RealCfg} {order : List Noun} {kids : Noun → 
 `calleeCompiled_sccD` runs the loop (`LoopRest`), the configuration `cfgReal r order kids` with
 `CfgOf` and `Ranked`, the `%may` and `%must` gates, the agreement of `env`, the members bells, and
 per `%done` call `MemDoneRestD`. -/
-theorem sccLoopAtD_real (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
+theorem sccLoopAtD_real (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
     (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hx : LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
@@ -406,7 +416,7 @@ own misses: an `Ext` of the miss rest that agrees with `env` with `b` in progres
 rest predicate) with `b` put into `nary` (`st`) and into `sure` (`sur`), where `env` reads `st`'s
 need and `sur` at `b`.  Then the miss is `CccMiss`, and the rest keeps `Ext`, `AgreeIP env P` and the
 rest predicate. -/
-theorem calleeOne_putD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
+theorem calleeOne_putD {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH SC0 : Noun} {MO0 : μ} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
     (h107 : slot? 107 ctx = some CALLS) (env : CallEnv) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (b : Bell)
     (st : Straight (TreapMap mugF)) (sur : NeedOrd)
@@ -419,7 +429,8 @@ theorem calleeOne_putD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx
     (h0 : getF mugF b.toNoun N1 = some (A 0)) (hs0 : getF mugF b.toNoun S1 = some (A 0))
     (hpn : putF mugF b.toNoun st.toNoun N1 = some NRU) (hps : putF mugF b.toNoun sur.toNoun S1 = some SUU)
     (hcsi : nock (C csiBody (C (csiSam (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (C NR (C MO (C SC0 RS)))) compK))
-        csiBody = some (C (C (C b.toNoun st.toNoun) (C (A 0) (A 0))) (cacheN NRU M1 SC0 I1 SUU))) :
+        csiBody = some (C (C (C b.toNoun st.toNoun) (C (A 0) (A 0))) (cacheN NRU M1 SC0 I1 SUU)))
+    (hW : NestKind.wOk MO0 b.toNoun st.toNoun) :
     ∃ CA', CccMiss ctx b st.need NR MO SC0 RS so ss CA' ∧ Ext ⟨C NR (C MO (C SC0 RS)), so, ss⟩ ⟨CA', so, ss⟩ ∧
       AgreeIP env P ⟨CA', so, ss⟩ ∧ RKD SC0 MO0 inl Pf ⟨CA', so, ss⟩ ∧
       ∃ N' u, slot? 2 CA' = some N' ∧ getF mugF b.toNoun N' = some (C (A 0) u) := by
@@ -450,7 +461,7 @@ theorem calleeOne_putD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx
       · obtain ⟨h1, u, hu⟩ := hsa b' v hv' (fun h => h.elim hP hne)
         exact ⟨h1, u, mapSub_put hnr h0 hpn _ _ hu⟩
   · refine ⟨⟨⟨⟨NRU, M1, I1, SUU, rfl, hil, hin⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,
-      fun N hN k hk => ?_⟩, cacheDec_put (b := b) hD0 hpn⟩
+      fun N hN k hk => ?_⟩, NestKind.put hD0 hnr hpn hW⟩
     have eN : N = NRU := by
       have e : slot? 2 (cacheN NRU M1 SC0 I1 SUU) = some N := hN
       rw [cacheN_slot2] at e; exact (Option.some.inj e).symm
@@ -465,7 +476,7 @@ theorem calleeOne_putD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx
 /-- **`calleeCompiled_oneKP` without `BakeRunO`** (track A's `csi_gate_scc_one_f_six_B_any` with
 `tsAny_holds`; a one-bell callee missing inside a member run: the bells in progress `P`, `Pf` do not hold it; the `+put:by` of the one bell keeps the bells
 `Pf` missing). -/
-theorem calleeCompiled_oneKD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot? 7 ctx = some compK)
+theorem calleeCompiled_oneKD {μ : Type} [NestKind μ] {ctx CODE JETS CALLS JH SC0 : Noun} {MO0 : μ} (h7 : slot? 7 ctx = some compK)
     (hl : slot? 26 ctx = some (C CODE (C JETS CALLS))) (hj : slot? 54 ctx = some JH)
     (h107 : slot? 107 ctx = some CALLS) (env envb : CallEnv) (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat)
     (p : NextL CSet × Gen (TreapMap mugF)) (st : Straight (TreapMap mugF)) (inl : Noun → Option Nomm)
@@ -475,12 +486,19 @@ theorem calleeCompiled_oneKD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot?
     (hcode : ∃ V, getF mugF (C (C cape.toNoun DATA) FOL) CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun)
     (hn : SixOk nm = true) (hax : Bake.NoAx0 nm) (hfix : FixRet envb nm cape fuel)
     (hone : CompOne env envb cape DATA nm fuel p st ⟨Sock.mk cape DATA, FOL⟩) (P Pf : Noun → Prop)
-    (hPb : ¬ P (C (C cape.toNoun DATA) FOL)) (hPfb : ¬ Pf (C (C cape.toNoun DATA) FOL)) :
+    (hPb : ¬ P (C (C cape.toNoun DATA) FOL)) (hPfb : ¬ Pf (C (C cape.toNoun DATA) FOL))
+    (hW : ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P (setOne (C (C cape.toNoun DATA) FOL)) x NR CR → ∀ T,
+      nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH (C NR CR)) compK))
+        csiBody = some (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) T) →
+      NestKind.wOk MO0 (C (C cape.toNoun DATA) FOL) st.toNoun) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx ⟨Sock.mk cape DATA, FOL⟩ st.need := by
   intro x NR MO SC RS hA hR hcx h0
   obtain ⟨xc, xs, xf⟩ := x
   simp only at hcx h0 ⊢
   subst hcx
+  have hW0 := hW _ NR _ ⟨hA, hR, rfl, fun k hk => by
+    have e : k = C (C cape.toNoun DATA) FOL := by simpa [setOne, tapList] using hk
+    rw [e]; exact h0⟩
   obtain ⟨hns, NR1, MO1, SC1, INL, SU, hc1, hnr, hsu, hag, hsa⟩ := hA
   obtain ⟨⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩, hD0⟩ := hR
   simp only [cacheN, Noun.cell.injEq] at hc1
@@ -511,8 +529,8 @@ theorem calleeCompiled_oneKD {ctx CODE JETS CALLS JH SC0 MO0 : Noun} (h7 : slot?
     ⟨rfl, rfl, fun N hN => ⟨N, by simpa [cacheN, nock_exec] using hN, mapSub_refl N⟩,
       fun N hN => ⟨N, by simpa [cacheN, nock_exec] using hN, mapSub_refl N⟩⟩
     ⟨⟨⟨⟨NR, MO, INL', SU, rfl, hil', hin'⟩, NR, by simp [cacheN, nock_exec], hcl⟩,
-      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩, cacheDec_cacheN hD0⟩
-    h0 hsu0 hpn hps hcsi
+      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩, NestKind.blind hD0⟩
+    h0 hsu0 hpn hps hcsi (hW0 _ hcsi)
 
 end Compiler
 end Formalization

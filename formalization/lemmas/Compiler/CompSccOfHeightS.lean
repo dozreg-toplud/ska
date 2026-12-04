@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompSccOfHeight
 import lemmas.Compiler.CompUnaryDirG
+import lemmas.Compiler.CompSofValue
 
 /-!
 # The calls of a member run from static facts, and the gate with the nesting discharged
@@ -93,7 +94,8 @@ def MemCallOk (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (st 
     (∃ cole, slot? 6846 ctx = some cole ∧ getF mugF b.toNoun cole = some (A 0)) ∧
     ∃ nb, memoNeed key ((envDone r order kids st).need b) = some nb ∧
       (key = Option.none → (envDone r order kids st).sof (made p ms) p q b nb = false ∧
-        ∀ x, SofRetN (envDone r order kids st) ms ctx p q b nb x) ∧
+        SofIsTest (envDone r order kids st) CODE ms p q b nb ∧ SoundFarRet (made p ms) nb CODE ∧
+        CallCode CODE (envDone r order kids st) p ∧ CallCode CODE (envDone r order kids st) q) ∧
       ((hasInF mugF b.toNoun SCC = some true ∧ b.toNoun ∈ r.scc) ∨
         (hasInF mugF b.toNoun SCC = some false ∧ b.toNoun ∉ r.scc ∧ D b ∧ ht b.toNoun < h))
 
@@ -133,7 +135,7 @@ callee by `callOkTN_out`, its nested compile `CalleeCompiledP` from the inductio
 theorem callOkTN_memOk {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd}
     {env : CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest}
     {CODE JETS CALLS JH ML B SCC : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hana : CodeAna CODE) (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h) (hml : MlExact st.ml ML)
     (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D h) {ms : Option Nomm} {p q : Nomm} {b : Bell}
@@ -142,11 +144,16 @@ theorem callOkTN_memOk {r : RealCfg} {order : List Noun} {kids : Noun → List N
     CallOkTN (envDone r order kids st) CODE (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B)
       (EM env SC0 inl P Pf S st xs) (ExtE (EM env SC0 inl P Pf S st xs)) ms p q b key := by
   obtain ⟨hcd, hc, hri, hcole, nb, hnb, hsf, hin⟩ := hok
+  have hso : key = Option.none → ∀ x, SofRetN (envDone r order kids st) ms
+      (memDCtx SCC (C CODE (C JETS CALLS)) JH ML (A 0) B) p q b nb x := fun e x => by
+    obtain ⟨hm, he, hsr, hcp, hcq⟩ := hsf e
+    obtain ⟨V, hg, -⟩ := hcd
+    exact sofRetN_of_ana rfl (by simp [memDCtx, nock_exec]) hana _ ms p q b nb hg hcp hcq hsr he hm x
   rcases hin with ⟨hin, hb⟩ | ⟨hin, hb, hD, hlt⟩
-  · exact callOkTN_member hcd hc hri hnb (fun e => (hsf e).1) hcole (fun e => (hsf e).2) hml hin hb
+  · exact callOkTN_member hcd hc hri hnb (fun e => (hsf e).1) hcole hso hml hin hb
       fun x hx => by rw [hrs]; exact hx.2.2.2
   · exact callOkTN_outW hrs hab.1 hPS hbell (hre b hD hlt) hcd hc hri hnb (fun e => (hsf e).1) hcole
-      (fun e => (hsf e).2) hin (fun hp => Nat.lt_asymm hlt (hab.2 _ hp)) hb fun hk =>
+      hso hin (fun hp => Nat.lt_asymm hlt (hab.2 _ hp)) hb fun hk =>
         hIH b _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _)
           (by rw [← (hre b hD hlt).1, ← (need_done_out hb).1]; rwa [memoNeed_cne hk] at hnb)
 
@@ -169,7 +176,8 @@ theorem memCallOk_of {r : RealCfg} {order : List Noun} {kids : Noun → List Nou
     {c : Bool} (hc : codeOf CODE b = some c) (hr : getF mugF b.toNoun COLE = some (A 0))
     (hs : key = Option.none → ∀ nb, (envDone r order kids st).need b = some nb →
       (envDone r order kids st).sof (made p ms) p q b nb = false ∧
-        ∀ x, SofRetN (envDone r order kids st) ms (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP B) p q b nb x)
+        SofIsTest (envDone r order kids st) CODE ms p q b nb ∧ SoundFarRet (made p ms) nb CODE ∧
+        CallCode CODE (envDone r order kids st) p ∧ CallCode CODE (envDone r order kids st) q)
     (hm : (hasInF mugF b.toNoun SCC = some true ∧ b.toNoun ∈ r.scc) ∨
       (hasInF mugF b.toNoun SCC = some false ∧ b.toNoun ∉ r.scc ∧ D b ∧ ht b.toNoun < h ∧
         ∃ nb, memoNeed key (r.env.need b) = some nb)) :
@@ -222,7 +230,7 @@ def MemDoneRestS (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (
 theorem memDoneRest_of_S {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {env : CallEnv} {SC0 : Noun}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {xs : GenRest} {st : St Noun NeedOrd} {keep : Bool}
     {DN KIDS ML0 CB SCC CODE JETS CALLS JH CACHE0 b ML CACHE : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
+    (hana : CodeAna CODE) (hre : (∀ b : Bell, D b → ht b.toNoun < h → r.env.need b = env.need b ∧ r.env.sure b = env.sure b)) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h) (hml : MlExact st.ml ML)
     (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D h)
@@ -232,7 +240,7 @@ theorem memDoneRest_of_S {r : RealCfg} {order : List Noun} {kids : Noun → List
       ML CACHE := by
   obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn, hd, rest⟩ := H
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hn,
-    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOk hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
+    dirCallsTN_of (fun ms p q b' k hok => callOkTN_memOk hana hre hrs hPS hbell hab hS hml hIH hok) _ _ hn hd, rest⟩
 
 /-- **`SccLoopData` with static calls** (`MemDoneRestS`, no induction hypothesis) and the
 real configuration's `env` agreeing with the table's at the callees of `D` below `h`. -/
@@ -263,14 +271,14 @@ def SccLoopDataS (env : CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : Noun →
 
 theorem sccLoopData_of_S {env : CallEnv} {SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {P Pf : Noun → Prop} {S : Noun} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat}
-    (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hana : CodeAna CODE) (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
     (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
     (H : SccLoopDataS env SC0 CODE JETS CALLS JH inl P Pf S ht D h) :
     SccLoopData env SC0 CODE JETS CALLS JH inl P Pf S (CCBelow env SC0 CODE JETS CALLS JH inl ht D h) := by
   intro x NR CR hx
   obtain ⟨r, order, kids, rk, nout, hre, hcfg, hmay, hmust, henv, hcall⟩ := H x NR CR hx
   exact ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, fun st keep b ML CACHE hb hL hIH =>
-    memDoneRest_of_S hre hcfg.scc hPS hbell hab hS hL.1 hIH (hcall st keep b ML CACHE hb hL)⟩
+    memDoneRest_of_S hana hre hcfg.scc hPS hbell hab hS hL.1 hIH (hcall st keep b ML CACHE hb hL)⟩
 
 /-- **The table's data of one callee with static calls**: `CalleeH` with `SccLoopDataS`. -/
 def CalleeHS (env : CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
@@ -281,7 +289,7 @@ def CalleeHS (env : CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : Noun → Opt
       ∀ P Pf, Above ht (ht b.toNoun) P Pf → SccLoopDataS env SC0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun)
 
 theorem calleeH_of_S {env : CallEnv} {SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
     (H : CalleeHS env SC0 CODE JETS CALLS JH inl ht D b) : CalleeH env SC0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
@@ -289,7 +297,7 @@ theorem calleeH_of_S {env : CallEnv} {SC0 CODE JETS CALLS JH : Noun} {inl : Noun
     have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
       Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
-    exact sccLoopData_of_S hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS (hdat P Pf hab)
+    exact sccLoopData_of_S hana hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS (hdat P Pf hab)
 
 /-- **What one callee of the caller takes, with the table**: readable at the start, or outside the
 caller's SCC, in the domain `D` of the table, with a need. -/
@@ -320,7 +328,7 @@ theorem cu_gate_dir_sccH (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : N
   rcases hcal b (keyBells_sub n hb) with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
   · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
   · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-      calleeCompiled_heights0 hsg hcj hht (fun b' hD' => calleeH_of_S hsg hht (hT b' hD')) hD
+      calleeCompiled_heights0 hsg hcj hht (fun b' hD' => calleeH_of_S hana hsg hht (hT b' hD')) hD
         (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩
 
 end Compiler

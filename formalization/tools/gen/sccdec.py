@@ -66,8 +66,13 @@ def convert(text, fixes):
         text = sub(text, old, new, count)
     for a, b in RENAME.items():
         text = re.sub(r'(?<![A-Za-z0-9_.])' + re.escape(a) + r'(?![A-Za-z0-9_])', b, text)
-    # binders: `SC0 ... : Noun` gets `MO0`
-    text, nb = re.subn(r'\bSC0((?: [A-Z][A-Za-z0-9]*)*) : Noun', r'SC0 MO0\1 : Noun', text)
+    # binders: the group with `SC0` gets, right after `SC0`, the index `MO0 : μ` of a kind (`NestKind`,
+    # track K29; the old chain is the instance `μ := Noun`)
+    def binder(m):
+        o, pre, post, c = m.group(1), m.group(2), m.group(3).strip(), m.group(4)
+        out = '{μ : Type} [NestKind μ] ' + o + pre + 'SC0 : Noun' + c + ' ' + o + 'MO0 : μ' + c
+        return out + (' ' + o + post + ' : Noun' + c if post else '')
+    text, nb = re.subn(r'([({])((?:[A-Za-z0-9]+ )*)SC0((?: [A-Z][A-Za-z0-9]*)*) : Noun([)}])', binder, text)
     # call sites of the renamed definitions taking `SC0` explicitly
     alt = '|'.join(EXPL)
     text = re.sub(r'\b(' + alt + r')((?: [A-Za-z0-9_\'.]+)*?) SC0\b(?! MO0)', r'\1\2 SC0 MO0', text)
@@ -86,7 +91,14 @@ F_SCC = [
     ('obtain ⟨⟨⟨NRb, MOb, INLb, SUb, hcb, hilb, hinb⟩, NRd, hNRd, hcld⟩, hPfq⟩ := hRq',
      'obtain ⟨⟨⟨⟨NRb, MOb, INLb, SUb, hcb, hilb, hinb⟩, NRd, hNRd, hcld⟩, hPfq⟩, hDq⟩ := hRq', 1),
     ('ext_trans hEq hE2, ?_, ⟨⟨⟨NARYU,', 'ext_trans hEq hE2, ?_, ⟨⟨⟨⟨NARYU,', 1),
-    ('fun k u hu => ?_⟩, hPfU⟩, ?_⟩', 'fun k u hu => ?_⟩, hPfU⟩, cacheDec_uni hDq (hdec _ _ hgate) hNU hus⟩, ?_⟩', 1),
+    ('fun k u hu => ?_⟩, hPfU⟩, ?_⟩',
+     'fun k u hu => ?_⟩, hPfU⟩, NestKind.uni hDq (hU ⟨C NR (C MO (C SC0 (C INL1 SU1))), xs, xf⟩ NR '
+     '(C MO (C SC0 (C INL1 SU1))) ⟨hA0, hR0, rfl, hmissS⟩ _ _ hgate (hdec _ _ hgate)) hNU hus⟩, ?_⟩', 1),
+    ('    (hloop : ∀ x NR CR, LoopRest env (RKP SC0 inl Pf) P S x NR CR →\n',
+     '    (hU : ∀ x NR CR, LoopRest env (RKP SC0 inl Pf) P S x NR CR → ∀ M T,\n'
+     '      nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →\n'
+     '      (∃ m : FinMap Bell (Straight (TreapMap mugF)), M = m.toNoun Straight.toNoun) → NestKind.uOk MO0 M)\n'
+     '    (hloop : ∀ x NR CR, LoopRest env (RKP SC0 inl Pf) P S x NR CR →\n', 1),
     ('      SccLoopAtA env (RKP SC0 inl Pf) P S CODE JETS CALLS JH x NR CR) :',
      '      SccLoopAtA env (RKP SC0 inl Pf) P S CODE JETS CALLS JH x NR CR ∧ CsiDec S CODE JETS CALLS JH NR CR) :', 1),
 ]
@@ -99,8 +111,8 @@ F_START = [
     ('  have hRK : ∀ s f, RKP SC inl Pf ⟨CA1, s, f⟩ :=\n'
      '    fun s f => ⟨⟨⟨NRq, MO, INL\', SU, hc1, hil\', hin\'⟩, NRc, (hs2 NRc).2 hNRc, hcl⟩,\n'
      '      fun N hN k hk => hPf N ((hs2 N).1 hN) k hk⟩',
-     '  have hD1 : CacheDec MO0 CA1 := by\n'
-     '    rw [hc1]; rw [hc] at hD; exact cacheDec_cacheN hD\n'
+     '  have hD1 : NestKind.dec MO0 CA1 := by\n'
+     '    rw [hc1]; rw [hc] at hD; exact NestKind.blind hD\n'
      '  have hRK : ∀ s f, RKD SC MO0 inl Pf ⟨CA1, s, f⟩ :=\n'
      '    fun s f => ⟨⟨⟨⟨NRq, MO, INL\', SU, hc1, hil\', hin\'⟩, NRc, (hs2 NRc).2 hNRc, hcl⟩,\n'
      '      fun N hN k hk => hPf N ((hs2 N).1 hN) k hk⟩, hD1⟩', 1),
@@ -112,7 +124,9 @@ F_PUT = [
     ('  · refine ⟨⟨⟨NRU, M1, I1, SUU, rfl, hil, hin⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
      '      fun N hN k hk => ?_⟩',
      '  · refine ⟨⟨⟨⟨NRU, M1, I1, SUU, rfl, hil, hin⟩, NRU, by simp [cacheN, nock_exec], sccClosed_put hnr h0 hpn hsc hcl⟩,\n'
-     '      fun N hN k hk => ?_⟩, cacheDec_put (b := b) hD0 hpn⟩', 1),
+     '      fun N hN k hk => ?_⟩, NestKind.put hD0 hnr hpn hW⟩', 1),
+    ('(cacheN NRU M1 SC0 I1 SUU))) :\n',
+     '(cacheN NRU M1 SC0 I1 SUU)))\n    (hW : NestKind.wOk MO0 b.toNoun st.toNoun) :\n', 1),
 ]
 F_ONE = [
     ('obtain ⟨⟨⟨NR2, MO2, INL2, SU2, hc2, hil, hin⟩, NRc, hNRc, hcl⟩, hPf0⟩ := hR',
@@ -120,7 +134,19 @@ F_ONE = [
     ('    ⟨⟨⟨NR, MO, INL\', SU, rfl, hil\', hin\'⟩, NR, by simp [cacheN, nock_exec], hcl⟩,\n'
      '      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩',
      '    ⟨⟨⟨⟨NR, MO, INL\', SU, rfl, hil\', hin\'⟩, NR, by simp [cacheN, nock_exec], hcl⟩,\n'
-     '      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩, cacheDec_cacheN hD0⟩', 1),
+     '      fun N hN k hk => hPf0 N (by simpa [cacheN, nock_exec] using hN) k hk⟩, NestKind.blind hD0⟩', 1),
+    ('(hPfb : ¬ Pf (C (C cape.toNoun DATA) FOL)) :\n',
+     '(hPfb : ¬ Pf (C (C cape.toNoun DATA) FOL))\n'
+     '    (hW : ∀ x NR CR, LoopRest env (RKP SC0 inl Pf) P (setOne (C (C cape.toNoun DATA) FOL)) x NR CR → ∀ T,\n'
+     '      nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH (C NR CR)) compK))\n'
+     '        csiBody = some (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) T) →\n'
+     '      NestKind.wOk MO0 (C (C cape.toNoun DATA) FOL) st.toNoun) :\n', 1),
+    ('  subst hcx\n',
+     '  subst hcx\n'
+     '  have hW0 := hW _ NR _ ⟨hA, hR, rfl, fun k hk => by\n'
+     '    have e : k = C (C cape.toNoun DATA) FOL := by simpa [setOne, tapList] using hk\n'
+     '    rw [e]; exact h0⟩\n', 1),
+    ('    h0 hsu0 hpn hps hcsi', '    h0 hsu0 hpn hps hcsi (hW0 _ hcsi)', 1),
 ]
 
 DEC_HEAD = '''import lemmas.Compiler.CompSccOfDecDefs
@@ -138,6 +164,13 @@ decoding (a) `CsiDec` of its map and gets `CacheDec` of the union by `cacheDec_u
 `eMD_start` gets it through `+inlined` by `cacheDec_cacheN`; `calleeOne_putD` (the end of
 `calleeCompiled_oneKD`, shared with the soft one-bell callee `calleeCompiled_oneS`) through the
 `+put:by` of the one straight by `cacheDec_put`.
+
+Track K29: the chain is stated at a KIND of cache predicate (`NestKind`, `CompSccOfDecDefs.lean`):
+`MO0 : μ` is the index of a kind, `RKD SC0 MO0 inl Pf` is `RKP` with `NestKind.dec MO0`, and the
+three facts above are the laws `NestKind.blind`, `.put`, `.uni`.  `μ := Noun` is the chain as it
+was (`CacheDec MO0`).  What a kind asks beyond the old hypotheses is the pair a one-bell compile
+puts (`hW`) and the map a loop returns (`hU`): both come from the leaf `KindLeafAt`, which is
+`kindLeafAt_noun` at `Noun`.
 -/
 
 namespace Formalization
@@ -179,12 +212,30 @@ F_STEPH = [
      '      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH',
      '    exact ⟨sccLoopAtA_real env SC0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout\n'
      '      hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH, hdec⟩', 1),
+    ('    (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D (ht b.toNoun))\n',
+     '    (hIH : CCBelow env SC0 CODE JETS CALLS JH inl ht D (ht b.toNoun))\n'
+     '    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b)\n', 1),
+    ('(fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)',
+     '(fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl) fun x NR CR hLR T hn =>\n'
+     '        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl', 1),
+    ('hPS hPfS hnb fun x NR CR hx => ?_',
+     'hPS hPfS hnb\n      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_', 1),
+]
+F_HTS = [
+    ('(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b) :\n',
+     '(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b)\n'
+     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) :\n', 1),
+    ('(cCBelow_mono (Nat.le_of_lt_succ hlt) ih) hab hctx hnb', '(cCBelow_mono (Nat.le_of_lt_succ hlt) ih) (hleaf b\' hD) hab hctx hnb', 1),
 ]
 F_H0 = [
     ('CalleeCompiled env (RK SC0 inl) ctx b nb', 'CalleeCompiled env (RKP SC0 inl (fun _ => False)) ctx b nb', 1),
     ('(rKP_empty.2 hR)', 'hR', 1),
     ('rKP_empty.1 h4', 'h4', 1),
     ('`CalleeCompiled` with `RK`', '`CalleeCompiled` with `RKD` at no bell in progress', 1),
+    ('(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b) {b : Bell}',
+     '(hT : ∀ b, D b → CalleeH env SC0 CODE JETS CALLS JH inl ht D b)\n'
+     '    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) {b : Bell}', 1),
+    ('calleeCompiled_heights hsg hcj hht hT b', 'calleeCompiled_heights hsg hcj hht hT hleaf b', 1),
 ]
 F_OUTW = [
     ('(fun x h => h.2.1.2)', '(fun x h => h.2.1.1.2)', 1),
@@ -210,7 +261,8 @@ each definition and theorem is the one without `D` at the rest predicate `RKD SC
 and `EMD`.  What changed: the loop data `SccLoopDataD` and `SccLoopDataSD` carry, next to the
 loop, the decoding (a) `CsiDec` of the loop's map (track I), which `calleeCompiled_stepHD`
 hands to `calleeCompiled_sccD`; `calleeCompiled_heights0D` ends at `RKD` with no bell in
-progress (no conversion to `RK`).
+progress (no conversion to `RK`).  Track K29: at any kind (`NestKind`); the step and the
+induction take the kind's leaf `KindLeafAt` per callee (`kindLeafAt_noun` at `Noun`).
 -/
 
 namespace Formalization
@@ -230,7 +282,7 @@ DECH = [
     (HT, 'SccLoopData', F_LOOPDATA),
     (HT, 'CalleeH', []),
     (HT, 'calleeCompiled_stepH', F_STEPH),
-    (HT, 'calleeCompiled_heights', []),
+    (HT, 'calleeCompiled_heights', F_HTS),
     (HT, 'calleeCompiled_heights0', F_H0),
     (HS, 'callOkTN_outW', F_OUTW),
     (HS, 'callOkTN_memOk', []),

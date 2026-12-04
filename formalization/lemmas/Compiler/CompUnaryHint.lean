@@ -394,7 +394,7 @@ theorem cu_gate_hint_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 M
       rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
       · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
       · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-          calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hsg hht (hT b' hD')) hD
+          calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) (fun _ _ => kindLeafAt_noun) hD
             (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩)
     (fun m e => by cases e) (fun e => by cases e)
   have hE : EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA) (cuRest CA) :=

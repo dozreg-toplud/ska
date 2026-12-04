@@ -39,18 +39,18 @@ set_option linter.unusedVariables false
 
 /-- **`EMD` without its `NoSoft` clause**: `AgreeIPC` at `PeS`, `RKD` at `PfS`, `QK` of the loop,
 the members' `sure` entries; every clause reads only `cache`. -/
-def EMDS (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun)
+def EMDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun)
     (st : St Noun NeedOrd) (xs x : GenRest) : Prop :=
   AgreeIPC env (PeS P S st) x ∧ RKD SC0 MO0 inl (PfS Pf S) x ∧ QK env (RKD SC0 MO0 inl Pf) P S xs x.cache ∧
     SureHolds (tapList S) st.sure x.cache
 
-theorem eMDS_of {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
+theorem eMDS_of {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {st : St Noun NeedOrd} {xs x : GenRest} (h : EMD env SC0 MO0 inl P Pf S st xs x) :
     EMDS env SC0 MO0 inl P Pf S st xs x :=
   ⟨h.1.2, h.2.1, h.2.2.1, h.2.2.2⟩
 
 /-- `EMDS` does not read `soft`. -/
-theorem eMDS_soft {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
+theorem eMDS_soft {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun}
     {st : St Noun NeedOrd} {xs : GenRest} (x : GenRest) (s : Noun) (h : EMDS env SC0 MO0 inl P Pf S st xs x) :
     EMDS env SC0 MO0 inl P Pf S st xs { x with soft := s } := h
 
@@ -95,7 +95,7 @@ theorem crxts_of_xtE {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mug
 (`SoftChainOk` at `EMDS`, with the leaves `LeafQ` at every soft map), or `DirOk` with its calls
 at `EMD` and the soft model equal to `runLC` on it from `gen0` (`sim`). -/
 def MemRunS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (st : St Noun NeedOrd) (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
+    (st : St Noun NeedOrd) (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
     (S : Noun) (xs : GenRest) (CODE ctx : Noun) (nm : Nomm) : Prop :=
   (SoftChainOk (envDoneS r snd order kids st) snd CODE ctx (EMDS env SC0 MO0 inl P Pf S st xs) [] Option.none nm ∧
     ∀ sm : TreapMap mugF SoftCall, LeafQ (fun x => x.soft = softMapNoun sm) (envDoneS r snd order kids st) ctx
@@ -112,7 +112,7 @@ def MemRunS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) 
 track A's arms as in `MemDoneCallS`, `+inlined` keeping the cache (`InlKeep`), and the class
 `MemRunS` of the member's nomm. -/
 theorem memDoneCall_ofS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (nout : Noun → NeedOrd) (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
+    (nout : Noun → NeedOrd) (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
     (S : Noun) (xs : GenRest) (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (st : St Noun NeedOrd) (keep : Bool) (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun)
     (hR : LoopR r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S xs) st.ml st.sure ML CACHE)
@@ -181,7 +181,7 @@ theorem memDoneCall_ofS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
 `MemDoneCallS` with the threaded run replaced by `+inlined` keeping the cache (`InlKeep`, track A)
 and the class `MemRunS`. -/
 def MemDoneRestDS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
-    (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun) (xs : GenRest)
+    (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop) (S : Noun) (xs : GenRest)
     (st : St Noun NeedOrd) (keep : Bool) (DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (fuel : Nat), b = C (C cape.toNoun DATA) FOL ∧
     r.info b = ⟨nm, cape, DATA, fuel⟩ ∧ ∃ CA1,
@@ -212,7 +212,7 @@ def MemDoneRestDS (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List 
           = some (C (msgOrdKept (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1) prev cape).toNoun t)
 
 theorem memDoneCall_of_restDS {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
-    {kids : Noun → List Noun} {nout : Noun → NeedOrd} {env : CallEnv} {SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    {kids : Noun → List Noun} {nout : Noun → NeedOrd} {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm}
     {P Pf : Noun → Prop} {S : Noun} {xs : GenRest} (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
     {st : St Noun NeedOrd} {keep : Bool} {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
     (hR : LoopR r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S xs) st.ml st.sure ML CACHE)
@@ -231,7 +231,7 @@ theorem memDoneCall_of_restDS {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {o
 where `calleeCompiled_sccDStr` runs the loop (`LoopRest`), the configuration `cfgRealS r snd order
 kids` with `CfgOf` and `Ranked`, the `%may` and `%must` gates, the agreement of `env`, the members
 bells, and per `%done` call `MemDoneRestDS`. -/
-theorem sccLoopAtD_realS (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
+theorem sccLoopAtD_realS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (inl : Noun → Option Nomm) (P Pf : Noun → Prop)
     (S CODE JETS CALLS JH : Noun) (x : GenRest) (NR CR : Noun)
     (hx : LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR) (hPS : ∀ k ∈ tapList S, ¬ P k)
     (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
@@ -273,7 +273,7 @@ theorem sccLoopAtD_realS (env : CallEnv) (SC0 MO0 : Noun) (inl : Noun → Option
 
 /-- **The loop data of an SCC callee with soft calls** (`SccLoopDataDStr` at `cfgRealS r snd`,
 each `%done` call's `MemDoneRestDS` under the hypothesis `IH`). -/
-def SccLoopDataDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm)
+def SccLoopDataDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm)
     (P Pf : Noun → Prop) (S : Noun) (IH : Prop) : Prop :=
   ∀ x NR CR, LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR →
     ∃ (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order : List Noun) (kids : Noun → List Noun)
@@ -321,7 +321,7 @@ Track I11: the conjuncts are CHECKED on the compiler one by one at the 33 one-be
 FALSE at 14 of them and is REMOVED: "the `code` entry of `b` holds `nm`" (copied from `OneCalleeA`,
 where `SixOk` leaves `+inlined` nothing to put in; here `nm` is what `+inlined` returns, with the
 small one-bell callees inlined, line 3352).  No proof used it. -/
-def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
+def OneCalleeS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (fuel : Nat)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))
@@ -346,7 +346,7 @@ def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun �
 at the plain model, `OneCalleeS` at the soft one), or an SCC `S`
 with, at every `(P, Pf)` above `b`, the loop data at `cfgReal` (`SccLoopDataDStr`) or at
 `cfgRealS` (`SccLoopDataDS`). -/
-def CalleeHDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
+def CalleeHDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
   (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
@@ -356,12 +356,15 @@ def CalleeHDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun �
         SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
 
 /-- **One step of the induction on height with soft members**: `calleeCompiled_stepHDStr` with
-`sccLoopAtD_realS` for an SCC whose loop runs at `cfgRealS`. -/
-theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+`sccLoopAtD_realS` for an SCC whose loop runs at `cfgRealS`.  Track K29: at any kind of cache
+predicate (`NestKind`: `MO0 : μ`; `Noun` is `CacheDec MO0`, `NestPairs` is the loop's `Glue.RNest`), with the
+kind's leaf `KindLeafAt` of the callee (`kindLeafAt_noun` at `Noun`). -/
+theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
     {b : Bell} (hT : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b)
     {P Pf : Noun → Prop} (hab : Above ht (ht b.toNoun) P Pf) {ctx : Noun} (hctx : CtxK CODE JETS CALLS JH ctx)
     {nb : NeedOrd} (hnb : env.need b = some nb) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
@@ -373,17 +376,20 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
     have e : nb = st.need := Option.some.inj (hnb.symm.trans hone.2.2.1)
     subst e
     exact calleeCompiled_oneKD h7 hl hj h107 env envb cape DATA FOL nm fuel p st inl hsc hinl hcalls hcode hn hax
-      hfix hone P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl)
+      hfix hone P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl) fun x NR CR hLR T hn =>
+        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
   · have e : nb = st.need := Option.some.inj (hnb.symm.trans hne)
     subst e
     exact calleeCompiled_oneS h7 hl hj h107 env envb snd cape DATA FOL nm fuel nex g1 ord nedF g2 _ st inl hsc hcalls
       hrunL hcol hargs hnoar hsur hfin hne rfl hring COLE hcs hcole P Pf (fun h => hnPf _ h rfl)
-      (hlink P Pf hab hIH)
+      (hlink P Pf hab hIH) fun x NR CR hLR T hn =>
+        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
   · have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
     have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
-    refine calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb fun x NR CR hx => ?_
+    refine calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb
+      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) fun x NR CR hx => ?_
     rcases hdat P Pf hab with hd | hd
     · obtain ⟨r, order, kids, rk, nout, hcfg, hmay, hmust, henv, hcall⟩ := hd x NR CR hx
       exact sccLoopAtD_realStr env SC0 MO0 inl P Pf S CODE JETS CALLS JH x NR CR hx hPS hbell r order kids rk nout
@@ -393,10 +399,11 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
         hcfg hmay hmust henv fun st keep b0 ML CACHE hb hL => hcall st keep b0 ML CACHE hb hL hIH
 
 /-- **Every callee is compiled, by induction on height, with soft members admitted.** -/
-theorem calleeCompiled_heightsDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+theorem calleeCompiled_heightsDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
+    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) :
     ∀ (b : Bell) (P Pf : Noun → Prop) (ctx : Noun) (nb : NeedOrd), D b → Above ht (ht b.toNoun) P Pf →
       CtxK CODE JETS CALLS JH ctx → env.need b = some nb → CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
   have H : ∀ m, CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D m := by
@@ -405,25 +412,37 @@ theorem calleeCompiled_heightsDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : N
     | zero => intro b' P' Pf' ctx' nb' _ hlt; exact absurd hlt (Nat.not_lt_zero _)
     | succ m ih =>
       intro b' P' Pf' ctx' nb' hD hlt hab hctx hnb
-      exact calleeCompiled_stepHDS hsg hcj hht (hT b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) ih) hab hctx hnb
+      exact calleeCompiled_stepHDS hsg hcj hht (hT b' hD) (cCBelowD_mono (Nat.le_of_lt_succ hlt) ih) (hleaf b' hD) hab hctx hnb
   exact fun b P Pf ctx nb hD hab hctx hnb => H (ht b.toNoun + 1) b P Pf ctx nb hD (Nat.lt_succ_self _) hab hctx hnb
 
+/-- **The induction hypothesis at every height, from the table** (track K29: what
+`sweepMissStep_of_below` and the member's `%done` run take; at any kind). -/
+theorem cCBelowD_of_tableDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
+    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) (h : Nat) :
+    CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h :=
+  fun b' P' Pf' ctx' nb' hD _ hab hctx hnb =>
+    calleeCompiled_heightsDS hsg hcj hht hT hleaf b' P' Pf' ctx' nb' hD hab hctx hnb
+
 /-- **At the gate** (`P = Pf = ∅`), with soft members admitted. -/
-theorem calleeCompiled_heights0DS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+theorem calleeCompiled_heights0DS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) {b : Bell} {ctx : Noun} {nb : NeedOrd}
+    (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) {b : Bell} {ctx : Noun} {nb : NeedOrd}
     (hD : D b) (hctx : CtxK CODE JETS CALLS JH ctx) (hnb : env.need b = some nb) :
     CalleeCompiled env (RKD SC0 MO0 inl (fun _ => False)) ctx b nb := by
   intro x NR MO SC RS hA hR hc h0
-  obtain ⟨CA', h1, h2, h3, h4, h5⟩ := calleeCompiled_heightsDS hsg hcj hht hT b _ _ ctx nb hD (above_empty ht _) hctx hnb
+  obtain ⟨CA', h1, h2, h3, h4, h5⟩ := calleeCompiled_heightsDS hsg hcj hht hT hleaf b _ _ ctx nb hD (above_empty ht _) hctx hnb
     x NR MO SC RS (agreeIP_of_E _ hA) hR hc h0
   exact ⟨CA', h1, h2, agreeE_of_IP h3, h4, h5⟩
 
 /-- **The table's data of one callee with static calls and soft members admitted**: a one-bell
 callee, or an SCC with `SccLoopDataSDStr` (no soft call, static calls) or `SccLoopDataDS` (soft
 members, calls under the induction hypothesis). -/
-def CalleeHSDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
+def CalleeHSDS (env : CallEnv) {μ : Type} [NestKind μ] (SC0 : Noun) (MO0 : μ) (CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
   (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
@@ -432,8 +451,8 @@ def CalleeHSDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun �
         SccLoopDataSDStr env SC0 MO0 CODE JETS CALLS JH inl P Pf S ht D (ht b.toNoun) ∨
         SccLoopDataDS env SC0 MO0 CODE JETS CALLS JH inl P Pf S (CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
 
-theorem calleeH_of_SDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
+theorem calleeH_of_SDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {ht : Noun → Nat} {D : Bell → Prop} (hana : CodeAna CODE) (hsg : SccsGood SC0) (hht : HtScc SC0 ht) {b : Bell}
     (H : CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b) : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
   · exact Or.inl hone
@@ -442,7 +461,7 @@ theorem calleeH_of_SDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl 
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp =>
       Nat.lt_irrefl _ ((hS k hk) ▸ hab.2 k (hab.1 k hp))
     rcases hdat P Pf hab with hd | hd
-    · exact Or.inl (sccLoopData_of_SDStr hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS hd)
+    · exact Or.inl (sccLoopData_of_SDStr hana hPS (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hab hS hd)
     · exact Or.inr hd
 
 /-! ## The sweeps' gates carry over to `cfgRealS` -/
@@ -475,7 +494,7 @@ theorem memGate_cfgRealS_of (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (ord
   exact h st keep b ML CA hb hR
 
 /-- A table without soft members is one with them admitted. -/
-theorem calleeHSDS_of_Str {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+theorem calleeHSDS_of_Str {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
     {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} (H : CalleeHSDStr env SC0 MO0 CODE JETS CALLS JH inl ht D b) :
     CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b := by
   rcases H with hone | ⟨S, hsc, hnd, hdat⟩
