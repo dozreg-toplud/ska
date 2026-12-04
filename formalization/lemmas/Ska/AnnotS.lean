@@ -392,6 +392,14 @@ theorem witLong_invB (lib : Lib) : InvB lib (witLong (M := M)) where
     · split at h
       · rename_i e; subst e; exact trivial
       · cases h
+  bellNV := fun bl nb h => by
+    rw [witLong_real] at h
+    simp only [witCode] at h
+    split at h
+    · rename_i e; subst e; show Sock.mk Cape.no (A 0) ≠ Sock.void; exact Sock.noConfusion
+    · split at h
+      · rename_i e; subst e; show Sock.mk Cape.no (A 0) ≠ Sock.void; exact Sock.noConfusion
+      · cases h
   varsSub := fun c v h => by simp [witLong, Treap.has, Treap.gut, Treap.get_empty] at h
   varsTidy := fun c v h => by simp [witLong, Treap.has, Treap.gut, Treap.get_empty] at h
   tp := fun _ _ _ _ h _ => by simp [witLong, Treap.get_empty] at h

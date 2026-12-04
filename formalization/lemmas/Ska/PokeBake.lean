@@ -137,6 +137,13 @@ structure InvB (lib : Lib) (L : LongB M) : Prop where
   /-- Every bell of the table has a normal cape, as the compilation of a bell
   assumes. -/
   bellNorm : ∀ bl nb, realOf L.code bl = some nb → NormSock bl.less
+  /-- No bell of the table has the sock `%void` (track N9; `member` asserts `?>  ?=(^ less.b)` of
+  every bell it compiles, and `CodeAna` asks it of every key).  A key is `[bake fol]` of a bell
+  with a datum: a bake is the code requirement or has a noun (`bakes_ok`), and the code
+  requirement of a bell with a datum has a noun (`MemoDat`); kept by `skaPokeB_keys`.  In the
+  Hoon: the `%2` case of `+fol-loop` makes no call on a `%void` subject or formula, and `+pop`
+  turns a `%void` product into `|+~` (executed: `tools/hoon/voidkeys.py`). -/
+  bellNV : ∀ bl nb, realOf L.code bl = some nb → bl.less ≠ Sock.void
   /-- Every variant `vars` lists for a code bell has a bake under that code
   bell's code requirement (the guard of commit 8f2162e). -/
   varsSub : ∀ c v, Treap.has (Treap.gut L.vars c Treap.empty) v = true → Sub v.less c.less
@@ -155,6 +162,7 @@ theorem InvB.init (lib : Lib) : InvB lib (⟨Treap.empty, Treap.empty, Treap.emp
   codeOK := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   vars := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   bellNorm := fun _ _ h => by simp [realOf, Treap.get_empty] at h
+  bellNV := fun _ _ h => by simp [realOf, Treap.get_empty] at h
   varsSub := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   varsTidy := fun c v h => by simp [Treap.has, Treap.gut, Treap.get_empty] at h
   tp := MemoTP.empty
@@ -599,125 +607,6 @@ theorem pokeDat_norm {lib : Lib} {code : Bell → Option Nomm} {dats : M Bell (F
 
 /-! ## A poke -/
 
-/-- **`+ska-poke` keeps the invariant**, and the root bell it returns has an
-entry in the table.  It assumes, of the poke, what `skaPoke_sound` assumes
-(a root sock that is well formed, normal and not `%void`).  HImp of the
-poke's `+bake-graph` holds by the guard (`bakesImply`); before the guard it
-was the hypothesis `himp`, false of the old Hoon (`SitesMeetFalse.lean`). -/
-theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
-    (hinv : InvB lib L) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
-    (htd : Tidy root.1) (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
-    InvB lib L' ∧ ∃ nb, realOf L'.code rb = some nb := by
-  obtain ⟨code, hpi, hcm⟩ := hinv.ghost
-  unfold skaPokeB at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
-  simp only [Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl, rfl⟩ := he
-  dsimp only at hbg ⊢
-  generalize hE : pokeEnv (jet (pokeDat dats memo') reg'') fold frozen L.vars root dats memo' rd = E at hbg
-  have himpE := bakesImply E
-  -- the analysis
-  obtain ⟨hpi', -⟩ := skaPoke_sound env hpi hw hnr hnvr hsk
-  have hds := skaPoke_dats env hpi hw hnr hnvr hsk
-  have hlk' : LessKeys memo' := by
-    unfold skaPoke at hsk
-    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsk
-    obtain ⟨_, _, pr', _, _, _, he⟩ := hsk
-    simp only [Prod.mk.injEq] at he
-    obtain ⟨-, -, rfl, -, -⟩ := he
-    exact lessKeys_pokeMemo _ hinv.lessKeys
-  obtain ⟨hdatOK, hA⟩ := pokeDat_ok hpi' hlk' hds
-  have hEdat : E.dat = pokeDat dats memo' := by rw [← hE]; rfl
-  have hEvars : E.vars = L.vars := by rw [← hE]; rfl
-  rw [← hEdat] at hdatOK hA
-  -- the bake
-  unfold bakeGraph at hbg
-  simp only [Option.bind_eq_some_iff] at hbg
-  obtain ⟨st, hloop, hfin⟩ := hbg
-  obtain ⟨f1, -, f3, f4⟩ := finalFold_spec E st _ _ _ _ _ hfin
-  obtain ⟨qs, hI⟩ := bakeLoop_inv E _ _ _ _ st (loopInv_init E) hloop
-  generalize hc' : realOf (addCode L.code (newCode L.code baked)) = code'
-  have hold : ∀ bl nb, realOf L.code bl = some nb → ∃ nb', code' bl = some nb' := by
-    rw [← hc']; exact realOf_add_old
-  have hbake : ∀ c s, Treap.get st.bak c = some s → ∃ nb, code' ⟨s, c.fol⟩ = some nb := by
-    intro c s hs
-    have := f3 (c, s) ((Treap.mem_rap _ _ _).mpr hs)
-    obtain ⟨ve, hve⟩ := Option.isSome_iff_exists.mp this
-    rw [← hc', realOf_add]
-    cases hr : realOf L.code ⟨s, c.fol⟩ with
-    | some nb => exact ⟨nb, rfl⟩
-    | none =>
-      have : Treap.get baked ⟨s, c.fol⟩ = some ve := by
-        simpa [Treap.get_empty] using hve
-      exact ⟨ve.nomm, by simp [this]⟩
-  have hvars : ∀ c v, Treap.has (Treap.gut E.vars c Treap.empty) v = true → v.fol = c.fol ∧ ∃ nb, code' v = some nb := by
-    intro c v hv
-    rw [hEvars] at hv
-    obtain ⟨hf, nb, hnb⟩ := hinv.vars c v hv
-    exact ⟨hf, hold v nb hnb⟩
-  have hcodeOK : CodeOK lib code' := by
-    intro bl nb hb
-    have hb' := hb
-    rw [← hc', realOf_add] at hb'
-    split at hb'
-    · rename_i nb0 hr
-      cases hb'
-      exact (hinv.codeOK bl _ hr).mono_code hold
-    · simp only [Option.map_eq_some_iff] at hb'
-      obtain ⟨ve, hve, rfl⟩ := hb'
-      rcases f1 bl ve hve with h0 | ⟨e, hel, rfl, d, sites, hd, hk⟩
-      · simp [Treap.get_empty] at h0
-      · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
-        have hva := variant_annot (code := extendCode code dats) (code' := code') hpi'.codeOK hdatOK hloop
-          hvars hbake hd hs (hA e.1 d hd) hk
-        exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
-  have hnorm := bakes_norm hloop
-  obtain ⟨htp', hni', -⟩ := skaPoke_tpni env hpi.wf hinv.tp hinv.ni hw htd hnvr hsk
-  refine ⟨⟨⟨_, hpi', codeMemo_poke hcm hsk⟩, hlk', ?_, ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
-  · show CodeOK lib (realOf (addCode L.code (newCode L.code baked)))
-    rw [hc']; exact hcodeOK
-  · show VarsOK vars' (realOf (addCode L.code (newCode L.code baked)))
-    rw [hc']
-    intro c v hv
-    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
-    · exact hvars c v h0
-    · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
-      exact ⟨rfl, hbake e.1 e.2 hs⟩
-  · show ∀ bl nb, realOf (addCode L.code (newCode L.code baked)) bl = some nb → NormSock bl.less
-    intro bl nb hb
-    rw [realOf_add] at hb
-    split at hb
-    · rename_i nb0 hr
-      exact hinv.bellNorm bl nb0 hr
-    · simp only [Option.map_eq_some_iff] at hb
-      obtain ⟨ve, hve, rfl⟩ := hb
-      rcases f1 _ ve hve with h0 | ⟨e, hel, rfl, d, sites, hd, -⟩
-      · simp [Treap.get_empty] at h0
-      · rcases hnorm e.1 e.2 ((Treap.mem_rap _ _ _).mp hel) with he | he
-        · show NormSock e.2
-          rw [he]
-          rw [hEdat] at hd
-          exact pokeDat_norm hpi' hlk' hd
-        · obtain ⟨_, hs0⟩ := he
-          exact normSockH_norm hs0
-  · intro c v hv
-    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
-    · rw [hEvars] at h0
-      exact hinv.varsSub c v h0
-    · exact (bakes_ok E hloop e.1 e.2 ((Treap.mem_rap _ _ _).mp hel)).sub
-  · intro c v hv hc
-    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
-    · rw [hEvars] at h0
-      exact hinv.varsTidy c v h0 hc
-    · rcases hnorm e.1 e.2 ((Treap.mem_rap _ _ _).mp hel) with he | he
-      · show Tidy e.2
-        rw [he]; exact hc
-      · obtain ⟨_, hs0⟩ := he
-        exact tidy_normSockH hs0
-  · exact hbake E.root E.root.less hI.root
-
 /-- **The new keys of the code table** (track P, 2026-12-01, for `KeysValid`): a key that
 `+ska-poke` adds is `[bake fol]` of a bell with a datum, so its sock is not `%void` (a bake is
 its code requirement or has a noun, `bakes_ok`; the code requirement of a bell with a datum has
@@ -793,6 +682,132 @@ theorem skaPokeB_keys {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) �
         rcases bakes_ok E hloop e.1 e.2 hs with hbk | ⟨-, y', hy'⟩
         · rw [hbk]; intro hv; rw [hv] at hy; exact hy
         · intro hv; rw [hv] at hy'; exact hy'
+
+/-- **`+ska-poke` keeps the invariant**, and the root bell it returns has an
+entry in the table.  It assumes, of the poke, what `skaPoke_sound` assumes
+(a root sock that is well formed, normal and not `%void`).  HImp of the
+poke's `+bake-graph` holds by the guard (`bakesImply`); before the guard it
+was the hypothesis `himp`, false of the old Hoon (`SitesMeetFalse.lean`). -/
+theorem skaPokeB_sound {lib : Lib} (env : Env R) {jet : (Bell → Option Datum) → R → Bell → Bool}
+    {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat} {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell}
+    (hinv : InvB lib L) (hw : WellFormed root.1) (hnr : NormSock root.1) (hnvr : root.1 ≠ Sock.void)
+    (htd : Tidy root.1) (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
+    InvB lib L' ∧ ∃ nb, realOf L'.code rb = some nb := by
+  have hkeys := skaPokeB_keys env hinv hw hnr hnvr h
+  obtain ⟨code, hpi, hcm⟩ := hinv.ghost
+  unfold skaPokeB at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl, rfl⟩ := he
+  dsimp only at hbg ⊢
+  generalize hE : pokeEnv (jet (pokeDat dats memo') reg'') fold frozen L.vars root dats memo' rd = E at hbg
+  have himpE := bakesImply E
+  -- the analysis
+  obtain ⟨hpi', -⟩ := skaPoke_sound env hpi hw hnr hnvr hsk
+  have hds := skaPoke_dats env hpi hw hnr hnvr hsk
+  have hlk' : LessKeys memo' := by
+    unfold skaPoke at hsk
+    simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hsk
+    obtain ⟨_, _, pr', _, _, _, he⟩ := hsk
+    simp only [Prod.mk.injEq] at he
+    obtain ⟨-, -, rfl, -, -⟩ := he
+    exact lessKeys_pokeMemo _ hinv.lessKeys
+  obtain ⟨hdatOK, hA⟩ := pokeDat_ok hpi' hlk' hds
+  have hEdat : E.dat = pokeDat dats memo' := by rw [← hE]; rfl
+  have hEvars : E.vars = L.vars := by rw [← hE]; rfl
+  rw [← hEdat] at hdatOK hA
+  -- the bake
+  unfold bakeGraph at hbg
+  simp only [Option.bind_eq_some_iff] at hbg
+  obtain ⟨st, hloop, hfin⟩ := hbg
+  obtain ⟨f1, -, f3, f4⟩ := finalFold_spec E st _ _ _ _ _ hfin
+  obtain ⟨qs, hI⟩ := bakeLoop_inv E _ _ _ _ st (loopInv_init E) hloop
+  generalize hc' : realOf (addCode L.code (newCode L.code baked)) = code'
+  have hold : ∀ bl nb, realOf L.code bl = some nb → ∃ nb', code' bl = some nb' := by
+    rw [← hc']; exact realOf_add_old
+  have hbake : ∀ c s, Treap.get st.bak c = some s → ∃ nb, code' ⟨s, c.fol⟩ = some nb := by
+    intro c s hs
+    have := f3 (c, s) ((Treap.mem_rap _ _ _).mpr hs)
+    obtain ⟨ve, hve⟩ := Option.isSome_iff_exists.mp this
+    rw [← hc', realOf_add]
+    cases hr : realOf L.code ⟨s, c.fol⟩ with
+    | some nb => exact ⟨nb, rfl⟩
+    | none =>
+      have : Treap.get baked ⟨s, c.fol⟩ = some ve := by
+        simpa [Treap.get_empty] using hve
+      exact ⟨ve.nomm, by simp [this]⟩
+  have hvars : ∀ c v, Treap.has (Treap.gut E.vars c Treap.empty) v = true → v.fol = c.fol ∧ ∃ nb, code' v = some nb := by
+    intro c v hv
+    rw [hEvars] at hv
+    obtain ⟨hf, nb, hnb⟩ := hinv.vars c v hv
+    exact ⟨hf, hold v nb hnb⟩
+  have hcodeOK : CodeOK lib code' := by
+    intro bl nb hb
+    have hb' := hb
+    rw [← hc', realOf_add] at hb'
+    split at hb'
+    · rename_i nb0 hr
+      cases hb'
+      exact (hinv.codeOK bl _ hr).mono_code hold
+    · simp only [Option.map_eq_some_iff] at hb'
+      obtain ⟨ve, hve, rfl⟩ := hb'
+      rcases f1 bl ve hve with h0 | ⟨e, hel, rfl, d, sites, hd, hk⟩
+      · simp [Treap.get_empty] at h0
+      · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
+        have hva := variant_annot (code := extendCode code dats) (code' := code') hpi'.codeOK hdatOK hloop
+          hvars hbake hd hs (hA e.1 d hd) hk
+        exact hva.mono fun x hx => ⟨himpE _ st hloop e.1 e.2 hs x hx, hx⟩
+  have hnorm := bakes_norm hloop
+  obtain ⟨htp', hni', -⟩ := skaPoke_tpni env hpi.wf hinv.tp hinv.ni hw htd hnvr hsk
+  refine ⟨⟨⟨_, hpi', codeMemo_poke hcm hsk⟩, hlk', ?_, ?_, ?_, ?_, ?_, ?_, htp', hni'⟩, ?_⟩
+  · show CodeOK lib (realOf (addCode L.code (newCode L.code baked)))
+    rw [hc']; exact hcodeOK
+  · show VarsOK vars' (realOf (addCode L.code (newCode L.code baked)))
+    rw [hc']
+    intro c v hv
+    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
+    · exact hvars c v h0
+    · have hs : Treap.get st.bak e.1 = some e.2 := (Treap.mem_rap _ _ _).mp hel
+      exact ⟨rfl, hbake e.1 e.2 hs⟩
+  · show ∀ bl nb, realOf (addCode L.code (newCode L.code baked)) bl = some nb → NormSock bl.less
+    intro bl nb hb
+    rw [realOf_add] at hb
+    split at hb
+    · rename_i nb0 hr
+      exact hinv.bellNorm bl nb0 hr
+    · simp only [Option.map_eq_some_iff] at hb
+      obtain ⟨ve, hve, rfl⟩ := hb
+      rcases f1 _ ve hve with h0 | ⟨e, hel, rfl, d, sites, hd, -⟩
+      · simp [Treap.get_empty] at h0
+      · rcases hnorm e.1 e.2 ((Treap.mem_rap _ _ _).mp hel) with he | he
+        · show NormSock e.2
+          rw [he]
+          rw [hEdat] at hd
+          exact pokeDat_norm hpi' hlk' hd
+        · obtain ⟨_, hs0⟩ := he
+          exact normSockH_norm hs0
+  · show ∀ bl nb, realOf (addCode L.code (newCode L.code baked)) bl = some nb → bl.less ≠ Sock.void
+    intro bl nb hb
+    obtain ⟨ve, hve, -⟩ := Option.map_eq_some_iff.1 hb
+    rcases hkeys bl ve hve with ⟨ve0, h0⟩ | ⟨hnv, -⟩
+    · exact hinv.bellNV bl ve0.nomm (by simp [realOf, h0])
+    · exact hnv
+  · intro c v hv
+    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
+    · rw [hEvars] at h0
+      exact hinv.varsSub c v h0
+    · exact (bakes_ok E hloop e.1 e.2 ((Treap.mem_rap _ _ _).mp hel)).sub
+  · intro c v hv hc
+    rcases f4 c v hv with h0 | ⟨e, hel, rfl, rfl⟩
+    · rw [hEvars] at h0
+      exact hinv.varsTidy c v h0 hc
+    · rcases hnorm e.1 e.2 ((Treap.mem_rap _ _ _).mp hel) with he | he
+      · show Tidy e.2
+        rw [he]; exact hc
+      · obtain ⟨_, hs0⟩ := he
+        exact tidy_normSockH hs0
+  · exact hbake E.root E.root.less hI.root
 
 /-! ## The variant key -/
 
