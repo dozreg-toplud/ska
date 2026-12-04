@@ -1879,6 +1879,27 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- COVERAGE OF THE CLASSES OF THE GATE'S PILL LINKS (track X8, 2026-12-05, test only;
+  `tools/hoon/cov.py`, `cov.txt`, `covmin.hoon`, the case `u9` of `regcorpus.py`).  Pairs the
+  compiler opens, on the set `all` (jam, cue, mink, scot, ream included) / on `regsmall`,
+  pairs / inside / outside: `OneStat` 496 / 475 / 21 and 36 / 34 / 2; `MemDoneStat`
+  554 / 424 / 130 and 19 / 15 / 4; `SweepStat` 1,768 / 1,768 / 0 and 57 / 57 / 0; `OneTabCls`
+  1,651 / 1,589 / 62 and 432 / 428 / 4.  EVERY outside pair fails at `softForm true true` in
+  the soft disjunct and at `HintAll` in the hinted one, for one of two reasons: (1) a keyless
+  call with `sof` `&` (15 in `OneStat`, 124 in `MemDoneStat`, 43 in `OneTabCls`); (2) a `%mean`
+  with no constant, `meanKonst` fails (6, 6, 19).  REAL MULTI-MEMBER SCCs: `all` compiles 21
+  (scot 2, ream 19; sizes 2 (13 of them), 3, 5, 5, 7, 9, 20, 35, 250): of 360 member `%done`
+  pairs 99 are outside `MemDoneStat`, 11 of the 21 SCCs are wholly inside; all 1,186 sweep
+  pairs are inside `SweepStat`; of 1,167 calls between members 226 are `sof` `&` (K36's "15 of
+  15 `sof |`" holds only on `loopmem.hoon`).  CORRECTION to the item below: "0 of 432 outside
+  `OneTabCls`" is wrong, 4 of 432 are (62 on `all`): `gatetab.py --kept` never tests
+  `meanKonst` at a `%mean`; so the leaf `oneOut` IS reached (smallest input: `u4`, bell
+  508725752).  WHAT THE CLASSES NEED: a soft-class clause for a `%mean` whose trap is computed;
+  the soft class closed under `%5`, `%6` and cons, or a soft call beside a `sof` `|` call; a
+  `softForm` clause for `%6` (a soft call to a member in the loop's exit branch).  NOT
+  EVALUATED: the model facts (`hrunL`, `MemFinS2`, `lazeReal`, SofIsTest, `envb.cod`), the
+  state facts (`InlGateSt`, `CodeAna`), the table's need at a memo-keyed callee (33 pairs) and
+  at the soft callee (99); `ht c < h` only as "c is not a member".
 - THE GATE LEAVES AFTER TRACK K36 (2026-12-04, night): the same 5 names (`agree0`, `callees`,
   `ans`, `oneOut`, `loop`), but THE THREE PILL LINKS OF THE LOOP ARE THEOREMS INSIDE A CLASS.
   `NestLoopLeaves.own` is asked under `memDoneCallS2_nest` (so `doneCall` is a theorem at
