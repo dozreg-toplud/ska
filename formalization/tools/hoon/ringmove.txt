@@ -1,0 +1,163 @@
+ringmove.py, 2026-12-04 (track X1): the cold straights of every key of the code table across a step
+(rows 27, 28) and across another call.cole (rows 28, 8), raw and after +optimize.  %eq equal, %ring
+equal after erasing the ring ops (RingSameN), %diff different.  'pess': the bell's final pass pessimizes.
+
+== sets soft, live, flag, hint, pess, pess0 (one step each)
+cases: 85
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+old keys whose ring a step changed: none
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y      22
+  %all   other %ring  %ring  %.y     436
+  %all   pess  %ring  %ring  %.y      44
+  %half  other %eq    %eq    %.y     301
+  %half  other %ring  %ring  %.y     157
+  %half  pess  %eq    %eq    %.y      16
+  %half  pess  %ring  %ring  %.y      28
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 665, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+
+== set fast
+cases: 6
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+old keys whose ring a step changed: none
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y       2
+  %all   other %ring  %ring  %.y      16
+  %all   pess  %ring  %ring  %.y      12
+  %half  other %eq    %eq    %.y       2
+  %half  other %ring  %ring  %.y      16
+  %half  pess  %ring  %ring  %.y      12
+  %none  other %eq    %eq    %.y       2
+  %none  other %ring  %ring  %.y      16
+  %none  pess  %ring  %ring  %.y      12
+  %shft  other %eq    %eq    %.y       2
+  %shft  other %ring  %ring  %.y      16
+  %shft  pess  %ring  %ring  %.y      12
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 112, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+
+== set staged
+cases: 6
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+  step %j (row 28)   other %eq    %eq         2
+  step %j (row 28)   other %ring  %ring      28
+  step %j (row 28)   pess  %eq    %eq         2
+  step %j (row 28)   pess  %ring  %ring      10
+  step %k (row 27)   other %eq    %eq        66
+  step %k (row 27)   pess  %eq    %eq        12
+  step %u (row 27)   other %eq    %eq       126
+  step %u (row 27)   pess  %eq    %eq        36
+old keys whose ring a step changed: {'%j': 6}
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y      12
+  %all   other %ring  %ring  %.y     288
+  %all   pess  %ring  %ring  %.y      72
+  %half  other %eq    %eq    %.y     121
+  %half  other %ring  %ring  %.y     179
+  %half  pess  %eq    %eq    %.y      22
+  %half  pess  %ring  %ring  %.y      50
+  %none  other %eq    %eq    %.y     116
+  %none  other %ring  %ring  %.y     136
+  %none  pess  %eq    %eq    %.y       8
+  %none  pess  %ring  %ring  %.y      40
+  %shft  other %eq    %eq    %.y     116
+  %shft  other %ring  %ring  %.y     136
+  %shft  pess  %eq    %eq    %.y       8
+  %shft  pess  %ring  %ring  %.y      40
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 941, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+
+== set seq
+cases: 1
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+  step %u (row 27)   other %eq    %eq      1850
+  step %u (row 27)   pess  %eq    %eq      1034
+old keys whose ring a step changed: none
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y      22
+  %all   other %ring  %ring  %.y     130
+  %all   pess  %ring  %ring  %.y      44
+  %half  other %eq    %eq    %.y      77
+  %half  other %ring  %ring  %.y      75
+  %half  pess  %eq    %eq    %.y      14
+  %half  pess  %ring  %ring  %.y      30
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 279, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+
+== set stable
+cases: 1
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+  step %a (row 28)   other %eq    %eq       163
+  step %a (row 28)   other %ring  %ring      25
+  step %f (row 27)   other %eq    %eq      1394
+  step %j (row 28)   other %eq    %eq       184
+  step %j (row 28)   other %ring  %ring      14
+old keys whose ring a step changed: {'%j': 4, '%a': 7}
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y      95
+  %all   other %ring  %ring  %.y     269
+  %half  other %eq    %eq    %.y     167
+  %half  other %ring  %ring  %.y     197
+  %none  other %eq    %eq    %.y     233
+  %none  other %ring  %ring  %.y     119
+  %shft  other %eq    %eq    %.y     233
+  %shft  other %ring  %ring  %.y     119
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 704, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+
+== liveness: set fast --break (the other side compiled with jets-hot holding every ring)
+cases: 6
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+old keys whose ring a step changed: none
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %diff  %diff  %.y      16
+  %all   other %eq    %eq    %.y       2
+  %all   pess  %diff  %diff  %.y      12
+  %half  other %diff  %diff  %.y      14
+  %half  other %eq    %eq    %.y       2
+  %half  other %ring  %ring  %.y       2
+  %half  pess  %diff  %diff  %.y      10
+  %half  pess  %ring  %ring  %.y       2
+  %none  other %eq    %eq    %.y       2
+  %none  other %ring  %ring  %.y      16
+  %none  pess  %ring  %ring  %.y      12
+  %shft  other %diff  %diff  %.y      16
+  %shft  other %eq    %eq    %.y       2
+  %shft  pess  %diff  %diff  %.y      12
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 32, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 80
+
+== liveness: set staged --break (the other side compiled with jets-hot holding every ring)
+cases: 6
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+  step %j (row 28)   other %diff  %diff      28
+  step %j (row 28)   other %eq    %eq         2
+  step %j (row 28)   pess  %diff  %diff      12
+  step %k (row 27)   other %diff  %diff      28
+  step %k (row 27)   other %eq    %eq        38
+  step %k (row 27)   pess  %diff  %diff      12
+  step %u (row 27)   other %diff  %diff      68
+  step %u (row 27)   other %eq    %eq        58
+  step %u (row 27)   pess  %diff  %diff      24
+  step %u (row 27)   pess  %eq    %eq        12
+old keys whose ring a step changed: {'%j': 6}
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %diff  %diff  %.y     288
+  %all   other %eq    %eq    %.y      12
+  %all   pess  %diff  %diff  %.y      72
+  %half  other %diff  %diff  %.y     132
+  %half  other %eq    %eq    %.y     110
+  %half  other %ring  %ring  %.y      58
+  %half  pess  %diff  %diff  %.y      36
+  %half  pess  %eq    %eq    %.y      18
+  %half  pess  %ring  %ring  %.y      18
+  %none  other %eq    %eq    %.y     116
+  %none  other %ring  %ring  %.y     136
+  %none  pess  %eq    %eq    %.y       8
+  %none  pess  %ring  %ring  %.y      40
+  %shft  other %diff  %diff  %.y     136
+  %shft  other %eq    %eq    %.y     116
+  %shft  pess  %diff  %diff  %.y      48
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 252, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 884

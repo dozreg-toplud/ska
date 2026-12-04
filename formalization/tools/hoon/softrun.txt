@@ -1,0 +1,57 @@
+softrun.py, 2026-12-04 (track X1): the code of every new bell with a cell subject, run by the Hoon
+interpreter of the library (+eval-blob, +eval-mook) against (mook (mink [s fol] ~)), as the n-ary form
+(args = split need s, where the subject splits) and as the whole-subject form.  A bell is 'soft' when
+its final pass had entries in soft.gen, 'soft-try' when one of them has a requirement, 'pess' when its
+final pass printed %xpess (need-pessimized other than need-new: the +coerce-soft finish).
+
+== --set soft,live
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain        22  7667     253     430 |       7237               269       0 |      7667               327       0 | not counted
+soft-try     44 14977     863    7170 |       7807              2626       0 |     14977              8236       0 | not counted
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+== --set flag
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         6  2160       0     884 |       1276               527       0 |      2160               545       0 | not counted
+soft-try     81 29160       0   13324 |      15836              7425       0 |     29160             16453       0 | not counted
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+== --set hint
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain        17  6000     120     812 |       5188               169       0 |      6000               213       0 | not counted
+soft-try     30 10800       0    5194 |       5606              1972       0 |     10800              6005       0 | not counted
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+== --set pess
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         3  1848       0    1336 |        512                 0       0 |      1848                 0       0 | 512
+soft-try     19 11704       0   10268 |       1436               499       0 |     11704              3756       0 | 859
+pess         17 10472       0    9180 |       1292               447       0 |     10472              1854       0 | 779
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+== --set pess0
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         1   508     108     472 |         36                36       0 |       508               149       0 | 0
+soft-try      6  2546    1150    2447 |         99                36       0 |      2546               329       0 | 0
+pess          5  2158     922    2059 |         99                72       0 |      2158               168       0 | 0
+differences: 0
+exit 0 | %xdone: ['[%xdone 0]']
+
+== liveness: --set hint --slice 0 4 --break (the callee of %jsp / %csl gets [subject 0])
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         3  1080       0     274 |        806                 0       0 |      1080                 0       0 | not counted
+soft-try     12  4320       0    2188 |       2132               696     696 |      4320              2370    1790 | not counted
+differences: 2486
+exit 0 | %xdone: ['[%xdone 2.486]']
+
+== liveness: --set pess --break
+kind      bells  runs  skipped nosplit | n-ary runs  with a %jsp/%csl  differ | mono runs  with a %jsp/%csl  differ | runs with a product
+plain         3  1848       0    1336 |        512                 0       0 |      1848                 0       0 | 512
+soft-try     19 11704       0   10268 |       1436               499     136 |     11704              3756    1009 | 859
+pess         17 10472       0    9180 |       1292               447     110 |     10472              1854     440 | 779
+differences: 1695
+exit 0 | %xdone: ['[%xdone 1.695]']
