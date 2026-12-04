@@ -164,7 +164,14 @@ theorem fastStep9 (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : FastS
   rw [pokeN_fast_good fl hg hh] at hp
   obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 hp
   simp only [Noun.cell.injEq] at e
-  exact ⟨_, good7_fast hg hr, rfl, hh, e.2⟩
+  refine ⟨_, good7_fast hg hr, rfl, hh, e.2, fun inl hI => ?_⟩
+  obtain ⟨j, -, rfl⟩ := Option.map_eq_some_iff.1 hr
+  show InlEnt inl (fastCacheP (callOf st.jets) (callOf j) st.cache).rest.1
+  unfold fastCacheP
+  split
+  · exact hI
+  · intro k v hv
+    simp [getF] at hv
 
 end Compiler
 end Formalization

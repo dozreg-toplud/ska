@@ -138,10 +138,12 @@ def JetsAtom9 (fl : Flags) : Prop :=
   ∀ (st : PSt) (a : Nat), a ≠ 0 → pokeN (enc fl st) (C (A Tag.jets) (A a)) = none
 
 /-- **The `%fast` case** (proved: `fastStep9`, `Compiler/PokeLinkFastKeep.lean`): a `%fast`
-with a flag keeps `PGood7`, `long` and `jets-hot = ~`. -/
+with a flag keeps `PGood7`, `long` and `jets-hot = ~`, and (N4) every clause `InlEnt inl` of
+`inl.cache` (the cache is kept, or `inl.cache` is emptied: `fastCacheP`). -/
 def FastStep9 (fl : Flags) (Cls : Straight (TreapMap mugF) → Prop) : Prop :=
   ∀ (st : PSt) rs q p c', PGood7 Cls st → st.hot = A 0 → pokeN (enc fl st) (Ovum.fast rs q).toNoun = some (C p c') →
-    ∃ st', PGood7 Cls st' ∧ st'.long = st.long ∧ st'.hot = A 0 ∧ enc fl st' = c'
+    ∃ st', PGood7 Cls st' ∧ st'.long = st.long ∧ st'.hot = A 0 ∧ enc fl st' = c' ∧
+      ∀ inl, InlEnt inl st.cache.rest.1 → InlEnt inl st'.cache.rest.1
 
 /-- **Open (P)**: the pokes whose head is neither `%jets` nor a `%full` nor a `%fast` with a flag
 (`%dire`, and the heads `+validate-ovum` crashes on) keep `PGood7`, `long` and `jets-hot = ~`. -/
@@ -170,7 +172,8 @@ theorem otherKeeps9_of {fl : Flags} (hS : JetsSettle9 fl Cls) (hA : JetsAtom9 fl
     · exact absurd ⟨x, y, rfl⟩ hH
   · by_cases ef : ∃ rs q, ovo = (Ovum.fast rs q).toNoun
     · obtain ⟨rs, q, rfl⟩ := ef
-      exact hF st rs q p c' hg hh hp
+      obtain ⟨st', a1, a2, a3, a4, -⟩ := hF st rs q p c' hg hh hp
+      exact ⟨st', a1, a2, a3, a4⟩
     · exact hO st ovo p c' hg hh hp (fun tl e => ej ⟨tl, e⟩) hf fun rs q e => ef ⟨rs, q, e⟩
 
 end Compiler

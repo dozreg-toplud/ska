@@ -2,6 +2,7 @@ import lemmas.Compiler.CompSccOfSoftOneRun
 import lemmas.Compiler.CompSccOfMissSem
 import lemmas.Compiler.PokeLinkRestNew
 import lemmas.Glue.Wire17
+import lemmas.Compiler.CompInlinedL6
 
 /-! # `InlGateSt` at a reached state (track N2, 2026-12-04)
 
@@ -18,7 +19,8 @@ The other fields that read the state alone are proved here too, at the table's o
 `codeN` (`codeN_nmOf`), `callsN` (`callsN_of`), `cole` and `coleMap` (`PGood.jets`), `hotMap`,
 `sing` (`sccsSingle_of_is`, from `SccsIs`).
 
-* `inlOf code calls hot single` (N3): the model `inlinedM` as a function of the noun of the bell,
+* `inlOf code calls hot single` (N3; with `callsOf`, `singleOf` in `CompInlinedL6.lean`
+  since N4, below the gate records): the model `inlinedM` as a function of the noun of the bell,
   the `inl` a chain should fix.  `inlOf_M`, `inlOf_C`: it has `InlGateSt.inlM` and its converse
   `inlC`, and any `inl` with both is this one.
 * **`inlGateSt_good`**: `InlGateSt` at a `PGood5` state, at any `jets-hot` noun that is a map, at
@@ -33,20 +35,6 @@ namespace Formalization
 namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Ana SkaModel.Bake SkaModel.PokeF SkaModel.PokeM SkaModel.Comp SkaModel.Glue
-
-/-- The table's `calls` as a test: `d` is in the `calls` of the key `c` (false off the keys). -/
-noncomputable def callsOf (T : FinMap Bell (VarEntry FinMap)) (c d : Bell) : Bool :=
-  match FinMap.get T c with
-  | some e => (FinMap.get e.calls d).isSome
-  | none => false
-
-/-- The singleton test `?=([* ~ ~] s)` of the SCC of `c` in the table. -/
-noncomputable def singleOf (T : FinMap Bell (VarEntry FinMap)) (c : Bell) : Bool :=
-  sing (FinMap.setNoun (sccSet T c))
-
-theorem callsOf_of (T : FinMap Bell (VarEntry FinMap)) : CallsOf T (callsOf T) := by
-  intro c e he d
-  cases h : FinMap.get e.calls d <;> simp [callsOf, he, h]
 
 /-- **`CodeN`**: the noun of `code.long-ska` holds the nomms of the table. -/
 theorem codeN_nmOf (fl : Flags) (T : FinMap Bell (VarEntry FinMap)) : CodeN (codeNoun fl T) (nmOf T) := by
@@ -92,37 +80,6 @@ theorem hotOf_nil (CALL : Noun) : hotOf CALL (A 0) = fun _ => false := by
   · simp [getF]
   · rfl
 
-/-- **The model of `+inlined` as the chain's `inl`** (N3): at the noun of a bell, what `inlinedM`
-answers at the fuels where it answers (`inlinedM_det`: one nomm); `none` elsewhere. -/
-noncomputable def inlOf (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot single : Bell → Bool)
-    (k : Noun) : Option Nomm :=
-  open Classical in
-  if h : ∃ nm : Nomm, ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm
-  then some h.choose else none
-
-/-- `inlOf` answers only with the model (`InlGateSt.inlM`). -/
-theorem inlOf_M {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {k : Noun}
-    {nm : Nomm} (h : inlOf code calls hot single k = some nm) :
-    ∃ (b : Bell) (f : Nat), k = b.toNoun ∧ inlinedM code calls hot single f b = some nm := by
-  unfold inlOf at h
-  split at h
-  · next hx =>
-    cases h
-    exact hx.choose_spec
-  · cases h
-
-/-- What the model computes at a bell is `inlOf` of its noun (`InlGateSt.inlC`). -/
-theorem inlOf_C {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool} {b : Bell}
-    {f : Nat} {nm : Nomm} (h : inlinedM code calls hot single f b = some nm) :
-    inlOf code calls hot single b.toNoun = some nm := by
-  have hx : ∃ m : Nomm, ∃ (b' : Bell) (f : Nat), b.toNoun = b'.toNoun ∧ inlinedM code calls hot single f b' = some m :=
-    ⟨nm, b, f, rfl, h⟩
-  unfold inlOf
-  rw [dif_pos hx]
-  obtain ⟨b', f', hk, hm⟩ := hx.choose_spec
-  rw [← inl_bell_inj hk] at hm
-  rw [inlinedM_det hm h]
-
 /-- **`InlGateSt` at a `PGood5` state**, at `inl := inlOf ..` of the state: `closed` is the
 invariant's `sccsClosed`, `info` its `InfoCalls`; `inlM` and `inlC` are `inlOf_M`, `inlOf_C`. -/
 theorem inlGateSt_good {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood5 Cls st) (fl : Flags)
@@ -150,7 +107,7 @@ is `~`, so the gate `hot` is constantly false. -/
 theorem inlGateSt_reached {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (hg : PGood9 Cls st) (fl : Flags) :
     ∃ CALL, InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun fl st.long.code)
       st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs)
-      (inlOf (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code)) := by
+      (inlSt st.long.code) := by
   obtain ⟨cm, hcm, -, -⟩ := hg.good8.good7.good6.good5.good4.good3.good2.good.jets.1
   have h := inlGateSt_good hg.good8.good7.good6.good5 fl hcm (JH := st.hot) (by rw [hg.hot]; exact IsMap.nil)
   rw [show hotOf cm st.hot = fun _ => false by rw [hg.hot, hotOf_nil]] at h
@@ -160,7 +117,7 @@ theorem inlGateSt_reached {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (
 theorem inlGateSt_i17 {st : PSt} (hi : I17 st) (fl : Flags) :
     ∃ CALL, InlGateSt (nmOf st.long.code) (callsOf st.long.code) (singleOf st.long.code) (codeNoun fl st.long.code)
       st.jets (callsNoun st.long) CALL st.hot (sccsNoun st.cache.sccs)
-      (inlOf (nmOf st.long.code) (callsOf st.long.code) (fun _ => false) (singleOf st.long.code)) :=
+      (inlSt st.long.code) :=
   inlGateSt_reached hi.2 fl
 
 end Compiler
