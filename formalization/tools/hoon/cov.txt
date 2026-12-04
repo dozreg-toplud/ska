@@ -229,3 +229,85 @@ SweepStat (member %may / %must compile): pairs 28 (may 11, must 17; bells in pro
     None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
     None  S 536978044   members   3  MemDoneStat   3/0    SweepStat   7/0  
     None  S 421115733   members   3  MemDoneStat   3/0    SweepStat   7/0  
+
+==== 4. The smallest inputs (aim 3)
+(a) covmin.hoon (runhoon.sh, a known subject): %mean and %soft reproduce the conjuncts of OneStat / OneTabCls;
+    %mem (two members) stays INSIDE on a known subject (its calls between members are `sof` `|`).
+    cov.py --sum covmin=min.out ; cov.py --gate covmin=ming.out
+
+== covmin (min.out), two equal evaluations, the first kept
+`+compile-scc-in` misses 11: one-member 10, MULTI-MEMBER 1 (distinct SCCs 1, members per SCC {2: 1})
+  multi-member SCCs by case: mem 1
+OneStat (one-bell %done compile): pairs 6, inside 4 (hinted 4, soft only 0), OUTSIDE 2
+     1  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case mean, S 687588542, bell 743716572, 55 nodes, 1 members; by case mean 1
+        softForm fails by (sets): 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+     1  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case soft, S 1216740211, bell 723510955, 70 nodes, 1 members; by case soft 1
+        softForm fails by (sets): 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 1: to a member 0, tail goal 1, ringed callee 0; compiles with one soft call and no other call 0
+  NOT EVALUATED at 6 pairs: OneCallOk: D c / envb reads env (no table printed)
+  NOT EVALUATED at 2 pairs: a need at the callee (no table printed)
+MemDoneStat (member %done compile): pairs 6, inside 6 (hinted 6, soft only 0), OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 2, inside 2, outside 0; calls to a member 2 (sof & 0)
+  NOT EVALUATED at 1 pairs: OneCallOk: D c / envb reads env (no table printed)
+SweepStat (member %may / %must compile): pairs 17 (may 6, must 11; bells in progress at 17), inside 17, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 5, inside 5, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    mem   S 691410551   members   2  MemDoneStat   2/0    SweepStat   5/0  
+
+== covmin (ming.out), two equal evaluations, the first kept
+OneTabCls: pairs (gate, one-bell bell) 11 (distinct bells 9, gates 3), loop pairs 6; IN hinted 9, IN soft 0, OUTSIDE 2 (gatetab.py --kept would say OUT 1)
+     1  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        bells 1; by case mean 1
+        smallest: case mean, bell 743716572 (gate 180804479), 55 nodes, 2 `%mean` (constant 1)
+     1  hinted: HintAll: the table's sof = false at a keyless call (a print `&`) | soft: softForm true true
+        bells 1; by case soft 1
+        smallest: case soft, bell 723510955 (gate 723510955), 70 nodes, 1 `%mean` (constant 1)
+  the prefix boot + regsmall (the first 20 cases, the same states): pairs 0, OUTSIDE 0
+
+(b) the registered smallest inputs: regcorpus.py --driver OUT/ck.hoon --cases u3,u4,u7,u9 (regone.py ck -> ck-min,
+    the library of section 1) and regport.py --plain OUT/g --set u3,u4,u7,u9 --lib g2.hoon (the gate library).
+    u4: meanKonst (OneStat, OneTabCls); u7: SofAtTest false (OneStat, OneTabCls); u3: a soft call of itself (MemDoneStat);
+    u9 (new, not in the default list): TWO members calling each other softly, both outside MemDoneStat.
+
+== min (min.out), two equal evaluations, the first kept
+`+compile-scc-in` misses 12: one-member 11, MULTI-MEMBER 1 (distinct SCCs 1, members per SCC {2: 1})
+  multi-member SCCs by case: u9 1
+OneStat (one-bell %done compile): pairs 8, inside 6 (hinted 4, soft only 2), OUTSIDE 2
+     1  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case u4, S 942617359, bell 508725752 (ringed bell), 55 nodes, 1 members; by case u4 1
+        softForm fails by (sets): 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+     1  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case u7, S 842432858, bell 843559124, 72 nodes, 1 members; by case u7 1
+        softForm fails by (sets): 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 1: to a member 0, tail goal 1, ringed callee 1; compiles with one soft call and no other call 0
+MemDoneStat (member %done compile): pairs 5, inside 2 (hinted 2, soft only 0), OUTSIDE 3
+  at members of MULTI-MEMBER SCCs: pairs 2, inside 0, outside 2; calls to a member 2 (sof & 2)
+     3  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case u3, S 878695073, bell 587900500 (ringed bell), 17 nodes, 1 members; by case u3 1 u9 2
+        softForm fails by (sets): 3 %4 + %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 3: to a member 3, tail goal 3, ringed callee 1; compiles with one soft call and no other call 3
+SweepStat (member %may / %must compile): pairs 14 (may 5, must 9; bells in progress at 14), inside 14, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 5, inside 5, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    u9    S 197119232   members   2  MemDoneStat   0/2    SweepStat   5/0  
+
+== min (gate.out), two equal evaluations, the first kept
+OneTabCls: pairs (gate, one-bell bell) 33 (distinct bells 11, gates 5), loop pairs 12; IN hinted 23, IN soft 5, OUTSIDE 5 (gatetab.py --kept would say OUT 2)
+     3  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        bells 1; by case u4 1 u7 1 u9 1
+        smallest: case u4, bell 508725752 (gate 1677572753), 55 nodes, 2 `%mean` (constant 1)
+     2  hinted: HintAll: the table's sof = false at a keyless call (a print `&`) | soft: softForm true true
+        bells 1; by case u7 1 u9 1
+        smallest: case u7, bell 843559124 (gate 843559124), 72 nodes, 1 `%mean` (constant 1)
+  NOT EVALUATED / note at 5 pairs: a table need at the soft callee
+  the prefix boot + regsmall (the first 20 cases, the same states): pairs 12, OUTSIDE 1
+
+What each class would need (no Lean statement edited):
+  HintAll meanKonst (OneStat, OneTabCls, MemDoneStat): a case for a `%mean` whose trap is computed (`k` none),
+    a soft event at `mono` `|` (`+sound` no): a clause of the soft class for it.
+  HintAll SofAtTest false + softForm false, one-bell (OneStat, OneTabCls): the soft class with a soft call beside a
+    `sof` `|` call or under %5 / %6 / a cons (the cases K34 found lacking in `comp_run_softChain2`).
+  the same at a member (MemDoneStat): a soft call TO A MEMBER in a branch of the exit `%6` (u3, u9): a `softForm`
+    clause for `%6` (test at `false`, both branches at `dn`), with the member case of `SoftCallStat`.

@@ -338,6 +338,14 @@ CASES = OrderedDict([
         |=  s=[i=@ j=* k=*]
         ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
       [7 (lop s)]''')),
+    # u9 (track X8): an SCC of TWO members whose calls to each other are soft (the loop of u3 split
+    #     into two arms): both `%done` compiles outside `MemDoneStat` (cov.py, cov.txt section 3)
+    ('u9', ('[i=@ j=* k=*]', '''=/  cor
+        |%
+        ++  ev  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s (od [.+(i.s) 5 -.j.s])))
+        ++  od  |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s (ev [.+(i.s) 5 -.j.s])))
+        --
+      (ev:cor s)''')),
     ('div', ('[@ @]', '(div s)')),
     ('mod', ('[@ @]', '(mod s)')),
     ('end', ('[[@ @] @]', '(end s)')),
