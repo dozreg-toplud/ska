@@ -14,7 +14,7 @@ import lemmas.Compiler.CompUnaryDirG
   `csiDec_of_loop`, `single_toNoun`);
 * **`cu_gate_dir_sccDStr`**: `cu_gate_dir_sccD` with the table `CalleeHSDStr` (the nested loops at
   `LoopRS`, no `CsiDec`);
-* `UnaryGateAtStr`: `UnaryGateAt` without `nmDec` (in its place `top : TopDec ..`), the table at
+* `UnaryGateAtStr`: `UnaryGateAt` (with its `nmDec`: track I23; `top : TopDec ..` stood in its place), the table at
   `CalleeHSDStr`; **`unaryImageAt_of_gateDStr`**, **`monoLinkGood3_of_gateStr`**.
 -/
 
@@ -112,8 +112,8 @@ theorem cu_gate_dir_sccDStr (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 
   exact ⟨CA', h1, h2, rKP_empty.1 h3.1, h3.2, h4⟩
 
 /-- **What `cu_gate_dir_sccDStr` takes at the encoded sample of `+compiled-mono`**: the fields
-of `UnaryGateAt` with `nmDec` replaced by `top` (the data that decode the top loop's map) and the
-table at `CalleeHSDStr` (no `CsiDec`). -/
+of `UnaryGateAt` with the table at `CalleeHSDStr` (no `CsiDec`).  Until track I23 `nmDec` was replaced
+by `top : TopDec ..` (the data that decode the top loop's map: `nmDec_of_top` gives `nmDec` from it). -/
 structure UnaryGateAtStr (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
     (NM CA V COLE SC0 : Noun) (env : CallEnv) (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) : Prop where
@@ -130,8 +130,11 @@ structure UnaryGateAtStr (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Un
   rest : RK SC0 inl (cuRest CA)
   /-- tracks P/I: the cache after it keeps `mono` and its `nary` decodes -/
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
-  /-- the top loop's data (track I: its member gates at `LoopRS`; a lone bell: track A) -/
-  top : TopDec (FinMap.setNoun sc) (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDec`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- `sccs` is the state's (track P) -/
   sccs : SC0 = sccsNoun st.cache.sccs
   /-- the class of `b`'s nomm (track K) -/
@@ -153,8 +156,7 @@ structure UnaryGateAtStr (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Un
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
 
-/-- **`UnaryImageAt` from the gate, both decodings proved** (`cu_gate_dir_sccDStr`,
-`nmDec_of_top`, `cacheNoun_of_dec`). -/
+/-- **`UnaryImageAt` from the gate** (`cu_gate_dir_sccDStr`, the field `nmDec`, `cacheNoun_of_dec`). -/
 theorem unaryImageAt_of_gateDStr {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
     {env : CallEnv} {inl : Noun → Option Nomm} {n : Nomm} {ht : Noun → Nat} {D : Bell → Prop}
     (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryImageAt fl st b sc := by
@@ -164,7 +166,7 @@ theorem unaryImageAt_of_gateDStr {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap
     H.heights H.table H.callees
   refine unaryImageAt_of_gate fl st b sc _ NM
     (fun CA'' => RK SC0 inl (cuRest CA'') ∧ CacheDec (st.cache.mono.toNoun Straight.toNoun) CA'')
-    ⟨CA', ⟨hR, hD⟩, hg⟩ (nmDec_of_top H.csi H.top) fun CA'' h => ?_
+    ⟨CA', ⟨hR, hD⟩, hg⟩ H.nmDec fun CA'' h => ?_
   rw [H.sccs] at h
   exact cacheNoun_of_dec h.2 h.1.1
 

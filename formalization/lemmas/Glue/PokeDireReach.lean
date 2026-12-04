@@ -13,8 +13,8 @@ The statement admits only `%full` and `%fast` from outside; the only `%dire` pok
 * `dire_mid` (`PokeOtherFast.lean`): the state `+scc-of` returns is `PGood6`, its set the key's SCC;
 * **`naryImageAt_of_gate8`**: the image of `+compile-scc` at a key from four fields that K's
   records `GateRest8` and `GateRestH` share (the way `unaryImageAt_of_gateDS` reads the gate of
-  `+compile-unary`): `csi` is the same call of `+compile-scc-in` (`cscG_iff`, `cu_csi_eq`), `top`
-  decodes the map (`nmDec_of_top`), `dec` and `rest` the cache (`cacheNoun_of_dec`);
+  `+compile-unary`): `csi` is the same call of `+compile-scc-in` (`cscG_iff`, `cu_csi_eq`), `nmDec`
+  decodes the map (the field `top` until track I23, through `nmDec_of_top`), `dec` and `rest` the cache (`cacheNoun_of_dec`);
 * `imagesAt`: both images at every key, from `GateRest8All` and `FlagsLoob`: at a hint-free key
   the mono image through `unaryGateAtS_of_good5`, at a hinted key (was the leaf
   `DireLeaves.imageH`) through K's hinted gate `cu_gate_hint_sccDS` on `GateRestH`;
@@ -79,17 +79,16 @@ structure DireLeaves (Ar : ArmsP) (Cls : Straight (TreapMap mugF) → Prop) (W :
     Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r → RestKeys st.long.code r.2
 
 /-- **The image of `+compile-scc` from K's record** at the key's SCC: from the fields `csi`,
-`top`, `dec`, `rest`, which `GateRest8` and its hinted twin `GateRestH` share. -/
+`nmDec`, `dec`, `rest`, which `GateRest8` and its hinted twin `GateRestH` share. -/
 theorem naryImageAt_of_gate8 {fl : Flags} {st : PSt} {b : Bell} {NM CA : Noun} {inl : Noun → Option Nomm}
     (hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA))
-    (htop : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
-      st.hot (cacheNoun st.cache))
+    (hnm : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun)
     (hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA)
     (hrest : Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA)) : NaryImageAt fl st (sccSet st.long.code b) := by
   have hc := hcsi
   rw [cu_csi_eq] at hc
-  exact naryImageAt_of_csi fl hc (nmDec_of_top hcsi (topDec_of_Sh htop)) (cacheNoun_of_dec hdec hrest.1)
+  exact naryImageAt_of_csi fl hc hnm (cacheNoun_of_dec hdec hrest.1)
 
 variable {Cls : Straight (TreapMap mugF) → Prop}
 
@@ -121,13 +120,13 @@ theorem imagesAt {W : PSt → Bell → Prop} (hGR : GateRest8All flagsOf Cls W)
     exact ⟨unaryImageAt_of_gate flagsOf st b _ _ NM
         (fun CA'' => Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA'') ∧
           CacheDec (st.cache.mono.toNoun Straight.toNoun) CA'')
-        ⟨CA', ⟨hRK, hDec⟩, hn⟩ (nmDec_of_top H.csi (topDec_of_Sh H.top)) (fun CA'' h => cacheNoun_of_dec h.2 h.1.1),
-      naryImageAt_of_gate8 H.csi H.top H.dec H.rest⟩
+        ⟨CA', ⟨hRK, hDec⟩, hn⟩ H.nmDec (fun CA'' h => cacheNoun_of_dec h.2 h.1.1),
+      naryImageAt_of_gate8 H.csi H.nmDec H.dec H.rest⟩
   · rw [hd] at H
     obtain ⟨inl, D, H⟩ := H
     have H5 := gateRest5_of_Sw hg.good5 (gateRest5Sw_of_8 he hcole (codeRingAt_of_good hg hh (hFL st hg) he hcole) H)
     obtain ⟨ht, HS⟩ := unaryGateAtS_of_good5 hg.good5 H5
-    exact ⟨unaryImageAt_of_gateDS HS, naryImageAt_of_gate8 H.csi H.top H.dec H.rest⟩
+    exact ⟨unaryImageAt_of_gateDS HS, naryImageAt_of_gate8 H.csi H.nmDec H.dec H.rest⟩
 
 /-- **The callee's link at a key**, at both flags. -/
 theorem cmpLinkAt_key {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}

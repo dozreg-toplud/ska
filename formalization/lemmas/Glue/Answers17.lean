@@ -225,7 +225,7 @@ theorem cuG_run (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.
       (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE _
       (st.cache.mono.toNoun Straight.toNoun) _ inl _ ht D' H'.got H'.nomm H'.cole H'.csi H'.agree H'.rest H'.dec
       H'.dir H'.envFrom H'.ring H'.ana H'.sccsGood H'.jug H'.heights H'.table H'.callees
-    obtain ⟨m, hm⟩ := nmDec_of_top H'.csi H'.top
+    obtain ⟨m, hm⟩ := H'.nmDec
     obtain ⟨c, hc⟩ := cacheNoun_of_dec hD hR.1
     refine ⟨m, c, ?_⟩
     simp only [monoRun, hd, if_true]
@@ -245,7 +245,7 @@ theorem cuG_run (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.
       (fun b' hb' => ⟨codeInfos_of_closed hg.good5.good4.good3.good2.closed (hFL st hg) he b'
         (hintBells_sub_infos _ _ hb'), ringAtG_of_good hg hh hcole b', rfl⟩)
       H.means H.ana hsg hcj hS (fun b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD)) H.callees
-    obtain ⟨m, hm⟩ := nmDec_of_top H.csi (topDec_of_Sh H.top)
+    obtain ⟨m, hm⟩ := H.nmDec
     obtain ⟨c, hc⟩ := cacheNoun_of_dec hD hRK.1
     refine ⟨m, c, ?_⟩
     simp only [monoRun, hd, Bool.false_eq_true, if_false]

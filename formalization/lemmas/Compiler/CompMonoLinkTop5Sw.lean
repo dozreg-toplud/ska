@@ -23,8 +23,8 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
-/-- **`GateRest5` with the sweeps' gates proved**: `top` at `TopDecSh`, the table at
-`CalleeHSDSw`; the other fields as in `GateRest5`, each with its owner. -/
+/-- **`GateRest5` with the sweeps' gates proved**: the table at
+`CalleeHSDSw` (until track I23 also `top` at `TopDecSh`, now `nmDec`); the other fields as in `GateRest5`, each with its owner. -/
 structure GateRest5Sw (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit) (NM CA V COLE : Noun)
     (env : Comp.CallEnv) (inl : Noun → Option Nomm) (n : Nomm) (D : Bell → Prop) : Prop where
   /-- the code entry of `b` and its nomm (P: the code table) -/
@@ -39,9 +39,11 @@ structure GateRest5Sw (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
   agree : AgreeE env (cuRest CA)
   rest : RK (sccsNoun st.cache.sccs) inl (cuRest CA)
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
-  /-- the top loop's data with its gates proved (I: `MemDoneCallStr`, the sample facts; A:
-  `MemShapeBranch` and `InlKeep` in `MemSweepCallK`, or `TopOneS`) -/
-  top : TopDecSh (FinMap.setNoun sc) (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDecSh`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- the class of `b`'s nomm (K) -/
   dir : DirOk n = true
   /-- the code table (C/J/P) -/
@@ -60,14 +62,14 @@ structure GateRest5Sw (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit)
     (cuCtx b.toNoun (FinMap.setNoun sc) (codeNoun fl st.long.code) (C st.jets (callsNoun st.long)) st.hot NM)
     (cuRest CA) b'
 
-/-- **`GateRest5` from `GateRest5Sw`** at a `PGood5` state (`topDec_of_Sh`, `calleeHSDS_of_Sw`
+/-- **`GateRest5` from `GateRest5Sw`** at a `PGood5` state (`calleeHSDS_of_Sw`
 with `SccsGood` from `pgoodK_state_of`). -/
 theorem gateRest5_of_Sw {Cls : Straight (TreapMap mugF) → Prop} {fl : Flags} {st : PSt} {b : Bell}
     {sc : FinMap Bell Unit} {NM CA V COLE : Noun} {env : Comp.CallEnv} {inl : Noun → Option Nomm} {n : Nomm}
     {D : Bell → Prop} (hg : PGood5 Cls st) (H : GateRest5Sw fl st b sc NM CA V COLE env inl n D) :
     GateRest5 fl st b sc NM CA V COLE env inl n D := by
   obtain ⟨hsg, -, -⟩ := pgoodK_state_of hg.good4.good3
-  exact ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, topDec_of_Sh H.top, H.dir, H.envFrom, H.ring, H.ana,
+  exact ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.nmDec, H.dir, H.envFrom, H.ring, H.ana,
     fun ht hR hS b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD), H.callees⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, with no member gate as a hypothesis**:

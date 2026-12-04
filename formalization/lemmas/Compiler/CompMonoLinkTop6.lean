@@ -137,9 +137,11 @@ structure GateRest8 (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   of `inl.cache` are arbitrary nomms, `rest` then excludes `inl = inlSt ..`, and the record keeps
   its choice of `inl` there -/
   inlIs : InlEnt (inlSt st.long.code) st.cache.rest.1 → inl = inlSt st.long.code
-  /-- the top loop's data with its gates proved (I, A) -/
-  top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
-    st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDecSh`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- the class of `b`'s nomm (K) -/
   dir : DirOk e.nomm = true
   /-- the code table (P) -/
@@ -172,7 +174,7 @@ theorem gateRest5Sw_of_8 {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap
     (H : GateRest8 fl st b e NM CA COLE (envOf (codeNoun fl st.long.code) COLE need sure sof) inl D) :
     GateRest5Sw fl st b (sccSet st.long.code b) NM CA (C e.nomm.toNoun (fl st.long.code b)) COLE
       (envOf (codeNoun fl st.long.code) COLE need sure sof) inl e.nomm D :=
-  ⟨(gateGot_of_key fl st b e he).1, (gateGot_of_key fl st b e he).2, hcole, H.csi, H.agree, H.rest, H.dec, H.top,
+  ⟨(gateGot_of_key fl st b e he).1, (gateGot_of_key fl st b e he).2, hcole, H.csi, H.agree, H.rest, H.dec, H.nmDec,
     H.dir, envOf_from _ _ need sure sof, hr, H.ana, H.table, H.callees⟩
 
 /-- **`GateRest5Sw` from `GateRest6Sw`** and the state facts. -/

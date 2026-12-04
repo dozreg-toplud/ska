@@ -69,8 +69,11 @@ structure UnaryGateAtS (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit
   rest : RK SC0 inl (cuRest CA)
   /-- tracks P/I: the cache after it keeps `mono` and its `nary` decodes -/
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
-  /-- the top loop's data (track I: its member gates at `LoopRS`; a lone bell: track A) -/
-  top : TopDec (FinMap.setNoun sc) (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDec`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- `sccs` is the state's (track P) -/
   sccs : SC0 = sccsNoun st.cache.sccs
   /-- the class of `b`'s nomm (track K) -/
@@ -99,12 +102,12 @@ structure UnaryGateAtS (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit
 theorem unaryGateAtS_of_Str {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
     {env : CallEnv} {inl : Noun → Option Nomm} {n : Nomm} {ht : Noun → Nat} {D : Bell → Prop}
     (H : UnaryGateAtStr fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D :=
-  ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.top, H.sccs, H.dir, H.envFrom,
+  ⟨H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.nmDec, H.sccs, H.dir, H.envFrom,
     codeRingAt_of_noRing H.envFrom H.noRing, H.ana, H.sccsGood,
     H.jug, H.heights, fun b' hD => calleeHSDS_of_Str H.ana H.sccsGood H.jug H.heights (H.table b' hD), fun b' hb => H.callees b' (keyBells_sub n hb)⟩
 
 /-- **`UnaryImageAt` from the gate with soft members admitted** (`cu_gate_dir_sccDS`,
-`nmDec_of_top`, `cacheNoun_of_dec`). -/
+the field `nmDec`, `cacheNoun_of_dec`). -/
 theorem unaryImageAt_of_gateDS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit} {NM CA V COLE SC0 : Noun}
     {env : CallEnv} {inl : Noun → Option Nomm} {n : Nomm} {ht : Noun → Nat} {D : Bell → Prop}
     (H : UnaryGateAtS fl st b sc NM CA V COLE SC0 env inl n ht D) : UnaryImageAt fl st b sc := by
@@ -114,7 +117,7 @@ theorem unaryImageAt_of_gateDS {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap B
     H.heights H.table H.callees
   refine unaryImageAt_of_gate fl st b sc _ NM
     (fun CA'' => RK SC0 inl (cuRest CA'') ∧ CacheDec (st.cache.mono.toNoun Straight.toNoun) CA'')
-    ⟨CA', ⟨hR, hD⟩, hg⟩ (nmDec_of_top H.csi H.top) fun CA'' h => ?_
+    ⟨CA', ⟨hR, hD⟩, hg⟩ H.nmDec fun CA'' h => ?_
   rw [H.sccs] at h
   exact cacheNoun_of_dec h.2 h.1.1
 

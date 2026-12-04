@@ -284,8 +284,18 @@ theorem cacheDec_of_out {F : FinData} {st : PSt} {nary : FinMap Bell (Straight (
 member of the SCC has a `nary.cache` entry, `+compile-scc-in` returns the map of all their entries
 (`csi_hit_at`).  `TopDecSh` is a disjunction: its loop case (`TopLoopSh`) asks a member with NO
 entry, and its other case (`TopOneS`) says the returned map has ONE entry.  So with two members
-both are false.  The field `top` of the gate records `GateRest8` / `GateRestH` is `TopDecSh` at the
-state's own cache, whatever the witnesses. -/
+both are false.  WHAT WAS FALSE (LEDGER 10.3 F11): until track I23 the gate records `GateRest8` /
+`GateRestH` (and `GateRest5Sw`; `GateRest5`, `UnaryGateAtS`, `UnaryGateAtStr` with `TopDec`) had the
+field `top : TopDecSh ..` at `sc := sccSet st.long.code b`, `c0 := st.cache`, whatever the witnesses,
+so the hypotheses `hG` and `hT.env` of `full17_top` were false if the pokes reach a `UnaryRun` pair
+whose SCC has two members that all have a `nary.cache` entry (a pair is ANY key of a reached state
+after `+scc-of`, and a `%dire` poke runs `+compile-unary` at any key with no `mono.cache` entry).
+One `%full` poke of a formula that calls two mutually recursive gates reaches such a pair (executed:
+`tools/hoon/hitscc.hoon`, `hitscc.txt`).  THE REPAIR (I23): every reader of the field used it to
+decode the returned map only (`nmDec_of_top`), so the field is now that decode,
+`nmDec : ∃ m, NM = m.toNoun Straight.toNoun`, which `maps_of_out` proves from the gate fact `SccOut`
+in all three cases of `SccCase` (hit, loop, one bell): `gateRestAt_of_leaves`.  The theorem that
+stated the falsity of `hG` (`gateRest8All_false_of_hit`) is gone with the field. -/
 theorem topDecSh_hit_false {st : PSt} {sc : FinMap Bell Unit} {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     (hhit : ∀ c, sc.1 c = some () → (c0.nary.1 c).isSome) {b1 b2 : Bell} (h1 : sc.1 b1 = some ())
     (h2 : sc.1 b2 = some ()) (hne : b1 ≠ b2) :
@@ -315,34 +325,6 @@ theorem topDecSh_hit_false {st : PSt} {sc : FinMap Bell Unit} {c0 : Cache FinMap
     · exact Get_atom h
     · exact Get_atom h
 
-/-- **FINDING (track I22): the hypothesis `hG` of `full17_top` is false if the pokes reach a hit of
-an SCC of two bells.**  `GateRest8All flagsOf OptTotal (UnaryRun ArP)` asks the gate record at
-every `UnaryRun` pair, a pair being ANY key of a reached state after `+scc-of` (`UnaryRun` does not
-say that a poke runs `+compile-unary` there, and `%dire` does run it at any key with no
-`mono.cache` entry).  At a pair whose SCC has two members, all with a `nary.cache` entry, the
-field `top` is false (`topDecSh_hit_false`).  Such a state is reached by ONE `%full` poke of a
-formula that calls two mutually recursive gates (executed on the compiler: `i22top.hoon`, the
-report of track I22); that the state is `PokeReach` is NOT proved in Lean: `hw`, `hg`, `hh`, `he`,
-`hcole`, `hhit`, `h1`, `h2`, `hne` are the hypotheses here. -/
-theorem gateRest8All_false_of_hit {st : PSt} {b : Bell} {e : VarEntry FinMap} {COLE : Noun}
-    (hw : UnaryRun ArP st b) (hg : PGood6 OptTotal st) (hh : st.hot = A 0)
-    (he : FinMap.get st.long.code b = some e) (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
-    (hhit : ∀ c, (sccSet st.long.code b).1 c = some () → (st.cache.nary.1 c).isSome) {b1 b2 : Bell}
-    (h1 : (sccSet st.long.code b).1 b1 = some ()) (h2 : (sccSet st.long.code b).1 b2 = some ()) (hne : b1 ≠ b2) :
-    ¬ GateRest8All flagsOf OptTotal (UnaryRun ArP) := by
-  intro hG
-  obtain ⟨NM, CA, need, sure, sof, H⟩ := hG st b e COLE hw hg hh he hcole
-  have hF := topDecSh_hit_false (st := st) hhit h1 h2 hne
-  cases hd : e.nomm.noHint with
-  | true =>
-    rw [hd] at H
-    obtain ⟨inl, D, R⟩ := H
-    exact hF R.top
-  | false =>
-    rw [hd] at H
-    obtain ⟨inl, D, R⟩ := H
-    exact hF R.top
-
 /-- **After `+scc-of` the key has an `sccs.cache` entry** (track I22): at a `UnaryRun` pair, by the
 two cases of `sccOfP` (`sccOfP_hit`, `sccOfP_miss`). -/
 theorem inSc_of_run {st : PSt} {b : Bell} (h : UnaryRun ArP st b) : InSc st.cache.sccs b := by
@@ -361,7 +343,8 @@ a key `b` with entry `e`: what is NOT a theorem under the fields of `GateRest8` 
 `GateRestH` (hinted key) at those witnesses.  `inlIs` is no leaf (reflexivity), `table` is
 `table_of_leaves`.  Since track I22 the fields `csi`, `rest`, `dec` of the gate record are DERIVED
 (`gateRestAt_of_leaves`): the run and `RK` of the cache it returns by `sccRet_of_case`, `CacheDec`
-by `sccGate_of_case` and `cacheDec_of_out`; so `NM` and `CA` are no parameters any more (the
+by `sccGate_of_case` and `cacheDec_of_out`, and since track I23 `nmDec` (the field `top` until then,
+false at a hit: `topDecSh_hit_false`) by `maps_of_out`; so `NM` and `CA` are no parameters any more (the
 theorem produces them), and the leaves that speak of the cache after the gate (`agree`, `callees`)
 are asked at whatever the gate returns. -/
 structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)
@@ -393,12 +376,6 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
       (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
         = some (C NM CA) →
     AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest CA)
-  /-- The top loop's data with its gates proved.  A PILL LINK (tracks I and A).  FINDING of track
-  I22: FALSE where the SCC has two members that all have a `nary.cache` entry
-  (`topDecSh_hit_false`): `TopDecSh` has no case for the hit.  Its only use is to decode the
-  returned map (`nmDec_of_top`). -/
-  top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long)
-    st.hot (cacheNoun st.cache)
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
   OF THE CODE TABLE, decidable on the nomm (track K; false only at a `%10` at axis `0`). -/
   cls : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true
@@ -427,7 +404,7 @@ derived here.  `RK` of the state's cache is the invariant's (`CacheGood.inlMap`,
 with the leaf `inl0`; the SCC is the `sccs.cache` entry of each member by `hin` (the key has an
 entry: `inSc_of_run` at a `UnaryRun` pair), `SccsIs` and `SccsGood`; then `sccRet_of_case` gives
 the run and `RK` of the cache it returns, and `sccGate_of_case` with `cacheDec_of_out` gives
-`CacheDec`. -/
+`CacheDec` and with `maps_of_out` the decode `nmDec` of the returned map (track I23). -/
 theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {b : Bell}
     {e : VarEntry FinMap} {COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
@@ -480,7 +457,9 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
     rw [cu_csi_eq]
     exact hret
-  have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := cacheDec_of_out (sccGate_of_case hc NM CA hret)
+  have hout := sccGate_of_case hc NM CA hret
+  have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := cacheDec_of_out hout
+  have hnm : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun := (maps_of_out hout).2
   have hagr := lv.agree NM CA hcsi
   have hcl := lv.cls
   have hcal := lv.callees NM CA hcsi
@@ -491,21 +470,22 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRest8 flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, lv.top, hcl, hana, htab', hcal⟩⟩
+      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, hnm, hcl, hana, htab', hcal⟩⟩
   | false =>
     rw [hd] at hcl hcal
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRestH flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, lv.top, hcl, hana, hmeans, htab', hcal⟩⟩
+      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, hnm, hcl, hana, hmeans, htab', hcal⟩⟩
 
 /-! ## `GateRest8All` from the leaves, at every pair of the class (N7) -/
 
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
 class `W` holds, the record of leaves `GateLeaves` at some test `sof`.  At the top theorem's
-class `W := UnaryRun ArP` these are the 10 named hypotheses that stand under `hG` (7 fields of
-`GateLeaves`: `inl0`, `scc`, `one`, `agree`, `top`, `cls`, `callees`; 3 of `TableLeaves`: `ans`,
-`oneOut`, `loop`; owners and kinds in the docstrings of the fields).  Since I22 `csi`, `rest`, `dec`
+class `W := UnaryRun ArP` these are the 9 named hypotheses that stand under `hG` (6 fields of
+`GateLeaves`: `inl0`, `scc`, `one`, `agree`, `cls`, `callees`; 3 of `TableLeaves`: `ans`,
+`oneOut`, `loop`; owners and kinds in the docstrings of the fields).  Track I23: the leaf `top` is
+gone with the field (`nmDec` is derived).  Since I22 `csi`, `rest`, `dec`
 are gone: `scc` (the case of the proved gates), `one` (the one-bell return) and `inl0` (a state
 fact) stand in their place.  Until track N8
 there were 14: `means` and `trap` are clauses of the poke invariant since N8 (`PGood4.sites`),
@@ -557,8 +537,7 @@ end Formalization
 #check @Formalization.SkaModel.Glue.sccOut_of_csi
 #check @Formalization.SkaModel.Glue.inSc_of_run
 #check @Formalization.SkaModel.Glue.topDecSh_hit_false
-#check @Formalization.SkaModel.Glue.gateRest8All_false_of_hit
-#print axioms Formalization.SkaModel.Glue.gateRest8All_false_of_hit
+#print axioms Formalization.SkaModel.Glue.topDecSh_hit_false
 #print axioms Formalization.SkaModel.Glue.inSc_of_run
 #check @Formalization.SkaModel.Glue.cacheDec_of_out
 #print axioms Formalization.SkaModel.Glue.sccOut_of_csi

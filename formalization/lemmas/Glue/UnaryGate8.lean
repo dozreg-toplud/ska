@@ -127,7 +127,7 @@ theorem good6_cacheEmpty {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} (h
     fun b S e c h => absurd ((e0 b).symm.trans h) (by simp), hg.good5.cole⟩, hg.coleDom⟩
 
 /-- **The record of `+compile-unary` at a HINTED key** (K, README Gaps 19 (h); K13, 2026-12-01: one
-record, no escape clause): the hinted twin of `GateRest8`.  `csi`, `agree`, `rest`, `dec`, `top`,
+record, no escape clause): the hinted twin of `GateRest8`.  `csi`, `agree`, `rest`, `dec`, `nmDec`,
 `ana`, `table` as there; `hint` the class `HintOkM` of `b`'s nomm in place of `dir`; `callees` over
 `hintKeyBells` (the callees whose need the call reads, under hints too: a callee the mono run
 compiles itself, a MISS, is its second case); `means`: the trap of every constant `%mean` has a code
@@ -152,9 +152,11 @@ structure GateRestH (fl : Flags) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM
   of `inl.cache` are arbitrary nomms, `rest` then excludes `inl = Compiler.inlSt ..`, and the record keeps
   its choice of `inl` there -/
   inlIs : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code
-  /-- the top loop's data with its gates proved (I, A) -/
-  top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code) st.jets (callsNoun st.long)
-    st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDecSh`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- the class of `b`'s nomm (K) -/
   hint : HintOkM e.nomm = true
   /-- the code table (P) -/

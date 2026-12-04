@@ -6,8 +6,8 @@ import lemmas.Compiler.CompMonoLinkSoft
 
 Track P's `pokeModel_fullReachP5` takes the gate in the old form `UnaryGateAt` (`hG`), whose
 fields `nmDec` (decoding of the top loop's map) and `table` (with `CsiDec`) the newer records
-`UnaryGateAtStr` / `UnaryGateAtS` no longer have: `top : TopDec` replaces `nmDec`
-(`nmDec_of_top`), and the table is `CalleeHSDStr` / `CalleeHSDS` (no `CsiDec`; soft members
+`UnaryGateAtStr` / `UnaryGateAtS` no longer have (`nmDec` they have again since track I23; `top : TopDec`
+replaced it until then, `nmDec_of_top`), and the table is `CalleeHSDStr` / `CalleeHSDS` (no `CsiDec`; soft members
 admitted in the second).  There is no map from the new records to the old one, so the corollary
 here re-derives `MonoLinkGood5` from `UnaryGateAtS` and repeats P's proof (it is two lines).
 
@@ -55,8 +55,11 @@ structure GateRest5 (fl : Flags) (st : PSt) (b : Bell) (sc : FinMap Bell Unit) (
   agree : AgreeE env (cuRest CA)
   rest : RK (sccsNoun st.cache.sccs) inl (cuRest CA)
   dec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA
-  /-- the top loop's data (I: `TopLoopS`; A: `TopOneS`) -/
-  top : TopDec (FinMap.setNoun sc) (codeNoun fl st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache)
+  /-- the map `+compile-scc-in` returns decodes (track I23, LEDGER 10.3 F11: until then the field
+  `top : TopDec`, the data of the top loop, which has no case for a HIT of an SCC of several bells and
+  is false there, `Glue.topDecSh_hit_false`; every reader used it for this decode only,
+  `nmDec_of_top`; from the gate fact `SccOut` it is `Glue.maps_of_out`, in all three cases) -/
+  nmDec : ∃ m : FinMap Bell (Straight (TreapMap mugF)), NM = m.toNoun Straight.toNoun
   /-- the class of `b`'s nomm (K) -/
   dir : DirOk n = true
   /-- the code table (C/J/P) -/
@@ -83,7 +86,7 @@ theorem unaryGateAtS_of_good5 {Cls : Straight (TreapMap mugF) → Prop} {fl : Fl
     ∃ ht, UnaryGateAtS fl st b sc NM CA V COLE (sccsNoun st.cache.sccs) env inl n ht D := by
   obtain ⟨ht, hR, hS⟩ := heights_good5 hg
   obtain ⟨hsg, hcj, -⟩ := pgoodK_state_of hg.good4.good3
-  exact ⟨ht, H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.top, rfl, H.dir, H.envFrom, H.ring, H.ana, hsg,
+  exact ⟨ht, H.got, H.nomm, H.cole, H.csi, H.agree, H.rest, H.dec, H.nmDec, rfl, H.dir, H.envFrom, H.ring, H.ana, hsg,
     hcj, hS, H.table ht hR hS, H.callees⟩
 
 /-- **`pokeModel` on `%full` at every reachable core, over `PGood5`, with the gate's record built
