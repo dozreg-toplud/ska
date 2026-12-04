@@ -73,11 +73,12 @@ theorem crd_cnfRT (h7 : slot? 7 ctx = some compK) (R : Nomm → CGoalL CSet → 
     generalize comp.door = Dr at hq1 ⊢
     simp [nock_exec, h63, hsa, safe_fol_fol_arm, hsf, hs, loob, cr_bat_dol, hq1]
 
-/-- The first push of the dropped call, threaded (`crd_nfR`). -/
+/-- The first push of the dropped call, threaded (`crd_nfR`).  Track K31: the run of the formula
+`q` is asked only when it runs (`safeFolFol q = false`; the pill skips it under `+safe-fol-fol`). -/
 theorem crd_nfRT (h7 : slot? 7 ctx = some compK) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
     (p q : Nomm) (region : List Nat) (x : GenRest) (mono I sup : Noun) (laz : Lazy CSet) (th : Jmp)
     (g : Gen (TreapMap mugF)) {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x)
-    (hq : RunAtRT R ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g) :
+    (hq : safeFolFol q = false → RunAtRT R ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g) :
     ∃ x1, Y x x1 ∧ nock (C (A 0) (crSubj mono (C (A 2) (C p.toNoun (C q.toNoun I))) (CGoalL.next laz th).toNoun
       (listNoun A region) sup (compCore g x ctx))) crDNf
       = (crdFqR R q th region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x1) := by
@@ -93,7 +94,7 @@ theorem crd_nfRT (h7 : slot? 7 ctx = some compK) (R : Nomm → CGoalL CSet → L
     generalize comp.door = Dr
     simp [nock_exec, h63, hsa, safe_fol_fol_arm, hsf, hs, loob, pure, StateT.pure, cr_next_nounL, cr_bunt_noun]
   | false =>
-    obtain ⟨x1, hy, hq1⟩ := hq
+    obtain ⟨x1, hy, hq1⟩ := hq hs
     refine ⟨x1, hy, ?_⟩
     rw [cgl_next_noun, cr_bunt_noun] at hq1
     rw [cgl_next_noun]
@@ -175,13 +176,15 @@ theorem crd_ctailRT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 
         simp [nock_exec, crSubj, Nomm.toNoun, hnf, bind, StateT.bind, h7, hcode, hD1, cr_past_arm, hpa,
           cr_bat_dol, hp1, eq, e3, eq2, hD2, cr_cp_arm, hcpy, cr_next_nounL, Function.comp_def]
 
-/-- **The dropped call after the test, threaded** (`crd_dropR`). -/
+/-- **The dropped call after the test, threaded** (`crd_dropR`).  Track K31: `hq`, the run of the
+formula, is asked only when it runs (`safeFolFol q = false`), so a dropped call whose formula is a
+quote needs no link of `%1` (the dropped SOFT call of `comp_run_softChain2`). -/
 theorem crd_dropRT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (cd : Bell → Option Bool) (p q : Nomm)
     (hpn : PastAt ctx cd p) (region : List Nat) (x : GenRest) (mono I sup : Noun) (laz : Lazy CSet)
     (th : Jmp) (g : Gen (TreapMap mugF)) {Y : GenRest → GenRest → Prop}
     (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
-    (hq : RunAtRT R ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
+    (hq : safeFolFol q = false → RunAtRT R ctx Y x mono sup q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region g)
     (hp : ∀ x1, Y x x1 → ∀ nexF g2 nexF' g3, crdFqR R q th region g = some (nexF, g2) →
       pastL cd nexF p region g2 = some (nexF', g3) →
       RunAtRT R ctx Y x1 mono sup p (CGoalL.next (Lazy.ofSure Sure.bunt) nexF'.th) region g3)
@@ -410,7 +413,7 @@ theorem comp_run_n2_dropMonoT (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
   obtain ⟨x', hy, hdr⟩ := crd_dropRT h7 hcode (runLCM env true msup) env.cod p q hpn region x mono
-    (C (A 0) (C b.toNoun (unitNoun id key))) sup laz th g hr ht hq hp hcp
+    (C (A 0) (C b.toNoun (unitNoun id key))) sup laz th g hr ht (fun _ => hq) hp hcp
   refine ⟨x', hy, ?_⟩
   rw [crd_model_dropM env msup p q b key laz th region hpu hne, crd_noun, cr_disp_n2, cr2_dir, crd_eq]
   have hpure := crd_pure hc hcode p.toNoun q.toNoun b.toNoun (unitNoun id key) V _ mono

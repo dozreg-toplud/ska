@@ -327,5 +327,86 @@ theorem comp_run_n2_softTailR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
       exact walkP_softBond subNed cb e2)
     (copyH_softTail env msup f b nb goal gs region)
 
+/-- **The DROPPED soft call** (track K31; K30's 7.2: `[2 [0 1] [1 f] [~ b ~]]` with a PURE callee
+under `%next` with a none-equivalent need, lines 3966 to 3975).  The test of the drop stands before
+the read of `rin` and before `sof`: nothing of the soft call runs (no `+callee-need`, no block, no
+`+soft-new`), so only the code entry is asked.  The formula `[1 f]` is skipped by `+safe-fol-fol`
+and the subject `[0 1]` returns its goal, so the run does not read `soft.gen`: the link is
+`comp_run_n2_dropNTR` at the plain model `runLCM env false msup` at ANY rest (its `hq` is asked only
+when the formula runs), and the soft model is the lift of the same tail (`callLS_tailK` at the
+bunt need). -/
+theorem comp_run_n2_softDrop (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (f : Noun)
+    (hpn : PastAt ctx env.cod (Nomm.n0 1)) (b : Bell) (hcd : CodePure cod env b)
+    (laz : Lazy CSet) (th : Jmp) (region : List Nat) (gs : GenSf (TreapMap mugF))
+    (hpu : env.pure b = true) (hne : Lazy.noneEquivalentL laz = true)
+    {Y : GenRest → GenRest → Prop} (hr : ∀ x, Y x x) (ht : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z)
+    (x : GenRest) (hx : x.soft = softMapNoun gs.soft) :
+    ∃ x', Y x x' ∧
+      nock (crSubj (A 1) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))).toNoun
+        (CGoalL.next laz th).toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) (compCore gs.g x ctx)) crDol
+      = (runLCS (S := CSet) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
+          (CGoalL.next laz th) region gs).map
+          fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) := by
+  have hsq : safeFolFol (Nomm.n1 f) = true := rfl
+  have hn0 : ∀ (goal : CGoalL CSet) (rg : List Nat),
+      (runLCM env false msup (Nomm.n0 1) goal rg : CM (TreapMap mugF) (NextL CSet)) = runL (Nomm.n0 1) goal rg :=
+    fun _ _ => rfl
+  -- the model: the tail of the call at the bunt need, lifted
+  have hmod : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup
+      (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) (CGoalL.next laz th) region gs
+      = (crdTailMR (runLCM env false msup) env.cod (Nomm.n0 1) (Nomm.n1 f) ⟨Lazy.ofSure Sure.bunt, th⟩ region
+          gs.g).map fun u => (u.1, (⟨u.2, gs.soft⟩ : GenSf (TreapMap mugF))) := by
+    have h0 : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n0 1)
+        = fun g r => liftS (runLCM env false msup (Nomm.n0 1) g r) := by
+      funext g r; rfl
+    have hc : runLCS (S := CSet) (Map := TreapMap mugF) env snd msup
+        (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) (CGoalL.next laz th) region
+        = callLS env (fun g r => liftS (runLCM env false msup (Nomm.n0 1) g r)) (runLCS env snd msup (Nomm.n1 f))
+            (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) msup (CGoalL.next laz th) region := by
+      rw [← h0]; rfl
+    rw [hc]
+    simp only [callLS, hpu, hne, Bool.and_self, if_true]
+    exact callLS_tailK env.cod (runLCM env false msup) _ (Nomm.n0 1) (Nomm.n1 f) hsq ⟨Lazy.ofSure Sure.bunt, th⟩ region gs
+  have hpb : ∀ t : Jmp, (pastL env.cod (⟨Lazy.ofSure Sure.bunt, t⟩ : NextL CSet) (Nomm.n0 1) region :
+      CM (TreapMap mugF) (NextL CSet)) = pure ⟨Lazy.ofSure Sure.bunt, t⟩ := by
+    intro t
+    unfold pastL
+    rw [if_pos ⟨rfl, small_empty, rfl⟩]
+  obtain ⟨x', ⟨hy, hs'⟩, hrun⟩ := comp_run_n2_dropNTR (Y := fun a c => Y a c ∧ c.soft = a.soft) h7 hcode env msup
+    (R := runLCM env false msup) (Nomm.n0 1) (Nomm.n1 f) hpn b Option.none hcd laz th region gs.g hpu hne x (A 1)
+    (unitNoun Nomm.toNoun msup) (crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b Option.none laz th region hpu hne)
+    (fun a => ⟨hr a, rfl⟩) (fun h1 h2 => ⟨ht h1.1 h2.1, h2.2.trans h1.2⟩)
+    (fun h => absurd (hsq.symm.trans h) (by decide))
+    (fun x1 hy1 nexF g2 nexF' g3 e e3 => ⟨x1, ⟨hr x1, rfl⟩, by
+      rw [hn0]
+      refine comp_run_n0_next h7 1 _ nexF'.th region g3 ?_ x1 _ _
+      simp only [Lazy.ofSure, WalkP, WalkPF, WalkPB, lok0, Sure.bunt]
+      exact ⟨fun y hy => absurd hy (HoonSet.mem_empty y), trivial, trivial⟩⟩)
+    (fun nexF g2 nexF' g3 nexS g4 e e3 e5 => by
+      simp only [crdFqR, hsq, if_true, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
+      obtain ⟨rfl, rfl⟩ := e
+      rw [hpb] at e3
+      simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e3
+      obtain ⟨rfl, rfl⟩ := e3
+      rw [hn0] at e5
+      simp only [runL, simpleNextL, pure, StateT.pure, bind, StateT.bind, Option.bind_some, if_true,
+        Option.some.injEq, Prod.mk.injEq] at e5
+      obtain ⟨rfl, rfl⟩ := e5
+      apply copyH_of_regs
+      · intro r hr
+        simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr
+      · intro r hr
+        simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr
+      · intro r hr
+        simp [Lazy.ofSure, lregs, fregs, bregs, Sure.bunt, flattenNeed] at hr)
+  refine ⟨x', hy, ?_⟩
+  have hx' : ({ x' with soft := softMapNoun gs.soft } : GenRest) = x' := by
+    obtain ⟨c', s', f'⟩ := x'
+    simp only at hs' ⊢
+    rw [hs', hx]
+  rw [hrun, hmod, crd_model_dropN env msup (Nomm.n0 1) (Nomm.n1 f) b Option.none laz th region hpu hne]
+  simp only [Option.map_map, Function.comp_def, hx']
+
 end Compiler
 end Formalization

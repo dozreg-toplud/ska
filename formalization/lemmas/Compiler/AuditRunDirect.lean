@@ -354,3 +354,5 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.softCallOk_of_step
 #print axioms Formalization.Compiler.softCallOk_of_read
 #print axioms Formalization.Compiler.comp_run_softChain
+#check @Formalization.Compiler.comp_run_n2_softDrop
+#print axioms Formalization.Compiler.comp_run_n2_softDrop
