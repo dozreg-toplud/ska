@@ -90,3 +90,15 @@ open Formalization Formalization.Compiler
 #print axioms inlSt_addsTo
 #print axioms inlEnt_of_rest
 #print axioms inl_full_stepK
+#print axioms ccc_scc_eq
+#print axioms cccMiss_soft
+#print axioms oneRunS_of_link
+#print axioms oneRunS_of_run
+#print axioms SkaModel.Comp.softShape_n2
+#print axioms SkaModel.Comp.sfClosed_softShape
+#print axioms oneCall_facts
+#print axioms softChain_call
+#print axioms softChain_n1
+#print axioms softChainOk2_of_shape
+#print axioms softCallOk_one
+#print axioms oneRunS_of_soft

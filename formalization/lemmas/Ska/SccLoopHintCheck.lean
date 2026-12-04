@@ -4,6 +4,7 @@ import lemmas.Ska.SofModel
 import lemmas.Ska.CompRingRunH
 import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.TabModel
+import lemmas.Ska.SoftShape
 
 /-! # The soft model `finishLFCS2` at HINTED n-ary members, against the real compiler (track I8)
 
@@ -255,7 +256,7 @@ def inCode (r : DoneRec) : Bool :=
 
 `Compiler.oneRunS_of_calls` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
 whose nomm holds a direct call from static facts of each call `[%2 p q [~ c key]]` of the nomm
-(`OneCallOk`, `SofOffTest`, under hints too, at the `sup` its run gets).  Here they are evaluated on
+(`OneCallOk`, `SofAtTest .. false`, under hints too, at the `sup` its run gets).  Here they are evaluated on
 the dump at every direct call of the 47 compiles, the environment `envT` as above (its `sof` is
 the COMPILER's: true at the callees of the dumped soft entries): the callee has a code entry
 (`CodePure`); its flag in the views is the entry's (`envb.cod c = some (envb.pure c)`); it has no
@@ -286,7 +287,8 @@ def dirCallsL : Option Nomm → Nomm → List (Option Nomm × Nomm × Nomm × Be
   | _, _ => []
 
 /-- Per direct call of the compile's nomm: `[code entry, flag, no ring, not a member, need known,
-SofIsTest, sof is |, no memo key]`. -/
+SofIsTest, sof is |, no memo key, less.callee is not %void, the call is [%2 [%0 1] [%1 f] ..]]`
+(the last two since track K28: what the soft tail call of the class `SoftChainOk2` asks). -/
 def callConj (r : DoneRec) : List (List Bool) :=
   match decode r with
   | none => []
@@ -304,7 +306,11 @@ def callConj (r : DoneRec) : List (List Bool) :=
         match k, e.need c with
         | Option.none, some nb => !(e.sof (made p ms) p q c nb)
         | _, _ => true,
-        k.isNone ]
+        k.isNone,
+        c.less != Sock.void,
+        match p, q with
+        | Nomm.n0 1, Nomm.n1 _ => true
+        | _, _ => false ]
 
 -- the direct calls: 40 at the 47 compiles, one at most per compile
 #guard HintData.recs.map (fun r => (callConj r).length) = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0,
@@ -314,14 +320,49 @@ def callConj (r : DoneRec) : List (List Bool) :=
   = [34, 35, 37, 38]
 -- THE CHECK: there every static fact of `oneRunS_of_calls` holds at the direct call
 #guard (HintData.recs.filter fun r => oneNoSelf r && r.soft.isEmpty).all fun r =>
-  (callConj r).all (· == [true, true, true, true, true, true, true, true])
+  (callConj r).all (·.take 8 == [true, true, true, true, true, true, true, true])
 -- at EVERY direct call of the corpus (soft calls and calls of a member too): the code entry, the flag,
 -- no ring, the need, no key, and the compiler's `sof` is the model's test (`true` at the 33 soft
 -- calls: the test is read both ways)
 #guard HintData.recs.all fun r => (callConj r).all fun l =>
-  l.take 3 == [true, true, true] && (l.drop 4).take 2 == [true, true] && l.drop 7 == [true]
+  l.take 3 == [true, true, true] && (l.drop 4).take 2 == [true, true] && (l.drop 7).take 2 == [true, true]
 #guard ((HintData.recs.map callConj).flatten.filter fun l => (l.drop 6).take 1 == [false]).length = 33
 -- the callee is outside the SCC at every one-bell compile, a member at the 14 loop compiles
 #guard HintData.recs.all fun r => (callConj r).all fun l => (l.drop 3).take 1 == [oneNoSelf r]
+
+/-! ## The static facts of the soft call of a one-bell callee of the soft class (track K28)
+
+`Compiler.oneRunS_of_soft` (`Compiler/CompSccOfSoftCall.lean`) gives `OneRunS` at a one-bell callee
+whose nomm has the SHAPE of the class `SoftChainOk2 .. true ..` (`softShape true`,
+`Ska/SoftShape.lean`: the very function the theorem takes) from static facts of its soft call
+`[%2 [%0 1] [%1 f] [~ c ~]]`, the soft twin of the facts above (K26's 5.2).  Here they are evaluated
+on the dump, at the same environment `envT` (its `sof` is the COMPILER's), with `callConj`: the
+callee has a code entry and its flag is the entry's (`CodePure`), it has no ring, it is outside the
+SCC in progress, its need is known, `SofIsTest` (the compiler's `sof` is the model's test), `sof`
+is `&`, there is no memo key, `less.c` is not `%void` (`+need-soft` does not crash), and the call
+is the tail form.  What the dump cannot say is said by the Hoon run `tools/hoon/softcall.py`
+(K26): the need and the sure need the call reads are the cache's after the case (`envb` reads what
+`env` reads), at all 20. -/
+
+/-- A one-bell compile with a soft event whose nomm has the shape of the soft class. -/
+def softCls (r : DoneRec) : Bool :=
+  match decode r with
+  | none => false
+  | some d => oneNoSelf r && !r.soft.isEmpty && softShape true d.nm
+
+-- the one-bell compiles with a soft event: 22; of the shape of the class: 20 (`softclass.txt`, here
+-- by the function `softShape` itself); the other two are the gate and the trap of `hs1` (1, 2)
+#guard (HintData.recs.filter fun r => oneNoSelf r && !r.soft.isEmpty).length = 22
+#guard (HintData.recs.zipIdx.filter fun (r, _) => softCls r).map (·.2) =
+  [5, 7, 8, 10, 11, 13, 14, 17, 18, 20, 23, 24, 27, 28, 31, 32, 41, 42, 45, 46]
+#guard (HintData.recs.zipIdx.filter fun (r, _) => oneNoSelf r && !r.soft.isEmpty && !softCls r).map (·.2) = [1, 2]
+-- THE CHECK: each of the 20 has ONE direct call, the soft tail call, and every static fact of
+-- `oneRunS_of_soft` holds at it (the seventh column, "`sof` is `|`", is false: `sof` is `&`)
+#guard (HintData.recs.filter softCls).all fun r =>
+  callConj r == [[true, true, true, true, true, true, false, true, true, true]]
+-- the shape is read: at `dn = false` (the soft tail call not allowed) none of the 20 passes
+#guard (HintData.recs.filter softCls).all fun r => ((decode r).map fun d => softShape false d.nm) == some false
+-- `less.callee` is not `%void` at every direct call of the corpus
+#guard HintData.recs.all fun r => (callConj r).all fun l => (l.drop 8).take 1 == [true]
 
 end Formalization.SkaModel.SccLoop.HintCheck
