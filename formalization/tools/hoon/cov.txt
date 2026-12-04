@@ -1,0 +1,231 @@
+cov.txt (track X8, 2026-12-04, TEST ONLY): COVERAGE of the four classes inside which the gate's pill
+links are theorems (`OneStat`, `MemDoneStat`, `SweepStat`: K36; `OneTabCls` / `OneCls`), at every pair the
+compiler opens on the registered corpus (`regcorpus.py`, the set `all` = boot + 25 cases, one state), and on
+`loopscc.hoon`, `loopmem.hoon`, `covmin.hoon`.  Commands: the docstring of `cov.py` (two runs on `all`, 2 min
+each; the tallies under `heavy.sh 4G`).
+
+==== 0. The conjuncts and how each is evaluated (Python twins over the prints; no Lean guard)
+A pair is OUTSIDE when an evaluated conjunct fails in EVERY disjunct; the first failing conjunct of each
+disjunct is named, in the order of the Lean definition.
+OneStat env envb CODE JH ht D h S st nm (`Compiler/CompSccOfSoftCall.lean`); one-bell: h = ht b, S = [b ~ ~];
+member: S the SCC, st the loop state, envb = envDoneS2.
+  hinted   HintOkM nm                         skeleton of `+inlined`'s nomm (regone.py's walk, `%x4m`/`%x4l`)
+           OneCallOk at every hintBells c:
+             CodePure CODE envb c             the callee has a code entry (skeleton)
+             envb.cod c = some (envb.pure c)  NOT EVALUATED (model: the env reads the entry's flag)
+             a ring has no hot driver         `%x4c` hot (jets-hot = ~: never)
+             below: D c                       an entry of nary.cache after the case (`%x4e`)
+                    ht c < h                  evaluated as "c is not in S" (skeleton `ins`), not as a height
+                    envb need / sure = env's  the need and sure need READ at the call = the table's after the
+                                              case (`%x4c` against `%x4e`; keyless and atom-keyed calls; at a
+                                              dropped call NOT EVALUATED: the compiler reads none)
+             member: c in S                   skeleton `ins`; the reads of the loop state: NOT EVALUATED
+                                              (envDoneS2_mem: they hold by definition of the model's env)
+           hintKeyBells: a need               a table entry after the case, or a member
+           meanBells: CodePure                the constant trap has a code entry
+           HintAll (SofAtTest false) meanKonst  `sof` `|` at every compiled keyless call (`%x4c`), the test `|`
+                                              at every dropped keyless call (`%x4d`), at every `%mean` a
+                                              constant `k` and a pure trap.  SofIsTest (the model's `sof` is
+                                              `sofTest`): NOT EVALUATED (model; the compiler's `sof` IS the test)
+  soft     softForm true true nm              skeleton, regone.py's clause-by-clause `soft_form`
+           HintAll SoftCallStat               OneCallOk as above, a need (table entry or member), `sof` `&`
+MemDoneStat (`Glue/SccNestCallee.lean`): `gate` (InlGateSt) and `ana` (CodeAna) are state facts, `snd` and the
+  choice of `nm` / `r.info` are choices (loopleaf.py's `inl`: the nomm is the cold `+inlined`), `hrunL` and
+  `MemFinS2` model facts: NOT EVALUATED.  Evaluated: OneStat at the member (above).
+SweepStat (same file): `gate` state fact, `lazeReal .. isSome` model fact: NOT EVALUATED.  Evaluated: the choice
+  `inl` (loopleaf `inl`); RsClsF (sweepcls.py ax6 sf6 sf11 sfm mp, and cc under `%12` / `%mean`); CallCode
+  (cc); ShapeOKQT: per direct call the callee a member, or not in progress (loopleaf `outs` against the open
+  `+compile-scc-in` frames) with a need (loopleaf `outn` of the member's `%done` run: a nary entry after the
+  run), `xs.jet c = false` (jet), keyless: SfClosed (made p sup) (soft) and less /= %void (void); per `%mean`
+  with meanKonstS = some false the same callee clause (loopleaf's `outr`).
+OneTabCls cf L COLE h b e nm (`Glue/OneStatTab.lean`; OneCls asks it at every nomm of `+inlined`): pairs =
+  (gate `+compile-unary`, one-bell bell of sccs.cache), gatetab.py's (`%n6r`) with the skeleton at the gate
+  (`%x8g`, cov.py --gatelib).
+  hinted   HintOkM                            skeleton
+           hintKeyBells: a table need         NOT EVALUATED (the table model's need; 33 pairs have a keyed call)
+           HintAll: the table's sof = false   the compiler's `sof` at every keyless call of every n-ary compile
+                                              of the bell (`%n6s`, gatetab.py; as K36 read it)
+                    meanKonst isSome          skeleton: a constant `k` and the trap's code entry pure
+  soft     softForm true true                 skeleton
+           HintAll: a table need              NOT EVALUATED (99 pairs of the soft class)
+                    sof = true                `%n6s`
+
+==== 1. The member side on the registered corpus: cov.py --sum all=all.out regsmall=all.out:=regsmall hoon=all.out:-u made=all.out:+u
+(`regsmall` is the prefix of `all`: the same states; `hoon` the 17 hoon.hoon cases with the boot, `made` the 9 made ones)
+
+== all (all.out), two equal evaluations, the first kept
+`+compile-scc-in` misses 711: one-member 690, MULTI-MEMBER 21 (distinct SCCs 21, members per SCC {2: 13, 3: 1, 5: 2, 7: 1, 9: 1, 20: 1, 35: 1, 250: 1})
+  multi-member SCCs by case: scot 2 ream 19
+OneStat (one-bell %done compile): pairs 496, inside 475 (hinted 466, soft only 9), OUTSIDE 21
+    15  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case ream, S 592225914, bell 818289801, 54 nodes, 1 members; by case jam 5 scot 4 ream 6
+        softForm fails by (sets): 7 a tail-form call under another goal (in a cons, a subject, a %10); 4 %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 2 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %4 + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 29: to a member 0, tail goal 4, ringed callee 2; compiles with one soft call and no other call 0
+     6  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case u4, S 942617359, bell 508725752 (ringed bell), 55 nodes, 1 members; by case u4 1 u6 1 ream 4
+        softForm fails by (sets): 6 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+MemDoneStat (member %done compile): pairs 554, inside 424 (hinted 410, soft only 14), OUTSIDE 130
+  at members of MULTI-MEMBER SCCs: pairs 360, inside 261, outside 99; calls to a member 1167 (sof & 226)
+   124  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case u3, S 878695073, bell 587900500 (ringed bell), 17 nodes, 1 members; by case u3 1 u3b 1 u3c 1 u5 1 jam 4 cue 1 mink 1 scot 15 ream 99
+        softForm fails by (sets): 51 %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 16 %3 + %5 + %6 + a dropped cell-tag hint with an unsafe clue + a tail-form call under another goal (in a cons, a subject, a %10); 13 %3 + %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 9 a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 320: to a member 234, tail goal 59, ringed callee 26; compiles with one soft call and no other call 8
+     6  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case ream, S 784003327, bell 494378655 (ringed bell), 64 nodes, 250 members; by case ream 6
+        softForm fails by (sets): 3 %3 + %5 + %6 + %mean + a dropped cell-tag hint with an unsafe clue + a tail-form call under another goal (in a cons, a subject, a %10); 1 %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %3 + %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+SweepStat (member %may / %must compile): pairs 1768 (may 554, must 1214; bells in progress at 1768), inside 1768, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 1186, inside 1186, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    scot  S 1783633346  members   2  MemDoneStat   0/2    SweepStat   6/0  
+    ream  S 486739547   members   2  MemDoneStat   0/2    SweepStat   6/0  
+    ream  S 1111879076  members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 1865323290  members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 1084659807  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 1800437574  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 873705411   members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 171899928   members   2  MemDoneStat   1/1    SweepStat   6/0  
+    ream  S 1351398855  members   2  MemDoneStat   1/1    SweepStat   6/0  
+    ream  S 1882267242  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 233832573   members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 751734093   members   2  MemDoneStat   1/1    SweepStat   7/0  
+    ream  S 1584677452  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 328007098   members   3  MemDoneStat   3/0    SweepStat   9/0  
+    scot  S 1747446893  members   5  MemDoneStat   2/3    SweepStat  13/0  
+    ream  S 2140729211  members   5  MemDoneStat   5/0    SweepStat  12/0  
+    ream  S 283627135   members   7  MemDoneStat   7/0    SweepStat  18/0  
+    ream  S 975489555   members   9  MemDoneStat   8/1    SweepStat  25/0  
+    ream  S 1246928537  members  20  MemDoneStat  13/7    SweepStat  45/0  
+    ream  S 2083118413  members  35  MemDoneStat  24/11   SweepStat  72/0  
+    ream  S 784003327   members 250  MemDoneStat 180/70   SweepStat 910/0  
+
+== regsmall (all.out:=regsmall), two equal evaluations, the first kept
+`+compile-scc-in` misses 55: one-member 55, MULTI-MEMBER 0 (distinct SCCs 0, members per SCC {})
+OneStat (one-bell %done compile): pairs 36, inside 34 (hinted 27, soft only 7), OUTSIDE 2
+     2  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case u4, S 942617359, bell 508725752 (ringed bell), 55 nodes, 1 members; by case u4 1 u6 1
+        softForm fails by (sets): 2 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+MemDoneStat (member %done compile): pairs 19, inside 15 (hinted 15, soft only 0), OUTSIDE 4
+  at members of MULTI-MEMBER SCCs: pairs 0, inside 0, outside 0; calls to a member 0 (sof & 0)
+     4  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case u3, S 878695073, bell 587900500 (ringed bell), 17 nodes, 1 members; by case u3 1 u3b 1 u3c 1 u5 1
+        softForm fails by (sets): 4 %4 + %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 4: to a member 4, tail goal 3, ringed callee 3; compiles with one soft call and no other call 3
+SweepStat (member %may / %must compile): pairs 57 (may 19, must 38; bells in progress at 57), inside 57, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 0, inside 0, outside 0
+
+== hoon (all.out:-u), two equal evaluations, the first kept
+`+compile-scc-in` misses 686: one-member 665, MULTI-MEMBER 21 (distinct SCCs 21, members per SCC {2: 13, 3: 1, 5: 2, 7: 1, 9: 1, 20: 1, 35: 1, 250: 1})
+  multi-member SCCs by case: scot 2 ream 19
+OneStat (one-bell %done compile): pairs 480, inside 461 (hinted 458, soft only 3), OUTSIDE 19
+    15  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case ream, S 592225914, bell 818289801, 54 nodes, 1 members; by case jam 5 scot 4 ream 6
+        softForm fails by (sets): 7 a tail-form call under another goal (in a cons, a subject, a %10); 4 %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 2 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %4 + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 29: to a member 0, tail goal 4, ringed callee 2; compiles with one soft call and no other call 0
+     4  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case ream, S 2002787699, bell 564381067, 58 nodes, 1 members; by case ream 4
+        softForm fails by (sets): 4 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+MemDoneStat (member %done compile): pairs 545, inside 419 (hinted 405, soft only 14), OUTSIDE 126
+  at members of MULTI-MEMBER SCCs: pairs 360, inside 261, outside 99; calls to a member 1167 (sof & 226)
+   120  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case ream, S 784003327, bell 386048054, 18 nodes, 250 members; by case jam 4 cue 1 mink 1 scot 15 ream 99
+        softForm fails by (sets): 51 %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 16 %3 + %5 + %6 + a dropped cell-tag hint with an unsafe clue + a tail-form call under another goal (in a cons, a subject, a %10); 13 %3 + %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10); 9 a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 316: to a member 230, tail goal 56, ringed callee 23; compiles with one soft call and no other call 5
+     6  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case ream, S 784003327, bell 494378655 (ringed bell), 64 nodes, 250 members; by case ream 6
+        softForm fails by (sets): 3 %3 + %5 + %6 + %mean + a dropped cell-tag hint with an unsafe clue + a tail-form call under another goal (in a cons, a subject, a %10); 1 %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %3 + %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10); 1 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+SweepStat (member %may / %must compile): pairs 1741 (may 545, must 1196; bells in progress at 1741), inside 1741, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 1186, inside 1186, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    scot  S 1783633346  members   2  MemDoneStat   0/2    SweepStat   6/0  
+    ream  S 486739547   members   2  MemDoneStat   0/2    SweepStat   6/0  
+    ream  S 1111879076  members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 1865323290  members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 1084659807  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 1800437574  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 873705411   members   2  MemDoneStat   2/0    SweepStat   7/0  
+    ream  S 171899928   members   2  MemDoneStat   1/1    SweepStat   6/0  
+    ream  S 1351398855  members   2  MemDoneStat   1/1    SweepStat   6/0  
+    ream  S 1882267242  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 233832573   members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 751734093   members   2  MemDoneStat   1/1    SweepStat   7/0  
+    ream  S 1584677452  members   2  MemDoneStat   2/0    SweepStat   6/0  
+    ream  S 328007098   members   3  MemDoneStat   3/0    SweepStat   9/0  
+    scot  S 1747446893  members   5  MemDoneStat   2/3    SweepStat  13/0  
+    ream  S 2140729211  members   5  MemDoneStat   5/0    SweepStat  12/0  
+    ream  S 283627135   members   7  MemDoneStat   7/0    SweepStat  18/0  
+    ream  S 975489555   members   9  MemDoneStat   8/1    SweepStat  25/0  
+    ream  S 1246928537  members  20  MemDoneStat  13/7    SweepStat  45/0  
+    ream  S 2083118413  members  35  MemDoneStat  24/11   SweepStat  72/0  
+    ream  S 784003327   members 250  MemDoneStat 180/70   SweepStat 910/0  
+
+== made (all.out:+u), two equal evaluations, the first kept
+`+compile-scc-in` misses 25: one-member 25, MULTI-MEMBER 0 (distinct SCCs 0, members per SCC {})
+OneStat (one-bell %done compile): pairs 16, inside 14 (hinted 8, soft only 6), OUTSIDE 2
+     2  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        smallest: case u4, S 942617359, bell 508725752 (ringed bell), 55 nodes, 1 members; by case u4 1 u6 1
+        softForm fails by (sets): 2 %5 + %6 + %mean + a tail-form call under another goal (in a cons, a subject, a %10)
+MemDoneStat (member %done compile): pairs 9, inside 5 (hinted 5, soft only 0), OUTSIDE 4
+  at members of MULTI-MEMBER SCCs: pairs 0, inside 0, outside 0; calls to a member 0 (sof & 0)
+     4  hinted: HintAll: SofAtTest false (a keyless compiled call with `sof` &) | soft: softForm true true
+        smallest: case u3, S 878695073, bell 587900500 (ringed bell), 17 nodes, 1 members; by case u3 1 u3b 1 u3c 1 u5 1
+        softForm fails by (sets): 4 %4 + %5 + %6 + a tail-form call under another goal (in a cons, a subject, a %10)
+        their `sof` & calls 4: to a member 4, tail goal 3, ringed callee 3; compiles with one soft call and no other call 3
+SweepStat (member %may / %must compile): pairs 27 (may 9, must 18; bells in progress at 27), inside 27, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 0, inside 0, outside 0
+
+==== 2. OneTabCls on the registered corpus: cov.py --gate all=gate.out (regport.py --plain --set all)
+
+== all (gate.out), two equal evaluations, the first kept
+OneTabCls: pairs (gate, one-bell bell) 1651 (distinct bells 803, gates 26), loop pairs 961; IN hinted 1490, IN soft 99, OUTSIDE 62 (gatetab.py --kept would say OUT 43)
+    43  hinted: HintAll: the table's sof = false at a keyless call (a print `&`) | soft: softForm true true
+        bells 19; by case jam 5 cue 5 mink 5 scot 9 ream 19
+        smallest: case ream, bell 99085934 (gate 989680805), 19 nodes, 0 `%mean` (constant 0)
+    19  hinted: HintAll: meanKonst (a `%mean` with no constant) | soft: softForm true true
+        bells 7; by case u4 1 u5 1 u6 2 jam 2 cue 2 mink 2 scot 2 ream 7
+        smallest: case ream, bell 1851051239 (gate 989680805), 45 nodes, 1 `%mean` (constant 0)
+  NOT EVALUATED / note at 99 pairs: a table need at the soft callee
+  NOT EVALUATED / note at 33 pairs: a table need at a memo-keyed callee (`hintKeyBells`)
+  the prefix boot + regsmall (the first 20 cases, the same states): pairs 432, OUTSIDE 4
+
+==== 3. The hand-written SCCs: cov.py --sum loopscc=scc.out loopmem=mem.out (runhoon.sh, no table printed)
+
+== loopscc (scc.out), two equal evaluations, the first kept
+`+compile-scc-in` misses 30: one-member 18, MULTI-MEMBER 12 (distinct SCCs 3, members per SCC {2: 12})
+  multi-member SCCs by case: None 12
+OneStat (one-bell %done compile): pairs 9, inside 9 (hinted 9, soft only 0), OUTSIDE 0
+  NOT EVALUATED at 9 pairs: OneCallOk: D c / envb reads env (no table printed)
+  NOT EVALUATED at 6 pairs: a need at the callee (no table printed)
+MemDoneStat (member %done compile): pairs 33, inside 33 (hinted 33, soft only 0), OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 24, inside 24, outside 0; calls to a member 24 (sof & 0)
+  NOT EVALUATED at 24 pairs: OneCallOk: D c / envb reads env (no table printed)
+SweepStat (member %may / %must compile): pairs 87 (may 33, must 54; bells in progress at 48), inside 87, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 60, inside 60, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1463913905  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1463913905  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1463913905  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 1463913905  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 2115909735  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 2115909735  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 2115909735  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 2115909735  members   2  MemDoneStat   2/0    SweepStat   5/0  
+
+== loopmem (mem.out), two equal evaluations, the first kept
+`+compile-scc-in` misses 9: one-member 6, MULTI-MEMBER 3 (distinct SCCs 3, members per SCC {2: 1, 3: 2})
+  multi-member SCCs by case: None 3
+OneStat (one-bell %done compile): pairs 3, inside 3 (hinted 3, soft only 0), OUTSIDE 0
+  NOT EVALUATED at 3 pairs: OneCallOk: D c / envb reads env (no table printed)
+  NOT EVALUATED at 3 pairs: a need at the callee (no table printed)
+MemDoneStat (member %done compile): pairs 11, inside 11 (hinted 11, soft only 0), OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 8, inside 8, outside 0; calls to a member 8 (sof & 0)
+  NOT EVALUATED at 4 pairs: OneCallOk: D c / envb reads env (no table printed)
+SweepStat (member %may / %must compile): pairs 28 (may 11, must 17; bells in progress at 28), inside 28, OUTSIDE 0
+  at members of MULTI-MEMBER SCCs: pairs 19, inside 19, outside 0
+  the multi-member SCCs, one line each: case, S, members, MemDoneStat in/out at its %done pairs, SweepStat in/out at its sweep pairs
+    None  S 1010372379  members   2  MemDoneStat   2/0    SweepStat   5/0  
+    None  S 536978044   members   3  MemDoneStat   3/0    SweepStat   7/0  
+    None  S 421115733   members   3  MemDoneStat   3/0    SweepStat   7/0  
