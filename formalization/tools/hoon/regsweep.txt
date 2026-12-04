@@ -1,0 +1,63 @@
+regsweep.txt (track X4, 2026-12-04, TEST ONLY): the sweep checks of tracks I18 and I19 on the corpus with
+registered cores, at the records as they are after I18's repair of F6 (`RinAt` in place of the clause `cole`).
+Rerun (from tools/hoon; 34 s): regcorpus.py --driver OUT/ck.hoon; sweepleaf.py L OUT/l1.hoon;
+sweepcls.py OUT/l1.hoon OUT/lib.hoon; heavy.sh 4G env RUNHOON_LIB=OUT/lib.hoon runhoonreg.sh OUT/ck.hoon 3400 > OUT/all.out
+(the two scripts are used as they are, not edited)
+
+==== 1. sweepleaf.py --sum reg=all.out
+sweepleaf.py --sum: the clauses of `SweepCallLeft` / `SweepCallLeftT` at the direct calls and
+`%mean`s of sweep compiles (`%may` / `%must` runs of `member`), by execution.
+
+comp   sweep compiles;  calls  direct calls and `%mean`s in their `+inlined` nomms
+(a)    callee outside the SCC with NO entry of `nary.cache` at the cache `+inlined` leaves
+       (`SweepCallLeft.callee` false); of those `key` at a cell memo key, `mean` at a `%mean`
+(a-run) misses `+callee-compiled` COMPILES inside `+run-shape` (asked, no entry at that moment)
+(b)    callee WITH an entry of `call.cole` (a registered bell; until track I18 the clause
+       `cole` of both records asked for none); `mem` of those the callee is a member
+(b-run) the same at the calls `+run-shape` asks the need of
+(c)    callee whose ring has a hot driver (`jet` false); `jets-hot` is `~` in every run here
+(R)    K's `RinAt` FALSE (what the branch asks since track I18 in place of `cole`: the
+       `call.cole` entry is a unit and a ring has no `jets-hot` entry), at the calls of the
+       nomms and at the calls `+run-shape` asks the need of together
+
+corpus         cases  comp  calls |   (a)  key mean  a-run |   (b)  mem  b-run | (c) | (R)
+reg               26  1768   9443 |   570    0  226    251 |  2709 1151   2709 |   0 |   0
+total             26  1768   9443 |   570    0  226    251 |  2709 1151   2709 |   0 |   0
+
+The direct calls `+run` compiles (not dropped; `%done` compiles of `member` and `+compiled-mono`):
+run    those calls;  mono  of them in `+compiled-mono`;  soft  the soft test is `&`
+(d)    callee WITH an entry of `call.cole`;  mem  of those the callee is a member of the SCC
+(d-soft) of (d) the SOFT ones: outside K's `SoftCallOk` (`env.ring c = none`, `CallNounMT`)
+(d-hot) callee whose ring has a hot driver (`RinAt` false)
+
+corpus            run  mono  soft |   (d)  mem  d-soft |  d-hot
+reg              4270    29   377 |  1238  305      42 |      0
+total            4270    29   377 |  1238  305      42 |      0
+
+first (d-soft): corpus reg, case sub, member 651928218 (in +run), callee 452845211
+smallest (a): corpus reg, case u3c, member 957569995 (%may), callee 1424649401; the member's nomm has 2 calls, its SCC 1 members
+smallest (b): corpus reg, case u3, member 587900500 (%may), callee 587900500; the member's nomm has 1 calls, its SCC 1 members
+smallest (a-run): corpus reg, case u3c, member 957569995 (in +run-shape), callee 1424649401; the member's nomm has 2 calls, its SCC 1 members
+
+==== 2. sweepcls.py --sum reg=all.out
+sweepcls.py --sum: the clauses of `SweepLeftT` that are facts of the nomm `+inlined` returns and
+of the code table, at the sweep compiles (`%may` / `%must` runs of `member`), by execution.
+Each column: FALSE / asked.  (ii) is `RsClsF` and `CallCode`, (iii) `SweepCallLeftT`.
+
+comp   sweep compiles
+ax6    (ii) `%6` nodes: `Bake.NoAx0` of both branches
+sf6    (ii) `%6` nodes: `SfClosed xcod 3` of both branches
+sf11   (ii) `%11` nodes: `SfClosed xcod 3 q`
+sfm    (ii) `%mean` nodes: `SfClosed xcod 3 q` and `SfClosed xcod 3 p`
+mp     (ii) `%mean` nodes: `MeanPure` (a cell `k` asks a code entry of the trap's bell)
+cc     (ii) direct calls: the callee has a code entry (`CodePure`; `CallCode` and the
+       `CallCode` clauses of `RsClsF` at `%12` / `%mean` together)
+jet    (iii) direct calls: the callee's ring has no hot driver
+soft   (iii) direct calls with key `~`: `SfClosed xcod 3 (made p sup)`
+void   (iii) direct calls with key `~`: `less` of the callee is not `%void`
+
+corpus     cases  comp |       ax6       sf6      sf11       sfm        mp        cc       jet      soft      void
+reg           26  1768 |   0/11074   0/11074   0/12165     0/299     0/299    0/9144    0/9144    0/9095    0/9095
+total         26  1768 |   0/11074   0/11074   0/12165     0/299     0/299    0/9144    0/9144    0/9095    0/9095
+
+No clause is false at any sweep compile.
