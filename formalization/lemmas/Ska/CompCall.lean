@@ -1,4 +1,5 @@
 import lemmas.Ska.CompLazyRun
+import lemmas.Compiler.CompSetTreapKeys
 import lemmas.Ska.FolLoop
 import lemmas.Ska.Contract
 import lemmas.Ska.CompUnproxy
@@ -359,8 +360,8 @@ instance : HoonMap FM where
   toNoun_empty _ := rfl
 
 instance : HoonMapKeys FM where
-  keys m := m.ks
-  mem_keys m k := m.ok k
+  keys m := Compiler.canonKeys m.ks
+  mem_keys m k := by rw [Compiler.mem_canonKeys]; exact m.ok k
 
 /-- A set as a list. -/
 structure LS where
@@ -368,7 +369,7 @@ structure LS where
 
 instance : HoonSet LS where
   empty := ⟨[]⟩
-  toList s := s.l
+  toList s := Compiler.canonKeys s.l
   put s x := ⟨x :: s.l⟩
   uni a b := ⟨a.l ++ b.l⟩
   isEmpty s := s.l.isEmpty
@@ -377,7 +378,7 @@ instance : HoonSet LS where
   mem_empty _ := by simp
   mem_put _ _ _ := by simp
   mem_uni _ _ _ := by simp
-  isEmpty_iff _ := by simp
+  isEmpty_iff s := by rw [Compiler.canonKeys_eq_nil]; simp
   small_iff _ := by simp
   toNoun_empty := rfl
 

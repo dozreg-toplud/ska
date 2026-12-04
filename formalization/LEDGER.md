@@ -1879,6 +1879,20 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE MODELS AGAINST THE COMPILER WITH RINGS (track X7, 2026-12-04, second session, test only;
+  `sccreal.py --reg`, `tabdump.py --reg` through `regport.py`; `Ska/SccLoopHintRegCheck.lean`,
+  `TabModelRegCheck`, `SoftAgreeRegCheck`, `CollapseRegCheck`): NO guard fails, no case dropped.
+  On `regsmall` plus a sweep of every key (the cases jam, cue, scot, mink, ream are cut; the boot
+  is analysed, not compiled): `finOkH` gives the compiler's straight at 257 of 257 `%done`
+  compiles (with a placeholder ring 99 differ: the rings are read); the 8 conjuncts of
+  `OneCalleeS` (`oneConj`) hold at all 257 (111 one-bell compiles, 48 ringed, 14 ringed with a
+  kept hint; X6's 26 witnesses are 12 callees, all inside); the table model agrees at 105 keys
+  of 20 cases (40 ringed); `SoftAgree` at 46 keys, 110 compiles.  NOT PORTED: `SndFrameCheck`
+  (rows 9, 10: it needs consecutive tables of several pokes on one state).  For the proofs: 106
+  direct calls go to a ringed callee (0 on the old corpus), so `table` must take the ring branch
+  of `RinAt`; the fragment of `collapseAgree_frag` covers 51 of 105 registered keys (221 of 241
+  before): hoon.hoon's arms carry kept hints.  Since this track the guards over `LS` / `FM` fold
+  in the pill's order (I21's `cure.patch` applied; I20's seven control guards deleted).
 - THE CLASSES, RESTATED (track N10, 2026-12-04, second session; after X5 below and X6's reruns with
   rings, `tools/hoon/regport.py`, `regport.txt`: nothing refuted).  Each change weakens a hypothesis
   of `full17_top`, whose conclusion is unchanged.  `hD.unaryKeeps`: at a key of the code table and

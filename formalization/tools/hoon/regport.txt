@@ -1,0 +1,104 @@
+regport.py (track X6, 2026-12-04): the fixed drivers of LEDGER 10.2 rerun on the REGISTERED corpus.
+Each: python3 regport.py DRIVER $S/NAME --set SET; heavy.sh 4G env RUNHOON_LIB=$S/NAME/lib.hoon
+runhoonreg.sh $S/NAME/test.hoon 2400 > $S/NAME/out.txt  ($S = scratch-2026-12-04/track-x6).
+Lines: the drivers' own summary prints (regport.py --records), the first of the two evaluations.
+
+== validation: regport.py --plain $S/plainall --set all
+[%x6fin %keys 1.357 %cole 228]
+== jettedmodel.hoon --set all (walk infos patched); per poke [%j n [tag count ..]] summed over 26 pokes:
+nb 2720 diff 0 jet 622 has 390 cm 622 untidy 0 nodat 443 tem 858 temu 0 newk 1357 newu 0 cole 390 rels 858 relu 0
+== direoff.hoon --set all
+[%done %pokes 26 %ret 0 %notok 0]
+== plantcache.hoon --set all / regsmall / small: bail %over (loom) in the first plant
+[%keys 33 %hot0 %.y]
+== hintcalls.hoon --set all (killed at 259 s in ream, exit 143): per case [%swept n f g h]
+[%boot %swept n=0 f=0 g=0 h=0]
+[%dec %swept n=2 f=1 g=0 h=0]
+[%add %swept n=4 f=3 g=0 h=0]
+[%sub %swept n=6 f=5 g=0 h=0]
+[%mul %swept n=8 f=7 g=0 h=0]
+[%lent %swept n=9 f=8 g=0 h=0]
+[%flop %swept n=10 f=9 g=0 h=0]
+[%weld %swept n=11 f=10 g=0 h=0]
+[%turn %swept n=12 f=11 g=0 h=0]
+[%sum %swept n=13 f=11 g=0 h=0]
+[%arms1 %swept n=14 f=11 g=0 h=0]
+[%arms2 %swept n=16 f=13 g=0 h=0]
+[%ucore %swept n=19 f=16 g=0 h=0]
+[%u1 %swept n=21 f=16 g=0 h=0]
+[%u2 %swept n=24 f=18 g=0 h=0]
+[%u3 %swept n=25 f=19 g=0 h=0]
+[%u3b %swept n=26 f=20 g=0 h=0]
+[%u3c %swept n=28 f=22 g=0 h=0]
+[%u4 %swept n=33 f=26 g=0 h=0]
+[%u5 %swept n=34 f=27 g=0 h=0]
+[%u6 %swept n=35 f=28 g=0 h=0]
+[%jam %swept n=68 f=60 g=0 h=0]
+[%cue %swept n=73 f=65 g=0 h=0]
+[%mink %swept n=79 f=71 g=0 h=0]
+[%scot %swept n=221 f=189 g=0 h=0]
+   %rec lines 900, %rec %ok %.n 0; %gate lines 900, %gate %ok %.n 0; %call (field calls fails) 750, 710 with a ring, 40 miss
+== onecall.hoon --set regsmall
+[%total %witnesses 26 %hot0 %.y]
+== stable.hoon --set regsmall, summed over 21 pokes: cm [231 0 0] cn [579 0 0] rr [1146 0 0], code/ring/scc %.n 0
+[ %i 20 %f %cm [21 0 0] %cn [55 0 0] %rr [116 0 0] %code %.y %ring %.y %scc %.y %clr %.n %bells 58 60 %cache 21 55 %cole 18 19 %pend 34 %hot 0 %jr [ 1.907.970.655.348.363.063.154 0 1.980.966.680.588.016.055.146 1 32.487.697.137.033.838 3 ] ]
+== ordalloc.hoon --set regsmall (keep patched: one state)
+[%done %cases 21 %dires 120 %needs 930 %parts 606]
+== unaryenv.hoon --set regsmall, %run summed over 21 pokes: code [633 0 0] need [686 0 0] sure [686 0] nary [1796 0]
+[%entries 60 %hintfree 25 %keys-with-direct-call 21 %calls 23 %hot0 %.y]
+[%doc %differs 11 %same 0 %crash 0 %no-other-need 0]
+== meancalls.hoon --set regsmall
+[ %total %pokes 21 %keys 60 %entries-with-mean 4 %traps 4 %constant 2 %in-calls 4 %constant-in-calls 2 %missing 0 ]
+== pessfinal.py: sccloop.py $S/pessfinal/base; regport.py --plain $S/pessfinal --set all --lib $S/pessfinal/base/lib.hoon;
+   run killed in ream (exit 143), cut before its case; pessfinal.py --sum:
+%done compiles: 229, pessimized: 0
+== sccwrites.hoon --set small: 48 SCCs, %sw and %sx lines 96, a %.n in 0
+== lib-assert.hoon of tabdump.py --seq: regport.py --plain $S/assert --set all --lib lib-assert.hoon
+[%x6fin %keys 1.357 %cole 228]
+== answers.hoon --set regsmall (keep patched)
+[%done %cases 21 %dires 120]
+== ringmove.py $S/ringmove-base --set fast; regport.py $S/ringmove-base/ck.hoon $S/ringmove --spec ringmove --set small --lib $S/ringmove-base/lib.hoon; ringmove.py --sum:
+across a step (cold straight of an old key before / after): step, bell, raw, optimized: pairs
+  step %u (row 27)   other %eq    %eq       350
+old keys whose ring a step changed: none
+across a jets noun (cold straight at the real call.cole / at a variant): variant, bell, raw, optimized, uniform: pairs
+  %all   other %eq    %eq    %.y      64
+  %all   other %ring  %ring  %.y     352
+  %half  other %eq    %eq    %.y     154
+  %half  other %ring  %ring  %.y     262
+  %none  other %eq    %eq    %.y     271
+  %none  other %ring  %ring  %.y     143
+  %shft  other %eq    %eq    %.y     271
+  %shft  other %ring  %ring  %.y     143
+row 8 instances (raw pair equal up to rings and not equal, both uniform): 900, of them optimized %diff: 0
+lines with a %diff or a non-uniform straight: 0
+== topopt.hoon --set all (aim 2)
+[ %x6opt %straights %ring-uni-crash-one-same-alt-chg-rchg %all ~[463 1.076 0 0 1.076 1.076 1.075 17] %ringed ~[463 463 0 0 463 463 463 17] ]
+== topfin.hoon --set all (aim 3)
+[%x6poke %boot %keys 1 %key ~[1 1 0 0 0 0] %off ~[3 0 0 0 0 0]]
+[%x6poke %dec %keys 5 %key ~[5 5 0 0 0 0] %off ~[14 0 0 0 0 0]]
+[%x6poke %add %keys 7 %key ~[7 7 0 0 0 0] %off ~[17 0 0 0 0 0]]
+[%x6poke %sub %keys 10 %key ~[10 10 0 0 0 0] %off ~[17 0 0 0 0 0]]
+[%x6poke %mul %keys 13 %key ~[13 13 0 0 0 0] %off ~[17 0 0 0 0 0]]
+[%x6poke %lent %keys 16 %key ~[16 16 0 0 0 0] %off ~[18 0 0 0 0 0]]
+[%x6poke %flop %keys 19 %key ~[19 19 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %weld %keys 22 %key ~[22 22 0 0 0 0] %off ~[18 0 0 0 0 0]]
+[%x6poke %turn %keys 25 %key ~[25 25 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %sum %keys 28 %key ~[28 28 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %arms1 %keys 29 %key ~[29 29 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %arms2 %keys 33 %key ~[33 33 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %ucore %keys 36 %key ~[36 36 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u1 %keys 38 %key ~[38 38 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u2 %keys 41 %key ~[41 41 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u3 %keys 43 %key ~[43 43 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u3b %keys 45 %key ~[45 45 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u3c %keys 49 %key ~[49 49 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u4 %keys 55 %key ~[55 55 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u5 %keys 58 %key ~[58 58 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %u6 %keys 60 %key ~[60 60 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %jam %keys 104 %key ~[104 104 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %cue %keys 110 %key ~[110 110 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %mink %keys 118 %key ~[118 118 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %scot %keys 290 %key ~[290 290 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[%x6poke %ream %keys 1.357 %key ~[1.357 1.357 0 0 0 0] %off ~[19 0 0 0 0 0]]
+[ %x6fin %pairs-ret-mono-in-old-moved %key ~[2.612 2.612 0 0 0 0] %off ~[465 0 0 0 0 0] ]
