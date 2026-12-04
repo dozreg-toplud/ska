@@ -113,19 +113,5 @@ theorem memSweepCall_of_KDM {r : RealCfg} {xs : ShapeX} {order : List Noun} {kid
     refine ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, col, sur, G2, hbrn, ?_⟩
     exact ⟨C1, C2, C3, C4, SU, hG, hQ2, by rw [hrs]; exact hS2, fun b' _ k hk => by simp at hk⟩
 
-/-- **`memSweepCall_of_KD` is `memSweepCall_of_KR` at the instance `restOK_rKD`** (track K29, at any
-kind and any bells in progress): the statement of `memSweepCall_of_KD`, proved by the generic lemma. -/
-example {μ : Type} [NestKind μ] {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
-    {nout : Noun → NeedOrd} {env : CallEnv} {SC0 : Noun} {MO0 : μ} {inl : Noun → Option Nomm} {P Pf : Noun → Prop}
-    {S : Noun} {x : GenRest} {mode : Mode} {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {keep : Bool}
-    {DN KIDS ML0 CB SCC CODE LSR JH CACHE0 b ML CACHE : Noun}
-    (hrs : r.scc = tapList S) (hPS : ∀ k ∈ tapList S, ¬ P k)
-    (hR : LoopRS r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S x) st.ml st.sure ML CACHE)
-    (h : MemSweepCallK r xs order kids nout env (RKD SC0 MO0 inl Pf) inl P S x mode top TOP st keep DN KIDS ML0 CB SCC
-      CODE LSR JH CACHE0 b ML CACHE) :
-    MemSweepCall r xs order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S x mode top TOP st keep DN KIDS ML0 CB
-      SCC CODE LSR JH CACHE0 b ML CACHE :=
-  memSweepCall_of_KR hrs hPS hR h
-
 end Compiler
 end Formalization
