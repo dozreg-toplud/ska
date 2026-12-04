@@ -5,14 +5,15 @@ import lemmas.Compiler.CompRunHintKP
 # The case `%mean` of `+run` on every goal, as a part (README Gaps 25)
 
 * `runLCHR_mean_konst`: on a constant `n` (and `snd p [%none ~]`) the model
-  at `mono` `&` is `+simple-next`, then `cmFrom`.
-* **`comp_run_mean_no`**: the case on a constant, on every goal, from
+  at either `mono` is `+simple-next`, then `cmFrom`.
+* **`comp_run_mean_no`**: the case on a constant, on every goal, at either `mono`, against any
+  model `R` at any run state `M : RunSt` (K16: the soft shape is its instance at `MS`), from
   `SoundAt` of `p` and `q`, `snd p [%none ~]`, the code entry of `b`, and
   what the part from the run of `q` takes (`CmRest`).
 * `cm_steps`: the goals of `q` and `p` meet `GInv` and the `+copy` meets
   `CopyH` (the proof of `cd_steps` with no `+re`, the trap's goal
   `[%next [[%none ~] ~] ~ prol]`).
-* **`partH_mean_no`**, **`partH_mean`**: `PartH` of `p` and `q`, `SoundAt`
+* **`partH_mean_no`** (either `mono`), **`partH_mean`** (`mono` `&`): `PartH` of `p` and `q`, `SoundAt`
   of both, `snd p [%none ~]` on a constant, the code entry of `b` when `k`
   is `some`: `PartH` of `[%mean p b q body k]`, constant or not.
 -/
@@ -30,45 +31,46 @@ variable {ctx : Noun}
 
 theorem cmGoal_bunt (prol : Nat) : cmGoal Need.none prol = CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 prol) := rfl
 
-/-- On a constant the model at `mono` `&` is `+simple-next`, then `cmFrom`. -/
-theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {p q : Nomm} {b : Bell}
-    {body : Noun} {k : Option Noun} {n : Noun} (hk : meanKonst env b k = some n) (hsp : snd p NeedOrd.none = true)
-    (goal : CGoalL CSet) (region : List Nat) :
-    (runLCHR env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      simpleNextL goal >>= cmFrom (runLCHR env snd true msup) snd p q n body Need.none region := by
-  simp only [runLCHR, hk, hsp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, cmFrom, cmTail7,
-    cmTail11, cmEpil, cmProl, cmGoal]
-  rfl
+/-- On a constant the model at either `mono` is `+simple-next`, then `cmFrom`. -/
+theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo : Bool) (msup : Option Nomm) {p q : Nomm}
+    {b : Bell} {body : Noun} {k : Option Noun} {n : Noun} (hk : meanKonst env b k = some n)
+    (hsp : snd p NeedOrd.none = true) (goal : CGoalL CSet) (region : List Nat) :
+    (runLCHR env snd mo msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
+      MT.lift (simpleNextL goal) >>= cmFrom MT (runLCHR env snd mo msup) snd p q n body Need.none region := by
+  simp only [runLCHR, hk, hsp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T, pure_bind]
+  refine congrArg (simpleNextL goal >>= ·) (funext fun nex => ?_)
+  simp only [cmFrom, cmTail7, cmTail11, lift_T, cmEpil, cmProl, cmGoal]
 
-/-- **The case `%mean` on a constant**, on every goal, at `mono` `&`. -/
-theorem comp_run_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) {E : GenRest → Prop}
+/-- **The case `%mean` on a constant**, on every goal, at either `mono` (`hXm`: the flag `mono` of
+the rest is a loobean; with a constant the test `&(mono ?=(~ konst))` is `|` at both), against any
+model `R` that runs it as `runLCHR` does (`hR`), at any state of the model. -/
+theorem comp_run_mean_no (M : RunSt) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} (snd : Nomm → NeedOrd → Bool)
+    {X : GenRest → Noun → Noun → Prop} (hXm : ∀ {x mono sup}, X x mono sup → mono = A 0 ∨ mono = A 1)
     (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun) (n : Noun) (goal : CGoalL CSet) (region : List Nat)
-    (g : Gen (TreapMap mugF)) (hk : meanKonst env b k = some n) (hcd : CodePure cod env b)
+    (g : M.σ) (hk : meanKonst env b k = some n) (hcd : CodePure cod env b)
+    (hR : R (Nomm.mean p b q body k) goal region g
+      = (M.lift (simpleNextL goal) >>= cmFrom M R snd p q n body Need.none region) g)
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
-    {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
-    (hR : ∀ nex4 g1 nex5 g2, simpleNextL goal g = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest (runLCHR env snd true msup) ctx (XM E msup) Y p q n body region Need.none nex5.laz g2.bo
-        (cfEmitG (cmEpil n body nex5.th) g2)) :
-    CompRunAtXT (runLCHR env snd true msup) ctx (XM E msup) Y (Nomm.mean p b q body k) goal region g := by
+    {Y : GenRest → GenRest → Prop} (hYk : YOkM M X Y)
+    (hC : ∀ nex4 g1 nex5 g2, simpleNextL goal (M.g g) = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
+      CmRest M R ctx X Y p q n body region Need.none nex5.laz g2.bo (M.up g (cfEmitG (cmEpil n body nex5.th) g2))) :
+    LinkM M R ctx X Y (Nomm.mean p b q body k) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
-  have hX' := hX
-  obtain ⟨hE, rfl, rfl⟩ := hX
-  rw [runLCHR_mean_konst env snd msup hk hsp]
-  obtain ⟨x', hy, hno⟩ := cm_no h7 p q b body k n goal region x hx (A 0) (unitNoun Nomm.toNoun msup) g hsq hs hsp hYk
-    hR hX'
+  rw [hR]
+  obtain ⟨x', hy, hno⟩ := cm_no M h7 p q b body k n goal region x g hx mono sup hsq hs hsp hYk hC hX
   refine ⟨x', hy, ?_⟩
   rw [← hno]
-  have hmk : nock (C mkBat (C (C b.toNoun (unitNoun id k)) (compCore g x ctx))) mkBat = some (C (A 0) n) := by
-    rw [comp_mean_konst hc hcode env b k g x (fun _ => hcd), hk]; rfl
+  have hmk : nock (C mkBat (C (C b.toNoun (unitNoun id k)) (compCore (M.g g) x ctx))) mkBat = some (C (A 0) n) := by
+    rw [comp_mean_konst hc hcode env b k (M.g g) x (fun _ => hcd), hk]; rfl
   simp only [Nomm.toNoun]
   rw [cr_disp_mean, cm_eq]
   have hD1 := mk_at
   simp only [crSubj, compCore] at hmk hno ⊢
   generalize comp.door = Dr at hmk hD1 hno ⊢
   unfold cmHead cmKonst cmTest
-  simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
+  rcases hXm hX with rfl | rfl <;> simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
 
 /-- **The steps of the constant case** from a goal with `GInv`. -/
 theorem cm_steps {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
@@ -149,37 +151,38 @@ theorem partH_mean_yes (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     fun goal g g' nex hi he => K.res goal g g' nex hi (by rwa [runLCHR_mean_none env snd msup hk] at he),
     pastAt_code h7 hcode env trivial⟩
 
-/-- **A constant, as a part.** -/
+/-- **A constant, as a part**, at either `mono` (`hXm`: the flag `mono` of the rest is a loobean). -/
 theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm} {E : GenRest → Prop} {p q : Nomm}
+    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {msup : Option Nomm}
+    {X : GenRest → Noun → Noun → Prop} (hXm : ∀ {x mono sup}, X x mono sup → mono = A 0 ∨ mono = A 1) {p q : Nomm}
     (b : Bell) (body : Noun) (k : Option Noun) (n : Noun) {region : List Nat} (hk : meanKonst env b k = some n)
-    (hcd : CodePure cod env b) {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
-    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCHR env snd true msup))
-    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCHR env snd true msup))
+    (hcd : CodePure cod env b) {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
+    (P : PartRTR env msup ctx X Y p region (runLCHR env snd mo msup))
+    (Q : PartRTR env msup ctx X Y q region (runLCHR env snd mo msup))
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true) :
-    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd true msup) := by
+    PartRTR env msup ctx X Y (Nomm.mean p b q body k) region (runLCHR env snd mo msup) := by
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, pastAt_code h7 hcode env trivial⟩
-  · refine comp_run_mean_no h7 hcode env snd msup p q b body k n goal region g hk hcd hsq hs hsp hYk
-      (fun nex4 g1 nex5 g2 e0 e1 => ?_)
+  · refine comp_run_mean_no MT h7 hcode env snd hXm p q b body k n goal region g hk hcd
+      (by rw [runLCHR_mean_konst env snd mo msup hk hsp]) hsq hs hsp (yOkM_T hYk) (fun nex4 g1 nex5 g2 e0 e1 => ?_)
     obtain ⟨iq, K⟩ := cm_steps (n := n) (body := body) Q.res P.res hi e0 e1
     exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => P.link _ _ (K n1 g5 n2 g6 e3 e4).1,
       fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4).2 n3 g8 e5).1⟩
-  · rw [runLCHR_mean_konst env snd msup hk hsp] at he
+  · rw [runLCHR_mean_konst env snd mo msup hk hsp, lift_T] at he
     obtain ⟨nex0, g1, e0, he⟩ := bind_some he
-    simp only [cmFrom] at he
+    simp only [cmFrom, lift_T] at he
     obtain ⟨nex1, g2, e1, he⟩ := bind_some he
     obtain ⟨epil, g4, e3, he⟩ := bind_some he
     rw [cf_emit_g] at e3
     simp only [Option.some.injEq, Prod.mk.injEq] at e3
     obtain ⟨rfl, rfl⟩ := e3
-    simp only [cmTail7] at he
+    simp only [cmTail7, lift_T] at he
     obtain ⟨n1, g5, e4, he⟩ := bind_some he
     obtain ⟨n2, g6, e5, he⟩ := bind_some he
     obtain ⟨prol, g7, e6, he⟩ := bind_some he
     rw [cf_emit_g] at e6
     simp only [Option.some.injEq, Prod.mk.injEq] at e6
     obtain ⟨rfl, rfl⟩ := e6
-    simp only [cmTail11] at he
+    simp only [cmTail11, lift_T] at he
     obtain ⟨n3, g8, e7, e8⟩ := bind_some he
     obtain ⟨-, K⟩ := cm_steps (n := n) (body := body) Q.res P.res hi e0 e1
     have K2 := (K n1 g5 n2 g6 e4 e5).2 n3 g8 e7
@@ -212,7 +215,7 @@ theorem partH_mean (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
       cases k with
       | none => simp [meanKonst] at hk
       | some _ => rfl
-    exact partH_mean_no h7 hcode b body k n hk (hcd hks) hYk P Q hsq hs (hsp (by rw [hk]; rfl))
+    exact partH_mean_no h7 hcode (fun h => Or.inl h.2.1) b body k n hk (hcd hks) hYk P Q hsq hs (hsp (by rw [hk]; rfl))
 
 end Compiler
 end Formalization

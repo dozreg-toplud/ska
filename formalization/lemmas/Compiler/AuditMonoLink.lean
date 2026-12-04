@@ -14,6 +14,7 @@ import lemmas.Compiler.CompMonoLinkTop6
 import lemmas.Compiler.CompSccOfSweepMiss
 import lemmas.Compiler.CompMonoLinkRing
 import lemmas.Compiler.CompRunSoftChain2
+import lemmas.Compiler.CompRunSoftKept
 import lemmas.Compiler.CompRingNeed
 import lemmas.Ska.CompRingCheck
 import lemmas.Glue.UnaryGate8
@@ -201,3 +202,7 @@ that one's imports light. -/
 #print axioms Formalization.SkaModel.Glue.codeRingAt_of_good
 #print axioms Formalization.SkaModel.Glue.unaryOut_of_gate8
 #print axioms Formalization.SkaModel.Glue.unaryOutR_of_gate8
+#print axioms Formalization.Compiler.crxts_n11d_kept
+#print axioms Formalization.Compiler.crxts_mean_konst
+#print axioms Formalization.Compiler.comp_run_mean_no
+#print axioms Formalization.Compiler.partH_mean_no
