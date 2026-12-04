@@ -52,3 +52,47 @@ calls with `sof` `|` at them: 0
   sureq  & at 20 of 20
   sure   & at 20 of 20
   nosoft & at 20 of 20
+
+Track K30, the purity of the callee and the test of the drop (line 3966) at every keyless
+direct call that `+run` compiled at `mono` `|`, at ALL the one-bell compiles with a soft event
+(softclass.txt; `class` is its verdict):
+  pure   `pure:(~(got by code.long-ska) b-callee)`               (env.pure c)
+  goal   the tag of the goal
+  noneq  `(none-equivalent laz.goal)` at a `%next` goal, `|` at another
+  drop   the test of the drop: the call is DROPPED               (crdDrop (env.pure c) goal)
+  sof    `sof` at the call, `-` when the call is dropped (no push of `sof`)
+  K27    the clause K27 wrote holds: the goal is %done, or the callee is not pure
+
+case        bell      callee  class  pure  goal  noneq drop  sof  K27
+hs1    129365660  1538205751  NOT    |     next  |     |     &    &
+hs1   1421064212  1538205751  NOT    |     next  |     |     &    &
+hs2   1316669386  1522796146  member |     done  |     |     &    &
+hm1   2063817775   912584566  member |     done  |     |     &    &
+hm1    248513146   912584566  member |     done  |     |     &    &
+hm2   1522881647    12448393  member |     done  |     |     &    &
+hm2    536186990    12448393  member |     done  |     |     &    &
+hy1    491671193   459928390  member |     done  |     |     &    &
+hy1    622218161   459928390  member |     done  |     |     &    &
+hm3    686563649  1918017067  member |     done  |     |     &    &
+hm3   1107145361  1918017067  member |     done  |     |     &    &
+ho1   2043370862  1245727792  member |     done  |     |     &    &
+hm4     20245840  1564839656  member |     done  |     |     &    &
+hm4   1076242272  1564839656  member |     done  |     |     &    &
+hm5   1479970148  1696401731  member |     done  |     |     &    &
+hm5   1997613251  1696401731  member |     done  |     |     &    &
+hm6   1569873151    98430955  member |     done  |     |     &    &
+hm6   1786491342    98430955  member |     done  |     |     &    &
+hm7    192371759  1345977611  member |     done  |     |     &    &
+hm7    249486256  1345977611  member |     done  |     |     &    &
+hm8   2101709202  1262323931  member |     done  |     |     &    &
+hm8   1986445681  1262323931  member |     done  |     |     &    &
+
+keyless direct calls at the 22 compiles: 22; under a goal that is not %done: 2
+  the callee is pure: 0 of 22 (at the compiles outside the class: 0)
+  the call is dropped: 0 of 22
+  the clause of K27 (goal %done, or callee not pure) holds: 22 of 22
+
+The conjuncts of the first table at the soft calls of the compiles OUTSIDE the class (track K30):
+case        bell      callee  done   shape  code   norin  inscc  HIT    same   need   sureq  sure   nosoft
+hs1    129365660  1538205751  |      &      &      &      |      |      |      &      &      &      &     
+hs1   1421064212  1538205751  |      &      &      &      |      &      &      &      &      &      &     
