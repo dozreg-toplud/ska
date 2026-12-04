@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompCopyLink
+import lemmas.Compiler.CompRunStDef
 import lemmas.Hoon.ListsMore
 
 /-!
@@ -272,102 +273,148 @@ def mdT (x : GenRest) (ctx SUR GI B TH LAZ : Noun) (o o' : Nat) (ned : Need) (so
   C mdLoop (C ned.toNoun (C mdGate (C (C (A o') (C SUR GI)) (C (A o) (C B (C (C TH (C som LAZ))
     (C comp.door (C (genNoun g x) ctx))))))))
 
-/-- The loop of `+mede` is `medeLoop`, where the block `o'` is not a key of
-`soft`. -/
-theorem md_loop (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' : Nat)
-    (hs : x.SoftOut o') : ∀ (ned : Need) (som : Noun) (g : Gen (TreapMap mugF)),
-    nock (mdT x ctx SUR GI B TH LAZ o o' ned som g) mdLoop
-      = (medeLoop o' som ned g).map fun p => genNoun p.2 x := by
+/-- **The constant fits the need**: no `+crash-need` in `+mede`'s loop (a cell wherever the need
+is `^` or `%both`). -/
+def MedeFits : Noun → Need → Prop
+  | Noun.cell a b, Need.pair p q => MedeFits a p ∧ MedeFits b q
+  | Noun.cell a b, Need.both _ h t => MedeFits a h ∧ MedeFits b t
+  | Noun.atom _, Need.pair _ _ => False
+  | Noun.atom _, Need.both _ _ _ => False
+  | _, _ => True
+
+/-- **The loop of `+mede` on the state `M`** (Hoon `+mede`, the loop of its gate), with the model
+`cr` of `+crash-need` on an immediate: `medeLoop` at `MT` with `crashNeed` (`medeLoopM_T`),
+`medeLoopS` at `MS` with `crashNeedS` (`medeLoopM_S`, `CompKernSoft.lean`). -/
+def medeLoopM (M : RunSt) (cr : Nat → Need → M.M Unit) (o : Nat) : Noun → Need → M.M Unit
+  | _, Need.none => pure ()
+  | som, Need.this r => M.lift (addOps o [Pole.imm som r])
+  | Noun.atom n, Need.pair p q => cr n (Need.pair p q)
+  | Noun.cell a b, Need.pair p q => do medeLoopM M cr o a p; medeLoopM M cr o b q
+  | Noun.atom n, Need.both r h t => cr n (Need.both r h t)
+  | Noun.cell a b, Need.both r h t => do
+      M.lift (addOps o [Pole.imm (C a b) r])
+      medeLoopM M cr o a h
+      medeLoopM M cr o b t
+
+theorem medeLoopM_T (o : Nat) : ∀ (ned : Need) (som : Noun),
+    medeLoopM MT (fun n ned => crashNeed o (Sum.inl n) ned) o som ned = medeLoop o som ned := by
+  intro ned
+  induction ned with
+  | none => intro som; simp only [medeLoopM, medeLoop]
+  | this r => intro som; simp only [medeLoopM, medeLoop, lift_T]
+  | pair p q ihp ihq => intro som; cases som <;> simp only [medeLoopM, medeLoop, ihp, ihq]
+  | both r h t ihh iht => intro som; cases som <;> simp only [medeLoopM, medeLoop, ihh, iht, lift_T]
+
+/-- `+crash-need` of an immediate where the block is not a key of `soft`, in the form the loop of
+`+mede` asks at `MT`. -/
+theorem crn_T (hc : CompIn ctx) (x : GenRest) (o : Nat) (hs : x.SoftOut o) (g : Gen (TreapMap mugF)) (n : Nat)
+    (ned : Need) :
+    nock (C crnBat (C (C (A o) (C (crnAtomNoun (Sum.inl n)) ned.toNoun)) (compCore g x ctx))) crnBat
+      = (crashNeed o (Sum.inl n) ned g).map fun p => genNoun p.2 x :=
+  (comp_crash_need hc x g o (Sum.inl n) ned (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+
+/-- **The loop of `+mede`** on any state `M` (track K19; it was on the `Gen` at a block that is
+not a key of `soft`): `medeLoopM` with the model `cr` of `+crash-need`, whose link `hcn` is asked
+under `Q` only, at a call where `Q` holds or the constant fits the need (`MedeFits`: no
+`+crash-need` is reached).  At `MT` `Q` is `x.SoftOut o'`; at `MS` it is `True`. -/
+theorem md_loop (M : RunSt) (hc : CompIn ctx) (x : GenRest) (SUR GI B TH LAZ : Noun) (o o' : Nat)
+    (cr : Nat → Need → M.M Unit) (Q : Prop)
+    (hcn : Q → ∀ (s : M.σ) (n : Nat) (ned : Need),
+      nock (C crnBat (C (C (A o') (C (crnAtomNoun (Sum.inl n)) ned.toNoun)) (compCore (M.g s) (M.out s x) ctx))) crnBat
+        = (cr n ned s).map fun p => genNoun (M.g p.2) (M.out p.2 x)) :
+    ∀ (ned : Need) (som : Noun) (s : M.σ), (Q ∨ MedeFits som ned) →
+    nock (mdT (M.out s x) ctx SUR GI B TH LAZ o o' ned som (M.g s)) mdLoop
+      = (medeLoopM M cr o' som ned s).map fun p => genNoun (M.g p.2) (M.out p.2 x) := by
   have hD2 := comp_add_ops_at
   have hD4 := comp_crn_at
   intro ned
   induction ned with
   | none =>
-    intro som g
+    intro som s hs
     nock_open mdLoop
-    simp [nock_exec, mdT, Need.toNoun, Tag.none, medeLoop, pure, StateT.pure]
+    simp [nock_exec, mdT, Need.toNoun, Tag.none, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, pure, StateT.pure]
   | this r =>
-    intro som g
-    have hao := comp_add_ops x hc g o' [Pole.imm som r]
+    intro som s hs
+    have hao := comp_add_ops (M.out s x) hc (M.g s) o' [Pole.imm som r]
     simp only [listNoun, Pole.toNoun, Tag.imm] at hao
     simp only [compCore] at hao
     unfold mdT
     nock_open mdLoop
     generalize comp.door = Dr at hD2 hD4 hao ⊢
-    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, medeLoop, hD2, comp_add_ops_arm, hao]
+    simp [nock_exec, Need.toNoun, Tag.none, Tag.this, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD2, comp_add_ops_arm, hao]
   | pair p q ihp ihq =>
-    intro som g
+    intro som s hs
     obtain ⟨u, v, hp⟩ := cd_need_cell p
     cases som with
     | atom n =>
-      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+      have hcr := hcn (hs.resolve_right (by simp [MedeFits])) s n (Need.pair p q)
       simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
       unfold mdT
       nock_open mdLoop
       generalize comp.door = Dr at hD2 hD4 hcr ⊢
-      simp [nock_exec, Need.toNoun, hp, Tag.none, Tag.this, medeLoop, hD4, comp_crn_arm, hcr]
+      simp [nock_exec, Need.toNoun, hp, Tag.none, Tag.this, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD4, comp_crn_arm, hcr]
     | cell a b =>
-      have h1 := ihp a g
+      have h1 := ihp a s (hs.imp id fun h => by simp only [MedeFits] at h; exact h.1)
       simp only [mdT, Need.toNoun, hp] at h1
-      cases e1 : medeLoop o' a p g with
+      cases e1 : medeLoopM M cr o' a p s with
       | none =>
         rw [e1] at h1
         nock_open mdLoop
-        simp [nock_exec, mdT, Need.toNoun, hp, Tag.none, Tag.this, medeLoop, h1, e1, bind,
+        simp [nock_exec, mdT, Need.toNoun, hp, Tag.none, Tag.this, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, h1, e1, bind,
           StateT.bind]
       | some r1 =>
-        obtain ⟨u1, g1⟩ := r1
+        obtain ⟨u1, s1⟩ := r1
         rw [e1] at h1
-        have h2 := ihq b g1
+        have h2 := ihq b s1 (hs.imp id fun h => by simp only [MedeFits] at h; exact h.2)
         simp only [mdT, Need.toNoun] at h2
         nock_open mdLoop
-        simp [nock_exec, mdT, Need.toNoun, hp, Tag.none, Tag.this, medeLoop, h1, e1, h2, bind,
+        simp [nock_exec, mdT, Need.toNoun, hp, Tag.none, Tag.this, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, h1, e1, h2, bind,
           StateT.bind]
   | both r h t ihh iht =>
-    intro som g
+    intro som s hs
     cases som with
     | atom n =>
-      have hcr := (comp_crash_need hc x g o' (Sum.inl n) (Need.both r h t) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+      have hcr := hcn (hs.resolve_right (by simp [MedeFits])) s n (Need.both r h t)
       simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
       unfold mdT
       nock_open mdLoop
       generalize comp.door = Dr at hD2 hD4 hcr ⊢
-      simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoop, hD4, comp_crn_arm,
+      simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD4, comp_crn_arm,
         hcr]
     | cell a b =>
-      have hao := comp_add_ops x hc g o' [Pole.imm (C a b) r]
+      have hao := comp_add_ops (M.out s x) hc (M.g s) o' [Pole.imm (C a b) r]
       simp only [listNoun, Pole.toNoun, Tag.imm] at hao
       simp only [compCore] at hao
-      cases e0 : addOps (Map := TreapMap mugF) o' [Pole.imm (C a b) r] g with
+      cases e0 : addOps (Map := TreapMap mugF) o' [Pole.imm (C a b) r] (M.g s) with
       | none =>
         rw [e0] at hao
         unfold mdT
         nock_open mdLoop
         generalize comp.door = Dr at hD2 hD4 hao ⊢
-        simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoop, hD2, comp_add_ops_arm,
+        simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD2, comp_add_ops_arm,
           hao, e0, bind, StateT.bind]
       | some r0 =>
         obtain ⟨u0, g0⟩ := r0
         rw [e0] at hao
-        have h1 := ihh a g0
-        simp only [mdT] at h1
-        cases e1 : medeLoop o' a h g0 with
+        have h1 := ihh a (M.up s g0) (hs.imp id fun h => by simp only [MedeFits] at h; exact h.1)
+        simp only [mdT, M.g_up, M.out_up] at h1
+        cases e1 : medeLoopM M cr o' a h (M.up s g0) with
         | none =>
           rw [e1] at h1
           unfold mdT
           nock_open mdLoop
           generalize comp.door = Dr at hD2 hD4 hao h1 ⊢
-          simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoop, hD2, comp_add_ops_arm,
+          simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD2, comp_add_ops_arm,
             hao, e0, h1, e1, bind, StateT.bind]
         | some r1 =>
-          obtain ⟨u1, g1⟩ := r1
+          obtain ⟨u1, s1⟩ := r1
           rw [e1] at h1
-          have h2 := iht b g1
+          have h2 := iht b s1 (hs.imp id fun h => by simp only [MedeFits] at h; exact h.2)
           simp only [mdT] at h2
           unfold mdT
           nock_open mdLoop
           generalize comp.door = Dr at hD2 hD4 hao h1 h2 ⊢
-          simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoop, hD2, comp_add_ops_arm,
+          simp [nock_exec, Need.toNoun, Tag.none, Tag.this, Tag.both, medeLoopM, RunSt.lift_apply, M.g_up, M.out_up, Option.map_map, Function.comp_def, hD2, comp_add_ops_arm,
             hao, e0, h1, e1, h2, bind, StateT.bind]
 
 /-- The arm `sure-require-look` builds its gate. -/
@@ -375,32 +422,38 @@ theorem comp_srl_arm (d : Noun) : nock d srlArm =
     some (C srlBat (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) d)) := by
   unfold srlArm; simp only [nock_exec]
 
-/-- The gate of `+mede`: `gen` set to `gen-init`, `+sure-require-look` of
-`sur`, then the loop on its need. -/
-theorem md_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 B TH LAZ : Noun)
-    (o o' : Nat) (som : Noun) (sur : Sure CSet) (g : Gen (TreapMap mugF)) (hs : x.SoftOut o')
+/-- The gate of `+mede` on any state `M`: `gen` set to `gen-init`, `+sure-require-look` of `sur`,
+then the loop on its need (`md_loop`). -/
+theorem md_gate (M : RunSt) (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (G0 B TH LAZ : Noun)
+    (o o' : Nat) (som : Noun) (sur : Sure CSet) (s : M.σ) (cr : Nat → Need → M.M Unit) (Q : Prop)
+    (hcn : Q → ∀ (s : M.σ) (n : Nat) (ned : Need),
+      nock (C crnBat (C (C (A o') (C (crnAtomNoun (Sum.inl n)) ned.toNoun)) (compCore (M.g s) (M.out s x) ctx))) crnBat
+        = (cr n ned s).map fun p => genNoun (M.g p.2) (M.out p.2 x))
+    (hs : ∀ ned g1, sureRequireLook sur (M.g s) = some (ned, g1) → Q ∨ MedeFits som ned)
     (h0 : ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0) :
-    nock (C mdGate (C (C (A o') (C sur.toNoun (genNoun g x)))
+    nock (C mdGate (C (C (A o') (C sur.toNoun (genNoun (M.g s) (M.out s x))))
       (C (A o) (C B (C (C TH (C som LAZ)) (C comp.door (C G0 ctx))))))) mdGate
-      = ((do let ned ← sureRequireLook sur; medeLoop o' som ned : CM (TreapMap mugF) Unit) g).map
-        fun p => genNoun p.2 x := by
-  have hsrl := comp_sure_require_look (x := x) hc hl g sur h0
+      = ((do let ned ← M.lift (sureRequireLook sur); medeLoopM M cr o' som ned : M.M Unit) s).map
+        fun p => genNoun (M.g p.2) (M.out p.2 x) := by
+  have hsrl := comp_sure_require_look (x := M.out s x) hc hl (M.g s) sur h0
   have hD := comp_srl_at
   simp only [compCore] at hsrl
-  cases e : sureRequireLook sur g with
+  cases e : sureRequireLook sur (M.g s) with
   | none =>
     rw [e] at hsrl
     nock_open mdGate
     generalize comp.door = Dr at hD hsrl ⊢
-    simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind]
+    simp [nock_exec, hD, comp_srl_arm, hsrl, e, bind, StateT.bind, RunSt.lift_apply]
   | some p =>
     obtain ⟨ned, g1⟩ := p
     rw [e] at hsrl
-    have hlp := md_loop hc x sur.toNoun (genNoun g x) B TH LAZ o o' hs ned som g1
+    have hlp := md_loop M hc x sur.toNoun (genNoun (M.g s) (M.out s x)) B TH LAZ o o' cr Q hcn ned som (M.up s g1)
+      (hs ned g1 e)
     unfold mdT at hlp
+    simp only [M.g_up, M.out_up] at hlp
     nock_open mdGate
     generalize comp.door = Dr at hD hsrl hlp ⊢
-    simp [nock_exec, hD, comp_srl_arm, hsrl, e, hlp, bind, StateT.bind]
+    simp [nock_exec, hD, comp_srl_arm, hsrl, e, hlp, bind, StateT.bind, RunSt.lift_apply]
 
 /-! ## `+mede`
 
@@ -441,8 +494,12 @@ theorem comp_mede (hc : CompIn ctx) (hl : CompLib ctx) (hm : CompMolds ctx) (x :
   simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop] at he
   have hd : (cfEmitG ⟨[], [], Termin.hop th⟩ g).drop = g.drop := by unfold cfEmitG; split <;> rfl
   obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x)
-  have hgate := md_gate hc hl x (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x) mdBat th.toNoun
-    (lazyNoun laz) g.bo g.bo som laz (cfEmitG ⟨[], [], Termin.hop th⟩ g) hs h0
+  have hgate := md_gate MT hc hl x (genNoun (cfEmitG ⟨[], [], Termin.hop th⟩ g) x) mdBat th.toNoun
+    (lazyNoun laz) g.bo g.bo som laz (cfEmitG ⟨[], [], Termin.hop th⟩ g)
+    (fun n ned => crashNeed g.bo (Sum.inl n) ned) (x.SoftOut g.bo) (fun hs s n ned => crn_T hc x g.bo hs s n ned)
+    (fun _ _ _ => Or.inl hs) h0
+  rw [lift_T] at hgate
+  simp only [medeLoopM_T] at hgate
   have hD1 := comp_drop_at
   have hD2 := comp_emit_at
   have hD3 := comp_wl_at

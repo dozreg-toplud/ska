@@ -133,6 +133,18 @@ def CompRunAt (ctx : Noun) (n : Nomm) (goal : CGoalL CSet) (region : List Nat)
     nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup (compCore g x ctx)) crDol
       = (runL n goal region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x)
 
+/-- **`CompRunAt` at ANY rest** (track K19): for a case of `+run` that does not read `soft.gen`
+(`%0`; `%1` under `%done` / `%pick`), so that one proof serves the rest with no soft key
+(`CompRunAny.at`) and the rest of a soft run (`crxts_of_any`, `CompRunSoftChain2.lean`). -/
+def CompRunAny (ctx : Noun) (n : Nomm) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) : Prop :=
+  ∀ (x : GenRest) (mono sup : Noun),
+    nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup (compCore g x ctx)) crDol
+      = (runL n goal region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x)
+
+theorem CompRunAny.at {ctx : Noun} {n : Nomm} {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
+    (h : CompRunAny ctx n goal region g) : CompRunAt ctx n goal region g := fun x mono sup _ => h x mono sup
+
 /-! ## `+simple-next` -/
 
 theorem cr_re_at : slot? 3538943 comp.door = some comp.re.arm := comp_re_at
@@ -227,9 +239,9 @@ theorem cr_sn_shape (gl : CGoal CSet) (hlok : crLokOk gl) (g : Gen (TreapMap mug
 axis is `1`. -/
 theorem comp_run_n0 (h7 : slot? 7 ctx = some compK) (ax : Nat) (gl : CGoal CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hlok : crLokOk gl) :
-    CompRunAt ctx (Nomm.n0 ax) (CGoal.toL gl) region g := by
+    CompRunAny ctx (Nomm.n0 ax) (CGoal.toL gl) region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  intro x mono sup _
+  intro x mono sup
   simp only [Nomm.toNoun]
   rw [cr_disp_n0]
   by_cases h0 : ax = 0
@@ -370,14 +382,16 @@ theorem comp_md_arm (d : Noun) : nock d mdArm =
 the branch of `0` or `1` (or `(bomb ~)`), `%next` is `+mede`. -/
 theorem comp_run_n1 (h7 : slot? 7 ctx = some compK) (k : Noun) (gl : CGoal CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) (hlok : crLokOk gl) :
-    CompRunAt ctx (Nomm.n1 k) (CGoal.toL gl) region g := by
+    ∀ (x : GenRest) (mono sup : Noun), (∀ laz th, gl = CGoal.next laz th → x.SoftOut g.bo) →
+      nock (crSubj mono (Nomm.n1 k).toNoun (CGoal.toL gl).toNoun (listNoun A region) sup (compCore g x ctx)) crDol
+        = (runL (Nomm.n1 k) (CGoal.toL gl) region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
   obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx
   simp only [Nomm.toNoun]
   rw [cr_disp_n1]
   cases gl with
   | next laz th =>
-    have hmd := comp_mede hc hl hm x g th k laz (hx g.bo) hlok
+    have hmd := comp_mede hc hl hm x g th k laz (hx laz th rfl) hlok
     have hD := comp_md_at
     simp only [compCore, Jmp.toNoun] at hmd ⊢
     generalize comp.door = Dr at hmd hD ⊢
