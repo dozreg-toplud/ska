@@ -40,8 +40,8 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
       (Nomm.n11d 0x746f7073 (Nomm.n1 s)
         (Nomm.n2 (Nomm.n11d 0x746f7073 (Nomm.n1 s) (Nomm.n0 1) body) (Nomm.n1 k) (some (b, Option.none))) body)
       goal region g :=
-  crx_of_xt_eq ((comp_run_hint_tab h7 hcode ht env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region
-    (by simpa [HintCallsC] using callOkTG_of_T (callOkT_of (fun _ => rfl) hb))
+  crx_of_xt_eq ((comp_run_hint_tab (mo := true) h7 hcode ht env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region
+    (by simpa [HintCallsC, CallOkMo] using callOkTG_of_T (callOkT_of (fun _ => rfl) hb))
     (by intro b' m; simp [hintBells] at m; subst m; exact ⟨_, hm⟩)).link goal g hi)
 
 /-- **The arm of a `!:` gate**, `|=(a=* ?@(a 0 +($(a +.a))))`, as the
@@ -72,8 +72,8 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     (F B0 B2 B3 : Noun) (b : Bell) (hb : CallOk env cod ctx E (some spotArmSub) (Nomm.n0 1) (Nomm.n1 F) b)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup) (spotArm F b B0 B2 B3) goal region g :=
-  crx_of_xt_eq (comp_run_hint_anaX h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region
-    (by simp only [spotArm, HintCallsC, and_true, true_and]; exact callOkTG_of_T (callOkT_of (fun _ => rfl) hb)) goal g hi)
+  crx_of_xt_eq (comp_run_hint_anaX (mo := true) h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region
+    (by simp only [spotArm, HintCallsC, CallOkMo, and_true, true_and]; exact callOkTG_of_T (callOkT_of (fun _ => rfl) hb)) goal g hi)
 
 /-- **A scry with a kept spot in its path**, `[12 [1 r] [11 [%spot [1 s]] [0 3]]]`
 (the dumped `c04` of `tools/hoon/hintdump.hoon` has this shape), on every
@@ -83,7 +83,7 @@ example (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = som
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
     CompRunAtX (runLCHR env (sfSnd cod) true msup) ctx (XM E msup)
       (Nomm.n12 (Nomm.n1 r) (Nomm.n11d 0x746f7073 (Nomm.n1 s) (Nomm.n0 3) body)) goal region g :=
-  crx_of_xt_eq (comp_run_hint_anaX h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region (by simp [HintCallsC]) goal g hi)
+  crx_of_xt_eq (comp_run_hint_anaX (mo := true) h7 hcode hana env E (· = ·) (fun _ => yOk_eq _) _ rfl msup region (by simp [HintCallsC]) goal g hi)
 
 
 end Compiler

@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompSccOfSoft
 import lemmas.Compiler.CompInlinedL4
+import lemmas.Compiler.CompRunHintMeanClass
 
 /-! # `OneRunS` from the gate `+inlined` at a closed `sccs.cache` and the run link (track K17)
 
@@ -136,6 +137,41 @@ theorem oneRunS_of_run {code : Bell → Option Nomm} {calls : Bell → Bell → 
   rcases hall b.toNoun (by rw [tapList_setOne]; exact List.mem_singleton.2 rfl) with ⟨v, hv, -⟩ | ⟨-, hg⟩
   · rw [hst] at hv; cases hv
   · exact hg
+
+/-- **`hrun` of `oneRunS_of_run` from the class theorem at `mono` `|`** (K18): on a nomm of the
+class `HintOkM` whose direct calls meet `CallOkTNG` at `E` / `ExtE E` (`HintCallsM false`: `sof`
+false or a memo key at every direct call, a constant at every `%mean`) and whose kept hints meet
+`SoundAt` (`HintSoundM`), the pill's `+run` at `mono` `|` from the entry state is the hinted run
+`runLCHR envb snd false ~`, threading the rest. -/
+theorem hrun_hint {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (E : GenRest → Prop) (nm : Nomm) (hn : HintOkM nm = true)
+    (hd : HintCallsM false envb cod ctx E (ExtE E) Option.none nm) (hs : HintSoundM envb ctx snd nm) :
+    CompRunAtXT (runLCHR envb snd false Option.none) ctx (XN E Option.none) (ExtE E) nm CGoalL.done [] genEntry :=
+  (comp_run_hintM h7 hcode envb snd E (ExtE E)
+    (fun msup => yOk_xmo msup (fun x => ⟨ext_refl x, id⟩) (fun h1 h2 => ⟨ext_trans h1.1 h2.1, fun h => h2.2 (h1.2 h)⟩)
+      (fun hx h => ext_noSoft hx h.1) (fun hE h => h.2 hE)) nm hn Option.none [] hd hs).link CGoalL.done genEntry rfl
+
+/-- **`OneRunS` at a callee of the class `HintOkM` whose run has no soft event** (K18): `hrun` of
+`oneRunS_of_run` is the class theorem at `mono` `|` (`hrun_hint`) at `E := EMD ..`.  What is left:
+the state facts (`InlGateSt`, `hcoh`), the calls of the nomm at the rests of the loop (`hd`), the
+kept hints (`hs`), and the model equation `hsim` between `runLCS2` and `runLCHR .. false`. -/
+theorem oneRunS_of_hint {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {CODE JETS CALLS CALL JH SC0 MO0 : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (env envb : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (P Pf : Noun → Prop) (hPb : ¬ P b.toNoun)
+    (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm)
+    (hcoh : ∀ x, RKD SC0 MO0 inl Pf x → InlCoh code calls (hotOf CALL JH) single (· = SC0) x.cache)
+    (st : St Noun NeedOrd) (hst : st.sure b.toNoun = none) (hn : HintOkM nm = true)
+    (hd : ∀ x : GenRest, AgreeIP env P x → RKD SC0 MO0 inl Pf x →
+      HintCallsM false envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
+        (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x) (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st x))
+        Option.none nm)
+    (hs : HintSoundM envb (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) snd nm)
+    (hsim : runLCS2 (S := CSet) (Map := TreapMap mugF) envb snd Option.none nm CGoalL.done [] (GenSf.ofGen genEntry)
+      = (runLCHR envb snd false Option.none nm CGoalL.done [] genEntry).map embS) :
+    OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf :=
+  oneRunS_of_run G env envb snd b nm P Pf hPb hsc hinl hcoh st hst _ hsim fun x hA hR =>
+    hrun_hint rfl (by simp [memDCtx, nock_exec]) envb snd _ nm hn (hd x hA hR) hs
 
 end Compiler
 end Formalization

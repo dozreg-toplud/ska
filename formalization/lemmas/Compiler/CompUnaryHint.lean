@@ -53,14 +53,14 @@ theorem cu_gate_hintM (FUNC SCC CODE LSR JH CACHE NM CA V : Noun) (env : CallEnv
     (hcsi : nock (cuTC (cuSam FUNC SCC CODE LSR JH CACHE)) cuCsi = some (C NM CA))
     (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (hY : ∀ msup, YOk (XM E msup) Y) (hE0 : E (cuRest CA))
     (hn : HintOkM n = true) (hana : CodeAna CODE)
-    (hd : HintCallsM env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Y Option.none n) :
+    (hd : HintCallsM true env CODE (cuCtx FUNC SCC CODE LSR JH NM) E Y Option.none n) :
     ∃ x', Y (cuRest CA) x' ∧ nock (C cuGB (C (cuSam FUNC SCC CODE LSR JH CACHE) compK)) cuGB
       = (finishLUR (S := CSet) (Map := TreapMap mugF) (runLCHR env (sfSnd CODE) true Option.none) n).map
           fun st => C (C st.toNoun NM) x'.cache := by
   have h7 : slot? 7 (cuCtx FUNC SCC CODE LSR JH NM) = some compK := rfl
   have hcode : slot? 52 (cuCtx FUNC SCC CODE LSR JH NM) = some CODE := by simp [cuCtx, nock_exec]
   exact cu_gate_dirTG FUNC SCC CODE LSR JH CACHE NM CA V env n E Y (hY Option.none) hE0
-    (comp_run_hint_anaM h7 hcode hana env E Y hY n hn Option.none [] hd) hcsi hgot hv
+    (comp_run_hint_anaM (mo := true) h7 hcode hana env E Y hY n hn Option.none [] hd) hcsi hgot hv
 
 /-! ## The callees under hints -/
 
@@ -159,7 +159,7 @@ theorem hintCallsM_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
       (∀ b ∈ meanBells n, ∃ c, codeOf CODE b = some c) →
       (∀ b ∈ hintKeyBells n, ∃ nb, env.need b = some nb ∧ CallAt env R ctx x0 b nb) →
       (∀ m, ms = some m → Bake.NoAx0 m ∧ ∀ b ∈ hintBells m, ∃ c, codeOf CODE b = some c) →
-      HintCallsM env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
+      HintCallsM true env CODE ctx (EnvE env R x0) (ExtE (EnvE env R x0)) ms n
   | ms, Nomm.cons p q, hn, hb, hm, hk, hms => by
     simp only [HintOkM, Bool.and_eq_true] at hn
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
@@ -275,7 +275,7 @@ theorem hintCallsM_of_E {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : Call
     simp only [HintOkM, Bool.and_eq_true] at hn
     simp only [hintBells, List.mem_append] at hb; simp only [meanBells, List.mem_append] at hm
     simp only [hintKeyBells, List.mem_append] at hk
-    refine ⟨fun hks => ?_,
+    refine ⟨⟨fun hks => ?_, nofun⟩,
       hintCallsM_of_E h7 hcode hana he hcl hjh ms p hn.1 (fun b h => hb b (Or.inl h))
         (fun b h => hm b (Or.inr (Or.inl h))) (fun b h => hk b (Or.inl h)) hms,
       hintCallsM_of_E h7 hcode hana he hcl hjh ms q hn.2 (fun b h => hb b (Or.inr h))

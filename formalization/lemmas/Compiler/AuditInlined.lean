@@ -39,3 +39,9 @@ open Formalization Formalization.Compiler
 #print axioms singleScc_addsTo
 #print axioms inlCoh_of_M
 #print axioms inlCohM_jets
+#print axioms hrun_hint
+#print axioms oneRunS_of_hint
+#print axioms partH_n2_key
+#print axioms partH_mean
+#print axioms res_n2_directNR
+#print axioms comp_run_hintM

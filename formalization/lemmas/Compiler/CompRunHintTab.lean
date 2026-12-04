@@ -155,9 +155,9 @@ theorem hintSound_of_tab (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
 
 /-- **The callees of a member of the class have nomm entries**, from
 `CodeAna` and the code entries of its calls (`CallOk` in `HintCallsC`). -/
-theorem entries_of_calls {cod : Noun} {env : CallEnv} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
+theorem entries_of_calls {mo : Bool} {cod : Noun} {env : CallEnv} {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
     (hana : CodeAna cod) :
-    ∀ (n : Nomm), HintOkC n = true → ∀ (ms : Option Nomm), HintCallsC env cod ctx E Y ms n →
+    ∀ (n : Nomm), HintOkC n = true → ∀ (ms : Option Nomm), HintCallsC mo env cod ctx E Y ms n →
       ∀ b ∈ hintBells n, ∃ m, nommOf cod b = some m
   | Nomm.cons p q, h, ms, hc, b, hb => by
     simp only [HintOkC, Bool.and_eq_true] at h; simp only [HintCallsC] at hc
@@ -174,7 +174,7 @@ theorem entries_of_calls {cod : Noun} {env : CallEnv} {E : GenRest → Prop} {Y 
     simp only [hintBells, List.mem_cons, List.mem_append] at hb
     rcases hb with e | e | e
     · subst e
-      obtain ⟨V, hg, -⟩ := hc.1.1
+      obtain ⟨V, hg, -⟩ := (callOkMo_code hc.1).1
       exact (sofBell_code hana hg).1
     · exact entries_of_calls hana p h.1 ms hc.2.1 b e
     · exact entries_of_calls hana q h.2 ms hc.2.2 b e
@@ -221,33 +221,33 @@ theorem entries_of_calls {cod : Noun} {env : CallEnv} {E : GenRest → Prop} {Y 
 closed for `+sound-far` and nomm entries for the callees of `n` in place of
 `HintSoundC`. -/
 theorem comp_run_hint_tab (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (ht : SfTable (nommOf cod)) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkC n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC env cod ctx E Y msup n)
+    (ht : SfTable (nommOf cod)) (env : CallEnv) {mo : Bool} (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XMo mo E msup) Y) (n : Nomm) (hn : HintOkC n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC mo env cod ctx E Y msup n)
     (he : ∀ b ∈ hintBells n, ∃ m, nommOf cod b = some m) :
-    PartRTR env msup ctx (XM E msup) Y n region (runLCHR env (sfSnd cod) true msup) :=
+    PartRTR env msup ctx (XMo mo E msup) Y n region (runLCHR env (sfSnd cod) mo msup) :=
   comp_run_hintC h7 hcode env (sfSnd cod) E Y hY n hn msup region hd
     (hintSound_of_tab h7 hcode ht n (noAx0_of_hintC n hn) he)
 
 /-- **The run link with hints, from the facts of the analysis**: every
 member of `HintOkC` whose direct calls (under hints too) meet `CallOk` is a
-a threaded part (`PartRTR`, any `Y` with `YOk`) at `XM E msup` against `runLCHR env (sfSnd cod) true msup`, given
+a threaded part (`PartRTR`, any `Y` with `YOk`) at `XMo mo E msup` against `runLCHR env (sfSnd cod) mo msup` (either `mono`, K18), given
 `CodeAna cod` of the code table. -/
 theorem comp_run_hint_ana (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkC n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC env cod ctx E Y msup n) :
-    PartRTR env msup ctx (XM E msup) Y n region (runLCHR env (sfSnd cod) true msup) :=
+    (hana : CodeAna cod) (env : CallEnv) {mo : Bool} (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XMo mo E msup) Y) (n : Nomm) (hn : HintOkC n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC mo env cod ctx E Y msup n) :
+    PartRTR env msup ctx (XMo mo E msup) Y n region (runLCHR env (sfSnd cod) mo msup) :=
   comp_run_hint_tab h7 hcode (sfTable_code hana) env E Y hY n hn msup region hd
     (entries_of_calls hana n hn msup hd)
 
 /-- **`comp_run_hint_ana` on every goal with `GInv`.** -/
 theorem comp_run_hint_anaX (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (hana : CodeAna cod) (env : CallEnv) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
-    (hY : ∀ msup, YOk (XM E msup) Y) (n : Nomm) (hn : HintOkC n = true)
-    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC env cod ctx E Y msup n)
+    (hana : CodeAna cod) (env : CallEnv) {mo : Bool} (E : GenRest → Prop) (Y : GenRest → GenRest → Prop)
+    (hY : ∀ msup, YOk (XMo mo E msup) Y) (n : Nomm) (hn : HintOkC n = true)
+    (msup : Option Nomm) (region : List Nat) (hd : HintCallsC mo env cod ctx E Y msup n)
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hi : GInv g goal) :
-    CompRunAtXT (runLCHR env (sfSnd cod) true msup) ctx (XM E msup) Y n goal region g :=
+    CompRunAtXT (runLCHR env (sfSnd cod) mo msup) ctx (XMo mo E msup) Y n goal region g :=
   (comp_run_hint_ana h7 hcode hana env E Y hY n hn msup region hd).link goal g hi
 
 end Compiler

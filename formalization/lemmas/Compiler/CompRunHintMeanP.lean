@@ -193,29 +193,39 @@ theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
       · exact rg r e
       · left; omega⟩
 
-/-- **The case `%mean` as a threaded part**, constant or not, at `mono` `&` (any `Y` with `YOk`, K12;
-`PartH` by `partH_iff` at `Y = (· = ·)`): the threaded parts of `p` and `q`, `SoundAt` of both,
-`snd p [%none ~]` on a constant, the code entry of `b` when `k` is `some`, the code of the calls in
-`p`, `q`. -/
+/-- **The case `%mean` as a threaded part**, at either `mono` (K18: one statement over `mo`), any
+`Y` with `YOk` (K12; `PartH` by `partH_iff` at `Y = (· = ·)` and `&`): the threaded parts of `p` and
+`q`, `SoundAt` of both, `snd p [%none ~]` on a constant, the code entry of `b` when `k` is `some`,
+the code of the calls in `p`, `q`.  At `&` constant or not; at `|` ONLY with a constant (`hcd.2`:
+with no constant `+run` at `mono` `|` defers the `%mean` through `soft.gen`, and `runLCHR` is
+`none` there). -/
 theorem partH_mean (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm} {E : GenRest → Prop} {p q : Nomm}
-    {Y : GenRest → GenRest → Prop} (hYk : YOk (XM E msup) Y)
+    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {msup : Option Nomm} {E : GenRest → Prop} {p q : Nomm}
+    {Y : GenRest → GenRest → Prop} (hYk : YOk (XMo mo E msup) Y)
     (b : Bell) (body : Noun) (k : Option Noun) {region : List Nat}
-    (hcd : k.isSome = true → CodePure cod env b)
-    (P : PartRTR env msup ctx (XM E msup) Y p region (runLCHR env snd true msup))
-    (Q : PartRTR env msup ctx (XM E msup) Y q region (runLCHR env snd true msup))
+    (hcd : (k.isSome = true → CodePure cod env b) ∧ (mo = false → (meanKonst env b k).isSome = true))
+    (P : PartRTR env msup ctx (XMo mo E msup) Y p region (runLCHR env snd mo msup))
+    (Q : PartRTR env msup ctx (XMo mo E msup) Y q region (runLCHR env snd mo msup))
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p)
     (hsp : (meanKonst env b k).isSome = true → snd p NeedOrd.none = true)
     (hcp : CallCode cod env p) (hcq : CallCode cod env q) :
-    PartRTR env msup ctx (XM E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd true msup) := by
+    PartRTR env msup ctx (XMo mo E msup) Y (Nomm.mean p b q body k) region (runLCHR env snd mo msup) := by
+  have hXm : ∀ {x : GenRest} {mono sup : Noun}, XMo mo E msup x mono sup → mono = A 0 ∨ mono = A 1 := fun h => by
+    have hm := (xMo_iff.1 h).2.1
+    cases mo
+    · exact Or.inr hm
+    · exact Or.inl hm
   cases hk : meanKonst env b k with
-  | none => exact partH_mean_yes h7 hcode hYk b body k hk hcd P Q hsq hcp hcq
+  | none =>
+    cases mo with
+    | true => exact partH_mean_yes h7 hcode hYk b body k hk hcd.1 P Q hsq hcp hcq
+    | false => have h := hcd.2 rfl; rw [hk] at h; cases h
   | some n =>
     have hks : k.isSome = true := by
       cases k with
       | none => simp [meanKonst] at hk
       | some _ => rfl
-    exact partH_mean_no h7 hcode (fun h => Or.inl h.2.1) b body k n hk (hcd hks) hYk P Q hsq hs (hsp (by rw [hk]; rfl))
+    exact partH_mean_no h7 hcode hXm b body k n hk (hcd.1 hks) hYk P Q hsq hs (hsp (by rw [hk]; rfl))
 
 end Compiler
 end Formalization
