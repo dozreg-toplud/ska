@@ -1,0 +1,85 @@
+sofpush.py --sum: the push of `sof` at every direct call compiled at `mono` `|`, corpus sccreal.py OUT --hint
+run: exit 0; prints [%k22 ..]: 80 (both evaluations of runhoon.sh)
+
+The four gates were asked eagerly at every one of them; the run did not crash, so each
+returned at each call (also where the Hoon would not have asked it).
+
+count  nokey sof   s     t     hp    hq    eq    void  hot   sur  
+   66  &     &     |     &     |     |     &     |     |     &    
+   10  &     |     |     |     |     |     &     |     |     &    
+    2  &     |     &     |     |     |     &     |     |     &    
+    2  &     |     &     &     |     |     &     |     |     &    
+
+eq  false (sof is not &(nokey !s |(t hp hq))):            0
+void true (less.b-callee is %void):                       0
+hot  true (ring with a hot driver, b-sur [%none ~]):       0
+sur  false (b-sur is not +callee-sure of the callee):     0
+sof | at no key, by +sound & (s):                         4
+sof | at no key, +sound | and all three | (t hp hq):      10
+sof & (a soft call):                                      66
+at a memo key (sof | with no test):                       0
+
+----
+sofpush.py --sum: the push of `sof` at every direct call compiled at `mono` `|`, corpus sccreal.py OUT
+run: exit 0; prints [%k22 ..]: 180 (both evaluations of runhoon.sh)
+
+The four gates were asked eagerly at every one of them; the run did not crash, so each
+returned at each call (also where the Hoon would not have asked it).
+
+count  nokey sof   s     t     hp    hq    eq    void  hot   sur  
+  100  &     |     &     |     |     |     &     |     |     &    
+   64  &     |     |     |     |     |     &     |     |     &    
+   12  &     &     |     &     |     |     &     |     |     &    
+    4  &     |     &     &     |     |     &     |     |     &    
+
+eq  false (sof is not &(nokey !s |(t hp hq))):            0
+void true (less.b-callee is %void):                       0
+hot  true (ring with a hot driver, b-sur [%none ~]):       0
+sur  false (b-sur is not +callee-sure of the callee):     0
+sof | at no key, by +sound & (s):                         104
+sof | at no key, +sound | and all three | (t hp hq):      64
+sof & (a soft call):                                      12
+at a memo key (sof | with no test):                       0
+
+----
+sofpush.py --sum: the push of `sof` at every direct call compiled at `mono` `|`, corpus calleecomp.py OUT
+run: exit 0; prints [%k22 ..]: 690 (both evaluations of runhoon.sh)
+
+The four gates were asked eagerly at every one of them; the run did not crash, so each
+returned at each call (also where the Hoon would not have asked it).
+
+count  nokey sof   s     t     hp    hq    eq    void  hot   sur  
+  394  &     |     |     |     |     |     &     |     |     &    
+  280  &     |     &     |     |     |     &     |     |     &    
+   12  &     &     |     &     |     |     &     |     |     &    
+    4  &     |     &     &     |     |     &     |     |     &    
+
+eq  false (sof is not &(nokey !s |(t hp hq))):            0
+void true (less.b-callee is %void):                       0
+hot  true (ring with a hot driver, b-sur [%none ~]):       0
+sur  false (b-sur is not +callee-sure of the callee):     0
+sof | at no key, by +sound & (s):                         284
+sof | at no key, +sound | and all three | (t hp hq):      394
+sof & (a soft call):                                      12
+at a memo key (sof | with no test):                       0
+
+----
+sofpush.py --sum: the push of `sof` at every direct call compiled at `mono` `|`, corpus hintcalls.hoon
+run: exit 0; prints [%k22 ..]: 236 (both evaluations of runhoon.sh)
+
+The four gates were asked eagerly at every one of them; the run did not crash, so each
+returned at each call (also where the Hoon would not have asked it).
+
+count  nokey sof   s     t     hp    hq    eq    void  hot   sur  
+  126  &     |     |     |     |     |     &     |     |     &    
+   98  &     |     &     |     |     |     &     |     |     &    
+   12  |     |     &     |     |     |     &     |     |     &    
+
+eq  false (sof is not &(nokey !s |(t hp hq))):            0
+void true (less.b-callee is %void):                       0
+hot  true (ring with a hot driver, b-sur [%none ~]):       0
+sur  false (b-sur is not +callee-sure of the callee):     0
+sof | at no key, by +sound & (s):                         98
+sof | at no key, +sound | and all three | (t hp hq):      126
+sof & (a soft call):                                      0
+at a memo key (sof | with no test):                       12

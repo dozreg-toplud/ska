@@ -1692,6 +1692,18 @@ alone.  Left: (i) `InlGateSt.inlM` and `hcoh` (N2: the entries clause in `RInl`)
 WITH a direct call (4 of the 11): `hd` needs the induction hypothesis `CCBelowD`, which
 `OneCalleeS` does not pass to `OneRunS` (the statement change is in the K21 report, section 5),
 and `callOkTN_of_IP` at `CallOkTNG`; (iii) the 22 compiles with a soft event.
+K22 (2026-12-04), K21's 5.4: THE VALUE OF THE PILL'S PUSH OF `sof` IS A THEOREM
+(`Compiler/CompSofValue.lean`).  `sof_value` (`CompSofPush.lean`): the push is
+`!s && (t || hinted p || hinted q)` at any `mono`, any noun at `rin`; `sof_test`: it is the model's
+`sofTest (sfSnd CODE) env.cod sure` where `+sound-far` returns in the model; `sof_off`,
+`sofRetN_of_ana`: `SofRetN` and its ring form (the `sof` field of `CallNounMTG .. (A 1) (A 1)`) from
+the model fact `env.sof .. = false`, `CodeAna`, the code entries, `SoundFarRet`, and `SofIsTest`
+(`env.sof` IS the test at that call: `CallEnv.sof` is a free function, so this equation is the one
+static fact left; for the table's environments it is `sofT_eq` of `Glue/TabOf.lean`).  The model
+reads a crash of the three gates as `|` where the pill crashes: excluded by the static facts, and
+on 593 direct calls of four corpora no gate crashes when asked eagerly (`tools/hoon/sofpush.txt`).
+`SofRetN` can now leave `MemCallOk` (the edit is in the K22 report, section 4; not made, the
+`CompSccOf*` files were held).
 
 ### 10.3 What is KNOWN FALSE, and at which input
 `hC : CompLeaves16 Ar (refS D) D FM FN I17 (Rd17 Ar)`:

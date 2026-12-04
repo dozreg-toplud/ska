@@ -146,7 +146,8 @@ def SofRetG (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (p q : Nomm) (b : 
     nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C RIN (C PV (crSubj (A 0) (crdN p q b) goalN regionN
       (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some SOF
 
-/-- **`sof_push` with `rin` any noun** (the push never reads `rin`). -/
+/-- **`sof_push` with `rin` any noun** (the push never reads `rin`: `sof_value` with the value
+forgotten). -/
 theorem sof_pushG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
     (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) (RIN : Noun)
     (hcp : CallCode cod env p) (hcq : CallCode cod env q)
@@ -156,23 +157,7 @@ theorem sof_pushG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52
   obtain ⟨t, ht⟩ := hns
   obtain ⟨hp, ehp⟩ := hinted_code p hcp
   obtain ⟨hq, ehq⟩ := hinted_code q hcq
-  have hdp := hd_gateR cod env p hp hcp ehp
-  have hdq := hd_gateR cod env q hq hcq ehq
-  have hK := compK_hd
-  have hN := compK_ns
-  have hM := comp_made_at
-  have hS := comp_sound_at
-  refine ⟨loob (!s && (t || hp || hq)), fun g SV SN PV goalN regionN => ?_⟩
-  have hsnd := snd_gate h7 hcode g x (made p msup).toNoun nb.toNoun
-  have hmd := made_gate (compCore g x ctx) p msup
-  rw [hs] at hsnd
-  simp only [compCore] at hsnd hmd
-  unfold crDKc6
-  simp only [compCore]
-  generalize comp.door = Dr at hM hS hsnd hmd ⊢
-  cases s <;> cases t <;> cases hp <;> cases hq <;>
-    simp [nock_exec, crSubj, Bell.toNoun, h7, hcode, hK, hN, hM, hS, hd_arm, ns_arm, snd_arm, madArm, hsnd,
-      hmd, hdp, hdq, ht, loob]
+  exact ⟨_, sof_value h7 hcode env msup p q b nb (env.sure b) x (A 0) RIN hcp hcq hs ht ehp ehq⟩
 
 /-- `SofAll` with the push of `sof` on the subject with the callee's ring. -/
 def SofAllG (env : CallEnv) (ctx : Noun) (x : GenRest) : Option Nomm → Nomm → Prop

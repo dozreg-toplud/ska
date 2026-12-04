@@ -22,8 +22,10 @@ So `SofRet` (`CompUnaryDir.lean`) comes down to two facts on the arms of
 
 * `snd_arm`, `sf_arm`, `ns_arm`: the arms build their gates.
 * `snd_gate`: `+sound` is `+sound-far` on `code.long-ska` at depth `3`.
+* **`sof_value`**: the VALUE of the push, `!s && (t || hinted p || hinted q)`, at any `mono`, any
+  noun at `rin`, any `b-sur`, from the loobeans `s` of `+sound-far` and `t` of `+need-soft`.
 * **`sof_push`**: `SofRet` from `SoundFarRet`, `NeedSoftRet` and the code
-  entries of the callees of `p` and `q`.
+  entries of the callees of `p` and `q` (`sof_value` with the value forgotten).
 -/
 
 namespace Formalization
@@ -81,31 +83,27 @@ theorem sof_key (k sur RIN mono : Noun) (nb : NeedOrd) (msup : Option Nomm) (p q
   generalize comp.door = Dr at hM hS ⊢
   simp [nock_exec, crSubj, unitNoun, loob]
 
-/-- **The push of `sof` returns** (`SofRet`) when `+sound-far` returns on
-`(made p sup)` and `b-ned`, `+need-soft` returns on `b-ned`, `b-sur`,
-`less.b-callee`, and the callees of `p` and `q` have their code entries
-(`+hinted`, `hd_gateR`).  Its value is `!s && (t || hinted p || hinted q)`,
-the same on every state, at every memo key of the call. -/
-theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
-    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) {key : Option Noun}
-    (hcp : CallCode cod env p) (hcq : CallCode cod env q)
-    (hsf : SoundFarRet (made p msup) nb cod) (hns : NeedSoftRet nb (env.sure b) b.less) :
-    SofRet env msup ctx p q b nb x key := by
-  obtain ⟨s, hs⟩ := hsf
-  obtain ⟨t, ht⟩ := hns
-  obtain ⟨hp, ehp⟩ := hinted_code p hcp
-  obtain ⟨hq, ehq⟩ := hinted_code q hcq
+/-- **The value of the push of `sof`** with no memo key (lines 4001 to 4008), at any `mono`, any
+noun `RIN` at `rin` (the push never reads it) and any `b-sur` `sur`: when `+sound-far` gives the
+loobean `s` on `(made p sup)` and `b-ned`, `+need-soft` gives `t` on `b-ned`, `sur`,
+`less.b-callee`, and `+hinted` gives `hp`, `hq` on `p`, `q` (`hd_gateR`, on callees with their code
+entries), the push gives `!s && (t || hp || hq)`, on every state.  At a memo key it is `|`
+(`sof_key`). -/
+theorem sof_value (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb sur : NeedOrd) (x : GenRest) (mono RIN : Noun)
+    (hcp : CallCode cod env p) (hcq : CallCode cod env q) {s t hp hq : Bool}
+    (hs : nock (C sfBat (C (C (made p msup).toNoun (C nb.toNoun (C cod (A 3)))) compK)) sfBat = some (loob s))
+    (ht : nock (C nsBat (C (C nb.toNoun (C sur.toNoun b.less.toNoun)) compK)) nsBat = some (loob t))
+    (ehp : hinted env.cod p = some hp) (ehq : hinted env.cod q = some hq)
+    (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun) :
+    nock (C sur.toNoun (C SV (C SN (C nb.toNoun (C RIN (C PV (crSubj mono (crdN p q b) goalN regionN
+      (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (loob (!s && (t || hp || hq))) := by
   have hdp := hd_gateR cod env p hp hcp ehp
   have hdq := hd_gateR cod env q hq hcq ehq
   have hK := compK_hd
   have hN := compK_ns
   have hM := comp_made_at
   have hS := comp_sound_at
-  cases key with
-  | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb msup p q b g x⟩
-  | none =>
-  refine ⟨loob (!s && (t || hp || hq)), fun g SV SN PV goalN regionN => ?_⟩
-  rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl]
   have hsnd := snd_gate h7 hcode g x (made p msup).toNoun nb.toNoun
   have hmd := made_gate (compCore g x ctx) p msup
   rw [hs] at hsnd
@@ -116,6 +114,24 @@ theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 
   cases s <;> cases t <;> cases hp <;> cases hq <;>
     simp [nock_exec, crSubj, Bell.toNoun, h7, hcode, hK, hN, hM, hS, hd_arm, ns_arm, snd_arm, madArm, hsnd,
       hmd, hdp, hdq, ht, loob]
+
+/-- **The push of `sof` returns** (`SofRet`) when `+sound-far` returns on
+`(made p sup)` and `b-ned`, `+need-soft` returns on `b-ned`, `b-sur`,
+`less.b-callee`, and the callees of `p` and `q` have their code entries
+(`+hinted`, `hd_gateR`).  Its value is `!s && (t || hinted p || hinted q)`
+(`sof_value`), the same on every state, at every memo key of the call. -/
+theorem sof_push (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (env : CallEnv)
+    (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd) (x : GenRest) {key : Option Noun}
+    (hcp : CallCode cod env p) (hcq : CallCode cod env q)
+    (hsf : SoundFarRet (made p msup) nb cod) (hns : NeedSoftRet nb (env.sure b) b.less) :
+    SofRet env msup ctx p q b nb x key := by
+  obtain ⟨s, hs⟩ := hsf
+  obtain ⟨t, ht⟩ := hns
+  obtain ⟨hp, ehp⟩ := hinted_code p hcp
+  obtain ⟨hq, ehq⟩ := hinted_code q hcq
+  cases key with
+  | some k => exact ⟨loob false, fun g => sof_key k _ _ _ nb msup p q b g x⟩
+  | none => exact ⟨_, sof_value h7 hcode env msup p q b nb (env.sure b) x (A 0) (A 0) hcp hcq hs ht ehp ehq⟩
 
 /-! ## Every call -/
 
