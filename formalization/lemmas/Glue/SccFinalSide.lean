@@ -481,25 +481,28 @@ record's environment `envT` (`agreeE_putOne`) when the cache of the member's run
 in progress (`hag`, a PILL LINK: K's run keeps `QK`), `SURE'` is the `+put:by` of the bell's `sure`
 (`hputS`: the premise `hput` of `csi_gate_one_soft`), and `envT` reads the need of the model's
 straight and that `sure` at the bell (`hneed`, `hsure`: MODEL FACTS, the one-bell twins of
-`LoopEnvIs`; at the table's witnesses they are the last two conjuncts of `Glue.OneAnsT`). -/
+`LoopEnvIs`; at the table's witnesses they are the last two conjuncts of `Glue.OneAnsT`).
+Track I24: at any `+sound` test `snd` of the model's finish (it was `snP st.long`; K's record
+`OneCalleeS` of the bell names its own), and `hgate`, `hrk`, `hag` are THEOREMS from that record
+(`Glue.sccRet_of_oneCalleeS`: K's run link `OneRunS` at no bell in progress). -/
 theorem sccRet_one {SC0 : Noun} {inl : Noun → Option Nomm} {envT : Comp.CallEnv} {st : PSt} {sc : FinMap Bell Unit}
     {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (cape : Cape) (DATA FOL : Noun)
     (hone : FinMap.setNoun sc = setOne (C (C cape.toNoun DATA) FOL))
-    (nm : Nomm) (env : Comp.CallEnv) (ord : NeedOrd) (C1 C2 C3 C4 SURE SURE' : Noun)
+    (nm : Nomm) (env : Comp.CallEnv) (snd : Nomm → NeedOrd → Bool) (ord : NeedOrd) (C1 C2 C3 C4 SURE SURE' : Noun)
     (hgate : nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL))
         (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
-      = (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+      = (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
           (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).bind fun s =>
           (putF mugF (C (C cape.toNoun DATA) FOL) s.toNoun C1).map fun NARYU =>
             C (C (C (C (C cape.toNoun DATA) FOL) s.toNoun) (C (A 0) (A 0))) (cacheN NARYU C2 C3 C4 SURE'))
     (hmap : IsMap mugF C1)
-    (hfin : (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+    (hfin : (Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape DATA))).isSome)
     (hrk : Compiler.RK SC0 inl (cuRest (cacheN C1 C2 C3 C4 SURE)))
     (hsc : getF mugF (C (C cape.toNoun DATA) FOL) SC0 = some (C (A 0) (setOne (C (C cape.toNoun DATA) FOL))))
     (hag : AgreeIP envT (fun k => k = C (C cape.toNoun DATA) FOL) (cuRest (cacheN C1 C2 C3 C4 SURE)))
     (sur : NeedOrd) (hputS : putF mugF (C (C cape.toNoun DATA) FOL) sur.toNoun SURE = some SURE')
-    (hneed : ∀ s, Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+    (hneed : ∀ s, Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env snd TreapMap.tap nm ord cape
       (fun n => Comp.bakeNeed n (Sock.mk cape DATA)) = some s → envT.need ⟨Sock.mk cape DATA, FOL⟩ = some s.need)
     (hsure : envT.sure ⟨Sock.mk cape DATA, FOL⟩ = sur) :
     SccRet SC0 inl envT st sc c0 := by

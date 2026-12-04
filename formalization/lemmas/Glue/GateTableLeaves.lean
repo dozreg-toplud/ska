@@ -142,6 +142,89 @@ structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Be
           (Compiler.inlSt L.code) ht (InSc sc) (ht b.toNoun) (FinMap.setNoun (sccSet L.code b)) P Pf x NR CR
           r xs order kids nout COLE
 
+/-- **An SCC that is one bell** (track I24: cut out of the proof of `table_of_leaves`): the bell is
+the key, the list of the SCC is the key alone, and if the key calls itself in the model's table it
+does in the noun `calls`. -/
+theorem one_self {L : LongB FinMap} {b : Bell} {n : Noun}
+    (hn : FinMap.setNoun (sccSet L.code b) = C n (C (A 0) (A 0))) :
+    b.toNoun = n ∧ sccL L b = [b.toNoun] ∧ (callsP L b b = true → CalleeIn (callsNoun L) n n) := by
+  have hl : sccL L b = [n] := by
+    show tapList (FinMap.setNoun (sccSet L.code b)) = [n]
+    rw [hn]
+    exact tapList_setOne n
+  obtain ⟨m, hm⟩ := sccL_bell (L := L) (b := b) (k := n) (by rw [hl]; exact List.mem_singleton.2 rfl)
+  have hmm : m.toNoun ∈ sccL L b := by rw [hl, hm]; exact List.mem_singleton.2 rfl
+  have hself := inScc_self (mem_sccL.1 hmm)
+  have hbn : b.toNoun = n := by
+    have h1 := mem_sccL.2 hself
+    rw [hl] at h1
+    exact List.mem_singleton.1 h1
+  subst hbn
+  refine ⟨rfl, hl, fun hcp => ?_⟩
+  obtain ⟨eb, hbk⟩ := hself.1
+  have hcx : FinMap.get eb.calls b = some () := by
+    cases hg : FinMap.get eb.calls b with
+    | none => simp [callsP, hbk, hg] at hcp
+    | some u => cases u; rfl
+  exact ⟨FinMap.setNoun eb.calls, (FinMap.get_toNoun _ _ _ _).2 ⟨b, eb, hbk, rfl, rfl⟩,
+    (FinMap.has_setNoun _ _).2 ⟨b, hcx, rfl⟩⟩
+
+/-- **An SCC of one bell that does not call itself is a `doneT` bell** (track I24): the premises of
+the one-bell case of the gate (`SccCase.one`) on the model's table (`one_self`; a self call in the
+model is one in the noun, which `NoSelfCall` excludes). -/
+theorem doneT_of_one {L : LongB FinMap} {b : Bell} {n : Noun}
+    (hn : FinMap.setNoun (sccSet L.code b) = setOne n) (hself : NoSelfCall n (callsNoun L)) :
+    b.toNoun = n ∧ doneT L b = true := by
+  obtain ⟨hbn, hl, hcall⟩ := one_self (L := L) (b := b) (n := n) hn
+  refine ⟨hbn, ?_⟩
+  cases hcp : callsP L b b with
+  | false => simp [doneT, hl, hcp]
+  | true =>
+    exfalso
+    obtain ⟨v, hG, hH⟩ := hcall hcp
+    have hgf := getF_some (pgoodK_calls L).1 hG
+    rcases hself with h0 | ⟨CB, h1, -, hno⟩
+    · rw [hgf] at h0; cases h0
+    · rw [hgf] at h1
+      simp only [Option.some.injEq, Noun.cell.injEq, true_and] at h1
+      exact hno (h1 ▸ hH)
+
+open Classical in
+/-- **K's record `OneCalleeS` of a `doneT` bell with an `sccs.cache` entry, from the leaves** (track
+I24: the one-bell half of `table_of_leaves`, cut out so that the gate's own one-bell case reads the
+same record, `sccRet_of_oneCalleeS`): in the class `OneCls` by `oneCalleeS_tab` (N5) from the leaf
+`ans`, outside it the leaf `oneOut`. -/
+theorem oneCalleeS_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)}
+    {JETS CALL COLE MO0 h : Noun} {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    (G : InlGateSt code calls single (codeNoun flagsOf L.code) JETS (callsNoun L) CALL (A 0) (sccsNoun sc)
+      (Compiler.inlSt L.code))
+    (hana : CodeAna (codeNoun flagsOf L.code))
+    (hcs : slot? 190 (C JETS (callsNoun L)) = some COLE) (hcm : IsMap mugF COLE)
+    (hring : ∀ c, RinOk (ringOf COLE c))
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (htrap : TrapCalls L.code) (hFL : FlagsLoob flagsOf L.code)
+    (hsi : SccsIs L.code sc) (hcl : SccsClosedM L.code sc)
+    (lv : TableLeaves cf L sc JETS COLE MO0 h sof) {ht : Noun → Nat}
+    (hR : HtRank (sccsNoun sc) (callsNoun L) ht) (hS : HtScc (sccsNoun sc) ht) {b' : Bell} (hb' : InSc sc b')
+    (hd : doneT L b' = true) :
+    OneCalleeS (envTab cf L COLE h sof) (sccsNoun sc) MO0 (codeNoun flagsOf L.code) JETS (callsNoun L) (A 0)
+      (Compiler.inlSt L.code) ht (InSc sc) b' := by
+  obtain ⟨S, hbs⟩ := hb'
+  by_cases hc : OneCls cf L COLE h b'
+  · obtain ⟨cape, DATA, FOL, e, nm, fuel, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
+      hnoar, hsur, hfin, hneed⟩ := lv.ans b' ⟨S, hbs⟩ hd hc
+    have hst := (tabOf_done cf L h hd).1
+    have hd1 : sccL L b' = [b'.toNoun] := by
+      have hd' := hd
+      unfold doneT at hd'
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
+      exact hd'.1
+    obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
+    exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
+      hst he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
+      (hc e nm he hn)
+  · exact lv.oneOut ht hR hS b' ⟨S, hbs⟩ hd hc
+
 open Classical in
 /-- **The field `table` of `GateRest8` and of `GateRestH` at the table's witnesses, from the
 leaves**: at `env := envTab cf L COLE h sof`, `inl := inlSt L.code`, `D := InSc sc` and
@@ -173,21 +256,8 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
   obtain ⟨S, hbs⟩ := hb'
   cases hd : doneT L b' with
   | true =>
-    refine Or.inl (Or.inr ?_)
-    by_cases hc : OneCls cf L COLE h b'
-    · obtain ⟨cape, DATA, FOL, e, nm, fuel, nex, g1, ord, nedF, g2, st, hb, he, hn, hrunL, hcol, hargs,
-        hnoar, hsur, hfin, hneed⟩ := lv.ans b' ⟨S, hbs⟩ hd hc
-      have hst := (tabOf_done cf L h hd).1
-      have hd1 : sccL L b' = [b'.toNoun] := by
-        have hd' := hd
-        unfold doneT at hd'
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hd'
-        exact hd'.1
-      obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
-      exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
-        hst he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
-        (hc e nm he hn)
-    · exact lv.oneOut ht hR hS b' ⟨S, hbs⟩ hd hc
+    exact Or.inl (Or.inr (oneCalleeS_of_leaves cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl lv hR hS
+      ⟨S, hbs⟩ hd))
   | false =>
     have hSeq := hsi _ S hbs
     subst hSeq
@@ -195,31 +265,12 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
         ∃ n, FinMap.setNoun (sccSet L.code b') = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun L) n n := by
       by_cases hx : ∃ n, FinMap.setNoun (sccSet L.code b') = C n (C (A 0) (A 0))
       · obtain ⟨n, hn⟩ := hx
-        refine Or.inr ⟨n, hn, ?_⟩
-        have hl : sccL L b' = [n] := by
-          show tapList (FinMap.setNoun (sccSet L.code b')) = [n]
-          rw [hn]
-          exact tapList_setOne n
-        obtain ⟨m, hm⟩ := sccL_bell (L := L) (b := b') (k := n) (by rw [hl]; exact List.mem_singleton.2 rfl)
-        have hmm : m.toNoun ∈ sccL L b' := by rw [hl, hm]; exact List.mem_singleton.2 rfl
-        have hself := inScc_self (mem_sccL.1 hmm)
-        have hbn : b'.toNoun = n := by
-          have h1 := mem_sccL.2 hself
-          rw [hl] at h1
-          exact List.mem_singleton.1 h1
-        subst hbn
-        have hcp : callsP L b' b' = true := by
-          have hd' := hd
-          unfold doneT at hd'
-          rw [hl] at hd'
-          simpa using hd'
-        obtain ⟨eb, hbk⟩ := hself.1
-        have hcx : FinMap.get eb.calls b' = some () := by
-          cases hg : FinMap.get eb.calls b' with
-          | none => simp [callsP, hbk, hg] at hcp
-          | some u => cases u; rfl
-        exact ⟨FinMap.setNoun eb.calls, (FinMap.get_toNoun _ _ _ _).2 ⟨b', eb, hbk, rfl, rfl⟩,
-          (FinMap.has_setNoun _ _).2 ⟨b', hcx, rfl⟩⟩
+        obtain ⟨-, hl, hcall⟩ := one_self (L := L) (b := b') (n := n) hn
+        refine Or.inr ⟨n, hn, hcall ?_⟩
+        have hd' := hd
+        unfold doneT at hd'
+        rw [hl] at hd'
+        simpa using hd'
       · exact Or.inl fun n hn => hx ⟨n, hn⟩
     refine Or.inr ⟨_, sccs_getF hbs, hnd, fun P Pf hab hIH x NR CR hLR => ?_⟩
     obtain ⟨F, st, r, xs, order, kids, nout, NL⟩ := lv.loop ht hR hS b' ⟨_, hbs⟩ hd P Pf x NR CR hab hLR
@@ -440,6 +491,72 @@ theorem keyBells_inSc {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {b : 
   exact hg5.sccsClosed b S e b' hS he
     (hg5.good4.info b e he b' (hintBells_sub_infos _ b' (hintKeyBells_sub _ b' hk)))
 
+open Comp in
+/-- **THE ONE-BELL CASE OF THE GATE FROM K'S RECORD OF THE BELL** (track I24, aim 2; what the leaf
+`one` of `GateLeaves` asked until then): on an SCC of one bell `b` with no self call that misses in
+`nary.cache`, `+compile-scc-in` at the state's cache RETURNS, and the cache it returns keeps `RK`
+and agrees with the environment (`SccRet`), from the record `OneCalleeS` of `b` (the same record the
+field `table` holds of a one-bell CALLEE) under the induction hypothesis of its height (`CCBelowD`,
+a theorem from the field `table`: `cCBelowD_of_tableDS`).  THE PILL LINKS are K's, at NO bell in
+progress (`above_empty`): the run link `OneRunS` gives the gate `+inlined` and the threaded run
+`CompRunAtXTS` of the member from the state's cache (which agrees with the environment, has `RK`
+and decodes: `hagr`, `hrk`, `hdec`, state facts) to a cache with `QK`, which is `hrk` of
+`sccRet_one` (THE MEMBER'S RUN KEEPS `RK`), its `hag` (the agreement with the bell in progress) and
+the bell's miss in `sure.cache`; `csi_gate_one_soft` is then the value `hgate`.  THE MODEL FACTS are
+the record's own (the model's run, shape, registers, `+sure-of` and the finish `finishLFCS2` answer:
+`hfin`; the environment reads the need of that straight and that sure need): at the table's
+witnesses the leaf `ans` (`OneAnsT`).  Executed first: `tools/hoon/hitone.hoon`, `hitone.txt` (the
+parts of `RK` on the cache the gate returns, at 54 one-bell misses of reached pairs of the
+registered corpus and 4 of the two pokes of `hitscc.hoon`). -/
+theorem sccRet_of_oneCalleeS {envT : Comp.CallEnv} {SC0 MO0 JH : Noun} {inl : Noun → Option Nomm} {ht : Noun → Nat}
+    {D : Bell → Prop} {st : PSt} {sc : FinMap Bell Unit} {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} {b : Bell}
+    (hJ : st.hot = JH)
+    (H : OneCalleeS envT SC0 MO0 (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) JH inl ht D b)
+    (hbelow : CCBelowD envT SC0 MO0 (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) JH inl ht D
+      (ht b.toNoun))
+    (hone : FinMap.setNoun sc = setOne b.toNoun)
+    (hagr : AgreeE envT (cuRest (cacheNoun c0)))
+    (hrk : Compiler.RK SC0 inl (cuRest (cacheNoun c0)))
+    (hdec : CacheDec MO0 (cacheNoun c0))
+    (hmiss : getF mugF b.toNoun (c0.nary.toNoun Straight.toNoun) = some (A 0)) :
+    SccRet SC0 inl envT st sc c0 := by
+  subst hJ
+  obtain ⟨cape, DATA, FOL, nm, envb, snd, fuel, nex, g1, ord, nedF, g2, s, rfl, hsc, hinl, hcalls, hrunL, hcol, hargs,
+    hnoar, hsur, hfin, hneed, hring, ⟨COLE, hcs, hcole⟩, hrun⟩ := H
+  have hlink := hrun (fun _ => False) (fun _ => False) (above_empty ht _) hbelow
+  obtain ⟨CA1, hinlG, X, Y, hXT, hX, hY⟩ := hlink (cuRest (cacheNoun c0)) (c0.nary.toNoun Straight.toNoun)
+    (C (c0.mono.toNoun Straight.toNoun) (C (c0.sccs.toNoun FinMap.setNoun) (C c0.rest.1 c0.rest.2)))
+    (agreeIP_of_E _ hagr) ⟨⟨hrk, fun _ _ _ h => h.elim⟩, hdec⟩ rfl hmiss
+  obtain ⟨x1, hY1, heq⟩ := hXT (cuRest CA1) (A 1) (A 0) (softMapNoun_empty).symm hX
+  have hge : (genEntry : Comp.Gen (TreapMap mugF)) = Comp.gen0 := rfl
+  rw [hge, hrunL] at heq
+  obtain ⟨C1, C2, C4, SURE, hx1, hQ, hs0⟩ := hY x1 hY1
+  obtain ⟨hA1, hE1, hR1, NR1, REST1, hc1, hmiss1⟩ := hQ
+  have hmaps : IsMap mugF C1 ∧ IsMap mugF SURE := by
+    obtain ⟨-, NRa, MOa, SCa, INLa, SUa, hca, hnr, hsu, -, -⟩ := hA1
+    simp only [cacheN, Noun.cell.injEq] at hca
+    obtain ⟨e1, -, -, -, e5⟩ := hca
+    subst e1 e5
+    exact ⟨hnr, hsu⟩
+  obtain ⟨SUU, hps, -, -⟩ := putF_spec mugF SURE (C (C cape.toNoun DATA) FOL)
+    (envT.sure ⟨Sock.mk cape DATA, FOL⟩).toNoun hmaps.2
+  have hfg : ∀ pes : Option NeedOrd, FinGateS2 envb snd
+      (memDCtx (setOne (C (C cape.toNoun DATA) FOL)) (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)))
+        st.hot (A 0) (A 0) (C (C cape.toNoun DATA) FOL))
+      (pes.map fun np => ((⟨Sock.mk cape DATA, FOL⟩ : Bell), np)) := fun pes =>
+    finGateS2_cole envb snd hring hcs hcole (setOne (C (C cape.toNoun DATA) FOL)) (codeNoun flagsOf st.long.code)
+      st.hot (A 0) ⟨Sock.mk cape DATA, FOL⟩ pes
+  have hcsi := csi_gate_one_soft cape DATA FOL (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
+    (c0.nary.toNoun Straight.toNoun)
+    (C (c0.mono.toNoun Straight.toNoun) (C (c0.sccs.toNoun FinMap.setNoun) (C c0.rest.1 c0.rest.2))) hmiss hcalls nm
+    CA1 hinlG envb snd nex g1 hrunL { x1 with soft := softMapNoun g1.soft } heq C1 C2 SC0 C4 SURE hx1 rfl ord
+    (sc_gate _ _ _ _ hcol) hargs nedF g2 hnoar (hfg Option.none) (fun np => hfg (some np))
+    (envT.sure ⟨Sock.mk cape DATA, FOL⟩) hsur hs0 hmaps.1 SUU hps
+  exact sccRet_one cape DATA FOL hone nm envb snd ord C1 C2 SC0 C4 SURE SUU hcsi hmaps.1 (by rw [hfin]; rfl) hR1.1.1 hsc
+    (agreeIP_mono (fun k h => h.elim False.elim fun hk => by
+      rw [tapList_setOne] at hk; exact List.mem_singleton.1 hk) hA1)
+    (envT.sure ⟨Sock.mk cape DATA, FOL⟩) hps (fun s' hs' => by rw [hfin] at hs'; cases hs'; exact hneed) rfl
+
 /-- **The leaves of the gate record of `+compile-unary` at the table's witnesses**
 (`env := envTab cf st.long COLE ~ sof`, `inl := inlSt st.long.code`, `D := InSc st.cache.sccs`), at
 a key `b` with entry `e`: what is NOT a theorem under the fields of `GateRest8` (hint-free key) and
@@ -459,7 +576,11 @@ Track I24: the three STATE FACTS are theorems and no fields any more.  `inl0` (e
 `inl.cache` is the model's nomm of its key) is the hypothesis `hinl` of `gateRestAt_of_leaves`, a
 theorem at every `UnaryRun` pair (`inlEnt_of_run`); `cls` (the class of the key's nomm) is
 `cls_of_noAx0` on `invB_noAx0`; the conjunct `InSc st.cache.sccs b'` of `callees` is `keyBells_inSc`.
-What stands: `scc`, `one`, `agree0`, `callees` (a need of the table) and `table`. -/
+What stands: `scc`, `agree0`, `callees` (a need of the table) and `table`.  Aim 2 of track I24: the
+leaf `one` (the one-bell case of the gate returns a cache with `RK` that agrees with the table) is a
+THEOREM from the leaves of `table` (`sccRet_of_oneCalleeS` on `oneCalleeS_of_leaves`: the key of a
+one-bell SCC is itself a `doneT` bell of the table's domain, and the run link K's record holds of it
+as a callee holds at the gate, with no bell in progress). -/
 structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
   /-- The case of the run of `+compile-scc-in` on the key's SCC at the state's cache (`SccCase`, at
@@ -478,24 +599,13 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COL
   content `NestLoopLeaves.henv`, LEDGER 10.3 F8). -/
   scc : ∃ F : FinData, SccCase F (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code)
     (envTab cf st.long COLE (A 0) sof) st (sccSet st.long.code b) st.cache
-  /-- On an SCC of ONE bell with no self call WHOSE BELL MISSES in `nary.cache` (track I23: at a hit
-  the leaf is not asked, `csi_hit_at`) the gate returns, and the cache it returns keeps `RK` and
-  agrees with the table's needs and sure needs (`SccRet`; the agreement since track I23: what the
-  leaf `agree` asked, at this one case of three).  A PILL LINK with model facts: `sccRet_one` gives
-  it from the value of `csi_gate_one_soft` when the model's finish `finishLFCS2` answers (M), the
-  member's run keeps `RK` and, with the bell in progress, the agreement (P, K's `OneRunS`), and the
-  table reads the need of the model's straight and its `sure` at the bell (M). -/
-  one : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
-    (∃ k, (sccSet st.long.code b).1 k = some () ∧ st.cache.nary.1 k = none) →
-    SccRet (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (envTab cf st.long COLE (A 0) sof) st
-      (sccSet st.long.code b) st.cache
   /-- A STATE FACT (track I23; no keeper proved): the cache the state holds, BEFORE the gate, agrees
   with the table's needs and sure needs (`AgreeE`: every `nary.cache` entry holds the table's need
   of its bell and has a `sure.cache` entry, every `sure.cache` entry is the table's sure need and
   has a `nary.cache` entry).  It stands where the leaf `agree` stood, which asked the same of the
   cache AFTER the gate: that is now derived (`sccRet_of_case`), from this at a hit (the cache is
   unchanged), from the pill half `agreeIP_uni` and the model fact `henv` of `scc` in the loop case,
-  from `one` at one bell.  Its content is a fact of the TABLE MODEL against the compiler's caches
+  from the leaves of `table` at one bell (`sccRet_of_oneCalleeS`).  Its content is a fact of the TABLE MODEL against the compiler's caches
   (tracks I and M: every entry a returned compile left is the table's, also after the table grew:
   the second kind of `UnaryRun` pair holds the cache of the state before `+ska-poke` and the table
   after it).  Executed shadow: `tools/hoon/hitfields.txt`, `%same` (the members' entries equal a
@@ -576,7 +686,39 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
     intro k hk
     exact ((pgoodK_sccs hcg.sccs _ _ (sccs_getF hS)).2.2 k hk).1
   obtain ⟨F, hc⟩ := lv.scc
-  obtain ⟨NM, CA, hret, hrest, hagr, hmem⟩ := sccRet_of_case hc hrk lv.agree0 hsc lv.one
+  -- the one-bell case (track I24): K's record of the key, a `doneT` bell of the table's domain
+  have hone : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
+      (∃ k, (sccSet st.long.code b).1 k = some () ∧ st.cache.nary.1 k = none) →
+      SccRet (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (envTab cf st.long COLE (A 0) sof) st
+        (sccSet st.long.code b) st.cache := by
+    rintro n hn hself ⟨k, hk, hkn⟩
+    obtain ⟨hbn, hd⟩ := doneT_of_one hn hself
+    subst hbn
+    obtain ⟨ht, hR, hS⟩ := heights_good5 hg5
+    obtain ⟨hsg, hcj, -⟩ := pgoodK_state_of hg5.good4.good3
+    have hbel := cCBelowD_of_tableDS (K := (· = st.cache.mono.toNoun Straight.toNoun)) hsg hcj hS
+      (fun m hm b' hD => by obtain rfl : m = _ := hm; exact htab ht hR hS b' hD)
+      (fun m hm b' hD' _ => by obtain rfl : m = _ := hm; exact kindLeafAt_noun) (ht b.toNoun) _ rfl
+    have hO := oneCalleeS_of_leaves cf G hana hcole hcm (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) sof
+      hg5.good4.good3.good2.closed hg5.good4.info htrap hFL hg5.sccsIs hg5.sccsClosed lv.table hR hS hin hd
+    have hkb : k = b := by
+      have h1 : k.toNoun ∈ tapList (FinMap.setNoun (sccSet st.long.code b)) :=
+        (mem_tapList_set (FinMap.isSet_setNoun _) _).2 ((FinMap.has_setNoun _ _).2 ⟨k, hk, rfl⟩)
+      rw [hn, tapList_setOne] at h1
+      exact bell_toNoun_inj (List.mem_singleton.1 h1)
+    subst hkb
+    have hmiss : getF mugF k.toNoun (st.cache.nary.toNoun Straight.toNoun) = some (A 0) := by
+      rcases getF_cases (k := k.toNoun) (FinMap.isMap_toNoun _ _ : IsMap mugF (st.cache.nary.toNoun Straight.toNoun)) with h0 | ⟨u, hu⟩
+      · exact h0
+      · obtain ⟨k', v, h1, h2, -⟩ := (FinMap.get_toNoun _ _ _ _).1
+          (getF_get_map (FinMap.isMap_toNoun _ _ : IsMap mugF (st.cache.nary.toNoun Straight.toNoun)) hu)
+        obtain rfl := TKey.enc_inj _ _ (show TKey.enc k = TKey.enc k' from h2)
+        have h1' : st.cache.nary.1 k = some v := h1
+        rw [hkn] at h1'
+        cases h1'
+    exact sccRet_of_oneCalleeS hh hO hbel hn lv.agree0 hrk
+      ⟨by simp [cacheNoun, nock_exec], st.cache.nary, by simp [cacheNoun, nock_exec]⟩ hmiss
+  obtain ⟨NM, CA, hret, hrest, hagr, hmem⟩ := sccRet_of_case hc hrk lv.agree0 hsc hone
   have hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
       (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
     rw [cu_csi_eq]
@@ -628,11 +770,12 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
 
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
 class `W` holds, the record of leaves `GateLeaves` at some test `sof`.  At the top theorem's
-class `W := UnaryRun ArP` these are the 7 named hypotheses that stand under `hG` (4 fields of
-`GateLeaves`: `scc`, `one`, `agree0`, `callees`; 3 of `TableLeaves`: `ans`,
+class `W := UnaryRun ArP` these are the 6 named hypotheses that stand under `hG` (3 fields of
+`GateLeaves`: `scc`, `agree0`, `callees`; 3 of `TableLeaves`: `ans`,
 `oneOut`, `loop`; owners and kinds in the docstrings of the fields).  Until track I24 there were 9:
 `inl0`, `cls` and the conjunct `InSc` of `callees` are theorems of the reached state
-(`inlEnt_of_run`, `cls_of_noAx0`, `keyBells_inSc`).  Track I23: the leaf `top` is
+(`inlEnt_of_run`, `cls_of_noAx0`, `keyBells_inSc`), and `one` is a theorem from the leaves of `table`
+(`sccRet_of_oneCalleeS`).  Track I23: the leaf `top` is
 gone with the field (`nmDec` is derived), and the leaf `agree` (the cache AFTER the gate) is derived
 from `agree0` (a state fact, the cache before it), `henv` in `scc` and `one`.  Since I22 `csi`, `rest`, `dec`
 are gone: `scc` (the case of the proved gates), `one` (the one-bell return) and `inl0` (a state
@@ -697,6 +840,11 @@ end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.one_self
+#check @Formalization.SkaModel.Glue.doneT_of_one
+#check @Formalization.SkaModel.Glue.oneCalleeS_of_leaves
+#check @Formalization.SkaModel.Glue.sccRet_of_oneCalleeS
+#print axioms Formalization.SkaModel.Glue.sccRet_of_oneCalleeS
 #check @Formalization.SkaModel.Glue.hintOkM_of_noAx0
 #check @Formalization.SkaModel.Glue.dirOk_of_noAx0
 #check @Formalization.SkaModel.Glue.cls_of_noAx0

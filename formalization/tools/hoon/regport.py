@@ -71,6 +71,8 @@ DRIVERS = {
     'topopt.hoon': dict(list='cmds', item='[nam [%full sub fol]]'),
     'topfin.hoon': dict(list='cmds', item='[nam [%full sub fol]]'),
     'memodump.hoon': dict(list='cases', item='[nam fol]'),
+    #  track I24: every case poked by `+poke %full` on one state, the rows after each
+    'hitone.hoon': dict(list='cmds', item='[nam sub fol]'),
     #  the driver slams a constant gate on an unknown sample; the tagged formula is the case
     'sccwrites.hoon': dict(list='cases', item='[nam fol]', patch=[
         ('=/  fol=*  [8 [1 gat.i.cases] [9 2 [10 [6 [0 7]] [0 2]]]]', '=/  fol=*  gat.i.cases')]),
