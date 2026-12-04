@@ -1,5 +1,4 @@
-import lemmas.Glue.SccLeaf
-import lemmas.Compiler.CompSccLoopSoft2Ent
+import lemmas.Glue.SccFinalNested
 
 /-!
 # `SccFinal` as a theorem from named leaves (track I11, LEDGER 10 row 17)
@@ -7,8 +6,9 @@ import lemmas.Compiler.CompSccLoopSoft2Ent
 `SccFinal Ar F I` (`Glue/SccLeaf.lean`) speaks of the model results `(m, c')` of the route's
 `+compile-scc`.  Here it is proved from what the gate `+compile-scc-in` returns as NOUNS.
 
-* `FinW F st k v`: the pair `[k v]` is a bell and the noun of the soft model's straight
-  (`finishLFCS2`) at data `F` admits: the right disjunct of `SccFinal.nary`, as nouns.
+* `FinW F st k v` (`Glue/SccFinalNested.lean`): the pair `[k v]` is a bell and the noun of the
+  soft model's straight (`finishLFCS2`) at data `F` admits: the right disjunct of `SccFinal.nary`,
+  as nouns.
 * `SccOut F st NARY MONO M CA'`: one run returned the map `M` and the cache `CA'`:
   `CA' = [NARYU MONO REST]` (`mono.cache` kept), the pairs of `M` are pairs of `NARYU`, and every
   pair of `NARYU` is a pair of the old `NARY` or a `FinW`.
@@ -17,8 +17,10 @@ import lemmas.Compiler.CompSccLoopSoft2Ent
   route whose `+compile-scc` is the pill's gate read back (`compileSccP`; at `ArP` by `rfl`).
 * **`sccGate_hit`** (THE HIT): `SccGate` when every member is in `nary.cache` (`csi_hit`): the
   gate returns the old entries and the cache unchanged.  No leaf.
-* `LoopHyp`: the hypotheses of `csi_gate_ranked_soft2F` at the sample, each a NAMED field, and the
-  two leaves beyond it (`fdata`, `nested`).  **`sccGate_loop`** (THE LOOP): `SccGate` from it.  The
+* `LoopHyp`: the hypotheses of `csi_gate_ranked_soft2F` at the sample and at the rest predicate
+  `RNest` (track I16), each a NAMED field, and the leaf beyond it (`fdata`).  **`sccGate_loop`**
+  (THE LOOP): `SccGate` from it; the entries a nested compile wrote and `mono.cache` kept are read
+  off the loop's relation at `RNest` (`nested_of_rNest`: no longer a field).  The
   entries of the members are `FinEnt`s, each at its state of the model's final pass (track I14),
   through the threaded invariant (`doneInvS2`, `soft2_entries`), the returned cache is the `+uni:by` of the last member run's `nary.cache`
   with them (`UniSpec`).
@@ -31,8 +33,9 @@ What is NOT proved here and is a leaf: `LoopHyp.ranked`, `sweepMay`, `sweepMust`
 (the hypotheses of the loop gate that remain), the side facts of the sample (provable at a
 reached state: K's `sccLoopAtD_realS` proves their like for its own record), `fdata` (`F` holds
 of the data `FinAt` of a member's `%done` compile; `FinS2 D` is the smallest such `F`,
-`finS2_of`), `nested` (the entries a nested compile writes into `nary.cache` during the member
-runs are old ones or `FinW`s, and `mono.cache` is kept: `RK` does not say it), and `SccCase.one`.
+`finS2_of`), and `SccCase.one`.  The content of the entries a nested compile writes into
+`nary.cache` during the member runs is asked where they are written: in `doneCall`, stated at the
+rest predicate `RNest` (the caches of the `%done` runs keep it).
 -/
 
 set_option linter.unusedSectionVars false
@@ -45,15 +48,6 @@ namespace Glue
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 
 /-! ## The nouns of a run -/
-
-/-- **A pair of the new `nary.cache` that is the soft model's straight at the final pass's data**
-(the right disjunct of `SccFinal.nary`, as nouns). -/
-def FinW (F : FinData) (st : PSt) (k v : Noun) : Prop :=
-  ∃ (b' : Bell) (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd) (cape : Cape) (data : Noun)
-    (s : Straight (TreapMap mugF)), k = b'.toNoun ∧ v = s.toNoun ∧ F st b' env nm ord pes ∧
-    b'.less = Sock.mk cape data ∧ (realOf st.long.code b').isSome ∧
-    Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
-      (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s
 
 /-- **What one run of `+compile-scc-in` returns, as nouns**: the cache `CA'` is `[NARYU MONO REST]`
 with the old `mono.cache`, the pairs of the returned map `M` are pairs of `NARYU`, and every pair
@@ -179,11 +173,11 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
 /-- **The side facts of the sample of the loop gate** (track I14: cut out of `LoopHyp`, which
 `extends` it): what `csi_gate_ranked_soft2F` asks of the nouns of the sample, of the configuration
 and of the start state, beside its gates.  `loopSide_of` (`Glue/SccFinalSide.lean`) derives all of
-them from the invariant of the cache (`AgreeIP`, `RK`), the `sccs` entry of the SCC and the rings of
-`call.cole`. -/
+them from the invariant of the cache (`AgreeIP`, the rest predicate), the `sccs` entry of the SCC and
+the rings of `call.cole`.  Track I16: over the rest predicate `R` of the gate (`cell`, `q0`). -/
 structure LoopSide (snd : Nomm → NeedOrd → Bool) (SCC CODE JETS CALLS JH NARY CR : Noun) (r : RealCfg) (xs : ShapeX)
-    (order : List Noun) (kids : Noun → List Noun) (env : Comp.CallEnv) (SC0 : Noun)
-    (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop where
+    (order : List Noun) (kids : Noun → List Noun) (env : Comp.CallEnv) (R : GenRest → Prop)
+    (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop where
   sam : SamOK SCC CALLS NARY
   miss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)
   cfg : CfgOf (cfgRealSS2 r xs snd order kids) SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
@@ -198,39 +192,42 @@ structure LoopSide (snd : Nomm → NeedOrd → Bool) (SCC CODE JETS CALLS JH NAR
   coleEnv : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b))
   set : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc))
   code : CodeNomms xs.cod CODE
-  cell : ∀ CA, QK env (Compiler.RK SC0 inl) P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR
+  cell : ∀ CA, QK env R P SCC x CA → ∃ NR REST, CA = C NR REST ∧ IsMap mugF NR
   ml0 : ∀ b, st0.ml b = none
   sure0 : SureHolds r.scc st0.sure (C NARY CR)
-  q0 : QK env (Compiler.RK SC0 inl) P SCC x (C NARY CR)
+  q0 : QK env R P SCC x (C NARY CR)
 
 /-- **The hypotheses of the loop gate `csi_gate_ranked_soft2F` at a sample, each a named leaf**, and
-the two leaves beyond the gate.  `ranked`, `sweepMay`, `sweepMust`, `doneCall` are the gate's own
+the leaf beyond the gate, at the rest predicate `RNest F st NARY MONO SC0 inl` (track I16: `RK`,
+`mono.cache` is `MONO`, every pair of `nary.cache` is a pair of `NARY` or a `FinW`).  `ranked`, `sweepMay`, `sweepMust`, `doneCall` are the gate's own
 (the model's ranking; track A's sweeps; K's run link and the model's answers per `%done` call);
 `sam` .. `q0` are the side facts of the sample (the record `LoopSide` below, which it extends).  `fdata`: `F` admits the data of the `%done`
 compile of a member (`FinAt`: the run, its shape, the finish) at the state the model's final pass
 has reached before that member, from the state `sw` the model's sweeps left (track I14: before, at
-any state of the model), and the bell is a key of `code`.  `nested`: the cache the gate returns keeps `mono.cache`, and every pair
-of its `nary.cache` that is no pair of the returned map is an old one or a `FinW` (the entries a
-nested compile of a callee's SCC wrote during the member runs: the rest predicate `RK` does not
-say what they are).  It is stated of the gate's product, not of every cache with `QK`: of those it
-would be false. -/
+any state of the model), and the bell is a key of `code`.  What was the field `nested` until track
+I16 (the cache the gate returns keeps `mono.cache`, and every pair of its `nary.cache` that is no
+pair of the returned map is an old one or a `FinW`) is `nested_of_rNest` on the gate's own
+conclusion; its content is asked in `doneCall`, whose `MemDoneCallS2` at `RNest` says that the
+caches of a `%done` run (a nested compile of a callee's SCC writes there) keep `RNest`. -/
 structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR : Noun) (r : RealCfg) (xs : ShapeX)
     (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : Comp.CallEnv) (SC0 : Noun)
     (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest) (st0 : St Noun NeedOrd) (COLE : Noun) : Prop
-    extends LoopSide (snP st.long) SCC CODE JETS CALLS JH NARY CR r xs order kids env SC0 inl P x st0 COLE where
+    extends LoopSide (snP st.long) SCC CODE JETS CALLS JH NARY CR r xs order kids env
+      (RNest F st NARY MONO SC0 inl) P x st0 COLE where
   ranked : Nonempty (Ranked (cfgRealSS2 r xs (snP st.long) order kids))
   loop : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n
   sweepMay : ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
-    LoopRS r.scc (fun _ => []) nout (QK env (Compiler.RK SC0 inl) P SCC x) s.ml s.sure ML CACHE →
+    LoopRS r.scc (fun _ => []) nout (QK env (RNest F st NARY MONO SC0 inl) P SCC x) s.ml s.sure ML CACHE →
     SweepLeft r xs order kids inl P Mode.may (fun _ => NeedOrd.none) (A 0) s SCC CODE (C JETS CALLS) JH b ML CACHE
   doneCall : ∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
-    LoopR r.scc (fun _ => []) nout (QK env (Compiler.RK SC0 inl) P SCC x) s.ml s.sure ML CACHE →
-    MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env (Compiler.RK SC0 inl) P SCC x s
+    LoopR r.scc (fun _ => []) nout (QK env (RNest F st NARY MONO SC0 inl) P SCC x) s.ml s.sure ML CACHE →
+    MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env
+      (RNest F st NARY MONO SC0 inl) P SCC x s
       keep (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
       b ML CACHE
   sweepMust : ∀ TOP, TopN (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0).ml TOP →
     ∀ (s : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
-    LoopRS r.scc (fun _ => []) nout (QK env (Compiler.RK SC0 inl) P SCC x) s.ml s.sure ML CACHE →
+    LoopRS r.scc (fun _ => []) nout (QK env (RNest F st NARY MONO SC0 inl) P SCC x) s.ml s.sure ML CACHE →
     SweepLeft r xs order kids inl P Mode.must
       (topOf (cfgRealSS2 r xs (snP st.long) order kids) (maySweep (cfgRealSS2 r xs (snP st.long) order kids) st0)) TOP s
       SCC CODE (C JETS CALLS) JH b ML CACHE
@@ -243,15 +240,11 @@ structure LoopHyp (F : FinData) (st : PSt) (SCC CODE JETS CALLS JH NARY MONO CR 
     F st ⟨Sock.mk cape DATA, FOL⟩ (envDoneS2 { r with laze := lazeReal xs } (snP st.long) order kids
         (pre.foldl (doneStep r xs (snP st.long) order kids) sw)) nm ord pes ∧
       (realOf st.long.code ⟨Sock.mk cape DATA, FOL⟩).isSome
-  nested : ∀ M NARYU REST,
-    nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
-      = some (C M (C NARYU REST)) →
-    (∃ REST', REST = C MONO REST') ∧ ∀ k v, Get NARYU k v → Get M k v ∨ Get NARY k v ∨ FinW F st k v
 
 /-- **THE LOOP: the gate fact on a cache miss of an SCC that goes through the loop**, from
 `LoopHyp`: `csi_gate_ranked_soft2F` at the invariant `doneInvS2`, the entries of the members by
 `soft2_entries` (each a `FinEnt`, so a `FinW` by `fdata`), the rest of the new `nary.cache` by
-`UniSpec` and `nested`. -/
+`UniSpec` and `nested_of_rNest` (the loop's relation at its last cache holds `RNest`). -/
 theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
     {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} {CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun}
     {kids : Noun → List Noun} {nout : Noun → NeedOrd} {env : Comp.CallEnv} {SC0 : Noun} {inl : Noun → Option Nomm}
@@ -263,18 +256,20 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
   intro M0 CA' hn
   obtain ⟨rk⟩ := h.ranked
   obtain ⟨s, hs, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, hneed, sw, hsw, hJ⟩ :=
-    csi_gate_ranked_soft2F r xs (snP st.long) order kids rk nout env (Compiler.RK SC0 inl) P x (FinMap.setNoun sc)
+    csi_gate_ranked_soft2F r xs (snP st.long) order kids rk nout env
+      (RNest F st (c0.nary.toNoun Straight.toNoun) (c0.mono.toNoun Straight.toNoun) SC0 inl) P x (FinMap.setNoun sc)
       (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (c0.nary.toNoun Straight.toNoun) CR h.sam
       h.miss h.loop h.cfg h.bell h.mem h.fresh h.scc h.prog h.envEq h.ring COLE h.cole h.coleEnv h.set h.code h.sweepMay
       h.doneCall st0 h.sweepMust h.cell h.ml0 h.sure0 h.q0
-      (doneInvS2 r xs (snP st.long) order kids nout env (Compiler.RK SC0 inl) P x (FinMap.setNoun sc)
+      (doneInvS2 r xs (snP st.long) order kids nout env
+        (RNest F st (c0.nary.toNoun Straight.toNoun) (c0.mono.toNoun Straight.toNoun) SC0 inl) P x (FinMap.setNoun sc)
         (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (c0.nary.toNoun Straight.toNoun) CR h.mem
         h.fresh h.ring COLE h.cole h.coleEnv h.doneCall)
   rw [hc] at hn
   have e : (some (C M0 CA') : Option Noun) = some (C M (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨⟨REST', rfl⟩, hnest⟩ := h.nested M0 NARYU REST hgate
+  obtain ⟨⟨REST', rfl⟩, hnest⟩ := nested_of_rNest hLR hus
   obtain ⟨-, hent⟩ := soft2_entries (scc := r.scc) hLR hout hJ
   have hM : ∀ k v, Get M0 k v → FinW F st k v := by
     intro k v h1
