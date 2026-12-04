@@ -2,6 +2,50 @@ import lemmas.Compiler.CompRunSoftChain
 import lemmas.Compiler.CompRunSoftLift2
 import lemmas.Ska.SccLoopSoft2
 
+/-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
+
+Taken from the Hoon (`desk/lib/nock-compilation.hoon`, `+run` in `+comp`, the cases in the order
+of the source) and from the Lean of this directory, not from reports.  "S link" is a lemma that
+concludes `CompRunAtXTS (runLCS2 env snd msup) ..` (the pill's `$` of `+run` at a rest whose
+`soft` is the noun of ANY model soft map gives the noun of the model's product, `Gen` and soft
+map).  "T link" is the weaker shape `CompRunAtXT` (the rest has no soft key and the run adds
+none), which reaches `runLCS2` only through a model equation `runLCS2 .. (ofGen g) = (R ..).map
+embS` and `crxts_of_xtE` (`CompSccOfSoft.lean`), from an EMPTY soft map and for a run with no
+soft event.  The n-ary mode is `mono` `|` (the rest predicate `XN`).  MISSING means: no lemma
+of that shape exists.
+
+| case of `+run`                                   | S link (`runLCS2`, any soft map)          | T link at `mono` `|` (no soft event) |
+|--------------------------------------------------|-------------------------------------------|--------------------------------------|
+| cons, `%done` / `%next` / `%pick`                | `crxts_softFree2` when BOTH sub-runs are `SoftFree` (under `LeafQ`, `MedeAllAt`, `GInv`), else MISSING | `comp_run_dirTNG` |
+| `%0`                                             | `crxts_softFree2`, the leaf itself is the HYPOTHESIS `LeafQ` (no proof at a non-empty soft map: `+kern` walks `soft.gen`) | `comp_run_dirTNG` |
+| `%1`, `%done` / `%pick` / `%next` (`+mede`)       | the same (`LeafQ`, and `MedeAllAt`: `+crash-need`'s `+soft-ask` not asked) | `comp_run_dirTNG` |
+| `%2` indirect                                    | MISSING                                   | `comp_run_dirTNG` |
+| `%2` direct, pure call dropped                   | MISSING                                   | `comp_run_dirTNG` (`crd_dropRT`) |
+| `%2` direct, no memo key (`callee-need`), `sof` false, `%done` and other goals | MISSING | `comp_run_dirTNG` under `CallOkTNG` |
+| `%2` direct, memo key an atom or a cell (`this+~`) | MISSING                                 | `comp_run_dirTNG` under `CallOkTNG` |
+| `%2` direct through a ring (`rin`)               | MISSING                                   | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
+| `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`) | (a soft event) |
+| `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | MISSING | (a soft event) |
+| `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
+| `%5` (`collapse-lazy-atom`)                      | MISSING                                   | `comp_run_dirTNG` |
+| `%6`, every form (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `past-fork`, `lazy-shut`, the simple form) | MISSING | `comp_run_dirTNG` |
+| `%7`                                             | `comp_run_n7TS2` (every goal, the sub-runs may change the soft map) | `comp_run_dirTNG` |
+| `%10`                                            | `crxts_softFree2` when both sub-runs are `SoftFree`, else MISSING | `comp_run_dirTNG` |
+| `%11` atom tag, not kept (`hint-static` no)      | MISSING at the head of this track         | MISSING at `mono` `|` (`partH_n11s` is at `mono` `&`) |
+| `%11` atom tag, kept (`%hse` / `%hsp`)           | MISSING                                   | MISSING (`partH_n11s_kept` at `&`) |
+| `%11` cell tag, not kept, clue safe / unsafe     | MISSING                                   | MISSING (`partH_n11d_nd` at `&`) |
+| `%11` cell tag, kept (`%hde` / `%hdp`, `toke`)   | MISSING                                   | MISSING (`partH_n11d_kept` at `&`) |
+| `%mean`, constant (`%hcp` / `%hce`)              | MISSING                                   | MISSING (`partH_mean_no` at `&`) |
+| `%mean`, deferred, `+sound` yes                  | MISSING                                   | MISSING (the model `runLCHR` at `mono` `|` is `none` there) |
+| `%mean`, deferred, `+sound` no (`soft-new %mean` with `aux`, `soft-bond`) | MISSING | (a soft event) |
+| `%12` (`+kerf`, `%spy`)                          | MISSING                                   | MISSING (`partH_n12` at `&`) |
+
+What the S column rests on that is NOT proved anywhere: the pill links at a non-empty
+`soft.gen` of `+kern` / `+kerf` (`kernS`, `kerfS`), of `+crash-need`'s `+soft-ask`, of
+`+soft-fork`, `+soft-less`, `+lazy-shut` (`lazyShutS`), and of `+soft-new` of kind `%call`.
+The `%0` / `%1` leaves at a soft map are the hypothesis `LeafQ`.  The final state of this
+table, with the cases this track adds, is at the end of the header of this file. -/
+
 /-! # The corpus's soft chains on the fixed soft model `runLCS2` (track K, README Gaps 19 (g), 21.20)
 
 `comp_run_softChain` (`CompRunSoftChain.lean`) links the chains `[7 p1 .. [7 pk [2 [0 1] [1 f]
