@@ -355,6 +355,25 @@ theorem loop_total {c : Cfg B N} (top : B → N) (mu : St B N → Nat)
         exact ih _ hok' (Nat.le_trans (Nat.le_of_eq (congrArg (fun x => x + 2) e)) h3)
     · simp
 
+theorem sum_map_const (l : List B) (k : Nat) : (l.map (fun _ => k)).sum = l.length * k := by
+  induction l with
+  | nil => simp
+  | cons a l ih => simp only [List.map_cons, List.sum_cons, List.length_cons, ih]; rw [Nat.succ_mul]; omega
+
+/-- The need ranks left are at most `|order| * (H + 1)`: with `sweepStep_psi`, a need of an entry
+changes at most that many times in the sweeps. -/
+theorem phi_le {c : Cfg B N} (r : Ranked c) (st : St B N) :
+    phi r st ≤ c.order.length * (r.H + 1) := by
+  unfold phi
+  rw [← sum_map_const c.order (r.H + 1)]
+  generalize c.order = l
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    have : phiB r st a ≤ r.H + 1 := by unfold phiB; split <;> omega
+    omega
+
 /-- **`+compile-scc-in` returns** under `Ranked`, at the fuel `r.fuel st0` and above: the field
 `ends`. -/
 theorem compileSccIn_total {c : Cfg B N} (r : Ranked c) (done : Bool) (st0 : St B N) (n : Nat)
