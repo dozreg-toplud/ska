@@ -57,10 +57,11 @@ open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 /-! ## The nouns of a run -/
 
 /-- **What one run of `+compile-scc-in` returns, as nouns**: the cache `CA'` is `[NARYU MONO REST]`
-with the old `mono.cache`, the pairs of the returned map `M` are pairs of `NARYU`, and every pair
+with the old `mono.cache`, `NARYU` is a map (track I22: with the pairs below it decodes,
+`strMap_of_pairs`), the pairs of the returned map `M` are pairs of `NARYU`, and every pair
 of `NARYU` is a pair of the old `NARY` or a `FinW`. -/
 def SccOut (F : FinData) (st : PSt) (NARY MONO M CA' : Noun) : Prop :=
-  ∃ NARYU REST, CA' = C NARYU (C MONO REST) ∧ (∀ k v, Get M k v → Get NARYU k v) ∧
+  ∃ NARYU REST, CA' = C NARYU (C MONO REST) ∧ IsMap mugF NARYU ∧ (∀ k v, Get M k v → Get NARYU k v) ∧
     ∀ k v, Get NARYU k v → Get NARY k v ∨ FinW F st k v
 
 /-- **The gate fact at a state**: wherever `+compile-scc-in` returns on the encoded sample `[sc
@@ -84,6 +85,53 @@ theorem get_strNoun (m : FinMap Bell (Straight (TreapMap mugF))) (b : Bell) (s :
   · intro h
     exact ⟨b, s, h, rfl, rfl⟩
 
+open Classical in
+/-- **A map noun whose pairs are bells and straights is the noun of a model map** (track I22: the
+decode that `CacheDec` asks of the new `nary.cache`; `isMap_ext`). -/
+theorem strMap_of_pairs {N : Noun} (hm : IsMap mugF N)
+    (hp : ∀ k v, Get N k v → ∃ (b : Bell) (s : Straight (TreapMap mugF)), k = b.toNoun ∧ v = s.toNoun) :
+    ∃ m : FinMap Bell (Straight (TreapMap mugF)), N = m.toNoun Straight.toNoun := by
+  let f : Bell → Option (Straight (TreapMap mugF)) := fun b =>
+    if h : ∃ s : Straight (TreapMap mugF), Get N b.toNoun s.toNoun then some (Classical.choose h) else none
+  let l : List Bell := (tapList N).filterMap fun x =>
+    if h : ∃ b : Bell, ∃ v, x = C b.toNoun v then some (Classical.choose h) else none
+  have hf : ∀ b, f b ≠ none → ∃ s : Straight (TreapMap mugF), Get N b.toNoun s.toNoun := by
+    intro b hb
+    apply Classical.byContradiction
+    intro hc
+    exact hb (dif_neg hc)
+  have hfin : ∀ b, f b ≠ none → b ∈ l := by
+    intro b hb
+    obtain ⟨s, hs⟩ := hf b hb
+    have hx : C b.toNoun s.toNoun ∈ tapList N := (mem_tapList hm _).2 ⟨_, _, rfl, hs⟩
+    have hex : ∃ b' : Bell, ∃ v, C b.toNoun s.toNoun = C b'.toNoun v := ⟨b, _, rfl⟩
+    refine List.mem_filterMap.2 ⟨_, hx, ?_⟩
+    show (if h : ∃ b' : Bell, ∃ v, C b.toNoun s.toNoun = C b'.toNoun v then some (Classical.choose h) else none)
+      = some b
+    rw [dif_pos hex]
+    obtain ⟨v, hv⟩ := Classical.choose_spec hex
+    exact congrArg some (bell_toNoun_inj (Noun.cell.inj hv).1).symm
+  refine ⟨⟨f, l, hfin⟩, isMap_ext hm (FinMap.isMap_toNoun _ _) fun k v =>
+    Iff.trans ?_ (FinMap.get_toNoun Straight.toNoun _ k v).symm⟩
+  constructor
+  · intro hg
+    obtain ⟨b, s, rfl, rfl⟩ := hp k v hg
+    have h : ∃ s' : Straight (TreapMap mugF), Get N b.toNoun s'.toNoun := ⟨s, hg⟩
+    refine ⟨b, Classical.choose h, dif_pos h, rfl, ?_⟩
+    have h1 := getF_some hm (Classical.choose_spec h)
+    have h2 := getF_some hm hg
+    rw [h1] at h2
+    simp only [Option.some.injEq, Noun.cell.injEq, true_and] at h2
+    exact h2.symm
+  · rintro ⟨b, s, hb, rfl, rfl⟩
+    have hb' : f b = some s := hb
+    obtain ⟨s', hs'⟩ := hf b (by rw [hb']; simp)
+    have h : ∃ s' : Straight (TreapMap mugF), Get N b.toNoun s'.toNoun := ⟨s', hs'⟩
+    have e : f b = some (Classical.choose h) := dif_pos h
+    rw [e] at hb'
+    obtain rfl := Option.some.inj hb'
+    exact Classical.choose_spec h
+
 /-- **THE DECODE: `SccFinal` from the gate fact**, for a route whose `+compile-scc` is the pill's
 gate read back. -/
 theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F : FinData} {I : PSt → Prop}
@@ -99,7 +147,7 @@ theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F 
         Get (st.cache.nary.toNoun Straight.toNoun) k v ∨ FinW F st k v := by
     intro st b e q m c' hi he hn hq hs
     rw [hAr] at hs
-    obtain ⟨NARYU, REST, hca, hret, hnary⟩ := hG st b e q hi he hn hq _ _ (compileSccP_csi hs)
+    obtain ⟨NARYU, REST, hca, -, hret, hnary⟩ := hG st b e q hi he hn hq _ _ (compileSccP_csi hs)
     simp only [cacheNoun, Noun.cell.injEq] at hca
     obtain ⟨e1, e2, -⟩ := hca
     rw [e1]
@@ -137,12 +185,15 @@ theorem lastVal_mem {k v : Noun} : ∀ {l : List (Noun × Noun)}, lastVal k l = 
         exact List.mem_cons_self
       · simp [hk] at h
 
-/-- **THE HIT: the gate fact when every member is in `nary.cache`** (`csi_hit`): the gate returns
-the old entries of the members and the cache unchanged.  No leaf. -/
-theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
+/-- **THE HIT, AS A RUN** (track I22: cut out of `sccGate_hit`, which kept only the conditional
+fact): when every member is in `nary.cache` the gate RETURNS (`csi_hit`), a map `OUT` of old
+entries and the cache unchanged. -/
+theorem csi_hit_at (st : PSt) (sc : FinMap Bell Unit)
     (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) (hhit : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome) :
-    SccGate F st sc c0 := by
-  intro M CA' hn
+    ∃ OUT, nock (C csiBody (C (csiSam (FinMap.setNoun sc)
+        (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
+          = some (C OUT (cacheNoun c0)) ∧
+      ∀ k v, Get OUT k v → Get (c0.nary.toNoun Straight.toNoun) k v := by
   have hmap : IsMap mugF (c0.nary.toNoun Straight.toNoun) := FinMap.isMap_toNoun _ _
   let vals : Noun → Noun := fun k => match getF mugF k (c0.nary.toNoun Straight.toNoun) with
     | some (Noun.cell _ v) => v
@@ -166,16 +217,25 @@ theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
   have hh := csi_hit (FinMap.setNoun sc) (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot
     (c0.nary.toNoun Straight.toNoun) (C (c0.mono.toNoun Straight.toNoun) (C (c0.sccs.toNoun FinMap.setNoun)
       (C c0.rest.1 c0.rest.2))) OUT (Tree.of_isSet (FinMap.isSet_setNoun sc)) vals hv hgas
-  have e : (some (C M CA') : Option Noun) = some (C OUT (cacheNoun c0)) := hn.symm.trans hh
-  simp only [Option.some.injEq, Noun.cell.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  refine ⟨_, _, rfl, fun k v hg => ?_, fun k v hg => Or.inl hg⟩
+  refine ⟨OUT, hh, fun k v hg => ?_⟩
   rcases (hget k v).1 hg with h1 | ⟨-, h2⟩
   · obtain ⟨k', hk', e'⟩ := List.mem_map.1 (lastVal_mem h1)
     simp only [Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
     exact getF_get_map hmap (hv _ hk')
   · exact absurd h2 (by simp [get_nil])
+
+/-- **THE HIT: the gate fact when every member is in `nary.cache`** (`csi_hit_at`): the gate returns
+the old entries of the members and the cache unchanged.  No leaf. -/
+theorem sccGate_hit (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
+    (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) (hhit : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome) :
+    SccGate F st sc c0 := by
+  intro M CA' hn
+  obtain ⟨OUT, hh, hO⟩ := csi_hit_at st sc c0 hhit
+  have e : (some (C M CA') : Option Noun) = some (C OUT (cacheNoun c0)) := hn.symm.trans hh
+  simp only [Option.some.injEq, Noun.cell.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  exact ⟨_, _, rfl, FinMap.isMap_toNoun _ _, hO, fun k v hg => Or.inl hg⟩
 
 /-! ## The loop -/
 
@@ -308,7 +368,9 @@ the first half of the proof of `sccGate_loop`, at `RNest`): from `LoopHyp` at a 
 with `RestOK`, `csi_gate_ranked_soft2T` at the invariant `doneInvS2` returns `[M [NARYU REST]]` on
 the sample, with the loop's relation at its last cache `[NR REST]`, `NARYU` the `+uni:by` of `NR`
 and `M`, and EVERY PAIR OF `M` A `FinW` (`soft2_entries`: each entry of a member is a `FinEnt`, so
-a `FinW` by `fdata`).  `sccGate_loop` is the instance at `RNest`; the kind's leaf of a nested
+a `FinW` by `fdata`).  Track I22: also what the gate says of the two maps (`NR` and `NARYU` are maps)
+and of the keys of `M` (the model's `ml` is defined exactly at the members), which `sccRet_of_case`
+needs for `RK` of the returned cache (`rk_uni`).  `sccGate_loop` is the instance at `RNest`; the kind's leaf of a nested
 sample (`Glue.kindLeafAt_loop`) is the instance at the tower's `RKD .. Pf`. -/
 theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : Noun} {r : RealCfg} {xs : ShapeX}
     {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd} {env : Comp.CallEnv} {SC0 : Noun}
@@ -319,7 +381,8 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) s.ml s.sure M (C NR REST) ∧ UniSpec NR M NARYU ∧
       nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
         = some (C M (C NARYU REST)) ∧
-      ∀ k v, Get M k v → FinW F st k v := by
+      (∀ k v, Get M k v → FinW F st k v) ∧
+      IsMap mugF NR ∧ IsMap mugF NARYU ∧ (∀ b ∈ r.scc, (s.ml b).isSome) ∧ ∀ k, k ∉ r.scc → s.ml k = none := by
   obtain ⟨rk⟩ := h.ranked
   obtain ⟨s, hs, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, hneed, sw, hsw, hJ⟩ :=
     csi_gate_ranked_soft2T r xs (snP st.long) order kids rk nout env R P x SCC CODE JETS CALLS JH NARY CR h.sam
@@ -329,7 +392,7 @@ theorem loopGate_out {F : FinData} {st : PSt} {SCC CODE JETS CALLS JH NARY CR : 
       (doneInvS2 r xs (snP st.long) order kids nout env R P x SCC CODE JETS CALLS JH NARY CR h.mem
         h.fresh h.ring COLE h.cole h.coleEnv h.doneCall)
   obtain ⟨-, hent⟩ := soft2_entries (scc := r.scc) hLR hout hJ
-  refine ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, fun k v h1 => ?_⟩
+  refine ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, fun k v h1 => ?_, hNR, hNU, hsome, hout⟩
   obtain ⟨pre, post, hsplit, cape, DATA, FOL, nm, ord, pes, sv, rfl, hat, hfin, rfl⟩ := hent k v h1
   obtain ⟨hF, hr⟩ := h.fdata _ sw pre post cape DATA FOL nm ord pes hsw hsplit hat
   exact ⟨⟨Sock.mk cape DATA, FOL⟩, _, nm, ord, pes, cape, DATA, sv, rfl, rfl, hF, rfl, hr, hfin⟩
@@ -348,13 +411,13 @@ theorem sccGate_loop {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
       (RNest F st (c0.nary.toNoun Straight.toNoun) (c0.mono.toNoun Straight.toNoun) SC0 inl) P x st0
       COLE) : SccGate F st sc c0 := by
   intro M0 CA' hn
-  obtain ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, hM⟩ := loopGate_out h
+  obtain ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, hM, -, hNU, -⟩ := loopGate_out h
   rw [hc] at hn
   have e : (some (C M0 CA') : Option Noun) = some (C M (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
   obtain ⟨⟨REST', rfl⟩, hnest⟩ := nested_of_rNest hLR hus
-  refine ⟨NARYU, REST', rfl, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
+  refine ⟨NARYU, REST', rfl, hNU, fun k v hg => (hus k v).2 (Or.inl hg), fun k v hg => ?_⟩
   rcases hnest k v hg with h1 | h1 | h1
   · exact Or.inr (hM k v h1)
   · exact Or.inl h1
@@ -404,12 +467,15 @@ theorem finS2_of {D : PSt → RealCfg → ShapeX → List Noun → (Noun → Lis
 /-- **How a run of `+compile-scc-in` at a state goes**: a hit (every member in `nary.cache`), a
 loop (`LoopHyp` at some configuration), or an SCC of one bell with no self call, where the gate
 is the final pass alone and the gate fact itself is the leaf (`csi_gate_one_soft` is its pill
-link; not assembled here). -/
-inductive SccCase (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
+link; not assembled here).  Track I22: the `sccs.cache` noun `SC0` and the model `inl` of
+`inl.cache` of the loop's rest predicate `RNest` are PARAMETERS (they were arguments of `loop`,
+so whoever read the case could not name them): `sccRet_of_case` gives `RK SC0 inl` of the cache the
+gate returns. -/
+inductive SccCase (F : FinData) (SC0 : Noun) (inl : Noun → Option Nomm) (st : PSt) (sc : FinMap Bell Unit)
     (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop
   | hit (h : ∀ b, sc.1 b = some () → (c0.nary.1 b).isSome)
   | loop (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd)
-      (env : Comp.CallEnv) (SC0 : Noun) (inl : Noun → Option Nomm) (P : Noun → Prop) (x : GenRest)
+      (env : Comp.CallEnv) (P : Noun → Prop) (x : GenRest)
       (st0 : St Noun NeedOrd) (COLE : Noun)
       (h : LoopHyp F st (FinMap.setNoun sc) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot
         (c0.nary.toNoun Straight.toNoun)
@@ -419,12 +485,101 @@ inductive SccCase (F : FinData) (st : PSt) (sc : FinMap Bell Unit)
   | one (n : Noun) (hone : FinMap.setNoun sc = setOne n) (hself : NoSelfCall n (callsNoun st.long))
       (h : SccGate F st sc c0)
 
-theorem sccGate_of_case {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
-    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (h : SccCase F st sc c0) : SccGate F st sc c0 := by
+theorem sccGate_of_case {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : FinMap Bell Unit}
+    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (h : SccCase F SC0 inl st sc c0) : SccGate F st sc c0 := by
   cases h with
   | hit h => exact sccGate_hit F st sc c0 h
-  | loop r xs order kids nout env SC0 inl P x st0 COLE h => exact sccGate_loop rfl h
+  | loop r xs order kids nout env P x st0 COLE h => exact sccGate_loop rfl h
   | one n hone hself h => exact h
+
+/-- **`SccCase` reads the state through `long-ska`, `jets`, `jets-hot` and `F st` only** (track
+I22): the case at `st` is the case at `st` with any other cache, for the data `fun _ => F st`.
+So the case `sccCase_at17` gives at the state BEFORE `+scc-of` is the case at the `UnaryRun`
+state after it (the same table, jets and sample; only `st.cache.sccs` differs). -/
+theorem sccCase_cache {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : FinMap Bell Unit}
+    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (c : Cache FinMap (TreapMap mugF) (Noun × Noun))
+    (h : SccCase F SC0 inl st sc c0) : SccCase (fun _ => F st) SC0 inl { st with cache := c } sc c0 := by
+  cases h with
+  | hit h => exact SccCase.hit h
+  | loop r xs order kids nout env P x st0 COLE h =>
+    exact SccCase.loop r xs order kids nout env P x st0 COLE
+      ⟨h.toLoopSide, ⟨h.ranked, h.sweepMay, h.doneCall, h.sweepMust, h.fdata⟩, h.loop⟩
+  | one n hone hself h => exact SccCase.one n hone hself h
+
+/-! ## The return and the rest of the cache (track I22) -/
+
+/-- **`RK` after the gate's `+uni:by`** (a PILL-SIDE fact of the nouns: the returned `nary.cache`
+`NARYU` is the union of the loop's last `nary.cache` `NR` and the returned map `M`): `inl.cache` and
+`sccs.cache` are untouched, and `NARYU` is closed under the SCCs of `SC0` because `NR` is and the
+keys of `M` are exactly the members of `SCC`, whose `sccs.cache` entry is `SCC` itself. -/
+theorem rk_uni {SC0 : Noun} {inl : Noun → Option Nomm} {NR REST M NARYU SCC a b a' b' : Noun}
+    (hk : Compiler.RK SC0 inl ⟨C NR REST, a, b⟩) (hNR : IsMap mugF NR) (hNU : IsMap mugF NARYU)
+    (hus : UniSpec NR M NARYU) (hM : ∀ k v, Get M k v → k ∈ tapList SCC) (hall : ∀ k ∈ tapList SCC, KIn M k)
+    (hsc : ∀ k ∈ tapList SCC, getF mugF k SC0 = some (C (A 0) SCC)) :
+    Compiler.RK SC0 inl ⟨C NARYU REST, a', b'⟩ := by
+  obtain ⟨⟨NR1, MO, INL, SU, hc, hmi, hE⟩, NRc, h2, hcl⟩ := hk
+  have hc' : C NR REST = cacheN NR1 MO SC0 INL SU := hc
+  simp only [cacheN, Noun.cell.injEq] at hc'
+  have hR : REST = C MO (C SC0 (C INL SU)) := hc'.2
+  subst hR
+  have h2' : slot? 2 (cacheN NR MO SC0 INL SU) = some NRc := h2
+  rw [cacheN_slot2] at h2'
+  have eN : NR = NRc := Option.some.inj h2'
+  rw [← eN] at hcl
+  refine ⟨⟨NARYU, MO, INL, SU, rfl, hmi, hE⟩, NARYU, cacheN_slot2 _ _ _ _ _, fun k u hu => ?_⟩
+  have hg : Get NARYU k u := getF_get_map hNU hu
+  rcases (hus k u).1 hg with h | ⟨h, -⟩
+  · refine ⟨SCC, hsc k (hM k u h), fun k' hk' => ?_⟩
+    obtain ⟨v, hv⟩ := (uniSpec_kin hus k').2 (Or.inr (hall k' hk'))
+    exact ⟨v, getF_some hNU hv⟩
+  · obtain ⟨S, hS, hall'⟩ := hcl k u (getF_some hNR h)
+    refine ⟨S, hS, fun k' hk' => ?_⟩
+    obtain ⟨u', hu'⟩ := hall' k' hk'
+    obtain ⟨v, hv⟩ := (uniSpec_kin hus k').2 (Or.inl ⟨u', getF_get_map hNR hu'⟩)
+    exact ⟨v, getF_some hNU hv⟩
+
+/-- **The gate RETURNS, and the cache it returns keeps `RK`** (track I22): what the leaves `csi`
+and `rest` of the gate record of `+compile-unary` say of `+compile-scc-in` on the sample. -/
+def SccRet (SC0 : Noun) (inl : Noun → Option Nomm) (st : PSt) (sc : FinMap Bell Unit)
+    (c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
+  ∃ M CA', nock (C csiBody (C (csiSam (FinMap.setNoun sc)
+      (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) st.hot (cacheNoun c0)) compK)) csiBody
+        = some (C M CA') ∧ Compiler.RK SC0 inl (cuRest CA')
+
+/-- **THE RETURN AND `RK` FROM THE CASE** (track I22): at a sample whose cache has `RK SC0 inl`
+(`hrk`) and whose SCC is the `sccs.cache` entry of each of its members (`hsc`), the gate returns
+and the returned cache has `RK SC0 inl`.  The hit: `csi_hit_at`, the cache is unchanged.  The loop:
+`loopGate_out` (the run; the loop's last cache holds the rest predicate `RNest`, so `RK`), then
+`rk_uni`.  An SCC of one bell with no self call: `hone`, the leaf (the pill link is
+`csi_gate_one_soft`; `SccCase.one` holds only the conditional fact). -/
+theorem sccRet_of_case {F : FinData} {SC0 : Noun} {inl : Noun → Option Nomm} {st : PSt} {sc : FinMap Bell Unit}
+    {c0 : Cache FinMap (TreapMap mugF) (Noun × Noun)} (h : SccCase F SC0 inl st sc c0)
+    (hrk : Compiler.RK SC0 inl (cuRest (cacheNoun c0)))
+    (hsc : ∀ k ∈ tapList (FinMap.setNoun sc), getF mugF k SC0 = some (C (A 0) (FinMap.setNoun sc)))
+    (hone : ∀ n, FinMap.setNoun sc = setOne n → NoSelfCall n (callsNoun st.long) → SccRet SC0 inl st sc c0) :
+    SccRet SC0 inl st sc c0 := by
+  cases h with
+  | hit h =>
+    obtain ⟨OUT, hh, -⟩ := csi_hit_at st sc c0 h
+    exact ⟨OUT, _, hh, hrk⟩
+  | one n hn hself _ => exact hone n hn hself
+  | loop r xs order kids nout env P x st0 COLE h =>
+    obtain ⟨M, NR, REST, NARYU, s, hLR, hus, hgate, -, hNR, hNU, hsome, hout⟩ := loopGate_out h
+    have hex := hLR.1.1
+    have hR := hLR.1.2.2.2.2.2.1
+    refine ⟨M, C NARYU REST, hgate, rk_uni (SCC := FinMap.setNoun sc) (rNest_rk hR) hNR hNU hus (fun k v hg => ?_)
+      (fun k hk => ?_) hsc⟩
+    · obtain ⟨n, t, hn, -⟩ := hex.2.1 k v hg
+      have hin : k ∈ r.scc := by
+        apply Classical.byContradiction
+        intro hc
+        rw [hout k hc] at hn
+        cases hn
+      exact h.mem k hin
+    · have hk' : k ∈ r.scc := by rw [h.scc]; exact hk
+      obtain ⟨n, hn⟩ := Option.isSome_iff_exists.1 (hsome k hk')
+      obtain ⟨t, ht⟩ := hex.2.2 k n hn
+      exact ⟨_, ht⟩
 
 /-- **`SccFinal` AS A THEOREM**, from the case of every run at a state of `I` (`SccCase`: the hit
 is proved, the loop is `LoopHyp`, the one-bell compile is a gate fact), for a route whose
@@ -437,9 +592,26 @@ longer needed for `SccFinal`; it is kept (a caller may still give it). -/
 theorem sccFinal_of_cases {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F : FinData} {I : PSt → Prop}
     (hC : ∀ (st : PSt) b (e : VarEntry FinMap) q, I st → FinMap.get st.long.code b = some e →
       Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
-      SccCase F st q.1 { st.cache with sccs := q.2 }) : SccFinal Ar F I :=
-  sccFinal_of hAr fun st b e q hi he hn hq => sccGate_of_case (hC st b e q hi he hn hq)
+      ∃ SC0 inl, SccCase F SC0 inl st q.1 { st.cache with sccs := q.2 }) : SccFinal Ar F I :=
+  sccFinal_of hAr fun st b e q hi he hn hq => by
+    obtain ⟨SC0, inl, h⟩ := hC st b e q hi he hn hq
+    exact sccGate_of_case h
 
 end Glue
 end SkaModel
 end Formalization
+
+-- I22 (2026-12-04): the statements added or changed with the return and the rest of the cache
+#check @Formalization.SkaModel.Glue.SccOut
+#check @Formalization.SkaModel.Glue.strMap_of_pairs
+#check @Formalization.SkaModel.Glue.csi_hit_at
+#check @Formalization.SkaModel.Glue.loopGate_out
+#check @Formalization.SkaModel.Glue.SccCase
+#check @Formalization.SkaModel.Glue.sccCase_cache
+#check @Formalization.SkaModel.Glue.rk_uni
+#check @Formalization.SkaModel.Glue.SccRet
+#check @Formalization.SkaModel.Glue.sccRet_of_case
+#check @Formalization.SkaModel.Glue.sccFinal_of_cases
+#print axioms Formalization.SkaModel.Glue.strMap_of_pairs
+#print axioms Formalization.SkaModel.Glue.sccCase_cache
+#print axioms Formalization.SkaModel.Glue.sccRet_of_case

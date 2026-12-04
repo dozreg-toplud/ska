@@ -302,7 +302,7 @@ theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [Nes
     (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) {M T : Noun}
     (hn : nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T)) :
     ∀ k v, Get M k v → FinW F st k v := by
-  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
+  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM, -⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
   have e : (some (C M T) : Option Noun) = some (C M' (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, -⟩ := e

@@ -273,55 +273,81 @@ theorem sccOut_of_csi {F : FinData} {st : PSt} {b : Bell} {NM CA : Noun}
   exact hG NM CA hcsi
 
 /-- **`CacheDec` from `SccOut`** (track I22): `mono.cache` after the gate is the old one because
-`SccOut` says so; what `CacheDec` asks beyond it is that the new `nary.cache` is the noun of a map
-of straights. -/
-theorem cacheDec_of_out {F : FinData} {st : PSt} {NARY MONO M CA : Noun} (h : SccOut F st NARY MONO M CA)
-    (hn : ∃ m : FinMap Bell (Straight (TreapMap mugF)), slot? 2 CA = some (m.toNoun Straight.toNoun)) :
-    CacheDec MONO CA := by
-  obtain ⟨NARYU, REST, rfl, -, -⟩ := h
-  exact ⟨by simp [nock_exec], hn⟩
+`SccOut` says so, and the new `nary.cache` is the noun of a map of straights because it is a map
+whose pairs are old pairs or `FinW`s (`strMap_of_pairs`). -/
+theorem cacheDec_of_out {F : FinData} {st : PSt} {nary : FinMap Bell (Straight (TreapMap mugF))} {MONO M CA : Noun}
+    (h : SccOut F st (nary.toNoun Straight.toNoun) MONO M CA) : CacheDec MONO CA := by
+  obtain ⟨NARYU, REST, rfl, hm, -, hp⟩ := h
+  obtain ⟨m, rfl⟩ := strMap_of_pairs hm fun k v hg => by
+    rcases hp k v hg with h1 | ⟨b', env, nm, ord, pes, cape, data, s, hk, hv, -⟩
+    · obtain ⟨b, s, -, hk, hv⟩ := (FinMap.get_toNoun _ _ _ _).1 h1
+      exact ⟨b, s, hk, hv⟩
+    · exact ⟨b', s, hk, hv⟩
+  exact ⟨by simp [nock_exec], m, by simp [nock_exec]⟩
+
+/-- **After `+scc-of` the key has an `sccs.cache` entry** (track I22): at a `UnaryRun` pair, by the
+two cases of `sccOfP` (`sccOfP_hit`, `sccOfP_miss`). -/
+theorem inSc_of_run {st : PSt} {b : Bell} (h : UnaryRun ArP st b) : InSc st.cache.sccs b := by
+  obtain ⟨st1, q, -, hq, rfl⟩ := h
+  have hq' : sccOfP b st1.long st1.cache.sccs = some q := hq
+  cases e : st1.cache.sccs.get b with
+  | some v =>
+    rw [sccOfP_hit e, Option.some.injEq] at hq'
+    subst hq'
+    exact ⟨v, e⟩
+  | none => exact ⟨q.1, (sccOfP_miss e hq').1⟩
 
 /-- **The leaves of the gate record of `+compile-unary` at the table's witnesses**
 (`env := envTab cf st.long COLE ~ sof`, `inl := inlSt st.long.code`, `D := InSc st.cache.sccs`), at
-a key `b` with entry `e`: the fields of `GateRest8` (hint-free key) and `GateRestH` (hinted key)
-that are NOT state facts of a reached state, each at those witnesses.  `inlIs` is no leaf (it holds
-by reflexivity at `inl := inlSt ..`), and `table` is the theorem `table_of_leaves` from the leaves
-`table` here. -/
-structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM CA COLE : Noun)
+a key `b` with entry `e`: what is NOT a theorem under the fields of `GateRest8` (hint-free key) and
+`GateRestH` (hinted key) at those witnesses.  `inlIs` is no leaf (reflexivity), `table` is
+`table_of_leaves`.  Since track I22 the fields `csi`, `rest`, `dec` of the gate record are DERIVED
+(`gateRestAt_of_leaves`): the run and `RK` of the cache it returns by `sccRet_of_case`, `CacheDec`
+by `sccGate_of_case` and `cacheDec_of_out`; so `NM` and `CA` are no parameters any more (the
+theorem produces them), and the leaves that speak of the cache after the gate (`agree`, `callees`)
+are asked at whatever the gate returns. -/
+structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (COLE : Noun)
     (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
-  /-- The pill's `+compile-scc-in` on `b`'s SCC inside `+compile-unary` returns `[NM CA]`.  A PILL
-  LINK (the loop track I: `SccFinal`, `sccFinal_at17`). -/
-  csi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
-    (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA)
-  /-- The cache after it agrees with the table's needs and sure needs (`AgreeE`).  A PILL LINK at
-  the table's witnesses (tracks I and M: the entries the compile leaves are the table's). -/
-  agree : AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest CA)
-  /-- The rest of the cache after it (`RK`: `sccs.cache` unchanged, `inl.cache` entries of the
-  model `inlSt`, `nary.cache` closed).  A PILL LINK (tracks I and N; executed by `gatefields.py`). -/
-  rest : Compiler.RK (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (cuRest CA)
+  /-- A STATE FACT with a keeper: every entry of `inl.cache` is the model's nomm of its key
+  (`reachInl_of` threads it along the pokes).  It is what `RK` at `inlSt` asks of the cache BEFORE
+  the gate; the old leaf `rest` asked `RK` after it. -/
+  inl0 : Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1
   /-- The case of the run of `+compile-scc-in` on the key's SCC at the state's cache (`SccCase`, at
-  some final data `F`): the hypothesis of the PROVED gate `sccGate_of_case` (the hit is
-  `sccGate_hit`, no leaf; the loop is `sccGate_loop` from `LoopHyp` at `RNest`; an SCC of one bell
-  with no self call holds the gate fact, whose pill link is `csi_gate_one_soft`).  Since I22 it
-  stands where the leaf `dec` stood: "`mono.cache` is unchanged by the gate" is `SccOut`
-  (`sccOut_of_csi`, `cacheDec_of_out`).  What is not a theorem under it: in the loop case
-  `LoopOwn.ranked` and `fdata` (M), `sweepMay`, `sweepMust`, `doneCall` (P), in the one-bell case the
-  gate fact (P, from `OneRunS`). -/
-  scc : ∃ F : FinData, SccCase F st (sccSet st.long.code b) st.cache
-  /-- The new `nary.cache` is the noun of a map of straights: the second conjunct of the old leaf
-  `dec` (`CacheDec`), which `SccOut` does not give (it gives the pairs of the new `nary.cache`, not
-  that the noun is a map).  A PILL LINK (executed by `gatefields.py`). -/
-  nary : ∃ m : FinMap Bell (Straight (TreapMap mugF)), slot? 2 CA = some (m.toNoun Straight.toNoun)
+  some final data `F`, at the gate record's `sccs.cache` and `inlSt`): the hypothesis of the PROVED
+  gates `sccGate_of_case` and `sccRet_of_case` (the hit is no leaf; the loop is `LoopHyp` at
+  `RNest`; an SCC of one bell with no self call holds the conditional gate fact).  At a `UnaryRun`
+  pair whose state before `+scc-of` is `I17` it is `sccCase_run17` from `LoopLeaves` at `inlSt`.
+  What is not a theorem under it: in the loop case `LoopOwn.ranked` and `fdata` (M), `sweepMay`,
+  `sweepMust`, `doneCall` (P), the configuration's `agree` (P with M) and `rinl` (state fact, from
+  `inl0`); in the one-bell case the gate fact `SccGate` (P, `sccGate_one` from `OneRunS`). -/
+  scc : ∃ F : FinData, SccCase F (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) st
+    (sccSet st.long.code b) st.cache
+  /-- On an SCC of ONE bell with no self call the gate returns, and the cache it returns keeps `RK`
+  (`SccRet`).  What is left of the old leaves `csi` and `rest`, and weaker than both (it is their
+  conjunction at one of three cases).  A PILL LINK with one model fact: `csi_gate_one_soft` gives
+  the value, which is a return when the model's finish `finishLFCS2` answers (M); `RK` of the
+  returned cache asks that the member's run keeps `RK` (P, K's `OneRunS`). -/
+  one : ∀ n, FinMap.setNoun (sccSet st.long.code b) = setOne n → NoSelfCall n (callsNoun st.long) →
+    SccRet (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) st (sccSet st.long.code b) st.cache
+  /-- The cache the gate returns agrees with the table's needs and sure needs (`AgreeE`).  A PILL
+  LINK at the table's witnesses (tracks I and M: the entries the compile leaves are the table's). -/
+  agree : ∀ NM CA, nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
+        = some (C NM CA) →
+    AgreeE (envTab cf st.long COLE (A 0) sof) (cuRest CA)
   /-- The top loop's data with its gates proved.  A PILL LINK (tracks I and A). -/
   top : TopDecSh (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long)
     st.hot (cacheNoun st.cache)
   /-- The class of the key's nomm: `DirOk` at a hint-free key, `HintOkM` at a hinted one.  A FACT
   OF THE CODE TABLE, decidable on the nomm (track K; false only at a `%10` at axis `0`). -/
   cls : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true
-  /-- Each callee whose need the mono run reads is readable in the cache after `csi`, or is
+  /-- Each callee whose need the mono run reads is readable in the cache the gate returns, or is
   outside the SCC with an `sccs.cache` entry and a need of the table.  A PILL LINK for the first
   case and a FACT OF THE TABLE MODEL for the need (tracks P, I, M). -/
-  callees : ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
+  callees : ∀ NM CA, nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi
+        = some (C NM CA) →
+    ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
     AnyCalleeH (envTab cf st.long COLE (A 0) sof) (FinMap.setNoun (sccSet st.long.code b)) (InSc st.cache.sccs)
       (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
         (C st.jets (callsNoun st.long)) st.hot NM)
@@ -330,19 +356,25 @@ structure GateLeaves (cf : Nat) (st : PSt) (b : Bell) (e : VarEntry FinMap) (NM 
   table : TableLeaves cf st.long st.cache.sccs st.jets COLE (st.cache.mono.toNoun Straight.toNoun) (A 0) sof
 
 /-- **The record `GateRestAt` at a key of a `PGood6` state with `jets-hot = ~`, at the table's
-witnesses, from the record of leaves.**  The state facts are the invariant's: `InlGateSt`
-(`inlGateSt_good`, at `jets-hot = ~` the gate `hot` is constantly false, as in
-`inlGateSt_reached`), `call.cole` a map of ring nouns (`gateCole_of_good`, `ringAtG_of_good`),
-`CodeClosed`, `InfoCalls`, `SccsIs`, `SccsClosedM`, `CodeAna` (`codeAna_of_good`, N9); `FlagsLoob` is a hypothesis as in
-`unaryOutR_of_gate8` (a theorem at `OptTotal`, `flagsLoob_good`).  (Until N7 it took `PGood9`; of
-`PGood9` it read only `PGood6` and `jets-hot = ~`, which is what the class of `GateRest8All` gives.) -/
+witnesses, from the record of leaves**, at the `NM`, `CA` the gate returns.  The state facts are
+the invariant's: `InlGateSt` (`inlGateSt_good`, at `jets-hot = ~` the gate `hot` is constantly
+false, as in `inlGateSt_reached`), `call.cole` a map of ring nouns (`gateCole_of_good`,
+`ringAtG_of_good`), `CodeClosed`, `InfoCalls`, `SccsIs`, `SccsClosedM`, `CodeAna`
+(`codeAna_of_good`, N9); `FlagsLoob` is a hypothesis as in `unaryOutR_of_gate8` (a theorem at
+`OptTotal`, `flagsLoob_good`).  Track I22: the fields `csi`, `rest`, `dec` of the record are
+derived here.  `RK` of the state's cache is the invariant's (`CacheGood.inlMap`, `pgoodK_nary`)
+with the leaf `inl0`; the SCC is the `sccs.cache` entry of each member by `hin` (the key has an
+entry: `inSc_of_run` at a `UnaryRun` pair), `SccsIs` and `SccsGood`; then `sccRet_of_case` gives
+the run and `RK` of the cache it returns, and `sccGate_of_case` with `cacheDec_of_out` gives
+`CacheDec`. -/
 theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {b : Bell}
-    {e : VarEntry FinMap} {NM CA COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
+    {e : VarEntry FinMap} {COLE : Noun} (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
     (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (he : FinMap.get st.long.code b = some e)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
-    (lv : GateLeaves cf st b e NM CA COLE sof) :
-    GateRestAt flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) e.nomm.noHint := by
+    (hin : InSc st.cache.sccs b)
+    (lv : GateLeaves cf st b e COLE sof) :
+    ∃ NM CA, GateRestAt flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) e.nomm.noHint := by
   have hg5 := hg6.good5
   have hana : CodeAna (codeNoun flagsOf st.long.code) := codeAna_of_good hg5
   have htrap : TrapCalls st.long.code := trapCalls_of_sites hg5.good4.sites
@@ -370,34 +402,51 @@ theorem gateRestAt_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop
         (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) b' := by
     rw [hh]
     exact htab
-  have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := by
-    obtain ⟨F, hc⟩ := lv.scc
-    exact cacheDec_of_out (sccOut_of_csi (sccGate_of_case hc) lv.csi) lv.nary
+  -- the run, `RK` and `CacheDec` (track I22)
+  have hcg := hg5.good4.good3.good2.cache
+  have hrk : Compiler.RK (sccsNoun st.cache.sccs) (Compiler.inlSt st.long.code) (cuRest (cacheNoun st.cache)) :=
+    ⟨⟨_, _, _, _, rfl, hcg.inlMap, lv.inl0⟩, pgoodK_nary hcg.nary⟩
+  have hsc : ∀ k ∈ tapList (FinMap.setNoun (sccSet st.long.code b)),
+      getF mugF k (sccsNoun st.cache.sccs) = some (C (A 0) (FinMap.setNoun (sccSet st.long.code b))) := by
+    obtain ⟨S, hS⟩ := hin
+    have eS : S = sccSet st.long.code b := hg5.sccsIs b S hS
+    rw [eS] at hS
+    intro k hk
+    exact ((pgoodK_sccs hcg.sccs _ _ (sccs_getF hS)).2.2 k hk).1
+  obtain ⟨F, hc⟩ := lv.scc
+  obtain ⟨NM, CA, hret, hrest⟩ := sccRet_of_case hc hrk hsc lv.one
+  have hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+      (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) := by
+    rw [cu_csi_eq]
+    exact hret
+  have hdec : CacheDec (st.cache.mono.toNoun Straight.toNoun) CA := cacheDec_of_out (sccGate_of_case hc NM CA hret)
+  have hagr := lv.agree NM CA hcsi
   have hcl := lv.cls
-  have hcal := lv.callees
+  have hcal := lv.callees NM CA hcsi
+  refine ⟨NM, CA, ?_⟩
   cases hd : e.nomm.noHint with
   | true =>
     rw [hd] at hcl hcal
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRest8 flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨lv.csi, lv.agree, lv.rest, hdec, fun _ => rfl, lv.top, hcl, hana, htab', hcal⟩⟩
+      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, lv.top, hcl, hana, htab', hcal⟩⟩
   | false =>
     rw [hd] at hcl hcal
     show ∃ (inl : Noun → Option Nomm) (D : Bell → Prop),
       GateRestH flagsOf st b e NM CA COLE (envTab cf st.long COLE (A 0) sof) inl D
     exact ⟨Compiler.inlSt st.long.code, InSc st.cache.sccs,
-      ⟨lv.csi, lv.agree, lv.rest, hdec, fun _ => rfl, lv.top, hcl, hana, hmeans, htab', hcal⟩⟩
+      ⟨hcsi, hagr, hrest, hdec, fun _ => rfl, lv.top, hcl, hana, hmeans, htab', hcal⟩⟩
 
 /-! ## `GateRest8All` from the leaves, at every pair of the class (N7) -/
 
 /-- **The leaves of `hG`**: at every key `b` of a `PGood6` state `st` with `jets-hot = ~` where the
-class `W` holds, the record of leaves `GateLeaves` at SOME `NM`, `CA` (what the pill's
-`+compile-scc-in` returns: the leaf `csi` fixes them) and some test `sof`.  At the top theorem's
-class `W := UnaryRun ArP` these are the 11 named hypotheses that stand under `hG` (8 fields of
-`GateLeaves`, 3 of `TableLeaves`: `ans`, `oneOut`, `loop`; owners and kinds in the docstrings of the
-fields; since I22 `dec` is gone and `scc`, `nary` stand: the case of the proved gate `sccGate_of_case`
-and the half of `dec` that the gate fact does not give).  Until track N8
+class `W` holds, the record of leaves `GateLeaves` at some test `sof`.  At the top theorem's
+class `W := UnaryRun ArP` these are the 10 named hypotheses that stand under `hG` (7 fields of
+`GateLeaves`: `inl0`, `scc`, `one`, `agree`, `top`, `cls`, `callees`; 3 of `TableLeaves`: `ans`,
+`oneOut`, `loop`; owners and kinds in the docstrings of the fields).  Since I22 `csi`, `rest`, `dec`
+are gone: `scc` (the case of the proved gates), `one` (the one-bell return) and `inl0` (a state
+fact) stand in their place.  Until track N8
 there were 14: `means` and `trap` are clauses of the poke invariant since N8 (`PGood4.sites`),
 `ana` is a theorem since N9 (`codeAna_of_good`: `CodeAna` reads `NoAx0`, and `InvB.bellNV`), and
 `still` is gone since N11 (`envFinT_at`: no sweep at a `doneT` bell).  Since N11 `loop` is no longer
@@ -405,27 +454,29 @@ the loop gate's conclusion but the leaves of the loop (`NestLoopLeaves`). -/
 def GateLeavesAll (cf : Nat) (Cls : Straight (TreapMap mugF) → Prop) (W : PSt → Bell → Prop) : Prop :=
   ∀ st b e COLE, W st b → PGood6 Cls st → st.hot = A 0 → FinMap.get st.long.code b = some e →
     slot? 190 (C st.jets (callsNoun st.long)) = some COLE →
-    ∃ (NM CA : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), GateLeaves cf st b e NM CA COLE sof
+    ∃ (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool), GateLeaves cf st b e COLE sof
 
 /-- **`GateRest8All` from the leaves** (N7, 2026-12-04; aim 2): at any class `W`, the record of
 leaves at every pair of the class gives the gate record there, at the table's witnesses
 (`need := (tabOf cf).need st.long ~`, `sure := (tabOf cf).sure st.long ~`, the leaves' `sof`,
 `inl := inlSt st.long.code`, `D := InSc st.cache.sccs`): `gateRestAt_of_leaves` at each pair.  At
 `Cls := OptTotal` the hypothesis `hFL` is the theorem `flagsLoob_good`, and at `W := UnaryRun ArP`
-the conclusion is the hypothesis `hG` of `full17_top` word for word. -/
+the conclusion is the hypothesis `hG` of `full17_top` word for word.  Track I22: `hW`, the key has
+an `sccs.cache` entry at a pair of the class (`inSc_of_run` at `UnaryRun ArP`). -/
 theorem gateRest8All_of_leaves (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {W : PSt → Bell → Prop}
-    (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code) (lv : GateLeavesAll cf Cls W) :
+    (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
+    (hW : ∀ st b, W st b → InSc st.cache.sccs b) (lv : GateLeavesAll cf Cls W) :
     GateRest8All flagsOf Cls W := by
   intro st b e COLE hw hg hh he hcole
-  obtain ⟨NM, CA, sof, L⟩ := lv st b e COLE hw hg hh he hcole
-  exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof,
-    gateRestAt_of_leaves cf sof hg hh (hFL st hg) he hcole L⟩
+  obtain ⟨sof, L⟩ := lv st b e COLE hw hg hh he hcole
+  obtain ⟨NM, CA, H⟩ := gateRestAt_of_leaves cf sof hg hh (hFL st hg) he hcole (hW st b hw) L
+  exact ⟨NM, CA, (tabOf cf).need st.long (A 0), (tabOf cf).sure st.long (A 0), sof, H⟩
 
 /-- **`hG` of `full17_top` from the leaves**: `gateRest8All_of_leaves` at `OptTotal` and the class
 of the pokes' gates. -/
 theorem gateRest8All_top (cf : Nat) (lv : GateLeavesAll cf OptTotal (UnaryRun ArP)) :
     GateRest8All flagsOf OptTotal (UnaryRun ArP) :=
-  gateRest8All_of_leaves cf flagsLoob_good lv
+  gateRest8All_of_leaves cf flagsLoob_good (fun _ _ => inSc_of_run) lv
 
 /-- **At its class, `hG` is what `hT.env` already says** (N7): the field `env` of `FinTabOK` asks
 the same record `GateRestAt` at the same pairs (`UnaryRun ArP`, a `PGood6` state, `jets-hot = ~`, a
@@ -443,6 +494,8 @@ end SkaModel
 end Formalization
 
 #check @Formalization.SkaModel.Glue.sccOut_of_csi
+#check @Formalization.SkaModel.Glue.inSc_of_run
+#print axioms Formalization.SkaModel.Glue.inSc_of_run
 #check @Formalization.SkaModel.Glue.cacheDec_of_out
 #print axioms Formalization.SkaModel.Glue.sccOut_of_csi
 #print axioms Formalization.SkaModel.Glue.cacheDec_of_out

@@ -303,22 +303,49 @@ theorem loopHyp_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : P
 `+scc-of` returns at a bell, the case of the run from two NAMED leaves and nothing else.  The hit
 is no leaf.  `hone`: the gate fact of an SCC of one bell with no self call (`sccGate_one` decodes
 it from `csi_gate_one_soft`).  `hloop`: in the case that is left (`LoopHyp.loop`, and a member that
-misses), a configuration with `LoopLeaves`.  By `sccCase_split`. -/
+misses), a configuration with `LoopLeaves`.  By `sccCase_split`.  Track I22: at ANY model `inl`
+of `inl.cache` (a parameter of `SccCase` now); `hloop` gives the leaves at that `inl`. -/
 theorem sccCase_at17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : PSt} (hi : I17 st) {b : Bell}
     {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
+    {inl : Noun → Option Nomm}
     (hone : ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
       SccGate F st q.1 { st.cache with sccs := q.2 })
     (hloop : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
         ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
-      ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
-    SccCase F st q.1 { st.cache with sccs := q.2 } := by
+      ∃ r xs order kids nout COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
+    SccCase F (sccsNoun q.2) inl st q.1 { st.cache with sccs := q.2 } := by
   rcases sccCase_split st q.1 { st.cache with sccs := q.2 } with hh | ⟨n, hn, hself⟩ | ⟨hl, k0, hk0, hm0⟩
   · exact SccCase.hit hh
   · exact SccCase.one n hn hself (hone n hn hself)
-  · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop hl ⟨k0, hk0, hm0⟩
-    exact SccCase.loop r xs order kids nout r.env (sccsNoun q.2) inl (fun _ => False)
+  · obtain ⟨r, xs, order, kids, nout, COLE, L⟩ := hloop hl ⟨k0, hk0, hm0⟩
+    exact SccCase.loop r xs order kids nout r.env (fun _ => False)
       (cuRest (cacheNoun { st.cache with sccs := q.2 })) St.empty COLE (loopHyp_at17 hS hi hq L hl hk0 hm0)
+
+/-- **THE CASE AT THE STATE OF THE GATE OF `+compile-unary`** (track I22): the gate record is asked
+at the state AFTER `+scc-of` (`UnaryRun`: the state with `sccs.cache := q.2`) and on the SCC
+`sccSet st.long.code b`; `sccCase_at17` speaks of the state before it and of `q.1`.  They are the
+same case: `q.1` is `sccSet ..` at a key (`sccOfP_is`), and `SccCase` reads the state through
+`long-ska`, `jets`, `jets-hot` and `F st` only (`sccCase_cache`).  So the leaf `scc` of
+`Glue.GateLeaves` at such a pair follows from the two leaves of `sccCase_at17` at the model `inl`
+the gate record uses. -/
+theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {F : FinData} {st : PSt} (hi : I17 st) {b : Bell}
+    {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)} (hq : Ar.sccOf b st.long st.cache.sccs = some q)
+    (hb : ∃ e, FinMap.get st.long.code b = some e) {inl : Noun → Option Nomm}
+    (hone : ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
+      SccGate F st q.1 { st.cache with sccs := q.2 })
+    (hloop : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
+        ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
+      (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
+      ∃ r xs order kids nout COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
+    SccCase (fun _ => F st) (sccsNoun q.2) inl { st with cache := { st.cache with sccs := q.2 } }
+      (sccSet st.long.code b) { st.cache with sccs := q.2 } := by
+  have hg5 := hi.2.good8.good7.good6.good5
+  have hq' := hq
+  rw [hS] at hq'
+  have e := (sccOfP_is hg5.good4.good3.good2.closed hg5.sccsIs hg5.good4.good3.good2.cache.sccs hb hq').2
+  rw [← e]
+  exact sccCase_cache _ (sccCase_at17 hS hi hq hone hloop)
 
 /-- **`SccFinal` at `I17` from the two leaves** (track I17): `sccFinal_of_cases` with
 `sccCase_at17` at every state. -/
@@ -332,7 +359,13 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
       ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
     SccFinal Ar F I17 :=
-  sccFinal_of_cases hAr fun st b _ q hi _ _ hq => sccCase_at17 hS hi hq (hone st b q hi hq) (hloop st b q hi hq)
+  sccFinal_of_cases hAr fun st b _ q hi _ _ hq => by
+    by_cases hp : ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
+        ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) ∧
+      ∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none
+    · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop st b q hi hq hp.1 hp.2
+      exact ⟨_, inl, sccCase_at17 hS hi hq (hone st b q hi hq) fun _ _ => ⟨r, xs, order, kids, nout, COLE, L⟩⟩
+    · exact ⟨_, fun _ => none, sccCase_at17 hS hi hq (hone st b q hi hq) fun h1 h2 => absurd ⟨h1, h2⟩ hp⟩
 
 /-! ## The one-bell case -/
 
@@ -367,11 +400,11 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
   | none => rw [hfin] at hn; simp at hn
   | some s =>
     rw [hfin] at hn
-    obtain ⟨out, hput, -, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
+    obtain ⟨out, hput, hmo, hget⟩ := putF_spec mugF C1 (C (C cape.toNoun DATA) FOL) s.toNoun hmap
     simp only [Option.bind_some, hput, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hn
     obtain ⟨rfl, rfl⟩ := hn
     subst hmono
-    refine ⟨out, C C3 (C C4 SURE'), rfl, fun k v hg => ?_, fun k v hg => ?_⟩
+    refine ⟨out, C C3 (C C4 SURE'), rfl, hmo, fun k v hg => ?_, fun k v hg => ?_⟩
     · rcases Get_node.1 hg with ⟨rfl, rfl⟩ | h | h
       · exact (hget _ _).2 (Or.inl ⟨rfl, rfl⟩)
       · exact absurd h Get_atom
@@ -393,3 +426,10 @@ open Formalization SkaModel Glue in
 #check @Glue.sccFinal_at17
 open Formalization SkaModel Glue in
 #print axioms Glue.sccFinal_at17
+-- I22 (2026-12-04)
+open Formalization SkaModel Glue in
+#check @Glue.sccCase_at17
+open Formalization SkaModel Glue in
+#check @Glue.sccCase_run17
+open Formalization SkaModel Glue in
+#print axioms Glue.sccCase_run17
