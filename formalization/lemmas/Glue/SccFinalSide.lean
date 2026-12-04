@@ -332,7 +332,7 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
       ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
     SccFinal Ar F I17 :=
-  sccFinal_of_cases hAr fun st b q hi hq => sccCase_at17 hS hi hq (hone st b q hi hq) (hloop st b q hi hq)
+  sccFinal_of_cases hAr fun st b _ q hi _ _ hq => sccCase_at17 hS hi hq (hone st b q hi hq) (hloop st b q hi hq)
 
 /-! ## The one-bell case -/
 
@@ -383,3 +383,13 @@ theorem sccGate_one {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
 end Glue
 end SkaModel
 end Formalization
+
+-- N10 (2026-12-04): the statements changed with `SccFinal` (a key with no `nary.cache` entry)
+open Formalization SkaModel Glue in
+#check @Glue.sccFinal_of
+open Formalization SkaModel Glue in
+#check @Glue.sccFinal_of_cases
+open Formalization SkaModel Glue in
+#check @Glue.sccFinal_at17
+open Formalization SkaModel Glue in
+#print axioms Glue.sccFinal_at17

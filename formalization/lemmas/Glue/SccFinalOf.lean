@@ -87,28 +87,30 @@ theorem get_strNoun (m : FinMap Bell (Straight (TreapMap mugF))) (b : Bell) (s :
 /-- **THE DECODE: `SccFinal` from the gate fact**, for a route whose `+compile-scc` is the pill's
 gate read back. -/
 theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F : FinData} {I : PSt → Prop}
-    (hG : ∀ (st : PSt) b q, I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    (hG : ∀ (st : PSt) b (e : VarEntry FinMap) q, I st → FinMap.get st.long.code b = some e →
+      Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
       SccGate F st q.1 { st.cache with sccs := q.2 }) : SccFinal Ar F I := by
-  have key : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  have key : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+      Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
       Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
       c'.mono.toNoun Straight.toNoun = st.cache.mono.toNoun Straight.toNoun ∧
       (∀ k v, Get (m.toNoun Straight.toNoun) k v → Get (c'.nary.toNoun Straight.toNoun) k v) ∧
       ∀ k v, Get (c'.nary.toNoun Straight.toNoun) k v →
         Get (st.cache.nary.toNoun Straight.toNoun) k v ∨ FinW F st k v := by
-    intro st b q m c' hi hq hs
+    intro st b e q m c' hi he hn hq hs
     rw [hAr] at hs
-    obtain ⟨NARYU, REST, hca, hret, hnary⟩ := hG st b q hi hq _ _ (compileSccP_csi hs)
+    obtain ⟨NARYU, REST, hca, hret, hnary⟩ := hG st b e q hi he hn hq _ _ (compileSccP_csi hs)
     simp only [cacheNoun, Noun.cell.injEq] at hca
     obtain ⟨e1, e2, -⟩ := hca
     rw [e1]
     exact ⟨e2, hret, hnary⟩
-  refine ⟨fun st b q m c' hi hq hs b' s h => ?_, fun st b q m c' hi hq hs b' s h => ?_,
-    fun st b q m c' hi hq hs b' s h => ?_⟩
-  · obtain ⟨e, -, -⟩ := key st b q m c' hi hq hs
+  refine ⟨fun st b e0 q m c' hi he hn hq hs b' s h => ?_, fun st b e0 q m c' hi he hn hq hs b' s h => ?_,
+    fun st b e0 q m c' hi he hn hq hs b' s h => ?_⟩
+  · obtain ⟨e, -, -⟩ := key st b e0 q m c' hi he hn hq hs
     exact (get_strNoun _ _ _).1 (e ▸ (get_strNoun c'.mono b' s).2 h)
-  · obtain ⟨-, hret, -⟩ := key st b q m c' hi hq hs
+  · obtain ⟨-, hret, -⟩ := key st b e0 q m c' hi he hn hq hs
     exact (get_strNoun _ _ _).1 (hret _ _ ((get_strNoun m b' s).2 h))
-  · obtain ⟨-, -, hnary⟩ := key st b q m c' hi hq hs
+  · obtain ⟨-, -, hnary⟩ := key st b e0 q m c' hi he hn hq hs
     rcases hnary _ _ ((get_strNoun c'.nary b' s).2 h) with h1 | ⟨b2, env, nm, ord, pes, cape, data, s2, hk, hv, hF, hl, hr,
       hfin⟩
     · exact Or.inl ((get_strNoun _ _ _).1 h1)
@@ -426,11 +428,17 @@ theorem sccGate_of_case {F : FinData} {st : PSt} {sc : FinMap Bell Unit}
 
 /-- **`SccFinal` AS A THEOREM**, from the case of every run at a state of `I` (`SccCase`: the hit
 is proved, the loop is `LoopHyp`, the one-bell compile is a gate fact), for a route whose
-`+compile-scc` is the pill's gate read back.  At `ArP` (`Glue/Instance17.lean`) `hAr` is `rfl`. -/
+`+compile-scc` is the pill's gate read back.  At `ArP` (`Glue/Instance17.lean`) `hAr` is `rfl`.
+
+N10 (2026-12-04): `SccFinal` is asked at a key `b` with no `nary.cache` entry, so the case is
+asked there only (`he`, `hn`).  The case `SccCase.hit` (every member of the SCC has an entry,
+`sccGate_hit`) cannot occur at such a `b` when `b` is in the set `+scc-of` returns, so it is no
+longer needed for `SccFinal`; it is kept (a caller may still give it). -/
 theorem sccFinal_of_cases {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F : FinData} {I : PSt → Prop}
-    (hC : ∀ (st : PSt) b q, I st → Ar.sccOf b st.long st.cache.sccs = some q →
+    (hC : ∀ (st : PSt) b (e : VarEntry FinMap) q, I st → FinMap.get st.long.code b = some e →
+      Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
       SccCase F st q.1 { st.cache with sccs := q.2 }) : SccFinal Ar F I :=
-  sccFinal_of hAr fun st b q hi hq => sccGate_of_case (hC st b q hi hq)
+  sccFinal_of hAr fun st b e q hi he hn hq => sccGate_of_case (hC st b e q hi he hn hq)
 
 end Glue
 end SkaModel

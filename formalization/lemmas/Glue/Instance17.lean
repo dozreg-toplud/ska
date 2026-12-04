@@ -923,6 +923,8 @@ structure FinTabOK (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryClass)
     ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
     CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2
+  /-- N10 (2026-12-04): asked at a key `b` of the code table with no `nary.cache` entry (the
+  premises are in `SccFinal`): the pairs at which a `[%dire b |]` poke runs `+compile-scc`. -/
   fin : SccFinal ArP F fun st => I17 st ∧ X st.long
   fix : ∀ (st : PSt) b env nm ord pes, I17 st → X st.long → F st b env nm ord pes →
     inlP st.long st.jets st.hot b = some nm ∧ T.ord st.long st.hot b = ord ∧ T.pes st.long st.hot b = pes ∧
@@ -1019,11 +1021,28 @@ theorem dFix_DOf (hT : FinTabOK T F FM FN X) : DFix (DOf T) F fun st => I17 st �
     obtain rfl : (b, np) = x := Option.some.inj hx
     exact (hring (Option.some_ne_none np)).symm
 
+/-- **The pill's `+compile-scc` crashes at a bell that is no key** (P's `cscG_noKey` read
+through `compileSccP`). -/
+theorem compileScc_noKey {st : PSt} {b : Bell} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
+    (hg : PGood6 OptTotal st) (hb : FinMap.get st.long.code b = none)
+    (hq : ArP.sccOf b st.long st.cache.sccs = some q) :
+    ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none := by
+  have hG := cscG_noKey hg.good5.good4.good3.good2.cache hg.good5.sccsIs hb hq
+  show compileSccP flagsOf q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none
+  unfold compileSccP
+  split
+  · rename_i hx
+    obtain ⟨r, hr⟩ := hx
+    rw [hG] at hr
+    cases hr
+  · rfl
+
 /-- **The leaf `CompLeaves16.scc` at `refS (DOf T)`, a THEOREM** from the record (track I's
-`sccAt17_of`: the pill's loop `fin`, `DFix` by `dFix_DOf`, `agree`). -/
+`sccAt17_of`: the pill's loop `fin`, `DFix` by `dFix_DOf`, `agree`).  At a key with no
+`nary.cache` entry (N10; the consumer has the miss, and the key by `compileScc_noKey`). -/
 theorem scc_DOf (hX : ∀ st, I17 st → X st.long) (hT : FinTabOK T F FM FN X) : SccAt ArP (refS (DOf T)) I17 :=
-  fun st b q m c' hi => sccAt17_of hT.fin (dFix_DOf hT)
-    (fun st b x s hi => hT.agree st b x s hi.2 hi.1) st b q m c' ⟨hi, hX st hi⟩
+  fun st b e q m c' hi => sccAt17_of hT.fin (dFix_DOf hT)
+    (fun st b x s hi => hT.agree st b x s hi.2 hi.1) st b e q m c' ⟨hi, hX st hi⟩
 
 /-! ## The soft moves across the jets nouns and across `+ska-poke`, where nothing pessimizes (G6, G7) -/
 
@@ -1161,7 +1180,10 @@ theorem full17_inst (T : FinTab) (F : FinData) {FM : MonoClassH} {FN : NaryClass
   full17 ArP (DOf T) route17 hP
     ⟨hG, unaryEnvIsR_DOf (fun _ _ h => tabReach_of_run h) hT,
       fun st b e r hg hz hrun => hT.cache st b e r (tabReach_of_run hrun) hg (hz rfl) hrun⟩
-    ⟨scc_DOf (fun _ h => tabReach_of_i14 h.1) hT,
+    ⟨fun st b q m c' hi hn hq hs => by
+        cases he : FinMap.get st.long.code b with
+        | none => rw [compileScc_noKey hi.2.good8.good7.good6 he hq] at hs; cases hs
+        | some e => exact scc_DOf (fun _ h => tabReach_of_i14 h.1) hT st b e q m c' hi he hn hq hs,
       hT.inFrag.mono fun _ _ _ h => ⟨h, hXt _ _ _ h⟩,
       fun long jets hot b m s hI ht => hT.optPill long jets hot b m s (hXt _ _ _ ht) hI ht, inlPill_DOf T,
       fun long jets hot b m hI ht => hT.callee long jets hot b m (hXt _ _ _ ht) hI ht, hO⟩
@@ -1219,22 +1241,6 @@ theorem ref0_realOf {D : CompData FinMap (TreapMap mugF) Noun Noun} {L : LongB F
       · simp [e] at hx
       · cases hx
 
-/-- **The pill's `+compile-scc` crashes at a bell that is no key** (P's `cscG_noKey` read
-through `compileSccP`). -/
-theorem compileScc_noKey {st : PSt} {b : Bell} {q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)}
-    (hg : PGood6 OptTotal st) (hb : FinMap.get st.long.code b = none)
-    (hq : ArP.sccOf b st.long st.cache.sccs = some q) :
-    ArP.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none := by
-  have hG := cscG_noKey hg.good5.good4.good3.good2.cache hg.good5.sccsIs hb hq
-  show compileSccP flagsOf q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = none
-  unfold compileSccP
-  split
-  · rename_i hx
-    obtain ⟨r, hr⟩ := hx
-    rw [hG] at hr
-    cases hr
-  · rfl
-
 open Classical in
 /-- **SATISFIABILITY, machine-checked at the tables with no key**: the WHOLE record `FinTabOK`
 holds there, at the concrete arms `ArP` and data `DOf T`, for every `T` that gives no need on
@@ -1251,11 +1257,11 @@ theorem finTabOK_noKeys (T : FinTab) (F : FinData) (FM : MonoClassH) (FN : NaryC
   means := fun st _ hX _ _ b e he => absurd he (by rw [hX b]; simp)
   cache := fun st b e _ hX _ _ _ he => absurd he (by rw [hX b]; simp)
   fin :=
-    { mono := fun st b q m c' hi hq hs => by
+    { mono := fun st b _ q m c' hi _ _ hq hs => by
         rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs
-      ret := fun st b q m c' hi hq hs => by
+      ret := fun st b _ q m c' hi _ _ hq hs => by
         rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs
-      nary := fun st b q m c' hi hq hs => by
+      nary := fun st b _ q m c' hi _ _ hq hs => by
         rw [compileScc_noKey hi.1.2.good8.good7.good6 (hi.2 b) hq] at hs; cases hs }
   fix := fun st b env nm ord pes _ hX hf => absurd hf (hF st b env nm ord pes hX)
   agree := fun st b x s hX _ _ hx _ => by
@@ -1308,3 +1314,37 @@ theorem finTabOK_witness (FM : MonoClassH) (FN : NaryClass) :
 end Glue
 end SkaModel
 end Formalization
+
+-- N10 (2026-12-04): the statements changed with `SccFinal` (a key with no `nary.cache` entry)
+open Formalization SkaModel Glue in
+#check @Glue.SccAt
+open Formalization SkaModel Glue in
+#check @Glue.SccWrites
+open Formalization SkaModel Glue in
+#check @Glue.SccFinal
+open Formalization SkaModel Glue in
+#check @Glue.sccAt_of
+open Formalization SkaModel Glue in
+#check @Glue.sccWrites_softR
+open Formalization SkaModel Glue in
+#check @Glue.sccAt17_of
+open Formalization SkaModel Glue in
+#check @Glue.CompStateOnR
+open Formalization SkaModel Glue in
+#check @Glue.compileStep_specOnR
+open Formalization SkaModel Glue in
+#check @Glue.CompLeaves16
+open Formalization SkaModel Glue in
+#check @Glue.compileScc_noKey
+open Formalization SkaModel Glue in
+#check @Glue.scc_DOf
+open Formalization SkaModel Glue in
+#check @Glue.FinTabOK
+open Formalization SkaModel Glue in
+#check @Glue.full17_inst
+open Formalization SkaModel Glue in
+#print axioms Glue.scc_DOf
+open Formalization SkaModel Glue in
+#print axioms Glue.compileStep_specOnR
+open Formalization SkaModel Glue in
+#print axioms Glue.full17_inst

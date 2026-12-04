@@ -150,8 +150,10 @@ structure CompStateOnR (lib : Lib) (ref : Ref M Map J H) (I : CSt M Map J H CR �
       (CacheOKR A ref st.long st.jets st.hot st.cache → CacheOKR A ref st.long st.jets st.hot c')
   /-- `CacheOKR` of the start is in front of BOTH conjuncts (track I5's finding F2, 2026-12-01):
   when every member is already in `nary.cache`, `+compile-scc-in` returns those entries, and they
-  are the reference's only because the cache was. -/
-  scc : ∀ (st : CSt M Map J H CR) b q m c', I st → A.sccOf b st.long st.cache.sccs = some q →
+  are the reference's only because the cache was.  Asked where `b` has no `nary.cache` entry
+  (N10, 2026-12-04: the one consumer, `compileStep_specOnR`, calls it on the miss). -/
+  scc : ∀ (st : CSt M Map J H CR) b q m c', I st → Treap.get st.cache.nary b = none →
+    A.sccOf b st.long st.cache.sccs = some q →
     A.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     CacheOKR A ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO A s s') ∧
@@ -199,7 +201,7 @@ theorem compStateOnR_of (hC : CompStateOn A lib ref I Rd)
     CompStateOnR A lib ref I Rd where
   unary := fun st b q s n c' hrd hq hu' =>
     ⟨⟨s, (hC.unary st b q s n c' hrd hq hu').1, sameO_refl A s⟩, hu st b q s n c' hrd hq hu'⟩
-  scc := fun st b q m c' hi hq hs' hok =>
+  scc := fun st b q m c' hi _ hq hs' hok =>
     ⟨fun b' s h => ⟨s, (hC.scc st b q m c' hi hq hs').1 b' s h, sameO_refl A s⟩, hs st b q m c' hi hq hs' hok⟩
   answers := ha
   stable := fun st s f r b m x hi hr hB hx => ⟨x, hC.stable st s f r b m x hi hr hB hx, sameO_refl A x⟩
@@ -247,11 +249,12 @@ theorem compileStep_specOnR (hC : CompStateOnR A lib ref I Rd) {st st' : CSt M M
     · rename_i s1 hs1
       cases hc
       exact ⟨hok.2 b _ hs1, hok⟩
-    · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hc
+    · rename_i hmiss
+      simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hc
       obtain ⟨⟨m1, c1⟩, hu, s1, hs1, he⟩ := hc
       simp only [Prod.mk.injEq] at he
       obtain ⟨rfl, rfl⟩ := he
-      obtain ⟨hr, hk⟩ := hC.scc st b (scc, sccs) m1 c1 (hi rfl) hq hu hok
+      obtain ⟨hr, hk⟩ := hC.scc st b (scc, sccs) m1 c1 (hi rfl) hmiss hq hu hok
       exact ⟨hr b _ hs1, hk⟩
 
 /-- `needOf_eqOn` up to rings (the need is kept by `SameO`). -/

@@ -247,8 +247,10 @@ structure CompLeaves16 (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun)
     (FM : MonoClassH) (FN : NaryClass) (I : PSt → Prop) (Rd : PSt → Bell → Prop)
     (Tr : LongB FinMap → Noun → Noun → Prop) : Prop where
   /-- I: `+compile-scc` on the `%dire` path, up to rings; `CacheOKR` of the start in front of
-  both conjuncts (finding F2 of track I5: `Glue.SccAt`, `Glue/SccLeaf.lean`). -/
-  scc : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  both conjuncts (finding F2 of track I5: `Glue.SccAt`, `Glue/SccLeaf.lean`).  Asked where `b`
+  has no `nary.cache` entry (N10, 2026-12-04; the field of `CompStateOnR`). -/
+  scc : ∀ (st : PSt) b q m c', I st → Treap.get st.cache.nary b = none →
+    Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     CacheOKR Ar ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧

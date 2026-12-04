@@ -101,9 +101,14 @@ variable {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
 /-! ## The field, restated (F2), over any written reference -/
 
 /-- **The field `scc`** (of `CompLeaves16` and `CompStateOnR`, at `PSt`), `CacheOKR` of the start
-in front of both conjuncts (finding F2). -/
+in front of both conjuncts (finding F2).  Asked at a key `b` of the code table WITH NO
+`nary.cache` entry (N10, 2026-12-04; so are `SccWrites` and `SccFinal` below): the pairs at which
+a `[%dire b |]` poke runs `+compile-scc`.  At a key with an entry the poke returns the entry, and
+at a bell that is no key the gate crashes (`Glue.compileScc_noKey`), so the one consumer
+(`compileStep_specOnR`) has both. -/
 def SccAt (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop :=
-  ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     CacheOKR Ar ref st.long st.jets st.hot st.cache →
     (∀ b' s, Treap.get m b' = some s → ∃ s', ref st.long st.jets st.hot b' false = some s' ∧ SameO Ar s s') ∧
@@ -113,13 +118,16 @@ def SccAt (Ar : ArmsP) (ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt →
 `mono.cache` is kept, the returned map is inside the new `nary.cache`, and every entry of the new
 `nary.cache` is an old one or `W`'s. -/
 structure SccWrites (Ar : ArmsP) (W : Ref FinMap (TreapMap mugF) Noun Noun) (I : PSt → Prop) : Prop where
-  mono : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  mono : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get c'.mono b' = some s → Treap.get st.cache.mono b' = some s
-  ret : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  ret : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get m b' = some s → Treap.get c'.nary b' = some s
-  nary : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  nary : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get c'.nary b' = some s →
       Treap.get st.cache.nary b' = some s ∨ W st.long st.jets st.hot b' false = some s
@@ -133,13 +141,13 @@ def WritesLe (Ar : ArmsP) (W ref : Ref FinMap (TreapMap mugF) Noun Noun) (I : PS
 /-- **The restated field from what the compile writes**, for any written reference `W`. -/
 theorem sccAt_of {W ref : Ref FinMap (TreapMap mugF) Noun Noun} {I : PSt → Prop} (hWr : SccWrites Ar W I)
     (hW : WritesLe Ar W ref I) : SccAt Ar ref I := by
-  intro st b q m c' hi hq hs hok
+  intro st b e q m c' hi he hn hq hs hok
   have hk : CacheOKR Ar ref st.long st.jets st.hot c' :=
-    ⟨fun b' s h => hok.1 b' s (hWr.mono st b q m c' hi hq hs b' s h), fun b' s h => by
-      rcases hWr.nary st b q m c' hi hq hs b' s h with h1 | h1
+    ⟨fun b' s h => hok.1 b' s (hWr.mono st b e q m c' hi he hn hq hs b' s h), fun b' s h => by
+      rcases hWr.nary st b e q m c' hi he hn hq hs b' s h with h1 | h1
       · exact hok.2 b' s h1
       · exact hW st b' s hi h1⟩
-  exact ⟨fun b' s h => hk.2 b' s (hWr.ret st b q m c' hi hq hs b' s h), hk⟩
+  exact ⟨fun b' s h => hk.2 b' s (hWr.ret st b e q m c' hi he hn hq hs b' s h), hk⟩
 
 /-! ## At the soft model: the final pass's data, and `D` its fixed point -/
 
@@ -154,15 +162,21 @@ abbrev FinData := PSt → Bell → Comp.CallEnv → Nomm → NeedOrd → Option 
 /-- **Leaf (I, K, A, P): the pill's `+compile-scc` on the soft model.**  As `SccWrites`, with
 every new entry of `nary.cache` the soft model's straight (`finishLFCS2` at the final pass's
 finish: `(finish ~)`, or `+coerce-soft` at the pessimized need, finding F1) at the final pass's
-data, under the table's `+sound` and the bake of `less.b`. -/
+data, under the table's `+sound` and the bake of `less.b`.  The three fields are asked at a key
+`b` of the code table with no `nary.cache` entry (N10, 2026-12-04; until then at EVERY bell `b`:
+at a key with an entry, where the poke never calls `+compile-scc`, and at a bell that is no key,
+X6 section 4). -/
 structure SccFinal (Ar : ArmsP) (F : FinData) (I : PSt → Prop) : Prop where
-  mono : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  mono : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get c'.mono b' = some s → Treap.get st.cache.mono b' = some s
-  ret : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  ret : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get m b' = some s → Treap.get c'.nary b' = some s
-  nary : ∀ (st : PSt) b q m c', I st → Ar.sccOf b st.long st.cache.sccs = some q →
+  nary : ∀ (st : PSt) b (e : VarEntry FinMap) q m c', I st → FinMap.get st.long.code b = some e →
+    Treap.get st.cache.nary b = none → Ar.sccOf b st.long st.cache.sccs = some q →
     Ar.compileScc q.1 st.long st.jets st.hot { st.cache with sccs := q.2 } = some (m, c') →
     ∀ b' s, Treap.get c'.nary b' = some s → Treap.get st.cache.nary b' = some s ∨
       ∃ env nm ord pes cape data, F st b' env nm ord pes ∧ b'.less = Sock.mk cape data ∧
@@ -192,8 +206,8 @@ theorem sccWrites_softR {F : FinData} {I : PSt → Prop} (hF : SccFinal Ar F I) 
   mono := hF.mono
   ret := hF.ret
   nary := by
-    intro st b q m c' hi hq hs b' s h
-    rcases hF.nary st b q m c' hi hq hs b' s h with h1 | ⟨env, nm, ord, pes, cape, data, hf, hl, hr, hfin⟩
+    intro st b e q m c' hi he hn hq hs b' s h
+    rcases hF.nary st b e q m c' hi he hn hq hs b' s h with h1 | ⟨env, nm, ord, pes, cape, data, hf, hl, hr, hfin⟩
     · exact Or.inl h1
     · right
       have e := hD st b' env nm ord pes cape data hi hf hl
