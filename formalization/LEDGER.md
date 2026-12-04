@@ -1845,6 +1845,30 @@ Hoon), each by an executed count.**
   false at 2,709 of 9,443 sweep calls (111 of the 206 swept SCCs).  Unchanged with rings:
   `sofpush.py`, `sccsclosed.py`, `inlcoh.py`, `gatefields.py`, `softrun.py`.  A hot driver
   stays 0 (`jets-hot = ~`).  Wet gates with a gate in the sample (`turn`, `roll`) get no ring.
+- F10, OPEN (track N8, `tools/hoon/gateleaf.py`, `gateleaf.txt`).  UNDER `hT.env`: the field
+  `ana` of the gate records is `CodeAna` (`Compiler/CompSofCode.lean`), which asks `FolMade m`
+  of the nomm of every code entry (some run of the model's `+fol-loop` returns `m`).  The
+  entries are outputs of `+know`, which (with `fold` on: `!@(off:bake-mode & |)`, and
+  `off:bake-mode` does not exist) turns a read of a known part into a literal and keeps the
+  `body` of a hint node.  Input: the state after the boot poke and the case `dec` of
+  `regcorpus.py`, bell mug 997.096.941: under its `%mean` the entry has
+  `[%2 [%0 1] [%1 f] info]` where `body` is `[0 2]`, and `+fol-loop` on `[0 2]` gives `[%0 2]`
+  in every state.  A necessary condition fails at 173 of 738 hinted entries.  Execution plus a
+  reading of `folStep`; `¬ FolMade` is not a Lean theorem.  Cure: `NoAx0 m` in place of
+  `FolMade m` (the proofs read only `folMade_noAx0`); then `ana` follows from the invariant
+  except `b.less ≠ Sock.void`, which has no clause (`InvB.bellNorm` allows `%void`; 0 of 1,357
+  keys on the corpus).
+- The leaves `trap` and `means` of the gate record are invariant clauses since track N8
+  (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
+  hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
+  of them with no constant).  12 named leaves stand under the gate record.
+- THE CLASSES OF THE SIX TOP HYPOTHESES (track X5, test only; `tools/hoon/topclass.hoon`,
+  `topreg.hoon`, `Glue/TopClassCheck.lean`): NO refutation found, the search was partial.
+  Asked at a class larger than the pairs a poke opens: `hD.unaryKeeps` (any set `sc`; run at
+  2,750 compiles, 2,305 with a wrong set: all return, the key's straight never differs),
+  `hA` (a class of states; run at 761 gates of constructed states: all return), `hO` (every
+  pair of straights; read only), `hT.softJets` and `hQ` (model only; not attempted).  `hT.fin`
+  was not read.  The scripts of the CHECKED rows were NOT rerun on the registered corpus.
 - F9, REPAIRED (found and repaired by track N7; `tools/hoon/gatesccs.py`, `gatesccs.txt`).
   THE TOP HYPOTHESIS `hG` WAS FALSE AS STATED.  State: the start core poked once with
   `[%full 0 fc]` (the first case of `plantcache.hoon`), then the cache emptied; 2 code keys,
