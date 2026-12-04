@@ -20,8 +20,9 @@ entry `[c s]` of `sccs.cache` (the cache the gate got: the poke's `+scc-of func`
           %none  `c` has no code entry                               (no disjunct can hold)
   for %one, with `nm` the nomm `+inlined` returns for `c` at the gate's cache:
   soft    `softShape true nm`  (`lemmas/Ska/SoftShape.lean`, clause by clause, with the compiler's
-          own `+safe-nomm`, `$hint-static`, `$hint-dynamic`)
-  hint    `HintOkM nm`         (`lemmas/Compiler/CompRunHintMeanClass.lean`: no `%10` at axis 0)
+          own `+safe-nomm`, `$hint-static`, `$hint-dynamic`; track K37: with the clause of `%6`)
+  hint    `HintOkM nm`         (`lemmas/Compiler/CompRunHintMeanClass.lean`: no `%10` at axis 0);
+          with `--kept` (track K37, a correction) AND `meanKonst .. isSome` at every `%mean`
   dir     the keyless direct calls of `nm`;  key  its direct calls with a memo key
   cached  `c` has a `nary.cache` entry;  self  `c` is `func`
   A one-bell bell with a keyless direct call and no `nary.cache` entry (a callee that `+inlined`
@@ -78,10 +79,19 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%12 *]    $(n q.n, out $(n p.n))
         [%mean *]  $(n q.n, out $(n p.n))
     ==
+  =/  n6-flat
+    |=  n=nomm
+    ^-  ?
+    ?+    n  &
+        [%6 *]   |
+        [%7 *]   $(n q.n)
+        [%11 *]  $(n q.n)
+    ==
   =/  n6-soft
     |=  [dn=? n=nomm]
     ^-  ?
     ?+    n  |
+        [%6 *]   &(dn $(dn |, n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
         [%1 *]   &
@@ -236,10 +246,24 @@ if KEPT:
     sys.argv.remove('--kept')
     OLD11 = '      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
     NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
-             '          &(?=(hint-dynamic p.p.n) $(n q.n) $(dn |, n q.p.n))\n'
+             '          &(?=(hint-dynamic p.p.n) $(n q.n) $(dn |, n q.p.n) (n6-flat q.n))\n'
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
+    # track K37, a CORRECTION (X8's finding): the print `hint` is the hinted disjunct's shape as
+    # `OneTabCls` states it, `HintOkM nm` AND `meanKonst .. isSome` at every `%mean` (the trap has
+    # a constant `k` and its bell a pure code entry); before, `HintOkM` alone, which counted a
+    # `%mean` with a computed trap inside (43 for 62 outside on `all`).
+    OLDH = '          (levy l |=(x=nomm ?!(?=([%10 [%0 *] *] x))))\n'
+    NEWH = ('          ?&  (levy l |=(x=nomm ?!(?=([%10 [%0 *] *] x))))\n'
+            '              %+  levy  l\n'
+            '              |=  x=nomm\n'
+            '              ?.  ?=([%mean *] x)  &\n'
+            '              =/  e  (~(get by code.long-ska) b.x)\n'
+            '              &(?=(^ k.x) ?=(^ e) pure.u.e)\n'
+            '          ==\n')
+    assert GATE_PRINT.count(OLDH) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLDH, NEWH)
 src = open(sys.argv[1]).read()
 assert src.count(GATE_ANCHOR) == 1, src.count(GATE_ANCHOR)
 assert src.count(SOF_ANCHOR) == 1, src.count(SOF_ANCHOR)

@@ -221,31 +221,47 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     (hK : kp = true → ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none →
       env.cod c = some (env.pure c))
     (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q) :
-    ∀ (n : Nomm) (c dn : Bool) (msup : Option Nomm), (c = true → dn = true ∨ kp = true) →
+    ∀ (n : Nomm) (c dn : Bool) (msup : Option Nomm), (c = true → dn = true ∨ (kp = true ∧ tailNoSix n = true)) →
       (∀ s, msup = some s → softForm kp false s = true) →
       softForm kp c n = true → HintAll Q M msup n → SoftChainOk2 env snd cod ctx E Y region dn msup n
   | Nomm.n2 p q info, c, dn, msup, hcd, hs, h, hq => by
     obtain ⟨rfl, rfl, f, b, rfl, rfl⟩ := softShape_n2 h
-    rcases hcd rfl with hd | hk
+    rcases hcd rfl with hd | ⟨hk, -⟩
     · subst hd
       exact softChain_call (hQ msup f b hs hq.1)
     · exact And.intro (hQ msup f b hs hq.1) (Or.inr (hK hk msup f b hq.1))
   | Nomm.n7 p q, c, dn, msup, hcd, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
-    exact And.intro (softChain_form hQ hK hS q c dn (some p) hcd (fun s e => by cases e; exact h.2) h.1 hq.2)
+    exact And.intro (softChain_form hQ hK hS q c dn (some p) (fun e => (hcd e).imp id (fun t => by simpa only [tailNoSix] using t)) (fun s e => by cases e; exact h.2) h.1 hq.2)
       (softChain_form hQ hK hS p false false msup (fun e => by cases e) hs h.2 hq.1)
   | Nomm.n11s tag q _, c, dn, msup, hcd, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.not_eq_true'] at h
-    exact And.intro h.1 (softChain_form hQ hK hS q c dn msup hcd hs h.2 hq)
+    exact And.intro h.1 (softChain_form hQ hK hS q c dn msup
+      (fun e => (hcd e).imp id (fun t => by simpa only [tailNoSix] using t)) hs h.2 hq)
   | Nomm.n11d tag hh q _, c, dn, msup, hcd, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
     rcases h with h | h
-    · exact Or.inl (And.intro h.1.1 (And.intro h.1.2 (softChain_form hQ hK hS q c dn msup hcd hs h.2 hq.2)))
+    · exact Or.inl (And.intro h.1.1 (And.intro h.1.2 (softChain_form hQ hK hS q c dn msup
+        (fun e => (hcd e).imp id (fun t => by simpa only [tailNoSix] using t)) hs h.2 hq.2)))
     · -- the kept tag: `q` and the clue run under `%next` goals, the class's flag is `false`
-      have hk : kp = true := h.1.1.1
-      exact Or.inr (And.intro h.1.1.2 (And.intro (hS hk msup c q h.1.2 hq.2)
-        (And.intro (softChain_form hQ hK hS q c false msup (fun _ => Or.inr hk) hs h.1.2 hq.2)
-          (softChain_form hQ hK hS hh false false msup (fun e => by cases e) hs h.2 hq.1))))
+      -- (K37: so no `%6` where the goal reaches, `tailNoSix q`)
+      have hk : kp = true := h.1.1.1.1
+      exact Or.inr (And.intro h.1.1.1.2 (And.intro (hS hk msup c q h.1.1.2 hq.2)
+        (And.intro (softChain_form hQ hK hS q c false msup (fun _ => Or.inr ⟨hk, h.2⟩) hs h.1.1.2 hq.2)
+          (softChain_form hQ hK hS hh false false msup (fun e => by cases e) hs h.1.2 hq.1))))
+  | Nomm.n6 p q r, c, dn, msup, hcd, hs, h, hq => by
+    -- K37: `%6` of the shape stands at a flag `true` with no kept hint above: under `%done`
+    simp only [softForm, Bool.and_eq_true] at h
+    have hc : c = true := h.1.1.1
+    have hd : dn = true := by
+      rcases hcd hc with hd | ⟨-, ht⟩
+      · exact hd
+      · simp [tailNoSix] at ht
+    subst hc; subst hd
+    exact And.intro rfl (And.intro
+      (softChain_form hQ hK hS p false false msup (fun e => by cases e) hs h.1.1.2 hq.1) (And.intro
+      (softChain_form hQ hK hS q true true msup (fun _ => Or.inl rfl) hs h.1.2 hq.2.1)
+      (softChain_form hQ hK hS r true true msup (fun _ => Or.inl rfl) hs h.2 hq.2.2)))
   | Nomm.cons p q, c, dn, msup, hcd, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hQ hK hS p false false msup (fun e => by cases e) hs h.1 hq.1)
@@ -259,7 +275,6 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
   | Nomm.n3 _, _, _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.n4 _, _, _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.n5 _ _, _, _, _, _, _, h, _ => by simp [softForm] at h
-  | Nomm.n6 _ _ _, _, _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.n12 _ _, _, _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.mean _ _ _ _ _, _, _, _, _, _, h, _ => by simp [softForm] at h
 
@@ -309,7 +324,13 @@ theorem softChain_bells {Q : Option Nomm → Nomm → Nomm → Bell → Option N
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     rcases h with h | h
     · exact softChain_bells hP q c ms h.2 hq.2 b hb
-    · exact softChain_bells hP q c ms h.1.2 hq.2 b hb
+    · exact softChain_bells hP q c ms h.1.1.2 hq.2 b hb
+  | Nomm.n6 p q r, c, ms, h, hq, b, hb => by
+    simp only [softForm, Bool.and_eq_true] at h
+    simp only [sfBells, List.mem_append] at hb
+    rcases hb with hb | hb
+    · exact softChain_bells hP q c ms h.1.2 hq.2.1 b hb
+    · exact softChain_bells hP r c ms h.2 hq.2.2 b hb
   | Nomm.cons p q, c, ms, h, hq, b, hb => by
     rw [(softShape_sf kp false _ (by simpa only [softForm] using h)).2 rfl] at hb; cases hb
   | Nomm.n10 a v q, c, ms, h, hq, b, hb => by
@@ -319,7 +340,6 @@ theorem softChain_bells {Q : Option Nomm → Nomm → Nomm → Bell → Option N
   | Nomm.n3 _, _, _, h, _, _, _ => by simp [softForm] at h
   | Nomm.n4 _, _, _, h, _, _, _ => by simp [softForm] at h
   | Nomm.n5 _ _, _, _, h, _, _, _ => by simp [softForm] at h
-  | Nomm.n6 _ _ _, _, _, h, _, _, _ => by simp [softForm] at h
   | Nomm.n12 _ _, _, _, h, _, _, _ => by simp [softForm] at h
   | Nomm.mean _ _ _ _ _, _, _, h, _, _, _ => by simp [softForm] at h
 

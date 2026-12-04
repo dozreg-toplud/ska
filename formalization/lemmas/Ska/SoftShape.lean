@@ -24,17 +24,31 @@ namespace Comp
 
 open Nock
 
+/-- No `%6` where the goal of the whole reaches (the `q` of a `%7` and of a hint): what the shape
+asks beneath a KEPT `%11` cell-tag hint, whose formula runs under `%next` (track K37: the clause of
+`%6` is the one under `%done`). -/
+def tailNoSix : Nomm → Bool
+  | Nomm.n7 _ q => tailNoSix q
+  | Nomm.n11s _ q _ => tailNoSix q
+  | Nomm.n11d _ _ q _ => tailNoSix q
+  | Nomm.n6 _ _ _ => false
+  | _ => true
+
 /-- **The shape of the soft class** (`SoftChainOk2`, clause by clause).  `kp` (track K30) admits
 the clause of a KEPT `%11` with a cell tag (`hint-dynamic`: `%spot`, ..): the formula `q` and the
 clue `h` then run under `%next` goals.  The flag `dn` says that the soft call may stand here: it is
 `true` at the top, goes to the `q` of a `%7` and of a hint (a kept one too), and is `false` in
-every part, subject and clue.  At `kp = false` it is the class's own flag (`%done` only). -/
+every part, subject and clue.  At `kp = false` it is the class's own flag (`%done` only).
+Track K37: `%6 p q r` is of the shape where the flag is `true` AND the goal is `%done` (the class's
+clause: the branches under the goal of the whole, at the flag, the test at `false`); the goal is
+`%done` at a flag `true` unless a kept hint stands above, so the kept clause asks `tailNoSix q`. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | dn, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => dn
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
   | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && safeNomm h && softForm kp dn q) ||
-      (kp && hintDynamic tag && softForm kp dn q && softForm kp false h)
+      (kp && hintDynamic tag && softForm kp dn q && softForm kp false h && tailNoSix q)
+  | dn, Nomm.n6 p q r => dn && softForm kp false p && softForm kp dn q && softForm kp dn r
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
   | _, Nomm.n0 _ => true
@@ -66,7 +80,11 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     rcases h with h | h
     · exact softShape_sf kp dn q h.2
-    · exact softShape_sf kp dn q h.1.2
+    · exact softShape_sf kp dn q h.1.1.2
+  | dn, Nomm.n6 p q r, h => by
+    simp only [softForm, Bool.and_eq_true] at h
+    exact ⟨⟨(softShape_sf kp dn q h.1.2).1, (softShape_sf kp dn r h.2).1⟩,
+      fun e => by have h1 := h.1.1.1; rw [e] at h1; cases h1⟩
   | dn, Nomm.cons p q, h => by
     simp only [softForm, Bool.and_eq_true] at h
     obtain ⟨hp1, hp2⟩ := softShape_sf kp false p h.1
@@ -83,7 +101,6 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | _, Nomm.n3 _, h => by simp [softForm] at h
   | _, Nomm.n4 _, h => by simp [softForm] at h
   | _, Nomm.n5 _ _, h => by simp [softForm] at h
-  | _, Nomm.n6 _ _ _, h => by simp [softForm] at h
   | _, Nomm.n12 _ _, h => by simp [softForm] at h
   | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
 

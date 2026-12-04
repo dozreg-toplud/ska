@@ -251,15 +251,29 @@ def is_tail(n):
     return n[0] == 'n2' and n[1] == ('n0', 1) and n[2][0] == 'n1' and n[3] is not None and n[3][0] == 0
 
 
+def tail_no_six(n):
+    """`tailNoSix n` (`Ska/SoftShape.lean`, track K37): no `%6` where the goal of the whole reaches."""
+    while True:
+        t = n[0]
+        if t == 'n6': return False
+        if t == 'n7': n = n[2]
+        elif t == 'n11s': n = n[2]
+        elif t == 'n11d': n = n[3]
+        else: return True
+
+
 def soft_form(kp, dn, n):
     """`softForm kp dn n` (`Ska/SoftShape.lean`), clause by clause."""
     t = n[0]
     if is_tail(n): return dn
+    if t == 'n6':   # track K37: under `%done`; the test at `false`, the branches at the flag
+        return dn and soft_form(kp, False, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
     if t == 'n7': return soft_form(kp, dn, n[2]) and soft_form(kp, False, n[1])
     if t == 'n11s': return n[1] not in STATIC and soft_form(kp, dn, n[2])
     if t == 'n11d':
         return ((n[1] not in DYNAMIC and safe_nomm(n[2]) and soft_form(kp, dn, n[3])) or
-                (kp and n[1] in DYNAMIC and soft_form(kp, dn, n[3]) and soft_form(kp, False, n[2])))
+                (kp and n[1] in DYNAMIC and soft_form(kp, dn, n[3]) and soft_form(kp, False, n[2])
+                 and tail_no_six(n[3])))
     if t == 'cons': return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n10': return n[1] != 0 and soft_form(kp, False, n[2]) and soft_form(kp, False, n[3])
     return t in ('n0', 'n1')
@@ -282,7 +296,10 @@ def soft_why(dn, n, out):
         soft_why(dn, n[2], out)
     elif t == 'n11d':
         if n[1] not in DYNAMIC and not safe_nomm(n[2]): out.add('a dropped cell-tag hint with an unsafe clue')
+        if n[1] in DYNAMIC and dn and not tail_no_six(n[3]): out.add('%6 beneath a kept cell-tag hint (under %next)')
         soft_why(dn, n[3], out); soft_why(False, n[2], out)
+    elif t == 'n6' and dn:      # track K37: the clause of `%6` under `%done`
+        soft_why(False, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
     elif t == 'cons':
         soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t == 'n10':
@@ -291,7 +308,7 @@ def soft_why(dn, n, out):
     elif t in ('n0', 'n1'):
         pass
     else:
-        out.add({'n3': '%3', 'n4': '%4', 'n5': '%5', 'n6': '%6', 'n12': '%12', 'mean': '%mean'}[t])
+        out.add({'n3': '%3', 'n4': '%4', 'n5': '%5', 'n6': '%6 under another goal', 'n12': '%12', 'mean': '%mean'}[t])
         for k in kids(n):
             soft_why(False, k, out)
 

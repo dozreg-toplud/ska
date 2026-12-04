@@ -461,7 +461,9 @@ def gate(args):
             else:
                 res['OUT'] += 1
                 grp[(d1, d2)].append(r)
-            if (r['soft'] != R1.soft_form(True, True, nm)) or (r['hint'] != R1.hint_ok_m(nm)):
+            # track K37: `gatetab.py --kept`'s `hint` tests `meanKonst` at every `%mean` too
+            if (r['soft'] != R1.soft_form(True, True, nm)) or (
+                    r['hint'] != (R1.hint_ok_m(nm) and all(x[3] and x[4]['pure'] for x in means))):
                 ne['DISAGREEMENT of gatetab.py\'s shape bits with the skeleton'] += 1
         P()
         P('== %s (%s)%s' % (name, path.split('/')[-1], ', two equal evaluations, the first kept' if twice else ''))
