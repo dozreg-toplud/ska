@@ -12,6 +12,15 @@
 #   [%out S b mode keep need-new sur-raw sur was moved cape prev need-pessimized]
 #   [%swp S counter any tick]  after each sweep of the loop
 #   [%fin S entries]           the needs of the entries the final pass returns
+# Track I15 (2026-12-04, Hoon 2b315ccb: `keep` of a sweep is `!free`, the kept `sur` is +meet-sure):
+#   sccloop.py OUTDIR --meet   the same library and a driver for the cases of MEET (SCCs on the
+#                              sample [[a b] [c d]] in which a %must compile runs with keep set and
+#                              an entry of sure.cache, so +meet-sure runs: found by search, see
+#                              README), followed by the ARM +meet-sure itself on every pair of the
+#                              shapes of SHAPES:  [%ms a b (meet-sure a b)]
+#   tools/hoon/sccloop.py --lean tools/hoon/sccloopdump.txt tools/hoon/sccloopmeet.txt
+#                              > lemmas/Ska/SccLoopData.lean      (MANIFEST row `loopdata`; the
+#                              committed dumps are the first of the two evaluations of runhoon.sh)
 import os, re, sys
 D = os.path.dirname(os.path.abspath(__file__))
 W = os.path.abspath(os.path.join(D, '..', '..', '..'))
@@ -74,8 +83,9 @@ def cape(n):
 def loy(n): return 'true' if n == 0 else 'false'
 
 
-if sys.argv[1] == '--lean':
-    raw = open(sys.argv[2]).read().split('\n')
+def records(path):
+    """The prints of a run, one noun each; of the two evaluations of runhoon.sh the first."""
+    raw = open(path).read().split('\n')
     ls = []; cur = None; dep = 0
     for l in raw:
         if cur is None:
@@ -89,7 +99,18 @@ if sys.argv[1] == '--lean':
     h = len(ls) // 2
     if ls[:h] == ls[h:]:
         ls = ls[:h]
-    evs = [parse(l) for l in ls]
+    return ls
+
+
+if sys.argv[1] == '--dump':
+    # the records of a run, the first evaluation, one per line (what --lean reads back)
+    print('\n'.join(records(sys.argv[2])))
+    sys.exit(0)
+
+if sys.argv[1] == '--lean':
+    evs = [parse(l) for f in sys.argv[2:] for l in records(f)]
+    meets = [e[1] for e in evs if cord(e[0]) == 'ms']
+    evs = [e for e in evs if cord(e[0]) != 'ms']
     # group per case and scc
     case = None; groups = {}; keys = []
     for e in evs:
@@ -147,6 +168,9 @@ if sys.argv[1] == '--lean':
         print('  sweeps := [%s]' % ', '.join(loy(x[1][0]) for x in swps))
         print('  fin := [%s]\n' % ', '.join('(%d, %s)' % x for x in fin))
     print('def dumps : List Dump := [%s]\n' % ', '.join(names))
+    print('/-- The arm `+meet-sure` on pairs of shapes: `(a, b, (meet-sure a b))`. -/')
+    print('def meets : List (NeedOrd × NeedOrd × NeedOrd) := [\n  %s]\n'
+          % ',\n  '.join('(%s, %s, %s)' % (need(a), need(b), need(c)) for a, (b, c) in meets))
     print('end Formalization.SkaModel.SccLoop')
     sys.exit(0)
 
@@ -294,6 +318,103 @@ CASES = r'''
         --
   ==
 '''
+
+# Track I15: SCCs in which a %must compile runs with `keep` set and an entry of sure.cache (the
+# member is dirty and no need of the SCC changed at or after its last compile), so +meet-sure runs.
+# `g26` is case g26 of sccstress.py seed 2; `m1`, `m4`, `m7` were written by hand (a self call on
+# the parts rotated, the head of a part read); the rest were found by generated search (README).
+MEET = '''
+g26
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] (p [[+.s s] [0 c.s]]))
+
+m1
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] (p [[b.s c.s] [d.s -.a.s]]))
+
+m4
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] (p [[b.s -.a.s] [d.s -.c.s]]))
+
+m7
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] (p [[c.s -.a.s] [-.b.s d.s]]))
+
+k1-0
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.-.a.s ?:(.=(c.s 0) (q [[b.s c.s] [a.s d.s]]) (q s))))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s =+(y=(q [[d.s a.s] [c.s b.s]]) [y ?:(.=(a.s 0) (r s) (r s))])))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.d.s =+(y=(r s) [y (q [[b.s d.s] [a.s c.s]])])))
+
+k1-10
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s =+(y=(t [[c.s +.b.s] [d.s a.s]]) [y (r s)])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.d.s (p s)))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (r [[b.s a.s] [c.s d.s]])))
+  ++  t  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s (t [[+.b.s c.s] [b.s d.s]])))
+
+k1-16
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.-.a.s =+(y=(r s) [y ?:(.=(d.s 0) (q [[c.s -.a.s] [d.s b.s]]) (r s))])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=[-.a.s -.b.s] (q [[d.s c.s] [a.s b.s]])))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=[-.a.s -.b.s] (q [[d.s c.s] [a.s b.s]])))
+
+k2-0
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (p [[d.s a.s] [b.s c.s]])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.-.a.s (p [[a.s b.s] [-.s d.s]])))
+
+k2-16
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (p [[b.s a.s] [+.b.s c.s]])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.d.s (p s)))
+
+k2-21
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=[-.a.s -.b.s] =+(y=(r s) [y (q [[c.s a.s] [d.s b.s]])])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.-.a.s (q [[b.s d.s] [c.s a.s]])))
+  ++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=[-.a.s -.b.s] =+(y=(t [[d.s c.s] [b.s a.s]]) [y (r [[d.s b.s] [c.s a.s]])])))
+  ++  t  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s =+(y=(r s) [y ?:(.=(d.s 0) (q s) (p s))])))
+
+h1-8
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.d.s =+(y=(q [[c.s +.s] [d.s 0]]) [d.s x y])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=+.a.s =+(y=(q [[0 +.b.s] [a.s b.s]]) [x y])))
+
+h1-11
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.c.s =+(y=(p [[-.a.s +.d.s] [+.b.s d.s]]) [-.b.s a.s -.d.s x y])))
+
+h2-1
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=a.s (p [[+.d.s -.s] [-.c.s 0]])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.-.a.s ?:(.=(b.s 0) =+(y=(p [[-.c.s b.s] [a.s +.d.s]]) [x y]) (q [[+.d.s +.d.s] [+.d.s -.s]]))))
+
+h2-4
+  ++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s (p [[b.s -.a.s] [d.s d.s]])))
+  ++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=a.s =+(y=(p [[s b.s] [b.s +.d.s]]) [-.d.s d.s x y])))
+'''
+
+
+def shapes():
+    """The shapes the arm +meet-sure is run on, as Hoon: `none`, `this`, and the pairs and
+    `%both`s of shapes, two levels deep at 12 picked halves."""
+    b = ['[%none ~]', '[%this ~]']
+    l1 = b + ['[%s %s]' % (h, t) for h in b for t in b] + ['[%%both %s %s]' % (h, t) for h in b for t in b]
+    pick = [l1[i] for i in (0, 1, 3, 4, 7, 9)]
+    l2 = ['[%s %s]' % (h, t) for h in pick for t in pick if (h, t) != (pick[0], pick[0])][::3]
+    l2 += ['[%%both %s %s]' % (h, t) for h in pick for t in pick][1::3]
+    return l1 + l2
+
+
+if '--meet' in sys.argv:
+    sys.path.insert(0, D)
+    import sccfall
+    open(os.path.join(out, 'cases.txt'), 'w').write(MEET)
+    ck = sccfall.driver(sccfall.readcases(os.path.join(out, 'cases.txt')))
+    assert ck.count('?~  cases  0\n') == 1
+    ck = ck.replace('?~  cases  0\n', '''?~  cases
+  =/  shapes=(list need-ordered)
+    :~  %s
+    ==
+  =/  l  shapes
+  |-  ^-  @
+  ?~  l  0
+  =/  r  shapes
+  |-  ^-  @
+  ?~  r  ^$(l t.l)
+  ~&  ^-(* [%%ms i.l i.r (meet-sure i.l i.r)])
+  $(r t.r)
+''' % '\n        '.join(shapes()))
+    open(os.path.join(out, 'ck.hoon'), 'w').write(ck)
+    sys.exit(0)
 
 ck = CASES + r'''
 |-  ^-  @

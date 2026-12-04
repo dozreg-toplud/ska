@@ -3,8 +3,10 @@ import lemmas.Ska.ShapeCol
 
 /-! # The model of the loop of `+compile-scc-in` against the real compiler
 
-The dumps of `SccLoopData.lean` (`tools/hoon/sccloop.py`: 18 formulas, 23 SCCs that go
-through the loop: self-recursive bells (a decrement, a list walk, a tree walk, a loop that swaps
+The dumps of `SccLoopData.lean` (MANIFEST row `loopdata`, from the committed dumps
+`tools/hoon/sccloopdump.txt` and `sccloopmeet.txt` of `tools/hoon/sccloop.py`: 18 formulas, 23 SCCs that go
+through the loop, and since track I15 the 16 SCCs of `sccloop.py --meet`, where `+meet-sure` runs, with the arm
+itself on 1156 pairs of shapes (the guards at the end); the 23: self-recursive bells (a decrement, a list walk, a tree walk, a loop that swaps
 fields, a loop that grows one field, Ackermann), SCCs of two and three bells (even/odd, a cycle
 of three, members that read different parts of a cell, a member that calls itself and another, four members reading shifted parts of a pair, a ring
 rotating a triple).
@@ -80,17 +82,47 @@ def detOk (d : Dump) : Bool :=
     !(decide (r.b = q.b) && decide (r.views = q.views) && r.mode != Mode.may && q.mode != Mode.may) ||
       (decide (r.nn = q.nn) && decide (r.surRaw = q.surRaw))
 
-#guard dumps.length = 23
+/-- The 23 SCCs of the 18 formulas (`sccloopdump.txt`). -/
+def dumps0 : List Dump := dumps.take 23
+
+/-- The 16 SCCs of the cases `MEET` of `tools/hoon/sccloop.py --meet` (`sccloopmeet.txt`, track
+I15, Hoon 2b315ccb): in each, a `%must` compile runs with `keep` set and an entry of `sure.cache`,
+so the member's `sur` is `+meet-sure` of what the compile found and the entry. -/
+def dumpsM : List Dump := dumps.drop 23
+
+/-- The `%must` compiles of a dump where `+meet-sure` ran. -/
+def Dump.kept (d : Dump) : List Rec :=
+  d.comps.filter fun r => decide (r.mode = Mode.must) && r.keep && r.was.isSome
+
+#guard dumps.length = 39
 #guard dumps.all traceOk
-#guard dumps.all bOk
 #guard dumps.all detOk
--- Every SCC took three sweeps (the last compiles nothing).
-#guard dumps.all (fun d => d.sweeps = [true, true, false])
--- Compiles per SCC in the loop (`%must`): at most twice the members.
-#guard dumps.all (fun d => (d.comps.filter (fun r => decide (r.mode = Mode.must))).length ≤ 2 * d.mem.length)
+#guard dumps.all bOk
+-- Every SCC of the 23 took three sweeps (the last compiles nothing); those of `MEET` up to five.
+#guard dumps0.all (fun d => d.sweeps = [true, true, false])
+#guard dumpsM.all (fun d => 3 ≤ d.sweeps.length && d.sweeps.length ≤ 5)
+-- Compiles per SCC in the loop (`%must`): at most twice the members on the 23.
+#guard dumps0.all (fun d => (d.comps.filter (fun r => decide (r.mode = Mode.must))).length ≤ 2 * d.mem.length)
 -- A need changed in the second sweep in three SCCs (`%deep`, `%deep4`, `%deep2` or `%rot3`):
 -- `need-pessimized` there is not the previous need.
-#guard (dumps.filter (fun d => d.comps.any (fun r => r.mode == Mode.must &&
+#guard (dumps0.filter (fun d => d.comps.any (fun r => r.mode == Mode.must &&
     match r.prev with | some p => decide (p ≠ r.np) | none => false))).length = 3
+-- `+meet-sure` runs nowhere on the 23 (no `%must` compile has `keep`), and at 14 compiles of the
+-- 16 of `MEET`, one in each SCC but two.  `traceOk` compares `keep` and the `sur` put, so
+-- on these the model's `free` (the tick `ned` of the last need change) and `keptSur` are the
+-- compiler's.  At ALL 14 the two arguments of the arm are equal (what the compile found is the
+-- entry: the arm returns at its first test), on these inputs and on every other input tried
+-- (`tools/hoon/README.md`): no input is known on which a sweep's `+meet-sure` changes `sur`.
+#guard dumps0.all (fun d => d.kept.isEmpty)
+#guard (dumpsM.map (fun d => d.kept.length)).sum = 14
+#guard (dumpsM.filter (fun d => !d.kept.isEmpty)).length = 14
+#guard dumpsM.all (fun d => d.kept.all fun r => decide (r.was = some r.surRaw) && decide (r.sur = r.surRaw))
+-- THE ARM `+meet-sure` itself, on unequal arguments: the compiler's arm called on every pair of 34
+-- shapes (`sccloop.py --meet`, the records `[%ms a b (meet-sure a b)]`): `Comp.meetSure` gives the
+-- arm's product on all 1156 pairs (1114 of unequal shapes); on 478 of them it is neither argument.
+#guard meets.length = 1156
+#guard (meets.filter (fun (a, b, _) => decide (a ≠ b))).length = 1114
+#guard meets.all (fun (a, b, c) => decide (Comp.meetSure a b = c))
+#guard (meets.filter (fun (a, b, c) => decide (c ≠ a) && decide (c ≠ b))).length = 478
 
 end Formalization.SkaModel.SccLoop
