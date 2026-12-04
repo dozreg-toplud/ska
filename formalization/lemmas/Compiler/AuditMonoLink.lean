@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompKernSoft
+import lemmas.Compiler.CompRunStCons
 import lemmas.Compiler.CompMonoLinkMiss
 import lemmas.Compiler.CompRunTNClass
 import lemmas.Compiler.CompSccOfAny
@@ -158,6 +159,8 @@ that one's imports light. -/
 #print axioms Formalization.Compiler.runLCS2_softTail_eq
 #print axioms Formalization.Compiler.comp_run_n7TS2
 #print axioms Formalization.Compiler.comp_run_softChain2
+#print axioms Formalization.Compiler.linkM_consTail
+#print axioms Formalization.Compiler.linkM_consNext
 -- K14: the run state as a parameter, and the hint cases on `runLCS2`
 #print axioms Formalization.Compiler.lift_T
 #print axioms Formalization.Compiler.linkM_congr
