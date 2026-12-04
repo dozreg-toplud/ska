@@ -19,8 +19,9 @@ whole-subject run of `+compile-unary` that call takes the CACHE HIT path of
 * **`ccc_scc_hit`**: the push of `+scc-of` in the miss branch of
   `+callee-compiled` (`cccSccF`) on a cache whose `sccs` has the entry;
 * `RInl SC0 inl`: the predicate on rests that every one-bell compile keeps:
-  `sccs.cache` is `SC0`, `inl.cache` is a map whose entry for a key `k` with
-  `inl k = some nm` is absent or `nm`;
+  `sccs.cache` is `SC0`, `inl.cache` is a map EVERY entry of which is `inl`'s nomm of its key
+  (`InlEnt`, N3; so the entry for a key `k` with `inl k = some nm` is absent or `nm`,
+  `InlEnt.cases`); `inlOK_ent`: the step of `+inlined` on a pure nomm keeps it;
 * `CompOne`: what the caller's `env` must say of the callee `b`: the need
   of the model's straight and its sure need (the agreement facts; an `env`
   read from the FINAL cache gives them, `compOne_of_final`);
@@ -86,13 +87,18 @@ theorem cccMiss_hit_one {ctx LONG JH CL : Noun} (h7 : slot? 7 ctx = some compK) 
 
 /-! ## The predicate the one-bell compiles keep -/
 
+/-- **Every entry of `inl.cache` (the noun `INL`) is `inl`'s nomm of its key** (N3; CHECKED by
+execution with `inl` the gate `+inlined` itself, `tools/hoon/inlcoh.py`).  With
+`InlGateSt.inlM` this is `InlCoh` (`inlCoh_of_entries`). -/
+def InlEnt (inl : Noun → Option Nomm) (INL : Noun) : Prop :=
+  ∀ k v, getF mugF k INL = some (C (A 0) v) → ∃ nm, inl k = some nm ∧ v = nm.toNoun
+
 /-- **`sccs` fixed and `inl` entries known**: `sccs.cache` is `SC0`;
-`inl.cache` is a map, and for every key `k` with `inl k = some nm` its
-entry is absent or `nm` (what `+inlined` stores for a callee with no direct
-call: the nomm of its code). -/
+`inl.cache` is a map, and every entry of it is `inl`'s nomm of its key (`InlEnt`).  So for a key
+`k` with `inl k = some nm` the entry is absent or `nm` (`InlEnt.cases`, the clause this predicate
+had before N3). -/
 def RInl (SC0 : Noun) (inl : Noun → Option Nomm) (x : GenRest) : Prop :=
-  ∃ NR MO INL SU, x.cache = cacheN NR MO SC0 INL SU ∧ IsMap mugF INL ∧
-    ∀ k nm, inl k = some nm → getF mugF k INL = some (A 0) ∨ getF mugF k INL = some (C (A 0) nm.toNoun)
+  ∃ NR MO INL SU, x.cache = cacheN NR MO SC0 INL SU ∧ IsMap mugF INL ∧ InlEnt inl INL
 
 /-- After `+put:by`, the key holds the new value. -/
 theorem getF_put_self {M M' k v : Noun} (hm : IsMap mugF M) (hp : putF mugF k v M = some M') :
@@ -128,6 +134,37 @@ theorem getF_put_cases {M M' k v k' u : Noun} (hm : IsMap mugF M) (hp : putF mug
     exact Or.inl ⟨rfl, rfl⟩
   · rw [getF_put_other hm hp e] at h
     exact Or.inr ⟨e, h⟩
+
+/-- On a map with `InlEnt`, the entry of a key of `inl` is absent or `inl`'s nomm. -/
+theorem InlEnt.cases {inl : Noun → Option Nomm} {INL : Noun} (h : InlEnt inl INL) (hm : IsMap mugF INL)
+    {k : Noun} {nm : Nomm} (hk : inl k = some nm) :
+    getF mugF k INL = some (A 0) ∨ getF mugF k INL = some (C (A 0) nm.toNoun) := by
+  rcases getF_cases (k := k) hm with h0 | ⟨u, hu⟩
+  · exact Or.inl h0
+  · obtain ⟨nm', hk', rfl⟩ := h k u hu
+    rw [hk] at hk'
+    cases hk'
+    exact Or.inr hu
+
+/-- `+put:by` of `inl`'s nomm at a key keeps `InlEnt`. -/
+theorem InlEnt.put {inl : Noun → Option Nomm} {INL INL' k : Noun} {nm : Nomm} (h : InlEnt inl INL)
+    (hm : IsMap mugF INL) (hk : inl k = some nm) (hp : putF mugF k nm.toNoun INL = some INL') : InlEnt inl INL' := by
+  intro k' v hv
+  rcases getF_put_cases hm hp hv with ⟨rfl, rfl⟩ | ⟨-, hold⟩
+  · exact ⟨nm, hk, rfl⟩
+  · exact h k' v hold
+
+/-- **The step of `+inlined` on a pure nomm keeps the map and `InlEnt`**: at a key `B` with
+`inl B = some nm` whose code entry holds `nm`, `InlOK` holds with a map `INL'` that has `InlEnt`
+(the entry was there, or it is put). -/
+theorem inlOK_ent {inl : Noun → Option Nomm} {B CODE INL : Noun} {nm : Nomm} (hil : IsMap mugF INL)
+    (hin : InlEnt inl INL) (hinl : inl B = some nm)
+    (hcode : ∃ V, getF mugF B CODE = some (C (A 0) V) ∧ slot? 2 V = some nm.toNoun) :
+    ∃ INL', InlOK B CODE INL nm INL' ∧ IsMap mugF INL' ∧ InlEnt inl INL' := by
+  rcases hin.cases hil hinl with hi0 | hi1
+  · obtain ⟨INL', hp, hmo, -⟩ := putF_spec mugF INL B nm.toNoun hil
+    exact ⟨INL', Or.inr ⟨hi0, hcode, hp⟩, hmo, hin.put hil hinl hp⟩
+  · exact ⟨INL, Or.inl ⟨hi1, rfl⟩, hil, hin⟩
 
 /-! ## What the caller's `env` says of the callee -/
 
@@ -202,19 +239,7 @@ theorem calleeCompiled_one {ctx CODE JETS CALLS JH SC0 : Noun} (h7 : slot? 7 ctx
     · obtain ⟨-, u, hu⟩ := hsa ⟨Sock.mk cape DATA, FOL⟩ v hv
       exact absurd (hu.symm.trans h0) (by simp)
   -- `+inlined`
-  obtain ⟨INL', hiok, hil', hin'⟩ : ∃ INL', InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL' ∧ IsMap mugF INL' ∧
-      ∀ k nm', inl k = some nm' → getF mugF k INL' = some (A 0) ∨ getF mugF k INL' = some (C (A 0) nm'.toNoun) := by
-    rcases hin (C (C cape.toNoun DATA) FOL) nm hinl with hi0 | hi1
-    · obtain ⟨INL', hp, hmo, -⟩ := putF_spec mugF INL (C (C cape.toNoun DATA) FOL) nm.toNoun hil
-      refine ⟨INL', Or.inr ⟨hi0, hcode, hp⟩, hmo, fun k nm' hk => ?_⟩
-      by_cases e : k = (C (C cape.toNoun DATA) FOL)
-      · subst e
-        rw [hinl] at hk
-        cases hk
-        exact Or.inr (getF_put_self hil hp).2
-      · rw [getF_put_other hil hp e]
-        exact hin k nm' hk
-    · exact ⟨INL, Or.inl ⟨hi1, rfl⟩, hil, hin⟩
+  obtain ⟨INL', hiok, hil', hin'⟩ := inlOK_ent hil hin hinl hcode
   -- track A's chain
   obtain ⟨hrun, hfin, hneed, hsure⟩ := hone
   have hcsi := csi_gate_scc_one_f_six_B (fun _ => True) tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NR MO SC0 INL SU

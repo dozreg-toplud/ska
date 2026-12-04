@@ -59,3 +59,7 @@ open Formalization Formalization.Compiler
 #print axioms inlGateSt_reached
 #print axioms inlGateSt_i17
 #print axioms hcoh_of_entries
+#print axioms inlCoh_of_entries
+#print axioms inlOK_ent
+#print axioms inlOf_M
+#print axioms inlOf_C

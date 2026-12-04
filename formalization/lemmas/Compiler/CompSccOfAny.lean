@@ -314,19 +314,7 @@ theorem calleeCompiled_oneK {ctx CODE JETS CALLS JH SC0 : Noun} (h7 : slot? 7 ct
     · exact h
     · obtain ⟨-, u, hu⟩ := hsa ⟨Sock.mk cape DATA, FOL⟩ v hv
       exact absurd (hu.symm.trans h0) (by simp)
-  obtain ⟨INL', hiok, hil', hin'⟩ : ∃ INL', InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL' ∧ IsMap mugF INL' ∧
-      ∀ k nm', inl k = some nm' → getF mugF k INL' = some (A 0) ∨ getF mugF k INL' = some (C (A 0) nm'.toNoun) := by
-    rcases hin (C (C cape.toNoun DATA) FOL) nm hinl with hi0 | hi1
-    · obtain ⟨INL', hp, hmo, -⟩ := putF_spec mugF INL (C (C cape.toNoun DATA) FOL) nm.toNoun hil
-      refine ⟨INL', Or.inr ⟨hi0, hcode, hp⟩, hmo, fun k nm' hk => ?_⟩
-      by_cases e : k = (C (C cape.toNoun DATA) FOL)
-      · subst e
-        rw [hinl] at hk
-        cases hk
-        exact Or.inr (getF_put_self hil hp).2
-      · rw [getF_put_other hil hp e]
-        exact hin k nm' hk
-    · exact ⟨INL, Or.inl ⟨hi1, rfl⟩, hil, hin⟩
+  obtain ⟨INL', hiok, hil', hin'⟩ := inlOK_ent hil hin hinl hcode
   obtain ⟨hrun, hfin, hneed, hsure⟩ := hone
   have hcsi := csi_gate_scc_one_f_six_B (fun _ => True) tsMapAt_holds cape DATA FOL CODE JETS CALLS JH NR MO SC0 INL SU
     h0 hnr hsu hcalls nm INL' hiok envb hn hax (fun nex => scOrd fuel nex cape)
