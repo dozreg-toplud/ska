@@ -139,3 +139,4 @@ tabdata	python3 tools/hoon/tabdump.py --lean tools/hoon/tabdump.txt > lemmas/Ska
 tabseq	python3 tools/hoon/tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon/tabseq2.txt > lemmas/Ska/TabModelSeqData.lean	lemmas/Ska/TabModelSeqData.lean	
 hintregdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regscchintdump.txt --hint --reg > lemmas/Ska/SccLoopHintRegData.lean	lemmas/Ska/SccLoopHintRegData.lean	
 tabregdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regtabdump.txt --reg > lemmas/Ska/TabModelRegData.lean	lemmas/Ska/TabModelRegData.lean	
+optringdata	python3 tools/hoon/optringdump.py --lean tools/hoon/optringdump.txt > checks/Ska/OptRingData.lean	checks/Ska/OptRingData.lean	
