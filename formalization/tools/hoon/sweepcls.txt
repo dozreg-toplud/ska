@@ -80,5 +80,9 @@ extra         28      0            0                               0
 flag         113      0            0                               0
 meet         111      0            0                              15   (11 `%may`, 4 `%must`, 10 cases)
 calleecomp   321      0            0                               0
-total        769      0            0                              16
-Not evaluated: pess, pess-fast (18 compiles, no shape dump), real (1,656 compiles).
+real: flop     3      0            0                               0
+total        772      0            0                              16
+Not evaluated: pess, pess-fast (18 compiles, no shape dump), and 1,653 of the 1,656 compiles of
+real: the shape library prints every outside callee at every compile, and `cue` alone passed
+515 MB of prints and the 1500 s limit (killed, exit 143).  A dump of `real` needs a smaller
+print (the entries a compile reaches only).

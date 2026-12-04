@@ -7953,7 +7953,7 @@ import only its theorems.  So:
        the set as a parameter and are guarded at `TSet`; `Ska/SccLoopShapeRingCheck.lean` holds
        `ring6` (passes over `TSet`, fails over `LS`).  CLAUSE (iv) AND THE VALUE, over `TSet`
        (`sweepcls.py --lean4`, table `sweepcls.txt`): `(lazeReal ..).isSome` false at 0 and the
-       model's pair other than the compiler's at 0 of 769 sweep compiles (loop, hint, small, ring, extra, flag, meet, calleecomp); over `LS`
+       model's pair other than the compiler's at 0 of 772 sweep compiles (loop, hint, small, ring, extra, flag, meet, calleecomp, and `flop` of `real`: 3 of its 1,656); over `LS`
        the pair differs at 16 (1 of `ring`, 15 of `meet`: 11 `%may`, 4 `%must`).  NOT DONE: the other
        guard files that run a model over `LS` / `FM` (90 files, the `%done` runs `runLC*`,
        `finishL*`, `memDone*`: `sureOfS` in the collapse, the registers of `sureRequireLook`) are
