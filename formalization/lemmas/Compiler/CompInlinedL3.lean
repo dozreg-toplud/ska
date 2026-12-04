@@ -157,9 +157,11 @@ def InlCoh (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (hot s
       ∃ f m, inlinedM code calls hot single f b = some m ∧ v = m.toNoun
 
 /-- `+scc-of` under the invariant `Q` of `sccs`: the singleton test is
-`single`, and the new `sccs` keep `Q`. -/
-def SccQ (CALLS : Noun) (single : Bell → Bool) (Q : Noun → Prop) : Prop :=
-  ∀ SC (c : Bell), Q SC → ∃ S SC', nock (C sccBat (C (C c.toNoun (C CALLS SC)) compK)) sccBat = some (C S SC') ∧
+`single`, and the new `sccs` keep `Q`.  (K17) Asked at the bells of a domain `D` only (default:
+every bell); `sccQ_closed` is the instance at one `sccs` noun and the bells with an entry in it,
+where `+scc-of` takes its hit branch and returns that noun. -/
+def SccQ (CALLS : Noun) (single : Bell → Bool) (Q : Noun → Prop) (D : Bell → Prop := fun _ => True) : Prop :=
+  ∀ SC (c : Bell), Q SC → D c → ∃ S SC', nock (C sccBat (C (C c.toNoun (C CALLS SC)) compK)) sccBat = some (C S SC') ∧
     sing S = single c ∧ Q SC'
 
 /-- `code.long-ska` (the noun `CODE`) holds the nomm of every bell of `code`. -/
@@ -188,24 +190,26 @@ def HotN (LONG JH : Noun) (hot : Bell → Bool) : Prop :=
 
 /-! ## The gate -/
 
-/-- The gate `+inlined` returns `go b` on every cache with `I`. -/
-def GateP (I : Noun → Prop) (LONG JH : Noun) (go : Bell → Option Nomm) : Prop :=
-  ∀ CA (b : Bell) m, I CA → go b = some m → ∃ CA', I CA' ∧
+/-- The gate `+inlined` returns `go b` on every cache with `I`, at a bell of the domain `D`
+(default: every bell). -/
+def GateP (I : Noun → Prop) (LONG JH : Noun) (go : Bell → Option Nomm) (D : Bell → Prop := fun _ => True) : Prop :=
+  ∀ CA (b : Bell) m, I CA → D b → go b = some m → ∃ CA', I CA' ∧
     nock (C inlBodyN (C (C b.toNoun (C LONG (C JH CA))) compK)) inlBodyN = some (C m.toNoun CA')
 
 /-- **`+inlined` is `inlinedM`**, at every fuel, on every cache with
-`InlCoh`, which it keeps. -/
+`InlCoh`, which it keeps.  (K17) At the bells of a domain `D` that the direct calls of the code
+do not leave (`hD`); `+scc-of` is asked in `D` only. -/
 theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {hot single : Bell → Bool}
-    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {CODE JETS CALLS JH : Noun}
+    {Q : Noun → Prop} {F : Noun → Noun → Noun → Prop} {D : Bell → Prop} {CODE JETS CALLS JH : Noun}
     (hcode : CodeN CODE code) (hhot : HotN (C CODE (C JETS CALLS)) JH hot) (hcalls : CallsN CALLS calls)
-    (hQ : SccQ CALLS single Q) :
+    (hQ : SccQ CALLS single Q D) (hD : ∀ b nb, D b → code b = some nb → ∀ c ∈ callBells nb, D c) :
     ∀ fuel, GateP (fun CA => InlCoh code calls hot single Q CA F) (C CODE (C JETS CALLS)) JH
-      (inlinedM code calls hot single fuel) := by
+      (inlinedM code calls hot single fuel) D := by
   intro fuel
   induction fuel with
-  | zero => intro CA b m _ h; simp [inlinedM] at h
+  | zero => intro CA b m _ _ h; simp [inlinedM] at h
   | succ f ih =>
-    intro CA b m hI hm
+    intro CA b m hI hDb hm
     have hmf := hm
     obtain ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩ := hI
     rcases inl_getF_cases (k := b.toNoun) hmap with hmiss | ⟨u, hhit⟩
@@ -214,20 +218,20 @@ theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → B
       obtain ⟨V, hg, hv⟩ := hcode b nb hnb
       have E : B2Env calls hot single (inlinedM code calls hot single f) (fun CA => InlCoh code calls hot single Q CA F) inlHB
           (C (A 0) (C inlBodyN (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN C1 C2 C3 INL SURE))))
-            compK))) CODE JETS CALLS JH :=
+            compK))) CODE JETS CALLS JH D :=
         { hot := fun c => hhot c _ _
           calls := hcalls
           scc := by
-            intro CA c hI
+            intro CA c hI hDc
             obtain ⟨D1, D2, D3, DI, DS, rfl, hF', hq, hm, hc⟩ := hI
-            obtain ⟨S, SC', h1, h2, h3⟩ := hQ D3 c hq
+            obtain ⟨S, SC', h1, h2, h3⟩ := hQ D3 c hq hDc
             exact ⟨D1, D2, D3, DI, DS, S, SC', rfl, h1, h2, ⟨D1, D2, SC', DI, DS, rfl, hF', h3, hm, hc⟩⟩
           go := ih }
       have hI0 : InlCoh code calls hot single Q (cacheN C1 C2 C3 INL SURE) F :=
         ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩
       obtain ⟨CA', hI', e⟩ := inl_trap calls hot single (inlinedM code calls hot single f) _
         (C inlHB (C inlHBunt (C (A 0) (C inlBodyN (C (C b.toNoun (C (C CODE (C JETS CALLS)) (C JH (cacheN C1 C2 C3 INL SURE))))
-            compK))))) (A 0) inlBodyN b.toNoun (C CODE (C JETS CALLS)) JH compK (inl_b2 E) nb _ m hI0 hw
+            compK))))) (A 0) inlBodyN b.toNoun (C CODE (C JETS CALLS)) JH compK (inl_b2 E) nb (hD b nb hDb hnb) _ m hI0 hw
       obtain ⟨D1, D2, D3, DI, DS, rfl, hF', hq', hmap', hcoh'⟩ := hI'
       obtain ⟨DI', hput, hmap'', -⟩ := putF_spec mugF DI b.toNoun m.toNoun hmap'
       refine ⟨cacheN D1 D2 D3 DI' DS, ⟨D1, D2, D3, DI', DS, rfl, hF', hq', hmap'', ?_⟩, ?_⟩
@@ -257,6 +261,46 @@ theorem inl_gate_fuel {code : Bell → Option Nomm} {calls : Bell → Bell → B
       refine ⟨cacheN C1 C2 C3 INL SURE, ⟨C1, C2, C3, INL, SURE, rfl, hF, hq, hmap, hcoh⟩, ?_⟩
       rw [← inlBody_eq]
       exact inl_gate_hit b.toNoun (C CODE (C JETS CALLS)) JH C1 C2 C3 INL SURE m'.toNoun hhit
+
+/-! ## `sccs.cache` closed under `calls` (K17)
+
+`sccs.cache` is written by `+scc-of` only (four call sites: `+inlined`, `+callee-compiled`, the two
+cases of `+poke`).  On a miss `+scc-of b` puts every function reached from `b` through `calls`
+that has no entry, so a callee of a bell with an entry has an entry.  `+inlined` is called on a
+bell with an entry, and the bells of the direct calls of its code are among its `calls`
+(`InfoCalls`).  So the `+scc-of` inside `+inlined` always takes its hit branch and returns
+`sccs.cache` as it is.  CHECKED by execution on the real compiler (`tools/hoon/sccsclosed.py`:
+every such call hits and returns the same noun, on the corpora of `sccreal.py --hint`,
+`tabdump.py` (one poke, sequences, `ream`) and `hintcalls.hoon`). -/
+
+/-- The bell `c` has an entry in the `sccs` noun `SC`. -/
+def SccsHas (SC : Noun) (c : Bell) : Prop := ∃ S, getF mugF c.toNoun SC = some (C (A 0) S)
+
+/-- **`sccs.cache` is closed under `calls`**: a callee of a bell with an entry has an entry. -/
+def SccsClosed (calls : Bell → Bell → Bool) (SC : Noun) : Prop :=
+  ∀ b c : Bell, SccsHas SC b → calls b c = true → SccsHas SC c
+
+/-- `single` is the singleton test `?=([* ~ ~] s)` of the entries of `SC`. -/
+def SccsSingle (single : Bell → Bool) (SC : Noun) : Prop :=
+  ∀ (c : Bell) S, getF mugF c.toNoun SC = some (C (A 0) S) → sing S = single c
+
+/-- **`SccQ` at one `sccs` noun, on the bells with an entry**: the hit branch of `+scc-of`
+(`sccBat_hitN`) returns the entry and the noun itself. -/
+theorem sccQ_closed {CALLS SC0 : Noun} {single : Bell → Bool} (hs : SccsSingle single SC0) :
+    SccQ CALLS single (· = SC0) (SccsHas SC0) := by
+  intro SC c hq hc
+  obtain ⟨S, hS⟩ := hc
+  subst hq
+  refine ⟨S, SC, ?_, hs c S hS, rfl⟩
+  have h := sccBat_hitN (CA := CALLS) hS
+  rwa [sccCore_compK] at h
+
+/-- The direct calls of the code do not leave the bells with an entry, when `sccs` is closed
+under `calls` and the bells of the direct calls are among `calls` (`InfoCalls`). -/
+theorem sccsHas_calls {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {SC : Noun}
+    (hcl : SccsClosed calls SC) (hinfo : ∀ b nb, code b = some nb → ∀ c ∈ callBells nb, calls b c = true) :
+    ∀ b nb, SccsHas SC b → code b = some nb → ∀ c ∈ callBells nb, SccsHas SC c :=
+  fun b nb hb hnb c hc => hcl b c hb (hinfo b nb hnb c hc)
 
 end Compiler
 end Formalization

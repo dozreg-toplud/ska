@@ -184,7 +184,8 @@ theorem partRTN_n2_key {E : GenRest → Prop} {Y : GenRest → GenRest → Prop}
   have Q' : PartRTNR env msup ctx (XN E msup) Y q region :=
     ⟨fun goal g hi => crxt_congr (Q.link goal g hi) eq.symm, resForR_congr Q.res eq.symm, Q.past⟩
   refine ⟨fun goal g hi => crxt_congr (comp_run_n2_directNTTG hYk h7 hcode env p q P' Q' b hcd Option.none
-      trivial key nb (fun x hx hEx => ?_) (hrf.1 b key rfl) hnb hsof goal g hi) en,
+      trivial key nb (fun x hx hEx => ?_) (hrf.1 b key rfl) hnb hsof (fun goal hdr => crd_model_n2NR env msup p q b key nb goal region hdr hnb hsof)
+        (fun laz th hpu hne => crd_model_dropNR env msup p q b key laz th region hpu hne) goal g hi) en,
     resForR_congr (res_n2_directNR P'.res Q'.res key hnb hsof) en, hpast⟩
   obtain ⟨x', sur, hy, hT⟩ := hE x hx hEx
   exact ⟨x', sur, hy, callNounMTG_of_mt hT⟩

@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompInlined
 import lemmas.Glue.Inline
+import lemmas.Ska.CallBells
 
 /-!
 # `+nomm-size`, linked (track Q)
@@ -256,16 +257,22 @@ def TrapP (I : Noun → Prop) (walk : Nomm → Option Nomm) (HOT N BAT B LONG JH
     nock (C inlTrap (C nm.toNoun (inlR HOT N BAT B LONG JH CA KK))) inlTrap = some (C nm'.toNoun CA')
 
 /-- **The trap of `+inlined` on any nomm** is `inlWalk`, threading the
-cache, given the `%2` case with an `info`. -/
+cache, given the `%2` case with an `info`.  (K17) `D` is a domain of bells (default: every bell):
+the `%2` case is asked only at a callee in `D`, and the trap is linked on a nomm whose direct
+calls (`callBells`) are all in `D`.  The domain the gate uses is "has an entry in `sccs.cache`",
+where `+scc-of` takes its hit branch. -/
 theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (go : Bell → Option Nomm)
-    (I : Noun → Prop) (HOT N BAT B LONG JH KK : Noun)
-    (h2 : ∀ p q c k, TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK p →
+    (I : Noun → Prop) (HOT N BAT B LONG JH KK : Noun) {D : Bell → Prop}
+    (h2 : ∀ p q c k, D c → TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK p →
       TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK q →
       TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK (Nomm.n2 p q (some (c, k)))) :
-    ∀ nm, TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK nm := by
+    ∀ nm, (∀ c ∈ callBells nm, D c) → TrapP I (inlWalk calls hot single go) HOT N BAT B LONG JH KK nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -278,6 +285,7 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlBCons, hxy, e1, e2]
   | n0 a =>
+    intro hD
     intro CA nm' hI hw
     simp only [inlWalk, Option.some.injEq] at hw
     subst hw
@@ -286,6 +294,7 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR
     simp [nock_exec, Nomm.toNoun]
   | n1 k =>
+    intro hD
     intro CA nm' hI hw
     simp only [inlWalk, Option.some.injEq] at hw
     subst hw
@@ -294,6 +303,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR
     simp [nock_exec, Nomm.toNoun]
   | n2 p q info ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     cases info with
     | none =>
       intro CA nm' hI hw
@@ -307,8 +319,10 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
       simp [nock_exec, Nomm.toNoun, Tag.mean, unitNoun, inlB2, e1, e2]
     | some ck =>
       obtain ⟨c, k⟩ := ck
-      exact h2 p q c k ihp ihq
+      exact h2 p q c k (hD c (by simp [callBells])) ihp ihq
   | n3 p ihp =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, rfl⟩ := hw
@@ -318,6 +332,8 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB3, e1]
   | n4 p ihp =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, rfl⟩ := hw
@@ -327,6 +343,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB4, e1]
   | n5 p q ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -337,6 +356,10 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB5, e1, e2]
   | n6 p q r ihp ihq ihr =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihr := ihr (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, r3, w3, rfl⟩ := hw
@@ -348,6 +371,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 e3 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB6, e1, e2, e3]
   | n7 p q ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -358,6 +384,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB7, e1, e2]
   | n10 a v q ihv ihq =>
+    intro hD
+    replace ihv := ihv (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -368,6 +397,8 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB10, e1, e2]
   | n11s t q body ihq =>
+    intro hD
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, rfl⟩ := hw
@@ -377,6 +408,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB11, e1]
   | n11d t h q body ihh ihq =>
+    intro hD
+    replace ihh := ihh (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -387,6 +421,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB11, e1, e2]
   | n12 p q ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw
@@ -397,6 +434,9 @@ theorem inl_trap (calls : Bell → Bell → Bool) (hot single : Bell → Bool) (
     unfold inlR at e1 e2 ⊢
     simp [nock_exec, Nomm.toNoun, Tag.mean, inlB12, e1, e2]
   | mean p b q body k ihp ihq =>
+    intro hD
+    replace ihp := ihp (fun c hc => hD c (by simp [callBells, hc]))
+    replace ihq := ihq (fun c hc => hD c (by simp [callBells, hc]))
     intro CA nm' hI hw
     simp only [inlWalk, Option.bind_eq_some_iff, Option.some.injEq] at hw
     obtain ⟨r1, w1, r2, w2, rfl⟩ := hw

@@ -1,3 +1,4 @@
+import lemmas.Ska.CallBells
 import lemmas.Ska.CompHintClsAux
 import lemmas.Ska.CompHintClsMean
 
@@ -282,22 +283,6 @@ def hcV (snd : Nomm → NeedOrd → Bool) : Noun → Nomm → HV
           if tag' = Tag.mean then { hvKeptD snd fp p q vq false false with dall := false } else {}
       | _ => {}
   | _, Nomm.n12 _ _ => {}
-
-/-- The bells of the direct calls, anywhere. -/
-def callBells : Nomm → List Bell
-  | Nomm.cons p q => callBells p ++ callBells q
-  | Nomm.n2 p q info => (match info with | some (b, _) => [b] | Option.none => []) ++ callBells p ++ callBells q
-  | Nomm.n3 p => callBells p
-  | Nomm.n4 p => callBells p
-  | Nomm.n5 p q => callBells p ++ callBells q
-  | Nomm.n6 p q r => callBells p ++ callBells q ++ callBells r
-  | Nomm.n7 p q => callBells p ++ callBells q
-  | Nomm.n10 _ v q => callBells v ++ callBells q
-  | Nomm.n11s _ q _ => callBells q
-  | Nomm.n11d _ h q _ => callBells h ++ callBells q
-  | Nomm.n12 p q => callBells p ++ callBells q
-  | Nomm.mean p _ q _ _ => callBells p ++ callBells q
-  | _ => []
 
 /-- The traps of the `%mean`s with a constant. -/
 def meanBells : Nomm → List Bell
