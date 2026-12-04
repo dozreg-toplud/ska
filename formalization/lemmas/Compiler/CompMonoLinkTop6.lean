@@ -104,6 +104,14 @@ def UnaryRestKeys6 (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
     compileUnaryP fl b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     RestKeys st.long.code r.2
 
+/-- **The set a poke passes to `+compile-unary`** (N10, 2026-12-04; the instance of the parameter
+`S` of `UnaryKeeps` in the assembly): `b` is a key of the code table and `sc` is its SCC, as
+`UnaryRestKeys6`, `UnarySccsIs6` and `UnaryCacheKeeps6` have it.  At the mid state of a `%full`
+it holds of the root and of what `+scc-of` returns (`mid_key`); a `%dire` passes
+`sccSet st.long.code b` at a key. -/
+def KeyScc (st : PSt) (b : Bell) (sc : FinMap Bell Unit) : Prop :=
+  (∃ e, FinMap.get st.long.code b = some e) ∧ sc = sccSet st.long.code b
+
 end Defs
 
 /-! ## The record at `PGood6` -/
@@ -484,7 +492,8 @@ theorem mid_key (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf je
 
 /-- **The model's `%full` keeps `PGood3`**, with the cache fact asked at the mid state's call
 only (P's `good3_full_step`, the last line changed). -/
-theorem good3_full_stepK {W : PSt → Bell → Prop} (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W) (hS : SkaCodeKeeps Ar)
+theorem good3_full_stepK {W : PSt → Bell → Prop} {S : PSt → Bell → FinMap Bell Unit → Prop}
+    (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W S) (hS : SkaCodeKeeps Ar)
     (hO : SccOfKeeps Ar)
     (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
     (hC : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)) r', Ar.skaPoke s f st.long st.jets st.hot = some r →
@@ -494,8 +503,11 @@ theorem good3_full_stepK {W : PSt → Bell → Prop} (hK : SkaKeeps Ar) (hU : Un
     (hW : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
       Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
       W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1)
+    (hWS : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)), Ar.skaPoke s f st.long st.jets st.hot = some r →
+      Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
+      S { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 q.1)
     (hg : PGood3 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st')) : PGood3 Cls st' := by
-  have hgood := good_full_step hK hU st s f pr st' hg.good2.good h hW
+  have hgood := good_full_step hK hU st s f pr st' hg.good2.good h hW hWS
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨hc', hv', hold, e0, hroot⟩ := hS st s f r hg.good2.closed hg.vars e1
@@ -573,11 +585,12 @@ theorem inl_full_stepK {W : PSt → Bell → Prop}
 /-- **The model's `%full` keeps `PGood6`**, with `UnaryCacheKeeps6` and `UnarySccsIs6` (P's
 `good6_full_step`; the two calls at the mid state through `mid_key`).  The three leaves are
 asked where `W` holds, and `hW` gives `W` at the mid state (the state after `+ska-poke` and
-`+scc-of`, at the root bell). -/
+`+scc-of`, at the root bell).  `UnaryKeeps` is asked at the set `KeyScc` only (N10: the mid
+state's call is at the root, a key, and its SCC, `mid_key`). -/
 theorem good6_full_stepK {W : PSt → Bell → Prop}
     (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf)
     (hSA : Ar.sccOf = sccOfP)
-    (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W) (hO : SccOfKeeps Ar) (hC : UnaryCacheKeeps6 Ar Cls W)
+    (hK : SkaKeeps Ar) (hU : UnaryKeeps Ar Cls W KeyScc) (hO : SccOfKeeps Ar) (hC : UnaryCacheKeeps6 Ar Cls W)
     (hSI : SccOfIsK Ar) (hUS : UnarySccsIs6 Ar Cls W) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
     (st : PSt) (s f : Noun) (pr : SkaModel.Prod (TreapMap mugF)) (st' : PSt)
     (hg : PGood6 Cls st) (h : pokeS Ar st (Ovum.full s f) = some (pr, st'))
@@ -592,7 +605,7 @@ theorem good6_full_stepK {W : PSt → Bell → Prop}
       rw [hq] at hr'
       exact hC { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 eb r'
         (hW r q e1 e3) hm heb hr')
-    hW hg.good5.good4.good3 h
+    hW (fun r q e1 e3 => mid_key hA hSA st s f hg.good5 r e1 q e3) hg.good5.good4.good3 h
   simp only [pokeS] at h
   obtain ⟨r, e1, h⟩ := Option.bind_eq_some_iff.1 h
   obtain ⟨hcole, hdom⟩ := cole_poke hA hJC st s f hg r e1
@@ -664,7 +677,7 @@ theorem pokeModel_fullGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env
     (hA : Ar.skaPoke = anaArmP envR jet fold frozen fuel bf regOf jetsOf newOf) (hSA : Ar.sccOf = sccOfP)
     (hJA : Ar.jetRoot = jetRootP) (hC : SccLink fl Ar sccP)
     (hO : OptLinkOn Cls Ar optP) (hK : SkaKeeps Ar) {W : PSt → Bell → Prop}
-    (hU : UnaryKeeps Ar Cls W)
+    (hU : UnaryKeeps Ar Cls W KeyScc)
     (hSc : SccOfKeeps Ar) (hSI : SccOfIsK Ar) (hTE : TarjanExists) (hJC : JetsOfCole6 jetsOf)
     (hAt : ∀ s a L j h, Ar.skaPoke s (A a) L j h = none) (st : PSt) (hg : PGood6 Cls st) (s f : Noun)
     (hR : ∀ f₁ f₂ r1 r2 r3 r4 jRest key, f = C f₁ f₂ → st.jets = C r1 (C r2 (C r3 (C r4 jRest))) →
@@ -683,7 +696,7 @@ theorem pokeModel_fullGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env
   | atom a => rw [pokeN_full_atom, liftPoke_enc_fl]; simp [pokeS, hAt]
   | cell f₁ f₂ =>
     refine pokeN_fullAt4 fl Ar Cls hC hO st s f₁ f₂ ?_ (fun r e => ?_) (fun r q e e3 => ?_)
-      (optInAt_of_good hK hU st s _ hg2.good hW)
+      (optInAt_of_good hK hU st s _ hg2.good hW (fun r q e1 e3 => mid_key hA hSA st s _ hg.good5 r e1 q e3))
     · obtain ⟨r1, r2, r3, r4, pd, ca, bk, hj, -⟩ := hg2.good.maps
       obtain ⟨key, hk, -, -⟩ := keyRaw_enc fl st hg2.good.jets.2
       exact skaLinkAt_of fl Ar env hhe hth hsoft hrf st s (C f₁ f₂) r1 r2 r3 r4 (C pd (C ca bk)) key hj hk
@@ -713,7 +726,8 @@ theorem pokeReachGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env.thre
     obtain ⟨st, hg, rfl⟩ := ih
     by_cases e : ∃ s f, ovo = (Ovum.full s f).toNoun
     · obtain ⟨s, f, rfl⟩ := e
-      rw [pokeModel_fullGood6K fl Ar Cls env hhe hth hsoft hrf hA hSA hJA hC hO hK hU hSc hSI hTE hJC hAt st hg
+      rw [pokeModel_fullGood6K fl Ar Cls env hhe hth hsoft hrf hA hSA hJA hC hO hK (W := fun _ _ => True)
+        (fun st b sc r hw _ => hU st b sc r hw trivial) hSc hSI hTE hJC hAt st hg
         s f (fun f₁ f₂ r1 r2 r3 r4 jRest key _ hj hk => hR st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk)
         (fun r q eb e1 e3 heb => hM _ r.1 eb (good6_mid hA hK hSc hSI hTE hJC st s f hg r e1 q e3) heb)
         (fun _ _ _ _ => trivial), liftPoke_enc_fl] at hp
@@ -722,7 +736,8 @@ theorem pokeReachGood6K (env : Env Noun) (hhe : env.he = heSock) (hth : env.thre
       | some q =>
         rw [e'] at hp
         simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
-        exact ⟨q.2, good6_full_stepK hA hSA hK hU hSc hCK hSI hUS hTE hJC st s f q.1 q.2 hg e'
+        exact ⟨q.2, good6_full_stepK (W := fun _ _ => True) hA hSA hK (fun st b sc r hw _ => hU st b sc r hw trivial) hSc hCK hSI hUS
+          hTE hJC st s f q.1 q.2 hg e'
           (fun _ _ _ _ => trivial), hp.2⟩
     · exact hX st ovo p c' hg hp hh fun s f h => e ⟨s, f, h⟩
 
@@ -755,7 +770,8 @@ theorem pokeModel_fullReachP6K (fl : Flags) (Ar : Arms FinMap (TreapMap mugF) No
   obtain ⟨st, hg, rfl⟩ := pokeReachGood6K fl Ar OptTotal env hhe hth hsoft hrf lib hA hSA hJA hR (sccLink_of fl hSA hI)
     hM (optLinkOn_optimizeP hOA) hK hU hSc hCK hSI hUS hTE hJC hAt hX cr hc.2.2
   exact pokeModel_fullGood6K fl Ar OptTotal env hhe hth hsoft hrf hA hSA hJA (sccLink_of fl hSA hI)
-    (optLinkOn_optimizeP hOA) hK hU hSc hSI hTE hJC hAt st hg s f
+    (optLinkOn_optimizeP hOA) hK (W := fun _ _ => True) (fun st b sc r hw _ => hU st b sc r hw trivial)
+    hSc hSI hTE hJC hAt st hg s f
     (fun f₁ f₂ r1 r2 r3 r4 jRest key _ hj hk => hR st s f₁ f₂ r1 r2 r3 r4 jRest key hg hj hk)
     (fun r q eb e1 e3 heb => hM _ r.1 eb (good6_mid hA hK hSc hSI hTE hJC st s f hg r e1 q e3) heb)
     (fun _ _ _ _ => trivial)

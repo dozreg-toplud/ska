@@ -300,7 +300,7 @@ the state and the bell (`hw`). -/
 theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc = compileSccP flagsOf)
     (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
-    (hU : UnaryKeeps Ar Cls W) (hRK : UnaryRestKeys6 flagsOf Cls W)
+    (hU : UnaryKeeps Ar Cls W KeyScc) (hRK : UnaryRestKeys6 flagsOf Cls W)
     (hX : DireLeaves Ar Cls W) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st)
     (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (m : Bool)
@@ -323,7 +323,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
       obtain ⟨h1, h2, h3, h4⟩ := naryMiss_of_gate hCA hGR hX hw hg hh he hr
       exact ⟨h1 s hs, h2, h3, h4⟩
   · simp only [if_true] at hp
-    obtain ⟨c1, c2⟩ := compiledMono_good hU st g2.good b _ p hp hw
+    obtain ⟨c1, c2⟩ := compiledMono_good hU st g2.good b _ p hp hw ⟨⟨e, he⟩, rfl⟩
     unfold compiledMono at hp
     split at hp
     · cases hp
@@ -357,7 +357,7 @@ state after `+scc-of b`, which is `UnaryRun` at `b`: N7, 2026-12-04). -/
 theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar)) (hRK : UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar))
+    (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc) (hRK : UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar))
     (hX : DireLeaves Ar OptTotal (UnaryRun Ar)) {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood7 OptTotal st)
     (hh : st.hot = A 0) {b : Bell}
     {e : VarEntry FinMap} (he : FinMap.get st.long.code b = some e) (hb : Bell.ofNoun? b.toNoun = some b)
@@ -608,8 +608,10 @@ or the state of a `%full` after `+ska-poke` from one, after `+scc-of`).  THEOREM
 `unarySccsIs_of_gate8`, from K's record), `keysValid : SkaKeysValid` (`skaKeysValid`,
 `Compiler/PokeLinkHot.lean`: `KeysValid` is a clause of `PGood9`). -/
 structure DireParts (Ar : ArmsP) : Prop where
-  /-- D: `+compile-unary` gives a straight of the class and keeps the class of both caches. -/
-  unaryKeeps : UnaryKeeps Ar OptTotal (UnaryRun Ar)
+  /-- D: `+compile-unary` gives a straight of the class and keeps the class of both caches.
+  Asked at a key of the code table and its SCC (`KeyScc`; N10, 2026-12-04: until then at every
+  set `sc`, where no poke runs the gate), as `restKeys` below. -/
+  unaryKeeps : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc
   /-- K: the keys of the cache `+compile-unary` returns at a key (`RestKeys`). -/
   restKeys : UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar)
   /-- D, K: the miss of `+compile-scc` at a key's SCC: the class of its straights, the keys of
@@ -714,7 +716,7 @@ record `GateRest8All` at the `UnaryRun` pairs; the mid state is `PGood6` with `j
 theorem fullPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal (UnaryRun Ar)) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
-    (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar)) (hS : SpRestReach Ar)
+    (hU : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc) (hS : SpRestReach Ar)
     {st : PSt} (hr : PokeReach (enc flagsOf st)) (hg : PGood9 OptTotal st) (s f : Noun) :
     pokeN (enc flagsOf st) (Ovum.full s f).toNoun =
       (liftPoke (enc flagsOf) (pokeS Ar) (enc flagsOf st) (Ovum.full s f)).map fun r => C r.1.toNoun r.2 := by
@@ -865,3 +867,33 @@ end Formalization
 
 open Formalization SkaModel Glue in
 #print axioms Glue.reachInl_of
+
+-- N10 (2026-12-04): the statements changed with `UnaryKeeps` (the set `KeyScc`)
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.UnaryKeeps
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.KeyScc
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.compiledMono_good
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.good_full_step
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.optInAt_of_good
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.good3_full_stepK
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.good6_full_stepK
+open Formalization SkaModel Glue Compiler in
+#check @Compiler.pokeModel_fullGood6K
+open Formalization SkaModel Glue in
+#check @Glue.cmp_good
+open Formalization SkaModel Glue in
+#check @Glue.direPokeAt
+open Formalization SkaModel Glue in
+#check @Glue.fullPokeAt
+open Formalization SkaModel Glue in
+#check @Glue.DireParts
+open Formalization SkaModel Glue in
+#print axioms Glue.direStep9
+open Formalization SkaModel Glue in
+#print axioms Glue.fullStep9
