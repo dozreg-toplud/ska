@@ -642,10 +642,17 @@ theorem tabOf_views (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) (hL1 : F
         ((tabAt (tabSrc cf L) (rkT L) c).bind fun x => x.sure c.toNoun).getD NeedOrd.none
       rw [e, Option.bind_some, f2]
 
-/-- **The environment of `b`'s `%done` compile is the table's at every callee of `b`**, under L1:
-the need, the sure need and the test `sof`; its `pure` and `cod` are the code noun's. -/
+/-- **The environment of `b`'s `%done` compile is the table's at every callee of `b`**, under L1
+WHERE THE SCC GOES THROUGH THE LOOP: the need, the sure need and the test `sof`; its `pure` and
+`cod` are the code noun's.  L1 (`FinalStillT`) speaks of the state the sweeps leave, and at a bell
+alone in its SCC with no self call (`doneT`) the table runs no sweep: `tabRun` is `sccRun`, which is
+`compileSccIn (cfg b env) (doneT L b) ..`, and at `done = true` that is `final c false St.empty`
+(the path `done` of `+compile-scc-in`, line 3473).  There the members have no callee inside the SCC
+(`CalleeOf`), so nothing is asked of the views and L1 is not needed (track N11, 2026-12-04; N7's
+4.2: until then the hypothesis was asked at every bell, and was the leaf `still` of the gate
+record). -/
 theorem envFinT_at (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St Noun NeedOrd}
-    (hs : tabSt cf L b = some s) (hb : b.toNoun ∈ sccL L b) (hL1 : FinalStillT cf L b) :
+    (hs : tabSt cf L b = some s) (hb : b.toNoun ∈ sccL L b) (hL1 : doneT L b = false → FinalStillT cf L b) :
     ∃ e, envFinT cf L b = some e ∧ e.pure = (tabEnv cf L b).pure ∧ e.cod = (tabEnv cf L b).cod ∧
       ∀ c, CalleeOf cf L b c → e.need c = (tabOf cf).need L h c ∧ e.sure c = (tabOf cf).sure L h c ∧
         ∀ x p q nd, e.sof x p q c nd = (tabOf cf).sof L h b x p q c nd := by
@@ -663,7 +670,7 @@ theorem envFinT_at (cf : Nat) (L : LongB FinMap) (h : Noun) (b : Bell) {s : St N
       rw [if_neg hn]; exact e.2
   cases hd : doneT L b with
   | false =>
-    obtain ⟨vn, vs, hv, hm⟩ := tabOf_views cf L h b hL1 hd hs hb
+    obtain ⟨vn, vs, hv, hm⟩ := tabOf_views cf L h b (hL1 hd) hd hs hb
     refine ⟨envView (envSofT cf L b) (sccL L b) vn vs, by unfold envFinT; rw [hv]; rfl, rfl, rfl, fun c hc => ?_⟩
     refine ⟨?_, ?_, fun x p q nd => tabOf_sof cf L h b hs hc x p q nd⟩
     · rcases hc with ⟨hc, -⟩ | hc
@@ -1224,12 +1231,13 @@ theorem reachB_closed {L : LongB FinMap} (hC : CodeClosed L.code) (hI : InfoCall
 open Classical in
 /-- **The field `fix` of `FinTabOK` at `tabOf cf`, with `F` the model's final data `finT cf`, FROM
 L1**: where the table answers at `b` (a key: it is in its own SCC), the final pass on its SCC
-moves no entry (`FinalStillT`), the final pass's data is the table's at the calls of the nomm of
+moves no entry (`FinalStillT`, asked only where the SCC goes through the loop: N11), the final pass's data is the table's at the calls of the nomm of
 `+inlined` (`Comp.EnvOn`).  That every direct call and trap of that nomm is a callee of `b`
 (`CalleeOf`) is `calleeOf_inl` (track M5), from `CodeClosed`, `InfoCalls` and the named hypothesis
 `TrapCalls`.  What is NOT proved: L1, and that the table answers. -/
 theorem tabOf_fix (cf : Nat) (st : PSt) (b : Bell) {s : St Noun NeedOrd} (hs : tabSt cf st.long b = some s)
-    (hb : b.toNoun ∈ sccL st.long b) (hL1 : FinalStillT cf st.long b) (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd)
+    (hb : b.toNoun ∈ sccL st.long b) (hL1 : doneT st.long b = false → FinalStillT cf st.long b)
+    (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd)
     (pes : Option NeedOrd) (hF : finT cf st b env nm ord pes)
     (hC : CodeClosed st.long.code) (hI : InfoCalls st.long.code) (hT : TrapCalls st.long.code) :
     inlP st.long st.jets st.hot b = some nm ∧ (tabOf cf).ord st.long st.hot b = ord ∧

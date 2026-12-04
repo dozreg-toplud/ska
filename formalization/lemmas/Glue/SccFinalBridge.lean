@@ -58,7 +58,8 @@ premises of track M's `tabOf_fix` (the table answers at `b`, `b` is in its own S
 moves no entry (`FinalStillT`), and the invariants of the code table). -/
 theorem fix_of_bridge {cf : Nat} {D : PSt → RealCfg → ShapeX → List Noun → (Noun → List Noun) → St Noun NeedOrd → Prop}
     {I : PSt → Prop} (hB : FinBridge cf D I) (st : PSt) (b : Bell) (hi : I st) {s : St Noun NeedOrd}
-    (hs : tabSt cf st.long b = some s) (hb : b.toNoun ∈ sccL st.long b) (hL1 : FinalStillT cf st.long b)
+    (hs : tabSt cf st.long b = some s) (hb : b.toNoun ∈ sccL st.long b)
+    (hL1 : doneT st.long b = false → FinalStillT cf st.long b)
     (env : Comp.CallEnv) (nm : Nomm) (ord : NeedOrd) (pes : Option NeedOrd) (hF : FinS2 D st b env nm ord pes)
     (hC : CodeClosed st.long.code) (hI : InfoCalls st.long.code) (hT : TrapCalls st.long.code) :
     inlP st.long st.jets st.hot b = some nm ∧ (tabOf cf).ord st.long st.hot b = ord ∧

@@ -90,9 +90,6 @@ def OneAnsT (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) : Prop :=
 `CalleeHSDSw` and per kind of bell that the executed count found (`tools/hoon/gatetab.txt`). -/
 structure TableLeaves (cf : Nat) (L : LongB FinMap) (sc : FinMap Bell (FinMap Bell Unit))
     (JETS COLE MO0 h : Noun) (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) : Prop where
-  /-- L1 at a one-bell callee of the class: the final pass moves no entry (`FinalStillT`).  A FACT
-  OF THE TABLE MODEL (track M; `finalStillT_of` reduces it to F1 and the assert `%shape-mismatch`). -/
-  still : ∀ b, InSc sc b → doneT L b = true → OneCls cf L COLE h b → FinalStillT cf L b
   /-- The model's compile of a one-bell callee of the class answers at the table's environment
   (`OneAnsT`).  A FACT OF THE TABLE MODEL ("the table answers": tracks M and K; the pill's own
   compile returning does not give it, the link runs from the model to the pill). -/
@@ -125,7 +122,8 @@ leaves**: at `env := envTab cf L COLE h sof`, `inl := inlSt L.code`, `D := InSc 
 the leaves are state facts of a `PGood9` state (`InlGateSt`: `inlGateSt_reached`; `CodeAna`;
 `call.cole` a map of ring nouns; `CodeClosed`, `InfoCalls`, `FlagsLoob`, `SccsIs`, `SccsClosedM`).
 A bell alone in its SCC with no self call (`doneT`) takes the disjunct `OneCalleeS`: in the class
-`OneCls` by `oneCalleeS_tab` (N5) from the leaves `still`, `ans` (and `TrapCalls`, a state fact since N8), outside it by the leaf
+`OneCls` by `oneCalleeS_tab` (N5) from the leaf `ans` (and `TrapCalls`, a state fact since N8; the leaf
+`still`, L1 at a one-bell callee, is gone since N11: the table runs no sweep there, `envFinT_at`), outside it by the leaf
 `oneOut`.  Any other bell takes the loop disjunct: its SCC entry is `sccSet` (`SccsIs`), the
 entry is not a single bell without a self call (`doneT` is false), and the sweep data is the leaf
 `loop`.  The disjunct `OneCalleeA` is not used. -/
@@ -158,7 +156,7 @@ theorem table_of_leaves (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap 
         exact hd'.1
       obtain ⟨eb, hbk⟩ := (mem_sccL.1 (show b'.toNoun ∈ sccL L b' by rw [hd1]; exact List.mem_singleton.2 rfl)).1
       exact oneCalleeS_tab cf G hana hcs hcm hring sof hC hI htrap hFL hsi hcl hR hS (fun c hc => hc) hb hbs hbk hd
-        hst (lv.still b' ⟨S, hbs⟩ hd hc) he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
+        hst he hn fuel nex g1 ord nedF g2 st hrunL hcol hargs hnoar hsur hfin hneed
         (hc e nm he hn)
     · exact lv.oneOut ht hR hS b' ⟨S, hbs⟩ hd hc
   | false =>
