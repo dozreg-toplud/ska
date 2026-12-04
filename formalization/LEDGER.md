@@ -1720,6 +1720,19 @@ static facts hold at the 4 one-bell compiles of the corpus with a direct call an
 and the compiler's `sof` is `sofTest` at all 40 direct calls of the 47 compiles (`callConj`,
 `Ska/SccLoopHintCheck.lean`).  11 of the 33 one-bell compiles now have `OneRunS` as a theorem.
 Left: the static facts at the table's environment (Glue), the 22 compiles with a soft event.
+K28 (2026-12-04): `OneRunS` AT A ONE-BELL CALLEE OF THE SOFT CLASS IS A THEOREM FROM STATIC FACTS
+(`Compiler/CompSccOfSoftCall.lean`).  `cccMiss_soft` (`CompSccOfOne.lean`): the compile of a miss
+inside `+callee-compiled` does not read `soft.gen` (K26's hypothesis `CccSoftBlind`, closed by
+opening the push of `+scc-of`, `ccc_scc_eq`, beside `ccc_csi_eq`).  `softChainOk2_of_shape`: the
+class `SoftChainOk2` from the shape `softShape` of the nomm (`Ska/SoftShape.lean`) and a static fact
+per soft call; its two model-only clauses are S1's theorems.  `softCallOk_one`: `SoftCallOk` of the
+soft tail call at `EMDS` from `SoftCallStat` (`OneCallOk`, no ring, a need, `sof` `&` and
+`SofIsTest`) under `CCBelowD`.  `oneRunS_of_soft`, and `oneRunS_of_calls` / `oneCalleeS_of_calls`
+over `OneStat` (the hinted class with direct calls, or the soft class).  Executed: the shape and
+the static facts hold at the soft call of each of the 20 corpus compiles of the class (`softCls`).
+31 of the 33 one-bell compiles now have `OneRunS` from static facts; no model-only hypothesis is
+left at them.  Left: the static facts at the table's environment (Glue); the 2 compiles whose soft
+call runs under `%next` beneath a kept `%spot`.
 
 N3 (2026-12-04): `RInl` now carries it.  Its third conjunct is `InlEnt inl INL` ("every entry of
 `inl.cache` is `inl`'s nomm of its key"; the old conjunct is `InlEnt.cases`), `InlKeep` returns the
