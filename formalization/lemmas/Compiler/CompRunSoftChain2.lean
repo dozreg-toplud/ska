@@ -4,6 +4,7 @@ import lemmas.Compiler.CompRunSoftLift2
 import lemmas.Ska.SccLoopSoft2
 import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunStCons
+import lemmas.Ska.SoftRunRes
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 
@@ -354,27 +355,25 @@ theorem callCode_safe (cod : Noun) (env : CallEnv) (n : Nomm) : safeNomm n = tru
   | mean => intro _; trivial
   | _ => intro h; simp [safeNomm] at h
 
-/-- **What `+mede` keeps at a soft map** (a fact of the model alone, asked by the class at a
-`%1` that may run under `%next`): the counters do not go down and `drop` stays off. -/
+/-- **What `+mede` keeps at a soft map** (a fact of the model alone): the counters do not go down
+and `drop` stays off.  It is a theorem for every `k` (`medeKeepS_all`, track S1), so the class no
+longer asks it (track K27). -/
 def MedeKeepS (k : Noun) : Prop :=
   ∀ (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (TreapMap mugF)) (o : Nat), gs.g.drop = false →
     medeLS th k laz gs = some (o, gs') → gs.g.re ≤ gs'.g.re ∧ gs.g.bo ≤ gs'.g.bo ∧ gs'.g.drop = false
 
 /-- **The soft class on `runLCS2`** (track K23: over every goal).  The flag `dn` says that the
 nomm is run under `%done` only (`dn = true`) or under any goal with `GInv` (`dn = false`).  The
-soft tail call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done` only, with its result
-invariant on the model (`GRes`, as `SoftCallRes`).  `%7 p q` runs `q` under the goal of the whole
+soft tail call `[%2 [%0 1] [%1 f]]` with no key is a member under `%done` only (its result
+invariant `GRes` is the theorem `res_softTail2` of track S1, no longer a clause: track K27).  `%7 p q` runs `q` under the goal of the whole
 and `p` under the goal `q` returns, so `p` is a member at `dn = false`; no `SoftFree`, no
 `MedeAllAt`, no result hypothesis.  A `%11` whose atom tag is not `hint-static`, or whose cell tag
-is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` and `%1`; a `%1`
-that may run under `%next` asks `MedeKeepS` (model only).  Track K24: `cons p q` and `%10 a v q`
+is not `hint-dynamic` with a `safe-nomm` clue, is its `q`.  The leaves are `%0` and `%1` (a `%1`
+that runs under `%next` needs `MedeKeepS`, which is the theorem `medeKeepS_all`).  Track K24: `cons p q` and `%10 a v q`
 (`a` not `0`) are members under any goal, their parts at `dn = false`. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) (region : List Nat) : Bool → Option Nomm → Nomm → Prop
-  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b Y ∧
-      ∀ (gs : GenSf (TreapMap mugF)) nex gs1, GInv gs.g CGoalL.done →
-        runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)))
-          CGoalL.done region gs = some (nex, gs1) → GRes gs.g CGoalL.done gs1.g nex
+  | dn, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => dn = true ∧ SoftCallOk env cod ctx E msup f b Y
   | dn, msup, Nomm.n7 p q => SoftChainOk2 env snd cod ctx E Y region dn (some p) q ∧
       SoftChainOk2 env snd cod ctx E Y region false msup p
   | dn, msup, Nomm.n11s tag q _ => hintStatic tag = false ∧ SoftChainOk2 env snd cod ctx E Y region dn msup q
@@ -385,7 +384,7 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y region false msup v ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
   | _, _, Nomm.n0 _ => True
-  | dn, _, Nomm.n1 k => dn = true ∨ MedeKeepS k
+  | _, _, Nomm.n1 _ => True
   | _, _, _ => False
 
 /-- **A member that may run under any goal has no direct call**, so `+past` over it is `pastL`
@@ -484,21 +483,19 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) gs.g.bo), fun gs nex gs1 hi h => ?_⟩
     cases goal with
     | next laz th =>
-      rcases hok with hdn | hk
-      · cases hg hdn
-      · simp only [runLCS2] at h
-        obtain ⟨⟨o, gs'⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
-        simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h
-        obtain ⟨l, b, d⟩ := hk th laz gs gs' o hi.2.1 e1
-        exact gres_bunt l b d (jmpIn_jmp0 _ _)
+      simp only [runLCS2] at h
+      obtain ⟨⟨o, gs'⟩, e1, h⟩ := Option.bind_eq_some_iff.1 h
+      simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨l, b, d⟩ := medeKeepS_all k th laz gs gs' o hi.2.1 e1
+      exact gres_bunt l b d (jmpIn_jmp0 _ _)
     | pick z o =>
       exact res_n1 env msup k region _ gs.g gs1.g nex hi (liftS_some (by simpa only [runLCS2] using h))
     | done =>
       exact res_n1 env msup k region _ gs.g gs1.g nex hi (liftS_some (by simpa only [runLCS2] using h))
-  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hdn, hok, hres⟩, goal, hg => by
+  | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), dn, msup, ⟨hdn, hok⟩, goal, hg => by
     cases hg hdn
-    refine ⟨fun gs hi => ?_, hres⟩
+    refine ⟨fun gs hi => ?_, res_softTail2 env snd region msup f b⟩
     obtain ⟨hcd, hri, nb, hnb, hsof, hx⟩ := hok
     refine crxts_congr (by rw [runLCS2_softTail_eq]) ?_
     rintro x mono sup hs ⟨hE, rfl, rfl⟩
