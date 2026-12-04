@@ -1,0 +1,142 @@
+# file | guards | containers named or reached | sensitive folds reached | other folds reached | verdict
+Compiler/AuditOptTotal.lean | 34 | FM LM LS | M1 M2 O1 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen allDefs nexOf removeEmptyMiddle removeUselessBranching trimOpened trimRun usesOf | ORDER-SENSITIVE
+Compiler/CompRunGoalL.lean | 6 | CSet FM LS TreapMap | M1 S1 | difM intoLok leapLok setRun splitLok linvB seen | ORDER-SENSITIVE
+Compiler/CompRunHintMeanCheck.lean | 8 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Compiler/CompRunHintMeanEx.lean | 3 | CSet TreapMap | - | - | ORDER-BLIND (no fold)
+Compiler/CompRunInv.lean | 5 | CSet FM LS TreapMap | S1 | intoLok setRun splitLok | ORDER-SENSITIVE
+Compiler/CompRunTags.lean | 3 | CSet FM LS TreapMap | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Compiler/CompSccSixBake.lean | 2 | CSet FM LS TreapMap | M1 M2 S1 S2 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Compiler/CompSccSixSc.lean | 3 | CSet FM LS TreapMap | M1 S1 S2 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Compiler/CompShapeColBake.lean | 2 | CSet FM LS TreapMap | M1 M2 S1 S2 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Compiler/OptLinkTotalAvailCheck.lean | 5 | LM LS TreapMap | M1 M2 O1 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen nexOf removeEmptyMiddle removeUselessBranching trimOpened trimRun usesOf | ORDER-SENSITIVE
+Compiler/OptLinkTotalReadsCheck.lean | 4 | LM | O1 | nexOf removeEmptyMiddle removeUselessBranching trimOpened trimRun usesOf | ORDER-SENSITIVE
+CueSpec.lean | 11 | - | - | - | ORDER-BLIND (no fold)
+Glue/EntryCheck.lean | 16 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen allDefs | ORDER-SENSITIVE
+Glue/EntryPathCheck.lean | 16 | FM LM LS | M1 M2 O1 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok ofLM seen nexOf removeEmptyMiddle removeUselessBranching trimOpened trimRun usesOf | ORDER-SENSITIVE
+Glue/GateTabCheck.lean | 8 | FM LS | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen | ORDER-SENSITIVE
+Glue/GuardCallsCheck.lean | 3 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Glue/GuardCallsCheckD.lean | 2 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Glue/GuardFinalTop.lean | 2 | - | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Glue/InlineCheck.lean | 4 | - | - | - | ORDER-BLIND (no fold)
+Glue/Instance17Check.lean | 3 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Glue/ProxPlainCheck.lean | 8 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen srcDefB tallyQ | ORDER-SENSITIVE
+Glue/StraightRenCheck.lean | 2 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen renOldB tallyP | ORDER-SENSITIVE
+Ska/AnnotSCheck.lean | 10 | - | - | - | ORDER-BLIND (no fold)
+Ska/AuditPassF.lean | 6 | - | - | - | ORDER-BLIND (no fold)
+Ska/BakeHalt.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/BakeNeedCheck.lean | 34 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CollapseCheck.lean | 15 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompAboveX.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompCall.lean | 4 | FM LS | M1 S1 | Looks difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompCallParent.lean | 3 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompCollapseRun.lean | 2 | - | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompCollapseThree.lean | 1 | - | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompConsT.lean | 1 | FM LS RL | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirect.lean | 6 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirectMCalFour.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirectMCheck.lean | 17 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirectMCloseEx.lean | 16 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirectMTailEx.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompDirectMTreeEx.lean | 4 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompFragF.lean | 9 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompFragUC.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompFragX.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompGenCheck.lean | 11 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok oneG seen | ORDER-SENSITIVE
+Ska/CompGenCheckB.lean | 2 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok oneG seen | ORDER-SENSITIVE
+Ska/CompGenClassCheck.lean | 4 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompGenClassCheckX.lean | 8 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompGenFCheck.lean | 5 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok oneG looksB seen | ORDER-SENSITIVE
+Ska/CompGenFCheckC.lean | 7 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok oneG looksB seen | ORDER-SENSITIVE
+Ska/CompHintCheck.lean | 5 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintClsSound.lean | 5 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHintClsTally.lean | 20 | - | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintDirectReg.lean | 6 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintFlat.lean | 3 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintFrameCheck.lean | 20 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintFrameEx.lean | 8 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintKeepEx.lean | 13 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintNest.lean | 8 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintRegCheck.lean | 7 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintRegEx.lean | 7 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintRegKeepEx.lean | 12 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSevenCheck.lean | 15 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok looksSB seen | ORDER-SENSITIVE
+Ska/CompHintSixCheck.lean | 6 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSixRegCheck.lean | 8 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSixRegClass.lean | 5 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSpotCheck.lean | 12 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSpotEx.lean | 7 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintSurEx.lean | 4 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintTenCheck.lean | 10 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok tenSteps seen | ORDER-SENSITIVE
+Ska/CompHintTenEx.lean | 8 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintTreeEx.lean | 3 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintTreeUEx.lean | 8 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompHintWSix.lean | 3 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHintWTally.lean | 15 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHintXTally.lean | 7 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHypOfCall.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHypOfFragD.lean | 2 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHypOfFragF.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompHypOfUOKC.lean | 2 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompLeapTwiceCheck.lean | 1 | TL | - | leapLok | ORDER-BLIND (folds commute)
+Ska/CompMemoCheck.lean | 48 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNCExamples.lean | 3 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopCalEx.lean | 7 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopClose.lean | 12 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopEx.lean | 9 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopRecEx.lean | 5 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopSelf.lean | 5 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopSixEx.lean | 11 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompNaryTopSixRClose.lean | 2 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompPairLSXCheck.lean | 2 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompRingCheck.lean | 38 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompRunLCEq.lean | 9 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompRunOKLC.lean | 11 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSevenSame.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompSixLSCheck.lean | 10 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSixLSClass.lean | 4 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSixLSDone.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSixNxCheck.lean | 4 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen oneT tagOne tagTally | ORDER-SENSITIVE
+Ska/CompSixNxClass.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSixNxTag.lean | 1 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompSixNxTagCheck.lean | 4 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen condTagB tagCTally | ORDER-SENSITIVE
+Ska/CompSixNxTop.lean | 2 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompTenLSCheck.lean | 5 | FM LS | M1 M2 S1 | difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/CompThreeNone.lean | 1 | - | - | - | ORDER-BLIND (no fold)
+Ska/CompWhole.lean | 12 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/PokeFlagsCheck.lean | 54 | - | - | - | ORDER-BLIND (no fold)
+Ska/RawInvCLCheck.lean | 22 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckCopy.lean | 6 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckDM.lean | 11 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckIJ.lean | 11 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen allDefs | ORDER-SENSITIVE
+Ska/RawInvCLCheckLab.lean | 3 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok blobsOf seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckSA.lean | 4 | FM LS | M1 S1 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckSix.lean | 7 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCLCheckSixR.lean | 3 | FM LS | M1 S1 | difM intoLok leapLok mapVals setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCheck.lean | 11 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCheckC.lean | 8 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCheckCX.lean | 12 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/RawInvCheckX.lean | 25 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/RunShapeAgree.lean | 1 | FM RL | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen | ORDER-SENSITIVE
+Ska/RunShapeCheck.lean | 680 | RL | - | intoLokS leapLok setRun sofsHas splitLokS | ORDER-BLIND (folds commute)
+Ska/RunShapeSixDeepCheck.lean | 1 | TL | - | leapLok | ORDER-BLIND (folds commute)
+Ska/SccLoopCheck.lean | 38 | - | - | - | ORDER-BLIND (no fold)
+Ska/SccLoopHintCheck.lean | 29 | FM LS | M1 M2 S1 S2 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopPessCheck.lean | 15 | FM LS TreapMap | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopRealCheck.lean | 9 | FM LS | M1 S1 S2 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopShapeCheck.lean | 13 | CSet FM LS TSet | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen runOk _f _unsafe_rec | ORDER-SENSITIVE
+Ska/SccLoopShapeRingCheck.lean | 16 | CSet FM LS TSet | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen runOk loks _f _unsafe_rec | ORDER-SENSITIVE
+Ska/SccLoopSoft2Check.lean | 9 | FM LS | M1 S1 S2 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopSoftCheck.lean | 5 | FM LS | M1 S1 S2 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopSoftFinCheck.lean | 4 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopSoftFlagCheck.lean | 4 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopSoftReqCheck.lean | 8 | FM LS | M1 S1 | coerceLok difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/SccLoopSoftShapeCheck.lean | 10 | FM LS | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen | ORDER-SENSITIVE
+Ska/SccLoopSoftTryCheck.lean | 7 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/ShapeColAlg.lean | 7 | - | - | - | ORDER-BLIND (no fold)
+Ska/ShapeColAlgCheck.lean | 6 | FM LS | M1 S1 S2 | difM intoLok leapLok setRun splitLok seen | ORDER-SENSITIVE
+Ska/ShapeColCheck.lean | 68 | LS | S2 | - | ORDER-SENSITIVE
+Ska/SndFrameCheck.lean | 7 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/SofModelCheck.lean | 190 | - | - | - | ORDER-BLIND (no fold)
+Ska/SoftAgreeCheck.lean | 19 | FM LS | M1 M2 S1 | coerceLok difM hasProxies intoLok leapLok renameBlocks setRun softFuel splitLok seen | ORDER-SENSITIVE
+Ska/TabModelCheck.lean | 23 | FM LS | M1 S1 S2 | difM intoLok intoLokS leapLok setRun sofsHas splitLok splitLokS seen | ORDER-SENSITIVE
+Ska/TarjanCheck.lean | 13 | - | - | - | ORDER-BLIND (no fold)
