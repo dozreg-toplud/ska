@@ -140,13 +140,19 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     have hs : SureNoun envR c x := hs'
     exact ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read hr, hs, hso' x⟩
 
-/-- **`softCallOk_of_state` at the rest predicate of a member run** (`EMDS` with its soft-free
-twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`): the instantiation `callOkTN_outD` makes of
-`callOkTN_of_IP`.  Left per soft call: the static facts of the callee `c` (code entry, its ring
-with the `call.cole` entry and no hot driver (K35: `RinOkN`, `RinAt`, as `callOkTNG_one` has them),
-the need and `sof` `&` in `envb`, outside `scc`, `envb` reading what `env` reads at `c`), the push
-of `sof` (`sofRetS_of_test`) and the callee's compile at a miss (`CalleeCompiledP`: `CCBelowD` of
-the height induction). -/
+/-- **`SoftCallOk` of a soft call at the rest predicate of a member run** (`EMDS` with its
+soft-free twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`).  Left per soft call: the static facts
+of the callee `c` (code entry, its ring with the `call.cole` entry and no hot driver (K35: `RinOkN`,
+`RinAt`, as `callOkTNG_one` has them), the need and `sof` `&` in `envb`), the push of `sof`
+(`sofRetS_of_test`), and ONE OF TWO CASES (`hcase`; track K36: the second is new, until then the
+callee had to be outside `scc`):
+* `c` OUTSIDE `scc`, `envb` reading what `env` reads at `c`, and the callee's compile at a miss
+  (`CalleeCompiledP`: `CCBelowD` of the height induction): `softCallOk_of_state`, the instantiation
+  `callOkTN_outD` makes of `callOkTN_of_IP`;
+* `c` A MEMBER of `scc`: `+callee-need` reads `map-local` (`needRead_member`, from `MlExact` of the
+  loop's `ml`: the entry's need, or `[%none ~]` with none), `+callee-sure` reads `sure.cache`
+  (`sureNoun_mem`, from the clause `SureHolds` of `EMDS`), nothing is compiled and the rest stays
+  (`softCallOk_of_step` at `NeedStep.read`); `envb` reads at `c` the two views of the loop state. -/
 theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {st : St Noun NeedOrd} {xs : GenRest}
     {msup : Option Nomm} {f : Noun} {c : Bell} {nb : NeedOrd}
@@ -155,22 +161,29 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
     (hra : RinAt (memDCtx SCC LONG JH ML (A 0) B) c (envb.ring c)) (hnb : envb.need c = some nb)
     (hsf : envb.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb = true)
     (hso : ∀ x, SofRetS envb msup (memDCtx SCC LONG JH ML (A 0) B) (Nomm.n0 1) (Nomm.n1 f) c nb x (envb.ring c))
-    (hin : hasInF mugF c.toNoun SCC = some false)
-    (hag : ¬ PfS Pf S c.toNoun → envb.need c = env.need c ∧ envb.sure c = env.sure c)
-    (hcc : CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) c nb)
+    (hcase : (hasInF mugF c.toNoun SCC = some false ∧
+        (¬ PfS Pf S c.toNoun → envb.need c = env.need c ∧ envb.sure c = env.sure c) ∧
+        CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) c nb) ∨
+      (hasInF mugF c.toNoun SCC = some true ∧ c.toNoun ∈ tapList S ∧ MlExact st.ml ML ∧
+        nb = (st.ml c.toNoun).getD NeedOrd.none ∧ envb.sure c = (st.sure c.toNoun).getD NeedOrd.none))
     {CL : Noun} (h107 : slot? 107 (memDCtx SCC LONG JH ML (A 0) B) = some CL) :
     SoftCallOk envb cod (memDCtx SCC LONG JH ML (A 0) B) (EMDS env SC0 MO0 inl P Pf S st xs) msup f c
-      (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) :=
-  softCallOk_of_state (E0 := EMD env SC0 MO0 inl P Pf S st xs) (Pe := PeS P S st) (Pf := PfS Pf S) (envA := env) rfl
-    hcd hro hra hnb hsf ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
-    (fun x h => ⟨⟨noSoft_of_nil rfl, h.1⟩, h.2.1, h.2.2.1, h.2.2.2⟩)
-    (fun x CA' _ h => eMDS_soft ⟨CA', A 0, x.sofs⟩ x.soft (eMDS_of h))
-    (fun x h => h.1) (fun x h => h.2.1) (fun x h => h.2.1.1.2)
-    (by
-      rintro k (h | ⟨h, -⟩)
-      · exact Or.inl (hPf k h)
-      · exact Or.inr h)
-    (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc (LONG := LONG) (by simp [memDCtx, nock_exec]) h107
+      (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
+  rcases hcase with ⟨hin, hag, hcc⟩ | ⟨hin, hmem, hml, rfl, hsu⟩
+  · exact softCallOk_of_state (E0 := EMD env SC0 MO0 inl P Pf S st xs) (Pe := PeS P S st) (Pf := PfS Pf S) (envA := env) rfl
+      hcd hro hra hnb hsf ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
+      (fun x h => ⟨⟨noSoft_of_nil rfl, h.1⟩, h.2.1, h.2.2.1, h.2.2.2⟩)
+      (fun x CA' _ h => eMDS_soft ⟨CA', A 0, x.sofs⟩ x.soft (eMDS_of h))
+      (fun x h => h.1) (fun x h => h.2.1) (fun x h => h.2.1.1.2)
+      (by
+        rintro k (h | ⟨h, -⟩)
+        · exact Or.inl (hPf k h)
+        · exact Or.inr h)
+      (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR) hcc (LONG := LONG) (by simp [memDCtx, nock_exec]) h107
+  · refine softCallOk_of_step rfl hcd hro hra hnb fun x hE =>
+      ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read (needRead_member hml hin x), sureNoun_mem hsu hmem hE.2.2.2, ?_⟩
+    rw [hsf]
+    exact hso x
 
 end Compiler
 end Formalization

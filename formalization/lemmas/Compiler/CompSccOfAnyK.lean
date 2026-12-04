@@ -516,18 +516,58 @@ theorem need_done_out {r : RealCfg} {order : List Noun} {kids : Noun → List No
     (envDone r order kids st).need b = r.env.need b ∧ (envDone r order kids st).sure b = r.env.sure b := by
   simp [envDone, envView, hb]
 
-/-- **`SureNoun` at a member from `SureHolds`** (`envDone` reads `viewS`). -/
-theorem sureNoun_done {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd} {b : Bell}
-    (hb : b.toNoun ∈ r.scc) {x : GenRest} (h : SureHolds r.scc st.sure x.cache) :
-    SureNoun (envDone r order kids st) b x := by
+/-- **`SureNoun` at a member from `SureHolds`**, for ANY environment that reads at the member the
+view of the loop's `sure` (track K36: `sureNoun_done` proved this at `envDone` only; the soft run's
+`envDoneS2` and the one-bell `envb` read the same view). -/
+theorem sureNoun_mem {env : CallEnv} {bs : List Noun} {sure : Noun → Option NeedOrd} {b : Bell}
+    (hs : env.sure b = (sure b.toNoun).getD NeedOrd.none) (hb : b.toNoun ∈ bs) {x : GenRest}
+    (h : SureHolds bs sure x.cache) : SureNoun env b x := by
   obtain ⟨S0, h31, hall⟩ := h
   refine ⟨S0, h31, ?_⟩
-  have hs : (envDone r order kids st).sure b = (st.sure b.toNoun).getD NeedOrd.none := by
-    simp [envDone, envView, hb, viewS, cfgReal]
   rw [hs]
   rcases hall _ hb with ⟨v, hv, hg⟩ | ⟨hv, hg⟩
   · left; rw [hv]; exact hg
   · right; rw [hv]; exact ⟨hg, rfl⟩
+
+/-- **`SureNoun` at a member from `SureHolds`** (`envDone` reads `viewS`): `sureNoun_mem`. -/
+theorem sureNoun_done {r : RealCfg} {order : List Noun} {kids : Noun → List Noun} {st : St Noun NeedOrd} {b : Bell}
+    (hb : b.toNoun ∈ r.scc) {x : GenRest} (h : SureHolds r.scc st.sure x.cache) :
+    SureNoun (envDone r order kids st) b x :=
+  sureNoun_mem (by simp [envDone, envView, hb, viewS, cfgReal]) hb h
+
+/-- **`CallOkTNG` of a callee READ at every rest, through its ring** (track K36: the ring form of
+`callOkTN_of_read`, which is at a callee with no ring; the reads are those of `rd` inside
+`callOkTNG_of_IP`): a member of the SCC in progress, read through `map-local` (`needRead_member`)
+and `sure.cache` (`sureNoun_mem`), may be a registered bell.  No miss, `x' = x`.  On a cell key the
+need is `this` and not read; the push of `sof` is `|` at every key (`sof_key`), with no key it is
+`hsof`. -/
+theorem callOkTNG_of_read {ctx : Noun} (h7 : slot? 7 ctx = some compK) {env : CallEnv} {cod : Noun}
+    {E : GenRest → Prop} {Y : GenRest → GenRest → Prop} (hY : ∀ x, Y x x) {msup : Option Nomm} {p q : Nomm}
+    {b : Bell} {nb : NeedOrd} {key : Option Noun}
+    (hcd : CodePure cod env b) (hc : env.cod b = some (env.pure b)) (hro : RinOkN (env.ring b))
+    (hra : RinAt ctx b (env.ring b)) (hnb : memoNeed key (env.need b) = some nb)
+    (hsf : key = Option.none → env.sof (made p msup) p q b nb = false)
+    (hsof : key = Option.none → ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
+      nock (C (env.sure b).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id (env.ring b)) (C PV (crSubj (A 1)
+        (crdN p q b) goalN regionN (unitNoun Nomm.toNoun msup) (compCore g x ctx)))))))) crDKc6 = some (A 1))
+    (hE : ∀ x, E x → ((∀ c d, key ≠ some (C c d)) → NeedRead ctx x b nb) ∧ SureNoun env b x) :
+    CallOkTNG env cod ctx E Y msup p q b key := by
+  have hsk : (key.isNone && env.sof (made p msup) p q b nb) = false := by
+    cases key with
+    | none => simpa using hsf rfl
+    | some k => rfl
+  refine ⟨hcd, hc, hro, nb, hnb, hsk, fun x _ hEx => ⟨x, (env.sure b).toNoun, hY x, ?_⟩⟩
+  obtain ⟨hr, hs⟩ := hE x hEx
+  by_cases hkc : ∃ c d, key = some (C c d)
+  · obtain ⟨c, d, rfl⟩ := hkc
+    exact ⟨hra, ⟨(Option.some.inj hnb).symm, rfl⟩, csu_gate (comp_ctx_pill ctx h7).1 env b x hs,
+      fun g => sof_key (C c d) _ _ _ nb msup p q b g x⟩
+  · have hk : ∀ c d, key ≠ some (C c d) := fun c d e => hkc ⟨c, d, e⟩
+    refine ⟨hra, keyNeed_of_cne hk (cne_stepR h7 b nb x x _ hra (NeedStep.read (hr hk))),
+      csu_gate (comp_ctx_pill ctx h7).1 env b x hs, fun g => ?_⟩
+    cases key with
+    | none => exact hsof rfl x g
+    | some k => exact sof_key k _ _ _ nb msup p q b g x
 
 /-- **`CallOkTN` of a call of a member** at the memo key `key` (`callOkTN_of_read` with
 `needRead_member` on a key that is not a cell, and `sureNoun_done`). -/

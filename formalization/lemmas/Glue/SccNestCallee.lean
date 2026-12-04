@@ -1,6 +1,7 @@
 import lemmas.Glue.SccFinalSide
 import lemmas.Compiler.CompSccOfSweepNest
 import lemmas.Compiler.CompSccOfSoftMem
+import lemmas.Compiler.CompSccOfSoftCall
 
 /-!
 # The callee tower at the loop's rest predicate `RNest` (track K29, LEDGER 10 row 17)
@@ -22,6 +23,10 @@ the kind `NestPairs` (`Compiler/CompSccOfDecDefs.lean`) with no bell in progress
   docstring per field; `loopOwn_of_below`, `loopHyp_nest`: `LoopHyp` at the tower's `RKD .. Pf`
   from it and the induction hypothesis at the height of the SCC; `sccLoopOut_nest` (the table's
   loop half), `finW_nest` (the kind's leaf of a loop callee);
+* `MemDoneStat`, **`memDoneCallS2_nest`** (track K36): the leaf `doneCall` of the loop at the tower's
+  rest predicate is a THEOREM where the member's nomm is in a class of `Compiler.OneStat`
+  (`Compiler.memDoneCallS2_of_stat`, calls of members included); `NestLoopLeaves.own` is asked
+  UNDER that theorem, so the pill link of a member's `%done` run stands only outside the class;
 * `NestCalleeLeaves`, **`cCBelowD_rNest`** (track K35; K32's statement took the gate fact `hgate`
   as a hypothesis): `CCBelowD` at the kind `nestKindOf F st N MONO` from the leaves of the loops
   and of the one-bell compiles, nothing circular (the circle is cut at `ht b`, track K32).
@@ -177,6 +182,84 @@ theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : 
         (H.sweepMust TOP hT s b ML CACHE hb hR)
     fdata := H.fdata }
 
+open Comp in
+/-- **WHAT THE `%done` COMPILE OF A MEMBER `b` ASKS ONCE ITS PILL LINK IS A THEOREM** (track K36): at
+the state `s` of the model's final pass, for the configuration `r xs order kids` of the loop on `S`
+(height `h`).  With these, `MemDoneCallS2` at the tower's rest predicate is `memDoneCallS2_nest`:
+no run link, no `+inlined`, no cache clause is asked. -/
+structure MemDoneStat (st : PSt) (env : Comp.CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm)
+    (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun) (r : RealCfg) (xs : ShapeX) (order : List Noun)
+    (kids : Noun → List Noun) (s : St Noun NeedOrd) (b : Noun) : Prop where
+  /-- STATE FACT: what the gate `+inlined` asks of the state (`Compiler.InlGateSt`; at a reached
+  state `inlGateSt_reached`). -/
+  gate : ∃ (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (single : Bell → Bool) (CALL : Noun),
+    InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl
+  /-- STATE FACT: `CodeAna` of the code noun (`codeAna_of_good`). -/
+  ana : CodeAna CODE
+  /-- CHOICE: the model's `+sound` test of the configuration is the code table's. -/
+  snd : snP st.long = sfSnd CODE
+  /-- The member's nomm and data (`inl`, `r.info`: CHOICE of the configuration), the STATIC FACTS
+  of the nomm at the model's environment of the pass (`Compiler.OneStat`: the hinted class with
+  every direct call `sof` `|`, or the soft class; a callee is a member, or in the table below the
+  SCC), and the MODEL FACTS, NOT DERIVED: the run on the fixed soft model answers (`hrunL`) and
+  the finish (`Compiler.MemFinS2`: `+shape-collapse`, the registers, `+sure-of`, `finishLFCS2`). -/
+  run : ∃ (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat) (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
+    b = C (C cape.toNoun DATA) FOL ∧ inl b = some nm ∧ r.info b = ⟨nm, cape, DATA, fuel⟩ ∧
+    OneStat env (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) CODE JH ht D h S s nm ∧
+    runLCS2 (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm
+      (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+    MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm fuel nex g1
+
+/-- **THE LEAF `doneCall` AT THE TOWER'S REST PREDICATE, FROM `MemDoneStat`** (track K36):
+`MemDoneCallS2` of the `%done` compile of a member, as `LoopOwn.doneCall` states it at
+`R := RKD SC0 MO0 inl Pf`, from the loop's relation at the cache of the call, the induction
+hypothesis of the tower at the height of the SCC, the side facts of `NestLoopLeaves` (`sccEq`,
+`envEq`, `cole`, `coleMap`, `ring`, `rinOk`) and `MemDoneStat`.  It is
+`Compiler.memDoneCallS2_of_stat`; the rings of the pass's environment are those of `call.cole`
+(`cole_ringOf`), a member has its `sccs.cache` entry (`SccsGood`), the set test of `scc` is
+`mem_tapList_set`. -/
+theorem memDoneCallS2_nest {st : PSt} {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ}
+    {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun}
+    {P Pf : Noun → Prop} {x : GenRest} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {COLE : Noun}
+    (hrs : r.scc = tapList S) (hre : r.env = env) (hcs : slot? 190 (C JETS CALLS) = some COLE)
+    (hcm : IsMap mugF COLE) (hring : env.ring = ringOf COLE) (hrin : ∀ b, RinOk (ringOf COLE b))
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0) {b0 : Bell}
+    (hsc : getF mugF b0.toNoun SC0 = some (C (A 0) S))
+    {s : St Noun NeedOrd} {b ML CACHE : Noun} (keep : Bool) (DN KIDS ML0 CB CACHE0 : Noun) (hb : b ∈ r.scc)
+    (hR : LoopR r.scc (fun _ => []) nout (QK env (Compiler.RKD SC0 MO0 inl Pf) P S x) s.ml s.sure ML CACHE)
+    (hm : MemDoneStat st env SC0 CODE JETS CALLS JH inl ht D h S r xs order kids s b) :
+    MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env
+      (Compiler.RKD SC0 MO0 inl Pf) P S x s keep DN KIDS ML0 CB S CODE (C JETS CALLS) JH CACHE0 b ML CACHE := by
+  obtain ⟨⟨code, calls, single, CALL, G⟩, hana, hsnd, nm, cape, DATA, FOL, fuel, nex, g1, hbe, hinl, hinfo, hst,
+    hrunL, hfin⟩ := hm
+  have hSet : IsSet mugF S := (hsg _ _ hsc).1
+  have hbS : b ∈ tapList S := hrs ▸ hb
+  obtain ⟨bl, rfl⟩ := ((hsg _ _ hsc).2.2 b hbS).2
+  have hset : ∀ k, hasInF mugF k S = some (decide (k ∈ tapList S)) := by
+    intro k
+    obtain ⟨t, ht', htk⟩ := hasInF_spec mugF S k hSet
+    rw [ht']
+    congr 1
+    cases t with
+    | true => exact (decide_eq_true ((mem_tapList_set hSet k).2 (htk.1 rfl))).symm
+    | false =>
+      refine (decide_eq_false fun hk => ?_).symm
+      have := htk.2 ((mem_tapList_set hSet k).1 hk)
+      cases this
+  rw [hsnd]
+  exact memDoneCallS2_of_stat G hana { r with laze := lazeReal xs } order kids nout env P Pf S x hrs hab hSh
+    (fun k hk => ((hsg _ _ hsc).2.2 k hk).2) hset hIH hcs s keep DN KIDS ML0 CB CACHE0 ML CACHE bl hR
+    ⟨S, ((hsg _ _ hsc).2.2 _ hbS).1⟩ nm hinl cape DATA FOL fuel hbe hinfo
+    (fun c => by
+      show RinOk (r.env.ring c)
+      rw [hre, hring]; exact hrin c)
+    (fun c => by
+      show getF mugF c.toNoun COLE = some (unitNoun id (r.env.ring c))
+      rw [hre, hring]; exact cole_ringOf hcm c)
+    hst nex g1 hrunL hfin
+
 /-- **THE LEAVES OF THE LOOP OF ONE SCC `S` AT A NESTED SAMPLE** (track K35): what the loop gate
 takes at a rest `x` with the cache `[NR CR]` where the tower runs `+compile-scc-in` on `S`
 (`LoopRest` at a kind `MO0`: a PARAMETER since track N11, so that the record serves the tower at
@@ -221,8 +304,19 @@ structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) {μ : Typ
   facts, `sweepMay` and `sweepMust` pill links at their STATIC part, `doneCall` the pill link of the
   `%done` run), at the tower's rest predicate with the bells in progress, the start state
   `St.empty`, UNDER the induction hypothesis of the tower at the height of the SCC (what `doneCall`
-  needs for the nested compiles of a `%done` run). -/
+  needs for the nested compiles of a `%done` run), AND UNDER THE THEOREM OF THE `%done` RUN (track
+  K36, `memDoneCallS2_nest`: `MemDoneCallS2` holds at every call of a member with `MemDoneStat`).
+  So the pill link `doneCall` is asked only at a member whose nomm is in no class of
+  `Compiler.OneStat` (a `%6`-free soft chain apart, a nomm with a soft call); inside the classes
+  the leaf asks `MemDoneStat`: state facts, the static facts of the nomm on the model's
+  environment, and the model facts `hrunL`, `MemFinS2`. -/
   own : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h →
+    (∀ (s : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopR r.scc (fun _ => []) nout (QK env (Compiler.RKD SC0 MO0 inl Pf) P S x) s.ml s.sure ML CACHE →
+      MemDoneStat st env SC0 CODE JETS CALLS JH inl ht D h S r xs order kids s b →
+      MemDoneCallS2 { r with laze := lazeReal xs } (snP st.long) order kids (fun _ => []) nout env
+        (Compiler.RKD SC0 MO0 inl Pf) P S x s keep (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) (A 0) csiBody
+        S CODE (C JETS CALLS) JH (C NR CR) b ML CACHE) →
     LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
       (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd)
   /-- MODEL FACT, NOT DERIVED, rests on an invariant the author was asked about (the entries of
@@ -255,7 +349,8 @@ theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [
       (Compiler.RKD SC0 MO0 inl Pf) P x (St.empty : St Noun NeedOrd) COLE := by
   have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
   have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hSh k hk ▸ hab.2 k (hab.1 k hp))
-  have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH)
+  have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH fun s keep b' ML CACHE hb' hR hm =>
+    memDoneCallS2_nest L.sccEq L.envEq L.cole L.coleMap L.ring L.rinOk hIH hab hSh hsg hsc keep _ _ _ _ _ hb' hR hm)
   have hring := L.ring
   have e := L.envEq
   subst e
@@ -399,6 +494,9 @@ end Glue
 end SkaModel
 end Formalization
 
+#check @Formalization.SkaModel.Glue.MemDoneStat
+#check @Formalization.SkaModel.Glue.memDoneCallS2_nest
+#print axioms Formalization.SkaModel.Glue.memDoneCallS2_nest
 #check @Formalization.SkaModel.Glue.NestLoopLeaves
 #check @Formalization.SkaModel.Glue.loopHyp_nest
 #check @Formalization.SkaModel.Glue.sccLoopOut_nest

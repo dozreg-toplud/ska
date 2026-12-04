@@ -329,7 +329,7 @@ theorem oneCallOk_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Be
     (hn : Glue.inlOf L (fun _ => false) b = some nm)
     (hc : (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) :
     OneCallOk (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
-      { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D b c := by
+      { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty c := by
   obtain ⟨hco, hkey⟩ := calleeOf_inl cf hC hI hT hn hc
   have hbel : (tabSrc cf L).below b c = true := by
     rcases hco with ⟨-, hd⟩ | hb
@@ -343,7 +343,7 @@ theorem oneCallOk_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Be
   obtain ⟨hne, hsu, -⟩ := hat c (Or.inr hbel)
   obtain ⟨v, hv⟩ := codeOf_key hFL hkey
   obtain ⟨h1, h2⟩ := codePure_of (envFrom_fin COLE hpu hcod) hv
-  exact ⟨h1, h2, fun u _ => by simp [getF], hD c hcS, hlt hrr.2, hne, hsu⟩
+  exact ⟨h1, h2, fun u _ => by simp [getF], Or.inl ⟨hD c hcS, hlt hrr.2, hne, hsu⟩⟩
 
 open Classical in
 /-- **`SofIsTest` at the table** (K22's 4.1): the test `sof` of the table's environment of the
@@ -418,7 +418,7 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     (hn : Glue.inlOf L (fun _ => false) b = some nm)
     (hcls : OneTabCls cf L COLE h b e nm) :
     OneStat (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
-      { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D b nm := by
+      { e with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty nm := by
   have hL1 : doneT L b = false → FinalStillT cf L b := fun hd => by rw [hdone] at hd; cases hd
   obtain ⟨e', he', hpu, hcod, hat⟩ := envFinT_at cf L h b hst
     (mem_sccL.2 ⟨hbk, Compiler.Reach.refl b, Compiler.Reach.refl b⟩) hL1
@@ -429,7 +429,7 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     decide_eq_true (calleeOf_reach (hcal c hc))
   have hok : ∀ c, (∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm →
       OneCallOk (envOf (codeNoun flagsOf L.code) COLE ((tabOf cf).need L h) ((tabOf cf).sure L h) sof)
-        { e' with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D b c := fun c hc =>
+        { e' with ring := ringOf COLE } (codeNoun flagsOf L.code) (A 0) ht D (ht b.toNoun) (setOne b.toNoun) St.empty c := fun c hc =>
     oneCallOk_tab cf sof hC hI hT hFL hsi hcl hR hS hD hbs hbk hdone hst he hn hc
   have hnd : ∀ c, c ∈ Comp.callBells nm → e'.need c = (tabOf cf).need L h c := fun c hc => (hat c (hcal c hc)).1
   -- the value of the test and `SofIsTest`, at one call

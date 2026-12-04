@@ -3,6 +3,7 @@ import lemmas.Compiler.CompSofValue
 import lemmas.Compiler.CompSccOfSoftOneRunSoft
 import lemmas.Ska.SoftRunRes
 import lemmas.Ska.SoftShape
+import lemmas.Compiler.CompSccOfSoftMem
 
 /-! # `OneRunS` at a one-bell callee WITH a direct call (track K25, LEDGER 10 row 7)
 
@@ -39,15 +40,24 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
-/-- **The static facts of a direct callee `c` of a one-bell callee `b`** (K21's 5.3; `MemCallOk` of
-`CompSccOfHeightS.lean` holds the same for a call of a loop member): the code entry with the flag
-`envb` reads, a ring (if any) with no hot driver, `c` in the domain `D` of the table and of
-height below `b` (so `c` is not `b` and not in progress), and the callee's environment `envb`
-reading at `c` the need and the sure need the callers' `env` reads. -/
-def OneCallOk (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (b c : Bell) : Prop :=
+/-- **The static facts of a direct callee `c` of a member run** of the loop on the SCC `S` (of
+height `h`, at the loop state `st`; K21's 5.3 for the one-bell loop, where `S` is `[b ~ ~]`, `h` the
+height of `b` and `st` the empty state): the code entry with the flag `envb` reads, a ring (if any)
+with no hot driver, and ONE OF TWO CASES:
+* `c` is in the domain `D` of the table and of height BELOW `h` (so `c` is no member and not in
+  progress), and the run's environment `envb` reads at `c` the need and the sure need the callers'
+  `env` reads;
+* (track K36; until then the record had the first case only, so no call of a member) `c` is a
+  MEMBER of `S`, and `envb` reads at `c` the two views of the loop state: the need of `map-local`
+  or `[%none ~]`, the entry of `sure.cache` or `[%none ~]` (what `envDoneS2` reads at a member by
+  definition: `envDoneS2_mem`). -/
+def OneCallOk (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
+    (st : St Noun NeedOrd) (c : Bell) : Prop :=
   CodePure CODE envb c ∧ envb.cod c = some (envb.pure c) ∧
     (∀ u, envb.ring c = some u → getF mugF u JH = some (A 0)) ∧
-    D c ∧ ht c.toNoun < ht b.toNoun ∧ envb.need c = env.need c ∧ envb.sure c = env.sure c
+    ((D c ∧ ht c.toNoun < h ∧ envb.need c = env.need c ∧ envb.sure c = env.sure c) ∨
+      (c.toNoun ∈ tapList S ∧ envb.need c = some ((st.ml c.toNoun).getD NeedOrd.none) ∧
+        envb.sure c = (st.sure c.toNoun).getD NeedOrd.none))
 
 /-- **`sof` has the value `v` and is the test, at one direct call**: with no memo key, at the
 callee's need, the model's `sof` is `v` and is `sofTest` (`SofIsTest`: `CallEnv.sof` is a free
@@ -72,54 +82,71 @@ theorem codeOf_of_pure {CODE : Noun} {env : CallEnv} {b : Bell} (h : CodePure CO
 theorem hasInF_setOne_ne {k b : Noun} (h : k ≠ b) : hasInF mugF k (setOne b) = some false := by
   simp [setOne, hasInF, h]
 
-/-- **What a call of a one-bell callee `b` to a callee `c` below it gets from the height
-induction**, for the direct call (`callOkTNG_one`) and the soft call (`softCallOk_one`) alike: `c`
-is not `b`, the member run of `[b ~ ~]` has no bell in progress among its members and `c` is not
-in progress, and the nested compile of `c` is the induction hypothesis `CCBelowD` at the bells in
-progress of the member run (`above_memS`), at every need `env` reads at `c`. -/
-theorem oneCall_facts {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} {b c : Bell} {P Pf : Noun → Prop} (st : St Noun NeedOrd)
-    (hab : Above ht (ht b.toNoun) P Pf)
-    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
-    (hD : D c) (hlt : ht c.toNoun < ht b.toNoun) :
-    c.toNoun ≠ b.toNoun ∧ (∀ k ∈ tapList (setOne b.toNoun), ¬ P k) ∧
-      (∀ k ∈ tapList (setOne b.toNoun), ∃ b' : Bell, b'.toNoun = k) ∧ ¬ PfS Pf (setOne b.toNoun) c.toNoun ∧
-      ∀ nb, env.need c = some nb →
-        CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf (setOne b.toNoun))) (PeS P (setOne b.toNoun) st)
-          (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) c nb := by
-  have hcb : c.toNoun ≠ b.toNoun := fun e => Nat.lt_irrefl _ (e ▸ hlt)
-  have hS : ∀ k ∈ tapList (setOne b.toNoun), ht k = ht b.toNoun := by
-    intro k hk; rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]
-  refine ⟨hcb, ?_, ?_, ?_, fun nb hnb => hIH c _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _) hnb⟩
-  · intro k hk hp; rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk] at hp
-    exact Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))
-  · intro k hk; rw [tapList_setOne] at hk; exact ⟨b, (List.mem_singleton.1 hk).symm⟩
-  · rintro (h | h)
-    · exact Nat.lt_asymm hlt (hab.2 _ h)
-    · rw [tapList_setOne] at h; exact hcb (List.mem_singleton.1 h)
+/-- **The facts of the one-bell loop on `b` that a member run asks of its SCC** (the instance
+`S := [b ~ ~]` of the hypotheses `hS`, `hbell`, `hset` of `callOkTNG_one` / `softCallOk_one`). -/
+theorem setOne_loop (b : Bell) (ht : Noun → Nat) :
+    (∀ k ∈ tapList (setOne b.toNoun), ht k = ht b.toNoun) ∧
+      (∀ k ∈ tapList (setOne b.toNoun), ∃ b' : Bell, b'.toNoun = k) ∧
+      ∀ k, hasInF mugF k (setOne b.toNoun) = some (decide (k ∈ tapList (setOne b.toNoun))) := by
+  refine ⟨fun k hk => ?_, fun k hk => ?_, fun k => ?_⟩
+  · rw [tapList_setOne] at hk; rw [List.mem_singleton.1 hk]
+  · rw [tapList_setOne] at hk; exact ⟨b, (List.mem_singleton.1 hk).symm⟩
+  · rw [tapList_setOne]
+    by_cases e : k = b.toNoun
+    · subst e; simp [setOne, hasInF]
+    · simp [setOne, hasInF, e]
 
-/-- **The per-call step at `mono` `|` of a one-bell callee** (`hstep` of `oneRunS_of_step`):
-`CallOkTNG` of one direct call `[%2 p q [~ c k]]` at the rest predicate `EMD` of the one-bell loop
-on `b` (any loop state `st`, any start `xs`), through the callee's ring.  It is `callOkTNG_of_IP`
-at `envR := envb`, `envA := env`, `Pe := PeS P [b ~ ~] st`, `Pf := PfS Pf [b ~ ~]`: the nested
-compile of `c` is the induction hypothesis `CCBelowD` at the bells in progress of the member run
-(`above_memS`), and the push of `sof` returns `|` by `sof_off_ana` from `SofOffTest`. -/
+/-- **What a call of a member run of the loop on `S` (height `h`) to a callee `c` below it gets
+from the height induction**, for the direct call (`callOkTNG_one`) and the soft call
+(`softCallOk_one`) alike: `c` is no member, `c` is not in progress, and the nested compile of `c` is
+the induction hypothesis `CCBelowD` at the bells in progress of the member run (`above_memS`), at
+every need `env` reads at `c`.  Track K36: at any SCC `S` (it was the one-bell loop `[b ~ ~]`). -/
+theorem oneCall_facts {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {c : Bell} {P Pf : Noun → Prop} (st : St Noun NeedOrd)
+    (ML B : Noun) (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
+    (hD : D c) (hlt : ht c.toNoun < h) :
+    c.toNoun ∉ tapList S ∧ ¬ PfS Pf S c.toNoun ∧
+      ∀ nb, env.need c = some nb →
+        CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st)
+          (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B) c nb := by
+  have hcS : c.toNoun ∉ tapList S := fun hm => by have := hS _ hm; omega
+  refine ⟨hcS, ?_, fun nb hnb => hIH c _ _ _ nb hD hlt (above_memS hab hS hlt) (ctxK_memD _ _ _ _ _ _ _ _) hnb⟩
+  rintro (h' | h')
+  · exact Nat.lt_asymm hlt (hab.2 _ h')
+  · exact hcS h'
+
+/-- No member of an SCC of height `h` is in progress above it. -/
+theorem notP_of_above {ht : Noun → Nat} {h : Nat} {P Pf : Noun → Prop} {S : Noun} (hab : Above ht h P Pf)
+    (hS : ∀ k ∈ tapList S, ht k = h) : ∀ k ∈ tapList S, ¬ P k :=
+  fun k hk hp => by have := hab.2 k (hab.1 k hp); have := hS k hk; omega
+
+/-- **The per-call step at `mono` `|` of a member run** (`hstep` of `oneRunS_of_step`):
+`CallOkTNG` of one direct call `[%2 p q [~ c k]]` at the rest predicate `EMD` of the loop on `S`
+(any loop state `st` with `MlExact` of its `ml`, any start `xs`), through the callee's ring.  A
+callee BELOW the SCC: `callOkTNG_of_IP` at `envR := envb`, `envA := env`, `Pe := PeS P S st`,
+`Pf := PfS Pf S`; the nested compile of `c` is the induction hypothesis `CCBelowD` at the bells in
+progress of the member run (`above_memS`).  A callee that is a MEMBER (track K36): it is read
+(`callOkTNG_of_read`: `needRead_member`, `sureNoun_mem`), nothing is compiled.  In both the push of
+`sof` returns `|` by `sof_off_ana` from `SofAtTest .. false`.  The one-bell loop is the instance
+`S := [b ~ ~]`, `ML := ~` (`setOne_loop`, `mlExact_none`). -/
 theorem callOkTNG_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
-    (hana : CodeAna CODE) (hab : Above ht (ht b.toNoun) P Pf)
-    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+    {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S ML B : Noun} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
+    (hana : CodeAna CODE) (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
+    (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hset : ∀ k, hasInF mugF k S = some (decide (k ∈ tapList S))) (hml : MlExact st.ml ML)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
     (hcs : slot? 190 (C JETS CALLS) = some COLE)
     {ms : Option Nomm} {p q : Nomm} {c : Bell} {k : Option Noun}
     (hro : RinOk (envb.ring c)) (hcole : getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hok : OneCallOk env envb CODE JH ht D b c)
+    (hok : OneCallOk env envb CODE JH ht D h S st c)
     (hkn : (∀ u v, k ≠ some (C u v)) → ∃ nb, envb.need c = some nb)
     (hcp : CallCode CODE envb p) (hcq : CallCode CODE envb q) (hsf : ∀ nb, SoundFarRet (made p ms) nb CODE)
     (hso : SofAtTest envb CODE false ms p q c k) :
-    CallOkTNG envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
-      (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st xs)
-      (ExtE (EMD env SC0 MO0 inl P Pf (setOne b.toNoun) st xs)) ms p q c k := by
-  obtain ⟨hcd, hc, hhot, hD, hlt, hne, hsu⟩ := hok
-  obtain ⟨hcb, hPS, hbell, hnpf, hcc⟩ := oneCall_facts st hab hIH hD hlt
+    CallOkTNG envb CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B)
+      (EMD env SC0 MO0 inl P Pf S st xs) (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) ms p q c k := by
+  obtain ⟨hcd, hc, hhot, hcase⟩ := hok
+  have hPS := notP_of_above hab hS
   obtain ⟨nb, hnb⟩ : ∃ nb, memoNeed k (envb.need c) = some nb := by
     by_cases hkc : ∃ u v, k = some (C u v)
     · obtain ⟨u, v, rfl⟩ := hkc; exact ⟨_, rfl⟩
@@ -130,23 +157,36 @@ theorem callOkTNG_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun
     cases h : envb.ring c with
     | none => trivial
     | some u => rw [h] at hro; exact hro
-  have hra : RinAt (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun) c (envb.ring c) :=
+  have hra : RinAt (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B) c (envb.ring c) :=
     ⟨COLE, JH, slot6846_memD hcs, by simp [memDCtx, nock_exec], hcole, hhot⟩
   have hcd' := hcd
   obtain ⟨V, hg, -⟩ := hcd'
-  exact (callOkTNG_of_IP (envA := env) (Pe := PeS P (setOne b.toNoun) st) (Pf := PfS Pf (setOne b.toNoun))
-    (R := RKD SC0 MO0 inl (PfS Pf (setOne b.toNoun))) rfl hcd hc hro' hra hnb
-    (fun e => by subst e; exact (hso rfl nb hnb).1)
-    (fun e x g SV SN PV goalN regionN => by
+  have hsof : k = Option.none → ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (SV SN PV goalN regionN : Noun),
+      nock (C (envb.sure c).toNoun (C SV (C SN (C nb.toNoun (C (unitNoun id (envb.ring c)) (C PV (crSubj (A 1)
+        (crdN p q c) goalN regionN (unitNoun Nomm.toNoun ms)
+        (compCore g x (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B))))))))) crDKc6 = some (A 1) :=
+    fun e x g SV SN PV goalN regionN => by
       subst e
       exact sof_off_ana rfl (by simp [memDCtx, nock_exec]) hana envb ms p q c nb x _ (key := Option.none) hg hcp hcq
-        (hsf nb) (fun _ => ⟨(hso rfl nb hnb).2, (hso rfl nb hnb).1⟩) g SV SN PV goalN regionN)
-    (by simp [memDCtx, nock_exec]) (hasInF_setOne_ne hcb) (fun _ => ⟨hne, hsu⟩) (fun x h => h.1) (fun x h => h.2.1)
-    (fun x h => h.2.1.1.2)
-    (fun k hk => hk.elim (fun h => Or.inl (hab.1 k h)) (fun h => Or.inr h.1))
-    (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR)
-    (fun hk' => hcc nb (by rw [← hne]; rwa [memoNeed_cne hk'] at hnb))
-    (fun _ => hnpf)).1
+        (hsf nb) (fun _ => ⟨(hso rfl nb hnb).2, (hso rfl nb hnb).1⟩) g SV SN PV goalN regionN
+  rcases hcase with ⟨hD, hlt, hne, hsu⟩ | ⟨hmem, hne, hsu⟩
+  · obtain ⟨hcS, hnpf, hcc⟩ := oneCall_facts st ML B hab hS hIH hD hlt
+    exact (callOkTNG_of_IP (envA := env) (Pe := PeS P S st) (Pf := PfS Pf S)
+      (R := RKD SC0 MO0 inl (PfS Pf S)) rfl hcd hc hro' hra hnb
+      (fun e => by subst e; exact (hso rfl nb hnb).1) hsof
+      (SCC := S) (by simp [memDCtx, nock_exec]) (by rw [hset]; simp [hcS]) (fun _ => ⟨hne, hsu⟩) (fun x h => h.1)
+      (fun x h => h.2.1)
+      (fun x h => h.2.1.1.2)
+      (fun k hk => hk.elim (fun h => Or.inl (hab.1 k h)) (fun h => Or.inr h.1))
+      (fun x x' h he hA hR => eMD_step hPS hbell h he hA hR)
+      (fun hk' => hcc nb (by rw [← hne]; rwa [memoNeed_cne hk'] at hnb))
+      (fun _ => hnpf)).1
+  · refine callOkTNG_of_read rfl (fun x => ⟨ext_refl x, id⟩) hcd hc hro' hra hnb
+      (fun e => by subst e; exact (hso rfl nb hnb).1) hsof fun x hE => ⟨fun hk' => ?_, sureNoun_mem hsu hmem hE.2.2.2⟩
+    have hnb' := hnb
+    rw [memoNeed_cne hk', hne] at hnb'
+    obtain rfl := Option.some.inj hnb'
+    exact needRead_member hml (by rw [hset]; simp [hmem]) x
 
 /-! ## The soft class from static facts (track K28) -/
 
@@ -325,33 +365,38 @@ Track K35, two conjuncts are GONE.  (1) The SCC side of F7: `envb.ring c = none`
 a registered bell, its ring is `RinOk` by the hypothesis `hring` of `oneRunS_of_soft`, as at a direct
 call.  (2) With K31's `hK-weaken.patch`: `envb.pure c = false` (K32, K30's 7.1); since K31 the class
 holds the dropped call of a pure callee under `%next`, and asks only `envb.cod c = some (envb.pure c)`,
-which is in `OneCallOk`. -/
-def SoftCallStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (b : Bell)
-    (ms : Option Nomm) (p q : Nomm) (c : Bell) (k : Option Noun) : Prop :=
-  OneCallOk env envb CODE JH ht D b c ∧ (∃ nb, envb.need c = some nb) ∧
+which is in `OneCallOk`.
+Track K36: of a member run of the loop on `S` at the state `st` (`OneCallOk`'s two cases: the callee
+below the SCC, or a member of it). -/
+def SoftCallStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
+    (st : St Noun NeedOrd) (ms : Option Nomm) (p q : Nomm) (c : Bell) (k : Option Noun) : Prop :=
+  OneCallOk env envb CODE JH ht D h S st c ∧ (∃ nb, envb.need c = some nb) ∧
     SofAtTest envb CODE true ms p q c k
 
-/-- **`SoftCallOk` of one soft tail call of a one-bell callee, from static facts** (the soft twin
-of `callOkTNG_one`): `softCallOk_mem` at the rest predicate `EMDS` of the one-bell loop on `b`.
-The nested compile of `c` is the induction hypothesis `CCBelowD` (`oneCall_facts`); the push of
+/-- **`SoftCallOk` of one soft tail call of a member run, from static facts** (the soft twin
+of `callOkTNG_one`): `softCallOk_mem` at the rest predicate `EMDS` of the loop on `S`.  A callee
+below the SCC: the nested compile of `c` is the induction hypothesis `CCBelowD` (`oneCall_facts`).
+A callee that is a MEMBER (track K36): the second case of `softCallOk_mem`, a read.  The push of
 `sof` returns `&` by `sofRetS_of_test`, where `+sound-far` returns on `(made [%0 1] sup)` because
 `sup` is nothing or a nomm of the shape under any goal, with kept hints or without (`softShape_sf`
 at any `kp`), and `less.c` is not `%void` by `CodeAna`.  Track K35: through the callee's ring
 (`hro`, and `RinAt` from the `call.cole` entry `hcole` and `OneCallOk`'s "a ring has no hot driver",
-as in `callOkTNG_one`; `sofRetS_of_test` at the ring). -/
+as in `callOkTNG_one`; `sofRetS_of_test` at the ring).  The one-bell loop is the instance
+`S := [b ~ ~]`, `ML := ~`. -/
 theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH COLE : Noun} {inl : Noun → Option Nomm}
-    {ht : Noun → Nat} {D : Bell → Prop} {b : Bell} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
-    (hana : CodeAna CODE) (hab : Above ht (ht b.toNoun) P Pf)
-    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
+    {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S ML B : Noun} {P Pf : Noun → Prop} {st : St Noun NeedOrd} {xs : GenRest}
+    (hana : CodeAna CODE) (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
+    (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hset : ∀ k, hasInF mugF k S = some (decide (k ∈ tapList S))) (hml : MlExact st.ml ML)
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
     (hcs : slot? 190 (C JETS CALLS) = some COLE)
     {kp : Bool} {ms : Option Nomm} {f : Noun} {c : Bell} (hms : ∀ s, ms = some s → softForm kp false s = true)
     (hro : RinOk (envb.ring c)) (hcole : getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hst : SoftCallStat env envb CODE JH ht D b ms (Nomm.n0 1) (Nomm.n1 f) c Option.none) :
-    SoftCallOk envb CODE (memDCtx (setOne b.toNoun) (C CODE (C JETS CALLS)) JH (A 0) (A 0) b.toNoun)
-      (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st xs) ms f c
-      (ExtSE (EMDS env SC0 MO0 inl P Pf (setOne b.toNoun) st xs)) := by
-  obtain ⟨⟨hcd, hc, hhot, hD, hlt, hne, hsu⟩, ⟨nb, hnb⟩, hso⟩ := hst
-  obtain ⟨hcb, hPS, hbell, hnpf, hcc⟩ := oneCall_facts st hab hIH hD hlt
+    (hst : SoftCallStat env envb CODE JH ht D h S st ms (Nomm.n0 1) (Nomm.n1 f) c Option.none) :
+    SoftCallOk envb CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B)
+      (EMDS env SC0 MO0 inl P Pf S st xs) ms f c
+      (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
+  obtain ⟨⟨hcd, hc, hhot, hcase⟩, ⟨nb, hnb⟩, hso⟩ := hst
   obtain ⟨hsf, hte⟩ := hso rfl nb hnb
   have hcd' := hcd
   obtain ⟨V, hg, -⟩ := hcd'
@@ -369,11 +414,15 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     cases h : envb.ring c with
     | none => trivial
     | some u => rw [h] at hro; exact hro
-  exact softCallOk_mem env envb hPS hbell hab.1 hcd hro'
+  refine softCallOk_mem env envb (notP_of_above hab hS) hbell hab.1 hcd hro'
     ⟨COLE, JH, slot6846_memD hcs, by simp [memDCtx, nock_exec], hcole, hhot⟩ hnb hsf
     (fun x => sofRetS_of_test rfl (by simp [memDCtx, nock_exec]) envb ms (Nomm.n0 1) (Nomm.n1 f) c nb trivial trivial hclosed hless hte hsf x
       (envb.ring c))
-    (hasInF_setOne_ne hcb) (fun _ => ⟨hne, hsu⟩) (hcc nb (hne ▸ hnb)) (ctxK_memD _ _ _ _ _ _ _ _).2.2.2
+    ?_ (ctxK_memD _ _ _ _ _ _ _ _).2.2.2
+  rcases hcase with ⟨hD, hlt, hne, hsu⟩ | ⟨hmem, hne, hsu⟩
+  · obtain ⟨hcS, -, hcc⟩ := oneCall_facts st ML B hab hS hIH hD hlt
+    exact Or.inl ⟨by rw [hset]; simp [hcS], fun _ => ⟨hne, hsu⟩, hcc nb (hne ▸ hnb)⟩
+  · exact Or.inr ⟨by rw [hset]; simp [hmem], hmem, hml, Option.some.inj (hnb.symm.trans hne), hsu⟩
 
 /-- **`OneRunS` at a one-bell callee of the soft class, from static facts** (K28: `hcls` of
 `oneRunS_of_softChain` discharged), at every `(P, Pf)` above the bell and under `CCBelowD`: from the
@@ -394,12 +443,14 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
     (hring : ∀ c, RinOk (envb.ring c)) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hsh : softForm true true nm = true)
-    (hq : HintAll (SoftCallStat env envb CODE JH ht D b) (fun _ _ => True) Option.none nm) :
+    (hq : HintAll (SoftCallStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty) (fun _ _ => True)
+      Option.none nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf :=
   oneRunS_of_softChain G env envb (sfSnd CODE) b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
     (St.empty : St Noun NeedOrd) rfl
     (fun x hA hR => softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 (by simp [memDCtx, nock_exec]) hana
-      (fun ms f c hms h => softCallOk_one hana hab hIH hcs hms (hring c) (hcole c) h)
+      (fun ms f c hms h => softCallOk_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1 (setOne_loop b ht).2.2
+        mlExact_none hIH hcs hms (hring c) (hcole c) h)
       (fun ms p q c k h => h.1.1.imp fun V hV => hV.1)
       (fun ms p q c k h => h.1.2.1)
       nm Option.none (fun s e => by cases e) hsh hq)
@@ -409,13 +460,16 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
 `OneCallOk` at every callee, a need where the call reads one, the code entry of every constant
 trap, `sof` `|` and the test at every direct call, a constant at every `%mean`), OR the soft class
 (K28, K30: the shape `softForm true true` and `SoftCallStat` at its soft call).  A nomm that holds a direct
-call with `sof` `|` AND a soft call is in neither: the direct call has no link at a soft map yet. -/
-def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (b : Bell) (nm : Nomm) :
-    Prop :=
-  (HintOkM nm = true ∧ (∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D b c) ∧
+call with `sof` `|` AND a soft call is in neither: the direct call has no link at a soft map yet.
+Track K36: of a member run of the loop on `S` (height `h`, state `st`); the one-bell callee `b` is
+the instance `h := ht b`, `S := [b ~ ~]`, `st := St.empty`. -/
+def OneStat (env envb : CallEnv) (CODE JH : Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun)
+    (st : St Noun NeedOrd) (nm : Nomm) : Prop :=
+  (HintOkM nm = true ∧ (∀ c ∈ hintBells nm, OneCallOk env envb CODE JH ht D h S st c) ∧
       (∀ c ∈ hintKeyBells nm, ∃ nb, envb.need c = some nb) ∧ (∀ c ∈ meanBells nm, CodePure CODE envb c) ∧
       HintAll (SofAtTest envb CODE false) (fun c k => (meanKonst envb c k).isSome = true) Option.none nm) ∨
-    (softForm true true nm = true ∧ HintAll (SoftCallStat env envb CODE JH ht D b) (fun _ _ => True) Option.none nm)
+    (softForm true true nm = true ∧
+      HintAll (SoftCallStat env envb CODE JH ht D h S st) (fun _ _ => True) Option.none nm)
 
 /-- **`OneRunS` at a one-bell callee whose nomm holds direct calls or a soft call** (K25: `hstep`
 of `oneRunS_of_step` discharged; K28: the soft class too), at every `(P, Pf)` above the bell and
@@ -436,15 +490,17 @@ theorem oneRunS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell �
     (hsc : SccsHas SC0 b) (hinl : inl b.toNoun = some nm) (hana : CodeAna CODE)
     (hring : ∀ c, RinOk (envb.ring c)) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hst : OneStat env envb CODE JH ht D b nm) :
+    (hst : OneStat env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty nm) :
     OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb (sfSnd CODE) P Pf := by
   rcases hst with ⟨hn, hb, hk, hmean, hns⟩ | ⟨hsh, hq⟩
   · exact oneRunS_of_step G env envb b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
       (St.empty : St Noun NeedOrd) rfl hn hana
-      (F := OneCallOk env envb CODE JH ht D b) (K := fun c => ∃ nb, envb.need c = some nb)
+      (F := OneCallOk env envb CODE JH ht D (ht b.toNoun) (setOne b.toNoun) St.empty)
+      (K := fun c => ∃ nb, envb.need c = some nb)
       (Q := SofAtTest envb CODE false) (fun c h => ⟨_, codeOf_of_pure h.1⟩)
       (fun x hA hR ms p q c k hf hkk hcp hcq hsf hq =>
-        callOkTNG_one hana hab hIH hcs (hring c) (hcole c) hf hkk hcp hcq hsf hq)
+        callOkTNG_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1 (setOne_loop b ht).2.2 mlExact_none hIH hcs
+          (hring c) (hcole c) hf hkk hcp hcq hsf hq)
       hb hk hmean hns
   · exact oneRunS_of_soft G env envb b nm P Pf hab hIH hsc hinl hana hring hcs hcole hsh hq
 
@@ -474,11 +530,110 @@ theorem oneCalleeS_of_calls {code : Bell → Option Nomm} {calls : Bell → Bell
     (hneed : env.need ⟨Sock.mk cape DATA, FOL⟩ = some st.need)
     (hring : ∀ c, RinOk (envb.ring c)) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
-    (hst : OneStat env envb CODE JH ht D ⟨Sock.mk cape DATA, FOL⟩ nm) :
+    (hst : OneStat env envb CODE JH ht D (ht (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩))
+      (setOne (Bell.toNoun ⟨Sock.mk cape DATA, FOL⟩)) St.empty nm) :
     OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D ⟨Sock.mk cape DATA, FOL⟩ :=
   ⟨cape, DATA, FOL, nm, envb, sfSnd CODE, fuel, nex, g1, ord, nedF, g2, st, rfl, hsc, hinl, hcalls, hrunL, hcol,
     hargs, hnoar, hsur, hfin, hneed, hring, ⟨COLE, hcs, hcole⟩, fun P Pf hab hIH =>
       oneRunS_of_calls G env envb _ nm P Pf hab hIH ⟨_, hsc⟩ hinl hana hring hcs hcole hst⟩
 
+/-! ## The `%done` run of a LOOP MEMBER from static facts (track K36) -/
+
+/-- **`envDoneS2` reads at a member the two views of the loop state** (the second case of
+`OneCallOk`, by definition of `envView`). -/
+theorem envDoneS2_mem {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun} {kids : Noun → List Noun}
+    {st : St Noun NeedOrd} {c : Bell} (hc : c.toNoun ∈ r.scc) :
+    (envDoneS2 r snd order kids st).need c = some ((st.ml c.toNoun).getD NeedOrd.none) ∧
+      (envDoneS2 r snd order kids st).sure c = (st.sure c.toNoun).getD NeedOrd.none := by
+  simp [envDoneS2, envView, hc, viewN, viewS, cfgRealS2]
+
+/-- **THE LEAF `doneCall` OF THE LOOP FROM STATIC FACTS** (track K36; I25 3.1, K35 9.2):
+`MemDoneCallS2` of the `%done` compile of a member `b` of the loop on `S`, at the tower's rest
+predicate `RKD SC0 MO0 inl Pf` with the bells `(P, Pf)` in progress above the height `h` of `S`,
+on the fixed soft model `runLCS2` at `+sound` `sfSnd CODE` (the `snP st.long` of `LoopOwn`), with
+kept hints.  From:
+* the loop's relation `LoopR` at the cache of the call (the premise of the leaf);
+* the state facts `InlGateSt`, `CodeAna`, the entry of `call.cole`, the SCC entry of `b`, and the
+  chain's `inl` at `b` (`+inlined` then returns that nomm and keeps the cache: `inlKeep_closed`);
+* the induction hypothesis `CCBelowD` at the height of the SCC (the nested compiles of the callees
+  below);
+* the STATIC facts `OneStat` of the nomm at the model's environment `envDoneS2` of the pass: the
+  hinted class with direct calls of members and of callees below (`callOkTNG_one`), or the soft
+  class (`softCallOk_one`);
+* what stays a FACT OF THE MODEL: the run answers (`hrunL`) and `MemFinS2`.
+The link is `memDoneCallS2_of_link` (the hinted class: `hrun_hint` carried to the soft model by
+`runLCS2_simH`, as in `oneRunS_of_hint`) or `memDoneCallS2_of_softChain` (`softChain_static`). -/
+theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Bell → Bool} {single : Bell → Bool}
+    {μ : Type} [NestKind μ] {CODE JETS CALLS CALL JH SC0 : Noun} {MO0 : μ} {COLE : Noun} {inl : Noun → Option Nomm}
+    (G : InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl) (hana : CodeAna CODE)
+    (r : RealCfg) (order : List Noun) (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv)
+    {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} (P Pf : Noun → Prop) (S : Noun) (xs : GenRest)
+    (hrs : r.scc = tapList S) (hab : Above ht h P Pf) (hS : ∀ k ∈ tapList S, ht k = h)
+    (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hset : ∀ k, hasInF mugF k S = some (decide (k ∈ tapList S)))
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h)
+    (hcs : slot? 190 (C JETS CALLS) = some COLE)
+    (st : St Noun NeedOrd) (keep : Bool) (DN KIDS ML0 CB CACHE0 ML CACHE : Noun) (b : Bell)
+    (hR : LoopR r.scc (fun _ => []) nout (QK env (RKD SC0 MO0 inl Pf) P S xs) st.ml st.sure ML CACHE)
+    (hsc : SccsHas SC0 b) (nm : Nomm) (hinl : inl b.toNoun = some nm)
+    (cape : Cape) (DATA FOL : Noun) (fuel : Nat) (hb : b.toNoun = C (C cape.toNoun DATA) FOL)
+    (hinfo : r.info b.toNoun = ⟨nm, cape, DATA, fuel⟩)
+    (hring : ∀ c, RinOk ((envDoneS2 r (sfSnd CODE) order kids st).ring c))
+    (hcole : ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id ((envDoneS2 r (sfSnd CODE) order kids st).ring c)))
+    (hst : OneStat env (envDoneS2 r (sfSnd CODE) order kids st) CODE JH ht D h S st nm)
+    (nex : NextL CSet) (g1 : GenSf (TreapMap mugF))
+    (hrunL : runLCS2 (envDoneS2 r (sfSnd CODE) order kids st) (sfSnd CODE) Option.none nm (CGoalL.done : CGoalL CSet) []
+      (GenSf.ofGen gen0) = some (nex, g1))
+    (hfin : MemFinS2 r (sfSnd CODE) order kids st b.toNoun cape DATA FOL nm fuel nex g1) :
+    MemDoneCallS2 r (sfSnd CODE) order kids (fun _ => []) nout env (RKD SC0 MO0 inl Pf) P S xs st keep DN KIDS ML0 CB
+      S CODE (C JETS CALLS) JH CACHE0 b.toNoun ML CACHE := by
+  obtain ⟨hml, hsh, -, hQ⟩ := hR
+  have hRx := hQ.2.2.1
+  have hI := hcoh_of_entries G _ hRx
+  obtain ⟨⟨⟨⟨NR1, MO1, INL1, SU1, hc2, -, -⟩, -⟩, -⟩, -⟩ := hRx
+  have hc2' : CACHE = cacheN NR1 MO1 SC0 INL1 SU1 := hc2
+  subst hc2'
+  obtain ⟨CA1, hn, hik, -⟩ := inlKeep_closed G hI hsc hinl
+  have hPS := notP_of_above hab hS
+  have h52 : slot? 52 (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) = some CODE := by
+    simp [memDCtx, nock_exec]
+  rcases hst with ⟨hnk, hbk, hk, hmean, hns⟩ | ⟨hshp, hq⟩
+  · have hd : HintCallsM false (envDoneS2 r (sfSnd CODE) order kids st) CODE
+        (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) b.toNoun) (EMD env SC0 MO0 inl P Pf S st xs)
+        (ExtE (EMD env SC0 MO0 inl P Pf S st xs)) Option.none nm :=
+      hintCallsM_of_E (mo := false) hana
+        (F := OneCallOk env (envDoneS2 r (sfSnd CODE) order kids st) CODE JH ht D h S st)
+        (K := fun c => ∃ nb, (envDoneS2 r (sfSnd CODE) order kids st).need c = some nb)
+        (Q := SofAtTest (envDoneS2 r (sfSnd CODE) order kids st) CODE false)
+        (fun c hc => ⟨_, codeOf_of_pure hc.1⟩)
+        (fun ms p q c k hf hkk hcp hcq hsf hso =>
+          callOkTNG_one hana hab hS hbell hset hml hIH hcs (hring c) (hcole c) hf hkk hcp hcq hsf (hso rfl))
+        Option.none nm hnk hbk hmean hk (fun m e => by cases e) (fun _ => hns)
+    have hs := hintSoundM_of_ana rfl h52 hana nm hnk Option.none hd
+    exact memDoneCallS2_of_link r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS ML0 CB
+      S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
+      (XN (EMD env SC0 MO0 inl P Pf S st xs) Option.none) (ExtE (EMD env SC0 MO0 inl P Pf S st xs))
+      (fun y hy => ⟨hy, rfl, rfl⟩) (fun y z hy hyz => eMDS_of (hyz.2 hy))
+      (crxts_of_xtE (runLCS2_simH _ (sfSnd CODE) nm Option.none hd hs CGoalL.done [] genEntry)
+        (fun x x' h0 hy => hy.1.1.trans h0) (hrun_hint rfl h52 _ (sfSnd CODE) _ nm hnk hd hs)) nex g1 hrunL hfin
+  · exact memDoneCallS2_of_softChain r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS
+      ML0 CB S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
+      (softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 h52 hana
+        (fun ms f c hms hh => softCallOk_one hana hab hS hbell hset hml hIH hcs hms (hring c) (hcole c) hh)
+        (fun ms p q c k hh => hh.1.1.imp fun V hV => hV.1)
+        (fun ms p q c k hh => hh.1.2.1)
+        nm Option.none (fun s e => by cases e) hshp hq) nex g1 hrunL hfin
+
 end Compiler
 end Formalization
+
+#check @Formalization.Compiler.OneCallOk
+#check @Formalization.Compiler.callOkTNG_one
+#check @Formalization.Compiler.softCallOk_one
+#check @Formalization.Compiler.OneStat
+#check @Formalization.Compiler.oneRunS_of_calls
+#check @Formalization.Compiler.oneCalleeS_of_calls
+#check @Formalization.Compiler.envDoneS2_mem
+#check @Formalization.Compiler.memDoneCallS2_of_stat
+#print axioms Formalization.Compiler.memDoneCallS2_of_stat
+#print axioms Formalization.Compiler.oneCalleeS_of_calls

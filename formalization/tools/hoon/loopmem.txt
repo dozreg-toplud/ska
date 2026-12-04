@@ -1,0 +1,28 @@
+loopmem.txt (track K36, 2026-12-04, TEST ONLY): the direct calls of the FINAL passes (`%done` compiles of
+loop members) of SCCs with two and three members, on regsoft.py's instrumented library (K34's chain; the
+rerun commands are in regsoft.txt, with `runhoon.sh loopmem.hoon 600` as the driver and one
+`regsoft.py --sum` per case: each case starts on a fresh state, so the output is cut at `[%case ..]`).
+Question: which disjunct of `Compiler.OneStat` (`lemmas/Compiler/CompSccOfSoftCall.lean`) do the members of a
+multi-member SCC take, and is a call BETWEEN MEMBERS soft?  Answer on these inputs: no call is soft (every
+keyless direct call has `sof` `|`, between members too), every `%mean` has a constant, no final pass has a
+soft event: the hinted disjunct (`HintOkM`, `SofAtTest .. false`) on its executable clauses, at all 11 final
+passes; the soft disjunct's member case is not reached by them (on the registered corpus 244 of 330 soft
+calls of final passes go to a member, all in one-member SCCs: regsoft.txt).
+
+==== case %a (regsoft.py --sum lm-a.out)
+======== FINAL passes of the swept SCCs (a member of a loop): 3 compiles, 0 with a soft event; 0 soft calls, 0 soft `%mean`s, 0 dropped calls whose test of `sof` is `&`
+  all their calls: 5 compiled with no key (`sof` `&` 0, `|` 5; at a soft map that is not empty: `&` 0, `|` 0), 0 keyed, 0 dropped, 2 `%mean`
+  the form of every direct call: subject {'[%0 1]': 5}; formula {'[%1 k]': 5}
+  their `%mean`s: with a constant 2; with no constant and `+sound` yes 0; with no constant and `+sound` no (a soft event) 0
+
+==== case %t (regsoft.py --sum lm-t.out)
+======== FINAL passes of the swept SCCs (a member of a loop): 4 compiles, 0 with a soft event; 0 soft calls, 0 soft `%mean`s, 0 dropped calls whose test of `sof` is `&`
+  all their calls: 5 compiled with no key (`sof` `&` 0, `|` 5; at a soft map that is not empty: `&` 0, `|` 0), 0 keyed, 0 dropped, 1 `%mean`
+  the form of every direct call: subject {'[%0 1]': 5}; formula {'[%1 k]': 5}
+  their `%mean`s: with a constant 1; with no constant and `+sound` yes 0; with no constant and `+sound` no (a soft event) 0
+
+==== case %u (regsoft.py --sum lm-u.out)
+======== FINAL passes of the swept SCCs (a member of a loop): 4 compiles, 0 with a soft event; 0 soft calls, 0 soft `%mean`s, 0 dropped calls whose test of `sof` is `&`
+  all their calls: 5 compiled with no key (`sof` `&` 0, `|` 5; at a soft map that is not empty: `&` 0, `|` 0), 0 keyed, 0 dropped, 1 `%mean`
+  the form of every direct call: subject {'[%0 1]': 5}; formula {'[%1 k]': 5}
+  their `%mean`s: with a constant 1; with no constant and `+sound` yes 0; with no constant and `+sound` no (a soft event) 0
