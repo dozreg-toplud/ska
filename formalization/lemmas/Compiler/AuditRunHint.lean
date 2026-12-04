@@ -51,6 +51,8 @@ open Formalization.Compiler
 #print axioms pastIfL_inv
 #print axioms linv_bound
 #print axioms cd_steps
+#print axioms cdRest_of
+#print axioms res_cdFrom
 #print axioms ck_steps
 #print axioms partH_n11d_kept
 #print axioms partH_n11s_kept

@@ -23,6 +23,10 @@ compiles at `mono` `|`, and one after each case of the driver:
       `sure.cache.gen` have the callee now; `b-sur` is `(callee-sure b-callee)` (`SureNoun`);
       the mugs of `b-ned` and `b-sur`; `same`: `+callee-need` returned the `cache` it got
       (`cache.gen` is the noun it was at `%k26a`; a miss compiles the callee and changes it)
+  [%k30p scc b c pure goal noneq drop]
+      (track K30) BEFORE the test of the drop (line 3966): `callee-pure`, the tag of the goal,
+      `(none-equivalent laz.goal)` at a `%next` goal (`|` at another), and the test itself.  A
+      dropped call prints `%k30p` and neither `%k26a` nor `%k26b`.
   [%k26e entries]
       after each case: `[mug-of-bell mug-of-need has-sure mug-of-sure]` of every key of
       `nary.cache` (what the table's `env` reads: `env.need c`, `env.sure c`)
@@ -55,6 +59,19 @@ A_PRINT = '''      =/  k26-cache  cache.gen
             (~(has by nary.cache.gen) b-callee)
             (~(has by sure.cache.gen) b-callee)
             ?=(~ soft.gen)
+        ==
+'''
+P_ANCHOR = '''      =/  callee-pure=?  pure:(~(got by code.long-ska) b-callee)
+      ?:  &(callee-pure ?=(%next -.goal) (none-equivalent laz.goal))
+'''
+P_HEAD = P_ANCHOR.split('\n')[0] + '\n'
+P_PRINT = '''      ~?  &(!mono ?=(~ key))
+        ^-  *
+        :*  %k30p  (mug scc)  (mug b)  (mug b-callee)
+            callee-pure
+            -.goal
+            ?:(?=(%next -.goal) (none-equivalent laz.goal) |)
+            &(callee-pure ?=(%next -.goal) (none-equivalent laz.goal))
         ==
 '''
 B_ANCHOR = '''      =/  sof=?
@@ -92,7 +109,9 @@ if sys.argv[1] != '--sum':
     src = open(sys.argv[1]).read()
     assert src.count(A_ANCHOR) == 1, src.count(A_ANCHOR)
     assert src.count(B_ANCHOR) == 1, src.count(B_ANCHOR)
+    assert src.count(P_ANCHOR) == 1, src.count(P_ANCHOR)
     src = src.replace(A_ANCHOR, A_PRINT + A_ANCHOR).replace(B_ANCHOR, B_ANCHOR + B_PRINT)
+    src = src.replace(P_ANCHOR, P_HEAD + P_PRINT + P_ANCHOR[len(P_HEAD):])
     open(sys.argv[2], 'w').write(src)
     ck = open(sys.argv[3]).read()
     assert ck.count(E_ANCHOR) == 1, ck.count(E_ANCHOR)
@@ -115,6 +134,7 @@ for l in open(os.path.join(D, 'softclass.txt')):
 yes = lambda v: v == 0
 case = None
 calls = {}          # (case, b) -> list of [a-record, b-record]
+pur = {}            # (case, b) -> list of p-records (track K30)
 table = {}          # case -> {mug of bell: (mug need, has sure, mug sure)}
 exits = [l.strip() for l in open(sys.argv[2]) if l.startswith('exit ')]
 for e in records(sys.argv[2]):
@@ -123,13 +143,15 @@ for e in records(sys.argv[2]):
     tag = cord(e[0])
     if tag == 'case':
         case = cord(e[1])
-    elif tag in ('k26a', 'k26b'):
+    elif tag in ('k26a', 'k26b', 'k30p'):
         v = []
         x = e[1]
         while isinstance(x, tuple):
             v.append(x[0]); x = x[1]
         v.append(x)
-        if tag == 'k26a':
+        if tag == 'k30p':
+            pur.setdefault((case, v[1]), []).append(v)
+        elif tag == 'k26a':
             calls.setdefault((case, v[1]), []).append([v, None])
         else:
             # the calls of one run nest (a miss compiles the callee inside): the print `b` closes
@@ -195,3 +217,54 @@ print('evaluation; a dump with both evaluations of runhoon.sh is halved by `reco
 print('calls with `sof` `|` at them: %d' % other)
 for n in NAMES:
     print('  %-6s & at %d of %d' % (n, tot[n], nsoft))
+
+# Track K30: the clause of `SoftChainOk2` at a soft call under a goal that is not `%done` asks
+# `env.pure c = false` (the call is then never dropped, `crdDrop`).  Every keyless direct call of
+# each of the 22 one-bell compiles with a soft event, members of the class or not:
+print()
+print('Track K30, the purity of the callee and the test of the drop (line 3966) at every keyless')
+print('direct call that `+run` compiled at `mono` `|`, at ALL the one-bell compiles with a soft event')
+print('(softclass.txt; `class` is its verdict):')
+print('  pure   `pure:(~(got by code.long-ska) b-callee)`               (env.pure c)')
+print('  goal   the tag of the goal')
+print('  noneq  `(none-equivalent laz.goal)` at a `%next` goal, `|` at another')
+print('  drop   the test of the drop: the call is DROPPED               (crdDrop (env.pure c) goal)')
+print('  sof    `sof` at the call, `-` when the call is dropped (no push of `sof`)')
+print('  K27    the clause K27 wrote holds: the goal is %done, or the callee is not pure')
+print()
+print('%-5s %10s  %10s  %-6s %-5s %-5s %-5s %-5s %-4s %s' % ('case', 'bell', 'callee', 'class', 'pure', 'goal', 'noneq', 'drop', 'sof', 'K27'))
+amp = lambda t: '&' if t else '|'
+np = npure = ndrop = nk27 = nnd = 0
+out_pure = 0
+for key in member:
+    ps = pur.get(key, [])
+    if not ps:
+        print('%-5s %10d  NO DIRECT CALL PRINTED' % key)
+    for v in ps:
+        sofs = sorted({amp(yes(r[1][3])) for r in calls.get(key, []) if r[1] is not None and r[0][2] == v[2]})
+        done = cord(v[4]) == 'done'
+        k27 = done or not yes(v[3])
+        np += 1; npure += yes(v[3]); ndrop += yes(v[6]); nk27 += k27; nnd += not done
+        out_pure += (not member[key]) and yes(v[3])
+        print('%-5s %10d  %10d  %-6s %-5s %-5s %-5s %-5s %-4s %s' % (
+            key[0], key[1], v[2], 'member' if member[key] else 'NOT', amp(yes(v[3])), cord(v[4]), amp(yes(v[5])),
+            amp(yes(v[6])), ''.join(sofs) or '-', amp(k27)))
+print()
+print('keyless direct calls at the %d compiles: %d; under a goal that is not %%done: %d' % (len(member), np, nnd))
+print('  the callee is pure: %d of %d (at the compiles outside the class: %d)' % (npure, np, out_pure))
+print('  the call is dropped: %d of %d' % (ndrop, np))
+print('  the clause of K27 (goal %%done, or callee not pure) holds: %d of %d' % (nk27, np))
+
+print()
+print('The conjuncts of the first table at the soft calls of the compiles OUTSIDE the class (track K30):')
+print('%-5s %10s  %10s  %s' % ('case', 'bell', 'callee', ' '.join('%-6s' % n for n in NAMES)))
+for key in member:
+    if member[key]:
+        continue
+    for a, b in [r for r in calls.get(key, []) if r[1] is not None and yes(r[1][3])]:
+        t = table[key[0]].get(a[2])
+        row = dict(done=yes(a[3]), shape=yes(b[4]), code=yes(a[4]), norin=yes(a[5]), inscc=yes(a[6]),
+                   HIT=yes(a[7]), same=yes(b[10]), need=t is not None and t[0] == b[8], sureq=yes(b[7]),
+                   sure=t is not None and ((t[1] and t[2] == b[9]) or (not t[1] and not yes(b[6]))),
+                   nosoft=yes(a[9]))
+        print('%-5s %10d  %10d  %s' % (key[0], key[1], a[2], ' '.join('%-6s' % ('&' if row[n] else '|') for n in NAMES)))

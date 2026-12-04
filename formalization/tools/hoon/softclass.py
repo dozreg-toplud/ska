@@ -14,6 +14,7 @@ The run of a one-bell compile is under `%done`, so the question is `SoftChainOk2
   dn  [%7 p q]                   q at dn, p at `|`
   dn  [%11 tag q]                tag not `hint-static`, q at dn
   dn  [%11 [tag h] q]            tag not `hint-dynamic`, h `safe-nomm`, q at dn
+  dn  [%11 [tag h] q]            (track K30) tag `hint-dynamic` (kept): q and h at `|`
   dn  [p q]                      p and q at `|`
   dn  [%10 [a v] q]              a not 0, v and q at `|`
   dn  [%0 a], [%1 k]             member
@@ -89,9 +90,9 @@ def ok(dn, n, st):
         if isinstance(t[0], tuple):
             tag, clue = t[0]
             if tag in DYNAMIC:
-                # the kept hint runs q under %next
-                inner = ok(False, t[1][0], st)
-                return '%11 cell tag kept (%' + cord(tag) + ')' + (', and beneath it: ' + inner if inner else '')
+                # the kept hint runs q and the clue under %next goals (track K30: a clause of the class)
+                st['kept'] += 1
+                return ok(False, t[1][0], st) or ok(False, clue, st)
             if not safe_nomm(clue):
                 return '%11 cell tag, clue not safe-nomm by shape'
             return ok(dn, t[1][0], st)
@@ -124,20 +125,27 @@ for e in records(PATH):
 soft = [k for k in order if not rows[k][0]]
 inn = 0
 keep = 0
+deep = 0
+kepts = 0
 why = {}
 for k in soft:
-    st = dict(n1next=0, call=0, callnext=0)
+    st = dict(n1next=0, call=0, callnext=0, kept=0)
     r = ok(True, rows[k][1], st)
     if r is None:
         inn += 1
         keep += 1 if st['n1next'] else 0
+        deep += 1 if st['callnext'] else 0
+        kepts += 1 if st['kept'] else 0
     else:
         why[r] = why.get(r, 0) + 1
     if VERB:
-        print('%-8s %10d  %s  (%%1 at |: %d, soft calls: %d)' % (k[0], k[1], 'member' if r is None else 'NOT: ' + r,
-                                                               st['n1next'], st['call']))
+        print('%-8s %10d  %s  (%%1 at |: %d, soft calls: %d, of them under a goal that is not %%done: %d, kept %%11 cell tags: %d)'
+              % (k[0], k[1], 'member' if r is None else 'NOT: ' + r, st['n1next'], st['call'], st['callnext'], st['kept']))
 print('one-bell compiles in the dump: %d, with a soft event: %d' % (len(order), len(soft)))
 print('of the shape of SoftChainOk2 at dn = true: %d of %d' % (inn, len(soft)))
 print('  members with a %%1 under a goal that is not %%done (MedeKeepS there is a theorem, medeKeepS_all): %d' % keep)
+print('  members with a kept %%11 cell tag (track K30): %d' % kepts)
+print('  members whose soft call runs under a goal that is not %%done (the class asks there that the callee is not'
+      ' pure; executed, softcall.txt): %d' % deep)
 for r, c in sorted(why.items()):
     print('  not a member, %d: %s' % (c, r))
