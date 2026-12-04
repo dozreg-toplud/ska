@@ -1,0 +1,29 @@
+gatefields.py, 2026-12-04 (track X1): rows 7, 9, 10, 13 at reached states (see the header of the script).
+
+== sets stable, seq, staged
+cases: 8
+gate record at every key of every state (cache: states, keys | csi agree closed sccs inl dec)
+  %b    116   2648 |   2648   2648   2648   2648   2648   2648
+  %e    116   2648 |   2648   2648   2648   2648   2648   2648
+  %s    116   2648 |   2648   2648   2648   2648   2648   2648
+code table (ana): 116 states, 2648 entries, 2648 with every direct callee and trap in the table
++sound-far, old table against new (steps, old keys, queries, answered yes on the old table, differ)
+  other step                14    214    44776     2948      0
+  ska-poke (rows 9, 10)    102   2259   786384   117162      0
+row 13, the two asserts of +need-ord-alloc-regs on the needs of nary.cache and mono.cache of every state and of nary of every cold compile: 8411 needs, 5894 with a [%none ~] part under a cell, 0 FAIL
+  the asserts on two needs that must fail and one that must pass: [%xlive %.n %.n %.y]
+crashes: 0
+
+== liveness: set staged --break
+cases: 6
+gate record at every key of every state (cache: states, keys | csi agree closed sccs inl dec)
+  %b     36    186 |    186    186    186    186    186    186
+  %e     36    186 |    186    186    186    186    186    186
+  %s     36    186 |    186      0    186    186    186    186
+code table (ana): 36 states, 186 entries, 186 with every direct callee and trap in the table
++sound-far, old table against new (steps, old keys, queries, answered yes on the old table, differ)
+  other step                 6     21    12912     2244    828
+  ska-poke (rows 9, 10)     30    120    60288     9152   3200
+row 13, the two asserts of +need-ord-alloc-regs on the needs of nary.cache and mono.cache of every state and of nary of every cold compile: 651 needs, 515 with a [%none ~] part under a cell, 0 FAIL
+  the asserts on two needs that must fail and one that must pass: [%xlive %.n %.n %.y]
+crashes: 0
