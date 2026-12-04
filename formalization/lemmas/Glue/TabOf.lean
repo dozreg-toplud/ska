@@ -1103,13 +1103,10 @@ theorem inl_kids (cf : Nat) {L : LongB FinMap} (hC : CodeClosed L.code) (hI : In
     show (if InScc L.code b c ∧ callsP L b' c = true then some () else none) = some ()
     rw [if_pos ⟨hcS, callsP_edge hed⟩]
 
-/-- **`CodPure` at the table**: a key of the code table has its flag in the environment of every
-compile of the table, where the flags of every key start with a loobean (`FlagsLoob`: P's
-`flagsLoob_flagsOf`). -/
-theorem codPure_key {L : LongB FinMap} (hFL : FlagsLoob flagsOf L.code) {c : Bell}
-    (hk : ∃ e, FinMap.get L.code c = some e) {env : Comp.CallEnv}
-    (hcod : env.cod = Compiler.codeOf (codeNoun flagsOf L.code))
-    (hpu : env.pure = fun b => (Compiler.codeOf (codeNoun flagsOf L.code) b).getD false) : Comp.CodPure env c := by
+/-- **The flag of a key of the code table** (`codeOf` of the code noun), where the flags of every
+key start with a loobean (`FlagsLoob`). -/
+theorem codeOf_key {L : LongB FinMap} (hFL : FlagsLoob flagsOf L.code) {c : Bell}
+    (hk : ∃ e, FinMap.get L.code c = some e) : ∃ v, Compiler.codeOf (codeNoun flagsOf L.code) c = some v := by
   obtain ⟨e, he⟩ := hk
   obtain ⟨v, hv⟩ := hFL c e he
   have hg : getF mugF c.toNoun (codeNoun flagsOf L.code) = some (C (A 0) (C e.nomm.toNoun (flagsOf L.code c))) := by
@@ -1118,10 +1115,19 @@ theorem codPure_key {L : LongB FinMap} (hFL : FlagsLoob flagsOf L.code) {c : Bel
     exact h
   have key : ∀ fv : Noun, (slot? 2 fv).bind unLoob = some v → (slot? 6 (C e.nomm.toNoun fv)).bind unLoob = some v :=
     fun fv h => by simpa [nock_exec] using h
-  have hcv : Compiler.codeOf (codeNoun flagsOf L.code) c = some v := by
-    unfold Compiler.codeOf
-    rw [hg]
-    exact key _ hv
+  refine ⟨v, ?_⟩
+  unfold Compiler.codeOf
+  rw [hg]
+  exact key _ hv
+
+/-- **`CodPure` at the table**: a key of the code table has its flag in the environment of every
+compile of the table, where the flags of every key start with a loobean (`FlagsLoob`: P's
+`flagsLoob_flagsOf`). -/
+theorem codPure_key {L : LongB FinMap} (hFL : FlagsLoob flagsOf L.code) {c : Bell}
+    (hk : ∃ e, FinMap.get L.code c = some e) {env : Comp.CallEnv}
+    (hcod : env.cod = Compiler.codeOf (codeNoun flagsOf L.code))
+    (hpu : env.pure = fun b => (Compiler.codeOf (codeNoun flagsOf L.code) b).getD false) : Comp.CodPure env c := by
+  obtain ⟨v, hcv⟩ := codeOf_key hFL hk
   show env.cod c = some (env.pure c)
   rw [hcod, hpu]
   show Compiler.codeOf (codeNoun flagsOf L.code) c = some ((Compiler.codeOf (codeNoun flagsOf L.code) c).getD false)
