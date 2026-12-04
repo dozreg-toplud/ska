@@ -1,0 +1,54 @@
+softcall.py --sum: the decidable conjuncts of `SoftCallOk` at the soft call of each one-bell
+compile of the corpus with a nomm of the shape of `SoftChainOk2 .. true ..` (softclass.txt)
+run: exit 0
+
+Per compile (case, mug of the bell) and per keyless direct call that `+run` compiled at
+`mono` `|` with `sof` `&` (the soft call), `&` is yes:
+  done   the goal is %done
+  shape  the nomm is [%2 [%0 1] [%1 f] ..]
+  code   `code.long-ska` has the callee                       (CodePure: the entry)
+  norin  no entry of `call.cole` at the callee                (no ring; `call.cole` absent)
+  inscc  the callee is a member of `scc`
+  HIT    `nary.cache` has the callee BEFORE `+callee-need`    (NeedRead.nary at that rest)
+  same   `+callee-need` returned the cache it got            (a read, not a compile)
+  need   the need read is the one of `nary.cache` after the case     (env.need c)
+  sureq  `b-sur` is `(callee-sure b-callee)`, read after `+callee-need`
+  sure   .. and is the entry of `sure.cache` after the case, or `[%none ~]` with none (SureNoun)
+  nosoft `soft.gen` is `~` when the call is compiled
+
+case        bell      callee  done   shape  code   norin  inscc  HIT    same   need   sureq  sure   nosoft
+hs2   1316669386  1522796146  &      &      &      &      |      |      |      &      &      &      &     
+hm1   2063817775   912584566  &      &      &      &      |      |      |      &      &      &      &     
+hm1    248513146   912584566  &      &      &      &      |      &      &      &      &      &      &     
+hm2   1522881647    12448393  &      &      &      &      |      |      |      &      &      &      &     
+hm2    536186990    12448393  &      &      &      &      |      &      &      &      &      &      &     
+hy1    491671193   459928390  &      &      &      &      |      |      |      &      &      &      &     
+hy1    622218161   459928390  &      &      &      &      |      &      &      &      &      &      &     
+hm3    686563649  1918017067  &      &      &      &      |      |      |      &      &      &      &     
+hm3   1107145361  1918017067  &      &      &      &      |      &      &      &      &      &      &     
+ho1   2043370862  1245727792  &      &      &      &      |      |      |      &      &      &      &     
+hm4     20245840  1564839656  &      &      &      &      |      |      |      &      &      &      &     
+hm4   1076242272  1564839656  &      &      &      &      |      &      &      &      &      &      &     
+hm5   1479970148  1696401731  &      &      &      &      |      |      |      &      &      &      &     
+hm5   1997613251  1696401731  &      &      &      &      |      &      &      &      &      &      &     
+hm6   1569873151    98430955  &      &      &      &      |      |      |      &      &      &      &     
+hm6   1786491342    98430955  &      &      &      &      |      &      &      &      &      &      &     
+hm7    192371759  1345977611  &      &      &      &      |      |      |      &      &      &      &     
+hm7    249486256  1345977611  &      &      &      &      |      &      &      &      &      &      &     
+hm8   2101709202  1262323931  &      &      &      &      |      |      |      &      &      &      &     
+hm8   1986445681  1262323931  &      &      &      &      |      &      &      &      &      &      &     
+
+compiles of the class: 20; soft calls printed at them: 20 (each compile runs `+run` once per
+evaluation; a dump with both evaluations of runhoon.sh is halved by `records`); keyless direct
+calls with `sof` `|` at them: 0
+  done   & at 20 of 20
+  shape  & at 20 of 20
+  code   & at 20 of 20
+  norin  & at 20 of 20
+  inscc  & at 0 of 20
+  HIT    & at 9 of 20
+  same   & at 9 of 20
+  need   & at 20 of 20
+  sureq  & at 20 of 20
+  sure   & at 20 of 20
+  nosoft & at 20 of 20
