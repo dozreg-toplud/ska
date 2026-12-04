@@ -377,16 +377,30 @@ theorem runLCMR_n2_directN (env : CallEnv) (mono : Bool) (msup : Option Nomm) (p
       = callLMR env mono (runLCMR env mono msup p) (runLCMR env mono msup q) p q info msup goal region := by
   simp only [runLCMR]
 
+/-- **The case `%2` of the run `R` on a direct call at `mono` `|` is `callLR`**, the runs of `p`
+and `q` by `R` (the twin of `CaseDMR`): `runLCMR env false msup` (`caseDNR_runLCMR`), or the hinted
+`runLCHR env snd false msup` (`caseDNR_runLCHR`, `CompRunHintCall.lean`). -/
+def CaseDNR (env : CallEnv) (msup : Option Nomm) (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet))
+    (p q : Nomm) (b : Bell) (key : Option Noun) : Prop :=
+  ∀ goal region, (R (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
+    = callLR env (R p) (R q) p q (some (b, key)) msup goal region
+
+theorem caseDNR_runLCMR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun) :
+    CaseDNR env msup (runLCMR env false msup) p q b key := fun goal region => by
+  rw [runLCMR_n2_directN, callLMR_false]
+
 /-- **The model at `mono` `|` through a ring** on a direct call at the memo key `key`, not
 dropped, `b-ned` by `memoNeed key (env.need b) = some nb`, `sof` false or a key:
-`+need-ord-alloc-regs`, then `crdCallMNR` at `env.ring b` and `key`. -/
-theorem crd_model_n2NR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
+`+need-ord-alloc-regs`, then `crdCallMNR` at `env.ring b` and `key`; any run `R` whose case `%2`
+is `callLR` (`CaseDNR`, K18). -/
+theorem crd_model_n2NR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {p q : Nomm} {b : Bell} {key : Option Noun} (hR : CaseDNR env msup R p q b key)
     (nb : NeedOrd) (goal : CGoalL CSet) (region : List Nat) (hdr : crdDrop (env.pure b) goal = false)
     (hnb : memoNeed key (env.need b) = some nb) (hsof : (key.isNone && env.sof (made p msup) p q b nb) = false) :
-    (runLCMR env false msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
+    (R (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = needOrdAllocRegs nb >>= fun subNed =>
-          crdCallMNR (runLCMR env false msup) env.cod p q b (env.ring b) key subNed goal region := by
-  rw [runLCMR_n2_directN, callLMR_false]
+          crdCallMNR R env.cod p q b (env.ring b) key subNed goal region := by
+  rw [hR goal region]
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
@@ -459,13 +473,14 @@ theorem comp_run_n2_callNTTG (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
 /-! ## The dropped call against `runLCMR` (it never reads `rin`) -/
 
 /-- The model at `mono` `|` on a dropped call, rings included. -/
-theorem crd_model_dropNR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
+theorem crd_model_dropNR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {p q : Nomm} {b : Bell} {key : Option Noun} (hR : CaseDNR env msup R p q b key)
     (laz : Lazy CSet) (th : Jmp) (region : List Nat) (hpu : env.pure b = true)
     (hne : Lazy.noneEquivalentL laz = true) :
-    (runLCMR env false msup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
+    (R (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region
         : CM (TreapMap mugF) (NextL CSet))
-      = crdTailMR (runLCMR env false msup) env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
-  rw [runLCMR_n2_directN, callLMR_false]
+      = crdTailMR R env.cod p q ⟨Lazy.ofSure Sure.bunt, th⟩ region := by
+  rw [hR (CGoalL.next laz th) region]
   simp only [callLR, hpu, hne, Bool.and_self, if_true]
   unfold crdTailMR crdFqR
   rfl
@@ -524,14 +539,14 @@ theorem crd_goalsR {nb : NeedOrd} {b : Bell} {rin key : Option Noun} {goal : CGo
 
 /-- **What the call at `mono` `|` through a ring returns** (`GRes`): not dropped, `env.need b =
 some nb`, `sof` false, on every goal with `GInv`. -/
-theorem res_n2_callNR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihp : ResForR (runLCMR env false msup) p region) (ihq : ResForR (runLCMR env false msup) q region)
-    {b : Bell} {key : Option Noun} {nb : NeedOrd} {goal : CGoalL CSet} (hdr : crdDrop (env.pure b) goal = false)
+theorem res_n2_callNR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {p q : Nomm} {region : List Nat} (ihp : ResForR R p region) (ihq : ResForR R q region)
+    {b : Bell} {key : Option Noun} (hR : CaseDNR env msup R p q b key) {nb : NeedOrd} {goal : CGoalL CSet} (hdr : crdDrop (env.pure b) goal = false)
     (hnb : memoNeed key (env.need b) = some nb) (hsof : (key.isNone && env.sof (made p msup) p q b nb) = false)
     {g g' : Gen (TreapMap mugF)} {nex : NextL CSet} (hi : GInv g goal)
-    (h : runLCMR env false msup (Nomm.n2 p q (some (b, key))) goal region g = some (nex, g')) :
+    (h : R (Nomm.n2 p q (some (b, key))) goal region g = some (nex, g')) :
     GRes g goal g' nex := by
-  rw [crd_model_n2NR env msup p q b key nb goal region hdr hnb hsof] at h
+  rw [crd_model_n2NR hR nb goal region hdr hnb hsof] at h
   obtain ⟨subNed, g1, e, h⟩ := bind_some h
   unfold crdCallMNR at h
   obtain ⟨cb, g2, eb, h⟩ := bind_some h
@@ -552,16 +567,16 @@ theorem res_n2_callNR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region 
     exact Or.inl (hm r ((mem_flat _ _).1 e'))
   · exact Or.inl (Nat.le_trans l2 e')
 
-theorem res_n2_dropNR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihp : ResForR (runLCMR env false msup) p region) (ihq : ResForR (runLCMR env false msup) q region)
-    {b : Bell} {key : Option Noun} {laz : Lazy CSet} {th : Jmp}
+theorem res_n2_dropNR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {p q : Nomm} {region : List Nat} (ihp : ResForR R p region) (ihq : ResForR R q region)
+    {b : Bell} {key : Option Noun} (hR : CaseDNR env msup R p q b key) {laz : Lazy CSet} {th : Jmp}
     (hpu : env.pure b = true) (hne : Lazy.noneEquivalentL laz = true) {g g' : Gen (TreapMap mugF)}
     {nex : NextL CSet} (hi : GInv g (CGoalL.next laz th))
-    (h : runLCMR env false msup (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region g = some (nex, g')) :
+    (h : R (Nomm.n2 p q (some (b, key))) (CGoalL.next laz th) region g = some (nex, g')) :
     GRes g (CGoalL.next laz th) g' nex := by
   have hd : g.drop = false := hi.2.1
   have hj : JmpIn (· < g.re) th := hi.2.2
-  rw [crd_model_dropNR env msup p q b key laz th region hpu hne] at h
+  rw [crd_model_dropNR hR laz th region hpu hne] at h
   unfold crdTailMR at h
   obtain ⟨n2, g2, e1, h⟩ := bind_some h
   obtain ⟨n2', g3, e2, h⟩ := bind_some h
@@ -575,23 +590,24 @@ theorem res_n2_dropNR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region 
   · simp [lregs_bunt] at e
   · exact Or.inl e
 
-/-- **What the case `%2` on a direct call at the memo key `key` at `mono` `|` returns against
-`runLCMR`**, dropped or not, ring or not. -/
-theorem res_n2_directNR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihp : ResForR (runLCMR env false msup) p region) (ihq : ResForR (runLCMR env false msup) q region)
-    {b : Bell} (key : Option Noun) {nb : NeedOrd} (hnb : memoNeed key (env.need b) = some nb)
+/-- **What the case `%2` on a direct call at the memo key `key` at `mono` `|` returns**, dropped
+or not, ring or not, against any run `R` whose case `%2` is `callLR` (`CaseDNR`, K18). -/
+theorem res_n2_directNR {env : CallEnv} {msup : Option Nomm} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {p q : Nomm} {region : List Nat} (ihp : ResForR R p region) (ihq : ResForR R q region)
+    {b : Bell} {key : Option Noun} (hR : CaseDNR env msup R p q b key) {nb : NeedOrd}
+    (hnb : memoNeed key (env.need b) = some nb)
     (hsof : (key.isNone && env.sof (made p msup) p q b nb) = false) :
-    ResForR (runLCMR env false msup) (Nomm.n2 p q (some (b, key))) region := by
+    ResForR R (Nomm.n2 p q (some (b, key))) region := by
   intro goal g g' nex hi h
   cases hdr : crdDrop (env.pure b) goal with
-  | false => exact res_n2_callNR ihp ihq hdr hnb hsof hi h
+  | false => exact res_n2_callNR ihp ihq hR hdr hnb hsof hi h
   | true =>
     cases goal with
     | done => simp [crdDrop] at hdr
     | pick z o => simp [crdDrop] at hdr
     | next laz th =>
       simp only [crdDrop, Bool.and_eq_true] at hdr
-      exact res_n2_dropNR ihp ihq hdr.1 hdr.2 hi h
+      exact res_n2_dropNR ihp ihq hR hdr.1 hdr.2 hi h
 
 /-! ## The call with its parts threaded, against `runLCMR` -/
 

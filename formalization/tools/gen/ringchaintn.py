@@ -106,8 +106,8 @@ PATCH = [
       obtain ⟨x', sur, hy, hT, -⟩ := hE x hx hEx
       exact ⟨x', sur, hy, hT⟩) (pastAt_code h7 hcode env hc)''',
      '''    exact ⟨fun goal g hi => comp_run_n2_directNTTG (hY msup) h7 hcode env p q P Q b hcd (env.ring b) hro key nb hE rfl
-        hnb hsof (fun goal hdr => crd_model_n2NR env msup p q b key nb goal region hdr hnb hsof)
-        (fun laz th hpu hne => crd_model_dropNR env msup p q b key laz th region hpu hne) goal g hi, res_n2_directNR P.res Q.res key hnb hsof, pastAt_code h7 hcode env hc⟩''', 1),
+        hnb hsof (fun goal hdr => crd_model_n2NR (caseDNR_runLCMR env msup p q b key) nb goal region hdr hnb hsof)
+        (fun laz th hpu hne => crd_model_dropNR (caseDNR_runLCMR env msup p q b key) laz th region hpu hne) goal g hi, res_n2_directNR P.res Q.res (caseDNR_runLCMR env msup p q b key) hnb hsof, pastAt_code h7 hcode env hc⟩''', 1),
 ]
 PATCHED = {}
 for n, a, b, k in PATCH:

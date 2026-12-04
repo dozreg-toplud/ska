@@ -153,10 +153,10 @@ theorem noAx0_of_hint : ∀ (n : Nomm), HintOk n = true → Bake.NoAx0 n
 
 /-- A part of `%6` from its `PartH` and its callees' code entries. -/
 theorem sixRH_of (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop}
+    {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {msup : Option Nomm} {X : GenRest → Noun → Noun → Prop}
     {Y : GenRest → GenRest → Prop} {n : Nomm} {region : List Nat}
-    (N : PartRTR env msup ctx X Y n region (runLCHR env snd true msup)) (hcc : CallCode cod env n) :
-    SixPartsRH env snd true msup ctx X Y n region :=
+    (N : PartRTR env msup ctx X Y n region (runLCHR env snd mo msup)) (hcc : CallCode cod env n) :
+    SixPartsRH env snd mo msup ctx X Y n region :=
   ⟨N.link, N.res, pastForkAt_code h7 hcode env hcc⟩
 
 /-- **The run link with hints at `mono` `&`**: every nomm of `HintOk` whose
