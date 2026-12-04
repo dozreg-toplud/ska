@@ -321,7 +321,8 @@ Track I11: the conjuncts are CHECKED on the compiler one by one at the 33 one-be
 FALSE at 14 of them and is REMOVED: "the `code` entry of `b` holds `nm`" (copied from `OneCalleeA`,
 where `SixOk` leaves `+inlined` nothing to put in; here `nm` is what `+inlined` returns, with the
 small one-bell callees inlined, line 3352).  No proof used it. -/
-def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (b : Bell) : Prop :=
+def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
+    (D : Bell → Prop) (b : Bell) : Prop :=
   ∃ (cape : Cape) (DATA FOL : Noun) (nm : Nomm) (envb : CallEnv) (snd : Nomm → NeedOrd → Bool) (fuel : Nat)
     (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)) (ord : NeedOrd) (nedF : Need) (g2 : Gen (TreapMap mugF))
     (st : Straight (TreapMap mugF)), b = ⟨Sock.mk cape DATA, FOL⟩ ∧
@@ -337,7 +338,8 @@ def OneCalleeS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun �
     (∀ c, RinOk (envb.ring c)) ∧
     (∃ COLE, slot? 190 (C JETS CALLS) = some COLE ∧
       ∀ c : Bell, getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c))) ∧
-    ∀ P Pf : Noun → Prop, ¬ P b.toNoun → ¬ Pf b.toNoun →
+    ∀ P Pf : Noun → Prop, Above ht (ht b.toNoun) P Pf →
+      CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun) →
       OneRunS env SC0 MO0 CODE JETS CALLS JH inl b nm envb snd P Pf
 
 /-- **The table's data of one callee with soft members admitted**: a one-bell callee (`OneCalleeA`
@@ -346,7 +348,7 @@ with, at every `(P, Pf)` above `b`, the loop data at `cfgReal` (`SccLoopDataDStr
 `cfgRealS` (`SccLoopDataDS`). -/
 def CalleeHDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl b) ∨
+  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →
@@ -376,7 +378,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {SC0 MO0 CODE JETS CALLS JH : Nou
     subst e
     exact calleeCompiled_oneS h7 hl hj h107 env envb snd cape DATA FOL nm fuel nex g1 ord nedF g2 _ st inl hsc hcalls
       hrunL hcol hargs hnoar hsur hfin hne rfl hring COLE hcs hcole P Pf (fun h => hnPf _ h rfl)
-      (hlink P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl))
+      (hlink P Pf hab hIH)
   · have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
@@ -423,7 +425,7 @@ callee, or an SCC with `SccLoopDataSDStr` (no soft call, static calls) or `SccLo
 members, calls under the induction hypothesis). -/
 def CalleeHSDS (env : CallEnv) (SC0 MO0 CODE JETS CALLS JH : Noun) (inl : Noun → Option Nomm) (ht : Noun → Nat)
     (D : Bell → Prop) (b : Bell) : Prop :=
-  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl b) ∨
+  (OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 MO0 CODE JETS CALLS JH inl ht D b) ∨
     ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
       ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
       ∀ P Pf, Above ht (ht b.toNoun) P Pf →
