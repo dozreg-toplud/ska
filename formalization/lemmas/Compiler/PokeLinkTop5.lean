@@ -54,8 +54,11 @@ theorem good5_mid {R : Type} {env : Env R}
   obtain ⟨hi', hG1, hG2⟩ := flags_poke hc hv hi hbg hL hF hFt hG
   have hc' := (addCode_closed hc hv hbg).1
   have hsc := sccsIs_addCode (addsTo_addCode st.long.code bg.1) hc hg.sccsIs hg.good4.good3.good2.cache.sccs
-  rw [← hcode] at hi' hG1 hG2 hc' hsc
+  have hcl := sccsClosedM_code hg.sccsClosed hg.sccsIs hg.good4.good3.good2.cache.sccs
+    (addsTo_addCode st.long.code bg.1).old
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
   exact ⟨⟨hg3, hi', ⟨G, hG1, hG2⟩⟩, ⟨lib, hInv'⟩, hSI _ _ _ q hc' hsc e3,
+    (hO _ _ _ q hg.good4.good3.good2.cache.sccs e3).2.2 hcl,
     by show ColeCoh r.2.2.1; rw [hjets]; exact hJC _ _ _ _ _ hg.cole⟩
 
 end Mid

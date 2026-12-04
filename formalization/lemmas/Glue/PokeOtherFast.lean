@@ -92,13 +92,14 @@ theorem dire_mid {Ar : ArmsP} {Cls : Straight (TreapMap mugF) → Prop} (hSA : A
     (hb : FinMap.get st.long.code b = some e) (hq : Ar.sccOf b st.long st.cache.sccs = some q) :
     q.1 = sccSet st.long.code b ∧ PGood6 Cls { st with cache := { st.cache with sccs := q.2 } } := by
   have g3 := hg.good5.good4.good3
-  obtain ⟨hsg, hx⟩ := sccOfKeeps_of hSA b st.long st.cache.sccs q g3.good2.cache.sccs hq
+  obtain ⟨hsg, hx, hcl⟩ := sccOfKeeps_of hSA b st.long st.cache.sccs q g3.good2.cache.sccs hq
   rw [hSA] at hq
   obtain ⟨hsi, hq1⟩ := sccOfP_is g3.good2.closed hg.good5.sccsIs g3.good2.cache.sccs ⟨e, hb⟩ hq
   have h3 : PGood3 Cls { st with cache := { st.cache with sccs := q.2 } } :=
     ⟨⟨⟨g3.good2.good.maps, g3.good2.good.jets, g3.good2.good.inCls⟩, g3.good2.closed,
       cacheGood_sccs g3.good2.cache hsg hx⟩, g3.vars⟩
-  exact ⟨hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hg.good5.cole⟩, hg.coleDom⟩
+  exact ⟨hq1, ⟨good4_long hg.good5.good4 h3 rfl, hg.good5.invB, hsi, hcl hg.good5.sccsClosed, hg.good5.cole⟩,
+    hg.coleDom⟩
 
 /-- **`DireGood6` from `DireKey`** and the route's `+scc-of` (`dire_mid`). -/
 theorem direGood6_of {Ar : ArmsP} (hSA : Ar.sccOf = sccOfP) (hK : DireKey Ar) : DireGood6 Ar := by

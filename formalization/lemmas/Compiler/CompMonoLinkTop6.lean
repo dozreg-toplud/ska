@@ -55,13 +55,13 @@ def MonoLinkGood6K : Prop :=
   ∀ (st : PSt) b e, PGood6 Cls st → FinMap.get st.long.code b = some e →
     MonoLinkAt fl Ar st b (sccSet st.long.code b)
 
-/-- **`+compile-unary` keeps `SccsIs` and `SccsGoodM`**, at a `PGood6` state, a key and its SCC,
-where `W` holds (P12, 2026-12-01: the default is every such state; at `jets-hot = ~` it is the
-THEOREM `Glue.unarySccsIs_of_gate8`, from K's record). -/
+/-- **`+compile-unary` keeps `SccsIs`, `SccsGoodM` and the closure under `calls`**, at a `PGood6`
+state, a key and its SCC, where `W` holds (P12, 2026-12-01: the default is every such state; at
+`jets-hot = ~` it is the THEOREM `Glue.unarySccsIs_of_gate8`, from K's record). -/
 def UnarySccsIs6 (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
   ∀ (st : PSt) b e r, W st b → PGood6 Cls st → FinMap.get st.long.code b = some e →
     Ar.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
-    SccsIs st.long.code r.2.sccs ∧ SccsGoodM r.2.sccs
+    SccsIs st.long.code r.2.sccs ∧ SccsGoodM r.2.sccs ∧ SccsClosedM st.long.code r.2.sccs
 
 /-- **`+compile-unary` keeps `CacheGood`**, at a `PGood6` state, a key and its SCC, where `W`
 holds (P12: at `jets-hot = ~` it is `Glue.unaryCacheKeeps_of_gate8`, from K's record and the
@@ -204,7 +204,7 @@ theorem unarySccsIs6_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) Noun
   rw [hUA] at hr
   obtain ⟨NM, CA, V, COLE, envK, inl, ht, D, H⟩ := unaryGateAtS_of_6 hGR hg he
   rw [cu_sccs_of_gateS H hr]
-  exact ⟨hg.good5.sccsIs, hg.good5.good4.good3.good2.cache.sccs⟩
+  exact ⟨hg.good5.sccsIs, hg.good5.good4.good3.good2.cache.sccs, hg.good5.sccsClosed⟩
 
 /-! ## The cache the gate returns -/
 
@@ -542,13 +542,16 @@ theorem good6_full_stepK {W : PSt → Bell → Prop}
   have hc' := (addCode_closed hc hv hbg).1
   have hsc := sccsIs_addCode (addsTo_addCode st.long.code bg.1) hc hg.good5.sccsIs
     hg.good5.good4.good3.good2.cache.sccs
-  rw [← hcode] at hi' hG1 hG2 hc' hsc
-  have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 → SccsIs r.2.1.code st''.cache.sccs →
+  have hcl := sccsClosedM_code hg.good5.sccsClosed hg.good5.sccsIs hg.good5.good4.good3.good2.cache.sccs
+    (addsTo_addCode st.long.code bg.1).old
+  rw [← hcode] at hi' hG1 hG2 hc' hsc hcl
+  have key : ∀ st'' : PSt, st''.long = r.2.1 → st''.jets = r.2.2.1 →
+      SccsIs r.2.1.code st''.cache.sccs ∧ SccsClosedM r.2.1.code st''.cache.sccs →
       PGood3 Cls st'' → PGood6 Cls st'' := fun st'' hl hj hs h3 =>
-    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
+    ⟨⟨⟨h3, hl ▸ hi', ⟨G, hl ▸ hG1, hl ▸ hG2⟩⟩, ⟨lib, hl ▸ hInv'⟩, hl ▸ hs.1, hl ▸ hs.2, hj ▸ hcole⟩, hj ▸ hl ▸ hdom⟩
   split at h
   · cases h
-    exact key _ rfl rfl hsc hg3
+    exact key _ rfl rfl ⟨hsc, hcl⟩ hg3
   · obtain ⟨p, hp, e⟩ := Option.map_eq_some_iff.1 h
     cases e
     unfold compileStep at hp
@@ -556,18 +559,18 @@ theorem good6_full_stepK {W : PSt → Bell → Prop}
     obtain ⟨p', hp', e⟩ := Option.map_eq_some_iff.1 hp
     cases e
     simp only [if_true] at hp'
-    have hsq : SccsIs r.2.1.code q.2 :=
-      hSI _ _ _ q hc' hsc hg.good5.good4.good3.good2.cache.sccs (anaArmP_root e1') e3
+    have hmid := good6_mid hA hK hO hSI hTE hJC st s f hg r e1 q e3
     refine key _ rfl rfl ?_ hg3
     unfold compiledMono at hp'
     split at hp'
-    · cases hp'; exact hsq
+    · cases hp'; exact ⟨hmid.good5.sccsIs, hmid.good5.sccsClosed⟩
     · obtain ⟨r', hr', e⟩ := Option.map_eq_some_iff.1 hp'
       cases e
       obtain ⟨⟨eb, heb⟩, hq⟩ := mid_key hA hSA st s f hg.good5 r e1 q e3
       rw [hq] at hr'
-      exact (hUS { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 eb r'
-        (hW r q e1 e3) (good6_mid hA hK hO hSI hTE hJC st s f hg r e1 q e3) heb hr').1
+      have hu := hUS { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 eb r'
+        (hW r q e1 e3) hmid heb hr'
+      exact ⟨hu.1, hu.2.2⟩
 
 end Keep
 
