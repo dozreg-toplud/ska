@@ -1879,6 +1879,30 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- F11, OPEN (found by track I22, 2026-12-04, second session, while deriving the pill-link leaves;
+  `tools/hoon/hitscc.hoon`, `hitscc.txt`; Lean: `Glue.topDecSh_hit_false`,
+  `Glue.gateRest8All_false_of_hit`).  THE FIELD `top` (`TopDecSh`) OF THE GATE RECORD `GateRest8`,
+  hence `hT.env`, IS FALSE AT A REACHED `UnaryRun` PAIR: after ONE `%full` poke of two mutually
+  recursive gates (`ev` / `od` on `[5 hc]`), at the SCC member with no `mono.cache` entry (key mug
+  1999707134), `+compile-scc-in` HITS (every member has an `nary.cache` entry) and returns a map
+  of 2, which is neither `TopLoopSh` (needs a miss) nor `TopOneS` (one entry).  The compiler is
+  right; the record lacks the hit case.  The registered corpus does not show it (0 hits of 711 at
+  a gate): no case pokes a second member of a compiled SCC.  SECOND PART, READ ONLY: on a MISS
+  of a multi-bell SCC with a member holding `%11`, `%12` or `%mean`, `TopLoopSh` asks the old
+  model `runLC`, which is `none` there (`Ska/CompRunLC.lean` 225).  CURE (I22, not applied): `top`
+  is read only by `nmDec_of_top` to decode `NM`; `maps_of_out` proves that decode from `SccOut`
+  in all three cases; replace the field by `∃ m, NM = m.toNoun Straight.toNoun`.
+- THE GATE LEAVES AFTER TRACK I22 (same day): 10 stand.  `GateLeaves`: `scc` (the hypothesis of
+  the proved gates `sccGate_of_case`, `sccRet_of_case`: `∃ F, SccCase ..` at the state after
+  `+scc-of`, `sccCase_run17`), `one` (`sccRet_one` reduces it to `hfin`, the model's finish
+  answers, and `hrk`, the member's run keeps `RK`), `inl0` (state fact, keeper `reachInl_of`),
+  `agree`, `top` (FALSE: F11), `cls`, `callees`; `TableLeaves`: `ans`, `oneOut`, `loop`.
+  `csi`, `rest`, `dec` are DERIVED and gone (`sccOut_of_csi`, `cacheDec_of_out`, `maps_of_out`,
+  `csi_hit_at`, `loopGate_out` with `IsMap` of the new caches, `rk_uni`).  For `agree` the pill
+  half of the loop case is proved (`loopGate_agree`, given the model fact `henv`), not wired.
+  Under `scc`: loop case `ranked`, `fdata` (model), `sweepMay`, `sweepMust`, `doneCall` (pill);
+  one-bell case the conditional `SccGate` (K's `OneRunS`).  NOT CHECKED: `scc` asks `I17` of the
+  state before `+scc-of`, which at the second kind of pair is a mid state of a `%full` poke.
 - THE GATE LEAVES AFTER TRACK N11 (2026-12-04, second session): 10 stand (`GateLeaves`: `csi`,
   `agree`, `rest`, `dec`, `top`, `cls`, `callees`; `TableLeaves`: `ans`, `oneOut`, `loop`).
   `still` is GONE: at a `doneT` bell `tabRun` is the final pass with no sweep, and every reader
