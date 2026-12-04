@@ -1879,7 +1879,33 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
-- THE GATE LEAVES AFTER TRACK I24 (2026-12-04, night): 6 stand.  `GateLeaves`: `scc`, `agree0`,
+- THE GATE LEAVES AFTER TRACK I25 (2026-12-04, night): 5 stand.  `GateLeaves`: `agree0` (state
+  fact against the table model, no keeper), `callees` (model fact: the table has a need at the
+  callee).  `TableLeaves`: `ans` (model fact), `oneOut` (pill link, missing), `loop` =
+  `NestLoopLeaves` (pill links `sweepMay`, `sweepMust`, `doneCall`; model facts `ranked`, `fdata`,
+  `henv`, `low`).  `scc` is GONE: `gateRestAt_of_leaves` proves the gate's return by three cases
+  (hit; one bell by `sccRet_of_oneCalleeS`; loop by `sccRet_nest` on `TableLeaves.loop` at
+  `above_empty`): `SccRet` takes the rest predicate, the loop return is the R-generic
+  `loopGate_ret`; the loop's pill links stand ONCE.  (`SccCase`, `sccGate_one`, `sccFinal_at17`
+  still serve `SccFinal` at `RNest`; `sccRet_of_case` has no caller.)  EXECUTED AS STATED
+  (`tools/hoon/loopleaf.py`, `loopscc.hoon`, `loopleaf.txt`; pairs = calls of `member`, `regsmall`
+  + `loopscc`): `sweepMay` static part 19 + 33, `sweepMust` static part 38 + 54, `doneCall` (`QK`
+  on the cache the `%done` run leaves) 19 + 33: 0 failing.  COVERAGE: `regsmall` has NO
+  multi-member SCC (19 swept SCCs, each one bell calling itself); only `loopscc.hoon` tests a
+  two-member loop (12 of 30 misses; members with a static hint, a dynamic hint, a `~|`).  The
+  model-side parts (`lazeReal`, `runLCS2`, `finishLFCS2`) were not executed.
+  OVER-ASKING REPAIRED: `MeanLeftT.callee` under `SweepLeftT` asked `∃ nb, env.need b = some nb`
+  of EVERY `%mean` bell; at a constant trap (`+mean-konst`) the compiler reads no need and the
+  bell has no `nary.cache` entry (7 bells at 5 `%done` calls of `regsmall`, 24 of `loopscc`).
+  Now asked only under `meanKonstS .. = some false` (`ShapeOKQT`'s `Qm` takes the key): weaker.
+  Whether the old clause was false in the table model was not executed.
+  NOT PROVED, first blockers: `doneCall`: the one theorem from static per-call facts
+  (`memDoneRest_of_SD`) is at `DirOk` of `runLC`, not at `runLCS2` with kept hints, and K's
+  `softCallOk_one` asks a callee BELOW the bell: no case for a call of a MEMBER.  `sweepMay` /
+  `sweepMust`: no theorem assembles `+inlined` with `InlKeep`, `RsClsF`, `CallCode`, per call
+  `jet` false and `soft` (pill or state side) with the model side (`∃ nb, env.need c`, callee
+  not in progress, `lazeReal .. isSome`, `inl b = (r.info b).nm`).
+- THE GATE LEAVES AFTER TRACK I24 (2026-12-04, night): 6 stood.  `GateLeaves`: `scc`, `agree0`,
   `callees` (left: `∃ nb, (envTab ..).need b' = some nb`, a fact of the table model);
   `TableLeaves`: `ans`, `oneOut`, `loop` (`ans` / `oneOut` now also serve the gate's own one-bell
   case).  DERIVED: `inl0` (`inlEnt_of_run`, `gateRest8All_of_inl`; it WAS A CIRCLE: its keeper
