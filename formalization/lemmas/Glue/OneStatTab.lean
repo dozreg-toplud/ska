@@ -453,9 +453,9 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
   · refine Or.inr ⟨hsh, ?_⟩
     exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
       (fun ms p q c k hm hp hq hc hval =>
-        ⟨hok c (Or.inl (callBells_infos nm c hc)), hval.1,
+        ⟨hok c (Or.inl (callBells_infos nm c hc)),
           hval.2.1.elim fun nb hnb => ⟨nb, (hnd c hc).trans hnb⟩,
-          hsat true ms p q c k hm hp hq hc hval.2.2.1, hval.2.2.2⟩)
+          hsat true ms p q c k hm hp hq hc hval.2.2.1⟩)
       nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
 
 /-! ## `OneCalleeS` at the table -/

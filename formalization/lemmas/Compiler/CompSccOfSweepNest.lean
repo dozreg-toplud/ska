@@ -20,6 +20,10 @@ a theorem from the tower's induction hypothesis:
   the members stay missing in `nary`, and their `sure` entries are the loop state's on both sides.
 
 The instance at the loop's `Glue.RNest` is `Glue.sweepMissStep_rNest` (`Glue/SccNestCallee.lean`).
+
+Track K35: **`sweepLeftT_of_below`**, the whole sweep leaf `SweepLeftT` at `RKD .. Pf` from its
+static part (`SweepLeftT` at the rest predicate `fun _ => False`) and `CalleeLow` of every callee
+of the member's nomm (`shapeOKQT_and`).
 -/
 
 namespace Formalization
@@ -100,6 +104,75 @@ theorem sweepMissStep_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : 
     · rw [hv] at hw; cases hw
     · rw [hv] at hw; cases hw
     · rw [hg, hg']
+
+/-! ## The sweeps' leaf at the tower's rest predicate, from its static part (track K35) -/
+
+/-- `ShapeOKQT` of two families of per-call predicates gives it of a third that follows from both
+at every call. -/
+theorem shapeOKQT_and {Q1 Q2 Q3 : Nomm → Nomm → Bell → Option Noun → Option Nomm → Prop} {Qm1 Qm2 Qm3 : Bell → Prop}
+    (hQ : ∀ p q b k sup, Q1 p q b k sup → Q2 p q b k sup → Q3 p q b k sup) (hQm : ∀ b, Qm1 b → Qm2 b → Qm3 b) :
+    ∀ (n : Nomm) (sup : Option Nomm), ShapeOKQT Q1 Qm1 sup n → ShapeOKQT Q2 Qm2 sup n → ShapeOKQT Q3 Qm3 sup n
+  | Nomm.n0 _, _, _, _ => trivial
+  | Nomm.n1 _, _, _, _ => trivial
+  | Nomm.n3 p, sup, h1, h2 => shapeOKQT_and hQ hQm p sup h1 h2
+  | Nomm.n4 p, sup, h1, h2 => shapeOKQT_and hQ hQm p sup h1 h2
+  | Nomm.n7 p q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ =>
+    ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q (some p) a2 b2⟩
+  | Nomm.cons p q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ => ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n5 p q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ => ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n10 _ v q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ => ⟨shapeOKQT_and hQ hQm v sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n6 p q r, sup, ⟨a1, a2, a3⟩, ⟨b1, b2, b3⟩ =>
+    ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2, shapeOKQT_and hQ hQm r sup a3 b3⟩
+  | Nomm.n2 p q Option.none, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ =>
+    ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n2 p q (some (b, k)), sup, ⟨a0, a1, a2⟩, ⟨b0, b1, b2⟩ =>
+    ⟨hQ p q b k sup a0 b0, shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n11s _ q _, sup, h1, h2 => shapeOKQT_and hQ hQm q sup h1 h2
+  | Nomm.n11d _ hh q _, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ =>
+    ⟨shapeOKQT_and hQ hQm hh sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.n12 p q, sup, ⟨a1, a2⟩, ⟨b1, b2⟩ => ⟨shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+  | Nomm.mean p b q _ _, sup, ⟨a0, a1, a2⟩, ⟨b0, b1, b2⟩ =>
+    ⟨hQm b a0 b0, shapeOKQT_and hQ hQm p sup a1 b1, shapeOKQT_and hQ hQm q sup a2 b2⟩
+
+/-- **A callee of a member's nomm is a member or a bell of the domain below the height `h`** (the
+static fact of the call graph that `sweepMissStep_of_below` takes of an outside callee). -/
+def CalleeLow (scc : List Noun) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (c : Bell) : Prop :=
+  c.toNoun ∈ scc ∨ (D c ∧ ht c.toNoun < h)
+
+/-- **THE SWEEPS' LEAF `SweepLeftT` AT THE TOWER'S REST PREDICATE `RKD .. Pf`, any bells in
+progress `(P, Pf)` above the SCC, FROM ITS STATIC PART** (track K35): `SweepLeftT` at the rest
+predicate `fun _ => False` asks everything but K's miss leaf (`SweepMissStep` there is vacuous:
+its premise `SweepMissK` holds the rest predicate of a rest); the miss leaf of every outside
+callee is `sweepMissStep_of_below` at `(P, Pf)`, from the induction hypothesis `CCBelowD` at the
+height `h` of the SCC, for the callees `CalleeLow` names (`hlow`: every direct callee and `%mean`
+bell of the member's nomm is a member, or a bell of the domain below `h`). -/
+theorem sweepLeftT_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : Noun} {MO0 : μ} {CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {P Pf : Noun → Prop} {S : Noun}
+    {x : GenRest} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {mode : Mode}
+    {top : Noun → NeedOrd} {TOP : Noun} {st : St Noun NeedOrd} {b ML CACHE : Noun}
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hS : ∀ k ∈ tapList S, ht k = h) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hQ : QK env (RKD SC0 MO0 inl Pf) P S x CACHE) (hsh : SureHolds (tapList S) st.sure CACHE)
+    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none (r.info b).nm)
+    (H : SweepLeftT r xs order kids inl env (fun _ => False) P S x mode top TOP st S CODE (C JETS CALLS) JH b ML CACHE) :
+    SweepLeftT r xs order kids inl env (RKD SC0 MO0 inl Pf) P S x mode top TOP st S CODE (C JETS CALLS) JH b ML
+      CACHE := by
+  obtain ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc, hcalls, hlr⟩ := H
+  have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hS k hk ▸ hab.2 k (hab.1 k hp))
+  obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hQ hsh hik
+  rw [hinfo] at hlow
+  have key : ∀ c : Bell, CalleeLow r.scc ht D h c →
+      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (fun _ => False) P S x CA1 c →
+      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (RKD SC0 MO0 inl Pf) P S x CA1 c := by
+    intro c hc hcal
+    rcases hcal with hm | ⟨hnp, nb, hnb, -⟩
+    · exact Or.inl hm
+    · rcases hc with hm | ⟨hD, hlt⟩
+      · exact Or.inl hm
+      · exact Or.inr ⟨hnp, nb, hnb, sweepMissStep_of_below hIH hab hS hbell hD hlt (ctxK_memD _ _ _ _ _ _ _ _) hnb hQ1 hS1⟩
+  exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc,
+    shapeOKQT_and (fun p q c k sup h1 h2 => ⟨key c h1 h2.callee, h2.jet, h2.soft⟩)
+      (fun c h1 h2 => ⟨key c h1 h2.callee⟩) nm Option.none hlow hcalls, hlr⟩
 
 end Compiler
 end Formalization

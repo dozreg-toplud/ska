@@ -67,14 +67,16 @@ theorem oneRunS_of_softChain {code : Bell → Option Nomm} {calls : Bell → Bel
 /-- **The push of `sof` is `&` at every rest, from the model fact** `env.sof .. = true` (the twin
 of `sofRetN_of_test`): `sof_test`, where the model's `+sound-far` returns on `(made p sup)`,
 `less.b` is not `%void`, the callees of `p` and `q` have code entries, and `env.sof` is the test
-at that call (`SofIsTest`). -/
+at that call (`SofIsTest`).  Track K35: at any ring `rin` of the callee (`sof_test` takes any noun
+at `rin`: the test does not read it); the default is no ring. -/
 theorem sofRetS_of_test {ctx : Noun} (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Bell) (nb : NeedOrd)
     (hcp : CallCode cod env p) (hcq : CallCode cod env q) (hsf : SfClosed (nommOf cod) 3 (made p msup))
     (hk : b.less ≠ Sock.void) (he : SofIsTest env cod msup p q b nb)
-    (hm : env.sof (made p msup) p q b nb = true) (x : GenRest) : SofRetS env msup ctx p q b nb x := by
+    (hm : env.sof (made p msup) p q b nb = true) (x : GenRest) (rin : Option Noun := Option.none) :
+    SofRetS env msup ctx p q b nb x rin := by
   intro g SV SN PV goalN regionN
-  have h := sof_test h7 hcode env msup p q b nb env.sure x (A 1) (A 0) hcp hcq hsf hk g SV SN PV goalN regionN
+  have h := sof_test h7 hcode env msup p q b nb env.sure x (A 1) (unitNoun id rin) hcp hcq hsf hk g SV SN PV goalN regionN
   have he' : sofTest (sfSnd cod) env.cod env.sure (made p msup) p q b nb = true := he.symm.trans hm
   rw [he'] at h
   exact h
@@ -85,15 +87,20 @@ twin at rests with `NoSoft` (`EMDS` and `EMD`: `hE0`, `hE1`); the hypotheses on 
 `callOkTN_of_IP`.  A hit of `nary.cache` reads (`hit_of_agreeIP`); a miss compiles the callee at
 the rest with `soft` emptied (`CalleeCompiledP`: the induction hypothesis of the height
 induction), `cccMiss_soft` (K28: the compile of a miss does not read `soft.gen`) carries the compile
-to the rest itself, and the call then reads at the rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_of_test`. -/
+to the rest itself, and the call then reads at the rest `+callee-need` returns.  The push of `sof` (`hso`) is `sofRetS_of_test`.
+Track K35 (the SCC side of F7): THROUGH THE CALLEE'S RING.  The old hypotheses `envR.ring c = none`
+and "the `call.cole` entry of `c` is `~`" are now `RinOkN (envR.ring c)` and `RinAt ctx c (envR.ring c)`
+(the entry is the unit of the ring, a ring has no hot driver), `hso` is asked at the ring, and the
+record is `softCallOk_of_step` (K31) in place of `softCallOk_of_noRing`; a callee with no ring is the
+instance (`RinOkN none` is `True`, `rinAt_none`). -/
 theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR envA : CallEnv} {cod : Noun}
     {E E0 : GenRest → Prop} {Pe Pf : Noun → Prop} {R : GenRest → Prop} {msup : Option Nomm} {f : Noun}
     {c : Bell} {nb : NeedOrd}
-    (hcd : CodePure cod envR c) (hri : envR.ring c = Option.none) (hnb : envR.need c = some nb)
+    (hcd : CodePure cod envR c) (hro : RinOkN (envR.ring c)) (hra : RinAt ctx c (envR.ring c))
+    (hnb : envR.need c = some nb)
     (hsf : envR.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb = true)
-    (hcole : ∃ cole, slot? 6846 ctx = some cole ∧ getF mugF c.toNoun cole = some (A 0))
     (hhot : ∃ jh, slot? 54 ctx = some jh)
-    (hso : ∀ x, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb x)
+    (hso : ∀ x, SofRetS envR msup ctx (Nomm.n0 1) (Nomm.n1 f) c nb x (envR.ring c))
     {SCC : Noun} (hS : slot? 12 ctx = some SCC) (hin : hasInF mugF c.toNoun SCC = some false)
     (hag : ¬ Pf c.toNoun → envR.need c = envA.need c ∧ envR.sure c = envA.sure c)
     (hE0 : ∀ x, E x → E0 ⟨x.cache, A 0, x.sofs⟩)
@@ -105,7 +112,7 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     (hcc : CalleeCompiledP envA R Pe ctx c nb)
     {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
     SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
-  refine softCallOk_of_noRing hcd hri hnb hsf fun x hE => ?_
+  refine softCallOk_of_step h7 hcd hro hra hnb hsf fun x hE => ?_
   have hx0 := hE0 x hE
   have hnpf : ∀ y NR u, E0 y → slot? 2 y.cache = some NR → getF mugF c.toNoun NR = some (C (A 0) u) →
       ¬ Pf c.toNoun := by
@@ -123,19 +130,18 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     have hs : SureNoun envR c ⟨CA', x.soft, x.sofs⟩ := hs'
     have hm : CccMiss ctx c nb NR MO SC (C INL SU) x.soft x.sofs CA' :=
       cccMiss_soft h7 hl hhot.choose_spec h107 _ _ hmiss
-    refine ⟨⟨CA', x.soft, x.sofs⟩, ⟨⟨rfl, hext.2.2.1, hext.2.2.2⟩, fun _ => hE1 x CA' hE hE'⟩, rfl, hcole, hhot, ?_, ?_, ?_⟩
-    · exact fun g => cne_step h7 c nb x _ hcole hhot (NeedStep.miss hS hin hcx' h0 hm) g
-    · exact csu_gate (comp_ctx_pill ctx h7).1 envR c _ hs
-    · exact hso _
+    exact ⟨⟨CA', x.soft, x.sofs⟩, ⟨⟨rfl, hext.2.2.1, hext.2.2.2⟩, fun _ => hE1 x CA' hE hE'⟩, rfl,
+      NeedStep.miss hS hin hcx' h0 hm, hs, hso _⟩
   · have hpf := hnpf _ NR u hx0 hNR hu
     obtain ⟨hr', hs'⟩ := hit_of_agreeIP hS hin hnb (hag hpf) (hEA _ hx0) (fun h => hpf (hPe _ h)) hNR hu
     have hr : NeedRead ctx x c nb := needRead_cache (x := ⟨x.cache, A 0, x.sofs⟩) (x' := x) rfl hr'
     have hs : SureNoun envR c x := hs'
-    exact ⟨x, ⟨extS_refl x, id⟩, rfl, callNounMT_of_m (callNounS_of_read h7 hcole hhot hr hs (hso x))⟩
+    exact ⟨x, ⟨extS_refl x, id⟩, rfl, NeedStep.read hr, hs, hso x⟩
 
 /-- **`softCallOk_of_state` at the rest predicate of a member run** (`EMDS` with its soft-free
 twin `EMD`; for the one-bell loop `S` is `[b ~ ~]`): the instantiation `callOkTN_outD` makes of
-`callOkTN_of_IP`.  Left per soft call: the static facts of the callee `c` (code entry, no ring,
+`callOkTN_of_IP`.  Left per soft call: the static facts of the callee `c` (code entry, its ring
+with the `call.cole` entry and no hot driver (K35: `RinOkN`, `RinAt`, as `callOkTNG_one` has them),
 the need and `sof` `&` in `envb`, outside `scc`, `envb` reading what `env` reads at `c`), the push
 of `sof` (`sofRetS_of_test`) and the callee's compile at a miss (`CalleeCompiledP`: `CCBelowD` of
 the height induction). -/
@@ -143,10 +149,10 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
     {inl : Noun → Option Nomm} {P Pf : Noun → Prop} {S : Noun} {st : St Noun NeedOrd} {xs : GenRest}
     {msup : Option Nomm} {f : Noun} {c : Bell} {nb : NeedOrd}
     (hPS : ∀ k ∈ tapList S, ¬ P k) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k) (hPf : ∀ k, P k → Pf k)
-    (hcd : CodePure cod envb c) (hri : envb.ring c = Option.none) (hnb : envb.need c = some nb)
+    (hcd : CodePure cod envb c) (hro : RinOkN (envb.ring c))
+    (hra : RinAt (memDCtx SCC LONG JH ML (A 0) B) c (envb.ring c)) (hnb : envb.need c = some nb)
     (hsf : envb.sof (made (Nomm.n0 1) msup) (Nomm.n0 1) (Nomm.n1 f) c nb = true)
-    (hcole : ∃ cole, slot? 6846 (memDCtx SCC LONG JH ML (A 0) B) = some cole ∧ getF mugF c.toNoun cole = some (A 0))
-    (hso : ∀ x, SofRetS envb msup (memDCtx SCC LONG JH ML (A 0) B) (Nomm.n0 1) (Nomm.n1 f) c nb x)
+    (hso : ∀ x, SofRetS envb msup (memDCtx SCC LONG JH ML (A 0) B) (Nomm.n0 1) (Nomm.n1 f) c nb x (envb.ring c))
     (hin : hasInF mugF c.toNoun SCC = some false)
     (hag : ¬ PfS Pf S c.toNoun → envb.need c = env.need c ∧ envb.sure c = env.sure c)
     (hcc : CalleeCompiledP env (RKD SC0 MO0 inl (PfS Pf S)) (PeS P S st) (memDCtx SCC LONG JH ML (A 0) B) c nb)
@@ -154,7 +160,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
     SoftCallOk envb cod (memDCtx SCC LONG JH ML (A 0) B) (EMDS env SC0 MO0 inl P Pf S st xs) msup f c
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) :=
   softCallOk_of_state (E0 := EMD env SC0 MO0 inl P Pf S st xs) (Pe := PeS P S st) (Pf := PfS Pf S) (envA := env) rfl
-    hcd hri hnb hsf hcole ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
+    hcd hro hra hnb hsf ⟨JH, by simp [memDCtx, nock_exec]⟩ hso (by simp [memDCtx, nock_exec]) hin hag
     (fun x h => ⟨⟨noSoft_of_nil rfl, h.1⟩, h.2.1, h.2.2.1, h.2.2.2⟩)
     (fun x CA' _ h => eMDS_soft ⟨CA', A 0, x.sofs⟩ x.soft (eMDS_of h))
     (fun x h => h.1) (fun x h => h.2.1) (fun x h => h.2.1.1.2)

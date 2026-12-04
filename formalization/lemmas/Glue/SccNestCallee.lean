@@ -1,4 +1,4 @@
-import lemmas.Glue.SccFinalOf
+import lemmas.Glue.SccFinalSide
 import lemmas.Compiler.CompSccOfSweepNest
 import lemmas.Compiler.CompSccOfSoftMem
 
@@ -16,9 +16,15 @@ the kind `NestPairs` (`Compiler/CompSccOfDecDefs.lean`) with no bell in progress
 * `kindLeafAt_rNest`: the kind's own leaf `KindLeafAt` (what the height induction takes per callee
   to give `CCBelowD` at this kind): every pair of the map a nested `+compile-scc-in` returns is a
   pair of `NARY`, of the nested sample's own `nary.cache`, or a `FinW`;
-* **`cCBelowD_rNest`** (track K32): `CCBelowD` at the kinds `nestKindOf F st N MONO` from the table at
-  those kinds and that fact of the gate per callee, where the fact of `b` takes `CCBelowD` at the
-  height of `b` (the induction hypothesis: the circle is cut at `ht b`).
+* `sccLoopOut_of_soft2T` (track K33): the table's loop record `SccLoopOut` from the loop gate's
+  hypotheses at any rest predicate;
+* `NestLoopLeaves` (track K35): THE RECORD OF LEAVES of the loop of one SCC at a nested sample, a
+  docstring per field; `loopOwn_of_below`, `loopHyp_nest`: `LoopHyp` at the tower's `RKD .. Pf`
+  from it and the induction hypothesis at the height of the SCC; `sccLoopOut_nest` (the table's
+  loop half), `finW_nest` (the kind's leaf of a loop callee);
+* `NestCalleeLeaves`, **`cCBelowD_rNest`** (track K35; K32's statement took the gate fact `hgate`
+  as a hypothesis): `CCBelowD` at the kind `nestKindOf F st N MONO` from the leaves of the loops
+  and of the one-bell compiles, nothing circular (the circle is cut at `ht b`, track K32).
 -/
 
 set_option linter.unusedVariables false
@@ -64,14 +70,15 @@ st NR MONO M T` of `Glue/SccFinalOf.lean`, what `sccGate_of_case` proves from `S
 of `M` are pairs of the new `nary.cache`, and those are pairs of `NR` or `FinW`s), and the pairs of
 `NR` are pairs of `NARY` or `FinW`s by the rest predicate itself. -/
 theorem kindLeafAt_rNest {F : FinData} {st : PSt} {NARY MONO SC0 CODE JETS CALLS JH : Noun}
-    {inl : Noun → Option Nomm} {env : Comp.CallEnv} {b : Bell}
-    (H : ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
+    {inl : Noun → Option Nomm} {env : Comp.CallEnv} {Ab : (Noun → Prop) → (Noun → Prop) → Prop} {b : Bell}
+    (H : ∀ (S : Noun) (P Pf : Noun → Prop), Ab P Pf → ∀ (x : GenRest) (NR CR : Noun),
+      getF mugF b.toNoun SC0 = some (C (A 0) S) →
       LoopRest env (Compiler.RKD SC0 (nestKindOf F st NARY MONO) inl Pf) P S x NR CR → ∀ M T,
       nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
       ∀ k v, Get M k v → Get NARY k v ∨ Get NR k v ∨ FinW F st k v) :
-    KindLeafAt (nestKindOf F st NARY MONO) env SC0 CODE JETS CALLS JH inl b :=
-  kindLeafAt_pairs fun S P Pf x NR CR hsc hLR M T hn k v hg => by
-    rcases H S P Pf x NR CR hsc hLR M T hn k v hg with h | h | h
+    KindLeafAt (nestKindOf F st NARY MONO) env SC0 CODE JETS CALLS JH inl Ab b :=
+  kindLeafAt_pairs fun S P Pf hab x NR CR hsc hLR M T hn k v hg => by
+    rcases H S P Pf hab x NR CR hsc hLR M T hn k v hg with h | h | h
     · exact Or.inl h
     · obtain ⟨NR1, REST, hc, hw⟩ := hLR.2.1.2
       rw [hLR.2.2.1] at hc
@@ -79,36 +86,6 @@ theorem kindLeafAt_rNest {F : FinData} {st : PSt} {NARY MONO SC0 CODE JETS CALLS
       obtain ⟨rfl, -⟩ := hc
       exact hw k v h
     · exact Or.inr h
-
-/-- **`CCBelowD` at the kinds of `RNest`, by the induction on height, with the kind's leaf in the
-form the loop gate concludes** (track K32; `cCBelowD_of_tableDS` at the family of the kinds
-`nestKindOf F st N MONO`, `N` in `KN`): from the table at every kind of the family (`hT`) and, per
-callee `b`, what the gate `+compile-scc-in` returns on the SCC of `b` at a nested sample (`hgate`:
-every pair of the returned map is a pair of `N`, of the nested sample's `nary.cache`, or a `FinW`),
-GIVEN the induction hypothesis at the height of `b` at every kind of the family.  That premise is
-where the circle "the leaf needs the loop gate, the loop gate's sweeps and `%done` runs need
-`CCBelowD`" is cut: the sweeps and the `%done` runs of the SCC of `b` compile callees of height
-below `ht b` only (`sweepMissStep_rNest` takes `CCBelowD` at the height of the SCC).  The family is
-needed because the loop gate is stated at `RNest` of the nested sample's own `nary.cache`
-(`LoopHyp`), which is another kind than the outer one; `KN := (· = NARY)` is one kind. -/
-theorem cCBelowD_rNest {F : FinData} {st : PSt} {MONO SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {env : Comp.CallEnv} {ht : Noun → Nat} {D : Bell → Prop} {KN : Noun → Prop} (hsg : SccsGood SC0)
-    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
-    (hT : ∀ N, KN N → ∀ b, D b → CalleeHDS env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D b)
-    (hgate : ∀ N, KN N → ∀ b, D b →
-      (∀ N', KN N' → CCBelowD env SC0 (nestKindOf F st N' MONO) CODE JETS CALLS JH inl ht D (ht b.toNoun)) →
-      ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
-      LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR → ∀ M T,
-      nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
-      ∀ k v, Get M k v → Get N k v ∨ Get NR k v ∨ FinW F st k v)
-    (h : Nat) (N : Noun) (hN : KN N) :
-    CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h :=
-  cCBelowD_of_tableDS (K := fun m => ∃ N, KN N ∧ m = nestKindOf F st N MONO) hsg hcj hht
-    (fun m hm => by obtain ⟨N', hN', rfl⟩ := hm; exact hT N' hN')
-    (fun m hm b hD hIH => by
-      obtain ⟨N', hN', rfl⟩ := hm
-      exact kindLeafAt_rNest (hgate N' hN' b hD fun N'' hN'' => hIH _ ⟨N'', hN'', rfl⟩))
-    h _ ⟨N, hN, rfl⟩
 
 /-- **The leaf `doneCall` at `RNest` is `MemDoneCallS2` at the tower's rest predicate of the kind
 `nestKindOf`** (`Compiler.memDoneCallS2_of_link`, `memDoneCallS2_of_softChain` conclude that one). -/
@@ -170,6 +147,215 @@ progress `Pf`: the instance the table's field asks (`SccLoopGate` is `SccLoopOut
 `RKD SC0 MO0 inl Pf`). -/
 example {F : FinData} {st : PSt} {N MONO SC0 : Noun} {inl : Noun → Option Nomm} {Pf : Noun → Prop} :
     RestOK SC0 inl (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) := inferInstance
+
+/-! ## The loop gate under the table, from the loop's leaves (track K35) -/
+
+/-- **`LoopOwn` at the tower's rest predicate from its static part** (`Rs := fun _ => False`: the
+sweeps' leaves without K's miss leaf): the two sweep fields by `Compiler.sweepLeftT_of_below`, from
+the induction hypothesis `CCBelowD` at the height `h` of the SCC, the bells in progress `(P, Pf)`
+above it, and `CalleeLow` of every callee of every member's nomm (`hlow`). -/
+theorem loopOwn_of_below {F : FinData} {st : PSt} {S CODE JETS CALLS JH NR CR : Noun} {r : RealCfg} {xs : ShapeX}
+    {order : List Noun} {kids : Noun → List Noun} {nout : Noun → NeedOrd} {env : Comp.CallEnv}
+    {inl : Noun → Option Nomm} {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {ht : Noun → Nat} {D : Bell → Prop}
+    {h : Nat} {P Pf : Noun → Prop} {x : GenRest} {st0 : St Noun NeedOrd}
+    (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hS : ∀ k ∈ tapList S, ht k = h) (hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k)
+    (hrs : r.scc = tapList S)
+    (hlow : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none
+      (r.info b).nm)
+    (H : LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
+      (Compiler.RKD SC0 MO0 inl Pf) P x st0) :
+    LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (Compiler.RKD SC0 MO0 inl Pf)
+      (Compiler.RKD SC0 MO0 inl Pf) P x st0 :=
+  { ranked := H.ranked
+    sweepMay := fun s b ML CACHE hb hR =>
+      sweepLeftT_of_below hIH hab hS hbell hR.1.2.2.2 (by rw [← hrs]; exact hR.1.2.1) (hlow b hb)
+        (H.sweepMay s b ML CACHE hb hR)
+    doneCall := H.doneCall
+    sweepMust := fun TOP hT s b ML CACHE hb hR =>
+      sweepLeftT_of_below hIH hab hS hbell hR.1.2.2.2 (by rw [← hrs]; exact hR.1.2.1) (hlow b hb)
+        (H.sweepMust TOP hT s b ML CACHE hb hR)
+    fdata := H.fdata }
+
+/-- **THE LEAVES OF THE LOOP OF ONE SCC `S` AT A NESTED SAMPLE** (track K35): what the loop gate
+takes at a rest `x` with the cache `[NR CR]` where the tower runs `+compile-scc-in` on `S`
+(`LoopRest` at the kind `nestKindOf F st N MONO`, the bells `(P, Pf)` in progress above the height
+`h` of `S`), for a configuration `r xs order kids nout` and the noun `COLE` of `call.cole`.  The
+side facts of the sample (`LoopSide`) are NOT fields: `loopHyp_nest` derives them from `LoopRest`,
+`SccsGood` and the fields below (`loopSide_of`).  No field asks the conclusion of the tower:
+`own` takes its induction hypothesis at the height of `S`. -/
+structure NestLoopLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MONO CODE JETS CALLS JH : Noun)
+    (inl : Noun → Option Nomm) (ht : Noun → Nat) (D : Bell → Prop) (h : Nat) (S : Noun) (P Pf : Noun → Prop)
+    (x : GenRest) (NR CR : Noun) (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
+    (nout : Noun → NeedOrd) (COLE : Noun) : Prop where
+  /-- CHOICE of the configuration: the members are the `+tap:in` of the SCC noun. -/
+  sccEq : r.scc = tapList S
+  /-- CHOICE: `kids` are the lists of the pill's `kids` on the sample. -/
+  kidsEq : kids = kidsL (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR))
+  /-- CHOICE: `order` is the DFS postorder of `kids`. -/
+  ordEq : order = dfsOrder kids r.scc
+  /-- CHOICE: the nomms of the shape model are those of the code noun. -/
+  codEq : xs.cod = nommOf CODE
+  /-- MODEL FACT: the configuration's environment is the table's `env` (the needs and `sure` of
+  the callees outside the SCC are what the table says). -/
+  envEq : r.env = env
+  /-- STATE FACT: `COLE` is `call.cole` of the sample (`cole17` at a state of `I17`). -/
+  cole : slot? 190 (C JETS CALLS) = some COLE
+  /-- STATE FACT: `call.cole` is a map (`cole17`). -/
+  coleMap : IsMap mugF COLE
+  /-- MODEL FACT: the rings of `env` are the reading of `call.cole`. -/
+  ring : env.ring = ringOf COLE
+  /-- STATE FACT: every value of `call.cole` is a ring noun (`rinOk_cole17`). -/
+  rinOk : ∀ b, RinOk (ringOf COLE b)
+  /-- STATE FACT: no ring has a `jets-hot` entry (`JH = ~` at a state of `I17`: `PGood9.hot`). -/
+  hot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u JH = some (A 0)
+  /-- MODEL FACT (of the call graph and the heights): every direct callee and `%mean` bell of
+  the nomm `+inlined` returns for a member is a member, or a bell of the domain `D` of height below
+  `h`.  Executed: an outside callee is compiled before the caller's loop ends and never again
+  (`tools/hoon/regwrites.txt`). -/
+  low : ∀ b ∈ r.scc, ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (CalleeLow r.scc ht D h) Option.none
+    (r.info b).nm
+  /-- THE LOOP'S OWN LEAVES (`LoopOwn`, a docstring per field there: `ranked` and `fdata` model
+  facts, `sweepMay` and `sweepMust` pill links at their STATIC part, `doneCall` the pill link of the
+  `%done` run), at the tower's rest predicate with the bells in progress, the start state
+  `St.empty`, UNDER the induction hypothesis of the tower at the height of the SCC (what `doneCall`
+  needs for the nested compiles of a `%done` run). -/
+  own : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h →
+    LoopOwn F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl (fun _ => False)
+      (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P x (St.empty : St Noun NeedOrd)
+  /-- MODEL FACT, NOT DERIVED, rests on an invariant the author was asked about (the entries of
+  `nary.cache` / `sure.cache` are final once the `+compile-scc-in` that made them has returned):
+  the table's `env` holds, at the members, the need and the `sure` the model's loop ends with.
+  Executed on the registered corpus: no entry is written twice or changed after its loop returned,
+  and every read of an outside callee is the final entry (`tools/hoon/regwrites.txt`). -/
+  henv : ∀ (rk : Ranked (cfgRealSS2 r xs (snP st.long) order kids)) (s : St Noun NeedOrd),
+    compileSccIn (cfgRealSS2 r xs (snP st.long) order kids) false (rk.fuel St.empty) St.empty = some s →
+    ∀ b' : Bell, b'.toNoun ∈ (cfgRealSS2 r xs (snP st.long) order kids).scc →
+      env.need b' = s.ml b'.toNoun ∧ ∀ v, s.sure b'.toNoun = some v → env.sure b' = v
+
+/-- **`LoopHyp` AT A NESTED SAMPLE, bells in progress, from `NestLoopLeaves`** and the induction
+hypothesis of the tower at the height `h` of the SCC: the side facts by `loopSide_of` (at the
+bells in progress `P`, from `LoopRest` and `SccsGood`), the loop's own leaves by
+`loopOwn_of_below`. -/
+theorem loopHyp_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
+    {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {COLE : Noun}
+    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) :
+    LoopHyp F st S CODE JETS CALLS JH NR CR r xs order kids nout env inl
+      (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P x (St.empty : St Noun NeedOrd) COLE := by
+  have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
+  have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hSh k hk ▸ hab.2 k (hab.1 k hp))
+  have hown := loopOwn_of_below hIH hab hSh hbell L.sccEq L.low (L.own hIH)
+  have hring := L.ring
+  have e := L.envEq
+  subst e
+  exact
+    { toLoopSide := loopSide_of hPS (hsg _ _ hsc).1 hbell hcj.1 hcj.2 L.sccEq L.kidsEq L.ordEq L.codEq hLR.2.2.1
+        hLR.1 hLR.2.1 hsg (hsg _ _ hsc).2.1 hsc (hLR.2.2.2 _ (hsg _ _ hsc).2.1) L.cole L.coleMap hring L.rinOk L.hot
+      toLoopOwn := hown
+      loop := hnd }
+
+/-- **THE TABLE'S LOOP RECORD AT A NESTED SAMPLE FROM THE LOOP'S LEAVES** (track K35, K32's
+`hgate` and K33's 3.1): `Compiler.SccLoopOut` at the rest where the tower runs the loop of `S`,
+from `NestLoopLeaves` and the induction hypothesis at the height of `S`: `loopHyp_nest`, then
+`sccLoopOut_of_soft2T`. -/
+theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
+    {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {COLE : Noun}
+    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) :
+    Compiler.SccLoopOut env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S CODE JETS CALLS JH x NR CR := by
+  have H := loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR
+  obtain ⟨rk⟩ := H.ranked
+  exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay H.doneCall H.sweepMust (L.henv rk)
+
+/-- **The pairs of the map a nested loop returns are `FinW`s**, from the same leaves (the kind's
+leaf of a loop callee): `loopGate_out` at `loopHyp_nest`. -/
+theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {SC0 N MONO CODE JETS CALLS JH : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {P Pf : Noun → Prop}
+    {x : GenRest} {NR CR : Noun} {r : RealCfg} {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun}
+    {nout : Noun → NeedOrd} {COLE : Noun}
+    (L : NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D h S P Pf x NR CR r xs order kids nout COLE)
+    (hIH : CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h) (hab : Above ht h P Pf)
+    (hSh : ∀ k ∈ tapList S, ht k = h) (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) {b : Bell}
+    (hsc : getF mugF b.toNoun SC0 = some (C (A 0) S))
+    (hnd : (∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n)
+    (hLR : LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR) {M T : Noun}
+    (hn : nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T)) :
+    ∀ k v, Get M k v → FinW F st k v := by
+  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
+  have e : (some (C M T) : Option Noun) = some (C M' (C NARYU REST)) := hn.symm.trans hgate
+  simp only [Option.some.injEq, Noun.cell.injEq] at e
+  obtain ⟨rfl, -⟩ := e
+  exact hM
+
+/-- **WHAT THE TOWER AT THE KIND OF `RNest` TAKES OF ONE CALLEE, AS LEAVES** (track K35):
+* a one-bell callee: K's record `OneCalleeA` or `OneCalleeS` (its `OneRunS` is asked under the
+  induction hypothesis at the height of the bell) AND the kind's leaf of the one pair it puts
+  (`KindLeafAt`: the entry is a pair of `N` or a `FinW`, that is, `F` admits the one-bell compile;
+  not derived: nothing ties `F` to `OneCalleeS`'s finisher yet);
+* a callee whose SCC `S` goes through the loop: at every rest where the tower runs the loop, with
+  bells in progress above the callee, a configuration with `NestLoopLeaves`.
+Nothing here is the tower's conclusion: the fields that need it take `CCBelowD` at the height of
+the callee. -/
+def NestCalleeLeaves (F : FinData) (st : PSt) (env : Comp.CallEnv) (SC0 N MONO CODE JETS CALLS JH : Noun)
+    (inl : Noun → Option Nomm) (ht : Noun → Nat) (D : Bell → Prop) (b : Bell) : Prop :=
+  ((OneCalleeA env SC0 CODE CALLS inl b ∨ OneCalleeS env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D b) ∧
+      KindLeafAt (nestKindOf F st N MONO) env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) ∨
+    ∃ S, getF mugF b.toNoun SC0 = some (C (A 0) S) ∧
+      ((∀ n, S ≠ C n (C (A 0) (A 0))) ∨ ∃ n, S = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) ∧
+      ∀ (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), Above ht (ht b.toNoun) P Pf →
+        LoopRest env (Compiler.RKD SC0 (nestKindOf F st N MONO) inl Pf) P S x NR CR →
+        ∃ r xs order kids nout COLE, NestLoopLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D (ht b.toNoun) S P Pf
+          x NR CR r xs order kids nout COLE
+
+/-- **`CCBelowD` AT THE KIND OF `RNest` FROM THE LEAVES OF THE LOOPS AND OF THE ONE-BELL COMPILES,
+NOTHING CIRCULAR** (track K35; until then it took K32's `hgate`, the pairs of the map a nested
+compile returns, as a hypothesis, over a family of kinds): the induction on height
+`cCBelowD_of_tableDS` at the one kind `nestKindOf F st N MONO`.  The table's loop half
+(`SccLoopGate` under `CCBelowD .. (ht b)`) is `sccLoopOut_nest`, the kind's leaf of a loop callee is
+`finW_nest`; both take the induction hypothesis at the height of the callee, which is what the
+step of the induction holds.  The family of kinds of track K32 is not needed any more: the loop
+gate runs at the tower's own rest predicate `RKD .. Pf` of the OUTER kind (`LoopHyp` is over `R`),
+not at `RNest` of the nested sample's `nary.cache`. -/
+theorem cCBelowD_rNest {F : FinData} {st : PSt} {N MONO SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
+    {env : Comp.CallEnv} {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
+    (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
+    (hL : ∀ b, D b → NestCalleeLeaves F st env SC0 N MONO CODE JETS CALLS JH inl ht D b) (h : Nat) :
+    CCBelowD env SC0 (nestKindOf F st N MONO) CODE JETS CALLS JH inl ht D h :=
+  cCBelowD_of_tableDS (K := (· = nestKindOf F st N MONO)) hsg hcj hht
+    (fun m hm b hD => by
+      subst hm
+      rcases hL b hD with ⟨hone, -⟩ | ⟨S, hsc, hnd, hl⟩
+      · exact Or.inl hone
+      · refine Or.inr ⟨S, hsc, hnd, fun P Pf hab hIH x NR CR hLR => ?_⟩
+        obtain ⟨r, xs, order, kids, nout, COLE, L⟩ := hl P Pf x NR CR hab hLR
+        exact sccLoopOut_nest L hIH hab (hht _ _ hsc) hsg hcj hsc hnd hLR)
+    (fun m hm b hD hIH => by
+      subst hm
+      rcases hL b hD with ⟨-, hk⟩ | ⟨S, hsc, hnd, hl⟩
+      · exact hk
+      · refine kindLeafAt_rNest fun S' P Pf hab x NR CR hsc' hLR M T hn k v hg => ?_
+        have e := hsc.symm.trans hsc'
+        simp only [Option.some.injEq, Noun.cell.injEq, true_and] at e
+        subst e
+        obtain ⟨r, xs, order, kids, nout, COLE, L⟩ := hl P Pf x NR CR hab hLR
+        exact Or.inr (Or.inr (finW_nest L (hIH _ rfl) hab (hht _ _ hsc) hsg hcj hsc hnd hLR hn k v hg)))
+    h _ rfl
 
 end Glue
 end SkaModel

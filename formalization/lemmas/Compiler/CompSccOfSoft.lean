@@ -405,7 +405,7 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
     {b : Bell} (hT : CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
     (hIH : CCBelowD env SC0 MO0 CODE JETS CALLS JH inl ht D (ht b.toNoun))
-    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b)
+    (hleaf : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b)
     {P Pf : Noun → Prop} (hab : Above ht (ht b.toNoun) P Pf) {ctx : Noun} (hctx : CtxK CODE JETS CALLS JH ctx)
     {nb : NeedOrd} (hnb : env.need b = some nb) :
     CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb := by
@@ -418,19 +418,19 @@ theorem calleeCompiled_stepHDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : 
     subst e
     exact calleeCompiled_oneKD h7 hl hj h107 env envb cape DATA FOL nm fuel p st inl hsc hinl hcalls hcode hn hax
       hfix hone P Pf (fun h => hnPf _ (hab.1 _ h) rfl) (fun h => hnPf _ h rfl) fun x NR CR hLR T hn =>
-        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
+        (hleaf _ P Pf hab x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
   · have e : nb = st.need := Option.some.inj (hnb.symm.trans hne)
     subst e
     exact calleeCompiled_oneS h7 hl hj h107 env envb snd cape DATA FOL nm fuel nex g1 ord nedF g2 _ st inl hsc hcalls
       hrunL hcol hargs hnoar hsur hfin hne rfl hring COLE hcs hcole P Pf (fun h => hnPf _ h rfl)
       (hlink P Pf hab hIH) fun x NR CR hLR T hn =>
-        (hleaf _ P Pf x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
+        (hleaf _ P Pf hab x NR CR hsc hLR _ T hn).1 ⟨Sock.mk cape DATA, FOL⟩ st rfl
   · have hS : ∀ k ∈ tapList S, ht k = ht b.toNoun := hht _ _ hsc
     have hPfS : ∀ k ∈ tapList S, ¬ Pf k := fun k hk h => hnPf k h (hS k hk)
     have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk h => hPfS k hk (hab.1 k h)
     have hbell : ∀ k ∈ tapList S, ∃ b' : Bell, b'.toNoun = k := fun k hk => ((hsg _ _ hsc).2.2 k hk).2
     exact calleeCompiled_sccDStr h7 hl hj h107 env inl P Pf b nb S hsg hcj hsc hnd hPS hPfS hnb
-      (fun x NR CR hx M T hn hm => (hleaf S P Pf x NR CR hsc hx M T hn).2 hm) (hdat P Pf hab hIH)
+      (fun x NR CR hx M T hn hm => (hleaf S P Pf hab x NR CR hsc hx M T hn).2 hm) (hdat P Pf hab hIH)
 
 /-- **The induction on height, over a FAMILY of kinds** (track K32; it was at one kind, with the
 kind's leaf asked of every callee outright): `CCBelowD` at every height and at every kind `m` of
@@ -450,7 +450,7 @@ theorem cCBelowD_of_tableDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     (hT : ∀ m, K m → ∀ b, D b → CalleeHDS env SC0 m CODE JETS CALLS JH inl ht D b)
     (hleaf : ∀ m, K m → ∀ b, D b →
       (∀ m', K m' → CCBelowD env SC0 m' CODE JETS CALLS JH inl ht D (ht b.toNoun)) →
-      KindLeafAt m env SC0 CODE JETS CALLS JH inl b) (h : Nat) :
+      KindLeafAt m env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) (h : Nat) :
     ∀ m, K m → CCBelowD env SC0 m CODE JETS CALLS JH inl ht D h := by
   induction h with
   | zero => intro m _ b' P' Pf' ctx' nb' _ hlt; exact absurd hlt (Nat.not_lt_zero _)
@@ -465,7 +465,7 @@ theorem calleeCompiled_heightsDS {env : CallEnv} {μ : Type} [NestKind μ] {SC0 
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
     (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) :
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) :
     ∀ (b : Bell) (P Pf : Noun → Prop) (ctx : Noun) (nb : NeedOrd), D b → Above ht (ht b.toNoun) P Pf →
       CtxK CODE JETS CALLS JH ctx → env.need b = some nb → CalleeCompiledP env (RKD SC0 MO0 inl Pf) P ctx b nb :=
   fun b P Pf ctx nb hD hab hctx hnb =>
@@ -477,7 +477,7 @@ theorem calleeCompiled_heights0DS {env : CallEnv} {μ : Type} [NestKind μ] {SC0
     {ht : Noun → Nat} {D : Bell → Prop} (hsg : SccsGood SC0)
     (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v) (hht : HtScc SC0 ht)
     (hT : ∀ b, D b → CalleeHDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
-    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b) {b : Bell} {ctx : Noun} {nb : NeedOrd}
+    (hleaf : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b) {b : Bell} {ctx : Noun} {nb : NeedOrd}
     (hD : D b) (hctx : CtxK CODE JETS CALLS JH ctx) (hnb : env.need b = some nb) :
     CalleeCompiled env (RKD SC0 MO0 inl (fun _ => False)) ctx b nb := by
   intro x NR MO SC RS hA hR hc h0

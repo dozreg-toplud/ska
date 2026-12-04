@@ -216,10 +216,14 @@ instance restOK_rKD {μ : Type} [NestKind μ] {SC0 : Noun} {MO0 : μ} {inl : Nou
 /-- **What a kind asks of the nested compiles of one callee `b`** (a leaf of the tower at a kind
 other than `Noun`; at `Noun` it is `kindLeafAt_noun`): at every rest where `+compile-scc-in` runs
 on the SCC `S` of `b` (`LoopRest`), the map it returns, when it is the one pair of a bell and a
-straight, is a pair the kind admits, and when it is a map of straights, is a map the kind admits. -/
+straight, is a pair the kind admits, and when it is a map of straights, is a map the kind admits.
+Track K35: asked at the bells in progress `(P, Pf)` of a class `Ab` only (the tower asks it at
+`Ab := Above ht (ht b)`, the bells in progress above the callee, and nowhere else; it was asked
+at EVERY `(P, Pf)`, where the loop's leaves, which need `Above` for the sweeps' callees, do not
+give it). -/
 def KindLeafAt {μ : Type} [NestKind μ] (MO0 : μ) (env : CallEnv) (SC0 CODE JETS CALLS JH : Noun)
-    (inl : Noun → Option Nomm) (b : Bell) : Prop :=
-  ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
+    (inl : Noun → Option Nomm) (Ab : (Noun → Prop) → (Noun → Prop) → Prop) (b : Bell) : Prop :=
+  ∀ (S : Noun) (P Pf : Noun → Prop), Ab P Pf → ∀ (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
     LoopRest env (RKD SC0 MO0 inl Pf) P S x NR CR → ∀ M T,
     nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
     (∀ (c : Bell) (s : Straight (TreapMap mugF)), M = C (C c.toNoun s.toNoun) (C (A 0) (A 0)) →
@@ -228,18 +232,19 @@ def KindLeafAt {μ : Type} [NestKind μ] (MO0 : μ) (env : CallEnv) (SC0 CODE JE
 
 /-- At the kind `Noun` (`CacheDec`) the leaf is no hypothesis. -/
 theorem kindLeafAt_noun {MO0 : Noun} {env : CallEnv} {SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {b : Bell} : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl b :=
-  fun _ _ _ _ _ _ _ _ _ _ _ => ⟨fun c s _ => ⟨c, s, rfl, rfl⟩, fun h => h⟩
+    {Ab : (Noun → Prop) → (Noun → Prop) → Prop} {b : Bell} : KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl Ab b :=
+  fun _ _ _ _ _ _ _ _ _ _ _ _ => ⟨fun c s _ => ⟨c, s, rfl, rfl⟩, fun h => h⟩
 
 /-- At the kind `NestPairs` the leaf is: every pair of the map a nested compile returns is admitted. -/
 theorem kindLeafAt_pairs {m : NestPairs} {env : CallEnv} {SC0 CODE JETS CALLS JH : Noun} {inl : Noun → Option Nomm}
-    {b : Bell}
-    (H : ∀ (S : Noun) (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun), getF mugF b.toNoun SC0 = some (C (A 0) S) →
+    {Ab : (Noun → Prop) → (Noun → Prop) → Prop} {b : Bell}
+    (H : ∀ (S : Noun) (P Pf : Noun → Prop), Ab P Pf → ∀ (x : GenRest) (NR CR : Noun),
+      getF mugF b.toNoun SC0 = some (C (A 0) S) →
       LoopRest env (RKD SC0 m inl Pf) P S x NR CR → ∀ M T,
       nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T) →
-      ∀ k v, Get M k v → m.W k v) : KindLeafAt m env SC0 CODE JETS CALLS JH inl b :=
-  fun S P Pf x NR CR hsc hLR M T hn =>
-    ⟨fun c s e => H S P Pf x NR CR hsc hLR M T hn _ _ (e ▸ Get.here), fun _ => H S P Pf x NR CR hsc hLR M T hn⟩
+      ∀ k v, Get M k v → m.W k v) : KindLeafAt m env SC0 CODE JETS CALLS JH inl Ab b :=
+  fun S P Pf hab x NR CR hsc hLR M T hn =>
+    ⟨fun c s e => H S P Pf hab x NR CR hsc hLR M T hn _ _ (e ▸ Get.here), fun _ => H S P Pf hab x NR CR hsc hLR M T hn⟩
 
 /-- **Decoding (a) at a loop** (track I): the map `+compile-scc-in` returns on the SCC `S` at the
 cache `[NR CR]` is the noun of a map of straights. -/

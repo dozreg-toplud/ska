@@ -5,6 +5,12 @@ Rerun (from tools/hoon, OUT any directory, L the library; 67 s):
   regcorpus.py OUT/l2.hoon OUT/l3.hoon; regone.py OUT/l3.hoon OUT/lib.hoon OUT/ck2.hoon OUT/ck-all.hoon
   heavy.sh 4G env RUNHOON_LIB=OUT/lib.hoon runhoonreg.sh OUT/ck-all.hoon 3400 > OUT/all.out
 
+TRACK K35 (2026-12-04), RERUN after the SCC side of F7 (`SoftCallStat` through the callee's ring, no
+impurity asked; `softCallOk_of_state`, `softCallOk_mem`, `softCallOk_one`, `oneRunS_of_soft`): sections 1 to 3
+are the rerun.  The 3 compiles of the old reason F7 on the hoon.hoon cases (sub 651928218, scot 559858818 and
+one of ream) are INSIDE (D2 1, D2k 2; OUTSIDE 22 -> 19), and the 4 of the made cases (OUTSIDE 6 -> 2).
+Sections 4 to 7 are X4's, unchanged: 6 and 7 show two of the compiles that were F7 (now D2).
+
 ==== 1. regone.py --sum all.out:-u (the 17 cases of hoon.hoon's own code)
 all.out:-u: 480 one-bell `%done` compiles (a bell alone in its SCC, no self call), 26 case ends, the output holds two evaluations (the first is read)
 
@@ -12,10 +18,14 @@ all.out:-u: 480 one-bell `%done` compiles (a bell alone in its SCC, no self call
 |---|---|---|---|
 | D0 no direct call (`oneRunS_of_noCall`) | 32 | 8 | 0 |
 | D1 direct calls, no soft event (`OneStat`, first) | 426 | 57 | 190 |
-| D2 the soft class `softShape true` (`OneStat`, second) | 0 | 0 | 0 |
-| D2k the soft class with a kept hint (`softForm true true`, K30; not in `OneStat`) | 0 | 0 | 0 |
-| OUTSIDE every disjunct | 22 | 5 | 13 |
+| D2 the soft class `softShape true` (`OneStat`, second) | 1 | 0 | 1 |
+| D2k the soft class with a kept hint (`softForm true true`, K30; in `OneStat` since K32) | 2 | 2 | 2 |
+| OUTSIDE every disjunct | 19 | 3 | 10 |
 | total | 480 | 70 | 203 |
+
+track K35 (the SCC side of F7; `SoftCallStat` through the ring, no impurity asked): of the 3 compiles in
+  D2 / D2k, 3 have a RINGED soft callee (the old reason F7: D2 1, D2k 2) and 0 a pure callee under a kept
+  hint (the old reason K); a soft compile left OUTSIDE with the old reason F7 beside another: 0
 
 OUTSIDE, by the FIRST reason of each compile (a compile has one first reason):
     15  B1. a soft call AND another direct call in one nomm
@@ -26,16 +36,11 @@ OUTSIDE, by the FIRST reason of each compile (a compile has one first reason):
         smallest: case ream, bell 564381067, 58 nodes, 1 direct calls (0 soft, 1 `sof` `|`, 0 dropped), 2 `%mean`
         first:    case ream, bell 1638456700, 84 nodes
         by case: ream 4
-     3  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
-        smallest: case sub, bell 651928218, 25 nodes, 1 direct calls (1 soft, 0 `sof` `|`, 0 dropped), 0 `%mean`
-        first:    case sub, bell 651928218, 25 nodes
-        by case: sub 1 scot 1 ream 1
 
 Every reason, counted at every compile it holds at (a compile may have several):
      2  (and a soft callee has a ring)
     15  B1. a soft call AND another direct call in one nomm
      4  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
-     3  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 
 The nomms with a soft event outside the shape `softForm true true`: the clauses of the shape that fail
 (counted per compile; a compile may fail several):
@@ -73,24 +78,23 @@ all.out:+u: 16 one-bell `%done` compiles (a bell alone in its SCC, no self call)
 |---|---|---|---|
 | D0 no direct call (`oneRunS_of_noCall`) | 2 | 1 | 0 |
 | D1 direct calls, no soft event (`OneStat`, first) | 6 | 1 | 3 |
-| D2 the soft class `softShape true` (`OneStat`, second) | 2 | 0 | 0 |
-| D2k the soft class with a kept hint (`softForm true true`, K30; not in `OneStat`) | 0 | 0 | 0 |
-| OUTSIDE every disjunct | 6 | 2 | 4 |
+| D2 the soft class `softShape true` (`OneStat`, second) | 6 | 1 | 4 |
+| D2k the soft class with a kept hint (`softForm true true`, K30; in `OneStat` since K32) | 0 | 0 | 0 |
+| OUTSIDE every disjunct | 2 | 1 | 0 |
 | total | 16 | 4 | 7 |
+
+track K35 (the SCC side of F7; `SoftCallStat` through the ring, no impurity asked): of the 6 compiles in
+  D2 / D2k, 4 have a RINGED soft callee (the old reason F7: D2 4, D2k 0) and 0 a pure callee under a kept
+  hint (the old reason K); a soft compile left OUTSIDE with the old reason F7 beside another: 0
 
 OUTSIDE, by the FIRST reason of each compile (a compile has one first reason):
      2  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
         smallest: case u4, bell 508725752 (ring /u/xe/pen/qua/tri/two/one/k135 2), 55 nodes, 1 direct calls (0 soft, 1 `sof` `|`, 0 dropped), 2 `%mean`
         first:    case u4, bell 508725752 (ring /u/xe/pen/qua/tri/two/one/k135 2), 55 nodes
         by case: u4 1 u6 1
-     4  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
-        smallest: case u5, bell 168668719 (ring /xi/pen/qua/tri/two/one/k135 4), 5 nodes, 1 direct calls (1 soft, 0 `sof` `|`, 0 dropped), 0 `%mean`
-        first:    case u3, bell 338081293, 39 nodes
-        by case: u3 1 u3b 1 u5 2
 
 Every reason, counted at every compile it holds at (a compile may have several):
      2  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
-     4  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 
 The nomms with a soft event outside the shape `softForm true true`: the clauses of the shape that fail
 (counted per compile; a compile may fail several):
@@ -111,19 +115,13 @@ The conjuncts at the calls of the one-bell compiles:
   compiles: with a soft event 6, `HintOkM` 16, shape `softShape true` 11, shape `softForm true true` 11
 
 ==== 3. the compiles OUTSIDE every disjunct (regone.py --sum all.out -v, the lines OUT)
-sub    651928218   OUT   25 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
-u3     338081293   OUT   39 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
-u3b    1545000078  OUT   39 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 u4     508725752   OUT   55 nodes, calls 1 (soft 0 hard 1 drop 0 ring 0), mean 2 (ring /u/xe/pen/qua/tri/two/one/k135 2)  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
-u5     680601228   OUT   31 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
-u5     168668719   OUT    5 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0 (ring /xi/pen/qua/tri/two/one/k135 4)  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 u6     1198801862  OUT   63 nodes, calls 1 (soft 0 hard 1 drop 0 ring 0), mean 2  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
 jam    366396171   OUT  400 nodes, calls 11 (soft 1 hard 10 drop 0 ring 6), mean 2 (ring /mat/two/one/k135 2)  B1. a soft call AND another direct call in one nomm
 jam    1968301729  OUT   57 nodes, calls 2 (soft 1 hard 1 drop 0 ring 0), mean 0  B1. a soft call AND another direct call in one nomm
 jam    359558872   OUT 1654 nodes, calls 42 (soft 11 hard 31 drop 0 ring 19), mean 0 (ring /muk/two/one/k135 2)  B1. a soft call AND another direct call in one nomm
 jam    1566603227  OUT  401 nodes, calls 10 (soft 3 hard 7 drop 0 ring 5), mean 0  B1. a soft call AND another direct call in one nomm
 jam    1143640407  OUT  311 nodes, calls 9 (soft 2 hard 7 drop 0 ring 8), mean 0  B1. a soft call AND another direct call in one nomm / (and a soft callee has a ring)
-scot   559858818   OUT   67 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0 (ring /scot/qua/tri/two/one/k135 2)  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 scot   1110342333  OUT  114 nodes, calls 3 (soft 1 hard 2 drop 0 ring 1), mean 0  B1. a soft call AND another direct call in one nomm
 scot   471626033   OUT   91 nodes, calls 3 (soft 1 hard 2 drop 0 ring 1), mean 0  B1. a soft call AND another direct call in one nomm
 scot   1348896867  OUT  311 nodes, calls 9 (soft 2 hard 7 drop 0 ring 8), mean 0  B1. a soft call AND another direct call in one nomm / (and a soft callee has a ring)
@@ -136,7 +134,6 @@ ream   1483040555  OUT  201 nodes, calls 5 (soft 1 hard 4 drop 0 ring 2), mean 0
 ream   564381067   OUT   58 nodes, calls 1 (soft 0 hard 1 drop 0 ring 0), mean 2  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
 ream   344924402   OUT   69 nodes, calls 2 (soft 1 hard 1 drop 0 ring 0), mean 0  B1. a soft call AND another direct call in one nomm
 ream   1520867803  OUT   58 nodes, calls 1 (soft 0 hard 1 drop 0 ring 0), mean 2  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
-ream   510025392   OUT   67 nodes, calls 1 (soft 1 hard 0 drop 0 ring 1), mean 0 (ring /scow/qua/tri/two/one/k135 2)  F7. the soft class, and the callee of the soft call has a RING (`SoftCallStat`: `envb.ring c = none`)
 ream   1049156652  OUT   62 nodes, calls 1 (soft 0 hard 1 drop 0 ring 0), mean 1  C. a `%mean` with no constant (`meanKonst` is none: the trap is not pure or its product unknown)
 ream   818289801   OUT   54 nodes, calls 2 (soft 1 hard 1 drop 0 ring 0), mean 0  B1. a soft call AND another direct call in one nomm
 
