@@ -18,11 +18,11 @@ set_option linter.unusedSectionVars false
 
 /-- The field `hops` of `SSAKeepR`: `+remove-hops` keeps `AliasSSAB`. -/
 def HopsSSA (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
-  ∀ {Br : Map Blob → Prop} (bl : Map Blob) topo rev ch bl', DInvT bl Br → TopoInv bl topo rev → AliasSSAB bl →
+  ∀ (bl : Map Blob) topo rev ch bl', DInvT bl → TopoInv bl topo rev → AliasSSAB bl →
     removeHops fuel bl rev topo = some (ch, bl') → AliasSSAB bl'
 
 theorem ssaKeepR_of {fuel : Nat} (hh : HopsSSA Map fuel) : SSAKeepR Map fuel :=
-  ⟨fun bl topo rev ch bl' hd hi hs h => hh bl topo rev ch bl' hd hi hs h, fun _ _ _ _ hs h => ssk_rub h hs, fun _ _ _ _ hs h => ssk_mid h hs,
+  ⟨hh, fun _ _ _ _ hs h => ssk_rub h hs, fun _ _ _ _ hs h => ssk_mid h hs,
     fun _ _ _ _ _ hi hs h => ssk_dead hi.1 h hs⟩
 
 /-- **`+optimize` keeps the code** on blocks with `DInvS`, given the field

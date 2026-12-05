@@ -80,7 +80,8 @@ theorem driverTot_of {fuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
   hops := fun bl topo rev ch bl' hb hi h => by
     have hS := dInvR_dInvS hb
     obtain ⟨-, d, t⟩ := hops_fieldD hb.1.1 hi.1 h
-    have hss : AliasSSAB bl' := hopsSSA_of hopsOnce_proved bl topo rev ch bl' hb.1 hi.1 hS.2.1 h
+    have hB := hops_blocks hi.1.1.1 hi.1.1.2.1 h
+    have hss : AliasSSAB bl' := ⟨hk_once hB hi.1 hb.1.1.2.1 hb.1.1.1.1 hS.2.1.1, ssk_hops_first hB hS.2.1.2⟩
     refine ⟨trivial, dInvR_of ⟨⟨d, trivial⟩, hss, nolti_hops hb.2.2.1 hi.1.1.1 hi.1.1.2.1 h⟩
       (hops_onceR hb.1 hi.1 h hb.2.2.2), fun e => ⟨t e, ?_⟩⟩
     subst e

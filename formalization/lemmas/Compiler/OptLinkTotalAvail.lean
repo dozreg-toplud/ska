@@ -424,9 +424,11 @@ end
 section
 variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
-/-- **`AliasReadsN` holds** for every `pick` that picks a member. -/
-theorem aliasReadsN {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) :
-    AliasReadsN Map pick := by
+/-- **`AliasReadsN` holds** for every `pick` that picks a member, at `DInvR`
+with any clause `Br` on the trace hints (`AliasReadsN` is the bracket). -/
+theorem aliasReadsN {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
+    {Br : Map Blob → Prop} : ∀ N (bl : Map Blob) topo rev f bl', DInvR bl Br → TopoInvR bl topo rev →
+      ReadsIn N bl → aliasM pick N bl rev topo = some (f, bl') → ReadsIn N bl' := by
   intro N bl topo rev f bl' hJ hT hR h
   obtain ⟨gF, hw, he⟩ := Option.map_eq_some_iff.mp h
   simp only [Prod.mk.injEq] at he

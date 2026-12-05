@@ -270,11 +270,11 @@ theorem ssk_hops_first {bl bl' : Map Blob} {rev : Map (List Nat)} {topo : List N
 
 /-- What is still assumed of `+remove-hops`: it gives `DefOnceB`. -/
 def HopsOnce (Map : Type → Type) [HoonMap Map] [MapKeys Map] (fuel : Nat) : Prop :=
-  ∀ {Br : Map Blob → Prop} (bl : Map Blob) topo rev ch bl', DInvT bl Br → TopoInv bl topo rev → AliasSSAB bl →
+  ∀ (bl : Map Blob) topo rev ch bl', DInvT bl → TopoInv bl topo rev → AliasSSAB bl →
     removeHops fuel bl rev topo = some (ch, bl') → DefOnceB bl'
 
 theorem hopsSSA_of {fuel : Nat} (h : HopsOnce Map fuel) : HopsSSA Map fuel :=
-  fun {_} bl topo rev ch bl' hd hi hs hh =>
+  fun bl topo rev ch bl' hd hi hs hh =>
     ⟨h bl topo rev ch bl' hd hi hs hh, ssk_hops_first (hops_blocks hi.1.1 hi.1.2.1 hh) hs.2⟩
 
 /-- **`+optimize` keeps the code** on blocks with `DInvS`, given the field

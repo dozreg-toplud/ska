@@ -101,8 +101,8 @@ stays: `+alias` crashes on a jump argument with no definition
 (`tools/hoon/aliasundef.hoon`). -/
 theorem optTotal_of_inv {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)}
     (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn s.nargs s.blocks) : OptTotal s :=
-  opt_gate_totalN_of s (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs)
-    hI hJ hR
+  opt_gate_totalN_of s (fun _ _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl)
+    (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs) hI hJ hR
 
 section
 variable {S : Type} [Comp.HoonSet S]

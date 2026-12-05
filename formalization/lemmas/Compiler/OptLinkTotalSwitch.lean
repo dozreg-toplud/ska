@@ -337,8 +337,8 @@ theorem switchChains_some {ρ : Nat → Nat} {L : List Nat} {bl : Map Blob} (hI 
     fun o ho => ⟨hok.2.2.1 o ho, hf o (hI.keys o (hok.2.2.1 o ho))⟩
 
 /-- **`SwitchRet`**, for a fuel above the rank of every member of `L`. -/
-theorem switchRet_of {sfuel : Nat} {ρ : Nat → Nat} {L : List Nat} (hf : ∀ o ∈ L, ρ o < sfuel) :
-    SwitchRet (Map := Map) sfuel ρ L :=
+theorem switchRet_of {sfuel : Nat} {ρ : Nat → Nat} {L : List Nat} (hf : ∀ o ∈ L, ρ o < sfuel)
+    {J : Map Blob → Prop} : SwitchRet (Map := Map) sfuel ρ L J :=
   fun _ hI _ => switchChains_some hI hf
 
 end

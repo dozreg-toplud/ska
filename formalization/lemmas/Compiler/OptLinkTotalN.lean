@@ -182,16 +182,19 @@ theorem optimizeF_totalN (H : PassTotalN P ρ L N J) (s : Straight Map) (hN : s.
   refine ⟨F, Opt.withBlocks r bs, fun fuel hf => ?_⟩
   simp only [Opt.optimizeF, (hF fuel fuel hf hf).1, Option.bind_some, hbs, Option.map_some]
 
-/-- **`PassTotalN` at `TotInv`** (`DInvR` without the bracket of the trace
-hints) for the model of `+alias` (any `pick` that picks a member), the real
-`+trim-trace-hints` and the model of `+switch-chains`, given `ReadsKeep`;
-`+alias` returns by `aliasRetN_of`, `+switch-chains` by `hf`
-(`switchChains_some`). -/
+/-- **`PassTotalN` at `DInvR` with any clause `Br` on the trace hints** for
+the model of `+alias` (any `pick` that picks a member), the real
+`+trim-trace-hints` and the model of `+switch-chains`, given that the passes
+keep the invariants at `Br` (`hD`: `driverHypR_of` at the bracket,
+`driverTot_of` at `Br = fun _ => True`, i.e. `TotInv`), `SwitchRet` and
+`ReadsKeep`; `+alias` returns by `aliasRetN_of`. -/
 theorem passTotalN_of {P : Opt.Passes Map} {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
     (ha : P.alias = Opt.aliasM pick) (ht : P.trim = Opt.trimTraceHints) {sfuel : Nat}
-    (hsw : P.switch = Opt.switchChains sfuel) {ρ : Nat → Nat} {L : List Nat} {N : Nat}
-    (hf : ∀ o ∈ L, ρ o < sfuel) (hK : ReadsKeep P N Opt.TotInv) : PassTotalN P ρ L N Opt.TotInv where
-  drv := fun _ => Opt.driverTot_of hpick ha ht
+    (hsw : P.switch = Opt.switchChains sfuel) {ρ : Nat → Nat} {L : List Nat} {N : Nat} {Br : Map Blob → Prop}
+    (hD : ∀ fuel, Opt.DriverHyp fuel P (fun bl => Opt.DInvR bl Br) Opt.TopoInvR (fun _ _ => True))
+    (hS : SwitchRet (Map := Map) sfuel ρ L (fun bl => Opt.DInvR bl Br))
+    (hK : ReadsKeep P N (fun bl => Opt.DInvR bl Br)) : PassTotalN P ρ L N (fun bl => Opt.DInvR bl Br) where
+  drv := hD
   alias := fun bl topo rev hI hJ hR hT => by
     obtain ⟨⟨f, bl'⟩, e⟩ := Option.isSome_iff_exists.1 (aliasRetN_of pick hpick ρ L N bl topo rev hI hJ hR hT)
     obtain ⟨I', l', s'⟩ := aliasM_step hI hT e
@@ -199,7 +202,7 @@ theorem passTotalN_of {P : Opt.Passes Map} {pick : List Nat → Nat} (hpick : �
   trim := fun bl topo rev hI hJ hT => by
     obtain ⟨bl', e, I', l'⟩ := trim_step (rev := rev) hI hT.1.1
     exact ⟨bl', by rw [ht]; exact e, I', l'⟩
-  switch := fun bl hI _ => by rw [hsw]; exact switchChains_some hI hf
+  switch := fun bl hI hJ => by rw [hsw]; exact hS bl hI hJ
   keep := hK
 
 end
@@ -208,19 +211,25 @@ end
 
 open Pill Hoon in
 /-- **The pill's `+optimize` returns at `N = nargs`**: for the passes of the
-Hoon, on blocks with `StInv ρ L`, `TotInv` and `ReadsIn nargs`, given
+Hoon, on blocks with `StInv ρ L`, `DInvR` at any clause `Br` on the trace
+hints that the passes keep (`hD`) and `ReadsIn nargs`, given
 `ReadsKeep` at `nargs`, there are fuels and `s'` with `optimizeF` returning
 `s'`, and the pill's `+optimize` returns the noun of `s'`. -/
 theorem opt_gate_totalN_of {ρ : Nat → Nat} {L : List Nat} (s : Straight (TreapMap mugF))
+    {Br : TreapMap mugF Blob → Prop}
+    (hD : ∀ sfuel fuel, Opt.DriverHyp (Map := TreapMap mugF) fuel
+      ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ (fun bl => Opt.DInvR bl Br)
+      Opt.TopoInvR (fun _ _ => True))
     (hK : ∀ sfuel, ReadsKeep (Map := TreapMap mugF)
-      ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ s.nargs Opt.TotInv)
-    (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn s.nargs s.blocks) :
+      ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints, Opt.switchChains sfuel⟩ s.nargs
+      (fun bl => Opt.DInvR bl Br))
+    (hI : StInv ρ L s.blocks) (hJ : Opt.DInvR s.blocks Br) (hR : ReadsIn s.nargs s.blocks) :
     ∃ sfuel fuel s', Opt.optimizeF fuel ⟨Opt.aliasM (Ana.pickR FinMap), Opt.trimTraceHints,
       Opt.switchChains sfuel⟩ s = some s' ∧ nock (C optBody (C s.toNoun optC)) optBody = some s'.toNoun := by
   let sfuel := (L.map ρ).foldr max 0 + 1
   have hf : ∀ o ∈ L, ρ o < sfuel := fun o ho => by
     have : ρ o ≤ (L.map ρ).foldr max 0 := by
-      clear hK hI hJ hR
+      clear hD hK hI hJ hR
       induction L with
       | nil => cases ho
       | cons a l ih =>
@@ -230,7 +239,7 @@ theorem opt_gate_totalN_of {ρ : Nat → Nat} {L : List Nat} (s : Straight (Trea
         · exact Nat.le_trans (ih h) (Nat.le_max_right _ _)
     omega
   have H := passTotalN_of (Map := TreapMap mugF) (fun l hl => Ana.pickR_mem l hl) rfl rfl (sfuel := sfuel) rfl
-    hf (hK sfuel)
+    (hD sfuel) (switchRet_of hf) (hK sfuel)
   obtain ⟨F, s', hF⟩ := optimizeF_totalN H s rfl hI hJ hR
   exact ⟨sfuel, F, s', hF F (Nat.le_refl _), opt_gate_alias _ rfl (fun _ _ _ => rfl) sfuel (fun _ => rfl) F s s'
     (noLti_of_opt hJ.2.2.1) (hF F (Nat.le_refl _))⟩
