@@ -10,6 +10,7 @@ import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunStFive
 import lemmas.Compiler.CompRunStUnary
 import lemmas.Compiler.CompRunStSixAll
+import lemmas.Compiler.CompRunSoftMean
 import lemmas.Compiler.CompRunStHintD
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
@@ -828,23 +829,27 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     rw [runLCS2_n10] at h
     exact res_tenM ha V.res Q.res goal gs nex gs1 hi h
   | Nomm.mean p b q body k, dn, msup, ⟨⟨n, hk⟩, hcd, hsq, hs, hsp, hp, hq⟩, goal, hg, region => by
-    -- track K43: `%mean` with a constant (`comp_run_mean_no` at `MS`; `CmRest` from the parts, `cmRest_of`)
+    -- track K43: `%mean` with a constant (`comp_run_mean_no` at `MS`; `CmRest` from the parts, `cmRest_of`);
+    -- track K46: through the step `cmArgS` of the push of `nex-arg` (`runLCS2_mean`, `cmArgOk_S`, `cmArgRes_S`)
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS p false msup hp goal' (fun e => by cases e) region
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun e => by cases e) region
     have Qr : ResM MS (runLCS2 env snd msup q) region := fun goal' gs nex gs' hi e => (IHq goal').2 gs nex gs' hi e
     have Pr : ResM MS (runLCS2 env snd msup p) region := fun goal' gs nex gs' hi e => (IHp goal').2 gs nex gs' hi e
-    have e : ∀ gs : GenSf (TreapMap mugF),
-        runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.mean p b q body k) goal region gs
-          = cmCase MS (runLCS2 env snd msup) snd p q b body (some n) NeedOrd.none goal region gs :=
-      fun gs => by simp only [runLCS2, hk, hsp, if_true]; rfl
+    have hb : (match meanKonst env b k with | some _ => some NeedOrd.none | Option.none => env.need b)
+        = some NeedOrd.none := by rw [hk]
+    have hne : ∀ (gs : GenSf (TreapMap mugF)) x mono sup, MS.pre gs x → XN E msup x mono sup →
+        ∃ x0, Y x x0 ∧ MS.pre gs x0 ∧ CmNeed ctx (meanKonst env b k) b NeedOrd.none gs.g x x0 :=
+      fun gs x _ _ hx _ => ⟨x, (hYS msup).refl x, hx, by rw [hk]; exact ⟨rfl, rfl⟩⟩
+    have e := runLCS2_mean env snd msup (p := p) (q := q) (body := body) hb goal region
     refine ⟨fun gs hi => comp_run_mean_no MS h7 hcode env (R := runLCS2 env snd msup) snd (X := XN E msup)
-      (fun hX => Or.inr hX.2.1) p q b body k (some n) NeedOrd.none goal region gs hk (fun _ => hcd)
-      (fun h => by cases h) (fun x _ _ hx _ => ⟨x, (yOkM_S (hYS msup)).refl x, hx, rfl, rfl⟩) (e gs) hsq hs hsp
-      (yOkM_S (hYS msup))
+      (fun hX => Or.inr hX.2.1) p q b body k (meanKonst env b k) NeedOrd.none (cmArgS snd p b body NeedOrd.none region)
+      goal region gs rfl (fun _ => hcd) (fun _ _ _ _ hX => hX.2.1) (hne gs) (congrFun e gs) hsq (yOkM_S (hYS msup))
+      (cmArgOk_S h7 (yOkM_S (hYS msup)) p q b body k region NeedOrd.none hs)
       (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => cmRest_of (M := MS) (fun goal' gs' hi' => (IHq goal').1 gs' hi') Qr
-        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr hi ea e0 e1), fun gs nex gs1 hi h' => ?_⟩
-    rw [e gs] at h'
-    exact res_cmFrom Qr Pr goal gs nex gs1 hi h'
+        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr (cmArgRes_S snd p b body NeedOrd.none region) hi ea e0 e1),
+      fun gs nex gs1 hi h' => ?_⟩
+    rw [e] at h'
+    exact res_cmFrom Qr Pr (cmArgRes_S snd p b body NeedOrd.none region) goal gs nex gs1 hi h'
   | Nomm.n0 ax, dn, msup, _, goal, hg, region =>
     ⟨fun gs hi => crxts_n0 h7 env snd msup (hYS msup).refl ax goal region gs
         (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) 0),
