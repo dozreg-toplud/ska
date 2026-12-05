@@ -58,6 +58,15 @@ Y = lambda v: v == 0
 TAGS = ('case', 'x4m', 'x4l', 'x4c', 'x4d', 'x4e', 'i25e', 'i25x', 'i25s', 'i25d', 'i19s', 'x8g')
 MODES = {RC.atom(t): t for t in ('may', 'must', 'done')}
 NE = 'not evaluated'
+# Track K54: a callee the pill NEVER COMPILED (no `nary.cache` entry after the case).  The pill reads
+# no need there: the call is DROPPED (the test of the drop stands before `+callee-need`, Hoon line
+# 3964) or is at a CELL memo key (`[this+~ gen]`, line 3985).  The Lean classes ask there `D c`, which
+# is the domain of the SCC table (`InSc sc`: a theorem, `calleeLow_tab`), and a need of the MODEL's
+# table (`SoftCallStat` off a cell key; `SweepStat.run` at every key): the model's totality (M2) at a
+# bell the pill did not reach, which the pill's table cannot evaluate.  The twin read both as "an
+# entry of `nary.cache`" and counted such pairs OUTSIDE (new sets: 4 + 3 + 9 pairs, 7 calls, 5 callees).
+UNREACHED = ('M2 at an UNREACHED callee: a need of the model\'s table at a callee the pill never compiled '
+             '(dropped call or cell memo key)')
 
 # ---------------------------------------------------------------- the gate library
 N6R = '    ~&  [%n6r (mug func) (mug c) row (~(has by nary.cache) c) =(c func)]\n'
@@ -92,7 +101,9 @@ def onestat(nm, dyn, drop, member, ends):
     means = [x for x in ns if x[0] == 'mean']
     ne = set()
 
-    def below_ok(c, d_end, ned_sur):
+    read = {d['c'] for d in dyn if d['key'] != 2}      # the callees whose need the compile READ
+
+    def below_ok(c, d_end, ned_sur, cell=False):
         # OneCallOk's first case: `D c` (an entry of the table) and the need / sure need read are
         # the table's; its second case: `c` a member (the reads are the loop state's by definition)
         if member(c):
@@ -101,7 +112,12 @@ def onestat(nm, dyn, drop, member, ends):
             ne.add('OneCallOk: D c / envb reads env (no table printed)')
             return None
         if d_end is None:
-            return 'OneCallOk: D c (no table entry of the callee after the case)'
+            if cell:        # nothing is asked of the need at a cell key, and `D c` is a theorem
+                return None
+            if c not in read:
+                ne.add(UNREACHED)
+                return None
+            return 'OneCallOk: D c (no table entry of the callee after the case, and the compile READ its need)'
         if ned_sur is not None and d_end != ned_sur:
             return 'OneCallOk: envb.need / envb.sure at c are not the table\'s'
         return None
@@ -113,20 +129,25 @@ def onestat(nm, dyn, drop, member, ends):
         for d in dyn:
             if d['hot']:
                 return 'OneCallOk: a ring with a hot driver'
-            r = below_ok(d['c'], d['end'], (d['ned'], d['sur']) if d['key'] != 2 else None)
+            r = below_ok(d['c'], d['end'], (d['ned'], d['sur']) if d['key'] != 2 else None, d['key'] == 2)
             if r:
                 return r
         for d in drop:
-            r = below_ok(d['c'], d['end'], None)
+            r = below_ok(d['c'], d['end'], None, d['key'] == 2)
             if r:
                 return r
         return None
 
-    def need_at(c, end):
+    def need_at(c, end, cell=False):
         if member(c):
             return True
         if not ends:
             ne.add('a need at the callee (no table printed)')
+            return True
+        if end is None and cell:        # the hinted class asks no need at a cell key either (`hintKeyBells`)
+            return True
+        if end is None and c not in read:
+            ne.add(UNREACHED)
             return True
         return end is not None
 
@@ -161,7 +182,7 @@ def onestat(nm, dyn, drop, member, ends):
         d1 = one_call_ok()
     if d1 is None:
         for x in calls:
-            if x[3][0] != 0 and not need_at(x[3][1]['c'], keyed_ends.get(x[3][1]['c'])):
+            if x[3][0] != 0 and not need_at(x[3][1]['c'], keyed_ends.get(x[3][1]['c']), x[3][0] == 2):
                 d1 = 'hintKeyBells: a need at a memo-keyed callee'
                 break
     if d1 is None:
@@ -320,7 +341,9 @@ def sweepstat(w):
     if w['outn'] is None:
         ne.add('ShapeOKQT: a need at an outside callee (no %done run of the member followed)')
     elif not w['outn'] or not set(w['outs']) <= w['doneouts']:
-        return 'ShapeOKQT: a need at an outside callee', ne
+        # track K54: an outside callee with no entry at the end of the `%done` run was compiled in no
+        # pass, so no pass read its need
+        ne.add(UNREACHED)
     if c.get('jet', (0, 0))[1]:
         return 'ShapeOKQT: xs.jet c = false', ne
     if c.get('soft', (0, 0))[1]:
@@ -372,6 +395,23 @@ def summ(args):
                     sum(1 for c in mm for x in R1.nodes(c['nm']) if x[0] == 'n2' and x[3] and x[3][1]['ins']),
                     sum(1 for c in mm for d in c['dyn'] if d['sof'] and any(
                         x[0] == 'n2' and x[3] and x[3][1]['ins'] and x[3][1]['c'] == d['c'] for x in R1.nodes(c['nm'])))))
+            if kind == 'mem':
+                # track K54 (F.2): `SofIsTest` at a member's keyless call to a MEMBER.  The pill tests `sof` at the
+                # sure need it READS at the call (`b-sur`, the print `%x4c`); the model fact is that this is the
+                # callee's FINAL `sure.cache` entry (the table `%x4e` after the case): the final pass leaves the
+                # sweeps' entries as they are (line 3556, `?:  done  u.was`)
+                mc = [(c, d) for c in res for d in c['dyn'] if d['key'] == 0 and any(
+                    x[0] == 'n2' and x[3] and x[3][1]['ins'] and x[3][1]['c'] == d['c'] for x in R1.nodes(c['nm']))]
+                noend = [(c, d) for c, d in mc if d['end'] is None]
+                bad = [(c, d) for c, d in mc if d['end'] is not None and d['end'][1] != d['sur']]
+                P('  F.2, keyless compiled calls of a member to a MEMBER: %d (sof & %d; in %d compiles); the sure need '
+                  'read is the final `sure.cache` entry at %d, DIFFERENT at %d, no end entry at %d' % (
+                      len(mc), sum(1 for c, d in mc if d['sof']), len({(c['s'], c['b'], c['frame']) for c, d in mc}),
+                      len(mc) - len(bad) - len(noend), len(bad), len(noend)))
+                for c, d in bad[:5]:
+                    P('    DISAGREEMENT (F.2): case %s, S %d, bell %d, callee %d, sof %s, the need read %s the final one' % (
+                        c['case'], c['s'], c['b'], d['c'], '&' if d['sof'] else '|',
+                        'IS' if d['end'][0] == d['ned'] else 'IS NOT'))
             grp = defaultdict(list)
             for c in out:
                 grp[(c['d1'], c['d2'])].append(c)

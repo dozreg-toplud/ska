@@ -3,6 +3,17 @@ links are theorems (`OneStat`, `MemDoneStat`, `SweepStat`: K36; `OneTabCls` / `O
 compiler opens on the registered corpus (`regcorpus.py`, the set `all` = boot + 25 cases, one state), and on
 `loopscc.hoon`, `loopmem.hoon`, `covmin.hoon`.  Commands: the docstring of `cov.py` (two runs on `all`, 2 min
 each; the tallies under `heavy.sh 4G`).
+EVALUATED AGAIN by track K54, 2026-12-05 (`gate.sh k54b`), after two changes of the twin `cov.py` (no class changed).  (1) F.2: the
+member summary has one line more, "F.2, keyless compiled calls of a member to a MEMBER": the sure need the test `sof` reads (`%x4c`)
+against the entry of `sure.cache` at the callee after the case (`%x4e`); on `all` EQUAL at 1,458 of 1,458 calls (248 with `sof` `&`),
+on the new sets (`mutsoft`, `mutual`, `zero`, `call`; a scratch run of K54) at 77 of 77.  (2) A callee the pill NEVER COMPILED (no
+`nary.cache` entry after the case: the call is DROPPED, or is at a CELL memo key) was counted OUTSIDE ("OneCallOk: D c", "a need at
+an outside callee"); the Lean classes ask there `D c` of the SCC table (a theorem, `Glue.calleeLow_tab`) and a need of the MODEL's
+table, which is the model's totality at a bell the pill did not reach.  Such a pair is now inside with the note NOT EVALUATED
+"M2 at an UNREACHED callee" (nothing is asked at a cell key of a `%done` compile); a compiled call that READ a need with no entry
+stays OUTSIDE.  On `all` no pair has the note and every count is K53's; on the new sets the note is at `OneStat` 4 / 91,
+`MemDoneStat` 1 / 68, `SweepStat` 9 / 195 pairs (7 calls, 5 callees; the old twin said OUTSIDE 4, 3, 9), outside 0.  The evaluation
+files are K53's but for the F.2 lines.  The bodies below are K50's.
 EVALUATED AGAIN by track K53, 2026-12-05 (`gate.sh k53a`), after `OneStat` and `OneTabCls` became ONE class each: the Lean
 definitions are the soft class (the hinted disjunct is gone; it is inside as a theorem, `Compiler.oneStat_of_hinted`,
 `Glue.oneTabCls_of_hinted`), and the need the class asks at a direct call is `memoNeed k ..` (nothing at a CELL memo key).  The twin

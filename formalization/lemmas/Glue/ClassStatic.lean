@@ -24,6 +24,25 @@ namespace Glue
 
 open Nock Ana Bake PokeM Compiler Pill Hoon AnnotSF SccLoop
 
+/-- **The table has a need at every direct callee and trap of the nomm of `+inlined`** (K52's M1 at
+the table; track K54: taken out of `oneCls_of_states`, the member classes read it too): a one-bell
+callee has one by definition (`tabNeed_done`), a callee of a swept SCC has one where the model's
+loop on its SCC answers (`hst`, the fact of kind M2; `tabNeed_some`).  NOTE (K54's finding): `hst`
+is asked at EVERY callee, also at one the pill never compiles (a dropped call, a cell memo key). -/
+theorem tabNeed_inl (cf : Nat) {L : LongB FinMap} {h : Noun} {b : Bell} {nm : Nomm}
+    (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
+    (hbk : ∃ e, FinMap.get L.code b = some e) (hn : Compiler.inlSt L.code b.toNoun = some nm)
+    (hst : ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt cf L c = some s) :
+    ∀ c, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) →
+      ∃ nb, (tabOf cf).need L h c = some nb := by
+  intro c hc
+  have hck := (calleeOf_inl cf hC hI hT (inlSt_inlOf hC hbk hn) hc).2
+  cases hd : doneT L c with
+  | true => exact tabNeed_done cf L h hd
+  | false =>
+    obtain ⟨s, hs⟩ := hst c hck hd
+    exact tabNeed_some cf L h hs (mem_sccL.2 ⟨hck, Compiler.Reach.refl c, Compiler.Reach.refl c⟩)
+
 open Classical in
 /-- **`OneCls` at every key of the code table** (track K53): K52's 4.2 assembled.  `hst` is the
 one hypothesis that is not an invariant of the reached states: the model's loop on a swept SCC
@@ -36,15 +55,7 @@ theorem oneCls_of_states (cf : Nat) {L : LongB FinMap} {COLE h : Noun} {b : Bell
     (hst : ∀ c, (∃ e, FinMap.get L.code c = some e) → doneT L c = false → ∃ s, tabSt cf L c = some s) :
     OneCls cf L COLE h b := by
   intro e nm he hn
-  have hneed : ∀ c, ((∃ key, (c, key) ∈ Comp.callInfos nm) ∨ c ∈ Comp.trapBells nm) →
-      ∃ nb, (tabOf cf).need L h c = some nb := by
-    intro c hc
-    have hck := (calleeOf_inl cf hC hI hT (inlSt_inlOf hC hbk hn) hc).2
-    cases hd : doneT L c with
-    | true => exact tabNeed_done cf L h hd
-    | false =>
-      obtain ⟨s, hs⟩ := hst c hck hd
-      exact tabNeed_some cf L h hs (mem_sccL.2 ⟨hck, Compiler.Reach.refl c, Compiler.Reach.refl c⟩)
+  have hneed := tabNeed_inl cf (h := h) hC hI hT hbk hn hst
   refine oneTabCls_of_noAx0 (Compiler.inlSt_noAx0 hax hn) ?_
   have h0 := hintAll_of_bells (R := fun c => ∃ nb, (tabOf cf).need L h c = some nb)
     (T := fun c => ∃ nb, (tabOf cf).need L h c = some nb) nm Option.none
@@ -320,6 +331,117 @@ theorem sweepOK_of_low {env : Comp.CallEnv} {env' : Comp.ShapeEnv} {CODE : Noun}
         (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)))
       (fun c k hl _ ht _ => hmem c (Or.inr ht) hl) nm Option.none (fun _ _ => trivial) (fun c hc => hc) hE)
 
+/-! ## The summary theorems of the member classes (track K54, aim 4)
+
+One theorem per class, in the form of `oneCls_of_states`: the class at a pair from
+* STATE FACTS AND CHOICES that are theorems at the table's witnesses: the gate `+inlined`
+  (`inlGateSt_reached`), `CodeAna` (`codeAna_of_good`), the fields `sccEq`, `envEq`, `codEq`,
+  `ring`, `hot` of `NestLoopLeaves`, `EnvFrom`, `Above` of the tower, `Bake.NoAx0` of the nomm
+  (`inlSt_noAx0`), code entries of its callees and traps (`codeOf_inl_tab`), the field `low`
+  (`nestLow_tab`), and the choices `snd`, `xs.jet`, `sof` (`hsof`: the gate's `sof` is `sofTest` at
+  the callers' sure needs, `rfl` at that choice);
+* for `MemDoneStat`, ONE STATE FACT OF THE FINAL PASS (F.2, `hsure`): the entry of `sure.cache` at a
+  member is the callers' sure need.  It holds at every state of the model's final pass
+  (`final_pass_sure`), not at every state `s` (the leaf `LoopOwn.doneCall`
+  asks its record at every `s`: see the report of track K54);
+* THE MODEL'S TOTALITY (M2), named: `hneed` (a need of the callers' environment at the callees
+  that are not members: at the table `tabNeed_inl`, i.e. the loop's totality at the callees),
+  `hrun` (the member's run on the fixed soft model answers, and the finish `MemFinS2`), `hlaze`
+  (the model's `+run-shape` answers). -/
+
+/-- **THE GATE'S CHOICE OF `sof`** (track K54, F.2 (d)): the test of an environment `envOf` (the
+table's `envTab` is one, at any `sof`) whose `sof` is `sofTest` with `+sound` of the code table, the
+flags of the code table and the environment's own sure needs IS the test, at every call.  This is
+`hsof` of `memDoneStat_of_states`; no fact of the final pass is in it (`sofIsTest_tab`, for the
+table's own masked test, needs L1 `FinalStillT`). -/
+theorem sofIsTest_envOf (CODE COLE : Noun) (need : Bell → Option NeedOrd) (sure : Bell → NeedOrd)
+    (ms : Option Nomm) (p q : Nomm) (c : Bell) (nb : NeedOrd) :
+    SofIsTest (envOf CODE COLE need sure (sofTest (sfSnd CODE) (Compiler.codeOf CODE) sure)) CODE ms p q c nb := rfl
+
+open Comp in
+/-- **`MemDoneStat` AT A PAIR FROM STATE FACTS, F.2 AND THE MODEL'S TOTALITY** (track K54). -/
+theorem memDoneStat_of_states {st : PSt} {env : Comp.CallEnv} {SC0 CODE JETS CALLS JH COLE : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {S : Noun} {r : RealCfg} {xs : ShapeX}
+    {order : List Noun} {kids : Noun → List Noun} {s : St Noun NeedOrd} {b : Noun}
+    {nm : Nomm} {cape : Cape} {DATA FOL : Noun} {fuel : Nat}
+    (hgate : ∃ (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (single : Bell → Bool) (CALL : Noun),
+      InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl)
+    (hana : CodeAna CODE) (hsnd : snP st.long = sfSnd CODE)
+    (hrs : r.scc = tapList S) (hre : r.env = env) (hef : EnvFrom env CODE COLE)
+    (hring : env.ring = ringOf COLE)
+    (hhot : ∀ (b : Bell) (u : Noun), ringOf COLE b = some u → getF mugF u JH = some (A 0))
+    (hsof : ∀ ms p q c nb, SofIsTest env CODE ms p q c nb)
+    (hb : b = C (C cape.toNoun DATA) FOL) (hinl : inl b = some nm) (hinfo : r.info b = ⟨nm, cape, DATA, fuel⟩)
+    (hn : NoAx0 nm)
+    (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
+    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c)
+      Option.none nm)
+    (hsure : ∀ c : Bell, c.toNoun ∈ r.scc → c ∈ callBells nm → s.sure c.toNoun = some (env.sure c))
+    (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, env.need c = some nb)
+    (hrun : ∃ (nex : NextL CSet) (g1 : GenSf (TreapMap mugF)),
+      runLCS2 (envDoneS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s) (sfSnd CODE) Option.none nm
+        (CGoalL.done : CGoalL CSet) [] (GenSf.ofGen gen0) = some (nex, g1) ∧
+      MemFinS2 { r with laze := lazeReal xs } (sfSnd CODE) order kids s b cape DATA FOL nm fuel nex g1) :
+    MemDoneStat st env SC0 CODE JETS CALLS JH inl ht D h S r xs order kids s b := by
+  subst hre
+  obtain ⟨nex, g1, hr, hf⟩ := hrun
+  have hR : ∀ c : Bell, (c ∈ callBells nm ∨ c ∈ trapBells nm) →
+      (c.toNoun ∈ r.scc ∨ ∃ nb, r.env.need c = some nb) := fun c hc => by
+    by_cases hm : c.toNoun ∈ r.scc
+    · exact Or.inl hm
+    · exact Or.inr (hneed c hc hm)
+  have h0 := hintAll_of_bells
+    (R := fun c => c ∈ callBells nm ∧ (c.toNoun ∈ r.scc ∨ ∃ nb, r.env.need c = some nb))
+    (T := fun c => c.toNoun ∈ r.scc ∨ ∃ nb, r.env.need c = some nb) nm Option.none
+    (fun c hc => ⟨hc, hR c (Or.inl hc)⟩) (fun c hc => hR c (Or.inr hc))
+  refine ⟨hgate, hana, hsnd, nm, cape, DATA, FOL, fuel, nex, g1, hb, hinl, hinfo, ?_, hr, hf⟩
+  refine oneStat_mem (r := { r with laze := lazeReal xs }) (env := r.env) (COLE := COLE) hrs rfl hef hring hhot hn
+    hcode hlow ?_
+  exact hintAll_and
+    (fun ms p q c k a _ => by
+      obtain ⟨hcb, a⟩ := a
+      refine ⟨?_, fun _ nb _ => ?_⟩
+      · rcases a with a | ⟨nb, hnb⟩
+        · exact Or.inl a
+        · refine Or.inr ?_
+          show ∃ nb, memoNeed k (r.env.need c) = some nb
+          rw [hnb]
+          rcases k with _ | (x | ⟨x, y⟩) <;> exact ⟨_, rfl⟩
+      · refine sofIsTest_done ?_ (hsof ms p q c nb)
+        by_cases hm : c.toNoun ∈ r.scc
+        · exact envDoneS2_sure_mem (r := { r with laze := lazeReal xs }) hm (hsure c hm hcb)
+        · exact envDoneS2_sure_below (r := { r with laze := lazeReal xs }) hm)
+    (fun c k a _ => Or.inr a) nm Option.none h0 h0
+
+open Comp in
+/-- **`SweepStat` AT A PAIR FROM STATE FACTS AND THE MODEL'S TOTALITY** (track K54): `RsClsF` and
+`CallCode` are `rsClsF_of_from` at the sweep's shape environment (its flags are the callers'
+`env.cod`, its nomms `xs.cod`), the per-call conjunct is `sweepOK_of_low`. -/
+theorem sweepStat_of_states {env : Comp.CallEnv} {SC0 CODE JETS CALLS JH COLE : Noun}
+    {inl : Noun → Option Nomm} {ht : Noun → Nat} {D : Bell → Prop} {h : Nat} {P Pf : Noun → Prop} {r : RealCfg}
+    {xs : ShapeX} {order : List Noun} {kids : Noun → List Noun} {mode : Mode} {top : Noun → NeedOrd}
+    {s : St Noun NeedOrd} {b : Noun} {nm : Nomm} {cape : Cape} {DATA FOL : Noun} {fuel : Nat}
+    (hgate : ∃ (code : Bell → Option Nomm) (calls : Bell → Bell → Bool) (single : Bell → Bool) (CALL : Noun),
+      InlGateSt code calls single CODE JETS CALLS CALL JH SC0 inl)
+    (hana : CodeAna CODE) (hre : r.env = env) (hef : EnvFrom env CODE COLE)
+    (hxc : xs.cod = nommOf CODE) (hjet : ∀ c, xs.jet c = false) (hab : Above ht h P Pf)
+    (hb : b = C (C cape.toNoun DATA) FOL) (hinl : inl b = some nm) (hinfo : r.info b = ⟨nm, cape, DATA, fuel⟩)
+    (hn : NoAx0 nm)
+    (hcode : ∀ c, c ∈ callBells nm ∨ c ∈ trapBells nm → ∃ v, Compiler.codeOf CODE c = some v)
+    (hlow : ShapeOKQT (fun _ _ c _ _ => CalleeLow r.scc ht D h c) (fun c _ => CalleeLow r.scc ht D h c)
+      Option.none nm)
+    (hneed : ∀ c, (c ∈ callBells nm ∨ c ∈ trapBells nm) → c.toNoun ∉ r.scc → ∃ nb, env.need c = some nb)
+    (hlaze : (lazeReal xs mode (envSw r xs order kids top s) ⟨nm, cape, DATA, fuel⟩).isSome = true) :
+    SweepStat env SC0 CODE JETS CALLS JH inl P r xs order kids mode top s b := by
+  subst hre
+  obtain ⟨h1, h2⟩ := rsClsF_of_from (env' := shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))
+    hana hef rfl hxc hn hcode
+  refine ⟨hgate, nm, cape, DATA, FOL, fuel, hb, hinl, hinfo, h1, h2, ?_, hlaze⟩
+  exact sweepOK_of_low hana hxc hjet hab hn (fun c hc => by
+    obtain ⟨v, hv⟩ := hcode c hc
+    obtain ⟨⟨V, hg, -⟩, -⟩ := codePure_of hef hv
+    exact ⟨V, hg⟩) hlow hneed
+
 #check @calleeLow_tab
 #check @nestLow_tab
 #check @codeOf_inl_tab
@@ -328,6 +450,14 @@ theorem sweepOK_of_low {env : Comp.CallEnv} {env' : Comp.ShapeEnv} {CODE : Noun}
 #check @sweepOK_of_low
 #print axioms nestLow_tab
 #print axioms sweepOK_of_low
+#check @tabNeed_inl
+#print axioms tabNeed_inl
+#check @sofIsTest_envOf
+#print axioms sofIsTest_envOf
+#check @memDoneStat_of_states
+#print axioms memDoneStat_of_states
+#check @sweepStat_of_states
+#print axioms sweepStat_of_states
 #check @oneCls_of_states
 #print axioms oneCls_of_states
 

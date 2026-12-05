@@ -28,7 +28,7 @@ What is LEFT, the hypothesis `hall`, one `HintAll` over the nomm:
 * (NOT in K52's M1 / M2; its 4.3 names it as an input) `SofIsTest` at each keyless direct call:
   the model's `sof` (the ONE function of the callers' environment, picked once per gate by whoever
   proves the leaves) is `sofTest` at the sure need the member run reads.  At a callee BELOW the
-  SCC that sure need is `env.sure c` (`sofIsTest_done_below`: the fact is about the callers'
+  SCC that sure need is `env.sure c` (`sofIsTest_done` at `envDoneS2_sure_below`: the fact is about the callers'
   environment alone, and holds by `rfl` for the choice `sof := sofTest (sfSnd CODE) env.cod
   env.sure`); at a MEMBER callee it is the loop state's entry of `sure.cache` or `[%none ~]`, so it
   says that the test at the state's view is the test at the table's final sure need.
@@ -102,17 +102,112 @@ theorem shapeOKQT_hintAll (Q : Nomm → Nomm → Bell → Option Noun → Option
     intro sup
     rcases info with _ | ⟨c, k⟩ <;> simp only [ShapeOKQT, HintAll, ihp, ihq]
 
-/-- **`SofIsTest` of a member run at a callee BELOW the SCC is `SofIsTest` of the callers'
-environment**: `envDoneS2` reads `r.env` there (`sofTest` reads the sure need of the callee only). -/
-theorem sofIsTest_done_below {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+/-- **`SofIsTest` of a member run is `SofIsTest` of the callers' environment wherever the run reads
+the callers' sure need at the callee** (`sofTest` reads the sure need of the callee only; track K54:
+generalized in place from "at a callee below the SCC", `sofIsTest_done_below`).  The premise holds
+at a callee below the SCC (`envDoneS2_sure_below`) and at a MEMBER callee whose `sure.cache` entry
+in the loop state is the callers' sure need (`envDoneS2_sure_mem`): F.2. -/
+theorem sofIsTest_done {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
     {kids : Noun → List Noun} {s : St Noun NeedOrd} {CODE : Noun} {ms : Option Nomm} {p q : Nomm} {c : Bell}
-    {nb : NeedOrd} (hc : c.toNoun ∉ r.scc) (h : SofIsTest r.env CODE ms p q c nb) :
+    {nb : NeedOrd} (hs : (envDoneS2 r snd order kids s).sure c = r.env.sure c)
+    (h : SofIsTest r.env CODE ms p q c nb) :
     SofIsTest (envDoneS2 r snd order kids s) CODE ms p q c nb := by
   unfold SofIsTest at h ⊢
-  have hs : (envDoneS2 r snd order kids s).sure c = r.env.sure c := by simp [envDoneS2, envView, hc]
   show r.env.sof _ p q c nb = sofTest (sfSnd CODE) r.env.cod (envDoneS2 r snd order kids s).sure _ p q c nb
   rw [h]
   simp only [sofTest, hs]
+
+/-- Below the SCC a member run reads the callers' sure need. -/
+theorem envDoneS2_sure_below {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} {s : St Noun NeedOrd} {c : Bell} (hc : c.toNoun ∉ r.scc) :
+    (envDoneS2 r snd order kids s).sure c = r.env.sure c := by simp [envDoneS2, envView, hc]
+
+/-- At a member whose entry of `sure.cache` in the loop state is the callers' sure need, a member
+run reads the callers' sure need (F.2: in the final pass the entry is the one the sweeps left, which
+the pass does not change, `member_done_sure`; the callers' environment holds the final one, the
+field `henv` of the leaves). -/
+theorem envDoneS2_sure_mem {r : RealCfg} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
+    {kids : Noun → List Noun} {s : St Noun NeedOrd} {c : Bell} (hc : c.toNoun ∈ r.scc)
+    (hs : s.sure c.toNoun = some (r.env.sure c)) :
+    (envDoneS2 r snd order kids s).sure c = r.env.sure c := by
+  rw [(envDoneS2_mem hc).2, hs]; rfl
+
+/-- **THE FINAL PASS LEAVES AN ENTRY OF `sure.cache` AS IT IS** (track K54, F.2; Hoon lines 3549 to
+3558: `?~  was  sur`, `?.  keep  sur`, `?:  done  u.was`): the `%done` compile of a member `b` with
+`keep` changes no entry of `sure` once `b` has one. -/
+theorem member_done_sure {B N : Type} [DecidableEq B] [DecidableEq N] (c : Cfg B N) (top : B → N) (b k : B)
+    (st : St B N) (h : (st.sure b).isSome = true) :
+    (member c top b Mode.done true st).2.sure k = st.sure k := by
+  obtain ⟨w, hw⟩ := Option.isSome_iff_exists.1 h
+  by_cases hk : k = b
+  · subst hk; simp [member, upd, hw, keptSur]
+  · simp [member, upd, hk]
+
+/-- **F.2, THE MODEL FACT: AT EVERY STATE OF THE FINAL PASS `sure.cache` IS WHAT THE SWEEPS LEFT**
+(track K54).  The final pass with `keep` is the fold of the `%done` compiles over the members
+(`final`); after any PREFIX `l` of it, from a state `st` with an entry at every member of `l`, every
+entry of `sure` is the entry of `st`.  So the test `sof` of a `%done` compile at a MEMBER callee
+(`+callee-sure`, line 4628: `(~(gut by sure.cache.gen) b-callee [%none ~])`) reads the entry the
+sweeps left, and that entry is the final one (`l` the whole SCC: `final_keeps` without its
+hypotheses on the sweeps).  The sweeps leave an entry at every member: `final_pass_sure`. -/
+theorem final_prefix_sure {B N : Type} [DecidableEq B] [DecidableEq N] (c : Cfg B N) (top : B → N) :
+    ∀ (l : List B) (st : St B N), (∀ b ∈ l, (st.sure b).isSome = true) → ∀ k,
+      (l.foldl (fun st b => (member c top b Mode.done true st).2) st).sure k = st.sure k := by
+  intro l
+  induction l with
+  | nil => intro st _ k; rfl
+  | cons b l ih =>
+    intro st h k
+    have hb := h b (List.mem_cons_self ..)
+    rw [List.foldl_cons, ih _ (fun b' hb' => by
+      rw [member_done_sure c top b b' st hb]; exact h b' (List.mem_cons_of_mem _ hb')) k]
+    exact member_done_sure c top b k st hb
+
+/-- A sweep step removes no entry of `sure`. -/
+theorem sweepStep_sure {B N : Type} [DecidableEq B] [DecidableEq N] (c : Cfg B N) (top : B → N) (st : St B N)
+    (b k : B) (h : (st.sure k).isSome = true) : ((sweepStep c top st b).sure k).isSome = true := by
+  unfold sweepStep
+  split
+  · show ((member c top b Mode.must (!free st b) st).2.sure k).isSome = true
+    by_cases hk : k = b
+    · subst hk; exact (member_ml_some c top k Mode.must _ st).2
+    · rw [(member_ml_ne c top b Mode.must _ st hk).2.1]; exact h
+  · exact h
+
+/-- The sweep loop removes no entry of `sure`. -/
+theorem loop_sure {B N : Type} [DecidableEq B] [DecidableEq N] (c : Cfg B N) (top : B → N) (k : B) :
+    ∀ (n : Nat) (st s : St B N), loop c top n st = some s → (st.sure k).isSome = true →
+      (s.sure k).isSome = true := by
+  intro n
+  induction n with
+  | zero => intro st s h; simp [loop] at h
+  | succ n ih =>
+    intro st s h hk
+    have hsw : ∀ (l : List B) (st : St B N), (st.sure k).isSome = true →
+        ((l.foldl (sweepStep c top) st).sure k).isSome = true := by
+      intro l
+      induction l with
+      | nil => intro st h; exact h
+      | cons b l ihl => intro st h; exact ihl _ (sweepStep_sure c top st b k h)
+    have h1 := hsw c.order st hk
+    simp only [loop] at h
+    split at h
+    · exact ih _ s h h1
+    · cases h; exact h1
+
+/-- **F.2 ON THE MODEL, COMPLETE** (track K54): the sweeps (`sweepsOf`: the `%may` sweep, then the
+loop) leave an entry of `sure` at every bell of `order`; so, where the members are in `order`, at
+every state of the final pass (after any prefix `l` of the SCC) the entry of `sure` at ANY bell is
+the one the sweeps left, and a member has one. -/
+theorem final_pass_sure {B N : Type} [DecidableEq B] [DecidableEq N] (c : Cfg B N) (fuel : Nat) (st0 sl : St B N)
+    (h : sweepsOf c fuel st0 = some sl) (hscc : ∀ b ∈ c.scc, b ∈ c.order) (top : B → N) (l : List B)
+    (hl : ∀ b ∈ l, b ∈ c.scc) :
+    (∀ k, (l.foldl (fun st b => (member c top b Mode.done true st).2) sl).sure k = sl.sure k) ∧
+      ∀ k ∈ c.scc, (sl.sure k).isSome = true := by
+  have hs : ∀ k ∈ c.order, (sl.sure k).isSome = true := fun k hk =>
+    loop_sure c _ k fuel _ sl h
+      (Compiler.foldl_member_sure_some c (fun _ => c.none) Mode.may false c.order st0 k (Or.inl hk))
+  exact ⟨final_prefix_sure c top l sl (fun b hb => hs b (hscc b (hl b hb))), fun k hk => hs k (hscc k hk)⟩
 
 open Comp in
 /-- **`OneStat` AT A MEMBER OF THE LOOP, FROM STATIC FACTS** (track K53, K52's M3; the member twin
@@ -237,7 +332,17 @@ theorem hintAll_of_bells {R T : Bell → Prop} :
 #check @hintAll_of_bells
 #check @hintAll_and
 #check @shapeOKQT_hintAll
-#check @sofIsTest_done_below
+#check @sofIsTest_done
+#check @envDoneS2_sure_below
+#check @envDoneS2_sure_mem
+#check @member_done_sure
+#print axioms member_done_sure
+#check @final_prefix_sure
+#check @final_pass_sure
+#print axioms final_pass_sure
+#print axioms final_prefix_sure
+#print axioms sofIsTest_done
+#print axioms envDoneS2_sure_mem
 #check @oneStat_mem
 #print axioms oneStat_mem
 
