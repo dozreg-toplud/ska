@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunSixAll
+import lemmas.Compiler.CompRunSixL
 
 /-! # `%6` under `%next` on a run state `M : RunSt` (track K42, 2026-12-05)
 
@@ -318,6 +319,135 @@ theorem sixNextSimpleCS_eq (cod : Bell → Option Bool) (rp rq rr : CGoalL CSet 
     (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
     sixNextSimpleCS cod rp rq rr p laz th region = sixNextSimpleM MS cod rp rq rr sixTailS p laz th region := rfl
 
+/-! ## The head on the way to `+kerf` or to the fork branch -/
+
+/-- **The head of `%6` when `+leap` gave `~` and the need with the bunt sure is not
+`+none-equivalent`**, at ANY answer `b` of the test of `+kerf` (`cr6TK`: at a soft map it reads
+`soft.gen`): `cr6K0` runs when it holds, `cr6F0` when it fails, `lep` pushed.  (`cr6k_head` and
+`cr6f_head` are this at `kerfTest` and a rest with no soft key.) -/
+theorem cr6_head_kf (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
+    (hLp : nock (C lp6Bat (C (C laz.toNoun (C q.toNoun r.toNoun)) (compCore g x ctx))) lp6Bat = some (A 0))
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false) (b : Bool)
+    (htk : nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore g x ctx))) cr6TK = some (loob b)) :
+    nock (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore g x ctx)) crDol
+      = nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+          (compCore g x ctx))) (if b then cr6K0 else cr6F0) := by
+  have hD := lp6_at
+  obtain ⟨s, fk, bd⟩ := laz
+  have hn := ne_all (Lazy.mk Sure.bunt fk bd)
+  simp only [Lazy.fork, Lazy.bond] at hne
+  rw [hne] at hn
+  simp only [CGoalL.toNoun, lazy_toNoun_mk] at hn hLp htk ⊢
+  simp only [Sure.toNoun, Sure.bunt, Need.toNoun, Tag.none, HoonSet.toNoun_empty] at hn
+  rw [Nomm.toNoun, cr_disp_n6, cr6_eq]
+  simp only [crSubj, compCore, Nomm.toNoun] at hLp htk ⊢
+  generalize comp.door = Dr at hD hLp htk ⊢
+  generalize s.toNoun = SN at hLp htk ⊢
+  cases b
+  · unfold cr6Head cr6NoLep cr6Lep cr6T2 cr6KF
+    simp [nock_exec, hD, lp6_arm, hLp, h7, compK_ne, ne_arm, hn, htk, loob]
+  · unfold cr6Head cr6NoLep cr6Lep cr6T2 cr6KF
+    simp [nock_exec, hD, lp6_arm, hLp, h7, compK_ne, ne_arm, hn, htk, loob]
+
+/-! ## The `+kerf` branch -/
+
+/-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
+def KerfAt (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) (ctx : Noun) : Prop :=
+  ∀ (x : GenRest) (s : M.σ) (n : NextL CSet), M.pre s x → LAll CrLok n.laz →
+    nock (C kerfBat (C (C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun)) (compCore (M.g s) x ctx))) kerfBat
+      = (kf n s).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun (M.g p.2) (M.out p.2 x))
+
+/-- **The `+kerf` branch** (`cr6K0`, `cr6K1`), on any run state: `+kerf` of the goal, the state put
+back, then `$` again on the goal `[%next (lazy-from-need this+pro) ~ out]`, given the link of that
+run (`cr6k_eq` with the state threaded; `R` is the case itself with less fuel). -/
+theorem linkM_sixKerf (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK)
+    (kf : NextL CSet → M.M (Nat × Nat)) (hKf : KerfAt M kf ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (s : M.σ) (hx : M.pre s x) (mono sup LEP : Noun) (hX : X x mono sup)
+    (hl : LAll CrLok laz) (R : Lazy CSet → Jmp → M.M (NextL CSet))
+    (hK : ∀ out pro s', kf ⟨laz, th⟩ s = some ((out, pro), s') → ∀ x1, M.pre s' x1 → X x1 mono sup →
+      ∃ x', Y x1 x' ∧ nock (crSubj mono (Nomm.n6 p q r).toNoun
+        (CGoalL.next (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)) (jmp0 out)).toNoun
+          (listNoun A region) sup (compCore (M.g s') x1 ctx)) crDol
+      = (R (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s').map
+          fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x'))) :
+    ∃ x', Y x x' ∧ nock (C LEP (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore (M.g s) x ctx))) cr6K0
+      = ((do let (out, pro) ← kf ⟨laz, th⟩
+             R (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) : M.M (NextL CSet)) s).map
+          fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
+  obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
+  have h15 := cr_ctx15 h7
+  have hkf := hKf x s ⟨laz, th⟩ hx hl
+  have hD := comp_kerf_at
+  simp only [compCore] at hkf
+  cases ek : kf ⟨laz, th⟩ s with
+  | none =>
+    rw [ek] at hkf
+    refine ⟨x, hYk.refl x, ?_⟩
+    simp only [crSubj, compCore, CGoalL.toNoun, Option.map_none] at hkf ⊢
+    generalize comp.door = Dr at hD hkf ⊢
+    unfold cr6K0
+    simp [nock_exec, hD, comp_kerf_arm, hkf, bind, StateT.bind, ek]
+  | some v =>
+    obtain ⟨⟨out, pro⟩, s'⟩ := v
+    rw [ek] at hkf
+    obtain ⟨hx1, hX1, hY1⟩ := hYk.step s' hx hX (hYk.refl x)
+    obtain ⟨x', hy', hr⟩ := hK out pro s' ek (M.out s' x) hx1 hX1
+    rw [goalK_noun] at hr
+    simp only [Option.map_some] at hkf
+    simp only [crSubj, compCore, CGoalL.toNoun] at hkf hr ⊢
+    generalize comp.door = Dr at hD hkf hr ⊢
+    refine ⟨x', hYk.trans hY1 hy', ?_⟩
+    unfold cr6K0 cr6K1
+    simp [nock_exec, hD, comp_kerf_arm, hkf, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hr, bind,
+      StateT.bind, ek]
+
+/-! ## The branch after `+leap` -/
+
+/-- **The branch after `+leap`** (`cr6L0` ... `cr6L3`), on any run state: `$` on the goal
+`gol.u.lep` (given its link, a model `R` of that run: the case itself with less fuel), the state
+put back, then the loop of `+copy` over `bys` (`cr6l_loop`, a step on the `Gen` alone), given the
+side conditions of the copies after every result of `R` (`cr6l_eq` with the state threaded). -/
+theorem linkM_sixLeap (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK) (x : GenRest) (s : M.σ)
+    (mono nomm goal region sup GR : Noun) (bys : List (Lazy CSet)) (R : M.M (NextL CSet))
+    (hRe : ∃ x1, Y x x1 ∧ nock (crSubj mono nomm GR region sup (compCore (M.g s) x ctx)) crDol
+      = (R s).map fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x1)))
+    (hC : ∀ nex s', R s = some (nex, s') → CopyChain (M.g s') nex bys) :
+    ∃ x', Y x x' ∧ nock (C (C (A 0) (C GR (listN (bys.map Lazy.toNoun))))
+        (crSubj mono nomm goal region sup (compCore (M.g s) x ctx))) cr6L0
+      = ((do let nex ← R; M.lift (copyAll nex bys) : M.M (NextL CSet)) s).map
+          fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
+  obtain ⟨x1, hy1, hRe⟩ := hRe
+  refine ⟨x1, hy1, ?_⟩
+  cases eR : R s with
+  | none =>
+    rw [eR] at hRe
+    simp only [crSubj, compCore, Option.map_none] at hRe ⊢
+    generalize comp.door = Dr at hRe ⊢
+    unfold cr6L0
+    simp [nock_exec, cr_bat_dol, hRe, bind, StateT.bind, eR]
+  | some v =>
+    obtain ⟨nex, s'⟩ := v
+    rw [eR] at hRe
+    have hl := cr6l_loop h7 (M.out s' x1) mono nomm goal region sup (C (A 0) (C GR (listN (bys.map Lazy.toNoun))))
+      bys nex (M.g s') (hC nex s' eR)
+    simp only [Option.map_some] at hRe
+    simp only [crSubj, compCore] at hRe hl ⊢
+    generalize comp.door = Dr at hRe hl ⊢
+    generalize listN (bys.map Lazy.toNoun) = BN at hl ⊢
+    unfold cr6L0 cr6L1 cr6L2 cr6L3
+    rw [cr6la2_eq]
+    cases ec : copyAll nex bys (M.g s') with
+    | none =>
+      rw [ec] at hl
+      simp [nock_exec, cr_bat_dol, hRe, hl, bind, StateT.bind, eR, RunSt.lift_apply, ec]
+    | some w =>
+      rw [ec] at hl
+      simp [nock_exec, cr_bat_dol, hRe, hl, bind, StateT.bind, eR, RunSt.lift_apply, ec, M.g_up, M.out_up]
+
 end Compiler
 end Formalization
 
@@ -328,3 +458,8 @@ end Formalization
 #check @Formalization.Compiler.linkM_sixNextSimple
 #check @Formalization.Compiler.sixNextSimpleCS_eq
 #print axioms Formalization.Compiler.linkM_sixNextSimple
+#check @Formalization.Compiler.cr6_head_kf
+#check @Formalization.Compiler.linkM_sixKerf
+#check @Formalization.Compiler.linkM_sixLeap
+#print axioms Formalization.Compiler.linkM_sixKerf
+#print axioms Formalization.Compiler.linkM_sixLeap
