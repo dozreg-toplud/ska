@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE CONSTANT `%mean` IS IN THE SOFT CLASS; THE COMPUTED TRAP IS EXECUTED AND LINKED IN PART; THE
+  MANIFEST IS REPAIRED (track K44, 2026-12-05, `reports-2026-12-05/track-K44.md`; its section 9
+  is the current table of `+run` cases with no clause, its 4.5 the ordered list of what the
+  computed trap still takes).  MANIFEST: the rows `runr` and `runhintr` failed since K42 reworded
+  the template `six_f_runs` (`Compiler/CompRunSixF.lean`); the generators count words of the
+  template's text, docstring included, and a failing row hides the rows behind it.  Repaired by
+  the docstring; five generated copies regenerated.  CONSTANT `%mean`: `softForm` has the line
+  `mean p _ q _ k => kp && k.isSome && softForm kp false p && softForm kp false q`; the soft
+  disjunct of `OneStat` and of `OneTabCls` asks the `meanKonst` test (it asked `True`), and
+  `OneStat` asks `CodePure` at `meanBells`; `softChain_form`, `softChainOk2_of_shape` take `hM`,
+  `hN`.  So the classes grew at the shape and ask more at a `%mean`; no pair that was inside
+  fell out.  COMPUTED TRAP: EXECUTED FIRST on a registered scratch run
+  (`scratch-2026-12-05/track-k44/regy.py`, cases `y1` to `y6`, 606 records, NOT committed
+  guards): the model `runLCS2` has the case at both answers of `+sound` and agrees with the
+  pill.  Linked: `cm_n10`, `cm_n7`, `cm_n5` (`Compiler/CompRunHintMeanNo.lean`) generalized in
+  place over the trap's need `bned`.  NOT in the class.  OPEN (its 4.3, unconfirmed, with track
+  X9): at 11 of the 606 records (a bell in the closure of `mug`, no `%mean`, `softForm` true)
+  the CHECK's model run has 3 soft entries where the pill has 2; the guess is the check's
+  per-callee `sof` (`SoftCheck.sofOf`) against the compiler's per-call `sof`.  The committed
+  guards hold no such record; no theorem reads a per-callee `sof`.
+  Counts of `cov.py` on `all`, outside, K43 → K44: `OneStat` 9 → 7 of 496, `MemDoneStat`
+  24 → 19 of 554, `SweepStat` 0 of 1,768, `OneTabCls` 27 → 20 of 1,651.  `full17_top` unchanged.
 - THE KEY ROWS OF `hD`: THE `inl.cache` CLAUSE IS A THEOREM; THE `sure.cache` CLAUSE HAS NO SOURCE
   IN THE PROVED LINKS (track D1, 2026-12-05, `reports-2026-12-05/track-D1.md`; rows 4, 6 of 10.2
   and note 10.4 (a) are STALE after this item).  EXECUTED on the registered corpus
