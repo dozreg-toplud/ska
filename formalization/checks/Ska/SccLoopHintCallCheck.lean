@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopHintRegCheck
 import checks.Ska.SccLoopHintCallData
+import checks.Ska.SccLoopHintMutualData
 
 /-! # The three forms of `%2` at a NON-EMPTY soft map, in the REGISTERED corpus (track X11, TEST ONLY)
 
@@ -210,5 +211,41 @@ or direct form of these stands in the position of the goal of the whole at a non
     | some d => keyCells d.nm > 0 && memoOps g.d > 0 && (forms g).any fun (x, s, _) => x % 10 == 1 && s
     | Option.none => false).map (fun (g, i) => (i, g.d.cs)) =
   [(159, "f1"), (163, "f2"), (224, "k19"), (286, "k44"), (375, "k83"), (379, "k84")]
+
+/-! ## The set `mutual` (track X11 aim 4): two members that call each other, poked member by member
+
+`regcorpus.py` `MUTUAL_CASES`: a core `c` (`=>  +`, so its bells do not depend on the case) of two
+arms `ev`, `od` that call each other (the two-bell SCC of `tools/hoon/hitscc.hoon`), poked through
+`ev` (`mu1`) and through `od` (`mu2`); `mu3`, `mu4` the same with a cell argument that `ev` takes
+apart and `od` passes the atom `5` for.  Dump `tools/hoon/regmutualhintdump.txt`, data
+`SccLoopHintMutualData.lean` (MANIFEST `hintmutualdata`).  The registered driver empties the caches
+before each case, so the second member's poke compiles the SCC again (a miss); the HIT is
+`hitscc.hoon`'s and makes no `%done` record. -/
+
+def tabU : List (Noun × Nomm × Bool) := tabOf HintMutualData.codes
+def sndU : Nomm → NeedOrd → Bool := sndOf tabU
+def regsU : List RegRec := HintMutualData.regs
+def envU (g : RegRec) : DoneRec → Dec → CallEnv := envR tabU (some (ringsOf g))
+
+/-- the records of a member of a multi-bell SCC: `(index, case, bell mug)` -/
+def multiU : List (Nat × String × Nat) :=
+  (regsU.zipIdx.filter fun (g, _) => g.d.mem.length ≥ 2).map fun (g, i) => (i, g.d.cs, g.d.b)
+
+/-! 59 `%done` compiles (the 4 cases and the sweep `k0`..`k11`), no soft entry (`mu3`, `mu4` make
+none), no ring.  The two members of each core (bells 2124530805 and 1993201241 of `mu1`/`mu2`'s
+core, 2116618082 and 1644499529 of `mu3`/`mu4`'s) are compiled as members of their two-bell SCC by
+EACH case, whichever member it pokes, and again by the sweep: 26 member records. -/
+
+#guard regsU.length = 59
+#guard tabU.length = HintMutualData.codes.length
+#guard regsU.all ringFlagOk
+#guard (regsU.filter fun g => !(softBells g.d).isEmpty).length = 0
+#guard regsU.all fun g => oneConjG (envU g) sndU g.d == [true, true, true, true, true, true, true, true]
+#guard regsU.all fun g => finOkG (envU g) sndU g.d == 0
+#guard multiU.length = 26
+#guard (multiU.filter fun (_, c, _) => c.startsWith "mu").map (fun (i, c, b) => (i, c, b)) =
+  [(1, "mu1", 2124530805), (2, "mu1", 1993201241), (5, "mu2", 2124530805), (6, "mu2", 1993201241),
+   (9, "mu3", 2116618082), (10, "mu3", 1644499529), (13, "mu4", 2116618082), (14, "mu4", 1644499529)]
+#guard multiU.all fun (_, _, b) => b == 2124530805 || b == 1993201241 || b == 2116618082 || b == 1644499529
 
 end Formalization.SkaModel.SccLoop.HintCallCheck
