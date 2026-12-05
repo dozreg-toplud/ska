@@ -1879,6 +1879,29 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `hT.fin` AND `hT.cache` BESIDE THE TOP (track K57, 2026-12-05,
+  `reports-2026-12-05/track-K57.md`; `full17_top`, `Top17.lean`, `Instance17.lean` unchanged).
+  (1) `Glue.fin_of_m2` (new `Glue/SccFinalTab.lean`): the field `fin` of `FinTabOK` word for
+  word, for any `F`, `X`, from ONE record `FinLeft` per pair.  NO LINK OF A COMPILER FUNCTION
+  IS LEFT in it.  Its premises by kind: `agree0` (the leaf of `hT.env`: link premise, a state
+  clause, with the author), `inl0` (`InlEnt`: state fact, a theorem at `UnaryRun` pairs only,
+  not at `I17`), `oneF` = `OneFData` (model fact about `F`; NOT proved at `F := FinS2 D`, so
+  not yet at the top's `F`), totality (`answers`, `ans`, `loop.{inl, run, may, must,
+  ranked}`), model facts (`loop.{envIs, fdata}`).
+  (2) ONE RECORD SERVES `hT.env` AND `hT.fin`: `TableLeaves`, `table_of_leaves`,
+  `oneCalleeS_of_leaves`, `sccRet_of_oneCalleeS`, `tableLeaves_of_m2` are over the kind
+  (`NestKind`); `sccRet_of_leaves` is cut out of `gateRestAt_of_leaves`.  The one-bell tie is
+  a theorem (`kindLeafAt_tabOne`).  NOTE: `GateLeaves.table` now reads `∃ F st', TableLeaves`
+  (one pair for all loops; formally stronger than per rest; `GateLeaves` is no hypothesis of
+  the top and its one provider was uniform).
+  (3) `Glue.cache_of_writes`: the field `cache` word for word from `UnaryWrites` (LINK, NAMED,
+  NOT PROVED, NOT EXECUTED: what `+compile-unary` writes into `mono.cache` and `nary.cache`;
+  its gate half is `sccRet_finW`, the mono run after the gate is open), `DFix` and
+  `SoftAgree` at a predicate `J` (model facts), `hJ` (state fact).
+  OBSERVATION: the field `cache` is asked at `UnaryRun` pairs, whose state is no state of
+  `I17`, while `fix` and `agree` are asked at `I17`, and `F` reads the state: closing
+  `hT.cache` needs `fix` / `agree` at the `UnaryRun` states (a change of `FinTabOK`) or an `F`
+  that does not read `sccs.cache`.
 - TESTS (track X14, 2026-12-05, `reports-2026-12-05/track-X14.md`; no proof, no model changed;
   NO DIFFERENCE between the models and the pill).
   (1) THE CELLS NO RECORD MET.  Unreachable: a `%mean` constant trap with a soft argument
