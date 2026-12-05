@@ -1879,6 +1879,28 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE ASSEMBLY `full17_linked`: `Ska.Full` FROM HYPOTHESES NONE OF WHICH IS A LINK (track K60,
+  2026-12-05, `reports-2026-12-05/track-K60.md`; `full17_top`, `FinTabOK`, `Top17.lean`,
+  `Instance17.lean` unchanged).  New `Glue/Linked17.lean`:
+  `full17_linked cf F hD hO hQ hK hA (hL : LinkedLeft cf F FM FN) : Ska.Full` :=
+  `full17_top (tabOf cf) F hD hO hQ hK hA (finTabOK_of_left hD hL)`.  The fields of
+  `hT : FinTabOK ..` at `T := tabOf cf` that K57 to K59 made theorems are discharged: `env`
+  (`gateLeavesAll_of_rest`, `gateRestAt_of_leaves`), `fin` (`fin_of_rest`), `cache`
+  (`cache_of_rest` at `J := RunOr17 ∧ TabReach`), `means` (`meanCalls_of_good`); `frame` is
+  taken once (`hT.frame` and the `hFr` of `agree0`'s reach); `spRestReach17` is
+  `SpRestReach ArP` with no hypothesis.  THE RECORD `LinkedLeft` (14 fields, the kind in
+  each docstring): `rest` (`RestAll` at the `UnaryRun` pairs) and `finRest` (`FinRest` at
+  the pairs of `fin`): choice, totality, model facts; `frame`, `fix`, `agree`, `inFrag`,
+  `callee`, `softStable`, `softJets`: model facts; `naryReturns`, `optPill`: totality (the
+  pill returns; what it returns is linked); `softContract`, `softPess`, `softHinted`:
+  contract.  The other five pass through: `hD` (totality and state fact), `hO` (model fact
+  on `OptTotal` inputs; outside it a statement about the pill alone, K56 1.2), `hQ` (model
+  fact), `hK` (contract, model fact, totality), `hA` (state fact).  NOTES: `fix` and `agree`
+  stand at `RunOr17` (`I17 st ∨` a `UnaryRun` state), MORE states than `FinTabOK` asks;
+  whether `fix` holds at the mid state of a `%full` for the intended `F` is not examined.
+  `dFix_of_fix` repeats the proof of `dFix_DOf` (`Instance17.lean` was read-only): make
+  `dFix_DOf` its instance when `Instance17.lean` is next edited.  `full17_linked` is BESIDE
+  the top; replacing the top by it is the user's decision.
 - `agree0` IS A THEOREM AT EVERY REACHED PAIR: NO PILL-TO-MODEL PREMISE IS LEFT (track K59,
   2026-12-05, `reports-2026-12-05/track-K59.md`; `full17_top`, `Top17.lean`,
   `Instance17.lean` unchanged; no clause added to `PGood9`).  New `Glue/AgreeReach.lean`:
