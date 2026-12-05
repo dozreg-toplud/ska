@@ -170,15 +170,53 @@ theorem ne_gate (s : Sure CSet) :
 theorem comp_px_arm (d : Noun) : nock d pxArm = some (C pxBat (C (C (A 0) (A 0)) d)) := by
   unfold pxArm; simp only [nock_exec]
 
-/-- The gate that `+collapse-lazy-atom` walks the lazy need with is
-`collapseGate`, where the block `oLaz` is not a key of `soft` and no
-looked-at axis is `0`. -/
-theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : Nat)
-    (sur : Sure CSet) (g : Gen (TreapMap mugF)) (G0 NED B NEX : Noun) (hs : x.SoftOut oLaz)
+/-- **The gate of `+collapse-lazy-atom` as a function to the noun of the state** (track K39): the
+text of `collapseGate` with `+crash-need` at any answer of `soft.gen` (`crashNeedN`: at a soft
+block the product `K` of `+soft-ask`). -/
+noncomputable def collapseGateN (x : GenRest) (sf : Bool) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun)
+    (r o oLaz : Nat) (sur : Sure CSet) (g : Gen (TreapMap mugF)) : Option Noun :=
+  (sureRequireLook sur g).bind fun p =>
+    match p.1 with
+    | Need.none => some (genNoun p.2 x)
+    | Need.this r' =>
+      if r = r' then some (genNoun p.2 x) else
+        ((do let src ← (if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat)
+             addOps oLaz [Pole.mov src r'] : CM (TreapMap mugF) Unit) p.2).map fun q => genNoun q.2 x
+    | ned => ((if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat) p.2).bind fun q =>
+        crashNeedN x sf K oLaz (Sum.inr q.1) ned q.2
+
+/-- Where the block is not soft it is the model's `collapseGate`. -/
+theorem collapseGateN_out (x : GenRest) (K : Nat → Need → Gen (TreapMap mugF) → Option Noun) (r o oLaz : Nat)
+    (sur : Sure CSet) (g : Gen (TreapMap mugF)) :
+    collapseGateN x false K r o oLaz sur g = (collapseGate r o oLaz sur g).map fun p => genNoun p.2 x := by
+  unfold collapseGateN collapseGate
+  cases e : sureRequireLook sur g with
+  | none => simp [bind, StateT.bind, e]
+  | some p =>
+    obtain ⟨ned, g1⟩ := p
+    cases ned with
+    | none => simp [bind, StateT.bind, e, pure, StateT.pure]
+    | this r' =>
+      by_cases hr : r = r'
+      · simp [bind, StateT.bind, e, pure, StateT.pure, hr]
+      · simp [bind, StateT.bind, e, pure, StateT.pure, hr]
+    | pair p q =>
+      cases ep : (if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat) g1 <;>
+        simp [bind, StateT.bind, e, ep, crashNeedN_out]
+    | both rb hh tt =>
+      cases ep : (if oLaz = o then pure r else proxy r oLaz : CM (TreapMap mugF) Nat) g1 <;>
+        simp [bind, StateT.bind, e, ep, crashNeedN_out]
+
+/-- **The gate that `+collapse-lazy-atom` walks the lazy need with, at any answer of `soft.gen`**
+(track K39, `KernSoft`; generalized in place: the old hypothesis "the block `oLaz` is not a key of
+`soft`" is `KernSoft.out`, the instance `cla_gate` below), where no looked-at axis is `0`: at a
+soft block `+crash-need` asks (`+soft-ask`). -/
+theorem cla_gate_all (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : Nat)
+    (sur : Sure CSet) (g : Gen (TreapMap mugF)) (G0 NED B NEX : Noun) (ks : KernSoft ctx x oLaz)
     (h0 : ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0) :
     nock (C claG (C (C (A oLaz) (C sur.toNoun (genNoun g x)))
       (C (A o) (C (A r) (C NED (C B (C NEX (C comp.door (C G0 ctx))))))))) claG
-      = (collapseGate r o oLaz sur g).map fun p => genNoun p.2 x := by
+      = collapseGateN x ks.sf ks.K r o oLaz sur g := by
   have hsrl := comp_sure_require_look (x := x) hc hl g sur h0
   have hD := comp_srl_at
   have hD2 := comp_add_ops_at
@@ -190,7 +228,7 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
     rw [e] at hsrl
     nock_open claG
     generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl ⊢
-    simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind]
+    simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind]
   | some p =>
     obtain ⟨ned, g1⟩ := p
     rw [e] at hsrl
@@ -201,14 +239,14 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
     | none =>
       nock_open claG
       generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx ⊢
-      simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind, Need.toNoun,
+      simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind, Need.toNoun,
         Tag.none, pure, StateT.pure]
     | this r' =>
       by_cases hr : r = r'
       · subst hr
         nock_open claG
         generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx ⊢
-        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind, Need.toNoun,
+        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind, Need.toNoun,
           Tag.none, Tag.this, pure, StateT.pure]
       · by_cases ho : oLaz = o
         · subst ho
@@ -216,14 +254,14 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
           simp only [compCore, listNoun, Pole.toNoun, Tag.mov] at hao
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hao ⊢
-          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind, Need.toNoun,
+          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind, Need.toNoun,
             Tag.none, Tag.this, pure, StateT.pure, hr, hD2, comp_add_ops_arm, hao]
         · cases ep : proxy r oLaz g1 with
           | none =>
             rw [ep] at hpx
             nock_open claG
             generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx ⊢
-            simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+            simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
               Need.toNoun, Tag.none, Tag.this, pure, StateT.pure, hr, ho, hD3, comp_px_arm, hpx, ep]
           | some q =>
             obtain ⟨src, g2⟩ := q
@@ -232,64 +270,75 @@ theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : 
             simp only [compCore, listNoun, Pole.toNoun, Tag.mov] at hao
             nock_open claG
             generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hao ⊢
-            simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+            simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
               Need.toNoun, Tag.none, Tag.this, pure, StateT.pure, hr, ho, hD3, comp_px_arm, hpx, ep,
               hD2, comp_add_ops_arm, hao]
     | pair p q =>
       obtain ⟨a, b, hp⟩ := cd_need_cell p
       by_cases ho : oLaz = o
       · subst ho
-        have hcr := (comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+        have hcr := comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.pair p q) ks
         simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
         nock_open claG
         generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
-        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind, Need.toNoun,
+        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind, Need.toNoun,
           Tag.none, Tag.this, Tag.both, pure, StateT.pure, hp, hD4, comp_crn_arm, hcr]
       · cases ep : proxy r oLaz g1 with
         | none =>
           rw [ep] at hpx
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx ⊢
-          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
             Need.toNoun, Tag.none, Tag.this, Tag.both, pure, StateT.pure, hp, ho, hD3, comp_px_arm,
             hpx, ep]
         | some q =>
           obtain ⟨src, g2⟩ := q
           rw [ep] at hpx
-          have hcr := (comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.pair p q) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+          have hcr := comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.pair p q) ks
           simp only [compCore, crnAtomNoun, Need.toNoun, hp] at hcr
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
-          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
             Need.toNoun, Tag.none, Tag.this, Tag.both, pure, StateT.pure, hp, ho, hD3, comp_px_arm,
             hpx, ep, hD4, comp_crn_arm, hcr]
     | both rb hh tt =>
       by_cases ho : oLaz = o
       · subst ho
-        have hcr := (comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.both rb hh tt) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+        have hcr := comp_crash_need hc x g1 oLaz (Sum.inr r) (Need.both rb hh tt) ks
         simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
         nock_open claG
         generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
-        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind, Need.toNoun,
+        simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind, Need.toNoun,
           Tag.none, Tag.this, Tag.both, pure, StateT.pure, hD4, comp_crn_arm, hcr]
       · cases ep : proxy r oLaz g1 with
         | none =>
           rw [ep] at hpx
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx ⊢
-          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
             Need.toNoun, Tag.none, Tag.this, Tag.both, pure, StateT.pure, ho, hD3, comp_px_arm,
             hpx, ep]
         | some q =>
           obtain ⟨src, g2⟩ := q
           rw [ep] at hpx
-          have hcr := (comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.both rb hh tt) (KernSoft.out hs)).trans (crashNeedN_out _ _ _ _ _ _)
+          have hcr := comp_crash_need hc x g2 oLaz (Sum.inr src) (Need.both rb hh tt) ks
           simp only [compCore, crnAtomNoun, Need.toNoun, Tag.both] at hcr
           nock_open claG
           generalize comp.door = Dr at hD hD2 hD3 hD4 hsrl hpx hcr ⊢
-          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGate, bind, StateT.bind,
+          simp [nock_exec, hD, comp_srl_arm, hsrl, e, collapseGateN, bind, StateT.bind,
             Need.toNoun, Tag.none, Tag.this, Tag.both, pure, StateT.pure, ho, hD3, comp_px_arm,
             hpx, ep, hD4, comp_crn_arm, hcr]
+
+/-- The gate that `+collapse-lazy-atom` walks the lazy need with is
+`collapseGate`, where the block `oLaz` is not a key of `soft` and no
+looked-at axis is `0` (the instance of `cla_gate_all` at `KernSoft.out`). -/
+theorem cla_gate (hc : CompIn ctx) (hl : CompLib ctx) (x : GenRest) (r o oLaz : Nat)
+    (sur : Sure CSet) (g : Gen (TreapMap mugF)) (G0 NED B NEX : Noun) (hs : x.SoftOut oLaz)
+    (h0 : ∀ y ∈ HoonSet.toList sur.lok, y ≠ 0) :
+    nock (C claG (C (C (A oLaz) (C sur.toNoun (genNoun g x)))
+      (C (A o) (C (A r) (C NED (C B (C NEX (C comp.door (C G0 ctx))))))))) claG
+      = (collapseGate r o oLaz sur g).map fun p => genNoun p.2 x :=
+  (cla_gate_all hc hl x r o oLaz sur g G0 NED B NEX (KernSoft.out hs) h0).trans (collapseGateN_out _ _ _ _ _ _ _)
 
 /-! ## `+collapse-lazy-atom` -/
 
