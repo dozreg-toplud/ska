@@ -89,7 +89,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%3 *]   $(dn |, n p.n)
         [%4 *]   $(dn |, n p.n)
         [%5 *]   &($(dn |, n p.n) $(dn |, n q.n))
-        [%6 *]   &(dn $(dn &, n p.n) $(n q.n) $(n r.n))
+        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
         [%1 *]   &
@@ -248,6 +248,12 @@ if KEPT:
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
+    # track K43: with `kp` a `%6` is of the shape under `%next` too (`(dn || kp)`), its three parts
+    # at the flag of the whole
+    OLD6 = '        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))\n'
+    NEW6 = '        [%6 *]   &($(n p.n) $(n q.n) $(n r.n))\n'
+    assert GATE_PRINT.count(OLD6) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLD6, NEW6)
     # track K37, a CORRECTION (X8's finding): the print `hint` is the hinted disjunct's shape as
     # `OneTabCls` states it, `HintOkM nm` AND `meanKonst .. isSome` at every `%mean` (the trap has
     # a constant `k` and its bell a pure code entry); before, `HintOkM` alone, which counted a
