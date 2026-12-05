@@ -37,7 +37,7 @@ import sys
 
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
-from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT  # noqa: E402  (read only)
+from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT, ZERO  # noqa: E402  (read only)
 
 SETS = {
     'small': ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2'],
@@ -51,6 +51,7 @@ SETS['order'] = ORDER  # track X10: two soft entries that allocate in +soft-emit
 SETS['call'] = CALL  # track X11: the three forms of %2 at a non-empty soft map (K47, K48, K49)
 SETS['mutual'] = MUTUAL  # track X11: a core of two members calling each other, member by member
 SETS['mutsoft'] = MUTSOFT  # track X12: a SOFT call between members of a multi-bell SCC
+SETS['zero'] = ZERO  # track X12: the zero cells of softaudit.py, at a non-empty soft map
 SETS['mean5'] = [n for n in MEAN if n != 'm6']  # track X11: `mean` without m6 (its keys are the closure of mug) for the table guards
 
 #  driver -> the face of its case list, the item made from `nam`, `sub`, `fol` (the tagged
