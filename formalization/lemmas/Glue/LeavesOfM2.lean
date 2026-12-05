@@ -114,7 +114,8 @@ theorem calleeNeedTotal_tab (cf : Nat) {L : LongB FinMap} {COLE h : Noun}
 /-- **THE LEAF `TableLeaves.oneOut` FROM M2.1** (K53's F.3): under the loop's totality every key of
 the code table is in the class `OneCls` (`oneCls_of_states`), so the leaf, asked under `¬ OneCls`,
 is asked at no bell.  `hkey`: a bell of `sccs.cache` is a key of the code table (a state fact). -/
-theorem oneOut_of_m2 (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {JETS COLE MO0 h : Noun}
+theorem oneOut_of_m2 (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {μ : Type} [NestKind μ]
+    {JETS COLE h : Noun} {MO0 : μ}
     {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
     (hC : CodeClosed L.code) (hI : InfoCalls L.code) (hT : TrapCalls L.code)
     (hax : ∀ c e, FinMap.get L.code c = some e → NoAx0 e.nomm)
@@ -426,33 +427,42 @@ state facts from `PGood6` (as `gateRestAt_of_leaves` reads them; `NoAx0` and "no
 `%void`" from `InvB`), the choices by `rfl` (`hsnd`: `snP` IS `sfSnd` of the code noun; `hkd`: the
 configuration takes the pill's `kids`, so the table's `kidsT` is not needed; `hxc`:
 `nommOf_codeNoun`), `hef` by `envOf_from`, the tie `htie` from `infoT`, `inlSt_inlOf` and the field
-`inl`. -/
-theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st : PSt} {COLE : Noun} (F : FinData)
-    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
-    (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
+`inl`.
+Track K57: AT ANY KIND `MO0` (it was the kind `Noun`, the state's `mono.cache`; nothing in the proof
+read it), and the loop's leaves are at the given `F` and the state itself (they were under an `∃`
+that this proof filled with exactly these): the two statements are the fields `oneOut` and `loop` of
+`TableLeaves cf F st0 st.long st.cache.sccs st.jets COLE MO0 ~ sof`.  The state `st0` of the loops'
+leaves (it names `F st0` and the `+sound` test `snP st0.long`) need only have the table of the gate's
+state `st` (`hL`): `SccFinal` asks the pairs of `FinW F st0` at the state BEFORE `+scc-of`, while
+the gate runs at the state after it (`Glue.sccFinal_of_m2`). -/
+theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {st0 st : PSt} {COLE : Noun} (F : FinData)
+    (sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool) {μ : Type} [NestKind μ] (MO0 : μ)
+    (hL : st0.long = st.long) (hg6 : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
     (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
     (hsof : ∀ ms p q c nb, SofIsTest (envTab cf st.long COLE (A 0) sof) (codeNoun flagsOf st.long.code) ms p q c nb)
     (hst : LoopAnswers cf st.long)
     (hleft : ∀ b, InSc st.cache.sccs b → doneT st.long b = false → ∀ NR CR : Noun,
-      LoopLeft cf F st COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
+      LoopLeft cf F st0 COLE sof b (kidsL (kidsOf (FinMap.setNoun (sccSet st.long.code b))
         (C (codeNoun flagsOf st.long.code) (C st.jets (callsNoun st.long))) (A 0) (C NR CR)))) :
     (∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b, InSc st.cache.sccs b → doneT st.long b = true → ¬ OneCls cf st.long COLE (A 0) b →
-        OneCalleeS (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
+        OneCalleeS (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs) MO0
           (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) (A 0) (Compiler.inlSt st.long.code) ht
           (InSc st.cache.sccs) b) ∧
     (∀ ht, HtRank (sccsNoun st.cache.sccs) (callsNoun st.long) ht → HtScc (sccsNoun st.cache.sccs) ht →
       ∀ b, InSc st.cache.sccs b → doneT st.long b = false → ∀ (P Pf : Noun → Prop) (x : GenRest) (NR CR : Noun),
         Above ht (ht b.toNoun) P Pf →
         LoopRest (envTab cf st.long COLE (A 0) sof)
-          (Compiler.RKD (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
+          (Compiler.RKD (sccsNoun st.cache.sccs) MO0
             (Compiler.inlSt st.long.code) Pf) P (FinMap.setNoun (sccSet st.long.code b)) x NR CR →
-        ∃ (F : FinData) (st' : PSt) (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
+        ∃ (r : RealCfg) (xs : ShapeX) (order : List Noun) (kids : Noun → List Noun)
           (nout : Noun → NeedOrd),
-          NestLoopLeaves F st' (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
-            (st.cache.mono.toNoun Straight.toNoun) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) (A 0)
+          NestLoopLeaves F st0 (envTab cf st.long COLE (A 0) sof) (sccsNoun st.cache.sccs)
+            MO0 (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) (A 0)
             (Compiler.inlSt st.long.code) ht (InSc st.cache.sccs) (ht b.toNoun)
             (FinMap.setNoun (sccSet st.long.code b)) P Pf x NR CR r xs order kids nout COLE) := by
+  obtain ⟨L0, j0, h0, c0⟩ := st0
+  obtain rfl : L0 = st.long := hL
   have hg5 := hg6.good5
   have hC := hg5.good4.good3.good2.closed
   have hI := hg5.good4.info
@@ -497,7 +507,7 @@ theorem tableLeaves_of_m2 (cf : Nat) {Cls : Straight (TreapMap mugF) → Prop} {
       rw [bellN_toNoun]
       simp only [hio]
       rfl
-  exact ⟨F, st, rTab cf st.long COLE sof b, xT st.long, _, _, fun _ => NeedOrd.none,
+  exact ⟨rTab cf st.long COLE sof b, xT st.long, _, _, fun _ => NeedOrd.none,
     nestLoopLeaves_tab cf (r := rTab cf st.long COLE sof b) (xs := xT st.long) hC hI hT hFL hax hg5.sccsIs
       hg5.sccsClosed hR hS hb ⟨_, _, _, CALL, G⟩ (codeAna_of_good hg5) rfl rfl rfl rfl rfl hcole hcm
       (fun c => (ringAtG_of_good hg6 hh hcole c).2.1) (envOf_from _ _ _ _ _)
