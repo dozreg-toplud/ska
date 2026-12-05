@@ -113,13 +113,15 @@ theorem ref0_eq_of {D : CompData FinMap (TreapMap mugF) Noun Noun} {L L' : LongB
       simp only [ref0, refDH, refD, Bool.false_eq_true, if_false, noRingD, hr, hP.env false, hP.inl, hP.ord, hP.bake]
     | _ => simp only [ref0, refDH, refD, Bool.false_eq_true, if_false]
 
-/-- **The transfer**: where `ref0` agrees, `refR` of the first state gives that of the second up
-to `SameO` (both related to `ref0` by K's `RingRel`, then H's `OptRing`). -/
-theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
+/-- **The transfer without the optimizer** (track O2, 2026-12-05): where `ref0` agrees, `refR` of
+the first state gives that of the second, both with uniform rings and both `RingSameN` to the ONE
+`ref0` form (K's `refDHR_rel` on both sides, K's `uniR`).  No fact of `+optimize` is read. -/
+theorem refR_some_of_ref0 {D : CompData FinMap (TreapMap mugF) Noun Noun}
     {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvB libP L)
     (hK' : InvB libP L') {b : Bell} {m : Bool} (he : ref0 D L j h b m = ref0 D L' j' h' b m)
     {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) :
-    ∃ x', refR D L' j' h' b m = some x' ∧ SameO Ar x x' := by
+    ∃ x' s0, refR D L' j' h' b m = some x' ∧ ref0 D L j h b m = some s0 ∧ RingUniform x ∧ RingUniform x' ∧
+      RingSameN x s0 ∧ RingSameN x' s0 := by
   have hL := ringLeaves CSet libP D snP fun _ _ _ => True
   obtain ⟨s0, e0, hs⟩ := ringRel_some (refDHR_rel hL hK trivial b m) hx
   have e0' : refDH CSet (noRingD D) snP L' j' h' b m = some s0 := he.symm.trans e0
@@ -132,8 +134,17 @@ theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Nou
     obtain ⟨s1, e1', hs'⟩ := ringRel_some h1 e1
     rw [e0'] at e1'
     cases e1'
-    exact ⟨x', e1, hO _ _ (hL.uniR _ _ _ _ _ _ hK trivial hx) (hL.uniR _ _ _ _ _ _ hK' trivial e1)
-      (ringSameN_trans hs (ringSameN_symm hs'))⟩
+    exact ⟨x', s0, e1, e0, hL.uniR _ _ _ _ _ _ hK trivial hx, hL.uniR _ _ _ _ _ _ hK' trivial e1, hs, hs'⟩
+
+/-- **The transfer**: where `ref0` agrees, `refR` of the first state gives that of the second up
+to `SameO` (`refR_some_of_ref0`, then H's `OptRing`). -/
+theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
+    {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvB libP L)
+    (hK' : InvB libP L') {b : Bell} {m : Bool} (he : ref0 D L j h b m = ref0 D L' j' h' b m)
+    {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) :
+    ∃ x', refR D L' j' h' b m = some x' ∧ SameO Ar x x' := by
+  obtain ⟨x', s0, e1, -, hu, hu', hs, hs'⟩ := refR_some_of_ref0 hK hK' he hx
+  exact ⟨x', e1, hO _ _ hu hu' (ringSameN_trans hs (ringSameN_symm hs'))⟩
 
 /-- **A reference moves from one state to another up to `SameO`** at every bell where it
 answers. -/

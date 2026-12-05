@@ -1108,7 +1108,7 @@ theorem softR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
   · cases e : refR D L j' (A 0) b false with
     | none => rfl
     | some y =>
-      obtain ⟨y', e', -⟩ := refR_jets_moves hB hO hK j' j b false y e
+      obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 hK.1 hK.1 (ref0_jets hB hK j' j b false y e) e
       rw [h0] at e'
       cases e'
 
@@ -1148,7 +1148,7 @@ theorem softR_poke_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun 
     | some y =>
       have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr hP
         (fun nm env e hh => hS.mono st s f r b nm env hi hk e hh) false
-      obtain ⟨y', e', -⟩ := refR_sameO_of_ref0 hO (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hk).1 hi.2.1 he.symm e
+      obtain ⟨y', -, e', -⟩ := refR_some_of_ref0 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hk).1 hi.2.1 he.symm e
       rw [h0] at e'
       cases e'
 
