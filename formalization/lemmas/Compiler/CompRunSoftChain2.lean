@@ -977,10 +977,10 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       rintro x mono sup hs ⟨hE, rfl, rfl⟩
       cases hdr : crdDrop (env.pure b) goal with
       | false =>
-        obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
+        obtain ⟨x0, hy0, hs0, sur, hsur, hn⟩ := hx x hE
         rw [emod gs]
         exact comp_run_n2_softPart (yOkM_S (hYS msup)) h7 hcode env msup p q _ _ region P (fun _ => Q) b key hcd nb
-          goal gs hi hdr hrin hnb x x0 ⟨hE, rfl, rfl⟩ hy0 (hs0.trans hs) hn
+          goal gs hi hdr hrin hnb sur hsur x x0 ⟨hE, rfl, rfl⟩ hy0 (hs0.trans hs) hn
       | true =>
         cases goal with
         | done => simp [crdDrop] at hdr

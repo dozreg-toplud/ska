@@ -256,11 +256,9 @@ def soft_form(kp, dn, n):
     `[%2 [%0 1] [%1 f] [~ b ~]]` is of the shape at either flag (it was at `dn` only), so the flag
     is read by `%6` alone and the kept clause takes `q` at `False` (`tail_no_six` is gone)."""
     t = n[0]
-    if t == 'n2' and n[3] is not None and n[3][0] != 0:
-        # track K50: a memo key that is an ATOM, only at `[%0 1]`, `[%1 f]` (a cell key is outside)
-        return n[3][0] == 1 and n[1] == ('n0', 1) and n[2][0] == 'n1'
     if t == 'n2':   # track K47: the indirect call at either flag; its two parts at `False`
         # track K50: the keyless direct call at ANY `p`, `q` (`is_tail` is its instance: `%0`, `%1` are of the shape)
+        # track K52: the call at ANY memo key (an atom or a cell) at any `p`, `q`: one line for every `%2`
         return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n6':   # track K37: not under `%next`; K43: under `%next` too where `kp` holds; the parts at the flag
         return (dn or kp) and soft_form(kp, dn, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
@@ -294,9 +292,8 @@ def soft_why(dn, n, out):
     if t == 'n2':
         # track K47: the indirect call is of the shape (it was the reason 'an indirect call'); its parts are walked
         # track K50: the keyless direct call at any `p`, `q` and the call with an atom key are of the shape
-        if n[3] is not None and n[3][0] == 2: out.add('a call with a CELL memo key')
-        elif n[3] is not None and n[3][0] == 1 and not (n[1] == ('n0', 1) and n[2][0] == 'n1'):
-            out.add('a memo-keyed call not of the form [%2 [%0 1] [%1 f]]')
+        # track K52: and so is the call at any memo key, at any `p`, `q` (the two reasons 'a call with a CELL memo
+        # key' and 'a memo-keyed call not of the form [%2 [%0 1] [%1 f]]' are gone)
         soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t == 'n7':
         soft_why(dn, n[2], out); soft_why(False, n[1], out)

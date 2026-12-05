@@ -654,29 +654,30 @@ theorem comp_run_n2_softNT {X : GenRest → Noun → Noun → Prop} {Y : GenRest
     (goal : CGoalL CSet) (region : List Nat) (gs : GenSf (TreapMap mugF))
     (hdr : crdDrop (env.pure b) goal = false)
     (hnb : memoNeed key (env.need b) = some nb)
+    (sur : NeedOrd) (hsur : key = Option.none → sur = env.sure b)
     (x x0 : GenRest) (hX : X x (A 1) (unitNoun Nomm.toNoun msup)) (hy0 : Y x x0)
-    (hn : CallNounMTG msup ctx p q b nb (env.sure b).toNoun x x0 (A 1)
+    (hn : CallNounMTG msup ctx p q b nb sur.toNoun x x0 (A 1)
       (loob (key.isNone && env.sof (made p msup) p q b nb)) (env.ring b) key)
     (hblk : ∀ subNed g1, needOrdAllocRegs nb gs.g = some (subNed, g1) →
-      nock (crdS6mR (loob (key.isNone && env.sof (made p msup) p q b nb)) (env.sure b).toNoun
+      nock (crdS6mR (loob (key.isNone && env.sof (made p msup) p q b nb)) sur.toNoun
         (listNoun A (flattenNeed subNed)) subNed.toNoun nb.toNoun
         (unitNoun id (env.ring b)) (loob (env.pure b)) (crSubj (A 1) (crdN p q b (unitNoun id key)) goal.toNoun
           (listNoun A region) (unitNoun Nomm.toNoun msup) (compCore g1 x0 ctx))) crDKc7
-      = (softBlkS (key.isNone && env.sof (made p msup) p q b nb) b (env.ring b) key subNed (env.sure b) goal
+      = (softBlkS (key.isNone && env.sof (made p msup) p q b nb) b (env.ring b) key subNed sur goal
           ⟨g1, gs.soft⟩).map fun r =>
           C (A r.1) (genNoun r.2.g { x0 with soft := softMapNoun r.2.soft }))
     (hq : safeFolFol q = false → ∀ subNed nexB gs2,
-      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key (env.sure b) goal region gs subNed
+      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key sur goal region gs subNed
         nexB gs2 →
       LinkM MS (fun _ => rq) ctx X Y q (CGoalL.next (Lazy.ofSure Sure.bunt) nexB.th) region gs2)
     (hp : ∀ subNed nexB gs2,
-      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key (env.sure b) goal region gs subNed
+      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key sur goal region gs subNed
         nexB gs2 →
       ∀ nexF (s3 : GenSf (TreapMap mugF)) nexF' g4, callFqM MS rq q nexB.th region gs2 = some (nexF, s3) →
       pastL env.cod nexF p region s3.g = some (nexF', g4) →
       LinkM MS (fun _ => rp) ctx X Y p (CGoalL.next nexB.laz nexF'.th) region ⟨g4, s3.soft⟩)
     (hcp : ∀ subNed nexB gs2,
-      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key (env.sure b) goal region gs subNed
+      SoftPre (key.isNone && env.sof (made p msup) p q b nb) nb b (env.ring b) key sur goal region gs subNed
         nexB gs2 →
       ∀ nexF (s3 : GenSf (TreapMap mugF)) nexF' g4 nexS (s5 : GenSf (TreapMap mugF)),
       callFqM MS rq q nexB.th region gs2 = some (nexF, s3) →
@@ -690,11 +691,18 @@ theorem comp_run_n2_softNT {X : GenRest → Noun → Noun → Prop} {Y : GenRest
           fun r => C r.1.goal.toNoun (genNoun r.2.g { x' with soft := softMapNoun r.2.soft }) := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   obtain ⟨V, hgot, hv⟩ := hcd
-  obtain ⟨x', hy, hcall⟩ := crd_callNTS hYk h7 hcode env.cod rp rq msup p q hpn b nb (env.sure b) gs x x0 (env.ring b)
+  obtain ⟨x', hy, hcall⟩ := crd_callNTS hYk h7 hcode env.cod rp rq msup p q hpn b nb sur gs x x0 (env.ring b)
     key (key.isNone && env.sof (made p msup) p q b nb) _ hn (loob (env.pure b)) goal region (hYk.pres hX hy0) hblk
     hq hp hcp
   refine ⟨x', hYk.trans hy0 hy, ?_⟩
+  -- track K52: at a key the block does not read `b-sur`; with no key `sur` is `env.sure b`
+  have hsb : ∀ (sof : Bool) (subNed : Need), softBlkS sof b (env.ring b) key subNed (env.sure b) goal
+      = softBlkS sof b (env.ring b) key subNed sur goal := fun sof subNed => by
+    cases key with
+    | none => rw [hsur rfl]
+    | some k => rfl
   rw [callLS_soft_tailK env rp rq p q b key msup goal region nb hdr hnb gs]
+  simp only [hsb]
   have hpure := crd_pure hc hcode p.toNoun q.toNoun b.toNoun (unitNoun id key) V _ (A 1)
     goal.toNoun (listNoun A region) (unitNoun Nomm.toNoun msup) gs.g x hgot hv
   have ht0 := crd_test_all h7 (C (A 2) (C p.toNoun (C q.toNoun (C (A 0) (C b.toNoun (unitNoun id key))))))
@@ -749,9 +757,10 @@ theorem comp_run_n2_softPart {X : GenRest → Noun → Noun → Prop} {Y : GenRe
     (goal : CGoalL CSet) (gs : GenSf (TreapMap mugF))
     (hi : GInv gs.g goal) (hdr : crdDrop (env.pure b) goal = false)
     (hrin : RinOkN (env.ring b)) (hnb : memoNeed key (env.need b) = some nb)
+    (sur : NeedOrd) (hsur : key = Option.none → sur = env.sure b)
     (x x0 : GenRest) (hX : X x (A 1) (unitNoun Nomm.toNoun msup)) (hy0 : Y x x0)
     (hx0 : x0.soft = softMapNoun gs.soft)
-    (hn : CallNounMTG msup ctx p q b nb (env.sure b).toNoun x x0 (A 1)
+    (hn : CallNounMTG msup ctx p q b nb sur.toNoun x x0 (A 1)
       (loob (key.isNone && env.sof (made p msup) p q b nb)) (env.ring b) key) :
     ∃ x', Y x x' ∧
       nock (crSubj (A 1) (Nomm.n2 p q (some (b, key))).toNoun goal.toNoun
@@ -762,8 +771,9 @@ theorem comp_run_n2_softPart {X : GenRest → Noun → Noun → Prop} {Y : GenRe
   have hQr : safeFolFol q = false → ∀ goal (s : GenSf (TreapMap mugF)) nex (s' : GenSf (TreapMap mugF)),
       GInv (MS.g s) goal → rq goal region s = some (nex, s') → GRes (MS.g s) goal (MS.g s') nex :=
     fun hs => (Q hs).res
-  refine comp_run_n2_softNT hYk h7 hcode env msup p q rp rq P.past b key hcd nb goal region gs hdr hnb x x0 hX hy0 hn
-    (fun subNed g1 e => crd_blkS h7 ⟨g1, gs.soft⟩ x0 hx0 (env.sure b) nb.toNoun _ subNed p q b (env.ring b) hrin key
+  refine comp_run_n2_softNT hYk h7 hcode env msup p q rp rq P.past b key hcd nb goal region gs hdr hnb sur hsur x x0 hX
+    hy0 hn
+    (fun subNed g1 e => crd_blkS h7 ⟨g1, gs.soft⟩ x0 hx0 sur nb.toNoun _ subNed p q b (env.ring b) hrin key
       (cellKeyArgs_of hnb e) region _ goal (fun _ => ginv_noar hi e) _)
     (fun hs subNed nexB gs2 hpre => (Q hs).link _ gs2 (softPre_inv hd hpre).1)
     (fun subNed nexB gs2 hpre nexF s3 nexF' g4 e e3 => ?_)
@@ -822,7 +832,7 @@ theorem comp_run_n2_softTailR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcod
     simp only [runLCS]
   rw [hmod]
   exact comp_run_n2_softNT hYk h7 hcode env msup (Nomm.n0 1) (Nomm.n1 f) _ _ hpn b Option.none hcd nb goal region gs
-    hdr hnb x x0 trivial hy0 hn
+    hdr hnb (env.sure b) (fun _ => rfl) x x0 trivial hy0 hn
     (fun subNed g1 e => crd_blkS h7 ⟨g1, gs.soft⟩ x0 hx0 (env.sure b) nb.toNoun _ subNed _ _ b (env.ring b) hrin
       Option.none (fun _ _ h => by cases h) region _ goal
       (fun hg => ginv_noar (hinv (hg.resolve_right (by simp))) e) _)

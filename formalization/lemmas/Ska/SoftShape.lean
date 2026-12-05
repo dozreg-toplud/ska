@@ -82,11 +82,18 @@ SHAPE where `kp` holds (the case asks `+sound` on the formula, which `kp` stands
 kept cell tag), its formula at the flag `false` (it runs under a `%next` goal:
 `Compiler.crxts_n11s_kept`).  Executed first at a non-empty soft map (track X11's `h1` to `h3`,
 this track's `t1` to `t7`: in a test, in an argument of the soft call, last under `%done`, around
-the soft call). -/
+the soft call).
+Track K52: EVERY `%2` IS OF THE SHAPE WHERE ITS TWO PARTS ARE, at the flag `false`: one line for the
+indirect call, the keyless direct call and the direct call at ANY memo key, a CELL too, at any `p`,
+`q` (it was three lines: the key had to be an atom and stand at `[%0 1]`, `[%1 f]`).  The record of
+a call at a cell key is `Compiler.softCallOk_of_stepK` (no `+callee-need`; `sure.cache` read as it
+is), the walk reads nothing of the form of `p`, `q` at a key (`Compiler.comp_run_n2_softPart`, K49),
+and the dropped call is linked at any `p`, `q` (`Compiler.comp_run_n2_softDrop`).  Executed at a
+cell key by track X11 (`f1`, `f2`: a hand-written `~>(%memo.[1 2] ..)`).  So with `kp` the function
+is `false` only at a `%10` at axis `0` (outside a `safe-nomm` clue): the last line `| _, _ => false`
+is gone, every constructor has its line. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
-  | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, some (Noun.atom _))) => true
-  | _, Nomm.n2 p q (some (_, Option.none)) => softForm kp false p && softForm kp false q
-  | _, Nomm.n2 p q Option.none => softForm kp false p && softForm kp false q
+  | _, Nomm.n2 p q _ => softForm kp false p && softForm kp false q
   | _, Nomm.n12 p q => softForm kp false p && softForm kp false q
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => (!hintStatic tag && softForm kp dn q) || (kp && hintStatic tag && softForm kp false q)
@@ -101,23 +108,19 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.mean p _ q _ _ => kp && softForm kp false p && softForm kp false q
   | _, Nomm.n0 _ => true
   | _, Nomm.n1 _ => true
-  | _, _ => false
 
 /-- The shape with no kept hint (track K28's function: the instance at `kp = false`, where the
 flag is the class's `dn`). -/
 abbrev softShape : Bool → Nomm → Bool := softForm false
 
-/-- **A `%2` of the shape** is the call `[%2 [%0 1] [%1 f] [~ b ~ k]]` with an ATOM memo key
-(track K50), **or the direct call with no key** at any `p`, `q` with both parts of the shape at
-the flag `false` (track K50; K38's `[%2 [%0 1] [%1 f] [~ b ~]]` is its instance), **or the
-indirect call** `[%2 p q ~]` with both parts of the shape at the flag `false` (track K47). -/
+/-- **A `%2` of the shape** has both parts of the shape at the flag `false`, whatever its `info`
+(the indirect call, K47; the keyless direct call at any `p`, `q`, K50; the call at any memo key,
+track K52: the statement was a disjunction of the three forms, the keyed one at an atom key and at
+`[%0 1]`, `[%1 f]` only). -/
 theorem softShape_n2 {kp dn : Bool} {p q : Nomm} {info : Option (Bell × Option Noun)}
     (h : softForm kp dn (Nomm.n2 p q info) = true) :
-    (p = Nomm.n0 1 ∧ ∃ f b k, q = Nomm.n1 f ∧ info = some (b, some (Noun.atom k))) ∨
-      ((info = Option.none ∨ ∃ b, info = some (b, Option.none)) ∧
-        softForm kp false p = true ∧ softForm kp false q = true) := by
-  unfold softForm at h
-  split at h <;> simp_all
+    softForm kp false p = true ∧ softForm kp false q = true := by
+  simpa only [softForm, Bool.and_eq_true] using h
 
 /-- A nomm of the shape has no `%10` at axis `0` on its product path (with kept hints or without).
 Track K38: the second conjunct ("at the flag `false` no callee there", `sfBells n = []`) is FALSE
@@ -182,12 +185,7 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
   | Nomm.n0 _, _ => rfl
   | Nomm.n1 _, _ => rfl
   | Nomm.n2 p q info, h => by
-    rcases softShape_n2 h with ⟨rfl, f, b, k, rfl, rfl⟩ | ⟨rfl | ⟨b, rfl⟩, hp, hq⟩
-    · rfl
-    · simp only [softForm, Bool.and_eq_true]
-      exact ⟨hp, hq⟩
-    · simp only [softForm, Bool.and_eq_true]
-      exact ⟨hp, hq⟩
+    simpa only [softForm] using h
   | Nomm.n3 _, h => by simpa only [softForm] using h
   | Nomm.n4 _, h => by simpa only [softForm] using h
   | Nomm.n5 _ _, h => by simpa only [softForm] using h

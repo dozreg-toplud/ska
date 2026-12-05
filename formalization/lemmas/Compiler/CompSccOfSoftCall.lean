@@ -268,7 +268,7 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop} {P : Bell → Prop}
     {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b)
     (hQ : ∀ ms p q c k, SupOk P ms → SfNoAx0 p → (∀ b ∈ sfBells p, P b) → CallCode cod env p → CallCode cod env q →
-      (∀ a d, k ≠ some (C a d)) → Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
+      Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
     (hK : ∀ ms p q c k, Q ms p q c k → env.cod c = some (env.pure c))
     (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q)
     (hM : ∀ b k, M b k → SoftMeanOk env cod ctx E Y b k)
@@ -276,20 +276,17 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     ∀ (n : Nomm) (dn : Bool) (msup : Option Nomm), SupOk P msup →
       softForm kp dn n = true → HintAll Q M msup n → SoftChainOk2 env snd cod ctx E Y dn msup n
   | Nomm.n2 p q info, dn, msup, hs, h, hq => by
-    rcases softShape_n2 h with ⟨rfl, f, b, k, rfl, rfl⟩ | ⟨rfl | ⟨b, rfl⟩, h1, h2⟩
-    · -- track K50: an atom memo key at `[%0 1]`, `[%1 f]`
-      exact softChain_call (hQ msup _ _ b _ hs trivial (fun _ hb => by cases hb) trivial trivial
-        (fun _ _ e => by cases e) hq.1) (hK _ _ _ _ _ hq.1) trivial trivial
-    rotate_left
-    · -- track K50: the direct call with no key at any `p`, `q` (K38's `[%0 1]`, `[%1 f]` is the instance)
-      have hp := softChain_form hP hQ hK hS hM hN p false msup hs h1 hq.2.1
-      have hq' := softChain_form hP hQ hK hS hM hN q false msup hs h2 hq.2.2
-      exact softChain_call (hQ msup p q b Option.none hs (softShape_sf kp false p h1)
-        (softChain_bells hP p msup hq.2.1) (callCode_softChain p false msup hp) (callCode_softChain q false msup hq')
-        (fun _ _ e => by cases e) hq.1) (hK _ _ _ _ _ hq.1) hp hq'
+    obtain ⟨h1, h2⟩ := softShape_n2 h
+    rcases info with _ | ⟨b, k⟩
     · simp only [SoftChainOk2]
       exact And.intro (softChain_form hP hQ hK hS hM hN p false msup hs h1 hq.1)
         (softChain_form hP hQ hK hS hM hN q false msup hs h2 hq.2)
+    · -- track K50: the direct call at any `p`, `q`; track K52: at ANY memo key (a cell too), one case
+      have hp := softChain_form hP hQ hK hS hM hN p false msup hs h1 hq.2.1
+      have hq' := softChain_form hP hQ hK hS hM hN q false msup hs h2 hq.2.2
+      exact softChain_call (hQ msup p q b k hs (softShape_sf kp false p h1)
+        (softChain_bells hP p msup hq.2.1) (callCode_softChain p false msup hp) (callCode_softChain q false msup hq')
+        hq.1) (hK _ _ _ _ _ hq.1) hp hq'
   | Nomm.n7 p q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hP hQ hK hS hM hN q dn (some p)
@@ -378,7 +375,7 @@ theorem softChainOk2_of_shape {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop} {P : Bell → Prop}
     {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b)
     (hQ : ∀ ms p q c k, SupOk P ms → SfNoAx0 p → (∀ b ∈ sfBells p, P b) → CallCode cod env p → CallCode cod env q →
-      (∀ a d, k ≠ some (C a d)) → Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
+      Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
     (n : Nomm) (dn : Bool) (msup : Option Nomm) (hs : SupOk P msup)
     (h : softForm kp dn n = true) (hq : HintAll Q M msup n)
     (hK : ∀ ms p q c k, Q ms p q c k → env.cod c = some (env.pure c))
@@ -473,7 +470,7 @@ theorem softChain_static {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop}
     (h7 : slot? 7 ctx = some compK) (hcode : slot? 52 ctx = some cod) (hana : CodeAna cod)
     (hQ : ∀ ms p q c k, SupOk (fun b => ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) ms → SfNoAx0 p →
       (∀ b ∈ sfBells p, ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) → CallCode cod env p → CallCode cod env q →
-      (∀ a d, k ≠ some (C a d)) → Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
+      Q ms p q c k → SoftCallOk env cod ctx E ms p q c k Y)
     (hE : ∀ ms p q c k, Q ms p q c k → ∃ V, getF mugF c.toNoun cod = some (C (A 0) V))
     (hK : ∀ ms p q c k, Q ms p q c k → env.cod c = some (env.pure c))
     (n : Nomm) (msup : Option Nomm) (hs : SupOk (fun b => ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) msup)
@@ -557,7 +554,7 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     {ms : Option Nomm} {p q : Nomm} {c : Bell} {k : Option Noun}
     (hms : SupOk (fun b => ∃ V, getF mugF b.toNoun CODE = some (C (A 0) V)) ms)
     (hp0 : SfNoAx0 p) (hpb : ∀ b ∈ sfBells p, ∃ V, getF mugF b.toNoun CODE = some (C (A 0) V))
-    (hcp : CallCode CODE envb p) (hcq : CallCode CODE envb q) (hk : ∀ a d, k ≠ some (C a d))
+    (hcp : CallCode CODE envb p) (hcq : CallCode CODE envb q)
     (hro : RinOk (envb.ring c)) (hcole : getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hst : SoftCallStat env envb CODE JH ht D h S st ms p q c k) :
     SoftCallOk envb CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B)
@@ -589,11 +586,40 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     cases h : envb.ring c with
     | none => trivial
     | some u => rw [h] at hro; exact hro
-  refine softCallOk_of_stepK rfl hk hcd hro' ⟨COLE, JH, slot6846_memD hcs, by simp [memDCtx, nock_exec], hcole, hhot⟩ hnb
-    fun x hE => ?_
-  obtain ⟨x0, hy, hsf, hn, hsu⟩ := needStep_one hab hS hbell hset hml hIH ⟨hcd, hc, hhot, hcase⟩ hnb x hE
-  exact ⟨x0, hy, hsf, hn, hsu, fun hk0 => sofRetS_test rfl (by simp [memDCtx, nock_exec]) envb ms p q c nb
-    hcp hcq hclosed hless (hso hk0 nb hnb) x0 (envb.ring c)⟩
+  have hra : RinAt (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B) c (envb.ring c) :=
+    ⟨COLE, JH, slot6846_memD hcs, by simp [memDCtx, nock_exec], hcole, hhot⟩
+  have key3 : (∀ a d, k ≠ some (C a d)) ∨ ∃ kc kd, k = some (C kc kd) := by
+    rcases k with _ | (a | ⟨kc, kd⟩)
+    · exact Or.inl fun _ _ e => by cases e
+    · exact Or.inl fun _ _ e => by cases e
+    · exact Or.inr ⟨kc, kd, rfl⟩
+  rcases key3 with hk | ⟨kc, kd, rfl⟩
+  · -- no key, or an atom key: `+callee-need` steps (K50)
+    have hnb' : memoNeed k (envb.need c) = some nb := by
+      rcases k with _ | (a | ⟨kc, kd⟩)
+      · exact hnb
+      · exact hnb
+      · exact absurd rfl (hk kc kd)
+    refine softCallOk_of_stepK rfl hcd hro' hra hnb' fun x hE => ?_
+    obtain ⟨x0, hy, hsf, hn, hsu⟩ := needStep_one hab hS hbell hset hml hIH ⟨hcd, hc, hhot, hcase⟩ hnb x hE
+    refine ⟨x0, hy, hsf, ?_, ⟨envb, fun _ => rfl, hsu⟩, fun hk0 => sofRetS_test rfl (by simp [memDCtx, nock_exec]) envb
+      ms p q c nb hcp hcq hclosed hless (hso hk0 nb hnb) x0 (envb.ring c)⟩
+    rcases k with _ | (a | ⟨kc, kd⟩)
+    · exact hn
+    · exact hn
+    · exact absurd rfl (hk kc kd)
+  · -- track K52: a CELL key.  `+callee-need` is not called: the rest stays, and `sure.cache` is read as it
+    -- is, an entry of a callee below (`sureNoun_agreeIP`: the entry, or `[%none ~]` where `c` was never
+    -- compiled) or the loop's entry of a member (`sureNoun_mem`)
+    refine softCallOk_of_stepK rfl hcd hro' hra (nb := NeedOrd.this) rfl fun x hE => ?_
+    refine ⟨x, ⟨extS_refl x, id⟩, rfl, rfl, ?_, fun e => by cases e⟩
+    rcases hcase with ⟨hD, hlt, -, -⟩ | ⟨hmem, -, hsu⟩
+    · obtain ⟨-, hnpf, -⟩ := oneCall_facts st ML B hab hS hIH hD hlt
+      obtain ⟨env', hsn⟩ := sureNoun_agreeIP (env := env) (b := c) (x := ⟨x.cache, A 0, x.sofs⟩)
+        ⟨noSoft_of_nil rfl, hE.1⟩
+        (fun h => hnpf (h.elim (fun hp => Or.inl (hab.1 _ hp)) (fun hm => Or.inr hm.1)))
+      exact ⟨env', (fun e => by cases e), sureNoun_cache rfl hsn⟩
+    · exact ⟨envb, fun _ => rfl, sureNoun_mem hsu hmem hE.2.2.2⟩
 
 /-- **`SoftMeanOk` at the trap's bell of a `%mean` of a member run, from static facts** (track K46;
 the twin of `softCallOk_one`): the code entry where the node has a constant, and EITHER a constant
@@ -652,8 +678,8 @@ theorem oneRunS_of_soft {code : Bell → Option Nomm} {calls : Bell → Bell →
   oneRunS_of_softChain G env envb (sfSnd CODE) b nm P Pf (fun hp => Nat.lt_irrefl _ (hab.2 _ (hab.1 _ hp))) hsc hinl
     (St.empty : St Noun NeedOrd) rfl
     (fun x hA hR => softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 (by simp [memDCtx, nock_exec]) hana
-      (fun ms p q c k hms hp0 hpb hcp hcq hk h => softCallOk_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1
-        (setOne_loop b ht).2.2 mlExact_none hIH hcs hms hp0 hpb hcp hcq hk (hring c) (hcole c) h)
+      (fun ms p q c k hms hp0 hpb hcp hcq h => softCallOk_one hana hab (setOne_loop b ht).1 (setOne_loop b ht).2.1
+        (setOne_loop b ht).2.2 mlExact_none hIH hcs hms hp0 hpb hcp hcq (hring c) (hcole c) h)
       (fun ms p q c k h => h.1.1.imp fun V hV => hV.1)
       (fun ms p q c k h => h.1.2.1)
       nm Option.none (fun s e => by cases e) hsh
@@ -837,8 +863,8 @@ theorem memDoneCallS2_of_stat {code : Bell → Option Nomm} {calls : Bell → Be
   · exact memDoneCallS2_of_softChain r (sfSnd CODE) order kids nout env SC0 MO0 inl P Pf S xs hrs hPS st keep DN KIDS
       ML0 CB S CODE (C JETS CALLS) JH CACHE0 _ ML _ hQ hsh cape DATA FOL nm fuel hb hinfo CA1 hn hik
       (softChain_static (ctxK_memD _ _ _ _ _ _ _ _).1 h52 hana
-        (fun ms p q c k hms hp0 hpb hcp hcq hk hh =>
-          softCallOk_one hana hab hS hbell hset hml hIH hcs hms hp0 hpb hcp hcq hk (hring c) (hcole c) hh)
+        (fun ms p q c k hms hp0 hpb hcp hcq hh =>
+          softCallOk_one hana hab hS hbell hset hml hIH hcs hms hp0 hpb hcp hcq (hring c) (hcole c) hh)
         (fun ms p q c k hh => hh.1.1.imp fun V hV => hV.1)
         (fun ms p q c k hh => hh.1.2.1)
         nm Option.none (fun s e => by cases e) hshp
