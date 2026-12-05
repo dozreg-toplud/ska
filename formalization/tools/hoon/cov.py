@@ -185,10 +185,28 @@ def onestat(nm, dyn, drop, member, ends):
     if d2 is None:
         d2 = sof_all(None)      # track K38: `SoftCallStat` asks `SofIsTest`, no value (it asked `&`)
     if d2 is None:
-        for x in means:         # track K44: `M` is `meanKonst .. isSome` (it was `True`)
-            if not (x[3] and x[4]['pure']):
-                d2 = 'HintAll: meanKonst (a `%mean` with no constant)'
+        # track K44: `M` was `meanKonst .. isSome`; track K46: `M` is "a constant, OR `OneCallOk` at the
+        # trap's bell and a need".  Of the second disjunct the skeleton gives the code entry; the hot
+        # driver of a ringed trap and the table entry of the trap (`D c`, the need) are printed only
+        # where the trap is also a direct callee of the nomm, and are NOT EVALUATED elsewhere.
+        for x in means:
+            if x[3] and x[4]['pure']:
+                continue
+            f = x[4]
+            if not f['code']:
+                d2 = 'M: OneCallOk at the trap of a `%mean` with no constant (no code entry)'
                 break
+            if f['ring']:
+                ne.add('M: no hot driver at a RINGED trap of a `%mean` with no constant (not printed)')
+            if member(f['c']):
+                continue
+            if f['c'] in keyed_ends:
+                r = below_ok(f['c'], keyed_ends[f['c']], None)
+                if r:
+                    d2 = 'M at the trap: ' + r
+                    break
+            else:
+                ne.add('M: `D c` and a need at the trap of a `%mean` with no constant (its table entry is not printed)')
     return (d1 is None or d2 is None), d1, d2, ne
 
 
@@ -459,10 +477,12 @@ def gate(args):
             d2 = None
             if not R1.soft_form(True, True, nm):
                 d2 = 'softForm true true'
-            elif not all(x[3] and x[4]['pure'] for x in means):    # track K44: `M` is `meanKonst .. isSome`
-                d2 = 'HintAll: meanKonst (a `%mean` with no constant)'
-            elif calls:     # track K38: no value of the table's `sof` is asked in the soft disjunct
-                ne['a table need at a callee of the soft class'] += 1
+            else:
+                # track K46: `M` is "a constant, OR a need of the table at the trap's bell" (K44: a constant)
+                if not all(x[3] and x[4]['pure'] for x in means):
+                    ne['a table need at the trap of a `%mean` with no constant (the soft class)'] += 1
+                if calls:     # track K38: no value of the table's `sof` is asked in the soft disjunct
+                    ne['a table need at a callee of the soft class'] += 1
             r['d1'], r['d2'] = d1, d2
             r['size'] = len(ns)
             if d1 is None:
@@ -473,8 +493,9 @@ def gate(args):
                 res['OUT'] += 1
                 grp[(d1, d2)].append(r)
             # track K37: `gatetab.py --kept`'s `hint` tests `meanKonst` at every `%mean` too
-            # track K44: its `soft` tests it too (the soft disjunct's `M`), with the constant `%mean` of the shape
-            if (r['soft'] != (R1.soft_form(True, True, nm) and all(x[3] and x[4]['pure'] for x in means))) or (
+            # track K44: its `soft` tested it too; track K46: `soft` is the shape alone again (the soft
+            # disjunct's `M` is "a constant or a table need at the trap", whose second half no print has)
+            if (r['soft'] != R1.soft_form(True, True, nm)) or (
                     r['hint'] != (R1.hint_ok_m(nm) and all(x[3] and x[4]['pure'] for x in means))):
                 ne['DISAGREEMENT of gatetab.py\'s shape bits with the skeleton'] += 1
         P()

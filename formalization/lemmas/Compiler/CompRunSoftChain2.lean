@@ -10,6 +10,7 @@ import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunStFive
 import lemmas.Compiler.CompRunStUnary
 import lemmas.Compiler.CompRunStSixAll
+import lemmas.Compiler.CompRunSoftMean
 import lemmas.Compiler.CompRunStHintD
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
@@ -529,9 +530,18 @@ and its product known) is a member under any goal, where the code entry of the b
 reached); `q` and the trap at the flag `false` (`comp_run_mean_no` at `MS`, `cmRest_of`,
 `res_cmFrom`).  Track K44: it IS in the shape `softForm` where `kp` holds, and its static source
 is the soft disjunct of `OneStat`, which asks of a `%mean` what the hinted one asks (the constant
-and the code entry of the trap: `softChain_form`, `hM`).  A `%mean` with a computed trap
-(`+mean-konst` gives `~`) is NOT a member: the model has the case (`runLCS2`), the link at a soft
-map is missing but for the push of `nex-arg` at `+sound` yes (`cm_n10` at any `b-ned`). -/
+and the code entry of the trap: `softChain_form`, `hM`).
+Track K46: `%mean` WITH A COMPUTED TRAP (`+mean-konst` gives `~`) IS A MEMBER, at either answer of
+`+sound` on the trap at the need of its bell.  The clause asks `SoftMeanOk` at the trap's bell (the
+code entry where the node has a constant; `b-ned`; with no constant the `call.cole` entry and the
+step of `+callee-need` at every rest, as `SoftCallOk` asks at a direct call), `+sound` on `q` and on
+the trap is `snd`, and the two parts at the flag `false`.  The link is `comp_run_mean_no` at `MS`
+against the step `cmArgS` of the push of `nex-arg` (`runLCS2_mean`, `cmArgOk_S`, `cmArgRes_S`:
+`+soft-new` of kind `%mean`, then `+soft-bond`, where `+sound` says no).  ON A CONSTANT the clause
+still asks `snd p [%none ~]` (the link does not use it since K46: the Hoon and the model run
+`+soft-new` on a constant whose trap is not sound; but no such compile was ever executed, and at
+`snd := sfSnd cod` it cannot exist, `sfSnd_none`, so the conjunct keeps an unexecuted case out and
+costs nothing). -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧
@@ -555,8 +565,9 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       SoftChainOk2 env snd cod ctx E Y false msup q
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y false msup v ∧
       SoftChainOk2 env snd cod ctx E Y false msup q
-  | _, msup, Nomm.mean p b q _ k => (∃ n, meanKonst env b k = some n) ∧ CodePure cod env b ∧
-      SoundAt ctx snd q ∧ SoundAt ctx snd p ∧ snd p NeedOrd.none = true ∧
+  | _, msup, Nomm.mean p b q _ k => SoftMeanOk env cod ctx E Y b k ∧
+      ((meanKonst env b k).isSome = true → snd p NeedOrd.none = true) ∧
+      SoundAt ctx snd q ∧ SoundAt ctx snd p ∧
       SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q
   | _, _, Nomm.n0 _ => True
   | _, _, Nomm.n1 _ => True
@@ -651,7 +662,7 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), _, msup, _ => ⟨trivial, trivial⟩
-  | Nomm.mean p _ q _ _, _, msup, ⟨_, _, _, _, _, hp, hq⟩ =>
+  | Nomm.mean p _ q _ _, _, msup, ⟨_, _, _, _, hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
 
 /-- A lifted run in the soft monad: its result on the `Gen`. -/
@@ -827,24 +838,25 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (linkM_S.1 (linkM_ten MS (yOkM_S (hYS msup)) h7 hcode env.cod _ _ a ha v q region V Q goal gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n10] at h
     exact res_tenM ha V.res Q.res goal gs nex gs1 hi h
-  | Nomm.mean p b q body k, dn, msup, ⟨⟨n, hk⟩, hcd, hsq, hs, hsp, hp, hq⟩, goal, hg, region => by
-    -- track K43: `%mean` with a constant (`comp_run_mean_no` at `MS`; `CmRest` from the parts, `cmRest_of`)
+  | Nomm.mean p b q body k, dn, msup, ⟨⟨hcd, bned, hb, hst⟩, _, hsq, hs, hp, hq⟩, goal, hg, region => by
+    -- track K43: `%mean` with a constant (`comp_run_mean_no` at `MS`; `CmRest` from the parts, `cmRest_of`);
+    -- track K46: constant or not, at either answer of `+sound` on the trap, through the step `cmArgS` of
+    -- the push of `nex-arg` (`runLCS2_mean`, `cmArgOk_S`, `cmArgRes_S`); the head from `SoftMeanOk`
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS p false msup hp goal' (fun e => by cases e) region
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun e => by cases e) region
     have Qr : ResM MS (runLCS2 env snd msup q) region := fun goal' gs nex gs' hi e => (IHq goal').2 gs nex gs' hi e
     have Pr : ResM MS (runLCS2 env snd msup p) region := fun goal' gs nex gs' hi e => (IHp goal').2 gs nex gs' hi e
-    have e : ∀ gs : GenSf (TreapMap mugF),
-        runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.mean p b q body k) goal region gs
-          = cmCase MS (runLCS2 env snd msup) snd p q b body (some n) NeedOrd.none goal region gs :=
-      fun gs => by simp only [runLCS2, hk, hsp, if_true]; rfl
+    have e := runLCS2_mean env snd msup (p := p) (q := q) (body := body) hb goal region
     refine ⟨fun gs hi => comp_run_mean_no MS h7 hcode env (R := runLCS2 env snd msup) snd (X := XN E msup)
-      (fun hX => Or.inr hX.2.1) p q b body k (some n) NeedOrd.none goal region gs hk (fun _ => hcd)
-      (fun h => by cases h) (fun x _ _ hx _ => ⟨x, (yOkM_S (hYS msup)).refl x, hx, rfl, rfl⟩) (e gs) hsq hs hsp
-      (yOkM_S (hYS msup))
+      (fun hX => Or.inr hX.2.1) p q b body k (meanKonst env b k) bned (cmArgS snd p b body bned region)
+      goal region gs rfl hcd (fun _ _ _ _ hX => hX.2.1)
+      (fun x _ _ hx hX => softMeanOk_need h7 (hYS msup).refl hb hst gs x hx hX.1) (congrFun e gs) hsq
+      (yOkM_S (hYS msup)) (cmArgOk_S h7 (yOkM_S (hYS msup)) p q b body k region bned hs)
       (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => cmRest_of (M := MS) (fun goal' gs' hi' => (IHq goal').1 gs' hi') Qr
-        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr hi ea e0 e1), fun gs nex gs1 hi h' => ?_⟩
-    rw [e gs] at h'
-    exact res_cmFrom Qr Pr goal gs nex gs1 hi h'
+        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr (cmArgRes_S snd p b body bned region) hi ea e0 e1),
+      fun gs nex gs1 hi h' => ?_⟩
+    rw [e] at h'
+    exact res_cmFrom Qr Pr (cmArgRes_S snd p b body bned region) goal gs nex gs1 hi h'
   | Nomm.n0 ax, dn, msup, _, goal, hg, region =>
     ⟨fun gs hi => crxts_n0 h7 env snd msup (hYS msup).refl ax goal region gs
         (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) 0),
