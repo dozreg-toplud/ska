@@ -1897,8 +1897,10 @@ Hoon), each by an executed count.**
   `up` over the potential; `+meet-sure` strictly shrinks at a change; the loop ends by a
   lexicographic well-founded induction (shape potential, members not yet compiled since the
   last shape change, size of `sur`), which needs no bound on a fresh `sur` (the Nat fuel of
-  `loop_total` did).  Asked of the author, not yet answered: the first entry (`need-new` out of
-  `+bake-need-ord`) holds no `[[%none ~] [%none ~]]` (`kept_climbs` needs `Canon`).
+  `loop_total` did).  THE AUTHOR CONFIRMED (2026-12-05, "this sounds right"; believed, not
+  executed, not proved): the first entry (`need-new` out of `+bake-need-ord`) holds no
+  `[[%none ~] [%none ~]]` (`kept_climbs` needs `Canon`).  Execute it on the corpus before
+  proving it.
 - THE WORKING TOP IS `Glue.full17_linked` (the user's decision, 2026-12-05).  The list left
   to discharge for the unconditional `Ska.Full` is ITS hypothesis list: `hD`, `hO`, `hQ`,
   `hK`, `hA` and the 14 fields of `LinkedLeft cf F FM FN` (`Glue/Linked17.lean`; kinds in
