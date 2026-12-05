@@ -878,10 +878,13 @@ HOT_CASES = [
 # The set `unreach` (track X14 aim 3, 2026-12-05, TEST ONLY): calls whose callee the pill NEVER compiles (track
 # K54 1.1: a DROPPED call, line 3966, the callee pure and its product unused; a call with a CELL memo key, line
 # 3985) where the callee is not trivial: an SCC of two members, or a callee with a soft call of its own.
-# `ur1` drops a keyless call of `pa` (`pa` and `pb` call each other: pure, no branch), `ur2` the same under an
-# atom key (`~+`); `ur3` memoizes under a cell key a call into the SCC of `ev` and `od`, `ur4` a call of the
-# soft loop `lop` (the callee makes a soft call of `lop`); `ur5` drops a keyless call of `pc`, whose call of
-# `pd` is soft by its `%spot` hints (`!:`; `+hinted`), the parts it passes being known to exist (pure).
+# REACHED: `ur3` memoizes under a cell key a call into the SCC of `ev` and `od`, `ur4` a call of the soft loop
+# `lop` (the callee makes a soft call of `lop`); `k54facts.py`: neither callee is compiled, the forced
+# `(callee-need b-callee)` returns at both.  NOT DROPPED (kept as tried): `ur1` / `ur2` (keyless / atom key) call
+# `pa`, which calls `pb`, which calls `pa`: a member of a recursive SCC is never pure (`+eval-finalized` reads
+# the other members' entries, put as `[nomm | |]`, lines 1902-1905, in one pass, 1918-1927; a `%2` is pure only
+# if its callee is, 1990), so the call is compiled; `ur5` drops `pc`, whose call of `pd` would be soft by its
+# `%spot` hints, but `+inlined` puts both bodies in place (3345-3352): no call is left.
 def _ucore(typ, arms, body):
     return (typ, '=/  c\n        =>  +\n        |%\n' + ''.join('        %s\n' % a for a in arms) +
             '        --\n      ' + body)
