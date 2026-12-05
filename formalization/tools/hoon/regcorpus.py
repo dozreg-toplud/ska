@@ -596,8 +596,32 @@ CALL_CASES = [
         |=  s=[i=@ j=* k=*]
         ?:(.=(i.s 8) ~+(.+(i.s)) [7 (lop [i.s 5 k.s])])
       (out [(dec i.s) j.s k.s])''')),
+    # track X11 aim 2, the cases nobody had executed, in the soft loop: (a) a scry (`%12`) in an
+    # argument of the soft call (s1: k.s whole, the call is then not soft; s3: i.s; s4: in a cons)
+    # and in the test (s2)
+    ('s1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s .^(* k.s)))')),
+    ('s2', _lop('?:(.=(.^(@ k.s) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    ('s3', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .^(@ i.s), j.s 5, k.s -.j.s))')),
+    ('s4', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s [.^(* k.s) -.j.s]))')),
+    # (b) a `%11` with an atom tag that `+run` keeps (`hint-static`: %bout, %xray, line 4303): in the
+    # test, in an argument, around the soft call
+    ('h1', _lop('?:(.=(~>(%bout i.s) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    ('h2', _lop('?:(.=(i.s 9) -.-.j.s $(i.s ~>(%xray .+(i.s)), j.s 5, k.s -.j.s))')),
+    ('h3', _lop('?:(.=(i.s 9) -.-.j.s ~>(%bout $(i.s .+(i.s), j.s 5, k.s -.j.s)))')),
+    # (d) an edit at axis 0 written as raw Nock: +fol-loop (line 2671) makes it `[%0 0]`
+    ('e1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s .*(k.s [10 [0 [1 5]] [0 1]])))')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES:
+# Track X11 aim 2 (e), kept OUT of every set: a memo-keyed call of a PURE callee whose product is not
+# used, as the head of a cons (`=+`), which the compiler DROPS (line 3966, before the key is read).
+# The committed guards fail there (`oneConjG` `[false]`, `finOkG` 2): the check's environment
+# (`envR`, `envOut`) has no `cod` (`+hinted`'s flag) at the dropped callee, which no `mem`/`out`
+# entry of the record lists, and the model's `+past` at the cons reads it.  d3 is the smallest (no
+# loop), d1 the same in an argument of the soft call.
+CALL_FAIL_CASES = [
+    ('d3', (_T, '=+(~+(7) i.s)')),
+    ('d1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s =+(~+(7) -.j.s)))')),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + CALL_FAIL_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
