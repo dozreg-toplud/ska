@@ -50,7 +50,8 @@ It is `gap_of_leaves` (`Assemble16.lean`) at `refS D` and the reached states of 
 * the four leaves across the pokes (`PokeStateR` at `refS`) NO LONGER LEAVES: `pokeState17`
   derives them by track A's theorems (`LeafStable.lean`) where `refR` answers and the soft
   leaves where it does not, from `StableLeaves` (`RingBlindD`, `StableDR` (G, on `D`),
-  `SndFrame` (Q)), the route, `good9`, the record's `optRing` (H) and the theorem `ringLeaves`
+  `SndFrame` (Q)), the route, `good9`, statement (R) at the `ref0` forms of the `I17` states (`hT0`,
+  from `refTotal_on`; the record's `optRing` (H) until track O3) and the theorem `ringLeaves`
   (track R2, `RingLeavesR.lean`; the record's field `ring` until then);
 * `SoftLeaves` (I; its `contract` also C, J): the soft code's contract (at `TrOf (Rd17 Ar)`) and
   its moves across the pokes (from the `I17` states);
@@ -258,9 +259,9 @@ structure UnaryLeaves17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun N
 /-- **`UnaryAtR` at `refS`** from `UnaryLeaves17` (the one place K's gate enters `gap17`). -/
 theorem unaryAtS_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hO : OptRing Ar) (hU : UnaryLeaves17 Ar D) :
-    UnaryAtR Ar (refS D) true :=
-  unaryAtR_of refS_true hO (unaryOutD_of_gate hR.compileUnary flagsLoob_good hU.env) hU.cache
+    (hR : Route14 Ar env jet fold frozen bf) (hT : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc)
+    (hU : UnaryLeaves17 Ar D) : UnaryAtR Ar (refS D) true :=
+  unaryAtR_of refS_true hR.optimize hT (unaryOutD_of_gate hR.compileUnary flagsLoob_good hU.env) hU.cache
 
 /-- **The returns leaves of `gap17`** (T, I; G7, 2026-12-01): what "the compile step returns
 where the reference answers" and "the root bell has a whole-subject form" reduce to
@@ -279,9 +280,10 @@ answers, the soft leaves where it does not). -/
 theorem pokeState17 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
     {Tr : LongB FinMap → Noun → Noun → Prop}
-    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves17 Ar) (hS : StableLeaves Ar D) (hO : OptRing Ar)
+    (hR : Route14 Ar env jet fold frozen bf) (hP : PokeLeaves17 Ar) (hS : StableLeaves Ar D)
+    (hT0 : ∀ (st : PSt) b m s0, I17 st → ref0 D st.long st.jets st.hot b m = some s0 → NoLti s0.blocks ∧ OptTotal s0)
     (hSo : SoftLeaves Ar D I17 Tr) : PokeStateR Ar (refS D) I17 :=
-  pokeStateS hR hP.good9 hS.stableD hS.sndFrame hS.ringBlind hO hSo
+  pokeStateS hR hP.good9 hS.stableD hS.sndFrame hS.ringBlind hT0 hSo
 
 /-- **`Gap` from the named leaves of the seventeenth pass** (`gap_of_leaves` at `refS D`,
 `I17`, `Rd17`, `hz = true`; `PokeStateR`, `UnaryAtR`, `DireGood6` derived). -/
@@ -294,11 +296,15 @@ theorem gap17 (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun) {FM :
     Assembly.Gap libP (liftPoke (enc flagsOf) (pokeS Ar))
       (liftInv (enc flagsOf) (InvSMIR Ar libP (refS D) I17)) :=
   have hP' := hP.leaves hR hU.gate8 flagsLoob_good
-  have hUA := unaryAtS_of hR hC.optRing hU
+  have hUA := unaryAtS_of hR hP.dire.unaryKeeps hU
+  have hT0 : ∀ (st : PSt) b m s0, I17 st → ref0 D st.long st.jets st.hot b m = some s0 →
+      NoLti s0.blocks ∧ OptTotal s0 := fun st b m s0 hi e0 =>
+    refTotal_on (refSideMOnH_refDH hC.inFrag) hK.totalMono hK.totalNary st.long st.jets st.hot b m s0 hi.1.2.1
+      (trOf_of (b := b) ⟨⟨hi.1.2, Or.inl ⟨hi.1.1, hi.2.good8.good7.good6⟩⟩, hi.2.hot⟩) e0
   have hT := unaryReturnsOn_run hR.compileUnary hU.gate8 flagsLoob_good straightReturns hRt.alloc
   gap_of_leaves Ar (refS D) hR hP'.model (reachOn17 hR hP') invStart17
     (compHypS (hz := true) hR hUA (direGood6_route hR) hC (answers17_refS hR hT hRt.nary)
-      (pokeState17 hR hP' hS hC.optRing hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)
+      (pokeState17 hR hP' hS hT0 hSo) (fun _ _ h => ⟨h.1, fun _ => h.2⟩)
       (fun _ _ _ ⟨_, _, h, e, _, _⟩ => e ▸ h.1.1) (fun _ _ h => trOf_of h) hK hSo)
     (rootAnswers17 hR hUA hT) (fun _ h => regsGood_of_ok h.2.good8.good7.regsOK) (bake16_of_drops (bakeDrops_of_ok pokeBakeOK))
     formatLeaves13
@@ -327,3 +333,26 @@ theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
 end Glue
 end SkaModel
 end Formalization
+
+/-! The statements that take (R) in place of `hO : OptRing Ar` since track O3 (2026-12-05). -/
+#check @Formalization.SkaModel.Glue.unaryAtR_of
+#check @Formalization.SkaModel.Glue.CompLeaves16
+#check @Formalization.SkaModel.Glue.refN_refDHR
+#check @Formalization.SkaModel.Glue.contractR_of
+#check @Formalization.SkaModel.Glue.compHypOnR_of
+#check @Formalization.SkaModel.Glue.refR_sameO_of_ref0
+#check @Formalization.SkaModel.Glue.refR_jets_moves
+#check @Formalization.SkaModel.Glue.stable16_of
+#check @Formalization.SkaModel.Glue.refS_jets_moves
+#check @Formalization.SkaModel.Glue.pokeStateS
+#check @Formalization.SkaModel.Glue.compHypS
+#check @Formalization.SkaModel.Glue.unaryAtS_of
+#check @Formalization.SkaModel.Glue.pokeState17
+#check @Formalization.SkaModel.Glue.gap17
+#print axioms Formalization.SkaModel.Glue.unaryAtR_of
+#print axioms Formalization.SkaModel.Glue.contractR_of
+#print axioms Formalization.SkaModel.Glue.compHypOnR_of
+#print axioms Formalization.SkaModel.Glue.stable16_of
+#print axioms Formalization.SkaModel.Glue.compHypS
+#print axioms Formalization.SkaModel.Glue.pokeStateS
+#print axioms Formalization.SkaModel.Glue.gap17

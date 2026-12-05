@@ -138,14 +138,18 @@ theorem refR_some_of_ref0 {D : CompData FinMap (TreapMap mugF) Noun Noun}
       hL.uni0 _ _ _ _ _ _ hK trivial e0, hs, hs'⟩
 
 /-- **The transfer**: where `ref0` agrees, `refR` of the first state gives that of the second up
-to `SameO` (`refR_some_of_ref0`, then H's `OptRing`). -/
-theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hO : OptRing Ar)
-    {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvB libP L)
+to `SameO` (`refR_some_of_ref0`, then statement (R) through the ONE `ref0` form, `sameO_of_ref`:
+track O3, 2026-12-05; until then H's `OptRing`).  `h0`: the `ref0` form of the first state has no
+`%lti` end and is in `OptTotal` (`refTotal_on` at the tables of the classes). -/
+theorem refR_sameO_of_ref0 {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun}
+    (hop : Ar.optimize = optimizeP) {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvB libP L)
     (hK' : InvB libP L') {b : Bell} {m : Bool} (he : ref0 D L j h b m = ref0 D L' j' h' b m)
-    {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x) :
+    {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x)
+    (h0 : ∀ s0, ref0 D L j h b m = some s0 → NoLti s0.blocks ∧ OptTotal s0) :
     ∃ x', refR D L' j' h' b m = some x' ∧ SameO Ar x x' := by
-  obtain ⟨x', s0, e1, -, hu, hu', -, hs, hs'⟩ := refR_some_of_ref0 hK hK' he hx
-  exact ⟨x', e1, hO _ _ hu hu' (ringSameN_trans hs (ringSameN_symm hs'))⟩
+  obtain ⟨x', s0, e1, e0, hu, hu', u0, hs, hs'⟩ := refR_some_of_ref0 hK hK' he hx
+  obtain ⟨l0, t0⟩ := h0 s0 e0
+  exact ⟨x', e1, sameO_of_ref hop hu hu' u0 hs hs' l0 t0⟩
 
 /-- **A reference moves from one state to another up to `SameO`** at every bell where it
 answers. -/
@@ -174,12 +178,13 @@ theorem ref0_jets {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlin
   have ⟨nb, hnb⟩ := refR_realOf hx
   ref0_eq_of rfl (hB L j j' b nb hK hnb) (fun _ _ _ _ => rfl) m
 
-/-- **At `jets-hot = ~`, `refR` moves to any jets noun** (`RingBlindD`, K's `RingRel`, H's
-`OptRing`). -/
+/-- **At `jets-hot = ~`, `refR` moves to any jets noun** (`RingBlindD`, K's `RingRel`, statement
+(R) from the facts `h0` of the `ref0` forms at the first jets noun). -/
 theorem refR_jets_moves {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} (hB : RingBlindD D)
-    (hO : OptRing Ar) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun) :
+    (hop : Ar.optimize = optimizeP) {L : LongB FinMap} (hK : InvK libP L) (j j' : Noun)
+    (h0 : ∀ b m s0, ref0 D L j (A 0) b m = some s0 → NoLti s0.blocks ∧ OptTotal s0) :
     RefMoves Ar (refR D) L j (A 0) L j' (A 0) := fun b m x hx =>
-  refR_sameO_of_ref0 hO hK.1 hK.1 (ref0_jets hB hK j j' b m x hx) hx
+  refR_sameO_of_ref0 hop hK.1 hK.1 (ref0_jets hB hK j j' b m x hx) hx (h0 b m)
 
 /-! ## `fast` and `jets` -/
 
@@ -275,18 +280,19 @@ structure SndFrame (Ar : ArmsP) (inl : LongB FinMap → Noun → Noun → Bell �
 /-- **The field `stable` of `CompLeaves16`.** -/
 theorem stable16_of {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {env : Env Noun}
     {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool} {fold frozen : Bool} {bf : BEnv FinMap → Nat}
-    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar D.inl) (hO : OptRing Ar) :
+    (hR : Route14 Ar env jet fold frozen bf) (hD : StableDR Ar D) (hS : SndFrame Ar D.inl) :
     ∀ (st : PSt) s f r b m x, I14 st → Ar.skaPoke s f st.long st.jets st.hot = some r →
-      InvB libP st.long → refR D st.long st.jets st.hot b m = some x →
+      InvB libP st.long → (∀ s0, ref0 D st.long st.jets st.hot b m = some s0 → NoLti s0.blocks ∧ OptTotal s0) →
+      refR D st.long st.jets st.hot b m = some x →
         ∃ x', refR D r.2.1 r.2.2.1 st.hot b m = some x' ∧ SameO Ar x x' := by
-  intro st s f r b m x hi hp _ hx
+  intro st s f r b m x hi hp _ h0 hx
   obtain ⟨nb, hnb⟩ := refR_realOf hx
   have hp' := hp
   rw [hR.skaPoke] at hp'
   have hr : realOf r.2.1.code b = realOf st.long.code b := by rw [anaArmP_realOf_old hp' hnb, hnb]
   have he := ref0_eq_of (j := st.jets) (h := st.hot) (j' := r.2.2.1) (h' := st.hot) hr
     (hD st s f r b nb hi hp hnb) (fun nm env e hh => hS.mono st s f r b nm env hi hp e hh) m
-  exact refR_sameO_of_ref0 hO hi.2.1 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hp).1 he hx
+  exact refR_sameO_of_ref0 hR.optimize hi.2.1 (invK_ana14 hR.skaPoke s f _ _ _ r hi.2 hp).1 he hx h0
 
 end Glue
 end SkaModel

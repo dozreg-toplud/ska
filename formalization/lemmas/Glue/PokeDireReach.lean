@@ -928,23 +928,8 @@ def OptTotalRing : Prop :=
   ∀ s s' : Straight (TreapMap mugF), RingUniform s → RingUniform s' → RingSameN s s' → NoLti s'.blocks →
     OptTotal s' → OptTotal s
 
-/-- A straight has uniform rings exactly when re-ringing by some ring function fixes its
-blocks. -/
-theorem ringUniform_iff_mr {s : Straight (TreapMap mugF)} :
-    RingUniform s ↔ ∃ rg, Opt.MR rg s.blocks s.blocks :=
-  ⟨fun ⟨rg, h⟩ => ⟨rg, Opt.mr_self_iff.2 h⟩, fun ⟨rg, h⟩ => ⟨rg, Opt.mr_self_iff.1 h⟩⟩
-
-/-- **Statement (R)**: on two straights with uniform rings that are `RingSameN`, where the second
-has no `%lti` end and is in `OptTotal`, the first is in `OptTotal`, the two outputs of the pill's
-`+optimize` are `RingSameN`, and both outputs have uniform rings. -/
-theorem optTotal_ring {s s' : Straight (TreapMap mugF)} (hu : RingUniform s) (hu' : RingUniform s')
-    (hs : RingSameN s s') (hl : NoLti s'.blocks) (ht : OptTotal s') :
-    OptTotal s ∧ RingSameN (optimizeP s) (optimizeP s') ∧ RingUniform (optimizeP s) ∧
-      RingUniform (optimizeP s') := by
-  obtain ⟨rg, h1⟩ := ringUniform_iff_mr.1 hu
-  obtain ⟨rg', h2⟩ := ringUniform_iff_mr.1 hu'
-  obtain ⟨t, r1, r2, r3, r4, r5⟩ := optTotal_ringSame h1 h2 hs.1 hs.2.1 hs.2.2 hl ht
-  exact ⟨t, ⟨r1, r2, r3⟩, ringUniform_iff_mr.2 ⟨rg, r4⟩, ringUniform_iff_mr.2 ⟨rg', r5⟩⟩
+-- `ringUniform_iff_mr` and `optTotal_ring` (statement (R)) stand in `Glue/OptRingUse.lean` since
+-- track O3 (2026-12-05), in front of the uses of `OptRing` they replace.
 
 /-- **`OptTotalRing` holds.** -/
 theorem optTotalRing_holds : OptTotalRing := fun _ _ hu hu' hs hl ht => (optTotal_ring hu hu' hs hl ht).1
