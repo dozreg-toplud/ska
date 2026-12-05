@@ -273,60 +273,111 @@ theorem cm_n5 (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL C
 
 /-! ## The branch from its start -/
 
-/-- **The branch `NO` on a constant `n`**: `b-ned` `[%none ~]`,
-`+need-ord-alloc-regs` (no register), `+flatten-need`, the ops `[%hcp n
-body]`/`[%hce n body]`, `+simple-next`, `cm_n5`. -/
+/-- The op of the prologue (`pro`) or of the epilogue: of a constant `n` `[%hcp n body]` /
+`[%hce n body]`, of a computed trap `[%hmp b sub-v body]` / `[%hme b sub-v body]`. -/
+def cmOp (pro : Bool) (konst : Option Noun) (b : Bell) (subV : List Nat) (body : Noun) : Pole :=
+  match konst, pro with
+  | some n, true => Pole.hcp n body
+  | some n, false => Pole.hce n body
+  | Option.none, true => Pole.hmp b subV body
+  | Option.none, false => Pole.hme b subV body
+
+/-- **What the head takes** (track K45): on a constant `b-ned` is `[%none ~]` and the rest stays;
+with no constant it is what `+callee-need` of the trap's bell returns, which may compile the
+callee and so move the rest from `x` to `x0` (`cne_stepR` gives it from `RinAt` and `NeedStep`). -/
+def CmNeed (ctx : Noun) (konst : Option Noun) (b : Bell) (bned : NeedOrd) (g : Gen (TreapMap mugF))
+    (x x0 : GenRest) : Prop :=
+  match konst with
+  | some _ => bned = NeedOrd.none ∧ x0 = x
+  | Option.none => nock (C cneBat (C b.toNoun (compCore g x ctx))) cneBat = some (C bned.toNoun (genNoun g x0))
+
+/-- The model of the branch from its start: `+need-ord-alloc-regs` of `b-ned`, `+simple-next`,
+then `cmFrom` with the ops of `konst` over the registers of `sub-ned`. -/
+noncomputable def cmCase (M : RunSt) (R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet))
+    (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (b : Bell) (body : Noun) (konst : Option Noun) (bned : NeedOrd)
+    (goal : CGoalL CSet) (region : List Nat) : M.M (NextL CSet) := do
+  let subNed ← M.lift (needOrdAllocRegs bned)
+  let nex ← M.lift (simpleNextL goal)
+  cmFrom M R snd p q (cmOp true konst b (flattenNeed subNed) body) (cmOp false konst b (flattenNeed subNed) body)
+    subNed region nex
+
+/-- **The branch `NO`** (track K45: over the head; it was on a constant, which is the instance
+`konst := some n`, `bned := [%none ~]`, `x0 := x`): `b-ned` (`[%none ~]`, or `+callee-need` of the
+trap's bell: `CmNeed`), `+need-ord-alloc-regs`, `+flatten-need`, the two ops (`cmOp`),
+`+simple-next`, `cm_n5`.  The rest after the head is `x0`; the branch `+sound p b-ned` yes. -/
 theorem cm_no (M : RunSt) (h7 : slot? 7 ctx = some compK) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {snd : Nomm → NeedOrd → Bool} (p q : Nomm) (b : Bell) (body : Noun)
-    (k : Option Noun) (n : Noun) (goal : CGoalL CSet) (region : List Nat) (x : GenRest) (s : M.σ) (hx : M.pre s x)
-    (mono sup : Noun)
-    (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
+    (k konst : Option Noun) (bned : NeedOrd) (goal : CGoalL CSet) (region : List Nat) (x x0 : GenRest) (s : M.σ)
+    (hx0 : M.pre s x0) (mono sup : Noun) (hne : CmNeed ctx konst b bned (M.g s) x x0)
+    (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p bned = true)
     {Y : GenRest → GenRest → Prop} (hYk : YOkM M X Y)
-    (hR : ∀ nex4 g1 nex5 g2, simpleNextL goal (M.g s) = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest M R ctx X Y p q (Pole.hcp n body) region Need.none nex5.laz g2.bo (M.up s (cfEmitG (cmEpil (Pole.hce n body) nex5.th) g2)))
-    (hX : X x mono sup) :
-    ∃ x', Y x x' ∧ nock (C (C (A 0) n) (crSubj mono (Nomm.mean p b q body k).toNoun goal.toNoun (listNoun A region) sup
-      (compCore (M.g s) x ctx))) cmNo
-      = ((M.lift (simpleNextL goal) >>= cmFrom M R snd p q (Pole.hcp n body) (Pole.hce n body) Need.none region) s).map
+    (hR : ∀ subNed g0 nex4 g1 nex5 g2, needOrdAllocRegs bned (M.g s) = some (subNed, g0) →
+      simpleNextL goal g0 = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
+      CmRest M R ctx X Y p q (cmOp true konst b (flattenNeed subNed) body) region subNed nex5.laz g2.bo
+        (M.up s (cfEmitG (cmEpil (cmOp false konst b (flattenNeed subNed) body) nex5.th) g2)))
+    (hX0 : X x0 mono sup) :
+    ∃ x', Y x0 x' ∧ nock (C (unitNoun id konst) (crSubj mono (Nomm.mean p b q body k).toNoun goal.toNoun
+      (listNoun A region) sup (compCore (M.g s) x ctx))) cmNo
+      = (cmCase M R snd p q b body konst bned goal region s).map
           fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x')) := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have hsn := comp_simple_next hc x (M.g s) goal mono (Nomm.mean p b q body k).toNoun (listNoun A region) sup
+  have hD1 := cne_at
   have hD2 := noar_at
   have hD3 := comp_fn_at
-  simp only [bind, StateT.bind, RunSt.lift_apply]
-  cases e : simpleNextL (S := CSet) (Map := TreapMap mugF) goal (M.g s) with
-  | none =>
-    have hnoar := noar_gate ctx x NeedOrd.none (M.g s)
-    have hfn := comp_flatten_need hc (genNoun (M.g s) x) Need.none
-    refine ⟨x, hYk.refl x, ?_⟩
-    rw [e] at hsn
-    simp only [Option.map_none] at hsn
-    simp only [crSubj, compCore, needOrdAllocRegs, pure, StateT.pure, Option.map_some, NeedOrd.toNoun, Need.toNoun,
-      Tag.none, Nomm.toNoun] at hsn hnoar hfn ⊢
-    generalize comp.door = Dr at hsn hnoar hD2 hD3 hfn ⊢
-    nock_open cmNo
-    simp [nock_exec, crSubj, Nomm.toNoun, hsn, cr_bat_sn, hD2, noarHint, h7, hnoar, hD3, comp_fn_arm, hfn,
-      NeedOrd.toNoun, Need.toNoun, Tag.none, cmN4]
-  | some r =>
-    obtain ⟨nex4, g1⟩ := r
-    have hnoar := noar_gate ctx x NeedOrd.none (M.g s)
-    have hfn := comp_flatten_need hc (genNoun (M.g s) x) Need.none
-    rw [e] at hsn
-    simp only [Option.map_some] at hsn
-    obtain ⟨x1, hy1, hk⟩ := cm_n5 M h7 p q b body k (Pole.hcp n body) (Pole.hce n body) region x (M.up s g1) (by rw [M.pre_up]; exact hx) mono
-      goal.toNoun sup (C (A 0) n)
-      (listNoun A (flattenNeed Need.none)) Need.none NeedOrd.none nex4 hsq hs hsp hYk
-      (fun nex5 g2 e1 => by
-        rw [M.up_up]
-        exact hR nex4 g1 nex5 g2 e (by rw [M.g_up] at e1; exact e1)) hX
-    refine ⟨x1, hy1, ?_⟩
-    simp only [cmSubj, crSubj, compCore, Nomm.toNoun, cmOps, Pole.toNoun, Tag.hcp, Tag.hce, M.g_up] at hsn hk
-    simp only [crSubj, compCore, needOrdAllocRegs, pure, StateT.pure, Option.map_some, NeedOrd.toNoun, Need.toNoun,
-      Tag.none] at hnoar hfn hk ⊢
-    generalize comp.door = Dr at hsn hk hnoar hD2 hD3 hfn ⊢
-    nock_open cmNo
-    simp [nock_exec, crSubj, Nomm.toNoun, hsn, cr_bat_sn, hD2, noarHint, h7, hnoar, hD3, comp_fn_arm, hfn,
-      NeedOrd.toNoun, Need.toNoun, Tag.none, hk, Tag.hcp, Tag.hce, cmN4]
+  have hnoar := noar_gate ctx x0 bned (M.g s)
+  simp only [cmCase, bind, StateT.bind, RunSt.lift_apply]
+  -- the head: on a constant no call (the dummy `hne` keeps the two cases one text)
+  rcases (show konst = Option.none ∨ ∃ n, konst = some n by cases konst <;> simp) with hkc | ⟨n, hkc⟩
+  all_goals first
+    | (guard_hyp hkc : konst = Option.none
+       simp only [CmNeed, hkc] at hne)
+    | (obtain ⟨hb, hxe⟩ := (show bned = NeedOrd.none ∧ x0 = x by simpa only [CmNeed, hkc] using hne)
+       rw [← hxe]
+       have hne : C (A 0x656e6f6e) (A 0) = bned.toNoun := by rw [hb]; simp [NeedOrd.toNoun, Tag.none])
+  all_goals (
+    cases ea : needOrdAllocRegs bned (M.g s) with
+    | none =>
+      refine ⟨x0, hYk.refl x0, ?_⟩
+      rw [ea] at hnoar
+      simp only [Option.map_none] at hnoar
+      simp only [crSubj, compCore, Nomm.toNoun, hkc, unitNoun, id] at hne hnoar ⊢
+      generalize comp.door = Dr at hne hnoar hD1 hD2 hD3 ⊢
+      nock_open cmNo
+      simp [nock_exec, crSubj, Nomm.toNoun, hD1, hne, hD2, noarHint, h7, hnoar, NeedOrd.toNoun, Need.toNoun, Tag.none]
+    | some r0 =>
+      obtain ⟨subNed, g0⟩ := r0
+      rw [ea] at hnoar
+      simp only [Option.map_some] at hnoar
+      have hfn := comp_flatten_need hc (genNoun g0 x0) subNed
+      have hsn := comp_simple_next hc x0 g0 goal mono (Nomm.mean p b q body k).toNoun (listNoun A region) sup
+      cases e : simpleNextL (S := CSet) (Map := TreapMap mugF) goal g0 with
+      | none =>
+        refine ⟨x0, hYk.refl x0, ?_⟩
+        rw [e] at hsn
+        simp only [Option.map_none] at hsn
+        simp only [crSubj, compCore, Nomm.toNoun, hkc, unitNoun, id] at hne hsn hnoar hfn ⊢
+        generalize comp.door = Dr at hne hsn hnoar hD1 hD2 hD3 hfn ⊢
+        nock_open cmNo
+        simp [nock_exec, crSubj, Nomm.toNoun, hD1, hne, hsn, cr_bat_sn, hD2, noarHint, h7, hnoar, hD3, comp_fn_arm, hfn,
+          NeedOrd.toNoun, Need.toNoun, Tag.none, cmN4, e, M.g_up, M.up_up]
+      | some r =>
+        obtain ⟨nex4, g1⟩ := r
+        rw [e] at hsn
+        simp only [Option.map_some] at hsn
+        obtain ⟨x1, hy1, hk⟩ := cm_n5 M h7 p q b body k (cmOp true konst b (flattenNeed subNed) body)
+          (cmOp false konst b (flattenNeed subNed) body) region x0 (M.up s g1) (by rw [M.pre_up]; exact hx0) mono
+          goal.toNoun sup (unitNoun id konst) (listNoun A (flattenNeed subNed)) subNed bned nex4 hsq hs hsp hYk
+          (fun nex5 g2 e1 => by
+            rw [M.up_up]
+            exact hR subNed g0 nex4 g1 nex5 g2 ea e (by rw [M.g_up] at e1; exact e1)) hX0
+        refine ⟨x1, hy1, ?_⟩
+        simp only [cmSubj, crSubj, compCore, Nomm.toNoun, cmOps, hkc, cmOp, Pole.toNoun, Tag.hcp, Tag.hce, Tag.hmp,
+          Tag.hme, M.g_up, unitNoun, id] at hne hsn hk hnoar hfn ⊢
+        generalize comp.door = Dr at hne hsn hk hnoar hD1 hD2 hD3 hfn ⊢
+        nock_open cmNo
+        simp [nock_exec, crSubj, Nomm.toNoun, hD1, hne, hsn, cr_bat_sn, hD2, noarHint, h7, hnoar, hD3, comp_fn_arm,
+          hfn, NeedOrd.toNoun, Need.toNoun, Tag.none, hk, Tag.hcp, Tag.hce, Tag.hmp, Tag.hme, cmN4, e, M.g_up,
+          M.up_up, hkc, cmOp])
 
 end Compiler
 end Formalization
@@ -334,5 +385,9 @@ end Formalization
 #check @Formalization.Compiler.cm_n10
 #check @Formalization.Compiler.cm_n7
 #check @Formalization.Compiler.cm_n5
+#check @Formalization.Compiler.cm_no
+#check @Formalization.Compiler.cmCase
+#check @Formalization.Compiler.CmNeed
+#check @Formalization.Compiler.cmOp
 #print axioms Formalization.Compiler.cm_no
 #print axioms Formalization.Compiler.cm_n10

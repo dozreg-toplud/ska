@@ -835,12 +835,14 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     have Pr : ResM MS (runLCS2 env snd msup p) region := fun goal' gs nex gs' hi e => (IHp goal').2 gs nex gs' hi e
     have e : ∀ gs : GenSf (TreapMap mugF),
         runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.mean p b q body k) goal region gs
-          = (MS.lift (simpleNextL goal) >>= cmFrom MS (runLCS2 env snd msup) snd p q (Pole.hcp n body) (Pole.hce n body) Need.none region) gs :=
+          = cmCase MS (runLCS2 env snd msup) snd p q b body (some n) NeedOrd.none goal region gs :=
       fun gs => by simp only [runLCS2, hk, hsp, if_true]; rfl
     refine ⟨fun gs hi => comp_run_mean_no MS h7 hcode env (R := runLCS2 env snd msup) snd (X := XN E msup)
-      (fun hX => Or.inr hX.2.1) p q b body k n goal region gs hk hcd (e gs) hsq hs hsp (yOkM_S (hYS msup))
-      (fun nex4 g1 nex5 g2 e0 e1 => cmRest_of (M := MS) (fun goal' gs' hi' => (IHq goal').1 gs' hi') Qr
-        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr hi e0 e1), fun gs nex gs1 hi h' => ?_⟩
+      (fun hX => Or.inr hX.2.1) p q b body k (some n) NeedOrd.none goal region gs hk (fun _ => hcd)
+      (fun h => by cases h) (fun x _ _ hx _ => ⟨x, (yOkM_S (hYS msup)).refl x, hx, rfl, rfl⟩) (e gs) hsq hs hsp
+      (yOkM_S (hYS msup))
+      (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => cmRest_of (M := MS) (fun goal' gs' hi' => (IHq goal').1 gs' hi') Qr
+        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr hi ea e0 e1), fun gs nex gs1 hi h' => ?_⟩
     rw [e gs] at h'
     exact res_cmFrom Qr Pr goal gs nex gs1 hi h'
   | Nomm.n0 ax, dn, msup, _, goal, hg, region =>

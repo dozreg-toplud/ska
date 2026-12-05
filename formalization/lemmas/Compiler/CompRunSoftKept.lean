@@ -38,8 +38,13 @@ theorem crxts_mean_konst (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
       CmRest MS (runLCS2 env snd msup) ctx X Y p q (Pole.hcp n body) region Need.none nex5.laz g2.bo
         ⟨cfEmitG (cmEpil (Pole.hce n body) nex5.th) g2, gs.soft⟩) :
     CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.mean p b q body k) goal region gs :=
-  comp_run_mean_no MS h7 hcode env snd hXm p q b body k n goal region gs hk hcd
-    (by simp only [runLCS2, hk, hsp, if_true]; rfl) hsq hs hsp (yOkM_S hYk) hC
+  comp_run_mean_no MS h7 hcode env snd hXm p q b body k (some n) NeedOrd.none goal region gs hk (fun _ => hcd)
+    (fun h => by cases h) (fun x _ _ hx _ => ⟨x, (yOkM_S hYk).refl x, hx, rfl, rfl⟩)
+    (by simp only [runLCS2, hk, hsp, if_true]; rfl) hsq hs hsp (yOkM_S hYk)
+    (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => by
+      simp only [needOrdAllocRegs, pure_apply, Option.some.injEq, Prod.mk.injEq] at ea
+      obtain ⟨rfl, rfl⟩ := ea
+      exact hC nex4 g1 nex5 g2 e0 e1)
 
 end Compiler
 end Formalization

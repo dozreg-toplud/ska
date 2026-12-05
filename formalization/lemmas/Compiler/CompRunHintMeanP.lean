@@ -31,67 +31,97 @@ variable {ctx : Noun}
 
 theorem cmGoal_bunt (prol : Nat) : cmGoal Need.none prol = CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 prol) := rfl
 
-/-- On a constant the model at either `mono` is `+simple-next`, then `cmFrom`. -/
+/-- On a constant the model at either `mono` is `cmCase` at the constant (`b-ned` `[%none ~]`). -/
 theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo : Bool) (msup : Option Nomm) {p q : Nomm}
     {b : Bell} {body : Noun} {k : Option Noun} {n : Noun} (hk : meanKonst env b k = some n)
     (hsp : snd p NeedOrd.none = true) (goal : CGoalL CSet) (region : List Nat) :
     (runLCHR env snd mo msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      MT.lift (simpleNextL goal) >>= cmFrom MT (runLCHR env snd mo msup) snd p q (Pole.hcp n body) (Pole.hce n body) Need.none region := by
-  simp only [runLCHR, hk, hsp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T, pure_bind]
+      cmCase MT (runLCHR env snd mo msup) snd p q b body (some n) NeedOrd.none goal region := by
+  simp only [runLCHR, hk, hsp, cmCase, cmOp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T,
+    pure_bind]
   refine congrArg (simpleNextL goal >>= ·) (funext fun nex => ?_)
   simp only [cmFrom, cmTail7, cmTail11, lift_T, cmEpil, cmProl, cmGoal]
 
-/-- **The case `%mean` on a constant**, on every goal, at either `mono` (`hXm`: the flag `mono` of
-the rest is a loobean; with a constant the test `&(mono ?=(~ konst))` is `|` at both), against any
-model `R` that runs it as `runLCHR` does (`hR`), at any state of the model. -/
+/-- **The case `%mean` at the branch `+sound` yes**, on every goal (track K45: over the head; it was
+on a constant, the instance `konst := some n`, `bned := [%none ~]`, the rest unmoved): `konst` is
+what `+mean-konst` gives; with a constant at either `mono` (`hXm`: the flag is a loobean; the test
+`&(mono ?=(~ konst))` is `|` at both), with none at `mono` `|` only (`hmo`); the head's need and
+the rest after it (`hne`: `CmNeed` at a rest `x0` that `Y` reaches and the state still fits);
+against any model `R` that runs the case as `cmCase` does (`hR`), at any state of the model. -/
 theorem comp_run_mean_no (M : RunSt) (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
     (env : CallEnv) {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} (snd : Nomm → NeedOrd → Bool)
     {X : GenRest → Noun → Noun → Prop} (hXm : ∀ {x mono sup}, X x mono sup → mono = A 0 ∨ mono = A 1)
-    (p q : Nomm) (b : Bell) (body : Noun) (k : Option Noun) (n : Noun) (goal : CGoalL CSet) (region : List Nat)
-    (g : M.σ) (hk : meanKonst env b k = some n) (hcd : CodePure cod env b)
-    (hR : R (Nomm.mean p b q body k) goal region g
-      = (M.lift (simpleNextL goal) >>= cmFrom M R snd p q (Pole.hcp n body) (Pole.hce n body) Need.none region) g)
-    (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
-    {Y : GenRest → GenRest → Prop} (hYk : YOkM M X Y)
-    (hC : ∀ nex4 g1 nex5 g2, simpleNextL goal (M.g g) = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest M R ctx X Y p q (Pole.hcp n body) region Need.none nex5.laz g2.bo (M.up g (cfEmitG (cmEpil (Pole.hce n body) nex5.th) g2))) :
+    (p q : Nomm) (b : Bell) (body : Noun) (k konst : Option Noun) (bned : NeedOrd) (goal : CGoalL CSet)
+    (region : List Nat) (g : M.σ) (hk : meanKonst env b k = konst) (hcd : k.isSome = true → CodePure cod env b)
+    (hmo : konst = Option.none → ∀ {x mono sup}, X x mono sup → mono = A 1)
+    {Y : GenRest → GenRest → Prop}
+    (hne : ∀ x mono sup, M.pre g x → X x mono sup → ∃ x0, Y x x0 ∧ M.pre g x0 ∧ CmNeed ctx konst b bned (M.g g) x x0)
+    (hR : R (Nomm.mean p b q body k) goal region g = cmCase M R snd p q b body konst bned goal region g)
+    (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p bned = true)
+    (hYk : YOkM M X Y)
+    (hC : ∀ subNed g0 nex4 g1 nex5 g2, needOrdAllocRegs bned (M.g g) = some (subNed, g0) →
+      simpleNextL goal g0 = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
+      CmRest M R ctx X Y p q (cmOp true konst b (flattenNeed subNed) body) region subNed nex5.laz g2.bo
+        (M.up g (cfEmitG (cmEpil (cmOp false konst b (flattenNeed subNed) body) nex5.th) g2))) :
     LinkM M R ctx X Y (Nomm.mean p b q body k) goal region g := by
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
   intro x mono sup hx hX
+  obtain ⟨x0, hy0, hx0, hn⟩ := hne x mono sup hx hX
   rw [hR]
-  obtain ⟨x', hy, hno⟩ := cm_no M h7 p q b body k n goal region x g hx mono sup hsq hs hsp hYk hC hX
-  refine ⟨x', hy, ?_⟩
+  obtain ⟨x', hy, hno⟩ := cm_no M h7 p q b body k konst bned goal region x x0 g hx0 mono sup hn hsq hs hsp hYk hC
+    (hYk.pres hX hy0)
+  refine ⟨x', hYk.trans hy0 hy, ?_⟩
   rw [← hno]
-  have hmk : nock (C mkBat (C (C b.toNoun (unitNoun id k)) (compCore (M.g g) x ctx))) mkBat = some (C (A 0) n) := by
-    rw [comp_mean_konst hc hcode env b k (M.g g) x (fun _ => hcd), hk]; rfl
+  have hmk : nock (C mkBat (C (C b.toNoun (unitNoun id k)) (compCore (M.g g) x ctx))) mkBat
+      = some (unitNoun id konst) := by
+    rw [comp_mean_konst hc hcode env b k (M.g g) x hcd, hk]
   simp only [Nomm.toNoun]
   rw [cr_disp_mean, cm_eq]
   have hD1 := mk_at
   simp only [crSubj, compCore] at hmk hno ⊢
   generalize comp.door = Dr at hmk hD1 hno ⊢
   unfold cmHead cmKonst cmTest
-  rcases hXm hX with rfl | rfl <;> simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
+  cases konst with
+  | some n =>
+    rw [show unitNoun id (some n) = C (A 0) n from rfl] at hmk ⊢
+    rcases hXm hX with rfl | rfl <;> simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
+  | none =>
+    rw [show unitNoun id (Option.none : Option Noun) = A 0 from rfl] at hmk ⊢
+    obtain rfl := hmo rfl hX
+    simp [nock_exec, hD1, mk_arm, hmk, Tag.mean]
 
-/-- **The steps of the constant case** from a goal with `GInv`, on any run state `M` (track K31,
-as `cd_steps`: the inner states are given by their `Gen`). -/
+/-- **The steps of the case** from a goal with `GInv`, on any run state `M` (track K31, as
+`cd_steps`: the inner states are given by their `Gen`).  Track K45: AT ANY `sub-ned` that
+`+need-ord-alloc-regs` makes (it was at `[%none ~]`): its registers are fresh, so they are below the
+counter at the trap's goal, and apart from the registers of `q`'s need, which are the goal's or
+younger than the allocation. -/
 theorem cm_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
     {p q : Nomm} {pop eop : Pole} {region : List Nat}
-    (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) {goal : CGoalL CSet}
-    {g g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv g goal)
-    (e0 : simpleNextL goal g = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
+    (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) {goal : CGoalL CSet} {bned : NeedOrd} {subNed : Need}
+    {g ga g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv g goal)
+    (ea : needOrdAllocRegs bned g = some (subNed, ga))
+    (e0 : simpleNextL goal ga = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
     ∀ t4, M.g t4 = cfEmitG (cmEpil eop nex1.th) g2 →
     GInv (M.g t4) (CGoalL.next nex1.laz (jmp0 g2.bo)) ∧
     ∀ n1 t5 n2 g6, R q (CGoalL.next nex1.laz (jmp0 g2.bo)) region t4 = some (n1, t5) →
       lazyBound n1 region (M.g t5) = some (n2, g6) →
       ∀ t7, M.g t7 = cfEmitG (cmProl pop n2.th) g6 →
-      GInv (M.g t7) (cmGoal Need.none g6.bo) ∧
-      ∀ n3 t8, R p (cmGoal Need.none g6.bo) region t7 = some (n3, t8) →
+      GInv (M.g t7) (cmGoal subNed g6.bo) ∧
+      ∀ n3 t8, R p (cmGoal subNed g6.bo) region t7 = some (n3, t8) →
         CopyH (M.g t8).re n3.laz n2.laz ∧ LInv (M.g t8).re (M.g t8).bo n3.laz ∧
         LInv (M.g t8).re (M.g t8).bo n2.laz ∧
         (lregs n3.laz ++ lregs n2.laz).Nodup ∧ (M.g t8).drop = false ∧ g.re ≤ (M.g t8).re ∧ g.bo ≤ (M.g t8).bo ∧
         ∀ r ∈ lregs n3.laz ++ lregs n2.laz, g.re ≤ r ∨ r ∈ gregs goal := by
   intro t4 ht4
-  obtain ⟨l0, b0, ⟨i0, d0, j0⟩, s0⟩ := simpleNextL_res hi e0
+  obtain ⟨⟨ka, hka⟩, hra, hdist, hmem⟩ := needOrdAllocRegs_spec bned g ga subNed ea
+  have hbo : ga.bo = g.bo := by rw [hka]
+  have hia : GInv ga goal := ginv_mono hi hra (by omega) (by rw [hka])
+  have hgr : ∀ r ∈ gregs goal, r < g.re := fun r hr => by
+    cases goal with
+    | next laz th => exact lnb_regs hi.1.1 r hr
+    | pick z o => simp [gregs] at hr
+    | done => simp [gregs] at hr
+  obtain ⟨l0, b0, ⟨i0, d0, j0⟩, s0⟩ := simpleNextL_res hia e0
   obtain ⟨r1, b1, d1, i1, j1, m1⟩ := pastIfL_inv i0 j0 e1
   have rr : (cfEmitG (cmEpil eop nex1.th) g2).re = g2.re := cf_emitG_re _ _
   have bb : (cfEmitG (cmEpil eop nex1.th) g2).bo = g2.bo + 1 := cf_emitG_bo _ _
@@ -106,9 +136,10 @@ theorem cm_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (Nex
   obtain ⟨rfl, r4, b4, d4⟩ := lazyBound_eq e4
   obtain ⟨i3l, d3, -⟩ := i3
   obtain ⟨L4, M4⟩ := linv_bound i3l
-  have ih : GInv (M.g t7) (cmGoal Need.none g6.bo) := by
-    rw [ht7, cmGoal_bunt]
-    exact ginv_bunt_j (by rw [cf_emitG_drop, d4, d3]) (jmpIn_jmp0 _ _)
+  have ih : GInv (M.g t7) (cmGoal subNed g6.bo) := by
+    rw [ht7]
+    exact ⟨linv_need (fun r hr => by have := (hmem r hr).2; rw [cf_emitG_re]; omega) hdist,
+      by rw [cf_emitG_drop, d4, d3], jmpIn_jmp0 _ _⟩
   refine ⟨ih, fun n3 t8 e5 => ?_⟩
   obtain ⟨l5, b5, ⟨i5, d5, -⟩, s5⟩ := Pr _ _ _ _ ih e5
   rw [ht7] at l5 b5 s5
@@ -117,30 +148,99 @@ theorem cm_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (Nex
   rw [cf_emitG_bo] at b5
   simp only at M4 L4 ⊢
   have hn2 : ∀ r ∈ lregs n1.laz, r < g5.re := lnb_regs i3l.1
-  have hn3 : ∀ r ∈ lregs n3.laz, g6.re ≤ r := fun r hr => by
+  have hn1 : ∀ r ∈ lregs n1.laz, ga.re ≤ r ∨ r ∈ gregs goal := fun r hr => by
+    rcases s3 r hr with e' | e'
+    · left; rw [rr] at e'; omega
+    · simp only [gregs] at e'
+      exact s0 r ((m1 r).1 e')
+  have hn3 : ∀ r ∈ lregs n3.laz, g6.re ≤ r ∨ NMem subNed r := fun r hr => by
     rcases s5 r hr with e | e
-    · rw [cf_emitG_re] at e; exact e
-    · rw [cmGoal_bunt] at e
-      simp only [gregs, lregs_bunt] at e
-      exact absurd e (List.not_mem_nil)
+    · left; rw [cf_emitG_re] at e; exact e
+    · right
+      simp only [cmGoal, gregs, lregs_ofSure] at e
+      exact (mem_flat _ _).1 e
   have apart : ∀ r ∈ lregs n3.laz, r ∉ lregs n1.laz := fun r h3 h2 => by
-    have := hn2 r h2
-    have := hn3 r h3
-    omega
+    have a2 := hn2 r h2
+    rcases hn3 r h3 with c | c
+    · omega
+    · have c2 := hmem r c
+      rcases hn1 r h2 with d | d
+      · omega
+      · have := hgr r d; omega
   refine ⟨copyH_of_regs (lnb_regs i5.1) (fun r hr => by rw [M4] at hr; have := hn2 r hr; omega)
       (fun r hr hr' => apart r hr (M4 ▸ hr')), i5, linv_mono L4 (by omega) (by omega),
     ?_, d5, by omega, by omega, fun r hr => ?_⟩
   · rw [List.nodup_append, M4]
     exact ⟨i5.2.1, M4 ▸ L4.2.1, fun a ha b hb e => apart a ha (e ▸ hb)⟩
   · rcases List.mem_append.1 hr with hr | hr
-    · have := hn3 r hr; left; omega
+    · rcases hn3 r hr with c | c
+      · left; omega
+      · left; exact (hmem r c).1
     · rw [M4] at hr
-      rcases s3 r hr with e' | e'
-      · left; rw [rr] at e'; omega
-      · simp only [gregs] at e'
-        rcases s0 r ((m1 r).1 e') with e'' | e''
-        · left; exact e''
-        · right; exact e''
+      rcases hn1 r hr with d | d
+      · left; omega
+      · right; exact d
+
+/-! ## From parts, on any run state (K43; moved here from `CompRunStHintD.lean` by K45, so that
+the T part below is their instance at `MT` and not a second copy of the two proofs) -/
+
+/-- **What the part from the run of `q` takes, from parts on `M`**: the links of `q` and of the
+trap `p` on every goal with the invariant and what they return give `CmRest` at the state after
+the allocation of `sub-ned`, `+past-if` and the epilogue (`cm_steps`). -/
+theorem cmRest_of {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}
+    {p q : Nomm} {pop eop : Pole} {region : List Nat}
+    (Ql : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y q goal region s) (Qr : ResM M (R q) region)
+    (Pl : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y p goal region s) (Pr : ResM M (R p) region)
+    {goal : CGoalL CSet} {s : M.σ} {bned : NeedOrd} {subNed : Need} {ga g1 g2 : Gen (TreapMap mugF)}
+    {nex0 nex1 : NextL CSet} (hi : GInv (M.g s) goal) (ea : needOrdAllocRegs bned (M.g s) = some (subNed, ga))
+    (e0 : simpleNextL goal ga = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
+    CmRest M R ctx X Y p q pop region subNed nex1.laz g2.bo (M.up s (cfEmitG (cmEpil eop nex1.th) g2)) := by
+  obtain ⟨iq, K⟩ := cm_steps (pop := pop) (eop := eop) Qr Pr hi ea e0 e1 _ (M.g_up _ _)
+  exact ⟨Ql _ _ iq, fun n1 t5 n2 g6 e3 e4 => Pl _ _ (K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).1,
+    fun n1 t5 n2 g6 n3 t8 e3 e4 e5 => ((K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).2 n3 t8 e5).1⟩
+
+/-- **What the case returns, on any run state**: the text of the case (`cmCase`) over run functions
+`R q`, `R p` that return `GRes` returns `GRes` on every goal with the invariant. -/
+theorem res_cmFrom {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+    {p q : Nomm} {b : Bell} {body : Noun} {konst : Option Noun} {bned : NeedOrd} {region : List Nat}
+    (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) :
+    ResM M (fun goal region => cmCase M R snd p q b body konst bned goal region) region := by
+  intro goal s nex s' hi he
+  simp only [cmCase] at he
+  obtain ⟨subNed, t0, ea, he⟩ := RunSt.bind_some he
+  replace ea := RunSt.lift_some ea
+  obtain ⟨nex0, t1, e0, he⟩ := RunSt.bind_some he
+  replace e0 := RunSt.lift_some e0
+  simp only [cmFrom] at he
+  obtain ⟨nex1, t2, e1, he⟩ := RunSt.bind_some he
+  replace e1 := RunSt.lift_some e1
+  obtain ⟨epil, t4, e3, he⟩ := RunSt.bind_some he
+  replace e3 := RunSt.lift_some e3
+  rw [cf_emit_g] at e3
+  simp only [Option.some.injEq, Prod.mk.injEq] at e3
+  obtain ⟨rfl, e3⟩ := e3
+  simp only [cmTail7] at he
+  obtain ⟨n1, t5, e4, he⟩ := RunSt.bind_some he
+  obtain ⟨n2, t6, e5, he⟩ := RunSt.bind_some he
+  replace e5 := RunSt.lift_some e5
+  obtain ⟨prol, t7, e6, he⟩ := RunSt.bind_some he
+  replace e6 := RunSt.lift_some e6
+  rw [cf_emit_g] at e6
+  simp only [Option.some.injEq, Prod.mk.injEq] at e6
+  obtain ⟨rfl, e6⟩ := e6
+  simp only [cmTail11] at he
+  obtain ⟨n3, t8, e7, e8⟩ := RunSt.bind_some he
+  replace e8 := RunSt.lift_some e8
+  obtain ⟨-, K⟩ := cm_steps (pop := cmOp true konst b (flattenNeed subNed) body)
+    (eop := cmOp false konst b (flattenNeed subNed) body) Qr Pr hi ea e0 e1 t4 e3.symm
+  obtain ⟨-, K2⟩ := K n1 t5 n2 (M.g t6) e4 e5 t7 e6.symm
+  obtain ⟨-, i3, i2, nd, d8, l8, b8, rg⟩ := K2 n3 t8 e7
+  obtain ⟨l, b', gi, rs⟩ := copyL_inv i3 i2 nd d8 e8
+  exact ⟨by omega, by omega, gi, fun r hr => by
+    rcases rs r hr with e | e
+    · exact rg r e
+    · left; omega⟩
 
 /-! ## As a part -/
 
@@ -173,36 +273,13 @@ theorem partH_mean_no (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot
   have Qr : ResM MT (runLCHR env snd mo msup q) region := fun goal g nex g' hi e => Q.res goal g g' nex hi e
   have Pr : ResM MT (runLCHR env snd mo msup p) region := fun goal g nex g' hi e => P.res goal g g' nex hi e
   refine ⟨fun goal g hi => ?_, fun goal g g' nex hi he => ?_, pastAt_code h7 hcode env trivial⟩
-  · refine comp_run_mean_no MT h7 hcode env snd hXm p q b body k n goal region g hk hcd
-      (by rw [runLCHR_mean_konst env snd mo msup hk hsp]) hsq hs hsp (yOkM_T hYk) (fun nex4 g1 nex5 g2 e0 e1 => ?_)
-    obtain ⟨iq, K⟩ := cm_steps (M := MT) (pop := Pole.hcp n body) (eop := Pole.hce n body) Qr Pr hi e0 e1 _ rfl
-    exact ⟨Q.link _ _ iq, fun n1 g5 n2 g6 e3 e4 => P.link _ _ (K n1 g5 n2 g6 e3 e4 _ rfl).1,
-      fun n1 g5 n2 g6 n3 g8 e3 e4 e5 => ((K n1 g5 n2 g6 e3 e4 _ rfl).2 n3 g8 e5).1⟩
-  · rw [runLCHR_mean_konst env snd mo msup hk hsp, lift_T] at he
-    obtain ⟨nex0, g1, e0, he⟩ := bind_some he
-    simp only [cmFrom, lift_T] at he
-    obtain ⟨nex1, g2, e1, he⟩ := bind_some he
-    obtain ⟨epil, g4, e3, he⟩ := bind_some he
-    rw [cf_emit_g] at e3
-    simp only [Option.some.injEq, Prod.mk.injEq] at e3
-    obtain ⟨rfl, rfl⟩ := e3
-    simp only [cmTail7, lift_T] at he
-    obtain ⟨n1, g5, e4, he⟩ := bind_some he
-    obtain ⟨n2, g6, e5, he⟩ := bind_some he
-    obtain ⟨prol, g7, e6, he⟩ := bind_some he
-    rw [cf_emit_g] at e6
-    simp only [Option.some.injEq, Prod.mk.injEq] at e6
-    obtain ⟨rfl, rfl⟩ := e6
-    simp only [cmTail11, lift_T] at he
-    obtain ⟨n3, g8, e7, e8⟩ := bind_some he
-    obtain ⟨-, K⟩ := cm_steps (M := MT) (pop := Pole.hcp n body) (eop := Pole.hce n body) Qr Pr hi e0 e1 _ rfl
-    have K2 := (K n1 g5 n2 g6 e4 e5 _ rfl).2 n3 g8 e7
-    obtain ⟨-, i3, i2, nd, d8, l8, b8, rg⟩ := K2
-    obtain ⟨l, b, gi, rs⟩ := copyL_inv i3 i2 nd d8 e8
-    exact ⟨by omega, by omega, gi, fun r hr => by
-      rcases rs r hr with e | e
-      · exact rg r e
-      · left; omega⟩
+  · exact comp_run_mean_no MT h7 hcode env snd hXm p q b body k (some n) NeedOrd.none goal region g hk (fun _ => hcd)
+      (fun h => by cases h) (fun x _ _ hx _ => ⟨x, hYk.refl x, hx, rfl, rfl⟩)
+      (by rw [runLCHR_mean_konst env snd mo msup hk hsp]) hsq hs hsp (yOkM_T hYk)
+      (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => cmRest_of (M := MT) (fun goal' g' hi' => Q.link goal' g' hi') Qr
+        (fun goal' g' hi' => P.link goal' g' hi') Pr hi ea e0 e1)
+  · rw [runLCHR_mean_konst env snd mo msup hk hsp] at he
+    exact res_cmFrom (M := MT) Qr Pr goal g nex g' hi he
 
 /-- **The case `%mean` as a threaded part**, at either `mono` (K18: one statement over `mo`), any
 `Y` with `YOk` (K12; `PartH` by `partH_iff` at `Y = (· = ·)` and `&`): the threaded parts of `p` and
@@ -240,3 +317,12 @@ theorem partH_mean (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
 
 end Compiler
 end Formalization
+
+#check @Formalization.Compiler.comp_run_mean_no
+#check @Formalization.Compiler.runLCHR_mean_konst
+#check @Formalization.Compiler.cm_steps
+#check @Formalization.Compiler.cmRest_of
+#check @Formalization.Compiler.res_cmFrom
+#print axioms Formalization.Compiler.cmRest_of
+#print axioms Formalization.Compiler.res_cmFrom
+#print axioms Formalization.Compiler.partH_mean
