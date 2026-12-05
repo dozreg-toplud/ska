@@ -360,6 +360,54 @@ theorem hintCallsM_of_E {ctx : Noun} {mo : Bool} {env : CallEnv} {CODE : Noun} (
 
 /-! ## The hinted gate with the misses discharged -/
 
+/-- **The gate of `+compile-unary` at a hinted key, OVER THE KIND** (track K58: `cu_gate_hint_sccDS`
+with the kind `MO0 : μ` of a `NestKind` in the place of the `mono.cache` noun; see
+`cu_gate_dir_kind`): `hD0` the kind's `dec` of the cache after `+compile-scc-in`, `hkl` the kind's
+leaf of every callee of `D`, and the cache the gate returns has the kind's `dec`. -/
+theorem cu_gate_hint_kind (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : Noun) {μ : Type} [NestKind μ] (MO0 : μ)
+    (env : CallEnv)
+    (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
+    (hcl : slot? 190 (C JETS CALLS) = some COLE)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE)) cuCsi = some (C NM CA))
+    (hE0 : AgreeE env (cuRest CA)) (hR0 : RK SC0 inl (cuRest CA)) (hD0 : NestKind.dec MO0 CA)
+    (hn : HintOkM n = true) (he : EnvFrom env CODE COLE)
+    (hcr : ∀ b ∈ hintBells n, (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
+    (hmean : ∀ b ∈ meanBells n, ∃ c, codeOf CODE b = some c) (hana : CodeAna CODE)
+    (hsg : SccsGood SC0) (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
+    (hht : HtScc SC0 ht) (hT : ∀ b, D b → CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hkl : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b)
+    (hcal : ∀ b ∈ hintKeyBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
+    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ NestKind.dec MO0 CA' ∧
+      nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
+        = (finishLUR (S := CSet) (Map := TreapMap mugF) (runLCHR env (sfSnd CODE) true Option.none) n).map
+            fun st => C (C st.toNoun NM) CA' := by
+  have h7 : slot? 7 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some compK := rfl
+  have hcode : slot? 52 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some CODE := by simp [cuCtx, nock_exec]
+  have hd := hintCallsM_of_E (mo := true) hana (Q := fun _ _ _ _ _ => True)
+    (F := fun b => (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
+    (K := fun b => ∃ nb, env.need b = some nb ∧ CallAt env (RKD SC0 MO0 inl (fun _ => False))
+      (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b nb)
+    (fun b h => h.1)
+    (fun ms p q b k hb hk hcp hcq hsf _ => callOkTG_of_ana h7 hcode hana he (cuCtx_cole hcl)
+      (cuCtx_hot FUNC SCC CODE (C JETS CALLS) JH NM) ms p q b k hb hk hcp hcq hsf)
+    Option.none n hn hcr (fun b hb => by obtain ⟨c, hc⟩ := hmean b hb; exact (codePure_of he hc).1)
+    (fun b hb => by
+      rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
+      · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
+      · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
+          calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) hkl hD
+            (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩)
+    (fun m e => by cases e) (fun e => by cases e)
+  have hE : EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA) (cuRest CA) :=
+    ⟨hE0, ext_refl _, rKP_empty.2 hR0, hD0⟩
+  obtain ⟨x', ⟨hext, hEE⟩, h⟩ := cu_gate_hintM FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V env n hgot hv hcsi
+    (EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA)) (ExtE _) (yOk_extE _) hE hn hana hd
+  have hx := ext_cuRest hext
+  have hE' := hEE hE
+  rw [hx] at hE' hext
+  exact ⟨x'.cache, hext, hE'.1, rKP_empty.1 hE'.2.2.1, hE'.2.2.2, h⟩
+
 /-- **The gate of `+compile-unary` at a hinted key with the misses discharged, through rings** (the
 hinted twin of `cu_gate_dir_sccDS`): against `finishLUR (runLCHR env (sfSnd CODE) true ~) n`, the
 callees' rings by their facts (`RingAtG` at every callee of `hintBells`), the misses by the table of
@@ -379,32 +427,9 @@ theorem cu_gate_hint_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 M
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
         = (finishLUR (S := CSet) (Map := TreapMap mugF) (runLCHR env (sfSnd CODE) true Option.none) n).map
-            fun st => C (C st.toNoun NM) CA' := by
-  have h7 : slot? 7 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some compK := rfl
-  have hcode : slot? 52 (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) = some CODE := by simp [cuCtx, nock_exec]
-  have hd := hintCallsM_of_E (mo := true) hana (Q := fun _ _ _ _ _ => True)
-    (F := fun b => (∃ c, codeOf CODE b = some c) ∧ RingAtG COLE JH b ∧ env.ring b = ringOf COLE b)
-    (K := fun b => ∃ nb, env.need b = some nb ∧ CallAt env (RKD SC0 MO0 inl (fun _ => False))
-      (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b nb)
-    (fun b h => h.1)
-    (fun ms p q b k hb hk hcp hcq hsf _ => callOkTG_of_ana h7 hcode hana he (cuCtx_cole hcl)
-      (cuCtx_hot FUNC SCC CODE (C JETS CALLS) JH NM) ms p q b k hb hk hcp hcq hsf)
-    Option.none n hn hcr (fun b hb => by obtain ⟨c, hc⟩ := hmean b hb; exact (codePure_of he hc).1)
-    (fun b hb => by
-      rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
-      · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
-      · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-          calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) (fun _ _ => kindLeafAt_noun) hD
-            (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩)
-    (fun m e => by cases e) (fun e => by cases e)
-  have hE : EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA) (cuRest CA) :=
-    ⟨hE0, ext_refl _, rKP_empty.2 hR0, hD0⟩
-  obtain ⟨x', ⟨hext, hEE⟩, h⟩ := cu_gate_hintM FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V env n hgot hv hcsi
-    (EnvE env (RKD SC0 MO0 inl (fun _ => False)) (cuRest CA)) (ExtE _) (yOk_extE _) hE hn hana hd
-  have hx := ext_cuRest hext
-  have hE' := hEE hE
-  rw [hx] at hE' hext
-  exact ⟨x'.cache, hext, hE'.1, rKP_empty.1 hE'.2.2.1, hE'.2.2.2, h⟩
+            fun st => C (C st.toNoun NM) CA' :=
+  cu_gate_hint_kind FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0 env inl n ht D hgot hv hcl hcsi hE0 hR0 hD0
+    hn he hcr hmean hana hsg hcj hht hT (fun _ _ => kindLeafAt_noun) hcal
 
 end Compiler
 end Formalization

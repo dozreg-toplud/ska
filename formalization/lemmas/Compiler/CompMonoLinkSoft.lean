@@ -23,6 +23,37 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
+/-- **The gate of `+compile-unary` at a hint-free key, OVER THE KIND** (track K58: `cu_gate_dir_sccDS`
+with the kind `MO0 : μ` of a `NestKind` in the place of the `mono.cache` noun): `hD0` is the kind's
+`dec` of the cache after `+compile-scc-in`, `hkl` the kind's leaf of every callee of `D` (no
+hypothesis at the kind `Noun`, `kindLeafAt_noun`), and the cache the gate returns has the kind's
+`dec`.  At the kind `Glue.nestKindOf` this is: `mono.cache` is kept and every pair of the returned
+`nary.cache` is an old pair or a `FinW` (the nested compiles of the mono run). -/
+theorem cu_gate_dir_kind (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 : Noun) {μ : Type} [NestKind μ] (MO0 : μ)
+    (env : CallEnv)
+    (inl : Noun → Option Nomm) (n : Nomm) (ht : Noun → Nat) (D : Bell → Prop)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun)
+    (hcl : slot? 190 (C JETS CALLS) = some COLE)
+    (hcsi : nock (cuTC (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE)) cuCsi = some (C NM CA))
+    (hE0 : AgreeE env (cuRest CA)) (hR0 : RK SC0 inl (cuRest CA)) (hD0 : NestKind.dec MO0 CA)
+    (hn : DirOk n = true)
+    (he : EnvFrom env CODE COLE) (hcr : CodeRingAt env CODE COLE JH n) (hana : CodeAna CODE)
+    (hsg : SccsGood SC0) (hcj : IsMap mugF CALLS ∧ ∀ k v, Get CALLS k v → IsSet mugF v)
+    (hht : HtScc SC0 ht) (hT : ∀ b, D b → CalleeHSDS env SC0 MO0 CODE JETS CALLS JH inl ht D b)
+    (hkl : ∀ b, D b → KindLeafAt MO0 env SC0 CODE JETS CALLS JH inl (Above ht (ht b.toNoun)) b)
+    (hcal : ∀ b ∈ keyBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
+    ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ NestKind.dec MO0 CA' ∧
+      nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
+        = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
+  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_keyEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
+    (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he hcr hana fun b hb => by
+    rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
+    · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
+    · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
+        calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) hkl hD
+          (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩
+  exact ⟨CA', h1, h2, rKP_empty.1 h3.1, h3.2, h4⟩
+
 /-- **The gate of `+compile-unary` with soft members admitted, through rings** (`cu_gate_dir_sccDStr`
 with the table `CalleeHSDS`, on `cu_gate_keyEG`): against `finishLUCMR env n`, the direct callees'
 rings given by `CodeRingAt` (`codeRingAt_of_noRing`: the old `CodeNoRing` is the case with no
@@ -41,15 +72,9 @@ theorem cu_gate_dir_sccDS (FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO
     (hcal : ∀ b ∈ keyBells n, AnyCalleeH env SCC D (cuCtx FUNC SCC CODE (C JETS CALLS) JH NM) (cuRest CA) b) :
     ∃ CA', Ext (cuRest CA) (cuRest CA') ∧ AgreeE env (cuRest CA') ∧ RK SC0 inl (cuRest CA') ∧ CacheDec MO0 CA' ∧
       nock (C cuGB (C (cuSam FUNC SCC CODE (C JETS CALLS) JH CACHE) compK)) cuGB
-        = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' := by
-  obtain ⟨CA', h1, h2, h3, h4⟩ := cu_gate_keyEG FUNC SCC CODE (C JETS CALLS) JH CACHE NM CA V COLE env
-    (RKD SC0 MO0 inl (fun _ => False)) n hgot hv hcl hcsi hE0 ⟨rKP_empty.2 hR0, hD0⟩ hn he hcr hana fun b hb => by
-    rcases hcal b hb with ⟨nb, hnb, hr, hs⟩ | ⟨hout, hD, nb, hnb⟩
-    · exact ⟨nb, hnb, Or.inl ⟨hr, hs⟩⟩
-    · exact ⟨nb, hnb, Or.inr ⟨SCC, by simp [cuCtx, nock_exec], hout,
-        calleeCompiled_heights0DS hsg hcj hht (fun b' hD' => calleeH_of_SDS hana hsg hht (hT b' hD')) (fun _ _ => kindLeafAt_noun) hD
-          (ctxK_cu _ _ _ _ _ _ _) hnb⟩⟩
-  exact ⟨CA', h1, h2, rKP_empty.1 h3.1, h3.2, h4⟩
+        = (finishLUCMR (S := CSet) (Map := TreapMap mugF) env n).map fun st => C (C st.toNoun NM) CA' :=
+  cu_gate_dir_kind FUNC SCC CODE JETS CALLS JH CACHE NM CA V COLE SC0 MO0 env inl n ht D hgot hv hcl hcsi hE0 hR0 hD0
+    hn he hcr hana hsg hcj hht hT (fun _ _ => kindLeafAt_noun) hcal
 
 /-- **What `cu_gate_dir_sccDS` takes at the encoded sample of `+compiled-mono`**: the fields of
 `UnaryGateAtStr` with the table at `CalleeHSDS` (soft members admitted). -/

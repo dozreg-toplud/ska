@@ -133,6 +133,28 @@ theorem strMap_of_pairs {N : Noun} (hm : IsMap mugF N)
     obtain rfl := Option.some.inj hb'
     exact Classical.choose_spec h
 
+/-- **From the nouns to the maps** (track K58: cut out of `sccFinal_of`, for `+compile-unary` too):
+if the new `mono.cache` noun is the old one and every pair of the new `nary.cache` noun is an old
+pair or a `FinW`, then every straight of the new `mono.cache` is an old one and every straight of
+the new `nary.cache` is an old one or `finishLFCS2` at data `F` admits. -/
+theorem writes_of_nouns {F : FinData} {st : PSt} {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (e : c'.mono.toNoun Straight.toNoun = c.mono.toNoun Straight.toNoun)
+    (hnary : ∀ k v, Get (c'.nary.toNoun Straight.toNoun) k v →
+      Get (c.nary.toNoun Straight.toNoun) k v ∨ FinW F st k v) :
+    (∀ b' s, Treap.get c'.mono b' = some s → Treap.get c.mono b' = some s) ∧
+    ∀ b' s, Treap.get c'.nary b' = some s → Treap.get c.nary b' = some s ∨
+      ∃ env nm ord pes cape data, F st b' env nm ord pes ∧ b'.less = Sock.mk cape data ∧
+        (realOf st.long.code b').isSome ∧
+        Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s := by
+  refine ⟨fun b' s h => (get_strNoun _ _ _).1 (e ▸ (get_strNoun c'.mono b' s).2 h), fun b' s h => ?_⟩
+  rcases hnary _ _ ((get_strNoun c'.nary b' s).2 h) with h1 | ⟨b2, env, nm, ord, pes, cape, data, s2, hk, hv, hF, hl, hr,
+    hfin⟩
+  · exact Or.inl ((get_strNoun _ _ _).1 h1)
+  · obtain rfl : b' = b2 := TKey.enc_inj _ _ (show TKey.enc b' = TKey.enc b2 from hk)
+    obtain rfl := straight_toNoun_inj hv
+    exact Or.inr ⟨env, nm, ord, pes, cape, data, hF, hl, hr, hfin⟩
+
 /-- **THE DECODE: `SccFinal` from the gate fact**, for a route whose `+compile-scc` is the pill's
 gate read back. -/
 theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F : FinData} {I : PSt → Prop}
@@ -155,17 +177,12 @@ theorem sccFinal_of {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) {F 
     exact ⟨e2, hret, hnary⟩
   refine ⟨fun st b e0 q m c' hi he hn hq hs b' s h => ?_, fun st b e0 q m c' hi he hn hq hs b' s h => ?_,
     fun st b e0 q m c' hi he hn hq hs b' s h => ?_⟩
-  · obtain ⟨e, -, -⟩ := key st b e0 q m c' hi he hn hq hs
-    exact (get_strNoun _ _ _).1 (e ▸ (get_strNoun c'.mono b' s).2 h)
+  · obtain ⟨e, -, hnary⟩ := key st b e0 q m c' hi he hn hq hs
+    exact (writes_of_nouns e hnary).1 b' s h
   · obtain ⟨-, hret, -⟩ := key st b e0 q m c' hi he hn hq hs
     exact (get_strNoun _ _ _).1 (hret _ _ ((get_strNoun m b' s).2 h))
-  · obtain ⟨-, -, hnary⟩ := key st b e0 q m c' hi he hn hq hs
-    rcases hnary _ _ ((get_strNoun c'.nary b' s).2 h) with h1 | ⟨b2, env, nm, ord, pes, cape, data, s2, hk, hv, hF, hl, hr,
-      hfin⟩
-    · exact Or.inl ((get_strNoun _ _ _).1 h1)
-    · obtain rfl : b' = b2 := TKey.enc_inj _ _ (show TKey.enc b' = TKey.enc b2 from hk)
-      obtain rfl := straight_toNoun_inj hv
-      exact Or.inr ⟨env, nm, ord, pes, cape, data, hF, hl, hr, hfin⟩
+  · obtain ⟨e, -, hnary⟩ := key st b e0 q m c' hi he hn hq hs
+    exact (writes_of_nouns e hnary).2 b' s h
 
 /-! ## The hit -/
 
