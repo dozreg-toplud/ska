@@ -18,7 +18,7 @@ so `CompRunSoftChain2.lean` can import it.
   subject under the need of the call, `+copy`) from a need with `LInv`.
 * `softCallBlock_keep`: the block of the call (`%done`: the jump; else `+simple-next`, `+kerf`,
   the call) with `+soft-new`.
-* **`res_callLS`**: the direct call with no key in `callLS`, on EVERY goal with `GInv` (`%done`,
+* **`res_callLS`**: the direct call in `callLS` (track K49: at any memo key), on EVERY goal with `GInv` (`%done`,
   `%pick`, `%next`, dropped or not, `sof` or not, soft block or not), returns `GRes`, from the
   results of the two parts (`q` only when it is run).
 * **`res_softTail2`**: the clause of the class `SoftChainOk2` at the soft tail call
@@ -180,6 +180,47 @@ theorem softCallBlock_keep {b : Bell} {rin : Option Noun} {subNed : Need} {sur :
   | pick z o => exact next _ h
   | next laz th => exact next _ h
 
+/-- **The block of a memo-keyed call** (`keyBlockS`: `+simple-next`, `+kerf` at the soft map, one
+`+emit`), on every goal: the counters do not go down and `drop` is kept (track K49). -/
+theorem keyBlockS_keep {b : Bell} {k : Noun} {subV : List Nat} {goal : CGoalL CSet} {s s' : GenSf (TreapMap mugF)}
+    {cb : Nat} (h : keyBlockS b k subV goal s = some (cb, s')) :
+    s.g.re ≤ s'.g.re ∧ s.g.bo ≤ s'.g.bo ∧ s'.g.drop = s.g.drop := by
+  unfold keyBlockS at h
+  obtain ⟨nex0, sa, a1, h⟩ := st_bind h
+  obtain ⟨ga, f1, rfl⟩ := liftS_some a1
+  obtain ⟨⟨out, pro⟩, sb, a2, h⟩ := st_bind h
+  have h' : liftS (emit ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop (jmp0 out)⟩) sb = some (cb, s') := h
+  obtain ⟨g3, f3, rfl⟩ := liftS_some h'
+  have k1 := (boUp_simpleNextL _).keep _ _ _ f1
+  have k1b := (boUp_simpleNextL _).le _ _ _ f1
+  have k2 := (boUpS_kerfS _).keep _ _ _ a2
+  have k2b := ((boUpS_kerfS _).le _ _ _ a2).bo
+  obtain ⟨r3, d3⟩ := (boUp_emit _).keep _ _ _ f3
+  have b3 := (boUp_emit _).le _ _ _ f3
+  exact ⟨Nat.le_trans k1.1 (Nat.le_trans k2.1 r3), Nat.le_trans k1b (Nat.le_trans k2b b3), d3.trans (k2.2.trans k1.2)⟩
+
+/-- **The need of the callee after the block** (`nex-arg`: `+soft-bond` when the block is soft,
+the need of the registers as it is otherwise), from a state where those registers are below the
+counter: the counters do not go down, `drop` stays off, the `then` is a block, the need meets
+`LInv` and holds the registers of `sub-ned` (track K49: the step of `res_callArgS`, a lemma of its
+own, for the goals of the two parts of the call). -/
+theorem softArg_inv {subNed : Need} {cb : Nat} {region : List Nat} {s s1 : GenSf (TreapMap mugF)} {nexArg : NextL CSet}
+    (hp : LInv s.g.re s.g.bo (Lazy.ofSure (⟨subNed, HoonSet.empty⟩ : Sure CSet))) (hds : s.g.drop = false)
+    (ea : (withSoft fun sf => if sf cb then softBond ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 cb⟩ region
+        else pure ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 cb⟩ : CMS (TreapMap mugF) (NextL CSet)) s
+      = some (nexArg, s1)) :
+    s.g.re ≤ s1.g.re ∧ s.g.bo ≤ s1.g.bo ∧ s1.g.drop = false ∧ JmpIn (· < s1.g.re) nexArg.th ∧
+      LInv s1.g.re s1.g.bo nexArg.laz ∧ lregs nexArg.laz = flattenNeed subNed := by
+  simp only [withSoft] at ea
+  split at ea
+  · obtain ⟨r, b', d, j, i, l⟩ :=
+      softBond_res (nex := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 cb⟩) hp ea
+    refine ⟨r, b', d.trans hds, j, i, ?_⟩
+    rw [l]
+    exact lregs_ofSure _
+  · cases st_pure ea
+    exact ⟨Nat.le_refl _, Nat.le_refl _, hds, jmpIn_jmp0 _ _, hp, lregs_ofSure _⟩
+
 /-- **The call that is not dropped, from the registers of its need on**: `+soft-bond` when the
 block is soft, then the tail. -/
 theorem res_callArgS {cod : Bell → Option Bool} {rp rq : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
@@ -207,17 +248,7 @@ theorem res_callArgS {cod : Bell → Option Bool} {rp rq : CGoalL CSet → List 
   have hp : LInv s.g.re s.g.bo (Lazy.ofSure (⟨subNed, HoonSet.empty⟩ : Sure CSet)) :=
     linv_need (fun r hr => Nat.lt_of_lt_of_le (hmem r hr).2 K.1) hdist
   obtain ⟨nexArg, s1, ea, h⟩ := st_bind h
-  have A : s.g.re ≤ s1.g.re ∧ s.g.bo ≤ s1.g.bo ∧ s1.g.drop = false ∧ JmpIn (· < s1.g.re) nexArg.th ∧
-      LInv s1.g.re s1.g.bo nexArg.laz ∧ lregs nexArg.laz = flattenNeed subNed := by
-    simp only [withSoft] at ea
-    split at ea
-    · obtain ⟨r, b', d, j, i, l⟩ :=
-        softBond_res (nex := ⟨Lazy.ofSure ⟨subNed, HoonSet.empty⟩, jmp0 cb⟩) hp ea
-      refine ⟨r, b', d.trans hds, j, i, ?_⟩
-      rw [l]
-      exact lregs_ofSure _
-    · cases st_pure ea
-      exact ⟨Nat.le_refl _, Nat.le_refl _, hds, jmpIn_jmp0 _ _, hp, lregs_ofSure _⟩
+  have A := softArg_inv hp hds ea
   obtain ⟨r1, b1, d1, j1, i1, l1⟩ := A
   obtain ⟨l, bb, i, sx⟩ := res_callTailS ihp ihq ⟨linv_bunt _ _, d1, j1⟩ i1 h
   refine ⟨by omega, by omega, i, fun x hx => ?_⟩
@@ -227,26 +258,44 @@ theorem res_callArgS {cod : Bell → Option Bool} {rp rq : CGoalL CSet → List 
   · omega
 
 set_option hygiene false in
-/-- The steps shared by the three goals of `res_callLS` once the call is known not to be dropped. -/
-local macro "soft_call_nd" g:term : tactic => `(tactic| (
+/-- The steps shared by the three goals of `res_callLS` once the call is known not to be dropped;
+`kp` is what the block step keeps (`softCallBlock_keep` with no key, `keyBlockS_keep` at a key). -/
+local macro "soft_call_nd" kp:term : tactic => `(tactic| (
   obtain ⟨subNed, s1, e1, h⟩ := st_bind h
   obtain ⟨g1, f1, rfl⟩ := liftS_some e1
   obtain ⟨cb, s2, e2, h⟩ := st_bind h
-  obtain ⟨l, bb, i, sx⟩ := res_callArgS ihp ihq hd f1 (softCallBlock_keep (goal := $g) e2) h
+  obtain ⟨l, bb, i, sx⟩ := res_callArgS ihp ihq hd f1 $kp h
   exact ⟨l, bb, i, fun x hx => Or.inl (sx x hx)⟩))
 
-/-- **What a direct call with no key returns in `callLS`** (`GRes`), on every goal with `GInv`:
-`%done`, `%pick` and `%next`, dropped or not, with `sof` or not, at a soft block (`+soft-bond`) or
-not.  `rp`, `rq` are the runs of the two parts with their results; the formula's is asked only
-when it is run (not `+safe-fol-fol`). -/
+set_option hygiene false in
+/-- A call that is not dropped under the goal `g` (`d`: the fact that it is not, for `simp`), at
+either key: with no key the block of `callLS` (`softCallBlock_keep`), at a key `keyBlockS`. -/
+local macro "soft_call_leaf" g:term:max d:term:max : tactic => `(tactic| (
+  rcases key with _ | k
+  · cases hn : env.need b with
+    | none => simp [callLS, $d:term, hn] at h
+    | some bNed =>
+      simp only [callLS, $d:term, hn, Bool.false_eq_true, if_false] at h
+      soft_call_nd (softCallBlock_keep (goal := $g) e2)
+  · cases hm : memoNeed (some k) (env.need b) with
+    | none => simp [callLS, $d:term, hm] at h
+    | some bNed =>
+      simp only [callLS, $d:term, hm, Bool.false_eq_true, if_false] at h
+      soft_call_nd (keyBlockS_keep e2)))
+
+/-- **What a direct call returns in `callLS`** (`GRes`), on every goal with `GInv`: `%done`,
+`%pick` and `%next`, dropped or not, with `sof` or not, at a soft block (`+soft-bond`) or not.
+`rp`, `rq` are the runs of the two parts with their results; the formula's is asked only when it is
+run (not `+safe-fol-fol`).  Track K49: at ANY memo key (it was none): the keyed call differs in its
+block only (`keyBlockS`, `keyBlockS_keep`). -/
 theorem res_callLS {env : CallEnv} {rp rq : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)} {p q : Nomm}
-    {b : Bell} {msup : Option Nomm} {region : List Nat}
+    {b : Bell} {key : Option Noun} {msup : Option Nomm} {region : List Nat}
     (ihp : ∀ goal (gs gs1 : GenSf (TreapMap mugF)) nex, GInv gs.g goal → rp goal region gs = some (nex, gs1) →
       GRes gs.g goal gs1.g nex)
     (ihq : safeFolFol q = false → ∀ goal (gs gs1 : GenSf (TreapMap mugF)) nex, GInv gs.g goal →
       rq goal region gs = some (nex, gs1) → GRes gs.g goal gs1.g nex)
     {goal : CGoalL CSet} {gs gs1 : GenSf (TreapMap mugF)} {nex : NextL CSet} (hi : GInv gs.g goal)
-    (h : callLS env rp rq p q (some (b, Option.none)) msup goal region gs = some (nex, gs1)) :
+    (h : callLS env rp rq p q (some (b, key)) msup goal region gs = some (nex, gs1)) :
     GRes gs.g goal gs1.g nex := by
   have hd := ginv_drop hi
   cases goal with
@@ -262,24 +311,9 @@ theorem res_callLS {env : CallEnv} {rp rq : CGoalL CSet → List Nat → CMS (Tr
         rw [lregs_bunt] at e'
         cases e'
       · exact Or.inl e
-    | false =>
-      cases hn : env.need b with
-      | none => simp [callLS, hdr, hn] at h
-      | some bNed =>
-        simp only [callLS, hdr, hn, Bool.false_eq_true, if_false] at h
-        soft_call_nd (CGoalL.next laz th)
-  | pick z o =>
-    cases hn : env.need b with
-    | none => simp [callLS, hn] at h
-    | some bNed =>
-      simp only [callLS, hn] at h
-      soft_call_nd (CGoalL.pick z o)
-  | done =>
-    cases hn : env.need b with
-    | none => simp [callLS, hn] at h
-    | some bNed =>
-      simp only [callLS, hn] at h
-      soft_call_nd CGoalL.done
+    | false => soft_call_leaf (CGoalL.next laz th) hdr
+  | pick z o => soft_call_leaf (CGoalL.pick z o) callLS
+  | done => soft_call_leaf CGoalL.done callLS
 
 /-- **The result of the soft call of the class `SoftChainOk2`** (track K27: on every goal; it was
 the clause under `%done`, text for text): the model's run of `[%2 [%0 1] [%1 f]]` with the bell `b`

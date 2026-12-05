@@ -197,9 +197,9 @@ flag.  Since track K27 the class holds no model-only part there (`res_softTail2`
 now, because a call may be the test of a `%6`, where `+past-fork` reads it). -/
 theorem softChain_call {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ctx : Noun} {E : GenRest → Prop}
     {Y : GenRest → GenRest → Prop} {msup : Option Nomm} {f : Noun} {b : Bell}
-    {dn : Bool} (hok : SoftCallOk env cod ctx E msup f b Y) (hc : env.cod b = some (env.pure b)) :
+    {dn : Bool} (hok : SoftCallOk env cod ctx E msup (Nomm.n0 1) (Nomm.n1 f) b Option.none Y) (hc : env.cod b = some (env.pure b)) :
     SoftChainOk2 env snd cod ctx E Y dn msup (Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none))) :=
-  And.intro hok hc
+  ⟨hok, hc, trivial, trivial, fun _ => ⟨rfl, f, rfl⟩, fun h => Bool.noConfusion h⟩
 
 /-- **The clause of the soft class at a `%1`**: its model-only part (`MedeKeepS k`) is the theorem
 `medeKeepS_all`.  (The alternative is the clause without it.) -/
@@ -265,7 +265,7 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     {Y : GenRest → GenRest → Prop}
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop} {P : Bell → Prop}
     {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b)
-    (hQ : ∀ ms f c, SupOk P ms → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms f c Y)
+    (hQ : ∀ ms f c, SupOk P ms → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms (Nomm.n0 1) (Nomm.n1 f) c Option.none Y)
     (hK : ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → env.cod c = some (env.pure c))
     (hS : kp = true → ∀ ms c q, softForm kp c q = true → HintAll Q M ms q → SoundAt ctx snd q)
     (hM : ∀ b k, M b k → SoftMeanOk env cod ctx E Y b k)
@@ -356,7 +356,7 @@ theorem softChainOk2_of_shape {env : CallEnv} {snd : Nomm → NeedOrd → Bool} 
     {Y : GenRest → GenRest → Prop}
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop} {P : Bell → Prop}
     {kp : Bool} (hP : ∀ ms p q b k, Q ms p q b k → P b)
-    (hQ : ∀ ms f c, SupOk P ms → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms f c Y)
+    (hQ : ∀ ms f c, SupOk P ms → Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms (Nomm.n0 1) (Nomm.n1 f) c Option.none Y)
     (n : Nomm) (dn : Bool) (msup : Option Nomm) (hs : SupOk P msup)
     (h : softForm kp dn n = true) (hq : HintAll Q M msup n)
     (hK : ∀ ms f c, Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → env.cod c = some (env.pure c))
@@ -450,7 +450,7 @@ theorem softChain_static {env : CallEnv} {cod ctx : Noun} {E : GenRest → Prop}
     {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop} {M : Bell → Option Noun → Prop}
     (h7 : slot? 7 ctx = some compK) (hcode : slot? 52 ctx = some cod) (hana : CodeAna cod)
     (hQ : ∀ ms f c, SupOk (fun b => ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) ms →
-      Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms f c Y)
+      Q ms (Nomm.n0 1) (Nomm.n1 f) c Option.none → SoftCallOk env cod ctx E ms (Nomm.n0 1) (Nomm.n1 f) c Option.none Y)
     (hE : ∀ ms p q c k, Q ms p q c k → ∃ V, getF mugF c.toNoun cod = some (C (A 0) V))
     (hK : ∀ ms p q c k, Q ms p q c k → env.cod c = some (env.pure c))
     (n : Nomm) (msup : Option Nomm) (hs : SupOk (fun b => ∃ V, getF mugF b.toNoun cod = some (C (A 0) V)) msup)
@@ -526,7 +526,7 @@ theorem softCallOk_one {env envb : CallEnv} {μ : Type} [NestKind μ] {SC0 : Nou
     (hro : RinOk (envb.ring c)) (hcole : getF mugF c.toNoun COLE = some (unitNoun id (envb.ring c)))
     (hst : SoftCallStat env envb CODE JH ht D h S st ms (Nomm.n0 1) (Nomm.n1 f) c Option.none) :
     SoftCallOk envb CODE (memDCtx S (C CODE (C JETS CALLS)) JH ML (A 0) B)
-      (EMDS env SC0 MO0 inl P Pf S st xs) ms f c
+      (EMDS env SC0 MO0 inl P Pf S st xs) ms (Nomm.n0 1) (Nomm.n1 f) c Option.none
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
   obtain ⟨⟨hcd, hc, hhot, hcase⟩, ⟨nb, hnb⟩, hso⟩ := hst
   have hte := hso rfl nb hnb

@@ -66,7 +66,7 @@ fields, `SoftCallRes` at the call). -/
 def SoftChainG (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (region : List Nat) : Option Nomm → Nomm → Prop
   | msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) =>
-      SoftCallOk env cod ctx E msup f b ∧ SoftCallRes env snd region msup f b
+      SoftCallOk env cod ctx E msup (Nomm.n0 1) (Nomm.n1 f) b Option.none ∧ SoftCallRes env snd region msup f b
   | _, Nomm.n7 p q => SoftFree p = true ∧ SoftChainG env snd cod ctx E region (some p) q
   | _, _ => False
 

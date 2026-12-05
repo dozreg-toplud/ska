@@ -162,7 +162,7 @@ theorem softCallOk_of_state {ctx : Noun} (h7 : slot? 7 ctx = some compK) {envR e
     (hstep : ∀ x x', E0 x → Ext x x' → AgreeIP envA Pe x' → R x' → E0 x')
     (hcc : CalleeCompiledP envA R Pe ctx c nb)
     {LONG CL : Noun} (hl : slot? 26 ctx = some LONG) (h107 : slot? 107 ctx = some CL) :
-    SoftCallOk envR cod ctx E msup f c (ExtSE E) := by
+    SoftCallOk envR cod ctx E msup (Nomm.n0 1) (Nomm.n1 f) c Option.none (ExtSE E) := by
   refine softCallOk_of_step h7 hcd hro hra hnb fun x hE => ?_
   obtain ⟨x0, hy, hsf, hn, hs⟩ := needStep_of_state h7 (envA := envA) (E0 := E0) (Pe := Pe) (Pf := Pf) (R := R) hnb hhot
     hS hin hag hE0 hE1 hEA hER hEf hPe hstep hcc hl h107 x hE
@@ -227,7 +227,7 @@ theorem softCallOk_mem {SCC LONG JH ML B cod : Noun} (env envb : CallEnv) {μ : 
       (hasInF mugF c.toNoun SCC = some true ∧ c.toNoun ∈ tapList S ∧ MlExact st.ml ML ∧
         nb = (st.ml c.toNoun).getD NeedOrd.none ∧ envb.sure c = (st.sure c.toNoun).getD NeedOrd.none))
     {CL : Noun} (h107 : slot? 107 (memDCtx SCC LONG JH ML (A 0) B) = some CL) :
-    SoftCallOk envb cod (memDCtx SCC LONG JH ML (A 0) B) (EMDS env SC0 MO0 inl P Pf S st xs) msup f c
+    SoftCallOk envb cod (memDCtx SCC LONG JH ML (A 0) B) (EMDS env SC0 MO0 inl P Pf S st xs) msup (Nomm.n0 1) (Nomm.n1 f) c Option.none
       (ExtSE (EMDS env SC0 MO0 inl P Pf S st xs)) := by
   refine softCallOk_of_step rfl hcd hro hra hnb fun x hE => ?_
   obtain ⟨x0, hy, hsf, hn, hs⟩ := needStep_mem env envb hPS hbell hPf hnb hcase h107 x hE

@@ -319,7 +319,7 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.comp_run_n2_softNT
 #print axioms Formalization.Compiler.comp_run_n0A
 #print axioms Formalization.Compiler.comp_run_n1A
-#print axioms Formalization.Compiler.comp_run_n2_softTail
+#print axioms Formalization.Compiler.comp_run_n2_softPart
 #print axioms Formalization.Compiler.crd_ctailRTQ
 #print axioms Formalization.Compiler.sof_push_val
 #print axioms Formalization.Compiler.sofRetS_of
@@ -377,7 +377,9 @@ open Formalization.Compiler
 #check @Formalization.Compiler.callLS_soft_tailK
 #check @Formalization.Compiler.copyH_softTail
 #check @Formalization.Compiler.comp_run_n2_softNT
-#check @Formalization.Compiler.comp_run_n2_softTail
+#check @Formalization.Compiler.comp_run_n2_softPart
+#check @Formalization.Compiler.linkS_callTail
+#check @Formalization.Compiler.softPre_inv
 #check @Formalization.Compiler.comp_run_n2_softTailR
 #check @Formalization.Compiler.softCallOk_of_step
 #print axioms Formalization.Compiler.softArgS_soft
