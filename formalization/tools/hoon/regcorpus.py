@@ -740,7 +740,36 @@ ZERO_CASES = [
     # compiled first (the tail of the cons)
     ('b18', _lop('?:(.=(i.s 9) -.-.j.s [=/(x ^-(* $(i.s .+(i.s), j.s 5, k.s -.j.s)) ?:(.=(-.x 0) -.x +.x)) $(i.s .+(.+(i.s)), j.s 6, k.s -.j.s)])')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES + MUTSOFT_CASES + ZERO_CASES:
+# The set `finish` (track X12 aim 4, 2026-12-05): the order of `+soft-done` shows in the blocks only where two
+# or more soft entries ALLOCATE in `+soft-emit` (track X10); the committed sets had at most two, and no
+# allocating `%mean` entry.  g1: three soft tail calls of the loop in three branches (three tail entries, all
+# allocate); g2: `order`'s y4 with a third call (two `%call` entries and a tail entry, all allocate); g5, g6: a
+# `%mean` whose trap takes apart a part nothing else reads (-.k) beside a soft `%call` (both allocate).
+_GCALL = '$(i.s .+(i.s), j.s 5, k.s -.j.s)'
+FINISH_CASES = [
+    ('g1', _lop('?:(.=(i.s 9) -.-.j.s ?:(.=(i.s 8) $(i.s .+(.+(i.s)), j.s 6, k.s -.j.s) ?:(.=(-.j.s 7) $(i.s .+(.+(.+(i.s))), j.s 7, k.s -.j.s) %s)))' % _GCALL)),
+    ('g2', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        =/  y  ?:(.=(k.s 1) x $(i.s .+(i.s), j.s x))
+        ?:(.=(k.s 0) y $(i.s .+(i.s), j.s y))
+      (lop [(dec i.s) j.s k.s])""")),
+    ('g5', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        ?:  .=(i.s 9)  -.-.j.s
+        ~_  [%%leaf ?@(-.k.s "a" "b")]
+        [7 %s]
+      (lop [(dec i.s) j.s k.s])""" % _GCALL)),
+    ('g6', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        ?:  .=(i.s 9)  -.-.j.s
+        [~_([%%leaf ?@(-.k.s "a" "b")] 7) %s]
+      (lop [(dec i.s) j.s k.s])""" % _GCALL)),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES + MUTSOFT_CASES + ZERO_CASES + FINISH_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
@@ -750,6 +779,7 @@ CALL = [n for n, _ in CALL_CASES]
 MUTUAL = [n for n, _ in MUTUAL_CASES]
 MUTSOFT = [n for n, _ in MUTSOFT_CASES]
 ZERO = [n for n, _ in ZERO_CASES]
+FINISH = [n for n, _ in FINISH_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
