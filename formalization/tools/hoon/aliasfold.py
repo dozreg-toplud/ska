@@ -14,8 +14,9 @@ the blocks in Polish notation).  The program, per straight (the CFG is acyclic: 
   * the FOLDED graph: blocks in topological order from block 0; the facts at a block are the
     facts every feasible incoming edge carries (meet: equal on all); a `%brz s` / `%brn s` whose
     `s` has a fact takes one side only (`%brz`: 0 the first jump, otherwise the second; `%brn`:
-    0 the first, 1 or nonzero the second); the first side of a `%brz` / `%brn` gives `s` the
-    fact 0, the second gives 1 (`%brn`) or nonzero (`%brz`); a parameter gets the fact its
+    0 the first, 1 or nonzero the second); the first side of an UNDECIDED `%brz` / `%brn` gives
+    `s` the fact 0, the second gives 1 (`%brn`) or nonzero (`%brz`), a decided one keeps the fact
+    (track X10: `+alias` folds it into a hop); a parameter gets the fact its
     arguments all carry, an argument `~` agreeing with every fact (`+param-info` joins only the
     arguments that are there).  No other fact (the values of `%imm` are mugs in the dump);
   * a bad edge is BEHIND A FOLDED TEST when it is not feasible in the folded graph.
@@ -114,8 +115,16 @@ def topo(bl):
     return out[::-1]
 
 
+SINGLE = False   # `--single` (track X10): refine at a test's side only when the target has ONE
+                 # predecessor in the raw graph, as `+alias` does (`?^  t.pre  info`, line 8446)
+
+
 def analyse(nargs, bl):
     D = set(range(nargs))
+    npre = {}
+    for b in bl.values():
+        for _, t in b['js']:
+            npre[t] = npre.get(t, 0) + 1
     for b in bl.values():
         D.update(b['par'])
         D.update(d for _, _, d in b['ops'] if d is not None)
@@ -149,7 +158,10 @@ def analyse(nargs, bl):
             if t not in bl:
                 continue
             G = dict(F)
-            if b['tag'] in ('brz', 'brn'):
+            if b['tag'] in ('brz', 'brn') and b['s'] not in F and (not SINGLE or npre.get(t, 0) == 1):
+                # track X10: only an UNDECIDED test refines; at a decided one `+alias` folds the
+                # test into a hop and the register keeps its fact (X9 put `nz` there, which met
+                # the kept `1` at a join and lost it: straight 591, block 1083)
                 G[b['s']] = 0 if i == 0 else (1 if b['tag'] == 'brn' else 'nz')
             # the parameters of the target get the facts of their arguments
             for p, a in zip(bl[t]['par'], args):
@@ -206,4 +218,7 @@ def main(path):
 
 
 if __name__ == '__main__':
+    if '--single' in sys.argv:
+        SINGLE = True
+        sys.argv.remove('--single')
     main(sys.argv[1])
