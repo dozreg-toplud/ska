@@ -1,3 +1,4 @@
+### sweepaudit.py --sum over the eight sets of 2026-12-05 before track X13 (aim 2: the ZERO cells)
 == regsmall: 438 sweep records = the committed dump's (may-1 146 may-n 0 must1-1 146 must1-n 0 mustN-1 146 mustN-n 0), 15513 nodes, nodes of no record 0
 == soft: 291 sweep records = the committed dump's (may-1 97 may-n 0 must1-1 97 must1-n 0 mustN-1 97 mustN-n 0), 7437 nodes, nodes of no record 0
 == order: 30 sweep records = the committed dump's (may-1 10 may-n 0 must1-1 10 must1-n 0 mustN-1 10 mustN-n 0), 768 nodes, nodes of no record 0
@@ -140,4 +141,150 @@ at a non-empty soft set, the columns with no record:
   %mean trap soft                  done  may-1 may-n must1-n mustN-n
   %mean trap soft                  next  may-1 may-n must1-n mustN-n
   cons                             done  may-1 may-n must1-n mustN-n
+  cons                             next  -
+
+### the same with the set sweep (track X13 aim 3): no ZERO cell is left
+== regsmall: 438 sweep records = the committed dump's (may-1 146 may-n 0 must1-1 146 must1-n 0 mustN-1 146 mustN-n 0), 15513 nodes, nodes of no record 0
+== soft: 291 sweep records = the committed dump's (may-1 97 may-n 0 must1-1 97 must1-n 0 mustN-1 97 mustN-n 0), 7437 nodes, nodes of no record 0
+== order: 30 sweep records = the committed dump's (may-1 10 may-n 0 must1-1 10 must1-n 0 mustN-1 10 mustN-n 0), 768 nodes, nodes of no record 0
+== call: 607 sweep records = the committed dump's (may-1 165 may-n 40 must1-1 165 must1-n 40 mustN-1 165 mustN-n 32), 9277 nodes, nodes of no record 0
+== mutual: 110 sweep records = the committed dump's (may-1 15 may-n 26 must1-1 15 must1-n 26 mustN-1 15 mustN-n 13), 5247 nodes, nodes of no record 0
+== mutsoft: 204 sweep records = the committed dump's (may-1 25 may-n 51 must1-1 25 must1-n 51 mustN-1 25 mustN-n 27), 10559 nodes, nodes of no record 0
+== zero: 318 sweep records = the committed dump's (may-1 106 may-n 0 must1-1 106 must1-n 0 mustN-1 106 mustN-n 0), 8678 nodes, nodes of no record 0
+== finish: 72 sweep records = the committed dump's (may-1 22 may-n 0 must1-1 22 must1-n 0 mustN-1 28 mustN-n 0), 1839 nodes, nodes of no record 0
+== sweep: 299 sweep records = the committed dump's (may-1 73 may-n 32 must1-1 73 must1-n 32 mustN-1 73 mustN-n 16), 13163 nodes, nodes of no record 0
+
+records (nodes) per form x goal x sweep-size, SOFT SET NON-EMPTY | at an empty soft set (all columns)
+form                             goal         may-1        may-n      must1-1      must1-n      mustN-1      mustN-n |        empty
+%0                               done         6 (6)      11 (11)    226 (235)      54 (54)    195 (204)      39 (39) |  1415 (1451)
+%0                               next        9 (12)     27 (311)   281 (1318)     70 (567)   229 (1036)     39 (251) |  1716 (7615)
+%0 ax0                           next         0 (0)      27 (27)      12 (12)      50 (50)        6 (6)      23 (23) |    408 (462)
+%0 ax1                           next         9 (9)     35 (540)   281 (1010)     90 (984)    229 (750)     47 (424) |  1721 (9691)
+%1                               done         0 (0)        4 (8)      18 (18)        4 (8)        3 (3)        0 (0) |    234 (324)
+%1                               pick         0 (0)        0 (0)       6 (15)        0 (0)       6 (15)        0 (0) |     60 (267)
+%1                               next        9 (21)     27 (314)    281 (873)     70 (604)    229 (742)     39 (270) |   846 (4877)
+%10                              next         0 (0)      27 (70)    281 (386)     70 (152)    229 (296)      39 (74) |  1681 (2353)
+%11 atom kept                    done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      12 (12)
+%11 atom kept                    next         0 (0)        4 (4)        6 (6)        4 (4)        6 (6)        4 (4) |        6 (6)
+%11 cell dyn                     done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      12 (12)
+%11 cell dyn                     pick         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%11 cell dyn                     next         0 (0)        0 (0)       3 (15)        0 (0)       3 (15)        0 (0) |       9 (24)
+%11 cell other                   done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      30 (30)
+%11 cell other                   next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      12 (12)
+%11 cell safe                    next         0 (0)      27 (35)      27 (37)      50 (58)      13 (16)      23 (23) |    431 (541)
+%12                              next         0 (0)        0 (0)      18 (18)        0 (0)      15 (15)        0 (0) |      21 (21)
+%2 dir drop                      next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        6 (6)
+%2 dir member hard               done         0 (0)        0 (0)        0 (0)        0 (0)        3 (3)        0 (0) |    478 (478)
+%2 dir member hard               pick         0 (0)        0 (0)        0 (0)        0 (0)        3 (3)        0 (0) |      15 (15)
+%2 dir member hard               next         0 (0)        0 (0)        0 (0)        4 (4)        0 (0)        8 (8) |      67 (67)
+%2 dir member soft               done         0 (0)        0 (0)        0 (0)        0 (0)        6 (9)        0 (0) |    281 (281)
+%2 dir member soft               next         0 (0)        0 (0)        0 (0)        8 (8)      18 (21)        4 (4) |      58 (58)
+%2 dir member-top hard           done         0 (0)        0 (0)        3 (3)        0 (0)        0 (0)        0 (0) |   989 (1001)
+%2 dir member-top hard           pick         0 (0)        0 (0)        3 (3)        0 (0)        0 (0)        0 (0) |      33 (33)
+%2 dir member-top hard           next         0 (0)        0 (0)        0 (0)        4 (4)        0 (0)        0 (0) |    143 (149)
+%2 dir member-top soft           done         0 (0)        0 (0)        6 (9)        0 (0)        0 (0)        0 (0) |    261 (261)
+%2 dir member-top soft           next         0 (0)        0 (0)      18 (21)        0 (0)        0 (0)        0 (0) |      82 (82)
+%2 dir out hard                  done         0 (0)        0 (0)        3 (3)        4 (4)        3 (3)        0 (0) |      17 (17)
+%2 dir out hard                  pick         0 (0)        0 (0)        3 (3)        4 (4)        3 (3)        0 (0) |        0 (0)
+%2 dir out hard                  next         0 (0)      27 (27)      24 (24)      50 (54)      10 (10)      23 (23) |    310 (368)
+%2 dir out-new hard              done         0 (0)        4 (4)        0 (0)        0 (0)        0 (0)        0 (0) |        7 (7)
+%2 dir out-new hard              pick         0 (0)        4 (4)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (3)
+%2 dir out-new hard              next         0 (0)        4 (4)        0 (0)        0 (0)        0 (0)        0 (0) |    132 (141)
+%2 ind                           next         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |        6 (6)
+%2 key@ out                      done         0 (0)        0 (0)        9 (9)        4 (4)        0 (0)        0 (0) |        9 (9)
+%2 key@ out                      next         0 (0)        0 (0)      21 (24)        0 (0)      24 (27)        0 (0) |        0 (0)
+%2 key@ out-new                  done         0 (0)        4 (4)        0 (0)        0 (0)        0 (0)        0 (0) |        9 (9)
+%2 key@ out-new                  next         0 (0)        0 (0)        3 (3)        0 (0)        0 (0)        0 (0) |      21 (24)
+%2 key^                          next         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |        6 (6)
+%3                               pick         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%3                               next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%4                               done         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |      15 (15)
+%4                               next         0 (0)        0 (0)    230 (296)      12 (12)    205 (271)        8 (8) |  1222 (2140)
+%5                               done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%5                               pick        9 (12)      27 (54)    266 (362)     70 (120)    214 (295)      39 (62) |  1680 (2280)
+%5                               next         0 (0)        0 (0)      15 (15)        0 (0)      15 (15)        0 (0) |      24 (24)
+%6 branch                        next         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |      33 (33)
+%6 kerf soft-fork                next         0 (0)        0 (0)       9 (12)        0 (0)       9 (12)        0 (0) |        0 (0)
+%6 kerf this                     next         0 (0)      27 (27)        3 (3)      50 (50)        3 (3)      23 (23) |      66 (69)
+%6 kerf whole                    next         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |        9 (9)
+%6 leap                          next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      12 (12)
+%6 plain                         done         0 (0)        4 (4)      39 (39)        4 (4)      39 (39)        0 (0) |  2227 (2383)
+%6 plain                         pick         0 (0)        0 (0)        6 (9)        0 (0)        6 (9)        0 (0) |     60 (162)
+%6 plain                         next         0 (0)      27 (27)      30 (33)      50 (50)      24 (27)      23 (23) |    486 (582)
+%7                               done         0 (0)       8 (20)      18 (30)       8 (20)      18 (30)        0 (0) |  2072 (2451)
+%7                               pick         0 (0)        4 (8)       9 (21)        4 (8)       9 (21)        0 (0) |      54 (66)
+%7                               next         0 (0)     27 (481)     65 (309)     50 (815)     40 (148)     23 (341) |   695 (6226)
+%mean const sound                done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      30 (30)
+%mean const sound                next         0 (0)      27 (27)        6 (6)      50 (50)        3 (3)      23 (23) |    408 (462)
+%mean trap soft                  done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |      15 (15)
+%mean trap soft                  next         0 (0)        0 (0)        3 (3)        0 (0)        6 (6)        0 (0) |        3 (3)
+cons                             done         0 (0)        4 (4)      10 (10)        4 (4)      10 (10)        0 (0) |    202 (202)
+cons                             next         9 (9)     27 (338)    269 (831)     70 (624)    229 (705)     39 (266) |   860 (5022)
+
+ZERO at a non-empty soft set (in every column), occurring at an empty one:
+
+at a non-empty soft set, the columns with no record:
+  %0                               done  -
+  %0                               next  -
+  %0 ax0                           next  may-1
+  %0 ax1                           next  -
+  %1                               done  may-1 mustN-n
+  %1                               pick  may-1 may-n must1-n mustN-n
+  %1                               next  -
+  %10                              next  may-1
+  %11 atom kept                    done  may-1 may-n must1-n mustN-n
+  %11 atom kept                    next  may-1
+  %11 cell dyn                     done  may-1 may-n must1-n mustN-n
+  %11 cell dyn                     pick  may-1 may-n must1-n mustN-n
+  %11 cell dyn                     next  may-1 may-n must1-n mustN-n
+  %11 cell other                   done  may-1 may-n must1-n mustN-n
+  %11 cell other                   next  may-1 may-n must1-n mustN-n
+  %11 cell safe                    next  may-1
+  %12                              next  may-1 may-n must1-n mustN-n
+  %2 dir drop                      next  may-1 may-n must1-n mustN-n
+  %2 dir member hard               done  may-1 may-n must1-1 must1-n mustN-n
+  %2 dir member hard               pick  may-1 may-n must1-1 must1-n mustN-n
+  %2 dir member hard               next  may-1 may-n must1-1 mustN-1
+  %2 dir member soft               done  may-1 may-n must1-1 must1-n mustN-n
+  %2 dir member soft               next  may-1 may-n must1-1
+  %2 dir member-top hard           done  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir member-top hard           pick  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir member-top hard           next  may-1 may-n must1-1 mustN-1 mustN-n
+  %2 dir member-top soft           done  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir member-top soft           next  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir out hard                  done  may-1 may-n mustN-n
+  %2 dir out hard                  pick  may-1 may-n mustN-n
+  %2 dir out hard                  next  may-1
+  %2 dir out-new hard              done  may-1 must1-1 must1-n mustN-1 mustN-n
+  %2 dir out-new hard              pick  may-1 must1-1 must1-n mustN-1 mustN-n
+  %2 dir out-new hard              next  may-1 must1-1 must1-n mustN-1 mustN-n
+  %2 ind                           next  may-1 may-n must1-n mustN-n
+  %2 key@ out                      done  may-1 may-n mustN-1 mustN-n
+  %2 key@ out                      next  may-1 may-n must1-n mustN-n
+  %2 key@ out-new                  done  may-1 must1-1 must1-n mustN-1 mustN-n
+  %2 key@ out-new                  next  may-1 may-n must1-n mustN-1 mustN-n
+  %2 key^                          next  may-1 may-n must1-n mustN-n
+  %3                               pick  may-1 may-n must1-n mustN-n
+  %3                               next  may-1 may-n must1-n mustN-n
+  %4                               done  may-1 may-n must1-n mustN-n
+  %4                               next  may-1 may-n
+  %5                               done  may-1 may-n must1-n mustN-n
+  %5                               pick  -
+  %5                               next  may-1 may-n must1-n mustN-n
+  %6 branch                        next  may-1 may-n must1-n mustN-n
+  %6 kerf soft-fork                next  may-1 may-n must1-n mustN-n
+  %6 kerf this                     next  may-1
+  %6 kerf whole                    next  may-1 may-n must1-n mustN-n
+  %6 leap                          next  may-1 may-n must1-n mustN-n
+  %6 plain                         done  may-1 mustN-n
+  %6 plain                         pick  may-1 may-n must1-n mustN-n
+  %6 plain                         next  may-1
+  %7                               done  may-1 mustN-n
+  %7                               pick  may-1 mustN-n
+  %7                               next  may-1
+  %mean const sound                done  may-1 may-n must1-n mustN-n
+  %mean const sound                next  may-1
+  %mean trap soft                  done  may-1 may-n must1-n mustN-n
+  %mean trap soft                  next  may-1 may-n must1-n mustN-n
+  cons                             done  may-1 mustN-n
   cons                             next  -

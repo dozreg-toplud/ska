@@ -7,6 +7,7 @@ import checks.Ska.SccLoopShapeZeroData
 import checks.Ska.SccLoopShapeSoftData
 import checks.Ska.SccLoopShapeCallData
 import checks.Ska.SccLoopShapeRegSmallData
+import checks.Ska.SccLoopShapeSweepData
 
 /-! # The sweeps of the registered sets against the model (track X13)
 
@@ -92,7 +93,7 @@ def pins (recs : List ShapeRec) (codes : List (String × List String)) : List Na
    (recs.filter (·.mem.length > 1)).length, (recs.filter (·.keep)).length,
    (recs.filter fun r => !runOk TSet id codes r).length]
 
-/-! The pins: 2,070 sweep compiles of the eight sets, every one green; 306 of members of an SCC of
+/-! The pins: 2,070 sweep compiles of the eight sets of tonight (and 299 of `sweep`), every one green; 306 of members of an SCC of
 several bells (`mutual`, `mutsoft`, `call`); 623 with a soft call in `sofs`; `keep` is set at NONE (no
 `%must` compile that is not `free` in these sets, so `prodOk`'s `keep` branch (`was` for `+meet-sure`) is
 not exercised); the views' environment gives `none` at 458 (the `pure` of a bell in no view). -/
@@ -128,5 +129,20 @@ not exercised); the views' environment gives `none` at 458 (the `pure` of a bell
 /-! ## `regsmall` (track X7): hoon.hoon's gates `dec` .. `sum`, the made cores `u1` .. `u6` -/
 #guard allOk ShapeRegSmallData.recs ShapeRegSmallData.codes
 #guard pins ShapeRegSmallData.recs ShapeRegSmallData.codes = [438, 292, 65, 0, 0, 144]
+
+/-! ## `sweep` (track X13 aim 3): the ten zero cells of `sweepaudit.py`, each after a soft call in a sweep -/
+#guard allOk ShapeSweepData.recs ShapeSweepData.codes
+#guard pins ShapeSweepData.recs ShapeSweepData.codes = [299, 194, 68, 80, 0, 116]
+/-- The record of the first occurrence of each zero cell at a non-empty soft set (`sweepaudit.txt`, the
+committed tally of the audited run: the dump holds no goal and no soft set at a node): its case, `%must`,
+the number of soft calls in its `sofs`, its number of members.  In order: `%mean` constant trap `%done`,
+`%11` other cell `%next`, `%6` `+laze-branch`, `%6` `+laze-leaps`, atom key first compiled `%next`, outside
+callee compiled `%done`, first compiled `%pick` / `%done`, atom key first compiled `%done`, first
+compiled `%next` (the last four in the `%may` sweep of a two-bell SCC). -/
+def zeroAt : List Nat := [4, 7, 13, 16, 19, 25, 34, 45, 56, 67]
+#guard zeroAt.map (fun i => (ShapeSweepData.recs.drop i).head?.map fun r => (r.cs, r.must, r.sofs.length, r.mem.length)) =
+  [some ("sw1", true, 1, 1), some ("sw2", true, 1, 1), some ("sw3", true, 1, 1), some ("sw4", true, 2, 1),
+   some ("sw5", true, 1, 1), some ("sw6", true, 1, 1), some ("sw7", false, 1, 2), some ("sw8", false, 1, 2),
+   some ("sw9", false, 1, 2), some ("sw10", false, 1, 2)]
 
 end Formalization.SkaModel.SccLoop.ShapeRegCheck
