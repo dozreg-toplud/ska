@@ -540,7 +540,7 @@ end
 
 /-- **`HopsOnce` holds.** -/
 theorem hopsOnce_proved {fuel : Nat} : HopsOnce Map fuel :=
-  fun _ _ _ _ _ hd hi hs hh =>
+  fun {_} _ _ _ _ _ hd hi hs hh =>
     hk_once (hops_blocks hi.1.1 hi.1.2.1 hh) hi hd.1.2.1 hd.1.1.1 hs.1
 
 /-- **`+optimize` keeps the code** on blocks with `DInvS`, given the field

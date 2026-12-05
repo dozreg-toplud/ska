@@ -58,7 +58,7 @@ every register read at `k` is done, and before the first dead fill `AOK` and
 `ABInv` at `sta` and `BodyOK` of the next ops up to any place `m` below the
 first dead fill. -/
 theorem alias_at_of {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {pre l : List Nat} {o : Nat} {g1 g2 : AGen Map} (hto : topo = pre ++ o :: l)
     (h1 : aliasWalk pick nargs c.blocks pre (aliasInit rev) = some g1)
     (h2 : aliasBlock pick nargs c.blocks g1 o = some g2)
@@ -605,7 +605,7 @@ whenever the pass before goes on (`Rp`) the pass after goes on (`Rp'`) and
 at the start of `o` `AKept` and presence hold on `DoneS` along
 `q :: epath es`. -/
 theorem akj_jump {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {preq lq' : List Nat} {q : Nat} {g1q g2q : AGen Map} (htq : topo = preq ++ q :: lq')
     (h1q : aliasWalk pick nargs c.blocks preq (aliasInit rev) = some g1q)

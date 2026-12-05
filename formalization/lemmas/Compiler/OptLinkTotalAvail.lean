@@ -153,7 +153,7 @@ theorem tavU_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G)
 /-- **`TAv` at `UN` at a place of a walked block** before every dead fill (a
 copy of `tav_pre`), given `ReadsIn N`. -/
 theorem tavU_pre {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {bl G : Map Blob}
-    (hD : DInvS bl) (hGs : TargetsSub bl G) {N nargs : Nat} (hRd : ReadsIn N bl) {pre l : List Nat}
+    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {N nargs : Nat} (hRd : ReadsIn N bl) {pre l : List Nat}
     {o : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
     (hA : TInvA bl G pre g) (hU : TInvU bl G N pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q)
     {b : Blob} (hb : HoonMap.get bl o = some b) {p : List Nat} (hπG : BPath G (o :: p))
@@ -197,7 +197,7 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map] {pick : List Nat → 
   {topo : List Nat} {rev : Map (List Nat)} {gF : AGen Map}
 
 /-- **One block of the walk keeps `TInvU`** (a copy of `tav_step`). -/
-theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (hRd : ReadsIn nargs bl)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g)
@@ -296,7 +296,7 @@ theorem tavU_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
         exact hT0.old d (awa_bodyDone_dst _ _ _ hm hc)
 
 /-- **`TInvU` along a part of the walk.** -/
-theorem tavU_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tavU_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ∀ (l pre r : List Nat) (g g' : AGen Map), topo = pre ++ l ++ r →
       aliasWalk pick nargs bl pre (aliasInit rev) = some g → TInvU bl gF.new nargs pre g →
@@ -313,7 +313,7 @@ theorem tavU_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
     simpa using this
 
 /-- **`TInvU` at the point a block is walked.** -/
-theorem tavU_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tavU_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat}
     {o : Nat} {g : AGen Map} (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
     TInvU bl gF.new nargs pre g := by
@@ -322,7 +322,7 @@ theorem tavU_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInv
 
 /-- **`+alias` keeps `ReadsIn`**: the body of `alias_defFirst`, with the case
 split on a renamed read that `tav_pre` gives as undefined before. -/
-theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_readsIn (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (hRd : ReadsIn nargs bl) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ReadsIn nargs gF.new := by
   have hS : AliasSSAB bl := hD.2.1

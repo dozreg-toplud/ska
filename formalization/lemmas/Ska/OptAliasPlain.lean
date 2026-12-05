@@ -95,7 +95,25 @@ def DefOnceR (bl : Map Blob) : Prop :=
 /-- **The block invariant of the driver**: `DInvT` (distinct parameters,
 `PassOK`, `Acyclic`, `DownPar`, bracketed trace hints), `DefFirst`, no `%lti`
 end, and plain single assignment on the reachable blocks. -/
-def DInvR (bl : Map Blob) : Prop := DInvT bl ∧ DefFirst bl ∧ NoLti bl ∧ DefOnceR bl
+def DInvR (bl : Map Blob) (Br : Map Blob → Prop := fun bl => ∃ K, TrimBr bl K) : Prop :=
+  DInvT bl Br ∧ DefFirst bl ∧ NoLti bl ∧ DefOnceR bl
+
+/-- **The block invariant of TOTALITY**: `DInvR` without the bracket of the
+trace hints.  Every pass keeps it and no pass needs more to return
+(`driverTot_of`, `OptAliasPlainDriver.lean`); real code has it where the
+bracket fails (`checks/Ska/RawInvRegCheck.lean`, the soft `%mean`). -/
+abbrev TotInv (bl : Map Blob) : Prop := DInvR bl (fun _ => True)
+
+theorem totInv_iff {bl : Map Blob} :
+    TotInv bl ↔ ParNodup bl ∧ PassOK bl ∧ Acyclic bl ∧ DownPar bl ∧ DefFirst bl ∧ NoLti bl ∧ DefOnceR bl :=
+  ⟨fun h => ⟨h.1.1.1.1, h.1.1.1.2, h.1.1.2.1, h.1.1.2.2, h.2.1, h.2.2.1, h.2.2.2⟩,
+    fun h => ⟨⟨⟨⟨h.1, h.2.1⟩, h.2.2.1, h.2.2.2.1⟩, trivial⟩, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2⟩⟩
+
+/-- `DInvR` at another clause on the trace hints. -/
+theorem DInvR.br {bl : Map Blob} {Br Br' : Map Blob → Prop} (h : DInvR bl Br) (hb : Br' bl) : DInvR bl Br' :=
+  ⟨⟨h.1.1, hb⟩, h.2⟩
+
+theorem DInvR.tot {bl : Map Blob} {Br : Map Blob → Prop} (h : DInvR bl Br) : TotInv bl := h.br trivial
 
 theorem defOnceB_of_R {bl : Map Blob} (h : DefOnceR bl) : DefOnceB bl :=
   fun r s s' hs hs' => h r s s' hs.1 hs.2.1 hs'.1 hs'.2.1
@@ -206,10 +224,10 @@ theorem defOnceR_of_defOnce {bl : Map Blob} (h : DefOnce bl) : DefOnceR bl := by
       (fun h x hx y hy e => h y hy x hx e.symm) hpw hk hk' ho
     exact this r (by rw [hb]; exact hm) r (by rw [hb']; exact hm') rfl
 
-theorem dInvR_dInvS {bl : Map Blob} (h : DInvR bl) : DInvS bl :=
+theorem dInvR_dInvS {bl : Map Blob} {Br : Map Blob → Prop} (h : DInvR bl Br) : DInvS bl Br :=
   ⟨h.1, ⟨defOnceB_of_R h.2.2.2, h.2.1⟩, h.2.2.1⟩
 
-theorem dInvR_of {bl : Map Blob} (hS : DInvS bl) (hO : DefOnceR bl) : DInvR bl :=
+theorem dInvR_of {bl : Map Blob} {Br : Map Blob → Prop} (hS : DInvS bl Br) (hO : DefOnceR bl) : DInvR bl Br :=
   ⟨hS.1, hS.2.1.2, hS.2.2, hO⟩
 
 /-- **A map of the places of definitions after to places before**, reachable
@@ -426,7 +444,7 @@ end
 /-- **`+remove-hops` keeps `DefOnceR`** at the arguments the driver gives
 it. -/
 theorem hops_onceR {fuel : Nat} {bl bl' : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {ch : Bool}
-    (hD : DInvT bl) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl'))
+    (hD : DInvT bl Br) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl'))
     (hO : DefOnceR bl) : DefOnceR bl' :=
   hk_onceR (hops_blocks hi.1.1 hi.1.2.1 h) hi hD.1.2.1 hD.1.1.1 hO
 

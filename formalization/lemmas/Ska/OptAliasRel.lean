@@ -217,7 +217,7 @@ theorem asplit_g2 {pick : List Nat → Nat} {nargs : Nat} {topo : List Nat} {rev
 registers read at `k` are done, `AOK` and `ABInv` at `sta`, and `BodyOK` of
 the next ops below any place up to which no op is a dead fill. -/
 theorem alive_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
     (hl : ALive pick nargs c topo rev es x x' s) :
@@ -238,7 +238,7 @@ theorem alive_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
 /-- **A dropped op of the live mode goes on, with the trace and state
 unchanged** (`akd_exec`, with `ReadsOK` and `LocalOK` of the entry). -/
 theorem alive_drop_exec {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} (hE : EntryOK lib O c gul S0 V0 T0)
     {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
@@ -259,7 +259,7 @@ kept, and the op after runs as the op before into the live mode at the next
 place, or it is dropped, the trace and state unchanged, and the live mode
 holds at the next place with the configuration after unchanged. -/
 theorem alive_op {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} (hE : EntryOK lib O c gul S0 V0 T0)
     {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
@@ -345,7 +345,7 @@ theorem alive_dead {pick : List Nat → Nat} {nargs : Nat} {topo : List Nat} {re
 /-- **The next op of the live mode**: its walk, the ops kept from the rest,
 and, when it is kept, the op after runs as the op before (`akx_exec`). -/
 theorem alive_next {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
     (hl : ALive pick nargs c topo rev es x x' s) {op : Pole} {rest : List Pole} (hbd : x.b.body = op :: rest) :
@@ -374,7 +374,7 @@ the facts at the end hold, every register the end before reads reads through
 `old` what it holds and is done, and the end after reads the same values on
 both files. -/
 theorem alive_end {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)
     (hl : ALive pick nargs c topo rev es x x' s) (hbd : x.b.body = []) :
@@ -406,7 +406,7 @@ whose block after is `pbo`, and the configurations right after the two jumps
 are in the pending mode, or in the live mode at place `0` when there is
 nothing to pass (`akj_jump`). -/
 theorem alive_jump {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {S0 : σ} {V0 : List Noun} {T0 : Trace} {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} {s : ASplit Map}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) S0 V0 T0 es x)

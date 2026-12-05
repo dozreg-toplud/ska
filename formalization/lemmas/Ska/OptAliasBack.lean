@@ -305,7 +305,7 @@ theorem apend_ne {es : List (Nat × Nat)} {x x' : Path.Cfg σ Map} (hp : APend p
 
 /-- **The normal form**: the code before runs the ops the walk drops and the
 `%imm` ops of the dead mode. -/
-theorem alias_norm (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_norm (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (hE : EntryOK lib O c gul S0 V0 T0) :
     ∀ (l : List Pole) {x x' : Path.Cfg σ Map}, x.b.body = l →
       AliasI pick nargs lib O c gul topo rev S0 V0 T0 x x' →
@@ -359,7 +359,7 @@ theorem alias_norm (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : D
 
 /-- **Backward**: out of the normal form, a step of the code after is matched
 by one step of the code before. -/
-theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
     {x x' y' : Path.Cfg σ Map} {e' : List (Nat × Nat)} (hs : Path.Step lib O c' gul x' e' y')
@@ -470,7 +470,7 @@ theorem alias_bwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
         fun op hop => hd.imm' op (by rw [hb'']; exact List.mem_cons_of_mem _ hop), hd.bom, hd.bom'⟩)⟩
 
 /-- **Backward, on paths**, to the normal form. -/
-theorem alias_bwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_bwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
     {x' z' : Path.Cfg σ Map} {es' : List (Nat × Nat)} (hs : Path.Steps lib O c' gul x' es' z') :
@@ -488,7 +488,7 @@ theorem alias_bwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DI
 /-! ## At the normal form -/
 
 /-- **An end after, at the normal form, is the same end before.** -/
-theorem alias_bwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_bwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (hE : EntryOK lib O c gul S0 V0 T0)
     {x x' : Path.Cfg σ Map} (hn : AliasN pick nargs lib O c gul topo rev S0 V0 T0 x x') {r : Tone × σ}
     (he : Path.endOf lib O gul x' = some r) : Path.endOf lib O gul x = some r := by
@@ -531,7 +531,7 @@ theorem alias_bwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
 
 /-- **A real read after, at the normal form, reads a value**, given
 `ReadsOK` before. -/
-theorem alias_reads (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_reads (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (hE : EntryOK lib O c gul S0 V0 T0)
     {x x' : Path.Cfg σ Map} (hn : AliasN pick nargs lib O c gul topo rev S0 V0 T0 x x') {k : Nat}
     (hk : Path.ReadsAt gul x' k) : ∃ v, read k x'.regs = some v := by
@@ -574,7 +574,7 @@ theorem alias_reads (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : 
 
 /-- **An op after that `+get-reg-safe-assignment` names goes on, at the
 normal form**, given `LocalOK` before. -/
-theorem alias_local (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_local (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (hE : EntryOK lib O c gul S0 V0 T0)
     {x x' : Path.Cfg σ Map} (hn : AliasN pick nargs lib O c gul topo rev S0 V0 T0 x x') {p : Pole}
     {rest : List Pole} (hp' : x'.params = []) (hq' : x'.b.par = []) (hb : x'.b.body = p :: rest)

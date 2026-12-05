@@ -102,25 +102,28 @@ them, over two invariants: `BInv` of the blocks alone, which every pass keeps
 whatever its change flag, and `TInv` of the blocks, `topo` and `rev`, which
 `+bb-topo` with `+rev-cfg` makes and which a structural pass needs to keep
 only when it reports no change (the driver then keeps the old `topo` and
-`rev`). -/
+`rev`).  `Kp` is what a pass owes besides: `KeepsB` (the default) for the
+contract, `fun _ _ => True` where only the invariants are read (totality of
+`+optimize`, `Compiler/OptLinkTotalN.lean`). -/
 structure DriverHyp (fuel : Nat) (P : Passes Map) (BInv : Map Blob → Prop)
-    (TInv : Map Blob → List Nat → Map (List Nat) → Prop) : Prop where
+    (TInv : Map Blob → List Nat → Map (List Nat) → Prop)
+    (Kp : Map Blob → Map Blob → Prop := KeepsB) : Prop where
   topo : ∀ bl topo, BInv bl → bbTopo fuel bl = some topo → TInv bl topo (revCfg bl topo)
   hops : ∀ bl topo rev ch bl', BInv bl → TInv bl topo rev → removeHops fuel bl rev topo = some (ch, bl') →
-    KeepsB bl bl' ∧ BInv bl' ∧ (ch = false → TInv bl' topo rev)
+    Kp bl bl' ∧ BInv bl' ∧ (ch = false → TInv bl' topo rev)
   rub : ∀ bl topo rev ch bl', BInv bl → removeUselessBranching bl = some (ch, bl') →
-    KeepsB bl bl' ∧ BInv bl' ∧ (TInv bl topo rev → ch = false → TInv bl' topo rev)
+    Kp bl bl' ∧ BInv bl' ∧ (TInv bl topo rev → ch = false → TInv bl' topo rev)
   middle : ∀ bl topo rev ch bl', BInv bl → removeEmptyMiddle fuel bl = some (ch, bl') →
-    KeepsB bl bl' ∧ BInv bl' ∧ (TInv bl topo rev → ch = false → TInv bl' topo rev)
+    Kp bl bl' ∧ BInv bl' ∧ (TInv bl topo rev → ch = false → TInv bl' topo rev)
   alias : ∀ n bl topo rev f bl', BInv bl → TInv bl topo rev → P.alias n bl rev topo = some (f, bl') →
-    KeepsB bl bl' ∧ BInv bl' ∧
+    Kp bl bl' ∧ BInv bl' ∧
       TInv bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
         (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome))
   trim : ∀ bl topo rev bl', BInv bl → TInv bl topo rev → P.trim bl topo rev = some bl' →
-    KeepsB bl bl' ∧ BInv bl' ∧ TInv bl' topo rev
+    Kp bl bl' ∧ BInv bl' ∧ TInv bl' topo rev
   dead : ∀ bl topo rev bl', BInv bl → TInv bl topo rev → removeDeadCode bl topo.reverse = some bl' →
-    KeepsB bl bl' ∧ BInv bl' ∧ TInv bl' topo rev
-  switch : ∀ bl bl', BInv bl → P.switch bl = some bl' → KeepsB bl bl'
+    Kp bl bl' ∧ BInv bl' ∧ TInv bl' topo rev
+  switch : ∀ bl bl', BInv bl → P.switch bl = some bl' → Kp bl bl'
 
 theorem KeepsB.trans {bl bl1 bl2 : Map Blob} (h1 : KeepsB bl bl1) (h2 : KeepsB bl1 bl2) : KeepsB bl bl2 :=
   fun c hc => keeps_trans (h1 c hc) (h2 (withBlocks c bl1) rfl)
@@ -131,9 +134,22 @@ theorem KeepsB.refl (bl : Map Blob) : KeepsB bl bl := by
 variable {fuel : Nat} {P : Passes Map} {BInv : Map Blob → Prop}
   {TInv : Map Blob → List Nat → Map (List Nat) → Prop}
 
-theorem structLoop_keeps (H : DriverHyp fuel P BInv TInv) : ∀ (n : Nat) (bl : Map Blob) topo rev r,
+/-- `DriverHyp` at a weaker relation. -/
+theorem DriverHyp.mono {Kp Kp' : Map Blob → Map Blob → Prop} (H : DriverHyp fuel P BInv TInv Kp)
+    (hk : ∀ bl bl', Kp bl bl' → Kp' bl bl') : DriverHyp fuel P BInv TInv Kp' where
+  topo := H.topo
+  hops := fun bl topo rev ch bl' hb hi h => (H.hops bl topo rev ch bl' hb hi h).imp (hk _ _) id
+  rub := fun bl topo rev ch bl' hb h => (H.rub bl topo rev ch bl' hb h).imp (hk _ _) id
+  middle := fun bl topo rev ch bl' hb h => (H.middle bl topo rev ch bl' hb h).imp (hk _ _) id
+  alias := fun n bl topo rev f bl' hb hi h => (H.alias n bl topo rev f bl' hb hi h).imp (hk _ _) id
+  trim := fun bl topo rev bl' hb hi h => (H.trim bl topo rev bl' hb hi h).imp (hk _ _) id
+  dead := fun bl topo rev bl' hb hi h => (H.dead bl topo rev bl' hb hi h).imp (hk _ _) id
+  switch := fun bl bl' hb h => hk _ _ (H.switch bl bl' hb h)
+
+theorem structLoop_keeps {Kp : Map Blob → Map Blob → Prop} (H : DriverHyp fuel P BInv TInv Kp)
+    (kt : ∀ {a b c : Map Blob}, Kp a b → Kp b c → Kp a c) : ∀ (n : Nat) (bl : Map Blob) topo rev r,
     BInv bl → TInv bl topo rev → structLoop fuel n bl topo rev = some r →
-      KeepsB bl r.2.2 ∧ BInv r.2.2 ∧ TInv r.2.2 r.1 r.2.1
+      Kp bl r.2.2 ∧ BInv r.2.2 ∧ TInv r.2.2 r.1 r.2.1
   | 0, _, _, _, _, _, _, h => by cases h
   | n + 1, bl, topo, rev, r, hb, hi, h => by
     simp only [structLoop, Option.bind_eq_some_iff] at h
@@ -146,12 +162,12 @@ theorem structLoop_keeps (H : DriverHyp fuel P BInv TInv) : ∀ (n : Nat) (bl : 
     · simp only [hc, Bool.not_false, if_true, Option.some.injEq] at h
       subst h
       simp only [Bool.or_eq_false_iff] at hc
-      exact ⟨k1.trans (k2.trans k3), j3, i3 (i2 (i1 hc.1.1) hc.1.2) hc.2⟩
+      exact ⟨kt k1 (kt k2 k3), j3, i3 (i2 (i1 hc.1.1) hc.1.2) hc.2⟩
     · simp only [Bool.not_eq_false] at hc
       simp only [hc, Bool.not_true, if_false, Bool.false_eq_true] at h
       obtain ⟨topo', ht, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨k4, j4, i4⟩ := structLoop_keeps H n b3 topo' _ r j3 (H.topo _ _ j3 ht) h
-      exact ⟨k1.trans (k2.trans (k3.trans k4)), j4, i4⟩
+      obtain ⟨k4, j4, i4⟩ := structLoop_keeps H kt n b3 topo' _ r j3 (H.topo _ _ j3 ht) h
+      exact ⟨kt k1 (kt k2 (kt k3 k4)), j4, i4⟩
 
 theorem optimizeOnce_keeps (H : DriverHyp fuel P BInv TInv) {s : Straight Map} {ch : Bool} {s' : Straight Map}
     (hb : BInv s.blocks) (h : optimizeOnce fuel P s = some (ch, s')) : Keeps s s' ∧ BInv s'.blocks := by
@@ -160,7 +176,7 @@ theorem optimizeOnce_keeps (H : DriverHyp fuel P BInv TInv) {s : Straight Map} {
     ⟨c3, b3⟩, h3, h⟩ := h
   simp only [Prod.mk.injEq] at h
   obtain ⟨-, rfl⟩ := h
-  obtain ⟨k0, j0, i0⟩ := structLoop_keeps H fuel s.blocks topo0 _ _ hb (H.topo _ _ hb ht0) hs
+  obtain ⟨k0, j0, i0⟩ := structLoop_keeps H KeepsB.trans fuel s.blocks topo0 _ _ hb (H.topo _ _ hb ht0) hs
   obtain ⟨ka, ja, ia⟩ := H.alias _ _ _ _ _ _ j0 i0 ha
   obtain ⟨kt, jt, it⟩ := H.trim _ _ _ _ ja ia htr
   obtain ⟨kd, jd, idd⟩ := H.dead _ _ _ _ jt it hd

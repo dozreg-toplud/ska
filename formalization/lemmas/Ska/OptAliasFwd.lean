@@ -120,7 +120,7 @@ variable {σ : Type} {lib : Lib} {O : Oracle σ} {c c' : Straight Map} {gul : No
 
 /-- **Forward**: a step of the code before is matched by at most one step of
 the code after. -/
-theorem alias_fwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_fwd_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
     {x y x' : Path.Cfg σ Map} {e : List (Nat × Nat)} (hs : Path.Step lib O c gul x e y)
@@ -194,7 +194,7 @@ theorem adead_end {x x' : Path.Cfg σ Map} (hd : ADead x x') (ht : x'.t = x.t) (
 
 /-- **Forward, at an end**: an end of the code before is an end of the code
 after, possibly after the `%imm` ops of the dead mode. -/
-theorem alias_fwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_fwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (hE : EntryOK lib O c gul S0 V0 T0)
     {x x' : Path.Cfg σ Map} (hr : AliasI pick nargs lib O c gul topo rev S0 V0 T0 x x')
     {r : Tone × σ} (he : Path.endOf lib O gul x = some r) :
@@ -242,7 +242,7 @@ theorem alias_fwd_end (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
   · exact adead_end hd ht hst he
 
 /-- **Forward, on paths.** -/
-theorem alias_fwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks)
+theorem alias_fwd (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS c.blocks Br)
     (hT : TopoInvR c.blocks topo rev) (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     (hc' : c'.blocks = g.new) (hE : EntryOK lib O c gul S0 V0 T0)
     {x z : Path.Cfg σ Map} {es : List (Nat × Nat)} (hs : Path.Steps lib O c gul x es z) {r : Tone × σ}

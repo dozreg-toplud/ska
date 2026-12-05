@@ -108,7 +108,8 @@ def AliasFieldSSAB (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : Lis
 
 /-- The block invariant the driver carries: `DInvT`, single assignment, and
 no `%lti` end (`OptAliasLti.lean`). -/
-def DInvS (bl : Map Blob) : Prop := DInvT bl ∧ AliasSSAB bl ∧ NoLti bl
+def DInvS (bl : Map Blob) (Br : Map Blob → Prop := fun bl => ∃ K, TrimBr bl K) : Prop :=
+  DInvT bl Br ∧ AliasSSAB bl ∧ NoLti bl
 
 /-- **Each pass of the loop keeps single assignment** (one field per pass;
 `+alias` is the field `alias` of `DriverRestSSA`). -/
