@@ -284,7 +284,10 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
   | Nomm.n11d tag hh q _, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
     rcases h with h | h
-    · exact Or.inl (And.intro h.1.1 (And.intro h.1.2 (softChain_form hP hQ hK hS q dn msup hs h.2 hq.2)))
+    · -- K43: the clue of a dropped hint is `safe-nomm` or of the shape at the flag `false`
+      exact Or.inl (And.intro h.1.1 (And.intro
+        (h.1.2.elim Or.inl fun hf => Or.inr (softChain_form hP hQ hK hS hh false msup hs hf hq.1))
+        (softChain_form hP hQ hK hS q dn msup hs h.2 hq.2)))
     · -- the kept tag: `q` and the clue run under `%next` goals, at the flag `false`
       have hk : kp = true := h.1.1.1
       exact Or.inr (And.intro h.1.1.2 (And.intro (hS hk msup false q h.1.2 hq.2)

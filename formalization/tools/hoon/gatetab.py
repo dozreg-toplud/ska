@@ -98,7 +98,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
         [%11 *]
       ?@  p.n  &(!?=(hint-static p.n) $(n q.n))
-      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))
+      &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))
     ==
   =/  n6-rows=(list [c=bell s=(set bell)])  ~(tap by sccs.cache)
   =/  n6-done=@
@@ -242,8 +242,8 @@ if sys.argv[1] == '--sum':
 KEPT = '--kept' in sys.argv
 if KEPT:
     sys.argv.remove('--kept')
-    OLD11 = '      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
-    NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
+    OLD11 = '      &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))\n'
+    NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) ?|((safe-nomm q.p.n) $(dn |, n q.p.n)) $(n q.n))\n'
              '          &(?=(hint-dynamic p.p.n) $(dn |, n q.n) $(dn |, n q.p.n))\n'
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1

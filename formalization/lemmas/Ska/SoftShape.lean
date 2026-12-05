@@ -50,12 +50,15 @@ Track K43: `%6 p q r` IS OF THE SHAPE AT THE FLAG `false` TOO, where `kp` holds 
 which `kp` stands for: the class gets it where it gets it under a kept hint).  The three parts are
 at the flag of the whole: at `true` as before (the test under `%pick`), at `false` all three (the
 fork branch runs the test under a `%next` goal).  `softForm kp false n → softForm kp true n`
-(`softForm_mono`), so the flag `false` is the stronger one at every node. -/
+(`softForm_mono`), so the flag `false` is the stronger one at every node.
+Track K43, second step: THE CLUE OF A DROPPED CELL-TAG HINT MAY BE ANY NOMM OF THE SHAPE at the flag
+`false` (it had to be `safe-nomm`, which `+run` does not run at all): a clue that is not `safe-nomm`
+runs under `[%next bunt then]` after `+past`, then `+copy` (`Compiler.linkM_n11d_nd`). -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
   | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
-  | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && safeNomm h && softForm kp dn q) ||
+  | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && (safeNomm h || softForm kp false h) && softForm kp dn q) ||
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
   | dn, Nomm.n6 p q r => (dn || kp) && softForm kp dn p && softForm kp dn q && softForm kp dn r
   | _, Nomm.n5 p q => softForm kp false p && softForm kp false q
