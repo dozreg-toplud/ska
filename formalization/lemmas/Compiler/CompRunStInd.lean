@@ -3,7 +3,7 @@ import lemmas.Compiler.CompRunStSixAll
 
 /-! # The indirect call `[%2 p q ~]` of `+run` on any run state `M : RunSt` (track K47)
 
-The case (lines 3906 to 3923 of `desk/lib/nock-compilation.hoon`): `+simple-next`, `+kerf` of the
+The case (lines 3942 to 3962 of `desk/lib/nock-compilation.hoon`): `+simple-next`, `+kerf` of the
 `next`, two registers, the block `[%nok r-sub r-fol pro]` that hops to `out`, then the tail: `q`
 into that block, `+past` over `p`, `p` with the `then` of that `+past`, `+copy`.  Only `+kerf`
 reads `soft.gen`, so it is a parameter (`kf`, linked by `KerfAt`, with `KerfRes`: `kerf` at `MT`,
