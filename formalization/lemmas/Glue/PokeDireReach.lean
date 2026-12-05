@@ -213,6 +213,70 @@ theorem cu_cache_of_eq {fl : Flags} {st : PSt} {b : Bell} {sc : FinMap Bell Unit
     exact (Noun.cell.inj e).2
   · cases hr
 
+/-- **THE CACHE `+compile-unary` RETURNS, OVER THE KIND, FROM THE PARTS OF THE GATE RECORD** (track
+K58: `unaryCache_of_gate8` with the kind `MO0 : μ` of a `NestKind` in the place of the state's
+`mono.cache` noun, and the fields of `GateRest8` / `GateRestH` as hypotheses, so that the two
+records, which stand in the statement of the top's `hT.env`, keep their form): from the gate
+`+compile-scc-in` (`hcsi`), the agreement, `RK` and the kind's `dec` of the cache after it, the
+class of the key's nomm, the table of callees and the kind's leaves at the kind, and the field
+`callees`, the cache `+compile-unary` returns agrees with `env`, has `RK` and THE KIND'S `dec`
+(`cu_gate_hint_kind` at a hinted key, `cu_gate_dir_kind` at a hint-free one).  At the kind
+`nestKindOf` the last is: `mono.cache` unchanged, every pair of `nary.cache` an old pair or a
+`FinW` (`Glue.unaryNest_of_leaves`). -/
+theorem unaryCache_of_parts {μ : Type} [NestKind μ] {MO0 : μ} {st : PSt}
+    {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun} {need : Bell → Option NeedOrd} {sure : Bell → NeedOrd}
+    {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool} {inl : Noun → Option Nomm} {D : Bell → Prop}
+    (hg : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
+    (he : FinMap.get st.long.code b = some e) (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+      (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA))
+    (hagree : AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest CA))
+    (hrest : Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA)) (hdec : NestKind.dec MO0 CA)
+    (hcl : cond e.nomm.noHint (DirOk e.nomm) (HintOkM e.nomm) = true)
+    (hmeans : e.nomm.noHint = false →
+      ∀ b' ∈ meanBells e.nomm, ∃ c, Compiler.codeOf (codeNoun flagsOf st.long.code) b' = some c)
+    (hana : CodeAna (codeNoun flagsOf st.long.code))
+    {ht : Noun → Nat} (hht : HtScc (sccsNoun st.cache.sccs) ht)
+    (htab : ∀ b', D b' → CalleeHSDSw (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sccsNoun st.cache.sccs) MO0 (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot inl ht D b')
+    (hkl : ∀ b', D b' → KindLeafAt MO0 (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      (sccsNoun st.cache.sccs) (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot inl
+      (Above ht (ht b'.toNoun)) b')
+    (hcal : ∀ b' ∈ cond e.nomm.noHint (keyBells e.nomm) (hintKeyBells e.nomm),
+      AnyCalleeH (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (FinMap.setNoun (sccSet st.long.code b)) D
+        (cuCtx b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
+          (C st.jets (callsNoun st.long)) st.hot NM)
+        (cuRest CA) b')
+    {r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hr : compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
+    AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest (cacheNoun r.2)) ∧
+      Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest (cacheNoun r.2)) ∧ NestKind.dec MO0 (cacheNoun r.2) := by
+  obtain ⟨hgot, hv⟩ := gateGot_of_key flagsOf st b e he
+  obtain ⟨hsg, hcj, -⟩ := pgoodK_state_of hg.good5.good4.good3
+  cases hd : e.nomm.noHint
+  · rw [hd] at hcl hcal
+    obtain ⟨CA', -, hA, hRK, hDec, hn⟩ := cu_gate_hint_kind b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE
+      (sccsNoun st.cache.sccs) MO0
+      (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) inl e.nomm ht D hgot hv hcole hcsi hagree hrest
+      hdec hcl (envOf_from _ _ need sure sof)
+      (fun b' hb' => ⟨codeInfos_of_closed hg.good5.good4.good3.good2.closed hFL he b'
+        (hintBells_sub_infos _ _ hb'), ringAtG_of_good hg hh hcole b', rfl⟩)
+      (hmeans hd) hana hsg hcj hht (fun b' hD => calleeHSDS_of_Sw hsg hht (htab b' hD)) hkl hcal
+    have eCA := cu_cache_of_eq hn hr
+    subst eCA
+    exact ⟨hA, hRK, hDec⟩
+  · rw [hd] at hcl hcal
+    obtain ⟨CA', -, hA, hRK, hDec, hn⟩ := cu_gate_dir_kind b.toNoun (FinMap.setNoun (sccSet st.long.code b))
+      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE
+      (sccsNoun st.cache.sccs) MO0
+      (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) inl e.nomm ht D hgot hv hcole hcsi hagree hrest
+      hdec hcl (envOf_from _ _ need sure sof) (codeRingAt_of_good hg hh hFL he hcole) hana hsg hcj hht
+      (fun b' hD => calleeHSDS_of_Sw hsg hht (htab b' hD)) hkl hcal
+    have eCA := cu_cache_of_eq hn hr
+    subst eCA
+    exact ⟨hA, hRK, hDec⟩
+
 /-- **What K's record gives of the cache `+compile-unary` returns at a key** (P12, 2026-12-01),
 at both kinds of key: `AgreeE`, `RK` at the state's `sccs` and `CacheDec` at the state's `mono`
 (`cu_gate_dir_sccDS` at a hint-free key, K's hinted gate `cu_gate_hint_sccDS` at a hinted one). -/
@@ -228,33 +292,19 @@ theorem unaryCache_of_gate8 {W : PSt → Bell → Prop} (hGR : GateRest8All flag
       (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
+  obtain ⟨ht, hR, hS⟩ := heights_good5 hg.good5
   cases hd : e.nomm.noHint
   · rw [hd] at H
     obtain ⟨inl, D, H⟩ := H
-    obtain ⟨hgot, hv⟩ := gateGot_of_key flagsOf st b e he
-    obtain ⟨ht, hR, hS⟩ := heights_good5 hg.good5
-    obtain ⟨hsg, hcj, -⟩ := pgoodK_state_of hg.good5.good4.good3
-    obtain ⟨CA', -, hA, hRK, hDec, hn⟩ := cu_gate_hint_sccDS b.toNoun (FinMap.setNoun (sccSet st.long.code b))
-      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE
-      (sccsNoun st.cache.sccs) (st.cache.mono.toNoun Straight.toNoun)
-      (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) inl e.nomm ht D hgot hv hcole H.csi H.agree H.rest
-      H.dec H.hint (envOf_from _ _ need sure sof)
-      (fun b' hb' => ⟨codeInfos_of_closed hg.good5.good4.good3.good2.closed (hFL st hg) he b'
-        (hintBells_sub_infos _ _ hb'), ringAtG_of_good hg hh hcole b', rfl⟩)
-      H.means H.ana hsg hcj hS (fun b' hD => calleeHSDS_of_Sw hsg hS (H.table ht hR hS b' hD)) H.callees
-    have eCA := cu_cache_of_eq hn hr
-    subst eCA
+    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh (hFL st hg) he
+      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.hint) (fun _ => H.means) H.ana hS (H.table ht hR hS)
+      (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
     exact ⟨_, inl, hA, hRK, hDec, H.inlIs⟩
   · rw [hd] at H
     obtain ⟨inl, D, H⟩ := H
-    have H5 := gateRest5_of_Sw hg.good5 (gateRest5Sw_of_8 he hcole (codeRingAt_of_good hg hh (hFL st hg) he hcole) H)
-    obtain ⟨ht, HS⟩ := unaryGateAtS_of_good5 hg.good5 H5
-    obtain ⟨CA', -, hA, hRK, hDec, hn⟩ := cu_gate_dir_sccDS b.toNoun (FinMap.setNoun (sccSet st.long.code b))
-      (codeNoun flagsOf st.long.code) st.jets (callsNoun st.long) st.hot (cacheNoun st.cache) NM CA _ COLE _
-      (st.cache.mono.toNoun Straight.toNoun) _ inl _ ht D HS.got HS.nomm HS.cole HS.csi HS.agree HS.rest HS.dec HS.dir
-      HS.envFrom HS.ring HS.ana HS.sccsGood HS.jug HS.heights HS.table HS.callees
-    have eCA := cu_cache_of_eq hn hr
-    subst eCA
+    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh (hFL st hg) he
+      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.dir) (fun h => by rw [hd] at h; cases h) H.ana hS
+      (H.table ht hR hS) (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
     exact ⟨_, inl, hA, hRK, hDec, H.inlIs⟩
 
 /-- **`+compile-unary` keeps `SccsIs` and `SccsGoodM` at a key of the class `W`, at `jets-hot = ~`** (was the
@@ -1019,3 +1069,7 @@ open Formalization SkaModel Glue in
 #print axioms Formalization.SkaModel.Glue.naryMiss_of_gate
 #print axioms Formalization.SkaModel.Glue.unaryCacheKeeps_of_gate8
 #print axioms Formalization.SkaModel.Glue.pokeDire_of
+#check @Formalization.SkaModel.Glue.unaryCache_of_parts
+#print axioms Formalization.SkaModel.Glue.unaryCache_of_parts
+#check @Formalization.SkaModel.Glue.unaryCache_of_gate8
+#print axioms Formalization.SkaModel.Glue.unaryCache_of_gate8
