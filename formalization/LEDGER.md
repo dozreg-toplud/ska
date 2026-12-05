@@ -1879,6 +1879,33 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `UnaryWrites` IS A THEOREM: NO LINK OF A COMPILER FUNCTION IS LEFT AS A PREMISE (track K58,
+  2026-12-05, `reports-2026-12-05/track-K58.md`; `full17_top`, `Top17.lean`,
+  `Instance17.lean`, `UnaryGate8.lean` unchanged).  `Glue.unaryWrites_of_left`
+  (`Glue/SccFinalTab.lean`): what `+compile-unary` writes into the caches (the `mono.cache`
+  it was given, every new `nary.cache` pair the soft model's form at the table) from the
+  record `FinLeft` at the `UnaryRun` pairs plus the leaf `callees`; `Glue.cache_of_left` is
+  `cache_of_writes` with it discharged (the field `cache` of `FinTabOK`).  Premises by kind:
+  `agree0` (the one pill-to-model premise, the same statement and pairs as under `hT.env`);
+  `inl0` (state fact, now a theorem); `answers`, `ans`, `loop.{inl,run,may,must,ranked}`
+  (totality); `oneF`, `loop.{envIs,fdata}`, `callees`, `DFix`, `SoftAgree` (model facts);
+  `hJ` (the states of `fix` / `agree`, below).  The kind went one level BELOW the gate
+  records, which stand in a hypothesis of the top: `Compiler.cu_gate_dir_kind`,
+  `cu_gate_hint_kind`, `Glue.unaryCache_of_parts` (the old statements are the instances at
+  `Noun`).  `+compile-unary` writes no `mono.cache` entry (`unaryNest_of_leaves`).  EXECUTED:
+  the gate half by `gatefields.py`, `hitfields.hoon`, `sccwrites.hoon`, `oneConjG`,
+  `finOkG`; the whole run by X15's `coldsure.py` (the whole straight of every `nary.cache`
+  key after every poke against a cold `+compile-scc`: equal at 155,858 of 155,870 pairs, the
+  12 ring-only after a settle); `mono.cache` unchanged by reading (its only writes are
+  `+compiled-mono`, `+load`, `[%jets ..]`, `%fast`).  `InlEnt` AT A REACHED STATE is a
+  theorem with no new clause: `inlEnt_of_reach`, `inl0_of_top` (`reachInl_of` already carried
+  it through every poke); K57's question for the author is withdrawn.  The field `means` from
+  `PGood4.sites`: `meanCalls_of_good`.  NOT CLOSED: `fix` and `agree` of `FinTabOK` are asked
+  at `I17` states while `cache` is asked at `UnaryRun` pairs; `finT cf` reads only `long`,
+  `jets`, `hot`, so the first kind of pair transports, but the state after `+ska-poke` of a
+  `%full` has the GROWN table and no `I17` state has it; the change it would take (in `fix`
+  and `agree` replace `I17 st` by `I17 st ∨ ∃ b', UnaryRun ArP st b' ∧ PGood6 OptTotal st ∧
+  st.hot = A 0`) is a model-fact question and is not taken.  `hT.optPill` not done.
 - THE INVARIANT BEHIND `agree0`, EXECUTED (track X15, tests only, 2026-12-05,
   `reports-2026-12-05/track-X15.md`; no Lean file changed).  The statement (H): at a state
   reached by pokes, for every key `b` of `nary.cache`, the need of the entry and the entry of
