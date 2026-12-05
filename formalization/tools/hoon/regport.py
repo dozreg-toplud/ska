@@ -37,7 +37,7 @@ import sys
 
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
-from regcorpus import CASES, DEFAULT  # noqa: E402  (read only)
+from regcorpus import CASES, DEFAULT, SOFT  # noqa: E402  (read only)
 
 SETS = {
     'small': ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2'],
@@ -45,6 +45,7 @@ SETS = {
 }
 SETS['regsmall'] = SETS['small'] + SETS['made']
 SETS['all'] = DEFAULT
+SETS['soft'] = SOFT  # track X9: K43's fourteen cases of the soft class (regcorpus.py)
 
 #  driver -> the face of its case list, the item made from `nam`, `sub`, `fol` (the tagged
 #  formula), and textual patches (old, new), each of which must occur exactly once
