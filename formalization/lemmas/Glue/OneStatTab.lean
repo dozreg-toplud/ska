@@ -397,28 +397,63 @@ one fact more at each direct call, `Compiler.SoftCallStat`'s last conjunct: the 
 that is not `[%2 [%0 1] [%1 f]]` is not pure (by the code flag the callee's environment reads).
 Track K52: that fact is GONE again (the dropped call is linked at any `p`, `q`,
 `Compiler.comp_run_n2_softDrop`): the soft disjunct asks a need of the table at each direct call
-and nothing of the callee's purity. -/
+and nothing of the callee's purity.
+Track K53: ONE CLASS, NO DISJUNCTION, AND NO VALUE OF THE TEST.  The definition is the soft class
+(TS1 the shape, TS2 a need at each direct call, TS3 at each `%mean` a constant or a need at the
+trap), with TS2 in the form the call reads, `memoNeed k ..`: at a CELL memo key it asks nothing.
+The hinted class (the first disjunct until now, and everything written above about it) is inside
+as a theorem, `oneTabCls_of_hinted`, so the class is not narrower at any nomm; it is wider at a
+call with a cell key whose callee has no need.  From `Bake.NoAx0` of the nomm: `oneTabCls_of_noAx0`. -/
 def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
-  (HintOkM nm = true ∧ (∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb) ∧
-    HintAll (fun ms p q c k => k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
-        (tabOf cf).sof L h b (Comp.made p ms) p q c nb = false)
-      (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
-      Option.none nm) ∨
-  (Comp.softForm true true nm = true ∧
-    HintAll (fun _ _ _ c _ => ∃ nb, (tabOf cf).need L h c = some nb)
+  Comp.softForm true true nm = true ∧
+    HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k ((tabOf cf).need L h c) = some nb)
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
         ∃ nb, (tabOf cf).need L h c = some nb)
-      Option.none nm)
+      Option.none nm
+
+/-- **The hinted class of the table is inside `OneTabCls`** (track K53: what was the first disjunct
+of the definition, as a theorem; the twin of `Compiler.oneStat_of_hinted`): `HintOkM`, a need of
+the table at each callee whose need the call reads, and a constant at every `%mean` give the class.
+THE VALUE OF THE TABLE'S TEST IS NOT READ (the old disjunct asked `sof .. = false` at each keyless
+direct call): any `Q` will do. -/
+theorem oneTabCls_of_hinted {cf : Nat} {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
+    {Q : Option Nomm → Nomm → Nomm → Bell → Option Noun → Prop}
+    (hn : HintOkM nm = true) (hk : ∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb)
+    (hall : HintAll Q (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
+      Option.none nm) :
+    OneTabCls cf L COLE h b e nm :=
+  ⟨Comp.softForm_of_scan nm true (Compiler.noAx0_of_hintM nm hn),
+    Compiler.hintAll_hintBells (R := fun _ => True) (K := fun c => ∃ nb, (tabOf cf).need L h c = some nb)
+      (fun ms p q c k _ hkc _ => by
+        rcases k with _ | (a | ⟨a, d⟩)
+        · exact hkc (fun _ _ e => by cases e)
+        · exact hkc (fun _ _ e => by cases e)
+        · exact ⟨NeedOrd.this, rfl⟩)
+      (fun c k hm => Or.inl hm) nm Option.none (fun _ _ => trivial) hk hall⟩
+
+/-- **`OneTabCls` from `Bake.NoAx0` of the nomm** (track K53, K52's 4.0 and 4.2): the shape is
+`softForm_of_scan`; what is left of the class is a need of the table at each direct callee whose
+need the call reads (TS2) and, at each `%mean`, a constant or a need of the table at the trap's
+bell (TS3): K52's M1, nothing else. -/
+theorem oneTabCls_of_noAx0 {cf : Nat} {L : LongB FinMap} {COLE h : Noun} {b : Bell} {e : Comp.CallEnv} {nm : Nomm}
+    (hn : Bake.NoAx0 nm)
+    (hall : HintAll (fun _ _ _ c k => ∃ nb, Comp.memoNeed k ((tabOf cf).need L h c) = some nb)
+      (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
+        ∃ nb, (tabOf cf).need L h c = some nb)
+      Option.none nm) :
+    OneTabCls cf L COLE h b e nm :=
+  ⟨Comp.softForm_of_scan nm true hn, hall⟩
 
 open Classical in
 /-- **`OneStat` at the table's own `envb` and nomm** (the hypothesis `hst` of
 `oneCalleeS_of_calls`, K28's 5.1): for a bell `b` alone in its SCC with no self call, at the nomm
 `nm` of `+inlined`, the callers' environment `envOf CODE COLE T.need T.sure sof` and the callee's
 `envFinT cf L b` with the rings of `call.cole`, at `jets-hot = ~` and every height `ht` with
-`HtRank` and `HtScc`.  What is left of `OneStat` is `hcls`, stated on the TABLE: the class of the
-nomm (`HintOkM` or `softForm true true`, decidable), a need of the table at each callee whose need the
-call reads, the VALUE `|` of the table's test at each keyless direct call of the hinted class (no
-value in the soft class, K38), a constant at every `%mean`.  `OneCallOk`
+`HtRank` and `HtScc`.  What is left of `OneStat` is `hcls`, stated on the TABLE: the shape of the
+nomm (`softForm true true`, decidable; from `Bake.NoAx0` by `oneTabCls_of_noAx0`), a need of the
+table at each callee whose need the call reads, and at every `%mean` a constant or a need of the
+table at the trap's bell (no value of the table's test: K38, and track K53 for the hinted class,
+which is inside).  `OneCallOk`
 at every callee and trap (`oneCallOk_tab`) and `SofIsTest` at every call (`sofIsTest_tab`) are
 derived. -/
 theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell Unit)} {COLE h : Noun}
@@ -455,38 +490,23 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     fun ms p q c hm hp hq hc nb =>
       sofIsTest_tab cf COLE h hC hI hbk hst hL1 he (hcal c hc) (fun x hx => hreach x (hm x hx))
         (fun x hx => hreach x (hp x hx)) (fun x hx => hreach x (hq x hx)) nb
-  have hsat : ∀ (v : Bool) ms p q c k, (∀ x ∈ Comp.callBells (Comp.made p ms), x ∈ Comp.callBells nm) →
-      (∀ x ∈ Comp.callBells p, x ∈ Comp.callBells nm) → (∀ x ∈ Comp.callBells q, x ∈ Comp.callBells nm) →
-      c ∈ Comp.callBells nm →
-      (k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
-        (tabOf cf).sof L h b (Comp.made p ms) p q c nb = v) →
-      SofAtTest { e' with ring := ringOf COLE } (codeNoun flagsOf L.code) v ms p q c k := by
-    intro v ms p q c k hm hp hq hc hval hk nb hnb
-    have hnb' : (tabOf cf).need L h c = some nb := (hnd c hc).symm.trans hnb
-    refine ⟨?_, hsit ms p q c hm hp hq hc nb⟩
-    exact ((hat c (hcal c hc)).2.2 _ p q nb).trans (hval hk nb hnb')
-  rcases hcls with ⟨hokm, hk, hall⟩ | ⟨hsh, hall⟩
-  · refine Or.inl ⟨hokm, fun c hc => hok c (Or.inl (callBells_infos nm c (hintBells_sub nm c hc))),
-      fun c hc => ?_, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
-    · obtain ⟨nb, hnb⟩ := hk c hc
-      exact ⟨nb, (hnd c (hintBells_sub nm c (hintKeyBells_sub nm c hc))).trans hnb⟩
-    · exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
-        (fun ms p q c k hm hp hq hc hval => hsat false ms p q c k hm hp hq hc hval)
-        nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
-  · refine Or.inr ⟨hsh, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
-    -- track K46: at a `%mean` with no constant, `OneCallOk` at the trap's bell and the table's need read by `e'`
-    refine Compiler.hintAll_meanBells (R := fun _ => True) (T := fun c => c ∈ Comp.trapBells nm)
-      (M := fun c k => (Comp.meanKonst ({ e' with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
-        ∃ nb, (tabOf cf).need L h c = some nb)
-      (fun c k hm _ ht => hm.imp id fun hnb => hnb.elim fun nb hnb =>
-        ⟨hok c (Or.inr ht), nb, ((hat c (calleeOf_inl cf hC hI hT hn (Or.inr ht)).1).1).trans hnb⟩)
-      nm Option.none (fun _ _ => trivial) (fun c hc => hc) ?_
-    exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
-      (fun ms p q c k hm hp hq hc hval =>
-        ⟨hok c (Or.inl (callBells_infos nm c hc)),
-          hval.elim fun nb hnb => ⟨nb, (hnd c hc).trans hnb⟩,
-          fun _ nb _ => hsit ms p q c hm hp hq hc nb⟩)
-      nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
+  obtain ⟨hsh, hall⟩ := hcls
+  refine ⟨hsh, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
+  -- track K46: at a `%mean` with no constant, `OneCallOk` at the trap's bell and the table's need read by `e'`
+  refine Compiler.hintAll_meanBells (R := fun _ => True) (T := fun c => c ∈ Comp.trapBells nm)
+    (M := fun c k => (Comp.meanKonst ({ e' with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
+      ∃ nb, (tabOf cf).need L h c = some nb)
+    (fun c k hm _ ht => hm.imp id fun hnb => hnb.elim fun nb hnb =>
+      ⟨hok c (Or.inr ht), nb, ((hat c (calleeOf_inl cf hC hI hT hn (Or.inr ht)).1).1).trans hnb⟩)
+    nm Option.none (fun _ _ => trivial) (fun c hc => hc) ?_
+  exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
+    (fun ms p q c k hm hp hq hc hval =>
+      ⟨hok c (Or.inl (callBells_infos nm c hc)),
+        hval.elim fun nb hnb => ⟨nb, by
+          show Comp.memoNeed k (e'.need c) = some nb
+          rw [hnd c hc]; exact hnb⟩,
+        fun _ nb _ => hsit ms p q c hm hp hq hc nb⟩)
+    nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
 
 /-! ## `OneCalleeS` at the table -/
 
@@ -581,3 +601,7 @@ end Formalization
 #print axioms Formalization.SkaModel.Glue.oneStat_tab
 #print axioms Formalization.SkaModel.Glue.oneCalleeS_tab
 #check @Formalization.SkaModel.Glue.OneTabCls
+#check @Formalization.SkaModel.Glue.oneTabCls_of_hinted
+#check @Formalization.SkaModel.Glue.oneTabCls_of_noAx0
+#print axioms Formalization.SkaModel.Glue.oneTabCls_of_hinted
+#print axioms Formalization.SkaModel.Glue.oneStat_tab
