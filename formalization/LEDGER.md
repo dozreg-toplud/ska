@@ -1879,6 +1879,33 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE STATIC CONJUNCTS OF THE FOUR CLASSES (track K53, 2026-12-05,
+  `reports-2026-12-05/track-K53.md`; its sections 3 and 6 say what is left per class).  No
+  finding; the four counts stay 0 (`gate.sh k53a`); `full17_top` unchanged.
+  (1) M0: the model of `+inlined` keeps `Bake.NoAx0` (`Compiler.inlSt_noAx0`, new
+  `Compiler/InlNoAx0.lean`); the shape conjuncts as corollaries (`oneStat_of_noAx0`,
+  `oneTabCls_of_noAx0`).
+  (2) ONE CLASS, NOT TWO: `SoftCallStat`'s need is `∃ nb, memoNeed k (envb.need c) = some nb`
+  (nothing at a cell memo key); hinted ⟹ soft is a theorem (`softStat_of_hinted`,
+  `oneStat_of_hinted`, `oneTabCls_of_hinted`); the hinted disjunct is REMOVED from `OneStat`
+  and `OneTabCls`.  Statements: `oneOut` and `own` are weaker; `TableLeaves.ans` (asked under
+  `OneCls`) is asked at a class wider by a cell-keyed call to a callee with no need (no cell
+  key on `all`).
+  (3) M3: `Glue.oneStat_mem` (`OneStat` at a member of a swept SCC from static facts and one
+  `HintAll`, `hall`); `Glue.rsClsF_of_bells` (`RsClsF` and `CallCode` from code-table facts).
+  (4) M1 IS NOT A FACT OF THE COMPILER'S STATE: the table's need at `c` is read off the state
+  of the loop on the SCC of `c`, so the premise belongs at the CALLEE: `Glue.tabNeed_done` (a
+  one-bell callee, no premise), `Glue.tabNeed_some` (`tabSt cf L c = some s`, i.e. the model's
+  loop on that SCC answers: totality, M2).  `Glue.oneCls_of_states`: `OneCls` at every key
+  from the code table's invariants and "the table has a state at every key that is not
+  one-bell", so `oneOut` is asked nowhere once the loop is total.
+  LEFT, NOT M2: (a) `low` at the table (a field of the leaves, derivable from `calleeOf_inl`,
+  `ht_reach`, `SccsIs`; not derived); (b) `SofIsTest` at a member's keyless direct call TO A
+  MEMBER (the test at the loop state's view of `sure.cache` against the test at the final sure
+  need: a fact of the loop model, NOT YET EXECUTED); (c) the instances at the leaves
+  (`oneStat_mem`'s `hcode`, `rsClsF_of_bells` at `envSw`, `SweepStat`'s `ShapeOKQT`).
+  LEFT, M2: `tabSt cf L c ≠ none` at swept SCCs, `OneAnsT`, `hrunL`, `MemFinS2`,
+  `lazeReal .. isSome`.
 - TESTS (track X12, 2026-12-05, `reports-2026-12-05/track-X12.md`; no proof, no model changed;
   NO FINDING: no guard failed on any new input).
   (1) THE SOFT CALL BETWEEN MEMBERS OF ONE SCC exists and the model agrees: the registered set
