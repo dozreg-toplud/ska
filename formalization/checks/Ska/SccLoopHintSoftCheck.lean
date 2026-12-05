@@ -1,6 +1,7 @@
 import lemmas.Ska.SccLoopHintRegCheck
 import checks.Ska.SccLoopHintSoftData
 import checks.Ska.SccLoopHintMeanData
+import checks.Ska.SccLoopHintOrderData
 
 /-! # The soft model at the set `soft` of the REGISTERED corpus (track X9, TEST ONLY)
 
@@ -198,5 +199,80 @@ def mixedSof (g : RegRec) : Bool :=
 #guard regsM.all fun g => oneConjG (envM g) sndM g.d == [true, true, true, true, true, true, true, true]
 #guard regsM.all fun g => finOkG (envM g) sndM g.d == 0
 #guard (regsM.zipIdx.filter fun (g, _) => mixedSof g).map (fun (g, i) => (i, g.d.cs, g.d.b)) = [(40, "m6", 1143640407)]
+
+/-! ## The order of `+soft-done` (track X10): the set `order` (`y4`, `z3`)
+
+`+soft-done` (line 5327) walks `~(tap by soft.gen)`, the TREAP's order; the proved link
+`Compiler.finGateS2` is stated at `TreapMap mugF` with `TreapMap.tap` (`softDone softEmit
+TreapMap.tap`).  `finOkG` ran `FM` with `tapFM` (the list's order) until track X10.  The order shows
+in the blocks only where two or more soft entries ALLOCATE (registers or labels) in `+soft-emit`:
+at the loop of `y4` / `z3` (two calls of one callee, labels 3 and 27; the pill and the treap walk 3
+first, `FM` 27 first), and nowhere in the sets `regsmall`, `soft`, `mean` (and track K44's 606 of
+`r3`, scratch).  `finOkFM` is the old check, kept as the witness. -/
+
+open Formalization.Compiler (TreapMap) in
+open Formalization.Hoon (mugF) in
+/-- per soft entry, in the treap's order, each emitted from the state after `+coerce-lazy`: the
+label, and the registers and labels its `+soft-emit` allocates -/
+def allocs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List (Nat × Nat × Nat)) :=
+  (runLCS2 (S := LS) (Map := TreapMap mugF) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+    fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
+      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) =>
+        (TreapMap.tap g3.soft).map fun (o, s) => match softEmit (Map := TreapMap mugF) o s g3.g with
+          | some (_, g') => (o, g'.re - g3.g.re, g'.bo - g3.g.bo)
+          | Option.none => (o, 0, 0)
+
+/-- how many soft entries of the record allocate in `+soft-emit` -/
+def allocN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Nat :=
+  ((allocs env snd d).getD []).filter (fun (_, r, b) => r + b > 0) |>.length
+
+/-- the soft map's walk, keys only: `FM` with `tapFM` (the old check) and the treap's `TreapMap.tap` -/
+def walks (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List Nat) × Option (List Nat) :=
+  let f := (runLCS2 (S := LS) (Map := FM) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+    fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
+      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) =>
+        (tapFM g3.soft).map (·.1)
+  (f, ((allocs env snd d).map fun l => l.map (·.1)))
+
+/-- the old `finOkG` (track X9): `finishLFCS2` over `FM`, walked by `tapFM` -/
+def finOkFM (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Nat :=
+  match decode r with
+  | Option.none => 1
+  | some d =>
+    match finishLFCS2 (S := LS) (Map := FM) (env r d) snd tapFM d.nm d.ord d.cape
+        (fun ned => bakeNeed ned (Sock.mk d.cape d.data)) with
+    | Option.none => 2
+    | some st => if st.need.toNoun != nounOfStr r.zneed then 3 else if st.nargs != r.znargs then 4 else
+        if blockList st.blocks != blockDump r then 5 else 0
+
+def tabO : List (Noun × Nomm × Bool) := tabOf HintOrderData.codes
+def sndO : Nomm → NeedOrd → Bool := sndOf tabO
+def regsO : List RegRec := HintOrderData.regs
+def envO (g : RegRec) : DoneRec → Dec → CallEnv := envR tabO (some (ringsOf g))
+
+#guard (regsO.length, regsO.all ringFlagOk, (regsO.filter fun g => !(softBells g.d).isEmpty).length,
+  (regsO.filter ringed).length) = (18, true, 10, 3)
+#guard regsO.all fun g => oneConjG (envO g) sndO g.d == [true, true, true, true, true, true, true, true]
+#guard regsO.all fun g => finOkG (envO g) sndO g.d == 0
+/- The old check fails exactly at the records with two soft entries (`y4`'s loop, bell mug 1,204,765,501,
+and `z3`'s, 1,813,323,765, with their sweep copies). -/
+#guard (regsO.zipIdx.filter fun (g, _) => finOkFM (envO g) sndO g.d != 0).map (·.2) = [0, 4, 6, 8, 9, 16]
+#guard (regsO.zipIdx.filter fun (g, _) => g.d.soft.length ≥ 2).map (·.2) = [0, 4, 6, 8, 9, 16]
+/- There both entries allocate; `FM` walks 27 first, the treap 3 first; no callee has a ring (so the
+link's `hring` holds trivially); the nomm is of `softForm true true`. -/
+#guard regsO.all fun g => g.d.soft.length < 2 || match decode g.d with
+  | Option.none => false
+  | some d => allocN (envO g g.d d) sndO d == 2 && walks (envO g g.d d) sndO d == (some [27, 3], some [3, 27]) &&
+      (ringsOf g).isEmpty && softForm true true d.nm
+/- Elsewhere: no record of `soft` or `regsmall` has two soft entries; in `mean` 8 have (the walks agree at
+2), and at most one entry of each allocates, so the order does not show. -/
+#guard (regs.filter fun g => g.d.soft.length ≥ 2).length = 0
+#guard (HintRegCheck.regs.filter fun g => g.d.soft.length ≥ 2).length = 0
+#guard regsM.zipIdx.filterMap (fun (g, i) => match decode g.d with
+    | Option.none => Option.none
+    | some d => if g.d.soft.length < 2 then Option.none else
+      some (i, allocN (envM g g.d d) sndM d, (walks (envM g g.d d) sndM d).1 == (walks (envM g g.d d) sndM d).2)) =
+  [(6, 1, false), (16, 1, false), (21, 1, false), (38, 0, false), (40, 0, false), (45, 0, false), (46, 0, true),
+   (52, 1, true)]
 
 end Formalization.SkaModel.SccLoop.HintSoftCheck

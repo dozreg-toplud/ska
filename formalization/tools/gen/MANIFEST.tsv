@@ -140,6 +140,8 @@ tabseq	python3 tools/hoon/tabdump.py --leanseq tools/hoon/tabseq1.txt tools/hoon
 hintregdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regscchintdump.txt --hint --reg > lemmas/Ska/SccLoopHintRegData.lean	lemmas/Ska/SccLoopHintRegData.lean	
 hintsoftdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regsofthintdump.txt --hint --reg --ns HintSoftData > checks/Ska/SccLoopHintSoftData.lean	checks/Ska/SccLoopHintSoftData.lean	
 hintmeandata	python3 tools/hoon/sccreal.py --lean tools/hoon/regmeanhintdump.txt --hint --reg --ns HintMeanData > checks/Ska/SccLoopHintMeanData.lean	checks/Ska/SccLoopHintMeanData.lean	
+hintorderdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regorderhintdump.txt --hint --reg --ns HintOrderData > checks/Ska/SccLoopHintOrderData.lean	checks/Ska/SccLoopHintOrderData.lean	
 tabregdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regtabdump.txt --reg > lemmas/Ska/TabModelRegData.lean	lemmas/Ska/TabModelRegData.lean	
+tabsoftdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regsofttabdump.txt --reg --ns TabSoftData > checks/Ska/TabModelSoftData.lean	checks/Ska/TabModelSoftData.lean	
 optringdata	python3 tools/hoon/optringdump.py --lean tools/hoon/optringdump.txt > checks/Ska/OptRingData.lean	checks/Ska/OptRingData.lean	
 rawinvregdata	python3 tools/hoon/rawinvdump.py --lean tools/hoon/rawinvdump.txt > checks/Ska/RawInvRegData.lean	checks/Ska/RawInvRegData.lean	

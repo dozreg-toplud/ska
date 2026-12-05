@@ -478,17 +478,25 @@ SOFT_CASES = [
         ?:(.=(i.s 0) -.x +.x)
       (lop [(dec i.s) j.s k.s])''')),
 ]
-# y4 (track X9): `+kerf` by `+soft-fork` (the second soft call takes the product of the `%6` apart),
-# NOT in the set: FINDING, `finOkG` of SccLoopHintRegCheck.lean is 5 at its loop (the blocks of
-# the model's `finishLFCS2` differ from the compiler's; report track-X9.md of 2026-12-05).  The
-# smallest failing input found is the same loop called as `(lop s)`.
-SOFT_FAIL = [
+# The set `order` (track X10, 2026-12-05): `y4` (track X9: `+kerf` by `+soft-fork`, the second soft
+# call takes the product of the `%6` apart) and `z3` (the same loop called as `(lop s)`).  At their
+# loop's `%done` compile TWO soft entries (two calls of one callee) allocate registers and labels in
+# `+soft-emit`, so the order of `+soft-done` (`~(tap by soft.gen)`) shows in the blocks.  Track X9's
+# `finOkG` walked `FM` in the list's order and gave 5 there (its FINDING 2); it runs over the
+# treaps since (`TreapMap.tap`, the order of the pill and of the proved link `finGateS2`).
+ORDER_CASES = [
     ('y4', (_T, '''=/  lop
         |=  s=[i=@ j=* k=*]
         ^-  *
         =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
         ?:(.=(k.s 0) x $(i.s .+(i.s), j.s x))
       (lop [(dec i.s) j.s k.s])''')),
+    ('z3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        ?:(.=(k.s 0) x $(i.s .+(i.s), j.s x))
+      (lop s)''')),
 ]
 # The set `mean` (track X9, 2026-12-05): track K44's six cases of `%mean` with a computed trap
 # (scratch `regy.py` `y1` .. `y6`, here `m1` .. `m6`).  `m6` (the trap reads the whole subject
@@ -528,11 +536,12 @@ MEAN_CASES = [
         ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
       (lop [(dec i.s) j.s k.s])''')),
 ]
-for _n, _c in SOFT_CASES + SOFT_FAIL + MEAN_CASES:
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
 MEAN = [n for n, _ in MEAN_CASES]
+ORDER = [n for n, _ in ORDER_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 

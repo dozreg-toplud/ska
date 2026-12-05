@@ -56,7 +56,7 @@
  557 9 1263 | 340(0>342: 663) False False yes; 431(0>342: 663) False False yes; 541(0>542: 80) False False yes; 645(0>646: 792) False False yes | ReadsIn True, twin True
  579 1   22 | 19(0>21: 6) False False yes | ReadsIn True, twin True
  581 1   15 | 3(0>5: 2) False False yes | ReadsIn True, twin True
- 591 9 1124 | 497(0>498: 353) False False yes; 501(0>502: 355) False False yes; 943(0>945: 617) False False yes; 946(0>949: 619) True False yes; 960(0>945: 617) False False yes; 1078(0>1081: 714) True False yes; 1083(0>1086: 717) True True NO | ReadsIn False, twin False
+ 591 9 1124 | 497(0>498: 353) False False yes; 501(0>502: 355) False False yes; 943(0>945: 617) False False yes; 946(0>949: 619) True False yes; 960(0>945: 617) False False yes; 1078(0>1081: 714) True False yes; 1083(0>1086: 717) True False yes | ReadsIn False, twin True
  608 2   22 | 7(0>10: 4) True False yes | ReadsIn False, twin True
  616 1   18 | 6(0>8: 2) False False yes | ReadsIn True, twin True
  618 9   20 | 4(0>5: 11) False False yes | ReadsIn True, twin True
@@ -104,5 +104,5 @@
 1043 3  175 | 71(0>73: 31) False False yes; 174(0>177: 50) True False yes; 188(0>191: 54) True False yes; 198(0>201: 58) True False yes | ReadsIn False, twin True
 1058 9   17 | 4(0>6: 12) False False yes; 7(0>6: 12) False False yes | ReadsIn True, twin True
 1066 3  108 | 148(0>150: 43) False False yes | ReadsIn True, twin True
-# straights: 1076; with a bad edge: 104; bad edges behind a folded test: 202, not: 1
-# ReadsIn holds on 1056 of 1076; the twin (ReadsIn at the folded walk) holds on 1075 of 1076
+# straights: 1076; with a bad edge: 104; bad edges behind a folded test: 203, not: 0
+# ReadsIn holds on 1056 of 1076; the twin (ReadsIn at the folded walk) holds on 1076 of 1076
