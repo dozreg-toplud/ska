@@ -555,8 +555,7 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
     (Y : GenRest → GenRest → Prop) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 p q (some (b, key)) => SoftCallOk env cod ctx E msup p q b key Y ∧
       env.cod b = some (env.pure b) ∧
-      SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q ∧
-      (key.isSome = true ∨ env.pure b = true → p = Nomm.n0 1 ∧ ∃ f, q = Nomm.n1 f)
+      SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q
   | _, msup, Nomm.n2 p q Option.none => SoftChainOk2 env snd cod ctx E Y false msup p ∧
       SoftChainOk2 env snd cod ctx E Y false msup q
   | _, msup, Nomm.n12 p q => SoftChainOk2 env snd cod ctx E Y false msup p ∧
@@ -630,7 +629,7 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n4 p, _, msup, hp => callCode_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
-  | Nomm.n2 p q (some (b, key)), _, msup, ⟨hok, hc, hp, hq, _⟩ =>
+  | Nomm.n2 p q (some (b, key)), _, msup, ⟨hok, hc, hp, hq⟩ =>
     ⟨⟨hok.1, hc⟩, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨trivial, callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
@@ -687,7 +686,7 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
   | Nomm.n4 p, _, msup, hp => noAx0_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
-  | Nomm.n2 p q (some (b, key)), _, msup, ⟨_, _, hp, hq, _⟩ =>
+  | Nomm.n2 p q (some (b, key)), _, msup, ⟨_, _, hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
   | Nomm.n2 p q Option.none, _, msup, ⟨hp, hq⟩ =>
     ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
@@ -964,9 +963,9 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       obtain ⟨P, Q⟩ := parts h.1 h.2
       exact softChain_ind false h7 hcode env snd E Y hYS msup p q region P Q goal
     · -- track K49: the direct call at any `p`, `q` and any memo key (`comp_run_n2_softPart`, `res_callLS`); the
-      -- dropped call (K31) only at `[%2 [%0 1] [%1 f]]`, at any key since K50 (`comp_run_n2_softDrop`)
+      -- dropped call (K31) at any key since K50 and at any `p`, `q` since K52 (`comp_run_n2_softDrop`)
       simp only [SoftChainOk2] at h
-      obtain ⟨hok, hdn, hp, hq, hform⟩ := h
+      obtain ⟨hok, hdn, hp, hq⟩ := h
       obtain ⟨P, Q⟩ := parts hp hq
       have emod : ∀ gs, runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.n2 p q (some (b, key))) goal region gs
           = callLS env (runLCS2 env snd msup p) (runLCS2 env snd msup q) p q (some (b, key)) msup goal region gs :=
@@ -978,20 +977,19 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       rintro x mono sup hs ⟨hE, rfl, rfl⟩
       cases hdr : crdDrop (env.pure b) goal with
       | false =>
-        obtain ⟨x0, hy0, hs0, hn⟩ := hx x hE
+        obtain ⟨x0, hy0, hs0, sur, hsur, hn⟩ := hx x hE
         rw [emod gs]
         exact comp_run_n2_softPart (yOkM_S (hYS msup)) h7 hcode env msup p q _ _ region P (fun _ => Q) b key hcd nb
-          goal gs hi hdr hrin hnb x x0 ⟨hE, rfl, rfl⟩ hy0 (hs0.trans hs) hn
+          goal gs hi hdr hrin hnb sur hsur x x0 ⟨hE, rfl, rfl⟩ hy0 (hs0.trans hs) hn
       | true =>
         cases goal with
         | done => simp [crdDrop] at hdr
         | pick z o => simp [crdDrop] at hdr
         | next laz th =>
           simp only [crdDrop, Bool.and_eq_true] at hdr
-          obtain ⟨rfl, f, rfl⟩ := hform (Or.inr hdr.1)
-          rw [runLCS2_softTail_eq]
-          exact comp_run_n2_softDrop h7 hcode env snd msup f (pastAt_nd h7 hcode env.cod trivial) b key hcd laz th region gs
-            hdr.1 hdr.2 (hYS msup).refl (hYS msup).trans x hs
+          rw [emod gs]
+          exact comp_run_n2_softDrop (yOkM_S (hYS msup)) h7 hcode env msup p q _ _ region P (fun _ => Q) b key hcd laz th
+            gs hi hdr.1 hdr.2 x ⟨hE, rfl, rfl⟩ hs
 
 end Compiler
 end Formalization

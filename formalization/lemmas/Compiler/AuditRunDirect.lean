@@ -351,6 +351,8 @@ open Formalization.Compiler
 #check @Formalization.Compiler.softCallOk_of_noRing
 #check @Formalization.Compiler.softCallOk_of_step
 #check @Formalization.Compiler.softCallOk_of_stepK
+#check @Formalization.Compiler.KeyStep
+#check @Formalization.Compiler.SoftCallOk
 #print axioms Formalization.Compiler.softCallOk_of_noRing
 #print axioms Formalization.Compiler.softCallOk_of_step
 #print axioms Formalization.Compiler.softCallOk_of_stepK

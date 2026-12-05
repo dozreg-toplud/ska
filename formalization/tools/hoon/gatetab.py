@@ -98,9 +98,7 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%0 *]   &
         [%1 *]   &
         [%2 *]
-      ?|  &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~ @] info.n))
-          &(?=(?(~ [~ * ~]) info.n) $(dn |, n p.n) $(dn |, n q.n))
-      ==
+      &($(dn |, n p.n) $(dn |, n q.n))
         [%7 *]   &($(n q.n) $(dn |, n p.n))
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
         [%12 *]  &($(dn |, n p.n) $(dn |, n q.n))
@@ -297,7 +295,8 @@ if KEPT:
     # base text: `softForm`'s line does not read `kp`), its two parts at the flag `|`
     # track K50: the base text's `%2` line is `softForm`'s two lines of track K50 (an ATOM memo key at `[%0 1]`,
     # `[%1 f]`; the keyless direct call at any `p`, `q`, beside the indirect call, the parts at the flag `|`)
-    OLD2 = '          &(?=(?(~ [~ * ~]) info.n) $(dn |, n p.n) $(dn |, n q.n))\n      ==\n'
+    # track K52: the base text's `%2` line is ONE line (every `%2`, at any `info`: the parts at the flag `|`)
+    OLD2 = '      &($(dn |, n p.n) $(dn |, n q.n))\n'
     # track K46: `%mean` with a computed trap is of the shape too (the line no longer reads `k.n`), and
     # the soft disjunct's `M` is "a constant, OR a need of the table at the trap's bell"; no print has
     # the table's need of a trap, so the print `soft` is the shape alone again (`cov.py` counts the
