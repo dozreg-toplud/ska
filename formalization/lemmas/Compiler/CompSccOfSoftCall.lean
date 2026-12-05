@@ -309,20 +309,18 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
   | Nomm.n0 _, _, _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _, _, _ => softChain_n1
   | Nomm.n3 p, dn, msup, hs, h, hq => by
-    -- K39: `%3` of the shape stands at the flag `true`, its part at `false`
-    simp only [softForm, Bool.and_eq_true] at h
-    obtain rfl : dn = true := h.1
-    exact And.intro rfl (softChain_form hP hQ hK hS p false msup hs h.2 hq)
+    -- K39, K41: `%3` of the shape stands at either flag, its part at `false`
+    simp only [softForm] at h
+    exact softChain_form hP hQ hK hS p false msup hs h hq
   | Nomm.n4 p, dn, msup, hs, h, hq => by
     -- K40: `%4` of the shape stands at either flag (under `%next` `+collapse-lazy-atom` at the soft map)
     simp only [softForm] at h
     exact softChain_form hP hQ hK hS p false msup hs h hq
   | Nomm.n5 p q, dn, msup, hs, h, hq => by
-    -- K38: `%5` of the shape stands at the flag `true`, its parts at `false`
+    -- K38, K41: `%5` of the shape stands at either flag, its parts at `false`
     simp only [softForm, Bool.and_eq_true] at h
-    obtain rfl : dn = true := h.1.1
-    exact And.intro rfl (And.intro (softChain_form hP hQ hK hS p false msup hs h.1.2 hq.1)
-      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2))
+    exact And.intro (softChain_form hP hQ hK hS p false msup hs h.1 hq.1)
+      (softChain_form hP hQ hK hS q false msup hs h.2 hq.2)
   | Nomm.n12 _ _, _, _, _, h, _ => by simp [softForm] at h
   | Nomm.mean _ _ _ _ _, _, _, _, h, _ => by simp [softForm] at h
 

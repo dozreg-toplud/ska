@@ -126,6 +126,7 @@ theorem threeM_done (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
 
 /-! ## `%4` under `%next`, as one step after `+collapse-lazy-atom` (track K40) -/
 
+
 theorem fourM_next_fail (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
     (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s : M.σ)
     (h : cla ⟨laz, th⟩ s = none) : fourM M cla rp (CGoalL.next laz th) region s = none := by
@@ -162,6 +163,40 @@ theorem fourM_next_cons (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Na
     Option.bind_some, reduceCtorEq, if_false]
   all_goals rfl
 
+/-! ## `%3` under `%next`, as one step after `+none-equivalent` and `+collapse-lazy-atom` (track K41) -/
+
+theorem threeM_next_ne (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s : M.σ)
+    (hne : Lazy.noneEquivalentL laz = true) :
+    threeM M cla rp (CGoalL.next laz th) region s = rp (CGoalL.next laz th) region s := by
+  simp only [threeM, hne, if_true]
+
+theorem threeM_next_fail (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s : M.σ)
+    (hne : Lazy.noneEquivalentL laz = false) (h : cla ⟨laz, th⟩ s = none) :
+    threeM M cla rp (CGoalL.next laz th) region s = none := by
+  simp only [threeM, hne, Bool.false_eq_true, if_false, bind, StateT.bind, h]
+  all_goals rfl
+
+theorem threeM_next_none (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s s1 : M.σ)
+    (hne : Lazy.noneEquivalentL laz = false) (h : cla ⟨laz, th⟩ s = some (none, s1)) :
+    threeM M cla rp (CGoalL.next laz th) region s = none := by
+  simp only [threeM, hne, Bool.false_eq_true, if_false, bind, StateT.bind, h]
+  all_goals rfl
+
+theorem threeM_next_some (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s s1 : M.σ)
+    (r o : Nat) (hne : Lazy.noneEquivalentL laz = false) (h : cla ⟨laz, th⟩ s = some (some (r, o), s1)) :
+    threeM M cla rp (CGoalL.next laz th) region s
+      = rp (CGoalL.next (Lazy.ofSure (lazyReg (forlG r o (M.g s1)).re)) (jmp0 (forlG r o (M.g s1)).bo)) region
+          (M.up s1 (cfEmitG ⟨[], [], Termin.clq (forlG r o (M.g s1)).re (jmp0 ((M.g s1).bo + 1))
+              (jmp0 ((M.g s1).bo + 1 + 1))⟩
+            { forlG r o (M.g s1) with re := (forlG r o (M.g s1)).re + 1 })) := by
+  simp only [threeM, hne, Bool.false_eq_true, if_false, bind, StateT.bind, h, RunSt.lift_apply, forl_apply, re_apply,
+    cf_emit_g, Option.map_some, Option.bind_some, M.g_up, M.up_up]
+  all_goals rfl
+
 /-! ## The links -/
 
 /-- **The case `%4` of `+run` on any run state**, at a goal with the invariant that is not `%next`
@@ -192,7 +227,7 @@ theorem linkM_four (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK
     -- track K40: the text of `comp_run_n4_next` with the state threaded, `+collapse-lazy-atom` by `ClaAt`
     obtain ⟨args, there⟩ := th
     obtain ⟨hC, hR⟩ := hcla laz _ rfl
-    have hcl := hC x s hx hinv
+    have hcl := hC x s (M.g s) hx hinv
     have hDc := comp_cla_at
     simp only [compCore, Jmp.toNoun] at hcl ⊢
     rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
@@ -296,15 +331,20 @@ theorem linkM_four (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK
     simp [nock_exec, crSubj, CGoalL.toNoun, hre, hre2, hD1, hD2, comp_emit_arm, he,
       cr_bat_dol, h15, ct_lfr_at, ct_lfr_arm, ct_lfr_gate, hr]
 
-/-- **The case `%3` of `+run` on any run state**, at a goal with the invariant that is not `%next`
-(under `%done` the two blocks of `0` and `1`; a `%clq` block on a fresh register), from the link of
-`p` at the goal of that register: the proof of `comp_run_n3CRTNG` with the state threaded. -/
+/-- **The case `%3` of `+run` on any run state**, at EVERY goal with the invariant (under `%done` the
+two blocks of `0` and `1`; a `%clq` block on a fresh register), from the link of `p` at the goal of
+that register: the proof of `comp_run_n3CRTNG` with the state threaded.  Track K41: under `%next`
+too, by `+none-equivalent` (`ne_all`): either `p` at the goal itself (`hg`), or
+`+collapse-lazy-atom` (`ClaAt`), `+forl` and the `%clq` block (the text of `comp_run_n3_next`). -/
 theorem linkM_three (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK)
     (cla : NextL CSet → M.M (Option (Nat × Nat))) (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (p : Nomm)
-    (region : List Nat) (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (region : List Nat) (goal : CGoalL CSet)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaAt M cla ctx laz th ∧ ClaRes M cla laz th)
     (hp : ∀ r o s', GInv (M.g s') (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) →
       LinkM M (fun _ => rp) ctx X Y p (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region s')
-    (s : M.σ) (hinv : GInv (M.g s) goal) :
+    (s : M.σ) (hinv : GInv (M.g s) goal)
+    (hg : ∀ laz th, goal = CGoalL.next laz th → Lazy.noneEquivalentL laz = true →
+      LinkM M (fun _ => rp) ctx X Y p goal region s) :
     LinkM M (fun _ => threeM M cla rp) ctx X Y (Nomm.n3 p) goal region s := by
   have hd := ginv_drop hinv
   obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
@@ -317,7 +357,70 @@ theorem linkM_three (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some comp
   have hD1 := comp_re_at
   have hD2 := comp_emit_at
   cases goal with
-  | next laz th => exact absurd rfl (hng laz th)
+  | next laz th =>
+    -- track K41: the text of `comp_run_n3_next` with the state threaded, `+collapse-lazy-atom` by `ClaAt`
+    obtain ⟨args, there⟩ := th
+    have hD0 := compK_ne
+    have hne0 := ne_all laz
+    by_cases hne : Lazy.noneEquivalentL laz = true
+    · obtain ⟨x1, hy1, hr⟩ := hg laz _ rfl hne x mono sup hx hX
+      rw [threeM_next_ne M cla rp laz _ region s hne]
+      simp only [crSubj, compCore, CGoalL.toNoun] at hr
+      simp only [compCore]
+      generalize comp.door = Dr at hr ⊢
+      refine ⟨x1, hy1, ?_⟩
+      nock_open crK3
+      simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne, loob, cr_bat_dol, hr]
+    · have hne' : Lazy.noneEquivalentL laz = false := by simpa using hne
+      obtain ⟨hC, hR⟩ := hcla laz _ rfl
+      have hcl := hC x s (M.g s) hx hinv
+      have hDc := comp_cla_at
+      have hDf := comp_fl_at
+      simp only [compCore, Jmp.toNoun] at hcl ⊢
+      rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+      · rw [ecl] at hcl
+        rw [threeM_next_fail M cla rp laz _ region s hne' ecl]
+        refine ⟨x, hYk.refl x, ?_⟩
+        generalize comp.door = Dr at hDc hD1 hD2 hDf hcl ⊢
+        nock_open crK3
+        simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl, Jmp.toNoun]
+      · rw [ecl] at hcl
+        have d1 := (hR s s1 a hd ecl).2.2
+        have hx1 : M.pre s1 (M.out s1 x) := hYk.keep s1 hx (hYk.refl x)
+        have hX1 := hYk.outX (mono := mono) (sup := sup) s1 hX
+        have hy0 : Y x (M.out s1 x) := hYk.outY s1 (hYk.refl x)
+        rcases a with _ | ⟨r, o⟩
+        · rw [threeM_next_none M cla rp laz _ region s s1 hne' ecl]
+          refine ⟨x, hYk.refl x, ?_⟩
+          generalize comp.door = Dr at hDc hD1 hD2 hDf hcl ⊢
+          nock_open crK3
+          simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl,
+            Jmp.toNoun, unitNoun]
+        · have hfl := comp_forl (x := M.out s1 x) hc (M.g s1) r o
+          rw [forl_apply] at hfl
+          simp only [Option.map_some] at hfl
+          rw [threeM_next_some M cla rp laz _ region s s1 r o hne' ecl]
+          have hd2 : (forlG r o (M.g s1)).drop = false := by rw [forlG_drop]; exact d1
+          generalize forlG r o (M.g s1) = g2 at hfl hd2 ⊢
+          have hre := comp_re' ctx (M.out s1 x) g2
+          have he := cf_emit (x := M.out s1 x) hc { g2 with re := g2.re + 1 }
+            ⟨[], [], Termin.clq g2.re (jmp0 ((M.g s1).bo + 1)) (jmp0 ((M.g s1).bo + 1 + 1))⟩
+          rw [cr_blob_clq0] at he
+          obtain ⟨x1, hy1, hr⟩ := hp g2.re g2.bo
+            (M.up s1 (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 ((M.g s1).bo + 1)) (jmp0 ((M.g s1).bo + 1 + 1))⟩
+              { g2 with re := g2.re + 1 }))
+            (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact hd2))
+            (M.out s1 x) mono sup (by rw [M.pre_up]; exact hx1) hX1
+          rw [show (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) g2.re)) (jmp0 g2.bo)).toNoun = _
+            from cr_goal_reg g2.re g2.bo] at hr
+          simp only [crSubj, compCore, M.g_up] at hr
+          try simp only [compCore] at hre hfl
+          generalize comp.door = Dr at hDc hD1 hD2 hDf hcl hre he hr hfl ⊢
+          refine ⟨x1, hYk.trans hy0 hy1, ?_⟩
+          nock_open crK3
+          simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl,
+            Jmp.toNoun, unitNoun, hDf, comp_fl_arm, hfl, hre, hD1, hD2, comp_emit_arm, he, cr_bat_dol, h15,
+            ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hr, cf_emitG_bo]
   | pick z o =>
     have hre := comp_re' ctx x (M.g s)
     have he := cf_emit (x := x) hc { M.g s with re := (M.g s).re + 1 } ⟨[], [], Termin.clq (M.g s).re z o⟩
@@ -421,16 +524,39 @@ theorem doneG_re (g : Gen (TreapMap mugF)) : (doneG g).re = g.re + 1 + 1 := by
 theorem doneG_bo (g : Gen (TreapMap mugF)) : (doneG g).bo = g.bo + 1 + 1 := by
   unfold doneG; rw [cf_emitG_bo, cf_emitG_bo]
 
-/-- **The result of the case `%3` on `M`** off `%next`. -/
+/-- **The result of the case `%3` on `M`**, at every goal (track K41: under `%next` from what
+`+collapse-lazy-atom` keeps, and from the result of `p` at the goal itself where `+none-equivalent`
+says yes). -/
 theorem res_threeM {M : RunSt} {cla : NextL CSet → M.M (Option (Nat × Nat))}
     {rp : CGoalL CSet → List Nat → M.M (NextL CSet)} {region : List Nat} (goal : CGoalL CSet)
-    (hng : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaRes M cla laz th)
+    (ihg : ∀ laz th, goal = CGoalL.next laz th → Lazy.noneEquivalentL laz = true → ResAt M rp region goal)
     (ih : ∀ r o, ResAt M rp region (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o))) (s s' : M.σ)
     (nex : NextL CSet) (hi : GInv (M.g s) goal) (h : threeM M cla rp goal region s = some (nex, s')) :
     GRes (M.g s) goal (M.g s') nex := by
   have hd := ginv_drop hi
   cases goal with
-  | next laz th => exact absurd rfl (hng laz th)
+  | next laz th =>
+    obtain ⟨args, there⟩ := th
+    by_cases hne : Lazy.noneEquivalentL laz = true
+    · rw [threeM_next_ne M cla rp laz _ region s hne] at h
+      exact ihg laz _ rfl hne s nex s' hi h
+    · have hne' : Lazy.noneEquivalentL laz = false := by simpa using hne
+      have hR := hcla laz _ rfl
+      rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+      · rw [threeM_next_fail M cla rp laz _ region s hne' ecl] at h; cases h
+      · obtain ⟨k1, k2, d1⟩ := hR s s1 a hd ecl
+        rcases a with _ | ⟨r, o⟩
+        · rw [threeM_next_none M cla rp laz _ region s s1 hne' ecl] at h; cases h
+        · rw [threeM_next_some M cla rp laz _ region s s1 r o hne' ecl] at h
+          have e1 := forlG_re r o (M.g s1)
+          have e2 := forlG_bo r o (M.g s1)
+          have hd2 : (forlG r o (M.g s1)).drop = false := by rw [forlG_drop]; exact d1
+          have R := ih _ _ _ _ _ (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact hd2)) h
+          rw [M.g_up] at R
+          exact gres_fresh R (by omega)
+            (by rw [cf_emitG_re]; show (M.g s).re ≤ (forlG r o (M.g s1)).re + 1; omega)
+            (by rw [cf_emitG_bo]; show (M.g s).bo ≤ (forlG r o (M.g s1)).bo + 1; omega)
   | pick z o =>
     rw [threeM_pick] at h
     have R := ih _ _ _ _ _ (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact hd)) h
@@ -482,3 +608,7 @@ end Formalization
 #print axioms Formalization.Compiler.res_threeM
 #print axioms Formalization.Compiler.runLCS2_n4
 #print axioms Formalization.Compiler.runLCS2_n3
+#check @Formalization.Compiler.threeM_next_ne
+#check @Formalization.Compiler.threeM_next_fail
+#check @Formalization.Compiler.threeM_next_none
+#check @Formalization.Compiler.threeM_next_some

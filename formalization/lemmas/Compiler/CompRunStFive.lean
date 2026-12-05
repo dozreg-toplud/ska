@@ -20,14 +20,15 @@ pill link `FiveHeadAt` and its result `FiveHeadRes` (as K37's `linkM_six` takes 
   the head is linked, and its result `GRes`;
 * `cr5_brA`: the head under `%pick` / `%done` at ANY rest (`cr5_br` of the generated
   `CompRunCases.lean` takes `x.NoSoft` at every goal and cannot be edited; its two cases that read no
-  `soft.gen` are restated here at any rest), `fiveHead_lift`, `fiveHead_lift_res`: the head that is a
-  step on the `Gen` alone;
+  `soft.gen` are restated here at any rest);
+* `fiveHeadM`, **`linkM_fiveHead`**, **`res_fiveHeadM`** (track K41): THE HEAD ON `M` AT EVERY GOAL,
+  `+collapse-lazy-atom` a parameter with its link `ClaAt` and its result `ClaRes` (K40); under
+  `%next` it is the `%next` case of `cr5_br` with the state threaded (`fiveHeadM_next_*`: the head
+  as one step after the arm);
 * `fiveHeadS`, **`runLCS2_n5`**: the case of `runLCS2` IS `fiveM MS .. fiveHeadS` at EVERY goal;
-  `fiveHeadS_lift`: under a goal that is not `%next` the head is the lifted `cr5BrML`.
-
-LEFT for `%5` under `%next` at a soft map: `FiveHeadAt MS fiveHeadS ctx (CGoalL.next laz th)` and
-its `FiveHeadRes`, which is `+collapse-lazy-atom` at a soft map (`collapseLazyAtomLS` has no link:
-`cla_gate` calls `comp_crash_need` at `KernSoft.out`); nothing else of this file changes then. -/
+  `fiveHeadS_eq`: `fiveHeadS` is `fiveHeadM MS collapseLazyAtomLS`; `linkS_fiveHead`,
+  `fiveHeadS_res` at every goal (`linkS_cla`, `claS_res`).  So `%5` is linked at every goal, at every
+  soft map. -/
 
 namespace Formalization
 namespace Compiler
@@ -140,9 +141,11 @@ noncomputable def fiveM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL 
 
 /-- **The pill link of `+collapse-lazy-atom` on a run state, at one `%next` goal** (track K40): the
 arm on the goal with its invariant gives the model's `cla` and the state; the rest is the state's
-output.  At `MT` it is `comp_collapse_lazy_atom_all`, at `MS` `comp_claS` (`linkS_cla`). -/
+output.  At `MT` it is `comp_collapse_lazy_atom_all`, at `MS` `comp_claS` (`linkS_cla`).  Track K41:
+`g0` is any `Gen` at which the goal has its invariant (as in `FiveHeadAt`: the head of `%5` runs the
+arm two registers after the state of the invariant; the arm reads the goal's `lok` only). -/
 def ClaAt (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (ctx : Noun) (laz : Lazy CSet) (th : Jmp) : Prop :=
-  ∀ (x : GenRest) (s : M.σ), M.pre s x → GInv (M.g s) (CGoalL.next laz th) →
+  ∀ (x : GenRest) (s : M.σ) (g0 : Gen (TreapMap mugF)), M.pre s x → GInv g0 (CGoalL.next laz th) →
     nock (C claBat (C (C (A 0x7478656e) (C laz.toNoun th.toNoun)) (compCore (M.g s) x ctx))) claBat
       = (cla ⟨laz, th⟩ s).map fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun (M.g p.2) (M.out p.2 x))
 
@@ -320,20 +323,166 @@ theorem cr5_brA (h7 : slot? 7 ctx = some compK) (x : GenRest) (goal : CGoalL CSe
     simp [nock_exec, crSubj, CGoalL.toNoun, hre0, hre1, hD1, hD2, comp_emit_arm, he0, he1,
       he2, cf_emitG_bo]
 
-/-- **The head that is a step on the `Gen` alone is linked on a run state whose rest is its own
-output** (`hout`: `rfl` at `MT`, the soft map of the rest at `MS`), under `%pick` and `%done`. -/
-theorem fiveHead_lift (M : RunSt) (hout : ∀ s x, M.pre s x → M.out s x = x) (h7 : slot? 7 ctx = some compK)
-    (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
-    FiveHeadAt M (fun r_p r_q gl => M.lift (cr5BrML r_p r_q gl)) ctx goal := by
-  intro x s g0 hx hi mono nomm region sup r_p r_q
-  rw [cr5_brA h7 x goal hng mono nomm region sup r_p r_q (M.g s)]
-  simp only [RunSt.lift_apply, Option.map_map]
-  cases cr5BrML r_p r_q goal (M.g s) <;> simp [M.g_up, M.out_up, hout s x hx]
+/-! ## The head on `M`, at every goal (track K41): `+collapse-lazy-atom` a parameter under `%next` -/
 
-/-- What the lifted head keeps (`km_cr5BrML`), at every goal. -/
-theorem fiveHead_lift_res (M : RunSt) (goal : CGoalL CSet) :
-    FiveHeadRes M (fun r_p r_q gl => M.lift (cr5BrML r_p r_q gl)) goal :=
-  fun r_p r_q s s' o hd h => km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
+/-- The `Gen` after `+forl` (`fl_forl_eq`, the three blocks). -/
+noncomputable def forlG (r o : Nat) (g : Gen (TreapMap mugF)) : Gen (TreapMap mugF) :=
+  cfEmitG (flB3 (g.re + 1) g.bo) (cfEmitG (flB2 g.re g.bo) (cfEmitG (flB1 r o) { g with re := g.re + 1 + 1 }))
+
+theorem forl_apply (r o : Nat) (g : Gen (TreapMap mugF)) :
+    forl r o g = some ((g.bo + 1, g.bo + 1 + 1), forlG r o g) := by
+  rw [fl_forl_eq]
+  simp [forlG, cf_emitG_bo]
+
+theorem forlG_drop (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).drop = g.drop := by
+  unfold forlG; rw [cf_emitG_drop, cf_emitG_drop, cf_emitG_drop]
+
+theorem forlG_re (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).re = g.re + 1 + 1 := by
+  unfold forlG; rw [cf_emitG_re, cf_emitG_re, cf_emitG_re]
+
+theorem forlG_bo (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).bo = g.bo + 1 + 1 + 1 := by
+  unfold forlG; rw [cf_emitG_bo, cf_emitG_bo, cf_emitG_bo]
+
+/-- **The head of `%5` on `M`** (lines 4148 to 4168): under `%pick` and `%done` the step on the
+`Gen` lifted (`cr5BrML`: `+re`, `+emit`), under `%next` `+collapse-lazy-atom` (the parameter `cla`),
+then one block, after `+forl` where the arm returned a register.  At `MS` with `collapseLazyAtomLS`
+it is the head of `runLCS2` (`fiveHeadS_eq`). -/
+noncomputable def fiveHeadM (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (r_p r_q : Nat) :
+    CGoalL CSet → M.M Nat
+  | CGoalL.pick z o => M.lift (cr5BrML r_p r_q (CGoalL.pick z o))
+  | CGoalL.done => M.lift (cr5BrML r_p r_q CGoalL.done)
+  | CGoalL.next laz th => do
+      let a ← cla ⟨laz, th⟩
+      match a with
+      | Option.none =>
+          if th.args = [] then M.lift (emit ⟨[], [Pole.equ r_p r_q], Termin.hop (jmp0 th.there)⟩)
+          else fun _ => Option.none
+      | some (r, o) => do
+          let (z, o') ← M.lift (forl r o)
+          M.lift (emit ⟨[], [], Termin.eqq r_p r_q (jmp0 z) (jmp0 o')⟩)
+
+theorem fiveHeadM_next_fail (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (r_p r_q : Nat)
+    (laz : Lazy CSet) (th : Jmp) (s : M.σ) (h : cla ⟨laz, th⟩ s = none) :
+    fiveHeadM M cla r_p r_q (CGoalL.next laz th) s = none := by
+  simp only [fiveHeadM, bind, StateT.bind, h]
+  all_goals rfl
+
+theorem fiveHeadM_next_cons (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (r_p r_q : Nat)
+    (laz : Lazy CSet) (a0 : Option Nat) (rest : List (Option Nat)) (there : Nat) (s s1 : M.σ)
+    (h : cla ⟨laz, ⟨a0 :: rest, there⟩⟩ s = some (none, s1)) :
+    fiveHeadM M cla r_p r_q (CGoalL.next laz ⟨a0 :: rest, there⟩) s = none := by
+  simp only [fiveHeadM, bind, StateT.bind, h, reduceCtorEq, if_false]
+  all_goals rfl
+
+theorem fiveHeadM_next_nil (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (r_p r_q : Nat)
+    (laz : Lazy CSet) (there : Nat) (s s1 : M.σ) (h : cla ⟨laz, ⟨[], there⟩⟩ s = some (none, s1)) :
+    fiveHeadM M cla r_p r_q (CGoalL.next laz ⟨[], there⟩) s
+      = some ((M.g s1).bo, M.up s1 (cfEmitG ⟨[], [Pole.equ r_p r_q], Termin.hop (jmp0 there)⟩ (M.g s1))) := by
+  simp only [fiveHeadM, bind, StateT.bind, h, RunSt.lift_apply, cf_emit_g, Option.map_some, if_true]
+  all_goals rfl
+
+theorem fiveHeadM_next_some (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (r_p r_q : Nat)
+    (laz : Lazy CSet) (th : Jmp) (s s1 : M.σ) (r o : Nat) (h : cla ⟨laz, th⟩ s = some (some (r, o), s1)) :
+    fiveHeadM M cla r_p r_q (CGoalL.next laz th) s
+      = some ((forlG r o (M.g s1)).bo, M.up s1 (cfEmitG
+          ⟨[], [], Termin.eqq r_p r_q (jmp0 ((M.g s1).bo + 1)) (jmp0 ((M.g s1).bo + 1 + 1))⟩ (forlG r o (M.g s1)))) := by
+  simp only [fiveHeadM, bind, StateT.bind, h, RunSt.lift_apply, forl_apply, cf_emit_g, Option.map_some,
+    Option.bind_some, M.g_up, M.up_up]
+  all_goals rfl
+
+/-- **The head of `%5` is linked on a run state at every goal** (track K41; it was `fiveHead_lift`,
+under `%pick` and `%done` only): there the step on the `Gen` at a rest that is its own output
+(`hout`: `rfl` at `MT`, the soft map of the rest at `MS`), under `%next` from the link of
+`+collapse-lazy-atom` (`ClaAt`): the `%next` case of `cr5_br` with the state threaded. -/
+theorem linkM_fiveHead (M : RunSt) (hout : ∀ s x, M.pre s x → M.out s x = x) (h7 : slot? 7 ctx = some compK)
+    (cla : NextL CSet → M.M (Option (Nat × Nat))) (goal : CGoalL CSet)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaAt M cla ctx laz th) :
+    FiveHeadAt M (fiveHeadM M cla) ctx goal := by
+  intro x s g0 hx hi mono nomm region sup r_p r_q
+  cases goal with
+  | next laz th =>
+    obtain ⟨args, there⟩ := th
+    obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
+    have hD2 := comp_emit_at
+    have hDc := comp_cla_at
+    have hDf := comp_fl_at
+    have hcl := hcla laz _ rfl x s g0 hx hi
+    simp only [compCore, Jmp.toNoun] at hcl ⊢
+    rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+    · rw [ecl] at hcl
+      rw [fiveHeadM_next_fail M cla r_p r_q laz _ s ecl]
+      generalize comp.door = Dr at hDc hD2 hDf hcl ⊢
+      nock_open cr5Br
+      simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun]
+    · rw [ecl] at hcl
+      rcases a with _ | ⟨r, o⟩
+      · cases args with
+        | cons a0 rest =>
+          simp only [listNoun, unitNoun, Option.map_some] at hcl
+          rw [fiveHeadM_next_cons M cla r_p r_q laz a0 rest there s s1 ecl]
+          generalize comp.door = Dr at hDc hD2 hDf hcl ⊢
+          nock_open cr5Br
+          simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, unitNoun, listNoun]
+        | nil =>
+          simp only [listNoun] at hcl
+          have he := cf_emit (x := M.out s1 x) hc (M.g s1) ⟨[], [Pole.equ r_p r_q], Termin.hop (jmp0 there)⟩
+          rw [cr_blob_equ] at he
+          rw [fiveHeadM_next_nil M cla r_p r_q laz there s s1 ecl]
+          generalize comp.door = Dr at hDc hD2 hDf hcl he ⊢
+          nock_open cr5Br
+          simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, unitNoun, listNoun, hD2,
+            comp_emit_arm, he, M.g_up, M.out_up]
+      · have hfl := comp_forl (x := M.out s1 x) hc (M.g s1) r o
+        rw [forl_apply] at hfl
+        simp only [Option.map_some] at hfl
+        generalize hg2 : forlG r o (M.g s1) = g2 at hfl
+        have he := cf_emit (x := M.out s1 x) hc g2
+          ⟨[], [], Termin.eqq r_p r_q (jmp0 ((M.g s1).bo + 1)) (jmp0 ((M.g s1).bo + 1 + 1))⟩
+        rw [cr_blob_eqq0] at he
+        simp only [compCore] at hfl
+        rw [fiveHeadM_next_some M cla r_p r_q laz _ s s1 r o ecl, hg2]
+        generalize comp.door = Dr at hDc hD2 hDf hcl he hfl ⊢
+        nock_open cr5Br
+        simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, unitNoun, hDf, comp_fl_arm, hfl,
+          hD2, comp_emit_arm, he, M.g_up, M.out_up]
+  | pick z o =>
+    rw [cr5_brA h7 x _ (fun _ _ e => by cases e) mono nomm region sup r_p r_q (M.g s)]
+    show _ = (M.lift (cr5BrML r_p r_q (CGoalL.pick z o)) s).map _
+    simp only [RunSt.lift_apply, Option.map_map]
+    cases cr5BrML r_p r_q (CGoalL.pick z o) (M.g s) <;> simp [M.g_up, M.out_up, hout s x hx]
+  | done =>
+    rw [cr5_brA h7 x _ (fun _ _ e => by cases e) mono nomm region sup r_p r_q (M.g s)]
+    show _ = (M.lift (cr5BrML r_p r_q CGoalL.done) s).map _
+    simp only [RunSt.lift_apply, Option.map_map]
+    cases cr5BrML r_p r_q CGoalL.done (M.g s) <;> simp [M.g_up, M.out_up, hout s x hx]
+
+/-- **What the head keeps, at every goal** (track K41; it was `fiveHead_lift_res`): `km_cr5BrML` off
+`%next`, under `%next` what `+collapse-lazy-atom` keeps (`ClaRes`), `+forl`, `+emit`. -/
+theorem res_fiveHeadM (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (goal : CGoalL CSet)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaRes M cla laz th) :
+    FiveHeadRes M (fiveHeadM M cla) goal := by
+  intro r_p r_q s s' o hd h
+  cases goal with
+  | next laz th =>
+    obtain ⟨args, there⟩ := th
+    have hR := hcla laz _ rfl
+    rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+    · rw [fiveHeadM_next_fail M cla r_p r_q laz _ s ecl] at h; cases h
+    · obtain ⟨k1, k2, d1⟩ := hR s s1 a hd ecl
+      rcases a with _ | ⟨r, o'⟩
+      · cases args with
+        | cons a0 rest => rw [fiveHeadM_next_cons M cla r_p r_q laz a0 rest there s s1 ecl] at h; cases h
+        | nil =>
+          rw [fiveHeadM_next_nil M cla r_p r_q laz there s s1 ecl] at h
+          cases h
+          rw [M.g_up, cf_emitG_re, cf_emitG_bo, cf_emitG_drop]
+          exact ⟨k1, by omega, d1⟩
+      · rw [fiveHeadM_next_some M cla r_p r_q laz _ s s1 r o' ecl] at h
+        cases h
+        rw [M.g_up, cf_emitG_re, cf_emitG_bo, cf_emitG_drop, forlG_re, forlG_bo, forlG_drop]
+        exact ⟨by omega, by omega, d1⟩
+  | pick z o' => exact km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
+  | done => exact km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
 
 /-! ## The case of `runLCS2` -/
 
@@ -362,37 +511,11 @@ theorem runLCS2_n5 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opti
       = fiveM MS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) fiveHeadS p goal region := by
   cases goal <;> simp only [runLCS2, fiveM, fiveTailM, fiveHeadS, lift_S, bind_assoc] <;> rfl
 
-/-- **Under `%pick` and `%done` the head of `runLCS2` is the lifted step on the `Gen`.** -/
-theorem fiveHeadS_lift (r_p r_q : Nat) (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
-    fiveHeadS r_p r_q goal = MS.lift (cr5BrML r_p r_q goal) := by
-  cases goal with
-  | next laz th => exact absurd rfl (hng laz th)
-  | pick z o => rfl
-  | done =>
-    simp only [fiveHeadS, cr5BrML, lift_S]
-    rw [← liftS_bind]
-
-/-- **The head of `runLCS2` is linked under `%pick` and `%done`**, at every soft map. -/
-theorem linkS_fiveHead (h7 : slot? 7 ctx = some compK) (goal : CGoalL CSet)
-    (hng : ∀ laz th, goal ≠ CGoalL.next laz th) : FiveHeadAt MS fiveHeadS ctx goal := by
-  have h := fiveHead_lift MS (ctx := ctx) (fun s x (hp : x.soft = softMapNoun s.soft) => by
-    cases x; simp only at hp; subst hp; rfl) h7 goal hng
-  intro x s g0 hx hi mono nomm region sup r_p r_q
-  rw [fiveHeadS_lift r_p r_q goal hng]
-  exact h x s g0 hx hi mono nomm region sup r_p r_q
-
-/-- What the head of `runLCS2` keeps under `%pick` and `%done`. -/
-theorem fiveHeadS_res (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
-    FiveHeadRes MS fiveHeadS goal := by
-  intro r_p r_q s s' o hd h
-  rw [fiveHeadS_lift r_p r_q goal hng] at h
-  exact fiveHead_lift_res MS goal r_p r_q s s' o hd h
-
 /-- **`+collapse-lazy-atom` is linked at every soft map** (track K40, `comp_claS`): no sure need of
 a goal with the invariant looks at axis `0` (`crInvL_lok`). -/
 theorem linkS_cla (h7 : slot? 7 ctx = some compK) (laz : Lazy CSet) (th : Jmp) :
     ClaAt MS collapseLazyAtomLS ctx laz th := by
-  intro x s hx hi
+  intro x s g0 hx hi
   have h := comp_claS h7 x s ⟨laz, th⟩ (crInvL_lok (crInvL_of_gInv hi) 0)
   have hxe : czSx x s.soft = x := by
     cases x; simp only [MS] at hx; simp only [czSx]; rw [← hx]
@@ -405,6 +528,32 @@ theorem claS_res (laz : Lazy CSet) (th : Jmp) : ClaRes MS collapseLazyAtomLS laz
   have k := (boUpS_collapseLazyAtomLS ⟨laz, th⟩).keep s a s' h
   exact ⟨k.1, ((boUpS_collapseLazyAtomLS ⟨laz, th⟩).le s a s' h).bo, k.2.trans hd⟩
 
+/-- **The head of `runLCS2` is the head on `M` at `MS`** with `collapseLazyAtomLS`, at every goal
+(track K41; it was `fiveHeadS_lift`, off `%next`). -/
+theorem fiveHeadS_eq (r_p r_q : Nat) (goal : CGoalL CSet) :
+    fiveHeadS r_p r_q goal = fiveHeadM MS collapseLazyAtomLS r_p r_q goal := by
+  cases goal with
+  | next laz th => rfl
+  | pick z o => rfl
+  | done =>
+    simp only [fiveHeadS, fiveHeadM, cr5BrML, lift_S]
+    rw [← liftS_bind]
+
+/-- **The head of `runLCS2` is linked at every goal, at every soft map** (track K41: under `%next`
+too, `linkS_cla`). -/
+theorem linkS_fiveHead (h7 : slot? 7 ctx = some compK) (goal : CGoalL CSet) : FiveHeadAt MS fiveHeadS ctx goal := by
+  have h := linkM_fiveHead MS (ctx := ctx) (fun s x (hp : x.soft = softMapNoun s.soft) => by
+    cases x; simp only at hp; subst hp; rfl) h7 collapseLazyAtomLS goal (fun laz th _ => linkS_cla h7 laz th)
+  intro x s g0 hx hi mono nomm region sup r_p r_q
+  rw [fiveHeadS_eq r_p r_q goal]
+  exact h x s g0 hx hi mono nomm region sup r_p r_q
+
+/-- What the head of `runLCS2` keeps, at every goal. -/
+theorem fiveHeadS_res (goal : CGoalL CSet) : FiveHeadRes MS fiveHeadS goal := by
+  intro r_p r_q s s' o hd h
+  rw [fiveHeadS_eq r_p r_q goal] at h
+  exact res_fiveHeadM MS collapseLazyAtomLS goal (fun laz th _ => claS_res laz th) r_p r_q s s' o hd h
+
 end Compiler
 end Formalization
 
@@ -416,7 +565,11 @@ end Formalization
 #check @Formalization.Compiler.linkM_five
 #check @Formalization.Compiler.res_fiveM
 #check @Formalization.Compiler.cr5_brA
-#check @Formalization.Compiler.fiveHead_lift
+#check @Formalization.Compiler.fiveHeadM
+#check @Formalization.Compiler.linkM_fiveHead
+#check @Formalization.Compiler.res_fiveHeadM
+#check @Formalization.Compiler.fiveHeadS_eq
+#print axioms Formalization.Compiler.linkM_fiveHead
 #check @Formalization.Compiler.fiveHeadS
 #check @Formalization.Compiler.runLCS2_n5
 #check @Formalization.Compiler.linkS_fiveHead
@@ -430,3 +583,11 @@ end Formalization
 #check @Formalization.Compiler.linkS_cla
 #check @Formalization.Compiler.claS_res
 #print axioms Formalization.Compiler.linkS_cla
+#check @Formalization.Compiler.forlG
+#check @Formalization.Compiler.forl_apply
+#check @Formalization.Compiler.fiveHeadM_next_fail
+#check @Formalization.Compiler.fiveHeadM_next_cons
+#check @Formalization.Compiler.fiveHeadM_next_nil
+#check @Formalization.Compiler.fiveHeadM_next_some
+#print axioms Formalization.Compiler.res_fiveHeadM
+#print axioms Formalization.Compiler.fiveHeadS_res

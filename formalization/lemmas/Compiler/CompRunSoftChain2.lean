@@ -36,11 +36,11 @@ of that shape exists.
 | `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`; K31: through the callee's ring, the op `%caf`), for the formula `[%0 1] [%1 f]` with no key; in the induction for any callee with its code entry (K31: the dropped call is the row above) | (a soft event) |
 | `%3`, `%4` under `%done` / `%pick` (`+re`, `+emit`) | **`linkM_three`**, **`linkM_four`** at `MS` (K39, `CompRunStUnary.lean`: every soft map; the model texts `threeM`, `fourM` with `+collapse-lazy-atom` a parameter, `runLCS2_n3`, `runLCS2_n4` at every goal); in the induction `comp_run_softChain2` at `dn = true` | `comp_run_dirTNG` |
 | `%4` under `%next` (`collapse-lazy-atom`)        | **`linkM_four`** at `MS` at EVERY goal (K40: the `%next` branch from `ClaAt` / `ClaRes`, at `MS` `linkS_cla` (`comp_claS`) and `claS_res`); in the induction `comp_run_softChain2` at either flag | `comp_run_dirTNG` |
-| `%3` under `%next` (`collapse-lazy-atom`)        | MISSING: the `%next` branch of `linkM_three` (K40: the arm IS linked at a soft map, `linkS_cla`; left are the model steps and the text of `comp_run_n3_next` with the state threaded, as done for `%4`) | `comp_run_dirTNG` |
+| `%3` under `%next` (`none-equivalent`, `collapse-lazy-atom`, `forl`) | **`linkM_three`** at `MS` at EVERY goal (K41: `+none-equivalent` by `ne_all`, then `p` at the goal itself, or `ClaAt` / `ClaRes`, `+forl` and the `%clq` block; `threeM_next_*`); in the induction `comp_run_softChain2` at either flag | `comp_run_dirTNG` |
 | `%5` under `%done` / `%pick` (`+re`, `+emit`)    | **`linkM_five`** at `MS` with the head `linkS_fiveHead` (K38, `CompRunStFive.lean`: every soft map, both sub-runs free to change it; the model text `fiveM`, `runLCS2_n5` at every goal); in the induction `comp_run_softChain2` at `dn = true` | `comp_run_dirTNG` |
-| `%5` under `%next` (`collapse-lazy-atom`)        | `linkM_five` takes the head as a parameter: MISSING is `FiveHeadAt MS fiveHeadS ctx (%next ..)` alone, now from `linkS_cla` (K40) and the `%next` case of `cr5_br` with the state threaded | `comp_run_dirTNG` |
+| `%5` under `%next` (`collapse-lazy-atom`, `forl`) | **`linkM_five`** at `MS` with the head `linkS_fiveHead` at EVERY goal (K41: the head on `M`, `fiveHeadM` with `+collapse-lazy-atom` a parameter, **`linkM_fiveHead`** / `res_fiveHeadM` from `ClaAt` / `ClaRes`; at `MS` `fiveHeadS_eq`, `linkS_cla`, `claS_res`); in the induction `comp_run_softChain2` at either flag | `comp_run_dirTNG` |
 | `%6` under `%done` / `%pick` (the simple form: two `%hop` blocks, `+past-fork`, `(lazy-big (soft-less lazy))`, `+lazy-shut`) | **`linkM_six`** at `MS` with the tail `linkS_sixTail` (K37, `CompRunStSix.lean`: every soft map, the three sub-runs free to change it; `+soft-less` and `+lazy-shut` at any answer of `soft.gen`: `sl_all`, `lazy_shut_gate`, `six_tail_gate`; the model text `sixM`, `runLCS2_n6`); in the induction `comp_run_softChain2` under `%done` (the branches at the class's `dn`, the test at `dn = false`) | `comp_run_dirTNG` |
-| `%6` under `%next` (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `+kerf`) | MISSING | `comp_run_dirTNG` |
+| `%6` under `%next` (`+leap`, `whole`, `this-only`, `soft-fork`, `fork`, `sect`, `+kerf`) | MISSING as a case.  The arms it calls are all linked at a soft map: `+leap` (`lp6_leap`), `+fork` (`comp_fork_all`), `+sect` (`comp_sect`) hold at ANY rest (they read no `soft.gen`); `+kerf` `comp_kerfS`; `+lazy-shut` `comp_lazy_shutS`; the tail `linkS_sixTail`; K41: **`+soft-fork`** (`sfk_gate` at any answer of `soft.gen` and of `+sound`, `comp_softForkS` against `softFork gs.isSoft (unsoundQR snd q r)` under `SoundAt` of both branches) and **the test of `+kerf`** (`cr6tk_gate`, `cr6tkS`: the test of `sixNextLCS`).  LEFT: the loop `sixNextLCS` on `M : RunSt` (the four branches `comp_run_n6_l`, `_k`, `_f`, `_nf` with the state threaded) and its `GRes` | `comp_run_dirTNG` |
 | `%7`                                             | `comp_run_n7TS2` (every goal, the sub-runs may change the soft map); in the induction with the induction hypothesis for BOTH `q` and the subject `p` (K23) | `comp_run_dirTNG` |
 | `%10`                                            | **`linkM_ten`** at `MS` (K24, `CompRunStCons.lean`: axis not `0`, every goal with `GInv`, every soft map, both sub-runs free to change the soft map; `tenM`, `runLCS2_n10`); in the induction `comp_run_softChain2` | `comp_run_dirTNG` |
 | `%11` atom tag, not kept (`hint-static` no)      | **`crxts_n11s_drop`** (K14; every goal, every soft map, from the link of `q`); in the induction `comp_run_softChain2` | `partH_n11s`, now at either `mono` |
@@ -507,7 +507,10 @@ Track K38: THE FLAG `dn = true` SAYS "NOT UNDER `%next`" (`%done` or `%pick`; it
 `%5 p q` is a member at `dn = true` (`linkM_five` with the head `linkS_fiveHead`: `+re`, `+emit`;
 under `%next` the head is `+collapse-lazy-atom`, not linked at a soft map), its parts at
 `dn = false`.  The clause of the call is `SoftCallOk` and the code flag at either `dn` (it was
-`dn = true ∨` the code flag): a call may be the test of a `%6`, where `+past-fork` reads it. -/
+`dn = true ∨` the code flag): a call may be the test of a `%6`, where `+past-fork` reads it.
+Tracks K40, K41: `%4`, `%3` and `%5` ARE MEMBERS AT EITHER FLAG (under `%next` their head is
+`+collapse-lazy-atom`, linked at every soft map: `linkS_cla`; `linkM_four`, `linkM_three`,
+`linkM_five` with `linkS_fiveHead` hold at every goal).  So the flag is read by `%6` alone. -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) (region : List Nat) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧
@@ -521,9 +524,9 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
         SoftChainOk2 env snd cod ctx E Y region false msup h)
   | dn, msup, Nomm.n6 p q r => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region true msup p ∧
       SoftChainOk2 env snd cod ctx E Y region dn msup q ∧ SoftChainOk2 env snd cod ctx E Y region dn msup r
-  | dn, msup, Nomm.n5 p q => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p ∧
+  | _, msup, Nomm.n5 p q => SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
-  | dn, msup, Nomm.n3 p => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p
+  | _, msup, Nomm.n3 p => SoftChainOk2 env snd cod ctx E Y region false msup p
   | _, msup, Nomm.n4 p => SoftChainOk2 env snd cod ctx E Y region false msup p
   | _, msup, Nomm.cons p q => SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
@@ -565,8 +568,8 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
     · exact ⟨callCode_softChain h false msup hh, callCode_softChain q false msup hq⟩
   | Nomm.n6 p q r, dn, msup, ⟨_, hp, hq, hr⟩ =>
     ⟨callCode_softChain p true msup hp, callCode_softChain q dn msup hq, callCode_softChain r dn msup hr⟩
-  | Nomm.n5 p q, _, msup, ⟨_, hp, hq⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
-  | Nomm.n3 p, _, msup, ⟨_, hp⟩ => callCode_softChain p false msup hp
+  | Nomm.n5 p q, _, msup, ⟨hp, hq⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
+  | Nomm.n3 p, _, msup, hp => callCode_softChain p false msup hp
   | Nomm.n4 p, _, msup, hp => callCode_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
@@ -653,9 +656,9 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     rw [runLCS2_n6 env snd msup p q r _ hng] at h
     exact res_sixM Pr sixTailS_res goal (fun s nex s' hi' e => IHq.2 s nex s' hi' e)
       (fun s nex s' hi' e => IHr.2 s nex s' hi' e) hng gs gs1 nex hi h
-  | Nomm.n5 p q, dn, msup, ⟨hdn, hp, hq⟩, goal, hg => by
-    -- track K38: `%5` where the goal is not `%next` (the head is `+re`, `+emit`); the parts at `dn = false`
-    have hng := hg hdn
+  | Nomm.n5 p q, dn, msup, ⟨hp, hq⟩, goal, hg => by
+    -- track K38: `%5` (the head off `%next` is `+re`, `+emit`); the parts at `dn = false`.  Track K41: at
+    -- EVERY goal, the head under `%next` is `+collapse-lazy-atom` at the soft map (`linkS_fiveHead`)
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region q false msup hq goal' (fun h => by cases h)
     have P : PartM MS (runLCS2 env snd msup p) ctx env.cod (XN E msup) Y p region :=
@@ -666,9 +669,9 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
         pastAt_code h7 hcode env (callCode_softChain q false msup hq)⟩
     refine ⟨fun gs hi => crxts_congr (R := fun _ => fiveM MS env.cod _ _ fiveHeadS p) (by rw [runLCS2_n5])
       (linkM_S.1 (linkM_five MS (yOkM_S (hYS msup)) h7 hcode env.cod _ _ fiveHeadS p q region P Q goal
-        (linkS_fiveHead h7 goal hng) (fiveHeadS_res goal hng) gs hi)), fun gs nex gs1 hi h => ?_⟩
+        (linkS_fiveHead h7 goal) (fiveHeadS_res goal) gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n5] at h
-    exact res_fiveM P.res Q.res goal (fiveHeadS_res goal hng) gs gs1 nex hi h
+    exact res_fiveM P.res Q.res goal (fiveHeadS_res goal) gs gs1 nex hi h
   | Nomm.n4 p, dn, msup, hp, goal, hg => by
     -- track K39: `%4` (the head off `%next` is `+re`, `+emit`); the part at `dn = false`.  Track K40: at
     -- EVERY goal, under `%next` `+collapse-lazy-atom` at the soft map (`linkS_cla`, `claS_res`)
@@ -682,16 +685,18 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     exact res_fourM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal
       (fun laz th _ => claS_res laz th)
       (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
-  | Nomm.n3 p, dn, msup, ⟨hdn, hp⟩, goal, hg => by
-    -- track K39: `%3` where the goal is not `%next`; the part at `dn = false`
-    have hng := hg hdn
+  | Nomm.n3 p, dn, msup, hp, goal, hg => by
+    -- track K39: `%3`; the part at `dn = false`.  Track K41: at EVERY goal, under `%next` `+none-equivalent`,
+    -- then `p` at the goal itself or `+collapse-lazy-atom` at the soft map (`linkS_cla`, `claS_res`)
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
     refine ⟨fun gs hi => crxts_congr (R := fun _ => threeM MS collapseLazyAtomLS (runLCS2 env snd msup p))
       (by rw [runLCS2_n3])
-      (linkM_S.1 (linkM_three MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal hng
-        (fun r o s' hi' => (IHp _).1 s' hi') gs hi)), fun gs nex gs1 hi h => ?_⟩
+      (linkM_S.1 (linkM_three MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal
+        (fun laz th _ => ⟨linkS_cla h7 laz th, claS_res laz th⟩)
+        (fun r o s' hi' => (IHp _).1 s' hi') gs hi (fun laz th _ _ => (IHp goal).1 gs hi))), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n3] at h
-    exact res_threeM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal hng
+    exact res_threeM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal
+      (fun laz th _ => claS_res laz th) (fun laz th _ _ s nex s' hi' e => (IHp goal).2 s nex s' hi' e)
       (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
   | Nomm.cons p q, dn, msup, ⟨hp, hq⟩, goal, hg => by
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
