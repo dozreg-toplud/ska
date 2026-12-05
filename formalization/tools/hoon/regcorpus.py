@@ -671,7 +671,29 @@ MUTUAL_CASES = [
     ('mu3', ('[i=@ j=*]', _MS + '(ev:c s)')),
     ('mu4', ('[i=@ j=*]', _MS + '(od:c s)')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES:
+# The set `mutsoft` (track X12 aim 1, 2026-12-05): a SOFT call BETWEEN members of a multi-bell SCC
+# (mu3, mu4 made none: there each member reads its argument's part on one path only, so the final
+# shapes take it whole).  Here the callee reads a part on EVERY path and the caller passes an atom
+# (or a part of its own subject) for it: `sof` holds at the member callee in the `%done` pass
+# (`+callee-need` reads `map-local`, the sweeps' shape; `+callee-sure` the sweeps' `sure.cache`).
+# mx1, mx2: od -> ev in a tail position, poked through ev / od; mx3: the same call in a cons (not a
+# tail call, `%call`); mx4: three members ev -> od -> th -> ev; mx5, mx6: ev -> od, od's need of `j`
+# split by passing it on, with and without a kept hint in od's argument.
+def _mx(*arms):
+    return ('=/  c\n        =>  +\n        |%\n' +
+            ''.join('        ++  %s  |=(t=[i=@ j=*] ^-(* %s))\n' % a for a in arms) + '        --\n      ')
+_EV = ('ev', '?:(=(0 i.t) -.-.j.t (od (dec i.t) -.j.t))')
+_EV5 = ('ev', '?:(=(0 i.t) -.-.j.t (od (dec i.t) [-.j.t 0]))')
+MUTSOFT_CASES = [
+    ('mx1', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('mx2', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(od:c s)')),
+    ('mx3', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t [7 (ev (dec i.t) 5)])')) + '(ev:c s)')),
+    ('mx4', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (th (dec i.t) j.t))'),
+                              ('th', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('mx5', ('[i=@ j=*]', _mx(_EV5, ('od', '?:(=(0 i.t) -.j.t (ev (dec i.t) ~>(%bout j.t)))')) + '(ev:c s)')),
+    ('mx6', ('[i=@ j=*]', _mx(_EV5, ('od', '?:(=(0 i.t) -.j.t (ev (dec i.t) j.t))')) + '(ev:c s)')),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES + MUTSOFT_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
@@ -679,6 +701,7 @@ MEAN = [n for n, _ in MEAN_CASES]
 ORDER = [n for n, _ in ORDER_CASES]
 CALL = [n for n, _ in CALL_CASES]
 MUTUAL = [n for n, _ in MUTUAL_CASES]
+MUTSOFT = [n for n, _ in MUTSOFT_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
