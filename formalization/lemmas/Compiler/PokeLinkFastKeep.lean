@@ -70,7 +70,7 @@ theorem cacheGood_fast {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap 
   · exact h
   · exact
       { sureMap := IsMap.nil
-        sureKeys := fun kn => ⟨fun ⟨_, hv⟩ => absurd hv Get_atom, fun ⟨b, s, _, hb⟩ => by simp [e] at hb⟩
+        sureKeys := fun b => ⟨fun ⟨_, hv⟩ => absurd hv Get_atom, fun ⟨s, hb⟩ => by simp [e] at hb⟩
         inlMap := IsMap.nil
         inlKeys := fun _ _ hv => absurd hv Get_atom
         sccs := h.sccs
