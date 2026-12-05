@@ -10,7 +10,7 @@ code keys at the last state; end-code 0: not printed by that run).  A difference
 Runs (from formalization/tools/hoon; OUT a scratch directory; each through heavy.sh):
   sets   coldsure.py --reg OUT sets; heavy.sh 4G env RUNHOON_LIB=OUT/lib.hoon runhoonreg.sh OUT/test.hoon 3000  (73 s)
   aim3   coldsure.py --reg OUT aim3; the same (25 s)
-  mix    coldsure.py --reg OUT mix; the same with 5400
+  mix    coldsure.py --reg OUT mix; the same with 5400 (12.5 min)
   seq1, seq2   tabdump.py --seq SEQ; coldsure.py --seq SEQ OUT; heavy.sh 4G runhoonreg.sh OUT/cs1.hoon 3000 (25 s), cs2 (15 s)
   brk    coldsure.py --reg OUT regsmall,mutsoft,dm1 --break (LIVENESS: the cold side under a driver for dec's ring)
   coldsure.py --sum NAME=OUT/out.txt ..
@@ -95,6 +95,12 @@ seq2       ce0                 2       7       7       7       7     0      0   
 seq2       cf0                 2       7       7       7       7     0      0     0      6        5         5
 total: 31 histories, 164 states, 1161 (state, key) pairs; need equal at 1161, sure equal at 1161, whole straight equal at 1149; sure keys without nary 0, nary keys without sure 0; cold compiles 1008, crashed 0; difference records 0
 
+run        history        states    keys   need=   sure=  whole= extra nosure crash   cold end-keys  end-code
+mix        mix-f             149   29342   29342   29342   29342     0      0     0  27825      372       397
+mix        mix-r             149   26901   26901   26901   26901     0      0     0  24516      369       396
+mix        mix-j             370   88944   88944   88944   88944     0      0     0  20459      397       397
+total: 3 histories, 668 states, 145187 (state, key) pairs; need equal at 145187, sure equal at 145187, whole straight equal at 145187; sure keys without nary 0, nary keys without sure 0; cold compiles 72800, crashed 0; difference records 0
+
 LIVENESS (--break: need and sure MUST differ at callers of dec; differences are counted, not printed)
 run        history        states    keys   need=   sure=  whole= extra nosure crash   cold end-keys  end-code
 brk        regsmall-f         21     579     296     441     296     0      0     0    579       55        60
@@ -109,3 +115,5 @@ stable.hoon's commands, which settles rings (`+ska-cole-settle`): the old entrie
 compile through `%jmf` (stable.hoon's "equal only up to rings"); their needs and sure entries are equal.  In
 `brk` the cold side reads a driver for dec's ring where the state has none: need differs at 718 pairs, sure at
 266, so the comparison sees both fields.
+`mix-j`: the `[%jets ..]` with dec's driver after 74 cases deletes 108 of 207 keys, the `[%jets ~]` after
+the last case 88 of 266; the `%dire` step then compiles every key (397 = code).
