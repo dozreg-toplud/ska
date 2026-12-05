@@ -8140,6 +8140,17 @@ import only its theorems.  So:
          LEFT: the STATIC side of the two forms (`softForm`, `softChain_form`'s per-call fact,
          `SoftCallStat` / `OneStat` / `OneTabCls` at a keyed callee, the twins, the gate): the four
          counts of `cov.py` are unchanged.
+         2026-12-05 (K50): THE STATIC SIDE IS DONE.  `softForm` has the keyless direct call at any
+         `p`, `q` (parts at the flag `false`) and the call with an ATOM memo key at `[%0 1]`,
+         `[%1 f]`; `SoftCallStat` (and the soft disjunct of `OneTabCls`) asks one conjunct more,
+         "the callee of a call that is not `[%2 [%0 1] [%1 f]]` is not pure"; `softChain_form`'s
+         per-call fact is over `(ms, p, q, c, key)`; `softCallOk_one` and `softCallOk_of_stepK`
+         are at any `p`, `q` and any key that is not a cell.  THE DROPPED CALL AT A KEY IS INSIDE
+         (executed first: `~+` around a pure callee whose product is not used, inputs `v5`, `v6`
+         of reports-2026-12-05/track-K50.md; `comp_run_n2_softDrop` at any key, the clause of
+         `SoftChainOk2` one conjunct shorter).  OUTSIDE the shape, nothing having executed them:
+         a key at other `p`, `q`, a CELL key, a pure callee at other `p`, `q`.  The corpus
+         reaches none of the three.
        (8) 2026-12-01 (I5): THE LEAF `scc` (`Glue/SccLeaf.lean`).  Two findings.  F1: THE FINAL
        PASS PESSIMIZES (`tools/hoon/pessfinal.py`, cases `r4-9`, `r5-57`): on `%done` with
        `need-pessimized` other than `need-new`, `member` puts `(finish `need-pessimized)`, the
