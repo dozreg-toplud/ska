@@ -903,6 +903,28 @@ for _n, _c in NEVER_CASES + HOT_CASES + UNREACH_CASES:
 NEVER = [n for n, _ in NEVER_CASES]
 HOT = [n for n, _ in HOT_CASES]
 UNREACH = [n for n, _ in UNREACH_CASES]
+# The set `cold` (track X15, 2026-12-05, TEST ONLY): the inputs of the histories of `coldsure.py` (is every
+# `nary.cache` / `sure.cache` entry of a reached state the cold compile's?).  `xk1`..`xk4`: the loop of `_LOP`
+# called with three different knowledges of its sample (`xk2` is `ur4` without the memo key, so the SCC `ur4`
+# leaves analysed and uncompiled is the one `xk2` compiles), and one root calling two of them.  `xd1`: the SCC
+# of `mx1` / `ur3` called with `j` known.  `xz8`, `xz10`: the outside callee `zz` of `sw8` / `sw10` (first
+# compiled inside the `%may` sweep of `ev`, `od`) poked directly with the same sock.  `xa1`: `dec` and `add`
+# with one argument known.
+XCORE = _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))'))
+COLD_CASES = [
+    ('xk1', (_T, _LOP + '(lop s)')),
+    ('xk2', (_T, _LOP + '(lop [i.s 5 k.s])')),
+    ('xk3', (_T, _LOP + '(lop [i.s j.s 7])')),
+    ('xk4', (_T, _LOP + '[(lop s) (lop [i.s 5 k.s])]')),
+    ('xd1', ('[i=@ j=*]', XCORE + '(ev:c [i.s 5])')),
+    ('xz8', ('[i=@ j=*]', _smz(_EV, ('od', '?:(=(0 i.t) (zz i.t 0) (ev (dec i.t) 5))')) + '(zz:c [i.s 0])')),
+    ('xz10', ('[i=@ j=*]', _smz(_EV, ('od', '?:(=(0 i.t) [(zz i.t 0) 7] (ev (dec i.t) 9))')) + '(zz:c [i.s 0])')),
+    ('xa1', ('[@ @]', '[(dec -.s) (add -.s 7)]')),
+]
+for _n, _c in COLD_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+COLD = [n for n, _ in COLD_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 

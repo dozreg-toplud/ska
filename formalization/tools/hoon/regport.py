@@ -37,7 +37,7 @@ import sys
 
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, D)
-from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT, ZERO, FINISH, SWEEP, LATER, NEVER, HOT, UNREACH  # noqa: E402  (read only)
+from regcorpus import CASES, DEFAULT, SOFT, MEAN, ORDER, CALL, MUTUAL, MUTSOFT, ZERO, FINISH, SWEEP, LATER, NEVER, HOT, UNREACH, COLD  # noqa: E402  (read only)
 
 SETS = {
     'small': ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2'],
@@ -58,6 +58,7 @@ SETS['later'] = LATER  # track X13: a sweep that changes what a later sweep find
 SETS['never'] = NEVER  # track X14: the cells no record met (%11 other atom, %mean computed trap sound, %6 kerf big)
 SETS['hot'] = HOT  # track X14: a hot jet callee (run with sccreal.py --hot)
 SETS['unreach'] = UNREACH  # track X14: calls whose callee the pill never compiles, the callee not trivial
+SETS['cold'] = COLD  # track X15: the inputs of coldsure.py's histories (one loop at three knowledges, zz poked directly)
 SETS['mean5'] = [n for n in MEAN if n != 'm6']  # track X11: `mean` without m6 (its keys are the closure of mug) for the table guards
 
 #  driver -> the face of its case list, the item made from `nam`, `sub`, `fol` (the tagged

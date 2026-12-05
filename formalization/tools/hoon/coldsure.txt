@@ -1,0 +1,111 @@
+coldsure.txt (track X15, 2026-12-05, TEST ONLY): the statement (H) behind `GateLeaves.agree0`, executed after
+every poke.  At a state reached by pokes, at every key `b` of `nary.cache`: the need of the entry and the entry
+of `sure.cache` are those of a COLD compile at the state's own tables (`+compile-scc` of `b`'s SCC on
+`*comp-cache`, the same `long-ska` and `jets-hot`); and every key of `sure.cache` is a key of `nary.cache`.
+Columns: states (pokes), keys ((state, key) pairs checked), need= / sure= (equal to the cold compile's),
+whole= (the whole straight equal: information only), extra (sure keys without nary), nosure (nary keys
+without sure), crash (cold compiles that crashed), cold (cold compiles run), end-keys / end-code (nary /
+code keys at the last state; end-code 0: not printed by that run).  A difference record would be a FINDING.
+
+Runs (from formalization/tools/hoon; OUT a scratch directory; each through heavy.sh):
+  sets   coldsure.py --reg OUT sets; heavy.sh 4G env RUNHOON_LIB=OUT/lib.hoon runhoonreg.sh OUT/test.hoon 3000  (73 s)
+  aim3   coldsure.py --reg OUT aim3; the same (25 s)
+  mix    coldsure.py --reg OUT mix; the same with 5400
+  seq1, seq2   tabdump.py --seq SEQ; coldsure.py --seq SEQ OUT; heavy.sh 4G runhoonreg.sh OUT/cs1.hoon 3000 (25 s), cs2 (15 s)
+  brk    coldsure.py --reg OUT regsmall,mutsoft,dm1 --break (LIVENESS: the cold side under a driver for dec's ring)
+  coldsure.py --sum NAME=OUT/out.txt ..
+
+run        history        states    keys   need=   sure=  whole= extra nosure crash   cold end-keys  end-code
+sets       regsmall-f         21     579     579     579     579     0      0     0    579       55         0
+sets       regsmall-r         21     689     689     689     689     0      0     0    689       55         0
+sets       soft-f             19     397     397     397     397     0      0     0    397       39         0
+sets       soft-r             19     397     397     397     397     0      0     0    397       39         0
+sets       mean-f              7     107     107     107     107     0      0     0    107       46         0
+sets       mean-r              7     232     232     232     232     0      0     0    232       46         0
+sets       order-f             3      13      13      13      13     0      0     0     13        7         0
+sets       order-r             3      10      10      10      10     0      0     0     10        6         0
+sets       call-f             38    2009    2009    2009    2009     0      0     0   1870       94         0
+sets       call-r             38    1690    1690    1690    1690     0      0     0   1639       94         0
+sets       mutual-f            5      32      32      32      32     0      0     0     26       11         0
+sets       mutual-r            5      31      31      31      31     0      0     0     25       10         0
+sets       mutsoft-f           7      69      69      69      69     0      0     0     50       19         0
+sets       mutsoft-r           7      79      79      79      79     0      0     0     55       20         0
+sets       zero-f             19     443     443     443     443     0      0     0    443       43         0
+sets       zero-r             19     441     441     441     441     0      0     0    441       43         0
+sets       finish-f            5      36      36      36      36     0      0     0     36       13         0
+sets       finish-r            5      40      40      40      40     0      0     0     40       13         0
+sets       sweep-f            11     178     178     178     178     0      0     0    168       35         0
+sets       sweep-r            11     228     228     228     228     0      0     0    194       35         0
+sets       later-f             3      16      16      16      16     0      0     0      9       10         0
+sets       later-r             3      17      17      17      17     0      0     0      9       10         0
+sets       never-f             7      68      68      68      68     0      0     0     68       17         0
+sets       never-r             7      68      68      68      68     0      0     0     68       17         0
+sets       unreach-f           6      36      36      36      36     0      0     0     31       10         0
+sets       unreach-r           6      32      32      32      32     0      0     0     30       10         0
+aim3       dm1                10      61      61      61      61     0      0     0     25       10        10
+aim3       dm2                10      64      64      64      64     0      0     0     25       10        10
+aim3       dm3                10      63      63      63      63     0      0     0     25       10        10
+aim3       dm4                 6      23      23      23      23     0      0     0     17        7         7
+aim3       dm5                 5      16      16      16      16     0      0     0     11        6         6
+aim3       dm6                 5      25      25      25      25     0      0     0     22        9        13
+aim3       dk1                10      89      89      89      89     0      0     0     84       17        18
+aim3       dk2                10      97      97      97      97     0      0     0     91       16        17
+aim3       dz1                 5      41      41      41      41     0      0     0     35       14        16
+aim3       dz2                 5      32      32      32      32     0      0     0     28       12        14
+aim3       dz3                21     369     369     369     369     0      0     0     47       21        21
+aim3       dl1                10      71      71      71      71     0      0     0      9       10        10
+aim3       dl2                 3      17      17      17      17     0      0     0      9       10        10
+aim3       dj1                28     297     297     297     297     0      0     0     91       20        20
+aim3       dj2                17     113     113     113     113     0      0     0     41       11        11
+aim3       da1                17     138     138     138     138     0      0     0     47       15        15
+aim3       dd1                10      69      69      69      69     0      0     0     19       10        10
+total: 43 histories, 484 states, 9522 (state, key) pairs; need equal at 9522, sure equal at 9522, whole straight equal at 9522; sure keys without nary 0, nary keys without sure 0; cold compiles 8252, crashed 0; difference records 0
+
+run        history        states    keys   need=   sure=  whole= extra nosure crash   cold end-keys  end-code
+seq1       st0                 6      23      23      23      23     0      0     0     15        6         6
+seq1       st1                 6      30      30      30      30     0      0     0     28        9         9
+seq1       st2                 6      24      24      24      12     0      0     0     18        6         6
+seq1       st3                 6      40      40      40      40     0      0     0     26        9         9
+seq1       st4                 6      31      31      31      31     0      0     0     26        9         9
+seq1       st5                 6      31      31      31      31     0      0     0     26        9         9
+seq1       st6                 6      18      18      18      18     0      0     0      5        4         4
+seq1       st7                 3      12      12      12      12     0      0     0     12        6         6
+seq1       an0                 6      27      27      27      27     0      0     0     27        7         7
+seq1       an1                 6      27      27      27      27     0      0     0     27        7         7
+seq1       an2                 6      27      27      27      27     0      0     0     27        7         7
+seq1       an3                 6      27      27      27      27     0      0     0     27        7         7
+seq1       an4                 6      28      28      28      28     0      0     0     28        8         8
+seq1       an5                 6      27      27      27      27     0      0     0     27        7         7
+seq1       an6                 6      31      31      31      31     0      0     0     31        8         8
+seq1       an7                 4      13      13      13      13     0      0     0     13        5         5
+seq2       ca0                 6      67      67      67      67     0      0     0     63       21        23
+seq2       ca1                 6      69      69      69      69     0      0     0     49       20        20
+seq2       ca2                 6      81      81      81      81     0      0     0     58       24        27
+seq2       cb0                 6      63      63      63      63     0      0     0     56       18        18
+seq2       cb1                 2       9       9       9       9     0      0     0      9        6         6
+seq2       cc0                 6      63      63      63      63     0      0     0     63       18        18
+seq2       cc1                 6      63      63      63      63     0      0     0     63       18        18
+seq2       cc2                 6      63      63      63      63     0      0     0     60       18        18
+seq2       cc3                 6      63      63      63      63     0      0     0     42       18        18
+seq2       cc4                 5      45      45      45      45     0      0     0     30       15        15
+seq2       cd0                 6      64      64      64      64     0      0     0     59       19        20
+seq2       cd1                 6      69      69      69      69     0      0     0     69       20        22
+seq2       cd2                 2      12      12      12      12     0      0     0     12        8         8
+seq2       ce0                 2       7       7       7       7     0      0     0      6        5         5
+seq2       cf0                 2       7       7       7       7     0      0     0      6        5         5
+total: 31 histories, 164 states, 1161 (state, key) pairs; need equal at 1161, sure equal at 1161, whole straight equal at 1149; sure keys without nary 0, nary keys without sure 0; cold compiles 1008, crashed 0; difference records 0
+
+LIVENESS (--break: need and sure MUST differ at callers of dec; differences are counted, not printed)
+run        history        states    keys   need=   sure=  whole= extra nosure crash   cold end-keys  end-code
+brk        regsmall-f         21     579     296     441     296     0      0     0    579       55        60
+brk        regsmall-r         21     689     400     569     400     0      0     0    689       55        60
+brk        mutsoft-f           7      69      13      64      13     0      0     0     50       19        21
+brk        mutsoft-r           7      79      13      77      13     0      0     0     55       20        22
+brk        dm1                10      61      37      60      37     0      0     0     25       10        10
+total: 5 histories, 66 states, 1477 (state, key) pairs; need equal at 759, sure equal at 1211, whole straight equal at 759; sure keys without nary 0, nary keys without sure 0; cold compiles 1398, crashed 0; difference records 0
+
+Notes.  seq1 `st2`: the whole straight differs at 12 pairs from its third poke on, the first `[%jets ~]` of
+stable.hoon's commands, which settles rings (`+ska-cole-settle`): the old entries call through `%jmp`, the cold
+compile through `%jmf` (stable.hoon's "equal only up to rings"); their needs and sure entries are equal.  In
+`brk` the cold side reads a driver for dec's ring where the state has none: need differs at 718 pairs, sure at
+266, so the comparison sees both fields.
