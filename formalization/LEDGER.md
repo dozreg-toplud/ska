@@ -1879,6 +1879,24 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `SoftChainOk2` HAS A CLAUSE FOR EVERY CONSTRUCTOR; `ScanNomm` AND `softForm_of_scan` (track
+  K51, 2026-12-05, `reports-2026-12-05/track-K51.md`).  IN THE CLASS, each executed first:
+  `%12` (`linkM_ind`, `linkM_indKf`, `linkM_indTail`, `res_indM`, `indM` generalized in place
+  over `spy : Bool`; `softChain_ind`) and `%11` with a kept atom tag `%bout` / `%xray`
+  (`crxts_n11s_kept`, the M-generic `res_ckFrom` in `CompRunHintKP.lean`).  No clause of
+  `SoftChainOk2` falls through to `False` any more.
+  `Ska/ScanNomm.lean`: `ScanNomm` (a memo key only at `[%2 [%0 1] [%1 f]]`; `%10` at an axis
+  that is not 0; every other constructor by its parts) and
+  `softForm_of_scan : ∀ n dn, ScanNomm n → AtomKeys n → softForm true dn n = true`.  What
+  `softForm true true` still rejects, complete: `[%10 [0 v] q]` and a memo key at another
+  call (the scan cannot make them: lines 2671, 655, 3381; 2710, 3345) and a CELL key (the
+  compiler can: X11's `f1`, `f2`).  NOT PROVED: `ScanNomm` of the scan's output.
+  EXECUTED, NOT PROVED (scratch `track-k51/regk51.py`, `q1` to `q8`, 31 records): a keyless
+  call at other `p`, `q` with a PURE callee is dropped where its product is unused, and the
+  model agrees; `SoftCallStat`'s fourth conjunct still keeps it out (`comp_run_n2_softDrop`
+  is at `[%0 1]`, `[%1 f]` only).  An input fact: the scan inlines every leaf formula under a
+  safe formula-of-formula with no size bound (line 2570).
+  Counts of `cov.py` on `all`: 0, 0, 0, 0 (unchanged).  `full17_top` unchanged.
 - TESTS (track X11, 2026-12-05, `reports-2026-12-05/track-X11.md`; no proof, no model changed;
   NO DIFFERENCE between a model and the pill).
   (1) THE BUILT INPUTS OF K47 TO K50 ARE COMMITTED GUARDS: the registered set `call` (37
