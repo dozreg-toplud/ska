@@ -1879,6 +1879,34 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE AUDIT: WHAT IS STILL LINK-SHAPED IN THE TOP THEOREM (track K56, 2026-12-05,
+  `reports-2026-12-05/track-K56.md`: section 1 has ONE ROW PER FIELD of the six hypotheses
+  with its kind, (L) link / (T) totality / (M) fact of the models / (S) state invariant /
+  (C) contract, and its status; section 2 the link theorem per compiler function; 1.7 where
+  the table of 10.2 above is stale.  Made from statements and docstrings, no proof read.)
+  THE LINK ROWS THAT ARE NOT THEOREMS: (1) `hT.cache` (`+compile-unary` keeps `CacheOKR`):
+  open, nothing reduces it; it lacks "every pair a run adds to `nary.cache` is the soft
+  model's form" at the NESTED compiles (pieces at `RNest`: `cCBelowD_rNest`, `finW_nest`).
+  (2) `hT.fin` (`SccFinal`): a theorem from named leaves (`sccFinal_at17`, used by nothing),
+  not assembled from the table's leaves (the loop's leaves a second time at `RNest`, the
+  one-bell `SccGate`, `KindLeafAt`).  (3) under `hT.env`, `GateLeaves.agree0` (the state's
+  cache agrees with the table before the gate): no keeper over the pokes; it would be a
+  clause of the reached-state invariant and needs `hT.frame`.  EVERY OTHER GATE'S LINK IS A
+  THEOREM: `+ska-poke` and the scan, `+bake-graph`, `+register-fast`, `+scc-of`, `+inlined`,
+  `+compile-scc-in`, `+run` at every nomm with no `%10` at axis 0, `+run-shape`, the finish,
+  `+to-straight`, `+optimize` on `OptTotal`, the `%full` and `%dire` routes, the interpreter
+  and `+mock`.  NOT WIRED though proved: `hT.means` (from `PGood4.sites`), `hT.optPill` (from
+  `refTotal_on`).
+  ALSO IN THE TRACK: `Glue.tableLeaves_of_m2`: `TableLeaves.oneOut` and `.loop` at a `PGood6`
+  state with `jets-hot = ~` from `FlagsLoob`, the gate's `sof`, `LoopAnswers` and the record
+  `LoopLeft` per loop SCC (`inl`, `envIs`, `run`, `may`, `must`, `ranked`, `fdata`).  FINDING:
+  the leaf `loop` is asked at `envTab` (rings, the table at every bell, the gate's `sof`),
+  the table's own configuration `tabCfg` has `envSofT`: `henv` is not `tabOf_agree`, it lacks
+  a congruence "a member compile does not read the rings".  THE SWEEP GATES ARE AT THE
+  SWEEPS' STATES (`MaySt`, `SweepFrom`, `MustSt`; `may_roll`, `trap_loop` over `MemGateAt`):
+  the leaves `sweepMay` / `sweepMust` are asked there only.  `SweepRunTotal` at EVERY state
+  was most likely unprovable for `%must` (`fixLoop` on the fixed fuel `cf`).  Left: the
+  predicate does not see the bell (`DoneRunTotal` unchanged).
 - THE LEAVES OF THE GATE RECORD FROM NAMED TOTALITY STATEMENTS (track K55, 2026-12-05,
   `reports-2026-12-05/track-K55.md`; its 3.3 lists EVERY field of the leaf records under
   `hT.env` with its kind).  `full17_top` unchanged; the four counts stay 0 (`gate.sh k55a`).
