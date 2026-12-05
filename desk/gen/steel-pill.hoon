@@ -20,7 +20,7 @@
   !,  *hoon
   (slap !>(~) (rain /sys/hoon/hoon hon))
 ::
-;;  [%steel p=(list)]  =<  q
+!<  [%steel p=(list)]
 %+  slap  (slop !>([=_hon =_lib =_bug]) ride-our)
 !,  *hoon
 ^-  [%steel p=(list)]
