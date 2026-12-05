@@ -31,7 +31,8 @@ noncomputable def doneStep (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd �
 members done so far: the model state reached is the fold of `doneStep` over them from the state
 `s0` the pass started from, and each has in `map-local` the `FinEnt` value AT THE STATE the pass
 had reached before it (track I14; before, at some state).  The hypotheses are those of
-`csi_gate_ranked_soft2F` that its `%done` gate takes. -/
+`csi_gate_ranked_soft2F` that its `%done` gate takes.  Track K55: over the predicate `D` of the
+states at which the `%done` leaf `hcallDone` is asked (`DoneInv .. D`: its step may use `D st`). -/
 noncomputable def doneInvS2 (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun) (nout : Noun → NeedOrd) (env : CallEnv) {SC0 : Noun} {inl : Noun → Option Nomm}
     (R : GenRest → Prop) [RestOK SC0 inl R] (P : Noun → Prop) (x : GenRest) (SCC CODE JETS CALLS JH NARY CR : Noun)
@@ -40,21 +41,22 @@ noncomputable def doneInvS2 (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd 
     (hring : ∀ b, RinOk (r.env.ring b))
     (COLE : Noun) (hcs : slot? 190 (C JETS CALLS) = some COLE)
     (hcole : ∀ b : Bell, getF mugF b.toNoun COLE = some (unitNoun id (r.env.ring b)))
-    (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+    {D : St Noun NeedOrd → Prop}
+    (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc → D st →
       LoopR r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       MemDoneCallS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC x st keep
         (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
         b ML CACHE) :
     DoneInv (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env R P SCC x))
-      (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) where
+      (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) D where
   I := PassDone (FinEnt { r with laze := lazeReal xs } snd order kids) (doneStep r xs snd order kids)
   nil := passDone_nil _ _
-  step := fun s0 done st b ML CA CHG ML1 CA1 hb hR hJ hn => by
+  step := fun s0 done st b ML CA CHG ML1 CA1 hb hDs hR hJ hn => by
     obtain ⟨ML2, CA2, h1, -, hv⟩ := memDoneEnt_realS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout
       env R P SCC x RestOK.sure hS hxS (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody
       SCC CODE (C JETS CALLS) JH (C NARY CR) hcallDone
       (fun st bl ML pes => finGateS2_cole (envDoneS2 { r with laze := lazeReal xs } snd order kids st) snd hring hcs
-        hcole SCC CODE JH ML bl pes) st true b ML CA hb hR
+        hcole SCC CODE JH ML bl pes) st true b ML CA hb hDs hR
     have e := Option.some.inj (hn.symm.trans h1)
     have e2 : ML1 = ML2 := by
       simp only [Noun.cell.injEq] at e

@@ -114,7 +114,9 @@ not only at `RNest`, which is `Pf = ∅`), from the hypotheses of `csi_gate_rank
 nested sample: the side facts `LoopSide` at the start state `St.empty`, the model's ranking, the
 sweeps' leaves `SweepLeftT` (through rings, track I18), the `%done` leaf `MemDoneCallS2`, the case
 `loop`, and `henv` (the table's `env` is the model's at the members, as K's loop data ask it).  So
-the one loop link that is through rings, hints and soft calls feeds the record under `hG`.  What
+the one loop link that is through rings, hints and soft calls feeds the record under `hG`.  Track
+K55: `hcallDone` is asked at the states whose `sure` entries of the members are the callers' sure
+needs, which the final pass's states are by `henv` (`final_pass_sure_env`).  What
 it does not give: the leaves themselves at `RKD .. Pf` (`sweepMissStep_of_below` at `(P, Pf)` is
 the sweeps' callee, `LoopOwn` is still stated at `RNest`), `LoopSide` at a nested sample, `henv`. -/
 theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
@@ -128,6 +130,7 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
       SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH
         b ML CACHE)
     (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      (∀ c : Bell, c.toNoun ∈ r.scc → st.sure c.toNoun = some (env.sure c)) →
       LoopR r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       MemDoneCallS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC x st keep
         (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
@@ -145,7 +148,9 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
   obtain ⟨s, hsm, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, -⟩ :=
     csi_gate_ranked_soft2T r xs snd order kids rk nout env R P x SCC CODE JETS CALLS JH NARY CR hs.sam hs.miss hnd
       hs.cfg hs.bell hs.mem hs.fresh hs.scc hs.prog hs.envEq hs.ring COLE hs.cole hs.coleEnv hs.hot hs.set hs.code
-      hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0
+      hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0 (DoneInv.triv _ _ _ _)
+      (fun sw hsw hcov pre post e cb hcb => final_pass_sure_env _ _ _ env
+        (fun s hs b' hb' => (henv s hs b' hb').2) sw hsw hcov pre post e cb hcb)
   exact ⟨(cfgRealSS2 r xs snd order kids).scc, s, hs.cfg.scc, hsome, hout, Compiler.compileSccIn_sure_some _ _ _ s hsm,
     henv s hsm, M, NR, REST, NARYU, hLR.1.1, hLR.1.2.1, hLR.1.2.2.2, hNR, hNU, hus, hgate, m, hm⟩
 
@@ -500,7 +505,7 @@ theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [Nes
     (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) {M T : Noun}
     (hn : nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T)) :
     ∀ k v, Get M k v → FinW F st k v := by
-  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM, -⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
+  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM, -⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR) L.henv
   have e : (some (C M T) : Option Noun) = some (C M' (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, -⟩ := e

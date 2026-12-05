@@ -80,7 +80,8 @@ mk = rep(mk, '  memGate_done_real r order', '  memGate_done_realStr r order')
 # ---- csi_gate_loop_d ----
 gl = block(close, 'theorem csi_gate_loop_d ', '/-- **The gate with no model fuel**')
 gl = rep(gl, 'theorem csi_gate_loop_d ', 'theorem csi_gate_loop_dStr ')
-gl = rep(gl, 'MemGate c (LoopR bs outC nout Q)', 'MemGate c (LoopRS bs outC nout Q)', 3)
+gl = rep(gl, 'MemGate c (LoopR bs outC nout Q)', 'MemGate c (LoopRS bs outC nout Q)', 2)
+gl = rep(gl, 'MemGateAt D c (LoopR bs outC nout Q)', 'MemGateAt D c (LoopRS bs outC nout Q)')
 gl = rep(gl, '∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST)',
          '∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST)')
 gl = rep(gl, '''  have hR : LoopR bs outC nout Q st0.ml st0.sure (A 0) (C NARY CR) :=
@@ -98,7 +99,8 @@ gl = rep(gl, "NR M hNR hR'.1.1", "NR M hNR hR'.1.1.1")
 # ---- csi_gate_ranked ----
 gr = block(close, 'theorem csi_gate_ranked ', '/-! ## The consumers -/')
 gr = rep(gr, 'theorem csi_gate_ranked ', 'theorem csi_gate_rankedStr ')
-gr = rep(gr, 'MemGate c (LoopR bs outC nout Q)', 'MemGate c (LoopRS bs outC nout Q)', 3)
+gr = rep(gr, 'MemGate c (LoopR bs outC nout Q)', 'MemGate c (LoopRS bs outC nout Q)', 2)
+gr = rep(gr, 'MemGateAt D c (LoopR bs outC nout Q)', 'MemGateAt D c (LoopRS bs outC nout Q)')
 gr = rep(gr, '∃ M NR REST NARYU, LoopR bs outC nout Q s.ml s.sure M (C NR REST)',
          '∃ M NR REST NARYU, LoopRS bs outC nout Q s.ml s.sure M (C NR REST)')
 gr = rep(gr, 'csi_gate_loop_d c bs', 'csi_gate_loop_dStr c bs')

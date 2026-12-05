@@ -115,6 +115,28 @@ def MemGate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) �
         = some (C (loob (member c top b mode keep st).1) (C ML' CA')) ∧
       R (member c top b mode keep st).2.ml (member c top b mode keep st).2.sure ML' CA'
 
+/-- **The member gate at ONE `keep`, asked at the states of `D` only** (track K55): `MemGate` is
+the instance at every `keep` and `D := fun _ => True` (`MemGate.at`).  The final pass of the loop
+runs `member b %done &` at the states the model's pass goes through and at no other, so the gates
+of the loop (`fin_fold`, `fin_scc_gate`, `trap_loop`, `csf_fix_loop`, `csi_gate_loop` and the gates
+above) take their `%done` hypothesis in this form, with a `D` that holds at every state of the
+model's final pass (their `hD`).  What it buys: a fact of the final pass alone (the entries of
+`sure` are the final ones, `Glue.final_pass_sure`) is a premise of the `%done` leaf. -/
+def MemGateAt (D : St Noun N → Prop) (c : Cfg Noun N)
+    (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
+    (ctx : Noun) (top : Noun → N) (TOP : Noun) (mode : Mode) (MODE : Noun) (keep : Bool) : Prop :=
+  ∀ (st : St Noun N) (b ML CA : Noun), b ∈ c.scc → D st → R st.ml st.sure ML CA →
+    ∃ ML' CA', nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody
+        = some (C (loob (member c top b mode keep st).1) (C ML' CA')) ∧
+      R (member c top b mode keep st).2.ml (member c top b mode keep st).2.sure ML' CA'
+
+/-- `MemGate` is `MemGateAt` at every `keep` and every state. -/
+theorem MemGate.at {c : Cfg Noun N} {R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop}
+    {ctx : Noun} {top : Noun → N} {TOP : Noun} {mode : Mode} {MODE : Noun}
+    (h : MemGate c R ctx top TOP mode MODE) (keep : Bool) :
+    MemGateAt (fun _ => True) c R ctx top TOP mode MODE keep :=
+  fun st b ML CA hb _ hR => h st keep b ML CA hb hR
+
 /-- `kids` holds `c.kids` at the members: `(~(get ju kids) b)` is a set whose members are the
 kids of `b`. -/
 def KidsN (c : Cfg Noun N) (KIDS : Noun) : Prop :=
