@@ -780,6 +780,68 @@ MUTUAL = [n for n, _ in MUTUAL_CASES]
 MUTSOFT = [n for n, _ in MUTSOFT_CASES]
 ZERO = [n for n, _ in ZERO_CASES]
 FINISH = [n for n, _ in FINISH_CASES]
+# The set `sweep` (track X13 aim 3, 2026-12-05, TEST ONLY): inputs for the ZERO cells of `sweepaudit.py` (a case
+# of `+run-shape` under a goal that the committed sets compile in their SWEEPS only at an EMPTY soft set
+# `sofs.gen`).  A node is at a non-empty soft set when a soft `%2` (or `%mean`) was compiled before it in
+# `+run-shape`'s order (the formula before the subject, `r` before `q` before the test, the `q` of a `%7`
+# before its `p`).  `_zq` puts a form after the loop's soft call; `_sown` pokes the loop as `(lop s)` (the
+# root calls nothing else); `_sown2` adds `zz`, a loop that `+callee-pure` takes as pure; `_smz` is `_mx`
+# with `zz` as one more arm (outside the SCC of `ev`, `od`).  An outside callee is COMPILED by
+# `+callee-need` (first reached) after a soft call: in the `%may` sweep of a two-bell SCC whose member
+# compiled second calls the other softly (`sw7`..`sw10`: which member is compiled second follows the mugs
+# of the bells, so the constants were chosen by trying), or in the first `%must` sweep when the `%may`
+# sweep dropped the call (`sw5`: the self call's need is none in `%may`, `top` being empty).
+_SZZ = '=/  zz  |=(a=@ ?:(.=(a 0) 0 $(a 0)))\n      '
+def _sown(body):
+    return (_T, '=/  lop\n        |=  s=[i=@ j=* k=*]\n        ^-  *\n        %s\n      (lop s)' % body)
+def _sown2(body):
+    return (_T, _SZZ + '=/  lop\n        |=  s=[i=@ j=* k=*]\n        ^-  *\n        %s\n      (lop s)' % body)
+def _smz(*arms):
+    return _mx(*(arms + (('zz', '?:(.=(i.t 0) 0 $(i.t 0))'),)))
+SWEEP_CASES = [
+    # %mean with a constant trap (dec inlined), %done; %11 other cell, %next
+    ('sw1', _zq('(dec i.s)')),
+    ('sw2', _zq('[7 ~>(%x12.[i.s 0] .+(i.s))]')),
+    # a %6 under %next whose goal forks (the continuation, compiled first, reads -.x and +.x on two branches
+    # and calls the loop softly): +laze-branch (sw3), +laze-leaps and +laze-branch (sw4)
+    ('sw3', _sown('=/  x  ?:(.=(i.s 9) [k.s -.-.j.s] [-.j.s 7])\n        ?:(.=(i.s 0) -.x ?:(.=(-.j.s 8) +.x %s))' % _ZCALL)),
+    ('sw4', _sown('=/  x  ?:(.=(i.s 9) [k.s -.-.j.s] [k.s %s])\n        ?:(.=(i.s 0) -.x ?:(.=(-.j.s 8) +.x %s))' % (_ZCALL, _ZCALL))),
+    # an atom-keyed call dropped in %may, compiled first in the first %must sweep inside the soft call's argument
+    ('sw5', _sown2('?:(.=(i.s 9) ?:(.=(-.j.s 8) -.k.s -.-.j.s) $(i.s .+(i.s), j.s 5, k.s [~+(7) -.j.s]))')),
+    # a tail call of an outside callee already compiled (in %may), after the soft call
+    ('sw6', _sown2('?:(.=(i.s 9) ?:(.=(-.j.s 8) (zz i.s) -.-.j.s) %s)' % _ZCALL)),
+    # two-bell SCC, the outside callee first reached by the member compiled second in %may, after its soft
+    # call of the other: under %pick (gth inlined, its test), %done, %done with an atom key, %next
+    ('sw7', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) (gth i.t 3) (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('sw8', ('[i=@ j=*]', _smz(_EV, ('od', '?:(=(0 i.t) (zz i.t 0) (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('sw9', ('[i=@ j=*]', _smz(_EV, ('od', '?:(=(0 i.t) ~+((zz i.t 0)) (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('sw10', ('[i=@ j=*]', _smz(_EV, ('od', '?:(=(0 i.t) [(zz i.t 0) 7] (ev (dec i.t) 9))')) + '(ev:c s)')),
+]
+for _n, _c in SWEEP_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+SWEEP = [n for n, _ in SWEEP_CASES]
+# The set `later` (track X13 aim 4, 2026-12-05, TEST ONLY): a sweep that changes what a LATER sweep finds.
+# `sccloop.py`'s MEET cases `x2u` (`lt1`) and `x2d` (`lt2`) of track X2 on the registered corpus: a
+# member's entry of `sure.cache` changes between sweeps, and a later compile with `keep` set (dirty, no
+# need of the SCC changed since its last compile) meets it with what it finds (`+meet-sure`); in `lt2`
+# the meet is `none` under an entry that is a shape (the entry moves).  No committed set had `keep` set.
+_LTS = '[[a=* b=*] [c=* d=*]]'
+def _lcore(arms, root):
+    return (_LTS, '=/  c\n        =>  +\n        |%\n' + ''.join('        %s\n' % a for a in arms) + '        --\n      (%s:c s)' % root)
+LATER_CASES = [
+    ('lt1', _lcore(['++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y -.a.s a.s -.b.s b.s c.s d.s]))',
+                    '++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) c.s (r s))))',
+                    '++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.b.s =+(y=(q s) =+(z=(p s) [y z -.a.s a.s b.s c.s d.s]))))'], 'p')),
+    ('lt2', _lcore(['++  p  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(r s) [y a.s b.s c.s d.s]))',
+                    '++  q  |=(s=[[a=* b=*] [c=* d=*]] =+(x=-.a.s ?:(.=(d.s 0) (t s) (r [[b.s a.s] [c.s d.s]]))))',
+                    '++  r  |=(s=[[a=* b=*] [c=* d=*]] =+(y=(q s) =+(z=(p s) [y z a.s b.s c.s d.s])))',
+                    '++  t  |=(s=[[a=* b=*] [c=* d=*]] ?:(.=(c.s 0) -.b.s (q [[b.s a.s] [c.s d.s]])))'], 'p')),
+]
+for _n, _c in LATER_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+LATER = [n for n, _ in LATER_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
