@@ -96,6 +96,13 @@ OneTabCls cf L COLE h b e nm (`Glue/OneStatTab.lean`; OneCls asks it at every no
                                               (K38: the value of the table's test is no longer asked here)
 
 ==== 1. The member side on the registered corpus: cov.py --sum all=all.out regsmall=all.out:=regsmall hoon=all.out:-u made=all.out:+u
+EVALUATED AGAIN by track K51, 2026-12-05, after the soft shape grew (`softForm`: `[%12 p q]` with its parts at the flag
+`false`; a KEPT `%11` with an atom tag, `%bout` / `%xray`, where `kp` holds; the twins `soft_form` of `regone.py` and the Hoon
+text of `gatetab.py`, whose switch is a `?-` under `--kept` since every case of `nomm` has a line): `gate.sh k51a`, 81 s and
+27 s.  NOTHING MOVED: every evaluation is K50's byte for byte (in `loopscc` / `loopmem` two note lines come in another order),
+so the bodies below are K50's.  Outside on `all`: `OneStat` 0 of 496, `MemDoneStat` 0 of 554, `SweepStat` 0 of 1,768,
+`OneTabCls` 0 of 1,651; the Hoon twin and the Python twin agree (the one DISAGREEMENT line is X8's old `covmin` print, as before).
+The corpus `all` holds no `%12` and no kept atom hint in a nomm that was outside, so the wider class moves no count there.
 (`regsmall` is the prefix of `all`: the same states; `hoon` the 17 hoon.hoon cases with the boot, `made` the 9 made ones)
 
 == all (all.out), two equal evaluations, the first kept

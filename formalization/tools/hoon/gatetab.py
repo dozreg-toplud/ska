@@ -264,6 +264,12 @@ if KEPT:
               '        ==\n')
     assert GATE_PRINT.count(OLD11S) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11S, NEW11S)
+    # track K51: with `%12` in the base text and `%mean` under `--kept` every case of `nomm` has a line, so the
+    # default of the `?+` is never reached (hoon: mint-vain); under `--kept` the switch is a `?-`
+    OLDSW = '    ?+    n  |\n        [%3 *]   $(dn |, n p.n)\n'
+    NEWSW = '    ?-    n\n        [%3 *]   $(dn |, n p.n)\n'
+    assert GATE_PRINT.count(OLDSW) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLDSW, NEWSW)
     # track K43: with `kp` a `%6` is of the shape under `%next` too (`(dn || kp)`), its three parts
     # at the flag of the whole
     OLD6 = '        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))\n'
