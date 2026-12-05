@@ -44,6 +44,9 @@ keyless direct call, and in the soft class no value (track K38; it asked `&`).  
   IN  (hinted)   `hint`, and every print (2) of its compiles with no key has sof `|`
   IN  (soft)     `soft`
   OUT            otherwise (a soft call in a nomm that is not of the soft shape, or no class)
+  (track K53: `OneTabCls` is the soft class alone, and the hinted class is inside it by the
+  theorem `Glue.oneTabCls_of_hinted`: with `--kept` `hint` implies `soft`, so the tally above is
+  "IN iff `soft`" and "hinted" is a sub-count; the value of the test is no longer part of the class)
   not compiled   `dir` > 0 and the run compiled the bell nowhere at `mono` `|` (its test was not
                  pushed: the class is decided by shape only, `hint` / `soft` are printed)
 

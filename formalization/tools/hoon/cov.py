@@ -29,8 +29,16 @@ Usage (from formalization/tools/hoon; OUT any directory, B the library):
       [%x8g func c rin skel]  per one-bell row (`%one` / `%oops`): the skeleton (regone.py's walk,
       `S := [c ~ ~]`) of the nomm `+inlined` returns for `c` at the gate's cache
 
-A pair is OUTSIDE a class when an evaluated conjunct fails in every disjunct.  The FIRST failing
-conjunct of each disjunct is reported, in the order of the Lean definition (HintAll's two
+TRACK K53: `OneStat` AND `OneTabCls` ARE ONE CLASS EACH, the soft class (the Lean definitions lost
+their first disjunct; the hinted class is inside as a theorem, `Compiler.oneStat_of_hinted`,
+`Glue.oneTabCls_of_hinted`), and the need the soft class asks at a direct call is the one the call
+reads (`memoNeed`: nothing at a CELL memo key).  So a pair is OUTSIDE when an evaluated conjunct of
+the soft class fails.  The hinted class is still evaluated and counted as a sub-count ("hinted"),
+and a pair in the hinted class and outside the soft one is printed as a DISAGREEMENT (the theorem
+says there is none).
+
+A pair is OUTSIDE a class when an evaluated conjunct of it fails.  The FIRST failing
+conjunct of the class and of the hinted sub-class is reported, in the order of the Lean definition (HintAll's two
 predicates are one conjunct; the calls of a compile are not matched to its nodes, so a failure
 inside HintAll is named by its kind).  The conjuncts and how each is evaluated: section 0 of
 `cov.txt` (static from the skeleton; per call from the prints of `regone.py` (`%x4c`, `%x4d`, the
@@ -75,8 +83,10 @@ def gatelib(src):
 
 # ---------------------------------------------------------------- OneStat, conjunct by conjunct
 def onestat(nm, dyn, drop, member, ends):
-    """(inside?, first failing conjunct of the hinted disjunct, of the soft disjunct, not-evaluated
-    conjuncts).  `member(c)`: the callee is in the SCC `S`; `ends`: an end table was printed."""
+    """(inside?, first failing conjunct of the hinted class, of `OneStat` (the soft class), not-evaluated
+    conjuncts).  `member(c)`: the callee is in the SCC `S`; `ends`: an end table was printed.
+    Track K53: inside is "the soft class holds" (the definition is that class; the hinted class is
+    inside it by `oneStat_of_hinted`, and is evaluated for the sub-count and the cross-check)."""
     ns = R1.nodes(nm)
     calls = [x for x in ns if x[0] == 'n2' and x[3] is not None]
     means = [x for x in ns if x[0] == 'mean']
@@ -179,8 +189,11 @@ def onestat(nm, dyn, drop, member, ends):
         d2 = one_call_ok()
     # track K52: `SoftCallStat` asks nothing of the purity of a callee any more (K50's last conjunct is gone:
     # the dropped call is linked at any `p`, `q`)
+    # track K53: the need is `memoNeed k (envb.need c)`: nothing is asked at a CELL memo key (key 2)
     if d2 is None:
         for d in dyn + drop:
+            if d['key'] == 2:
+                continue
             if not need_at(d['c'], d['end']):
                 d2 = 'SoftCallStat: a need at the callee'
                 break
@@ -209,7 +222,7 @@ def onestat(nm, dyn, drop, member, ends):
                     break
             else:
                 ne.add('M: `D c` and a need at the trap of a `%mean` with no constant (its table entry is not printed)')
-    return (d1 is None or d2 is None), d1, d2, ne
+    return (d2 is None), d1, d2, ne
 
 
 # ---------------------------------------------------------------- reading a run of the member side
@@ -346,8 +359,12 @@ def summ(args):
                 res.append(c)
             out = [c for c in res if not c['ins']]
             P('%s: pairs %d, inside %d (hinted %d, soft only %d), OUTSIDE %d' % (
-                cname, len(res), len(res) - len(out), sum(1 for c in res if c['d1'] is None),
+                cname, len(res), len(res) - len(out), sum(1 for c in res if c['d1'] is None and c['d2'] is None),
                 sum(1 for c in res if c['d1'] is not None and c['d2'] is None), len(out)))
+            bad = [c for c in res if c['d1'] is None and c['d2'] is not None]
+            if bad:     # track K53: `oneStat_of_hinted` says the hinted class is inside the soft one
+                P('  DISAGREEMENT with `oneStat_of_hinted`: %d pairs in the hinted class and outside the soft one (%s)' % (
+                    len(bad), bad[0]['d2']))
             if kind == 'mem':
                 mm = [c for c in res if c['nmem'] > 1]
                 P('  at members of MULTI-MEMBER SCCs: pairs %d, inside %d, outside %d; calls to a member %d (sof & %d)' % (
@@ -465,7 +482,7 @@ def gate(args):
             keyed = [x for x in calls if x[3][0] != 0]
             if keyed:
                 ne['a table need at a memo-keyed callee (`hintKeyBells`)'] += 1
-            # hinted disjunct
+            # the hinted class (track K53: a sub-class, `oneTabCls_of_hinted`; the class is `d2`)
             d1 = None
             if not R1.hint_ok_m(nm):
                 d1 = 'HintOkM'
@@ -487,13 +504,16 @@ def gate(args):
                     ne['a table need at a callee of the soft class'] += 1
             r['d1'], r['d2'] = d1, d2
             r['size'] = len(ns)
-            if d1 is None:
+            # track K53: inside is the soft class; "IN hinted" counts its pairs in the hinted sub-class
+            if d2 is None and d1 is None:
                 res['IN hinted'] += 1
             elif d2 is None:
                 res['IN soft'] += 1
             else:
                 res['OUT'] += 1
                 grp[(d1, d2)].append(r)
+                if d1 is None:
+                    ne['DISAGREEMENT with `oneTabCls_of_hinted`: in the hinted class and outside the soft one'] += 1
             # track K37: `gatetab.py --kept`'s `hint` tests `meanKonst` at every `%mean` too
             # track K44: its `soft` tested it too; track K46: `soft` is the shape alone again (the soft
             # disjunct's `M` is "a constant or a table need at the trap", whose second half no print has)
@@ -506,9 +526,7 @@ def gate(args):
           'IN soft %d, OUTSIDE %d (gatetab.py --kept would say OUT %d)' % (
               len(ones), len({r['c'] for r in ones}), len({r['func'] for r in rows}),
               sum(1 for r in rows if r['kind'] == 'loop'), res['IN hinted'], res['IN soft'], res['OUT'],
-              sum(1 for r in ones if r['kind'] == 'one' and not (
-                  (r['hint'] and not any(s for (k, s) in sofs.get(r['c'], []) if k)) or
-                  r['soft']))))
+              sum(1 for r in ones if r['kind'] == 'one' and not r['soft'])))
         for (d1, d2), g in sorted(grp.items(), key=lambda kv: -len(kv[1])):
             m = min(g, key=lambda r: r['size'])
             P('  %4d  hinted: %s | soft: %s' % (len(g), d1, d2))
