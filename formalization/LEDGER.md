@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `%3`, `%4`, `%5` ARE IN THE SOFT CLASS AT EVERY GOAL; EVERY ARM OF `%6` UNDER `%next` IS LINKED
+  AT A SOFT MAP (track K41, 2026-12-05, `reports-2026-12-05/track-K41.md`; its section 8 is the
+  current table of `+run` cases with no link at a soft map, 3.6 what is left of `%6`).  `%3`
+  under `%next`: `linkM_three`, `res_threeM` at every goal (`hng` became the link of the arm
+  `hcla`, plus `hg`: `p` at the goal itself where `+none-equivalent` says yes).  `%5` under
+  `%next`: the head on `M : RunSt` at every goal (`fiveHeadM`, `linkM_fiveHead`,
+  `res_fiveHeadM`; `linkS_fiveHead`, `fiveHeadS_res` lose `hng`).  The clauses of `%3`, `%5` in
+  `softForm` / `SoftChainOk2` lose `dn`: the flag is read by `%6` alone.  `ClaAt` asks its
+  invariant at any `Gen` (a stronger premise of an inner lemma).  Arms of `%6` under `%next`:
+  `sfk_gate` (`+soft-fork` at any answer of `soft.gen` and of `+sound`; `sfk_all` its instance),
+  `cr6tk_gate` (the test of `+kerf`; `cr6tk_eq` its instance), `comp_softForkS`, `cr6tkS`.
+  CORRECTION of the K39 / K40 tables: `+leap`, `+fork`, `+sect` were NOT missing at a soft map
+  (`lp6_leap`, `comp_fork_all`, `comp_sect` hold at any rest); only `+soft-fork` was.  Counts of
+  `cov.py` on `all`, outside: `OneStat` 12 of 496, `MemDoneStat` 68 of 554, `SweepStat` 0 of
+  1,768, `OneTabCls` 34 of 1,651 (fresh gate runs; the Hoon twin and the Python twin of the
+  shape agree at all 1,651 pairs; the gate run takes 85 s, `scratch-2026-12-05/track-k41/gate.sh`;
+  `cov.txt` regenerated).  No count moved in this track (`%3`, `%5` under `%next` open 0 pairs
+  alone).  LEFT: the CASE `%6` under `%next` itself (`sixNextLCS` on `M : RunSt`, four branches,
+  its `GRes`, the clause with `SoundAt` and `Bake.NoAx0` of `q`, `r`: track K42), the unsafe
+  clue, `%mean`, three forms of `%2`.
 - THE RAW INVARIANT OF `optTotal_of_inv` EXECUTED ON REAL CODE: TWO CLAUSES FAIL; `hO` IS
   APPLIED AT ONE PLACE (track O3, 2026-12-05, `reports-2026-12-05/track-O3.md`; rows 8, 11, 22
   of 10.2).  THE TEST (`checks/Ska/RawInvRegCheck.lean`, 25 s): `StInv ∧ DInvR ∧ ReadsIn`, from
