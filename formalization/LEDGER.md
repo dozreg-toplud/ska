@@ -1879,6 +1879,31 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `%6` UNDER `%next` AND THE UNSAFE CLUE ARE IN THE SOFT CLASS (tracks K42, K43, 2026-12-05,
+  `reports-2026-12-05/track-K42.md`, `track-K43.md`; K43's section 8 is the current table of
+  `+run` cases with no clause).  K42: THE CASE `%6` under `%next` on `M : RunSt` and at a soft
+  map, with its `GRes`, each branch stated once and the soft model's text its instance
+  (`linkM_sixNextSimple`, `linkM_sixKerf`, `linkM_sixLeap`, `linkM_sixNextFork`, `sixNextM`,
+  `linkM_sixNext` at fuel `n + 3` with three explicit levels, `sixNextLCS_eq`, `linkS_sixNext`;
+  new files `Compiler/CompRunStSixNext.lean`, `CompRunStSixFork.lean`, `CompRunStSixAll.lean`).
+  The T proofs of the case are kept as twins (K42 3.4: cleanup).  K43: EXECUTED FIRST on
+  registered runs made for it (scratch `track-k43/regx.py`; the committed registered guards
+  held no soft call beneath a `%6` under `%next` and no such hint): 6, 13 and 9 records with the
+  three cases, no difference.  THE CLAUSES: `SoftChainOk2` lost the parameter `region`
+  (`comp_run_softChain2` holds at every region); its `%6` clause is `(dn = true ∨ (SoundAt q ∧
+  SoundAt r)) ∧ p, q, r at dn` (`Bake.NoAx0` of the branches is a theorem of the class:
+  `noAx0_softChain`, `noAx0_safe`); the dropped `%11` clue is `safeNomm h ∨ member at false`
+  (`linkM_n11d_nd`, `Compiler/CompRunStHintD.lean`); a `%mean` clause for the constant trap with
+  its case (`cmRest_of`, `res_cmFrom`), NOT yet in `softForm` (no static source: the soft
+  disjunct of `OneStat` asks nothing of a `%mean`; K44).  `softForm` only grew (`softForm_mono`).
+  Counts of `cov.py` on `all`, outside, K41 → K43: `OneStat` 12 → 9 of 496, `MemDoneStat`
+  68 → 24 of 554, `SweepStat` 0 of 1,768, `OneTabCls` 34 → 27 of 1,651 (fresh gate runs, twins
+  agree).  LEFT: `%mean` (18 member pairs alone, 8 one-bell; computed trap missing on both
+  sides), `%2` with a memo key 3, `%2` indirect 2, a direct `%2` of another formula 1.  KNOWN
+  BREAKAGE at this commit: the manifest row `runr` FAILS (`AssertionError: ('CompRunRSixF.lean',
+  'runsimp', 1, 0)`): K42 rewrote the proof of `six_f_runs`, a template of `tools/gen/runr.py`,
+  and did not run the manifest; the generated `CompRunRSixF.lean` is stale, the build is green.
+  K44 aim 0 repairs it.  `crxts_n11d_drop` has no caller any more.
 - TOTALITY OF `+optimize` WITHOUT THE BRACKET; `+alias` CRASHES ON AN UNDEFINED JUMP ARGUMENT
   (track O4, 2026-12-05, `reports-2026-12-05/track-O4.md`; rows 3, 5, 11, 22 of 10.2).
   PROVED: `optTotal_of_inv (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn
