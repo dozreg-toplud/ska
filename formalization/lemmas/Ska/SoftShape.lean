@@ -51,7 +51,7 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
   | dn, Nomm.n6 p q r => dn && softForm kp true p && softForm kp dn q && softForm kp dn r
   | dn, Nomm.n5 p q => dn && softForm kp false p && softForm kp false q
   | dn, Nomm.n3 p => dn && softForm kp false p
-  | dn, Nomm.n4 p => dn && softForm kp false p
+  | _, Nomm.n4 p => softForm kp false p
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
   | _, Nomm.n0 _ => true

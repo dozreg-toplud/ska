@@ -314,9 +314,9 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     obtain rfl : dn = true := h.1
     exact And.intro rfl (softChain_form hP hQ hK hS p false msup hs h.2 hq)
   | Nomm.n4 p, dn, msup, hs, h, hq => by
-    simp only [softForm, Bool.and_eq_true] at h
-    obtain rfl : dn = true := h.1
-    exact And.intro rfl (softChain_form hP hQ hK hS p false msup hs h.2 hq)
+    -- K40: `%4` of the shape stands at either flag (under `%next` `+collapse-lazy-atom` at the soft map)
+    simp only [softForm] at h
+    exact softChain_form hP hQ hK hS p false msup hs h hq
   | Nomm.n5 p q, dn, msup, hs, h, hq => by
     -- K38: `%5` of the shape stands at the flag `true`, its parts at `false`
     simp only [softForm, Bool.and_eq_true] at h

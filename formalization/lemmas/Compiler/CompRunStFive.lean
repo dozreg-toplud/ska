@@ -3,6 +3,7 @@ import lemmas.Compiler.CompRunHintFive
 import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunSoftLift
 import lemmas.Ska.SccLoopSoft2
+import lemmas.Ska.SoftRunRes
 
 /-! # `%5` of `+run` on any run state `M : RunSt` (track K38)
 
@@ -136,6 +137,20 @@ noncomputable def fiveM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL 
   let r_q ← M.lift re
   let o ← hd r_p r_q goal
   fiveTailM M cd rp rq p region r_p r_q o
+
+/-- **The pill link of `+collapse-lazy-atom` on a run state, at one `%next` goal** (track K40): the
+arm on the goal with its invariant gives the model's `cla` and the state; the rest is the state's
+output.  At `MT` it is `comp_collapse_lazy_atom_all`, at `MS` `comp_claS` (`linkS_cla`). -/
+def ClaAt (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (ctx : Noun) (laz : Lazy CSet) (th : Jmp) : Prop :=
+  ∀ (x : GenRest) (s : M.σ), M.pre s x → GInv (M.g s) (CGoalL.next laz th) →
+    nock (C claBat (C (C (A 0x7478656e) (C laz.toNoun th.toNoun)) (compCore (M.g s) x ctx))) claBat
+      = (cla ⟨laz, th⟩ s).map fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun (M.g p.2) (M.out p.2 x))
+
+/-- **What `+collapse-lazy-atom` keeps** (a fact of the model): the counters do not go down and
+`drop` stays off. -/
+def ClaRes (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (laz : Lazy CSet) (th : Jmp) : Prop :=
+  ∀ (s s' : M.σ) (a : Option (Nat × Nat)), (M.g s).drop = false → cla ⟨laz, th⟩ s = some (a, s') →
+    (M.g s).re ≤ (M.g s').re ∧ (M.g s).bo ≤ (M.g s').bo ∧ (M.g s').drop = false
 
 /-- **The pill link of the head of `%5` at one goal**: the pill's `cr5Br` (the `?-` on the goal of
 lines 4148 to 4168) gives the model's block and state; the rest keeps its cache (the head calls no
@@ -373,6 +388,23 @@ theorem fiveHeadS_res (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.ne
   rw [fiveHeadS_lift r_p r_q goal hng] at h
   exact fiveHead_lift_res MS goal r_p r_q s s' o hd h
 
+/-- **`+collapse-lazy-atom` is linked at every soft map** (track K40, `comp_claS`): no sure need of
+a goal with the invariant looks at axis `0` (`crInvL_lok`). -/
+theorem linkS_cla (h7 : slot? 7 ctx = some compK) (laz : Lazy CSet) (th : Jmp) :
+    ClaAt MS collapseLazyAtomLS ctx laz th := by
+  intro x s hx hi
+  have h := comp_claS h7 x s ⟨laz, th⟩ (crInvL_lok (crInvL_of_gInv hi) 0)
+  have hxe : czSx x s.soft = x := by
+    cases x; simp only [MS] at hx; simp only [czSx]; rw [← hx]
+  rw [hxe] at h
+  exact h
+
+/-- What the soft model's `+collapse-lazy-atom` keeps (`boUpS_collapseLazyAtomLS`). -/
+theorem claS_res (laz : Lazy CSet) (th : Jmp) : ClaRes MS collapseLazyAtomLS laz th := by
+  intro s s' a hd h
+  have k := (boUpS_collapseLazyAtomLS ⟨laz, th⟩).keep s a s' h
+  exact ⟨k.1, ((boUpS_collapseLazyAtomLS ⟨laz, th⟩).le s a s' h).bo, k.2.trans hd⟩
+
 end Compiler
 end Formalization
 
@@ -393,3 +425,8 @@ end Formalization
 #print axioms Formalization.Compiler.res_fiveM
 #print axioms Formalization.Compiler.runLCS2_n5
 #print axioms Formalization.Compiler.linkS_fiveHead
+#check @Formalization.Compiler.ClaAt
+#check @Formalization.Compiler.ClaRes
+#check @Formalization.Compiler.linkS_cla
+#check @Formalization.Compiler.claS_res
+#print axioms Formalization.Compiler.linkS_cla

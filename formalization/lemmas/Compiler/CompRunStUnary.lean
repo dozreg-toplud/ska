@@ -124,6 +124,44 @@ theorem threeM_done (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
     Option.bind_some, M.g_up, M.up_up]
   all_goals rfl
 
+/-! ## `%4` under `%next`, as one step after `+collapse-lazy-atom` (track K40) -/
+
+theorem fourM_next_fail (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s : M.σ)
+    (h : cla ⟨laz, th⟩ s = none) : fourM M cla rp (CGoalL.next laz th) region s = none := by
+  simp only [fourM, bind, StateT.bind, h]
+  all_goals rfl
+
+theorem fourM_next_some (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (s s1 : M.σ)
+    (pro th' : Nat) (h : cla ⟨laz, th⟩ s = some (some (pro, th'), s1)) :
+    fourM M cla rp (CGoalL.next laz th) region s
+      = rp (CGoalL.next (Lazy.ofSure (lazyReg (M.g s1).re)) (jmp0 (M.g s1).bo)) region
+          (M.up s1 (cfEmitG ⟨[], [Pole.inc (M.g s1).re pro], Termin.hop (jmp0 th')⟩
+            { M.g s1 with re := (M.g s1).re + 1 })) := by
+  simp only [fourM, bind, StateT.bind, h, pure, StateT.pure, RunSt.lift_apply, re_apply, cf_emit_g, Option.map_some,
+    Option.bind_some, M.g_up, M.up_up]
+  all_goals rfl
+
+theorem fourM_next_nil (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (there : Nat) (region : List Nat) (s s1 : M.σ)
+    (h : cla ⟨laz, ⟨[], there⟩⟩ s = some (none, s1)) :
+    fourM M cla rp (CGoalL.next laz ⟨[], there⟩) region s
+      = rp (CGoalL.next (Lazy.ofSure (lazyReg ((M.g s1).re + 1))) (jmp0 (M.g s1).bo)) region
+          (M.up s1 (cfEmitG ⟨[], [Pole.inc ((M.g s1).re + 1) (M.g s1).re], Termin.hop (jmp0 there)⟩
+            { M.g s1 with re := (M.g s1).re + 1 + 1 })) := by
+  simp only [fourM, bind, StateT.bind, h, pure, StateT.pure, RunSt.lift_apply, re_apply, cf_emit_g, Option.map_some,
+    Option.bind_some, M.g_up, M.up_up, if_true]
+  all_goals rfl
+
+theorem fourM_next_cons (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
+    (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (laz : Lazy CSet) (a0 : Option Nat) (rest : List (Option Nat))
+    (there : Nat) (region : List Nat) (s s1 : M.σ) (h : cla ⟨laz, ⟨a0 :: rest, there⟩⟩ s = some (none, s1)) :
+    fourM M cla rp (CGoalL.next laz ⟨a0 :: rest, there⟩) region s = none := by
+  simp only [fourM, bind, StateT.bind, h, pure, StateT.pure, RunSt.lift_apply, re_apply, Option.map_some,
+    Option.bind_some, reduceCtorEq, if_false]
+  all_goals rfl
+
 /-! ## The links -/
 
 /-- **The case `%4` of `+run` on any run state**, at a goal with the invariant that is not `%next`
@@ -131,7 +169,8 @@ theorem threeM_done (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat)))
 argument register: the proof of `comp_run_n4CRTNG` with the state threaded. -/
 theorem linkM_four (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK)
     (cla : NextL CSet → M.M (Option (Nat × Nat))) (rp : CGoalL CSet → List Nat → M.M (NextL CSet)) (p : Nomm)
-    (region : List Nat) (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (region : List Nat) (goal : CGoalL CSet)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaAt M cla ctx laz th ∧ ClaRes M cla laz th)
     (hp : ∀ r o s', GInv (M.g s') (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) →
       LinkM M (fun _ => rp) ctx X Y p (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region s')
     (s : M.σ) (hinv : GInv (M.g s) goal) :
@@ -149,7 +188,77 @@ theorem linkM_four (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK
   have hD1 := comp_re_at
   have hD2 := comp_emit_at
   cases goal with
-  | next laz th => exact absurd rfl (hng laz th)
+  | next laz th =>
+    -- track K40: the text of `comp_run_n4_next` with the state threaded, `+collapse-lazy-atom` by `ClaAt`
+    obtain ⟨args, there⟩ := th
+    obtain ⟨hC, hR⟩ := hcla laz _ rfl
+    have hcl := hC x s hx hinv
+    have hDc := comp_cla_at
+    simp only [compCore, Jmp.toNoun] at hcl ⊢
+    rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+    · rw [ecl] at hcl
+      rw [fourM_next_fail M cla rp laz _ region s ecl]
+      refine ⟨x, hYk.refl x, ?_⟩
+      generalize comp.door = Dr at hDc hD1 hD2 hcl ⊢
+      nock_open crK4
+      simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun]
+    · rw [ecl] at hcl
+      have d1 := (hR s s1 a hd ecl).2.2
+      have hx1 : M.pre s1 (M.out s1 x) := hYk.keep s1 hx (hYk.refl x)
+      have hX1 := hYk.outX (mono := mono) (sup := sup) s1 hX
+      have hy0 : Y x (M.out s1 x) := hYk.outY s1 (hYk.refl x)
+      rcases a with _ | ⟨pro, th'⟩
+      · cases args with
+        | cons a0 rest =>
+          have hre1 := comp_re' ctx (M.out s1 x) (M.g s1)
+          simp only [listNoun, unitNoun, Option.map_some] at hcl
+          rw [fourM_next_cons M cla rp laz a0 rest there region s s1 ecl]
+          refine ⟨x, hYk.refl x, ?_⟩
+          try simp only [compCore] at hre1
+          generalize comp.door = Dr at hDc hD1 hD2 hcl hre1 ⊢
+          nock_open crK4
+          simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, hre1, hD1, unitNoun, listNoun]
+        | nil =>
+          simp only [listNoun] at hcl
+          have hre1 := comp_re' ctx (M.out s1 x) (M.g s1)
+          have hre12 := comp_re' ctx (M.out s1 x) { M.g s1 with re := (M.g s1).re + 1 }
+          have he := cf_emit (x := M.out s1 x) hc { M.g s1 with re := (M.g s1).re + 1 + 1 }
+            ⟨[], [Pole.inc ((M.g s1).re + 1) (M.g s1).re], Termin.hop (jmp0 there)⟩
+          rw [cr_blob_inc_hop] at he
+          obtain ⟨x1, hy1, hr⟩ := hp ((M.g s1).re + 1) (M.g s1).bo
+            (M.up s1 (cfEmitG ⟨[], [Pole.inc ((M.g s1).re + 1) (M.g s1).re], Termin.hop (jmp0 there)⟩
+              { M.g s1 with re := (M.g s1).re + 1 + 1 }))
+            (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact d1))
+            (M.out s1 x) mono sup (by rw [M.pre_up]; exact hx1) hX1
+          rw [show (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) ((M.g s1).re + 1))) (jmp0 (M.g s1).bo)).toNoun = _
+            from cr_goal_reg ((M.g s1).re + 1) (M.g s1).bo] at hr
+          simp only [crSubj, compCore, M.g_up] at hr
+          rw [fourM_next_nil M cla rp laz there region s s1 ecl]
+          try simp only [compCore] at hre1 hre12
+          generalize comp.door = Dr at hDc hD1 hD2 hcl hre1 hre12 he hr ⊢
+          refine ⟨x1, hYk.trans hy0 hy1, ?_⟩
+          nock_open crK4
+          simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, hre1, hre12, hD1, hD2,
+            comp_emit_arm, he, unitNoun, listNoun, cr_bat_dol, h15, ct_lfr_at, ct_lfr_arm, ct_lfr_gate, hr]
+      · have hre1 := comp_re' ctx (M.out s1 x) (M.g s1)
+        have he := cf_emit (x := M.out s1 x) hc { M.g s1 with re := (M.g s1).re + 1 }
+          ⟨[], [Pole.inc (M.g s1).re pro], Termin.hop (jmp0 th')⟩
+        rw [cr_blob_inc_hop] at he
+        obtain ⟨x1, hy1, hr⟩ := hp (M.g s1).re (M.g s1).bo
+          (M.up s1 (cfEmitG ⟨[], [Pole.inc (M.g s1).re pro], Termin.hop (jmp0 th')⟩
+            { M.g s1 with re := (M.g s1).re + 1 }))
+          (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact d1))
+          (M.out s1 x) mono sup (by rw [M.pre_up]; exact hx1) hX1
+        rw [show (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) (M.g s1).re)) (jmp0 (M.g s1).bo)).toNoun = _
+          from cr_goal_reg (M.g s1).re (M.g s1).bo] at hr
+        simp only [crSubj, compCore, M.g_up] at hr
+        rw [fourM_next_some M cla rp laz _ region s s1 pro th' ecl]
+        try simp only [compCore] at hre1
+        generalize comp.door = Dr at hDc hD1 hD2 hcl hre1 he hr ⊢
+        refine ⟨x1, hYk.trans hy0 hy1, ?_⟩
+        nock_open crK4
+        simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, Jmp.toNoun, hre1, hD1, hD2,
+          comp_emit_arm, he, unitNoun, listNoun, cr_bat_dol, h15, ct_lfr_at, ct_lfr_arm, ct_lfr_gate, hr]
   | done =>
     have he := cf_emit (x := x) hc { M.g s with re := (M.g s).re + 1 + 1 }
       ⟨[], [Pole.inc ((M.g s).re + 1) (M.g s).re], Termin.don (M.g s).re⟩
@@ -263,17 +372,36 @@ theorem linkM_three (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some comp
 
 /-! ## The results -/
 
-/-- **The result of the case `%4` on `M`** off `%next`, from the result of `p` at the goals of a
-register. -/
+/-- **The result of the case `%4` on `M`**, from the result of `p` at the goals of a register (under
+`%next` from what `+collapse-lazy-atom` keeps, track K40). -/
 theorem res_fourM {M : RunSt} {cla : NextL CSet → M.M (Option (Nat × Nat))}
     {rp : CGoalL CSet → List Nat → M.M (NextL CSet)} {region : List Nat} (goal : CGoalL CSet)
-    (hng : ∀ laz th, goal ≠ CGoalL.next laz th)
+    (hcla : ∀ laz th, goal = CGoalL.next laz th → ClaRes M cla laz th)
     (ih : ∀ r o, ResAt M rp region (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o))) (s s' : M.σ)
     (nex : NextL CSet) (hi : GInv (M.g s) goal) (h : fourM M cla rp goal region s = some (nex, s')) :
     GRes (M.g s) goal (M.g s') nex := by
   have hd := ginv_drop hi
   cases goal with
-  | next laz th => exact absurd rfl (hng laz th)
+  | next laz th =>
+    obtain ⟨args, there⟩ := th
+    have hR := hcla laz _ rfl
+    rcases ecl : cla ⟨laz, ⟨args, there⟩⟩ s with _ | ⟨a, s1⟩
+    · rw [fourM_next_fail M cla rp laz _ region s ecl] at h; cases h
+    · obtain ⟨k1, k2, d1⟩ := hR s s1 a hd ecl
+      rcases a with _ | ⟨pro, th'⟩
+      · cases args with
+        | cons a0 rest => rw [fourM_next_cons M cla rp laz a0 rest there region s s1 ecl] at h; cases h
+        | nil =>
+          rw [fourM_next_nil M cla rp laz there region s s1 ecl] at h
+          have R := ih _ _ _ _ _ (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact d1)) h
+          rw [M.g_up] at R
+          exact gres_fresh R (by omega) (by rw [cf_emitG_re]; show (M.g s).re ≤ (M.g s1).re + 1 + 1; omega)
+            (by rw [cf_emitG_bo]; show (M.g s).bo ≤ (M.g s1).bo + 1; omega)
+      · rw [fourM_next_some M cla rp laz _ region s s1 pro th' ecl] at h
+        have R := ih _ _ _ _ _ (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact d1)) h
+        rw [M.g_up] at R
+        exact gres_fresh R k1 (by rw [cf_emitG_re]; show (M.g s).re ≤ (M.g s1).re + 1; omega)
+          (by rw [cf_emitG_bo]; show (M.g s).bo ≤ (M.g s1).bo + 1; omega)
   | done =>
     rw [fourM_done] at h
     have R := ih _ _ _ _ _ (by rw [M.g_up]; exact ginv_reg _ (by rw [cf_emitG_re]; exact Nat.lt_succ_self _) (by rw [cf_emitG_drop]; exact hd)) h

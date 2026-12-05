@@ -177,20 +177,49 @@ theorem ne_bonds : ∀ (bd : List (Nat × Lazy CSet)), ∀ e ∈ bd, ∀ L : Nou
     · exact ne_bonds rest e he'
 end
 
-/-- **`+collapse-lazy-atom` on every lazy need** (forks and bonds to any
-depth), in the pill's context (`K` at axis `7`): the root's looks have no
-axis `0`, every block the walk visits in the forks and bonds is not a key of
-`soft` and looks at no axis `0` (`WalkPF`, `WalkPB` of `mdP`), and the block
-where the walk starts (`there` of the goal, or the new crash block after
-`+sure-require-look`) is not a key of `soft`. -/
-theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest)
+/-- **The text of `+collapse-lazy-atom` to the noun of its product**, the walk a function `WN r o g`
+to the noun of the walk's final state (track K40; the head by the need is the text of `collapseLazyAtomL`,
+the soft model's `collapseHead`): `collapseLazyAtomL` with `walkLazy
+(collapseGate r o)` (`collapseLazyAtomN_T`), `collapseLazyAtomLS` with `walkLazyS (collapseGateS r
+o)` (`collapseLazyAtomN_S`, `CompKernSoft.lean`). -/
+noncomputable def collapseLazyAtomN (x : GenRest) (WN : Nat → Nat → Gen (TreapMap mugF) → Option Noun)
+    (nex : NextL CSet) (g : Gen (TreapMap mugF)) : Option Noun :=
+  if nex.th.args ≠ [] then none else
+  if Lazy.noneEquivalentL nex.laz then some (C (A 0) (genNoun g x)) else
+  (sureRequireLook nex.laz.sure g).bind fun p =>
+    ((match p.1 with
+      | Need.this r => pure (r, nex.th.there)
+      | Need.none => do let r ← re; pure (r, nex.th.there)
+      | Need.pair _ _ => do
+          let r ← re
+          let o ← emit ⟨[], [], Termin.bom Option.none⟩
+          pure (r, o)
+      | Need.both r _ _ => do
+          let o ← emit ⟨[], [], Termin.bom Option.none⟩
+          pure (r, o) : CM (TreapMap mugF) (Nat × Nat)) p.2).bind fun q =>
+      if q.2.drop then some (C (C (A 0) (C (A q.1.1) (A q.1.2))) (genNoun q.2 x))
+      else (WN q.1.1 q.1.2 q.2).map fun n => C (C (A 0) (C (A q.1.1) (A q.1.2))) n
+
+/-- **`+collapse-lazy-atom` over its walk** (track K40; `comp_collapse_lazy_atom_all` generalized in
+place, as `comp_kern_walk` and `comp_mede_walk`): in the pill's context (`K` at axis `7`), where the
+root's looks have no axis `0` and the pill's `+walk-lazy` with the gate `claG` from a block with `Q`
+gives `WN` (the noun of the walk's final state), the arm is `collapseLazyAtomN x WN`.  The block
+where the walk starts (`there` of the goal, or the new crash block after `+sure-require-look`) has
+`Q`.  Instances: `comp_collapse_lazy_atom_all` (the walk on the `Gen`, `Q` = not a key of `soft`)
+and `comp_claS` (the walk of the soft model at any soft map, `CompKernSoft.lean`). -/
+theorem comp_cla_walk (h7 : slot? 7 ctx = some compK) (x : GenRest)
     (g : Gen (TreapMap mugF)) (sur : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet))
-    (th : Jmp) (h0 : lok0 0 sur) (hF : WalkPF (mdP x) fk) (hB : WalkPB (mdP x) bd)
-    (hs : x.SoftOut th.there)
-    (hs' : ∀ n g', sureRequireLook sur g = some (n, g') → x.SoftOut g'.bo) :
+    (th : Jmp) (h0 : lok0 0 sur) (WN : Nat → Nat → Gen (TreapMap mugF) → Option Noun) (Q : Nat → Prop)
+    (hwalk : ∀ (r o : Nat) (g2 : Gen (TreapMap mugF)) (NED NEX : Noun), Q o →
+      nock (C wlBat (C (C (A o) (C (C (C (Need.this r).toNoun (HoonSet.toNoun sur.lok))
+        (C (listN (fk.map forkE)) (listN (bd.map bondE))))
+        (C claG (C (C (A 0) (C ctSuBunt (genNoun g2 x)))
+          (C (A o) (C (A r) (C NED (C claBat (C NEX (C comp.door (C (genNoun g2 x) ctx)))))))))))
+        (C comp.door (C (genNoun g2 x) ctx)))) wlBat = WN r o g2)
+    (hs : Q th.there)
+    (hs' : ∀ n g', sureRequireLook sur g = some (n, g') → Q g'.bo) :
     nock (C claBat (C (C (A 0x7478656e) (C (Lazy.mk sur fk bd).toNoun th.toNoun)) (compCore g x ctx))) claBat
-      = (collapseLazyAtomL (⟨Lazy.mk sur fk bd, th⟩ : NextL CSet) g).map
-          fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun p.2 x) := by
+      = collapseLazyAtomN x WN ⟨Lazy.mk sur fk bd, th⟩ g := by
   obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
   have hm191 := hm.1
   have h1 : slot? 7 ctx = slot? 1 compK := h7
@@ -208,29 +237,14 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
   obtain ⟨ned0, lok⟩ := sur
   obtain ⟨args, there⟩ := th
   simp only at hs h0
-  have hwalk : ∀ (r o : Nat) (g2 : Gen (TreapMap mugF)) (NED NEX : Noun), x.SoftOut o →
-      nock (C wlBat (C (C (A o) (C (C (C (Need.this r).toNoun (HoonSet.toNoun lok))
-        (C (listN (fk.map forkE)) (listN (bd.map bondE))))
-        (C claG (C (C (A 0) (C ctSuBunt (genNoun g2 x)))
-          (C (A o) (C (A r) (C NED (C claBat (C NEX (C comp.door (C (genNoun g2 x) ctx)))))))))))
-        (C comp.door (C (genNoun g2 x) ctx)))) wlBat
-      = (Lazy.walkLazy (collapseGate r o) o (Lazy.mk ⟨Need.this r, lok⟩ fk bd) g2).map
-          fun p => genNoun p.2 x := by
-    intro r o g2 NED NEX hso
-    have := comp_walk_lazy_all hc hm191 (fun g => genNoun g x) claG (C (A 0) (C ctSuBunt (genNoun g2 x)))
-      (C (A o) (C (A r) (C NED (C claBat (C NEX (C comp.door (C (genNoun g2 x) ctx)))))))
-      comp.door (collapseGate r o) (mdP x)
-      (fun o' s g' hp => cla_gate hc hl x r o o' s g' (genNoun g2 x) NED claBat NEX hp.1 hp.2)
-      (walkEqs_T _) (Lazy.mk ⟨Need.this r, lok⟩ fk bd) o g2 ⟨⟨hso, h0⟩, hF, hB⟩
-    rw [lazy_toNoun_mk] at this
-    exact this
+  try dsimp only at hwalk
   simp only [compCore]
   rw [lazy_toNoun_mk]
   cases args with
   | cons a rest =>
     nock_open claBat
     generalize comp.door = Dr at hD1 hD2 hD3 hD4 hD5 ⊢
-    simp [nock_exec, Jmp.toNoun, listNoun, collapseLazyAtomL]
+    simp [nock_exec, Jmp.toNoun, listNoun, collapseLazyAtomN]
   | nil =>
   have hn := ne_all (Lazy.mk ⟨ned0, lok⟩ fk bd)
   rw [lazy_toNoun_mk] at hn
@@ -238,19 +252,19 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
   case true =>
     nock_open claBat
     generalize comp.door = Dr at hD1 hD2 hD3 hD4 hD5 ⊢
-    simp [nock_exec, h7, hD0, ne_arm, hn, hne0, Jmp.toNoun, listNoun, collapseLazyAtomL,
+    simp [nock_exec, h7, hD0, ne_arm, hn, hne0, Jmp.toNoun, listNoun, collapseLazyAtomN,
       pure, StateT.pure, unitNoun]
   case false =>
   have hsrl := comp_sure_require_look (x := x) hc hl g ⟨ned0, lok⟩ h0
   simp only [compCore] at hsrl
-  simp only [Sure.toNoun] at hn hsrl hwalk ⊢
+  simp only [Sure.toNoun] at hn hsrl ⊢
   cases e : sureRequireLook ⟨ned0, lok⟩ g with
   | none =>
     rw [e] at hsrl
     nock_open claBat
     generalize comp.door = Dr at hD1 hD2 hD3 hD4 hD5 hsrl ⊢
     simp [nock_exec, h7, hD0, ne_arm, hn, hne0, hD2, comp_srl_arm, hsrl, e, Jmp.toNoun, listNoun,
-      collapseLazyAtomL, bind, StateT.bind]
+      collapseLazyAtomN, bind, StateT.bind]
   | some p =>
     obtain ⟨ned, g1⟩ := p
     rw [e] at hsrl
@@ -260,7 +274,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
       cases hdr : g1.drop
       · obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (g1) x)
         have hw := hwalk (r) (there) (g1) ((Need.this r).toNoun) (C (A 0x7478656e) (C (C (C ned0.toNoun (HoonSet.toNoun lok)) (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C (A 0) (A there)))) hs
-        cases ew : Lazy.walkLazy (collapseGate (r) (there)) (there) (Lazy.mk ⟨Need.this (r), lok⟩ fk bd) (g1) with
+        cases ew : WN (r) (there) (g1) with
         | none =>
           rw [ew] at hw
           have ew' := ew
@@ -274,7 +288,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw  ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
         | some qq =>
           rw [ew] at hw
           have ew' := ew
@@ -288,18 +302,18 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw  ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
       · try simp only [hdr] at he
         try simp only [hdr] at hre
         nock_open claBat
         generalize comp.door = Dr at hD2 hsrl hD1 hD5  ⊢
-        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
+        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD2]
     | none =>
       have hre := comp_re' ctx x g1
       cases hdr : g1.drop
       · obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun ({ g1 with re := g1.re + 1 }) x)
         have hw := hwalk (g1.re) (there) ({ g1 with re := g1.re + 1 }) (Need.none.toNoun) (C (A 0x7478656e) (C (C (C ned0.toNoun (HoonSet.toNoun lok)) (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C (A 0) (A there)))) hs
-        cases ew : Lazy.walkLazy (collapseGate (g1.re) (there)) (there) (Lazy.mk ⟨Need.this (g1.re), lok⟩ fk bd) ({ g1 with re := g1.re + 1 }) with
+        cases ew : WN (g1.re) (there) ({ g1 with re := g1.re + 1 }) with
         | none =>
           rw [ew] at hw
           have ew' := ew
@@ -313,7 +327,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD3 hre ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
         | some qq =>
           rw [ew] at hw
           have ew' := ew
@@ -327,12 +341,12 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD3 hre ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
       · try simp only [hdr] at he
         try simp only [hdr] at hre
         nock_open claBat
         generalize comp.door = Dr at hD2 hsrl hD1 hD5 hD3 hre ⊢
-        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
+        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hre, re]
     | pair p q =>
       obtain ⟨pa, pb, hp⟩ := cd_need_cell p
       have hre := comp_re' ctx x g1
@@ -341,7 +355,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
       cases hdr : g1.drop
       · obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (cfEmitG ⟨[], [], Termin.bom none⟩ { g1 with re := g1.re + 1 }) x)
         have hw := hwalk (g1.re) (g1.bo) (cfEmitG ⟨[], [], Termin.bom none⟩ { g1 with re := g1.re + 1 }) ((Need.pair p q).toNoun) (C (A 0x7478656e) (C (C (C ned0.toNoun (HoonSet.toNoun lok)) (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C (A 0) (A g1.bo)))) hbo
-        cases ew : Lazy.walkLazy (collapseGate (g1.re) (g1.bo)) (g1.bo) (Lazy.mk ⟨Need.this (g1.re), lok⟩ fk bd) (cfEmitG ⟨[], [], Termin.bom none⟩ { g1 with re := g1.re + 1 }) with
+        cases ew : WN (g1.re) (g1.bo) (cfEmitG ⟨[], [], Termin.bom none⟩ { g1 with re := g1.re + 1 }) with
         | none =>
           rw [ew] at hw
           have ew' := ew
@@ -355,7 +369,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD3 hD4 hre he ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
         | some qq =>
           rw [ew] at hw
           have ew' := ew
@@ -369,19 +383,19 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD3 hD4 hre he ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
       · try simp only [hdr] at he
         try simp only [hdr] at hre
         nock_open claBat
         generalize comp.door = Dr at hD2 hsrl hD1 hD5 hD3 hD4 hre he ⊢
-        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
+        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD3, hD4, hre, he, hp, comp_emit_arm, cf_emit_g, re, cf_emitG_bo]
     | both rb hh tt =>
       have he := cf_emit (x := x) hc g1 ⟨[], [], Termin.bom none⟩
       simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.bom, unitNoun] at he
       cases hdr : g1.drop
       · obtain ⟨bunt, hwa⟩ := comp_wl_arm hm comp.door (genNoun (cfEmitG ⟨[], [], Termin.bom none⟩ g1) x)
         have hw := hwalk (rb) (g1.bo) (cfEmitG ⟨[], [], Termin.bom none⟩ g1) ((Need.both rb hh tt).toNoun) (C (A 0x7478656e) (C (C (C ned0.toNoun (HoonSet.toNoun lok)) (C (listN (fk.map forkE)) (listN (bd.map bondE)))) (C (A 0) (A g1.bo)))) hbo
-        cases ew : Lazy.walkLazy (collapseGate (rb) (g1.bo)) (g1.bo) (Lazy.mk ⟨Need.this (rb), lok⟩ fk bd) (cfEmitG ⟨[], [], Termin.bom none⟩ g1) with
+        cases ew : WN (rb) (g1.bo) (cfEmitG ⟨[], [], Termin.bom none⟩ g1) with
         | none =>
           rw [ew] at hw
           have ew' := ew
@@ -395,7 +409,7 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD4 he ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
         | some qq =>
           rw [ew] at hw
           have ew' := ew
@@ -409,12 +423,97 @@ theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest
           try simp only [hdr] at hre
           nock_open claBat
           generalize comp.door = Dr at hD2 hsrl hD1 hD5 hwa hw hD4 he ⊢
-          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
+          simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hwa, hw, hn, hne0, hsrl, e, h15, ct_su_at, ct_su_gate, ct_su_bat, ct_su_bunt, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, ew, ew', bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
       · try simp only [hdr] at he
         try simp only [hdr] at hre
         nock_open claBat
         generalize comp.door = Dr at hD2 hsrl hD1 hD5 hD4 he ⊢
-        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomL, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
+        simp [nock_exec, hD2, hD1, hD5, h7, hD0, ne_arm, comp_srl_arm, hn, hne0, hsrl, e, dropArm, cgModeNoun, hdr, Need.toNoun, Tag.none, Tag.this, Tag.both, Jmp.toNoun, listNoun, collapseLazyAtomN, cla_emit_drop, bind, StateT.bind, get, getThe, MonadStateOf.get, StateT.get, pure, StateT.pure, unitNoun, hD4, he, comp_emit_arm, cf_emit_g]
+
+
+/-- The walk on the `Gen`: `collapseLazyAtomN` is the noun of `collapseLazyAtomL`. -/
+theorem collapseLazyAtomN_T (x : GenRest) (nex : NextL CSet) (g : Gen (TreapMap mugF)) :
+    collapseLazyAtomN x (fun r o g2 => (Lazy.walkLazy (collapseGate r o) o
+        (Lazy.mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond) g2).map fun p => genNoun p.2 x) nex g
+      = (collapseLazyAtomL nex g).map fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun p.2 x) := by
+  unfold collapseLazyAtomN collapseLazyAtomL
+  by_cases ha' : ¬ nex.th.args = []
+  · simp [ha']
+  have ha : nex.th.args = [] := Classical.not_not.1 ha'
+  cases hn : Lazy.noneEquivalentL nex.laz
+  case true =>
+    simp [ha, hn, pure, StateT.pure, unitNoun]
+  case false =>
+  cases e : sureRequireLook nex.laz.sure g with
+  | none => simp [ha, hn, e, bind, StateT.bind]
+  | some p =>
+    obtain ⟨ned, g1⟩ := p
+    cases ned with
+    | this r =>
+      cases hdr : g1.drop
+      · cases ew : Lazy.walkLazy (collapseGate r nex.th.there) nex.th.there
+          (Lazy.mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond) g1 <;>
+          simp [ha, hn, e, hdr, ew, bind, StateT.bind, pure, StateT.pure, get, getThe,
+            MonadStateOf.get, StateT.get, unitNoun]
+      · simp [ha, hn, e, hdr, bind, StateT.bind, pure, StateT.pure, get, getThe,
+          MonadStateOf.get, StateT.get, unitNoun]
+    | none =>
+      cases hdr : g1.drop
+      · cases ew : Lazy.walkLazy (collapseGate g1.re nex.th.there) nex.th.there
+          (Lazy.mk ⟨Need.this g1.re, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond) { g1 with re := g1.re + 1 } <;>
+          (have ew' := ew; simp only [hdr] at ew'
+           simp [ha, hn, e, hdr, ew, ew', re, bind, StateT.bind, pure, StateT.pure, get, getThe,
+            MonadStateOf.get, StateT.get, unitNoun])
+      · simp [ha, hn, e, hdr, re, bind, StateT.bind, pure, StateT.pure, get, getThe,
+          MonadStateOf.get, StateT.get, unitNoun]
+    | pair p q =>
+      cases hdr : g1.drop
+      · cases ew : Lazy.walkLazy (collapseGate g1.re g1.bo) g1.bo
+          (Lazy.mk ⟨Need.this g1.re, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond)
+          (cfEmitG ⟨[], [], Termin.bom none⟩ { g1 with re := g1.re + 1 }) <;>
+          (have ew' := ew; simp only [hdr] at ew'
+           simp [ha, hn, e, hdr, ew, ew', re, cf_emit_g, cla_emit_drop, bind, StateT.bind, pure,
+            StateT.pure, get, getThe, MonadStateOf.get, StateT.get, unitNoun])
+      · simp [ha, hn, e, hdr, re, cf_emit_g, cla_emit_drop, bind, StateT.bind, pure,
+          StateT.pure, get, getThe, MonadStateOf.get, StateT.get, unitNoun]
+    | both rb hh tt =>
+      cases hdr : g1.drop
+      · cases ew : Lazy.walkLazy (collapseGate rb g1.bo) g1.bo
+          (Lazy.mk ⟨Need.this rb, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond)
+          (cfEmitG ⟨[], [], Termin.bom none⟩ g1) <;>
+          simp [ha, hn, e, hdr, ew, cf_emit_g, cla_emit_drop, bind, StateT.bind, pure,
+            StateT.pure, get, getThe, MonadStateOf.get, StateT.get, unitNoun]
+      · simp [ha, hn, e, hdr, cf_emit_g, cla_emit_drop, bind, StateT.bind, pure,
+          StateT.pure, get, getThe, MonadStateOf.get, StateT.get, unitNoun]
+
+/-- **`+collapse-lazy-atom` on every lazy need** (forks and bonds to any
+depth), in the pill's context (`K` at axis `7`): the root's looks have no
+axis `0`, every block the walk visits in the forks and bonds is not a key of
+`soft` and looks at no axis `0` (`WalkPF`, `WalkPB` of `mdP`), and the block
+where the walk starts (`there` of the goal, or the new crash block after
+`+sure-require-look`) is not a key of `soft`.  The instance of `comp_cla_walk` at the walk on the
+`Gen` (track K40; statement unchanged). -/
+theorem comp_collapse_lazy_atom_all (h7 : slot? 7 ctx = some compK) (x : GenRest)
+    (g : Gen (TreapMap mugF)) (sur : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet))
+    (th : Jmp) (h0 : lok0 0 sur) (hF : WalkPF (mdP x) fk) (hB : WalkPB (mdP x) bd)
+    (hs : x.SoftOut th.there)
+    (hs' : ∀ n g', sureRequireLook sur g = some (n, g') → x.SoftOut g'.bo) :
+    nock (C claBat (C (C (A 0x7478656e) (C (Lazy.mk sur fk bd).toNoun th.toNoun)) (compCore g x ctx))) claBat
+      = (collapseLazyAtomL (⟨Lazy.mk sur fk bd, th⟩ : NextL CSet) g).map
+          fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun p.2 x) := by
+  obtain ⟨hc, hl, hm⟩ := comp_ctx_pill ctx h7
+  rw [comp_cla_walk h7 x g sur fk bd th h0
+    (fun r o g2 => (Lazy.walkLazy (collapseGate r o) o (Lazy.mk ⟨Need.this r, sur.lok⟩ fk bd) g2).map
+      fun p => genNoun p.2 x) x.SoftOut
+    (fun r o g2 NED NEX hso => by
+      have := comp_walk_lazy_all hc hm.1 (fun g => genNoun g x) claG (C (A 0) (C ctSuBunt (genNoun g2 x)))
+        (C (A o) (C (A r) (C NED (C claBat (C NEX (C comp.door (C (genNoun g2 x) ctx)))))))
+        comp.door (collapseGate r o) (mdP x)
+        (fun o' s g' hp => cla_gate hc hl x r o o' s g' (genNoun g2 x) NED claBat NEX hp.1 hp.2)
+        (walkEqs_T _) (Lazy.mk ⟨Need.this r, sur.lok⟩ fk bd) o g2 ⟨⟨hso, h0⟩, hF, hB⟩
+      rw [lazy_toNoun_mk] at this
+      exact this) hs hs']
+  exact collapseLazyAtomN_T x ⟨Lazy.mk sur fk bd, th⟩ g
 
 end Compiler
 end Formalization
