@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopHintCheck
 import lemmas.Ska.SccLoopHintRegData
+import lemmas.Ska.SccLoopPessCheck
 
 /-! # The soft model at the REGISTERED corpus, against the real compiler (track X7, TEST ONLY)
 
@@ -73,16 +74,25 @@ def envR (tab : List (Noun × Nomm × Bool)) (rg : Option (List (Noun × Noun)))
   | some l => { e with ring := fun b => (l.find? (·.1 == b.toNoun)).map (·.2) }
 
 /-- `HintCheck.finOkH` at the environment `env`: `0` agrees; `1` decode, `2` `finishLFCS2` fails,
-`3` need, `4` `n-args`, `5` blocks. -/
+`3` need, `4` `n-args`, `5` blocks.
+
+Track X10 (2026-12-05): over the compiler's TREAPS, `Map := TreapMap mugF` and `tapS :=
+TreapMap.tap`, the instance the proved link `Compiler.finGateS2` (`FinGateS2`) is stated at.  It
+was `FM` with `tapFM`, the keys in the list's order, which walks the soft map in another order than
+`~(tap by soft.gen)` (`+soft-done`, line 5327).  That order shows only where two or more soft
+entries ALLOCATE registers or labels in `+soft-emit`: the case `z3` of track X10 (two calls of one
+callee, labels `3` and `27`; the pill and the treap walk `3` first, `FM` walks `27` first), where
+the old check gave `5`. -/
 def finOkG (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : Nat :=
   match decode r with
   | Option.none => 1
   | some d =>
-    match finishLFCS2 (S := LS) (Map := FM) (env r d) snd tapFM d.nm d.ord d.cape
+    match finishLFCS2 (S := LS) (Map := Formalization.Compiler.TreapMap Formalization.Hoon.mugF) (env r d) snd
+        Formalization.Compiler.TreapMap.tap d.nm d.ord d.cape
         (fun ned => bakeNeed ned (Sock.mk d.cape d.data)) with
     | Option.none => 2
     | some st => if st.need.toNoun != nounOfStr r.zneed then 3 else if st.nargs != r.znargs then 4 else
-        if blockList st.blocks != blockDump r then 5 else 0
+        if PessCheck.blockListT st.blocks != blockDump r then 5 else 0
 
 /-- `HintCheck.oneConj` at the environment `env`. -/
 def oneConjG (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Bool) (r : DoneRec) : List Bool :=
