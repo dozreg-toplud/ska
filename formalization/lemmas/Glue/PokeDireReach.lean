@@ -24,7 +24,7 @@ The statement admits only `%full` and `%fast` from outside; the only `%dire` pok
 * `cmp_good`: the callee's straight is in the class, and the cache it returns keeps the class
   of both caches (`CacheIn`), `CacheGood` and `SccsIs` (`compiledMono_good`, `UnaryCacheKeeps6`,
   `UnarySccsIs6` at `&`; the invariant's `CacheIn` at a hit and `naryMiss_of_gate` at `|`: the
-  record's `rest`, `dec`, `agree` with the leaves `DireLeaves.naryCls`, `naryKeys`);
+  record's `rest`, `dec`, `agree` with the leaf `DireLeaves.naryCls`; until track D1 also `naryKeys`);
   `good7_cache`: a cache write with those keeps `PGood7`;
 * **`direPokeAt`**: the pill's `%dire` is the model's, and it keeps `PGood7`, `long` and
   `jets-hot = ~` (the `%dire` case of `NonJets9`, at a key);
@@ -76,13 +76,6 @@ structure DireLeaves (Ar : ArmsP) (Cls : Straight (TreapMap mugF) → Prop) (W :
     FinMap.get st.long.code b = some e →
     Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
     (∀ s, FinMap.get r.1 b = some s → Cls s) ∧ ∀ b' s, FinMap.get r.2.nary b' = some s → Cls s
-  /-- K: the keys of the cache `+compile-scc` returns (the statement of `UnaryRestKeys6` at the
-  other gate): every key of `sure.cache` is a bell (`SureBells`).  Track D1 (2026-12-05): until then
-  the field asked `RestKeys`, whose clause on `inl.cache` is now a theorem from the record's `rest`
-  (`Compiler.inlKeys_of_rest`, in `naryMiss_of_gate`). -/
-  naryKeys : ∀ (st : PSt) b (e : VarEntry FinMap) r, W st b → PGood6 Cls st → st.hot = A 0 →
-    FinMap.get st.long.code b = some e →
-    Ar.compileScc (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r → SureBells r.2
 
 /-- **The image of `+compile-scc` from K's record** at the key's SCC: from the fields `csi`,
 `nmDec`, `dec`, `rest`, which `GateRest8` and its hinted twin `GateRestH` share. -/
@@ -196,7 +189,6 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
       (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → Compiler.InlEnt (Compiler.inlSt st.long.code) r.2.rest.1) := by
   have g2 := hg.good5.good4.good3.good2
   obtain ⟨hc1, hc2⟩ := hX.naryCls st b e r hw hg hh he hr
-  have hK := hX.naryKeys st b e r hw hg hh he hr
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
   obtain ⟨inl, hcsi, hagree, hrest, hdec, hT⟩ := gateRestAt_shared H
@@ -205,7 +197,7 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
   obtain ⟨hs, hm, hcg⟩ := cacheGood_of_rest hg hagree hrest hdec
   have hrest' := hrest
   rw [hT (hWI st b hw)] at hrest'
-  exact ⟨hc1, ⟨fun b' s hb' => g2.good.inCls.1 b' s (by rw [← hm]; exact hb'), hc2⟩, hcg ⟨hK, inlKeys_of_rest hrest'⟩,
+  exact ⟨hc1, ⟨fun b' s hb' => g2.good.inCls.1 b' s (by rw [← hm]; exact hb'), hc2⟩, hcg (inlKeys_of_rest hrest'),
     hs ▸ hg.good5.sccsIs, hs ▸ hg.good5.sccsClosed, fun hI => inlEnt_of_rest (hT hI ▸ hrest)⟩
 
 /-- **The cache of `compileUnaryP` is the `CA'` of the gate's equation** (the lines
@@ -358,20 +350,20 @@ theorem unarySccsIs_of_gate8 {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.
 
 /-- **`+compile-unary` keeps `CacheGood` at a key, at `jets-hot = ~`** (was the leaf
 `DireParts.cacheKeeps : UnaryCacheKeeps6`), from K's record and the keys of the cache it returns
-(the leaf `UnaryRestKeys6` at `SureBells`: every key of `sure.cache` is a bell).  Track D1
-(2026-12-05): the clause of `RestKeys` on `inl.cache` is derived here, from the record's `rest` at
-`inl = inlSt ..` (`inlIs` at the state clause `hWI`; `Compiler.inlKeys_of_rest`). -/
+(until track D1 with the leaf `UnaryRestKeys6`).  Track D1 (2026-12-05): no leaf.  The clause of
+`CacheGood` on `inl.cache` is derived here, from the record's `rest` at `inl = inlSt ..` (`inlIs` at
+the state clause `hWI`; `Compiler.inlKeys_of_rest`), and the clause on `sure.cache` is asked at the
+keys that are bells only (`CacheGood.sureKeys`), where the record's `agree` gives it. -/
 theorem unaryCacheKeeps_of_gate8 {Ar : ArmsP} {W : PSt → Bell → Prop} (hUA : Ar.compileUnary = compileUnaryP flagsOf)
     (hGR : GateRest8All flagsOf Cls W) (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
-    (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hRK : UnaryRestKeys6 flagsOf Cls W fun _ c => SureBells c) :
+    (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) :
     UnaryCacheKeeps6 Ar Cls (fun st b => W st b ∧ st.hot = A 0) := by
   intro st b e r hw hg he hr
   rw [hUA] at hr
   obtain ⟨env, inl, hA, hR, hD, hT⟩ := unaryCache_of_gate8 hGR hFL hw.1 hg hw.2 he hr
   have hR' := hR
   rw [hT (hWI st b hw.1)] at hR'
-  exact (cacheGood_of_rest hg hA hR hD).2.2 ⟨hRK st b e r hw.1 hg he hr, inlKeys_of_rest hR'⟩
+  exact (cacheGood_of_rest hg hA hR hD).2.2 (inlKeys_of_rest hR')
 
 /-- **`+compile-unary` keeps the state clause of `inl.cache` at a key, at `jets-hot = ~`** (N4;
 the gate's own keeper, N3's 3.1): where every entry of the state's `inl.cache` is the model's nomm
@@ -396,7 +388,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
     (hUA : Ar.compileUnary = compileUnaryP flagsOf) (hGR : GateRest8All flagsOf Cls W)
     (hFL : ∀ st, PGood6 Cls st → FlagsLoob flagsOf st.long.code)
     (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hU : UnaryKeeps Ar Cls W KeyScc) (hRK : UnaryRestKeys6 flagsOf Cls W fun _ c => SureBells c)
+    (hU : UnaryKeeps Ar Cls W KeyScc)
     (hX : DireLeaves Ar Cls W) {st : PSt} {b : Bell} {e : VarEntry FinMap} (hw : W st b) (hg : PGood6 Cls st)
     (hh : st.hot = A 0)
     (he : FinMap.get st.long.code b = some e) (m : Bool)
@@ -426,7 +418,7 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
       exact ⟨c1, c2, g2.cache, hg.good5.sccsIs, hg.good5.sccsClosed, id⟩
     · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 hp
       have hu := unarySccsIs_of_gate8 hUA hGR hFL st b e r ⟨hw, hh⟩ hg he hr
-      exact ⟨c1, c2, cacheGood_mono he _ (unaryCacheKeeps_of_gate8 hUA hGR hFL hWI hRK st b e r ⟨hw, hh⟩ hg he hr),
+      exact ⟨c1, c2, cacheGood_mono he _ (unaryCacheKeeps_of_gate8 hUA hGR hFL hWI st b e r ⟨hw, hh⟩ hg he hr),
         hu.1, hu.2.2, fun hI => unaryInl_of_gate8 hGR hFL hw hg hh he (hUA ▸ hr) hI⟩
 
 /-- **`AgreeE` reads the cache through `nary.cache` and `sure.cache` only** (track K59): not
@@ -537,7 +529,7 @@ theorem good7_cache {st : PSt} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
 model's (`pokeN_dire`: `SccLink` is `sccLink_of .. sccImage`, `CmpLinkAt` is `cmpLinkAt_key`,
 `+optimize` on the callee's straight is `optLinkOn_optimizeP` on the class), and the state it
 returns is `PGood7` with the same `long` and `jets-hot = ~`.  Leaves: K's record `GateRest8All`,
-P's `FlagsLoob`, D's `UnaryKeeps`, K's `UnaryRestKeys6` and `DireLeaves`, the record and the last
+P's `FlagsLoob`, D's `UnaryKeeps`, `DireLeaves` (until track D1 also K's `UnaryRestKeys6`), the record and the last
 three asked at a class `W` of pairs that holds the state after `+scc-of b` at `b` (`hw`; track
 I24: until then the class was `UnaryRun Ar` and the state reached, which is the instance
 `hw := fun q hq => ⟨st, q, Or.inl hr, hq, rfl⟩`: N7, 2026-12-04.  A class that also holds a fact
@@ -546,7 +538,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
     {fold frozen : Bool} {bf : BEnv FinMap → Nat} {W : PSt → Bell → Prop} (hR : Route14 Ar env jet fold frozen bf)
     (hGR : GateRest8All flagsOf OptTotal W) (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
     (hWI : ∀ st b, W st b → Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1)
-    (hU : UnaryKeeps Ar OptTotal W KeyScc) (hRK : UnaryRestKeys6 flagsOf OptTotal W fun _ c => SureBells c)
+    (hU : UnaryKeeps Ar OptTotal W KeyScc)
     (hX : DireLeaves Ar OptTotal W) {st : PSt} (hg : PGood7 OptTotal st)
     (hh : st.hot = A 0) {b : Bell}
     {e : VarEntry FinMap} (he : FinMap.get st.long.code b = some e) (hb : Bell.ofNoun? b.toNoun = some b)
@@ -566,7 +558,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
       obtain ⟨hq1, hm⟩ := dire_mid hR.sccOf hg.good6 he hq
       rw [hq1] at hp
       exact optLinkOn_optimizeP hR.optimize _
-        (cmp_good hR.compileScc hR.compileUnary hGR hFL hWI hU hRK hX (hw q hq) hm hh he m hp).1)
+        (cmp_good hR.compileScc hR.compileUnary hGR hFL hWI hU hX (hw q hq) hm hh he m hp).1)
   refine ⟨h1, fun p c' hp => ?_⟩
   rw [h1, liftPoke_enc_fl] at hp
   simp only [pokeS, compileStep] at hp
@@ -581,7 +573,7 @@ theorem direPokeAt {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell 
       simp only [hq, hc, Option.bind_some, Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
       rw [hq1] at hc
       obtain ⟨-, h2, h3, h4, h5, h6⟩ :=
-        cmp_good hR.compileScc hR.compileUnary hGR hFL hWI hU hRK hX (hw q hq) hm hh he m hc
+        cmp_good hR.compileScc hR.compileUnary hGR hFL hWI hU hX (hw q hq) hm hh he m hc
       exact ⟨_, good7_cache ⟨hm, hg.backSets, hg.pendSets, hg.regsOK⟩ h2 h3 ⟨h4, h5⟩, rfl, hh, hp.2, h6⟩
 
 /-! ## A `%dire` off the keys -/
@@ -800,24 +792,18 @@ or the state of a `%full` after `+ska-poke` from one, after `+scc-of`).  THEOREM
 structure DireParts (Ar : ArmsP) : Prop where
   /-- D: `+compile-unary` gives a straight of the class and keeps the class of both caches.
   Asked at a key of the code table and its SCC (`KeyScc`; N10, 2026-12-04: until then at every
-  set `sc`, where no poke runs the gate), as `restKeys` below. -/
+  set `sc`, where no poke runs the gate). -/
   unaryKeeps : UnaryKeeps Ar OptTotal (UnaryRun Ar) KeyScc
-  /-- K: the keys of `sure.cache` in the cache `+compile-unary` returns at a key are bells
-  (`SureBells`).  Track D1 (2026-12-05): until then `RestKeys`; its clause on `inl.cache` is a theorem
-  (`Compiler.inlKeys_of_rest` in `unaryCacheKeeps_of_gate8`). -/
-  restKeys : UnaryRestKeys6 flagsOf OptTotal (UnaryRun Ar) fun _ c => SureBells c
-  /-- D, K: the miss of `+compile-scc` at a key's SCC: the class of its straights, the keys of
-  `sure.cache` in the cache it returns (`SureBells`). -/
+  /-- D: the miss of `+compile-scc` at a key's SCC: the class of its straights.  (Track D1,
+  2026-12-05: the fields `restKeys` and `leaves.naryKeys` are gone, LEDGER 10.2 rows 4 and 6.) -/
   leaves : DireLeaves Ar OptTotal (UnaryRun Ar)
 
 /-- **The record at a smaller class** (track I24): each field of `DireParts` is asked where its
 class holds, so it holds at any class of `UnaryRun` pairs. -/
 theorem DireParts.at {Ar : ArmsP} (h : DireParts Ar) {W : PSt → Bell → Prop} (hWU : ∀ st b, W st b → UnaryRun Ar st b) :
-    UnaryKeeps Ar OptTotal W KeyScc ∧ UnaryRestKeys6 flagsOf OptTotal W (fun _ c => SureBells c) ∧
-      DireLeaves Ar OptTotal W :=
-  ⟨fun st b sc r hw => h.unaryKeeps st b sc r (hWU st b hw), fun st b e r hw => h.restKeys st b e r (hWU st b hw),
-    ⟨fun st b e r hw => h.leaves.naryCls st b e r (hWU st b hw),
-      fun st b e r hw => h.leaves.naryKeys st b e r (hWU st b hw)⟩⟩
+    UnaryKeeps Ar OptTotal W KeyScc ∧ DireLeaves Ar OptTotal W :=
+  ⟨fun st b sc r hw => h.unaryKeeps st b sc r (hWU st b hw),
+    ⟨fun st b e r hw => h.leaves.naryCls st b e r (hWU st b hw)⟩⟩
 
 /-- **A `%dire` at a reached `PGood9` state, at any bell**: the pill's poke is the model's, and
 it keeps `PGood9` and `long`.  At a valid key this is `direPokeAt`; elsewhere both crash
@@ -838,8 +824,8 @@ theorem direStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
         (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → Compiler.InlEnt (Compiler.inlSt st.long.code) st'.cache.rest.1) := by
   by_cases hk : (∃ e, FinMap.get st.long.code b = some e) ∧ Bell.ofNoun? b.toNoun = some b
   · obtain ⟨⟨e, he⟩, hb⟩ := hk
-    obtain ⟨hU, hRK, hX⟩ := hD.at hWU
-    have H := direPokeAt hR hGR hFL hWI hU hRK hX hg.good8.good7 hg.hot he hb m hw
+    obtain ⟨hU, hX⟩ := hD.at hWU
+    have H := direPokeAt hR hGR hFL hWI hU hX hg.good8.good7 hg.hot he hb m hw
     refine ⟨H.1, fun p c' hp => ?_⟩
     obtain ⟨st', h1, h2, h3, h4, h5⟩ := H.2 p c' hp
     exact ⟨st', ⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3, h2 ▸ hg.keys, h2 ▸ hg.cells⟩, h2, h4, h5⟩
@@ -968,7 +954,7 @@ theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
       W { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1) :
     ∃ st', PGood9 OptTotal st' ∧ enc flagsOf st' = c' ∧
       (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → Compiler.InlEnt (Compiler.inlSt st'.long.code) st'.cache.rest.1) := by
-  obtain ⟨hU, hRK, -⟩ := hD.at hWU
+  obtain ⟨hU, -⟩ := hD.at hWU
   rw [fullPokeAt hR hGR hFL hU hS hr hg s f hw, liftPoke_enc_fl] at hp
   cases e : pokeS Ar st (Ovum.full s f) with
   | none => rw [e] at hp; cases hp
@@ -978,7 +964,7 @@ theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
     have hK := skaKeeps_of_armP Ar hR.skaPoke jetsOfGood_P
     have h6 := good6_full_stepK (W := fun st b => W st b ∧ st.hot = A 0) hR.skaPoke hR.sccOf hK
       (fun st b sc r hw => hU st b sc r hw.1) (sccOfKeeps_of hR.sccOf)
-      (unaryCacheKeeps_of_gate8 hR.compileUnary hGR hFL hWI hRK)
+      (unaryCacheKeeps_of_gate8 hR.compileUnary hGR hFL hWI)
       (sccOfIsK_of hR.sccOf) (unarySccsIs_of_gate8 hR.compileUnary hGR hFL)
       tarjanExists jetsOfCole6_P st s f q.1 q.2 hg.good8.good7.good6 e
       (fun r q e1 e3 => ⟨hw r q e1 e3, hg.hot⟩)
@@ -1267,7 +1253,7 @@ open Formalization SkaModel Glue in
 #check @Formalization.SkaModel.Glue.optTotal_ring_iff
 #print axioms Formalization.SkaModel.Glue.optTotal_ring
 #print axioms Formalization.SkaModel.Glue.optTotalRing_holds
--- D1 (2026-12-05): the key leaves ask `SureBells` only; the clause on `inl.cache` is derived
+-- D1 (2026-12-05): no key leaf: the clause on `inl.cache` is derived, the clause on `sure.cache` asked at bells
 #check @Formalization.SkaModel.Glue.DireLeaves
 #check @Formalization.SkaModel.Glue.naryMiss_of_gate
 #check @Formalization.SkaModel.Glue.unaryCacheKeeps_of_gate8

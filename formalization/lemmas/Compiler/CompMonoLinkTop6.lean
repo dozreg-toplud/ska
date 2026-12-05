@@ -94,26 +94,28 @@ def RestKeys (code : FinMap Bell (VarEntry FinMap)) (c : Cache FinMap (TreapMap 
     kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
 
 /-- **The clause of `RestKeys` on `sure.cache`** (track D1, 2026-12-05): every key of `sure.cache`
-is a bell.  It is ALL that the two key leaves ask since D1 (`Glue.DireParts.restKeys`,
-`Glue.DireLeaves.naryKeys`): the clause on `inl.cache` is a theorem from the gate's `RK` at
-`inl := inlSt code` (`inlKeys_of_ent`).  This clause is NOT derivable from the gate's record: `RK`,
-`RKD` and every rest predicate with `RestOK` are blind to `sure.cache`, and `AgreeE` speaks of the
-keys of `sure.cache` that are bells only. -/
+is a bell.  NOBODY ASKS IT ANY MORE: the invariant's clause `CacheGood.sureKeys` speaks of the keys
+that are bells only (where the gate's `AgreeE` gives it), so the two key leaves
+(`Glue.DireParts.restKeys`, `Glue.DireLeaves.naryKeys`) are gone; the clause on `inl.cache` is a
+theorem from the gate's `RK` at `inl := inlSt code` (`inlKeys_of_ent`).  This clause is NOT
+derivable from the gate's record: `RK`, `RKD` and every rest predicate with `RestOK` are blind to
+`sure.cache`, and `AgreeE` speaks of the keys of `sure.cache` that are bells only.  It stays as the
+hypothesis of `keysR_of_good`, for a rest predicate that would carry `KeysR`. -/
 def SureBells (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) : Prop :=
   ∀ kn v, Get c.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun
 
-/-- **The leaf of `CacheGood` the gate does not keep** (K; track D1: the clause asked is the
-parameter `K`, `RestKeys` by default, `fun _ => SureBells` in the assembly): on the pill's `+compile-unary` at a
+/-- **The leaf of `CacheGood` the gate did not keep** (K; NOT A LEAF of the assembly since track D1,
+2026-12-05: `Glue.unaryCacheKeeps_of_gate8` needs none; the older chain at `GateRest6All` still takes
+it, and reads its clause on `inl.cache` only): on the pill's `+compile-unary` at a
 `PGood6` state, a key and its SCC, every key of `sure.cache` is a bell and every entry of
 `inl.cache` is a key of the table with a nomm value (`RestKeys`; the keys of `mono.cache` are
 the state's, by the gate's `CacheDec`, and those of `nary.cache` are keys of the table by the
 gate's `RK`: `cacheGood_of_rest`).  Asked where
 `W` holds (default: every such state). -/
-def UnaryRestKeys6 (W : PSt → Bell → Prop := fun _ _ => True)
-    (K : FinMap Bell (VarEntry FinMap) → Cache FinMap (TreapMap mugF) (Noun × Noun) → Prop := RestKeys) : Prop :=
+def UnaryRestKeys6 (W : PSt → Bell → Prop := fun _ _ => True) : Prop :=
   ∀ (st : PSt) b e r, W st b → PGood6 Cls st → FinMap.get st.long.code b = some e →
     compileUnaryP fl b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
-    K st.long.code r.2
+    RestKeys st.long.code r.2
 
 /-- **The set a poke passes to `+compile-unary`** (N10, 2026-12-04; the instance of the parameter
 `S` of `UnaryKeeps` in the assembly): `b` is a key of the code table and `sc` is its SCC, as
@@ -352,20 +354,20 @@ theorem keysR_put_inl {code : FinMap Bell (VarEntry FinMap)} {NR MO SC INL SU IN
   · exact ⟨b, e, nm, rfl, he, rfl⟩
   · exact h2 kn w hw'
 
-/-- **`KeysR` at the start of a gate**: the state's cache has it (`CacheGood`: `sureKeys`,
-`inlKeys`). -/
+/-- **`KeysR` at the start of a gate**: the state's cache has it (`CacheGood.inlKeys`), given that
+every key of its `sure.cache` is a bell (`hsu`: a hypothesis since track D1, when the invariant's
+`sureKeys` stopped saying it; no caller). -/
 theorem keysR_of_good {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
-    (h : CacheGood code c) : KeysR code (cuRest (cacheNoun c)) :=
-  restKeys_iff.1 ⟨fun kn v hv => by
-    obtain ⟨b', -, hk, -⟩ := (h.sureKeys kn).1 ⟨v, hv⟩
-    exact ⟨b', hk⟩, h.inlKeys⟩
+    (h : CacheGood code c) (hsu : SureBells c) : KeysR code (cuRest (cacheNoun c)) :=
+  restKeys_iff.1 ⟨hsu, h.inlKeys⟩
 
-/-- **`CacheGood` from what the gate keeps and the leaf's two key clauses.** -/
+/-- **`CacheGood` from what the gate keeps and the clause on `inl.cache`** (track D1: the clause
+`sureKeys` is at bells, from `AgreeE` alone; until then it took "every key of `sure.cache` is a
+bell" as a hypothesis). -/
 theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
     {env : Comp.CallEnv} {inl : Noun → Option Nomm}
     (hA : AgreeE env (cuRest (cacheNoun c))) (hR : RK (sccsNoun c.sccs) inl (cuRest (cacheNoun c)))
     (hsg : SccsGoodM c.sccs)
-    (hsu : ∀ kn v, Get c.rest.2 kn v → ∃ b' : Bell, kn = b'.toNoun)
     (hin : ∀ kn v, Get c.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
       kn = b'.toNoun ∧ FinMap.get code b' = some e' ∧ v = nm.toNoun)
     (hmk : ∀ b' s, FinMap.get c.mono b' = some s → ∃ e', FinMap.get code b' = some e')
@@ -399,13 +401,10 @@ theorem cacheGood_of_gate {code : FinMap Bell (VarEntry FinMap)} {c : Cache FinM
     have e := FinMap.getF_toNoun Straight.toNoun c.nary k
     rw [show c.nary.get k = some s from hk] at e
     exact e
-  refine ⟨hSU, fun kn => ⟨fun ⟨v, hv⟩ => ?_, fun ⟨b', s, hkn, hb'⟩ => ?_⟩, hINL, hin, hsg, ?_, hmk, hnk⟩
-  · obtain ⟨b', rfl⟩ := hsu kn v hv
-    obtain ⟨-, u, hu⟩ := h2 b' v (getF_some hSU hv)
-    obtain ⟨s, hs⟩ := naryOf b' u hu
-    exact ⟨b', s, rfl, hs⟩
-  · subst hkn
-    obtain ⟨-, v, hv⟩ := h1 b' s.toNoun (naryNoun b' s hb')
+  refine ⟨hSU, fun b' => ⟨fun ⟨v, hv⟩ => ?_, fun ⟨s, hb'⟩ => ?_⟩, hINL, hin, hsg, ?_, hmk, hnk⟩
+  · obtain ⟨-, u, hu⟩ := h2 b' v (getF_some hSU hv)
+    exact naryOf b' u hu
+  · obtain ⟨-, v, hv⟩ := h1 b' s.toNoun (naryNoun b' s hb')
     exact ⟨v, get_of_getF hSU hv⟩
   · intro k s hk
     obtain ⟨S, hS, hall⟩ := hcl k.toNoun s.toNoun (naryNoun k s hk)
@@ -429,7 +428,8 @@ theorem cacheGood_of_rest {Cls : Straight (TreapMap mugF) → Prop} {st : PSt}
     (hR : RK (sccsNoun st.cache.sccs) inl (cuRest (cacheNoun c)))
     (hD : CacheDec (st.cache.mono.toNoun Straight.toNoun) (cacheNoun c)) :
     c.sccs = st.cache.sccs ∧ c.mono = st.cache.mono ∧
-      (RestKeys st.long.code c → CacheGood st.long.code c) := by
+      ((∀ kn v, Get c.rest.1 kn v → ∃ (b' : Bell) (e' : VarEntry FinMap) (nm : Nomm),
+        kn = b'.toNoun ∧ FinMap.get st.long.code b' = some e' ∧ v = nm.toNoun) → CacheGood st.long.code c) := by
   have g2 := hg.good5.good4.good3.good2
   have hs : c.sccs = st.cache.sccs := by
     obtain ⟨⟨NR, MO, INL, SU, hc, -⟩, -⟩ := hR
@@ -442,7 +442,7 @@ theorem cacheGood_of_rest {Cls : Straight (TreapMap mugF) → Prop} {st : PSt}
     exact FinMap.toNoun_inj' (fun _ _ h => straight_toNoun_inj h) (Option.some.inj (h6.symm.trans hD.1))
   refine ⟨hs, hm, fun hK => ?_⟩
   rw [← hs] at hR
-  exact cacheGood_of_gate hA hR (hs ▸ g2.cache.sccs) hK.1 hK.2
+  exact cacheGood_of_gate hA hR (hs ▸ g2.cache.sccs) hK
     (fun b' s hb' => g2.cache.monoKeys b' s (by rw [← hm]; exact hb')) (hs ▸ hg.good5.sccsIs)
 
 /-- **The `inl.cache` of a cache whose rest has `RK`**: every entry is `inl`'s nomm of its key
@@ -497,7 +497,7 @@ theorem unaryCacheKeeps6_of_gate {fl : Flags} {Ar : Arms FinMap (TreapMap mugF) 
   rw [hUA] at hr
   obtain ⟨NM, CA, V, COLE, envK, inl, ht, D, H⟩ := unaryGateAtS_of_6 hGR hg he
   obtain ⟨hA, hR, hD⟩ := cu_cache_of_gateS H hr
-  exact (cacheGood_of_rest hg hA hR hD).2.2 (hRK st b e r hw hg he hr)
+  exact (cacheGood_of_rest hg hA hR hD).2.2 (hRK st b e r hw hg he hr).2
 
 /-! ## Track P's theorems with the restricted links -/
 
@@ -887,3 +887,8 @@ end Formalization
 #print axioms Formalization.Compiler.inlKeys_of_ent
 #check @Formalization.Compiler.inlKeys_of_rest
 #print axioms Formalization.Compiler.inlKeys_of_rest
+#check @Formalization.Compiler.CacheGood
+#check @Formalization.Compiler.cacheGood_of_gate
+#check @Formalization.Compiler.cacheGood_of_rest
+#check @Formalization.Compiler.keysR_of_good
+#print axioms Formalization.Compiler.cacheGood_of_rest

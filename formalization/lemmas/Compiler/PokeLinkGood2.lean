@@ -71,13 +71,15 @@ def NaryClosedM (nary : FinMap Bell (Straight (TreapMap mugF))) (sccs : FinMap B
     ∀ k', FinMap.get S k' = some () → ∃ s', FinMap.get nary k' = some s'
 
 /-- **The cache clauses**: `inl` and `sure` (raw nouns of the model) are
-maps; the keys of `sure` are those of `nary`; `inl` holds nomms of keys of
-`code`; `sccs` and `nary` as above. -/
+maps; the keys of `sure` THAT ARE BELLS are those of `nary` (track D1, 2026-12-05: until then the
+clause was asked of every key noun, so it also said "every key of `sure.cache` is a bell"; nothing
+read that half but the keeper's own leaf, `Glue.DireParts.restKeys` / `DireLeaves.naryKeys`, and no
+proved link of the gate gives it: every rest predicate of the SCC files is blind to `sure.cache`);
+`inl` holds nomms of keys of `code`; `sccs` and `nary` as above. -/
 structure CacheGood (code : FinMap Bell (VarEntry FinMap)) (c : Cache FinMap (TreapMap mugF) (Noun × Noun)) :
     Prop where
   sureMap : IsMap mugF c.rest.2
-  sureKeys : ∀ kn, (∃ v, Get c.rest.2 kn v) ↔ ∃ (b : Bell) (s : Straight (TreapMap mugF)),
-    kn = b.toNoun ∧ FinMap.get c.nary b = some s
+  sureKeys : ∀ b : Bell, (∃ v, Get c.rest.2 b.toNoun v) ↔ ∃ s : Straight (TreapMap mugF), FinMap.get c.nary b = some s
   inlMap : IsMap mugF c.rest.1
   inlKeys : ∀ kn v, Get c.rest.1 kn v → ∃ (b : Bell) (e : VarEntry FinMap) (nm : Nomm),
     kn = b.toNoun ∧ FinMap.get code b = some e ∧ v = nm.toNoun
@@ -102,10 +104,10 @@ theorem good2_empty (Cls : Straight (TreapMap mugF) → Prop) : PGood2 Cls empty
     exact absurd (this.symm.trans h) (by simp)
   cache :=
     { sureMap := IsMap.nil
-      sureKeys := fun kn => by
+      sureKeys := fun b => by
         constructor
         · rintro ⟨v, hv⟩; exact absurd hv Get_atom
-        · rintro ⟨b, s, -, h⟩
+        · rintro ⟨s, h⟩
           have : FinMap.get (Treap.empty : FinMap Bell (Straight (TreapMap mugF))) b = none := rfl
           exact absurd (this.symm.trans h) (by simp)
       inlMap := IsMap.nil
