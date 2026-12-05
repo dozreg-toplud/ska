@@ -35,11 +35,65 @@ theorem crxts_mean_konst (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
     (gs : GenSf (TreapMap mugF)) (hk : meanKonst env b k = some n) (hcd : CodePure cod env b)
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
     (hC : ∀ nex4 g1 nex5 g2, simpleNextL goal gs.g = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest MS (runLCS2 env snd msup) ctx X Y p q n body region Need.none nex5.laz g2.bo
-        ⟨cfEmitG (cmEpil n body nex5.th) g2, gs.soft⟩) :
+      CmRest MS (runLCS2 env snd msup) ctx X Y p q (Pole.hcp n body) region Need.none nex5.laz g2.bo
+        ⟨cfEmitG (cmEpil (Pole.hce n body) nex5.th) g2, gs.soft⟩) :
     CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.mean p b q body k) goal region gs :=
-  comp_run_mean_no MS h7 hcode env snd hXm p q b body k n goal region gs hk hcd
-    (by simp only [runLCS2, hk, hsp, if_true]; rfl) hsq hs hsp (yOkM_S hYk) hC
+  comp_run_mean_no MS h7 hcode env snd hXm p q b body k (some n) NeedOrd.none goal region gs hk (fun _ => hcd)
+    (fun h => by cases h) (fun x _ _ hx _ => ⟨x, (yOkM_S hYk).refl x, hx, rfl, rfl⟩)
+    (by simp only [runLCS2, hk, hsp, if_true]; rfl) hsq hs hsp (yOkM_S hYk)
+    (fun subNed ga nex4 g1 nex5 g2 ea e0 e1 => by
+      simp only [needOrdAllocRegs, pure_apply, Option.some.injEq, Prod.mk.injEq] at ea
+      obtain ⟨rfl, rfl⟩ := ea
+      exact hC nex4 g1 nex5 g2 e0 e1)
+
+/-- **The push of `nex-arg` at `+sound` NO, on the soft state** (track K45; the twin of
+`cm_arg_yes`, `CompRunHintMeanNo.lean`): `+lazy-from-need` of `sub-ned`, the test `+sound p b-ned`
+(`|` by `hsp`), `+soft-new` of kind `%mean` at the prologue's block with `aux` `[epil body]`
+(`comp_soft_new`), then `+soft-bond` of `[(lazy-from-need sub-ned) ~ prol]` (`comp_soft_bond`).
+The model's two steps are the text of `runLCS2` at a `%mean` whose trap is not sound.  This is the
+`hA` of `cm_n10` at `MS` with `fx := MS.out · x`. -/
+theorem cm_arg_no (h7 : slot? 7 ctx = some compK) {snd : Nomm → NeedOrd → Bool} (p q : Nomm)
+    (b : Bell) (body : Noun) (k : Option Noun) (region : List Nat) (x : GenRest) (gs : GenSf (TreapMap mugF))
+    (hx : x.soft = softMapNoun gs.soft)
+    (mono goalN sup KV nF1N n5N n4N opsN subvN : Noun) (ned : Need) (bned : NeedOrd) (nF2 : NextL CSet)
+    (epil prol : Nat) (hs : SoundAt ctx snd p) (hsp : snd p bned = false) :
+    nock (cmSubjA prol nF2.goal.toNoun nF1N (A epil) n5N n4N opsN subvN ned.toNoun bned.toNoun KV
+        mono (Nomm.mean p b q body k).toNoun goalN (listNoun A region) sup gs.g x ctx) cmArg
+      = ((softNew prol 2 b Option.none ned NeedOrd.none 0 nF2.th.there (some (epil, body)) >>= fun _ =>
+          softBond (cmArg0 ned prol) region) gs).map fun r =>
+            C r.1.goal.toNoun (genNoun r.2.g { x with soft := softMapNoun r.2.soft }) := by
+  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
+  have h15 := cr_ctx15 h7
+  have hsn := hs gs.g x bned
+  rw [hsp] at hsn
+  have hS := comp_sound_at
+  have hnew := comp_soft_new hc gs x hx prol 2 b Option.none ned NeedOrd.none 0 nF2.th.there (A 0x6e61656d) b.toNoun
+    (A 0) ned.toNoun (C (A 0x656e6f6e) (A 0)) (some (epil, body)) rfl
+  cases e1 : softNew prol 2 b Option.none ned NeedOrd.none 0 nF2.th.there (some (epil, body)) gs with
+  | none => simp [softNew] at e1
+  | some r1 =>
+    obtain ⟨u, gs1⟩ := r1
+    rw [e1] at hnew
+    simp only [Option.map_some] at hnew
+    have hbond := comp_soft_bond hc gs1 { x with soft := softMapNoun gs1.soft } rfl (cmArg0 ned prol) region
+    have hD2 := comp_sn_at
+    have hD3 := comp_sb_at
+    have hU := sn_arm
+    have hV := sb_arm
+    simp only [cmSubjA, crSubj, compCore, cmSubj, Nomm.toNoun, NextL.goal, cm_goal_noun, snSample, auxNoun,
+      CGoalL.toNoun, Jmp.toNoun] at hsn hnew hbond ⊢
+    generalize comp.door = Dr at hsn hS hnew hbond hD2 hD3 ⊢
+    generalize snArm = SA at hD2 hU
+    generalize sbArm = SB at hD3 hV
+    obtain ⟨U, hU⟩ := hU (C Dr (C (genNoun gs.g x) ctx))
+    obtain ⟨V, hV⟩ := hV (C Dr (C (genNoun gs1.g { x with soft := softMapNoun gs1.soft }) ctx))
+    nock_open cmArg
+    simp [nock_exec, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hS, snd_arm, hsn, loob, hD2, hU, hnew, hD3, hV,
+      bind, StateT.bind, e1]
+    simpa [Lazy.toNoun_ofSure, lazyNoun, Sure.toNoun, HoonSet.toNoun_empty, jmp0, listNoun] using hbond
 
 end Compiler
 end Formalization
+
+#check @Formalization.Compiler.cm_arg_no
+#print axioms Formalization.Compiler.cm_arg_no
