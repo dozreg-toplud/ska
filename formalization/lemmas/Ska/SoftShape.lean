@@ -76,14 +76,20 @@ compiled; not executed, and no corpus nomm has one).  What the nomm cannot say (
 call that is not `[%2 [%0 1] [%1 f]]` is not pure) is in `Compiler.SoftCallStat`.
 Track K51: `[%12 p q]` IS OF THE SHAPE at either flag, its two parts at the flag `false` (the
 indirect call's text with the `%spy` block: `Compiler.linkM_ind` at the flag `spy`; executed at a
-non-empty soft map by K50, inputs `s1` to `s4`). -/
+non-empty soft map by K50, inputs `s1` to `s4`).
+Track K51, second step: A KEPT `%11` WITH AN ATOM TAG (`hint-static`: `%bout`, `%xray`) IS OF THE
+SHAPE where `kp` holds (the case asks `+sound` on the formula, which `kp` stands for, as at the
+kept cell tag), its formula at the flag `false` (it runs under a `%next` goal:
+`Compiler.crxts_n11s_kept`).  Executed first at a non-empty soft map (track X11's `h1` to `h3`,
+this track's `t1` to `t7`: in a test, in an argument of the soft call, last under `%done`, around
+the soft call). -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, some (Noun.atom _))) => true
   | _, Nomm.n2 p q (some (_, Option.none)) => softForm kp false p && softForm kp false q
   | _, Nomm.n2 p q Option.none => softForm kp false p && softForm kp false q
   | _, Nomm.n12 p q => softForm kp false p && softForm kp false q
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
-  | dn, Nomm.n11s tag q _ => !hintStatic tag && softForm kp dn q
+  | dn, Nomm.n11s tag q _ => (!hintStatic tag && softForm kp dn q) || (kp && hintStatic tag && softForm kp false q)
   | dn, Nomm.n11d tag h q _ => (!hintDynamic tag && (safeNomm h || softForm kp false h) && softForm kp dn q) ||
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
   | dn, Nomm.n6 p q r => (dn || kp) && softForm kp dn p && softForm kp dn q && softForm kp dn r
@@ -123,8 +129,10 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
     simp only [softForm, Bool.and_eq_true] at h
     exact softShape_sf kp dn q h.1
   | dn, Nomm.n11s tag q _, h => by
-    simp only [softForm, Bool.and_eq_true] at h
-    exact softShape_sf kp dn q h.2
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
+    rcases h with h | h
+    · exact softShape_sf kp dn q h.2
+    · exact softShape_sf kp false q h.2
   | dn, Nomm.n11d tag hh q _, h => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h
     rcases h with h | h
@@ -157,8 +165,10 @@ theorem softForm_mono (kp : Bool) : ∀ (n : Nomm), softForm kp false n = true �
     simp only [softForm, Bool.and_eq_true] at h ⊢
     exact ⟨softForm_mono kp q h.1, h.2⟩
   | Nomm.n11s tag q _, h => by
-    simp only [softForm, Bool.and_eq_true] at h ⊢
-    exact ⟨h.1, softForm_mono kp q h.2⟩
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
+    rcases h with h | h
+    · exact Or.inl ⟨h.1, softForm_mono kp q h.2⟩
+    · exact Or.inr h
   | Nomm.n11d tag hh q _, h => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true] at h ⊢
     rcases h with h | h

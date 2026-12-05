@@ -303,8 +303,13 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
         (fun s e => by cases e; exact ⟨softShape_sf kp false _ h.2, softChain_bells hP _ msup hq.1⟩) h.1 hq.2)
       (softChain_form hP hQ hK hU hS hM hN p false msup hs h.2 hq.1)
   | Nomm.n11s tag q _, dn, msup, hs, h, hq => by
-    simp only [softForm, Bool.and_eq_true, Bool.not_eq_true'] at h
-    exact And.intro h.1 (softChain_form hP hQ hK hU hS hM hN q dn msup hs h.2 hq)
+    simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+    rcases h with h | h
+    · exact Or.inl (And.intro h.1 (softChain_form hP hQ hK hU hS hM hN q dn msup hs h.2 hq))
+    · -- K51: the kept atom tag: `q` runs under a `%next` goal, at the flag `false`, with `+sound` (`hS`)
+      have hk : kp = true := h.1.1
+      exact Or.inr (And.intro h.1.2 (And.intro (hS hk msup false q h.2 hq)
+        (softChain_form hP hQ hK hU hS hM hN q false msup hs h.2 hq)))
   | Nomm.n11d tag hh q _, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
     rcases h with h | h

@@ -256,6 +256,14 @@ if KEPT:
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
+    # track K51: with `kp` a KEPT atom tag (`hint-static`) is of the shape, its formula at the flag `|`
+    OLD11S = '      ?@  p.n  &(!?=(hint-static p.n) $(n q.n))\n'
+    NEW11S = ('      ?@  p.n\n'
+              '        ?|  &(!?=(hint-static p.n) $(n q.n))\n'
+              '            &(?=(hint-static p.n) $(dn |, n q.n))\n'
+              '        ==\n')
+    assert GATE_PRINT.count(OLD11S) == 1
+    GATE_PRINT = GATE_PRINT.replace(OLD11S, NEW11S)
     # track K43: with `kp` a `%6` is of the shape under `%next` too (`(dn || kp)`), its three parts
     # at the flag of the whole
     OLD6 = '        [%6 *]   &(dn $(n p.n) $(n q.n) $(n r.n))\n'

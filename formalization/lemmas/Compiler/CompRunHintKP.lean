@@ -232,6 +232,36 @@ theorem ck_steps {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (Nex
     · left; exact e'
     · right; exact e'
 
+/-- **What the kept static case returns, on any run state** (track K51, as `res_cdFrom`): from the
+result of `q`, by `ck_steps`. -/
+theorem res_ckFrom {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+    {tag : Nat} {q : Nomm} {body : Noun} {region : List Nat} (Qr : ResM M (R q) region) :
+    ResM M (fun goal region => M.lift (simpleNextL goal) >>= ckFrom M R snd q tag body region) region := by
+  intro goal s nex s' hi he
+  obtain ⟨nex0, t1, e0, he⟩ := RunSt.bind_some he
+  replace e0 := RunSt.lift_some e0
+  simp only [ckFrom] at he
+  obtain ⟨nex1, t2, e1, he⟩ := RunSt.bind_some he
+  replace e1 := RunSt.lift_some e1
+  obtain ⟨epil, t3, e3, he⟩ := RunSt.bind_some he
+  replace e3 := RunSt.lift_some e3
+  rw [cf_emit_g] at e3
+  simp only [Option.some.injEq, Prod.mk.injEq] at e3
+  obtain ⟨rfl, e3⟩ := e3
+  simp only [ckTail] at he
+  obtain ⟨n1, t4, e4, he⟩ := RunSt.bind_some he
+  obtain ⟨n2, t5, e5, he⟩ := RunSt.bind_some he
+  replace e5 := RunSt.lift_some e5
+  obtain ⟨prol, t6, e6, he⟩ := RunSt.bind_some he
+  replace e6 := RunSt.lift_some e6
+  rw [cf_emit_g] at e6
+  simp only [Option.some.injEq, Prod.mk.injEq] at e6
+  obtain ⟨rfl, e6⟩ := e6
+  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at he
+  obtain ⟨rfl, rfl⟩ := he
+  rw [← e6]
+  exact (ck_steps (M := M) (snd := snd) (tag := tag) (body := body) Qr hi e0 e1 t3 e3.symm).2 n1 t4 n2 (M.g t5) e4 e5
+
 /-- **The kept static tag as a threaded part** (`%bout`, `%xray`; any reflexive `Y`, K12: `PartH` by
 `partH_iff` at `Y = (· = ·)`). -/
 theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
@@ -245,24 +275,8 @@ theorem partH_n11s_kept (h7 : slot? 7 ctx = some compK) {env : CallEnv} {snd : N
   · exact comp_run_n11s_kept MT h7 snd hYr hst q body goal region g
       (by rw [runLCHR_n11s_kept env snd mo msup hst]) hs (fun nex0 g1 nex1 g2 e0 e1 =>
       Q.link _ _ (ck_steps (M := MT) (tag := tag) (body := body) Qr hi e0 e1 _ rfl).1)
-  · rw [runLCHR_n11s_kept env snd mo msup hst, lift_T] at he
-    obtain ⟨nex0, g1, e0, he⟩ := bind_some he
-    simp only [ckFrom, lift_T] at he
-    obtain ⟨nex1, g2, e1, he⟩ := bind_some he
-    obtain ⟨epil, g3, e3, he⟩ := bind_some he
-    rw [cf_emit_g] at e3
-    simp only [Option.some.injEq, Prod.mk.injEq] at e3
-    obtain ⟨rfl, rfl⟩ := e3
-    simp only [ckTail, lift_T] at he
-    obtain ⟨n1, g4, e4, he⟩ := bind_some he
-    obtain ⟨n2, g5, e5, he⟩ := bind_some he
-    obtain ⟨prol, g6, e6, he⟩ := bind_some he
-    rw [cf_emit_g] at e6
-    simp only [Option.some.injEq, Prod.mk.injEq] at e6
-    obtain ⟨rfl, rfl⟩ := e6
-    simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl⟩ := he
-    exact (ck_steps (M := MT) (tag := tag) (body := body) Qr hi e0 e1 _ rfl).2 n1 g4 n2 g5 e4 e5
+  · rw [runLCHR_n11s_kept env snd mo msup hst] at he
+    exact res_ckFrom Qr goal g nex g' hi he
 
 end Compiler
 end Formalization

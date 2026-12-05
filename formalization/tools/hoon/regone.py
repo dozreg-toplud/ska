@@ -271,7 +271,9 @@ def soft_form(kp, dn, n):
     if t == 'n4':   # track K40: at either flag (under `%next` `+collapse-lazy-atom` at the soft map)
         return soft_form(kp, False, n[1])
     if t == 'n7': return soft_form(kp, dn, n[2]) and soft_form(kp, False, n[1])
-    if t == 'n11s': return n[1] not in STATIC and soft_form(kp, dn, n[2])
+    if t == 'n11s':   # track K51: a kept atom tag where `kp` holds, its formula at `False`
+        return ((n[1] not in STATIC and soft_form(kp, dn, n[2])) or
+                (kp and n[1] in STATIC and soft_form(kp, False, n[2])))
     if t == 'n11d':
         # track K43: the clue of a dropped hint is `safe-nomm` or of the shape at `False`
         return ((n[1] not in DYNAMIC and (safe_nomm(n[2]) or soft_form(kp, False, n[2])) and soft_form(kp, dn, n[3])) or
@@ -299,8 +301,8 @@ def soft_why(dn, n, out):
     elif t == 'n7':
         soft_why(dn, n[2], out); soft_why(False, n[1], out)
     elif t == 'n11s':
-        if n[1] in STATIC: out.add('a kept static hint (%bout, %xray)')
-        soft_why(dn, n[2], out)
+        # track K51: a kept static hint is of the shape (it was the reason 'a kept static hint (%bout, %xray)')
+        soft_why(dn and n[1] not in STATIC, n[2], out)
     elif t == 'n11d':
         # track K43: an unsafe clue of a dropped hint is a part (it was the reason
         # 'a dropped cell-tag hint with an unsafe clue'); a `safe-nomm` clue is not run and not walked
