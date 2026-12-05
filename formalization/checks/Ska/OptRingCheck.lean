@@ -81,6 +81,11 @@ def count (p : Nat × List (Nat × Blob) × List (Nat × Blob) → Bool) : Nat :
 -- 273 straights, each with a ring op; the model answers on all
 #guard (data.length, count fun c => hasRing c.2.1, count fun c => (run c.1 c.2.1).isSome) == (273, 273, 273)
 -- (M) against the ring-erased twin and against the twin with a ring at every callee
+-- No straight of the corpus holds a `%lti` end before `+optimize` (the premise `NoLti` of
+-- statement (R); track O2).  The outputs do: `+switch-chains` makes them.
+#guard (count fun c => c.2.1.all fun p => finPlain p.2.fin) == 273
+#guard (count fun c => c.2.2.all fun p => finPlain p.2.fin) < 273
+
 #guard (count fun c => okTwin eraseB c.1 c.2.1) == 273
 #guard (count fun c => okTwin ringB c.1 c.2.1) == 273
 -- the model's output is the pill's, block by block

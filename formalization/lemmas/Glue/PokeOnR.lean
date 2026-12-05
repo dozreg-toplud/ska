@@ -74,7 +74,9 @@ def RingUniform (s : Straight Map) : Prop :=
 
 /-- **Leaf (H): `+optimize` keeps `RingSameN` on straights with uniform rings** (the passes
 treat the ring ops as the plain ones, Hoon lines 7160 to 7234 and 8619 to 8742; uniformity
-keeps `+alias` from merging blocks that are equal only after erasure). -/
+keeps `+remove-useless-branching` from folding a branch whose two targets are equal only after
+erasure: it is the one pass that compares blocks, `Ska/OptRingBranch.lean`).  Where one side is
+in `OptTotal` with no `%lti` end this is a theorem: `sameO_of_total`, `Glue/OptRingUse.lean`. -/
 def OptRing : Prop := ∀ s s' : Straight Map, RingUniform s → RingUniform s' → RingSameN s s' →
   RingSameN (A.optimize s) (A.optimize s')
 
