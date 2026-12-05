@@ -8091,10 +8091,15 @@ import only its theorems.  So:
          parameters; `cm_no` / `comp_run_mean_no` are over the head (`+callee-need`, registers,
          `+flatten-need`, the ops `%hmp` / `%hme`); `cm_steps` holds at `sub-ned`; `cm_n11` is under any
          goal and `cm_n10` against any step of the push `cmArg`; `cm_arg_no`
-         (`Compiler/CompRunSoftKept.lean`) is the push at `+sound` NO on the soft state.  LEFT: the step
-         as a parameter of `cmTail7` / `CmRest` / `cmFrom` / `cmCase` / `cm_steps` (with `softBond_res`),
-         then the clause of `SoftChainOk2`, `softForm`'s line, the soft disjunct's `M`, the twins
-         (reports-2026-12-05/track-K45.md, section 3).
+         (`Compiler/CompRunSoftMean.lean`) is the push at `+sound` NO on the soft state.
+         Track K46 (2026-12-05): DONE.  The step `arg` of the push is a parameter of `cmTail7` / `CmRest` /
+         `cmFrom` / `cmCase` (`CmArgOk` for the chain, `CmArgRes` for `cm_steps`; at `MS` `cmArgS`,
+         `cmArgOk_S`, `cmArgRes_S`, `runLCS2_mean`), and `%mean` WITH A COMPUTED TRAP IS IN THE SOFT CLASS at
+         either answer of `+sound`: the clause of `SoftChainOk2` asks `SoftMeanOk` at the trap's bell,
+         `softForm`'s line no longer reads `k`, the soft disjunct's `M` of `OneStat` / `OneTabCls` is "a
+         constant, or (`OneCallOk` and) a need at the trap's bell" (`softMeanOk_one`, `needStep_one`).  LEFT of
+         `+run` at a soft map: three forms of `%2` (a memo key, indirect, a direct call that is not
+         `[%2 [%0 1] [%1 f]]`), reports-2026-12-05/track-K46.md.
        (8) 2026-12-01 (I5): THE LEAF `scc` (`Glue/SccLeaf.lean`).  Two findings.  F1: THE FINAL
        PASS PESSIMIZES (`tools/hoon/pessfinal.py`, cases `r4-9`, `r5-57`): on `%done` with
        `need-pessimized` other than `need-new`, `member` puts `(finish `need-pessimized)`, the

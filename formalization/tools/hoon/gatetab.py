@@ -26,8 +26,10 @@ entry `[c s]` of `sccs.cache` (the cache the gate got: the poke's `+scc-of func`
           either flag, so the flag is read by `%6` alone)
   hint    `HintOkM nm`         (`lemmas/Compiler/CompRunHintMeanClass.lean`: no `%10` at axis 0);
           with `--kept` (track K37, a correction) AND `meanKonst .. isSome` at every `%mean`
-          (track K44: with `--kept` the print `soft` is `softForm true true nm` AND that same test,
-          the `M` of the soft disjunct of `OneTabCls`; the shape has the `%mean` with a constant)
+          (track K44: with `--kept` the print `soft` was `softForm true true nm` AND that same test;
+          track K46: `soft` is the shape alone again, and the shape has every `%mean`: the `M` of the
+          soft disjunct of `OneTabCls` is "a constant, or a need of the table at the trap's bell",
+          and no print has the table's need of a trap)
   dir     the keyless direct calls of `nm`;  key  its direct calls with a memo key
   cached  `c` has a `nary.cache` entry;  self  `c` is `func`
   A one-bell bell with a keyless direct call and no `nary.cache` entry (a callee that `+inlined`
@@ -274,13 +276,13 @@ if KEPT:
     # parts at the flag `|`; and the soft disjunct of `OneTabCls` asks `meanKonst .. isSome` at every
     # `%mean` as the hinted one does (it asked nothing), so the print `soft` tests it too
     OLD2 = '        [%2 *]   &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))\n'
-    NEW2 = OLD2 + '        [%mean *]  &(?=(^ k.n) $(dn |, n p.n) $(dn |, n q.n))\n'
+    # track K46: `%mean` with a computed trap is of the shape too (the line no longer reads `k.n`), and
+    # the soft disjunct's `M` is "a constant, OR a need of the table at the trap's bell"; no print has
+    # the table's need of a trap, so the print `soft` is the shape alone again (`cov.py` counts the
+    # nomms with such a `%mean` as "not evaluated")
+    NEW2 = OLD2 + '        [%mean *]  &($(dn |, n p.n) $(dn |, n q.n))\n'
     assert GATE_PRINT.count(OLD2) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD2, NEW2)
-    OLDS = '          (n6-soft & nm)\n'
-    NEWS = '          ?&  (n6-soft & nm)\n' + MEANS
-    assert GATE_PRINT.count(OLDS) == 1
-    GATE_PRINT = GATE_PRINT.replace(OLDS, NEWS)
 src = open(sys.argv[1]).read()
 assert src.count(GATE_ANCHOR) == 1, src.count(GATE_ANCHOR)
 assert src.count(SOF_ANCHOR) == 1, src.count(SOF_ANCHOR)
