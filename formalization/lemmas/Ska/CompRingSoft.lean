@@ -279,25 +279,26 @@ theorem callOpR_key (b : Bell) (rin : Option Noun) (k : Noun) (pes : Option Nat)
     callOpR b rin (some k) pes subV pro = callOp b (some k) pes subV pro := by
   cases k <;> cases pes <;> rfl
 
-/-- The call block of a memo-keyed call (no ring in it). -/
-theorem callBlockL_sim (hc : ∀ b, CallRel B b (rg b)) (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) :
-    CMSim (Map := Map) B (callBlockL b (some k) subV goal) (callBlockL b (some k) subV goal) := by
+/-- The block of a memo-keyed call (no ring in it). -/
+theorem keyBlockS_ssim (hc : ∀ b, CallRel B b (rg b)) (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) :
+    SSim (Map := Map) B rg (keyBlockS b k subV goal) (keyBlockS b k subV goal) := by
   have hk : ∀ (pro : Nat) (j : Jmp), B ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop j⟩
       ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop j⟩ := fun pro j => by
     have h := (hc b).2 (some k) Option.none subV pro j
     rw [callOpR_key, callOpR_key] at h
     exact h
-  unfold callBlockL
-  refine CMSim.bind' (simpleNextL_sim goal) fun nex => CMSim.bind' (kerf_sim nex) fun x => emit_rel (hk _ _)
+  unfold keyBlockS
+  exact StSim.bind' (liftS_ssim (simpleNextL_sim goal)) fun nex => StSim.bind' (kerfS_ssim nex) fun x =>
+    liftS_ssim (emit_rel (hk _ _))
 
 theorem callLS_ssim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) {rp rq rp0 rq0 : CGoalL S → List Nat → CMS Map (NextL S)}
     (hp : ∀ g r, SSim B env.ring (rp g r) (rp0 g r)) (hq : ∀ g r, SSim B env.ring (rq g r) (rq0 g r)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     SSim B env.ring (callLS env rp rq p q info sup goal region) (callLS env.noRing rp0 rq0 p q info sup goal region) := by
-  have hcb := callBlockL_sim (S := S) (Map := Map) hc
   unfold callLS CallEnv.noRing
   dsimp only
   cmsim
+  all_goals exact hc
 
 section Keys
 variable [HoonMapKeys Map]

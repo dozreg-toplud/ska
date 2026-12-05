@@ -107,6 +107,7 @@ syntax "kcs_run" : tactic
 
 set_option hygiene false in
 macro_rules | `(tactic| kcs_run) => `(tactic| repeat' (first
+  | exact kcs_keyBlockS hI _ _ _ _
   | exact KCS.pure' _
   | exact KCS.none'
   | exact KCS.get'
@@ -222,6 +223,11 @@ theorem kcs_sixNextLCS (hrp : ∀ g r, KCS I (rp g r)) (hrq : ∀ g r, KCS I (rq
     kcs_run
     all_goals first | exact ih _ _ _ | assumption
 
+theorem kcs_keyBlockS (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) :
+    KCS I (keyBlockS b k subV goal : CMS Map Nat) := by
+  unfold keyBlockS; kcs_run
+
+set_option maxHeartbeats 400000 in
 theorem kcs_callLS (hrp : ∀ g r, KCS I (rp g r)) (hrq : ∀ g r, KCS I (rq g r)) (p q : Nomm)
     (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
     KCS I (callLS env rp rq p q info sup goal region) := by

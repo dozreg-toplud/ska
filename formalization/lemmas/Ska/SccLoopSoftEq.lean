@@ -193,6 +193,13 @@ theorem sixNextLCS_sim (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → 
       exact simS_ite _ (simS_bind2 (kerfS_sim _) fun _ _ => sixNextLCS_sim cod snd hp hq hr p q r fuel _ _ _)
         (sixNextForkCS_sim cod hp hq hr p laz th region)
 
+/-- **The block of a memo-keyed call** from an empty soft map is `callBlockL` at the key (the plain
+`kerf`). -/
+theorem keyBlockS_sim (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) :
+    SimS (keyBlockS (Map := Map) b k subV goal) (callBlockL b (some k) subV goal) := by
+  unfold keyBlockS callBlockL
+  exact simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro => simS_liftS _
+
 theorem simS_liftS_eq {α : Type} {m n : CM Map α} (h : m = n) : SimS (liftS m) n := h ▸ simS_liftS m
 
 theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map (NextL S)}
@@ -253,8 +260,8 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
         · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
           · simp only [hm]; exact simS_none
           · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
-            refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
-            rcases k with a | ⟨kh, kt⟩ <;> rfl
+            refine simS_bind (simS_liftS _) fun sn => simS_bind ?_ fun c => hrest c sn
+            rcases k with a | ⟨kh, kt⟩ <;> exact keyBlockS_sim _ _ _ _
     | done =>
       simp only []
       rcases key with _ | k
@@ -266,8 +273,8 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
       · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
         · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
-          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
-          rcases k with a | ⟨kh, kt⟩ <;> rfl
+          refine simS_bind (simS_liftS _) fun sn => simS_bind ?_ fun c => hrest c sn
+          rcases k with a | ⟨kh, kt⟩ <;> exact keyBlockS_sim _ _ _ _
     | pick z o =>
       simp only []
       rcases key with _ | k
@@ -280,8 +287,8 @@ theorem callLS_sim (env : CallEnv) {rp' rq' : CGoalL S → List Nat → CMS Map 
       · rcases hm : memoNeed (some k) (env.need b) with _ | bNed
         · simp only [hm]; exact simS_none
         · simp only [hm, Option.isNone_some, Bool.false_and, Bool.false_eq_true, if_false]
-          refine simS_bind (simS_liftS _) fun sn => simS_bind (simS_liftS_eq ?_) fun c => hrest c sn
-          rcases k with a | ⟨kh, kt⟩ <;> rfl
+          refine simS_bind (simS_liftS _) fun sn => simS_bind ?_ fun c => hrest c sn
+          rcases k with a | ⟨kh, kt⟩ <;> exact keyBlockS_sim _ _ _ _
 
 /-- **Without soft calls, `runLCS` is `runLC`**: with `sof` false at every call, from a state
 with an empty `soft.gen`, `runLCS env snd` gives what `runLC env` gives and leaves `soft.gen`
