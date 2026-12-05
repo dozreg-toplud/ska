@@ -45,7 +45,12 @@ The statement admits only `%full` and `%fast` from outside; the only `%dire` pok
   the model's `good9_full_step` on K's `good6_full_stepK`, through `fullPokeAt`),
   `reach9_of` (every reached core is a `PGood9` state: `%full`
   by `fullStep9`, `%fast` by `fastStep9`, `%dire` by `direStep9`; `PokeReach` has no other step)
-  and `pokeDire_of` (`PokeDire`).
+  and `pokeDire_of` (`PokeDire`);
+* track K59 (2026-12-05): **`reachClause_of`**, the induction of `reachInl_of` over a clause `Q` of
+  the state whose keepers are hypotheses on the model's step (`reachInl_of` is the instance at the
+  empty clause), and **`cmp_agree`**, the gate's own keeper of `AgreeE` at the record's `env`
+  (`gateRestAt_shared`, `csc_cache_of_eq`, `unaryCache_of_at`, `agreeE_cache`, `agreeE_empty`,
+  `agreeE_env`); the clause `AgreeE (envTab ..)` itself is carried in `Glue/AgreeReach.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -140,6 +145,39 @@ theorem cmpLinkAt_key {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Be
   · exact naryLinkAt_of flagsOf Ar hR.compileScc st b _ hN
   · exact (cmpLinkAt_true flagsOf Ar st b _).2 (monoLinkAt_of flagsOf Ar hR.compileUnary st b _ hU (monoMissAt_of flagsOf st b _))
 
+/-- **The fields `GateRest8` and `GateRestH` share** (track K59: cut out of `naryMiss_of_gate`,
+for `cmp_agree` too): the gate's equation `csi`, the agreement of the cache it returns with the
+record's `env`, `RK`, `CacheDec` and `inlIs`, at either flag of the key's nomm. -/
+theorem gateRestAt_shared {fl : Flags} {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
+    {env : Comp.CallEnv} {h : Bool} (H : GateRestAt fl st b e NM CA COLE env h) :
+    ∃ inl : Noun → Option Nomm,
+      nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
+        (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) ∧
+      AgreeE env (cuRest CA) ∧ Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA) ∧
+      CacheDec (st.cache.mono.toNoun Straight.toNoun) CA ∧
+      (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
+  cases h
+  · obtain ⟨inl, D, H⟩ := H
+    exact ⟨inl, H.csi, H.agree, H.rest, H.dec, H.inlIs⟩
+  · obtain ⟨inl, D, H⟩ := H
+    exact ⟨inl, H.csi, H.agree, H.rest, H.dec, H.inlIs⟩
+
+/-- **The cache of `compileSccP` at a key's SCC is the `CA` of the gate's equation** (track K59:
+cut out of `naryMiss_of_gate`; the twin of `cu_cache_of_eq`): `cscG_iff`, `cu_csi_eq`. -/
+theorem csc_cache_of_eq {fl : Flags} {st : PSt} {b : Bell} {NM CA : Noun}
+    (hcsi : nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun fl st.long.code)
+      (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA))
+    {r : FinMap Bell (Straight (TreapMap mugF)) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hr : compileSccP fl (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) : CA = cacheNoun r.2 := by
+  unfold compileSccP at hr
+  split at hr
+  · rename_i hx
+    have hspec := Classical.choose_spec hx
+    rw [Option.some.inj hr, cscG_iff, ← cu_csi_eq b.toNoun, hcsi] at hspec
+    simp only [cscResNoun, Option.some.injEq, Noun.cell.injEq] at hspec
+    exact hspec.2
+  · cases hr
+
 /-- **The miss of `+compile-scc` at a key's SCC** (was the leaf `DireLeaves.naryMiss`; P9's
 point 7.1, at every key since `GateRest8` and `GateRestH` share the fields read here): the
 product of `compileSccP` is the `[NM CA]` of the record's `csi` (`cscG_iff`, `cu_csi_eq`), so
@@ -161,30 +199,8 @@ theorem naryMiss_of_gate {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.comp
   have hK := hX.naryKeys st b e r hw hg hh he hr
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
-  obtain ⟨inl, hcsi, hagree, hrest, hdec, hT⟩ : ∃ inl : Noun → Option Nomm,
-      nock (cuTC (cuSam b.toNoun (FinMap.setNoun (sccSet st.long.code b)) (codeNoun flagsOf st.long.code)
-        (C st.jets (callsNoun st.long)) st.hot (cacheNoun st.cache))) cuCsi = some (C NM CA) ∧
-      AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest CA) ∧
-      Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest CA) ∧
-      CacheDec (st.cache.mono.toNoun Straight.toNoun) CA ∧
-      (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
-    cases hd : e.nomm.noHint
-    · rw [hd] at H
-      obtain ⟨inl, D, H⟩ := H
-      exact ⟨inl, H.csi, H.agree, H.rest, H.dec, H.inlIs⟩
-    · rw [hd] at H
-      obtain ⟨inl, D, H⟩ := H
-      exact ⟨inl, H.csi, H.agree, H.rest, H.dec, H.inlIs⟩
-  have eCA : CA = cacheNoun r.2 := by
-    rw [hCA] at hr
-    unfold compileSccP at hr
-    split at hr
-    · rename_i hx
-      have hspec := Classical.choose_spec hx
-      rw [Option.some.inj hr, cscG_iff, ← cu_csi_eq b.toNoun, hcsi] at hspec
-      simp only [cscResNoun, Option.some.injEq, Noun.cell.injEq] at hspec
-      exact hspec.2
-    · cases hr
+  obtain ⟨inl, hcsi, hagree, hrest, hdec, hT⟩ := gateRestAt_shared H
+  have eCA : CA = cacheNoun r.2 := csc_cache_of_eq hcsi (by rw [hCA] at hr; exact hr)
   subst eCA
   obtain ⟨hs, hm, hcg⟩ := cacheGood_of_rest hg hagree hrest hdec
   have hrest' := hrest
@@ -277,6 +293,38 @@ theorem unaryCache_of_parts {μ : Type} [NestKind μ] {MO0 : μ} {st : PSt}
     subst eCA
     exact ⟨hA, hRK, hDec⟩
 
+/-- **What a record `GateRestAt` at an explicit `env` gives of the cache `+compile-unary` returns**
+(track K59: the body of `unaryCache_of_gate8`, whose statement hides the record's `env` under `∃`):
+`AgreeE` AT THE RECORD'S `env`, `RK` at the state's `sccs` and `CacheDec` at the state's `mono`
+(`unaryCache_of_parts` at the kind `Noun`, at either flag of the key's nomm). -/
+theorem unaryCache_of_at {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
+    {need : Bell → Option NeedOrd} {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hg : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
+    (he : FinMap.get st.long.code b = some e) (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (H : GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      e.nomm.noHint)
+    {r : (Straight (TreapMap mugF) × FinMap Bell (Straight (TreapMap mugF))) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hr : compileUnaryP flagsOf b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r) :
+    ∃ inl : Noun → Option Nomm,
+      AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest (cacheNoun r.2)) ∧
+      Compiler.RK (sccsNoun st.cache.sccs) inl (cuRest (cacheNoun r.2)) ∧
+      CacheDec (st.cache.mono.toNoun Straight.toNoun) (cacheNoun r.2) ∧
+      (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
+  obtain ⟨ht, hR, hS⟩ := heights_good5 hg.good5
+  cases hd : e.nomm.noHint
+  · rw [hd] at H
+    obtain ⟨inl, D, H⟩ := H
+    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh hFL he
+      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.hint) (fun _ => H.means) H.ana hS (H.table ht hR hS)
+      (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
+    exact ⟨inl, hA, hRK, hDec, H.inlIs⟩
+  · rw [hd] at H
+    obtain ⟨inl, D, H⟩ := H
+    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh hFL he
+      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.dir) (fun h => by rw [hd] at h; cases h) H.ana hS
+      (H.table ht hR hS) (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
+    exact ⟨inl, hA, hRK, hDec, H.inlIs⟩
+
 /-- **What K's record gives of the cache `+compile-unary` returns at a key** (P12, 2026-12-01),
 at both kinds of key: `AgreeE`, `RK` at the state's `sccs` and `CacheDec` at the state's `mono`
 (`cu_gate_dir_sccDS` at a hint-free key, K's hinted gate `cu_gate_hint_sccDS` at a hinted one). -/
@@ -292,20 +340,8 @@ theorem unaryCache_of_gate8 {W : PSt → Bell → Prop} (hGR : GateRest8All flag
       (Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → inl = Compiler.inlSt st.long.code) := by
   obtain ⟨-, -, -, -, -, COLE, -, -, -, hcole⟩ := gateCole_of_good hg
   obtain ⟨NM, CA, need, sure, sof, H⟩ := hGR st b e COLE hw hg hh he hcole
-  obtain ⟨ht, hR, hS⟩ := heights_good5 hg.good5
-  cases hd : e.nomm.noHint
-  · rw [hd] at H
-    obtain ⟨inl, D, H⟩ := H
-    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh (hFL st hg) he
-      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.hint) (fun _ => H.means) H.ana hS (H.table ht hR hS)
-      (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
-    exact ⟨_, inl, hA, hRK, hDec, H.inlIs⟩
-  · rw [hd] at H
-    obtain ⟨inl, D, H⟩ := H
-    obtain ⟨hA, hRK, hDec⟩ := unaryCache_of_parts (MO0 := st.cache.mono.toNoun Straight.toNoun) hg hh (hFL st hg) he
-      hcole H.csi H.agree H.rest H.dec (by rw [hd]; exact H.dir) (fun h => by rw [hd] at h; cases h) H.ana hS
-      (H.table ht hR hS) (fun _ _ => kindLeafAt_noun) (by rw [hd]; exact H.callees) hr
-    exact ⟨_, inl, hA, hRK, hDec, H.inlIs⟩
+  obtain ⟨inl, h⟩ := unaryCache_of_at hg hh (hFL st hg) he hcole H hr
+  exact ⟨_, inl, h⟩
 
 /-- **`+compile-unary` keeps `SccsIs` and `SccsGoodM` at a key of the class `W`, at `jets-hot = ~`** (was the
 leaf `DireParts.sccsIs : UnarySccsIs6`): the cache it returns has the state's `sccs`
@@ -392,6 +428,96 @@ theorem cmp_good {Ar : ArmsP} {W : PSt → Bell → Prop} (hCA : Ar.compileScc =
       have hu := unarySccsIs_of_gate8 hUA hGR hFL st b e r ⟨hw, hh⟩ hg he hr
       exact ⟨c1, c2, cacheGood_mono he _ (unaryCacheKeeps_of_gate8 hUA hGR hFL hWI hRK st b e r ⟨hw, hh⟩ hg he hr),
         hu.1, hu.2.2, fun hI => unaryInl_of_gate8 hGR hFL hw hg hh he (hUA ▸ hr) hI⟩
+
+/-- **`AgreeE` reads the cache through `nary.cache` and `sure.cache` only** (track K59): not
+through `mono.cache` (the put of `+compiled-mono`), `sccs.cache` (`+scc-of`) nor `inl.cache`. -/
+theorem agreeE_cache {env : Comp.CallEnv} {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (h : AgreeE env (cuRest (cacheNoun c))) (hn : c'.nary = c.nary) (hs : c'.rest.2 = c.rest.2) :
+    AgreeE env (cuRest (cacheNoun c')) := by
+  obtain ⟨-, NR, MO, SC, INL, SU, e, hNR, hSU, h1, h2⟩ := h
+  have e' : cacheNoun c = cacheN NR MO SC INL SU := e
+  simp only [cacheNoun, cacheN, Noun.cell.injEq] at e'
+  obtain ⟨rfl, -, -, -, rfl⟩ := e'
+  refine ⟨cu_entry_nosoft _, _, _, _, _, _, rfl, ?_, ?_, ?_, ?_⟩
+  · rw [hn]; exact hNR
+  · rw [hs]; exact hSU
+  · rw [hn, hs]; exact h1
+  · rw [hn, hs]; exact h2
+
+/-- **A cache with no `nary.cache` and no `sure.cache` entry agrees with every `env`** (track
+K59: the start state, and the cache `%fast` empties). -/
+theorem agreeE_empty (env : Comp.CallEnv) {c : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hn : c.nary = Treap.empty) (hs : c.rest.2 = A 0) : AgreeE env (cuRest (cacheNoun c)) := by
+  have e : c.nary.toNoun Straight.toNoun = A 0 := by
+    rw [hn]; exact FinMap.toNoun_of_none (fun _ => rfl)
+  refine ⟨cu_entry_nosoft _, _, _, _, _, _, rfl, ?_, ?_, ?_, ?_⟩
+  · rw [e]; exact IsMap.nil
+  · rw [hs]; exact IsMap.nil
+  · intro b u hb
+    rw [e] at hb
+    simp [getF] at hb
+  · intro b v hb
+    rw [hs] at hb
+    simp [getF] at hb
+
+/-- **`AgreeE` reads `env` through `need` and `sure` at the keys of `nary.cache` only** (track
+K59; every key of `sure.cache` is one, by `AgreeE` itself): not through `ring`, `cod`, `sof`, and
+not at another bell.  So it moves to an `env'` with the same `need` and `sure` at those keys (the
+table after `+ska-poke`, under the frame of the table model, `Glue.agrT_mid`). -/
+theorem agreeE_env {env env' : Comp.CallEnv} {x : GenRest} (h : AgreeE env x)
+    (hk : ∀ NR MO SC INL SU, x.cache = cacheN NR MO SC INL SU → IsMap mugF NR →
+      ∀ (b : Bell) u, getF mugF b.toNoun NR = some (C (A 0) u) →
+        env'.need b = env.need b ∧ env'.sure b = env.sure b) : AgreeE env' x := by
+  obtain ⟨hns, NR, MO, SC, INL, SU, e, hNR, hSU, h1, h2⟩ := h
+  refine ⟨hns, NR, MO, SC, INL, SU, e, hNR, hSU, fun b u hb => ?_, fun b v hb => ?_⟩
+  · obtain ⟨⟨nb, hnb, hsl⟩, hv⟩ := h1 b u hb
+    exact ⟨⟨nb, by rw [(hk _ _ _ _ _ e hNR b u hb).1]; exact hnb, hsl⟩, hv⟩
+  · obtain ⟨rfl, u, hu⟩ := h2 b v hb
+    exact ⟨by rw [(hk _ _ _ _ _ e hNR b u hu).2], u, hu⟩
+
+/-- **THE CACHE THE CALLEE OF A POKE RETURNS AGREES WITH THE RECORD'S `env`, WHERE THE STATE'S
+CACHE DOES** (track K59, the gate's own keeper of the clause `AgreeE`; the twin of the last
+conjunct of `cmp_good` for `InlEnt`), from a record `GateRestAt` at an explicit `env`:
+* a hit of `+compiled-nary` or `+compiled-mono` returns the state's cache (`h0`);
+* a miss of `+compiled-nary`: the cache `+compile-scc` returns is the `CA` of the record's `csi`
+  (`csc_cache_of_eq`), and the record's field `agree` is `AgreeE env (cuRest CA)`;
+* a miss of `+compiled-mono`: `unaryCache_of_at` (the gate, then the mono run, whose
+  `+callee-need` compiles the callees' SCCs), then the put into `mono.cache`, which `AgreeE` does
+  not read (`agreeE_cache`).
+So the NEW `sure.cache` entries are tied to `env.sure` by the record itself: no link beyond it. -/
+theorem cmp_agree {Ar : ArmsP} (hCA : Ar.compileScc = compileSccP flagsOf)
+    (hUA : Ar.compileUnary = compileUnaryP flagsOf) {st : PSt} {b : Bell} {e : VarEntry FinMap} {NM CA COLE : Noun}
+    {need : Bell → Option NeedOrd} {sure : Bell → NeedOrd} {sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool}
+    (hg : PGood6 Cls st) (hh : st.hot = A 0) (hFL : FlagsLoob flagsOf st.long.code)
+    (he : FinMap.get st.long.code b = some e) (hcole : slot? 190 (C st.jets (callsNoun st.long)) = some COLE)
+    (H : GateRestAt flagsOf st b e NM CA COLE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof)
+      e.nomm.noHint)
+    (h0 : AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest (cacheNoun st.cache)))
+    (m : Bool) {p : Straight (TreapMap mugF) × Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hp : (if m then compiledMono Ar st b (sccSet st.long.code b) else compiledNary Ar st b (sccSet st.long.code b)) =
+      some p) :
+    AgreeE (envOf (codeNoun flagsOf st.long.code) COLE need sure sof) (cuRest (cacheNoun p.2)) := by
+  cases m
+  · simp only [Bool.false_eq_true, if_false] at hp
+    unfold compiledNary at hp
+    split at hp
+    · cases hp
+      exact h0
+    · obtain ⟨r, hr, hp⟩ := Option.bind_eq_some_iff.1 hp
+      obtain ⟨s, hs, rfl⟩ := Option.map_eq_some_iff.1 hp
+      rw [hCA] at hr
+      obtain ⟨inl, hcsi, hagree, -⟩ := gateRestAt_shared H
+      obtain rfl := csc_cache_of_eq hcsi hr
+      exact hagree
+  · simp only [if_true] at hp
+    unfold compiledMono at hp
+    split at hp
+    · cases hp
+      exact h0
+    · obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.1 hp
+      rw [hUA] at hr
+      obtain ⟨inl, hA, -⟩ := unaryCache_of_at hg hh hFL he hcole H hr
+      exact agreeE_cache hA rfl rfl
 
 /-- **A cache write keeps `PGood7`** when the new cache keeps the class of both caches,
 `CacheGood` and `SccsIs`. -/
@@ -861,8 +987,98 @@ theorem fullStep9 {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell �
         st s f q.1 q.2 hg.good8.good7.good6 e
         (fun r q e1 e3 => ⟨hw r q e1 e3, hg.hot⟩)⟩
 
+/-- **THE REACH WITH A CLAUSE `Q` OF THE STATE** (track K59: the induction of `reachInl_of`, N4 and
+I24, over one more clause; `reachInl_of` is its instance at the empty clause).  Every reached core
+is the core of a `PGood9` state whose `inl.cache` holds only the model's nomms and which has `Q`.
+`PGood9` and `InlEnt` as before: the start (`good9_empty`; no entry), `%full` by `fullStep9`, `%fast`
+by `fastStep9`, `%dire` by `direStep9`; no other poke is a step of `PokeReach`.  The gate record is
+asked ONLY at the `UnaryRun` pairs whose state has `InlEnt` AND `Q` (`hGR`): the pair a poke opens
+from a reached state is such a pair by the induction hypothesis, a `%dire` opens the state itself
+with a new `sccs.cache` (`hsc`), a `%full` the mid state, whose cache is the state's and whose table
+grew (`inlEnt_mid`, `hmid`).  THE KEEPERS OF `Q` ARE HYPOTHESES ON THE MODEL'S STEP: the pill's poke
+is the model's (`fullPokeAt`, `direStep9`, `pokeN_fast_good` with `liftPoke_enc_fl`), and `enc_inj`
+makes the state of `fullStep9` / `direStep9` / `fastStep9` the model's: `h0` (the start state), `hfull` and
+`hdire` (`pokeS` at a reached `PGood9` state with `InlEnt` and `Q`), `hfast` (the state `%fast`
+returns: new jets, the cache kept or emptied, `fastCacheP`).  No clause is added to `PGood9`: `Q`
+rides the induction beside it. -/
+theorem reachClause_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell → Option Datum) → Noun → Bell → Bool}
+    {fold frozen : Bool} {bf : BEnv FinMap → Nat} (hR : Route14 Ar env jet fold frozen bf) {Q : PSt → Prop}
+    (hGR : GateRest8All flagsOf OptTotal fun st b =>
+      UnaryRun Ar st b ∧ Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ Q st)
+    (hFL : ∀ st, PGood6 OptTotal st → FlagsLoob flagsOf st.long.code)
+    (hD : DireParts Ar) (hS : SpRestReach Ar)
+    (h0 : Q emptySt)
+    (hsc : ∀ (st : PSt) sc, Q st → Q { st with cache := { st.cache with sccs := sc } })
+    (hmid : ∀ (st : PSt) s f r, PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+      Ar.skaPoke s f st.long st.jets st.hot = some r → Q st → Q (midSt st r))
+    (hfull : ∀ (st : PSt) s f q, PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+      Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → Q st →
+      pokeS Ar st (Ovum.full s f) = some q → Q q.2)
+    (hdire : ∀ (st : PSt) b m q, PokeReach (enc flagsOf st) → PGood9 OptTotal st →
+      Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 → Q st →
+      pokeS Ar st (Ovum.dire b m) = some q → Q q.2)
+    (hfast : ∀ (st : PSt) j ca ca', Q st → Q { st with jets := j, cache := fastCacheP ca ca' st.cache }) :
+    ∀ cr, PokeReach cr → ∃ st, (PGood9 OptTotal st ∧
+      Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ Q st) ∧ enc flagsOf st = cr := by
+  intro cr h
+  induction h with
+  | start =>
+    exact ⟨emptySt, ⟨good9_empty OptTotal libP, fun k v hv => by simp [emptySt, getF] at hv, h0⟩,
+      (cor_enc flagsOf).symm⟩
+  | @poke c ovo p c' hc hp hh ih =>
+    obtain ⟨st, ⟨hg, hI, hQ⟩, rfl⟩ := ih
+    have hci : CorIn (enc flagsOf st) :=
+      corIn_of_tail Assembly.corIn_cor (by simp only [cor_enc flagsOf, enc_slot15]) hc
+    obtain ⟨ov, rfl⟩ := Assembly.pokeValid Assembly.ovumMold _ hci ovo _ hp
+    rcases iss_cases hh with ⟨s, f, rfl⟩ | ⟨rs, q, rfl⟩ | ⟨b, m, rfl⟩
+    · have hw : ∀ r (q : FinMap Bell Unit × FinMap Bell (FinMap Bell Unit)),
+          Ar.skaPoke s f st.long st.jets st.hot = some r → Ar.sccOf r.1 r.2.1 st.cache.sccs = some q →
+          UnaryRun Ar { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } r.1 ∧
+            Compiler.InlEnt (Compiler.inlSt r.2.1.code) st.cache.rest.1 ∧
+            Q { st with long := r.2.1, jets := r.2.2.1, cache := { st.cache with sccs := q.2 } } :=
+        fun r q e1 e3 => ⟨⟨midSt st r, q, Or.inr ⟨st, s, f, r, hc, e1, rfl, rfl⟩, e3, rfl⟩,
+          inlEnt_mid hR.skaPoke hg.good8.good7.good6 e1 hI, hsc (midSt st r) q.2 (hmid st s f r hc hg e1 hQ)⟩
+      obtain ⟨st', h1, h2, h3⟩ := fullStep9 hR (fun _ _ h => h.1) (fun _ _ h => h.2.1) hGR hFL hD hS hc hg s f p c'
+        hp hw
+      refine ⟨st', ⟨h1, h3 hI, ?_⟩, h2⟩
+      obtain ⟨hU, -, -⟩ := hD.at (W := fun st b => UnaryRun Ar st b ∧
+        Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧ Q st) (fun _ _ h => h.1)
+      rw [fullPokeAt hR hGR hFL hU hS hc hg s f hw, liftPoke_enc_fl] at hp
+      cases e : pokeS Ar st (Ovum.full s f) with
+      | none => rw [e] at hp; cases hp
+      | some q =>
+        rw [e] at hp
+        simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
+        obtain rfl := enc_inj flagsOf _ _ (h2.trans hp.2.symm)
+        exact hfull st s f q hc hg hI hQ e
+    · obtain ⟨st', h1, h2, h3, h4, h5⟩ := fastStep9 flagsOf OptTotal st rs q p c' hg.good8.good7 hg.hot hp
+      refine ⟨st', ⟨⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3, h2 ▸ hg.keys, h2 ▸ hg.cells⟩, h2 ▸ h5 _ hI, ?_⟩, h4⟩
+      rw [pokeN_fast_good flagsOf hg.good8.good7 hg.hot] at hp
+      obtain ⟨r, hr, e⟩ := Option.map_eq_some_iff.1 hp
+      simp only [Noun.cell.injEq] at e
+      obtain ⟨j, -, rfl⟩ := Option.map_eq_some_iff.1 hr
+      obtain rfl := enc_inj flagsOf _ _ (h4.trans e.2.symm)
+      exact hfast st j _ _ hQ
+    · have hw : ∀ q, Ar.sccOf b st.long st.cache.sccs = some q →
+          UnaryRun Ar { st with cache := { st.cache with sccs := q.2 } } b ∧
+            Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1 ∧
+            Q { st with cache := { st.cache with sccs := q.2 } } :=
+        fun q hq => ⟨⟨st, q, Or.inl hc, hq, rfl⟩, hI, hsc st q.2 hQ⟩
+      have H := direStep9 hR (fun _ _ h => h.1) (fun _ _ h => h.2.1) hGR hFL hD hc hg b m hw
+      obtain ⟨st', h1, h2, h3, h5⟩ := H.2 p c' hp
+      refine ⟨st', ⟨h1, h2 ▸ h5 hI, ?_⟩, h3⟩
+      rw [H.1, liftPoke_enc_fl] at hp
+      cases e : pokeS Ar st (Ovum.dire b m) with
+      | none => rw [e] at hp; cases hp
+      | some q =>
+        rw [e] at hp
+        simp only [Option.map_some, Option.some.injEq, Noun.cell.injEq] at hp
+        obtain rfl := enc_inj flagsOf _ _ (h3.trans hp.2.symm)
+        exact hdire st b m q hc hg hI hQ e
+
 /-- **Every reached core is the core of a `PGood9` state whose `inl.cache` holds only the model's
-nomms** (N4: the state clause `InlEnt (inlSt ..)`, N3's 3.1, with every keeper): the start
+nomms** (track K59: now the instance of `reachClause_of` at the empty clause; the text below is the
+induction's; N4: the state clause `InlEnt (inlSt ..)`, N3's 3.1, with every keeper): the start
 (`good9_empty`; no entry), `%full` by `fullStep9` (the table growth `inlSt_addsTo` and the gate's
 own keeper `unaryInl_of_gate8`, in `inl_full_stepK`), `%fast` by P's theorem `fastStep9` (the cache
 is kept or `inl.cache` emptied), `%dire` by `direStep9` (the gate's own keeper at both flags,
@@ -882,24 +1098,11 @@ theorem reachInl_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
     ∀ cr, PokeReach cr → ∃ st, (PGood9 OptTotal st ∧ Compiler.InlEnt (Compiler.inlSt st.long.code) st.cache.rest.1) ∧
       enc flagsOf st = cr := by
   intro cr h
-  induction h with
-  | start =>
-    exact ⟨emptySt, ⟨good9_empty OptTotal libP, fun k v hv => by simp [emptySt, getF] at hv⟩, (cor_enc flagsOf).symm⟩
-  | @poke c ovo p c' hc hp hh ih =>
-    obtain ⟨st, ⟨hg, hI⟩, rfl⟩ := ih
-    have hci : CorIn (enc flagsOf st) :=
-      corIn_of_tail Assembly.corIn_cor (by simp only [cor_enc flagsOf, enc_slot15]) hc
-    obtain ⟨ov, rfl⟩ := Assembly.pokeValid Assembly.ovumMold _ hci ovo _ hp
-    rcases iss_cases hh with ⟨s, f, rfl⟩ | ⟨rs, q, rfl⟩ | ⟨b, m, rfl⟩
-    · obtain ⟨st', h1, h2, h3⟩ := fullStep9 hR (fun _ _ h => h.1) (fun _ _ h => h.2) hGR hFL hD hS hc hg s f p c' hp
-        (fun r q e1 e3 => ⟨⟨midSt st r, q, Or.inr ⟨st, s, f, r, hc, e1, rfl, rfl⟩, e3, rfl⟩,
-          inlEnt_mid hR.skaPoke hg.good8.good7.good6 e1 hI⟩)
-      exact ⟨st', ⟨h1, h3 hI⟩, h2⟩
-    · obtain ⟨st', h1, h2, h3, h4, h5⟩ := fastStep9 flagsOf OptTotal st rs q p c' hg.good8.good7 hg.hot hp
-      exact ⟨st', ⟨⟨⟨h1, fun lib => h2 ▸ hg.good8.invK lib⟩, h3, h2 ▸ hg.keys, h2 ▸ hg.cells⟩, h2 ▸ h5 _ hI⟩, h4⟩
-    · obtain ⟨st', h1, h2, h3, h5⟩ := (direStep9 hR (fun _ _ h => h.1) (fun _ _ h => h.2) hGR hFL hD hc hg b m
-        (fun q hq => ⟨⟨st, q, Or.inl hc, hq, rfl⟩, hI⟩)).2 p c' hp
-      exact ⟨st', ⟨h1, h2 ▸ h5 hI⟩, h3⟩
+  obtain ⟨st, ⟨hg, hI, -⟩, e⟩ := reachClause_of hR (Q := fun _ => True)
+    (fun st b e COLE hw => hGR st b e COLE ⟨hw.1, hw.2.1⟩) hFL hD hS trivial (fun _ _ _ => trivial)
+    (fun _ _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ _ => trivial) (fun _ _ _ _ _ _ _ _ _ => trivial)
+    (fun _ _ _ _ _ => trivial) cr h
+  exact ⟨st, ⟨hg, hI⟩, e⟩
 
 /-- **THE STATE CLAUSE OF `inl.cache` AT EVERY `UnaryRun` PAIR** (track I24; the leaf `inl0` of
 `Glue.GateLeaves` until then): every entry of the `inl.cache` of a state where a poke runs
@@ -1073,3 +1276,16 @@ open Formalization SkaModel Glue in
 #print axioms Formalization.SkaModel.Glue.unaryCache_of_parts
 #check @Formalization.SkaModel.Glue.unaryCache_of_gate8
 #print axioms Formalization.SkaModel.Glue.unaryCache_of_gate8
+-- K59 (2026-12-05): the reach over a clause, the gate's keeper of `AgreeE`
+#check @Formalization.SkaModel.Glue.gateRestAt_shared
+#check @Formalization.SkaModel.Glue.csc_cache_of_eq
+#check @Formalization.SkaModel.Glue.unaryCache_of_at
+#check @Formalization.SkaModel.Glue.agreeE_cache
+#check @Formalization.SkaModel.Glue.agreeE_empty
+#check @Formalization.SkaModel.Glue.agreeE_env
+#check @Formalization.SkaModel.Glue.cmp_agree
+#check @Formalization.SkaModel.Glue.reachClause_of
+#check @Formalization.SkaModel.Glue.reachInl_of
+#print axioms Formalization.SkaModel.Glue.cmp_agree
+#print axioms Formalization.SkaModel.Glue.reachClause_of
+#print axioms Formalization.SkaModel.Glue.reachInl_of
