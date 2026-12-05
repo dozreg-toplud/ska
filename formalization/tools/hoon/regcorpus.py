@@ -671,7 +671,105 @@ MUTUAL_CASES = [
     ('mu3', ('[i=@ j=*]', _MS + '(ev:c s)')),
     ('mu4', ('[i=@ j=*]', _MS + '(od:c s)')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES:
+# The set `mutsoft` (track X12 aim 1, 2026-12-05): a SOFT call BETWEEN members of a multi-bell SCC
+# (mu3, mu4 made none: there each member reads its argument's part on one path only, so the final
+# shapes take it whole).  Here the callee reads a part on EVERY path and the caller passes an atom
+# (or a part of its own subject) for it: `sof` holds at the member callee in the `%done` pass
+# (`+callee-need` reads `map-local`, the sweeps' shape; `+callee-sure` the sweeps' `sure.cache`).
+# mx1, mx2: od -> ev in a tail position, poked through ev / od; mx3: the same call in a cons (not a
+# tail call, `%call`); mx4: three members ev -> od -> th -> ev; mx5, mx6: ev -> od, od's need of `j`
+# split by passing it on, with and without a kept hint in od's argument.
+def _mx(*arms):
+    return ('=/  c\n        =>  +\n        |%\n' +
+            ''.join('        ++  %s  |=(t=[i=@ j=*] ^-(* %s))\n' % a for a in arms) + '        --\n      ')
+_EV = ('ev', '?:(=(0 i.t) -.-.j.t (od (dec i.t) -.j.t))')
+_EV5 = ('ev', '?:(=(0 i.t) -.-.j.t (od (dec i.t) [-.j.t 0]))')
+MUTSOFT_CASES = [
+    ('mx1', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('mx2', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(od:c s)')),
+    ('mx3', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t [7 (ev (dec i.t) 5)])')) + '(ev:c s)')),
+    ('mx4', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (th (dec i.t) j.t))'),
+                              ('th', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '(ev:c s)')),
+    ('mx5', ('[i=@ j=*]', _mx(_EV5, ('od', '?:(=(0 i.t) -.j.t (ev (dec i.t) ~>(%bout j.t)))')) + '(ev:c s)')),
+    ('mx6', ('[i=@ j=*]', _mx(_EV5, ('od', '?:(=(0 i.t) -.j.t (ev (dec i.t) j.t))')) + '(ev:c s)')),
+]
+# The set `zero` (track X12 aim 3, 2026-12-05): inputs for the ZERO cells of `softaudit.py` (a form of
+# `+run` under a goal that the committed sets compile only at an EMPTY soft map), each in or beside the soft
+# loop of u7, so that the form is compiled AFTER a soft entry: under `%done` in the branch compiled after the
+# loop's soft call (`_zq`: the part -.j read on every path, in the inner test, so that the call stays soft),
+# under `%pick` as the test (`_zt`: tests are compiled last), in a one-bell gate `out` beside a soft call of
+# `lop` (`_zout`).  Scratch names of track X12's `regx.py` kept.
+_ZCALL = '$(i.s .+(i.s), j.s 5, k.s -.j.s)'
+def _zq(x):
+    return _lop('?:(.=(i.s 9) ?:(.=(-.j.s 8) %s -.-.j.s) %s)' % (x, _ZCALL))
+def _zt(test):
+    return _lop('?:(%s -.-.j.s %s)' % (test, _ZCALL))
+def _zout(body):
+    return (_T, _LOP + '=/  out\n        |=  s=[i=@ j=* k=*]\n        %s\n      (out [(dec i.s) j.s k.s])' % body)
+ZERO_CASES = [
+    # under %done after a soft entry: a second soft tail call to the loop itself (member); a soft tail
+    # call of `lop` from `out` beside another (not a member); `dec` (inlined: %7, %mean) beside it
+    ('a10', _lop('?:(.=(i.s 9) ?:(.=(i.s 8) $(i.s .+(.+(i.s)), j.s 6, k.s -.j.s) -.-.j.s) %s)' % _ZCALL)),
+    ('a11', _zout('?:(.=(i.s 8) (lop [.+(i.s) 6 k.s]) (lop [i.s 5 k.s]))')),
+    ('a12', _zout('?:(.=(i.s 8) (dec i.s) (lop [i.s 5 k.s]))')),
+    # under %pick after a soft entry: a test that is a %6 (and %1), a %7, a %3, a call of `gth`
+    ('a13', _zt('|(.=(i.s 9) .=(i.s 8))')),
+    ('a14', _zt('=+(.+(i.s) .=(- 9))')),
+    ('a15', _zt('?=(^ k.s)')),
+    ('a16', _zt('(gth i.s 9)')),
+    # under %done after a soft entry: %1, %4, kept atom hint, dynamic cell hint, other cell hint, %7,
+    # %mean, a HARD tail call to the loop itself (a cons for the split part: +sound holds)
+    ('b1', _zq('7')),
+    ('b2', _zq('.+(i.s)')),
+    ('b3', _zq('~>(%bout .+(i.s))')),
+    ('b4', _zq('~>(%slog.[0 leaf+"hi"] .+(i.s))')),
+    ('b5', _zq('~>(%x12.[i.s 0] .+(i.s))')),
+    ('b6', _zq('=/(x .+(i.s) [x x])')),
+    ('b7', _zq('~_([%leaf ~[`@tD`i.s]] .+(i.s))')),
+    ('b9', _zq('$(i.s .+(i.s), j.s [[i.s 2] 3], k.s 0)')),
+    # a hard tail call of `lop` from `out` (not a member) beside a soft one
+    ('b12', _zout('?:(.=(i.s 8) (lop [i.s [[i.s 2] 3] k.s]) (lop [i.s 5 k.s]))')),
+    # a HARD member call AS THE TEST (%pick), compiled after the soft call of the other branch
+    ('b17b', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  ?
+        ?:  .=(i.s 9)  =(-.-.j.s 0)
+        ?:($(i.s .+(i.s), j.s [[i.s 2] 3], k.s -.j.s) $(i.s .+(i.s), j.s 5, k.s -.j.s) |)
+      (lop [(dec i.s) j.s k.s])""")),
+    # a SOFT member call under %next WITH A FORK (its product read by parts at a fork), beside a soft call
+    # compiled first (the tail of the cons)
+    ('b18', _lop('?:(.=(i.s 9) -.-.j.s [=/(x ^-(* $(i.s .+(i.s), j.s 5, k.s -.j.s)) ?:(.=(-.x 0) -.x +.x)) $(i.s .+(.+(i.s)), j.s 6, k.s -.j.s)])')),
+]
+# The set `finish` (track X12 aim 4, 2026-12-05): the order of `+soft-done` shows in the blocks only where two
+# or more soft entries ALLOCATE in `+soft-emit` (track X10); the committed sets had at most two, and no
+# allocating `%mean` entry.  g1: three soft tail calls of the loop in three branches (three tail entries, all
+# allocate); g2: `order`'s y4 with a third call (two `%call` entries and a tail entry, all allocate); g5, g6: a
+# `%mean` whose trap takes apart a part nothing else reads (-.k) beside a soft `%call` (both allocate).
+_GCALL = '$(i.s .+(i.s), j.s 5, k.s -.j.s)'
+FINISH_CASES = [
+    ('g1', _lop('?:(.=(i.s 9) -.-.j.s ?:(.=(i.s 8) $(i.s .+(.+(i.s)), j.s 6, k.s -.j.s) ?:(.=(-.j.s 7) $(i.s .+(.+(.+(i.s))), j.s 7, k.s -.j.s) %s)))' % _GCALL)),
+    ('g2', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        =/  y  ?:(.=(k.s 1) x $(i.s .+(i.s), j.s x))
+        ?:(.=(k.s 0) y $(i.s .+(i.s), j.s y))
+      (lop [(dec i.s) j.s k.s])""")),
+    ('g5', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        ?:  .=(i.s 9)  -.-.j.s
+        ~_  [%%leaf ?@(-.k.s "a" "b")]
+        [7 %s]
+      (lop [(dec i.s) j.s k.s])""" % _GCALL)),
+    ('g6', (_T, """=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        ?:  .=(i.s 9)  -.-.j.s
+        [~_([%%leaf ?@(-.k.s "a" "b")] 7) %s]
+      (lop [(dec i.s) j.s k.s])""" % _GCALL)),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES + MUTSOFT_CASES + ZERO_CASES + FINISH_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
@@ -679,6 +777,9 @@ MEAN = [n for n, _ in MEAN_CASES]
 ORDER = [n for n, _ in ORDER_CASES]
 CALL = [n for n, _ in CALL_CASES]
 MUTUAL = [n for n, _ in MUTUAL_CASES]
+MUTSOFT = [n for n, _ in MUTSOFT_CASES]
+ZERO = [n for n, _ in ZERO_CASES]
+FINISH = [n for n, _ in FINISH_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
