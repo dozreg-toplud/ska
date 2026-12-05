@@ -298,8 +298,8 @@ theorem sweepOK_of_low {env : Comp.CallEnv} {env' : Comp.ShapeEnv} {CODE : Noun}
     (hneed : ∀ c, (c ∈ Comp.callBells nm ∨ c ∈ Comp.trapBells nm) → c.toNoun ∉ r.scc →
       ∃ nb, env.need c = some nb) :
     ShapeOKQT
-      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) ∧ xs.jet c = false ∧
-        (k = Option.none → Comp.SfClosed xs.cod 3 (Comp.made p sup) ∧ c.less ≠ Sock.void))
+      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, Comp.memoNeed k (env.need c) = some nb)) ∧
+        xs.jet c = false ∧ (k = Option.none → Comp.SfClosed xs.cod 3 (Comp.made p sup) ∧ c.less ≠ Sock.void))
       (fun c k => Comp.meanKonstS env' c k = some false →
         (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb))) Option.none nm := by
   have hmem : ∀ c : Bell, (c ∈ Comp.callBells nm ∨ c ∈ Comp.trapBells nm) → CalleeLow r.scc ht D h c →
@@ -316,9 +316,12 @@ theorem sweepOK_of_low {env : Comp.CallEnv} {env' : Comp.ShapeEnv} {CODE : Noun}
     (M3 := fun c _ => CalleeLow r.scc ht D h c)
     (fun ms p q c k a b => And.intro a b) (fun c k _ b => b) nm Option.none hA hB
   have hE := hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
-    (Q' := fun ms p _ c k => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) ∧ xs.jet c = false ∧
-      (k = Option.none → Comp.SfClosed xs.cod 3 (Comp.made p ms) ∧ c.less ≠ Sock.void))
-    (fun ms p q c k hm _ _ hc hq => ⟨hmem c (Or.inl hc) hq.2, hjet c, fun _ => ⟨by
+    (Q' := fun ms p _ c k => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, Comp.memoNeed k (env.need c) = some nb)) ∧
+      xs.jet c = false ∧ (k = Option.none → Comp.SfClosed xs.cod 3 (Comp.made p ms) ∧ c.less ≠ Sock.void))
+    (fun ms p q c k hm _ _ hc hq => ⟨(hmem c (Or.inl hc) hq.2).imp id (fun hh => ⟨hh.1, by
+        obtain ⟨nb, hnb⟩ := hh.2
+        rw [hnb]
+        rcases k with _ | (y | ⟨y, z⟩) <;> exact ⟨_, rfl⟩⟩), hjet c, fun _ => ⟨by
         rw [hxc]
         exact sfClosed_of_bells hana _ hq.1 (fun x hx => hcode x (Or.inl (hm x hx))), by
         obtain ⟨V, hg⟩ := hcode c (Or.inl hc)

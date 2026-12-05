@@ -169,10 +169,16 @@ theorem shapeOKM_of_QT {ctx : Noun} {env : ShapeEnv} {cod : Noun} {E : RsRest �
 /-! ## One callee of a sweep's member run -/
 
 /-- **The callee of a direct call or `%mean` in a sweep's member run**: a member, or a bell not in
-progress (`¬ P`) with a need `nb` in `env` and track K's miss leaf `SweepMissStep` for it. -/
+progress (`¬ P`) with a need `nb` in `env` and track K's miss leaf `SweepMissStep` for it.  Track
+K55: the need and the miss leaf are asked only where the compiler READS the callee's need (`rd`):
+at a direct call with a CELL memo key `+run-shape` takes `[this+~ gen]` and calls no `+callee-need`
+(Hoon line 4486, as `+run` at 3985; the model `runShape` reads `NeedOrd.this` there), so
+`SweepCallLeftT` asks it at `rd := konstCell k = false`; a `%mean` whose need is read asks it at
+`rd := True`.  The link read the need under that premise only (`ShapeCallT.need`). -/
 def SweepCallee (scc : List Noun) (ctx : Noun) (env : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun)
-    (x : GenRest) (CA1 : Noun) (b : Bell) : Prop :=
-  b.toNoun ∈ scc ∨ (¬ P b.toNoun ∧ ∃ nb, env.need b = some nb ∧ SweepMissStep ctx env RR P S x CA1 b nb)
+    (x : GenRest) (CA1 : Noun) (b : Bell) (rd : Prop) : Prop :=
+  b.toNoun ∈ scc ∨
+    (¬ P b.toNoun ∧ (rd → ∃ nb, env.need b = some nb ∧ SweepMissStep ctx env RR P S x CA1 b nb))
 
 /-- **What one direct call of a sweep's member run takes**: its callee (`SweepCallee`), not
 jetted (`jet`), and on a key `~` `SfClosed` of `(made p sup)` and `less ≠ %void` (the soft test
@@ -182,7 +188,7 @@ is gone; the callee may be registered (`RinAt`, a hypothesis of `shapeCallT_swee
 structure SweepCallLeftT (scc : List Noun) (jet : Bell → Bool) (xcod : Bell → Option Nomm) (env : CallEnv)
     (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun) (x : GenRest) (CA1 ctx : Noun)
     (p q : Nomm) (b : Bell) (k : Option Noun) (sup : Option Nomm) : Prop where
-  callee : SweepCallee scc ctx env RR P S x CA1 b
+  callee : SweepCallee scc ctx env RR P S x CA1 b (konstCell k = false)
   jet : jet b = false
   soft : k = Option.none → SfClosed xcod 3 (made p sup) ∧ b.less ≠ Sock.void
 
@@ -190,7 +196,7 @@ structure SweepCallLeftT (scc : List Noun) (jet : Bell → Bool) (xcod : Bell �
 is gone, as in `SweepCallLeftT`). -/
 structure MeanLeftT (scc : List Noun) (env : CallEnv) (RR : GenRest → Prop) (P : Noun → Prop) (S : Noun)
     (x : GenRest) (CA1 ctx : Noun) (b : Bell) : Prop where
-  callee : SweepCallee scc ctx env RR P S x CA1 b
+  callee : SweepCallee scc ctx env RR P S x CA1 b True
 
 /-- **K's `RinAt` at the context of a member's sweep run, for every bell** (track I17; track I18:
 over any `jets-hot` `JH`): the `call.cole` entry of `b` is the unit `ring b` (`hcs`, `hcole`: the
@@ -221,7 +227,7 @@ theorem needStep_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
     (hset : ∀ k, hasInF mugF k SCC = some (decide (k ∈ r.scc)))
     (hml : MlExact ls.ml ML) (hT : TopH top TOP)
     (hQ1 : QK env RR P S x CA1) (hS1 : SureHolds r.scc ls.sure CA1)
-    {b : Bell} (hb : SweepCallee r.scc (memDCtx SCC LONG JH ML TOP B) env RR P S x CA1 b)
+    {b : Bell} {rd : Prop} (hb : SweepCallee r.scc (memDCtx SCC LONG JH ML TOP B) env RR P S x CA1 b rd) (hrd : rd)
     {CA2 : Noun} (hM : SweepMissK env RR P S x CA1 CA2) :
     ∃ nb, (envSw r xs order kids top ls).need b = some nb ∧ ∀ st : RSt CSet, ∃ x',
       NeedStep (memDCtx SCC LONG JH ML TOP B) (memX CA2 st) b nb x' ∧ SweepMissK env RR P S x CA1 x'.cache ∧
@@ -241,8 +247,9 @@ theorem needStep_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
     rcases hall _ (by rw [← hrs]; exact hbm) with ⟨v, hv, hg⟩ | ⟨hv, hg⟩
     · left; rw [hv]; exact hg
     · right; rw [hv]; exact ⟨hg, rfl⟩
-  · rcases hb with hm | ⟨hnp, nb, hnb, hleaf⟩
+  · rcases hb with hm | ⟨hnp, hn⟩
     · exact absurd hm hbm
+    obtain ⟨nb, hnb, hleaf⟩ := hn hrd
     have hin : hasInF mugF b.toNoun SCC = some false := by rw [hset]; simp [hbm]
     have hag : (envSw r xs order kids top ls).need b = env.need b ∧
         (envSw r xs order kids top ls).sure b = env.sure b := by
@@ -273,7 +280,7 @@ theorem needStep_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
 /-- **`+callee-sure` on a cell key at a rest of `SwE`** returns some `need-ordered`: a member's
 `sure` entry, an outside entry (`AgreeIP`: `env.sure`), or none (`[%none ~]`). -/
 theorem sureK_sweep (hrs : r.scc = tapList S) (hQ1 : QK env RR P S x CA1) (hS1 : SureHolds r.scc ls.sure CA1)
-    {b : Bell} (hb : SweepCallee r.scc (memDCtx SCC LONG JH ML TOP B) env RR P S x CA1 b)
+    {b : Bell} {rd : Prop} (hb : SweepCallee r.scc (memDCtx SCC LONG JH ML TOP B) env RR P S x CA1 b rd)
     {CA2 : Noun} (hM : SweepMissK env RR P S x CA1 CA2) :
     ∃ sur : NeedOrd, ∀ st : RSt CSet,
       nock (C csuBat (C b.toNoun (rsDoor st (memY CA2) (memDCtx SCC LONG JH ML TOP B)))) csuBat
@@ -321,10 +328,10 @@ theorem shapeCallT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
         (SwE env RR P S x CA1) (fun _ _ => True) p q b k sup y := by
   rintro y ⟨CA2, rfl, hM⟩
   have h7 : slot? 7 (memDCtx SCC LONG JH ML TOP B) = some compK := rfl
-  refine shapeCallT_of_step h7 hrin h.jet (fun _ => ?_) (fun _ => sureK_sweep hrs hQ1 hS1 h.callee hM)
+  refine shapeCallT_of_step h7 hrin h.jet (fun hk => ?_) (fun _ => sureK_sweep hrs hQ1 hS1 h.callee hM)
     (fun ned _ _ => softTest_total _ p q b k ned _ sup fun hk => ⟨(h.soft hk).1, (h.soft hk).2, hpp, hpq⟩)
   obtain ⟨nb, hnb, hst⟩ := needStep_sweep (xs := xs) (order := order) (kids := kids) hre hrs hset hml hT hQ1 hS1
-    h.callee hM
+    h.callee hk hM
   exact ⟨nb, hnb, fun st => by
     obtain ⟨x', h1, h2, h3⟩ := hst st
     exact ⟨x', h1, trivial, ⟨x'.cache, rfl, h2⟩, h3⟩⟩
@@ -342,7 +349,7 @@ theorem meanNeedT_sweep (hre : r.env = env) (hrs : r.scc = tapList S)
   rintro y ⟨CA2, rfl, hM⟩ _
   have h7 : slot? 7 (memDCtx SCC LONG JH ML TOP B) = some compK := rfl
   obtain ⟨nb, hnb, hst⟩ := needStep_sweep (xs := xs) (order := order) (kids := kids) hre hrs hset hml hT hQ1 hS1
-    h.callee hM
+    h.callee trivial hM
   refine ⟨nb, hnb, fun st => ?_⟩
   obtain ⟨x', h1, h2, -⟩ := hst st
   exact ⟨memY x'.cache, trivial, ⟨x'.cache, rfl, h2⟩, rsNeed_of_step h7 b nb CA2 st hrin h1⟩
