@@ -1879,6 +1879,35 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT CALL'S CHAIN OVER `p`, `q` AND THE MEMO KEY (track K49, 2026-12-05,
+  `reports-2026-12-05/track-K49.md`; its section 3 has the static side that is left).  One
+  statement over `(p, q, key)` serves the memo-keyed call and the direct call at any `p`, `q`
+  at every lemma of the chain: `Compiler/CompRunStCall.lean` (`callTailM`, `linkM_callTail`),
+  `comp_run_n2_softPart`, `res_callLS` at any key (`Ska/SoftRunRes.lean`), `SoftCallOk` over
+  `(p, q, key)`, ONE `%2` clause of `SoftChainOk2` with its cases in the three walks.
+  Removed: `comp_run_n2_softTail` (folded; `comp_run_n2_softTailR` is an instance) and
+  `softChain_n2`.  EXECUTED: a memo key as the last call under `%done` at a non-empty soft map
+  exists and the model agrees (`w1`, `w3`, 82 records; scratch, to be committed by track X11).
+  KEPT OUT of the clause, not executed: a dropped call (pure callee) at other `p`, `q` or at a
+  key; a key at other `p`, `q`.  The static side (`softForm`, `SoftCallStat`, the soft
+  disjuncts, the twins) is NOT done, so the counts of `cov.py` are unchanged (1, 4, 0, 1).
+- TESTS (track X10, 2026-12-05, `reports-2026-12-05/track-X10.md`; no proof, no model changed).
+  (1) X9's FINDING 2 IS THE CHECK (verdict (iii)): `finOkG` ran `finishLFCS2` over the list map
+  `FM` with `tapFM` (insertion order); the proved link `Compiler.finGateS2` is stated over
+  `TreapMap mugF` with `TreapMap.tap` and has no hypothesis on the soft map's size or order;
+  there the model gives the pill's straight (`+soft-done` walks `~(tap by soft.gen)`, Hoon
+  lines 5324 to 5330: labels 3 then 27 at `z3`).  The order shows only when two soft entries
+  both allocate in `+soft-emit`.  `finOkG` runs over the treaps now; the old check is kept as
+  `finOkFM` and pinned non-zero exactly at the 6 two-entry records of the new registered set
+  `order` (`y4`, `z3`; 18 records), which is inside the classes.
+  (2) `+alias`, STRAIGHT 591: the test `brz r772` before block 1083 is decided by `r772 = 1`,
+  carried by `+param-info` (line 8915: it joins only the arguments that are there) from a
+  `%brn` test.  With facts kept at decided tests the static twin "`ReadsIn` at the blocks of
+  the fold by earlier tests" (`tools/hoon/aliasfold.py`, also `--single`) holds on 1,076 of
+  1,076 raw straights.  For a proof: the fold runs on the raw graph, `+alias` after the
+  structural passes; the fold's facts must be a subset of `+alias`'s.
+  (3) X7's table guards hold on the set `soft` (18 cases, 93 keys, `caseOk` 0, `runOk`);
+  on `mean` not settled (the guard build ran 78 minutes on `m6` and was stopped).
 - F13, REPAIRED: THE MODEL'S MEMO-KEYED CALL RAN THE PLAIN `+kerf` (found by track K47, repaired
   by track K48, 2026-12-05, `reports-2026-12-05/track-K48.md` section A).  The keyed branch of
   `callLS` (`Ska/SccLoopSoft.lean`) is now `keyBlockS b k (flattenNeed subNed) goal` =
