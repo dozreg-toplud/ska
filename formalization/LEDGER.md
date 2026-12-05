@@ -1879,6 +1879,30 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TESTS OF THE SWEEPS (track X13, 2026-12-05, `reports-2026-12-05/track-X13.md`; no proof, no
+  model changed; NO DIFFERENCE between the model of `+run-shape` and the pill).
+  (1) THE REGISTERED SWEEP GUARD: `checks/Ska/SccLoopShapeRegCheck.lean` compares `runShape`
+  (the `laze`, `id-gen`, `sofs`), `lazeRealG` (`collapsed`, `sur`, `shape`) and the model's
+  `member` product with the pill on 2,487 sweep records of 10 sets (2,070 of the eight sets
+  of 2026-12-05, 299 of `sweep`, 118 of `later`), counts pinned per set.  Before it the sweep
+  guards ran on 109 unregistered records and 5 ring records only.
+  (2) TWO CHECK ENVIRONMENTS of the old guard (`Ska/SccLoopShapeCheck.lean`) are too coarse on
+  the registered sets, the model right at both: `pure` read from the views only (the Hoon
+  reads the code table; 458 of 2,070 records, an inlined `%mean` trap in no view), fixed in
+  the new guard by `envS`; and `prodOk` puts a kept compile's entry `was` as it is, the rule
+  of the FINAL pass, where a sweep puts `(meet-sure sur u.was)` (Hoon 3557): false at 6 of
+  the 12 kept records of `later`, the model's `keptSur meetSure` right at all 12 (`prodOkE`).
+  No record before `later` had `keep` set.
+  (3) THE AUDIT OF `+run-shape` (`tools/hoon/sweepaudit.py`, `sweepaudit.txt`; dumps byte-equal
+  without the prints): 10 combinations had been compiled only at an empty soft set (an
+  other-cell `%11` under `%next`; the hard call to an outside callee, compiled already or when
+  first reached, under `%done`, `%pick`, `%next`; the atom-keyed call to such a callee; `%6`
+  by laze-leaps and by laze-branch under `%next`; `%mean` with a constant trap under
+  `%done`).  All 10 built and green in the set `sweep` (`sw1` to `sw10`).
+  NOT DONE: a need that changes over three or more sweeps (no input found); the set `mean`
+  (its run is too large for `sccreal.py --hint-dump`); never met at either soft set and not
+  built: a hot jet callee in a sweep, `%11` with an atom tag that is not `hint-static`,
+  `%6 kerf big`, `%mean` with a soft constant trap or a sound computed trap.
 - EACH CLASS AT EVERY REACHED PAIR FROM THE MODEL'S TOTALITY (track K54, 2026-12-05,
   `reports-2026-12-05/track-K54.md`; its section 5 is THE M2 LIST, the totality statements
   the classes and leaves read).  No class, no leaf, no invariant changed; `full17_top`
