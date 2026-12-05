@@ -8070,8 +8070,10 @@ import only its theorems.  So:
          (**`linkM_n11d_nd`**, `Compiler/CompRunStHintD.lean`).  `softForm` and the twins follow
          (`softForm_mono`).  Executed first on registered runs (reports-2026-12-05/track-K43.md 1, 3.1): no
          difference.  `cov.py` on `all`: `OneStat` 12 -> 9, `MemDoneStat` 68 -> 24, `OneTabCls` 34 -> 27 outside.
-         LEFT outside the class: `%mean` (constant: the clause and its static side; computed trap: missing on
-         both sides), the `%2` with a memo key, the indirect `%2`, the direct `%2` of another form.
+         The constant `%mean` has its clause and case in `SoftChainOk2` (`cmRest_of`, `res_cmFrom`), but
+         NOT its static side (`softForm` refuses every `%mean`: the soft disjunct of `OneStat` asks nothing of
+         one).  LEFT outside the class: `%mean` (constant: the static side; computed trap: missing on both
+         sides), the `%2` with a memo key, the indirect `%2`, the direct `%2` of another form.
        (8) 2026-12-01 (I5): THE LEAF `scc` (`Glue/SccLeaf.lean`).  Two findings.  F1: THE FINAL
        PASS PESSIMIZES (`tools/hoon/pessfinal.py`, cases `r4-9`, `r5-57`): on `%done` with
        `need-pessimized` other than `need-new`, `member` puts `(finish `need-pessimized)`, the
