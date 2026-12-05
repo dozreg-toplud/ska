@@ -1,0 +1,119 @@
+# sixbranch.py --sum OUT/out.txt: the run of `sccreal.py OUT --hint --one --reg soft` on the library
+# of `sixbranch.py OUT/lib.hoon OUT/lib6.hoon` (`RUNHOON_LIB=OUT/lib6.hoon runhoonreg.sh OUT/test.hoon`)
+# per record (index of the %dn prints): case, bell mug, the `%6` nodes of its run under a
+# `%next` goal as BRANCH[soft calls made beneath: kin/callee mug] (records with none are left out)
+   0 v1     665088032  simple[call/665088032]
+   2 v1     831201759  kerf>simple
+   3 v1     997096941  simple
+   5 v2    1307626667  simple simple
+   7 v3    1715213671  simple[call/1715213671]
+   9 v3      39049369  kerf>simple
+  10 v3     997096941  simple
+  12 v4    1703606271  simple simple kerf>simple
+  15 v5    1746994490  simple fork
+  18 v6     275661934  simple simple
+  22 w1     905027979  kerf>simple
+  23 w1     997096941  simple
+  25 w2    2093988901  simple
+  26 w2     931015632  kerf>simple
+  27 w2     997096941  simple
+  28 w3     185734166  simple[call/185734166]
+  30 w3     397054536  kerf>simple
+  31 w3     997096941  simple
+  34 w4    1918096571  kerf>simple simple
+  35 w4     997096941  simple
+  38 w5    1357003609  kerf>simple
+  39 w5     997096941  simple
+  40 x1     902583211  simple[call/902583211]
+  42 x1     435604806  kerf>simple
+  43 x1     997096941  simple
+  44 x2    1779900086  simple[call/1779900086]
+  46 x2      13187335  kerf>simple
+  47 x2     997096941  simple
+  50 x3     520473822  kerf>simple
+  51 x3     997096941  simple
+  52 y1    1164662748  fork[call/1164662748]
+  54 y1     959322022  kerf>simple
+  55 y1     997096941  simple
+  56 y2    1591301501  kerf>simple[call/1591301501]
+  58 y2    1188482779  kerf>simple
+  59 y2     997096941  simple
+  60 y3     154462211  kerf>simple[call/154462211]
+  62 y3     425067962  kerf>simple
+  63 y3     997096941  simple
+  64 y5    1539761409  leap>fork[call/1539761409]
+  66 y5     864216253  kerf>simple
+  67 y5     997096941  simple
+  70 k1    2093988901  simple
+  71 k1     997096941  simple
+  75 k3    1918096571  kerf>simple simple
+  76 k3     997096941  simple
+  78 k4    1703606271  simple simple kerf>simple
+  80 k5    1779900086  simple[call/1779900086]
+  84 k8    1746994490  simple fork
+  85 k8     997096941  simple
+  86 k9    1715213671  simple[call/1715213671]
+  88 k10   1703606271  simple simple kerf>simple
+  89 k10    997096941  simple
+  90 k11   1591301501  kerf>simple[call/1591301501]
+  91 k12   1539761409  leap>fork[call/1539761409]
+  94 k13   1357003609  kerf>simple
+  95 k13    997096941  simple
+  97 k14   1307626667  simple simple
+  98 k14    997096941  simple
+ 100 k16   1591301501  kerf>simple[call/1591301501]
+ 102 k16   1188482779  kerf>simple
+ 103 k16    997096941  simple
+ 104 k17   1164662748  fork[call/1164662748]
+ 106 k18    997096941  simple
+ 107 k19   1164662748  fork[call/1164662748]
+ 109 k19    959322022  kerf>simple
+ 110 k19    997096941  simple
+ 112 k20   2093988901  simple
+ 113 k20    931015632  kerf>simple
+ 114 k20    997096941  simple
+ 117 k21    905027979  kerf>simple
+ 118 k21    997096941  simple
+ 119 k22    902583211  simple[call/902583211]
+ 121 k24   1539761409  leap>fork[call/1539761409]
+ 123 k24    864216253  kerf>simple
+ 124 k24    997096941  simple
+ 125 k25    665088032  simple[call/665088032]
+ 127 k25    831201759  kerf>simple
+ 128 k25    997096941  simple
+ 129 k26    665088032  simple[call/665088032]
+ 133 k28    520473822  kerf>simple
+ 134 k28    997096941  simple
+ 136 k29   1746994490  simple fork
+ 139 k30   1307626667  simple simple
+ 141 k31    902583211  simple[call/902583211]
+ 143 k31    435604806  kerf>simple
+ 144 k31    997096941  simple
+ 145 k32    154462211  kerf>simple[call/154462211]
+ 147 k32    425067962  kerf>simple
+ 148 k32    997096941  simple
+ 149 k33    185734166  simple[call/185734166]
+ 151 k33    397054536  kerf>simple
+ 152 k33    997096941  simple
+ 154 k34    275661934  simple simple
+ 155 k34    997096941  simple
+ 158 k36    275661934  simple simple
+ 161 k38    185734166  simple[call/185734166]
+ 162 k39    154462211  kerf>simple[call/154462211]
+ 163 k40   1715213671  simple[call/1715213671]
+ 165 k40     39049369  kerf>simple
+ 166 k40    997096941  simple
+ 167 k41   1779900086  simple[call/1779900086]
+ 169 k41     13187335  kerf>simple
+ 170 k41    997096941  simple
+# records: 171; with a `%6` under `%next`: 104; with one that has a soft call beneath it: 27
+# nodes under %next by branch (all / with a soft call beneath):
+#   fork            6 / 3
+#   kerf>simple    37 / 6
+#   leap>fork       3 / 3
+#   simple         75 / 15
+# records with a soft call beneath a `%6` under `%next`, by branch of that node:
+#   fork         52 104 107
+#   kerf>simple  56 60 90 100 145 162
+#   leap>fork    64 91 121
+#   simple       0 7 28 40 44 80 86 119 125 129 141 149 161 163 167

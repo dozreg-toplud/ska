@@ -352,6 +352,187 @@ CASES = OrderedDict([
     ('mook', ('tone', '(mook s)')),
     ('ride', ('[type @]', '(ride s)')),
 ])
+
+# The set `soft` (track X9, 2026-12-05; the fourteen cases of track K43's scratch `regx.py`, made
+# cases here, and X9's y1 .. y5 below): soft calls of the loop of u7 (`dec` ringed beside it) at the three cases of the soft
+# class that no committed registered guard held.  v1 .. v6: a `%6` under a `%next` goal with the
+# soft call beneath it (v2, v4, v5, v6 variants); w1 .. w5: a dropped cell-tag hint (`%foo`, not
+# `hint-dynamic`) whose clue is not `safe-nomm`; x1 .. x3: a `%mean` with a constant trap.  Not in
+# DEFAULT: `regport.py --set soft`, `sccreal.py OUT --hint --one --reg soft`.
+_T = '[i=@ j=* k=*]'
+SOFT_CASES = [
+    # the `%6` in the head of a cons
+    ('v1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s)) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    # the `%6` under a `%4`, a ringed call in the other branch
+    ('v2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  @
+        .+  ?:(.=(i.s 9) (dec i.s) $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop s)''')),
+    # the `%6` beneath kept `%spot` hints (u7 under `!:`)
+    ('v3', (_T, '''!:
+      =/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # a `%6` in a branch of the `%6`, in a part
+    ('v4', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [?:(.=(i.s 9) ?:(.=(i.s 3) -.j.s k.s) $(i.s .+(i.s), j.s 5, k.s -.j.s)) (dec i.s)]
+      (lop s)''')),
+    # the `%6` pinned, its product read by parts (a need with parts at the `%6`)
+    ('v5', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) j.s $(i.s .+(i.s), j.s [k.s 5], k.s -.j.s))
+        [-.x +.x (dec i.s)]
+      (lop s)''')),
+    # the same with the test a `%6` too and both branches calls
+    ('v6', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(?|(.=(i.s 9) .=(i.s 11)) [(dec i.s) k.s] $(i.s .+(i.s), j.s [k.s 5], k.s -.j.s))
+        [-.x i.s]
+      (lop s)''')),
+    # the hint over the `%6` with the soft tail call, the clue reads the subject
+    ('w1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~>  %foo.[i.s k.s]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # the clue is a ringed call
+    ('w2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~>  %foo.[(dec i.s) j.s]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # the hint in a part, the soft call beneath it (under `%next`)
+    ('w3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~>(%foo.[j.s i.s] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    # the hint in the caller of the loop (a one-bell compile with no self call)
+    ('w4', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      ~>  %foo.[i.s (dec i.s)]
+      (lop [(dec i.s) j.s k.s])''')),
+    # the hint in the soft branch itself: the soft tail call is the formula of the hint
+    ('w5', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:  .=(i.s 9)  -.-.j.s
+        ~>  %foo.[i.s j.s]
+        $(i.s .+(i.s), j.s 5, k.s -.j.s)
+      (lop [(dec i.s) j.s k.s])''')),
+    # a `%mean` with a constant trap (`~_  leaf+..`), the soft call beneath it
+    ('x1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  leaf+"boom"
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    # the same in a part (under `%next`)
+    ('x2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~_(leaf+"boom" ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    # the `%mean` in the soft branch: the soft tail call is its formula
+    ('x3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:  .=(i.s 9)  -.-.j.s
+        ~_  leaf+"boom"
+        $(i.s .+(i.s), j.s 5, k.s -.j.s)
+      (lop [(dec i.s) j.s k.s])''')),
+    # y1 .. y5 (track X9): the soft call beneath a `%6` under `%next` whose product a later fork
+    # reads by parts (a lazy need), so that the `%6` takes the other branches of `+run`
+    # (`sixbranch.py`): y1 the fork, y2 `+kerf` (both branches whole), y3 `+kerf` (`+this-only`),
+    # y5 `+leap` (both branches pass `k.s` as the head); y4 (`+kerf` by `+soft-fork`) is below
+    ('y1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        ?:(.=(k.s 0) -.x +.x)
+      (lop [(dec i.s) j.s k.s])''')),
+    ('y2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) .?(-.-.j.s) $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        ?:(.=(k.s 0) -.x +.x)
+      (lop [(dec i.s) j.s k.s])''')),
+    ('y3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        ?:(.=(k.s 0) x 0)
+      (lop [(dec i.s) j.s k.s])''')),
+    ('y5', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) [k.s -.-.j.s] [k.s $(i.s .+(i.s), j.s 5, k.s -.j.s)])
+        ?:(.=(i.s 0) -.x +.x)
+      (lop [(dec i.s) j.s k.s])''')),
+]
+# y4 (track X9): `+kerf` by `+soft-fork` (the second soft call takes the product of the `%6` apart),
+# NOT in the set: FINDING, `finOkG` of SccLoopHintRegCheck.lean is 5 at its loop (the blocks of
+# the model's `finishLFCS2` differ from the compiler's; report track-X9.md of 2026-12-05).  The
+# smallest failing input found is the same loop called as `(lop s)`.
+SOFT_FAIL = [
+    ('y4', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        =/  x  ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        ?:(.=(k.s 0) x $(i.s .+(i.s), j.s x))
+      (lop [(dec i.s) j.s k.s])''')),
+]
+# The set `mean` (track X9, 2026-12-05): track K44's six cases of `%mean` with a computed trap
+# (scratch `regy.py` `y1` .. `y6`, here `m1` .. `m6`).  `m6` (the trap reads the whole subject
+# through `mug`) holds the compile where the check's per-callee `sof` gave one soft entry too many
+# (`envR` of SccLoopHintRegCheck.lean is per call since).  Its sweep is 500 compiles of the closure of
+# `mug` (34 MB of data): the dump keeps the cases only (`sccreal.py --hint-dump .. --keep-cases`).
+MEAN_CASES = [
+    ('m1', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  ~>(%slog.[0 leaf+"hi"] leaf+"boom")
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m2', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  [%leaf ~[`@tD`i.s]]
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m3', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~_(~>(%slog.[0 leaf+"hi"] leaf+"boom") ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m4', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ^-  *
+        [~_([%leaf ~[`@tD`i.s]] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) k.s]
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m5', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ?:  .=(i.s 9)  -.-.j.s
+        ~_  [%leaf ~[`@tD`i.s]]
+        $(i.s .+(i.s), j.s 5, k.s -.j.s)
+      (lop [(dec i.s) j.s k.s])''')),
+    ('m6', (_T, '''=/  lop
+        |=  s=[i=@ j=* k=*]
+        ~_  ~>(%slog.[0 leaf+"hi"] [%leaf ~[`@tD`(mug s)]])
+        ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+      (lop [(dec i.s) j.s k.s])''')),
+]
+for _n, _c in SOFT_CASES + SOFT_FAIL + MEAN_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+SOFT = [n for n, _ in SOFT_CASES]
+MEAN = [n for n, _ in MEAN_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
