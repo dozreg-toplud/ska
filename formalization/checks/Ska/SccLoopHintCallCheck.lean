@@ -10,7 +10,9 @@ of them (K47 A.1).  Here they are the set `call` of `tools/hoon/regcorpus.py` (`
 `z1`..`z5`, `z8`, `z9` as `p1`..`p5`, `p8`, `p9`; K48's `y1`, `y2`, `y6`, `y4b`, `y5b`, `y3`, `y3b`,
 `y3c`, `y10`, `y11` as `q1`, `q2`, `q6`, `q4b`, `q5b`, `q3`, `q3b`, `q3c`, `q10`, `q11`; K49's `w1`,
 `w3` as `t1`, `t3`; and track X11's aim 2, the cases nobody had executed at a non-empty soft map:
-`s1`..`s4` a `%12`, `h1`..`h3` a kept atom hint, `e1` a raw edit at axis 0), run by `sccreal.py OUT --hint --one --reg call`, dump
+`s1`..`s4` a `%12`, `h1`..`h3` a kept atom hint, `e1` a raw edit at axis 0, `d3`, `d1` a dropped
+memo-keyed call, `f1`, `f2` a CELL memo key; and track K50's scratch `v5`, `v6` (a dropped keyed
+call) as `dr5`, `dr6`, `s1`..`s4` (a `%12`) as `sc1`..`sc4`), run by `sccreal.py OUT --hint --one --reg call`, dump
 `tools/hoon/regcallhintdump.txt`, data `SccLoopHintCallData.lean` (MANIFEST row `hintcalldata`).
 `p2` is the regression test of the model's repair (K47's FINDING: the keyed call of `callLS` ran
 the plain `+kerf`; K48 made it `kerfS`).
@@ -109,6 +111,26 @@ dump's `zblocks` (a dropped keyed call leaves none) -/
 def memoOps (r : DoneRec) : Nat :=
   r.zblocks.foldl (fun n s => n + ((s.splitOn "[7168355 ").length - 1) + ((s.splitOn "[7172963 ").length - 1)) 0
 
+/-- the memo keys of the nomm that are CELLS (`~>  %memo.[a b]`; `~+` gives an atom) -/
+def keyCells : Nomm → Nat
+  | Nomm.n2 p q info => (match info with | some (_, some (Noun.cell _ _)) => 1 | _ => 0) + keyCells p + keyCells q
+  | Nomm.cons p q => keyCells p + keyCells q
+  | Nomm.n3 p => keyCells p
+  | Nomm.n4 p => keyCells p
+  | Nomm.n5 p q => keyCells p + keyCells q
+  | Nomm.n6 p q r => keyCells p + keyCells q + keyCells r
+  | Nomm.n7 p q => keyCells p + keyCells q
+  | Nomm.n10 _ v q => keyCells v + keyCells q
+  | Nomm.n11s _ q _ => keyCells q
+  | Nomm.n11d _ h q _ => keyCells h + keyCells q
+  | Nomm.n12 p q => keyCells p + keyCells q
+  | Nomm.mean p _ q _ _ => keyCells p + keyCells q
+  | _ => 0
+
+/-- a memo-keyed call of the record was DROPPED by `+run` (line 3966): fewer `%cam`/`%csm` ops in
+the compiler's blocks than memo-keyed `%2` nodes in the nomm -/
+def dropped (g : RegRec) : Bool := memoOps g.d < ((forms g).filter fun (x, _, _) => x % 10 == 1).length
+
 /-- the records where a form `f` (`f % 10`, any position) occurs at a non-empty soft map with the
 call's own `sof` `o` (`none`: either), and the dump's soft map is not empty: `(index, case)` -/
 def formAt (f : Nat) (pos : Option Bool) (o : Option Bool) : List (Nat × String) :=
@@ -116,60 +138,77 @@ def formAt (f : Nat) (pos : Option Bool) (o : Option Bool) : List (Nat × String
       x % 10 == f && s && (pos.all fun t => (x ≥ 10) == t) && (o.all fun t => own == t)).map
     fun (g, i) => (i, g.d.cs)
 
-/-! ## The guards (331 `%done` compiles: the 27 cases and the sweep `k0`..`k74`; 132 with a soft
-entry, 55 ringed) -/
+/-! ## The guards (425 `%done` compiles: the 37 cases and the sweep `k0`..`k97`; 181 with a soft
+entry, 73 ringed) -/
 
-#guard regs.length = 331
+#guard regs.length = 425
 #guard tab.length = HintCallData.codes.length
 #guard regs.all ringFlagOk
-#guard (regs.filter fun g => !(softBells g.d).isEmpty).length = 132
-#guard (regs.filter ringed).length = 55
+#guard (regs.filter fun g => !(softBells g.d).isEmpty).length = 181
+#guard (regs.filter ringed).length = 73
 #guard regs.all fun g => oneConjG (envG g) snd g.d == [true, true, true, true, true, true, true, true]
 #guard regs.all fun g => finOkG (envG g) snd g.d == 0
 
 /-! ## Pinned: where each form occurs at a NON-EMPTY soft map (`walk`'s lower bound, and the dump's
 soft map not empty)
 
-A memo-keyed `%2`: 31 records (21 not in the position of the goal of the whole, among them `p2`,
+A memo-keyed `%2`: 45 records (35 not in the position of the goal of the whole, among them `p2`,
 the repair's regression test, at record 6; 10 as THE LAST CALL under `%done`, K49's `t1`, `t3` at
 87 88 93 94 and their sweep copies).  An indirect `%2`: 6 (`p3`, `p4`).  A direct `%2` with `p` not
 `[%0 1]`: soft itself (`sof` `&`) at 4 (`p9`), not soft (`sof` `|`) at 8 (`q10`, `q11`).  No indirect
 or direct form of these stands in the position of the goal of the whole at a non-empty soft map. -/
 
 #guard formAt 1 (some false) Option.none = [(1, "p1"), (6, "p2"), (34, "q1"), (39, "q2"), (44, "q6"),
-  (49, "q4b"), (55, "q5b"), (129, "k0"), (140, "k4"), (153, "k8"), (166, "k12"), (185, "k18"), (196, "k23"),
-  (212, "k28"), (214, "k29"), (230, "k37"), (238, "k41"), (261, "k50"), (263, "k51"), (285, "k61"), (323, "k73")]
-#guard formAt 1 (some true) Option.none = [(87, "t1"), (88, "t1"), (93, "t3"), (94, "t3"), (137, "k2"),
-  (233, "k38"), (250, "k46"), (251, "k46"), (311, "k68"), (312, "k68")]
-#guard formAt 0 Option.none Option.none = [(10, "p3"), (14, "p4"), (172, "k15"), (298, "k64"), (302, "k65"),
-  (304, "k67")]
-#guard formAt 2 Option.none (some true) = [(28, "p9"), (161, "k10"), (235, "k40"), (253, "k47")]
-#guard formAt 2 Option.none (some false) = [(75, "q10"), (79, "q11"), (131, "k1"), (173, "k16"), (224, "k33"),
-  (226, "k35"), (321, "k72"), (327, "k74")]
+  (49, "q4b"), (55, "q5b"), (129, "d1"), (138, "dr6"), (139, "dr6"), (159, "f1"), (163, "f2"), (168, "k0"),
+  (180, "k5"), (197, "k11"), (210, "k15"), (211, "k15"), (213, "k16"), (219, "k17"), (224, "k19"), (240, "k25"),
+  (251, "k28"), (257, "k32"), (274, "k38"), (276, "k39"), (286, "k44"), (288, "k45"), (302, "k52"), (314, "k57"),
+  (339, "k67"), (341, "k68"), (366, "k80"), (375, "k83"), (379, "k84"), (417, "k96")]
+#guard formAt 1 (some true) Option.none = [(87, "t1"), (88, "t1"), (93, "t3"), (94, "t3"), (176, "k2"),
+  (305, "k53"), (326, "k62"), (327, "k62"), (401, "k90"), (402, "k90")]
+#guard formAt 0 Option.none Option.none = [(10, "p3"), (14, "p4"), (226, "k21"), (388, "k86"), (392, "k87"),
+  (394, "k89")]
+#guard formAt 2 Option.none (some true) = [(28, "p9"), (205, "k13"), (311, "k56"), (329, "k63")]
+#guard formAt 2 Option.none (some false) = [(75, "q10"), (79, "q11"), (170, "k1"), (228, "k23"), (295, "k47"),
+  (298, "k50"), (415, "k95"), (421, "k97")]
 #guard formAt 0 (some true) Option.none = []
 #guard formAt 2 (some true) Option.none = []
 
-/-! ## The cases nobody had executed (track X11 aim 2), pinned the same way
+/-! ## The cases nobody had executed (track X11 aim 2, with track K50's scratch inputs), pinned
 
-* (a) a `%12` (`.^`) at a non-empty soft map: 9 records, the test (`s2`) and two arguments of the
-  soft call (`s3`, `s4`); `s1` (the scry in the argument `k.s` whole) makes no soft entry (records
-  96 and its sweep copies hold the `%12` at an empty soft map).
+* (a) a `%12` (`.^`) at a non-empty soft map: 25 records: X11's `s2` (the test), `s3`, `s4` (arguments
+  of the soft call) and K50's `sc1`..`sc4` (the test, an argument, the last node under `%done`, a
+  cons); `s1` (the scry in the argument `k.s` whole) makes no soft entry.
 * (b) a `%11` with an atom tag that `+run` keeps (`hintStatic`: `%bout`, `%xray`) at a non-empty soft
   map: 6 records, the test (`h1`) and an argument (`h2`); `h3` puts the soft call BENEATH a kept
   `%bout` that stands in the position of the goal of the whole (the soft entry is made inside it).
 * (d) a `%10` at axis 0 reaches `+run` NOWHERE: `+fol-loop` (line 2671, `?:  =(0 a.fol)  [[0+0 dunno
   |] gen]`) makes the raw `[10 [0 [1 5]] [0 1]]` of `e1` a `[%0 0]`.
-* (e) a memo-keyed call that `+run` DROPS (a pure callee, the product unused): NOT in the set, the
-  guards fail there by the check's environment (`regcorpus.py` `CALL_FAIL_CASES`, track X11's
-  report, FINDING 1). -/
+* (e) a memo-keyed call that `+run` DROPS before it reads the key (line 3966: a pure callee, the
+  product unused; the compiler emits no `%cam`/`%csm`, `dropped`): at an EMPTY soft map `d3`, K50's
+  `v5` (`dr5`) and sweep copies; at a NON-EMPTY soft map `d1`, K50's `v6` (`dr6`) and sweep copies.
+  Green since `envR` reads `cod` from the code table (track X11; it was `[false]`, `2` here).
+* (f) a memo key that is a CELL (`~>  %memo.[1 2]`; `~+` gives an atom, hoon.hoon line 8575
+  `[%sggr [%memo %rock %$ p.gen] q.gen]`): `f1` (an argument of the soft call), `f2` (the test), at a
+  non-empty soft map, compiled to one `%csm` each (line 4017/4018, the whole subject, line 3985). -/
 
-#guard formAt 3 Option.none Option.none = [(100, "s2"), (104, "s3"), (108, "s4"), (157, "k9"), (242, "k44"),
-  (267, "k52"), (269, "k54"), (275, "k58"), (314, "k69")]
-#guard formAt 4 Option.none Option.none = [(112, "h1"), (116, "h2"), (170, "k13"), (191, "k20"), (202, "k25"),
-  (206, "k26")]
+#guard formAt 3 Option.none Option.none = [(100, "s2"), (104, "s3"), (108, "s4"), (141, "sc1"), (145, "sc2"),
+  (151, "sc3"), (152, "sc3"), (156, "sc4"), (157, "sc4"), (201, "k12"), (227, "k22"), (248, "k27"), (249, "k27"),
+  (291, "k46"), (292, "k46"), (297, "k49"), (307, "k55"), (318, "k60"), (337, "k66"), (345, "k69"), (347, "k71"),
+  (352, "k74"), (356, "k77"), (404, "k91"), (409, "k93")]
+#guard formAt 4 Option.none Option.none = [(112, "h1"), (116, "h2"), (223, "k18"), (252, "k29"), (264, "k35"),
+  (268, "k36")]
 #guard (regs.zipIdx.filter fun (g, _) => !g.d.soft.isEmpty && (forms g).any fun (x, _, _) => x == 14).map
-  (fun (g, i) => (i, g.d.cs)) = [(120, "h3"), (274, "k57"), (280, "k60")]
+  (fun (g, i) => (i, g.d.cs)) = [(120, "h3"), (355, "k76"), (361, "k79")]
 #guard regs.all fun g => (forms g).all fun (x, _, _) => x % 10 != 5
 #guard (regs.filter fun g => g.d.cs == "e1").length = 4
+#guard (regs.zipIdx.filter fun (g, _) => dropped g && g.d.soft.isEmpty).map (fun (g, i) => (i, g.d.cs)) =
+  [(128, "d3"), (134, "dr5"), (177, "k3"), (190, "k7")]
+#guard (regs.zipIdx.filter fun (g, _) => dropped g && !g.d.soft.isEmpty &&
+    (forms g).any fun (x, s, _) => x % 10 == 1 && s).map (fun (g, i) => (i, g.d.cs)) =
+  [(129, "d1"), (138, "dr6"), (139, "dr6"), (210, "k15"), (211, "k15"), (213, "k16"), (251, "k28"), (288, "k45")]
+#guard (regs.zipIdx.filter fun (g, _) => !g.d.soft.isEmpty && match decode g.d with
+    | some d => keyCells d.nm > 0 && memoOps g.d > 0 && (forms g).any fun (x, s, _) => x % 10 == 1 && s
+    | Option.none => false).map (fun (g, i) => (i, g.d.cs)) =
+  [(159, "f1"), (163, "f2"), (224, "k19"), (286, "k44"), (375, "k83"), (379, "k84")]
 
 end Formalization.SkaModel.SccLoop.HintCallCheck

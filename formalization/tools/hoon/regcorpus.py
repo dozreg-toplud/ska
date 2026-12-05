@@ -610,24 +610,75 @@ CALL_CASES = [
     ('h3', _lop('?:(.=(i.s 9) -.-.j.s ~>(%bout $(i.s .+(i.s), j.s 5, k.s -.j.s)))')),
     # (d) an edit at axis 0 written as raw Nock: +fol-loop (line 2671) makes it `[%0 0]`
     ('e1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s .*(k.s [10 [0 [1 5]] [0 1]])))')),
-]
-# Track X11 aim 2 (e), kept OUT of every set: a memo-keyed call of a PURE callee whose product is not
-# used, as the head of a cons (`=+`), which the compiler DROPS (line 3966, before the key is read).
-# The committed guards fail there (`oneConjG` `[false]`, `finOkG` 2): the check's environment
-# (`envR`, `envOut`) has no `cod` (`+hinted`'s flag) at the dropped callee, which no `mem`/`out`
-# entry of the record lists, and the model's `+past` at the cons reads it.  d3 is the smallest (no
-# loop), d1 the same in an argument of the soft call.
-CALL_FAIL_CASES = [
+    # (e) a memo-keyed call of a PURE callee whose product is not used, which `+run` DROPS (line 3966,
+    # before the key is read; the callee is never compiled): X11's d3 (the smallest, no loop), d1 (in
+    # an argument of the soft call), and track K50's scratch `regk50.py` v5, v6 (here dr5, dr6: `=/  x
+    # ~+([7 8])`, at an empty and at a non-empty soft map).  The guards failed there until `envR` read
+    # `cod` from the code table (X11, the check's environment only).
     ('d3', (_T, '=+(~+(7) i.s)')),
     ('d1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s =+(~+(7) -.j.s)))')),
+    ('dr5', (_T, '''=/  out
+        |=  s=[i=@ j=* k=*]
+        =/  x  ~+([7 8])
+        k.s
+      (out [(dec i.s) j.s k.s])''')),
+    ('dr6', (_T, _LOP + '''=/  out
+        |=  s=[i=@ j=* k=*]
+        =/  x  ~+([7 8])
+        (lop [i.s 5 k.s])
+      (out [(dec i.s) j.s k.s])''')),
+    # (a) track K50's scratch `regk50.py` s1..s4 (here sc1..sc4): `.^` in the test of the soft loop, in
+    # an argument of the soft call, as the last node under `%done` beside a soft call of another
+    # callee, in a cons whose tail holds a soft call compiled first
+    ('sc1', _lop('?:(.=(.^(@ %x /a) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
+    ('sc2', _lop('?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s .^(* %x /a), k.s -.j.s))')),
+    ('sc3', (_T, _LOP + '''=/  out
+        |=  s=[i=@ j=* k=*]
+        ?:(.=(i.s 8) .^(* %x /a) (lop [i.s 5 k.s]))
+      (out [(dec i.s) j.s k.s])''')),
+    ('sc4', (_T, _LOP + '''=/  out
+        |=  s=[i=@ j=* k=*]
+        [.^(* %x /a) (lop [i.s 5 k.s])]
+      (out [(dec i.s) j.s k.s])''')),
+    # (f) a memo key that is a CELL: `~+` gives an atom (its clue is a constant atom); `~>  %memo.[1 2]`
+    # writes a constant cell clue, which +fol-loop (line 2713) makes `memo-key`; +run then calls with
+    # the whole subject (line 3985, `this`) by `%csm`.  In an argument of the soft call; in the test
+    ('f1', _lop('?:(.=(i.s 9) -.-.j.s $(i.s ~>(%memo.[1 2] .+(i.s)), j.s 5, k.s -.j.s))')),
+    ('f2', _lop('?:(.=(~>(%memo.[1 2] .+(i.s)) 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))')),
 ]
-for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + CALL_FAIL_CASES:
+# The set `mutual` (track X11 aim 4, 2026-12-05): a core of two members that call each other (the
+# multi-bell SCC of `hitscc.hoon`), its context `+` (the sample and hoon.hoon, not the case's
+# battery) so that both cases share the bells; each member poked as the case's root (mu1 `ev`, mu2
+# `od`), and the sweep pokes every member again.  mu3, mu4: the same with a cell argument that one
+# member takes apart and the other passes an atom for (a soft call between the members).
+_MU = """=/  c
+        =>  +
+        |%
+        ++  ev  |=(n=@ ?:(=(0 n) & (od (dec n))))
+        ++  od  |=(n=@ ?:(=(0 n) | (ev (dec n))))
+        --
+      """
+_MS = """=/  c
+        =>  +
+        |%
+        ++  ev  |=(t=[i=@ j=*] ^-(* ?:(=(0 i.t) -.-.j.t (od (dec i.t) 5))))
+        ++  od  |=(t=[i=@ j=*] ^-(* ?:(=(0 i.t) -.j.t (ev (dec i.t) j.t))))
+        --
+      """
+MUTUAL_CASES = [
+    ('mu1', ('[i=@ j=*]', _MU + '(ev:c i.s)')),
+    ('mu2', ('[i=@ j=*]', _MU + '(od:c i.s)')),
+    ('mu3', ('[i=@ j=*]', _MS + '(ev:c s)')),
+    ('mu4', ('[i=@ j=*]', _MS + '(od:c s)')),
+]
+for _n, _c in SOFT_CASES + ORDER_CASES + MEAN_CASES + CALL_CASES + MUTUAL_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 SOFT = [n for n, _ in SOFT_CASES]
 MEAN = [n for n, _ in MEAN_CASES]
 ORDER = [n for n, _ in ORDER_CASES]
 CALL = [n for n, _ in CALL_CASES]
+MUTUAL = [n for n, _ in MUTUAL_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 
