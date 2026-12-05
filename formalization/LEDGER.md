@@ -1879,6 +1879,36 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- `agree0` IS A THEOREM AT EVERY REACHED PAIR: NO PILL-TO-MODEL PREMISE IS LEFT (track K59,
+  2026-12-05, `reports-2026-12-05/track-K59.md`; `full17_top`, `Top17.lean`,
+  `Instance17.lean` unchanged; no clause added to `PGood9`).  New `Glue/AgreeReach.lean`:
+  the clause `AgrT cf st` (`AgreeE` of the state's cache against `envTab cf st.long`: every
+  `nary.cache` entry's need is the table model's, which answers there; every `sure.cache`
+  entry is the table model's sure need; the two caches have the same keys), `agrReach`
+  (every reached core is a `PGood9` state with `InlEnt` and `AgrT`), `agree0_of_reach`,
+  `agree0_of_run`.  The induction of `reachInl_of` is generalized in place to
+  `Glue.reachClause_of` (a clause whose keepers are hypotheses on the model step;
+  `reachInl_of` its instance, same statement).  Keepers: start `agreeE_empty`; `+scc-of`
+  `agrT_sccs`; the table growth of a `%full` `agrT_mid` UNDER THE FRAME; the gate `agr_cmp`
+  (`cmp_agree`: the gate record's field `agree` is `AgreeE` of the returned cache, so the NEW
+  `sure.cache` entries need no further link); `%dire` at both flags `agr_dire`; `%fast`
+  `agrT_fast`.  Premises: `hD : DireParts ArP` (the top's; totality of the optimizer on the
+  returned straights and the state fact `SureBells`, K56 1.1), `hS : SpRestReach ArP` (a
+  theorem at the top; `BakeLinkAt` is a theorem since track P, the docstring that says OPEN
+  is stale), `hFr : FramePoke ArP (tabOf cf) (TabReach ArP)` (MODEL FACT, the one new
+  premise: the field `hT.frame` at `T := tabOf cf`, used only at `need` and `sure` of the
+  keys of `nary.cache`; `tabOf_frame_of` gives it only under `hrun`), and ONE shape
+  `hP : RestAll cf F (UnaryRun ArP)` = `FinRest` (new: `FinLeft` without its two state facts;
+  `FinLeft` extends it) plus the leaf `callees`, at every `UnaryRun` pair: `answers`, `ans`,
+  `loop.{inl,run,may,must,ranked}` (totality), `oneF`, `loop.{envIs,fdata}`, `callees`
+  (model facts), `sofIs` (choice).  Corollaries beside the top: `fin_of_rest`,
+  `unaryWrites_of_rest`, `cache_of_rest`, `gateLeavesAll_of_rest`, `gateRest8All_of_rest`
+  (the gate record the top's `hT.env` asks).  EXECUTED: the clause's key part and its need /
+  sure part against the pill's cold compile by X15 (155,870 pairs); "the cold compile is the
+  table model's" by `oneConjG` / `finOkG` on the registered records; no single check runs
+  the composite at the same pairs.  NOTES: `fin_of_rest` asks `FinRest` at two classes of
+  pairs (the pairs of `fin` and the `UnaryRun` pairs), `F` reads the state; `RestAll` drops
+  the guard `X st.long` (nothing lost at `TabReach ArP`).  NOT WIRED into the top.
 - `UnaryWrites` IS A THEOREM: NO LINK OF A COMPILER FUNCTION IS LEFT AS A PREMISE (track K58,
   2026-12-05, `reports-2026-12-05/track-K58.md`; `full17_top`, `Top17.lean`,
   `Instance17.lean`, `UnaryGate8.lean` unchanged).  `Glue.unaryWrites_of_left`
