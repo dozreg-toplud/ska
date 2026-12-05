@@ -1879,6 +1879,26 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TESTS (track X14, 2026-12-05, `reports-2026-12-05/track-X14.md`; no proof, no model changed;
+  NO DIFFERENCE between the models and the pill).
+  (1) THE CELLS NO RECORD MET.  Unreachable: a `%mean` constant trap with a soft argument
+  (Hoon 4603, 4348, `+sound-far` 7777).  Reached and green, sets `never` (96 sweep and 66
+  `%done` records) and `hot` (24 and 14), guard `checks/Ska/SccLoopNeverCheck.lean`: `%11`
+  with an atom tag that is not `hint-static`, a `%mean` whose computed trap is sound, `%6` by
+  `kerf big`, a HOT JET callee.  A hot jet callee is never compiled (`+callee-need`, Hoon
+  4635): one check environment had no need for it (fixed by `sccreal.py --hot`, the model
+  right).  NOTE FOR THE PROOF: the `%done` `CallEnv` has no jet flag; at a hot callee the
+  Hoon reads the sure need `[%none ~]` (3998), and an environment from `sure.cache` is right
+  there only while the callee has no entry, which holds in every record.
+  (2) The set `mean` is in the sweeps (`sccreal.py --no-keys`): 75 sweep records, green.
+  (3) K54's two scratch facts are committed tallies (`tools/hoon/k54facts.py`,
+  `k54facts.txt`): `b-sur` is the final `sure.cache` entry at all 214 keyless member-to-member
+  calls of 14 sets (`loopscc`, `loopmem` included) and at 1,458 of 1,458 on `all`; 9 calls
+  have a callee the pill never compiles (5 dropped at an atom key, 4 at a cell key), and the
+  forced `(callee-need b-callee)` under `+mule` returns at 9 of 9.
+  NOT DONE: a need that changes over three sweeps (the author does not rely on a bound); a
+  dropped call whose callee is not trivial (a recursive callee is never pure, a small one is
+  inlined away).
 - THE AUDIT: WHAT IS STILL LINK-SHAPED IN THE TOP THEOREM (track K56, 2026-12-05,
   `reports-2026-12-05/track-K56.md`: section 1 has ONE ROW PER FIELD of the six hypotheses
   with its kind, (L) link / (T) totality / (M) fact of the models / (S) state invariant /
