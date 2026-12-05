@@ -106,7 +106,10 @@ since track I7, on a pessimized need: `+coerce-soft` is linked (`cos_gate`), the
 `call.cole` is `r.env.ring` (`hcs`, `hcole`), and `+to-straight` of the coerced subject is
 `tsAny_holds`.  Track I11: with the invariant `J` of the final pass (`DoneInv`, trivial by default);
 its `I` at all members holds of the returned map `M`, of the state `sw` the sweeps left and of the
-final state `s` (the states since track I14).  Track I16: over a rest predicate `R` with `RestOK`
+final state `s` (the states since track I14).  Track K55: the `%done` leaf `hcallDone` is asked at
+the states of a predicate `D` only, and `hD` says that `D` holds at every state of the model's final
+pass (after any prefix of the SCC from the state the sweeps left); `D := fun _ => True` is the
+statement at every state (`hD` by its default).  Track I16: over a rest predicate `R` with `RestOK`
 (`RK SC0 inl`, or one that says more of the caches the loop goes through: `Glue.RNest`). -/
 theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedOrd → Bool) (order : List Noun)
     (kids : Noun → List Noun)
@@ -128,7 +131,8 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
     (hleftMay : ∀ (st : St Noun NeedOrd) (b ML CACHE : Noun), b ∈ r.scc →
       LoopRS r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       SweepLeft r xs order kids inl P Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH b ML CACHE)
-    (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+    {D : St Noun NeedOrd → Prop}
+    (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc → D st →
       LoopR r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       MemDoneCallS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC x st keep
         (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
@@ -144,8 +148,13 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
     (hml0 : ∀ b, st0.ml b = none) (hsu0 : SureHolds r.scc st0.sure (C NARY CR))
     (hq0 : QK env R P SCC x (C NARY CR))
     (J : DoneInv (cfgRealSS2 r xs snd order kids) (LoopRS r.scc (fun _ => []) nout (QK env R P SCC x))
-      (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) :=
-      DoneInv.triv _ _ _) :
+      (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) D :=
+      DoneInv.triv _ _ _ D)
+    (hD : ∀ sw, sweepsOf (cfgRealSS2 r xs snd order kids) (rk.fuel st0) st0 = some sw →
+      (∀ b ∈ (cfgRealSS2 r xs snd order kids).scc, b ∈ (cfgRealSS2 r xs snd order kids).order) → ∀ pre post,
+      (cfgRealSS2 r xs snd order kids).scc = pre ++ post → D (pre.foldl (fun st b =>
+        (member (cfgRealSS2 r xs snd order kids) (fun _ => (cfgRealSS2 r xs snd order kids).none) b Mode.done true
+          st).2) sw) := by intros; trivial) :
     ∃ s, compileSccIn (cfgRealSS2 r xs snd order kids) false
         (rk.fuel st0)
         st0 = some s ∧
@@ -180,7 +189,7 @@ theorem csi_gate_ranked_soft2F (r : RealCfg) (xs : ShapeX) (snd : Nomm → NeedO
         (fun st keep b ML CACHE hb hR =>
           memSweepCall_of_A (Or.inl rfl) hrs hPS hre hset hcn (topH_of_topN hT) hR (hleftMust TOP hT st b ML CACHE hb hR)))
   exact csi_gate_ranked_dec (cfgRealSS2 r xs snd order kids) rk r.scc (fun _ => []) nout (QK env R P SCC x)
-    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay hdone st0 hmust hQ hml0 hsu0 hq0 J
+    SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hbell hmay (hdone true) st0 hmust hQ hml0 hsu0 hq0 J hD
 
 end Compiler
 end Formalization

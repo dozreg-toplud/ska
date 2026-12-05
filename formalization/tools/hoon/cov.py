@@ -62,7 +62,8 @@ NE = 'not evaluated'
 # no need there: the call is DROPPED (the test of the drop stands before `+callee-need`, Hoon line
 # 3964) or is at a CELL memo key (`[this+~ gen]`, line 3985).  The Lean classes ask there `D c`, which
 # is the domain of the SCC table (`InSc sc`: a theorem, `calleeLow_tab`), and a need of the MODEL's
-# table (`SoftCallStat` off a cell key; `SweepStat.run` at every key): the model's totality (M2) at a
+# table (`SoftCallStat` off a cell key; `SweepStat.run` at every key until track K55, off a cell key
+# since: `memoNeed`, as `SoftCallStat`): the model's totality (M2) at a
 # bell the pill did not reach, which the pill's table cannot evaluate.  The twin read both as "an
 # entry of `nary.cache`" and counted such pairs OUTSIDE (new sets: 4 + 3 + 9 pairs, 7 calls, 5 callees).
 UNREACHED = ('M2 at an UNREACHED callee: a need of the model\'s table at a callee the pill never compiled '
@@ -342,7 +343,9 @@ def sweepstat(w):
         ne.add('ShapeOKQT: a need at an outside callee (no %done run of the member followed)')
     elif not w['outn'] or not set(w['outs']) <= w['doneouts']:
         # track K54: an outside callee with no entry at the end of the `%done` run was compiled in no
-        # pass, so no pass read its need
+        # pass, so no pass read its need.  Track K55: the class asks no need at a CELL memo key any
+        # more; this print has no key per sweep callee, so the note is still put at such a pair (the
+        # twin is coarser than the class there: the pair is INSIDE either way, and no count moves)
         ne.add(UNREACHED)
     if c.get('jet', (0, 0))[1]:
         return 'ShapeOKQT: xs.jet c = false', ne

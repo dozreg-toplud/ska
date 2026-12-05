@@ -163,18 +163,20 @@ theorem sweepLeftT_of_below {μ : Type} [NestKind μ] {env : CallEnv} {SC0 : Nou
   have hPS : ∀ k ∈ tapList S, ¬ P k := fun k hk hp => Nat.lt_irrefl _ (hS k hk ▸ hab.2 k (hab.1 k hp))
   obtain ⟨hQ1, hS1⟩ := qK_inlKeep hPS hQ hsh hik
   rw [hinfo] at hlow
-  have key : ∀ c : Bell, CalleeLow r.scc ht D h c →
-      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (fun _ => False) P S x CA1 c →
-      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (RKD SC0 MO0 inl Pf) P S x CA1 c := by
-    intro c hc hcal
-    rcases hcal with hm | ⟨hnp, nb, hnb, -⟩
+  have key : ∀ (c : Bell) (rd : Prop), CalleeLow r.scc ht D h c →
+      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (fun _ => False) P S x CA1 c rd →
+      SweepCallee r.scc (memDCtx S (C CODE (C JETS CALLS)) JH ML TOP b) env (RKD SC0 MO0 inl Pf) P S x CA1 c rd := by
+    intro c rd hc hcal
+    rcases hcal with hm | ⟨hnp, hn⟩
     · exact Or.inl hm
     · rcases hc with hm | ⟨hD, hlt⟩
       · exact Or.inl hm
-      · exact Or.inr ⟨hnp, nb, hnb, sweepMissStep_of_below hIH hab hS hbell hD hlt (ctxK_memD _ _ _ _ _ _ _ _) hnb hQ1 hS1⟩
+      · refine Or.inr ⟨hnp, fun hr => ?_⟩
+        obtain ⟨nb, hnb, -⟩ := hn hr
+        exact ⟨nb, hnb, sweepMissStep_of_below hIH hab hS hbell hD hlt (ctxK_memD _ _ _ _ _ _ _ _) hnb hQ1 hS1⟩
   exact ⟨cape, DATA, FOL, nm, fuel, hb, hinfo, CA1, hinl, hik, hcls, hcc,
-    shapeOKQT_and (fun p q c k sup h1 h2 => ⟨key c h1 h2.callee, h2.jet, h2.soft⟩)
-      (fun c k h1 h2 hk => ⟨key c h1 (h2 hk).callee⟩) nm Option.none hlow hcalls, hlr⟩
+    shapeOKQT_and (fun p q c k sup h1 h2 => ⟨key c _ h1 h2.callee, h2.jet, h2.soft⟩)
+      (fun c k h1 h2 hk => ⟨key c _ h1 (h2 hk).callee⟩) nm Option.none hlow hcalls, hlr⟩
 
 end Compiler
 end Formalization

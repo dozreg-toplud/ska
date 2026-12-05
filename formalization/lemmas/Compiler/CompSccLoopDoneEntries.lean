@@ -140,16 +140,20 @@ theorem fin_scc_entries (r : RealCfg) (snd : Nomm → NeedOrd → Bool) (order :
         ∀ k v, Get ML' k v → PassEnt (FinEnt r snd order kids)
           (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
             keep st).2) st (cfgRealS2 r snd order kids).scc k v) := by
+  have hcallT : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc → (fun _ => True) st →
+      LoopR r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE →
+      MemDoneCallS2 r snd order kids outC nout envK RR P S x st keep DN KIDS (A 0) csiBody SCC CODE LSR JH CACHE0
+        b ML CACHE := fun st keep b ML CACHE hb _ hR => hcall st keep b ML CACHE hb hR
   have hm := memGate_done_realS2 r snd order kids outC nout envK RR P S x hRR hS hxS DN KIDS (A 0) csiBody SCC CODE
-    LSR JH CACHE0 hcall hfg
+    LSR JH CACHE0 hcallT hfg
   obtain ⟨ML', CA', hR', hgate, hd⟩ := fin_scc_gate (cfgRealS2 r snd order kids) _
-    ⟨DN, KIDS, SCC, C CODE LSR, JH, CACHE0, TOP, MAY, ORD⟩ hm hscc keep st ML CA hR
+    ⟨DN, KIDS, SCC, C CODE LSR, JH, CACHE0, TOP, MAY, ORD⟩ keep (hm keep) hscc st ML CA hR (fun _ _ _ => trivial)
     (PassDone (FinEnt r snd order kids)
       (fun st b => (member (cfgRealS2 r snd order kids) (fun _ => (cfgRealS2 r snd order kids).none) b Mode.done
         keep st).2) st)
-    (fun done st b ML CA CHG ML1 CA1 hb hR hJ hn => by
+    (fun done st b ML CA CHG ML1 CA1 hb hDs hR hJ hn => by
       obtain ⟨ML2, CA2, h1, -, hv⟩ := memDoneEnt_realS2 r snd order kids outC nout envK RR P S x hRR hS hxS DN KIDS
-        (A 0) csiBody SCC CODE LSR JH CACHE0 hcall hfg st keep b ML CA hb hR
+        (A 0) csiBody SCC CODE LSR JH CACHE0 hcallT hfg st keep b ML CA hb hDs hR
       have e := Option.some.inj (hn.symm.trans h1)
       have e2 : ML1 = ML2 := by
         simp only [Noun.cell.injEq] at e

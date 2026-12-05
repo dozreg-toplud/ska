@@ -219,6 +219,7 @@ theorem sccLoopOut_of_at {env : CallEnv} {R : GenRest → Prop} {P : Noun → Pr
       rw [hmissS _ hk] at hu
       cases hu
   obtain ⟨c, r, outC, nout, hcfg, hmay, hdone, hmust, henv⟩ := H
+  have hdone := hdone.at true
   have hcs : c.scc = tapList S := hcfg.scc
   obtain ⟨s, hs, hsome, hout, M, NR', REST, NARYU, ⟨hLR, -⟩, hNR', hNU, hus, hgate, mD, hmD, -⟩ :=
     csi_gate_ranked_dec c r c.scc outC nout (QK env R P S ⟨C NR (C MO1 (C SC1 (C INL1 SU1))), xs, xf⟩)

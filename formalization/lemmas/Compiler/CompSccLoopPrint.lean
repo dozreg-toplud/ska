@@ -66,7 +66,7 @@ theorem csi_gate_loop_np {N : Type} [DecidableEq N] (c : Cfg Noun N) (R : (Noun 
       nock (C by.uni.battery (C M (C by.battery (C NARY layer2)))) by.uni.battery = some NARYU →
       nock (C csiBody (C (csiSam SCC LONG JH CA0) compK)) csiBody = some (C M (C NARYU REST))) ∧
       ∃ sw, sweepsOf c fuel st0 = some sw ∧ J.I sw c.scc.reverse s M :=
-  csi_gate_loop c R SCC LONG JH CA0 KIDS ORD hlevy hkidsP hdn p hp hR0 hmay hdone st0 hmust hkids hscc hrd hord hsub hdfs (fun _ _ => printId_pill _) hR fuel s hs J
+  csi_gate_loop c R SCC LONG JH CA0 KIDS ORD hlevy hkidsP hdn p hp hR0 hmay (hdone.at true) st0 hmust hkids hscc hrd hord hsub hdfs (fun _ _ => printId_pill _) hR fuel s hs J
 
 /-- `csi_gate_loop_d` with `PrintId` discharged (`printId_pill`). -/
 theorem csi_gate_loop_d_np (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop) (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY) (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)) (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))) (hmay : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
@@ -80,7 +80,7 @@ theorem csi_gate_loop_d_np (c : Cfg Noun NeedOrd) (bs : List Noun) (outC : Noun 
       IsMap mugF NARYU ∧ UniSpec NR M NARYU ∧
       nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
         = some (C M (C NARYU REST)) ∧ ∃ sw, sweepsOf c fuel st0 = some sw ∧ J.I sw c.scc.reverse s M :=
-  csi_gate_loop_d c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 fuel s hs J
+  csi_gate_loop_d c bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay (hdone.at true) st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 fuel s hs J
 
 /-- `csi_gate_ranked` with `PrintId` discharged (`printId_pill`). -/
 theorem csi_gate_ranked_np (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun) (outC : Noun → List Noun) (nout : Noun → NeedOrd) (Q : Noun → Prop) (SCC CODE JETS CALLS JH NARY CR : Noun) (hsam : SamOK SCC CALLS NARY) (hmiss : ∃ b ∈ tapList SCC, getF mugF b NARY = some (A 0)) (hnd : (∀ n, SCC ≠ C n (C (A 0) (A 0))) ∨ ∃ n, SCC = C n (C (A 0) (A 0)) ∧ CalleeIn CALLS n n) (hcfg : CfgOf c SCC (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))) (hmay : MemGate c (LoopR bs outC nout Q) (csiCtx (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR))
@@ -96,7 +96,7 @@ theorem csi_gate_ranked_np (c : Cfg Noun NeedOrd) (r : Ranked c) (bs : List Noun
         nock (C csiBody (C (csiSam SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) compK)) csiBody
           = some (C M (C NARYU REST)) ∧
           ∃ sw, sweepsOf c (r.fuel st0) st0 = some sw ∧ J.I sw c.scc.reverse s M :=
-  csi_gate_ranked c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay hdone st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J
+  csi_gate_ranked c r bs outC nout Q SCC CODE JETS CALLS JH NARY CR hsam hmiss hnd hcfg hmay (hdone.at true) st0 hmust hQ (fun _ _ => printId_pill _) hml0 hsu0 hq0 J
 
 /-- `hcsi_of_loop` with `PrintId` discharged (`printId_pill`). -/
 theorem hcsi_of_loop_np {N : Type} [DecidableEq N] (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop) (FUNC SCC CODE LSR JH CA0 KIDS ORD : Noun) (hlevy : nock (C csiBody (C (csiSam SCC (C CODE LSR) JH CA0) compK)) csiLevy = some (A 1)) (hkidsP : nock (C (A 0) (C csiBody (C (csiSam SCC (C CODE LSR) JH CA0) compK))) csiKids

@@ -365,4 +365,51 @@ def pesOf (prev : Option NeedOrd) (nn : NeedOrd) (cape : Cape) : Option NeedOrd 
 assert out.count('theorem mem_done_stepS2 ') == 1
 out = out.replace('theorem mem_done_stepS2 ', PES + 'theorem mem_done_stepS2 ')
 assert 'runLCS ' not in out and 'runLCS)' not in out
+# track K55: the `%done` gate at the states of a predicate `D` (`MemGateAt`): the call hypothesis is
+# asked at `D st` only (the proof used it at the gate's own state, `hcall st keep b ML CA hb hR.1`)
+i = out.index('theorem memDoneEnt_realS2 ')
+head, tail = out[:i], out[i:]
+def k55(t, old, new, count):
+    assert t.count(old) == count, (old[:70], t.count(old), count)
+    return t.replace(old, new)
+tail = k55(tail, """    (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopR r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE →""",
+           """    {D : St Noun NeedOrd → Prop}
+    (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc → D st →
+      LoopR r.scc outC nout (QK envK RR P S x) st.ml st.sure ML CACHE →""", 2)
+tail = k55(tail, """    (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      LoopR r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →""",
+           """    {D : St Noun NeedOrd → Prop}
+    (hcall : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc → D st →
+      LoopR r.scc outC nout (QK env R P S x) st.ml st.sure ML CACHE →""", 1)
+tail = k55(tail, """    ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CA : Noun), b ∈ (cfgRealS2 r snd order kids).scc →
+      LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK envK RR P S x) st.ml st.sure ML CA →""",
+           """    ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CA : Noun), b ∈ (cfgRealS2 r snd order kids).scc → D st →
+      LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK envK RR P S x) st.ml st.sure ML CA →""", 1)
+tail = k55(tail, """  intro st keep b ML CA hb hR
+""", """  intro st keep b ML CA hb hDs hR
+""", 1)
+tail = k55(tail, ":= hcall st keep b ML CA hb hR.1\n", ":= hcall st keep b ML CA hb hDs hR.1\n", 1)
+tail = k55(tail, """    MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK envK RR P S x))
+      (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done
+      (A 0x656e6f64) :=
+  fun st keep b ML CA hb hR => by""",
+           """    ∀ keep, MemGateAt D (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK envK RR P S x))
+      (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0) (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done
+      (A 0x656e6f64) keep :=
+  fun keep st b ML CA hb hDs hR => by""", 1)
+tail = k55(tail, "hcall hfg st keep b ML CA hb hR\n", "hcall hfg st keep b ML CA hb hDs hR\n", 1)
+tail = k55(tail, """    MemGate (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK env R P S x))
+      (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
+      (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done (A 0x656e6f64) :=""",
+           """    ∀ keep, MemGateAt D (cfgRealS2 r snd order kids) (LoopRS (cfgRealS2 r snd order kids).scc outC nout (QK env R P S x))
+      (csiCtx (A 1) (kidsOf S (C CODE (C JETS CALLS)) JH (C NR CR)) S (C CODE (C JETS CALLS)) JH (C NR CR))
+      (fun _ => (cfgRealS2 r snd order kids).none) (A 0) Mode.done (A 0x656e6f64) keep :=""", 1)
+head = k55(head, """/-- **The `%done` gate with the entry it writes**: `MemGate` on `%done` (below), and the new
+`map-local` is the old one with `FinEnt`'s value put at the member. -/""",
+           """/-- **The `%done` gate with the entry it writes**: `MemGate` on `%done` (below), and the new
+`map-local` is the old one with `FinEnt`'s value put at the member.  Track K55: at the states of a
+predicate `D` (the call hypothesis `hcall` is asked there only; the two gates below are `MemGateAt D`
+at every `keep`); `D := fun _ => True` is the statement at every state. -/""", 1)
+out = head + tail
 sys.stdout.write(out)

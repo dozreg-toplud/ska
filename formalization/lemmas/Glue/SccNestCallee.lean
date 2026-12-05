@@ -114,7 +114,9 @@ not only at `RNest`, which is `Pf = ∅`), from the hypotheses of `csi_gate_rank
 nested sample: the side facts `LoopSide` at the start state `St.empty`, the model's ranking, the
 sweeps' leaves `SweepLeftT` (through rings, track I18), the `%done` leaf `MemDoneCallS2`, the case
 `loop`, and `henv` (the table's `env` is the model's at the members, as K's loop data ask it).  So
-the one loop link that is through rings, hints and soft calls feeds the record under `hG`.  What
+the one loop link that is through rings, hints and soft calls feeds the record under `hG`.  Track
+K55: `hcallDone` is asked at the states of the model's final pass (`FinalSt`), with the fact that
+their `sure` entries of the members are the callers' sure needs (by `henv`: `final_pass_sure_env`).  What
 it does not give: the leaves themselves at `RKD .. Pf` (`sweepMissStep_of_below` at `(P, Pf)` is
 the sweeps' callee, `LoopOwn` is still stated at `RNest`), `LoopSide` at a nested sample, `henv`. -/
 theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd → Bool} {order : List Noun}
@@ -128,6 +130,8 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
       SweepLeftT r xs order kids inl env R P SCC x Mode.may (fun _ => NeedOrd.none) (A 0) st SCC CODE (C JETS CALLS) JH
         b ML CACHE)
     (hcallDone : ∀ (st : St Noun NeedOrd) (keep : Bool) (b ML CACHE : Noun), b ∈ r.scc →
+      (FinalSt (cfgRealSS2 r xs snd order kids) St.empty st ∧
+        ∀ c : Bell, c.toNoun ∈ r.scc → st.sure c.toNoun = some (env.sure c)) →
       LoopR r.scc (fun _ => []) nout (QK env R P SCC x) st.ml st.sure ML CACHE →
       MemDoneCallS2 { r with laze := lazeReal xs } snd order kids (fun _ => []) nout env R P SCC x st keep
         (A 1) (kidsOf SCC (C CODE (C JETS CALLS)) JH (C NARY CR)) (A 0) csiBody SCC CODE (C JETS CALLS) JH (C NARY CR)
@@ -145,7 +149,9 @@ theorem sccLoopOut_of_soft2T {r : RealCfg} {xs : ShapeX} {snd : Nomm → NeedOrd
   obtain ⟨s, hsm, hsome, hout, M, NR, REST, NARYU, hLR, hNR, hNU, hus, hgate, m, hm, -⟩ :=
     csi_gate_ranked_soft2T r xs snd order kids rk nout env R P x SCC CODE JETS CALLS JH NARY CR hs.sam hs.miss hnd
       hs.cfg hs.bell hs.mem hs.fresh hs.scc hs.prog hs.envEq hs.ring COLE hs.cole hs.coleEnv hs.hot hs.set hs.code
-      hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0
+      hleftMay hcallDone St.empty hleftMust hs.cell hs.ml0 hs.sure0 hs.q0 (DoneInv.triv _ _ _ _)
+      (fun sw hsw hcov pre post e => ⟨⟨_, sw, pre, post, hsw, e, rfl⟩, fun cb hcb => final_pass_sure_env _ _ _ env
+        (fun s hs b' hb' => (henv s hs b' hb').2) sw hsw hcov pre post e cb hcb⟩)
   exact ⟨(cfgRealSS2 r xs snd order kids).scc, s, hs.cfg.scc, hsome, hout, Compiler.compileSccIn_sure_some _ _ _ s hsm,
     henv s hsm, M, NR, REST, NARYU, hLR.1.1, hLR.1.2.1, hLR.1.2.2.2, hNR, hNU, hus, hgate, m, hm⟩
 
@@ -277,14 +283,17 @@ structure SweepStat (env : Comp.CallEnv) (SC0 CODE JETS CALLS JH : Noun) (inl : 
   call `jet` false (the choice of `xs.jet` at `jets-hot = ~`) and, with no key, `SfClosed` of
   `(made p sup)` and `less ≠ %void`; the MODEL FACTS, NOT DERIVED: a callee (and a `%mean` bell
   whose need the compiler reads) is a member, or not in progress with a need in the table's `env`
-  (heights and the leaf `callees`), and the model's `+run-shape` answers (`lazeReal`). -/
+  (heights and the leaf `callees`), and the model's `+run-shape` answers (`lazeReal`).  Track K55:
+  at a direct call the need is asked in the form `memoNeed k (env.need c)`, as `SoftCallStat` asks
+  it: NOTHING at a cell memo key, where neither `+run-shape` (Hoon line 4486) nor the model
+  `runShape` reads the callee's need. -/
   run : ∃ (nm : Nomm) (cape : Cape) (DATA FOL : Noun) (fuel : Nat),
     b = C (C cape.toNoun DATA) FOL ∧ inl b = some nm ∧ r.info b = ⟨nm, cape, DATA, fuel⟩ ∧
     RsClsF (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) CODE nm ∧
     CallCode CODE (shapeCE (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s))) nm ∧
     ShapeOKQT
-      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) ∧ xs.jet c = false ∧
-        (k = Option.none → SfClosed xs.cod 3 (made p sup) ∧ c.less ≠ Sock.void))
+      (fun p q c k sup => (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, memoNeed k (env.need c) = some nb)) ∧
+        xs.jet c = false ∧ (k = Option.none → SfClosed xs.cod 3 (made p sup) ∧ c.less ≠ Sock.void))
       (fun c k => meanKonstS (shapeEnvOfA xs.jet xs.cod (envSw r xs order kids top s)) c k = some false →
         (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb))) Option.none nm ∧
     (lazeReal xs mode (envSw r xs order kids top s) ⟨nm, cape, DATA, fuel⟩).isSome
@@ -311,13 +320,25 @@ theorem sweepLeftT_nest {env : Comp.CallEnv} {μ : Type} [NestKind μ] {SC0 : No
   have hc2' : CACHE = cacheN NR1 MO1 SC0 INL1 SU1 := hc2
   subst hc2'
   obtain ⟨CA1, hn, hik, -⟩ := inlKeep_closed G hI ⟨S, ((hsg _ _ hsc).2.2 _ hbS).1⟩ hinl
-  have hcal : ∀ c : Bell, (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ ∃ nb, env.need c = some nb)) →
-      SweepCallee r.scc (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP bl.toNoun) env (fun _ => False) P S x CA1 c := by
-    rintro c (hmem | ⟨hp, nb, hnb⟩)
+  have hcal : ∀ (c : Bell) (rd : Prop), (c.toNoun ∈ r.scc ∨ (¬ P c.toNoun ∧ (rd → ∃ nb, env.need c = some nb))) →
+      SweepCallee r.scc (memDCtx SCC (C CODE (C JETS CALLS)) JH ML TOP bl.toNoun) env (fun _ => False) P S x CA1 c
+        rd := by
+    rintro c rd (hmem | ⟨hp, hnd⟩)
     · exact Or.inl hmem
-    · exact Or.inr ⟨hp, nb, hnb, fun CA2 st' NR MO SC RS hM _ _ => hM.2.2.1.elim⟩
+    · refine Or.inr ⟨hp, fun hr => ?_⟩
+      obtain ⟨nb, hnb⟩ := hnd hr
+      exact ⟨nb, hnb, fun CA2 st' NR MO SC RS hM _ _ => hM.2.2.1.elim⟩
+  have hkey : ∀ (c : Bell) (k : Option Noun), (∃ nb, Comp.memoNeed k (env.need c) = some nb) → konstCell k = false →
+      ∃ nb, env.need c = some nb := by
+    rintro c k ⟨nb, hnb⟩ hk
+    rcases k with _ | (y | ⟨y, z⟩)
+    · exact ⟨nb, hnb⟩
+    · exact ⟨nb, hnb⟩
+    · simp [konstCell] at hk
   exact ⟨cape, DATA, FOL, nm, fuel, hbe, hinfo, CA1, hn, hik, hcls, hcc,
-    shapeOKQT_and (fun p q c k sup h _ => ⟨hcal c h.1, h.2.1, h.2.2⟩) (fun c k h _ hk => ⟨hcal c (h hk)⟩) nm Option.none
+    shapeOKQT_and
+      (fun p q c k sup h _ => ⟨hcal c _ (h.1.imp id fun hh => ⟨hh.1, hkey c k hh.2⟩), h.2.1, h.2.2⟩)
+      (fun c k h _ hk => ⟨hcal c _ ((h hk).imp id fun hh => ⟨hh.1, fun _ => hh.2⟩)⟩) nm Option.none
       hcalls hcalls, hlaze⟩
 
 /-- **THE LEAVES OF THE LOOP OF ONE SCC `S` AT A NESTED SAMPLE** (track K35): what the loop gate
@@ -449,7 +470,8 @@ theorem sccLoopOut_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type
     Compiler.SccLoopOut env (Compiler.RKD SC0 MO0 inl Pf) P S CODE JETS CALLS JH x NR CR := by
   have H := loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR
   obtain ⟨rk⟩ := H.ranked
-  exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay H.doneCall H.sweepMust (L.henv rk)
+  exact sccLoopOut_of_soft2T rk H.toLoopSide H.loop H.sweepMay
+    (fun s keep b ML CACHE hb hd => H.doneCall s keep b ML CACHE hb hd.1 hd.2) H.sweepMust (L.henv rk)
 
 /-- **THE LOOP GATE'S RETURN AT A SAMPLE WITH NO BELL IN PROGRESS, FROM THE LOOP'S LEAVES, AT ANY
 KIND** (track I25): from `NestLoopLeaves` at `P = Pf = ∅` (`above_empty`) and the induction
@@ -500,7 +522,7 @@ theorem finW_nest {F : FinData} {st : PSt} {env : Comp.CallEnv} {μ : Type} [Nes
     (hLR : LoopRest env (Compiler.RKD SC0 MO0 inl Pf) P S x NR CR) {M T : Noun}
     (hn : nock (C csiBody (C (csiSam S (C CODE (C JETS CALLS)) JH (C NR CR)) compK)) csiBody = some (C M T)) :
     ∀ k v, Get M k v → FinW F st k v := by
-  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM, -⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR)
+  obtain ⟨M', NR', REST, NARYU, s, -, -, hgate, hM, -⟩ := loopGate_out (loopHyp_nest L hIH hab hSh hsg hcj hsc hnd hLR) L.henv
   have e : (some (C M T) : Option Noun) = some (C M' (C NARYU REST)) := hn.symm.trans hgate
   simp only [Option.some.injEq, Noun.cell.injEq] at e
   obtain ⟨rfl, -⟩ := e
@@ -580,3 +602,32 @@ end Formalization
 #check @Formalization.SkaModel.Glue.cCBelowD_rNest
 #print axioms Formalization.SkaModel.Glue.sccLoopOut_nest
 #print axioms Formalization.SkaModel.Glue.cCBelowD_rNest
+
+-- Track K55: the leaf `doneCall` at the states of the final pass, the sweep's need where it is read.
+#check @Formalization.Compiler.MemGateAt
+#check @Formalization.Compiler.MemGate.at
+#check @Formalization.Compiler.fin_fold
+#check @Formalization.Compiler.fin_scc_gate
+#check @Formalization.Compiler.trap_loop
+#check @Formalization.Compiler.csf_fix_loop
+#check @Formalization.Compiler.csi_gate_loop
+#check @Formalization.Compiler.csi_gate_loop_d
+#check @Formalization.Compiler.csi_gate_ranked
+#check @Formalization.Compiler.csi_gate_ranked_dec
+#check @Formalization.Compiler.csi_gate_ranked_soft2T
+#check @Formalization.Compiler.memDoneEnt_realS2
+#check @Formalization.Compiler.memGate_done_KS2
+#check @Formalization.Compiler.doneInvS2
+#check @Formalization.Compiler.SweepCallee
+#check @Formalization.Compiler.needStep_sweep
+#check @Formalization.Compiler.sweepLeftT_of_below
+#check @Formalization.SkaModel.Glue.loopGate_out
+#check @Formalization.SkaModel.Glue.sccLoopOut_of_soft2T
+#check @Formalization.SkaModel.Glue.sweepLeftT_nest
+#check @Formalization.SkaModel.Glue.sccLoopOut_nest
+#print axioms Formalization.Compiler.csi_gate_ranked_soft2T
+#print axioms Formalization.Compiler.doneInvS2
+#print axioms Formalization.SkaModel.Glue.loopGate_out
+#print axioms Formalization.SkaModel.Glue.sccLoopOut_of_soft2T
+#print axioms Formalization.SkaModel.Glue.sweepLeftT_nest
+#print axioms Formalization.SkaModel.Glue.sccLoopOut_nest

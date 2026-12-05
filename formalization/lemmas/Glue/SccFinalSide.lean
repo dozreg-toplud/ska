@@ -368,7 +368,10 @@ theorem sccCase_run17 {Ar : ArmsP} (hS : Ar.sccOf = sccOfP) {Cls : Straight (Tre
 /-- **`SccFinal` at `I17` from the two leaves** (track I17): `sccFinal_of` with the three gates
 (`sccCase_split`: `sccGate_hit`, the leaf `hone`, `sccGate_loop` at `loopHyp_at17`).  Track I23: no
 longer through `SccCase`, whose loop case now carries the model fact `LoopEnvIs` of the gate
-record's environment, which `SccFinal` does not need; the statement is unchanged. -/
+record's environment.  Track K55: the leaf `doneCall` of `LoopLeaves` is asked at the states of the
+final pass only (the `sure` entries of the members are the environment's), and the loop gate proves
+that premise from `LoopEnvIs`, so `hloop` gives it beside the leaves (at the configuration's own
+`r.env`); until then the statement asked `doneCall` at every state and no `LoopEnvIs`. -/
 theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (hS : Ar.sccOf = sccOfP) {F : FinData}
     (hone : ∀ (st : PSt) (b : Bell) q, I17 st → Ar.sccOf b st.long st.cache.sccs = some q →
       ∀ n, FinMap.setNoun q.1 = setOne n → NoSelfCall n (callsNoun st.long) →
@@ -377,14 +380,15 @@ theorem sccFinal_at17 {Ar : ArmsP} (hAr : Ar.compileScc = compileSccP flagsOf) (
       ((∀ n, FinMap.setNoun q.1 ≠ C n (C (A 0) (A 0))) ∨
         ∃ n, FinMap.setNoun q.1 = C n (C (A 0) (A 0)) ∧ CalleeIn (callsNoun st.long) n n) →
       (∃ k0, FinMap.get q.1 k0 = some () ∧ FinMap.get st.cache.nary k0 = none) →
-      ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE) :
+      ∃ r xs order kids nout inl COLE, LoopLeaves F st q r xs order kids nout inl COLE ∧
+        LoopEnvIs r.env (snP st.long) r xs order kids (St.empty : St Noun NeedOrd)) :
     SccFinal Ar F I17 :=
   sccFinal_of hAr fun st b _ q hi _ _ hq => by
     rcases sccCase_split st q.1 { st.cache with sccs := q.2 } with hh | ⟨n, hn, hself⟩ | ⟨hl, k0, hk0, hm0⟩
     · exact sccGate_hit F st q.1 _ hh
     · exact hone st b q hi hq n hn hself
-    · obtain ⟨r, xs, order, kids, nout, inl, COLE, L⟩ := hloop st b q hi hq hl ⟨k0, hk0, hm0⟩
-      exact sccGate_loop rfl (loopHyp_at17 hS hi.2.good8.good7.good6 hi.2.hot hq L hl hk0 hm0)
+    · obtain ⟨r, xs, order, kids, nout, inl, COLE, L, henv⟩ := hloop st b q hi hq hl ⟨k0, hk0, hm0⟩
+      exact sccGate_loop rfl (loopHyp_at17 hS hi.2.good8.good7.good6 hi.2.hot hq L hl hk0 hm0) henv
 
 /-! ## The one-bell case -/
 

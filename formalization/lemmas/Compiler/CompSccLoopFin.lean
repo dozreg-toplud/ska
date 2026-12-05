@@ -34,16 +34,18 @@ member was compiled at.  The default `I` is the trivial one, so a caller that ha
 passes nothing. -/
 theorem fin_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
     (ctx : Noun) (top : Noun → N) (TOP : Noun) (mode : Mode) (MODE : Noun) (keep : Bool)
-    (hm : MemGate c R ctx top TOP mode MODE) (g : Noun → Noun → Option Noun)
+    {D : St Noun N → Prop}
+    (hm : MemGateAt D c R ctx top TOP mode MODE keep) (g : Noun → Noun → Option Noun)
     (hg : ∀ b ML CA, b ∈ c.scc → ∀ CHG ML' CA',
       nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
       g b (C ML CA) = some (C ML' CA'))
     (I : List Noun → St Noun N → Noun → Prop := fun _ _ _ => True)
-    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
-      I done st ML →
+    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → D st →
+      R st.ml st.sure ML CA → I done st ML →
       nock (C memBody (C (memSam b MODE (loob keep) ML TOP CA) ctx)) memBody = some (C CHG (C ML' CA')) →
       I (b :: done) (member c top b mode keep st).2 ML' := by intros; trivial) :
     ∀ (l : List Noun), (∀ b ∈ l, b ∈ c.scc) → ∀ (st : St Noun N) (ML CA : Noun), R st.ml st.sure ML CA →
+      (∀ pre post, l = pre ++ post → D (pre.foldl (fun st b => (member c top b mode keep st).2) st)) →
       ∀ (done : List Noun), I done st ML →
       ∃ ML' CA', l.foldlM (fun acc x => g x acc) (C ML CA) = some (C ML' CA') ∧
         R (l.foldl (fun st b => (member c top b mode keep st).2) st).ml
@@ -51,13 +53,15 @@ theorem fin_fold (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option 
         I (l.reverse ++ done) (l.foldl (fun st b => (member c top b mode keep st).2) st) ML' := by
   intro l
   induction l with
-  | nil => intro _ st ML CA hR done hd; exact ⟨ML, CA, rfl, hR, by simpa using hd⟩
+  | nil => intro _ st ML CA hR _ done hd; exact ⟨ML, CA, rfl, hR, by simpa using hd⟩
   | cons b l ih =>
-    intro hl st ML CA hR done hd
-    obtain ⟨ML1, CA1, hn, hR1⟩ := hm st keep b ML CA (hl b (by simp)) hR
+    intro hl st ML CA hR hDl done hd
+    have hDs : D st := hDl [] (b :: l) rfl
+    obtain ⟨ML1, CA1, hn, hR1⟩ := hm st b ML CA (hl b (by simp)) hDs hR
     have hgb := hg b ML CA (hl b (by simp)) _ _ _ hn
-    have hd1 := hI done st b ML CA _ ML1 CA1 (hl b (by simp)) hR hd hn
-    obtain ⟨ML', CA', hf, hR', hd'⟩ := ih (fun x hx => hl x (by simp [hx])) _ ML1 CA1 hR1 (b :: done) hd1
+    have hd1 := hI done st b ML CA _ ML1 CA1 (hl b (by simp)) hDs hR hd hn
+    obtain ⟨ML', CA', hf, hR', hd'⟩ := ih (fun x hx => hl x (by simp [hx])) _ ML1 CA1 hR1
+      (fun pre post e => hDl (b :: pre) post (by rw [e]; rfl)) (b :: done) hd1
     refine ⟨ML', CA', ?_, hR', by simpa using hd'⟩
     simp only [List.foldlM_cons, hgb, Option.bind_eq_bind, Option.bind_some]
     exact hf
@@ -88,12 +92,15 @@ theorem fin_tap (c : Cfg Noun N) (SCC : Noun) (h : SccN c SCC) :
 `cache = [nary rest]` the gate returns `[m cache]` with `nary` united with `m` (`+uni:by`,
 the product `NARYU`). -/
 theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
-    (p : LoopP) (hm : MemGate c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64))
-    (hscc : SccN c p.SCC) (keep : Bool) (st : St Noun N) (ML CA : Noun)
+    (p : LoopP) (keep : Bool) {D : St Noun N → Prop}
+    (hm : MemGateAt D c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64) keep)
+    (hscc : SccN c p.SCC) (st : St Noun N) (ML CA : Noun)
     (hR : R st.ml st.sure ML CA)
+    (hD : ∀ pre post, c.scc = pre ++ post →
+      D (pre.foldl (fun st b => (member c (fun _ => c.none) b Mode.done keep st).2) st))
     (I : List Noun → St Noun N → Noun → Prop := fun _ _ _ => True)
-    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → R st.ml st.sure ML CA →
-      I done st ML →
+    (hI : ∀ (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc → D st →
+      R st.ml st.sure ML CA → I done st ML →
       nock (C memBody (C (memSam b (A 0x656e6f64) (loob keep) ML (A 0) CA) p.ctx)) memBody
         = some (C CHG (C ML' CA')) →
       I (b :: done) (member c (fun _ => c.none) b Mode.done keep st).2 ML' := by intros; trivial)
@@ -111,7 +118,7 @@ theorem fin_scc_gate (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Opt
     intro b ML1 CA1 _ CHG ML' CA' h
     exact fin_fgate p (loob keep) ML CA b ML1 CA1 CHG ML' CA' h
   obtain ⟨ML', CA', hf, hR', hd'⟩ := fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.done (A 0x656e6f64)
-    keep hm g hg I hI c.scc (fun _ h => h) st ML CA hR done hd
+    keep hm g hg I hI c.scc (fun _ h => h) st ML CA hR hD done hd
   refine ⟨ML', CA', hR', ?_, hd'⟩
   intro NARY REST NARYU hCA huni
   subst hCA
@@ -148,19 +155,19 @@ left".  Every gate above `fin_scc_gate` (`trap_loop`, `csf_fix_loop`, `csi_gate_
 as its last conjunct `J.I sw c.scc.reverse s M` of the map `M` it returns, the state `sw` the sweeps
 left (`sweepsOf`) and the final state `s`. -/
 structure DoneInv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
-    (ctx : Noun) where
+    (ctx : Noun) (D : St Noun N → Prop := fun _ => True) where
   I : St Noun N → List Noun → St Noun N → Noun → Prop
   nil : ∀ s0 ML, I s0 [] s0 ML
   step : ∀ (s0 : St Noun N) (done : List Noun) (st : St Noun N) (b ML CA CHG ML' CA' : Noun), b ∈ c.scc →
-    R st.ml st.sure ML CA → I s0 done st ML →
+    D st → R st.ml st.sure ML CA → I s0 done st ML →
     nock (C memBody (C (memSam b (A 0x656e6f64) (loob true) ML (A 0) CA) ctx)) memBody
       = some (C CHG (C ML' CA')) →
     I s0 (b :: done) (member c (fun _ => c.none) b Mode.done true st).2 ML'
 
 /-- The trivial invariant: the default of every gate. -/
 def DoneInv.triv (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option N) → Noun → Noun → Prop)
-    (ctx : Noun) : DoneInv c R ctx :=
-  ⟨fun _ _ _ _ => True, fun _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
+    (ctx : Noun) (D : St Noun N → Prop := fun _ => True) : DoneInv c R ctx D :=
+  ⟨fun _ _ _ _ => True, fun _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
 
 /-! ## The `%may` sweep -/
 
@@ -216,7 +223,7 @@ theorem may_roll (c : Cfg Noun N) (R : (Noun → Option N) → (Noun → Option 
     show nock (C csfMayGate (C (C b (C ML1 CA1)) (C p.ORD (C p.fg (C p.mg _))))) csfMayGate = _
     exact may_gate p p.ORD _ b ML1 CA1 CHG ML' CA' h
   obtain ⟨MAY, CA1, hf, hR', -⟩ := (fin_fold c R p.ctx (fun _ => c.none) (A 0) Mode.may (A 0x79616d)
-    false hm g hg) c.order hsub st0 (A 0) CA hR [] trivial
+    false (hm.at false) g hg) c.order hsub st0 (A 0) CA hR (fun _ _ _ => trivial) [] trivial
   refine ⟨MAY, CA1, ?_, hR'⟩
   have hL := compK_layer2
   have hbb := bell_bunt
