@@ -1879,6 +1879,35 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE LEAVES OF THE GATE RECORD FROM NAMED TOTALITY STATEMENTS (track K55, 2026-12-05,
+  `reports-2026-12-05/track-K55.md`; its 3.3 lists EVERY field of the leaf records under
+  `hT.env` with its kind).  `full17_top` unchanged; the four counts stay 0 (`gate.sh k55a`).
+  (1) THE LEAF `LoopOwn.doneCall` IS ASKED AT THE STATES OF THE FINAL PASS ONLY (weaker): it
+  takes the premise that the state's `sure` entry of a member is the environment's, and
+  `FinalSt`.  The final-pass induction is the generic `fin_fold`, whose `%done` gate was over
+  every state and both `keep`: generalized in place (`Compiler.MemGateAt D`, `DoneInv .. D`, a
+  trailing default premise on `fin_fold` .. `csi_gate_ranked_soft2T`); the consumer discharges
+  the premise by `final_pass_sure_env` from `henv`.
+  (2) `SweepStat.run` asks the callee's need as `memoNeed k (env.need c)`: nothing at a cell
+  memo key.  `+run-shape` (Hoon 4486) reads no need there and neither does `runShape`; the
+  sweep link never read it, so this is a weakening of a premise.
+  (3) `Glue/LeavesOfM2.lean`, THEOREMS BESIDE THE TOP (nothing uses them, no leaf replaced):
+  the totality statements as named Props, NOT PROVED (`LoopAnswers`, `DoneRunTotal`,
+  `SweepRunTotal`, with `OneAnsT` and `Ranked` that exist), and `oneOut_of_m2`,
+  `nestOwn_of_m2`, `nestOwn_tab`, `nestLoopLeaves_tab`: the leaves `oneOut`, `sweepMay`,
+  `sweepMust`, `doneCall`, `ranked` from them.  The state facts and the choices of the
+  configuration are PREMISES there, not discharged at `tabCfg` (`hkd`, `htie`, `hsnd` to
+  prove).  Not totality and still asked: `LoopEnvIs` (`henv`), `FDataOK` (`fdata`), the ring
+  item of `OneAnsT`.  NOT LOOKED AT: `GateLeaves.agree0`, `callees`.
+  (4) THE DIRECTION OF THE LINKS (read, not proved): every pill link of the soft `+run`, the
+  sweep and the finish is "the model answers ⟹ the pill returns the same"; `SweepLeftT` and
+  `MemDoneCallS2` carry "the model answers" as conjuncts.  No converse exists for them.  So
+  the totality statements are theorems of the model alone (and `Ska.Full` has `Halts`, so the
+  pill's return is a conclusion, never a premise).
+  WIDER THAN THE PILL NEEDS, because the leaves are: `SweepRunTotal` at every state (the
+  `%may` / `%must` gates are still over every state), `DoneRunTotal` for every member at
+  every final-pass state.  The need at a DROPPED call is still asked (K54's finding); the
+  exact form would make it a premise of the node's record (report 4 (b)), not done.
 - TESTS OF THE SWEEPS (track X13, 2026-12-05, `reports-2026-12-05/track-X13.md`; no proof, no
   model changed; NO DIFFERENCE between the model of `+run-shape` and the pill).
   (1) THE REGISTERED SWEEP GUARD: `checks/Ska/SccLoopShapeRegCheck.lean` compares `runShape`
