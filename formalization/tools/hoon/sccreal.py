@@ -1153,6 +1153,22 @@ if '--pess-fast' in sys.argv:
     ins('      ~&  ^-(* [%ds (mug scc) (mug b) ~(tap by soft.gen)])', [
         '      ~&  ^-(* [%co (mug scc) (mug b) (rip 10 (jam ~(tap by call.cole.jets.long-ska)))])',
     ], after=False)
+HOT_RING = '[/dec/one/k135 2]'
+HOT_NEED = '[%both [%none ~] [%both [%this ~] [%none ~]]]'
+HOT_POKE = '=?  ..poke  =(%boot nam.i.cases)  +:(poke [%jets ~[[' + HOT_RING + ' ' + HOT_NEED + ']]])\n'
+if '--hot' in sys.argv:
+    # track X14: a HOT jet callee.  The driver (--reg) pokes [%jets ..] after the boot, with a driver for
+    # the ring of `dec` (HOT_RING, need HOT_NEED: the sample whole); a hot callee is never compiled
+    # (+callee-need answers need.u.j), so it has no nary.cache entry: here the lists of the outside callees
+    # of %dn, %dr and %sm put every bell of call.cole whose ring is in jets-hot FIRST, as an entry whose
+    # straight's need is need.u.j (what +callee-need reads first), before the keys of nary.cache.
+    # Without --hot every output is as before.
+    HOTL = ('(weld (murn ~(tap by call.cole.jets.long-ska) |=([k=bell r=ring] ?~(j=(~(get by jets-hot) r) ~ '
+            '`[k =/(z *straight z(need need.u.j))]))) ~(tap by nary.cache.gen))')
+    k = [i for i in range(len(src)) if src[i].strip() == '%+  turn  ~(tap by nary.cache.gen)']
+    assert len(k) == 1 + ('--reg' in sys.argv) + shape, k
+    for i in k:
+        src[i] = src[i].replace('~(tap by nary.cache.gen)', HOTL)
 open(os.path.join(out, 'lib.hoon'), 'w').write('\n'.join(src))
 
 if '--pess-fast' in sys.argv:
@@ -1239,12 +1255,22 @@ if '--reg' in sys.argv:
              '  =^  sc=(set bell)  sccs.cache.state  (scc-of i.ks calls.long-ska.state sccs.cache.state)\n'
              '  =/  r  (mule |.((compiled-mono i.ks sc)))\n  ~?  ?=(%| -.r)  [%x7crash i]\n'
              '  =?  cache.state  ?=(%& -.r)  +.p.r\n' + after + '  $(ks t.ks, i +(i))')
+    if '--no-keys' in sys.argv:
+        # track X14: the cases only, without the driver's sweep of the other keys (k0, k1, ..): the records
+        # of the cases are those of the run with the sweep (it comes after the last case); for the set
+        # `mean`, whose key sweep (the closure of `mug`) is too large for --hint-dump.  The sweep's code is
+        # kept with an empty list of keys (sweepaudit.py --prep finds its prints as before)
+        ks = ('\n  =/  ks=(list bell)\n    (skip ~(tap in ~(key by code.long-ska.state)) '
+              '|=(k=bell (~(has in x6boot) k)))\n')
+        assert sweep.count(ks) == 1
+        sweep = sweep.replace(ks, '\n  =/  ks=(list bell)  ~\n')
     drv = ('=/  cases  x6tagged\n=|  x6boot=(set bell)\n|-  ^-  @\n?~  cases' + sweep +
            '\n~&  ^-(* [%case nam.i.cases])\n'
            '=.  nary.cache.state  ~\n=.  mono.cache.state  ~\n=.  sure.cache.state  ~\n=.  inl.cache.state  ~\n'
            '=^  p  ..poke\n  ?.  =(%boot nam.i.cases)  (poke [%full sub.i.cases fol.i.cases])\n'
            '  =^  r  long-ska.state\n    (ska-poke [&+sub.i.cases fol.i.cases] long-ska.state ~(key by jets-hot.state))\n'
            '  [~ ..poke]\n=?  x6boot  =(%boot nam.i.cases)  ~(key by code.long-ska.state)\n'
+           + (HOT_POKE if '--hot' in sys.argv else '')
            + after + '$(cases t.cases)\n')
     open(os.path.join(out, 'test.hoon'), 'w').write(regport.prelude(names) + drv)
     sys.exit(0)

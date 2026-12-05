@@ -842,6 +842,67 @@ for _n, _c in LATER_CASES:
     assert _n not in CASES
     CASES[_n] = _c
 LATER = [n for n, _ in LATER_CASES]
+# The sets `never` and `hot` (track X14 aim 1, 2026-12-05, TEST ONLY): the cells that NO record of the registered
+# sets met (`sweepaudit.py` for `+run-shape`, `softaudit.py` for `+run`), each built after the soft call of the
+# loop of u7 (`_zq`), so that it is compiled at an empty and at a non-empty soft set.  `ha1`, `ha2`: an `%11`
+# whose atom tag is not `hint-static` (lines 4578, 4303: only its body is compiled), under `%done` / `%next`.
+# `mt1`, `mt2`: a `%mean` whose COMPUTED trap is sound (`~_  p` is `|.(p)`, the clue the cons `[[1 bat] [0 1]]`;
+# `+sound-far` holds when the trap reads its context whole, `+`, or nothing, `!!`).  `kb3`, `kb4`: a `%6` by
+# `+kerf` because its goal is BIG (more than `lazy-max` nodes, lines 4538, 4208): both passes cap the product of
+# a `%6` at `lazy-max` (4547, 4277), so the goal is made of n fork trees of depth d read side by side after it
+# (`_ktree`: leaf i reads axis 2^d+i of `x`, no two leaves alike, so `+leap` moves nothing).  The fourth cell,
+# a `%mean` whose CONSTANT trap's argument is soft, cannot be reached (4603: its need is `[%none ~]`, and
+# `+sound-far` is `&` at it, 7777).  `hot` (run with `sccreal.py --hot`: a driver for the ring of `dec` in
+# `jets-hot`): `hj1` a call of `dec` after the soft call, `hj2` in the soft call's argument; a hot callee is
+# never compiled and never inlined, its sure need is `[%none ~]` (3998, 4492).
+def _ktree(d, ax, k):
+    if d == 0:
+        return '+%d.x' % ax
+    k[0] += 1
+    return '?:(.=(i.s %d) %s %s)' % (k[0], _ktree(d - 1, 2 * ax, k), _ktree(d - 1, 2 * ax + 1, k))
+def _kbig(d, n, start):
+    k = [start]
+    return _zq('=/(x ?:(.=(i.s 7) [j.s k.s] [k.s j.s]) [%s])' % ' '.join(_ktree(d, 1, k) for _ in range(n)))
+NEVER_CASES = [
+    ('ha1', _zq('~>(%x14 .+(i.s))')),
+    ('ha2', _zq('[7 ~>(%x14 .+(i.s))]')),
+    ('mt1', _zq('~_(+ .+(i.s))')),
+    ('mt2', _zq('~_(!! .+(i.s))')),
+    ('kb3', _kbig(5, 10, 100)),
+    ('kb4', _kbig(6, 6, 410)),
+]
+HOT_CASES = [
+    ('hj1', _zq('(dec i.s)')),
+    ('hj2', _lop('?:(.=(i.s 9) -.-.j.s $(i.s (dec i.s), j.s 5, k.s -.j.s))')),
+]
+# The set `unreach` (track X14 aim 3, 2026-12-05, TEST ONLY): calls whose callee the pill NEVER compiles (track
+# K54 1.1: a DROPPED call, line 3966, the callee pure and its product unused; a call with a CELL memo key, line
+# 3985) where the callee is not trivial: an SCC of two members, or a callee with a soft call of its own.
+# REACHED: `ur3` memoizes under a cell key a call into the SCC of `ev` and `od`, `ur4` a call of the soft loop
+# `lop` (the callee makes a soft call of `lop`); `k54facts.py`: neither callee is compiled, the forced
+# `(callee-need b-callee)` returns at both.  NOT DROPPED (kept as tried): `ur1` / `ur2` (keyless / atom key) call
+# `pa`, which calls `pb`, which calls `pa`: a member of a recursive SCC is never pure (`+eval-finalized` reads
+# the other members' entries, put as `[nomm | |]`, lines 1902-1905, in one pass, 1918-1927; a `%2` is pure only
+# if its callee is, 1990), so the call is compiled; `ur5` drops `pc`, whose call of `pd` would be soft by its
+# `%spot` hints, but `+inlined` puts both bodies in place (3345-3352): no call is left.
+def _ucore(typ, arms, body):
+    return (typ, '=/  c\n        =>  +\n        |%\n' + ''.join('        %s\n' % a for a in arms) +
+            '        --\n      ' + body)
+_PAB = ['++  pa  |=(t=[i=@ j=*] ^-(* (pb t)))', '++  pb  |=(t=[i=@ j=*] ^-(* (pa t)))']
+UNREACH_CASES = [
+    ('ur1', _ucore('[i=@ j=*]', _PAB, '=+((pa:c s) i.s)')),
+    ('ur2', _ucore('[i=@ j=*]', _PAB, '=+(~+((pa:c s)) i.s)')),
+    ('ur3', ('[i=@ j=*]', _mx(_EV, ('od', '?:(=(0 i.t) j.t (ev (dec i.t) 5))')) + '~>(%memo.[1 2] (ev:c s))')),
+    ('ur4', (_T, _LOP + '~>(%memo.[1 2] (lop [i.s 5 k.s]))')),
+    ('ur5', _ucore(_T, ['++  pd  |=(u=[a=* b=*] [b.u a.u])', '++  pc  |=(t=[i=@ j=[a=* b=*]] !:((pd j.t)))'],
+                   '=+((pc:c [i.s [j.s k.s]]) i.s)')),
+]
+for _n, _c in NEVER_CASES + HOT_CASES + UNREACH_CASES:
+    assert _n not in CASES
+    CASES[_n] = _c
+NEVER = [n for n, _ in NEVER_CASES]
+HOT = [n for n, _ in HOT_CASES]
+UNREACH = [n for n, _ in UNREACH_CASES]
 DEFAULT = ['dec', 'add', 'sub', 'mul', 'lent', 'flop', 'weld', 'turn', 'sum', 'arms1', 'arms2', 'ucore',
            'u1', 'u2', 'u3', 'u3b', 'u3c', 'u4', 'u5', 'u6', 'jam', 'cue', 'mink', 'scot', 'ream']
 

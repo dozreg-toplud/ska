@@ -161,3 +161,8 @@ tabsoftdata	python3 tools/hoon/tabdump.py --lean tools/hoon/regsofttabdump.txt -
 tabmeandata	python3 tools/hoon/tabdump.py --lean tools/hoon/regmeantabdump.txt --reg --ns TabMeanData > checks/Ska/TabModelMeanData.lean	checks/Ska/TabModelMeanData.lean	
 optringdata	python3 tools/hoon/optringdump.py --lean tools/hoon/optringdump.txt > checks/Ska/OptRingData.lean	checks/Ska/OptRingData.lean	
 rawinvregdata	python3 tools/hoon/rawinvdump.py --lean tools/hoon/rawinvdump.txt > checks/Ska/RawInvRegData.lean	checks/Ska/RawInvRegData.lean	
+hintneverdata	python3 tools/hoon/sccreal.py --lean tools/hoon/regneverhintdump.txt --hint --reg --ns HintNeverData > checks/Ska/SccLoopHintNeverData.lean	checks/Ska/SccLoopHintNeverData.lean	
+shapeneverdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regnevershapedump.txt --hint --rep --ns ShapeNeverData > checks/Ska/SccLoopShapeNeverData.lean	checks/Ska/SccLoopShapeNeverData.lean	
+hinthotdata	python3 tools/hoon/sccreal.py --lean tools/hoon/reghothintdump.txt --hint --reg --ns HintHotData > checks/Ska/SccLoopHintHotData.lean	checks/Ska/SccLoopHintHotData.lean	
+shapehotdata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/reghotshapedump.txt --hint --rep --ns ShapeHotData > checks/Ska/SccLoopShapeHotData.lean	checks/Ska/SccLoopShapeHotData.lean	
+shapemeandata	python3 tools/hoon/sccreal.py --shape-lean tools/hoon/regmeanshapedump.txt --hint --rep --ns ShapeMeanData > checks/Ska/SccLoopShapeMeanData.lean	checks/Ska/SccLoopShapeMeanData.lean	

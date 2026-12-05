@@ -1,0 +1,155 @@
+### track X14 (2026-12-05): the sets `never`, `hot` and `mean` (no key sweep), the audited runs of `sweepaudit.py` (each audited run's hint and shape dumps are the committed ones byte for byte)
+### part 1: sweepaudit.py --sum never=OUT/out.txt=regnevershapedump.txt hot=..=reghotshapedump.txt mean=..=regmeanshapedump.txt
+### (the cells no record of the eight sets met: %11 atom other, %2 dir jet, %6 kerf big, %mean trap sound; the ZERO section is of these three sets only)
+== never: 96 sweep records = the committed dump's (may-1 32 may-n 0 must1-1 32 must1-n 0 mustN-1 32 mustN-n 0), 33315 nodes, nodes of no record 0
+== hot: 24 sweep records = the committed dump's (may-1 8 may-n 0 must1-1 8 must1-n 0 mustN-1 8 mustN-n 0), 798 nodes, nodes of no record 0
+== mean: 75 sweep records = the committed dump's (may-1 25 may-n 0 must1-1 25 must1-n 0 mustN-1 25 mustN-n 0), 6323 nodes, nodes of no record 0
+
+records (nodes) per form x goal x sweep-size, SOFT SET NON-EMPTY | at an empty soft set (all columns)
+form                             goal         may-1        may-n      must1-1      must1-n      mustN-1      mustN-n |        empty
+%0                               done         3 (3)        0 (0)      27 (27)        0 (0)      27 (27)        0 (0) |    111 (111)
+%0                               next        3 (56)        0 (0)    33 (4444)        0 (0)    32 (4408)        0 (0) |   136 (5084)
+%0 ax0                           next         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |      17 (23)
+%0 ax1                           next       6 (107)        0 (0)     33 (279)        0 (0)     32 (219)        0 (0) |   132 (1114)
+%1                               done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |       6 (12)
+%1                               pick         0 (0)        0 (0)        1 (2)        0 (0)        0 (0)        0 (0) |      17 (61)
+%1                               next        6 (53)        0 (0)    33 (2257)        0 (0)    32 (2227)        0 (0) |    66 (2639)
+%10                              next        2 (17)        0 (0)      33 (68)        0 (0)      32 (55)        0 (0) |    132 (274)
+%11 atom other                   done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%11 atom other                   next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%11 cell safe                    next        2 (11)        0 (0)       9 (21)        0 (0)       8 (17)        0 (0) |     40 (104)
+%2 dir jet hard                  done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%2 dir jet hard                  next         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%2 dir member hard               done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |      30 (30)
+%2 dir member hard               pick         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        1 (1)
+%2 dir member hard               next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (4)
+%2 dir member soft               done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |      25 (25)
+%2 dir member soft               next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        6 (6)
+%2 dir member-top hard           done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |      84 (84)
+%2 dir member-top hard           pick         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        2 (2)
+%2 dir member-top hard           next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |      11 (12)
+%2 dir member-top soft           done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |      26 (26)
+%2 dir member-top soft           next         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |        7 (7)
+%2 dir out hard                  done         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |        5 (6)
+%2 dir out hard                  pick         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        2 (2)
+%2 dir out hard                  next         2 (9)        0 (0)       2 (15)        0 (0)       2 (10)        0 (0) |      33 (89)
+%2 dir out soft                  next         0 (0)        0 (0)        2 (2)        0 (0)        1 (1)        0 (0) |        2 (2)
+%2 dir out-new hard              done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        2 (2)
+%2 dir out-new hard              pick         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        1 (1)
+%2 dir out-new hard              next         1 (1)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        6 (8)
+%2 dir out-new soft              next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        1 (1)
+%3                               pick         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |        2 (2)
+%4                               done         0 (0)        0 (0)        3 (3)        0 (0)        3 (3)        0 (0) |        3 (3)
+%4                               next         0 (0)        0 (0)      28 (38)        0 (0)      28 (38)        0 (0) |    112 (188)
+%5                               pick         3 (3)        0 (0)    32 (2125)        0 (0)    32 (2124)        0 (0) |   128 (2264)
+%5                               next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (3)
+%6 kerf big                      next         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |        6 (6)
+%6 kerf this                     next         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |        4 (4)
+%6 plain                         done         0 (0)        0 (0)      21 (21)        0 (0)      21 (21)        0 (0) |    177 (204)
+%6 plain                         pick         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |      17 (38)
+%6 plain                         next         0 (0)        0 (0)     7 (2071)        0 (0)     6 (2070)        0 (0) |    44 (2123)
+%7                               done         0 (0)        0 (0)      10 (14)        0 (0)       9 (12)        0 (0) |    171 (235)
+%7                               pick         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |       6 (18)
+%7                               next        2 (97)        0 (0)      9 (199)        0 (0)      8 (133)        0 (0) |     60 (900)
+%mean const sound                done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (3)
+%mean const sound                next         0 (0)        0 (0)        1 (1)        0 (0)        0 (0)        0 (0) |      17 (23)
+%mean trap soft                  done         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        9 (9)
+%mean trap soft                  next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (3)
+%mean trap sound                 done         0 (0)        0 (0)        6 (6)        0 (0)        6 (6)        0 (0) |        9 (9)
+%mean trap sound                 next         0 (0)        0 (0)        0 (0)        0 (0)        0 (0)        0 (0) |        3 (3)
+cons                             done         0 (0)        0 (0)        9 (9)        0 (0)        9 (9)        0 (0) |      18 (18)
+cons                             next        6 (72)        0 (0)     33 (258)        0 (0)     32 (222)        0 (0) |     70 (705)
+
+ZERO at a non-empty soft set (in every column), occurring at an empty one:
+  %1                               done  (empty: 6 records)
+  %2 dir member hard               done  (empty: 30 records)
+  %2 dir member hard               pick  (empty: 1 records)
+  %2 dir member hard               next  (empty: 3 records)
+  %2 dir member soft               done  (empty: 25 records)
+  %2 dir member soft               next  (empty: 6 records)
+  %2 dir member-top hard           done  (empty: 84 records)
+  %2 dir member-top hard           pick  (empty: 2 records)
+  %2 dir member-top hard           next  (empty: 11 records)
+  %2 dir member-top soft           done  (empty: 26 records)
+  %2 dir out hard                  pick  (empty: 2 records)
+  %2 dir out-new hard              done  (empty: 2 records)
+  %2 dir out-new hard              pick  (empty: 1 records)
+  %2 dir out-new soft              next  (empty: 1 records)
+  %5                               next  (empty: 3 records)
+  %7                               pick  (empty: 6 records)
+  %mean const sound                done  (empty: 3 records)
+  %mean trap soft                  done  (empty: 9 records)
+  %mean trap soft                  next  (empty: 3 records)
+  %mean trap sound                 next  (empty: 3 records)
+
+at a non-empty soft set, the columns with no record:
+  %0                               done  may-n must1-n mustN-n
+  %0                               next  may-n must1-n mustN-n
+  %0 ax0                           next  may-1 may-n must1-n mustN-1 mustN-n
+  %0 ax1                           next  may-n must1-n mustN-n
+  %1                               pick  may-1 may-n must1-n mustN-1 mustN-n
+  %1                               next  may-n must1-n mustN-n
+  %10                              next  may-n must1-n mustN-n
+  %11 atom other                   done  may-1 may-n must1-n mustN-n
+  %11 atom other                   next  may-1 may-n must1-n mustN-n
+  %11 cell safe                    next  may-n must1-n mustN-n
+  %2 dir jet hard                  done  may-1 may-n must1-n mustN-n
+  %2 dir jet hard                  next  may-1 may-n must1-n mustN-n
+  %2 dir member-top soft           next  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir out hard                  done  may-1 may-n must1-n mustN-1 mustN-n
+  %2 dir out hard                  next  may-n must1-n mustN-n
+  %2 dir out soft                  next  may-1 may-n must1-n mustN-n
+  %2 dir out-new hard              next  may-n must1-1 must1-n mustN-1 mustN-n
+  %3                               pick  may-1 may-n must1-n mustN-1 mustN-n
+  %4                               done  may-1 may-n must1-n mustN-n
+  %4                               next  may-1 may-n must1-n mustN-n
+  %5                               pick  may-n must1-n mustN-n
+  %6 kerf big                      next  may-1 may-n must1-n mustN-n
+  %6 kerf this                     next  may-1 may-n must1-n mustN-1 mustN-n
+  %6 plain                         done  may-1 may-n must1-n mustN-n
+  %6 plain                         pick  may-1 may-n must1-n mustN-1 mustN-n
+  %6 plain                         next  may-1 may-n must1-n mustN-n
+  %7                               done  may-1 may-n must1-n mustN-n
+  %7                               next  may-n must1-n mustN-n
+  %mean const sound                next  may-1 may-n must1-n mustN-1 mustN-n
+  %mean trap sound                 done  may-1 may-n must1-n mustN-n
+  cons                             done  may-1 may-n must1-n mustN-n
+  cons                             next  may-n must1-n mustN-n
+
+### part 2: softaudit.py --sum never=OUT/out.txt=checks/Ska/SccLoopHintNeverData.lean hot=..=SccLoopHintHotData.lean (+run; %11 atom other at a non-empty soft map)
+== never: records 66, records seen in the prints 66, prints of no record 0 (mono & runs: 4265 nodes)
+== hot: records 14, records seen in the prints 14, prints of no record 0 (mono & runs: 319 nodes)
+
+records (nodes) per form x goal x kind, SOFT MAP NON-EMPTY | at an empty soft map (all kinds)
+form                               goal            one-p       one-k       mem-p       mem-k |       empty
+%0                                 done            0 (0)       0 (0)       8 (8)     16 (16) |     24 (24)
+%0                                 next-fork       0 (0)       0 (0)       2 (2)       4 (4) |       0 (0)
+%0                                 next          8 (194)     8 (194)    8 (1472)   16 (2944) |    32 (186)
+%1                                 next           8 (56)      8 (56)     8 (720)   16 (1440) |     16 (62)
+%10                                next           8 (16)      8 (16)      8 (10)     16 (20) |     16 (16)
+%11 atom other                     done            0 (0)       0 (0)       1 (1)       2 (2) |       0 (0)
+%11 atom other                     next            0 (0)       0 (0)       1 (1)       2 (2) |       0 (0)
+%11 cell other                     next            8 (8)       8 (8)       2 (2)       4 (4) |       0 (0)
+%2 dir hard                        next            8 (8)       8 (8)       1 (1)       2 (2) |     14 (14)
+%2 dir hard member tail            done            0 (0)       0 (0)       0 (0)       0 (0) |     16 (16)
+%2 dir hard tail                   done            0 (0)       0 (0)       1 (1)       2 (2) |       0 (0)
+%2 dir soft member tail            done            0 (0)       0 (0)       0 (0)       0 (0) |     24 (24)
+%2 dir soft tail                   done            0 (0)       0 (0)       0 (0)       0 (0) |     16 (16)
+%4                                 done            0 (0)       0 (0)       1 (1)       2 (2) |       0 (0)
+%4                                 next            0 (0)       0 (0)      7 (10)     14 (20) |     16 (32)
+%5                                 pick            6 (6)       6 (6)     8 (705)   16 (1410) |     30 (30)
+%6                                 done            0 (0)       0 (0)       7 (7)     14 (14) |     40 (40)
+%6                                 next-fork       0 (0)       0 (0)       2 (2)       4 (4) |       0 (0)
+%6                                 next           6 (12)      6 (12)     2 (690)    4 (1380) |     14 (14)
+%7                                 done            0 (0)       0 (0)       3 (4)       6 (8) |     56 (88)
+%7                                 next           8 (88)      8 (88)      2 (10)      4 (20) |     16 (50)
+%mean                              done            0 (0)       0 (0)       2 (2)       4 (4) |     14 (14)
+%mean                              next            6 (6)       6 (6)       0 (0)       0 (0) |       0 (0)
+cons                               done            0 (0)       0 (0)       3 (3)       6 (6) |       2 (2)
+cons                               next-fork       0 (0)       0 (0)       2 (2)       4 (4) |       0 (0)
+cons                               next           8 (90)      8 (90)      8 (40)     16 (80) |     16 (44)
+
+ZERO at a non-empty soft map (in every kind), occurring at an empty one:
+  %2 dir hard member tail            done      (empty: 16 records)
+  %2 dir soft member tail            done      (empty: 24 records)
+  %2 dir soft tail                   done      (empty: 16 records)

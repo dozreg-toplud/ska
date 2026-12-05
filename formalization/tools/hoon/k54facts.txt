@@ -1,0 +1,78 @@
+### k54facts.py (track X14 aim 3, 2026-12-05): the two facts of track K54 (sections 1.1 and 2 (c)) over the registered sets
+### run: the stacked library of cov.py, one driver over the cases of regsmall soft mean order call mutual mutsoft zero finish sweep later unreach (one state),
+### loopscc.hoon / loopmem.hoon with the end table (--scc); forced: the same runs on --lib (K54's %k54u).  k54facts.py --sum SET=all.out=m2-all.out .. loopscc=.. loopmem=..
+
+== regsmall (all.out, forced: m2-all.out), two equal evaluations, the first kept, 54 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 19 (sof & 4; in 19 compiles): b-sur IS the final `sure.cache` entry at 19, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== soft (all.out, forced: m2-all.out), two equal evaluations, the first kept, 35 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 17 (sof & 13; in 17 compiles): b-sur IS the final `sure.cache` entry at 17, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== mean (all.out, forced: m2-all.out), two equal evaluations, the first kept, 40 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 17 (sof & 7; in 16 compiles): b-sur IS the final `sure.cache` entry at 17, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== order (all.out, forced: m2-all.out), two equal evaluations, the first kept, 4 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 4 (sof & 4; in 2 compiles): b-sur IS the final `sure.cache` entry at 4, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== call (all.out, forced: m2-all.out), two equal evaluations, the first kept, 90 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 40 (sof & 30; in 35 compiles): b-sur IS the final `sure.cache` entry at 40, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 7 (dropped 5, compiled with a cell key 2), callees 5
+    case d1, bell 1285962106 (S 300106597, member), dropped, key atom, callee 1168869823, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case d3, bell 2037761401 (S 1417625776, one-bell), dropped, key atom, callee 1168869823, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case dr5, bell 1913527885 (S 2082179422, one-bell), dropped, key atom, callee 287731519, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case dr6, bell 1604438161 (S 1591992211, one-bell), dropped, key atom, callee 466861289, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case dr6, bell 979086149 (S 1647219968, one-bell), dropped, key atom, callee 466861289, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case f1, bell 1533332257 (S 1825427630, member), compiled, key CELL, callee 997082553, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case f2, bell 983643256 (S 1502844109, member), compiled, key CELL, callee 1806598624, forced `(callee-need b-callee)`: RETURNS (2 records)
+
+== mutual (all.out, forced: m2-all.out), two equal evaluations, the first kept, 9 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 4 (sof & 0; in 4 compiles): b-sur IS the final `sure.cache` entry at 4, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== mutsoft (all.out, forced: m2-all.out), two equal evaluations, the first kept, 17 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 11 (sof & 5; in 11 compiles): b-sur IS the final `sure.cache` entry at 11, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== zero (all.out, forced: m2-all.out), two equal evaluations, the first kept, 38 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 19 (sof & 17; in 15 compiles): b-sur IS the final `sure.cache` entry at 19, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== finish (all.out, forced: m2-all.out), two equal evaluations, the first kept, 10 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 8 (sof & 8; in 4 compiles): b-sur IS the final `sure.cache` entry at 8, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== sweep (all.out, forced: m2-all.out), two equal evaluations, the first kept, 30 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 19 (sof & 11; in 18 compiles): b-sur IS the final `sure.cache` entry at 19, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== later (all.out, forced: m2-all.out), two equal evaluations, the first kept, 9 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 10 (sof & 6; in 7 compiles): b-sur IS the final `sure.cache` entry at 10, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== unreach (all.out, forced: m2-all.out), two equal evaluations, the first kept, 9 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 2 (sof & 0; in 2 compiles): b-sur IS the final `sure.cache` entry at 2, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 2 (dropped 0, compiled with a cell key 2), callees 2
+    case ur3, bell 227396726 (S 2106232771, one-bell), compiled, key CELL, callee 817491248, forced `(callee-need b-callee)`: RETURNS (2 records)
+    case ur4, bell 842194549 (S 1116528202, one-bell), compiled, key CELL, callee 1095880060, forced `(callee-need b-callee)`: RETURNS (2 records)
+
+== loopscc (loopscc.out, forced: m2-loopscc.out), two equal evaluations, the first kept, 42 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 33 (sof & 0; in 33 compiles): b-sur IS the final `sure.cache` entry at 33, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== loopmem (loopmem.out, forced: m2-loopmem.out), two equal evaluations, the first kept, 14 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 11 (sof & 0; in 11 compiles): b-sur IS the final `sure.cache` entry at 11, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== TOTAL: (a) 214 calls, b-sur the final entry at 214, different at 0; (b) 9 calls the pill never compiles, forced at 9, returns at 9
+
+### the set `all` (25 cases, X8's run scratch-2026-12-04/track-x8/r1/all.out, no forced run): k54facts.py --sum all=all.out
+
+== all (all.out), two equal evaluations, the first kept, 1049 `%done` compiles
+  (a) keyless compiled calls of a member to a MEMBER: 1458 (sof & 248; in 544 compiles): b-sur IS the final `sure.cache` entry at 1458, DIFFERENT at 0, no end entry at 0
+  (b) calls whose callee the pill never compiles: 0 (dropped 0, compiled with a cell key 0), callees 0
+
+== TOTAL: (a) 1458 calls, b-sur the final entry at 1458, different at 0; (b) 0 calls the pill never compiles, forced at 0, returns at 0
