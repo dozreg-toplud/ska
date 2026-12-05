@@ -35,8 +35,8 @@ theorem crxts_mean_konst (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
     (gs : GenSf (TreapMap mugF)) (hk : meanKonst env b k = some n) (hcd : CodePure cod env b)
     (hsq : SoundAt ctx snd q) (hs : SoundAt ctx snd p) (hsp : snd p NeedOrd.none = true)
     (hC : ∀ nex4 g1 nex5 g2, simpleNextL goal gs.g = some (nex4, g1) → pastIfL snd nex4 q region g1 = some (nex5, g2) →
-      CmRest MS (runLCS2 env snd msup) ctx X Y p q n body region Need.none nex5.laz g2.bo
-        ⟨cfEmitG (cmEpil n body nex5.th) g2, gs.soft⟩) :
+      CmRest MS (runLCS2 env snd msup) ctx X Y p q (Pole.hcp n body) region Need.none nex5.laz g2.bo
+        ⟨cfEmitG (cmEpil (Pole.hce n body) nex5.th) g2, gs.soft⟩) :
     CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.mean p b q body k) goal region gs :=
   comp_run_mean_no MS h7 hcode env snd hXm p q b body k n goal region gs hk hcd
     (by simp only [runLCS2, hk, hsp, if_true]; rfl) hsq hs hsp (yOkM_S hYk) hC

@@ -835,7 +835,7 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
     have Pr : ResM MS (runLCS2 env snd msup p) region := fun goal' gs nex gs' hi e => (IHp goal').2 gs nex gs' hi e
     have e : ∀ gs : GenSf (TreapMap mugF),
         runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.mean p b q body k) goal region gs
-          = (MS.lift (simpleNextL goal) >>= cmFrom MS (runLCS2 env snd msup) snd p q n body Need.none region) gs :=
+          = (MS.lift (simpleNextL goal) >>= cmFrom MS (runLCS2 env snd msup) snd p q (Pole.hcp n body) (Pole.hce n body) Need.none region) gs :=
       fun gs => by simp only [runLCS2, hk, hsp, if_true]; rfl
     refine ⟨fun gs hi => comp_run_mean_no MS h7 hcode env (R := runLCS2 env snd msup) snd (X := XN E msup)
       (fun hX => Or.inr hX.2.1) p q b body k n goal region gs hk hcd (e gs) hsq hs hsp (yOkM_S (hYS msup))

@@ -98,13 +98,13 @@ premise from the parts, and what the text returns.  The T twin is `partH_mean_no
 trap `p` on every goal with the invariant and what they return give `CmRest` at the state after
 `+past-if` and the epilogue (`cm_steps`). -/
 theorem cmRest_of {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
-    {p q : Nomm} {n body : Noun} {region : List Nat}
+    {p q : Nomm} {pop eop : Pole} {region : List Nat}
     (Ql : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y q goal region s) (Qr : ResM M (R q) region)
     (Pl : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y p goal region s) (Pr : ResM M (R p) region)
     {goal : CGoalL CSet} {s : M.σ} {g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv (M.g s) goal)
     (e0 : simpleNextL goal (M.g s) = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
-    CmRest M R ctx X Y p q n body region Need.none nex1.laz g2.bo (M.up s (cfEmitG (cmEpil n body nex1.th) g2)) := by
-  obtain ⟨iq, K⟩ := cm_steps (n := n) (body := body) Qr Pr hi e0 e1 _ (M.g_up _ _)
+    CmRest M R ctx X Y p q pop region Need.none nex1.laz g2.bo (M.up s (cfEmitG (cmEpil eop nex1.th) g2)) := by
+  obtain ⟨iq, K⟩ := cm_steps (pop := pop) (eop := eop) Qr Pr hi e0 e1 _ (M.g_up _ _)
   exact ⟨Ql _ _ iq, fun n1 t5 n2 g6 e3 e4 => Pl _ _ (K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).1,
     fun n1 t5 n2 g6 n3 t8 e3 e4 e5 => ((K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).2 n3 t8 e5).1⟩
 
@@ -112,9 +112,9 @@ theorem cmRest_of {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (Ne
 then `cmFrom`) over run functions `R q`, `R p` that return `GRes` returns `GRes` on every goal with
 the invariant. -/
 theorem res_cmFrom {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
-    {p q : Nomm} {n body : Noun} {region : List Nat}
+    {p q : Nomm} {pop eop : Pole} {region : List Nat}
     (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) :
-    ResM M (fun goal region => M.lift (simpleNextL goal) >>= cmFrom M R snd p q n body Need.none region) region := by
+    ResM M (fun goal region => M.lift (simpleNextL goal) >>= cmFrom M R snd p q pop eop Need.none region) region := by
   intro goal s nex s' hi he
   obtain ⟨nex0, t1, e0, he⟩ := RunSt.bind_some he
   replace e0 := RunSt.lift_some e0
@@ -138,7 +138,7 @@ theorem res_cmFrom {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (N
   simp only [cmTail11] at he
   obtain ⟨n3, t8, e7, e8⟩ := RunSt.bind_some he
   replace e8 := RunSt.lift_some e8
-  obtain ⟨-, K⟩ := cm_steps (n := n) (body := body) Qr Pr hi e0 e1 t4 e3.symm
+  obtain ⟨-, K⟩ := cm_steps (pop := pop) (eop := eop) Qr Pr hi e0 e1 t4 e3.symm
   obtain ⟨-, K2⟩ := K n1 t5 n2 (M.g t6) e4 e5 t7 e6.symm
   obtain ⟨-, i3, i2, nd, d8, l8, b8, rg⟩ := K2 n3 t8 e7
   obtain ⟨l, b, gi, rs⟩ := copyL_inv i3 i2 nd d8 e8
