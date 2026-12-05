@@ -187,6 +187,54 @@ theorem oneStat_mem {env : CallEnv} {CODE JH COLE : Noun} {ht : Noun → Nat} {D
     · exact Or.inr ⟨hok c (Or.inr ht) hm.2, hmemN c hc⟩
     · exact Or.inr ⟨hok c (Or.inr ht) hm.2, nb, (hbelN c hc).1.trans hnb⟩
 
+/-- Membership in the bells of a part (`callBells`, `trapBells`). -/
+local macro "cb_sub " hr:ident : term =>
+  `(fun c hc => $hr c (by simp [Comp.callBells, Comp.trapBells, hc]))
+
+/-- **`HintAll` from facts of the bells**: `R` at the callee of every direct call (`callBells`),
+`T` at the trap bell of every `%mean` (`trapBells`). -/
+theorem hintAll_of_bells {R T : Bell → Prop} :
+    ∀ (n : Nomm) (ms : Option Nomm), (∀ c ∈ Comp.callBells n, R c) → (∀ c ∈ Comp.trapBells n, T c) →
+      HintAll (fun _ _ _ c _ => R c) (fun c _ => T c) ms n := by
+  intro n
+  induction n with
+  | n0 _ => intro ms _ _; simp [HintAll]
+  | n1 _ => intro ms _ _; simp [HintAll]
+  | n3 p ihp => intro ms hr ht; simp only [HintAll]; exact ihp ms (cb_sub hr) (cb_sub ht)
+  | n4 p ihp => intro ms hr ht; simp only [HintAll]; exact ihp ms (cb_sub hr) (cb_sub ht)
+  | n11s _ q _ ihq => intro ms hr ht; simp only [HintAll]; exact ihq ms (cb_sub hr) (cb_sub ht)
+  | cons p q ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | n5 p q ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | n7 p q ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq (some p) (cb_sub hr) (cb_sub ht)⟩
+  | n10 _ p q ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | n11d _ p q _ ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | n12 p q ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | mean p t q _ k ihp ihq =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ht t (by simp [Comp.trapBells]), ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+  | n6 p q r ihp ihq ihr =>
+    intro ms hr ht; simp only [HintAll]
+    exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht), ihr ms (cb_sub hr) (cb_sub ht)⟩
+  | n2 p q info ihp ihq =>
+    intro ms hr ht
+    rcases info with _ | ⟨c, k⟩
+    · simp only [HintAll]; exact ⟨ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+    · simp only [HintAll]
+      exact ⟨hr c (by simp [Comp.callBells]), ihp ms (cb_sub hr) (cb_sub ht), ihq ms (cb_sub hr) (cb_sub ht)⟩
+
+#check @hintAll_of_bells
 #check @hintAll_and
 #check @shapeOKQT_hintAll
 #check @sofIsTest_done_below
