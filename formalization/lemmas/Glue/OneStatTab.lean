@@ -389,7 +389,9 @@ dropped in track K35 (the ring form of the call, and the dropped call of a pure 
 `%next`) and which `oneStat_tab` never read; they are gone, so the class is wider and the leaf
 `TableLeaves.oneOut` (asked outside the class) weaker.  Track K44: the soft disjunct asks a
 constant at every `%mean`, as the hinted one does (it asked nothing of a `%mean`, and the shape had
-none; the shape now has the constant `%mean`, `Compiler.OneStat`). -/
+none; the shape now has the constant `%mean`, `Compiler.OneStat`).  Track K46: the soft disjunct's
+`M` is "a constant, OR a need of the table at the trap's bell" (the shape has the `%mean` with a
+computed trap; `OneCallOk` at the trap's bell is derived, `oneCallOk_tab`). -/
 def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
   (HintOkM nm = true ∧ (∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb) ∧
     HintAll (fun ms p q c k => k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
@@ -398,7 +400,8 @@ def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp
       Option.none nm) ∨
   (Comp.softForm true true nm = true ∧
     HintAll (fun _ _ _ c _ => ∃ nb, (tabOf cf).need L h c = some nb)
-      (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
+      (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
+        ∃ nb, (tabOf cf).need L h c = some nb)
       Option.none nm)
 
 open Classical in
@@ -465,6 +468,13 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
         (fun ms p q c k hm hp hq hc hval => hsat false ms p q c k hm hp hq hc hval)
         nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
   · refine Or.inr ⟨hsh, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
+    -- track K46: at a `%mean` with no constant, `OneCallOk` at the trap's bell and the table's need read by `e'`
+    refine Compiler.hintAll_meanBells (R := fun _ => True) (T := fun c => c ∈ Comp.trapBells nm)
+      (M := fun c k => (Comp.meanKonst ({ e' with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true ∨
+        ∃ nb, (tabOf cf).need L h c = some nb)
+      (fun c k hm _ ht => hm.imp id fun hnb => hnb.elim fun nb hnb =>
+        ⟨hok c (Or.inr ht), nb, ((hat c (calleeOf_inl cf hC hI hT hn (Or.inr ht)).1).1).trans hnb⟩)
+      nm Option.none (fun _ _ => trivial) (fun c hc => hc) ?_
     exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
       (fun ms p q c k hm hp hq hc hval =>
         ⟨hok c (Or.inl (callBells_infos nm c hc)),

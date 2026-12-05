@@ -59,7 +59,10 @@ Track K44: `%mean` WITH A CONSTANT (`k` is `[~ n]`) IS OF THE SHAPE at either fl
 flag `false` (both run under `%next` goals: `Compiler.comp_run_mean_no` at the soft map).  What the
 nomm alone cannot say, "the trap's bell is pure and has a code entry" (`meanKonst .. = some n`,
 `CodePure`), stays in the class as the predicate `M` of `HintAll` (`Compiler.softChain_form`, `hM`).
-A `%mean` with a computed trap (`k` is `~`) is not of the shape. -/
+Track K46: `%mean` WITH A COMPUTED TRAP IS OF THE SHAPE TOO (the line no longer reads `k`): the case
+is linked at the soft map at either answer of `+sound` on the trap (`Compiler.cmArgOk_S`).  What the
+nomm cannot say, "the trap's bell has a need and `+callee-need` steps" (`Compiler.SoftMeanOk`), stays
+in the class as the predicate `M` of `HintAll`. -/
 def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n2 (Nomm.n0 1) (Nomm.n1 _) (some (_, Option.none)) => true
   | dn, Nomm.n7 p q => softForm kp dn q && softForm kp false p
@@ -72,7 +75,7 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
   | _, Nomm.n4 p => softForm kp false p
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
-  | _, Nomm.mean p _ q _ k => kp && k.isSome && softForm kp false p && softForm kp false q
+  | _, Nomm.mean p _ q _ _ => kp && softForm kp false p && softForm kp false q
   | _, Nomm.n0 _ => true
   | _, Nomm.n1 _ => true
   | _, _ => false

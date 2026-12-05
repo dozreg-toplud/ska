@@ -153,8 +153,47 @@ theorem runLCS2_mean (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : O
     simp only [runLCS2, hk, hb]
     rfl
 
+/-- **What the soft class asks at the trap's bell of a `%mean`** (track K46; the twin of
+`SoftCallOk` at a direct call): the code entry of the bell where the node has a constant `k`
+(`+mean-konst` reads it); the `b-ned` of the model's own match, `[%none ~]` on a constant, else the
+need of the trap's bell; and with no constant, `+callee-need` of the bell: the bell's `call.cole`
+entry with no hot driver (`RinAt`) and, at every rest with `E`, a step to a rest `x0` (`NeedStep`: a
+read, or a miss of `nary.cache` that compiles the callee), as `SoftCallOk` asks at a direct call.
+The soft field is unchanged across the step by `NeedStep` itself (a read keeps the rest, a miss
+returns `[cache' soft sofs]`), so it is not asked. -/
+def SoftMeanOk (env : CallEnv) (cod ctx : Noun) (E : GenRest → Prop) (Y : GenRest → GenRest → Prop) (b : Bell)
+    (k : Option Noun) : Prop :=
+  (k.isSome = true → CodePure cod env b) ∧
+  ∃ bned, (match meanKonst env b k with | some _ => some NeedOrd.none | Option.none => env.need b) = some bned ∧
+    (meanKonst env b k = Option.none → (∃ rin, RinAt ctx b rin) ∧
+      ∀ x, E x → ∃ x0, Y x x0 ∧ NeedStep ctx x b bned x0)
+
+/-- **The head of the case from `SoftMeanOk`** (`hne` of `comp_run_mean_no` at `MS`): on a constant
+nothing is read; with none `+callee-need` returns `b-ned` and the rest of the step (`cne_stepR`),
+whose soft field is the start's. -/
+theorem softMeanOk_need (h7 : slot? 7 ctx = some compK) {env : CallEnv} {E : GenRest → Prop}
+    {Y : GenRest → GenRest → Prop} (hrefl : ∀ x, Y x x) {b : Bell} {k : Option Noun} {bned : NeedOrd}
+    (hb : (match meanKonst env b k with | some _ => some NeedOrd.none | Option.none => env.need b) = some bned)
+    (hst : meanKonst env b k = Option.none → (∃ rin, RinAt ctx b rin) ∧
+      ∀ x, E x → ∃ x0, Y x x0 ∧ NeedStep ctx x b bned x0)
+    (gs : GenSf (TreapMap mugF)) (x : GenRest) (hx : MS.pre gs x) (hE : E x) :
+    ∃ x0, Y x x0 ∧ MS.pre gs x0 ∧ CmNeed ctx (meanKonst env b k) b bned gs.g x x0 := by
+  cases hk : meanKonst env b k with
+  | some n =>
+    rw [hk] at hb
+    obtain rfl : NeedOrd.none = bned := Option.some.inj hb
+    exact ⟨x, hrefl x, hx, rfl, rfl⟩
+  | none =>
+    obtain ⟨⟨rin, hra⟩, hst'⟩ := hst hk
+    obtain ⟨x0, hy, hn⟩ := hst' x hE
+    have hsf : x0.soft = x.soft := by cases hn <;> rfl
+    exact ⟨x0, hy, hsf.trans hx, cne_stepR h7 b bned x x0 rin hra hn gs.g⟩
+
 end Compiler
 end Formalization
+
+#check @Formalization.Compiler.SoftMeanOk
+#check @Formalization.Compiler.softMeanOk_need
 
 #check @Formalization.Compiler.cmArgS
 #check @Formalization.Compiler.cm_arg_no
