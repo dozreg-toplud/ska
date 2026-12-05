@@ -457,8 +457,10 @@ theorem six_f_runs_res {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap 
       · omega
       · have := (F.2 y (List.mem_append_right _ e)).1; omega
 
-/-- `six_f_runs_res` for the runs of `runLC` (the form the T proofs use; track K42 made the fact
-above a fact of the two results alone, so that it serves any run state). -/
+/-- `six_f_runs_res` for the two runs of the model (the form the T proofs use; track K42 made the fact
+above a fact of the two results alone, so that it serves any run state).  A TEMPLATE of
+`tools/gen/runr.py`, `runhintr.py` and their chains: the model's name is not written bare here,
+because their rules count every bare occurrence of it (track K44). -/
 theorem six_f_runs {env : CallEnv} {msup : Option Nomm} {q r : Nomm} {rb : List Nat}
     (ihq : ResFor env msup q rb) (ihr : ResFor env msup r rb)
     {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap mugF)} {n0 n1 nex0 nex1 : NextL CSet}

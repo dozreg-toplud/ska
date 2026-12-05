@@ -527,8 +527,11 @@ Track K43, third step: `%mean` WITH A CONSTANT (`+mean-konst` gives `[~ n]`: the
 and its product known) is a member under any goal, where the code entry of the bell is pure,
 `+sound` on `q` and on the trap `p` is `snd`, and `snd p [%none ~]` holds (so `+soft-new` is not
 reached); `q` and the trap at the flag `false` (`comp_run_mean_no` at `MS`, `cmRest_of`,
-`res_cmFrom`).  NOT in the shape `softForm` yet: no static source gives the constant (the soft
-disjunct of `OneStat` asks nothing of a `%mean`). -/
+`res_cmFrom`).  Track K44: it IS in the shape `softForm` where `kp` holds, and its static source
+is the soft disjunct of `OneStat`, which asks of a `%mean` what the hinted one asks (the constant
+and the code entry of the trap: `softChain_form`, `hM`).  A `%mean` with a computed trap
+(`+mean-konst` gives `~`) is NOT a member: the model has the case (`runLCS2`), the link at a soft
+map is missing but for the push of `nex-arg` at `+sound` yes (`cm_n10` at any `b-ned`). -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧

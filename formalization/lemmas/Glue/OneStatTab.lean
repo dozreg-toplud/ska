@@ -387,7 +387,9 @@ beside a call with `sof` `|`, so the class is wider and the leaf weaker).  Track
 disjunct asked two more facts of the soft callee, "no ring" and "not pure", which `SoftCallStat`
 dropped in track K35 (the ring form of the call, and the dropped call of a pure callee under
 `%next`) and which `oneStat_tab` never read; they are gone, so the class is wider and the leaf
-`TableLeaves.oneOut` (asked outside the class) weaker. -/
+`TableLeaves.oneOut` (asked outside the class) weaker.  Track K44: the soft disjunct asks a
+constant at every `%mean`, as the hinted one does (it asked nothing of a `%mean`, and the shape had
+none; the shape now has the constant `%mean`, `Compiler.OneStat`). -/
 def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp.CallEnv) (nm : Nomm) : Prop :=
   (HintOkM nm = true ∧ (∀ c ∈ Compiler.hintKeyBells nm, ∃ nb, (tabOf cf).need L h c = some nb) ∧
     HintAll (fun ms p q c k => k = Option.none → ∀ nb, (tabOf cf).need L h c = some nb →
@@ -395,7 +397,9 @@ def OneTabCls (cf : Nat) (L : LongB FinMap) (COLE h : Noun) (b : Bell) (e : Comp
       (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
       Option.none nm) ∨
   (Comp.softForm true true nm = true ∧
-    HintAll (fun _ _ _ c _ => ∃ nb, (tabOf cf).need L h c = some nb) (fun _ _ => True) Option.none nm)
+    HintAll (fun _ _ _ c _ => ∃ nb, (tabOf cf).need L h c = some nb)
+      (fun c k => (Comp.meanKonst ({ e with ring := ringOf COLE } : Comp.CallEnv) c k).isSome = true)
+      Option.none nm)
 
 open Classical in
 /-- **`OneStat` at the table's own `envb` and nomm** (the hypothesis `hst` of
@@ -460,7 +464,7 @@ theorem oneStat_tab (cf : Nat) {L : LongB FinMap} {sc : FinMap Bell (FinMap Bell
     · exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
         (fun ms p q c k hm hp hq hc hval => hsat false ms p q c k hm hp hq hc hval)
         nm Option.none (fun s e => by cases e) (fun x hx => hx) hall
-  · refine Or.inr ⟨hsh, ?_⟩
+  · refine Or.inr ⟨hsh, fun c hc => (hok c (Or.inr (meanBells_sub nm c hc))).1, ?_⟩
     exact hintAll_bells (R := fun x => x ∈ Comp.callBells nm)
       (fun ms p q c k hm hp hq hc hval =>
         ⟨hok c (Or.inl (callBells_infos nm c hc)),
