@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- TESTS (track X12, 2026-12-05, `reports-2026-12-05/track-X12.md`; no proof, no model changed;
+  NO FINDING: no guard failed on any new input).
+  (1) THE SOFT CALL BETWEEN MEMBERS OF ONE SCC exists and the model agrees: the registered set
+  `mutsoft` (`mx1` to `mx6`, 101 records; 23 member records whose soft callee is another
+  member of the same SCC are pinned).  Nothing in `sof` (line 4001) excludes a member callee;
+  with `dedicated-shape-pass` the sweeps run `+run-shape` and `+run` runs only in the final
+  pass, where `+callee-need` reads the member's sweep shape from `map-local` and
+  `+callee-sure` the sweeps' `sure.cache`.
+  (2) THE AUDIT OF `+run` (`tools/hoon/softaudit.py`, `softaudit.txt`: two prints added to
+  the committed runs, the dumps byte-equal without them): 20 combinations of a `+run` case and
+  a goal had been compiled only at an EMPTY soft map by the committed sets (under `%done`:
+  `%1`, `%4`, `%6`, `%7`, `%mean`, three hint kinds, the four direct tail-call forms; under
+  `%pick`: `%1`, `%3`, `%6`, `%7`, a hard call, a hard member call; under `%next` with a
+  fork: an other-cell `%11`, a soft member call).  All 20 are built, executed and green in the
+  set `zero` (18 cases, 204 records); the occurrences are pinned by the committed Hoon tally.
+  (3) THE FINISH: the set `finish` (48 records) has three allocating soft entries (`g1`,
+  `g2`) and a `%mean` entry with a `%call` entry that both allocate (`g5`, `g6`); 12 records
+  with two or more allocating entries are pinned.
+  NOT DONE: the sweeps' `+run-shape` is not audited (track X13).
 - THE SHAPE OF THE SOFT CLASS IS EVERY NOMM THE SCAN MAKES; WHAT THE FOUR CLASSES STILL ASK
   (track K52, 2026-12-05, `reports-2026-12-05/track-K52.md`; its section 4 is THE ROADMAP from
   the classes to no leaves, summary 4.5).  IN THE CLASS, both executed first: the dropped call
