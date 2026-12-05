@@ -85,6 +85,8 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
     |=  [dn=? n=nomm]
     ^-  ?
     ?+    n  |
+        [%3 *]   &(dn $(dn |, n p.n))
+        [%4 *]   &(dn $(dn |, n p.n))
         [%5 *]   &(dn $(dn |, n p.n) $(dn |, n q.n))
         [%6 *]   &(dn $(dn &, n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))

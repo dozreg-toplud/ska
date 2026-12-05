@@ -261,6 +261,8 @@ def soft_form(kp, dn, n):
         return dn and soft_form(kp, True, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
     if t == 'n5':   # track K38: not under `%next` (the flag `True` is `%done` or `%pick`); the parts at `False`
         return dn and soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
+    if t in ('n3', 'n4'):   # track K39: not under `%next`; the part at `False`
+        return dn and soft_form(kp, False, n[1])
     if t == 'n7': return soft_form(kp, dn, n[2]) and soft_form(kp, False, n[1])
     if t == 'n11s': return n[1] not in STATIC and soft_form(kp, dn, n[2])
     if t == 'n11d':
@@ -292,6 +294,8 @@ def soft_why(dn, n, out):
         soft_why(True, n[1], out); soft_why(dn, n[2], out); soft_why(dn, n[3], out)
     elif t == 'n5' and dn:      # track K38: the clause of `%5` under `%done` / `%pick`
         soft_why(False, n[1], out); soft_why(False, n[2], out)
+    elif t in ('n3', 'n4') and dn:      # track K39: the clauses of `%3`, `%4` under `%done` / `%pick`
+        soft_why(False, n[1], out)
     elif t == 'cons':
         soft_why(False, n[1], out); soft_why(False, n[2], out)
     elif t == 'n10':
@@ -300,7 +304,7 @@ def soft_why(dn, n, out):
     elif t in ('n0', 'n1'):
         pass
     else:
-        out.add({'n3': '%3', 'n4': '%4', 'n5': '%5 under %next', 'n6': '%6 under %next', 'n12': '%12', 'mean': '%mean'}[t])
+        out.add({'n3': '%3 under %next', 'n4': '%4 under %next', 'n5': '%5 under %next', 'n6': '%6 under %next', 'n12': '%12', 'mean': '%mean'}[t])
         for k in kids(n):
             soft_why(False, k, out)
 

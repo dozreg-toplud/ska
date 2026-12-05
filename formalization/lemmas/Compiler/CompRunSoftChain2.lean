@@ -8,6 +8,7 @@ import lemmas.Ska.SoftRunRes
 import lemmas.Compiler.CompSofValue
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunStFive
+import lemmas.Compiler.CompRunStUnary
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 
@@ -520,6 +521,8 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       SoftChainOk2 env snd cod ctx E Y region dn msup q ∧ SoftChainOk2 env snd cod ctx E Y region dn msup r
   | dn, msup, Nomm.n5 p q => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
+  | dn, msup, Nomm.n3 p => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p
+  | dn, msup, Nomm.n4 p => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p
   | _, msup, Nomm.cons p q => SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y region false msup v ∧
@@ -561,6 +564,8 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n6 p q r, dn, msup, ⟨_, hp, hq, hr⟩ =>
     ⟨callCode_softChain p true msup hp, callCode_softChain q dn msup hq, callCode_softChain r dn msup hr⟩
   | Nomm.n5 p q, _, msup, ⟨_, hp, hq⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
+  | Nomm.n3 p, _, msup, ⟨_, hp⟩ => callCode_softChain p false msup hp
+  | Nomm.n4 p, _, msup, ⟨_, hp⟩ => callCode_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), _, msup, ⟨hok, hc⟩ => ⟨⟨hok.1, hc⟩, trivial, trivial⟩
@@ -662,6 +667,28 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
         (linkS_fiveHead h7 goal hng) (fiveHeadS_res goal hng) gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n5] at h
     exact res_fiveM P.res Q.res goal (fiveHeadS_res goal hng) gs gs1 nex hi h
+  | Nomm.n4 p, dn, msup, ⟨hdn, hp⟩, goal, hg => by
+    -- track K39: `%4` where the goal is not `%next` (the head is `+re`, `+emit`); the part at `dn = false`
+    have hng := hg hdn
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
+    refine ⟨fun gs hi => crxts_congr (R := fun _ => fourM MS collapseLazyAtomLS (runLCS2 env snd msup p))
+      (by rw [runLCS2_n4])
+      (linkM_S.1 (linkM_four MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal hng
+        (fun r o s' hi' => (IHp _).1 s' hi') gs hi)), fun gs nex gs1 hi h => ?_⟩
+    rw [runLCS2_n4] at h
+    exact res_fourM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal hng
+      (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
+  | Nomm.n3 p, dn, msup, ⟨hdn, hp⟩, goal, hg => by
+    -- track K39: `%3` where the goal is not `%next`; the part at `dn = false`
+    have hng := hg hdn
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
+    refine ⟨fun gs hi => crxts_congr (R := fun _ => threeM MS collapseLazyAtomLS (runLCS2 env snd msup p))
+      (by rw [runLCS2_n3])
+      (linkM_S.1 (linkM_three MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal hng
+        (fun r o s' hi' => (IHp _).1 s' hi') gs hi)), fun gs nex gs1 hi h => ?_⟩
+    rw [runLCS2_n3] at h
+    exact res_threeM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal hng
+      (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
   | Nomm.cons p q, dn, msup, ⟨hp, hq⟩, goal, hg => by
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region q false msup hq goal' (fun h => by cases h)
