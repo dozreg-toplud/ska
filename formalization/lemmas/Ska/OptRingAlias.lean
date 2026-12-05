@@ -271,17 +271,17 @@ theorem trimDrop_re (uns : Uns) (opened : List TKey) (op : Pole) :
   simp only [trimDrop, traceKey_reP]
 
 /-- A `foldl` carries a relation of the two accumulators that each step carries. -/
-theorem foldl_rel {α α' β : Type} (R : α → α' → Prop) (G : α → β → α) (G' : α' → β → α')
+theorem foldl_step_rel {α α' β : Type} (R : α → α' → Prop) (G : α → β → α) (G' : α' → β → α')
     (hstep : ∀ o a a', R a a' → R (G a o) (G' a' o)) :
     ∀ (ks : List β) (a : α) (a' : α'), R a a' → R (ks.foldl G a) (ks.foldl G' a')
   | [], _, _, ha => ha
-  | o :: ks, a, a', ha => foldl_rel R G G' hstep ks _ _ (hstep o a a' ha)
+  | o :: ks, a, a', ha => foldl_step_rel R G G' hstep ks _ _ (hstep o a a' ha)
 
 theorem trimRun_re [MapKeys Map] (KC : KeysCongr Map) {bl bl' : Map Blob} (h : MR rg bl bl') (uns : Uns)
     (opened : List TKey) : MR rg (trimRun bl uns opened) (trimRun bl' uns opened) := by
   unfold trimRun
   rw [mr_keys KC h]
-  refine foldl_rel (MR rg) _ _ (fun o a a' ha => ?_) (MapKeys.keys bl) bl bl' h
+  refine foldl_step_rel (MR rg) _ _ (fun o a a' ha => ?_) (MapKeys.keys bl) bl bl' h
   rw [h o]
   cases HoonMap.get bl o with
   | none => exact ha
