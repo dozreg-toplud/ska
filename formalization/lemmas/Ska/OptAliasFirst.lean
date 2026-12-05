@@ -27,7 +27,7 @@ variable {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo : List Na
   {rev : Map (List Nat)} {gF : AGen Map}
 
 /-- **`TInvA` along a part of the walk.** -/
-theorem tav_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tav_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ∀ (l pre r : List Nat) (g g' : AGen Map), topo = pre ++ l ++ r →
       aliasWalk pick nargs bl pre (aliasInit rev) = some g → TInvA bl gF.new pre g →
@@ -44,7 +44,7 @@ theorem tav_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
     simpa using this
 
 /-- **`TInvA` at the point a block is walked.** -/
-theorem tav_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tav_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
     TInvA bl gF.new pre g := by
@@ -52,7 +52,7 @@ theorem tav_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS
   simpa using this
 
 /-- **`DefFirst` of the result.** -/
-theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) : DefFirst gF.new := by
   have hS : AliasSSAB bl := hD.2.1
   have ht := hT.1.1

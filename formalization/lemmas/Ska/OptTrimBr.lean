@@ -401,20 +401,29 @@ theorem trim_shape {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl'
 
 /-! ## The driver with `TrimBr` -/
 
-/-- The block invariant with bracketed hints. -/
-def DInvT (bl : Map Blob) : Prop := DInv bl ∧ ∃ K, TrimBr bl K
+/-- The block invariant with a clause `Br` on the trace hints: by default the
+bracket `∃ K, TrimBr bl K`, which the CONTRACT of `+trim-trace-hints` needs
+(`trim_keeps`).  No pass needs it to RETURN, and real code breaks it (the
+soft `%mean`, `checks/Ska/RawInvRegCheck.lean`): totality is stated at
+`Br = fun _ => True` (`TotInv`, `OptAliasPlain.lean`). -/
+def DInvT (bl : Map Blob) (Br : Map Blob → Prop := fun bl => ∃ K, TrimBr bl K) : Prop := DInv bl ∧ Br bl
+
+/-- `+trim-trace-hints` keeps `DInv` and `TopoInv` (no bracket asked). -/
+theorem trim_fieldD {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
+    (hd : DInv bl) (hi : TopoInv bl topo rev) (h : trimTraceHints bl topo rev = some bl') :
+    DInv bl' ∧ TopoInv bl' topo rev := by
+  obtain ⟨hs, hm⟩ := trim_shape h
+  refine ⟨sameShape_inv hs hd, topoInv_sub hi (fun k b' hb' => ?_) fun o ho => by rw [hm]; exact hi.1.2.2.1 o ho⟩
+  obtain ⟨b, hb, -, hfin⟩ := hs k b' hb'
+  exact ⟨b, hb, fun j' hj' => ⟨j', by rw [← hfin]; exact hj', rfl⟩⟩
 
 /-- **The field `trim`**, for the real pass, at `DInvT`. -/
 theorem trim_fieldT {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {bl' : Map Blob}
     (hb : DInvT bl) (hi : TopoInv bl topo rev) (h : trimTraceHints bl topo rev = some bl') :
     KeepsB bl bl' ∧ DInvT bl' ∧ TopoInv bl' topo rev := by
   obtain ⟨hd, K, hK⟩ := hb
-  obtain ⟨hs, hm⟩ := trim_shape h
-  refine ⟨fun c hc => ?_, ⟨sameShape_inv hs hd, trim_trimBr h hK⟩,
-    topoInv_sub hi (fun k b' hb' => ?_) fun o ho => by rw [hm]; exact hi.1.2.2.1 o ho⟩
-  · subst hc; exact trim_keeps c hi.1 hi.2 hK h
-  · obtain ⟨b, hb, -, hfin⟩ := hs k b' hb'
-    exact ⟨b, hb, fun j' hj' => ⟨j', by rw [← hfin]; exact hj', rfl⟩⟩
+  obtain ⟨d, t⟩ := trim_fieldD hd hi h
+  exact ⟨fun c hc => by subst hc; exact trim_keeps c hi.1 hi.2 hK h, ⟨d, trim_trimBr h hK⟩, t⟩
 
 /-- **What the driver still assumes**, at `DInvT`: `+alias` keeps the code,
 `DInv`, `TopoInv` of the filtered `topo`, and gives bracketed hints again; the

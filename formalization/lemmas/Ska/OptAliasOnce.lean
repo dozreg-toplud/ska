@@ -130,7 +130,7 @@ has a definition that counts: the filled register is then read nowhere after
 (`DefFirst` of the result would need a definition after before the read, a
 parameter, an op of a block that jumps, or a dead fill followed by `%imm` ops
 only, all ruled out). -/
-theorem alias_fill (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_fill (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) (hF : FillFresh bl)
     {o i k r : Nat} {b' b : Blob} {rb : List Pole × ABody} {rf : Termin × (Nat → List Nat) × Bool}
     (hb' : HoonMap.get gF.new o = some b') (hb : HoonMap.get bl o = some b)
@@ -214,7 +214,7 @@ theorem alias_fill (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : D
 
 /-- **A definition that counts after at an op** is one before, at the op it
 was kept from. -/
-theorem alias_live_op (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_live_op (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) (hF : FillFresh bl)
     {o i r : Nat} {b' b : Blob} {st0 : ABody} {rb : List Pole × ABody} {rf : Termin × (Nat → List Nat) × Bool}
     (hb' : HoonMap.get gF.new o = some b') (hb : HoonMap.get bl o = some b)
@@ -233,7 +233,7 @@ theorem alias_live_op (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
 
 /-- **`DefOnceB` of the result** when no register with a dead fill has a
 definition that counts. -/
-theorem alias_onceB (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_onceB (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) (hF : FillFresh bl) : DefOnceB gF.new := by
   have hS : AliasSSAB bl := hD.2.1
   have hGs := alias_targetsSub hT h
@@ -278,7 +278,7 @@ theorem alias_onceB (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : 
 definition that counts (were it a dead fill, the register would have none
 before, yet a definition that counts after is one before), so a definition
 that counts after is that same op, which is a dead fill after. -/
-theorem alias_fillFresh (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl)
+theorem alias_fillFresh (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br)
     (hT : TopoInvR bl topo rev) (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) (hF : FillFresh bl) :
     FillFresh gF.new := by
   have hS : AliasSSAB bl := hD.2.1

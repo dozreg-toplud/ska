@@ -575,7 +575,7 @@ theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) 
 path of `G` to it: the targets are available along the path, as parameters, or
 as destinations of the ops kept so far. -/
 theorem tav_pre {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {bl G : Map Blob}
-    (hD : DInvS bl) (hGs : TargetsSub bl G) {nargs : Nat} {pre l : List Nat}
+    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {nargs : Nat} {pre l : List Nat}
     {o : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
     (hA : TInvA bl G pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q) {b : Blob}
     (hb : HoonMap.get bl o = some b) {p : List Nat} (hπG : BPath G (o :: p))
@@ -609,7 +609,7 @@ section
 variable [MapKeys Map] {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo : List Nat}
   {rev : Map (List Nat)} {gF : AGen Map}
 
-theorem sst_pre (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem sst_pre (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     {pre l : List Nat} {o : Nat} {g : AGen Map} (hto : topo = pre ++ o :: l)
     (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g) : SInv bl (pre ++ o :: l) pre g := by
   subst hto
@@ -643,7 +643,7 @@ theorem alias_allDefs (hT : TopoInvR bl topo rev) (h : aliasWalk pick nargs bl t
   · exact bdef_allDefs hb (List.mem_append_right _ (abody_dsts hrb hm))
 
 /-- **One block of the walk keeps `TInvA`.** -/
-theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g)
     (h2 : aliasBlock pick nargs bl g o = some g') (hA : TInvA bl gF.new pre g) :

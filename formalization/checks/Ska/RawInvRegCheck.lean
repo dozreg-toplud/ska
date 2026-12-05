@@ -321,6 +321,61 @@ def bomMiss (c : Case) : Nat :=
 /-- The straight has a deferred `%mean` (`%hmp`, made by a soft call's request only). -/
 def hasHmp (c : Case) : Bool := c.blks.any fun p => p.2.body.any fun | Pole.hmp .. => true | _ => false
 
+
+/-! ## Track O4 (2026-12-05): the two clauses weakened as O3 proposed
+
+`TotInv` is `DInvR` without `TrimBr` (`Opt.TotInv`, `Ska/OptAliasPlain.lean`): the clauses 0, 5, 6, 7,
+9, 10, 11 of the table.  `ReadsInT` is `ReadsIn` where a JUMP ARGUMENT may be a register with no
+definition: only the reads of the ops and the end's own registers (its condition, the arguments of a
+call, the result) are asked.  Both hold on all 1,076.  `ReadsInT` is NOT enough for `+alias` to
+return (`undef` below, and `tools/hoon/aliasundef.hoon` on the real `+optimize`): `+alias` reads the
+fact of every jump argument on an edge it has not folded away (Hoon 8513, `+got:by`). -/
+
+/-- The registers an end reads itself: `finRegs` without the jump arguments. -/
+def finOwn : Termin → List Nat
+  | Termin.clq s _ _ => [s]
+  | Termin.eqq l r _ _ => [l, r]
+  | Termin.brn s _ _ => [s]
+  | Termin.brz s _ _ => [s]
+  | Termin.lti _ s _ _ => [s]
+  | Termin.hop _ => []
+  | Termin.jmp _ v => v
+  | Termin.jmf _ v _ => v
+  | Termin.jsp _ s => [s]
+  | Termin.jsf _ s _ => [s]
+  | Termin.don s => [s]
+  | Termin.bom _ => []
+
+def readsInTB (n : Nat) (a : Blk) (R : Array Bool) : Bool :=
+  let D := allDefsM a
+  (blocks a).all fun (o, b) => !R.getD o false ||
+    ((b.body.flatMap aliasReads) ++ finOwn b.fin).all fun r => D.testBit r || decide (r < n)
+
+/-- `StInv` (clauses 0 to 4), `TotInv` (0, 5, 6, 7, 9, 10, 11), `ReadsInT`, `ReadsIn` (12). -/
+def o4 (n : Nat) (l : List (Nat × Blob)) : Bool × Bool × Bool × Bool :=
+  let cl := clauses n l
+  let a := mkBlk l
+  ([0, 1, 2, 3, 4].all (cl.getD · false), [0, 5, 6, 7, 9, 10, 11].all (cl.getD · false),
+    readsInTB n a (reach a), cl.getD 12 false)
+
+/-- The witness: block 1 passes `r5`, which nothing defines, to the parameter of block 3 (two
+predecessors, so `+remove-hops` does not merge it); one argument. -/
+def undef : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brz 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.hop ⟨[some 5], 3⟩⟩),
+    (2, ⟨[], [Pole.imm (A 0) 7], Termin.hop ⟨[some 7], 3⟩⟩), (3, ⟨[6], [], Termin.don 6⟩)]
+
+/-- The same with `r5` filled in block 1. -/
+def defd : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brz 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [Pole.imm (A 1) 5], Termin.hop ⟨[some 5], 3⟩⟩),
+    (2, ⟨[], [Pole.imm (A 0) 7], Termin.hop ⟨[some 7], 3⟩⟩), (3, ⟨[6], [], Termin.don 6⟩)]
+
+/-- The undefined argument behind a second test of a register a `%brn` already tested (the shape of
+`+bomb` under a `%next` goal): `+alias` folds the `%brz` and never walks block 1. -/
+def fold : List (Nat × Blob) :=
+  [(0, ⟨[], [], Termin.brn 0 ⟨[], 4⟩ ⟨[], 5⟩⟩), (4, ⟨[], [], Termin.bom none⟩),
+    (5, ⟨[], [], Termin.brz 0 ⟨[], 1⟩ ⟨[], 2⟩⟩), (1, ⟨[], [], Termin.hop ⟨[some 5], 3⟩⟩),
+    (2, ⟨[], [Pole.imm (A 0) 7], Termin.hop ⟨[some 7], 3⟩⟩), (3, ⟨[6], [], Termin.don 6⟩)]
+
 end RawInvRegCheck
 end SkaModel
 end Formalization
@@ -381,3 +436,22 @@ def mrun (c : Case) : Bool := (OptRingCheck.run c.nargs c.blks).isSome
   [(268, true), (328, true), (550, true), (800, true), (984, true), (332, true), (531, true), (608, true),
     (647, true), (890, true), (914, true), (955, true), (992, true)]
 #guard (let small := data.filter fun c => c.blks.length ≤ 60; (small.length, (small.filter mrun).length)) == (901, 901)
+
+
+/-! ## Track O4: the weakened clauses (table of `reports-2026-12-05/track-O4.md`) -/
+
+-- `StInv`, `TotInv` (`DInvR` without `TrimBr`) and `ReadsInT` (a jump argument may be undefined)
+-- hold on all 1,076; with `ReadsIn` as it is, the premises of `optTotal_of_inv` (`StInv`, `TotInv`,
+-- `ReadsIn`) hold on 1,056: all but the 20 of FINDING 2
+#guard (let rs := data.map fun c => o4 c.nargs c.blks
+  ((rs.filter (·.1)).length, (rs.filter (·.2.1)).length, (rs.filter (·.2.2.1)).length,
+    (rs.filter fun r => r.1 && r.2.1 && r.2.2.2).length)) == (1076, 1076, 1076, 1056)
+
+-- FINDING 3 (O4): `ReadsInT` does not make `+alias` return.  `undef` has `StInv`, `TotInv`, `ReadsInT`
+-- (not `ReadsIn`) and the model's `+optimize` does not return on it; it returns on `defd` and on `fold`
+-- (where `+alias` folds the second test), and `fold` keeps no block with an undefined argument.
+-- The same three on the real `+optimize`: `tools/hoon/aliasundef.hoon` (`%.n`, `%.y`, `%.y`).
+#guard (o4 1 undef, o4 1 defd, o4 1 fold) ==
+  ((true, true, true, false), (true, true, true, true), (true, true, true, false))
+#guard ((OptRingCheck.run 1 undef).isSome, (OptRingCheck.run 1 defd).isSome,
+  (OptRingCheck.run 1 fold).map fun l => l.map (·.1)) == (false, true, some [0, 4, 5])

@@ -47,73 +47,109 @@ variable {Map : Type → Type} [HoonMap Map] [MapKeys Map]
 
 set_option linter.unusedSectionVars false
 
-/-- **The field `alias` at `DInvR`** for the model: it keeps the code,
-`DInvR`, and `TopoInvR` of the filtered `topo` with its `+rev-cfg`. -/
+/-- **The field `alias`** for the model, whatever the clause `Br` on the
+trace hints: the result has `TotInv`, the bracket again if the input had it,
+and `TopoInvR` of the filtered `topo` with its `+rev-cfg`.  (`KeepsB` is
+`alias_keepsB`.) -/
 theorem alias_fieldR {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {n : Nat}
-    {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {f : Bool} {bl' : Map Blob} (hD : DInvR bl)
-    (hT : TopoInvR bl topo rev) (h : aliasM pick n bl rev topo = some (f, bl')) :
-    KeepsB bl bl' ∧ DInvR bl' ∧
+    {bl : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {f : Bool} {bl' : Map Blob} {Br : Map Blob → Prop}
+    (hD : DInvR bl Br) (hT : TopoInvR bl topo rev) (h : aliasM pick n bl rev topo = some (f, bl')) :
+    TotInv bl' ∧ ((∃ K, TrimBr bl K) → ∃ K, TrimBr bl' K) ∧
       TopoInvR bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)
         (revCfg bl' (topo.filter fun o => (HoonMap.get bl' o).isSome)) := by
   have hS := dInvR_dInvS hD
-  have hk := alias_keepsB hpick hS hT h
   unfold aliasM at h
   obtain ⟨g, hg, he⟩ := Option.map_eq_some_iff.mp h
   simp only [Prod.mk.injEq] at he
   obtain ⟨-, rfl⟩ := he
-  obtain ⟨hpo, hdp, hK, hss⟩ := alias_restSSAB_fresh hpick hS hT hg (fillFresh_of_R hD.2.2.2)
   have hdt := hD.1
-  exact ⟨hk, dInvR_of ⟨⟨⟨⟨alias_parNodup hT hdt.1.1.1 hg, hpo⟩, alias_acyclic hT hdt.1.2.1 hg, hdp⟩, hK⟩, hss,
-    alias_nolti hT hD.2.2.1 hg⟩ (alias_onceR hT hg hD.2.2.2), alias_topoInvR hT hg⟩
+  exact ⟨dInvR_of ⟨⟨⟨⟨alias_parNodup hT hdt.1.1.1 hg, alias_passOK hpick hS hT hg⟩, alias_acyclic hT hdt.1.2.1 hg,
+      alias_downPar hpick hS hT hg⟩, trivial⟩,
+      ⟨alias_onceB hpick hS hT hg (fillFresh_of_R hD.2.2.2), alias_defFirst hpick hS hT hg⟩,
+      alias_nolti hT hD.2.2.1 hg⟩ (alias_onceR hT hg hD.2.2.2),
+    fun hK => alias_trimBr hpick ⟨⟨hS.1.1, hK⟩, hS.2⟩ hT hg, alias_topoInvR hT hg⟩
 
-/-- **Every field of `DriverHyp` at `DInvR`**, with the model of `+alias`,
-the real trim pass and the model switch pass. -/
-theorem driverHypR_of {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
-    (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints)
-    (hsw : P.switch = switchChains sfuel) : DriverHyp fuel P DInvR TopoInvR where
+/-- **Every field of `DriverHyp` at `TotInv`, the invariants only** (`Kp` is
+`True`), with the model of `+alias` and the real trim pass: no pass needs the
+bracket of the trace hints to keep `TotInv` and `TopoInvR`.  This is what the
+totality of `+optimize` reads (`Compiler/OptLinkTotalN.lean`). -/
+theorem driverTot_of {fuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
+    (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints) :
+    DriverHyp fuel P TotInv TopoInvR (fun _ _ => True) where
   topo := fun bl topo hb h => ⟨topo_field hb.1.1 h, revCfg_sound bl topo⟩
   hops := fun bl topo rev ch bl' hb hi h => by
     have hS := dInvR_dInvS hb
-    obtain ⟨k, d, t⟩ := hops_fieldD hb.1.1 hi.1 h
-    obtain ⟨Kt, hK⟩ := hb.1.2
-    have hss : AliasSSAB bl' := hopsSSA_of hopsOnce_proved bl topo rev ch bl' hb.1 hi.1 hS.2.1 h
-    refine ⟨k, dInvR_of ⟨⟨d, Kt, hops_trimBr hi.1.1.1 hi.1.1.2.1 h hK⟩, hss,
-      nolti_hops hb.2.2.1 hi.1.1.1 hi.1.1.2.1 h⟩ (hops_onceR hb.1 hi.1 h hb.2.2.2), fun e => ⟨t e, ?_⟩⟩
+    obtain ⟨-, d, t⟩ := hops_fieldD hb.1.1 hi.1 h
+    have hB := hops_blocks hi.1.1.1 hi.1.1.2.1 h
+    have hss : AliasSSAB bl' := ⟨hk_once hB hi.1 hb.1.1.2.1 hb.1.1.1.1 hS.2.1.1, ssk_hops_first hB hS.2.1.2⟩
+    refine ⟨trivial, dInvR_of ⟨⟨d, trivial⟩, hss, nolti_hops hb.2.2.1 hi.1.1.1 hi.1.1.2.1 h⟩
+      (hops_onceR hb.1 hi.1 h hb.2.2.2), fun e => ⟨t e, ?_⟩⟩
     subst e
     exact rvs_eq hi.2 (hops_same hi.1.1.1 h).1
   rub := fun bl topo rev ch bl' hb h => by
     have hS := dInvR_dInvS hb
-    obtain ⟨k, d, t⟩ := rub_fieldD hb.1.1 h
-    obtain ⟨Kt, hK⟩ := hb.1.2
-    refine ⟨k, dInvR_of ⟨⟨d, Kt, rub_trimBr h hK⟩, ssk_rub h hS.2.1, nolti_rub hb.2.2.1 h⟩
+    obtain ⟨-, d, t⟩ := rub_fieldD hb.1.1 h
+    refine ⟨trivial, dInvR_of ⟨⟨d, trivial⟩, ssk_rub h hS.2.1, nolti_rub hb.2.2.1 h⟩
       (rub_onceR h hb.2.2.2), fun hi e => ⟨t hi.1 e, ?_⟩⟩
     subst e
     exact rvs_rub hi.2 h
   middle := fun bl topo rev ch bl' hb h => by
     have hS := dInvR_dInvS hb
-    obtain ⟨k, d, t⟩ := middle_fieldD hb.1.1 h
-    obtain ⟨Kt, hK⟩ := hb.1.2
-    refine ⟨k, dInvR_of ⟨⟨d, Kt, mid_trimBr h hK⟩, ssk_mid h hS.2.1, nolti_mid hb.2.2.1 h⟩
+    obtain ⟨-, d, t⟩ := middle_fieldD hb.1.1 h
+    refine ⟨trivial, dInvR_of ⟨⟨d, trivial⟩, ssk_mid h hS.2.1, nolti_mid hb.2.2.1 h⟩
       (mid_onceR h hb.2.2.2), fun hi e => ⟨t hi.1 e, ?_⟩⟩
     subst e
     exact rvs_eq hi.2 fun k _ => mid_same h k
   alias := fun n bl topo rev f bl' hb hi h => by
     rw [ha] at h
-    exact alias_fieldR hpick hb hi h
+    obtain ⟨d, -, t⟩ := alias_fieldR hpick hb hi h
+    exact ⟨trivial, d, t⟩
   trim := fun bl topo rev bl' hb hi h => by
     rw [ht] at h
-    obtain ⟨k, d, t⟩ := trim_fieldT hb.1 hi.1 h
+    obtain ⟨d, t⟩ := trim_fieldD hb.1.1 hi.1 h
     have hs := trim_shape h
-    exact ⟨k, ⟨d, (trim_ssa h (dInvR_dInvS hb).2.1).2, nolti_shape hb.2.2.1 hs.1,
+    exact ⟨trivial, ⟨⟨d, trivial⟩, (trim_ssa h (dInvR_dInvS hb).2.1).2, nolti_shape hb.2.2.1 hs.1,
       trim_onceR h hb.2.2.2⟩, t, rvs_shape hi.2 hs.1 fun k hk => by rw [hs.2 k]; exact hi.1.1.2.2.1 k hk⟩
   dead := fun bl topo rev bl' hb hi h => by
-    obtain ⟨Kt, hK⟩ := hb.1.2
     obtain ⟨d, t⟩ := dead_inv hb.1.1 hi.1 h
     have hs := dead_shape h
-    exact ⟨fun c hc => by subst hc; exact dead_keeps c hi.1.1 h,
-      ⟨⟨d, Kt, dead_trimBr hi.1.1 h hK⟩, (ssk_dead hi.1.1 h (dInvR_dInvS hb).2.1).2, nolti_shape hb.2.2.1 hs.1,
+    exact ⟨trivial, ⟨⟨d, trivial⟩, (ssk_dead hi.1.1 h (dInvR_dInvS hb).2.1).2, nolti_shape hb.2.2.1 hs.1,
         dead_onceR hi.1.1 h hb.2.2.2⟩, t,
       rvs_shape hi.2 hs.1 fun k hk => hs.2 k (List.mem_reverse.mpr hk)⟩
+  switch := fun _ _ _ _ => trivial
+
+/-- **Every field of `DriverHyp` at `DInvR`** (the contract: `KeepsB`), with
+the model of `+alias`, the real trim pass and the model switch pass: the
+invariants by `driverTot_of`, and per pass `KeepsB` and the bracket again. -/
+theorem driverHypR_of {fuel sfuel : Nat} {P : Passes Map} {pick : List Nat → Nat}
+    (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ha : P.alias = aliasM pick) (ht : P.trim = trimTraceHints)
+    (hsw : P.switch = switchChains sfuel) : DriverHyp fuel P DInvR TopoInvR where
+  topo := fun bl topo hb h => (driverTot_of (fuel := fuel) hpick ha ht).topo bl topo hb.tot h
+  hops := fun bl topo rev ch bl' hb hi h => by
+    obtain ⟨-, d, t⟩ := (driverTot_of (fuel := fuel) hpick ha ht).hops bl topo rev ch bl' hb.tot hi h
+    obtain ⟨Kt, hK⟩ := hb.1.2
+    exact ⟨(hops_fieldD hb.1.1 hi.1 h).1, DInvR.br d ⟨Kt, hops_trimBr hi.1.1.1 hi.1.1.2.1 h hK⟩, t⟩
+  rub := fun bl topo rev ch bl' hb h => by
+    obtain ⟨-, d, t⟩ := (driverTot_of (fuel := fuel) hpick ha ht).rub bl topo rev ch bl' hb.tot h
+    obtain ⟨Kt, hK⟩ := hb.1.2
+    exact ⟨(rub_fieldD (topo := topo) (rev := rev) hb.1.1 h).1, DInvR.br d ⟨Kt, rub_trimBr h hK⟩, t⟩
+  middle := fun bl topo rev ch bl' hb h => by
+    obtain ⟨-, d, t⟩ := (driverTot_of (fuel := fuel) hpick ha ht).middle bl topo rev ch bl' hb.tot h
+    obtain ⟨Kt, hK⟩ := hb.1.2
+    exact ⟨(middle_fieldD (topo := topo) (rev := rev) hb.1.1 h).1, DInvR.br d ⟨Kt, mid_trimBr h hK⟩, t⟩
+  alias := fun n bl topo rev f bl' hb hi h => by
+    rw [ha] at h
+    obtain ⟨d, hK, t⟩ := alias_fieldR hpick hb hi h
+    exact ⟨alias_keepsB hpick (dInvR_dInvS hb) hi h, DInvR.br d (hK hb.1.2), t⟩
+  trim := fun bl topo rev bl' hb hi h => by
+    obtain ⟨-, d, t⟩ := (driverTot_of (fuel := fuel) hpick ha ht).trim bl topo rev bl' hb.tot hi h
+    rw [ht] at h
+    obtain ⟨k, dT, -⟩ := trim_fieldT hb.1 hi.1 h
+    exact ⟨k, DInvR.br d dT.2, t⟩
+  dead := fun bl topo rev bl' hb hi h => by
+    obtain ⟨-, d, t⟩ := (driverTot_of (fuel := fuel) hpick ha ht).dead bl topo rev bl' hb.tot hi h
+    obtain ⟨Kt, hK⟩ := hb.1.2
+    exact ⟨fun c hc => by subst hc; exact dead_keeps c hi.1.1 h, DInvR.br d ⟨Kt, dead_trimBr hi.1.1 h hK⟩, t⟩
   switch := fun bl bl' hb h => by rw [hsw] at h; exact switch_fieldT _ hb.1 h
 
 /-- **`+optimize` with the model of `+alias` keeps the code** on blocks with

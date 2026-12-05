@@ -51,7 +51,7 @@ variable [MapKeys Map] {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {
 
 /-- **The end after of a walked jumping block reads only `DefW` registers** at
 the point right after the block. -/
-theorem alias_fin_defW (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_fin_defW (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some g) {o : Nat} {b' : Blob} {j' : Jmp}
     (hb' : HoonMap.get g.new o = some b') (hj' : j' ∈ getJmps b'.fin) :
     ∃ pre l b j, topo = pre ++ o :: l ∧ HoonMap.get bl o = some b ∧ j ∈ getJmps b.fin ∧ j.there = j'.there ∧
@@ -69,7 +69,7 @@ theorem alias_fin_defW (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
 
 /-- **`DownPar` of the result**: no argument of a jump after is a parameter of
 a block reachable from its target. -/
-theorem alias_downPar (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_downPar (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some g) : DownPar g.new := by
   have ht := hT.1.1
   intro y b' j' hb' hj' r hr z bz' hz hbz'
@@ -91,7 +91,7 @@ theorem alias_downPar (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD 
 
 /-- **`PassOK` of the result**: no argument of a jump after is a parameter of
 its target. -/
-theorem alias_passOK (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl) (hT : TopoInvR bl topo rev)
+theorem alias_passOK (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some g) : PassOK g.new :=
   downPar_passOK (alias_downPar hpick hD hT h)
 

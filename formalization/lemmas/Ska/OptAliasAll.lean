@@ -665,7 +665,7 @@ block, `AOK` and `ABInv` at its start on the values after the pass (from
 `entryInfo` at block `0`, from `EndOK` at the predecessor taken otherwise),
 and the run of the ops done so far. -/
 theorem awa_start {pick : List Nat → Nat} {nargs : Nat}
-    (hD : DInvS c.blocks) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    (hD : DInvS c.blocks Br) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (ht : TopoOK c.blocks (pre ++ o :: l)) (hI : AWInv lib O c gul (pre ++ o :: l) pre g)
     (h : aliasBlock pick nargs c.blocks g o = some g') {st : σ} {vals : List Noun} {t : Trace}
     {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob}
@@ -747,7 +747,7 @@ theorem awa_start {pick : List Nat → Nat} {nargs : Nat}
 /-- **The block just walked**: `EndOK` at its end, for every execution from
 the entry, through the entry or the jump it came by. -/
 theorem awa_new {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    (hD : DInvS c.blocks Br) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (ht : TopoOK c.blocks (pre ++ o :: l)) (hI : AWInv lib O c gul (pre ++ o :: l) pre g)
     (h : aliasBlock pick nargs c.blocks g o = some g') {st : σ} {vals : List Noun} {t : Trace}
     {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob} {j : Jmp}
@@ -766,7 +766,7 @@ theorem awa_new {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
 
 /-- **One block of the walk keeps `AWInv`.** -/
 theorem awa_step {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    (hD : DInvS c.blocks Br) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (ht : TopoOK c.blocks (pre ++ o :: l)) (hI : AWInv lib O c gul (pre ++ o :: l) pre g)
     (h : aliasBlock pick nargs c.blocks g o = some g') : AWInv lib O c gul (pre ++ o :: l) (pre ++ [o]) g' := by
   have hS : AliasSSAB c.blocks := hD.2.1
@@ -796,7 +796,7 @@ theorem awa_init {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.block
 
 /-- **`AWInv` along the walk.** -/
 theorem awa_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) : ∀ (l pre : List Nat) (g g' : AGen Map), TopoOK c.blocks (pre ++ l) →
+    (hD : DInvS c.blocks Br) : ∀ (l pre : List Nat) (g g' : AGen Map), TopoOK c.blocks (pre ++ l) →
       AWInv lib O c gul (pre ++ l) pre g → aliasWalk pick nargs c.blocks l g = some g' →
       AWInv lib O c gul (pre ++ l) (pre ++ l) g'
   | [], pre, g, g', _, hI, h => by
@@ -814,7 +814,7 @@ theorem awa_walk {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
 /-- **`EndOK` after the whole walk**: at every configuration of an execution
 from the entry that stands at the end of a jumping block. -/
 theorem alias_walk_endOK {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob} {j : Jmp}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
@@ -834,7 +834,7 @@ parameters passed), `AOK` and `ABInv` hold with the final `old` and the facts
 and immediates stored for `q`, with `Done` the registers of `DoneE` along the
 path the execution took. -/
 theorem alias_walk_inv {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob} {j : Jmp}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
@@ -864,7 +864,7 @@ theorem awa_walk_append {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} 
 
 /-- **`AWInv` along a part of the walk.** -/
 theorem awa_walk_part {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) : ∀ (l pre r : List Nat) (g g' : AGen Map), TopoOK c.blocks (pre ++ l ++ r) →
+    (hD : DInvS c.blocks Br) : ∀ (l pre r : List Nat) (g g' : AGen Map), TopoOK c.blocks (pre ++ l ++ r) →
       AWInv lib O c gul (pre ++ l ++ r) pre g → aliasWalk pick nargs c.blocks l g = some g' →
       AWInv lib O c gul (pre ++ l ++ r) (pre ++ l) g'
   | [], pre, r, g, g', _, hI, h => by
@@ -910,7 +910,7 @@ dead fill, the facts and immediates of `sta` hold on the values, and every
 register the next op reads, or the end when the body is done, reads through
 the `old` of `sta` the value it holds. -/
 theorem alias_walk_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)
@@ -973,7 +973,7 @@ configuration of an execution from the entry that stands at the end of a
 block with its parameters passed, on the values of the code before (given
 that the test of a `%brn` holds a value). -/
 theorem alias_walk_end {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g)
     {st : σ} {vals : List Noun} {t : Trace} {es : List (Nat × Nat)} {y : Path.Cfg σ Map} {b : Blob}
     (hfe : Path.FromEntry (lib := lib) (O := O) (c := c) (gul := gul) st vals t es y)

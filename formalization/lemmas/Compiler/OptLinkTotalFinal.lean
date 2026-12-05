@@ -35,9 +35,13 @@ def AliasReadsN (Map : Type → Type) [HoonMap Map] [MapKeys Map] (pick : List N
   ∀ N (bl : Map Blob) topo rev f bl', DInvR bl → TopoInvR bl topo rev → ReadsIn N bl →
     aliasM pick N bl rev topo = some (f, bl') → ReadsIn N bl'
 
-/-- **`ReadsKeep` for the passes of the Hoon**, given `AliasReadsN`. -/
-theorem readsKeep_of {pick : List Nat → Nat} (hA : AliasReadsN Map pick) (sfuel N : Nat) :
-    ReadsKeep (Map := Map) ⟨aliasM pick, trimTraceHints, switchChains sfuel⟩ N DInvR where
+/-- **`ReadsKeep` for the passes of the Hoon** at `DInvR` with any clause `Br`
+on the trace hints, given that `+alias` keeps `ReadsIn` there (`AliasReadsN`
+is `hA` at the bracket; `aliasReadsN` proves it for every `Br`). -/
+theorem readsKeep_of {pick : List Nat → Nat} {Br : Map Blob → Prop}
+    (hA : ∀ N (bl : Map Blob) topo rev f bl', DInvR bl Br → TopoInvR bl topo rev → ReadsIn N bl →
+      aliasM pick N bl rev topo = some (f, bl') → ReadsIn N bl') (sfuel N : Nat) :
+    ReadsKeep (Map := Map) ⟨aliasM pick, trimTraceHints, switchChains sfuel⟩ N (fun bl => DInvR bl Br) where
   hops := fun _ _ _ _ _ _ hJ hT hR h => hops_reads hT.1.1.1 hT.1.1.2.1 hJ.2.1 h hR
   rub := fun _ _ _ _ hR h => rub_reads h hR
   middle := fun _ _ _ _ _ hR h => mid_reads h hR
@@ -49,7 +53,9 @@ end
 
 /-- **`GateTotalN`**, given `AliasReadsN`. -/
 theorem gateTotalN_of (hA : AliasReadsN (TreapMap mugF) (Ana.pickR FinMap)) : GateTotalN :=
-  fun ρ L _ s hI hJ hR => opt_gate_totalN_of s (fun sfuel => readsKeep_of hA sfuel s.nargs) hI hJ hR
+  fun ρ L _ s hI hJ hR => opt_gate_totalN_of s
+    (fun _ _ => (driverHypR_of (fun l hl => Ana.pickR_mem l hl) rfl rfl rfl).mono fun _ _ _ => trivial)
+    (fun sfuel => readsKeep_of hA sfuel s.nargs) hI hJ hR
 
 section
 variable {S : Type} [HoonSet S]

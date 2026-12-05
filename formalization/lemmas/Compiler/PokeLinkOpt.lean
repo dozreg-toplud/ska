@@ -93,11 +93,16 @@ theorem optP_hpill {s : Straight (TreapMap mugF)} (h : OptTotal s) :
   exact optP_optimizeP (optAnswers_of_total h)
 
 open Raw in
-/-- **The class of totality from the facts of the raw output** (track H's
-`gateTotalN` with `aliasRetN_of`): `StInv`, `DInvR`, `ReadsIn`. -/
+/-- **The class of totality from the facts of the raw output**
+(`opt_gate_totalN_of` with `aliasReadsN`): `StInv`, `TotInv`, `ReadsIn`.
+`TotInv` is `DInvR` WITHOUT the bracket of the trace hints (`TrimBr`), which
+real code breaks (the soft `%mean`) and no pass needs to return.  `ReadsIn`
+stays: `+alias` crashes on a jump argument with no definition
+(`tools/hoon/aliasundef.hoon`). -/
 theorem optTotal_of_inv {ρ : Nat → Nat} {L : List Nat} {s : Straight (TreapMap mugF)}
-    (hI : StInv ρ L s.blocks) (hJ : Opt.DInvR s.blocks) (hR : ReadsIn s.nargs s.blocks) : OptTotal s :=
-  gateTotalN ρ L (aliasRetN_of _ (fun l hl => Ana.pickR_mem l hl) ρ L) s hI hJ hR
+    (hI : StInv ρ L s.blocks) (hJ : Opt.TotInv s.blocks) (hR : ReadsIn s.nargs s.blocks) : OptTotal s :=
+  opt_gate_totalN_of s (fun _ _ => Opt.driverTot_of (fun l hl => Ana.pickR_mem l hl) rfl rfl)
+    (fun sfuel => readsKeep_of (aliasReadsN fun l hl => Ana.pickR_mem l hl) sfuel s.nargs) hI hJ hR
 
 section
 variable {S : Type} [Comp.HoonSet S]

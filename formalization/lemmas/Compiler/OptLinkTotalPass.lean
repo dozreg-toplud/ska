@@ -387,9 +387,10 @@ def AliasRet (pick : List Nat → Nat) (ρ : Nat → Nat) (L : List Nat) : Prop 
   ∀ n (bl : Map Blob) topo rev, StInv ρ L bl → Opt.DInvR bl → Opt.TopoInvR bl topo rev →
     (Opt.aliasM pick n bl rev topo).isSome
 
-/-- **`+switch-chains` returns** with the fuel `sfuel` (open). -/
-def SwitchRet (sfuel : Nat) (ρ : Nat → Nat) (L : List Nat) : Prop :=
-  ∀ bl : Map Blob, StInv ρ L bl → Opt.DInvR bl → (Opt.switchChains sfuel bl).isSome
+/-- **`+switch-chains` returns** with the fuel `sfuel`, on blocks with `StInv`
+and `J` (by default `DInvR`; proved for every `J`: `switchRet_of`). -/
+def SwitchRet (sfuel : Nat) (ρ : Nat → Nat) (L : List Nat) (J : Map Blob → Prop := fun bl => Opt.DInvR bl) : Prop :=
+  ∀ bl : Map Blob, StInv ρ L bl → J bl → (Opt.switchChains sfuel bl).isSome
 
 /-- **`PassTotal` at `DInvR`** for the model of `+alias` (any `pick` that
 picks a member), the real `+trim-trace-hints` and the model of

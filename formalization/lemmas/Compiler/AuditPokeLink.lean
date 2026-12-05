@@ -282,3 +282,43 @@ open Formalization Formalization.Compiler
 #print axioms pokeReachGood9R
 #print axioms pokeModel_fullReachP14
 #print axioms keyRaw_hot0
+
+-- track O4 (2026-12-05): totality of `+optimize` without the bracket of the trace hints
+#check @SkaModel.Opt.DriverHyp
+#check @SkaModel.Opt.DriverHyp.mono
+#check @SkaModel.Opt.structLoop_keeps
+#check @SkaModel.Opt.DInvT
+#check @SkaModel.Opt.DInvS
+#check @SkaModel.Opt.DInvR
+#check @SkaModel.Opt.TotInv
+#check @SkaModel.Opt.totInv_iff
+#check @SkaModel.Opt.DInvR.br
+#check @SkaModel.Opt.DInvR.tot
+#check @SkaModel.Opt.trim_fieldD
+#check @SkaModel.Opt.trim_fieldT
+#check @SkaModel.Opt.alias_fieldR
+#check @SkaModel.Opt.driverTot_of
+#check @SkaModel.Opt.driverHypR_of
+#check @SkaModel.Opt.optIn_iff
+#check @SkaModel.Opt.optimize_keeps_optIn
+#check @Compiler.aliasRetN_of
+#check @Compiler.AliasReadsN
+#check @Compiler.aliasReadsN
+#check @Compiler.readsKeep_of
+#check @Compiler.PassTotalN
+#check @Compiler.passTotalN_of
+#check @Compiler.opt_gate_totalN_of
+#check @Compiler.gateTotalN
+#check @Compiler.optTotal_of_inv
+#print axioms SkaModel.Opt.totInv_iff
+#print axioms SkaModel.Opt.trim_fieldD
+#print axioms SkaModel.Opt.alias_fieldR
+#print axioms SkaModel.Opt.driverTot_of
+#print axioms SkaModel.Opt.driverHypR_of
+#print axioms SkaModel.Opt.optimize_keeps_optIn
+#print axioms Compiler.aliasRetN_of
+#print axioms Compiler.aliasReadsN
+#print axioms Compiler.passTotalN_of
+#print axioms Compiler.opt_gate_totalN_of
+#print axioms Compiler.gateTotalN
+#print axioms Compiler.optTotal_of_inv

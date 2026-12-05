@@ -95,7 +95,7 @@ end
 /-- **The blocks of the walk of `+alias` keep the code**, under `DInvS`,
 `TopoInvR` and a `pick` that picks a member of its list. -/
 theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l)
-    {nargs : Nat} (hD : DInvS c.blocks) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
+    {nargs : Nat} (hD : DInvS c.blocks Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR c.blocks topo rev)
     {g : AGen Map} (h : aliasWalk pick nargs c.blocks topo (aliasInit rev) = some g) :
     Keeps c (withBlocks c g.new) := by
   obtain ⟨l, g2, b0, st0, rb, rf, hto, h2, hb0, hA, hold, hrb, hrf, hg0⟩ := alias_zero hT.1.1 h
@@ -134,7 +134,7 @@ theorem alias_keeps_of (c : Straight Map) {pick : List Nat → Nat} (hpick : ∀
 `pick` that picks a member of its list, the blocks `aliasM` returns keep the
 code. -/
 theorem alias_keepsB {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    {bl : Map Blob} (hD : DInvS bl) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev)
+    {bl : Map Blob} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev)
     {f : Bool} {bl' : Map Blob} (h : aliasM pick nargs bl rev topo = some (f, bl')) : KeepsB bl bl' := by
   unfold aliasM at h
   obtain ⟨g, hg, he⟩ := Option.map_eq_some_iff.mp h
@@ -146,7 +146,7 @@ theorem alias_keepsB {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ 
 
 /-- **`KeepsB` for `+alias` with the choice of the Hoon** (`pickR`, the first
 key of `rap` of the `+silt` of the list, on any treap of the analysis). -/
-theorem alias_keepsB_pickR (M : Type → Type → Type) [Ana.Treap M] {nargs : Nat} {bl : Map Blob} (hD : DInvS bl)
+theorem alias_keepsB_pickR (M : Type → Type → Type) [Ana.Treap M] {nargs : Nat} {bl : Map Blob} (hD : DInvS bl Br)
     {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev) {f : Bool} {bl' : Map Blob}
     (h : aliasM (Ana.pickR M) nargs bl rev topo = some (f, bl')) : KeepsB bl bl' :=
   alias_keepsB (fun l hl => Ana.pickR_mem l hl) hD hT h

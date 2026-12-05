@@ -280,7 +280,7 @@ end
 /-- **`+remove-hops` keeps `FillFresh`** at the arguments the driver gives
 it. -/
 theorem hops_fresh {fuel : Nat} {bl bl' : Map Blob} {topo : List Nat} {rev : Map (List Nat)} {ch : Bool}
-    (hD : DInvS bl) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl'))
+    (hD : DInvS bl Br) (hi : TopoInv bl topo rev) (h : removeHops fuel bl rev topo = some (ch, bl'))
     (hF : FillFresh bl) : FillFresh bl' :=
   hk_fresh (hops_blocks hi.1.1 hi.1.2.1 h) hi hD.1.1.2.1 hD.1.1.1.1 hD.2.1.1 hF
 

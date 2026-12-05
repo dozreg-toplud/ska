@@ -277,7 +277,8 @@ theorem winv_init {n : Nat} {bl : Map Blob} {topo : List Nat} {rev0 : Map (List 
 `StInv`, `DInvR`, `ReadsIn n` and `TopoInvR`, for a `pick` that picks a
 member. -/
 theorem aliasRetN_of (pick : List Nat → Nat) (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (ρ : Nat → Nat)
-    (L : List Nat) : AliasRetN (Map := Map) pick ρ L := by
+    (L : List Nat) {Br : Map Blob → Prop} : ∀ n (bl : Map Blob) topo rev, StInv ρ L bl → Opt.DInvR bl Br →
+      ReadsIn n bl → Opt.TopoInvR bl topo rev → (Opt.aliasM pick n bl rev topo).isSome := by
   intro n bl topo rev hS hD hR hT
   have I : WIn n bl topo rev := ⟨hT.1.1, hT.2, hD.2.1, hD.2.2.2, hD.2.2.1, hS.arity, hS.two, hR⟩
   have := winv_walk hpick topo [] (Opt.aliasInit rev) I (winv_init I)

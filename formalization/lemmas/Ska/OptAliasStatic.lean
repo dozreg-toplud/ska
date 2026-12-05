@@ -481,7 +481,7 @@ variable [MapKeys Map]
 
 /-- **One block of the walk keeps `SInv`.** -/
 theorem sst_step {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    {bl : Map Blob} (hD : DInvS bl) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
+    {bl : Map Blob} (hD : DInvS bl Br) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
     (h : aliasBlock pick nargs bl g o = some g') : SInv bl (pre ++ o :: l) (pre ++ [o]) g' := by
   have hS : AliasSSAB bl := hD.2.1
@@ -694,7 +694,7 @@ theorem sst_step {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] �
 
 /-- **`SInv` along a part of the walk.** -/
 theorem sst_walk_part {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    {bl : Map Blob} (hD : DInvS bl) : ∀ (l pre r : List Nat) (g g' : AGen Map), TopoOK bl (pre ++ l ++ r) →
+    {bl : Map Blob} (hD : DInvS bl Br) : ∀ (l pre r : List Nat) (g g' : AGen Map), TopoOK bl (pre ++ l ++ r) →
       SInv bl (pre ++ l ++ r) pre g → aliasWalk pick nargs bl l g = some g' →
       SInv bl (pre ++ l ++ r) (pre ++ l) g'
   | [], pre, r, g, g', _, hI, h => by
@@ -713,7 +713,7 @@ theorem sst_walk_part {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠
 
 /-- **`SInv` right after a walked block** of the walk over the whole `topo`. -/
 theorem sst_at {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {nargs : Nat}
-    {bl : Map Blob} (hD : DInvS bl) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev)
+    {bl : Map Blob} (hD : DInvS bl Br) {topo : List Nat} {rev : Map (List Nat)} (hT : TopoInvR bl topo rev)
     {pre l : List Nat} {o : Nat} {g1 g2 : AGen Map} (hto : topo = pre ++ o :: l)
     (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g1) (h2 : aliasBlock pick nargs bl g1 o = some g2) :
     SInv bl topo (pre ++ [o]) g2 := by

@@ -166,7 +166,7 @@ theorem optimizeOnce_total (H : PassTotal P ρ L J) (s : Straight Map) (hI : StI
   have t0 := Opt.topoInv_revCfg (Opt.bbTopo_ok hI.acyclic (hF0 F0 (Nat.le_refl _)))
   obtain ⟨Fl, ⟨tp, rv, bs⟩, hFl⟩ := structLoop_total ρ L s.blocks topo0 _ hI t0
   obtain ⟨el, Il, tl, ll⟩ := hFl (F0 + Fl) (F0 + Fl) (by omega) (by omega)
-  obtain ⟨-, Jl, tRl⟩ := Opt.structLoop_keeps (H.drv (F0 + Fl)) (F0 + Fl) s.blocks topo0 _ _ hJ
+  obtain ⟨-, Jl, tRl⟩ := Opt.structLoop_keeps (H.drv (F0 + Fl)) Opt.KeepsB.trans (F0 + Fl) s.blocks topo0 _ _ hJ
     ((H.drv (F0 + Fl)).topo _ _ hJ (hF0 _ (by omega))) el
   obtain ⟨fa, ba, ea, Ia, la, sa⟩ := H.alias s.nargs bs tp rv Il Jl tRl
   obtain ⟨-, Ja, tRa⟩ := (H.drv 0).alias _ _ _ _ _ _ Jl tRl ea
