@@ -1879,6 +1879,25 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SHAPE OF THE SOFT CLASS IS EVERY NOMM THE SCAN MAKES; WHAT THE FOUR CLASSES STILL ASK
+  (track K52, 2026-12-05, `reports-2026-12-05/track-K52.md`; its section 4 is THE ROADMAP from
+  the classes to no leaves, summary 4.5).  IN THE CLASS, both executed first: the dropped call
+  at any `p`, `q` (`linkM_callFq`, `linkM_callTail` over a flag `dr` in place;
+  `comp_run_n2_softDrop` over `p`, `q`; gone: the last conjunct of `SoftChainOk2`'s call
+  clause, `hU`, `SoftCallStat`'s fourth conjunct, `OneTabCls`'s purity conjunct) and the CELL
+  memo key (`softCallOk_of_stepK` at any key; `softForm` has one line for every `%2`).
+  `softForm_of_scan : Bake.NoAx0 n → softForm true dn n = true`: `ScanNomm` is an `abbrev` of
+  `Bake.NoAx0` (it was a second copy), `AtomKeys` is deleted; `Bake.NoAx0` is proved of the
+  scan's model (`folLoop_noAx0`) and kept by the code-table invariant (`invB_noAx0`).
+  A RECORD CORRECTED (no theorem was false): `SoftCallOk` fixed `b-sur` to `env.sure b` at
+  every key; at a cell key the Hoon reads `(callee-sure b)` with no `+callee-need` before it
+  (lines 3985, 3997) and never uses it, so the record has `∃ sur` at a key, as `CallOkTNG`.
+  WHAT IS LEFT under the classes: M0 the model of `+inlined` keeps `Bake.NoAx0`; M1 the table
+  model has a need at every callee below a bell it answers at (no source yet); M3 the
+  assembly of `oneStat_mem` and of `RsClsF` from `CodeAna`; the hinted / soft disjunction; and
+  M2, MODEL TOTALITY (`hrunL`, `MemFinS2`, `lazeReal .. isSome`, `OneAnsT`), which is not a
+  pill link and is not derived anywhere.
+  Counts of `cov.py` on `all`: 0, 0, 0, 0 (gates `k52a`, `k52b`).  `full17_top` unchanged.
 - `SoftChainOk2` HAS A CLAUSE FOR EVERY CONSTRUCTOR; `ScanNomm` AND `softForm_of_scan` (track
   K51, 2026-12-05, `reports-2026-12-05/track-K51.md`).  IN THE CLASS, each executed first:
   `%12` (`linkM_ind`, `linkM_indKf`, `linkM_indTail`, `res_indM`, `indM` generalized in place
