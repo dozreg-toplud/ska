@@ -1879,6 +1879,34 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE INVARIANT BEHIND `agree0`, EXECUTED (track X15, tests only, 2026-12-05,
+  `reports-2026-12-05/track-X15.md`; no Lean file changed).  The statement (H): at a state
+  reached by pokes, for every key `b` of `nary.cache`, the need of the entry and the entry of
+  `sure.cache` at `b` equal the ones of a COLD compile of `b`'s SCC (the same `long-ska` and
+  `jets-hot`, `*comp-cache`), and `nary.cache` and `sure.cache` have the same keys.  No
+  earlier check stated it (`tabdump.py --hist` compares warm states that compile every key
+  after every poke with one cold history; `gatefields.py` keys only; `unaryenv.hoon` direct
+  callees only; `stable.hoon` never reads `sure.cache`).  New script `tools/hoon/coldsure.py`,
+  tally `tools/hoon/coldsure.txt`: 77 histories, 1,316 states after real pokes (`%full`,
+  `%dire` n-ary and whole-subject, `[%jets ..]`, `%fast` with and without reset), 155,870
+  (state, key) pairs: need equal at all, sure entry equal at all, 0 keys in one cache only,
+  0 crashes.  LIVE: with the cold side under a driver for `dec`'s ring the need differs at
+  718 and the sure entry at 266 of 1,477 pairs.  The four ways an entry could depend on
+  history (a loop that starts while a member has a `sure` entry; `keep` on a first compile;
+  a callee's sure need read before its entry is final; an entry kept across a `+ska-poke`
+  that adds code) are unreachable by reading (one write site per cache, 3558 and 3637;
+  deletions closed under callers, hence under SCC membership; a crashed compile leaves no
+  state; `+callee-need` compiles an outside callee to the end before `+callee-sure` reads
+  it) and were built as histories, all green.  NOT REACHED: a bell that gets its ring at a
+  settle and a driver in the same poke; `+load`.  FOR THE CLAUSE: (1) an SCC has entries at
+  all members or at none; (2) a `%dire` poke at a hot bell compiles it (the comment at the
+  hot root of `%full` says so: the program runs when the driver punts), so a reached state
+  can hold `nary` / `sure` entries at a hot bell which callers never read (`+callee-need`
+  takes the driver's need, `+run` reads `[%none ~]`): the clause holds there, but an
+  environment that reads `sure.cache` at a hot callee is wrong there (X14's caveat is
+  reachable); (3) the CODE TABLE depends on the order of the pokes (a bell made with less
+  knowledge is reused by a later caller that knows more: 10 against 9 keys), so the clause
+  compares at the state's own table, never between two histories.
 - `hT.fin` AND `hT.cache` BESIDE THE TOP (track K57, 2026-12-05,
   `reports-2026-12-05/track-K57.md`; `full17_top`, `Top17.lean`, `Instance17.lean` unchanged).
   (1) `Glue.fin_of_m2` (new `Glue/SccFinalTab.lean`): the field `fin` of `FinTabOK` word for
