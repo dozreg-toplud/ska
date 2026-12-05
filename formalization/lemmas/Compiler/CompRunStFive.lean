@@ -1,0 +1,395 @@
+import lemmas.Compiler.CompRunStCons
+import lemmas.Compiler.CompRunHintFive
+import lemmas.Compiler.CompKernSoft
+import lemmas.Compiler.CompRunSoftLift
+import lemmas.Ska.SccLoopSoft2
+
+/-! # `%5` of `+run` on any run state `M : RunSt` (track K38)
+
+The case (lines 4145 to 4177 of `desk/lib/nock-compilation.hoon`): two registers, THE HEAD (the
+block `o` that compares them, by the goal), then the tail: `q` into `o`, `+past` over `p`, `p` with
+the `then` of that `+past`, `+copy`.  Only the head reads `soft.gen`, and only under `%next`
+(`+collapse-lazy-atom`, whose `+crash-need` asks at a soft block); under `%pick` and `%done` it is
+`+re` and `+emit`.  So the case is stated ONCE on `M : RunSt`, the head a parameter `hd` with its
+pill link `FiveHeadAt` and its result `FiveHeadRes` (as K37's `linkM_six` takes the tail):
+
+* `fiveTailM`, **`linkM_fiveTail`**: the tail and the pill's `cr5Tail`, the two sub-runs free to
+  change the state (at `MS`: the soft map);
+* `fiveM`, `FiveHeadAt`, `FiveHeadRes`, **`linkM_five`**, **`res_fiveM`**: the case at a goal where
+  the head is linked, and its result `GRes`;
+* `cr5_brA`: the head under `%pick` / `%done` at ANY rest (`cr5_br` of the generated
+  `CompRunCases.lean` takes `x.NoSoft` at every goal and cannot be edited; its two cases that read no
+  `soft.gen` are restated here at any rest), `fiveHead_lift`, `fiveHead_lift_res`: the head that is a
+  step on the `Gen` alone;
+* `fiveHeadS`, **`runLCS2_n5`**: the case of `runLCS2` IS `fiveM MS .. fiveHeadS` at EVERY goal;
+  `fiveHeadS_lift`: under a goal that is not `%next` the head is the lifted `cr5BrML`.
+
+LEFT for `%5` under `%next` at a soft map: `FiveHeadAt MS fiveHeadS ctx (CGoalL.next laz th)` and
+its `FiveHeadRes`, which is `+collapse-lazy-atom` at a soft map (`collapseLazyAtomLS` has no link:
+`cla_gate` calls `comp_crash_need` at `KernSoft.out`); nothing else of this file changes then. -/
+
+namespace Formalization
+namespace Compiler
+
+open Nock Pill Hoon SkaModel SkaModel.Comp
+
+set_option linter.unusedSimpArgs false
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}
+
+/-- The tail of `%5` on `M`: `q` into the comparison block `o`, `+past` over `p`, `p` with the
+`then` of that `+past`, `+copy`. -/
+noncomputable def fiveTailM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet))
+    (p : Nomm) (region : List Nat) (r_p r_q o : Nat) : M.M (NextL CSet) := do
+  let nexq ← rq (CGoalL.next (Lazy.ofSure (lazyReg r_q)) (jmp0 o)) region
+  let nexq ← M.lift (pastL cd nexq p region)
+  let nexp ← rp (CGoalL.next (Lazy.ofSure (lazyReg r_p)) nexq.th) region
+  M.lift (copyL nexp nexq.laz)
+
+/-- **The tail of `%5`, on any run state** (the proof of `cr5_tailL`, the state threaded as in
+`linkM_consTail`). -/
+theorem linkM_fiveTail (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun}
+    (hcode : slot? 52 ctx = some cod) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet))
+    (p q : Nomm) (hpn : PastAt ctx cd p) (region : List Nat) (x : GenRest) (s1 : M.σ)
+    (hx : M.pre s1 x) (mono goalN sup : Noun) (r_p r_q o : Nat) (hX : X x mono sup)
+    (hq : LinkM M (fun _ => rq) ctx X Y q (CGoalL.next (Lazy.ofSure (lazyReg r_q)) (jmp0 o)) region s1)
+    (hp : ∀ n2 s3 n2' g4, rq (CGoalL.next (Lazy.ofSure (lazyReg r_q)) (jmp0 o)) region s1 = some (n2, s3) →
+      pastL cd n2 p region (M.g s3) = some (n2', g4) →
+      LinkM M (fun _ => rp) ctx X Y p (CGoalL.next (Lazy.ofSure (lazyReg r_p)) n2'.th) region (M.up s3 g4))
+    (hcp : ∀ n2 s3 n2' g4 n1 s5, rq (CGoalL.next (Lazy.ofSure (lazyReg r_q)) (jmp0 o)) region s1 = some (n2, s3) →
+      pastL cd n2 p region (M.g s3) = some (n2', g4) →
+      rp (CGoalL.next (Lazy.ofSure (lazyReg r_p)) n2'.th) region (M.up s3 g4) = some (n1, s5) →
+      CopyH (M.g s5).re n1.laz n2'.laz) :
+    ∃ x', Y x x' ∧ nock (C (A o) (C (A r_q) (C (A r_p) (crSubj mono (Nomm.n5 p q).toNoun goalN
+      (listNoun A region) sup (compCore (M.g s1) x ctx))))) cr5Tail
+      = (fiveTailM M cd rp rq p region r_p r_q o s1).map
+          fun r => C r.1.goal.toNoun (genNoun (M.g r.2) (M.out r.2 x')) := by
+  have h15 := cr_ctx15 h7
+  obtain ⟨x1, hy1, hq1⟩ := hq x mono sup hx hX
+  rw [show (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) r_q)) (jmp0 o)).toNoun = _ from cr_goal_reg r_q o] at hq1
+  simp only [crSubj, compCore] at hq1
+  have hD1 := cr_past_at
+  have hD2 := comp_cp_at
+  simp only [compCore]
+  cases e2 : rq (CGoalL.next (Lazy.ofSure (lazyReg r_q)) (jmp0 o)) region s1 with
+  | none =>
+    rw [e2] at hq1
+    generalize comp.door = Dr at hq1 hD1 hD2 ⊢
+    refine ⟨x1, hy1, ?_⟩
+    nock_open cr5Tail
+    simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, fiveTailM, bind,
+      StateT.bind, e2]
+  | some r2 =>
+    obtain ⟨n2, s3⟩ := r2
+    rw [e2] at hq1
+    simp only [Option.map_some, cr_next_nounL] at hq1
+    obtain ⟨hx3, hX3, hY3⟩ := hYk.step s3 hx hX hy1
+    have hpa2 := hpn (M.out s3 x1) (M.g s3) n2 region
+    simp only [cr_next_nounL, compCore] at hpa2
+    cases e3 : pastL (S := CSet) (Map := TreapMap mugF) cd n2 p region (M.g s3) with
+    | none =>
+      rw [e3] at hpa2
+      generalize comp.door = Dr at hq1 hD1 hD2 hpa2 ⊢
+      unfold cr5Tail cr5T2 cr5T3
+      refine ⟨x1, hy1, ?_⟩
+      simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, fiveTailM, bind,
+        StateT.bind, RunSt.lift_apply, h7, hcode, hD1, cr_past_arm, hpa2, e2, e3]
+    | some r3 =>
+      obtain ⟨n2', g4⟩ := r3
+      rw [e3] at hpa2
+      simp only [Option.map_some, cr_next_nounL] at hpa2
+      obtain ⟨x2, hy2, hp1⟩ := hp n2 s3 n2' g4 e2 e3 (M.out s3 x1) mono sup (by rw [M.pre_up]; exact hx3) hX3
+      rw [show (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) r_p)) n2'.th).toNoun = _ from cr_goal_reg' r_p n2'.th]
+        at hp1
+      simp only [crSubj, compCore, M.g_up] at hp1
+      cases e4 : rp (CGoalL.next (Lazy.ofSure (lazyReg r_p)) n2'.th) region (M.up s3 g4) with
+      | none =>
+        rw [e4] at hp1
+        generalize comp.door = Dr at hq1 hD1 hD2 hpa2 hp1 ⊢
+        unfold cr5Tail cr5T2 cr5T3
+        refine ⟨x2, hYk.trans hY3 hy2, ?_⟩
+        simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, fiveTailM, bind,
+          StateT.bind, RunSt.lift_apply, h7, hcode, hD1, cr_past_arm, hpa2, hp1, e2, e3, e4]
+      | some r4 =>
+        obtain ⟨n1, s5⟩ := r4
+        rw [e4] at hp1
+        simp only [Option.map_some, cr_next_nounL] at hp1
+        have hcpy := comp_copy_all h7 (M.out s5 x2) (M.g s5) n1 n2'.laz (hcp n2 s3 n2' g4 n1 s5 e2 e3 e4)
+        simp only [compCore, cr_next_nounL] at hcpy
+        cases e5 : copyL (S := CSet) (Map := TreapMap mugF) n1 n2'.laz (M.g s5) <;>
+          (rw [e5] at hcpy
+           generalize comp.door = Dr at hq1 hD1 hD2 hpa2 hp1 hcpy ⊢
+           unfold cr5Tail cr5T2 cr5T3
+           refine ⟨x2, hYk.trans hY3 hy2, ?_⟩
+           simp [nock_exec, crSubj, Nomm.toNoun, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, cr_bat_dol, hq1, fiveTailM,
+             bind, StateT.bind, RunSt.lift_apply, h7, hcode, hD1, cr_past_arm, hpa2, hp1, hD2, cr_cp_arm, hcpy, e2, e3,
+             e4, e5, cr_next_nounL, M.g_up, M.out_up])
+
+/-- **The case `%5` on `M`**: two registers, the head `hd` (the comparison block, by the goal),
+the tail. -/
+noncomputable def fiveM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet))
+    (hd : Nat → Nat → CGoalL CSet → M.M Nat) (p : Nomm) (goal : CGoalL CSet) (region : List Nat) :
+    M.M (NextL CSet) := do
+  let r_p ← M.lift re
+  let r_q ← M.lift re
+  let o ← hd r_p r_q goal
+  fiveTailM M cd rp rq p region r_p r_q o
+
+/-- **The pill link of the head of `%5` at one goal**: the pill's `cr5Br` (the `?-` on the goal of
+lines 4148 to 4168) gives the model's block and state; the rest keeps its cache (the head calls no
+`+callee-need`).  `g0` is any `Gen` at which the goal has its invariant (the `%next` head asks it
+of `+collapse-lazy-atom`). -/
+def FiveHeadAt (M : RunSt) (hd : Nat → Nat → CGoalL CSet → M.M Nat) (ctx : Noun) (goal : CGoalL CSet) : Prop :=
+  ∀ (x : GenRest) (s : M.σ) (g0 : Gen (TreapMap mugF)), M.pre s x → GInv g0 goal →
+    ∀ (mono nomm region sup : Noun) (r_p r_q : Nat),
+      nock (C (A r_q) (C (A r_p) (crSubj mono nomm goal.toNoun region sup (compCore (M.g s) x ctx)))) cr5Br
+        = (hd r_p r_q goal s).map fun p => C (A p.1) (genNoun (M.g p.2) (M.out p.2 x))
+
+/-- **What the head of `%5` keeps** (a fact of the model): the counters do not go down and `drop`
+stays off. -/
+def FiveHeadRes (M : RunSt) (hd : Nat → Nat → CGoalL CSet → M.M Nat) (goal : CGoalL CSet) : Prop :=
+  ∀ (r_p r_q : Nat) (s s' : M.σ) (o : Nat), (M.g s).drop = false → hd r_p r_q goal s = some (o, s') →
+    (M.g s).re ≤ (M.g s').re ∧ (M.g s).bo ≤ (M.g s').bo ∧ (M.g s').drop = false
+
+/-- The two `+re` of the case on `M`. -/
+theorem fiveM_eq (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet))
+    (hd : Nat → Nat → CGoalL CSet → M.M Nat) (p : Nomm) (goal : CGoalL CSet) (region : List Nat) (s : M.σ) :
+    fiveM M cd rp rq hd p goal region s
+      = (hd (M.g s).re ((M.g s).re + 1) goal >>= fun o =>
+          fiveTailM M cd rp rq p region (M.g s).re ((M.g s).re + 1) o)
+          (M.up s { M.g s with re := (M.g s).re + 1 + 1 }) := by
+  simp only [fiveM, bind, StateT.bind, RunSt.lift_apply, re_apply, Option.map_some, Option.bind_some, M.g_up, M.up_up]
+  all_goals rfl
+
+/-- **The case `%5` of `+run` on any run state**, at a goal with the invariant where the head is
+linked (`FiveHeadAt`, `FiveHeadRes`), for parts given as `PartM`: the proof of `comp_run_n5L` with
+the state threaded. -/
+theorem linkM_five (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some compK) {cod : Noun}
+    (hcode : slot? 52 ctx = some cod) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet))
+    (hd : Nat → Nat → CGoalL CSet → M.M Nat) (p q : Nomm) (region : List Nat)
+    (P : PartM M rp ctx cd X Y p region) (Q : PartM M rq ctx cd X Y q region) (goal : CGoalL CSet)
+    (hH : FiveHeadAt M hd ctx goal) (hR : FiveHeadRes M hd goal) (s : M.σ) (hinv : GInv (M.g s) goal) :
+    LinkM M (fun _ => fiveM M cd rp rq hd p) ctx X Y (Nomm.n5 p q) goal region s := by
+  have hpn := P.past
+  have hd0 := ginv_drop hinv
+  intro x mono sup hx hX
+  have hre0 := comp_re' ctx x (M.g s)
+  have hre1 := comp_re' ctx x { M.g s with re := (M.g s).re + 1 }
+  have hbr := hH x (M.up s { M.g s with re := (M.g s).re + 1 + 1 }) (M.g s) (by rw [M.pre_up]; exact hx) hinv mono
+    (Nomm.n5 p q).toNoun (listNoun A region) sup (M.g s).re ((M.g s).re + 1)
+  rw [M.g_up] at hbr
+  have hD1 := comp_re_at
+  have hnn : (Nomm.n5 p q).toNoun = C (A 5) (C p.toNoun q.toNoun) := rfl
+  show ∃ x', Y x x' ∧ nock (crSubj mono (Nomm.n5 p q).toNoun goal.toNoun (listNoun A region) sup
+      (compCore (M.g s) x ctx)) crDol = (fiveM M cd rp rq hd p goal region s).map _
+  rw [fiveM_eq, hnn, cr_disp_n5, cr5_eq]
+  rw [hnn] at hbr
+  cases eb : hd (M.g s).re ((M.g s).re + 1) goal (M.up s { M.g s with re := (M.g s).re + 1 + 1 }) with
+  | none =>
+    rw [eb] at hbr
+    simp only [crSubj, compCore, Option.map_none] at hbr hre0 hre1 ⊢
+    generalize goal.toNoun = GN at hbr ⊢
+    generalize C (A 5) (C p.toNoun q.toNoun) = NN at hbr ⊢
+    generalize comp.door = Dr at hD1 hre0 hre1 hbr ⊢
+    refine ⟨x, hYk.refl x, ?_⟩
+    nock_open cr5Head
+    simp [nock_exec, hre0, hre1, hD1, hbr, bind, StateT.bind, eb]
+  | some r =>
+    obtain ⟨o, s3⟩ := r
+    rw [eb] at hbr
+    obtain ⟨l1, b1, d1⟩ := hR _ _ _ _ _ (by rw [M.g_up]; exact hd0) eb
+    simp only [M.g_up] at l1 b1
+    have iq : GInv (M.g s3) (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1))) (jmp0 o)) :=
+      ginv_reg o (by omega) d1
+    have lp : LInv (M.g s3).re (M.g s3).bo (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re)) := linv_reg (by omega)
+    have ap : (lregs (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re))
+        ++ lregs (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1)))).Nodup := by
+      simp [lregs_reg]
+    obtain ⟨hx3, hX3, hY3⟩ := hYk.step s3 (s := M.up s { M.g s with re := (M.g s).re + 1 + 1 })
+      (by rw [M.pre_up]; exact hx) hX (hYk.refl x)
+    obtain ⟨x1, hy1, ht⟩ := linkM_fiveTail M hYk h7 hcode cd rp rq p q hpn region (M.out s3 x) s3 hx3 mono goal.toNoun
+      sup (M.g s).re ((M.g s).re + 1) o hX3 (Q.link _ _ iq)
+      (fun n2 s4 n2' g5 e e3 => P.link _ _ (by
+        rw [M.g_up]; exact (tail_pgoal iq lp (Q.res _ _ _ _ iq e) e3).1))
+      (fun n2 s4 n2' g5 n1 s6 e e3 e4 => by
+        have R2 := Q.res _ _ _ _ iq e
+        have R1 := P.res _ _ _ _ (by rw [M.g_up]; exact (tail_pgoal iq lp R2 e3).1) e4
+        rw [M.g_up] at R1
+        exact (tail_copyH iq lp ap R2 e3 R1).1)
+    rw [hnn] at ht
+    simp only [crSubj, compCore, Option.map_some] at hbr hre0 hre1 ht ⊢
+    generalize goal.toNoun = GN at hbr ht ⊢
+    generalize C (A 5) (C p.toNoun q.toNoun) = NN at hbr ht ⊢
+    generalize comp.door = Dr at hD1 hre0 hre1 hbr ht ⊢
+    refine ⟨x1, hYk.trans hY3 hy1, ?_⟩
+    nock_open cr5Head
+    simp [nock_exec, hre0, hre1, hD1, hbr, ht, bind, StateT.bind, eb]
+
+/-- **The result of the case `%5` on `M`** (the proof of `res_n5`): from the results of the parts
+and what the head keeps, `GRes` at every goal with the invariant; every register of the need
+returned is fresh. -/
+theorem res_fiveM {M : RunSt} {cd : Bell → Option Bool} {rp rq : CGoalL CSet → List Nat → M.M (NextL CSet)}
+    {hd : Nat → Nat → CGoalL CSet → M.M Nat} {p : Nomm} {region : List Nat} (hP : ResM M rp region)
+    (hQ : ResM M rq region) (goal : CGoalL CSet) (hR : FiveHeadRes M hd goal) (s s' : M.σ) (nex : NextL CSet)
+    (hi : GInv (M.g s) goal) (h : fiveM M cd rp rq hd p goal region s = some (nex, s')) :
+    GRes (M.g s) goal (M.g s') nex := by
+  have hd0 := ginv_drop hi
+  rw [fiveM_eq] at h
+  obtain ⟨o, s3, e3, h⟩ := RunSt.bind_some h
+  obtain ⟨l1, b1, d1⟩ := hR _ _ _ _ _ (by rw [M.g_up]; exact hd0) e3
+  simp only [M.g_up] at l1 b1
+  simp only [fiveTailM] at h
+  obtain ⟨n2, s4, e4, h⟩ := RunSt.bind_some h
+  obtain ⟨n2', s5, e5, h⟩ := RunSt.bind_some h
+  obtain ⟨n1, s6, e6, e7⟩ := RunSt.bind_some h
+  replace e5 := RunSt.lift_some e5
+  replace e7 := RunSt.lift_some e7
+  have iq : GInv (M.g s3) (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1))) (jmp0 o)) :=
+    ginv_reg o (by omega) d1
+  have lp : LInv (M.g s3).re (M.g s3).bo (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re)) := linv_reg (by omega)
+  have ap : (lregs (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re))
+      ++ lregs (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1)))).Nodup := by
+    simp [lregs_reg]
+  have R2 := hQ _ _ _ _ iq e4
+  have R1 := hP _ _ _ _ (tail_pgoal iq lp R2 e5).1 e6
+  obtain ⟨l, b, i, sr⟩ := tail_res iq lp ap R2 e5 R1 e7
+  refine ⟨by omega, by omega, i, fun x hx => Or.inl ?_⟩
+  rcases sr x hx with e | e
+  · simp only [lregs_reg, List.mem_append, List.mem_singleton] at e
+    omega
+  · omega
+
+/-! ## The head that reads no `soft.gen`: under `%pick` and `%done` -/
+
+/-- **The branch of `%5` under `%pick` and `%done`, at ANY rest**: `+re` and `+emit` only (the two
+cases of `cr5_br` that read no `soft.gen`; that lemma is generated text at `x.NoSoft`). -/
+theorem cr5_brA (h7 : slot? 7 ctx = some compK) (x : GenRest) (goal : CGoalL CSet)
+    (hng : ∀ laz th, goal ≠ CGoalL.next laz th) (mono nomm region sup : Noun) (rp rq : Nat)
+    (g : Gen (TreapMap mugF)) :
+    nock (C (A rq) (C (A rp) (crSubj mono nomm goal.toNoun region sup (compCore g x ctx)))) cr5Br
+      = (cr5BrML rp rq goal g).map fun p => C (A p.1) (genNoun p.2 x) := by
+  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
+  have hD1 := comp_re_at
+  have hD2 := comp_emit_at
+  cases goal with
+  | next laz th => exact absurd rfl (hng laz th)
+  | pick z o =>
+    have he := cf_emit (x := x) hc g ⟨[], [], Termin.eqq rp rq z o⟩
+    rw [cr_blob_eqq] at he
+    simp only [compCore]
+    generalize comp.door = Dr at hD1 hD2 he ⊢
+    nock_open cr5Br
+    simp [nock_exec, crSubj, CGoalL.toNoun, hD2, comp_emit_arm, he, cr5BrML, cf_emit_g]
+  | done =>
+    have hre0 := comp_re' ctx x g
+    have hre1 := comp_re' ctx x { g with re := g.re + 1 }
+    have he0 := cf_emit (x := x) hc { g with re := g.re + 1 + 1 } ⟨[], [Pole.imm (A 0) g.re], Termin.don g.re⟩
+    rw [cr_blob_imm_don] at he0
+    have he1 := cf_emit (x := x) hc (cfEmitG ⟨[], [Pole.imm (A 0) g.re], Termin.don g.re⟩
+      { g with re := g.re + 1 + 1 }) ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.don (g.re + 1)⟩
+    rw [cr_blob_imm_don] at he1
+    generalize hgC : cfEmitG ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.don (g.re + 1)⟩
+      (cfEmitG ⟨[], [Pole.imm (A 0) g.re], Termin.don g.re⟩ { g with re := g.re + 1 + 1 }) = gC at he1
+    have he2 := cf_emit (x := x) hc gC ⟨[], [], Termin.eqq rp rq (jmp0 g.bo) (jmp0 (g.bo + 1))⟩
+    rw [cr_blob_eqq0] at he2
+    simp only [compCore, cf_emitG_bo] at hre0 hre1 he1 ⊢
+    have hm : cr5BrML rp rq CGoalL.done g = some (gC.bo, cfEmitG ⟨[], [], Termin.eqq rp rq (jmp0 g.bo)
+        (jmp0 (g.bo + 1))⟩ gC) := by
+      rw [← hgC]
+      simp [cr5BrML, doneBlocks, re, bind, StateT.bind, pure, StateT.pure, cf_emit_g, cf_emitG_bo, cf_emitG_re]
+    rw [hm]
+    generalize comp.door = Dr at hD1 hD2 he0 he1 he2 hre0 hre1 ⊢
+    nock_open cr5Br
+    simp [nock_exec, crSubj, CGoalL.toNoun, hre0, hre1, hD1, hD2, comp_emit_arm, he0, he1,
+      he2, cf_emitG_bo]
+
+/-- **The head that is a step on the `Gen` alone is linked on a run state whose rest is its own
+output** (`hout`: `rfl` at `MT`, the soft map of the rest at `MS`), under `%pick` and `%done`. -/
+theorem fiveHead_lift (M : RunSt) (hout : ∀ s x, M.pre s x → M.out s x = x) (h7 : slot? 7 ctx = some compK)
+    (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
+    FiveHeadAt M (fun r_p r_q gl => M.lift (cr5BrML r_p r_q gl)) ctx goal := by
+  intro x s g0 hx hi mono nomm region sup r_p r_q
+  rw [cr5_brA h7 x goal hng mono nomm region sup r_p r_q (M.g s)]
+  simp only [RunSt.lift_apply, Option.map_map]
+  cases cr5BrML r_p r_q goal (M.g s) <;> simp [M.g_up, M.out_up, hout s x hx]
+
+/-- What the lifted head keeps (`km_cr5BrML`), at every goal. -/
+theorem fiveHead_lift_res (M : RunSt) (goal : CGoalL CSet) :
+    FiveHeadRes M (fun r_p r_q gl => M.lift (cr5BrML r_p r_q gl)) goal :=
+  fun r_p r_q s s' o hd h => km_drop (km_cr5BrML _ _ _) (RunSt.lift_some h) hd
+
+/-! ## The case of `runLCS2` -/
+
+/-- **The head of `%5` in `runLCS2`** (the text of the model, `Ska/SccLoopSoft2.lean`): under
+`%next` it is `+collapse-lazy-atom` at the soft map. -/
+noncomputable def fiveHeadS (r_p r_q : Nat) : CGoalL CSet → CMS (TreapMap mugF) Nat
+  | CGoalL.pick z o => liftS (emit ⟨[], [], Termin.eqq r_p r_q z o⟩)
+  | CGoalL.done => do
+      let (o0, o1) ← liftS doneBlocks
+      liftS (emit ⟨[], [], Termin.eqq r_p r_q (jmp0 o0) (jmp0 o1)⟩)
+  | CGoalL.next laz th => do
+      let a ← collapseLazyAtomLS ⟨laz, th⟩
+      match a with
+      | Option.none =>
+          if th.args = [] then liftS (emit ⟨[], [Pole.equ r_p r_q], Termin.hop (jmp0 th.there)⟩)
+          else fun _ => Option.none
+      | some (r, o) => do
+          let (z, o') ← liftS (forl r o)
+          liftS (emit ⟨[], [], Termin.eqq r_p r_q (jmp0 z) (jmp0 o')⟩)
+
+/-- **The case `%5` of `runLCS2` is `fiveM` at `MS`** with the head `fiveHeadS`, at EVERY goal
+(the case stated once on `M : RunSt`). -/
+theorem runLCS2_n5 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm)
+    (goal : CGoalL CSet) (region : List Nat) :
+    runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup (Nomm.n5 p q) goal region
+      = fiveM MS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) fiveHeadS p goal region := by
+  cases goal <;> simp only [runLCS2, fiveM, fiveTailM, fiveHeadS, lift_S, bind_assoc] <;> rfl
+
+/-- **Under `%pick` and `%done` the head of `runLCS2` is the lifted step on the `Gen`.** -/
+theorem fiveHeadS_lift (r_p r_q : Nat) (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
+    fiveHeadS r_p r_q goal = MS.lift (cr5BrML r_p r_q goal) := by
+  cases goal with
+  | next laz th => exact absurd rfl (hng laz th)
+  | pick z o => rfl
+  | done =>
+    simp only [fiveHeadS, cr5BrML, lift_S]
+    rw [← liftS_bind]
+
+/-- **The head of `runLCS2` is linked under `%pick` and `%done`**, at every soft map. -/
+theorem linkS_fiveHead (h7 : slot? 7 ctx = some compK) (goal : CGoalL CSet)
+    (hng : ∀ laz th, goal ≠ CGoalL.next laz th) : FiveHeadAt MS fiveHeadS ctx goal := by
+  have h := fiveHead_lift MS (ctx := ctx) (fun s x (hp : x.soft = softMapNoun s.soft) => by
+    cases x; simp only at hp; subst hp; rfl) h7 goal hng
+  intro x s g0 hx hi mono nomm region sup r_p r_q
+  rw [fiveHeadS_lift r_p r_q goal hng]
+  exact h x s g0 hx hi mono nomm region sup r_p r_q
+
+/-- What the head of `runLCS2` keeps under `%pick` and `%done`. -/
+theorem fiveHeadS_res (goal : CGoalL CSet) (hng : ∀ laz th, goal ≠ CGoalL.next laz th) :
+    FiveHeadRes MS fiveHeadS goal := by
+  intro r_p r_q s s' o hd h
+  rw [fiveHeadS_lift r_p r_q goal hng] at h
+  exact fiveHead_lift_res MS goal r_p r_q s s' o hd h
+
+end Compiler
+end Formalization
+
+#check @Formalization.Compiler.fiveTailM
+#check @Formalization.Compiler.linkM_fiveTail
+#check @Formalization.Compiler.fiveM
+#check @Formalization.Compiler.FiveHeadAt
+#check @Formalization.Compiler.FiveHeadRes
+#check @Formalization.Compiler.linkM_five
+#check @Formalization.Compiler.res_fiveM
+#check @Formalization.Compiler.cr5_brA
+#check @Formalization.Compiler.fiveHead_lift
+#check @Formalization.Compiler.fiveHeadS
+#check @Formalization.Compiler.runLCS2_n5
+#check @Formalization.Compiler.linkS_fiveHead
+#check @Formalization.Compiler.fiveHeadS_res
+#print axioms Formalization.Compiler.linkM_five
+#print axioms Formalization.Compiler.res_fiveM
+#print axioms Formalization.Compiler.runLCS2_n5
+#print axioms Formalization.Compiler.linkS_fiveHead

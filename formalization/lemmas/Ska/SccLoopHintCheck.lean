@@ -372,8 +372,9 @@ def softCls (r : DoneRec) : Bool :=
 -- the callee is NOT pure (the last column: what `softChainOk2_of_shape` asks at `kp = true`, `hK`)
 #guard (HintData.recs.filter softCls).all fun r =>
   callConj r == [[true, true, true, true, true, true, false, true, true, true, true]]
--- the shape is read: at the flag `false` (the soft call not allowed) none of the 22 passes
-#guard (HintData.recs.filter softCls).all fun r => ((decode r).map fun d => softForm true false d.nm) == some false
+-- the flag is read by `%6` alone since track K38 (until then also by the call: none of the 22 passed
+-- at `false`): none of the 22 holds a `%6`, so each is of the shape under any goal too
+#guard (HintData.recs.filter softCls).all fun r => ((decode r).map fun d => softForm true false d.nm) == some true
 -- `less.callee` is not `%void` at every direct call of the corpus
 #guard HintData.recs.all fun r => (callConj r).all fun l => (l.drop 8).take 1 == [true]
 

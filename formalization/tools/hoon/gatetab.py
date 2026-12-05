@@ -20,7 +20,9 @@ entry `[c s]` of `sccs.cache` (the cache the gate got: the poke's `+scc-of func`
           %none  `c` has no code entry                               (no disjunct can hold)
   for %one, with `nm` the nomm `+inlined` returns for `c` at the gate's cache:
   soft    `softShape true nm`  (`lemmas/Ska/SoftShape.lean`, clause by clause, with the compiler's
-          own `+safe-nomm`, `$hint-static`, `$hint-dynamic`; track K37: with the clause of `%6`)
+          own `+safe-nomm`, `$hint-static`, `$hint-dynamic`; track K37: with the clause of `%6`;
+          track K38: the direct call `[%2 [%0 1] [%1 f] [~ b ~]]` at either flag, the flag `&`
+          is "not under `%next`", the test of `%6` at `&`, `%5` at `&`)
   hint    `HintOkM nm`         (`lemmas/Compiler/CompRunHintMeanClass.lean`: no `%10` at axis 0);
           with `--kept` (track K37, a correction) AND `meanKonst .. isSome` at every `%mean`
   dir     the keyless direct calls of `nm`;  key  its direct calls with a memo key
@@ -33,9 +35,9 @@ entry `[c s]` of `sccs.cache` (the cache the gate got: the poke's `+scc-of func`
 door compiles):
   [%n6s (mug b) ?=(~ key) sof]
 The tally joins them: `OneTabCls` asks, in the hinted class, the value `|` of the test at every
-keyless direct call, and in the soft class the value `&` at the soft call.  So a one-bell bell is
+keyless direct call, and in the soft class no value (track K38; it asked `&`).  So a one-bell bell is
   IN  (hinted)   `hint`, and every print (2) of its compiles with no key has sof `|`
-  IN  (soft)     `soft`, and every such print has sof `&`
+  IN  (soft)     `soft`
   OUT            otherwise (a soft call in a nomm that is not of the soft shape, or no class)
   not compiled   `dir` > 0 and the run compiled the bell nowhere at `mono` `|` (its test was not
                  pushed: the class is decided by shape only, `hint` / `soft` are printed)
@@ -79,23 +81,16 @@ GATE_PRINT = '''  ^-  [[straight (map bell straight)] cache=comp-cache]
         [%12 *]    $(n q.n, out $(n p.n))
         [%mean *]  $(n q.n, out $(n p.n))
     ==
-  =/  n6-flat
-    |=  n=nomm
-    ^-  ?
-    ?+    n  &
-        [%6 *]   |
-        [%7 *]   $(n q.n)
-        [%11 *]  $(n q.n)
-    ==
   =/  n6-soft
     |=  [dn=? n=nomm]
     ^-  ?
     ?+    n  |
-        [%6 *]   &(dn $(dn |, n p.n) $(n q.n) $(n r.n))
+        [%5 *]   &(dn $(dn |, n p.n) $(dn |, n q.n))
+        [%6 *]   &(dn $(dn &, n p.n) $(n q.n) $(n r.n))
         [^ *]    &($(dn |, n -.n) $(dn |, n +.n))
         [%0 *]   &
         [%1 *]   &
-        [%2 *]   &(dn =([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))
+        [%2 *]   &(=([%0 1] p.n) ?=([%1 *] q.n) ?=([~ * ~] info.n))
         [%7 *]   &($(n q.n) $(dn |, n p.n))
         [%10 *]  &(!=(0 p.p.n) $(dn |, n q.p.n) $(dn |, n q.n))
         [%11 *]
@@ -186,7 +181,7 @@ def cls(row, sofs):
         return 'not compiled (%s)' % ('soft shape' if row['soft'] else 'HintOkM' if row['hint'] else 'no class')
     if row['hint'] and not any(seen):
         return 'IN hinted'
-    if row['soft'] and all(seen):
+    if row['soft']:     # track K38: the soft class asks no value of `sof` (it asked `&` at every print)
         return 'IN soft'
     return 'OUT (%s)' % ('no class' if not row['hint'] else 'a soft call, not of the soft shape')
 
@@ -246,7 +241,7 @@ if KEPT:
     sys.argv.remove('--kept')
     OLD11 = '      &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
     NEW11 = ('      ?|  &(!?=(hint-dynamic p.p.n) (safe-nomm q.p.n) $(n q.n))\n'
-             '          &(?=(hint-dynamic p.p.n) $(n q.n) $(dn |, n q.p.n) (n6-flat q.n))\n'
+             '          &(?=(hint-dynamic p.p.n) $(dn |, n q.n) $(dn |, n q.p.n))\n'
              '      ==\n')
     assert GATE_PRINT.count(OLD11) == 1
     GATE_PRINT = GATE_PRINT.replace(OLD11, NEW11)
