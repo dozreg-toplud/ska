@@ -273,8 +273,11 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
     ∀ (n : Nomm) (dn : Bool) (msup : Option Nomm), SupOk P msup →
       softForm kp dn n = true → HintAll Q M msup n → SoftChainOk2 env snd cod ctx E Y dn msup n
   | Nomm.n2 p q info, dn, msup, hs, h, hq => by
-    obtain ⟨rfl, f, b, rfl, rfl⟩ := softShape_n2 h
-    exact softChain_call (hQ msup f b hs hq.1) (hK msup f b hq.1)
+    rcases softShape_n2 h with ⟨rfl, f, b, rfl, rfl⟩ | ⟨rfl, h1, h2⟩
+    · exact softChain_call (hQ msup f b hs hq.1) (hK msup f b hq.1)
+    · simp only [SoftChainOk2]
+      exact And.intro (softChain_form hP hQ hK hS hM hN p false msup hs h1 hq.1)
+        (softChain_form hP hQ hK hS hM hN q false msup hs h2 hq.2)
   | Nomm.n7 p q, dn, msup, hs, h, hq => by
     simp only [softForm, Bool.and_eq_true] at h
     exact And.intro (softChain_form hP hQ hK hS hM hN q dn (some p)

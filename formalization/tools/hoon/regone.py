@@ -257,6 +257,8 @@ def soft_form(kp, dn, n):
     is read by `%6` alone and the kept clause takes `q` at `False` (`tail_no_six` is gone)."""
     t = n[0]
     if is_tail(n): return True
+    if t == 'n2' and n[3] is None:   # track K47: the indirect call at either flag; its two parts at `False`
+        return soft_form(kp, False, n[1]) and soft_form(kp, False, n[2])
     if t == 'n6':   # track K37: not under `%next`; K43: under `%next` too where `kp` holds; the parts at the flag
         return (dn or kp) and soft_form(kp, dn, n[1]) and soft_form(kp, dn, n[2]) and soft_form(kp, dn, n[3])
     if t == 'n5':   # track K38; K41: at either flag (the head under `%next` is `+collapse-lazy-atom`); the parts at `False`
@@ -283,7 +285,8 @@ def soft_why(dn, n, out):
     """Why `softForm true dn n` is false: the clauses that fail, each named by its node."""
     t = n[0]
     if t == 'n2':
-        if n[3] is None: out.add('an indirect call')
+        # track K47: the indirect call is of the shape (it was the reason 'an indirect call'); its parts are walked
+        if n[3] is None: pass
         elif n[3][0] != 0: out.add('a memo-keyed call')
         elif not (n[1] == ('n0', 1) and n[2][0] == 'n1'): out.add('a call not of the form [%2 [%0 1] [%1 f]]')
         if not is_tail(n):
