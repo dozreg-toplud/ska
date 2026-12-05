@@ -1879,6 +1879,31 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE SOFT CLASS HOLDS A CALL UNDER EVERY GOAL, `%5`, AND THE TEST OF A `%6` (track K38,
+  2026-12-05, `reports-2026-12-05/track-K38.md`; its section 9 is the table of `+run` cases with
+  no link at a soft map, the plan of the tracks after it).  Aim 1 was static only (the run side
+  had the call under every goal since K27 / K34): `softForm` admits the call at either flag and
+  the flag `true` now means "not under `%next`" (`tailNoSix` deleted); `softChain_bells` holds
+  for any nomm; `SoftCallStat` asks `SofIsTest` and no value of `sof`; the soft disjunct of
+  `OneTabCls` no longer asks `sof = true`, so the leaf `oneOut` is WEAKER; `SoftChainOk2`'s call
+  clause is `SoftCallOk ∧ env.cod b = some (env.pure b)`.  Aim 2: `%5` once on `M : RunSt` with
+  the head a parameter (`Compiler/CompRunStFive.lean`: `linkM_five`, `res_fiveM`, `runLCS2_n5`
+  at every goal, `linkS_fiveHead`); `comp_run_softChain2` at `dn = true` on every goal that is
+  not `%next` (hypothesis `dn = true → goal ≠ %next`, was `= %done`); `linkM_six` asks the test's
+  result through `ResAt` at `%pick` goals only, the old statements are instances.  Counts of
+  `cov.py` on `all`, outside, after K37 → after K38: `OneStat` 21 → 13 of 496, `MemDoneStat`
+  129 → 79 of 554, `SweepStat` 0 of 1,768, `OneTabCls` 62 → 36 of 1,651.  `%5` matters almost
+  only as the test of a `%6` (109 of 119).  NOT DONE, first blockers: `%5`, `%3`, `%4` under
+  `%next`: `+collapse-lazy-atom` has no link at a soft block (`cla_gate` calls `comp_crash_need`
+  at `KernSoft.out`); `%3`, `%4`: no `M : RunSt` text; `%6` under `%next`: `+soft-fork`, `+leap`
+  have no link at a soft map.  Left by member pairs needing it (of 79): `%6` under `%next` 59,
+  `%3` under `%pick` 45, `%5` under `%next` 33, the unsafe clue of a dropped cell-tag hint 28
+  (the link `crxts_n11d_drop` exists, it is not a clause), `%mean` computed 14, `%4` under
+  `%next` 11, `%mean` constant 8, `%3` under `%next` 7, `%2` with a memo key 3, `%2` indirect 2.
+  HOUSEKEEPING: `cr5_brA` stands beside the generated `cr5_br`, which asks `x.NoSoft` at every
+  goal though only `%next` reads the soft map (the cure is in the generator's source).  THE
+  COUNTS ARE NOT THE GOAL (the user, 2026-12-05): the class must end as every nomm; they serve
+  as inputs to execute a case on and as a check of the class condition.
 - THE SOFT CLASS HAS `%6` UNDER `%done`; THE MEASURE AGAINST X8'S GROUPS (track K37, 2026-12-05,
   `reports-2026-12-05/track-K37.md`).  Proved: the pill's `%6` case of `+run` at ANY soft map,
   stated once on `M : RunSt` (`Compiler.linkM_six`, `res_sixM`, new file
