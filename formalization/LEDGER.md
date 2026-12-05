@@ -1879,6 +1879,32 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- EACH CLASS AT EVERY REACHED PAIR FROM THE MODEL'S TOTALITY (track K54, 2026-12-05,
+  `reports-2026-12-05/track-K54.md`; its section 5 is THE M2 LIST, the totality statements
+  the classes and leaves read).  No class, no leaf, no invariant changed; `full17_top`
+  unchanged; the four counts on `all` stay 0 (`gate.sh k54b`).
+  (1) `low` at the table is a theorem (`Glue.nestLow_tab`, from `CodeClosed`, `InfoCalls`,
+  `TrapCalls`, `SccsIs`, `SccsClosedM`, `HtRank`, `HtScc`); the field stays in the generic
+  record.  The instances: `codeOf_inl_tab`, `rsClsF_of_from` (at the sweep's `envSw`),
+  `sweepOK_of_low`.
+  (2) `SofIsTest` AT A MEMBER'S KEYLESS CALL TO A MEMBER (K53's F.2) IS TRUE.  Hoon: every
+  compile of a member puts its `sure.cache` entry (3558), and the final pass puts back `u.was`
+  (3556), so the test (3997 to 4008) reads the entry the sweeps left.  EXECUTED FIRST: the
+  sure need read = the final entry at 77 of 77 such calls on `mutsoft`, `mutual`, `zero`,
+  `call` (one scratch run, not a registered evaluation) and 1,458 of 1,458 on `all`.  Proved
+  on the model: `final_pass_sure`, `sofIsTest_done` (replaces `sofIsTest_done_below`),
+  `sofIsTest_envOf`.
+  (3) THE SUMMARY THEOREMS `Glue.memDoneStat_of_states`, `Glue.sweepStat_of_states` (with
+  K53's `oneCls_of_states`): generic, NOT yet instantiated at the table's witnesses.  Left
+  besides M2: `MemDoneStat` has the premise `hsure` (the state's `sure` entry of a member is
+  the callers'), which holds at the states of the final pass, while `LoopOwn.doneCall` is
+  quantified over every state (track K55 restricts the leaf).
+  (4) FINDING, not a false conjunct: THE CLASSES ASK THE MODEL'S NEED AT CALLEES THE PILL
+  NEVER COMPILES: a dropped call (the drop test, Hoon 3964, precedes `+callee-need`, 3986) and
+  a cell memo key in a sweep (`SweepStat.run` has no `memoNeed` yet).  7 calls to 5 callees
+  on the new sets, none on `all`.  So the loop's totality at those callees cannot come from
+  the pill's run.  The twin `cov.py` read `D c` as an `nary.cache` entry and counted them
+  outside; fixed (inside, with a NOT EVALUATED note).
 - THE STATIC CONJUNCTS OF THE FOUR CLASSES (track K53, 2026-12-05,
   `reports-2026-12-05/track-K53.md`; its sections 3 and 6 say what is left per class).  No
   finding; the four counts stay 0 (`gate.sh k53a`); `full17_top` unchanged.
