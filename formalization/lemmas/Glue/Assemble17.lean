@@ -333,3 +333,26 @@ theorem gap17_plainH (Ar : ArmsP) (D : CompData FinMap (TreapMap mugF) Noun Noun
 end Glue
 end SkaModel
 end Formalization
+
+/-! The statements that take (R) in place of `hO : OptRing Ar` since track O3 (2026-12-05). -/
+#check @Formalization.SkaModel.Glue.unaryAtR_of
+#check @Formalization.SkaModel.Glue.CompLeaves16
+#check @Formalization.SkaModel.Glue.refN_refDHR
+#check @Formalization.SkaModel.Glue.contractR_of
+#check @Formalization.SkaModel.Glue.compHypOnR_of
+#check @Formalization.SkaModel.Glue.refR_sameO_of_ref0
+#check @Formalization.SkaModel.Glue.refR_jets_moves
+#check @Formalization.SkaModel.Glue.stable16_of
+#check @Formalization.SkaModel.Glue.refS_jets_moves
+#check @Formalization.SkaModel.Glue.pokeStateS
+#check @Formalization.SkaModel.Glue.compHypS
+#check @Formalization.SkaModel.Glue.unaryAtS_of
+#check @Formalization.SkaModel.Glue.pokeState17
+#check @Formalization.SkaModel.Glue.gap17
+#print axioms Formalization.SkaModel.Glue.unaryAtR_of
+#print axioms Formalization.SkaModel.Glue.contractR_of
+#print axioms Formalization.SkaModel.Glue.compHypOnR_of
+#print axioms Formalization.SkaModel.Glue.stable16_of
+#print axioms Formalization.SkaModel.Glue.compHypS
+#print axioms Formalization.SkaModel.Glue.pokeStateS
+#print axioms Formalization.SkaModel.Glue.gap17
