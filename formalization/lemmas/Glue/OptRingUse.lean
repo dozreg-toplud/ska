@@ -11,8 +11,8 @@ optimizer, from two facts of ONE side of the pair: it is in `OptTotal` and it ha
 * `sameO_of_total`: the drop-in for a pair `(s, s')` (uses 1 and 2: `Assemble16.unaryAtR_of`,
   `RefSideR.contractR_of`, where `s'` is the reference form).
 * `sameO_of_ref`: two straights each `RingSameN` to one third (use 3).
-* `refR_sameO_of_total`: `LeafStable.refR_sameO_of_ref0` with `hO` replaced by the three facts
-  of the `ref0` form.
+* `refR_sameO_of_total`: `LeafStable.refR_sameO_of_ref0` with `hO` replaced by two facts of
+  the `ref0` form (`NoLti`, `OptTotal`).
 
 `hop : Ar.optimize = optimizeP` is `rfl` at `ArP` (`Glue/Instance17.lean`) and is the field
 `optimize` of the route records (`Glue/Assemble13.lean`, `Assemble14.lean`).
@@ -43,10 +43,10 @@ theorem refR_sameO_of_total {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) No
     (hop : Ar.optimize = optimizeP) {L L' : LongB FinMap} {j h j' h' : Noun} (hK : InvB libP L)
     (hK' : InvB libP L') {b : Bell} {m : Bool} (he : ref0 D L j h b m = ref0 D L' j' h' b m)
     {x : Straight (TreapMap mugF)} (hx : refR D L j h b m = some x)
-    (h0 : ∀ s0, ref0 D L j h b m = some s0 → RingUniform s0 ∧ NoLti s0.blocks ∧ OptTotal s0) :
+    (h0 : ∀ s0, ref0 D L j h b m = some s0 → NoLti s0.blocks ∧ OptTotal s0) :
     ∃ x', refR D L' j' h' b m = some x' ∧ SameO Ar x x' := by
-  obtain ⟨x', s0, e1, e0, hu, hu', hs, hs'⟩ := refR_some_of_ref0 hK hK' he hx
-  obtain ⟨u0, l0, t0⟩ := h0 s0 e0
+  obtain ⟨x', s0, e1, e0, hu, hu', u0, hs, hs'⟩ := refR_some_of_ref0 hK hK' he hx
+  obtain ⟨l0, t0⟩ := h0 s0 e0
   exact ⟨x', e1, sameO_of_ref hop hu hu' u0 hs hs' l0 t0⟩
 
 end Glue
