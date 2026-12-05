@@ -1,7 +1,8 @@
 import lemmas.Compiler.CompRunHintD
+import lemmas.Compiler.CompRunHintMeanP
 import lemmas.Compiler.CompRunStSix
 
-/-! # The dropped cell-tag hint on a run state, from its parts (track K43)
+/-! # Hints on a run state, from their parts (track K43): the dropped cell-tag hint, the constant `%mean`
 
 `[11 [tag h] q]` whose tag is not `hint-dynamic`: `+run` runs `q` under the goal of the whole and,
 where the clue `h` is not `safe-nomm`, `+past`, the clue under `[%next bunt then]`, `+copy`
@@ -16,7 +17,9 @@ where the clue `h` is not `safe-nomm`, `+past`, the clue under `[%next bunt then
 
 The T twin is `partH_n11d_nd` (`CompRunHintD.lean`, against `PartRTR` at every goal): the same proof
 without the state.  It is kept (it is used by the hint class of the T side); this statement at `MT`
-gives its link and result. -/
+gives its link and result.
+
+* `cmRest_of`, `res_cmFrom`: `%mean` with a constant (second section). -/
 
 namespace Formalization
 namespace Compiler
@@ -83,8 +86,73 @@ theorem linkM_n11d_nd (M : RunSt) (h7 : slot? 7 ctx = some compK)
         exact R0.2.2.2 r e
       · exact Or.inl (Nat.le_trans R0.1 e)
 
+/-! ## `%mean` with a constant, from parts (track K43)
+
+The pill link on any run state is `comp_run_mean_no` (K31), whose premise `CmRest` asks the links of
+`q` and of the trap `p` at the states the run reaches; `cm_steps` gives the invariant at those
+states.  Here, as `cdRest_of` / `res_cdFrom` do for the kept `%11` (`CompRunHintKP.lean`): the
+premise from the parts, and what the text returns.  The T twin is `partH_mean_no`
+(`CompRunHintMeanP.lean`): the same two proofs at `MT`. -/
+
+/-- **What the part from the run of `q` takes, from parts on `M`**: the links of `q` and of the
+trap `p` on every goal with the invariant and what they return give `CmRest` at the state after
+`+past-if` and the epilogue (`cm_steps`). -/
+theorem cmRest_of {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+    {p q : Nomm} {n body : Noun} {region : List Nat}
+    (Ql : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y q goal region s) (Qr : ResM M (R q) region)
+    (Pl : ∀ goal s, GInv (M.g s) goal → LinkM M R ctx X Y p goal region s) (Pr : ResM M (R p) region)
+    {goal : CGoalL CSet} {s : M.σ} {g1 g2 : Gen (TreapMap mugF)} {nex0 nex1 : NextL CSet} (hi : GInv (M.g s) goal)
+    (e0 : simpleNextL goal (M.g s) = some (nex0, g1)) (e1 : pastIfL snd nex0 q region g1 = some (nex1, g2)) :
+    CmRest M R ctx X Y p q n body region Need.none nex1.laz g2.bo (M.up s (cfEmitG (cmEpil n body nex1.th) g2)) := by
+  obtain ⟨iq, K⟩ := cm_steps (n := n) (body := body) Qr Pr hi e0 e1 _ (M.g_up _ _)
+  exact ⟨Ql _ _ iq, fun n1 t5 n2 g6 e3 e4 => Pl _ _ (K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).1,
+    fun n1 t5 n2 g6 n3 t8 e3 e4 e5 => ((K n1 t5 n2 g6 e3 e4 _ (M.g_up _ _)).2 n3 t8 e5).1⟩
+
+/-- **What the constant `%mean` returns, on any run state**: the text of the case (`+simple-next`,
+then `cmFrom`) over run functions `R q`, `R p` that return `GRes` returns `GRes` on every goal with
+the invariant. -/
+theorem res_cmFrom {M : RunSt} {R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)} {snd : Nomm → NeedOrd → Bool}
+    {p q : Nomm} {n body : Noun} {region : List Nat}
+    (Qr : ResM M (R q) region) (Pr : ResM M (R p) region) :
+    ResM M (fun goal region => M.lift (simpleNextL goal) >>= cmFrom M R snd p q n body Need.none region) region := by
+  intro goal s nex s' hi he
+  obtain ⟨nex0, t1, e0, he⟩ := RunSt.bind_some he
+  replace e0 := RunSt.lift_some e0
+  simp only [cmFrom] at he
+  obtain ⟨nex1, t2, e1, he⟩ := RunSt.bind_some he
+  replace e1 := RunSt.lift_some e1
+  obtain ⟨epil, t4, e3, he⟩ := RunSt.bind_some he
+  replace e3 := RunSt.lift_some e3
+  rw [cf_emit_g] at e3
+  simp only [Option.some.injEq, Prod.mk.injEq] at e3
+  obtain ⟨rfl, e3⟩ := e3
+  simp only [cmTail7] at he
+  obtain ⟨n1, t5, e4, he⟩ := RunSt.bind_some he
+  obtain ⟨n2, t6, e5, he⟩ := RunSt.bind_some he
+  replace e5 := RunSt.lift_some e5
+  obtain ⟨prol, t7, e6, he⟩ := RunSt.bind_some he
+  replace e6 := RunSt.lift_some e6
+  rw [cf_emit_g] at e6
+  simp only [Option.some.injEq, Prod.mk.injEq] at e6
+  obtain ⟨rfl, e6⟩ := e6
+  simp only [cmTail11] at he
+  obtain ⟨n3, t8, e7, e8⟩ := RunSt.bind_some he
+  replace e8 := RunSt.lift_some e8
+  obtain ⟨-, K⟩ := cm_steps (n := n) (body := body) Qr Pr hi e0 e1 t4 e3.symm
+  obtain ⟨-, K2⟩ := K n1 t5 n2 (M.g t6) e4 e5 t7 e6.symm
+  obtain ⟨-, i3, i2, nd, d8, l8, b8, rg⟩ := K2 n3 t8 e7
+  obtain ⟨l, b, gi, rs⟩ := copyL_inv i3 i2 nd d8 e8
+  exact ⟨by omega, by omega, gi, fun r hr => by
+    rcases rs r hr with e | e
+    · exact rg r e
+    · left; omega⟩
+
 end Compiler
 end Formalization
 
 #check @Formalization.Compiler.linkM_n11d_nd
 #print axioms Formalization.Compiler.linkM_n11d_nd
+#check @Formalization.Compiler.cmRest_of
+#check @Formalization.Compiler.res_cmFrom
+#print axioms Formalization.Compiler.cmRest_of
+#print axioms Formalization.Compiler.res_cmFrom

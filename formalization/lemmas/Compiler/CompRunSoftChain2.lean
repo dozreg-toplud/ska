@@ -522,7 +522,13 @@ goal).  What the case asks besides is a theorem of the class: `noAx0_softChain` 
 `rid :: region`, so `comp_run_softChain2` holds in every region.
 Track K43, second step: THE CLUE OF A DROPPED CELL-TAG HINT is `safe-nomm` (it is not run) OR A
 MEMBER at the flag `false` (it runs under `[%next bunt then]` after `+past`, then `+copy`:
-`linkM_n11d_nd` at `MS`). -/
+`linkM_n11d_nd` at `MS`).
+Track K43, third step: `%mean` WITH A CONSTANT (`+mean-konst` gives `[~ n]`: the trap's bell is pure
+and its product known) is a member under any goal, where the code entry of the bell is pure,
+`+sound` on `q` and on the trap `p` is `snd`, and `snd p [%none ~]` holds (so `+soft-new` is not
+reached); `q` and the trap at the flag `false` (`comp_run_mean_no` at `MS`, `cmRest_of`,
+`res_cmFrom`).  NOT in the shape `softForm` yet: no static source gives the constant (the soft
+disjunct of `OneStat` asks nothing of a `%mean`). -/
 def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Noun) (E : GenRest → Prop)
     (Y : GenRest → GenRest → Prop) : Bool → Option Nomm → Nomm → Prop
   | _, msup, Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)) => SoftCallOk env cod ctx E msup f b Y ∧
@@ -546,6 +552,9 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       SoftChainOk2 env snd cod ctx E Y false msup q
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y false msup v ∧
       SoftChainOk2 env snd cod ctx E Y false msup q
+  | _, msup, Nomm.mean p b q _ k => (∃ n, meanKonst env b k = some n) ∧ CodePure cod env b ∧
+      SoundAt ctx snd q ∧ SoundAt ctx snd p ∧ snd p NeedOrd.none = true ∧
+      SoftChainOk2 env snd cod ctx E Y false msup p ∧ SoftChainOk2 env snd cod ctx E Y false msup q
   | _, _, Nomm.n0 _ => True
   | _, _, Nomm.n1 _ => True
   | _, _, _ => False
@@ -589,6 +598,7 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), _, msup, ⟨hok, hc⟩ => ⟨⟨hok.1, hc⟩, trivial, trivial⟩
+  | Nomm.mean _ _ _ _ _, _, _, _ => trivial
 
 /-- `+safe-nomm` has no `%10` at all. -/
 theorem noAx0_safe : ∀ (n : Nomm), safeNomm n = true → Bake.NoAx0 n
@@ -638,6 +648,8 @@ theorem noAx0_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod c
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), _, msup, _ => ⟨trivial, trivial⟩
+  | Nomm.mean p _ q _ _, _, msup, ⟨_, _, _, _, _, hp, hq⟩ =>
+    ⟨noAx0_softChain p false msup hp, noAx0_softChain q false msup hq⟩
 
 /-- A lifted run in the soft monad: its result on the `Gen`. -/
 theorem liftS_some {α : Type} {m : CM (TreapMap mugF) α} {gs gs1 : GenSf (TreapMap mugF)} {a : α}
@@ -812,6 +824,22 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
       (linkM_S.1 (linkM_ten MS (yOkM_S (hYS msup)) h7 hcode env.cod _ _ a ha v q region V Q goal gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n10] at h
     exact res_tenM ha V.res Q.res goal gs nex gs1 hi h
+  | Nomm.mean p b q body k, dn, msup, ⟨⟨n, hk⟩, hcd, hsq, hs, hsp, hp, hq⟩, goal, hg, region => by
+    -- track K43: `%mean` with a constant (`comp_run_mean_no` at `MS`; `CmRest` from the parts, `cmRest_of`)
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS p false msup hp goal' (fun e => by cases e) region
+    have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS q false msup hq goal' (fun e => by cases e) region
+    have Qr : ResM MS (runLCS2 env snd msup q) region := fun goal' gs nex gs' hi e => (IHq goal').2 gs nex gs' hi e
+    have Pr : ResM MS (runLCS2 env snd msup p) region := fun goal' gs nex gs' hi e => (IHp goal').2 gs nex gs' hi e
+    have e : ∀ gs : GenSf (TreapMap mugF),
+        runLCS2 (S := CSet) (Map := TreapMap mugF) env snd msup (Nomm.mean p b q body k) goal region gs
+          = (MS.lift (simpleNextL goal) >>= cmFrom MS (runLCS2 env snd msup) snd p q n body Need.none region) gs :=
+      fun gs => by simp only [runLCS2, hk, hsp, if_true]; rfl
+    refine ⟨fun gs hi => comp_run_mean_no MS h7 hcode env (R := runLCS2 env snd msup) snd (X := XN E msup)
+      (fun hX => Or.inr hX.2.1) p q b body k n goal region gs hk hcd (e gs) hsq hs hsp (yOkM_S (hYS msup))
+      (fun nex4 g1 nex5 g2 e0 e1 => cmRest_of (M := MS) (fun goal' gs' hi' => (IHq goal').1 gs' hi') Qr
+        (fun goal' gs' hi' => (IHp goal').1 gs' hi') Pr hi e0 e1), fun gs nex gs1 hi h' => ?_⟩
+    rw [e gs] at h'
+    exact res_cmFrom Qr Pr goal gs nex gs1 hi h'
   | Nomm.n0 ax, dn, msup, _, goal, hg, region =>
     ⟨fun gs hi => crxts_n0 h7 env snd msup (hYS msup).refl ax goal region gs
         (fun laz th e => by subst e; exact crInvL_lok (crInvL_of_gInv hi) 0),
