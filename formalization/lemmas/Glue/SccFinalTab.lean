@@ -211,6 +211,121 @@ theorem fin_of_m2 (cf : Nat) {F : FinData} {X : LongB FinMap → Prop}
     SccFinal ArP F fun st => I17 st ∧ X st.long :=
   sccFinal_of_m2 rfl rfl cf (fun st hi => ⟨hi.1.2.good8.good7.good6, hi.1.2.hot⟩) hleft
 
+/-! ## The field `cache` (aim 2): from `FinW` pairs to `CacheOKR` -/
+
+/-- **`CacheOKR` OF A CACHE WHOSE NEW PAIRS ARE THE SOFT MODEL'S** (track K57, aim 2; the half
+`scc_DOf` has for `+compile-scc`, at any two caches): at a state of `J`, if every straight of the
+new `mono.cache` is an old one or the reference's up to `SameO` (`hmono`), and every straight of the
+new `nary.cache` is an old one or `finishLFCS2` at data `F` admits (`hnary`: the right disjunct of
+`SccFinal.nary`, the noun-free form of `FinW`), then `CacheOKR` at `refS D` moves from the old cache
+to the new one, given `D` is the fixed point of `F` (`DFix`) and the soft model agrees with the ring
+reference (`SoftAgree`), BOTH AT `J`.  The pairs of `FinW` are `softR D` by `DFix` (the four lines
+of `sccWrites_softR`), then `writesLe_softR`. -/
+theorem cacheOKR_of_writes {Ar : ArmsP} {D : CompData FinMap (TreapMap mugF) Noun Noun} {F : FinData}
+    {J : PSt → Prop} (hD : DFix D F J) (hE : SoftAgree Ar D J) {st : PSt} (hj : J st)
+    {c c' : Cache FinMap (TreapMap mugF) (Noun × Noun)}
+    (hmono : ∀ b s, Treap.get c'.mono b = some s → Treap.get c.mono b = some s ∨
+      ∃ s', refS D st.long st.jets st.hot b true = some s' ∧ SameO Ar s s')
+    (hnary : ∀ b' s, Treap.get c'.nary b' = some s → Treap.get c.nary b' = some s ∨
+      ∃ env nm ord pes cape data, F st b' env nm ord pes ∧ b'.less = Sock.mk cape data ∧
+        (realOf st.long.code b').isSome ∧
+        Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s)
+    (hok : CacheOKR Ar (refS D) st.long st.jets st.hot c) : CacheOKR Ar (refS D) st.long st.jets st.hot c' := by
+  refine ⟨fun b s h => ?_, fun b' s h => ?_⟩
+  · rcases hmono b s h with h1 | h1
+    · exact hok.1 b s h1
+    · exact h1
+  · rcases hnary b' s h with h1 | ⟨env, nm, ord, pes, cape, data, hf, hl, hr, hfin⟩
+    · exact hok.2 b' s h1
+    · refine writesLe_softR hE st b' s hj ?_
+      have e := hD st b' env nm ord pes cape data hj hf hl
+      obtain ⟨x, hx⟩ := Option.isSome_iff_exists.1 hr
+      simp only [softR, Bool.false_eq_true, if_false, hl, hx, Option.bind_some]
+      exact e.trans hfin
+
+/-- **PILL LINK, NAMED, NOT PROVED, NOT EXECUTED BY THIS TRACK (what the field `cache` lacks)**: at
+a pair where the field `cache` of `FinTabOK` is asked, the cache `+compile-unary` returns holds, in
+`mono.cache`, old straights or the reference's up to `SameO`, and in `nary.cache` old straights or
+`finishLFCS2` at data `F` admits.  PROVED OF IT: the part of the run that is the gate
+`+compile-scc-in` on the key's SCC (`sccRet_finW`: `mono.cache` unchanged, every pair of the returned
+`nary.cache` old or a `FinW`).  NOT PROVED: the same of the mono run `+run` on the key's nomm that
+follows (its `+callee-need` compiles the callees' SCCs), because K's record of that run
+(`GateRest8`, `unaryCache_of_gate8`) is stated at the kind `Noun` (`CacheDec`); with the kind as a
+parameter there, the tower `cCBelowD_of_tableDS` at `nestKindOf F st NARY MONO` (the `hbel` inside
+`sccRet_of_leaves`) gives it.  And the one new `mono.cache` entry is the key's mono form
+(`unaryOutR_of_gate8`). -/
+def UnaryWrites (T : FinTab) (F : FinData) (X : LongB FinMap → Prop) : Prop :=
+  ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
+    UnaryRun ArP st b → FinMap.get st.long.code b = some e →
+    ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+    (∀ b' s, Treap.get r.2.mono b' = some s → Treap.get st.cache.mono b' = some s ∨
+      ∃ s', refS (DOf T) st.long st.jets st.hot b' true = some s' ∧ SameO ArP s s') ∧
+    ∀ b' s, Treap.get r.2.nary b' = some s → Treap.get st.cache.nary b' = some s ∨
+      ∃ env nm ord pes cape data, F st b' env nm ord pes ∧ b'.less = Sock.mk cape data ∧
+        (realOf st.long.code b').isSome ∧
+        Comp.finishLFCS2 (S := CSet) (Map := TreapMap mugF) env (snP st.long) TreapMap.tap nm ord cape
+          (fun n => Comp.bakeNeed n (Sock.mk cape data)) (pes.map fun np => (b', np)) = some s
+
+/-- **THE FIELD `cache` OF `FinTabOK`** (word for word) from the link `UnaryWrites`, `DFix` and
+`SoftAgree` at a state predicate `J`, and `hJ`: `J` holds at the pairs where the field is asked.
+NOTE ON `J`: the fields `fix` and `agree` of `FinTabOK` (so `dFix_DOf`) are stated at the states of
+`I17`, and a pair of the field `cache` is a `UnaryRun` pair, whose state is NOT a state of `I17` (the
+state after `+scc-of`, or the mid state of a `%full` poke): `hJ` at `J := fun st => I17 st ∧ X st.long`
+is not available, so the route "then `dFix_DOf` / `hT.agree` as `scc_DOf`" needs `fix` and `agree`
+at the `UnaryRun` states (report, section 3). -/
+theorem cache_of_writes {T : FinTab} {F : FinData} {X : LongB FinMap → Prop} {J : PSt → Prop}
+    (hD : DFix (DOf T) F J) (hE : SoftAgree ArP (DOf T) J)
+    (hJ : ∀ (st : PSt) b, X st.long → PGood6 OptTotal st → st.hot = A 0 → UnaryRun ArP st b → J st)
+    (hW : UnaryWrites T F X) :
+    ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
+      UnaryRun ArP st b → FinMap.get st.long.code b = some e →
+      ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+      CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
+      CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2 :=
+  fun st b e r hX hg hh hrun he hr hok =>
+    cacheOKR_of_writes hD hE (hJ st b hX hg hh hrun) (hW st b e r hX hg hh hrun he hr).1
+      (hW st b e r hX hg hh hrun he hr).2 hok
+
+/-- The statement of `cache_of_writes` IS the field `cache` of `FinTabOK` (a record with that field
+takes it as it stands). -/
+example {T : FinTab} {F : FinData} {FM : MonoClassH} {FN : NaryClass} {X : LongB FinMap → Prop}
+    (hT : FinTabOK T F FM FN X) :
+    ∀ (st : PSt) b (e : VarEntry FinMap) r, X st.long → PGood6 OptTotal st → st.hot = A 0 →
+      UnaryRun ArP st b → FinMap.get st.long.code b = some e →
+      ArP.compileUnary b (sccSet st.long.code b) st.long st.jets st.hot st.cache = some r →
+      CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot st.cache →
+      CacheOKR ArP (refS (DOf T)) st.long st.jets st.hot r.2 := hT.cache
+
+#check @cacheOKR_of_writes
+#check @UnaryWrites
+#check @cache_of_writes
+#print axioms cacheOKR_of_writes
+#print axioms cache_of_writes
+-- the statements this track changed or added in `Glue/GateTableLeaves.lean`, `Glue/LeavesOfM2.lean`, `Glue/OneStatTab.lean`
+#check @TableLeaves
+#check @GateLeaves
+#check @oneTab_facts
+#check @oneCalleeS_tab
+#check @oneCalleeS_of_leaves
+#check @table_of_leaves
+#check @oneS_csi
+#check @kindLeafAt_oneRun
+#check @sccRet_of_oneCalleeS
+#check @gateSt_good
+#check @kindLeafAt_tabOne
+#check @sccRet_of_leaves
+#check @gateRestAt_of_leaves
+#check @oneOut_of_m2
+#check @tableLeaves_of_m2
+#print axioms oneS_csi
+#print axioms kindLeafAt_oneRun
+#print axioms sccRet_of_oneCalleeS
+#print axioms gateSt_good
+#print axioms kindLeafAt_tabOne
+#print axioms sccRet_of_leaves
+#print axioms gateRestAt_of_leaves
+#print axioms tableLeaves_of_m2
 #check @sccGate_of_ret
 #check @OneFData
 #check @sccRet_finW
