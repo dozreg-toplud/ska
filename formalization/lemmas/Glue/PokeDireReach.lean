@@ -2,6 +2,7 @@ import lemmas.Glue.UnaryGate8
 import lemmas.Compiler.PokeLinkFastKeep
 import lemmas.Compiler.CompSccMiss
 import lemmas.Compiler.PokeLinkHotTop
+import lemmas.Compiler.OptRingLink
 
 /-!
 # The interpreter's own `%dire` at a reached state (track P, README Gaps 23)
@@ -900,8 +901,10 @@ theorem pokeDire_of {Ar : ArmsP} {env : Env Noun} {jet : Noun → Noun → (Bell
   exact (direStep9 hR (fun _ _ h => h) hGR hFL hD hc.2.2 hg b m (fun q hq => ⟨st, q, Or.inl hc.2.2, hq, rfl⟩)).1
 
 /-- **The gap of the two class leaves `unaryKeeps` / `naryCls`, as ONE statement** (P13,
-2026-12-01; owner H, beside `OptRing`): THE CLASS `OptTotal` DOES NOT READ THE RINGS.  NOT
-proved, and not a hypothesis of anything yet.
+2026-12-01; owner H, beside `OptRing`): THE CLASS `OptTotal` DOES NOT READ THE RINGS.
+PROVED (track O1, 2026-12-05): `optTotalRing_holds` below, with ONE MORE PREMISE in the statement,
+`NoLti s'.blocks` (the pill link `opt_gate_alias` asks it of its input and `OptTotal` does not
+carry it; every compiled form has it).  Not a hypothesis of anything yet.
 
 What the tree proves of `+optimize` returning: `optTotal_of_inv` (`StInv`, `DInvR`, `ReadsIn` of
 the blocks, H's `gateTotalN`), reached from the compile only for the RAW, RING-FREE forms: the
@@ -916,18 +919,42 @@ the cache is in `OptTotal`" stand (a) this statement, and (b) the raw tie `Cache
 (`Glue/PokeOnR.lean`) in place of `CacheOKR` for the `nary` entries a gate adds (`SameO` does
 not carry totality: `optimizeP` is the identity where the pill crashes).
 
-First blocker of (a): no theorem moves the pill's `+optimize` (nor `optimizeF`) across
-`RingSame`; H's `OptRing`, its sibling on the products, is itself a leaf
-(`CompLeaves16.optRing`).  The pill half (`+optimize` returns on every straight of `mono` and
-`nary`, ring code included) is checked on the real compiler (`tools/hoon/direoff.hoon`,
-`plantcache.hoon`). -/
+The proof: `Compiler.optTotal_ringSame` (`Compiler/OptRingLink.lean`), which is statement (M)
+of the model (`Opt.optimizeF_ringSame`: every pass commutes with re-ringing; uniformity is read
+by `+remove-useless-branching` only) with the pill link on the other straight.  `optTotal_ring`
+is the full statement (R): the class, `RingSameN` of the two outputs of `optimizeP`, and
+uniformity of both. -/
 def OptTotalRing : Prop :=
-  ∀ s s' : Straight (TreapMap mugF), RingUniform s → RingUniform s' → RingSameN s s' → OptTotal s' → OptTotal s
+  ∀ s s' : Straight (TreapMap mugF), RingUniform s → RingUniform s' → RingSameN s s' → NoLti s'.blocks →
+    OptTotal s' → OptTotal s
 
-/-- Under `OptTotalRing` the class is the same on both sides of a ring change. -/
-theorem optTotal_ring_iff (h : OptTotalRing) {s s' : Straight (TreapMap mugF)} (hu : RingUniform s)
-    (hu' : RingUniform s') (hs : RingSameN s s') : OptTotal s ↔ OptTotal s' :=
-  ⟨h s' s hu' hu (ringSameN_symm hs), h s s' hu hu' hs⟩
+/-- A straight has uniform rings exactly when re-ringing by some ring function fixes its
+blocks. -/
+theorem ringUniform_iff_mr {s : Straight (TreapMap mugF)} :
+    RingUniform s ↔ ∃ rg, Opt.MR rg s.blocks s.blocks :=
+  ⟨fun ⟨rg, h⟩ => ⟨rg, Opt.mr_self_iff.2 h⟩, fun ⟨rg, h⟩ => ⟨rg, Opt.mr_self_iff.1 h⟩⟩
+
+/-- **Statement (R)**: on two straights with uniform rings that are `RingSameN`, where the second
+has no `%lti` end and is in `OptTotal`, the first is in `OptTotal`, the two outputs of the pill's
+`+optimize` are `RingSameN`, and both outputs have uniform rings. -/
+theorem optTotal_ring {s s' : Straight (TreapMap mugF)} (hu : RingUniform s) (hu' : RingUniform s')
+    (hs : RingSameN s s') (hl : NoLti s'.blocks) (ht : OptTotal s') :
+    OptTotal s ∧ RingSameN (optimizeP s) (optimizeP s') ∧ RingUniform (optimizeP s) ∧
+      RingUniform (optimizeP s') := by
+  obtain ⟨rg, h1⟩ := ringUniform_iff_mr.1 hu
+  obtain ⟨rg', h2⟩ := ringUniform_iff_mr.1 hu'
+  obtain ⟨t, r1, r2, r3, r4, r5⟩ := optTotal_ringSame h1 h2 hs.1 hs.2.1 hs.2.2 hl ht
+  exact ⟨t, ⟨r1, r2, r3⟩, ringUniform_iff_mr.2 ⟨rg, r4⟩, ringUniform_iff_mr.2 ⟨rg', r5⟩⟩
+
+/-- **`OptTotalRing` holds.** -/
+theorem optTotalRing_holds : OptTotalRing := fun _ _ hu hu' hs hl ht => (optTotal_ring hu hu' hs hl ht).1
+
+/-- The class is the same on both sides of a ring change (no `%lti` on either side: one side's
+gives the other's, `noLti_ringSame`). -/
+theorem optTotal_ring_iff {s s' : Straight (TreapMap mugF)} (hu : RingUniform s)
+    (hu' : RingUniform s') (hs : RingSameN s s') (hl : NoLti s'.blocks) : OptTotal s ↔ OptTotal s' :=
+  ⟨optTotalRing_holds s' s hu' hu (ringSameN_symm hs) (noLti_ringSame hs.1 hl),
+    optTotalRing_holds s s' hu hu' hs hl⟩
 
 end Glue
 end SkaModel
@@ -976,3 +1003,10 @@ open Formalization SkaModel Glue in
 #print axioms Glue.direStep9
 open Formalization SkaModel Glue in
 #print axioms Glue.fullStep9
+-- O1 (2026-12-05): `OptTotalRing` (restated with `NoLti`) proved, statement (R)
+#check @Formalization.SkaModel.Glue.OptTotalRing
+#check @Formalization.SkaModel.Glue.optTotal_ring
+#check @Formalization.SkaModel.Glue.optTotalRing_holds
+#check @Formalization.SkaModel.Glue.optTotal_ring_iff
+#print axioms Formalization.SkaModel.Glue.optTotal_ring
+#print axioms Formalization.SkaModel.Glue.optTotalRing_holds
