@@ -1,0 +1,108 @@
+# aliasfold.py tools/hoon/rawinvdump.txt: the straights with a jump argument outside DEF (see the docstring)
+# index n-args blocks | bad blocks: label(side>target: registers) reachable live behind-a-folded-test
+  12 1   25 | 3(0>0: 3) False False yes | ReadsIn True, twin True
+  26 11  371 | 131(0>0: 51) False False yes; 471(0>0: 52) False False yes; 473(0>0: 52) False False yes | ReadsIn True, twin True
+  29 2   27 | 12(0>0: 8) False False yes | ReadsIn True, twin True
+  35 1   31 | 12(0>0: 7) False False yes; 58(0>0: 17) False False yes | ReadsIn True, twin True
+  54 2   24 | 8(0>0: 4) False False yes | ReadsIn True, twin True
+  80 1   15 | 3(0>0: 2) False False yes | ReadsIn True, twin True
+  82 2   28 | 16(0>0: 8) False False yes | ReadsIn True, twin True
+ 107 3  195 | 103(0>0: 38) False False yes; 206(0>0: 57) True False yes; 220(0>0: 61) True False yes; 238(0>0: 65) True False yes | ReadsIn False, twin True
+ 129 3  195 | 109(0>0: 38) False False yes; 212(0>0: 57) True False yes; 226(0>0: 61) True False yes; 244(0>0: 65) True False yes | ReadsIn False, twin True
+ 154 12  322 | 73(0>0: 181) False False yes; 206(0>0: 197) False False yes | ReadsIn True, twin True
+ 171 3   48 | 97(0>0: 34) False False yes | ReadsIn True, twin True
+ 182 3   67 | 143(0>0: 51) False False yes | ReadsIn True, twin True
+ 204 2   41 | 101(0>0: 32) False False yes | ReadsIn True, twin True
+ 209 13  288 | 53(0>0: 61) False False yes; 109(0>0: 97) False False yes | ReadsIn True, twin True
+ 213 2   27 | 8(0>0: 4) False False yes | ReadsIn True, twin True
+ 220 3  195 | 103(0>0: 38) False False yes; 206(0>0: 57) True False yes; 220(0>0: 61) True False yes; 238(0>0: 65) True False yes | ReadsIn False, twin True
+ 224 6   30 | 8(0>0: 8) False False yes; 11(0>0: 10) False False yes; 14(0>0: 10) False False yes; 36(0>0: 8) False False yes | ReadsIn True, twin True
+ 226 1   62 | 133(0>0: 37) False False yes | ReadsIn True, twin True
+ 232 10   21 | 18(0>0: 17) False False yes | ReadsIn True, twin True
+ 245 10  107 | 51(0>0: 20) False False yes | ReadsIn True, twin True
+ 250 1   24 | 12(0>0: 7) False False yes | ReadsIn True, twin True
+ 270 12  203 | 56(0>0: 45) False False yes | ReadsIn True, twin True
+ 288 3   79 | 23(0>0: 14) False False yes; 136(0>0: 38) False False yes; 191(0>0: 48) False False yes | ReadsIn True, twin True
+ 298 12  198 | 71(0>0: 53) False False yes | ReadsIn True, twin True
+ 305 1   74 | 8(0>0: 7) False False yes; 13(0>0: 11) False False yes; 103(0>0: 7) False False yes | ReadsIn True, twin True
+ 308 8   38 | 6(0>0: 15) False False yes; 9(0>0: 15) False False yes | ReadsIn True, twin True
+ 318 1   22 | 3(0>0: 2) False False yes | ReadsIn True, twin True
+ 332 13   88 | 71(0>0: 44) True False yes; 86(0>0: 48) True False yes; 128(0>0: 74) False False yes | ReadsIn False, twin True
+ 340 3  175 | 71(0>0: 31) False False yes; 174(0>0: 50) True False yes; 188(0>0: 54) True False yes; 198(0>0: 58) True False yes | ReadsIn False, twin True
+ 362 3  195 | 109(0>0: 38) False False yes; 212(0>0: 57) True False yes; 226(0>0: 61) True False yes; 244(0>0: 65) True False yes | ReadsIn False, twin True
+ 364 2   21 | 9(0>0: 5) False False yes | ReadsIn True, twin True
+ 371 4   33 | 7(0>0: 9) False False yes | ReadsIn True, twin True
+ 381 3  175 | 71(0>0: 31) False False yes; 174(0>0: 50) True False yes; 188(0>0: 54) True False yes; 198(0>0: 58) True False yes | ReadsIn False, twin True
+ 387 3  175 | 71(0>0: 31) False False yes; 174(0>0: 50) True False yes; 188(0>0: 54) True False yes; 198(0>0: 58) True False yes | ReadsIn False, twin True
+ 397 4  128 | 152(0>0: 54) False False yes | ReadsIn True, twin True
+ 417 9   43 | 15(0>0: 21) False False yes; 17(0>0: 21) False False yes | ReadsIn True, twin True
+ 426 6   85 | 8(0>0: 40) False False yes; 97(0>0: 40) False False yes | ReadsIn True, twin True
+ 428 2  125 | 16(0>0: 12) False False yes; 20(0>0: 14) False False yes; 27(0>0: 18) False False yes; 31(0>0: 20) False False yes; 162(0>0: 64) False False yes | ReadsIn True, twin True
+ 431 23   69 | 10(0>0: 48) False False yes | ReadsIn True, twin True
+ 433 1   22 | 10(0>0: 6) False False yes | ReadsIn True, twin True
+ 437 7  545 | 131(0>0: 59) False False yes | ReadsIn True, twin True
+ 446 2   39 | 16(0>0: 8) False False yes; 54(0>0: 17) False False yes | ReadsIn True, twin True
+ 454 4   59 | 6(0>0: 8) False False yes | ReadsIn True, twin True
+ 470 12  411 | 51(0>0: 42) False False yes; 636(0>0: 355) False False yes | ReadsIn True, twin True
+ 471 9  101 | 42(0>0: 25) False False yes; 123(0>0: 61) False False yes; 200(0>0: 101) False False yes | ReadsIn True, twin True
+ 476 2   23 | 10(0>0: 8) False False yes | ReadsIn True, twin True
+ 481 1   25 | 3(0>0: 3) False False yes; 7(0>0: 5) False False yes | ReadsIn True, twin True
+ 487 15  210 | 82(0>0: 278) False False yes; 153(0>0: 1037) False False yes | ReadsIn True, twin True
+ 496 3   86 | 6(0>0: 8) False False yes; 9(0>0: 8) False False yes | ReadsIn True, twin True
+ 504 7  104 | 51(0>0: 31) False False yes | ReadsIn True, twin True
+ 527 1   57 | 18(0>0: 13) False False yes | ReadsIn True, twin True
+ 531 3  123 | 96(0>0: 33) True False yes; 110(0>0: 37) True False yes; 120(0>0: 41) True False yes | ReadsIn False, twin True
+ 534 13  303 | 131(0>0: 55) False False yes; 467(0>0: 87) False False yes; 469(0>0: 87) False False yes | ReadsIn True, twin True
+ 557 9 1263 | 340(0>0: 663) False False yes; 431(0>0: 663) False False yes; 541(0>0: 80) False False yes; 645(0>0: 792) False False yes | ReadsIn True, twin True
+ 579 1   22 | 19(0>0: 6) False False yes | ReadsIn True, twin True
+ 581 1   15 | 3(0>0: 2) False False yes | ReadsIn True, twin True
+ 591 9 1124 | 497(0>0: 353) False False yes; 501(0>0: 355) False False yes; 943(0>0: 617) False False yes; 946(0>0: 619) True False yes; 960(0>0: 617) False False yes; 1078(0>0: 714) True False yes; 1083(0>0: 717) True True NO | ReadsIn False, twin False
+ 608 2   22 | 7(0>0: 4) True False yes | ReadsIn False, twin True
+ 616 1   18 | 6(0>0: 2) False False yes | ReadsIn True, twin True
+ 618 9   20 | 4(0>0: 11) False False yes | ReadsIn True, twin True
+ 647 3  123 | 96(0>0: 33) True False yes; 110(0>0: 37) True False yes; 120(0>0: 41) True False yes | ReadsIn False, twin True
+ 659 10  186 | 51(0>0: 41) False False yes | ReadsIn True, twin True
+ 681 7  102 | 84(0>0: 50) False False yes; 140(0>0: 64) False False yes | ReadsIn True, twin True
+ 707 3  195 | 109(0>0: 38) False False yes; 212(0>0: 57) True False yes; 226(0>0: 61) True False yes; 244(0>0: 65) True False yes | ReadsIn False, twin True
+ 727 8  476 | 329(0>0: 561) False False yes | ReadsIn True, twin True
+ 736 16  346 | 156(0>0: 96) False False yes; 212(0>0: 109) False False yes; 500(0>0: 268) False False yes | ReadsIn True, twin True
+ 777 9   20 | 4(0>0: 11) False False yes | ReadsIn True, twin True
+ 805 17  186 | 51(0>0: 52) False False yes | ReadsIn True, twin True
+ 815 5  379 | 381(0>0: 157) False False yes | ReadsIn True, twin True
+ 825 1   63 | 18(0>0: 12) False False yes; 138(0>0: 38) False False yes | ReadsIn True, twin True
+ 826 1   25 | 3(0>0: 3) False False yes; 7(0>0: 5) False False yes | ReadsIn True, twin True
+ 841 9   38 | 3(0>0: 11) False False yes; 10(0>0: 16) False False yes | ReadsIn True, twin True
+ 846 1   31 | 12(0>0: 7) False False yes; 58(0>0: 17) False False yes | ReadsIn True, twin True
+ 862 2   40 | 14(0>0: 8) False False yes; 52(0>0: 17) False False yes | ReadsIn True, twin True
+ 877 2   36 | 55(0>0: 22) False False yes | ReadsIn True, twin True
+ 881 7  552 | 131(0>0: 67) False False yes | ReadsIn True, twin True
+ 890 2   22 | 7(0>0: 4) True False yes | ReadsIn False, twin True
+ 899 1   65 | 38(0>0: 19) False False yes; 96(0>0: 32) False False yes | ReadsIn True, twin True
+ 902 3  195 | 103(0>0: 38) False False yes; 206(0>0: 57) True False yes; 220(0>0: 61) True False yes; 238(0>0: 65) True False yes | ReadsIn False, twin True
+ 904 7  141 | 522(0>0: 210) False False yes | ReadsIn True, twin True
+ 908 11   22 | 4(0>0: 14) False False yes | ReadsIn True, twin True
+ 914 3  123 | 96(0>0: 33) True False yes; 110(0>0: 37) True False yes; 120(0>0: 41) True False yes | ReadsIn False, twin True
+ 936 14  366 | 41(0>0: 499) False False yes | ReadsIn True, twin True
+ 942 7  141 | 211(0>0: 101) False False yes | ReadsIn True, twin True
+ 947 2   49 | 43(0>0: 14) False False yes; 45(0>0: 14) False False yes | ReadsIn True, twin True
+ 950 4  838 | 37(0>0: 29) False False yes | ReadsIn True, twin True
+ 955 3  123 | 96(0>0: 33) True False yes; 110(0>0: 37) True False yes; 120(0>0: 41) True False yes | ReadsIn False, twin True
+ 962 7   24 | 65(0>0: 31) False False yes | ReadsIn True, twin True
+ 964 1   72 | 8(0>0: 7) False False yes; 47(0>0: 28) False False yes; 124(0>0: 7) False False yes | ReadsIn True, twin True
+ 967 2   20 | 35(0>0: 9) False False yes | ReadsIn True, twin True
+ 980 8   23 | 4(0>0: 11) False False yes | ReadsIn True, twin True
+ 984 5   61 | 8(0>0: 24) False False yes; 10(0>0: 24) False False yes | ReadsIn True, twin True
+ 992 3  123 | 96(0>0: 33) True False yes; 110(0>0: 37) True False yes; 120(0>0: 41) True False yes | ReadsIn False, twin True
+ 993 3  108 | 148(0>0: 43) False False yes | ReadsIn True, twin True
+ 999 3   22 | 6(0>0: 6) False False yes | ReadsIn True, twin True
+1000 1   97 | 17(0>0: 9) False False yes; 185(0>0: 45) False False yes; 323(0>0: 64) False False yes; 357(0>0: 76) False False yes | ReadsIn True, twin True
+1013 7  489 | 135(0>0: 74) False False yes | ReadsIn True, twin True
+1017 3  175 | 71(0>0: 31) False False yes; 174(0>0: 50) True False yes; 188(0>0: 54) True False yes; 198(0>0: 58) True False yes | ReadsIn False, twin True
+1032 24  198 | 51(0>0: 24) False False yes | ReadsIn True, twin True
+1035 13  292 | 131(0>0: 49) False False yes | ReadsIn True, twin True
+1038 13  261 | 131(0>0: 46) False False yes | ReadsIn True, twin True
+1043 3  175 | 71(0>0: 31) False False yes; 174(0>0: 50) True False yes; 188(0>0: 54) True False yes; 198(0>0: 58) True False yes | ReadsIn False, twin True
+1058 9   17 | 4(0>0: 12) False False yes; 7(0>0: 12) False False yes | ReadsIn True, twin True
+1066 3  108 | 148(0>0: 43) False False yes | ReadsIn True, twin True
+# straights: 1076; with a bad edge: 104; bad edges behind a folded test: 202, not: 1
+# ReadsIn holds on 1056 of 1076; the twin (ReadsIn at the folded walk) holds on 1075 of 1076
