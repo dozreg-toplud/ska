@@ -308,8 +308,15 @@ theorem softChain_form {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod ct
       (softChain_form hP hQ hK hS q false msup hs h.2 hq.2))
   | Nomm.n0 _, _, _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _, _, _ => softChain_n1
-  | Nomm.n3 _, _, _, _, h, _ => by simp [softForm] at h
-  | Nomm.n4 _, _, _, _, h, _ => by simp [softForm] at h
+  | Nomm.n3 p, dn, msup, hs, h, hq => by
+    -- K39: `%3` of the shape stands at the flag `true`, its part at `false`
+    simp only [softForm, Bool.and_eq_true] at h
+    obtain rfl : dn = true := h.1
+    exact And.intro rfl (softChain_form hP hQ hK hS p false msup hs h.2 hq)
+  | Nomm.n4 p, dn, msup, hs, h, hq => by
+    simp only [softForm, Bool.and_eq_true] at h
+    obtain rfl : dn = true := h.1
+    exact And.intro rfl (softChain_form hP hQ hK hS p false msup hs h.2 hq)
   | Nomm.n5 p q, dn, msup, hs, h, hq => by
     -- K38: `%5` of the shape stands at the flag `true`, its parts at `false`
     simp only [softForm, Bool.and_eq_true] at h

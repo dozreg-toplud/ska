@@ -8,6 +8,7 @@ import lemmas.Ska.SoftRunRes
 import lemmas.Compiler.CompSofValue
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunStFive
+import lemmas.Compiler.CompRunStUnary
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 
@@ -33,7 +34,8 @@ of that shape exists.
 | `%2` direct through a ring (`rin`)               | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key, soft (K31) or not (K34); MISSING otherwise | `comp_run_dirTNG` (`CompRunDirectRingN.lean`) |
 | `%2` direct, soft call, `%done` (`jump-op`, `soft-new %tail`, `soft-bond`) | `comp_run_softChain2` for the formula `[%0 1] [%1 f]` with no key only (`SoftCallOk`; K26: `+callee-need` may MISS and compile the callee, as it does at 11 of the corpus's 20; K31: THROUGH THE CALLEE'S RING, `CallNounMTG` with `RinAt`, the block `%jmf` and the entry of `+soft-new` holding the ring) | (a soft event) |
 | `%2` direct, soft call, other goals (`+kerf`, `call-op`, `soft-new %call`) | **`comp_run_n2_softTailR`** on every goal where the call is not dropped (K27: step `7` is `crd_blk_nextS`, `+kerf` at any soft map by `comp_kerfS`, `+soft-new` of kind `%call`; the model block is `softBlkS`; K31: through the callee's ring, the op `%caf`), for the formula `[%0 1] [%1 f]` with no key; in the induction for any callee with its code entry (K31: the dropped call is the row above) | (a soft event) |
-| `%3`, `%4`                                       | MISSING                                   | `comp_run_dirTNG` |
+| `%3`, `%4` under `%done` / `%pick` (`+re`, `+emit`) | **`linkM_three`**, **`linkM_four`** at `MS` (K39, `CompRunStUnary.lean`: every soft map; the model texts `threeM`, `fourM` with `+collapse-lazy-atom` a parameter, `runLCS2_n3`, `runLCS2_n4` at every goal); in the induction `comp_run_softChain2` at `dn = true` | `comp_run_dirTNG` |
+| `%3`, `%4` under `%next` (`collapse-lazy-atom`)  | MISSING: the `%next` branches of `linkM_three` / `linkM_four` (K39: the gate is linked at any answer of `soft.gen`, `cla_gate_all`; the arm is not) | `comp_run_dirTNG` |
 | `%5` under `%done` / `%pick` (`+re`, `+emit`)    | **`linkM_five`** at `MS` with the head `linkS_fiveHead` (K38, `CompRunStFive.lean`: every soft map, both sub-runs free to change it; the model text `fiveM`, `runLCS2_n5` at every goal); in the induction `comp_run_softChain2` at `dn = true` | `comp_run_dirTNG` |
 | `%5` under `%next` (`collapse-lazy-atom`)        | `linkM_five` takes the head as a parameter: MISSING is `FiveHeadAt MS fiveHeadS ctx (%next ..)` alone (`+collapse-lazy-atom` at a soft map) | `comp_run_dirTNG` |
 | `%6` under `%done` / `%pick` (the simple form: two `%hop` blocks, `+past-fork`, `(lazy-big (soft-less lazy))`, `+lazy-shut`) | **`linkM_six`** at `MS` with the tail `linkS_sixTail` (K37, `CompRunStSix.lean`: every soft map, the three sub-runs free to change it; `+soft-less` and `+lazy-shut` at any answer of `soft.gen`: `sl_all`, `lazy_shut_gate`, `six_tail_gate`; the model text `sixM`, `runLCS2_n6`); in the induction `comp_run_softChain2` under `%done` (the branches at the class's `dn`, the test at `dn = false`) | `comp_run_dirTNG` |
@@ -71,7 +73,7 @@ The helper arms under the S column, at ANY model soft map (state after track K15
 | `+kerf`                            | **`comp_kerfS`** (`CompKernSoft.lean`, against `kerfS`) | instance of `comp_kerf_of`, as is `comp_kerf_all` |
 | `+crash-need`                      | **`comp_crash_need`** (K15: at any answer of `soft.gen`, `KernSoft`; the soft branch is `+soft-ask`, for an immediate after `[%imm n r]`), **`comp_crashNeedS`** (`CompKernSoft.lean`, against `crashNeedS`) | generalized in place; the six callers pass `KernSoft.out` |
 | `+mede`                            | **`comp_medeS`** (K19, `CompKernSoft.lean`, against `medeLS`, every lazy need with no look at axis `0`) | `md_loop`, `md_gate`, `comp_mede_walk` generalized in place to any `M : RunSt` with the model `cr` of `+crash-need` and its link under `Q`; `comp_mede_all` (`MT`) and `comp_medeS` (`MS`) are the instances; the generated copies `md_loopF`, `md_gateF`, `comp_mede_allF` are gone |
-| `+collapse-lazy-atom`              | MISSING at a soft block (`cla_gate`, `CompClaLink.lean`, calls `comp_crash_need` at `KernSoft.out`; `collapseLazyAtomLS` has no link) | next: `cla_gate` and `comp_collapse_lazy_atom_all` on `M : RunSt` exactly as `md_gate` and `comp_mede_walk` (the gate model `collapseGateS` with `cr`, the head `collapseHead` lifted) |
+| `+collapse-lazy-atom`              | the GATE at any answer of `soft.gen`: **`cla_gate_all`** (K39, `CompClaLink.lean`, `KernSoft`; `cla_gate` its instance); the ARM is MISSING at a soft block (`comp_collapse_lazy_atom_all` is at `x.SoftOut`; `collapseLazyAtomLS` has no link) | next: `cla_gate` and `comp_collapse_lazy_atom_all` on `M : RunSt` exactly as `md_gate` and `comp_mede_walk` (the gate model `collapseGateS` with `cr`, the head `collapseHead` lifted) |
 | `+soft-less`                       | **`sl_all`** at any answer `sf` of `soft.gen` (K37: generalized in place, `CompSixHelp.lean`; at `MS` the answer is `hhas_S`, from `crn_hasS`) | `sl_all` at `Lazy.noSoft` |
 | `+soft-fork`                       | MISSING at a soft map                         | |
 | `+lazy-shut`                       | **`lazy_shut_gate`** at any `sf` and any outcome of `+kern` (K37, `CompSixHelp.lean`), **`comp_lazy_shutS`** at a soft map (`CompRunStSix.lean`, with `comp_kernS`) | `comp_lazy_shut` (the instance at `x.NoSoft`) |
@@ -520,6 +522,8 @@ def SoftChainOk2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : No
       SoftChainOk2 env snd cod ctx E Y region dn msup q ∧ SoftChainOk2 env snd cod ctx E Y region dn msup r
   | dn, msup, Nomm.n5 p q => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
+  | dn, msup, Nomm.n3 p => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p
+  | dn, msup, Nomm.n4 p => dn = true ∧ SoftChainOk2 env snd cod ctx E Y region false msup p
   | _, msup, Nomm.cons p q => SoftChainOk2 env snd cod ctx E Y region false msup p ∧
       SoftChainOk2 env snd cod ctx E Y region false msup q
   | _, msup, Nomm.n10 a v q => a ≠ 0 ∧ SoftChainOk2 env snd cod ctx E Y region false msup v ∧
@@ -561,6 +565,8 @@ theorem callCode_softChain {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   | Nomm.n6 p q r, dn, msup, ⟨_, hp, hq, hr⟩ =>
     ⟨callCode_softChain p true msup hp, callCode_softChain q dn msup hq, callCode_softChain r dn msup hr⟩
   | Nomm.n5 p q, _, msup, ⟨_, hp, hq⟩ => ⟨callCode_softChain p false msup hp, callCode_softChain q false msup hq⟩
+  | Nomm.n3 p, _, msup, ⟨_, hp⟩ => callCode_softChain p false msup hp
+  | Nomm.n4 p, _, msup, ⟨_, hp⟩ => callCode_softChain p false msup hp
   | Nomm.n0 _, _, _, _ => trivial
   | Nomm.n1 _, _, _, _ => trivial
   | Nomm.n2 (Nomm.n0 1) (Nomm.n1 f) (some (b, Option.none)), _, msup, ⟨hok, hc⟩ => ⟨⟨hok.1, hc⟩, trivial, trivial⟩
@@ -662,6 +668,28 @@ theorem comp_run_softChain2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode 
         (linkS_fiveHead h7 goal hng) (fiveHeadS_res goal hng) gs hi)), fun gs nex gs1 hi h => ?_⟩
     rw [runLCS2_n5] at h
     exact res_fiveM P.res Q.res goal (fiveHeadS_res goal hng) gs gs1 nex hi h
+  | Nomm.n4 p, dn, msup, ⟨hdn, hp⟩, goal, hg => by
+    -- track K39: `%4` where the goal is not `%next` (the head is `+re`, `+emit`); the part at `dn = false`
+    have hng := hg hdn
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
+    refine ⟨fun gs hi => crxts_congr (R := fun _ => fourM MS collapseLazyAtomLS (runLCS2 env snd msup p))
+      (by rw [runLCS2_n4])
+      (linkM_S.1 (linkM_four MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal hng
+        (fun r o s' hi' => (IHp _).1 s' hi') gs hi)), fun gs nex gs1 hi h => ?_⟩
+    rw [runLCS2_n4] at h
+    exact res_fourM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal hng
+      (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
+  | Nomm.n3 p, dn, msup, ⟨hdn, hp⟩, goal, hg => by
+    -- track K39: `%3` where the goal is not `%next`; the part at `dn = false`
+    have hng := hg hdn
+    have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
+    refine ⟨fun gs hi => crxts_congr (R := fun _ => threeM MS collapseLazyAtomLS (runLCS2 env snd msup p))
+      (by rw [runLCS2_n3])
+      (linkM_S.1 (linkM_three MS (yOkM_S (hYS msup)) h7 collapseLazyAtomLS _ p region goal hng
+        (fun r o s' hi' => (IHp _).1 s' hi') gs hi)), fun gs nex gs1 hi h => ?_⟩
+    rw [runLCS2_n3] at h
+    exact res_threeM (M := MS) (cla := collapseLazyAtomLS) (rp := runLCS2 env snd msup p) (region := region) goal hng
+      (fun r o s nex s' hi' e => (IHp _).2 s nex s' hi' e) gs gs1 nex hi h
   | Nomm.cons p q, dn, msup, ⟨hp, hq⟩, goal, hg => by
     have IHp := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region p false msup hp goal' (fun h => by cases h)
     have IHq := fun goal' => comp_run_softChain2 h7 hcode env snd E Y hYS region q false msup hq goal' (fun h => by cases h)

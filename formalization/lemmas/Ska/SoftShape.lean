@@ -50,6 +50,8 @@ def softForm (kp : Bool) : Bool → Nomm → Bool
       (kp && hintDynamic tag && softForm kp false q && softForm kp false h)
   | dn, Nomm.n6 p q r => dn && softForm kp true p && softForm kp dn q && softForm kp dn r
   | dn, Nomm.n5 p q => dn && softForm kp false p && softForm kp false q
+  | dn, Nomm.n3 p => dn && softForm kp false p
+  | dn, Nomm.n4 p => dn && softForm kp false p
   | _, Nomm.cons p q => softForm kp false p && softForm kp false q
   | _, Nomm.n10 a v q => a != 0 && softForm kp false v && softForm kp false q
   | _, Nomm.n0 _ => true
@@ -97,8 +99,8 @@ theorem softShape_sf (kp : Bool) : ∀ (dn : Bool) (n : Nomm), softForm kp dn n 
   | _, Nomm.n0 _, _ => trivial
   | _, Nomm.n1 _, _ => trivial
   | dn, Nomm.n2 p q info, h => trivial
-  | _, Nomm.n3 _, h => by simp [softForm] at h
-  | _, Nomm.n4 _, h => by simp [softForm] at h
+  | _, Nomm.n3 _, _ => trivial
+  | _, Nomm.n4 _, _ => trivial
   | _, Nomm.n5 _ _, _ => trivial
   | _, Nomm.n12 _ _, h => by simp [softForm] at h
   | _, Nomm.mean _ _ _ _ _, h => by simp [softForm] at h
