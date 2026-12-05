@@ -1879,6 +1879,21 @@ Hoon), each by an executed count.**
   (`PGood4.sites : SiteCalls`, keeper through `+know` and `+bake-graph`); executed first: they
   hold at every state of the registered corpus (57 of 57 `%mean` nodes at the last state, 33
   of them with no constant).  12 named leaves stood under the gate record then; 11 since N9 (F10).
+- THE DROP-INS FOR `hO`, NOT CALLED YET (track O2 = O1 resumed, 2026-12-05,
+  `reports-2026-12-05/track-O2.md`).  `LeafStable.refR_some_of_ref0`: the transfer of `refR`
+  with no optimizer fact (the two callers `softR_jets_moves`, `softR_poke_moves` of
+  `Instance17.lean` use it; `refR_sameO_of_ref0` is it followed by `hO`).  New
+  `Glue/OptRingUse.lean`: `sameO_of_total` (for uses 1, 2), `sameO_of_ref` (through a third
+  straight), `refR_sameO_of_total` (use 3), each from `NoLti` and `OptTotal` of the reference
+  side.  NOT DONE: no use calls them, because no theorem gives `NoLti c.blocks` from
+  `finishLUCH .. = some c` / `finishLFC .. = some c` (the fact is of `toStraightF` alone:
+  `chaseFin`, `rewriteFin` return none on `%lti`); the classes get `OptTotal` from `totalMono` /
+  `totalNary` with no `StInv` beside it.  Guard: none of the 273 ringed straights of
+  `checks/Ska/OptRingCheck.lean` has a `%lti` end.  The docstring of `OptRing` names
+  `+remove-useless-branching`.  USE 4 can be fed by (R) from `NoLti ∧ OptTotal` of the no-ring
+  soft form `softR (noRingD D) L j h b false`, or of `x` itself, at the states of
+  `softR_jets_moves` / `softR_poke_moves`, for bells with `pes = none`, `refR = none`,
+  `softR = some x`.  No statement changed, `full17_top` unchanged.  Track O3 continues.
 - `+optimize` COMMUTES WITH RE-RINGING ON UNIFORM STRAIGHTS; `OptTotalRing` IS A THEOREM; `hO`
   STANDS BECAUSE OF ONE CONSUMER (track O1, 2026-12-05, `reports-2026-12-05/track-O1.md`; rows
   3, 5, 8 of 10.2).  PROVED: (M) `Opt.optimizeF_ringSame` (`Ska/OptRingDriver.lean`): for the
