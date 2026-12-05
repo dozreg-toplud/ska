@@ -15,7 +15,8 @@ run like any other.
 * `callFqM`, `callTailM`: the model text (at `MS` it is the tail of `callLS`, by `rfl`);
 * `linkM_callFq`: the first push (`crDKc10`), the proof of `crd_cnfRTQ`;
 * **`linkM_callTail`**: the pill's tail `crDKr10` against `callTailM`, the proof of `crd_ctailRTQ`
-  with the state threaded as in `linkM_indTail`.
+  with the state threaded as in `linkM_indTail`;
+* `callFqM_res`: what the run of `q` returns.
 
 GENERALIZE, DO NOT COPY: `crd_cnfRTQ` / `crd_ctailRTQ` are these two at `MT` in content; their file
 is written by a generator (`tools/gen/tailq.py`) below `CompRunSt*`, so they are not made
@@ -161,6 +162,28 @@ theorem linkM_callTail (M : RunSt) (hout : ∀ s x, M.pre s x → M.out s x = x)
              cr_past_arm, hpa, cr_bat_dol, hp1, eq, e3, eq2, hD2, cr_cp_arm, hcpy, e5, cr_next_nounL, M.g_up,
              M.out_up, Function.comp_def])
 
+/-- **What the run of `q` returns** (`GRes`): its goal as it is under `+safe-fol-fol`, the result
+of the run otherwise. -/
+theorem callFqM_res {M : RunSt} {rq : CGoalL CSet → List Nat → M.M (NextL CSet)} {q : Nomm} {th : Jmp}
+    {region : List Nat} {s s' : M.σ} {nexF : NextL CSet}
+    (hres : safeFolFol q = false → ∀ goal s nex s', GInv (M.g s) goal → rq goal region s = some (nex, s') →
+      GRes (M.g s) goal (M.g s') nex)
+    (iq : GInv (M.g s) (CGoalL.next (Lazy.ofSure Sure.bunt) th))
+    (e : callFqM M rq q th region s = some (nexF, s')) :
+    GRes (M.g s) (CGoalL.next (Lazy.ofSure Sure.bunt) th) (M.g s') nexF := by
+  cases hs : safeFolFol q with
+  | true =>
+    simp only [callFqM, hs, if_true] at e
+    have e' : some ((⟨Lazy.ofSure Sure.bunt, th⟩ : NextL CSet), s) = some (nexF, s') := e
+    cases e'
+    refine ⟨Nat.le_refl _, Nat.le_refl _, iq, fun r hr => ?_⟩
+    have hr' : r ∈ lregs (Lazy.ofSure (Sure.bunt : Sure CSet)) := hr
+    rw [lregs_bunt] at hr'
+    cases hr'
+  | false =>
+    simp only [callFqM, hs, Bool.false_eq_true, if_false] at e
+    exact hres hs _ _ _ _ iq e
+
 end Compiler
 end Formalization
 
@@ -168,4 +191,5 @@ end Formalization
 #check @Formalization.Compiler.callTailM
 #check @Formalization.Compiler.linkM_callFq
 #check @Formalization.Compiler.linkM_callTail
+#check @Formalization.Compiler.callFqM_res
 #print axioms Formalization.Compiler.linkM_callTail
