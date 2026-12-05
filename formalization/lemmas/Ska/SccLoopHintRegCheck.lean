@@ -61,13 +61,24 @@ in `l` (the dump's `call.cole`), with `none` the placeholder of `envOut`.  `sof`
 on the flags, `+need-soft` on the sure needs), as the compiler's `sof` (lines 4001 to 4008) is.
 It was `sofOf r`, true at every call of a callee of a soft entry, which made one soft entry too
 many where a callee is soft at one call and not at another (K44's case `y6`, `regcorpus.py` `m6`:
-11 of 541 records; the same at every record of the committed data). -/
+11 of 541 records; the same at every record of the committed data).
+
+`cod` (the flag `+hinted` reads, line 7848: `!pure:(~(got by cod) b.u.info.nomm)` with `cod` the
+WHOLE `code.long-ska`, called by `+past`, line 5729) is read from the code table as `pure` is (track
+X11, 2026-12-05).  It was `envOut`'s, the flags of the record's own callees only: a callee whose
+only call `+run` DROPS (pure, the product unused, line 3966) is in no `mem`/`out` entry, so `cod`
+had no flag there, `pastL` gave `none` and `oneConjG` was `[false]` (track K50's `v5`, `v6`, track
+X11's `d1`, `d3`). -/
 def envR (tab : List (Noun × Nomm × Bool)) (rg : Option (List (Noun × Noun))) (r : DoneRec) (d : Dec) :
     CallEnv :=
   let e := sofOf r (envOf d.mem d.out)
-  let e : CallEnv := { e with pure := fun b => match tab.find? (·.1 == b.toNoun) with
-      | some x => x.2.2
-      | none => e.pure b }
+  let e : CallEnv := { e with
+      pure := fun b => match tab.find? (·.1 == b.toNoun) with
+        | some x => x.2.2
+        | none => e.pure b
+      cod := fun b => match tab.find? (·.1 == b.toNoun) with
+        | some x => some x.2.2
+        | none => e.cod b }
   let e : CallEnv := { e with sof := sofTest (sndOf tab) e.cod e.sure }
   match rg with
   | Option.none => e

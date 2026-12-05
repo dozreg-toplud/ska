@@ -1,0 +1,16 @@
+trapneed.py (track X11, 2026-12-05): the trap's table entry at the pairs cov.py leaves NOT EVALUATED
+member side: X8's regone.py --members run on all (scratch-2026-12-04/track-x8/r1/all.out, the run of cov.txt section 1)
+gate side: K41's gate.sh runs of all and min after K50 (scratch-2026-12-05/track-k41/ga-k50, gm-k50)
+
+== all (all.out), two equal evaluations, the first kept
+OneStat (one-bell %done compile): pairs with the trap not evaluated by cov.py 6 (inside 6, outside 0); traps 6; `D c` and a need at the trap HOLD at 6 pairs, FAIL at 0
+  (of the traps, `nary.cache` had the entry already when the compile started: 2)
+MemDoneStat (member %done compile): pairs with the trap not evaluated by cov.py 13 (inside 13, outside 0); traps 26; `D c` and a need at the trap HOLD at 13 pairs, FAIL at 0
+  (of the traps, `nary.cache` had the entry already when the compile started: 12)
+
+== all (gate.out), two equal evaluations, the first kept
+OneTabCls: pairs with a `%mean` with no constant in the soft shape (cov.py notes them) 19; traps 19; the trap in D with a code entry HOLDS at 19 pairs, FAILS at 0
+  the gate's nary.cache at its entry, (trap, the pair's own bell): nary n, own n: 7, nary y, own y: 12
+== covmin (gate.out), two equal evaluations, the first kept
+OneTabCls: pairs with a `%mean` with no constant in the soft shape (cov.py notes them) 3; traps 3; the trap in D with a code entry HOLDS at 3 pairs, FAILS at 0
+  the gate's nary.cache at its entry, (trap, the pair's own bell): nary n, own n: 1, nary y, own y: 2
